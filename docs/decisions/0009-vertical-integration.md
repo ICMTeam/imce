@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Proposed |
+| Status | Accepted |
 | Date | 2026-12-04 |
 | Unit | S0.1 |
 | Supersedes | none |
@@ -24,7 +24,7 @@ a strategy is admissible and achieved every target within the budget.
 | Integrate a real two-strategy solve at M1 | Early test of selection, assessment and total cost | Defer sparse infrastructure and inference until consumed |
 | Mock the solver and predict outcomes | Cheap orchestration prototype | Cannot test numerical credibility or measure the cost of a feasible choice |
 
-## Proposed decision and rationale
+## Decision and rationale
 
 Adopt the M1 experiment in the Phase 1 outline and the sequence in PLAN.
 Keep the four targets and existing application scope. Define the execution
@@ -40,7 +40,7 @@ only after held-out evaluation and remains subject to realised assessment.
 
 ## Consequences and risks
 
-CPU selection precedes full CUDA solver coverage. M0 CUDA CI, M1 transfer
+CPU selection precedes full CUDA solver coverage. M0 CUDA CI, M1 upper-layer operator, transfer
 and reduction parity, and M2 numerical parity expose backend problems at
 successive gates. Exact smooth transport alone gives limited evidence
 for stiff or intermediate scales. S7 specifies independent cases and
@@ -51,6 +51,7 @@ and the learning experiment under the existing cut order.
 
 Trace a two-scale, two-target problem through the three S5 fixture sets.
 At M1 assess the exact cosine moment and record both feasible and
-unsuccessful requests. At M2 inspect intermediate and limiting errors.
+unsuccessful requests. At M2 compare explicit, IMEX and AP strategies against the independent
+kinetic reference in S7.1 and inspect intermediate and limiting errors.
 At M4 and H1 compare policy costs and false success on identical inputs
 with independent references. PLAN sections 8, 10 and 11 own the gates.

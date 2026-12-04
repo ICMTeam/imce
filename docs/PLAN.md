@@ -4,7 +4,7 @@
 
 | | |
 |---|---|
-| Version | Proposed v0.7, 4 December 2026 |
+| Version | v0.7, 4 December 2026 |
 | Period | Week 1 starts Monday 7 December 2026. Week 52 ends Sunday 5 December 2027. |
 | Repository | `ICMTeam/imce` (private until published) |
 | Developer | One person, full-time, working with Codex and Claude |
@@ -21,11 +21,10 @@ This file is the single shared plan. Codex and Claude read it at the start of ev
 - Only the lead changes decisions, scope, dates and gates. Assistants may update the `Status` columns and the progress log in section 13, and only with evidence.
 - Items marked **Proposed** are starting points to be fixed by the package named next to them.
 
-The architecture, gates and S5 specifications in this branch are proposed
-under ADR 0009. ADR 0010 covers workflow enforcement. Each requires a
-separate lead decision. The lead accepts 0009 before adopting this plan.
-0010 takes effect only after approval and rollout. Accepted decisions
-and layer rules still apply.
+The lead approved the roadmap and four layers in ADR 0009 and the
+workflow policy in ADR 0010. Its automated controls await implementation
+and verification in S4.3 and S4.4.
+The S5 field tables await separate mathematical review under ADR 0005.
 
 ## 1. Goal
 
@@ -296,14 +295,14 @@ Notes:
 - S3 registers the lead's computer (RTX 3060) as the machine that runs the CUDA
   tests. Schedule trusted commits only. The lead controls which revisions reach
   the self-hosted runner.
-- S4.1 reviews early runs at M0. S4.3–S4.4 deliver the proposed enforcement and
+- S4.1 reviews early runs at M0. S4.3–S4.4 deliver the approved enforcement and
   recovery changes during P1.
 
 ### Phase 1: Minimum viable engine (W5–W13, 4 Jan – 7 Mar)
 
 | ID | Work package | Weeks | Done when | Status |
 |---|---|---|---|---|
-| F3 | Execution contract, host and CUDA smoke tests | W5–W6 | Transfer, strided view and reduction pass before F1 APIs freeze | Not started |
+| F3 | Execution contract, host and CUDA smoke tests | W5–W6 | Actual L2 difference operator, transfers, strided view and reduction pass on CPU/CUDA before F1 APIs freeze | Not started |
 | F1 | Core, arrays/views and first dense provider calls | W7–W8 | Ownership, shape and provider parity tested | Not started |
 | F4 | Read the problem and referenced data | W8 | Round-trip the slice input with provenance | Not started |
 | F5 | Emit validated run records | W9 | CPU run and failure records load in Python | Not started |
@@ -330,8 +329,11 @@ workload and oracle. S4.3–S4.4 share the W5–W6 allocation.
 | K6 | Domain decomposition across subdomains | W23–W24 | Coupled run matches single run | Not started |
 | K7 | Error and cost hooks, method cards, hardening | W25–W26 | kernels v0.2 tagged | Not started |
 
-**Exit M2, 6 June 2027:** run the M1 selection and assessment on CPU
-and CUDA. Every delivered kernel passes order, parity and applicable
+**Exit M2, 6 June 2027:** demonstrate scale-dependent strategy selection
+on the scattering benchmark specified in S7.1. K5 supplies the three
+distinct candidate schemes. The K7 benchmark driver invokes the I1
+engine and measures the candidates. Repeat M1 selection and assessment
+on CPU and CUDA. Every delivered kernel passes order, parity and applicable
 structure/limit tests. Add dense factorisation, FFT, sparse GPU adapters
 and F4 checkpoint/restart with a consuming kernel or solver. F4 restart
 must reproduce its QoIs. Schedule each adapter before that consumer.
@@ -418,19 +420,29 @@ No features are added in this phase. Held-out cases are problems inside the thre
 
 ## 9. Working model
 
-The lead is the architect and the reviewer. The two assistants implement and check each other.
+| Primary role | Responsibilities |
+|---|---|
+| Project lead · Architect and final approver | Product strategy, mathematical formulations, algorithm specifications, architecture, acceptance criteria and final approval |
+| Claude Code · Primary developer | Most implementation, modules, tests, documentation, unit execution and evidence recording |
+| Codex · Primary reviewer and refiner | Architecture and code review, mathematical verification, defect detection, targeted corrections, refinement and performance optimisation |
 
-### 9.1 Life of a work package
+### 9.1 Life of a work unit
 
-| Step | Who | What |
+| Step | Owner | Deliverable |
 |---|---|---|
-| 1 · Specify | Lead | Write the mathematics, the interface and the acceptance tests |
-| 2 · Implement | Assistant A | Write the code against the written package |
-| 3 · Verify | Assistant B and CI | Review the change; CI runs the order and reference tests |
-| 4 · Review | Lead | Read the diff and the evidence, then merge or return |
-| 5 · Record | An assistant | Update the decision log and the progress table |
+| 1 · Specify | Lead | Approve the unit's mathematics, scope and acceptance tests. |
+| 2 · Implement | Claude | Implement the unit and run its tests. |
+| 3 · Review | Codex | Independently check Claude's committed implementation and report findings on that SHA. |
+| 4 · Refine | Codex | Make targeted, in-scope corrections. Return substantial redesign to Claude or seek a lead decision. |
+| 5 · Verify | CI and independent reviewer | Test the revised implementation. Claude independently reviews substantive Codex changes on the final head. |
+| 6 · Approve and merge | Lead | Check that the reviews and CI cover the exact revision, then merge or return. |
+| 7 · Record | Claude | Link the evidence to the reviewed head and merged revision, then update status. |
 
-The roles of the two assistants swap freely: whichever did not write a change reviews it.
+Only the lead may explicitly exchange assistant roles for an exceptional
+unit, including an architecture revision or specialist investigation.
+Record the assignment in the unit. Authors cannot independently verify
+their own substantive work. The agent guide defines the evidence needed
+when the head changes.
 
 ### 9.2 Rules
 
@@ -505,7 +517,7 @@ Six gates. A phase is finished when its evidence exists, not when its weeks are 
 |---|---|---|---|---|
 | M0 | 3 Jan 2027 | Skeleton and contracts | CI green on CPU and GPU; schemas fixed | Not started |
 | M1 | 7 Mar 2027 | Transport engine v0.1 | Two CPU strategies, exact QoI, full cost, replay and CPU/CUDA conformance | Not started |
-| M2 | 6 Jun 2027 | kernels v0.2 | Order, limit and intermediate-scale errors on CPU/CUDA | Not started |
+| M2 | 6 Jun 2027 | kernels v0.2 | Order, limit and intermediate errors on CPU/CUDA; measured strategy changes on scattering sweep | Not started |
 | M3 | 5 Sep 2027 | solvers v0.3 | Three-domain report on CPU and GPU | Not started |
 | M4 | 7 Nov 2027 | IMCE v0.9 | Targets met on the benchmark suite | Not started |
 | M5 | 5 Dec 2027 | IMCE v1.0 | Held-out evaluation; repository public | Not started |

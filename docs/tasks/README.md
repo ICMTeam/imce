@@ -55,7 +55,7 @@ In review files as in flight. S0.1 is a commissioned planning PR.
 
 | Window | Sequence after recorded prerequisites and accepted decisions |
 |---|---|
-| Before W1 | Review S0.1 and ADR 0009. Decide ADR 0010 separately before its W5 consumer. |
+| Before W1 | Review and record the S0.1 planning PR after lead merge. ADRs 0009 and 0010 are accepted. |
 | W1 | S1.2 → S3.1. Use the other slot for S1.3, S2.2 and required records. |
 | W2 | S3.2 → S3.3 → S5.1. Schedule S3.4 on the GPU host, S4.1 and S6.1 as capacity permits. |
 | W3 | S5.2 → S5.3 and S7.1 → S7.2. Finish S6.2 before M0. |
@@ -79,7 +79,7 @@ gate at risk and bring a replan to the lead. Missing evidence stays open.
 |---|---|---|
 | Before S1.3 | Every MdeCpp contributor's agreement to Apache-2.0 exists in writing | S1.3 |
 | After S1.2 | Decide ADR 0003. ADR 0002 is accepted | S1.1, S1.2 |
-| During S3.4 | Register the self-hosted GPU runner | S3.4 |
+| During S3.4 | Verify runner isolation and authorise the exact GPU revision | S3.4 |
 | Before S5.1, S5.2, S5.3 | Read and change the proposed field tables | S5 |
 | Before S7.1 | Read and change the proposed list of cases | S7.1 |
 | After S7.1 | Decide the three references MdeMat does not have | S7.1 |

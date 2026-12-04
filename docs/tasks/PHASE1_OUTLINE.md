@@ -1,14 +1,14 @@
 # Phase 1 outline
 
-Proposed under ADR 0009. M0.1 writes the approved unit files from the
+Planned under accepted ADR 0009. M0.1 writes the approved unit files from the
 port map, provider decisions and measured P0 review capacity. Only S4.3
 and S4.4 already have specifications. Estimates include implementation
 and local verification. The final column is the evidence to specify.
 
 | Window | Unit | Days | Depends on | Acceptance evidence |
 |---|---|---:|---|---|
-| W5–6 | F3.1 | 2 | M0.1 | CPU/CUDA design review covers layout, strides, ownership, borrow lifetime, copy, accessibility, device selection and completion errors |
-| W5–6 | F3.2 | 2 | F3.1 | Same strided reduction and explicit copy on host and RTX 3060, including invalid space/shape and completion |
+| W5–6 | F3.1 | 2 | M0.1 | CPU/CUDA design review covers layout, strides, ownership, borrow lifetime, copy, accessibility, device selection, completion errors and compilation of the L2 operator below |
+| W5–6 | F3.2 | 2 | F3.1 | Same strided reduction and explicit copy on host and RTX 3060, including invalid space/shape, completion and the L2 operator oracle |
 | W5–6 | S4.3 → S4.4 | 5 | See their unit files | Trusted PR scope and recovery fixtures |
 | W7–8 | F1.1 | 3 | F3.2 | Owning arrays and borrowed views round-trip exact test patterns in both layouts |
 | W7–8 | F1.2 | 2 | F1.1 | A dense provider operation matches a hand-computed small matrix on CPU and CUDA |
@@ -24,11 +24,35 @@ and local verification. The final column is the evidence to specify.
 
 These 32 unit-days leave 13 of 45 working days for serial review,
 integration, GPU access and rework. W5–6 has only one day of slack.
-Resolve ADR 0010 and reserve GPU time before W5. Keep W13 for hardening.
+Arrange trusted GPU admission and reserve host time before W5. Keep W13 for hardening.
 At M0 re-estimate both the critical path and the weekly peak load.
 Move optional provider breadth before moving verification. F2 starts in
 P2 before K3. F4 checkpoint/restart follows a solver consumer. F6 waits
 for a calibrated E3 predictor and an approved E6 experiment.
+
+## F3.1 execution contract and F3.2 validation
+
+F3.1 specifies a forward spatial difference in L2. Its C++20 function
+specialises the operator for double precision, takes two offset views
+of the input and asks L1 to compute their scaled difference into a
+distinct output view. The operator owns the mesh spacing and boundary
+extent. Compile it once in the kernels target with the ordinary C++
+compiler. Its public call uses a provider-neutral execution context.
+
+L1 supplies the typed two-input linear combination and instantiates its
+CPU loop and CUDA launch in foundation translation units. At execution
+the context dispatches the compiled backend over views in the matching
+memory space. The device completes before results are copied to host.
+No L1 translation unit includes L2, and L2 needs no device annotations,
+vendor headers or CUDA compilation. General arbitrary device callbacks
+can wait for a demonstrated consumer.
+
+F3.2 builds and calls the real L2 operator through the kernels target
+with both contexts. With input [1, 2, 4, 8] and spacing 0.5 the three
+forward differences must be exactly [2, 4, 8]. Require device-resident
+input/output, evidence that the CUDA backend ran, explicit completion
+and copy-back, the CPU-only build and passing layer checks. Keep the
+original independent copy, reduction and invalid-space tests.
 
 ## M1 experiment
 
@@ -62,7 +86,8 @@ tolerance in exact arithmetic. This checks that the proposed candidate
 set exercises the selector. The gate requires actual timed solves.
 
 Propose a ten-second total cap and 256 MiB peak host memory on the
-named CPU test host. M0.1 freezes those limits before gate trials.
+designated CPU test host. These limits are provisional. Calibrate on that
+host using separate inputs and record the approved values before trials.
 Use separate calibration inputs and resolutions (48, 96 and 192 cells)
 for a rule-based error/work estimate. Select the
 lowest predicted time among candidates meeting tolerance and resources.

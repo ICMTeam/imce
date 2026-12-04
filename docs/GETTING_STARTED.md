@@ -106,15 +106,15 @@ What `.claude/settings.json` sets:
 
 The permission list constrains Claude's command use. Main currently has
 no server-enforced checks. The lead independently checks scope and
-merges. ADR 0010 proposes trusted PR validation and separate publishing
-credentials. S4.3 and S4.4 track that work.
+merges. ADR 0010 requires trusted PR validation and isolated publication.
+S4.3 and S4.4 must implement and verify those controls.
 
 Your personal overrides go in `.claude/settings.local.json`, which git
 ignores. A local file can add rules; it cannot lift a `deny`.
 
 ## 5. Run one unit, end to end
 
-The example is S1.1. Every unit follows the same five steps.
+The example is S1.1. Follow PLAN 9.1 for the seven steps and their owners.
 
 ### Step 1: specify (you)
 
@@ -157,7 +157,7 @@ gh pr create --fill
 `commit` refuses if a changed file is outside the `paths` of the unit. The
 pull request triggers the workflows.
 
-### Step 3: verify (Codex)
+### Step 3: independent review (Codex)
 
 ```bash
 tools/task.sh review S1.1
@@ -167,30 +167,33 @@ Codex runs read-only. It reads the unit before the change, reruns the
 acceptance tests it can, and ends with `VERDICT: accept` or
 `VERDICT: return`. The report is saved in `.imce/reports/`.
 
-### Step 4: review (you)
+### Step 4: targeted refinements (Codex)
 
-Read the diff, the two reports and the workflow results on the pull request.
+Keep the read-only review and its full SHA. In a separate editing
+session, Codex may fix findings within the approved scope. Return a
+substantial redesign to Claude or seek a lead decision. Commit the
+correction through the authorised unit publication path.
 
-- **Accept:** `gh pr merge --squash --delete-branch`
-- **Return:** hand the findings back and repeat from the commit:
+### Step 5: verify the revised head
 
-  ```bash
-  IMCE_TASK_NOTE="Fix the findings in the latest review report in .imce/reports/." \
-    tools/task.sh implement S1.1
-  ```
+Run the acceptance checks on the final revision. Match the CI run and
+review coverage to its SHA. Have Claude independently review substantive
+Codex changes, with the original implementation and corrected head as
+comparison points. Renew coverage after any subsequent push.
 
-### Step 5: record
+### Step 6: approve and merge (lead)
 
-```bash
-git switch main && git pull
-tools/task.sh record S1.1
-tools/task.sh commit S1.1
-git push
-```
+Check the final diff, reviews and CI results for that revision. Merge
+the PR or return it to its owner.
 
-Claude writes `docs/evidence/S1.1.md`, sets the unit `Done` and updates the
-package Status in PLAN.md. On `main`, `commit` accepts only those files and
-names the commit `S1.1: record`.
+### Step 7: record (Claude)
+
+Claude records the verified head, merge commit, test revisions and CI
+URLs in the evidence template and updates status. Use the record PR path
+after S4.3/S4.4 rollout. Until then the current runner operates under
+ADR 0008 with lead supervision. It uses `tools/task.sh record <ID>` on
+main after merge. The lead checks the exact evidence and record diff
+before publication.
 
 ### After a unit that drafts a decision
 
@@ -212,7 +215,8 @@ tools/task.sh autopilot 1      # start at most one unit
 or `/autopilot` inside a Claude Code session. It refuses to start until you
 have set `docs/decisions/0008-autonomous-runs.md` to `Accepted`.
 
-What one run does, without asking you anything:
+Current ADR 0008 runner behaviour (supervise the review and publication
+handoffs until S4.3/S4.4 pass):
 
 1. Records every unit you have merged since the last run.
 2. Looks at the open pull requests, and takes your comments on them as
@@ -230,7 +234,7 @@ What it leaves to you:
 | Yours | Why it is not delegated |
 |---|---|
 | Reading the unit file before it starts | The specification is the lead's (PLAN.md 9.1, step 1) |
-| Merging, or commenting to return | The review is the lead's (step 4). `gh pr merge` is denied to Claude. |
+| Merging, or commenting to return | Final approval is the lead's (step 6). `gh pr merge` is denied to Claude. |
 | Accepting decision records | Units that need one wait until you do |
 | Lead inputs named in a unit | The autopilot skips such a unit and lists it |
 
@@ -262,7 +266,7 @@ to the new `main` with `git fetch && git switch --detach origin/main`.
 |---|---|
 | Before S1.3 | Every MdeCpp contributor's agreement to Apache-2.0 exists in writing |
 | After S1.1, S1.2 | Accept ADR 0002 and ADR 0003 |
-| During S3.4 | Register the self-hosted GPU runner yourself |
+| During S3.4 | Verify independent runner isolation and authorise the exact GPU test SHA |
 | Before S5.1, S5.2, S5.3 | Read and change the proposed field tables in the unit files |
 | Before S7.1 | Read and change the proposed list of benchmark cases |
 | After S7.1 | Decide the three references MdeMat does not have |
@@ -307,8 +311,8 @@ the prompt). Never use the legacy IMCE_FORCE switch. S4.4 removes it.
 
 ## 11. Writing a new unit
 
-Pending ADR 0010, the lead can review and merge planning changes by
-hand. S4.3/S4.4 add machine enforcement after approval. During P0 use
+Pending S4.3/S4.4 rollout, the lead can review and merge planning changes by
+hand. S4.3/S4.4 add machine enforcement after verification. During P0 use
 lead-observed publication and independently verify the approved spec
 before any record push. Use the observed run for S4.2 T9.
 
@@ -322,7 +326,7 @@ before any record push. Use the observed run for S4.2 T9.
 4. Keep it to three days. If it is larger, split it.
 5. `python3 tools/check_tasks.py --write-index`, then submit the specification
   for lead review. Implementation starts
-   from the merged specification. See proposed ADR 0010.
+   from the merged specification. See ADR 0010.
 
 ## 12. When something goes wrong
 
@@ -332,7 +336,7 @@ before any record push. Use the observed run for S4.2 T9.
 | The implementer stops with a question | Answer in the session. If the answer changes the unit, review and merge the amended specification first. |
 | The unit turns out to be wrong or too big | Preserve the worktree. Submit an amended specification for lead review and resume from its merged revision. |
 | `commit` reports files out of scope | Isolate the change. If it belongs to the unit, obtain a separately reviewed specification amendment first. |
-| The verifier returns the unit | Section 5, step 4, "Return". |
+| The verifier returns the unit | Address the findings under section 5, steps 4 and 5. |
 | A test fails and the code is right | Present the independent oracle and reason to the lead for a specification review before changing the test. |
 | A binding rule is in the way | A decision record, drafted as `Proposed`. You decide. |
 | A unit is no longer needed | Set `status: Cut` and regenerate the index. |

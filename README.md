@@ -7,11 +7,11 @@ strategy, the computed results, and an assessment of their error and cost.
 The repository is private during development. Version 1.0 is planned for
 5 December 2027.
 
-The proposed first engine milestone runs two numerical methods on one
+The first engine milestone runs two numerical methods on one
 periodic transport problem, chooses within a budget and checks an exact
 observable. The roadmap then extends the same workflow to radiation,
 plasma and BGK. The repository currently contains planning and workflow
-tools. [Architecture proposal](docs/decisions/0009-vertical-integration.md)
+tools. [Architecture decision](docs/decisions/0009-vertical-integration.md)
 
 ## Start here
 

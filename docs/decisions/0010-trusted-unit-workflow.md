@@ -2,10 +2,10 @@
 
 | | |
 |---|---|
-| Status | Proposed |
+| Status | Accepted |
 | Date | 2026-12-04 |
 | Unit | S0.1 |
-| Supersedes | none (proposed amendment to the record path of ADR 0008) |
+| Supersedes | ADR 0008 only for record publication after verified rollout |
 
 ## Context and problem
 
@@ -29,7 +29,7 @@ A successful CI run alone cannot constrain a client with that access.
 | Reviewed base spec plus isolated worktrees and head-bound evidence | Auditable scope, review and retry | Requires a separate path for introducing specifications |
 | Lead manually checks every Git step | Available with current hosting | Repeated work, no deterministic scope result |
 
-## Proposed decision and rationale
+## Decision and rationale
 
 Separate specification approval from permission to implement. A new task
 or revision is proposed through a lead-designated planning PR. The lead
@@ -51,8 +51,15 @@ checks. See S4.3 and S4.4 for negative tests and recovery boundaries.
 
 ## Consequences and risks
 
-The proposed record PR replaces ADR 0008's direct record push only upon
-lead approval and rollout. Keep ADR 0008 immutable. Where enforceable,
+The lead approved the primary roles and seven steps in PLAN section 9.
+Codex may refine in scope after its independent review. CI verifies the
+revised head and Claude reviews substantive Codex changes. Lead-only
+merge and the two-round autonomous repair limit of ADR 0008 still apply.
+
+S4.3 and S4.4 must pass their acceptance tests before relying on the
+new controls or switching automation from direct Record pushes to
+record PRs. During the transition the lead checks the SHA and review
+evidence manually. Where enforceable,
 require up-to-date base, trusted policy check and lead merge control.
 Otherwise the lead performs an independent base-side check, retains
 merge credentials and publishes/records manually if distinct restricted

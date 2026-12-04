@@ -4,30 +4,10 @@ What is particular to each Phase 0 unit: where it runs, what the lead does
 before and after, and the commands that differ from the standard loop.
 [GETTING_STARTED.md](../GETTING_STARTED.md) explains the loop itself.
 
-Claude Opus 5.5, through Claude Code, implements. Codex verifies, so that no
-change is checked by the model that wrote it.
-
-## The standard loop
-
-```bash
-tools/task.sh status                      # what can start, what waits and why
-
-tools/task.sh implement S3.2              # check, branch, Claude Opus 5.5 implements
-git diff                                  # read the change and the report in .imce/reports/
-tools/task.sh commit S3.2 "add architecture tests"
-git push -u origin HEAD && gh pr create --fill
-
-tools/task.sh review S3.2                 # Codex verifies, read-only
-gh pr merge --squash --delete-branch      # after your own review
-
-git switch main && git pull
-tools/task.sh record S3.2                 # Claude writes the evidence record
-tools/task.sh commit S3.2 && git push     # on main this commits "S3.2: record"
-```
-
-Unless a section below says otherwise, a unit is exactly this loop with its
-own ID. `implement` and `record` run Claude Code in auto mode, so they do
-not stop to ask; add `-p` after the unit ID to run one without a terminal.
+PLAN section 9.1 assigns the seven steps. For a worked example with the
+current runner, follow GETTING_STARTED section 5. Use the final head SHA
+for CI and review evidence, including Claude's independent review of
+substantive Codex refinements.
 
 ## Unattended
 
@@ -43,8 +23,8 @@ merged. Merging stays yours. See GETTING_STARTED.md, section 6.
 
 The lead authorised a planning branch, commit and PR from the approved
 base. The ordinary start command requires an existing unit file and
-cannot introduce S0.1. Review its explicit file list and both Proposed
-ADRs as a planning change. The lead decides and merges.
+cannot introduce S0.1. The lead extended the planning scope, including
+S3.4, and accepted ADRs 0009 and 0010. The lead retains the merge.
 
 ## Week 1
 
@@ -134,15 +114,10 @@ gh pr close --delete-branch && git switch main && git branch -D ci-proof
 
 ### S3.4 CUDA build path and GPU runner
 
-Before S3.4, the lead must reconcile its same-repository PR trigger
-with the reviewed-commit requirement in PLAN. Keep the runner offline
-until admission is restricted to authorised revisions. Verify that an
-unreviewed PR cannot schedule work on the host and a lead-approved SHA
-passes the existing GPU acceptance tests.
-
-Run on the computer with the RTX 3060. Register the self-hosted runner
-yourself, as `docs/gpu-runner.md` will describe, then push and check
-`gh run list --workflow gpu.yml --limit 1`.
+Follow S3.4 T7/T8. The lead verifies runner isolation, reviews the
+immutable code and workflow revisions and authorises dispatch. Attach
+the resulting run URL, SHA and admission evidence. Preserve refusals
+for unauthorised revisions in the gate report.
 
 ### S4.1 Agent workflow hardening
 
@@ -196,7 +171,7 @@ git tag -a m0 -m "Gate M0: skeleton and contracts" && git push origin m0
 
 ## W5 and W6 governance units
 
-After M0 and approval of ADR 0010, S4.3 demonstrates trusted validation
+After M0, S4.3 demonstrates trusted validation
 on real PR events. S4.4 tests isolated publication and recovery. Their
 acceptance tables define the required evidence. Until rollout, the lead
 checks the approved base spec and the PR head independently.
