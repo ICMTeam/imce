@@ -2,13 +2,9 @@
   "$schema": "https://json.schemastore.org/claude-code-settings.json",
   "model": "claude-opus-5-5",
   "permissions": {
-    "defaultMode": "acceptEdits",
     "allow": [
       "Bash(python3 tools/*)",
-      "Bash(tools/task.sh status)",
-      "Bash(tools/task.sh ready)",
-      "Bash(tools/task.sh start *)",
-      "Bash(tools/task.sh prompt *)",
+      "Bash(tools/task.sh *)",
       "Bash(tools/ci.sh *)",
       "Bash(tools/fetch-refs.sh *)",
       "Bash(cmake --preset *)",
@@ -24,19 +20,35 @@
       "Bash(git grep *)",
       "Bash(git branch --show-current)",
       "Bash(git merge-base *)",
+      "Bash(git switch *)",
+      "Bash(git pull --ff-only *)",
+      "Bash(git push -u origin HEAD)",
+      "Bash(git push origin main)",
+      "Bash(gh pr create *)",
+      "Bash(gh pr view *)",
+      "Bash(gh pr list *)",
+      "Bash(gh pr checks *)",
+      "Bash(gh pr comment *)",
+      "Bash(gh run list *)",
+      "Bash(gh run view *)",
       "Bash(sha256sum *)",
       "Bash(nvidia-smi *)"
     ],
-    "ask": [
+    "deny": [
       "Bash(git commit *)",
-      "Bash(git push *)",
       "Bash(git merge *)",
       "Bash(git rebase *)",
-      "Bash(git reset *)",
       "Bash(git tag *)",
-      "Bash(gh *)"
-    ],
-    "deny": [
+      "Bash(git reset --hard*)",
+      "Bash(git push --force*)",
+      "Bash(git push -f *)",
+      "Bash(git push * --force*)",
+      "Bash(git push *:main)",
+      "Bash(git push *:refs/heads/main)",
+      "Bash(gh pr merge *)",
+      "Bash(gh api *)",
+      "Bash(gh repo edit *)",
+      "Bash(gh repo delete *)",
       "Read(./.env)",
       "Read(./.env.*)"
     ]

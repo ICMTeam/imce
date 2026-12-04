@@ -32,8 +32,10 @@ rules for Claude. If this file and `docs/PLAN.md` disagree, the plan wins.
 - A change to a decision, the scope, a layer rule, a contract schema, the
   dependency list or the port map needs a decision record in `docs/decisions/`
   that the lead has accepted. Draft it as `Proposed` and stop.
-- Do not commit, push, merge or tag unless the unit says so. Do not edit
-  `docs/PLAN.md` outside its Status columns and progress log.
+- Never merge or tag. Do not commit or push, except in an autonomous run
+  the lead started, and then only as `docs/decisions/0008-autonomous-runs.md`
+  allows. Do not edit `docs/PLAN.md` outside its Status columns and progress
+  log.
 - Do not mark anything `Done`. The implementer sets `In review`; `Done` is set
   at the Record step, with evidence, after the lead has merged.
 - If the unit is ambiguous, contradicts the plan, or needs a decision that

@@ -10,6 +10,7 @@
 #   tools/task.sh review <ID> [codex opts]      Codex verifies, read-only
 #   tools/task.sh record <ID> [claude opts]     on main after the merge: evidence record
 #   tools/task.sh commit <ID>                   on main: commit the record
+#   tools/task.sh autopilot [N] [claude opts]   Claude and Codex run units by themselves
 #
 #   tools/task.sh start <ID>                    check and branch only, print the prompt
 #   tools/task.sh prompt implement|review|record <ID>   print a prompt, change nothing
@@ -17,23 +18,25 @@
 # The prompts carry no knowledge of their own. They point the assistant at
 # the files in this repository (PLAN.md section 9.2, "No hidden context").
 #
-# IMCE_MODEL       model for implement and record (default: claude-opus-5-5)
-# IMCE_TASK_NOTE   one note from the lead, added to the prompt
-# IMCE_FORCE=1     start or commit although a check refuses
+# IMCE_MODEL            model for implement and record (default: claude-opus-5-5)
+# IMCE_PERMISSION_MODE  Claude Code permission mode (default: auto)
+# IMCE_TASK_NOTE        one note from the lead, added to the prompt
+# IMCE_FORCE=1          start or commit although a check refuses
 #
-# implement and record open an interactive Claude Code session. To run one
-# without a terminal, add Claude Code's own options after the unit ID, for
-# example: tools/task.sh implement S3.2 -p --permission-mode acceptEdits
+# implement and record open a Claude Code session in auto mode: it does not
+# ask before acting, and a classifier blocks what it judges risky. Options
+# after the unit ID go to claude; add -p to run without a terminal.
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$root"
 
 model="${IMCE_MODEL:-claude-opus-5-5}"
+permission_mode="${IMCE_PERMISSION_MODE:-auto}"
 
 die() { echo "task.sh: $*" >&2; exit 2; }
 
-usage() { sed -n '4,27p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 2; }
+usage() { sed -n '4,29p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 2; }
 
 forced() { [[ "${IMCE_FORCE:-0}" == "1" ]]; }
 
@@ -142,7 +145,18 @@ scope_note() { # the result of the scope check, for the verifier
 
 run_claude() { # run_claude <prompt> [claude options]
   local prompt="$1"; shift
-  claude --model "$model" "$@" "$prompt"
+  claude --model "$model" --permission-mode "$permission_mode" "$@" "$prompt"
+}
+
+decision() { # decision <NNNN>: the status of a decision record
+  python3 -c "import sys; sys.path.insert(0, 'tools'); import check_tasks as c; print(c.decision_status(c.ROOT, sys.argv[1]))" "$1"
+}
+
+autopilot_prompt() { # the body of the autopilot skill, with its argument filled in
+  local limit="$1" skill=".claude/skills/autopilot/SKILL.md"
+  [[ -f "$skill" ]] || die "missing $skill"
+  awk 'seen >= 2 { print } /^---$/ { seen++ }' "$skill" | sed '/./,$!d' \
+    | sed "s/\$ARGUMENTS units started/${limit} units started/"
 }
 
 start_unit() { # checks, then creates or switches to the unit branch
@@ -259,6 +273,20 @@ case "$command" in
     report="$(report_path "$id" review)"
     { review_prompt "$id"; scope_note "$id"; note; } | codex exec -o "$report" "$@" -
     echo "task.sh: report saved to $report" >&2
+    if [[ -f "$report" ]]; then
+      grep -E '^VERDICT: (accept|return)$' "$report" | tail -n 1 || echo "task.sh: no VERDICT line in $report" >&2
+    fi
+    ;;
+  autopilot)
+    limit="no fixed number of"
+    if [[ $# -ge 1 && "$1" =~ ^[0-9]+$ ]]; then limit="$1"; shift; fi
+    state="$(decision 0008)"
+    [[ "$state" == "Accepted" ]] || die "decision 0008 (autonomous runs) is $state; the lead must accept it first"
+    [[ "$(current_branch)" == "main" ]] || die "start the autopilot on main"
+    [[ -z "$(git status --porcelain)" ]] || die "the working tree is not clean; commit or stash first"
+    python3 tools/check_tasks.py >/dev/null || die "tools/check_tasks.py reports problems; fix them first"
+    mkdir -p .imce/reports
+    run_claude "$(autopilot_prompt "$limit"; note)" "$@"
     ;;
   record)
     [[ $# -ge 1 ]] || usage
