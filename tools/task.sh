@@ -71,6 +71,13 @@ open_branches() { # local unit branches whose unit is not Done or Cut yet
   done < <(git branch --format='%(refname:short)')
 }
 
+in_flight_units() { # unit IDs in flight: by status, and by open unit branch
+  {
+    python3 tools/check_tasks.py --in-flight
+    open_branches | sed -E 's/^([a-z][0-9]+\.[0-9]+)-.*/\1/' | tr '[:lower:]' '[:upper:]'
+  } | sort -u
+}
+
 report_path() { # report_path <ID> <step>
   echo ".imce/reports/$1-$2-$(date +%Y%m%d-%H%M%S).md"
 }
@@ -171,11 +178,13 @@ start_unit() { # checks, then creates or switches to the unit branch
     echo "task.sh: starting $id although the check refuses, because IMCE_FORCE=1" >&2
   fi
   branch="$(branch_name "$id")"
-  # Units in flight are the open unit branches (PLAN.md 9.2: two at most).
+  # In flight: started and not yet validly recorded (AGENT_GUIDE section 3), that is
+  # every unit In progress or In review plus every open unit branch of a unit not
+  # Done or Cut. PLAN.md 9.2 allows two at most.
   local open
-  open="$(open_branches | grep -v -x "$branch" || true)"
+  open="$(in_flight_units | grep -v -x "$id" || true)"
   if [[ -n "$open" && "$(echo "$open" | wc -l)" -ge 2 ]] && ! forced; then
-    die "two units are already in flight ($(echo "$open" | tr '\n' ' ')); finish one, delete merged branches, or set IMCE_FORCE=1"
+    die "two units are already in flight ($(echo "$open" | tr '\n' ' ')); record one, delete merged branches, or ask the lead"
   fi
   if git show-ref --verify --quiet "refs/heads/$branch"; then
     git switch "$branch" >&2
@@ -225,7 +234,10 @@ case "$command" in
   status)
     python3 tools/check_tasks.py --status
     echo
-    echo "Open unit branches (units in flight):"
+    echo "Units in flight (by status or open unit branch; at most two):"
+    open="$(in_flight_units)"
+    if [[ -n "$open" ]]; then echo "$open" | sed 's/^/  /'; else echo "  none"; fi
+    echo "Open unit branches:"
     open="$(open_branches)"
     if [[ -n "$open" ]]; then echo "$open" | sed 's/^/  /'; else echo "  none"; fi
     ;;

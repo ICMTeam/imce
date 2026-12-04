@@ -42,8 +42,17 @@ needs something from the lead before it can start also has **Lead inputs**.
 Follow the seven steps and primary owners in PLAN section 9.1. Claude
 sets the unit In progress during implementation and In review at handoff.
 It stays In review through corrections, CI and lead merge. Claude records
-Done after the evidence checks in section 8. At most two units may be in
-flight. Record any lead-authorised role exchange in the unit file.
+Done after the evidence checks in section 8. Record any lead-authorised
+role exchange in the unit file.
+
+A unit is **in flight** from its start until a valid Record, including
+failed or paused work: every unit `In progress` or `In review`, and every
+open local unit branch whose unit is not `Done` or `Cut`. A merged but
+unrecorded unit is still in flight. At most two units may be in flight.
+`python3 tools/check_tasks.py --in-flight` lists them by status;
+`tools/task.sh status` lists the union with open branches, and
+`tools/task.sh start` refuses a third. Delete a unit branch after its
+merge.
 
 ## 4. Naming
 
@@ -184,7 +193,11 @@ ADR 0008 governs the current runner. ADR 0010 sets its rollout conditions. The l
 `tools/task.sh autopilot` or `/autopilot`; the prompt is the skill file
 `.claude/skills/autopilot/SKILL.md`.
 
-Until S4.3 and S4.4 are verified, the lead supervises publication,
+**Paused.** No unattended autopilot run starts until S4.1 has brought
+the autopilot and unit-record skills to the seven steps of PLAN 9.1 and
+the lead has accepted a watched run (PLAN 9.2).
+
+Until S4.3 is verified, the lead supervises publication,
 checks each review and CI revision, and arranges the independent review
 of substantive corrections. The current review command is read-only.
 After rollout the runner must preserve PLAN 9.1 ownership, publish a

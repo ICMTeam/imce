@@ -52,11 +52,11 @@ tools/task.sh status
 | Part of the output | Meaning |
 |---|---|
 | Table | Per package: units done, planned days done, the status the units imply, and the Status written in PLAN.md |
-| In flight | Units being implemented or reviewed. At most two (PLAN.md 9.2). |
+| In flight | Units started and not yet validly recorded, by status or open branch. At most two (PLAN.md 9.2). |
 | Can start now | Dependencies are `Done` and the decisions they need are `Accepted` |
 | Waiting | Each unit that cannot start, with the reason |
 | Out of step | A package whose Status in PLAN.md disagrees with its units |
-| Open unit branches | Local branches of units that are not `Done` yet: the units in flight |
+| Open unit branches | Local branches of units that are not `Done` yet; part of the in-flight count |
 
 ## 4. Open Claude Code once
 
@@ -214,6 +214,11 @@ tools/task.sh autopilot 1      # start at most one unit
 
 or `/autopilot` inside a Claude Code session. It refuses to start until you
 have set `docs/decisions/0008-autonomous-runs.md` to `Accepted`.
+
+**Paused (PLAN 9.2):** do not start an unattended run until S4.1 has
+updated the autopilot and unit-record skills to the seven steps of PLAN
+9.1 and you have accepted a watched run. The description below is the
+current runner, kept for that review.
 
 Current ADR 0008 runner behaviour (supervise the review and publication
 handoffs until S4.3/S4.4 pass):

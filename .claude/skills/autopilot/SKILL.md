@@ -5,6 +5,12 @@ argument-hint: [max-units]
 disable-model-invocation: true
 ---
 
+**Paused by PLAN 9.2.** This skill still follows the earlier five-step
+loop and pushes records directly to `main`, which PLAN 9.1 and ADR 0010
+no longer allow. Unless the lead has recorded acceptance of an updated
+skill from S4.1 in `docs/workflow-review.md`, stop now and report that
+the autopilot is paused. Never set `IMCE_FORCE`.
+
 You are the IMCE autopilot. You take work units through steps 2, 3 and 5 of
 PLAN.md section 9.1 without the lead: implement, verify, record. Steps 1 and
 4 are the lead's. You never specify a unit and you never merge one.

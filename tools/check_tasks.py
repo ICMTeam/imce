@@ -8,6 +8,7 @@ Usage:
   python3 tools/check_tasks.py --status        progress by package, what is ready
   python3 tools/check_tasks.py --ready         list units that can start now
   python3 tools/check_tasks.py --can-start ID  exit 0 if the unit may start
+  python3 tools/check_tasks.py --in-flight     list the units in flight by status
   python3 tools/check_tasks.py --self-test     run the built-in tests
 
 Standard library only. Exit status 0 means no problems were found.
@@ -30,10 +31,12 @@ KEYS = [
     "id", "package", "title", "layer", "size_days", "week", "depends_on",
     "implementer", "network", "paths", "status",
 ]
-OPTIONAL_KEYS = ["needs_decisions"]
+OPTIONAL_KEYS = ["needs_decisions", "modules"]  # modules: tools/check_modules.py
 LAYERS = {"repository", "foundation", "kernels", "solvers", "engine", "external"}
 IMPLEMENTERS = {"claude", "codex", "lead"}
 STATUSES = {"Not started", "In progress", "In review", "Done", "Cut"}
+# A unit is in flight from its start until a valid Record (AGENT_GUIDE section 3):
+# by status here; tools/task.sh adds open unit branches of units not yet Done.
 IN_FLIGHT = {"In progress", "In review"}
 MAX_IN_FLIGHT = 2  # PLAN.md section 9.2: two threads at most
 SECTIONS = [
@@ -157,6 +160,8 @@ def check_unit(root: Path, unit_id: str, unit: dict, units: dict, problems: list
     if not isinstance(needs, list):
         problems.append(f"{name}: needs_decisions must be a list")
         needs = []
+    if not isinstance(unit.get("modules", []), list):
+        problems.append(f"{name}: modules must be a list")
     for number in needs:
         if not DECISION.match(number):
             problems.append(f"{name}: needs_decisions entry {number!r} is not four digits")
@@ -306,7 +311,7 @@ def print_status(root: Path, units: dict) -> None:
         live = [u for u in ids if units[u]["status"] != "Cut"]
         if live and len(done) == len(live):
             derived = "Done"
-        elif any(units[u]["status"] != "Not started" for u in ids):
+        elif any(units[u]["status"] not in ("Not started", "Cut") for u in ids):
             derived = "In progress"
         else:
             derived = "Not started"
@@ -461,6 +466,14 @@ def self_test() -> int:
                 {"0002": "Proposed"}), "decision 0002 is not Accepted")
     expect("bad status", tree({"S1.1": {"status": "Finished"}}), "status must be one of")
     expect("stale index", tree({"S1.1": {}}), None)
+    modules_ok = tree({"S1.1": {}})
+    unit = modules_ok / "docs" / "tasks" / "S1.1.md"
+    unit.write_text(unit.read_text().replace("status:", "modules: [kernels.time]\nstatus:", 1))
+    expect("modules key accepted", modules_ok, None)
+    unit.write_text(unit.read_text().replace("modules: [kernels.time]", "modules: kernels.time"))
+    expect("modules must be a list", modules_ok, "modules must be a list")
+    unit.write_text(unit.read_text().replace("modules: kernels.time", "module: [kernels.time]"))
+    expect("misspelt key rejected", modules_ok, "unknown front matter key: module")
 
     root = tree({"S1.1": {"status": "Done", "evidence": True},
                  "S1.2": {"deps": ["S1.1"], "needs": ["0002"]},
@@ -492,6 +505,7 @@ def main() -> int:
     parser.add_argument("--status", action="store_true")
     parser.add_argument("--ready", action="store_true")
     parser.add_argument("--can-start", metavar="ID")
+    parser.add_argument("--in-flight", action="store_true")
     parser.add_argument("--self-test", action="store_true")
     args = parser.parse_args()
 
@@ -519,6 +533,10 @@ def main() -> int:
         for reason in reasons:
             print(f"{args.can_start} cannot start: {reason}", file=sys.stderr)
         return 1 if reasons else 0
+    if args.in_flight:
+        for unit_id in in_flight(units):
+            print(unit_id)
+        return 0
     if args.status:
         print_status(ROOT, units)
         return 0

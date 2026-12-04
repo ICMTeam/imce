@@ -29,6 +29,14 @@ covers ADR 0011, the A–D benchmark definitions, S6.2 and S7.3. Review
 and publish the exact committed revision on PR #3. ADR 0011 and the
 reduced application scope require a separate lead decision.
 
+## S0.2 planning mandate
+
+On 4 December 2026 the lead commissioned S0.2 to record the final
+architecture baseline on branch `s0.2-final-architecture-and-roadmap`,
+with commit, push and a planning PR. Codex reviews the committed head;
+the lead merges, which makes ADR 0011 effective. ADRs 0012–0014 stay
+Proposed.
+
 ## Week 1
 
 ### S2.1 Create the repository (lead)
@@ -115,12 +123,15 @@ gh pr checks --watch
 gh pr close --delete-branch && git switch main && git branch -D ci-proof
 ```
 
-### S3.4 CUDA build path and GPU runner
+### S3.4 CUDA build path and manual GPU verification
 
-Follow S3.4 T7/T8. The lead verifies runner isolation, reviews the
-immutable code and workflow revisions and authorises dispatch. Attach
-the resulting run URL, SHA and admission evidence. Preserve refusals
-for unauthorised revisions in the gate report.
+After review, the lead runs `tools/gpu-verify.sh <full-sha>` on the
+reviewed head on the GPU host and attaches the log to the PR (T4). No
+self-hosted runner is registered (PLAN 9.4).
+
+### S0.3 Verify the hybrid execution compile model
+
+Run on the GPU host if possible. Afterwards decide ADR 0012.
 
 ### S4.1 Agent workflow hardening
 
@@ -132,36 +143,29 @@ not delete that folder before this unit.
 ### S5.1, S5.2, S5.3 Engine contracts
 
 Before each, review the field table and merge any specification revision
-before implementation. S5.1 waits for accepted ADRs 0009 and 0011. After S5.3 set
-`docs/decisions/0005-*.md` to
-`Accepted`.
+before implementation. S5.1 waits for accepted ADR 0011 and drafts ADR
+0005; decide ADR 0005 (including cancellation) before S5.2 starts.
 
-### S6.1 Inventory of the reference code
+### S6.1 Port map for the M1 consumers
 
-Starts only when ADR 0004 is `Accepted`.
-
-### S6.2 Port map
-
-After ADR 0011 is accepted, map verified ODE and spatial consumers. Afterwards read the overlap table and the `high` risks, then set
-`docs/decisions/0006-*.md` to `Accepted`.
+Starts only when ADR 0004 is `Accepted`. Afterwards read the overlap rows,
+then decide `docs/decisions/0006-*.md`. S6.2 is cut.
 
 ### S7.1 Benchmark catalogue v0
 
 Before it, read and change the list of cases in the unit file. Afterwards
-decide each `missing` reference and set `docs/decisions/0007-*.md` to
-`Accepted`.
+decide `docs/decisions/0007-*.md` before S7.4 starts.
 
 ## Week 4
 
-### S7.2 MdeMat export harness, S7.3 Export radiation and plasma references
+### S7.2, S7.3
 
-Run on a computer with MATLAB and the MdeMat checkout that
-`tools/fetch-refs.sh` made.
+Deferred by S0.2; not part of P0.
 
 ### S7.4 Exact-solution references
 
 The standard loop. Acceptance test T6 is the verifier's: Codex re-derives
-one formula by hand. T8/T9 cover the kinetic mode and A–C references.
+one formula of each family by hand.
 
 ### M0.1 Gate M0 evidence and Phase 1 units
 

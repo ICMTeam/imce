@@ -2,63 +2,84 @@
 
 | | |
 |---|---|
-| Status | Proposed |
+| Status | Accepted |
 | Date | 2026-12-04 |
-| Unit | S0.1 |
-| Supersedes if accepted | ADR 0001 decision 8 in part, and the kinetic-first experiments, timing and application breadth of ADR 0009 |
+| Unit | S0.2 |
+| Supersedes | ADR 0001 decision 8 in part; ADR 0009 in part (see Decision) |
 
-## Context and problem
+## Context
 
-At `eba8949` the M1 transport slice exercises space, time, angular
-moments and the selector together. The M2 scattering gate adds
-relaxation and a diffusion limit. Neither isolates the choice of time
-integrator or the error of replacing a heterogeneous material by an
-effective one. Three application families then share a single solver phase.
+At `eba8949` the M1 transport slice exercised space, time, angular
+moments and the selector together, and the M2 scattering gate added
+relaxation and a diffusion limit. Neither isolated the choice of a time
+integrator or the error of replacing a heterogeneous medium by an
+effective one. S0.1 (PR #3, merged as `b5df06b`) rewrote the plan to an
+ODE → elliptic → evolution → kinetic sequence but left this record
+`Proposed`. The plan therefore described two roadmaps at once
+(`docs/PLAN.md` lines 27–31 at `b5df06b`).
+
+On 4 December 2026 the lead endorsed the final architecture baseline
+(local file `IMCE-final-architecture-and-roadmap.md`, sections 1, 9 and
+13, decision D1) and commissioned planning unit S0.2 to record it.
 
 ## Options
 
-| Route | What it establishes | Cost |
+| Route | For | Against |
 |---|---|---|
 | Keep the accepted kinetic slice | Early domain result | Errors in time, space and phase space enter together |
-| Add separate solvers to the existing plan | Broad coverage | Duplicates integration and exceeds the review envelope |
-| Replace the early slices with ODE and elliptic problems | Independent tests of each axis through the same engine | Moves kinetic validation later and narrows the release |
+| Add separate solvers to the kinetic plan | Broad coverage | Duplicates integration and exceeds the review envelope |
+| ODE, then elliptic, then evolution, then kinetic | Each axis is tested alone through the same engine | Kinetic validation moves to M4; the release narrows |
 
-## Proposed decision and rationale
+## Decision
 
-Use one constrained strategy selector for four successive experiments.
-First test time integration and layer resolution against an exact ODE.
-Then test spatial resolution and a justified homogenised alternative
-against a finite-scale elliptic reference. Combine both axes on one
-manufactured evolution PDE before introducing kinetic state and moments.
-Reuse the four targets, execution boundary, vertical delivery, rules,
-per-target evidence and full cost accounting of ADR 0009.
+1. The mathematical sequence of v1.0 is
+   ODE → elliptic PDE → spatiotemporal evolution PDE → kinetic PDE.
+   Its release baseline is one assessed computation per family:
 
-In ADR 0009's Verification section, move the M1 cosine-moment test and
-the M2 explicit/IMEX/AP comparison to M4. Replace the former M1/M2 gate
-criteria with the temporal and spatial experiments in PLAN sections 7–8
-and 11. Keep M0 CUDA admission, M1 backend conformance, M2 numerical
-parity and independent policy evaluation at M4/H1.
+   | Family | Gate | Baseline problem |
+   |---|---|---|
+   | A · temporal | M1 | Scalar relaxation ODE with an initial layer |
+   | B · spatial | M2 | 1D heterogeneous elliptic diffusion with a periodic coefficient |
+   | C · spatiotemporal | M3 | 1D manufactured reaction–diffusion with independent scales |
+   | D · kinetic | M4 | Periodic free transport and grey two-direction scattering |
 
-The proposed change to decision 8 broadens the engine's mathematical
-focus. BGK remains the gas model. Retain the reviewed kinetic oracles
-and choose one representative grey scattering application for the
-release. Further radiation, plasma and BGK solvers require spare capacity
-and lead approval. The existing kinetic–fluid exclusion still applies.
+   [The benchmark specification](../mathematics/benchmarks.md) defines
+   the problems and their independent references.
+2. Decision 8 of ADR 0001 ("Focus: kinetic simulation") is superseded in
+   part: the engine's focus is multiscale computation in the four
+   families above. Kinetic simulation is the fourth family and the
+   long-term application domain. BGK remains the gas model. The
+   kinetic–fluid coupling exclusion (decision 9) is unchanged.
+3. In ADR 0009 the following are superseded: the M1 cosine-moment test
+   and the M2 explicit/IMEX/AP comparison move to M4; "keep the existing
+   application scope" becomes the single grey scattering application
+   above. The rest of ADR 0009 stands: four targets, vertical delivery,
+   rules before learning, per-target evidence and whole-request cost.
+4. Frequency-dependent radiation, VP, VPFP and BGK keep their catalogue
+   entries as extensions. They need spare capacity and lead approval.
+5. No gate requires a method switch. A gate requires an admissible
+   selection within the searched set, a posteriori error evidence and
+   honest cost accounting.
 
-## Consequences and risks
+The lead accepted this record by commissioning S0.2. It takes effect
+when the lead merges the S0.2 pull request. Until then `main` keeps
+the text at `b5df06b`.
 
-S5 needs family-conditional domains and a way to distinguish a physical
-model from its numerical approximation. S7 must expose initial-layer and
-local-gradient errors. A coupled case could grow into another application.
-Limit M3 to one 1D manufactured problem. A late kinetic integration leaves
-little time for repairs. Freeze kinetic references at M0 and retain a P4
-hardening week. PLAN sections 7–8 and 11 own the dates, staffing and cuts.
+## Consequences
+
+- `docs/PLAN.md` describes one roadmap. The text at `eba8949` is history.
+- S5 contracts carry family-specific fields only when a family's first
+  consumer needs them.
+- S7 exposes initial-layer, local-gradient and intermediate-regime errors.
+- Kinetic references (D1, D2) are frozen at M0 so that the late kinetic
+  phase does not wait for them. P4 keeps a hardening week.
+- The execution model (ADR 0012), applications (ADR 0013) and AI
+  (ADR 0014) are separate decisions.
 
 ## Verification
 
-Trace all four families through S5.1–S5.3. Re-derive the oracles in
-[the benchmark specification](../mathematics/benchmarks.md) and check
-the S7.1 catalogue against the gate evidence. Before implementation the
-lead must decide this proposal, the range of release applications and,
-separately in S5, the mathematical contracts. Accepted ADRs remain the
-baseline until a replacement is approved.
+- `docs/PLAN.md` section 3 and [the roadmap](../roadmap/README.md) name
+  the four families and gates above, and no other roadmap.
+- `tools/check_tasks.py` treats 0011 as `Accepted`; units that need it
+  can start once their other blockers clear.
+- A reviewer re-derives the four oracles in `benchmarks.md` before S7.4.
