@@ -1,17 +1,15 @@
 # IMCE
 
-IMCE is the intelligent multiscale computing engine of the ICM project: given a
-kinetic problem, a target accuracy and a compute budget, it returns a solution
-strategy, the computed results, and an assessment of their error and cost.
+Given a mathematical problem, target accuracies and a compute budget,
+the Intelligent Multiscale Computing Engine aims to select the cheapest
+admissible strategy that meets those targets, execute it and report
+the evidence for its accuracy and cost.
 
-The repository is private during development. Version 1.0 is planned for
-5 December 2027.
-
-The first engine milestone runs two numerical methods on one
-periodic transport problem, chooses within a budget and checks an exact
-observable. The roadmap then extends the same workflow to radiation,
-plasma and BGK. The repository currently contains planning and workflow
-tools. [Architecture decision](docs/decisions/0009-vertical-integration.md)
+The proposed roadmap starts with time integration of a fast relaxation,
+then spatial approximation of a heterogeneous material. A coupled
+evolution problem tests their composition before the first kinetic
+application. The repository currently contains planning and workflow
+tools. The v1.0 target is 5 December 2027. [Proposed scope and rationale](docs/decisions/0011-multiscale-foundations.md)
 
 ## Start here
 

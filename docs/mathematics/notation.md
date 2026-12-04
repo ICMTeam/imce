@@ -5,7 +5,7 @@
 | Status | Draft, for the lead to correct. Fixed with ADR 0005 after S5.3. |
 | Used by | Documents in this folder, Doxygen blocks, the three contracts |
 
-One set of symbols for the three domains, so that a formula in a document,
+One set of symbols for the four mathematical families, so that a formula in a document,
 a comment in a header and a field in a method card mean the same thing.
 Signs and scalings that differ between papers are marked **to fix**; they
 follow the references the lead names and are not decided here.
@@ -14,19 +14,33 @@ follow the references the lead names and are not decided here.
 
 | Symbol | Meaning | In contracts and code |
 |---|---|---|
-| $t$ | Time | `time` |
+| $t$ | Time when present | `domain.time` |
 | $x \in \Omega_x \subset \mathbb{R}^{d_x}$ | Position; $d_x \in \{1, 2\}$ in v1.0 | `domain.space` |
 | $v \in \Omega_v \subset \mathbb{R}^{d_v}$ | Velocity; a direction $\Omega \in S^{d-1}$ for radiation | `domain.velocity` |
 | $f(t, x, v)$ | Distribution function; $I(t, x, \Omega)$ for radiation | |
 | $\boldsymbol\varepsilon=(\varepsilon_1,\ldots,\varepsilon_m)$ | Dimensionless scales, named by model and derivation. A single $\varepsilon$ denotes a specified one-scale path. | `model.scaling.scales` |
 | $\langle g \rangle$ | Average of $g$ over velocity or direction with a normalised measure | |
 | $\rho, u, T$ | Density, mean velocity, temperature: moments of $f$ | quantities of interest |
-| $\Delta x, \Delta t$ | Mesh size, time step | `dt` |
+| $\Delta x, \Delta t$ | Mesh size $h$, time step | candidate `h`, `dt` |
 | $N_x, N_v, N_t$ | Cells in space, degrees of freedom in velocity, time steps | `n_x`, `n_v`, `n_t` |
 | $p$ | Polynomial degree; the formal order of a DG space is $p + 1$ | `degree` |
 | $\lambda$ | CFL number, $\max \lvert v \rvert \, \Delta t / \Delta x$ | `cfl_max` |
 
-Use the organisation
+For an ODE use $u'=F(t,u;\boldsymbol\varepsilon)$. A fast relaxation
+time can impose a severe stability restriction on an explicit method.
+A highly oscillatory component can instead require small steps for phase
+accuracy even when amplitude is stable. Multirate systems have components
+on distinct time scales. Identify decay, frequency and coupling separately.
+
+For a steady elliptic problem use $-\nabla\cdot(A_\varepsilon\nabla u)=f$.
+Document the oscillation period, coefficient bounds, contrast and the
+quantity being approximated. Homogenisation requires assumptions about
+the medium and observation scale. For an evolution PDE use separate
+spatial and temporal scale IDs, e.g. $\varepsilon$ and $\delta$.
+A coupled path lists which scales vary and their relation. Mesh $h$,
+step $\Delta t$ and polynomial order belong to the candidate.
+
+For kinetic problems use
 
 $$
 \partial_t f + \mathcal T(f) = \mathcal C_{\boldsymbol\varepsilon}(f)
@@ -44,7 +58,7 @@ consistency of the limiting discrete scheme at fixed discretisation.
 Asymptotic accuracy concerns the order retained in that limit. Uniform
 accuracy requires an error estimate with order and constant independent
 of scale over the declared set, for specified data, norm and time range.
-Check intermediate points against kinetic references.
+Check intermediate scales against independent finite-scale references.
 
 ## 2. Radiative transfer
 
@@ -130,6 +144,13 @@ frequency also depends on $\rho$ and $T$ is **to fix**.
 
 For each target $J_j$, record the metric, tolerance and the evidence kind
 (reference error, posterior estimate, prediction or certified bound).
-Relative error needs a positive reference norm. An interval from
-calibration carries its population and coverage level. A certified upper
+Identify the observed quantity, scale path and sampling or integration
+rule. A sampled maximum is over its stated points. Error components
+(model, temporal, spatial, velocity/angular, algebraic and splitting)
+describe sources. Evidence kind describes how the error was assessed.
+A statement $E_j\le\sum_k B_{jk}$ needs a common target, a decomposition
+and valid stability estimates for every propagated term, including any
+interaction. Without those assumptions, use a direct total assessment
+or report uncertainty. Relative error needs a positive reference norm.
+An interval from calibration carries its population and coverage level. A certified upper
 bound cites the hypotheses and argument bounding this particular error.

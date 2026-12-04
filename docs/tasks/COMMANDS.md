@@ -24,7 +24,10 @@ merged. Merging stays yours. See GETTING_STARTED.md, section 6.
 The lead authorised a planning branch, commit and PR from the approved
 base. The ordinary start command requires an existing unit file and
 cannot introduce S0.1. The lead extended the planning scope, including
-S3.4, and accepted ADRs 0009 and 0010. The lead retains the merge.
+S3.4, and accepted ADRs 0009 and 0010. The additional mandate at `eba8949`
+covers ADR 0011, the A–D benchmark definitions, S6.2 and S7.3. Review
+and publish the exact committed revision on PR #3. ADR 0011 and the
+reduced application scope require a separate lead decision.
 
 ## Week 1
 
@@ -129,7 +132,7 @@ not delete that folder before this unit.
 ### S5.1, S5.2, S5.3 Engine contracts
 
 Before each, review the field table and merge any specification revision
-before implementation. S5.1 also waits for ADR 0009. After S5.3 set
+before implementation. S5.1 waits for accepted ADRs 0009 and 0011. After S5.3 set
 `docs/decisions/0005-*.md` to
 `Accepted`.
 
@@ -139,7 +142,7 @@ Starts only when ADR 0004 is `Accepted`.
 
 ### S6.2 Port map
 
-Afterwards read the overlap table and the `high` risks, then set
+After ADR 0011 is accepted, map verified ODE and spatial consumers. Afterwards read the overlap table and the `high` risks, then set
 `docs/decisions/0006-*.md` to `Accepted`.
 
 ### S7.1 Benchmark catalogue v0
@@ -158,7 +161,7 @@ Run on a computer with MATLAB and the MdeMat checkout that
 ### S7.4 Exact-solution references
 
 The standard loop. Acceptance test T6 is the verifier's: Codex re-derives
-one formula by hand.
+one formula by hand. T8/T9 cover the kinetic mode and A–C references.
 
 ### M0.1 Gate M0 evidence and Phase 1 units
 

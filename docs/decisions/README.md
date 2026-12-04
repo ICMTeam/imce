@@ -21,3 +21,4 @@ map (PLAN.md section 9.4).
 | [0008](0008-autonomous-runs.md) | Autonomous runs | Accepted | 2026-12-04 | S4.2 |
 | [0009](0009-vertical-integration.md) | Integrate the strategy loop before expanding the kernels | Accepted | 2026-12-04 | S0.1 |
 | [0010](0010-trusted-unit-workflow.md) | Bind unit execution and evidence to reviewed revisions | Accepted | 2026-12-04 | S0.1 |
+| [0011](0011-multiscale-foundations.md) | Temporal and spatial multiscale foundations before kinetic applications | Proposed | 2026-12-04 | S0.1 |

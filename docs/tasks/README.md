@@ -34,10 +34,10 @@ matter, then run `python3 tools/check_tasks.py --write-index`.
 | [S5.3](S5.3.md) | Run record v0 | W3-W4 | 3 | S5.1, S5.2 | claude | Not started |
 | [S6.1](S6.1.md) | Inventory of the reference code | W3 | 1.5 | S1.3 | claude | Not started |
 | [S6.2](S6.2.md) | Port map | W3 | 1.5 | S6.1, S1.2 | claude | Not started |
-| [S7.1](S7.1.md) | Benchmark catalogue v0 | W3 | 2 | S5.1, S6.1 | claude | Not started |
+| [S7.1](S7.1.md) | Benchmark catalogue v0 | W3 | 3 | S5.1, S6.1 | claude | Not started |
 | [S7.2](S7.2.md) | MdeMat export harness | W3-W4 | 2 | S7.1 | claude | Not started |
 | [S7.3](S7.3.md) | Export radiation and plasma references | W4 | 1.5 | S7.2 | claude | Not started |
-| [S7.4](S7.4.md) | Exact-solution references | W4 | 1 | S7.2 | claude | Not started |
+| [S7.4](S7.4.md) | Exact-solution references | W4 | 3 | S7.2 | claude | Not started |
 | [M0.1](M0.1.md) | Gate M0 evidence and Phase 1 units | W4 | 1 | S0.1, S4.2, S1.1, S1.2, S1.3, S2.2, S3.2, S3.4, S4.1, S5.3, S6.2, S7.3, S7.4 | claude | Not started |
 <!-- END UNIT INDEX -->
 
@@ -55,28 +55,32 @@ In review files as in flight. S0.1 is a commissioned planning PR.
 
 | Window | Sequence after recorded prerequisites and accepted decisions |
 |---|---|
-| Before W1 | Review and record the S0.1 planning PR after lead merge. ADRs 0009 and 0010 are accepted. |
+| Before W1 | Review and record the S0.1 planning PR after lead merge. ADRs 0009 and 0010 are accepted. ADR 0011 needs a separate lead decision before the proposed roadmap can proceed. |
 | W1 | S1.2 → S3.1. Use the other slot for S1.3, S2.2 and required records. |
 | W2 | S3.2 → S3.3 → S5.1. Schedule S3.4 on the GPU host, S4.1 and S6.1 as capacity permits. |
 | W3 | S5.2 → S5.3 and S7.1 → S7.2. Finish S6.2 before M0. |
 | W4 | Finish contracts and S7.3/S7.4 exports. Sequence catalogue edits and rerun their checks together. Reserve M0.1 for evidence and the lead's gate decision. |
 
-P0 totals 36.5 estimated unit-days including the 3-day planning mandate and
+P0 totals 39.5 estimated unit-days including the 3-day planning mandate and
 2.5 days already implemented or recorded on the base. That leaves about
-31 unit-days across at most 20 weekdays before review and rework. Treat two
-slots as a concurrency ceiling. Reserve at least half a lead-day per
-weekday for specification, independent reference checks and PR review.
+34 unit-days across at most 20 weekdays before review and rework. Treat two
+slots as a concurrency ceiling. Reserve at least half the lead's P0 capacity for review, evidence,
+integration and rework as allocated in PLAN section 11.
 The remaining work requires assistant implementation and serial merges.
 At the W2 checkpoint subtract unavailable days and account for each
 lead review, merge and Record along the critical path. Measure actual
 throughput against the chain from
-S3.3 through contract and export evidence. If it cannot fit, report the
+S1.2 → S3.1 → S3.2 → S3.3 → S5.1 → S7.1 → S7.2 → S7.4 → M0.1.
+At 18.5 unit-days this chain alone nearly fills P0 before reviews.
+S7.3 and S7.4 share the catalogue and must serialise their merges.
+P0 is at risk even with two slots. If it cannot fit, report the
 gate at risk and bring a replan to the lead. Missing evidence stays open.
 
 ## What waits for the lead
 
 | When | What | Unit |
 |---|---|---|
+| Before revised S5.1 and S6.2 | Decide ADR 0011 and the one-application release baseline | S0.1 |
 | Before S1.3 | Every MdeCpp contributor's agreement to Apache-2.0 exists in writing | S1.3 |
 | After S1.2 | Decide ADR 0003. ADR 0002 is accepted | S1.1, S1.2 |
 | During S3.4 | Verify runner isolation and authorise the exact GPU revision | S3.4 |
@@ -87,7 +91,7 @@ gate at risk and bring a replan to the lead. Missing evidence stays open.
 
 ## Later phases
 
-Unit M0.1 specifies the execution-first foundation and I1 units from the
+Unit M0.1 specifies the execution-first foundation and temporal I1 units from the
 port map and the
 accepted libraries. [PHASE1_OUTLINE.md](PHASE1_OUTLINE.md) is a first
 proposal of that split and of its load. Units of a later phase are written in the last week of

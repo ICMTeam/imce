@@ -1,6 +1,7 @@
 # Phase 1 outline
 
-Planned under accepted ADR 0009. M0.1 writes the approved unit files from the
+ADR 0011 proposes this temporal slice under the vertical integration
+policy of ADR 0009. M0.1 writes approved unit files from the
 port map, provider decisions and measured P0 review capacity. Only S4.3
 and S4.4 already have specifications. Estimates include implementation
 and local verification. The final column is the evidence to specify.
@@ -14,9 +15,9 @@ and local verification. The final column is the evidence to specify.
 | W7–8 | F1.2 | 2 | F1.1 | A dense provider operation matches a hand-computed small matrix on CPU and CUDA |
 | W8 | F4.1 | 2 | F1.1 | Slice problem reader reproduces pinned input and rejects unresolved physical data |
 | W9 | F5.1 | 2 | F4.1 | C++ writer emits S5.3 records for execution and pre-dispatch failure, readable in Python |
-| W9–12 | I1.1 | 2 | F1.1, F4.1 | L2 upwind transport converges at first order for translated smooth data |
-| W9–12 | I1.2 | 2 | I1.1 | L2 Lax–Wendroff converges at second order under the same refinement |
-| W9–12 | I1.3 | 2 | I1.2, F5.1 | L3 composes both schemes with the same physical data, moment and evaluation time |
+| W9–12 | I1.1 | 2 | F1.1, F4.1 | Generic forward Euler converges at order one at fixed scale and fails its stability predicate outside the interval |
+| W9–12 | I1.2 | 2 | I1.1 | Generic backward Euler converges at order one and damps the stiff test mode with the expected factor |
+| W9–12 | I1.3 | 2 | I1.2, F5.1 | L3 composes both schemes with the same ODE, initial data and both observation rules |
 | W9–12 | I1.4 | 3 | I1.3 | Two cards and rule selection with a validated record and full-cost accounting |
 | W9–12 | I1.5 | 2 | I1.4 | Compare the two real solves, exercise failure and replay, publish raw measurements |
 | W13 | F7.1 | 2 | I1.5, F1.2, S4.4 | Hardening, architecture checks, CPU solve and CUDA conformance |
@@ -57,50 +58,8 @@ original independent copy, reduction and invalid-space tests.
 
 ## M1 experiment
 
-Use the grey two-direction free-streaming problem on the periodic unit
-interval, velocities −1 and +1 with weights 1/2 each, speed one, zero
-absorption, scattering and source. Both initial intensities are
-$1+\tfrac12\cos(2\pi x)$. Translation gives the exact density and its
-cosine moment at time $t$,
-
-$$
-\rho=1+\tfrac12\cos(2\pi x)\cos(2\pi t),\qquad
-J=\int_0^1\rho\cos(2\pi x)\,dx=\tfrac14\cos(2\pi t).
-$$
-
-At $t=1/8$ compare the computed moment with $\sqrt{2}/8$. Use the
-absolute scalar error with target 0.001, periodic grids of 32, 64, 128 and
-256 cells and CFL 1/2. These choices give integral step counts and avoid
-the exact-shift CFL of one. Use point samples at cell centres, composite
-midpoint quadrature for $J$ and double precision. Check spatial error against
-the translated intensities as well. M0.1 fixes order bands and the
-floating-point allowance before implementation.
-
-A pre-implementation check of this test uses the Fourier mode
-$\theta=2\pi/N$. For positive velocity and $r=1/2$, the one-step
-amplification factors are $1-r(1-e^{-i\theta})$ and
-$1-ir\sin\theta+r^2(\cos\theta-1)$. Negative velocity gives their
-conjugates. After $N/4$ steps the discrete moment is
-$\mathrm{Re}(G^{N/4})/4$. At 32 cells the implied absolute errors are
-about 0.006696 and 0.000616, respectively. At 256 cells both meet the
-tolerance in exact arithmetic. This checks that the proposed candidate
-set exercises the selector. The gate requires actual timed solves.
-
-Propose a ten-second total cap and 256 MiB peak host memory on the
-designated CPU test host. These limits are provisional. Calibrate on that
-host using separate inputs and record the approved values before trials.
-Use separate calibration inputs and resolutions (48, 96 and 192 cells)
-for a rule-based error/work estimate. Select the
-lowest predicted time among candidates meeting tolerance and resources.
-Run the chosen candidate and assess the exact QoI. In the benchmark
-also run every candidate independently to identify the cheapest tested
-feasible choice. Keep those comparator timings separate from the cost of
-one user request. A record includes selection, trial, execution and
-assessment time. Allow at most one retry within the remaining budget.
-Run a restrictive memory case that rejects both strategies before
-dispatch, a case with no admissible error assessment and a replay.
-Add a binding time-limit fixture with a controlled monotonic clock that
-charges selection and a trial before dispatch. Measure production cost
-with a real clock. Report median and dispersion over repeated independent
-requests, timer resolution and any indistinguishable timings. Keep the
-whole M1 problem group out of the independent learning test set.
+Use the relaxation problem, step restrictions, endpoint and initial-layer
+observations, resource calibration and failure fixtures in [the benchmark
+specification](../mathematics/benchmarks.md). M0.1 fixes the numerical
+thresholds and host protocol before I1. F3.2 retains its spatial
+operator as an early test of the CPU/CUDA interface.
