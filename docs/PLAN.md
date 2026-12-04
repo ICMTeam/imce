@@ -25,9 +25,11 @@ The lead approved the roadmap and four layers in ADR 0009 and the
 workflow policy in ADR 0010. Its automated controls await implementation
 and verification in S4.3 and S4.4.
 ADR 0011 proposes a replacement research sequence and release scope.
-Sections 1, 3, 4 and 7–8 describe that proposal wherever it differs
-from the baseline at `eba8949`. Approval of ADR 0011 precedes work
-depending on it. S5 field tables require separate review under ADR 0005.
+Wherever this plan differs from the accepted baseline at `eba8949`,
+the change is a proposal pending the lead's decision on ADR 0011.
+This includes the family layout, verification, release gates, capacity
+and cuts. Until acceptance the earlier approved roadmap governs.
+S5 field tables require separate review under ADR 0005.
 
 ## 1. Goal
 
@@ -321,18 +323,18 @@ and call the engine through its normal entry point.
 | K1 | W14–17 | Conservative spatial flux → verify design order and flux balance | Not started |
 | K3 | W16–17 | Assemble K1 operators → bound algebraic residuals using F2 solves | Not started |
 | B1 | W18–22 | K1/K3 → fine elliptic solve → effective-coefficient solve → common observations verified against both references | Not started |
-| K7 | W23–26, W32–36, W46 | Use B1 and I1 records to assess model and spatial error. Add coupled and kinetic evidence when C1 and R1 deliver their operators | Not started |
+| K7 | W23–25, W32–36, W46 | Use B1 and I1 records to assess model and spatial error. Add coupled and kinetic evidence when C1 and R1 deliver their operators | Not started |
 | E1 | W23–25 | Extend I1 semantic checks to validate families, coefficients and admissible scale paths | Not started |
-| E2 | W23–26 | Resolve versioned B1 cards → use E1/K7 in the spatial policy comparison. Require the macro/local switch, parity and M1 numerical comparison on CUDA | Not started |
+| E2 | W23–25 | Resolve versioned B1 cards → use E1/K7 in the spatial policy comparison. Require the macro/local switch, parity and M1 numerical comparison on CUDA | Not started |
 | K2 | W27–30 | Reuse I1 steppers on a semidiscrete spatial state → verify time order | Not started |
 | C1 | W29–32 | Compose B1 operators and K2 on the manufactured reaction–diffusion case. Verify separate spatial and temporal orders and CPU/CUDA parity | Not started |
 | E4 | W32–35 | Consume C1 and K7 observations → rank joint step/mesh pairs along separate and coupled scale paths | Not started |
 | E5 | W35–36 | Execute E4 choices, monitor resources and retry within the remaining budget | Not started |
-| X1 | W37–39 | Replay A–C. Compare against tested feasible pairs. Freeze only shared interfaces exercised by these families | Not started |
+| X1 | W37–38 | Replay A–C. Compare against tested feasible pairs. Freeze only shared interfaces exercised by these families | Not started |
 | K4 | W40–42 | After X1, upwind → Lax–Wendroff transport with translated-field order and parity | Not started |
 | K5 | W43–46 | Compose K4 with explicit, IMEX and diffusion-AP scattering. Check their declared stability and the fixed-grid diffusion limit | Not started |
 | R1 | W42–47 | Wrap K4 with grey data and exact cosine moment → apply K5 → run the K7 sweep. Require a measured feasible switch against finite-scale references | Not started |
-| E7 | W47–48 | Command-line replay and frozen policy comparisons across released cases | Not started |
+| E7 | W47 | Command-line replay and frozen policy comparisons across released cases | Not started |
 | H1 | W49 | Independent target, cost, failure and reproduction tests on held-out groups | Not started |
 | H2 | W50 | Clean installation, robustness, provenance and licence audit | Not started |
 | H3 | W51 | Reproducible examples with method cards and the reviewed benchmark report | Not started |
@@ -439,6 +441,7 @@ target/budget satisfaction or false success under lead-set thresholds.
 
 ## 11. Progress control
 
+These gate criteria and capacity allocations are proposed under ADR 0011.
 The lead records gate status here. M0.1 supplies the first gate report.
 
 | Gate | Phase | Required evidence | Status |
@@ -475,8 +478,9 @@ F2/K1/K3, 14 for B1 and 12 for K7/E1/E2 and the selection exercise.
 In P3 allow 12 for K2/C1, 15 for K7/E4/E5 and six for X1. In P4 allow
 eight for K4/free transport, 12 for K5/R1 and three for E7. Reuse
 the earlier integrators, provider calls, cost hooks and policy. P5
-allows one week each for H1–H4. Protect a full final hardening week
-in P1–P4. M0 gates M1. The serial scientific path is I1 → B1 → C1 →
+allows one week each for H1–H4. Reserve W13, W26, W39 and W48 for
+integration reruns, repairs and gate review. Feature work ends before
+those weeks. M0 gates M1. The serial scientific path is I1 → B1 → C1 →
 K4/K5/R1 → H1. Serial review, independent reference work and trusted
 GPU access constrain this path even when another assistant is available.
 
@@ -487,7 +491,7 @@ reserve. M2 and M3 each deliver one 1D family only. If the single M4
 application or the core A/B gates still cannot fit, present measured
 shortfall and a release-scope/date decision to the lead. A missed
 mathematical or parity gate remains open. M5 requires per-QoI evidence,
-total costs and reproducible assessed choices on all four baseline
+total costs and reproducible assessed choices for A–D, including both M4
 experiments, plus the independent evaluation in section 10.
 
 ## 12. Risks and safeguards

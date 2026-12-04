@@ -111,7 +111,7 @@ Require observed orders and a feasible joint choice within the full budget.
 A split integrator or reduced model adds splitting or model error only
 when separately assessed. No additional application is required.
 
-## D. Periodic free transport at M4
+## D1. Periodic free transport at M4
 
 Use the grey two-direction free-streaming problem on the periodic unit
 interval, velocities −1 and +1 with weights 1/2 each, speed one, zero
@@ -161,7 +161,7 @@ with a real clock. Report median and dispersion over repeated independent
 requests, timer resolution and any indistinguishable timings. Keep the
 whole calibration problem group out of the independent learning test set.
 
-## D. Scattering across kinetic regimes at M4
+## D2. Scattering across kinetic regimes at M4
 
 Catalogue a periodic, grey two-direction transport case on the unit
 interval. For velocities $v=\pm1$ with weights $1/2$, use

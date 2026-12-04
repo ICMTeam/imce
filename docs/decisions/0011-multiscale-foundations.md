@@ -33,6 +33,12 @@ manufactured evolution PDE before introducing kinetic state and moments.
 Reuse the four targets, execution boundary, vertical delivery, rules,
 per-target evidence and full cost accounting of ADR 0009.
 
+In ADR 0009's Verification section, move the M1 cosine-moment test and
+the M2 explicit/IMEX/AP comparison to M4. Replace the former M1/M2 gate
+criteria with the temporal and spatial experiments in PLAN sections 7–8
+and 11. Keep M0 CUDA admission, M1 backend conformance, M2 numerical
+parity and independent policy evaluation at M4/H1.
+
 The proposed change to decision 8 broadens the engine's mathematical
 focus. BGK remains the gas model. Retain the reviewed kinetic oracles
 and choose one representative grey scattering application for the
