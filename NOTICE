@@ -1,0 +1,23 @@
+IMCE
+Copyright 2026 The IMCE Authors
+
+This product is licensed under the Apache License, Version 2.0.
+See the LICENSE file for the full text.
+
+================================================================================
+Carried-over code
+================================================================================
+
+Code copied into this repository from an earlier repository keeps its
+attribution and is listed here: source repository, commit, original licence,
+the paths it was copied to, and the work unit that copied it
+(docs/PLAN.md, sections 2 and 5.2).
+
+asc-cpp
+  Source:   https://github.com/AI4SciComp/asc-cpp
+  Commit:   956a0c98a54daf271ea7369aae6874c08667412a (version 1.0.0)
+  Licence:  Apache-2.0
+  Copied to:
+    .clang-format   unchanged apart from the two header lines
+    .clang-tidy     header filter and one comment changed for IMCE
+  Unit:     S2.1 (seed)

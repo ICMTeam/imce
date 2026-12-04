@@ -1,0 +1,25 @@
+# Build trees and local output
+/build/
+/out/
+/.imce/
+CMakeUserPresets.json
+compile_commands.json
+
+# Editors and operating systems
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# MATLAB
+*.asv
+*.mex*
+
+# Claude Code: personal settings for this project
+.claude/settings.local.json

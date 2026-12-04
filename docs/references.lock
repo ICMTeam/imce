@@ -1,0 +1,9 @@
+# Reference repositories, pinned.
+# Read by tools/fetch-refs.sh. One line each: name, URL, commit.
+# These are references, not dependencies (PLAN.md decision 5).
+# Commits were read on 2026-12-04. Change a pin only in the unit that says so.
+asc-cmake  https://github.com/AI4SciComp/asc-cmake.git  8a7dcbad3a97267cce59810aff24de800a3497a7
+asc-cpp    https://github.com/AI4SciComp/asc-cpp.git    956a0c98a54daf271ea7369aae6874c08667412a
+asc-os     https://github.com/AI4SciComp/asc-os.git     8f01fd8e13b5fba055ddebe1e1f740e402550cae
+MdeCpp     https://github.com/escapetiger/MdeCpp.git    f6294e9079262682ce63ae7ff2d8a643e658bf5d
+MdeMat     https://github.com/escapetiger/MdeMat.git    e223978f52bd30519488f24e7e8f0d52409e9d18

@@ -1,0 +1,39 @@
+# SPDX-License-Identifier: Apache-2.0
+# Checks that need no build: the work units, the instruction files and the
+# repository tools. Unit S2.2 adds the licence-header and file policy checks.
+name: policy
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: policy-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  policy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Work units and instruction files
+        run: python3 tools/check_tasks.py
+      - name: Tool self-tests
+        run: |
+          python3 tools/check_tasks.py --self-test
+          python3 tools/check_scope.py --self-test
+          bash -n tools/task.sh tools/fetch-refs.sh tools/bootstrap.sh
+      - name: Pull request title names a unit
+        if: github.event_name == 'pull_request'
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          if ! printf '%s' "$TITLE" | grep -Eq '^[A-Z][0-9]+\.[0-9]+: .+'; then
+            echo "The title must look like 'S3.2: add architecture tests'." >&2
+            exit 1
+          fi

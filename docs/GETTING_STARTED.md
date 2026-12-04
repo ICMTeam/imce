@@ -1,0 +1,261 @@
+# Getting started
+
+How the lead uses this repository, from the unpacked seed to a merged and
+recorded unit. Read it once from the top; afterwards section 9 is the
+reference.
+
+## 1. What you need
+
+A Linux shell: native Linux or WSL2. The tools are bash and Python scripts.
+
+| Tool | Check | Needed from |
+|---|---|---|
+| git 2.28 or later | `git --version` | Step 2 |
+| Python 3.10 or later | `python3 --version` | Step 2 |
+| GitHub CLI, signed in | `gh auth status` | Step 2 |
+| Claude Code, signed in, with access to Opus 5.5 | `claude --version` | Step 4 |
+| Codex CLI, signed in | `codex --version` | Step 5 |
+| CMake, Ninja, compilers, CUDA Toolkit, MATLAB | Unit S1.1 records what is installed | S3.1, S3.4, S7.2 |
+
+Set your git identity once, if you have not:
+`git config --global user.name "..."` and `git config --global user.email ...`.
+
+## 2. Create the repository (unit S2.1)
+
+1. Unpack the seed and enter it: `cd imce`.
+2. Read the three things that were chosen on your behalf and change what you
+   disagree with before anything is committed:
+   - `NOTICE`: the copyright holder is "The IMCE Authors".
+   - `docs/decisions/0001-founding-decisions.md` is marked `Accepted`.
+   - `docs/CODING_STANDARD.md` section 2: the choices made where asc-cpp and
+     MdeCpp differ. They stay drafts until you accept ADR 0002.
+3. Run:
+
+   ```bash
+   bash tools/bootstrap.sh
+   ```
+
+   It checks the tools, makes the first commit, creates the private
+   repository `ICMTeam/imce`, pushes, clones the five reference repositories
+   into `../imce-refs`, writes the evidence record of S2.1 and sets it
+   `Done`. To try it without GitHub first, add `--local`.
+
+Afterwards `ICMTeam/imce` exists, the policy workflow has run once, and
+`tools/task.sh status` shows S1.1, S1.2, S1.3 and S2.2 under "Can start now".
+
+## 3. Read the state
+
+```bash
+tools/task.sh status
+```
+
+| Part of the output | Meaning |
+|---|---|
+| Table | Per package: units done, planned days done, the status the units imply, and the Status written in PLAN.md |
+| In flight | Units being implemented or reviewed. At most two (PLAN.md 9.2). |
+| Can start now | Dependencies are `Done` and the decisions they need are `Accepted` |
+| Waiting | Each unit that cannot start, with the reason |
+| Out of step | A package whose Status in PLAN.md disagrees with its units |
+| Open unit branches | Local branches of units that are not `Done` yet: the units in flight |
+
+## 4. Open Claude Code once
+
+```bash
+claude
+```
+
+1. Accept the trust prompt for the folder. The allow rules in
+   `.claude/settings.json` apply only after that.
+2. Type `/status` and check that the project settings are listed and the
+   model is Opus 5.5.
+3. Leave with `/exit`.
+
+What `.claude/settings.json` sets:
+
+| Setting | Effect |
+|---|---|
+| `model` | `claude-opus-5-5` for every session in this folder |
+| `defaultMode: acceptEdits` | File edits are applied without a prompt. Nothing reaches `main` without your review of the diff. Remove the line to be asked for each edit. |
+| `allow` | The repository's own checks, the build and test commands, and read-only git commands run without a prompt |
+| `ask` | `git commit`, `git push`, `git merge`, `git rebase`, `git reset`, `git tag` and every `gh` command always ask you first |
+| `deny` | `.env` files are never read |
+
+Your personal overrides go in `.claude/settings.local.json`, which git
+ignores.
+
+## 5. Run one unit, end to end
+
+The example is S1.1. Every unit follows the same five steps.
+
+### Step 1: specify (you)
+
+Open `docs/tasks/S1.1.md`. It is the whole specification: goal, context,
+specification, acceptance tests, what is out of scope. If something in it is
+wrong, change it now, on `main`, and commit. The implementer is told to stop
+and ask when the unit is unclear, not to guess.
+
+### Step 2: implement (Claude Opus 5.5)
+
+```bash
+tools/task.sh implement S1.1
+```
+
+The script refuses if a dependency is not `Done`, a needed decision is not
+`Accepted`, the working tree is dirty, or two units are already in flight.
+Otherwise it creates the branch `s1.1-toolchain-platforms-and-conventions`
+and opens Claude Code with the prompt for this unit.
+
+In the session Claude reads the plan, the guide, the two standards and the
+unit, sets the unit `In progress`, writes the acceptance tests first, then
+the implementation, runs the tests, sets the unit `In review`, and ends with
+a report. You will be asked before any command outside the allow list. If
+it stops with a question, answer it in the session, or leave, fix the unit
+file, and run the same command again: it resumes on the same branch.
+
+### Between steps: read, then commit (you)
+
+```bash
+git status --short
+git diff
+cat .imce/reports/S1.1-implement-*.md
+tools/task.sh commit S1.1 "record the toolchain and draft ADR 0002"
+git push -u origin HEAD
+gh pr create --fill
+```
+
+`commit` refuses if a changed file is outside the `paths` of the unit. The
+pull request triggers the workflows.
+
+### Step 3: verify (Codex)
+
+```bash
+tools/task.sh review S1.1
+```
+
+Codex runs read-only. It reads the unit before the change, reruns the
+acceptance tests it can, and ends with `VERDICT: accept` or
+`VERDICT: return`. The report is saved in `.imce/reports/`.
+
+### Step 4: review (you)
+
+Read the diff, the two reports and the workflow results on the pull request.
+
+- **Accept:** `gh pr merge --squash --delete-branch`
+- **Return:** hand the findings back and repeat from the commit:
+
+  ```bash
+  IMCE_TASK_NOTE="Fix the findings in the latest review report in .imce/reports/." \
+    tools/task.sh implement S1.1
+  ```
+
+### Step 5: record
+
+```bash
+git switch main && git pull
+tools/task.sh record S1.1
+tools/task.sh commit S1.1
+git push
+```
+
+Claude writes `docs/evidence/S1.1.md`, sets the unit `Done` and updates the
+package Status in PLAN.md. On `main`, `commit` accepts only those files and
+names the commit `S1.1: record`.
+
+### After a unit that drafts a decision
+
+S1.1 leaves ADR 0002 as `Proposed`. Units that need it will not start until
+you accept it:
+
+1. Edit `docs/decisions/0002-*.md`: decide each row, set `Status` to
+   `Accepted`.
+2. Bring the two standards in line with your decisions.
+3. `git commit -am "S1.1: accept ADR 0002" && git push`
+
+## 6. Two units at once
+
+One working folder holds one branch. For the second thread, add a second
+working tree next to the first:
+
+```bash
+git worktree add --detach ../imce-b main
+cd ../imce-b
+tools/task.sh implement S2.2
+```
+
+Both folders share one repository, so the limit of two units in flight is
+counted across them. When its unit is merged, bring the second folder back
+to the new `main` with `git fetch && git switch --detach origin/main`.
+
+## 7. What waits for you
+
+| When | What |
+|---|---|
+| Before S1.3 | Every MdeCpp contributor's agreement to Apache-2.0 exists in writing |
+| After S1.1, S1.2 | Accept ADR 0002 and ADR 0003 |
+| During S3.4 | Register the self-hosted GPU runner yourself |
+| Before S5.1, S5.2, S5.3 | Read and change the proposed field tables in the unit files |
+| Before S7.1 | Read and change the proposed list of benchmark cases |
+| After S7.1 | Decide the three references MdeMat does not have |
+| 3 January 2027 | Decide gate M0 from `docs/gates/M0.md` |
+
+`tools/task.sh status` lists the same under "Waiting" as they come due.
+
+## 8. The week
+
+| Day | Do |
+|---|---|
+| Monday | `tools/task.sh status`; choose the units of the week from "Can start now" |
+| Every day | At most two units in flight; merge only what you have read |
+| Friday | Add the week's line to the progress log, PLAN.md section 13; tag the week: `git tag -a w01 -m "Week 1" && git push origin w01` |
+| Phase midpoint | If the phase is two weeks late, cut from the stretch list (PLAN.md section 11) |
+
+## 9. Reference
+
+| Command | Does |
+|---|---|
+| `tools/task.sh status` | Progress, in flight, ready, waiting |
+| `tools/task.sh ready` | Units that can start now |
+| `tools/task.sh implement <ID>` | Check, branch, open Claude Code with the unit prompt |
+| `tools/task.sh commit <ID> "<summary>"` | On the unit branch: scope check, then commit `<ID>: <summary>` |
+| `tools/task.sh review <ID>` | Codex verifies, read-only |
+| `tools/task.sh record <ID>` | On `main`: Claude writes the evidence record |
+| `tools/task.sh commit <ID>` | On `main`: commit the record |
+| `tools/task.sh start <ID>` | Check and branch only; print the prompt |
+| `tools/task.sh prompt review <ID>` | Print a prompt, to give to another assistant |
+| `python3 tools/check_tasks.py` | Validate the unit files, the index and the instruction files |
+| `python3 tools/check_tasks.py --write-index` | Regenerate the unit index after editing a unit |
+| `python3 tools/check_scope.py <ID>` | Are all changed files inside the unit's `paths`? |
+| `tools/fetch-refs.sh` | Clone the references at the pinned commits |
+
+Inside a Claude Code session the same steps are skills:
+`/unit-implement S1.1`, `/unit-record S1.1`, `/unit-status`.
+
+Environment variables: `IMCE_MODEL` (default `claude-opus-5-5`),
+`IMCE_TASK_NOTE` (one sentence added to the prompt), `IMCE_FORCE=1` (start
+or commit although a check refuses; say why in the pull request).
+
+## 10. Writing a new unit
+
+1. Copy `docs/tasks/TEMPLATE.md` to `docs/tasks/<ID>.md`.
+2. Fill the front matter. `depends_on` lists units; `needs_decisions` lists
+   decision records that must be `Accepted`; `paths` lists everything the
+   unit may touch, and nothing more.
+3. Write the specification and, before any code exists, the acceptance
+   tests. Expected values come from the unit, an exact solution or exported
+   reference data.
+4. Keep it to three days. If it is larger, split it.
+5. `python3 tools/check_tasks.py --write-index`, then commit on `main`.
+
+## 11. When something goes wrong
+
+| Situation | Do |
+|---|---|
+| `implement` refuses to start | Read the reason. Finish the dependency or accept the decision. `IMCE_FORCE=1` overrides, on your responsibility. |
+| The implementer stops with a question | Answer in the session. If the answer changes the unit, write it into the unit file too. |
+| The unit turns out to be wrong or too big | Stop. Edit or split the unit file on `main`, then start again. |
+| `commit` reports files out of scope | Remove the change, or add the path to the unit's `paths` if it belongs there, and say so in the pull request. |
+| The verifier returns the unit | Step 4, "Return". |
+| A test fails and the code is right | The test is not weakened. Change the unit file, with the reason, then the test. |
+| A binding rule is in the way | A decision record, drafted as `Proposed`. You decide. |
+| A unit is no longer needed | Set `status: Cut` and regenerate the index. |
+| `check_tasks.py` reports a problem | It names the file and the rule. Fix that file. |
