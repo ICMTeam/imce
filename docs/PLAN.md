@@ -23,7 +23,9 @@ This file is the single shared plan. Codex and Claude read it at the start of ev
 
 The architecture, gates and S5 specifications in this branch are proposed
 under ADR 0009. ADR 0010 covers workflow enforcement. Each requires a
-separate lead decision. Accepted decisions and layer rules still apply.
+separate lead decision. The lead accepts 0009 before adopting this plan.
+0010 takes effect only after approval and rollout. Accepted decisions
+and layer rules still apply.
 
 ## 1. Goal
 
@@ -162,6 +164,11 @@ parameters and device. Report the finite set actually tested.
 | Adaptive controller | Compare observed error and cost with targets | Stop or try an untried admissible configuration within the remaining budget and retry cap |
 | Result assessment | Check evidence for every QoI and all limits | Outcome, evidence class, uncertainty, costs and replay record |
 | Learning feedback | Group records by input family, regime and hardware | Offline calibration and disjoint validation datasets |
+
+Compare the conservative end of the prediction interval at the requested
+confidence with each tolerance. A justified deterministic upper estimate
+may also screen candidates within its declared assumptions. Where a
+validated assessment is missing, mark feasibility unknown.
 
 These are responsibilities, initially ordinary functions and data within
 the engine. If evidence is missing, permit a budgeted trial or report
@@ -310,7 +317,7 @@ total cost and outcome. Keep GPU CI green throughout. The
 [Phase 1 outline](tasks/PHASE1_OUTLINE.md) gives the dependency order,
 workload and oracle. S4.3–S4.4 share the W5–W6 allocation.
 
-### Phase 2: Algorithm kernels (W14–W26, 8 Mar – 6 Jun)
+### Phase 2: Cross-scale kernels (W14–W26, 8 Mar – 6 Jun)
 
 | ID | Work package | Weeks | Done when | Status |
 |---|---|---|---|---|
@@ -361,7 +368,7 @@ Notes:
 - Each domain gets at least two scheme options (for example different transport or time-stepping kernels), so the engine has a real choice to make.
 - If the phase runs late, the second package of a domain is the stretch item, not the hardening week.
 
-### Phase 4: Computing engine (W40–W48, 6 Sep – 7 Nov)
+### Phase 4: Engine expansion (W40–W48, 6 Sep – 7 Nov)
 
 | ID | Work package | Weeks | Done when | Status |
 |---|---|---|---|---|
@@ -506,13 +513,18 @@ Six gates. A phase is finished when its evidence exists, not when its weeks are 
 Capacity after M1 is a planning envelope, revisited at each gate. In
 P2 allocate at most 43 of 65 weekdays to provider, kernel and parity
 implementation, leaving 17 for review/rework and five for hardening.
+Within those 43 days reserve 7 for F2, 3 for F1 dense/FFT adapters,
+3 for F3 parity and device adapters and 3 for F4 restart. The other 27
+cover kernel work including expansion of the existing I1 transport.
 K1/K2 and the consumed F2 operations precede K3/K4 compositions, then
 K5 regime tests and K7 evidence. In P3 reserve ten days per primary
 domain (R1, V1, U1), up to five per stretch package, 15 for review and
 five for hardening. In P4 cap E1–E5 implementation at 22 days, F6/E6 at
-six and E7 interfaces at five, leaving seven for review and five for
+six for a single already-supported runtime and E7 interfaces at five,
+leaving seven for review and five for
 hardening. Re-estimate from throughput before assigning unit files.
-Spend stretch allocations only once baseline evidence is on schedule.
+If F6/E6 cannot fit six days with independent evaluation, drop that
+experiment. Allocate stretch work only when baseline evidence is on track.
 
 Rhythm:
 

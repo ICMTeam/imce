@@ -307,6 +307,11 @@ the prompt). Never use the legacy IMCE_FORCE switch. S4.4 removes it.
 
 ## 11. Writing a new unit
 
+Pending ADR 0010, the lead can review and merge planning changes by
+hand. S4.3/S4.4 add machine enforcement after approval. During P0 use
+lead-observed publication and independently verify the approved spec
+before any record push. Use the observed run for S4.2 T9.
+
 1. Copy `docs/tasks/TEMPLATE.md` to `docs/tasks/<ID>.md`.
 2. Fill the front matter. `depends_on` lists units; `needs_decisions` lists
    decision records that must be `Accepted`; `paths` lists everything the

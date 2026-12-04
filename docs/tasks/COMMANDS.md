@@ -134,6 +134,12 @@ gh pr close --delete-branch && git switch main && git branch -D ci-proof
 
 ### S3.4 CUDA build path and GPU runner
 
+Before S3.4, the lead must reconcile its same-repository PR trigger
+with the reviewed-commit requirement in PLAN. Keep the runner offline
+until admission is restricted to authorised revisions. Verify that an
+unreviewed PR cannot schedule work on the host and a lead-approved SHA
+passes the existing GPU acceptance tests.
+
 Run on the computer with the RTX 3060. Register the self-hosted runner
 yourself, as `docs/gpu-runner.md` will describe, then push and check
 `gh run list --workflow gpu.yml --limit 1`.

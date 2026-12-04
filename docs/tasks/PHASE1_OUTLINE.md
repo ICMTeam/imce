@@ -12,7 +12,7 @@ and local verification. The final column is the evidence to specify.
 | W5–6 | S4.3 → S4.4 | 5 | See their unit files | Trusted PR scope and recovery fixtures |
 | W7–8 | F1.1 | 3 | F3.2 | Owning arrays and borrowed views round-trip exact test patterns in both layouts |
 | W7–8 | F1.2 | 2 | F1.1 | A dense provider operation matches a hand-computed small matrix on CPU and CUDA |
-| W8 | F4.1 | 2 | M0.1 | Slice problem reader reproduces pinned input and rejects unresolved physical data |
+| W8 | F4.1 | 2 | F1.1 | Slice problem reader reproduces pinned input and rejects unresolved physical data |
 | W9 | F5.1 | 2 | F4.1 | C++ writer emits S5.3 records for execution and pre-dispatch failure, readable in Python |
 | W9–12 | I1.1 | 2 | F1.1, F4.1 | L2 upwind transport converges at first order for translated smooth data |
 | W9–12 | I1.2 | 2 | I1.1 | L2 Lax–Wendroff converges at second order under the same refinement |
@@ -33,7 +33,7 @@ for a calibrated E3 predictor and an approved E6 experiment.
 ## M1 experiment
 
 Use the grey two-direction free-streaming problem on the periodic unit
-interval, velocities −1 and +1 with equal weights, speed one, zero
+interval, velocities −1 and +1 with weights 1/2 each, speed one, zero
 absorption, scattering and source. Both initial intensities are
 $1+\tfrac12\cos(2\pi x)$. Translation gives the exact density and its
 cosine moment at time $t$,
@@ -63,7 +63,8 @@ set exercises the selector. The gate requires actual timed solves.
 
 Propose a ten-second total cap and 256 MiB peak host memory on the
 named CPU test host. M0.1 freezes those limits before gate trials.
-Use offline calibration on separate resolutions for a rule-based error/work estimate. Select the
+Use separate calibration inputs and resolutions (48, 96 and 192 cells)
+for a rule-based error/work estimate. Select the
 lowest predicted time among candidates meeting tolerance and resources.
 Run the chosen candidate and assess the exact QoI. In the benchmark
 also run every candidate independently to identify the cheapest tested
@@ -72,4 +73,8 @@ one user request. A record includes selection, trial, execution and
 assessment time. Allow at most one retry within the remaining budget.
 Run a restrictive memory case that rejects both strategies before
 dispatch, a case with no admissible error assessment and a replay.
-Record all outcomes. Timing variation is reported over repetitions.
+Add a binding time-limit fixture with a controlled monotonic clock that
+charges selection and a trial before dispatch. Measure production cost
+with a real clock. Report median and dispersion over repeated independent
+requests, timer resolution and any indistinguishable timings. Keep the
+whole M1 problem group out of the independent learning test set.
