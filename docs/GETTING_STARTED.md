@@ -1,7 +1,7 @@
 # Getting started
 
 How the lead uses this repository, from the unpacked seed to a merged and
-recorded unit. Read it once from the top; afterwards section 9 is the
+recorded unit. Read it once from the top; afterwards section 10 is the
 reference.
 
 ## 1. What you need
@@ -70,18 +70,47 @@ claude
    model is Opus 5.5.
 3. Leave with `/exit`.
 
+### Auto mode: no questions while a unit runs
+
+`tools/task.sh implement` and `record` start Claude Code with
+`--permission-mode auto`. In auto mode Claude Code does not ask before it
+edits a file or runs a command. A separate classifier model reviews each
+action and blocks the ones it judges risky, such as a force push,
+`git reset --hard`, or downloading and running code. A blocked action does
+not run; Claude is told why and carries on.
+
+| Fact | Consequence |
+|---|---|
+| Auto mode reduces prompts; it is not a guarantee of safety | You still read every diff before you commit it |
+| After 3 blocks in a row, or 20 in a session, Claude Code goes back to asking | A prompt in auto mode means something keeps being blocked: look at it |
+| An organisation administrator can switch auto mode off | If the mode is refused, that is where to look |
+| `auto` cannot be set as the default in a project's settings file | The script passes the flag; for sessions you start by hand see below |
+
+To start your own sessions in auto mode too, either run
+`claude --permission-mode auto`, or set it once for your user:
+
+```json
+{ "permissions": { "defaultMode": "auto" } }
+```
+
+in `~/.claude/settings.json`. To run a unit in another mode:
+`IMCE_PERMISSION_MODE=acceptEdits tools/task.sh implement S1.1`.
+
 What `.claude/settings.json` sets:
 
 | Setting | Effect |
 |---|---|
 | `model` | `claude-opus-5-5` for every session in this folder |
-| `defaultMode: acceptEdits` | File edits are applied without a prompt. Nothing reaches `main` without your review of the diff. Remove the line to be asked for each edit. |
-| `allow` | The repository's own checks, the build and test commands, and read-only git commands run without a prompt |
-| `ask` | `git commit`, `git push`, `git merge`, `git rebase`, `git reset`, `git tag` and every `gh` command always ask you first |
-| `deny` | `.env` files are never read |
+| `allow` | The repository's own checks, the build and test commands, and read-only git commands. They matter in the modes that ask; auto mode needs no list. |
+| `deny` | `git merge`, `gh pr merge`, `git tag`, `git rebase`, `git reset --hard`, force pushes, `gh api` and `gh repo edit` are refused without a question, in every mode. So is a bare `git commit`: commits go through `tools/task.sh commit`, which checks the scope. `.env` files are never read. |
+
+The deny list is what keeps "nothing reaches `main` unread" true without
+asking you anything: Claude cannot merge, so merging stays yours. It can
+commit on a unit branch, push it and open the pull request, which the
+autopilot of section 6 needs (decision record 0008).
 
 Your personal overrides go in `.claude/settings.local.json`, which git
-ignores.
+ignores. A local file can add rules; it cannot lift a `deny`.
 
 ## 5. Run one unit, end to end
 
@@ -108,9 +137,10 @@ and opens Claude Code with the prompt for this unit.
 In the session Claude reads the plan, the guide, the two standards and the
 unit, sets the unit `In progress`, writes the acceptance tests first, then
 the implementation, runs the tests, sets the unit `In review`, and ends with
-a report. You will be asked before any command outside the allow list. If
-it stops with a question, answer it in the session, or leave, fix the unit
-file, and run the same command again: it resumes on the same branch.
+a report. It runs in auto mode and does not ask before acting. It still
+stops when the unit itself is unclear or needs a decision of yours: answer
+in the session, or leave, fix the unit file, and run the same command
+again. It resumes on the same branch.
 
 ### Between steps: read, then commit (you)
 
@@ -171,7 +201,46 @@ you accept it:
 2. Bring the two standards in line with your decisions.
 3. `git commit -am "S1.1: accept ADR 0002" && git push`
 
-## 6. Two units at once
+## 6. Autopilot: Claude and Codex run units by themselves
+
+```bash
+tools/task.sh autopilot        # until nothing more can start
+tools/task.sh autopilot 1      # start at most one unit
+```
+
+or `/autopilot` inside a Claude Code session. It refuses to start until you
+have set `docs/decisions/0008-autonomous-runs.md` to `Accepted`.
+
+What one run does, without asking you anything:
+
+1. Records every unit you have merged since the last run.
+2. Looks at the open pull requests, and takes your comments on them as
+   findings to fix.
+3. Takes the next unit that can start, implements it in a fresh context,
+   commits through the scope check, pushes the branch and opens the pull
+   request.
+4. Has Codex verify it, posts Codex's report on the pull request, and fixes
+   what Codex returns, at most twice.
+5. Repeats until two units are in flight or nothing more can start, then
+   writes a report in `.imce/reports/autopilot-*.md`.
+
+What it leaves to you:
+
+| Yours | Why it is not delegated |
+|---|---|
+| Reading the unit file before it starts | The specification is the lead's (PLAN.md 9.1, step 1) |
+| Merging, or commenting to return | The review is the lead's (step 4). `gh pr merge` is denied to Claude. |
+| Accepting decision records | Units that need one wait until you do |
+| Lead inputs named in a unit | The autopilot skips such a unit and lists it |
+
+Because you merge and at most two units are in flight, a run ends with at
+most two new pull requests. Your part is then: read them, merge, and start
+the next run. A unit that should not run unattended is skipped if you set
+its `implementer` to `lead`.
+
+The first run is test T9 of unit S4.2: `tools/task.sh autopilot 1`, watched.
+
+## 7. Two units at once
 
 One working folder holds one branch. For the second thread, add a second
 working tree next to the first:
@@ -186,7 +255,7 @@ Both folders share one repository, so the limit of two units in flight is
 counted across them. When its unit is merged, bring the second folder back
 to the new `main` with `git fetch && git switch --detach origin/main`.
 
-## 7. What waits for you
+## 8. What waits for you
 
 | When | What |
 |---|---|
@@ -200,7 +269,7 @@ to the new `main` with `git fetch && git switch --detach origin/main`.
 
 `tools/task.sh status` lists the same under "Waiting" as they come due.
 
-## 8. The week
+## 9. The week
 
 | Day | Do |
 |---|---|
@@ -209,7 +278,7 @@ to the new `main` with `git fetch && git switch --detach origin/main`.
 | Friday | Add the week's line to the progress log, PLAN.md section 13; tag the week: `git tag -a w01 -m "Week 1" && git push origin w01` |
 | Phase midpoint | If the phase is two weeks late, cut from the stretch list (PLAN.md section 11) |
 
-## 9. Reference
+## 10. Reference
 
 | Command | Does |
 |---|---|
@@ -220,6 +289,7 @@ to the new `main` with `git fetch && git switch --detach origin/main`.
 | `tools/task.sh review <ID>` | Codex verifies, read-only |
 | `tools/task.sh record <ID>` | On `main`: Claude writes the evidence record |
 | `tools/task.sh commit <ID>` | On `main`: commit the record |
+| `tools/task.sh autopilot [N]` | Claude and Codex run units by themselves, up to the pull request |
 | `tools/task.sh start <ID>` | Check and branch only; print the prompt |
 | `tools/task.sh prompt review <ID>` | Print a prompt, to give to another assistant |
 | `python3 tools/check_tasks.py` | Validate the unit files, the index and the instruction files |
@@ -228,13 +298,13 @@ to the new `main` with `git fetch && git switch --detach origin/main`.
 | `tools/fetch-refs.sh` | Clone the references at the pinned commits |
 
 Inside a Claude Code session the same steps are skills:
-`/unit-implement S1.1`, `/unit-record S1.1`, `/unit-status`.
+`/unit-implement S1.1`, `/unit-record S1.1`, `/unit-status`, `/autopilot`.
 
 Environment variables: `IMCE_MODEL` (default `claude-opus-5-5`),
-`IMCE_TASK_NOTE` (one sentence added to the prompt), `IMCE_FORCE=1` (start
+`IMCE_PERMISSION_MODE` (default `auto`), `IMCE_TASK_NOTE` (one sentence added to the prompt), `IMCE_FORCE=1` (start
 or commit although a check refuses; say why in the pull request).
 
-## 10. Writing a new unit
+## 11. Writing a new unit
 
 1. Copy `docs/tasks/TEMPLATE.md` to `docs/tasks/<ID>.md`.
 2. Fill the front matter. `depends_on` lists units; `needs_decisions` lists
@@ -246,7 +316,7 @@ or commit although a check refuses; say why in the pull request).
 4. Keep it to three days. If it is larger, split it.
 5. `python3 tools/check_tasks.py --write-index`, then commit on `main`.
 
-## 11. When something goes wrong
+## 12. When something goes wrong
 
 | Situation | Do |
 |---|---|
@@ -254,7 +324,7 @@ or commit although a check refuses; say why in the pull request).
 | The implementer stops with a question | Answer in the session. If the answer changes the unit, write it into the unit file too. |
 | The unit turns out to be wrong or too big | Stop. Edit or split the unit file on `main`, then start again. |
 | `commit` reports files out of scope | Remove the change, or add the path to the unit's `paths` if it belongs there, and say so in the pull request. |
-| The verifier returns the unit | Step 4, "Return". |
+| The verifier returns the unit | Section 5, step 4, "Return". |
 | A test fails and the code is right | The test is not weakened. Change the unit file, with the reason, then the test. |
 | A binding rule is in the way | A decision record, drafted as `Proposed`. You decide. |
 | A unit is no longer needed | Set `status: Cut` and regenerate the index. |

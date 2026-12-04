@@ -26,7 +26,18 @@ tools/task.sh commit S3.2 && git push     # on main this commits "S3.2: record"
 ```
 
 Unless a section below says otherwise, a unit is exactly this loop with its
-own ID.
+own ID. `implement` and `record` run Claude Code in auto mode, so they do
+not stop to ask; add `-p` after the unit ID to run one without a terminal.
+
+## Unattended
+
+```bash
+tools/task.sh autopilot        # or: tools/task.sh autopilot 1
+```
+
+After decision record 0008 is `Accepted`, this runs the loop above by
+itself up to the pull request, has Codex verify, and records what you have
+merged. Merging stays yours. See GETTING_STARTED.md, section 6.
 
 ## Week 1
 

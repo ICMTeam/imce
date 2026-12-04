@@ -25,6 +25,7 @@ matter, then run `python3 tools/check_tasks.py --write-index`.
 | [S3.3](S3.3.md) | CPU continuous integration | W2 | 1.5 | S3.1, S3.2 | claude | Not started |
 | [S3.4](S3.4.md) | CUDA build path and GPU runner | W2 | 2.5 | S3.1, S3.3 | claude | Not started |
 | [S4.1](S4.1.md) | Agent workflow hardening | W2 | 1 | S2.2, S3.1 | claude | Not started |
+| [S4.2](S4.2.md) | Autonomous runs | W1 | 1 | S2.1 | claude | In review |
 | [S5.1](S5.1.md) | Contract rules, validator and problem specification v0 | W2-W3 | 2 | S1.2, S3.1 | claude | Not started |
 | [S5.2](S5.2.md) | Method card v0 | W3 | 1 | S5.1 | claude | Not started |
 | [S5.3](S5.3.md) | Run record v0 | W3 | 1.5 | S5.1, S5.2 | claude | Not started |

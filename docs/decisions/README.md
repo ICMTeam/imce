@@ -18,3 +18,4 @@ map (PLAN.md section 9.4).
 | 0005 | Engine contracts v0 | to be drafted | | S5.1 |
 | 0006 | Port map | to be drafted | | S6.2 |
 | 0007 | Benchmark list v0 and reference data policy | to be drafted | | S7.1 |
+| [0008](0008-autonomous-runs.md) | Autonomous runs | Proposed | 2026-12-04 | S4.2 |
