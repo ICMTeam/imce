@@ -24,7 +24,7 @@ matter, then run `python3 tools/check_tasks.py --write-index`.
 | [S3.1](S3.1.md) | Build policy and layer skeleton | W1-W2 | 2 | S1.1, S1.2 | claude | Not started |
 | [S3.2](S3.2.md) | Architecture tests | W2 | 2 | S3.1 | claude | Not started |
 | [S3.3](S3.3.md) | CPU continuous integration | W2 | 1.5 | S3.1, S3.2 | claude | Not started |
-| [S3.4](S3.4.md) | CUDA build path and GPU runner | W2 | 2.5 | S3.1, S3.3 | claude | Not started |
+| [S3.4](S3.4.md) | CUDA build path and GPU runner | W2 | 3 | S3.1, S3.3 | claude | Not started |
 | [S4.1](S4.1.md) | Agent workflow hardening | W2 | 1 | S2.2, S3.1 | claude | Not started |
 | [S4.2](S4.2.md) | Autonomous runs | W1 | 1 | S2.1 | claude | In review |
 | [S4.3](S4.3.md) | Validate unit changes against approved specifications | W5 | 2.5 | M0.1, S4.1 | claude | Not started |
@@ -61,9 +61,9 @@ In review files as in flight. S0.1 is a commissioned planning PR.
 | W3 | S5.2 → S5.3 and S7.1 → S7.2. Finish S6.2 before M0. |
 | W4 | Finish contracts and S7.3/S7.4 exports. Sequence catalogue edits and rerun their checks together. Reserve M0.1 for evidence and the lead's gate decision. |
 
-P0 totals 36 estimated unit-days including the 3-day planning mandate and
+P0 totals 36.5 estimated unit-days including the 3-day planning mandate and
 2.5 days already implemented or recorded on the base. That leaves about
-30.5 unit-days across at most 20 weekdays before review and rework. Treat two
+31 unit-days across at most 20 weekdays before review and rework. Treat two
 slots as a concurrency ceiling. Reserve at least half a lead-day per
 weekday for specification, independent reference checks and PR review.
 The remaining work requires assistant implementation and serial merges.

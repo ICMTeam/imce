@@ -331,8 +331,8 @@ workload and oracle. S4.3–S4.4 share the W5–W6 allocation.
 
 **Exit M2, 6 June 2027:** demonstrate scale-dependent strategy selection
 on the scattering benchmark specified in S7.1. K5 supplies the three
-distinct candidate schemes. The K7 benchmark driver invokes the I1
-engine and measures the candidates. Repeat M1 selection and assessment
+distinct candidate schemes. K7 owns a driver in `benchmarks/` outside
+the four layer targets. It calls the I1 engine and measures the candidates. Repeat M1 selection and assessment
 on CPU and CUDA. Every delivered kernel passes order, parity and applicable
 structure/limit tests. Add dense factorisation, FFT, sparse GPU adapters
 and F4 checkpoint/restart with a consuming kernel or solver. F4 restart

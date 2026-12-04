@@ -48,7 +48,8 @@ vendor headers or CUDA compilation. General arbitrary device callbacks
 can wait for a demonstrated consumer.
 
 F3.2 builds and calls the real L2 operator through the kernels target
-with both contexts. With input [1, 2, 4, 8] and spacing 0.5 the three
+with both contexts selected through the neutral device API. Keep
+backend probes in L1 or its tests. With input [1, 2, 4, 8] and spacing 0.5 the three
 forward differences must be exactly [2, 4, 8]. Require device-resident
 input/output, evidence that the CUDA backend ran, explicit completion
 and copy-back, the CPU-only build and passing layer checks. Keep the
