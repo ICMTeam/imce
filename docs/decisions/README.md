@@ -12,7 +12,7 @@ map (PLAN.md section 9.4).
 | No. | Title | Status | Date | Unit |
 |---|---|---|---|---|
 | [0001](0001-founding-decisions.md) | Founding decisions | Accepted | 2026-12-04 | S2.1 |
-| 0002 | Toolchain, platforms and conventions | to be drafted | | S1.1 |
+| [0002](0002-toolchain-platforms-conventions.md) | Toolchain, platforms and conventions | Accepted | 2026-12-04 | S1.1 |
 | 0003 | Third-party libraries | to be drafted | | S1.2 |
 | 0004 | MdeCpp licence and provenance | to be drafted | | S1.3 |
 | 0005 | Engine contracts v0 | to be drafted | | S5.1 |

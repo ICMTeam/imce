@@ -2,21 +2,21 @@
 
 | | |
 |---|---|
-| Status | Draft. Becomes binding when ADR 0002 is accepted (unit S1.1). |
+| Status | Binding. Accepted with [ADR 0002](decisions/0002-toolchain-platforms-conventions.md) on 2026-12-04. |
 | Derived from | asc-cpp 1.0.0 at `956a0c9` and MdeCpp at `f6294e9`, read on 4 December 2026 |
 | Companion | [DOCUMENTATION_STANDARD.md](DOCUMENTATION_STANDARD.md) |
 
 IMCE follows the Google C++ Style Guide for C++20, with the specifics below.
 Both references do the same. Where they agree, IMCE adopts the rule. Where
-they differ, section 2 names the choice and why; those choices are the
-lead's to confirm in ADR 0002.
+they differ, section 2 names the choice and why; the lead confirmed those
+choices in ADR 0002.
 
 ## 1. Sources
 
 | Reference | Files read |
 |---|---|
 | asc-cpp | `.clang-format`, `.clang-tidy`, `CONTRIBUTING.md`, `AGENTS.md`, `docs/architecture/decisions/0003-namespace-and-source-policy.md`, `0004-error-and-exception-policy.md`, `docs/api/conventions.md`, `include/asc/utilities/timer.h`, `src/utilities/timer.cc`, `tests/utilities/` |
-| MdeCpp | `CLAUDE.md`, `CPPLINT.cfg`, `odeint/imex.h`, `generic/core/error.h`, `tests/odeint/unit_test_odeint.cc` |
+| MdeCpp | `CLAUDE.md`, `CPPLINT.cfg`, `CMakeLists.txt`, `config/config.h`, `odeint/imex.h`, `generic/core/error.h`, `generic/core/error.cc`, `tests/common/common.h`, `tests/odeint/unit_test_odeint.cc` |
 
 MdeCpp's `CLAUDE.md` names `docs/std.md` as its authoritative style document.
 That file is not in the repository at `f6294e9`, so MdeCpp's rules are taken
@@ -28,13 +28,13 @@ from `CLAUDE.md`.
 |---|---|---|---|---|
 | Line length | 80, enforced by clang-format | 100, cpplint | 80 | One formatter, already configured |
 | Tools | clang-format and clang-tidy, warnings as errors | cpplint | clang-format and clang-tidy | Enforced in CI rather than by review |
-| Recoverable errors | `Status` and `Result<T>`; no exceptions in the public API; headers compile with exceptions disabled | `MDECPP_VERIFY` aborts or throws, chosen at build time | `Status` and `Result<T>` | L1 is carried over from asc-cpp, and its types come with it |
-| Internal namespaces | Name contains `internal`, per file: `internal_dense_view` | `internal` | asc-cpp's form | Avoids collisions across headers |
+| Recoverable errors | `Status` and `Result<T>`; no exceptions in the public API; headers compile with exceptions disabled | `MDECPP_VERIFY` aborts or throws; the build option `MDECPP_USE_EXCEPTION` sets the default and `SetErrorAction` changes it at run time | `Status` and `Result<T>` | L1 is carried over from asc-cpp, and its types come with it |
+| Internal namespaces | Name contains `internal`, preferably per file: `internal_dense_view` | `internal` | asc-cpp's form | Avoids collisions across headers |
 | Scalar type | Explicit: templates over the element type | Global `real_t` set at build time, `_r` literals | Explicit | A run record must state its precision; a build switch hides it |
 | Index types | Named aliases (`index_t`, `extent_t`, `rank_t`) | `int` by default | asc-cpp's aliases | They come with the L1 arrays |
 | Include path | `asc/<module>/<file>.h` under `include/` | `<layer>/<file>.h` from the root | `imce/<layer>/<file>.h` under `<layer>/include/` | Layer identity is visible in every include |
 | File header | None | Banner with copyright, file, author, e-mail | One SPDX line; no author banner | Neither reference does this: an IMCE addition, see 3.3 |
-| Tests | In-house harness, one executable per source file | GoogleTest, typed tests over CPU and GPU memory | Decided in ADR 0003 | Both work; pick one |
+| Tests | In-house harness, one executable per source file | GoogleTest; new array tests are typed over CPU and GPU memory | Decided in ADR 0003 | Both work; pick one |
 | Doc comments | `/** @brief ... */` blocks, checked by Doxygen with zero warnings | `///`, not enforced | asc-cpp's form | See the documentation standard |
 
 ## 3. Rules
@@ -43,6 +43,9 @@ from `CLAUDE.md`.
 
 - C++20, compiler extensions off. No C++23 library features and no C++20
   modules.
+- CUDA translation units also compile as C++20 with extensions off, and do
+  not use the C++20 features that ADR 0002 lists as unusable in `.cu`
+  files.
 - Constrain templates with concepts, not SFINAE.
 - Mark a function `noexcept` only when it is true, in particular for
   destructors and moves.
@@ -118,6 +121,8 @@ function is an accessor is a review question.
 
 ### 3.7 Formatting and analysis
 
+- clang-format and clang-tidy are pinned to Clang 21, the compiler of
+  ADR 0002. Their output differs between major versions.
 - `.clang-format` and `.clang-tidy` are adapted from asc-cpp: Google base,
   80 columns, pointer and reference bound to the type, braces always,
   no indentation inside namespaces or for preprocessor directives.
@@ -156,6 +161,8 @@ function is an accessor is a review question.
 - Kernels are written once against the execution interface of L1 and run on
   CPU and CUDA from the same source (PLAN.md 4.1). No `#ifdef` on the device
   outside `foundation/`.
+- No code relies on concurrent CPU and GPU access to managed memory. WSL,
+  where the GPU tests run, does not support it (ADR 0002).
 
 ### 3.10 Numerical code
 
@@ -193,7 +200,8 @@ function is an accessor is a review question.
 
 ### 3.13 Other languages
 
-- Python (tooling, bindings, training): type hints on public functions,
-  Google-style docstrings, standard library first.
+- Python (repository tooling, bindings, training): type hints on public
+  functions, Google-style docstrings, standard library first. Tooling is
+  never linked into the product (ADR 0002).
 - MATLAB (export scripts only): the conventions of MdeMat, since the scripts
   call it.

@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Draft. Becomes binding when ADR 0002 is accepted (unit S1.1). |
+| Status | Binding. Accepted with [ADR 0002](decisions/0002-toolchain-platforms-conventions.md) on 2026-12-04. |
 | Derived from | asc-cpp 1.0.0 at `956a0c9` and MdeCpp at `f6294e9`, read on 4 December 2026 |
 | Companion | [CODING_STANDARD.md](CODING_STANDARD.md) |
 
