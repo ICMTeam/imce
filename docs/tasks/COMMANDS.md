@@ -4,30 +4,10 @@ What is particular to each Phase 0 unit: where it runs, what the lead does
 before and after, and the commands that differ from the standard loop.
 [GETTING_STARTED.md](../GETTING_STARTED.md) explains the loop itself.
 
-Claude Opus 5.5, through Claude Code, implements. Codex verifies, so that no
-change is checked by the model that wrote it.
-
-## The standard loop
-
-```bash
-tools/task.sh status                      # what can start, what waits and why
-
-tools/task.sh implement S3.2              # check, branch, Claude Opus 5.5 implements
-git diff                                  # read the change and the report in .imce/reports/
-tools/task.sh commit S3.2 "add architecture tests"
-git push -u origin HEAD && gh pr create --fill
-
-tools/task.sh review S3.2                 # Codex verifies, read-only
-gh pr merge --squash --delete-branch      # after your own review
-
-git switch main && git pull
-tools/task.sh record S3.2                 # Claude writes the evidence record
-tools/task.sh commit S3.2 && git push     # on main this commits "S3.2: record"
-```
-
-Unless a section below says otherwise, a unit is exactly this loop with its
-own ID. `implement` and `record` run Claude Code in auto mode, so they do
-not stop to ask; add `-p` after the unit ID to run one without a terminal.
+PLAN section 9.1 assigns the seven steps. For a worked example with the
+current runner, follow GETTING_STARTED section 5. Use the final head SHA
+for CI and review evidence, including Claude's independent review of
+substantive Codex refinements.
 
 ## Unattended
 
@@ -38,6 +18,16 @@ tools/task.sh autopilot        # or: tools/task.sh autopilot 1
 After decision record 0008 is `Accepted`, this runs the loop above by
 itself up to the pull request, has Codex verify, and records what you have
 merged. Merging stays yours. See GETTING_STARTED.md, section 6.
+
+## S0.1 planning mandate
+
+The lead authorised a planning branch, commit and PR from the approved
+base. The ordinary start command requires an existing unit file and
+cannot introduce S0.1. The lead extended the planning scope, including
+S3.4, and accepted ADRs 0009 and 0010. The additional mandate at `eba8949`
+covers ADR 0011, the A–D benchmark definitions, S6.2 and S7.3. Review
+and publish the exact committed revision on PR #3. ADR 0011 and the
+reduced application scope require a separate lead decision.
 
 ## Week 1
 
@@ -127,9 +117,10 @@ gh pr close --delete-branch && git switch main && git branch -D ci-proof
 
 ### S3.4 CUDA build path and GPU runner
 
-Run on the computer with the RTX 3060. Register the self-hosted runner
-yourself, as `docs/gpu-runner.md` will describe, then push and check
-`gh run list --workflow gpu.yml --limit 1`.
+Follow S3.4 T7/T8. The lead verifies runner isolation, reviews the
+immutable code and workflow revisions and authorises dispatch. Attach
+the resulting run URL, SHA and admission evidence. Preserve refusals
+for unauthorised revisions in the gate report.
 
 ### S4.1 Agent workflow hardening
 
@@ -140,8 +131,9 @@ not delete that folder before this unit.
 
 ### S5.1, S5.2, S5.3 Engine contracts
 
-Before each, read and change the field table in the unit file, and commit
-the change on `main`. After S5.3 set `docs/decisions/0005-*.md` to
+Before each, review the field table and merge any specification revision
+before implementation. S5.1 waits for accepted ADRs 0009 and 0011. After S5.3 set
+`docs/decisions/0005-*.md` to
 `Accepted`.
 
 ### S6.1 Inventory of the reference code
@@ -150,7 +142,7 @@ Starts only when ADR 0004 is `Accepted`.
 
 ### S6.2 Port map
 
-Afterwards read the overlap table and the `high` risks, then set
+After ADR 0011 is accepted, map verified ODE and spatial consumers. Afterwards read the overlap table and the `high` risks, then set
 `docs/decisions/0006-*.md` to `Accepted`.
 
 ### S7.1 Benchmark catalogue v0
@@ -169,7 +161,7 @@ Run on a computer with MATLAB and the MdeMat checkout that
 ### S7.4 Exact-solution references
 
 The standard loop. Acceptance test T6 is the verifier's: Codex re-derives
-one formula by hand.
+one formula by hand. T8/T9 cover the kinetic mode and A–C references.
 
 ### M0.1 Gate M0 evidence and Phase 1 units
 
@@ -179,3 +171,10 @@ PLAN.md section 11, and tag:
 ```bash
 git tag -a m0 -m "Gate M0: skeleton and contracts" && git push origin m0
 ```
+
+## W5 and W6 governance units
+
+After M0, S4.3 demonstrates trusted validation
+on real PR events. S4.4 tests isolated publication and recovery. Their
+acceptance tables define the required evidence. Until rollout, the lead
+checks the approved base spec and the PR head independently.

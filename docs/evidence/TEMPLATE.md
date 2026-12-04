@@ -2,8 +2,9 @@
 
 | | |
 |---|---|
+| PR and reviewed base/head | <PR URL and full SHAs> |
 | Merged commit | <full hash> |
-| Implementer / verifier | <claude or codex> / <codex or claude> |
+| Review coverage | <author, independent reviewer, reviewed SHA/delta and report for each substantive change> |
 | Date | <YYYY-MM-DD> |
 
 ## Acceptance tests
@@ -12,13 +13,13 @@ For each test of the unit: the exact command, the decisive output, and
 whether it was rerun for this record, taken from a saved report, or taken
 from a CI run.
 
-| Test | Command | Result | Source |
-|---|---|---|---|
-| T1 | | | rerun / report / CI |
+| Test | Tested SHA | Command | Result | Source |
+|---|---|---|---|---|
+| T1 | | | | rerun / report / CI |
 
 ## CI
 
-Run URLs, or the local command and its summary line.
+Run URLs and tested SHAs. For a merge candidate include its base and head.
 
 ## Deviations and follow-ups
 

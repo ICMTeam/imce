@@ -39,17 +39,11 @@ needs something from the lead before it can start also has **Lead inputs**.
 
 ## 3. Life of a unit
 
-| Step | Who | What happens | Status after |
-|---|---|---|---|
-| 1 Specify | Lead | The unit file exists and its acceptance tests are written | `Not started` |
-| 2 Implement | Claude Opus 5.5 | Sets `In progress`, works on branch `<id>-<slug>`, leaves the change in the working tree, reports | `In review` |
-| 3 Verify | Codex and CI | Reviews the diff against the unit file and reruns the acceptance tests | `In review` |
-| 4 Review | Lead | Reads the diff and the evidence, merges or returns | `In review` |
-| 5 Record | An assistant | Writes `docs/evidence/<ID>.md`, sets the unit and package status | `Done` |
-
-The implementer is Claude Opus 5.5, run through Claude Code. The verifier is
-a different assistant, Codex by default, so that no change is checked by the
-model that wrote it. At most two units are in flight at once.
+Follow the seven steps and primary owners in PLAN section 9.1. Claude
+sets the unit In progress during implementation and In review at handoff.
+It stays In review through corrections, CI and lead merge. Claude records
+Done after the evidence checks in section 8. At most two units may be in
+flight. Record any lead-authorised role exchange in the unit file.
 
 ## 4. Naming
 
@@ -92,7 +86,7 @@ DONE
 - <what now exists, one line each>
 
 EVIDENCE
-- <acceptance test ID>: <command> -> <result, with the decisive output line>
+- <full tested SHA> <acceptance test ID>: <command> -> <result, with the decisive output line>
 
 NOT DONE
 - <anything in the unit that is not finished, and why>
@@ -124,14 +118,26 @@ The verifier reads the unit file first and the diff second, and checks:
    `DOCUMENTATION_STANDARD.md`.
 6. Nothing outside the unit's scope was added.
 
-The verifier reports findings ordered by severity, each with a file and line,
-and ends with `VERDICT: accept` or `VERDICT: return`. The verifier changes no
-files.
+Codex reviews a clean committed head before editing. Record reviewer,
+base/head SHAs, scope examined, test commands, results and findings.
+End the read-only report with `VERDICT: accept` or `VERDICT: return`.
+Codex can then prepare targeted refinements for a separate commit
+through the authorised publication path. Changes to mathematics, algorithms, public contracts
+or performance-sensitive behaviour are substantive even in a small diff.
+Return redesigns to Claude or to the lead for a specification decision.
+
+A new head retires the previous verdict for merging. Review the delta
+and renew coverage against the final head. Claude independently reviews
+substantive Codex changes there, including their interaction with the
+original implementation. Identify which changes each reviewer covers.
+CI must pass for that head. Record the actual tested SHA and, for a CI
+merge candidate, its base and head. A changed base invalidates evidence
+that depended on the earlier integration. Only the lead approves.
 
 ## 8. Recording
 
-After the merge, an assistant writes `docs/evidence/<ID>.md` from
-`docs/evidence/TEMPLATE.md`: the merged commit, who implemented and who
+After the lead merges, Claude writes `docs/evidence/<ID>.md` from
+`docs/evidence/TEMPLATE.md`: the reviewed head and merged commit, who implemented and who
 verified, each acceptance test with its command, result and where the result
 comes from, the CI runs, and any deviation from the unit file.
 
@@ -163,7 +169,7 @@ against. `tools/fetch-refs.sh` clones them next to this repository, in
 
 | Tool | Use |
 |---|---|
-| `tools/task.sh` | Runs the five steps for one unit; `status` shows progress. See `docs/GETTING_STARTED.md`. |
+| `tools/task.sh` | Runs the current unit commands; `status` shows progress. See `docs/GETTING_STARTED.md`. |
 | `tools/check_tasks.py` | Validates unit files, the index and the instruction files; `--write-index` regenerates the index |
 | `tools/check_scope.py <ID>` | Checks that the change stays inside the unit's `paths` |
 | `.claude/skills/` | `/unit-implement <ID>`, `/unit-record <ID>`, `/unit-status` and `/autopilot` inside a Claude Code session |
@@ -174,21 +180,15 @@ An assistant does not edit `.claude/settings.json`, the workflows in
 
 ## 12. Autonomous runs
 
-Decision record 0008 governs them. The lead starts one with
+ADR 0008 governs the current runner. ADR 0010 sets its rollout conditions. The lead starts one with
 `tools/task.sh autopilot` or `/autopilot`; the prompt is the skill file
 `.claude/skills/autopilot/SKILL.md`.
 
-In a run, the autopilot holds the commands between the steps, not the
-steps themselves:
-
-| Step | In an autonomous run |
-|---|---|
-| 1 Specify | The lead, beforehand. The autopilot never changes a unit's specification. |
-| 2 Implement | A subagent with a fresh context, given the text of `tools/task.sh start <ID>` |
-| Commit, push, pull request | The autopilot, through `tools/task.sh commit`, on the unit branch only |
-| 3 Verify | Codex, through `tools/task.sh review <ID>`; its report is posted on the pull request. Findings are fixed at most twice. |
-| 4 Review | The lead. The autopilot never merges. |
-| 5 Record | The autopilot, in its next run after the merge |
+Until S4.3 and S4.4 are verified, the lead supervises publication,
+checks each review and CI revision, and arranges the independent review
+of substantive corrections. The current review command is read-only.
+After rollout the runner must preserve PLAN 9.1 ownership, publish a
+separate record PR and enforce the two-round repair limit of ADR 0008.
 
 A unit that is unclear, needs a decision, or still fails after two rounds
 is left for the lead with the reason, as a draft pull request or in the

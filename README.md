@@ -1,18 +1,21 @@
 # IMCE
 
-IMCE is the intelligent multiscale computing engine of the ICM project: given a
-kinetic problem, a target accuracy and a compute budget, it returns a solution
-strategy, the computed results, and an assessment of their error and cost.
+Given a mathematical problem, target accuracies and a compute budget,
+the Intelligent Multiscale Computing Engine aims to select the cheapest
+admissible strategy that meets those targets, execute it and report
+the evidence for its accuracy and cost.
 
-The repository is private during development. Version 1.0 is planned for
-5 December 2027.
+The proposed roadmap starts with time integration of a fast relaxation,
+then spatial approximation of a heterogeneous material. A coupled
+evolution problem tests their composition before the first kinetic
+application. The repository currently contains planning and workflow
+tools. The v1.0 target is 5 December 2027. [Proposed scope and rationale](docs/decisions/0011-multiscale-foundations.md)
 
 ## Start here
 
 ```bash
-bash tools/bootstrap.sh        # once: first commit, private GitHub repository, references
 tools/task.sh status           # progress, what can start now, what waits and why
-tools/task.sh implement S1.1   # run a work unit
+tools/task.sh ready            # inspect candidate units and their prerequisites
 ```
 
 [docs/GETTING_STARTED.md](docs/GETTING_STARTED.md) walks through all of it.

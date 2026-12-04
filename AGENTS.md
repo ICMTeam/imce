@@ -13,6 +13,12 @@ rules for Claude. If this file and `docs/PLAN.md` disagree, the plan wins.
 4. State the unit ID. If the unit file or its acceptance tests are missing,
    stop and ask. Do not invent them.
 
+## Roles
+
+The lead specifies, approves and merges. Claude implements, tests and
+records. Codex reviews and refines within scope. Follow PLAN section 9
+for exceptions, revision-bound CI and independent review of corrections.
+
 ## Rules
 
 - Work on one unit at a time, and only inside the paths the unit lists.
@@ -33,8 +39,8 @@ rules for Claude. If this file and `docs/PLAN.md` disagree, the plan wins.
   dependency list or the port map needs a decision record in `docs/decisions/`
   that the lead has accepted. Draft it as `Proposed` and stop.
 - Never merge or tag. Do not commit or push, except in an autonomous run
-  the lead started, and then only as `docs/decisions/0008-autonomous-runs.md`
-  allows. Do not edit `docs/PLAN.md` outside its Status columns and progress
+  the lead started or under a specific lead mandate. Follow ADRs 0008 and
+  0010 for publication. Do not edit `docs/PLAN.md` outside its Status columns and progress
   log.
 - Do not mark anything `Done`. The implementer sets `In review`; `Done` is set
   at the Record step, with evidence, after the lead has merged.

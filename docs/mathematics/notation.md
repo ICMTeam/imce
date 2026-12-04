@@ -2,10 +2,10 @@
 
 | | |
 |---|---|
-| Status | Draft, for the lead to correct. Fixed with ADR 0005 (unit S5.1). |
+| Status | Draft, for the lead to correct. Fixed with ADR 0005 after S5.3. |
 | Used by | Documents in this folder, Doxygen blocks, the three contracts |
 
-One set of symbols for the three domains, so that a formula in a document,
+One set of symbols for the four mathematical families, so that a formula in a document,
 a comment in a header and a field in a method card mean the same thing.
 Signs and scalings that differ between papers are marked **to fix**; they
 follow the references the lead names and are not decided here.
@@ -14,31 +14,51 @@ follow the references the lead names and are not decided here.
 
 | Symbol | Meaning | In contracts and code |
 |---|---|---|
-| $t$ | Time | `time` |
+| $t$ | Time when present | `domain.time` |
 | $x \in \Omega_x \subset \mathbb{R}^{d_x}$ | Position; $d_x \in \{1, 2\}$ in v1.0 | `domain.space` |
 | $v \in \Omega_v \subset \mathbb{R}^{d_v}$ | Velocity; a direction $\Omega \in S^{d-1}$ for radiation | `domain.velocity` |
 | $f(t, x, v)$ | Distribution function; $I(t, x, \Omega)$ for radiation | |
-| $\varepsilon$ | Scale parameter: Knudsen number, inverse optical thickness, or inverse collisionality | `model.scale_parameter` |
+| $\boldsymbol\varepsilon=(\varepsilon_1,\ldots,\varepsilon_m)$ | Dimensionless scales, named by model and derivation. A single $\varepsilon$ denotes a specified one-scale path. | `model.scaling.scales` |
 | $\langle g \rangle$ | Average of $g$ over velocity or direction with a normalised measure | |
 | $\rho, u, T$ | Density, mean velocity, temperature: moments of $f$ | quantities of interest |
-| $\Delta x, \Delta t$ | Mesh size, time step | `dt` |
+| $\Delta x, \Delta t$ | Mesh size $h$, time step | candidate `h`, `dt` |
 | $N_x, N_v, N_t$ | Cells in space, degrees of freedom in velocity, time steps | `n_x`, `n_v`, `n_t` |
 | $p$ | Polynomial degree; the formal order of a DG space is $p + 1$ | `degree` |
 | $\lambda$ | CFL number, $\max \lvert v \rvert \, \Delta t / \Delta x$ | `cfl_max` |
 
-Every model of v1.0 has the form
+For an ODE use $u'=F(t,u;\boldsymbol\varepsilon)$. A fast relaxation
+time can impose a severe stability restriction on an explicit method.
+A highly oscillatory component can instead require small steps for phase
+accuracy even when amplitude is stable. Multirate systems have components
+on distinct time scales. Identify decay, frequency and coupling separately.
+
+For a steady elliptic problem use $-\nabla\cdot(A_\varepsilon\nabla u)=f$.
+Document the oscillation period, coefficient bounds, contrast and the
+quantity being approximated. Homogenisation requires assumptions about
+the medium and observation scale. For an evolution PDE use separate
+spatial and temporal scale IDs, e.g. $\varepsilon$ and $\delta$.
+A coupled path lists which scales vary and their relation. Mesh $h$,
+step $\Delta t$ and polynomial order belong to the candidate.
+
+For kinetic problems use
 
 $$
-\partial_t f + \frac{1}{\varepsilon^{a}}\, \mathcal{T} f
-  = \frac{1}{\varepsilon^{b}}\, \mathcal{Q}(f) + S ,
+\partial_t f + \mathcal T(f) = \mathcal C_{\boldsymbol\varepsilon}(f)
+  + \mathcal S(f).
 $$
 
-with a transport operator $\mathcal{T}$, a collision operator
-$\mathcal{Q}$ and a source $S$. The pair $(a, b)$ is the scaling:
-$(0, 1)$ is the hyperbolic scaling, whose limit as $\varepsilon \to 0$ is a
-system of conservation laws; $(1, 2)$ is the diffusive scaling, whose limit
-is a diffusion equation. A method is asymptotic-preserving if, for fixed
-mesh, it becomes a consistent scheme for that limit as $\varepsilon \to 0$.
+Transport and source terms may also depend on scales or coupled fields.
+State the nondimensionalisation, reference units, collision invariants
+and angular or velocity measure for each model. A scale path specifies
+which components vary together and which remain fixed. On some paths
+one parameter and powers of it suffice, as in the examples below.
+
+AP concerns stability under a scale-independent restriction and
+consistency of the limiting discrete scheme at fixed discretisation.
+Asymptotic accuracy concerns the order retained in that limit. Uniform
+accuracy requires an error estimate with order and constant independent
+of scale over the declared set, for specified data, norm and time range.
+Check intermediate scales against independent finite-scale references.
 
 ## 2. Radiative transfer
 
@@ -121,3 +141,16 @@ frequency also depends on $\rho$ and $T$ is **to fix**.
 | $\lVert e \rVert_{L^1} / \lVert u_{\mathrm{ref}} \rVert_{L^1}$ | Relative $L^1$ error | `relative_l1` |
 | $\lVert e \rVert_{L^\infty}$ | Maximum error | `absolute_linf` |
 | Observed order | $\log_2 ( e_h / e_{h/2} )$ between two resolutions | |
+
+For each target $J_j$, record the metric, tolerance and the evidence kind
+(reference error, posterior estimate, prediction or certified bound).
+Identify the observed quantity, scale path and sampling or integration
+rule. A sampled maximum is over its stated points. Error components
+(model, temporal, spatial, velocity/angular, algebraic and splitting)
+describe sources. Evidence kind describes how the error was assessed.
+A statement $E_j\le\sum_k B_{jk}$ needs a common target, a decomposition
+and valid stability estimates for every propagated term, including any
+interaction. Without those assumptions, use a direct total assessment
+or report uncertainty. Relative error needs a positive reference norm.
+An interval from calibration carries its population and coverage level. A certified upper
+bound cites the hypotheses and argument bounding this particular error.
