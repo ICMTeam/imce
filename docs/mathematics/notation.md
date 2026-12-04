@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Draft, for the lead to correct. Fixed with ADR 0005 (unit S5.1). |
+| Status | Draft, for the lead to correct. Fixed with ADR 0005 after S5.3. |
 | Used by | Documents in this folder, Doxygen blocks, the three contracts |
 
 One set of symbols for the three domains, so that a formula in a document,
@@ -18,7 +18,7 @@ follow the references the lead names and are not decided here.
 | $x \in \Omega_x \subset \mathbb{R}^{d_x}$ | Position; $d_x \in \{1, 2\}$ in v1.0 | `domain.space` |
 | $v \in \Omega_v \subset \mathbb{R}^{d_v}$ | Velocity; a direction $\Omega \in S^{d-1}$ for radiation | `domain.velocity` |
 | $f(t, x, v)$ | Distribution function; $I(t, x, \Omega)$ for radiation | |
-| $\varepsilon$ | Scale parameter: Knudsen number, inverse optical thickness, or inverse collisionality | `model.scale_parameter` |
+| $\boldsymbol\varepsilon=(\varepsilon_1,\ldots,\varepsilon_m)$ | Dimensionless scales, named by model and derivation. A single $\varepsilon$ denotes a specified one-scale path. | `model.scaling.scales` |
 | $\langle g \rangle$ | Average of $g$ over velocity or direction with a normalised measure | |
 | $\rho, u, T$ | Density, mean velocity, temperature: moments of $f$ | quantities of interest |
 | $\Delta x, \Delta t$ | Mesh size, time step | `dt` |
@@ -26,19 +26,25 @@ follow the references the lead names and are not decided here.
 | $p$ | Polynomial degree; the formal order of a DG space is $p + 1$ | `degree` |
 | $\lambda$ | CFL number, $\max \lvert v \rvert \, \Delta t / \Delta x$ | `cfl_max` |
 
-Every model of v1.0 has the form
+Use the organisation
 
 $$
-\partial_t f + \frac{1}{\varepsilon^{a}}\, \mathcal{T} f
-  = \frac{1}{\varepsilon^{b}}\, \mathcal{Q}(f) + S ,
+\partial_t f + \mathcal T(f) = \mathcal C_{\boldsymbol\varepsilon}(f)
+  + \mathcal S(f).
 $$
 
-with a transport operator $\mathcal{T}$, a collision operator
-$\mathcal{Q}$ and a source $S$. The pair $(a, b)$ is the scaling:
-$(0, 1)$ is the hyperbolic scaling, whose limit as $\varepsilon \to 0$ is a
-system of conservation laws; $(1, 2)$ is the diffusive scaling, whose limit
-is a diffusion equation. A method is asymptotic-preserving if, for fixed
-mesh, it becomes a consistent scheme for that limit as $\varepsilon \to 0$.
+Transport and source terms may also depend on scales or coupled fields.
+State the nondimensionalisation, reference units, collision invariants
+and angular or velocity measure for each model. A scale path specifies
+which components vary together and which remain fixed. On some paths
+one parameter and powers of it suffice, as in the examples below.
+
+AP concerns stability under a scale-independent restriction and
+consistency of the limiting discrete scheme at fixed discretisation.
+Asymptotic accuracy concerns the order retained in that limit. Uniform
+accuracy requires an error estimate with order and constant independent
+of scale over the declared set, for specified data, norm and time range.
+Check intermediate points against kinetic references.
 
 ## 2. Radiative transfer
 
@@ -121,3 +127,9 @@ frequency also depends on $\rho$ and $T$ is **to fix**.
 | $\lVert e \rVert_{L^1} / \lVert u_{\mathrm{ref}} \rVert_{L^1}$ | Relative $L^1$ error | `relative_l1` |
 | $\lVert e \rVert_{L^\infty}$ | Maximum error | `absolute_linf` |
 | Observed order | $\log_2 ( e_h / e_{h/2} )$ between two resolutions | |
+
+For each target $J_j$, record the metric, tolerance and the evidence kind
+(reference error, posterior estimate, prediction or certified bound).
+Relative error needs a positive reference norm. An interval from
+calibration carries its population and coverage level. A certified upper
+bound cites the hypotheses and argument bounding this particular error.

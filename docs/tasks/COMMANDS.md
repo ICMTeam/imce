@@ -39,6 +39,13 @@ After decision record 0008 is `Accepted`, this runs the loop above by
 itself up to the pull request, has Codex verify, and records what you have
 merged. Merging stays yours. See GETTING_STARTED.md, section 6.
 
+## S0.1 planning mandate
+
+The lead authorised a planning branch, commit and PR from the approved
+base. The ordinary start command requires an existing unit file and
+cannot introduce S0.1. Review its explicit file list and both Proposed
+ADRs as a planning change. The lead decides and merges.
+
 ## Week 1
 
 ### S2.1 Create the repository (lead)
@@ -140,8 +147,9 @@ not delete that folder before this unit.
 
 ### S5.1, S5.2, S5.3 Engine contracts
 
-Before each, read and change the field table in the unit file, and commit
-the change on `main`. After S5.3 set `docs/decisions/0005-*.md` to
+Before each, review the field table and merge any specification revision
+before implementation. S5.1 also waits for ADR 0009. After S5.3 set
+`docs/decisions/0005-*.md` to
 `Accepted`.
 
 ### S6.1 Inventory of the reference code
@@ -179,3 +187,10 @@ PLAN.md section 11, and tag:
 ```bash
 git tag -a m0 -m "Gate M0: skeleton and contracts" && git push origin m0
 ```
+
+## W5 and W6 governance units
+
+After M0 and approval of ADR 0010, S4.3 demonstrates trusted validation
+on real PR events. S4.4 tests isolated publication and recovery. Their
+acceptance tables define the required evidence. Until rollout, the lead
+checks the approved base spec and the PR head independently.

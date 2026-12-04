@@ -1,10 +1,10 @@
-# ICM Plan
+# IMCE Plan
 
 **One year to IMCE v1.0, the intelligent multiscale computing engine.**
 
 | | |
 |---|---|
-| Version | Draft v0.6, 4 December 2026 |
+| Version | Proposed v0.7, 4 December 2026 |
 | Period | Week 1 starts Monday 7 December 2026. Week 52 ends Sunday 5 December 2027. |
 | Repository | `ICMTeam/imce` (private until published) |
 | Developer | One person, full-time, working with Codex and Claude |
@@ -21,6 +21,10 @@ This file is the single shared plan. Codex and Claude read it at the start of ev
 - Only the lead changes decisions, scope, dates and gates. Assistants may update the `Status` columns and the progress log in section 13, and only with evidence.
 - Items marked **Proposed** are starting points to be fixed by the package named next to them.
 
+The architecture, gates and S5 specifications in this branch are proposed
+under ADR 0009. ADR 0010 covers workflow enforcement. Each requires a
+separate lead decision. Accepted decisions and layer rules still apply.
+
 ## 1. Goal
 
 By 5 December 2027: **IMCE v1.0**, a first version of the intelligent multiscale computing engine for kinetic simulation of radiation, plasma and fluids.
@@ -29,7 +33,7 @@ The engine's contract:
 
 | Given | Returns |
 |---|---|
-| A mathematical problem: model, conditions, quantities of interest | A solution strategy: the chosen model, scheme and configuration |
+| A mathematical problem: model, conditions, quantities of interest | A solution strategy: the chosen kinetic scheme, configuration and device |
 | A target accuracy: tolerated error and required confidence | Computed results: the quantities of interest |
 | A compute budget: time limit, hardware, cost | An error and cost assessment: what the answer cost and how far to trust it |
 
@@ -40,7 +44,7 @@ Every layer, work package and gate is justified by how it helps the engine honou
 | # | Topic | Decision |
 |---|---|---|
 | 1 | Licence | Apache-2.0 for everything in `imce`. All MdeCpp authors have agreed to Apache-2.0. |
-| 2 | Language | C++ first (C++20). Python only for model training and as a binding. `asc-xde` and `asc-no` do not feed IMCE. |
+| 2 | Language | C++ first (C++20). Python for model training, bindings and repository tooling (accepted extension in ADR 0002). `asc-xde` and `asc-no` do not feed IMCE. |
 | 3 | Capacity | One developer, full-time for the year, assisted by Codex and Claude. |
 | 4 | Home | All new work lives in the GitHub organisation `ICMTeam`. `imce` is the engine's repository and, for now, the only one. |
 | 5 | References | The `asc-*` and `Mde*` repositories stay where they are. They are references, **not dependencies**. Code is carried over by copying with attribution. |
@@ -56,7 +60,9 @@ To revisit:
 
 ## 3. Scope of IMCE v1.0
 
-Radiation, plasma and fluid problems share one structure: a kinetic equation with a scale parameter (optical thickness, collisionality, Knudsen number). Version 1.0 stays kinetic and chooses how to resolve that scale.
+Radiation, plasma and fluid problems share one structure: a kinetic equation
+with model-specific scales (optical thickness, collisionality, Knudsen number).
+Version 1.0 stays kinetic and chooses how to resolve those scales.
 
 **In version 1.0**
 
@@ -87,66 +93,112 @@ Notes:
 
 ## 4. Architecture
 
-Four layers, built from the bottom up in this order. Each layer depends only on the layers below it.
-
-| Layer | Name | Contents |
-|---|---|---|
-| L4 (built last) | Computing engine (IMCE) | Problem specification, method library, error and cost predictors, strategy selector, execution and assessment |
-| L3 | Specialised solvers | Radiative transfer, plasma kinetics, gas kinetics (BGK), each with more than one scheme to choose from |
-| L2 | Algorithm kernels | Discretisation, time integration, linear and nonlinear solves, transport and asymptotic-preserving kernels, domain decomposition |
-| L1 (built first) | Foundation interface | One interface to arrays, linear algebra, CPU and GPU execution, data and AI runtime |
-
-Across all layers:
-
-- **AI support:** records and inference in L1, learned selection in L4.
-- **Verification:** MdeMat references and a benchmark suite.
-- **Software engineering:** C++20, Apache-2.0, CPU and GPU tests.
-- **Intellectual property:** papers, software registration.
+Build one assessed solve across the four layers, then expand around
+working consumers. Each target depends only on layers below it.
 
 ### 4.1 Foundation interface (L1)
 
-The foundation wraps third-party software behind one interface. It does not rewrite it.
+These names describe responsibilities within one target. S6 maps asc-cpp
+arrays and other reference code to consumers. S1.2 selects providers.
 
-| Component | Contents |
-|---|---|
-| Arrays and linear algebra | Dense and sparse arrays carried over from asc-cpp, with fast BLAS, LAPACK, solver and FFT providers on CPU and GPU |
-| CPU and GPU execution | One execution interface for CPU threads and CUDA. Kernels are written once and tested on both. |
-| Data and I/O | Configuration, HDF5 checkpoints, mesh import, field output for standard visualisation tools |
-| AI data | Run records and dataset export. Every solve writes what was asked, what was chosen, the error and the cost, in one schema. |
-| AI runtime | Model inference in C++: trained models loaded from a portable format, zero-copy tensors, Python bindings for training loops |
-| AI agents | Machine-readable method cards and problem specifications that both the selector and AI agents can read |
-
-Training stays in Python. Inference and records live in C++. Distributed memory is not in v1.0 but is reserved in the interface. CUDA-specific code is kept inside L1. Third-party libraries are chosen in package S1.
-
-### 4.2 Inside the engine (L4)
-
-1. **Problem:** model, accuracy target and compute budget.
-2. **IMCE core:**
-   - *Method and model library:* kernels, solvers and their validity ranges.
-   - *Error and cost predictors:* estimate each option before running.
-   - *Strategy selector:* picks model, scheme, mesh and hardware.
-3. **Execution:** kernels and domain solvers run the chosen plan.
-4. **Assessment:** measured error and cost against the targets.
-
-Feedback loop: the run history returns to the core and improves the predictors and the selector.
-
-Version 1.0 starts with rules and classical error estimators. Learned predictors are added in Phase 4 and kept only if they beat the rules.
-
-### 4.3 Engine contracts
-
-Three contracts are fixed in Phase 0 (package S5), so that every kernel and solver is built to fit the engine's loop. The field lists below are **Proposed** starting points for S5.
-
-| Contract | Purpose | Proposed contents |
+| Area | IMCE owns | Delegate or defer |
 |---|---|---|
-| Problem specification | What the user asks for | Equation family and parameters, domain and dimensions, initial and boundary data, quantities of interest, accuracy target, budget (time, hardware) |
-| Method card | What a kernel or solver can do | Identifier and version, problem families covered, validity range in the scale parameter, formal order, stability limits, cost model, CPU and GPU support, tunable parameters |
-| Run record | What happened in one solve | Problem specification, chosen method and configuration, hardware, measured error or error estimate, wall time and memory, software version, outcome |
+| core | Status, indices, explicit scalar type and units | Standard library facilities |
+| containers + execution | Owning buffers, borrowed strided views, extent, layout, memory and execution spaces, explicit copy and completion | Allocation, scheduling and device calls through L1 |
+| linalg | Shape, layout, accessibility, workspace, failure and completion contracts | BLAS, LAPACK, sparse direct solves and FFT through accepted providers |
+| io | Configuration reading and artifact provenance | HDF5 and other formats at the first consumer |
+| contracts | Validated versioned data and serialization shared by the four layers | Interpretation by L3/L4 |
+| inference | Load a versioned predictor and evaluate features in C++ | Accepted runtime if the P4 experiment proceeds |
 
-Rules for the contracts:
+Before publishing array or linalg interfaces, F3 and F1 agree ranks,
+strides, lifetime through completion, legal host/device access and how
+errors surface at synchronisation. Test a host view, a device transfer
+and a reduction. L2 receives provider-neutral operations. K3 owns PDE
+residuals, preconditioners and stopping rules.
 
-- Each has a versioned schema, and files are validated against it in CI.
-- A kernel or solver is not finished until it has a method card and writes a run record.
-- A change to a schema needs a decision record (section 9.4).
+### 4.2 Numerical composition (L2 and L3)
+
+Organise kernels around $\partial_t f + T(f)=C_{\varepsilon}(f)+S(f)$.
+Each family defines its physical state, scales, closure and measure.
+Grey transfer supplies scattering and angular moments. Vlasov–Poisson
+supplies a density moment, field solve and force term. BGK supplies its
+moment-dependent relaxation. L3 supplies initial and boundary data,
+composes the scheme and defines observables and their error assessment.
+
+L2 supplies DG/FD spaces, projection, traces and fluxes, characteristic
+tracing and remapping for SLDG, quadrature and moments. Steppers compose
+explicit transport, implicit collision solves or split evolution maps.
+An AP claim attaches to the complete composition and a specified limit
+path. K5 checks the limiting discrete equation and tests intermediate
+regimes. K6 handles subdomains of one kinetic model. K7 supplies error
+indicators for refinement and measures work. L4 decides whether another
+attempt fits the remaining budget.
+
+Fix the data contracts, sign convention, operator inputs/outputs, view
+lifetimes and execution semantics at first use. Prototype typed
+callables for the first two strategies. Extract shared concepts only
+after consumers demonstrate compatible state, stage and boundary
+semantics. A future low-rank state or exponential stepper can supply its
+own operations. Both are outside the v1.0 commitments.
+
+### 4.3 Strategy optimisation (L4)
+
+For a fixed physical problem $P$, minimise predicted end-to-end wall time
+over admissible strategies $s$, subject to each QoI error target and each
+resource limit. Time is cumulative. Host and device memory limits apply
+to peaks. A strategy includes the composed method, spatial and velocity
+or angular discretisation, resolution, degree, integrator, step, solver
+parameters and device. Report the finite set actually tested.
+
+| Responsibility | Input and decision | Output |
+|---|---|---|
+| Problem analyzer | Validate physical data, units and scale definitions | Normalised features, QoI targets or input failure |
+| Method registry | Resolve versioned cards, evidence and assumptions | Applicable model and operator capabilities |
+| Strategy generator | Enumerate allowed configurations and compositions | Candidates or rejection codes for incompatible stages, CFL, device or memory |
+| Error predictor | Rule or calibrated estimate for each target | Prediction, uncertainty and validity range |
+| Cost predictor | Work, backend, calibration and peak storage | Time and memory predictions with provenance |
+| Strategy optimizer | Filter candidates on all targets and remaining resources | Cheapest predicted feasible configuration with deterministic strategy-ID tie-break |
+| Execution manager | Dispatch, time selection, trials, transfers and solves | Results, incurred costs and remaining budget |
+| Adaptive controller | Compare observed error and cost with targets | Stop or try an untried admissible configuration within the remaining budget and retry cap |
+| Result assessment | Check evidence for every QoI and all limits | Outcome, evidence class, uncertainty, costs and replay record |
+| Learning feedback | Group records by input family, regime and hardware | Offline calibration and disjoint validation datasets |
+
+These are responsibilities, initially ordinary functions and data within
+the engine. If evidence is missing, permit a budgeted trial or report
+assessment unavailable. Report infeasibility relative to the searched
+set and stated constraints. Only evidence from the realised solve can
+establish target satisfaction. A prediction alone cannot qualify.
+
+### 4.4 Data contracts
+
+S5.1–S5.3 specify the proposed v0.1.0 schemas and invalid fixtures.
+L1 stores the contracts. L3 describes the physical inputs and produces
+QoI evidence. L4 interprets the evidence and writes the decision history.
+
+| Contract | Consumer | Question answered |
+|---|---|---|
+| Problem specification | Analyzer and solver | Which physical inputs and derived scales define the problem, and what must each QoI achieve under the shared budget? |
+| Method card | Registry and generator | Which composition, parameter ranges, scale paths, properties and evidence make a strategy admissible? |
+| Run record | Assessor and offline evaluation | What was tried, selected, rejected, spent and measured, and can another run reproduce it? |
+
+Each has a versioned schema and CI examples. A kernel or solver ships
+with its card and a run record from a consuming solve. Schema changes
+require a decision record. ADR 0005 will fix field-level choices.
+
+For example, consider an illustrative grey slab with absorption depth
+0.1 and derived scattering depth 10. Request relative density error
+0.01 and absolute outgoing flux error 0.002, a CPU device and ten
+seconds. Join the two scale names to a card's declared ranges. Reject a
+CUDA-only strategy. For a compatible CPU composition, retain predictions
+for both targets and the configured mesh, step and angular grid. If
+selection and a trial take three seconds, only seven seconds remain.
+A final solve may pass density and miss flux. Record the miss even if
+the predictor estimated both would pass. A missing flux assessment also
+precludes success. These numbers illustrate the contract, not run data.
+
+For the release benchmark the objective is measured total time. Its
+pre-run surrogate ranks the candidates. An error prediction can screen
+or prioritise a trial but cannot certify its result.
 
 ## 5. Repository
 
@@ -154,7 +206,8 @@ Rules for the contracts:
 
 ```text
 imce/
-  foundation/    L1: arrays, execution, data, ai/
+  foundation/    L1: containers, execution, provider interfaces, IO and
+  contracts
   kernels/       L2: algorithm kernels
   solvers/       L3: radiation, plasma, fluid
   engine/        L4: specification to assessment
@@ -201,16 +254,16 @@ Week *n* starts on Monday 7 December 2026 plus 7 × (*n* − 1) days. Phases 1 t
 | Phase | Weeks | Dates | Gate | Release at exit |
 |---|---|---|---|---|
 | P0 · Setup and contracts | W1–W4 | 7 Dec 2026 – 3 Jan 2027 | M0 | Skeleton and contracts |
-| P1 · Foundation interface | W5–W13 | 4 Jan – 7 Mar 2027 | M1 | foundation v0.1 |
-| P2 · Algorithm kernels | W14–W26 | 8 Mar – 6 Jun 2027 | M2 | kernels v0.2 |
+| P1 · Minimum viable engine | W5–W13 | 4 Jan – 7 Mar 2027 | M1 | Transport engine v0.1 |
+| P2 · Cross-scale kernels | W14–W26 | 8 Mar – 6 Jun 2027 | M2 | kernels v0.2 |
 | P3 · Specialised solvers | W27–W39 | 7 Jun – 5 Sep 2027 | M3 | solvers v0.3 |
-| P4 · Computing engine | W40–W48 | 6 Sep – 7 Nov 2027 | M4 | IMCE v0.9 |
+| P4 · Engine expansion | W40–W48 | 6 Sep – 7 Nov 2027 | M4 | IMCE v0.9 |
 | P5 · Harden and release | W49–W52 | 8 Nov – 5 Dec 2027 | M5 | IMCE v1.0 |
 
-Two things run across the bottom-up order:
-
-- The engine's contracts are fixed in Phase 0, so every lower layer is built to fit them.
-- A small tracer run at the end of Phase 2 exercises the whole path once, well before the engine phase begins.
+M0 fixes the data contracts and test oracles. M1 demonstrates a CPU solve
+and the execution contract on CPU/CUDA. M2 extends the slice to CUDA
+and multiscale operators. M3 adds domains. M4 compares strategies.
+H1 tests frozen policies on held-out inputs.
 
 ## 8. Work packages
 
@@ -220,11 +273,12 @@ Status values: `Not started`, `In progress`, `Done`, `Cut`. A package is `Done` 
 
 | ID | Work package | Weeks | Done when | Status |
 |---|---|---|---|---|
-| S1 | Close decisions, pick libraries, relicense MdeCpp | W1 | Decision records merged | Not started |
+| S0 | Review architecture, contracts and roadmap | W1 | Lead reviews ADRs 0009–0010 and the linked unit specifications | In progress |
+| S1 | Close decisions, pick libraries, relicense MdeCpp | W1 | Decision records merged | In progress |
 | S2 | ICMTeam: create imce with its licence and rules | W1 | Private repository, Apache-2.0 | In progress |
 | S3 | Skeleton, CPU and GPU CI, dependency tests | W1–W2 | Empty layers build and test on both | Not started |
-| S4 | Agent workflow: instructions, package template | W2 | First package done end to end | Not started |
-| S5 | Contracts v0: problem spec, method card, run record | W2–W3 | Schemas versioned and validated | Not started |
+| S4 | Agent workflow: instructions, package template | W1–W6 | First package recorded, trusted spec and recovery tests pass | In progress |
+| S5 | Contracts v0: problem spec, method card, run record | W2–W4 | Schemas versioned and validated | Not started |
 | S6 | Port map from asc-cpp, MdeCpp and MdeMat | W3 | Each module: port, rewrite or drop | Not started |
 | S7 | Benchmark list v0 for radiation, plasma and fluid | W3–W4 | Reference data exported from MdeMat | Not started |
 
@@ -232,42 +286,48 @@ Status values: `Not started`, `In progress`, `Done`, `Cut`. A package is `Done` 
 
 Notes:
 
-- S3 registers the lead's computer (RTX 3060) as the machine that runs the CUDA tests. That runner should only run trusted code, which holds while the repository is private.
-- S4 sets up the working model of section 9, so that the first real package in January already follows it.
+- S3 registers the lead's computer (RTX 3060) as the machine that runs the CUDA
+  tests. Schedule trusted commits only. The lead controls which revisions reach
+  the self-hosted runner.
+- S4.1 reviews early runs at M0. S4.3–S4.4 deliver the proposed enforcement and
+  recovery changes during P1.
 
-### Phase 1: Foundation interface (W5–W13, 4 Jan – 7 Mar)
+### Phase 1: Minimum viable engine (W5–W13, 4 Jan – 7 Mar)
 
 | ID | Work package | Weeks | Done when | Status |
 |---|---|---|---|---|
-| F1 | Arrays and dense linear algebra from asc-cpp, FFT | W5–W6 | Conformance tests, speed baselines | Not started |
-| F2 | Sparse matrices, direct and Krylov solver interface | W6–W7 | Solves the reference systems | Not started |
-| F3 | Execution on CPU threads and CUDA, GPU providers | W7–W9 | Same results on CPU and GPU | Not started |
-| F4 | Data and I/O: config, HDF5, mesh import, output | W9–W10 | Checkpoint and restart reproduce runs | Not started |
-| F5 | AI data: run records and dataset export | W10 | Records load in Python | Not started |
-| F6 | AI runtime: C++ inference and Python bindings | W11–W12 | Train in Python, infer in C++ | Not started |
-| F7 | Hardening, documentation, release | W13 | foundation v0.1 tagged | Not started |
+| F3 | Execution contract, host and CUDA smoke tests | W5–W6 | Transfer, strided view and reduction pass before F1 APIs freeze | Not started |
+| F1 | Core, arrays/views and first dense provider calls | W7–W8 | Ownership, shape and provider parity tested | Not started |
+| F4 | Read the problem and referenced data | W8 | Round-trip the slice input with provenance | Not started |
+| F5 | Emit validated run records | W9 | CPU run and failure records load in Python | Not started |
+| I1 | Two transport strategies, rule selection and assessment | W9–W12 | M1 oracle and failure cases in the Phase 1 outline pass | Not started |
+| F7 | Hardening and gate evidence | W13 | CPU solve, CUDA conformance, reproducibility and cost report | Not started |
 
-**Exit M1, 7 March 2027:** the same tests pass on CPU and GPU. A run record written in C++ trains a toy model in Python, which C++ then loads and evaluates.
-
-Notes:
-
-- F3 is the largest package. asc-cpp marks its CUDA components experimental at 1.0.0, and this plan needs CUDA supported, so that every later kernel is written once and runs on both.
-- F5 and F6 are the AI support in the foundation layer: the data path out of C++ and the model path back in.
-- GPU tests and benchmarks are sized for the RTX 3060.
+**Exit M1, 7 March 2027:** reproduce a periodic transport QoI from a
+validated request with two distinct methods, a time budget and an
+independent reference. Record the selected configuration, achieved error,
+total cost and outcome. Keep GPU CI green throughout. The
+[Phase 1 outline](tasks/PHASE1_OUTLINE.md) gives the dependency order,
+workload and oracle. S4.3–S4.4 share the W5–W6 allocation.
 
 ### Phase 2: Algorithm kernels (W14–W26, 8 Mar – 6 Jun)
 
 | ID | Work package | Weeks | Done when | Status |
 |---|---|---|---|---|
+| F2 | Sparse storage and provider solves after F1/F3 | W14–W16 | Reference systems and parity before K3 | Not started |
 | K1 | Grids, phase space, DG and FD spaces, quadrature | W14–W16 | Design order on test functions | Not started |
 | K2 | Time stepping: explicit, implicit, IMEX, splitting | W16–W18 | Design order on stiff tests | Not started |
 | K3 | Linear and nonlinear solves with preconditioners | W18–W19 | Iteration counts within bounds | Not started |
 | K4 | Kinetic transport: DG and semi-Lagrangian schemes | W19–W21 | Matches MdeMat references | Not started |
-| K5 | Asymptotic-preserving: IMEX and micro–macro | W21–W23 | Correct limit as the scale vanishes | Not started |
+| K5 | Asymptotic-preserving: IMEX and micro–macro | W21–W23 | Correct discrete limit and intermediate-scale errors on declared paths | Not started |
 | K6 | Domain decomposition across subdomains | W23–W24 | Coupled run matches single run | Not started |
 | K7 | Error and cost hooks, method cards, hardening | W25–W26 | kernels v0.2 tagged | Not started |
 
-**Exit M2, 6 June 2027:** every kernel passes on CPU and GPU. Tracer: a rule chooses between two kernels on a 1D transport test and writes a run record.
+**Exit M2, 6 June 2027:** run the M1 selection and assessment on CPU
+and CUDA. Every delivered kernel passes order, parity and applicable
+structure/limit tests. Add dense factorisation, FFT, sparse GPU adapters
+and F4 checkpoint/restart with a consuming kernel or solver. F4 restart
+must reproduce its QoIs. Schedule each adapter before that consumer.
 
 Notes:
 
@@ -287,6 +347,12 @@ Notes:
 | U2 | Fluid: BGK equation in 2D with wall boundaries | W37–W38 | Euler limit recovered when dense | Not started |
 | X1 | Common solver interface, method cards, hardening | W39 | solvers v0.3 tagged | Not started |
 
+R1, V1 and U1 compose the K1–K5 operators with physical data and
+model-specific diagnostics. R2, V2 and U2 extend their own first solver
+and remain the domain stretch items. X1 freezes only the common
+capabilities demonstrated in all three domains. Add F4 field output
+and structured input when the first benchmark consumes them.
+
 **Exit M3, 5 September 2027:** each domain offers at least two kinetic scheme options, with a method card and accuracy and cost measured on CPU and GPU.
 
 Notes:
@@ -299,20 +365,26 @@ Notes:
 
 | ID | Work package | Weeks | Done when | Status |
 |---|---|---|---|---|
+| F6 | Optional inference adapter and Python round trip after F5/E3 | W44–W46 | Reproduce trained predictions on CPU/CUDA before E6 evaluation | Not started |
 | E1 | Problem specification, validation, regime detection | W40 | Rejects ill-posed specs with reasons | Not started |
 | E2 | Method library: registry of method cards | W41 | Lists valid options per problem | Not started |
 | E3 | Error and cost predictors calibrated on run records | W42–W43 | Prediction error is measured | Not started |
-| E4 | Selector under accuracy and budget constraints | W43–W44 | Matches the best-known option | Not started |
+| E4 | Selector under accuracy and budget constraints | W43–W44 | Reports cost relative to the cheapest tested feasible strategy | Not started |
 | E5 | Executor, monitoring, assessment and fallback | W45 | Recovers when a target is missed | Not started |
 | E6 | Learned predictors served through L1 inference | W46 | Beats the rule baseline, or is dropped | Not started |
 | E7 | Command line, Python and agent interfaces; hardening | W47–W48 | IMCE v0.9 tagged | Not started |
 
-**Exit M4, 7 November 2027:** on the benchmark suite, IMCE meets the accuracy target within budget, and its choices are compared with the best-known option.
+**Exit M4, 7 November 2027:** on the benchmark suite, IMCE meets the accuracy
+target within budget, and its choices are compared with the cheapest tested
+feasible strategy.
 
 Notes:
 
-- Rule-based prediction and selection come first and define the baseline.
-- The learned predictors in E6 are trained on the run records collected since Phase 1.
+- E1/E2 generalise the I1 analyzer and cards. E3 consumes F5 records
+  through a grouped dataset export. E4/E5 generalise the bounded I1
+  rule and fallback. Keep the original rule as a measured baseline.
+- E6 trains on eligible training groups from the run records collected since
+  Phase 1.
 - Because both CPU and GPU are supported, the hardware choice in E4 is a real decision with measured costs on each.
 - E7 includes a tool interface so that Claude and Codex can call the engine directly.
 
@@ -331,7 +403,9 @@ Definition of done for v1.0. If any one fails, the release is not ready:
 
 - **Coverage:** radiation, plasma and fluid problems run from one specification format.
 - **Choice:** the engine selects among at least two options per domain and reports why.
-- **Trust:** every result carries an error estimate, a cost and a reproducible record.
+- **Trust:** every result carries per-QoI evidence or an explicit unavailable
+  assessment, total cost and a reproducible record. Success requires all targets
+  and budgets to be met.
 
 No features are added in this phase. Held-out cases are problems inside the three domains that were not used to tune the rules or train the predictors.
 
@@ -393,6 +467,29 @@ A decision record is a short file in `docs/decisions/` with a number, a date, th
 - **Schema tests:** problem specifications, method cards and run records are validated against their schemas.
 - **Long CUDA runs** are scheduled overnight, because the one GPU machine is also the development computer.
 
+For manufactured solutions, derive the source and analytic QoIs
+independently. Check observed order under refinement with other errors
+controlled. Sweep scales separately and along coupled paths. Compare
+kinetic reference errors at intermediate points and discrete limit errors
+at fixed mesh. Check conservation residuals, stability restrictions,
+positivity where claimed, reproducible replay and CPU/GPU timings with
+correctness checks. S7.1 binds claims to cases, norms and tolerances.
+
+At M4 and H1 freeze the candidate set, hardware, precision, seeds, trial
+caps and accounting rules. Run manual, rule and eligible learned policies
+on identical requests with the same budgets. Use independent reference
+runs to enumerate the tested feasible set. Report counts and denominators
+by domain/regime/device for target satisfaction, budget satisfaction,
+and feasible selection among requests with a tested feasible option.
+Report cost divided by the best tested feasible cost on successful pairs,
+failures separately, prediction interval coverage and width, runtime and
+peak memory prediction errors, false success and false failure counts,
+selection/trial overhead and replay agreement. Keep all failed runs.
+Split by problem group before training or tuning, including refinements
+and retries of one case in the same split. Ship learning only on a frozen
+independent test with lower paired total cost and no regression in
+target/budget satisfaction or false success under lead-set thresholds.
+
 ## 11. Progress control
 
 Six gates. A phase is finished when its evidence exists, not when its weeks are used up.
@@ -400,11 +497,22 @@ Six gates. A phase is finished when its evidence exists, not when its weeks are 
 | Gate | Date | Release | Evidence at the gate | Status |
 |---|---|---|---|---|
 | M0 | 3 Jan 2027 | Skeleton and contracts | CI green on CPU and GPU; schemas fixed | Not started |
-| M1 | 7 Mar 2027 | foundation v0.1 | CPU and GPU conformance; AI round trip | Not started |
-| M2 | 6 Jun 2027 | kernels v0.2 | Order and limit tests; tracer run | Not started |
+| M1 | 7 Mar 2027 | Transport engine v0.1 | Two CPU strategies, exact QoI, full cost, replay and CPU/CUDA conformance | Not started |
+| M2 | 6 Jun 2027 | kernels v0.2 | Order, limit and intermediate-scale errors on CPU/CUDA | Not started |
 | M3 | 5 Sep 2027 | solvers v0.3 | Three-domain report on CPU and GPU | Not started |
 | M4 | 7 Nov 2027 | IMCE v0.9 | Targets met on the benchmark suite | Not started |
 | M5 | 5 Dec 2027 | IMCE v1.0 | Held-out evaluation; repository public | Not started |
+
+Capacity after M1 is a planning envelope, revisited at each gate. In
+P2 allocate at most 43 of 65 weekdays to provider, kernel and parity
+implementation, leaving 17 for review/rework and five for hardening.
+K1/K2 and the consumed F2 operations precede K3/K4 compositions, then
+K5 regime tests and K7 evidence. In P3 reserve ten days per primary
+domain (R1, V1, U1), up to five per stretch package, 15 for review and
+five for hardening. In P4 cap E1–E5 implementation at 22 days, F6/E6 at
+six and E7 interfaces at five, leaving seven for review and five for
+hardening. Re-estimate from throughput before assigning unit files.
+Spend stretch allocations only once baseline evidence is on schedule.
 
 Rhythm:
 
@@ -416,7 +524,7 @@ Stretch list, in the order it is given up:
 
 1. GPU performance tuning beyond the hot loops
 2. The second work package of a domain in Phase 3 (R2, V2, U2)
-3. The learned predictors in Phase 4 (E6)
+3. The learned predictors and inference path in Phase 4 (E6/F6)
 
 ## 12. Risks and safeguards
 
@@ -424,10 +532,14 @@ Stretch list, in the order it is given up:
 |---|---|---|
 | 1 | Scope outgrows one person | A fixed v1.0 scope, a stretch list, and the cut rule at each phase midpoint |
 | 2 | Plausible but wrong code | Tests written from references first, a second assistant as checker, order tests in CI |
-| 3 | Engine meets the layers too late | Contracts fixed in Phase 0, run records from Phase 1, a tracer run at M2 |
-| 4 | Foundation keeps changing | Start from asc-cpp's tested modules; change L1 interfaces only at phase gates |
+| 3 | Engine meets the layers too late | Contracts fixed in Phase 0, run records from Phase 1, an assessed two-strategy solve at M1 |
+| 4 | Foundation keeps changing | Specify execution and view lifetimes before freezing storage APIs |
 | 5 | Too little data to learn from | Rules are the baseline for v1.0; a learned predictor ships only if it beats them |
 | 6 | GPU doubles the test surface | One execution interface, CPU and CUDA in CI from week 2, CUDA-specific code kept inside L1 |
+| 7 | Reviews or reference exports exceed P0 capacity | Measure lead time weekly, sequence shared files, report a missed gate with outstanding evidence |
+| 8 | AP at a limit masks errors at intermediate scales | Require independent kinetic comparisons along each claimed scale path |
+| 9 | Trials consume the solve budget | Charge elapsed time before each dispatch and reserve remaining execution cost |
+| 10 | Mutable unit files or unchecked Git steps authorise excess changes | S4.3 and S4.4 add trusted validation and recovery with lead oversight |
 
 Risk 1 is the one most likely to occur. The response is always the same: protect the gates and the definition of done, and give up breadth from the stretch list.
 
@@ -445,12 +557,12 @@ Add one line each Friday, newest first.
 |---|---|
 | ICM | Intelligent computational mathematics, the project |
 | IMCE | Intelligent multiscale computing engine, the product of this plan |
-| Asymptotic-preserving (AP) | A scheme that stays stable and accurate as the scale parameter vanishes and then reduces to a scheme for the limit model |
+| Asymptotic-preserving (AP) | At fixed discretisation on a stated scale path, the scheme remains stable under a scale-independent restriction and reduces to a consistent limit discretisation |
 | BGK | The Bhatnagar–Gross–Krook relaxation model of the Boltzmann equation |
 | DG, SLDG | Discontinuous Galerkin; semi-Lagrangian discontinuous Galerkin |
 | IMEX | Implicit–explicit time integration |
 | Method card | Machine-readable description of what a kernel or solver can do and where it is valid |
 | Run record | Machine-readable record of one solve: what was asked, what was chosen, error and cost |
-| Tracer | A minimal end-to-end run of the engine's loop, used at gate M2 |
+| Minimum viable engine | The assessed two-strategy transport solve required at M1 |
 | Gate | A dated checkpoint (M0 to M5) that is passed only on evidence |
 | Reference | An earlier repository that is read and copied from but is not a dependency |

@@ -7,12 +7,17 @@ strategy, the computed results, and an assessment of their error and cost.
 The repository is private during development. Version 1.0 is planned for
 5 December 2027.
 
+The proposed first engine milestone runs two numerical methods on one
+periodic transport problem, chooses within a budget and checks an exact
+observable. The roadmap then extends the same workflow to radiation,
+plasma and BGK. The repository currently contains planning and workflow
+tools. [Architecture proposal](docs/decisions/0009-vertical-integration.md)
+
 ## Start here
 
 ```bash
-bash tools/bootstrap.sh        # once: first commit, private GitHub repository, references
 tools/task.sh status           # progress, what can start now, what waits and why
-tools/task.sh implement S1.1   # run a work unit
+tools/task.sh ready            # inspect candidate units and their prerequisites
 ```
 
 [docs/GETTING_STARTED.md](docs/GETTING_STARTED.md) walks through all of it.

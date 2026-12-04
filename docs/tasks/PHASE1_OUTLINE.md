@@ -1,66 +1,75 @@
 # Phase 1 outline
 
-| | |
-|---|---|
-| Status | Proposed. Unit M0.1 turns it into unit files, after the port map exists. |
-| Phase | P1, foundation interface, W5 to W13, 4 January to 7 March 2027 |
+Proposed under ADR 0009. M0.1 writes the approved unit files from the
+port map, provider decisions and measured P0 review capacity. Only S4.3
+and S4.4 already have specifications. Estimates include implementation
+and local verification. The final column is the evidence to specify.
 
-A first split of packages F1 to F7 into units, so that the load of Phase 1
-can be seen before it starts. The sizes are estimates made before the
-reference code was counted (unit S6.1). They are not commitments, and no
-unit here may start: a unit needs its file, its specification and its
-acceptance tests first.
+| Window | Unit | Days | Depends on | Acceptance evidence |
+|---|---|---:|---|---|
+| W5–6 | F3.1 | 2 | M0.1 | CPU/CUDA design review covers layout, strides, ownership, borrow lifetime, copy, accessibility, device selection and completion errors |
+| W5–6 | F3.2 | 2 | F3.1 | Same strided reduction and explicit copy on host and RTX 3060, including invalid space/shape and completion |
+| W5–6 | S4.3 → S4.4 | 5 | See their unit files | Trusted PR scope and recovery fixtures |
+| W7–8 | F1.1 | 3 | F3.2 | Owning arrays and borrowed views round-trip exact test patterns in both layouts |
+| W7–8 | F1.2 | 2 | F1.1 | A dense provider operation matches a hand-computed small matrix on CPU and CUDA |
+| W8 | F4.1 | 2 | M0.1 | Slice problem reader reproduces pinned input and rejects unresolved physical data |
+| W9 | F5.1 | 2 | F4.1 | C++ writer emits S5.3 records for execution and pre-dispatch failure, readable in Python |
+| W9–12 | I1.1 | 2 | F1.1, F4.1 | L2 upwind transport converges at first order for translated smooth data |
+| W9–12 | I1.2 | 2 | I1.1 | L2 Lax–Wendroff converges at second order under the same refinement |
+| W9–12 | I1.3 | 2 | I1.2, F5.1 | L3 composes both schemes with the same physical data, moment and evaluation time |
+| W9–12 | I1.4 | 3 | I1.3 | Two cards and rule selection with a validated record and full-cost accounting |
+| W9–12 | I1.5 | 2 | I1.4 | Compare the two real solves, exercise failure and replay, publish raw measurements |
+| W13 | F7.1 | 2 | I1.5, F1.2, S4.4 | Hardening, architecture checks, CPU solve and CUDA conformance |
+| W13 | M1.1 | 1 | F7.1 | Gate report and reviewed P2 units |
 
-| Unit | Title | Days | Source |
-|---|---|---|---|
-| F1.1 | Status, result, contracts and index types | 2.5 | asc-cpp core |
-| F1.2 | Memory resources, buffers and the serial execution context | 2.5 | asc-cpp core |
-| F1.3 | Expression protocol, dense arrays, layouts and views | 3 | asc-cpp expression, dense |
-| F1.4 | Dense BLAS interface, reference implementation, CPU provider | 2.5 | asc-cpp dense; ADR 0003 |
-| F1.5 | Factorisations and dense solves through the provider | 1.5 | New, on ADR 0003 |
-| F1.6 | FFT interface and CPU provider | 1.5 | New, on ADR 0003 |
-| F1.7 | Speed baselines and the module document | 1 | New |
-| F2.1 | Sparse storage and conversions | 2 | asc-cpp sparse |
-| F2.2 | Sparse BLAS and sparse–dense products | 1.5 | asc-cpp sparse |
-| F2.3 | Direct solver interface and CPU provider | 1.5 | New, on ADR 0003 |
-| F2.4 | Krylov solver interface, with CG and GMRES against reference systems | 2 | MdeCpp algebra, MdeMat |
-| F3.1 | Execution interface: spaces, policies, parallel loops and reductions | 3 | New; asc-cpp execution, MdeCpp `forall` as references |
-| F3.2 | CPU threads back end | 2 | New |
-| F3.3 | CUDA back end: device memory, transfers, kernels | 3 | New; asc-cpp CUDA parts if their tests pass |
-| F3.4 | GPU providers for dense, sparse and FFT | 3 | New, on the CUDA Toolkit |
-| F3.5 | CPU and CUDA parity suite for everything in F1 and F2 | 2 | New |
-| F4.1 | Configuration files and their validation | 1.5 | asc-cpp core configuration |
-| F4.2 | HDF5 checkpoints and restart | 2.5 | New |
-| F4.3 | Field output for visualisation tools | 1.5 | New |
-| F4.4 | Structured mesh import and the reference-data reader | 1.5 | New |
-| F5.1 | Run record writer and system probes | 2 | New, on the S5.3 schema |
-| F5.2 | Dataset export and loading in Python | 1.5 | New |
-| F6.1 | Inference runtime interface and CPU provider | 2.5 | New, on ADR 0003 |
-| F6.2 | CUDA inference and zero-copy tensors | 2 | New |
-| F6.3 | Python bindings and the round trip: record, train, infer | 2.5 | New |
-| F7.1 | Hardening: sanitisers, static analysis, documentation build | 2 | |
-| F7.2 | Module documents, changelog, release `foundation v0.1` | 1.5 | |
-| M1.1 | Gate M1 evidence and Phase 2 units | 1.5 | |
+These 32 unit-days leave 13 of 45 working days for serial review,
+integration, GPU access and rework. W5–6 has only one day of slack.
+Resolve ADR 0010 and reserve GPU time before W5. Keep W13 for hardening.
+At M0 re-estimate both the critical path and the weekly peak load.
+Move optional provider breadth before moving verification. F2 starts in
+P2 before K3. F4 checkpoint/restart follows a solver consumer. F6 waits
+for a calibrated E3 predictor and an approved E6 experiment.
 
-## Load against the timetable
+## M1 experiment
 
-| Package | Weeks in PLAN.md | Days available at five a week | Days proposed |
-|---|---|---|---|
-| F1 | W5–W6 | 10 | 14.5 |
-| F2 | W6–W7 | shared with F1 and F3 | 7 |
-| F3 | W7–W9 | 15 | 13 |
-| F4 | W9–W10 | 10 | 7 |
-| F5 | W10 | shared with F4 | 3.5 |
-| F6 | W11–W12 | 10 | 7 |
-| F7 | W13 | 5 | 3.5 |
-| M1 | W13 | shared with F7 | 1.5 |
-| Total | nine weeks | 45 | 57.5 |
+Use the grey two-direction free-streaming problem on the periodic unit
+interval, velocities −1 and +1 with equal weights, speed one, zero
+absorption, scattering and source. Both initial intensities are
+$1+\tfrac12\cos(2\pi x)$. Translation gives the exact density and its
+cosine moment at time $t$,
 
-The proposal is 57.5 unit-days in 45 working days. As in Phase 0, it fits
-only with two units in flight for most of the phase. F1 is the tightest:
-14.5 days against two weeks, because everything later waits for the arrays.
-If S6.1 shows the asc-cpp modules port faster than estimated, F1 shrinks;
-if not, F1.5 and F1.6 are the units to move behind F2.
+$$
+\rho=1+\tfrac12\cos(2\pi x)\cos(2\pi t),\qquad
+J=\int_0^1\rho\cos(2\pi x)\,dx=\tfrac14\cos(2\pi t).
+$$
 
-GPU performance tuning beyond the hot loops is not in this outline. It is
-the first item of the stretch list (PLAN.md section 11).
+At $t=1/8$ compare the computed moment with $\sqrt{2}/8$. Use the
+absolute scalar error with target 0.001, periodic grids of 32, 64, 128 and
+256 cells and CFL 1/2. These choices give integral step counts and avoid
+the exact-shift CFL of one. Use point samples at cell centres, composite
+midpoint quadrature for $J$ and double precision. Check spatial error against
+the translated intensities as well. M0.1 fixes order bands and the
+floating-point allowance before implementation.
+
+A pre-implementation check of this test uses the Fourier mode
+$\theta=2\pi/N$. For positive velocity and $r=1/2$, the one-step
+amplification factors are $1-r(1-e^{-i\theta})$ and
+$1-ir\sin\theta+r^2(\cos\theta-1)$. Negative velocity gives their
+conjugates. After $N/4$ steps the discrete moment is
+$\mathrm{Re}(G^{N/4})/4$. At 32 cells the implied absolute errors are
+about 0.006696 and 0.000616, respectively. At 256 cells both meet the
+tolerance in exact arithmetic. This checks that the proposed candidate
+set exercises the selector. The gate requires actual timed solves.
+
+Propose a ten-second total cap and 256 MiB peak host memory on the
+named CPU test host. M0.1 freezes those limits before gate trials.
+Use offline calibration on separate resolutions for a rule-based error/work estimate. Select the
+lowest predicted time among candidates meeting tolerance and resources.
+Run the chosen candidate and assess the exact QoI. In the benchmark
+also run every candidate independently to identify the cheapest tested
+feasible choice. Keep those comparator timings separate from the cost of
+one user request. A record includes selection, trial, execution and
+assessment time. Allow at most one retry within the remaining budget.
+Run a restrictive memory case that rejects both strategies before
+dispatch, a case with no admissible error assessment and a replay.
+Record all outcomes. Timing variation is reported over repetitions.

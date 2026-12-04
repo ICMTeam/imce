@@ -104,10 +104,10 @@ What `.claude/settings.json` sets:
 | `allow` | The repository's own checks, the build and test commands, and read-only git commands. They matter in the modes that ask; auto mode needs no list. |
 | `deny` | `git merge`, `gh pr merge`, `git tag`, `git rebase`, `git reset --hard`, force pushes, `gh api` and `gh repo edit` are refused without a question, in every mode. So is a bare `git commit`: commits go through `tools/task.sh commit`, which checks the scope. `.env` files are never read. |
 
-The deny list is what keeps "nothing reaches `main` unread" true without
-asking you anything: Claude cannot merge, so merging stays yours. It can
-commit on a unit branch, push it and open the pull request, which the
-autopilot of section 6 needs (decision record 0008).
+The permission list constrains Claude's command use. Main currently has
+no server-enforced checks. The lead independently checks scope and
+merges. ADR 0010 proposes trusted PR validation and separate publishing
+credentials. S4.3 and S4.4 track that work.
 
 Your personal overrides go in `.claude/settings.local.json`, which git
 ignores. A local file can add rules; it cannot lift a `deny`.
@@ -120,7 +120,8 @@ The example is S1.1. Every unit follows the same five steps.
 
 Open `docs/tasks/S1.1.md`. It is the whole specification: goal, context,
 specification, acceptance tests, what is out of scope. If something in it is
-wrong, change it now, on `main`, and commit. The implementer is told to stop
+wrong, submit the corrected specification for lead review first. The implementer
+is told to stop
 and ask when the unit is unclear, not to guess.
 
 ### Step 2: implement (Claude Opus 5.5)
@@ -301,8 +302,8 @@ Inside a Claude Code session the same steps are skills:
 `/unit-implement S1.1`, `/unit-record S1.1`, `/unit-status`, `/autopilot`.
 
 Environment variables: `IMCE_MODEL` (default `claude-opus-5-5`),
-`IMCE_PERMISSION_MODE` (default `auto`), `IMCE_TASK_NOTE` (one sentence added to the prompt), `IMCE_FORCE=1` (start
-or commit although a check refuses; say why in the pull request).
+`IMCE_PERMISSION_MODE` (default `auto`), `IMCE_TASK_NOTE` (one sentence added to
+the prompt). Never use the legacy IMCE_FORCE switch. S4.4 removes it.
 
 ## 11. Writing a new unit
 
@@ -314,18 +315,20 @@ or commit although a check refuses; say why in the pull request).
    tests. Expected values come from the unit, an exact solution or exported
    reference data.
 4. Keep it to three days. If it is larger, split it.
-5. `python3 tools/check_tasks.py --write-index`, then commit on `main`.
+5. `python3 tools/check_tasks.py --write-index`, then submit the specification
+  for lead review. Implementation starts
+   from the merged specification. See proposed ADR 0010.
 
 ## 12. When something goes wrong
 
 | Situation | Do |
 |---|---|
-| `implement` refuses to start | Read the reason. Finish the dependency or accept the decision. `IMCE_FORCE=1` overrides, on your responsibility. |
-| The implementer stops with a question | Answer in the session. If the answer changes the unit, write it into the unit file too. |
-| The unit turns out to be wrong or too big | Stop. Edit or split the unit file on `main`, then start again. |
-| `commit` reports files out of scope | Remove the change, or add the path to the unit's `paths` if it belongs there, and say so in the pull request. |
+| `implement` refuses to start | Read the reason. Finish the dependency or accept the decision. |
+| The implementer stops with a question | Answer in the session. If the answer changes the unit, review and merge the amended specification first. |
+| The unit turns out to be wrong or too big | Preserve the worktree. Submit an amended specification for lead review and resume from its merged revision. |
+| `commit` reports files out of scope | Isolate the change. If it belongs to the unit, obtain a separately reviewed specification amendment first. |
 | The verifier returns the unit | Section 5, step 4, "Return". |
-| A test fails and the code is right | The test is not weakened. Change the unit file, with the reason, then the test. |
+| A test fails and the code is right | Present the independent oracle and reason to the lead for a specification review before changing the test. |
 | A binding rule is in the way | A decision record, drafted as `Proposed`. You decide. |
 | A unit is no longer needed | Set `status: Cut` and regenerate the index. |
 | `check_tasks.py` reports a problem | It names the file and the rule. Fix that file. |
