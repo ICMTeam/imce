@@ -18,7 +18,7 @@ matter, then run `python3 tools/check_tasks.py --write-index`.
 | [S1.1](S1.1.md) | Toolchain, platforms and conventions | W1 | 1 | S2.1 | claude | Not started |
 | [S1.2](S1.2.md) | Third-party libraries | W1 | 1 | S2.1 | claude | Not started |
 | [S1.3](S1.3.md) | MdeCpp licence and provenance | W1 | 1 | S2.1 | claude | Not started |
-| [S2.1](S2.1.md) | Create the repository from the seed | W1 | 0.5 | none | lead | In progress |
+| [S2.1](S2.1.md) | Create the repository from the seed | W1 | 0.5 | none | lead | Done |
 | [S2.2](S2.2.md) | Repository rules and policy checks | W1 | 1 | S2.1 | claude | Not started |
 | [S3.1](S3.1.md) | Build policy and layer skeleton | W1-W2 | 2 | S1.1, S1.2 | claude | Not started |
 | [S3.2](S3.2.md) | Architecture tests | W2 | 2 | S3.1 | claude | Not started |

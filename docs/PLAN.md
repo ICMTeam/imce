@@ -221,7 +221,7 @@ Status values: `Not started`, `In progress`, `Done`, `Cut`. A package is `Done` 
 | ID | Work package | Weeks | Done when | Status |
 |---|---|---|---|---|
 | S1 | Close decisions, pick libraries, relicense MdeCpp | W1 | Decision records merged | Not started |
-| S2 | ICMTeam: create imce with its licence and rules | W1 | Private repository, Apache-2.0 | Not started |
+| S2 | ICMTeam: create imce with its licence and rules | W1 | Private repository, Apache-2.0 | In progress |
 | S3 | Skeleton, CPU and GPU CI, dependency tests | W1–W2 | Empty layers build and test on both | Not started |
 | S4 | Agent workflow: instructions, package template | W2 | First package done end to end | Not started |
 | S5 | Contracts v0: problem spec, method card, run record | W2–W3 | Schemas versioned and validated | Not started |
