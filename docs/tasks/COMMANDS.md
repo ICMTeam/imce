@@ -15,9 +15,14 @@ substantive Codex refinements.
 tools/task.sh autopilot        # or: tools/task.sh autopilot 1
 ```
 
-After decision record 0008 is `Accepted`, this runs the loop above by
-itself up to the pull request, has Codex verify, and records what you have
-merged. Merging stays yours. See GETTING_STARTED.md, section 6.
+**Paused (PLAN 9.2).** Decision record 0008 is `Accepted`, but no
+unattended run starts until S4.1 has brought the autopilot and
+unit-record skills to the seven steps of PLAN 9.1 and you have accepted
+a watched run. After that the runner works the loop above by itself up
+to the pull request, has Codex verify, and records what you have merged.
+Until S4.3 and S4.4 are both verified (ADR 0010) you supervise its
+publication and check the SHA and review evidence by hand. Merging stays
+yours. See GETTING_STARTED.md, section 6.
 
 ## S0.1 planning mandate
 
@@ -36,6 +41,17 @@ architecture baseline on branch `s0.2-final-architecture-and-roadmap`,
 with commit, push and a planning PR. Codex reviews the committed head;
 the lead merges, which makes ADR 0011 effective. ADRs 0012–0014 stay
 Proposed.
+
+On 6 December 2026, after Codex returned head `dd4b9b0`, the lead
+mandated one consolidated correction on the same branch and PR #4,
+carried out by Claude at the lead's choice: the review's blocking and
+planning-relevant Important findings; fixed workspaces and saved,
+revision-bound reviews; and the matching changes to the guides, the
+instruction files, `tools/task.sh`, `tools/check_tasks.py` and the
+unit-record skill. This extends the paths of S0.2 by `AGENTS.md`,
+`CLAUDE.md` and `.claude/skills/unit-record/SKILL.md` for this PR only.
+It grants no general change to the trusted-baseline rules. Codex
+reviews the final head; the lead approves and merges.
 
 ## Week 1
 
@@ -131,12 +147,17 @@ self-hosted runner is registered (PLAN 9.4).
 
 ### S0.3 Verify the hybrid execution compile model
 
-Run on the GPU host if possible. Afterwards decide ADR 0012.
+Before it starts, fill in its Lead inputs: the compile-only method, the
+location of the prototype sources and whether you will run T4. The
+implementer builds on the GPU host but does not run on the device. If
+you run T4, use `<full-sha>` of the reviewed head and attach the log.
+Afterwards decide ADR 0012.
 
 ### S4.1 Agent workflow hardening
 
-The standard loop. Its material is the reports in `.imce/reports/`, so do
-not delete that folder before this unit.
+The standard loop. Its material is the reports in `../imce-reports/`.
+Copy the `.imce/reports/` folders of older working trees there before
+any of them is removed.
 
 ## Weeks 2 and 3
 

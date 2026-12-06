@@ -17,7 +17,7 @@ map (PLAN.md section 9.4).
 | 0003 | Third-party libraries | to be drafted | | S1.2 |
 | 0004 | MdeCpp licence and provenance | to be drafted | | S1.3 |
 | 0005 | Engine contracts v0 | to be drafted | | S5.1 |
-| 0006 | Port map | to be drafted | | S6.2 |
+| 0006 | Port map | to be drafted | | S6.1 |
 | 0007 | Benchmark list v0 and reference data policy | to be drafted | | S7.1 |
 | [0008](0008-autonomous-runs.md) | Autonomous runs | Accepted | 2026-12-04 | S4.2 |
 | [0009](0009-vertical-integration.md) | Integrate the strategy loop before expanding the kernels | Accepted; superseded in part by 0011 | 2026-12-04 | S0.1 |

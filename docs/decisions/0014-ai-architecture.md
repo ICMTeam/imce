@@ -30,8 +30,11 @@
    AI is not a fifth layer. Hand-written rules are not a trained model.
 2. **Provider-neutral interface.** One adapter interface with structured
    output and tool calls. The first version has a test double and one
-   real adapter. The provider and model are chosen in an amendment to
-   this record before unit A1.1 ends.
+   real adapter. This record chooses no provider. A separate later
+   record names the provider or local model, its licence and data terms
+   and a cost cap. It blocks only the real adapter and the real
+   demonstration; the protocol, the tools and the panel are accepted
+   against the test double.
 3. **Structured outputs.** The assistant produces a problem-specification
    draft that separates user-given values, assumptions, defaults and
    missing items. Missing items are never filled in by the assistant.
@@ -47,9 +50,14 @@
    certified bound, prediction, unknown).
 7. **Bounded loop.** Limits on tool rounds, tokens, waiting time and
    cost. One retry on invalid output, then a clear error.
-8. **Data boundary.** Send only the needed fields of specifications,
-   method cards and records. Never send source code, full field data,
-   file paths, environment data or keys. Keys come from the environment
+8. **Data boundary.** Send only fields on a per-tool allow-list that
+   A1.1 fixes and the lead reviews: identifiers of models and methods,
+   field names, units, validation messages and record summary fields.
+   Parameter values, initial and boundary data and free text from the
+   user are sensitive by default: they are sent only for a request the
+   user has marked shareable, and otherwise replaced by their field name
+   and type. Never send source code, full field data, file paths,
+   environment data or keys. Keys come from the environment
    and are never logged. Retrieved text and free text in records are
    untrusted input and cannot raise privileges.
 9. **Rule-based fallback.** With AI disabled or no network, the form,
@@ -64,14 +72,16 @@
 
 ## Conditions for acceptance
 
-- The lead chooses the provider or local model, its licence and data
-  terms, and a cost cap (open: listed in `docs/roadmap/README.md`).
+- The lead reviews the data boundary of item 8. The provider is not a
+  condition of this record (item 2).
 - The lead sets the production threshold for a learned predictor
   (decision D10).
 
 ## Consequences
 
-- Units A1.1–A1.3 (PC1) are specified at M1 against this record.
+- Units A1.1–A1.3 (PC1) are specified in M0.1 against this draft and
+  approved at M0. They start in W12, and only after this record is
+  accepted.
 - `foundation.inference` stays an extension until a neural model
   consumer is approved.
 - The run record gains predictor ID, version and fallback reason when a
@@ -86,4 +96,8 @@
 - Provider down, invalid structure, a non-whitelisted tool and the round
   limit each give a clear error; computation is unaffected.
 - With AI disabled, form and CLI are complete.
-- Protocol tests run offline in CI with the test double.
+- Protocol tests run offline in CI with the test double. Outbound
+  payloads contain only allow-listed fields, and sensitive values only
+  for a request marked shareable.
+- The real demonstration runs only after the provider record is
+  accepted and is reported separately, with its record.

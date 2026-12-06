@@ -28,6 +28,7 @@ Front matter (checked by `tools/check_tasks.py`):
 | `week` | Planned week or weeks, for example `W2` or `W2-W3` |
 | `depends_on` | Units that must be `Done` first |
 | `needs_decisions` | Optional. Decision records, by number, that must be `Accepted` first |
+| `hold` | Optional. A reason in words why the unit may not start, such as a deferral or a missing lead authorisation. Only the lead removes it |
 | `implementer` | `claude` (Opus 5.5), `codex` or `lead` |
 | `network` | `true` if the session needs network access |
 | `paths` | The only paths the unit may create or change |
@@ -127,9 +128,40 @@ The verifier reads the unit file first and the diff second, and checks:
    `DOCUMENTATION_STANDARD.md`.
 6. Nothing outside the unit's scope was added.
 
-Codex reviews a clean committed head before editing. Record reviewer,
-base/head SHAs, scope examined, test commands, results and findings.
-End the read-only report with `VERDICT: accept` or `VERDICT: return`.
+Codex reviews a clean committed head before editing. End the read-only
+report with `VERDICT: accept` or `VERDICT: return`.
+
+**Review reports.** A verdict exists only as a saved report bound to
+exact commits; a verdict left only in a session does not count. Every
+formal review, by Codex or by Claude, records: repository, unit, pull
+request, base SHA, reviewed head SHA, reviewer, date, scope, the
+verification actually performed, Critical, Important and Optional
+findings, unverified items and the verdict.
+
+- *Local handoff.* `tools/task.sh review <ID>` reviews the committed
+  head against its merge base with `origin/main`, runs
+  `codex exec --sandbox read-only --cd <workspace> --output-last-message <file>`,
+  adds the header above and saves the report as
+  `../imce-reports/<ID>-<short head>-review.md` (`IMCE_REPORTS` changes
+  the folder). An existing report is never overwritten: a second review
+  of the same head gets `-2`, then `-3`. The folder is outside the
+  repository and shared by every workspace, so the next assistant reads
+  the report from there. Write a Claude review to the same folder as
+  `<ID>-<short head>-claude-review.md`, with the same header.
+- *Formal evidence.* Post the report on the pull request
+  (`gh pr comment <PR> --body-file <report>`). That comment is the review
+  evidence the lead and the Record cite. No Markdown file is added to the
+  repository for a review.
+
+**Re-review.** The first review covers the whole change and the context
+it needs. A review after corrections names the previous report
+(`IMCE_PREVIOUS_REVIEW=<report> tools/task.sh review <ID>`) and checks,
+in order: each previous Critical finding, the corrections since the
+previous head, the mathematical and engineering interfaces they touch,
+and the regression checks. It reviews the whole change again only when
+the corrections change the architecture or the previous base no longer
+applies, and says why. Every re-review binds to the new head and its
+base.
 Codex can then prepare targeted refinements for a separate commit
 through the authorised publication path. Changes to mathematics, algorithms, public contracts
 or performance-sensitive behaviour are substantive even in a small diff.
@@ -154,6 +186,11 @@ Then set `status: Done` in the unit file, regenerate the index, and update the
 package's Status in PLAN.md section 8: `In progress` once any of its units has
 started, `Done` only when every unit is `Done` and the package's "Done when"
 condition is shown in the evidence records.
+
+All of this happens on the branch `<id>-record` that `tools/task.sh
+record <ID>` creates from the fetched `origin/main` (section 13). Commit
+with `tools/task.sh commit <ID>`, push the branch and open the record
+pull request. The lead merges it; `Done` takes effect with that merge.
 
 ## 9. Decision records
 
@@ -197,12 +234,46 @@ ADR 0008 governs the current runner. ADR 0010 sets its rollout conditions. The l
 the autopilot and unit-record skills to the seven steps of PLAN 9.1 and
 the lead has accepted a watched run (PLAN 9.2).
 
-Until S4.3 is verified, the lead supervises publication,
-checks each review and CI revision, and arranges the independent review
-of substantive corrections. The current review command is read-only.
+Until S4.3 and S4.4 are both verified (ADR 0010), the lead supervises
+publication, checks each review and CI revision, and arranges the
+independent review of substantive corrections. The current review command is read-only.
 After rollout the runner must preserve PLAN 9.1 ownership, publish a
 separate record PR and enforce the two-round repair limit of ADR 0008.
 
 A unit that is unclear, needs a decision, or still fails after two rounds
 is left for the lead with the reason, as a draft pull request or in the
 run's report. The autopilot does not improvise around it.
+
+## 13. Workspaces
+
+Tasks are separated by branches, not by folders. Normally there are two
+working trees of one clone:
+
+```text
+<parent folder>/
+├── imce/          the lead's main checkout; stays on main and clean
+├── imce-dev/      the shared development workspace of Claude and Codex
+└── imce-reports/  review and session reports (not a working tree)
+```
+
+- `imce-dev` is reused for every unit: switch to the unit's branch
+  there. Do not create a folder per unit or per review.
+- Claude and Codex use `imce-dev` one after the other, never at the same
+  time. A reviewer reads the committed head; it needs no folder of its
+  own.
+- Before switching branches, starting a unit or removing a working
+  tree, run `tools/task.sh workspace [DIR]`. It refuses (exit 1) if the
+  tree has uncommitted or untracked changes or if its branch has commits
+  that are not pushed. `start` and `record` run the same check. Then
+  confirm that the previous unit's handoff (pushed head, saved report)
+  is done, that no other assistant is working in the folder, and that
+  the target branch and its SHA are the ones intended. If any check
+  fails, stop and report why.
+- A temporary extra working tree is allowed only for genuinely parallel
+  units or for recovery. Remove it with `git worktree remove <path>`
+  (never `--force`) once `tools/task.sh workspace <path>` passes.
+- Never use `git reset --hard`, `git clean -fd`, `git worktree remove
+  --force`, `IMCE_FORCE` or a force push to tidy a workspace.
+- A record is made in `imce-dev` on the branch `<id>-record` from the
+  fetched `origin/main` (`tools/task.sh record <ID>`), and published as
+  its own pull request (ADR 0010). Nothing is committed on `main`.

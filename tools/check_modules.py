@@ -180,6 +180,8 @@ def self_test() -> int:
         "kernels.algebra,kernels,baseline,foundation.core,Solves\n"
         "kernels.time,kernels,baseline,kernels.algebra,Steppers\n"
         "kernels.space,kernels,baseline,kernels.algebra,Operators\n"
+        "solvers.evolution,solvers,baseline,kernels.time;kernels.space,Evolution\n"
+        "solvers.kinetic,solvers,baseline,kernels.time,Kinetic\n"
     )
 
     def tree(csv_text: str, unit_modules: str = "", page: bool = True) -> Path:
@@ -215,7 +217,12 @@ def self_test() -> int:
     expect("time and space independent",
            tree(good.replace("kernels.space,kernels,baseline,kernels.algebra",
                              "kernels.space,kernels,baseline,kernels.time")),
-           "must not depend on each other")
+           "kernels.time and kernels.space must not depend on each other")
+    # Acyclic and within one layer: only the independence rule is violated.
+    expect("evolution and kinetic independent",
+           tree(good.replace("solvers.evolution,solvers,baseline,kernels.time;",
+                             "solvers.evolution,solvers,baseline,solvers.kinetic;kernels.time;")),
+           "solvers.evolution and solvers.kinetic must not depend on each other")
     expect("foundation must not use records",
            tree(good + "foundation.array,foundation,baseline,foundation.records,Arrays\n"),
            "must not depend on foundation.records")

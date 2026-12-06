@@ -166,8 +166,12 @@ foundation primitives and portable parallel execution exported by
 foundation, with vendor APIs and device resources only in foundation,
 a required CPU-only build, explicit transfers and synchronisation, and
 device parity only for declared device paths. Until it is accepted the
-rule in section 5.2 holds and no unit that touches device execution
-starts.
+rule in section 5.2 and the parity rule of section 10 hold, and no unit
+that touches device execution starts. The one exception is S0.3, which
+gathers the compile evidence the decision needs. It starts only after
+the lead has set, in its unit file, the compile-only method and where
+the prototype sources live. Any device run is the lead's, on the
+reviewed head SHA.
 
 ## 5. Repository
 
@@ -367,6 +371,8 @@ the head changes.
 - **Small packages.** A unit of work is sized at one to three days, so that a review stays readable.
 - **No hidden context.** Each session starts from files in the repository: the instruction file, this plan, the unit file and the decision records. Nothing may depend on a chat history.
 - **No unattended autopilot** until S4.1 has brought the autopilot and unit-record skills to the seven steps of 9.1 and the lead has accepted a watched run.
+- **Fixed workspaces, branches per unit.** Claude and Codex share one development workspace and use it one after the other; units are branches, not folders. A temporary working tree is only for parallel work or recovery. Check the workspace before every switch (AGENT_GUIDE section 13).
+- **Saved, revision-bound reviews.** Every review is a saved report that names its base and head SHAs, kept outside the repository and posted on the pull request. A re-review checks the previous findings and the corrections, and renews the whole review only when the architecture or the base changed (AGENT_GUIDE section 7).
 
 ### 9.3 Rules for assistants
 
@@ -409,7 +415,7 @@ A decision record is a short file in `docs/decisions/` with a number, a date, th
 - **Order tests:** every discretisation and time integrator shows its design order of convergence in CI.
 - **Estimator tests:** effectivity per regime, false successes and false failures on cases disjoint from calibration (E3, E4).
 - **Limit tests:** every asymptotic-preserving composition recovers the correct limit at fixed discretisation, with independent intermediate-scale checks.
-- **CPU and GPU parity:** every path a method card declares device-capable passes the same tests on both. ADR 0012 (Proposed) gives the per-gate scope.
+- **CPU and GPU parity:** every kernel and solver passes the same tests on both. ADR 0012 (Proposed) would limit this to paths a method card declares device-capable, with a per-gate scope; that takes effect only if the lead accepts it.
 - **Architecture tests:** CI fails on an upward dependency between layers; each layer has a consumer test that links only its public target (R6).
 - **Schema tests:** problem specifications, method cards and run records validate against their schemas.
 - **Long CUDA runs** are scheduled overnight, because the one GPU machine is also the development computer.
@@ -436,7 +442,7 @@ The lead records gate status here. M0.1 supplies the first gate report.
 | M1 | P1 | Assessed temporal choice with a posteriori evidence, work model, CLI and event seam, CPU/CUDA prototypes | Not started |
 | M2 | P2 | Finite-scale spatial evidence, model-error evidence and QoI-driven choice | Not started |
 | M3 | P3 | Joint mesh/step comparison, cross-family replay, one device-resident path | Not started |
-| M4 | P4 | Free transport, scattering compositions and parity on released paths | Not started |
+| M4 | P4 | Free transport, scattering compositions and CPU/GPU parity (section 10) | Not started |
 | M5 | P5 | Independent evaluation and lead publication | Not started |
 
 [The roadmap](roadmap/README.md) holds the capacity table, critical path
@@ -456,7 +462,7 @@ hardening week before each gate.
 | 3 | Engine meets the layers too late | One assessed solve at M1 through all four layers |
 | 4 | Foundation keeps changing | Algorithms live in their own modules (ADR 0012); execution and view lifetimes fixed before storage APIs |
 | 5 | Too little data to learn from | Rules are the baseline; the learned predictor ships only above a pre-set threshold |
-| 6 | GPU doubles the test surface | Parity only for declared device paths; a CPU-only build in CI |
+| 6 | GPU doubles the test surface | If ADR 0012 is accepted, parity only for declared device paths; a CPU-only build in CI |
 | 7 | Lead review and merge capacity | About 100 units a year at half a lead-day each; measure weekly; P track yields |
 | 8 | AP at a limit masks errors at intermediate scales | Independent kinetic comparisons along each claimed scale path |
 | 9 | Trials and estimators consume the budget | Charge every cost before dispatch; the estimator's cost enters selection |

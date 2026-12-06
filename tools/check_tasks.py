@@ -18,6 +18,8 @@ from __future__ import annotations
 
 import argparse
 import re
+import shutil
+import subprocess
 import sys
 import tempfile
 from pathlib import Path
@@ -31,13 +33,14 @@ KEYS = [
     "id", "package", "title", "layer", "size_days", "week", "depends_on",
     "implementer", "network", "paths", "status",
 ]
-OPTIONAL_KEYS = ["needs_decisions", "modules"]  # modules: tools/check_modules.py
+OPTIONAL_KEYS = ["needs_decisions", "modules", "hold"]  # modules: tools/check_modules.py
 LAYERS = {"repository", "foundation", "kernels", "solvers", "engine", "external"}
 IMPLEMENTERS = {"claude", "codex", "lead"}
 STATUSES = {"Not started", "In progress", "In review", "Done", "Cut"}
 # A unit is in flight from its start until a valid Record (AGENT_GUIDE section 3):
-# by status here; tools/task.sh adds open unit branches of units not yet Done.
+# by status, and by an open local unit branch of a unit not Done or Cut.
 IN_FLIGHT = {"In progress", "In review"}
+BRANCH = re.compile(r"^([a-z][0-9]+\.[0-9]+)-")
 MAX_IN_FLIGHT = 2  # PLAN.md section 9.2: two threads at most
 SECTIONS = [
     "Goal", "Context", "Specification", "Acceptance tests", "Out of scope",
@@ -162,6 +165,8 @@ def check_unit(root: Path, unit_id: str, unit: dict, units: dict, problems: list
         needs = []
     if not isinstance(unit.get("modules", []), list):
         problems.append(f"{name}: modules must be a list")
+    if "hold" in unit and (not isinstance(unit["hold"], str) or not unit["hold"].strip()):
+        problems.append(f"{name}: hold must be a reason in words")
     for number in needs:
         if not DECISION.match(number):
             problems.append(f"{name}: needs_decisions entry {number!r} is not four digits")
@@ -272,13 +277,54 @@ def blockers(root: Path, unit_id: str, units: dict) -> list[str]:
         state = decision_status(root, number)
         if state != "Accepted":
             reasons.append(f"decision {number} is {state}")
+    if isinstance(unit.get("hold"), str):
+        reasons.append(f"on hold until the lead lifts it: {unit['hold']}")
     return reasons
 
 
-def in_flight(units: dict, excluding: str | None = None) -> list[str]:
+def open_unit_branches(root: Path, units: dict) -> set[str]:
+    """Units with a local branch `<id>-...` whose status is not Done or Cut."""
+    git = shutil.which("git")
+    if git is None or not (root / ".git").exists():
+        return set()
+    listing = subprocess.run(
+        [git, "-C", str(root), "branch", "--format=%(refname:short)"],
+        capture_output=True, text=True, check=False,
+    ).stdout
+    found = set()
+    for name in listing.splitlines():
+        match = BRANCH.match(name)
+        unit_id = match.group(1).upper() if match else None
+        if unit_id in units and units[unit_id].get("status") not in {"Done", "Cut"}:
+            found.add(unit_id)
+    return found
+
+
+def in_flight(units: dict, excluding: str | None = None, branches: set[str] = frozenset()) -> list[str]:
+    """Units started and not validly recorded: by status or by open branch."""
     return [
         u for u in sorted(units, key=unit_sort_key)
-        if units[u].get("status") in IN_FLIGHT and u != excluding
+        if (units[u].get("status") in IN_FLIGHT or u in branches) and u != excluding
+    ]
+
+
+def admission(root: Path, unit_id: str, units: dict, branches: set[str]) -> list[str]:
+    """All reasons the unit may not start now; the one rule behind ready, status and start."""
+    reasons = blockers(root, unit_id, units)
+    others = in_flight(units, excluding=unit_id, branches=branches)
+    if len(others) >= MAX_IN_FLIGHT:
+        reasons.append(
+            f"{len(others)} units are already in flight ({', '.join(others)}); "
+            f"the limit is {MAX_IN_FLIGHT}"
+        )
+    return reasons
+
+
+def ready_units(root: Path, units: dict, branches: set[str]) -> list[str]:
+    """Units Not started that pass admission now."""
+    return [
+        u for u in sorted(units, key=unit_sort_key)
+        if units[u].get("status") == "Not started" and not admission(root, u, units, branches)
     ]
 
 
@@ -295,7 +341,7 @@ def plan_statuses(root: Path) -> dict[str, str]:
     return found
 
 
-def print_status(root: Path, units: dict) -> None:
+def print_status(root: Path, units: dict, branches: set[str]) -> None:
     packages: dict[str, list[str]] = {}
     for unit_id in sorted(units, key=unit_sort_key):
         packages.setdefault(units[unit_id]["package"], []).append(unit_id)
@@ -327,15 +373,15 @@ def print_status(root: Path, units: dict) -> None:
         total_days += days
         done_days += days_done
     print(f"{'Total':<8} {f'{done_units}/{total_units}':<11} {f'{done_days:g}/{total_days:g}':<11}")
-    flying = in_flight(units)
+    flying = in_flight(units, branches=branches)
     print(f"\nIn flight ({len(flying)} of at most {MAX_IN_FLIGHT}):")
     for unit_id in flying:
-        print(f"  {unit_id}  {units[unit_id]['status']:<12} {units[unit_id]['title']}")
+        how = units[unit_id]["status"] if unit_id not in branches else f"{units[unit_id]['status']}, branch"
+        print(f"  {unit_id}  {how:<12} {units[unit_id]['title']}")
     if not flying:
         print("  none")
     print("\nCan start now:")
-    ready = [u for u in sorted(units, key=unit_sort_key)
-             if units[u]["status"] == "Not started" and not blockers(root, u, units)]
+    ready = ready_units(root, units, branches)
     for unit_id in ready:
         who = units[unit_id]["implementer"]
         print(f"  {unit_id}  {units[unit_id]['size_days']:>3}d  {who:<6} {units[unit_id]['title']}")
@@ -346,7 +392,7 @@ def print_status(root: Path, units: dict) -> None:
     for unit_id in sorted(units, key=unit_sort_key):
         if units[unit_id]["status"] != "Not started":
             continue
-        reasons = blockers(root, unit_id, units)
+        reasons = admission(root, unit_id, units, branches)
         if reasons:
             waiting = True
             print(f"  {unit_id}  {'; '.join(reasons)}")
@@ -487,6 +533,41 @@ def self_test() -> int:
     (root / "docs" / "decisions" / "0002-x.md").write_text("| Status | Accepted |\n")
     cases.append(("free once the decision is Accepted", blockers(root, "S1.2", units), []))
     cases.append(("missing decision", [decision_status(root, "0009")], ["missing"]))
+    # One admission rule for --ready, --status and --can-start.
+    root = tree({"S1.1": {"status": "Done", "evidence": True},
+                 "S1.2": {"deps": ["S1.1"]},
+                 "S1.3": {"deps": ["S1.1"], "extra": ""}})
+    unit = root / "docs" / "tasks" / "S1.3.md"
+    unit.write_text(unit.read_text().replace(
+        "status:", "hold: out of P0 and P1\nstatus:", 1))
+    units, problems = run_checks(root, write_index=True)
+    cases.append(("hold key accepted", problems, []))
+    cases.append(("a unit on hold cannot start", admission(root, "S1.3", units, set()),
+                  ["on hold until the lead lifts it: out of P0 and P1"]))
+    cases.append(("an admitted unit is ready", ready_units(root, units, set()), ["S1.2"]))
+    for unit_id in ("S2.1", "S2.2"):
+        units[unit_id] = {"status": "In review", "package": "S2", "_name": f"{unit_id}.md"}
+    cases.append(("ready respects the in-flight limit", ready_units(root, units, set()), []))
+    cases.append(("can-start gives the in-flight reason",
+                  admission(root, "S1.2", units, set()),
+                  ["2 units are already in flight (S2.1, S2.2); the limit is 2"]))
+    del units["S2.2"]
+    cases.append(("an open unit branch counts as in flight",
+                  in_flight(units, branches={"S1.3"}), ["S1.3", "S2.1"]))
+    unit.write_text(unit.read_text().replace("hold: out of P0 and P1", "hold: []"))
+    _, problems = run_checks(root, write_index=False)
+    cases.append(("a hold must give a reason",
+                  [p for p in problems if "hold" in p], ["S1.3.md: hold must be a reason in words"]))
+    git = shutil.which("git")
+    if git is None:
+        failures.append("git is not on PATH; the branch test cannot run")
+    else:
+        subprocess.run([git, "init", "-q", "-b", "main", str(root)], check=True)
+        subprocess.run([git, "-C", str(root), "-c", "user.name=t", "-c", "user.email=t@t",
+                        "commit", "-q", "--allow-empty", "-m", "x"], check=True)
+        for name in ("s1.2-unit", "s1.1-unit", "notes"):
+            subprocess.run([git, "-C", str(root), "branch", name], check=True)
+        cases.append(("open branches of units not Done", sorted(open_unit_branches(root, units)), ["S1.2"]))
     for label, got, wanted in cases:
         ok = got == wanted
         print(f"{'ok  ' if ok else 'FAIL'} {label}")
@@ -519,31 +600,25 @@ def main() -> int:
         print(f"{len(problems)} problem(s) in {len(units)} unit(s)", file=sys.stderr)
         return 1
 
+    branches = open_unit_branches(ROOT, units)
     if args.can_start:
         if args.can_start not in units:
             print(f"no such unit: {args.can_start}", file=sys.stderr)
             return 1
-        reasons = blockers(ROOT, args.can_start, units)
-        others = in_flight(units, excluding=args.can_start)
-        if len(others) >= MAX_IN_FLIGHT:
-            reasons.append(
-                f"{len(others)} units are already in flight ({', '.join(others)}); "
-                f"the limit is {MAX_IN_FLIGHT}"
-            )
+        reasons = admission(ROOT, args.can_start, units, branches)
         for reason in reasons:
             print(f"{args.can_start} cannot start: {reason}", file=sys.stderr)
         return 1 if reasons else 0
     if args.in_flight:
-        for unit_id in in_flight(units):
+        for unit_id in in_flight(units, branches=branches):
             print(unit_id)
         return 0
     if args.status:
-        print_status(ROOT, units)
+        print_status(ROOT, units, branches)
         return 0
     if args.ready:
-        for unit_id in sorted(units, key=unit_sort_key):
-            if units[unit_id].get("status") == "Not started" and not blockers(ROOT, unit_id, units):
-                print(f"{unit_id}  {units[unit_id].get('title', '')}")
+        for unit_id in ready_units(ROOT, units, branches):
+            print(f"{unit_id}  {units[unit_id].get('title', '')}")
         return 0
     total = sum(float(u.get("size_days", 0)) for u in units.values())
     print(f"OK {len(units)} units, {total:g} planned days")

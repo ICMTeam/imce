@@ -66,7 +66,7 @@ For the unit you take:
 2. Implement. Hand the complete text that `start` printed, unchanged, to a
    subagent as its whole task, so that the unit begins from a fresh context.
    If you cannot start a subagent, carry out that text yourself. Wait for
-   the report it writes in `.imce/reports/`.
+   the report it writes in `../imce-reports/`.
 3. Check. Run `python3 tools/check_scope.py <ID>` and
    `python3 tools/check_tasks.py`. If the report says `blocked`, or asks the
    lead a question that the unit cannot proceed without, go to step 7 with
@@ -84,7 +84,7 @@ For the unit you take:
    and what is not done.
 5. Verify. Run `tools/task.sh review <ID>`. It runs Codex read-only and can
    take many minutes: use your longest timeout, or run it in the background
-   and wait until its report file in `.imce/reports/` ends with a `VERDICT:`
+   and wait until its report file in `../imce-reports/` ends with a `VERDICT:`
    line. Post the report on the pull request with
    `gh pr comment <branch> --body-file <report>`. Then run
    `gh pr checks <branch> --watch` and note any failing check.
@@ -99,7 +99,7 @@ For the unit you take:
    Hand the printed text to a subagent as in step 2, then
    `tools/task.sh commit <ID> "address review, round <n>"`, `git push`, and
    verify again as in step 5. Count the rounds by the review reports for
-   this unit in `.imce/reports/`. After the second round that still ends in
+   this unit in `../imce-reports/`. After the second round that still ends in
    `return`, stop work on this unit and mark it `needs the lead`.
 7. Close the unit for this run. If it is `blocked`, commit what exists with
    `tools/task.sh commit <ID> "partial, blocked: <reason>"`, push, open the
@@ -131,7 +131,7 @@ are in flight.
 
 ## Final report
 
-Write it to `.imce/reports/autopilot-<date>-<time>.md`, print it, and stop.
+Write it to `../imce-reports/autopilot-<date>-<time>.md`, print it, and stop.
 
 ```text
 AUTOPILOT RUN <date> <time>

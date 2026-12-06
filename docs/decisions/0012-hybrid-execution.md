@@ -52,7 +52,9 @@
    (`docs/architecture/README.md`). Mesh topology is not moved into
    `foundation` to avoid device compilation.
 6. Device parity is required only for paths a method card declares as
-   device-capable:
+   device-capable. This item and the table below take effect only on
+   acceptance; until then PLAN 10 requires parity for every kernel and
+   solver:
 
    | Gate | Requirement |
    |---|---|
@@ -84,6 +86,9 @@ third-party dependency.
 - S0.3 compiles prototype B's translation-unit layout with the ADR 0002
   toolchain (CUDA 13.3, GCC 15) in a CUDA build and in a CPU-only build,
   and reports the commands and outputs. It need not run on the GPU.
+  S0.3 starts only after the lead has set its compile-only method and
+  the location of its prototype sources; any device run is the lead's,
+  on the reviewed head SHA (PLAN 4.3; S0.3, Lead inputs).
 - The lead reviews the rule text in item 1–3 and the gate table.
 
 ## Consequences

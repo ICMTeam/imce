@@ -22,6 +22,11 @@ for exceptions, revision-bound CI and independent review of corrections.
 ## Rules
 
 - Work on one unit at a time, and only inside the paths the unit lists.
+- Separate units by branch, not by folder. Work in the shared development
+  workspace, one assistant at a time. Before switching branches run
+  `tools/task.sh workspace` and stop if it refuses (AGENT_GUIDE section 13).
+- Save every review as a report bound to its base and head SHAs, outside
+  the repository, and post it on the pull request (AGENT_GUIDE section 7).
 - Write the acceptance tests from the unit file before the implementation.
   Expected values come from the unit, an exact solution or exported reference
   data. Never derive them from the code under test.

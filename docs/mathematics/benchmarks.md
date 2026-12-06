@@ -43,8 +43,25 @@ Assess absolute endpoint error and maximum absolute error on these
 samples separately. This sampled maximum makes no continuum guarantee.
 Include endpoint-only and joint-target requests.
 
+The sampled-maximum observation is the ordered vector
+$O(u)=(u(t_1),\dots,u(t_m))$ on that set, and its absolute metric
+between two solutions is $\max_i|u_h(t_i)-u_{h/2}(t_i)|$. It is never
+$|\max_i u_h(t_i)-\max_i u_{h/2}(t_i)|$, the difference of the two
+peaks. Counterexample, computed independently: backward Euler,
+$\varepsilon=0.001$, $N=10$ and $N=20$, linear interpolation. Both
+curves peak at the initial value 2, so the difference of peaks is 0.
+The pointwise difference is 0.484094, and the true sampled maximum
+error of the $N=20$ solution is 0.903174. The estimator tests of M1
+include this case and reject an estimate of zero for it.
+
 Assess each request with global step doubling (or a multi-resolution
-comparison) applied to the QoI's observation operator. The Heun–Euler
+comparison) applied to the QoI's observation operator. With a stable
+leading error term of order $p$,
+$\lVert O_h-O_{h/2}\rVert/(2^p-1)$ estimates the error of the finer
+solution, which is the one delivered and assessed. Delivering the coarse
+solution would need the factor $2^p/(2^p-1)$ and is not done at M1. The
+estimate rests on an asymptotic expansion and is reported with its
+effectivity, not as a bound. The Heun–Euler
 embedded difference controls local steps only and is never reported as
 the global error (E5). Report effectivity per regime, including the
 non-stiff, stiff and Δt/ε ≈ 1 cases, and count false successes and
@@ -170,7 +187,8 @@ amplification factors are $1-r(1-e^{-i\theta})$ and
 $1-ir\sin\theta+r^2(\cos\theta-1)$. Negative velocity gives their
 conjugates. After $N/4$ steps the discrete moment is
 $\mathrm{Re}(G^{N/4})/4$. At 32 cells the implied absolute errors are
-about 0.006696 and 0.000616, respectively. At 256 cells both meet the
+0.006696 and 0.0006155 to four significant digits (0.00669615442 and
+0.000615510708), respectively. At 256 cells both meet the
 tolerance in exact arithmetic. This checks that the proposed candidate
 set exercises the selector. The gate requires actual timed solves.
 
@@ -182,7 +200,9 @@ for a rule-based error/work estimate. Select the lowest predicted cost
 among candidates meeting tolerance and resources, ranking on measured or
 calibrated time only where candidates differ by more than the timing
 dispersion (error-and-cost.md section 5).
-Run the chosen candidate and assess the exact QoI. In the benchmark
+Run the chosen candidate; the engine assesses the selected solution's
+QoI from a posteriori evidence, and the benchmark driver computes its
+true error against $\sqrt2/8$ separately (R9). In the benchmark
 also run every candidate independently to identify the cheapest tested
 feasible choice. Keep those comparator timings separate from the cost of
 one user request. A record includes selection, trial, execution and
@@ -213,11 +233,21 @@ S7.4 tabulates the analytic mode and the equivalent 2 by 2 matrix
 exponential independently of the IMCE steppers and cross-checks them.
 Critical damping occurs at $\varepsilon=1/(4\pi)\approx0.0796$: the
 mode oscillates for ε = 1 and 0.1 and is overdamped for 0.01. In the
-S0.2 check at $t=1/32$ and relative distances $10^{-3}$ to $10^{-9}$
-from the critical value, the double-precision closed form stayed within
-$4\times10^{-14}$ (relative) of a 50-digit series reference; a plain
-Taylor scaling-and-squaring matrix exponential stayed within
-$10^{-12}$. Exactly at the critical value the closed form is 0/0. Do
+S0.2 checks at $t=1/32$ and relative distances $10^{-3}$ to $10^{-9}$
+on both sides of the critical value, against a 60-digit matrix
+exponential, the accuracy of double precision depended on how the
+closed form is written. The direct two-root combination
+$(\lambda_2e^{\lambda_1t}-\lambda_1e^{\lambda_2t})/(\lambda_2-\lambda_1)$
+gave a largest relative error of $3.4\times10^{-14}$ in one
+implementation and $1.4\times10^{-12}$ in the independent review. The
+factored form
+$A=e^{\mu t}\bigl(\cosh st-\mu t\,\tfrac{\sinh st}{st}\bigr)$,
+with $\mu=-1/(2\varepsilon^2)$ and
+$s^2=(1-4\pi\varepsilon)(1+4\pi\varepsilon)/(4\varepsilon^4)$
+(cosine and sine for $s^2<0$), gave $5.6\times10^{-16}$ in both. S7.4
+uses the factored form. A plain Taylor scaling-and-squaring matrix
+exponential in double precision stayed within $10^{-12}$. Exactly at
+the critical value the two-root form is 0/0. Do
 not choose that value, and set the S7.4 cross-check tolerance from a
 high-precision reference rather than from either double-precision form. Check the initial data
 and the limit $A(t)\to\exp(-4\pi^2t)$. Use the kinetic oracle at every

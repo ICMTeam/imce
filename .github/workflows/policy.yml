@@ -30,7 +30,8 @@ jobs:
           python3 tools/check_tasks.py --self-test
           python3 tools/check_scope.py --self-test
           python3 tools/check_modules.py --self-test
-          bash -n tools/task.sh tools/fetch-refs.sh tools/bootstrap.sh
+          for script in tools/*.sh; do bash -n "$script"; done
+          tools/task.sh self-test
       - name: Pull request title names a unit
         if: github.event_name == 'pull_request'
         env:

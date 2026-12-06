@@ -4,7 +4,8 @@ Applications are outside the four core targets. They use only the
 public `Solve` entry, the CLI and the job directory. This page states
 their boundaries. [ADR 0013](../decisions/0013-web-application.md) and
 [ADR 0014](../decisions/0014-ai-architecture.md) (both Proposed) hold the
-decisions; units W and A are specified at M1 against them. There is no
+decisions; units W and A are specified in M0.1 against them, approved at
+M0, and start in W12 once the decisions are accepted. There is no
 application module index and no directory for future AI algorithms.
 
 ## 1. Placement
@@ -51,8 +52,10 @@ or multi-tenant service in v1.0.
 - **GPU paths** copy downsampled data at a bounded rate. Transfer bytes
   count as cost. No full synchronous copy per step for plotting.
 - **Preview budget.** A capped fraction of the request budget, frozen by
-  the lead after calibration. Beyond it frames are dropped. Preview
-  never degrades a solve.
+  the lead after calibration. Beyond it frames are dropped. Preview on or
+  off and its reserve are fixed at submission and recorded; subscribers,
+  reconnects and drawing rate change only the frames delivered, never
+  the solve (R11, ADR 0013).
 - **Cancellation** happens at safe points between steps and leaves a
   record with reason `cancelled`.
 - **Security.** 127.0.0.1 by default; validated data only; no paths,
@@ -94,7 +97,7 @@ candidates with their own error evidence.
 
 | Checkpoint | Capability | Minimum acceptance |
 |---|---|---|
-| PC1 | ODE closed loop: configure model, scales, tolerance and budget; start; live state and u(t); candidates, selection and error estimate; final record and replay. Assistant prototype | CLI and web give the same strategy, steps and verdict; observer on/off gives identical numbers; long job streams; slow client and reconnect do not affect the solve; cancel leaves a valid record. Assistant tests of ADR 0014 |
+| PC1 | ODE closed loop: configure model, scales, tolerance and budget; start; live state and u(t); candidates, selection and error estimate; final record and replay. Assistant prototype | CLI and web give the same strategy, steps and verdict; observer on/off gives identical numbers; long job streams; slow client and reconnect do not affect the solve, also under a binding budget with a controlled clock; cancel leaves a valid record. Assistant tests of ADR 0014 |
 | PC2 | Fine coefficient, solution, gradient and flux; fine/coarse comparison; evidence that different QoIs select different strategies | Preview downsampling does not change the accuracy assessment |
 | PC3 | Live u(t, x), time axis and playback, space–time heat map, mesh and step information; binary field frames | Streaming overhead measured and charged |
 | PC4 | f+, f−, ρ and targets; scale and scheme comparison; GPU preview path | CPU and GPU previews agree; transfer and rendering overhead measured |

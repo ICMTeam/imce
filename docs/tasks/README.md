@@ -19,7 +19,7 @@ matter, then run `python3 tools/check_tasks.py --write-index`.
 | [S0.2](S0.2.md) | Final architecture and roadmap | W1 | 1.5 | S2.1 | claude | In review |
 | [S0.3](S0.3.md) | Verify the hybrid execution compile model | W1 | 1.5 | S0.2 | claude | Not started |
 | [S1.1](S1.1.md) | Toolchain, platforms and conventions | W1 | 1 | S2.1 | claude | In review |
-| [S1.2](S1.2.md) | Third-party libraries | W1 | 1.5 | S2.1 | claude | Not started |
+| [S1.2](S1.2.md) | Third-party libraries | W1 | 1.5 | S2.1, S0.3 | claude | Not started |
 | [S1.3](S1.3.md) | MdeCpp licence and provenance | W1 | 1 | S2.1 | claude | Not started |
 | [S2.1](S2.1.md) | Create the repository from the seed | W1 | 0.5 | none | lead | Done |
 | [S2.2](S2.2.md) | Repository rules and policy checks | W1 | 1 | S2.1 | claude | Not started |
@@ -58,18 +58,26 @@ is resolved with real evidence in its own fix or record PR, never by
 setting `Done` because the PR merged. The autopilot stays paused until
 S4.1 (PLAN 9.2).
 
+S4.2 T9, a first watched run on S1.2, cannot run as written. The
+autopilot is paused until S4.1 is accepted, and S4.1 needs S3.1, which
+needs S1.2. T9 stays open and is not marked passed. At S4.2's Record the
+lead either names the substitute watched run (unit, reviewed SHA, after
+S4.1) as a recorded deviation, or keeps S4.2 open until that run exists.
+Until S4.3 and S4.4 are both verified, the lead supervises every
+publication (ADR 0010).
+
 | Window | Sequence after recorded prerequisites and accepted decisions |
 |---|---|
 | Before W1 | Merge S0.2. Record S0.1, S1.1, S4.2. Decide ADR 0012 after S0.3. |
-| W1 | S1.2 → S3.1 in one slot; S0.3, S1.3, S2.2 and S7.1 in the other. |
+| W1 | S0.3 → S1.2 → S3.1 in one slot; S1.3, S2.2 and S7.1 in the other. |
 | W2 | S3.2 → S3.3. S3.4 on the GPU host. S4.1 and S7.4 as capacity permits. |
 | W3 | S5.1 → S5.2 → S5.3. S6.1. Finish S7.4. |
 | W4 | Finish contracts. M0.1 for evidence and the lead's gate decision. |
 
 P0 holds about 26 unit-days (`docs/roadmap/README.md` section 2),
 including the three records and this planning unit. Its longest chain,
-S1.2 → S3.1 → S3.2 → S3.3 → S5.1 → S5.2 → S5.3 → M0.1, is 12 unit-days
-plus a review, merge and Record for each of its eight units. Measure
+S0.3 → S1.2 → S3.1 → S3.2 → S3.3 → S5.1 → S5.2 → S5.3 → M0.1, is 13.5
+unit-days plus a review, merge and Record for each of its nine units. Measure
 lead turnaround at the end of W2; if the chain cannot close by W4,
 report M0 at risk and re-plan with the lead. Missing evidence stays open.
 
@@ -78,13 +86,15 @@ report M0 at risk and re-plan with the lead. Missing evidence stays open.
 | When | What | Unit |
 |---|---|---|
 | Now | Merge S0.2 (ADR 0011 takes effect); record or return S0.1, S1.1, S4.2 | S0.2, records |
+| At S4.2's Record | Decide how T9 is met: a substitute watched run after S4.1 (unit and reviewed SHA) as a recorded deviation, or S4.2 stays open | S4.2 |
+| Before S0.3 | Authorise its compile-only method and source location; say whether you will run T4 on the reviewed head (S0.3, Lead inputs) | S0.3 |
 | After S0.3 | Decide ADR 0012 (execution model) | S0.3 |
 | Before S1.3 | Every MdeCpp contributor's agreement to Apache-2.0 exists in writing | S1.3 |
 | After S1.2 | Decide ADR 0003, including the portable execution layer | S1.2 |
 | During S3.4 | Run `tools/gpu-verify.sh` on the reviewed head | S3.4 |
 | After S5.1 | Decide ADR 0005, including how cancellation is expressed | S5.1 |
 | Before S7.4 | Approve the case list of ADR 0007 | S7.1 |
-| Before M1 | Decide ADRs 0013 and 0014, the AI provider and the learning threshold | W1, A1, L1 |
+| Before W12 | Decide ADRs 0013 and 0014 and the learning threshold; the AI provider record before A1.3 | W1, A1, L1 |
 | 3 January | Decide gate M0 | M0.1 |
 
 ## Later phases

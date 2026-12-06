@@ -33,7 +33,7 @@ verification.
 | S4.1 | Workflow hardening, autopilot and unit-record skills to seven steps | 1 |
 | S5.1–S5.3 | M1 minimal contracts and ADR 0005 | 4 |
 | S6.1 | Reference survey and port map for M1 consumers only | 1 |
-| S7.1, S7.4 | Catalogue v0; references for A, B cross-check, D1, D2 frozen | 4 |
+| S7.1, S7.4 | Catalogue v0 (1.5); frozen references for A, B, C, D1 and D2 with self-tests and the B cross-check (2.5) | 4 |
 | M0.1 | Gate evidence and P1 unit specifications | 1 |
 | **Total** | | **≈ 26** |
 
@@ -52,11 +52,11 @@ N track:
 | F1.1 | Owning arrays and views | 3 |
 | F4.1, F5.1 | Input reading; run-record writing | 4 |
 | I1.1, I1.2 | FE; BE and scalar Newton | 4 |
-| I1.2b | Heun–Euler 2(1) | 1.5 |
-| I1.3 | `solvers/ode` and observations | 2 |
-| I1.3b | Step doubling on the observation set, embedded local control, effectivity evaluation | 3 |
-| I1.4 | Method cards, rule selection, work model, record | 3 |
-| I1.5 | Comparison, failure, replay, CLI, event seam and job directory | 3 |
+| I1.3 | Heun–Euler 2(1) | 1.5 |
+| I1.4 | `solvers/ode` and observations | 2 |
+| I1.5 | Step doubling on the observation set, embedded local control, effectivity evaluation | 3 |
+| I1.6 | Method cards, rule selection, work model, record | 3 |
+| I1.7 | Comparison, failure, replay, CLI, event seam and job directory | 3 |
 | S4.3 | Baseline-side scope check script | 1 |
 | F7.1, M1.1 | Hardening; gate report and P2 units | 3 |
 | **Total** | | **≈ 32.5** |
@@ -64,7 +64,8 @@ N track:
 Removed from the earlier outline: F1.2 (dense provider, no consumer) and
 most of S4.3/S4.4.
 
-P track (PC1), specified at M1 against ADRs 0013 and 0014:
+P track (PC1), specified in M0.1 and approved at M0 (W4); implemented
+in W12–W16, each unit only after ADR 0013 (W) or 0014 (A) is accepted:
 
 | Unit | Content | Estimate |
 |---|---|---:|
@@ -106,10 +107,11 @@ N track: decisions D1–D4 → S3.1 → S3.2 → S3.3 → S5 → M0.1 → F3 →
 I1 → B1 → C1 → K4/K5/R1 → H1.
 
 Within P0 the longest chain is
-S1.2 → S3.1 → S3.2 → S3.3 → S5.1 → S5.2 → S5.3 → M0.1,
-12 unit-days, with ADR 0003 and ADR 0012 (after S0.3) accepted before
-S3.1. Each of its eight units also needs a review, merge and Record in
-series, so the chain alone nearly fills the 20 weekdays. S7 no longer
+S0.3 → S1.2 → S3.1 → S3.2 → S3.3 → S5.1 → S5.2 → S5.3 → M0.1,
+13.5 unit-days. S1.2 reuses the S0.3 prototype layout, S0.3 waits for
+the lead's authorisation, and ADRs 0012 and 0003 must be accepted
+before S3.1. Each of the nine units also needs a review, merge and
+Record in series, so the chain alone fills the 20 weekdays. S7 no longer
 waits for S5 and runs in the second slot. Measure lead turnaround at the
 end of W2. If the chain cannot close by W4, report M0 at risk and
 re-plan with the lead.
@@ -136,17 +138,17 @@ each gate. A cut to the release baseline needs the lead's approval.
 | # | Decision | Recommendation | Recorded in | Blocks | State |
 |---|---|---|---|---|---|
 | D1 | Mathematical route and release scope | ODE → elliptic → evolution → kinetic, one grey radiation baseline | ADR 0011 | Everything downstream | Accepted, effective on merge of S0.2 |
-| D2 | Execution model and GPU scope | Option C; rule text; gate table; manual GPU verification | ADR 0012 | S3.1, S3.2, S3.4, F3 | Proposed; needs S0.3 evidence |
+| D2 | Execution model and GPU scope | Option C; rule text; gate table; manual GPU verification | ADR 0012 | S0.3 (its authorisation), S3.1, S3.2, S3.4, F3 | Proposed; S0.3 first needs the lead's authorisation of its method and source location |
 | D3 | Third-party dependencies | Choose the portable layer after a prototype; no new dependency for the PC1 web service and page | ADR 0003 | S3.1, F3 | To be drafted in S1.2 |
 | D4 | Contracts | Incremental; evidence semantics, outcomes and cancellation as in error-and-cost.md | ADR 0005 | S5.2, S5.3 | To be drafted in S5.1 |
 | D5 | Module baseline and S0.2 | 27 logical modules and the seven documentation changes | This planning PR | M0.1 | Awaiting merge |
 | D6 | M1 mathematical acceptance | FE, BE, Heun–Euler; a posteriori estimates at M1; no switch required | `mathematics/benchmarks.md` | I1 specifications | In this PR |
-| D7 | Cost objective | Rank on work early; measured time once distinguishable | PLAN 4.1 | I1.4 | In this PR |
+| D7 | Cost objective | Rank on work early; measured time once distinguishable | PLAN 4.1 | I1.6 | In this PR |
 | D8 | Applications boundary and checkpoints | Subprocess and job directory; Python for the local service; three-week lag | ADR 0013 | W track | Proposed |
-| D9 | AI scope, provider and data boundary | Assistant in the baseline; learning as research delivery; provider chosen separately | ADR 0014, before A1 | A and L tracks | Proposed; provider open |
+| D9 | AI scope, provider and data boundary | Assistant in the baseline; learning as research delivery; provider chosen in a separate later record | ADR 0014 before A1; provider record before the real adapter (A1.3) | A and L tracks | Proposed; provider open |
 | D10 | Learning threshold | Pre-registered metrics and improvement margin | `mathematics/learning-experiment.md` | L1 | Open |
 | D11 | Scope and date | Accept the 18 % increase and the cut order, or change date or scope | PLAN 3, 7, 11 | Year plan | Open |
-| D12 | Governance | Record the three units; keep autopilot paused; unified in-flight rule; whether to upgrade the GitHub plan | Task index; ADR 0010 note | New units | In-flight rule in this PR; records open |
+| D12 | Governance | Record the three units; keep autopilot paused; lead supervision of publication until S4.3 and S4.4 are verified (ADR 0010); the S4.2 T9 deviation (its S1.2 run cannot precede S4.1); unified in-flight and admission rule; fixed workspaces and saved reviews as a reading of ADR 0010, not a new record; whether to upgrade the GitHub plan | Task index; ADR 0010 note | New units | Rules and tools in this PR; records, T9 and the ADR 0010 reading open |
 
 Development is ready when D1–D5 are recorded, S0.1, S1.1 and S4.2 have
 valid Records, this planning PR is merged, and approved S3.1 and S5
@@ -161,9 +163,18 @@ specifications exist in `docs/tasks/`.
   JSON) and the portable-layer comparison. If the comparison delays
   ADR 0003, the lead can decide the portable layer in a separate record
   before F3.1 instead of holding S3.1.
-- The assistant's provider (ADR 0014) must be chosen before A1.1 ends;
-  otherwise PC1 has only the test double.
+- The assistant's provider is chosen in a separate record after ADR
+  0014 and before the real adapter and demonstration of A1.3; A1.1 and
+  A1.2 use the test double. Without it PC1 has only the test double.
 - ADR 0010 names S4.3 and S4.4 as its rollout. S4.3 is now a one-day
   baseline-side scope check and S4.4 is deferred; until a later record
   amends ADR 0010's rollout, the lead's merge with an exact-SHA check
   (PLAN 9.4) is the control. Accepted records are not edited.
+- The fixed development workspace (PLAN 9.2, AGENT_GUIDE section 13)
+  keeps what ADR 0010 decides: specifications from the reviewed base,
+  evidence bound to exact heads, records from a clean working tree as
+  their own pull request, reports outside tracked sources. Its option
+  "isolated worktrees" is met by a development workspace separate from
+  the lead's main checkout; ADR 0010 does not require a folder per unit.
+  So no superseding record is drafted; the lead confirms this reading
+  (D12).

@@ -1,16 +1,18 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0
 #
-# Run one work unit through the five steps of PLAN.md section 9.1.
+# Run one work unit through the steps of PLAN.md section 9.1.
 #
 #   tools/task.sh status                        progress, what can start, what waits
 #   tools/task.sh ready                         units that can start now
+#   tools/task.sh workspace [DIR]               is it safe to switch or remove? exit 0 if so
 #   tools/task.sh implement <ID> [claude opts]  check, branch, Claude Opus 5.5 implements
 #   tools/task.sh commit <ID> "<summary>"       on the unit branch: check scope, commit
-#   tools/task.sh review <ID> [codex opts]      Codex verifies, read-only
-#   tools/task.sh record <ID> [claude opts]     on main after the merge: evidence record
-#   tools/task.sh commit <ID>                   on main: commit the record
-#   tools/task.sh autopilot [N] [claude opts]   Claude and Codex run units by themselves
+#   tools/task.sh review <ID> [codex opts]      Codex verifies the committed head, read-only
+#   tools/task.sh record <ID> [claude opts]     after the merge: record branch, evidence record
+#   tools/task.sh commit <ID>                   on the record branch: commit the record
+#   tools/task.sh autopilot [N] [claude opts]   refused until S4.1 is Done (PLAN 9.2)
+#   tools/task.sh self-test                     run the built-in tests
 #
 #   tools/task.sh start <ID>                    check and branch only, print the prompt
 #   tools/task.sh prompt implement|review|record <ID>   print a prompt, change nothing
@@ -21,7 +23,9 @@
 # IMCE_MODEL            model for implement and record (default: claude-opus-5-5)
 # IMCE_PERMISSION_MODE  Claude Code permission mode (default: auto)
 # IMCE_TASK_NOTE        one note from the lead, added to the prompt
-# IMCE_FORCE=1          start or commit although a check refuses
+# IMCE_FORCE=1          start or commit although a check refuses (never use it)
+# IMCE_REPORTS          report folder outside the repository (default: ../imce-reports)
+# IMCE_PREVIOUS_REVIEW  path of the previous review report: review only what it needs
 #
 # implement and record open a Claude Code session in auto mode: it does not
 # ask before acting, and a classifier blocks what it judges risky. Options
@@ -36,7 +40,7 @@ permission_mode="${IMCE_PERMISSION_MODE:-auto}"
 
 die() { echo "task.sh: $*" >&2; exit 2; }
 
-usage() { sed -n '4,29p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 2; }
+usage() { sed -n '4,32p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 2; }
 
 forced() { [[ "${IMCE_FORCE:-0}" == "1" ]]; }
 
@@ -71,15 +75,58 @@ open_branches() { # local unit branches whose unit is not Done or Cut yet
   done < <(git branch --format='%(refname:short)')
 }
 
-in_flight_units() { # unit IDs in flight: by status, and by open unit branch
-  {
-    python3 tools/check_tasks.py --in-flight
-    open_branches | sed -E 's/^([a-z][0-9]+\.[0-9]+)-.*/\1/' | tr '[:lower:]' '[:upper:]'
-  } | sort -u
+in_flight_units() { # unit IDs in flight: by status and by open unit branch (check_tasks.py)
+  python3 tools/check_tasks.py --in-flight
+}
+
+reports_dir() { # shared by every workspace, outside the repository (ADR 0010)
+  local dir="${IMCE_REPORTS:-$root/../imce-reports}"
+  mkdir -p "$dir"
+  (cd "$dir" && pwd)
 }
 
 report_path() { # report_path <ID> <step>
-  echo ".imce/reports/$1-$2-$(date +%Y%m%d-%H%M%S).md"
+  echo "$(reports_dir)/$1-$2-$(date +%Y%m%d-%H%M%S).md"
+}
+
+review_report_path() { # review_report_path <ID> <head>: <ID>-<short head>-review[-N].md, never reused
+  local dir base n=2 path
+  dir="$(reports_dir)"
+  base="$dir/$1-$(git rev-parse --short=7 "$2")-review"
+  path="$base.md"
+  while [[ -e "$path" ]]; do path="$base-$n.md"; n=$((n + 1)); done
+  echo "$path"
+}
+
+workspace_problems() { # workspace_problems [DIR]: one line per reason it is unsafe to switch or remove
+  local dir="${1:-$root}" branch upstream ahead
+  git -C "$dir" rev-parse --is-inside-work-tree >/dev/null 2>&1 || { echo "$dir is not a Git working tree"; return; }
+  if [[ -n "$(git -C "$dir" status --porcelain)" ]]; then
+    echo "uncommitted or untracked changes in $dir"
+  fi
+  branch="$(git -C "$dir" branch --show-current)"
+  [[ -n "$branch" ]] || return 0  # detached HEAD: nothing of its own to lose once clean
+  upstream="$(git -C "$dir" rev-parse --abbrev-ref --symbolic-full-name '@{upstream}' 2>/dev/null || true)"
+  if [[ -n "$upstream" ]]; then
+    ahead="$(git -C "$dir" rev-list --count "$upstream..HEAD")"
+  elif git -C "$dir" rev-parse -q --verify origin/main >/dev/null; then
+    ahead="$(git -C "$dir" rev-list --count origin/main..HEAD)"
+  else
+    ahead="$(git -C "$dir" rev-list --count HEAD)"
+  fi
+  if [[ "$ahead" != "0" ]]; then
+    echo "branch $branch has $ahead commit(s) not pushed${upstream:+ to $upstream}"
+  fi
+}
+
+require_safe_switch() { # require_safe_switch <target branch>: refuse to leave unsafe work behind
+  local target="$1" problems
+  [[ "$(current_branch)" == "$target" ]] && return 0
+  problems="$(workspace_problems)"
+  if [[ -n "$problems" ]]; then
+    echo "$problems" | sed 's/^/task.sh: /' >&2
+    die "the workspace is not safe to switch to $target; commit, push or hand over first"
+  fi
 }
 
 implement_prompt() {
@@ -103,22 +150,34 @@ If the unit is ambiguous, contradicts the plan, or needs a decision that belongs
 PROMPT
 }
 
-review_prompt() {
-  local id="$1"
+review_prompt() { # review_prompt <ID> <base> <head> [previous report]
+  local id="$1" base="$2" head="$3" previous="${4:-}"
   cat <<PROMPT
 You are the verifier (PLAN.md section 9.1, step 3) of IMCE work unit $id. You did not write this change. Change no files.
 
-1. Read AGENTS.md, then docs/PLAN.md sections 2, 5 and 9, then docs/AGENT_GUIDE.md section 7.
+Base: $base
+Head: $head
+
+1. Read AGENTS.md, then docs/PLAN.md sections 2, 5 and 9, then docs/AGENT_GUIDE.md sections 7 and 13.
 2. Read docs/CODING_STANDARD.md and docs/DOCUMENTATION_STANDARD.md.
 3. Read docs/tasks/$id.md completely before you look at the change.
-4. Read the change: run "git status --short" and "git diff main...HEAD", and "git diff" for uncommitted work.
+4. Read the change: "git diff $base $head". Review exactly this head; do not review uncommitted work.
 5. Go through the six checks of AGENT_GUIDE.md section 7 in order. Rerun every acceptance test that can run in a read-only session, and say which you could not run.
 6. For each acceptance test, state whether its expected values come from the unit file, an exact solution or reference data, or from the implementation.
-7. List findings by severity. Give each a file and a line, what is wrong, and what the unit file or the standard requires instead.
+7. Write the report in the format of AGENT_GUIDE.md section 7: scope, verification performed, Critical, Important and Optional findings (each with a file and a line, what is wrong, and what the unit file or the standard requires instead), unverified items.
 8. End with exactly one line: "VERDICT: accept" or "VERDICT: return".
 
 Report only what you checked in this session. Do not repeat the implementer's claims as findings.
 PROMPT
+  if [[ -n "$previous" ]]; then
+    local previous_head
+    previous_head="$(sed -n 's/^| Head | `\([0-9a-f]\{40\}\)` |$/\1/p' "$previous" | head -n 1)"
+    cat <<PROMPT
+
+This is a re-review (AGENT_GUIDE.md section 7). The previous report is $previous${previous_head:+, at head $previous_head}.
+Check each of its Critical findings first and say for each whether it is resolved. Then read the corrections${previous_head:+ ("git diff $previous_head $head")}, the mathematical and engineering interfaces they touch, and the regression checks. Review the whole change again only if the corrections change the architecture or the previous base no longer applies, and say why.
+PROMPT
+  fi
 }
 
 record_prompt() {
@@ -127,8 +186,8 @@ record_prompt() {
 You are recording IMCE work unit $id (PLAN.md section 9.1, step 5). The lead has merged it.
 
 1. Read AGENTS.md or CLAUDE.md, docs/AGENT_GUIDE.md section 8, and docs/tasks/$id.md.
-2. Find the merged commit of $id on main: git log --oneline --grep "^$id:" main
-3. Rerun every acceptance test that can run here. Take the others from the saved reports in .imce/reports/ and from the CI runs, and say for each which it was.
+2. Find the merged commit of $id: git log --oneline --grep "^$id:" origin/main
+3. Rerun every acceptance test that can run here. Take the others from the saved reports in $(reports_dir)/, the pull request's comments and the CI runs, and say for each which it was.
 4. Write docs/evidence/$id.md from docs/evidence/TEMPLATE.md. Record deviations from the unit file and follow-ups.
 5. Set "status: Done" in docs/tasks/$id.md and run: python3 tools/check_tasks.py --write-index
 6. Update the Status of the unit's package in docs/PLAN.md section 8 as AGENT_GUIDE.md section 8 says. Change nothing else in PLAN.md.
@@ -169,10 +228,9 @@ autopilot_prompt() { # the body of the autopilot skill, with its argument filled
 start_unit() { # checks, then creates or switches to the unit branch
   local id="$1" branch
   python3 tools/check_tasks.py >/dev/null || die "tools/check_tasks.py reports problems; fix them first"
-  # Resuming on the unit's own branch may find unfinished work; anywhere else the tree must be clean.
-  if [[ "$(current_branch)" != "$(branch_name "$id")" && -n "$(git status --porcelain)" ]]; then
-    die "the working tree is not clean; commit or stash first"
-  fi
+  # Resuming on the unit's own branch may find unfinished work; leaving any other
+  # branch requires a clean tree and no unpushed commits (AGENT_GUIDE section 13).
+  require_safe_switch "$(branch_name "$id")"
   if ! python3 tools/check_tasks.py --can-start "$id"; then
     forced || die "refusing to start $id (set IMCE_FORCE=1 to start anyway)"
     echo "task.sh: starting $id although the check refuses, because IMCE_FORCE=1" >&2
@@ -196,15 +254,17 @@ start_unit() { # checks, then creates or switches to the unit branch
     fi
     git switch -c "$branch" >&2
   fi
-  mkdir -p .imce/reports
+  reports_dir >/dev/null
 }
+
+record_branch() { echo "$(echo "$1" | tr '[:upper:]' '[:lower:]')-record"; }
 
 commit_unit() { # commit_unit <ID> [summary]
   local id="$1"; shift
   local summary="$*" file outside=0
   python3 tools/check_tasks.py >/dev/null || die "tools/check_tasks.py reports problems; fix them first"
   [[ -n "$(git status --porcelain)" ]] || die "nothing to commit"
-  if [[ "$(current_branch)" == "main" ]]; then
+  if [[ "$(current_branch)" == "$(record_branch "$id")" ]]; then
     # The record step: only the evidence, the unit status and the plan status.
     while IFS= read -r file; do
       case "$file" in
@@ -213,10 +273,12 @@ commit_unit() { # commit_unit <ID> [summary]
       esac
     done < <(git status --porcelain | cut -c4-)
     if [[ $outside -eq 1 ]] && ! forced; then
-      die "a record commit on main may only touch the evidence, the unit file, the index and PLAN.md"
+      die "a record commit may only touch the evidence, the unit file, the index and PLAN.md"
     fi
     git add -A
     git commit -m "$id: record"
+  elif [[ "$(current_branch)" == "main" ]]; then
+    die "never commit on main; a record goes on $(record_branch "$id") (tools/task.sh record $id)"
   else
     [[ -n "$summary" ]] || die "give a summary: tools/task.sh commit $id \"<summary>\""
     if ! python3 tools/check_scope.py "$id"; then
@@ -225,6 +287,68 @@ commit_unit() { # commit_unit <ID> [summary]
     git add -A
     git commit -m "$id: $summary"
   fi
+}
+
+self_test() { # throw-away repositories with stand-ins for codex and gh on PATH
+  local tmp failures=0 out status
+  tmp="$(mktemp -d)"
+  trap 'rm -rf "$tmp"' RETURN
+  check() { # check <label> <wanted exit> <fragment or ""> <command...>
+    local label="$1" want="$2" fragment="$3"; shift 3
+    set +e; out="$("$@" 2>&1)"; status=$?; set -e
+    if [[ "$status" == "$want" && ( -z "$fragment" || "$out" == *"$fragment"* ) ]]; then
+      echo "ok   $label"
+    else
+      echo "FAIL $label (exit $status, wanted $want${fragment:+ and \"$fragment\"}): $out"
+      failures=$((failures + 1))
+    fi
+  }
+  mkdir -p "$tmp/bin" "$tmp/reports"
+  cat > "$tmp/bin/codex" <<'STANDIN'
+#!/usr/bin/env bash
+# Stand-in: read the prompt, write a report to the --output-last-message file.
+out=""; while [[ $# -gt 0 ]]; do [[ "$1" == "--output-last-message" ]] && out="$2"; shift; done
+prompt="$(cat)"
+printf 'Scope: %s\n\n%s\n' "$(grep -c '' <<<"$prompt") prompt lines" "${CODEX_STANDIN_VERDICT-VERDICT: accept}" > "$out"
+STANDIN
+  printf '#!/usr/bin/env bash\nexit 1\n' > "$tmp/bin/gh"
+  printf '#!/usr/bin/env bash\necho "claude stand-in"\n' > "$tmp/bin/claude"
+  chmod +x "$tmp/bin/codex" "$tmp/bin/gh" "$tmp/bin/claude"
+  git init -q --bare -b main "$tmp/origin.git"
+  git init -q -b main "$tmp/ws"
+  git -C "$root" ls-files -z | (cd "$root" && xargs -0 cp --parents -t "$tmp/ws")
+  cp "$root/tools/task.sh" "$root/tools/check_tasks.py" "$tmp/ws/tools/"
+  local g=(git -C "$tmp/ws" -c user.name=t -c user.email=t@example.invalid)
+  "${g[@]}" add -A && "${g[@]}" commit -q -m "base"
+  "${g[@]}" remote add origin "$tmp/origin.git" && "${g[@]}" push -q -u origin main
+  local t=(env PATH="$tmp/bin:$PATH" IMCE_REPORTS="$tmp/reports" "$tmp/ws/tools/task.sh")
+
+  check "clean pushed workspace is safe" 0 "safe to switch" "${t[@]}" workspace
+  echo change >> "$tmp/ws/README.md"
+  check "uncommitted change is not safe" 1 "uncommitted" "${t[@]}" workspace
+  check "start refuses with uncommitted work" 2 "not safe to switch" "${t[@]}" start S1.3
+  check "review refuses uncommitted work" 2 "commit first" "${t[@]}" review S0.2
+  "${g[@]}" switch -q -c s0.2-x && "${g[@]}" commit -q -am "S0.2: local"
+  check "unpushed commit is not safe" 1 "not pushed" "${t[@]}" workspace
+  check "start refuses with unpushed commits" 2 "not pushed" "${t[@]}" start S1.3
+  check "record refuses with unpushed commits" 2 "not pushed" "${t[@]}" record S0.2
+  check "workspace checks another folder" 1 "not pushed" "${t[@]}" workspace "$tmp/ws"
+  check "review names base and head" 0 "VERDICT: accept" "${t[@]}" review S0.2
+  local head short first second
+  head="$("${g[@]}" rev-parse HEAD)"; short="${head:0:7}"
+  first="$tmp/reports/S0.2-$short-review.md"; second="$tmp/reports/S0.2-$short-review-2.md"
+  check "report carries the head SHA" 0 "$head" cat "$first"
+  check "report carries the base SHA" 0 "$("${g[@]}" rev-parse origin/main)" cat "$first"
+  check "a second review keeps the first report" 0 "VERDICT: accept" "${t[@]}" review S0.2
+  check "the second report has its own name" 0 "$head" cat "$second"
+  check "re-review names the previous head" 0 "at head $head" \
+    env IMCE_PREVIOUS_REVIEW="$first" "${t[@]}" prompt review S0.2
+  check "missing verdict fails" 2 "no VERDICT line" env CODEX_STANDIN_VERDICT="" "${t[@]}" review S0.2
+  check "the autopilot is paused until S4.1 is Done" 2 "paused" \
+    bash -c "cd '$tmp/ws' && git switch -q main && '$tmp/ws/tools/task.sh' autopilot 1"
+  check "commit on main is refused" 2 "never commit on main" \
+    bash -c "cd '$tmp/ws' && git switch -q main && echo y >> README.md && '$tmp/ws/tools/task.sh' commit S0.2 x"
+  [[ "$failures" == 0 ]] && echo "self-test passed" || { echo "self-test FAILED"; return 1; }
 }
 
 [[ $# -ge 1 ]] || usage
@@ -249,7 +373,10 @@ case "$command" in
     unit_file "$2"
     case "$1" in
       implement) implement_prompt "$2" "$(report_path "$2" implement)" ;;
-      review) review_prompt "$2" ;;
+      review)
+        review_prompt "$2" "$(git merge-base "$(git rev-parse -q --verify origin/main || echo main)" HEAD)" \
+          "$(git rev-parse HEAD)" "${IMCE_PREVIOUS_REVIEW:-}"
+        ;;
       record) record_prompt "$2" ;;
       *) usage ;;
     esac
@@ -281,31 +408,84 @@ case "$command" in
     [[ $# -ge 1 ]] || usage
     id="$1"; shift
     unit_file "$id"
-    mkdir -p .imce/reports
-    report="$(report_path "$id" review)"
-    { review_prompt "$id"; scope_note "$id"; note; } | codex exec -o "$report" "$@" -
+    # A review binds to a committed head and its base (ADR 0010).
+    [[ -z "$(git status --porcelain)" ]] || die "commit first: a review binds to a committed head"
+    git fetch -q origin main 2>/dev/null || echo "task.sh: could not fetch origin; using the local origin/main" >&2
+    head="$(git rev-parse HEAD)"
+    base="$(git merge-base "$(git rev-parse -q --verify origin/main || echo main)" HEAD)"
+    previous="${IMCE_PREVIOUS_REVIEW:-}"
+    [[ -z "$previous" || -f "$previous" ]] || die "no previous review report $previous"
+    pr="$(gh pr view --json number --jq .number 2>/dev/null || true)"
+    report="$(review_report_path "$id" "$head")"
+    body="$(mktemp)"
+    { review_prompt "$id" "$base" "$head" "$previous"; scope_note "$id"; note; } \
+      | codex exec --sandbox read-only --cd "$root" --output-last-message "$body" "$@" -
+    {
+      echo "# Review of $id at ${head:0:7}"
+      echo
+      echo "| | |"
+      echo "|---|---|"
+      echo "| Repository | $(git remote get-url origin 2>/dev/null || echo "$root") |"
+      echo "| Unit | $id |"
+      echo "| Pull request | ${pr:-none} |"
+      echo "| Base | \`$base\` |"
+      echo "| Head | \`$head\` |"
+      echo "| Reviewer | codex (codex exec, read-only sandbox) |"
+      echo "| Date | $(date -u +%Y-%m-%dT%H:%MZ) |"
+      echo "| Scope | ${previous:+re-review after $previous}${previous:-full change base..head} |"
+      echo
+      cat "$body"
+    } > "$report"
+    rm -f "$body"
     echo "task.sh: report saved to $report" >&2
-    if [[ -f "$report" ]]; then
-      grep -E '^VERDICT: (accept|return)$' "$report" | tail -n 1 || echo "task.sh: no VERDICT line in $report" >&2
-    fi
+    verdict="$(grep -E '^VERDICT: (accept|return)$' "$report" | tail -n 1 || true)"
+    [[ -n "$verdict" ]] || die "no VERDICT line in $report"
+    echo "$verdict"
     ;;
   autopilot)
     limit="no fixed number of"
     if [[ $# -ge 1 && "$1" =~ ^[0-9]+$ ]]; then limit="$1"; shift; fi
     state="$(decision 0008)"
     [[ "$state" == "Accepted" ]] || die "decision 0008 (autonomous runs) is $state; the lead must accept it first"
+    [[ "$(front S4.1 status)" == "Done" ]] \
+      || die "the autopilot is paused (PLAN 9.2) until S4.1 is Done and the lead has accepted a watched run"
     [[ "$(current_branch)" == "main" ]] || die "start the autopilot on main"
     [[ -z "$(git status --porcelain)" ]] || die "the working tree is not clean; commit or stash first"
     python3 tools/check_tasks.py >/dev/null || die "tools/check_tasks.py reports problems; fix them first"
-    mkdir -p .imce/reports
+    reports_dir >/dev/null
     run_claude "$(autopilot_prompt "$limit"; note)" "$@"
     ;;
   record)
     [[ $# -ge 1 ]] || usage
     id="$1"; shift
     unit_file "$id"
-    [[ "$(current_branch)" == "main" ]] || die "record runs on main, after the merge"
+    # A record is its own pull request from a branch at the fetched main (ADR 0010).
+    branch="$(record_branch "$id")"
+    if [[ "$(current_branch)" != "$branch" ]]; then
+      require_safe_switch "$branch"
+      if git show-ref --verify --quiet "refs/heads/$branch"; then
+        git switch "$branch" >&2
+      else
+        git fetch -q origin main || die "cannot fetch origin main"
+        git switch -c "$branch" origin/main >&2
+      fi
+    fi
     run_claude "$(record_prompt "$id"; note)" "$@"
+    ;;
+  workspace)
+    [[ $# -le 1 ]] || usage
+    problems="$(workspace_problems "${1:-$root}")"
+    dir="${1:-$root}"
+    where="$(git -C "$dir" branch --show-current 2>/dev/null || true)"
+    echo "Workspace $dir: ${where:-detached HEAD} at $(git -C "$dir" rev-parse --short HEAD 2>/dev/null || true)"
+    if [[ -n "$problems" ]]; then
+      echo "$problems" | sed 's/^/  not safe: /'
+      exit 1
+    fi
+    echo "  safe to switch branches or remove"
+    ;;
+  self-test)
+    self_test
     ;;
   *)
     usage

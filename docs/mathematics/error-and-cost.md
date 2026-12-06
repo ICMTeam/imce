@@ -83,7 +83,7 @@ The low value at ε = 0.1, N = 10 is the Δt/ε = 1 regime that E3 and
 the M1 requirement single out. Forward and backward Euler give nearly
 the same endpoint error where both are stable (ε = 1, N = 100:
 6.97e-4 and 6.93e-4), which is why M1 adds Heun–Euler 2(1). S7.4 and
-I1.3b repeat these checks independently.
+I1.5 repeat these checks independently.
 
 ## 5. Cost
 

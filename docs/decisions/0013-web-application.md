@@ -58,13 +58,18 @@
 5. **Events.** The CLI appends events to `events.jsonl` with bounded
    writes and a sequence number. The service streams them with
    Server-Sent Events and resumes from a sequence number. Replay re-reads
-   the file. The event schema is drafted in I1.5 and is not part of the
+   the file. The event schema is drafted in I1.7 and is not part of the
    three contracts.
 6. **Throttling and preview budget.** The event adapter limits snapshots
    per unit of wall time and points per frame. With preview enabled a
    capped fraction of the request budget is reserved and frames beyond it
    are dropped. The fraction is calibrated on the designated test host
    and frozen by the lead. Preview cost is charged to the request (R10).
+   Whether preview is on, and its reserved fraction, are fixed when the
+   request is submitted and written to the run record. Subscribing,
+   disconnecting, reconnecting, a slow client or the drawing rate change
+   only which frames are delivered, never the reserve, the strategy, the
+   steps or the verdict.
 7. **Browser-side visualisation.** Pages use plain JavaScript with Canvas
    or SVG and no build tool. They interpolate and downsample for display
    only.
@@ -81,20 +86,32 @@
 ## What this record does not claim
 
 - A synchronous file append is bounded, not non-blocking. A full or slow
-  disk can still delay a step. I1.5 measures the cost per event.
+  disk can still delay a step. I1.7 measures the cost per event.
 - A null observer is expected to cost one branch per step. "Zero
-  overhead" is a measurement to make in I1.5, not a property assumed here.
-- Under a binding wall-clock budget, enabling preview can change which
-  candidate fits the remaining time. Identical strategies with and
-  without preview are required only when the budget does not bind. The
-  algorithm parameters, step sequence and error verdict of a given
-  strategy never depend on the viewer (R11).
+  overhead" is a measurement to make in I1.7, not a property assumed here.
+- Under a binding wall-clock budget, a request submitted with preview
+  can select a different candidate from the same request submitted
+  without it, because the reserve shrinks the remaining time. These are
+  two different requests. Identical strategies with and without preview
+  are required only when the budget does not bind. For one submitted
+  request, the algorithm parameters, step sequence and error verdict
+  never depend on who watches it or how (R11).
+
+## Conditions for acceptance
+
+The lead accepts this record before W1.1 starts, after reviewing:
+
+- the boundary of item 6: preview and its reserve fixed at submission
+  and recorded; viewers affect only delivered frames;
+- the PC1 verification below, including the binding-budget case.
 
 ## Consequences
 
 - PLAN decision 2 is amended to allow Python for the local application
   service, once accepted.
-- Units W1.1–W1.3 (PC1) are specified at M1 against this record.
+- Units W1.1–W1.3 (PC1) are specified in M0.1 against this draft and
+  approved at M0. They start in W12, and only after this record is
+  accepted.
 - Product checkpoints follow the mathematical gates by three weeks
   (`docs/roadmap/README.md`). A late checkpoint does not reopen a gate.
 
@@ -105,5 +122,10 @@
 - With the observer on and off, the numerical results are bitwise equal.
 - A long job streams; a stalled client and a reconnect do not change
   the solve; a cancelled job leaves a valid record.
+- With a controlled clock and a binding budget, one request submitted
+  with preview runs with no subscriber, one subscriber, a slow
+  subscriber and a reconnecting subscriber. Strategy, step sequence,
+  numbers and verdict are identical in all four; only delivered frames
+  differ.
 - Total time, extra peak memory and snapshot latency with preview off and
   on are measured and reported.
