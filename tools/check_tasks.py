@@ -19,6 +19,7 @@ from __future__ import annotations
 import argparse
 import re
 import shutil
+import stat
 import subprocess
 import sys
 import tempfile
@@ -112,17 +113,60 @@ def unit_sort_key(unit_id: str) -> tuple:
     return (1 if letter == "M" else 0, letter, package, number)
 
 
-def decision_status(root: Path, number: str) -> str:
-    """Status of decision record NNNN: its Status cell, or 'missing'."""
-    matches = sorted((root / "docs" / "decisions").glob(f"{number}-*.md"))
-    if not matches:
-        return "missing"
-    found = re.search(
-        r"^\|\s*Status\s*\|\s*([A-Za-z ]+?)\s*\|",
-        matches[0].read_text(encoding="utf-8"),
-        re.MULTILINE,
-    )
-    return found.group(1) if found else "no status"
+def trusted_main(root: Path) -> str | None:
+    """Pin the approved main snapshot for one invocation. A clone with a
+    remote must have origin/main. Local main is for standalone repositories.
+    """
+    if not (root / ".git").exists() or not shutil.which("git"):
+        return None
+    remotes = subprocess.run(["git", "-C", root, "remote"], capture_output=True, text=True)
+    for ref in MAIN_REFS[:1] if remotes.stdout.strip() else MAIN_REFS:
+        found = subprocess.run(["git", "--no-replace-objects", "-C", root, "rev-parse", "--verify", f"{ref}^{{commit}}"],
+                               capture_output=True, text=True)
+        if found.returncode == 0:
+            return found.stdout.strip()
+    return None
+
+
+def main_file(root: Path, revision: str, path: str) -> str:
+    shown = subprocess.run(["git", "--no-replace-objects", "-C", root, "cat-file", "blob", f"{revision}:{path}"],
+                           capture_output=True, text=True)
+    return shown.stdout if shown.returncode == 0 else ""
+
+
+def decision_status(root: Path, number: str, revision: str | None = None) -> str:
+    """Interpret one unambiguous decision from the pinned main tree."""
+    revision = revision or trusted_main(root)
+    if revision is None:
+        return "main unavailable"
+    listing = subprocess.run(["git", "--no-replace-objects", "-C", root, "ls-tree", "--name-only", f"{revision}:docs/decisions"],
+                             capture_output=True, text=True)
+    names = [name for name in listing.stdout.splitlines()
+             if name.startswith(number + "-") and name.endswith(".md")]
+    if len(names) != 1:
+        return "missing or ambiguous"
+    content = main_file(root, revision, f"docs/decisions/{names[0]}")
+    states = re.findall(r"^\|\s*Status\s*\|\s*([A-Za-z ]+?)\s*\|\s*$", content, re.MULTILINE)
+    if len(states) != 1:
+        return "no unique status"
+    return "Accepted" if states[0] == "Accepted on merge" else states[0]
+
+
+def watched_run_evidence(text: str) -> bool:
+    """Check the S4.2 evidence references. The lead verifies their contents at merge."""
+    rows = [line for line in text.splitlines() if re.match(r"^\|\s*T9′\s*\|", line)]
+    if len(rows) != 1:
+        return False
+    fields = [cell.strip() for cell in rows[0].strip("|").split("|")]
+    if len(fields) != 7:
+        return False
+    _, outcome, unit, revision, pr, review, acceptance = fields
+    comment = re.escape(pr) + r"#issuecomment-[1-9][0-9]*"
+    return bool(outcome == "PASS" and UNIT_FILE.fullmatch(unit + ".md") and unit != "S4.2"
+                and re.fullmatch(r"[a-f0-9]{40}", revision)
+                and re.fullmatch(r"https://github\.com/ICMTeam/imce/pull/[1-9][0-9]*", pr)
+                and re.fullmatch(comment, review) and re.fullmatch(comment, acceptance)
+                and review != acceptance)
 
 
 def check_unit(root: Path, unit_id: str, unit: dict, units: dict, problems: list[str]) -> None:
@@ -192,6 +236,10 @@ def check_unit(root: Path, unit_id: str, unit: dict, units: dict, problems: list
     if unit.get("status") == "Done":
         if not (root / "docs" / "evidence" / f"{unit_id}.md").exists():
             problems.append(f"{name}: status is Done but docs/evidence/{unit_id}.md is missing")
+        if unit_id == "S4.2":
+            evidence = root / "docs/evidence/S4.2.md"
+            if not evidence.is_file() or not watched_run_evidence(evidence.read_text(encoding="utf-8")):
+                problems.append("S4.2: Done requires the accepted watched run and its evidence links")
         for dep in deps:
             if dep in units and units[dep].get("status") != "Done":
                 problems.append(f"{name}: Done, but its dependency {dep} is not")
@@ -269,6 +317,8 @@ def blockers(root: Path, unit_id: str, units: dict) -> list[str]:
     """Reasons the unit cannot start now. Empty means it can."""
     unit = units[unit_id]
     reasons = []
+    if unit.get("_missing_spec"):
+        reasons.append("unit specification is missing on trusted main")
     status = unit.get("status")
     if status in {"Done", "Cut"}:
         reasons.append(f"its status is {status}")
@@ -277,41 +327,12 @@ def blockers(root: Path, unit_id: str, units: dict) -> list[str]:
         if dep_status != "Done":
             reasons.append(f"{dep} is {dep_status}")
     for number in unit.get("needs_decisions") or []:
-        state = decision_status(root, number)
+        state = decision_status(root, number, unit.get("_main"))
         if state != "Accepted":
             reasons.append(f"decision {number} is {state}")
     if isinstance(unit.get("hold"), str):
-        reasons.append(f"on hold until the lead lifts it: {unit['hold']}")
+        reasons.append(f"on hold until its owner lifts it: {unit['hold']}")
     return reasons
-
-
-def main_statuses(root: Path, units: dict) -> dict[str, str] | None:
-    """Status of each unit on main (origin/main, else main); None without Git or main.
-
-    Units absent from main map to "Not started".
-    """
-    git = shutil.which("git")
-    if git is None or not (root / ".git").exists():
-        return None
-    for ref in MAIN_REFS:
-        found = subprocess.run([git, "-C", str(root), "rev-parse", "-q", "--verify", ref],
-                               capture_output=True, text=True, check=False)
-        if found.returncode == 0:
-            break
-    else:
-        return None
-    statuses = {}
-    for unit_id in units:
-        shown = subprocess.run(
-            [git, "-C", str(root), "show", f"{ref}:docs/tasks/{unit_id}.md"],
-            capture_output=True, text=True, check=False,
-        )
-        statuses[unit_id] = "Not started"
-        if shown.returncode == 0:
-            status = parse_front_matter(shown.stdout, unit_id, []).get("status")
-            if status in STATUSES:
-                statuses[unit_id] = status
-    return statuses
 
 
 def admission_view(root: Path, units: dict) -> dict:
@@ -321,19 +342,29 @@ def admission_view(root: Path, units: dict) -> dict:
     releases the slot (AGENT_GUIDE section 8); Done here but not on main is RECORDING.
     A unit main shows started or Done keeps that status on an older branch.
     """
-    recorded = main_statuses(root, units)
-    if recorded is None:
+    revision = trusted_main(root)
+    if revision is None:
         return units
     view = {}
     for unit_id, unit in units.items():
-        here, on_main = unit.get("status"), recorded.get(unit_id, "Not started")
+        saved = main_file(root, revision, f"docs/tasks/{unit_id}.md")
+        baseline = parse_front_matter(saved, unit_id, []) if saved else {}
+        needs = sorted(set(baseline.get("needs_decisions", [])) | set(unit.get("needs_decisions", [])))
+        here, on_main = unit.get("status"), baseline.get("status", "Not started")
+        if unit_id == "S4.2" and on_main == "Done":
+            if not watched_run_evidence(main_file(root, revision, "docs/evidence/S4.2.md")):
+                on_main = "In review"
         if here == "Done" and on_main != "Done":
             status = RECORDING
         elif on_main in {"In progress", "In review", "Done"}:
             status = on_main
         else:
             status = here
-        view[unit_id] = {**unit, "status": status}
+        deps = sorted(set(baseline.get("depends_on") or []) | set(unit.get("depends_on") or []))
+        view[unit_id] = {**unit, "status": status, "needs_decisions": needs, "depends_on": deps,
+                         "_main": revision, "_missing_spec": not baseline}
+        if baseline.get("hold"):
+            view[unit_id]["hold"] = baseline["hold"]
     return view
 
 
@@ -579,6 +610,13 @@ def self_test() -> int:
     root = tree({"S1.1": {"status": "Done", "evidence": True},
                  "S1.2": {"deps": ["S1.1"], "needs": ["0002"]},
                  "S1.3": {"deps": ["S1.2"]}}, {"0002": "Proposed"})
+    def commit_fixture() -> None:
+        subprocess.run(["git", "-C", root, "add", "-A"], check=True)
+        subprocess.run(["git", "-C", root, "-c", "user.name=t", "-c", "user.email=t@t",
+                        "commit", "-qm", "publish fixture"], check=True)
+
+    subprocess.run(["git", "-C", root, "init", "-q", "-b", "main"], check=True)
+    commit_fixture()
     units, _ = run_checks(root, write_index=False)
     cases = [
         ("blocked by a Proposed decision", blockers(root, "S1.2", units), ["decision 0002 is Proposed"]),
@@ -586,8 +624,11 @@ def self_test() -> int:
         ("a Done unit cannot start again", blockers(root, "S1.1", units), ["its status is Done"]),
     ]
     (root / "docs" / "decisions" / "0002-x.md").write_text("| Status | Accepted |\n")
+    cases.append(("a working-tree decision cannot admit a unit", blockers(root, "S1.2", units),
+                  ["decision 0002 is Proposed"]))
+    commit_fixture()
     cases.append(("free once the decision is Accepted", blockers(root, "S1.2", units), []))
-    cases.append(("missing decision", [decision_status(root, "0009")], ["missing"]))
+    cases.append(("missing decision", [decision_status(root, "0009")], ["missing or ambiguous"]))
     # One admission rule for --ready, --status and --can-start.
     root = tree({"S1.1": {"status": "Done", "evidence": True},
                  "S1.2": {"deps": ["S1.1"]},
@@ -598,7 +639,7 @@ def self_test() -> int:
     units, problems = run_checks(root, write_index=True)
     cases.append(("hold key accepted", problems, []))
     cases.append(("a unit on hold cannot start", admission(root, "S1.3", units, set()),
-                  ["on hold until the lead lifts it: out of P0 and P1"]))
+                  ["on hold until its owner lifts it: out of P0 and P1"]))
     cases.append(("an admitted unit is ready", ready_units(root, units, set()), ["S1.2"]))
     for unit_id in ("S2.1", "S2.2"):
         units[unit_id] = {"status": "In review", "package": "S2", "_name": f"{unit_id}.md"}
@@ -690,8 +731,26 @@ def self_test() -> int:
     return 1 if failures else 0
 
 
+def regular_policy_inputs(root: Path) -> bool:
+    """Reject indirection before reading candidate metadata on the trusted side."""
+    directories = [root / "docs", root / "docs/tasks", root / "docs/evidence"]
+    for directory in directories:
+        if directory.is_symlink() or not directory.is_dir():
+            return False
+    files = [root / "AGENTS.md", root / "CLAUDE.md", root / "docs/PLAN.md"]
+    for directory in directories[1:]:
+        files.extend(directory.glob("*.md"))
+    for path in files:
+        info = path.lstat() if path.exists() or path.is_symlink() else None
+        if info and (not stat.S_ISREG(info.st_mode) or info.st_nlink != 1):
+            return False
+    return True
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--workspace", type=Path, help="inspect unit metadata in this workspace")
+    parser.add_argument("--decision", metavar="NNNN", help="print the decision status on trusted main")
     parser.add_argument("--write-index", action="store_true")
     parser.add_argument("--status", action="store_true")
     parser.add_argument("--ready", action="store_true")
@@ -703,20 +762,32 @@ def main() -> int:
     if args.self_test:
         return self_test()
 
-    units, problems = run_checks(ROOT, args.write_index)
+    root = args.workspace or ROOT
+    if args.workspace and not regular_policy_inputs(root):
+        print("unsafe workspace policy inputs", file=sys.stderr)
+        return 1
+    if args.decision:
+        if not DECISION.fullmatch(args.decision):
+            return 1
+        print(decision_status(root, args.decision))
+        return 0
+    units, problems = run_checks(root, args.write_index)
     for problem in problems:
         print(f"PROBLEM {problem}", file=sys.stderr)
     if problems:
         print(f"{len(problems)} problem(s) in {len(units)} unit(s)", file=sys.stderr)
         return 1
 
-    units = admission_view(ROOT, units)
-    branches = open_unit_branches(ROOT, units)
+    if (args.ready or args.status or args.can_start or args.in_flight) and not trusted_main(root):
+        print("admission unavailable without the trusted main ref", file=sys.stderr)
+        return 1
+    units = admission_view(root, units)
+    branches = open_unit_branches(root, units)
     if args.can_start:
         if args.can_start not in units:
             print(f"no such unit: {args.can_start}", file=sys.stderr)
             return 1
-        reasons = admission(ROOT, args.can_start, units, branches)
+        reasons = admission(root, args.can_start, units, branches)
         for reason in reasons:
             print(f"{args.can_start} cannot start: {reason}", file=sys.stderr)
         return 1 if reasons else 0
@@ -725,10 +796,10 @@ def main() -> int:
             print(unit_id)
         return 0
     if args.status:
-        print_status(ROOT, units, branches)
+        print_status(root, units, branches)
         return 0
     if args.ready:
-        for unit_id in ready_units(ROOT, units, branches):
+        for unit_id in ready_units(root, units, branches):
             print(f"{unit_id}  {units[unit_id].get('title', '')}")
         return 0
     total = sum(float(u.get("size_days", 0)) for u in units.values())

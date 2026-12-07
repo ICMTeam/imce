@@ -1,8 +1,14 @@
 # Commands
 
-What is particular to each Phase 0 unit: where it runs, what the lead does
-before and after, and the commands that differ from the standard loop.
-[GETTING_STARTED.md](../GETTING_STARTED.md) explains the loop itself.
+What is particular to each Phase 0 unit: where it runs, the few
+operations only the lead can do (ADR 0015: authorisations, accounts,
+device runs, spending, external agreements, merge and tag), and the
+commands that differ from the standard loop. Technical decisions are
+taken by Claude and verified by Codex (ADR 0015); they are not listed
+here as lead tasks. [GETTING_STARTED.md](../GETTING_STARTED.md) explains
+the loop itself. Code of an unmerged change runs only in trusted hosted CI or a separately authorised worker (ADR 0015 B).
+On the GPU host every executable and helper must come from an approved
+baseline. Otherwise inspect the diff with system Git.
 
 PLAN section 9.1 assigns the seven steps. For a worked example with the
 current runner, follow GETTING_STARTED section 5. Use the final head SHA
@@ -60,6 +66,17 @@ without reopening the architecture (S0.2, Specification items 11–15).
 Publication follows the lead's process; the next review covers the
 findings, the correction delta and the interfaces it touches.
 
+On 7 December 2026 the lead also delegated technical decisions to Claude
+and Codex and directed that it be integrated into this PR: ADR 0015,
+the amended PLAN 0, 4.3, 8, 9 and 11, the instruction files, guides,
+unit files, skills and `tools/isolated.sh` (S0.2, Specification items
+16–18). The paths of S0.2 are extended by the ADR template, ADR 0015 and
+`tools/isolated.sh` for this PR only.
+
+The targeted C1–C9 correction mandate assigns Codex the edits and Claude
+the independent read-only re-review, including the regression file
+`tests/tools/test_delegation.py`. It grants no commit, push or approval.
+
 ## Week 1
 
 ### S2.1 Create the repository (lead)
@@ -81,10 +98,11 @@ git commit -am "S1.1: accept ADR 0002" && git push
 
 ### S1.2 Third-party libraries
 
-Starts only after you have accepted ADR 0012 (PLAN 4.3). Its prototype
-builds of the portable-layer candidates run in the S0.3 isolated build
-environment, never on the GPU host. Afterwards edit `docs/decisions/0003-*.md` and `docs/dependencies.json`, set
-the record `Accepted`, and commit as `S1.2: accept ADR 0003`.
+Starts only after ADR 0012 is accepted (PLAN 4.3). Its prototype builds
+of the portable-layer candidates run in the approved worker, never
+directly on the GPU host. ADR 0003 is decided in the unit from that
+comparison (ADR 0015). Yours only if a library needs a paid licence or
+an account.
 
 ### S1.3 MdeCpp licence and provenance
 
@@ -156,16 +174,13 @@ self-hosted runner is registered (PLAN 9.4).
 
 ### S0.3 Verify the hybrid execution compile model
 
-Before it starts, fill in its Lead inputs: the compile-only method, the
-location of the prototype sources, whether you will run T4, and the
-isolated build environment (item 4). The implementer configures, builds
-and runs the CPU binary only in that environment, never on the GPU host,
-and does not run on the device (S0.3, host rule). Prepare the
-environment before the unit starts: it gets a copy of the committed
-tree, no GPU, no network and none of your credentials. If you name none,
-you run T1 and T2 yourself on the reviewed head. If you run T4, use
-`<full-sha>` of the reviewed head and attach the log. Afterwards decide
-ADR 0012.
+First authorise and name the disposable worker or CI job for the pinned
+toolchain and record the lifting of its hold. Within that worker, the
+prototype lives in `docs/decisions/0012-evidence/`, every build and CPU
+run uses the exact commit in the approved worker, and nothing runs on the device
+except your T4. If you authorise the device run, run the T4 command the
+pull request gives, on `<full-sha>` of the reviewed head, and attach the
+log. ADR 0012 is decided from the evidence in the unit (ADR 0015).
 
 ### S4.1 Agent workflow hardening
 
@@ -177,19 +192,19 @@ any of them is removed.
 
 ### S5.1, S5.2, S5.3 Engine contracts
 
-Before each, review the field table and merge any specification revision
-before implementation. S5.1 waits for accepted ADR 0011 and drafts ADR
-0005; decide ADR 0005 (including cancellation) before S5.2 starts.
+A specification revision is reviewed and merged before implementation.
+S5.1 waits for accepted ADR 0011 and decides ADR 0005, including
+cancellation (ADR 0015); S5.2 starts once it is merged.
 
 ### S6.1 Port map for the M1 consumers
 
-Starts only when ADR 0004 is `Accepted`. Afterwards read the overlap rows,
-then decide `docs/decisions/0006-*.md`. S6.2 is cut.
+Starts only when ADR 0004 is `Accepted`. It decides
+`docs/decisions/0006-*.md` from the overlap rows (ADR 0015). S6.2 is cut.
 
 ### S7.1 Benchmark catalogue v0
 
-Before it, read and change the list of cases in the unit file. Afterwards
-decide `docs/decisions/0007-*.md` before S7.4 starts.
+It decides the case list and `docs/decisions/0007-*.md` (ADR 0015)
+before S7.4 starts.
 
 ## Week 4
 
@@ -204,8 +219,9 @@ one formula of each family by hand.
 
 ### M0.1 Gate M0 evidence and Phase 1 units
 
-Afterwards decide the gate from `docs/gates/M0.md`, set its Status in
-PLAN.md section 11, and tag:
+The unit decides the gate from the evidence in `docs/gates/M0.md` and
+sets its Status in PLAN.md section 11; Codex verifies it. Moving the date
+or the scope is yours. After the merge, if the gate passed, tag:
 
 ```bash
 git tag -a m0 -m "Gate M0: skeleton and contracts" && git push origin m0

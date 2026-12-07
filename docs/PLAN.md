@@ -13,8 +13,16 @@
 
 This file is the single shared plan. Codex and Claude read it at the start of every session, before any other work.
 
+The lead authorised the present correction. All role and workflow
+changes of S0.2 items 16–19, including section 8 and the section 9.1
+role table and their use in guides, instructions and units, require
+ADR 0015 to be effective on trusted main. While it is Proposed, ADRs 0008 and 0010 and the lead's explicit
+mandates govern. Merging this text alone cannot activate the delegation.
+The prohibition on running candidate code on the GPU host already follows
+from ADR 0010.
+
 - The root instruction files (`AGENTS.md` for Codex, `CLAUDE.md` for Claude) stay short and point here.
-- Section 2 (decisions), section 5 (layer rules) and section 9 (working model) are binding. Do not work around them. If a task seems to need an exception, stop and ask the lead.
+- Section 2 (decisions), section 5 (layer rules) and section 9 (working model) are binding. Do not work around them. A technical exception goes through a decision record (ADR 0015); an exception on a matter the lead owns waits for the lead.
 - This file owns goals, scope, principles and gates. Other documents each own one thing:
 
   | Document | Sole responsibility |
@@ -28,15 +36,17 @@ This file is the single shared plan. Codex and Claude read it at the start of ev
   | `docs/evidence/`, `docs/gates/` | Actual results, tests and gate decisions |
 
 - Section 8 holds the work packages. Every piece of work belongs to exactly one package ID (for example `F3` or `W1`). Name the ID in branch names, commit messages and pull requests.
-- Only the lead changes decisions, scope, dates and gates. Assistants may update the `Status` columns and the progress log in section 13, and only with evidence.
+- Technical decisions are delegated to Claude and Codex under [ADR 0015](decisions/0015-delegated-technical-decisions.md): Claude proposes with evidence, Codex reviews independently, the decision is recorded and takes effect with the merge. The lead owns goals, scope, gate dates, resources, external commitments, accounts and security authorisations, device runs and merging. Assistants change this file only in a reviewed pull request; the `Status` columns and the progress log in section 13 only with evidence.
 - Unit-day figures are estimates, not commitments. They are re-estimated at M0 from measured throughput.
 
 ADRs 0009 (vertical integration), 0010 (trusted workflow) and 0011
-(multiscale roadmap) are accepted. This plan describes one roadmap.
-ADRs 0012 (execution), 0013 (web) and 0014 (AI) are Proposed; the units
-that depend on them name them under `needs_decisions` and cannot start
-until the lead accepts them. Rules that these records would change stay
-as written here until then.
+(multiscale roadmap) are accepted or designated for adoption on merge as recorded in their
+ADRs. ADR 0015 proposes the delegated procedure and execution boundary. This plan
+describes one roadmap. ADRs 0012 (execution), 0013 (web) and 0014 (AI)
+are Proposed; the units that depend on them name them under
+`needs_decisions` and cannot start until they are accepted under ADR
+0015. Rules that these records would change stay as written here until
+then.
 
 ## 1. Goal
 
@@ -168,10 +178,9 @@ a required CPU-only build, explicit transfers and synchronisation, and
 device parity only for declared device paths. Until it is accepted the
 rule in section 5.2 and the parity rule of section 10 hold, and no unit
 that touches device execution starts. The one exception is S0.3, which
-gathers the compile evidence the decision needs. It starts only after
-the lead has set, in its unit file, the compile-only method and where
-the prototype sources live. Any device run is the lead's, on the
-reviewed head SHA.
+gathers the compile evidence the decision needs, with its compile-only
+method and source location specified. Its worker requires the lead’s
+recorded authorisation before start. Any device run is the lead's, on the reviewed head SHA.
 
 ## 5. Repository
 
@@ -197,7 +206,7 @@ A directory is created by the first approved unit that needs it (R5).
 
 - Each layer is a separate build target with its own folder.
 - A layer may include and link only the layers below it. Tests forbid upward dependencies.
-- `foundation/` is the only place that may contain CUDA-specific or vendor-specific code. ADR 0012 (Proposed) would replace this rule; the replacement takes effect only when the lead accepts it.
+- `foundation/` is the only place that may contain CUDA-specific or vendor-specific code. ADR 0012 (Proposed) would replace this rule; the replacement takes effect only when ADR 0012 is accepted.
 - Applications and tools may link the core targets; the core targets never depend on them.
 - No build dependency on any `asc-*` or `Mde*` repository.
 - Everything in the repository is Apache-2.0. Carried-over code keeps its attribution and is listed in a notices file.
@@ -264,8 +273,9 @@ entries and job directories, never blocks N, yields first when capacity
 is short). [The roadmap](roadmap/README.md) gives windows, unit
 estimates, the critical path and the cut order. The
 [task index](tasks/README.md) tracks specified units. At the preceding
-gate the lead approves one- to three-day units with paths, dependencies
-and independent oracles. No unit starts on a proposal alone.
+gate Claude specifies one- to three-day units with paths, dependencies
+and independent oracles, Codex reviews them, and the lead merges the
+planning pull request. No unit starts on a proposal alone.
 
 ### Phase 0 · Setup and contracts (W1–4)
 
@@ -330,7 +340,7 @@ and independent oracles. No unit starts on a proposal alone.
 | W5 | P | W51–52 | Demonstration, documentation, export and replay (PC5) | Not started |
 | A5 | P | W51–52 | Integrated assistant acceptance (PC5) | Not started |
 
-Extensions keep their IDs and need spare capacity and lead approval: L3
+Extensions keep their IDs and start, by priority, only with spare capacity that does not put a release-baseline gate at risk (ADR 0015); adding one not listed here is the lead's: L3
 (learned predictor in production), R2 (frequency-dependent radiation),
 V1/V2 (VP/VPFP), U1/U2 (1D/2D BGK), K6 (subdomain coupling), further
 sparse/FFT providers, F4 checkpointing, F6 inference runtime, S4.4
@@ -341,20 +351,20 @@ recovery automation, MdeMat export harness (S7.2) and kinetic exports
 
 | Primary role | Responsibilities |
 |---|---|
-| Project lead · Architect and final approver | Mathematics, architecture, scope, acceptance criteria, approval and merge |
-| Claude Code · Primary developer | Most implementation, modules, tests, documentation, unit execution and evidence recording |
-| Codex · Primary reviewer and refiner | Independent review, mathematical verification, targeted corrections, refinement and performance review |
+| Project lead · Strategy and authorisations | Goals, product objectives, scope, gate dates, resources and spending, external commitments, accounts and security authorisations, device runs, merge |
+| Claude Code · Primary developer | Technical decision proposals, unit specifications and scheduling, implementation, tests, documentation, unit execution and evidence recording |
+| Codex · Primary reviewer and refiner | Independent review, verification of technical decisions, mathematical verification, targeted corrections, refinement, performance and reliability review |
 
 ### 9.1 Life of a work unit
 
 | Step | Owner | Deliverable |
 |---|---|---|
-| 1 · Specify | Lead | Approve the unit's mathematics, scope and acceptance tests. |
+| 1 · Specify | Claude, reviewed by Codex | Write the unit's mathematics, scope and acceptance tests in a planning pull request; Codex reviews them; the lead merges it. |
 | 2 · Implement | Claude | Implement the unit and run its tests. |
 | 3 · Review | Codex | Independently check Claude's committed implementation and report findings on that SHA. |
-| 4 · Refine | Codex | Make targeted, in-scope corrections. Return substantial redesign to Claude or seek a lead decision. |
+| 4 · Refine | Codex | Make targeted, in-scope corrections. Return substantial redesign to Claude, or settle it by evidence under ADR 0015. |
 | 5 · Verify | CI and independent reviewer | Test the revised implementation. Claude independently reviews substantive Codex changes on the final head. |
-| 6 · Approve and merge | Lead | Check that the reviews and CI cover the exact revision, then merge or return. |
+| 6 · Merge | Lead | Require independent ACCEPT, passing required CI for the exact base/head, trusted base-side scope verification, actual merge authority and required approvals (ADR 0010). |
 | 7 · Record | Claude | Link the evidence to the reviewed head and merged revision, then update status. |
 
 Only the lead may explicitly exchange assistant roles for an exceptional
@@ -367,10 +377,12 @@ the head changes.
 
 - **Specification before code.** No package starts without written acceptance tests.
 - **Independent checks.** Tests come from exact solutions, independent quadrature and pinned reference exports, never from the implementation.
-- **Two units in flight at most.** A unit is in flight from its start until a valid Record, including failed or paused work. Delete a unit branch after its merge. The lead's review is the bottleneck.
+- **Two units in flight at most.** A unit is in flight from its start until its valid Record is merged into `main`, including failed or paused work. Delete a unit branch after its merge. The lead's review is the bottleneck.
 - **Small packages.** A unit of work is sized at one to three days, so that a review stays readable.
 - **No hidden context.** Each session starts from files in the repository: the instruction file, this plan, the unit file and the decision records. Nothing may depend on a chat history.
 - **No unattended autopilot** until S4.1 has brought the autopilot and unit-record skills to the seven steps of 9.1 and the lead has accepted a watched run.
+- **Trusted execution.** Run candidate code only in trusted hosted CI or a separately authorised disposable worker. Host dispatchers and all helpers must be from an independently approved baseline (ADR 0015 B).
+- **Decisions by evidence.** A material technical decision is proposed with its evidence, reviewed independently and recorded (ADR 0015). Disagreements are settled by proof, experiment, prototype or acceptance criterion; neither assistant counts its own substantive change as reviewed.
 - **Fixed workspaces, branches per unit.** Claude and Codex share one development workspace and use it one after the other; units are branches, not folders. A temporary working tree is only for parallel work or recovery. Check the workspace before every switch (AGENT_GUIDE section 13).
 - **Saved, revision-bound reviews.** Every review is a saved report that names its base and head SHAs, kept outside the repository and posted on the pull request. A re-review checks the previous findings and the corrections, and renews the whole review only when the architecture or the base changed (AGENT_GUIDE section 7).
 
@@ -386,7 +398,8 @@ Do:
 
 Do not:
 
-- Change a decision in section 2, a layer rule in section 5.2, or a contract schema without a decision record approved by the lead.
+- Change a decision in section 2, a layer rule in section 5.2, or a contract schema without an accepted decision record (ADR 0015); a section 2 decision the lead owns changes only by the lead.
+- Run code that has not been reviewed and merged on the GPU host, including a candidate launcher, dispatcher or scope checker.
 - Add a dependency on an `asc-*` or `Mde*` repository. Copy with attribution, as the port map says.
 - Add a third-party dependency that is not in `docs/dependencies.json`.
 - Weaken, skip or delete a test to make a change pass.
@@ -407,7 +420,7 @@ reliable control is the lead's merge with an exact-SHA check.
 
 ### 9.5 Decision records
 
-A decision record is a short file in `docs/decisions/` with a number, a date, the context, the decision and its consequences. One is needed for any change to the decisions, the scope, the layer rules, the contract schemas, the third-party dependencies or the port map.
+A decision record is a short file in `docs/decisions/` with a number, a date, the problem, alternatives, evidence, decision, rationale, independent review, risks and verification status, and consequences. One is needed for any change to the decisions, the scope, the layer rules, the contract schemas, the third-party dependencies or the port map. Technical records follow ADR 0015; records on matters the lead owns wait for the lead.
 
 ## 10. Verification
 
@@ -415,7 +428,7 @@ A decision record is a short file in `docs/decisions/` with a number, a date, th
 - **Order tests:** every discretisation and time integrator shows its design order of convergence in CI.
 - **Estimator tests:** effectivity per regime, false successes and false failures on cases disjoint from calibration (E3, E4).
 - **Limit tests:** every asymptotic-preserving composition recovers the correct limit at fixed discretisation, with independent intermediate-scale checks.
-- **CPU and GPU parity:** every kernel and solver passes the same tests on both. ADR 0012 (Proposed) would limit this to paths a method card declares device-capable, with a per-gate scope; that takes effect only if the lead accepts it.
+- **CPU and GPU parity:** every kernel and solver passes the same tests on both. ADR 0012 (Proposed) would limit this to paths a method card declares device-capable, with a per-gate scope; that takes effect only when ADR 0012 is accepted.
 - **Architecture tests:** CI fails on an upward dependency between layers; each layer has a consumer test that links only its public target (R6).
 - **Schema tests:** problem specifications, method cards and run records validate against their schemas.
 - **Long CUDA runs** are scheduled overnight, because the one GPU machine is also the development computer.
@@ -434,7 +447,9 @@ independent test under the thresholds of
 
 ## 11. Progress control
 
-The lead records gate status here. M0.1 supplies the first gate report.
+Claude writes each gate report and decision proposal from the evidence,
+Codex verifies it, and the decision is recorded here with the merge
+(ADR 0015). M0.1 supplies the first gate report.
 
 | Gate | Phase | Required evidence | Status |
 |---|---|---|---|
@@ -463,7 +478,7 @@ hardening week before each gate.
 | 4 | Foundation keeps changing | Algorithms live in their own modules (ADR 0012); execution and view lifetimes fixed before storage APIs |
 | 5 | Too little data to learn from | Rules are the baseline; the learned predictor ships only above a pre-set threshold |
 | 6 | GPU doubles the test surface | If ADR 0012 is accepted, parity only for declared device paths; a CPU-only build in CI |
-| 7 | Lead review and merge capacity | About 100 units a year at half a lead-day each; measure weekly; P track yields |
+| 7 | Lead merge capacity | Technical decisions delegated (ADR 0015); the lead applies all step 6 controls; measure weekly; P track yields |
 | 8 | AP at a limit masks errors at intermediate scales | Independent kinetic comparisons along each claimed scale path |
 | 9 | Trials and estimators consume the budget | Charge every cost before dispatch; the estimator's cost enters selection |
 | 10 | Unchecked Git steps authorise excess changes | Lead merge with exact-SHA check; baseline-side scope check (S4.3) |

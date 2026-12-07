@@ -23,7 +23,7 @@
 # IMCE_MODEL            model for implement and record (default: claude-opus-5-5)
 # IMCE_PERMISSION_MODE  Claude Code permission mode (default: auto)
 # IMCE_TASK_NOTE        one note from the lead, added to the prompt
-# IMCE_FORCE=1          start or commit although a check refuses (never use it)
+# IMCE_FORCE=1          refused; checks apply to every caller
 # IMCE_REPORTS          report folder outside the repository (default: ../imce-reports)
 # IMCE_PREVIOUS_REVIEW  path of the previous review report: review only what it needs
 #
@@ -32,7 +32,8 @@
 # after the unit ID go to claude; add -p to run without a terminal.
 set -euo pipefail
 
-root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+root="$(git rev-parse --show-toplevel 2>/dev/null ||
+        git -C "$(dirname "${BASH_SOURCE[0]}")/.." rev-parse --show-toplevel)"
 cd "$root"
 
 model="${IMCE_MODEL:-claude-opus-5-5}"
@@ -42,7 +43,7 @@ die() { echo "task.sh: $*" >&2; exit 2; }
 
 usage() { sed -n '4,32p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 2; }
 
-forced() { [[ "${IMCE_FORCE:-0}" == "1" ]]; }
+[[ "${IMCE_FORCE:-0}" != 1 ]] || die "IMCE_FORCE cannot override checks"
 
 unit_file() {
   local id="$1"
@@ -75,8 +76,47 @@ open_branches() { # local unit branches whose unit is in flight (Done counts onl
   return 0
 }
 
+# The lead invokes only an independently installed, approved dispatcher on
+# the host. Fetch its policy from the real origin. Candidate tools are data.
+refresh_policy() {
+  git fetch -q origin refs/heads/main:refs/remotes/origin/main || die "cannot fetch trusted main"
+  policy_base="$(git --no-replace-objects rev-parse --verify 'refs/remotes/origin/main^{commit}')"
+}
+
+trusted_tasks() {
+  git --no-replace-objects cat-file blob "$policy_base:tools/check_tasks.py" |
+    python3 -I -S - --workspace "$root" "$@"
+}
+
+base_scope() (
+  set -eu
+  local id="$1" tmp fork_point
+  fork_point="$(git --no-replace-objects merge-base "$policy_base" HEAD)" || exit 1
+  tmp="$(mktemp -d)" || exit 1
+  trap 'rm -rf -- "$tmp"' EXIT
+  git --no-replace-objects cat-file blob "$policy_base:docs/tasks/$id.md" > "$tmp/unit" || exit 1
+  git --no-replace-objects cat-file blob "$policy_base:tools/check_scope.py" > "$tmp/policy.py" || exit 1
+  git --no-replace-objects diff --no-ext-diff --no-textconv --no-renames --name-only -z "$fork_point" > "$tmp/paths" || exit 1
+  git ls-files --others --exclude-standard -z >> "$tmp/paths" || exit 1
+  python3 -I -S - "$tmp" <<'PYTHON'
+import os
+from pathlib import Path
+import runpy
+import sys
+
+data = Path(sys.argv[1])
+policy = runpy.run_path(str(data / "policy.py"))
+allowed = policy["unit_paths"](data / "unit")
+paths = (os.fsdecode(p) for p in (data / "paths").read_bytes().split(b"\0") if p)
+outside = sorted({p for p in paths if not policy["in_scope"](p, allowed)})
+for path in outside:
+    print(f"OUT OF SCOPE: {path!r}", file=sys.stderr)
+sys.exit(1 if outside or not allowed else 0)
+PYTHON
+)
+
 in_flight_units() { # unit IDs in flight: by status and by open unit branch (check_tasks.py)
-  python3 tools/check_tasks.py --in-flight
+  trusted_tasks --in-flight
 }
 
 reports_dir() { # shared by every workspace, outside the repository (ADR 0010)
@@ -161,16 +201,16 @@ You are the implementer (PLAN.md section 9.1, step 2) of IMCE work unit $id.
 1. Read AGENTS.md or CLAUDE.md, then docs/PLAN.md sections 0, 2, 5 and 9, then docs/AGENT_GUIDE.md.
 2. Read docs/CODING_STANDARD.md and docs/DOCUMENTATION_STANDARD.md.
 3. Read docs/tasks/$id.md completely, and every file it lists under Context.
-4. If the unit has a Lead inputs section and an input needed before the unit is missing, stop and report it.
-5. Set "status: In progress" in docs/tasks/$id.md and run: python3 tools/check_tasks.py --write-index
+4. If the unit has a Lead inputs section and an authorisation needed before the unit is missing, stop and report it.
+5. Set "status: In progress" in docs/tasks/$id.md and regenerate the index with the approved worker or update its row as data. Never execute checkout helpers on the GPU host.
 6. Write the acceptance tests first, from the unit file. Then implement exactly the Specification.
-7. Create or change only the paths listed in the unit's front matter. Check with: python3 tools/check_scope.py $id
-8. Run every command under Acceptance tests and keep the decisive output.
+7. Create or change only the paths listed in the unit's front matter. Compare the paths to the trusted base specification. Run candidate scope checks only inside the approved worker.
+8. Run every command under Acceptance tests in authorised disposable CI or an independently approved worker (ADR 0015 B) and keep the decisive output.
 9. Do not commit, push, merge or tag. Leave the change in the working tree.
-10. Set "status: In review" in docs/tasks/$id.md and run: python3 tools/check_tasks.py --write-index
+10. Set "status: In review" in docs/tasks/$id.md and regenerate the index with the approved worker or update its row as data. Never execute checkout helpers on the GPU host.
 11. Write the report, in the format of docs/AGENT_GUIDE.md section 6, to $report (the folder is ignored by git), then print it and stop.
 
-If the unit is ambiguous, contradicts the plan, or needs a decision that belongs to the lead, stop and ask instead of choosing.
+Until ADR 0015 is effective on trusted main, apply the effective base governance and any explicit lead mandate. If delegated under it, decide a technical question by evidence and record it as docs/decisions/0015-delegated-technical-decisions.md says. Stop and ask only for a matter the lead owns or a permission, with the decided plan and the command.
 PROMPT
 }
 
@@ -186,7 +226,9 @@ Head: $head
 2. Read docs/CODING_STANDARD.md and docs/DOCUMENTATION_STANDARD.md.
 3. Read docs/tasks/$id.md completely before you look at the change.
 4. Read the change: "git diff $base $head". Review exactly this head; do not review uncommitted work.
-5. Go through the six checks of AGENT_GUIDE.md section 7 in order. Rerun every acceptance test that can run in a read-only session, and say which you could not run.
+Use system Git to inspect the full base..head diff and the trusted base specification (or exact planning mandate). Record the independent scope result. The dispatcher has not run any candidate scope checker.
+5. Go through the seven checks of AGENT_GUIDE.md section 7 in order. Rerun every acceptance test you can, only in the approved worker at the stated commit, and say which you could not run.
+   Verify each material technical decision of the change against its evidence; you are its independent reviewer (ADR 0015).
 6. For each acceptance test, state whether its expected values come from the unit file, an exact solution or reference data, or from the implementation.
 7. Write the report in the format of AGENT_GUIDE.md section 7: scope, verification performed, Critical, Important and Optional findings (each with a file and a line, what is wrong, and what the unit file or the standard requires instead), unverified items.
 8. End with exactly one line: "VERDICT: accept" or "VERDICT: return".
@@ -211,13 +253,14 @@ You are recording IMCE work unit $id (PLAN.md section 9.1, step 7). The lead has
 
 1. Read AGENTS.md or CLAUDE.md, docs/AGENT_GUIDE.md section 8, and docs/tasks/$id.md.
 2. Find the merged commit of $id: git log --oneline --grep "^$id:" origin/main
-3. Rerun every acceptance test that can run here. Take the others from the saved reports in $(reports_dir)/, the pull request's comments and the CI runs, and say for each which it was.
+3. Rerun every acceptance test that can run here, in the approved worker at the exact tested commit. Take the others from the saved reports in $(reports_dir)/, the pull request's comments and the CI runs, and say for each which it was.
 4. Write docs/evidence/$id.md from docs/evidence/TEMPLATE.md. Record deviations from the unit file and follow-ups.
-5. Set "status: Done" in docs/tasks/$id.md and run: python3 tools/check_tasks.py --write-index
+5. Set "status: Done" in docs/tasks/$id.md and regenerate the index with the approved worker or update its row as data. Never execute checkout helpers on the GPU host.
 6. Update the Status of the unit's package in docs/PLAN.md section 8 as AGENT_GUIDE.md section 8 says. Change nothing else in PLAN.md.
 7. Do not commit. End with the list of files you changed.
 
-If an acceptance test did not pass or has no evidence, do not set Done. Report it instead.
+For S4.2 verify the watched PR, its independent review and the lead's positive T9′ acceptance against the source records.
+If an acceptance test did not pass or has no evidence, keep the unit In review and its slot occupied. Report it instead.
 PROMPT
 }
 
@@ -227,20 +270,12 @@ note() {
   fi
 }
 
-scope_note() { # the result of the scope check, for the verifier
-  local id="$1" result
-  result="$(python3 tools/check_scope.py "$id" 2>&1 || true)"
-  printf '\nScope check by tools/check_scope.py before this session:\n%s\n' "$result"
-}
-
 run_claude() { # run_claude <prompt> [claude options]
   local prompt="$1"; shift
   claude --model "$model" --permission-mode "$permission_mode" "$@" "$prompt"
 }
 
-decision() { # decision <NNNN>: the status of a decision record
-  python3 -c "import sys; sys.path.insert(0, 'tools'); import check_tasks as c; print(c.decision_status(c.ROOT, sys.argv[1]))" "$1"
-}
+decision() { trusted_tasks --decision "$1"; }
 
 autopilot_prompt() { # the body of the autopilot skill, with its argument filled in
   local limit="$1" skill=".claude/skills/autopilot/SKILL.md"
@@ -251,21 +286,18 @@ autopilot_prompt() { # the body of the autopilot skill, with its argument filled
 
 start_unit() { # checks, then creates or switches to the unit branch
   local id="$1" branch
-  python3 tools/check_tasks.py >/dev/null || die "tools/check_tasks.py reports problems; fix them first"
+  trusted_tasks >/dev/null || die "tools/check_tasks.py reports problems; fix them first"
   # Resuming on the unit's own branch may find unfinished work; leaving any other
   # branch requires a clean tree and no unpushed commits (AGENT_GUIDE section 13).
   require_safe_switch "$(branch_name "$id")"
-  if ! python3 tools/check_tasks.py --can-start "$id"; then
-    forced || die "refusing to start $id (set IMCE_FORCE=1 to start anyway)"
-    echo "task.sh: starting $id although the check refuses, because IMCE_FORCE=1" >&2
-  fi
+  trusted_tasks --can-start "$id" || die "refusing to start $id"
   branch="$(branch_name "$id")"
   # In flight: started and not yet validly recorded (AGENT_GUIDE section 3), that is
   # every unit In progress or In review plus every open unit branch of a unit not
   # Done or Cut. PLAN.md 9.2 allows two at most.
   local open
   open="$(in_flight_units | grep -v -x "$id" || true)"
-  if [[ -n "$open" && "$(echo "$open" | wc -l)" -ge 2 ]] && ! forced; then
+  if [[ -n "$open" && "$(echo "$open" | wc -l)" -ge 2 ]]; then
     die "two units are already in flight ($(echo "$open" | tr '\n' ' ')); record one, delete merged branches, or ask the lead"
   fi
   if git show-ref --verify --quiet "refs/heads/$branch"; then
@@ -273,7 +305,7 @@ start_unit() { # checks, then creates or switches to the unit branch
   else
     # A second working tree sits on a detached HEAD at main; that is fine.
     if [[ "$(current_branch)" != "main" && "$(git rev-parse HEAD)" != "$(git rev-parse main)" \
-          && "$(git rev-parse HEAD)" != "$(git rev-parse -q --verify origin/main || true)" ]] && ! forced; then
+          && "$(git rev-parse HEAD)" != "$(git rev-parse -q --verify origin/main || true)" ]]; then
       die "create the unit branch from main (you are on $(current_branch), not at main)"
     fi
     git switch -c "$branch" >&2
@@ -286,9 +318,12 @@ record_branch() { echo "$(echo "$1" | tr '[:upper:]' '[:lower:]')-record"; }
 commit_unit() { # commit_unit <ID> [summary]
   local id="$1"; shift
   local summary="$*" file outside=0
-  python3 tools/check_tasks.py >/dev/null || die "tools/check_tasks.py reports problems; fix them first"
+  trusted_tasks >/dev/null || die "tools/check_tasks.py reports problems; fix them first"
   [[ -n "$(git status --porcelain)" ]] || die "nothing to commit"
   if [[ "$(current_branch)" == "$(record_branch "$id")" ]]; then
+    if [[ "$id" == S4.2 && "$(front "$id" status)" != Done ]]; then
+      die "S4.2 stays In review until the accepted T9′ Record"
+    fi
     # The record step: only the evidence, the unit status and the plan status.
     while IFS= read -r file; do
       case "$file" in
@@ -296,7 +331,7 @@ commit_unit() { # commit_unit <ID> [summary]
         *) echo "OUT OF SCOPE for a record: $file" >&2; outside=1 ;;
       esac
     done < <(git status --porcelain | cut -c4-)
-    if [[ $outside -eq 1 ]] && ! forced; then
+    if [[ $outside -eq 1 ]]; then
       die "a record commit may only touch the evidence, the unit file, the index and PLAN.md"
     fi
     git add -A
@@ -305,8 +340,8 @@ commit_unit() { # commit_unit <ID> [summary]
     die "never commit on main; a record goes on $(record_branch "$id") (tools/task.sh record $id)"
   else
     [[ -n "$summary" ]] || die "give a summary: tools/task.sh commit $id \"<summary>\""
-    if ! python3 tools/check_scope.py "$id"; then
-      forced || die "the change leaves the paths of $id (set IMCE_FORCE=1 to commit anyway)"
+    if ! base_scope "$id"; then
+      die "the change leaves the paths of $id"
     fi
     git add -A
     git commit -m "$id: $summary"
@@ -348,6 +383,7 @@ STANDIN
   local g=(git -C "$tmp/ws")
   "${g[@]}" add -A && "${g[@]}" commit -q -m "base"
   "${g[@]}" remote add origin "$tmp/origin.git" && "${g[@]}" push -q -u origin main
+  cd "$tmp/ws"
   local t=(env PATH="$tmp/bin:$PATH" IMCE_REPORTS="$tmp/reports" "$tmp/ws/tools/task.sh")
 
   check "clean pushed workspace is safe" 0 "safe to switch" "${t[@]}" workspace
@@ -360,7 +396,19 @@ STANDIN
   check "start refuses with unpushed commits" 2 "not pushed" "${t[@]}" start S1.3
   check "record refuses with unpushed commits" 2 "not pushed" "${t[@]}" record S0.2
   check "workspace checks another folder" 1 "not pushed" "${t[@]}" workspace "$tmp/ws"
+  # A candidate checker must never be invoked to prepare a review.
+  echo "open('$tmp/checkout-checker-ran', 'w').close()" > "$tmp/ws/tools/check_scope.py"
+  "${g[@]}" commit -q -am "S0.2: scope fixture"
+  # Both policy helpers in the checkout may be candidate code. Check through
+  # production entry points with an actual out-of-scope change.
+  echo "open('$tmp/checkout-checker-ran', 'w').close()" > "$tmp/ws/tools/check_tasks.py"
+  check "status uses approved checker bytes" 0 "In flight" "${t[@]}" status
+  echo "outside" > "$tmp/ws/LICENSE"
+  check "commit reports the out-of-scope licence path" 2 "OUT OF SCOPE: 'LICENSE'" "${t[@]}" commit S0.2 bad
+  check "neither candidate checker ran" 0 "" test ! -e "$tmp/checkout-checker-ran"
+  "${g[@]}" restore tools/check_tasks.py LICENSE
   check "review names base and head" 0 "VERDICT: accept" "${t[@]}" review S0.2
+  check "review leaves candidate checker inert" 0 "" test ! -e "$tmp/checkout-checker-ran"
   local head short first second
   head="$("${g[@]}" rev-parse HEAD)"; short="${head:0:7}"
   first="$tmp/reports/S0.2-$short-review.md"; second="$tmp/reports/S0.2-$short-review-2.md"
@@ -465,8 +513,13 @@ STANDIN
 command="$1"; shift
 
 case "$command" in
+  status|ready|start|implement|commit|autopilot|review) refresh_policy ;;
+  prompt) if [[ ${1:-} == review ]]; then refresh_policy; fi ;;
+esac
+
+case "$command" in
   status)
-    python3 tools/check_tasks.py --status
+    trusted_tasks --status
     echo
     echo "Units in flight (by status or open unit branch; at most two):"
     open="$(in_flight_units)"
@@ -476,7 +529,7 @@ case "$command" in
     if [[ -n "$open" ]]; then echo "$open" | sed 's/^/  /'; else echo "  none"; fi
     ;;
   ready)
-    exec python3 tools/check_tasks.py --ready
+    trusted_tasks --ready
     ;;
   prompt)
     [[ $# -eq 2 ]] || usage
@@ -484,7 +537,8 @@ case "$command" in
     case "$1" in
       implement) implement_prompt "$2" "$(report_path "$2" implement)" ;;
       review)
-        review_prompt "$2" "$(git merge-base "$(git rev-parse -q --verify origin/main || echo main)" HEAD)" \
+        git --no-replace-objects merge-base --is-ancestor "$policy_base" HEAD || die "review requires the current base"
+        review_prompt "$2" "$policy_base" \
           "$(git rev-parse HEAD)" "${IMCE_PREVIOUS_REVIEW:-}"
         ;;
       record) record_prompt "$2" ;;
@@ -520,16 +574,16 @@ case "$command" in
     unit_file "$id"
     # A review binds to a committed head and its base (ADR 0010).
     [[ -z "$(git status --porcelain)" ]] || die "commit first: a review binds to a committed head"
-    git fetch -q origin main 2>/dev/null || echo "task.sh: could not fetch origin; using the local origin/main" >&2
     head="$(git rev-parse HEAD)"
-    base="$(git merge-base "$(git rev-parse -q --verify origin/main || echo main)" HEAD)"
+    base="$policy_base"
+    git --no-replace-objects merge-base --is-ancestor "$base" "$head" || die "review requires the current base"
     previous="${IMCE_PREVIOUS_REVIEW:-}"
     [[ -z "$previous" || -f "$previous" ]] || die "no previous review report $previous"
     pr="$(gh pr view --json number --jq .number 2>/dev/null || true)"
     report="$(review_report_path "$id" "$head")"
     body="$(mktemp)"
     codex_status=0
-    { review_prompt "$id" "$base" "$head" "$previous"; scope_note "$id"; note; } \
+    { review_prompt "$id" "$base" "$head" "$previous"; note; } \
       | codex exec --sandbox read-only --cd "$root" --output-last-message "$body" "$@" - || codex_status=$?
     {
       echo "# Review of $id at ${head:0:7}"
@@ -561,7 +615,7 @@ case "$command" in
       || die "the autopilot is paused (PLAN 9.2) until S4.1 is Done and the lead has accepted a watched run"
     [[ "$(current_branch)" == "main" ]] || die "start the autopilot on main"
     [[ -z "$(git status --porcelain)" ]] || die "the working tree is not clean; commit or stash first"
-    python3 tools/check_tasks.py >/dev/null || die "tools/check_tasks.py reports problems; fix them first"
+    trusted_tasks >/dev/null || die "tools/check_tasks.py reports problems; fix them first"
     reports_dir >/dev/null
     run_claude "$(autopilot_prompt "$limit"; note)" "$@"
     ;;

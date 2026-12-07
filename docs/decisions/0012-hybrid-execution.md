@@ -86,12 +86,14 @@ third-party dependency.
 - S0.3 compiles prototype B's translation-unit layout with the ADR 0002
   toolchain (CUDA 13.3, GCC 15) in a CUDA build and in a CPU-only build,
   and reports the commands and outputs. It need not run on the GPU.
-  S0.3 starts only after the lead has set its compile-only method, the
-  location of its prototype sources and the isolated build environment
-  in which its unreviewed code is configured, built and run on CPU; any
-  build or run on the GPU host is the lead's, on the reviewed head SHA
-  (PLAN 4.3; S0.3, host rule and Lead inputs).
-- The lead reviews the rule text in item 1–3 and the gate table.
+  S0.3 specifies the compile-only method and the source location
+  `docs/decisions/0012-evidence/`. The lead must identify and authorise
+  the worker before admission (S0.3 hold) for every configure, build
+  and CPU run of its unreviewed code;
+  a device run is the lead's, on the reviewed head SHA (PLAN 4.3).
+- Decided under ADR 0015 from the S0.3 evidence: Claude proposes,
+  Codex's independent review verifies the rule text of items 1–3 and the
+  gate table.
 
 ## Consequences
 

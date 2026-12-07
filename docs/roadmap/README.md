@@ -14,15 +14,15 @@ not a commitment. They are re-estimated at M0 from measured throughput.
 | **N · Numerical computation and engine** | Foundation, kernels, solvers, engine, CLI, event seam | Critical path; decides the gates |
 | **P · Products and AI** | Web (W), assistant (A), learning experiment (L) | Consumes only the public entry and job directories; never blocks N; yields first when capacity is short |
 
-The two assistant slots (PLAN 9.2) let N and P run side by side. The
-bottleneck is the lead: specification approval, review, merge and GPU
-verification.
+The two assistant slots (PLAN 9.2) let N and P run side by side.
+Technical decisions are delegated (ADR 0015). The bottlenecks are
+independent review, the lead's merges and the lead's GPU runs.
 
 ## 2. Phase 0 (W1–W4): only what M1 needs
 
 | Unit(s) | Content | Estimate |
 |---|---|---:|
-| Decisions | ADRs 0011 (accepted), 0012, 0003, 0005, 0013 (lead) | — |
+| Decisions | ADRs 0011 and 0015 (with S0.2); 0012 in S0.3, 0003 in S1.2, 0005 in S5.1 (ADR 0015) | — |
 | Records of S0.1, S1.1, S0.2; S4.2 after its watched run | Resolve open findings, then Record | 1.25 |
 | S0.2 | This planning baseline | 1.5 |
 | S0.3 | ADR 0012 evidence: prototype B compile model on the real toolchain | 1.5 |
@@ -92,9 +92,10 @@ in W12–W16, each unit only after ADR 0013 (W) or 0014 (A) is accepted:
 - The earlier plan carried about 167.5 unit-days. Trimming P0 and the GPU
   scope and adding web, AI and estimators gives a net increase of about
   29.5 (about 18 %); the P track is 42.5 of the total.
-- About 100 units a year at half a lead-day each is about 50 lead-days
-  of review and merge alone, before specification approval, gate reviews
-  and mathematical decisions.
+- About 100 units a year each need an independent review and a lead
+  merge. With technical decisions delegated (ADR 0015), the lead's part
+  per unit is the exact-SHA merge check, not specification approval or
+  mathematical decisions.
 - The tightest window is W12–W16: N hardening, gate M1, the start of P2
   and PC1 overlap.
 - Verdict: feasible only with the two-track rule, the checkpoint lag and
@@ -106,18 +107,19 @@ in W12–W16, each unit only after ADR 0013 (W) or 0014 (A) is accepted:
 N track: decisions D1–D4 → S3.1 → S3.2 → S3.3 → S5 → M0.1 → F3 → F1 →
 I1 → B1 → C1 → K4/K5/R1 → H1.
 
-S4.2 holds one slot until its watched run (T9′) has evidence, and that
-run needs S4.1 (task index, Order of work). Until then one slot works,
+S4.2 holds one slot until its valid Record merges. Its accepted watched
+run (T9′) needs S4.1 (task index, Order of work). Until then one slot works,
 so within P0 the longest chain is
 S2.2 → S0.3 → S1.2 → S3.1 → S4.1 → S3.2 → S3.3 → S5.1 → S5.2 → S5.3 →
 M0.1, 15.5 unit-days, with S3.2 as the watched unit. S1.2 reuses the
-S0.3 prototype layout, S0.3 waits for the lead's authorisation, ADR 0012
-must be accepted before S1.2 and ADR 0003 before S3.1. Each of the
+S0.3 prototype layout, S0.3 decides ADR 0012, which must be in force
+before S1.2, and ADR 0003 before S3.1. Each of the
 eleven units also needs a review, merge and Record in series, so the
 chain exceeds the 20 weekdays and M0 is at risk from the start. S7 no
 longer waits for S5 and runs in the second slot once S4.2 is recorded.
-Measure lead turnaround at the end of W2 and re-plan the M0 date or
-scope with the lead.
+The M0 target is kept provisionally. At the end of W2 Claude
+reforecasts it from measured review and merge turnaround; keeping or
+moving the date is the lead's.
 
 ## 6. Cut order
 
@@ -136,29 +138,35 @@ give up, in this order:
 E1–E5 and R8–R11, security constraints, and the hardening week before
 each gate. A cut to the release baseline needs the lead's approval.
 
-## 7. Lead decisions
+## 7. Decisions
 
-| # | Decision | Recommendation | Recorded in | Blocks | State |
+ADR 0015 delegates technical decisions to Claude (proposal) and Codex
+(independent verification). The lead owns scope, dates, resources,
+external commitments and authorisations. Each decision is taken when its
+prerequisite exists, not before.
+
+| # | Decision | Owner | Recorded in | Prerequisite | State |
 |---|---|---|---|---|---|
-| D1 | Mathematical route and release scope | ODE → elliptic → evolution → kinetic, one grey radiation baseline | ADR 0011 | Everything downstream | Accepted, effective on merge of S0.2 |
-| D2 | Execution model and GPU scope | Option C; rule text; gate table; manual GPU verification | ADR 0012 | S0.3 (its authorisation), S1.2, S3.1, S3.2, S3.4, F3 | Proposed; S0.3 first needs the lead's authorisation of its method, source location and isolated build environment |
-| D3 | Third-party dependencies | Choose the portable layer after a prototype; no new dependency for the PC1 web service and page | ADR 0003 | S3.1, F3 | To be drafted in S1.2 |
-| D4 | Contracts | Incremental; evidence semantics, outcomes and cancellation as in error-and-cost.md | ADR 0005 | S5.2, S5.3 | To be drafted in S5.1 |
-| D5 | Module baseline and S0.2 | 27 logical modules and the seven documentation changes | This planning PR | M0.1 | Awaiting merge |
-| D6 | M1 mathematical acceptance | FE, BE, Heun–Euler; a posteriori estimates at M1; no switch required | `mathematics/benchmarks.md` | I1 specifications | In this PR |
-| D7 | Cost objective | Rank on work early; measured time once distinguishable | PLAN 4.1 | I1.6 | In this PR |
-| D8 | Applications boundary and checkpoints | Subprocess and job directory; Python for the local service; three-week lag | ADR 0013 | W track | Proposed |
-| D9 | AI scope, provider and data boundary | Assistant in the baseline; learning as research delivery; provider chosen in a separate later record | ADR 0014 before A1; provider record before the real adapter (A1.3) | A and L tracks | Proposed; provider open |
-| D10 | Learning threshold | Pre-registered metrics and improvement margin | `mathematics/learning-experiment.md` | L1 | Open |
-| D11 | Scope and date | Accept the 18 % increase and the cut order, or change date or scope | PLAN 3, 7, 11 | Year plan | Open |
-| D12 | Governance | Record S0.1, S1.1 and S0.2 first and S4.2 after its watched run; keep autopilot paused; lead supervision of publication until S4.3 and S4.4 are verified (ADR 0010); the replacement T9′ of S4.2 (a lead-watched run after S4.1); unified in-flight and admission rule, with a slot held until the Record is merged; no unreviewed code built or run on the GPU host; fixed workspaces and saved reviews as a reading of ADR 0010, not a new record; whether to upgrade the GitHub plan | Task index; S4.2; ADR 0010 note | New units | Rules and tools in this PR; records, the approval of T9′ and the ADR 0010 reading open |
+| D1 | Mathematical route and release scope: ODE → elliptic → evolution → kinetic, one grey radiation baseline | Lead (scope) | ADR 0011 | — | Accepted, effective on merge of S0.2 |
+| D2 | Execution model and GPU scope: option C, rule text, gate table, manual GPU verification | Claude, Codex | ADR 0012 | S0.3 evidence | Proposed; decided in S0.3. Blocks S1.2, S3.1, S3.2, S3.4, F3 |
+| D3 | Third-party dependencies, including the portable layer | Claude, Codex; spending by the lead | ADR 0003 | S1.2 comparison; D2 | Decided in S1.2. Blocks S3.1, F3 |
+| D4 | Contracts: incremental; evidence semantics, outcomes and cancellation as in error-and-cost.md | Claude, Codex | ADR 0005 | S5.1 | Decided in S5.1. Blocks S5.2, S5.3 |
+| D5 | Module baseline: 27 logical modules and the documentation changes | Claude, Codex | This planning PR | Review of PR #4 | Decided here; in force on merge |
+| D6 | M1 mathematical acceptance: FE, BE, Heun–Euler; a posteriori estimates; no forced switch | Claude, Codex | `mathematics/benchmarks.md` | Review of PR #4 | Decided here; in force on merge |
+| D7 | Cost objective: rank on work early, measured time once distinguishable | Claude, Codex | PLAN 4.1 | Review of PR #4 | Decided here; in force on merge |
+| D8 | Applications boundary: subprocess and job directory, Python for the local service, three-week checkpoint lag | Claude, Codex | ADR 0013 | M0.1 specifies W1.1–W1.3 | Proposed; decided in M0.1, before W12 |
+| D9 | AI scope, provider and data boundary | Claude, Codex; the provider's spending, account and data terms by the lead | ADR 0014; a provider record before A1.3 | M0.1; A1.1 for the allow-list | Proposed; decided in M0.1; provider record before A1.3 |
+| D10 | Learning threshold: pre-registered metrics and improvement margin | Claude, Codex; lead sets production margin | `mathematics/learning-experiment.md` | L1, before training or access to held-out data | Open; decided in L1 |
+| D11 | Scope and date: the 18 % increase, the cut order, the M0–M5 dates | Lead | PLAN 3, 7, 11 | Claude's reforecast at the end of W2 and at each phase midpoint | M0 kept provisionally; cuts within the extensions are prioritisation (Claude, Codex); a release-baseline cut or a date change is the lead's |
+| D12 | Governance: delegated decisions; fixed reusable workspaces; trusted hosted CI or a separately authorised worker; one in-flight rule held until the Record is merged; S4.2's replacement T9′; S0.1, S1.1 and S0.2 recorded first | Lead (delegation); Claude, Codex (procedure) | ADR 0015; task index; S4.2 | Review of PR #4 | Proposed for reviewed adoption. Open: independent validation of isolation, T9′ acceptance; whether to buy a GitHub plan with enforced branch rules (the lead's spending) |
 
-Development is ready when D1–D5 are recorded, this planning PR is
-merged, valid Records of S0.1, S1.1 and S0.2 are merged into `main`, and
-approved S3.1 and S5 specifications exist in `docs/tasks/`. S4.2 is not
-a readiness condition: it stays `In review` in one slot, so development
-starts with one slot, and its Record follows the watched run of T9′
-after S4.1. Both slots are available after that Record.
+Development is ready when this planning PR is merged, D1 and D5–D7 are
+in force, ADR 0015 and D12 have separately met their adoption conditions, valid Records of S0.1, S1.1 and S0.2 are merged into
+`main`, and reviewed S3.1 and S5 specifications exist in `docs/tasks/`.
+D2–D4 are taken by P0 units in order, and unit admission enforces them.
+S4.2 is not a readiness condition: it stays `In review` in one slot, so
+development starts with one slot, and its Record follows the watched run
+of T9′ after S4.1. Both slots are available after that Record.
 
 ## 8. Notes from reconciling the baseline
 
@@ -167,20 +175,20 @@ after S4.1. Both slots are available after that Record.
   S7.1 now depends only on S2.1.
 - S1.2 carries both the P0 libraries that S3.1 needs (test framework,
   JSON) and the portable-layer comparison. If the comparison delays
-  ADR 0003, the lead can decide the portable layer in a separate record
+  ADR 0003, the portable layer can be decided in a separate record
   before F3.1 instead of holding S3.1.
 - The assistant's provider is chosen in a separate record after ADR
   0014 and before the real adapter and demonstration of A1.3; A1.1 and
   A1.2 use the test double. Without it PC1 has only the test double.
 - ADR 0010 names S4.3 and S4.4 as its rollout. S4.3 is now a one-day
   baseline-side scope check and S4.4 is deferred; until a later record
-  amends ADR 0010's rollout, the lead's merge with an exact-SHA check
-  (PLAN 9.4) is the control. Accepted records are not edited.
+  amends ADR 0010's rollout, the lead retains credentials and checks base-side scope, independent
+  ACCEPT, passing CI and approvals at the exact base/head (PLAN 9.1). Accepted records are not edited.
 - The fixed development workspace (PLAN 9.2, AGENT_GUIDE section 13)
   keeps what ADR 0010 decides: specifications from the reviewed base,
   evidence bound to exact heads, records from a clean working tree as
   their own pull request, reports outside tracked sources. Its option
   "isolated worktrees" is met by a development workspace separate from
-  the lead's main checkout; ADR 0010 does not require a folder per unit.
-  So no superseding record is drafted; the lead confirms this reading
-  (D12).
+  the lead's main checkout, with candidate code tested only in an
+  independently approved worker; ADR 0010 does not require a folder per unit. ADR
+  0015 records this reading (D12).

@@ -4,7 +4,7 @@
 |---|---|
 | [PLAN.md](PLAN.md) | Goal, scope, binding decisions, gates and package status |
 | [architecture/](architecture/README.md) | Layers, the 27 logical modules ([modules.csv](architecture/modules.csv)), rules R1–R12, ownership; [applications](architecture/applications.md); the non-binding [technology map](architecture/technology-map.md) |
-| [roadmap/](roadmap/README.md) | Two tracks, phase estimates, critical path, cut order, lead decisions |
+| [roadmap/](roadmap/README.md) | Two tracks, phase estimates, critical path, cut order, decisions |
 | [GETTING_STARTED.md](GETTING_STARTED.md) | How the lead runs the repository, step by step |
 | [AGENT_GUIDE.md](AGENT_GUIDE.md) | How a unit is specified, implemented, verified and recorded |
 | [CODING_STANDARD.md](CODING_STANDARD.md) | How code is written |

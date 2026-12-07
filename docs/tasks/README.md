@@ -59,24 +59,26 @@ fix or record PR, never by setting `Done` because the PR merged.
 
 S4.2 T9, a first watched run on S1.2, cannot run as written: the
 autopilot is paused until S4.1 is `Done` (PLAN 9.2), and S4.1 needs
-S3.1, which needs S1.2. T9 stays open and is not marked passed. The
-sequence below, the lead's preferred resolution of 7 December 2026,
-keeps it open in executable order:
+S3.1, which needs S1.2. T9 stays open and is not marked passed. Its
+replacement T9′ takes effect on authorised adoption of ADR 0015. The
+sequence below keeps it in executable order:
 
 1. Merge S0.2. Record S0.1, S1.1 and S0.2, each in its own record PR
    with its own evidence. Afterwards only S4.2 is in flight.
 2. S4.2 stays `In review` and holds one slot. Its Record waits for step 5.
 3. The other slot takes one unit at a time, each recorded before the
-   next starts: S2.2 and S0.3 (once the lead lifts its hold), the lead's
-   decision on ADR 0012, S1.2, the decision on ADR 0003, S3.1, then S4.1.
-4. Once S4.1 is `Done`, decision 0008 is `Accepted` and the lead has
-   approved the replacement T9′ in S4.2, the lead watches one autopilot
-   run with a limit of 1 on a unit that is ready then and that the lead
-   names (the schedule assumes S3.2). S4.2 and that unit fill the two
-   slots.
+   next starts: S2.2; S0.3 after its worker authorisation, which decides ADR 0012 from its evidence;
+   S1.2, which decides ADR 0003; S3.1; then S4.1. A decision is in force
+   after its Codex-reviewed pull request is merged (ADR 0015).
+4. Once S4.1 is `Done`, Claude names the unit and `main` SHA for T9′:
+   S3.2 if it is ready, otherwise the first ready unit on the critical
+   path. The lead starts one autopilot run with a limit of 1 and watches
+   it. S4.2 and that unit fill the two slots.
 5. Record S4.2 only with that run's actual evidence and the lead's
-   acceptance. If the run fails, S4.2 stays `In review` and step 4 is
-   repeated. After S4.2's Record both slots are free.
+   written acceptance of T9′ and allowance of unattended runs. Refusal,
+   failure, an unfinished run or missing evidence keeps S4.2 `In review`
+   and occupying its slot. Only the merge of the valid Record releases
+   that slot. A further watched run needs the lead to start it.
 
 Until S4.3 and S4.4 are both verified, the lead supervises every
 publication (ADR 0010).
@@ -84,38 +86,39 @@ publication (ADR 0010).
 | Window | Sequence after recorded prerequisites and accepted decisions |
 |---|---|
 | Before W1 | Merge S0.2. Record S0.1, S1.1, S0.2. S4.2 stays in review in one slot. |
-| W1 | Second slot, in series: S2.2; S0.3; decide ADR 0012; S1.2; decide ADR 0003. |
+| W1 | Second slot, in series: S2.2; S0.3 (decides ADR 0012); S1.2 (decides ADR 0003). |
 | W2 | Same slot: S3.1, S4.1. Watched run (T9′) on S3.2; Record S4.2. |
 | W3 | One slot: S3.3 → S5.1. Other slot: S1.3 → S6.1, S7.1. |
-| W4 | One slot: S5.2 → S5.3. Other slot: S3.4 on the GPU host, S7.4. Then M0.1 for evidence and the lead's gate decision. |
+| W4 | One slot: S5.2 → S5.3. Other slot: S3.4 (device test by the lead), S7.4. Then M0.1: gate evidence and decision. |
 
 P0 holds about 26 unit-days (`docs/roadmap/README.md` section 2),
 including the records and this planning unit. Until S4.2 is recorded
 only one slot works, so S2.2 and S4.1 join the longest chain:
 S2.2 → S0.3 → S1.2 → S3.1 → S4.1 → S3.2 → S3.3 → S5.1 → S5.2 → S5.3 →
 M0.1 is 15.5 unit-days in eleven units, each with a review, merge and
-Record in series. That exceeds the 20 weekdays of P0 once lead
-turnaround is counted, so M0 on 3 January is at risk from the start.
-Measure lead turnaround at the end of W2 and re-plan the M0 date or
-scope with the lead (PLAN 7: a date remains a target). Missing evidence
-stays open.
+Record in series. That exceeds the 20 weekdays of P0 once review and
+merge turnaround is counted, so M0 on 3 January is at risk. The target
+is kept provisionally (ADR 0015). At the end of W2 Claude reforecasts it
+from measured throughput; keeping or moving the date is the lead's
+(PLAN 7: a date remains a target). Missing evidence stays open.
 
 ## What waits for the lead
 
+Technical decisions are taken by Claude and verified by Codex (ADR 0015)
+and are not listed here. The lead's part:
+
 | When | What | Unit |
 |---|---|---|
-| Now | Merge S0.2 (ADR 0011 takes effect); record or return S0.1, S1.1; merge S0.2's Record | S0.2, records |
-| Before the watched run | Approve, change or reject the replacement T9′ in S4.2 (Lead inputs) | S4.2 |
-| After S4.1 | Name the unit and `main` SHA, watch `tools/task.sh autopilot 1`, accept or reject the run; then S4.2's Record | S4.2 |
-| Before S0.3 | Authorise its compile-only method, source location and isolated build environment; say whether you will run T4 on the reviewed head (S0.3, Lead inputs) | S0.3 |
-| After S0.3 | Decide ADR 0012 (execution model); S1.2 waits for it | S0.3, S1.2 |
-| Before S1.3 | Every MdeCpp contributor's agreement to Apache-2.0 exists in writing | S1.3 |
-| After S1.2 | Decide ADR 0003, including the portable execution layer | S1.2 |
-| During S3.4 | Run `tools/gpu-verify.sh` on the reviewed head | S3.4 |
-| After S5.1 | Decide ADR 0005, including how cancellation is expressed | S5.1 |
-| Before S7.4 | Approve the case list of ADR 0007 | S7.1 |
-| Before W12 | Decide ADRs 0013 and 0014 and the learning threshold; the AI provider record before A1.3 | W1, A1, L1 |
-| 3 January | Decide gate M0 | M0.1 |
+| Now | Complete review and the authorised adoption procedure for S0.2 and ADR 0015; merge the Records of S0.1, S1.1 and S0.2 | S0.2, records |
+| Every pull request | Apply every GETTING_STARTED step 6 check, including trusted base-side scope, independent ACCEPT, passing CI and actual approvals | all |
+| Before S0.3 | Identify and authorise the disposable worker or hosted CI job with the ADR 0002 toolchain; clear the worker hold on trusted main | S0.3 |
+| After S0.3, during S3.4 | If you authorise it, run the device test on the reviewed SHA and attach the log | S0.3, S3.4 |
+| Before S1.3 | Every MdeCpp contributor's agreement to Apache-2.0 exists in writing; the relicensing merge in MdeCpp; ADR 0004 | S1.3 |
+| After S2.2, S3.3 | Repository settings, handles and the Actions budget | S2.2, S3.3 |
+| After S4.1 | Start and watch the T9′ run on the unit Claude names; allow or refuse unattended runs | S4.2 |
+| End of W2 | Keep or move the M0 date, from Claude's reforecast | M0 |
+| Before A1.3 | Approve the AI provider's spending, account and data terms | A1 |
+| After M0.1 | Tag `m0` if the gate passed | M0.1 |
 
 ## Later phases
 

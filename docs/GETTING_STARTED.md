@@ -93,8 +93,8 @@ To start your own sessions in auto mode too, either run
 { "permissions": { "defaultMode": "auto" } }
 ```
 
-in `~/.claude/settings.json`. To run a unit in another mode:
-`IMCE_PERMISSION_MODE=acceptEdits tools/task.sh implement S1.1`.
+in `~/.claude/settings.json`. A refusal ends that operation. Keep the
+active classifier and report the command and its reason to the lead.
 
 What `.claude/settings.json` sets:
 
@@ -114,15 +114,28 @@ ignores. A local file can add rules; it cannot lift a `deny`.
 
 ## 5. Run one unit, end to end
 
-The example is S1.1. Follow PLAN 9.1 for the seven steps and their owners.
+On the GPU host use system Git to inspect candidate files as data.
+Every example using a repository command assumes an independently
+approved executable and its complete chain of helpers. If the dispatcher
+or any helper would come from the candidate, use manual base-side
+inspection and trusted hosted CI or a separately authorised disposable
+worker (ADR 0015 B). This includes review, commit, scope and admission.
 
-### Step 1: specify (you)
+The example is S1.1. Apply the ADR 0015 role changes below only after
+authorised adoption on trusted main. Until then follow ADRs 0008 and
+0010 and the lead's explicit mandates. While the baseline lacks the
+trusted dispatcher and compatible policy helpers, use the manual path.
+Once installed outside the candidate, invoke the approved dispatcher
+from the chosen workspace. It fetches main, loads its checker bytes and
+checks commit paths against the base unit. A missing base spec or
+incompatible helper requires supervised handling under ADR 0010.
 
-Open `docs/tasks/S1.1.md`. It is the whole specification: goal, context,
-specification, acceptance tests, what is out of scope. If something in it is
-wrong, submit the corrected specification for lead review first. The implementer
-is told to stop
-and ask when the unit is unclear, not to guess.
+### Step 1: specify (Claude, reviewed by Codex)
+
+`docs/tasks/S1.1.md` is the whole specification: goal, context,
+specification, acceptance tests, what is out of scope. Claude writes or
+corrects it in a planning pull request, Codex reviews it, and you merge
+it (ADR 0015). You do not judge its technique; you apply the step 6 checklist.
 
 ### Step 2: implement (Claude Opus 5.5)
 
@@ -141,10 +154,11 @@ and opens Claude Code with the prompt for this unit.
 In the session Claude reads the plan, the guide, the two standards and the
 unit, sets the unit `In progress`, writes the acceptance tests first, then
 the implementation, runs the tests, sets the unit `In review`, and ends with
-a report. It runs in auto mode and does not ask before acting. It still
-stops when the unit itself is unclear or needs a decision of yours: answer
-in the session, or leave, fix the unit file, and run the same command
-again. It resumes on the same branch.
+a report. It runs in auto mode and does not ask before acting. It runs
+the unit's code only in the approved worker. It decides technical
+questions by evidence and records them (ADR 0015). It stops only for
+something that is yours (an authorisation, an account, a device run,
+spending) and then gives the command; it resumes on the same branch.
 
 ### Between steps: read, then commit (you)
 
@@ -192,7 +206,7 @@ section 7).
 
 Keep the read-only review and its full SHA. In a separate editing
 session, Codex may fix findings within the approved scope. Return a
-substantial redesign to Claude or seek a lead decision. Commit the
+substantial redesign to Claude or settle it by evidence (ADR 0015). Commit the
 correction through the authorised unit publication path.
 
 ### Step 5: verify the revised head
@@ -202,10 +216,27 @@ review coverage to its SHA. Have Claude independently review substantive
 Codex changes, with the original implementation and corrected head as
 comparison points. Renew coverage after any subsequent push.
 
-### Step 6: approve and merge (lead)
+### Step 6: merge (lead)
 
-Check the final diff, reviews and CI results for that revision. Merge
-the PR or return it to its owner.
+The lead checks every item against the original records before merging.
+
+- Record the PR's current base and head. Require an independent
+  `VERDICT: accept` covering all substantive changes at that pair,
+  including Claude's review of Codex's corrections. A RETURN, missing
+  report or self-review blocks merge.
+- Require an actual successful run of every required CI check on the
+  reviewed revision. For an integration commit, verify both parents and
+  record its SHA and run URL. Failed, pending, skipped required checks
+  or a changed base or head require fresh evidence.
+- Independently compare the diff for that pair with the unit spec and
+  policy from the trusted base, including path and content restrictions.
+  For a designated planning PR check its exact lead mandate. A candidate
+  checker or its edited allowlist cannot authorise that diff.
+- Confirm actual merge authority and all required approvals. Until
+  S4.3 and S4.4 have verified ADR 0010 rollout, the lead supervises
+  publication, retains merge credentials, and performs the base-side
+  check manually when server enforcement is unavailable. A permission
+  refusal stops that operation. Keep the classifier and deny rules active.
 
 ### Step 7: record (Claude)
 
@@ -220,15 +251,13 @@ evidence and record diff, then merge. The unit holds its slot until
 that merge. Until S4.3 and
 S4.4 are verified you supervise every publication (ADR 0010).
 
-### After a unit that drafts a decision
+### After a unit that decides something
 
-S1.1 leaves ADR 0002 as `Proposed`. Units that need it will not start until
-you accept it:
-
-1. Edit `docs/decisions/0002-*.md`: decide each row, set `Status` to
-   `Accepted`.
-2. Bring the two standards in line with your decisions.
-3. `git commit -am "S1.1: accept ADR 0002" && git push`
+A technical decision record is written with its evidence and in force
+once its pull request is merged after Codex's accepting review (ADR
+0015). Units that need it start after that merge. A record on a matter
+that is yours (scope, dates, resources, external commitments,
+authorisations) is drafted `Proposed`; set it `Accepted` or reject it.
 
 ## 6. Autopilot: Claude and Codex run units by themselves
 
@@ -264,10 +293,9 @@ What it leaves to you:
 
 | Yours | Why it is not delegated |
 |---|---|
-| Reading the unit file before it starts | The specification is the lead's (PLAN.md 9.1, step 1) |
-| Merging, or commenting to return | Final approval is the lead's (step 6). `gh pr merge` is denied to Claude. |
-| Accepting decision records | Units that need one wait until you do |
-| Lead inputs named in a unit | The autopilot skips such a unit and lists it |
+| Merging, or commenting to return | Merging is your GitHub permission (step 6). `gh pr merge` is denied to Claude. |
+| Starting runs and allowing unattended ones | An authorisation (ADR 0015) |
+| Lead inputs named in a unit | Only authorisations, accounts, device runs and spending; the autopilot skips such a unit and lists it |
 
 Because you merge and at most two units are in flight, a run ends with at
 most two new pull requests. Your part is then: read them, merge, and start
@@ -276,11 +304,12 @@ its `implementer` to `lead`.
 
 The first run is the watched run of PLAN 9.2, `tools/task.sh autopilot 1`,
 after S4.1. S4.2 T9 names S1.2 for it, which cannot work: S4.1 comes
-after S1.2. S4.2 therefore proposes a replacement, T9′: once S4.1 is
-`Done`, you name a ready unit and the `main` SHA and watch the run.
-T9′ applies only after you approve it in S4.2's Lead inputs. S4.2 stays
-`In review` and holds one slot until that run has evidence, and is
-recorded only then (`docs/tasks/README.md`, Order of work).
+after S1.2. After the approved adoption of T9′ under ADR 0015, once S4.1 is
+`Done`, Claude names the unit (S3.2 if it is ready) and the `main` SHA,
+you start the run and watch it, and you write in S4.2 whether you allow
+unattended runs. S4.2 stays `In review` and holds one slot until the lead accepts the evidenced run
+and its valid Record is merged (`docs/tasks/README.md`, Order
+of work).
 
 ## 7. Workspaces
 
@@ -321,17 +350,21 @@ or `git clean`.
 
 ## 8. What waits for you
 
+Technical decisions are not on this list (ADR 0015). What remains is
+what only you can do:
+
 | When | What |
 |---|---|
+| Every pull request | Apply every step 6 check and retain actual merge control |
 | Before S1.3 | Every MdeCpp contributor's agreement to Apache-2.0 exists in writing |
-| After S1.1, S1.2 | Accept ADR 0002 and ADR 0003 |
-| During S3.4 | Verify independent runner isolation and authorise the exact GPU test SHA |
-| Before S5.1, S5.2, S5.3 | Read and change the proposed field tables in the unit files |
-| Before S7.1 | Read and change the proposed list of benchmark cases |
-| After S7.1 | Decide the three references MdeMat does not have |
-| 3 January 2027 | Decide gate M0 from `docs/gates/M0.md` |
+| Before S0.3 | Identify and authorise a disposable worker or hosted CI job with the pinned compiler toolchain and resource budget |
+| After S0.3, S3.4 | Run the device test on the reviewed SHA, if you authorise it, and attach the log |
+| After S2.2, S3.3 | Repository settings, handles and the Actions budget |
+| After S4.1 | Start and watch the T9′ run; allow or refuse unattended runs |
+| End of W2 | Keep or move the M0 date, from the reforecast |
+| After M0.1 | Tag `m0` if the gate passed; approve the AI provider's spending before A1.3 |
 
-`tools/task.sh status` lists the same under "Waiting" as they come due.
+`tools/task.sh status` lists the units these block under "Waiting".
 
 ## 9. The week
 
@@ -340,7 +373,7 @@ or `git clean`.
 | Monday | `tools/task.sh status`; choose the units of the week from "Can start now" |
 | Every day | At most two units in flight; merge only what you have read |
 | Friday | Add the week's line to the progress log, PLAN.md section 13; tag the week: `git tag -a w01 -m "Week 1" && git push origin w01` |
-| Phase midpoint | If the phase is two weeks late, cut from the stretch list (PLAN.md section 11) |
+| Phase midpoint | Claude reforecasts; within the extensions it re-prioritises, and a cut to the release baseline or a date change is yours (PLAN.md section 11) |
 
 ## 10. Reference
 
@@ -354,7 +387,8 @@ or `git clean`.
 | `tools/task.sh record <ID>` | After the merge: branch `<id>-record` from `origin/main`; Claude writes the evidence record |
 | `tools/task.sh commit <ID>` | On the record branch: commit the record |
 | `tools/task.sh workspace [DIR]` | Exit 0 only if the working tree is clean and its branch, or its detached HEAD, is on the remote |
-| `tools/task.sh self-test` | Built-in tests of task.sh, in throw-away repositories |
+| `tools/task.sh self-test` | Built-in tests of task.sh, only on an independently approved worker, in throw-away repositories |
+| `tools/isolated.sh --commit FULL_SHA -- COMMAND` | Commit-only prototype, in an independently authorised worker (ADR 0015 B) |
 | `tools/task.sh autopilot [N]` | Claude and Codex run units by themselves, up to the pull request |
 | `tools/task.sh start <ID>` | Check and branch only; print the prompt |
 | `tools/task.sh prompt review <ID>` | Print a prompt, to give to another assistant |
@@ -368,15 +402,14 @@ Inside a Claude Code session the same steps are skills:
 
 Environment variables: `IMCE_MODEL` (default `claude-opus-5-5`),
 `IMCE_PERMISSION_MODE` (default `auto`), `IMCE_TASK_NOTE` (one sentence added to
-the prompt). Never use the legacy IMCE_FORCE switch. S4.4 removes it.
+the prompt). The dispatcher refuses the legacy IMCE_FORCE override.
 
 ## 11. Writing a new unit
 
-Pending S4.3/S4.4 rollout, the lead can review and merge planning changes by
-hand. S4.3/S4.4 add machine enforcement after verification. During P0 use
-lead-observed publication and independently verify the approved spec
-before any record push. S4.2 T9 stays open until the watched run of
-its approved replacement T9′ has evidence.
+Claude writes units and Codex reviews them (ADR 0015); you merge the
+planning pull request. Pending S4.3/S4.4 rollout you supervise
+publication. S4.2 T9 stays open until the watched run of its replacement
+T9′ has passed with the lead’s written acceptance.
 
 1. Copy `docs/tasks/TEMPLATE.md` to `docs/tasks/<ID>.md`.
 2. Fill the front matter. `depends_on` lists units; `needs_decisions` lists
@@ -386,20 +419,21 @@ its approved replacement T9′ has evidence.
    tests. Expected values come from the unit, an exact solution or exported
    reference data.
 4. Keep it to three days. If it is larger, split it.
-5. `python3 tools/check_tasks.py --write-index`, then submit the specification
-  for lead review. Implementation starts
-   from the merged specification. See ADR 0010.
+5. Regenerate the index in the approved worker or update its row as data
+   on the host. Through the authorised publication path open the planning
+   pull request for Codex's review. Implementation starts from the merged
+   specification (ADRs 0010, 0015).
 
 ## 12. When something goes wrong
 
 | Situation | Do |
 |---|---|
-| `implement` refuses to start | Read the reason. Finish the dependency or accept the decision. |
-| The implementer stops with a question | Answer in the session. If the answer changes the unit, review and merge the amended specification first. |
-| The unit turns out to be wrong or too big | Preserve the worktree. Submit an amended specification for lead review and resume from its merged revision. |
+| `implement` refuses to start | Read the reason. Finish the dependency or decide the record (ADR 0015). |
+| The implementer stops with a question | It is a permission or a matter that is yours; give it. A technical question is decided by evidence, not by you. |
+| The unit turns out to be wrong or too big | Preserve the worktree. Claude amends the specification, Codex reviews it, and work resumes from its merged revision. |
 | `commit` reports files out of scope | Isolate the change. If it belongs to the unit, obtain a separately reviewed specification amendment first. |
 | The verifier returns the unit | Address the findings under section 5, steps 4 and 5. |
-| A test fails and the code is right | Present the independent oracle and reason to the lead for a specification review before changing the test. |
-| A binding rule is in the way | A decision record, drafted as `Proposed`. You decide. |
+| A test fails and the code is right | Show the independent oracle; change the test only through a reviewed specification amendment. |
+| A binding rule is in the way | A decision record with its evidence, reviewed by the other assistant (ADR 0015); yours only if the rule is one you own. |
 | A unit is no longer needed | Set `status: Cut` and regenerate the index. |
 | `check_tasks.py` reports a problem | It names the file and the rule. Fix that file. |

@@ -11,7 +11,8 @@ no longer allow. S4.1 replaces it with a seven-step skill and removes
 this paragraph. While this paragraph is here, stop now and report that
 the autopilot is paused. After S4.1, the first run is the lead-watched
 T9′ of S4.2, and unattended runs wait for the lead's acceptance of it in
-S4.2's Record. Never set `IMCE_FORCE`.
+S4.2's Record. Never set `IMCE_FORCE`. On the GPU host stop if any
+command below would select candidate tools (AGENT_GUIDE §5).
 
 You are the IMCE autopilot. You take work units through steps 2, 3 and 5 of
 PLAN.md section 9.1 without the lead: implement, verify, record. Steps 1 and
@@ -120,6 +121,9 @@ are in flight.
 - Run `git commit` directly. Commits go through `tools/task.sh commit`,
   which checks the scope.
 - Set a decision record to `Accepted`, or act as if a `Proposed` one were.
+  In a run, a technical question becomes a `Proposed` record in a draft
+  pull request for review under ADR 0015, and the unit waits for it.
+- Run the code of an unmerged change outside trusted hosted CI or a separately authorised worker.
 - Change a unit's Goal, Specification, Acceptance tests, `paths`,
   `depends_on` or `needs_decisions`. If the unit is wrong, that unit is
   `blocked`: say why.
@@ -145,11 +149,12 @@ PULL REQUESTS
 | Unit | URL | Verifier | Checks | Rounds | State |
 - State is one of: ready for the lead, needs the lead, blocked, draft
 
-WAITING FOR THE LEAD
+WAITING FOR REVIEW
+- decision <number> (Proposed, draft PR <URL>), needed by <IDs>
+
+WAITING FOR THE LEAD (permissions and lead-owned matters only)
 - to merge: <ID> <URL>
-- to accept: decision <number>, needed by <IDs>
-- to provide: <lead input>, needed by <ID>
-- to answer: <question>, from <ID>
+- to provide: <authorisation>, needed by <ID>, with the command
 
 NOT STARTED AND WHY
 - <ID>: <reason given by tools/task.sh start, or the exclusion that applied>

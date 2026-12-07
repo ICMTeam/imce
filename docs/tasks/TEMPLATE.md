@@ -31,8 +31,8 @@ needs may live only in a conversation.
 ## Specification
 
 The mathematics, the interface and the behaviour, numbered. State names,
-signatures, file locations and error behaviour. Where a choice belongs to
-the lead, make it here.
+signatures, file locations and error behaviour. Make the technical
+choices here, with their evidence (ADR 0015).
 
 ## Acceptance tests
 
@@ -53,5 +53,6 @@ The outputs the report must contain.
 
 ## Lead inputs
 
-Only if the unit needs something from the lead before it starts or after it
-ends. Delete the section otherwise.
+Only if the unit needs something only the lead can give (ADR 0015, Part A
+item 1): an authorisation, an account, a device run, spending or an
+external agreement. Delete the section otherwise.

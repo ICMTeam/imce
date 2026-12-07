@@ -64,7 +64,7 @@
    per unit of wall time and points per frame. With preview enabled a
    capped fraction of the request budget is reserved and frames beyond it
    are dropped. The fraction is calibrated on the designated test host
-   and frozen by the lead. Preview cost is charged to the request (R10).
+   and frozen in the calibration record before trials. Preview cost is charged to the request (R10).
    Whether preview is on, and its reserved fraction, are fixed when the
    request is submitted and written to the run record. Subscribing,
    disconnecting, reconnecting, a slow client or the drawing rate change
@@ -99,7 +99,8 @@
 
 ## Conditions for acceptance
 
-The lead accepts this record before W1.1 starts, after reviewing:
+Decided under ADR 0015 in M0.1, before W1.1 starts: Claude proposes it,
+and Codex's independent review verifies:
 
 - the boundary of item 6: preview and its reserve fixed at submission
   and recorded; viewers affect only delivered frames;

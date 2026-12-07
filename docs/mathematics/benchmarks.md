@@ -1,8 +1,8 @@
 # Multiscale benchmark specifications
 
 These are the release-baseline experiments of ADR 0011. S7 prepares
-independent references. Before implementation the lead approves
-equations, candidate sets, observation operators, tolerances,
+independent references. Before implementation Claude specifies and
+Codex reviews (ADR 0015) the equations, candidate sets, observation operators, tolerances,
 refinement bands and resource caps. Freeze cases before comparing
 policies. Calibrate M4 caps separately from the M1 host decision. Each
 stage uses the same engine, the evidence and cost rules of
@@ -178,7 +178,7 @@ absolute scalar error with target 0.001, periodic grids of 32, 64, 128 and
 256 cells and CFL 1/2. These choices give integral step counts and avoid
 the exact-shift CFL of one. Use point samples at cell centres, composite
 midpoint quadrature for $J$ and double precision. Check spatial error against
-the translated intensities as well. In S7.1 the lead reviews the proposed
+the translated intensities as well. In S7.1 Codex reviews the proposed
 order bands and floating-point allowance before implementation.
 
 A pre-implementation check of this test uses the Fourier mode

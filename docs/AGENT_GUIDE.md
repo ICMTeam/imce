@@ -1,7 +1,9 @@
 # Agent guide
 
 How a unit of work moves from specification to record. This guide implements
-section 9 of [PLAN.md](PLAN.md). The plan wins if the two disagree.
+section 9 of [PLAN.md](PLAN.md). Its ADR 0015 role changes take effect
+only on authorised adoption in main. Until then use the current base
+policy and explicit lead mandates.
 
 ## 1. Packages and units
 
@@ -27,8 +29,8 @@ Front matter (checked by `tools/check_tasks.py`):
 | `size_days` | Planned size, at most 3 |
 | `week` | Planned week or weeks, for example `W2` or `W2-W3` |
 | `depends_on` | Units that must be `Done` first |
-| `needs_decisions` | Optional. Decision records, by number, that must be `Accepted` first |
-| `hold` | Optional. A reason in words why the unit may not start, such as a deferral or a missing lead authorisation. Only the lead removes it |
+| `needs_decisions` | Optional. Decision records that must be effective on trusted main first |
+| `hold` | Optional. A reason in words why the unit may not start, such as a deferral or a missing authorisation. The owner of the reason removes it: the lead for an authorisation or scope, Claude and Codex for a technical reason (ADR 0015) |
 | `implementer` | `claude` (Opus 5.5), `codex` or `lead` |
 | `network` | `true` if the session needs network access |
 | `paths` | The only paths the unit may create or change |
@@ -36,7 +38,9 @@ Front matter (checked by `tools/check_tasks.py`):
 
 Sections, in this order: **Goal**, **Context**, **Specification**,
 **Acceptance tests**, **Out of scope**, **Evidence to report**. A unit that
-needs something from the lead before it can start also has **Lead inputs**.
+needs something only the lead can give (an authorisation, an account, a
+device run, spending, an external agreement; ADR 0015) also has **Lead
+inputs**. Technical choices belong in the Specification, not there.
 
 ## 3. Life of a unit
 
@@ -71,22 +75,43 @@ third. Delete a unit branch after its merge.
 
 ## 5. Rules while implementing
 
+All dispatcher examples, including slash skills for implement, status
+and Record, require an approved executable outside the candidate on the
+GPU host. While that installation is unavailable, do not invoke those
+skills there. Use system Git for static inspection, manual supervised
+publication under ADR 0010 and trusted hosted CI for execution.
+
 1. Start through `tools/task.sh implement <ID>` or `start <ID>`. It checks
    that every unit in `depends_on` is `Done`, that every decision in
    `needs_decisions` is `Accepted`, and that no more than two units are in
-   flight. If it refuses, stop.
+   flight. For formal checks establish current origin/main from the trusted
+   repository before invoking the approved checker. The checker reads the
+   local tracking ref. The trusted dispatcher refreshes it first. An
+   offline result alone cannot authorise a start. If it refuses, stop.
 2. Write the acceptance tests first, from the unit file. Code follows
    `CODING_STANDARD.md`; public declarations and documents follow
    `DOCUMENTATION_STANDARD.md`.
 3. Change only the paths in `paths`; `python3 tools/check_scope.py <ID>`
-   checks it. If the unit cannot be done inside them, stop and say which
+   checks it in the approved worker. On the host use the trusted dispatcher
+   and the base specification. If the unit cannot be done inside them, stop and say which
    path is missing.
-4. Run every command under Acceptance tests and keep the output.
-5. Do not commit, push, merge or tag. The lead commits after reading the
-   report. In an autonomous run (section 12) the autopilot commits and
-   pushes for you; you still do not.
-6. Set `status: In review` in the unit file, then run
-   `python3 tools/check_tasks.py --write-index`.
+4. Run every command under Acceptance tests and keep the output. Code of
+   the change (builds, tests, scripts, changed tools) runs only through
+   trusted hosted CI or an independently approved disposable worker,
+   including the launcher and all transitive helpers (ADR 0015 B).
+   Commands below assume an approved execution environment. On the GPU
+   host inspect candidates only as data using system Git. Log the actual
+   tested commit, any integration base/head and the worker identity.
+5. A technical question the unit leaves open is decided by evidence and
+   recorded (ADR 0015): in the unit's own files if it is minor, as a
+   `Proposed` record for review if it is material. Stop only for a
+   matter the lead owns, and say what is decided and what the lead must
+   do.
+6. Do not commit, push, merge or tag unless a lead mandate or an
+   autonomous run (section 12) covers it. Never bypass a permission
+   control; if one refuses, report the command the lead must run.
+7. Set `status: In review` in the unit file, then regenerate the index in the approved worker or update the row
+   as data. Do not execute a working-tree helper on the host.
 
 ## 6. Report
 
@@ -108,8 +133,11 @@ NOT DONE
 CHANGED PATHS
 - <path>
 
-QUESTIONS FOR THE LEAD
-- <decisions you did not take>
+DECISIONS
+- <technical decision taken, its evidence and where it is recorded>
+
+FOR THE LEAD
+- <only authorisations or permissions the lead must give, each with the command>
 ```
 
 `complete` means every acceptance test passed as written. If a test was not
@@ -131,8 +159,12 @@ The verifier reads the unit file first and the diff second, and checks:
    code; and the change follows `CODING_STANDARD.md` and
    `DOCUMENTATION_STANDARD.md`.
 6. Nothing outside the unit's scope was added.
+7. Every material technical decision in the change is recorded with its
+   evidence (section 9), and every test that ran the change's code ran
+   in an approved independent worker.
 
-Codex reviews a clean committed head before editing. End the read-only
+Codex reviews a clean committed head before editing. It runs the
+change's code only in the approved worker and lists every unrun test. End the read-only
 report with `VERDICT: accept` or `VERDICT: return`.
 
 **Review reports.** A verdict exists only as a saved report bound to
@@ -143,7 +175,8 @@ verification actually performed, Critical, Important and Optional
 findings, unverified items and the verdict.
 
 - *Local handoff.* `tools/task.sh review <ID>` reviews the committed
-  head against its merge base with `origin/main`, runs
+  head against the freshly fetched `origin/main` (which must be its
+  ancestor), runs
   `codex exec --sandbox read-only --cd <workspace> --output-last-message <file>`,
   adds the header above and saves the report as
   `../imce-reports/<ID>-<short head>-review.md` (`IMCE_REPORTS` changes
@@ -182,7 +215,8 @@ substantive Codex changes there, including their interaction with the
 original implementation. Identify which changes each reviewer covers.
 CI must pass for that head. Record the actual tested SHA and, for a CI
 merge candidate, its base and head. A changed base invalidates evidence
-that depended on the earlier integration. Only the lead approves.
+that depended on the earlier integration. Only the lead merges. Apply GETTING_STARTED step 6, including a trusted
+base-side scope check and actual publication and merge approvals.
 
 ## 8. Recording
 
@@ -204,9 +238,20 @@ pull request. The lead merges it; `Done` takes effect with that merge.
 ## 9. Decision records
 
 Any change to the decisions, the scope, the layer rules, a contract schema,
-the dependency list or the port map needs a record in `docs/decisions/`. An
-assistant drafts it with status `Proposed` and stops. Only the lead sets
-`Accepted`.
+the dependency list or the port map needs a record in `docs/decisions/`,
+with problem, alternatives, evidence, decision, rationale, independent
+review, and risks and verification status (`0000-template.md`).
+
+- A technical record (ADR 0015, Part A): Claude proposes it, Codex reviews
+  it in a saved report on the pull request. The ADR starts Proposed, requests adoption
+  with `Accepted on merge`, and is effective only on trusted main after
+  independent ACCEPT, authorised publication and lead merge.
+  Disagreements are settled by proof, independent experiment, minimal
+  prototype or an explicit acceptance criterion. Without enough evidence,
+  run a minimal experiment, choose a conservative reversible option, or
+  defer the affected unit and continue with independent work.
+- A record on a matter the lead owns is drafted `Proposed`; it waits for
+  the lead.
 
 ## 10. Reference repositories
 
@@ -227,6 +272,7 @@ against. `tools/fetch-refs.sh` clones them next to this repository, in
 | `tools/task.sh` | Runs the current unit commands; `status` shows progress. See `docs/GETTING_STARTED.md`. |
 | `tools/check_tasks.py` | Validates unit files, the index and the instruction files; `--write-index` regenerates the index |
 | `tools/check_scope.py <ID>` | Checks that the change stays inside the unit's `paths` |
+| `tools/isolated.sh --commit FULL_SHA -- COMMAND` | Prototype for an independently approved worker. The external T10 suite verifies its limits. |
 | `.claude/skills/` | `/unit-implement <ID>`, `/unit-record <ID>`, `/unit-status` and `/autopilot` inside a Claude Code session |
 | `.claude/settings.json` | The model and the permission rules. Units run in auto mode, without questions. `git merge`, `gh pr merge`, `git tag`, `git rebase`, force pushes and a bare `git commit` are denied. |
 

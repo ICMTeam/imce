@@ -14,8 +14,9 @@
   predictor is a required research delivery (`docs/PLAN.md` section 3).
 - Mathematical admissibility and realised error assessment stay
   authoritative (PLAN rules R8, R12).
-- No model provider or model is chosen. Choosing one has licence,
-  privacy and cost consequences that belong to the lead.
+- No model provider or model is chosen. The choice is technical
+  (ADR 0015); its spending, account and data terms need the lead's
+  approval.
 
 ## Decision (proposed)
 
@@ -52,7 +53,7 @@
 7. **Bounded loop.** Limits on tool rounds, tokens, waiting time and
    cost. One retry on invalid output, then a clear error.
 8. **Data boundary.** Send only fields on a per-tool allow-list that
-   A1.1 fixes and the lead reviews: identifiers of models and methods,
+   A1.1 fixes and Codex reviews: identifiers of models and methods,
    field names, units, validation messages and record summary fields.
    Parameter values, initial and boundary data and free text from the
    user are sensitive by default: they are sent only for a request the
@@ -73,10 +74,29 @@
 
 ## Conditions for acceptance
 
-- The lead reviews the data boundary of item 8. The provider is not a
-  condition of this record (item 2).
-- The lead sets the production threshold for a learned predictor
-  (decision D10).
+- Decided under ADR 0015 in M0.1: Claude proposes it, and Codex's
+  independent review verifies the data boundary of item 8 against the
+  security constraints. The provider is not a condition of this record
+  (item 2).
+- M0.1 reviews the proposed interfaces, read-only tools, user control,
+  data categories, offline fallback and the separation between a
+  prediction and realised error assessment. A1.1 specifies and tests the
+  detailed allow-list. The independently reviewed architecture takes
+  effect through the authorised merge. A1 implementation and the PC1
+  checks below follow that decision.
+
+## Learned predictor evaluation and production
+
+L1 pre-registers the metrics, grouped splits, calibrated rule baseline,
+lead's production margin and fallback before training or access to held-out
+data. Codex independently verifies the registration. L2 evaluates the
+frozen model once on the frozen held-out groups and reports all outcomes,
+including negative results, under the learning-experiment protocol.
+Production use requires independent confirmation of the pre-registered
+margin, no additional false successes, coverage and fallback checks, and
+the lead's separate approval of the L3 release extension. Until then the
+production selector uses the calibrated rule. L1 and L2 supply evidence
+for learning research and production, after PC1 architecture approval.
 
 ## Consequences
 
