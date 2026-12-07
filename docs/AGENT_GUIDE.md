@@ -46,14 +46,18 @@ It stays In review through corrections, CI and lead merge. Claude records
 Done after the evidence checks in section 8. Record any lead-authorised
 role exchange in the unit file.
 
-A unit is **in flight** from its start until a valid Record, including
-failed or paused work: every unit `In progress` or `In review`, and every
-open local unit branch whose unit is not `Done` or `Cut`. A merged but
-unrecorded unit is still in flight. At most two units may be in flight.
-`python3 tools/check_tasks.py --in-flight` lists them by status;
-`tools/task.sh status` lists the union with open branches, and
-`tools/task.sh start` refuses a third. Delete a unit branch after its
-merge.
+A unit is **in flight** from its start until its valid Record is merged
+into `main`, including failed or paused work: every unit `In progress`
+or `In review`, and every open local unit branch whose unit is not
+`Done` or `Cut`. A merged but unrecorded unit is still in flight. So is
+a unit whose Record says `Done` on a local or remote record branch that
+the lead has not merged: `Done` counts only when `origin/main` (or `main`
+without a remote) says so, and a status that `main` already shows as
+started or `Done` counts on an older branch too. At most two units may
+be in flight. `python3 tools/check_tasks.py --in-flight`, `--ready`,
+`--status` and `--can-start` apply this one rule; `tools/task.sh status`
+lists the open branches as well, and `tools/task.sh start` refuses a
+third. Delete a unit branch after its merge.
 
 ## 4. Naming
 
@@ -143,8 +147,13 @@ findings, unverified items and the verdict.
   `codex exec --sandbox read-only --cd <workspace> --output-last-message <file>`,
   adds the header above and saves the report as
   `../imce-reports/<ID>-<short head>-review.md` (`IMCE_REPORTS` changes
-  the folder). An existing report is never overwritten: a second review
-  of the same head gets `-2`, then `-3`. The folder is outside the
+  the folder). The name is reserved by creating the file exclusively
+  before Codex runs, so an existing report is never overwritten, even by
+  an overlapping review: a second review of the same head gets `-2`,
+  then `-3`. The report is valid only if it holds exactly one verdict
+  line and its last non-blank line is `VERDICT: accept` or
+  `VERDICT: return`; otherwise `review` fails and the report stays as
+  the record of a failed attempt. The folder is outside the
   repository and shared by every workspace, so the next assistant reads
   the report from there. Write a Claude review to the same folder as
   `<ID>-<short head>-claude-review.md`, with the same header.
@@ -232,7 +241,9 @@ ADR 0008 governs the current runner. ADR 0010 sets its rollout conditions. The l
 
 **Paused.** No unattended autopilot run starts until S4.1 has brought
 the autopilot and unit-record skills to the seven steps of PLAN 9.1 and
-the lead has accepted a watched run (PLAN 9.2).
+the lead has accepted a watched run (PLAN 9.2). That watched run is the
+replacement T9′ of S4.2, once the lead has approved it; S4.2 is recorded
+only with its evidence (`docs/tasks/README.md`, Order of work).
 
 Until S4.3 and S4.4 are both verified (ADR 0010), the lead supervises
 publication, checks each review and CI revision, and arranges the
@@ -263,8 +274,13 @@ working trees of one clone:
   own.
 - Before switching branches, starting a unit or removing a working
   tree, run `tools/task.sh workspace [DIR]`. It refuses (exit 1) if the
-  tree has uncommitted or untracked changes or if its branch has commits
-  that are not pushed. `start` and `record` run the same check. Then
+  tree has uncommitted or untracked changes, if its branch has commits
+  that are not pushed, or if a detached HEAD is on no remote branch.
+  `start` runs the same check before it leaves a branch. `record` runs it
+  at every entry, also when it is already on the record branch, and
+  again after creating or switching to that branch, before it starts an
+  assistant: a dirty or unpublished record branch is committed with
+  `tools/task.sh commit <ID>` and pushed first. Then
   confirm that the previous unit's handoff (pushed head, saved report)
   is done, that no other assistant is working in the folder, and that
   the target branch and its SHA are the ones intended. If any check

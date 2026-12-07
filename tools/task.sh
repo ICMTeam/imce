@@ -64,15 +64,15 @@ branch_name() { echo "$(echo "$1" | tr '[:upper:]' '[:lower:]')-$(slug "$1")"; }
 
 current_branch() { git branch --show-current; }
 
-open_branches() { # local unit branches whose unit is not Done or Cut yet
-  local name id status
+open_branches() { # local unit branches whose unit is in flight (Done counts only once merged into main)
+  local name id flying
+  flying="$(in_flight_units)"
   while IFS= read -r name; do
     [[ "$name" =~ ^([a-z][0-9]+\.[0-9]+)- ]] || continue
     id="$(echo "${BASH_REMATCH[1]}" | tr '[:lower:]' '[:upper:]')"
-    [[ -f "docs/tasks/$id.md" ]] || continue
-    status="$(front "$id" status)"
-    [[ "$status" == "Done" || "$status" == "Cut" ]] || echo "$name"
+    grep -qx "$id" <<<"$flying" && echo "$name"
   done < <(git branch --format='%(refname:short)')
+  return 0
 }
 
 in_flight_units() { # unit IDs in flight: by status and by open unit branch (check_tasks.py)
@@ -89,13 +89,28 @@ report_path() { # report_path <ID> <step>
   echo "$(reports_dir)/$1-$2-$(date +%Y%m%d-%H%M%S).md"
 }
 
-review_report_path() { # review_report_path <ID> <head>: <ID>-<short head>-review[-N].md, never reused
+review_report_path() { # review_report_path <ID> <head>: reserve <ID>-<short head>-review[-N].md, never reused
   local dir base n=2 path
   dir="$(reports_dir)"
   base="$dir/$1-$(git rev-parse --short=7 "$2")-review"
   path="$base.md"
-  while [[ -e "$path" ]]; do path="$base-$n.md"; n=$((n + 1)); done
+  # noclobber creates the file with O_EXCL, so two overlapping reviews never get one name.
+  until (set -o noclobber; : > "$path") 2>/dev/null; do
+    [[ -e "$path" ]] || die "cannot create a report in $dir"
+    path="$base-$n.md"; n=$((n + 1))
+  done
   echo "$path"
+}
+
+report_verdict() { # report_verdict <report>: print its verdict, or fail unless it ends with exactly one
+  local report="$1" count last
+  count="$(grep -cE '^[[:space:]>*_#-]*VERDICT[[:space:]]*:' "$report" || true)"
+  [[ "$count" != "0" ]] || die "no VERDICT line in $report"
+  [[ "$count" == "1" ]] || die "$count VERDICT lines in $report; a report has exactly one"
+  last="$(grep -v '^[[:space:]]*$' "$report" | tail -n 1 | sed 's/[[:space:]]*$//')"
+  [[ "$last" =~ ^VERDICT:\ (accept|return)$ ]] \
+    || die "the last line of $report is not its verdict; it must be \"VERDICT: accept\" or \"VERDICT: return\""
+  echo "$last"
 }
 
 workspace_problems() { # workspace_problems [DIR]: one line per reason it is unsafe to switch or remove
@@ -105,7 +120,12 @@ workspace_problems() { # workspace_problems [DIR]: one line per reason it is uns
     echo "uncommitted or untracked changes in $dir"
   fi
   branch="$(git -C "$dir" branch --show-current)"
-  [[ -n "$branch" ]] || return 0  # detached HEAD: nothing of its own to lose once clean
+  if [[ -z "$branch" ]]; then  # detached HEAD: safe only if a remote branch already holds it
+    if [[ -z "$(git -C "$dir" for-each-ref --contains HEAD --count=1 refs/remotes)" ]]; then
+      echo "detached HEAD at $(git -C "$dir" rev-parse --short HEAD) is not on any remote branch"
+    fi
+    return 0
+  fi
   upstream="$(git -C "$dir" rev-parse --abbrev-ref --symbolic-full-name '@{upstream}' 2>/dev/null || true)"
   if [[ -n "$upstream" ]]; then
     ahead="$(git -C "$dir" rev-list --count "$upstream..HEAD")"
@@ -119,14 +139,18 @@ workspace_problems() { # workspace_problems [DIR]: one line per reason it is uns
   fi
 }
 
-require_safe_switch() { # require_safe_switch <target branch>: refuse to leave unsafe work behind
-  local target="$1" problems
-  [[ "$(current_branch)" == "$target" ]] && return 0
+require_safe_workspace() { # require_safe_workspace <what>: refuse on uncommitted or unpublished work
+  local problems
   problems="$(workspace_problems)"
   if [[ -n "$problems" ]]; then
     echo "$problems" | sed 's/^/task.sh: /' >&2
-    die "the workspace is not safe to switch to $target; commit, push or hand over first"
+    die "the workspace is not safe $1; commit, push or hand over first"
   fi
+}
+
+require_safe_switch() { # require_safe_switch <target branch>: refuse to leave unsafe work behind
+  [[ "$(current_branch)" == "$1" ]] && return 0
+  require_safe_workspace "to switch to $1"
 }
 
 implement_prompt() {
@@ -183,7 +207,7 @@ PROMPT
 record_prompt() {
   local id="$1"
   cat <<PROMPT
-You are recording IMCE work unit $id (PLAN.md section 9.1, step 5). The lead has merged it.
+You are recording IMCE work unit $id (PLAN.md section 9.1, step 7). The lead has merged it.
 
 1. Read AGENTS.md or CLAUDE.md, docs/AGENT_GUIDE.md section 8, and docs/tasks/$id.md.
 2. Find the merged commit of $id: git log --oneline --grep "^$id:" origin/main
@@ -309,16 +333,19 @@ self_test() { # throw-away repositories with stand-ins for codex and gh on PATH
 # Stand-in: read the prompt, write a report to the --output-last-message file.
 out=""; while [[ $# -gt 0 ]]; do [[ "$1" == "--output-last-message" ]] && out="$2"; shift; done
 prompt="$(cat)"
-printf 'Scope: %s\n\n%s\n' "$(grep -c '' <<<"$prompt") prompt lines" "${CODEX_STANDIN_VERDICT-VERDICT: accept}" > "$out"
+sleep "${CODEX_STANDIN_SLEEP:-0}"
+printf 'Scope: %s\n\n%b\n' "$(grep -c '' <<<"$prompt") prompt lines" "${CODEX_STANDIN_VERDICT-VERDICT: accept}" > "$out"
 STANDIN
   printf '#!/usr/bin/env bash\nexit 1\n' > "$tmp/bin/gh"
-  printf '#!/usr/bin/env bash\necho "claude stand-in"\n' > "$tmp/bin/claude"
+  # Stand-in for claude: count the sessions it was asked to start.
+  printf '#!/usr/bin/env bash\necho call >> "%s"\necho "claude stand-in"\n' "$tmp/claude.calls" > "$tmp/bin/claude"
   chmod +x "$tmp/bin/codex" "$tmp/bin/gh" "$tmp/bin/claude"
   git init -q --bare -b main "$tmp/origin.git"
   git init -q -b main "$tmp/ws"
   git -C "$root" ls-files -z | (cd "$root" && xargs -0 cp --parents -t "$tmp/ws")
   cp "$root/tools/task.sh" "$root/tools/check_tasks.py" "$tmp/ws/tools/"
-  local g=(git -C "$tmp/ws" -c user.name=t -c user.email=t@example.invalid)
+  git -C "$tmp/ws" config user.name t && git -C "$tmp/ws" config user.email t@example.invalid
+  local g=(git -C "$tmp/ws")
   "${g[@]}" add -A && "${g[@]}" commit -q -m "base"
   "${g[@]}" remote add origin "$tmp/origin.git" && "${g[@]}" push -q -u origin main
   local t=(env PATH="$tmp/bin:$PATH" IMCE_REPORTS="$tmp/reports" "$tmp/ws/tools/task.sh")
@@ -348,6 +375,89 @@ STANDIN
     bash -c "cd '$tmp/ws' && git switch -q main && '$tmp/ws/tools/task.sh' autopilot 1"
   check "commit on main is refused" 2 "never commit on main" \
     bash -c "cd '$tmp/ws' && git switch -q main && echo y >> README.md && '$tmp/ws/tools/task.sh' commit S0.2 x"
+  "${g[@]}" restore README.md
+
+  # A report ends with exactly one verdict (AGENT_GUIDE section 7).
+  check "an earlier verdict before an unfinished ending fails" 2 "is not its verdict" \
+    env CODEX_STANDIN_VERDICT='VERDICT: accept\n\nCurrent review incomplete.' "${t[@]}" review S0.2
+  check "two verdicts fail" 2 "2 VERDICT lines" \
+    env CODEX_STANDIN_VERDICT='VERDICT: accept\nVERDICT: return' "${t[@]}" review S0.2
+  check "an invalid verdict fails" 2 "is not its verdict" \
+    env CODEX_STANDIN_VERDICT='VERDICT: maybe' "${t[@]}" review S0.2
+  check "a final verdict followed by blank lines passes" 0 "VERDICT: return" \
+    env CODEX_STANDIN_VERDICT='VERDICT: return\n\n' "${t[@]}" review S0.2
+
+  # Two reviews of one head that overlap keep two reports.
+  local before after s1=0 s2=0 p1 p2
+  short="$("${g[@]}" rev-parse --short=7 HEAD)"
+  before="$(find "$tmp/reports" -name "S0.2-$short-review*.md" | wc -l)"
+  env CODEX_STANDIN_SLEEP=1 "${t[@]}" review S0.2 > "$tmp/review-1.out" 2>&1 & p1=$!
+  env CODEX_STANDIN_SLEEP=1 "${t[@]}" review S0.2 > "$tmp/review-2.out" 2>&1 & p2=$!
+  wait "$p1" || s1=$?
+  wait "$p2" || s2=$?
+  after="$(find "$tmp/reports" -name "S0.2-$short-review*.md" | wc -l)"
+  check "overlapping reviews both succeed" 0 "" test "$s1$s2" = 00
+  check "overlapping reviews keep both reports" 0 "" test "$after" -eq $((before + 2))
+
+  # The Record lifecycle through the dispatcher. The Records of S0.1 and S1.1
+  # are merged, so S0.2 and S4.2 remain in flight.
+  calls() { cat "$tmp/claude.calls" 2>/dev/null | wc -l; }
+  local id
+  mkdir -p "$tmp/ws/docs/evidence"
+  for id in S0.1 S1.1; do
+    sed -i 's/^status: .*/status: Done/' "$tmp/ws/docs/tasks/$id.md"
+    echo "# $id evidence" > "$tmp/ws/docs/evidence/$id.md"
+  done
+  (cd "$tmp/ws" && python3 tools/check_tasks.py --write-index >/dev/null)
+  "${g[@]}" add -A && "${g[@]}" commit -q -m "S0.1, S1.1: records" && "${g[@]}" push -q origin main
+  check "the record prompt names step 7" 0 "step 7" "${t[@]}" prompt record S0.2
+  check "record starts from a clean main" 0 "claude stand-in" "${t[@]}" record S0.2
+  check "record is on its record branch" 0 "s0.2-record" "${g[@]}" branch --show-current
+  echo "draft" >> "$tmp/ws/docs/tasks/S0.2.md"
+  check "record refuses a dirty record branch" 2 "uncommitted" "${t[@]}" record S0.2
+  "${g[@]}" commit -q -am "S0.2: record draft"
+  check "record refuses an unpushed record branch" 2 "not pushed" "${t[@]}" record S0.2
+  check "no assistant starts on an unsafe record branch" 0 "" test "$(calls)" -eq 1
+  "${g[@]}" push -q -u origin s0.2-record
+  check "record resumes on a clean published record branch" 0 "claude stand-in" "${t[@]}" record S0.2
+  check "the resumed record starts the assistant" 0 "" test "$(calls)" -eq 2
+
+  # A record commit takes only the record files; main takes none.
+  sed -i 's/^status: .*/status: Done/' "$tmp/ws/docs/tasks/S0.2.md"
+  echo "# S0.2 evidence" > "$tmp/ws/docs/evidence/S0.2.md"
+  (cd "$tmp/ws" && python3 tools/check_tasks.py --write-index >/dev/null)
+  echo "extra" > "$tmp/ws/tools/extra.txt"
+  check "a record commit refuses another file" 2 "OUT OF SCOPE for a record: tools/extra.txt" \
+    "${t[@]}" commit S0.2
+  rm "$tmp/ws/tools/extra.txt"
+  check "a record commit takes the record files" 0 "S0.2: record" "${t[@]}" commit S0.2
+  "${g[@]}" push -q
+
+  # The Record is published but not merged: S0.2 still holds its slot.
+  check "a pending Record keeps its unit in flight" 0 "S0.2" \
+    bash -c "cd '$tmp/ws' && python3 tools/check_tasks.py --in-flight"
+  check "status shows the pending Record" 0 "S0.2  Done, Record not merged" "${t[@]}" status
+  check "ready lists nothing while the Record is pending" 0 "" \
+    bash -c "cd '$tmp/ws' && ! python3 tools/check_tasks.py --ready | grep -q '^S1.3 '"
+  check "start refuses a third unit while the Record is pending" 2 "already in flight (S0.2, S4.2)" \
+    "${t[@]}" start S1.3
+  "${g[@]}" switch -q --detach origin/s0.2-record
+  check "a checkout of the remote Record branch keeps the unit in flight" 0 "S0.2" \
+    bash -c "cd '$tmp/ws' && python3 tools/check_tasks.py --in-flight"
+
+  # The lead merges the Record: the slot is released.
+  "${g[@]}" push -q origin refs/remotes/origin/s0.2-record:refs/heads/main
+  "${g[@]}" fetch -q origin && "${g[@]}" switch -q main && "${g[@]}" merge -q --ff-only origin/main
+  check "the merged Record releases the slot" 0 "" \
+    bash -c "cd '$tmp/ws' && python3 tools/check_tasks.py --can-start S1.3"
+  check "start admits the next unit after the merge" 0 "You are the implementer" "${t[@]}" start S1.3
+
+  # A detached HEAD is safe only if a remote branch contains it.
+  "${g[@]}" switch -q --detach origin/main
+  check "a published detached HEAD is safe" 0 "safe to switch" "${t[@]}" workspace
+  "${g[@]}" commit -q --allow-empty -m "detached work"
+  check "an unpublished detached HEAD is not safe" 1 "not on any remote branch" "${t[@]}" workspace
+
   [[ "$failures" == 0 ]] && echo "self-test passed" || { echo "self-test FAILED"; return 1; }
 }
 
@@ -418,8 +528,9 @@ case "$command" in
     pr="$(gh pr view --json number --jq .number 2>/dev/null || true)"
     report="$(review_report_path "$id" "$head")"
     body="$(mktemp)"
+    codex_status=0
     { review_prompt "$id" "$base" "$head" "$previous"; scope_note "$id"; note; } \
-      | codex exec --sandbox read-only --cd "$root" --output-last-message "$body" "$@" -
+      | codex exec --sandbox read-only --cd "$root" --output-last-message "$body" "$@" - || codex_status=$?
     {
       echo "# Review of $id at ${head:0:7}"
       echo
@@ -438,9 +549,8 @@ case "$command" in
     } > "$report"
     rm -f "$body"
     echo "task.sh: report saved to $report" >&2
-    verdict="$(grep -E '^VERDICT: (accept|return)$' "$report" | tail -n 1 || true)"
-    [[ -n "$verdict" ]] || die "no VERDICT line in $report"
-    echo "$verdict"
+    [[ "$codex_status" == 0 ]] || die "codex exited with $codex_status; $report has no valid review"
+    report_verdict "$report"
     ;;
   autopilot)
     limit="no fixed number of"
@@ -460,15 +570,18 @@ case "$command" in
     id="$1"; shift
     unit_file "$id"
     # A record is its own pull request from a branch at the fetched main (ADR 0010).
+    # The workspace check applies at every entry, on the record branch too
+    # (AGENT_GUIDE section 13): no assistant starts on unsafe work.
     branch="$(record_branch "$id")"
+    require_safe_workspace "to record $id on $(current_branch || true)"
     if [[ "$(current_branch)" != "$branch" ]]; then
-      require_safe_switch "$branch"
       if git show-ref --verify --quiet "refs/heads/$branch"; then
         git switch "$branch" >&2
       else
         git fetch -q origin main || die "cannot fetch origin main"
-        git switch -c "$branch" origin/main >&2
+        git switch --no-track -c "$branch" origin/main >&2
       fi
+      require_safe_workspace "to record $id on $branch"
     fi
     run_claude "$(record_prompt "$id"; note)" "$@"
     ;;

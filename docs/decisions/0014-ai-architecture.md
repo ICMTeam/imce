@@ -32,7 +32,8 @@
    output and tool calls. The first version has a test double and one
    real adapter. This record chooses no provider. A separate later
    record names the provider or local model, its licence and data terms
-   and a cost cap. It blocks only the real adapter and the real
+   and a cost cap; it is the only owner of that choice. S1.2 (ADR 0003)
+   only lists the licence and data-terms questions for it. It blocks only the real adapter and the real
    demonstration; the protocol, the tools and the panel are accepted
    against the test double.
 3. **Structured outputs.** The assistant produces a problem-specification

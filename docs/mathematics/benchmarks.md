@@ -244,14 +244,46 @@ factored form
 $A=e^{\mu t}\bigl(\cosh st-\mu t\,\tfrac{\sinh st}{st}\bigr)$,
 with $\mu=-1/(2\varepsilon^2)$ and
 $s^2=(1-4\pi\varepsilon)(1+4\pi\varepsilon)/(4\varepsilon^4)$
-(cosine and sine for $s^2<0$), gave $5.6\times10^{-16}$ in both. S7.4
-uses the factored form. A plain Taylor scaling-and-squaring matrix
-exponential in double precision stayed within $10^{-12}$. Exactly at
-the critical value the two-root form is 0/0. Do
-not choose that value, and set the S7.4 cross-check tolerance from a
-high-precision reference rather than from either double-precision form. Check the initial data
-and the limit $A(t)\to\exp(-4\pi^2t)$. Use the kinetic oracle at every
-finite scale. Retain the separate fixed-grid diffusion-limit test.
+(cosine and sine for $s^2<0$), gave $5.6\times10^{-16}$ in both. It
+fails towards the diffusion limit: at ε = 0.004 and $t=1/32$,
+$st=975.328$ and binary64 `cosh` overflows, although $A$ is finite.
+
+**Evaluator.** S7.4 evaluates $A$ in binary64 in three regimes, with
+$\omega=2\pi/\varepsilon$, $\mu$ and $s^2$ as above (the factored $s^2$
+avoids cancellation near critical damping):
+
+| Regime | Formula | Why it is stable |
+|---|---|---|
+| $s^2<0$, $\sigma=\sqrt{-s^2}$ | $A=e^{\mu t}\bigl(\cos\sigma t-\mu t\,\operatorname{sinc}(\sigma t)\bigr)$ | Bounded terms |
+| $s^2\ge0$, $st\le1$ | $A=e^{\mu t}\bigl(\cosh st-\mu t\,\operatorname{sinhc}(st)\bigr)$ | $-\mu t>0$: a sum of positive terms; no overflow for $st\le1$ |
+| $s^2\ge0$, $st>1$ | $\lambda_2=\mu-s$, $\lambda_1=\omega^2/\lambda_2$, $A=\bigl(-\lambda_2e^{\lambda_1t}+\lambda_1e^{\lambda_2t}\bigr)/(2s)$ | Both exponents are $\le0$; $\lambda_1=\mu+s$ comes from $\lambda_1\lambda_2=\omega^2$ without cancellation; the second term is at most $e^{-2}$ of the first |
+
+Here $\operatorname{sinc}x=\sin x/x$ and $\operatorname{sinhc}x=\sinh x/x$,
+each by its Taylor series $1\mp x^2/6+x^4/120\mp\dots$ for $|x|<10^{-3}$.
+At $s=0$ the second row gives the critical solution $e^{\mu t}(1-\mu t)$.
+Checked in S0.2 against an 80-digit scaling-and-squaring matrix
+exponential (Python `decimal`) at $t=1/32$, for each binary64 ε:
+
+| ε | Regime | $st$ (or $\sigma t$) | $A(1/32)/4$ | Largest relative error of $A$ |
+|---|---|---:|---:|---:|
+| 1, 0.1 | oscillatory | 0.196, 1.189 | 0.2452459380, 0.08342433618 | $3.0\times10^{-16}$ |
+| 0.01 | overdamped, scaled | 155.011 | 0.07273613736 | $1.9\times10^{-16}$ |
+| 0.004 | overdamped, scaled | 975.328 | 0.07279248799 | $1.1\times10^{-16}$ |
+| 0.001 | overdamped, scaled | 15623.8 | 0.07280256162 | $1.2\times10^{-16}$ |
+| $(1\pm10^{-k})/(4\pi)$, k = 3…9 | both sides of critical | $1.1\times10^{-1}$ to $1.1\times10^{-4}$ | 0.07349036 to 0.07353619 | $5.3\times10^{-16}$ |
+| 241 values, $10^{-3}\le\varepsilon\le1$, and 101 around $st=1$ | all | — | — | $8.8\times10^{-16}$ |
+
+At $st=1$ ($\varepsilon\approx0.074413$) the two overdamped rows differ by at most $1.2\times10^{-15}$ relative.
+
+The limit value is $e^{-4\pi^2/32}/4=0.07280323330$. A plain Taylor
+scaling-and-squaring matrix exponential in double precision stayed
+within $10^{-12}$ in the near-critical checks. Set the S7.4 cross-check
+tolerance from a high-precision reference rather than from either
+double-precision form. Exactly at $\varepsilon=1/(4\pi)$ the two-root
+form is 0/0; the evaluator above is finite there, but do not use that
+value as a test point. Check the initial data and the limit
+$A(t)\to\exp(-4\pi^2t)$. Use the kinetic oracle at every finite scale.
+Retain the separate fixed-grid diffusion-limit test.
 
 S7.1 sets the reference scales below for the S7.4 export. At M3 specify
 the K5/K7 units and freeze the sweep (include

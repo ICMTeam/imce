@@ -53,6 +53,13 @@ unit-record skill. This extends the paths of S0.2 by `AGENTS.md`,
 It grants no general change to the trusted-baseline rules. Codex
 reviews the final head; the lead approves and merges.
 
+On 7 December 2026, after Codex returned head `6c95155`, the lead
+authorised a final targeted correction of that review's six Critical,
+four Important and two Optional findings on the same branch and PR #4,
+without reopening the architecture (S0.2, Specification items 11–15).
+Publication follows the lead's process; the next review covers the
+findings, the correction delta and the interfaces it touches.
+
 ## Week 1
 
 ### S2.1 Create the repository (lead)
@@ -74,7 +81,9 @@ git commit -am "S1.1: accept ADR 0002" && git push
 
 ### S1.2 Third-party libraries
 
-Afterwards edit `docs/decisions/0003-*.md` and `docs/dependencies.json`, set
+Starts only after you have accepted ADR 0012 (PLAN 4.3). Its prototype
+builds of the portable-layer candidates run in the S0.3 isolated build
+environment, never on the GPU host. Afterwards edit `docs/decisions/0003-*.md` and `docs/dependencies.json`, set
 the record `Accepted`, and commit as `S1.2: accept ADR 0003`.
 
 ### S1.3 MdeCpp licence and provenance
@@ -148,10 +157,15 @@ self-hosted runner is registered (PLAN 9.4).
 ### S0.3 Verify the hybrid execution compile model
 
 Before it starts, fill in its Lead inputs: the compile-only method, the
-location of the prototype sources and whether you will run T4. The
-implementer builds on the GPU host but does not run on the device. If
-you run T4, use `<full-sha>` of the reviewed head and attach the log.
-Afterwards decide ADR 0012.
+location of the prototype sources, whether you will run T4, and the
+isolated build environment (item 4). The implementer configures, builds
+and runs the CPU binary only in that environment, never on the GPU host,
+and does not run on the device (S0.3, host rule). Prepare the
+environment before the unit starts: it gets a copy of the committed
+tree, no GPU, no network and none of your credentials. If you name none,
+you run T1 and T2 yourself on the reviewed head. If you run T4, use
+`<full-sha>` of the reviewed head and attach the log. Afterwards decide
+ADR 0012.
 
 ### S4.1 Agent workflow hardening
 

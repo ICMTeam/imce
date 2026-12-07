@@ -86,9 +86,11 @@ third-party dependency.
 - S0.3 compiles prototype B's translation-unit layout with the ADR 0002
   toolchain (CUDA 13.3, GCC 15) in a CUDA build and in a CPU-only build,
   and reports the commands and outputs. It need not run on the GPU.
-  S0.3 starts only after the lead has set its compile-only method and
-  the location of its prototype sources; any device run is the lead's,
-  on the reviewed head SHA (PLAN 4.3; S0.3, Lead inputs).
+  S0.3 starts only after the lead has set its compile-only method, the
+  location of its prototype sources and the isolated build environment
+  in which its unreviewed code is configured, built and run on CPU; any
+  build or run on the GPU host is the lead's, on the reviewed head SHA
+  (PLAN 4.3; S0.3, host rule and Lead inputs).
 - The lead reviews the rule text in item 1–3 and the gate table.
 
 ## Consequences
@@ -102,6 +104,7 @@ When accepted, in one documentation PR:
 | PLAN 10 | Replace "every kernel and solver" parity with item 6 |
 
 Already specified against this record, and blocked on it:
+S1.2 (the portable-layer comparison builds prototype B with CUDA),
 S3.1 (kernels may enable the device language in a CUDA build), S3.2
 (rule A3 forbids vendor headers, vendor API calls and launch syntax
 outside `foundation/`), S3.4 and F3.

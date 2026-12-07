@@ -41,7 +41,7 @@ Set your git identity once, if you have not:
    `Done`. To try it without GitHub first, add `--local`.
 
 Afterwards `ICMTeam/imce` exists, the policy workflow has run once, and
-`tools/task.sh status` shows S1.1, S1.2, S1.3 and S2.2 under "Can start now".
+`tools/task.sh status` lists under "Can start now" the units whose prerequisites are met.
 
 ## 3. Read the state
 
@@ -52,7 +52,7 @@ tools/task.sh status
 | Part of the output | Meaning |
 |---|---|
 | Table | Per package: units done, planned days done, the status the units imply, and the Status written in PLAN.md |
-| In flight | Units started and not yet validly recorded, by status or open branch. At most two (PLAN.md 9.2). |
+| In flight | Units started whose valid Record is not yet merged into `main`, by status or open branch; `Done, Record not merged` marks a Record waiting for your merge. At most two (PLAN.md 9.2). |
 | Can start now | Dependencies are `Done` and the decisions they need are `Accepted` |
 | Waiting | Each unit that cannot start, with the reason |
 | Out of step | A package whose Status in PLAN.md disagrees with its units |
@@ -213,8 +213,11 @@ Claude records the verified head, merge commit, test revisions and CI
 URLs in the evidence template and updates status. `tools/task.sh record
 <ID>` creates the branch `<id>-record` from the fetched `origin/main` in
 the development workspace; `tools/task.sh commit <ID>` commits the
-record there. Push the branch and open the record pull request; you
-check the exact evidence and record diff, then merge. Until S4.3 and
+record there. `record` refuses, and starts no session, if the workspace
+has uncommitted or unpushed work, also on the record branch itself.
+Push the branch and open the record pull request; you check the exact
+evidence and record diff, then merge. The unit holds its slot until
+that merge. Until S4.3 and
 S4.4 are verified you supervise every publication (ADR 0010).
 
 ### After a unit that drafts a decision
@@ -273,8 +276,11 @@ its `implementer` to `lead`.
 
 The first run is the watched run of PLAN 9.2, `tools/task.sh autopilot 1`,
 after S4.1. S4.2 T9 names S1.2 for it, which cannot work: S4.1 comes
-after S1.2. That run counts for T9 only if you record the deviation at
-S4.2's Record (`docs/tasks/README.md`, Order of work).
+after S1.2. S4.2 therefore proposes a replacement, T9′: once S4.1 is
+`Done`, you name a ready unit and the `main` SHA and watch the run.
+T9′ applies only after you approve it in S4.2's Lead inputs. S4.2 stays
+`In review` and holds one slot until that run has evidence, and is
+recorded only then (`docs/tasks/README.md`, Order of work).
 
 ## 7. Workspaces
 
@@ -297,7 +303,7 @@ Claude and Codex use `imce-dev` one after the other. Before switching
 it to another unit, check that nothing would be left behind:
 
 ```bash
-tools/task.sh workspace        # exit 1: uncommitted changes or unpushed commits
+tools/task.sh workspace        # exit 1: uncommitted changes, unpushed commits, or a detached HEAD on no remote branch
 ```
 
 For two units at once, the second runs in the same workspace after the
@@ -347,7 +353,7 @@ or `git clean`.
 | `tools/task.sh review <ID>` | Codex verifies the committed head, read-only; saves the report in `../imce-reports/` |
 | `tools/task.sh record <ID>` | After the merge: branch `<id>-record` from `origin/main`; Claude writes the evidence record |
 | `tools/task.sh commit <ID>` | On the record branch: commit the record |
-| `tools/task.sh workspace [DIR]` | Exit 0 only if the working tree is clean and its branch is pushed |
+| `tools/task.sh workspace [DIR]` | Exit 0 only if the working tree is clean and its branch, or its detached HEAD, is on the remote |
 | `tools/task.sh self-test` | Built-in tests of task.sh, in throw-away repositories |
 | `tools/task.sh autopilot [N]` | Claude and Codex run units by themselves, up to the pull request |
 | `tools/task.sh start <ID>` | Check and branch only; print the prompt |
@@ -369,7 +375,8 @@ the prompt). Never use the legacy IMCE_FORCE switch. S4.4 removes it.
 Pending S4.3/S4.4 rollout, the lead can review and merge planning changes by
 hand. S4.3/S4.4 add machine enforcement after verification. During P0 use
 lead-observed publication and independently verify the approved spec
-before any record push. S4.2 T9 stays open until its Record.
+before any record push. S4.2 T9 stays open until the watched run of
+its approved replacement T9′ has evidence.
 
 1. Copy `docs/tasks/TEMPLATE.md` to `docs/tasks/<ID>.md`.
 2. Fill the front matter. `depends_on` lists units; `needs_decisions` lists

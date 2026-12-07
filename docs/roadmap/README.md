@@ -23,7 +23,7 @@ verification.
 | Unit(s) | Content | Estimate |
 |---|---|---:|
 | Decisions | ADRs 0011 (accepted), 0012, 0003, 0005, 0013 (lead) | — |
-| Records of S0.1, S1.1, S4.2 | Resolve open findings, then Record | 1.25 |
+| Records of S0.1, S1.1, S0.2; S4.2 after its watched run | Resolve open findings, then Record | 1.25 |
 | S0.2 | This planning baseline | 1.5 |
 | S0.3 | ADR 0012 evidence: prototype B compile model on the real toolchain | 1.5 |
 | S1.2, S1.3 | ADR 0003 with the portable-layer comparison; MdeCpp licence and provenance | 2.5 |
@@ -106,15 +106,18 @@ in W12–W16, each unit only after ADR 0013 (W) or 0014 (A) is accepted:
 N track: decisions D1–D4 → S3.1 → S3.2 → S3.3 → S5 → M0.1 → F3 → F1 →
 I1 → B1 → C1 → K4/K5/R1 → H1.
 
-Within P0 the longest chain is
-S0.3 → S1.2 → S3.1 → S3.2 → S3.3 → S5.1 → S5.2 → S5.3 → M0.1,
-13.5 unit-days. S1.2 reuses the S0.3 prototype layout, S0.3 waits for
-the lead's authorisation, and ADRs 0012 and 0003 must be accepted
-before S3.1. Each of the nine units also needs a review, merge and
-Record in series, so the chain alone fills the 20 weekdays. S7 no longer
-waits for S5 and runs in the second slot. Measure lead turnaround at the
-end of W2. If the chain cannot close by W4, report M0 at risk and
-re-plan with the lead.
+S4.2 holds one slot until its watched run (T9′) has evidence, and that
+run needs S4.1 (task index, Order of work). Until then one slot works,
+so within P0 the longest chain is
+S2.2 → S0.3 → S1.2 → S3.1 → S4.1 → S3.2 → S3.3 → S5.1 → S5.2 → S5.3 →
+M0.1, 15.5 unit-days, with S3.2 as the watched unit. S1.2 reuses the
+S0.3 prototype layout, S0.3 waits for the lead's authorisation, ADR 0012
+must be accepted before S1.2 and ADR 0003 before S3.1. Each of the
+eleven units also needs a review, merge and Record in series, so the
+chain exceeds the 20 weekdays and M0 is at risk from the start. S7 no
+longer waits for S5 and runs in the second slot once S4.2 is recorded.
+Measure lead turnaround at the end of W2 and re-plan the M0 date or
+scope with the lead.
 
 ## 6. Cut order
 
@@ -138,7 +141,7 @@ each gate. A cut to the release baseline needs the lead's approval.
 | # | Decision | Recommendation | Recorded in | Blocks | State |
 |---|---|---|---|---|---|
 | D1 | Mathematical route and release scope | ODE → elliptic → evolution → kinetic, one grey radiation baseline | ADR 0011 | Everything downstream | Accepted, effective on merge of S0.2 |
-| D2 | Execution model and GPU scope | Option C; rule text; gate table; manual GPU verification | ADR 0012 | S0.3 (its authorisation), S3.1, S3.2, S3.4, F3 | Proposed; S0.3 first needs the lead's authorisation of its method and source location |
+| D2 | Execution model and GPU scope | Option C; rule text; gate table; manual GPU verification | ADR 0012 | S0.3 (its authorisation), S1.2, S3.1, S3.2, S3.4, F3 | Proposed; S0.3 first needs the lead's authorisation of its method, source location and isolated build environment |
 | D3 | Third-party dependencies | Choose the portable layer after a prototype; no new dependency for the PC1 web service and page | ADR 0003 | S3.1, F3 | To be drafted in S1.2 |
 | D4 | Contracts | Incremental; evidence semantics, outcomes and cancellation as in error-and-cost.md | ADR 0005 | S5.2, S5.3 | To be drafted in S5.1 |
 | D5 | Module baseline and S0.2 | 27 logical modules and the seven documentation changes | This planning PR | M0.1 | Awaiting merge |
@@ -148,11 +151,14 @@ each gate. A cut to the release baseline needs the lead's approval.
 | D9 | AI scope, provider and data boundary | Assistant in the baseline; learning as research delivery; provider chosen in a separate later record | ADR 0014 before A1; provider record before the real adapter (A1.3) | A and L tracks | Proposed; provider open |
 | D10 | Learning threshold | Pre-registered metrics and improvement margin | `mathematics/learning-experiment.md` | L1 | Open |
 | D11 | Scope and date | Accept the 18 % increase and the cut order, or change date or scope | PLAN 3, 7, 11 | Year plan | Open |
-| D12 | Governance | Record the three units; keep autopilot paused; lead supervision of publication until S4.3 and S4.4 are verified (ADR 0010); the S4.2 T9 deviation (its S1.2 run cannot precede S4.1); unified in-flight and admission rule; fixed workspaces and saved reviews as a reading of ADR 0010, not a new record; whether to upgrade the GitHub plan | Task index; ADR 0010 note | New units | Rules and tools in this PR; records, T9 and the ADR 0010 reading open |
+| D12 | Governance | Record S0.1, S1.1 and S0.2 first and S4.2 after its watched run; keep autopilot paused; lead supervision of publication until S4.3 and S4.4 are verified (ADR 0010); the replacement T9′ of S4.2 (a lead-watched run after S4.1); unified in-flight and admission rule, with a slot held until the Record is merged; no unreviewed code built or run on the GPU host; fixed workspaces and saved reviews as a reading of ADR 0010, not a new record; whether to upgrade the GitHub plan | Task index; S4.2; ADR 0010 note | New units | Rules and tools in this PR; records, the approval of T9′ and the ADR 0010 reading open |
 
-Development is ready when D1–D5 are recorded, S0.1, S1.1 and S4.2 have
-valid Records, this planning PR is merged, and approved S3.1 and S5
-specifications exist in `docs/tasks/`.
+Development is ready when D1–D5 are recorded, this planning PR is
+merged, valid Records of S0.1, S1.1 and S0.2 are merged into `main`, and
+approved S3.1 and S5 specifications exist in `docs/tasks/`. S4.2 is not
+a readiness condition: it stays `In review` in one slot, so development
+starts with one slot, and its Record follows the watched run of T9′
+after S4.1. Both slots are available after that Record.
 
 ## 8. Notes from reconciling the baseline
 

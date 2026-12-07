@@ -1,6 +1,6 @@
 ---
 name: unit-record
-description: Write the evidence record of a merged IMCE work unit (PLAN.md section 9.1, step 5). Use only when the lead asks for it by ID.
+description: Write the evidence record of a merged IMCE work unit (PLAN.md section 9.1, step 7). Use only when the lead asks for it by ID.
 argument-hint: [unit-id]
 disable-model-invocation: true
 ---

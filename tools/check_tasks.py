@@ -37,9 +37,12 @@ OPTIONAL_KEYS = ["needs_decisions", "modules", "hold"]  # modules: tools/check_m
 LAYERS = {"repository", "foundation", "kernels", "solvers", "engine", "external"}
 IMPLEMENTERS = {"claude", "codex", "lead"}
 STATUSES = {"Not started", "In progress", "In review", "Done", "Cut"}
-# A unit is in flight from its start until a valid Record (AGENT_GUIDE section 3):
-# by status, and by an open local unit branch of a unit not Done or Cut.
-IN_FLIGHT = {"In progress", "In review"}
+# A unit is in flight from its start until its valid Record is merged into main
+# (AGENT_GUIDE section 3): by status, and by an open local unit branch of a unit
+# not Done or Cut. Done on an unmerged branch is RECORDING: still in flight.
+RECORDING = "Done, Record not merged"
+IN_FLIGHT = {"In progress", "In review", RECORDING}
+MAIN_REFS = ("refs/remotes/origin/main", "refs/heads/main")
 BRANCH = re.compile(r"^([a-z][0-9]+\.[0-9]+)-")
 MAX_IN_FLIGHT = 2  # PLAN.md section 9.2: two threads at most
 SECTIONS = [
@@ -282,6 +285,58 @@ def blockers(root: Path, unit_id: str, units: dict) -> list[str]:
     return reasons
 
 
+def main_statuses(root: Path, units: dict) -> dict[str, str] | None:
+    """Status of each unit on main (origin/main, else main); None without Git or main.
+
+    Units absent from main map to "Not started".
+    """
+    git = shutil.which("git")
+    if git is None or not (root / ".git").exists():
+        return None
+    for ref in MAIN_REFS:
+        found = subprocess.run([git, "-C", str(root), "rev-parse", "-q", "--verify", ref],
+                               capture_output=True, text=True, check=False)
+        if found.returncode == 0:
+            break
+    else:
+        return None
+    statuses = {}
+    for unit_id in units:
+        shown = subprocess.run(
+            [git, "-C", str(root), "show", f"{ref}:docs/tasks/{unit_id}.md"],
+            capture_output=True, text=True, check=False,
+        )
+        statuses[unit_id] = "Not started"
+        if shown.returncode == 0:
+            status = parse_front_matter(shown.stdout, unit_id, []).get("status")
+            if status in STATUSES:
+                statuses[unit_id] = status
+    return statuses
+
+
+def admission_view(root: Path, units: dict) -> dict:
+    """Units with the status admission uses: what main has recorded, joined with this checkout.
+
+    Done counts only when main says Done, because the lead's merge of the Record
+    releases the slot (AGENT_GUIDE section 8); Done here but not on main is RECORDING.
+    A unit main shows started or Done keeps that status on an older branch.
+    """
+    recorded = main_statuses(root, units)
+    if recorded is None:
+        return units
+    view = {}
+    for unit_id, unit in units.items():
+        here, on_main = unit.get("status"), recorded.get(unit_id, "Not started")
+        if here == "Done" and on_main != "Done":
+            status = RECORDING
+        elif on_main in {"In progress", "In review", "Done"}:
+            status = on_main
+        else:
+            status = here
+        view[unit_id] = {**unit, "status": status}
+    return view
+
+
 def open_unit_branches(root: Path, units: dict) -> set[str]:
     """Units with a local branch `<id>-...` whose status is not Done or Cut."""
     git = shutil.which("git")
@@ -376,7 +431,7 @@ def print_status(root: Path, units: dict, branches: set[str]) -> None:
     flying = in_flight(units, branches=branches)
     print(f"\nIn flight ({len(flying)} of at most {MAX_IN_FLIGHT}):")
     for unit_id in flying:
-        how = units[unit_id]["status"] if unit_id not in branches else f"{units[unit_id]['status']}, branch"
+        how = units[unit_id]["status"] + (", branch" if unit_id in branches else "")
         print(f"  {unit_id}  {how:<12} {units[unit_id]['title']}")
     if not flying:
         print("  none")
@@ -568,6 +623,61 @@ def self_test() -> int:
         for name in ("s1.2-unit", "s1.1-unit", "notes"):
             subprocess.run([git, "-C", str(root), "branch", name], check=True)
         cases.append(("open branches of units not Done", sorted(open_unit_branches(root, units)), ["S1.2"]))
+
+        # The Record lifecycle: Done on an unmerged Record branch keeps the slot
+        # until the lead merges it into main (AGENT_GUIDE sections 3 and 8).
+        root = tree({"S1.1": {"status": "Done", "evidence": True},
+                     "S1.2": {"deps": ["S1.1"], "status": "In review"},
+                     "S2.1": {}, "S1.3": {"deps": ["S1.1"]}})
+
+        def git_in(*args: str) -> None:
+            subprocess.run([git, "-C", str(root), "-c", "user.name=t", "-c", "user.email=t@t", *args],
+                           check=True, capture_output=True)
+
+        def set_status(unit_id: str, status: str) -> None:
+            path = root / "docs" / "tasks" / f"{unit_id}.md"
+            path.write_text(re.sub(r"^status: .*$", f"status: {status}", path.read_text(),
+                                   count=1, flags=re.MULTILINE))
+            run_checks(root, write_index=True)
+
+        def state() -> tuple[dict, set[str]]:
+            view = admission_view(root, run_checks(root, write_index=False)[0])
+            return view, open_unit_branches(root, view)
+
+        git_in("init", "-q", "-b", "main")
+        git_in("add", "-A")
+        git_in("commit", "-q", "-m", "S2.1 not started")
+        git_in("branch", "notes-old")
+        set_status("S2.1", "In review")
+        git_in("commit", "-q", "-am", "S2.1 in review")
+        git_in("switch", "-q", "-c", "s1.2-record")
+        set_status("S1.2", "Done")
+        (root / "docs" / "evidence" / "S1.2.md").write_text("# evidence\n")
+        view, branches = state()
+        cases.append(("Done on an unmerged Record branch is recording",
+                      view["S1.2"]["status"], RECORDING))
+        cases.append(("a pending Record keeps its slot",
+                      in_flight(view, branches=branches), ["S1.2", "S2.1"]))
+        cases.append(("nothing is ready while a Record is pending",
+                      ready_units(root, view, branches), []))
+        cases.append(("a third unit is refused while a Record is pending",
+                      admission(root, "S1.3", view, branches),
+                      ["2 units are already in flight (S1.2, S2.1); the limit is 2"]))
+        git_in("add", "-A")
+        git_in("commit", "-q", "-m", "S1.2: record")
+        git_in("switch", "-q", "main")
+        git_in("merge", "-q", "--ff-only", "s1.2-record")
+        view, branches = state()
+        cases.append(("the merged Record releases the slot",
+                      in_flight(view, branches=branches), ["S2.1"]))
+        cases.append(("the next unit is ready after the merge",
+                      ready_units(root, view, branches), ["S1.3"]))
+        git_in("switch", "-q", "notes-old")
+        view, branches = state()
+        cases.append(("a branch older than main keeps main's statuses",
+                      (view["S2.1"]["status"], view["S1.2"]["status"],
+                       in_flight(view, branches=branches)),
+                      ("In review", "Done", ["S2.1"])))
     for label, got, wanted in cases:
         ok = got == wanted
         print(f"{'ok  ' if ok else 'FAIL'} {label}")
@@ -600,6 +710,7 @@ def main() -> int:
         print(f"{len(problems)} problem(s) in {len(units)} unit(s)", file=sys.stderr)
         return 1
 
+    units = admission_view(ROOT, units)
     branches = open_unit_branches(ROOT, units)
     if args.can_start:
         if args.can_start not in units:
