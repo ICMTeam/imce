@@ -122,7 +122,9 @@ unchanged in the documents, the Doxygen blocks and the method cards.
 | `README.md` | What IMCE is, how to build and test, where to read next | S2.1, kept current |
 | `docs/README.md` | Index of every document below | Seed, kept current |
 | `docs/GETTING_STARTED.md` | How the lead runs the repository | Seed, S4.1 |
-| `docs/PLAN.md` | The plan | Seed |
+| `docs/PLAN.md` | Goals, scope, decisions, gates | Seed, S0.2 |
+| `docs/architecture/` | Modules (`modules.csv`), rules, ownership, applications, technology map | S0.2, kept current |
+| `docs/roadmap/` | Build order, capacity, critical path, cut order | S0.2, each gate |
 | `docs/AGENT_GUIDE.md` | How a unit runs | Seed, S4.1 |
 | `docs/CODING_STANDARD.md`, this file | The standards | Seed, S1.1 |
 | `docs/decisions/` | Decision records | Each deciding unit |
@@ -130,7 +132,7 @@ unchanged in the documents, the Doxygen blocks and the method cards.
 | `docs/contracts.md` and `foundation/schemas/` | The three engine contracts | S5 |
 | `docs/dependencies.json` | The accepted third-party libraries | S1.2 |
 | `docs/portmap/` | Inventory and port map | S6 |
-| `docs/modules/<layer>.md` | Per layer: purpose, target and include line, dependencies, main types, failure behaviour, device support | First package of each layer |
+| `docs/architecture/<layer>.md` | Per layer: purpose, target and include line, dependencies, main types, failure behaviour, device support | First package of each layer |
 | `docs/mathematics/notation.md` | The shared symbols | Seed as a draft, S5.1 |
 | `docs/mathematics/<topic>.md` | Section 3 | K and solver packages |
 | `docs/references.md` | Primary scientific references | First K package |

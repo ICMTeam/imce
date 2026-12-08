@@ -21,13 +21,50 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Pin event revisions for policy checks
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            test "$(git rev-parse HEAD^1)" = "$BASE_SHA"
+            test "$(git rev-parse HEAD^2)" = "$HEAD_SHA"
+          fi
+          git update-ref refs/remotes/origin/main "$BASE_SHA"
+          echo "tested=$GITHUB_SHA base=$BASE_SHA head=$HEAD_SHA"
       - name: Work units and instruction files
         run: python3 tools/check_tasks.py
+      - name: Logical modules
+        run: python3 tools/check_modules.py
       - name: Tool self-tests
         run: |
+          python3 tests/tools/test_delegation.py
           python3 tools/check_tasks.py --self-test
           python3 tools/check_scope.py --self-test
-          bash -n tools/task.sh tools/fetch-refs.sh tools/bootstrap.sh
+          python3 tools/check_modules.py --self-test
+          for script in tools/*.sh; do bash -n "$script"; done
+          tools/task.sh self-test
+      - name: S0.2 planning acceptance on PR 4
+        if: github.event.pull_request.number == 4
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          git diff --exit-code "$HEAD_SHA" HEAD
+          python3 tools/check_tasks.py --write-index
+          git diff --exit-code -- docs/tasks/README.md
+          python3 tools/check_scope.py S0.2 --base "$BASE_SHA"
+          python3 tools/check_tasks.py --ready
+          python3 tools/check_tasks.py --status
+          rc=0
+          python3 tools/check_tasks.py --can-start S0.3 2>"$RUNNER_TEMP/admission" || rc=$?
+          cat "$RUNNER_TEMP/admission"
+          test "$rc" = 1
+          grep -F 'on hold' "$RUNNER_TEMP/admission"
       - name: Pull request title names a unit
         if: github.event_name == 'pull_request'
         env:

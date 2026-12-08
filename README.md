@@ -5,11 +5,14 @@ the Intelligent Multiscale Computing Engine aims to select the cheapest
 admissible strategy that meets those targets, execute it and report
 the evidence for its accuracy and cost.
 
-The proposed roadmap starts with time integration of a fast relaxation,
-then spatial approximation of a heterogeneous material. A coupled
-evolution problem tests their composition before the first kinetic
-application. The repository currently contains planning and workflow
-tools. The v1.0 target is 5 December 2027. [Proposed scope and rationale](docs/decisions/0011-multiscale-foundations.md)
+The roadmap (ADR 0011) starts with time integration of a fast
+relaxation, then spatial approximation of a heterogeneous material. A
+coupled evolution problem tests their composition before the first
+kinetic application. A local web platform and a constrained AI assistant
+present the computation and its evidence. The repository currently
+contains planning and workflow tools. The v1.0 target is 5 December 2027.
+See [the plan](docs/PLAN.md), [the architecture](docs/architecture/README.md)
+and [the roadmap](docs/roadmap/README.md).
 
 ## Start here
 

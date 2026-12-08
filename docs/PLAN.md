@@ -4,211 +4,189 @@
 
 | | |
 |---|---|
-| Version | v0.8 proposal, 4 December 2026 |
+| Version | v1.0 baseline, 4 December 2026 (S0.2) |
 | Period | Week 1 starts Monday 7 December 2026. Week 52 ends Sunday 5 December 2027. |
 | Repository | `ICMTeam/imce` (private until published) |
 | Developer | One person, full-time, working with Codex and Claude |
-| Intended location of this file | `imce/docs/PLAN.md` |
 
 ## 0. How to use this file
 
 This file is the single shared plan. Codex and Claude read it at the start of every session, before any other work.
 
-- The root instruction files (`AGENTS.md` for Codex, `CLAUDE.md` for Claude) should stay short and point here.
-- Section 2 (decisions) and section 5 (layer rules) are binding. Do not work around them. If a task seems to need an exception, stop and ask the lead.
-- Section 8 holds the work packages. Every piece of work belongs to exactly one package ID (for example `F3` or `K5`). Name the ID in branch names, commit messages and pull requests.
-- Section 9 says how a package is carried out and when it counts as done.
-- Only the lead changes decisions, scope, dates and gates. Assistants may update the `Status` columns and the progress log in section 13, and only with evidence.
-- Items marked **Proposed** are starting points to be fixed by the package named next to them.
+The lead authorised the present correction. All role and workflow
+changes of S0.2 items 16–19, including section 8 and the section 9.1
+role table and their use in guides, instructions and units, require
+ADR 0015 to be effective on trusted main. While it is Proposed, ADRs 0008 and 0010 and the lead's explicit
+mandates govern. PR #4 leaves ADR 0015 Proposed. Its separate adoption
+PR follows the lead's planning authorisation, independent review and
+merge under ADR 0010. The isolation launcher stays inactive pending its
+own T10/T11 evidence and security authorisation.
+The prohibition on running candidate code on the GPU host already follows
+from ADR 0010.
 
-The lead approved the roadmap and four layers in ADR 0009 and the
-workflow policy in ADR 0010. Its automated controls await implementation
-and verification in S4.3 and S4.4.
-ADR 0011 proposes a replacement research sequence and release scope.
-Wherever this plan differs from the accepted baseline at `eba8949`,
-the change is a proposal pending the lead's decision on ADR 0011.
-This includes the family layout, verification, release gates, capacity
-and cuts. Until acceptance the earlier approved roadmap governs.
-S5 field tables require separate review under ADR 0005.
+- The root instruction files (`AGENTS.md` for Codex, `CLAUDE.md` for Claude) stay short and point here.
+- Section 2 (decisions), section 5 (layer rules) and section 9 (working model) are binding. Do not work around them. A technical exception goes through a decision record (ADR 0015); an exception on a matter the lead owns waits for the lead.
+- This file owns goals, scope, principles and gates. Other documents each own one thing:
+
+  | Document | Sole responsibility |
+  |---|---|
+  | `docs/PLAN.md` | Goals, scope, principles, gates and package status |
+  | [`docs/architecture/`](architecture/README.md) | Module boundaries, real dependencies, interface responsibilities, application boundaries |
+  | [`docs/roadmap/`](roadmap/README.md) | Phased build order, first consumers, capacity, critical path, cut order |
+  | `docs/mathematics/` | Models, algorithms, references, error definitions, the learning-experiment protocol |
+  | `docs/tasks/` | Unit specifications, dependencies, acceptance, status and module ownership |
+  | `docs/decisions/` | Decisions, rationale and partial supersession |
+  | `docs/evidence/`, `docs/gates/` | Actual results, tests and gate decisions |
+
+- Section 8 holds the work packages. Every piece of work belongs to exactly one package ID (for example `F3` or `W1`). Name the ID in branch names, commit messages and pull requests.
+- Technical decisions are delegated to Claude and Codex under [ADR 0015](decisions/0015-delegated-technical-decisions.md): Claude proposes with evidence, Codex reviews independently, the decision is recorded and takes effect with the merge. The lead owns goals, scope, gate dates, resources, external commitments, accounts and security authorisations, device runs and merging. Assistants change this file only in a reviewed pull request; the `Status` columns and the progress log in section 13 only with evidence.
+- Unit-day figures are estimates, not commitments. They are re-estimated at M0 from measured throughput.
+
+ADRs 0009 (vertical integration), 0010 (trusted workflow) and 0011
+(multiscale roadmap) are accepted or designated for adoption on merge as recorded in their
+ADRs. ADR 0015 proposes the delegated procedure and execution boundary. This plan
+describes one roadmap. ADRs 0012 (execution), 0013 (web) and 0014 (AI)
+are Proposed; the units that depend on them name them under
+`needs_decisions` and cannot start until they are accepted under ADR
+0015. Rules that these records would change stay as written here until
+then.
 
 ## 1. Goal
 
 By 5 December 2027: **IMCE v1.0**, a first version of the intelligent multiscale computing engine for problems with multiple temporal or spatial scales.
 
-The engine's contract:
+Given a mathematical problem, quantities of interest (QoIs), target
+accuracy and a compute budget, IMCE identifies an admissible strategy
+with low computational cost **within the searched set**, executes it,
+assesses its result, and presents the computation and its evidence
+through reproducible records, interactive visualisation and a
+constrained AI scientific assistant. AI may also improve strategy
+prediction and supply validated numerical candidates, but
+**mathematical admissibility and realised error assessment remain
+authoritative**. The aim is explainable strategy selection, not a
+global optimum over an unbounded strategy space.
 
 | Given | Returns |
 |---|---|
 | A mathematical problem: model, conditions, quantities of interest | A solution strategy: the chosen mathematical approximation, numerical method, configuration and device |
-| A target accuracy: tolerated error and required confidence | Computed results: the quantities of interest |
-| A compute budget: time limit, hardware, cost | An error and cost assessment: what the answer cost and how far to trust it |
+| A target accuracy for each QoI | Computed results: the quantities of interest |
+| A compute budget: time limit, hardware, cost | An error and cost assessment with its evidence class: what the answer cost and how far to trust it |
 
 Engine selection keeps the requested mathematical problem and its targets fixed.
+
+Research lines: temporal multiscale (ODEs, stiffness, fast–slow
+dynamics, high-frequency oscillation); spatial multiscale (elliptic
+PDEs, oscillating coefficients, homogenisation, high contrast, local
+scales); spatiotemporal multiscale (evolution PDEs, joint space–time
+error and resolution); kinetic multiscale (phase space, transport,
+collisions and asymptotic limits, reusing the first three).
+
+Principles: one architecture baseline; mathematics before applications;
+independent error assessment; consumer-driven implementation; numerical
+correctness before performance; rules before learning; evidence before
+claims; minimal implementation before expansion.
 
 ## 2. Decisions (binding, made 4 December 2026)
 
 | # | Topic | Decision |
 |---|---|---|
 | 1 | Licence | Apache-2.0 for everything in `imce`. All MdeCpp authors have agreed to Apache-2.0. |
-| 2 | Language | C++ first (C++20). Python for model training, bindings and repository tooling (accepted extension in ADR 0002). `asc-xde` and `asc-no` do not feed IMCE. |
+| 2 | Language | C++ first (C++20). Python for research, reference data, model training, bindings and repository tooling (ADR 0002). Python for the local application service is proposed in ADR 0013. Python never enters the four core targets. `asc-xde` and `asc-no` do not feed IMCE. |
 | 3 | Capacity | One developer, full-time for the year, assisted by Codex and Claude. |
 | 4 | Home | All new work lives in the GitHub organisation `ICMTeam`. `imce` is the engine's repository and, for now, the only one. |
 | 5 | References | The `asc-*` and `Mde*` repositories stay where they are. They are references, **not dependencies**. Code is carried over by copying with attribution. |
-| 6 | Hardware | Both CPU and GPU are supported. The GPU path is CUDA. GPU tests run on the lead's computer (NVIDIA GeForce RTX 3060). |
+| 6 | Hardware | Both CPU and GPU are supported. The GPU path is CUDA. GPU tests run by hand on the lead's computer (NVIDIA GeForce RTX 3060 Laptop GPU, 6 GB) on reviewed, explicitly authorised revisions (section 9.4). |
 | 7 | Visibility | Every repository is private during development and becomes public once it is published. |
-| 8 | Focus | Kinetic simulation under ADR 0001. ADR 0011 proposes broadening this focus. BGK remains the gas application. |
+| 8 | Focus | Multiscale computation in four families, ODE → elliptic → evolution → kinetic (ADR 0011, superseding ADR 0001 decision 8 in part). Kinetic simulation is the fourth family and the long-term application domain. BGK remains the gas application. |
 | 9 | Later | Reducing BGK to Euler or Navier–Stokes in the regions where that is valid is future work, outside v1.0. |
 
 To revisit:
 
 - **At gate M1 (7 March 2027):** whether build policy, developer tools or the C++ foundation should become their own `ICMTeam` repositories. Reasons to split are staged publication, a second consumer, or an interface that has been stable for a full release.
-- **Before publishing (package H2):** check licence notices for carried-over code, confirm the history holds no secrets, and restrict the GPU runner to lead-reviewed, explicitly authorised source and workflow revisions.
+- **Before publishing (package H2):** check licence notices for carried-over code, confirm the history holds no secrets.
 
-## 3. Proposed release scope
+## 3. Release scope
 
-Ship one assessed calculation in each of four problem families under a
-common command-line interface. P1 isolates temporal behaviour. P2 isolates
-spatial approximation. P3 tests their interaction on one evolution PDE.
-P4 reuses those capabilities for grey two-direction kinetic transport
-with scattering. Preserve thin, intermediate and diffusive reference
-tests. Retain radiation, plasma and BGK as long-term applications.
+| Level | Content |
+|---|---|
+| **Release baseline (required)** | One assessed computation in each family: A relaxation ODE, B 1D heterogeneous diffusion, C 1D reaction–diffusion, D free transport and grey two-direction scattering; a rule-based engine; a posteriori error assessment that needs no reference solution; CLI; a minimal closed loop and replay in a local web simulation platform; a constrained AI scientific assistant |
+| **Research delivery (required, reported honestly, may be negative)** | An independent held-out evaluation of at least one learned strategy predictor |
+| **Extensions (need capacity and approval)** | A learned predictor in the production policy; frequency-dependent radiation, plasma, BGK; Python bindings; 2D; small experiments with AI-enhanced numerics |
+| **Outside v1.0** | Kinetic–fluid coupling, 3D, multi-GPU and clusters, multi-tenant cloud service, online learning, general symbolic modelling, new physical domains |
 
-| Stage | Release baseline | Research extensions |
+| Family | Baseline problem | Research extensions (map only) |
 |---|---|---|
-| A · Temporal | A scalar fast layer, two generic integrators, stability, step and error control | Coupled fast–slow, nonlinear relaxation, multirate and highly oscillatory systems. Compare higher-order explicit/implicit RK, BDF, IMEX, exponential and splitting methods, adaptive steps, multirate, AP and uniformly accurate integration. |
-| B · Spatial | One periodic 1D elliptic coefficient, direct and homogenised strategies, observable-dependent mesh selection | Nonperiodic media, contrast, boundary/internal layers and local fine structures. Compare FD, FV, FE, DG, numerical homogenisation, MsFEM, HMM, localised methods, mesh adaptation, domain decomposition and multilevel preconditioning. |
-| C · Coupled | One 1D manufactured evolution PDE with independent spatial and temporal scales | Splitting, adaptive space–time control and assessed model reduction |
-| D · Kinetic | Periodic free transport and one grey scattering application with three regime-dependent compositions | Frequency-dependent radiation, VP, VPFP and 1D/2D BGK retain their catalogue entries and verification requirements |
+| A · Temporal | Scalar relaxation with an initial layer; forward Euler, backward Euler, Heun–Euler 2(1) | Fast–slow, nonlinear relaxation, multirate, highly oscillatory; higher-order RK, BDF, IMEX, exponential, splitting, AP and UA integration |
+| B · Spatial | Periodic 1D coefficient; fine and homogenised strategies; QoI-driven selection | Non-periodic media, contrast, layers; FV, FE, DG, MsFEM, HMM, LOD, adaptivity, domain decomposition |
+| C · Spatiotemporal | 1D manufactured reaction–diffusion with independent spatial and temporal scales | Splitting, adaptive space–time control |
+| D · Kinetic | Periodic free transport and grey two-direction scattering with explicit, IMEX and AP compositions | Frequency-dependent radiation, VP, VPFP, 1D/2D BGK |
 
-Target CPU and single-node CUDA with lead-authorised tests. Require parity
-for shipped numerical paths. Python bindings, agent access, additional
-dimensions, provider breadth and learned predictors require measured spare
-capacity. Kinetic–fluid coupling, full 3D, multi-GPU and new physical
-domains remain outside the release. The second and third kinetic
-applications move out of the mandatory year-one scope, subject to lead approval.
+[The benchmark specification](mathematics/benchmarks.md) defines the
+problems and references. The [technology map](architecture/technology-map.md)
+is not binding.
 
 ## 4. Architecture
 
-Build one assessed solve across the four layers, then expand around
-working consumers. Each target depends only on layers below it.
+[The architecture](architecture/README.md) owns the four layers, the 27
+release-baseline logical modules, their dependency graph, ownership
+rules and the binding rules R1–R12. [Applications](architecture/applications.md)
+(CLI, web platform, AI assistant, training tools) sit outside the four
+core targets. This section states what the engine optimises and what it
+may claim.
 
-### 4.1 Foundation interface (L1)
+### 4.1 Strategy selection
 
-These names describe responsibilities within one target. S6 maps asc-cpp
-arrays and other reference code to consumers. S1.2 selects providers.
+For problem $P$ choose an admissible strategy $s$ in the searched set
+that minimises cost $C(P,s)$ under $E_j(P,s)\le\tau_j$ for every QoI and
+resource usage within each budget. A candidate names an approved model
+approximation, method, parameters, algebraic solver and device. Keep
+the requested physical model fixed when comparing approximations.
 
-| Area | IMCE owns | Delegate or defer |
+- **Cost objective.** M1–M2 rank candidates on a deterministic work
+  model with non-negative weights fixed in advance, and measure wall
+  time and memory alongside. From M3 rank on measured or calibrated time
+  where candidates differ by more than the dispersion of repeated
+  measurements. Every cost of the request counts (R10), including the
+  error estimator.
+- **Assessment.** Only evidence from the realised solve establishes that
+  a target is met (R8). The normal path never looks up a reference (R9).
+  The evidence classes, outcomes and rules E1–E5 are in
+  [error-and-cost.md](mathematics/error-and-cost.md).
+- **No forced switch.** A gate requires an admissible, assessed choice
+  and honest costs, not a change of method.
+- If evidence is missing, permit a budgeted trial or report
+  `assessment_unavailable`. Report infeasibility relative to the searched
+  set and the stated constraints.
+
+### 4.2 Contracts
+
+Problem specification, method card and run record stay the three
+contracts. Implement only the fields a current consumer needs; versions
+0.x increase at each gate; long-term names are reserved in
+`docs/contracts.md`; C++ types are generated only for consumed fields.
+ADR 0005 (S5.1) fixes versioning, compatibility and migration.
+
+| Contract | M1 minimum | Later increments |
 |---|---|---|
-| core | Status, indices, explicit scalar type and units | Standard library facilities |
-| containers + execution | Owning buffers, borrowed strided views, extent, layout, memory and execution spaces, explicit copy and completion | Allocation, scheduling and device calls through L1 |
-| linalg | Shape, layout, accessibility, workspace, failure and completion contracts | BLAS, LAPACK, sparse direct solves and FFT through accepted providers |
-| io | Configuration reading and artifact provenance | HDF5 and other formats at the first consumer |
-| contracts | Validated versioned data and serialization shared by the four layers | Interpretation by L3/L4 |
-| inference | Load a versioned predictor and evaluate features in C++ | Accepted runtime if a learning experiment proceeds |
+| Problem specification | Version, problem and model IDs, ODE parameters and declared scales, time interval, initial value, QoI observation rules, metrics and tolerances, budget and device | M2 spatial domain, boundaries, coefficients, model approximation; M3 coupled scale paths; M4 phase-space domain; on demand: file data, statistical confidence |
+| Method card | ID and version, family, order, stability predicate, parameters, device, work model, error estimator and its applicability predicate, evidence status | Multiscale paths, composition compatibility, model error, verified AP/UA properties |
+| Run record | Inputs and digests, candidates and rejection reasons, strategy and attempts, results, error evidence, work and measured resources, verdict, minimal replay source | Space–time and model error, GPU information, field-data references, calibration fields; from M3 the predictor ID, version and fallback reason |
 
-Before publishing array or linalg interfaces, F3 and F1 agree ranks,
-strides, lifetime through completion, legal host/device access and how
-errors surface at synchronisation. Test a host view, a device transfer
-and a reduction. L2 receives provider-neutral operations. K3 owns PDE
-residuals, preconditioners and stopping rules.
+### 4.3 Execution
 
-### 4.2 Numerical composition (L2 and L3)
-
-L2 groups algorithms by capability. Temporal steppers consume a right-hand
-side and, for implicit stages, an algebraic residual/solve. Spatial
-operators consume a mesh, coefficient, trial data and boundary treatment.
-Algebraic algorithms own residual tolerances and convergence. Multiscale
-approximation supplies a declared approximation and its hypotheses.
-Error estimation and adaptation use observations and work measurements.
-Keep the time and space interfaces independently usable. Kinetic operators
-add phase-space quadrature, transport, characteristic remapping, collisions,
-sources, moments and micro–macro decompositions at their first use.
-
-L3 owns each mathematical model, its natural state, initial or boundary
-data, algorithm composition, QoIs and assessment. An ODE solver needs no
-mesh. An elliptic solve needs no stepper. Evolution and kinetic solvers
-compose the same spatial and temporal operations when compatible. FD,
-DG, SLDG, IMEX and splitting can share projection, flux or step stages.
-Attach AP, stability and uniform accuracy claims to an actual composition
-on its declared scale path. Test intermediate regimes independently.
-
-Fix contract joins, sign conventions, view lifetimes, execution spaces
-and completion behaviour before use. Start with typed functions on each
-actual state. Extract a shared C++ interface when two consumers agree
-on stage and boundary semantics. Create family directories as needed.
-
-### 4.3 Strategy optimisation (L4)
-
-For mathematical problem $P$ choose an admissible strategy $s$ that
-minimises end-to-end cost $C(P,s)$ under $E_j(P,s)\le\tau_j$ for
-every QoI and resource usage within each budget. Use predicted wall
-time to rank the finite candidate set and measured total time for
-comparison. Time is cumulative and memory limits apply to peaks.
-
-A candidate names an approved model approximation, method, parameters,
-algebraic solver and device as applicable. Temporal choices include
-integrator, step and order. Spatial choices include discretisation, mesh
-and degree. Kinetic cases may add velocity, angular and frequency grids.
-Keep the requested physical model fixed when comparing approximations.
-Terms for model, temporal, spatial, velocity/angular, algebraic and
-splitting errors can contribute to one QoI. To bound their sum, specify
-a valid decomposition, common observable and norm, stability/propagation
-factors and any interactions. Otherwise assess total error directly.
-
-| Responsibility | Input and decision | Output |
-|---|---|---|
-| Problem analyzer | Validate physical data, units and scale definitions | Normalised features, QoI targets or input failure |
-| Method registry | Resolve versioned cards, evidence and assumptions | Applicable model and operator capabilities |
-| Strategy generator | Enumerate allowed configurations and compositions | Candidates or rejection codes for incompatible stages, CFL, device or memory |
-| Error predictor | Rule or calibrated estimate for each target | Prediction, uncertainty and validity range |
-| Cost predictor | Work, backend, calibration and peak storage | Time and memory predictions with provenance |
-| Strategy optimizer | Filter candidates on all targets and remaining resources | Cheapest predicted feasible configuration with deterministic strategy-ID tie-break |
-| Execution manager | Dispatch, time selection, trials, transfers and solves | Results, incurred costs and remaining budget |
-| Adaptive controller | Compare observed error and cost with targets | Stop or try an untried admissible configuration within the remaining budget and retry cap |
-| Result assessment | Check evidence for every QoI and all limits | Outcome, evidence class, uncertainty, costs and replay record |
-| Learning feedback | Group records by input family, regime and hardware | Offline calibration and disjoint validation datasets |
-
-Compare the conservative end of the prediction interval at the requested
-confidence with each tolerance. A justified deterministic upper estimate
-may also screen candidates within its declared assumptions. Where a
-validated assessment is missing, mark feasibility unknown.
-
-These are responsibilities, initially ordinary functions and data within
-the engine. If evidence is missing, permit a budgeted trial or report
-assessment unavailable. Report infeasibility relative to the searched
-set and stated constraints. Only evidence from the realised solve can
-establish target satisfaction. A prediction alone cannot qualify.
-
-### 4.4 Data contracts
-
-S5.1–S5.3 specify the proposed v0.1.0 schemas and invalid fixtures.
-L1 stores the contracts. L3 describes the physical inputs and produces
-QoI evidence. L4 interprets the evidence and writes the decision history.
-
-| Contract | Consumer | Question answered |
-|---|---|---|
-| Problem specification | Analyzer and solver | Which physical inputs and derived scales define the problem, and what must each QoI achieve under the shared budget? |
-| Method card | Registry and generator | Which composition, parameter ranges, scale paths, properties and evidence make a strategy admissible? |
-| Run record | Assessor and offline evaluation | What was tried, selected, rejected, spent and measured, and can another run reproduce it? |
-
-Each has a versioned schema and CI examples. A kernel or solver ships
-with its card and a run record from a consuming solve. Schema changes
-require a decision record. ADR 0005 will fix field-level choices.
-
-For example, consider an illustrative grey slab with absorption depth
-0.1 and derived scattering depth 10. Request relative density error
-0.01 and absolute outgoing flux error 0.002, a CPU device and ten
-seconds. Join the two scale names to a card's declared ranges. Reject a
-CUDA-only strategy. For a compatible CPU composition, retain predictions
-for both targets and the configured mesh, step and angular grid. If
-selection and a trial take three seconds, only seven seconds remain.
-A final solve may pass density and miss flux. Record the miss even if
-the predictor estimated both would pass. A missing flux assessment also
-precludes success. These numbers illustrate the contract, not run data.
-
-For the release benchmark the objective is measured total time. Its
-pre-run surrogate ranks the candidates. An error prediction can screen
-or prioritise a trial but cannot certify its result.
+Proposed in [ADR 0012](decisions/0012-hybrid-execution.md): fixed
+foundation primitives and portable parallel execution exported by
+foundation, with vendor APIs and device resources only in foundation,
+a required CPU-only build, explicit transfers and synchronisation, and
+device parity only for declared device paths. Until it is accepted the
+rule in section 5.2 and the parity rule of section 10 hold, and no unit
+that touches device execution starts. The one exception is S0.3, which
+gathers the compile evidence in a stand-alone project under
+`foundation/prototypes/adr0012/`. Only its L1 code uses vendor APIs or
+launches. The authorised worker runs the CPU build and only compiles
+the CUDA build. S0.3 keeps logs in `docs/decisions/0012-evidence/`.
+The lead authorises the worker before start and controls any device run
+at the reviewed head SHA.
 
 ## 5. Repository
 
@@ -216,22 +194,26 @@ or prioritise a trial but cannot certify its result.
 
 ```text
 imce/
-  foundation/    L1: containers, execution, providers, IO and contracts
+  foundation/    L1: core, runtime, array, linalg, io, metering, records
   kernels/       L2: algorithm kernels
   solvers/       L3: ODE, elliptic, evolution and kinetic problem families
   engine/        L4: specification to assessment
-  python/        bindings and model training
+  apps/          CLI, local web service and pages (outside the four targets)
+  python/        research, bindings and training tools
   benchmarks/    verification suite and reference data
   tests/
   cmake/         build policy, adopted from asc-cmake
-  docs/          this plan, decision records, agent guide
+  docs/          plan, architecture, roadmap, decisions, tasks, evidence
 ```
+
+A directory is created by the first approved unit that needs it (R5).
 
 ### 5.2 Layer rules (binding)
 
 - Each layer is a separate build target with its own folder.
 - A layer may include and link only the layers below it. Tests forbid upward dependencies.
-- `foundation/` is the only place that may contain CUDA-specific or vendor-specific code.
+- `foundation/` is the only place that may contain CUDA-specific or vendor-specific code. ADR 0012 (Proposed) would replace this rule; the replacement takes effect only when ADR 0012 is accepted.
+- Applications and tools may link the core targets; the core targets never depend on them.
 - No build dependency on any `asc-*` or `Mde*` repository.
 - Everything in the repository is Apache-2.0. Carried-over code keeps its attribution and is listed in a notices file.
 - The repository is private until published.
@@ -258,260 +240,260 @@ asc-cpp and MdeCpp overlap in arrays, devices and expressions. The port map (pac
 
 ## 7. Timetable
 
-Week 1 starts Monday 7 December 2026. Each gate below requires reviewed
-evidence. The date remains a target if a prerequisite slips.
+Week 1 starts Monday 7 December 2026. Each gate requires reviewed
+evidence and is decided on mathematical and engine conditions only:
+independent algorithm verification, executable strategy selection,
+reliable error evidence, whole-request cost, failure handling and
+reproducibility. A date remains a target if a prerequisite slips.
 
-| Gate | Weeks | Date in 2027 | Deliverable |
+| Gate | Weeks | Date | Mathematical delivery |
 |---|---|---|---|
-| M0 | W1–4 | 3 January | Setup, general contracts, port map and independent references |
-| M1 | W5–13 | 7 March | An intelligent temporal solve and CPU/CUDA execution conformance |
-| M2 | W14–26 | 6 June | An intelligent spatial solve and numerical parity |
-| M3 | W27–39 | 5 September | One joint space–time solve |
-| M4 | W40–48 | 7 November | Scale-dependent kinetic strategy selection |
-| M5 | W49–52 | 5 December | Independent verification and IMCE v1.0 release |
+| M0 | W1–4 | 2027-01-03 | Minimal skeleton, the execution model decided, M1 contracts and references, a trusted development and test workflow |
+| M1 | W5–13 | 2027-03-07 | Intelligent ODE solve: FE, BE, Heun–Euler 2(1); a posteriori error assessment; work model; CLI and event seam; both CPU/CUDA conformance prototypes |
+| M2 | W14–26 | 2027-06-06 | Multiscale 1D elliptic: fine direct solve, homogenisation, QoI-driven selection, spatial and model error assessment |
+| M3 | W27–39 | 2027-09-05 | Manufactured 1D reaction–diffusion: independent and joint refinement, space–time optimisation, one device-resident path |
+| M4 | W40–48 | 2027-11-07 | Free transport and grey two-direction scattering: explicit, IMEX and AP compositions; validation across scales; CPU/GPU agreement on released paths |
+| M5 | W49–52 | 2027-12-05 | Independent held-out tests, cost and reliability, replay, full demonstration, release |
+
+Product checkpoints follow the gates by three weeks (PC4 by two), because
+a family's interface is built only after its solve loop runs and the last
+week before a gate is a hardening week. A late checkpoint does not reopen
+a gate.
+
+| Checkpoint | Date | Content |
+|---|---|---|
+| PC1 | 2027-03-28 (end of W16) | Minimal web loop and assistant prototype |
+| PC2 | 2027-06-27 (end of W29) | Elliptic views, assistant extension, learning step L1 |
+| PC3 | 2027-09-26 (end of W42) | Space–time views and playback, assistant extension, L2 report |
+| PC4 | 2027-11-21 (end of W50) | Kinetic views and GPU preview, assistant extension |
+| PC5 | 2027-12-05 (with M5) | Integrated web, AI and engine demonstration and documentation |
+
+[Applications](architecture/applications.md) gives each checkpoint's
+minimum acceptance.
 
 ## 8. Work packages
 
-All downstream gates and units here are proposed under ADR 0011.
-The [task index](tasks/README.md) tracks specified units. Later entries
-are planning envelopes. At the preceding gate the lead approves one-
-to three-day units with paths, dependencies and independent oracles.
+Two tracks: **N**, numerical computation and engine (the critical path,
+decides the gates), and **P**, web products and AI (consumes only public
+entries and job directories, never blocks N, yields first when capacity
+is short). [The roadmap](roadmap/README.md) gives windows, unit
+estimates, the critical path and the cut order. The
+[task index](tasks/README.md) tracks specified units. At the preceding
+gate Claude specifies one- to three-day units with paths, dependencies
+and independent oracles, Codex reviews them, and the lead merges the
+planning pull request. No unit starts on a proposal alone.
 
-### Phase 0 · Setup and contracts
+### Phase 0 · Setup and contracts (W1–4)
 
 | ID | Package | Acceptance | Status |
 |---|---|---|---|
-| S0 | Architecture review | Lead decides ADR 0011 and release scope | In progress |
-| S1 | Toolchain, providers, licences | Decision and provenance records | In progress |
+| S0 | Architecture and roadmap | ADR 0011 accepted; S0.2 baseline merged; ADR 0012 evidence (S0.3) | In progress |
+| S1 | Toolchain, providers, licences | ADRs 0002, 0003 and 0004 | In progress |
 | S2 | Repository and policy | Licence, rules and policy tests | In progress |
-| S3 | CPU/CUDA skeleton | Green layer tests and S3.4 exact-revision GPU admission | Not started |
-| S4 | Unit workflow | S4.1 reviews early runs at M0. S4.3 and S4.4 verify trusted enforcement and recovery in W5–6 | In progress |
-| S5 | General contracts | Approved examples across four families, usable target and card joins, outcome mutations | Not started |
-| S6 | Reference port map | Pinned sources, licences and first consumers including ODE and elliptic operators | Not started |
-| S7 | Benchmark catalogue and exports | Independent A–D oracles, original kinetic checks, recorded provenance and any missing references | Not started |
+| S3 | CPU/CUDA skeleton | Green layer tests, CPU CI, CUDA build path and a manual GPU run on a reviewed SHA | Not started |
+| S4 | Unit workflow | Records of S0.1, S1.1, S4.2; unified in-flight rule; seven-step skills (S4.1); baseline-side scope check (S4.3, P1) | In progress |
+| S5 | M1 contracts | ADR 0005; problem specification, method card and run record v0.1 with M1 fields only | Not started |
+| S6 | Reference port map | Sources, licences and port decisions for M1 consumers (ADR 0006) | Not started |
+| S7 | Benchmark references | Catalogue v0; exact references for A, B (cross-check), D1, D2 frozen | Not started |
 
-### Phase 1 · Temporal multiscale computing
+### Phase 1 · Temporal multiscale computing (W5–13, PC1 W12–16)
 
-| ID | Window | Delivery | Status |
+| ID | Track | Delivery | Status |
 |---|---|---|---|
-| F3 | W5–6 | Review execution and dispatch the L2 difference on CPU and CUDA | Not started |
-| F1 | W7–8 | Own arrays and provide the first dense operation after F3 conformance | Not started |
-| F4 | W8 | Read physical inputs and provenance through F1 views | Not started |
-| F5 | W9 | Emit replayable records from F4 input | Not started |
-| I1 | W9–12 | Wire two L2 steppers, L3 observations and the L4 rule through one CPU solve | Not started |
-| F7 | W13 | Verify rejection, retry, assessment, conformance and replay | Not started |
+| F3 | N | Execution contract; both conformance prototypes on CPU and RTX 3060 | Not started |
+| F1 | N | Owning arrays and views | Not started |
+| F4 | N | Read validated problem input | Not started |
+| F5 | N | Write run records | Not started |
+| I1 | N | FE, BE with scalar Newton, Heun–Euler 2(1); `solvers/ode`; step doubling and local control; cards, rule selection, work model; CLI, event seam and job directory | Not started |
+| F7 | N | Hardening and gate M1 report | Not started |
+| W1 | P | Local service, page, CLI/web consistency tests | Not started |
+| A1 | P | Provider-neutral adapter, test double, drafts and record explanations, failure paths | Not started |
 
-[Phase 1 units and dependencies](tasks/PHASE1_OUTLINE.md)
-
-M1 requires endpoint and initial-layer accuracy across four scales,
-step stability, scale-dependent method or step choice, both successful
-and failed requests, real costs and replay. Measure implicit stage work
-and the trade-off between stable steps and accuracy. Keep the CPU solve
-and the trusted CPU/CUDA L2 difference test. Time and memory caps remain
-provisional until calibrated on the designated host.
+[Phase 1 units](tasks/PHASE1_OUTLINE.md)
 
 ### Phases 2–5 · Expansion through consumers
 
-The previous gate approves the following groups. Each arrow orders
-work within a package. A reference to an earlier delivery names the
-specific prerequisite. Benchmark drivers live outside the four targets
-and call the engine through its normal entry point.
+| ID | Track | Window | Delivery | Status |
+|---|---|---|---|---|
+| F2 | N | W14–16 | Provider tridiagonal and linear solves for the first consumer | Not started |
+| K1 | N | W14–17 | Conservative 1D flux operator with design order and flux balance | Not started |
+| K3 | N | W16–17 | Assembly and algebraic residual control | Not started |
+| B1 | N | W18–22 | Fine and homogenised elliptic solves, common observations, model-error evidence | Not started |
+| K7 | N | W23–25, W32–36, W46 | Error assessment for B1, then C1 and the kinetic sweep | Not started |
+| E1 | N | W23–25 | Validate spatial families, coefficients and declared scales | Not started |
+| E2 | N | W23–25 | QoI-driven spatial selection | Not started |
+| K2 | N | W27–30 | Reuse I1 steppers on a semidiscrete state | Not started |
+| C1 | N | W29–32 | Reaction–diffusion composition with separate spatial and temporal orders; one device-resident path | Not started |
+| E4 | N | W32–35 | Joint step/mesh ranking along separate and coupled scale paths | Not started |
+| E5 | N | W35–36 | Execute, monitor and retry within the remaining budget | Not started |
+| X1 | N | W37–38 | Replay A–C, extract `solvers.common` where two models agree | Not started |
+| K4 | N | W40–42 | Upwind and Lax–Wendroff transport, CPU and CUDA | Not started |
+| K5 | N | W43–46 | Explicit, IMEX and diffusion-AP scattering compositions | Not started |
+| R1 | N | W42–47 | Grey scattering model, exact moment, the K7 sweep | Not started |
+| E7 | N | W47 | CLI replay and frozen policy comparisons | Not started |
+| H1 | N | W49 | Independent target, cost, failure and reproduction tests on held-out groups | Not started |
+| H2 | N | W50 | Clean installation, robustness, provenance and licence audit | Not started |
+| H3 | N | W51 | Reproducible examples, method cards, benchmark report | Not started |
+| H4 | N | W52 | Lead review, publication approval, v1.0 tag | Not started |
+| W2 | P | W27–29 | Elliptic views (PC2) | Not started |
+| A2 | P | W27–29 | Assistant for elliptic problems and sweep proposals (PC2) | Not started |
+| L1 | P | W20–29 | Pre-registration, data export, grouping, rule-baseline evaluation | Not started |
+| W3 | P | W40–42 | Space–time views, playback, binary field frames (PC3) | Not started |
+| A3 | P | W40–42 | Assistant for space–time tasks (PC3) | Not started |
+| L2 | P | W30–42 | Training, one held-out evaluation, independent report | Not started |
+| W4 | P | W48–50 | Kinetic views and GPU preview (PC4) | Not started |
+| A4 | P | W48–50 | Assistant for kinetic tasks (PC4) | Not started |
+| W5 | P | W51–52 | Demonstration, documentation, export and replay (PC5) | Not started |
+| A5 | P | W51–52 | Integrated assistant acceptance (PC5) | Not started |
 
-| ID | Window | Units and acceptance | Status |
-|---|---|---|---|
-| F2 | W14–16 | After F1/F3, expose a provider solve → test hand-checked systems on CPU/CUDA | Not started |
-| K1 | W14–17 | Conservative spatial flux → verify design order and flux balance | Not started |
-| K3 | W16–17 | Assemble K1 operators → bound algebraic residuals using F2 solves | Not started |
-| B1 | W18–22 | K1/K3 → fine elliptic solve → effective-coefficient solve → common observations verified against both references | Not started |
-| K7 | W23–25, W32–36, W46 | Use B1 and I1 records to assess model and spatial error. Add coupled and kinetic evidence when C1 and R1 deliver their operators | Not started |
-| E1 | W23–25 | Extend I1 semantic checks to validate families, coefficients and admissible scale paths | Not started |
-| E2 | W23–25 | Resolve versioned B1 cards → use E1/K7 in the spatial policy comparison. Require the macro/local switch, parity and M1 numerical comparison on CUDA | Not started |
-| K2 | W27–30 | Reuse I1 steppers on a semidiscrete spatial state → verify time order | Not started |
-| C1 | W29–32 | Compose B1 operators and K2 on the manufactured reaction–diffusion case. Verify separate spatial and temporal orders and CPU/CUDA parity | Not started |
-| E4 | W32–35 | Consume C1 and K7 observations → rank joint step/mesh pairs along separate and coupled scale paths | Not started |
-| E5 | W35–36 | Execute E4 choices, monitor resources and retry within the remaining budget | Not started |
-| X1 | W37–38 | Replay A–C. Compare against tested feasible pairs. Freeze only shared interfaces exercised by these families | Not started |
-| K4 | W40–42 | After X1, upwind → Lax–Wendroff transport with translated-field order and parity | Not started |
-| K5 | W43–46 | Compose K4 with explicit, IMEX and diffusion-AP scattering. Check their declared stability and the fixed-grid diffusion limit | Not started |
-| R1 | W42–47 | Wrap K4 with grey data and exact cosine moment → apply K5 → run the K7 sweep. Require a measured feasible switch against finite-scale references | Not started |
-| E7 | W47 | Command-line replay and frozen policy comparisons across released cases | Not started |
-| H1 | W49 | Independent target, cost, failure and reproduction tests on held-out groups | Not started |
-| H2 | W50 | Clean installation, robustness, provenance and licence audit | Not started |
-| H3 | W51 | Reproducible examples with method cards and the reviewed benchmark report | Not started |
-| H4 | W52 | Lead reviews H1–H3, approves publication and tags v1.0 | Not started |
-
-Preserve R2 (frequency-dependent radiation), V1/V2 (VP/VPFP) and U1/U2
-(1D/2D BGK) as deferred packages with their S7 catalogue. K6 subdomain
-coupling, further sparse/FFT providers and F4 checkpointing wait for a
-funded consumer. E3 calibration from eligible run records and E6 learning
-through F6 require capacity and independent improvement over the frozen
-rule. Start with an analytical work estimate and a separate calibration
-set. No implementation unit starts on a proposal alone.
+Extensions keep their IDs and start, by priority, only with spare capacity that does not put a release-baseline gate at risk (ADR 0015); adding one not listed here is the lead's: L3
+(learned predictor in production), R2 (frequency-dependent radiation),
+V1/V2 (VP/VPFP), U1/U2 (1D/2D BGK), K6 (subdomain coupling), further
+sparse/FFT providers, F4 checkpointing, F6 inference runtime, S4.4
+recovery automation, MdeMat export harness (S7.2) and kinetic exports
+(S7.3).
 
 ## 9. Working model
 
 | Primary role | Responsibilities |
 |---|---|
-| Project lead · Architect and final approver | Product strategy, mathematical formulations, algorithm specifications, architecture, acceptance criteria and final approval |
-| Claude Code · Primary developer | Most implementation, modules, tests, documentation, unit execution and evidence recording |
-| Codex · Primary reviewer and refiner | Architecture and code review, mathematical verification, defect detection, targeted corrections, refinement and performance optimisation |
+| Project lead · Strategy and authorisations | Goals, product objectives, scope, gate dates, resources and spending, external commitments, accounts and security authorisations, device runs, merge |
+| Claude Code · Primary developer | Technical decision proposals, unit specifications and scheduling, implementation, tests, documentation, unit execution and evidence recording |
+| Codex · Primary reviewer and refiner | Independent review, verification of technical decisions, mathematical verification, targeted corrections, refinement, performance and reliability review |
 
 ### 9.1 Life of a work unit
 
 | Step | Owner | Deliverable |
 |---|---|---|
-| 1 · Specify | Lead | Approve the unit's mathematics, scope and acceptance tests. |
+| 1 · Specify | Claude, reviewed by Codex | Write the unit's mathematics, scope and acceptance tests in a planning pull request; Codex reviews them; the lead merges it. |
 | 2 · Implement | Claude | Implement the unit and run its tests. |
 | 3 · Review | Codex | Independently check Claude's committed implementation and report findings on that SHA. |
-| 4 · Refine | Codex | Make targeted, in-scope corrections. Return substantial redesign to Claude or seek a lead decision. |
+| 4 · Refine | Codex | Make targeted, in-scope corrections. Return substantial redesign to Claude, or settle it by evidence under ADR 0015. |
 | 5 · Verify | CI and independent reviewer | Test the revised implementation. Claude independently reviews substantive Codex changes on the final head. |
-| 6 · Approve and merge | Lead | Check that the reviews and CI cover the exact revision, then merge or return. |
+| 6 · Merge | Lead | Require independent ACCEPT, passing required CI for the exact base/head, trusted base-side scope verification, actual merge authority and required approvals (ADR 0010). |
 | 7 · Record | Claude | Link the evidence to the reviewed head and merged revision, then update status. |
 
 Only the lead may explicitly exchange assistant roles for an exceptional
 unit, including an architecture revision or specialist investigation.
-Record the assignment in the unit. Authors cannot independently verify
-their own substantive work. The agent guide defines the evidence needed
-when the head changes.
+Record the assignment in the unit. Neither assistant approves its own
+substantive change. The agent guide defines the evidence needed when
+the head changes.
 
 ### 9.2 Rules
 
 - **Specification before code.** No package starts without written acceptance tests.
-- **Independent checks.** Tests come from MdeMat references and exact solutions, never from the implementation.
-- **Two threads at most.** The lead's review is the bottleneck, so limit the work in flight.
-- **Small packages.** A unit of work is sized at one to three days, so that a review stays readable. Split a work package into such units when needed.
-- **No hidden context.** Each session starts from files in the repository: the instruction file, this plan, the package description and the decision records. Nothing may depend on a chat history.
+- **Independent checks.** Tests come from exact solutions, independent quadrature and pinned reference exports, never from the implementation.
+- **Two units in flight at most.** A unit is in flight from its start until its valid Record is merged into `main`, including failed or paused work. Delete a unit branch after its merge. The lead's review is the bottleneck.
+- **Small packages.** A unit of work is sized at one to three days, so that a review stays readable.
+- **No hidden context.** Each session starts from files in the repository: the instruction file, this plan, the unit file and the decision records. Nothing may depend on a chat history.
+- **No unattended autopilot** until S4.1 has brought the autopilot and unit-record skills to the seven steps of 9.1 and the lead has accepted a watched run.
+- **Trusted execution.** Run candidate code only in trusted hosted CI or a separately authorised disposable worker. Host dispatchers and all helpers must be from an independently approved baseline (ADR 0015 B).
+- **Decisions by evidence.** A material technical decision is proposed with its evidence, reviewed independently and recorded (ADR 0015). Disagreements are settled by proof, experiment, prototype or acceptance criterion; neither assistant counts its own substantive change as reviewed.
+- **Fixed workspaces, branches per unit.** Claude and Codex share one development workspace and use it one after the other; units are branches, not folders. A temporary working tree is only for parallel work or recovery. Check the workspace before every switch (AGENT_GUIDE section 13).
+- **Saved, revision-bound reviews.** Every review is a saved report that names its base and head SHAs, kept outside the repository and posted on the pull request. A re-review checks the previous findings and the corrections, and renews the whole review only when the architecture or the base changed (AGENT_GUIDE section 7).
 
 ### 9.3 Rules for assistants
 
 Do:
 
-- State the package ID you are working on before you start.
-- Read the package description and its acceptance tests first. If either is missing, ask for it. Do not invent it.
-- Keep changes inside the layer the package belongs to, unless the package says otherwise.
-- Run the tests on CPU, and on GPU where the package touches execution, before reporting.
+- State the unit ID you are working on before you start.
+- Read the unit file and its acceptance tests first. If either is missing, ask for it. Do not invent it.
+- Keep changes inside the paths the unit lists.
+- Run the tests on CPU, and report what needs the GPU host.
 - Report what was done, what evidence shows it, and what is not done.
 
 Do not:
 
-- Change a decision in section 2, a layer rule in section 5.2, or a contract schema without a decision record approved by the lead.
+- Change a decision in section 2, a layer rule in section 5.2, or a contract schema without an accepted decision record (ADR 0015); a section 2 decision the lead owns changes only by the lead.
+- Run code that has not been reviewed and merged on the GPU host, including a candidate launcher, dispatcher or scope checker.
 - Add a dependency on an `asc-*` or `Mde*` repository. Copy with attribution, as the port map says.
-- Add a third-party dependency that is not on the list chosen in S1.
+- Add a third-party dependency that is not in `docs/dependencies.json`.
 - Weaken, skip or delete a test to make a change pass.
 - Derive expected values from the code under test.
-- Mark a package `Done` without the evidence named in its "Done when" column.
-- Put CUDA-specific code outside `foundation/`.
+- Mark a unit `Done` without the evidence named in its unit file.
+- Put CUDA-specific code outside `foundation/` (section 5.2).
 
-### 9.4 Decision records
+### 9.4 GPU verification
 
-A decision record is a short file in `docs/decisions/` with a number, a date, the context, the decision and its consequences. One is needed for any change to the decisions, the scope, the layer rules, the contract schemas, the third-party dependencies or the port map.
+The lead runs GPU tests by hand on a reviewed and explicitly authorised
+SHA with a script (S3.4), and records a clean tree, toolchain, device,
+command, output and SHA. The evidence goes with the PR and is reviewed
+independently. No self-hosted runner that any workflow could schedule
+is registered until a trusted admission mechanism exists. On
+4 December 2026 the GitHub API returned 403 for branch protection and
+rulesets on this private repository and `main` was unprotected; the
+reliable control is the lead's merge with an exact-SHA check.
+
+### 9.5 Decision records
+
+A decision record is a short file in `docs/decisions/` with a number, a date, the problem, alternatives, evidence, decision, rationale, independent review, risks and verification status, and consequences. One is needed for any change to the decisions, the scope, the layer rules, the contract schemas, the third-party dependencies or the port map. Technical records follow ADR 0015; records on matters the lead owns wait for the lead.
 
 ## 10. Verification
 
-- **Reference results:** Use exact solutions, independent flux quadrature, manufactured sources and pinned MdeMat exports as appropriate. Keep reference data in `benchmarks/`, independent of production C++.
+- **Reference results:** exact solutions, independent flux quadrature, manufactured sources and pinned exports, kept in `benchmarks/` and independent of production C++. Benchmark drivers read them; the engine never does (R9).
 - **Order tests:** every discretisation and time integrator shows its design order of convergence in CI.
-- **Limit tests:** every asymptotic-preserving kernel and solver recovers the correct limit as the scale parameter vanishes.
-- **CPU and GPU parity:** every kernel and solver passes the same tests on both.
-- **Architecture tests:** CI fails on an upward dependency between layers.
-- **Schema tests:** problem specifications, method cards and run records are validated against their schemas.
+- **Estimator tests:** effectivity per regime, false successes and false failures on cases disjoint from calibration (E3, E4).
+- **Limit tests:** every asymptotic-preserving composition recovers the correct limit at fixed discretisation, with independent intermediate-scale checks.
+- **CPU and GPU parity:** every kernel and solver passes the same tests on both. ADR 0012 (Proposed) would limit this to paths a method card declares device-capable, with a per-gate scope; that takes effect only when ADR 0012 is accepted.
+- **Architecture tests:** CI fails on an upward dependency between layers; each layer has a consumer test that links only its public target (R6).
+- **Schema tests:** problem specifications, method cards and run records validate against their schemas.
 - **Long CUDA runs** are scheduled overnight, because the one GPU machine is also the development computer.
 
-For manufactured solutions, derive the source and analytic QoIs
-independently. Check observed order under refinement with other errors
-controlled. Sweep scales separately and along coupled paths. Compare
-kinetic reference errors at intermediate points and discrete limit errors
-at fixed mesh. Check conservation residuals, stability restrictions,
-positivity where claimed, reproducible replay and CPU/GPU timings with
-correctness checks. S7.1 binds claims to cases, norms and tolerances.
-
 At M4 and H1 freeze the candidate set, hardware, precision, seeds, trial
-caps and accounting rules. Run manual, rule and eligible learned policies
-on identical requests with the same budgets. Use independent reference
-runs to enumerate the tested feasible set. Report counts and denominators
-by domain/regime/device for target satisfaction, budget satisfaction,
-and feasible selection among requests with a tested feasible option.
-Report cost divided by the best tested feasible cost on successful pairs,
-failures separately, prediction interval coverage and width, runtime and
-peak memory prediction errors, false success and false failure counts,
-selection/trial overhead and replay agreement. Keep all failed runs.
-Split by problem group before training or tuning, including refinements
-and retries of one case in the same split. Ship learning only on a frozen
-independent test with lower paired total cost and no regression in
-target/budget satisfaction or false success under lead-set thresholds.
+caps and accounting rules. Run manual, rule and eligible learned
+policies on identical requests with the same budgets. Use independent
+reference runs to enumerate the tested feasible set. Report, by domain,
+regime and device, target and budget satisfaction, feasible selection,
+cost relative to the best tested feasible option, prediction-interval
+coverage, false successes and false failures, selection and trial
+overhead and replay agreement. Keep all failed runs. Split by problem
+group before training or tuning. Ship learning only on a frozen
+independent test under the thresholds of
+[the learning protocol](mathematics/learning-experiment.md).
 
 ## 11. Progress control
 
-These gate criteria and capacity allocations are proposed under ADR 0011.
-The lead records gate status here. M0.1 supplies the first gate report.
+Claude writes each gate report and decision proposal from the evidence,
+Codex verifies it, and the decision is recorded here with the merge
+(ADR 0015). M0.1 supplies the first gate report.
 
 | Gate | Phase | Required evidence | Status |
 |---|---|---|---|
-| M0 | P0 | Reviewed contracts, oracles and CPU/CUDA skeleton | Not started |
-| M1 | P1 | Assessed temporal choice and L2 CPU/CUDA execution | Not started |
-| M2 | P2 | Finite-scale spatial evidence and QoI-dependent choice | Not started |
-| M3 | P3 | Joint mesh/step comparison and cross-family replay | Not started |
-| M4 | P4 | Free transport, scattering choices and parity | Not started |
+| M0 | P0 | Execution model decided, M1 contracts and references, CPU skeleton and CI, CUDA build path, recorded units | Not started |
+| M1 | P1 | Assessed temporal choice with a posteriori evidence, work model, CLI and event seam, CPU/CUDA prototypes | Not started |
+| M2 | P2 | Finite-scale spatial evidence, model-error evidence and QoI-driven choice | Not started |
+| M3 | P3 | Joint mesh/step comparison, cross-family replay, one device-resident path | Not started |
+| M4 | P4 | Free transport, scattering compositions and CPU/GPU parity (section 10) | Not started |
 | M5 | P5 | Independent evaluation and lead publication | Not started |
 
-Later gate reports name the
-exact revision, outstanding evidence and the next approved units.
-
-| Phase | Weekdays | Implementation | Independent/lead review and repair | Integration, parity and hardening |
-|---|---:|---:|---:|---:|
-| P0 | 20 | 8 | 8 | 4 |
-| P1 | 45 | 29 | 8 | 8 |
-| P2 | 65 | 36 | 15 | 14 |
-| P3 | 65 | 33 | 16 | 16 |
-| P4 | 45 | 23 | 10 | 12 |
-| P5 | 20 | 4 | 7 | 9 |
-
-These are lead-day envelopes, including coordination of Claude's
-implementation and Codex's independent review. P5 implementation is
-reserved for fixes. Unit effort and elapsed lead days measure different
-things. P0 includes commissioned work before W1. Its remaining work,
-two-slot limit and critical chain are quantified in the task index.
-Re-estimate weekly using recorded throughput and actual host availability.
-
-P1's 32 unit-days include three for F7.1/M1.1. The 13 days outside those 32 fund
-review and integration. In P2 reserve implementation days of 10 for
-F2/K1/K3, 14 for B1 and 12 for K7/E1/E2 and the selection exercise.
-In P3 allow 12 for K2/C1, 15 for K7/E4/E5 and six for X1. In P4 allow
-eight for K4/free transport, 12 for K5/R1 and three for E7. Reuse
-the earlier integrators, provider calls, cost hooks and policy. P5
-allows one week each for H1–H4. Reserve W13, W26, W39 and W48 for
-integration reruns, repairs and gate review. Feature work ends before
-those weeks. M0 gates M1. The serial scientific path is I1 → B1 → C1 →
-K4/K5/R1 → H1. Serial review, independent reference work and trusted
-GPU access constrain this path even when another assistant is available.
-
-Review estimates at each midpoint and at every gate. If forecast slip is
-two weeks, drop GPU tuning and extra interfaces, learned inference and
-additional algorithms or applications before spending the hardening
-reserve. M2 and M3 each deliver one 1D family only. If the single M4
-application or the core A/B gates still cannot fit, present measured
-shortfall and a release-scope/date decision to the lead. A missed
-mathematical or parity gate remains open. M5 requires per-QoI evidence,
-total costs and reproducible assessed choices for A–D, including both M4
-experiments, plus the independent evaluation in section 10.
+[The roadmap](roadmap/README.md) holds the capacity table, critical path
+and cut order. Review estimates at each phase midpoint and at every
+gate. A missed mathematical or parity gate remains open; a cut to a
+release-baseline capability needs the lead's approval and is never
+made by redefining a gate. Never cut: a posteriori error assessment,
+independent verification, E1–E5, R8–R11, security constraints and the
+hardening week before each gate.
 
 ## 12. Risks and safeguards
 
 | # | Risk | Safeguard |
 |---|---|---|
-| 1 | Scope outgrows one person | A fixed v1.0 scope, a stretch list, and the cut rule at each phase midpoint |
-| 2 | Plausible but wrong code | Tests written from references first, a second assistant as checker, order tests in CI |
-| 3 | Engine meets the layers too late | Contracts fixed in Phase 0, run records from Phase 1, an assessed two-strategy solve at M1 |
-| 4 | Foundation keeps changing | Specify execution and view lifetimes before freezing storage APIs |
-| 5 | Too little data to learn from | Rules are the baseline for v1.0; a learned predictor ships only if it beats them |
-| 6 | GPU doubles the test surface | One execution interface, CPU and CUDA in CI from week 2, CUDA-specific code kept inside L1 |
-| 7 | Reviews or reference exports exceed P0 capacity | Measure lead time weekly, sequence shared files, report a missed gate with outstanding evidence |
-| 8 | AP at a limit masks errors at intermediate scales | Require independent kinetic comparisons along each claimed scale path |
-| 9 | Trials consume the solve budget | Charge elapsed time before each dispatch and reserve remaining execution cost |
-| 10 | Mutable unit files or unchecked Git steps authorise excess changes | S4.3 and S4.4 add trusted validation and recovery with lead oversight |
-| 11 | A terminal value hides an unresolved layer or a mean hides a bad gradient | Measure the layer and finite-scale local gradient separately from the endpoint and mean |
-| 12 | Error sources interact in a coupled PDE | Verify both refinement directions, then measure total error on a coupled path |
+| 1 | Scope outgrows one person | Two tracks; P yields first; the cut order in the roadmap |
+| 2 | Plausible but wrong code | Tests written from references first, a second assistant as checker, order and estimator tests in CI |
+| 3 | Engine meets the layers too late | One assessed solve at M1 through all four layers |
+| 4 | Foundation keeps changing | Algorithms live in their own modules (ADR 0012); execution and view lifetimes fixed before storage APIs |
+| 5 | Too little data to learn from | Rules are the baseline; the learned predictor ships only above a pre-set threshold |
+| 6 | GPU doubles the test surface | If ADR 0012 is accepted, parity only for declared device paths; a CPU-only build in CI |
+| 7 | Lead merge capacity | Technical decisions delegated (ADR 0015); the lead applies all step 6 controls; measure weekly; P track yields |
+| 8 | AP at a limit masks errors at intermediate scales | Independent kinetic comparisons along each claimed scale path |
+| 9 | Trials and estimators consume the budget | Charge every cost before dispatch; the estimator's cost enters selection |
+| 10 | Unchecked Git steps authorise excess changes | Lead merge with exact-SHA check; baseline-side scope check (S4.3) |
+| 11 | An endpoint or mean hides a bad layer or gradient | Separate QoIs for layer, local gradient, endpoint and mean |
+| 12 | Error sources interact in a coupled PDE | Verify both refinement directions, then the coupled path |
+| 13 | A local estimate is read as a global error | E2, E5; embedded differences only for step control |
+| 14 | The assistant invents numbers or acts on injected text | Read-only tools, no submission tool, numbers rendered from records (ADR 0014) |
 
-Risk 1 is the one most likely to occur. The response is always the same: protect the gates and the definition of done, and give up breadth from the stretch list.
+Risk 1 is the one most likely to occur. The response is always the same: protect the gates and the definition of done, and give up breadth from the extension list.
 
 ## 13. Progress log
 
@@ -530,9 +512,12 @@ Add one line each Friday, newest first.
 | Asymptotic-preserving (AP) | At fixed discretisation on a stated scale path, the scheme remains stable under a scale-independent restriction and reduces to a consistent limit discretisation |
 | BGK | The Bhatnagar–Gross–Krook relaxation model of the Boltzmann equation |
 | DG, SLDG | Discontinuous Galerkin; semi-Lagrangian discontinuous Galerkin |
+| Effectivity index | Estimated error divided by true error |
+| Evidence class | Prediction, indicator, posterior estimate, certified bound or reference error |
 | IMEX | Implicit–explicit time integration |
-| Method card | Machine-readable description of what a kernel or solver can do and where it is valid |
+| Method card | Machine-readable description of what a composition can do and where it is valid |
+| Product checkpoint (PC) | A dated checkpoint of the P track, three weeks after its gate |
 | Run record | Machine-readable record of one solve: what was asked, what was chosen, error and cost |
-| Minimum viable engine | The assessed two-integrator relaxation solve proposed for M1 |
+| Work model | Deterministic cost from raw operation counts with weights fixed in advance |
 | Gate | A dated checkpoint (M0 to M5) that is passed only on evidence |
 | Reference | An earlier repository that is read and copied from but is not a dependency |

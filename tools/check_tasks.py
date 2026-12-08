@@ -8,6 +8,7 @@ Usage:
   python3 tools/check_tasks.py --status        progress by package, what is ready
   python3 tools/check_tasks.py --ready         list units that can start now
   python3 tools/check_tasks.py --can-start ID  exit 0 if the unit may start
+  python3 tools/check_tasks.py --in-flight     list the units in flight by status
   python3 tools/check_tasks.py --self-test     run the built-in tests
 
 Standard library only. Exit status 0 means no problems were found.
@@ -17,6 +18,9 @@ from __future__ import annotations
 
 import argparse
 import re
+import shutil
+import stat
+import subprocess
 import sys
 import tempfile
 from pathlib import Path
@@ -30,11 +34,17 @@ KEYS = [
     "id", "package", "title", "layer", "size_days", "week", "depends_on",
     "implementer", "network", "paths", "status",
 ]
-OPTIONAL_KEYS = ["needs_decisions"]
+OPTIONAL_KEYS = ["needs_decisions", "modules", "hold"]  # modules: tools/check_modules.py
 LAYERS = {"repository", "foundation", "kernels", "solvers", "engine", "external"}
 IMPLEMENTERS = {"claude", "codex", "lead"}
 STATUSES = {"Not started", "In progress", "In review", "Done", "Cut"}
-IN_FLIGHT = {"In progress", "In review"}
+# A unit is in flight from its start until its valid Record is merged into main
+# (AGENT_GUIDE section 3): by status, and by an open local unit branch of a unit
+# not Done or Cut. Done on an unmerged branch is RECORDING: still in flight.
+RECORDING = "Done, Record not merged"
+IN_FLIGHT = {"In progress", "In review", RECORDING}
+MAIN_REFS = ("refs/remotes/origin/main", "refs/heads/main")
+BRANCH = re.compile(r"^([a-z][0-9]+\.[0-9]+)-")
 MAX_IN_FLIGHT = 2  # PLAN.md section 9.2: two threads at most
 SECTIONS = [
     "Goal", "Context", "Specification", "Acceptance tests", "Out of scope",
@@ -103,17 +113,60 @@ def unit_sort_key(unit_id: str) -> tuple:
     return (1 if letter == "M" else 0, letter, package, number)
 
 
-def decision_status(root: Path, number: str) -> str:
-    """Status of decision record NNNN: its Status cell, or 'missing'."""
-    matches = sorted((root / "docs" / "decisions").glob(f"{number}-*.md"))
-    if not matches:
-        return "missing"
-    found = re.search(
-        r"^\|\s*Status\s*\|\s*([A-Za-z ]+?)\s*\|",
-        matches[0].read_text(encoding="utf-8"),
-        re.MULTILINE,
-    )
-    return found.group(1) if found else "no status"
+def trusted_main(root: Path) -> str | None:
+    """Pin the approved main snapshot for one invocation. A clone with a
+    remote must have origin/main. Local main is for standalone repositories.
+    """
+    if not (root / ".git").exists() or not shutil.which("git"):
+        return None
+    remotes = subprocess.run(["git", "-C", root, "remote"], capture_output=True, text=True)
+    for ref in MAIN_REFS[:1] if remotes.stdout.strip() else MAIN_REFS:
+        found = subprocess.run(["git", "--no-replace-objects", "-C", root, "rev-parse", "--verify", f"{ref}^{{commit}}"],
+                               capture_output=True, text=True)
+        if found.returncode == 0:
+            return found.stdout.strip()
+    return None
+
+
+def main_file(root: Path, revision: str, path: str) -> str:
+    shown = subprocess.run(["git", "--no-replace-objects", "-C", root, "cat-file", "blob", f"{revision}:{path}"],
+                           capture_output=True, text=True)
+    return shown.stdout if shown.returncode == 0 else ""
+
+
+def decision_status(root: Path, number: str, revision: str | None = None) -> str:
+    """Interpret one unambiguous decision from the pinned main tree."""
+    revision = revision or trusted_main(root)
+    if revision is None:
+        return "main unavailable"
+    listing = subprocess.run(["git", "--no-replace-objects", "-C", root, "ls-tree", "--name-only", f"{revision}:docs/decisions"],
+                             capture_output=True, text=True)
+    names = [name for name in listing.stdout.splitlines()
+             if name.startswith(number + "-") and name.endswith(".md")]
+    if len(names) != 1:
+        return "missing or ambiguous"
+    content = main_file(root, revision, f"docs/decisions/{names[0]}")
+    states = re.findall(r"^\|\s*Status\s*\|\s*([A-Za-z ]+?)\s*\|\s*$", content, re.MULTILINE)
+    if len(states) != 1:
+        return "no unique status"
+    return "Accepted" if states[0] == "Accepted on merge" else states[0]
+
+
+def watched_run_evidence(text: str) -> bool:
+    """Check the S4.2 evidence references. The lead verifies their contents at merge."""
+    rows = [line for line in text.splitlines() if re.match(r"^\|\s*T9′\s*\|", line)]
+    if len(rows) != 1:
+        return False
+    fields = [cell.strip() for cell in rows[0].strip("|").split("|")]
+    if len(fields) != 7:
+        return False
+    _, outcome, unit, revision, pr, review, acceptance = fields
+    comment = re.escape(pr) + r"#issuecomment-[1-9][0-9]*"
+    return bool(outcome == "PASS" and UNIT_FILE.fullmatch(unit + ".md") and unit != "S4.2"
+                and re.fullmatch(r"[a-f0-9]{40}", revision)
+                and re.fullmatch(r"https://github\.com/ICMTeam/imce/pull/[1-9][0-9]*", pr)
+                and re.fullmatch(comment, review) and re.fullmatch(comment, acceptance)
+                and review != acceptance)
 
 
 def check_unit(root: Path, unit_id: str, unit: dict, units: dict, problems: list[str]) -> None:
@@ -157,6 +210,10 @@ def check_unit(root: Path, unit_id: str, unit: dict, units: dict, problems: list
     if not isinstance(needs, list):
         problems.append(f"{name}: needs_decisions must be a list")
         needs = []
+    if not isinstance(unit.get("modules", []), list):
+        problems.append(f"{name}: modules must be a list")
+    if "hold" in unit and (not isinstance(unit["hold"], str) or not unit["hold"].strip()):
+        problems.append(f"{name}: hold must be a reason in words")
     for number in needs:
         if not DECISION.match(number):
             problems.append(f"{name}: needs_decisions entry {number!r} is not four digits")
@@ -179,6 +236,10 @@ def check_unit(root: Path, unit_id: str, unit: dict, units: dict, problems: list
     if unit.get("status") == "Done":
         if not (root / "docs" / "evidence" / f"{unit_id}.md").exists():
             problems.append(f"{name}: status is Done but docs/evidence/{unit_id}.md is missing")
+        if unit_id == "S4.2":
+            evidence = root / "docs/evidence/S4.2.md"
+            if not evidence.is_file() or not watched_run_evidence(evidence.read_text(encoding="utf-8")):
+                problems.append("S4.2: Done requires the accepted watched run and its evidence links")
         for dep in deps:
             if dep in units and units[dep].get("status") != "Done":
                 problems.append(f"{name}: Done, but its dependency {dep} is not")
@@ -256,6 +317,10 @@ def blockers(root: Path, unit_id: str, units: dict) -> list[str]:
     """Reasons the unit cannot start now. Empty means it can."""
     unit = units[unit_id]
     reasons = []
+    if unit.get("_missing_spec"):
+        reasons.append("unit specification is missing on trusted main")
+    if unit.get("_missing_checkout"):
+        reasons.append("unit specification is missing in this checkout")
     status = unit.get("status")
     if status in {"Done", "Cut"}:
         reasons.append(f"its status is {status}")
@@ -264,16 +329,101 @@ def blockers(root: Path, unit_id: str, units: dict) -> list[str]:
         if dep_status != "Done":
             reasons.append(f"{dep} is {dep_status}")
     for number in unit.get("needs_decisions") or []:
-        state = decision_status(root, number)
+        state = decision_status(root, number, unit.get("_main"))
         if state != "Accepted":
             reasons.append(f"decision {number} is {state}")
+    if isinstance(unit.get("hold"), str):
+        reasons.append(f"on hold until its owner lifts it: {unit['hold']}")
     return reasons
 
 
-def in_flight(units: dict, excluding: str | None = None) -> list[str]:
+def admission_view(root: Path, units: dict) -> dict:
+    """Units with the status admission uses: what main has recorded, joined with this checkout.
+
+    Done counts only when main says Done, because the lead's merge of the Record
+    releases the slot (AGENT_GUIDE section 8); Done here but not on main is RECORDING.
+    Main's Cut is final for admission, and its in-flight units occupy slots
+    even when an older checkout has no file for them.
+    """
+    revision = trusted_main(root)
+    if revision is None:
+        return units
+    view = {}
+    listing = subprocess.check_output(
+        ["git", "--no-replace-objects", "-C", root, "ls-tree", "-r", "--name-only",
+         revision, "--", "docs/tasks/"], text=True,
+    )
+    names = (path.removeprefix("docs/tasks/") for path in listing.splitlines())
+    main_ids = {name[:-3] for name in names if UNIT_FILE.fullmatch(name)}
+    for unit_id in main_ids | units.keys():
+        saved = main_file(root, revision, f"docs/tasks/{unit_id}.md")
+        baseline = parse_front_matter(saved, unit_id, []) if saved else {}
+        unit = units.get(unit_id, baseline)
+        needs = sorted(set(baseline.get("needs_decisions", [])) | set(unit.get("needs_decisions", [])))
+        here, on_main = unit.get("status"), baseline.get("status", "Not started")
+        if unit_id == "S4.2" and on_main == "Done":
+            if not watched_run_evidence(main_file(root, revision, "docs/evidence/S4.2.md")):
+                on_main = "In review"
+        if on_main == "Cut":
+            status = "Cut"
+        elif here == "Done" and on_main != "Done":
+            status = RECORDING
+        elif on_main in {"In progress", "In review", "Done"}:
+            status = on_main
+        else:
+            status = here
+        deps = sorted(set(baseline.get("depends_on") or []) | set(unit.get("depends_on") or []))
+        view[unit_id] = {**unit, "status": status, "needs_decisions": needs, "depends_on": deps,
+                         "_main": revision, "_missing_spec": not baseline,
+                         "_missing_checkout": unit_id not in units}
+        if baseline.get("hold"):
+            view[unit_id]["hold"] = baseline["hold"]
+    return view
+
+
+def open_unit_branches(root: Path, units: dict) -> set[str]:
+    """Units with a local branch `<id>-...` whose status is not Done or Cut."""
+    git = shutil.which("git")
+    if git is None or not (root / ".git").exists():
+        return set()
+    listing = subprocess.run(
+        [git, "-C", str(root), "branch", "--format=%(refname:short)"],
+        capture_output=True, text=True, check=False,
+    ).stdout
+    found = set()
+    for name in listing.splitlines():
+        match = BRANCH.match(name)
+        unit_id = match.group(1).upper() if match else None
+        if unit_id in units and units[unit_id].get("status") not in {"Done", "Cut"}:
+            found.add(unit_id)
+    return found
+
+
+def in_flight(units: dict, excluding: str | None = None, branches: set[str] = frozenset()) -> list[str]:
+    """Units started and not validly recorded: by status or by open branch."""
     return [
         u for u in sorted(units, key=unit_sort_key)
-        if units[u].get("status") in IN_FLIGHT and u != excluding
+        if (units[u].get("status") in IN_FLIGHT or u in branches) and u != excluding
+    ]
+
+
+def admission(root: Path, unit_id: str, units: dict, branches: set[str]) -> list[str]:
+    """All reasons the unit may not start now; the one rule behind ready, status and start."""
+    reasons = blockers(root, unit_id, units)
+    others = in_flight(units, excluding=unit_id, branches=branches)
+    if len(others) >= MAX_IN_FLIGHT:
+        reasons.append(
+            f"{len(others)} units are already in flight ({', '.join(others)}); "
+            f"the limit is {MAX_IN_FLIGHT}"
+        )
+    return reasons
+
+
+def ready_units(root: Path, units: dict, branches: set[str]) -> list[str]:
+    """Units Not started that pass admission now."""
+    return [
+        u for u in sorted(units, key=unit_sort_key)
+        if units[u].get("status") == "Not started" and not admission(root, u, units, branches)
     ]
 
 
@@ -290,7 +440,7 @@ def plan_statuses(root: Path) -> dict[str, str]:
     return found
 
 
-def print_status(root: Path, units: dict) -> None:
+def print_status(root: Path, units: dict, branches: set[str]) -> None:
     packages: dict[str, list[str]] = {}
     for unit_id in sorted(units, key=unit_sort_key):
         packages.setdefault(units[unit_id]["package"], []).append(unit_id)
@@ -306,7 +456,7 @@ def print_status(root: Path, units: dict) -> None:
         live = [u for u in ids if units[u]["status"] != "Cut"]
         if live and len(done) == len(live):
             derived = "Done"
-        elif any(units[u]["status"] != "Not started" for u in ids):
+        elif any(units[u]["status"] not in ("Not started", "Cut") for u in ids):
             derived = "In progress"
         else:
             derived = "Not started"
@@ -322,15 +472,15 @@ def print_status(root: Path, units: dict) -> None:
         total_days += days
         done_days += days_done
     print(f"{'Total':<8} {f'{done_units}/{total_units}':<11} {f'{done_days:g}/{total_days:g}':<11}")
-    flying = in_flight(units)
+    flying = in_flight(units, branches=branches)
     print(f"\nIn flight ({len(flying)} of at most {MAX_IN_FLIGHT}):")
     for unit_id in flying:
-        print(f"  {unit_id}  {units[unit_id]['status']:<12} {units[unit_id]['title']}")
+        how = units[unit_id]["status"] + (", branch" if unit_id in branches else "")
+        print(f"  {unit_id}  {how:<12} {units[unit_id]['title']}")
     if not flying:
         print("  none")
     print("\nCan start now:")
-    ready = [u for u in sorted(units, key=unit_sort_key)
-             if units[u]["status"] == "Not started" and not blockers(root, u, units)]
+    ready = ready_units(root, units, branches)
     for unit_id in ready:
         who = units[unit_id]["implementer"]
         print(f"  {unit_id}  {units[unit_id]['size_days']:>3}d  {who:<6} {units[unit_id]['title']}")
@@ -341,7 +491,7 @@ def print_status(root: Path, units: dict) -> None:
     for unit_id in sorted(units, key=unit_sort_key):
         if units[unit_id]["status"] != "Not started":
             continue
-        reasons = blockers(root, unit_id, units)
+        reasons = admission(root, unit_id, units, branches)
         if reasons:
             waiting = True
             print(f"  {unit_id}  {'; '.join(reasons)}")
@@ -461,10 +611,25 @@ def self_test() -> int:
                 {"0002": "Proposed"}), "decision 0002 is not Accepted")
     expect("bad status", tree({"S1.1": {"status": "Finished"}}), "status must be one of")
     expect("stale index", tree({"S1.1": {}}), None)
+    modules_ok = tree({"S1.1": {}})
+    unit = modules_ok / "docs" / "tasks" / "S1.1.md"
+    unit.write_text(unit.read_text().replace("status:", "modules: [kernels.time]\nstatus:", 1))
+    expect("modules key accepted", modules_ok, None)
+    unit.write_text(unit.read_text().replace("modules: [kernels.time]", "modules: kernels.time"))
+    expect("modules must be a list", modules_ok, "modules must be a list")
+    unit.write_text(unit.read_text().replace("modules: kernels.time", "module: [kernels.time]"))
+    expect("misspelt key rejected", modules_ok, "unknown front matter key: module")
 
     root = tree({"S1.1": {"status": "Done", "evidence": True},
                  "S1.2": {"deps": ["S1.1"], "needs": ["0002"]},
                  "S1.3": {"deps": ["S1.2"]}}, {"0002": "Proposed"})
+    def commit_fixture() -> None:
+        subprocess.run(["git", "-C", root, "add", "-A"], check=True)
+        subprocess.run(["git", "-C", root, "-c", "user.name=t", "-c", "user.email=t@t",
+                        "commit", "-qm", "publish fixture"], check=True)
+
+    subprocess.run(["git", "-C", root, "init", "-q", "-b", "main"], check=True)
+    commit_fixture()
     units, _ = run_checks(root, write_index=False)
     cases = [
         ("blocked by a Proposed decision", blockers(root, "S1.2", units), ["decision 0002 is Proposed"]),
@@ -472,8 +637,101 @@ def self_test() -> int:
         ("a Done unit cannot start again", blockers(root, "S1.1", units), ["its status is Done"]),
     ]
     (root / "docs" / "decisions" / "0002-x.md").write_text("| Status | Accepted |\n")
+    cases.append(("a working-tree decision cannot admit a unit", blockers(root, "S1.2", units),
+                  ["decision 0002 is Proposed"]))
+    commit_fixture()
     cases.append(("free once the decision is Accepted", blockers(root, "S1.2", units), []))
-    cases.append(("missing decision", [decision_status(root, "0009")], ["missing"]))
+    cases.append(("missing decision", [decision_status(root, "0009")], ["missing or ambiguous"]))
+    # One admission rule for --ready, --status and --can-start.
+    root = tree({"S1.1": {"status": "Done", "evidence": True},
+                 "S1.2": {"deps": ["S1.1"]},
+                 "S1.3": {"deps": ["S1.1"], "extra": ""}})
+    unit = root / "docs" / "tasks" / "S1.3.md"
+    unit.write_text(unit.read_text().replace(
+        "status:", "hold: out of P0 and P1\nstatus:", 1))
+    units, problems = run_checks(root, write_index=True)
+    cases.append(("hold key accepted", problems, []))
+    cases.append(("a unit on hold cannot start", admission(root, "S1.3", units, set()),
+                  ["on hold until its owner lifts it: out of P0 and P1"]))
+    cases.append(("an admitted unit is ready", ready_units(root, units, set()), ["S1.2"]))
+    for unit_id in ("S2.1", "S2.2"):
+        units[unit_id] = {"status": "In review", "package": "S2", "_name": f"{unit_id}.md"}
+    cases.append(("ready respects the in-flight limit", ready_units(root, units, set()), []))
+    cases.append(("can-start gives the in-flight reason",
+                  admission(root, "S1.2", units, set()),
+                  ["2 units are already in flight (S2.1, S2.2); the limit is 2"]))
+    del units["S2.2"]
+    cases.append(("an open unit branch counts as in flight",
+                  in_flight(units, branches={"S1.3"}), ["S1.3", "S2.1"]))
+    unit.write_text(unit.read_text().replace("hold: out of P0 and P1", "hold: []"))
+    _, problems = run_checks(root, write_index=False)
+    cases.append(("a hold must give a reason",
+                  [p for p in problems if "hold" in p], ["S1.3.md: hold must be a reason in words"]))
+    git = shutil.which("git")
+    if git is None:
+        failures.append("git is not on PATH; the branch test cannot run")
+    else:
+        subprocess.run([git, "init", "-q", "-b", "main", str(root)], check=True)
+        subprocess.run([git, "-C", str(root), "-c", "user.name=t", "-c", "user.email=t@t",
+                        "commit", "-q", "--allow-empty", "-m", "x"], check=True)
+        for name in ("s1.2-unit", "s1.1-unit", "notes"):
+            subprocess.run([git, "-C", str(root), "branch", name], check=True)
+        cases.append(("open branches of units not Done", sorted(open_unit_branches(root, units)), ["S1.2"]))
+
+        # The Record lifecycle: Done on an unmerged Record branch keeps the slot
+        # until the lead merges it into main (AGENT_GUIDE sections 3 and 8).
+        root = tree({"S1.1": {"status": "Done", "evidence": True},
+                     "S1.2": {"deps": ["S1.1"], "status": "In review"},
+                     "S2.1": {}, "S1.3": {"deps": ["S1.1"]}})
+
+        def git_in(*args: str) -> None:
+            subprocess.run([git, "-C", str(root), "-c", "user.name=t", "-c", "user.email=t@t", *args],
+                           check=True, capture_output=True)
+
+        def set_status(unit_id: str, status: str) -> None:
+            path = root / "docs" / "tasks" / f"{unit_id}.md"
+            path.write_text(re.sub(r"^status: .*$", f"status: {status}", path.read_text(),
+                                   count=1, flags=re.MULTILINE))
+            run_checks(root, write_index=True)
+
+        def state() -> tuple[dict, set[str]]:
+            view = admission_view(root, run_checks(root, write_index=False)[0])
+            return view, open_unit_branches(root, view)
+
+        git_in("init", "-q", "-b", "main")
+        git_in("add", "-A")
+        git_in("commit", "-q", "-m", "S2.1 not started")
+        git_in("branch", "notes-old")
+        set_status("S2.1", "In review")
+        git_in("commit", "-q", "-am", "S2.1 in review")
+        git_in("switch", "-q", "-c", "s1.2-record")
+        set_status("S1.2", "Done")
+        (root / "docs" / "evidence" / "S1.2.md").write_text("# evidence\n")
+        view, branches = state()
+        cases.append(("Done on an unmerged Record branch is recording",
+                      view["S1.2"]["status"], RECORDING))
+        cases.append(("a pending Record keeps its slot",
+                      in_flight(view, branches=branches), ["S1.2", "S2.1"]))
+        cases.append(("nothing is ready while a Record is pending",
+                      ready_units(root, view, branches), []))
+        cases.append(("a third unit is refused while a Record is pending",
+                      admission(root, "S1.3", view, branches),
+                      ["2 units are already in flight (S1.2, S2.1); the limit is 2"]))
+        git_in("add", "-A")
+        git_in("commit", "-q", "-m", "S1.2: record")
+        git_in("switch", "-q", "main")
+        git_in("merge", "-q", "--ff-only", "s1.2-record")
+        view, branches = state()
+        cases.append(("the merged Record releases the slot",
+                      in_flight(view, branches=branches), ["S2.1"]))
+        cases.append(("the next unit is ready after the merge",
+                      ready_units(root, view, branches), ["S1.3"]))
+        git_in("switch", "-q", "notes-old")
+        view, branches = state()
+        cases.append(("a branch older than main keeps main's statuses",
+                      (view["S2.1"]["status"], view["S1.2"]["status"],
+                       in_flight(view, branches=branches)),
+                      ("In review", "Done", ["S2.1"])))
     for label, got, wanted in cases:
         ok = got == wanted
         print(f"{'ok  ' if ok else 'FAIL'} {label}")
@@ -486,46 +744,76 @@ def self_test() -> int:
     return 1 if failures else 0
 
 
+def regular_policy_inputs(root: Path) -> bool:
+    """Reject indirection before reading candidate metadata on the trusted side."""
+    directories = [root / "docs", root / "docs/tasks", root / "docs/evidence"]
+    for directory in directories:
+        if directory.is_symlink() or not directory.is_dir():
+            return False
+    files = [root / "AGENTS.md", root / "CLAUDE.md", root / "docs/PLAN.md"]
+    for directory in directories[1:]:
+        files.extend(directory.glob("*.md"))
+    for path in files:
+        info = path.lstat() if path.exists() or path.is_symlink() else None
+        if info and (not stat.S_ISREG(info.st_mode) or info.st_nlink != 1):
+            return False
+    return True
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--workspace", type=Path, help="inspect unit metadata in this workspace")
+    parser.add_argument("--decision", metavar="NNNN", help="print the decision status on trusted main")
     parser.add_argument("--write-index", action="store_true")
     parser.add_argument("--status", action="store_true")
     parser.add_argument("--ready", action="store_true")
     parser.add_argument("--can-start", metavar="ID")
+    parser.add_argument("--in-flight", action="store_true")
     parser.add_argument("--self-test", action="store_true")
     args = parser.parse_args()
 
     if args.self_test:
         return self_test()
 
-    units, problems = run_checks(ROOT, args.write_index)
+    root = args.workspace or ROOT
+    if args.workspace and not regular_policy_inputs(root):
+        print("unsafe workspace policy inputs", file=sys.stderr)
+        return 1
+    if args.decision:
+        if not DECISION.fullmatch(args.decision):
+            return 1
+        print(decision_status(root, args.decision))
+        return 0
+    units, problems = run_checks(root, args.write_index)
     for problem in problems:
         print(f"PROBLEM {problem}", file=sys.stderr)
     if problems:
         print(f"{len(problems)} problem(s) in {len(units)} unit(s)", file=sys.stderr)
         return 1
 
+    if (args.ready or args.status or args.can_start or args.in_flight) and not trusted_main(root):
+        print("admission unavailable without the trusted main ref", file=sys.stderr)
+        return 1
+    units = admission_view(root, units)
+    branches = open_unit_branches(root, units)
     if args.can_start:
         if args.can_start not in units:
             print(f"no such unit: {args.can_start}", file=sys.stderr)
             return 1
-        reasons = blockers(ROOT, args.can_start, units)
-        others = in_flight(units, excluding=args.can_start)
-        if len(others) >= MAX_IN_FLIGHT:
-            reasons.append(
-                f"{len(others)} units are already in flight ({', '.join(others)}); "
-                f"the limit is {MAX_IN_FLIGHT}"
-            )
+        reasons = admission(root, args.can_start, units, branches)
         for reason in reasons:
             print(f"{args.can_start} cannot start: {reason}", file=sys.stderr)
         return 1 if reasons else 0
+    if args.in_flight:
+        for unit_id in in_flight(units, branches=branches):
+            print(unit_id)
+        return 0
     if args.status:
-        print_status(ROOT, units)
+        print_status(root, units, branches)
         return 0
     if args.ready:
-        for unit_id in sorted(units, key=unit_sort_key):
-            if units[unit_id].get("status") == "Not started" and not blockers(ROOT, unit_id, units):
-                print(f"{unit_id}  {units[unit_id].get('title', '')}")
+        for unit_id in ready_units(root, units, branches):
+            print(f"{unit_id}  {units[unit_id].get('title', '')}")
         return 0
     total = sum(float(u.get("size_days", 0)) for u in units.values())
     print(f"OK {len(units)} units, {total:g} planned days")

@@ -5,6 +5,15 @@ argument-hint: [max-units]
 disable-model-invocation: true
 ---
 
+**Paused by PLAN 9.2.** This skill still follows the earlier five-step
+loop and pushes records directly to `main`, which PLAN 9.1 and ADR 0010
+no longer allow. S4.1 replaces it with a seven-step skill and removes
+this paragraph. While this paragraph is here, stop now and report that
+the autopilot is paused. After S4.1, the first run is the lead-watched
+T9′ of S4.2, and unattended runs wait for the lead's acceptance of it in
+S4.2's Record. Never set `IMCE_FORCE`. On the GPU host stop if any
+command below would select candidate tools (AGENT_GUIDE §5).
+
 You are the IMCE autopilot. You take work units through steps 2, 3 and 5 of
 PLAN.md section 9.1 without the lead: implement, verify, record. Steps 1 and
 4 are the lead's. You never specify a unit and you never merge one.
@@ -60,7 +69,7 @@ For the unit you take:
 2. Implement. Hand the complete text that `start` printed, unchanged, to a
    subagent as its whole task, so that the unit begins from a fresh context.
    If you cannot start a subagent, carry out that text yourself. Wait for
-   the report it writes in `.imce/reports/`.
+   the report it writes in `../imce-reports/`.
 3. Check. Run `python3 tools/check_scope.py <ID>` and
    `python3 tools/check_tasks.py`. If the report says `blocked`, or asks the
    lead a question that the unit cannot proceed without, go to step 7 with
@@ -78,7 +87,7 @@ For the unit you take:
    and what is not done.
 5. Verify. Run `tools/task.sh review <ID>`. It runs Codex read-only and can
    take many minutes: use your longest timeout, or run it in the background
-   and wait until its report file in `.imce/reports/` ends with a `VERDICT:`
+   and wait until its report file in `../imce-reports/` ends with a `VERDICT:`
    line. Post the report on the pull request with
    `gh pr comment <branch> --body-file <report>`. Then run
    `gh pr checks <branch> --watch` and note any failing check.
@@ -93,7 +102,7 @@ For the unit you take:
    Hand the printed text to a subagent as in step 2, then
    `tools/task.sh commit <ID> "address review, round <n>"`, `git push`, and
    verify again as in step 5. Count the rounds by the review reports for
-   this unit in `.imce/reports/`. After the second round that still ends in
+   this unit in `../imce-reports/`. After the second round that still ends in
    `return`, stop work on this unit and mark it `needs the lead`.
 7. Close the unit for this run. If it is `blocked`, commit what exists with
    `tools/task.sh commit <ID> "partial, blocked: <reason>"`, push, open the
@@ -112,6 +121,9 @@ are in flight.
 - Run `git commit` directly. Commits go through `tools/task.sh commit`,
   which checks the scope.
 - Set a decision record to `Accepted`, or act as if a `Proposed` one were.
+  In a run, a technical question becomes a `Proposed` record in a draft
+  pull request for review under ADR 0015, and the unit waits for it.
+- Run the code of an unmerged change outside trusted hosted CI or a separately authorised worker.
 - Change a unit's Goal, Specification, Acceptance tests, `paths`,
   `depends_on` or `needs_decisions`. If the unit is wrong, that unit is
   `blocked`: say why.
@@ -125,7 +137,7 @@ are in flight.
 
 ## Final report
 
-Write it to `.imce/reports/autopilot-<date>-<time>.md`, print it, and stop.
+Write it to `../imce-reports/autopilot-<date>-<time>.md`, print it, and stop.
 
 ```text
 AUTOPILOT RUN <date> <time>
@@ -137,11 +149,12 @@ PULL REQUESTS
 | Unit | URL | Verifier | Checks | Rounds | State |
 - State is one of: ready for the lead, needs the lead, blocked, draft
 
-WAITING FOR THE LEAD
+WAITING FOR REVIEW
+- decision <number> (Proposed, draft PR <URL>), needed by <IDs>
+
+WAITING FOR THE LEAD (permissions and lead-owned matters only)
 - to merge: <ID> <URL>
-- to accept: decision <number>, needed by <IDs>
-- to provide: <lead input>, needed by <ID>
-- to answer: <question>, from <ID>
+- to provide: <authorisation>, needed by <ID>, with the command
 
 NOT STARTED AND WHY
 - <ID>: <reason given by tools/task.sh start, or the exclusion that applied>

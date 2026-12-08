@@ -1,8 +1,14 @@
 # Commands
 
-What is particular to each Phase 0 unit: where it runs, what the lead does
-before and after, and the commands that differ from the standard loop.
-[GETTING_STARTED.md](../GETTING_STARTED.md) explains the loop itself.
+What is particular to each Phase 0 unit: where it runs, the few
+operations only the lead can do (ADR 0015: authorisations, accounts,
+device runs, spending, external agreements, merge and tag), and the
+commands that differ from the standard loop. Technical decisions are
+taken by Claude and verified by Codex (ADR 0015); they are not listed
+here as lead tasks. [GETTING_STARTED.md](../GETTING_STARTED.md) explains
+the loop itself. Code of an unmerged change runs only in trusted hosted CI or a separately authorised worker (ADR 0015 B).
+On the GPU host every executable and helper must come from an approved
+baseline. Otherwise inspect the diff with system Git.
 
 PLAN section 9.1 assigns the seven steps. For a worked example with the
 current runner, follow GETTING_STARTED section 5. Use the final head SHA
@@ -15,9 +21,14 @@ substantive Codex refinements.
 tools/task.sh autopilot        # or: tools/task.sh autopilot 1
 ```
 
-After decision record 0008 is `Accepted`, this runs the loop above by
-itself up to the pull request, has Codex verify, and records what you have
-merged. Merging stays yours. See GETTING_STARTED.md, section 6.
+**Paused (PLAN 9.2).** Decision record 0008 is `Accepted`, but no
+unattended run starts until S4.1 has brought the autopilot and
+unit-record skills to the seven steps of PLAN 9.1 and you have accepted
+a watched run. After that the runner works the loop above by itself up
+to the pull request, has Codex verify, and records what you have merged.
+Until S4.3 and S4.4 are both verified (ADR 0010) you supervise its
+publication and check the SHA and review evidence by hand. Merging stays
+yours. See GETTING_STARTED.md, section 6.
 
 ## S0.1 planning mandate
 
@@ -28,6 +39,43 @@ S3.4, and accepted ADRs 0009 and 0010. The additional mandate at `eba8949`
 covers ADR 0011, the A–D benchmark definitions, S6.2 and S7.3. Review
 and publish the exact committed revision on PR #3. ADR 0011 and the
 reduced application scope require a separate lead decision.
+
+## S0.2 planning mandate
+
+On 4 December 2026 the lead commissioned S0.2 to record the final
+architecture baseline on branch `s0.2-final-architecture-and-roadmap`,
+with commit, push and a planning PR. Codex reviews the committed head;
+the lead merges, which makes ADR 0011 effective. ADRs 0012–0014 stay
+Proposed.
+
+On 6 December 2026, after Codex returned head `dd4b9b0`, the lead
+mandated one consolidated correction on the same branch and PR #4,
+carried out by Claude at the lead's choice: the review's blocking and
+planning-relevant Important findings; fixed workspaces and saved,
+revision-bound reviews; and the matching changes to the guides, the
+instruction files, `tools/task.sh`, `tools/check_tasks.py` and the
+unit-record skill. This extends the paths of S0.2 by `AGENTS.md`,
+`CLAUDE.md` and `.claude/skills/unit-record/SKILL.md` for this PR only.
+It grants no general change to the trusted-baseline rules. Codex
+reviews the final head; the lead approves and merges.
+
+On 7 December 2026, after Codex returned head `6c95155`, the lead
+authorised a final targeted correction of that review's six Critical,
+four Important and two Optional findings on the same branch and PR #4,
+without reopening the architecture (S0.2, Specification items 11–15).
+Publication follows the lead's process; the next review covers the
+findings, the correction delta and the interfaces it touches.
+
+On 7 December 2026 the lead also delegated technical decisions to Claude
+and Codex and directed that it be integrated into this PR: ADR 0015,
+the amended PLAN 0, 4.3, 8, 9 and 11, the instruction files, guides,
+unit files, skills and `tools/isolated.sh` (S0.2, Specification items
+16–18). The paths of S0.2 are extended by the ADR template, ADR 0015 and
+`tools/isolated.sh` for this PR only.
+
+The targeted C1–C9 correction mandate assigns Codex the edits and Claude
+the independent read-only re-review, including the regression file
+`tests/tools/test_delegation.py`. It grants no commit, push or approval.
 
 ## Week 1
 
@@ -50,8 +98,11 @@ git commit -am "S1.1: accept ADR 0002" && git push
 
 ### S1.2 Third-party libraries
 
-Afterwards edit `docs/decisions/0003-*.md` and `docs/dependencies.json`, set
-the record `Accepted`, and commit as `S1.2: accept ADR 0003`.
+Starts only after ADR 0012 is accepted (PLAN 4.3). Its prototype builds
+of the portable-layer candidates run in the approved worker, never
+directly on the GPU host. ADR 0003 is decided in the unit from that
+comparison (ADR 0015). Yours only if a library needs a paid licence or
+an account.
 
 ### S1.3 MdeCpp licence and provenance
 
@@ -115,58 +166,62 @@ gh pr checks --watch
 gh pr close --delete-branch && git switch main && git branch -D ci-proof
 ```
 
-### S3.4 CUDA build path and GPU runner
+### S3.4 CUDA build path and manual GPU verification
 
-Follow S3.4 T7/T8. The lead verifies runner isolation, reviews the
-immutable code and workflow revisions and authorises dispatch. Attach
-the resulting run URL, SHA and admission evidence. Preserve refusals
-for unauthorised revisions in the gate report.
+After review, the lead runs `tools/gpu-verify.sh <full-sha>` on the
+reviewed head on the GPU host and attaches the log to the PR (T4). No
+self-hosted runner is registered (PLAN 9.4).
+
+### S0.3 Verify the hybrid execution compile model
+
+First authorise and name the disposable worker or CI job for the pinned
+toolchain and record the lifting of its hold. Within that worker, the
+prototype lives in `foundation/prototypes/adr0012/`, every build and CPU
+run uses the exact commit in the approved worker, and nothing runs on the device
+except your T4. If you authorise the device run, run the T4 command the
+pull request gives, on `<full-sha>` of the reviewed head, and attach the
+log. ADR 0012 is decided from the evidence in the unit (ADR 0015).
 
 ### S4.1 Agent workflow hardening
 
-The standard loop. Its material is the reports in `.imce/reports/`, so do
-not delete that folder before this unit.
+The standard loop. Its material is the reports in `../imce-reports/`.
+Copy the `.imce/reports/` folders of older working trees there before
+any of them is removed.
 
 ## Weeks 2 and 3
 
 ### S5.1, S5.2, S5.3 Engine contracts
 
-Before each, review the field table and merge any specification revision
-before implementation. S5.1 waits for accepted ADRs 0009 and 0011. After S5.3 set
-`docs/decisions/0005-*.md` to
-`Accepted`.
+A specification revision is reviewed and merged before implementation.
+S5.1 waits for accepted ADR 0011 and decides ADR 0005, including
+cancellation (ADR 0015); S5.2 starts once it is merged.
 
-### S6.1 Inventory of the reference code
+### S6.1 Port map for the M1 consumers
 
-Starts only when ADR 0004 is `Accepted`.
-
-### S6.2 Port map
-
-After ADR 0011 is accepted, map verified ODE and spatial consumers. Afterwards read the overlap table and the `high` risks, then set
-`docs/decisions/0006-*.md` to `Accepted`.
+Starts only when ADR 0004 is `Accepted`. It decides
+`docs/decisions/0006-*.md` from the overlap rows (ADR 0015). S6.2 is cut.
 
 ### S7.1 Benchmark catalogue v0
 
-Before it, read and change the list of cases in the unit file. Afterwards
-decide each `missing` reference and set `docs/decisions/0007-*.md` to
-`Accepted`.
+It decides the case list and `docs/decisions/0007-*.md` (ADR 0015)
+before S7.4 starts.
 
 ## Week 4
 
-### S7.2 MdeMat export harness, S7.3 Export radiation and plasma references
+### S7.2, S7.3
 
-Run on a computer with MATLAB and the MdeMat checkout that
-`tools/fetch-refs.sh` made.
+Deferred by S0.2; not part of P0.
 
 ### S7.4 Exact-solution references
 
 The standard loop. Acceptance test T6 is the verifier's: Codex re-derives
-one formula by hand. T8/T9 cover the kinetic mode and A–C references.
+one formula of each family by hand.
 
 ### M0.1 Gate M0 evidence and Phase 1 units
 
-Afterwards decide the gate from `docs/gates/M0.md`, set its Status in
-PLAN.md section 11, and tag:
+The unit decides the gate from the evidence in `docs/gates/M0.md` and
+sets its Status in PLAN.md section 11; Codex verifies it. Moving the date
+or the scope is yours. After the merge, if the gate passed, tag:
 
 ```bash
 git tag -a m0 -m "Gate M0: skeleton and contracts" && git push origin m0
