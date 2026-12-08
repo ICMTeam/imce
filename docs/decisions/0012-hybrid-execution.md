@@ -87,6 +87,7 @@ third-party dependency.
   toolchain (CUDA 13.3, GCC 15) in a CUDA build and in a CPU-only build,
   and reports the commands and outputs. It need not run on the GPU.
   S0.3 specifies the compile-only method and the source location
+  `foundation/prototypes/adr0012/`. The build logs belong in
   `docs/decisions/0012-evidence/`. The lead must identify and authorise
   the worker before admission (S0.3 hold) for every configure, build
   and CPU run of its unreviewed code;

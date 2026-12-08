@@ -8,8 +8,20 @@
 | Unit | S0.2 |
 | Supersedes if adopted | In part: ADR 0008 (the lead's reading of each unit file; lead-only acceptance of records), ADR 0010 (the lead's review of a specification's content in a planning PR), ADR 0011 item 4 ("lead approval" of listed extensions); the rule in `docs/decisions/README.md` that only the lead sets `Accepted` |
 
-Part A proposes how to implement the lead’s delegation directive. Part B
-proposes the execution boundary. Both await separate authorised adoption.
+PR #4 proposes Part A and documents the ADR 0010 execution routes in
+Part B. The [S0.2 scope amendment](../tasks/S0.2.md) proposes retaining
+the launcher solely as a test fixture pending T10/T11.
+
+**Adoption order.** First conclude PR #4 under ADR 0010, with this ADR
+still Proposed. Then, if the lead designates a separate adoption PR,
+request `Accepted on merge` in the Status row and the decision index,
+and update the Effective row to name Part A and the trusted execution
+rules in Part B. Cite the lead's planning and publication authority.
+Obtain an independent ACCEPT on the published base and head, passing
+required CI and the lead's merge. Only then may a producer satisfy its
+`0015` prerequisite on fetched trusted main. Launcher activation needs
+its own change, the live tests below, independent review and separate
+security authorisation.
 
 ## A. Delegated technical decisions
 

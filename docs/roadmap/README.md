@@ -22,7 +22,7 @@ independent review, the lead's merges and the lead's GPU runs.
 
 | Unit(s) | Content | Estimate |
 |---|---|---:|
-| Decisions | ADRs 0011 and 0015 (with S0.2); 0012 in S0.3, 0003 in S1.2, 0005 in S5.1 (ADR 0015) | — |
+| Decisions | ADR 0011 on merge of S0.2. ADR 0015 in a separate lead-authorised adoption PR. Then 0012 in S0.3, 0003 in S1.2 and 0005 in S5.1. | — |
 | Records of S0.1, S1.1, S0.2; S4.2 after its watched run | Resolve open findings, then Record | 1.25 |
 | S0.2 | This planning baseline | 1.5 |
 | S0.3 | ADR 0012 evidence: prototype B compile model on the real toolchain | 1.5 |
@@ -158,7 +158,7 @@ prerequisite exists, not before.
 | D9 | AI scope, provider and data boundary | Claude, Codex; the provider's spending, account and data terms by the lead | ADR 0014; a provider record before A1.3 | M0.1; A1.1 for the allow-list | Proposed; decided in M0.1; provider record before A1.3 |
 | D10 | Learning threshold: pre-registered metrics and improvement margin | Claude, Codex; lead sets production margin | `mathematics/learning-experiment.md` | L1, before training or access to held-out data | Open; decided in L1 |
 | D11 | Scope and date: the 18 % increase, the cut order, the M0–M5 dates | Lead | PLAN 3, 7, 11 | Claude's reforecast at the end of W2 and at each phase midpoint | M0 kept provisionally; cuts within the extensions are prioritisation (Claude, Codex); a release-baseline cut or a date change is the lead's |
-| D12 | Governance: delegated decisions; fixed reusable workspaces; trusted hosted CI or a separately authorised worker; one in-flight rule held until the Record is merged; S4.2's replacement T9′; S0.1, S1.1 and S0.2 recorded first | Lead (delegation); Claude, Codex (procedure) | ADR 0015; task index; S4.2 | Review of PR #4 | Proposed for reviewed adoption. Open: independent validation of isolation, T9′ acceptance; whether to buy a GitHub plan with enforced branch rules (the lead's spending) |
+| D12 | Governance: delegated decisions; fixed reusable workspaces; trusted hosted CI or a separately authorised worker; one in-flight rule held until the Record is merged; S4.2's replacement T9′; S0.1, S1.1 and S0.2 recorded first | Lead (delegation); Claude, Codex (procedure) | ADR 0015; task index; S4.2 | Separate authorised adoption of 0015 after PR #4 | Proposed. The launcher awaits T10/T11 and security authorisation. T9′ acceptance follows S4.1. Spending on branch protection is the lead's decision. |
 
 Development is ready when this planning PR is merged, D1 and D5–D7 are
 in force, ADR 0015 and D12 have separately met their adoption conditions, valid Records of S0.1, S1.1 and S0.2 are merged into

@@ -2,11 +2,12 @@
 
 A decision record is needed for any change to the decisions, the scope, the
 layer rules, the contract schemas, the third-party dependencies or the port
-map (PLAN.md section 9.4).
+map (PLAN.md section 9.5).
 
 - Until ADR 0015 is effective, the lead retains acceptance authority
   under the merged baseline. Its proposed process below applies on
-  adoption. Only the lead may authorise its own adoption request.
+  adoption. PR #4 leaves 0015 Proposed. After that merge only the lead
+  can commission the separate adoption PR described in ADR 0015.
 - Copy `0000-template.md` to the next free number.
 - Technical records follow ADR 0015: Claude proposes, with problem,
   alternatives, evidence, decision, rationale, independent review, and

@@ -302,14 +302,13 @@ most two new pull requests. Your part is then: read them, merge, and start
 the next run. A unit that should not run unattended is skipped if you set
 its `implementer` to `lead`.
 
-The first run is the watched run of PLAN 9.2, `tools/task.sh autopilot 1`,
-after S4.1. S4.2 T9 names S1.2 for it, which cannot work: S4.1 comes
-after S1.2. After the approved adoption of T9′ under ADR 0015, once S4.1 is
-`Done`, Claude names the unit (S3.2 if it is ready) and the `main` SHA,
-you start the run and watch it, and you write in S4.2 whether you allow
-unattended runs. S4.2 stays `In review` and holds one slot until the lead accepts the evidenced run
-and its valid Record is merged (`docs/tasks/README.md`, Order
-of work).
+After adoption of ADR 0015 and the S4.1 Record, Claude names the ready
+unit (prefer S3.2) and the fetched main SHA. Authorise that pair, detach
+the clean development checkout there (agent guide §13) and start the
+approved dispatcher with `autopilot --watched UNIT FULL_MAIN_SHA`.
+Watch that one unit and post your acceptance or refusal on its PR.
+Unattended runs require your explicit permission and the merged S4.2
+Record with its evidence.
 
 ## 7. Workspaces
 
@@ -388,7 +387,7 @@ what only you can do:
 | `tools/task.sh commit <ID>` | On the record branch: commit the record |
 | `tools/task.sh workspace [DIR]` | Exit 0 only if the working tree is clean and its branch, or its detached HEAD, is on the remote |
 | `tools/task.sh self-test` | Built-in tests of task.sh, only on an independently approved worker, in throw-away repositories |
-| `tools/isolated.sh --commit FULL_SHA -- COMMAND` | Commit-only prototype, in an independently authorised worker (ADR 0015 B) |
+| `tools/isolated.sh` | Inactive prototype retained for T10/T11 verification on a separately authorised worker (ADR 0015 B) |
 | `tools/task.sh autopilot [N]` | Claude and Codex run units by themselves, up to the pull request |
 | `tools/task.sh start <ID>` | Check and branch only; print the prompt |
 | `tools/task.sh prompt review <ID>` | Print a prompt, to give to another assistant |

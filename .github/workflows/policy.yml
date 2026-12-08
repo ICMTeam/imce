@@ -48,6 +48,23 @@ jobs:
           python3 tools/check_modules.py --self-test
           for script in tools/*.sh; do bash -n "$script"; done
           tools/task.sh self-test
+      - name: S0.2 planning acceptance on PR 4
+        if: github.event.pull_request.number == 4
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          git diff --exit-code "$HEAD_SHA" HEAD
+          python3 tools/check_tasks.py --write-index
+          git diff --exit-code -- docs/tasks/README.md
+          python3 tools/check_scope.py S0.2 --base "$BASE_SHA"
+          python3 tools/check_tasks.py --ready
+          python3 tools/check_tasks.py --status
+          rc=0
+          python3 tools/check_tasks.py --can-start S0.3 2>"$RUNNER_TEMP/admission" || rc=$?
+          cat "$RUNNER_TEMP/admission"
+          test "$rc" = 1
+          grep -F 'on hold' "$RUNNER_TEMP/admission"
       - name: Pull request title names a unit
         if: github.event_name == 'pull_request'
         env:

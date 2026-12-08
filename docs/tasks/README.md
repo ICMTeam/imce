@@ -63,8 +63,10 @@ S3.1, which needs S1.2. T9 stays open and is not marked passed. Its
 replacement T9′ takes effect on authorised adoption of ADR 0015. The
 sequence below keeps it in executable order:
 
-1. Merge S0.2. Record S0.1, S1.1 and S0.2, each in its own record PR
-   with its own evidence. Afterwards only S4.2 is in flight.
+1. Merge S0.2 with ADR 0015 Proposed. Record S0.1, S1.1 and S0.2,
+   each in its own record PR with its evidence. Only S4.2 then occupies
+   a slot. Before starting a unit that needs 0015, complete the separate
+   lead-authorised adoption PR under ADR 0010.
 2. S4.2 stays `In review` and holds one slot. Its Record waits for step 5.
 3. The other slot takes one unit at a time, each recorded before the
    next starts: S2.2; S0.3 after its worker authorisation, which decides ADR 0012 from its evidence;

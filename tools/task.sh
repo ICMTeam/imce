@@ -12,6 +12,7 @@
 #   tools/task.sh record <ID> [claude opts]     after the merge: record branch, evidence record
 #   tools/task.sh commit <ID>                   on the record branch: commit the record
 #   tools/task.sh autopilot [N] [claude opts]   refused until S4.1 is Done (PLAN 9.2)
+#   tools/task.sh autopilot --watched ID SHA    lead starts one supervised T9′ run
 #   tools/task.sh self-test                     run the built-in tests
 #
 #   tools/task.sh start <ID>                    check and branch only, print the prompt
@@ -373,7 +374,12 @@ printf 'Scope: %s\n\n%b\n' "$(grep -c '' <<<"$prompt") prompt lines" "${CODEX_ST
 STANDIN
   printf '#!/usr/bin/env bash\nexit 1\n' > "$tmp/bin/gh"
   # Stand-in for claude: count the sessions it was asked to start.
-  printf '#!/usr/bin/env bash\necho call >> "%s"\necho "claude stand-in"\n' "$tmp/claude.calls" > "$tmp/bin/claude"
+  cat > "$tmp/bin/claude" <<'STANDIN'
+#!/usr/bin/env bash
+echo call >> "$IMCE_REPORTS/../claude.calls"
+printf '%s\n' "${!#}" > "$IMCE_REPORTS/../last-prompt"
+echo "claude stand-in"
+STANDIN
   chmod +x "$tmp/bin/codex" "$tmp/bin/gh" "$tmp/bin/claude"
   git init -q --bare -b main "$tmp/origin.git"
   git init -q -b main "$tmp/ws"
@@ -506,6 +512,48 @@ STANDIN
   "${g[@]}" commit -q --allow-empty -m "detached work"
   check "an unpublished detached HEAD is not safe" 1 "not on any remote branch" "${t[@]}" workspace
 
+  # Model the lead's main checkout and a detached development checkout in
+  # the disposable test repository. Publish the decision and Record fixtures.
+  "${g[@]}" switch -q main
+  sed -i 's/^| Status | Proposed |/| Status | Accepted on merge |/' \
+    docs/decisions/{0012-hybrid-execution,0015-delegated-technical-decisions}.md
+  echo '| Status | Accepted on merge |' > docs/decisions/0003-fixture.md
+  "${g[@]}" add docs/decisions && "${g[@]}" commit -qm decisions && "${g[@]}" push -q
+  local prior watched
+  prior="$("${g[@]}" rev-parse HEAD)"
+  sed -i '/^hold:/d' docs/tasks/S0.3.md
+  for id in S0.3 S1.2 S2.2 S3.1 S4.1; do
+    sed -i 's/^status: .*/status: Done/' "docs/tasks/$id.md"
+    echo "# $id fixture Record" > "docs/evidence/$id.md"
+  done
+  python3 tools/check_tasks.py --write-index >/dev/null
+  "${g[@]}" add -A && "${g[@]}" commit -qm records && "${g[@]}" push -q
+  watched="$("${g[@]}" rev-parse HEAD)"
+  "${g[@]}" worktree add -q --detach "$tmp/imce-dev" "$prior"
+  cd "$tmp/imce-dev"
+  local watch=(autopilot --watched S3.2 "$watched")
+  before="$(calls)"
+  check "stale development checkout refuses T9′" 2 "fetched main" "${t[@]}" "${watch[@]}"
+  git switch -q --detach "$watched"
+  check "T9′ refuses a stale authorisation SHA" 2 "named SHA" "${t[@]}" autopilot --watched S3.2 "$prior"
+  git switch -qc notes-watch
+  check "T9′ refuses an attached branch at the same SHA" 2 "detached" "${t[@]}" "${watch[@]}"
+  git switch -q --detach "$watched"
+  touch dirty
+  check "T9′ refuses a dirty checkout" 2 "not clean" "${t[@]}" "${watch[@]}"
+  rm dirty
+  check "T9′ refuses the extra in-flight branch" 2 "sole in-flight unit" "${t[@]}" "${watch[@]}"
+  git branch -m "$(branch_name S1.3)" notes-prior
+  check "ordinary run waits for accepted T9′ Record" 2 "watched run" "${t[@]}" autopilot 1
+  check "T9′ refuses an ineligible unit" 2 "ready" "${t[@]}" autopilot --watched S3.3 "$watched"
+  check "no refused run launched an assistant" 0 "" test "$(calls)" -eq "$before"
+  check "one watched run at exact published SHA" 0 "claude stand-in" "${t[@]}" "${watch[@]}"
+  check "T9′ launches once" 0 "" test "$(calls)" -eq "$((before + 1))"
+  check "watched prompt names only the authorised unit" 0 "Start only S3.2" cat "$tmp/last-prompt"
+  check "watched limit is one" 0 "Limit for this run: 1 units started" cat "$tmp/last-prompt"
+  check "lead checkout stays on main" 0 main "${g[@]}" branch --show-current
+  check "lead main stays at published SHA" 0 "$watched" "${g[@]}" rev-parse HEAD
+
   [[ "$failures" == 0 ]] && echo "self-test passed" || { echo "self-test FAILED"; return 1; }
 }
 
@@ -607,17 +655,37 @@ case "$command" in
     report_verdict "$report"
     ;;
   autopilot)
-    limit="no fixed number of"
-    if [[ $# -ge 1 && "$1" =~ ^[0-9]+$ ]]; then limit="$1"; shift; fi
     state="$(decision 0008)"
     [[ "$state" == "Accepted" ]] || die "decision 0008 (autonomous runs) is $state; the lead must accept it first"
+    [[ "$(git rev-parse HEAD)" == "$policy_base" ]] || die "start at the exact fetched main commit"
+    [[ -z "$(git status --porcelain)" ]] || die "the working tree is not clean"
     [[ "$(front S4.1 status)" == "Done" ]] \
       || die "the autopilot is paused (PLAN 9.2) until S4.1 is Done and the lead has accepted a watched run"
-    [[ "$(current_branch)" == "main" ]] || die "start the autopilot on main"
-    [[ -z "$(git status --porcelain)" ]] || die "the working tree is not clean; commit or stash first"
     trusted_tasks >/dev/null || die "tools/check_tasks.py reports problems; fix them first"
+    watched_note=""
+    if [[ ${1:-} == --watched ]]; then
+      [[ $# == 3 ]] || die "T9′ requires --watched UNIT FULL_MAIN_SHA"
+      [[ -z "$(current_branch)" ]] || die "T9′ needs a detached development checkout"
+      [[ "$(git rev-parse --absolute-git-dir)" != "$(git rev-parse --path-format=absolute --git-common-dir)" ]] \
+        || die "T9′ needs the linked development checkout"
+      [[ "$3" == "$policy_base" ]] || die "the named SHA must equal fetched main"
+      [[ "$(decision 0015)" == Accepted ]] || die "T9′ needs effective ADR 0015"
+      [[ "$(front S4.2 status)" == "In review" && "$(in_flight_units)" == S4.2 ]] \
+        || die "T9′ requires S4.2 as the sole in-flight unit"
+      unit_file "$2"
+      [[ "$(front "$2" status)" == "Not started" ]] && trusted_tasks --can-start "$2" \
+        || die "the watched unit must be ready"
+      watched_note="Lead-watched T9′ at $policy_base. Start only $2. Leave S4.2 In review."
+      limit=1
+      shift 3
+    else
+      [[ "$(front S4.2 status)" == Done ]] || die "unattended runs require the accepted watched run Record"
+      [[ -z "$(current_branch)" || "$(current_branch)" == main ]] || die "start at main or its detached commit"
+      limit="no fixed number of"
+      if [[ $# -ge 1 && "$1" =~ ^[0-9]+$ ]]; then limit="$1"; shift; fi
+    fi
     reports_dir >/dev/null
-    run_claude "$(autopilot_prompt "$limit"; note)" "$@"
+    run_claude "$(autopilot_prompt "$limit"; echo "$watched_note"; note)" "$@"
     ;;
   record)
     [[ $# -ge 1 ]] || usage

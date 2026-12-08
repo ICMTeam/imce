@@ -319,6 +319,8 @@ def blockers(root: Path, unit_id: str, units: dict) -> list[str]:
     reasons = []
     if unit.get("_missing_spec"):
         reasons.append("unit specification is missing on trusted main")
+    if unit.get("_missing_checkout"):
+        reasons.append("unit specification is missing in this checkout")
     status = unit.get("status")
     if status in {"Done", "Cut"}:
         reasons.append(f"its status is {status}")
@@ -340,21 +342,31 @@ def admission_view(root: Path, units: dict) -> dict:
 
     Done counts only when main says Done, because the lead's merge of the Record
     releases the slot (AGENT_GUIDE section 8); Done here but not on main is RECORDING.
-    A unit main shows started or Done keeps that status on an older branch.
+    Main's Cut is final for admission, and its in-flight units occupy slots
+    even when an older checkout has no file for them.
     """
     revision = trusted_main(root)
     if revision is None:
         return units
     view = {}
-    for unit_id, unit in units.items():
+    listing = subprocess.check_output(
+        ["git", "--no-replace-objects", "-C", root, "ls-tree", "-r", "--name-only",
+         revision, "--", "docs/tasks/"], text=True,
+    )
+    names = (path.removeprefix("docs/tasks/") for path in listing.splitlines())
+    main_ids = {name[:-3] for name in names if UNIT_FILE.fullmatch(name)}
+    for unit_id in main_ids | units.keys():
         saved = main_file(root, revision, f"docs/tasks/{unit_id}.md")
         baseline = parse_front_matter(saved, unit_id, []) if saved else {}
+        unit = units.get(unit_id, baseline)
         needs = sorted(set(baseline.get("needs_decisions", [])) | set(unit.get("needs_decisions", [])))
         here, on_main = unit.get("status"), baseline.get("status", "Not started")
         if unit_id == "S4.2" and on_main == "Done":
             if not watched_run_evidence(main_file(root, revision, "docs/evidence/S4.2.md")):
                 on_main = "In review"
-        if here == "Done" and on_main != "Done":
+        if on_main == "Cut":
+            status = "Cut"
+        elif here == "Done" and on_main != "Done":
             status = RECORDING
         elif on_main in {"In progress", "In review", "Done"}:
             status = on_main
@@ -362,7 +374,8 @@ def admission_view(root: Path, units: dict) -> dict:
             status = here
         deps = sorted(set(baseline.get("depends_on") or []) | set(unit.get("depends_on") or []))
         view[unit_id] = {**unit, "status": status, "needs_decisions": needs, "depends_on": deps,
-                         "_main": revision, "_missing_spec": not baseline}
+                         "_main": revision, "_missing_spec": not baseline,
+                         "_missing_checkout": unit_id not in units}
         if baseline.get("hold"):
             view[unit_id]["hold"] = baseline["hold"]
     return view

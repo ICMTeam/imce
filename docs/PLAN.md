@@ -17,7 +17,10 @@ The lead authorised the present correction. All role and workflow
 changes of S0.2 items 16–19, including section 8 and the section 9.1
 role table and their use in guides, instructions and units, require
 ADR 0015 to be effective on trusted main. While it is Proposed, ADRs 0008 and 0010 and the lead's explicit
-mandates govern. Merging this text alone cannot activate the delegation.
+mandates govern. PR #4 leaves ADR 0015 Proposed. Its separate adoption
+PR follows the lead's planning authorisation, independent review and
+merge under ADR 0010. The isolation launcher stays inactive pending its
+own T10/T11 evidence and security authorisation.
 The prohibition on running candidate code on the GPU host already follows
 from ADR 0010.
 
@@ -178,9 +181,12 @@ a required CPU-only build, explicit transfers and synchronisation, and
 device parity only for declared device paths. Until it is accepted the
 rule in section 5.2 and the parity rule of section 10 hold, and no unit
 that touches device execution starts. The one exception is S0.3, which
-gathers the compile evidence the decision needs, with its compile-only
-method and source location specified. Its worker requires the lead’s
-recorded authorisation before start. Any device run is the lead's, on the reviewed head SHA.
+gathers the compile evidence in a stand-alone project under
+`foundation/prototypes/adr0012/`. Only its L1 code uses vendor APIs or
+launches. The authorised worker runs the CPU build and only compiles
+the CUDA build. S0.3 keeps logs in `docs/decisions/0012-evidence/`.
+The lead authorises the worker before start and controls any device run
+at the reviewed head SHA.
 
 ## 5. Repository
 

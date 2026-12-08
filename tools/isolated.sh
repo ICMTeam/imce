@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0
-# Inside an independently authorised disposable worker only (ADR 0015 B).
+# Inactive prototype for the T10/T11 worker tests only (ADR 0015 B).
 # Run from the input repository. The outer supervisor records the command,
 # worker identity and exit status. Never bootstrap this file on the GPU host.
 set -euo pipefail

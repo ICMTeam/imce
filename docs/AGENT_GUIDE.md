@@ -272,7 +272,7 @@ against. `tools/fetch-refs.sh` clones them next to this repository, in
 | `tools/task.sh` | Runs the current unit commands; `status` shows progress. See `docs/GETTING_STARTED.md`. |
 | `tools/check_tasks.py` | Validates unit files, the index and the instruction files; `--write-index` regenerates the index |
 | `tools/check_scope.py <ID>` | Checks that the change stays inside the unit's `paths` |
-| `tools/isolated.sh --commit FULL_SHA -- COMMAND` | Prototype for an independently approved worker. The external T10 suite verifies its limits. |
+| `tools/isolated.sh` | Inactive launcher prototype. Its separate verification requires the live T10/T11 suite on an independently approved worker. |
 | `.claude/skills/` | `/unit-implement <ID>`, `/unit-record <ID>`, `/unit-status` and `/autopilot` inside a Claude Code session |
 | `.claude/settings.json` | The model and the permission rules. Units run in auto mode, without questions. `git merge`, `gh pr merge`, `git tag`, `git rebase`, force pushes and a bare `git commit` are denied. |
 
@@ -331,6 +331,10 @@ working trees of one clone:
   is done, that no other assistant is working in the folder, and that
   the target branch and its SHA are the ones intended. If any check
   fails, stop and report why.
+- For S4.2 T9′, after the safe-switch check, fetch main and use
+  `git switch --detach <authorised-full-main-SHA>` in `imce-dev`. The
+  lead invokes `autopilot --watched UNIT FULL_MAIN_SHA` through the
+  approved dispatcher. It rechecks the clean checkout and fetched main.
 - A temporary extra working tree is allowed only for genuinely parallel
   units or for recovery. Remove it with `git worktree remove <path>`
   (never `--force`) once `tools/task.sh workspace <path>` passes.

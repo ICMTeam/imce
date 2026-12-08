@@ -176,7 +176,7 @@ self-hosted runner is registered (PLAN 9.4).
 
 First authorise and name the disposable worker or CI job for the pinned
 toolchain and record the lifting of its hold. Within that worker, the
-prototype lives in `docs/decisions/0012-evidence/`, every build and CPU
+prototype lives in `foundation/prototypes/adr0012/`, every build and CPU
 run uses the exact commit in the approved worker, and nothing runs on the device
 except your T4. If you authorise the device run, run the T4 command the
 pull request gives, on `<full-sha>` of the reviewed head, and attach the
