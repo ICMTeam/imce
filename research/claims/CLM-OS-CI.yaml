@@ -7,4 +7,4 @@ status: proposed
 inputs:
 - .github/workflows/ci.yml
 evidence:
-- EVD-OS-CI-1
+- EVD-OS-CI-2
