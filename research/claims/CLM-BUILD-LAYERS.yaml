@@ -21,19 +21,21 @@ statement: 'The targets imce_foundation, imce_kernels, imce_solvers and imce_eng
   compiler and linker launchers, rule variables (CMAKE_<LANG>_COMPILE_OBJECT and similar),
   the inputs of custom commands and of configure-time copies (configure_file), and
   the changes custom commands or build steps make to the filesystem, the contents
-  of link libraries outside the project (which may be linker scripts), which file
-  the dynamic loader picks for a needed library name at run time (other libraries
-  in a run-path directory, glibc-hwcaps) and usage requirements that depend on the
-  consumer (evaluated for the probes only) are not inspected; precompiled headers,
-  any name, path or argument the check inspects that holds ''['', '']'' or '';'',
-  any path that holds ''\'', any path or raw argument that holds a character the shell
-  may expand (* ? ` $ ~ { } quotes ! # & | < > ( ), apart from CMake''s own $ORIGIN
-  run path), any directory below an include directory that the check cannot list,
-  a sysroot, and an include directory outside the directories of the layer and those
-  below it, or a link library outside the project, that does not exist when the check
-  runs are refused. Each layer adds modules at any depth by their CMakeLists.txt,
-  also on an incremental build, with test names qualified by module path, and reaches
-  their headers through a generated umbrella, without edits to CTX-BUILD files.'
+  of link libraries outside the project (which may be linker scripts), the contents
+  of a source a target links without compiling whose name is not that of an object
+  file or library (such as a linker script marked EXTERNAL_OBJECT), which file the
+  dynamic loader picks for a needed library name at run time (other libraries in a
+  run-path directory, glibc-hwcaps) and usage requirements that depend on the consumer
+  (evaluated for the probes only) are not inspected; precompiled headers, any name,
+  path or argument the check inspects that holds ''['', '']'' or '';'', any path that
+  holds ''\'', any path or raw argument that holds a character the shell may expand
+  (* ? ` $ ~ { } quotes ! # & | < > ( ), apart from CMake''s own $ORIGIN run path),
+  any directory below an include directory that the check cannot list, a sysroot,
+  and an include directory outside the directories of the layer and those below it,
+  or a link library outside the project, that does not exist when the check runs are
+  refused. Each layer adds modules at any depth by their CMakeLists.txt, also on an
+  incremental build, with test names qualified by module path, and reaches their headers
+  through a generated umbrella, without edits to CTX-BUILD files.'
 status: proposed
 inputs:
 - CMakeLists.txt
@@ -44,11 +46,11 @@ inputs:
 - engine
 - research/interfaces/build.json
 evidence:
-- EVD-BUILD-A1-GCC-24
-- EVD-BUILD-A1-CLANG-24
-- EVD-BUILD-RELEASE-GCC-24
-- EVD-BUILD-RELEASE-CLANG-24
-- EVD-BUILD-CMAKE325-24
+- EVD-BUILD-A1-GCC-25
+- EVD-BUILD-A1-CLANG-25
+- EVD-BUILD-RELEASE-GCC-25
+- EVD-BUILD-RELEASE-CLANG-25
+- EVD-BUILD-CMAKE325-25
 - EVD-BUILD-REVIEW-1
 - EVD-BUILD-REVIEW-2
 - EVD-BUILD-REVIEW-3
@@ -71,3 +73,4 @@ evidence:
 - EVD-BUILD-REVIEW-20
 - EVD-BUILD-REVIEW-21
 - EVD-BUILD-REVIEW-22
+- EVD-BUILD-REVIEW-23
