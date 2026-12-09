@@ -105,6 +105,7 @@ CTX-BUILD → CTX-EXEC-MODEL → CTX-DEPS → CTX-F-CORE → CTX-F-RUNTIME → C
 
 | Time | Event | Node | Note |
 |---|---|---|---|
+| 2026-12-09T06:58:01+00:00 | evidence:fail |  | EVD-BUILD-CI-6 test by ci |
 | 2026-12-09T06:52:20+00:00 | review-return | CTX-BUILD | Codex returned CTX-BUILD six times (EVD-BUILD-REVIEW-1..6). Rounds 1-5 fixed; ro |
 | 2026-12-09T06:52:19+00:00 | evidence:fail |  | EVD-BUILD-REVIEW-6 review by codex |
 | 2026-12-09T06:42:11+00:00 | evidence:pass |  | EVD-BUILD-A1-CLANG-6 test by claude |
@@ -119,4 +120,3 @@ CTX-BUILD → CTX-EXEC-MODEL → CTX-DEPS → CTX-F-CORE → CTX-F-RUNTIME → C
 | 2026-12-09T05:59:41+00:00 | evidence:pass |  | EVD-BUILD-A1-CLANG-3 test by claude |
 | 2026-12-09T05:59:13+00:00 | evidence:pass |  | EVD-BUILD-A1-GCC-3 test by claude |
 | 2026-12-09T05:55:35+00:00 | evidence:fail |  | EVD-BUILD-REVIEW-2 review by codex |
-| 2026-12-09T05:48:43+00:00 | withdrawn | CTX-BUILD | EVD-BUILD-PRESETS-GCC and EVD-BUILD-PRESETS-CLANG withdrawn before commit: their |
