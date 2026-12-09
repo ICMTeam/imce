@@ -332,6 +332,19 @@ elseif(IMCE_FIXTURE_UPWARD STREQUAL "LINKED_OBJECT_DIRECTORY")
   set_source_files_properties("${_object}" PROPERTIES
     GENERATED TRUE EXTERNAL_OBJECT TRUE)
   target_sources(imce_foundation PRIVATE "${_object}")
+elseif(IMCE_FIXTURE_UPWARD STREQUAL "SYMLINKED_ARTIFACT")
+  # An allowed OBJECT library whose object directory is a symbolic link to
+  # somewhere else: its listed artifact path would stand for whatever file
+  # lies there, so it is refused.
+  set(_elsewhere "${CMAKE_CURRENT_BINARY_DIR}/elsewhere/objects")
+  file(MAKE_DIRECTORY "${_elsewhere}" "${CMAKE_CURRENT_BINARY_DIR}/CMakeFiles")
+  if(NOT IS_SYMLINK "${CMAKE_CURRENT_BINARY_DIR}/CMakeFiles/fixture_fobj.dir")
+    file(CREATE_LINK "${_elsewhere}"
+         "${CMAKE_CURRENT_BINARY_DIR}/CMakeFiles/fixture_fobj.dir" SYMBOLIC)
+  endif()
+  add_library(fixture_fobj OBJECT
+    "${CMAKE_CURRENT_SOURCE_DIR}/nested_helper/helper.cc")
+  target_sources(imce_foundation PRIVATE "$<TARGET_OBJECTS:fixture_fobj>")
 elseif(IMCE_FIXTURE_UPWARD STREQUAL "SHARED_OUTPUT_DIRECTORY")
   # Not upward: one library directory for every layer, a shared helper per
   # layer linked only by its own layer; CMake puts lib/ on the run path.

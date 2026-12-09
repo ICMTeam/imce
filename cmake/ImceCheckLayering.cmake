@@ -659,22 +659,12 @@ foreach(_layer IN LISTS IMCE_CHECK_LAYERS)
   set("_closure_${_layer}" ${_closure})
 endforeach()
 
-# Object directory of every target (CMakeFiles/<t>.dir under its build
-# directory), as written and as a real path; a symbolic link may make two
-# targets share one.
-set(_object_dirs "")
-foreach(_name IN LISTS _all_targets)
-  file(READ "${_file_of_${_name}}" _a)
-  string(JSON _target_build GET "${_a}" paths build)
-  cmake_path(ABSOLUTE_PATH _target_build BASE_DIRECTORY "${BUILD}" NORMALIZE
-             OUTPUT_VARIABLE _object_dir)
-  # (No pattern that can match an empty string: CMake < 3.26 rejects it.)
-  string(REGEX REPLACE "/+$" "" _object_dir "${_object_dir}")
-  set(_object_dir "${_object_dir}/CMakeFiles/${_name}.dir")
-  _imce_real_path("${_object_dir}" _real_object_dir)
-  string(REGEX REPLACE "/+$" "" _real_object_dir "${_real_object_dir}")
-  set("_object_dir_of_${_name}" "${_object_dir}/" "${_real_object_dir}/")
-endforeach()
+# The build tree as written and as a real path (it may itself lie below a
+# symbolic link; links inside it are what the source check refuses).
+cmake_path(NORMAL_PATH BUILD OUTPUT_VARIABLE _build_root)
+string(REGEX REPLACE "/+$" "" _build_root "${_build_root}")
+_imce_real_path("${_build_root}" _real_build_root)
+string(REGEX REPLACE "/+$" "" _real_build_root "${_real_build_root}")
 
 # Owning target of each artifact path (relative and absolute spellings).
 foreach(_name IN LISTS _all_targets)
@@ -688,10 +678,6 @@ foreach(_name IN LISTS _all_targets)
                  OUTPUT_VARIABLE _absolute)
       set("_owner_of_${_path}" "${_name}")
       set("_owner_of_${_absolute}" "${_name}")
-      # And of its real path, so a source naming it through a symbolic link
-      # is matched too.
-      _imce_real_path("${_absolute}" _real_artifact)
-      set("_real_owner_of_${_real_artifact}" "${_name}")
       # Directory of each artifact (real path), and the targets it holds.
       get_filename_component(_artifact_dir "${_absolute}" DIRECTORY)
       _imce_real_path("${_artifact_dir}" _artifact_dir)
@@ -796,58 +782,47 @@ foreach(_layer IN LISTS IMCE_CHECK_LAYERS)
           list(APPEND _problems
             "Layer ${_layer} links upward to imce_${_owner} (${_target} has the source ${_source})")
         endif()
-        # A source that is another target's artifact (an object file named
-        # as a source) creates no target dependency: like a link library,
-        # its owner must be in this layer's closure or of a lower layer.
+        # A source the target links but does not compile, named as an
+        # object file or library, creates no target dependency. It is
+        # accepted only as an artifact the codemodel lists (such as the
+        # objects of an OBJECT library) of a target in this layer's closure
+        # or of a lower layer, and only by its own path: inside the build
+        # tree its real path must be its written path, so no symbolic link
+        # can make it stand for another file. Where CMake puts other
+        # objects (CMakeFiles/<t>.dir, or .o/<hash> under the SHORT
+        # strategy) is not relied on: any other such source is refused.
         cmake_path(NORMAL_PATH _source OUTPUT_VARIABLE _normal_source)
-        _imce_real_path("${_normal_source}" _real_source)
         set(_producer "")
         if(DEFINED "_owner_of_${_normal_source}")
-          list(APPEND _producer "${_owner_of_${_normal_source}}")
+          set(_producer "${_owner_of_${_normal_source}}")
         endif()
-        if(DEFINED "_real_owner_of_${_real_source}")
-          list(APPEND _producer "${_real_owner_of_${_real_source}}")
-        endif()
-        # A file in a target's object directory (CMakeFiles/<t>.dir) is
-        # that target's output, whatever its kind: the codemodel lists
-        # object files as artifacts only for OBJECT libraries. Every
-        # target's object directory is tried, as written and as a real path,
-        # against both spellings of the source: each target whose directory
-        # holds it (nested directories and symbolic links included) is a
-        # possible producer, and each must be one the layer may use. A
-        # look-alike path elsewhere (in the source tree) is produced by no
-        # target.
-        foreach(_object_owner IN LISTS _all_targets)
-          foreach(_dir IN LISTS "_object_dir_of_${_object_owner}")
-            foreach(_spelling IN ITEMS "${_normal_source}" "${_real_source}")
-              string(FIND "${_spelling}" "${_dir}" _at)
-              if(_at EQUAL 0)
-                list(APPEND _producer "${_object_owner}")
-              endif()
-            endforeach()
-          endforeach()
-        endforeach()
-        # A source the target does not compile but links (an object file or
-        # library named as a source) must be the output of a target this
-        # layer may use; one no target produces is refused.
         string(JSON _group ERROR_VARIABLE _not_compiled
                GET "${_t}" sources ${_i} compileGroupIndex)
         set(_linked_suffix "\\.(o|obj|a|lib|so|dylib)(\\.[0-9]+)*$")
-        if(_producer STREQUAL "" AND _not_compiled
-           AND (_normal_source MATCHES "${_linked_suffix}"
-                OR _real_source MATCHES "${_linked_suffix}"))
-          list(APPEND _problems
-            "Layer ${_layer}: ${_target} has the source ${_source}, an object file or library no target produces")
+        if(_not_compiled AND _normal_source MATCHES "${_linked_suffix}")
+          if(_producer STREQUAL "")
+            list(APPEND _problems
+              "Layer ${_layer}: ${_target} has the source ${_source}, an object file or library that is no artifact the codemodel lists")
+          endif()
+          string(FIND "${_normal_source}" "${_build_root}/" _in_build)
+          if(_in_build EQUAL 0)
+            string(LENGTH "${_build_root}/" _skip)
+            string(SUBSTRING "${_normal_source}" ${_skip} -1 _below)
+            _imce_real_path("${_normal_source}" _real_source)
+            if(NOT _real_source STREQUAL "${_real_build_root}/${_below}")
+              list(APPEND _problems
+                "Layer ${_layer}: ${_target} has the source ${_source}, reached through a symbolic link inside the build tree")
+            endif()
+          endif()
         endif()
-        list(REMOVE_DUPLICATES _producer)
-        foreach(_one IN LISTS _producer)
-          _imce_target_rank("${_one}" _producer_rank)
-          if(NOT _one IN_LIST "_closure_${_layer}"
+        if(NOT _producer STREQUAL "")
+          _imce_target_rank("${_producer}" _producer_rank)
+          if(NOT _producer IN_LIST "_closure_${_layer}"
              AND (_producer_rank STREQUAL "" OR _producer_rank GREATER _rank))
             list(APPEND _problems
-              "Layer ${_layer}: ${_target} has the source ${_source}, the output of ${_one}, which is outside the layer's closure and lower layers")
+              "Layer ${_layer}: ${_target} has the source ${_source}, the output of ${_producer}, which is outside the layer's closure and lower layers")
           endif()
-        endforeach()
+        endif()
       endforeach()
     endif()
 
