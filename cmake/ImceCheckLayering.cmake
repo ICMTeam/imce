@@ -744,8 +744,12 @@ endforeach()
 # 2. Every target's artifact is reached without a symbolic link.
 # 3. The build tree holds no symbolic link but the version links CMake
 #    makes (libx.so -> libx.so.1.2.3, x -> x-1.2) to a file beside them
-#    that is no target's artifact; the build trees of other CMake projects
-#    inside it (their own CMakeCache.txt) are not this project's.
+#    that is no target's artifact. Only one directory is not searched: the
+#    one where this project's own tests configure the fixture projects
+#    (cmake/tests/fixtures below the build root, a fixed place no module
+#    chooses), and no target of this project may be built inside it. A
+#    CMakeCache.txt hides nothing: any configure step can write one.
+set(_fixture_builds "${_build_root}/cmake/tests/fixtures")
 foreach(_name IN LISTS _all_targets)
   file(READ "${_file_of_${_name}}" _a)
   string(JSON _target_build GET "${_a}" paths build)
@@ -770,9 +774,10 @@ foreach(_name IN LISTS _all_targets)
     endforeach()
   endif()
 endforeach()
+# find matches -path as a pattern: its special characters are escaped.
+string(REGEX REPLACE "([][*?\\\\])" "\\\\\\1" _fixture_pattern "${_fixture_builds}")
 execute_process(
-  COMMAND find "${_build_root}" -mindepth 1
-          ( -type d -exec test -e "{}/CMakeCache.txt" ";" -prune )
+  COMMAND find "${_build_root}" -mindepth 1 -path "${_fixture_pattern}" -prune
           -o -type l -print
   RESULT_VARIABLE _find_result OUTPUT_VARIABLE _links ERROR_VARIABLE _find_error)
 if(NOT _find_result EQUAL 0)
@@ -785,32 +790,14 @@ if(_links MATCHES "[][;]")
     "The build tree has a symbolic link whose path holds a bracket or a semicolon")
   set(_links "")
 endif()
-# A directory skipped as another CMake project's build tree must hold no
-# target of this project: a CMakeCache.txt any configure step can write
-# does not make it foreign.
-execute_process(
-  COMMAND find "${_build_root}" -mindepth 2 -name CMakeCache.txt -print
-  RESULT_VARIABLE _find_result OUTPUT_VARIABLE _caches ERROR_VARIABLE _find_error)
-if(NOT _find_result EQUAL 0 OR _caches MATCHES "[][;|]")
-  list(APPEND _problems
-    "The build tree cannot be searched for the build trees of other projects:\n    ${_build_root}")
-  set(_caches "")
-endif()
-string(REPLACE "\n" ";" _caches "${_caches}")
-foreach(_cache IN LISTS _caches)
-  if(_cache STREQUAL "")
-    continue()
+foreach(_entry IN LISTS _target_build_dirs)
+  string(REGEX REPLACE "\\|[^|]*$" "" _dir "${_entry}")
+  string(REGEX REPLACE "^.*\\|" "" _target "${_entry}")
+  string(FIND "${_dir}/" "${_fixture_builds}/" _at)
+  if(_at EQUAL 0)
+    list(APPEND _problems
+      "Target ${_target} is built inside the directory of the test fixtures' builds:\n    ${_dir}")
   endif()
-  get_filename_component(_foreign "${_cache}" DIRECTORY)
-  foreach(_entry IN LISTS _target_build_dirs)
-    string(REGEX REPLACE "\\|[^|]*$" "" _dir "${_entry}")
-    string(REGEX REPLACE "^.*\\|" "" _target "${_entry}")
-    string(FIND "${_dir}/" "${_foreign}/" _at)
-    if(_at EQUAL 0)
-      list(APPEND _problems
-        "Target ${_target} is built inside a directory that holds a CMakeCache.txt of its own:\n    ${_foreign}")
-    endif()
-  endforeach()
 endforeach()
 string(REPLACE "\n" ";" _links "${_links}")
 foreach(_link IN LISTS _links)
