@@ -15,15 +15,16 @@ statement: The OS tests pass and refuse invalid state, sparse checkouts, non-ind
   changes after gluing (executable bits, links and nested build or fixture directories
   included), unordered or containing outputs, same-node claim dependencies, incomplete
   covers, failing earlier gates and oversized briefs.
-status: proposed
+status: verified
 inputs:
 - tools/imce_os
 - tests/os
 evidence:
 - EVD-OS-TESTS-49
+- EVD-OS-REVIEW-45
 input_hashes:
-  claim: 8a2e2bbe56898b7549d21a3a94e1b29a0c616bce39e7a6e16485b7e53c2d5c25
-  .claude/skills/imce-dev: 3433da146b153c21ea8e874b5f26725e36aa4a7fef68b35007b2832e59feba66
+  claim: 9d58ed69a7d5e8eb300def1f961437146c6f6c743d04691a009484ef5c26037e
+  .claude/skills/imce-dev: 40bd56c08db6ae66ebc4b678581e35b6fd6ec3a325429c67f81f14a73b5a5f4c
   .github/workflows/ci.yml: 70504b2515b3f73064b0d2a6a26864318ce5f4a132870ba5ba1901f15c8b0cee
   AGENTS.md: f4527fd87cff6965625b237daac46fdd19d030e0d7a3373c6fd0030f3ea30297
   CLAUDE.md: 48070ce4dc18c6fc297a6b586ee11916d0668f848568f9f351590043d7ff9c19
@@ -39,9 +40,9 @@ input_hashes:
   research/history: 37a952c03854e2da28de711095ca359ef41ad27f1b04dd6e83745b553385b43f
   research/overlaps: 1f0f3cc425d3225277fa82a5b28c91f4bac740c5f03a0e6b7c9852a3d7068939
   research/project.yaml: 0e0c2f0b00ec656184fe4507f5857c65fc51af074cb6312488e3313e35b802f5
-  tests/os: eab8e1e2e72dcb7b445699b82b997f817a0ab59a678d78e4a13fb7322e5a1dec
+  tests/os: 79fecf459f8d21b4981904655ad806dedfcfc01fd5813a319296c8f9b8716aef
   tools/autodev.sh: 2257a0f39f2a3b01d9c306eb6c733bcd3aafcf2032b2e8f7f5ca9e44be2efedf
   tools/imce-os: db3ddf9fdca51d8a615611da9d1b0dd3a3366524ebbf758bfd54fb23a7e041df
   tools/imce_os: 1713350426074657c1314655ab0df86dc89699f653fc4a2f306bec7363946378
-sealed_at: '2026-12-09T02:18:32+00:00'
-sealed_commit: 1162c2d16ff1eaa0890bf0e21c9f56b7bc7abd8d
+sealed_at: '2026-12-09T02:30:25+00:00'
+sealed_commit: 68470b0d0ba5d7a070c441d0b932fe4ec800c8e5
