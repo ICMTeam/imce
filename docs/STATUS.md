@@ -27,7 +27,7 @@ Updated 2026-12-09 · target IMCE v1.0 by 2027-03-07 (88 calendar days left)
 
 | Node | Gate | Days | Status | Title |
 |---|---|---|---|---|
-| CTX-OS | M0 | 1 | 🔨 active | Development operating system |
+| CTX-OS | M0 | 1 | 🔍 review | Development operating system |
 | CTX-BUILD | M0 | 2 | · planned | Build policy and layer skeleton |
 | CTX-ARCH-TESTS | M0 | 1 | · planned | Architecture tests |
 | CTX-CONTRACTS | M0 | 2 | · planned | Contracts v0 and ADR 0005 |
@@ -100,6 +100,10 @@ CTX-OS → CTX-BUILD → CTX-EXEC-MODEL → CTX-DEPS → CTX-F-CORE → CTX-F-RU
 
 | Time | Event | Node | Note |
 |---|---|---|---|
+| 2026-12-09T02:24:23+00:00 | status:review | CTX-OS |  |
+| 2026-12-09T02:24:23+00:00 | evidence:pass |  | EVD-OS-CI-3 test by ci |
+| 2026-12-09T02:22:28+00:00 | evidence:pass |  | EVD-OS-TESTS-47 test by codex |
+| 2026-12-09T02:22:18+00:00 | evidence:pass |  | EVD-OS-VALIDATE-45 test by codex |
 | 2026-12-09T02:20:48+00:00 | evidence:fail |  | EVD-OS-TESTS-46 test by codex |
 | 2026-12-09T02:19:56+00:00 | reverify | CTX-OS | Reopen the owner of the imce-dev skill after first glue to close the interrupted |
 | 2026-12-09T02:19:56+00:00 | status:active | CTX-OS |  |
@@ -111,7 +115,3 @@ CTX-OS → CTX-BUILD → CTX-EXEC-MODEL → CTX-DEPS → CTX-F-CORE → CTX-F-RU
 | 2026-12-09T02:16:43+00:00 | status:review | CTX-OS |  |
 | 2026-12-09T02:16:43+00:00 | evidence:pass |  | EVD-OS-CI-2 test by ci |
 | 2026-12-09T02:16:27+00:00 | evidence:pass |  | EVD-OS-TESTS-45 test by codex |
-| 2026-12-09T02:16:18+00:00 | evidence:pass |  | EVD-OS-VALIDATE-44 test by codex |
-| 2026-12-09T02:15:07+00:00 | evidence:fail |  | EVD-OS-TESTS-44 test by codex |
-| 2026-12-09T02:14:17+00:00 | rework | CTX-OS | Repair independent review 42 findings in the module validator and CI workflow, t |
-| 2026-12-09T02:14:17+00:00 | status:active | CTX-OS |  |
