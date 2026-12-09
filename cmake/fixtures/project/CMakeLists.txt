@@ -10,7 +10,7 @@ set(IMCE_CMAKE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../.."
     CACHE PATH "Directory of ImceBuild.cmake")
 option(IMCE_FIXTURE_WARNING "Add a source with an unused variable" OFF)
 set(IMCE_FIXTURE_UPWARD "" CACHE STRING
-    "Make foundation reach kernels: DIRECT, GENEX, INDIRECT, PROPERTY, INSTALL, LOCAL_IMPORTED, LINK_DIRECT, INTERFACE, SUBDIR, RAWINCLUDE, RAWLINK, RAWINCLUDE_RELATIVE, RAWLINK_RELATIVE, RAWLINK_RSP, CONSUMER_<TYPE>, MAP_INPUT; RAWSELF (raw selector, not upward); MAP, MAP_UPPER (allowed)")
+    "Make foundation reach kernels: DIRECT, GENEX, INDIRECT, PROPERTY, INSTALL, LOCAL_IMPORTED, LINK_DIRECT, INTERFACE, SUBDIR, RAWINCLUDE, RAWLINK, RAWINCLUDE_RELATIVE, RAWLINK_RELATIVE, RAWLINK_RSP, CONSUMER_<TYPE>, MAP_INPUT, ROOT_INCLUDE, RAWINCLUDE_ROOT; RAWSELF (raw selector, not upward); RSP_INCLUDE, RSP_MAP, SCRIPT_TEXT (refused); MAP, MAP_UPPER, SECTION_ADDRESS (allowed)")
 option(IMCE_FIXTURE_NO_KERNELS "Leave out the required kernels layer" OFF)
 option(IMCE_FIXTURE_TWINS
        "Add modules foundation/clock and foundation/device with one test file name"
@@ -112,6 +112,33 @@ elseif(IMCE_FIXTURE_UPWARD STREQUAL "MAP_INPUT")
     target_link_options imce_foundation_link PRIVATE
     "-Wl,-Map=foundation.map,kernels/libimce_kernels.a"
     "-Wl,-Map,foundation.map,${CMAKE_CURRENT_BINARY_DIR}/kernels/libimce_kernels.a")
+elseif(IMCE_FIXTURE_UPWARD STREQUAL "RSP_INCLUDE")
+  # A response file as the operand of -include; the compiler expands it.
+  file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/header.rsp"
+       "${CMAKE_CURRENT_SOURCE_DIR}/kernels/include/imce/kernels/kernels.h\n")
+  target_compile_options(imce_foundation PRIVATE "SHELL:-include @header.rsp")
+elseif(IMCE_FIXTURE_UPWARD STREQUAL "RSP_MAP")
+  # A response file as the operand of the map option; the linker expands it.
+  file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/deps.rsp"
+       "foundation.map kernels/libimce_kernels.a\n")
+  cmake_language(DEFER DIRECTORY "${CMAKE_SOURCE_DIR}" CALL
+    target_link_options imce_foundation_link PRIVATE "-Wl,-Map,@deps.rsp")
+elseif(IMCE_FIXTURE_UPWARD STREQUAL "SCRIPT_TEXT")
+  # -T with the script text.ld attached, not the -Ttext section address.
+  cmake_language(DEFER DIRECTORY "${CMAKE_SOURCE_DIR}" CALL
+    target_link_options imce_foundation_link PRIVATE "-Wl,-Ttext.ld")
+elseif(IMCE_FIXTURE_UPWARD STREQUAL "SECTION_ADDRESS")
+  # Not upward: section-address options, attached and separate. Not built
+  # (the addresses are arbitrary); configuration and the layering test.
+  cmake_language(DEFER DIRECTORY "${CMAKE_SOURCE_DIR}" CALL
+    target_link_options imce_foundation_link PRIVATE
+    "-Wl,-Ttext=0x1000000" "-Wl,-Ttext,0x1000000"
+    "-Wl,-Ttext-segment=0x400000")
+elseif(IMCE_FIXTURE_UPWARD STREQUAL "ROOT_INCLUDE")
+  # The filesystem root, which contains every layer, as an include directory.
+  target_include_directories(imce_foundation PRIVATE /)
+elseif(IMCE_FIXTURE_UPWARD STREQUAL "RAWINCLUDE_ROOT")
+  target_compile_options(imce_foundation PRIVATE -I/)
 elseif(NOT IMCE_FIXTURE_UPWARD STREQUAL "")
   message(FATAL_ERROR "IMCE_FIXTURE_UPWARD: ${IMCE_FIXTURE_UPWARD}")
 endif()

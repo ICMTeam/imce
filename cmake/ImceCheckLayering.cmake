@@ -32,7 +32,16 @@
 # absolute path is upward; the operand of the linker map option is an
 # output and is not checked (_output_options). The
 # contents of response files and linker scripts are not read: their use is
-# refused. #include directives are not read (CTX-ARCH-TESTS).
+# refused, a response file in any position (also as an option's operand).
+# Paths are compared component-wise (cmake_path IS_PREFIX), so the root
+# directory contains every layer. #include directives are not read
+# (CTX-ARCH-TESTS).
+#
+# These raw-argument diagnostics are supplementary checks on the forms
+# enumerated here, not a parser of every compiler or linker command line.
+# The guarantee is the resolved target graph; the written rule
+# (research/interfaces/build.json) forbids raw -I, -L, -l and other
+# arguments as a way to express an inter-layer dependency.
 #
 # <BUILD>/imce_layers.cmake, written by ImceBuild.cmake, names the layers in
 # order, the directories each owns, the targets inspected for each, the
@@ -126,9 +135,10 @@ function(_imce_upper_owner path rank out)
   foreach(_layer IN LISTS IMCE_CHECK_LAYERS)
     if(_r GREATER rank)
       foreach(_root IN LISTS "_roots_${_layer}")
-        string(FIND "${_path}/" "${_root}/" _inside)
-        string(FIND "${_root}/" "${_path}/" _contains)
-        if(_inside EQUAL 0 OR _contains EQUAL 0)
+        # Component-wise, so that the root directory / contains every path.
+        cmake_path(IS_PREFIX _root "${_path}" NORMALIZE _inside)
+        cmake_path(IS_PREFIX _path "${_root}" NORMALIZE _contains)
+        if(_inside OR _contains)
           set(_result "${_layer}")
         endif()
       endforeach()
@@ -203,9 +213,9 @@ function(_imce_in_project path out)
   file(REAL_PATH "${path}" _path)
   set(_result FALSE)
   foreach(_dir IN LISTS _project_dirs)
-    string(FIND "${_path}/" "${_dir}/" _inside)
-    string(FIND "${_dir}/" "${_path}/" _contains)
-    if(_inside EQUAL 0 OR _contains EQUAL 0)
+    cmake_path(IS_PREFIX _dir "${_path}" NORMALIZE _inside)
+    cmake_path(IS_PREFIX _path "${_dir}" NORMALIZE _contains)
+    if(_inside OR _contains)
       set(_result TRUE)
     endif()
   endforeach()
@@ -249,12 +259,22 @@ function(_imce_check_raw kind fragments)
       endif()
     endforeach()
   endforeach()
+  # Response files first, wherever they stand: the compiler driver and the
+  # linker expand @file in any position, also as an option's operand
+  # (-include @file, -Map @file), so no option below may consume one.
+  foreach(_token IN LISTS _tokens)
+    if(_token MATCHES "^@")
+      list(APPEND _problems "Layer ${_layer} uses the raw selector '${_token}' (${_target}): IMCE targets may not use a response file or linker script, which can name further inputs")
+    endif()
+  endforeach()
   list(LENGTH _tokens _count)
   set(_i 0)
   while(_i LESS _count)
     list(GET _tokens ${_i} _token)
     math(EXPR _i "${_i} + 1")
-    if(_token IN_LIST _output_options)
+    if(_token MATCHES "^@")
+      continue()  # refused above
+    elseif(_token IN_LIST _output_options)
       math(EXPR _i "${_i} + 1")  # the operand is an output
       continue()
     elseif(_token MATCHES "^(-Map|--Map)=")
@@ -262,11 +282,10 @@ function(_imce_check_raw kind fragments)
     endif()
     set(_class "")
     set(_value "")
-    if(_token MATCHES "^@")
-      set(_class script)
-    elseif(NOT _token MATCHES
-           "^-T(text|data|bss|ldata|rodata-segment|text-segment)")
-      # (-Ttext and similar set section addresses; they are not scripts.)
+    if(NOT _token MATCHES
+       "^-T(text|data|bss|ldata|rodata-segment|text-segment)(=|$)")
+      # (-Ttext=<address>, -Ttext <address> and similar set section
+      # addresses; they are not scripts. -Ttext.ld is the script text.ld.)
       foreach(_kind_options IN ITEMS script dir file library)
         foreach(_option IN LISTS "_${_kind_options}_options")
           string(LENGTH "${_option}" _length)

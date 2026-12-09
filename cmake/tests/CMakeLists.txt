@@ -178,6 +178,18 @@ set(_regex_RAWINCLUDE_RELATIVE "${_upward}.*${_raw} '-I")
 set(_regex_RAWLINK_RELATIVE "${_upward}.*kernels/libimce_kernels\\.a")
 set(_regex_RAWLINK_RSP "${_raw} '@deps\\.rsp'.*response file")
 set(_regex_RAWSELF "${_raw} '-I[^']*foundation/include'")
+# Round 7: a response file as an option's operand (-include, the map
+# option); -T with an attached script whose name begins like a section
+# (text.ld); the filesystem root, which contains every layer.
+set(_regex_RSP_INCLUDE
+    "${_raw} '@header\\.rsp' \\(imce_foundation\\): [^\n]*response file")
+set(_regex_RSP_MAP
+    "${_raw} '@deps\\.rsp' \\(imce_foundation_link\\): [^\n]*response file")
+set(_regex_SCRIPT_TEXT
+    "${_raw} '-Ttext\\.ld' \\(imce_foundation_link\\): [^\n]*linker script")
+set(_regex_ROOT_INCLUDE "${_upward} \\(imce_foundation compiles with /\\)")
+set(_regex_RAWINCLUDE_ROOT
+    "${_upward} \\(imce_foundation uses '-I/'\\).*${_raw} '-I/'")
 foreach(_type IN ITEMS STATIC SHARED MODULE OBJECT)
   string(TOLOWER "${_type}" _lower)
   set("_regex_CONSUMER_${_type}_LIBRARY"
@@ -185,7 +197,9 @@ foreach(_type IN ITEMS STATIC SHARED MODULE OBJECT)
 endforeach()
 foreach(_form IN ITEMS RAWINCLUDE_RELATIVE RAWLINK_RELATIVE RAWLINK_RSP
                        RAWSELF CONSUMER_STATIC_LIBRARY CONSUMER_SHARED_LIBRARY
-                       CONSUMER_MODULE_LIBRARY CONSUMER_OBJECT_LIBRARY)
+                       CONSUMER_MODULE_LIBRARY CONSUMER_OBJECT_LIBRARY
+                       RSP_INCLUDE RSP_MAP SCRIPT_TEXT ROOT_INCLUDE
+                       RAWINCLUDE_ROOT)
   string(TOLOWER "${_form}" _name)
   string(REPLACE "_" "-" _dir "${_name}")
   imce_add_expect_test(NAME "imce.build.layering.fixture_fails.${_name}"
@@ -210,6 +224,14 @@ imce_add_expect_test(NAME imce.build.layering.fixture_passes.map_upper
   COMMAND ${_build} "-DBINARY=${_bin}/map-upper" "-DRUN_TESTS=ON"
   "-DNO_BUILD=ON" "-DTEST_REGEX=imce\\.build\\.layering"
   "-DOPTIONS=-DIMCE_FIXTURE_UPWARD=MAP_UPPER" -P "${_fixture}")
+# Section-address options (-Ttext=<addr>, -Ttext <addr>, -Ttext-segment=)
+# are not linker scripts (configuration and the layering test only).
+imce_add_expect_test(NAME imce.build.layering.fixture_passes.section_address
+  EXPECT pass
+  REGEX "imce\\.build\\.layering[ .]+Passed.*100% tests passed"
+  COMMAND ${_build} "-DBINARY=${_bin}/section-address" "-DRUN_TESTS=ON"
+  "-DNO_BUILD=ON" "-DTEST_REGEX=imce\\.build\\.layering"
+  "-DOPTIONS=-DIMCE_FIXTURE_UPWARD=SECTION_ADDRESS" -P "${_fixture}")
 # The map option skips only its operand: kernels' archive after it, relative
 # and absolute, is upward.
 imce_add_expect_test(NAME imce.build.layering.fixture_fails.map_input
