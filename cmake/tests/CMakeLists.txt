@@ -205,7 +205,6 @@ set(_regex_VANISHED_INCLUDE "Layer foundation: imce_foundation compiles with [^ 
 set(_regex_RPATH_UPWARD "Layer foundation: imce_foundation_link has the raw argument '-Wl,-rpath,[^']*/kernels'")
 set(_regex_ORIGIN_UPWARD "Layer foundation: imce_foundation_link has the raw argument '-Wl,-rpath,[$]+ORIGIN/kernels'")
 set(_regex_MISSING_LIBRARY "Layer foundation: imce_foundation_link has the raw argument '/nonexistent/libk\\.a'")
-set(_regex_RPATH_SHADOW "Layer foundation: imce_foundation_link has the raw argument '-Wl,-rpath,[^']*upward-rpath-shadow'")
 set(_regex_NOTFOUND_CLOSURE "${_upward} \\(imce_foundation_link depends on it\\)")
 set(_regex_NOTFOUND_LINK
     "${_upward} \\(imce_foundation compiles with [^,]*shim, whose link [^ ]*shim/k-NOTFOUND leads there\\)")
@@ -238,7 +237,7 @@ foreach(_form IN ITEMS CONSUMER_STATIC_LIBRARY CONSUMER_SHARED_LIBRARY
                        BACKSLASH_LINK BACKSLASH_LIBRARY UNREADABLE_DIRECTORY
                        GLOB_SYSTEM_INCLUDE GLOB_LIBRARY BACKQUOTE_LIBRARY
                        SYSROOT VANISHED_INCLUDE RPATH_UPWARD ORIGIN_UPWARD
-                       MISSING_LIBRARY RPATH_SHADOW)
+                       MISSING_LIBRARY)
   string(TOLOWER "${_form}" _name)
   string(REPLACE "_" "-" _dir "${_name}")
   imce_add_expect_test(NAME "imce.build.layering.fixture_fails.${_name}"
@@ -270,6 +269,13 @@ imce_add_expect_test(NAME imce.build.layering.fixture_passes.ipo
   COMMAND ${_build} "-DBINARY=${_bin}/ipo" "-DRUN_TESTS=ON"
   "-DNO_BUILD=ON" "-DTEST_REGEX=imce\\.build\\.layering"
   "-DOPTIONS=-DIMCE_FIXTURE_UPWARD=IPO" -P "${_fixture}")
+# Control: one library output directory for all layers (CMake's own run
+# path to it) passes.
+imce_add_expect_test(NAME imce.build.layering.fixture_passes.shared_output_directory
+  EXPECT pass REGEX "imce\\.build\\.layering[ .]+Passed.*100% tests passed"
+  COMMAND ${_build} "-DBINARY=${_bin}/shared_output_directory" "-DRUN_TESTS=ON"
+  "-DNO_BUILD=ON" "-DTEST_REGEX=imce\\.build\\.layering"
+  "-DOPTIONS=-DIMCE_FIXTURE_UPWARD=SHARED_OUTPUT_DIRECTORY" -P "${_fixture}")
 # Control: the link flags CMake generates for position-independent
 # executables, a linker type and a whole-archive link pass.
 imce_add_expect_test(NAME imce.build.layering.fixture_passes.generated_link_flags

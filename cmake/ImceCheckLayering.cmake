@@ -451,11 +451,12 @@ function(_imce_library_allowed token out)
   elseif(token MATCHES "^-Wl,-rpath(-link)?,([^,]+)$")
     # Exactly one linker argument: the linker splits -Wl, at every comma, so
     # "-Wl,-rpath,/x,<file>" would pass <file> as an input of its own.
-    # Each directory is where the loader (or the linker) finds libraries by
-    # name, so it may hold only libraries the layer may use: outside the
-    # project, or a directory inside no higher layer's directories that
-    # holds the artifact of a target in this layer's closure or of a lower
-    # layer. $ORIGIN is the directory of the inspected target's artifact.
+    # Each directory must lie outside the project, or inside no higher
+    # layer's directories and hold the artifact of a target in this layer's
+    # closure or of a lower layer. $ORIGIN is the directory of the inspected
+    # target's artifact. Which file the loader then picks for a needed name
+    # (other libraries in the directory, glibc-hwcaps subdirectories) is a
+    # run-time matter the check does not inspect.
     string(REPLACE ":" ";" _dirs "${CMAKE_MATCH_2}")
     set(_result TRUE)
     foreach(_dir IN LISTS _dirs)
@@ -486,18 +487,7 @@ function(_imce_library_allowed token out)
           set(_held TRUE)
         endif()
       endforeach()
-      # Every library in it must be one the layer may use: the loader
-      # searches the directory for each needed name, so another layer's
-      # library there would shadow an allowed one.
-      set(_foreign FALSE)
-      foreach(_library IN LISTS "_dir_libraries_${_real}")
-        _imce_owner_rank("${_library}" _library_rank)
-        if(NOT _library IN_LIST "_closure_${_layer}"
-           AND (_library_rank STREQUAL "" OR _library_rank GREATER _rank))
-          set(_foreign TRUE)
-        endif()
-      endforeach()
-      if(NOT _upper STREQUAL "" OR NOT _held OR _foreign)
+      if(NOT _upper STREQUAL "" OR NOT _held)
         set(_result FALSE)
       endif()
     endforeach()
@@ -688,14 +678,6 @@ foreach(_name IN LISTS _all_targets)
         set("_artifact_dir_of_${_name}" "${_artifact_dir}")
       endif()
       list(APPEND "_dir_targets_${_artifact_dir}" "${_name}")
-      # Libraries the loader may find by name in that directory. The
-      # consumer probes are left out: their names start with libimce_, which
-      # no allowed link item can request.
-      string(JSON _type GET "${_a}" type)
-      if(_type MATCHES "^(SHARED|MODULE)_LIBRARY$"
-         AND NOT _name MATCHES "^imce_.*_consumer$")
-        list(APPEND "_dir_libraries_${_artifact_dir}" "${_name}")
-      endif()
     endforeach()
   endif()
 endforeach()

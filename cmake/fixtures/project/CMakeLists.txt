@@ -231,17 +231,16 @@ elseif(IMCE_FIXTURE_UPWARD STREQUAL "ORIGIN_UPWARD")
 elseif(IMCE_FIXTURE_UPWARD STREQUAL "MISSING_LIBRARY")
   # A library outside the project that is not there when the check runs.
   target_link_libraries(imce_foundation INTERFACE "/nonexistent/libk.a")
-elseif(IMCE_FIXTURE_UPWARD STREQUAL "RPATH_SHADOW")
-  # A kernels library named libz.so.1 in the build root, which holds
-  # foundation's probes, and the build root on foundation's run path: the
-  # loader would take it for the system -lz.
-  add_library(fixture_kz SHARED
+elseif(IMCE_FIXTURE_UPWARD STREQUAL "SHARED_OUTPUT_DIRECTORY")
+  # Not upward: one library directory for every layer, a shared helper per
+  # layer linked only by its own layer; CMake puts lib/ on the run path.
+  set(CMAKE_LIBRARY_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/lib")
+  add_library(fixture_foundation_helper SHARED
+    "${CMAKE_CURRENT_SOURCE_DIR}/foundation/src/foundation.cc")
+  target_link_libraries(imce_foundation PUBLIC fixture_foundation_helper)
+  add_library(fixture_kernels_helper SHARED
     "${CMAKE_CURRENT_SOURCE_DIR}/kernels/src/kernels.cc")
-  set_target_properties(fixture_kz PROPERTIES OUTPUT_NAME z SUFFIX ".so.1"
-    LIBRARY_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}")
-  target_link_libraries(imce_kernels PRIVATE fixture_kz)
-  target_link_libraries(imce_foundation INTERFACE -lz
-    "-Wl,-rpath,${CMAKE_CURRENT_BINARY_DIR}")
+  target_link_libraries(imce_kernels PUBLIC fixture_kernels_helper)
 elseif(IMCE_FIXTURE_UPWARD STREQUAL "UNREADABLE_DIRECTORY")
   # shim/h can be searched but not listed; shim/h/k -> kernels' headers.
   execute_process(COMMAND chmod u+rwx "${CMAKE_BINARY_DIR}/shim/h" ERROR_QUIET)
