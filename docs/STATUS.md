@@ -105,6 +105,7 @@ CTX-BUILD → CTX-EXEC-MODEL → CTX-DEPS → CTX-F-CORE → CTX-F-RUNTIME → C
 
 | Time | Event | Node | Note |
 |---|---|---|---|
+| 2026-12-09T07:24:36+00:00 | evidence:fail |  | EVD-BUILD-REVIEW-7 review by codex |
 | 2026-12-09T07:16:38+00:00 | status:review | CTX-BUILD |  |
 | 2026-12-09T07:16:26+00:00 | evidence:pass |  | EVD-BUILD-A1-GCC-7 test by codex |
 | 2026-12-09T07:16:06+00:00 | evidence:pass |  | EVD-BUILD-A1-CLANG-7 test by codex |
@@ -119,4 +120,3 @@ CTX-BUILD → CTX-EXEC-MODEL → CTX-DEPS → CTX-F-CORE → CTX-F-RUNTIME → C
 | 2026-12-09T06:41:34+00:00 | evidence:pass |  | EVD-BUILD-A1-GCC-6 test by claude |
 | 2026-12-09T06:38:12+00:00 | evidence:fail |  | EVD-BUILD-REVIEW-5 review by codex |
 | 2026-12-09T06:27:47+00:00 | evidence:pass |  | EVD-BUILD-A1-CLANG-5 test by claude |
-| 2026-12-09T06:27:19+00:00 | evidence:pass |  | EVD-BUILD-A1-GCC-5 test by claude |
