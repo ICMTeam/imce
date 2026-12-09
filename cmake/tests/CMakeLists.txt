@@ -86,33 +86,60 @@ foreach(_case IN ITEMS good.cc good.cmake good.m good_script)
     -P "${_imce_check_dir}/ImceCheckSpdx.cmake")
 endforeach()
 
-# Fixture project built with this policy and this compiler.
+# Fixture project built with this policy, this compiler and this build's
+# warning settings: IMCE_WARNINGS_AS_ERRORS, the build type and the
+# compiler flags of the active preset are passed on, so a preset that stops
+# treating warnings as errors also stops the -Werror fixture from failing.
 set(_project "${_imce_fixtures}/project")
 set(_bin "${CMAKE_CURRENT_BINARY_DIR}/fixtures")
+string(TOUPPER "${CMAKE_BUILD_TYPE}" _config)
 set(_build "${CMAKE_COMMAND}" "-DSOURCE=${_project}"
            "-DIMCE_CMAKE_DIR=${_imce_check_dir}"
            "-DCXX=${CMAKE_CXX_COMPILER}" "-DGENERATOR=${CMAKE_GENERATOR}"
-           "-DMAKE=${CMAKE_MAKE_PROGRAM}")
+           "-DMAKE=${CMAKE_MAKE_PROGRAM}"
+           "-DWARNINGS_AS_ERRORS=${IMCE_WARNINGS_AS_ERRORS}"
+           "-DBUILD_TYPE=${CMAKE_BUILD_TYPE}"
+           "-DCXX_FLAGS=${CMAKE_CXX_FLAGS}"
+           "-DCXX_FLAGS_CONFIG=${CMAKE_CXX_FLAGS_${_config}}")
 set(_fixture "${_imce_check_dir}/ImceBuildFixture.cmake")
 
-# -Werror: a warning in a layer source fails the build.
+# -Werror: a warning in a layer source fails the build under this build's
+# warning policy.
 imce_add_expect_test(NAME imce.build.werror.fixture_fails EXPECT fail
   REGEX "Werror[=,](-W)?unused-variable"
   REQUIRE "${_project}/foundation/warning/warning.cc" COMMAND
   ${_build} "-DBINARY=${_bin}/warning" "-DOPTIONS=-DIMCE_FIXTURE_WARNING=ON"
   -P "${_fixture}")
+# Mutation control: the same fixture with warnings as errors switched off
+# builds and shows the warning, so the failure above comes from the policy
+# the fixture inherits and not from the fixture itself.
+imce_add_expect_test(NAME imce.build.werror.fixture_control EXPECT pass
+  REGEX "warning: unused variable.*-Wunused-variable"
+  REQUIRE "${_project}/foundation/warning/warning.cc" COMMAND
+  ${_build} "-DWARNINGS_AS_ERRORS=OFF" "-DBINARY=${_bin}/warning-control"
+  "-DOPTIONS=-DIMCE_FIXTURE_WARNING=ON" -P "${_fixture}")
 
 # Discovery: the clean project builds and runs the tests of a module and of
-# a module two levels below its layer.
+# a module two levels below its layer, named by their module paths.
 imce_add_expect_test(NAME imce.build.fixture_passes EXPECT pass
-  REGEX "imce\\.foundation\\.link[ .]+Passed.*imce\\.kernels\\.link[ .]+Passed.*imce\\.build\\.layering[ .]+Passed.*imce\\.foundation\\.nested[ .]+Passed.*imce\\.foundation\\.probe[ .]+Passed.*100% tests passed"
+  REGEX "imce\\.foundation\\.link[ .]+Passed.*imce\\.kernels\\.link[ .]+Passed.*imce\\.build\\.layering[ .]+Passed.*imce\\.foundation\\.group\\.nested\\.nested[ .]+Passed.*imce\\.foundation\\.probe\\.probe[ .]+Passed.*100% tests passed"
   COMMAND ${_build} "-DBINARY=${_bin}/clean" "-DRUN_TESTS=ON" -P "${_fixture}")
+
+# Two modules whose tests have the same file name get distinct test targets
+# and test names.
+imce_add_expect_test(NAME imce.build.test_names EXPECT pass
+  REGEX "imce\\.foundation\\.clock\\.timer[ .]+Passed.*imce\\.foundation\\.device\\.timer[ .]+Passed.*100% tests passed"
+  REQUIRE "${_project}/foundation/clock/tests/timer_test.cc"
+  "${_project}/foundation/device/tests/timer_test.cc" COMMAND
+  ${_build} "-DBINARY=${_bin}/twins" "-DRUN_TESTS=ON"
+  "-DTEST_REGEX=\\.timer$" "-DOPTIONS=-DIMCE_FIXTURE_TWINS=ON"
+  -P "${_fixture}")
 
 # Discovery on an incremental build, each change on its own followed by
 # `cmake --build` alone: the first header of a source-only module reaches
 # the umbrella and the include path; then a new module is built and tested.
 imce_add_expect_test(NAME imce.build.late_module EXPECT pass
-  REGEX "umbrella includes imce/foundation/nested\\.h.*added kernels/late.*imce\\.kernels\\.late[ .]+Passed"
+  REGEX "umbrella includes imce/foundation/nested\\.h.*added kernels/late.*imce\\.kernels\\.late\\.late[ .]+Passed"
   REQUIRE "${_imce_fixtures}/late_module/CMakeLists.txt"
   "${_imce_fixtures}/late_header/include/imce/foundation/nested.h" COMMAND
   ${_build} "-DBINARY=${_bin}/late" "-DRUN_TESTS=ON"
@@ -138,6 +165,43 @@ imce_add_expect_test(NAME imce.build.layering.fixture_fails.rawlink
   COMMAND ${_build} "-DBINARY=${_bin}/upward-rawlink" "-DRUN_TESTS=ON"
   "-DNO_BUILD=ON" "-DTEST_REGEX=imce\\.build\\.layering"
   "-DOPTIONS=-DIMCE_FIXTURE_UPWARD=RAWLINK" -P "${_fixture}")
+
+# Further forms, each checked by configuration and the layering test only,
+# with the diagnostic it must produce: a relative include path or archive
+# path resolved from the directory the tool runs in; a response file, which
+# IMCE targets may not use; kernels added only for a consumer of one target
+# type, seen by that type's probe; a raw include path to the layer's own
+# headers, which is not upward but bypasses the targets.
+set(_upward "Layer foundation links upward to imce_kernels")
+set(_raw "Layer foundation uses the raw selector")
+set(_regex_RAWINCLUDE_RELATIVE "${_upward}.*${_raw} '-I")
+set(_regex_RAWLINK_RELATIVE "${_upward}.*kernels/libimce_kernels\\.a")
+set(_regex_RAWLINK_RSP "${_raw} '@deps\\.rsp'.*response file")
+set(_regex_RAWSELF "${_raw} '-I[^']*foundation/include'")
+foreach(_type IN ITEMS STATIC SHARED MODULE OBJECT)
+  string(TOLOWER "${_type}" _lower)
+  set("_regex_CONSUMER_${_type}_LIBRARY"
+      "${_upward} \\(imce_foundation_${_lower}_consumer depends on it\\)")
+endforeach()
+foreach(_form IN ITEMS RAWINCLUDE_RELATIVE RAWLINK_RELATIVE RAWLINK_RSP
+                       RAWSELF CONSUMER_STATIC_LIBRARY CONSUMER_SHARED_LIBRARY
+                       CONSUMER_MODULE_LIBRARY CONSUMER_OBJECT_LIBRARY)
+  string(TOLOWER "${_form}" _name)
+  string(REPLACE "_" "-" _dir "${_name}")
+  imce_add_expect_test(NAME "imce.build.layering.fixture_fails.${_name}"
+    EXPECT fail REGEX "${_regex_${_form}}"
+    COMMAND ${_build} "-DBINARY=${_bin}/upward-${_dir}" "-DRUN_TESTS=ON"
+    "-DNO_BUILD=ON" "-DTEST_REGEX=imce\\.build\\.layering"
+    "-DOPTIONS=-DIMCE_FIXTURE_UPWARD=${_form}" -P "${_fixture}")
+endforeach()
+
+# Control: a link map whose file name contains kernels' library name is an
+# output, not a dependency; the project builds and every test passes.
+imce_add_expect_test(NAME imce.build.layering.fixture_passes.map
+  EXPECT pass
+  REGEX "imce\\.build\\.layering[ .]+Passed.*100% tests passed"
+  COMMAND ${_build} "-DBINARY=${_bin}/map" "-DRUN_TESTS=ON"
+  "-DOPTIONS=-DIMCE_FIXTURE_UPWARD=MAP" -P "${_fixture}")
 
 # A required layer that is not added fails the layering test.
 imce_add_expect_test(NAME imce.build.layering.fixture_fails.missing_layer

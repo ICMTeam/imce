@@ -48,11 +48,11 @@
     "cmake": "<layer>/<module>/CMakeLists.txt containing imce_add_module()",
     "headers": "<module>/include/imce/<layer>/<file>.h, reachable through the generated umbrella imce/<layer>.h",
     "sources": "<module>/src/*.cc",
-    "tests": "<module>/tests/<name>_test.cc",
+    "tests": "<module>/tests/<name>_test.cc, registered as imce.<layer>.<module path with / replaced by .>.<name> (target of the same name plus _test), e.g. foundation/clock/tests/timer_test.cc is imce.foundation.clock.timer; <name> and module directory names consist of letters, digits, _, + and -, so two modules never get the same test or target name",
     "discovery": "a layer adds every directory below it whose CMakeLists.txt is not inside another module, at any depth; a module adds the modules below it; module, include-directory, test and header globs are re-checked on every build; no file of CTX-BUILD is edited"
   },
   "test_suites": "tests/<suite>/CMakeLists.txt is added when it exists (BUILD_TESTING), except tests/<layer>, which the layer registers",
-  "test_names": "imce.<layer>.<name>, label <layer>; tests of a layer in tests/<layer>/<name>_test.cc (CODING_STANDARD 3.11); tests of a module in <module>/tests/<name>_test.cc, because a module node owns only its module directory",
+  "test_names": "imce.<layer>.<name> for tests/<layer>/<name>_test.cc (CODING_STANDARD 3.11; target imce_<layer>_<name>_test; the name link is reserved for the link probe) and imce.<layer>.<module path>.<name> for <module>/tests/<name>_test.cc, because a module node owns only its module directory; label <layer>",
   "presets": [
     "cpu-debug",
     "cpu-release"
@@ -62,10 +62,10 @@
     "IMCE_WARNINGS_AS_ERRORS": "ON in every preset"
   },
   "checks": {
-    "layering": "ctest imce.build.layering (cmake/ImceCheckLayering.cmake): reads CMake's file-API codemodel, in which CMake has resolved generator expressions, aliases, imported and interface targets; for each layer it inspects imce_<layer> (what the layer uses) and imce_<layer>_link (what it gives consumers) and fails on a dependency on a higher layer or an include path inside, equal to or containing a directory a higher layer owns (its source tree or umbrella); it also fails when a required layer (all four in IMCE) is missing; raw compile and link fragments are checked too (a higher layer's directory, or its library name as in -limce_<layer>); the required layers must exist in the stated order",
+    "layering": "ctest imce.build.layering (cmake/ImceCheckLayering.cmake). Policy: a layer reaches another layer only through CMake targets. The check reads CMake's file-API codemodel, in which CMake has resolved generator expressions, aliases, imported and interface targets; for each layer it inspects imce_<layer> (what the layer uses), imce_<layer>_link and imce_<layer>_<static|shared|module|object>_consumer (what it gives a consumer of each target type) and fails on a dependency on a higher layer or an include path inside, equal to or containing a directory a higher layer owns (its source tree, build tree or umbrella); raw compile and link arguments of those targets are read for -I, -iquote, -isystem, -idirafter, --include-directory(-after), -L, --library-path (a project directory is refused, a higher layer's is upward), -include, -imacros and link input files (a higher layer's is upward), -l and --library (an imce_* library is refused, a higher layer's is upward), -Wl,/-Wp, forwarding and -Xlinker/-Xpreprocessor/-Xclang; response files (@file) and linker scripts (-T, -dT, --script) are refused, not read; relative paths are resolved from the build tree and the target's build directory; other options (e.g. -Wl,-Map,<file>) are not interpreted; it fails when a required layer (all four in IMCE) is missing or out of order. Support boundary: only these probes are evaluated (a requirement conditional on a consumer's name or custom properties is not), in the build tree's single configuration (Ninja; CI runs cpu-debug and cpu-release; a multi-configuration codemodel is refused); #include directives are CTX-ARCH-TESTS",
     "format": "ctest imce.build.format: clang-format 21 with .clang-format",
     "spdx": "ctest imce.build.spdx: '<prefix> SPDX-License-Identifier: Apache-2.0' on line 1 (line 2 after #!); // C++/CUDA, # CMake/Python/shell/extensionless scripts, % MATLAB",
-    "warnings": "-Wall -Wextra -Wpedantic -Werror on GCC and Clang",
+    "warnings": "-Wall -Wextra -Wpedantic -Werror on GCC and Clang; the -Werror fixture inherits the calling build's IMCE_WARNINGS_AS_ERRORS, CMAKE_BUILD_TYPE, CMAKE_CXX_FLAGS and CMAKE_CXX_FLAGS_<CONFIG>, so it stops failing (and its test fails) when the preset stops treating warnings as errors; imce.build.werror.fixture_control builds it with IMCE_WARNINGS_AS_ERRORS=OFF and must show the warning",
     "vendored": "ctest imce.build.vendored: cmake/asc equals asc-cmake 8a7dcba (cmake/asc.sha256)",
     "tidy": "ctest imce.build.tidy: clang-tidy 21 with .clang-tidy (WarningsAsErrors '*') on every compiled repository .cc and the generated link probes, which reach every public header through the umbrellas",
     "file_listing": "git ls-files (core.quotePath=false) in a Git work tree; outside Git (source archive) every file except build/, out/ and .git/, with names containing ;, [, ], backslash, quote, tab, CR or LF found by find(1) and failing the check; such names also fail in a Git work tree"
@@ -85,5 +85,5 @@
     "cmake/fixtures/"
   ],
   "umbrella": "imce/<layer>.h is generated in the build tree and includes every public header include/imce/<layer>/**/*.h of the layer and its modules, except paths with an internal/ directory or an _internal.h name",
-  "link_probes": "imce_<layer>_link: generated executable that includes only imce/<layer>.h, links only IMCE::<layer> and (IMCE_LINK_PROBE_INDEX) checks imce::<Layer>LayerIndex() against the layer's position in IMCE_REQUIRED_LAYERS; built with the warning policy, run as ctest imce.<layer>.link (label architecture), and analysed by clang-tidy"
+  "link_probes": "imce_<layer>_link: generated executable that includes only imce/<layer>.h, links only IMCE::<layer> and (IMCE_LINK_PROBE_INDEX) checks imce::<Layer>LayerIndex() against the layer's position in IMCE_REQUIRED_LAYERS; built with the warning policy, run as ctest imce.<layer>.link (label architecture), and analysed by clang-tidy; imce_<layer>_<static|shared|module|object>_consumer: libraries linking only IMCE::<layer>, configured but not built (EXCLUDE_FROM_ALL), read only by the layering check"
 }

@@ -5,14 +5,35 @@
 #
 #   cmake -DBUILD=<build directory> -P ImceCheckLayering.cmake
 #
+# Policy: a layer reaches another layer only through CMake targets
+# (target_link_libraries, target_include_directories). Raw arguments that
+# select project directories or IMCE libraries are refused on the inspected
+# targets even when they point downwards.
+#
 # The graph is read from CMake's own file-API reply (codemodel v2): CMake
 # has already evaluated every generator expression, alias, imported and
 # interface target, so the check sees the dependencies the build uses,
 # whatever syntax created them. For each layer it inspects the layer target
-# (what the layer itself uses) and imce_<layer>_link, an executable that
-# links only IMCE::<layer> (what the layer gives its consumers).
+# (what the layer itself uses), imce_<layer>_link, an executable that links
+# only IMCE::<layer>, and imce_<layer>_<type>_consumer, one static, shared,
+# module and object library that links only IMCE::<layer> (what the layer
+# gives a consumer of each target type).
+#
+# Support boundary. The check proves nothing about other targets: a usage
+# requirement that depends on a consumer's name or on other properties of
+# it ($<TARGET_PROPERTY:NAME>, custom properties) is evaluated only for
+# these probes. It reads the configuration of the build tree it is given
+# (one per preset; CI runs cpu-debug and cpu-release) and refuses a
+# multi-configuration codemodel. Raw compile and link arguments are read
+# only for the options listed below (_dir_options and the following);
+# relative paths are resolved from the build tree and from the target's
+# build directory, the directories the generator runs the tools in. The
+# contents of response files and linker scripts are not read: their use is
+# refused. #include directives are not read (CTX-ARCH-TESTS).
+#
 # <BUILD>/imce_layers.cmake, written by ImceBuild.cmake, names the layers in
-# order, the directories each owns and the required layers.
+# order, the directories each owns, the targets inspected for each, the
+# project's source and build trees and the required layers.
 
 cmake_minimum_required(VERSION 3.25)
 
@@ -69,8 +90,10 @@ file(READ "${_codemodel_file}" _codemodel)
 
 # Target id -> name, and the json file of each target.
 string(JSON _configurations LENGTH "${_codemodel}" configurations)
-if(_configurations EQUAL 0)
-  message(FATAL_ERROR "ImceCheckLayering: the codemodel has no configuration")
+if(NOT _configurations EQUAL 1)
+  message(FATAL_ERROR "ImceCheckLayering: the codemodel has "
+    "${_configurations} configurations; the check supports single-"
+    "configuration generators (Ninja, ADR 0002) only")
 endif()
 string(JSON _targets LENGTH "${_codemodel}" configurations 0 targets)
 math(EXPR _last "${_targets} - 1")
@@ -126,16 +149,13 @@ if(IMCE_CHECK_REQUIRED AND NOT _problems
                         "required: ${IMCE_CHECK_REQUIRED}")
 endif()
 
-# Higher layer named by a raw compile or link fragment: one of its
-# directories, or its library (imce_<layer>, as in -limce_<layer>).
+# Higher layer one of whose directories appears, as an absolute path,
+# anywhere in a raw compile or link fragment.
 function(_imce_fragment_owner fragment rank out)
   set(_result "")
   set(_r 0)
   foreach(_layer IN LISTS IMCE_CHECK_LAYERS)
     if(_r GREATER rank)
-      if(fragment MATCHES "imce_${_layer}([^A-Za-z0-9_]|$)")
-        set(_result "${_layer}")
-      endif()
       foreach(_root IN LISTS "_roots_${_layer}")
         string(FIND "${fragment}/" "${_root}/" _at)
         if(NOT _at EQUAL -1)
@@ -146,6 +166,165 @@ function(_imce_fragment_owner fragment rank out)
     math(EXPR _r "${_r} + 1")
   endforeach()
   set("${out}" "${_result}" PARENT_SCOPE)
+endfunction()
+
+# Real paths of the project's source and build trees.
+set(_project_dirs "")
+foreach(_dir IN LISTS IMCE_CHECK_PROJECT)
+  file(REAL_PATH "${_dir}" _dir)
+  list(APPEND _project_dirs "${_dir}")
+endforeach()
+
+# The absolute paths a path argument can denote: itself when absolute,
+# otherwise relative to each directory the tool may run in (the build tree
+# for Ninja, the target's build directory for Makefiles).
+function(_imce_candidates path target_dir out)
+  if(IS_ABSOLUTE "${path}")
+    set(_bases "/")
+  else()
+    set(_bases "${BUILD}" "${BUILD}/${target_dir}")
+  endif()
+  set(_result "")
+  foreach(_base IN LISTS _bases)
+    cmake_path(ABSOLUTE_PATH path BASE_DIRECTORY "${_base}" NORMALIZE
+               OUTPUT_VARIABLE _absolute)
+    list(APPEND _result "${_absolute}")
+  endforeach()
+  list(REMOVE_DUPLICATES _result)
+  set("${out}" "${_result}" PARENT_SCOPE)
+endfunction()
+
+# TRUE when <path> lies inside or contains the project's source or build tree.
+function(_imce_in_project path out)
+  file(REAL_PATH "${path}" _path)
+  set(_result FALSE)
+  foreach(_dir IN LISTS _project_dirs)
+    string(FIND "${_path}/" "${_dir}/" _inside)
+    string(FIND "${_dir}/" "${_path}/" _contains)
+    if(_inside EQUAL 0 OR _contains EQUAL 0)
+      set(_result TRUE)
+    endif()
+  endforeach()
+  set("${out}" "${_result}" PARENT_SCOPE)
+endfunction()
+
+# Raw arguments that can select what a target compiles or links with. This
+# list is the check's support boundary for raw flags: other options are not
+# interpreted. -Wl,a,b and -Wp,a,b are split at the commas, and the
+# argument after -Xlinker, -Xpreprocessor or -Xclang is read as an option.
+#   directories   a project directory is refused; a higher layer's is upward
+set(_dir_options -I -iquote -isystem -idirafter --include-directory-after
+                 --include-directory -L --library-path)
+#   files         a higher layer's file is upward
+set(_file_options -include -imacros)
+#   libraries     an imce_* name is refused; a higher layer's is upward
+set(_library_options -l --library)
+# Response files (@file) and linker scripts (-T, -dT, --script) can name
+# further inputs; IMCE targets may not use them. In a link command, an
+# argument that is not an option is an input file: a higher layer's
+# directory or file is upward.
+set(_script_options -T -dT --script)
+
+# Appends to the caller's _problems what the raw <fragments> of _target, a
+# target of _layer at _rank whose build directory is _target_dir, select.
+# <kind> is "compile" or "link".
+function(_imce_check_raw kind fragments)
+  set(_tokens "")
+  foreach(_fragment IN LISTS fragments)
+    separate_arguments(_split UNIX_COMMAND "${_fragment}")
+    foreach(_token IN LISTS _split)
+      if(_token MATCHES "^-W[lp],(.*)$")
+        string(REPLACE "," ";" _forwarded "${CMAKE_MATCH_1}")
+        list(APPEND _tokens ${_forwarded})
+      elseif(NOT _token MATCHES "^-X(linker|preprocessor|clang)$")
+        list(APPEND _tokens "${_token}")
+      endif()
+    endforeach()
+  endforeach()
+  list(LENGTH _tokens _count)
+  set(_i 0)
+  while(_i LESS _count)
+    list(GET _tokens ${_i} _token)
+    math(EXPR _i "${_i} + 1")
+    set(_class "")
+    set(_value "")
+    if(_token MATCHES "^@")
+      set(_class script)
+    elseif(NOT _token MATCHES
+           "^-T(text|data|bss|ldata|rodata-segment|text-segment)")
+      # (-Ttext and similar set section addresses; they are not scripts.)
+      foreach(_kind_options IN ITEMS script dir file library)
+        foreach(_option IN LISTS "_${_kind_options}_options")
+          string(LENGTH "${_option}" _length)
+          string(SUBSTRING "${_token}" 0 ${_length} _head)
+          if(NOT _head STREQUAL _option)
+            continue()
+          endif()
+          string(SUBSTRING "${_token}" ${_length} -1 _rest)
+          if(_option MATCHES "^--" AND NOT _rest MATCHES "^(=|$)")
+            continue()  # a longer option with this prefix
+          endif()
+          if(_rest STREQUAL "")
+            # The value is the next argument.
+            if(_i LESS _count)
+              list(GET _tokens ${_i} _value)
+              math(EXPR _i "${_i} + 1")
+              string(APPEND _token " ${_value}")
+            endif()
+          else()
+            string(REGEX REPLACE "^=" "" _value "${_rest}")
+          endif()
+          set(_class "${_kind_options}")
+          break()
+        endforeach()
+        if(_class)
+          break()
+        endif()
+      endforeach()
+      if(NOT _class AND kind STREQUAL "link" AND NOT _token MATCHES "^-")
+        set(_class input)
+        set(_value "${_token}")
+      endif()
+    endif()
+
+    set(_prefix "Layer ${_layer} uses the raw selector '${_token}' (${_target}): ")
+    if(_class STREQUAL "script")
+      list(APPEND _problems "${_prefix}IMCE targets may not use a response file or linker script, which can name further inputs")
+    elseif(_class STREQUAL "library")
+      string(REGEX REPLACE "^:" "" _value "${_value}")
+      if(_value MATCHES "imce_")
+        list(APPEND _problems "${_prefix}it names an IMCE library, which a layer links only through its target")
+      endif()
+      set(_r 0)
+      foreach(_other IN LISTS IMCE_CHECK_LAYERS)
+        if(_r GREATER _rank AND _value MATCHES "imce_${_other}([^A-Za-z0-9_]|$)")
+          list(APPEND _problems
+            "Layer ${_layer} links upward to imce_${_other} (${_target} uses '${_token}')")
+        endif()
+        math(EXPR _r "${_r} + 1")
+      endforeach()
+    elseif(_class AND NOT _value STREQUAL "")
+      _imce_candidates("${_value}" "${_target_dir}" _paths)
+      set(_raw FALSE)
+      foreach(_path IN LISTS _paths)
+        _imce_upper_owner("${_path}" "${_rank}" _owner)
+        if(_owner)
+          list(APPEND _problems
+            "Layer ${_layer} links upward to imce_${_owner} (${_target} uses '${_token}')")
+        endif()
+        if(_class STREQUAL "dir")
+          _imce_in_project("${_path}" _inside)
+          if(_inside)
+            set(_raw TRUE)
+          endif()
+        endif()
+      endforeach()
+      if(_raw)
+        list(APPEND _problems "${_prefix}it names a project directory, which a layer reaches only through targets (target_include_directories, target_link_libraries)")
+      endif()
+    endif()
+  endwhile()
+  set(_problems "${_problems}" PARENT_SCOPE)
 endfunction()
 
 # Every "fragment" string in the given JSON array of {fragment: ...}.
@@ -166,7 +345,7 @@ endfunction()
 
 set(_rank 0)
 foreach(_layer IN LISTS IMCE_CHECK_LAYERS)
-  foreach(_target "imce_${_layer}" "imce_${_layer}_link")
+  foreach(_target IN LISTS "IMCE_CHECK_TARGETS_${_layer}")
     if(NOT DEFINED "_file_of_${_target}")
       list(APPEND _problems "no target ${_target} in the codemodel")
       continue()
@@ -213,7 +392,8 @@ foreach(_layer IN LISTS IMCE_CHECK_LAYERS)
 
     # Raw flags: compile fragments of each group and the link command, so
     # that -I<dir> or -L<dir> -limce_<layer> cannot bypass the graph.
-    set(_fragments "")
+    string(JSON _target_dir ERROR_VARIABLE _no GET "${_t}" paths build)
+    set(_compile "")
     string(JSON _groups ERROR_VARIABLE _none LENGTH "${_t}" compileGroups)
     if(NOT _none AND _groups GREATER 0)
       math(EXPR _last_group "${_groups} - 1")
@@ -222,22 +402,24 @@ foreach(_layer IN LISTS IMCE_CHECK_LAYERS)
           GET "${_t}" compileGroups ${_g} compileCommandFragments)
         if(NOT _no)
           _imce_fragments("${_array}" _found)
-          list(APPEND _fragments ${_found})
+          list(APPEND _compile ${_found})
         endif()
       endforeach()
     endif()
+    set(_link "")
     string(JSON _array ERROR_VARIABLE _no GET "${_t}" link commandFragments)
     if(NOT _no)
-      _imce_fragments("${_array}" _found)
-      list(APPEND _fragments ${_found})
+      _imce_fragments("${_array}" _link)
     endif()
-    foreach(_fragment IN LISTS _fragments)
+    foreach(_fragment IN LISTS _compile _link)
       _imce_fragment_owner("${_fragment}" "${_rank}" _owner)
       if(_owner)
         list(APPEND _problems
           "Layer ${_layer} links upward to imce_${_owner} (${_target} uses '${_fragment}')")
       endif()
     endforeach()
+    _imce_check_raw(compile "${_compile}")
+    _imce_check_raw(link "${_link}")
   endforeach()
   math(EXPR _rank "${_rank} + 1")
 endforeach()

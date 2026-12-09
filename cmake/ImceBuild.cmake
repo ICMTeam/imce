@@ -10,7 +10,7 @@
 #   kernels/time/CMakeLists.txt         imce_add_module()
 #   kernels/time/include/imce/kernels/  public headers
 #   kernels/time/src/*.cc               sources of IMCE::kernels
-#   kernels/time/tests/*_test.cc        tests imce.kernels.<name>
+#   kernels/time/tests/*_test.cc        tests imce.kernels.time.<name>
 # Tests of a layer may also live in tests/<layer>/<name>_test.cc
 # (CODING_STANDARD 3.11); a module keeps its tests inside its own directory
 # because a node owns only its module's paths.
@@ -51,32 +51,63 @@ function(_imce_apply_policy target scope)
   endif()
 endfunction()
 
-# Registers one test source of a layer or module as imce.<layer>.<name>,
-# where <name> is the file name without "_test.cc".
-function(_imce_add_test layer source)
+# Registers one test source of a layer or module, where <name> is the file
+# name without "_test.cc":
+#   tests/<layer>/<name>_test.cc       test imce.<layer>.<name>,
+#                                      target imce_<layer>_<name>_test
+#   <layer>/<a>/<b>/tests/<name>_test.cc  test imce.<layer>.<a>.<b>.<name>,
+#                                      target imce.<layer>.<a>.<b>.<name>_test
+# <module> is the module's path below its layer ("" for tests/<layer>).
+# <name> and each directory of <module> must consist of letters, digits,
+# "_", "+" and "-", so no two sources get the same test or target name:
+# names of layer tests have one part after the layer and no ".", names of
+# module tests have two or more.
+function(_imce_add_test layer module source)
   get_filename_component(_file "${source}" NAME)
   string(REGEX REPLACE "_test\\.cc$" "" _name "${_file}")
-  set(_target "imce_${layer}_${_name}_test")
+  set(_parts ${_name})
+  if(NOT module STREQUAL "")
+    string(REPLACE "/" ";" _parts "${module}")
+    list(APPEND _parts "${_name}")
+  endif()
+  foreach(_part IN LISTS _parts)
+    if(NOT _part MATCHES "^[A-Za-z0-9_+-]+$")
+      message(FATAL_ERROR "imce: ${source}: test and module directory names "
+        "may contain only letters, digits, _, + and -, not '${_part}'")
+    endif()
+  endforeach()
+  if(module STREQUAL "" AND _name STREQUAL "link")
+    message(FATAL_ERROR "imce: ${source}: imce.${layer}.link is the name of "
+                        "the layer's link probe; rename the test")
+  endif()
+  if(module STREQUAL "")
+    set(_test "imce.${layer}.${_name}")
+    set(_target "imce_${layer}_${_name}_test")
+  else()
+    list(JOIN _parts "." _qualified)
+    set(_test "imce.${layer}.${_qualified}")
+    set(_target "${_test}_test")
+  endif()
   add_executable("${_target}" "${source}")
   _imce_apply_policy("${_target}" PRIVATE)
   target_link_libraries("${_target}" PRIVATE "IMCE::${layer}")
   asc_register_test(
-    NAME "imce.${layer}.${_name}"
+    NAME "${_test}"
     TARGET "${_target}"
     LABELS "${layer}"
     TIMEOUT 60
   )
 endfunction()
 
-# Adds the tests <dir>/*_test.cc for the given layer.
-function(_imce_add_test_dir layer dir)
+# Adds the tests <dir>/*_test.cc of the given layer and module path.
+function(_imce_add_test_dir layer module dir)
   if(NOT BUILD_TESTING)
     return()
   endif()
   file(GLOB _tests CONFIGURE_DEPENDS "${dir}/*_test.cc")
   list(SORT _tests)
   foreach(_test IN LISTS _tests)
-    _imce_add_test("${layer}" "${_test}")
+    _imce_add_test("${layer}" "${module}" "${_test}")
   endforeach()
 endfunction()
 
@@ -166,7 +197,7 @@ function(imce_add_layer)
   set_property(GLOBAL PROPERTY "IMCE_LAYER_BINARY_${ARG_NAME}"
     "${CMAKE_CURRENT_BINARY_DIR}")
   # Tests of the layer itself live in tests/<layer> (CODING_STANDARD 3.11).
-  _imce_add_test_dir("${ARG_NAME}" "${CMAKE_SOURCE_DIR}/tests/${ARG_NAME}")
+  _imce_add_test_dir("${ARG_NAME}" "" "${CMAKE_SOURCE_DIR}/tests/${ARG_NAME}")
 
   # Modules read the layer from IMCE_CURRENT_LAYER, inherited by their
   # directory scope.
@@ -190,7 +221,10 @@ function(imce_add_module)
   file(GLOB _sources CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/*.cc")
   target_sources("imce_${_layer}" PRIVATE ${_sources})
   _imce_add_include_dir("${CMAKE_CURRENT_SOURCE_DIR}/include")
-  _imce_add_test_dir("${_layer}" "${CMAKE_CURRENT_SOURCE_DIR}/tests")
+  get_property(_root GLOBAL PROPERTY "IMCE_LAYER_ROOT_${_layer}")
+  file(RELATIVE_PATH _module "${_root}" "${CMAKE_CURRENT_SOURCE_DIR}")
+  _imce_add_test_dir("${_layer}" "${_module}"
+                     "${CMAKE_CURRENT_SOURCE_DIR}/tests")
   _imce_add_modules("${CMAKE_CURRENT_SOURCE_DIR}")
 endfunction()
 
@@ -249,6 +283,13 @@ endfunction()
 # and links with. When IMCE_LINK_PROBE_INDEX is set, the probe also calls
 # imce::<Layer>LayerIndex() and checks it against the layer's position in
 # IMCE_REQUIRED_LAYERS, which the project states independently.
+#
+# Usage requirements can depend on the consumer ($<TARGET_PROPERTY:TYPE>),
+# so each layer also gets one consumer of every other target type that can
+# link a library, imce_<layer>_<type>_consumer for static, shared, module
+# and object. They are only configured (EXCLUDE_FROM_ALL): the layering
+# test reads what CMake resolved for them.
+set(IMCE_PROBE_TYPES static shared module object)
 function(_imce_add_link_probes)
   get_property(_layers GLOBAL PROPERTY IMCE_LAYERS)
   foreach(_layer IN LISTS _layers)
@@ -272,6 +313,20 @@ ${_body}
     add_executable("imce_${_layer}_link" "${_main}")
     _imce_apply_policy("imce_${_layer}_link" PRIVATE)
     target_link_libraries("imce_${_layer}_link" PRIVATE "IMCE::${_layer}")
+    # Never compiled, so without the target policy (which asc-cmake refuses
+    # for object libraries); a source of their own keeps the compilation
+    # database entry of <layer>_link.cc, which clang-tidy reads, unique.
+    set(_consumer_source "${CMAKE_BINARY_DIR}/imce_umbrella/${_layer}_consumer.cc")
+    file(CONFIGURE OUTPUT "${_consumer_source}" CONTENT "// Generated by cmake/ImceBuild.cmake; do not edit.
+#include \"imce/${_layer}.h\"
+")
+    foreach(_type IN LISTS IMCE_PROBE_TYPES)
+      string(TOUPPER "${_type}" _kind)
+      set(_consumer "imce_${_layer}_${_type}_consumer")
+      add_library("${_consumer}" "${_kind}" EXCLUDE_FROM_ALL
+                  "${_consumer_source}")
+      target_link_libraries("${_consumer}" PRIVATE "IMCE::${_layer}")
+    endforeach()
     if(BUILD_TESTING)
       asc_register_test(
         NAME "imce.${_layer}.link"
@@ -285,13 +340,24 @@ endfunction()
 
 # Writes <build>/imce_layers.cmake for the layering test: the layers in
 # order, the directories each owns (its source tree, its build tree and its
-# generated umbrella) and the layers the project requires, in order.
+# generated umbrella), the targets inspected for each layer, the project's
+# source and build trees, and the layers the project requires, in order.
 function(_imce_write_layer_map)
   get_property(_layers GLOBAL PROPERTY IMCE_LAYERS)
   set(_content "# Generated by cmake/ImceBuild.cmake.\n")
   string(APPEND _content "set(IMCE_CHECK_LAYERS \"${_layers}\")\n")
   string(APPEND _content
     "set(IMCE_CHECK_REQUIRED \"${IMCE_REQUIRED_LAYERS}\")\n")
+  string(APPEND _content
+    "set(IMCE_CHECK_PROJECT \"${CMAKE_SOURCE_DIR};${CMAKE_BINARY_DIR}\")\n")
+  foreach(_layer IN LISTS _layers)
+    set(_targets "imce_${_layer}" "imce_${_layer}_link")
+    foreach(_type IN LISTS IMCE_PROBE_TYPES)
+      list(APPEND _targets "imce_${_layer}_${_type}_consumer")
+    endforeach()
+    string(APPEND _content
+      "set(IMCE_CHECK_TARGETS_${_layer} \"${_targets}\")\n")
+  endforeach()
   foreach(_layer IN LISTS _layers)
     get_property(_root GLOBAL PROPERTY "IMCE_LAYER_ROOT_${_layer}")
     get_property(_binary GLOBAL PROPERTY "IMCE_LAYER_BINARY_${_layer}")

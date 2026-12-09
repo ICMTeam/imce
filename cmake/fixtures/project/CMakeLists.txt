@@ -10,8 +10,11 @@ set(IMCE_CMAKE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../.."
     CACHE PATH "Directory of ImceBuild.cmake")
 option(IMCE_FIXTURE_WARNING "Add a source with an unused variable" OFF)
 set(IMCE_FIXTURE_UPWARD "" CACHE STRING
-    "Make foundation reach kernels: DIRECT, GENEX, INDIRECT, PROPERTY, INSTALL, LOCAL_IMPORTED, LINK_DIRECT, INTERFACE, SUBDIR, RAWINCLUDE or RAWLINK")
+    "Make foundation reach kernels: DIRECT, GENEX, INDIRECT, PROPERTY, INSTALL, LOCAL_IMPORTED, LINK_DIRECT, INTERFACE, SUBDIR, RAWINCLUDE, RAWLINK, RAWINCLUDE_RELATIVE, RAWLINK_RELATIVE, RAWLINK_RSP, CONSUMER_<TYPE>; RAWSELF (raw selector, not upward); MAP (allowed)")
 option(IMCE_FIXTURE_NO_KERNELS "Leave out the required kernels layer" OFF)
+option(IMCE_FIXTURE_TWINS
+       "Add modules foundation/clock and foundation/device with one test file name"
+       OFF)
 
 list(PREPEND CMAKE_MODULE_PATH "${IMCE_CMAKE_DIR}")
 include(ImceBuild)
@@ -62,6 +65,37 @@ elseif(IMCE_FIXTURE_UPWARD STREQUAL "RAWLINK")
   # Linker arguments only: no target name and no include directory.
   target_link_libraries(imce_foundation INTERFACE
     "-L${CMAKE_CURRENT_BINARY_DIR}/kernels" -limce_kernels)
+elseif(IMCE_FIXTURE_UPWARD STREQUAL "RAWINCLUDE_RELATIVE")
+  # The kernels include root relative to the directory the compiler runs in.
+  file(RELATIVE_PATH _relative "${CMAKE_BINARY_DIR}"
+       "${CMAKE_CURRENT_SOURCE_DIR}/kernels/include")
+  target_compile_options(imce_foundation PRIVATE "-I${_relative}")
+elseif(IMCE_FIXTURE_UPWARD STREQUAL "RAWLINK_RELATIVE")
+  # kernels' archive named relative to the directory the linker runs in.
+  target_link_libraries(imce_foundation INTERFACE
+    "-Wl,kernels/libimce_kernels.a")
+elseif(IMCE_FIXTURE_UPWARD STREQUAL "RAWLINK_RSP")
+  # A linker response file that names kernels' library.
+  file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/deps.rsp"
+       "-L${CMAKE_CURRENT_BINARY_DIR}/kernels -limce_kernels\n")
+  target_link_libraries(imce_foundation INTERFACE "-Wl,@deps.rsp")
+elseif(IMCE_FIXTURE_UPWARD STREQUAL "RAWSELF")
+  # A raw include path to the layer's own headers: not upward, but a raw
+  # selector of a project directory, which only targets may add.
+  target_compile_options(imce_foundation PRIVATE
+    "-I${CMAKE_CURRENT_SOURCE_DIR}/foundation/include")
+elseif(IMCE_FIXTURE_UPWARD MATCHES
+       "^CONSUMER_(STATIC|SHARED|MODULE|OBJECT)_LIBRARY$")
+  # kernels only for a consumer of the given type.
+  string(REGEX REPLACE "^CONSUMER_" "" _type "${IMCE_FIXTURE_UPWARD}")
+  target_link_libraries(imce_foundation INTERFACE
+    "$<$<STREQUAL:$<TARGET_PROPERTY:TYPE>,${_type}>:IMCE::kernels>")
+elseif(IMCE_FIXTURE_UPWARD STREQUAL "MAP")
+  # Not upward: a link map whose file name contains a layer's library name,
+  # on foundation's link probe once ImceBuild.cmake has created it.
+  cmake_language(DEFER DIRECTORY "${CMAKE_SOURCE_DIR}" CALL
+    target_link_options imce_foundation_link PRIVATE
+    "-Wl,-Map,imce_kernels.map")
 elseif(NOT IMCE_FIXTURE_UPWARD STREQUAL "")
   message(FATAL_ERROR "IMCE_FIXTURE_UPWARD: ${IMCE_FIXTURE_UPWARD}")
 endif()

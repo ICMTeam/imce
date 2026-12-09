@@ -2,7 +2,7 @@ kind: Claim
 id: CLM-BUILD-LAYERS
 context: CTX-BUILD
 acceptance: A2
-statement: The targets imce_foundation, imce_kernels, imce_solvers and imce_engine exist, link only downwards (ctest imce.build.layering reads CMake's resolved target graph and fails when a layer or what it passes to its consumers reaches a higher layer by dependency or include path, whatever link form created it, or when one of the four layers is missing), and each layer adds modules at any depth by their CMakeLists.txt, also on an incremental build, and reaches their headers through a generated umbrella, without edits to CTX-BUILD files.
+statement: The targets imce_foundation, imce_kernels, imce_solvers and imce_engine exist, link only downwards (ctest imce.build.layering reads CMake's resolved target graph and fails when a layer, or what it passes to a probe consumer of each target type, reaches a higher layer by target dependency or include path, or when the layer or a probe uses a response file, a linker script, or a raw include or library selector of a project directory or IMCE library, or when one of the four layers is missing), and each layer adds modules at any depth by their CMakeLists.txt, also on an incremental build, with test names qualified by module path, and reaches their headers through a generated umbrella, without edits to CTX-BUILD files.
 status: proposed
 inputs:
 - CMakeLists.txt
