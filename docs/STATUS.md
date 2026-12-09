@@ -105,18 +105,18 @@ CTX-BUILD → CTX-EXEC-MODEL → CTX-DEPS → CTX-F-CORE → CTX-F-RUNTIME → C
 
 | Time | Event | Node | Note |
 |---|---|---|---|
-| 2026-12-09T07:47:01+00:00 | status:review | CTX-BUILD |  |
-| 2026-12-09T07:46:51+00:00 | evidence:pass |  | EVD-BUILD-A1-GCC-9 test by codex |
-| 2026-12-09T07:46:26+00:00 | evidence:pass |  | EVD-BUILD-A1-CLANG-9 test by codex |
-| 2026-12-09T07:45:57+00:00 | evidence:pass |  | EVD-BUILD-CI-9 test by ci |
-| 2026-12-09T07:45:49+00:00 | evidence:pass |  | EVD-BUILD-CMAKE325-9 test by codex |
-| 2026-12-09T07:45:12+00:00 | evidence:pass |  | EVD-BUILD-WERROR-CONTROL-9 test by codex |
-| 2026-12-09T07:45:07+00:00 | evidence:pass |  | EVD-BUILD-NOTICE-9 reference by codex |
-| 2026-12-09T07:39:28+00:00 | status:active | CTX-BUILD |  |
-| 2026-12-09T07:38:52+00:00 | evidence:fail |  | EVD-BUILD-REVIEW-8 review by codex |
-| 2026-12-09T07:30:36+00:00 | status:review | CTX-BUILD |  |
-| 2026-12-09T07:30:31+00:00 | evidence:pass |  | EVD-BUILD-A1-GCC-8 test by codex |
-| 2026-12-09T07:30:06+00:00 | evidence:pass |  | EVD-BUILD-A1-CLANG-8 test by codex |
-| 2026-12-09T07:29:40+00:00 | evidence:pass |  | EVD-BUILD-CI-8 test by ci |
-| 2026-12-09T07:28:57+00:00 | evidence:pass |  | EVD-BUILD-WERROR-CONTROL-8 test by codex |
-| 2026-12-09T07:28:51+00:00 | evidence:pass |  | EVD-BUILD-NOTICE-8 reference by codex |
+| 2026-12-09T12:34:23+00:00 | evidence:pass |  | EVD-BUILD-CI-22 test by ci |
+| 2026-12-09T12:32:18+00:00 | evidence:pass |  | EVD-BUILD-WERROR-CONTROL-22 test by claude |
+| 2026-12-09T12:32:10+00:00 | evidence:pass |  | EVD-BUILD-CMAKE325-22 test by claude |
+| 2026-12-09T12:29:49+00:00 | evidence:pass |  | EVD-BUILD-RELEASE-CLANG-22 test by claude |
+| 2026-12-09T12:27:01+00:00 | evidence:pass |  | EVD-BUILD-RELEASE-GCC-22 test by claude |
+| 2026-12-09T12:22:35+00:00 | evidence:pass |  | EVD-BUILD-A1-CLANG-22 test by claude |
+| 2026-12-09T12:19:44+00:00 | evidence:pass |  | EVD-BUILD-A1-GCC-22 test by claude |
+| 2026-12-09T12:14:11+00:00 | evidence:fail |  | EVD-BUILD-REVIEW-20 review by claude-reviewer |
+| 2026-12-09T12:08:36+00:00 | evidence:pass |  | EVD-BUILD-WERROR-CONTROL-21 test by claude |
+| 2026-12-09T12:08:29+00:00 | evidence:pass |  | EVD-BUILD-CMAKE325-21 test by claude |
+| 2026-12-09T12:06:36+00:00 | evidence:pass |  | EVD-BUILD-RELEASE-CLANG-21 test by claude |
+| 2026-12-09T12:04:57+00:00 | evidence:pass |  | EVD-BUILD-RELEASE-GCC-21 test by claude |
+| 2026-12-09T12:02:45+00:00 | evidence:pass |  | EVD-BUILD-A1-CLANG-21 test by claude |
+| 2026-12-09T12:01:06+00:00 | evidence:pass |  | EVD-BUILD-A1-GCC-21 test by claude |
+| 2026-12-09T11:58:59+00:00 | scope-note | CTX-BUILD | Reviews 17-19 returned the node three times on run-time library resolution throu |
