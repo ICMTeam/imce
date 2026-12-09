@@ -16,6 +16,7 @@ class GateResumeTests(unittest.TestCase):
             ("ctx/gate-M5-2027-03-07", "gate"),
             ("ctx/gate-repair-M5-2027-03-07", "gate-repair"),
             ("ctx/gate-repair-2027-03-07", "gate-repair"),
+            ("ctx/repair-2026-12-09", "repair"),
             ("ctx/gate-m1", "resume"),
             ("ctx/h4-release", "resume"),
             ("main", "choose"),
