@@ -373,3 +373,11 @@
 {"commit": "18bab72388862cf753bd6315ee402ddf34111c63", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-RELEASE-CLANG-28 test by claude", "time": "2026-12-09T15:08:20+00:00"}
 {"commit": "18bab72388862cf753bd6315ee402ddf34111c63", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-CMAKE325-28 test by claude", "time": "2026-12-09T15:11:17+00:00"}
 {"commit": "18bab72388862cf753bd6315ee402ddf34111c63", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-WERROR-CONTROL-28 test by claude", "time": "2026-12-09T15:11:27+00:00"}
+{"commit": "2835ced3554ce6f9b0d33cc1af9a679ee1d7df2d", "context": "CTX-BUILD", "event": "scope-note", "note": "Second return (reviews 25, 26) on nested object directories: neither leftmost nor innermost attribution is sound. Closed fail-closed: every target whose real object directory holds a source counts as a possible producer and each must be allowed.", "time": "2026-12-09T15:24:05+00:00"}
+{"commit": "2835ced3554ce6f9b0d33cc1af9a679ee1d7df2d", "context": null, "event": "evidence:fail", "note": "EVD-BUILD-REVIEW-26 review by claude-reviewer", "time": "2026-12-09T15:24:32+00:00"}
+{"commit": "2835ced3554ce6f9b0d33cc1af9a679ee1d7df2d", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-A1-GCC-29 test by claude", "time": "2026-12-09T15:27:14+00:00"}
+{"commit": "2835ced3554ce6f9b0d33cc1af9a679ee1d7df2d", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-A1-CLANG-29 test by claude", "time": "2026-12-09T15:29:19+00:00"}
+{"commit": "2835ced3554ce6f9b0d33cc1af9a679ee1d7df2d", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-RELEASE-GCC-29 test by claude", "time": "2026-12-09T15:31:57+00:00"}
+{"commit": "2835ced3554ce6f9b0d33cc1af9a679ee1d7df2d", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-RELEASE-CLANG-29 test by claude", "time": "2026-12-09T15:34:01+00:00"}
+{"commit": "2835ced3554ce6f9b0d33cc1af9a679ee1d7df2d", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-CMAKE325-29 test by claude", "time": "2026-12-09T15:36:24+00:00"}
+{"commit": "2835ced3554ce6f9b0d33cc1af9a679ee1d7df2d", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-WERROR-CONTROL-29 test by claude", "time": "2026-12-09T15:36:31+00:00"}

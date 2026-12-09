@@ -786,50 +786,47 @@ foreach(_layer IN LISTS IMCE_CHECK_LAYERS)
         _imce_real_path("${_normal_source}" _real_source)
         set(_producer "")
         if(DEFINED "_owner_of_${_normal_source}")
-          set(_producer "${_owner_of_${_normal_source}}")
-        elseif(DEFINED "_real_owner_of_${_real_source}")
-          set(_producer "${_real_owner_of_${_real_source}}")
-        else()
-          # A file in a target's object directory (CMakeFiles/<t>.dir) is
-          # that target's output, whatever its kind: the codemodel lists
-          # object files as artifacts only for OBJECT libraries.
-          # Only the target's real object directory counts, in the build
-          # tree where the codemodel places the target: a source-tree path
-          # spelled the same way is produced by no target. Every
-          # CMakeFiles/<t>.dir component is tried and the innermost real
-          # object directory wins, since a target's build directory may lie
-          # inside another target's object directory.
-          set(_best_length 0)
-          foreach(_spelling IN ITEMS "${_normal_source}" "${_real_source}")
-            string(REGEX MATCHALL "/CMakeFiles/[^/]+\\.dir/" _components
-                   "${_spelling}")
-            foreach(_component IN LISTS _components)
-              string(REGEX REPLACE "^/CMakeFiles/(.+)\\.dir/$" "\\1" _candidate
-                     "${_component}")
-              if(_candidate IN_LIST _all_targets)
-                file(READ "${_file_of_${_candidate}}" _candidate_json)
-                string(JSON _candidate_build GET "${_candidate_json}" paths build)
-                cmake_path(ABSOLUTE_PATH _candidate_build BASE_DIRECTORY "${BUILD}"
-                           NORMALIZE OUTPUT_VARIABLE _object_dir)
-                string(REGEX REPLACE "/+$" "" _object_dir "${_object_dir}")
-                set(_object_dir "${_object_dir}/CMakeFiles/${_candidate}.dir/")
-                _imce_real_path("${_object_dir}" _real_object_dir)
-                # (No pattern that can match an empty string: CMake < 3.26
-                # rejects it.)
-                string(REGEX REPLACE "/+$" "" _real_object_dir "${_real_object_dir}")
-                string(APPEND _real_object_dir "/")
-                foreach(_dir IN ITEMS "${_object_dir}" "${_real_object_dir}")
-                  string(FIND "${_spelling}" "${_dir}" _at)
-                  string(LENGTH "${_dir}" _length)
-                  if(_at EQUAL 0 AND _length GREATER _best_length)
-                    set(_producer "${_candidate}")
-                    set(_best_length "${_length}")
-                  endif()
-                endforeach()
-              endif()
-            endforeach()
-          endforeach()
+          list(APPEND _producer "${_owner_of_${_normal_source}}")
         endif()
+        if(DEFINED "_real_owner_of_${_real_source}")
+          list(APPEND _producer "${_real_owner_of_${_real_source}}")
+        endif()
+        # A file in a target's object directory (CMakeFiles/<t>.dir) is
+        # that target's output, whatever its kind: the codemodel lists
+        # object files as artifacts only for OBJECT libraries.
+        # Only the target's real object directory counts, in the build
+        # tree where the codemodel places the target: a source-tree path
+        # spelled the same way is produced by no target. Every
+        # CMakeFiles/<t>.dir component is tried: when directories nest,
+        # every target whose real object directory holds the source is a
+        # possible producer, and each must be one the layer may use.
+        foreach(_spelling IN ITEMS "${_normal_source}" "${_real_source}")
+          string(REGEX MATCHALL "/CMakeFiles/[^/]+\\.dir/" _components
+                 "${_spelling}")
+          foreach(_component IN LISTS _components)
+            string(REGEX REPLACE "^/CMakeFiles/(.+)\\.dir/$" "\\1" _candidate
+                   "${_component}")
+            if(_candidate IN_LIST _all_targets)
+              file(READ "${_file_of_${_candidate}}" _candidate_json)
+              string(JSON _candidate_build GET "${_candidate_json}" paths build)
+              cmake_path(ABSOLUTE_PATH _candidate_build BASE_DIRECTORY "${BUILD}"
+                         NORMALIZE OUTPUT_VARIABLE _object_dir)
+              string(REGEX REPLACE "/+$" "" _object_dir "${_object_dir}")
+              set(_object_dir "${_object_dir}/CMakeFiles/${_candidate}.dir/")
+              _imce_real_path("${_object_dir}" _real_object_dir)
+              # (No pattern that can match an empty string: CMake < 3.26
+              # rejects it.)
+              string(REGEX REPLACE "/+$" "" _real_object_dir "${_real_object_dir}")
+              string(APPEND _real_object_dir "/")
+              foreach(_dir IN ITEMS "${_object_dir}" "${_real_object_dir}")
+                string(FIND "${_spelling}" "${_dir}" _at)
+                if(_at EQUAL 0)
+                  list(APPEND _producer "${_candidate}")
+                endif()
+              endforeach()
+            endif()
+          endforeach()
+        endforeach()
         # A source the target does not compile but links (an object file or
         # library named as a source) must be the output of a target this
         # layer may use; one no target produces is refused.
@@ -842,14 +839,15 @@ foreach(_layer IN LISTS IMCE_CHECK_LAYERS)
           list(APPEND _problems
             "Layer ${_layer}: ${_target} has the source ${_source}, an object file or library no target produces")
         endif()
-        if(NOT _producer STREQUAL "")
-          _imce_target_rank("${_producer}" _producer_rank)
-          if(NOT _producer IN_LIST "_closure_${_layer}"
+        list(REMOVE_DUPLICATES _producer)
+        foreach(_one IN LISTS _producer)
+          _imce_target_rank("${_one}" _producer_rank)
+          if(NOT _one IN_LIST "_closure_${_layer}"
              AND (_producer_rank STREQUAL "" OR _producer_rank GREATER _rank))
             list(APPEND _problems
-              "Layer ${_layer}: ${_target} has the source ${_source}, the output of ${_producer}, which is outside the layer's closure and lower layers")
+              "Layer ${_layer}: ${_target} has the source ${_source}, the output of ${_one}, which is outside the layer's closure and lower layers")
           endif()
-        endif()
+        endforeach()
       endforeach()
     endif()
 

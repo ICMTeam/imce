@@ -297,6 +297,22 @@ elseif(IMCE_FIXTURE_UPWARD STREQUAL "NESTED_OBJECT_DIRECTORY")
   set_source_files_properties("${_object}" PROPERTIES
     GENERATED TRUE EXTERNAL_OBJECT TRUE)
   target_sources(imce_foundation PRIVATE "${_object}")
+elseif(IMCE_FIXTURE_UPWARD STREQUAL "REVERSE_NESTED_OBJECT_DIRECTORY")
+  # The reverse nesting: a foundation helper built inside the object
+  # directory of a target outside foundation's closure, so that target's
+  # object file also lies in the helper's object directory. Both are
+  # possible producers; the outside one is refused.
+  set(_outer "${CMAKE_CURRENT_BINARY_DIR}/elsewhere/n")
+  add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/nested" "${_outer}")
+  set(_inner "${_outer}/CMakeFiles/fixture_knested.dir/a")
+  add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/nested_helper" "${_inner}")
+  target_link_libraries(imce_foundation PRIVATE fixture_fhelper)
+  target_sources(fixture_knested PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/nested/a/CMakeFiles/fixture_fhelper.dir/k.cc")
+  set(_object "${_inner}/CMakeFiles/fixture_fhelper.dir/k.cc.o")
+  set_source_files_properties("${_object}" PROPERTIES
+    GENERATED TRUE EXTERNAL_OBJECT TRUE)
+  target_sources(imce_foundation PRIVATE "${_object}")
 elseif(IMCE_FIXTURE_UPWARD STREQUAL "SHARED_OUTPUT_DIRECTORY")
   # Not upward: one library directory for every layer, a shared helper per
   # layer linked only by its own layer; CMake puts lib/ on the run path.

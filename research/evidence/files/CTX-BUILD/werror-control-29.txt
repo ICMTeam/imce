@@ -1,0 +1,57 @@
+compiler: g++-15
+IMCE_WARNINGS_AS_ERRORS: OFF
+configure_exit: 0
+ctest_exit: 8
+fixture_detected_disabled_werror: True
+Test project <scratch>/werror-off
+    Start 22: imce.build.werror.fixture_fails
+1/1 Test #22: imce.build.werror.fixture_fails ...***Failed    2.35 sec
+-- The CXX compiler identification is GNU 15.2.0
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /usr/bin/g++-15 - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- Configuring done (2.1s)
+-- Generating done (0.0s)
+-- Build files have been written to: <scratch>/werror-off/cmake/tests/fixtures/warning
+
+[0/2] Re-checking globbed directories...
+[1/16] Building CXX object CMakeFiles/imce_kernels_link.dir/imce_umbrella/kernels_link.cc.o
+[2/16] Building CXX object foundation/CMakeFiles/imce_foundation.dir/group/nested/src/nested.cc.o
+[3/16] Building CXX object foundation/CMakeFiles/imce_foundation.dir/warning/warning.cc.o
+<repo>/cmake/fixtures/project/foundation/warning/warning.cc: In function ‘int FixtureWarning()’:
+<repo>/cmake/fixtures/project/foundation/warning/warning.cc:4:7: warning: unused variable ‘unused_value’ [-Wunused-variable]
+    4 |   int unused_value = 42;
+      |       ^~~~~~~~~~~~
+[4/16] Building CXX object CMakeFiles/imce_foundation_link.dir/imce_umbrella/foundation_link.cc.o
+[5/16] Building CXX object kernels/CMakeFiles/imce_kernels.dir/src/kernels.cc.o
+[6/16] Building CXX object foundation/CMakeFiles/imce_foundation.dir/probe/src/probe.cc.o
+[7/16] Building CXX object foundation/CMakeFiles/imce_foundation.dir/src/foundation.cc.o
+[8/16] Building CXX object foundation/group/nested/CMakeFiles/imce.foundation.group.nested.nested_test.dir/tests/nested_test.cc.o
+[9/16] Building CXX object foundation/probe/CMakeFiles/imce.foundation.probe.probe_test.dir/tests/probe_test.cc.o
+[10/16] Linking CXX static library foundation/libimce_foundation.a
+[11/16] Linking CXX static library kernels/libimce_kernels.a
+[12/16] Linking CXX executable foundation/group/nested/imce.foundation.group.nested.nested_test
+[13/16] Linking CXX executable foundation/probe/imce.foundation.probe.probe_test
+[14/16] Linking CXX executable imce_foundation_link
+[15/16] Linking CXX executable imce_kernels_link
+
+
+CMake Error at <repo>/cmake/ImceExpect.cmake:34 (message):
+  ImceExpect: expected a failure, the command succeeded
+
+
+
+
+0% tests passed, 1 tests failed out of 1
+
+Label Time Summary:
+build     =   2.35 sec*proc (1 test)
+policy    =   2.35 sec*proc (1 test)
+
+Total Test time (real) =   2.36 sec
+
+The following tests FAILED:
+	 22 - imce.build.werror.fixture_fails (Failed)          build policy
+Errors while running CTest
