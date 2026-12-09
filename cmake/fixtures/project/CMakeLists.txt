@@ -231,6 +231,21 @@ elseif(IMCE_FIXTURE_UPWARD STREQUAL "ORIGIN_UPWARD")
 elseif(IMCE_FIXTURE_UPWARD STREQUAL "MISSING_LIBRARY")
   # A library outside the project that is not there when the check runs.
   target_link_libraries(imce_foundation INTERFACE "/nonexistent/libk.a")
+elseif(IMCE_FIXTURE_UPWARD STREQUAL "PROBE_DEPENDENCY")
+  # Foundation takes kernels code through kernels' object probe, cut loose
+  # from IMCE::kernels; deferred until the probes exist.
+  function(_fixture_probe_dependency)
+    set_property(TARGET imce_kernels_object_consumer PROPERTY LINK_LIBRARIES "")
+    set_property(TARGET imce_kernels_object_consumer
+                 PROPERTY INTERFACE_LINK_LIBRARIES "")
+    set_property(TARGET imce_kernels_object_consumer PROPERTY SOURCES
+                 "${CMAKE_CURRENT_SOURCE_DIR}/kernels/src/kernels.cc")
+    target_include_directories(imce_kernels_object_consumer PRIVATE
+      "${CMAKE_CURRENT_SOURCE_DIR}/kernels/include")
+    target_link_libraries(imce_foundation PRIVATE imce_kernels_object_consumer)
+  endfunction()
+  cmake_language(DEFER DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
+                 CALL _fixture_probe_dependency)
 elseif(IMCE_FIXTURE_UPWARD STREQUAL "SHARED_OUTPUT_DIRECTORY")
   # Not upward: one library directory for every layer, a shared helper per
   # layer linked only by its own layer; CMake puts lib/ on the run path.

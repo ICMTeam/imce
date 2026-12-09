@@ -700,9 +700,9 @@ foreach(_layer IN LISTS IMCE_CHECK_LAYERS)
       foreach(_i RANGE ${_last})
         string(JSON _id GET "${_t}" dependencies ${_i} id)
         set(_other "${_name_of_${_id}}")
-        string(REGEX REPLACE "^imce_" "" _other_layer "${_other}")
-        list(FIND IMCE_CHECK_LAYERS "${_other_layer}" _other_rank)
-        if(_other MATCHES "^imce_" AND _other_rank GREATER _rank)
+        # Any target of a higher layer counts, its probes included.
+        _imce_target_rank("${_other}" _other_rank)
+        if(NOT _other_rank STREQUAL "" AND _other_rank GREATER _rank)
           list(APPEND _problems
             "Layer ${_layer} links upward to ${_other} (${_target} depends on it)")
         endif()
