@@ -100,6 +100,7 @@ CTX-OS → CTX-BUILD → CTX-EXEC-MODEL → CTX-DEPS → CTX-F-CORE → CTX-F-RU
 
 | Time | Event | Node | Note |
 |---|---|---|---|
+| 2026-12-09T02:20:48+00:00 | evidence:fail |  | EVD-OS-TESTS-46 test by codex |
 | 2026-12-09T02:19:56+00:00 | reverify | CTX-OS | Reopen the owner of the imce-dev skill after first glue to close the interrupted |
 | 2026-12-09T02:19:56+00:00 | status:active | CTX-OS |  |
 | 2026-12-09T02:18:33+00:00 | glue | CTX-OS | 5d3fe42c36009bd5bbdc4d6f7aa02f5f25f46d3fc7545635c890c26750b1316c |
@@ -114,4 +115,3 @@ CTX-OS → CTX-BUILD → CTX-EXEC-MODEL → CTX-DEPS → CTX-F-CORE → CTX-F-RU
 | 2026-12-09T02:15:07+00:00 | evidence:fail |  | EVD-OS-TESTS-44 test by codex |
 | 2026-12-09T02:14:17+00:00 | rework | CTX-OS | Repair independent review 42 findings in the module validator and CI workflow, t |
 | 2026-12-09T02:14:17+00:00 | status:active | CTX-OS |  |
-| 2026-12-09T02:14:16+00:00 | evidence:fail |  | EVD-OS-REVIEW-42 review by codex |
