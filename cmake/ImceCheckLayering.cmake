@@ -795,29 +795,39 @@ foreach(_layer IN LISTS IMCE_CHECK_LAYERS)
           # object files as artifacts only for OBJECT libraries.
           # Only the target's real object directory counts, in the build
           # tree where the codemodel places the target: a source-tree path
-          # spelled the same way is produced by no target.
+          # spelled the same way is produced by no target. Every
+          # CMakeFiles/<t>.dir component is tried and the innermost real
+          # object directory wins, since a target's build directory may lie
+          # inside another target's object directory.
+          set(_best_length 0)
           foreach(_spelling IN ITEMS "${_normal_source}" "${_real_source}")
-            if(_producer STREQUAL ""
-               AND _spelling MATCHES "/CMakeFiles/([^/]+)\\.dir/"
-               AND CMAKE_MATCH_1 IN_LIST _all_targets)
-              set(_candidate "${CMAKE_MATCH_1}")
-              file(READ "${_file_of_${_candidate}}" _candidate_json)
-              string(JSON _candidate_build GET "${_candidate_json}" paths build)
-              cmake_path(ABSOLUTE_PATH _candidate_build BASE_DIRECTORY "${BUILD}"
-                         NORMALIZE OUTPUT_VARIABLE _object_dir)
-              string(REGEX REPLACE "/$" "" _object_dir "${_object_dir}")
-              set(_object_dir "${_object_dir}/CMakeFiles/${_candidate}.dir/")
-              _imce_real_path("${_object_dir}" _real_object_dir)
-              # (No pattern that can match an empty string: CMake < 3.26
-              # rejects it.)
-              string(REGEX REPLACE "/+$" "" _real_object_dir "${_real_object_dir}")
-              string(APPEND _real_object_dir "/")
-              string(FIND "${_spelling}" "${_object_dir}" _at)
-              string(FIND "${_spelling}" "${_real_object_dir}" _real_at)
-              if(_at EQUAL 0 OR _real_at EQUAL 0)
-                set(_producer "${_candidate}")
+            string(REGEX MATCHALL "/CMakeFiles/[^/]+\\.dir/" _components
+                   "${_spelling}")
+            foreach(_component IN LISTS _components)
+              string(REGEX REPLACE "^/CMakeFiles/(.+)\\.dir/$" "\\1" _candidate
+                     "${_component}")
+              if(_candidate IN_LIST _all_targets)
+                file(READ "${_file_of_${_candidate}}" _candidate_json)
+                string(JSON _candidate_build GET "${_candidate_json}" paths build)
+                cmake_path(ABSOLUTE_PATH _candidate_build BASE_DIRECTORY "${BUILD}"
+                           NORMALIZE OUTPUT_VARIABLE _object_dir)
+                string(REGEX REPLACE "/+$" "" _object_dir "${_object_dir}")
+                set(_object_dir "${_object_dir}/CMakeFiles/${_candidate}.dir/")
+                _imce_real_path("${_object_dir}" _real_object_dir)
+                # (No pattern that can match an empty string: CMake < 3.26
+                # rejects it.)
+                string(REGEX REPLACE "/+$" "" _real_object_dir "${_real_object_dir}")
+                string(APPEND _real_object_dir "/")
+                foreach(_dir IN ITEMS "${_object_dir}" "${_real_object_dir}")
+                  string(FIND "${_spelling}" "${_dir}" _at)
+                  string(LENGTH "${_dir}" _length)
+                  if(_at EQUAL 0 AND _length GREATER _best_length)
+                    set(_producer "${_candidate}")
+                    set(_best_length "${_length}")
+                  endif()
+                endforeach()
               endif()
-            endif()
+            endforeach()
           endforeach()
         endif()
         # A source the target does not compile but links (an object file or

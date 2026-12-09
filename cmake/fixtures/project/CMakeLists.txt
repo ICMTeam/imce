@@ -280,12 +280,23 @@ elseif(IMCE_FIXTURE_UPWARD STREQUAL "LOOSE_OBJECT_SOURCE")
     GENERATED TRUE EXTERNAL_OBJECT TRUE)
   target_sources(imce_foundation PRIVATE "${_object}")
 elseif(IMCE_FIXTURE_UPWARD STREQUAL "SPOOFED_OBJECT_DIRECTORY")
-  # An object-named file in the source tree under a path spelled like a
-  # target's object directory: produced by no target, so refused.
+  # An object-named file outside the target's real object directory, under
+  # a path spelled like it (a source-tree look-alike behaves the same):
+  # produced by no target, so refused.
   set(_spoof "${CMAKE_CURRENT_BINARY_DIR}/spoof/foundation/CMakeFiles/imce_foundation_link.dir")
   file(MAKE_DIRECTORY "${_spoof}")
   file(WRITE "${_spoof}/deps.o" "INPUT(kernels/libimce_kernels.a)\n")
   target_sources(imce_foundation INTERFACE "${_spoof}/deps.o")
+elseif(IMCE_FIXTURE_UPWARD STREQUAL "NESTED_OBJECT_DIRECTORY")
+  # A helper outside foundation's closure built inside foundation's own
+  # object directory; its object file, named as a foundation source, is the
+  # helper's output.
+  set(_nest "${CMAKE_CURRENT_BINARY_DIR}/foundation/CMakeFiles/imce_foundation.dir/k")
+  add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/nested" "${_nest}")
+  set(_object "${_nest}/CMakeFiles/fixture_knested.dir/nested.cc.o")
+  set_source_files_properties("${_object}" PROPERTIES
+    GENERATED TRUE EXTERNAL_OBJECT TRUE)
+  target_sources(imce_foundation PRIVATE "${_object}")
 elseif(IMCE_FIXTURE_UPWARD STREQUAL "SHARED_OUTPUT_DIRECTORY")
   # Not upward: one library directory for every layer, a shared helper per
   # layer linked only by its own layer; CMake puts lib/ on the run path.
