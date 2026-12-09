@@ -177,3 +177,7 @@
 {"commit": "9ddf4b8a146dead7f36758b32c212cb087fa825b", "context": "CTX-OS", "event": "rework", "note": "Review 44: share the dated repair reservation owner lookup between resuming and competing lanes; test the date-only main-repair branch.", "time": "2026-12-09T02:26:21+00:00"}
 {"commit": "9ddf4b8a146dead7f36758b32c212cb087fa825b", "context": null, "event": "evidence:fail", "note": "EVD-OS-TESTS-48 test by codex", "time": "2026-12-09T02:26:31+00:00"}
 {"commit": "9ddf4b8a146dead7f36758b32c212cb087fa825b", "context": "CTX-OS", "event": "checked-resume", "note": "The documented branch-only run-log diff returned CTX-OS both at HEAD and at origin/ctx/repair-2026-12-09. next --json --taken CTX-OS withheld it from a competing lane.", "time": "2026-12-09T02:27:44+00:00"}
+{"commit": "7d6958dd60815968e1023af0b9c0bb205e936daa", "context": null, "event": "evidence:pass", "note": "EVD-OS-VALIDATE-46 test by codex", "time": "2026-12-09T02:28:05+00:00"}
+{"commit": "7d6958dd60815968e1023af0b9c0bb205e936daa", "context": null, "event": "evidence:pass", "note": "EVD-OS-TESTS-49 test by codex", "time": "2026-12-09T02:28:15+00:00"}
+{"commit": "7d6958dd60815968e1023af0b9c0bb205e936daa", "context": null, "event": "evidence:pass", "note": "EVD-OS-CI-4 test by ci", "time": "2026-12-09T02:28:50+00:00"}
+{"commit": "7d6958dd60815968e1023af0b9c0bb205e936daa", "context": "CTX-OS", "event": "status:review", "time": "2026-12-09T02:28:50+00:00"}

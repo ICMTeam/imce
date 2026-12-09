@@ -27,7 +27,7 @@ Updated 2026-12-09 · target IMCE v1.0 by 2027-03-07 (88 calendar days left)
 
 | Node | Gate | Days | Status | Title |
 |---|---|---|---|---|
-| CTX-OS | M0 | 1 | 🔨 active | Development operating system |
+| CTX-OS | M0 | 1 | 🔍 review | Development operating system |
 | CTX-BUILD | M0 | 2 | · planned | Build policy and layer skeleton |
 | CTX-ARCH-TESTS | M0 | 1 | · planned | Architecture tests |
 | CTX-CONTRACTS | M0 | 2 | · planned | Contracts v0 and ADR 0005 |
@@ -100,6 +100,10 @@ CTX-OS → CTX-BUILD → CTX-EXEC-MODEL → CTX-DEPS → CTX-F-CORE → CTX-F-RU
 
 | Time | Event | Node | Note |
 |---|---|---|---|
+| 2026-12-09T02:28:50+00:00 | status:review | CTX-OS |  |
+| 2026-12-09T02:28:50+00:00 | evidence:pass |  | EVD-OS-CI-4 test by ci |
+| 2026-12-09T02:28:15+00:00 | evidence:pass |  | EVD-OS-TESTS-49 test by codex |
+| 2026-12-09T02:28:05+00:00 | evidence:pass |  | EVD-OS-VALIDATE-46 test by codex |
 | 2026-12-09T02:27:44+00:00 | checked-resume | CTX-OS | The documented branch-only run-log diff returned CTX-OS both at HEAD and at orig |
 | 2026-12-09T02:26:31+00:00 | evidence:fail |  | EVD-OS-TESTS-48 test by codex |
 | 2026-12-09T02:26:21+00:00 | rework | CTX-OS | Review 44: share the dated repair reservation owner lookup between resuming and  |
@@ -111,7 +115,3 @@ CTX-OS → CTX-BUILD → CTX-EXEC-MODEL → CTX-DEPS → CTX-F-CORE → CTX-F-RU
 | 2026-12-09T02:22:18+00:00 | evidence:pass |  | EVD-OS-VALIDATE-45 test by codex |
 | 2026-12-09T02:20:48+00:00 | evidence:fail |  | EVD-OS-TESTS-46 test by codex |
 | 2026-12-09T02:19:56+00:00 | reverify | CTX-OS | Reopen the owner of the imce-dev skill after first glue to close the interrupted |
-| 2026-12-09T02:19:56+00:00 | status:active | CTX-OS |  |
-| 2026-12-09T02:18:33+00:00 | glue | CTX-OS | 5d3fe42c36009bd5bbdc4d6f7aa02f5f25f46d3fc7545635c890c26750b1316c |
-| 2026-12-09T02:18:32+00:00 | claim:seal | CTX-OS | CLM-OS-VALID |
-| 2026-12-09T02:18:32+00:00 | claim:seal | CTX-OS | CLM-OS-REFUSALS |
