@@ -209,3 +209,9 @@
 {"commit": "aaaf05063e016c62a711a3df11b3df67a5078fe8", "context": "CTX-BUILD", "event": "review-return", "note": "Codex returned CTX-BUILD six times (EVD-BUILD-REVIEW-1..6). Rounds 1-5 fixed; round 6 open: relative -I / linker response files / consumer-type genex escape the layering check, -Wl,-Map false positive, duplicate module test basenames, -Werror fixture ignores preset setting. Paused for a lead decision on A2 scope; commit/push not possible (auto-mode denies git commit; network and gh auth down).", "time": "2026-12-09T06:52:20+00:00"}
 {"commit": "b7e305e0081a81b52e14deaea1805bc36d58ecf3", "context": null, "event": "evidence:fail", "note": "EVD-BUILD-CI-6 test by ci", "time": "2026-12-09T06:58:01+00:00"}
 {"commit": "002ad52d1aeaa9b6c7afa4d3aef1e9112e259bf6", "context": null, "event": "evidence:fail", "note": "EVD-BUILD-WERROR-CONTROL-6 test by codex", "time": "2026-12-09T07:00:50+00:00"}
+{"commit": "0b00fb5ddffed16db04746f717fc232b2aca31ab", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-NOTICE-7 reference by codex", "time": "2026-12-09T07:15:06+00:00"}
+{"commit": "0b00fb5ddffed16db04746f717fc232b2aca31ab", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-WERROR-CONTROL-7 test by codex", "time": "2026-12-09T07:15:12+00:00"}
+{"commit": "0b00fb5ddffed16db04746f717fc232b2aca31ab", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-CI-7 test by ci", "time": "2026-12-09T07:15:57+00:00"}
+{"commit": "0b00fb5ddffed16db04746f717fc232b2aca31ab", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-A1-CLANG-7 test by codex", "time": "2026-12-09T07:16:06+00:00"}
+{"commit": "0b00fb5ddffed16db04746f717fc232b2aca31ab", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-A1-GCC-7 test by codex", "time": "2026-12-09T07:16:26+00:00"}
+{"commit": "0b00fb5ddffed16db04746f717fc232b2aca31ab", "context": "CTX-BUILD", "event": "status:review", "time": "2026-12-09T07:16:38+00:00"}
