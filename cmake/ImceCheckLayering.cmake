@@ -736,6 +736,86 @@ foreach(_name IN LISTS _all_targets)
   endif()
 endforeach()
 
+# Where files are written, for every target of the project and not only the
+# inspected ones: a target outside every closure could otherwise write its
+# output, through a symbolic link, onto a file an inspected target links.
+# 1. Every target's build directory lies in the build tree, so its object
+#    files do.
+# 2. Every target's artifact is reached without a symbolic link.
+# 3. The build tree holds no symbolic link but the version links CMake
+#    makes (libx.so -> libx.so.1.2.3, x -> x-1.2) to a file beside them
+#    that is no target's artifact; the build trees of other CMake projects
+#    inside it (their own CMakeCache.txt) are not this project's.
+foreach(_name IN LISTS _all_targets)
+  file(READ "${_file_of_${_name}}" _a)
+  string(JSON _target_build GET "${_a}" paths build)
+  if(IS_ABSOLUTE "${_target_build}" OR _target_build MATCHES "^\\.\\.(/|$)")
+    list(APPEND _problems
+      "Target ${_name} has its build directory outside the build tree:\n    ${_target_build}")
+  endif()
+  string(JSON _n ERROR_VARIABLE _none LENGTH "${_a}" artifacts)
+  if(NOT _none AND _n GREATER 0)
+    math(EXPR _last "${_n} - 1")
+    foreach(_i RANGE ${_last})
+      string(JSON _path GET "${_a}" artifacts ${_i} path)
+      _imce_unaliased("${_path}" _plain_path)
+      if(NOT _plain_path)
+        list(APPEND _problems
+          "Target ${_name} writes its artifact through a symbolic link:\n    ${_path}")
+      endif()
+    endforeach()
+  endif()
+endforeach()
+execute_process(
+  COMMAND find "${_build_root}" -mindepth 1
+          ( -type d -exec test -e "{}/CMakeCache.txt" ";" -prune )
+          -o -type l -print
+  RESULT_VARIABLE _find_result OUTPUT_VARIABLE _links ERROR_VARIABLE _find_error)
+if(NOT _find_result EQUAL 0)
+  list(APPEND _problems
+    "The build tree cannot be searched for symbolic links:\n    ${_build_root}")
+endif()
+if(_links MATCHES "[][;]")
+  # Such a name cannot be split into a list safely: refused as a whole.
+  list(APPEND _problems
+    "The build tree has a symbolic link whose path holds a bracket or a semicolon")
+  set(_links "")
+endif()
+string(REPLACE "\n" ";" _links "${_links}")
+foreach(_link IN LISTS _links)
+  if(_link STREQUAL "")
+    continue()
+  endif()
+  file(READ_SYMLINK "${_link}" _points_to)
+  get_filename_component(_link_dir "${_link}" DIRECTORY)
+  get_filename_component(_link_name "${_link}" NAME)
+  string(LENGTH "${_link_name}" _name_length)
+  set(_version_link FALSE)
+  if(NOT _points_to MATCHES "/" AND EXISTS "${_link_dir}/${_points_to}"
+     AND NOT IS_SYMLINK "${_link_dir}/${_points_to}"
+     AND NOT IS_DIRECTORY "${_link_dir}/${_points_to}")
+    string(SUBSTRING "${_points_to}" 0 ${_name_length} _head)
+    string(SUBSTRING "${_points_to}" ${_name_length} -1 _tail)
+    if(_head STREQUAL _link_name AND _tail MATCHES "^(\\.[0-9]+)+$|^-[0-9][0-9.]*$")
+      set(_version_link TRUE)
+    endif()
+  elseif(NOT _points_to MATCHES "/" AND IS_SYMLINK "${_link_dir}/${_points_to}")
+    # A chain libx.so -> libx.so.1 -> libx.so.1.2.3: judged link by link.
+    string(SUBSTRING "${_points_to}" 0 ${_name_length} _head)
+    string(SUBSTRING "${_points_to}" ${_name_length} -1 _tail)
+    if(_head STREQUAL _link_name AND _tail MATCHES "^(\\.[0-9]+)+$")
+      set(_version_link TRUE)
+    endif()
+  endif()
+  if(_version_link AND DEFINED "_owner_of_${_link_dir}/${_points_to}")
+    set(_version_link FALSE)
+  endif()
+  if(NOT _version_link)
+    list(APPEND _problems
+      "The build tree has a symbolic link, which may make one file stand for another:\n    ${_link} -> ${_points_to}")
+  endif()
+endforeach()
+
 string(JSON _source_root GET "${_codemodel}" paths source)
 
 set(_rank 0)

@@ -35,9 +35,14 @@ statement: 'The targets imce_foundation, imce_kernels, imce_solvers and imce_eng
   any directory below an include directory that the check cannot list, a sysroot,
   and an include directory outside the directories of the layer and those below it,
   or a link library outside the project, that does not exist when the check runs are
-  refused. Each layer adds modules at any depth by their CMakeLists.txt, also on an
-  incremental build, with test names qualified by module path, and reaches their headers
-  through a generated umbrella, without edits to CTX-BUILD files.'
+  refused. For every target of the project, inspected or not, a build directory outside
+  the build tree and an artifact written through a symbolic link are refused, and
+  so is any symbolic link in the build tree other than the version links CMake makes
+  (libx.so -> libx.so.1.2.3, x -> x-1.2) to a file beside them that is no target''s
+  artifact; build trees of other CMake projects inside it (with their own CMakeCache.txt)
+  are not searched. Each layer adds modules at any depth by their CMakeLists.txt,
+  also on an incremental build, with test names qualified by module path, and reaches
+  their headers through a generated umbrella, without edits to CTX-BUILD files.'
 status: proposed
 inputs:
 - CMakeLists.txt
@@ -48,11 +53,11 @@ inputs:
 - engine
 - research/interfaces/build.json
 evidence:
-- EVD-BUILD-A1-GCC-32
-- EVD-BUILD-A1-CLANG-32
-- EVD-BUILD-RELEASE-GCC-32
-- EVD-BUILD-RELEASE-CLANG-32
-- EVD-BUILD-CMAKE325-32
+- EVD-BUILD-A1-GCC-33
+- EVD-BUILD-A1-CLANG-33
+- EVD-BUILD-RELEASE-GCC-33
+- EVD-BUILD-RELEASE-CLANG-33
+- EVD-BUILD-CMAKE325-33
 - EVD-BUILD-REVIEW-1
 - EVD-BUILD-REVIEW-2
 - EVD-BUILD-REVIEW-3
@@ -82,3 +87,4 @@ evidence:
 - EVD-BUILD-REVIEW-27
 - EVD-BUILD-REVIEW-28
 - EVD-BUILD-REVIEW-29
+- EVD-BUILD-REVIEW-30

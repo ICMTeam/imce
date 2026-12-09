@@ -360,6 +360,24 @@ elseif(IMCE_FIXTURE_UPWARD STREQUAL "ALIASED_LIBRARY")
   set_target_properties(fixture_falias PROPERTIES ARCHIVE_OUTPUT_DIRECTORY
     "${_alias}" PREFIX "" OUTPUT_NAME "k.cc" SUFFIX ".o")
   target_link_libraries(imce_foundation PUBLIC fixture_falias)
+elseif(IMCE_FIXTURE_UPWARD STREQUAL "REVERSED_ALIAS")
+  # The link on the writer's side: a target in no layer's closure writes
+  # its archive through a symbolic link onto the plain path of a foundation
+  # helper's artifact.
+  set(_plain "${CMAKE_CURRENT_BINARY_DIR}/plain")
+  set(_link "${CMAKE_CURRENT_BINARY_DIR}/writer")
+  file(MAKE_DIRECTORY "${_plain}")
+  if(NOT IS_SYMLINK "${_link}")
+    file(CREATE_LINK "${_plain}" "${_link}" SYMBOLIC)
+  endif()
+  add_library(fixture_fplain STATIC
+    "${CMAKE_CURRENT_SOURCE_DIR}/nested_helper/helper.cc")
+  set_target_properties(fixture_fplain PROPERTIES ARCHIVE_OUTPUT_DIRECTORY
+    "${_plain}" PREFIX "" OUTPUT_NAME "k.cc" SUFFIX ".o")
+  target_link_libraries(imce_foundation PUBLIC fixture_fplain)
+  add_library(fixture_kwriter STATIC "${CMAKE_CURRENT_SOURCE_DIR}/nested/nested.cc")
+  set_target_properties(fixture_kwriter PROPERTIES ARCHIVE_OUTPUT_DIRECTORY
+    "${_link}" PREFIX "" OUTPUT_NAME "k.cc" SUFFIX ".o")
 elseif(IMCE_FIXTURE_UPWARD STREQUAL "SHARED_OUTPUT_DIRECTORY")
   # Not upward: one library directory for every layer, a shared helper per
   # layer linked only by its own layer; CMake puts lib/ on the run path.
