@@ -1,0 +1,23 @@
+kind: Evidence
+id: EVD-OS-CI-1
+type: test
+by: ci
+verdict: pass
+commit: 3bcc5bbafe249f5e40eb635bd668f24cbd27615e
+command: GitHub Actions ci / research-state (push and pull_request)
+recorded_at: '2026-12-09T02:10:04+00:00'
+sources:
+- path: research/evidence/files/CTX-OS/ci-actions-1.json
+  sha256: 8382c4fbb7ba10c112905a29b1f4934b3d28e4f2db43b202c67601dca6679d58
+tested_inputs:
+  .github/workflows/ci.yml: 3da64eabb89f42e619e2dbdcc856f67299539340a88ff3e51d4855de0098e19d
+tested_plain:
+  .github/workflows/ci.yml: 3da64eabb89f42e619e2dbdcc856f67299539340a88ff3e51d4855de0098e19d
+supports:
+- CLM-OS-CI
+claim_specs:
+  CLM-OS-CI: 9d288792845575094ada8e72a37fa3f99c78dd76b9b6fae62823a15c949a8fe5
+context_inputs: {}
+subject: 0b29cacb18327c9c0a0f73c85db9af5e3ee923aefebaf16aff8d988955fce7e7
+note: Both workflow runs and the four required successful steps are identified by
+  GitHub run ID, commit and URL in the receipt.

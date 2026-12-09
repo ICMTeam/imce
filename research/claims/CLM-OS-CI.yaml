@@ -6,4 +6,5 @@ statement: The CI workflow runs validation, the OS tests, overlap checks and the
 status: proposed
 inputs:
 - .github/workflows/ci.yml
-evidence: []
+evidence:
+- EVD-OS-CI-1

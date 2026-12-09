@@ -100,6 +100,7 @@ CTX-OS → CTX-BUILD → CTX-EXEC-MODEL → CTX-DEPS → CTX-F-CORE → CTX-F-RU
 
 | Time | Event | Node | Note |
 |---|---|---|---|
+| 2026-12-09T02:10:04+00:00 | evidence:pass |  | EVD-OS-CI-1 test by ci |
 | 2026-12-09T00:15:57+00:00 | followup | CTX-OS | Accepted in round 41 with a bounded follow-up: an interrupted ctx/gate-* or ctx/ |
 | 2026-12-09T00:15:50+00:00 | status:review | CTX-OS |  |
 | 2026-12-09T00:15:39+00:00 | claim:seal | CTX-OS | CLM-OS-REFUSALS |
@@ -114,4 +115,3 @@ CTX-OS → CTX-BUILD → CTX-EXEC-MODEL → CTX-DEPS → CTX-F-CORE → CTX-F-RU
 | 2026-12-08T23:37:59+00:00 | evidence:pass |  | EVD-OS-TESTS-41 test by claude |
 | 2026-12-08T23:37:59+00:00 | evidence:pass |  | EVD-OS-VALIDATE-41 test by claude |
 | 2026-12-08T23:37:51+00:00 | evidence:fail |  | EVD-OS-REVIEW-38 review by codex |
-| 2026-12-08T23:22:07+00:00 | evidence:pass |  | EVD-OS-TESTS-40 test by claude |
