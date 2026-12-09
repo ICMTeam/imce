@@ -659,6 +659,23 @@ foreach(_layer IN LISTS IMCE_CHECK_LAYERS)
   set("_closure_${_layer}" ${_closure})
 endforeach()
 
+# Object directory of every target (CMakeFiles/<t>.dir under its build
+# directory), as written and as a real path; a symbolic link may make two
+# targets share one.
+set(_object_dirs "")
+foreach(_name IN LISTS _all_targets)
+  file(READ "${_file_of_${_name}}" _a)
+  string(JSON _target_build GET "${_a}" paths build)
+  cmake_path(ABSOLUTE_PATH _target_build BASE_DIRECTORY "${BUILD}" NORMALIZE
+             OUTPUT_VARIABLE _object_dir)
+  # (No pattern that can match an empty string: CMake < 3.26 rejects it.)
+  string(REGEX REPLACE "/+$" "" _object_dir "${_object_dir}")
+  set(_object_dir "${_object_dir}/CMakeFiles/${_name}.dir")
+  _imce_real_path("${_object_dir}" _real_object_dir)
+  string(REGEX REPLACE "/+$" "" _real_object_dir "${_real_object_dir}")
+  set("_object_dir_of_${_name}" "${_object_dir}/" "${_real_object_dir}/")
+endforeach()
+
 # Owning target of each artifact path (relative and absolute spellings).
 foreach(_name IN LISTS _all_targets)
   file(READ "${_file_of_${_name}}" _a)
@@ -793,38 +810,21 @@ foreach(_layer IN LISTS IMCE_CHECK_LAYERS)
         endif()
         # A file in a target's object directory (CMakeFiles/<t>.dir) is
         # that target's output, whatever its kind: the codemodel lists
-        # object files as artifacts only for OBJECT libraries.
-        # Only the target's real object directory counts, in the build
-        # tree where the codemodel places the target: a source-tree path
-        # spelled the same way is produced by no target. Every
-        # CMakeFiles/<t>.dir component is tried: when directories nest,
-        # every target whose real object directory holds the source is a
-        # possible producer, and each must be one the layer may use.
-        foreach(_spelling IN ITEMS "${_normal_source}" "${_real_source}")
-          string(REGEX MATCHALL "/CMakeFiles/[^/]+\\.dir/" _components
-                 "${_spelling}")
-          foreach(_component IN LISTS _components)
-            string(REGEX REPLACE "^/CMakeFiles/(.+)\\.dir/$" "\\1" _candidate
-                   "${_component}")
-            if(_candidate IN_LIST _all_targets)
-              file(READ "${_file_of_${_candidate}}" _candidate_json)
-              string(JSON _candidate_build GET "${_candidate_json}" paths build)
-              cmake_path(ABSOLUTE_PATH _candidate_build BASE_DIRECTORY "${BUILD}"
-                         NORMALIZE OUTPUT_VARIABLE _object_dir)
-              string(REGEX REPLACE "/+$" "" _object_dir "${_object_dir}")
-              set(_object_dir "${_object_dir}/CMakeFiles/${_candidate}.dir/")
-              _imce_real_path("${_object_dir}" _real_object_dir)
-              # (No pattern that can match an empty string: CMake < 3.26
-              # rejects it.)
-              string(REGEX REPLACE "/+$" "" _real_object_dir "${_real_object_dir}")
-              string(APPEND _real_object_dir "/")
-              foreach(_dir IN ITEMS "${_object_dir}" "${_real_object_dir}")
-                string(FIND "${_spelling}" "${_dir}" _at)
-                if(_at EQUAL 0)
-                  list(APPEND _producer "${_candidate}")
-                endif()
-              endforeach()
-            endif()
+        # object files as artifacts only for OBJECT libraries. Every
+        # target's object directory is tried, as written and as a real path,
+        # against both spellings of the source: each target whose directory
+        # holds it (nested directories and symbolic links included) is a
+        # possible producer, and each must be one the layer may use. A
+        # look-alike path elsewhere (in the source tree) is produced by no
+        # target.
+        foreach(_object_owner IN LISTS _all_targets)
+          foreach(_dir IN LISTS "_object_dir_of_${_object_owner}")
+            foreach(_spelling IN ITEMS "${_normal_source}" "${_real_source}")
+              string(FIND "${_spelling}" "${_dir}" _at)
+              if(_at EQUAL 0)
+                list(APPEND _producer "${_object_owner}")
+              endif()
+            endforeach()
           endforeach()
         endforeach()
         # A source the target does not compile but links (an object file or

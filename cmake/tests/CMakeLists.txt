@@ -212,6 +212,7 @@ set(_regex_LOOSE_OBJECT_SOURCE "Layer foundation: imce_foundation has the source
 set(_regex_SPOOFED_OBJECT_DIRECTORY "Layer foundation: imce_foundation_link has the source [^\n]*spoof/foundation/CMakeFiles/imce_foundation_link\\.dir/deps\\.o, an object file or library no target produces")
 set(_regex_NESTED_OBJECT_DIRECTORY "Layer foundation: imce_foundation has the source [^\n]*fixture_knested\\.dir/nested\\.cc\\.o, the output of fixture_knested")
 set(_regex_REVERSE_NESTED_OBJECT_DIRECTORY "Layer foundation: imce_foundation has the source [^\n]*fixture_fhelper\\.dir/k\\.cc\\.o, the output of fixture_knested")
+set(_regex_LINKED_OBJECT_DIRECTORY "Layer foundation: imce_foundation has the source [^\n]*elsewhere/h/CMakeFiles/fixture_fhelper\\.dir/nested\\.cc\\.o, the output of fixture_knested")
 set(_regex_NOTFOUND_CLOSURE "${_upward} \\(imce_foundation_link depends on it\\)")
 set(_regex_NOTFOUND_LINK
     "${_upward} \\(imce_foundation compiles with [^,]*shim, whose link [^ ]*shim/k-NOTFOUND leads there\\)")
@@ -247,7 +248,7 @@ foreach(_form IN ITEMS CONSUMER_STATIC_LIBRARY CONSUMER_SHARED_LIBRARY
                        MISSING_LIBRARY PROBE_DEPENDENCY OBJECT_SOURCE
                        STATIC_OBJECT_SOURCE LOOSE_OBJECT_SOURCE
                        SPOOFED_OBJECT_DIRECTORY NESTED_OBJECT_DIRECTORY
-                       REVERSE_NESTED_OBJECT_DIRECTORY)
+                       REVERSE_NESTED_OBJECT_DIRECTORY LINKED_OBJECT_DIRECTORY)
   string(TOLOWER "${_form}" _name)
   string(REPLACE "_" "-" _dir "${_name}")
   imce_add_expect_test(NAME "imce.build.layering.fixture_fails.${_name}"

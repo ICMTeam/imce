@@ -381,3 +381,11 @@
 {"commit": "2835ced3554ce6f9b0d33cc1af9a679ee1d7df2d", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-RELEASE-CLANG-29 test by claude", "time": "2026-12-09T15:34:01+00:00"}
 {"commit": "2835ced3554ce6f9b0d33cc1af9a679ee1d7df2d", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-CMAKE325-29 test by claude", "time": "2026-12-09T15:36:24+00:00"}
 {"commit": "2835ced3554ce6f9b0d33cc1af9a679ee1d7df2d", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-WERROR-CONTROL-29 test by claude", "time": "2026-12-09T15:36:31+00:00"}
+{"commit": "bc2c0854ae194944b36793d527ae180639ae69f2", "context": "CTX-BUILD", "event": "scope-note", "note": "Third return (reviews 25-27) on object-directory attribution: candidates taken from path components missed a symbolically linked object directory. Replaced by a complete rule: every target's object directory (as written and as a real path) is tried against both spellings of each source; every target whose directory holds it must be allowed.", "time": "2026-12-09T15:49:21+00:00"}
+{"commit": "bc2c0854ae194944b36793d527ae180639ae69f2", "context": null, "event": "evidence:fail", "note": "EVD-BUILD-REVIEW-27 review by claude-reviewer", "time": "2026-12-09T15:49:23+00:00"}
+{"commit": "bc2c0854ae194944b36793d527ae180639ae69f2", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-A1-GCC-30 test by claude", "time": "2026-12-09T15:52:04+00:00"}
+{"commit": "bc2c0854ae194944b36793d527ae180639ae69f2", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-A1-CLANG-30 test by claude", "time": "2026-12-09T15:54:19+00:00"}
+{"commit": "bc2c0854ae194944b36793d527ae180639ae69f2", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-RELEASE-GCC-30 test by claude", "time": "2026-12-09T15:57:05+00:00"}
+{"commit": "bc2c0854ae194944b36793d527ae180639ae69f2", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-RELEASE-CLANG-30 test by claude", "time": "2026-12-09T15:59:11+00:00"}
+{"commit": "bc2c0854ae194944b36793d527ae180639ae69f2", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-CMAKE325-30 test by claude", "time": "2026-12-09T16:01:53+00:00"}
+{"commit": "bc2c0854ae194944b36793d527ae180639ae69f2", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-WERROR-CONTROL-30 test by claude", "time": "2026-12-09T16:02:03+00:00"}
