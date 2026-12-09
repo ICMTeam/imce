@@ -749,6 +749,10 @@ endforeach()
 foreach(_name IN LISTS _all_targets)
   file(READ "${_file_of_${_name}}" _a)
   string(JSON _target_build GET "${_a}" paths build)
+  cmake_path(ABSOLUTE_PATH _target_build BASE_DIRECTORY "${_build_root}" NORMALIZE
+             OUTPUT_VARIABLE _target_build_absolute)
+  string(REGEX REPLACE "/+$" "" _target_build_absolute "${_target_build_absolute}")
+  list(APPEND _target_build_dirs "${_target_build_absolute}|${_name}")
   if(IS_ABSOLUTE "${_target_build}" OR _target_build MATCHES "^\\.\\.(/|$)")
     list(APPEND _problems
       "Target ${_name} has its build directory outside the build tree:\n    ${_target_build}")
@@ -781,6 +785,33 @@ if(_links MATCHES "[][;]")
     "The build tree has a symbolic link whose path holds a bracket or a semicolon")
   set(_links "")
 endif()
+# A directory skipped as another CMake project's build tree must hold no
+# target of this project: a CMakeCache.txt any configure step can write
+# does not make it foreign.
+execute_process(
+  COMMAND find "${_build_root}" -mindepth 2 -name CMakeCache.txt -print
+  RESULT_VARIABLE _find_result OUTPUT_VARIABLE _caches ERROR_VARIABLE _find_error)
+if(NOT _find_result EQUAL 0 OR _caches MATCHES "[][;|]")
+  list(APPEND _problems
+    "The build tree cannot be searched for the build trees of other projects:\n    ${_build_root}")
+  set(_caches "")
+endif()
+string(REPLACE "\n" ";" _caches "${_caches}")
+foreach(_cache IN LISTS _caches)
+  if(_cache STREQUAL "")
+    continue()
+  endif()
+  get_filename_component(_foreign "${_cache}" DIRECTORY)
+  foreach(_entry IN LISTS _target_build_dirs)
+    string(REGEX REPLACE "\\|[^|]*$" "" _dir "${_entry}")
+    string(REGEX REPLACE "^.*\\|" "" _target "${_entry}")
+    string(FIND "${_dir}/" "${_foreign}/" _at)
+    if(_at EQUAL 0)
+      list(APPEND _problems
+        "Target ${_target} is built inside a directory that holds a CMakeCache.txt of its own:\n    ${_foreign}")
+    endif()
+  endforeach()
+endforeach()
 string(REPLACE "\n" ";" _links "${_links}")
 foreach(_link IN LISTS _links)
   if(_link STREQUAL "")

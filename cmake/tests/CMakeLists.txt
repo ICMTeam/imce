@@ -216,6 +216,7 @@ set(_regex_LINKED_OBJECT_DIRECTORY "Layer foundation: imce_foundation has the so
 set(_regex_SYMLINKED_ARTIFACT "Layer foundation: imce_foundation has the source [^\n]*fixture_fobj\\.dir/nested_helper/helper\\.cc\\.o, reached through a symbolic link")
 set(_regex_ALIASED_LIBRARY "Layer foundation: imce_foundation_link links the library '[^']*alias/k\\.cc\\.o', an artifact reached through a symbolic link")
 set(_regex_REVERSED_ALIAS "Target fixture_kwriter writes its artifact through a symbolic link:[^\n]*\n[ ]+writer/k\\.cc\\.o")
+set(_regex_FAKE_CACHE "Target [^ ]+ is built inside a directory that holds a CMakeCache\\.txt of its own:[^\n]*\n[ ]+[^\n]*/fake")
 set(_regex_NOTFOUND_CLOSURE "${_upward} \\(imce_foundation_link depends on it\\)")
 set(_regex_NOTFOUND_LINK
     "${_upward} \\(imce_foundation compiles with [^,]*shim, whose link [^ ]*shim/k-NOTFOUND leads there\\)")
@@ -252,7 +253,7 @@ foreach(_form IN ITEMS CONSUMER_STATIC_LIBRARY CONSUMER_SHARED_LIBRARY
                        STATIC_OBJECT_SOURCE LOOSE_OBJECT_SOURCE
                        SPOOFED_OBJECT_DIRECTORY NESTED_OBJECT_DIRECTORY
                        REVERSE_NESTED_OBJECT_DIRECTORY LINKED_OBJECT_DIRECTORY
-                       SYMLINKED_ARTIFACT ALIASED_LIBRARY REVERSED_ALIAS)
+                       SYMLINKED_ARTIFACT ALIASED_LIBRARY REVERSED_ALIAS FAKE_CACHE)
   string(TOLOWER "${_form}" _name)
   string(REPLACE "_" "-" _dir "${_name}")
   imce_add_expect_test(NAME "imce.build.layering.fixture_fails.${_name}"

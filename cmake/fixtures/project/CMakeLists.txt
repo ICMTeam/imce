@@ -378,6 +378,12 @@ elseif(IMCE_FIXTURE_UPWARD STREQUAL "REVERSED_ALIAS")
   add_library(fixture_kwriter STATIC "${CMAKE_CURRENT_SOURCE_DIR}/nested/nested.cc")
   set_target_properties(fixture_kwriter PROPERTIES ARCHIVE_OUTPUT_DIRECTORY
     "${_link}" PREFIX "" OUTPUT_NAME "k.cc" SUFFIX ".o")
+elseif(IMCE_FIXTURE_UPWARD STREQUAL "FAKE_CACHE")
+  # A CMakeCache.txt written into this project's own build directory, to
+  # pass it off as another project's build tree the link search skips.
+  file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/fake")
+  file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/fake/CMakeCache.txt" "")
+  add_subdirectory(nested_helper "${CMAKE_CURRENT_BINARY_DIR}/fake/inner")
 elseif(IMCE_FIXTURE_UPWARD STREQUAL "SHARED_OUTPUT_DIRECTORY")
   # Not upward: one library directory for every layer, a shared helper per
   # layer linked only by its own layer; CMake puts lib/ on the run path.

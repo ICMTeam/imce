@@ -40,9 +40,10 @@ statement: 'The targets imce_foundation, imce_kernels, imce_solvers and imce_eng
   so is any symbolic link in the build tree other than the version links CMake makes
   (libx.so -> libx.so.1.2.3, x -> x-1.2) to a file beside them that is no target''s
   artifact; build trees of other CMake projects inside it (with their own CMakeCache.txt)
-  are not searched. Each layer adds modules at any depth by their CMakeLists.txt,
-  also on an incremental build, with test names qualified by module path, and reaches
-  their headers through a generated umbrella, without edits to CTX-BUILD files.'
+  are not searched, and a target of the project built inside such a directory is refused.
+  Each layer adds modules at any depth by their CMakeLists.txt, also on an incremental
+  build, with test names qualified by module path, and reaches their headers through
+  a generated umbrella, without edits to CTX-BUILD files.'
 status: proposed
 inputs:
 - CMakeLists.txt
@@ -53,11 +54,11 @@ inputs:
 - engine
 - research/interfaces/build.json
 evidence:
-- EVD-BUILD-A1-GCC-33
-- EVD-BUILD-A1-CLANG-33
-- EVD-BUILD-RELEASE-GCC-33
-- EVD-BUILD-RELEASE-CLANG-33
-- EVD-BUILD-CMAKE325-33
+- EVD-BUILD-A1-GCC-34
+- EVD-BUILD-A1-CLANG-34
+- EVD-BUILD-RELEASE-GCC-34
+- EVD-BUILD-RELEASE-CLANG-34
+- EVD-BUILD-CMAKE325-34
 - EVD-BUILD-REVIEW-1
 - EVD-BUILD-REVIEW-2
 - EVD-BUILD-REVIEW-3
@@ -88,3 +89,4 @@ evidence:
 - EVD-BUILD-REVIEW-28
 - EVD-BUILD-REVIEW-29
 - EVD-BUILD-REVIEW-30
+- EVD-BUILD-REVIEW-31
