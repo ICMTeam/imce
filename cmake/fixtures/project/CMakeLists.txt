@@ -345,6 +345,21 @@ elseif(IMCE_FIXTURE_UPWARD STREQUAL "SYMLINKED_ARTIFACT")
   add_library(fixture_fobj OBJECT
     "${CMAKE_CURRENT_SOURCE_DIR}/nested_helper/helper.cc")
   target_sources(imce_foundation PRIVATE "$<TARGET_OBJECTS:fixture_fobj>")
+elseif(IMCE_FIXTURE_UPWARD STREQUAL "ALIASED_LIBRARY")
+  # A foundation helper whose archive is written through a symbolic link
+  # into another target's object directory, under that object's name: its
+  # listed artifact would stand for the other target's output.
+  set(_alias "${CMAKE_CURRENT_BINARY_DIR}/alias")
+  set(_other "${CMAKE_CURRENT_BINARY_DIR}/elsewhere/objects")
+  file(MAKE_DIRECTORY "${_other}")
+  if(NOT IS_SYMLINK "${_alias}")
+    file(CREATE_LINK "${_other}" "${_alias}" SYMBOLIC)
+  endif()
+  add_library(fixture_falias STATIC
+    "${CMAKE_CURRENT_SOURCE_DIR}/nested_helper/helper.cc")
+  set_target_properties(fixture_falias PROPERTIES ARCHIVE_OUTPUT_DIRECTORY
+    "${_alias}" PREFIX "" OUTPUT_NAME "k.cc" SUFFIX ".o")
+  target_link_libraries(imce_foundation PUBLIC fixture_falias)
 elseif(IMCE_FIXTURE_UPWARD STREQUAL "SHARED_OUTPUT_DIRECTORY")
   # Not upward: one library directory for every layer, a shared helper per
   # layer linked only by its own layer; CMake puts lib/ on the run path.

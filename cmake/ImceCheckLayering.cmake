@@ -420,6 +420,47 @@ endfunction()
 # a system library -l<name> that is not an IMCE library, or an absolute
 # path outside the project; and CMake's own run-path flag for directories
 # of such artifacts or outside the project.
+# TRUE when an artifact path is the file it names: no symbolic link lies on
+# its way, wherever it is, except above the build root (which may itself
+# be reached through one). Otherwise a listed artifact of an allowed target
+# could stand for another target's output.
+function(_imce_unaliased path out)
+  cmake_path(ABSOLUTE_PATH path BASE_DIRECTORY "${BUILD}" NORMALIZE
+             OUTPUT_VARIABLE _written)
+  set(_expected "${_written}")
+  string(FIND "${_written}" "${_build_root}/" _in_build)
+  if(_in_build EQUAL 0)
+    string(LENGTH "${_build_root}/" _skip)
+    string(SUBSTRING "${_written}" ${_skip} -1 _below)
+    set(_expected "${_real_build_root}/${_below}")
+  endif()
+  # The directory must be reached without a link. The file itself may be a
+  # shared library's name link (libx.so -> libx.so.1.2.3) to a versioned
+  # file beside it.
+  get_filename_component(_dir "${_written}" DIRECTORY)
+  get_filename_component(_name "${_written}" NAME)
+  get_filename_component(_expected_dir "${_expected}" DIRECTORY)
+  _imce_real_path("${_dir}" _real_dir)
+  set(_result FALSE)
+  if(_real_dir STREQUAL _expected_dir)
+    if(NOT IS_SYMLINK "${_written}")
+      set(_result TRUE)
+    else()
+      _imce_real_path("${_written}" _real)
+      get_filename_component(_target_dir "${_real}" DIRECTORY)
+      get_filename_component(_target_name "${_real}" NAME)
+      string(LENGTH "${_name}" _name_length)
+      string(SUBSTRING "${_target_name}" 0 ${_name_length} _head)
+      string(SUBSTRING "${_target_name}" ${_name_length} -1 _tail)
+      if(_target_dir STREQUAL _real_dir AND _head STREQUAL _name
+         AND _name MATCHES "\\.so$" AND _tail MATCHES "^(\\.[0-9]+)+$")
+        set(_result TRUE)
+      endif()
+    endif()
+  endif()
+  set("${out}" "${_result}" PARENT_SCOPE)
+endfunction()
+
 function(_imce_library_allowed token out)
   set(_result FALSE)
   # The link line names the real file of a versioned shared library
@@ -434,7 +475,10 @@ function(_imce_library_allowed token out)
     # layer's library named by its path creates no target dependency.
     set(_owner "${_owner_of_${token}}")
     _imce_target_rank("${_owner}" _owner_rank)
-    if(_owner IN_LIST "_closure_${_layer}"
+    _imce_unaliased("${token}" _plain_path)
+    if(NOT _plain_path)
+      set(_imce_aliased_artifact TRUE PARENT_SCOPE)
+    elseif(_owner IN_LIST "_closure_${_layer}"
        OR (NOT _owner_rank STREQUAL "" AND NOT _owner_rank GREATER _rank))
       set(_result TRUE)
     else()
@@ -568,7 +612,10 @@ function(_imce_check_raw role patterns fragments)
       else()
         _imce_allowed("${_token}" "${patterns}" _ok)
       endif()
-      if(NOT _ok AND NOT "${_imce_upward_artifact}" STREQUAL "")
+      if(NOT _ok AND _imce_aliased_artifact)
+        list(APPEND _problems "Layer ${_layer}: ${_target} links the library '${_token}', an artifact reached through a symbolic link")
+        unset(_imce_aliased_artifact)
+      elseif(NOT _ok AND NOT "${_imce_upward_artifact}" STREQUAL "")
         list(APPEND _problems "Layer ${_layer} links upward to imce_${_imce_upward_artifact} (${_target} links its library '${_token}')")
         unset(_imce_upward_artifact)
       elseif(NOT _ok)
@@ -786,9 +833,9 @@ foreach(_layer IN LISTS IMCE_CHECK_LAYERS)
         # object file or library, creates no target dependency. It is
         # accepted only as an artifact the codemodel lists (such as the
         # objects of an OBJECT library) of a target in this layer's closure
-        # or of a lower layer, and only by its own path: inside the build
-        # tree its real path must be its written path, so no symbolic link
-        # can make it stand for another file. Where CMake puts other
+        # or of a lower layer, and only by its own path: no symbolic link
+        # may lie on its way (above the build root aside), so it cannot
+        # stand for another file. Where CMake puts other
         # objects (CMakeFiles/<t>.dir, or .o/<hash> under the SHORT
         # strategy) is not relied on: any other such source is refused.
         cmake_path(NORMAL_PATH _source OUTPUT_VARIABLE _normal_source)
@@ -804,15 +851,10 @@ foreach(_layer IN LISTS IMCE_CHECK_LAYERS)
             list(APPEND _problems
               "Layer ${_layer}: ${_target} has the source ${_source}, an object file or library that is no artifact the codemodel lists")
           endif()
-          string(FIND "${_normal_source}" "${_build_root}/" _in_build)
-          if(_in_build EQUAL 0)
-            string(LENGTH "${_build_root}/" _skip)
-            string(SUBSTRING "${_normal_source}" ${_skip} -1 _below)
-            _imce_real_path("${_normal_source}" _real_source)
-            if(NOT _real_source STREQUAL "${_real_build_root}/${_below}")
-              list(APPEND _problems
-                "Layer ${_layer}: ${_target} has the source ${_source}, reached through a symbolic link inside the build tree")
-            endif()
+          _imce_unaliased("${_normal_source}" _plain_path)
+          if(NOT _plain_path)
+            list(APPEND _problems
+              "Layer ${_layer}: ${_target} has the source ${_source}, reached through a symbolic link")
           endif()
         endif()
         if(NOT _producer STREQUAL "")

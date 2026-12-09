@@ -397,3 +397,10 @@
 {"commit": "ac2b196aaf475f9930710e5d41af7c2e4f26aeb4", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-RELEASE-CLANG-31 test by claude", "time": "2026-12-09T16:22:58+00:00"}
 {"commit": "ac2b196aaf475f9930710e5d41af7c2e4f26aeb4", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-CMAKE325-31 test by claude", "time": "2026-12-09T16:25:17+00:00"}
 {"commit": "ac2b196aaf475f9930710e5d41af7c2e4f26aeb4", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-WERROR-CONTROL-31 test by claude", "time": "2026-12-09T16:25:25+00:00"}
+{"commit": "f6da78d4db58785b3934e2fb7670c6d3310dda37", "context": null, "event": "evidence:fail", "note": "EVD-BUILD-REVIEW-29 review by claude-reviewer", "time": "2026-12-09T16:39:49+00:00"}
+{"commit": "f6da78d4db58785b3934e2fb7670c6d3310dda37", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-A1-GCC-32 test by claude", "time": "2026-12-09T16:43:17+00:00"}
+{"commit": "f6da78d4db58785b3934e2fb7670c6d3310dda37", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-A1-CLANG-32 test by claude", "time": "2026-12-09T16:45:37+00:00"}
+{"commit": "f6da78d4db58785b3934e2fb7670c6d3310dda37", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-RELEASE-GCC-32 test by claude", "time": "2026-12-09T16:48:43+00:00"}
+{"commit": "f6da78d4db58785b3934e2fb7670c6d3310dda37", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-RELEASE-CLANG-32 test by claude", "time": "2026-12-09T16:51:01+00:00"}
+{"commit": "f6da78d4db58785b3934e2fb7670c6d3310dda37", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-CMAKE325-32 test by claude", "time": "2026-12-09T16:53:33+00:00"}
+{"commit": "f6da78d4db58785b3934e2fb7670c6d3310dda37", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-WERROR-CONTROL-32 test by claude", "time": "2026-12-09T16:53:42+00:00"}

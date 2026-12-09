@@ -213,7 +213,8 @@ set(_regex_SPOOFED_OBJECT_DIRECTORY "Layer foundation: imce_foundation_link has 
 set(_regex_NESTED_OBJECT_DIRECTORY "Layer foundation: imce_foundation has the source [^\n]*fixture_knested\\.dir/nested\\.cc\\.o, an object file or library that is no artifact the codemodel lists")
 set(_regex_REVERSE_NESTED_OBJECT_DIRECTORY "Layer foundation: imce_foundation has the source [^\n]*fixture_fhelper\\.dir/k\\.cc\\.o, an object file or library that is no artifact the codemodel lists")
 set(_regex_LINKED_OBJECT_DIRECTORY "Layer foundation: imce_foundation has the source [^\n]*elsewhere/h/CMakeFiles/fixture_fhelper\\.dir/nested\\.cc\\.o, an object file or library that is no artifact the codemodel lists")
-set(_regex_SYMLINKED_ARTIFACT "Layer foundation: imce_foundation has the source [^\n]*fixture_fobj\\.dir/nested_helper/helper\\.cc\\.o, reached through a symbolic link inside the build tree")
+set(_regex_SYMLINKED_ARTIFACT "Layer foundation: imce_foundation has the source [^\n]*fixture_fobj\\.dir/nested_helper/helper\\.cc\\.o, reached through a symbolic link")
+set(_regex_ALIASED_LIBRARY "Layer foundation: imce_foundation_link links the library '[^']*alias/k\\.cc\\.o', an artifact reached through a symbolic link")
 set(_regex_NOTFOUND_CLOSURE "${_upward} \\(imce_foundation_link depends on it\\)")
 set(_regex_NOTFOUND_LINK
     "${_upward} \\(imce_foundation compiles with [^,]*shim, whose link [^ ]*shim/k-NOTFOUND leads there\\)")
@@ -250,7 +251,7 @@ foreach(_form IN ITEMS CONSUMER_STATIC_LIBRARY CONSUMER_SHARED_LIBRARY
                        STATIC_OBJECT_SOURCE LOOSE_OBJECT_SOURCE
                        SPOOFED_OBJECT_DIRECTORY NESTED_OBJECT_DIRECTORY
                        REVERSE_NESTED_OBJECT_DIRECTORY LINKED_OBJECT_DIRECTORY
-                       SYMLINKED_ARTIFACT)
+                       SYMLINKED_ARTIFACT ALIASED_LIBRARY)
   string(TOLOWER "${_form}" _name)
   string(REPLACE "_" "-" _dir "${_name}")
   imce_add_expect_test(NAME "imce.build.layering.fixture_fails.${_name}"
