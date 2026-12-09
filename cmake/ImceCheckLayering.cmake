@@ -27,7 +27,10 @@
 # multi-configuration codemodel. Raw compile and link arguments are read
 # only for the options listed below (_dir_options and the following);
 # relative paths are resolved from the build tree and from the target's
-# build directory, the directories the generator runs the tools in. The
+# build directory, the directories the generator runs the tools in. Any
+# other raw argument that contains a higher layer's directory as an
+# absolute path is upward; the operand of the linker map option is an
+# output and is not checked (_output_options). The
 # contents of response files and linker scripts are not read: their use is
 # refused. #include directives are not read (CTX-ARCH-TESTS).
 #
@@ -150,14 +153,15 @@ if(IMCE_CHECK_REQUIRED AND NOT _problems
 endif()
 
 # Higher layer one of whose directories appears, as an absolute path,
-# anywhere in a raw compile or link fragment.
-function(_imce_fragment_owner fragment rank out)
+# anywhere in a raw compile or link argument (an output operand excepted,
+# see _output_options).
+function(_imce_token_owner token rank out)
   set(_result "")
   set(_r 0)
   foreach(_layer IN LISTS IMCE_CHECK_LAYERS)
     if(_r GREATER rank)
       foreach(_root IN LISTS "_roots_${_layer}")
-        string(FIND "${fragment}/" "${_root}/" _at)
+        string(FIND "${token}/" "${_root}/" _at)
         if(NOT _at EQUAL -1)
           set(_result "${_layer}")
         endif()
@@ -224,6 +228,10 @@ set(_library_options -l --library)
 # argument that is not an option is an input file: a higher layer's
 # directory or file is upward.
 set(_script_options -T -dT --script)
+# Outputs: the operand of the linker's map option (-Map <file>, -Map=<file>,
+# and the same with --) is a file the linker writes, not a dependency; it is
+# skipped, wherever it points. No other output option is interpreted.
+set(_output_options -Map --Map)
 
 # Appends to the caller's _problems what the raw <fragments> of _target, a
 # target of _layer at _rank whose build directory is _target_dir, select.
@@ -246,6 +254,12 @@ function(_imce_check_raw kind fragments)
   while(_i LESS _count)
     list(GET _tokens ${_i} _token)
     math(EXPR _i "${_i} + 1")
+    if(_token IN_LIST _output_options)
+      math(EXPR _i "${_i} + 1")  # the operand is an output
+      continue()
+    elseif(_token MATCHES "^(-Map|--Map)=")
+      continue()
+    endif()
     set(_class "")
     set(_value "")
     if(_token MATCHES "^@")
@@ -285,6 +299,14 @@ function(_imce_check_raw kind fragments)
         set(_class input)
         set(_value "${_token}")
       endif()
+    endif()
+
+    # Any argument, interpreted or not, that contains a higher layer's
+    # directory as an absolute path.
+    _imce_token_owner("${_token}" "${_rank}" _owner)
+    if(_owner)
+      list(APPEND _problems
+        "Layer ${_layer} links upward to imce_${_owner} (${_target} uses '${_token}')")
     endif()
 
     set(_prefix "Layer ${_layer} uses the raw selector '${_token}' (${_target}): ")
@@ -411,13 +433,6 @@ foreach(_layer IN LISTS IMCE_CHECK_LAYERS)
     if(NOT _no)
       _imce_fragments("${_array}" _link)
     endif()
-    foreach(_fragment IN LISTS _compile _link)
-      _imce_fragment_owner("${_fragment}" "${_rank}" _owner)
-      if(_owner)
-        list(APPEND _problems
-          "Layer ${_layer} links upward to imce_${_owner} (${_target} uses '${_fragment}')")
-      endif()
-    endforeach()
     _imce_check_raw(compile "${_compile}")
     _imce_check_raw(link "${_link}")
   endforeach()

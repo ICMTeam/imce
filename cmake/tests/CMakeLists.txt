@@ -202,6 +202,22 @@ imce_add_expect_test(NAME imce.build.layering.fixture_passes.map
   REGEX "imce\\.build\\.layering[ .]+Passed.*100% tests passed"
   COMMAND ${_build} "-DBINARY=${_bin}/map" "-DRUN_TESTS=ON"
   "-DOPTIONS=-DIMCE_FIXTURE_UPWARD=MAP" -P "${_fixture}")
+# Link maps written into kernels' build tree, one named like its library,
+# are outputs as well (configuration and the layering test only).
+imce_add_expect_test(NAME imce.build.layering.fixture_passes.map_upper
+  EXPECT pass
+  REGEX "imce\\.build\\.layering[ .]+Passed.*100% tests passed"
+  COMMAND ${_build} "-DBINARY=${_bin}/map-upper" "-DRUN_TESTS=ON"
+  "-DNO_BUILD=ON" "-DTEST_REGEX=imce\\.build\\.layering"
+  "-DOPTIONS=-DIMCE_FIXTURE_UPWARD=MAP_UPPER" -P "${_fixture}")
+# The map option skips only its operand: kernels' archive after it, relative
+# and absolute, is upward.
+imce_add_expect_test(NAME imce.build.layering.fixture_fails.map_input
+  EXPECT fail
+  REGEX "${_upward} \\(imce_foundation_link uses 'kernels/libimce_kernels\\.a'\\).*${_upward} \\(imce_foundation_link uses '/[^']*/kernels/libimce_kernels\\.a'\\)"
+  COMMAND ${_build} "-DBINARY=${_bin}/map-input" "-DRUN_TESTS=ON"
+  "-DNO_BUILD=ON" "-DTEST_REGEX=imce\\.build\\.layering"
+  "-DOPTIONS=-DIMCE_FIXTURE_UPWARD=MAP_INPUT" -P "${_fixture}")
 
 # A required layer that is not added fails the layering test.
 imce_add_expect_test(NAME imce.build.layering.fixture_fails.missing_layer

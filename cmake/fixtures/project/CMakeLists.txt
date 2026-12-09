@@ -10,7 +10,7 @@ set(IMCE_CMAKE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../.."
     CACHE PATH "Directory of ImceBuild.cmake")
 option(IMCE_FIXTURE_WARNING "Add a source with an unused variable" OFF)
 set(IMCE_FIXTURE_UPWARD "" CACHE STRING
-    "Make foundation reach kernels: DIRECT, GENEX, INDIRECT, PROPERTY, INSTALL, LOCAL_IMPORTED, LINK_DIRECT, INTERFACE, SUBDIR, RAWINCLUDE, RAWLINK, RAWINCLUDE_RELATIVE, RAWLINK_RELATIVE, RAWLINK_RSP, CONSUMER_<TYPE>; RAWSELF (raw selector, not upward); MAP (allowed)")
+    "Make foundation reach kernels: DIRECT, GENEX, INDIRECT, PROPERTY, INSTALL, LOCAL_IMPORTED, LINK_DIRECT, INTERFACE, SUBDIR, RAWINCLUDE, RAWLINK, RAWINCLUDE_RELATIVE, RAWLINK_RELATIVE, RAWLINK_RSP, CONSUMER_<TYPE>, MAP_INPUT; RAWSELF (raw selector, not upward); MAP, MAP_UPPER (allowed)")
 option(IMCE_FIXTURE_NO_KERNELS "Leave out the required kernels layer" OFF)
 option(IMCE_FIXTURE_TWINS
        "Add modules foundation/clock and foundation/device with one test file name"
@@ -96,6 +96,22 @@ elseif(IMCE_FIXTURE_UPWARD STREQUAL "MAP")
   cmake_language(DEFER DIRECTORY "${CMAKE_SOURCE_DIR}" CALL
     target_link_options imce_foundation_link PRIVATE
     "-Wl,-Map,imce_kernels.map")
+elseif(IMCE_FIXTURE_UPWARD STREQUAL "MAP_UPPER")
+  # Not upward: link maps written into kernels' build tree, as a separate
+  # or attached operand, one named like kernels' library. Not built (the
+  # last would overwrite the archive); configuration and the layering test.
+  cmake_language(DEFER DIRECTORY "${CMAKE_SOURCE_DIR}" CALL
+    target_link_options imce_foundation_link PRIVATE
+    "-Wl,-Map,${CMAKE_CURRENT_BINARY_DIR}/kernels/foundation.map"
+    "-Wl,-Map=${CMAKE_CURRENT_BINARY_DIR}/kernels/foundation_eq.map"
+    "-Wl,--Map,kernels/libimce_kernels.a")
+elseif(IMCE_FIXTURE_UPWARD STREQUAL "MAP_INPUT")
+  # Upward: the map option takes only its own operand; kernels' archive
+  # after it, relative and absolute, is still a link input.
+  cmake_language(DEFER DIRECTORY "${CMAKE_SOURCE_DIR}" CALL
+    target_link_options imce_foundation_link PRIVATE
+    "-Wl,-Map=foundation.map,kernels/libimce_kernels.a"
+    "-Wl,-Map,foundation.map,${CMAKE_CURRENT_BINARY_DIR}/kernels/libimce_kernels.a")
 elseif(NOT IMCE_FIXTURE_UPWARD STREQUAL "")
   message(FATAL_ERROR "IMCE_FIXTURE_UPWARD: ${IMCE_FIXTURE_UPWARD}")
 endif()

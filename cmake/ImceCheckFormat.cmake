@@ -47,7 +47,11 @@ execute_process(
   ERROR_VARIABLE _output
 )
 if(NOT _rc EQUAL 0)
-  message(FATAL_ERROR "ImceCheckFormat: files are not formatted:\n${_output}")
+  # The tool's output is printed as it is: FATAL_ERROR re-wraps long lines,
+  # which would split "<file>:<line>:<column>: error" on a long path.
+  message("ImceCheckFormat: files are not formatted:\n${_output}")
+  message(FATAL_ERROR "ImceCheckFormat: clang-format exited with ${_rc}; "
+                      "its diagnostics are above")
 endif()
 list(LENGTH FILES _count)
 message(STATUS "ImceCheckFormat: ${_count} files formatted")
