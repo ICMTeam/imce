@@ -220,6 +220,17 @@ elseif(IMCE_FIXTURE_UPWARD STREQUAL "VANISHED_INCLUDE")
   # An include directory a build step could make as a link and remove.
   target_include_directories(imce_foundation PRIVATE
     "${CMAKE_BINARY_DIR}/../vanished/inc")
+elseif(IMCE_FIXTURE_UPWARD STREQUAL "RPATH_UPWARD")
+  # kernels' build directory on the run path of foundation's consumers.
+  target_link_libraries(imce_foundation INTERFACE
+    "-Wl,-rpath,${CMAKE_CURRENT_BINARY_DIR}/kernels")
+elseif(IMCE_FIXTURE_UPWARD STREQUAL "ORIGIN_UPWARD")
+  # The same through $ORIGIN, relative to the probes in the build root.
+  target_link_libraries(imce_foundation INTERFACE
+    [=[-Wl,-rpath,\$$ORIGIN/kernels]=])
+elseif(IMCE_FIXTURE_UPWARD STREQUAL "MISSING_LIBRARY")
+  # A library outside the project that is not there when the check runs.
+  target_link_libraries(imce_foundation INTERFACE "/nonexistent/libk.a")
 elseif(IMCE_FIXTURE_UPWARD STREQUAL "UNREADABLE_DIRECTORY")
   # shim/h can be searched but not listed; shim/h/k -> kernels' headers.
   execute_process(COMMAND chmod u+rwx "${CMAKE_BINARY_DIR}/shim/h" ERROR_QUIET)

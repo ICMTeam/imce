@@ -202,6 +202,9 @@ set(_regex_GLOB_LIBRARY "the libraries argument of imce_foundation_link '[^']*ke
 set(_regex_BACKQUOTE_LIBRARY "argument of imce_foundation_link '[^']*`pwd`[^']*' holds '.' or '`'")
 set(_regex_SYSROOT "Layer foundation: imce_foundation_link links with the sysroot [^,]*sysroot, which is not supported")
 set(_regex_VANISHED_INCLUDE "Layer foundation: imce_foundation compiles with [^ ]*vanished/inc, which does not exist when the check runs")
+set(_regex_RPATH_UPWARD "Layer foundation: imce_foundation_link has the raw argument '-Wl,-rpath,[^']*/kernels'")
+set(_regex_ORIGIN_UPWARD "Layer foundation: imce_foundation_link has the raw argument '-Wl,-rpath,[$]+ORIGIN/kernels'")
+set(_regex_MISSING_LIBRARY "Layer foundation: imce_foundation_link has the raw argument '/nonexistent/libk\\.a'")
 set(_regex_NOTFOUND_CLOSURE "${_upward} \\(imce_foundation_link depends on it\\)")
 set(_regex_NOTFOUND_LINK
     "${_upward} \\(imce_foundation compiles with [^,]*shim, whose link [^ ]*shim/k-NOTFOUND leads there\\)")
@@ -233,7 +236,8 @@ foreach(_form IN ITEMS CONSUMER_STATIC_LIBRARY CONSUMER_SHARED_LIBRARY
                        BRACKET_ARGUMENT NOTFOUND_CLOSURE NOTFOUND_LINK
                        BACKSLASH_LINK BACKSLASH_LIBRARY UNREADABLE_DIRECTORY
                        GLOB_SYSTEM_INCLUDE GLOB_LIBRARY BACKQUOTE_LIBRARY
-                       SYSROOT VANISHED_INCLUDE)
+                       SYSROOT VANISHED_INCLUDE RPATH_UPWARD ORIGIN_UPWARD
+                       MISSING_LIBRARY)
   string(TOLOWER "${_form}" _name)
   string(REPLACE "_" "-" _dir "${_name}")
   imce_add_expect_test(NAME "imce.build.layering.fixture_fails.${_name}"
