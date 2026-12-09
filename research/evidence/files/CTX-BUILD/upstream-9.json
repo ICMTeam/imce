@@ -1,0 +1,62 @@
+{
+  "commit": "8a7dcbad3a97267cce59810aff24de800a3497a7",
+  "entries": [
+    {
+      "path": "LICENSE",
+      "upstream_sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+      "vendored_sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+    },
+    {
+      "path": "VERSION",
+      "upstream_sha256": "e9dd8507f4bf0c6f42458e41aea833ad0bd3f6127272335eee9bf4d58541ed67",
+      "vendored_sha256": "e9dd8507f4bf0c6f42458e41aea833ad0bd3f6127272335eee9bf4d58541ed67"
+    },
+    {
+      "path": "modules/ASCCMake.cmake",
+      "upstream_sha256": "b8bdeaeccaeb46c7ec445e54f45aad7da2ba6c740a8504b905ef627fdaabd862",
+      "vendored_sha256": "b8bdeaeccaeb46c7ec445e54f45aad7da2ba6c740a8504b905ef627fdaabd862"
+    },
+    {
+      "path": "modules/ASCCompilerWarnings.cmake",
+      "upstream_sha256": "2a3502f7722b0157215cb5c335b05d7be1cb49638df5326abe9628c0ded64bf6",
+      "vendored_sha256": "2a3502f7722b0157215cb5c335b05d7be1cb49638df5326abe9628c0ded64bf6"
+    },
+    {
+      "path": "modules/ASCInstallPackage.cmake",
+      "upstream_sha256": "22145079bb87d885ecd98eb6b57d8911ecea866f33fcfa38246cacda5cbc525e",
+      "vendored_sha256": "22145079bb87d885ecd98eb6b57d8911ecea866f33fcfa38246cacda5cbc525e"
+    },
+    {
+      "path": "modules/ASCProjectOptions.cmake",
+      "upstream_sha256": "4427f08d7af9e4efb1507bacc95f69778dca66de96cb7850267011b836854a4a",
+      "vendored_sha256": "4427f08d7af9e4efb1507bacc95f69778dca66de96cb7850267011b836854a4a"
+    },
+    {
+      "path": "modules/ASCSanitizers.cmake",
+      "upstream_sha256": "ab7c75db32655d08f6f1b0e688fd61b7805a087542c8e67a28eaac0a92dfc257",
+      "vendored_sha256": "ab7c75db32655d08f6f1b0e688fd61b7805a087542c8e67a28eaac0a92dfc257"
+    },
+    {
+      "path": "modules/ASCTargetDefaults.cmake",
+      "upstream_sha256": "09dbe4820c4c8b622407abb66ff45a9465d6504419f62b06fa227a43b97aa666",
+      "vendored_sha256": "09dbe4820c4c8b622407abb66ff45a9465d6504419f62b06fa227a43b97aa666"
+    },
+    {
+      "path": "modules/ASCTesting.cmake",
+      "upstream_sha256": "2210dfe6ded58ff0a2f7fe18cd928745e65435f50f943374a5fc57564dadd6db",
+      "vendored_sha256": "2210dfe6ded58ff0a2f7fe18cd928745e65435f50f943374a5fc57564dadd6db"
+    },
+    {
+      "path": "modules/internal/ASCArgumentValidation.cmake",
+      "upstream_sha256": "45fd6644705ee2d1231131165f2dc8459d377cb68eb2d90dc737b882e4b7b2e5",
+      "vendored_sha256": "45fd6644705ee2d1231131165f2dc8459d377cb68eb2d90dc737b882e4b7b2e5"
+    },
+    {
+      "path": "modules/internal/ASCCompilerSupport.cmake",
+      "upstream_sha256": "e6b61dfeb21871fc2ac588206455e2bf378f4c16a4289107e082b6f7ce6b5e3a",
+      "vendored_sha256": "e6b61dfeb21871fc2ac588206455e2bf378f4c16a4289107e082b6f7ce6b5e3a"
+    }
+  ],
+  "extra": [],
+  "notice": true
+}

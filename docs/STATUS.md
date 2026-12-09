@@ -28,7 +28,7 @@ Updated 2026-12-09 · target IMCE v1.0 by 2027-03-07 (88 calendar days left)
 | Node | Gate | Days | Status | Title |
 |---|---|---|---|---|
 | CTX-OS | M0 | 1 | ✅ glued | Development operating system |
-| CTX-BUILD | M0 | 2 | 🔨 active | Build policy and layer skeleton |
+| CTX-BUILD | M0 | 2 | 🔍 review | Build policy and layer skeleton |
 | CTX-ARCH-TESTS | M0 | 1 | · planned | Architecture tests |
 | CTX-CONTRACTS | M0 | 2 | · planned | Contracts v0 and ADR 0005 |
 | CTX-EXEC-MODEL | M0 | 2 | · planned | Decide the hybrid execution model (ADR 0012) |
@@ -105,6 +105,13 @@ CTX-BUILD → CTX-EXEC-MODEL → CTX-DEPS → CTX-F-CORE → CTX-F-RUNTIME → C
 
 | Time | Event | Node | Note |
 |---|---|---|---|
+| 2026-12-09T07:47:01+00:00 | status:review | CTX-BUILD |  |
+| 2026-12-09T07:46:51+00:00 | evidence:pass |  | EVD-BUILD-A1-GCC-9 test by codex |
+| 2026-12-09T07:46:26+00:00 | evidence:pass |  | EVD-BUILD-A1-CLANG-9 test by codex |
+| 2026-12-09T07:45:57+00:00 | evidence:pass |  | EVD-BUILD-CI-9 test by ci |
+| 2026-12-09T07:45:49+00:00 | evidence:pass |  | EVD-BUILD-CMAKE325-9 test by codex |
+| 2026-12-09T07:45:12+00:00 | evidence:pass |  | EVD-BUILD-WERROR-CONTROL-9 test by codex |
+| 2026-12-09T07:45:07+00:00 | evidence:pass |  | EVD-BUILD-NOTICE-9 reference by codex |
 | 2026-12-09T07:39:28+00:00 | status:active | CTX-BUILD |  |
 | 2026-12-09T07:38:52+00:00 | evidence:fail |  | EVD-BUILD-REVIEW-8 review by codex |
 | 2026-12-09T07:30:36+00:00 | status:review | CTX-BUILD |  |
@@ -113,10 +120,3 @@ CTX-BUILD → CTX-EXEC-MODEL → CTX-DEPS → CTX-F-CORE → CTX-F-RUNTIME → C
 | 2026-12-09T07:29:40+00:00 | evidence:pass |  | EVD-BUILD-CI-8 test by ci |
 | 2026-12-09T07:28:57+00:00 | evidence:pass |  | EVD-BUILD-WERROR-CONTROL-8 test by codex |
 | 2026-12-09T07:28:51+00:00 | evidence:pass |  | EVD-BUILD-NOTICE-8 reference by codex |
-| 2026-12-09T07:25:12+00:00 | status:active | CTX-BUILD |  |
-| 2026-12-09T07:24:36+00:00 | evidence:fail |  | EVD-BUILD-REVIEW-7 review by codex |
-| 2026-12-09T07:16:38+00:00 | status:review | CTX-BUILD |  |
-| 2026-12-09T07:16:26+00:00 | evidence:pass |  | EVD-BUILD-A1-GCC-7 test by codex |
-| 2026-12-09T07:16:06+00:00 | evidence:pass |  | EVD-BUILD-A1-CLANG-7 test by codex |
-| 2026-12-09T07:15:57+00:00 | evidence:pass |  | EVD-BUILD-CI-7 test by ci |
-| 2026-12-09T07:15:12+00:00 | evidence:pass |  | EVD-BUILD-WERROR-CONTROL-7 test by codex |
