@@ -671,6 +671,10 @@ foreach(_name IN LISTS _all_targets)
                  OUTPUT_VARIABLE _absolute)
       set("_owner_of_${_path}" "${_name}")
       set("_owner_of_${_absolute}" "${_name}")
+      # And of its real path, so a source naming it through a symbolic link
+      # is matched too.
+      _imce_real_path("${_absolute}" _real_artifact)
+      set("_real_owner_of_${_real_artifact}" "${_name}")
       # Directory of each artifact (real path), and the targets it holds.
       get_filename_component(_artifact_dir "${_absolute}" DIRECTORY)
       _imce_real_path("${_artifact_dir}" _artifact_dir)
@@ -774,6 +778,25 @@ foreach(_layer IN LISTS IMCE_CHECK_LAYERS)
         if(NOT _owner STREQUAL "")
           list(APPEND _problems
             "Layer ${_layer} links upward to imce_${_owner} (${_target} has the source ${_source})")
+        endif()
+        # A source that is another target's artifact (an object file named
+        # as a source) creates no target dependency: like a link library,
+        # its owner must be in this layer's closure or of a lower layer.
+        cmake_path(NORMAL_PATH _source OUTPUT_VARIABLE _normal_source)
+        _imce_real_path("${_normal_source}" _real_source)
+        set(_producer "")
+        if(DEFINED "_owner_of_${_normal_source}")
+          set(_producer "${_owner_of_${_normal_source}}")
+        elseif(DEFINED "_real_owner_of_${_real_source}")
+          set(_producer "${_real_owner_of_${_real_source}}")
+        endif()
+        if(NOT _producer STREQUAL "")
+          _imce_target_rank("${_producer}" _producer_rank)
+          if(NOT _producer IN_LIST "_closure_${_layer}"
+             AND (_producer_rank STREQUAL "" OR _producer_rank GREATER _rank))
+            list(APPEND _problems
+              "Layer ${_layer}: ${_target} has the source ${_source}, the artifact of ${_producer}, which is outside the layer's closure and lower layers")
+          endif()
         endif()
       endforeach()
     endif()

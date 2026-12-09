@@ -246,6 +246,17 @@ elseif(IMCE_FIXTURE_UPWARD STREQUAL "PROBE_DEPENDENCY")
   endfunction()
   cmake_language(DEFER DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
                  CALL _fixture_probe_dependency)
+elseif(IMCE_FIXTURE_UPWARD STREQUAL "OBJECT_SOURCE")
+  # Foundation compiles kernels code by naming a helper's object file as a
+  # plain source: no target dependency is recorded.
+  add_library(fixture_kobj OBJECT EXCLUDE_FROM_ALL
+    "${CMAKE_CURRENT_SOURCE_DIR}/kernels/src/kernels.cc")
+  target_include_directories(fixture_kobj PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/kernels/include")
+  set(_object "${CMAKE_CURRENT_BINARY_DIR}/CMakeFiles/fixture_kobj.dir/kernels/src/kernels.cc.o")
+  set_source_files_properties("${_object}" PROPERTIES
+    GENERATED TRUE EXTERNAL_OBJECT TRUE)
+  target_sources(imce_foundation PRIVATE "${_object}")
 elseif(IMCE_FIXTURE_UPWARD STREQUAL "SHARED_OUTPUT_DIRECTORY")
   # Not upward: one library directory for every layer, a shared helper per
   # layer linked only by its own layer; CMake puts lib/ on the run path.
