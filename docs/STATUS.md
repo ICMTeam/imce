@@ -6,17 +6,17 @@ Updated 2026-12-09 · target IMCE v1.0 by 2027-03-07 (88 calendar days left)
 
 | Measure | Value |
 |---|---|
-| Work glued | 0 of 114.5 node-days (0 %) |
-| Nodes glued | 0 of 60 |
-| Remaining critical path | 47.5 node-days |
-| Remaining work over 3 parallel lanes | 38.2 days |
-| Forecast | on track (47.5 of 88 days, node-day estimates) |
+| Work glued | 1 of 114.5 node-days (1 %) |
+| Nodes glued | 1 of 60 |
+| Remaining critical path | 46.5 node-days |
+| Remaining work over 3 parallel lanes | 37.8 days |
+| Forecast | on track (46.5 of 88 days, node-day estimates) |
 
 ## Gates
 
 | Gate | Date | Cover | Nodes glued | Passed |
 |---|---|---|---|---|
-| M0 Foundation, contracts and trusted workflow | 2026-12-20 | COV-M0 | 0/15 | no |
+| M0 Foundation, contracts and trusted workflow | 2026-12-20 | COV-M0 | 1/15 | no |
 | M1 Intelligent ODE solve (family A) | 2027-01-10 | COV-M1 | 0/14 | no |
 | M2 Multiscale elliptic (family B), PC1 web and assistant | 2027-01-31 | COV-M2 | 0/10 | no |
 | M3 Space-time reaction-diffusion (family C), device path, PC2 | 2027-02-14 | COV-M3 | 0/9 | no |
@@ -27,7 +27,7 @@ Updated 2026-12-09 · target IMCE v1.0 by 2027-03-07 (88 calendar days left)
 
 | Node | Gate | Days | Status | Title |
 |---|---|---|---|---|
-| CTX-OS | M0 | 1 | 🔍 review | Development operating system |
+| CTX-OS | M0 | 1 | ✅ glued | Development operating system |
 | CTX-BUILD | M0 | 2 | · planned | Build policy and layer skeleton |
 | CTX-ARCH-TESTS | M0 | 1 | · planned | Architecture tests |
 | CTX-CONTRACTS | M0 | 2 | · planned | Contracts v0 and ADR 0005 |
@@ -90,16 +90,26 @@ Updated 2026-12-09 · target IMCE v1.0 by 2027-03-07 (88 calendar days left)
 
 ## Critical path
 
-CTX-OS → CTX-BUILD → CTX-EXEC-MODEL → CTX-DEPS → CTX-F-CORE → CTX-F-RUNTIME → CTX-F-ARRAY → CTX-F-LINALG → CTX-K-ALGEBRA → CTX-K-TIME-ODE → CTX-S-ODE → CTX-E-SELECT-ODE → CTX-E-RUN → CTX-E-RECORD → CTX-APP-CLI → CTX-GATE-M1 → CTX-WEB-ODE → CTX-GATE-M2 → CTX-WEB-ELLIPTIC → CTX-GATE-M3 → CTX-WEB-SPACETIME → CTX-GATE-M4 → CTX-H1-HELDOUT → CTX-H3-DOCS → CTX-H2-AUDIT → CTX-H4-RELEASE
+CTX-BUILD → CTX-EXEC-MODEL → CTX-DEPS → CTX-F-CORE → CTX-F-RUNTIME → CTX-F-ARRAY → CTX-F-LINALG → CTX-K-ALGEBRA → CTX-K-TIME-ODE → CTX-S-ODE → CTX-E-SELECT-ODE → CTX-E-RUN → CTX-E-RECORD → CTX-APP-CLI → CTX-GATE-M1 → CTX-WEB-ODE → CTX-GATE-M2 → CTX-WEB-ELLIPTIC → CTX-GATE-M3 → CTX-WEB-SPACETIME → CTX-GATE-M4 → CTX-H1-HELDOUT → CTX-H3-DOCS → CTX-H2-AUDIT → CTX-H4-RELEASE
 
 ## Next
 
-- resume CTX-OS (M0): Development operating system
+- start CTX-BUILD (M0): Build policy and layer skeleton
+- start CTX-PORTMAP (M0): Port map and provenance
+- start CTX-REF-A (M0): Independent references for family A
+- start CTX-CONTRACTS (M0): Contracts v0 and ADR 0005
+- start CTX-REF-B (M2): Independent references for family B
+- start CTX-REF-D (M4): Independent references for D1 and D2
 
 ## Recent events
 
 | Time | Event | Node | Note |
 |---|---|---|---|
+| 2026-12-09T02:18:33+00:00 | glue | CTX-OS | 5d3fe42c36009bd5bbdc4d6f7aa02f5f25f46d3fc7545635c890c26750b1316c |
+| 2026-12-09T02:18:32+00:00 | claim:seal | CTX-OS | CLM-OS-VALID |
+| 2026-12-09T02:18:32+00:00 | claim:seal | CTX-OS | CLM-OS-REFUSALS |
+| 2026-12-09T02:18:32+00:00 | claim:seal | CTX-OS | CLM-OS-CI |
+| 2026-12-09T02:18:31+00:00 | evidence:pass |  | EVD-OS-REVIEW-43 review by claude-reviewer |
 | 2026-12-09T02:16:43+00:00 | status:review | CTX-OS |  |
 | 2026-12-09T02:16:43+00:00 | evidence:pass |  | EVD-OS-CI-2 test by ci |
 | 2026-12-09T02:16:27+00:00 | evidence:pass |  | EVD-OS-TESTS-45 test by codex |
@@ -110,8 +120,3 @@ CTX-OS → CTX-BUILD → CTX-EXEC-MODEL → CTX-DEPS → CTX-F-CORE → CTX-F-RU
 | 2026-12-09T02:14:16+00:00 | evidence:fail |  | EVD-OS-REVIEW-42 review by codex |
 | 2026-12-09T02:10:04+00:00 | evidence:pass |  | EVD-OS-CI-1 test by ci |
 | 2026-12-09T00:15:57+00:00 | followup | CTX-OS | Accepted in round 41 with a bounded follow-up: an interrupted ctx/gate-* or ctx/ |
-| 2026-12-09T00:15:50+00:00 | status:review | CTX-OS |  |
-| 2026-12-09T00:15:39+00:00 | claim:seal | CTX-OS | CLM-OS-REFUSALS |
-| 2026-12-09T00:15:39+00:00 | claim:seal | CTX-OS | CLM-OS-VALID |
-| 2026-12-09T00:15:35+00:00 | evidence:pass |  | EVD-OS-REVIEW-41 review by codex |
-| 2026-12-09T00:03:58+00:00 | evidence:pass |  | EVD-OS-TESTS-43 test by claude |
