@@ -8,9 +8,11 @@ statement: 'The targets imce_foundation, imce_kernels, imce_solvers and imce_eng
   and object consumer probes and every helper target their dependencies reach, and
   fails on a dependency on a target of a higher layer (its consumer probes included),
   an include directory or source file in a higher layer''s directories, a source file
-  that is the artifact (such as an object file) of a target outside the layer''s closure
-  and lower layers, an include directory from which symbolic links lead into them,
-  a link library that is a higher layer''s artifact, a run-path directory (-rpath,
+  that is the output of a target outside the layer''s closure and lower layers (an
+  artifact the codemodel lists, or a file in the target''s object directory CMakeFiles/<target>.dir),
+  a source the target links but does not compile (an object file or library by name)
+  that no target produces, an include directory from which symbolic links lead into
+  them, a link library that is a higher layer''s artifact, a run-path directory (-rpath,
   -rpath-link, $ORIGIN resolved against the target''s artifact) inside a higher layer''s
   directories, or inside the project without an artifact of the layer''s closure or
   a lower layer, any raw compile, link or archive argument outside a flag allowlist
@@ -42,11 +44,11 @@ inputs:
 - engine
 - research/interfaces/build.json
 evidence:
-- EVD-BUILD-A1-GCC-23
-- EVD-BUILD-A1-CLANG-23
-- EVD-BUILD-RELEASE-GCC-23
-- EVD-BUILD-RELEASE-CLANG-23
-- EVD-BUILD-CMAKE325-23
+- EVD-BUILD-A1-GCC-24
+- EVD-BUILD-A1-CLANG-24
+- EVD-BUILD-RELEASE-GCC-24
+- EVD-BUILD-RELEASE-CLANG-24
+- EVD-BUILD-CMAKE325-24
 - EVD-BUILD-REVIEW-1
 - EVD-BUILD-REVIEW-2
 - EVD-BUILD-REVIEW-3
@@ -68,3 +70,4 @@ evidence:
 - EVD-BUILD-REVIEW-19
 - EVD-BUILD-REVIEW-20
 - EVD-BUILD-REVIEW-21
+- EVD-BUILD-REVIEW-22

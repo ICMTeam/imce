@@ -336,3 +336,12 @@
 {"commit": "a4dfff81ee7a0734306c9f7084ba5426e5357797", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-RELEASE-CLANG-23 test by claude", "time": "2026-12-09T12:52:00+00:00"}
 {"commit": "a4dfff81ee7a0734306c9f7084ba5426e5357797", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-CMAKE325-23 test by claude", "time": "2026-12-09T12:54:57+00:00"}
 {"commit": "a4dfff81ee7a0734306c9f7084ba5426e5357797", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-WERROR-CONTROL-23 test by claude", "time": "2026-12-09T12:55:07+00:00"}
+{"commit": "a29a675229bf14839d67a7c5ab0002ed94410c06", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-CI-23 test by ci", "time": "2026-12-09T13:00:07+00:00"}
+{"commit": "a29a675229bf14839d67a7c5ab0002ed94410c06", "context": null, "event": "evidence:fail", "note": "EVD-BUILD-REVIEW-22 review by claude-reviewer", "time": "2026-12-09T13:03:04+00:00"}
+{"commit": "a29a675229bf14839d67a7c5ab0002ed94410c06", "context": "CTX-BUILD", "event": "scope-note", "note": "Reviews 21 and 22 returned the node twice on object files named as sources (OBJECT, then STATIC helper). Closed as a class, fail-closed: a source in a target's object directory counts as that target's output, and a linked-but-not-compiled source (object or library suffix) no target produces is refused.", "time": "2026-12-09T13:06:54+00:00"}
+{"commit": "a29a675229bf14839d67a7c5ab0002ed94410c06", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-A1-GCC-24 test by claude", "time": "2026-12-09T13:09:38+00:00"}
+{"commit": "a29a675229bf14839d67a7c5ab0002ed94410c06", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-A1-CLANG-24 test by claude", "time": "2026-12-09T13:11:51+00:00"}
+{"commit": "a29a675229bf14839d67a7c5ab0002ed94410c06", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-RELEASE-GCC-24 test by claude", "time": "2026-12-09T13:14:38+00:00"}
+{"commit": "a29a675229bf14839d67a7c5ab0002ed94410c06", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-RELEASE-CLANG-24 test by claude", "time": "2026-12-09T13:16:39+00:00"}
+{"commit": "a29a675229bf14839d67a7c5ab0002ed94410c06", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-CMAKE325-24 test by claude", "time": "2026-12-09T13:18:59+00:00"}
+{"commit": "a29a675229bf14839d67a7c5ab0002ed94410c06", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-WERROR-CONTROL-24 test by claude", "time": "2026-12-09T13:19:07+00:00"}

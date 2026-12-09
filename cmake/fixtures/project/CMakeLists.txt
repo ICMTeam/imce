@@ -257,6 +257,28 @@ elseif(IMCE_FIXTURE_UPWARD STREQUAL "OBJECT_SOURCE")
   set_source_files_properties("${_object}" PROPERTIES
     GENERATED TRUE EXTERNAL_OBJECT TRUE)
   target_sources(imce_foundation PRIVATE "${_object}")
+elseif(IMCE_FIXTURE_UPWARD STREQUAL "STATIC_OBJECT_SOURCE")
+  # As OBJECT_SOURCE, with a static helper: its object files are no
+  # artifact in the codemodel, but lie in its object directory.
+  add_library(fixture_kstatic STATIC EXCLUDE_FROM_ALL
+    "${CMAKE_CURRENT_SOURCE_DIR}/kernels/src/kernels.cc")
+  target_include_directories(fixture_kstatic PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/kernels/include")
+  set(_object "${CMAKE_CURRENT_BINARY_DIR}/CMakeFiles/fixture_kstatic.dir/kernels/src/kernels.cc.o")
+  set_source_files_properties("${_object}" PROPERTIES
+    GENERATED TRUE EXTERNAL_OBJECT TRUE)
+  target_sources(imce_foundation PRIVATE "${_object}")
+elseif(IMCE_FIXTURE_UPWARD STREQUAL "LOOSE_OBJECT_SOURCE")
+  # An object file no target produces (here one a custom command writes),
+  # named as a source: refused.
+  set(_object "${CMAKE_CURRENT_BINARY_DIR}/loose/kernels.o")
+  add_custom_command(OUTPUT "${_object}"
+    COMMAND "${CMAKE_CXX_COMPILER}" -c
+            "${CMAKE_CURRENT_SOURCE_DIR}/kernels/src/kernels.cc"
+            "-I${CMAKE_CURRENT_SOURCE_DIR}/kernels/include" -o "${_object}")
+  set_source_files_properties("${_object}" PROPERTIES
+    GENERATED TRUE EXTERNAL_OBJECT TRUE)
+  target_sources(imce_foundation PRIVATE "${_object}")
 elseif(IMCE_FIXTURE_UPWARD STREQUAL "SHARED_OUTPUT_DIRECTORY")
   # Not upward: one library directory for every layer, a shared helper per
   # layer linked only by its own layer; CMake puts lib/ on the run path.

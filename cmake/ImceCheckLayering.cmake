@@ -789,13 +789,36 @@ foreach(_layer IN LISTS IMCE_CHECK_LAYERS)
           set(_producer "${_owner_of_${_normal_source}}")
         elseif(DEFINED "_real_owner_of_${_real_source}")
           set(_producer "${_real_owner_of_${_real_source}}")
+        else()
+          # A file in a target's object directory (CMakeFiles/<t>.dir) is
+          # that target's output, whatever its kind: the codemodel lists
+          # object files as artifacts only for OBJECT libraries.
+          foreach(_spelling IN ITEMS "${_normal_source}" "${_real_source}")
+            if(_producer STREQUAL ""
+               AND _spelling MATCHES "/CMakeFiles/([^/]+)\\.dir/"
+               AND CMAKE_MATCH_1 IN_LIST _all_targets)
+              set(_producer "${CMAKE_MATCH_1}")
+            endif()
+          endforeach()
+        endif()
+        # A source the target does not compile but links (an object file or
+        # library named as a source) must be the output of a target this
+        # layer may use; one no target produces is refused.
+        string(JSON _group ERROR_VARIABLE _not_compiled
+               GET "${_t}" sources ${_i} compileGroupIndex)
+        set(_linked_suffix "\\.(o|obj|a|lib|so|dylib)(\\.[0-9]+)*$")
+        if(_producer STREQUAL "" AND _not_compiled
+           AND (_normal_source MATCHES "${_linked_suffix}"
+                OR _real_source MATCHES "${_linked_suffix}"))
+          list(APPEND _problems
+            "Layer ${_layer}: ${_target} has the source ${_source}, an object file or library no target produces")
         endif()
         if(NOT _producer STREQUAL "")
           _imce_target_rank("${_producer}" _producer_rank)
           if(NOT _producer IN_LIST "_closure_${_layer}"
              AND (_producer_rank STREQUAL "" OR _producer_rank GREATER _rank))
             list(APPEND _problems
-              "Layer ${_layer}: ${_target} has the source ${_source}, the artifact of ${_producer}, which is outside the layer's closure and lower layers")
+              "Layer ${_layer}: ${_target} has the source ${_source}, the output of ${_producer}, which is outside the layer's closure and lower layers")
           endif()
         endif()
       endforeach()

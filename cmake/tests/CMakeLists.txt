@@ -206,7 +206,9 @@ set(_regex_RPATH_UPWARD "Layer foundation: imce_foundation_link has the raw argu
 set(_regex_ORIGIN_UPWARD "Layer foundation: imce_foundation_link has the raw argument '-Wl,-rpath,[$]+ORIGIN/kernels'")
 set(_regex_MISSING_LIBRARY "Layer foundation: imce_foundation_link has the raw argument '/nonexistent/libk\\.a'")
 set(_regex_PROBE_DEPENDENCY "Layer foundation links upward to imce_kernels_object_consumer")
-set(_regex_OBJECT_SOURCE "Layer foundation: imce_foundation has the source [^\n]*fixture_kobj\\.dir[^\n]*, the artifact of fixture_kobj")
+set(_regex_OBJECT_SOURCE "Layer foundation: imce_foundation has the source [^\n]*fixture_kobj\\.dir[^\n]*, the output of fixture_kobj")
+set(_regex_STATIC_OBJECT_SOURCE "Layer foundation: imce_foundation has the source [^\n]*fixture_kstatic\\.dir[^\n]*, the output of fixture_kstatic")
+set(_regex_LOOSE_OBJECT_SOURCE "Layer foundation: imce_foundation has the source [^\n]*loose/kernels\\.o, an object file or library no target produces")
 set(_regex_NOTFOUND_CLOSURE "${_upward} \\(imce_foundation_link depends on it\\)")
 set(_regex_NOTFOUND_LINK
     "${_upward} \\(imce_foundation compiles with [^,]*shim, whose link [^ ]*shim/k-NOTFOUND leads there\\)")
@@ -239,7 +241,8 @@ foreach(_form IN ITEMS CONSUMER_STATIC_LIBRARY CONSUMER_SHARED_LIBRARY
                        BACKSLASH_LINK BACKSLASH_LIBRARY UNREADABLE_DIRECTORY
                        GLOB_SYSTEM_INCLUDE GLOB_LIBRARY BACKQUOTE_LIBRARY
                        SYSROOT VANISHED_INCLUDE RPATH_UPWARD ORIGIN_UPWARD
-                       MISSING_LIBRARY PROBE_DEPENDENCY OBJECT_SOURCE)
+                       MISSING_LIBRARY PROBE_DEPENDENCY OBJECT_SOURCE
+                       STATIC_OBJECT_SOURCE LOOSE_OBJECT_SOURCE)
   string(TOLOWER "${_form}" _name)
   string(REPLACE "_" "-" _dir "${_name}")
   imce_add_expect_test(NAME "imce.build.layering.fixture_fails.${_name}"
