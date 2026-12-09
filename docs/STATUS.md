@@ -28,7 +28,7 @@ Updated 2026-12-09 · target IMCE v1.0 by 2027-03-07 (88 calendar days left)
 | Node | Gate | Days | Status | Title |
 |---|---|---|---|---|
 | CTX-OS | M0 | 1 | ✅ glued | Development operating system |
-| CTX-BUILD | M0 | 2 | · planned | Build policy and layer skeleton |
+| CTX-BUILD | M0 | 2 | 🔨 active | Build policy and layer skeleton |
 | CTX-ARCH-TESTS | M0 | 1 | · planned | Architecture tests |
 | CTX-CONTRACTS | M0 | 2 | · planned | Contracts v0 and ADR 0005 |
 | CTX-EXEC-MODEL | M0 | 2 | · planned | Decide the hybrid execution model (ADR 0012) |
@@ -94,7 +94,7 @@ CTX-BUILD → CTX-EXEC-MODEL → CTX-DEPS → CTX-F-CORE → CTX-F-RUNTIME → C
 
 ## Next
 
-- start CTX-BUILD (M0): Build policy and layer skeleton
+- resume CTX-BUILD (M0): Build policy and layer skeleton
 - start CTX-PORTMAP (M0): Port map and provenance
 - start CTX-REF-A (M0): Independent references for family A
 - start CTX-CONTRACTS (M0): Contracts v0 and ADR 0005
@@ -105,18 +105,18 @@ CTX-BUILD → CTX-EXEC-MODEL → CTX-DEPS → CTX-F-CORE → CTX-F-RUNTIME → C
 
 | Time | Event | Node | Note |
 |---|---|---|---|
-| 2026-12-09T02:30:26+00:00 | glue | CTX-OS | 7a8dc71bf52fcfde95f198fdb2c8a51267fefb9c57f67dcdad3d1e7ae61c5d61 |
-| 2026-12-09T02:30:26+00:00 | claim:seal | CTX-OS | CLM-OS-VALID |
-| 2026-12-09T02:30:25+00:00 | claim:seal | CTX-OS | CLM-OS-REFUSALS |
-| 2026-12-09T02:30:25+00:00 | claim:seal | CTX-OS | CLM-OS-CI |
-| 2026-12-09T02:30:24+00:00 | evidence:pass |  | EVD-OS-REVIEW-45 review by claude-reviewer |
-| 2026-12-09T02:28:50+00:00 | status:review | CTX-OS |  |
-| 2026-12-09T02:28:50+00:00 | evidence:pass |  | EVD-OS-CI-4 test by ci |
-| 2026-12-09T02:28:15+00:00 | evidence:pass |  | EVD-OS-TESTS-49 test by codex |
-| 2026-12-09T02:28:05+00:00 | evidence:pass |  | EVD-OS-VALIDATE-46 test by codex |
-| 2026-12-09T02:27:44+00:00 | checked-resume | CTX-OS | The documented branch-only run-log diff returned CTX-OS both at HEAD and at orig |
-| 2026-12-09T02:26:31+00:00 | evidence:fail |  | EVD-OS-TESTS-48 test by codex |
-| 2026-12-09T02:26:21+00:00 | rework | CTX-OS | Review 44: share the dated repair reservation owner lookup between resuming and  |
-| 2026-12-09T02:26:20+00:00 | status:active | CTX-OS |  |
-| 2026-12-09T02:26:20+00:00 | evidence:fail |  | EVD-OS-REVIEW-44 review by claude-reviewer |
-| 2026-12-09T02:24:23+00:00 | status:review | CTX-OS |  |
+| 2026-12-09T06:52:20+00:00 | review-return | CTX-BUILD | Codex returned CTX-BUILD six times (EVD-BUILD-REVIEW-1..6). Rounds 1-5 fixed; ro |
+| 2026-12-09T06:52:19+00:00 | evidence:fail |  | EVD-BUILD-REVIEW-6 review by codex |
+| 2026-12-09T06:42:11+00:00 | evidence:pass |  | EVD-BUILD-A1-CLANG-6 test by claude |
+| 2026-12-09T06:41:34+00:00 | evidence:pass |  | EVD-BUILD-A1-GCC-6 test by claude |
+| 2026-12-09T06:38:12+00:00 | evidence:fail |  | EVD-BUILD-REVIEW-5 review by codex |
+| 2026-12-09T06:27:47+00:00 | evidence:pass |  | EVD-BUILD-A1-CLANG-5 test by claude |
+| 2026-12-09T06:27:19+00:00 | evidence:pass |  | EVD-BUILD-A1-GCC-5 test by claude |
+| 2026-12-09T06:23:42+00:00 | evidence:fail |  | EVD-BUILD-REVIEW-4 review by codex |
+| 2026-12-09T06:14:48+00:00 | evidence:pass |  | EVD-BUILD-A1-CLANG-4 test by claude |
+| 2026-12-09T06:14:14+00:00 | evidence:pass |  | EVD-BUILD-A1-GCC-4 test by claude |
+| 2026-12-09T06:06:44+00:00 | evidence:fail |  | EVD-BUILD-REVIEW-3 review by codex |
+| 2026-12-09T05:59:41+00:00 | evidence:pass |  | EVD-BUILD-A1-CLANG-3 test by claude |
+| 2026-12-09T05:59:13+00:00 | evidence:pass |  | EVD-BUILD-A1-GCC-3 test by claude |
+| 2026-12-09T05:55:35+00:00 | evidence:fail |  | EVD-BUILD-REVIEW-2 review by codex |
+| 2026-12-09T05:48:43+00:00 | withdrawn | CTX-BUILD | EVD-BUILD-PRESETS-GCC and EVD-BUILD-PRESETS-CLANG withdrawn before commit: their |

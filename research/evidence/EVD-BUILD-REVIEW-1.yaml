@@ -1,0 +1,46 @@
+kind: Evidence
+id: EVD-BUILD-REVIEW-1
+type: review
+by: codex
+verdict: fail
+commit: aaaf05063e016c62a711a3df11b3df67a5078fe8
+command: codex exec --sandbox read-only (review of CTX-BUILD working tree)
+recorded_at: '2026-12-09T05:42:36+00:00'
+sources:
+- path: research/evidence/files/CTX-BUILD/review-1.md
+  sha256: 0d1147aff664e4dec36110fbb9590705274a37c929163d4504581cc985dd618b
+tested_inputs:
+  CMakeLists.txt: 884ea7afa6874772d5f31da240cf1d56ef90de673d487ecae687a6c8949b0dfc
+  CMakePresets.json: 18cbf3f2c51e11b8145c1f19a037290275f0b9d5b7ac5b7c4c8cf873621d2ece
+  cmake: b90b13e707ee221c4055263d70410cc9ca7fec8e9e156432a16c933256028364
+  foundation: 843e0e20786b1868d2999a0281da721becf2aec144df846291f9ceb5f4331c6c
+  kernels: ac5a259db554ddfd813ed4e0583b45186231f855021dcd509522c68b1734e734
+  solvers: e8ff72d1ebbb83ae86f2303284e3e176463e075cb8e68cecc7a6fe20fb6ebb13
+  engine: 31845849d05bdccb7ffc49da6fc979ee65f6ffd35df024d05e3032258b5e1055
+  research/interfaces/build.json: 52bc4836e8bddec4e014ce3377f80ef71836bf1b3f6548f113cfbd16eef09a60
+  NOTICE: a72beddba3681f446431fd1277bb581130c2c1084441b78ec586ce33e230870b
+  .github/workflows/build.yml: 0cd436b89b788354204ba7c6d021ceac88126275b75dbefe405ba893cb2a0bfa
+tested_plain:
+  CMakeLists.txt: 884ea7afa6874772d5f31da240cf1d56ef90de673d487ecae687a6c8949b0dfc
+  CMakePresets.json: 18cbf3f2c51e11b8145c1f19a037290275f0b9d5b7ac5b7c4c8cf873621d2ece
+  cmake: b90b13e707ee221c4055263d70410cc9ca7fec8e9e156432a16c933256028364
+  foundation: 843e0e20786b1868d2999a0281da721becf2aec144df846291f9ceb5f4331c6c
+  kernels: ac5a259db554ddfd813ed4e0583b45186231f855021dcd509522c68b1734e734
+  solvers: e8ff72d1ebbb83ae86f2303284e3e176463e075cb8e68cecc7a6fe20fb6ebb13
+  engine: 31845849d05bdccb7ffc49da6fc979ee65f6ffd35df024d05e3032258b5e1055
+  research/interfaces/build.json: 52bc4836e8bddec4e014ce3377f80ef71836bf1b3f6548f113cfbd16eef09a60
+  NOTICE: a72beddba3681f446431fd1277bb581130c2c1084441b78ec586ce33e230870b
+  .github/workflows/build.yml: 0cd436b89b788354204ba7c6d021ceac88126275b75dbefe405ba893cb2a0bfa
+supports:
+- CLM-BUILD-PRESETS
+- CLM-BUILD-LAYERS
+- CLM-BUILD-CHECKS
+- CLM-BUILD-NOTICE
+claim_specs:
+  CLM-BUILD-PRESETS: a8b56edd72261c04b6a38c295f2b1997846c9b83ed349688339640a3e5ade785
+  CLM-BUILD-LAYERS: 118a746058e78062c52241783c6388f33728d4fb4c98e85a18fdc98048daba89
+  CLM-BUILD-CHECKS: ee723c7990465a487b18a8d6f156e9eec4ccf64d80d044d3c22f825cd303ca7b
+  CLM-BUILD-NOTICE: 9843888c4826867c877347dc9ab006f9d54ea42640fb2ab18aceac4a70a4b0cf
+context_inputs:
+  CTX-OS: 7a8dc71bf52fcfde95f198fdb2c8a51267fefb9c57f67dcdad3d1e7ae61c5d61
+subject: e47c415586143661b4ffdad9a128b6952f3da47a64fac68d3aae8aeb7e2fb8b6

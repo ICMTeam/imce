@@ -1,0 +1,20 @@
+kind: Claim
+id: CLM-BUILD-NOTICE
+context: CTX-BUILD
+acceptance: A4
+statement: cmake/asc is the asc-cmake 0.1.0 allowlist at 8a7dcba byte for byte, and NOTICE attributes it.
+status: proposed
+inputs:
+- NOTICE
+- cmake/asc
+- cmake/asc.sha256
+- cmake/ImceCheckVendored.cmake
+evidence:
+- EVD-BUILD-A1-GCC-6
+- EVD-BUILD-A1-CLANG-6
+- EVD-BUILD-REVIEW-1
+- EVD-BUILD-REVIEW-2
+- EVD-BUILD-REVIEW-3
+- EVD-BUILD-REVIEW-4
+- EVD-BUILD-REVIEW-5
+- EVD-BUILD-REVIEW-6

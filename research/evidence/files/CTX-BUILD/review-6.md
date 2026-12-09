@@ -1,0 +1,17 @@
+SUBJECT: 89f44292d433375d80a496788bce93307e512837beeae638d38386635fade7b2
+
+1. **A2 — Relative include paths and linker response files hide upward dependencies.** Replacing the `rawinclude` fixture’s absolute `-I` path with its build-relative equivalent made the layering check pass. GCC 15 and Clang 21 still found the kernels header. The checker also accepted `-Wl,@deps.rsp` on the foundation probe while Clang’s linker resolved `imce::KernelsLayerIndex()` from `kernels/libimce_kernels.a`. Resolve path operands from the command’s working directory and inspect response-file arguments. [Fragment check](<repo>/cmake/ImceCheckLayering.cmake:139)
+
+2. **A2 — A linker map filename rejects a valid foundation build.** Adding only `-Wl,-Map,imce_engine.map` to the clean foundation probe’s recorded link command made the checker report an upward link to engine. That option names an output file. Restrict the library-name check to arguments that select link inputs. [Library-name match](<repo>/cmake/ImceCheckLayering.cmake:136)
+
+3. **A2 — A consumer-dependent interface link escapes inspection.** A foundation interface entry of `$<$<STREQUAL:$<TARGET_PROPERTY:TYPE>,SHARED_LIBRARY>:IMCE::kernels>` adds kernels to a shared library that links foundation. The checker visits four static libraries and four executable probes. The condition is false for all eight, and the shared consumer’s link line goes unchecked. [Targets inspected](<repo>/cmake/ImceCheckLayering.cmake:169)
+
+4. **A2 — Two modules with the same test basename fail configuration.** The registration function maps both `foundation/clock/tests/timer_test.cc` and `foundation/device/tests/timer_test.cc` to `imce_foundation_timer_test`. CMake rejects the second executable because target names must be globally unique. Include the module path in the generated executable and CTest names. [Test registration](<repo>/cmake/ImceBuild.cmake:59)
+
+5. **A3 — The warning fixture can pass after a CI preset disables `-Werror`.** The fixture configures a separate project with its own default of `IMCE_WARNINGS_AS_ERRORS=ON`. Setting the production preset to `OFF` therefore leaves the negative test green. Both compilers accepted the fixture’s unused variable when I removed `-Werror`. Exercise the fixture with the active preset’s warning settings. [Fixture configuration](<repo>/cmake/ImceBuildFixture.cmake:36)
+
+All five round-5 examples are fixed. The four probes called their index functions and passed the independent 0–3 checks. The required order is independent of discovery. The reported raw include and link forms were rejected. Clang-tidy selected all four probes and rejected the header fixture. The archive check rejected the literal backslash.
+
+**A1 and A4 pass on the reviewed tree.** The round-6 GCC 15.2.0 and Clang 21.1.8 records each show 39/39 tests passed over `aaaf050`. I verified both log hashes, all 14 tested inputs per record, and all four claim specifications. All 11 vendored files match the pinned upstream distribution, and `NOTICE` records the source, commit, licence and destination. Approval requests for fresh temporary builds and for saving `review-6.md` failed, so the full-suite counts come from the records and the report is delivered here.
+
+VERDICT: return

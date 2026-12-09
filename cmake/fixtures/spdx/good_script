@@ -1,0 +1,3 @@
+#!/bin/sh
+# SPDX-License-Identifier: Apache-2.0
+# Fixture: extensionless script after a shebang; the check must accept it.

@@ -1,0 +1,23 @@
+kind: Claim
+id: CLM-BUILD-LAYERS
+context: CTX-BUILD
+acceptance: A2
+statement: The targets imce_foundation, imce_kernels, imce_solvers and imce_engine exist, link only downwards (ctest imce.build.layering reads CMake's resolved target graph and fails when a layer or what it passes to its consumers reaches a higher layer by dependency or include path, whatever link form created it, or when one of the four layers is missing), and each layer adds modules at any depth by their CMakeLists.txt, also on an incremental build, and reaches their headers through a generated umbrella, without edits to CTX-BUILD files.
+status: proposed
+inputs:
+- CMakeLists.txt
+- cmake
+- foundation
+- kernels
+- solvers
+- engine
+- research/interfaces/build.json
+evidence:
+- EVD-BUILD-A1-GCC-6
+- EVD-BUILD-A1-CLANG-6
+- EVD-BUILD-REVIEW-1
+- EVD-BUILD-REVIEW-2
+- EVD-BUILD-REVIEW-3
+- EVD-BUILD-REVIEW-4
+- EVD-BUILD-REVIEW-5
+- EVD-BUILD-REVIEW-6

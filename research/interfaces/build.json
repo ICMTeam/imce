@@ -1,0 +1,89 @@
+{
+  "node": "CTX-BUILD",
+  "cmake_minimum": "3.25",
+  "generator": "Ninja",
+  "language": {
+    "standard": "C++20",
+    "extensions": false
+  },
+  "compilers": {
+    "gcc": "g++-15",
+    "clang": "clang++-21",
+    "selection": "environment variable CXX at first configuration; configure fails on GCC < 15, Clang < 21, or a CXX that differs from the build tree's compiler (use --fresh)"
+  },
+  "layers": [
+    {
+      "name": "foundation",
+      "target": "imce_foundation",
+      "alias": "IMCE::foundation",
+      "links": []
+    },
+    {
+      "name": "kernels",
+      "target": "imce_kernels",
+      "alias": "IMCE::kernels",
+      "links": [
+        "IMCE::foundation"
+      ]
+    },
+    {
+      "name": "solvers",
+      "target": "imce_solvers",
+      "alias": "IMCE::solvers",
+      "links": [
+        "IMCE::kernels"
+      ]
+    },
+    {
+      "name": "engine",
+      "target": "imce_engine",
+      "alias": "IMCE::engine",
+      "links": [
+        "IMCE::solvers"
+      ]
+    }
+  ],
+  "module": {
+    "path": "any directory below <layer>/ with a CMakeLists.txt, e.g. kernels/time or foundation/prototypes/adr0012",
+    "cmake": "<layer>/<module>/CMakeLists.txt containing imce_add_module()",
+    "headers": "<module>/include/imce/<layer>/<file>.h, reachable through the generated umbrella imce/<layer>.h",
+    "sources": "<module>/src/*.cc",
+    "tests": "<module>/tests/<name>_test.cc",
+    "discovery": "a layer adds every directory below it whose CMakeLists.txt is not inside another module, at any depth; a module adds the modules below it; module, include-directory, test and header globs are re-checked on every build; no file of CTX-BUILD is edited"
+  },
+  "test_suites": "tests/<suite>/CMakeLists.txt is added when it exists (BUILD_TESTING), except tests/<layer>, which the layer registers",
+  "test_names": "imce.<layer>.<name>, label <layer>; tests of a layer in tests/<layer>/<name>_test.cc (CODING_STANDARD 3.11); tests of a module in <module>/tests/<name>_test.cc, because a module node owns only its module directory",
+  "presets": [
+    "cpu-debug",
+    "cpu-release"
+  ],
+  "binary_dir": "build/<preset>",
+  "options": {
+    "IMCE_WARNINGS_AS_ERRORS": "ON in every preset"
+  },
+  "checks": {
+    "layering": "ctest imce.build.layering (cmake/ImceCheckLayering.cmake): reads CMake's file-API codemodel, in which CMake has resolved generator expressions, aliases, imported and interface targets; for each layer it inspects imce_<layer> (what the layer uses) and imce_<layer>_link (what it gives consumers) and fails on a dependency on a higher layer or an include path inside, equal to or containing a directory a higher layer owns (its source tree or umbrella); it also fails when a required layer (all four in IMCE) is missing; raw compile and link fragments are checked too (a higher layer's directory, or its library name as in -limce_<layer>); the required layers must exist in the stated order",
+    "format": "ctest imce.build.format: clang-format 21 with .clang-format",
+    "spdx": "ctest imce.build.spdx: '<prefix> SPDX-License-Identifier: Apache-2.0' on line 1 (line 2 after #!); // C++/CUDA, # CMake/Python/shell/extensionless scripts, % MATLAB",
+    "warnings": "-Wall -Wextra -Wpedantic -Werror on GCC and Clang",
+    "vendored": "ctest imce.build.vendored: cmake/asc equals asc-cmake 8a7dcba (cmake/asc.sha256)",
+    "tidy": "ctest imce.build.tidy: clang-tidy 21 with .clang-tidy (WarningsAsErrors '*') on every compiled repository .cc and the generated link probes, which reach every public header through the umbrellas",
+    "file_listing": "git ls-files (core.quotePath=false) in a Git work tree; outside Git (source archive) every file except build/, out/ and .git/, with names containing ;, [, ], backslash, quote, tab, CR or LF found by find(1) and failing the check; such names also fail in a Git work tree"
+  },
+  "functions": {
+    "imce_add_layer(NAME <layer>)": "creates IMCE::<layer>; called from <layer>/CMakeLists.txt",
+    "imce_add_module()": "adds the module to its layer; called from <layer>/<module>/CMakeLists.txt"
+  },
+  "excluded": [
+    "CUDA build",
+    "third-party libraries"
+  ],
+  "ci": ".github/workflows/build.yml: job cpu, runner ubuntu-26.04, presets cpu-debug and cpu-release x CXX g++-15 and clang++-21, full history",
+  "usage": "CXX=g++-15 cmake --preset cpu-debug && cmake --build --preset cpu-debug && ctest --preset cpu-debug (CXX=clang++-21 for Clang; --fresh when switching)",
+  "excluded_from_format_tidy_spdx": [
+    "cmake/asc/",
+    "cmake/fixtures/"
+  ],
+  "umbrella": "imce/<layer>.h is generated in the build tree and includes every public header include/imce/<layer>/**/*.h of the layer and its modules, except paths with an internal/ directory or an _internal.h name",
+  "link_probes": "imce_<layer>_link: generated executable that includes only imce/<layer>.h, links only IMCE::<layer> and (IMCE_LINK_PROBE_INDEX) checks imce::<Layer>LayerIndex() against the layer's position in IMCE_REQUIRED_LAYERS; built with the warning policy, run as ctest imce.<layer>.link (label architecture), and analysed by clang-tidy"
+}

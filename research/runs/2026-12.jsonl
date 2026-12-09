@@ -186,3 +186,24 @@
 {"commit": "68470b0d0ba5d7a070c441d0b932fe4ec800c8e5", "context": "CTX-OS", "event": "claim:seal", "note": "CLM-OS-REFUSALS", "time": "2026-12-09T02:30:25+00:00"}
 {"commit": "68470b0d0ba5d7a070c441d0b932fe4ec800c8e5", "context": "CTX-OS", "event": "claim:seal", "note": "CLM-OS-VALID", "time": "2026-12-09T02:30:26+00:00"}
 {"commit": "68470b0d0ba5d7a070c441d0b932fe4ec800c8e5", "context": "CTX-OS", "event": "glue", "manifest_hash": "7a8dc71bf52fcfde95f198fdb2c8a51267fefb9c57f67dcdad3d1e7ae61c5d61", "time": "2026-12-09T02:30:26+00:00"}
+{"commit": "aaaf05063e016c62a711a3df11b3df67a5078fe8", "context": "CTX-BUILD", "event": "status:active", "implementer": "claude", "time": "2026-12-09T05:26:54+00:00"}
+{"commit": "aaaf05063e016c62a711a3df11b3df67a5078fe8", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-PRESETS-GCC test by claude", "time": "2026-12-09T05:36:04+00:00"}
+{"commit": "aaaf05063e016c62a711a3df11b3df67a5078fe8", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-PRESETS-CLANG test by claude", "time": "2026-12-09T05:36:11+00:00"}
+{"commit": "aaaf05063e016c62a711a3df11b3df67a5078fe8", "context": null, "event": "evidence:fail", "note": "EVD-BUILD-REVIEW-1 review by codex", "time": "2026-12-09T05:42:36+00:00"}
+{"commit": "aaaf05063e016c62a711a3df11b3df67a5078fe8", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-A1-GCC-2 test by claude", "time": "2026-12-09T05:47:56+00:00"}
+{"commit": "aaaf05063e016c62a711a3df11b3df67a5078fe8", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-A1-CLANG-2 test by claude", "time": "2026-12-09T05:48:25+00:00"}
+{"commit": "aaaf05063e016c62a711a3df11b3df67a5078fe8", "context": "CTX-BUILD", "event": "withdrawn", "note": "EVD-BUILD-PRESETS-GCC and EVD-BUILD-PRESETS-CLANG withdrawn before commit: their result logs were overwritten by the rerun after review EVD-BUILD-REVIEW-1 (return). Superseded by EVD-BUILD-A1-GCC-2 and EVD-BUILD-A1-CLANG-2, which cover the fixed tree with the literal A1 command.", "time": "2026-12-09T05:48:43+00:00"}
+{"commit": "aaaf05063e016c62a711a3df11b3df67a5078fe8", "context": null, "event": "evidence:fail", "note": "EVD-BUILD-REVIEW-2 review by codex", "time": "2026-12-09T05:55:35+00:00"}
+{"commit": "aaaf05063e016c62a711a3df11b3df67a5078fe8", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-A1-GCC-3 test by claude", "time": "2026-12-09T05:59:13+00:00"}
+{"commit": "aaaf05063e016c62a711a3df11b3df67a5078fe8", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-A1-CLANG-3 test by claude", "time": "2026-12-09T05:59:41+00:00"}
+{"commit": "aaaf05063e016c62a711a3df11b3df67a5078fe8", "context": null, "event": "evidence:fail", "note": "EVD-BUILD-REVIEW-3 review by codex", "time": "2026-12-09T06:06:44+00:00"}
+{"commit": "aaaf05063e016c62a711a3df11b3df67a5078fe8", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-A1-GCC-4 test by claude", "time": "2026-12-09T06:14:14+00:00"}
+{"commit": "aaaf05063e016c62a711a3df11b3df67a5078fe8", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-A1-CLANG-4 test by claude", "time": "2026-12-09T06:14:48+00:00"}
+{"commit": "aaaf05063e016c62a711a3df11b3df67a5078fe8", "context": null, "event": "evidence:fail", "note": "EVD-BUILD-REVIEW-4 review by codex", "time": "2026-12-09T06:23:42+00:00"}
+{"commit": "aaaf05063e016c62a711a3df11b3df67a5078fe8", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-A1-GCC-5 test by claude", "time": "2026-12-09T06:27:19+00:00"}
+{"commit": "aaaf05063e016c62a711a3df11b3df67a5078fe8", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-A1-CLANG-5 test by claude", "time": "2026-12-09T06:27:47+00:00"}
+{"commit": "aaaf05063e016c62a711a3df11b3df67a5078fe8", "context": null, "event": "evidence:fail", "note": "EVD-BUILD-REVIEW-5 review by codex", "time": "2026-12-09T06:38:12+00:00"}
+{"commit": "aaaf05063e016c62a711a3df11b3df67a5078fe8", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-A1-GCC-6 test by claude", "time": "2026-12-09T06:41:34+00:00"}
+{"commit": "aaaf05063e016c62a711a3df11b3df67a5078fe8", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-A1-CLANG-6 test by claude", "time": "2026-12-09T06:42:11+00:00"}
+{"commit": "aaaf05063e016c62a711a3df11b3df67a5078fe8", "context": null, "event": "evidence:fail", "note": "EVD-BUILD-REVIEW-6 review by codex", "time": "2026-12-09T06:52:19+00:00"}
+{"commit": "aaaf05063e016c62a711a3df11b3df67a5078fe8", "context": "CTX-BUILD", "event": "review-return", "note": "Codex returned CTX-BUILD six times (EVD-BUILD-REVIEW-1..6). Rounds 1-5 fixed; round 6 open: relative -I / linker response files / consumer-type genex escape the layering check, -Wl,-Map false positive, duplicate module test basenames, -Werror fixture ignores preset setting. Paused for a lead decision on A2 scope; commit/push not possible (auto-mode denies git commit; network and gh auth down).", "time": "2026-12-09T06:52:20+00:00"}

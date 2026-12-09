@@ -1,0 +1,67 @@
+# SPDX-License-Identifier: Apache-2.0
+# Fixture project for the build-policy tests of CTX-BUILD: two layers built
+# with cmake/ImceBuild.cmake, modules discovered by their CMakeLists.txt
+# (foundation/probe, and foundation/group/nested below a directory without
+# one), and deliberate violations switched on by options.
+cmake_minimum_required(VERSION 3.25)
+project(ImceBuildFixture LANGUAGES CXX)
+
+set(IMCE_CMAKE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../.."
+    CACHE PATH "Directory of ImceBuild.cmake")
+option(IMCE_FIXTURE_WARNING "Add a source with an unused variable" OFF)
+set(IMCE_FIXTURE_UPWARD "" CACHE STRING
+    "Make foundation reach kernels: DIRECT, GENEX, INDIRECT, PROPERTY, INSTALL, LOCAL_IMPORTED, LINK_DIRECT, INTERFACE, SUBDIR, RAWINCLUDE or RAWLINK")
+option(IMCE_FIXTURE_NO_KERNELS "Leave out the required kernels layer" OFF)
+
+list(PREPEND CMAKE_MODULE_PATH "${IMCE_CMAKE_DIR}")
+include(ImceBuild)
+include(CTest)
+
+set(IMCE_REQUIRED_LAYERS foundation kernels)
+add_subdirectory(foundation)
+if(NOT IMCE_FIXTURE_NO_KERNELS)
+  add_subdirectory(kernels)
+endif()
+
+if(IMCE_FIXTURE_UPWARD STREQUAL "DIRECT")
+  target_link_libraries(imce_foundation PUBLIC IMCE::kernels)
+elseif(IMCE_FIXTURE_UPWARD STREQUAL "GENEX")
+  target_link_libraries(imce_foundation
+    PUBLIC "$<BUILD_INTERFACE:IMCE::kernels>")
+elseif(IMCE_FIXTURE_UPWARD STREQUAL "INDIRECT")
+  add_library(fixture_helper INTERFACE)
+  target_link_libraries(fixture_helper INTERFACE IMCE::kernels)
+  target_link_libraries(imce_foundation PRIVATE fixture_helper)
+elseif(IMCE_FIXTURE_UPWARD STREQUAL "PROPERTY")
+  # The target is selected through a property the check cannot read.
+  set_property(TARGET imce_foundation PROPERTY FIXTURE_BACKEND IMCE::kernels)
+  target_link_libraries(imce_foundation
+    PRIVATE "$<TARGET_PROPERTY:imce_foundation,FIXTURE_BACKEND>")
+elseif(IMCE_FIXTURE_UPWARD STREQUAL "INSTALL")
+  # An install-only part followed by a build-tree part.
+  target_link_libraries(imce_foundation PUBLIC
+    "$<INSTALL_INTERFACE:x>$<BUILD_INTERFACE:IMCE::kernels>")
+elseif(IMCE_FIXTURE_UPWARD STREQUAL "LINK_DIRECT")
+  add_library(fixture_direct INTERFACE)
+  set_property(TARGET fixture_direct
+    PROPERTY INTERFACE_LINK_LIBRARIES_DIRECT IMCE::kernels)
+  target_link_libraries(imce_foundation PRIVATE fixture_direct)
+elseif(IMCE_FIXTURE_UPWARD STREQUAL "LOCAL_IMPORTED")
+  # Handled in foundation/CMakeLists.txt: a directory-local imported target.
+elseif(IMCE_FIXTURE_UPWARD STREQUAL "INTERFACE")
+  # Not used by foundation itself, only passed to its consumers.
+  target_link_libraries(imce_foundation INTERFACE IMCE::kernels)
+elseif(IMCE_FIXTURE_UPWARD STREQUAL "SUBDIR")
+  # A directory inside kernels' include root, without linking kernels.
+  target_include_directories(imce_foundation PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/kernels/include/imce")
+elseif(IMCE_FIXTURE_UPWARD STREQUAL "RAWINCLUDE")
+  target_compile_options(imce_foundation PRIVATE
+    "-I${CMAKE_CURRENT_SOURCE_DIR}/kernels/include")
+elseif(IMCE_FIXTURE_UPWARD STREQUAL "RAWLINK")
+  # Linker arguments only: no target name and no include directory.
+  target_link_libraries(imce_foundation INTERFACE
+    "-L${CMAKE_CURRENT_BINARY_DIR}/kernels" -limce_kernels)
+elseif(NOT IMCE_FIXTURE_UPWARD STREQUAL "")
+  message(FATAL_ERROR "IMCE_FIXTURE_UPWARD: ${IMCE_FIXTURE_UPWARD}")
+endif()

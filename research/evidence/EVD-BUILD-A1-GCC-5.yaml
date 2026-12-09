@@ -1,0 +1,56 @@
+kind: Evidence
+id: EVD-BUILD-A1-GCC-5
+type: test
+by: claude
+verdict: pass
+commit: aaaf05063e016c62a711a3df11b3df67a5078fe8
+command: rm -rf build/cpu-debug && export CXX=g++-15 && cmake --preset cpu-debug
+  && cmake --build --preset cpu-debug && ctest --preset cpu-debug
+recorded_at: '2026-12-09T06:27:19+00:00'
+sources:
+- path: research/evidence/files/CTX-BUILD/a1-gcc-15-5.log
+  sha256: b911d33c665f481722f59af3b5490e554ff3284e13191b7a7734490f5e41a4b8
+tested_inputs:
+  CMakeLists.txt: 6dcc703787c880d1c4143aba993f58afd4962fdbf8c99e5dfb145bd97d2a7b74
+  CMakePresets.json: 5f5fbd7754fd4adae62b943d260dff74a81bd1516a03583941b2a7a01b101e4e
+  cmake: 409e83eaee44024004d7ea03a8d800e52e7cf4ca81077e22b41f20d892ae6ebf
+  foundation: 56cfa54a177af2cbab8f50e1530131c2e636477cd96365f073ea854adcdbdcc0
+  kernels: 236df05e08ed72324bd6caf5ab77b21c8c5b857b061a6ca7aa181c1c797bc7ac
+  solvers: 56e04709e559e2a7c2ba991bdb0425fdf3cc4c5f47304a8696b011360b111e26
+  engine: b39adb0bb31a899e95e226ca56ac04c4c12cc909b626c620c616acb7fd976082
+  research/interfaces/build.json: 5689f9f7b2b8067aeef033029ed92040fd91b15a535cb0edc95ce4b7526d638e
+  NOTICE: a72beddba3681f446431fd1277bb581130c2c1084441b78ec586ce33e230870b
+  .github/workflows/build.yml: 88e833fdcf6938516b2860b68b4acb5b021507b73b91d356f62cb3ccfc969ee7
+  .clang-format: ab3c954ad2b8ed54d5ad930a63b9a3e50f6981864c4c4c9e43a98e0379c2a605
+  .clang-tidy: 223c7047b8749bec69d3be924fd936903883c4971fd0b817f0c68896d5a97735
+  tools: cb9c208cb143733cc1141b3df27f50480a942527cc6cf05a8e7a549dcad3d320
+  tests/os: 79fecf459f8d21b4981904655ad806dedfcfc01fd5813a319296c8f9b8716aef
+tested_plain:
+  CMakeLists.txt: 6dcc703787c880d1c4143aba993f58afd4962fdbf8c99e5dfb145bd97d2a7b74
+  CMakePresets.json: 5f5fbd7754fd4adae62b943d260dff74a81bd1516a03583941b2a7a01b101e4e
+  cmake: 409e83eaee44024004d7ea03a8d800e52e7cf4ca81077e22b41f20d892ae6ebf
+  foundation: 56cfa54a177af2cbab8f50e1530131c2e636477cd96365f073ea854adcdbdcc0
+  kernels: 236df05e08ed72324bd6caf5ab77b21c8c5b857b061a6ca7aa181c1c797bc7ac
+  solvers: 56e04709e559e2a7c2ba991bdb0425fdf3cc4c5f47304a8696b011360b111e26
+  engine: b39adb0bb31a899e95e226ca56ac04c4c12cc909b626c620c616acb7fd976082
+  research/interfaces/build.json: 5689f9f7b2b8067aeef033029ed92040fd91b15a535cb0edc95ce4b7526d638e
+  NOTICE: a72beddba3681f446431fd1277bb581130c2c1084441b78ec586ce33e230870b
+  .github/workflows/build.yml: 88e833fdcf6938516b2860b68b4acb5b021507b73b91d356f62cb3ccfc969ee7
+  .clang-format: ab3c954ad2b8ed54d5ad930a63b9a3e50f6981864c4c4c9e43a98e0379c2a605
+  .clang-tidy: 223c7047b8749bec69d3be924fd936903883c4971fd0b817f0c68896d5a97735
+  tools: cb9c208cb143733cc1141b3df27f50480a942527cc6cf05a8e7a549dcad3d320
+  tests/os: 79fecf459f8d21b4981904655ad806dedfcfc01fd5813a319296c8f9b8716aef
+supports:
+- CLM-BUILD-PRESETS
+- CLM-BUILD-LAYERS
+- CLM-BUILD-CHECKS
+- CLM-BUILD-NOTICE
+claim_specs:
+  CLM-BUILD-PRESETS: 39c83ec7eea5302c6c76b93a37de53e6d801fe7d1d94b174917ad08e9f1cb6e8
+  CLM-BUILD-LAYERS: 52934e8c9a29df9131a4ae9167db15b73cbcecce0e69e5c01324f478d7cb2bef
+  CLM-BUILD-CHECKS: cc96bc9f15880752bc2ac0a71f2ea7d570a041b81e70d9ecbb6da6516df540fc
+  CLM-BUILD-NOTICE: 9843888c4826867c877347dc9ab006f9d54ea42640fb2ab18aceac4a70a4b0cf
+config: gcc-15
+context_inputs:
+  CTX-OS: 7a8dc71bf52fcfde95f198fdb2c8a51267fefb9c57f67dcdad3d1e7ae61c5d61
+subject: 098d47eac931bf82f64cb0e521fc19509b43edc3d1402b14ee7e8d88f79f5023

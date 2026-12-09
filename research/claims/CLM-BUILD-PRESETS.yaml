@@ -1,0 +1,25 @@
+kind: Claim
+id: CLM-BUILD-PRESETS
+context: CTX-BUILD
+acceptance: A1
+statement: cmake --preset cpu-debug, cmake --build --preset cpu-debug and ctest --preset cpu-debug pass with CXX=g++-15 and with CXX=clang++-21.
+status: proposed
+inputs:
+- .clang-format
+- .clang-tidy
+- CMakeLists.txt
+- CMakePresets.json
+- cmake
+- foundation
+- kernels
+- solvers
+- engine
+evidence:
+- EVD-BUILD-A1-GCC-6
+- EVD-BUILD-A1-CLANG-6
+- EVD-BUILD-REVIEW-1
+- EVD-BUILD-REVIEW-2
+- EVD-BUILD-REVIEW-3
+- EVD-BUILD-REVIEW-4
+- EVD-BUILD-REVIEW-5
+- EVD-BUILD-REVIEW-6

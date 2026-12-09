@@ -1,0 +1,24 @@
+kind: Claim
+id: CLM-BUILD-CHECKS
+context: CTX-BUILD
+acceptance: A3
+statement: CI builds and tests every CPU preset; the clang-format, clang-tidy, SPDX and -Werror checks fail the test run when violated, shown by deliberately failing fixtures that must exist and fail with the check's own diagnostic.
+status: proposed
+inputs:
+- tools
+- tests/os
+- .clang-format
+- .clang-tidy
+- .github/workflows/build.yml
+- CMakeLists.txt
+- CMakePresets.json
+- cmake
+evidence:
+- EVD-BUILD-A1-GCC-6
+- EVD-BUILD-A1-CLANG-6
+- EVD-BUILD-REVIEW-1
+- EVD-BUILD-REVIEW-2
+- EVD-BUILD-REVIEW-3
+- EVD-BUILD-REVIEW-4
+- EVD-BUILD-REVIEW-5
+- EVD-BUILD-REVIEW-6
