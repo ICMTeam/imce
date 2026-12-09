@@ -105,18 +105,18 @@ CTX-BUILD → CTX-EXEC-MODEL → CTX-DEPS → CTX-F-CORE → CTX-F-RUNTIME → C
 
 | Time | Event | Node | Note |
 |---|---|---|---|
-| 2026-12-09T02:18:33+00:00 | glue | CTX-OS | 5d3fe42c36009bd5bbdc4d6f7aa02f5f25f46d3fc7545635c890c26750b1316c |
-| 2026-12-09T02:18:32+00:00 | claim:seal | CTX-OS | CLM-OS-VALID |
-| 2026-12-09T02:18:32+00:00 | claim:seal | CTX-OS | CLM-OS-REFUSALS |
-| 2026-12-09T02:18:32+00:00 | claim:seal | CTX-OS | CLM-OS-CI |
-| 2026-12-09T02:18:31+00:00 | evidence:pass |  | EVD-OS-REVIEW-43 review by claude-reviewer |
-| 2026-12-09T02:16:43+00:00 | status:review | CTX-OS |  |
-| 2026-12-09T02:16:43+00:00 | evidence:pass |  | EVD-OS-CI-2 test by ci |
-| 2026-12-09T02:16:27+00:00 | evidence:pass |  | EVD-OS-TESTS-45 test by codex |
-| 2026-12-09T02:16:18+00:00 | evidence:pass |  | EVD-OS-VALIDATE-44 test by codex |
-| 2026-12-09T02:15:07+00:00 | evidence:fail |  | EVD-OS-TESTS-44 test by codex |
-| 2026-12-09T02:14:17+00:00 | rework | CTX-OS | Repair independent review 42 findings in the module validator and CI workflow, t |
-| 2026-12-09T02:14:17+00:00 | status:active | CTX-OS |  |
-| 2026-12-09T02:14:16+00:00 | evidence:fail |  | EVD-OS-REVIEW-42 review by codex |
-| 2026-12-09T02:10:04+00:00 | evidence:pass |  | EVD-OS-CI-1 test by ci |
-| 2026-12-09T00:15:57+00:00 | followup | CTX-OS | Accepted in round 41 with a bounded follow-up: an interrupted ctx/gate-* or ctx/ |
+| 2026-12-09T02:30:26+00:00 | glue | CTX-OS | 7a8dc71bf52fcfde95f198fdb2c8a51267fefb9c57f67dcdad3d1e7ae61c5d61 |
+| 2026-12-09T02:30:26+00:00 | claim:seal | CTX-OS | CLM-OS-VALID |
+| 2026-12-09T02:30:25+00:00 | claim:seal | CTX-OS | CLM-OS-REFUSALS |
+| 2026-12-09T02:30:25+00:00 | claim:seal | CTX-OS | CLM-OS-CI |
+| 2026-12-09T02:30:24+00:00 | evidence:pass |  | EVD-OS-REVIEW-45 review by claude-reviewer |
+| 2026-12-09T02:28:50+00:00 | status:review | CTX-OS |  |
+| 2026-12-09T02:28:50+00:00 | evidence:pass |  | EVD-OS-CI-4 test by ci |
+| 2026-12-09T02:28:15+00:00 | evidence:pass |  | EVD-OS-TESTS-49 test by codex |
+| 2026-12-09T02:28:05+00:00 | evidence:pass |  | EVD-OS-VALIDATE-46 test by codex |
+| 2026-12-09T02:27:44+00:00 | checked-resume | CTX-OS | The documented branch-only run-log diff returned CTX-OS both at HEAD and at orig |
+| 2026-12-09T02:26:31+00:00 | evidence:fail |  | EVD-OS-TESTS-48 test by codex |
+| 2026-12-09T02:26:21+00:00 | rework | CTX-OS | Review 44: share the dated repair reservation owner lookup between resuming and  |
+| 2026-12-09T02:26:20+00:00 | status:active | CTX-OS |  |
+| 2026-12-09T02:26:20+00:00 | evidence:fail |  | EVD-OS-REVIEW-44 review by claude-reviewer |
+| 2026-12-09T02:24:23+00:00 | status:review | CTX-OS |  |

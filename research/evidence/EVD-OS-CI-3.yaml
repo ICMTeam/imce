@@ -1,0 +1,23 @@
+kind: Evidence
+id: EVD-OS-CI-3
+type: test
+by: ci
+verdict: pass
+commit: 0125d80cefc22912d5354010b6a732fc84d33bfc
+command: GitHub Actions ci / research-state (push and pull_request)
+recorded_at: '2026-12-09T02:24:23+00:00'
+sources:
+- path: research/evidence/files/CTX-OS/ci-actions-3.json
+  sha256: 4b2a45c082b90f5572cb08174d6aa1ea0124e9711c3d5ec9e9908c22efeaf6fd
+tested_inputs:
+  .github/workflows/ci.yml: 70504b2515b3f73064b0d2a6a26864318ce5f4a132870ba5ba1901f15c8b0cee
+tested_plain:
+  .github/workflows/ci.yml: 70504b2515b3f73064b0d2a6a26864318ce5f4a132870ba5ba1901f15c8b0cee
+supports:
+- CLM-OS-CI
+claim_specs:
+  CLM-OS-CI: 9d288792845575094ada8e72a37fa3f99c78dd76b9b6fae62823a15c949a8fe5
+context_inputs: {}
+subject: d1da1e90cfadd5e7640a270ae7f9b1c31c09b9a41a1fa6befd60403a83f60d3b
+note: GitHub Actions API runs filtered by the tested HEAD and trigger event. The
+  saved responses include the job and its successful steps.

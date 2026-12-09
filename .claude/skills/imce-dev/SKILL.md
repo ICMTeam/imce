@@ -12,38 +12,83 @@ rules override anything below.
 
 ## 1. Synchronise
 
-1. If this worktree is on a `ctx/*` branch (`git branch --show-current`),
-   that node is yours: resume it at step 3, even if the tree is clean. Leave
-   it only after it is integrated (step 6) or blocked (step 7).
-2. Otherwise `git fetch origin` and `git switch --detach origin/main`.
-3. Run `tools/imce-os validate`. If it fails on main, fixing it is the
-   iteration's work: make the smallest correct fix on branch
-   `ctx/repair-<date>` and integrate it (step 6).
+Read `git branch --show-current` and use the first matching shell pattern,
+including when the worktree is clean.
+
+| Current branch | Action |
+|---|---|
+| `ctx/gate-repair-*` | `gate-repair` |
+| `ctx/gate-M[0-9]*-*` | `gate` |
+| `ctx/repair-*` | `repair` |
+| `ctx/*` | `resume` |
+| `*` | `choose` |
+
+Resolve the reservation the same way for this worktree and for other
+lanes. Use the local branch tip or the fetched remote tip as `ref`.
+
+- A dated node repair (`ctx/repair-<date>`) reserves the context named in
+  its `reservation` run-log event. For older branches read the `context`
+  of the first `status:active` or `reverify` event added by the branch.
+  Inspect just the added JSON lines with
+  `git diff -U0 "$(git merge-base origin/main "$ref")" "$ref" -- 'research/runs/*.jsonl'`.
+  For example, `ctx/repair-2026-12-09` reopened `CTX-OS`.
+- Gate branches carry their gate ID, for example `M5`. For an older
+  `ctx/gate-repair-<date>`, use the gate in the branch's repair log, or
+  inspect `tools/imce-os next --json` in a detached worktree at the
+  original reservation commit. The `gate-repair` item's `context` is the
+  gate that was reserved. Omit that reservation from `--taken` during
+  this lookup.
+
+- **gate / gate-repair.** Keep this worktree and its existing reservation.
+  Fetch `origin` and inspect the branch, its PR and its recorded results.
+  If this tip was already integrated, finish cleanup and synchronise with
+  main. Otherwise use the resolved gate in the corresponding procedure
+  in step 2. Only a node ID goes to step 3.
+- **repair.** Resume the resolved node at step 3 on the existing repair
+  branch, using its lifecycle and evidence to pick up the unfinished work.
+- **resume.** Continue the reserved node at step 3 until it is integrated
+  (step 6) or blocked (step 7).
+- **choose.** Run `git fetch origin`, `git switch --detach origin/main`
+  and `tools/imce-os validate`, then go to step 2. If validation fails,
+  identify the owning node and create `ctx/repair-<date>`. Reopen the node
+  and record `tools/imce-os log reservation --context <CTX> --note "<branch>"`.
+  Commit both records and push the reservation before starting the repair.
+  Integrate the verified fix in step 6.
 
 ## 2. Choose
 
-List the nodes other lanes hold: the `ctx/*` branches on origin other
-than yours (`git ls-remote --heads origin 'ctx/*'`, mapped back to their
-context IDs). Run `tools/imce-os next --json --taken <ID,ID,...>`. It skips
+Fetch and list the `ctx/*` branches on origin other than yours
+(`git ls-remote --heads origin 'ctx/*'`). Map ordinary node branches to
+their context IDs. For dated repair and gate branches use the same
+reservation lookup as step 1 on `origin/<branch>`. Pass the resolved
+node or gate IDs to
+`tools/imce-os next --json --taken <ID,ID,...>`. It skips
 those nodes and any node whose outputs overlap theirs. Take the first item.
 
 - `reverify`: re-run the node's tests and review for the stale claim, then
   record new evidence, re-seal and re-glue.
 - `resume`: continue the node from its recorded state.
-- `gate`: every member of the gate is glued. On a fresh `origin/main`
-  checkout, or on a node branch rebased on it when that node needs the
-  gate before it can merge (CTX-H4-RELEASE), take
+- `gate`: every member of the gate is glued. On resuming, check the
+  receipt for this attempt and `tools/imce-os cover <gate>`. If its passing receipt
+  covers this candidate (including history at M5), finish integrating it.
+  Integrate a failure from this attempt and continue with `gate-repair`.
+  If the run was interrupted before recording, move
+  any partial, unpinned output from that attempt outside the evidence
+  directory. Preserve recorded results. For an incomplete or outdated run,
+  take a new begin token and run the entire suite on the current candidate.
+  Use a reservation based on the current `origin/main`, including a
+  repair branch with its re-glued owner, or a node branch rebased on
+  `origin/main` when the node needs the gate before merge (CTX-H4-RELEASE). Take
   `B=$(tools/imce-os gate begin <gate>)` first (it refuses uncommitted
   changes other than receipts: commit the candidate first), then run the
   full suite (configure, build and test every preset, CPU and CUDA where
   the gate needs it) and the secret scan, save the output under
   `research/evidence/files/gates/`, scan that saved output too (a hit is a
-  failing run), and record it on branch
-  `ctx/gate-<gate>-<date>` (pushed at once: it reserves the whole-tree run
-  and any `gate-repair`; other lanes pass the gate id in `--taken`), or, for
-  a node's merge candidate, on that node's own branch after its claims are
-  sealed and it is glued (glue changes the tree, so the run comes after
-  it and before the merge), with `tools/imce-os evidence add
+  failing run). For a new standalone run, push `ctx/gate-<gate>-<date>`
+  at once to reserve the run and any repair. A resumed run or repair
+  keeps its existing branch. A node's merge candidate uses its node
+  branch after the claims are sealed and the node is glued, since glue
+  changes the tree. Record the result with `tools/imce-os evidence add
   EVD-GATE-<gate>-<n> --type test --by ci --gate <gate> --begin "$B" ...`
   (the last gate, the release, counts a pass only on the history it
   scanned: after the merge `next` offers it again, and you run it on a
@@ -62,14 +107,18 @@ those nodes and any node whose outputs overlap theirs. Take the first item.
   branch. Any
   later change to the outputs or shared paths outdates it and `next`
   offers the run again.
-- `gate-repair`: the latest whole-tree run of the gate failed. Push a
-  `ctx/gate-repair-<date>` branch first (it reserves the repair; other
-  lanes pass the gate id in `--taken`) and delete it only after the
-  repaired node is glued and a new whole-tree run is recorded. Find the
-  failing check, identify the node that owns the code at fault (for a
-  conflict between parallel nodes, the later one), reopen it with
-  `tools/imce-os context active <CTX>` on a `ctx/` branch, repair it
-  through the normal steps and re-glue it. The gate run follows.
+- `gate-repair`: for a new repair push `ctx/gate-repair-<gate>-<date>`
+  first so other lanes can pass the gate ID in `--taken`. On this
+  reservation identify the failing check and its owning node (the later
+  node for a conflict). Record the gate, failing evidence ID and owner
+  with `tools/imce-os log gate-repair --context <CTX> --note "..."`.
+  Reopen the owner and take that node through steps 3–6.1. On resuming,
+  use the logged owner, its lifecycle and evidence to continue its repair.
+  Once evidence shows the repair was re-glued and the owner is sound,
+  continue the `gate` procedure on this same branch. Integrate the new
+  whole-tree result before releasing
+  the reservation. For M5, repeat the history check on the merged tip as
+  described above.
 - `start`: run `git switch -c ctx/<lower-case id> origin/main` and
   `tools/imce-os context active <CTX> --implementer claude`. Commit and
   push at once (`git push -u origin HEAD`). If the push is refused because
