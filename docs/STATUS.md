@@ -28,7 +28,7 @@ Updated 2026-12-09 · target IMCE v1.0 by 2027-03-07 (88 calendar days left)
 | Node | Gate | Days | Status | Title |
 |---|---|---|---|---|
 | CTX-OS | M0 | 1 | ✅ glued | Development operating system |
-| CTX-BUILD | M0 | 2 | 🔨 active | Build policy and layer skeleton |
+| CTX-BUILD | M0 | 2 | 🔍 review | Build policy and layer skeleton |
 | CTX-ARCH-TESTS | M0 | 1 | · planned | Architecture tests |
 | CTX-CONTRACTS | M0 | 2 | · planned | Contracts v0 and ADR 0005 |
 | CTX-EXEC-MODEL | M0 | 2 | · planned | Decide the hybrid execution model (ADR 0012) |
@@ -105,6 +105,12 @@ CTX-BUILD → CTX-EXEC-MODEL → CTX-DEPS → CTX-F-CORE → CTX-F-RUNTIME → C
 
 | Time | Event | Node | Note |
 |---|---|---|---|
+| 2026-12-09T07:30:36+00:00 | status:review | CTX-BUILD |  |
+| 2026-12-09T07:30:31+00:00 | evidence:pass |  | EVD-BUILD-A1-GCC-8 test by codex |
+| 2026-12-09T07:30:06+00:00 | evidence:pass |  | EVD-BUILD-A1-CLANG-8 test by codex |
+| 2026-12-09T07:29:40+00:00 | evidence:pass |  | EVD-BUILD-CI-8 test by ci |
+| 2026-12-09T07:28:57+00:00 | evidence:pass |  | EVD-BUILD-WERROR-CONTROL-8 test by codex |
+| 2026-12-09T07:28:51+00:00 | evidence:pass |  | EVD-BUILD-NOTICE-8 reference by codex |
 | 2026-12-09T07:25:12+00:00 | status:active | CTX-BUILD |  |
 | 2026-12-09T07:24:36+00:00 | evidence:fail |  | EVD-BUILD-REVIEW-7 review by codex |
 | 2026-12-09T07:16:38+00:00 | status:review | CTX-BUILD |  |
@@ -114,9 +120,3 @@ CTX-BUILD → CTX-EXEC-MODEL → CTX-DEPS → CTX-F-CORE → CTX-F-RUNTIME → C
 | 2026-12-09T07:15:12+00:00 | evidence:pass |  | EVD-BUILD-WERROR-CONTROL-7 test by codex |
 | 2026-12-09T07:15:06+00:00 | evidence:pass |  | EVD-BUILD-NOTICE-7 reference by codex |
 | 2026-12-09T07:00:50+00:00 | evidence:fail |  | EVD-BUILD-WERROR-CONTROL-6 test by codex |
-| 2026-12-09T06:58:01+00:00 | evidence:fail |  | EVD-BUILD-CI-6 test by ci |
-| 2026-12-09T06:52:20+00:00 | review-return | CTX-BUILD | Codex returned CTX-BUILD six times (EVD-BUILD-REVIEW-1..6). Rounds 1-5 fixed; ro |
-| 2026-12-09T06:52:19+00:00 | evidence:fail |  | EVD-BUILD-REVIEW-6 review by codex |
-| 2026-12-09T06:42:11+00:00 | evidence:pass |  | EVD-BUILD-A1-CLANG-6 test by claude |
-| 2026-12-09T06:41:34+00:00 | evidence:pass |  | EVD-BUILD-A1-GCC-6 test by claude |
-| 2026-12-09T06:38:12+00:00 | evidence:fail |  | EVD-BUILD-REVIEW-5 review by codex |
