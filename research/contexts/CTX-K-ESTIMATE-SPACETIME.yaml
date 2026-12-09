@@ -1,0 +1,21 @@
+kind: Context
+id: CTX-K-ESTIMATE-SPACETIME
+title: Coupled space-time error estimate
+gate: M3
+days: 2
+modules:
+- kernels.estimate
+inputs:
+- CTX-K-SEMIDISCRETE
+- CTX-K-ESTIMATE-SPACE
+question: Is the coupled error estimate valid under independent refinement?
+outputs:
+  paths:
+  - kernels/estimate/spacetime
+acceptance:
+- id: A1
+  text: Effectivity of the coupled estimate reported on test cases; false successes
+    and failures counted.
+references:
+- docs/mathematics/error-and-cost.md#4-requirements-per-gate
+excluded: []

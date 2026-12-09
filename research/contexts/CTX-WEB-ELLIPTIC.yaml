@@ -1,0 +1,22 @@
+kind: Context
+id: CTX-WEB-ELLIPTIC
+title: 'PC2: elliptic views and assistant extension'
+gate: M3
+days: 2
+modules: []
+inputs:
+- CTX-WEB-ODE
+- CTX-AI-ASSIST
+- CTX-GATE-M2
+question: Can the user compare fine and coarse strategies per QoI in the browser?
+outputs:
+  paths:
+  - apps/web/elliptic
+  - apps/assistant/elliptic
+acceptance:
+- id: A1
+  text: Preview downsampling does not change the assessment; assistant handles elliptic
+    drafts and sweep proposals.
+references:
+- docs/architecture/applications.md#6-checkpoints
+excluded: []

@@ -1,0 +1,9 @@
+kind: Claim
+id: CLM-OS-CI
+context: CTX-OS
+acceptance: A3
+statement: The CI workflow runs validation, the OS tests, overlap checks and the stale-claim report on pushes to main and ctx/* branches and on pull requests.
+status: proposed
+inputs:
+- .github/workflows/ci.yml
+evidence: []

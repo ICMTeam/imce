@@ -1,0 +1,25 @@
+kind: Context
+id: CTX-K-ESTIMATE-SPACE
+title: 'kernels.estimate: spatial, algebraic and model error'
+gate: M2
+days: 2.5
+modules:
+- kernels.estimate
+inputs:
+- CTX-K-SPACE-ELLIPTIC
+- CTX-K-MULTISCALE
+- CTX-K-ESTIMATE-ODE
+question: Is there computable, QoI-related evidence for discretisation and model
+  error?
+outputs:
+  paths:
+  - kernels/estimate/space
+  - research/interfaces/estimate-space.json
+acceptance:
+- id: A1
+  text: Spatial and algebraic error controlled; effectivity per QoI reported.
+- id: A2
+  text: The coarse model carries model-error evidence or cannot meet a target.
+references:
+- docs/mathematics/error-and-cost.md#4-requirements-per-gate
+excluded: []

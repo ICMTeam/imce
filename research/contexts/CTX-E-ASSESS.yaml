@@ -1,0 +1,23 @@
+kind: Context
+id: CTX-E-ASSESS
+title: engine.assess
+gate: M1
+days: 1
+modules:
+- engine.assess
+inputs:
+- CTX-F-RECORDS
+question: Is the verdict a pure function of evidence, targets and budget?
+outputs:
+  paths:
+  - engine/assess
+  - research/interfaces/assess.json
+acceptance:
+- id: A1
+  text: Table tests cover all six outcomes, including estimate-exceeds-tolerance
+    versus true-error-exceeds.
+- id: A2
+  text: assess.json lists the outcomes it can return.
+references:
+- docs/mathematics/error-and-cost.md#2-outcomes
+excluded: []

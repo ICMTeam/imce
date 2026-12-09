@@ -1,0 +1,23 @@
+kind: Evidence
+id: EVD-OS-REVIEW-40
+type: review
+by: codex
+verdict: fail
+commit: 38ad6113ae0757f009dbfc541844c0232a1c4e68
+command: codex exec --sandbox read-only (round 40 re-review of the working tree)
+recorded_at: '2026-12-09T00:03:49+00:00'
+sources:
+- path: research/evidence/files/CTX-OS/review-40-codex.md
+  sha256: 6f6cd88b4f38eef70d3fc268ce4abd3ccc0901bd5cef7a9419cb70b20fa7803d
+tested_inputs: {}
+tested_plain: {}
+supports:
+- CLM-OS-VALID
+- CLM-OS-REFUSALS
+claim_specs:
+  CLM-OS-VALID: d5865d64e5fe673b02cc87af7c126563fe6fb8d630ecb64dbd7045a060aaf6fc
+  CLM-OS-REFUSALS: d9688e07557ebbe7bf70ea0120d71f12cc97f9639a2e349c4940425ce9c31b06
+context_inputs: {}
+subject: 62025593c19406bc23582e0fba47d09206c20b2f03b770525a4c3de11585f8ae
+note: 'Returned: named links lost their parent''s location; review reports outside
+  the evidence directory.'

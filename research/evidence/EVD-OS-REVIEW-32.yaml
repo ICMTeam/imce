@@ -1,0 +1,23 @@
+kind: Evidence
+id: EVD-OS-REVIEW-32
+type: review
+by: codex
+verdict: fail
+commit: 38ad6113ae0757f009dbfc541844c0232a1c4e68
+command: codex exec --sandbox read-only (round 32 re-review of the working tree)
+recorded_at: '2026-12-08T22:23:29+00:00'
+sources:
+- path: research/evidence/files/CTX-OS/review-32-codex.md
+  sha256: a6544c620208d48abc9336de884e2aa417e6237a1ba4a27fce8241644d023f6f
+tested_inputs: {}
+tested_plain: {}
+supports:
+- CLM-OS-VALID
+- CLM-OS-REFUSALS
+claim_specs:
+  CLM-OS-VALID: d5865d64e5fe673b02cc87af7c126563fe6fb8d630ecb64dbd7045a060aaf6fc
+  CLM-OS-REFUSALS: 18ef6be300a381c9ed427c67c804516384bbe4d389a6459bf11021c114a3fa94
+context_inputs: {}
+subject: cdcdc2f0251dd70deab599a81f49d623a0c25d70316cd2c7266a5c09de2836aa
+note: 'Returned: earlier-gate passes speaking for the release; release receipts
+  naming an unscanned commit; worker submodules.'

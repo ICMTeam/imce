@@ -1,0 +1,24 @@
+kind: Context
+id: CTX-DEPS
+title: Third-party libraries (ADR 0003)
+gate: M0
+days: 1
+modules: []
+inputs:
+- CTX-EXEC-MODEL
+question: Which pinned libraries (test framework, JSON, any portable layer) does
+  v1.0 need, under which licences?
+outputs:
+  paths:
+  - docs/decisions/0003-third-party-libraries.md
+  - cmake/dependencies
+acceptance:
+- id: A1
+  text: ADR 0003 lists each library with version, licence, consumer and the alternatives
+    compared; every entry is in docs/dependencies.json.
+- id: A2
+  text: The CPU and CUDA builds fetch exactly the pinned versions, offline-cacheable.
+references:
+- docs/decisions/0001-founding-decisions.md
+excluded:
+- Libraries without a consumer

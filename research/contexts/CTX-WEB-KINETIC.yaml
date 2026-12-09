@@ -1,0 +1,19 @@
+kind: Context
+id: CTX-WEB-KINETIC
+title: 'PC4: kinetic views and GPU preview'
+gate: M5
+days: 2
+modules: []
+inputs:
+- CTX-WEB-SPACETIME
+- CTX-GATE-M4
+question: Do CPU and GPU previews agree with measured transfer and render overhead?
+outputs:
+  paths:
+  - apps/web/kinetic
+acceptance:
+- id: A1
+  text: CPU and GPU previews agree; overheads measured.
+references:
+- docs/architecture/applications.md#6-checkpoints
+excluded: []

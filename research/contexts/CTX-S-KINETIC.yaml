@@ -1,0 +1,28 @@
+kind: Context
+id: CTX-S-KINETIC
+title: 'solvers.kinetic: free transport and grey scattering'
+gate: M4
+days: 3
+modules:
+- solvers.kinetic
+inputs:
+- CTX-K-AP-COMPOSITIONS
+- CTX-REF-D
+- CTX-K-ESTIMATE-SPACETIME
+question: Are kinetic QoIs assessed with phase-space error evidence on CPU and CUDA?
+outputs:
+  paths:
+  - solvers/kinetic
+  - research/interfaces/parity-kinetic.json
+acceptance:
+- id: A1
+  text: D1 and D2 solved at every frozen scale with assessed QoIs.
+- id: A2
+  text: CPU/CUDA parity on declared device paths.
+references:
+- docs/mathematics/benchmarks.md#d2-scattering-across-kinetic-regimes-at-m4
+excluded: []
+required_evidence:
+- test
+- review
+- device

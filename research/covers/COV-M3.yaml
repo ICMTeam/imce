@@ -1,0 +1,27 @@
+kind: Cover
+id: COV-M3
+gate: M3
+target: Space-time reaction-diffusion (family C), device path, PC2
+requirements:
+  references_C:
+  - CTX-REF-C
+  semidiscrete_methods:
+  - CTX-K-SEMIDISCRETE
+  space_time_error:
+  - CTX-K-ESTIMATE-SPACETIME
+  evolution_solver_and_device_path:
+  - CTX-S-EVOLUTION
+  shared_solver_interfaces:
+  - CTX-S-COMMON
+  joint_selection:
+  - CTX-E-SELECT-JOINT
+  learning_evaluation:
+  - CTX-L2
+  pc2:
+  - CTX-WEB-ELLIPTIC
+  gate_evidence:
+  - CTX-GATE-M3
+required_overlaps:
+- OVL-REFB-REFC
+- OVL-PROTO-EVOLUTION
+- OVL-L1-L2

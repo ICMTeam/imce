@@ -1,0 +1,19 @@
+kind: Context
+id: CTX-K-OBSERVE
+title: kernels.observe
+gate: M1
+days: 1.5
+modules:
+- kernels.observe
+inputs:
+- CTX-K-MESH-QUAD
+question: Interpolation, sampling, norms and QoIs on a common observation set.
+outputs:
+  paths:
+  - kernels/observe
+acceptance:
+- id: A1
+  text: Linear interpolation between accepted levels reproduces linear data exactly;
+    norms match independent references.
+references: []
+excluded: []

@@ -1,0 +1,22 @@
+kind: Evidence
+id: EVD-OS-REVIEW-14
+type: review
+by: codex
+verdict: fail
+commit: 38ad6113ae0757f009dbfc541844c0232a1c4e68
+command: codex exec --sandbox read-only (round 14 re-review of the working tree)
+recorded_at: '2026-12-08T18:00:17+00:00'
+sources:
+- path: research/evidence/files/CTX-OS/review-14-codex.md
+  sha256: 1caa8afb9c747055e7d53195394572b4c111d6117e95db09c005aaaa69908c06
+tested_inputs: {}
+supports:
+- CLM-OS-VALID
+- CLM-OS-REFUSALS
+claim_specs:
+  CLM-OS-VALID: ed0c73f42a640acf1685ac156b45dc50ffc2afb45b2ff863a63a93067299a49a
+  CLM-OS-REFUSALS: 84e8e930da941e98eb9014a1b24d810eb56d47e124a82d494257dd3e64993b2d
+context_inputs: {}
+subject: fb8fed24f652628d2f72d644d3e889f22993a996c2a733499d701e2f29316281
+note: 'Returned: shipped files outside the gate digest; saved gate output entering
+  history after the scan.'

@@ -1,0 +1,23 @@
+kind: Evidence
+id: EVD-OS-REVIEW-25
+type: review
+by: codex
+verdict: fail
+commit: 38ad6113ae0757f009dbfc541844c0232a1c4e68
+command: codex exec --sandbox read-only (round 25 re-review of the working tree)
+recorded_at: '2026-12-08T20:15:56+00:00'
+sources:
+- path: research/evidence/files/CTX-OS/review-25-codex.md
+  sha256: 748faebbecbb095817fee93732c6f7103b9d99f118bd37561709c9dfb6c731b5
+tested_inputs: {}
+tested_plain: {}
+supports:
+- CLM-OS-VALID
+- CLM-OS-REFUSALS
+claim_specs:
+  CLM-OS-VALID: d5865d64e5fe673b02cc87af7c126563fe6fb8d630ecb64dbd7045a060aaf6fc
+  CLM-OS-REFUSALS: 18ef6be300a381c9ed427c67c804516384bbe4d389a6459bf11021c114a3fa94
+context_inputs: {}
+subject: bcbc9a86bcbd962d0b67168116bf23f887306bc3517333e706bf979ca2a253b1
+note: 'Returned: comments after lifecycle entries; glue reopening resolved failures;
+  sealing with verified absence.'

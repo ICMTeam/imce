@@ -1,0 +1,29 @@
+kind: Context
+id: CTX-E-SELECT-QOI
+title: QoI-driven selection and contracts v0.2
+gate: M2
+days: 2
+modules:
+- engine.select
+inputs:
+- CTX-S-ELLIPTIC
+- CTX-GATE-M1
+question: Do different QoIs at the same period select different, admissible strategies?
+outputs:
+  paths:
+  - engine/select/qoi
+  - contracts/qoi
+  - foundation/records/qoi
+  - research/interfaces/contracts-v0.2.json
+acceptance:
+- id: A1
+  text: A macro-average and a local-gradient request select differently with targets
+    frozen on calibration inputs.
+- id: A2
+  text: Contracts v0.2 add spatial fields with migration tests from v0; foundation.records
+    implements both versions (v0.2 under this node's foundation/records/qoi). Listing
+    0.2.0 in CTX-F-RECORDS's records.json edits that node, so CTX-F-RECORDS is re-verified
+    and re-glued on this node's branch before this node glues.
+references:
+- docs/mathematics/benchmarks.md#b-spatial-heterogeneity-at-m2
+excluded: []

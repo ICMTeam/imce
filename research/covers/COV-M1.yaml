@@ -1,0 +1,35 @@
+kind: Cover
+id: COV-M1
+gate: M1
+target: Intelligent ODE solve (family A)
+requirements:
+  linear_algebra:
+  - CTX-K-ALGEBRA
+  discretisation_support:
+  - CTX-K-MESH-QUAD
+  - CTX-K-OBSERVE
+  temporal_methods:
+  - CTX-K-TIME-ODE
+  a_posteriori_error:
+  - CTX-K-ESTIMATE-ODE
+  ode_solver:
+  - CTX-S-ODE
+  engine:
+  - CTX-E-REQUEST-CATALOG
+  - CTX-E-SELECT-ODE
+  - CTX-E-ASSESS
+  - CTX-E-RUN
+  - CTX-E-RECORD
+  cli:
+  - CTX-APP-CLI
+  device_prototypes:
+  - CTX-CUDA-PROTO
+  gate_evidence:
+  - CTX-GATE-M1
+required_overlaps:
+- OVL-REFA-TIME
+- OVL-REFA-ESTIMATE
+- OVL-CONTRACTS-ASSESS
+- OVL-ESTIMATE-SELECT
+- OVL-RUN-CLI
+- OVL-EXEC-PROTO

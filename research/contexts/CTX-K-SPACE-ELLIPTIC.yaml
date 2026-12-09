@@ -1,0 +1,25 @@
+kind: Context
+id: CTX-K-SPACE-ELLIPTIC
+title: 'kernels.space: conservative 1D elliptic operator'
+gate: M2
+days: 3
+modules:
+- kernels.space
+inputs:
+- CTX-K-MESH-QUAD
+- CTX-K-ALGEBRA
+- CTX-REF-B
+question: Does the conservative discretisation show design order in solution, gradient
+  and flux?
+outputs:
+  paths:
+  - kernels/space
+  - research/interfaces/space.json
+acceptance:
+- id: A1
+  text: Observed orders against B references on refined meshes, with declared gradient
+    recovery and flux convention.
+references:
+- docs/mathematics/benchmarks.md#b-spatial-heterogeneity-at-m2
+excluded:
+- 2D

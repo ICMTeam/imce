@@ -1,0 +1,13 @@
+kind: Evidence
+id: EVD-OS-REVIEW-1
+type: review
+by: codex
+verdict: fail
+commit: 38ad6113ae0757f009dbfc541844c0232a1c4e68
+command: codex exec --sandbox read-only (working tree of ctx/os-framework)
+note: VERDICT return; 4 Critical and 9 Important findings, fixed in the next revision.
+sources:
+  - {path: research/evidence/files/CTX-OS/review-1-codex.md, sha256: 61db5cc9dc44911b720280bdddb40fdc7d132313a5b48778c80077d51b8c1bc7}
+supports:
+- CLM-OS-VALID
+- CLM-OS-REFUSALS

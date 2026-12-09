@@ -1,0 +1,16 @@
+kind: Overlap
+id: OVL-AUDIT-RELEASE
+title: The released payload is the audited release candidate
+left: CTX-H2-AUDIT
+right: CTX-H4-RELEASE
+checks:
+- id: tarball
+  type: value_equal
+  left:
+    file: research/interfaces/release-candidate.json
+    pointer: /tarball_sha256
+  right:
+    file: research/interfaces/release.json
+    pointer: /tarball_sha256
+  format: sha256
+failure_policy: block_glue

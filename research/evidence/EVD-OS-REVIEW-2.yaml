@@ -1,0 +1,16 @@
+kind: Evidence
+id: EVD-OS-REVIEW-2
+type: review
+by: codex
+verdict: fail
+commit: 38ad6113ae0757f009dbfc541844c0232a1c4e68
+command: codex exec --sandbox read-only (re-review of the working tree)
+recorded_at: '2026-12-08T15:42:07+00:00'
+sources:
+- path: research/evidence/files/CTX-OS/review-2-codex.md
+  sha256: d43728532be719da17af68ae1e0bdfb2d0c20577aa4b7040b9d6f2dede26b114
+tested_inputs: {}
+supports:
+- CLM-OS-VALID
+- CLM-OS-REFUSALS
+note: 'Returned: partial fixes and new findings; addressed in the third round.'

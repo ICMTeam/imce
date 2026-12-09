@@ -1,0 +1,24 @@
+kind: Overlap
+id: OVL-CONTRACTS-RECORDS
+title: C++ records implement the contract version
+left: CTX-CONTRACTS
+right: CTX-F-RECORDS
+checks:
+- id: version
+  type: contains
+  left:
+    file: research/interfaces/contracts.json
+    pointer: /version
+  right:
+    file: research/interfaces/records.json
+    pointer: /contract_versions
+- id: schema-digest
+  type: value_equal
+  left:
+    file: research/interfaces/contracts.json
+    pointer: /schema_sha256
+  right:
+    file: research/interfaces/records.json
+    pointer: /schema_sha256/0.1.0
+  format: sha256
+failure_policy: block_glue

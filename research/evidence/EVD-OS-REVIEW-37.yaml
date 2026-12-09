@@ -1,0 +1,23 @@
+kind: Evidence
+id: EVD-OS-REVIEW-37
+type: review
+by: codex
+verdict: fail
+commit: 38ad6113ae0757f009dbfc541844c0232a1c4e68
+command: codex exec --sandbox read-only (round 37 re-review of the working tree)
+recorded_at: '2026-12-08T23:21:58+00:00'
+sources:
+- path: research/evidence/files/CTX-OS/review-37-codex.md
+  sha256: 5c7c492599073fecc5d53caac48ebaa7064de8232c958f9974e46b3e0dd64e9b
+tested_inputs: {}
+tested_plain: {}
+supports:
+- CLM-OS-VALID
+- CLM-OS-REFUSALS
+claim_specs:
+  CLM-OS-VALID: d5865d64e5fe673b02cc87af7c126563fe6fb8d630ecb64dbd7045a060aaf6fc
+  CLM-OS-REFUSALS: d9688e07557ebbe7bf70ea0120d71f12cc97f9639a2e349c4940425ce9c31b06
+context_inputs: {}
+subject: f3bcfe6f6a5acc70a88af944638c98b75b8f724dea5c72ea556c2a0f49a9579c
+note: 'Returned: links through removed directories; archive checks reading HEAD
+  instead of the tested working tree; stale submodule wording.'

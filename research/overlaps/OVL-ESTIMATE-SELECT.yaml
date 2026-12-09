@@ -1,0 +1,15 @@
+kind: Overlap
+id: OVL-ESTIMATE-SELECT
+title: Selection uses only implemented estimators
+left: CTX-K-ESTIMATE-ODE
+right: CTX-E-SELECT-ODE
+checks:
+- id: estimators
+  type: set_equal
+  left:
+    file: research/interfaces/estimate.json
+    pointer: /estimators
+  right:
+    file: research/interfaces/select.json
+    pointer: /estimators
+failure_policy: block_glue

@@ -4,8 +4,7 @@ Applications are outside the four core targets. They use only the
 public `Solve` entry, the CLI and the job directory. This page states
 their boundaries. [ADR 0013](../decisions/0013-web-application.md) and
 [ADR 0014](../decisions/0014-ai-architecture.md) (both Proposed) hold the
-decisions; units W and A are specified in M0.1 against them, approved at
-M0, and start in W12 once the decisions are accepted. There is no
+decisions; nodes CTX-WEB-* and CTX-AI-ASSIST decide them from their evidence. There is no
 application module index and no directory for future AI algorithms.
 
 ## 1. Placement

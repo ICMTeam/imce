@@ -78,7 +78,7 @@ the text at `b5df06b`.
 
 ## Verification
 
-- `docs/PLAN.md` section 3 and [the roadmap](../roadmap/README.md) name
+- `docs/PLAN.md` section 3 and the roadmap (since replaced by `research/` and [OS.md](../OS.md)) name
   the four families and gates above, and no other roadmap.
 - `tools/check_tasks.py` treats 0011 as `Accepted`; units that need it
   can start once their other blockers clear.

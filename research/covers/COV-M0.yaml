@@ -1,0 +1,32 @@
+kind: Cover
+id: COV-M0
+gate: M0
+target: Foundation, contracts and trusted workflow
+requirements:
+  workflow:
+  - CTX-OS
+  build:
+  - CTX-BUILD
+  - CTX-ARCH-TESTS
+  execution_model:
+  - CTX-EXEC-MODEL
+  dependencies:
+  - CTX-DEPS
+  provenance:
+  - CTX-PORTMAP
+  contracts:
+  - CTX-CONTRACTS
+  references_A:
+  - CTX-REF-A
+  foundation:
+  - CTX-F-CORE
+  - CTX-F-RUNTIME
+  - CTX-F-ARRAY
+  - CTX-F-IO
+  - CTX-F-METERING
+  - CTX-F-RECORDS
+  - CTX-F-LINALG
+required_overlaps:
+- OVL-EXEC-RUNTIME
+- OVL-RUNTIME-ARRAY
+- OVL-CONTRACTS-RECORDS

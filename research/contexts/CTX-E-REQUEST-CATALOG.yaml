@@ -1,0 +1,24 @@
+kind: Context
+id: CTX-E-REQUEST-CATALOG
+title: engine.request and engine.catalog
+gate: M1
+days: 2
+modules:
+- engine.request
+- engine.catalog
+inputs:
+- CTX-F-RECORDS
+question: Are requests validated and normalised, and method cards loaded with applicability
+  predicates?
+outputs:
+  paths:
+  - engine/request
+  - engine/catalog
+acceptance:
+- id: A1
+  text: Malformed requests are rejected with field-level reasons.
+- id: A2
+  text: Inapplicable cards are filtered with a recorded reason.
+references:
+- docs/architecture/README.md#engine
+excluded: []

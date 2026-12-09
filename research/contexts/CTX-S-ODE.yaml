@@ -1,0 +1,28 @@
+kind: Context
+id: CTX-S-ODE
+title: 'solvers.ode: relaxation'
+gate: M1
+days: 2.5
+modules:
+- solvers.ode
+inputs:
+- CTX-K-TIME-ODE
+- CTX-K-ESTIMATE-ODE
+- CTX-K-OBSERVE
+- CTX-CONTRACTS
+question: Is Solve(model, strategy, context) for the relaxation model correct and
+  usable without the engine?
+outputs:
+  paths:
+  - solvers/ode
+  - catalog/methods/ode
+acceptance:
+- id: A1
+  text: A consumer test calls Solve without linking the engine.
+- id: A2
+  text: Method cards for FE, BE, Heun-Euler validate against the contract schema.
+- id: A3
+  text: A step observer on or off gives bit-identical results (R11).
+references:
+- docs/architecture/README.md#solvers
+excluded: []

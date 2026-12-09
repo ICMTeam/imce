@@ -1,0 +1,22 @@
+kind: Context
+id: CTX-F-CORE
+title: foundation.core
+gate: M0
+days: 1
+modules:
+- foundation.core
+inputs:
+- CTX-BUILD
+- CTX-DEPS
+question: Types, Status/Result and named assertions.
+outputs:
+  paths:
+  - foundation/core
+acceptance:
+- id: A1
+  text: Unit tests cover every Status code path and Result accessor misuse.
+- id: A2
+  text: Public headers are documented to DOCUMENTATION_STANDARD with no warnings.
+references:
+- docs/CODING_STANDARD.md
+excluded: []

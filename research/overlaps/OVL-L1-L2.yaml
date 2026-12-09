@@ -1,0 +1,21 @@
+kind: Overlap
+id: OVL-L1-L2
+title: L2 evaluates on the frozen L1 split
+left: CTX-L1
+right: CTX-L2
+checks:
+- id: frozen
+  type: digest_of
+  file: research/interfaces/learning-split.json
+  pointer: /sha256
+  path: benchmarks/splits/learning
+- id: split
+  type: value_equal
+  left:
+    file: research/interfaces/learning-split.json
+    pointer: /sha256
+  right:
+    file: research/interfaces/learning-eval.json
+    pointer: /split_sha256
+  format: sha256
+failure_policy: block_glue

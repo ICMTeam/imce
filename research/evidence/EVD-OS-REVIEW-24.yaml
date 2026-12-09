@@ -1,0 +1,23 @@
+kind: Evidence
+id: EVD-OS-REVIEW-24
+type: review
+by: codex
+verdict: fail
+commit: 38ad6113ae0757f009dbfc541844c0232a1c4e68
+command: codex exec --sandbox read-only (round 24 re-review of the working tree)
+recorded_at: '2026-12-08T20:05:32+00:00'
+sources:
+- path: research/evidence/files/CTX-OS/review-24-codex.md
+  sha256: 5e1c84ce1104bd5384074692e138d3cb8c6a47fc73d708f39555004e0397947f
+tested_inputs: {}
+tested_plain: {}
+supports:
+- CLM-OS-VALID
+- CLM-OS-REFUSALS
+claim_specs:
+  CLM-OS-VALID: d5865d64e5fe673b02cc87af7c126563fe6fb8d630ecb64dbd7045a060aaf6fc
+  CLM-OS-REFUSALS: 18ef6be300a381c9ed427c67c804516384bbe4d389a6459bf11021c114a3fa94
+context_inputs: {}
+subject: 60c8a291fcfcaf3af2a84f2382caaf3e95e84027af70b9e7c8a4456e8ab7f68c
+note: 'Returned: resolving passes across ownership boundaries; structural manifest
+  hashes; CommonMark edge cases; verified absence.'

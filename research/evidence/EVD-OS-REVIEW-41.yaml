@@ -1,0 +1,62 @@
+kind: Evidence
+id: EVD-OS-REVIEW-41
+type: review
+by: codex
+verdict: pass
+commit: 38ad6113ae0757f009dbfc541844c0232a1c4e68
+command: codex exec --sandbox read-only (round 41 re-review of the working tree)
+recorded_at: '2026-12-09T00:15:35+00:00'
+sources:
+- path: research/evidence/files/CTX-OS/review-41-codex.md
+  sha256: cbb67d8355c9b4a3095b2eaeddb19e6ce9e99269ac8ed649023b9b02d91cc6dc
+tested_inputs:
+  tools/imce_os: d4a851c235e4149608e0a0f62fd25e26c8b13bdcb0cce18a18da0b93983f9bfa
+  tools/imce-os: db3ddf9fdca51d8a615611da9d1b0dd3a3366524ebbf758bfd54fb23a7e041df
+  tools/autodev.sh: 2257a0f39f2a3b01d9c306eb6c733bcd3aafcf2032b2e8f7f5ca9e44be2efedf
+  tests/os: 689f349a0490fc6bc0f903a595525110a0eb958b3d833012178d97a27af069e2
+  docs/OS.md: 10ea879425b6b42679110be7bffc4152c280ead2ec303bd1842373b4407d0917
+  docs/PLAN.md: 30ad46bdd0fe2dd539044c9924e37868df447f6509776ab85346963a74fcf01c
+  research/project.yaml: 0e0c2f0b00ec656184fe4507f5857c65fc51af074cb6312488e3313e35b802f5
+  .claude/skills/imce-dev: 3433da146b153c21ea8e874b5f26725e36aa4a7fef68b35007b2832e59feba66
+  CLAUDE.md: 48070ce4dc18c6fc297a6b586ee11916d0668f848568f9f351590043d7ff9c19
+  AGENTS.md: f4527fd87cff6965625b237daac46fdd19d030e0d7a3373c6fd0030f3ea30297
+  README.md: 1dcbee28b886fbbafcdd64a64fb99d2fe7c4aaf9c742490b232f1e6cf6367ff5
+  docs/decisions/README.md: 371406726ddba689cd85d5719d6039eea2e61d43a25b2a5aaa8219bc82a24307
+  research/history: 37a952c03854e2da28de711095ca359ef41ad27f1b04dd6e83745b553385b43f
+  research/evidence/.gitattributes: 60966ee83fcc3fa00c30538f3e33069a7ae2ebc26b25d830b38f423dc84dfa63
+  research/contexts: 4de3b436f310d37262f40b05b0a4001717c6a0ed632e7f1b298234fa5967f8df
+  research/covers: 55e525c4286edba95475f65da4886721d5b2f64a12dd1c279de9e517cf49ac60
+  research/overlaps: 1f0f3cc425d3225277fa82a5b28c91f4bac740c5f03a0e6b7c9852a3d7068939
+  docs/architecture/modules.csv: e3d3c0cf13e8fb332005aee01c48607ea3f69a9441dcd6bb7ee5602eba2b3f90
+  docs/architecture/README.md: 59bd579a2deb195e550f8007dcf1f2fcdaf50cc0bc506509b2184458226b2dc4
+tested_plain:
+  tools/imce_os: d4a851c235e4149608e0a0f62fd25e26c8b13bdcb0cce18a18da0b93983f9bfa
+  tools/imce-os: db3ddf9fdca51d8a615611da9d1b0dd3a3366524ebbf758bfd54fb23a7e041df
+  tools/autodev.sh: 2257a0f39f2a3b01d9c306eb6c733bcd3aafcf2032b2e8f7f5ca9e44be2efedf
+  tests/os: 689f349a0490fc6bc0f903a595525110a0eb958b3d833012178d97a27af069e2
+  docs/OS.md: 10ea879425b6b42679110be7bffc4152c280ead2ec303bd1842373b4407d0917
+  docs/PLAN.md: 30ad46bdd0fe2dd539044c9924e37868df447f6509776ab85346963a74fcf01c
+  research/project.yaml: 0e0c2f0b00ec656184fe4507f5857c65fc51af074cb6312488e3313e35b802f5
+  .claude/skills/imce-dev: 3433da146b153c21ea8e874b5f26725e36aa4a7fef68b35007b2832e59feba66
+  CLAUDE.md: 48070ce4dc18c6fc297a6b586ee11916d0668f848568f9f351590043d7ff9c19
+  AGENTS.md: f4527fd87cff6965625b237daac46fdd19d030e0d7a3373c6fd0030f3ea30297
+  README.md: 1dcbee28b886fbbafcdd64a64fb99d2fe7c4aaf9c742490b232f1e6cf6367ff5
+  docs/decisions/README.md: 371406726ddba689cd85d5719d6039eea2e61d43a25b2a5aaa8219bc82a24307
+  research/history: 37a952c03854e2da28de711095ca359ef41ad27f1b04dd6e83745b553385b43f
+  research/evidence/.gitattributes: 60966ee83fcc3fa00c30538f3e33069a7ae2ebc26b25d830b38f423dc84dfa63
+  research/contexts: 4de3b436f310d37262f40b05b0a4001717c6a0ed632e7f1b298234fa5967f8df
+  research/covers: 55e525c4286edba95475f65da4886721d5b2f64a12dd1c279de9e517cf49ac60
+  research/overlaps: 1f0f3cc425d3225277fa82a5b28c91f4bac740c5f03a0e6b7c9852a3d7068939
+  docs/architecture/modules.csv: e3d3c0cf13e8fb332005aee01c48607ea3f69a9441dcd6bb7ee5602eba2b3f90
+  docs/architecture/README.md: 59bd579a2deb195e550f8007dcf1f2fcdaf50cc0bc506509b2184458226b2dc4
+supports:
+- CLM-OS-VALID
+- CLM-OS-REFUSALS
+claim_specs:
+  CLM-OS-VALID: d5865d64e5fe673b02cc87af7c126563fe6fb8d630ecb64dbd7045a060aaf6fc
+  CLM-OS-REFUSALS: d9688e07557ebbe7bf70ea0120d71f12cc97f9639a2e349c4940425ce9c31b06
+context_inputs: {}
+subject: b6917927eb484b1209402fd5501cd67e48d87ca0d6d425f21ca7d2b47028e281
+note: 'Accepted. Bounded follow-up: an interrupted ctx/gate-* or ctx/gate-repair-*
+  branch has no resume step in the skill (step 1 sends it to step 3); repair after
+  glue.'

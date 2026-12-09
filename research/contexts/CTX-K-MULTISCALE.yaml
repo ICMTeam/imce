@@ -1,0 +1,19 @@
+kind: Context
+id: CTX-K-MULTISCALE
+title: 'kernels.multiscale: 1D effective coefficient'
+gate: M2
+days: 1.5
+modules:
+- kernels.multiscale
+inputs:
+- CTX-K-MESH-QUAD
+- CTX-REF-B
+question: Is the homogenised coefficient computed correctly and charged?
+outputs:
+  paths:
+  - kernels/multiscale
+acceptance:
+- id: A1
+  text: Harmonic mean √3 reproduced; cost of coefficient processing counted.
+references: []
+excluded: []

@@ -1,0 +1,22 @@
+kind: Evidence
+id: EVD-OS-REVIEW-17
+type: review
+by: codex
+verdict: fail
+commit: 38ad6113ae0757f009dbfc541844c0232a1c4e68
+command: codex exec --sandbox read-only (round 17 re-review of the working tree)
+recorded_at: '2026-12-08T18:37:24+00:00'
+sources:
+- path: research/evidence/files/CTX-OS/review-17-codex.md
+  sha256: 49d06acf6d28fe0646d3ce7e9a79c45095d2b189024e8805b7085addcb40393d
+tested_inputs: {}
+supports:
+- CLM-OS-VALID
+- CLM-OS-REFUSALS
+claim_specs:
+  CLM-OS-VALID: ed0c73f42a640acf1685ac156b45dc50ffc2afb45b2ff863a63a93067299a49a
+  CLM-OS-REFUSALS: f2bf84ef4e63f304aec44ebfe6e0b604356374c057c56207c31797124a1598d6
+context_inputs: {}
+subject: dde017f78b9ec9b3f3df4e879f5a9429aa84739556cd0a3fbecb3079b91d0f1c
+note: 'Returned: submodule pins and tracked cache-directory files outside hashes;
+  scan before immutable recording; review subject.'

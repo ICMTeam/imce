@@ -1,0 +1,21 @@
+kind: Context
+id: CTX-K-ALGEBRA
+title: kernels.algebra
+gate: M1
+days: 2
+modules:
+- kernels.algebra
+inputs:
+- CTX-F-LINALG
+question: Newton and linear solves with convergence control and charged work.
+outputs:
+  paths:
+  - kernels/algebra
+acceptance:
+- id: A1
+  text: Newton converges quadratically on test residuals and reports failure without
+    changing outputs.
+- id: A2
+  text: Every solve and iteration is counted for the work model.
+references: []
+excluded: []

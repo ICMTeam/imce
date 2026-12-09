@@ -1,0 +1,26 @@
+kind: Context
+id: CTX-PORTMAP
+title: Port map and provenance
+gate: M0
+days: 1
+modules: []
+inputs:
+- CTX-OS
+question: Which MdeCpp and asc-cpp code is ported, rewritten or dropped for each
+  module, and is its licence and attribution clear?
+outputs:
+  paths:
+  - docs/port-map.md
+acceptance:
+- id: A1
+  text: Every baseline module has a port, rewrite or drop decision with the source
+    commit from docs/references.lock.
+- id: A2
+  text: MdeCpp's Apache-2.0 status is recorded with its evidence; nothing is copied
+    before that record exists.
+- id: A3
+  text: NOTICE lists every source a later node may copy from.
+references:
+- docs/references.lock
+excluded:
+- Copying code

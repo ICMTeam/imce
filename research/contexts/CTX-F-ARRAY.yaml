@@ -1,0 +1,22 @@
+kind: Context
+id: CTX-F-ARRAY
+title: foundation.array
+gate: M0
+days: 2
+modules:
+- foundation.array
+inputs:
+- CTX-F-RUNTIME
+- CTX-PORTMAP
+question: Owning arrays, views, extents, strides, layouts, element-wise ops.
+outputs:
+  paths:
+  - foundation/array
+  - research/interfaces/array.json
+acceptance:
+- id: A1
+  text: Arrays and views behave identically in each memory space of runtime.json.
+- id: A2
+  text: Out-of-range extents and mismatched layouts are rejected with a Status.
+references: []
+excluded: []

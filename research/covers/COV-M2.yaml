@@ -1,0 +1,29 @@
+kind: Cover
+id: COV-M2
+gate: M2
+target: Multiscale elliptic (family B), PC1 web and assistant
+requirements:
+  references_B:
+  - CTX-REF-B
+  spatial_methods:
+  - CTX-K-SPACE-ELLIPTIC
+  - CTX-K-MULTISCALE
+  spatial_and_model_error:
+  - CTX-K-ESTIMATE-SPACE
+  elliptic_solver:
+  - CTX-S-ELLIPTIC
+  qoi_selection:
+  - CTX-E-SELECT-QOI
+  learning_preregistration:
+  - CTX-L1
+  pc1_web:
+  - CTX-WEB-ODE
+  pc1_assistant:
+  - CTX-AI-ASSIST
+  gate_evidence:
+  - CTX-GATE-M2
+required_overlaps:
+- OVL-CLI-WEB
+- OVL-REFB-SPACE
+- OVL-REFB-ESTIMATE
+- OVL-RECORDS-QOI

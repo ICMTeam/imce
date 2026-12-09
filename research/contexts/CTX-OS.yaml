@@ -1,0 +1,72 @@
+kind: Context
+id: CTX-OS
+title: Development operating system
+gate: M0
+days: 1
+modules: []
+inputs: []
+question: Can every node be specified, restricted, verified, glued and reported
+  from repository files alone?
+outputs:
+  paths:
+  - tools/imce_os
+  - tools/imce-os
+  - tools/autodev.sh
+  - tests/os
+  - docs/OS.md
+  - docs/PLAN.md
+  - research/project.yaml
+  - .claude/skills/imce-dev
+  - CLAUDE.md
+  - AGENTS.md
+  - README.md
+  - docs/decisions/README.md
+  - research/history
+  - research/evidence/.gitattributes
+acceptance:
+- id: A1
+  text: '`tools/imce-os validate` exits 0 on the repository and every baseline module
+    in modules.csv is built by some context.'
+- id: A2
+  text: '`python3 -m unittest discover -s tests/os` passes: invalid state, self-review,
+    incompatible overlap, stale claim and oversized brief are each refused.'
+- id: A3
+  text: CI runs validation, the OS tests, the overlap checks and the stale-claim
+    report on every push to main and ctx/* branches and on pull requests.
+references:
+- docs/OS.md#binding-rules
+excluded:
+- Engine code
+migration:
+- .claude/skills/autopilot
+- .claude/skills/unit-implement
+- .claude/skills/unit-record
+- .claude/skills/unit-status
+- .github/pull_request_template.md
+- CONTRIBUTING.md
+- docs/AGENT_GUIDE.md
+- docs/GETTING_STARTED.md
+- docs/README.md
+- docs/CODING_STANDARD.md
+- docs/DOCUMENTATION_STANDARD.md
+- docs/architecture/README.md
+- docs/architecture/applications.md
+- docs/decisions/0000-template.md
+- docs/decisions/0008-autonomous-runs.md
+- docs/decisions/0010-trusted-unit-workflow.md
+- docs/decisions/0011-multiscale-foundations.md
+- docs/decisions/0015-delegated-technical-decisions.md
+- docs/evidence
+- docs/gates
+- docs/mathematics/benchmarks.md
+- docs/mathematics/error-and-cost.md
+- docs/mathematics/notation.md
+- docs/roadmap
+- docs/tasks
+- tests/tools
+- tools/bootstrap.sh
+- tools/check_modules.py
+- tools/check_scope.py
+- tools/check_tasks.py
+- tools/isolated.sh
+- tools/task.sh

@@ -23,3 +23,8 @@ __pycache__/
 
 # Claude Code: personal settings for this project
 .claude/settings.local.json
+
+# Development operating system
+.ai/
+.imce-stop
+.imce-autodev/

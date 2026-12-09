@@ -1,0 +1,21 @@
+kind: Overlap
+id: OVL-L2-H1
+title: H1 uses the untouched held-out split
+left: CTX-L2
+right: CTX-H1-HELDOUT
+checks:
+- id: frozen
+  type: digest_of
+  file: research/interfaces/learning-eval.json
+  pointer: /split_sha256
+  path: benchmarks/splits/learning
+- id: split
+  type: value_equal
+  left:
+    file: research/interfaces/learning-eval.json
+    pointer: /split_sha256
+  right:
+    file: research/interfaces/heldout.json
+    pointer: /learning_split_sha256
+  format: sha256
+failure_policy: block_glue

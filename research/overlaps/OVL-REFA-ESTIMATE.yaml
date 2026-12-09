@@ -1,0 +1,21 @@
+kind: Overlap
+id: OVL-REFA-ESTIMATE
+title: Estimator tested against the frozen A references
+left: CTX-REF-A
+right: CTX-K-ESTIMATE-ODE
+checks:
+- id: frozen
+  type: digest_of
+  file: research/interfaces/ref-A.json
+  pointer: /sha256
+  path: benchmarks/references/A
+- id: reference
+  type: value_equal
+  left:
+    file: research/interfaces/ref-A.json
+    pointer: /sha256
+  right:
+    file: research/interfaces/estimate.json
+    pointer: /reference_sha256
+  format: sha256
+failure_policy: block_glue

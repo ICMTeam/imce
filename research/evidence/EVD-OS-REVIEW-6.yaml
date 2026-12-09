@@ -1,0 +1,22 @@
+kind: Evidence
+id: EVD-OS-REVIEW-6
+type: review
+by: codex
+verdict: fail
+commit: 38ad6113ae0757f009dbfc541844c0232a1c4e68
+command: codex exec --sandbox read-only (round 6 re-review of the working tree)
+recorded_at: '2026-12-08T16:28:22+00:00'
+sources:
+- path: research/evidence/files/CTX-OS/review-6-codex.md
+  sha256: 6e2565a78192685195da9d2eaa6d19e37898ae75b25053691c14a72eb14ed9c4
+tested_inputs: {}
+supports:
+- CLM-OS-VALID
+- CLM-OS-REFUSALS
+claim_specs:
+  CLM-OS-VALID: ed0c73f42a640acf1685ac156b45dc50ffc2afb45b2ff863a63a93067299a49a
+  CLM-OS-REFUSALS: 319402e371de317a7a43ce928d0bbb352773531c8c0a96ebc9b750a06e8c6237
+context_inputs: {}
+subject: 0224a4194c150b9f803275f5abd8803609b60a66efb68baf8db44ef78c22b38f
+note: 'Returned: failing claim dependencies, later-node content used by results,
+  unattached failures, failure resolution by another command, executable bit.'

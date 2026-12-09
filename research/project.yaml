@@ -1,0 +1,41 @@
+kind: Project
+id: IMCE
+title: IMCE v1.0
+start: '2026-12-07'
+end: '2027-03-07'
+parallel_lanes: 3
+default_required_evidence:
+- test
+- review
+shared_paths:
+- NOTICE
+- CHANGELOG.md
+- docs/STATUS.md
+- docs/dependencies.json
+- .github/workflows
+- .gitignore
+gates:
+- id: M0
+  date: '2026-12-20'
+  title: Foundation, contracts and trusted workflow
+  cover: COV-M0
+- id: M1
+  date: '2027-01-10'
+  title: Intelligent ODE solve (family A)
+  cover: COV-M1
+- id: M2
+  date: '2027-01-31'
+  title: Multiscale elliptic (family B), PC1 web and assistant
+  cover: COV-M2
+- id: M3
+  date: '2027-02-14'
+  title: Space-time reaction-diffusion (family C), device path, PC2
+  cover: COV-M3
+- id: M4
+  date: '2027-02-28'
+  title: Kinetic transport and scattering (family D), PC3
+  cover: COV-M4
+- id: M5
+  date: '2027-03-07'
+  title: Held-out evaluation, PC4-PC5 and the v1.0 release
+  cover: COV-M5

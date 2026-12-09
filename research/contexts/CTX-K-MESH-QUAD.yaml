@@ -1,0 +1,22 @@
+kind: Context
+id: CTX-K-MESH-QUAD
+title: kernels.mesh and kernels.quadrature
+gate: M1
+days: 2
+modules:
+- kernels.mesh
+- kernels.quadrature
+inputs:
+- CTX-F-ARRAY
+question: 1D uniform and periodic meshes, interval and periodic quadrature.
+outputs:
+  paths:
+  - kernels/mesh
+  - kernels/quadrature
+acceptance:
+- id: A1
+  text: Each quadrature rule integrates polynomials up to its degree exactly and
+    shows its design order on smooth periodic integrands.
+references: []
+excluded:
+- 2D

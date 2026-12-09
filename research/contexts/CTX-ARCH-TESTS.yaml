@@ -1,0 +1,23 @@
+kind: Context
+id: CTX-ARCH-TESTS
+title: Architecture tests
+gate: M0
+days: 1
+modules: []
+inputs:
+- CTX-BUILD
+question: Do tests fail on any upward layer dependency and does each layer build
+  with a consumer that links only its public target (R2, R6)?
+outputs:
+  paths:
+  - tests/architecture
+acceptance:
+- id: A1
+  text: A fixture with an upward include fails the architecture test.
+- id: A2
+  text: Each layer has a consumer test linking only that layer's public target.
+- id: A3
+  text: The tests run in CI on every push.
+references:
+- docs/architecture/README.md#2-rules-r1r12-binding
+excluded: []

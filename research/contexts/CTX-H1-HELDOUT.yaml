@@ -1,0 +1,25 @@
+kind: Context
+id: CTX-H1-HELDOUT
+title: 'H1: independent held-out evaluation'
+gate: M5
+days: 2
+modules: []
+inputs:
+- CTX-GATE-M4
+- CTX-L2
+question: On held-out problem groups, does the engine meet targets and budgets,
+  fail honestly and reproduce?
+outputs:
+  paths:
+  - benchmarks/campaigns/H1
+  - docs/gates/H1.md
+  - research/interfaces/heldout.json
+acceptance:
+- id: A1
+  text: Frozen candidate set, hardware, seeds and caps; manual, rule and eligible
+    learned policies on identical requests; all failures kept.
+references: []
+excluded: []
+required_evidence:
+- benchmark
+- review

@@ -1,0 +1,22 @@
+kind: Evidence
+id: EVD-OS-REVIEW-10
+type: review
+by: codex
+verdict: fail
+commit: 38ad6113ae0757f009dbfc541844c0232a1c4e68
+command: codex exec --sandbox read-only (round 10 re-review of the working tree)
+recorded_at: '2026-12-08T17:16:39+00:00'
+sources:
+- path: research/evidence/files/CTX-OS/review-10-codex.md
+  sha256: 0adf7301da043002db8d1d72e447f43ef6798e3c495c11f282b088302d4b646b
+tested_inputs: {}
+supports:
+- CLM-OS-VALID
+- CLM-OS-REFUSALS
+claim_specs:
+  CLM-OS-VALID: ed0c73f42a640acf1685ac156b45dc50ffc2afb45b2ff863a63a93067299a49a
+  CLM-OS-REFUSALS: 10423a52490206be28ee4d5e358fa6c31dd7c83a8a008ec74709e5fad1bae3f8
+context_inputs: {}
+subject: e1fccd4ad13e09f28961a2c4da4664bb89e9481bee4aebf7caf8872082ea8df2
+note: 'Returned: earlier gate suites reading later-owned data; run inputs bound
+  only after the run; release archive identity.'

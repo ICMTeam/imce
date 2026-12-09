@@ -1,0 +1,23 @@
+kind: Context
+id: CTX-REF-B
+title: Independent references for family B
+gate: M2
+days: 1
+modules: []
+inputs:
+- CTX-OS
+question: Are finite-scale B references computed by independent period-split quadrature?
+outputs:
+  paths:
+  - benchmarks/references/B
+  - research/interfaces/ref-B.json
+acceptance:
+- id: A1
+  text: C=1/2+ε/12 is reproduced to 1e-15 for the three periods; q'=-1 and boundaries
+    hold.
+- id: A2
+  text: Model errors of order ε² (mean), ε (pointwise) and O(1) (gradient) are reproduced;
+    observation points span several phases per period.
+references:
+- docs/mathematics/benchmarks.md#b-spatial-heterogeneity-at-m2
+excluded: []

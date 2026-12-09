@@ -1,0 +1,26 @@
+kind: Context
+id: CTX-E-KINETIC
+title: Kinetic sweep, replay and frozen policy comparison
+gate: M4
+days: 2
+modules:
+- engine.select
+- engine.record
+inputs:
+- CTX-S-KINETIC
+- CTX-E-SELECT-JOINT
+question: Does the engine choose an assessed feasible composition at every scale
+  of the sweep?
+outputs:
+  paths:
+  - engine/select/kinetic
+  - engine/record/kinetic
+acceptance:
+- id: A1
+  text: Every admissible candidate run independently; the choice is explained by
+    accuracy/cost or admissibility.
+- id: A2
+  text: CLI replay and frozen manual/rule policy comparisons recorded.
+references:
+- docs/mathematics/benchmarks.md#d2-scattering-across-kinetic-regimes-at-m4
+excluded: []

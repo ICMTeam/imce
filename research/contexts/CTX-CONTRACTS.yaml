@@ -1,0 +1,29 @@
+kind: Context
+id: CTX-CONTRACTS
+title: Contracts v0 and ADR 0005
+gate: M0
+days: 2
+modules: []
+inputs:
+- CTX-OS
+question: What are the versioned schemas of the problem specification, method card
+  and run record with exactly the M1 fields?
+outputs:
+  paths:
+  - contracts
+  - docs/decisions/0005-contracts.md
+  - research/interfaces/contracts.json
+acceptance:
+- id: A1
+  text: JSON Schemas for the three contracts validate the A fixtures and reject
+    each malformed fixture.
+- id: A2
+  text: The six outcomes and the evidence classes of error-and-cost.md appear verbatim
+    in the run-record schema.
+- id: A3
+  text: ADR 0005 fixes versioning, compatibility, migration and cancellation.
+references:
+- docs/mathematics/error-and-cost.md#2-outcomes
+- docs/mathematics/error-and-cost.md#1-evidence-classes
+excluded:
+- M2+ fields

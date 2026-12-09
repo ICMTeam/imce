@@ -1,0 +1,26 @@
+kind: Context
+id: CTX-AI-ASSIST
+title: 'PC1: constrained AI assistant'
+gate: M2
+days: 2.5
+modules: []
+inputs:
+- CTX-GATE-M1
+question: Can the assistant draft a specification and explain a record using only
+  read-only tools, and can it be switched off (R12)?
+outputs:
+  paths:
+  - apps/assistant
+  - docs/decisions/0014-ai-architecture.md
+acceptance:
+- id: A1
+  text: A provider-neutral adapter and a deterministic test double pass the draft
+    and explain tests; every number shown cites a record field.
+- id: A2
+  text: Without AI or network every computation still works.
+- id: A3
+  text: ADR 0014 decided; provider spending and data terms recorded.
+references:
+- docs/architecture/applications.md#4-assistant
+excluded:
+- Submitting jobs

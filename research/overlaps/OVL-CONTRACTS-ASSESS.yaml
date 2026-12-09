@@ -1,0 +1,15 @@
+kind: Overlap
+id: OVL-CONTRACTS-ASSESS
+title: Assess returns exactly the contract outcomes
+left: CTX-CONTRACTS
+right: CTX-E-ASSESS
+checks:
+- id: outcomes
+  type: set_equal
+  left:
+    file: research/interfaces/contracts.json
+    pointer: /outcomes
+  right:
+    file: research/interfaces/assess.json
+    pointer: /outcomes
+failure_policy: block_glue

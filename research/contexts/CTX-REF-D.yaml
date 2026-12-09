@@ -1,0 +1,24 @@
+kind: Context
+id: CTX-REF-D
+title: Independent references for D1 and D2
+gate: M4
+days: 1.5
+modules: []
+inputs:
+- CTX-OS
+question: Are the transport and scattering references computed with a numerically
+  stable, independently cross-checked evaluator?
+outputs:
+  paths:
+  - benchmarks/references/D
+  - research/interfaces/ref-D.json
+acceptance:
+- id: A1
+  text: 'D1: √2/8 and the Fourier errors 0.00669615442 and 0.000615510708 reproduced.'
+- id: A2
+  text: 'D2: the three-regime evaluator agrees with an 80-digit matrix exponential
+    at every tabulated ε, including 0.004 and both sides of critical damping.'
+references:
+- docs/mathematics/benchmarks.md#d1-periodic-free-transport-at-m4
+- docs/mathematics/benchmarks.md#d2-scattering-across-kinetic-regimes-at-m4
+excluded: []

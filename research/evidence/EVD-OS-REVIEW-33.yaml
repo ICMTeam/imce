@@ -1,0 +1,23 @@
+kind: Evidence
+id: EVD-OS-REVIEW-33
+type: review
+by: codex
+verdict: fail
+commit: 38ad6113ae0757f009dbfc541844c0232a1c4e68
+command: codex exec --sandbox read-only (round 33 re-review of the working tree)
+recorded_at: '2026-12-08T22:34:21+00:00'
+sources:
+- path: research/evidence/files/CTX-OS/review-33-codex.md
+  sha256: 7bc902c7b06c091c38199b3b38e48b59cf9ccc96278169b445ad9ada45f6480e
+tested_inputs: {}
+tested_plain: {}
+supports:
+- CLM-OS-VALID
+- CLM-OS-REFUSALS
+claim_specs:
+  CLM-OS-VALID: d5865d64e5fe673b02cc87af7c126563fe6fb8d630ecb64dbd7045a060aaf6fc
+  CLM-OS-REFUSALS: 18ef6be300a381c9ed427c67c804516384bbe4d389a6459bf11021c114a3fa94
+context_inputs: {}
+subject: a0a13dad112eea4d2287154b3c87432eec8a656d44a0ddfe1a7fc9c82519832d
+note: 'Returned: a submodule skipped by update = none passed the release gate; gate-result
+  docs.'

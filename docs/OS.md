@@ -1,0 +1,371 @@
+# IMCE development operating system
+
+This page defines how IMCE is built. Together with `research/` it replaces
+every earlier plan, guide and unit file. It applies to every agent and every
+session. If another document disagrees with it, this page wins.
+
+## 1. The idea
+
+The engine is too large for one mind or one session. It is built the way a
+sheaf assembles global data from local data.
+
+| Concept | Object in IMCE | Where it lives |
+|---|---|---|
+| Open set | **Context** (a node): one bounded question with inputs, outputs, acceptance and exclusions | `research/contexts/CTX-*.yaml` |
+| Restriction | **Brief**: only the state one node needs, each source hashed | `tools/imce-os context build CTX-…` → `.ai/generated/` |
+| Covering | **Cover**: for a gate, every requirement mapped to the nodes that deliver it | `research/covers/COV-M*.yaml` |
+| Agreement on overlaps | **Overlap**: declarative compatibility checks between two nodes' interface files | `research/overlaps/OVL-*.yaml`, `research/interfaces/*.json` |
+| Local section | **Claim** backed by **evidence**: a bounded statement with hashed test, review, benchmark or device results | `research/claims/`, `research/evidence/` |
+| Gluing | **Glue manifest**: a node is complete only when its claims are verified and fresh and its overlaps agree | `research/glue/CTX-*.json` |
+| Gate | A cover whose members are all glued, fresh and compatible | `tools/imce-os cover M1` |
+
+The analogy organises the work. It proves nothing about the mathematics.
+"Glued" means the declared checks passed on recorded evidence, not that the
+code is correct in every case.
+
+Two consequences matter in practice:
+
+- **Local work, global consistency.** Agents work in parallel on
+  different nodes with small briefs. Consistency between them is not left
+  to memory: it is a set of overlap checks on interface files, evaluated
+  when both sides exist.
+- **Freshness.** A claim stores the hashes of its inputs. When code,
+  evidence or the node definition changes, the claim becomes stale, the
+  node's gate fails, and the scheduler puts re-verification first.
+
+## 2. Objects
+
+**Context.** `status` is `planned`, `active`, `review`, `glued` or
+`blocked`. `inputs` are nodes that must be glued first. `outputs.paths`
+are the only paths the node creates or changes, apart from its own
+`research/` records and `docs/STATUS.md`. `acceptance` items are the
+specification. `required_evidence` defaults to `test` and `review`.
+
+**Claim.** `context`, the `acceptance` item it discharges, a one-sentence
+`statement`, `status` (`proposed`, `verified`, `refuted`), `inputs` (the
+paths whose content the claim is about, usually the node's outputs), and
+`evidence`. `tools/imce-os claim seal CLM-…` records the input hashes.
+
+**Evidence.** Recorded only with `tools/imce-os evidence add`. Fields:
+
+- `type`: `test`, `review`, `derivation`, `benchmark`, `reference`,
+  `build`, `device` or `decision`;
+- `by`: the agent or runner that produced it (`ci`, `claude`, `codex`,
+  `claude-reviewer`, `lead`);
+- `verdict`: `pass` or `fail`;
+- `commit` and `command`;
+- `sources`: result files under `research/evidence/files/`, with the
+  SHA-256 of their raw bytes, equal to `sha256sum`;
+- `tested_inputs`: the hashes of the code and data the result is about,
+  taken when it is recorded.
+
+A claim can be sealed only when the content of its inputs still equals
+what its passing results tested. Results are re-run after a change, not
+re-sealed. A failed result is recorded as `fail`, never deleted, and an
+evidence record is never overwritten. A review alone never discharges an
+acceptance item: every claim needs a passing non-review result. A claim
+may cite only evidence whose `supports` names it, so write the claim (as
+`proposed`) before its evidence, and seal it after the review is attached.
+Every node needs a passing independent review whatever its
+`required_evidence` says. A review's report must end with exactly one line
+`VERDICT: accept` or `VERDICT: return`, and it must agree with the
+recorded verdict.
+
+**Shared paths.** `shared_paths` in `research/project.yaml` (`NOTICE`,
+`CHANGELOG.md`, `docs/STATUS.md`, `docs/dependencies.json`,
+`.github/workflows`, `.gitignore`) may be edited by any node, for its own
+entries only. They are never a node's output. A claim that is about a
+shared path names it in its evidence's `--tested`; freshness then covers
+it.
+
+**What evidence is bound to.** When a result is recorded the tool stores,
+next to the source and tested-input hashes, the specification of each
+claim it supports (statement, acceptance item and its text, inputs,
+claim dependencies) and the manifest hashes of the node's inputs. A
+result stops counting when any of these changes: a new acceptance text,
+a changed claim or a re-glued prerequisite all require the result to be
+produced again. A passing result cannot be recorded while the node's
+inputs, or the claims its claims depend on, are not sound, or while its
+outputs hold content in a planned later node's subdirectory. Result files
+live under `research/evidence/files/`, and every record names the claims
+it is about. A failing result is an unresolved counterexample until a
+later passing result of the same type, command and `--config` (for
+example `gcc-15`, `clang-21`, `cuda-sm86`), on the current claim
+specification, prerequisite manifests and tested content, and tested on
+at least every path the failure was (a directory covers what is below
+it), is recorded, and only while everything that pass read is unchanged
+(its raw content, other nodes' files below its paths included). A path
+that no longer exists is recorded as verified absent, so a result can
+prove an obsolete file is gone, and a claim citing it seals and stays
+fresh while the path stays absent;
+until then the claim cannot be sealed or count for gluing, and claims
+that depend on it are stale. A claim may depend only on claims of its own
+node's (transitive) inputs; claims of one node are verified together and
+do not depend on each other. A context's lifecycle (`status`, `implementer`, `blocked_reason`) lives
+in `research/lifecycle/<ID>.yaml`, written by `tools/imce-os context`
+(absent means planned); a manifest that carries those fields is invalid.
+A manifest is content byte for byte, so every comment, line ending and
+mode counts, and gluing changes none of it. Files the tool rewrites as
+work proceeds are bookkeeping, checked by `validate` on every command and
+not content a result tests: the lifecycle files, evidence records,
+glue manifests, the run log, `docs/STATUS.md`, and a claim file's
+`status`, `evidence`, `input_hashes` and seal fields. So neither citing a
+result nor recording it outdates it. A result cannot name bookkeeping
+as tested, and glue and gates refuse while any file under
+`research/evidence/files/` is not pinned by a record (a run's output is
+unpinned only until it is recorded). The whole-tree digest includes the lifecycle files, claim
+bookkeeping and evidence, but not the gate receipts, glue manifests, run
+log or status page. A gate also fails while a later node's output inside
+a covered build has content but its node is not glued and sound
+(`unreviewed_extensions`; a link counts as content even when its target
+is gone), so a blocked or returned extension cannot ride on its parent's
+gate, and `next` does not offer such a gate. `run begin` hashes raw bytes
+but skips bookkeeping, so saving a result file does not change it. A
+blocked node's work is kept on a `blocked/<CTX>` branch, which reserves
+no lane. A shallow clone is refused like a sparse checkout (history scans
+need every commit; CI checks out with `fetch-depth: 0`), and so is a
+repository with submodules: a pin does not fix a submodule's working
+files, skipped checkouts or links, so third-party code is vendored as a
+copy with attribution and a `NOTICE` entry. The last gate's checks scan
+history, so its pass counts only while its run's commit is an ancestor of
+HEAD and every later commit is an ordinary commit changing only gate
+receipts, glue manifests, the run log or the status page
+(`history_covered`); a run on a branch that was squash-merged is therefore
+repeated on the merged commit. Only the last gate's own runs speak for it
+(an earlier gate's pass neither opens it nor clears its failure), and
+`gate begin` prints `<tree digest>@<commit>`: recording checks both, so a
+receipt names the commit it scanned; it refuses a working tree that
+differs from that commit outside receipts, glue, run log and status page,
+so checks reading Git objects and checks reading files see the same
+content (renames count as deletion plus addition, here and in the history
+check, which reads each later commit's NUL-delimited names verbatim).
+Result files keep their bytes in Git (`research/evidence/.gitattributes`,
+owned by CTX-OS and hashed as content, marks them `-text`); recording
+refuses a source that is a link, ignored by Git, or one whose line endings
+Git would convert on commit. Only `ENOENT` is a verified absence: a path
+whose route hits a file or a loop hashes as `untraversable:<errno>`, for
+named paths and for links alike. A named link also binds where its parent
+directory really is, so replacing the parent with a link to a sibling is a
+change. Review reports, like results, are saved under
+`research/evidence/files/`. A node result tests the working tree; a node check that reads
+Git objects archives a snapshot of it (`git stash create`) rather than
+`HEAD`. A link hashes by its text, its
+resolved in-repository route (walked as the kernel walks it: a route through a missing
+directory or a file is `untraversable` even if `..` would skip it) and its target's
+content, so retargeting an
+intermediate link is a change; a named file reached through a linked
+parent binds that route too (a plain file still hashes to its
+`sha256sum`). A link whose
+target is bookkeeping counts by its text only in non-raw hashes and in
+`run begin`. Result files a record pins are not claim inputs:
+their SHA-256 in the record is what `validate` checks. Hashes of code include the executable bit,
+symbolic links (by their target text and, for a target inside the
+repository, its resolved route and content) and nested `build` directories. In a Git
+checkout a directory hashes the files Git lists (tracked or new and not
+ignored); a sparse checkout is refused. The decisive review is the latest one: a
+`return` recorded at the same time as an `accept` wins. It must be by
+someone other than the implementer, support every claim of the node and
+name, in its report and its record, the node's current review subject
+(`tools/imce-os context subject CTX-…`, also printed in the brief): a
+digest of the context with its acceptance items, every claim
+specification, the content of every output and of every claim input, and
+every result recorded for the claims. Its `--tested` must cover every
+output. Every review, including a return, names the claims it judges. A
+review report is recorded once and never cited as a test result.
+
+**Ownership of outputs.** Two nodes may declare nested output paths only
+if the earlier one is a (transitive) input of the later one, and only
+with the later path inside the earlier one: a later node extends a
+module in its own subdirectory, which the earlier node's code discovers.
+The later node owns that subdirectory; it is excluded from the earlier
+node's hashes, so extensions never invalidate the earlier node, and the
+earlier node cannot record results or glue while a planned later node's
+subdirectory already has content. The extension must prove the aggregate:
+it needs a passing integration result whose `--tested` names the earlier
+node's whole output (for example the full build with every discovered
+module). When a node hashes a path, other nodes' subdirectories in it
+count only if they belong to the node or its inputs, so an integration
+result does not go stale when an unrelated sibling is added; the sibling
+proves the aggregate again with its own integration result. Any other edit of an earlier node's file makes that node
+unsound until it is re-verified with new results and a new review. Paths
+are written in normal form (no `./`, no trailing `/`).
+
+**Gate result.** A gate passes only when its latest whole-tree result on
+the current tree passed: the full suite run on the merged tree, recorded
+with `evidence add --gate M… --begin <digest>`, where the digest is taken
+with `tools/imce-os gate begin M…` before the first check and must still
+hold when the result is recorded. The digest covers every
+file of the repository, names included (an earlier suite may read what a
+later node adds, and the release ships files no node owns), without the
+whole-tree receipts under `research/evidence/files/gates/`, glue
+manifests, the run log, `docs/STATUS.md` and the root caches and build
+output: one fixed input set for every run, so runs are always comparable.
+Take it on a clean checkout. Lifecycle files count here, and a regular
+file is never skipped for its name. A link counts by its target text and, inside the repository, by its
+target's content. A claim's specification includes the text of the
+context's reference sections (parsed by CommonMark's rules for line
+endings, fences and ATX headings, so a `#` comment in a code block does
+not end a section), so changing a referenced table needs
+new evidence. The digest uses Git's file list (tracked and new files, ignored
+ones skipped, Git's own entry never counted), so it is the same in every
+worktree. The staged change, after every generated file, is secret-scanned
+last before any commit to be integrated; a hit replaces the receipt with a
+redacted failing run. The history scan is repeated on the merged release
+commit before the tag. It is content-addressed, so for every gate but the last a run on a branch
+rebased on `origin/main` (the merge candidate) counts after the merge as
+long as nothing else changed; the last gate also needs its own run on the
+current history (see above). Every whole-tree run is the full suite, so the
+latest one on the current tree decides every gate before the last, and the
+latest release run decides the last.  A later failing run (a failure wins a tie) closes the
+gates; `next` then offers `gate-repair`. The release archive excludes
+`research/` (export-ignore), so recording evidence never changes it. This checks
+what node-level results cannot: siblings developed in parallel, merges,
+and the exact payload a release ships. `next` offers the run (`gate`)
+once every member is glued.
+
+**Migration.** A node's optional `migration` list names paths it edits or
+removes once, outside its outputs (for example the retired plan files
+removed by CTX-OS). Gluing does not require them to exist.
+
+**Interface file.** `research/interfaces/<name>.json`: the machine-readable
+facts a node promises to its neighbours (versions, sets of names, reference
+digests, parity results). Overlaps compare them. Checks: `value_equal`
+(optionally with a tolerance, or `format: sha256`, which also requires both
+sides to be SHA-256 digests), `value_is` (typed equality to a constant),
+`contains`, `set_equal`, `digest_of` (a stated digest equals the content
+hash of a path), `content_hash_equal`, `file_exists`, `claim_verified` and
+`context_glued`. A missing operand is `pending`; a gate needs every check
+to `pass`.
+
+**Run log.** `research/runs/<YYYY-MM>.jsonl`: every start, status change,
+seal and glue, appended by the tool.
+
+## 3. Life of a node
+
+1. **Pick.** `tools/imce-os next` lists the work: repairs of glued nodes
+   that are no longer sound (upstream first, and only once their own
+   inputs are sound), then active nodes, then planned nodes whose inputs
+   are glued and sound, by remaining critical path.
+2. **Start.** Branch `ctx/<lower-case id>` from `origin/main`, run
+   `tools/imce-os context active CTX-… --implementer claude`, commit
+   and push the branch at once. The pushed branch reserves the node for
+   this lane.
+3. **Restrict.** `tools/imce-os context build CTX-…` and read the brief
+   in `.ai/generated/`. Read further files only when the brief points to
+   them.
+4. **Specify tests.** Write the acceptance tests first, from the
+   acceptance items and the references. Expected values come from the
+   references, exact solutions or independent scripts.
+5. **Implement** inside `outputs.paths`, following
+   `docs/CODING_STANDARD.md` and `docs/DOCUMENTATION_STANDARD.md`.
+   Write the node's interface files.
+6. **Evidence.** Write one claim per acceptance item, with its `inputs`,
+   as `proposed`. Run each test, save its machine-readable output under
+   `research/evidence/files/<CTX>/` and record it at once with
+   `tools/imce-os evidence add … --supports CLM-…`, before anything else
+   changes the tree.
+7. **Independent review.** A reviewer that did not implement the node
+   reviews the committed diff against the acceptance items. Use
+   `codex exec --sandbox read-only` when available. Otherwise use a fresh
+   Claude subagent that receives only the brief and the diff. Record the
+   report as evidence of type `review` whose `--tested` covers every
+   output. A `return` verdict sends the node back to step 5. Once the
+   latest review accepts, set the claims `verified` and seal them.
+8. **Glue.** `tools/imce-os glue CTX-…`. It refuses with every blocker,
+   for example a missing claim, stale evidence, self-review or an overlap
+   that does not pass against an already glued partner (a partner not yet
+   glued meets the overlap at its own glue, and covers require every
+   overlap to pass). Fix the blockers. Never edit the checks to pass them.
+9. **Integrate.** Regenerate `docs/STATUS.md`, commit, push, open the pull
+   request and merge it once CI passes. Delete the branch.
+
+## 4. Autonomy
+
+The development loop runs without a person in it. The lead watches
+`docs/STATUS.md` and `research/runs/`, and can stop the loop with the file
+`.imce-stop`.
+
+- **Continuous.** `tools/autodev.sh` starts one Claude Code iteration
+  after another (`/imce-dev`). Each iteration takes the top item of
+  `next`, carries it as far as it can, records the state, and exits. The
+  next iteration resumes from the files. No iteration depends on chat
+  history.
+- **Parallel.** Up to `parallel_lanes` nodes may be active at once, each
+  on its own branch and worktree, when their output paths do not
+  overlap.
+- **Never idle.** If a node cannot proceed, mark it blocked
+  (`tools/imce-os context blocked CTX-… --reason "…"`) with the exact
+  missing input, then take the next ready item. Block only for something
+  that no agent can produce. Two failed repair rounds on the same blocker
+  are reported in the run log and the node is blocked.
+- **Lead inputs.** Spending money or opening accounts, external
+  agreements, relicensing, making the repository public, and moving a gate
+  date. A node that needs one is blocked with that reason. Every other
+  decision is taken by the agents from evidence and recorded as an ADR in
+  `docs/decisions/`.
+
+## Binding rules
+
+These rules are compiled into every brief. Do not work around them.
+
+1. **Evidence before claims.** A node is complete only when
+   `tools/imce-os glue` accepts it. Never write a passing verdict for a
+   test that was not run. Never edit a glue manifest, a sealed hash or an
+   overlap check to make a node pass.
+2. **Independent references.** Expected values come from exact solutions,
+   independent quadrature, the reference scripts in `benchmarks/references/`
+   or pinned exports. They never come from the code under test.
+3. **Never weaken a test.** Do not skip, loosen or delete a test to make a
+   change pass. An unexpected skip is a failure.
+4. **Independent review.** The reviewer of a node is never its
+   implementer. A review is saved as evidence bound to the reviewed
+   commit.
+5. **Stay in the node.** Change only the node's `outputs.paths`, its
+   records in `research/` and its own entries in the shared paths. A needed change elsewhere
+   becomes its own node or reopens the owning node, which makes its
+   claims stale.
+6. **Layers.** `foundation` < `kernels` < `solvers` < `engine`. A layer
+   includes and links only layers below it. Applications use only the
+   public `Solve` entry, the CLI and the job directory. CUDA and vendor
+   code live only in `foundation/` until ADR 0012 decides otherwise.
+7. **Engine invariants.**
+   - Only evidence from the realised solve establishes that a target is
+     met (R8).
+   - The normal path never reads a reference (R9).
+   - Every cost counts (R10).
+   - The periphery never changes numbers (R11).
+   - AI can be switched off (R12).
+   - Estimators follow E1–E5 of `docs/mathematics/error-and-cost.md`.
+8. **Dependencies.** No third-party dependency outside
+   `docs/dependencies.json`. No build dependency on any `asc-*` or `Mde*`
+   repository. Copied code keeps its attribution and is listed in
+   `NOTICE`.
+9. **Safety.**
+   - Never commit secrets.
+   - Never rewrite or force-push `main`.
+   - Never delete another node's evidence.
+   - Device runs record the commit, toolchain, GPU and command.
+10. **Honest status.** Blocked, failed and negative results are recorded
+    as they are. A gate date is a target; a slipping forecast is reported
+    in `docs/STATUS.md`, not hidden.
+
+## 5. Commands
+
+| Command | Use |
+|---|---|
+| `tools/imce-os validate` | Structural check of the whole state (CI) |
+| `tools/imce-os next` | Work to take next |
+| `tools/imce-os status --write` | Regenerate `docs/STATUS.md` |
+| `tools/imce-os context build\|blockers\|active\|review\|blocked\|planned CTX-…` | Restrict, inspect or change a node |
+| `tools/imce-os claim seal CLM-…` / `claim stale` | Seal a claim / list stale claims |
+| `tools/imce-os overlap [OVL-…]` | Run overlap checks |
+| `tools/imce-os glue CTX-…` | Glue a node |
+| `tools/imce-os cover M1` | Check a gate; it also rechecks every earlier gate |
+| `tools/imce-os gate begin M1` | Digest of the gate tree, taken before a whole-tree run |
+| `tools/imce-os run begin --tested core` | Digest of a node run's inputs, taken before the command; `evidence add` of a node result requires it as `--begin` and refuses it if the inputs changed |
+| `tools/imce-os evidence add EVD-… --type … --by … --verdict … --cmd … --source … --tested … --supports …` | Record a result (`--dry-run` prints the exact record without keeping it, for the secret scan) |
+| `tools/autodev.sh` | Run the autonomous loop |
+
+Exit codes: 0 success, 1 a check failed (invalid state, failed overlap or
+gate), 2 refused or malformed input, 3 stale claims present (`claim stale`
+only). Anything else is a crash of the tool.

@@ -1,0 +1,22 @@
+kind: Evidence
+id: EVD-OS-REVIEW-19
+type: review
+by: codex
+verdict: fail
+commit: 38ad6113ae0757f009dbfc541844c0232a1c4e68
+command: codex exec --sandbox read-only (round 19 re-review of the working tree)
+recorded_at: '2026-12-08T19:03:10+00:00'
+sources:
+- path: research/evidence/files/CTX-OS/review-19-codex.md
+  sha256: 4ee3550ace158040c93a27a1e3da23c08b0d25e6cb8fe9435c8f2dcc0ed53ad7
+tested_inputs: {}
+supports:
+- CLM-OS-VALID
+- CLM-OS-REFUSALS
+claim_specs:
+  CLM-OS-VALID: d5865d64e5fe673b02cc87af7c126563fe6fb8d630ecb64dbd7045a060aaf6fc
+  CLM-OS-REFUSALS: 18ef6be300a381c9ed427c67c804516384bbe4d389a6459bf11021c114a3fa94
+context_inputs: {}
+subject: 6d25f48d8b069875db574b4e52d569b3da9958a794faf6965bc9926e07d6e014
+note: 'Returned: sparse checkouts hiding modes and reviews; preview written before
+  validation; link aliases of receipts; subject line count.'

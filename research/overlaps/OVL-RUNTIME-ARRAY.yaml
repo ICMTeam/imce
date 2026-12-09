@@ -1,0 +1,15 @@
+kind: Overlap
+id: OVL-RUNTIME-ARRAY
+title: Arrays cover every memory space
+left: CTX-F-RUNTIME
+right: CTX-F-ARRAY
+checks:
+- id: memory-spaces
+  type: set_equal
+  left:
+    file: research/interfaces/runtime.json
+    pointer: /memory_spaces
+  right:
+    file: research/interfaces/array.json
+    pointer: /memory_spaces
+failure_policy: block_glue

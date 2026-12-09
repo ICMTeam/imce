@@ -1,0 +1,21 @@
+kind: Overlap
+id: OVL-REFD-TRANSPORT
+title: Transport tested against frozen D references
+left: CTX-REF-D
+right: CTX-K-PHASE-SPACE
+checks:
+- id: frozen
+  type: digest_of
+  file: research/interfaces/ref-D.json
+  pointer: /sha256
+  path: benchmarks/references/D
+- id: reference
+  type: value_equal
+  left:
+    file: research/interfaces/ref-D.json
+    pointer: /sha256
+  right:
+    file: research/interfaces/parity-transport.json
+    pointer: /reference_sha256
+  format: sha256
+failure_policy: block_glue

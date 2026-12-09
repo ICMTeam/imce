@@ -1,0 +1,15 @@
+kind: Overlap
+id: OVL-REFB-REFC
+title: C reuses the B coefficient
+left: CTX-REF-B
+right: CTX-REF-C
+checks:
+- id: coefficient
+  type: value_equal
+  left:
+    file: research/interfaces/ref-B.json
+    pointer: /coefficient
+  right:
+    file: research/interfaces/ref-C.json
+    pointer: /coefficient
+failure_policy: block_glue

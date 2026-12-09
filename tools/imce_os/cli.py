@@ -1,0 +1,281 @@
+# SPDX-License-Identifier: Apache-2.0
+"""Command-line interface of the IMCE development operating system."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+from . import ops
+from .model import (
+    CONTEXT_STATUSES, EVIDENCE_TYPES, State, StateError, load, validate,
+)
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def _state(args: argparse.Namespace) -> State:
+    return load(Path(args.root).resolve())
+
+
+def _print(data: object, as_json: bool) -> None:
+    if as_json:
+        print(json.dumps(data, indent=2, sort_keys=True, ensure_ascii=False))
+
+
+def cmd_validate(args: argparse.Namespace) -> int:
+    """Validates the whole state; exit 1 on any problem."""
+    state = _state(args)
+    problems = validate(state)
+    for problem in problems:
+        print(f"ERROR {problem}", file=sys.stderr)
+    if problems:
+        return 1
+    print(f"OK {len(state.contexts)} contexts, {len(state.covers)} covers, "
+          f"{len(state.overlaps)} overlaps, {len(state.claims)} claims, "
+          f"{len(state.evidence)} evidence, {len(state.modules)} modules")
+    return 0
+
+
+def cmd_next(args: argparse.Namespace) -> int:
+    """Lists the work to take next, highest priority first."""
+    taken = [t for t in (args.taken or "").split(",") if t]
+    work = ops.ready_contexts(_state(args), taken)[: args.limit]
+    if args.json:
+        _print(work, True)
+    else:
+        for item in work:
+            extra = f" [{item.get('claim')}: {item.get('reason')}]" if item.get("claim") else ""
+            print(f"{item['action']:8} {item['context']:28} {item['gate']} "
+                  f"{item['days']}d  {item['title']}{extra}")
+        if not work:
+            print("nothing ready")
+    return 0
+
+
+def cmd_status(args: argparse.Namespace) -> int:
+    """Prints or writes the progress page."""
+    state = _state(args)
+    text = ops.status_markdown(state)
+    if args.write:
+        target = state.root / "docs" / "STATUS.md"
+        target.write_text(text, encoding="utf-8")
+        print(f"wrote {target.relative_to(state.root)}")
+    else:
+        print(text, end="")
+    return 0
+
+
+def cmd_context(args: argparse.Namespace) -> int:
+    """Shows, builds (restricts) or changes the status of a context."""
+    state = _state(args)
+    if args.id not in state.contexts:
+        raise StateError(f"unknown context {args.id}")
+    if args.action == "build":
+        text, _ = ops.build_context(state, args.id, args.limit)
+        if args.stdout:
+            print(text, end="")
+            return 0
+        out = state.root / ".ai" / "generated" / f"{args.id}.md"
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(text, encoding="utf-8")
+        print(out.relative_to(state.root))
+        return 0
+    if args.action == "subject":
+        print(ops.review_subject(state, args.id))
+        return 0
+    if args.action == "blockers":
+        blockers = ops.glue_blockers(state, args.id)
+        print("\n".join(blockers) or "ready to glue")
+        return 0
+    if args.action in CONTEXT_STATUSES:
+        if args.action == "glued":
+            raise StateError("use `glue` to mark a context glued")
+        ops.set_status(state, args.id, args.action, args.reason, args.implementer)
+        ops.log_event(state, f"status:{args.action}", args.id, note=args.reason,
+                      implementer=args.implementer)
+        print(f"{args.id}: {args.action}")
+        return 0
+    raise StateError(f"unknown action {args.action}")
+
+
+def cmd_overlap(args: argparse.Namespace) -> int:
+    """Checks one or all overlaps; exit 1 if any fails."""
+    state = _state(args)
+    ids = [args.id] if args.id else sorted(state.overlaps)
+    failed = False
+    results = {}
+    for ovl_id in ids:
+        overall, details = ops.check_overlap(state, ovl_id)
+        results[ovl_id] = {"result": overall, "checks": details}
+        failed |= overall == ops.FAIL
+        if not args.json:
+            print(f"{overall:7} {ovl_id}")
+            for d in details:
+                if d["result"] != ops.PASS:
+                    print(f"        {d['check']}: {d['result']} {d['detail']}")
+    _print(results, args.json)
+    return 1 if failed else 0
+
+
+def cmd_claim(args: argparse.Namespace) -> int:
+    """Seals a claim's inputs or reports stale claims."""
+    state = _state(args)
+    if args.action == "seal":
+        if args.id not in state.claims:
+            raise StateError(f"unknown claim {args.id}")
+        hashes = ops.seal_claim(state, args.id)
+        ops.log_event(state, "claim:seal", state.claims[args.id]["context"], note=args.id)
+        print(f"sealed {args.id}: {len(hashes)} inputs")
+        return 0
+    stale = ops.stale_claims(state)
+    for claim_id, changed in stale.items():
+        print(f"STALE {claim_id}: {', '.join(changed)}")
+    print(f"{len(stale)} stale of {len(state.claims)} claims")
+    return 3 if stale else 0
+
+
+def cmd_evidence(args: argparse.Namespace) -> int:
+    """Records one evidence item with hashed sources and tested inputs."""
+    state = _state(args)
+    if args.type != "review" and not args.gate and not args.begin:
+        raise StateError("a node result needs --begin from `tools/imce-os run begin --tested "
+                         "...`, taken before the command with the same --tested")
+    path = ops.add_evidence(state, args.id, args.type, args.by, args.verdict,
+                            args.cmd, args.source, args.tested or [],
+                            args.supports or [], args.note, args.config, args.gate,
+                            args.begin, dry_run=args.dry_run)
+    if args.dry_run:
+        print(path, end="")
+        return 0
+    problems = [p for p in validate(state) if args.id in p]
+    for problem in problems:
+        print(f"ERROR {problem}", file=sys.stderr)
+    ops.log_event(state, f"evidence:{args.verdict}", None, note=f"{args.id} {args.type} by {args.by}")
+    print(path.relative_to(state.root))
+    return 1 if problems else 0
+
+
+def cmd_glue(args: argparse.Namespace) -> int:
+    """Glues a context after every check passes."""
+    out = ops.glue(_state(args), args.id)
+    print(f"glued {args.id}: {out.relative_to(Path(args.root).resolve())}")
+    return 0
+
+
+def cmd_cover(args: argparse.Namespace) -> int:
+    """Checks the cover of a gate; exit 1 unless it passes."""
+    state = _state(args)
+    problems = validate(state)
+    if problems:
+        print("\n".join(f"ERROR {p}" for p in problems), file=sys.stderr)
+        return 1
+    cov_id = args.id
+    if cov_id in state.gates():
+        cov_id = state.gates()[cov_id]["cover"]
+    if cov_id not in state.covers:
+        raise StateError(f"unknown gate or cover {args.id}")
+    report = ops.cover_report(state, cov_id)
+    print(json.dumps(report, indent=2, sort_keys=True, ensure_ascii=False))
+    return 0 if report["passed"] else 1
+
+
+def cmd_run(args: argparse.Namespace) -> int:
+    """Prints the digest of a node run's inputs, to take before the command."""
+    print(ops.inputs_digest(_state(args), args.tested or []))
+    return 0
+
+
+def cmd_gate(args: argparse.Namespace) -> int:
+    """Prints the digest of a gate's combined tree, to take before a run."""
+    state = _state(args)
+    if args.gate not in state.gates():
+        raise StateError(f"unknown gate {args.gate}")
+    print(ops.gate_begin(state))
+    return 0
+
+
+def cmd_log(args: argparse.Namespace) -> int:
+    """Appends a lifecycle event."""
+    state = _state(args)
+    ops.log_event(state, args.event, args.context, note=args.note)
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    """Parses ``argv`` and runs one command; returns the exit status."""
+    parser = argparse.ArgumentParser(prog="imce-os", description=__doc__)
+    parser.add_argument("--root", default=str(ROOT), help="repository root")
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    sub.add_parser("validate", help="validate the research state").set_defaults(func=cmd_validate)
+    p = sub.add_parser("next", help="work to take next")
+    p.add_argument("--limit", type=int, default=10)
+    p.add_argument("--json", action="store_true")
+    p.add_argument("--taken", help="comma-separated nodes held by other lanes")
+    p.set_defaults(func=cmd_next)
+    p = sub.add_parser("status", help="progress page")
+    p.add_argument("--write", action="store_true", help="write docs/STATUS.md")
+    p.set_defaults(func=cmd_status)
+    p = sub.add_parser("context", help="build, inspect or change a context")
+    p.add_argument("action", choices=["build", "blockers", "subject", *CONTEXT_STATUSES])
+    p.add_argument("id")
+    p.add_argument("--reason")
+    p.add_argument("--implementer")
+    p.add_argument("--limit", type=int, default=60000)
+    p.add_argument("--stdout", action="store_true")
+    p.set_defaults(func=cmd_context)
+    p = sub.add_parser("overlap", help="check overlaps")
+    p.add_argument("id", nargs="?")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_overlap)
+    p = sub.add_parser("claim", help="seal a claim or list stale claims")
+    p.add_argument("action", choices=["seal", "stale"])
+    p.add_argument("id", nargs="?")
+    p.set_defaults(func=cmd_claim)
+    p = sub.add_parser("evidence", help="record evidence")
+    p.add_argument("action", choices=["add"])
+    p.add_argument("id")
+    p.add_argument("--type", required=True, choices=list(EVIDENCE_TYPES))
+    p.add_argument("--by", required=True)
+    p.add_argument("--verdict", required=True, choices=["pass", "fail"])
+    p.add_argument("--cmd", required=True, help="the command that produced it")
+    p.add_argument("--source", action="append", required=True, help="result file (repeat)")
+    p.add_argument("--tested", action="append", help="path the result is about (repeat)")
+    p.add_argument("--supports", action="append", help="claim id (repeat)")
+    p.add_argument("--config", help="configuration, e.g. gcc-15, clang-21, cuda-sm86")
+    p.add_argument("--gate", help="whole-tree result of this gate (full suite, current tree)")
+    p.add_argument("--begin", help="digest from `gate begin` (whole-tree run) or `run begin` "
+                                   "(node result, required), taken before the command ran")
+    p.add_argument("--dry-run", action="store_true",
+                   help="check and print the exact record without keeping it (scan it first)")
+    p.add_argument("--note")
+    p.set_defaults(func=cmd_evidence)
+    p = sub.add_parser("run", help="digest a node run's inputs before the command")
+    p.add_argument("action", choices=["begin"])
+    p.add_argument("--tested", action="append", help="path the run consumes (repeat)")
+    p.set_defaults(func=cmd_run)
+    p = sub.add_parser("glue", help="glue a context")
+    p.add_argument("id")
+    p.set_defaults(func=cmd_glue)
+    p = sub.add_parser("cover", help="check a gate or cover")
+    p.add_argument("id")
+    p.set_defaults(func=cmd_cover)
+    p = sub.add_parser("gate", help="digest of a gate's combined tree")
+    p.add_argument("action", choices=["begin"])
+    p.add_argument("gate")
+    p.set_defaults(func=cmd_gate)
+    p = sub.add_parser("log", help="append a lifecycle event")
+    p.add_argument("event")
+    p.add_argument("--context")
+    p.add_argument("--note")
+    p.set_defaults(func=cmd_log)
+
+    args = parser.parse_args(argv)
+    try:
+        return args.func(args)
+    except StateError as error:
+        print(f"imce-os: {error}", file=sys.stderr)
+        return 2

@@ -1,0 +1,29 @@
+kind: Context
+id: CTX-E-SELECT-ODE
+title: 'engine.select: rule-based ODE selection'
+gate: M1
+days: 2.5
+modules:
+- engine.select
+inputs:
+- CTX-E-REQUEST-CATALOG
+- CTX-S-ODE
+question: Does the selector choose an admissible, low-work candidate from a calibrated
+  error/work rule with weights fixed in advance?
+outputs:
+  paths:
+  - engine/select
+  - research/interfaces/select.json
+acceptance:
+- id: A1
+  text: Work weights are frozen before trials and recorded with their source.
+- id: A2
+  text: On frozen test cases the choice is compared with the lowest-work feasible
+    tested option; no switch is forced.
+- id: A3
+  text: select.json lists the estimators selection relies on.
+references:
+- docs/mathematics/error-and-cost.md#5-cost
+- docs/decisions/0009-vertical-integration.md
+excluded:
+- Learned predictor

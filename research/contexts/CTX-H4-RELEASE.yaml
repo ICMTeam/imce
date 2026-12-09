@@ -1,0 +1,37 @@
+kind: Context
+id: CTX-H4-RELEASE
+title: 'H4: v1.0 release'
+gate: M5
+days: 0.5
+modules: []
+inputs:
+- CTX-H3-DOCS
+- CTX-H2-AUDIT
+- CTX-ARCH-TESTS
+question: Is every gate cover passed and the release reproducible?
+outputs:
+  paths:
+  - docs/release/v1.0.md
+  - research/interfaces/release.json
+acceptance:
+- id: A1
+  text: On this node's merge candidate (the branch rebased on origin/main) every
+    member of M0 to M5 other than this node is glued and sound and no claim is stale
+    (checked before review with `tools/imce-os cover` member reports); after this
+    node's claims are sealed and it is glued on the candidate, a whole-tree run
+    on that exact glued candidate passes and is recorded before the merge, so every
+    cover passes on the merged tree.
+- id: A2
+  text: 'The archive published as the v1.0 asset is the one CTX-H2-AUDIT installed
+    and tested: its SHA-256, and that of a rebuild from this node''s tree, equal
+    release-candidate.json (release.json).'
+- id: A3
+  text: 'The release notes cite the gluing manifest path research/glue/<ID>.json
+    of every context ID in research/contexts, this node included (the list is derived
+    from the IDs, not from the manifests present), and state the release procedure:
+    the tag v1.0 is applied after this node''s glue commit is merged, outside the
+    node, and only after the secret scan of the full history is repeated on that
+    merged commit (every saved gate output included) and passes; a failing scan
+    blocks the tag and is recorded as a failing whole-tree run, which opens gate-repair.'
+references: []
+excluded: []

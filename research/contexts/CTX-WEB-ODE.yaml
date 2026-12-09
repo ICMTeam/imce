@@ -1,0 +1,28 @@
+kind: Context
+id: CTX-WEB-ODE
+title: 'PC1: local web loop for ODEs'
+gate: M2
+days: 3
+modules: []
+inputs:
+- CTX-GATE-M1
+question: Can a user configure, run, watch and replay an A request in the browser
+  with the same numbers as the CLI?
+outputs:
+  paths:
+  - apps/web
+  - docs/decisions/0013-web-application.md
+  - research/interfaces/web.json
+acceptance:
+- id: A1
+  text: CLI and web give the same strategy, steps and verdict on fixtures.
+- id: A2
+  text: Observer on/off, slow client and reconnect do not change the solve.
+- id: A3
+  text: ADR 0013 is decided from this evidence.
+references:
+- docs/architecture/applications.md#3-rules
+- docs/architecture/applications.md#6-checkpoints
+excluded:
+- 3D
+- Remote service

@@ -1,0 +1,32 @@
+kind: Evidence
+id: EVD-OS-VALIDATE-34
+type: test
+by: claude
+verdict: pass
+commit: 38ad6113ae0757f009dbfc541844c0232a1c4e68
+command: tools/imce-os validate
+recorded_at: '2026-12-08T22:12:06+00:00'
+sources:
+- path: research/evidence/files/CTX-OS/validate-34.txt
+  sha256: 18ddf0fb68d5a36077a5c17229042ed0e14e974d384d753efbf394ad43b15729
+tested_inputs:
+  research/contexts: b0fd0960cbaa1d51f68241b23cf6464fe34fb563c1490c79f996e7781ecef55c
+  research/covers: 55e525c4286edba95475f65da4886721d5b2f64a12dd1c279de9e517cf49ac60
+  research/overlaps: 1f0f3cc425d3225277fa82a5b28c91f4bac740c5f03a0e6b7c9852a3d7068939
+  docs/architecture/modules.csv: e3d3c0cf13e8fb332005aee01c48607ea3f69a9441dcd6bb7ee5602eba2b3f90
+  docs/architecture/README.md: 59bd579a2deb195e550f8007dcf1f2fcdaf50cc0bc506509b2184458226b2dc4
+  tools/imce_os: 45c75ada10c4d9a18e27cced0eca5aafd60db66f042557d1b71563eac8f9d705
+tested_plain:
+  research/contexts: b0fd0960cbaa1d51f68241b23cf6464fe34fb563c1490c79f996e7781ecef55c
+  research/covers: 55e525c4286edba95475f65da4886721d5b2f64a12dd1c279de9e517cf49ac60
+  research/overlaps: 1f0f3cc425d3225277fa82a5b28c91f4bac740c5f03a0e6b7c9852a3d7068939
+  docs/architecture/modules.csv: e3d3c0cf13e8fb332005aee01c48607ea3f69a9441dcd6bb7ee5602eba2b3f90
+  docs/architecture/README.md: 59bd579a2deb195e550f8007dcf1f2fcdaf50cc0bc506509b2184458226b2dc4
+  tools/imce_os: 45c75ada10c4d9a18e27cced0eca5aafd60db66f042557d1b71563eac8f9d705
+supports:
+- CLM-OS-VALID
+claim_specs:
+  CLM-OS-VALID: d5865d64e5fe673b02cc87af7c126563fe6fb8d630ecb64dbd7045a060aaf6fc
+context_inputs: {}
+subject: ca0e3089a32b098943561a66ed3714776c929f48be797975f2016f5059df675d
+note: Working tree of ctx/os-framework; commit is its base.
