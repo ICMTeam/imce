@@ -1,0 +1,100 @@
+SUBJECT: a954068e97442cb876954fa1b186963fdcde7ab39496308acfac1ab132adcfef
+
+# Independent review of CTX-BUILD (aaaf050..HEAD plus working tree)
+
+Reviewer: claude-reviewer (a fresh agent given only the brief, the diff and AGENTS.md; it wrote none of the node).
+
+**Result: return.** A1, A3 and A4 hold. The three fixes for review 10 are present and work for the cases their fixtures test. A2 still has two ways for a layer to reach a higher layer that `imce.build.layering` lets through, and the claim says the check catches both. A third finding is a valid project that the check fails.
+
+## How the reproductions were run
+
+Each variant was a copy of `cmake/fixtures/project` at `<scratch>/reviewer3/v_<name>`, with the changes shown below. Then:
+```
+cmake -S v_<name> -B b_<name> -G Ninja -DIMCE_CMAKE_DIR=<repo>/cmake -DCMAKE_CXX_COMPILER=g++-15
+cmake --build b_<name>
+ctest --test-dir b_<name>
+```
+
+## Findings
+
+### 1. A higher layer's archive passes the check when it is hidden inside an rpath argument (reproduced)
+
+The `-Wl,-rpath,` branch of `_imce_library_allowed` splits the operand only on `:`. The linker splits `-Wl,` on `,`. So `-Wl,-rpath,/x,<file>` reaches the linker as two arguments: `-rpath /x` and then `<file>`, an ordinary input. The check, however, treats `/x,<file>` as a single rpath directory. Because that directory starts with `/x,`, it lies outside the project, and the check accepts it.
+
+Repro (`v_rpath`):
+- Appended to the top-level `CMakeLists.txt`:
+  ```cmake
+  target_link_libraries(imce_foundation INTERFACE
+    "-Wl,-rpath,/nonexistent,${CMAKE_CURRENT_BINARY_DIR}/kernels/libimce_kernels.a")
+  ```
+- Replaced `foundation/src/foundation.cc` with:
+  ```cpp
+  // SPDX-License-Identifier: Apache-2.0
+  int FixtureKernels();
+  int FixtureFoundation() { return FixtureKernels() - 1; }
+  ```
+- Added a module `foundation/use` (`imce_add_module()`). Its `tests/use_test.cc` contains `int FixtureFoundation(); int main(){ return FixtureFoundation(); }`.
+
+Observed:
+- The build succeeded with no undefined references.
+- `nm -C foundation/use/imce.foundation.use.use_test` lists `T FixtureKernels()`, which is kernels' code linked into a foundation consumer.
+- ctest printed `imce.build.layering ... Passed` and `100% tests passed out of 6`.
+
+This contradicts CLM-BUILD-LAYERS ("fails on ... a link library that is a higher layer's artifact"). Under the same branch, `-Wl,-rpath,/x,-L<build>/kernels` would also slip a `-L` past the check; I did not run that variant.
+
+Fix: split the `-Wl,` operand on `,` the way the linker does, and allow only the exact form `-Wl,-rpath,<dirs>`. Add a failing fixture for it.
+
+### 2. Following two symbolic links from an include directory reaches kernels' headers, and the check passes (reproduced)
+
+`_imce_upper_link` lists the links directly below an include directory and resolves each one. It does not descend into a link whose target lies outside every higher-layer root, so a second link behind the first is never examined. The compiler follows both links.
+
+Repro (`v_chain`):
+- Appended to the top-level `CMakeLists.txt`:
+  ```cmake
+  file(MAKE_DIRECTORY "${CMAKE_BINARY_DIR}/mid" "${CMAKE_BINARY_DIR}/shim")
+  file(CREATE_LINK "${CMAKE_CURRENT_SOURCE_DIR}/kernels/include/imce/kernels"
+       "${CMAKE_BINARY_DIR}/mid/k" SYMBOLIC)
+  file(CREATE_LINK "${CMAKE_BINARY_DIR}/mid" "${CMAKE_BINARY_DIR}/shim/a" SYMBOLIC)
+  target_include_directories(imce_foundation PRIVATE "${CMAKE_BINARY_DIR}/shim")
+  ```
+- `foundation.cc` includes `"a/k/kernels.h"`.
+
+Observed:
+- The build succeeded.
+- `ninja -t deps foundation/CMakeFiles/imce_foundation.dir/src/foundation.cc.o` lists `.../b_chain/shim/a/k/kernels.h`, which is kernels' header.
+- ctest printed `imce.build.layering ... Passed`.
+
+This contradicts the claim and `build.json`: "an include directory holding a symbolic link that leads into one". Fix: follow links while scanning, with a visited set to stop loops, or resolve every entry below the include directory. Add a fixture with a chain of two links.
+
+### 3. A valid project with same-layer shared helpers fails the check on CMake's own `-Wl,-rpath-link` (reproduced)
+
+Review 10 found that a shared same-layer helper passes the check correctly. Two of them do not:
+
+- In `v_rpathlink`, module `foundation/sb` has `add_library(fixture_sb SHARED src/b.cc)`.
+- Module `foundation/sa` has `add_library(fixture_sa SHARED src/a.cc)`, `target_link_libraries(fixture_sa PRIVATE fixture_sb)` and `target_link_libraries(imce_foundation PUBLIC fixture_sa)`.
+- CMake then generates `-Wl,-rpath-link,<build>/foundation/sb` for every consumer.
+
+Observed: the build succeeds, and `imce.build.layering` fails with `imce_foundation_link has the raw argument '-Wl,-rpath-link,.../b_rpathlink/foundation/sb', which is not on the allowlist`. The same error is reported for the foundation shared and module consumers and for kernels' link probe and shared consumer.
+
+The flag is generated by CMake, not written by the user. It is not in the documented allowlist, and it is not listed as unsupported in the way precompiled headers are. Fix: treat `-Wl,-rpath-link,` like `-Wl,-rpath,`, which includes the `,` splitting from finding 1. Otherwise, document the flag as refused.
+
+### Checked and not a defect
+If foundation links `imce_kernels_static_consumer` (a static-library cycle CMake allows), the check fails correctly: it reports the dependency on `imce_kernels` and the consumer's artifact.
+
+## What I verified
+
+- **A1:**
+  - In scratch, ran `CXX=g++-15 cmake --preset cpu-debug -B <scratch>`, then `cmake --build` and `ctest`. 64/64 passed.
+  - Ran the same with `CXX=clang++-21`. 64/64 passed.
+  - The evidence logs `a1-*-12.log` and `release-*-12.log` show GNU 15.2.0 and Clang 21.1.8 with 64/64. `layering-cmake-3.25-12.log` shows CMake 3.25.2 with 36/36.
+  - `tools/imce-os validate` reports OK, and `claim stale` reports 0 stale of 7, so the evidence inputs match the current tree.
+- **Review 10 fixes:**
+  - The SYMLINK_BELOW fixture fails as expected, and GENERATED_LINK_FLAGS passes; both are part of the 64.
+  - The claim and `build.json` now state that custom-command inputs are not inspected.
+  - The allowlist admits `-pie`/`-no-pie`, `-fuse-ld=` and the whole-archive switches.
+  - Only the cases in findings 1 to 3 remain.
+- **A3:** the format, tidy, SPDX, -Werror and -Werror control fixture tests pass in both builds.
+- **A4:** `cmake/asc` passes `sha256sum -c ../asc.sha256`.
+- **Repository untouched:** the `git status --porcelain` fingerprint was the same before and after (1379b641...). All builds were under `<scratch>/reviewer3/`.
+
+VERDICT: return

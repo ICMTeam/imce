@@ -2,7 +2,9 @@ kind: Claim
 id: CLM-BUILD-CHECKS
 context: CTX-BUILD
 acceptance: A3
-statement: CI builds and tests every CPU preset; the clang-format, clang-tidy, SPDX and -Werror checks fail the test run when violated, shown by deliberately failing fixtures that must exist and fail with the check's own diagnostic.
+statement: CI builds and tests every CPU preset; the clang-format, clang-tidy, SPDX
+  and -Werror checks fail the test run when violated, shown by deliberately failing
+  fixtures that must exist and fail with the check's own diagnostic.
 status: proposed
 inputs:
 - tools
@@ -14,6 +16,12 @@ inputs:
 - CMakePresets.json
 - cmake
 evidence:
+- EVD-BUILD-A1-GCC-18
+- EVD-BUILD-A1-CLANG-18
+- EVD-BUILD-RELEASE-GCC-18
+- EVD-BUILD-RELEASE-CLANG-18
+- EVD-BUILD-WERROR-CONTROL-18
+- EVD-BUILD-CI-9
 - EVD-BUILD-REVIEW-1
 - EVD-BUILD-REVIEW-2
 - EVD-BUILD-REVIEW-3
@@ -22,7 +30,11 @@ evidence:
 - EVD-BUILD-REVIEW-6
 - EVD-BUILD-REVIEW-7
 - EVD-BUILD-REVIEW-8
-- EVD-BUILD-A1-GCC-9
-- EVD-BUILD-A1-CLANG-9
-- EVD-BUILD-CI-9
-- EVD-BUILD-WERROR-CONTROL-9
+- EVD-BUILD-REVIEW-9
+- EVD-BUILD-REVIEW-10
+- EVD-BUILD-REVIEW-11
+- EVD-BUILD-REVIEW-12
+- EVD-BUILD-REVIEW-13
+- EVD-BUILD-REVIEW-14
+- EVD-BUILD-REVIEW-15
+- EVD-BUILD-REVIEW-16

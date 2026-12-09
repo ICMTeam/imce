@@ -2,7 +2,8 @@ kind: Claim
 id: CLM-BUILD-PRESETS
 context: CTX-BUILD
 acceptance: A1
-statement: cmake --preset cpu-debug, cmake --build --preset cpu-debug and ctest --preset cpu-debug pass with CXX=g++-15 and with CXX=clang++-21.
+statement: cmake --preset cpu-debug, cmake --build --preset cpu-debug and ctest --preset
+  cpu-debug pass with CXX=g++-15 and with CXX=clang++-21.
 status: proposed
 inputs:
 - .clang-format
@@ -15,6 +16,11 @@ inputs:
 - solvers
 - engine
 evidence:
+- EVD-BUILD-A1-GCC-18
+- EVD-BUILD-A1-CLANG-18
+- EVD-BUILD-RELEASE-GCC-18
+- EVD-BUILD-RELEASE-CLANG-18
+- EVD-BUILD-CMAKE325-18
 - EVD-BUILD-REVIEW-1
 - EVD-BUILD-REVIEW-2
 - EVD-BUILD-REVIEW-3
@@ -23,5 +29,11 @@ evidence:
 - EVD-BUILD-REVIEW-6
 - EVD-BUILD-REVIEW-7
 - EVD-BUILD-REVIEW-8
-- EVD-BUILD-A1-GCC-9
-- EVD-BUILD-A1-CLANG-9
+- EVD-BUILD-REVIEW-9
+- EVD-BUILD-REVIEW-10
+- EVD-BUILD-REVIEW-11
+- EVD-BUILD-REVIEW-12
+- EVD-BUILD-REVIEW-13
+- EVD-BUILD-REVIEW-14
+- EVD-BUILD-REVIEW-15
+- EVD-BUILD-REVIEW-16

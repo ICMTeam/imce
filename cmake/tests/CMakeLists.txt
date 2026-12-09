@@ -150,7 +150,7 @@ imce_add_expect_test(NAME imce.build.late_module EXPECT pass
 # ImceBuild.cmake), and fixtures in which foundation reaches kernels through
 # each form CMake offers; every one fails the fixture's layering test.
 foreach(_form IN ITEMS DIRECT GENEX INDIRECT PROPERTY INSTALL LOCAL_IMPORTED
-                       LINK_DIRECT INTERFACE SUBDIR RAWINCLUDE)
+                       LINK_DIRECT INTERFACE SUBDIR)
   string(TOLOWER "${_form}" _name)
   imce_add_expect_test(NAME "imce.build.layering.fixture_fails.${_name}"
     EXPECT fail REGEX "Layer foundation links upward to imce_kernels"
@@ -158,54 +158,82 @@ foreach(_form IN ITEMS DIRECT GENEX INDIRECT PROPERTY INSTALL LOCAL_IMPORTED
     "-DOPTIONS=-DIMCE_FIXTURE_UPWARD=${_form}" -P "${_fixture}")
 endforeach()
 
-# Raw linker arguments naming kernels' library. Only configuration and the
-# layering test run: linking would race the kernels build.
-imce_add_expect_test(NAME imce.build.layering.fixture_fails.rawlink
-  EXPECT fail REGEX "Layer foundation links upward to imce_kernels"
-  COMMAND ${_build} "-DBINARY=${_bin}/upward-rawlink" "-DRUN_TESTS=ON"
-  "-DNO_BUILD=ON" "-DTEST_REGEX=imce\\.build\\.layering"
-  "-DOPTIONS=-DIMCE_FIXTURE_UPWARD=RAWLINK" -P "${_fixture}")
-
-# Further forms, each checked by configuration and the layering test only,
-# with the diagnostic it must produce: a relative include path or archive
-# path resolved from the directory the tool runs in; a response file, which
-# IMCE targets may not use; kernels added only for a consumer of one target
-# type, seen by that type's probe; a raw include path to the layer's own
-# headers, which is not upward but bypasses the targets.
+# kernels added only for a consumer of one target type, seen by that type's
+# probe; the filesystem root, which contains every layer, as an include
+# directory (configuration and the layering test only).
 set(_upward "Layer foundation links upward to imce_kernels")
-set(_raw "Layer foundation uses the raw selector")
-set(_regex_RAWINCLUDE_RELATIVE "${_upward}.*${_raw} '-I")
-set(_regex_RAWLINK_RELATIVE "${_upward}.*kernels/libimce_kernels\\.a")
-set(_regex_RAWLINK_RSP "${_raw} '@deps\\.rsp'.*response file")
-set(_regex_RAWSELF "${_raw} '-I[^']*foundation/include'")
-# Round 7: a response file as an option's operand (-include, the map
-# option); -T with an attached script whose name begins like a section
-# (text.ld); the filesystem root, which contains every layer.
-set(_regex_RSP_INCLUDE
-    "${_raw} '@header\\.rsp' \\(imce_foundation\\): [^\n]*response file")
-set(_regex_RSP_MAP
-    "${_raw} '@deps\\.rsp' \\(imce_foundation_link\\): [^\n]*response file")
-set(_regex_SCRIPT_TEXT
-    "${_raw} '-Ttext\\.ld' \\(imce_foundation_link\\): [^\n]*linker script")
-set(_regex_ROOT_INCLUDE "${_upward} \\(imce_foundation compiles with /\\)")
-set(_regex_RAWINCLUDE_ROOT
-    "${_upward} \\(imce_foundation uses '-I/'\\).*${_raw} '-I/'")
-# Round 8: a relative include path through a directory symlink followed by
-# '..'; -T with an attached script whose name begins like -Tldata-segment.
-set(_regex_RAWINCLUDE_SYMLINK
-    "${_upward} \\(imce_foundation uses '-Iup/\\.\\./\\.\\./\\.\\./kernels/include'\\)")
-set(_regex_SCRIPT_LDATA
-    "${_raw} '-Tldata-segment\\.ld' \\(imce_foundation_link\\): [^\n]*linker script")
 foreach(_type IN ITEMS STATIC SHARED MODULE OBJECT)
   string(TOLOWER "${_type}" _lower)
   set("_regex_CONSUMER_${_type}_LIBRARY"
       "${_upward} \\(imce_foundation_${_lower}_consumer depends on it\\)")
 endforeach()
-foreach(_form IN ITEMS RAWINCLUDE_RELATIVE RAWLINK_RELATIVE RAWLINK_RSP
-                       RAWSELF CONSUMER_STATIC_LIBRARY CONSUMER_SHARED_LIBRARY
+set(_regex_ROOT_INCLUDE "${_upward} \\(imce_foundation compiles with /\\)")
+# A higher layer's archive named by its path, an object of it put into the
+# archive, a helper target compiling its source with its headers, and its
+# source compiled into the layer.
+set(_regex_ARTIFACT_PATH
+    "${_upward} \\(imce_foundation_link links its library '[^']*kernels/libimce_kernels\\.a'\\)")
+set(_regex_ARCHIVE_OBJECT "Layer foundation: imce_foundation has the raw argument '[^']*kernels\\.cc\\.o'")
+set(_regex_BRIDGE
+    "${_upward} \\(fixture_bridge compiles with [^)]*kernels/include\\).*${_upward} \\(fixture_bridge has the source [^)]*kernels/src/kernels\\.cc\\)")
+set(_regex_FOREIGN_SOURCE
+    "${_upward} \\(imce_foundation has the source [^)]*kernels/src/kernels\\.cc\\)")
+# Precompiled headers are refused (documented in build.json).
+# An include directory holding a symbolic link to kernels' headers.
+set(_regex_SYMLINK_BELOW
+    "${_upward} \\(imce_foundation compiles with [^,]*shim, whose link [^ ]*shim/k leads there\\)")
+# A chain of two links, and kernels' archive hidden behind a comma of -Wl,.
+set(_regex_SYMLINK_CHAIN
+    "${_upward} \\(imce_foundation compiles with [^,]*shim, whose link [^ ]*mid/k leads there\\)")
+set(_regex_RPATH_COMMA
+    "Layer foundation: imce_foundation_link has the raw argument '-Wl,-rpath,/nonexistent,[^']*libimce_kernels\\.a'")
+# Names CMake lists cannot represent ('[', ']', ';') are refused; values
+# ending in -NOTFOUND are still inspected.
+set(_unrepresentable "holds '\\[', '\\]' or ';', which the check cannot represent")
+set(_regex_SYMLINK_BRACKET "the path '[^']*shim\\[1\\]' ${_unrepresentable}")
+set(_regex_SYMLINK_SEMICOLON "a name below [^ ]*shim ';' ${_unrepresentable}")
+set(_regex_BRACKET_ARGUMENT "the compile argument of imce_foundation '-DX=\\[[^']*' ${_unrepresentable}")
+set(_regex_BACKSLASH_LINK "the target of the link [^ ]*shim/k '[^']*other/d\\\\/lnk' holds '\\\\', which the check cannot represent in a path")
+set(_regex_BACKSLASH_LIBRARY "the libraries argument of imce_foundation_link '[^']*/nonexistent/x[^']*/libk\\.a[^']*' holds '.' or '`'")
+set(_regex_UNREADABLE_DIRECTORY "the directory '[^']*shim/h' below an include directory cannot be listed")
+set(_shell "holds a character the shell may expand")
+set(_regex_GLOB_SYSTEM_INCLUDE "the path '[^']*kerne\\?s/include' ${_shell}")
+set(_regex_GLOB_LIBRARY "the libraries argument of imce_foundation_link '[^']*kerne\\?s/libimce_kernels\\.a' ${_shell}")
+set(_regex_BACKQUOTE_LIBRARY "argument of imce_foundation_link '[^']*`pwd`[^']*' holds '.' or '`'")
+set(_regex_SYSROOT "Layer foundation: imce_foundation_link links with the sysroot [^,]*sysroot, which is not supported")
+set(_regex_VANISHED_INCLUDE "Layer foundation: imce_foundation compiles with [^ ]*vanished/inc, which does not exist when the check runs")
+set(_regex_NOTFOUND_CLOSURE "${_upward} \\(imce_foundation_link depends on it\\)")
+set(_regex_NOTFOUND_LINK
+    "${_upward} \\(imce_foundation compiles with [^,]*shim, whose link [^ ]*shim/k-NOTFOUND leads there\\)")
+set(_regex_PCH "Layer foundation: imce_foundation has the raw argument '(-include|-Xclang)'")
+
+# Raw arguments: a layer reaches other code only through targets, so every
+# raw argument outside the allowlist fails, whatever it names and however
+# it is spelled. Each fixture names the argument the diagnostic must quote.
+set(_raw "Layer foundation: imce_foundation[a-z_]* has the raw argument")
+set(_regex_RAWINCLUDE "${_raw} '-I/")
+set(_regex_RAWINCLUDE_RELATIVE "${_raw} '-I\\.\\./")
+set(_regex_RAWINCLUDE_SYMLINK "${_raw} '-Iup/")
+set(_regex_RAWINCLUDE_ROOT "${_raw} '-I/'")
+set(_regex_RAWSELF "${_raw} '-I/[^']*foundation/include'")
+set(_regex_IPREFIX "${_raw} '-iprefix'")
+set(_regex_RSP_INCLUDE "${_raw} '-include'")
+set(_regex_RAWLINK "${_raw} '-L/[^']*kernels'")
+set(_regex_RAWLINK_RELATIVE "${_raw} '-Wl,kernels/libimce_kernels\\.a'")
+set(_regex_RAWLINK_RSP "${_raw} '-Wl,@deps\\.rsp'")
+set(_regex_SCRIPT_TEXT "${_raw} '-Wl,-Ttext\\.ld'")
+foreach(_form IN ITEMS CONSUMER_STATIC_LIBRARY CONSUMER_SHARED_LIBRARY
                        CONSUMER_MODULE_LIBRARY CONSUMER_OBJECT_LIBRARY
-                       RSP_INCLUDE RSP_MAP SCRIPT_TEXT ROOT_INCLUDE
-                       RAWINCLUDE_ROOT RAWINCLUDE_SYMLINK SCRIPT_LDATA)
+                       ROOT_INCLUDE RAWINCLUDE RAWINCLUDE_RELATIVE
+                       RAWINCLUDE_SYMLINK RAWINCLUDE_ROOT RAWSELF IPREFIX
+                       RSP_INCLUDE RAWLINK RAWLINK_RELATIVE RAWLINK_RSP
+                       SCRIPT_TEXT ARTIFACT_PATH ARCHIVE_OBJECT BRIDGE
+                       FOREIGN_SOURCE PCH SYMLINK_BELOW SYMLINK_CHAIN
+                       RPATH_COMMA SYMLINK_BRACKET SYMLINK_SEMICOLON
+                       BRACKET_ARGUMENT NOTFOUND_CLOSURE NOTFOUND_LINK
+                       BACKSLASH_LINK BACKSLASH_LIBRARY UNREADABLE_DIRECTORY
+                       GLOB_SYSTEM_INCLUDE GLOB_LIBRARY BACKQUOTE_LIBRARY
+                       SYSROOT VANISHED_INCLUDE)
   string(TOLOWER "${_form}" _name)
   string(REPLACE "_" "-" _dir "${_name}")
   imce_add_expect_test(NAME "imce.build.layering.fixture_fails.${_name}"
@@ -214,45 +242,36 @@ foreach(_form IN ITEMS RAWINCLUDE_RELATIVE RAWLINK_RELATIVE RAWLINK_RSP
     "-DNO_BUILD=ON" "-DTEST_REGEX=imce\\.build\\.layering"
     "-DOPTIONS=-DIMCE_FIXTURE_UPWARD=${_form}" -P "${_fixture}")
 endforeach()
+# The unreadable directory would stop a later removal of the build tree:
+# give its permissions back after the test.
+add_test(NAME imce.build.layering.fixture_fails.unreadable_directory.cleanup
+  COMMAND chmod -f u+rwx "${_bin}/upward-unreadable-directory/shim/h")
+set_tests_properties(imce.build.layering.fixture_fails.unreadable_directory
+  PROPERTIES FIXTURES_SETUP imce_unreadable)
+set_tests_properties(imce.build.layering.fixture_fails.unreadable_directory.cleanup
+  PROPERTIES FIXTURES_CLEANUP imce_unreadable)
 
-# Control: a link map whose file name contains kernels' library name is an
-# output, not a dependency; the project builds and every test passes.
-imce_add_expect_test(NAME imce.build.layering.fixture_passes.map
+# Control: flags on the allowlist pass; the project builds and every test
+# passes.
+imce_add_expect_test(NAME imce.build.layering.fixture_passes.allowed_flags
   EXPECT pass
   REGEX "imce\\.build\\.layering[ .]+Passed.*100% tests passed"
-  COMMAND ${_build} "-DBINARY=${_bin}/map" "-DRUN_TESTS=ON"
-  "-DOPTIONS=-DIMCE_FIXTURE_UPWARD=MAP" -P "${_fixture}")
-# Link maps written into kernels' build tree, one named like its library,
-# are outputs as well (configuration and the layering test only).
-imce_add_expect_test(NAME imce.build.layering.fixture_passes.map_upper
-  EXPECT pass
-  REGEX "imce\\.build\\.layering[ .]+Passed.*100% tests passed"
-  COMMAND ${_build} "-DBINARY=${_bin}/map-upper" "-DRUN_TESTS=ON"
+  COMMAND ${_build} "-DBINARY=${_bin}/allowed" "-DRUN_TESTS=ON"
+  "-DOPTIONS=-DIMCE_FIXTURE_UPWARD=ALLOWED" -P "${_fixture}")
+# Control: the flags CMake generates for INTERPROCEDURAL_OPTIMIZATION pass
+# (configuration and the layering test only).
+imce_add_expect_test(NAME imce.build.layering.fixture_passes.ipo
+  EXPECT pass REGEX "imce\\.build\\.layering[ .]+Passed.*100% tests passed"
+  COMMAND ${_build} "-DBINARY=${_bin}/ipo" "-DRUN_TESTS=ON"
   "-DNO_BUILD=ON" "-DTEST_REGEX=imce\\.build\\.layering"
-  "-DOPTIONS=-DIMCE_FIXTURE_UPWARD=MAP_UPPER" -P "${_fixture}")
-# Section-address options (-Ttext=<addr>, -Ttext <addr>, -Ttext-segment=)
-# are not linker scripts (configuration and the layering test only).
-imce_add_expect_test(NAME imce.build.layering.fixture_passes.section_address
-  EXPECT pass
-  REGEX "imce\\.build\\.layering[ .]+Passed.*100% tests passed"
-  COMMAND ${_build} "-DBINARY=${_bin}/section-address" "-DRUN_TESTS=ON"
+  "-DOPTIONS=-DIMCE_FIXTURE_UPWARD=IPO" -P "${_fixture}")
+# Control: the link flags CMake generates for position-independent
+# executables, a linker type and a whole-archive link pass.
+imce_add_expect_test(NAME imce.build.layering.fixture_passes.generated_link_flags
+  EXPECT pass REGEX "imce\\.build\\.layering[ .]+Passed.*100% tests passed"
+  COMMAND ${_build} "-DBINARY=${_bin}/generated_link_flags" "-DRUN_TESTS=ON"
   "-DNO_BUILD=ON" "-DTEST_REGEX=imce\\.build\\.layering"
-  "-DOPTIONS=-DIMCE_FIXTURE_UPWARD=SECTION_ADDRESS" -P "${_fixture}")
-# Nor is the ldata segment address -Tldata-segment=<addr>.
-imce_add_expect_test(NAME imce.build.layering.fixture_passes.segment_address
-  EXPECT pass
-  REGEX "imce\\.build\\.layering[ .]+Passed.*100% tests passed"
-  COMMAND ${_build} "-DBINARY=${_bin}/segment-address" "-DRUN_TESTS=ON"
-  "-DNO_BUILD=ON" "-DTEST_REGEX=imce\\.build\\.layering"
-  "-DOPTIONS=-DIMCE_FIXTURE_UPWARD=SEGMENT_ADDRESS" -P "${_fixture}")
-# The map option skips only its operand: kernels' archive after it, relative
-# and absolute, is upward.
-imce_add_expect_test(NAME imce.build.layering.fixture_fails.map_input
-  EXPECT fail
-  REGEX "${_upward} \\(imce_foundation_link uses 'kernels/libimce_kernels\\.a'\\).*${_upward} \\(imce_foundation_link uses '/[^']*/kernels/libimce_kernels\\.a'\\)"
-  COMMAND ${_build} "-DBINARY=${_bin}/map-input" "-DRUN_TESTS=ON"
-  "-DNO_BUILD=ON" "-DTEST_REGEX=imce\\.build\\.layering"
-  "-DOPTIONS=-DIMCE_FIXTURE_UPWARD=MAP_INPUT" -P "${_fixture}")
+  "-DOPTIONS=-DIMCE_FIXTURE_UPWARD=GENERATED_LINK_FLAGS" -P "${_fixture}")
 
 # A required layer that is not added fails the layering test.
 imce_add_expect_test(NAME imce.build.layering.fixture_fails.missing_layer
