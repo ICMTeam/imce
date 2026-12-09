@@ -134,6 +134,24 @@ elseif(IMCE_FIXTURE_UPWARD STREQUAL "SECTION_ADDRESS")
     target_link_options imce_foundation_link PRIVATE
     "-Wl,-Ttext=0x1000000" "-Wl,-Ttext,0x1000000"
     "-Wl,-Ttext-segment=0x400000")
+elseif(IMCE_FIXTURE_UPWARD STREQUAL "SEGMENT_ADDRESS")
+  # Not upward: the ldata segment address, not a script (layering test only).
+  cmake_language(DEFER DIRECTORY "${CMAKE_SOURCE_DIR}" CALL
+    target_link_options imce_foundation_link PRIVATE
+    "-Wl,-Tldata-segment=0x600000")
+elseif(IMCE_FIXTURE_UPWARD STREQUAL "SCRIPT_LDATA")
+  # -T with the script ldata-segment.ld attached.
+  cmake_language(DEFER DIRECTORY "${CMAKE_SOURCE_DIR}" CALL
+    target_link_options imce_foundation_link PRIVATE
+    "-Wl,-Tldata-segment.ld")
+elseif(IMCE_FIXTURE_UPWARD STREQUAL "RAWINCLUDE_SYMLINK")
+  # up -> foundation/include/imce, so up/../../../kernels/include is kernels'
+  # include root once the link is followed, but from neither directory the
+  # tool may run in when '..' is collapsed first.
+  file(CREATE_LINK "${CMAKE_CURRENT_SOURCE_DIR}/foundation/include/imce"
+       "${CMAKE_BINARY_DIR}/up" SYMBOLIC)
+  target_compile_options(imce_foundation PRIVATE
+    "-Iup/../../../kernels/include")
 elseif(IMCE_FIXTURE_UPWARD STREQUAL "ROOT_INCLUDE")
   # The filesystem root, which contains every layer, as an include directory.
   target_include_directories(imce_foundation PRIVATE /)

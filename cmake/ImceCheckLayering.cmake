@@ -33,8 +33,9 @@
 # output and is not checked (_output_options). The
 # contents of response files and linker scripts are not read: their use is
 # refused, a response file in any position (also as an option's operand).
-# Paths are compared component-wise (cmake_path IS_PREFIX), so the root
-# directory contains every layer. #include directives are not read
+# Paths are resolved as the kernel resolves them (each symbolic link before
+# a later '..') and compared component-wise (cmake_path IS_PREFIX), so the
+# root directory contains every layer. #include directives are not read
 # (CTX-ARCH-TESTS).
 #
 # These raw-argument diagnostics are supplementary checks on the forms
@@ -117,11 +118,44 @@ foreach(_i RANGE ${_last})
   set("_file_of_${_name}" "${_reply}/${_file}")
 endforeach()
 
+# Real path of the absolute <path>, resolving each symbolic link before a
+# later '..' applies to it, as the kernel does (file(REAL_PATH) collapses
+# '..' first under CMake < 3.28 or policy CMP0152 OLD). Missing components
+# are kept as written; at most 40 links are followed.
+function(_imce_real_path path out)
+  string(REPLACE "/" ";" _rest "${path}")
+  set(_done "")
+  set(_links 0)
+  list(LENGTH _rest _n)
+  while(_n GREATER 0)
+    list(POP_FRONT _rest _c)
+    if(_c STREQUAL "..")
+      string(REGEX REPLACE "/[^/]*$" "" _done "${_done}")
+    elseif(_c STREQUAL "" OR _c STREQUAL ".")
+    elseif(IS_SYMLINK "${_done}/${_c}" AND _links LESS 40)
+      math(EXPR _links "${_links} + 1")
+      file(READ_SYMLINK "${_done}/${_c}" _target)
+      if(IS_ABSOLUTE "${_target}")
+        set(_done "")
+      endif()
+      string(REPLACE "/" ";" _target "${_target}")
+      list(PREPEND _rest ${_target})
+    else()
+      string(APPEND _done "/${_c}")
+    endif()
+    list(LENGTH _rest _n)
+  endwhile()
+  if(_done STREQUAL "")
+    set(_done "/")
+  endif()
+  set("${out}" "${_done}" PARENT_SCOPE)
+endfunction()
+
 # Real paths of the directories each layer owns.
 foreach(_layer IN LISTS IMCE_CHECK_LAYERS)
   set("_roots_${_layer}" "")
   foreach(_dir IN LISTS "IMCE_CHECK_ROOTS_${_layer}")
-    file(REAL_PATH "${_dir}" _dir)
+    _imce_real_path("${_dir}" _dir)
     list(APPEND "_roots_${_layer}" "${_dir}")
   endforeach()
 endforeach()
@@ -129,7 +163,7 @@ endforeach()
 # Highest rank above <rank> whose directories <path> reaches: the path is a
 # root of that layer, lies inside one, or contains one. "" when none.
 function(_imce_upper_owner path rank out)
-  file(REAL_PATH "${path}" _path)
+  _imce_real_path("${path}" _path)
   set(_result "")
   set(_r 0)
   foreach(_layer IN LISTS IMCE_CHECK_LAYERS)
@@ -185,13 +219,14 @@ endfunction()
 # Real paths of the project's source and build trees.
 set(_project_dirs "")
 foreach(_dir IN LISTS IMCE_CHECK_PROJECT)
-  file(REAL_PATH "${_dir}" _dir)
+  _imce_real_path("${_dir}" _dir)
   list(APPEND _project_dirs "${_dir}")
 endforeach()
 
 # The absolute paths a path argument can denote: itself when absolute,
 # otherwise relative to each directory the tool may run in (the build tree
-# for Ninja, the target's build directory for Makefiles).
+# for Ninja, the target's build directory for Makefiles). Not normalized:
+# '..' is applied by _imce_real_path, after the links before it.
 function(_imce_candidates path target_dir out)
   if(IS_ABSOLUTE "${path}")
     set(_bases "/")
@@ -200,7 +235,7 @@ function(_imce_candidates path target_dir out)
   endif()
   set(_result "")
   foreach(_base IN LISTS _bases)
-    cmake_path(ABSOLUTE_PATH path BASE_DIRECTORY "${_base}" NORMALIZE
+    cmake_path(ABSOLUTE_PATH path BASE_DIRECTORY "${_base}"
                OUTPUT_VARIABLE _absolute)
     list(APPEND _result "${_absolute}")
   endforeach()
@@ -210,7 +245,7 @@ endfunction()
 
 # TRUE when <path> lies inside or contains the project's source or build tree.
 function(_imce_in_project path out)
-  file(REAL_PATH "${path}" _path)
+  _imce_real_path("${path}" _path)
   set(_result FALSE)
   foreach(_dir IN LISTS _project_dirs)
     cmake_path(IS_PREFIX _dir "${_path}" NORMALIZE _inside)
@@ -283,7 +318,7 @@ function(_imce_check_raw kind fragments)
     set(_class "")
     set(_value "")
     if(NOT _token MATCHES
-       "^-T(text|data|bss|ldata|rodata-segment|text-segment)(=|$)")
+       "^-T(text|data|bss|ldata|rodata-segment|text-segment|ldata-segment)(=|$)")
       # (-Ttext=<address>, -Ttext <address> and similar set section
       # addresses; they are not scripts. -Ttext.ld is the script text.ld.)
       foreach(_kind_options IN ITEMS script dir file library)

@@ -190,6 +190,12 @@ set(_regex_SCRIPT_TEXT
 set(_regex_ROOT_INCLUDE "${_upward} \\(imce_foundation compiles with /\\)")
 set(_regex_RAWINCLUDE_ROOT
     "${_upward} \\(imce_foundation uses '-I/'\\).*${_raw} '-I/'")
+# Round 8: a relative include path through a directory symlink followed by
+# '..'; -T with an attached script whose name begins like -Tldata-segment.
+set(_regex_RAWINCLUDE_SYMLINK
+    "${_upward} \\(imce_foundation uses '-Iup/\\.\\./\\.\\./\\.\\./kernels/include'\\)")
+set(_regex_SCRIPT_LDATA
+    "${_raw} '-Tldata-segment\\.ld' \\(imce_foundation_link\\): [^\n]*linker script")
 foreach(_type IN ITEMS STATIC SHARED MODULE OBJECT)
   string(TOLOWER "${_type}" _lower)
   set("_regex_CONSUMER_${_type}_LIBRARY"
@@ -199,7 +205,7 @@ foreach(_form IN ITEMS RAWINCLUDE_RELATIVE RAWLINK_RELATIVE RAWLINK_RSP
                        RAWSELF CONSUMER_STATIC_LIBRARY CONSUMER_SHARED_LIBRARY
                        CONSUMER_MODULE_LIBRARY CONSUMER_OBJECT_LIBRARY
                        RSP_INCLUDE RSP_MAP SCRIPT_TEXT ROOT_INCLUDE
-                       RAWINCLUDE_ROOT)
+                       RAWINCLUDE_ROOT RAWINCLUDE_SYMLINK SCRIPT_LDATA)
   string(TOLOWER "${_form}" _name)
   string(REPLACE "_" "-" _dir "${_name}")
   imce_add_expect_test(NAME "imce.build.layering.fixture_fails.${_name}"
@@ -232,6 +238,13 @@ imce_add_expect_test(NAME imce.build.layering.fixture_passes.section_address
   COMMAND ${_build} "-DBINARY=${_bin}/section-address" "-DRUN_TESTS=ON"
   "-DNO_BUILD=ON" "-DTEST_REGEX=imce\\.build\\.layering"
   "-DOPTIONS=-DIMCE_FIXTURE_UPWARD=SECTION_ADDRESS" -P "${_fixture}")
+# Nor is the ldata segment address -Tldata-segment=<addr>.
+imce_add_expect_test(NAME imce.build.layering.fixture_passes.segment_address
+  EXPECT pass
+  REGEX "imce\\.build\\.layering[ .]+Passed.*100% tests passed"
+  COMMAND ${_build} "-DBINARY=${_bin}/segment-address" "-DRUN_TESTS=ON"
+  "-DNO_BUILD=ON" "-DTEST_REGEX=imce\\.build\\.layering"
+  "-DOPTIONS=-DIMCE_FIXTURE_UPWARD=SEGMENT_ADDRESS" -P "${_fixture}")
 # The map option skips only its operand: kernels' archive after it, relative
 # and absolute, is upward.
 imce_add_expect_test(NAME imce.build.layering.fixture_fails.map_input
