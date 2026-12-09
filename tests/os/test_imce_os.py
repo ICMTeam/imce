@@ -33,8 +33,29 @@ MODULES = """id,layer,tier,depends_on,responsibility
 foundation.core,foundation,baseline,,Types
 kernels.time,kernels,baseline,foundation.core,Steppers
 """
-README = """| `foundation.core` | baseline | none | Types |
+README = """<!-- BEGIN MODULE TABLES (kept equal to modules.csv) -->
+### Foundation (1)
+
+| Module | Tier | Depends on | Responsibility |
+|---|---|---|---|
+| `foundation.core` | baseline | none | Types |
+
+### Kernels (1)
+
+| Module | Tier | Depends on | Responsibility |
+|---|---|---|---|
 | `kernels.time` | baseline | `foundation.core` | Steppers |
+
+### Solvers (0)
+
+| Module | Tier | Depends on | Responsibility |
+|---|---|---|---|
+
+### Engine (0)
+
+| Module | Tier | Depends on | Responsibility |
+|---|---|---|---|
+<!-- END MODULE TABLES -->
 """
 
 
@@ -208,6 +229,28 @@ class ValidationTests(FixtureCase):
         write(self.fx.root, "docs/architecture/modules.csv",
               MODULES + "engine.run,engine,baseline,kernels.time,Run\n")
         self.assertIn("modules.csv engine.run: no context builds this module",
+                      validate(self.fx.state()))
+
+    def test_unknown_layer_of_dependency_is_reported(self) -> None:
+        write(self.fx.root, "docs/architecture/modules.csv",
+              MODULES.replace("core,foundation,", "core,foundaton,"))
+        self.assertIn("modules.csv foundation.core: unknown layer foundaton",
+                      validate(self.fx.state()))
+
+    def test_registry_requires_its_columns_and_named_modules(self) -> None:
+        write(self.fx.root, "docs/architecture/modules.csv", MODULES.replace("id,layer", "key,layer"))
+        self.assertTrue(any("columns" in p for p in validate(self.fx.state())))
+        write(self.fx.root, "docs/architecture/modules.csv",
+              MODULES + "foundation.,foundation,extension,,\n")
+        problems = validate(self.fx.state())
+        self.assertIn("modules.csv foundation.: id and layer disagree", problems)
+        self.assertIn("modules.csv foundation.: responsibility is empty", problems)
+
+    def test_registry_rows_must_be_in_their_layer_table(self) -> None:
+        row = "| `foundation.core` | baseline | none | Types |"
+        moved = README.replace(row + "\n", "").replace("<!-- END", row + "\n<!-- END")
+        write(self.fx.root, "docs/architecture/README.md", moved)
+        self.assertIn("docs/architecture/README.md: module tables differ from modules.csv",
                       validate(self.fx.state()))
 
     def test_upward_dependency_and_cycle_are_reported(self) -> None:

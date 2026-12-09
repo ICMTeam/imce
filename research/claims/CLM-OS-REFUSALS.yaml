@@ -15,7 +15,7 @@ statement: The OS tests pass and refuse invalid state, sparse checkouts, non-ind
   changes after gluing (executable bits, links and nested build or fixture directories
   included), unordered or containing outputs, same-node claim dependencies, incomplete
   covers, failing earlier gates and oversized briefs.
-status: verified
+status: proposed
 inputs:
 - tools/imce_os
 - tests/os

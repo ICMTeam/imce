@@ -27,7 +27,7 @@ Updated 2026-12-09 · target IMCE v1.0 by 2027-03-07 (88 calendar days left)
 
 | Node | Gate | Days | Status | Title |
 |---|---|---|---|---|
-| CTX-OS | M0 | 1 | 🔍 review | Development operating system |
+| CTX-OS | M0 | 1 | 🔨 active | Development operating system |
 | CTX-BUILD | M0 | 2 | · planned | Build policy and layer skeleton |
 | CTX-ARCH-TESTS | M0 | 1 | · planned | Architecture tests |
 | CTX-CONTRACTS | M0 | 2 | · planned | Contracts v0 and ADR 0005 |
@@ -100,6 +100,10 @@ CTX-OS → CTX-BUILD → CTX-EXEC-MODEL → CTX-DEPS → CTX-F-CORE → CTX-F-RU
 
 | Time | Event | Node | Note |
 |---|---|---|---|
+| 2026-12-09T02:15:07+00:00 | evidence:fail |  | EVD-OS-TESTS-44 test by codex |
+| 2026-12-09T02:14:17+00:00 | rework | CTX-OS | Repair independent review 42 findings in the module validator and CI workflow, t |
+| 2026-12-09T02:14:17+00:00 | status:active | CTX-OS |  |
+| 2026-12-09T02:14:16+00:00 | evidence:fail |  | EVD-OS-REVIEW-42 review by codex |
 | 2026-12-09T02:10:04+00:00 | evidence:pass |  | EVD-OS-CI-1 test by ci |
 | 2026-12-09T00:15:57+00:00 | followup | CTX-OS | Accepted in round 41 with a bounded follow-up: an interrupted ctx/gate-* or ctx/ |
 | 2026-12-09T00:15:50+00:00 | status:review | CTX-OS |  |
@@ -111,7 +115,3 @@ CTX-OS → CTX-BUILD → CTX-EXEC-MODEL → CTX-DEPS → CTX-F-CORE → CTX-F-RU
 | 2026-12-09T00:03:49+00:00 | evidence:fail |  | EVD-OS-REVIEW-40 review by codex |
 | 2026-12-08T23:48:24+00:00 | evidence:pass |  | EVD-OS-TESTS-42 test by claude |
 | 2026-12-08T23:48:24+00:00 | evidence:pass |  | EVD-OS-VALIDATE-42 test by claude |
-| 2026-12-08T23:48:16+00:00 | evidence:fail |  | EVD-OS-REVIEW-39 review by codex |
-| 2026-12-08T23:37:59+00:00 | evidence:pass |  | EVD-OS-TESTS-41 test by claude |
-| 2026-12-08T23:37:59+00:00 | evidence:pass |  | EVD-OS-VALIDATE-41 test by claude |
-| 2026-12-08T23:37:51+00:00 | evidence:fail |  | EVD-OS-REVIEW-38 review by codex |

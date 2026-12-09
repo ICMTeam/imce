@@ -490,7 +490,15 @@ def load(root: Path) -> State:
     modules_file = root / "docs" / "architecture" / "modules.csv"
     if modules_file.is_file():
         with modules_file.open(encoding="utf-8", newline="") as handle:
-            for row in csv.DictReader(handle):
+            reader = csv.DictReader(handle)
+            columns = ["id", "layer", "tier", "depends_on", "responsibility"]
+            if reader.fieldnames != columns:
+                state.problems.append(f"modules.csv: columns must be {','.join(columns)}")
+                return state
+            for row in reader:
+                if None in row or None in row.values():
+                    state.problems.append(f"modules.csv:{reader.line_num}: expected {len(columns)} fields")
+                    continue
                 if row["id"] in state.modules:
                     state.problems.append(f"modules.csv: duplicate module {row['id']}")
                 deps = [d for d in (row.get("depends_on") or "").split(";") if d]
@@ -666,13 +674,16 @@ def _validate_modules(state: State, problems: list[str]) -> None:
             continue
         if module.tier not in TIERS:
             problems.append(f"modules.csv {module.id}: tier must be one of {TIERS}")
-        if not module.id.startswith(module.layer + "."):
+        layer, _, name = module.id.partition(".")
+        if layer != module.layer or not name:
             problems.append(f"modules.csv {module.id}: id and layer disagree")
+        if not module.responsibility.strip():
+            problems.append(f"modules.csv {module.id}: responsibility is empty")
         for dep in module.depends_on:
             target = state.modules.get(dep)
             if target is None:
                 problems.append(f"modules.csv {module.id}: unknown dependency {dep}")
-            elif LAYERS.index(target.layer) > LAYERS.index(module.layer):
+            elif target.layer in LAYERS and LAYERS.index(target.layer) > LAYERS.index(module.layer):
                 problems.append(f"modules.csv {module.id}: upward dependency on {dep}")
             elif (dep == "foundation.records" and module.layer == "foundation"):
                 problems.append(f"modules.csv {module.id}: foundation must not use records")
@@ -693,26 +704,36 @@ def _validate_modules(state: State, problems: list[str]) -> None:
         if state.modules:
             problems.append("docs/architecture/README.md is missing")
         return
-    lines = set(readme.read_text(encoding="utf-8").splitlines())
+    page = readme.read_text(encoding="utf-8")
+    lines = page.splitlines()
     rows: dict[str, int] = {}
-    for line in readme.read_text(encoding="utf-8").splitlines():
+    for line in lines:
         match = re.match(r"^\| `([a-z_]+\.[a-z_]+)` \|", line)
         if match:
             rows[match.group(1)] = rows.get(match.group(1), 0) + 1
     for module_id, count in sorted(rows.items()):
         if count > 1:
             problems.append(f"docs/architecture/README.md: {count} table rows for {module_id}")
-    for line in sorted(lines):
-        match = re.match(r"^\| `([a-z_]+\.[a-z_]+)` \|", line)
-        if match and match.group(1) not in state.modules:
-            problems.append(f"docs/architecture/README.md: module {match.group(1)} "
+        if module_id not in state.modules:
+            problems.append(f"docs/architecture/README.md: module {module_id} "
                             "is not in modules.csv")
-    for module in state.modules.values():
-        deps = ", ".join(f"`{d}`" for d in module.depends_on) or "none"
-        row = f"| `{module.id}` | {module.tier} | {deps} | {module.responsibility} |"
-        if row not in lines:
-            problems.append(f"docs/architecture/README.md: table row of {module.id} "
-                            "differs from modules.csv")
+    expected = ["<!-- BEGIN MODULE TABLES (kept equal to modules.csv) -->"]
+    for layer in LAYERS:
+        modules = [m for m in state.modules.values() if m.layer == layer]
+        expected.extend([f"### {layer.capitalize()} ({len(modules)})", "",
+                         "| Module | Tier | Depends on | Responsibility |", "|---|---|---|---|"])
+        for module in modules:
+            deps = ", ".join(f"`{d}`" for d in module.depends_on) or "none"
+            row = f"| `{module.id}` | {module.tier} | {deps} | {module.responsibility} |"
+            expected.append(row)
+            if row not in lines:
+                problems.append(f"docs/architecture/README.md: table row of {module.id} "
+                                "differs from modules.csv")
+        expected.append("")
+    expected[-1] = "<!-- END MODULE TABLES -->"
+    if (lines.count(expected[0]) != 1 or lines.count(expected[-1]) != 1
+            or lines[lines.index(expected[0]):lines.index(expected[-1]) + 1] != expected):
+        problems.append("docs/architecture/README.md: module tables differ from modules.csv")
 
 
 def _validate_contexts(state: State, problems: list[str]) -> None:

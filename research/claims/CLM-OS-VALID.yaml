@@ -4,7 +4,7 @@ context: CTX-OS
 acceptance: A1
 statement: The repository research state validates, and every baseline module in
   modules.csv is built by some context.
-status: verified
+status: proposed
 inputs:
 - research/contexts
 - research/covers
