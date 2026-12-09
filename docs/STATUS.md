@@ -105,6 +105,7 @@ CTX-BUILD → CTX-EXEC-MODEL → CTX-DEPS → CTX-F-CORE → CTX-F-RUNTIME → C
 
 | Time | Event | Node | Note |
 |---|---|---|---|
+| 2026-12-09T12:35:42+00:00 | evidence:pass |  | EVD-BUILD-WERROR-CONTROL-22-RERUN test by codex |
 | 2026-12-09T12:34:23+00:00 | evidence:pass |  | EVD-BUILD-CI-22 test by ci |
 | 2026-12-09T12:32:18+00:00 | evidence:pass |  | EVD-BUILD-WERROR-CONTROL-22 test by claude |
 | 2026-12-09T12:32:10+00:00 | evidence:pass |  | EVD-BUILD-CMAKE325-22 test by claude |
@@ -119,4 +120,3 @@ CTX-BUILD → CTX-EXEC-MODEL → CTX-DEPS → CTX-F-CORE → CTX-F-RUNTIME → C
 | 2026-12-09T12:04:57+00:00 | evidence:pass |  | EVD-BUILD-RELEASE-GCC-21 test by claude |
 | 2026-12-09T12:02:45+00:00 | evidence:pass |  | EVD-BUILD-A1-CLANG-21 test by claude |
 | 2026-12-09T12:01:06+00:00 | evidence:pass |  | EVD-BUILD-A1-GCC-21 test by claude |
-| 2026-12-09T11:58:59+00:00 | scope-note | CTX-BUILD | Reviews 17-19 returned the node three times on run-time library resolution throu |
