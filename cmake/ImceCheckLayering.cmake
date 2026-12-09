@@ -422,6 +422,12 @@ endfunction()
 # of such artifacts or outside the project.
 function(_imce_library_allowed token out)
   set(_result FALSE)
+  # The link line names the real file of a versioned shared library
+  # (libx.so.1.2.3); the codemodel names its name link (libx.so).
+  if(NOT token IN_LIST _artifacts AND token MATCHES "^(.*\\.so)(\\.[0-9]+)+$"
+     AND CMAKE_MATCH_1 IN_LIST _artifacts)
+    set(token "${CMAKE_MATCH_1}")
+  endif()
   if(token IN_LIST _artifacts)
     # Only the artifact of a lower or the same layer, or of a target this
     # layer's dependency closure reaches (and so inspects): a higher
@@ -474,13 +480,24 @@ function(_imce_library_allowed token out)
       _imce_upper_inside("${_real}" "${_rank}" _upper)
       set(_held FALSE)
       foreach(_holder IN LISTS "_dir_targets_${_real}")
-        _imce_target_rank("${_holder}" _holder_rank)
+        _imce_owner_rank("${_holder}" _holder_rank)
         if(_holder IN_LIST "_closure_${_layer}"
            OR (NOT _holder_rank STREQUAL "" AND NOT _holder_rank GREATER _rank))
           set(_held TRUE)
         endif()
       endforeach()
-      if(NOT _upper STREQUAL "" OR NOT _held)
+      # Every library in it must be one the layer may use: the loader
+      # searches the directory for each needed name, so another layer's
+      # library there would shadow an allowed one.
+      set(_foreign FALSE)
+      foreach(_library IN LISTS "_dir_libraries_${_real}")
+        _imce_owner_rank("${_library}" _library_rank)
+        if(NOT _library IN_LIST "_closure_${_layer}"
+           AND (_library_rank STREQUAL "" OR _library_rank GREATER _rank))
+          set(_foreign TRUE)
+        endif()
+      endforeach()
+      if(NOT _upper STREQUAL "" OR NOT _held OR _foreign)
         set(_result FALSE)
       endif()
     endforeach()
@@ -603,6 +620,22 @@ function(_imce_target_rank name out)
   set("${out}" "${_result}" PARENT_SCOPE)
 endfunction()
 
+# Rank of the layer a target belongs to: its own for a layer target or
+# probe, else the lowest layer whose closure reaches it; "" for none.
+function(_imce_owner_rank name out)
+  _imce_target_rank("${name}" _result)
+  if(_result STREQUAL "")
+    set(_r 0)
+    foreach(_layer IN LISTS IMCE_CHECK_LAYERS)
+      if(_result STREQUAL "" AND name IN_LIST "_closure_${_layer}")
+        set(_result "${_r}")
+      endif()
+      math(EXPR _r "${_r} + 1")
+    endforeach()
+  endif()
+  set("${out}" "${_result}" PARENT_SCOPE)
+endfunction()
+
 # Targets each layer is responsible for: its own targets and probes, and
 # every other target (helper, object or imported-into-the-build library)
 # that their dependencies reach, through any number of such targets. Layer
@@ -655,6 +688,14 @@ foreach(_name IN LISTS _all_targets)
         set("_artifact_dir_of_${_name}" "${_artifact_dir}")
       endif()
       list(APPEND "_dir_targets_${_artifact_dir}" "${_name}")
+      # Libraries the loader may find by name in that directory. The
+      # consumer probes are left out: their names start with libimce_, which
+      # no allowed link item can request.
+      string(JSON _type GET "${_a}" type)
+      if(_type MATCHES "^(SHARED|MODULE)_LIBRARY$"
+         AND NOT _name MATCHES "^imce_.*_consumer$")
+        list(APPEND "_dir_libraries_${_artifact_dir}" "${_name}")
+      endif()
     endforeach()
   endif()
 endforeach()

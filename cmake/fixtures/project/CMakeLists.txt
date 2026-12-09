@@ -231,6 +231,17 @@ elseif(IMCE_FIXTURE_UPWARD STREQUAL "ORIGIN_UPWARD")
 elseif(IMCE_FIXTURE_UPWARD STREQUAL "MISSING_LIBRARY")
   # A library outside the project that is not there when the check runs.
   target_link_libraries(imce_foundation INTERFACE "/nonexistent/libk.a")
+elseif(IMCE_FIXTURE_UPWARD STREQUAL "RPATH_SHADOW")
+  # A kernels library named libz.so.1 in the build root, which holds
+  # foundation's probes, and the build root on foundation's run path: the
+  # loader would take it for the system -lz.
+  add_library(fixture_kz SHARED
+    "${CMAKE_CURRENT_SOURCE_DIR}/kernels/src/kernels.cc")
+  set_target_properties(fixture_kz PROPERTIES OUTPUT_NAME z SUFFIX ".so.1"
+    LIBRARY_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}")
+  target_link_libraries(imce_kernels PRIVATE fixture_kz)
+  target_link_libraries(imce_foundation INTERFACE -lz
+    "-Wl,-rpath,${CMAKE_CURRENT_BINARY_DIR}")
 elseif(IMCE_FIXTURE_UPWARD STREQUAL "UNREADABLE_DIRECTORY")
   # shim/h can be searched but not listed; shim/h/k -> kernels' headers.
   execute_process(COMMAND chmod u+rwx "${CMAKE_BINARY_DIR}/shim/h" ERROR_QUIET)
@@ -269,6 +280,8 @@ elseif(IMCE_FIXTURE_UPWARD STREQUAL "GENERATED_LINK_FLAGS")
   add_library(fixture_sa SHARED
     "${CMAKE_CURRENT_SOURCE_DIR}/foundation/src/foundation.cc")
   target_link_libraries(fixture_sa PRIVATE fixture_sb)
+  # A versioned shared library: the link line names libfixture_sa.so.1.2.3.
+  set_target_properties(fixture_sa PROPERTIES VERSION 1.2.3 SOVERSION 1)
   set_property(TARGET fixture_sb PROPERTY LIBRARY_OUTPUT_DIRECTORY
     "${CMAKE_CURRENT_BINARY_DIR}/foundation/lib")
   target_link_libraries(imce_foundation PUBLIC fixture_sa)
