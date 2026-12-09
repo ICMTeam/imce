@@ -9,18 +9,18 @@ statement: 'The targets imce_foundation, imce_kernels, imce_solvers and imce_eng
   fails on a dependency on a target of a higher layer (its consumer probes included),
   an include directory or source file in a higher layer''s directories, a source file
   that is the output of a target outside the layer''s closure and lower layers (an
-  artifact the codemodel lists, or a file in the target''s object directory CMakeFiles/<target>.dir),
-  a source the target links but does not compile (an object file or library by name)
-  that no target produces, an include directory from which symbolic links lead into
-  them, a link library that is a higher layer''s artifact, a run-path directory (-rpath,
-  -rpath-link, $ORIGIN resolved against the target''s artifact) inside a higher layer''s
-  directories, or inside the project without an artifact of the layer''s closure or
-  a lower layer, any raw compile, link or archive argument outside a flag allowlist
-  that cannot name a file, directory or library, or a missing layer. It checks what
-  the target graph records, not what the toolchain executes: #include directives,
-  compiler and linker launchers, rule variables (CMAKE_<LANG>_COMPILE_OBJECT and similar),
-  the inputs of custom commands and of configure-time copies (configure_file), and
-  the changes custom commands or build steps make to the filesystem, the contents
+  artifact the codemodel lists, or a file in the target''s own object directory CMakeFiles/<target>.dir
+  in the build tree), a source the target links but does not compile (an object file
+  or library by name) that no target produces, an include directory from which symbolic
+  links lead into them, a link library that is a higher layer''s artifact, a run-path
+  directory (-rpath, -rpath-link, $ORIGIN resolved against the target''s artifact)
+  inside a higher layer''s directories, or inside the project without an artifact
+  of the layer''s closure or a lower layer, any raw compile, link or archive argument
+  outside a flag allowlist that cannot name a file, directory or library, or a missing
+  layer. It checks what the target graph records, not what the toolchain executes:
+  #include directives, compiler and linker launchers, rule variables (CMAKE_<LANG>_COMPILE_OBJECT
+  and similar), the inputs of custom commands and of configure-time copies (configure_file),
+  and the changes custom commands or build steps make to the filesystem, the contents
   of link libraries outside the project (which may be linker scripts), the contents
   of a source a target links without compiling whose name is not that of an object
   file or library (such as a linker script marked EXTERNAL_OBJECT), which file the
@@ -46,11 +46,11 @@ inputs:
 - engine
 - research/interfaces/build.json
 evidence:
-- EVD-BUILD-A1-GCC-25
-- EVD-BUILD-A1-CLANG-25
-- EVD-BUILD-RELEASE-GCC-25
-- EVD-BUILD-RELEASE-CLANG-25
-- EVD-BUILD-CMAKE325-25
+- EVD-BUILD-A1-GCC-26
+- EVD-BUILD-A1-CLANG-26
+- EVD-BUILD-RELEASE-GCC-26
+- EVD-BUILD-RELEASE-CLANG-26
+- EVD-BUILD-CMAKE325-26
 - EVD-BUILD-REVIEW-1
 - EVD-BUILD-REVIEW-2
 - EVD-BUILD-REVIEW-3
@@ -74,3 +74,4 @@ evidence:
 - EVD-BUILD-REVIEW-21
 - EVD-BUILD-REVIEW-22
 - EVD-BUILD-REVIEW-23
+- EVD-BUILD-REVIEW-24
