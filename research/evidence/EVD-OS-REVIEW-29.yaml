@@ -1,0 +1,23 @@
+kind: Evidence
+id: EVD-OS-REVIEW-29
+type: review
+by: codex
+verdict: fail
+commit: 38ad6113ae0757f009dbfc541844c0232a1c4e68
+command: codex exec --sandbox read-only (round 29 re-review of the working tree)
+recorded_at: '2026-12-08T21:46:04+00:00'
+sources:
+- path: research/evidence/files/CTX-OS/review-29-codex.md
+  sha256: 549f09f091464b50e44f18f3a8d1f33ff89808ffebcdad422136c00aa6d0dd5f
+tested_inputs: {}
+tested_plain: {}
+supports:
+- CLM-OS-VALID
+- CLM-OS-REFUSALS
+claim_specs:
+  CLM-OS-VALID: d5865d64e5fe673b02cc87af7c126563fe6fb8d630ecb64dbd7045a060aaf6fc
+  CLM-OS-REFUSALS: 18ef6be300a381c9ed427c67c804516384bbe4d389a6459bf11021c114a3fa94
+context_inputs: {}
+subject: 87d88860579ce836a9acb8b4e10f878dc79a5929ca8d159c2090f43bcc0f1729
+note: 'Returned: dangling extension links; run begin over bookkeeping; result-file
+  modes in the subject; blocked branches reserving lanes.'

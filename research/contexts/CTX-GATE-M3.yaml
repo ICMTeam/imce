@@ -1,0 +1,25 @@
+kind: Context
+id: CTX-GATE-M3
+title: Gate M3 campaign and report
+gate: M3
+days: 1.5
+modules: []
+inputs:
+- CTX-E-SELECT-JOINT
+- CTX-S-COMMON
+- CTX-WEB-ELLIPTIC
+question: Does the engine meet M3 and PC2?
+outputs:
+  paths:
+  - benchmarks/campaigns/M3
+  - docs/gates/M3.md
+acceptance:
+- id: A1
+  text: 'C campaign: observed orders, joint choice, device path evidence, replay
+    of A-C.'
+references:
+- docs/mathematics/benchmarks.md#c-a-coupled-evolution-problem-at-m3
+excluded: []
+required_evidence:
+- benchmark
+- review

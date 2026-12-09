@@ -1,0 +1,21 @@
+kind: Context
+id: CTX-F-LINALG
+title: foundation.linalg
+gate: M0
+days: 1.5
+modules:
+- foundation.linalg
+inputs:
+- CTX-F-ARRAY
+question: BLAS level 1 and tridiagonal solve with shape, workspace and failure checks.
+outputs:
+  paths:
+  - foundation/linalg
+acceptance:
+- id: A1
+  text: Results match independent NumPy references to 1e-14 relative.
+- id: A2
+  text: CPU and CUDA paths agree on the same inputs.
+references: []
+excluded:
+- Dense and sparse providers

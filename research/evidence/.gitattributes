@@ -1,0 +1,2 @@
+# Result files are pinned by SHA-256 in their records: Git keeps their bytes.
+files/** -text

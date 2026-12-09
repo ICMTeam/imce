@@ -1,0 +1,28 @@
+kind: Context
+id: CTX-K-ESTIMATE-ODE
+title: 'kernels.estimate: global step doubling'
+gate: M1
+days: 2
+modules:
+- kernels.estimate
+inputs:
+- CTX-F-METERING
+- CTX-REF-A
+question: Does the step-doubling estimator on the observation operator meet E1-E5?
+outputs:
+  paths:
+  - kernels/estimate
+  - research/interfaces/estimate.json
+acceptance:
+- id: A1
+  text: Estimates act on the observation operator; the 0.484094 counterexample is
+    never estimated as zero.
+- id: A2
+  text: Effectivity min/median/max per regime (non-stiff, stiff, Δt/ε≈1) on test
+    cases disjoint from calibration; false successes and failures counted.
+- id: A3
+  text: An inapplicable estimator returns assessment_unavailable with no number.
+references:
+- docs/mathematics/error-and-cost.md#3-rules-e1e5
+- docs/mathematics/error-and-cost.md#4-requirements-per-gate
+excluded: []

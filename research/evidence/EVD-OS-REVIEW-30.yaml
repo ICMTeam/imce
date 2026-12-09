@@ -1,0 +1,23 @@
+kind: Evidence
+id: EVD-OS-REVIEW-30
+type: review
+by: codex
+verdict: fail
+commit: 38ad6113ae0757f009dbfc541844c0232a1c4e68
+command: codex exec --sandbox read-only (round 30 re-review of the working tree)
+recorded_at: '2026-12-08T21:59:11+00:00'
+sources:
+- path: research/evidence/files/CTX-OS/review-30-codex.md
+  sha256: ac106c28f408b6da2acfd168a3bc5f40cdc22e0daf3657097c48aae2dfa8a9c1
+tested_inputs: {}
+tested_plain: {}
+supports:
+- CLM-OS-VALID
+- CLM-OS-REFUSALS
+claim_specs:
+  CLM-OS-VALID: d5865d64e5fe673b02cc87af7c126563fe6fb8d630ecb64dbd7045a060aaf6fc
+  CLM-OS-REFUSALS: 18ef6be300a381c9ed427c67c804516384bbe4d389a6459bf11021c114a3fa94
+context_inputs: {}
+subject: 0fe6880e50661a31af8334bef38f8a54f5d8138b6a157330d5a5e529f9ae9d1a
+note: 'Returned: shallow history scans; unpopulated submodules; bookkeeping through
+  links; result-file modes in claim inputs.'

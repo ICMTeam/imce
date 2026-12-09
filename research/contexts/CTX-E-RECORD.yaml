@@ -1,0 +1,20 @@
+kind: Context
+id: CTX-E-RECORD
+title: engine.record
+gate: M1
+days: 1.5
+modules:
+- engine.record
+inputs:
+- CTX-E-RUN
+question: Persistence, replay and calibration export of run records.
+outputs:
+  paths:
+  - engine/record
+acceptance:
+- id: A1
+  text: Replaying a record reproduces strategy, steps and verdict bit-identically.
+- id: A2
+  text: Export writes versioned rows including failed and rejected runs.
+references: []
+excluded: []

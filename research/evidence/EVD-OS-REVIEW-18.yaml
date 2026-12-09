@@ -1,0 +1,22 @@
+kind: Evidence
+id: EVD-OS-REVIEW-18
+type: review
+by: codex
+verdict: fail
+commit: 38ad6113ae0757f009dbfc541844c0232a1c4e68
+command: codex exec --sandbox read-only (round 18 re-review of the working tree)
+recorded_at: '2026-12-08T18:51:26+00:00'
+sources:
+- path: research/evidence/files/CTX-OS/review-18-codex.md
+  sha256: fb17ca5e4a12fbc1c5b9aabfe83de93fb5dc08386a3346539ee37d46bc4377b0
+tested_inputs: {}
+supports:
+- CLM-OS-VALID
+- CLM-OS-REFUSALS
+claim_specs:
+  CLM-OS-VALID: d5865d64e5fe673b02cc87af7c126563fe6fb8d630ecb64dbd7045a060aaf6fc
+  CLM-OS-REFUSALS: b92047a0f28646c550ee0d9bed6de5b5fff88fbeccc3409683ac9369ab98119c
+context_inputs: {}
+subject: a26270f11cf17647645e770c04287ee9b9d133ad4f2a30b04936953ac8a93395
+note: 'Returned: content behind links; reference sections outside the specification;
+  sparse checkouts; scan of the serialized record; reports without a subject.'

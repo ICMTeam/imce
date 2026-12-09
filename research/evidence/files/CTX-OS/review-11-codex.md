@@ -1,0 +1,41 @@
+**Return CTX-OS for revision.** I reproduced a case where both gates passed while the recorded whole-tree check still failed. I also found a circular prerequisite in the real H4 release workflow.
+
+SUBJECT: 70c11b65bc401a45f634e88ffbf3f8789192af902346d513281e783be931f63b
+
+## Critical
+
+1. **A stale failure can make an older pass decisive again.** `gate_results` first filters each record against its own `--tested` paths, then selects the latest survivor. In a two-gate fixture, the first full run passed with one campaign directory. A later delivery added a second directory containing a duplicate case ID. The next full run named both directories at `gate begin` and at recording, failed the duplicate check, and correctly closed both gates. The owner then rolled back its code change, recorded another campaign result, and went through fixture review and glue again. The duplicate remained. Nevertheless, `validate`, `cover M0`, and `cover M1` all exited 0. Both gates selected the first pass, which had never tested the second directory, and `next` was empty. Recording the still-failing diagnostic rerun closed both gates again. Gate runs need a common definition of their input directories, including ones that may appear later. An outdated failure must require a fresh run before an older, narrower pass can count. [ops.py:793](/home/yicai/Projects/imce-dev/tools/imce_os/ops.py:793) · [ops.py:809](/home/yicai/Projects/imce-dev/tools/imce_os/ops.py:809)
+
+2. **H4 cannot satisfy A1 on its release branch through the prescribed workflow.** H4 must demonstrate that `cover M0` through `cover M4` pass before it can glue and merge. On an in-memory copy of the real 60-node graph, adding just H4’s required `docs/release/v1.0.md` changed all six gate digests. In a fixture with an already passing earlier gate, the corresponding addition changed `cover M0` from exit 0 to exit 1. The skill requires the replacement run on a fresh `origin/main`, which cannot contain those H4 outputs until H4 has passed A1 and merged. Define which checks H4 proves before merge and perform the final whole-tree check on the merged release tree, or authorize and bind a run on the exact merge candidate. [CTX-H4-RELEASE.yaml:14](/home/yicai/Projects/imce-dev/research/contexts/CTX-H4-RELEASE.yaml:14) · [CTX-H4-RELEASE.yaml:18](/home/yicai/Projects/imce-dev/research/contexts/CTX-H4-RELEASE.yaml:18) · [SKILL.md:33](/home/yicai/Projects/imce-dev/.claude/skills/imce-dev/SKILL.md:33) · [SKILL.md:144](/home/yicai/Projects/imce-dev/.claude/skills/imce-dev/SKILL.md:144)
+
+**Round-10 Critical dispositions**
+
+| Finding | Round 11 |
+|---|---|
+| Later catalog changes leave M1 green | **Resolved.** Changing `catalog/methods/elliptic/method.json` on the real graph changed every gate digest. [ops.py:786](/home/yicai/Projects/imce-dev/tools/imce_os/ops.py:786) · [test_imce_os.py:1150](/home/yicai/Projects/imce-dev/tests/os/test_imce_os.py:1150) |
+| Release payload and batch recording | **Partly resolved.** Changing a named extra input between `begin` and recording now refuses the record. H4 explicitly requires the published asset and rebuild to match H2. The archive recipe still has the reproducibility issue below. [ops.py:248](/home/yicai/Projects/imce-dev/tools/imce_os/ops.py:248) · [test_imce_os.py:1166](/home/yicai/Projects/imce-dev/tests/os/test_imce_os.py:1166) · [CTX-H4-RELEASE.yaml:21](/home/yicai/Projects/imce-dev/research/contexts/CTX-H4-RELEASE.yaml:21) |
+| Latest failed run | **Resolved for identical inputs, partly resolved overall.** A later failure closes the gates and wins a timestamp tie. Critical 1 shows how an older pass returns when the runs named different inputs. [ops.py:797](/home/yicai/Projects/imce-dev/tools/imce_os/ops.py:797) · [test_imce_os.py:1119](/home/yicai/Projects/imce-dev/tests/os/test_imce_os.py:1119) |
+
+## Important
+
+**`export-ignore` alone does not make the tarball reproducible across evidence commits.** I ran `git archive` on two repository commits, exporting only their identical `LICENSE` with the same fixed `--mtime`. Git embedded the commit ID in each tar header. The archive SHA-256 prefixes were `76185de24d8f3b8e` and `267c3be4fd35dce4`. Using the corresponding tree objects and the same fixed time produced `a8bce13a0b80ccb6` both times. H4 also adds release notes after H2’s audit. Specify the archive command and freeze which files ship before H2 audits them. H4’s required hash comparison will expose a mismatch. [CTX-H2-AUDIT.yaml:20](/home/yicai/Projects/imce-dev/research/contexts/CTX-H2-AUDIT.yaml:20) · [CTX-H4-RELEASE.yaml:14](/home/yicai/Projects/imce-dev/research/contexts/CTX-H4-RELEASE.yaml:14) · [OS.md:137](/home/yicai/Projects/imce-dev/docs/OS.md:137)
+
+| Round-10 Important finding | Round 11 |
+|---|---|
+| Sibling handover, integration evidence, repair scheduling | **Resolved for the reported case.** A cited integration result must be fresh. Changing a later owner’s output now expires the earlier gate result and schedules a whole-tree run. [ops.py:73](/home/yicai/Projects/imce-dev/tools/imce_os/ops.py:73) · [test_imce_os.py:1150](/home/yicai/Projects/imce-dev/tests/os/test_imce_os.py:1150) |
+| Failing configurations | **Resolved.** A later GCC pass leaves the Clang failure open. [test_imce_os.py:943](/home/yicai/Projects/imce-dev/tests/os/test_imce_os.py:943) |
+| Named links and nested fixtures | **Resolved.** Both the named-link and nested `node_modules` regressions passed. [test_imce_os.py:1084](/home/yicai/Projects/imce-dev/tests/os/test_imce_os.py:1084) |
+| Same-node claim dependencies | **Resolved.** Validation rejects the dependency. [test_imce_os.py:966](/home/yicai/Projects/imce-dev/tests/os/test_imce_os.py:966) |
+| Claim inputs in recording instructions | **Resolved.** The skill covers claim inputs for results and reviews. All eight tested-input entries in the two round-11 records matched the working tree. [SKILL.md:78](/home/yicai/Projects/imce-dev/.claude/skills/imce-dev/SKILL.md:78) · [SKILL.md:117](/home/yicai/Projects/imce-dev/.claude/skills/imce-dev/SKILL.md:117) |
+| M2 repair review range | **Resolved.** The review instructions include the earlier commits that introduced the changes under repair. [SKILL.md:99](/home/yicai/Projects/imce-dev/.claude/skills/imce-dev/SKILL.md:99) |
+| H2/H4 overlap repair deadlock | **Resolved for the reported overlap.** I reproduced the upstream refusal, reopened the downstream partner, then repaired and glued both in order. Both were sound and the overlap command exited 0. Critical 2 concerns H4’s separate gate prerequisite. [SKILL.md:131](/home/yicai/Projects/imce-dev/.claude/skills/imce-dev/SKILL.md:131) · [ops.py:697](/home/yicai/Projects/imce-dev/tools/imce_os/ops.py:697) |
+| Repeated gate checks | **Resolved for node health.** Instrumenting `cover M5` on the real graph counted 60 health evaluations for 60 nodes. [ops.py:828](/home/yicai/Projects/imce-dev/tools/imce_os/ops.py:828) |
+| Migration history | **Partly resolved.** The S2.1 archive matches `origin/main` byte-for-byte. Four withdrawn records still have only the run-log account. [2026-12.jsonl:22](/home/yicai/Projects/imce-dev/research/runs/2026-12.jsonl:22) |
+
+## Optional
+
+A second lane can still duplicate a global repair. After the fixture failure, `next --taken M0` offered `gate-repair M1` for the same failed run. Reserve the whole-tree repair across gate names. [ops.py:933](/home/yicai/Projects/imce-dev/tools/imce_os/ops.py:933)
+
+I reviewed the uncommitted tree against `origin/main` at `38ad6113`. **A1 passed** for all 27 baseline modules. **A2 passed** all 107 tests with in-memory fixture storage, including all 104 round-10 test names. The ordinary run stopped at temporary-directory setup, and automatic approval review rejected the writable rerun. All 26 evidence-source hashes matched. The 234 changed or untracked paths fit the declared outputs, migration, shared paths, and research records. Engine code was untouched. **A3** has the requested CI triggers and checks. Its live evidence and CTX-OS glue await the lead’s commit. [os-tests-11.txt:110](/home/yicai/Projects/imce-dev/research/evidence/files/CTX-OS/os-tests-11.txt:110) · [ci.yml:7](/home/yicai/Projects/imce-dev/.github/workflows/ci.yml:7) · [ci.yml:31](/home/yicai/Projects/imce-dev/.github/workflows/ci.yml:31)
+
+VERDICT: return

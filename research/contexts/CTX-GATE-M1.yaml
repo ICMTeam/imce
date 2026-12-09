@@ -1,0 +1,27 @@
+kind: Context
+id: CTX-GATE-M1
+title: Gate M1 campaign and report
+gate: M1
+days: 1.5
+modules: []
+inputs:
+- CTX-APP-CLI
+- CTX-CUDA-PROTO
+question: Does the engine meet M1 on the frozen A test set?
+outputs:
+  paths:
+  - benchmarks/campaigns/M1
+  - docs/gates/M1.md
+acceptance:
+- id: A1
+  text: Effectivity per regime, false successes/failures, selected versus cheapest
+    feasible, budget/infeasible/missing-assessment cases and replay are reported
+    from frozen test cases.
+- id: A2
+  text: Wall time and memory measured with dispersion on the designated host.
+references:
+- docs/mathematics/benchmarks.md#a-temporal-relaxation-at-m1
+excluded: []
+required_evidence:
+- benchmark
+- review

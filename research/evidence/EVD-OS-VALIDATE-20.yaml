@@ -1,0 +1,25 @@
+kind: Evidence
+id: EVD-OS-VALIDATE-20
+type: test
+by: claude
+verdict: pass
+commit: 38ad6113ae0757f009dbfc541844c0232a1c4e68
+command: tools/imce-os validate
+recorded_at: '2026-12-08T18:51:32+00:00'
+sources:
+- path: research/evidence/files/CTX-OS/validate-20.txt
+  sha256: 14a42a717872e9a7881db6edd5ed7d7070532f428b3e636f1d74ccda1a57c240
+tested_inputs:
+  research/contexts: da092779693235060cd238fa8f1de0c91f72ecdd1999d85d2f806dc650c1e9b0
+  research/covers: 55e525c4286edba95475f65da4886721d5b2f64a12dd1c279de9e517cf49ac60
+  research/overlaps: 1f0f3cc425d3225277fa82a5b28c91f4bac740c5f03a0e6b7c9852a3d7068939
+  docs/architecture/modules.csv: e3d3c0cf13e8fb332005aee01c48607ea3f69a9441dcd6bb7ee5602eba2b3f90
+  docs/architecture/README.md: 59bd579a2deb195e550f8007dcf1f2fcdaf50cc0bc506509b2184458226b2dc4
+  tools/imce_os: 3cd6f56af845be7a34b04ae7f7d3ee91cce6d43194bc5519c70fd19e1b984d2c
+supports:
+- CLM-OS-VALID
+claim_specs:
+  CLM-OS-VALID: d5865d64e5fe673b02cc87af7c126563fe6fb8d630ecb64dbd7045a060aaf6fc
+context_inputs: {}
+subject: 10cd2a0adf8e4fc09cea590e89e769a926f21a0c2acc928f291f29426502b42e
+note: Working tree of ctx/os-framework; commit is its base.

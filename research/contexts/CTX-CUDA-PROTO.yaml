@@ -1,0 +1,25 @@
+kind: Context
+id: CTX-CUDA-PROTO
+title: CPU/CUDA conformance prototypes
+gate: M1
+days: 2
+modules: []
+inputs:
+- CTX-F-RUNTIME
+- CTX-F-ARRAY
+question: Do both conformance prototypes agree on CPU and RTX 3060?
+outputs:
+  paths:
+  - foundation/prototypes/conformance
+  - research/interfaces/parity-proto.json
+acceptance:
+- id: A1
+  text: Both prototypes pass the same tests on CPU and CUDA within the declared
+    tolerance (parity-proto.json within_tolerance); the device log, toolchain and
+    SHA are kept as evidence.
+references: []
+excluded: []
+required_evidence:
+- test
+- review
+- device

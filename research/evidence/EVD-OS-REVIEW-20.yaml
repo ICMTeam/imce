@@ -1,0 +1,22 @@
+kind: Evidence
+id: EVD-OS-REVIEW-20
+type: review
+by: codex
+verdict: fail
+commit: 38ad6113ae0757f009dbfc541844c0232a1c4e68
+command: codex exec --sandbox read-only (round 20 re-review of the working tree)
+recorded_at: '2026-12-08T19:14:53+00:00'
+sources:
+- path: research/evidence/files/CTX-OS/review-20-codex.md
+  sha256: 771b59bdbbb7f082365d8945ba0cf24dabd63c4100187fb00930b20b0bc6ae03
+tested_inputs: {}
+supports:
+- CLM-OS-VALID
+- CLM-OS-REFUSALS
+claim_specs:
+  CLM-OS-VALID: d5865d64e5fe673b02cc87af7c126563fe6fb8d630ecb64dbd7045a060aaf6fc
+  CLM-OS-REFUSALS: 18ef6be300a381c9ed427c67c804516384bbe4d389a6459bf11021c114a3fa94
+context_inputs: {}
+subject: a124fc5a60186f61319df5c2851559544c9e9795080d1251a74511599bce7036
+note: 'Returned: owner execute bit; directories below linked parents; links to excluded
+  files; interrupted-validation test.'

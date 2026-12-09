@@ -1,0 +1,22 @@
+kind: Context
+id: CTX-S-ELLIPTIC
+title: 'solvers.elliptic: heterogeneous diffusion'
+gate: M2
+days: 2.5
+modules:
+- solvers.elliptic
+inputs:
+- CTX-K-ESTIMATE-SPACE
+- CTX-K-OBSERVE
+question: Do fine and homogenised strategies solve B and report their evidence?
+outputs:
+  paths:
+  - solvers/elliptic
+  - catalog/methods/elliptic
+acceptance:
+- id: A1
+  text: Fine results compared with u_ε, coarse with u_0, and u_0 with u_ε, in each
+    QoI.
+references:
+- docs/mathematics/benchmarks.md#b-spatial-heterogeneity-at-m2
+excluded: []

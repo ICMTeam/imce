@@ -1,0 +1,36 @@
+kind: Claim
+id: CLM-OS-CI
+context: CTX-OS
+acceptance: A3
+statement: The CI workflow runs validation, the OS tests, overlap checks and the
+  stale-claim report on pushes to main and ctx/* branches and on pull requests.
+status: verified
+inputs:
+- .github/workflows/ci.yml
+evidence:
+- EVD-OS-CI-2
+- EVD-OS-REVIEW-43
+input_hashes:
+  claim: 10b19964449421ff2edfce4c3b38cec65f8cbd883369dd43a65b6ba98129a912
+  .claude/skills/imce-dev: 3433da146b153c21ea8e874b5f26725e36aa4a7fef68b35007b2832e59feba66
+  .github/workflows/ci.yml: 70504b2515b3f73064b0d2a6a26864318ce5f4a132870ba5ba1901f15c8b0cee
+  AGENTS.md: f4527fd87cff6965625b237daac46fdd19d030e0d7a3373c6fd0030f3ea30297
+  CLAUDE.md: 48070ce4dc18c6fc297a6b586ee11916d0668f848568f9f351590043d7ff9c19
+  README.md: 1dcbee28b886fbbafcdd64a64fb99d2fe7c4aaf9c742490b232f1e6cf6367ff5
+  docs/OS.md: 10ea879425b6b42679110be7bffc4152c280ead2ec303bd1842373b4407d0917
+  docs/PLAN.md: 30ad46bdd0fe2dd539044c9924e37868df447f6509776ab85346963a74fcf01c
+  docs/architecture/README.md: 59bd579a2deb195e550f8007dcf1f2fcdaf50cc0bc506509b2184458226b2dc4
+  docs/architecture/modules.csv: e3d3c0cf13e8fb332005aee01c48607ea3f69a9441dcd6bb7ee5602eba2b3f90
+  docs/decisions/README.md: 371406726ddba689cd85d5719d6039eea2e61d43a25b2a5aaa8219bc82a24307
+  research/contexts: 4de3b436f310d37262f40b05b0a4001717c6a0ed632e7f1b298234fa5967f8df
+  research/covers: 55e525c4286edba95475f65da4886721d5b2f64a12dd1c279de9e517cf49ac60
+  research/evidence/.gitattributes: 60966ee83fcc3fa00c30538f3e33069a7ae2ebc26b25d830b38f423dc84dfa63
+  research/history: 37a952c03854e2da28de711095ca359ef41ad27f1b04dd6e83745b553385b43f
+  research/overlaps: 1f0f3cc425d3225277fa82a5b28c91f4bac740c5f03a0e6b7c9852a3d7068939
+  research/project.yaml: 0e0c2f0b00ec656184fe4507f5857c65fc51af074cb6312488e3313e35b802f5
+  tests/os: eab8e1e2e72dcb7b445699b82b997f817a0ab59a678d78e4a13fb7322e5a1dec
+  tools/autodev.sh: 2257a0f39f2a3b01d9c306eb6c733bcd3aafcf2032b2e8f7f5ca9e44be2efedf
+  tools/imce-os: db3ddf9fdca51d8a615611da9d1b0dd3a3366524ebbf758bfd54fb23a7e041df
+  tools/imce_os: 1713350426074657c1314655ab0df86dc89699f653fc4a2f306bec7363946378
+sealed_at: '2026-12-09T02:18:32+00:00'
+sealed_commit: 1162c2d16ff1eaa0890bf0e21c9f56b7bc7abd8d

@@ -1,0 +1,20 @@
+kind: Overlap
+id: OVL-EXEC-PROTO
+title: Prototypes respect the execution model
+left: CTX-EXEC-MODEL
+right: CTX-CUDA-PROTO
+checks:
+- id: memory-spaces
+  type: set_equal
+  left:
+    file: research/interfaces/execution.json
+    pointer: /memory_spaces
+  right:
+    file: research/interfaces/parity-proto.json
+    pointer: /memory_spaces
+- id: proto-parity
+  type: value_is
+  file: research/interfaces/parity-proto.json
+  pointer: /within_tolerance
+  value: true
+failure_policy: block_glue

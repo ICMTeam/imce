@@ -1,0 +1,27 @@
+kind: Context
+id: CTX-L2
+title: 'Learning L2: training and held-out evaluation'
+gate: M3
+days: 3
+modules: []
+inputs:
+- CTX-L1
+- CTX-GATE-M2
+question: Does a learned predictor beat the rule baseline without more false successes?
+outputs:
+  paths:
+  - python/learning/l2
+  - docs/learning/L2.md
+  - research/interfaces/learning-eval.json
+acceptance:
+- id: A1
+  text: One held-out evaluation on the frozen split, reported honestly even if negative.
+- id: A2
+  text: An independent reviewer reproduces the reported metrics.
+references:
+- docs/mathematics/learning-experiment.md
+excluded:
+- Production wiring (L3)
+required_evidence:
+- benchmark
+- review

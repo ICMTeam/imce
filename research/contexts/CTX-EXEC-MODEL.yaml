@@ -1,0 +1,35 @@
+kind: Context
+id: CTX-EXEC-MODEL
+title: Decide the hybrid execution model (ADR 0012)
+gate: M0
+days: 2
+modules: []
+inputs:
+- CTX-BUILD
+question: Which execution model gives fixed foundation primitives, a required CPU-only
+  build and explicit device transfers with nvcc 13.3 on the RTX 3060?
+outputs:
+  paths:
+  - foundation/prototypes/adr0012
+  - docs/decisions/0012-hybrid-execution.md
+  - research/interfaces/execution.json
+acceptance:
+- id: A1
+  text: The prototype builds and runs on CPU, compiles and runs with CUDA, and the
+    device run log on the RTX 3060 is kept as evidence.
+- id: A2
+  text: ADR 0012 is decided from that evidence and set Accepted or rejected with
+    an alternative; the layer rule text is updated accordingly.
+- id: A3
+  text: '`research/interfaces/execution.json` names the memory spaces, the parallel
+    primitives and the device-code location rule.'
+references:
+- docs/decisions/0012-hybrid-execution.md
+- docs/environment/gpu-host.md
+excluded:
+- Kernels
+- Performance tuning
+required_evidence:
+- test
+- review
+- device

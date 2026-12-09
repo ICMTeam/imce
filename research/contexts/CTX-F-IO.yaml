@@ -1,0 +1,19 @@
+kind: Context
+id: CTX-F-IO
+title: foundation.io
+gate: M0
+days: 1.5
+modules:
+- foundation.io
+inputs:
+- CTX-F-CORE
+question: JSON, data files, digests and provenance.
+outputs:
+  paths:
+  - foundation/io
+acceptance:
+- id: A1
+  text: JSON round trips preserve every number bit-exactly; SHA-256 matches the
+    standard test vectors.
+references: []
+excluded: []

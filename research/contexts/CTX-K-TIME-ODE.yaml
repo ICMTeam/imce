@@ -1,0 +1,31 @@
+kind: Context
+id: CTX-K-TIME-ODE
+title: 'kernels.time: FE, BE, Heun-Euler 2(1)'
+gate: M1
+days: 3
+modules:
+- kernels.time
+inputs:
+- CTX-K-ALGEBRA
+- CTX-REF-A
+question: Do the steppers show their design order and stability on A?
+outputs:
+  paths:
+  - kernels/time
+  - research/interfaces/time-ode.json
+acceptance:
+- id: A1
+  text: 'Observed orders on A at fixed ε: FE 1, BE 1, Heun 2, against the frozen
+    references (not IMCE output).'
+- id: A2
+  text: FE is rejected outside its stability predicate r=Δt/ε<2; perturbation factors
+    1-r and 1/(1+r) are reproduced.
+- id: A3
+  text: The embedded Heun-Euler difference drives local control only (E5).
+- id: A4
+  text: time-ode.json records the reference digest tested against.
+references:
+- docs/mathematics/benchmarks.md#a-temporal-relaxation-at-m1
+excluded:
+- IMEX
+- Higher order

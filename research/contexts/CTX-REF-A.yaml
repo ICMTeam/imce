@@ -1,0 +1,27 @@
+kind: Context
+id: CTX-REF-A
+title: Independent references for family A
+gate: M0
+days: 1
+modules: []
+inputs:
+- CTX-OS
+question: Are the A reference values, observation sets and calibration/test splits
+  frozen independently of IMCE code?
+outputs:
+  paths:
+  - benchmarks/references/A
+  - research/interfaces/ref-A.json
+acceptance:
+- id: A1
+  text: An independent Python script reproduces u(t)=cos t+exp(-t/ε) on the frozen
+    observation set and the counterexample values 0.484094 and 0.903174.
+- id: A2
+  text: It reproduces the step-doubling effectivity table of error-and-cost.md.
+- id: A3
+  text: Calibration and test cases, step ladders and tolerances are frozen and hashed.
+references:
+- docs/mathematics/benchmarks.md#a-temporal-relaxation-at-m1
+- docs/mathematics/error-and-cost.md#pre-implementation-check-for-m1
+excluded:
+- IMCE C++ code

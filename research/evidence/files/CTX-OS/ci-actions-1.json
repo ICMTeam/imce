@@ -1,0 +1,180 @@
+[
+  {
+    "conclusion": "success",
+    "databaseId": 48210715983,
+    "event": "push",
+    "headBranch": "ctx/os-framework",
+    "headSha": "3bcc5bbafe249f5e40eb635bd668f24cbd27615e",
+    "jobs": [
+      {
+        "completedAt": "2026-12-09T02:09:27Z",
+        "conclusion": "success",
+        "databaseId": 147985919648,
+        "name": "research-state",
+        "startedAt": "2026-12-09T02:09:11Z",
+        "status": "completed",
+        "steps": [
+          {
+            "conclusion": "success",
+            "name": "Set up job",
+            "number": 1,
+            "status": "completed"
+          },
+          {
+            "conclusion": "success",
+            "name": "Run actions/checkout@v4",
+            "number": 2,
+            "status": "completed"
+          },
+          {
+            "conclusion": "success",
+            "name": "Run actions/setup-python@v5",
+            "number": 3,
+            "status": "completed"
+          },
+          {
+            "conclusion": "success",
+            "name": "Install the pinned tooling dependency",
+            "number": 4,
+            "status": "completed"
+          },
+          {
+            "conclusion": "success",
+            "name": "Validate the research state",
+            "number": 5,
+            "status": "completed"
+          },
+          {
+            "conclusion": "success",
+            "name": "Operating-system tests",
+            "number": 6,
+            "status": "completed"
+          },
+          {
+            "conclusion": "success",
+            "name": "Overlap checks",
+            "number": 7,
+            "status": "completed"
+          },
+          {
+            "conclusion": "success",
+            "name": "Stale claims (reported, re-verified by the loop)",
+            "number": 8,
+            "status": "completed"
+          },
+          {
+            "conclusion": "success",
+            "name": "Post Run actions/setup-python@v5",
+            "number": 15,
+            "status": "completed"
+          },
+          {
+            "conclusion": "success",
+            "name": "Post Run actions/checkout@v4",
+            "number": 16,
+            "status": "completed"
+          },
+          {
+            "conclusion": "success",
+            "name": "Complete job",
+            "number": 17,
+            "status": "completed"
+          }
+        ],
+        "url": "https://github.com/ICMTeam/imce/actions/runs/48210715983/job/147985919648"
+      }
+    ],
+    "status": "completed",
+    "url": "https://github.com/ICMTeam/imce/actions/runs/48210715983",
+    "workflowName": "ci"
+  },
+  {
+    "conclusion": "success",
+    "databaseId": 48210733028,
+    "event": "pull_request",
+    "headBranch": "ctx/os-framework",
+    "headSha": "3bcc5bbafe249f5e40eb635bd668f24cbd27615e",
+    "jobs": [
+      {
+        "completedAt": "2026-12-09T02:09:35Z",
+        "conclusion": "success",
+        "databaseId": 147985979100,
+        "name": "research-state",
+        "startedAt": "2026-12-09T02:09:18Z",
+        "status": "completed",
+        "steps": [
+          {
+            "conclusion": "success",
+            "name": "Set up job",
+            "number": 1,
+            "status": "completed"
+          },
+          {
+            "conclusion": "success",
+            "name": "Run actions/checkout@v4",
+            "number": 2,
+            "status": "completed"
+          },
+          {
+            "conclusion": "success",
+            "name": "Run actions/setup-python@v5",
+            "number": 3,
+            "status": "completed"
+          },
+          {
+            "conclusion": "success",
+            "name": "Install the pinned tooling dependency",
+            "number": 4,
+            "status": "completed"
+          },
+          {
+            "conclusion": "success",
+            "name": "Validate the research state",
+            "number": 5,
+            "status": "completed"
+          },
+          {
+            "conclusion": "success",
+            "name": "Operating-system tests",
+            "number": 6,
+            "status": "completed"
+          },
+          {
+            "conclusion": "success",
+            "name": "Overlap checks",
+            "number": 7,
+            "status": "completed"
+          },
+          {
+            "conclusion": "success",
+            "name": "Stale claims (reported, re-verified by the loop)",
+            "number": 8,
+            "status": "completed"
+          },
+          {
+            "conclusion": "success",
+            "name": "Post Run actions/setup-python@v5",
+            "number": 15,
+            "status": "completed"
+          },
+          {
+            "conclusion": "success",
+            "name": "Post Run actions/checkout@v4",
+            "number": 16,
+            "status": "completed"
+          },
+          {
+            "conclusion": "success",
+            "name": "Complete job",
+            "number": 17,
+            "status": "completed"
+          }
+        ],
+        "url": "https://github.com/ICMTeam/imce/actions/runs/48210733028/job/147985979100"
+      }
+    ],
+    "status": "completed",
+    "url": "https://github.com/ICMTeam/imce/actions/runs/48210733028",
+    "workflowName": "ci"
+  }
+]

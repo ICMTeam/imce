@@ -1,0 +1,209 @@
+---
+name: imce-dev
+description: Run one iteration of the IMCE autonomous development loop (docs/OS.md section 3). Picks the top ready node, carries it as far as possible, records the state and exits.
+argument-hint: "[lane N] [CTX-ID]"
+---
+
+Run one iteration of the IMCE development loop. Arguments: $ARGUMENTS
+
+Work without asking questions. Never stop at a problem: record it and
+continue with the next possible step. Read `docs/OS.md` first; its binding
+rules override anything below.
+
+## 1. Synchronise
+
+1. If this worktree is on a `ctx/*` branch (`git branch --show-current`),
+   that node is yours: resume it at step 3, even if the tree is clean. Leave
+   it only after it is integrated (step 6) or blocked (step 7).
+2. Otherwise `git fetch origin` and `git switch --detach origin/main`.
+3. Run `tools/imce-os validate`. If it fails on main, fixing it is the
+   iteration's work: make the smallest correct fix on branch
+   `ctx/repair-<date>` and integrate it (step 6).
+
+## 2. Choose
+
+List the nodes other lanes hold: the `ctx/*` branches on origin other
+than yours (`git ls-remote --heads origin 'ctx/*'`, mapped back to their
+context IDs). Run `tools/imce-os next --json --taken <ID,ID,...>`. It skips
+those nodes and any node whose outputs overlap theirs. Take the first item.
+
+- `reverify`: re-run the node's tests and review for the stale claim, then
+  record new evidence, re-seal and re-glue.
+- `resume`: continue the node from its recorded state.
+- `gate`: every member of the gate is glued. On a fresh `origin/main`
+  checkout, or on a node branch rebased on it when that node needs the
+  gate before it can merge (CTX-H4-RELEASE), take
+  `B=$(tools/imce-os gate begin <gate>)` first (it refuses uncommitted
+  changes other than receipts: commit the candidate first), then run the
+  full suite (configure, build and test every preset, CPU and CUDA where
+  the gate needs it) and the secret scan, save the output under
+  `research/evidence/files/gates/`, scan that saved output too (a hit is a
+  failing run), and record it on branch
+  `ctx/gate-<gate>-<date>` (pushed at once: it reserves the whole-tree run
+  and any `gate-repair`; other lanes pass the gate id in `--taken`), or, for
+  a node's merge candidate, on that node's own branch after its claims are
+  sealed and it is glued (glue changes the tree, so the run comes after
+  it and before the merge), with `tools/imce-os evidence add
+  EVD-GATE-<gate>-<n> --type test --by ci --gate <gate> --begin "$B" ...`
+  (the last gate, the release, counts a pass only on the history it
+  scanned: after the merge `next` offers it again, and you run it on a
+  `ctx/gate-` branch from the `origin/main` tip with no other change;
+  no `--supports`, no `--tested`: the inputs of a whole-tree run are
+  every repository file but receipts, glue manifests, the run log and the
+  status page). Record a failing run as `--verdict fail`. The record is
+  refused if the suite changed the tree. The last step before every
+  commit that will be integrated, gate or node branch alike, after every
+  generated file (`status --write` included) and any redaction: `git add
+  -A`, then secret-scan every staged file that differs from `origin/main`
+  (`git diff --cached --name-only origin/main`, the receipt, run log and
+  status page included). On a hit remove the passing receipt, record a
+  failing run whose command and note name only the scan rule (redacted),
+  regenerate and stage again, and scan again. Integrate the
+  branch. Any
+  later change to the outputs or shared paths outdates it and `next`
+  offers the run again.
+- `gate-repair`: the latest whole-tree run of the gate failed. Push a
+  `ctx/gate-repair-<date>` branch first (it reserves the repair; other
+  lanes pass the gate id in `--taken`) and delete it only after the
+  repaired node is glued and a new whole-tree run is recorded. Find the
+  failing check, identify the node that owns the code at fault (for a
+  conflict between parallel nodes, the later one), reopen it with
+  `tools/imce-os context active <CTX>` on a `ctx/` branch, repair it
+  through the normal steps and re-glue it. The gate run follows.
+- `start`: run `git switch -c ctx/<lower-case id> origin/main` and
+  `tools/imce-os context active <CTX> --implementer claude`. Commit and
+  push at once (`git push -u origin HEAD`). If the push is refused because
+  the branch exists, another lane took the node: choose again.
+
+If a CTX-ID is given in the arguments, take that node instead.
+
+## 3. Restrict and specify
+
+1. Run `tools/imce-os context build <CTX>` and read
+   `.ai/generated/<CTX>.md`. Read other files only where the brief points
+   to them.
+2. Write the acceptance tests before the implementation. Take expected
+   values from references and exact solutions, never from the code under
+   test.
+
+## 4. Implement and gather evidence
+
+1. Implement inside `outputs.paths`. Write the node's interface files under
+   `research/interfaces/`.
+2. Write one claim per acceptance item (`research/claims/CLM-...yaml`)
+   with `status: proposed` and `inputs` set to the paths the claim is
+   about. Evidence can only support a claim that exists.
+3. Before each test take `B=$(tools/imce-os run begin --tested <the same
+   paths you will pass as --tested>)`, run it, and record its result
+   (step 4, with `--begin "$B"`) before running the next command that can
+   change the tree. The verdict is the command's own outcome: record
+   `--verdict pass` only when it exited 0 and its output says so, never
+   from expectation. The record is refused if the run changed its own
+   inputs: restore them and run again. Save the machine-readable output under
+   `research/evidence/files/<CTX>/`.
+4. Before recording anything (result, review or whole-tree run), run the
+   same `evidence add` with `--dry-run`, which prints the exact record
+   (only `recorded_at` and `commit` can differ when it is kept), and
+   secret-scan that output and the source files; redact a hit in the
+   source or the arguments first (a record is immutable once made). A
+   review report names exactly one `SUBJECT:` or is refused.
+   Record each result with `tools/imce-os evidence add EVD-<node>-<what>`,
+   passing `--type`, `--by`, `--verdict`, `--cmd`, `--source <result file>`,
+   `--tested <each output path and each declared claim input the result
+   covers>`, `--supports <CLM>` and, when the same command runs in several
+   configurations (compilers, devices), `--config <name>`. If an output
+   extends an earlier node's output (a subdirectory of it), also run that
+   earlier node's aggregate tests (for example the full build) and record
+   them with `--tested <the earlier output>`: `glue` requires it.
+   Record failures as `--verdict fail`. Never write evidence files by hand.
+5. For device evidence, run on the RTX 3060. Record `nvidia-smi`, the
+   toolchain, the command and the commit.
+6. List the evidence in each claim. Commit to the node branch with message
+   `<CTX>: <summary>` and push it.
+
+## 5. Independent review
+
+Review the pushed commit. Use Codex if it is installed:
+
+```bash
+codex exec --sandbox read-only -C "$PWD" \
+  -o research/evidence/files/<CTX>/review-<short-sha>.md \
+  "Read AGENTS.md. Review node <CTX>: the commits <base>..<sha>, where
+   <base> is the merge base with origin/main, or, for an earlier node
+   re-verified on this branch, the commit where its re-verification
+   started; for such a repair also give the commits of this branch that
+   changed the earlier node's files before the re-verification began. The
+   node's scope is its outputs plus the outputs of earlier nodes it
+   re-verified on this branch (listed in the run log).
+   Run: tools/imce-os context build <CTX> --stdout. Copy its SUBJECT line
+   into the report. End with VERDICT."
+```
+
+Review only after the claims and every test result are recorded: the
+subject covers the claims, the acceptance items and the output content,
+and any later change to them requires a new review.
+
+If Codex is unavailable, start a fresh Agent subagent. Give it only the
+brief, the diff and `AGENTS.md`, and record it as `by: claude-reviewer`.
+
+- **accept:** record it with `tools/imce-os evidence add` (`--type review`,
+  `--by codex` or `claude-reviewer`, `--tested` every output of the node
+  and every declared input of its claims, `--supports` each claim) and add it to the claims. Then set each claim
+  to `status: verified` and run `tools/imce-os claim seal <CLM>`. If the
+  seal refuses because an input changed, re-run the tests and the review.
+- **return:** record `verdict: fail`, fix the findings and repeat
+  steps 4–5. After two returns on the same finding, mark the node blocked
+  with the finding.
+
+When `next` offers repairs (`reverify`), take them in the order given: it
+lists upstream nodes first and only nodes whose own inputs are sound. A
+re-glued node invalidates the results of the nodes that consume it, which
+then appear as repairs in turn.
+
+If `glue` refuses because an overlap does not pass against an already
+glued partner, the change spans both nodes: reopen the partner on this
+branch, repair and re-verify both, and glue the upstream one first.
+
+If your node had to edit a file owned by an earlier node (for example an
+interface file it must extend), that earlier node is no longer sound.
+Re-verify it on this branch before gluing yours: set it `active`, re-run
+its tests, record new evidence and a new independent review, re-seal its
+claims and run `tools/imce-os glue` on it. Then re-run your own results,
+which are bound to its new manifest.
+
+## 6. Glue and integrate
+
+1. Run `tools/imce-os glue <CTX>`. If it refuses, fix each blocker it names
+   and run it again. Never edit the checks.
+2. Run `tools/imce-os status --write`, commit and push.
+3. Open the pull request with `gh pr create --fill`. Wait for CI with
+   `gh pr checks --watch`, then merge with
+   `gh pr merge --squash --delete-branch`.
+4. If a commit, push or merge is refused by permissions, log it with
+   `tools/imce-os log awaiting-merge --context <CTX> --note "<reason>"`
+   and leave the PR open.
+
+## 7. Blocked
+
+If the node needs something no agent can produce, do two things:
+
+- keep the work by pushing it as `blocked/<CTX>` and deleting its `ctx/`
+  branch (a `ctx/` branch is a lane reservation; `blocked/` is not, so
+  the lane is free again);
+- on a fresh branch from `origin/main`, run `tools/imce-os context blocked
+  <CTX> --reason "<exact missing input>"` and integrate only that change
+  (`research/lifecycle/<CTX>.yaml` and the run log). Unreviewed content
+  inside a covered build fails the gate (`unreviewed_extensions`).
+
+Then return to step 2 with the next item, within the same iteration if
+time allows.
+
+## 8. End
+
+End with a five-line summary:
+
+- node;
+- action;
+- result;
+- evidence IDs;
+- what is next.

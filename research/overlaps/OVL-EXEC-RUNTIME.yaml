@@ -1,0 +1,23 @@
+kind: Overlap
+id: OVL-EXEC-RUNTIME
+title: Runtime implements the decided execution model
+left: CTX-EXEC-MODEL
+right: CTX-F-RUNTIME
+checks:
+- id: memory-spaces
+  type: set_equal
+  left:
+    file: research/interfaces/execution.json
+    pointer: /memory_spaces
+  right:
+    file: research/interfaces/runtime.json
+    pointer: /memory_spaces
+- id: primitives
+  type: set_equal
+  left:
+    file: research/interfaces/execution.json
+    pointer: /primitives
+  right:
+    file: research/interfaces/runtime.json
+    pointer: /primitives
+failure_policy: block_glue

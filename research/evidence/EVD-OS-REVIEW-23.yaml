@@ -1,0 +1,22 @@
+kind: Evidence
+id: EVD-OS-REVIEW-23
+type: review
+by: codex
+verdict: fail
+commit: 38ad6113ae0757f009dbfc541844c0232a1c4e68
+command: codex exec --sandbox read-only (round 23 re-review of the working tree)
+recorded_at: '2026-12-08T19:52:14+00:00'
+sources:
+- path: research/evidence/files/CTX-OS/review-23-codex.md
+  sha256: 13cd00c7040e04e755d65f2d9a5c764babd928716fcc64240ca555afac5a4624
+tested_inputs: {}
+supports:
+- CLM-OS-VALID
+- CLM-OS-REFUSALS
+claim_specs:
+  CLM-OS-VALID: d5865d64e5fe673b02cc87af7c126563fe6fb8d630ecb64dbd7045a060aaf6fc
+  CLM-OS-REFUSALS: 18ef6be300a381c9ed427c67c804516384bbe4d389a6459bf11021c114a3fa94
+context_inputs: {}
+subject: b95a7bad00def4fe127c4d055b7e9959857a6907eb0307a7b57f83da62b40513
+note: 'Returned: narrower passes resolving wider failures; structural manifest hash
+  at run begin; non-breaking space after a closing fence.'

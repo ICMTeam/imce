@@ -1,0 +1,21 @@
+kind: Evidence
+id: EVD-OS-TESTS-25
+type: test
+by: claude
+verdict: pass
+commit: 38ad6113ae0757f009dbfc541844c0232a1c4e68
+command: python3 -m unittest discover -s tests/os -v
+recorded_at: '2026-12-08T19:52:21+00:00'
+sources:
+- path: research/evidence/files/CTX-OS/os-tests-25.txt
+  sha256: fedb21086047be7c19948a0387bd4dc52db990b1bc898e17496678a1490122d9
+tested_inputs:
+  tools/imce_os: 6aa0e172306bc899c58149115b92fab9d2fbf3a115797a59c7138d8f0fe6083e
+  tests/os: 1a9a4e0e119d43d4c5d0753a7e21cb1b5464f69f9095766a34e42cc543766307
+supports:
+- CLM-OS-REFUSALS
+claim_specs:
+  CLM-OS-REFUSALS: 18ef6be300a381c9ed427c67c804516384bbe4d389a6459bf11021c114a3fa94
+context_inputs: {}
+subject: 87993e1c2c18f4b7aa00274436a1cefccf5570e2f76779685032f9ef8c0acbf5
+note: Working tree of ctx/os-framework; commit is its base.

@@ -1,0 +1,31 @@
+kind: Context
+id: CTX-H2-AUDIT
+title: 'H2: installation, robustness and licence audit'
+gate: M5
+days: 1
+modules: []
+inputs:
+- CTX-GATE-M4
+- CTX-H3-DOCS
+question: Does a clean install of the final release candidate work, and is every
+  notice and provenance correct?
+outputs:
+  paths:
+  - docs/release/audit.md
+  - .gitattributes
+  - research/interfaces/release-candidate.json
+acceptance:
+- id: A1
+  text: Clean-machine install and test from the release-candidate tarball, built
+    reproducibly from the tree object (`git archive --format=tar --prefix=imce-1.0/
+    --mtime=2000-01-01T00:00:00Z HEAD^{tree} | gzip -n`, which embeds no commit
+    id or build time; two builds made at different times are compared) with research/,
+    docs/STATUS.md and docs/release/ marked export-ignore in .gitattributes, so
+    recording evidence and the release notes never change the payload; its SHA-256
+    is recorded in release-candidate.json and the tarball is kept as a release asset;
+    secret scan of history; notices complete. A node check that reads Git objects
+    archives a snapshot of the tested working tree (`git add -A; T=$(git stash create);
+    git archive ... ${T:-HEAD}^{tree}`), so its result is bound to the bytes it
+    read; the gate run archives the committed candidate.
+references: []
+excluded: []

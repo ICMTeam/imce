@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Draft, for the lead to correct. Fixed with ADR 0005 after S5.3. |
+| Status | Draft, for the lead to correct. Fixed with ADR 0005 (CTX-CONTRACTS). |
 | Used by | Documents in this folder, Doxygen blocks, the three contracts |
 
 One set of symbols for the four mathematical families, so that a formula in a document,

@@ -1,0 +1,22 @@
+kind: Evidence
+id: EVD-OS-REVIEW-22
+type: review
+by: codex
+verdict: fail
+commit: 38ad6113ae0757f009dbfc541844c0232a1c4e68
+command: codex exec --sandbox read-only (round 22 re-review of the working tree)
+recorded_at: '2026-12-08T19:40:37+00:00'
+sources:
+- path: research/evidence/files/CTX-OS/review-22-codex.md
+  sha256: a7f093a7dd67a252eee3e70bc8643631a0aa53a90d6ce8f3fa5a57018f3d4ba6
+tested_inputs: {}
+supports:
+- CLM-OS-VALID
+- CLM-OS-REFUSALS
+claim_specs:
+  CLM-OS-VALID: d5865d64e5fe673b02cc87af7c126563fe6fb8d630ecb64dbd7045a060aaf6fc
+  CLM-OS-REFUSALS: 18ef6be300a381c9ed427c67c804516384bbe4d389a6459bf11021c114a3fa94
+context_inputs: {}
+subject: 0277dd6d849ab96b19f98a8700afe2d1056df868f12009ffc46c4a5edd301f3d
+note: 'Returned: tab-indented fence lines; node runs changing their own inputs before
+  recording.'

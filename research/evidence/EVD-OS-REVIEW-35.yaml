@@ -1,0 +1,23 @@
+kind: Evidence
+id: EVD-OS-REVIEW-35
+type: review
+by: codex
+verdict: fail
+commit: 38ad6113ae0757f009dbfc541844c0232a1c4e68
+command: codex exec --sandbox read-only (round 35 re-review of the working tree)
+recorded_at: '2026-12-08T22:58:49+00:00'
+sources:
+- path: research/evidence/files/CTX-OS/review-35-codex.md
+  sha256: 574ed131f2f4b4918068b3cbc14ff6c9c3df0aa26fd1a05a87da1a8e6237b357
+tested_inputs: {}
+tested_plain: {}
+supports:
+- CLM-OS-VALID
+- CLM-OS-REFUSALS
+claim_specs:
+  CLM-OS-VALID: d5865d64e5fe673b02cc87af7c126563fe6fb8d630ecb64dbd7045a060aaf6fc
+  CLM-OS-REFUSALS: 18ef6be300a381c9ed427c67c804516384bbe4d389a6459bf11021c114a3fa94
+context_inputs: {}
+subject: 955c1f394ceb8851d76e0eabbc9d038bcd34d56b9dbb6ec28b03ad9a084f8772
+note: 'Returned: named files lost route and pin; submodule links to superproject
+  files.'

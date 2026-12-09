@@ -1,0 +1,22 @@
+kind: Context
+id: CTX-S-COMMON
+title: 'solvers.common: extraction and replay of A-C'
+gate: M3
+days: 1.5
+modules:
+- solvers.common
+inputs:
+- CTX-S-EVOLUTION
+- CTX-S-ELLIPTIC
+- CTX-S-ODE
+question: Which interfaces have identical meaning in two or more models?
+outputs:
+  paths:
+  - solvers/common
+acceptance:
+- id: A1
+  text: Only interfaces used identically by two models are extracted; replay of
+    A, B and C records is bit-identical afterwards.
+references:
+- docs/architecture/README.md#solvers
+excluded: []

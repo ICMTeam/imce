@@ -1,0 +1,21 @@
+kind: Context
+id: CTX-H3-DOCS
+title: 'H3 and PC5: examples, method cards, benchmark report and demonstration'
+gate: M5
+days: 1.5
+modules: []
+inputs:
+- CTX-H1-HELDOUT
+- CTX-WEB-KINETIC
+question: Can a new user reproduce every gate result from the documentation?
+outputs:
+  paths:
+  - examples
+  - docs/user
+  - docs/release/benchmark-report.md
+acceptance:
+- id: A1
+  text: Every example runs in CI; the end-to-end demonstration works with and without
+    the web and AI.
+references: []
+excluded: []

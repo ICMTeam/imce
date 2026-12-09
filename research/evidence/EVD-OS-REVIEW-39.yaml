@@ -1,0 +1,23 @@
+kind: Evidence
+id: EVD-OS-REVIEW-39
+type: review
+by: codex
+verdict: fail
+commit: 38ad6113ae0757f009dbfc541844c0232a1c4e68
+command: codex exec --sandbox read-only (round 39 re-review of the working tree)
+recorded_at: '2026-12-08T23:48:16+00:00'
+sources:
+- path: research/evidence/files/CTX-OS/review-39-codex.md
+  sha256: 4b992ca44fa4ed206ad137e265ea4aac5815b7e2936af23bb45cf10394f10017
+tested_inputs: {}
+tested_plain: {}
+supports:
+- CLM-OS-VALID
+- CLM-OS-REFUSALS
+claim_specs:
+  CLM-OS-VALID: d5865d64e5fe673b02cc87af7c126563fe6fb8d630ecb64dbd7045a060aaf6fc
+  CLM-OS-REFUSALS: d9688e07557ebbe7bf70ea0120d71f12cc97f9639a2e349c4940425ce9c31b06
+context_inputs: {}
+subject: ff8888bd93e2c7e08e73fd49876ebd1f984aa51e830cc80e3bbb84add6bb1521
+note: 'Returned: ENOTDIR counted as verified absence; linked and ignored sources;
+  unowned evidence attributes.'

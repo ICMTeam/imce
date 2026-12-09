@@ -1,0 +1,23 @@
+kind: Evidence
+id: EVD-OS-REVIEW-36
+type: review
+by: codex
+verdict: fail
+commit: 38ad6113ae0757f009dbfc541844c0232a1c4e68
+command: codex exec --sandbox read-only (round 36 re-review of the working tree)
+recorded_at: '2026-12-08T23:09:55+00:00'
+sources:
+- path: research/evidence/files/CTX-OS/review-36-codex.md
+  sha256: 87d957de487576378e188ebe65e63db2c8eb58fda98b566aa8d70ccd1b1bc522
+tested_inputs: {}
+tested_plain: {}
+supports:
+- CLM-OS-VALID
+- CLM-OS-REFUSALS
+claim_specs:
+  CLM-OS-VALID: d5865d64e5fe673b02cc87af7c126563fe6fb8d630ecb64dbd7045a060aaf6fc
+  CLM-OS-REFUSALS: 18ef6be300a381c9ed427c67c804516384bbe4d389a6459bf11021c114a3fa94
+context_inputs: {}
+subject: b166a89eacf14490efead63abc88dadca64809ca1236a4019b3bb34c35ec5589
+note: 'Returned: intermediate link retargeting; modified submodule files; submodule
+  cache-named links. Submodules are now refused at load.'

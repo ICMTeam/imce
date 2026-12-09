@@ -1,0 +1,23 @@
+kind: Evidence
+id: EVD-OS-REVIEW-38
+type: review
+by: codex
+verdict: fail
+commit: 38ad6113ae0757f009dbfc541844c0232a1c4e68
+command: codex exec --sandbox read-only (round 38 re-review of the working tree)
+recorded_at: '2026-12-08T23:37:51+00:00'
+sources:
+- path: research/evidence/files/CTX-OS/review-38-codex.md
+  sha256: 1285a61cd207fb72a17008aa8fc34fe353af16f8358be686d9e4395f6b69c528
+tested_inputs: {}
+tested_plain: {}
+supports:
+- CLM-OS-VALID
+- CLM-OS-REFUSALS
+claim_specs:
+  CLM-OS-VALID: d5865d64e5fe673b02cc87af7c126563fe6fb8d630ecb64dbd7045a060aaf6fc
+  CLM-OS-REFUSALS: d9688e07557ebbe7bf70ea0120d71f12cc97f9639a2e349c4940425ce9c31b06
+context_inputs: {}
+subject: 68c9ab7037c4d5ca55255e87b4357b7452eb4c663179cd3596ef6cb40dc328b0
+note: 'Returned: routes through files; renames hiding deletions; newline-stripped
+  history names; line-ending conversion of pinned results.'

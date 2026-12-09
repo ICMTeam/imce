@@ -1,0 +1,31 @@
+kind: Context
+id: CTX-F-RUNTIME
+title: foundation.runtime
+gate: M0
+days: 2.5
+modules:
+- foundation.runtime
+inputs:
+- CTX-F-CORE
+- CTX-EXEC-MODEL
+question: Memory spaces, buffers, devices, ParallelFor/Reduce, synchronisation and
+  explicit copies, on CPU and CUDA.
+outputs:
+  paths:
+  - foundation/runtime
+  - research/interfaces/runtime.json
+acceptance:
+- id: A1
+  text: The same ParallelFor/Reduce tests pass on CPU and on the RTX 3060.
+- id: A2
+  text: Copies between spaces are explicit; an implicit host access to device memory
+    fails a test.
+- id: A3
+  text: '`research/interfaces/runtime.json` lists the memory spaces it implements.'
+references: []
+excluded:
+- Multi-GPU
+required_evidence:
+- test
+- review
+- device

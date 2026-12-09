@@ -1,0 +1,22 @@
+kind: Evidence
+id: EVD-OS-REVIEW-16
+type: review
+by: codex
+verdict: fail
+commit: 38ad6113ae0757f009dbfc541844c0232a1c4e68
+command: codex exec --sandbox read-only (round 16 re-review of the working tree)
+recorded_at: '2026-12-08T18:23:44+00:00'
+sources:
+- path: research/evidence/files/CTX-OS/review-16-codex.md
+  sha256: 97aa603954bf3a01a54f337c31548a4d1f3dd4b52ae7b8144bd7325bfb7c881d
+tested_inputs: {}
+supports:
+- CLM-OS-VALID
+- CLM-OS-REFUSALS
+claim_specs:
+  CLM-OS-VALID: ed0c73f42a640acf1685ac156b45dc50ffc2afb45b2ff863a63a93067299a49a
+  CLM-OS-REFUSALS: 5613b162b68842900e979ab062f6881665c2b41aae69c1a30e92faea5561241b
+context_inputs: {}
+subject: 7defebb764ec33f6b4c3058b690bd2d484aa822453c1e9e75c50a7512428ec90
+note: 'Returned: worktree-dependent digest; H4 glue after its run; tracked files
+  under cache directories; scan before generated files.'

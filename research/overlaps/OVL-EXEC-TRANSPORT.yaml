@@ -1,0 +1,17 @@
+kind: Overlap
+id: OVL-EXEC-TRANSPORT
+title: Transport parity required and met
+left: CTX-EXEC-MODEL
+right: CTX-K-PHASE-SPACE
+checks:
+- id: required
+  type: value_is
+  file: research/interfaces/execution.json
+  pointer: /parity_required
+  value: true
+- id: transport-parity
+  type: value_is
+  file: research/interfaces/parity-transport.json
+  pointer: /within_tolerance
+  value: true
+failure_policy: block_glue

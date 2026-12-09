@@ -1,0 +1,26 @@
+kind: Context
+id: CTX-K-PHASE-SPACE
+title: 'kernels.phase_space: layout, moments, transport'
+gate: M4
+days: 3
+modules:
+- kernels.phase_space
+inputs:
+- CTX-K-SPACE-ELLIPTIC
+- CTX-CUDA-PROTO
+- CTX-REF-D
+question: Do upwind and Lax-Wendroff transport show design order on CPU and CUDA?
+outputs:
+  paths:
+  - kernels/phase_space
+  - research/interfaces/parity-transport.json
+acceptance:
+- id: A1
+  text: Observed orders against D1; CPU/CUDA parity within tolerance.
+references:
+- docs/mathematics/benchmarks.md#d1-periodic-free-transport-at-m4
+excluded: []
+required_evidence:
+- test
+- review
+- device

@@ -1,0 +1,22 @@
+kind: Evidence
+id: EVD-OS-REVIEW-4
+type: review
+by: codex
+verdict: fail
+commit: 38ad6113ae0757f009dbfc541844c0232a1c4e68
+command: codex exec --sandbox read-only (round 4 re-review of the working tree)
+recorded_at: '2026-12-08T16:05:36+00:00'
+sources:
+- path: research/evidence/files/CTX-OS/review-4-codex.md
+  sha256: 7581e243985553ad74a6cd85e0aab1e57432553dc9195403b7683619bf69c3a8
+tested_inputs: {}
+supports:
+- CLM-OS-VALID
+- CLM-OS-REFUSALS
+claim_specs:
+  CLM-OS-VALID: ed0c73f42a640acf1685ac156b45dc50ffc2afb45b2ff863a63a93067299a49a
+  CLM-OS-REFUSALS: 4f726e5df2e74f2173397720f15a646f00b930cd84d033e9ef5cca438df1accc
+context_inputs: {}
+subject: aca0282c056f0cdbef67cb33af8fcbed03f55354fbfa13e30407fe46b7d9ec63
+note: 'Returned: prerequisite binding, hand-over, records re-verification, decisive
+  review, source identity, release continuity.'

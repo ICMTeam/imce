@@ -1,0 +1,22 @@
+kind: Evidence
+id: EVD-OS-REVIEW-15
+type: review
+by: codex
+verdict: fail
+commit: 38ad6113ae0757f009dbfc541844c0232a1c4e68
+command: codex exec --sandbox read-only (round 15 re-review of the working tree)
+recorded_at: '2026-12-08T18:13:12+00:00'
+sources:
+- path: research/evidence/files/CTX-OS/review-15-codex.md
+  sha256: 87dc0dfbe92cf1fb918e5491b4a1faca749f4cff02d316b02cb5bbfa5c5f940c
+tested_inputs: {}
+supports:
+- CLM-OS-VALID
+- CLM-OS-REFUSALS
+claim_specs:
+  CLM-OS-VALID: ed0c73f42a640acf1685ac156b45dc50ffc2afb45b2ff863a63a93067299a49a
+  CLM-OS-REFUSALS: 84e8e930da941e98eb9014a1b24d810eb56d47e124a82d494257dd3e64993b2d
+context_inputs: {}
+subject: 48e78428a1750f4e162410f906d82ad41aeeade2a7b3ccd786477f1bcdb24eef
+note: 'Returned: cache-named regular files and lifecycle fields outside the tree
+  digest; scan of the recorded receipt.'

@@ -1,0 +1,20 @@
+kind: Context
+id: CTX-REF-C
+title: Independent references for family C
+gate: M3
+days: 1
+modules: []
+inputs:
+- CTX-REF-B
+question: Is the manufactured solution u=bg verified independently?
+outputs:
+  paths:
+  - benchmarks/references/C
+  - research/interfaces/ref-C.json
+acceptance:
+- id: A1
+  text: Symbolic substitution confirms the source f; values tabulated on the frozen
+    points.
+references:
+- docs/mathematics/benchmarks.md#c-a-coupled-evolution-problem-at-m3
+excluded: []

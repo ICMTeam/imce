@@ -1,0 +1,26 @@
+kind: Context
+id: CTX-K-SEMIDISCRETE
+title: Semidiscrete steppers and IMEX
+gate: M3
+days: 2.5
+modules:
+- kernels.time
+- kernels.space
+inputs:
+- CTX-K-TIME-ODE
+- CTX-K-SPACE-ELLIPTIC
+- CTX-REF-C
+question: Do the I1 steppers and an IMEX scheme advance a semidiscrete state with
+  controlled algebraic residuals?
+outputs:
+  paths:
+  - kernels/time/semidiscrete
+  - kernels/space/semidiscrete
+acceptance:
+- id: A1
+  text: Separate spatial and temporal orders observed on C.
+- id: A2
+  text: Algebraic residual effect on the target is controlled and recorded.
+references:
+- docs/mathematics/benchmarks.md#c-a-coupled-evolution-problem-at-m3
+excluded: []

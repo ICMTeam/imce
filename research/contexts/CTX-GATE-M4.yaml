@@ -1,0 +1,29 @@
+kind: Context
+id: CTX-GATE-M4
+title: Gate M4 campaign and report
+gate: M4
+days: 2
+modules: []
+inputs:
+- CTX-E-KINETIC
+- CTX-WEB-SPACETIME
+question: Does the engine meet M4 and PC3?
+outputs:
+  paths:
+  - benchmarks/campaigns/M4
+  - docs/gates/M4.md
+acceptance:
+- id: A1
+  text: At every frozen scale of the D sweep the engine makes an assessed, verified
+    feasible choice, explained by the accuracy/cost trade-off or admissibility;
+    an unresolved crossover or missing reference keeps the gate open.
+- id: A2
+  text: All outcomes, CPU/CUDA parity evidence and costs relative to the cheapest
+    tested feasible strategy are reported.
+references:
+- docs/mathematics/benchmarks.md#d2-scattering-across-kinetic-regimes-at-m4
+excluded: []
+required_evidence:
+- benchmark
+- review
+- device

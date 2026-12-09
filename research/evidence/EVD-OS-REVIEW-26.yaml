@@ -1,0 +1,23 @@
+kind: Evidence
+id: EVD-OS-REVIEW-26
+type: review
+by: codex
+verdict: fail
+commit: 38ad6113ae0757f009dbfc541844c0232a1c4e68
+command: codex exec --sandbox read-only (round 26 re-review of the working tree)
+recorded_at: '2026-12-08T20:26:38+00:00'
+sources:
+- path: research/evidence/files/CTX-OS/review-26-codex.md
+  sha256: 3feb7f01c065f0a5f69dc506144bf0c3ec26883fd499ebdc9f6ab92848880e9a
+tested_inputs: {}
+tested_plain: {}
+supports:
+- CLM-OS-VALID
+- CLM-OS-REFUSALS
+claim_specs:
+  CLM-OS-VALID: d5865d64e5fe673b02cc87af7c126563fe6fb8d630ecb64dbd7045a060aaf6fc
+  CLM-OS-REFUSALS: 18ef6be300a381c9ed427c67c804516384bbe4d389a6459bf11021c114a3fa94
+context_inputs: {}
+subject: 877a50d95546c3b721fa56d2febea10a6bbd1eda6eeaceb992598549e80fe3ad
+note: 'Returned: indented comments after lifecycle entries; citing a repair outdating
+  its own result.'

@@ -1,0 +1,23 @@
+kind: Evidence
+id: EVD-OS-REVIEW-27
+type: review
+by: codex
+verdict: fail
+commit: 38ad6113ae0757f009dbfc541844c0232a1c4e68
+command: codex exec --sandbox read-only (round 27 re-review of the working tree)
+recorded_at: '2026-12-08T20:37:27+00:00'
+sources:
+- path: research/evidence/files/CTX-OS/review-27-codex.md
+  sha256: f6925e1d148e89f3df15af9256e5d2b5370d1cfdc3bb10e0469abf0ebc45b2db
+tested_inputs: {}
+tested_plain: {}
+supports:
+- CLM-OS-VALID
+- CLM-OS-REFUSALS
+claim_specs:
+  CLM-OS-VALID: d5865d64e5fe673b02cc87af7c126563fe6fb8d630ecb64dbd7045a060aaf6fc
+  CLM-OS-REFUSALS: 18ef6be300a381c9ed427c67c804516384bbe4d389a6459bf11021c114a3fa94
+context_inputs: {}
+subject: e54c56a0c3a05fe0c8e0d08bacb0d85469491224dee3b4c8dd13ac3644b70073
+note: 'Returned: lifecycle lines inside manifests (inline comments, line endings,
+  modes, duplicates); results outdated by their own records.'

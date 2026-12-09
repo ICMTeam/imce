@@ -1,7 +1,7 @@
 # Error evidence and cost
 
 This page defines what IMCE may claim about the error and cost of a
-computation. It is binding from M1 (PLAN section 4). Field-level
+computation. It is binding from M1 (PLAN section 3.1). Field-level
 representation in the contracts is decided in ADR 0005 (S5).
 
 ## 1. Evidence classes

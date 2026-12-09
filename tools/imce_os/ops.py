@@ -1,0 +1,1360 @@
+# SPDX-License-Identifier: Apache-2.0
+"""Operations on the research state: evidence, claims, overlaps, gluing,
+scheduling, restriction and progress reporting.
+
+Every operation is deterministic over the files in the repository. None of
+them runs a command named in a manifest: tests are run by the developer or
+CI, and their output files enter as hashed evidence.
+"""
+
+from __future__ import annotations
+
+import datetime as dt
+import json
+import os
+import re
+import subprocess
+from pathlib import Path
+from typing import Any
+
+import yaml
+
+from . import model
+from .model import (
+    ABSENT, ID_PATTERN, SHA256, _bookkeeping, unpinned_result_files, State, StateError, canonical_hash, dependents, hash_path, is_under,
+    manifest_problems, norm_path, sha256_bytes, structural_context,
+    topological_order, validate,
+)
+
+PENDING, PASS, FAIL = "pending", "pass", "fail"
+SUBJECT_LINE = re.compile(r"^SUBJECT: ([0-9a-f]{64})$", re.M)
+
+
+def _outputs(ctx: dict[str, Any]) -> list[str]:
+    return list((ctx.get("outputs") or {}).get("paths", []) or [])
+
+
+def _later(state: State, ctx_id: str) -> set[str]:
+    cache = state.__dict__.get("_dependents")
+    if cache is None:
+        cache = state.__dict__["_dependents"] = dependents(state)
+    return cache.get(ctx_id, set())
+
+
+def nested_outputs(state: State, ctx_id: str, rel: str) -> list[tuple[str, str]]:
+    """(later node, path) for every output of a later node inside ``rel``."""
+    return sorted((later, norm_path(out)) for later in _later(state, ctx_id)
+                  for out in _outputs(state.contexts[later])
+                  if is_under(out, rel) and norm_path(out) != norm_path(rel))
+
+
+def _earlier(state: State, ctx_id: str) -> set[str]:
+    return {c for c in state.contexts if ctx_id in _later(state, c)}
+
+
+def owned_hash(state: State, ctx_id: str | None, rel: str) -> str | None:
+    """Hash of ``rel`` as seen by ``ctx_id``: the outputs that other nodes
+    declare inside ``rel`` are excluded unless they belong to ``ctx_id`` or
+    to one of its (transitive) inputs. An earlier node thus never depends on
+    its extensions, and an extension's integration result depends on itself
+    and what it builds on, not on siblings. Without a context this is the
+    plain content hash."""
+    if ctx_id is None or ctx_id not in state.contexts:
+        return hash_path(state.root, rel)
+    keep = _earlier(state, ctx_id) | {ctx_id}
+    exclude = sorted({norm_path(out) for other, ctx in state.contexts.items() if other not in keep
+                      for out in _outputs(ctx)
+                      if is_under(out, rel) and norm_path(out) != norm_path(rel)})
+    return hash_path(state.root, rel, exclude)
+
+
+def tested_hash(state: State, ctx_id: str | None, rel: str) -> str:
+    """``owned_hash`` of a tested path, or ``ABSENT`` for a verified absence
+    (a result may prove that an obsolete path is gone)."""
+    digest = owned_hash(state, ctx_id, rel)
+    return ABSENT if digest is None else digest
+
+
+def plain_hash(state: State, rel: str) -> str:
+    """Content of ``rel`` with nothing excluded (other nodes' nested outputs
+    included; a manifest by every byte but its lifecycle entries, so gluing
+    does not reopen a resolved failure), or ``ABSENT``."""
+    digest = hash_path(state.root, rel)  # manifests without lifecycle entries
+    return ABSENT if digest is None else digest
+
+
+def integration_problems(state: State, ctx_id: str) -> list[str]:
+    """An output nested in an earlier node's output needs a passing
+    non-review result of this node that tested the earlier output as a
+    whole (the aggregate with this extension integrated)."""
+    claims = {c for c, v in state.claims.items() if v.get("context") == ctx_id}
+    cited = {e for c in claims for e in state.claims[c].get("evidence", []) or []}
+    results = [e for e in state.evidence.values()
+               if e.get("type") != "review" and e.get("verdict") == "pass" and e["id"] in cited
+               and all(tested_hash(state, ctx_id, rel) == digest
+                       for rel, digest in (e.get("tested_inputs") or {}).items())]
+    problems = []
+    for out in _outputs(state.contexts[ctx_id]):
+        for early in sorted(_earlier(state, ctx_id)):
+            for parent in _outputs(state.contexts[early]):
+                if is_under(out, parent) and norm_path(out) != norm_path(parent) and not any(
+                        any(is_under(parent, t) for t in e.get("tested_inputs") or {})
+                        for e in results):
+                    problems.append(f"output {out} extends {parent} of {early}: cite a fresh "
+                                    f"passing integration result with --tested {parent}")
+    return problems
+
+
+def successor_content(state: State, ctx_id: str) -> list[str]:
+    """Outputs of ``ctx_id`` that already hold content in the subdirectory of
+    a later node that has not started: results and gluing must not rely on it."""
+    problems = []
+    for rel in _outputs(state.contexts[ctx_id]):
+        for later, sub in nested_outputs(state, ctx_id, rel):
+            if state.contexts[later].get("status") == "planned" \
+                    and os.path.lexists(state.root / sub):  # a dangling link is content
+                problems.append(f"output {rel} has content in {sub}, which belongs to the "
+                                f"planned node {later}")
+    return problems
+
+
+def _same(recorded: str | None, current: str | None) -> bool:
+    return recorded == current
+
+
+def reference_hashes(state: State, ctx: dict[str, Any]) -> dict[str, str | None]:
+    """SHA-256 of the text of every reference section a context declares
+    (``None`` when the file or section is missing)."""
+    found: dict[str, str | None] = {}
+    for ref in ctx.get("references", []) or []:
+        rel, _, anchor = str(ref).partition("#")
+        path = state.root / rel
+        if not path.is_file():
+            found[ref] = None
+            continue
+        body = _section(path, anchor) if anchor else path.read_text(encoding="utf-8")
+        found[ref] = None if body is None else sha256_bytes(body.encode("utf-8"))
+    return found
+
+
+def claim_spec(state: State, claim_id: str) -> str:
+    """Hash of what a claim asserts: statement, acceptance item and its text,
+    the text of the context's reference sections, inputs and claim
+    dependencies. Evidence records it when produced."""
+    claim = state.claims[claim_id]
+    ctx = state.contexts.get(claim.get("context"), {})
+    text = next((a.get("text") for a in ctx.get("acceptance") or []
+                 if a.get("id") == claim.get("acceptance")), None)
+    return canonical_hash({"statement": claim.get("statement"),
+                           "acceptance": claim.get("acceptance"), "acceptance_text": text,
+                           "references": reference_hashes(state, ctx),
+                           "inputs": sorted(norm_path(p) for p in claim.get("inputs", []) or []),
+                           "depends_on": {d: (state.claims.get(d) or {}).get("input_hashes")
+                                          for d in sorted(claim.get("depends_on", []) or [])}})
+
+
+def review_subject(state: State, ctx_id: str) -> str:
+    """Digest of what a review of ``ctx_id`` judges: the structural context
+    (acceptance items included), every claim specification, and the owned
+    content of every output. A review report must name it."""
+    ctx = state.contexts[ctx_id]
+    claims = sorted(c for c, v in state.claims.items() if v.get("context") == ctx_id)
+    # Result files are pinned by SHA-256 in their records (validate checks
+    # them); they are bookkeeping, not material the review re-hashes.
+    material = sorted({p for c in claims for p in result_inputs(state, state.claims[c])
+                       if not _bookkeeping(p)})
+    results = {e: {"verdict": v.get("verdict"), "supports": sorted(v.get("supports") or []),
+                   "sources": [x.get("sha256") for x in v.get("sources", []) or []]}
+               for e, v in state.evidence.items()
+               if v.get("type") != "review" and set(v.get("supports") or []) & set(claims)}
+    return canonical_hash({"context": structural_context(ctx),
+                           "claims": {c: claim_spec(state, c) for c in claims},
+                           "outputs": {p: owned_hash(state, ctx_id, p) for p in _outputs(ctx)},
+                           "material": {p: owned_hash(state, ctx_id, p) for p in material},
+                           "results": results})
+
+
+def input_manifests(state: State, ctx_id: str) -> dict[str, str | None]:
+    """Current manifest hashes of a context's inputs (``None`` if unglued)."""
+    result = {}
+    for dep in state.contexts[ctx_id].get("inputs", []) or []:
+        path = state.glue_manifest(dep)
+        result[dep] = (json.loads(path.read_text(encoding="utf-8")).get("manifest_hash")
+                       if path.is_file() else None)
+    return result
+
+
+def git_head(root: Path) -> str:
+    """Returns the commit of HEAD, or ``unknown`` outside a Git checkout."""
+    try:
+        out = subprocess.run(["git", "-C", str(root), "rev-parse", "HEAD"],
+                             capture_output=True, text=True, check=True)
+        return out.stdout.strip()
+    except (OSError, subprocess.CalledProcessError):
+        return "unknown"
+
+
+def now() -> str:
+    """Returns the current UTC time in ISO 8601 with seconds."""
+    return dt.datetime.now(dt.timezone.utc).replace(microsecond=0).isoformat()
+
+
+def _dump(path: Path, data: dict[str, Any]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(yaml.safe_dump(data, sort_keys=False, allow_unicode=True,
+                                   width=78), encoding="utf-8")
+
+
+# ---------------------------------------------------------------- evidence
+
+def inputs_digest(state: State, tested: list[str]) -> str:
+    """Digest of the content of the paths a node run consumes, taken with
+    `run begin` before the command and checked again when it is recorded."""
+    # Raw bytes: a run that rewrites a context manifest changes its input.
+    return canonical_hash({norm_path(rel): hash_path(state.root, norm_path(rel), raw=True,
+                                                     bookkeeping=False)
+                           for rel in sorted(set(tested))})
+
+
+def add_evidence(state: State, evd_id: str, kind: str, by: str, verdict: str,
+                 command: str, sources: list[str], tested: list[str],
+                 supports: list[str], note: str | None = None,
+                 config: str | None = None, gate: str | None = None,
+                 begin: str | None = None, dry_run: bool = False) -> Path | str:
+    """Writes an evidence record with hashed sources and tested inputs.
+
+    With ``dry_run`` every check runs, nothing is kept, and the exact
+    serialized record is returned, so it can be secret-scanned before the
+    immutable record is made.
+
+    ``tested`` are the paths the result is about (code, tests, data), hashed
+    now, so that a later seal can prove the result belongs to the current
+    content.
+    """
+    if not ID_PATTERN["Evidence"].fullmatch(evd_id):
+        raise StateError(f"malformed evidence id {evd_id}")
+    if evd_id in state.evidence:
+        raise StateError(f"{evd_id} exists; evidence is never overwritten")
+    if not supports and not gate:
+        raise StateError("evidence must name the claims it is about (--supports), "
+                         "or be a whole-tree result of a gate (--gate)")
+    if gate and (supports or kind == "review"):
+        raise StateError("a whole-tree gate result is a non-review result about no claim")
+    for claim_id in supports:
+        if claim_id not in state.claims:
+            raise StateError(f"write claim {claim_id} (status proposed) before its evidence")
+    if not sources:
+        raise StateError("evidence needs at least one source file")
+    contexts = {state.claims[c].get("context") for c in supports}
+    if len(contexts) > 1:
+        raise StateError("evidence supports claims of one context only")
+    ctx_id = next(iter(contexts), None)
+    if verdict == "pass" and ctx_id is not None:
+        unsound = input_problems(state, ctx_id) + successor_content(state, ctx_id)
+        for claim_id in supports:
+            for dep in state.claims[claim_id].get("depends_on", []) or []:
+                if dep not in state.claims or state.claims[dep].get("status") != "verified" \
+                        or claim_staleness(state, dep):
+                    unsound.append(f"claim dependency {dep} is not verified and fresh")
+        if unsound:
+            raise StateError("a passing result needs sound prerequisites and a tree without "
+                             "later nodes' content:\n  " + "\n  ".join(unsound))
+    if kind == "review" and verdict == "pass" and ctx_id is not None:
+        if state.contexts[ctx_id].get("implementer") == by:
+            raise StateError(f"a review by the implementer {by} is not independent")
+    before = set(validate(state))
+    entries = []
+    for rel in sources:
+        rel = norm_path(rel)
+        path = state.root / rel
+        if not path.is_file() or path.is_symlink():
+            raise StateError(f"source {rel} is not a regular file")
+        if model._is_checkout_root(state.root.resolve()) and subprocess.run(
+                ["git", "-C", str(state.root), "check-ignore", "-q", "--no-index", "--", rel],
+                capture_output=True).returncode == 0:
+            raise StateError(f"source {rel} is ignored by Git and would not be committed")
+        digest = sha256_bytes(path.read_bytes())
+        if model._is_checkout_root(state.root.resolve()) and _git_rewrites(state, rel):
+            raise StateError(f"{rel}: Git may rewrite its line endings on commit, breaking "
+                             "its pin; keep result files under research/evidence/files "
+                             "(marked -text by research/evidence/.gitattributes)")
+        for other_id, other in sorted(state.evidence.items()):
+            if other.get("type") == "review" and any(
+                    x.get("sha256") == digest for x in other.get("sources", []) or []):
+                if kind == "review":
+                    raise StateError(f"the same report is already recorded as {other_id}")
+                raise StateError(f"{rel} cites review report of {other_id} as a result")
+        entries.append({"path": rel, "sha256": digest})
+    if gate is None and kind != "review" and begin is not None \
+            and begin != inputs_digest(state, tested):
+        raise StateError("the tested inputs changed since the run began (the command "
+                         "changed its own inputs, or a different --tested than at `run "
+                         "begin`): restore them and run again")
+    tested_inputs, tested_plain = {}, {}
+    for rel in tested:
+        rel = norm_path(rel)
+        if gate is None and _bookkeeping(rel):
+            raise StateError(f"{rel} is bookkeeping (lifecycle, evidence, glue, run log or "
+                             "status page), which `validate` checks on every command; a "
+                             "result cannot test it")
+        tested_inputs[rel] = tested_hash(state, ctx_id, rel)  # ABSENT proves a path is gone
+        tested_plain[rel] = plain_hash(state, rel)
+    data: dict[str, Any] = {
+        "kind": "Evidence", "id": evd_id, "type": kind, "by": by,
+        "verdict": verdict, "commit": git_head(state.root), "command": command,
+        "recorded_at": now(), "sources": entries, "tested_inputs": tested_inputs,
+        "tested_plain": tested_plain,
+        "supports": supports,
+        "claim_specs": {c: claim_spec(state, c) for c in supports},
+    }
+    if config:
+        data["config"] = config
+    if gate:
+        if gate not in state.gates():
+            raise StateError(f"unknown gate {gate}")
+        if tested:
+            raise StateError("a whole-tree run has one fixed input set (every output and the "
+                             "shared paths); it takes no --tested")
+        digest = gate_tree_digest(state, gate)
+        if begin != gate_begin(state):
+            raise StateError("the tree or the commit changed since the run began (or no "
+                             "--begin): take `tools/imce-os gate begin` before the first "
+                             "check and run the suite again")
+        data["gate"] = gate
+        data["tree_digest"] = digest
+    if ctx_id is not None:
+        data["context_inputs"] = input_manifests(state, ctx_id)
+        data["subject"] = review_subject(state, ctx_id)
+        if kind == "review":
+            # The subject the reviewer judged, as the report names it.
+            report = (state.root / entries[0]["path"]).read_text(
+                encoding="utf-8", errors="replace") if entries else ""
+            named = SUBJECT_LINE.findall(report)
+            if len(named) != 1 or sum(1 for line in report.splitlines()
+                                      if line.lstrip().upper().startswith("SUBJECT")) != 1:
+                raise StateError("a review report names exactly one `SUBJECT: <digest>` (the "
+                                 "subject the reviewer judged)")
+            data["subject"] = named[0]
+    if note:
+        data["note"] = note
+    path = state.root / "research" / "evidence" / f"{evd_id}.yaml"
+    # Checked in memory first: nothing is written unless it is kept.
+    state.evidence[evd_id] = data
+    state.files[evd_id] = path
+    mine = sorted(set(validate(state)) - before)
+    del state.evidence[evd_id], state.files[evd_id]
+    if mine:
+        raise StateError("evidence not recorded:\n  " + "\n  ".join(mine))
+    if dry_run:
+        return yaml.safe_dump(data, sort_keys=False, allow_unicode=True, width=78)
+    _dump(path, data)
+    state.evidence[evd_id] = data
+    state.files[evd_id] = path
+    return path
+
+
+# ---------------------------------------------------------------- overlaps
+
+def _pointer(value: Any, pointer: str) -> Any:
+    if not pointer:
+        return value
+    for raw in pointer.lstrip("/").split("/"):
+        token = raw.replace("~1", "/").replace("~0", "~")
+        if isinstance(value, list):
+            value = value[int(token)]
+        elif isinstance(value, dict):
+            value = value[token]
+        else:
+            raise KeyError(pointer)
+    return value
+
+
+def _operand(state: State, spec: dict[str, Any]) -> Any:
+    path = state.root / spec["file"]
+    if not path.is_file():
+        raise FileNotFoundError(spec["file"])
+    text = path.read_text(encoding="utf-8")
+    data = json.loads(text) if path.suffix == ".json" else yaml.safe_load(text)
+    return _pointer(data, spec.get("pointer", ""))
+
+
+def run_check(state: State, check: dict[str, Any]) -> tuple[str, str]:
+    """Evaluates one declarative check; returns (result, detail).
+
+    A check whose operand file does not exist yet is ``pending``: the
+    compatibility condition is only defined once both sections exist.
+    """
+    kind = check["type"]
+    try:
+        if kind == "file_exists":
+            ok = (state.root / check["file"]).exists()
+            return (PASS, check["file"]) if ok else (PENDING, f"{check['file']} missing")
+        if kind == "claim_verified":
+            claim = state.claims.get(check["claim"])
+            if claim is None:
+                return PENDING, f"{check['claim']} not written"
+            if claim.get("status") != "verified":
+                return FAIL, f"{check['claim']} is {claim.get('status')}"
+            stale = claim_staleness(state, check["claim"])
+            return (FAIL, f"{check['claim']} stale: {stale}") if stale else (PASS, "verified")
+        if kind == "context_glued":
+            status = state.contexts[check["context"]].get("status")
+            return (PASS, "glued") if status == "glued" else (PENDING, status)
+        if kind == "content_hash_equal":
+            left = hash_path(state.root, check["left"]["file"])
+            right = hash_path(state.root, check["right"]["file"])
+            if left is None or right is None:
+                return PENDING, "operand missing"
+            return (PASS, left[:12]) if left == right else (FAIL, f"{left[:12]} != {right[:12]}")
+        if kind == "digest_of":
+            value = _operand(state, check)
+            actual = hash_path(state.root, check["path"])
+            if actual is None:
+                return PENDING, f"{check['path']} missing"
+            return (PASS, actual[:12]) if value == actual else (FAIL, f"{value!r} is not the "
+                                                                  f"digest of {check['path']}")
+        if kind == "value_is":
+            value = _operand(state, check)
+            if value is None or value == "" or (isinstance(value, (list, dict)) and not value):
+                return FAIL, "an operand is undefined (null or empty)"
+            ok = _strict(value) == _strict(check["value"])
+            return (PASS, repr(value)) if ok else (FAIL, f"{value!r} is not {check['value']!r}")
+        left = _operand(state, check["left"])
+        right = _operand(state, check["right"])
+        if check.get("format") == "sha256":
+            for side in (left, right):
+                if not (isinstance(side, str) and SHA256.fullmatch(side)):
+                    return FAIL, f"{side!r} is not a SHA-256 digest"
+        for side in (left, right) if kind != "contains" else (left,):
+            if side is None or side == "" or (isinstance(side, (list, dict)) and not side):
+                return FAIL, "an operand is undefined (null or empty)"
+        if kind == "set_equal" and not (isinstance(left, list) and isinstance(right, list)):
+            return FAIL, "set_equal compares two lists"
+        if kind == "value_equal":
+            tol = check.get("tolerance")
+            numbers = all(isinstance(v, (int, float)) and not isinstance(v, bool)
+                          for v in (left, right))
+            if tol is not None and numbers:
+                ok = abs(left - right) <= float(tol) * max(1.0, abs(left), abs(right))
+            else:
+                ok = _strict(left) == _strict(right)
+        elif kind == "contains":
+            ok = isinstance(right, list) and _strict(left) in [_strict(v) for v in right]
+        elif kind == "set_equal":
+            ok = sorted(map(json.dumps, left)) == sorted(map(json.dumps, right))
+        else:
+            return FAIL, f"unknown check type {kind}"
+        return (PASS, "equal") if ok else (FAIL, f"{left!r} vs {right!r}")
+    except FileNotFoundError as missing:
+        return PENDING, f"{missing} missing"
+    except (KeyError, IndexError, ValueError, TypeError) as error:
+        return FAIL, f"cannot resolve operand: {error}"
+
+
+def _strict(value: Any) -> str:
+    """JSON text of a value: equality on it distinguishes false, 0 and 0.0."""
+    return json.dumps(value, sort_keys=True)
+
+
+def check_overlap(state: State, ovl_id: str) -> tuple[str, list[dict[str, str]]]:
+    """Runs every check of an overlap; FAIL dominates PENDING dominates PASS."""
+    ovl = state.overlaps[ovl_id]
+    results = []
+    for check in ovl.get("checks", []):
+        result, detail = run_check(state, check)
+        results.append({"check": check["id"], "result": result, "detail": detail})
+    outcomes = {r["result"] for r in results}
+    overall = FAIL if FAIL in outcomes else PENDING if PENDING in outcomes else PASS
+    return overall, results
+
+
+# ------------------------------------------------------------------ claims
+
+def claim_inputs(state: State, claim: dict[str, Any]) -> list[str]:
+    """Material inputs of a claim: its declared inputs, its evidence sources
+    and everything its evidence tested."""
+    paths = list(claim.get("inputs", []) or [])
+    for evd_id in claim.get("evidence", []) or []:
+        evd = state.evidence.get(evd_id, {})
+        for source in evd.get("sources", []) or []:
+            if not _bookkeeping(source["path"]):  # result files are pinned by SHA-256
+                paths.append(source["path"])
+        paths.extend((evd.get("tested_inputs") or {}).keys())
+    return sorted(set(paths))
+
+
+def result_inputs(state: State, claim: dict[str, Any]) -> list[str]:
+    """Like ``claim_inputs`` but without review reports: what a reviewer judges."""
+    paths = list(claim.get("inputs", []) or [])
+    for evd_id in claim.get("evidence", []) or []:
+        evd = state.evidence.get(evd_id, {})
+        if evd.get("type") == "review":
+            continue
+        paths.extend(x["path"] for x in evd.get("sources", []) or [])
+        paths.extend((evd.get("tested_inputs") or {}).keys())
+    return sorted(set(paths))
+
+
+def claim_fingerprint(state: State, claim_id: str) -> str:
+    """Hash of everything a claim asserts: its own fields (without seal and
+    status), its context definition and its evidence records."""
+    claim = {k: v for k, v in state.claims[claim_id].items()
+             if k not in ("input_hashes", "sealed_at", "sealed_commit", "status")}
+    ctx = state.contexts.get(claim.get("context"), {})
+    evidence = {e: state.evidence.get(e) for e in claim.get("evidence", []) or []}
+    return canonical_hash({"claim": claim, "context": structural_context(ctx),
+                           "evidence": evidence})
+
+
+def seal_claim(state: State, claim_id: str) -> dict[str, str]:
+    """Records the hashes of a claim's material inputs in its manifest.
+
+    Refuses when a passing result record (test, review, benchmark, device,
+    build, reference) was produced on different content of the claim's
+    declared inputs: results must be re-run after a change, not re-sealed.
+    """
+    claim = state.claims[claim_id]
+    declared = list(claim.get("inputs", []) or [])
+    if not declared:
+        raise StateError(f"{claim_id}: declare the inputs the claim is about")
+    ctx_id = claim.get("context")
+    current = {}
+    for rel in claim_inputs(state, claim):
+        digest = tested_hash(state, ctx_id, rel)
+        if digest == ABSENT and norm_path(rel) in {norm_path(d) for d in declared}:
+            raise StateError(f"{claim_id}: input {rel} does not exist")
+        current[rel] = digest  # a result's path may be verified absent
+    failing = unresolved_failures(state, claim_id)
+    if failing:
+        raise StateError(f"{claim_id}: unresolved failing results {', '.join(failing)}")
+    for evd_id in claim.get("evidence", []) or []:
+        evd = state.evidence.get(evd_id)
+        if evd is None:
+            raise StateError(f"{claim_id}: unknown evidence {evd_id}")
+        if claim_id not in (evd.get("supports") or []):
+            raise StateError(f"{claim_id}: {evd_id} does not support this claim")
+        if evd.get("verdict") != "pass":
+            continue
+        if (evd.get("claim_specs") or {}).get(claim_id) != claim_spec(state, claim_id):
+            raise StateError(f"{claim_id}: {evd_id} was produced for another statement, "
+                             "acceptance or input set; re-run it")
+        tested = evd.get("tested_inputs") or {}
+        for rel in declared:
+            if not any(is_under(rel, t) for t in tested):
+                raise StateError(f"{claim_id}: {evd_id} did not test {rel}")
+        for rel, digest in tested.items():
+            if tested_hash(state, ctx_id, rel) != digest:
+                raise StateError(f"{claim_id}: {rel} changed since {evd_id}; re-run it")
+    path = state.files[claim_id]
+    data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    data["input_hashes"] = {"claim": claim_fingerprint(state, claim_id), **current}
+    data["sealed_at"] = now()
+    data["sealed_commit"] = git_head(state.root)
+    _dump(path, data)
+    state.claims[claim_id] = data
+    return data["input_hashes"]
+
+
+def claim_staleness(state: State, claim_id: str, _seen: frozenset[str] = frozenset()) -> list[str]:
+    """Lists what changed since the claim was sealed; empty when fresh."""
+    claim = state.claims[claim_id]
+    recorded = dict(claim.get("input_hashes") or {})
+    if not recorded:
+        return ["never sealed"]
+    changed = []
+    if recorded.pop("claim", None) != claim_fingerprint(state, claim_id):
+        changed.append("claim, context or evidence definition")
+    current = claim_inputs(state, claim)
+    if sorted(recorded) != current:
+        changed.append("set of inputs")
+    for rel in current:
+        if rel in recorded and not _same(recorded[rel],
+                                         tested_hash(state, claim.get("context"), rel)):
+            changed.append(rel)
+    spec = claim_spec(state, claim_id)
+    for evd_id in claim.get("evidence", []) or []:
+        evd = state.evidence.get(evd_id, {})
+        if evd.get("verdict") == "pass" and (evd.get("claim_specs") or {}).get(claim_id) != spec:
+            changed.append(f"specification since {evd_id}")
+    for dep in claim.get("depends_on", []) or []:
+        if dep in _seen or dep == claim_id:
+            changed.append(f"dependency cycle at {dep}")
+        elif dep not in state.claims:
+            changed.append(f"missing dependency {dep}")
+        elif state.claims[dep].get("status") != "verified":
+            changed.append(f"dependency {dep} is {state.claims[dep].get('status')}")
+        elif unresolved_failures(state, dep):
+            changed.append(f"dependency {dep} has unresolved failing results")
+        elif claim_staleness(state, dep, _seen | {claim_id}):
+            changed.append(f"dependency {dep}")
+    return changed
+
+
+def stale_claims(state: State) -> dict[str, list[str]]:
+    """Every verified claim whose inputs changed, with the changes."""
+    return {cid: s for cid in sorted(state.claims)
+            if state.claims[cid].get("status") == "verified"
+            and (s := claim_staleness(state, cid))}
+
+
+# ------------------------------------------------------------------ health
+
+def acceptance_problems(state: State, ctx_id: str) -> list[str]:
+    """Checks that each acceptance item has a verified, fresh claim backed by
+    passing non-review evidence, and that the required evidence types and an
+    independent review are present."""
+    ctx = state.contexts[ctx_id]
+    reasons = []
+    claims = [c for c in state.claims.values() if c.get("context") == ctx_id]
+    for item in ctx.get("acceptance") or []:
+        good = []
+        for claim in claims:
+            if claim.get("acceptance") != item["id"] or claim.get("status") != "verified":
+                continue
+            stale = claim_staleness(state, claim["id"])
+            if stale:
+                reasons.append(f"claim {claim['id']} is stale: {', '.join(stale)}")
+                continue
+            failing = unresolved_failures(state, claim["id"])
+            if failing:
+                reasons.append(f"claim {claim['id']} has unresolved failing results: "
+                               f"{', '.join(failing)}")
+                continue
+            if any(state.evidence.get(e, {}).get("verdict") == "pass"
+                   and state.evidence.get(e, {}).get("type") != "review"
+                   for e in claim.get("evidence", []) or []):
+                good.append(claim["id"])
+        if not good:
+            reasons.append(f"acceptance {item['id']} has no verified, fresh claim "
+                           "with passing evidence")
+    required = set(ctx.get("required_evidence") or state.project.get(
+        "default_required_evidence", ["test"])) | {"review"}
+    passing = [state.evidence[e] for c in claims if c.get("status") == "verified"
+               for e in c.get("evidence", []) or []
+               if state.evidence.get(e, {}).get("verdict") == "pass"]
+    for kind in sorted(required):
+        if not any(e.get("type") == kind for e in passing):
+            reasons.append(f"no passing {kind} evidence")
+    implementer = ctx.get("implementer")
+    if not implementer:
+        reasons.append("no implementer recorded (context active --implementer)")
+    for evd in passing:
+        if evd.get("type") == "review" and evd.get("by") == implementer:
+            reasons.append(f"review {evd['id']} is by the implementer {implementer}")
+    reasons += integration_problems(state, ctx_id)
+    current_inputs = input_manifests(state, ctx_id)
+    for evd in passing:
+        if evd.get("context_inputs", {}) != current_inputs:
+            reasons.append(f"{evd['id']} was produced against other input manifests; re-run it")
+    claim_ids = {c["id"] for c in claims}
+    reviews = [e for e in state.evidence.values()
+               if e.get("type") == "review" and claim_ids & set(e.get("supports") or [])]
+    if reviews:
+        latest = max(str(e.get("recorded_at", "")) for e in reviews)
+        last = [e for e in reviews if str(e.get("recorded_at", "")) == latest]
+        returned = [e["id"] for e in last if e.get("verdict") != "pass"]
+        if returned:
+            reasons.append(f"the latest review {', '.join(sorted(returned))} returned the work")
+        subject = review_subject(state, ctx_id)
+        decisive = [e for e in last if e.get("verdict") == "pass"]
+        if not returned and not any(
+                e.get("by") != implementer and set(e.get("supports") or []) >= claim_ids
+                and e.get("subject") == subject and _report_subject(state, e) == subject
+                and all(any(is_under(o, t) for t in e.get("tested_inputs") or {})
+                        for o in _outputs(ctx))
+                for e in decisive):
+            reasons.append("no independent accepting review of the current subject "
+                           f"{subject[:12]} (outputs, claims and acceptance) supporting "
+                           "every claim; review again")
+    return reasons
+
+
+def unresolved_failures(state: State, claim_id: str) -> list[str]:
+    """Failing non-review results about a claim recorded after its latest
+    passing non-review result: counterexamples not yet resolved by a rerun."""
+    results = sorted((e for e in state.evidence.values()
+                      if e.get("type") != "review" and (
+                          claim_id in (e.get("supports") or [])
+                          or e["id"] in (state.claims[claim_id].get("evidence") or []))),
+                     key=lambda e: (str(e.get("recorded_at", "")), e.get("verdict") == "fail"))
+    ctx_id = state.claims[claim_id].get("context")
+    spec = claim_spec(state, claim_id)
+    manifests = input_manifests(state, ctx_id) if ctx_id in state.contexts else None
+
+    def current(evd: dict[str, Any]) -> bool:
+        # Same specification, same prerequisites and same tested content.
+        return (evd.get("claim_specs") or {}).get(claim_id) == spec \
+            and evd.get("context_inputs") == manifests and all(
+            tested_hash(state, ctx_id, rel) == digest
+            for rel, digest in (evd.get("tested_inputs") or {}).items())
+
+    def raw_current(evd: dict[str, Any]) -> bool:
+        # A resolving pass holds only while everything it read is unchanged,
+        # other nodes' files under its paths and manifest bytes included.
+        plain = evd.get("tested_plain")
+        return isinstance(plain, dict) and all(plain_hash(state, rel) == digest
+                                               for rel, digest in plain.items())
+
+    def resolved(fail: dict[str, Any]) -> bool:
+        return any(e.get("verdict") == "pass" and e.get("type") == fail.get("type")
+                   and e.get("command") == fail.get("command")
+                   and e.get("config") == fail.get("config")
+                   and str(e.get("recorded_at", "")) > str(fail.get("recorded_at", ""))
+                   and all(any(is_under(rel, t) for t in e.get("tested_inputs") or {})
+                           for rel in fail.get("tested_inputs") or {})  # covers the failure
+                   and current(e) and raw_current(e)
+                   for e in results)
+    return [e["id"] for e in results if e.get("verdict") == "fail" and not resolved(e)]
+
+
+def _report_subject(state: State, evd: dict[str, Any]) -> str | None:
+    """The ``SUBJECT:`` digest named in a review's report."""
+    sources = evd.get("sources") or []
+    path = state.root / sources[0]["path"] if sources else None
+    if path is None or not path.is_file():
+        return None
+    found = SUBJECT_LINE.findall(path.read_text(encoding="utf-8", errors="replace"))
+    return found[-1] if len(set(found)) == 1 else None
+
+
+def context_health(state: State, ctx_id: str, _memo: dict[str, list[str]] | None = None) -> list[str]:
+    """Problems of a glued context. Empty when the context is glued and its
+    manifest, outputs, claims, evidence and (recursively) inputs still hold."""
+    memo = {} if _memo is None else _memo
+    if ctx_id in memo:
+        return memo[ctx_id]
+    memo[ctx_id] = []  # guards against cycles; validation reports them
+    ctx = state.contexts[ctx_id]
+    if ctx.get("status") != "glued":
+        memo[ctx_id] = [f"{ctx_id} is {ctx.get('status')}"]
+        return memo[ctx_id]
+    problems = manifest_problems(state, ctx_id)
+    if not problems:
+        manifest = json.loads(state.glue_manifest(ctx_id).read_text(encoding="utf-8"))
+        for claim_id in manifest.get("claims", {}):
+            if claim_id not in state.claims:
+                problems.append(f"claim {claim_id} of the manifest is missing")
+        for evd_id in manifest.get("evidence", {}):
+            if evd_id not in state.evidence:
+                problems.append(f"evidence {evd_id} of the manifest is missing")
+        if manifest.get("context_hash") != canonical_hash(structural_context(ctx)):
+            problems.append("context definition changed since gluing")
+        for rel, digest in (manifest.get("outputs") or {}).items():
+            if not _same(digest, owned_hash(state, ctx_id, rel)):
+                problems.append(f"output {rel} changed since gluing")
+        for claim_id, snap in (manifest.get("claims") or {}).items():
+            if claim_id in state.claims and snap != _claim_snapshot(state.claims[claim_id]):
+                problems.append(f"claim {claim_id} changed since gluing")
+        for evd_id, snap in (manifest.get("evidence") or {}).items():
+            if evd_id in state.evidence and snap != _evidence_snapshot(state.evidence[evd_id]):
+                problems.append(f"evidence {evd_id} changed since gluing")
+        for dep, digest in (manifest.get("inputs") or {}).items():
+            path = state.glue_manifest(dep)
+            current = json.loads(path.read_text(encoding="utf-8")).get("manifest_hash") \
+                if path.is_file() else None
+            if current != digest:
+                problems.append(f"input {dep} was re-glued or lost its manifest")
+    for dep in ctx.get("inputs", []) or []:
+        if context_health(state, dep, memo):
+            problems.append(f"input {dep} is not sound")
+    problems += acceptance_problems(state, ctx_id)
+    memo[ctx_id] = [f"{ctx_id}: {p}" for p in problems]
+    return memo[ctx_id]
+
+
+def input_problems(state: State, ctx_id: str) -> list[str]:
+    """Every input that is not glued and sound."""
+    problems = []
+    for dep in state.contexts[ctx_id].get("inputs", []) or []:
+        problems += [f"input {p}" for p in context_health(state, dep)]
+    return problems
+
+
+# ------------------------------------------------------------------ gluing
+
+def overlaps_of(state: State, ctx_id: str) -> list[str]:
+    """Overlaps that have ``ctx_id`` on either side."""
+    return sorted(o for o, v in state.overlaps.items()
+                  if ctx_id in (v.get("left"), v.get("right")))
+
+
+def glue_blockers(state: State, ctx_id: str) -> list[str]:
+    """Every reason why the context cannot be glued now; empty when it can."""
+    ctx = state.contexts[ctx_id]
+    reasons = []
+    if ctx.get("status") not in ("active", "review"):
+        reasons.append(f"status is {ctx.get('status')}, not active or review")
+    reasons += input_problems(state, ctx_id)
+    for rel in _outputs(ctx):
+        if not (state.root / rel).exists():
+            reasons.append(f"output {rel} does not exist")
+    reasons += successor_content(state, ctx_id)
+    reasons += [f"{rel} is not pinned by any evidence record; record or remove it"
+                for rel in unpinned_result_files(state)]
+    reasons += acceptance_problems(state, ctx_id)
+    for ovl_id in overlaps_of(state, ctx_id):
+        ovl = state.overlaps[ovl_id]
+        other = ovl["right"] if ovl["left"] == ctx_id else ovl["left"]
+        result, details = check_overlap(state, ovl_id)
+        if result != PASS and state.contexts[other].get("status") == "glued":
+            bad = "; ".join(f"{d['check']}: {d['detail']}" for d in details
+                            if d["result"] != PASS)
+            reasons.append(f"overlap {ovl_id} with {other}: {bad}")
+    return reasons
+
+
+def set_status(state: State, ctx_id: str, status: str, reason: str | None = None,
+               implementer: str | None = None) -> None:
+    """Writes the lifecycle fields of a context to research/lifecycle/<ID>.yaml
+    (the manifest itself is content and never changes with the lifecycle)."""
+    if ctx_id not in state.contexts:
+        raise StateError(f"unknown context {ctx_id}")
+    if status == "blocked" and not reason:
+        raise StateError("blocked needs a reason")
+    fields: dict[str, Any] = {"status": status}
+    if status == "blocked":
+        fields["blocked_reason"] = reason
+    who = implementer or state.contexts[ctx_id].get("implementer")
+    if who:
+        fields["implementer"] = who
+    _dump(state.root / "research" / "lifecycle" / f"{ctx_id}.yaml", fields)
+    ctx = state.contexts[ctx_id]
+    for key in ("status", "blocked_reason", "implementer"):
+        ctx.pop(key, None)
+    ctx.update(fields)
+
+
+def _claim_snapshot(claim: dict[str, Any]) -> dict[str, Any]:
+    return {"acceptance": claim.get("acceptance"), "status": claim.get("status"),
+            "statement": claim.get("statement"), "input_hashes": claim.get("input_hashes")}
+
+
+def _evidence_snapshot(evd: dict[str, Any]) -> dict[str, Any]:
+    return {"type": evd.get("type"), "by": evd.get("by"), "verdict": evd.get("verdict"),
+            "sources": [s.get("sha256") for s in evd.get("sources", []) or []],
+            "tested_inputs": evd.get("tested_inputs")}
+
+
+def glue(state: State, ctx_id: str) -> Path:
+    """Glues a context: writes its manifest and marks it glued.
+
+    Raises ``StateError`` with every blocker if the context is not ready.
+    """
+    problems = validate(state)
+    if problems:
+        raise StateError("state is invalid:\n  " + "\n  ".join(problems))
+    blockers = glue_blockers(state, ctx_id)
+    if blockers:
+        raise StateError(f"{ctx_id} cannot be glued:\n  " + "\n  ".join(blockers))
+    ctx = state.contexts[ctx_id]
+    own = sorted((c for c in state.claims.values() if c.get("context") == ctx_id),
+                 key=lambda c: c["id"])
+    evidence = sorted({e for c in own for e in c.get("evidence", []) or []})
+    manifest = {
+        "context": ctx_id,
+        "gate": ctx.get("gate"),
+        "implementer": ctx.get("implementer"),
+        "glued_at": now(),
+        "commit": git_head(state.root),
+        "context_hash": canonical_hash(structural_context(ctx)),
+        "inputs": {d: json.loads(state.glue_manifest(d).read_text(encoding="utf-8"))
+                   ["manifest_hash"] for d in ctx.get("inputs", []) or []},
+        "outputs": {p: owned_hash(state, ctx_id, p) for p in _outputs(ctx)},
+        "claims": {c["id"]: _claim_snapshot(c) for c in own},
+        "evidence": {e: _evidence_snapshot(state.evidence[e]) for e in evidence},
+        "overlaps": {o: check_overlap(state, o)[0] for o in overlaps_of(state, ctx_id)},
+    }
+    manifest["manifest_hash"] = canonical_hash(manifest)
+    out = state.glue_manifest(ctx_id)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(manifest, indent=2, sort_keys=True, ensure_ascii=False) + "\n",
+                   encoding="utf-8")
+    set_status(state, ctx_id, "glued")
+    log_event(state, "glue", ctx_id, manifest_hash=manifest["manifest_hash"])
+    return out
+
+
+GATE_EXCLUDED = ("research/glue", "research/runs", "research/evidence/files/gates")
+
+
+def gate_tree_digest(state: State, gate: str | None = None) -> str:
+    """Digest of the whole tree a whole-tree run tests: every file of the
+    checkout as ``hash_path`` lists it (tracked or new; submodules are
+    refused at load; names, bytes, executable bits and links; context manifests byte
+    for byte, lifecycle fields included), without the gates' own receipts,
+    glue manifests, the run log and docs/STATUS.md. It is the same in every
+    worktree of the same content. ``gate`` is accepted for symmetry; the
+    digest does not depend on it."""
+    cache = state.__dict__.setdefault("_tree_digest", {})
+    if "value" not in cache:
+        cache["value"] = hash_path(state.root, ".", _gate_receipt_paths(state), raw=True)
+    return cache["value"]
+
+
+def _git_rewrites(state: State, rel: str) -> bool:
+    """Whether the repository's attributes let Git convert the file's line
+    endings when it is committed (``text`` set or ``auto``, or an ``eol``)."""
+    out = model._git(state.root.resolve(), "check-attr", "text", "eol", "--", rel).decode()
+    values = dict(line.rsplit(": ", 2)[1:] for line in out.splitlines() if line.count(": ") >= 2)
+    if values.get("text") == "unset":
+        return False  # binary: no conversion, whatever ``eol`` says
+    return values.get("text") in ("set", "auto") or values.get("eol") not in (None, "unspecified")
+
+
+def gate_begin(state: State) -> str:
+    """The token a whole-tree run takes before its first check: the tree
+    digest and the commit checked out (``<digest>@<commit>``). Recording
+    verifies both, so a receipt names the commit whose history it scanned.
+    In a Git checkout the working tree must equal that commit apart from
+    gate receipts, glue, run log and status page, so checks that read Git
+    objects (``git archive HEAD``) and checks that read files see the same
+    content."""
+    root = state.root.resolve()
+    if model._is_checkout_root(root):
+        status = model._git(root, "status", "--porcelain", "-z", "--untracked-files=all",
+                            "--no-renames")  # a move reports its source as a deletion
+        allowed = _gate_receipt_paths(state)
+        dirty = sorted({entry[3:] for entry in status.decode("utf-8").split("\0")
+                        if len(entry) > 3 and entry[2] == " "}
+                       - {""})
+        dirty = [p for p in dirty if not any(is_under(p, x) for x in allowed)]
+        if dirty:
+            raise StateError("a whole-tree run tests a commit: commit or remove these "
+                             "changes first: " + ", ".join(dirty[:10]))
+    return f"{gate_tree_digest(state)}@{git_head(state.root)}"
+
+
+def gate_results(state: State, gate: str | None = None) -> list[dict[str, Any]]:
+    """Whole-tree results on the current tree, oldest first (a failure sorts
+    after a pass recorded in the same second). Every whole-tree run is the
+    full suite, so any of them speaks for every gate before the last; the
+    last gate (the release, whose checks scan history) counts only its own
+    runs."""
+    last = list(state.gates())[-1] if state.gates() else None
+    return sorted((e for e in state.evidence.values()
+                   if e.get("gate") and e.get("type") != "review"
+                   and (gate != last or e.get("gate") == last)
+                   and e.get("tree_digest") == gate_tree_digest(state)),
+                  key=lambda e: (str(e.get("recorded_at", "")), e.get("verdict") == "fail",
+                                 e["id"]))
+
+
+def _gate_receipt_paths(state: State) -> list[str]:
+    return (list(GATE_EXCLUDED) + ["docs/STATUS.md"]
+            + [state.rel(e) for e, v in state.evidence.items() if v.get("gate")])
+
+
+def history_covered(state: State, commit: str) -> bool:
+    """Whether a run on ``commit`` saw the current history: ``commit`` is an
+    ancestor of HEAD and every later commit is an ordinary commit that
+    changes only gate receipts, glue manifests, the run log or the status
+    page. Outside a Git checkout there
+    is no history to scan and this holds."""
+    root = state.root.resolve()
+    if not model._is_checkout_root(root):
+        return True
+    head = git_head(state.root)
+    if commit == head:
+        return True
+    try:
+        model._git(root, "merge-base", "--is-ancestor", commit, head)
+        later = model._git(root, "rev-list", "--parents", f"{commit}..{head}").decode().split("\n")
+        allowed = _gate_receipt_paths(state)
+        for line in filter(None, later):
+            ids = line.split()
+            if len(ids) != 2:
+                return False  # a merge (or root) commit adds history without one diff
+            raw = model._git(root, "diff-tree", "--no-commit-id", "--name-only", "-r", "-z",
+                             "--no-renames", ids[1], ids[0])
+            # NUL-delimited names, kept byte for byte (a newline is part of a name).
+            paths = [p for p in raw.decode("utf-8", "surrogateescape").split("\0") if p]
+            # An empty commit adds history (a message) without a file.
+            if not paths or not all(any(is_under(p, x) for x in allowed) for p in paths):
+                return False
+    except (OSError, subprocess.CalledProcessError):
+        return False
+    return True
+
+
+def gate_integration(state: State, gate: str) -> str | None:
+    """The decisive whole-tree result of ``gate``: the latest on the current
+    combined tree, if it passed. A later failure closes the gate until a
+    later pass. Recorded with ``evidence add --gate``. For the last gate
+    (the release, whose checks scan history) a pass counts only when its run
+    saw the current history (``history_covered``)."""
+    results = gate_results(state, gate)
+    if gate == list(state.gates())[-1]:
+        results = [r for r in results if r.get("verdict") != "pass"
+                   or history_covered(state, str(r.get("commit")))]
+    if not results or results[-1].get("verdict") != "pass":
+        return None
+    return results[-1]["id"]
+
+
+def cover_report(state: State, cov_id: str,
+                 _memo: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Checks a gate's cover: every member glued and sound, every required
+    overlap passing, a whole-tree result on the current combined tree, and
+    every earlier gate still passing."""
+    memo: dict[str, Any] = {"health": {}, "covers": {}} if _memo is None else _memo
+    if cov_id in memo["covers"]:
+        return memo["covers"][cov_id]
+    cov = state.covers[cov_id]
+    members = sorted({c for ids in cov["requirements"].values() for c in ids})
+    expected = {c for c, v in state.contexts.items() if v.get("gate") == cov.get("gate")}
+    missing = sorted(expected - set(members))
+    is_gate_cover = state.gates().get(cov.get("gate"), {}).get("cover") == cov_id
+    health = {m: context_health(state, m, memo["health"]) for m in members}
+    unsound = {m: p for m, p in health.items() if p}
+    overlaps = {o: check_overlap(state, o)[0] for o in cov.get("required_overlaps", []) or []}
+    unmet = {k: [c for c in v if c in unsound]
+             for k, v in cov["requirements"].items() if set(v) & set(unsound)}
+    gates = list(state.gates())
+    position = gates.index(cov["gate"]) if cov.get("gate") in gates else 0
+    earlier = [g for g in gates[:position]
+               if not cover_report(state, state.gates()[g]["cover"], memo)["passed"]]
+    integration = gate_integration(state, cov["gate"])
+    # Content a later node put inside a covered build must have been reviewed:
+    # a blocked or unreviewed extension present in the tree fails the gate.
+    extensions = sorted({later for m in members for out in _outputs(state.contexts[m])
+                         for later, sub in nested_outputs(state, m, out)
+                         if later not in members and os.path.lexists(state.root / sub)
+                         and context_health(state, later, memo["health"])})
+    loose = unpinned_result_files(state)
+    passed = (bool(members) and is_gate_cover and not missing and not unsound
+              and not earlier and integration is not None and not extensions and not loose
+              and all(r == PASS for r in overlaps.values()))
+    memo["covers"][cov_id] = report = {"cover": cov_id, "gate": cov["gate"], "passed": passed,
+            "integration": integration,
+            "tree_digest": gate_tree_digest(state, cov["gate"]),
+            "is_gate_cover": is_gate_cover, "missing_members": missing,
+            "earlier_gates_failing": earlier,
+            "unreviewed_extensions": extensions,
+            "unpinned_result_files": loose,
+            "members": len(members), "glued": len(members) - len(unsound),
+            "unmet_requirements": unmet,
+            "problems": {m: p for m, p in unsound.items()
+                         if state.contexts[m].get("status") == "glued"},
+            "overlaps": overlaps}
+    return report
+
+
+# -------------------------------------------------------------- scheduling
+
+def remaining_critical_path(state: State) -> tuple[float, list[str], dict[str, float]]:
+    """Longest chain of unglued work in days, the chain, and each context's
+    remaining downstream length (its scheduling priority)."""
+    graph = {k: list(v.get("inputs", []) or []) for k, v in state.contexts.items()}
+    order, _ = topological_order(graph)
+    open_ctx = {k for k, v in state.contexts.items() if v.get("status") != "glued"}
+    downstream: dict[str, list[str]] = {k: [] for k in graph}
+    for node, deps in graph.items():
+        for dep in deps:
+            if dep in downstream:
+                downstream[dep].append(node)
+    tail: dict[str, float] = {}
+    nxt: dict[str, str | None] = {}
+    for node in reversed(order):
+        own = float(state.contexts[node]["days"]) if node in open_ctx else 0.0
+        best, choice = 0.0, None
+        for child in downstream[node]:
+            if tail[child] > best:
+                best, choice = tail[child], child
+        tail[node], nxt[node] = own + best, choice
+    if not tail:
+        return 0.0, [], {}
+    start = max(tail, key=lambda k: (tail[k], k))
+    chain, node = [], start
+    while node is not None:
+        if node in open_ctx:
+            chain.append(node)
+        node = nxt[node]
+    return tail[start], chain, tail
+
+
+def _paths_overlap(a: list[str], b: list[str]) -> bool:
+    def norm(p: str) -> str:
+        return p.rstrip("/") + "/"
+    return any(norm(x).startswith(norm(y)) or norm(y).startswith(norm(x)) for x in a for y in b)
+
+
+def ready_contexts(state: State, taken: list[str] | None = None) -> list[dict[str, Any]]:
+    """Work the autonomous loop should take next, highest priority first.
+
+    Order: repair of glued nodes whose claims or evidence no longer hold,
+    active and review nodes (resume), then planned nodes whose inputs are
+    glued and sound, by remaining critical-path length and gate date.
+    ``taken`` nodes (held by other lanes) are skipped, and so is any node
+    whose outputs overlap theirs.
+    """
+    taken = list(taken or [])
+    lanes = int(state.project.get("parallel_lanes", 1))
+    _, _, tail = remaining_critical_path(state)
+    gate_rank = {g: i for i, g in enumerate(state.gates())}
+    order, _ = topological_order({k: list(v.get("inputs", []) or [])
+                                  for k, v in state.contexts.items()})
+    rank = {c: i for i, c in enumerate(order)}
+    held_paths = [p for t in taken if t in state.contexts
+                  for p in (state.contexts[t].get("outputs") or {}).get("paths", []) or []]
+    work = []
+    for ctx_id, ctx in state.contexts.items():
+        status = ctx.get("status")
+        outputs = (ctx.get("outputs") or {}).get("paths", []) or []
+        if ctx_id in taken or _paths_overlap(outputs, held_paths) or len(taken) >= lanes:
+            continue
+        if status == "glued":
+            problems = context_health(state, ctx_id)
+            if problems and not input_problems(state, ctx_id):
+                work.append({"action": "reverify", "context": ctx_id,
+                             "reason": "; ".join(problems)[:300],
+                             "priority": 1e6 - rank.get(ctx_id, 0)})
+        elif status in ("active", "review") and len(taken) < lanes:
+            work.append({"action": "resume", "context": ctx_id, "status": status,
+                         "priority": 1e5 + tail.get(ctx_id, 0)})
+        elif status == "planned" and len(taken) < lanes and not input_problems(state, ctx_id):
+            work.append({"action": "start", "context": ctx_id,
+                         "priority": tail.get(ctx_id, 0) - gate_rank.get(ctx["gate"], 0) * 1e-3})
+    memo: dict[str, Any] = {"health": {}, "covers": {}}
+    for gate, spec in state.gates().items():
+        if len(taken) >= lanes or spec.get("cover") not in state.covers:
+            continue
+        if set(state.gates()) & set(taken):
+            break  # one whole-tree run or repair at a time
+        report = cover_report(state, spec["cover"], memo)
+        results = gate_results(state, gate)
+        if results and results[-1].get("verdict") == "fail" and not report["passed"]:
+            work.append({"action": "gate-repair", "context": gate, "priority": 2.5e6,
+                         "reason": f"{results[-1]['id']} failed on the current tree: find the "
+                                   "failing check, reopen its owning node and repair it"})
+            break  # one whole-tree run speaks for every gate
+        ready = (not report["passed"] and report["integration"] is None
+                 and report["is_gate_cover"] and not report["missing_members"]
+                 and not report["earlier_gates_failing"]
+                 and not report["unreviewed_extensions"]
+                 and not report["unpinned_result_files"]
+                 and report["glued"] == report["members"]
+                 and all(r == PASS for r in report["overlaps"].values()))
+        if ready:
+            work.append({"action": "gate", "context": gate, "priority": 2e6,
+                         "reason": "run the full suite on the merged tree and record it "
+                                   f"with `evidence add --gate {gate}`"})
+            break  # one whole-tree run speaks for every gate
+    work.sort(key=lambda w: (-w["priority"], w["context"]))
+    for item in work:
+        if item["action"] in ("gate", "gate-repair"):
+            item.update(title=f"Whole-tree result of gate {item['context']}",
+                        gate=item["context"], days=0.1)
+            continue
+        ctx = state.contexts[item["context"]]
+        item.update(title=ctx.get("title"), gate=ctx.get("gate"), days=ctx.get("days"))
+    return work
+
+
+# --------------------------------------------------------------- restriction
+
+def _section(path: Path, anchor: str) -> str | None:
+    """Extracts the Markdown section whose heading slug equals ``anchor``."""
+    # CommonMark line endings only (not U+2028 and the like).
+    lines = re.split(r"\r\n|\n|\r", path.read_text(encoding="utf-8"))
+    start, level, fence = None, 0, None
+    for index, line in enumerate(lines):
+        line = line.expandtabs(4)  # CommonMark tab stops: indentation in columns
+        if fence is not None:
+            # Only spaces and tabs may follow a closing fence (CommonMark).
+            if re.fullmatch(r" {0,3}" + re.escape(fence[0]) + "{" + str(len(fence)) + r",}[ \t]*",
+                            line):
+                fence = None
+            continue
+        opener = re.match(r"^ {0,3}(`{3,}|~{3,})(.*)$", line)
+        if opener and not (opener.group(1)[0] == "`" and "`" in opener.group(2)):
+            fence = opener.group(1)  # a backtick info string has no backticks
+            continue
+        if fence is not None:
+            continue  # a heading-like line inside a code fence is code
+        match = re.match(r"^ {0,3}(#{1,6})(?:[ \t]+(.*?))?[ \t]*$", line)
+        if not match:
+            continue
+        slug = re.sub(r"[^\w\- ]", "", (match.group(2) or "").lower()).strip().replace(" ", "-")
+        if start is None and slug == anchor:
+            start, level = index, len(match.group(1))
+        elif start is not None and len(match.group(1)) <= level:
+            return "\n".join(lines[start:index]).strip()
+    return "\n".join(lines[start:]).strip() if start is not None else None
+
+
+def build_context(state: State, ctx_id: str, limit: int = 60000) -> tuple[str, dict[str, str]]:
+    """Compiles the bounded brief of one context (deterministic restriction).
+
+    The brief holds the operating rules, the context, its inputs and their
+    claims, its overlaps, the module rows it builds, its own claims and the
+    declared reference sections, each with its source hash. Exceeding
+    ``limit`` characters fails and names the largest sections; nothing is
+    truncated. Nothing is written.
+    """
+    ctx = state.contexts[ctx_id]
+    sources: dict[str, str] = {}
+    sections: list[tuple[str, str]] = []
+
+    def source(rel: str) -> None:
+        sources[rel] = hash_path(state.root, rel.split("#", 1)[0]) or "missing"
+
+    def add(title: str, body: str, *refs: str) -> None:
+        for ref in refs:
+            source(ref)
+        sections.append((title, body))
+
+    add("Review subject", "An independent review of this node judges the subject below "
+        "(context, claim specifications and owned output content). Its report must "
+        f"contain the line\n\nSUBJECT: {review_subject(state, ctx_id)}\n\nand end with "
+        "one line `VERDICT: accept` or `VERDICT: return`.")
+    rules = _section(state.root / "docs" / "OS.md", "binding-rules")
+    if rules:
+        add("Operating rules", rules, "docs/OS.md#binding-rules")
+    add(f"Context {ctx_id} (status: {ctx.get('status')})",
+        "```yaml\n" + state.files[ctx_id].read_text(encoding="utf-8")
+        + "```", state.rel(ctx_id))
+    rows = [state.modules[m] for m in ctx.get("modules", []) or [] if m in state.modules]
+    if rows:
+        add("Modules", "\n".join(
+            f"- `{m.id}` (depends on {', '.join(m.depends_on) or 'none'}): {m.responsibility}"
+            for m in rows), "docs/architecture/modules.csv")
+    for dep in ctx.get("inputs", []) or []:
+        dctx = state.contexts[dep]
+        refs = [state.rel(dep)]
+        if state.glue_manifest(dep).is_file():
+            refs.append(f"research/glue/{dep}.json")
+        lines = [f"Status {dctx.get('status')}. Outputs: "
+                 f"{', '.join((dctx.get('outputs') or {}).get('paths', []) or []) or 'none'}."]
+        for claim in sorted((c for c in state.claims.values() if c.get("context") == dep),
+                            key=lambda c: c["id"]):
+            refs.append(state.rel(claim["id"]))
+            lines.append(f"- {claim['id']} [{claim.get('status')}]: {claim.get('statement')}")
+        add(f"Input {dep}: {dctx.get('title')}", "\n".join(lines), *refs)
+    for ovl_id in overlaps_of(state, ctx_id):
+        add(f"Overlap {ovl_id}", "```yaml\n" + state.files[ovl_id].read_text(encoding="utf-8")
+            + "```", state.rel(ovl_id))
+    own_claims = sorted((c for c in state.claims.values() if c.get("context") == ctx_id),
+                        key=lambda c: c["id"])
+    if own_claims:
+        add("Claims so far", "\n".join(
+            f"- {c['id']} [{c.get('status')}] ({c.get('acceptance')}): {c.get('statement')}"
+            for c in own_claims), *(state.rel(c["id"]) for c in own_claims))
+    for ref in ctx.get("references", []) or []:
+        rel, _, anchor = ref.partition("#")
+        path = state.root / rel
+        body = _section(path, anchor) if anchor else path.read_text(encoding="utf-8")
+        if body is None:
+            raise StateError(f"{ctx_id}: reference section {ref} not found")
+        add(f"Reference {ref}", body, ref)
+    blockers = glue_blockers(state, ctx_id)
+    add("Open before gluing", "\n".join(f"- {b}" for b in blockers) or "- nothing")
+    text = "\n\n".join(f"## {t}\n\n{b}" for t, b in sections)
+    header = (f"# Restricted context {ctx_id}: {ctx.get('title')}\n\n"
+              f"Compiled at {git_head(state.root)[:12]}. Sources:\n\n"
+              + "\n".join(f"- `{s}` {h[:16]}" for s, h in sorted(sources.items()))
+              + f"\n\nContent hash: {canonical_hash(text)}\n\n")
+    if len(header) + len(text) > limit:
+        largest = sorted(sections, key=lambda s: -len(s[1]))[:3]
+        raise StateError(f"{ctx_id}: brief exceeds {limit} characters; largest sections: "
+                         + ", ".join(f"{t} ({len(b)})" for t, b in largest))
+    return header + text, sources
+
+
+# ----------------------------------------------------------------- events
+
+def log_event(state: State, event: str, ctx_id: str | None = None, **fields: Any) -> None:
+    """Appends one lifecycle event to ``research/runs/<YYYY-MM>.jsonl``."""
+    record = {"time": now(), "event": event, "context": ctx_id,
+              "commit": git_head(state.root),
+              **{k: v for k, v in fields.items() if v is not None}}
+    path = state.root / "research" / "runs" / f"{record['time'][:7]}.jsonl"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("a", encoding="utf-8") as handle:
+        handle.write(json.dumps(record, sort_keys=True, ensure_ascii=False) + "\n")
+
+
+def recent_events(state: State, count: int = 15) -> list[dict[str, Any]]:
+    """The latest lifecycle events, newest first."""
+    events = []
+    for path in sorted((state.root / "research" / "runs").glob("*.jsonl")):
+        for line in path.read_text(encoding="utf-8").splitlines():
+            if line.strip():
+                events.append(json.loads(line))
+    return list(reversed(events[-count:]))
+
+
+# ----------------------------------------------------------------- status
+
+def status_markdown(state: State, today: dt.date | None = None) -> str:
+    """Renders the progress page ``docs/STATUS.md`` from the state."""
+    today = today or dt.date.today()
+    project = state.project
+    end = dt.date.fromisoformat(str(project["end"]))
+    total = sum(float(c["days"]) for c in state.contexts.values())
+    sound = {k for k, v in state.contexts.items()
+             if v.get("status") == "glued" and not context_health(state, k)}
+    done = sum(float(state.contexts[k]["days"]) for k in sound)
+    path_days, chain, _ = remaining_critical_path(state)
+    left = max((end - today).days, 0)
+    lanes = int(project.get("parallel_lanes", 1))
+    forecast = max(path_days, (total - done) / lanes)
+    lines = [
+        "# IMCE progress",
+        "",
+        "Generated by `tools/imce-os status --write`. Do not edit by hand.",
+        "",
+        f"Updated {today.isoformat()} · target {project['title']} by {end.isoformat()} "
+        f"({left} calendar days left)",
+        "",
+        "| Measure | Value |",
+        "|---|---|",
+        f"| Work glued | {done:g} of {total:g} node-days ({100 * done / total:.0f} %) |"
+        if total else "| Work glued | none |",
+        f"| Nodes glued | {len(sound)} of {len(state.contexts)} |",
+        f"| Remaining critical path | {path_days:g} node-days |",
+        f"| Remaining work over {lanes} parallel lanes | {(total - done) / lanes:.1f} days |",
+        f"| Forecast | {'on track' if forecast <= left else 'AT RISK'} "
+        f"({forecast:.1f} of {left} days, node-day estimates) |",
+        "",
+        "## Gates",
+        "",
+        "| Gate | Date | Cover | Nodes glued | Passed |",
+        "|---|---|---|---|---|",
+    ]
+    for gate in project.get("gates", []):
+        report = cover_report(state, gate["cover"])
+        lines.append(f"| {gate['id']} {gate.get('title', '')} | {gate['date']} | "
+                     f"{gate['cover']} | {report['glued']}/{report['members']} | "
+                     f"{'yes' if report['passed'] else 'no'} |")
+    lines += ["", "## Nodes", "",
+              "| Node | Gate | Days | Status | Title |", "|---|---|---|---|---|"]
+    symbol = {"glued": "✅ glued", "active": "🔨 active", "review": "🔍 review",
+              "blocked": "⛔ blocked", "planned": "· planned"}
+    for ctx_id in topological_order(
+            {k: list(v.get("inputs", []) or []) for k, v in state.contexts.items()})[0]:
+        ctx = state.contexts[ctx_id]
+        status = symbol.get(ctx.get("status"), ctx.get("status"))
+        if ctx.get("status") == "glued" and ctx_id not in sound:
+            status = "⚠️ glued, needs re-verification"
+        lines.append(f"| {ctx_id} | {ctx['gate']} | {ctx['days']} | {status} | {ctx['title']} |")
+    blocked = [(k, v.get("blocked_reason")) for k, v in state.contexts.items()
+               if v.get("status") == "blocked"]
+    if blocked:
+        lines += ["", "## Blocked", ""] + [f"- **{k}**: {r}" for k, r in blocked]
+    stale = stale_claims(state)
+    if stale:
+        lines += ["", "## Stale claims", ""] + [
+            f"- {c}: {', '.join(s)}" for c, s in stale.items()]
+    lines += ["", "## Critical path", "", " → ".join(chain) or "complete", "",
+              "## Next", ""]
+    lines += [f"- {w['action']} {w['context']} ({w['gate']}): {w['title']}"
+              for w in ready_contexts(state)[:8]] or ["- nothing ready"]
+    events = recent_events(state)
+    if events:
+        lines += ["", "## Recent events", "", "| Time | Event | Node | Note |",
+                  "|---|---|---|---|"]
+        for event in events:
+            note = event.get("note") or event.get("result") or event.get("manifest_hash", "")
+            lines.append(f"| {event['time']} | {event['event']} | {event.get('context') or ''} "
+                         f"| {str(note)[:80]} |")
+    return "\n".join(lines) + "\n"

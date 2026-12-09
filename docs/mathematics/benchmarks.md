@@ -1,13 +1,16 @@
 # Multiscale benchmark specifications
 
-These are the release-baseline experiments of ADR 0011. S7 prepares
-independent references. Before implementation Claude specifies and
-Codex reviews (ADR 0015) the equations, candidate sets, observation operators, tolerances,
-refinement bands and resource caps. Freeze cases before comparing
-policies. Calibrate M4 caps separately from the M1 host decision. Each
-stage uses the same engine, the evidence and cost rules of
-[error-and-cost.md](error-and-cost.md) and the held-out comparisons in
-PLAN section 10. Record all candidates, failures, retries, peak storage,
+These are the release-baseline experiments of ADR 0011. The nodes
+CTX-REF-A to CTX-REF-D prepare independent references. Before
+implementation each node specifies, and an independent reviewer checks
+([OS.md](../OS.md)), the equations, candidate sets, observation operators,
+tolerances, refinement bands and resource caps. Freeze cases before
+comparing policies. Calibrate M4 caps separately from the M1 host
+decision. Each stage uses the same engine, the evidence and cost rules of
+[error-and-cost.md](error-and-cost.md) and the held-out comparisons of
+CTX-H1-HELDOUT. Unit labels below (S7.1, S7.4, I1, K5, K7) come from the
+earlier plan: their work now lies in the CTX-REF-*, CTX-K-*, CTX-E-* and
+CTX-GATE-* nodes. Record all candidates, failures, retries, peak storage,
 transfers and elapsed time from request through assessment.
 
 The engine assesses a request with a posteriori evidence only (rule R9).

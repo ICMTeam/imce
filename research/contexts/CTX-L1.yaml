@@ -1,0 +1,23 @@
+kind: Context
+id: CTX-L1
+title: 'Learning L1: pre-registration and data'
+gate: M2
+days: 2
+modules: []
+inputs:
+- CTX-GATE-M1
+question: Is the learned-predictor experiment pre-registered with frozen splits?
+outputs:
+  paths:
+  - python/learning
+  - docs/learning/L1.md
+  - benchmarks/splits/learning
+  - research/interfaces/learning-split.json
+acceptance:
+- id: A1
+  text: Metrics, threshold and splits by problem group frozen and hashed before
+    any training; the rule baseline is evaluated.
+references:
+- docs/mathematics/learning-experiment.md
+excluded:
+- Training

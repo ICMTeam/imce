@@ -1,0 +1,18 @@
+kind: Cover
+id: COV-M5
+gate: M5
+target: Held-out evaluation, PC4-PC5 and the v1.0 release
+requirements:
+  pc4:
+  - CTX-WEB-KINETIC
+  heldout_evaluation:
+  - CTX-H1-HELDOUT
+  audit:
+  - CTX-H2-AUDIT
+  documentation_and_pc5:
+  - CTX-H3-DOCS
+  release:
+  - CTX-H4-RELEASE
+required_overlaps:
+- OVL-L2-H1
+- OVL-AUDIT-RELEASE

@@ -1,0 +1,21 @@
+kind: Context
+id: CTX-APP-CLI
+title: CLI
+gate: M1
+days: 1.5
+modules: []
+inputs:
+- CTX-E-RECORD
+question: validate, solve and replay with --job-dir events and records.
+outputs:
+  paths:
+  - apps/cli
+  - research/interfaces/cli.json
+acceptance:
+- id: A1
+  text: End-to-end A requests through the CLI give records valid against the schema.
+- id: A2
+  text: cli.json states the event schema version it writes.
+references:
+- docs/architecture/applications.md#2-responsibilities
+excluded: []

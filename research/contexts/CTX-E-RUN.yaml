@@ -1,0 +1,29 @@
+kind: Context
+id: CTX-E-RUN
+title: engine.run
+gate: M1
+days: 2.5
+modules:
+- engine.run
+inputs:
+- CTX-E-SELECT-ODE
+- CTX-E-ASSESS
+- CTX-F-METERING
+question: Execution, whole-request accounting, events, cancellation and bounded
+  retry.
+outputs:
+  paths:
+  - engine/run
+  - research/interfaces/events.json
+acceptance:
+- id: A1
+  text: Selection, trials, estimation and retries are charged (R10); a binding clock
+    fixture stops within budget.
+- id: A2
+  text: At most one retry within the remaining budget; cancellation at safe points
+    yields failed/cancelled with a record.
+- id: A3
+  text: events.json fixes the event schema version.
+references:
+- docs/architecture/README.md#engine
+excluded: []

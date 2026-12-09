@@ -1,0 +1,23 @@
+kind: Evidence
+id: EVD-OS-REVIEW-31
+type: review
+by: codex
+verdict: fail
+commit: 38ad6113ae0757f009dbfc541844c0232a1c4e68
+command: codex exec --sandbox read-only (round 31 re-review of the working tree)
+recorded_at: '2026-12-08T22:11:59+00:00'
+sources:
+- path: research/evidence/files/CTX-OS/review-31-codex.md
+  sha256: 98c14147bc114863bc5110167c69827e9935877097ed5e5a973d8d081e7d901e
+tested_inputs: {}
+tested_plain: {}
+supports:
+- CLM-OS-VALID
+- CLM-OS-REFUSALS
+claim_specs:
+  CLM-OS-VALID: d5865d64e5fe673b02cc87af7c126563fe6fb8d630ecb64dbd7045a060aaf6fc
+  CLM-OS-REFUSALS: 18ef6be300a381c9ed427c67c804516384bbe4d389a6459bf11021c114a3fa94
+context_inputs: {}
+subject: bcd25cf7714fffd619552fc65892e35e5c7a194bbe158297520bfce157e100d8
+note: 'Returned: release receipt reused on another history; off-pin submodules;
+  links to result files.'

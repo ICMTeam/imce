@@ -1,0 +1,22 @@
+kind: Context
+id: CTX-F-METERING
+title: foundation.metering
+gate: M0
+days: 1
+modules:
+- foundation.metering
+inputs:
+- CTX-F-RUNTIME
+question: Clocks, work counters, host and device resource measurement.
+outputs:
+  paths:
+  - foundation/metering
+acceptance:
+- id: A1
+  text: A controlled clock fixture drives budget tests deterministically.
+- id: A2
+  text: Peak host memory and device allocation are measured and distinguished from
+    estimates.
+references:
+- docs/mathematics/error-and-cost.md#5-cost
+excluded: []

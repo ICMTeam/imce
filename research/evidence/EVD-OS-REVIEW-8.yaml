@@ -1,0 +1,22 @@
+kind: Evidence
+id: EVD-OS-REVIEW-8
+type: review
+by: codex
+verdict: fail
+commit: 38ad6113ae0757f009dbfc541844c0232a1c4e68
+command: codex exec --sandbox read-only (round 8 re-review of the working tree)
+recorded_at: '2026-12-08T16:53:58+00:00'
+sources:
+- path: research/evidence/files/CTX-OS/review-8-codex.md
+  sha256: 17b25f3fc63382ce440efda43f0c1179775f4a648bac72617c76ffefc30aa70c
+tested_inputs: {}
+supports:
+- CLM-OS-VALID
+- CLM-OS-REFUSALS
+claim_specs:
+  CLM-OS-VALID: ed0c73f42a640acf1685ac156b45dc50ffc2afb45b2ff863a63a93067299a49a
+  CLM-OS-REFUSALS: 945f32273c3bcf54fd75b7b010b249479a6f3bc7d9befe8461c79ab134720425
+context_inputs: {}
+subject: 0da52f7d58eae1d8c8bb9ef3734df7c623c884ef2031cd493d273b42d490ea3f
+note: 'Returned: parallel siblings, outdated resolving passes, named links and fixtures,
+  release payload, batch recording.'

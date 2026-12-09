@@ -1,0 +1,39 @@
+kind: Context
+id: CTX-BUILD
+title: Build policy and layer skeleton
+gate: M0
+days: 2
+modules: []
+inputs:
+- CTX-OS
+question: Does one CMake build produce the four layer targets on CPU, with the toolchain
+  of ADR 0002, and enforce format, SPDX and warnings in CI?
+outputs:
+  paths:
+  - CMakeLists.txt
+  - CMakePresets.json
+  - cmake
+  - foundation
+  - kernels
+  - solvers
+  - engine
+  - research/interfaces/build.json
+acceptance:
+- id: A1
+  text: '`cmake --preset cpu-debug && cmake --build --preset cpu-debug && ctest
+    --preset cpu-debug` passes with GCC 15 and with Clang 21.'
+- id: A2
+  text: Four targets imce_foundation, imce_kernels, imce_solvers, imce_engine exist
+    and link only downwards. Each layer discovers its module subdirectories automatically,
+    so a module node never edits a file of this node.
+- id: A3
+  text: CI builds and tests on CPU; clang-format, SPDX header and -Werror checks
+    fail the build when violated (shown by a deliberately failing fixture).
+- id: A4
+  text: Build policy copied from asc-cmake keeps attribution in NOTICE.
+references:
+- docs/decisions/0002-toolchain-platforms-conventions.md
+- docs/CODING_STANDARD.md
+excluded:
+- CUDA build
+- Third-party libraries

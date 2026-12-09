@@ -1,0 +1,17 @@
+kind: Overlap
+id: OVL-PROTO-EVOLUTION
+title: Device path parity within tolerance
+left: CTX-CUDA-PROTO
+right: CTX-S-EVOLUTION
+checks:
+- id: proto-parity
+  type: value_is
+  file: research/interfaces/parity-proto.json
+  pointer: /within_tolerance
+  value: true
+- id: evolution-parity
+  type: value_is
+  file: research/interfaces/parity-evolution.json
+  pointer: /within_tolerance
+  value: true
+failure_policy: block_glue

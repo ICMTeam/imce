@@ -1,0 +1,17 @@
+kind: Overlap
+id: OVL-EXEC-KINETIC
+title: Kinetic parity required and met
+left: CTX-EXEC-MODEL
+right: CTX-S-KINETIC
+checks:
+- id: required
+  type: value_is
+  file: research/interfaces/execution.json
+  pointer: /parity_required
+  value: true
+- id: kinetic-parity
+  type: value_is
+  file: research/interfaces/parity-kinetic.json
+  pointer: /within_tolerance
+  value: true
+failure_policy: block_glue

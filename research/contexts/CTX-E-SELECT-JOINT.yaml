@@ -1,0 +1,25 @@
+kind: Context
+id: CTX-E-SELECT-JOINT
+title: Joint (h, Δt) selection on measured time
+gate: M3
+days: 2.5
+modules:
+- engine.select
+- engine.run
+inputs:
+- CTX-S-EVOLUTION
+- CTX-E-SELECT-QOI
+question: Does the engine choose a feasible joint mesh/step within the full budget
+  and rank on measured time where distinguishable?
+outputs:
+  paths:
+  - engine/select/joint
+  - engine/run/joint
+acceptance:
+- id: A1
+  text: The joint choice is compared with a finite admissible grid of pairs.
+- id: A2
+  text: Measured-time ranking only where differences exceed dispersion.
+references:
+- docs/mathematics/error-and-cost.md#5-cost
+excluded: []

@@ -1,0 +1,24 @@
+kind: Cover
+id: COV-M4
+gate: M4
+target: Kinetic transport and scattering (family D), PC3
+requirements:
+  references_D:
+  - CTX-REF-D
+  phase_space_transport:
+  - CTX-K-PHASE-SPACE
+  kinetic_compositions:
+  - CTX-K-AP-COMPOSITIONS
+  kinetic_solver:
+  - CTX-S-KINETIC
+  kinetic_selection_and_replay:
+  - CTX-E-KINETIC
+  pc3:
+  - CTX-WEB-SPACETIME
+  gate_evidence:
+  - CTX-GATE-M4
+required_overlaps:
+- OVL-REFD-TRANSPORT
+- OVL-EXEC-TRANSPORT
+- OVL-EXEC-KINETIC
+- OVL-REFD-KINETIC

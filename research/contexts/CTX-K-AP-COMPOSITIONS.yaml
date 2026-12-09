@@ -1,0 +1,28 @@
+kind: Context
+id: CTX-K-AP-COMPOSITIONS
+title: Explicit, IMEX and diffusion-AP compositions
+gate: M4
+days: 3
+modules:
+- kernels.time
+inputs:
+- CTX-K-PHASE-SPACE
+- CTX-K-SEMIDISCRETE
+question: Do the three compositions have their stated stability and AP properties?
+outputs:
+  paths:
+  - kernels/time/compositions
+acceptance:
+- id: A1
+  text: 'Explicit transport and scattering: stability restriction stated on its
+    card and verified by a rejection test outside it.'
+- id: A2
+  text: 'Explicit transport with implicit collision (IMEX): stability and scale
+    restrictions stated and verified; design order observed on D2.'
+- id: A3
+  text: Diffusion-AP micro-macro composition recovers the diffusion limit at fixed
+    discretisation and is checked against the D2 oracle at intermediate scales (AP
+    is not UA, E5).
+references:
+- docs/mathematics/benchmarks.md#d2-scattering-across-kinetic-regimes-at-m4
+excluded: []

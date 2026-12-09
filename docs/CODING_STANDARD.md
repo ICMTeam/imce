@@ -115,7 +115,7 @@ function is an accessor is a review question.
 - Include order: the related header; C system headers; C++ standard
   headers; third-party headers; IMCE headers. clang-format regroups them.
 - A layer includes only its own headers and those of lower layers
-  (PLAN.md 5.2).
+  (OS.md, binding rule 6).
 - A header that is neutral about providers contains no header or type of an
   optional SDK. CUDA and vendor headers appear only in `foundation/`.
 
@@ -159,7 +159,7 @@ function is an accessor is a review question.
 - A call that enqueues device work and returns before it completes says so
   in its name or return type. Success of the enqueue is not completion.
 - Kernels are written once against the execution interface of L1 and run on
-  CPU and CUDA from the same source (PLAN.md 4.1). No `#ifdef` on the device
+  CPU and CUDA from the same source (PLAN.md 3.1). No `#ifdef` on the device
   outside `foundation/`.
 - No code relies on concurrent CPU and GPU access to managed memory. WSL,
   where the GPU tests run, does not support it (ADR 0002).
@@ -184,7 +184,7 @@ function is an accessor is a review question.
   for selection (`architecture`, `contracts`, `gpu`).
 - One test source serves CPU and CUDA where the code under test does.
 - Expected values come from the specification, an exact solution or
-  reference data, never from the code under test (PLAN.md 9.2).
+  reference data, never from the code under test (OS.md, binding rule 2).
 - A tolerance in a test is a named constant with a comment giving its
   origin.
 - A failing test is never deleted, weakened, relabelled or suppressed. An

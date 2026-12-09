@@ -1,0 +1,23 @@
+kind: Context
+id: CTX-F-RECORDS
+title: foundation.records
+gate: M0
+days: 2
+modules:
+- foundation.records
+inputs:
+- CTX-F-IO
+- CTX-CONTRACTS
+question: C++ representation, validation and serialisation of the contracts.
+outputs:
+  paths:
+  - foundation/records
+  - research/interfaces/records.json
+acceptance:
+- id: A1
+  text: Every contract fixture valid in Python is valid in C++ and vice versa.
+- id: A2
+  text: records.json lists every contract version it implements (contract_versions)
+    and each schema digest by version (schema_sha256).
+references: []
+excluded: []

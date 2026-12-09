@@ -1,0 +1,24 @@
+kind: Overlap
+id: OVL-CLI-WEB
+title: Web and CLI give the same numbers
+left: CTX-APP-CLI
+right: CTX-WEB-ODE
+checks:
+- id: fixture-digest
+  type: value_equal
+  left:
+    file: research/interfaces/cli.json
+    pointer: /fixture_result_sha256
+  right:
+    file: research/interfaces/web.json
+    pointer: /fixture_result_sha256
+  format: sha256
+- id: event-schema
+  type: value_equal
+  left:
+    file: research/interfaces/cli.json
+    pointer: /event_schema_version
+  right:
+    file: research/interfaces/web.json
+    pointer: /event_schema_version
+failure_policy: block_glue

@@ -1,0 +1,15 @@
+kind: Overlap
+id: OVL-RUN-CLI
+title: CLI writes the engine's event schema
+left: CTX-E-RUN
+right: CTX-APP-CLI
+checks:
+- id: event-schema
+  type: value_equal
+  left:
+    file: research/interfaces/events.json
+    pointer: /version
+  right:
+    file: research/interfaces/cli.json
+    pointer: /event_schema_version
+failure_policy: block_glue
