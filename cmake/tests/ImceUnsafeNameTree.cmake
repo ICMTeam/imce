@@ -247,6 +247,14 @@ execute_process(
   OUTPUT_VARIABLE _output
   ERROR_VARIABLE _output
 )
+# The tree is made removable again whatever the outcome, so a clean
+# rebuild (rm -rf of the build tree) is not stopped by it.
+if(CASE STREQUAL "git_unreadable_dir")
+  execute_process(COMMAND chmod u+rwx "${DIR}/sub")
+endif()
+if(CASE MATCHES "unreadable$")
+  execute_process(COMMAND chmod u+rw "${DIR}/bad.cc")
+endif()
 message("${_output}")
 if(NOT _rc EQUAL 0)
   message(FATAL_ERROR "ImceUnsafeNameTree: the check failed (${_rc})")
