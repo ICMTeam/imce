@@ -453,6 +453,15 @@ elseif(IMCE_FIXTURE_UPWARD STREQUAL "VERSIONED_SPELLING")
   set_target_properties(fixture_kshared PROPERTIES LIBRARY_OUTPUT_DIRECTORY
     "${_real_out}" OUTPUT_NAME f VERSION 1.2)
   add_dependencies(fixture_kshared fixture_fshared)
+elseif(IMCE_FIXTURE_UPWARD STREQUAL "ARCHIVE_VERSION_LINK")
+  # A static archive given the link an executable's version would have
+  # (libfixture_fx.a -> libfixture_fx.a-1): CMake makes none for an archive.
+  add_library(fixture_fx STATIC "${CMAKE_CURRENT_SOURCE_DIR}/nested_helper/helper.cc")
+  file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/libfixture_fx.a-1" "")
+  if(NOT IS_SYMLINK "${CMAKE_CURRENT_BINARY_DIR}/libfixture_fx.a")
+    file(CREATE_LINK "libfixture_fx.a-1" "${CMAKE_CURRENT_BINARY_DIR}/libfixture_fx.a" SYMBOLIC)
+  endif()
+  target_link_libraries(imce_foundation PRIVATE fixture_fx)
 elseif(IMCE_FIXTURE_UPWARD STREQUAL "SHARED_OUTPUT_DIRECTORY")
   # Not upward: one library directory for every layer, a shared helper per
   # layer linked only by its own layer; CMake puts lib/ on the run path.

@@ -424,6 +424,32 @@ endfunction()
 # its way, wherever it is, except above the build root (which may itself
 # be reached through one). Otherwise a listed artifact of an allowed target
 # could stand for another target's output.
+# Whether a link named <name> in the real directory <dir>, of the form
+# <form> (".so" for libx.so -> libx.so.N, "exe" for x -> x-N), lies on the
+# version-link chain CMake makes for a listed artifact there: a shared
+# library's name link or a link between it and its versioned file (libx.so,
+# libx.so.1 for the artifact libx.so), an executable's name link (x).
+function(_imce_on_version_chain dir name form out)
+  set(_result FALSE)
+  if(form STREQUAL ".so")
+    foreach(_artifact IN LISTS "_shared_names_${dir}")
+      string(LENGTH "${_artifact}" _length)
+      string(LENGTH "${name}" _name_length)
+      if(_name_length LESS _length)
+        continue()
+      endif()
+      string(SUBSTRING "${name}" 0 ${_length} _head)
+      string(SUBSTRING "${name}" ${_length} -1 _tail)
+      if(_head STREQUAL _artifact AND _tail MATCHES "^(\\.[0-9]+)*$")
+        set(_result TRUE)
+      endif()
+    endforeach()
+  elseif(name IN_LIST "_exe_names_${dir}")
+    set(_result TRUE)
+  endif()
+  set("${out}" "${_result}" PARENT_SCOPE)
+endfunction()
+
 function(_imce_unaliased path out)
   cmake_path(ABSOLUTE_PATH path BASE_DIRECTORY "${BUILD}" NORMALIZE
              OUTPUT_VARIABLE _written)
@@ -457,9 +483,17 @@ function(_imce_unaliased path out)
       file(READ_SYMLINK "${_written}" _next)
       # Version links CMake makes: libx.so -> libx.so.1.2.3 for a shared
       # library, x -> x-1.2 for an executable.
-      if(_target_dir STREQUAL _real_dir AND _head STREQUAL _name
-         AND ((_name MATCHES "\\.so$" AND _tail MATCHES "^(\\.[0-9]+)+$")
-              OR _tail MATCHES "^-[0-9][0-9.]*$")
+      set(_form "")
+      if(_name MATCHES "\\.so$" AND _tail MATCHES "^(\\.[0-9]+)+$")
+        set(_form ".so")
+      elseif(_tail MATCHES "^-[0-9][0-9.]*$")
+        set(_form "exe")
+      endif()
+      set(_on_chain FALSE)
+      if(_form)
+        _imce_on_version_chain("${_real_dir}" "${_name}" "${_form}" _on_chain)
+      endif()
+      if(_target_dir STREQUAL _real_dir AND _head STREQUAL _name AND _on_chain
          AND NOT DEFINED "_owner_of_${_dir}/${_target_name}"
          AND NOT DEFINED "_owner_of_${_dir}/${_next}"
          AND NOT DEFINED "_owner_of_${_real_dir}/${_target_name}"
@@ -739,6 +773,12 @@ foreach(_name IN LISTS _all_targets)
       get_filename_component(_artifact_dir "${_absolute}" DIRECTORY)
       _imce_real_path("${_artifact_dir}" _artifact_dir)
       get_filename_component(_artifact_name "${_absolute}" NAME)
+      string(JSON _artifact_type GET "${_a}" type)
+      if(_artifact_type STREQUAL "SHARED_LIBRARY")
+        list(APPEND "_shared_names_${_artifact_dir}" "${_artifact_name}")
+      elseif(_artifact_type STREQUAL "EXECUTABLE")
+        list(APPEND "_exe_names_${_artifact_dir}" "${_artifact_name}")
+      endif()
       # Two targets whose artifacts are one file, by real directory and
       # name or by the file the artifact finally resolves to, are refused:
       # one would stand for the other, however either is spelled.
@@ -869,6 +909,15 @@ foreach(_link IN LISTS _links)
     endif()
   endif()
   _imce_real_path("${_link_dir}" _real_link_dir)
+  if(_version_link)
+    # Only on the chain CMake makes for a listed artifact of the kind the
+    # form belongs to.
+    if(_tail MATCHES "^-")
+      _imce_on_version_chain("${_real_link_dir}" "${_link_name}" "exe" _version_link)
+    else()
+      _imce_on_version_chain("${_real_link_dir}" "${_link_name}" ".so" _version_link)
+    endif()
+  endif()
   if(_version_link AND (DEFINED "_owner_of_${_link_dir}/${_points_to}"
                         OR DEFINED "_owner_of_${_real_link_dir}/${_points_to}"))
     set(_version_link FALSE)
