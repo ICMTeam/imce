@@ -736,7 +736,26 @@ foreach(_name IN LISTS _all_targets)
       get_filename_component(_artifact_dir "${_absolute}" DIRECTORY)
       _imce_real_path("${_artifact_dir}" _artifact_dir)
       get_filename_component(_artifact_name "${_absolute}" NAME)
-      set("_owner_of_${_artifact_dir}/${_artifact_name}" "${_name}")
+      # Two targets whose artifacts are one file, by real directory and
+      # name or by the file the artifact finally resolves to, are refused:
+      # one would stand for the other, however either is spelled.
+      set(_same "${_artifact_dir}/${_artifact_name}")
+      if(DEFINED "_artifact_at_${_same}"
+         AND NOT "${_artifact_at_${_same}}" STREQUAL "${_name}")
+        list(APPEND _problems
+          "Targets ${_artifact_at_${_same}} and ${_name} write the same artifact:\n    ${_same}")
+      endif()
+      set("_artifact_at_${_same}" "${_name}")
+      set("_owner_of_${_same}" "${_name}")
+      if(EXISTS "${_absolute}")
+        _imce_real_path("${_absolute}" _resolved)
+        if(DEFINED "_resolved_owner_${_resolved}"
+           AND NOT "${_resolved_owner_${_resolved}}" STREQUAL "${_name}")
+          list(APPEND _problems
+            "Targets ${_resolved_owner_${_resolved}} and ${_name} have artifacts that are one file:\n    ${_resolved}")
+        endif()
+        set("_resolved_owner_${_resolved}" "${_name}")
+      endif()
       if(NOT DEFINED "_artifact_dir_of_${_name}")
         set("_artifact_dir_of_${_name}" "${_artifact_dir}")
       endif()

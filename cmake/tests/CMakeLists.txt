@@ -271,7 +271,8 @@ endforeach()
 # directory as well as by the spelling the codemodel gives.
 set(_regex_linked_FAKE_CACHE "${_regex_FAKE_CACHE}")
 set(_regex_linked_REAL_SPELLING "Target fixture_fshared writes its artifact through a symbolic link:[^\n]*\n[ ]+out/libf\\.so")
-foreach(_form IN ITEMS FAKE_CACHE REAL_SPELLING)
+set(_regex_linked_VERSIONED_SPELLING "Targets fixture_[fk]shared and fixture_[fk]shared write the same artifact:")
+foreach(_form IN ITEMS FAKE_CACHE REAL_SPELLING VERSIONED_SPELLING)
   string(TOLOWER "${_form}" _name)
   string(REPLACE "_" "-" _dir "${_name}")
   imce_add_expect_test(NAME "imce.build.layering.fixture_fails.linked_root.${_name}"

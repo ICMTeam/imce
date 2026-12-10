@@ -441,3 +441,11 @@
 {"commit": "53b943d8f3c44608609bc00b42fa5009c8f8266a", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-RELEASE-CLANG-37 test by claude", "time": "2026-12-10T03:24:36+00:00"}
 {"commit": "53b943d8f3c44608609bc00b42fa5009c8f8266a", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-CMAKE325-37 test by claude", "time": "2026-12-10T03:27:25+00:00"}
 {"commit": "53b943d8f3c44608609bc00b42fa5009c8f8266a", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-WERROR-CONTROL-37 test by claude", "time": "2026-12-10T03:27:34+00:00"}
+{"commit": "fc6a46d217f8b119ced4ae8535b835cf0ac0efd9", "context": "CTX-BUILD", "event": "scope-note", "note": "Third return (reviews 33, 34, 35) on a shared library's name link reaching another target's artifact under different spellings. Closed fail-closed at the root: two targets whose artifacts are one file, by real directory and name or by the fully resolved file, are refused, whatever spelling, versioning or build-root link is used.", "time": "2026-12-10T03:40:39+00:00"}
+{"commit": "fc6a46d217f8b119ced4ae8535b835cf0ac0efd9", "context": null, "event": "evidence:fail", "note": "EVD-BUILD-REVIEW-35 review by claude-reviewer", "time": "2026-12-10T03:40:41+00:00"}
+{"commit": "fc6a46d217f8b119ced4ae8535b835cf0ac0efd9", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-A1-GCC-38 test by claude", "time": "2026-12-10T03:44:04+00:00"}
+{"commit": "fc6a46d217f8b119ced4ae8535b835cf0ac0efd9", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-A1-CLANG-38 test by claude", "time": "2026-12-10T03:46:28+00:00"}
+{"commit": "fc6a46d217f8b119ced4ae8535b835cf0ac0efd9", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-RELEASE-GCC-38 test by claude", "time": "2026-12-10T03:49:50+00:00"}
+{"commit": "fc6a46d217f8b119ced4ae8535b835cf0ac0efd9", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-RELEASE-CLANG-38 test by claude", "time": "2026-12-10T03:52:12+00:00"}
+{"commit": "fc6a46d217f8b119ced4ae8535b835cf0ac0efd9", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-CMAKE325-38 test by claude", "time": "2026-12-10T03:54:58+00:00"}
+{"commit": "fc6a46d217f8b119ced4ae8535b835cf0ac0efd9", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-WERROR-CONTROL-38 test by claude", "time": "2026-12-10T03:55:06+00:00"}
