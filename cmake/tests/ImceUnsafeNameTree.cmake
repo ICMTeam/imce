@@ -38,10 +38,14 @@
 #                     Git's warning fails the check
 #   CASE=unreadable_gitdir .git with mode 000: not a Git work tree Git can
 #                     read, the check fails
+#   CASE=unsearchable_parent an unlicensed build/tool.sh force-added under an
+#                     ignored build/ that cannot be searched: the check fails
+#                     instead of taking the file as gone
 #   CASE=silent       git ls-files fails without a word (Git replaced by a
 #                     wrapper): the check fails
-#   CASE=not_git      a tree that is not the top level of a Git work tree
-#                     (a source archive): the check fails
+#   CASE=not_git      a tree outside any Git work tree (a source archive),
+#                     made in a fresh temporary directory where setup checks
+#                     that Git discovery fails: the check fails
 #   CASE=bracket_root, trailing_newline: a root whose path holds "[" or a
 #                     newline is refused
 #   CASE=trailing_space the tree is "<DIR> ", given as "<DIR> /." (cmake -D
@@ -51,11 +55,27 @@
 #   CASE=dash         the root is a directory named "-", given as "-"
 #   CASE=tmpdir_in_tree TMPDIR inside the tree changes nothing
 #
+# The fixture judges the check itself: EXPECT=pass|fail and REGEX (which the
+# check's output must match). It prints "ImceUnsafeNameTree: as expected"
+# only then; a failed setup or cleanup step always fails it.
+#
 #   cmake -DDIR=<scratch directory> -DCASE=<case> -DCHECK=<ImceCheckSpdx.cmake>
-#         -P ImceUnsafeNameTree.cmake
+#         -DEXPECT=pass|fail -DREGEX=<regex> -P ImceUnsafeNameTree.cmake
 
 cmake_minimum_required(VERSION 3.25)
 
+if(NOT EXPECT MATCHES "^(pass|fail)$" OR REGEX STREQUAL "")
+  message(FATAL_ERROR "ImceUnsafeNameTree: set EXPECT to pass or fail, and REGEX")
+endif()
+# Setup uses the fixture's own repository, as the listing does.
+foreach(_variable IN ITEMS GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE
+                           GIT_OBJECT_DIRECTORY GIT_COMMON_DIR
+                           GIT_CEILING_DIRECTORIES
+                           GIT_DISCOVERY_ACROSS_FILESYSTEM
+                           GIT_LITERAL_PATHSPECS GIT_GLOB_PATHSPECS
+                           GIT_NOGLOB_PATHSPECS GIT_ICASE_PATHSPECS)
+  unset(ENV{${_variable}})
+endforeach()
 find_package(Git REQUIRED)
 
 # _run(<command>...): runs a setup command, which must succeed.
@@ -101,6 +121,22 @@ elseif(CASE STREQUAL "dash")
 elseif(CASE STREQUAL "bracket_root")
   # The tree is made under a plain name, then given one with "[".
   _fresh("${DIR}[")
+elseif(CASE STREQUAL "not_git")
+  # A fresh directory outside the build tree (which is inside the
+  # repository's work tree), where Git must find no work tree at all.
+  find_program(_mktemp NAMES mktemp REQUIRED)
+  execute_process(COMMAND "${_mktemp}" -d RESULT_VARIABLE _rc
+                  OUTPUT_VARIABLE DIR OUTPUT_STRIP_TRAILING_WHITESPACE)
+  if(NOT _rc EQUAL 0 OR NOT IS_DIRECTORY "${DIR}")
+    message(FATAL_ERROR "ImceUnsafeNameTree: mktemp -d failed")
+  endif()
+  execute_process(COMMAND "${GIT_EXECUTABLE}" -C "${DIR}" rev-parse
+                  --show-toplevel RESULT_VARIABLE _rc OUTPUT_QUIET ERROR_QUIET)
+  if(_rc EQUAL 0)
+    file(REMOVE_RECURSE "${DIR}")
+    message(FATAL_ERROR "ImceUnsafeNameTree: the temporary directory is "
+                        "inside a Git work tree")
+  endif()
 endif()
 
 _fresh("${DIR}")
@@ -120,6 +156,7 @@ elseif(CASE STREQUAL "bracket")
 elseif(CASE MATCHES "^quoted")
   file(WRITE "${DIR}/docs/notes\"1.md" "notes\n")
   _git("${DIR}" add -A)
+  _git("${DIR}" ls-files --error-unmatch -- "docs/notes\"1.md")
   if(CASE STREQUAL "quoted_index_only")
     file(REMOVE "${DIR}/docs/notes\"1.md")
   endif()
@@ -143,6 +180,7 @@ elseif(CASE MATCHES "^bookkeeping")
   endif()
   _git("${DIR}" add -A)
   if(CASE MATCHES "_index_only")
+    _git("${DIR}" ls-files --error-unmatch -- "docs/notes[1].md")
     file(REMOVE "${DIR}/docs/notes[1].md")
   endif()
   if(CASE MATCHES "dotdot")
@@ -151,6 +189,7 @@ elseif(CASE MATCHES "^bookkeeping")
 elseif(CASE STREQUAL "dir_replaced")
   file(WRITE "${DIR}/docs/notes[1].md" "notes\n")
   _git("${DIR}" add -A)
+  _git("${DIR}" ls-files --error-unmatch -- "docs/notes[1].md")
   file(REMOVE "${DIR}/docs/notes[1].md")
   file(MAKE_DIRECTORY "${DIR}/docs/notes[1].md")
 elseif(CASE STREQUAL "build_file")
@@ -169,6 +208,14 @@ elseif(CASE STREQUAL "unreadable_dir")
   _run(chmod 000 "${DIR}/sub")
 elseif(CASE STREQUAL "unreadable_gitdir")
   _run(chmod 000 "${DIR}/.git")
+elseif(CASE STREQUAL "unsearchable_parent")
+  # Git lists the cached name without entering the ignored directory.
+  file(WRITE "${DIR}/.gitignore" "build/\n")
+  file(WRITE "${DIR}/build/tool.sh" "#!/bin/sh\necho unlicensed\n")
+  _git("${DIR}" add .gitignore)
+  _git("${DIR}" add -f build/tool.sh)
+  _git("${DIR}" ls-files --error-unmatch -- build/tool.sh)
+  _run(chmod u-x "${DIR}/build")
 elseif(CASE STREQUAL "silent")
   # Git answers every command but ls-files, which fails without a word.
   file(WRITE "${DIR}-git.sh" "#!/bin/sh\nfor a; do [ \"$a\" = ls-files ] && exit 1; done\nexec '${GIT_EXECUTABLE}' \"$@\"\n")
@@ -234,8 +281,20 @@ elseif(CASE STREQUAL "unreadable_dir")
   _run(chmod u+rwx "${DIR}/sub")
 elseif(CASE STREQUAL "unreadable_gitdir")
   _run(chmod u+rwx "${DIR}/.git")
+elseif(CASE STREQUAL "unsearchable_parent")
+  _run(chmod u+rwx "${DIR}/build")
+elseif(CASE STREQUAL "not_git")
+  file(REMOVE_RECURSE "${DIR}")
 endif()
 message("${_output}")
-if(NOT _rc EQUAL 0)
-  message(FATAL_ERROR "ImceUnsafeNameTree: the check failed (${_rc})")
+if(EXPECT STREQUAL "pass" AND NOT _rc EQUAL 0)
+  message(FATAL_ERROR "ImceUnsafeNameTree: the check failed (${_rc}), "
+                      "expected to pass")
+elseif(EXPECT STREQUAL "fail" AND _rc EQUAL 0)
+  message(FATAL_ERROR "ImceUnsafeNameTree: the check passed, expected to fail")
 endif()
+if(NOT _output MATCHES "${REGEX}")
+  message(FATAL_ERROR "ImceUnsafeNameTree: the output does not match "
+                      "'${REGEX}'")
+endif()
+message(STATUS "ImceUnsafeNameTree: as expected")

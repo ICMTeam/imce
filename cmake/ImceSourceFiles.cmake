@@ -114,7 +114,8 @@ function(imce_list_files root out)
   # out by literal pathspecs; an xargs filter keeps only names that are
   # files or symbolic links on disk (an index entry whose path is gone or is
   # now a directory is not checked: a result binds the work tree, not the
-  # index); tr turns them into lines. The three commands form one pipe whose
+  # index), and fails when a directory on a name's path cannot be searched,
+  # since the name could then not be looked up; tr turns them into lines. The three commands form one pipe whose
   # exit statuses are each checked, and anything a stage writes to standard
   # error (a directory Git could not read, a failed write) fails the check
   # too. No temporary file is made. A newline in a name becomes \001 and a
@@ -128,7 +129,22 @@ r=$1; shift
 for f; do
   if [ -L "$r/$f" ] || [ -f "$r/$f" ]; then
     printf '%s\0' "$f" || exit 255
+    continue
   fi
+  # Not a file: gone, or a directory now. A test cannot tell "gone" from
+  # "not looked up", so every directory on the path that exists must be
+  # searchable; otherwise the listing fails instead of dropping the name.
+  p=$r; rest=$f
+  while :; do
+    if [ -d "$p" ] && [ ! -x "$p" ]; then
+      printf 'cannot search %s\n' "$p" >&2; exit 255
+    fi
+    case $rest in
+      */*) p=$p/${rest%%/*}; rest=${rest#*/} ;;
+      *) break ;;
+    esac
+    [ -d "$p" ] || break
+  done
 done
 ]=])
   set(_pathspecs ${ARGN})

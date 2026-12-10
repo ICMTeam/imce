@@ -347,26 +347,31 @@ imce_add_expect_test(NAME imce.build.layering.fixture_fails.missing_layer
   "-DOPTIONS=-DIMCE_FIXTURE_NO_KERNELS=ON" -P "${_fixture}")
 
 # The file listing (cmake/ImceSourceFiles.cmake) works in a Git work tree
-# only: a source tree that is not the top level of one fails the checks.
-imce_add_expect_test(NAME imce.build.spdx.outside_git_refused EXPECT fail
+# only: a subdirectory of one (this fixture tree, inside the repository)
+# is refused; the listing.not_git case covers a tree outside any.
+imce_add_expect_test(NAME imce.build.spdx.subdirectory_refused EXPECT fail
   REGEX "no Git work tree at"
   REQUIRE "${_imce_fixtures}/tree/src/a.cc" COMMAND
   ${CMAKE_COMMAND} "-DROOT=${_imce_fixtures}/tree/."
   -P "${_imce_check_dir}/ImceCheckSpdx.cmake")
 
 # Hazards for the listing, each in its own small Git work tree built by
-# ImceUnsafeNameTree.cmake (see there for each case).
+# ImceUnsafeNameTree.cmake (see there for each case). The fixture judges the
+# check's outcome itself, so a failed setup step can never pass as an
+# expected failure.
 function(_imce_listing_test case expect regex)
   imce_add_expect_test(NAME "imce.build.spdx.listing.${case}"
-    EXPECT ${expect} REGEX "${regex}"
+    EXPECT pass REGEX "ImceUnsafeNameTree: as expected"
     COMMAND
     ${CMAKE_COMMAND} "-DDIR=${CMAKE_CURRENT_BINARY_DIR}/listing-${case}"
     "-DCASE=${case}" "-DCHECK=${_imce_check_dir}/ImceCheckSpdx.cmake"
+    "-DEXPECT=${expect}" "-DREGEX=${regex}"
     -P "${CMAKE_CURRENT_SOURCE_DIR}/ImceUnsafeNameTree.cmake")
 endfunction()
 # "." in a regex stands for a character a CMake list or regex cannot carry.
 set(_passes "2 files have their SPDX line")
 set(_unsafe "unsupported file names under.*")
+set(_unlicensed "no SPDX licence line in:.*")
 _imce_listing_test(semicolon fail "${_unsafe}listing-semicolon/good\\.m.good\\.cc")
 _imce_listing_test(backslash fail "${_unsafe}listing-backslash/bad.name\\.cc")
 _imce_listing_test(bracket fail "${_unsafe}listing-bracket/bad.1.\\.cc")
@@ -382,15 +387,18 @@ foreach(_case IN ITEMS bookkeeping_unlicensed bookkeeping_slash_unlicensed
                        bookkeeping_linked_unlicensed
                        bookkeeping_dotdot_unlicensed
                        bookkeeping_literal_unlicensed)
-  _imce_listing_test(${_case} fail "research/evidence_tool\\.cc")
+  _imce_listing_test(${_case} fail "${_unlicensed}research/evidence_tool\\.cc")
 endforeach()
 _imce_listing_test(bookkeeping_status_lookalike fail
-  "docs/STATUSxmd/script\\.py")
-_imce_listing_test(build_file fail "listing-build_file/build[\r\n]")
-_imce_listing_test(dotdot_build fail "build/tool\\.sh")
-_imce_listing_test(dotdot_build_git_dir fail "build/tool\\.sh")
+  "${_unlicensed}docs/STATUSxmd/script\\.py")
+_imce_listing_test(build_file fail
+  "${_unlicensed}listing-build_file/build[ \t\r\n]+[^ ]*listing-build_file/out")
+_imce_listing_test(dotdot_build fail "${_unlicensed}build/tool\\.sh")
+_imce_listing_test(dotdot_build_git_dir fail "${_unlicensed}build/tool\\.sh")
 _imce_listing_test(unreadable fail "bad\\.cc.*cannot be read")
 _imce_listing_test(unreadable_dir fail "git ls-files failed")
+_imce_listing_test(unsearchable_parent fail
+  "git ls-files failed.*cannot search.*build")
 _imce_listing_test(unreadable_gitdir fail "no Git work tree at")
 _imce_listing_test(silent fail "git ls-files failed \\(exit statuses 1.0.0\\)")
 _imce_listing_test(not_git fail "no Git work tree at")
