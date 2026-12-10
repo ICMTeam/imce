@@ -41,11 +41,15 @@
 #   CASE=unsearchable_parent an unlicensed build/tool.sh force-added under an
 #                     ignored build/ that cannot be searched: the check fails
 #                     instead of taking the file as gone
+#   CASE=unsearchable_link the same for build/alias/tool.sh, where build/alias
+#                     links to build/private/real and build/private cannot
+#                     be searched
 #   CASE=silent       git ls-files fails without a word (Git replaced by a
 #                     wrapper): the check fails
 #   CASE=not_git      a tree outside any Git work tree (a source archive),
-#                     made in a fresh temporary directory where setup checks
-#                     that Git discovery fails: the check fails
+#                     made in a fresh temporary directory outside the
+#                     checkout, where setup requires Git's "not a git
+#                     repository": the check fails with that diagnostic
 #   CASE=bracket_root, trailing_newline: a root whose path holds "[" or a
 #                     newline is refused
 #   CASE=trailing_space the tree is "<DIR> ", given as "<DIR> /." (cmake -D
@@ -55,8 +59,8 @@
 #   CASE=dash         the root is a directory named "-", given as "-"
 #   CASE=tmpdir_in_tree TMPDIR inside the tree changes nothing
 #
-# The fixture judges the check itself: EXPECT=pass|fail and REGEX (which the
-# check's output must match). It prints "ImceUnsafeNameTree: as expected"
+# The fixture judges the check itself: EXPECT=pass|fail and REGEX (and
+# REGEX_ALSO, if given), which the check's output must match. It prints "ImceUnsafeNameTree: as expected"
 # only then; a failed setup or cleanup step always fails it.
 #
 #   cmake -DDIR=<scratch directory> -DCASE=<case> -DCHECK=<ImceCheckSpdx.cmake>
@@ -122,20 +126,33 @@ elseif(CASE STREQUAL "bracket_root")
   # The tree is made under a plain name, then given one with "[".
   _fresh("${DIR}[")
 elseif(CASE STREQUAL "not_git")
-  # A fresh directory outside the build tree (which is inside the
-  # repository's work tree), where Git must find no work tree at all.
+  # A fresh directory outside any Git work tree (the build tree is inside
+  # the repository's): the first candidate parent where Git reports, in the
+  # C locale, that there is no repository.
   find_program(_mktemp NAMES mktemp REQUIRED)
-  execute_process(COMMAND "${_mktemp}" -d RESULT_VARIABLE _rc
-                  OUTPUT_VARIABLE DIR OUTPUT_STRIP_TRAILING_WHITESPACE)
-  if(NOT _rc EQUAL 0 OR NOT IS_DIRECTORY "${DIR}")
-    message(FATAL_ERROR "ImceUnsafeNameTree: mktemp -d failed")
-  endif()
-  execute_process(COMMAND "${GIT_EXECUTABLE}" -C "${DIR}" rev-parse
-                  --show-toplevel RESULT_VARIABLE _rc OUTPUT_QUIET ERROR_QUIET)
-  if(_rc EQUAL 0)
-    file(REMOVE_RECURSE "${DIR}")
-    message(FATAL_ERROR "ImceUnsafeNameTree: the temporary directory is "
-                        "inside a Git work tree")
+  set(DIR "")
+  foreach(_parent IN ITEMS "$ENV{TMPDIR}" /tmp /var/tmp)
+    if(_parent STREQUAL "" OR NOT IS_DIRECTORY "${_parent}")
+      continue()
+    endif()
+    execute_process(COMMAND "${_mktemp}" -d "${_parent}/imce-not-git.XXXXXX"
+                    RESULT_VARIABLE _rc OUTPUT_VARIABLE _candidate
+                    OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
+    if(NOT _rc EQUAL 0 OR NOT IS_DIRECTORY "${_candidate}")
+      continue()
+    endif()
+    execute_process(COMMAND env LC_ALL=C "${GIT_EXECUTABLE}" -C "${_candidate}"
+                    rev-parse --show-toplevel RESULT_VARIABLE _rc
+                    OUTPUT_QUIET ERROR_VARIABLE _git_error)
+    if(NOT _rc EQUAL 0 AND _git_error MATCHES "not a git repository")
+      set(DIR "${_candidate}")
+      break()
+    endif()
+    _run(rm -rf -- "${_candidate}")
+  endforeach()
+  if(DIR STREQUAL "")
+    message(FATAL_ERROR "ImceUnsafeNameTree: no temporary directory outside "
+                        "a Git work tree")
   endif()
 endif()
 
@@ -216,6 +233,16 @@ elseif(CASE STREQUAL "unsearchable_parent")
   _git("${DIR}" add -f build/tool.sh)
   _git("${DIR}" ls-files --error-unmatch -- build/tool.sh)
   _run(chmod u-x "${DIR}/build")
+elseif(CASE STREQUAL "unsearchable_link")
+  file(WRITE "${DIR}/.gitignore" "build/\n")
+  file(WRITE "${DIR}/build/alias/tool.sh" "#!/bin/sh\necho unlicensed\n")
+  _git("${DIR}" add .gitignore)
+  _git("${DIR}" add -f build/alias/tool.sh)
+  _git("${DIR}" ls-files --error-unmatch -- build/alias/tool.sh)
+  file(MAKE_DIRECTORY "${DIR}/build/private")
+  file(RENAME "${DIR}/build/alias" "${DIR}/build/private/real")
+  file(CREATE_LINK "private/real" "${DIR}/build/alias" SYMBOLIC)
+  _run(chmod u-x "${DIR}/build/private")
 elseif(CASE STREQUAL "silent")
   # Git answers every command but ls-files, which fails without a word.
   file(WRITE "${DIR}-git.sh" "#!/bin/sh\nfor a; do [ \"$a\" = ls-files ] && exit 1; done\nexec '${GIT_EXECUTABLE}' \"$@\"\n")
@@ -283,8 +310,13 @@ elseif(CASE STREQUAL "unreadable_gitdir")
   _run(chmod u+rwx "${DIR}/.git")
 elseif(CASE STREQUAL "unsearchable_parent")
   _run(chmod u+rwx "${DIR}/build")
+elseif(CASE STREQUAL "unsearchable_link")
+  _run(chmod u+rwx "${DIR}/build/private")
 elseif(CASE STREQUAL "not_git")
-  file(REMOVE_RECURSE "${DIR}")
+  _run(rm -rf -- "${DIR}")
+  if(EXISTS "${DIR}")
+    message(FATAL_ERROR "ImceUnsafeNameTree: ${DIR} was not removed")
+  endif()
 endif()
 message("${_output}")
 if(EXPECT STREQUAL "pass" AND NOT _rc EQUAL 0)
@@ -293,8 +325,10 @@ if(EXPECT STREQUAL "pass" AND NOT _rc EQUAL 0)
 elseif(EXPECT STREQUAL "fail" AND _rc EQUAL 0)
   message(FATAL_ERROR "ImceUnsafeNameTree: the check passed, expected to fail")
 endif()
-if(NOT _output MATCHES "${REGEX}")
-  message(FATAL_ERROR "ImceUnsafeNameTree: the output does not match "
-                      "'${REGEX}'")
-endif()
+foreach(_regex IN ITEMS "${REGEX}" "${REGEX_ALSO}")
+  if(NOT _regex STREQUAL "" AND NOT _output MATCHES "${_regex}")
+    message(FATAL_ERROR "ImceUnsafeNameTree: the output does not match "
+                        "'${_regex}'")
+  endif()
+endforeach()
 message(STATUS "ImceUnsafeNameTree: as expected")

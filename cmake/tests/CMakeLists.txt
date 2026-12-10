@@ -360,12 +360,13 @@ imce_add_expect_test(NAME imce.build.spdx.subdirectory_refused EXPECT fail
 # check's outcome itself, so a failed setup step can never pass as an
 # expected failure.
 function(_imce_listing_test case expect regex)
+  set(_also "${ARGV3}")
   imce_add_expect_test(NAME "imce.build.spdx.listing.${case}"
     EXPECT pass REGEX "ImceUnsafeNameTree: as expected"
     COMMAND
     ${CMAKE_COMMAND} "-DDIR=${CMAKE_CURRENT_BINARY_DIR}/listing-${case}"
     "-DCASE=${case}" "-DCHECK=${_imce_check_dir}/ImceCheckSpdx.cmake"
-    "-DEXPECT=${expect}" "-DREGEX=${regex}"
+    "-DEXPECT=${expect}" "-DREGEX=${regex}" "-DREGEX_ALSO=${_also}"
     -P "${CMAKE_CURRENT_SOURCE_DIR}/ImceUnsafeNameTree.cmake")
 endfunction()
 # "." in a regex stands for a character a CMake list or regex cannot carry.
@@ -392,15 +393,18 @@ endforeach()
 _imce_listing_test(bookkeeping_status_lookalike fail
   "${_unlicensed}docs/STATUSxmd/script\\.py")
 _imce_listing_test(build_file fail
-  "${_unlicensed}listing-build_file/build[ \t\r\n]+[^ ]*listing-build_file/out")
+  "${_unlicensed}listing-build_file/build[\r\n]"
+  "listing-build_file/out[\r\n]")
 _imce_listing_test(dotdot_build fail "${_unlicensed}build/tool\\.sh")
 _imce_listing_test(dotdot_build_git_dir fail "${_unlicensed}build/tool\\.sh")
 _imce_listing_test(unreadable fail "bad\\.cc.*cannot be read")
 _imce_listing_test(unreadable_dir fail "git ls-files failed")
 _imce_listing_test(unsearchable_parent fail
-  "git ls-files failed.*cannot search.*build")
+  "git ls-files failed.*cannot[ \n]+look[ \n]+up[ \n]+build/tool\\.sh.*Permission[ \n]+denied")
+_imce_listing_test(unsearchable_link fail
+  "git ls-files failed.*cannot[ \n]+look[ \n]+up[ \n]+build/alias/tool\\.sh.*Permission[ \n]+denied")
 _imce_listing_test(unreadable_gitdir fail "no Git work tree at")
 _imce_listing_test(silent fail "git ls-files failed \\(exit statuses 1.0.0\\)")
-_imce_listing_test(not_git fail "no Git work tree at")
+_imce_listing_test(not_git fail "no Git work tree at.*not a git repository")
 _imce_listing_test(bracket_root fail "unsupported root")
 _imce_listing_test(trailing_newline fail "unsupported root")

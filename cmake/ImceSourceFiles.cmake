@@ -66,7 +66,7 @@ endfunction()
 # archive, a subdirectory, a tree Git cannot read) fails the check. A name
 # that a CMake list would change (control characters, quotes, backslashes,
 # semicolons, brackets) fails the check instead of escaping it. The listing
-# relies on sh, xargs, tr and git behaving as documented.
+# relies on sh, xargs, ls, tr and git behaving as documented.
 function(imce_list_files root out)
   # The physical root is resolved before anything else, so Git is asked
   # about, and the files are read from, the same tree.
@@ -114,8 +114,8 @@ function(imce_list_files root out)
   # out by literal pathspecs; an xargs filter keeps only names that are
   # files or symbolic links on disk (an index entry whose path is gone or is
   # now a directory is not checked: a result binds the work tree, not the
-  # index), and fails when a directory on a name's path cannot be searched,
-  # since the name could then not be looked up; tr turns them into lines. The three commands form one pipe whose
+  # index), and fails when a name cannot be looked up (other than "no such file"
+  # or "not a directory"); tr turns them into lines. The three commands form one pipe whose
   # exit statuses are each checked, and anything a stage writes to standard
   # error (a directory Git could not read, a failed write) fails the check
   # too. No temporary file is made. A newline in a name becomes \001 and a
@@ -131,20 +131,18 @@ for f; do
     printf '%s\0' "$f" || exit 255
     continue
   fi
-  # Not a file: gone, or a directory now. A test cannot tell "gone" from
-  # "not looked up", so every directory on the path that exists must be
-  # searchable; otherwise the listing fails instead of dropping the name.
-  p=$r; rest=$f
-  while :; do
-    if [ -d "$p" ] && [ ! -x "$p" ]; then
-      printf 'cannot search %s\n' "$p" >&2; exit 255
-    fi
-    case $rest in
-      */*) p=$p/${rest%%/*}; rest=${rest#*/} ;;
-      *) break ;;
-    esac
-    [ -d "$p" ] || break
-  done
+  # Not a file: taken as gone only when the lookup says so (no such file,
+  # or a component that is not a directory); a directory now is skipped;
+  # any other failure (a directory on the path, or a link's target, that
+  # cannot be searched) fails the listing instead of dropping the name.
+  if err=$(LC_ALL=C ls -d -- "$r/$f" 2>&1 >/dev/null); then
+    continue
+  fi
+  case $err in
+    *": No such file or directory"|*": Not a directory") continue ;;
+  esac
+  printf 'cannot look up %s: %s\n' "$f" "$err" >&2
+  exit 255
 done
 ]=])
   set(_pathspecs ${ARGN})
