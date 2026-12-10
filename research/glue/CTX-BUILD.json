@@ -9,7 +9,7 @@
         "CMakeLists.txt": "89d80d622febc1af217cc450245ee043eeac517e939070c4b09d6aed63665b4c",
         "CMakePresets.json": "5f5fbd7754fd4adae62b943d260dff74a81bd1516a03583941b2a7a01b101e4e",
         "NOTICE": "a72beddba3681f446431fd1277bb581130c2c1084441b78ec586ce33e230870b",
-        "claim": "2d485646028c19ed6cbd9f2de63c10aed89903fe7f3a555420aa854bec27461e",
+        "claim": "e07099af30bcd6a343b533662aea78d9992388a3844cb6ae726f576e4523d5ef",
         "cmake": "8c3e394d414dfa7b81f13404ff69f4f3adf725c9294ff320b6891d41a483946c",
         "cmake/ImceCheckVendored.cmake": "7068ffcef40089f8bca5263a77e1b6a7a8ab07f9fc2af71b7a102c3a471254bd",
         "cmake/asc": "d3b052b418a2a326dcaa99376d19cffab2e2896f33e004ed131d9b1c4076d301",
@@ -18,6 +18,7 @@
         "foundation": "56cfa54a177af2cbab8f50e1530131c2e636477cd96365f073ea854adcdbdcc0",
         "kernels": "236df05e08ed72324bd6caf5ab77b21c8c5b857b061a6ca7aa181c1c797bc7ac",
         "research/interfaces/build.json": "867aff11992e8d9ada80ff2a3e887d31b0bd494e8a6b5bd5998fb08b9b2d6352",
+        "research/interfaces/execution.json": "a6dad06606d5be9ecac14877d262cce18b3912b75bbedc73964388a1b769e63a",
         "solvers": "56e04709e559e2a7c2ba991bdb0425fdf3cc4c5f47304a8696b011360b111e26",
         "tests/os": "79fecf459f8d21b4981904655ad806dedfcfc01fd5813a319296c8f9b8716aef",
         "tools": "cb9c208cb143733cc1141b3df27f50480a942527cc6cf05a8e7a549dcad3d320"
@@ -34,7 +35,7 @@
         "CMakeLists.txt": "89d80d622febc1af217cc450245ee043eeac517e939070c4b09d6aed63665b4c",
         "CMakePresets.json": "5f5fbd7754fd4adae62b943d260dff74a81bd1516a03583941b2a7a01b101e4e",
         "NOTICE": "a72beddba3681f446431fd1277bb581130c2c1084441b78ec586ce33e230870b",
-        "claim": "3fd16c94d25d9b2721981980ccadcd28cbfec6ec9b38f8617f58656d279ee68d",
+        "claim": "f36ead18bf3b68e8c52c45aae3dc507a187396709931657e35381f6937976ee3",
         "cmake": "8c3e394d414dfa7b81f13404ff69f4f3adf725c9294ff320b6891d41a483946c",
         "cmake/ImceCheckVendored.cmake": "7068ffcef40089f8bca5263a77e1b6a7a8ab07f9fc2af71b7a102c3a471254bd",
         "cmake/asc": "d3b052b418a2a326dcaa99376d19cffab2e2896f33e004ed131d9b1c4076d301",
@@ -43,6 +44,7 @@
         "foundation": "56cfa54a177af2cbab8f50e1530131c2e636477cd96365f073ea854adcdbdcc0",
         "kernels": "236df05e08ed72324bd6caf5ab77b21c8c5b857b061a6ca7aa181c1c797bc7ac",
         "research/interfaces/build.json": "867aff11992e8d9ada80ff2a3e887d31b0bd494e8a6b5bd5998fb08b9b2d6352",
+        "research/interfaces/execution.json": "a6dad06606d5be9ecac14877d262cce18b3912b75bbedc73964388a1b769e63a",
         "solvers": "56e04709e559e2a7c2ba991bdb0425fdf3cc4c5f47304a8696b011360b111e26",
         "tests/os": "79fecf459f8d21b4981904655ad806dedfcfc01fd5813a319296c8f9b8716aef",
         "tools": "cb9c208cb143733cc1141b3df27f50480a942527cc6cf05a8e7a549dcad3d320"
@@ -59,7 +61,7 @@
         "CMakeLists.txt": "89d80d622febc1af217cc450245ee043eeac517e939070c4b09d6aed63665b4c",
         "CMakePresets.json": "5f5fbd7754fd4adae62b943d260dff74a81bd1516a03583941b2a7a01b101e4e",
         "NOTICE": "a72beddba3681f446431fd1277bb581130c2c1084441b78ec586ce33e230870b",
-        "claim": "bcdb6cd916e6cfc2e377b1b6a5f9e32b13900c808986ef47fe98afcc7ccbb5d9",
+        "claim": "d07cbd77de5eabfe0fbe0ed420ac6e4423ab41c9271d6280b29b6fcf996bc00f",
         "cmake": "8c3e394d414dfa7b81f13404ff69f4f3adf725c9294ff320b6891d41a483946c",
         "cmake/ImceCheckVendored.cmake": "7068ffcef40089f8bca5263a77e1b6a7a8ab07f9fc2af71b7a102c3a471254bd",
         "cmake/asc": "d3b052b418a2a326dcaa99376d19cffab2e2896f33e004ed131d9b1c4076d301",
@@ -68,6 +70,7 @@
         "foundation": "56cfa54a177af2cbab8f50e1530131c2e636477cd96365f073ea854adcdbdcc0",
         "kernels": "236df05e08ed72324bd6caf5ab77b21c8c5b857b061a6ca7aa181c1c797bc7ac",
         "research/interfaces/build.json": "867aff11992e8d9ada80ff2a3e887d31b0bd494e8a6b5bd5998fb08b9b2d6352",
+        "research/interfaces/execution.json": "a6dad06606d5be9ecac14877d262cce18b3912b75bbedc73964388a1b769e63a",
         "solvers": "56e04709e559e2a7c2ba991bdb0425fdf3cc4c5f47304a8696b011360b111e26",
         "tests/os": "79fecf459f8d21b4981904655ad806dedfcfc01fd5813a319296c8f9b8716aef",
         "tools": "cb9c208cb143733cc1141b3df27f50480a942527cc6cf05a8e7a549dcad3d320"
@@ -84,7 +87,7 @@
         "CMakeLists.txt": "89d80d622febc1af217cc450245ee043eeac517e939070c4b09d6aed63665b4c",
         "CMakePresets.json": "5f5fbd7754fd4adae62b943d260dff74a81bd1516a03583941b2a7a01b101e4e",
         "NOTICE": "a72beddba3681f446431fd1277bb581130c2c1084441b78ec586ce33e230870b",
-        "claim": "d3fdc188ce5da1024a6ffa3414ca60c69bc2f3c4075fcc5795d2758a7b007dc7",
+        "claim": "9e803dacd0a36fc10f2eea9e2b90b2e36b0821945495e5c48007f0af32628c06",
         "cmake": "8c3e394d414dfa7b81f13404ff69f4f3adf725c9294ff320b6891d41a483946c",
         "cmake/ImceCheckVendored.cmake": "7068ffcef40089f8bca5263a77e1b6a7a8ab07f9fc2af71b7a102c3a471254bd",
         "cmake/asc": "d3b052b418a2a326dcaa99376d19cffab2e2896f33e004ed131d9b1c4076d301",
@@ -93,6 +96,7 @@
         "foundation": "56cfa54a177af2cbab8f50e1530131c2e636477cd96365f073ea854adcdbdcc0",
         "kernels": "236df05e08ed72324bd6caf5ab77b21c8c5b857b061a6ca7aa181c1c797bc7ac",
         "research/interfaces/build.json": "867aff11992e8d9ada80ff2a3e887d31b0bd494e8a6b5bd5998fb08b9b2d6352",
+        "research/interfaces/execution.json": "a6dad06606d5be9ecac14877d262cce18b3912b75bbedc73964388a1b769e63a",
         "solvers": "56e04709e559e2a7c2ba991bdb0425fdf3cc4c5f47304a8696b011360b111e26",
         "tests/os": "79fecf459f8d21b4981904655ad806dedfcfc01fd5813a319296c8f9b8716aef",
         "tools": "cb9c208cb143733cc1141b3df27f50480a942527cc6cf05a8e7a549dcad3d320"
@@ -101,7 +105,7 @@
       "status": "verified"
     }
   },
-  "commit": "182d8406673f83c78c50e1d307b20ed39896b3a5",
+  "commit": "919572ef7631a85002d74d67d3538d6c934daf2c",
   "context": "CTX-BUILD",
   "context_hash": "f83202e165e9f5fb6dccab2fea1238bc931b8c4df2f47c8cd0a0327b68ec7f70",
   "evidence": {
@@ -213,6 +217,34 @@
       "type": "test",
       "verdict": "pass"
     },
+    "EVD-BUILD-CI-28": {
+      "by": "ci",
+      "sources": [
+        "48e39d4a0458114ad8e9d8035ca8776739fffb8e5e894b48855b73a2aa664017"
+      ],
+      "tested_inputs": {
+        ".clang-format": "ab3c954ad2b8ed54d5ad930a63b9a3e50f6981864c4c4c9e43a98e0379c2a605",
+        ".clang-tidy": "223c7047b8749bec69d3be924fd936903883c4971fd0b817f0c68896d5a97735",
+        ".github/workflows/build.yml": "88e833fdcf6938516b2860b68b4acb5b021507b73b91d356f62cb3ccfc969ee7",
+        "CMakeLists.txt": "89d80d622febc1af217cc450245ee043eeac517e939070c4b09d6aed63665b4c",
+        "CMakePresets.json": "5f5fbd7754fd4adae62b943d260dff74a81bd1516a03583941b2a7a01b101e4e",
+        "NOTICE": "a72beddba3681f446431fd1277bb581130c2c1084441b78ec586ce33e230870b",
+        "cmake": "8c3e394d414dfa7b81f13404ff69f4f3adf725c9294ff320b6891d41a483946c",
+        "cmake/ImceCheckVendored.cmake": "7068ffcef40089f8bca5263a77e1b6a7a8ab07f9fc2af71b7a102c3a471254bd",
+        "cmake/asc": "d3b052b418a2a326dcaa99376d19cffab2e2896f33e004ed131d9b1c4076d301",
+        "cmake/asc.sha256": "8bde9e94c3baf060af629ec60e8f6403c0d331edab46e4c0bc5bfe87dc5c3223",
+        "engine": "b39adb0bb31a899e95e226ca56ac04c4c12cc909b626c620c616acb7fd976082",
+        "foundation": "56cfa54a177af2cbab8f50e1530131c2e636477cd96365f073ea854adcdbdcc0",
+        "kernels": "236df05e08ed72324bd6caf5ab77b21c8c5b857b061a6ca7aa181c1c797bc7ac",
+        "research/interfaces/build.json": "867aff11992e8d9ada80ff2a3e887d31b0bd494e8a6b5bd5998fb08b9b2d6352",
+        "research/interfaces/execution.json": "a6dad06606d5be9ecac14877d262cce18b3912b75bbedc73964388a1b769e63a",
+        "solvers": "56e04709e559e2a7c2ba991bdb0425fdf3cc4c5f47304a8696b011360b111e26",
+        "tests/os": "79fecf459f8d21b4981904655ad806dedfcfc01fd5813a319296c8f9b8716aef",
+        "tools": "cb9c208cb143733cc1141b3df27f50480a942527cc6cf05a8e7a549dcad3d320"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
     "EVD-BUILD-CMAKE325-43": {
       "by": "claude",
       "sources": [
@@ -244,6 +276,33 @@
       "by": "claude",
       "sources": [
         "1b171ff0b3842b1dcd3070e47d98b3a4cac118419afc21d5cbadc79739cd7ceb"
+      ],
+      "tested_inputs": {
+        ".clang-format": "ab3c954ad2b8ed54d5ad930a63b9a3e50f6981864c4c4c9e43a98e0379c2a605",
+        ".clang-tidy": "223c7047b8749bec69d3be924fd936903883c4971fd0b817f0c68896d5a97735",
+        ".github/workflows/build.yml": "88e833fdcf6938516b2860b68b4acb5b021507b73b91d356f62cb3ccfc969ee7",
+        "CMakeLists.txt": "89d80d622febc1af217cc450245ee043eeac517e939070c4b09d6aed63665b4c",
+        "CMakePresets.json": "5f5fbd7754fd4adae62b943d260dff74a81bd1516a03583941b2a7a01b101e4e",
+        "NOTICE": "a72beddba3681f446431fd1277bb581130c2c1084441b78ec586ce33e230870b",
+        "cmake": "8c3e394d414dfa7b81f13404ff69f4f3adf725c9294ff320b6891d41a483946c",
+        "cmake/ImceCheckVendored.cmake": "7068ffcef40089f8bca5263a77e1b6a7a8ab07f9fc2af71b7a102c3a471254bd",
+        "cmake/asc": "d3b052b418a2a326dcaa99376d19cffab2e2896f33e004ed131d9b1c4076d301",
+        "cmake/asc.sha256": "8bde9e94c3baf060af629ec60e8f6403c0d331edab46e4c0bc5bfe87dc5c3223",
+        "engine": "b39adb0bb31a899e95e226ca56ac04c4c12cc909b626c620c616acb7fd976082",
+        "foundation": "56cfa54a177af2cbab8f50e1530131c2e636477cd96365f073ea854adcdbdcc0",
+        "kernels": "236df05e08ed72324bd6caf5ab77b21c8c5b857b061a6ca7aa181c1c797bc7ac",
+        "research/interfaces/build.json": "867aff11992e8d9ada80ff2a3e887d31b0bd494e8a6b5bd5998fb08b9b2d6352",
+        "solvers": "56e04709e559e2a7c2ba991bdb0425fdf3cc4c5f47304a8696b011360b111e26",
+        "tests/os": "79fecf459f8d21b4981904655ad806dedfcfc01fd5813a319296c8f9b8716aef",
+        "tools": "cb9c208cb143733cc1141b3df27f50480a942527cc6cf05a8e7a549dcad3d320"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-BUILD-CMAKE325-45": {
+      "by": "claude",
+      "sources": [
+        "fca36f6516656e1b32e2978a524fb6b2eab0f09b56feb0b0c83aa97c29a4222b"
       ],
       "tested_inputs": {
         ".clang-format": "ab3c954ad2b8ed54d5ad930a63b9a3e50f6981864c4c4c9e43a98e0379c2a605",
@@ -1329,6 +1388,61 @@
       "type": "review",
       "verdict": "pass"
     },
+    "EVD-BUILD-REVIEW-43": {
+      "by": "codex",
+      "sources": [
+        "8c6858802f74a32ae2c5c8626aa901810704acaf8e22a7a7608ef90ccacf2007"
+      ],
+      "tested_inputs": {
+        ".clang-format": "ab3c954ad2b8ed54d5ad930a63b9a3e50f6981864c4c4c9e43a98e0379c2a605",
+        ".clang-tidy": "223c7047b8749bec69d3be924fd936903883c4971fd0b817f0c68896d5a97735",
+        ".github/workflows/build.yml": "88e833fdcf6938516b2860b68b4acb5b021507b73b91d356f62cb3ccfc969ee7",
+        "CMakeLists.txt": "89d80d622febc1af217cc450245ee043eeac517e939070c4b09d6aed63665b4c",
+        "CMakePresets.json": "5f5fbd7754fd4adae62b943d260dff74a81bd1516a03583941b2a7a01b101e4e",
+        "NOTICE": "a72beddba3681f446431fd1277bb581130c2c1084441b78ec586ce33e230870b",
+        "cmake": "8c3e394d414dfa7b81f13404ff69f4f3adf725c9294ff320b6891d41a483946c",
+        "cmake/ImceCheckVendored.cmake": "7068ffcef40089f8bca5263a77e1b6a7a8ab07f9fc2af71b7a102c3a471254bd",
+        "cmake/asc": "d3b052b418a2a326dcaa99376d19cffab2e2896f33e004ed131d9b1c4076d301",
+        "cmake/asc.sha256": "8bde9e94c3baf060af629ec60e8f6403c0d331edab46e4c0bc5bfe87dc5c3223",
+        "engine": "b39adb0bb31a899e95e226ca56ac04c4c12cc909b626c620c616acb7fd976082",
+        "foundation": "56cfa54a177af2cbab8f50e1530131c2e636477cd96365f073ea854adcdbdcc0",
+        "kernels": "236df05e08ed72324bd6caf5ab77b21c8c5b857b061a6ca7aa181c1c797bc7ac",
+        "research/interfaces/build.json": "867aff11992e8d9ada80ff2a3e887d31b0bd494e8a6b5bd5998fb08b9b2d6352",
+        "solvers": "56e04709e559e2a7c2ba991bdb0425fdf3cc4c5f47304a8696b011360b111e26",
+        "tests/os": "79fecf459f8d21b4981904655ad806dedfcfc01fd5813a319296c8f9b8716aef",
+        "tools": "cb9c208cb143733cc1141b3df27f50480a942527cc6cf05a8e7a549dcad3d320"
+      },
+      "type": "review",
+      "verdict": "fail"
+    },
+    "EVD-BUILD-REVIEW-44": {
+      "by": "codex",
+      "sources": [
+        "124f9320979519a5361bc830f3e87d0c2eb90f519332d5d299337cefa1737e34"
+      ],
+      "tested_inputs": {
+        ".clang-format": "ab3c954ad2b8ed54d5ad930a63b9a3e50f6981864c4c4c9e43a98e0379c2a605",
+        ".clang-tidy": "223c7047b8749bec69d3be924fd936903883c4971fd0b817f0c68896d5a97735",
+        ".github/workflows/build.yml": "88e833fdcf6938516b2860b68b4acb5b021507b73b91d356f62cb3ccfc969ee7",
+        "CMakeLists.txt": "89d80d622febc1af217cc450245ee043eeac517e939070c4b09d6aed63665b4c",
+        "CMakePresets.json": "5f5fbd7754fd4adae62b943d260dff74a81bd1516a03583941b2a7a01b101e4e",
+        "NOTICE": "a72beddba3681f446431fd1277bb581130c2c1084441b78ec586ce33e230870b",
+        "cmake": "8c3e394d414dfa7b81f13404ff69f4f3adf725c9294ff320b6891d41a483946c",
+        "cmake/ImceCheckVendored.cmake": "7068ffcef40089f8bca5263a77e1b6a7a8ab07f9fc2af71b7a102c3a471254bd",
+        "cmake/asc": "d3b052b418a2a326dcaa99376d19cffab2e2896f33e004ed131d9b1c4076d301",
+        "cmake/asc.sha256": "8bde9e94c3baf060af629ec60e8f6403c0d331edab46e4c0bc5bfe87dc5c3223",
+        "engine": "b39adb0bb31a899e95e226ca56ac04c4c12cc909b626c620c616acb7fd976082",
+        "foundation": "56cfa54a177af2cbab8f50e1530131c2e636477cd96365f073ea854adcdbdcc0",
+        "kernels": "236df05e08ed72324bd6caf5ab77b21c8c5b857b061a6ca7aa181c1c797bc7ac",
+        "research/interfaces/build.json": "867aff11992e8d9ada80ff2a3e887d31b0bd494e8a6b5bd5998fb08b9b2d6352",
+        "research/interfaces/execution.json": "a6dad06606d5be9ecac14877d262cce18b3912b75bbedc73964388a1b769e63a",
+        "solvers": "56e04709e559e2a7c2ba991bdb0425fdf3cc4c5f47304a8696b011360b111e26",
+        "tests/os": "79fecf459f8d21b4981904655ad806dedfcfc01fd5813a319296c8f9b8716aef",
+        "tools": "cb9c208cb143733cc1141b3df27f50480a942527cc6cf05a8e7a549dcad3d320"
+      },
+      "type": "review",
+      "verdict": "pass"
+    },
     "EVD-BUILD-REVIEW-5": {
       "by": "codex",
       "sources": [
@@ -1511,15 +1625,42 @@
       },
       "type": "test",
       "verdict": "pass"
+    },
+    "EVD-BUILD-WERROR-CONTROL-45": {
+      "by": "claude",
+      "sources": [
+        "1be90d23a4918f5a58288dbfca653d52fac398dee58bd0b9c121d3ef9e67efe9"
+      ],
+      "tested_inputs": {
+        ".clang-format": "ab3c954ad2b8ed54d5ad930a63b9a3e50f6981864c4c4c9e43a98e0379c2a605",
+        ".clang-tidy": "223c7047b8749bec69d3be924fd936903883c4971fd0b817f0c68896d5a97735",
+        ".github/workflows/build.yml": "88e833fdcf6938516b2860b68b4acb5b021507b73b91d356f62cb3ccfc969ee7",
+        "CMakeLists.txt": "89d80d622febc1af217cc450245ee043eeac517e939070c4b09d6aed63665b4c",
+        "CMakePresets.json": "5f5fbd7754fd4adae62b943d260dff74a81bd1516a03583941b2a7a01b101e4e",
+        "NOTICE": "a72beddba3681f446431fd1277bb581130c2c1084441b78ec586ce33e230870b",
+        "cmake": "8c3e394d414dfa7b81f13404ff69f4f3adf725c9294ff320b6891d41a483946c",
+        "cmake/ImceCheckVendored.cmake": "7068ffcef40089f8bca5263a77e1b6a7a8ab07f9fc2af71b7a102c3a471254bd",
+        "cmake/asc": "d3b052b418a2a326dcaa99376d19cffab2e2896f33e004ed131d9b1c4076d301",
+        "cmake/asc.sha256": "8bde9e94c3baf060af629ec60e8f6403c0d331edab46e4c0bc5bfe87dc5c3223",
+        "engine": "b39adb0bb31a899e95e226ca56ac04c4c12cc909b626c620c616acb7fd976082",
+        "foundation": "56cfa54a177af2cbab8f50e1530131c2e636477cd96365f073ea854adcdbdcc0",
+        "kernels": "236df05e08ed72324bd6caf5ab77b21c8c5b857b061a6ca7aa181c1c797bc7ac",
+        "research/interfaces/build.json": "867aff11992e8d9ada80ff2a3e887d31b0bd494e8a6b5bd5998fb08b9b2d6352",
+        "solvers": "56e04709e559e2a7c2ba991bdb0425fdf3cc4c5f47304a8696b011360b111e26",
+        "tests/os": "79fecf459f8d21b4981904655ad806dedfcfc01fd5813a319296c8f9b8716aef",
+        "tools": "cb9c208cb143733cc1141b3df27f50480a942527cc6cf05a8e7a549dcad3d320"
+      },
+      "type": "test",
+      "verdict": "pass"
     }
   },
   "gate": "M0",
-  "glued_at": "2026-12-10T06:38:51+00:00",
+  "glued_at": "2026-12-10T07:15:58+00:00",
   "implementer": "claude",
   "inputs": {
     "CTX-OS": "7a8dc71bf52fcfde95f198fdb2c8a51267fefb9c57f67dcdad3d1e7ae61c5d61"
   },
-  "manifest_hash": "bf29713e74a853d33c93a65b984f598660d9704aeac296a52702d41f5543c286",
+  "manifest_hash": "ee72e26ee7568351a50804493fe88d0cfe193938d6a49f0cd51ce52029c0c0f0",
   "outputs": {
     "CMakeLists.txt": "89d80d622febc1af217cc450245ee043eeac517e939070c4b09d6aed63665b4c",
     "CMakePresets.json": "5f5fbd7754fd4adae62b943d260dff74a81bd1516a03583941b2a7a01b101e4e",
