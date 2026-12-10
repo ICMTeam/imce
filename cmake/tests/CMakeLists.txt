@@ -425,6 +425,25 @@ foreach(_case IN ITEMS git_dir_replaced git_quoted_index_only cdpath dash
     "-DCASE=${_case}" "-DCHECK=${_imce_check_dir}/ImceCheckSpdx.cmake"
     -P "${CMAKE_CURRENT_SOURCE_DIR}/ImceUnsafeNameTree.cmake")
 endforeach()
+# A name ending in a carriage return fails (CMake would fold it into the
+# line end), and a listing tool that fails without a word fails the check
+# instead of listing nothing, outside Git and in Git.
+foreach(_case IN ITEMS cr_name git_cr_name)
+  imce_add_expect_test(NAME "imce.build.spdx.${_case}_fails"
+    EXPECT fail REGEX "unsupported file names under.*bad\\.cc\\\\r"
+    COMMAND
+    ${CMAKE_COMMAND} "-DDIR=${CMAKE_CURRENT_BINARY_DIR}/unsafe-${_case}"
+    "-DCASE=${_case}" "-DCHECK=${_imce_check_dir}/ImceCheckSpdx.cmake"
+    -P "${CMAKE_CURRENT_SOURCE_DIR}/ImceUnsafeNameTree.cmake")
+endforeach()
+foreach(_case IN ITEMS silent_find git_silent)
+  imce_add_expect_test(NAME "imce.build.spdx.${_case}_fails"
+    EXPECT fail REGEX "imce_list_files: (find|git ls-files) failed \\(2\\)"
+    COMMAND
+    ${CMAKE_COMMAND} "-DDIR=${CMAKE_CURRENT_BINARY_DIR}/unsafe-${_case}"
+    "-DCASE=${_case}" "-DCHECK=${_imce_check_dir}/ImceCheckSpdx.cmake"
+    -P "${CMAKE_CURRENT_SOURCE_DIR}/ImceUnsafeNameTree.cmake")
+endforeach()
 imce_add_expect_test(NAME "imce.build.spdx.git_quoted_fails"
   EXPECT fail REGEX "unsupported file names under.*docs/notes.1\\.md"
   COMMAND

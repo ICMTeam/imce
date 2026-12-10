@@ -88,16 +88,23 @@ function(imce_list_files root out)
   # are files or symbolic links on disk (an index entry whose path is gone
   # or is now a directory is not checked: a result binds the work tree, not
   # the index), and turn them into lines in the same pipe, so the names
-  # examined are the names read. A newline in a name becomes \001, refused
-  # below with the other names a CMake list cannot hold.
+  # examined are the names read. A newline in a name becomes \001 and a
+  # carriage return \002 (CMake would fold a CR before a line end), both
+  # refused below with the other names a CMake list cannot hold. Each stage
+  # writes a file and its exit status is checked, so a producer that fails
+  # silently fails the check instead of listing nothing.
   find_program(_sh NAMES sh REQUIRED)
   set(_keep [=[
 keep() {
+  t=$(mktemp -d) || exit 2
+  trap 'rm -rf "$t"' EXIT
+  "$@" > "$t/listed" || exit 2
   xargs -0 sh -c '
     r=$1; shift
     for f; do
       if [ -L "$r/$f" ] || [ -f "$r/$f" ]; then printf "%s\0" "$f"; fi
-    done' imce-keep "$1" | tr '\000\n' '\n\001'
+    done' imce-keep "$r" < "$t/listed" > "$t/kept" || exit 2
+  tr '\000\n\r' '\n\001\002' < "$t/kept" || exit 2
 }
 ]=])
   if(_in_git)
@@ -111,8 +118,7 @@ keep() {
 unset GIT_LITERAL_PATHSPECS GIT_GLOB_PATHSPECS GIT_NOGLOB_PATHSPECS \
       GIT_ICASE_PATHSPECS
 g=$1; r=$2; shift 2
-"$g" -C "$r" ls-files -z --cached --others --exclude-standard -- "$@" \
-  | keep "$r"
+keep "$g" -C "$r" ls-files -z --cached --others --exclude-standard -- "$@"
 ]=])
     execute_process(
       COMMAND "${_sh}" -c "${_keep}${_script}" imce-list
@@ -121,9 +127,8 @@ g=$1; r=$2; shift 2
       OUTPUT_VARIABLE _listing
       ERROR_VARIABLE _error
     )
-    # A failure anywhere in the pipe shows on standard error.
-    if(NOT _rc EQUAL 0 OR NOT _error STREQUAL "")
-      message(FATAL_ERROR "imce_list_files: git ls-files failed: ${_error}")
+    if(NOT _rc EQUAL 0)
+      message(FATAL_ERROR "imce_list_files: git ls-files failed (${_rc}): ${_error}")
     endif()
   else()
     # One find(1) traversal lists the files: build/, out/ and .git/ are
@@ -141,7 +146,7 @@ g=$1; r=$2; shift 2
     endforeach()
     set(_script [=[
 f=$1; r=$2; shift 2
-"$f" "$r" "$@" | keep "$r"
+keep "$f" "$r" "$@"
 ]=])
     execute_process(
       COMMAND "${_sh}" -c "${_keep}${_script}" imce-list "${_find}" "${root}"
@@ -150,23 +155,24 @@ f=$1; r=$2; shift 2
       OUTPUT_VARIABLE _listing
       ERROR_VARIABLE _error
     )
-    # A failure anywhere in the pipe shows on standard error.
-    if(NOT _rc EQUAL 0 OR NOT _error STREQUAL "")
-      message(FATAL_ERROR "imce_list_files: find failed: ${_error}")
+    if(NOT _rc EQUAL 0)
+      message(FATAL_ERROR "imce_list_files: find failed (${_rc}): ${_error}")
     endif()
   endif()
 
   # Names a CMake list cannot hold, or that a check could misread, fail the
   # check instead of being dropped or split: [, ], ;, backslash, quote, tab,
-  # CR and newline (\001 here).
+  # CR (\002 here) and newline (\001 here).
   string(ASCII 1 _newline_mark)
-  if(_listing MATCHES "[][;\\\\\"\t\r${_newline_mark}]")
+  string(ASCII 2 _cr_mark)
+  if(_listing MATCHES "[][;\\\\\"\t\r${_newline_mark}${_cr_mark}]")
     # Each name is shown with the root, for the message only.
     string(REGEX REPLACE "([][+.*?()^$|\\\\])" "\\\\\\1" _root_re "${root}")
     string(REPLACE "\n" "\n${root}/" _shown "\n${_listing}")
-    string(REGEX MATCHALL "${_root_re}/[^\n]*[][;\\\\\"\t\r${_newline_mark}][^\n]*"
+    string(REGEX MATCHALL "${_root_re}/[^\n]*[][;\\\\\"\t\r${_newline_mark}${_cr_mark}][^\n]*"
            _unsafe "${_shown}")
     string(REPLACE "${_newline_mark}" "\\n" _unsafe "${_unsafe}")
+    string(REPLACE "${_cr_mark}" "\\r" _unsafe "${_unsafe}")
     message(FATAL_ERROR "imce_list_files: unsupported file names under "
                         "${root}:\n${_unsafe}")
   endif()

@@ -30,6 +30,10 @@
 #   CASE=dash:      the root is a directory named "-", given as "-" with
 #                   OLDPWD naming another tree that holds an unlicensed file
 #   CASE=trailing_newline: as trailing_space, with a newline
+#   CASE=cr_name / git_cr_name: an unlicensed file whose name ends
+#                   in a carriage return must fail, outside Git and in Git
+#   CASE=silent_find / git_silent: the listing tool fails without a word
+#                   (find(1), or git ls-files, replaced): the check fails
 #   CASE=cdpath:    the root given relative, with CDPATH=. set
 #   CASE=trailing_space: the tree is "<DIR> " (its name ends in a space),
 #                   reached through the link "<DIR>-link", beside a sibling
@@ -85,6 +89,14 @@ elseif(CASE MATCHES "^git_")
     if(CASE STREQUAL "git_quoted_index_only")
       file(REMOVE "${DIR}/docs/notes\"1.md")
     endif()
+  elseif(CASE STREQUAL "git_cr_name")
+    file(WRITE "${DIR}/bad.cc\r" "int unlicensed;\n")
+    execute_process(COMMAND ${_git} add -A)
+  elseif(CASE STREQUAL "git_silent")
+    # Git answers every command but ls-files, which fails without a word.
+    file(WRITE "${DIR}-git.sh" "#!/bin/sh\nfor a; do [ \"$a\" = ls-files ] && exit 1; done\nexec '${GIT_EXECUTABLE}' \"$@\"\n")
+    file(CHMOD "${DIR}-git.sh" PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE)
+    set(_check_args "-DGIT_EXECUTABLE=${DIR}-git.sh")
   elseif(CASE STREQUAL "git_dir_replaced")
     file(WRITE "${DIR}/docs/notes[1].md" "notes\n")
     execute_process(COMMAND ${_git} add -A)
@@ -96,6 +108,12 @@ elseif(CASE MATCHES "^(cdpath|dash|trailing_space|trailing_newline)$")
   if(CASE MATCHES "^trailing_")
     file(REMOVE_RECURSE "${_sibling}")
     file(WRITE "${_sibling}/bad.cc" "int unlicensed;\n")
+  endif()
+elseif(CASE STREQUAL "cr_name" OR CASE STREQUAL "silent_find")
+  if(CASE STREQUAL "cr_name")
+    file(WRITE "${DIR}/bad.cc\r" "int unlicensed;\n")
+  else()
+    set(_check_args "-D_find=${CMAKE_CURRENT_LIST_DIR}/false.sh")
   endif()
 elseif(CASE MATCHES "^build_file")
   file(WRITE "${DIR}/build" "#!/bin/sh\necho unlicensed\n")
@@ -174,7 +192,7 @@ if(NOT DEFINED _workdir)
 endif()
 execute_process(
   WORKING_DIRECTORY "${_workdir}"
-  COMMAND "${CMAKE_COMMAND}" "-DROOT=${_root}" -P "${CHECK}"
+  COMMAND "${CMAKE_COMMAND}" "-DROOT=${_root}" ${_check_args} -P "${CHECK}"
   RESULT_VARIABLE _rc
   OUTPUT_VARIABLE _output
   ERROR_VARIABLE _output
