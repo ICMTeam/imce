@@ -437,7 +437,7 @@ foreach(_case IN ITEMS cr_name git_cr_name)
 endforeach()
 foreach(_case IN ITEMS silent_find git_silent)
   imce_add_expect_test(NAME "imce.build.spdx.${_case}_fails"
-    EXPECT fail REGEX "imce_list_files: (find|git ls-files) failed \\(2\\)"
+    EXPECT fail REGEX "imce_list_files: (find|git ls-files) failed \\(exit statuses 1.0.0\\)"
     COMMAND
     ${CMAKE_COMMAND} "-DDIR=${CMAKE_CURRENT_BINARY_DIR}/unsafe-${_case}"
     "-DCASE=${_case}" "-DCHECK=${_imce_check_dir}/ImceCheckSpdx.cmake"
@@ -474,6 +474,20 @@ foreach(_case IN ITEMS unreadable git_unreadable)
     "-DCASE=${_case}" "-DCHECK=${_imce_check_dir}/ImceCheckSpdx.cmake"
     -P "${CMAKE_CURRENT_SOURCE_DIR}/ImceUnsafeNameTree.cmake")
 endforeach()
+# Git warning that it could not read a directory fails the check, and a
+# TMPDIR inside the tree changes nothing.
+imce_add_expect_test(NAME "imce.build.spdx.git_unreadable_dir_fails"
+  EXPECT fail REGEX "git ls-files failed"
+  COMMAND
+  ${CMAKE_COMMAND} "-DDIR=${CMAKE_CURRENT_BINARY_DIR}/unsafe-git_unreadable_dir"
+  "-DCASE=git_unreadable_dir" "-DCHECK=${_imce_check_dir}/ImceCheckSpdx.cmake"
+  -P "${CMAKE_CURRENT_SOURCE_DIR}/ImceUnsafeNameTree.cmake")
+imce_add_expect_test(NAME "imce.build.spdx.tmpdir_in_tree"
+  EXPECT pass REGEX "2 files have their SPDX line"
+  COMMAND
+  ${CMAKE_COMMAND} "-DDIR=${CMAKE_CURRENT_BINARY_DIR}/unsafe-tmpdir_in_tree"
+  "-DCASE=tmpdir_in_tree" "-DCHECK=${_imce_check_dir}/ImceCheckSpdx.cmake"
+  -P "${CMAKE_CURRENT_SOURCE_DIR}/ImceUnsafeNameTree.cmake")
 imce_add_expect_test(NAME "imce.build.spdx.git_quoted_fails"
   EXPECT fail REGEX "unsupported file names under.*docs/notes.1\\.md"
   COMMAND

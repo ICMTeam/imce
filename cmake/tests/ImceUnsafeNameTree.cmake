@@ -28,6 +28,9 @@
 #                   directory: must still fail on build/tool.sh
 #   CASE=git_bracket_root: in Git, a root whose name holds "[" (DIR ends
 #                   in "[") with an unlicensed file: refused
+#   CASE=git_unreadable_dir: in Git, an untracked unlicensed file in a
+#                   directory Git cannot read: the check fails
+#   CASE=tmpdir_in_tree: TMPDIR inside the tree does not change the outcome
 #   CASE=git_unreadable / unreadable: an unlicensed .cc with mode 000 must
 #                   fail the check, in Git and outside it
 #   CASE=git_quoted_index_only: in Git, an index entry docs/notes"1.md
@@ -54,9 +57,6 @@
 
 cmake_minimum_required(VERSION 3.25)
 
-if(CASE STREQUAL "git_bracket_root")
-  set(DIR "${DIR}[")
-endif()
 if(CASE STREQUAL "trailing_space" OR CASE STREQUAL "trailing_newline")
   # cmake -D drops a trailing space, so it is added here: the tree is
   # "<DIR> " (or "<DIR>\n") and its sibling "<DIR>" holds the unlicensed
@@ -75,6 +75,10 @@ elseif(CASE STREQUAL "dash")
   set(_dash_parent "${DIR}")
   set(DIR "${DIR}/-")
 endif()
+# A directory a previous run left unreadable is opened up first.
+if(IS_DIRECTORY "${DIR}")
+  execute_process(COMMAND chmod -R u+rwx "${DIR}")
+endif()
 file(REMOVE_RECURSE "${DIR}")
 file(WRITE "${DIR}/good.cc" "// SPDX-License-Identifier: Apache-2.0\n")
 file(WRITE "${DIR}/good.m" "% SPDX-License-Identifier: Apache-2.0\n")
@@ -86,21 +90,28 @@ elseif(CASE STREQUAL "bracket")
   file(WRITE "${DIR}/bad[1].cc" "int unlicensed;\n")
 elseif(CASE MATCHES "^git_")
   find_package(Git REQUIRED)
-  set(_git "${GIT_EXECUTABLE}" -C "${DIR}" -c user.name=t -c user.email=t@t)
-  execute_process(COMMAND ${_git} init -q)
+  # Every Git setup command must succeed, so a case is what it claims.
+  function(_git_run)
+    execute_process(COMMAND "${GIT_EXECUTABLE}" -C "${DIR}" ${ARGN}
+                    RESULT_VARIABLE _git_rc ERROR_VARIABLE _git_error)
+    if(NOT _git_rc EQUAL 0)
+      message(FATAL_ERROR "ImceUnsafeNameTree: git ${ARGN}: ${_git_error}")
+    endif()
+  endfunction()
+  _git_run(init -q)
   file(MAKE_DIRECTORY "${DIR}/docs")
   if(CASE MATCHES "^git_dotdot_build")
     file(WRITE "${DIR}/build/tool.sh" "#!/bin/sh\necho unlicensed\n")
-    execute_process(COMMAND ${_git} add -f build/tool.sh)
+    _git_run(add -f build/tool.sh)
   elseif(CASE MATCHES "^git_quoted")
     file(WRITE "${DIR}/docs/notes\"1.md" "notes\n")
-    execute_process(COMMAND ${_git} add -A)
+    _git_run(add -A)
     if(CASE STREQUAL "git_quoted_index_only")
       file(REMOVE "${DIR}/docs/notes\"1.md")
     endif()
   elseif(CASE STREQUAL "git_cr_name")
     file(WRITE "${DIR}/bad.cc\r" "int unlicensed;\n")
-    execute_process(COMMAND ${_git} add -A)
+    _git_run(add -A)
   elseif(CASE STREQUAL "git_silent")
     # Git answers every command but ls-files, which fails without a word.
     file(WRITE "${DIR}-git.sh" "#!/bin/sh\nfor a; do [ \"$a\" = ls-files ] && exit 1; done\nexec '${GIT_EXECUTABLE}' \"$@\"\n")
@@ -109,23 +120,39 @@ elseif(CASE MATCHES "^git_")
   elseif(CASE STREQUAL "git_bracket_root")
     file(WRITE "${DIR}/bad.cc" "int unlicensed;\n")
     file(WRITE "${DIR}/z.txt" "z\n")
-    execute_process(COMMAND ${_git} add -A)
+    _git_run(add -A)
   elseif(CASE STREQUAL "git_unreadable")
     file(WRITE "${DIR}/bad.cc" "int unlicensed;\n")
-    execute_process(COMMAND ${_git} add -A)
+    _git_run(add -A)
     execute_process(COMMAND chmod 000 "${DIR}/bad.cc")
+  elseif(CASE STREQUAL "git_unreadable_dir")
+    # An untracked file in a directory Git cannot read: Git warns and
+    # lists nothing there.
+    file(WRITE "${DIR}/sub/bad.cc" "int unlicensed;\n")
   elseif(CASE STREQUAL "git_dir_replaced")
     file(WRITE "${DIR}/docs/notes[1].md" "notes\n")
-    execute_process(COMMAND ${_git} add -A)
+    _git_run(add -A)
     file(REMOVE "${DIR}/docs/notes[1].md")
     file(MAKE_DIRECTORY "${DIR}/docs/notes[1].md")
   endif()
-  execute_process(COMMAND ${_git} add good.cc good.m)
+  _git_run(add good.cc good.m)
+  if(CASE STREQUAL "git_unreadable_dir")
+    execute_process(COMMAND chmod 000 "${DIR}/sub")
+  elseif(CASE STREQUAL "git_bracket_root")
+    # The checkout is made under a plain name, then given one with "[".
+    file(REMOVE_RECURSE "${DIR}[")
+    file(RENAME "${DIR}" "${DIR}[")
+    set(DIR "${DIR}[")
+  endif()
 elseif(CASE MATCHES "^(cdpath|dash|trailing_space|trailing_newline)$")
   if(CASE MATCHES "^trailing_")
     file(REMOVE_RECURSE "${_sibling}")
     file(WRITE "${_sibling}/bad.cc" "int unlicensed;\n")
   endif()
+elseif(CASE STREQUAL "tmpdir_in_tree")
+  # TMPDIR inside the tree: the listing makes no temporary files there.
+  file(MAKE_DIRECTORY "${DIR}/tmp")
+  set(ENV{TMPDIR} "${DIR}/tmp")
 elseif(CASE STREQUAL "unreadable")
   file(WRITE "${DIR}/bad.cc" "int unlicensed;\n")
   execute_process(COMMAND chmod 000 "${DIR}/bad.cc")

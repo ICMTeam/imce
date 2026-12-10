@@ -110,51 +110,44 @@ function(imce_list_files root out)
   # Both modes list NUL-separated names (no quoting), keep only those that
   # are files or symbolic links on disk (an index entry whose path is gone
   # or is now a directory is not checked: a result binds the work tree, not
-  # the index), and turn them into lines in the same pipe, so the names
-  # examined are the names read. A newline in a name becomes \001 and a
-  # carriage return \002 (CMake would fold a CR before a line end), both
-  # refused below with the other names a CMake list cannot hold. Each stage
-  # writes a file and its exit status is checked, so a producer that fails
-  # silently fails the check instead of listing nothing.
+  # the index), and turn them into lines, in one pipe of three commands
+  # whose exit statuses are each checked; anything a stage writes to
+  # standard error (a directory it could not read, a failed write) fails
+  # the check too. No temporary file is made. A newline in a name becomes
+  # \001 and a carriage return \002 (CMake would fold a CR before a line
+  # end), both refused below with the other names a list cannot hold.
   find_program(_sh NAMES sh REQUIRED)
+  find_program(_xargs NAMES xargs REQUIRED)
+  find_program(_tr NAMES tr REQUIRED)
   set(_keep [=[
-keep() {
-  t=$(mktemp -d) || exit 2
-  trap 'rm -rf "$t"' EXIT
-  "$@" > "$t/listed" || exit 2
-  xargs -0 sh -c '
-    r=$1; shift
-    for f; do
-      if [ -L "$r/$f" ] || [ -f "$r/$f" ]; then
-        printf "%s\0" "$f" || exit 255
-      fi
-    done' imce-keep "$r" < "$t/listed" > "$t/kept" || exit 2
-  tr '\000\n\r' '\n\001\002' < "$t/kept" || exit 2
-}
+r=$1; shift
+for f; do
+  if [ -L "$r/$f" ] || [ -f "$r/$f" ]; then
+    printf '%s\0' "$f" || exit 255
+  fi
+done
 ]=])
   if(_in_git)
     set(_pathspecs ${ARGN})
     foreach(_bookkeeping IN LISTS IMCE_CHECK_BOOKKEEPING)
       list(APPEND _pathspecs ":(exclude,top,literal)${_bookkeeping}")
     endforeach()
-    # The pathspec magic needs Git's default pathspec semantics, which the
-    # environment can change (GIT_LITERAL_PATHSPECS and the like).
-    set(_script [=[
-unset GIT_LITERAL_PATHSPECS GIT_GLOB_PATHSPECS GIT_NOGLOB_PATHSPECS \
-      GIT_ICASE_PATHSPECS
-g=$1; r=$2; shift 2
-keep "$g" -C "$r" ls-files -z --cached --others --exclude-standard -- "$@"
-]=])
-    execute_process(
-      COMMAND "${_sh}" -c "${_keep}${_script}" imce-list
-              "${GIT_EXECUTABLE}" "${root}" ${_pathspecs}
-      RESULT_VARIABLE _rc
-      OUTPUT_VARIABLE _listing
-      ERROR_VARIABLE _error
-    )
-    if(NOT _rc EQUAL 0)
-      message(FATAL_ERROR "imce_list_files: git ls-files failed (${_rc}): ${_error}")
-    endif()
+    # The pathspec magic needs Git's default pathspec semantics, and its
+    # standard error must hold only problems: variables that change either
+    # are cleared.
+    foreach(_variable IN ITEMS GIT_LITERAL_PATHSPECS GIT_GLOB_PATHSPECS
+                               GIT_NOGLOB_PATHSPECS GIT_ICASE_PATHSPECS
+                               GIT_TRACE GIT_TRACE2 GIT_TRACE2_EVENT
+                               GIT_TRACE2_PERF GIT_TRACE_PACKET
+                               GIT_TRACE_PERFORMANCE GIT_TRACE_SETUP
+                               GIT_TRACE_SHALLOW GIT_TRACE_CURL
+                               GIT_TRACE_PACK_ACCESS GIT_TRACE_FSMONITOR
+                               GIT_REDIRECT_STDERR)
+      unset(ENV{${_variable}})
+    endforeach()
+    set(_what "git ls-files")
+    set(_producer "${GIT_EXECUTABLE}" -C "${root}" ls-files -z --cached
+                  --others --exclude-standard -- ${_pathspecs})
   else()
     # One find(1) traversal lists the files: build/, out/ and .git/ are
     # pruned as directories only (a regular file of that name is checked),
@@ -169,20 +162,21 @@ keep "$g" -C "$r" ls-files -z --cached --others --exclude-standard -- "$@"
       string(REGEX REPLACE "/$" "" _bookkeeping "${_bookkeeping}")
       list(APPEND _prune -o -path "${_root_glob}/${_bookkeeping}")
     endforeach()
-    set(_script [=[
-f=$1; r=$2; shift 2
-keep "$f" "$r" "$@"
-]=])
-    execute_process(
-      COMMAND "${_sh}" -c "${_keep}${_script}" imce-list "${_find}" "${root}"
-              ( ${_prune} ) -prune -o ( -type f -o -type l ) -printf "%P\\0"
-      RESULT_VARIABLE _rc
-      OUTPUT_VARIABLE _listing
-      ERROR_VARIABLE _error
-    )
-    if(NOT _rc EQUAL 0)
-      message(FATAL_ERROR "imce_list_files: find failed (${_rc}): ${_error}")
-    endif()
+    set(_what "find")
+    set(_producer "${_find}" "${root}" ( ${_prune} ) -prune
+                  -o ( -type f -o -type l ) -printf "%P\\0")
+  endif()
+  execute_process(
+    COMMAND ${_producer}
+    COMMAND "${_xargs}" -0 "${_sh}" -c "${_keep}" imce-keep "${root}"
+    COMMAND "${_tr}" "\\000\\n\\r" "\\n\\001\\002"
+    RESULTS_VARIABLE _rcs
+    OUTPUT_VARIABLE _listing
+    ERROR_VARIABLE _error
+  )
+  if(NOT _rcs STREQUAL "0;0;0" OR NOT _error STREQUAL "")
+    message(FATAL_ERROR "imce_list_files: ${_what} failed (exit statuses "
+                        "${_rcs}): ${_error}")
   endif()
 
   # Names a CMake list cannot hold, or that a check could misread, fail the
