@@ -202,8 +202,8 @@ def cmd_review(args: argparse.Namespace) -> int:
     state = _state(args)
     if args.id not in state.contexts:
         raise StateError(f"unknown context {args.id}")
-    out = Path(args.out) if args.out else (
-        state.root / "research/evidence/files" / args.id / f"review-{ops.git_head(state.root)[:7]}.md")
+    out = Path(args.out) if args.out else review.free_report_path(
+        state.root / "research/evidence/files" / args.id, f"review-{ops.git_head(state.root)[:7]}")
     prompt = Path(args.prompt_file).read_text(encoding="utf-8")
     verdict, seconds = review.run_review(state.root, prompt, out.resolve(), effort=args.effort)
     print(f"{verdict} in {seconds}s -> {out}")
@@ -284,8 +284,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("id")
     p.add_argument("--prompt-file", required=True, help="the review prompt")
     p.add_argument("--effort", default="high", help="Codex reasoning effort")
-    p.add_argument("--out", help="report path (default "
-                                 "research/evidence/files/<CTX>/review-<short HEAD>.md)")
+    p.add_argument("--out", help="report path, which must not exist (default: a free "
+                                 "research/evidence/files/<CTX>/review-<short HEAD>[-N].md)")
     p.set_defaults(func=cmd_review)
     p = sub.add_parser("log", help="append a lifecycle event")
     p.add_argument("event")

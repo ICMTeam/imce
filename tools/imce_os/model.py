@@ -841,6 +841,12 @@ def _validate_claims_and_evidence(state: State, problems: list[str]) -> None:
                 isinstance(k, str) and isinstance(v, str) and SHA256.fullmatch(v)
                 for k, v in hashes.items())):
             problems.append(f"{where}: input_hashes must map paths to SHA-256 digests")
+        for rel in claim.get("inputs", []) or []:
+            if isinstance(rel, str) and _bookkeeping(norm_path(rel)):
+                # Bookkeeping is not content a result tests; another claim is
+                # a dependency (depends_on), bound by its seal.
+                problems.append(f"{where}: input {rel} is bookkeeping; use depends_on "
+                                "for another claim")
         for dep in claim.get("depends_on", []) or []:
             if dep not in state.claims:
                 problems.append(f"{where}: unknown dependency {dep}")

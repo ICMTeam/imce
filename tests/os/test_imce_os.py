@@ -2160,6 +2160,27 @@ class RoundThirtyNineTests(FixtureCase):
         self.assertFalse(model._bookkeeping("research/evidence/.gitattributes"))
         self.assertTrue(model._bookkeeping("research/evidence/EVD-X.yaml"))
 
+    def test_a_claim_edited_during_a_run_changes_the_begin_digest(self) -> None:
+        # Claims are not hashed as tested content, so `run begin` binds every
+        # claim specification: a result is recorded against the claims as
+        # they were when it ran.
+        self.fx.deliver("CTX-CORE", "core", "double", "claude", "codex")
+        begin = ops.inputs_digest(self.fx.state(), ["core", "research"])
+        path = self.fx.root / "research/claims/CLM-CORE.yaml"
+        data = yaml.safe_load(path.read_text())
+        data["statement"] = f"{data['statement']} Strengthened after the run began."
+        path.write_text(yaml.safe_dump(data))
+        self.assertNotEqual(ops.inputs_digest(self.fx.state(), ["core", "research"]), begin)
+
+    def test_a_claim_cannot_declare_bookkeeping_as_input(self) -> None:
+        self.fx.deliver("CTX-CORE", "core", "double", "claude", "codex")
+        path = self.fx.root / "research/claims/CLM-CORE.yaml"
+        data = yaml.safe_load(path.read_text())
+        data["inputs"] = list(data.get("inputs") or []) + ["research/claims/CLM-OTHER.yaml"]
+        path.write_text(yaml.safe_dump(data))
+        self.assertTrue(any("is bookkeeping; use depends_on" in p
+                            for p in validate(self.fx.state())))
+
     def test_another_nodes_claim_does_not_outdate_a_result(self) -> None:
         # A whole-directory result (research) is not outdated when a later
         # node adds or rewords its claim: claims are bound by their specs.
