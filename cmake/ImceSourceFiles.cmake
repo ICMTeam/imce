@@ -60,9 +60,13 @@ function(imce_list_files root out)
     # before any name is examined: only files on disk are checked (a result
     # binds the work tree, not the index). sh(1) and grep(1) filter the
     # listing line by line, before it becomes a CMake list.
+    # The pathspec magic above needs Git's default pathspec semantics, which
+    # the environment can change (GIT_LITERAL_PATHSPECS and the like).
     find_program(_sh NAMES sh REQUIRED)
     execute_process(
       COMMAND "${_sh}" -c [=[
+unset GIT_LITERAL_PATHSPECS GIT_GLOB_PATHSPECS GIT_NOGLOB_PATHSPECS \
+      GIT_ICASE_PATHSPECS
 g=$1; r=$2; shift 2
 d=$("$g" -c core.quotePath=false -C "$r" ls-files --deleted) || exit 2
 l=$("$g" -c core.quotePath=false -C "$r" ls-files --cached --others \
@@ -83,14 +87,29 @@ EOF
     # A CMake list cannot hold a name with ";" (it is split, possibly into
     # names that exist), so such names are found with find(1) first.
     find_program(_find NAMES find REQUIRED)
-    # Resolve the root once (a symbolic link, a trailing "/"), so find(1)
-    # descends into it and the pruned paths match what it prints.
-    file(REAL_PATH "${root}" _root_real)
+    # Resolve the physical root once (a symbolic link, a trailing "/", a
+    # ".." after a link, resolved as the file system does, not lexically),
+    # so find(1) descends into it, the pruned paths match what it prints and
+    # the files listed are the ones read.
+    find_program(_sh NAMES sh REQUIRED)
+    execute_process(
+      COMMAND "${_sh}" -c [=[cd -P -- "$1" && pwd -P]=] imce-root "${root}"
+      RESULT_VARIABLE _rc
+      OUTPUT_VARIABLE _root_real
+      ERROR_VARIABLE _error
+      OUTPUT_STRIP_TRAILING_WHITESPACE
+    )
+    if(NOT _rc EQUAL 0 OR NOT IS_DIRECTORY "${_root_real}")
+      message(FATAL_ERROR "imce_list_files: cannot resolve ${root}: ${_error}")
+    endif()
+    set(root "${_root_real}")
     # find(1) -path takes a glob: escape the root's glob characters so the
     # pruned paths are taken literally.
     string(REGEX REPLACE "([][*?\\\\])" "\\\\\\1" _root_glob "${_root_real}")
-    set(_prune -path "${_root_glob}/build" -o -path "${_root_glob}/out"
-               -o -path "${_root_glob}/.git")
+    # build/, out/ and .git/ are pruned as directories only: a regular file
+    # of that name is still checked.
+    set(_prune -type d ( -path "${_root_glob}/build" -o -path "${_root_glob}/out"
+               -o -path "${_root_glob}/.git" ))
     foreach(_bookkeeping IN LISTS IMCE_CHECK_BOOKKEEPING)
       string(REGEX REPLACE "/$" "" _bookkeeping "${_bookkeeping}")
       list(APPEND _prune -o -path "${_root_glob}/${_bookkeeping}")

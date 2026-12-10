@@ -375,7 +375,7 @@ imce_add_expect_test(NAME "imce.build.spdx.without_git.bracket"
 # still prunes the bookkeeping and still checks every other file; a name only
 # in the Git index (gone from the work tree) is not examined.
 foreach(_case IN ITEMS bookkeeping_slash bookkeeping_linked
-                       bookkeeping_git_index_only)
+                       bookkeeping_dotdot bookkeeping_git_index_only)
   imce_add_expect_test(NAME "imce.build.spdx.${_case}"
     EXPECT pass REGEX "2 files have their SPDX line"
     COMMAND
@@ -384,9 +384,22 @@ foreach(_case IN ITEMS bookkeeping_slash bookkeeping_linked
     -P "${CMAKE_CURRENT_SOURCE_DIR}/ImceUnsafeNameTree.cmake")
 endforeach()
 foreach(_case IN ITEMS bookkeeping_slash_unlicensed
-                       bookkeeping_linked_unlicensed)
+                       bookkeeping_linked_unlicensed
+                       bookkeeping_dotdot_unlicensed
+                       bookkeeping_git_literal_unlicensed)
   imce_add_expect_test(NAME "imce.build.spdx.${_case}_fails"
     EXPECT fail REGEX "research/evidence_tool\\.cc"
+    COMMAND
+    ${CMAKE_COMMAND} "-DDIR=${CMAKE_CURRENT_BINARY_DIR}/unsafe-${_case}"
+    "-DCASE=${_case}" "-DCHECK=${_imce_check_dir}/ImceCheckSpdx.cmake"
+    -P "${CMAKE_CURRENT_SOURCE_DIR}/ImceUnsafeNameTree.cmake")
+endforeach()
+# Only the build/, out/ and .git/ directories are left out: an unlicensed
+# script that is a regular file named "build" or "out" fails, outside Git
+# and in a Git work tree.
+foreach(_case IN ITEMS build_file build_file_git)
+  imce_add_expect_test(NAME "imce.build.spdx.${_case}_fails"
+    EXPECT fail REGEX "unsafe-${_case}/build[\r\n]"
     COMMAND
     ${CMAKE_COMMAND} "-DDIR=${CMAKE_CURRENT_BINARY_DIR}/unsafe-${_case}"
     "-DCASE=${_case}" "-DCHECK=${_imce_check_dir}/ImceCheckSpdx.cmake"
