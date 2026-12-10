@@ -495,3 +495,9 @@
 {"commit": "26ce0129ad4845ed5488b36c1e58bd145c8aac0b", "context": "CTX-BUILD", "event": "claim:seal", "note": "CLM-BUILD-LAYERS", "time": "2026-12-10T06:34:44+00:00"}
 {"commit": "26ce0129ad4845ed5488b36c1e58bd145c8aac0b", "context": "CTX-BUILD", "event": "claim:seal", "note": "CLM-BUILD-CHECKS", "time": "2026-12-10T06:34:46+00:00"}
 {"commit": "26ce0129ad4845ed5488b36c1e58bd145c8aac0b", "context": "CTX-BUILD", "event": "claim:seal", "note": "CLM-BUILD-NOTICE", "time": "2026-12-10T06:34:56+00:00"}
+{"commit": "182d8406673f83c78c50e1d307b20ed39896b3a5", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-REVIEW-42 review by claude-reviewer", "time": "2026-12-10T06:38:36+00:00"}
+{"commit": "182d8406673f83c78c50e1d307b20ed39896b3a5", "context": "CTX-BUILD", "event": "claim:seal", "note": "CLM-BUILD-PRESETS", "time": "2026-12-10T06:38:44+00:00"}
+{"commit": "182d8406673f83c78c50e1d307b20ed39896b3a5", "context": "CTX-BUILD", "event": "claim:seal", "note": "CLM-BUILD-LAYERS", "time": "2026-12-10T06:38:45+00:00"}
+{"commit": "182d8406673f83c78c50e1d307b20ed39896b3a5", "context": "CTX-BUILD", "event": "claim:seal", "note": "CLM-BUILD-CHECKS", "time": "2026-12-10T06:38:47+00:00"}
+{"commit": "182d8406673f83c78c50e1d307b20ed39896b3a5", "context": "CTX-BUILD", "event": "claim:seal", "note": "CLM-BUILD-NOTICE", "time": "2026-12-10T06:38:48+00:00"}
+{"commit": "182d8406673f83c78c50e1d307b20ed39896b3a5", "context": "CTX-BUILD", "event": "glue", "manifest_hash": "bf29713e74a853d33c93a65b984f598660d9704aeac296a52702d41f5543c286", "time": "2026-12-10T06:38:51+00:00"}
