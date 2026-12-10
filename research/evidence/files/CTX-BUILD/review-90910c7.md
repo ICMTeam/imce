@@ -1,0 +1,17 @@
+SUBJECT: 64bf01a83450b9a98fba396f879013134ecc518cdc72e68e5581cd9ae0b986c0
+
+Reviewer: codex (codex exec --sandbox read-only, given AGENTS.md and the brief; it wrote none of the node). Local paths are shortened to <repo>.
+
+**A3 requires return.** In `580d736..90910c7`, the three-stage pipeline checks every exit status and rejects stderr. Two defects can still change which files reach that pipeline.
+
+1. **A source root ending in a space can select its sibling.** I invoked SPDX directly on the existing `unsafe-trailing_space ` directory, which contains two licensed files. CMake stripped the final space from `-DROOT`, and SPDX reported the sibling’s `bad.cc`. Through the fixture’s symlink, the same check passed on the two intended files. The production CTest commands pass `PROJECT_SOURCE_DIR` directly through `-DROOT`. Preserve or reject the literal root at that entry point and test it directly. [CTest invocation](<repo>/cmake/tests/CMakeLists.txt:31) · [Trailing-space fixture](<repo>/cmake/tests/ImceUnsafeNameTree.cmake:213)
+
+2. **Unreadable `.git` metadata can select archive mode.** I verified that CMake 4.4.4 returns false for `EXISTS` on an unreadable directory while `IS_DIRECTORY` returns true. When Git discovery fails on a mode-`000` `.git` directory, the fallback guard therefore permits archive mode. Its `find` command prunes `.git/` and `build/`, so a tracked, unlicensed `build/tool.sh` can escape SPDX. Detect the metadata entry independently of readability and cover this case with the tracked-script fixture. [Fallback guard](<repo>/cmake/ImceSourceFiles.cmake:104) · [Archive pruning](<repo>/cmake/ImceSourceFiles.cmake:159)
+
+**Two fixture setup failures can also go unnoticed.** `build_file_git` ignores the exit status of `git init`, and archive mode produces the same expected `build` diagnostic. The unreadable-file fixtures ignore the exit status of `chmod` and match only `bad.cc`. I reran SPDX after permissions were restored and obtained that same matching filename in both modes. Check setup and restoration explicitly, and require the read-failure diagnostic for the unreadable-file cases. [Git setup](<repo>/cmake/tests/ImceUnsafeNameTree.cmake:170) · [Permission setup](<repo>/cmake/tests/ImceUnsafeNameTree.cmake:127) · [Test expectation](<repo>/cmake/tests/CMakeLists.txt:471)
+
+**A1, A2, and A4 hold on the reviewed evidence.** All four round 71 GCC 15 and Clang 21 builds passed 148 tests, retaining all 113 baseline tests. Both CMake 3.25.2 runs passed 78 layering checks. All eight CI jobs succeeded at `5e6f708`. I matched all 11 vendored files byte for byte to the upstream distribution at `8a7dcba` and verified the attribution. [CI record](<repo>/research/evidence/files/CTX-BUILD/actions-41.json) · [NOTICE](<repo>/NOTICE:25)
+
+All ten cited non-review records matched their source hashes, 24 path bindings, claim specifications, and CTX-OS manifest. The round 71 and 72 reruns resolve the recorded failures under their original commands and configurations. The stated root and `.claude` coverage limits are accurate. The committed diff stayed within CTX-BUILD’s outputs and records and preserved the layer and engine invariants. I modified no files.
+
+VERDICT: return
