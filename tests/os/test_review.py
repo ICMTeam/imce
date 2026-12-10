@@ -26,6 +26,7 @@ if mode == "silent":
 session = Path(os.environ["FAKE_SESSIONS"]) / "2026/12/11/rollout-x.jsonl"
 session.parent.mkdir(parents=True, exist_ok=True)
 session.write_text("{}\\n")
+sys.stderr.write("progress\\n" * 50000)  # more than a pipe holds
 if mode == "stalls":
     time.sleep(60)
 out = Path(sys.argv[sys.argv.index("-o") + 1])

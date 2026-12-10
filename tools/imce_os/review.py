@@ -43,21 +43,24 @@ def run_review(root: Path, prompt: str, out: Path, effort: str = "high",
     that produced the report written to ``out``."""
     for attempt in range(watchdog.retries + 1):
         with tempfile.TemporaryDirectory() as tmp:
-            report = Path(tmp) / "report.md"
+            report, log = Path(tmp) / "report.md", Path(tmp) / "codex.log"
             known = set(sessions.rglob("rollout-*.jsonl")) if sessions.is_dir() else set()
             started = time.monotonic()
-            proc = subprocess.Popen(
-                [codex, "exec", "--sandbox", "read-only", "-C", str(root),
-                 "-c", f'model_reasoning_effort="{effort}"', "-o", str(report), prompt],
-                stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-                stderr=subprocess.PIPE, text=True, start_new_session=True)
-            stalled = _watch(proc, sessions, known, started, watchdog)
+            # Codex reports progress on standard error: it goes to a file, since
+            # an unread pipe fills and blocks codex once its work is done.
+            with log.open("w", encoding="utf-8") as stream:
+                proc = subprocess.Popen(
+                    [codex, "exec", "--sandbox", "read-only", "-C", str(root),
+                     "-c", f'model_reasoning_effort="{effort}"', "-o", str(report), prompt],
+                    stdin=subprocess.DEVNULL, stdout=stream, stderr=subprocess.STDOUT,
+                    start_new_session=True)
+                stalled = _watch(proc, sessions, known, started, watchdog)
             seconds = round(time.monotonic() - started)
             if stalled:
                 _stop(proc)
                 problem = stalled
             elif proc.returncode != 0 or not report.is_file():
-                problem = f"codex exited {proc.returncode}: {_tail(proc)}"
+                problem = f"codex exited {proc.returncode}: {_tail(log)}"
             else:
                 text = report.read_text(encoding="utf-8")
                 problem = _report_problem(text)
@@ -106,9 +109,9 @@ def _stop(proc: subprocess.Popen) -> None:
             continue
 
 
-def _tail(proc: subprocess.Popen) -> str:
-    error = proc.stderr.read() if proc.stderr else ""
-    return " | ".join(error.strip().splitlines()[-3:])
+def _tail(log: Path) -> str:
+    text = log.read_text(encoding="utf-8", errors="replace") if log.is_file() else ""
+    return " | ".join(text.strip().splitlines()[-3:])
 
 
 def _report_problem(text: str) -> str | None:
