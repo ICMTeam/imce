@@ -1746,11 +1746,17 @@ class RoundTwentySixTests(FixtureCase):
                             for p in validate(self.fx.state())))
 
     def test_citing_a_result_does_not_outdate_it(self) -> None:
+        # Claims are bookkeeping: naming them is refused, and a result that
+        # tested their parent directory is not outdated by being cited.
         self.fx.deliver("CTX-CORE", "core", "double", "claude", "codex")
         record = RoundTwentyFourTests.record
-        record(self, "EVD-CORE-CAT-F", "fail", ["core", "research/claims"],
+        with self.assertRaises(StateError):
+            record(self, "EVD-CORE-CAT-X", "fail", ["core", "research/claims"],
+                   "2026-01-01T00:00:00+00:00")
+        (self.fx.root / "research/evidence/files/CTX-CORE/EVD-CORE-CAT-X.json").unlink()
+        record(self, "EVD-CORE-CAT-F", "fail", ["core", "research"],
                "2026-01-01T00:00:01+00:00")
-        record(self, "EVD-CORE-CAT-P", "pass", ["core", "research/claims"],
+        record(self, "EVD-CORE-CAT-P", "pass", ["core", "research"],
                "2026-01-01T00:00:02+00:00")
         path = self.fx.root / "research/claims/CLM-CORE.yaml"
         data = yaml.safe_load(path.read_text())
@@ -2153,6 +2159,18 @@ class RoundThirtyNineTests(FixtureCase):
     def test_the_evidence_attributes_are_content(self) -> None:
         self.assertFalse(model._bookkeeping("research/evidence/.gitattributes"))
         self.assertTrue(model._bookkeeping("research/evidence/EVD-X.yaml"))
+
+    def test_another_nodes_claim_does_not_outdate_a_result(self) -> None:
+        # A whole-directory result (research) is not outdated when a later
+        # node adds or rewords its claim: claims are bound by their specs.
+        self.assertTrue(model._bookkeeping("research/claims/CLM-X.yaml"))
+        before = model.hash_path(self.fx.root, "research")
+        write(self.fx.root, "research/claims/CLM-LATER.yaml",
+              "kind: Claim\nid: CLM-LATER\nstatement: first wording\n")
+        self.assertEqual(model.hash_path(self.fx.root, "research"), before)
+        write(self.fx.root, "research/claims/CLM-LATER.yaml",
+              "kind: Claim\nid: CLM-LATER\nstatement: second wording\n")
+        self.assertEqual(model.hash_path(self.fx.root, "research"), before)
 
 
 class RoundFortyTests(FixtureCase):

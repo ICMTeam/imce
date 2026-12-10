@@ -294,9 +294,9 @@ def add_evidence(state: State, evd_id: str, kind: str, by: str, verdict: str,
     for rel in tested:
         rel = norm_path(rel)
         if gate is None and _bookkeeping(rel):
-            raise StateError(f"{rel} is bookkeeping (lifecycle, evidence, glue, run log or "
-                             "status page), which `validate` checks on every command; a "
-                             "result cannot test it")
+            raise StateError(f"{rel} is bookkeeping (lifecycle, evidence, claims, glue, run "
+                             "log or status page), which `validate` checks on every command; "
+                             "a result cannot test it")
         tested_inputs[rel] = tested_hash(state, ctx_id, rel)  # ABSENT proves a path is gone
         tested_plain[rel] = plain_hash(state, rel)
     data: dict[str, Any] = {

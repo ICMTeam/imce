@@ -60,7 +60,9 @@
 #
 # The fixture judges the check itself: EXPECT=pass|fail and REGEX (and
 # REGEX_ALSO, if given), which the check's output must match. It prints "ImceUnsafeNameTree: as expected"
-# only then; a failed setup or cleanup step always fails it.
+# only then; a failed setup or cleanup step always fails it. Every tree and
+# link a case makes is removed when it ends, so the build tree holds none
+# (imce.build.layering refuses symbolic links in it).
 #
 #   cmake -DDIR=<scratch directory> -DCASE=<case> -DCHECK=<ImceCheckSpdx.cmake>
 #         -DEXPECT=pass|fail -DREGEX=<regex> -P ImceUnsafeNameTree.cmake
@@ -103,6 +105,12 @@ function(_fresh directory)
   file(MAKE_DIRECTORY "${directory}")
 endfunction()
 
+# Everything a case makes is named after DIR (or, for not_git, is the
+# temporary DIR) and is removed at the end. "<DIR>[" is removed on its own:
+# an unbalanced "[" would join the list items after it.
+set(_base "${DIR}")
+set(_made "${DIR}" "${DIR} " "${DIR}\n" "${DIR}-link" "${DIR}-docs-link"
+          "${DIR}-git.sh")
 if(CASE STREQUAL "trailing_space" OR CASE STREQUAL "trailing_newline")
   set(_sibling "${DIR}")
   if(CASE STREQUAL "trailing_space")
@@ -301,11 +309,15 @@ elseif(CASE STREQUAL "unsearchable_parent")
 elseif(CASE STREQUAL "unsearchable_link")
   _run(chmod u+rwx "${DIR}/build/private")
 elseif(CASE STREQUAL "not_git")
-  _run(rm -rf -- "${DIR}")
-  if(EXISTS "${DIR}")
-    message(FATAL_ERROR "ImceUnsafeNameTree: ${DIR} was not removed")
-  endif()
+  list(APPEND _made "${DIR}")
 endif()
+_run(rm -rf -- ${_made})
+_run(rm -rf -- "${_base}[")
+foreach(_path IN LISTS _made ITEMS "${_base}[")
+  if(EXISTS "${_path}" OR IS_SYMLINK "${_path}")
+    message(FATAL_ERROR "ImceUnsafeNameTree: ${_path} was not removed")
+  endif()
+endforeach()
 message("${_output}")
 if(EXPECT STREQUAL "pass" AND NOT _rc EQUAL 0)
   message(FATAL_ERROR "ImceUnsafeNameTree: the check failed (${_rc}), "

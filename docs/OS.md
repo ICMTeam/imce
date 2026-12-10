@@ -107,10 +107,11 @@ in `research/lifecycle/<ID>.yaml`, written by `tools/imce-os context`
 A manifest is content byte for byte, so every comment, line ending and
 mode counts, and gluing changes none of it. Files the tool rewrites as
 work proceeds are bookkeeping, checked by `validate` on every command and
-not content a result tests: the lifecycle files, evidence records,
-glue manifests, the run log, `docs/STATUS.md`, and a claim file's
-`status`, `evidence`, `input_hashes` and seal fields. So neither citing a
-result nor recording it outdates it. A result cannot name bookkeeping
+not content a result tests: the lifecycle files, evidence records, claim
+files, glue manifests, the run log and `docs/STATUS.md`. A claim is bound
+by its own specification instead (every record pins it, and a seal pins
+its inputs), so neither citing a result, recording it, nor another node's
+new or reworded claim outdates a result. A result cannot name bookkeeping
 as tested, and glue and gates refuse while any file under
 `research/evidence/files/` is not pinned by a record (a run's output is
 unpinned only until it is recorded). The whole-tree digest includes the lifecycle files, claim

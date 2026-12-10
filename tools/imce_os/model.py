@@ -98,8 +98,12 @@ CLAIM_BOOKKEEPING = ("status", "evidence", "input_hashes", "sealed_at", "sealed_
 # Evidence (records and the result files they pin by SHA-256) is append-only;
 # `validate` checks every pinned hash, and glue and cover refuse unpinned
 # result files.
+# Claims are bookkeeping too: each is bound by its own specification hash
+# (claim_spec in every record, the fingerprint in its seal), so another
+# node's new or reworded claim does not outdate a result that tested a
+# directory holding research/claims.
 BOOKKEEPING = ("research/lifecycle", "research/glue", "research/runs", "research/evidence",
-               "docs/STATUS.md")
+               "research/claims", "docs/STATUS.md")
 
 
 # Rules the tool's own bookkeeping depends on: content, owned by CTX-OS.
