@@ -6,9 +6,13 @@
 #                   valid names
 #   CASE=backslash: "bad\name.cc"
 #   CASE=bracket:   "bad[1].cc" (fails: outside the OS bookkeeping)
-#   CASE=bookkeeping, CASE=bookkeeping_git: the same bracket name, but in
-#                   research/evidence/ (OS bookkeeping), outside Git and in
-#                   a Git work tree: the check passes on the other files
+#   CASE=bookkeeping[_git]: names the checks cannot list, but inside the OS
+#                   bookkeeping, outside Git (or in a Git work tree): the
+#                   check passes on the other files
+#   CASE=bookkeeping[_git]_unlicensed: the same, beside an unlicensed
+#                   source, which must still fail
+#   CASE=bookkeeping[_git]_status_lookalike: an unlicensed script in
+#                   docs/STATUSxmd/, which is not bookkeeping and must fail
 #
 #   cmake -DDIR=<scratch directory> -DCASE=<case> -DCHECK=<ImceCheckSpdx.cmake>
 #         -P ImceUnsafeNameTree.cmake
@@ -24,10 +28,22 @@ elseif(CASE STREQUAL "backslash")
   file(WRITE "${DIR}/bad\\name.cc" "int unlicensed;\n")
 elseif(CASE STREQUAL "bracket")
   file(WRITE "${DIR}/bad[1].cc" "int unlicensed;\n")
-elseif(CASE STREQUAL "bookkeeping" OR CASE STREQUAL "bookkeeping_git")
-  file(WRITE "${DIR}/research/evidence/files/X/cpu[gcc-15].log" "log\n")
+elseif(CASE MATCHES "^bookkeeping")
+  # Names the checks cannot list, inside the OS bookkeeping: an unmatched
+  # bracket (which would join neighbouring names in a CMake list) and a ";".
+  file(WRITE "${DIR}/research/evidence/files/X/run[.log" "log\n")
+  file(WRITE "${DIR}/research/evidence/files/X/z.log" "log\n")
   file(WRITE "${DIR}/research/runs/a;b.jsonl" "{}\n")
-  if(CASE STREQUAL "bookkeeping_git")
+  file(WRITE "${DIR}/docs/STATUS.md" "status\n")
+  if(CASE MATCHES "_unlicensed")
+    # An unlicensed source beside them must still fail the check.
+    file(WRITE "${DIR}/research/evidence_tool.cc" "int unlicensed;\n")
+  endif()
+  if(CASE MATCHES "_status_lookalike")
+    # Only docs/STATUS.md itself is bookkeeping, not a path like it.
+    file(WRITE "${DIR}/docs/STATUSxmd/script.py" "print(1)\n")
+  endif()
+  if(CASE MATCHES "_git")
     find_package(Git REQUIRED)
     foreach(_args IN ITEMS "init;-q" "add;-A")
       execute_process(COMMAND "${GIT_EXECUTABLE}" -C "${DIR}" ${_args}

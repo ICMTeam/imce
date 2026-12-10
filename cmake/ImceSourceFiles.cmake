@@ -54,7 +54,7 @@ function(imce_list_files root out)
   if(_in_git)
     set(_pathspecs ${ARGN})
     foreach(_bookkeeping IN LISTS IMCE_CHECK_BOOKKEEPING)
-      list(APPEND _pathspecs ":(exclude,top)${_bookkeeping}")
+      list(APPEND _pathspecs ":(exclude,top,literal)${_bookkeeping}")
     endforeach()
     execute_process(
       COMMAND "${GIT_EXECUTABLE}" -c core.quotePath=false -C "${root}"
@@ -70,11 +70,14 @@ function(imce_list_files root out)
     # A CMake list cannot hold a name with ";" (it is split, possibly into
     # names that exist), so such names are found with find(1) first.
     find_program(_find NAMES find REQUIRED)
-    set(_prune -path "${root}/build" -o -path "${root}/out"
-               -o -path "${root}/.git")
+    # find(1) -path takes a glob: escape the root's glob characters so the
+    # pruned paths are taken literally.
+    string(REGEX REPLACE "([][*?\\\\])" "\\\\\\1" _root_glob "${root}")
+    set(_prune -path "${_root_glob}/build" -o -path "${_root_glob}/out"
+               -o -path "${_root_glob}/.git")
     foreach(_bookkeeping IN LISTS IMCE_CHECK_BOOKKEEPING)
       string(REGEX REPLACE "/$" "" _bookkeeping "${_bookkeeping}")
-      list(APPEND _prune -o -path "${root}/${_bookkeeping}")
+      list(APPEND _prune -o -path "${_root_glob}/${_bookkeeping}")
     endforeach()
     execute_process(
       COMMAND "${_find}" "${root}"
@@ -93,13 +96,20 @@ function(imce_list_files root out)
       message(FATAL_ERROR "imce_list_files: unsupported file names under "
                           "${root}:\n${_unsafe}")
     endif()
-    file(GLOB_RECURSE _all LIST_DIRECTORIES false RELATIVE "${root}"
-      "${root}/*")
-    foreach(_bookkeeping IN LISTS IMCE_CHECK_BOOKKEEPING)
-      string(REGEX REPLACE "/$" "" _bookkeeping "${_bookkeeping}")
-      list(FILTER _all EXCLUDE REGEX "^${_bookkeeping}(/|$)")
-    endforeach()
-    list(JOIN _all "\n" _listing)
+    # The listing comes from the same pruned traversal, so the bookkeeping
+    # never enters a CMake list (where an unmatched bracket in its names
+    # could join neighbouring names).
+    execute_process(
+      COMMAND "${_find}" "${root}"
+              ( ${_prune} ) -prune
+              -o ( -type f -o -type l ) -printf "%P\\n"
+      RESULT_VARIABLE _rc
+      OUTPUT_VARIABLE _listing
+      ERROR_VARIABLE _error
+    )
+    if(NOT _rc EQUAL 0)
+      message(FATAL_ERROR "imce_list_files: find failed: ${_error}")
+    endif()
   endif()
 
   string(FIND "${_listing}" "[" _open)

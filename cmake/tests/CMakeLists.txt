@@ -373,12 +373,32 @@ imce_add_expect_test(NAME "imce.build.spdx.without_git.bracket"
   -P "${CMAKE_CURRENT_SOURCE_DIR}/ImceUnsafeNameTree.cmake")
 # Names in the OS bookkeeping (research/evidence/, research/runs/, ...) are
 # the OS tool's to validate: left out before names are examined, they do not
-# change the check's outcome, outside Git or in a Git work tree.
-foreach(_case IN ITEMS bookkeeping bookkeeping_git)
-  imce_add_expect_test(NAME "imce.build.spdx.${_case}_names_ignored"
+# change the check's outcome, outside Git or in a Git work tree; an
+# unlicensed source beside them, or in a path that only looks like
+# docs/STATUS.md, still fails.
+foreach(_mode IN ITEMS "" "_git")
+  imce_add_expect_test(NAME "imce.build.spdx.bookkeeping${_mode}_names_ignored"
     EXPECT pass REGEX "2 files have their SPDX line"
     COMMAND
-    ${CMAKE_COMMAND} "-DDIR=${CMAKE_CURRENT_BINARY_DIR}/unsafe-${_case}"
-    "-DCASE=${_case}" "-DCHECK=${_imce_check_dir}/ImceCheckSpdx.cmake"
+    ${CMAKE_COMMAND} "-DDIR=${CMAKE_CURRENT_BINARY_DIR}/unsafe-bookkeeping${_mode}"
+    "-DCASE=bookkeeping${_mode}" "-DCHECK=${_imce_check_dir}/ImceCheckSpdx.cmake"
+    -P "${CMAKE_CURRENT_SOURCE_DIR}/ImceUnsafeNameTree.cmake")
+  imce_add_expect_test(
+    NAME "imce.build.spdx.bookkeeping${_mode}_beside_unlicensed_fails"
+    EXPECT fail REGEX "research/evidence_tool\\.cc"
+    COMMAND
+    ${CMAKE_COMMAND}
+    "-DDIR=${CMAKE_CURRENT_BINARY_DIR}/unsafe-bookkeeping${_mode}-unlicensed"
+    "-DCASE=bookkeeping${_mode}_unlicensed"
+    "-DCHECK=${_imce_check_dir}/ImceCheckSpdx.cmake"
+    -P "${CMAKE_CURRENT_SOURCE_DIR}/ImceUnsafeNameTree.cmake")
+  imce_add_expect_test(
+    NAME "imce.build.spdx.bookkeeping${_mode}_status_lookalike_fails"
+    EXPECT fail REGEX "docs/STATUSxmd/script\\.py"
+    COMMAND
+    ${CMAKE_COMMAND}
+    "-DDIR=${CMAKE_CURRENT_BINARY_DIR}/unsafe-bookkeeping${_mode}-lookalike"
+    "-DCASE=bookkeeping${_mode}_status_lookalike"
+    "-DCHECK=${_imce_check_dir}/ImceCheckSpdx.cmake"
     -P "${CMAKE_CURRENT_SOURCE_DIR}/ImceUnsafeNameTree.cmake")
 endforeach()
