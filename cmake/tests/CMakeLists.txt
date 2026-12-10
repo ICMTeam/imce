@@ -266,6 +266,20 @@ foreach(_form IN ITEMS CONSUMER_STATIC_LIBRARY CONSUMER_SHARED_LIBRARY
     "-DNO_BUILD=ON" "-DTEST_REGEX=imce\\.build\\.layering"
     "-DOPTIONS=-DIMCE_FIXTURE_UPWARD=${_form}" -P "${_fixture}")
 endforeach()
+# The same checks with the build root reached through a symbolic link: the
+# link search starts at its real path, and artifacts are compared by real
+# directory as well as by the spelling the codemodel gives.
+set(_regex_linked_FAKE_CACHE "${_regex_FAKE_CACHE}")
+set(_regex_linked_REAL_SPELLING "Target fixture_fshared writes its artifact through a symbolic link:[^\n]*\n[ ]+out/libf\\.so")
+foreach(_form IN ITEMS FAKE_CACHE REAL_SPELLING)
+  string(TOLOWER "${_form}" _name)
+  string(REPLACE "_" "-" _dir "${_name}")
+  imce_add_expect_test(NAME "imce.build.layering.fixture_fails.linked_root.${_name}"
+    EXPECT fail REGEX "${_regex_linked_${_form}}"
+    COMMAND ${_build} "-DBINARY=${_bin}/linked-root-${_dir}" "-DRUN_TESTS=ON"
+    "-DNO_BUILD=ON" "-DTEST_REGEX=imce\\.build\\.layering" "-DLINKED_BINARY=ON"
+    "-DOPTIONS=-DIMCE_FIXTURE_UPWARD=${_form}" -P "${_fixture}")
+endforeach()
 # The unreadable directory would stop a later removal of the build tree:
 # give its permissions back after the test.
 add_test(NAME imce.build.layering.fixture_fails.unreadable_directory.cleanup
@@ -302,6 +316,14 @@ imce_add_expect_test(NAME imce.build.layering.fixture_passes.generated_link_flag
   EXPECT pass REGEX "imce\\.build\\.layering[ .]+Passed.*100% tests passed"
   COMMAND ${_build} "-DBINARY=${_bin}/generated_link_flags" "-DRUN_TESTS=ON"
   "-DNO_BUILD=ON" "-DTEST_REGEX=imce\\.build\\.layering"
+  "-DOPTIONS=-DIMCE_FIXTURE_UPWARD=GENERATED_LINK_FLAGS" -P "${_fixture}")
+# Control: the same project built in full (a versioned shared library and
+# its name links included) below a build root reached through a symbolic
+# link passes.
+imce_add_expect_test(NAME imce.build.layering.fixture_passes.linked_root
+  EXPECT pass REGEX "imce\\.build\\.layering[ .]+Passed.*100% tests passed"
+  COMMAND ${_build} "-DBINARY=${_bin}/linked-root-clean" "-DRUN_TESTS=ON"
+  "-DTEST_REGEX=imce\\.build\\.layering" "-DLINKED_BINARY=ON"
   "-DOPTIONS=-DIMCE_FIXTURE_UPWARD=GENERATED_LINK_FLAGS" -P "${_fixture}")
 
 # A required layer that is not added fails the layering test.

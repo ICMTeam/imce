@@ -43,9 +43,12 @@ statement: 'The targets imce_foundation, imce_kernels, imce_solvers and imce_eng
   artifact; only the directory where the project''s own tests build their fixture
   projects (cmake/tests/fixtures below the build root) is not searched, and a target
   of the project built inside it or writing its artifact there is refused; a CMakeCache.txt
-  elsewhere hides nothing. Each layer adds modules at any depth by their CMakeLists.txt,
-  also on an incremental build, with test names qualified by module path, and reaches
-  their headers through a generated umbrella, without edits to CTX-BUILD files.'
+  elsewhere hides nothing. These rules hold as well when the build root is reached
+  through a symbolic link: the tree is searched from its real path, and artifacts
+  are matched by their real directories as well as by the spelling the codemodel gives.
+  Each layer adds modules at any depth by their CMakeLists.txt, also on an incremental
+  build, with test names qualified by module path, and reaches their headers through
+  a generated umbrella, without edits to CTX-BUILD files.'
 status: proposed
 inputs:
 - CMakeLists.txt
@@ -56,11 +59,11 @@ inputs:
 - engine
 - research/interfaces/build.json
 evidence:
-- EVD-BUILD-A1-GCC-36
-- EVD-BUILD-A1-CLANG-36
-- EVD-BUILD-RELEASE-GCC-36
-- EVD-BUILD-RELEASE-CLANG-36
-- EVD-BUILD-CMAKE325-36
+- EVD-BUILD-A1-GCC-37
+- EVD-BUILD-A1-CLANG-37
+- EVD-BUILD-RELEASE-GCC-37
+- EVD-BUILD-RELEASE-CLANG-37
+- EVD-BUILD-CMAKE325-37
 - EVD-BUILD-REVIEW-1
 - EVD-BUILD-REVIEW-2
 - EVD-BUILD-REVIEW-3
@@ -94,3 +97,4 @@ evidence:
 - EVD-BUILD-REVIEW-31
 - EVD-BUILD-REVIEW-32
 - EVD-BUILD-REVIEW-33
+- EVD-BUILD-REVIEW-34

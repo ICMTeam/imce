@@ -8,7 +8,10 @@
 #         [-DLATE_HEADER=<dir>] [-DNO_BUILD=ON] [-DTEST_REGEX=<regex>]
 #         [-DWARNINGS_AS_ERRORS=ON|OFF] [-DBUILD_TYPE=<type>]
 #         [-DCXX_FLAGS=<flags>] [-DCXX_FLAGS_CONFIG=<flags>]
-#         -P ImceBuildFixture.cmake
+#         [-DLINKED_BINARY=ON] -P ImceBuildFixture.cmake
+#
+# LINKED_BINARY builds in <BINARY>/link, a symbolic link to <BINARY>/real:
+# a build root reached through a symbolic link.
 #
 # WARNINGS_AS_ERRORS, BUILD_TYPE, CXX_FLAGS and CXX_FLAGS_CONFIG, when
 # given, set IMCE_WARNINGS_AS_ERRORS, CMAKE_BUILD_TYPE, CMAKE_CXX_FLAGS and
@@ -35,6 +38,11 @@ endforeach()
 file(REMOVE_RECURSE "${BINARY}")
 set(_source "${SOURCE}")
 set(_binary "${BINARY}")
+if(LINKED_BINARY)
+  file(MAKE_DIRECTORY "${BINARY}/real")
+  file(CREATE_LINK "real" "${BINARY}/link" SYMBOLIC)
+  set(_binary "${BINARY}/link")
+endif()
 if(LATE_MODULE)
   file(COPY "${SOURCE}/" DESTINATION "${BINARY}/src")
   set(_source "${BINARY}/src")

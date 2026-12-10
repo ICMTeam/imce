@@ -458,7 +458,9 @@ function(_imce_unaliased path out)
       if(_target_dir STREQUAL _real_dir AND _head STREQUAL _name
          AND _name MATCHES "\\.so$" AND _tail MATCHES "^(\\.[0-9]+)+$"
          AND NOT DEFINED "_owner_of_${_dir}/${_target_name}"
-         AND NOT DEFINED "_owner_of_${_dir}/${_next}")
+         AND NOT DEFINED "_owner_of_${_dir}/${_next}"
+         AND NOT DEFINED "_owner_of_${_real_dir}/${_target_name}"
+         AND NOT DEFINED "_owner_of_${_real_dir}/${_next}")
         set(_result TRUE)
       endif()
     endif()
@@ -733,6 +735,8 @@ foreach(_name IN LISTS _all_targets)
       # Directory of each artifact (real path), and the targets it holds.
       get_filename_component(_artifact_dir "${_absolute}" DIRECTORY)
       _imce_real_path("${_artifact_dir}" _artifact_dir)
+      get_filename_component(_artifact_name "${_absolute}" NAME)
+      set("_owner_of_${_artifact_dir}/${_artifact_name}" "${_name}")
       if(NOT DEFINED "_artifact_dir_of_${_name}")
         set("_artifact_dir_of_${_name}" "${_artifact_dir}")
       endif()
@@ -755,6 +759,7 @@ endforeach()
 #    chooses), and no target of this project may be built inside it. A
 #    CMakeCache.txt hides nothing: any configure step can write one.
 set(_fixture_builds "${_build_root}/cmake/tests/fixtures")
+set(_real_fixture_builds "${_real_build_root}/cmake/tests/fixtures")
 foreach(_name IN LISTS _all_targets)
   file(READ "${_file_of_${_name}}" _a)
   string(JSON _target_build GET "${_a}" paths build)
@@ -779,7 +784,8 @@ foreach(_name IN LISTS _all_targets)
       cmake_path(ABSOLUTE_PATH _path BASE_DIRECTORY "${_build_root}" NORMALIZE
                  OUTPUT_VARIABLE _artifact_absolute)
       string(FIND "${_artifact_absolute}" "${_fixture_builds}/" _at)
-      if(_at EQUAL 0)
+      string(FIND "${_artifact_absolute}" "${_real_fixture_builds}/" _real_at)
+      if(_at EQUAL 0 OR _real_at EQUAL 0)
         list(APPEND _problems
           "Target ${_name} writes its artifact inside the directory of the test fixtures' builds:\n    ${_path}")
       endif()
@@ -787,9 +793,11 @@ foreach(_name IN LISTS _all_targets)
   endif()
 endforeach()
 # find matches -path as a pattern: its special characters are escaped.
-string(REGEX REPLACE "([][*?\\\\])" "\\\\\\1" _fixture_pattern "${_fixture_builds}")
+# The search starts at the build root's real path: find does not descend
+# into a starting point that is itself a symbolic link.
+string(REGEX REPLACE "([][*?\\\\])" "\\\\\\1" _fixture_pattern "${_real_fixture_builds}")
 execute_process(
-  COMMAND find "${_build_root}" -mindepth 1 -path "${_fixture_pattern}" -prune
+  COMMAND find "${_real_build_root}" -mindepth 1 -path "${_fixture_pattern}" -prune
           -o -type l -print
   RESULT_VARIABLE _find_result OUTPUT_VARIABLE _links ERROR_VARIABLE _find_error)
 if(NOT _find_result EQUAL 0)
@@ -806,7 +814,8 @@ foreach(_entry IN LISTS _target_build_dirs)
   string(REGEX REPLACE "\\|[^|]*$" "" _dir "${_entry}")
   string(REGEX REPLACE "^.*\\|" "" _target "${_entry}")
   string(FIND "${_dir}/" "${_fixture_builds}/" _at)
-  if(_at EQUAL 0)
+  string(FIND "${_dir}/" "${_real_fixture_builds}/" _real_at)
+  if(_at EQUAL 0 OR _real_at EQUAL 0)
     list(APPEND _problems
       "Target ${_target} is built inside the directory of the test fixtures' builds:\n    ${_dir}")
   endif()
@@ -837,7 +846,9 @@ foreach(_link IN LISTS _links)
       set(_version_link TRUE)
     endif()
   endif()
-  if(_version_link AND DEFINED "_owner_of_${_link_dir}/${_points_to}")
+  _imce_real_path("${_link_dir}" _real_link_dir)
+  if(_version_link AND (DEFINED "_owner_of_${_link_dir}/${_points_to}"
+                        OR DEFINED "_owner_of_${_real_link_dir}/${_points_to}"))
     set(_version_link FALSE)
   endif()
   if(NOT _version_link)
