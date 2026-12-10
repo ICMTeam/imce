@@ -392,6 +392,31 @@ elseif(IMCE_FIXTURE_UPWARD STREQUAL "FIXTURE_DIRECTORY")
   # leaves out.
   add_subdirectory(nested_helper
     "${CMAKE_BINARY_DIR}/cmake/tests/fixtures/inner")
+elseif(IMCE_FIXTURE_UPWARD STREQUAL "FIXTURE_ARTIFACT")
+  # A foundation helper whose artifact is written into the one directory
+  # the link search leaves out.
+  add_library(fixture_fshared SHARED
+    "${CMAKE_CURRENT_SOURCE_DIR}/nested_helper/helper.cc")
+  set_target_properties(fixture_fshared PROPERTIES LIBRARY_OUTPUT_DIRECTORY
+    "${CMAKE_BINARY_DIR}/cmake/tests/fixtures/out")
+  target_link_libraries(imce_foundation PUBLIC fixture_fshared)
+elseif(IMCE_FIXTURE_UPWARD STREQUAL "NAME_LINK_TO_ARTIFACT")
+  # A foundation helper's name link that leads to another target's
+  # artifact beside it: libf.so -> libf.so.1, built from kernels sources.
+  set(_out "${CMAKE_CURRENT_BINARY_DIR}/out")
+  file(MAKE_DIRECTORY "${_out}")
+  if(NOT IS_SYMLINK "${_out}/libf.so")
+    file(CREATE_LINK "libf.so.1" "${_out}/libf.so" SYMBOLIC)
+  endif()
+  add_library(fixture_fshared SHARED
+    "${CMAKE_CURRENT_SOURCE_DIR}/nested_helper/helper.cc")
+  set_target_properties(fixture_fshared PROPERTIES LIBRARY_OUTPUT_DIRECTORY
+    "${_out}" OUTPUT_NAME f)
+  target_link_libraries(imce_foundation PUBLIC fixture_fshared)
+  add_library(fixture_kshared SHARED "${CMAKE_CURRENT_SOURCE_DIR}/nested/nested.cc")
+  set_target_properties(fixture_kshared PROPERTIES LIBRARY_OUTPUT_DIRECTORY
+    "${_out}" OUTPUT_NAME f SUFFIX ".so.1")
+  add_dependencies(fixture_kshared fixture_fshared)
 elseif(IMCE_FIXTURE_UPWARD STREQUAL "SHARED_OUTPUT_DIRECTORY")
   # Not upward: one library directory for every layer, a shared helper per
   # layer linked only by its own layer; CMake puts lib/ on the run path.

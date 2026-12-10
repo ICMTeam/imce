@@ -452,8 +452,13 @@ function(_imce_unaliased path out)
       string(LENGTH "${_name}" _name_length)
       string(SUBSTRING "${_target_name}" 0 ${_name_length} _head)
       string(SUBSTRING "${_target_name}" ${_name_length} -1 _tail)
+      # Neither the file it names nor the file it ends at may be another
+      # target's artifact.
+      file(READ_SYMLINK "${_written}" _next)
       if(_target_dir STREQUAL _real_dir AND _head STREQUAL _name
-         AND _name MATCHES "\\.so$" AND _tail MATCHES "^(\\.[0-9]+)+$")
+         AND _name MATCHES "\\.so$" AND _tail MATCHES "^(\\.[0-9]+)+$"
+         AND NOT DEFINED "_owner_of_${_dir}/${_target_name}"
+         AND NOT DEFINED "_owner_of_${_dir}/${_next}")
         set(_result TRUE)
       endif()
     endif()
@@ -770,6 +775,13 @@ foreach(_name IN LISTS _all_targets)
       if(NOT _plain_path)
         list(APPEND _problems
           "Target ${_name} writes its artifact through a symbolic link:\n    ${_path}")
+      endif()
+      cmake_path(ABSOLUTE_PATH _path BASE_DIRECTORY "${_build_root}" NORMALIZE
+                 OUTPUT_VARIABLE _artifact_absolute)
+      string(FIND "${_artifact_absolute}" "${_fixture_builds}/" _at)
+      if(_at EQUAL 0)
+        list(APPEND _problems
+          "Target ${_name} writes its artifact inside the directory of the test fixtures' builds:\n    ${_path}")
       endif()
     endforeach()
   endif()
