@@ -405,6 +405,31 @@ foreach(_case IN ITEMS build_file build_file_git)
     "-DCASE=${_case}" "-DCHECK=${_imce_check_dir}/ImceCheckSpdx.cmake"
     -P "${CMAKE_CURRENT_SOURCE_DIR}/ImceUnsafeNameTree.cmake")
 endforeach()
+# The root is resolved physically before the listing mode is chosen: in Git,
+# an unlicensed script tracked under build/ fails with the root given as
+# <link>/.. too. An index entry whose path is now a directory is not
+# examined. CDPATH and a trailing space in the root's name do not change
+# the tree checked.
+imce_add_expect_test(NAME "imce.build.spdx.git_dotdot_build_fails"
+  EXPECT fail REGEX "build/tool\\.sh"
+  COMMAND
+  ${CMAKE_COMMAND} "-DDIR=${CMAKE_CURRENT_BINARY_DIR}/unsafe-git_dotdot_build"
+  "-DCASE=git_dotdot_build" "-DCHECK=${_imce_check_dir}/ImceCheckSpdx.cmake"
+  -P "${CMAKE_CURRENT_SOURCE_DIR}/ImceUnsafeNameTree.cmake")
+foreach(_case IN ITEMS git_dir_replaced cdpath)
+  imce_add_expect_test(NAME "imce.build.spdx.${_case}"
+    EXPECT pass REGEX "2 files have their SPDX line"
+    COMMAND
+    ${CMAKE_COMMAND} "-DDIR=${CMAKE_CURRENT_BINARY_DIR}/unsafe-${_case}"
+    "-DCASE=${_case}" "-DCHECK=${_imce_check_dir}/ImceCheckSpdx.cmake"
+    -P "${CMAKE_CURRENT_SOURCE_DIR}/ImceUnsafeNameTree.cmake")
+endforeach()
+imce_add_expect_test(NAME "imce.build.spdx.trailing_space"
+  EXPECT pass REGEX "2 files have their SPDX line"
+  COMMAND
+  ${CMAKE_COMMAND} "-DDIR=${CMAKE_CURRENT_BINARY_DIR}/unsafe-trailing_space"
+  "-DCASE=trailing_space" "-DCHECK=${_imce_check_dir}/ImceCheckSpdx.cmake"
+  -P "${CMAKE_CURRENT_SOURCE_DIR}/ImceUnsafeNameTree.cmake")
 # Names in the OS bookkeeping (research/evidence/, research/runs/, ...) are
 # the OS tool's to validate: left out before names are examined, they do not
 # change the check's outcome, outside Git or in a Git work tree; an

@@ -20,6 +20,14 @@
 #                   environment
 #   CASE=build_file / build_file_git: an unlicensed shebang script named
 #                   "build" (a regular file, not a build tree) must fail
+#   CASE=git_dotdot_build: in Git, an unlicensed script tracked under build/
+#                   with the root given as <link to docs>/..: must fail
+#   CASE=git_dir_replaced: in Git, an index entry docs/notes[1].md whose
+#                   path is now a directory is not examined
+#   CASE=cdpath:    the root given relative, with CDPATH=. set
+#   CASE=trailing_space: the tree is "<DIR> " (its name ends in a space),
+#                   reached through the link "<DIR>-link", beside a sibling
+#                   "<DIR>" that holds an unlicensed file
 #   CASE=bookkeeping_git_index_only: a bracket name only in the Git index
 #                   (deleted from the work tree) is not examined
 #   CASE=bookkeeping[_git]_status_lookalike: an unlicensed script in
@@ -30,6 +38,12 @@
 
 cmake_minimum_required(VERSION 3.25)
 
+if(CASE STREQUAL "trailing_space")
+  # cmake -D drops a trailing space, so it is added here: the tree is
+  # "<DIR> " and its sibling "<DIR>" holds the unlicensed file.
+  set(_sibling "${DIR}")
+  set(DIR "${DIR} ")
+endif()
 file(REMOVE_RECURSE "${DIR}")
 file(WRITE "${DIR}/good.cc" "// SPDX-License-Identifier: Apache-2.0\n")
 file(WRITE "${DIR}/good.m" "% SPDX-License-Identifier: Apache-2.0\n")
@@ -39,6 +53,26 @@ elseif(CASE STREQUAL "backslash")
   file(WRITE "${DIR}/bad\\name.cc" "int unlicensed;\n")
 elseif(CASE STREQUAL "bracket")
   file(WRITE "${DIR}/bad[1].cc" "int unlicensed;\n")
+elseif(CASE MATCHES "^git_")
+  find_package(Git REQUIRED)
+  set(_git "${GIT_EXECUTABLE}" -C "${DIR}" -c user.name=t -c user.email=t@t)
+  execute_process(COMMAND ${_git} init -q)
+  file(MAKE_DIRECTORY "${DIR}/docs")
+  if(CASE STREQUAL "git_dotdot_build")
+    file(WRITE "${DIR}/build/tool.sh" "#!/bin/sh\necho unlicensed\n")
+    execute_process(COMMAND ${_git} add -f build/tool.sh)
+  elseif(CASE STREQUAL "git_dir_replaced")
+    file(WRITE "${DIR}/docs/notes[1].md" "notes\n")
+    execute_process(COMMAND ${_git} add -A)
+    file(REMOVE "${DIR}/docs/notes[1].md")
+    file(MAKE_DIRECTORY "${DIR}/docs/notes[1].md")
+  endif()
+  execute_process(COMMAND ${_git} add good.cc good.m)
+elseif(CASE STREQUAL "cdpath" OR CASE STREQUAL "trailing_space")
+  if(CASE STREQUAL "trailing_space")
+    file(REMOVE_RECURSE "${_sibling}")
+    file(WRITE "${_sibling}/bad.cc" "int unlicensed;\n")
+  endif()
 elseif(CASE MATCHES "^build_file")
   file(WRITE "${DIR}/build" "#!/bin/sh\necho unlicensed\n")
   file(WRITE "${DIR}/out" "#!/bin/sh\necho unlicensed\n")
@@ -83,7 +117,19 @@ endif()
 set(_root "${DIR}")
 if(CASE MATCHES "_slash")
   set(_root "${DIR}/")
-elseif(CASE MATCHES "_dotdot")
+elseif(CASE STREQUAL "trailing_space")
+  # cmake -D drops a trailing space from ROOT, so the root is given through
+  # a symbolic link whose target's name ends in the space.
+  file(REMOVE "${_sibling}-link")
+  file(CREATE_LINK "${DIR}" "${_sibling}-link" SYMBOLIC)
+  set(_root "${_sibling}-link")
+elseif(CASE STREQUAL "cdpath")
+  get_filename_component(_parent "${DIR}" DIRECTORY)
+  get_filename_component(_root "${DIR}" NAME)
+  set(ENV{CDPATH} .)
+  set(_workdir "${_parent}")
+elseif(CASE MATCHES "dotdot")
+  file(MAKE_DIRECTORY "${DIR}/docs")
   file(REMOVE "${DIR}-docs-link")
   file(CREATE_LINK "${DIR}/docs" "${DIR}-docs-link" SYMBOLIC)
   set(_root "${DIR}-docs-link/..")
@@ -95,7 +141,11 @@ endif()
 if(CASE MATCHES "_literal")
   set(ENV{GIT_LITERAL_PATHSPECS} 1)
 endif()
+if(NOT DEFINED _workdir)
+  set(_workdir "${DIR}")
+endif()
 execute_process(
+  WORKING_DIRECTORY "${_workdir}"
   COMMAND "${CMAKE_COMMAND}" "-DROOT=${_root}" -P "${CHECK}"
   RESULT_VARIABLE _rc
   OUTPUT_VARIABLE _output
