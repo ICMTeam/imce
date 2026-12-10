@@ -502,3 +502,7 @@
 {"commit": "182d8406673f83c78c50e1d307b20ed39896b3a5", "context": "CTX-BUILD", "event": "claim:seal", "note": "CLM-BUILD-NOTICE", "time": "2026-12-10T06:38:48+00:00"}
 {"commit": "182d8406673f83c78c50e1d307b20ed39896b3a5", "context": "CTX-BUILD", "event": "glue", "manifest_hash": "bf29713e74a853d33c93a65b984f598660d9704aeac296a52702d41f5543c286", "time": "2026-12-10T06:38:51+00:00"}
 {"commit": "9a5ef5980d5dbdccc997926c605139285527f451", "context": "CTX-EXEC-MODEL", "event": "status:active", "implementer": "claude", "time": "2026-12-10T06:47:09+00:00"}
+{"commit": "d9d3292f80b296492f61fd6f921949cc240173ec", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-WERROR-CONTROL-45 test by claude", "time": "2026-12-10T07:03:41+00:00"}
+{"commit": "d9d3292f80b296492f61fd6f921949cc240173ec", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-CI-27 test by ci", "time": "2026-12-10T07:05:18+00:00"}
+{"commit": "d9d3292f80b296492f61fd6f921949cc240173ec", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-CMAKE325-45 test by claude", "time": "2026-12-10T07:08:45+00:00"}
+{"commit": "d9d3292f80b296492f61fd6f921949cc240173ec", "context": "CTX-BUILD", "event": "status:active", "implementer": "claude", "time": "2026-12-10T07:09:07+00:00"}
