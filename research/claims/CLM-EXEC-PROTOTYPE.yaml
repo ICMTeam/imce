@@ -15,8 +15,10 @@ statement: >-
   layer ones included, with nvcc, and its tests pass on the RTX 3060 with
   --require-device: prototype A gives [2, 4, 8] and prototype B gives
   [1.5, 1, 1.5, 2] bit for bit on host and device after explicit completion
-  and copy-back, a view of the wrong memory space, host access to device
-  memory and copies of unequal size are rejected, and the upper-layer
+  and copy-back, a view of the wrong memory space listed in a call, host
+  access to device memory through Buffer::HostData and copies of unequal
+  size are rejected (View::operator[] does not check the space), and the
+  upper-layer
   sources hold no vendor header, CUDA runtime call, launch syntax or raw
   CUDA annotation (each kind refused by its own fixture). The device run
   log, with nvidia-smi, the toolchain, the command and the commit, is kept

@@ -326,8 +326,14 @@ These rules are compiled into every brief. Do not work around them.
    claims stale.
 6. **Layers.** `foundation` < `kernels` < `solvers` < `engine`. A layer
    includes and links only layers below it. Applications use only the
-   public `Solve` entry, the CLI and the job directory. CUDA and vendor
-   code live only in `foundation/` until ADR 0012 decides otherwise.
+   public `Solve` entry, the CLI and the job directory. Device code
+   follows ADR 0012: only `foundation/` may include vendor headers, call
+   vendor APIs, manage device resources or launch device execution; other
+   layers define device-callable code only through the portable
+   annotations and the `ParallelFor`/`ParallelReduce` interfaces that
+   `foundation` exports, and their translation units may then be compiled
+   by the device compiler; a CPU-only build compiles every layer without
+   any vendor toolkit and is required in CI.
 7. **Engine invariants.**
    - Only evidence from the realised solve establishes that a target is
      met (R8).

@@ -99,24 +99,27 @@ What the prototypes show:
 | 1 | The CUDA runtime is called, device memory managed and kernels launched only in `include/imce/adr0012/exec.h` and `src/exec.cc`, which stand for foundation's execution interface. |
 | 2 | `upper/` stands for a layer above foundation: prototype A uses the fixed primitive `LinearCombination`, prototype B a gather written as an `IMCE_HOST_DEVICE` lambda run through `ParallelFor`. In the CUDA build nvcc compiles these translation units; the test `upper_is_vendor_free` shows they hold no vendor header, CUDA runtime call, launch syntax or raw CUDA annotation, and one fixture per kind shows the check refuses it. |
 | 3 | In the IMCE build (`cpu-debug`, GCC 15 and Clang 21, no CUDA toolkit used) the same sources build and pass on the host; device requests return `unavailable`. |
-| 4 | `Buffer` owns memory in one space and `View` borrows it with its space; data move only through `Copy`; a device `ParallelFor` returns before completion and `Fence` waits and reports device errors; a view from the wrong space, host access to device memory and copies of unequal size are rejected; the scalar is `double`. |
+| 4 | `Buffer` owns memory in one space and `View` borrows it with its space; data move only through `Copy`, which synchronises the device after the transfer; a device `ParallelFor` returns before completion and `Fence` waits and reports device errors; a view from the wrong space, host access to device memory and copies of unequal size are rejected; the scalar is `double`. |
 | 7 | With CUDA 13.3 (host compiler GCC 15, sm_86) on the RTX 3060 both prototypes give the exact oracles bit for bit on host and device, after explicit completion and copy-back; `--require-device` makes a missing device a failure. |
 
 Limits of the prototype: the space check works at the interface (the views
-a call lists, buffer access, copies); a device loop body that dereferences
-a host pointer it captured outside a listed view is not detected. Error
+a call lists, `Buffer::HostData`, copies); `View::operator[]` does not
+check the space, so host code that subscripts a device view directly, or
+a device loop body that dereferences a host pointer it captured outside a
+listed view, is not detected. Error
 propagation is shown for the paths the test exercises (rejections at the
 interface); no failing device launch is provoked. Performance is excluded.
 
 ## Consequences
 
-- The layer rule keeps its text: `docs/OS.md` binding rule 6 ("CUDA and
-  vendor code live only in `foundation/`") and `docs/CODING_STANDARD.md`
-  3.9 (kernels written once against the execution interface of L1, no
-  device `#ifdef` outside `foundation/`) hold under items 1–3, because the
-  upper-layer code nvcc compiles contains no CUDA code, only foundation's
-  portable annotations. The current `docs/PLAN.md` has no conflicting rule
-  (the PLAN 5.2 and PLAN 10 wording quoted above is from `b5df06b`).
+- The layer rule is updated: `docs/OS.md` binding rule 6, which every
+  brief compiles, now states items 1–3 in place of "CUDA and vendor code
+  live only in `foundation/` until ADR 0012 decides otherwise" (node
+  CTX-OS, re-verified for this change). `docs/CODING_STANDARD.md` 3.9
+  (kernels written once against the execution interface of L1, no device
+  `#ifdef` outside `foundation/`) agrees with items 1–3 and is not changed;
+  no node owns it. The current `docs/PLAN.md` has no layer rule for device
+  code (the PLAN 5.2 and PLAN 10 wording quoted above is from `b5df06b`).
 - `research/interfaces/execution.json` records the memory spaces, the
   primitives, the annotation and the device-code location rule. The
   runtime node (CTX-F-RUNTIME) and the CUDA prototypes node

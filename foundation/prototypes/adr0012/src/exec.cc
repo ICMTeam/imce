@@ -137,8 +137,12 @@ Status Copy(const Buffer& src, const Buffer& dst) {
   if (pending != Status::kOk) {
     return pending;
   }
-  return FromCuda(cudaMemcpy(dst.view().data, src.view().data,
-                             src.size() * sizeof(double), cudaMemcpyDefault));
+  // cudaMemcpy may return before a pageable host-to-device or a
+  // device-to-device transfer has completed: synchronise after it too.
+  const Status copied =
+      FromCuda(cudaMemcpy(dst.view().data, src.view().data,
+                          src.size() * sizeof(double), cudaMemcpyDefault));
+  return copied != Status::kOk ? copied : Fence(Space::kDevice);
 #else
   return Status::kUnavailable;
 #endif

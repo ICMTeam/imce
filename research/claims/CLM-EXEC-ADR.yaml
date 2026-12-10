@@ -6,18 +6,19 @@ status: proposed
 inputs:
 - docs/decisions/0012-hybrid-execution.md
 - foundation/prototypes/adr0012
+- docs/OS.md
 statement: >-
   ADR 0012 is set Accepted with option C, decided from the prototype
   evidence of CLM-EXEC-PROTOTYPE, which it summarises item by item together
   with the prototype's limits. Its items 1-3 are the layer rule for device
-  code; the rule text that applies elsewhere, docs/OS.md binding rule 6
-  (CUDA and vendor code only in foundation/) and docs/CODING_STANDARD.md 3.9
-  (kernels written once against L1's execution interface, no device #ifdef
-  outside foundation/), already states it, since the upper-layer code the
-  device compiler compiles holds no CUDA code; the ADR records this, and
-  that the current docs/PLAN.md has no conflicting rule, instead of
-  changing those files. Item 6 (parity only for declared device-capable
-  paths, per gate) takes effect with the acceptance.
+  code, and the layer rule text is updated accordingly: docs/OS.md binding
+  rule 6 states items 1-3 in place of "CUDA and vendor code live only in
+  foundation/ until ADR 0012 decides otherwise" (through its owning node
+  CTX-OS, re-verified on this branch). docs/CODING_STANDARD.md 3.9, owned by
+  no node, agrees with items 1-3 and is left unchanged; the current
+  docs/PLAN.md has no layer rule for device code. Item 6 (parity only for
+  declared device-capable paths, per gate) takes effect with the
+  acceptance.
 evidence:
 - EVD-EXEC-CPU-GCC-1
 - EVD-EXEC-CPU-CLANG-1

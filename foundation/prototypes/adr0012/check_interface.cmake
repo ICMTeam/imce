@@ -1,14 +1,17 @@
 # SPDX-License-Identifier: Apache-2.0
 # Fails unless JSON (research/interfaces/execution.json) names the memory
-# spaces, the primitives, the annotation and the device-code location rule,
-# and the prototype's execution interface HEADER declares each of them.
-foreach(_var JSON HEADER)
+# spaces, the primitives, the annotations and the device-code location rule,
+# the prototype's execution interface HEADER declares each space, primitive
+# and annotation, and the rule is ADR's Decision items 1-3 word for word
+# (white space and backticks aside).
+foreach(_var JSON HEADER ADR)
   if(NOT EXISTS "${${_var}}")
     message(FATAL_ERROR "check_interface: ${_var} not found: ${${_var}}")
   endif()
 endforeach()
 file(READ "${JSON}" _json)
 file(READ "${HEADER}" _header)
+file(READ "${ADR}" _adr)
 set(_problems "")
 
 string(JSON _spaces_n ERROR_VARIABLE _e LENGTH "${_json}" memory_spaces)
@@ -40,18 +43,76 @@ else()
   endforeach()
 endif()
 
-string(JSON _annotation ERROR_VARIABLE _e GET "${_json}" annotations 0)
-if(_e OR NOT _header MATCHES "#define ${_annotation} __host__ __device__")
-  string(APPEND _problems "\n  annotation missing or not defined")
+string(JSON _ann_n ERROR_VARIABLE _e LENGTH "${_json}" annotations)
+if(_e OR _ann_n EQUAL 0)
+  string(APPEND _problems "\n  no annotations")
+else()
+  math(EXPR _last "${_ann_n} - 1")
+  foreach(_i RANGE ${_last})
+    string(JSON _annotation GET "${_json}" annotations ${_i})
+    if(NOT _header MATCHES "#define ${_annotation} __host__ __device__")
+      string(APPEND _problems
+             "\n  annotation '${_annotation}' is not defined")
+    endif()
+  endforeach()
 endif()
-string(JSON _rule ERROR_VARIABLE _e GET "${_json}" device_code_location rule)
-string(JSON _only ERROR_VARIABLE _e2 GET "${_json}" device_code_location
+
+string(JSON _only ERROR_VARIABLE _e GET "${_json}" device_code_location
        vendor_code_only_in)
-if(_e OR _e2 OR NOT _only STREQUAL "foundation" OR _rule STREQUAL "")
-  string(APPEND _problems "\n  device-code location rule missing")
+if(_e OR NOT _only STREQUAL "foundation")
+  string(APPEND _problems "\n  vendor_code_only_in is not foundation")
+endif()
+
+# ADR Decision items 1-3, each joined into one line.
+function(_imce_normalise text out)
+  string(REPLACE "`" "" text "${text}")
+  string(REGEX REPLACE "[ \t\r\n]+" " " text "${text}")
+  string(STRIP "${text}" text)
+  set("${out}" "${text}" PARENT_SCOPE)
+endfunction()
+string(FIND "${_adr}" "\n## Decision" _at)
+if(_at LESS 0)
+  string(APPEND _problems "\n  no Decision section in ${ADR}")
+else()
+  string(SUBSTRING "${_adr}" ${_at} -1 _decision)
+  string(FIND "${_decision}" "\n4. " _end)
+  string(SUBSTRING "${_decision}" 0 ${_end} _decision)
+  string(JSON _rule_n ERROR_VARIABLE _e LENGTH "${_json}"
+         device_code_location rule)
+  if(_e OR NOT _rule_n EQUAL 3)
+    string(APPEND _problems "\n  the rule is not a list of three items")
+  else()
+    foreach(_item 1 2 3)
+      math(EXPR _next "${_item} + 1")
+      string(FIND "${_decision}" "\n${_item}. " _from)
+      if(_item EQUAL 3)
+        string(LENGTH "${_decision}" _to)
+      else()
+        string(FIND "${_decision}" "\n${_next}. " _to)
+      endif()
+      if(_from LESS 0 OR _to LESS 0)
+        string(APPEND _problems "\n  ADR item ${_item} not found")
+        continue()
+      endif()
+      math(EXPR _from "${_from} + 4")
+      math(EXPR _length "${_to} - ${_from}")
+      string(SUBSTRING "${_decision}" ${_from} ${_length} _adr_item)
+      _imce_normalise("${_adr_item}" _adr_item)
+      math(EXPR _index "${_item} - 1")
+      string(JSON _json_item GET "${_json}" device_code_location rule
+             ${_index})
+      _imce_normalise("${_json_item}" _json_item)
+      if(NOT _adr_item STREQUAL _json_item)
+        string(APPEND _problems "\n  rule item ${_item} differs from ADR "
+                                "item ${_item}: '${_json_item}' vs "
+                                "'${_adr_item}'")
+      endif()
+    endforeach()
+  endif()
 endif()
 
 if(_problems)
   message(FATAL_ERROR "check_interface: ${JSON}:${_problems}")
 endif()
-message(STATUS "check_interface: ${_spaces_n} spaces, ${_prims_n} primitives")
+message(STATUS "check_interface: ${_spaces_n} spaces, ${_prims_n} "
+               "primitives, ${_ann_n} annotation(s), rule items 1-3 match")

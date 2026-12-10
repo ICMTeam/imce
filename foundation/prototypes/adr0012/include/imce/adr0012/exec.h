@@ -12,7 +12,11 @@
 // - No implicit synchronisation: a device ParallelFor returns before the
 //   work completes; Fence waits for it and reports any device error.
 //   Copy and ParallelReduce complete before they return.
-// - Access from the wrong memory space is rejected with kWrongSpace.
+// - Access from the wrong memory space is rejected with kWrongSpace where
+//   the interface can see it: the views a ParallelFor, ParallelReduce or
+//   LinearCombination call lists, and Buffer::HostData. View::operator[]
+//   does not check the space (it runs inside loop bodies), so host code
+//   that subscripts a device view directly is not caught.
 // - The scalar type is double.
 #ifndef IMCE_ADR0012_EXEC_H_
 #define IMCE_ADR0012_EXEC_H_
@@ -85,7 +89,8 @@ class Buffer {
 };
 
 // Copies src into dst (same size, any spaces). Waits for pending device
-// work first and completes before it returns.
+// work first and synchronises after the transfer, so it completes before
+// it returns.
 Status Copy(const Buffer& src, const Buffer& dst);
 
 // Waits until the work launched in the space has completed and reports the

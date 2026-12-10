@@ -67,6 +67,7 @@ if(NOT _standalone)
            COMMAND "${CMAKE_COMMAND}"
                    "-DJSON=${PROJECT_SOURCE_DIR}/research/interfaces/execution.json"
                    "-DHEADER=${CMAKE_CURRENT_SOURCE_DIR}/include/imce/adr0012/exec.h"
+                   "-DADR=${PROJECT_SOURCE_DIR}/docs/decisions/0012-hybrid-execution.md"
                    -P "${CMAKE_CURRENT_SOURCE_DIR}/check_interface.cmake")
 endif()
 
