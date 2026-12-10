@@ -15,4 +15,6 @@ statement: >-
   imce.foundation.prototypes.adr0012.interface_matches fails unless each
   named space, primitive and annotation is declared by the prototype's
   execution interface and the rule is present.
-evidence: []
+evidence:
+- EVD-EXEC-CPU-GCC-1
+- EVD-EXEC-CPU-CLANG-1

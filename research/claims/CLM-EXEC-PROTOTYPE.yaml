@@ -21,4 +21,7 @@ statement: >-
   CUDA annotation (each kind refused by its own fixture). The device run
   log, with nvidia-smi, the toolchain, the command and the commit, is kept
   as device evidence.
-evidence: []
+evidence:
+- EVD-EXEC-CPU-GCC-1
+- EVD-EXEC-CPU-CLANG-1
+- EVD-EXEC-DEVICE-1

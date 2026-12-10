@@ -1,0 +1,33 @@
+kind: Evidence
+id: EVD-EXEC-CPU-GCC-1
+type: test
+by: claude
+verdict: pass
+commit: c79dd1cd460fca19d6e26eda29583e55a1fc9836
+command: rm -rf build/cpu-debug && export CXX=g++-15 && cmake --preset cpu-debug
+  && cmake --build --preset cpu-debug && ctest --preset cpu-debug && ctest --preset
+  cpu-debug -R adr0012 -V
+recorded_at: '2026-12-10T07:19:51+00:00'
+sources:
+- path: research/evidence/files/CTX-EXEC-MODEL/cpu-debug-gcc-15-1.log
+  sha256: adb7a0892ed439da3b7d4949c89982a78f7dda9467b35121801aa412358d99a4
+tested_inputs:
+  foundation: 2580964cf501876aba2a60d24d6e7f1b31dab8b4b28ab24c2d87667eb970633c
+  docs/decisions/0012-hybrid-execution.md: f2d7390e9da39e209c7b5c571ca675a488759731af6aef3924e306451eb1bc55
+  research/interfaces/execution.json: a6dad06606d5be9ecac14877d262cce18b3912b75bbedc73964388a1b769e63a
+tested_plain:
+  foundation: 2580964cf501876aba2a60d24d6e7f1b31dab8b4b28ab24c2d87667eb970633c
+  docs/decisions/0012-hybrid-execution.md: f2d7390e9da39e209c7b5c571ca675a488759731af6aef3924e306451eb1bc55
+  research/interfaces/execution.json: a6dad06606d5be9ecac14877d262cce18b3912b75bbedc73964388a1b769e63a
+supports:
+- CLM-EXEC-PROTOTYPE
+- CLM-EXEC-ADR
+- CLM-EXEC-INTERFACE
+claim_specs:
+  CLM-EXEC-PROTOTYPE: a85d328db0700d3d5a5f133ac6c54b2e77af975fb2af5d2f0046fa636a3eedaf
+  CLM-EXEC-ADR: 073e9710c09bd7d9961605036ad3f9799438a0282d074385f0503c2b7bb0379f
+  CLM-EXEC-INTERFACE: ab9dc62c57e34ffb55d11c2662e93bbdbbaebc62cda1bc5e6b5ed18c35dcb7b2
+config: gcc-15
+context_inputs:
+  CTX-BUILD: ee72e26ee7568351a50804493fe88d0cfe193938d6a49f0cd51ce52029c0c0f0
+subject: f347174cd7906077498cac84bc99a9140220a59abc2be3ae60dc1fc84abc3723

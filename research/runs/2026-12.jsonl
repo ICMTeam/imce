@@ -514,3 +514,6 @@
 {"commit": "919572ef7631a85002d74d67d3538d6c934daf2c", "context": "CTX-BUILD", "event": "claim:seal", "note": "CLM-BUILD-CHECKS", "time": "2026-12-10T07:15:54+00:00"}
 {"commit": "919572ef7631a85002d74d67d3538d6c934daf2c", "context": "CTX-BUILD", "event": "claim:seal", "note": "CLM-BUILD-NOTICE", "time": "2026-12-10T07:15:56+00:00"}
 {"commit": "919572ef7631a85002d74d67d3538d6c934daf2c", "context": "CTX-BUILD", "event": "glue", "manifest_hash": "ee72e26ee7568351a50804493fe88d0cfe193938d6a49f0cd51ce52029c0c0f0", "time": "2026-12-10T07:15:58+00:00"}
+{"commit": "c79dd1cd460fca19d6e26eda29583e55a1fc9836", "context": null, "event": "evidence:pass", "note": "EVD-EXEC-CPU-GCC-1 test by claude", "time": "2026-12-10T07:19:52+00:00"}
+{"commit": "c79dd1cd460fca19d6e26eda29583e55a1fc9836", "context": null, "event": "evidence:pass", "note": "EVD-EXEC-CPU-CLANG-1 test by claude", "time": "2026-12-10T07:22:41+00:00"}
+{"commit": "c79dd1cd460fca19d6e26eda29583e55a1fc9836", "context": null, "event": "evidence:pass", "note": "EVD-EXEC-DEVICE-1 device by claude", "time": "2026-12-10T07:22:56+00:00"}
