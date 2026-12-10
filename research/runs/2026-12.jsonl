@@ -506,3 +506,5 @@
 {"commit": "d9d3292f80b296492f61fd6f921949cc240173ec", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-CI-27 test by ci", "time": "2026-12-10T07:05:18+00:00"}
 {"commit": "d9d3292f80b296492f61fd6f921949cc240173ec", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-CMAKE325-45 test by claude", "time": "2026-12-10T07:08:45+00:00"}
 {"commit": "d9d3292f80b296492f61fd6f921949cc240173ec", "context": "CTX-BUILD", "event": "status:active", "implementer": "claude", "time": "2026-12-10T07:09:07+00:00"}
+{"commit": "94a9a9dc664d3dcfc0cec05d16296795bc44b078", "context": null, "event": "evidence:fail", "note": "EVD-BUILD-REVIEW-43 review by codex", "time": "2026-12-10T07:12:36+00:00"}
+{"commit": "94a9a9dc664d3dcfc0cec05d16296795bc44b078", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-CI-28 test by ci", "time": "2026-12-10T07:12:40+00:00"}
