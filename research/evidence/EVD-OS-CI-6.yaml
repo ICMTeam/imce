@@ -1,0 +1,23 @@
+kind: Evidence
+id: EVD-OS-CI-6
+type: test
+by: ci
+verdict: pass
+commit: f15f45b0f4af3adfcfb5eb7de52d6ba25a6651b1
+command: GitHub Actions ci / research-state (push and pull_request)
+recorded_at: '2026-12-10T18:52:33+00:00'
+sources:
+- path: research/evidence/files/CTX-OS/ci-actions-6.json
+  sha256: 2681f3028267ccaf79e0eeeee08c0174cc99fee8f68a1145ebbf6a20fa33aa24
+tested_inputs:
+  .github/workflows/ci.yml: 70504b2515b3f73064b0d2a6a26864318ce5f4a132870ba5ba1901f15c8b0cee
+tested_plain:
+  .github/workflows/ci.yml: 70504b2515b3f73064b0d2a6a26864318ce5f4a132870ba5ba1901f15c8b0cee
+supports:
+- CLM-OS-CI
+claim_specs:
+  CLM-OS-CI: df50f2140ee8524f38e18ca27220a6890f96e4970dd7b31db72e3bfdab9bbf10
+context_inputs: {}
+subject: f8926710f7fbbab34e63a7e1ddb5b7426a111ba3488de718d4103cd281f7ca93
+note: Runs 48621116005 (push) and 48621135664 (pull_request) at f15f45b (imce-os
+  review; claims as bookkeeping), both success.

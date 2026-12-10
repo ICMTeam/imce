@@ -1,0 +1,192 @@
+[
+  {
+    "conclusion": "success",
+    "databaseId": 48621116005,
+    "event": "push",
+    "headBranch": "ctx/ctx-exec-model",
+    "headSha": "f15f45b0f4af3adfcfb5eb7de52d6ba25a6651b1",
+    "jobs": [
+      {
+        "completedAt": "2026-12-10T18:51:44Z",
+        "conclusion": "success",
+        "databaseId": 149419329499,
+        "name": "research-state",
+        "startedAt": "2026-12-10T18:51:13Z",
+        "status": "completed",
+        "steps": [
+          {
+            "conclusion": "success",
+            "name": "Set up job",
+            "number": 1,
+            "status": "completed"
+          },
+          {
+            "conclusion": "success",
+            "name": "Run actions/checkout@v4",
+            "number": 2,
+            "status": "completed"
+          },
+          {
+            "conclusion": "success",
+            "name": "Run actions/setup-python@v5",
+            "number": 3,
+            "status": "completed"
+          },
+          {
+            "conclusion": "success",
+            "name": "Install the pinned tooling dependency",
+            "number": 4,
+            "status": "completed"
+          },
+          {
+            "conclusion": "success",
+            "name": "Validate the research state",
+            "number": 5,
+            "status": "completed"
+          },
+          {
+            "conclusion": "success",
+            "name": "Check shell script syntax",
+            "number": 6,
+            "status": "completed"
+          },
+          {
+            "conclusion": "success",
+            "name": "Operating-system tests",
+            "number": 7,
+            "status": "completed"
+          },
+          {
+            "conclusion": "success",
+            "name": "Overlap checks",
+            "number": 8,
+            "status": "completed"
+          },
+          {
+            "conclusion": "success",
+            "name": "Stale claims (reported, re-verified by the loop)",
+            "number": 9,
+            "status": "completed"
+          },
+          {
+            "conclusion": "success",
+            "name": "Post Run actions/setup-python@v5",
+            "number": 17,
+            "status": "completed"
+          },
+          {
+            "conclusion": "success",
+            "name": "Post Run actions/checkout@v4",
+            "number": 18,
+            "status": "completed"
+          },
+          {
+            "conclusion": "success",
+            "name": "Complete job",
+            "number": 19,
+            "status": "completed"
+          }
+        ],
+        "url": "https://github.com/ICMTeam/imce/actions/runs/48621116005/job/149419329499"
+      }
+    ],
+    "name": "ci",
+    "status": "completed",
+    "workflowName": "ci"
+  },
+  {
+    "conclusion": "success",
+    "databaseId": 48621135664,
+    "event": "pull_request",
+    "headBranch": "ctx/ctx-exec-model",
+    "headSha": "f15f45b0f4af3adfcfb5eb7de52d6ba25a6651b1",
+    "jobs": [
+      {
+        "completedAt": "2026-12-10T18:51:59Z",
+        "conclusion": "success",
+        "databaseId": 149419403572,
+        "name": "research-state",
+        "startedAt": "2026-12-10T18:51:19Z",
+        "status": "completed",
+        "steps": [
+          {
+            "conclusion": "success",
+            "name": "Set up job",
+            "number": 1,
+            "status": "completed"
+          },
+          {
+            "conclusion": "success",
+            "name": "Run actions/checkout@v4",
+            "number": 2,
+            "status": "completed"
+          },
+          {
+            "conclusion": "success",
+            "name": "Run actions/setup-python@v5",
+            "number": 3,
+            "status": "completed"
+          },
+          {
+            "conclusion": "success",
+            "name": "Install the pinned tooling dependency",
+            "number": 4,
+            "status": "completed"
+          },
+          {
+            "conclusion": "success",
+            "name": "Validate the research state",
+            "number": 5,
+            "status": "completed"
+          },
+          {
+            "conclusion": "success",
+            "name": "Check shell script syntax",
+            "number": 6,
+            "status": "completed"
+          },
+          {
+            "conclusion": "success",
+            "name": "Operating-system tests",
+            "number": 7,
+            "status": "completed"
+          },
+          {
+            "conclusion": "success",
+            "name": "Overlap checks",
+            "number": 8,
+            "status": "completed"
+          },
+          {
+            "conclusion": "success",
+            "name": "Stale claims (reported, re-verified by the loop)",
+            "number": 9,
+            "status": "completed"
+          },
+          {
+            "conclusion": "success",
+            "name": "Post Run actions/setup-python@v5",
+            "number": 17,
+            "status": "completed"
+          },
+          {
+            "conclusion": "success",
+            "name": "Post Run actions/checkout@v4",
+            "number": 18,
+            "status": "completed"
+          },
+          {
+            "conclusion": "success",
+            "name": "Complete job",
+            "number": 19,
+            "status": "completed"
+          }
+        ],
+        "url": "https://github.com/ICMTeam/imce/actions/runs/48621135664/job/149419403572"
+      }
+    ],
+    "name": "ci",
+    "status": "completed",
+    "workflowName": "ci"
+  }
+]
