@@ -14,16 +14,15 @@ statement: 'The targets imce_foundation, imce_kernels, imce_solvers and imce_eng
   no symbolic link on its way (above the build root aside; where CMake puts other
   object files is not relied on), an include directory from which symbolic links lead
   into them, a link library that is a higher layer''s artifact or an artifact reached
-  through a symbolic link (a shared library''s name link to its versioned file beside
-  it aside, when that file is no other target''s artifact), a run-path directory (-rpath,
-  -rpath-link, $ORIGIN resolved against the target''s artifact) inside a higher layer''s
-  directories, or inside the project without an artifact of the layer''s closure or
-  a lower layer, any raw compile, link or archive argument outside a flag allowlist
-  that cannot name a file, directory or library, or a missing layer. It checks what
-  the target graph records, not what the toolchain executes: #include directives,
-  compiler and linker launchers, rule variables (CMAKE_<LANG>_COMPILE_OBJECT and similar),
-  the inputs of custom commands and of configure-time copies (configure_file), and
-  the changes custom commands or build steps make to the filesystem, the contents
+  through a symbolic link (a link of the version-link shape described below aside),
+  a run-path directory (-rpath, -rpath-link, $ORIGIN resolved against the target''s
+  artifact) inside a higher layer''s directories, or inside the project without an
+  artifact of the layer''s closure or a lower layer, any raw compile, link or archive
+  argument outside a flag allowlist that cannot name a file, directory or library,
+  or a missing layer. It checks what the target graph records, not what the toolchain
+  executes: #include directives, compiler and linker launchers, rule variables (CMAKE_<LANG>_COMPILE_OBJECT
+  and similar), the inputs of custom commands and of configure-time copies (configure_file),
+  and the changes custom commands or build steps make to the filesystem, the contents
   of link libraries outside the project (which may be linker scripts), the contents
   of a source a target links without compiling whose name is not that of an object
   file or library (such as a linker script marked EXTERNAL_OBJECT), which file the
@@ -37,21 +36,24 @@ statement: 'The targets imce_foundation, imce_kernels, imce_solvers and imce_eng
   and an include directory outside the directories of the layer and those below it,
   or a link library outside the project, that does not exist when the check runs are
   refused. For every target of the project, inspected or not, a build directory outside
-  the build tree and an artifact written through a symbolic link (its own version
-  link aside) are refused, and so is any symbolic link in the build tree other than
-  the version links CMake makes for a shared library or an executable the codemodel
-  lists (libx.so -> libx.so.1 -> libx.so.1.2.3 for a shared library, x -> x-1.2 for
-  an executable) to a file beside them that is no target''s artifact; only the directory
-  where the project''s own tests build their fixture projects (cmake/tests/fixtures
-  below the build root) is not searched, and a target of the project built inside
-  it or writing its artifact there is refused; a CMakeCache.txt elsewhere hides nothing.
-  Two targets whose artifacts are one file (the same real directory and name, or the
-  same file once every link is followed) are refused. These rules hold as well when
-  the build root is reached through a symbolic link: the tree is searched from its
-  real path, and artifacts are matched by their real directories as well as by the
-  spelling the codemodel gives. Each layer adds modules at any depth by their CMakeLists.txt,
-  also on an incremental build, with test names qualified by module path, and reaches
-  their headers through a generated umbrella, without edits to CTX-BUILD files.'
+  the build tree and an artifact written through a symbolic link are refused, and
+  so is any symbolic link in the build tree, except links of the shape CMake gives
+  version links on a shared library or an executable the codemodel lists (libx.so[.N...]
+  -> libx.so.N... for a shared library, x -> x-N... for an executable), to a file
+  beside them that is no target''s artifact (the codemodel does not record VERSION
+  or SOVERSION, so whether CMake itself made such a link is not checked; the file
+  it leads to, being no target''s artifact, is only written by a custom command or
+  build step, whose contents are not inspected); only the directory where the project''s
+  own tests build their fixture projects (cmake/tests/fixtures below the build root)
+  is not searched, and a target of the project built inside it or writing its artifact
+  there is refused; a CMakeCache.txt elsewhere hides nothing. Two targets whose artifacts
+  are one file (the same real directory and name, or the same file once every link
+  is followed) are refused. These rules hold as well when the build root is reached
+  through a symbolic link: the tree is searched from its real path, and artifacts
+  are matched by their real directories as well as by the spelling the codemodel gives.
+  Each layer adds modules at any depth by their CMakeLists.txt, also on an incremental
+  build, with test names qualified by module path, and reaches their headers through
+  a generated umbrella, without edits to CTX-BUILD files.'
 status: proposed
 inputs:
 - CMakeLists.txt
@@ -62,11 +64,11 @@ inputs:
 - engine
 - research/interfaces/build.json
 evidence:
-- EVD-BUILD-A1-GCC-40
-- EVD-BUILD-A1-CLANG-40
-- EVD-BUILD-RELEASE-GCC-40
-- EVD-BUILD-RELEASE-CLANG-40
-- EVD-BUILD-CMAKE325-40
+- EVD-BUILD-A1-GCC-41
+- EVD-BUILD-A1-CLANG-41
+- EVD-BUILD-RELEASE-GCC-41
+- EVD-BUILD-RELEASE-CLANG-41
+- EVD-BUILD-CMAKE325-41
 - EVD-BUILD-REVIEW-1
 - EVD-BUILD-REVIEW-2
 - EVD-BUILD-REVIEW-3
@@ -104,3 +106,4 @@ evidence:
 - EVD-BUILD-REVIEW-35
 - EVD-BUILD-REVIEW-36
 - EVD-BUILD-REVIEW-37
+- EVD-BUILD-REVIEW-38
