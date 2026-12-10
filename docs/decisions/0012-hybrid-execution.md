@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| Status | Proposed |
-| Date | 2026-12-04 |
+| Status | Accepted |
+| Date | 2026-12-04 (proposed); 2026-12-10 (accepted, node CTX-EXEC-MODEL) |
 | Unit | S0.2 (draft); S0.3 (toolchain evidence) |
 | Supersedes if accepted | PLAN section 5.2, third rule; the CUDA gate and parity wording of ADR 0009 and PLAN section 10 |
 
@@ -35,7 +35,7 @@
 | B · Portable parallel execution in every layer | Algorithms stay where their mathematics lives | Device compilation spreads; needs clear rules |
 | C · Both: fixed primitives plus portable execution exported by L1 | Mature operations stay primitives; new algorithms use portable loops | Two mechanisms to document and test |
 
-## Decision (proposed: option C)
+## Decision (accepted: option C)
 
 1. `foundation/` is the only place that may include vendor headers,
    call vendor APIs, manage device resources or launch device execution.
@@ -52,9 +52,9 @@
    (`docs/architecture/README.md`). Mesh topology is not moved into
    `foundation` to avoid device compilation.
 6. Device parity is required only for paths a method card declares as
-   device-capable. This item and the table below take effect only on
-   acceptance; until then PLAN 10 requires parity for every kernel and
-   solver:
+   device-capable. This item and the table below take effect with this
+   acceptance and replace the earlier requirement of parity for every
+   kernel and solver:
 
    | Gate | Requirement |
    |---|---|
@@ -81,32 +81,50 @@ Kokkos or RAJA) is decided separately in ADR 0003 (S1.2) after a small
 prototype of B on the RTX 3060 toolchain. This record approves no
 third-party dependency.
 
-## Conditions for acceptance
+## Evidence and acceptance
 
-- S0.3 compiles prototype B's translation-unit layout with the ADR 0002
-  toolchain (CUDA 13.3, GCC 15) in a CUDA build and in a CPU-only build,
-  and reports the commands and outputs. It need not run on the GPU.
-  S0.3 specifies the compile-only method and the source location
-  `foundation/prototypes/adr0012/`. The build logs belong in
-  `docs/decisions/0012-evidence/`. The lead must identify and authorise
-  the worker before admission (S0.3 hold) for every configure, build
-  and CPU run of its unreviewed code;
-  a device run is the lead's, on the reviewed head SHA (PLAN 4.3).
-- Decided under ADR 0015 from the S0.3 evidence: Claude proposes,
-  Codex's independent review verifies the rule text of items 1–3 and the
-  gate table.
+The decision was taken from the prototypes in `foundation/prototypes/adr0012/`
+(node CTX-EXEC-MODEL). The lead authorised this node's configure, build,
+CPU and device runs on 2026-12-10; under `docs/OS.md` each run is kept as a
+result record bound to its commit and tested content
+(`research/evidence/EVD-EXEC-*`), and an independent review of the node
+verifies items 1–3, the gate table and those records before the node is
+glued. The records replace the separate log directory and the S0.3 hold
+named in the draft.
+
+What the prototypes show:
+
+| Item | How |
+|---|---|
+| 1 | The CUDA runtime is called, device memory managed and kernels launched only in `include/imce/adr0012/exec.h` and `src/exec.cc`, which stand for foundation's execution interface. |
+| 2 | `upper/` stands for a layer above foundation: prototype A uses the fixed primitive `LinearCombination`, prototype B a gather written as an `IMCE_HOST_DEVICE` lambda run through `ParallelFor`. In the CUDA build nvcc compiles these translation units; the test `upper_is_vendor_free` shows they hold no vendor header, CUDA runtime call, launch syntax or raw CUDA annotation, and one fixture per kind shows the check refuses it. |
+| 3 | In the IMCE build (`cpu-debug`, GCC 15 and Clang 21, no CUDA toolkit used) the same sources build and pass on the host; device requests return `unavailable`. |
+| 4 | `Buffer` owns memory in one space and `View` borrows it with its space; data move only through `Copy`; a device `ParallelFor` returns before completion and `Fence` waits and reports device errors; a view from the wrong space, host access to device memory and copies of unequal size are rejected; the scalar is `double`. |
+| 7 | With CUDA 13.3 (host compiler GCC 15, sm_86) on the RTX 3060 both prototypes give the exact oracles bit for bit on host and device, after explicit completion and copy-back; `--require-device` makes a missing device a failure. |
+
+Limits of the prototype: the space check works at the interface (the views
+a call lists, buffer access, copies); a device loop body that dereferences
+a host pointer it captured outside a listed view is not detected. Error
+propagation is shown for the paths the test exercises (rejections at the
+interface); no failing device launch is provoked. Performance is excluded.
 
 ## Consequences
 
-When accepted, in one documentation PR:
+- The layer rule keeps its text: `docs/OS.md` binding rule 6 ("CUDA and
+  vendor code live only in `foundation/`") and `docs/CODING_STANDARD.md`
+  3.9 (kernels written once against the execution interface of L1, no
+  device `#ifdef` outside `foundation/`) hold under items 1–3, because the
+  upper-layer code nvcc compiles contains no CUDA code, only foundation's
+  portable annotations. The current `docs/PLAN.md` has no conflicting rule
+  (the PLAN 5.2 and PLAN 10 wording quoted above is from `b5df06b`).
+- `research/interfaces/execution.json` records the memory spaces, the
+  primitives, the annotation and the device-code location rule. The
+  runtime node (CTX-F-RUNTIME) and the CUDA prototypes node
+  (CTX-CUDA-PROTO) must match it.
+- Parity is required (item 6) for the paths declared device-capable,
+  including the released kinetic and phase-space transport paths at M4.
 
-| Location | Change |
-|---|---|
-| PLAN 5.2, `CLAUDE.md`, `AGENTS.md`, PLAN 9.3 | Replace the CUDA rule with items 1–3 |
-| `docs/CODING_STANDARD.md` section 3.9 | Name the portable annotations and the CPU-only requirement |
-| PLAN 10 | Replace "every kernel and solver" parity with item 6 |
-
-Already specified against this record, and blocked on it:
+Already specified against this record, and unblocked by it:
 S1.2 (the portable-layer comparison builds prototype B with CUDA),
 S3.1 (kernels may enable the device language in a CUDA build), S3.2
 (rule A3 forbids vendor headers, vendor API calls and launch syntax
@@ -119,3 +137,6 @@ outside `foundation/`), S3.4 and F3.
 - CI builds the CPU-only preset on every PR.
 - F3.2 evidence shows both prototypes on CPU and on the RTX 3060 at a
   lead-authorised SHA.
+- Here: `ctest` runs `imce.foundation.prototypes.adr0012*` in every CPU
+  preset; the device result is recorded from the stand-alone CUDA build of
+  `foundation/prototypes/adr0012` (see its `CMakeLists.txt`).

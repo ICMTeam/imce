@@ -1,0 +1,84 @@
+# SPDX-License-Identifier: Apache-2.0
+# ADR 0012 conformance prototypes. In the IMCE build this directory is a
+# foundation module that builds and tests the prototypes CPU-only, with the
+# project's warning policy. Configured on its own it can also compile them
+# with CUDA:
+#   cmake -S foundation/prototypes/adr0012 -B <dir> -G Ninja \
+#     -DIMCE_ADR0012_CUDA=ON -DCMAKE_CUDA_HOST_COMPILER=g++-15
+# The sources in upper/ stand for a layer above foundation; with CUDA they
+# are compiled by nvcc yet contain no vendor code (checked by
+# check_upper.cmake).
+if(CMAKE_CURRENT_SOURCE_DIR STREQUAL CMAKE_SOURCE_DIR)
+  cmake_minimum_required(VERSION 3.25)
+  project(imce_adr0012 LANGUAGES CXX)
+  option(IMCE_ADR0012_CUDA "Compile the prototypes with CUDA" OFF)
+  if(IMCE_ADR0012_CUDA)
+    if(NOT DEFINED CMAKE_CUDA_ARCHITECTURES)
+      set(CMAKE_CUDA_ARCHITECTURES 86)
+    endif()
+    enable_language(CUDA)
+  endif()
+  enable_testing()
+  set(_standalone TRUE)
+else()
+  set(IMCE_ADR0012_CUDA OFF)
+  set(_standalone FALSE)
+endif()
+
+set(_sources
+  "${CMAKE_CURRENT_SOURCE_DIR}/src/exec.cc"
+  "${CMAKE_CURRENT_SOURCE_DIR}/upper/forward_difference.cc"
+  "${CMAKE_CURRENT_SOURCE_DIR}/upper/gather.cc"
+  "${CMAKE_CURRENT_SOURCE_DIR}/tests/prototypes_test.cc")
+add_executable(imce_adr0012_prototypes ${_sources})
+target_include_directories(imce_adr0012_prototypes PRIVATE
+  "${CMAKE_CURRENT_SOURCE_DIR}/include" "${CMAKE_CURRENT_SOURCE_DIR}/upper")
+target_compile_features(imce_adr0012_prototypes PRIVATE cxx_std_20)
+if(_standalone)
+  target_compile_options(imce_adr0012_prototypes PRIVATE
+    $<$<COMPILE_LANGUAGE:CXX>:-Wall -Wextra -Wpedantic -Werror>)
+else()
+  _imce_apply_policy(imce_adr0012_prototypes PRIVATE)
+endif()
+
+set(_args "")
+if(IMCE_ADR0012_CUDA)
+  set_source_files_properties(${_sources} PROPERTIES LANGUAGE CUDA)
+  target_compile_definitions(imce_adr0012_prototypes PRIVATE
+    IMCE_ADR0012_CUDA=1)
+  target_compile_options(imce_adr0012_prototypes PRIVATE
+    $<$<COMPILE_LANGUAGE:CUDA>:--extended-lambda -Werror=all-warnings
+    -Xcompiler=-Wall,-Wextra>)
+  set_target_properties(imce_adr0012_prototypes PROPERTIES
+    CUDA_STANDARD 20 CUDA_STANDARD_REQUIRED ON)
+  set(_args --require-device)
+endif()
+
+add_test(NAME imce.foundation.prototypes.adr0012
+         COMMAND imce_adr0012_prototypes ${_args})
+add_test(NAME imce.foundation.prototypes.adr0012.upper_is_vendor_free
+         COMMAND "${CMAKE_COMMAND}"
+                 "-DDIR=${CMAKE_CURRENT_SOURCE_DIR}/upper"
+                 -P "${CMAKE_CURRENT_SOURCE_DIR}/check_upper.cmake")
+# In the IMCE build, research/interfaces/execution.json must match the
+# execution interface the prototype declares.
+if(NOT _standalone)
+  add_test(NAME imce.foundation.prototypes.adr0012.interface_matches
+           COMMAND "${CMAKE_COMMAND}"
+                   "-DJSON=${PROJECT_SOURCE_DIR}/research/interfaces/execution.json"
+                   "-DHEADER=${CMAKE_CURRENT_SOURCE_DIR}/include/imce/adr0012/exec.h"
+                   -P "${CMAKE_CURRENT_SOURCE_DIR}/check_interface.cmake")
+endif()
+
+# The check refuses each kind of vendor code: one fixture per kind must
+# be listed in the check's diagnostic, which only refused files are.
+foreach(_kind IN ITEMS vendor_header runtime_call launch annotation)
+  add_test(NAME imce.foundation.prototypes.adr0012.upper_check_refuses_${_kind}
+           COMMAND "${CMAKE_COMMAND}"
+                   "-DDIR=${CMAKE_CURRENT_SOURCE_DIR}/fixtures/${_kind}"
+                   -P "${CMAKE_CURRENT_SOURCE_DIR}/check_upper.cmake")
+  set_tests_properties(
+    imce.foundation.prototypes.adr0012.upper_check_refuses_${_kind}
+    PROPERTIES PASS_REGULAR_EXPRESSION
+    "fixtures/${_kind}/bad\\.cc: ")
+endforeach()
