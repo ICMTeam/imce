@@ -9,7 +9,7 @@ statement: CI builds and tests every CPU preset; the clang-format, clang-tidy, S
   research/runs, research/glue, research/lifecycle, research/claims, docs/STATUS.md),
   which is left out before any file name is examined, so a name there does not change
   their outcome. The file listing assumes the POSIX tools it calls (sh, find, xargs,
-  tr, mktemp, git) behave as documented; it refuses names and roots it cannot carry
+  tr, git) behave as documented; it refuses names and roots it cannot carry
   exactly, and fails when a listing stage fails.
 status: verified
 inputs:
