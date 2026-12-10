@@ -33,15 +33,22 @@ set(IMCE_CHECK_UNTRACKED "build/" "out/" ".git/")
 # _imce_physical_path(<path> <out>)
 #
 # <path> resolved as the file system does (symbolic links first, then "..",
-# never lexically) by the shell, with CDPATH unset; only the terminating
-# newline of pwd(1) is removed, so trailing spaces in a name are kept.
+# never lexically) by the shell. A relative path is taken literally (as
+# ./<path>, so "-" is not $OLDPWD) with CDPATH unset, and the name is kept
+# exactly (trailing spaces and newlines included).
 function(_imce_physical_path path out)
   find_program(_sh NAMES sh REQUIRED)
   execute_process(
     COMMAND "${_sh}" -c [=[
 unset CDPATH
-cd -P -- "$1" >/dev/null 2>&1 || exit 1
-p=$(pwd -P) || exit 1
+case $1 in
+  /*) d=$1 ;;
+  *) d=./$1 ;;
+esac
+cd -P -- "$d" >/dev/null 2>&1 || exit 1
+p=$(pwd -P && printf x) || exit 1
+p=${p%x}
+p=${p%?}
 printf '%s' "$p"
 ]=] imce-root "${path}"
     RESULT_VARIABLE _rc
@@ -77,97 +84,93 @@ function(imce_list_files root out)
     endif()
   endif()
 
+  # Both modes list NUL-separated names (no quoting), keep only those that
+  # are files or symbolic links on disk (an index entry whose path is gone
+  # or is now a directory is not checked: a result binds the work tree, not
+  # the index), and turn them into lines in the same pipe, so the names
+  # examined are the names read. A newline in a name becomes \001, refused
+  # below with the other names a CMake list cannot hold.
+  find_program(_sh NAMES sh REQUIRED)
+  set(_keep [=[
+keep() {
+  xargs -0 sh -c '
+    r=$1; shift
+    for f; do
+      if [ -L "$r/$f" ] || [ -f "$r/$f" ]; then printf "%s\0" "$f"; fi
+    done' imce-keep "$1" | tr '\000\n' '\n\001'
+}
+]=])
   if(_in_git)
     set(_pathspecs ${ARGN})
     foreach(_bookkeeping IN LISTS IMCE_CHECK_BOOKKEEPING)
       list(APPEND _pathspecs ":(exclude,top,literal)${_bookkeeping}")
     endforeach()
-    # Only names that are files (or symbolic links) on disk are kept, before
-    # any name is examined: an index entry whose file is gone, or whose path
-    # is now a directory, is not checked (a result binds the work tree, not
-    # the index). A name Git quotes (it starts with ") is kept, to be
-    # refused below. sh(1) filters the listing line by line, before it
-    # becomes a CMake list. The pathspec magic needs Git's default pathspec
-    # semantics, which the environment can change (GIT_LITERAL_PATHSPECS
-    # and the like).
-    find_program(_sh NAMES sh REQUIRED)
-    execute_process(
-      COMMAND "${_sh}" -c [=[
+    # The pathspec magic needs Git's default pathspec semantics, which the
+    # environment can change (GIT_LITERAL_PATHSPECS and the like).
+    set(_script [=[
 unset GIT_LITERAL_PATHSPECS GIT_GLOB_PATHSPECS GIT_NOGLOB_PATHSPECS \
       GIT_ICASE_PATHSPECS
 g=$1; r=$2; shift 2
-l=$("$g" -c core.quotePath=false -C "$r" ls-files --cached --others \
-      --exclude-standard -- "$@") || exit 2
-printf '%s\n' "$l" | while IFS= read -r f; do
-  case $f in
-    '') ;;
-    \"*) printf '%s\n' "$f" ;;
-    *) if [ -L "$r/$f" ] || [ -f "$r/$f" ]; then printf '%s\n' "$f"; fi ;;
-  esac
-done
-]=] imce-list "${GIT_EXECUTABLE}" "${root}" ${_pathspecs}
+"$g" -C "$r" ls-files -z --cached --others --exclude-standard -- "$@" \
+  | keep "$r"
+]=])
+    execute_process(
+      COMMAND "${_sh}" -c "${_keep}${_script}" imce-list
+              "${GIT_EXECUTABLE}" "${root}" ${_pathspecs}
       RESULT_VARIABLE _rc
       OUTPUT_VARIABLE _listing
       ERROR_VARIABLE _error
     )
-    if(NOT _rc EQUAL 0)
+    # A failure anywhere in the pipe shows on standard error.
+    if(NOT _rc EQUAL 0 OR NOT _error STREQUAL "")
       message(FATAL_ERROR "imce_list_files: git ls-files failed: ${_error}")
     endif()
   else()
-    # A CMake list cannot hold a name with ";" (it is split, possibly into
-    # names that exist), so such names are found with find(1) first.
+    # One find(1) traversal lists the files: build/, out/ and .git/ are
+    # pruned as directories only (a regular file of that name is checked),
+    # and the OS bookkeeping is pruned before any name is examined.
     find_program(_find NAMES find REQUIRED)
     # find(1) -path takes a glob: escape the root's glob characters so the
     # pruned paths are taken literally.
     string(REGEX REPLACE "([][*?\\\\])" "\\\\\\1" _root_glob "${root}")
-    # build/, out/ and .git/ are pruned as directories only: a regular file
-    # of that name is still checked.
     set(_prune -type d ( -path "${_root_glob}/build" -o -path "${_root_glob}/out"
                -o -path "${_root_glob}/.git" ))
     foreach(_bookkeeping IN LISTS IMCE_CHECK_BOOKKEEPING)
       string(REGEX REPLACE "/$" "" _bookkeeping "${_bookkeeping}")
       list(APPEND _prune -o -path "${_root_glob}/${_bookkeeping}")
     endforeach()
+    set(_script [=[
+f=$1; r=$2; shift 2
+"$f" "$r" "$@" | keep "$r"
+]=])
     execute_process(
-      COMMAND "${_find}" "${root}"
-              ( ${_prune} ) -prune
-              -o ( -name "*;*" -o -name "*[[]*" -o -name "*[]]*"
-                   -o -name "*\\\\*" -o -name "*\"*" -o -name "*\t*"
-                   -o -name "*\r*" -o -name "*\n*" ) -print
-      RESULT_VARIABLE _rc
-      OUTPUT_VARIABLE _unsafe
-      ERROR_VARIABLE _error
-    )
-    if(NOT _rc EQUAL 0)
-      message(FATAL_ERROR "imce_list_files: find failed: ${_error}")
-    endif()
-    if(_unsafe)
-      message(FATAL_ERROR "imce_list_files: unsupported file names under "
-                          "${root}:\n${_unsafe}")
-    endif()
-    # The listing comes from the same pruned traversal, so the bookkeeping
-    # never enters a CMake list (where an unmatched bracket in its names
-    # could join neighbouring names).
-    execute_process(
-      COMMAND "${_find}" "${root}"
-              ( ${_prune} ) -prune
-              -o ( -type f -o -type l ) -printf "%P\\n"
+      COMMAND "${_sh}" -c "${_keep}${_script}" imce-list "${_find}" "${root}"
+              ( ${_prune} ) -prune -o ( -type f -o -type l ) -printf "%P\\0"
       RESULT_VARIABLE _rc
       OUTPUT_VARIABLE _listing
       ERROR_VARIABLE _error
     )
-    if(NOT _rc EQUAL 0)
+    # A failure anywhere in the pipe shows on standard error.
+    if(NOT _rc EQUAL 0 OR NOT _error STREQUAL "")
       message(FATAL_ERROR "imce_list_files: find failed: ${_error}")
     endif()
   endif()
 
-  string(FIND "${_listing}" "[" _open)
-  string(FIND "${_listing}" "]" _close)
-  string(FIND "${_listing}" ";" _semicolon)
-  if(NOT _open EQUAL -1 OR NOT _close EQUAL -1 OR NOT _semicolon EQUAL -1)
-    message(FATAL_ERROR "imce_list_files: a file name under ${root} "
-                        "contains [, ] or ;, which the checks cannot list")
+  # Names a CMake list cannot hold, or that a check could misread, fail the
+  # check instead of being dropped or split: [, ], ;, backslash, quote, tab,
+  # CR and newline (\001 here).
+  string(ASCII 1 _newline_mark)
+  if(_listing MATCHES "[][;\\\\\"\t\r${_newline_mark}]")
+    # Each name is shown with the root, for the message only.
+    string(REGEX REPLACE "([][+.*?()^$|\\\\])" "\\\\\\1" _root_re "${root}")
+    string(REPLACE "\n" "\n${root}/" _shown "\n${_listing}")
+    string(REGEX MATCHALL "${_root_re}/[^\n]*[][;\\\\\"\t\r${_newline_mark}][^\n]*"
+           _unsafe "${_shown}")
+    string(REPLACE "${_newline_mark}" "\\n" _unsafe "${_unsafe}")
+    message(FATAL_ERROR "imce_list_files: unsupported file names under "
+                        "${root}:\n${_unsafe}")
   endif()
+
   string(REPLACE "\n" ";" _relative "${_listing}")
 
   # Outside Git: keep the names matching the globs.
@@ -182,10 +185,6 @@ done
   foreach(_path IN LISTS _relative)
     if(_path STREQUAL "")
       continue()
-    endif()
-    if(_path MATCHES "[\\\\\"\t\r\n]")
-      message(FATAL_ERROR "imce_list_files: unsupported file name "
-                          "'${_path}' under ${root}")
     endif()
     if(NOT EXISTS "${root}/${_path}")
       continue()  # tracked, but deleted in the work tree

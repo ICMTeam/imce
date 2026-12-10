@@ -416,7 +416,8 @@ imce_add_expect_test(NAME "imce.build.spdx.git_dotdot_build_fails"
   ${CMAKE_COMMAND} "-DDIR=${CMAKE_CURRENT_BINARY_DIR}/unsafe-git_dotdot_build"
   "-DCASE=git_dotdot_build" "-DCHECK=${_imce_check_dir}/ImceCheckSpdx.cmake"
   -P "${CMAKE_CURRENT_SOURCE_DIR}/ImceUnsafeNameTree.cmake")
-foreach(_case IN ITEMS git_dir_replaced cdpath)
+foreach(_case IN ITEMS git_dir_replaced git_quoted_index_only cdpath dash
+                       trailing_newline)
   imce_add_expect_test(NAME "imce.build.spdx.${_case}"
     EXPECT pass REGEX "2 files have their SPDX line"
     COMMAND
@@ -424,6 +425,12 @@ foreach(_case IN ITEMS git_dir_replaced cdpath)
     "-DCASE=${_case}" "-DCHECK=${_imce_check_dir}/ImceCheckSpdx.cmake"
     -P "${CMAKE_CURRENT_SOURCE_DIR}/ImceUnsafeNameTree.cmake")
 endforeach()
+imce_add_expect_test(NAME "imce.build.spdx.git_quoted_fails"
+  EXPECT fail REGEX "unsupported file names under.*docs/notes.1\\.md"
+  COMMAND
+  ${CMAKE_COMMAND} "-DDIR=${CMAKE_CURRENT_BINARY_DIR}/unsafe-git_quoted"
+  "-DCASE=git_quoted" "-DCHECK=${_imce_check_dir}/ImceCheckSpdx.cmake"
+  -P "${CMAKE_CURRENT_SOURCE_DIR}/ImceUnsafeNameTree.cmake")
 imce_add_expect_test(NAME "imce.build.spdx.trailing_space"
   EXPECT pass REGEX "2 files have their SPDX line"
   COMMAND
