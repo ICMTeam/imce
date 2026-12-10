@@ -1,0 +1,55 @@
+kind: Evidence
+id: EVD-BUILD-CMAKE325-9
+type: test
+by: codex
+verdict: pass
+commit: 9dc3a32e8886618d64bcb95c539d3e1118797928
+command: 'CMake 3.25.2: GCC 15 cpu-debug configure and build, then ctest -R ^imce[.]build[.]layering'
+recorded_at: '2026-12-09T07:45:49+00:00'
+sources:
+- path: research/evidence/files/CTX-BUILD/layering-cmake-3.25-9.log
+  sha256: acd0c3dffda9fb8269f50229efe6bae6e0c101e45b01aa4edec7d5137418b510
+tested_inputs:
+  .clang-format: ab3c954ad2b8ed54d5ad930a63b9a3e50f6981864c4c4c9e43a98e0379c2a605
+  .clang-tidy: 223c7047b8749bec69d3be924fd936903883c4971fd0b817f0c68896d5a97735
+  .github/workflows/build.yml: 88e833fdcf6938516b2860b68b4acb5b021507b73b91d356f62cb3ccfc969ee7
+  CMakeLists.txt: 89d80d622febc1af217cc450245ee043eeac517e939070c4b09d6aed63665b4c
+  CMakePresets.json: 5f5fbd7754fd4adae62b943d260dff74a81bd1516a03583941b2a7a01b101e4e
+  NOTICE: a72beddba3681f446431fd1277bb581130c2c1084441b78ec586ce33e230870b
+  cmake: 8c3e1536155b6d1b25e0dfc5a563653a0948a705a0bb036c141c74bf54d7a223
+  cmake/ImceCheckVendored.cmake: 7068ffcef40089f8bca5263a77e1b6a7a8ab07f9fc2af71b7a102c3a471254bd
+  cmake/asc: d3b052b418a2a326dcaa99376d19cffab2e2896f33e004ed131d9b1c4076d301
+  cmake/asc.sha256: 8bde9e94c3baf060af629ec60e8f6403c0d331edab46e4c0bc5bfe87dc5c3223
+  engine: b39adb0bb31a899e95e226ca56ac04c4c12cc909b626c620c616acb7fd976082
+  foundation: 56cfa54a177af2cbab8f50e1530131c2e636477cd96365f073ea854adcdbdcc0
+  kernels: 236df05e08ed72324bd6caf5ab77b21c8c5b857b061a6ca7aa181c1c797bc7ac
+  research/interfaces/build.json: b514eaa82766aae3890c4b3569503407203eff8e8f23cf7198d06926e92f2722
+  solvers: 56e04709e559e2a7c2ba991bdb0425fdf3cc4c5f47304a8696b011360b111e26
+  tests/os: 79fecf459f8d21b4981904655ad806dedfcfc01fd5813a319296c8f9b8716aef
+  tools: cb9c208cb143733cc1141b3df27f50480a942527cc6cf05a8e7a549dcad3d320
+tested_plain:
+  .clang-format: ab3c954ad2b8ed54d5ad930a63b9a3e50f6981864c4c4c9e43a98e0379c2a605
+  .clang-tidy: 223c7047b8749bec69d3be924fd936903883c4971fd0b817f0c68896d5a97735
+  .github/workflows/build.yml: 88e833fdcf6938516b2860b68b4acb5b021507b73b91d356f62cb3ccfc969ee7
+  CMakeLists.txt: 89d80d622febc1af217cc450245ee043eeac517e939070c4b09d6aed63665b4c
+  CMakePresets.json: 5f5fbd7754fd4adae62b943d260dff74a81bd1516a03583941b2a7a01b101e4e
+  NOTICE: a72beddba3681f446431fd1277bb581130c2c1084441b78ec586ce33e230870b
+  cmake: 8c3e1536155b6d1b25e0dfc5a563653a0948a705a0bb036c141c74bf54d7a223
+  cmake/ImceCheckVendored.cmake: 7068ffcef40089f8bca5263a77e1b6a7a8ab07f9fc2af71b7a102c3a471254bd
+  cmake/asc: d3b052b418a2a326dcaa99376d19cffab2e2896f33e004ed131d9b1c4076d301
+  cmake/asc.sha256: 8bde9e94c3baf060af629ec60e8f6403c0d331edab46e4c0bc5bfe87dc5c3223
+  engine: b39adb0bb31a899e95e226ca56ac04c4c12cc909b626c620c616acb7fd976082
+  foundation: 56cfa54a177af2cbab8f50e1530131c2e636477cd96365f073ea854adcdbdcc0
+  kernels: 236df05e08ed72324bd6caf5ab77b21c8c5b857b061a6ca7aa181c1c797bc7ac
+  research/interfaces/build.json: b514eaa82766aae3890c4b3569503407203eff8e8f23cf7198d06926e92f2722
+  solvers: 56e04709e559e2a7c2ba991bdb0425fdf3cc4c5f47304a8696b011360b111e26
+  tests/os: 79fecf459f8d21b4981904655ad806dedfcfc01fd5813a319296c8f9b8716aef
+  tools: cb9c208cb143733cc1141b3df27f50480a942527cc6cf05a8e7a549dcad3d320
+supports:
+- CLM-BUILD-LAYERS
+claim_specs:
+  CLM-BUILD-LAYERS: 0eca6dd6f77be647446bca89ecd46d91d280373d0233d7804b2bd44f776c2a7f
+config: cmake-3.25.2-gcc-15
+context_inputs:
+  CTX-OS: 7a8dc71bf52fcfde95f198fdb2c8a51267fefb9c57f67dcdad3d1e7ae61c5d61
+subject: 95c4df542e3c37a18333caa41ad3dd65c92d3a4401b8123cbe73f13bfb90c88e

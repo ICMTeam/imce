@@ -21,3 +21,13 @@ asc-cpp
     .clang-format   unchanged apart from the two header lines
     .clang-tidy     header filter and one comment changed for IMCE
   Unit:     S2.1 (seed)
+
+asc-cmake
+  Source:   https://github.com/AI4SciComp/asc-cmake
+  Commit:   8a7dcbad3a97267cce59810aff24de800a3497a7 (version 0.1.0)
+  Licence:  Apache-2.0
+  Copied to:
+    cmake/asc   the distribution allowlist (distribution.json): LICENSE,
+                VERSION and modules/, byte for byte; used through its
+                public functions and not edited
+  Unit:     CTX-BUILD

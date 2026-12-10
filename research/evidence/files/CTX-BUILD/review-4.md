@@ -1,0 +1,23 @@
+SUBJECT: e5912c52e22361c93be507ecc714949a7c1cb46b7612150b3f58bf2f8e4884c1
+
+Reviewed the uncommitted CTX-BUILD tree over `origin/main` at `aaaf050`. A1’s recorded clean runs passed 31/31 tests with GCC 15.2.0 and Clang 21.1.8. Both log hashes, all 14 tested inputs, and all four claim specifications matched. My request for write approval to repeat the clean builds in `/tmp` failed. I independently reran the policy checks, nine existing test binaries, and the layering checker against all seven negative fixtures.
+
+Round-3 findings 1 and 2 are fixed for the reported link forms. Finding 5 is fixed for an unavailable `CXX`. The generated build rules now watch the missing include directory from finding 4 and the documented test directory from finding 6. The remaining issues are numbered below.
+
+1. **A2 — A layer can export an upward link to its consumers.** `target_link_libraries(imce_foundation INTERFACE IMCE::kernels)` puts kernels on a foundation consumer’s link line. The checker inspects only the layer’s build dependencies and its own compile groups. The existing direct-link fixture illustrates the distinction in CMake’s actual output: its kernels target lists foundation in `linkLibraries` while its `dependencies` array is absent. Add an interface-only upward fixture and check the resolved link requirements of a consumer linking foundation alone. [Layer checker](<repo>/cmake/ImceCheckLayering.cmake:102)
+
+2. **A2 — A subdirectory of a higher layer’s include root escapes the check.** The checker returned rank `1` for `kernels/include` and no rank for `kernels/include/imce`. I compiled `#include "kernels/layer.h"` successfully with the latter directory as the include path. Foundation can therefore use that header while the layering test passes. Classify descendants of registered include roots using path-component boundaries. [Include ownership check](<repo>/cmake/ImceCheckLayering.cmake:75)
+
+3. **A3 — Round-3 finding 3 remains open for archive names whose fragments both exist.** In an archive containing `good.m`, `good.cc`, and `good.m;good.cc`, CMake’s list splits the third name into two existing paths. The existence checks succeed, and `list(JOIN)` removes the evidence of the split before the semicolon check runs. The third file escapes inspection. I verified that the validation block rejects a newline and a missing fragment, but accepts the two existing fragments. Add this case to the archive fixture and preserve filename boundaries until validation. [Archive enumeration](<repo>/cmake/ImceSourceFiles.cmake:56)
+
+4. **A1 — An existing file-API reply can fail the first test run.** If another client requested `cache-v2` before the first configure, a reply index already exists. The checker skips its retry, then fails because that index lacks `reply.codemodel-v2`. Trigger the retry when the required codemodel reply is missing. [Reply lookup](<repo>/cmake/ImceCheckLayering.cmake:30)
+
+5. **A2 — The mandatory four-target set has no independent assertion.** The checker takes its expected layers from the targets that registered themselves. If `engine/CMakeLists.txt` stops calling `imce_add_layer`, both engine and its smoke test disappear, and the checker validates the remaining three. The production-project test should assert the four names specified by A2 independently of registration. [Generated layer list](<repo>/cmake/ImceBuild.cmake:243)
+
+6. **A2 — The late-header fixture cannot detect regression of the header watch.** It adds both the first header and `kernels/late/CMakeLists.txt` before the same build. The new module already forces reconfiguration, so the fixture would pass even if the include-directory watch were removed. Add the header in a separate build step where it is the only filesystem change. [Incremental fixture](<repo>/cmake/ImceBuildFixture.cmake:52)
+
+7. **Round-3 finding 6 — Test discovery is fixed, but the four layer smoke tests still use `<layer>/tests/layer_test.cc`.** These tests belong to the layers themselves. The binding standard places them in `tests/<layer>/`, which lies outside CTX-BUILD’s declared outputs. The placement and ownership rules still need reconciliation. [Test registration](<repo>/cmake/ImceBuild.cmake:164) · [Coding standard](<repo>/docs/CODING_STANDARD.md:182) · [Declared outputs](<repo>/research/contexts/CTX-BUILD.yaml:11)
+
+**A4 passes.** All 11 vendored files match the pinned upstream Git blobs and distribution allowlist. `NOTICE` identifies the source, commit, licence, and destination. The working-tree changes stayed within the node’s outputs, research records, and permitted shared entries. [Attribution](<repo>/NOTICE:25)
+
+VERDICT: return

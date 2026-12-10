@@ -1,0 +1,144 @@
+-- The CXX compiler identification is GNU 15.2.0
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /usr/bin/g++-15 - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- Configuring done (2.4s)
+-- Generating done (0.0s)
+-- Build files have been written to: /tmp/imce-build-ci-VLmPhD2e/clean-7-gcc-15/build/cpu-debug
+[0/2] Re-checking globbed directories...
+[1/17] Building CXX object CMakeFiles/imce_foundation_link.dir/imce_umbrella/foundation_link.cc.o
+[2/17] Building CXX object CMakeFiles/imce_kernels_link.dir/imce_umbrella/kernels_link.cc.o
+[3/17] Building CXX object foundation/CMakeFiles/imce_foundation.dir/src/layer.cc.o
+[4/17] Building CXX object kernels/CMakeFiles/imce_kernels.dir/src/layer.cc.o
+[5/17] Building CXX object solvers/CMakeFiles/imce_solvers.dir/src/layer.cc.o
+[6/17] Building CXX object CMakeFiles/imce_solvers_link.dir/imce_umbrella/solvers_link.cc.o
+[7/17] Building CXX object engine/CMakeFiles/imce_engine.dir/src/layer.cc.o
+[8/17] Building CXX object CMakeFiles/imce_engine_link.dir/imce_umbrella/engine_link.cc.o
+[9/17] Linking CXX static library foundation/libimce_foundation.a
+[10/17] Linking CXX static library kernels/libimce_kernels.a
+[11/17] Linking CXX static library solvers/libimce_solvers.a
+[12/17] Linking CXX static library engine/libimce_engine.a
+[13/17] Linking CXX executable imce_foundation_link
+[14/17] Linking CXX executable imce_kernels_link
+[15/17] Linking CXX executable imce_solvers_link
+[16/17] Linking CXX executable imce_engine_link
+Test project /tmp/imce-build-ci-VLmPhD2e/clean-7-gcc-15/build/cpu-debug
+      Start  1: imce.foundation.link
+ 1/52 Test  #1: imce.foundation.link ........................................   Passed    0.00 sec
+      Start  2: imce.kernels.link
+ 2/52 Test  #2: imce.kernels.link ...........................................   Passed    0.00 sec
+      Start  3: imce.solvers.link
+ 3/52 Test  #3: imce.solvers.link ...........................................   Passed    0.00 sec
+      Start  4: imce.engine.link
+ 4/52 Test  #4: imce.engine.link ............................................   Passed    0.00 sec
+      Start  5: imce.build.layering
+ 5/52 Test  #5: imce.build.layering .........................................   Passed    0.15 sec
+      Start  6: imce.build.format
+ 6/52 Test  #6: imce.build.format ...........................................   Passed    0.06 sec
+      Start  7: imce.build.tidy
+ 7/52 Test  #7: imce.build.tidy .............................................   Passed    0.15 sec
+      Start  8: imce.build.spdx
+ 8/52 Test  #8: imce.build.spdx .............................................   Passed    0.05 sec
+      Start  9: imce.build.vendored
+ 9/52 Test  #9: imce.build.vendored .........................................   Passed    0.02 sec
+      Start 10: imce.build.format.fixture_fails
+10/52 Test #10: imce.build.format.fixture_fails .............................   Passed    0.05 sec
+      Start 11: imce.build.format.fixture_passes
+11/52 Test #11: imce.build.format.fixture_passes ............................   Passed    0.04 sec
+      Start 12: imce.build.tidy.fixture_fails
+12/52 Test #12: imce.build.tidy.fixture_fails ...............................   Passed    0.06 sec
+      Start 13: imce.build.tidy.fixture_fails.header
+13/52 Test #13: imce.build.tidy.fixture_fails.header ........................   Passed    0.07 sec
+      Start 14: imce.build.tidy.fixture_passes
+14/52 Test #14: imce.build.tidy.fixture_passes ..............................   Passed    0.07 sec
+      Start 15: imce.build.spdx.fixture_fails.bad.cc
+15/52 Test #15: imce.build.spdx.fixture_fails.bad.cc ........................   Passed    0.02 sec
+      Start 16: imce.build.spdx.fixture_fails.bad_licence.py
+16/52 Test #16: imce.build.spdx.fixture_fails.bad_licence.py ................   Passed    0.02 sec
+      Start 17: imce.build.spdx.fixture_fails.bad_prefix.cc
+17/52 Test #17: imce.build.spdx.fixture_fails.bad_prefix.cc .................   Passed    0.02 sec
+      Start 18: imce.build.spdx.fixture_passes.good.cc
+18/52 Test #18: imce.build.spdx.fixture_passes.good.cc ......................   Passed    0.02 sec
+      Start 19: imce.build.spdx.fixture_passes.good.cmake
+19/52 Test #19: imce.build.spdx.fixture_passes.good.cmake ...................   Passed    0.02 sec
+      Start 20: imce.build.spdx.fixture_passes.good.m
+20/52 Test #20: imce.build.spdx.fixture_passes.good.m .......................   Passed    0.02 sec
+      Start 21: imce.build.spdx.fixture_passes.good_script
+21/52 Test #21: imce.build.spdx.fixture_passes.good_script ..................   Passed    0.01 sec
+      Start 22: imce.build.werror.fixture_fails
+22/52 Test #22: imce.build.werror.fixture_fails .............................   Passed    2.77 sec
+      Start 23: imce.build.werror.fixture_control
+23/52 Test #23: imce.build.werror.fixture_control ...........................   Passed    2.50 sec
+      Start 24: imce.build.fixture_passes
+24/52 Test #24: imce.build.fixture_passes ...................................   Passed    3.01 sec
+      Start 25: imce.build.test_names
+25/52 Test #25: imce.build.test_names .......................................   Passed    2.54 sec
+      Start 26: imce.build.late_module
+26/52 Test #26: imce.build.late_module ......................................   Passed    3.25 sec
+      Start 27: imce.build.layering.fixture_fails.direct
+27/52 Test #27: imce.build.layering.fixture_fails.direct ....................   Passed    2.52 sec
+      Start 28: imce.build.layering.fixture_fails.genex
+28/52 Test #28: imce.build.layering.fixture_fails.genex .....................   Passed    2.52 sec
+      Start 29: imce.build.layering.fixture_fails.indirect
+29/52 Test #29: imce.build.layering.fixture_fails.indirect ..................   Passed    2.78 sec
+      Start 30: imce.build.layering.fixture_fails.property
+30/52 Test #30: imce.build.layering.fixture_fails.property ..................   Passed    2.83 sec
+      Start 31: imce.build.layering.fixture_fails.install
+31/52 Test #31: imce.build.layering.fixture_fails.install ...................   Passed    3.02 sec
+      Start 32: imce.build.layering.fixture_fails.local_imported
+32/52 Test #32: imce.build.layering.fixture_fails.local_imported ............   Passed    2.88 sec
+      Start 33: imce.build.layering.fixture_fails.link_direct
+33/52 Test #33: imce.build.layering.fixture_fails.link_direct ...............   Passed    2.93 sec
+      Start 34: imce.build.layering.fixture_fails.interface
+34/52 Test #34: imce.build.layering.fixture_fails.interface .................   Passed    2.62 sec
+      Start 35: imce.build.layering.fixture_fails.subdir
+35/52 Test #35: imce.build.layering.fixture_fails.subdir ....................   Passed    2.87 sec
+      Start 36: imce.build.layering.fixture_fails.rawinclude
+36/52 Test #36: imce.build.layering.fixture_fails.rawinclude ................   Passed    2.65 sec
+      Start 37: imce.build.layering.fixture_fails.rawlink
+37/52 Test #37: imce.build.layering.fixture_fails.rawlink ...................   Passed    2.48 sec
+      Start 38: imce.build.layering.fixture_fails.rawinclude_relative
+38/52 Test #38: imce.build.layering.fixture_fails.rawinclude_relative .......   Passed    2.55 sec
+      Start 39: imce.build.layering.fixture_fails.rawlink_relative
+39/52 Test #39: imce.build.layering.fixture_fails.rawlink_relative ..........   Passed    2.55 sec
+      Start 40: imce.build.layering.fixture_fails.rawlink_rsp
+40/52 Test #40: imce.build.layering.fixture_fails.rawlink_rsp ...............   Passed    2.49 sec
+      Start 41: imce.build.layering.fixture_fails.rawself
+41/52 Test #41: imce.build.layering.fixture_fails.rawself ...................   Passed    2.91 sec
+      Start 42: imce.build.layering.fixture_fails.consumer_static_library
+42/52 Test #42: imce.build.layering.fixture_fails.consumer_static_library ...   Passed    2.92 sec
+      Start 43: imce.build.layering.fixture_fails.consumer_shared_library
+43/52 Test #43: imce.build.layering.fixture_fails.consumer_shared_library ...   Passed    2.55 sec
+      Start 44: imce.build.layering.fixture_fails.consumer_module_library
+44/52 Test #44: imce.build.layering.fixture_fails.consumer_module_library ...   Passed    2.52 sec
+      Start 45: imce.build.layering.fixture_fails.consumer_object_library
+45/52 Test #45: imce.build.layering.fixture_fails.consumer_object_library ...   Passed    2.61 sec
+      Start 46: imce.build.layering.fixture_passes.map
+46/52 Test #46: imce.build.layering.fixture_passes.map ......................   Passed    2.81 sec
+      Start 47: imce.build.layering.fixture_passes.map_upper
+47/52 Test #47: imce.build.layering.fixture_passes.map_upper ................   Passed    2.29 sec
+      Start 48: imce.build.layering.fixture_fails.map_input
+48/52 Test #48: imce.build.layering.fixture_fails.map_input .................   Passed    2.24 sec
+      Start 49: imce.build.layering.fixture_fails.missing_layer
+49/52 Test #49: imce.build.layering.fixture_fails.missing_layer .............   Passed    2.48 sec
+      Start 50: imce.build.spdx.without_git
+50/52 Test #50: imce.build.spdx.without_git .................................   Passed    0.02 sec
+      Start 51: imce.build.spdx.without_git.semicolon
+51/52 Test #51: imce.build.spdx.without_git.semicolon .......................   Passed    0.03 sec
+      Start 52: imce.build.spdx.without_git.backslash
+52/52 Test #52: imce.build.spdx.without_git.backslash .......................   Passed    0.02 sec
+
+100% tests passed out of 52
+
+Label Time Summary:
+architecture    =   0.16 sec*proc (5 tests)
+build           =  76.00 sec*proc (48 tests)
+engine          =   0.00 sec*proc (1 test)
+foundation      =   0.00 sec*proc (1 test)
+kernels         =   0.00 sec*proc (1 test)
+policy          =  76.00 sec*proc (48 tests)
+solvers         =   0.00 sec*proc (1 test)
+
+Total Test time (real) =  76.03 sec

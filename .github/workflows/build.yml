@@ -1,0 +1,46 @@
+# SPDX-License-Identifier: Apache-2.0
+# C++ build and test of IMCE (CTX-BUILD): every CPU preset with both
+# compilers of ADR 0002, selected through CXX exactly as a developer does.
+# The tests include the clang-format, clang-tidy, SPDX, -Werror, layering and
+# vendored-copy checks and their deliberately failing fixtures, so a
+# violation fails the job.
+name: build
+
+on:
+  pull_request:
+  push:
+    branches: [main, "ctx/**"]
+
+permissions:
+  contents: read
+
+jobs:
+  cpu:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        preset: [cpu-debug, cpu-release]
+        cxx: [g++-15, clang++-21]
+    env:
+      CXX: ${{ matrix.cxx }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Toolchain
+        run: |
+          g++-15 --version
+          clang++-21 --version
+          clang-format-21 --version
+          clang-tidy-21 --version
+          cmake --version
+          ninja --version
+      - name: Configure
+        run: cmake --preset "${{ matrix.preset }}"
+      - name: Build
+        run: cmake --build --preset "${{ matrix.preset }}"
+      - name: Test
+        run: ctest --preset "${{ matrix.preset }}"

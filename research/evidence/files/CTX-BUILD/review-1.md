@@ -1,0 +1,24 @@
+SUBJECT: e47c415586143661b4ffdad9a128b6952f3da47a64fac68d3aae8aeb7e2fb8b6
+
+Reviewed the uncommitted CTX-BUILD tree over `origin/main` at `aaaf050`. Both evidence records match their logs, declared inputs and claim specifications. GCC 15.2.0 and Clang 21.1.8 each recorded 14/14 passing tests. I reran all eight existing layer-test binaries successfully. A fresh fixture build required write approval, and that request failed.
+
+1. **A2 — Nested modules can disappear from the build.** Discovery scans only immediate children, and `imce_add_module()` takes the immediate parent’s name as the layer. The planned `foundation/prototypes/adr0012` module would be skipped on a clean configure. Even a forwarding `CMakeLists.txt` would make the helper look for `imce_prototypes`. The fixture exercises only `foundation/probe`. [Layer discovery](<repo>/cmake/ImceBuild.cmake:112) · [Module registration](<repo>/cmake/ImceBuild.cmake:131) · [Planned prototype](<repo>/research/contexts/CTX-EXEC-MODEL.yaml:13)
+
+2. **A2 — Incremental builds silently miss new modules and test suites.** The globs that discover module and suite `CMakeLists.txt` files omit `CONFIGURE_DEPENDS`. After a successful configure, adding a module and running `cmake --build` can leave both its sources and tests out while the existing suite stays green. The fixture always starts with a fresh build directory. [Module glob](<repo>/cmake/ImceBuild.cmake:112) · [Suite glob](<repo>/CMakeLists.txt:26) · [Fixture setup](<repo>/cmake/ImceBuildFixture.cmake:15)
+
+3. **A2 — Valid CMake link forms bypass the upward-link check.** A foundation link to `$<BUILD_INTERFACE:IMCE::kernels>` reaches the checker as a generator expression. The checker unwraps only `LINK_ONLY` and skips the unrecognized item. An intermediate `INTERFACE` target also hides an upward edge because the checker never follows that target’s link interface. The negative fixture covers only a direct alias. [Checker](<repo>/cmake/ImceBuild.cmake:148) · [Fixture](<repo>/cmake/fixtures/project/CMakeLists.txt:18)
+
+4. **A1 — The Clang evidence uses a different command from the acceptance item.** `cpu-debug` pins `g++-15`, so setting `CXX=clang++-21` still selects GCC. The recorded Clang run used `cpu-debug-clang`. This establishes compiler coverage, but leaves A1’s literal `--preset cpu-debug` sequence unverified for Clang. [A1](<repo>/research/contexts/CTX-BUILD.yaml:23) · [Presets](<repo>/CMakePresets.json:18) · [Clang evidence](<repo>/research/evidence/EVD-BUILD-PRESETS-CLANG.yaml:7)
+
+5. **A1/A4 — The vendoring test fails on the declared CMake 3.25 minimum.** CTest launches the checker in a separate `cmake -P` process. The script uses `IN_LIST` without setting its policy version. CMake 3.25 uses the old `CMP0057` behavior there and rejects the condition. **A4’s attribution itself is correct** — I compared all 11 files against the pinned upstream distribution and verified the source, commit, licence and destination in `NOTICE`. [Vendoring check](<repo>/cmake/ImceCheckVendored.cmake:31) · [CMake 3.25 policy](
+https://cmake.org/cmake/help/v3.25/policy/CMP0057.html) · [NOTICE](<repo>/NOTICE:25)
+
+6. **A3 — The SPDX check accepts incorrect headers and skips covered code.** I ran it on a Python file headed `# SPDX-License-Identifier: MIT`; it passed. The regex accepts any identifier-shaped token and any of three comment prefixes. The file selection also omits MATLAB `.m` files and the extensionless Python entry point `tools/imce-os`. [SPDX checker](<repo>/cmake/ImceCheckSpdx.cmake:16) · [Required header](<repo>/docs/CODING_STANDARD.md:70)
+
+7. **A3 — Missing negative fixtures count as successful tests.** I ran both the format and SPDX expectation wrappers with nonexistent `bad.cc` paths. Both exited zero because the file-read errors contained the expected filename. Match the policy-specific diagnostic and require the fixture file to exist. [Fixture assertions](<repo>/cmake/tests/CMakeLists.txt:38)
+
+8. **A3 — The CI matrix covers all four presets but omits two repository requirements.** The job uses the default shallow checkout, while `docs/OS.md` specifies `fetch-depth: 0`. It also never runs `clang-tidy-21` with warnings as errors, so a source that violates only a configured tidy rule can pass every matrix job. [Workflow](<repo>/.github/workflows/build.yml:24) · [Checkout requirement](<repo>/docs/OS.md:125) · [Analysis requirement](<repo>/docs/CODING_STANDARD.md:124)
+
+9. **A3 — The format evidence omits the policy file it tested.** The checker explicitly reads `.clang-format`, but neither compiler record includes that file in `tested_inputs`. Changing the formatting rules can therefore leave the recorded result fresh even when those rules change its outcome. [Format invocation](<repo>/cmake/ImceCheckFormat.cmake:36) · [GCC record](<repo>/research/evidence/EVD-BUILD-PRESETS-GCC.yaml:13) · [Clang record](<repo>/research/evidence/EVD-BUILD-PRESETS-CLANG.yaml:13)
+
+VERDICT: return
