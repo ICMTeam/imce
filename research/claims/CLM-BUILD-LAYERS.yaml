@@ -15,12 +15,14 @@ statement: 'The targets imce_foundation, imce_kernels, imce_solvers and imce_eng
   object files is not relied on), an include directory from which symbolic links lead
   into them, a link library that is a higher layer''s artifact or an artifact reached
   through a symbolic link (a link of the version-link shape described below aside),
-  a run-path directory (-rpath, -rpath-link, $ORIGIN resolved against the target''s
-  artifact) inside a higher layer''s directories, or inside the project without an
-  artifact of the layer''s closure or a lower layer, any raw compile, link or archive
-  argument outside a flag allowlist that cannot name a file, directory or library,
-  or a missing layer. It checks what the target graph records, not what the toolchain
-  executes: #include directives, compiler and linker launchers, rule variables (CMAKE_<LANG>_COMPILE_OBJECT
+  a link library named as an artifact''s versioned file (libx.so.N for the artifact
+  libx.so) that is not the very file the artifact''s own link chain ends at, a run-path
+  directory (-rpath, -rpath-link, $ORIGIN resolved against the target''s artifact)
+  inside a higher layer''s directories, or inside the project without an artifact
+  of the layer''s closure or a lower layer, any raw compile, link or archive argument
+  outside a flag allowlist that cannot name a file, directory or library, or a missing
+  layer. It checks what the target graph records, not what the toolchain executes:
+  #include directives, compiler and linker launchers, rule variables (CMAKE_<LANG>_COMPILE_OBJECT
   and similar), the inputs of custom commands and of configure-time copies (configure_file),
   and the changes custom commands or build steps make to the filesystem, the contents
   of link libraries outside the project (which may be linker scripts), the contents
@@ -64,11 +66,11 @@ inputs:
 - engine
 - research/interfaces/build.json
 evidence:
-- EVD-BUILD-A1-GCC-41
-- EVD-BUILD-A1-CLANG-41
-- EVD-BUILD-RELEASE-GCC-41
-- EVD-BUILD-RELEASE-CLANG-41
-- EVD-BUILD-CMAKE325-41
+- EVD-BUILD-A1-GCC-42
+- EVD-BUILD-A1-CLANG-42
+- EVD-BUILD-RELEASE-GCC-42
+- EVD-BUILD-RELEASE-CLANG-42
+- EVD-BUILD-CMAKE325-42
 - EVD-BUILD-REVIEW-1
 - EVD-BUILD-REVIEW-2
 - EVD-BUILD-REVIEW-3
@@ -107,3 +109,4 @@ evidence:
 - EVD-BUILD-REVIEW-36
 - EVD-BUILD-REVIEW-37
 - EVD-BUILD-REVIEW-38
+- EVD-BUILD-REVIEW-39

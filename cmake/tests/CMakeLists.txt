@@ -221,6 +221,7 @@ set(_regex_FIXTURE_DIRECTORY "Target fixture_fhelper is built inside the directo
 set(_regex_FIXTURE_ARTIFACT "Target fixture_fshared writes its artifact inside the directory of the test fixtures' builds:")
 set(_regex_NAME_LINK_TO_ARTIFACT "Target fixture_fshared writes its artifact through a symbolic link:[^\n]*\n[ ]+out/libf\\.so")
 set(_regex_ARCHIVE_VERSION_LINK "Target fixture_fx writes its artifact through a symbolic link:[^\n]*\n[ ]+libfixture_fx\\.a")
+set(_regex_FOREIGN_VERSIONED_FILE "imce_foundation_link has the raw argument '[^']*fz/libfz\\.so\\.1'")
 set(_regex_NOTFOUND_CLOSURE "${_upward} \\(imce_foundation_link depends on it\\)")
 set(_regex_NOTFOUND_LINK
     "${_upward} \\(imce_foundation compiles with [^,]*shim, whose link [^ ]*shim/k-NOTFOUND leads there\\)")
@@ -258,7 +259,8 @@ foreach(_form IN ITEMS CONSUMER_STATIC_LIBRARY CONSUMER_SHARED_LIBRARY
                        SPOOFED_OBJECT_DIRECTORY NESTED_OBJECT_DIRECTORY
                        REVERSE_NESTED_OBJECT_DIRECTORY LINKED_OBJECT_DIRECTORY
                        SYMLINKED_ARTIFACT ALIASED_LIBRARY REVERSED_ALIAS FAKE_CACHE FIXTURE_DIRECTORY
-                       FIXTURE_ARTIFACT NAME_LINK_TO_ARTIFACT ARCHIVE_VERSION_LINK)
+                       FIXTURE_ARTIFACT NAME_LINK_TO_ARTIFACT ARCHIVE_VERSION_LINK
+                       FOREIGN_VERSIONED_FILE)
   string(TOLOWER "${_form}" _name)
   string(REPLACE "_" "-" _dir "${_name}")
   imce_add_expect_test(NAME "imce.build.layering.fixture_fails.${_name}"

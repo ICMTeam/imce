@@ -509,9 +509,26 @@ function(_imce_library_allowed token out)
   set(_result FALSE)
   # The link line names the real file of a versioned shared library
   # (libx.so.1.2.3); the codemodel names its name link (libx.so).
+  # It counts as that artifact only when it is the very file the artifact's
+  # own link chain ends at; any other file of that name (a prebuilt file, a
+  # link elsewhere) is no artifact.
   if(NOT token IN_LIST _artifacts AND token MATCHES "^(.*\\.so)(\\.[0-9]+)+$"
      AND CMAKE_MATCH_1 IN_LIST _artifacts)
-    set(token "${CMAKE_MATCH_1}")
+    set(_name_link "${CMAKE_MATCH_1}")
+    cmake_path(ABSOLUTE_PATH token BASE_DIRECTORY "${BUILD}" NORMALIZE
+               OUTPUT_VARIABLE _token_path)
+    cmake_path(ABSOLUTE_PATH _name_link BASE_DIRECTORY "${BUILD}" NORMALIZE
+               OUTPUT_VARIABLE _name_link_path)
+    if(NOT EXISTS "${_token_path}" AND NOT IS_SYMLINK "${_token_path}")
+      # Not built yet: no file of that name exists to stand for another.
+      set(token "${_name_link}")
+    elseif(EXISTS "${_name_link_path}" AND EXISTS "${_token_path}")
+      _imce_real_path("${_token_path}" _token_real)
+      _imce_real_path("${_name_link_path}" _name_link_real)
+      if(_token_real STREQUAL _name_link_real)
+        set(token "${_name_link}")
+      endif()
+    endif()
   endif()
   if(token IN_LIST _artifacts)
     # Only the artifact of a lower or the same layer, or of a target this

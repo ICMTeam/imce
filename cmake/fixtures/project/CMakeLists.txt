@@ -462,6 +462,19 @@ elseif(IMCE_FIXTURE_UPWARD STREQUAL "ARCHIVE_VERSION_LINK")
     file(CREATE_LINK "libfixture_fx.a-1" "${CMAKE_CURRENT_BINARY_DIR}/libfixture_fx.a" SYMBOLIC)
   endif()
   target_link_libraries(imce_foundation PRIVATE fixture_fx)
+elseif(IMCE_FIXTURE_UPWARD STREQUAL "FOREIGN_VERSIONED_FILE")
+  # An unversioned foundation library libfz.so and, beside it, a file
+  # libfz.so.1 that is not the end of its chain (here a prebuilt file),
+  # linked as an imported library.
+  set(_out "${CMAKE_CURRENT_BINARY_DIR}/fz")
+  file(MAKE_DIRECTORY "${_out}")
+  file(WRITE "${_out}/libfz.so.1" "")
+  add_library(fixture_fz SHARED "${CMAKE_CURRENT_SOURCE_DIR}/nested_helper/helper.cc")
+  set_target_properties(fixture_fz PROPERTIES LIBRARY_OUTPUT_DIRECTORY "${_out}"
+    OUTPUT_NAME fz)
+  add_library(fixture_fzimp SHARED IMPORTED)
+  set_target_properties(fixture_fzimp PROPERTIES IMPORTED_LOCATION "${_out}/libfz.so.1")
+  target_link_libraries(imce_foundation PRIVATE fixture_fz fixture_fzimp)
 elseif(IMCE_FIXTURE_UPWARD STREQUAL "SHARED_OUTPUT_DIRECTORY")
   # Not upward: one library directory for every layer, a shared helper per
   # layer linked only by its own layer; CMake puts lib/ on the run path.
