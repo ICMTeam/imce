@@ -1,0 +1,71 @@
+compiler: g++-15
+IMCE_WARNINGS_AS_ERRORS: OFF
+configure_exit: 0
+ctest_exit: 8
+fixture_detected_disabled_werror: True
+UpdateCTestConfiguration  from :<scratch>/werror-off/DartConfiguration.tcl
+Parse Config file:<scratch>/werror-off/DartConfiguration.tcl
+Test project <scratch>/werror-off
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 22
+    Start 22: imce.build.werror.fixture_fails
+
+22: Test command: /usr/bin/cmake "-DEXPECT=fail" "-DREGEX=Werror[=,](-W)?unused-variable" "-DREQUIRE=<repo>/cmake/fixtures/project/foundation/warning/warning.cc" "-DCOMMAND=/usr/bin/cmake|-DSOURCE=<repo>/cmake/fixtures/project|-DIMCE_CMAKE_DIR=<repo>/cmake|-DCXX=/usr/bin/g++-15|-DGENERATOR=Ninja|-DMAKE=/usr/bin/ninja|-DWARNINGS_AS_ERRORS=OFF|-DBUILD_TYPE=Debug|-DCXX_FLAGS=|-DCXX_FLAGS_CONFIG=-g|-DBINARY=<scratch>/werror-off/cmake/tests/fixtures/warning|-DOPTIONS=-DIMCE_FIXTURE_WARNING=ON|-P|<repo>/cmake/ImceBuildFixture.cmake" "-P" "<repo>/cmake/ImceExpect.cmake"
+22: Working Directory: <scratch>/werror-off/cmake/tests
+22: Test timeout computed to be: 1500
+22: -- The CXX compiler identification is GNU 15.2.0
+22: -- Detecting CXX compiler ABI info
+22: -- Detecting CXX compiler ABI info - done
+22: -- Check for working CXX compiler: /usr/bin/g++-15 - skipped
+22: -- Detecting CXX compile features
+22: -- Detecting CXX compile features - done
+22: -- Configuring done (2.2s)
+22: -- Generating done (0.0s)
+22: -- Build files have been written to: <scratch>/werror-off/cmake/tests/fixtures/warning
+22: 
+22: [0/2] Re-checking globbed directories...
+22: [1/16] Building CXX object foundation/CMakeFiles/imce_foundation.dir/src/foundation.cc.o
+22: [2/16] Building CXX object CMakeFiles/imce_foundation_link.dir/imce_umbrella/foundation_link.cc.o
+22: [3/16] Building CXX object CMakeFiles/imce_kernels_link.dir/imce_umbrella/kernels_link.cc.o
+22: [4/16] Building CXX object foundation/probe/CMakeFiles/imce.foundation.probe.probe_test.dir/tests/probe_test.cc.o
+22: [5/16] Building CXX object foundation/CMakeFiles/imce_foundation.dir/group/nested/src/nested.cc.o
+22: [6/16] Building CXX object foundation/group/nested/CMakeFiles/imce.foundation.group.nested.nested_test.dir/tests/nested_test.cc.o
+22: [7/16] Building CXX object foundation/CMakeFiles/imce_foundation.dir/probe/src/probe.cc.o
+22: [8/16] Building CXX object kernels/CMakeFiles/imce_kernels.dir/src/kernels.cc.o
+22: [9/16] Building CXX object foundation/CMakeFiles/imce_foundation.dir/warning/warning.cc.o
+22: <repo>/cmake/fixtures/project/foundation/warning/warning.cc: In function ‘int FixtureWarning()’:
+22: <repo>/cmake/fixtures/project/foundation/warning/warning.cc:4:7: warning: unused variable ‘unused_value’ [-Wunused-variable]
+22:     4 |   int unused_value = 42;
+22:       |       ^~~~~~~~~~~~
+22: [10/16] Linking CXX static library foundation/libimce_foundation.a
+22: [11/16] Linking CXX static library kernels/libimce_kernels.a
+22: [12/16] Linking CXX executable imce_foundation_link
+22: [13/16] Linking CXX executable foundation/group/nested/imce.foundation.group.nested.nested_test
+22: [14/16] Linking CXX executable foundation/probe/imce.foundation.probe.probe_test
+22: [15/16] Linking CXX executable imce_kernels_link
+22: 
+22: 
+22: CMake Error at <repo>/cmake/ImceExpect.cmake:34 (message):
+22:   ImceExpect: expected a failure, the command succeeded
+22: 
+22: 
+1/1 Test #22: imce.build.werror.fixture_fails ...***Failed    2.49 sec
+
+0% tests passed, 1 tests failed out of 1
+
+Label Time Summary:
+build     =   2.49 sec*proc (1 test)
+policy    =   2.49 sec*proc (1 test)
+
+Total Test time (real) =   2.49 sec
+
+The following tests FAILED:
+	 22 - imce.build.werror.fixture_fails (Failed)          build policy
+Errors while running CTest
+Output from these tests are in: <scratch>/werror-off/Testing/Temporary/LastTest.log
+Use "--rerun-failed --output-on-failure" to re-run the failed cases verbosely.

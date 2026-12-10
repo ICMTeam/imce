@@ -435,8 +435,8 @@ function(_imce_unaliased path out)
     set(_expected "${_real_build_root}/${_below}")
   endif()
   # The directory must be reached without a link. The file itself may be a
-  # shared library's name link (libx.so -> libx.so.1.2.3) to a versioned
-  # file beside it.
+  # version link (libx.so -> libx.so.1.2.3, x -> x-1.2) to a versioned file
+  # beside it.
   get_filename_component(_dir "${_written}" DIRECTORY)
   get_filename_component(_name "${_written}" NAME)
   get_filename_component(_expected_dir "${_expected}" DIRECTORY)
@@ -455,8 +455,11 @@ function(_imce_unaliased path out)
       # Neither the file it names nor the file it ends at may be another
       # target's artifact.
       file(READ_SYMLINK "${_written}" _next)
+      # Version links CMake makes: libx.so -> libx.so.1.2.3 for a shared
+      # library, x -> x-1.2 for an executable.
       if(_target_dir STREQUAL _real_dir AND _head STREQUAL _name
-         AND _name MATCHES "\\.so$" AND _tail MATCHES "^(\\.[0-9]+)+$"
+         AND ((_name MATCHES "\\.so$" AND _tail MATCHES "^(\\.[0-9]+)+$")
+              OR _tail MATCHES "^-[0-9][0-9.]*$")
          AND NOT DEFINED "_owner_of_${_dir}/${_target_name}"
          AND NOT DEFINED "_owner_of_${_dir}/${_next}"
          AND NOT DEFINED "_owner_of_${_real_dir}/${_target_name}"

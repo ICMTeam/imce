@@ -494,6 +494,10 @@ elseif(IMCE_FIXTURE_UPWARD STREQUAL "GENERATED_LINK_FLAGS")
   set(CMAKE_LINKER_TYPE BFD)  # CMake 3.29 and later; ignored before
   set(CMAKE_LINK_WARNING_AS_ERROR ON)  # CMake 4.0 and later
   set(CMAKE_BUILD_RPATH_USE_ORIGIN ON)
+  # A versioned executable: CMake makes the version link fixture_vexe ->
+  # fixture_vexe-1.2.
+  add_executable(fixture_vexe "${CMAKE_CURRENT_SOURCE_DIR}/nested_helper/main.cc")
+  set_target_properties(fixture_vexe PROPERTIES VERSION 1.2)
   # Two shared same-layer helpers, one linking the other: CMake adds
   # -Wl,-rpath-link,<dir of fixture_sb> to every consumer.
   add_library(fixture_sb SHARED
