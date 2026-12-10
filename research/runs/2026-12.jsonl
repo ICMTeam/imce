@@ -559,3 +559,4 @@
 {"commit": "44f9b7f54e14e44d881b4c4242a321108e8a32a6", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-WERROR-CONTROL-50 test by claude", "time": "2026-12-10T08:58:15+00:00"}
 {"commit": "44f9b7f54e14e44d881b4c4242a321108e8a32a6", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-NOTICE-13 reference by claude", "time": "2026-12-10T08:58:20+00:00"}
 {"commit": "44f9b7f54e14e44d881b4c4242a321108e8a32a6", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-CI-31 test by ci", "time": "2026-12-10T08:58:43+00:00"}
+{"commit": "fa32f535cf994927144ba27b189fb5b962fbc677", "context": null, "event": "evidence:fail", "note": "EVD-BUILD-REVIEW-47 review by codex", "time": "2026-12-10T09:04:48+00:00"}

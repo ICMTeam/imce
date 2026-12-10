@@ -365,3 +365,20 @@ foreach(_case IN ITEMS semicolon backslash)
     "-DCASE=${_case}" "-DCHECK=${_imce_check_dir}/ImceCheckSpdx.cmake"
     -P "${CMAKE_CURRENT_SOURCE_DIR}/ImceUnsafeNameTree.cmake")
 endforeach()
+imce_add_expect_test(NAME "imce.build.spdx.without_git.bracket"
+  EXPECT fail REGEX "unsupported file names under.*bad.1.\\.cc"
+  COMMAND
+  ${CMAKE_COMMAND} "-DDIR=${CMAKE_CURRENT_BINARY_DIR}/unsafe-bracket"
+  "-DCASE=bracket" "-DCHECK=${_imce_check_dir}/ImceCheckSpdx.cmake"
+  -P "${CMAKE_CURRENT_SOURCE_DIR}/ImceUnsafeNameTree.cmake")
+# Names in the OS bookkeeping (research/evidence/, research/runs/, ...) are
+# the OS tool's to validate: left out before names are examined, they do not
+# change the check's outcome, outside Git or in a Git work tree.
+foreach(_case IN ITEMS bookkeeping bookkeeping_git)
+  imce_add_expect_test(NAME "imce.build.spdx.${_case}_names_ignored"
+    EXPECT pass REGEX "2 files have their SPDX line"
+    COMMAND
+    ${CMAKE_COMMAND} "-DDIR=${CMAKE_CURRENT_BINARY_DIR}/unsafe-${_case}"
+    "-DCASE=${_case}" "-DCHECK=${_imce_check_dir}/ImceCheckSpdx.cmake"
+    -P "${CMAKE_CURRENT_SOURCE_DIR}/ImceUnsafeNameTree.cmake")
+endforeach()

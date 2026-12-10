@@ -7,6 +7,16 @@ include_guard(GLOBAL)
 # (cmake/asc) and the deliberately failing fixtures (cmake/fixtures).
 set(IMCE_CHECK_EXCLUDED "cmake/asc/" "cmake/fixtures/")
 
+# Records the OS tool writes and checks itself (tools/imce-os validate):
+# results, the run log, glue manifests, lifecycle, claims and the status
+# page. They hold no code, and their names are the tool's to validate, so
+# they are left out of the listing before any name is examined: a name the
+# checks cannot list there does not change a check's outcome. A result
+# binds every tracked path but these.
+set(IMCE_CHECK_BOOKKEEPING "research/evidence/" "research/runs/"
+    "research/glue/" "research/lifecycle/" "research/claims/"
+    "docs/STATUS.md")
+
 # Directories never listed when <root> is not a Git work tree (a source
 # archive): build trees and version-control metadata.
 set(IMCE_CHECK_UNTRACKED "build/" "out/" ".git/")
@@ -42,9 +52,13 @@ function(imce_list_files root out)
   endif()
 
   if(_in_git)
+    set(_pathspecs ${ARGN})
+    foreach(_bookkeeping IN LISTS IMCE_CHECK_BOOKKEEPING)
+      list(APPEND _pathspecs ":(exclude,top)${_bookkeeping}")
+    endforeach()
     execute_process(
       COMMAND "${GIT_EXECUTABLE}" -c core.quotePath=false -C "${root}"
-              ls-files --cached --others --exclude-standard -- ${ARGN}
+              ls-files --cached --others --exclude-standard -- ${_pathspecs}
       RESULT_VARIABLE _rc
       OUTPUT_VARIABLE _listing
       ERROR_VARIABLE _error
@@ -56,10 +70,15 @@ function(imce_list_files root out)
     # A CMake list cannot hold a name with ";" (it is split, possibly into
     # names that exist), so such names are found with find(1) first.
     find_program(_find NAMES find REQUIRED)
+    set(_prune -path "${root}/build" -o -path "${root}/out"
+               -o -path "${root}/.git")
+    foreach(_bookkeeping IN LISTS IMCE_CHECK_BOOKKEEPING)
+      string(REGEX REPLACE "/$" "" _bookkeeping "${_bookkeeping}")
+      list(APPEND _prune -o -path "${root}/${_bookkeeping}")
+    endforeach()
     execute_process(
       COMMAND "${_find}" "${root}"
-              ( -path "${root}/build" -o -path "${root}/out"
-                -o -path "${root}/.git" ) -prune
+              ( ${_prune} ) -prune
               -o ( -name "*;*" -o -name "*[[]*" -o -name "*[]]*"
                    -o -name "*\\\\*" -o -name "*\"*" -o -name "*\t*"
                    -o -name "*\r*" -o -name "*\n*" ) -print
@@ -76,6 +95,10 @@ function(imce_list_files root out)
     endif()
     file(GLOB_RECURSE _all LIST_DIRECTORIES false RELATIVE "${root}"
       "${root}/*")
+    foreach(_bookkeeping IN LISTS IMCE_CHECK_BOOKKEEPING)
+      string(REGEX REPLACE "/$" "" _bookkeeping "${_bookkeeping}")
+      list(FILTER _all EXCLUDE REGEX "^${_bookkeeping}(/|$)")
+    endforeach()
     list(JOIN _all "\n" _listing)
   endif()
 

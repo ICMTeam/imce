@@ -1,0 +1,11 @@
+SUBJECT: 313560adb5e6e3dab219e529feefada9ca9bdc8d0d99cf809568cd52914a77c9
+
+Reviewer: codex (codex exec --sandbox read-only, given AGENTS.md and the brief; it wrote none of the node). Local paths are shortened to <repo>.
+
+**The bookkeeping exclusion leaves an input to the four round-49 CPU runs and `EVD-BUILD-CI-31` unbound.** The SPDX check reads Git’s filename list and rejects brackets anywhere in that list before selecting code files. In a read-only replay, the committed list passed. Adding only `research/evidence/files/CTX-BUILD/cpu[gcc-15].log` to an in-memory Git index changed the check’s exit status from 0 to 1. The OS permits that evidence filename. Every `tested_inputs` and `tested_plain` hash in CI-31 still matched, and the OS still counted the earlier CI failure as resolved. [SPDX file selection](<repo>/cmake/ImceCheckSpdx.cmake:50) · [Filename rejection](<repo>/cmake/ImceSourceFiles.cmake:82) · [Evidence path rules](<repo>/tools/imce_os/model.py:570)
+
+All ten cited records have matching source hashes, claim specifications, and CTX-OS manifest bindings. Each covers all 237 tracked paths outside the stated exclusions. I observed no excluded file opened by the SPDX check on the reviewed tree. To make the exclusion sound, filter bookkeeping paths before validating filenames, retain the filename checks for source paths, and refresh the results that bind the changed CMake code.
+
+The recorded outcomes support A1–A4 at `fa32f53`. GCC 15 and Clang 21 each passed all 113 tests in debug and release. Both CMake 3.25.2 runs passed all 78 layering tests. All eight CI jobs passed at `44f9b7f`, and disabling `-Werror` produced the expected fixture failure. I independently matched all 11 vendored files to upstream `8a7dcba` and verified the attribution in `NOTICE`. The reviewed range changed only CTX-BUILD research records and weakened no test. [CPU suite](<repo>/research/evidence/files/CTX-BUILD/a1-gcc-15-49.log:265) · [Layering rerun](<repo>/research/evidence/files/CTX-BUILD/layering-cmake-3.25-r50.log:203) · [CI matrix](<repo>/research/evidence/files/CTX-BUILD/actions-31.json) · [Warning control](<repo>/research/evidence/files/CTX-BUILD/werror-control-r50.txt:59) · [Attribution](<repo>/NOTICE:25)
+
+VERDICT: return
