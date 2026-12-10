@@ -475,6 +475,10 @@ elseif(IMCE_FIXTURE_UPWARD STREQUAL "FOREIGN_VERSIONED_FILE")
   add_library(fixture_fzimp SHARED IMPORTED)
   set_target_properties(fixture_fzimp PROPERTIES IMPORTED_LOCATION "${_out}/libfz.so.1")
   target_link_libraries(imce_foundation PRIVATE fixture_fz fixture_fzimp)
+elseif(IMCE_FIXTURE_UPWARD STREQUAL "SKIPPED_REGENERATION")
+  # The stamp that makes the first build configure once more is removed, so
+  # the tree is built from a configuration that left no codemodel reply.
+  file(REMOVE "${CMAKE_BINARY_DIR}/CMakeFiles/imce-codemodel.stamp")
 elseif(IMCE_FIXTURE_UPWARD STREQUAL "SHARED_OUTPUT_DIRECTORY")
   # Not upward: one library directory for every layer, a shared helper per
   # layer linked only by its own layer; CMake puts lib/ on the run path.

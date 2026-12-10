@@ -284,6 +284,14 @@ foreach(_form IN ITEMS FAKE_CACHE REAL_SPELLING VERSIONED_SPELLING)
     "-DNO_BUILD=ON" "-DTEST_REGEX=imce\\.build\\.layering" "-DLINKED_BINARY=ON"
     "-DOPTIONS=-DIMCE_FIXTURE_UPWARD=${_form}" -P "${_fixture}")
 endforeach()
+# A tree built from a configuration that left no codemodel reply: the check
+# must not judge a configuration it makes after the build.
+imce_add_expect_test(NAME imce.build.layering.fixture_fails.skipped_regeneration
+  EXPECT fail
+  REGEX "Target [^ ]+ has a built artifact, but the codemodel had to be made after the build"
+  COMMAND ${_build} "-DBINARY=${_bin}/skipped-regeneration" "-DRUN_TESTS=ON"
+  "-DTEST_REGEX=imce\\.build\\.layering"
+  "-DOPTIONS=-DIMCE_FIXTURE_UPWARD=SKIPPED_REGENERATION" -P "${_fixture}")
 # The unreadable directory would stop a later removal of the build tree:
 # give its permissions back after the test.
 add_test(NAME imce.build.layering.fixture_fails.unreadable_directory.cleanup

@@ -22,8 +22,28 @@ include_guard(GLOBAL)
 
 set(_IMCE_BUILD_DIR "${CMAKE_CURRENT_LIST_DIR}")
 
-# Ask CMake for its file-API codemodel, which the layering test reads.
-file(WRITE "${CMAKE_BINARY_DIR}/.cmake/api/v1/query/codemodel-v2" "")
+# Ask CMake for its file-API codemodel, which the layering test reads. CMake
+# reads queries when a configuration starts, so the first configuration of a
+# build tree gives no reply. It therefore makes the first build configure
+# once more before it compiles anything: a configure dependency dated a
+# little ahead of build.ninja. That configuration finds the query, drops the
+# dependency and writes the reply, so the build and the codemodel the
+# layering test judges come from the same configuration.
+set(_imce_query "${CMAKE_BINARY_DIR}/.cmake/api/v1/query/codemodel-v2")
+if(NOT EXISTS "${_imce_query}")
+  file(WRITE "${_imce_query}" "")
+  set(_imce_stamp "${CMAKE_BINARY_DIR}/CMakeFiles/imce-codemodel.stamp")
+  string(TIMESTAMP _imce_now "%s" UTC)
+  math(EXPR _imce_later "${_imce_now} + 30")
+  file(WRITE "${_imce_stamp}" "")
+  execute_process(COMMAND touch -d "@${_imce_later}" "${_imce_stamp}"
+                  RESULT_VARIABLE _imce_touch)
+  if(NOT _imce_touch EQUAL 0)
+    message(FATAL_ERROR "ImceBuild: cannot date ${_imce_stamp}")
+  endif()
+  set_property(DIRECTORY "${CMAKE_SOURCE_DIR}" APPEND PROPERTY
+               CMAKE_CONFIGURE_DEPENDS "${_imce_stamp}")
+endif()
 
 list(PREPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_LIST_DIR}/asc/modules")
 include(ASCTargetDefaults)

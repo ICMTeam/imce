@@ -16,15 +16,16 @@ statement: 'The targets imce_foundation, imce_kernels, imce_solvers and imce_eng
   into them, a link library that is a higher layer''s artifact or an artifact reached
   through a symbolic link (a link of the version-link shape described below aside),
   a link library named as an artifact''s versioned file (libx.so.N for the artifact
-  libx.so) that is not the very file the artifact''s own link chain ends at, a run-path
-  directory (-rpath, -rpath-link, $ORIGIN resolved against the target''s artifact)
-  inside a higher layer''s directories, or inside the project without an artifact
-  of the layer''s closure or a lower layer, any raw compile, link or archive argument
-  outside a flag allowlist that cannot name a file, directory or library, or a missing
-  layer. It checks what the target graph records, not what the toolchain executes:
-  #include directives, compiler and linker launchers, rule variables (CMAKE_<LANG>_COMPILE_OBJECT
-  and similar), the inputs of custom commands and of configure-time copies (configure_file),
-  and the changes custom commands or build steps make to the filesystem, the contents
+  libx.so) that is not the very file the artifact''s own link chain ends at (a missing
+  one only while the artifact is not built either), a run-path directory (-rpath,
+  -rpath-link, $ORIGIN resolved against the target''s artifact) inside a higher layer''s
+  directories, or inside the project without an artifact of the layer''s closure or
+  a lower layer, any raw compile, link or archive argument outside a flag allowlist
+  that cannot name a file, directory or library, or a missing layer. It checks what
+  the target graph records, not what the toolchain executes: #include directives,
+  compiler and linker launchers, rule variables (CMAKE_<LANG>_COMPILE_OBJECT and similar),
+  the inputs of custom commands and of configure-time copies (configure_file), and
+  the changes custom commands or build steps make to the filesystem, the contents
   of link libraries outside the project (which may be linker scripts), the contents
   of a source a target links without compiling whose name is not that of an object
   file or library (such as a linker script marked EXTERNAL_OBJECT), which file the
@@ -55,7 +56,11 @@ statement: 'The targets imce_foundation, imce_kernels, imce_solvers and imce_eng
   are matched by their real directories as well as by the spelling the codemodel gives.
   Each layer adds modules at any depth by their CMakeLists.txt, also on an incremental
   build, with test names qualified by module path, and reaches their headers through
-  a generated umbrella, without edits to CTX-BUILD files.'
+  a generated umbrella, without edits to CTX-BUILD files. The codemodel judged is
+  the one the build used: the first build of a tree configures once more before it
+  compiles, so the tree is built from a configuration that wrote the codemodel; a
+  built tree without one (the check then has to configure after the build) and a codemodel
+  reply older than build.ninja are refused.'
 status: proposed
 inputs:
 - CMakeLists.txt
@@ -66,11 +71,11 @@ inputs:
 - engine
 - research/interfaces/build.json
 evidence:
-- EVD-BUILD-A1-GCC-42
-- EVD-BUILD-A1-CLANG-42
-- EVD-BUILD-RELEASE-GCC-42
-- EVD-BUILD-RELEASE-CLANG-42
-- EVD-BUILD-CMAKE325-42
+- EVD-BUILD-A1-GCC-43
+- EVD-BUILD-A1-CLANG-43
+- EVD-BUILD-RELEASE-GCC-43
+- EVD-BUILD-RELEASE-CLANG-43
+- EVD-BUILD-CMAKE325-43
 - EVD-BUILD-REVIEW-1
 - EVD-BUILD-REVIEW-2
 - EVD-BUILD-REVIEW-3
@@ -110,3 +115,5 @@ evidence:
 - EVD-BUILD-REVIEW-37
 - EVD-BUILD-REVIEW-38
 - EVD-BUILD-REVIEW-39
+
+- EVD-BUILD-REVIEW-40

@@ -80,11 +80,15 @@ function(_imce_codemodel_reply reply out)
   set("${out}" "${_result}" PARENT_SCOPE)
 endfunction()
 
-# ImceBuild.cmake writes the query during configuration, but CMake reads
-# queries when a configuration starts, so the first configuration of a build
-# tree leaves no codemodel reply. Configure once more, from the same cache,
-# to get it; later builds that re-configure refresh it themselves.
+# ImceBuild.cmake makes the first build configure once more, so a built tree
+# has the reply of the configuration it was built from. A tree only
+# configured (nothing built) has none: the check configures it once more,
+# from the same cache, and then refuses if any artifact the codemodel lists
+# exists already, since that file was built from another configuration.
+# A reply older than build.ninja (left from an earlier configuration whose
+# query was removed) is refused too.
 set(_reply "${BUILD}/.cmake/api/v1/reply")
+set(_reconfigured FALSE)
 _imce_codemodel_reply("${_reply}" _codemodel_file)
 if(NOT _codemodel_file)
   execute_process(
@@ -98,10 +102,26 @@ if(NOT _codemodel_file)
     message(FATAL_ERROR "ImceCheckLayering: re-configuring ${BUILD} for the "
                         "file-API reply failed:\n${_output}")
   endif()
+  set(_reconfigured TRUE)
   _imce_codemodel_reply("${_reply}" _codemodel_file)
 endif()
 if(NOT _codemodel_file)
   message(FATAL_ERROR "ImceCheckLayering: no codemodel-v2 reply in ${_reply}")
+endif()
+if(EXISTS "${BUILD}/build.ninja")
+  # The reply index is written by every generation (the files it names are
+  # kept by content and may be older).
+  file(GLOB _indexes "${_reply}/index-*.json")
+  list(SORT _indexes)
+  list(GET _indexes -1 _index)
+  execute_process(
+    COMMAND find "${_index}" -newer "${BUILD}/build.ninja" -print
+    RESULT_VARIABLE _rc OUTPUT_VARIABLE _newer ERROR_QUIET)
+  if(NOT _rc EQUAL 0 OR _newer STREQUAL "")
+    message(FATAL_ERROR "ImceCheckLayering: the codemodel reply index is older "
+                        "than build.ninja, so it is not the configuration the "
+                        "build used; refused.")
+  endif()
 endif()
 file(READ "${_codemodel_file}" _codemodel)
 
@@ -519,8 +539,9 @@ function(_imce_library_allowed token out)
                OUTPUT_VARIABLE _token_path)
     cmake_path(ABSOLUTE_PATH _name_link BASE_DIRECTORY "${BUILD}" NORMALIZE
                OUTPUT_VARIABLE _name_link_path)
-    if(NOT EXISTS "${_token_path}" AND NOT IS_SYMLINK "${_token_path}")
-      # Not built yet: no file of that name exists to stand for another.
+    if(NOT EXISTS "${_token_path}" AND NOT IS_SYMLINK "${_token_path}"
+       AND NOT EXISTS "${_name_link_path}" AND NOT IS_SYMLINK "${_name_link_path}")
+      # Nothing built yet: no file of that name exists to stand for another.
       set(token "${_name_link}")
     elseif(EXISTS "${_name_link_path}" AND EXISTS "${_token_path}")
       _imce_real_path("${_token_path}" _token_real)
@@ -786,6 +807,10 @@ foreach(_name IN LISTS _all_targets)
                  OUTPUT_VARIABLE _absolute)
       set("_owner_of_${_path}" "${_name}")
       set("_owner_of_${_absolute}" "${_name}")
+      if(_reconfigured AND (EXISTS "${_absolute}" OR IS_SYMLINK "${_absolute}"))
+        list(APPEND _problems
+          "Target ${_name} has a built artifact, but the codemodel had to be made after the build, so it may not be the configuration the build used (configure, build, then test):\n    ${_path}")
+      endif()
       # Directory of each artifact (real path), and the targets it holds.
       get_filename_component(_artifact_dir "${_absolute}" DIRECTORY)
       _imce_real_path("${_artifact_dir}" _artifact_dir)
