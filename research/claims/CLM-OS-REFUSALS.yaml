@@ -21,15 +21,15 @@ inputs:
 - tests/os
 evidence:
 - EVD-OS-TESTS-50
-- EVD-OS-REVIEW-45
+- EVD-OS-REVIEW-46
 input_hashes:
-  claim: 9d58ed69a7d5e8eb300def1f961437146c6f6c743d04691a009484ef5c26037e
+  claim: 7dd6d524ec335dbb709487f4394c0d7ff19cd783d8add7ffb1a315214217c100
   .claude/skills/imce-dev: 40bd56c08db6ae66ebc4b678581e35b6fd6ec3a325429c67f81f14a73b5a5f4c
   .github/workflows/ci.yml: 70504b2515b3f73064b0d2a6a26864318ce5f4a132870ba5ba1901f15c8b0cee
   AGENTS.md: f4527fd87cff6965625b237daac46fdd19d030e0d7a3373c6fd0030f3ea30297
   CLAUDE.md: 48070ce4dc18c6fc297a6b586ee11916d0668f848568f9f351590043d7ff9c19
   README.md: 1dcbee28b886fbbafcdd64a64fb99d2fe7c4aaf9c742490b232f1e6cf6367ff5
-  docs/OS.md: 10ea879425b6b42679110be7bffc4152c280ead2ec303bd1842373b4407d0917
+  docs/OS.md: 437ee034ac47c36609ae3e6310d58e874abfd2904703074a92eb8f128c09cde4
   docs/PLAN.md: 30ad46bdd0fe2dd539044c9924e37868df447f6509776ab85346963a74fcf01c
   docs/architecture/README.md: 59bd579a2deb195e550f8007dcf1f2fcdaf50cc0bc506509b2184458226b2dc4
   docs/architecture/modules.csv: e3d3c0cf13e8fb332005aee01c48607ea3f69a9441dcd6bb7ee5602eba2b3f90
@@ -44,5 +44,5 @@ input_hashes:
   tools/autodev.sh: 2257a0f39f2a3b01d9c306eb6c733bcd3aafcf2032b2e8f7f5ca9e44be2efedf
   tools/imce-os: db3ddf9fdca51d8a615611da9d1b0dd3a3366524ebbf758bfd54fb23a7e041df
   tools/imce_os: 1713350426074657c1314655ab0df86dc89699f653fc4a2f306bec7363946378
-sealed_at: '2026-12-09T02:30:25+00:00'
-sealed_commit: 68470b0d0ba5d7a070c441d0b932fe4ec800c8e5
+sealed_at: '2026-12-10T07:32:58+00:00'
+sealed_commit: 7e0d798c5c9d47d7636477ff75270205219ea045
