@@ -10,9 +10,10 @@ statement: 'CI builds and tests every CPU preset; the clang-format, clang-tidy, 
   which is left out before any file name is examined, so a name there does not change
   their outcome. The file listing works in a Git work tree only: a root that is not
   the top level of a Git work tree Git can read (a source archive included) fails
-  the checks. It assumes the tools it calls (sh, xargs, ls, tr, git) behave as documented,
-  refuses names and roots it cannot carry exactly, and fails when a listing stage
-  fails or reports a problem.'
+  the checks. It assumes the tools it calls (sh, xargs, tr, git) behave as documented
+  in the environment of the recorded runs (it does not defend against a deliberately
+  hostile environment, such as crafted Git configuration), refuses names and roots
+  it cannot carry exactly, and fails when a listing stage fails or reports a problem.'
 status: verified
 inputs:
 - tools

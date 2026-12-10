@@ -379,9 +379,8 @@ _imce_listing_test(bracket fail "${_unsafe}listing-bracket/bad.1.\\.cc")
 _imce_listing_test(quoted fail "${_unsafe}docs/notes.1\\.md")
 _imce_listing_test(cr_name fail "${_unsafe}bad\\.cc\\\\r")
 foreach(_case IN ITEMS bookkeeping bookkeeping_slash bookkeeping_linked
-                       bookkeeping_dotdot bookkeeping_index_only
-                       quoted_index_only dir_replaced trailing_space cdpath
-                       dash tmpdir_in_tree)
+                       bookkeeping_dotdot trailing_space cdpath dash
+                       tmpdir_in_tree)
   _imce_listing_test(${_case} pass "${_passes}")
 endforeach()
 foreach(_case IN ITEMS bookkeeping_unlicensed bookkeeping_slash_unlicensed
@@ -390,6 +389,11 @@ foreach(_case IN ITEMS bookkeeping_unlicensed bookkeeping_slash_unlicensed
                        bookkeeping_literal_unlicensed)
   _imce_listing_test(${_case} fail "${_unlicensed}research/evidence_tool\\.cc")
 endforeach()
+# Git lists it, but it is not a file on disk.
+set(_gone "git ls-files failed.*not[ \n]+on[ \n]+disk.*")
+_imce_listing_test(bookkeeping_index_only fail "${_gone}docs/notes.1.\\.md")
+_imce_listing_test(quoted_index_only fail "${_gone}docs/notes.1\\.md")
+_imce_listing_test(dir_replaced fail "${_gone}docs/notes.1.\\.md")
 _imce_listing_test(bookkeeping_status_lookalike fail
   "${_unlicensed}docs/STATUSxmd/script\\.py")
 _imce_listing_test(build_file fail
@@ -399,12 +403,11 @@ _imce_listing_test(dotdot_build fail "${_unlicensed}build/tool\\.sh")
 _imce_listing_test(dotdot_build_git_dir fail "${_unlicensed}build/tool\\.sh")
 _imce_listing_test(unreadable fail "bad\\.cc.*cannot be read")
 _imce_listing_test(unreadable_dir fail "git ls-files failed")
-_imce_listing_test(unsearchable_parent fail
-  "git ls-files failed.*cannot[ \n]+look[ \n]+up[ \n]+build/tool\\.sh.*Permission[ \n]+denied")
-_imce_listing_test(unsearchable_link fail
-  "git ls-files failed.*cannot[ \n]+look[ \n]+up[ \n]+build/alias/tool\\.sh.*Permission[ \n]+denied")
+_imce_listing_test(unsearchable_parent fail "${_gone}build/tool\\.sh")
+_imce_listing_test(unsearchable_link fail "${_gone}build/alias/tool\\.sh")
 _imce_listing_test(unreadable_gitdir fail "no Git work tree at")
 _imce_listing_test(silent fail "git ls-files failed \\(exit statuses 1.0.0\\)")
-_imce_listing_test(not_git fail "no Git work tree at.*not a git repository")
+_imce_listing_test(not_git fail
+  "no Git work tree at.*fatal:[ \n]+not[ \n]+a[ \n]+git[ \n]+repository")
 _imce_listing_test(bracket_root fail "unsupported root")
 _imce_listing_test(trailing_newline fail "unsupported root")

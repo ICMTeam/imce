@@ -66,7 +66,7 @@ endfunction()
 # archive, a subdirectory, a tree Git cannot read) fails the check. A name
 # that a CMake list would change (control characters, quotes, backslashes,
 # semicolons, brackets) fails the check instead of escaping it. The listing
-# relies on sh, xargs, ls, tr and git behaving as documented.
+# relies on sh, xargs, tr and git behaving as documented.
 function(imce_list_files root out)
   # The physical root is resolved before anything else, so Git is asked
   # about, and the files are read from, the same tree.
@@ -111,16 +111,16 @@ function(imce_list_files root out)
   endif()
 
   # Git lists NUL-separated names (no quoting) with the OS bookkeeping left
-  # out by literal pathspecs; an xargs filter keeps only names that are
-  # files or symbolic links on disk (an index entry whose path is gone or is
-  # now a directory is not checked: a result binds the work tree, not the
-  # index), and fails when a name cannot be looked up (other than "no such file"
-  # or "not a directory"); tr turns them into lines. The three commands form one pipe whose
-  # exit statuses are each checked, and anything a stage writes to standard
-  # error (a directory Git could not read, a failed write) fails the check
-  # too. No temporary file is made. A newline in a name becomes \001 and a
-  # carriage return \002 (CMake would fold a CR before a line end), both
-  # refused below with the other names a list cannot hold.
+  # out by literal pathspecs; an xargs filter passes names that are files
+  # or symbolic links on disk and fails on any other (an index entry whose
+  # path is gone, is now a directory, or cannot be reached: a result binds
+  # the work tree, so the change must be staged or undone first); tr turns
+  # them into lines. The three commands form one pipe whose exit statuses
+  # are each checked, and anything a stage writes to standard error (a
+  # directory Git could not read, a failed write) fails the check too. No
+  # temporary file is made. A newline in a name becomes \001 and a carriage
+  # return \002 (CMake would fold a CR before a line end), both refused
+  # below with the other names a list cannot hold.
   find_program(_sh NAMES sh REQUIRED)
   find_program(_xargs NAMES xargs REQUIRED)
   find_program(_tr NAMES tr REQUIRED)
@@ -131,17 +131,9 @@ for f; do
     printf '%s\0' "$f" || exit 255
     continue
   fi
-  # Not a file: taken as gone only when the lookup says so (no such file,
-  # or a component that is not a directory); a directory now is skipped;
-  # any other failure (a directory on the path, or a link's target, that
-  # cannot be searched) fails the listing instead of dropping the name.
-  if err=$(LC_ALL=C ls -d -- "$r/$f" 2>&1 >/dev/null); then
-    continue
-  fi
-  case $err in
-    *": No such file or directory"|*": Not a directory") continue ;;
-  esac
-  printf 'cannot look up %s: %s\n' "$f" "$err" >&2
+  # Git lists it, but it is not a file on disk (deleted or replaced
+  # without staging, or not reachable): the check cannot examine it.
+  printf 'not on disk (stage or restore it): %s\n' "$f" >&2
   exit 255
 done
 ]=])

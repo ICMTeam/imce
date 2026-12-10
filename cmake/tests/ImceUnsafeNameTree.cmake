@@ -21,11 +21,11 @@
 #   unlicensed sets GIT_LITERAL_PATHSPECS=1 as well
 #   CASE=bookkeeping_status_lookalike: an unlicensed script in
 #   docs/STATUSxmd/, which is not bookkeeping and must fail
-# Only files on disk are examined:
+# A name Git lists that is not a file on disk fails the check (the change
+# must be staged or undone first):
 #   CASE=bookkeeping_index_only, quoted_index_only: a name only in the
-#   index (deleted from the work tree) is not examined
-#   CASE=dir_replaced: an index entry whose path is now a directory is not
-#   examined
+#   index (deleted from the work tree)
+#   CASE=dir_replaced: an index entry whose path is now a directory
 # Other hazards:
 #   CASE=build_file   unlicensed scripts that are regular files named
 #                     "build" and "out" (not build trees) must fail
@@ -40,16 +40,15 @@
 #                     read, the check fails
 #   CASE=unsearchable_parent an unlicensed build/tool.sh force-added under an
 #                     ignored build/ that cannot be searched: the check fails
-#                     instead of taking the file as gone
 #   CASE=unsearchable_link the same for build/alias/tool.sh, where build/alias
 #                     links to build/private/real and build/private cannot
 #                     be searched
 #   CASE=silent       git ls-files fails without a word (Git replaced by a
 #                     wrapper): the check fails
 #   CASE=not_git      a tree outside any Git work tree (a source archive),
-#                     made in a fresh temporary directory outside the
-#                     checkout, where setup requires Git's "not a git
-#                     repository": the check fails with that diagnostic
+#                     made in a fresh directory under /tmp, where setup
+#                     requires Git's "not a git repository": the check fails
+#                     with that diagnostic
 #   CASE=bracket_root, trailing_newline: a root whose path holds "[" or a
 #                     newline is refused
 #   CASE=trailing_space the tree is "<DIR> ", given as "<DIR> /." (cmake -D
@@ -71,20 +70,18 @@ cmake_minimum_required(VERSION 3.25)
 if(NOT EXPECT MATCHES "^(pass|fail)$" OR REGEX STREQUAL "")
   message(FATAL_ERROR "ImceUnsafeNameTree: set EXPECT to pass or fail, and REGEX")
 endif()
-# Setup uses the fixture's own repository, as the listing does.
-foreach(_variable IN ITEMS GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE
-                           GIT_OBJECT_DIRECTORY GIT_COMMON_DIR
-                           GIT_CEILING_DIRECTORIES
-                           GIT_DISCOVERY_ACROSS_FILESYSTEM
-                           GIT_LITERAL_PATHSPECS GIT_GLOB_PATHSPECS
-                           GIT_NOGLOB_PATHSPECS GIT_ICASE_PATHSPECS)
-  unset(ENV{${_variable}})
-endforeach()
+# Every setup command and the check run in a clean environment (only PATH,
+# HOME and the C locale, plus the variables a case sets), so an inherited
+# variable (Git's, a locale, TMPDIR) cannot change what a case tests.
+find_program(_env NAMES env REQUIRED)
+set(_clean "${_env}" -i "PATH=$ENV{PATH}" "HOME=$ENV{HOME}" LC_ALL=C)
+set(_case_env "")
 find_package(Git REQUIRED)
 
 # _run(<command>...): runs a setup command, which must succeed.
 function(_run)
-  execute_process(COMMAND ${ARGN} RESULT_VARIABLE _rc ERROR_VARIABLE _error)
+  execute_process(COMMAND ${_clean} ${ARGN} RESULT_VARIABLE _rc
+                  ERROR_VARIABLE _error)
   if(NOT _rc EQUAL 0)
     message(FATAL_ERROR "ImceUnsafeNameTree: ${ARGN} failed: ${_error}")
   endif()
@@ -126,33 +123,23 @@ elseif(CASE STREQUAL "bracket_root")
   # The tree is made under a plain name, then given one with "[".
   _fresh("${DIR}[")
 elseif(CASE STREQUAL "not_git")
-  # A fresh directory outside any Git work tree (the build tree is inside
-  # the repository's): the first candidate parent where Git reports, in the
-  # C locale, that there is no repository.
-  find_program(_mktemp NAMES mktemp REQUIRED)
-  set(DIR "")
-  foreach(_parent IN ITEMS "$ENV{TMPDIR}" /tmp /var/tmp)
-    if(_parent STREQUAL "" OR NOT IS_DIRECTORY "${_parent}")
-      continue()
-    endif()
-    execute_process(COMMAND "${_mktemp}" -d "${_parent}/imce-not-git.XXXXXX"
-                    RESULT_VARIABLE _rc OUTPUT_VARIABLE _candidate
-                    OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
-    if(NOT _rc EQUAL 0 OR NOT IS_DIRECTORY "${_candidate}")
-      continue()
-    endif()
-    execute_process(COMMAND env LC_ALL=C "${GIT_EXECUTABLE}" -C "${_candidate}"
-                    rev-parse --show-toplevel RESULT_VARIABLE _rc
-                    OUTPUT_QUIET ERROR_VARIABLE _git_error)
-    if(NOT _rc EQUAL 0 AND _git_error MATCHES "not a git repository")
-      set(DIR "${_candidate}")
-      break()
-    endif()
-    _run(rm -rf -- "${_candidate}")
-  endforeach()
-  if(DIR STREQUAL "")
-    message(FATAL_ERROR "ImceUnsafeNameTree: no temporary directory outside "
-                        "a Git work tree")
+  # A fresh directory under /tmp, outside the build tree (which is inside
+  # the repository's work tree); Git must report that it is in no
+  # repository at all, or setup fails.
+  execute_process(COMMAND ${_clean} mktemp -d /tmp/imce-not-git.XXXXXX
+                  RESULT_VARIABLE _rc OUTPUT_VARIABLE DIR
+                  OUTPUT_STRIP_TRAILING_WHITESPACE)
+  if(NOT _rc EQUAL 0 OR NOT DIR MATCHES "^/tmp/imce-not-git\\.[A-Za-z0-9]+$"
+     OR NOT IS_DIRECTORY "${DIR}")
+    message(FATAL_ERROR "ImceUnsafeNameTree: mktemp -d under /tmp failed")
+  endif()
+  execute_process(COMMAND ${_clean} "${GIT_EXECUTABLE}" -C "${DIR}" rev-parse
+                  --show-toplevel RESULT_VARIABLE _rc OUTPUT_QUIET
+                  ERROR_VARIABLE _git_error)
+  if(_rc EQUAL 0 OR NOT _git_error MATCHES "^fatal: not a git repository")
+    _run(rm -rf -- "${DIR}")
+    message(FATAL_ERROR "ImceUnsafeNameTree: ${DIR} is not outside every Git "
+                        "work tree: ${_git_error}")
   endif()
 endif()
 
@@ -257,7 +244,7 @@ elseif(CASE STREQUAL "bracket_root")
   set(DIR "${DIR}[")
 elseif(CASE STREQUAL "tmpdir_in_tree")
   file(MAKE_DIRECTORY "${DIR}/tmp")
-  set(ENV{TMPDIR} "${DIR}/tmp")
+  list(APPEND _case_env "TMPDIR=${DIR}/tmp")
 elseif(NOT CASE MATCHES "^(not_git|trailing_space|trailing_newline|cdpath|dash)$")
   message(FATAL_ERROR "ImceUnsafeNameTree: unknown CASE ${CASE}")
 endif()
@@ -279,7 +266,7 @@ elseif(CASE STREQUAL "trailing_space")
 elseif(CASE STREQUAL "cdpath")
   get_filename_component(_workdir "${DIR}" DIRECTORY)
   get_filename_component(_root "${DIR}" NAME)
-  set(ENV{CDPATH} .)
+  list(APPEND _case_env "CDPATH=.")
 elseif(CASE STREQUAL "dash")
   set(_root "-")
   set(_workdir "${_dash_parent}")
@@ -287,15 +274,16 @@ elseif(CASE STREQUAL "trailing_newline")
   get_filename_component(_workdir "${_sibling}" DIRECTORY)
 endif()
 if(CASE MATCHES "_git_dir$")
-  set(ENV{GIT_DIR} "${DIR}/missing-git-dir")
+  list(APPEND _case_env "GIT_DIR=${DIR}/missing-git-dir")
 endif()
 if(CASE MATCHES "_literal")
-  set(ENV{GIT_LITERAL_PATHSPECS} 1)
+  list(APPEND _case_env "GIT_LITERAL_PATHSPECS=1")
 endif()
 
 execute_process(
   WORKING_DIRECTORY "${_workdir}"
-  COMMAND "${CMAKE_COMMAND}" "-DROOT=${_root}" ${_check_args} -P "${CHECK}"
+  COMMAND ${_clean} ${_case_env} "${CMAKE_COMMAND}" "-DROOT=${_root}"
+          ${_check_args} -P "${CHECK}"
   RESULT_VARIABLE _rc
   OUTPUT_VARIABLE _output
   ERROR_VARIABLE _output
