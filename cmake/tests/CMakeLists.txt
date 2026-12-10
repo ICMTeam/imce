@@ -416,8 +416,7 @@ imce_add_expect_test(NAME "imce.build.spdx.git_dotdot_build_fails"
   ${CMAKE_COMMAND} "-DDIR=${CMAKE_CURRENT_BINARY_DIR}/unsafe-git_dotdot_build"
   "-DCASE=git_dotdot_build" "-DCHECK=${_imce_check_dir}/ImceCheckSpdx.cmake"
   -P "${CMAKE_CURRENT_SOURCE_DIR}/ImceUnsafeNameTree.cmake")
-foreach(_case IN ITEMS git_dir_replaced git_quoted_index_only cdpath dash
-                       trailing_newline)
+foreach(_case IN ITEMS git_dir_replaced git_quoted_index_only cdpath dash)
   imce_add_expect_test(NAME "imce.build.spdx.${_case}"
     EXPECT pass REGEX "2 files have their SPDX line"
     COMMAND
@@ -444,6 +443,21 @@ foreach(_case IN ITEMS silent_find git_silent)
     "-DCASE=${_case}" "-DCHECK=${_imce_check_dir}/ImceCheckSpdx.cmake"
     -P "${CMAKE_CURRENT_SOURCE_DIR}/ImceUnsafeNameTree.cmake")
 endforeach()
+# A root whose path ends in a newline cannot be carried exactly through
+# CMake and is refused. GIT_DIR pointing elsewhere does not move the check
+# off the root's own repository, so the tracked build/tool.sh still fails.
+imce_add_expect_test(NAME "imce.build.spdx.trailing_newline_refused"
+  EXPECT fail REGEX "unsupported root"
+  COMMAND
+  ${CMAKE_COMMAND} "-DDIR=${CMAKE_CURRENT_BINARY_DIR}/unsafe-trailing_newline"
+  "-DCASE=trailing_newline" "-DCHECK=${_imce_check_dir}/ImceCheckSpdx.cmake"
+  -P "${CMAKE_CURRENT_SOURCE_DIR}/ImceUnsafeNameTree.cmake")
+imce_add_expect_test(NAME "imce.build.spdx.git_dotdot_build_git_dir_fails"
+  EXPECT fail REGEX "build/tool\\.sh"
+  COMMAND
+  ${CMAKE_COMMAND} "-DDIR=${CMAKE_CURRENT_BINARY_DIR}/unsafe-git_dotdot_build_git_dir"
+  "-DCASE=git_dotdot_build_git_dir" "-DCHECK=${_imce_check_dir}/ImceCheckSpdx.cmake"
+  -P "${CMAKE_CURRENT_SOURCE_DIR}/ImceUnsafeNameTree.cmake")
 imce_add_expect_test(NAME "imce.build.spdx.git_quoted_fails"
   EXPECT fail REGEX "unsupported file names under.*docs/notes.1\\.md"
   COMMAND

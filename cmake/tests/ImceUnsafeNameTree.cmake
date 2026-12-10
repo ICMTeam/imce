@@ -24,6 +24,8 @@
 #                   with the root given as <link to docs>/..: must fail
 #   CASE=git_dir_replaced: in Git, an index entry docs/notes[1].md whose
 #                   path is now a directory is not examined
+#   CASE=git_dotdot_build_git_dir: the same, with GIT_DIR naming a missing
+#                   directory: must still fail on build/tool.sh
 #   CASE=git_quoted_index_only: in Git, an index entry docs/notes"1.md
 #                   gone from the work tree is not examined
 #   CASE=git_quoted: the same name on disk must fail
@@ -80,7 +82,7 @@ elseif(CASE MATCHES "^git_")
   set(_git "${GIT_EXECUTABLE}" -C "${DIR}" -c user.name=t -c user.email=t@t)
   execute_process(COMMAND ${_git} init -q)
   file(MAKE_DIRECTORY "${DIR}/docs")
-  if(CASE STREQUAL "git_dotdot_build")
+  if(CASE MATCHES "^git_dotdot_build")
     file(WRITE "${DIR}/build/tool.sh" "#!/bin/sh\necho unlicensed\n")
     execute_process(COMMAND ${_git} add -f build/tool.sh)
   elseif(CASE MATCHES "^git_quoted")
@@ -183,6 +185,9 @@ elseif(CASE MATCHES "_linked")
   file(REMOVE "${DIR}-link")
   file(CREATE_LINK "${DIR}" "${DIR}-link" SYMBOLIC)
   set(_root "${DIR}-link")
+endif()
+if(CASE MATCHES "_git_dir$")
+  set(ENV{GIT_DIR} "${DIR}/missing-git-dir")
 endif()
 if(CASE MATCHES "_literal")
   set(ENV{GIT_LITERAL_PATHSPECS} 1)

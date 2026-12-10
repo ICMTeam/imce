@@ -58,6 +58,12 @@ printf '%s' "$p"
   if(NOT _rc EQUAL 0 OR NOT IS_DIRECTORY "${_physical}")
     message(FATAL_ERROR "imce_list_files: cannot resolve ${path}: ${_error}")
   endif()
+  # CMake folds CR-LF in captured output, so a CR or a newline in the
+  # resolved path cannot be carried exactly: such a root is refused.
+  if(_physical MATCHES "[\r\n]")
+    message(FATAL_ERROR "imce_list_files: unsupported root ${path} "
+                        "(its path contains CR or a newline)")
+  endif()
   set("${out}" "${_physical}" PARENT_SCOPE)
 endfunction()
 
@@ -66,6 +72,14 @@ function(imce_list_files root out)
   # The physical root is resolved before anything else, so the listing mode,
   # the listing and the files read all follow the same tree.
   _imce_physical_path("${root}" root)
+  # Git finds the repository from the root alone: variables that point it
+  # elsewhere are cleared for the commands below.
+  foreach(_variable IN ITEMS GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE
+                             GIT_OBJECT_DIRECTORY GIT_COMMON_DIR
+                             GIT_CEILING_DIRECTORIES
+                             GIT_DISCOVERY_ACROSS_FILESYSTEM)
+    unset(ENV{${_variable}})
+  endforeach()
   find_package(Git QUIET)
   set(_in_git FALSE)
   if(GIT_EXECUTABLE)
@@ -82,6 +96,13 @@ function(imce_list_files root out)
         set(_in_git TRUE)
       endif()
     endif()
+  endif()
+  # A root holding checkout metadata is listed by Git or not at all: if Git
+  # cannot list it, the check fails rather than fall back to archive mode.
+  if(NOT _in_git AND (EXISTS "${root}/.git" OR IS_SYMLINK "${root}/.git"))
+    message(FATAL_ERROR "imce_list_files: ${root} holds .git but Git cannot "
+                        "list it (git ${GIT_EXECUTABLE}, rev-parse exit "
+                        "${_rc}): refusing to fall back to archive mode")
   endif()
 
   # Both modes list NUL-separated names (no quoting), keep only those that
@@ -102,7 +123,9 @@ keep() {
   xargs -0 sh -c '
     r=$1; shift
     for f; do
-      if [ -L "$r/$f" ] || [ -f "$r/$f" ]; then printf "%s\0" "$f"; fi
+      if [ -L "$r/$f" ] || [ -f "$r/$f" ]; then
+        printf "%s\0" "$f" || exit 255
+      fi
     done' imce-keep "$r" < "$t/listed" > "$t/kept" || exit 2
   tr '\000\n\r' '\n\001\002' < "$t/kept" || exit 2
 }
