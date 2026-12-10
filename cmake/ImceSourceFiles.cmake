@@ -58,11 +58,13 @@ printf '%s' "$p"
   if(NOT _rc EQUAL 0 OR NOT IS_DIRECTORY "${_physical}")
     message(FATAL_ERROR "imce_list_files: cannot resolve ${path}: ${_error}")
   endif()
-  # CMake folds CR-LF in captured output, so a CR or a newline in the
-  # resolved path cannot be carried exactly: such a root is refused.
-  if(_physical MATCHES "[\r\n]")
-    message(FATAL_ERROR "imce_list_files: unsupported root ${path} "
-                        "(its path contains CR or a newline)")
+  # The root prefixes every name in the result list, so it must hold none
+  # of the characters refused in names: CMake folds CR-LF in captured
+  # output, and a list cannot carry [, ] or ; exactly.
+  if(_physical MATCHES "[][;\\\\\"\t\r\n]")
+    message(FATAL_ERROR "imce_list_files: unsupported root ${path} (its "
+                        "path contains [, ], ;, backslash, quote, tab, CR or "
+                        "a newline)")
   endif()
   set("${out}" "${_physical}" PARENT_SCOPE)
 endfunction()
@@ -215,9 +217,8 @@ keep "$f" "$r" "$@"
     if(_path STREQUAL "")
       continue()
     endif()
-    if(NOT EXISTS "${root}/${_path}")
-      continue()  # tracked, but deleted in the work tree
-    endif()
+    # The shell kept only files and links present on disk; none is dropped
+    # here (an unreadable file reaches the check and fails it there).
     set(_skip FALSE)
     set(_prefixes ${IMCE_CHECK_EXCLUDED})
     if(NOT _in_git)

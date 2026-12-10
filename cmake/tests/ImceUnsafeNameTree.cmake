@@ -26,6 +26,10 @@
 #                   path is now a directory is not examined
 #   CASE=git_dotdot_build_git_dir: the same, with GIT_DIR naming a missing
 #                   directory: must still fail on build/tool.sh
+#   CASE=git_bracket_root: in Git, a root whose name holds "[" (DIR ends
+#                   in "[") with an unlicensed file: refused
+#   CASE=git_unreadable / unreadable: an unlicensed .cc with mode 000 must
+#                   fail the check, in Git and outside it
 #   CASE=git_quoted_index_only: in Git, an index entry docs/notes"1.md
 #                   gone from the work tree is not examined
 #   CASE=git_quoted: the same name on disk must fail
@@ -50,6 +54,9 @@
 
 cmake_minimum_required(VERSION 3.25)
 
+if(CASE STREQUAL "git_bracket_root")
+  set(DIR "${DIR}[")
+endif()
 if(CASE STREQUAL "trailing_space" OR CASE STREQUAL "trailing_newline")
   # cmake -D drops a trailing space, so it is added here: the tree is
   # "<DIR> " (or "<DIR>\n") and its sibling "<DIR>" holds the unlicensed
@@ -99,6 +106,14 @@ elseif(CASE MATCHES "^git_")
     file(WRITE "${DIR}-git.sh" "#!/bin/sh\nfor a; do [ \"$a\" = ls-files ] && exit 1; done\nexec '${GIT_EXECUTABLE}' \"$@\"\n")
     file(CHMOD "${DIR}-git.sh" PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE)
     set(_check_args "-DGIT_EXECUTABLE=${DIR}-git.sh")
+  elseif(CASE STREQUAL "git_bracket_root")
+    file(WRITE "${DIR}/bad.cc" "int unlicensed;\n")
+    file(WRITE "${DIR}/z.txt" "z\n")
+    execute_process(COMMAND ${_git} add -A)
+  elseif(CASE STREQUAL "git_unreadable")
+    file(WRITE "${DIR}/bad.cc" "int unlicensed;\n")
+    execute_process(COMMAND ${_git} add -A)
+    execute_process(COMMAND chmod 000 "${DIR}/bad.cc")
   elseif(CASE STREQUAL "git_dir_replaced")
     file(WRITE "${DIR}/docs/notes[1].md" "notes\n")
     execute_process(COMMAND ${_git} add -A)
@@ -111,6 +126,9 @@ elseif(CASE MATCHES "^(cdpath|dash|trailing_space|trailing_newline)$")
     file(REMOVE_RECURSE "${_sibling}")
     file(WRITE "${_sibling}/bad.cc" "int unlicensed;\n")
   endif()
+elseif(CASE STREQUAL "unreadable")
+  file(WRITE "${DIR}/bad.cc" "int unlicensed;\n")
+  execute_process(COMMAND chmod 000 "${DIR}/bad.cc")
 elseif(CASE STREQUAL "cr_name" OR CASE STREQUAL "silent_find")
   if(CASE STREQUAL "cr_name")
     file(WRITE "${DIR}/bad.cc\r" "int unlicensed;\n")

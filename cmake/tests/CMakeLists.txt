@@ -458,6 +458,22 @@ imce_add_expect_test(NAME "imce.build.spdx.git_dotdot_build_git_dir_fails"
   ${CMAKE_COMMAND} "-DDIR=${CMAKE_CURRENT_BINARY_DIR}/unsafe-git_dotdot_build_git_dir"
   "-DCASE=git_dotdot_build_git_dir" "-DCHECK=${_imce_check_dir}/ImceCheckSpdx.cmake"
   -P "${CMAKE_CURRENT_SOURCE_DIR}/ImceUnsafeNameTree.cmake")
+# A root a CMake list cannot carry is refused; an unreadable source fails
+# the check instead of being dropped, in Git and outside it.
+imce_add_expect_test(NAME "imce.build.spdx.git_bracket_root_refused"
+  EXPECT fail REGEX "unsupported root"
+  COMMAND
+  ${CMAKE_COMMAND} "-DDIR=${CMAKE_CURRENT_BINARY_DIR}/unsafe-git_bracket_root"
+  "-DCASE=git_bracket_root" "-DCHECK=${_imce_check_dir}/ImceCheckSpdx.cmake"
+  -P "${CMAKE_CURRENT_SOURCE_DIR}/ImceUnsafeNameTree.cmake")
+foreach(_case IN ITEMS unreadable git_unreadable)
+  imce_add_expect_test(NAME "imce.build.spdx.${_case}_fails"
+    EXPECT fail REGEX "bad\\.cc"
+    COMMAND
+    ${CMAKE_COMMAND} "-DDIR=${CMAKE_CURRENT_BINARY_DIR}/unsafe-${_case}"
+    "-DCASE=${_case}" "-DCHECK=${_imce_check_dir}/ImceCheckSpdx.cmake"
+    -P "${CMAKE_CURRENT_SOURCE_DIR}/ImceUnsafeNameTree.cmake")
+endforeach()
 imce_add_expect_test(NAME "imce.build.spdx.git_quoted_fails"
   EXPECT fail REGEX "unsupported file names under.*docs/notes.1\\.md"
   COMMAND
