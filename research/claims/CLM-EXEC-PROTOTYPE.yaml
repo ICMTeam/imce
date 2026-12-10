@@ -5,24 +5,22 @@ acceptance: A1
 status: proposed
 inputs:
 - foundation/prototypes/adr0012
-statement: >-
-  The ADR 0012 conformance prototypes in foundation/prototypes/adr0012 build
-  and pass their tests (imce.foundation.prototypes.adr0012*) in the IMCE
-  build with cmake --preset cpu-debug, cmake --build --preset cpu-debug and
-  ctest --preset cpu-debug, with CXX=g++-15 and with CXX=clang++-21, without
-  a CUDA toolkit. The stand-alone CUDA build of the same directory (CUDA
-  13.3, host compiler g++-15, sm_86) compiles the same sources, the upper-
-  layer ones included, with nvcc, and its tests pass on the RTX 3060 with
-  --require-device: prototype A gives [2, 4, 8] and prototype B gives
-  [1.5, 1, 1.5, 2] bit for bit on host and device after explicit completion
-  and copy-back, a view of the wrong memory space listed in a call, host
-  access to device memory through Buffer::HostData and copies of unequal
-  size are rejected (View::operator[] does not check the space), and the
-  upper-layer
-  sources hold no vendor header, CUDA runtime call, launch syntax or raw
-  CUDA annotation (each kind refused by its own fixture). The device run
-  log, with nvidia-smi, the toolchain, the command and the commit, is kept
-  as device evidence.
+statement: 'The ADR 0012 conformance prototypes in foundation/prototypes/adr0012 build
+  and pass their tests (imce.foundation.prototypes.adr0012*) in the IMCE build with
+  cmake --preset cpu-debug, cmake --build --preset cpu-debug and ctest --preset cpu-debug,
+  with CXX=g++-15 and with CXX=clang++-21, without a CUDA toolkit. The stand-alone
+  CUDA build of the same directory (CUDA 13.3, host compiler g++-15, sm_86) compiles
+  the same sources, the upper- layer ones included, with nvcc, and its tests pass
+  on the RTX 3060 with --require-device: prototype A gives [2, 4, 8] and prototype
+  B gives [1.5, 1, 1.5, 2] bit for bit on host and device after explicit completion
+  and copy-back, a view of the wrong memory space listed in a call, host access to
+  device memory through Buffer::HostData and copies of unequal size are rejected (View::operator[]
+  does not check the space), and the upper-layer sources pass the conservative textual
+  scan of upper_is_vendor_free (includes limited to standard headers, imce/ headers
+  and files beside them; no CUDA-family identifier such as cuda*, cu[A-Z]* or the
+  toolkit library prefixes; no launch syntax or CUDA qualifier), each kind refused
+  by its own fixture. The device run log, with nvidia-smi, the toolchain, the command
+  and the commit, is kept as device evidence.'
 evidence:
 - EVD-EXEC-CPU-GCC-1
 - EVD-EXEC-CPU-CLANG-1

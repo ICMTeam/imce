@@ -61,19 +61,40 @@ add_test(NAME imce.foundation.prototypes.adr0012.upper_is_vendor_free
                  "-DDIR=${CMAKE_CURRENT_SOURCE_DIR}/upper"
                  -P "${CMAKE_CURRENT_SOURCE_DIR}/check_upper.cmake")
 # In the IMCE build, research/interfaces/execution.json must match the
-# execution interface the prototype declares.
+# execution interface the prototype exports (checked by compiling a probe)
+# and ADR 0012's Decision items 1-3. Each mutant shows the check refuses one
+# kind of mismatch; "none" shows the copied inputs pass unchanged.
 if(NOT _standalone)
+  set(_interface_inputs
+      "-DJSON=${PROJECT_SOURCE_DIR}/research/interfaces/execution.json"
+      "-DINCLUDE=${CMAKE_CURRENT_SOURCE_DIR}/include"
+      "-DADR=${PROJECT_SOURCE_DIR}/docs/decisions/0012-hybrid-execution.md"
+      "-DCXX=${CMAKE_CXX_COMPILER}")
   add_test(NAME imce.foundation.prototypes.adr0012.interface_matches
-           COMMAND "${CMAKE_COMMAND}"
-                   "-DJSON=${PROJECT_SOURCE_DIR}/research/interfaces/execution.json"
-                   "-DHEADER=${CMAKE_CURRENT_SOURCE_DIR}/include/imce/adr0012/exec.h"
-                   "-DADR=${PROJECT_SOURCE_DIR}/docs/decisions/0012-hybrid-execution.md"
+           COMMAND "${CMAKE_COMMAND}" ${_interface_inputs}
+                   "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/interface"
                    -P "${CMAKE_CURRENT_SOURCE_DIR}/check_interface.cmake")
+  foreach(_mutant IN ITEMS
+          "none|"
+          "detail_primitive|primitive 'CheckSpaces'"
+          "comment_annotation|annotation 'IMCE_FAKE' is not defined"
+          "decision_history|rule item 3 differs")
+    string(REPLACE "|" ";" _mutant "${_mutant}")
+    list(GET _mutant 0 _name)
+    list(GET _mutant 1 _regex)
+    add_test(NAME imce.foundation.prototypes.adr0012.interface_mutant_${_name}
+             COMMAND "${CMAKE_COMMAND}" ${_interface_inputs}
+                     "-DMUTATION=${_name}" "-DREGEX=${_regex}"
+                     "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/interface-mutants"
+                     "-DCHECK=${CMAKE_CURRENT_SOURCE_DIR}/check_interface.cmake"
+                     -P "${CMAKE_CURRENT_SOURCE_DIR}/check_interface_mutant.cmake")
+  endforeach()
 endif()
 
 # The check refuses each kind of vendor code: one fixture per kind must
 # be listed in the check's diagnostic, which only refused files are.
-foreach(_kind IN ITEMS vendor_header runtime_call launch annotation)
+foreach(_kind IN ITEMS vendor_header toolkit_header quoted_header
+                       runtime_call runtime_call_2d launch annotation)
   add_test(NAME imce.foundation.prototypes.adr0012.upper_check_refuses_${_kind}
            COMMAND "${CMAKE_COMMAND}"
                    "-DDIR=${CMAKE_CURRENT_SOURCE_DIR}/fixtures/${_kind}"

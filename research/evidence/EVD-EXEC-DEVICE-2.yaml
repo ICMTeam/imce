@@ -1,0 +1,32 @@
+kind: Evidence
+id: EVD-EXEC-DEVICE-2
+type: device
+by: claude
+verdict: pass
+commit: 71a6a7ae4225dc9c3aca3d42e7f75fedc3dcb1a1
+command: cmake -S foundation/prototypes/adr0012 -B build/adr0012-cuda -G Ninja -DIMCE_ADR0012_CUDA=ON
+  -DCMAKE_CXX_COMPILER=g++-15 -DCMAKE_CUDA_HOST_COMPILER=g++-15 && cmake --build
+  build/adr0012-cuda -v && ctest --test-dir build/adr0012-cuda -V (RTX 3060, CUDA
+  13.3)
+recorded_at: '2026-12-10T18:26:00+00:00'
+sources:
+- path: research/evidence/files/CTX-EXEC-MODEL/device-cuda-sm86-2.log
+  sha256: 4bc0918cca96a0ee1ed36df845ca9374e8d736ea89ac1ebabbcf1698d69702de
+tested_inputs:
+  foundation: dd2a25e416ec6455cc886052591e8e4af882274d9b938020ff73a9ca3e4b6e99
+  docs/decisions/0012-hybrid-execution.md: abdb45d5a431433d0450f4c60a396e2dd3bd4e82e12d05a4751f4e36e436215a
+  research/interfaces/execution.json: a49c9b415cc51476af6108ecf92519c640cbcc9723d27ba6af56c5084d6d10c2
+tested_plain:
+  foundation: dd2a25e416ec6455cc886052591e8e4af882274d9b938020ff73a9ca3e4b6e99
+  docs/decisions/0012-hybrid-execution.md: abdb45d5a431433d0450f4c60a396e2dd3bd4e82e12d05a4751f4e36e436215a
+  research/interfaces/execution.json: a49c9b415cc51476af6108ecf92519c640cbcc9723d27ba6af56c5084d6d10c2
+supports:
+- CLM-EXEC-PROTOTYPE
+- CLM-EXEC-ADR
+claim_specs:
+  CLM-EXEC-PROTOTYPE: 0bdf712fb5ea69653b4053c44603450fdd299ca3d0b3723477e708f6bedb84b7
+  CLM-EXEC-ADR: 4b8e2d6d291626331587bbe09fe71c365b94f731c46d634816281ce763c55256
+config: cuda-sm86
+context_inputs:
+  CTX-BUILD: c012b65cd1fb6ccd1a9651dc94aa3e1d019efdb88f3e4f2a6fea5726945ca7ba
+subject: bead3bde892c9e9cf3b067809bf1514c16d7df3be6eaeef8b65d17203a69d76d

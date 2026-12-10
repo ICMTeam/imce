@@ -6,17 +6,20 @@ status: proposed
 inputs:
 - research/interfaces/execution.json
 - foundation/prototypes/adr0012
-statement: >-
-  research/interfaces/execution.json names the memory spaces (host,
-  device), the parallel primitives (ParallelFor, ParallelReduce,
-  LinearCombination, Copy, Fence), the portable annotation
-  (IMCE_HOST_DEVICE) and the device-code location rule, with
-  parity_required true; ctest
-  imce.foundation.prototypes.adr0012.interface_matches fails unless every
-  named space, primitive and annotation is declared by the prototype's
-  execution interface, vendor code is placed in foundation, and the rule's
-  three items are ADR 0012 Decision items 1-3 word for word (white space and
-  backticks aside).
+statement: 'research/interfaces/execution.json names the memory spaces (host, device),
+  the parallel primitives (ParallelFor, ParallelReduce, LinearCombination, Copy, Fence),
+  the portable annotation (IMCE_HOST_DEVICE) and the device-code location rule, with
+  parity_required true. ctest imce.foundation.prototypes.adr0012.interface_matches
+  fails unless a probe translation unit, compiled against the prototype''s header,
+  finds every named space in imce::adr0012::Space and every named primitive directly
+  in namespace imce::adr0012 (not a nested one such as detail), every named annotation
+  is defined, and defined as __host__ __device__ outside comments; the JSON declares
+  vendor_code_only_in: foundation (the sources themselves are scanned by upper_is_vendor_free,
+  CLM-EXEC-PROTOTYPE); and the rule''s three items are items 1-3 of the ADR''s single
+  "## Decision" section, word for word (white space and backticks aside). The interface_mutant_*
+  tests show the check refuses a primitive declared only in detail, an annotation
+  defined only in a comment and a changed accepted item behind an earlier decision
+  history section, and passes the unchanged copies.'
 evidence:
 - EVD-EXEC-CPU-GCC-1
 - EVD-EXEC-CPU-CLANG-1
