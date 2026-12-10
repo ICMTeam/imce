@@ -371,6 +371,27 @@ imce_add_expect_test(NAME "imce.build.spdx.without_git.bracket"
   ${CMAKE_COMMAND} "-DDIR=${CMAKE_CURRENT_BINARY_DIR}/unsafe-bracket"
   "-DCASE=bracket" "-DCHECK=${_imce_check_dir}/ImceCheckSpdx.cmake"
   -P "${CMAKE_CURRENT_SOURCE_DIR}/ImceUnsafeNameTree.cmake")
+# The archive root given with a trailing "/" or through a symbolic link
+# still prunes the bookkeeping and still checks every other file; a name only
+# in the Git index (gone from the work tree) is not examined.
+foreach(_case IN ITEMS bookkeeping_slash bookkeeping_linked
+                       bookkeeping_git_index_only)
+  imce_add_expect_test(NAME "imce.build.spdx.${_case}"
+    EXPECT pass REGEX "2 files have their SPDX line"
+    COMMAND
+    ${CMAKE_COMMAND} "-DDIR=${CMAKE_CURRENT_BINARY_DIR}/unsafe-${_case}"
+    "-DCASE=${_case}" "-DCHECK=${_imce_check_dir}/ImceCheckSpdx.cmake"
+    -P "${CMAKE_CURRENT_SOURCE_DIR}/ImceUnsafeNameTree.cmake")
+endforeach()
+foreach(_case IN ITEMS bookkeeping_slash_unlicensed
+                       bookkeeping_linked_unlicensed)
+  imce_add_expect_test(NAME "imce.build.spdx.${_case}_fails"
+    EXPECT fail REGEX "research/evidence_tool\\.cc"
+    COMMAND
+    ${CMAKE_COMMAND} "-DDIR=${CMAKE_CURRENT_BINARY_DIR}/unsafe-${_case}"
+    "-DCASE=${_case}" "-DCHECK=${_imce_check_dir}/ImceCheckSpdx.cmake"
+    -P "${CMAKE_CURRENT_SOURCE_DIR}/ImceUnsafeNameTree.cmake")
+endforeach()
 # Names in the OS bookkeeping (research/evidence/, research/runs/, ...) are
 # the OS tool's to validate: left out before names are examined, they do not
 # change the check's outcome, outside Git or in a Git work tree; an

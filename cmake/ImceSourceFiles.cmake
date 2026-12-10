@@ -56,9 +56,22 @@ function(imce_list_files root out)
     foreach(_bookkeeping IN LISTS IMCE_CHECK_BOOKKEEPING)
       list(APPEND _pathspecs ":(exclude,top,literal)${_bookkeeping}")
     endforeach()
+    # Names in the index whose file is gone from the work tree are left out
+    # before any name is examined: only files on disk are checked (a result
+    # binds the work tree, not the index). sh(1) and grep(1) filter the
+    # listing line by line, before it becomes a CMake list.
+    find_program(_sh NAMES sh REQUIRED)
     execute_process(
-      COMMAND "${GIT_EXECUTABLE}" -c core.quotePath=false -C "${root}"
-              ls-files --cached --others --exclude-standard -- ${_pathspecs}
+      COMMAND "${_sh}" -c [=[
+g=$1; r=$2; shift 2
+d=$("$g" -c core.quotePath=false -C "$r" ls-files --deleted) || exit 2
+l=$("$g" -c core.quotePath=false -C "$r" ls-files --cached --others \
+      --exclude-standard -- "$@") || exit 2
+printf '%s\n' "$l" | grep -vxF -f /dev/fd/3 3<<EOF
+$d
+EOF
+[ $? -le 1 ]
+]=] imce-list "${GIT_EXECUTABLE}" "${root}" ${_pathspecs}
       RESULT_VARIABLE _rc
       OUTPUT_VARIABLE _listing
       ERROR_VARIABLE _error
@@ -70,9 +83,12 @@ function(imce_list_files root out)
     # A CMake list cannot hold a name with ";" (it is split, possibly into
     # names that exist), so such names are found with find(1) first.
     find_program(_find NAMES find REQUIRED)
+    # Resolve the root once (a symbolic link, a trailing "/"), so find(1)
+    # descends into it and the pruned paths match what it prints.
+    file(REAL_PATH "${root}" _root_real)
     # find(1) -path takes a glob: escape the root's glob characters so the
     # pruned paths are taken literally.
-    string(REGEX REPLACE "([][*?\\\\])" "\\\\\\1" _root_glob "${root}")
+    string(REGEX REPLACE "([][*?\\\\])" "\\\\\\1" _root_glob "${_root_real}")
     set(_prune -path "${_root_glob}/build" -o -path "${_root_glob}/out"
                -o -path "${_root_glob}/.git")
     foreach(_bookkeeping IN LISTS IMCE_CHECK_BOOKKEEPING)
@@ -80,7 +96,7 @@ function(imce_list_files root out)
       list(APPEND _prune -o -path "${_root_glob}/${_bookkeeping}")
     endforeach()
     execute_process(
-      COMMAND "${_find}" "${root}"
+      COMMAND "${_find}" "${_root_real}"
               ( ${_prune} ) -prune
               -o ( -name "*;*" -o -name "*[[]*" -o -name "*[]]*"
                    -o -name "*\\\\*" -o -name "*\"*" -o -name "*\t*"
@@ -100,7 +116,7 @@ function(imce_list_files root out)
     # never enters a CMake list (where an unmatched bracket in its names
     # could join neighbouring names).
     execute_process(
-      COMMAND "${_find}" "${root}"
+      COMMAND "${_find}" "${_root_real}"
               ( ${_prune} ) -prune
               -o ( -type f -o -type l ) -printf "%P\\n"
       RESULT_VARIABLE _rc

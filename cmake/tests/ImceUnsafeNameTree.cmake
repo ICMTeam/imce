@@ -11,6 +11,10 @@
 #                   check passes on the other files
 #   CASE=bookkeeping[_git]_unlicensed: the same, beside an unlicensed
 #                   source, which must still fail
+#   CASE=bookkeeping_slash / bookkeeping_linked[_unlicensed]: the root is
+#                   given with a trailing "/" or through a symbolic link
+#   CASE=bookkeeping_git_index_only: a bracket name only in the Git index
+#                   (deleted from the work tree) is not examined
 #   CASE=bookkeeping[_git]_status_lookalike: an unlicensed script in
 #                   docs/STATUSxmd/, which is not bookkeeping and must fail
 #
@@ -43,6 +47,9 @@ elseif(CASE MATCHES "^bookkeeping")
     # Only docs/STATUS.md itself is bookkeeping, not a path like it.
     file(WRITE "${DIR}/docs/STATUSxmd/script.py" "print(1)\n")
   endif()
+  if(CASE MATCHES "_index_only")
+    file(WRITE "${DIR}/docs/notes[1].md" "notes\n")
+  endif()
   if(CASE MATCHES "_git")
     find_package(Git REQUIRED)
     foreach(_args IN ITEMS "init;-q" "add;-A")
@@ -53,11 +60,22 @@ elseif(CASE MATCHES "^bookkeeping")
       endif()
     endforeach()
   endif()
+  if(CASE MATCHES "_index_only")
+    file(REMOVE "${DIR}/docs/notes[1].md")
+  endif()
 else()
   message(FATAL_ERROR "ImceUnsafeNameTree: unknown CASE ${CASE}")
 endif()
+set(_root "${DIR}")
+if(CASE MATCHES "_slash")
+  set(_root "${DIR}/")
+elseif(CASE MATCHES "_linked")
+  file(REMOVE "${DIR}-link")
+  file(CREATE_LINK "${DIR}" "${DIR}-link" SYMBOLIC)
+  set(_root "${DIR}-link")
+endif()
 execute_process(
-  COMMAND "${CMAKE_COMMAND}" "-DROOT=${DIR}" -P "${CHECK}"
+  COMMAND "${CMAKE_COMMAND}" "-DROOT=${_root}" -P "${CHECK}"
   RESULT_VARIABLE _rc
   OUTPUT_VARIABLE _output
   ERROR_VARIABLE _output
