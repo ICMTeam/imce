@@ -266,8 +266,11 @@ seal and glue, appended by the tool.
    changes the tree.
 7. **Independent review.** A reviewer that did not implement the node
    reviews the committed diff against the acceptance items. Use
-   `codex exec --sandbox read-only` when available. Otherwise use a fresh
-   Claude subagent that receives only the brief and the diff. Record the
+   `tools/imce-os review` (Codex, read-only, with a watchdog) when Codex is
+   available; the review is incremental (the diff since the last reviewed
+   commit and the previous findings) and reports every blocking defect in
+   one pass (`.claude/skills/imce-dev/SKILL.md`, step 5). Otherwise use a
+   fresh Claude subagent that receives only the brief and the diff. Record the
    report as evidence of type `review` whose `--tested` covers every
    output. A `return` verdict sends the node back to step 5. Once the
    latest review accepts, set the claims `verified` and seal them.
