@@ -485,3 +485,13 @@
 {"commit": "98c37e71d01b177869c67ed63afb39d74d5d4435", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-RELEASE-CLANG-43 test by claude", "time": "2026-12-10T06:20:35+00:00"}
 {"commit": "98c37e71d01b177869c67ed63afb39d74d5d4435", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-CMAKE325-43 test by claude", "time": "2026-12-10T06:23:37+00:00"}
 {"commit": "98c37e71d01b177869c67ed63afb39d74d5d4435", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-WERROR-CONTROL-43 test by claude", "time": "2026-12-10T06:23:46+00:00"}
+{"commit": "26ce0129ad4845ed5488b36c1e58bd145c8aac0b", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-REVIEW-41 review by claude-reviewer", "time": "2026-12-10T06:29:25+00:00"}
+{"commit": "26ce0129ad4845ed5488b36c1e58bd145c8aac0b", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-CI-25 test by ci", "time": "2026-12-10T06:29:27+00:00"}
+{"commit": "26ce0129ad4845ed5488b36c1e58bd145c8aac0b", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-CMAKE325-44 test by claude", "time": "2026-12-10T06:34:15+00:00"}
+{"commit": "26ce0129ad4845ed5488b36c1e58bd145c8aac0b", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-WERROR-CONTROL-44 test by claude", "time": "2026-12-10T06:34:26+00:00"}
+{"commit": "26ce0129ad4845ed5488b36c1e58bd145c8aac0b", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-NOTICE-11 reference by claude", "time": "2026-12-10T06:34:30+00:00"}
+{"commit": "26ce0129ad4845ed5488b36c1e58bd145c8aac0b", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-CI-26 test by ci", "time": "2026-12-10T06:34:34+00:00"}
+{"commit": "26ce0129ad4845ed5488b36c1e58bd145c8aac0b", "context": "CTX-BUILD", "event": "claim:seal", "note": "CLM-BUILD-PRESETS", "time": "2026-12-10T06:34:43+00:00"}
+{"commit": "26ce0129ad4845ed5488b36c1e58bd145c8aac0b", "context": "CTX-BUILD", "event": "claim:seal", "note": "CLM-BUILD-LAYERS", "time": "2026-12-10T06:34:44+00:00"}
+{"commit": "26ce0129ad4845ed5488b36c1e58bd145c8aac0b", "context": "CTX-BUILD", "event": "claim:seal", "note": "CLM-BUILD-CHECKS", "time": "2026-12-10T06:34:46+00:00"}
+{"commit": "26ce0129ad4845ed5488b36c1e58bd145c8aac0b", "context": "CTX-BUILD", "event": "claim:seal", "note": "CLM-BUILD-NOTICE", "time": "2026-12-10T06:34:56+00:00"}
