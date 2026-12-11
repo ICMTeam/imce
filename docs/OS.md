@@ -92,8 +92,12 @@ it is about. A failing result is an unresolved counterexample until a
 later passing result of the same type, command and `--config` (for
 example `gcc-15`, `clang-21`, `cuda-sm86`), on the current claim
 specification, prerequisite manifests and tested content, and tested on
-at least every path the failure was, each by name, is recorded, and only while everything that pass read is unchanged
-(its raw content, other nodes' files below its paths included). A path
+at least every path the failure was, each by name, is recorded. Tested
+content is judged as the node hashes it (see "Ownership of outputs"): a
+later node's output below a tested path does not reopen the failure, even
+when the pass ran with it present. A change of that output makes the
+later node's own integration result stale, so that node proves the
+aggregate again; the gate proves it with its whole-tree result. A path
 that no longer exists is recorded as verified absent, so a result can
 prove an obsolete file is gone, and a claim citing it seals and stays
 fresh while the path stays absent;
@@ -193,7 +197,7 @@ node's hashes, so extensions never invalidate the earlier node, and the
 earlier node cannot record results or glue while a planned later node's
 subdirectory already has content. The extension must prove the aggregate:
 it needs a passing integration result whose `--tested` names the earlier
-node's whole output (for example the full build with every discovered
+node's whole output itself, not a directory above it (for example the full build with every discovered
 module). When a node hashes a path, other nodes' subdirectories in it
 count only if they belong to the node or its inputs, so an integration
 result does not go stale when an unrelated sibling is added; the sibling
@@ -292,6 +296,12 @@ seal and glue, appended by the tool.
    overlap to pass). Fix the blockers. Never edit the checks to pass them.
 9. **Integrate.** Regenerate `docs/STATUS.md`, commit, push, open the pull
    request and merge it once CI passes. Delete the branch.
+
+CI runs only at milestones, which keeps its cost down: on pull requests
+that are not drafts, on pushes to `main`, and when started by hand
+(`gh workflow run <workflow> --ref <branch>`), for example for the CI
+result a node's glue needs. A push to a node branch is a backup and runs
+nothing; a newer push to a pull request cancels its older runs.
 
 ## 4. Autonomy
 

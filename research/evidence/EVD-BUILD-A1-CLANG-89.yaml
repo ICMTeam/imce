@@ -1,0 +1,57 @@
+kind: Evidence
+id: EVD-BUILD-A1-CLANG-89
+type: test
+by: claude
+verdict: pass
+commit: 34cea9df913936e394c9e224f30912812e0d5be5
+command: rm -rf build/cpu-debug && export CXX=clang++-21 && cmake --preset cpu-debug
+  && cmake --build --preset cpu-debug && ctest --preset cpu-debug
+recorded_at: '2026-12-11T12:41:59+00:00'
+sources:
+- path: research/evidence/files/CTX-BUILD/a1-clang-21-89.log
+  sha256: 75819b909c8ca032253924fcf88e46f8bf0a03d59ed055bd6b869ab7843ecac1
+tested_inputs:
+  .clang-format: ab3c954ad2b8ed54d5ad930a63b9a3e50f6981864c4c4c9e43a98e0379c2a605
+  .clang-tidy: 223c7047b8749bec69d3be924fd936903883c4971fd0b817f0c68896d5a97735
+  .claude/skills: 3b26f44a65227c2eed168be4407eb1937e190822a274d5f1a646a4f6d8e79c56
+  .editorconfig: 1aa67cac2da487093475d2d39b36fbbfed54916a165e41adf2b347f16ed804fc
+  .gitattributes: 6d6e339977041b0e1c8d0921bd4d41b2e2893286c959c57181504144fa98af68
+  .github: c6af35752db7d0383dba573f1b7150e41dfa298faec6e8ae9eb34d6e948d8fba
+  .gitignore: efd21ea5b6daa5ea4fc174dda3f1f3573d0a7927b44c982637b684663ffe6ad7
+  AGENTS.md: f4527fd87cff6965625b237daac46fdd19d030e0d7a3373c6fd0030f3ea30297
+  CHANGELOG.md: e18ea69461f19756a7484b053bd07ebb8d34870fc48a29cf41bb1caaee02bd1d
+  CLAUDE.md: 48070ce4dc18c6fc297a6b586ee11916d0668f848568f9f351590043d7ff9c19
+  CMakeLists.txt: 89d80d622febc1af217cc450245ee043eeac517e939070c4b09d6aed63665b4c
+  CMakePresets.json: 5f5fbd7754fd4adae62b943d260dff74a81bd1516a03583941b2a7a01b101e4e
+  LICENSE: c4e89deacd047bcb7174823a70cb2e2186b0738307aa89634b3a7d8e8a273c64
+  NOTICE: a72beddba3681f446431fd1277bb581130c2c1084441b78ec586ce33e230870b
+  README.md: 1dcbee28b886fbbafcdd64a64fb99d2fe7c4aaf9c742490b232f1e6cf6367ff5
+  cmake: 64dcc204ca6b2242722d1e6d3f0dfffee8a85c07844de273b8660d0b477c41b3
+  docs: ac186a55a3c50f6705e4a6cf62b5fa4199c9671d368059f302f96cd819246fe3
+  engine: b39adb0bb31a899e95e226ca56ac04c4c12cc909b626c620c616acb7fd976082
+  foundation: 56cfa54a177af2cbab8f50e1530131c2e636477cd96365f073ea854adcdbdcc0
+  kernels: 236df05e08ed72324bd6caf5ab77b21c8c5b857b061a6ca7aa181c1c797bc7ac
+  research: 6b742161e15a12078b10a01aa99d4158336c8d492f5028a19cf3ade197471893
+  solvers: 56e04709e559e2a7c2ba991bdb0425fdf3cc4c5f47304a8696b011360b111e26
+  tests: 7b0fcc8f7a7ac179e2a7535291d75f597870907ca8b020b82c3851fa8278ff24
+  tools: 05d1d3f33827fc8b09272f76c5cab73e5d54e77e0bf434961b2e051a8bc6f98e
+  tests/os: 7b0fcc8f7a7ac179e2a7535291d75f597870907ca8b020b82c3851fa8278ff24
+  .github/workflows/build.yml: 058a6e7f5b92167619e1967c1dbb4089a08e1fdfb39744b7aef69bb21c7c2cf6
+  research/interfaces/build.json: 4b16b1eb9cb4439410361b6c0e34d7e652d70108b47e6a360844f2c5d46b1225
+  cmake/asc: d3b052b418a2a326dcaa99376d19cffab2e2896f33e004ed131d9b1c4076d301
+  cmake/asc.sha256: 8bde9e94c3baf060af629ec60e8f6403c0d331edab46e4c0bc5bfe87dc5c3223
+  cmake/ImceCheckVendored.cmake: 7068ffcef40089f8bca5263a77e1b6a7a8ab07f9fc2af71b7a102c3a471254bd
+supports:
+- CLM-BUILD-PRESETS
+- CLM-BUILD-LAYERS
+- CLM-BUILD-CHECKS
+- CLM-BUILD-NOTICE
+claim_specs:
+  CLM-BUILD-PRESETS: 7992ad9c27c47a2dea61bbf806a708281bba1cce34e0d17ee41fdcc979ced740
+  CLM-BUILD-LAYERS: 5fcb0f2ee3ad473c033c66947b77939b77f66ff2eaafc0f9fc44ce5f4fb6bafb
+  CLM-BUILD-CHECKS: 95c4a142a1171b0395831f35d2d3b24f1917a7206afcece7a1a26bab95b4eb28
+  CLM-BUILD-NOTICE: f607a0dbc0dbfbfe220a8a7b7c0277035fe356374b35d45211b95ec9ef074d6c
+config: clang-21
+context_inputs:
+  CTX-OS: 685ea0c0b72934d5a26eb7978b99b0bd076e12a1fa846982721e363b46711323
+subject: ccc8ea459650587ee3b873860a8930013aa0e7eee4db46bf9eb748faeba975e6

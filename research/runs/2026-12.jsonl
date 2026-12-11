@@ -836,3 +836,27 @@
 {"commit": "f376ed4873ab2f6baedd16e0429db61ec1e76bed", "context": "CTX-EXEC-MODEL", "event": "claim:seal", "note": "CLM-EXEC-ADR", "time": "2026-12-11T08:45:14+00:00"}
 {"commit": "f376ed4873ab2f6baedd16e0429db61ec1e76bed", "context": "CTX-EXEC-MODEL", "event": "claim:seal", "note": "CLM-EXEC-INTERFACE", "time": "2026-12-11T08:45:16+00:00"}
 {"commit": "f376ed4873ab2f6baedd16e0429db61ec1e76bed", "context": "CTX-EXEC-MODEL", "event": "glue", "manifest_hash": "04f9e08a97993a4963a2c300cdfd1909835490bb724f27c39dbb7c75e5d85d26", "time": "2026-12-11T08:45:24+00:00"}
+{"commit": "2a5a47ff6ea070ee26a9d2852711698d9b4377a4", "context": "CTX-OS", "event": "status:active", "note": "Failure resolution judged in the node's own view (an extension no longer reopens a glued parent, as OS.md states); CI only at milestones (main, non-draft pull requests, manual dispatch)", "time": "2026-12-11T12:09:30+00:00"}
+{"commit": "2a5a47ff6ea070ee26a9d2852711698d9b4377a4", "context": "CTX-BUILD", "event": "status:active", "note": "CTX-OS changes docs/OS.md, tools and .github, which its results read; build workflow runs only at milestones like ci", "time": "2026-12-11T12:10:50+00:00"}
+{"commit": "3617756157be4dbddfd058bdcfcb4d85c2bc1881", "context": null, "event": "evidence:fail", "note": "EVD-OS-REVIEW-57 recorded at 8ef3146 in a worktree (the commit it reviews)", "time": "2026-12-11T12:18:41+00:00"}
+{"commit": "b12917926fa350aa983dfcae2094ae743caf077a", "context": null, "event": "evidence:fail", "note": "EVD-OS-REVIEW-58 recorded at b129179 in a worktree (the commit it reviews)", "time": "2026-12-11T12:27:31+00:00"}
+{"commit": "119f117e1473488d32b1a5751ee7197020f86daa", "context": null, "event": "evidence:pass", "note": "EVD-OS-REVIEW-59 review by codex", "time": "2026-12-11T12:30:21+00:00"}
+{"commit": "119f117e1473488d32b1a5751ee7197020f86daa", "context": null, "event": "evidence:pass", "note": "EVD-OS-TESTS-63 test by claude", "time": "2026-12-11T12:30:52+00:00"}
+{"commit": "119f117e1473488d32b1a5751ee7197020f86daa", "context": null, "event": "evidence:pass", "note": "EVD-OS-VALIDATE-59 test by claude", "time": "2026-12-11T12:31:00+00:00"}
+{"commit": "de3c35bcac6e37b78eeb31197402133717d332fe", "context": null, "event": "evidence:pass", "note": "EVD-OS-CI-8 test by ci", "time": "2026-12-11T12:32:52+00:00"}
+{"commit": "65dce225e2372ddd69ebf6b836a5df12e688bf57", "context": null, "event": "evidence:pass", "note": "EVD-OS-REVIEW-60 review by codex", "time": "2026-12-11T12:34:22+00:00"}
+{"commit": "65dce225e2372ddd69ebf6b836a5df12e688bf57", "context": "CTX-OS", "event": "claim:seal", "note": "CLM-OS-VALID", "time": "2026-12-11T12:34:24+00:00"}
+{"commit": "65dce225e2372ddd69ebf6b836a5df12e688bf57", "context": "CTX-OS", "event": "claim:seal", "note": "CLM-OS-REFUSALS", "time": "2026-12-11T12:34:26+00:00"}
+{"commit": "65dce225e2372ddd69ebf6b836a5df12e688bf57", "context": "CTX-OS", "event": "claim:seal", "note": "CLM-OS-CI", "time": "2026-12-11T12:34:28+00:00"}
+{"commit": "65dce225e2372ddd69ebf6b836a5df12e688bf57", "context": "CTX-OS", "event": "glue", "manifest_hash": "685ea0c0b72934d5a26eb7978b99b0bd076e12a1fa846982721e363b46711323", "time": "2026-12-11T12:34:30+00:00"}
+{"commit": "34cea9df913936e394c9e224f30912812e0d5be5", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-A1-GCC-89 test by claude", "time": "2026-12-11T12:38:57+00:00"}
+{"commit": "34cea9df913936e394c9e224f30912812e0d5be5", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-A1-CLANG-89 test by claude", "time": "2026-12-11T12:41:59+00:00"}
+{"commit": "34cea9df913936e394c9e224f30912812e0d5be5", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-RELEASE-GCC-89 test by claude", "time": "2026-12-11T12:46:00+00:00"}
+{"commit": "34cea9df913936e394c9e224f30912812e0d5be5", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-RELEASE-CLANG-89 test by claude", "time": "2026-12-11T12:49:13+00:00"}
+{"commit": "34cea9df913936e394c9e224f30912812e0d5be5", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-CMAKE325-89 test by claude", "time": "2026-12-11T12:52:25+00:00"}
+{"commit": "34cea9df913936e394c9e224f30912812e0d5be5", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-WERROR-CONTROL-89 test by claude", "time": "2026-12-11T12:52:39+00:00"}
+{"commit": "34cea9df913936e394c9e224f30912812e0d5be5", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-CMAKE325-90 test by claude", "time": "2026-12-11T12:55:48+00:00"}
+{"commit": "34cea9df913936e394c9e224f30912812e0d5be5", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-WERROR-CONTROL-90 test by claude", "time": "2026-12-11T12:56:01+00:00"}
+{"commit": "34cea9df913936e394c9e224f30912812e0d5be5", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-NOTICE-33 test by claude", "time": "2026-12-11T12:56:09+00:00"}
+{"commit": "34cea9df913936e394c9e224f30912812e0d5be5", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-CI-46 test by ci", "time": "2026-12-11T12:56:29+00:00"}
+{"commit": "515c2450547f6c19ea2b2d3a88d8e7741582d676", "context": null, "event": "evidence:fail", "note": "EVD-BUILD-REVIEW-71 review by codex", "time": "2026-12-11T13:00:02+00:00"}

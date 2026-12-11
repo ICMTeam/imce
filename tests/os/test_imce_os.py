@@ -1637,7 +1637,11 @@ class RoundTwentyFourTests(FixtureCase):
                          tested, ["CLM-CORE"])
         self.fx.stamp(evd_id, stamp)
 
-    def test_a_later_nested_change_reopens_a_resolved_failure(self) -> None:
+    def test_a_later_nested_output_is_the_extension_s_to_prove(self) -> None:
+        # Revised after CTX-EXEC-MODEL (2026-12-11): the earlier node's failure
+        # stays resolved in its own view (OS.md: extensions never invalidate
+        # the earlier node); the extension cannot glue without a fresh
+        # integration result that tests the earlier output as a whole.
         path = self.fx.root / "research/contexts/CTX-TIME.yaml"
         path.write_text(path.read_text().replace("paths: [time]", "paths: [core/time]"))
         self.fx.deliver("CTX-CORE", "core", "double", "claude", "codex")
@@ -1645,6 +1649,10 @@ class RoundTwentyFourTests(FixtureCase):
         self.record("EVD-CORE-IDS-P", "pass", ["core"], "2026-01-01T00:00:02+00:00")
         self.assertEqual(ops.unresolved_failures(self.fx.state(), "CLM-CORE"), [])
         write(self.fx.root, "core/time/new.json", '{"ids": [1]}')  # the later node's output
+        self.assertEqual(ops.unresolved_failures(self.fx.state(), "CLM-CORE"), [])
+        self.assertTrue(any("extends core of CTX-CORE" in p for p in
+                            ops.integration_problems(self.fx.state(), "CTX-TIME")))
+        write(self.fx.root, "core/other.json", '{"ids": [1]}')  # the earlier node's own file
         self.assertEqual(ops.unresolved_failures(self.fx.state(), "CLM-CORE"),
                          ["EVD-CORE-IDS-F"])
 
@@ -1918,10 +1926,10 @@ class RoundThirtyOneTests(FixtureCase):
         (self.fx.root / "core/result.json").symlink_to(
             "../research/evidence/files/CTX-CORE/tests-1.json")
         begin = ops.inputs_digest(self.fx.state(), ["core"])
-        plain = ops.plain_hash(self.fx.state(), "core")
+        owned = ops.tested_hash(self.fx.state(), "CTX-CORE", "core")  # what resolution reads
         (self.fx.root / "research/evidence/files/CTX-CORE/tests-1.json").chmod(0o755)
         self.assertEqual(ops.inputs_digest(self.fx.state(), ["core"]), begin)
-        self.assertEqual(ops.plain_hash(self.fx.state(), "core"), plain)
+        self.assertEqual(ops.tested_hash(self.fx.state(), "CTX-CORE", "core"), owned)
 
 
 class RoundThirtyTwoTests(FixtureCase):
@@ -2618,6 +2626,95 @@ class CommandLineTests(FixtureCase):
         result = subprocess.run([sys.executable, str(ROOT / "tools/imce-os"), "validate"],
                                 capture_output=True, text=True, check=False)
         self.assertEqual(result.returncode, 0, result.stderr)
+
+
+class ExtensionResolutionTests(FixtureCase):
+    """Failure resolution in the node's own view (2026-12-11): an extension's
+    content never reopens the earlier node's failures; the extension proves
+    the aggregate, by name, with a result bound to its own content."""
+
+    record = RoundTwentyFourTests.record
+
+    def nest(self, core: str, time: str) -> None:
+        for name, old, new in (("contexts/CTX-CORE.yaml", "paths: [core]", f"paths: [{core}]"),
+                               ("contexts/CTX-TIME.yaml", "paths: [time]", f"paths: [{time}]"),
+                               ("overlaps/OVL-CORE-TIME.yaml", "file: core/api.json",
+                                f"file: {core}/api.json"),
+                               ("overlaps/OVL-CORE-TIME.yaml", "file: time/api.json",
+                                f"file: {time}/api.json")):
+            path = self.fx.root / "research" / name
+            path.write_text(path.read_text().replace(old, new))
+
+    def test_an_integration_result_names_the_earlier_output_itself(self) -> None:
+        self.nest("lib/core", "lib/core/time")
+        self.fx.deliver("CTX-CORE", "lib/core", "double", "claude", "codex")
+        ops.glue(self.fx.state(), "CTX-CORE")
+        self.fx.deliver("CTX-TIME", "lib/core/time", "double", "claude", "codex",
+                        tested=["lib", "lib/core/time"], reviewed=["lib/core/time"])
+        self.assertIn("output lib/core/time extends lib/core of CTX-CORE: cite a fresh "
+                      "passing integration result with --tested lib/core",
+                      ops.glue_blockers(self.fx.state(), "CTX-TIME"))
+
+    def test_a_pass_made_with_the_extension_present_hands_its_changes_on(self) -> None:
+        # The earlier node's pass was made with the extension present; the
+        # extension then changes (here: its content is reverted). The earlier
+        # failure stays resolved, and the extension must integrate again.
+        self.nest("core", "core/time")
+        self.fx.deliver("CTX-CORE", "core", "double", "claude", "codex")
+        self.record("EVD-CORE-B-F", "fail", ["core"], "2026-01-01T00:00:01+00:00")
+        ops.set_status(self.fx.state(), "CTX-TIME", "active", implementer="claude")
+        write(self.fx.root, "core/time/api.json", '{"precision": "double"}')
+        self.record("EVD-CORE-B-P", "pass", ["core"], "2026-01-01T00:00:02+00:00")
+        self.fx.deliver("CTX-CORE", "core", "double", "claude", "codex", tag="2")  # re-review
+        ops.glue(self.fx.state(), "CTX-CORE")
+        self.fx.deliver("CTX-TIME", "core/time", "double", "claude", "codex",
+                        tested=["core", "core/time"], reviewed=["core", "core/time"])
+        self.assertEqual(ops.integration_problems(self.fx.state(), "CTX-TIME"), [])
+        (self.fx.root / "core/time/api.json").unlink()
+        self.assertEqual(ops.unresolved_failures(self.fx.state(), "CLM-CORE"), [])
+        self.assertTrue(ops.integration_problems(self.fx.state(), "CTX-TIME"))
+
+
+    def test_a_route_through_the_extension_counts_by_link_text(self) -> None:
+        # The earlier node's link leads through the extension's link back to
+        # its own file; the extension's link appearing or going away changes
+        # nothing the earlier node hashes.
+        self.nest("core", "core/time")
+        self.fx.deliver("CTX-CORE", "core", "double", "claude", "codex")
+        write(self.fx.root, "core/f.json", "{}")
+        (self.fx.root / "core/a").symlink_to("time/b")
+        self.record("EVD-CORE-L-F", "fail", ["core"], "2026-01-01T00:00:01+00:00")
+        ops.set_status(self.fx.state(), "CTX-TIME", "active", implementer="claude")
+        write(self.fx.root, "core/time/api.json", '{"precision": "double"}')
+        (self.fx.root / "core/time/b").symlink_to("../f.json")
+        self.record("EVD-CORE-L-P", "pass", ["core"], "2026-01-01T00:00:02+00:00")
+        self.assertEqual(ops.unresolved_failures(self.fx.state(), "CLM-CORE"), [])
+        (self.fx.root / "core/time/b").unlink()
+        self.assertEqual(ops.unresolved_failures(self.fx.state(), "CLM-CORE"), [])
+
+
+class WorkflowTriggerTests(unittest.TestCase):
+    """CLM-OS-CI: CI runs only at milestones (docs/OS.md section 3). Reads the
+    repository's own workflows; a check of their configuration, not of
+    GitHub's behaviour, which the recorded CI runs show."""
+
+    def test_ci_and_build_run_only_at_milestones(self) -> None:
+        for name in ("ci", "build"):
+            flow = yaml.safe_load((ROOT / f".github/workflows/{name}.yml").read_text())
+            on = flow[True]  # YAML 1.1 reads the key `on` as true
+            self.assertEqual(on["push"], {"branches": ["main"]}, name)
+            self.assertEqual(set(on["pull_request"]), {"types"}, name)  # no path or branch filter
+            self.assertEqual(sorted(on["pull_request"]["types"]),
+                             ["opened", "ready_for_review", "reopened", "synchronize"], name)
+            self.assertIsNone(on["workflow_dispatch"], name)
+            self.assertEqual(set(on), {"push", "pull_request", "workflow_dispatch"}, name)
+            self.assertEqual(flow["concurrency"], {
+                "group": "${{ github.workflow }}-"
+                         "${{ github.event.pull_request.number || github.run_id }}",
+                "cancel-in-progress": True}, name)
+            for job_id, job in flow["jobs"].items():
+                self.assertEqual(job.get("if"), "${{ !github.event.pull_request.draft }}",
+                                 f"{name}/{job_id}")
 
 
 if __name__ == "__main__":

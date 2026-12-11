@@ -167,7 +167,11 @@ If a CTX-ID is given in the arguments, take that node instead.
    them with `--tested <the earlier output>`: `glue` requires it.
    Record failures as `--verdict fail`. Never write evidence files by hand.
 5. For device evidence, run on the RTX 3060. Record `nvidia-smi`, the
-   toolchain, the command and the commit.
+   toolchain, the command and the commit. CI runs only at milestones
+   (`docs/OS.md` section 3): pushing a node branch runs nothing. For a CI
+   result that a claim needs before the pull request, push, then start
+   the workflow by hand (`gh workflow run <workflow> --ref <branch>`), and
+   record the run once `gh run watch <id> --exit-status` has passed.
 6. List the evidence in each claim. Commit to the node branch with message
    `<CTX>: <summary>` and push it.
 

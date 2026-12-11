@@ -32,7 +32,8 @@ acceptance:
     incompatible overlap, stale claim and oversized brief are each refused.'
 - id: A3
   text: CI runs validation, the OS tests, the overlap checks and the stale-claim
-    report on every push to main and ctx/* branches and on pull requests.
+    report on every push to main, on pull requests that are not drafts and when
+    started by hand.
 references:
 - docs/OS.md#binding-rules
 excluded:

@@ -1,0 +1,247 @@
+[
+ {
+  "conclusion": "success",
+  "databaseId": 48783691926,
+  "event": "workflow_dispatch",
+  "headBranch": "ctx/ctx-os-ci",
+  "headSha": "34cea9df913936e394c9e224f30912812e0d5be5",
+  "jobs": [
+   {
+    "completedAt": "2026-12-11T12:36:18Z",
+    "conclusion": "success",
+    "databaseId": 149978413166,
+    "name": "cpu (cpu-debug, g++-15)",
+    "startedAt": "2026-12-11T12:34:57Z",
+    "status": "completed",
+    "steps": [
+     {
+      "conclusion": "success",
+      "name": "Set up job",
+      "number": 1,
+      "status": "completed"
+     },
+     {
+      "conclusion": "success",
+      "name": "Run actions/checkout@v4",
+      "number": 2,
+      "status": "completed"
+     },
+     {
+      "conclusion": "success",
+      "name": "Toolchain",
+      "number": 3,
+      "status": "completed"
+     },
+     {
+      "conclusion": "success",
+      "name": "Configure",
+      "number": 4,
+      "status": "completed"
+     },
+     {
+      "conclusion": "success",
+      "name": "Build",
+      "number": 5,
+      "status": "completed"
+     },
+     {
+      "conclusion": "success",
+      "name": "Test",
+      "number": 6,
+      "status": "completed"
+     },
+     {
+      "conclusion": "success",
+      "name": "Post Run actions/checkout@v4",
+      "number": 12,
+      "status": "completed"
+     },
+     {
+      "conclusion": "success",
+      "name": "Complete job",
+      "number": 13,
+      "status": "completed"
+     }
+    ],
+    "url": "https://github.com/ICMTeam/imce/actions/runs/48783691926/job/149978413166"
+   },
+   {
+    "completedAt": "2026-12-11T12:36:47Z",
+    "conclusion": "success",
+    "databaseId": 149978413464,
+    "name": "cpu (cpu-debug, clang++-21)",
+    "startedAt": "2026-12-11T12:34:57Z",
+    "status": "completed",
+    "steps": [
+     {
+      "conclusion": "success",
+      "name": "Set up job",
+      "number": 1,
+      "status": "completed"
+     },
+     {
+      "conclusion": "success",
+      "name": "Run actions/checkout@v4",
+      "number": 2,
+      "status": "completed"
+     },
+     {
+      "conclusion": "success",
+      "name": "Toolchain",
+      "number": 3,
+      "status": "completed"
+     },
+     {
+      "conclusion": "success",
+      "name": "Configure",
+      "number": 4,
+      "status": "completed"
+     },
+     {
+      "conclusion": "success",
+      "name": "Build",
+      "number": 5,
+      "status": "completed"
+     },
+     {
+      "conclusion": "success",
+      "name": "Test",
+      "number": 6,
+      "status": "completed"
+     },
+     {
+      "conclusion": "success",
+      "name": "Post Run actions/checkout@v4",
+      "number": 12,
+      "status": "completed"
+     },
+     {
+      "conclusion": "success",
+      "name": "Complete job",
+      "number": 13,
+      "status": "completed"
+     }
+    ],
+    "url": "https://github.com/ICMTeam/imce/actions/runs/48783691926/job/149978413464"
+   },
+   {
+    "completedAt": "2026-12-11T12:36:51Z",
+    "conclusion": "success",
+    "databaseId": 149978413532,
+    "name": "cpu (cpu-release, clang++-21)",
+    "startedAt": "2026-12-11T12:34:57Z",
+    "status": "completed",
+    "steps": [
+     {
+      "conclusion": "success",
+      "name": "Set up job",
+      "number": 1,
+      "status": "completed"
+     },
+     {
+      "conclusion": "success",
+      "name": "Run actions/checkout@v4",
+      "number": 2,
+      "status": "completed"
+     },
+     {
+      "conclusion": "success",
+      "name": "Toolchain",
+      "number": 3,
+      "status": "completed"
+     },
+     {
+      "conclusion": "success",
+      "name": "Configure",
+      "number": 4,
+      "status": "completed"
+     },
+     {
+      "conclusion": "success",
+      "name": "Build",
+      "number": 5,
+      "status": "completed"
+     },
+     {
+      "conclusion": "success",
+      "name": "Test",
+      "number": 6,
+      "status": "completed"
+     },
+     {
+      "conclusion": "success",
+      "name": "Post Run actions/checkout@v4",
+      "number": 12,
+      "status": "completed"
+     },
+     {
+      "conclusion": "success",
+      "name": "Complete job",
+      "number": 13,
+      "status": "completed"
+     }
+    ],
+    "url": "https://github.com/ICMTeam/imce/actions/runs/48783691926/job/149978413532"
+   },
+   {
+    "completedAt": "2026-12-11T12:35:59Z",
+    "conclusion": "success",
+    "databaseId": 149978413650,
+    "name": "cpu (cpu-release, g++-15)",
+    "startedAt": "2026-12-11T12:34:57Z",
+    "status": "completed",
+    "steps": [
+     {
+      "conclusion": "success",
+      "name": "Set up job",
+      "number": 1,
+      "status": "completed"
+     },
+     {
+      "conclusion": "success",
+      "name": "Run actions/checkout@v4",
+      "number": 2,
+      "status": "completed"
+     },
+     {
+      "conclusion": "success",
+      "name": "Toolchain",
+      "number": 3,
+      "status": "completed"
+     },
+     {
+      "conclusion": "success",
+      "name": "Configure",
+      "number": 4,
+      "status": "completed"
+     },
+     {
+      "conclusion": "success",
+      "name": "Build",
+      "number": 5,
+      "status": "completed"
+     },
+     {
+      "conclusion": "success",
+      "name": "Test",
+      "number": 6,
+      "status": "completed"
+     },
+     {
+      "conclusion": "success",
+      "name": "Post Run actions/checkout@v4",
+      "number": 12,
+      "status": "completed"
+     },
+     {
+      "conclusion": "success",
+      "name": "Complete job",
+      "number": 13,
+      "status": "completed"
+     }
+    ],
+    "url": "https://github.com/ICMTeam/imce/actions/runs/48783691926/job/149978413650"
+   }
+  ]
+ }
+]
