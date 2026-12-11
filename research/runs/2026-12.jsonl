@@ -836,3 +836,5 @@
 {"commit": "f376ed4873ab2f6baedd16e0429db61ec1e76bed", "context": "CTX-EXEC-MODEL", "event": "claim:seal", "note": "CLM-EXEC-ADR", "time": "2026-12-11T08:45:14+00:00"}
 {"commit": "f376ed4873ab2f6baedd16e0429db61ec1e76bed", "context": "CTX-EXEC-MODEL", "event": "claim:seal", "note": "CLM-EXEC-INTERFACE", "time": "2026-12-11T08:45:16+00:00"}
 {"commit": "f376ed4873ab2f6baedd16e0429db61ec1e76bed", "context": "CTX-EXEC-MODEL", "event": "glue", "manifest_hash": "04f9e08a97993a4963a2c300cdfd1909835490bb724f27c39dbb7c75e5d85d26", "time": "2026-12-11T08:45:24+00:00"}
+{"commit": "2a5a47ff6ea070ee26a9d2852711698d9b4377a4", "context": "CTX-OS", "event": "status:active", "note": "Failure resolution judged in the node's own view (an extension no longer reopens a glued parent, as OS.md states); CI only at milestones (main, non-draft pull requests, manual dispatch)", "time": "2026-12-11T12:09:30+00:00"}
+{"commit": "2a5a47ff6ea070ee26a9d2852711698d9b4377a4", "context": "CTX-BUILD", "event": "status:active", "note": "CTX-OS changes docs/OS.md, tools and .github, which its results read; build workflow runs only at milestones like ci", "time": "2026-12-11T12:10:50+00:00"}

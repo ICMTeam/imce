@@ -1637,7 +1637,11 @@ class RoundTwentyFourTests(FixtureCase):
                          tested, ["CLM-CORE"])
         self.fx.stamp(evd_id, stamp)
 
-    def test_a_later_nested_change_reopens_a_resolved_failure(self) -> None:
+    def test_a_later_nested_output_is_the_extension_s_to_prove(self) -> None:
+        # Revised after CTX-EXEC-MODEL (2026-12-11): the earlier node's failure
+        # stays resolved in its own view (OS.md: extensions never invalidate
+        # the earlier node); the extension cannot glue without a fresh
+        # integration result that tests the earlier output as a whole.
         path = self.fx.root / "research/contexts/CTX-TIME.yaml"
         path.write_text(path.read_text().replace("paths: [time]", "paths: [core/time]"))
         self.fx.deliver("CTX-CORE", "core", "double", "claude", "codex")
@@ -1645,6 +1649,10 @@ class RoundTwentyFourTests(FixtureCase):
         self.record("EVD-CORE-IDS-P", "pass", ["core"], "2026-01-01T00:00:02+00:00")
         self.assertEqual(ops.unresolved_failures(self.fx.state(), "CLM-CORE"), [])
         write(self.fx.root, "core/time/new.json", '{"ids": [1]}')  # the later node's output
+        self.assertEqual(ops.unresolved_failures(self.fx.state(), "CLM-CORE"), [])
+        self.assertTrue(any("extends core of CTX-CORE" in p for p in
+                            ops.integration_problems(self.fx.state(), "CTX-TIME")))
+        write(self.fx.root, "core/other.json", '{"ids": [1]}')  # the earlier node's own file
         self.assertEqual(ops.unresolved_failures(self.fx.state(), "CLM-CORE"),
                          ["EVD-CORE-IDS-F"])
 
@@ -1918,10 +1926,8 @@ class RoundThirtyOneTests(FixtureCase):
         (self.fx.root / "core/result.json").symlink_to(
             "../research/evidence/files/CTX-CORE/tests-1.json")
         begin = ops.inputs_digest(self.fx.state(), ["core"])
-        plain = ops.plain_hash(self.fx.state(), "core")
         (self.fx.root / "research/evidence/files/CTX-CORE/tests-1.json").chmod(0o755)
         self.assertEqual(ops.inputs_digest(self.fx.state(), ["core"]), begin)
-        self.assertEqual(ops.plain_hash(self.fx.state(), "core"), plain)
 
 
 class RoundThirtyTwoTests(FixtureCase):

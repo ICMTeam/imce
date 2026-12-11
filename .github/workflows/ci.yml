@@ -1,18 +1,27 @@
 # SPDX-License-Identifier: Apache-2.0
-# Checks of the development operating system on every push and pull request.
+# Checks of the development operating system. CI runs only at milestones
+# (docs/OS.md section 3): pull requests that are not drafts, pushes to main
+# and manual runs; a push to a node branch is a backup and runs nothing.
 # CTX-BUILD adds the C++ build and test jobs.
 name: ci
 
 on:
   pull_request:
+    types: [opened, reopened, synchronize, ready_for_review]
   push:
-    branches: [main, "ctx/**"]
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
 
 jobs:
   research-state:
+    if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:

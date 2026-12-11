@@ -3,19 +3,28 @@
 # compilers of ADR 0002, selected through CXX exactly as a developer does.
 # The tests include the clang-format, clang-tidy, SPDX, -Werror, layering and
 # vendored-copy checks and their deliberately failing fixtures, so a
-# violation fails the job.
+# violation fails the job. Like ci, it runs only at milestones (docs/OS.md
+# section 3): pull requests that are not drafts, pushes to main and manual
+# runs.
 name: build
 
 on:
   pull_request:
+    types: [opened, reopened, synchronize, ready_for_review]
   push:
-    branches: [main, "ctx/**"]
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
 
 jobs:
   cpu:
+    if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-26.04
     timeout-minutes: 30
     strategy:

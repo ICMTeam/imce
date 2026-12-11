@@ -79,14 +79,6 @@ def tested_hash(state: State, ctx_id: str | None, rel: str) -> str:
     return ABSENT if digest is None else digest
 
 
-def plain_hash(state: State, rel: str) -> str:
-    """Content of ``rel`` with nothing excluded (other nodes' nested outputs
-    included; a manifest by every byte but its lifecycle entries, so gluing
-    does not reopen a resolved failure), or ``ABSENT``."""
-    digest = hash_path(state.root, rel)  # manifests without lifecycle entries
-    return ABSENT if digest is None else digest
-
-
 def integration_problems(state: State, ctx_id: str) -> list[str]:
     """An output nested in an earlier node's output needs a passing
     non-review result of this node that tested the earlier output as a
@@ -329,7 +321,7 @@ def add_evidence(state: State, evd_id: str, kind: str, by: str, verdict: str,
                          "changed since the run began (the command changed its own inputs, a "
                          "claim or context was edited or glued, or a different --tested than "
                          "at `run begin`): restore them and run again")
-    tested_inputs, tested_plain = {}, {}
+    tested_inputs = {}
     for rel in tested:
         if model._bad_path(rel):
             raise StateError(f"--tested {rel!r}: give a repository path in normal form")
@@ -338,12 +330,10 @@ def add_evidence(state: State, evd_id: str, kind: str, by: str, verdict: str,
                              "log or status page), which `validate` checks on every command; "
                              "a result cannot test it")
         tested_inputs[rel] = tested_hash(state, ctx_id, rel)  # ABSENT proves a path is gone
-        tested_plain[rel] = plain_hash(state, rel)
     data: dict[str, Any] = {
         "kind": "Evidence", "id": evd_id, "type": kind, "by": by,
         "verdict": verdict, "commit": git_head(state.root), "command": command,
         "recorded_at": now(), "sources": entries, "tested_inputs": tested_inputs,
-        "tested_plain": tested_plain,
         "supports": supports,
         "claim_specs": {c: claim_spec(state, c) for c in supports},
     }
@@ -732,18 +722,15 @@ def unresolved_failures(state: State, claim_id: str) -> list[str]:
     manifests = input_manifests(state, ctx_id) if ctx_id in state.contexts else None
 
     def current(evd: dict[str, Any]) -> bool:
-        # Same specification, same prerequisites and same tested content.
+        # Same specification, same prerequisites and same tested content as
+        # the node sees it (owned_hash): a later node's nested output does not
+        # reopen the failure; that node proves the aggregate with its own
+        # integration result (integration_problems), the gate with its
+        # whole-tree result.
         return (evd.get("claim_specs") or {}).get(claim_id) == spec \
             and evd.get("context_inputs") == manifests and all(
             tested_hash(state, ctx_id, rel) == digest
             for rel, digest in (evd.get("tested_inputs") or {}).items())
-
-    def raw_current(evd: dict[str, Any]) -> bool:
-        # A resolving pass holds only while everything it read is unchanged,
-        # other nodes' files under its paths and manifest bytes included.
-        plain = evd.get("tested_plain")
-        return isinstance(plain, dict) and all(plain_hash(state, rel) == digest
-                                               for rel, digest in plain.items())
 
     def resolved(fail: dict[str, Any]) -> bool:
         return any(e.get("verdict") == "pass" and e.get("type") == fail.get("type")
@@ -752,7 +739,7 @@ def unresolved_failures(state: State, claim_id: str) -> list[str]:
                    and str(e.get("recorded_at", "")) > str(fail.get("recorded_at", ""))
                    and set(fail.get("tested_inputs") or {}) <= set(e.get("tested_inputs") or {})
                    # every path the failure tested, by name
-                   and current(e) and raw_current(e)
+                   and current(e)
                    for e in results)
     return [e["id"] for e in results if e.get("verdict") == "fail" and not resolved(e)]
 

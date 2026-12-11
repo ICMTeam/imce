@@ -974,6 +974,8 @@ def _validate_claims_and_evidence(state: State, problems: list[str]) -> None:
             problems.append(f"{where}: a gate result needs its tree_digest")
         if evd.get("verdict") == "pass" and not tested and not evd.get("gate"):
             problems.append(f"{where}: a passing {evd.get('type')} needs tested_inputs")
+        # tested_plain: unfiltered hashes that records made up to 2026-12-11
+        # carry; still checked for form, no longer read.
         for field_name in ("tested_inputs", "tested_plain"):
             value = evd.get(field_name)
             if value is not None and not (isinstance(value, dict) and all(
