@@ -861,3 +861,9 @@
 {"commit": "34cea9df913936e394c9e224f30912812e0d5be5", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-CI-46 test by ci", "time": "2026-12-11T12:56:29+00:00"}
 {"commit": "515c2450547f6c19ea2b2d3a88d8e7741582d676", "context": null, "event": "evidence:fail", "note": "EVD-BUILD-REVIEW-71 review by codex", "time": "2026-12-11T13:00:02+00:00"}
 {"commit": "1827609603140661809c4345511593266bfe57e9", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-CI-47 test by ci", "time": "2026-12-11T13:04:45+00:00"}
+{"commit": "9438e1aff3603764ae395dba9acf47e334d9338e", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-REVIEW-72 review by codex", "time": "2026-12-11T13:06:06+00:00"}
+{"commit": "9438e1aff3603764ae395dba9acf47e334d9338e", "context": "CTX-BUILD", "event": "claim:seal", "note": "CLM-BUILD-PRESETS", "time": "2026-12-11T13:06:09+00:00"}
+{"commit": "9438e1aff3603764ae395dba9acf47e334d9338e", "context": "CTX-BUILD", "event": "claim:seal", "note": "CLM-BUILD-LAYERS", "time": "2026-12-11T13:06:11+00:00"}
+{"commit": "9438e1aff3603764ae395dba9acf47e334d9338e", "context": "CTX-BUILD", "event": "claim:seal", "note": "CLM-BUILD-CHECKS", "time": "2026-12-11T13:06:14+00:00"}
+{"commit": "9438e1aff3603764ae395dba9acf47e334d9338e", "context": "CTX-BUILD", "event": "claim:seal", "note": "CLM-BUILD-NOTICE", "time": "2026-12-11T13:06:17+00:00"}
+{"commit": "9438e1aff3603764ae395dba9acf47e334d9338e", "context": "CTX-BUILD", "event": "glue", "manifest_hash": "d07717e16a7c567151a98bc11157c5f2041b0cfc9d9105912f84839148a0c5fc", "time": "2026-12-11T13:06:22+00:00"}
