@@ -2675,6 +2675,24 @@ class ExtensionResolutionTests(FixtureCase):
         self.assertTrue(ops.integration_problems(self.fx.state(), "CTX-TIME"))
 
 
+    def test_a_route_through_the_extension_counts_by_link_text(self) -> None:
+        # The earlier node's link leads through the extension's link back to
+        # its own file; the extension's link appearing or going away changes
+        # nothing the earlier node hashes.
+        self.nest("core", "core/time")
+        self.fx.deliver("CTX-CORE", "core", "double", "claude", "codex")
+        write(self.fx.root, "core/f.json", "{}")
+        (self.fx.root / "core/a").symlink_to("time/b")
+        self.record("EVD-CORE-L-F", "fail", ["core"], "2026-01-01T00:00:01+00:00")
+        ops.set_status(self.fx.state(), "CTX-TIME", "active", implementer="claude")
+        write(self.fx.root, "core/time/api.json", '{"precision": "double"}')
+        (self.fx.root / "core/time/b").symlink_to("../f.json")
+        self.record("EVD-CORE-L-P", "pass", ["core"], "2026-01-01T00:00:02+00:00")
+        self.assertEqual(ops.unresolved_failures(self.fx.state(), "CLM-CORE"), [])
+        (self.fx.root / "core/time/b").unlink()
+        self.assertEqual(ops.unresolved_failures(self.fx.state(), "CLM-CORE"), [])
+
+
 class WorkflowTriggerTests(unittest.TestCase):
     """CLM-OS-CI: CI runs only at milestones (docs/OS.md section 3). Reads the
     repository's own workflows; a check of their configuration, not of
@@ -2685,9 +2703,10 @@ class WorkflowTriggerTests(unittest.TestCase):
             flow = yaml.safe_load((ROOT / f".github/workflows/{name}.yml").read_text())
             on = flow[True]  # YAML 1.1 reads the key `on` as true
             self.assertEqual(on["push"], {"branches": ["main"]}, name)
+            self.assertEqual(set(on["pull_request"]), {"types"}, name)  # no path or branch filter
             self.assertEqual(sorted(on["pull_request"]["types"]),
                              ["opened", "ready_for_review", "reopened", "synchronize"], name)
-            self.assertIn("workflow_dispatch", on, name)
+            self.assertIsNone(on["workflow_dispatch"], name)
             self.assertEqual(set(on), {"push", "pull_request", "workflow_dispatch"}, name)
             self.assertEqual(flow["concurrency"], {
                 "group": "${{ github.workflow }}-"

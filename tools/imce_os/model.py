@@ -264,6 +264,33 @@ def _gitlinks(base: Path) -> dict[str, str]:
 _FOLLOWING: set[Path] = set()
 
 
+def _route_enters(base: Path, item: Path, exclude: list[str] | tuple[str, ...]) -> bool:
+    """Whether resolving the link ``item`` step by step, as the kernel does,
+    visits a path inside an excluded output (through an intermediate link
+    too). Such a link counts by its text only, so another node's links can
+    neither add to nor take from the hash."""
+    parts, here, hops = list(Path(os.readlink(item)).parts), item.parent, 0
+    while parts:
+        part = parts.pop(0)
+        if part in ("", "."):
+            continue
+        if part == "..":
+            here = here.parent
+            continue
+        step = Path(part) if os.path.isabs(part) else here / part
+        if (step == base or base in step.parents) and any(
+                is_under(step.relative_to(base).as_posix(), x) for x in exclude):
+            return True
+        if step.is_symlink():
+            hops += 1
+            if hops > 40:  # the kernel's limit; the route is untraversable anyway
+                return False
+            parts = list(Path(os.readlink(step)).parts) + parts
+        else:
+            here = step
+    return False
+
+
 def _link_digest(base: Path, item: Path, raw: bool,
                  exclude: list[str] | tuple[str, ...] = (),
                  bookkeeping: bool | None = None) -> str:
@@ -272,6 +299,8 @@ def _link_digest(base: Path, item: Path, raw: bool,
     a change); an excluded or bookkeeping target contributes the text only,
     and a route that cannot be traversed is marked ``untraversable``."""
     text = f"link:{os.readlink(item)}"
+    if exclude and _route_enters(base, item, exclude):
+        return text  # a route through another node's output counts by its text only
     try:
         loose = item.resolve()
     except (OSError, RuntimeError):
