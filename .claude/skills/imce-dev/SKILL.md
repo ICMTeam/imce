@@ -174,11 +174,12 @@ If a CTX-ID is given in the arguments, take that node instead.
 
 Review with Codex through `tools/imce-os review <CTX> --prompt-file <file>
 [--effort high] [--out <report>]`. It runs `codex exec --sandbox
-read-only` with a watchdog (a session must start within 2 minutes and keep
-growing, at most 40 minutes, two retries), checks that the report starts
-with its one `SUBJECT:` line and ends with its one `VERDICT:` line, and
-writes it under `research/evidence/files/<CTX>/` with local paths shortened
-and the reviewer named.
+read-only --json` with a watchdog on its own event stream (a first event
+within 2 minutes, then one at least every 10, at most 40 minutes, two
+retries), accepts only a report the recorder accepts (its `SUBJECT:` line
+first, one `VERDICT:` line last), and creates it under a free name in
+`research/evidence/files/<CTX>/` (never over a report), with local paths
+shortened and the reviewer named.
 
 Keep each review short and decisive:
 

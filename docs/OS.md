@@ -122,9 +122,11 @@ a covered build has content but its node is not glued and sound
 is gone), so a blocked or returned extension cannot ride on its parent's
 gate, and `next` does not offer such a gate. `run begin` hashes raw bytes
 but skips bookkeeping, so saving a result file does not change it; it
-also binds every claim specification, so a result is recorded against the
-claims as they were when it ran. A claim cannot declare bookkeeping as an
-input: another claim is a dependency (`depends_on`), bound by its seal. A
+also binds every claim specification and every node's prerequisites (IDs
+and glue manifests), so a result is recorded against them as they were
+when it ran. A claim cannot declare bookkeeping as an input, spelled
+directly or through a link: another claim is a dependency (`depends_on`),
+bound by its seal. `validate`, `evidence add` and `claim seal` all refuse it. A
 blocked node's work is kept on a `blocked/<CTX>` branch, which reserves
 no lane. A shallow clone is refused like a sparse checkout (history scans
 need every commit; CI checks out with `fetch-depth: 0`), and so is a

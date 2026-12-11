@@ -21,13 +21,13 @@ import yaml
 
 from . import model
 from .model import (
-    ABSENT, ID_PATTERN, SHA256, _bookkeeping, unpinned_result_files, State, StateError, canonical_hash, dependents, hash_path, is_under,
+    ABSENT, ID_PATTERN, SHA256, SUBJECT_LINE, _bookkeeping, bookkeeping_route,
+    claim_input_problems, review_report_problem, unpinned_result_files, State, StateError, canonical_hash, dependents, hash_path, is_under,
     manifest_problems, norm_path, sha256_bytes, structural_context,
     topological_order, validate,
 )
 
 PENDING, PASS, FAIL = "pending", "pass", "fail"
-SUBJECT_LINE = re.compile(r"^SUBJECT: ([0-9a-f]{64})$", re.M)
 
 
 def _outputs(ctx: dict[str, Any]) -> list[str]:
@@ -208,15 +208,18 @@ def _dump(path: Path, data: dict[str, Any]) -> None:
 # ---------------------------------------------------------------- evidence
 
 def inputs_digest(state: State, tested: list[str]) -> str:
-    """Digest of the content of the paths a node run consumes and of every
-    claim specification, taken with `run begin` before the command and
+    """Digest of the content of the paths a node run consumes, of every
+    claim specification and of every context's prerequisites (their IDs
+    and glue manifests), taken with `run begin` before the command and
     checked again when it is recorded: a result is recorded against the
-    claims as they were when it ran."""
+    claims and prerequisites as they were when it ran."""
     # Raw bytes: a run that rewrites a context manifest changes its input.
     return canonical_hash({"tested": {norm_path(rel): hash_path(state.root, norm_path(rel),
                                                                 raw=True, bookkeeping=False)
                                       for rel in sorted(set(tested))},
-                           "claims": {c: claim_spec(state, c) for c in sorted(state.claims)}})
+                           "claims": {c: claim_spec(state, c) for c in sorted(state.claims)},
+                           "contexts": {c: input_manifests(state, c)
+                                        for c in sorted(state.contexts)}})
 
 
 def add_evidence(state: State, evd_id: str, kind: str, by: str, verdict: str,
@@ -246,6 +249,9 @@ def add_evidence(state: State, evd_id: str, kind: str, by: str, verdict: str,
     for claim_id in supports:
         if claim_id not in state.claims:
             raise StateError(f"write claim {claim_id} (status proposed) before its evidence")
+        problems = claim_input_problems(state.root, state.claims[claim_id])
+        if problems:
+            raise StateError(f"{claim_id}: " + "; ".join(problems))
     if not sources:
         raise StateError("evidence needs at least one source file")
     contexts = {state.claims[c].get("context") for c in supports}
@@ -290,14 +296,14 @@ def add_evidence(state: State, evd_id: str, kind: str, by: str, verdict: str,
         entries.append({"path": rel, "sha256": digest})
     if gate is None and kind != "review" and begin is not None \
             and begin != inputs_digest(state, tested):
-        raise StateError("the tested inputs or a claim specification changed since the run "
-                         "began (the command changed its own inputs, a claim was edited, or "
-                         "a different --tested than at `run begin`): restore them and run "
-                         "again")
+        raise StateError("the tested inputs, a claim specification or a node's prerequisites "
+                         "changed since the run began (the command changed its own inputs, a "
+                         "claim or context was edited or glued, or a different --tested than "
+                         "at `run begin`): restore them and run again")
     tested_inputs, tested_plain = {}, {}
     for rel in tested:
         rel = norm_path(rel)
-        if gate is None and _bookkeeping(rel):
+        if gate is None and bookkeeping_route(state.root, rel):
             raise StateError(f"{rel} is bookkeeping (lifecycle, evidence, claims, glue, run "
                              "log or status page), which `validate` checks on every command; "
                              "a result cannot test it")
@@ -333,12 +339,10 @@ def add_evidence(state: State, evd_id: str, kind: str, by: str, verdict: str,
             # The subject the reviewer judged, as the report names it.
             report = (state.root / entries[0]["path"]).read_text(
                 encoding="utf-8", errors="replace") if entries else ""
-            named = SUBJECT_LINE.findall(report)
-            if len(named) != 1 or sum(1 for line in report.splitlines()
-                                      if line.lstrip().upper().startswith("SUBJECT")) != 1:
-                raise StateError("a review report names exactly one `SUBJECT: <digest>` (the "
-                                 "subject the reviewer judged)")
-            data["subject"] = named[0]
+            problem = review_report_problem(report)
+            if problem:
+                raise StateError(problem)
+            data["subject"] = SUBJECT_LINE.findall(report)[0]
     if note:
         data["note"] = note
     path = state.root / "research" / "evidence" / f"{evd_id}.yaml"
@@ -518,6 +522,9 @@ def seal_claim(state: State, claim_id: str) -> dict[str, str]:
     declared inputs: results must be re-run after a change, not re-sealed.
     """
     claim = state.claims[claim_id]
+    problems = claim_input_problems(state.root, claim)
+    if problems:
+        raise StateError(f"{claim_id}: " + "; ".join(problems))
     declared = list(claim.get("inputs", []) or [])
     if not declared:
         raise StateError(f"{claim_id}: declare the inputs the claim is about")

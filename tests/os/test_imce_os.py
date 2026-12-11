@@ -2181,6 +2181,54 @@ class RoundThirtyNineTests(FixtureCase):
         self.assertTrue(any("is bookkeeping; use depends_on" in p
                             for p in validate(self.fx.state())))
 
+    def test_a_prerequisite_changed_during_a_run_changes_the_begin_digest(self) -> None:
+        # The recorder takes each node's prerequisites (their IDs and glue
+        # manifests); `run begin` binds them, so dropping or re-gluing one
+        # after the run began refuses the result.
+        self.fx.deliver("CTX-CORE", "core", "double", "claude", "codex")
+        begin = ops.inputs_digest(self.fx.state(), ["time"])
+        path = self.fx.root / "research/contexts/CTX-TIME.yaml"
+        data = yaml.safe_load(path.read_text())
+        data["inputs"] = []
+        path.write_text(yaml.safe_dump(data))
+        self.assertNotEqual(ops.inputs_digest(self.fx.state(), ["time"]), begin)
+
+    def test_a_link_into_bookkeeping_is_bookkeeping(self) -> None:
+        # Spelled through a directory link, a claim file is still a claim:
+        # validate, the recorder and the seal all refuse it as an input.
+        self.fx.deliver("CTX-CORE", "core", "double", "claude", "codex")
+        (self.fx.root / "research/current-claims").symlink_to("claims")
+        path = self.fx.root / "research/claims/CLM-CORE.yaml"
+        data = yaml.safe_load(path.read_text())
+        data["inputs"] = list(data["inputs"]) + ["research/current-claims/CLM-CORE.yaml"]
+        path.write_text(yaml.safe_dump(data))
+        self.assertTrue(model.bookkeeping_route(self.fx.root,
+                                                "research/current-claims/CLM-CORE.yaml"))
+        self.assertTrue(any("is bookkeeping" in p for p in validate(self.fx.state())))
+        with self.assertRaisesRegex(StateError, "is bookkeeping"):
+            ops.seal_claim(self.fx.state(), "CLM-CORE")
+        source = "research/evidence/files/CTX-CORE/link.txt"
+        write(self.fx.root, source, "ok\n")
+        with self.assertRaisesRegex(StateError, "is bookkeeping"):
+            ops.add_evidence(self.fx.state(), "EVD-CORE-LINK", "test", "claude", "pass", "x",
+                             [source], ["core"], ["CLM-CORE"])
+        data["inputs"] = data["inputs"][:-1]  # a result cannot test it through the link
+        path.write_text(yaml.safe_dump(data))
+        with self.assertRaisesRegex(StateError, "is bookkeeping"):
+            ops.add_evidence(self.fx.state(), "EVD-CORE-LINK", "test", "claude", "pass", "x",
+                             [source], ["core", "research/current-claims"], ["CLM-CORE"])
+
+    def test_malformed_claim_inputs_are_problems(self) -> None:
+        self.fx.deliver("CTX-CORE", "core", "double", "claude", "codex")
+        path = self.fx.root / "research/claims/CLM-CORE.yaml"
+        data = yaml.safe_load(path.read_text())
+        for inputs in ("research/claims/CLM-CORE.yaml", 7, ["./core"], [None]):
+            with self.subTest(inputs=inputs):
+                data["inputs"] = inputs
+                path.write_text(yaml.safe_dump(data))
+                self.assertTrue(any("inputs must be a list of repository paths" in p
+                                    for p in validate(self.fx.state())))
+
     def test_another_nodes_claim_does_not_outdate_a_result(self) -> None:
         # A whole-directory result (research) is not outdated when a later
         # node adds or rewords its claim: claims are bound by their specs.

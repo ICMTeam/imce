@@ -41,6 +41,7 @@ EVIDENCE_TYPES = (
 RESULT_TYPES = EVIDENCE_TYPES  # every passing record binds the content it is about
 SHA256 = re.compile(r"[0-9a-f]{64}")
 VERDICT_LINE = re.compile(r"^VERDICT: (accept|return)$")
+SUBJECT_LINE = re.compile(r"^SUBJECT: ([0-9a-f]{64})$", re.M)
 VERDICTS = ("pass", "fail")
 CHECK_TYPES = (
     "value_equal", "value_is", "contains", "set_equal", "content_hash_equal",
@@ -112,6 +113,32 @@ BOOKKEEPING_RULES = ("research/evidence/.gitattributes",)
 
 def _bookkeeping(rel: str) -> bool:
     return rel not in BOOKKEEPING_RULES and any(is_under(rel, x) for x in BOOKKEEPING)
+
+
+def bookkeeping_route(root: Path, rel: str) -> bool:
+    """Whether ``rel`` is bookkeeping as spelled or once its links are
+    resolved (``research/link/X.yaml`` with ``link -> claims`` is a claim)."""
+    if _bookkeeping(norm_path(rel)):
+        return True
+    try:
+        real = (root / rel).resolve().relative_to(root.resolve()).as_posix()
+    except (ValueError, OSError):
+        return False
+    return _bookkeeping(norm_path(real))
+
+
+def claim_input_problems(root: Path, claim: dict[str, Any]) -> list[str]:
+    """Problems with a claim's declared inputs: a list of normal-form
+    repository paths, none of them bookkeeping (another claim is a
+    dependency, ``depends_on``, bound by its seal)."""
+    inputs = claim.get("inputs")
+    if inputs is None:
+        return []
+    if not isinstance(inputs, list) or not all(
+            isinstance(rel, str) and rel and norm_path(rel) == rel for rel in inputs):
+        return ["inputs must be a list of repository paths in normal form"]
+    return [f"input {rel} is bookkeeping; use depends_on for another claim"
+            for rel in inputs if bookkeeping_route(root, rel)]
 
 
 def _file_digest(root: Path, path: Path, raw: bool = False) -> str:
@@ -584,12 +611,29 @@ def review_verdict(state: State, evd: dict[str, Any]) -> str | None:
     path = state.root / sources[0].get("path", "")
     if not path.is_file():
         return None
-    lines = [l.strip() for l in path.read_text(encoding="utf-8", errors="replace").splitlines()
-             if l.strip()]
+    return _report_verdict(path.read_text(encoding="utf-8", errors="replace"))
+
+
+def _report_verdict(text: str) -> str | None:
+    """``accept`` or ``return`` when the report's one VERDICT line is last."""
+    lines = [l.strip() for l in text.splitlines() if l.strip()]
     verdicts = [l for l in lines if VERDICT_LINE.match(l)]
-    if len(verdicts) != 1 or not lines or lines[-1] != verdicts[0]:
+    if len(verdicts) != 1 or lines[-1] != verdicts[0]:
         return None
     return VERDICT_LINE.match(lines[-1]).group(1)
+
+
+def review_report_problem(text: str) -> str | None:
+    """Why the recorder refuses a review report, or None. Shared by
+    ``evidence add`` and ``imce-os review``."""
+    lines = [l.strip() for l in text.splitlines() if l.strip()]
+    if len(SUBJECT_LINE.findall(text)) != 1 or \
+            sum(1 for l in lines if l.upper().startswith("SUBJECT")) != 1:
+        return ("a review report names exactly one `SUBJECT: <digest>` (the subject the "
+                "reviewer judged)")
+    if _report_verdict(text) is None:
+        return "the report must end with one VERDICT line"
+    return None
 
 
 def manifest_problems(state: State, ctx_id: str) -> list[str]:
@@ -841,12 +885,7 @@ def _validate_claims_and_evidence(state: State, problems: list[str]) -> None:
                 isinstance(k, str) and isinstance(v, str) and SHA256.fullmatch(v)
                 for k, v in hashes.items())):
             problems.append(f"{where}: input_hashes must map paths to SHA-256 digests")
-        for rel in claim.get("inputs", []) or []:
-            if isinstance(rel, str) and _bookkeeping(norm_path(rel)):
-                # Bookkeeping is not content a result tests; another claim is
-                # a dependency (depends_on), bound by its seal.
-                problems.append(f"{where}: input {rel} is bookkeeping; use depends_on "
-                                "for another claim")
+        problems += [f"{where}: {p}" for p in claim_input_problems(state.root, claim)]
         for dep in claim.get("depends_on", []) or []:
             if dep not in state.claims:
                 problems.append(f"{where}: unknown dependency {dep}")
