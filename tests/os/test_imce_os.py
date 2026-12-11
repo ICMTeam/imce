@@ -2218,11 +2218,57 @@ class RoundThirtyNineTests(FixtureCase):
             ops.add_evidence(self.fx.state(), "EVD-CORE-LINK", "test", "claude", "pass", "x",
                              [source], ["core", "research/current-claims"], ["CLM-CORE"])
 
+    def test_a_claim_moved_or_a_prerequisite_reglued_changes_the_begin_digest(self) -> None:
+        self.fx.deliver("CTX-CORE", "core", "double", "claude", "codex")
+        ops.glue(self.fx.state(), "CTX-CORE")
+        begin = ops.inputs_digest(self.fx.state(), ["time"])
+        # The same claim under another owner.
+        path = self.fx.root / "research/claims/CLM-CORE.yaml"
+        original = path.read_text()
+        path.write_text(original.replace("context: CTX-CORE", "context: CTX-TIME"))
+        self.assertNotEqual(ops.inputs_digest(self.fx.state(), ["time"]), begin)
+        path.write_text(original)
+        self.assertEqual(ops.inputs_digest(self.fx.state(), ["time"]), begin)
+        # The prerequisite's output edited (it is no longer sound), then
+        # restored and glued again under the same ID.
+        api = self.fx.root / "core/api.json"
+        api.write_text('{"precision": "single"}')
+        self.assertNotEqual(ops.inputs_digest(self.fx.state(), ["time"]), begin)
+        self.fx.deliver("CTX-CORE", "core", "single", "claude", "codex", tag="2")
+        ops.glue(self.fx.state(), "CTX-CORE")
+        self.assertNotEqual(ops.inputs_digest(self.fx.state(), ["time"]), begin)
+
+    def test_a_claim_input_reached_through_a_link_is_refused(self) -> None:
+        # A directory hash records the link, not the file behind it.
+        self.fx.deliver("CTX-CORE", "core", "double", "claude", "codex")
+        (self.fx.root / "core/receipts").symlink_to("../research/evidence")
+        path = self.fx.root / "research/claims/CLM-CORE.yaml"
+        data = yaml.safe_load(path.read_text())
+        data["inputs"] = ["core", "core/receipts/.gitattributes"]
+        write(self.fx.root, "research/evidence/.gitattributes", "* -text\n")
+        path.write_text(yaml.safe_dump(data))
+        self.assertTrue(any("reached through a link" in p for p in validate(self.fx.state())))
+        with self.assertRaisesRegex(StateError, "reached through a link"):
+            ops.seal_claim(self.fx.state(), "CLM-CORE")
+
+    def test_tested_paths_must_be_repository_paths(self) -> None:
+        self.fx.deliver("CTX-CORE", "core", "double", "claude", "codex")
+        absolute = str(self.fx.root / "core")
+        for bad in (absolute, "../outside", ".", "core/", "co\0re"):
+            with self.subTest(bad=bad):
+                with self.assertRaisesRegex(StateError, "normal form"):
+                    ops.inputs_digest(self.fx.state(), [bad])
+                with self.assertRaisesRegex(StateError, "normal form"):
+                    ops.add_evidence(self.fx.state(), "EVD-CORE-BAD", "test", "claude",
+                                     "fail", "x", ["research/evidence/files/CTX-CORE/tests-1.json"],
+                                     [bad], ["CLM-CORE"])
+
     def test_malformed_claim_inputs_are_problems(self) -> None:
         self.fx.deliver("CTX-CORE", "core", "double", "claude", "codex")
         path = self.fx.root / "research/claims/CLM-CORE.yaml"
         data = yaml.safe_load(path.read_text())
-        for inputs in ("research/claims/CLM-CORE.yaml", 7, ["./core"], [None]):
+        for inputs in ("research/claims/CLM-CORE.yaml", 7, None, ["./core"], [None],
+                       ["../outside"], ["."], ["/core"], ["co\0re"]):
             with self.subTest(inputs=inputs):
                 data["inputs"] = inputs
                 path.write_text(yaml.safe_dump(data))

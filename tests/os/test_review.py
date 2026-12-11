@@ -23,6 +23,10 @@ SUBJECT = "SUBJECT: " + "a" * 64
 # named by -o. FAKE_MODES lists one mode per invocation (the last repeats):
 #   silent       no event, then hangs        stalls      one event, then hangs
 #   no_event     a good report, no event     unfinished  no VERDICT line
+#   blank, partial  a good report, but only a blank line or an unfinished
+#                event on stdout
+#   indented     the only VERDICT line indented
+#   pending      a VERDICT: pending line before the last line
 #   bad_subject  SUBJECT: abc                two_subjects  a second "Subject:" line
 #   two_verdicts an indented VERDICT: return before the last line
 #   ok           a good report
@@ -38,7 +42,12 @@ sys.stderr.write("progress\\n" * 50000)
 sys.stderr.flush()
 if mode == "silent":
     time.sleep(60)
-if mode != "no_event":
+if mode == "blank":
+    print("", flush=True)
+elif mode == "partial":
+    sys.stdout.write('{{"type":')
+    sys.stdout.flush()
+elif mode != "no_event":
     print('{{"type": "thread.started"}}', flush=True)
 if mode == "stalls":
     time.sleep(60)
@@ -46,8 +55,9 @@ out = Path(sys.argv[sys.argv.index("-o") + 1])
 root = sys.argv[sys.argv.index("-C") + 1]
 head = "SUBJECT: abc" if mode == "bad_subject" else "{SUBJECT}"
 body = {{"two_subjects": "  Subject: previous round\\n",
-         "two_verdicts": "  VERDICT: return\\n"}}.get(mode, "")
-tail = "" if mode == "unfinished" else "VERDICT: accept\\n"
+         "two_verdicts": "  VERDICT: return\\n",
+         "pending": "VERDICT: pending\\n"}}.get(mode, "")
+tail = {{"unfinished": "", "indented": "    VERDICT: accept\\n"}}.get(mode, "VERDICT: accept\\n")
 out.write_text(f"{{head}}\\n\\nChecked {{root}}/cmake and {{Path.home()}}/x.\\n{{body}}\\n{{tail}}")
 """
 
@@ -113,11 +123,14 @@ class ReviewTests(unittest.TestCase):
     def test_every_attempt_stalling_fails(self) -> None:
         self.assertIn("no event for", self.review_fails("stalls"))
 
-    def test_a_report_without_an_event_is_not_trusted(self) -> None:
-        self.assertIn("no event", self.review_fails("no_event"))
+    def test_a_report_without_a_complete_event_is_not_trusted(self) -> None:
+        for modes in ("no_event", "blank", "partial"):
+            with self.subTest(modes=modes):
+                self.assertIn("no complete event", self.review_fails(modes))
 
     def test_reports_the_recorder_refuses_are_refused(self) -> None:
-        for modes in ("unfinished", "bad_subject", "two_subjects", "two_verdicts"):
+        for modes in ("unfinished", "bad_subject", "two_subjects", "two_verdicts",
+                      "indented", "pending"):
             with self.subTest(modes=modes):
                 self.review_fails(modes)
         self.assertIsNotNone(report_problem(f"  \n{SUBJECT}\n\nVERDICT: accept\n"))

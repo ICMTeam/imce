@@ -115,30 +115,43 @@ def _bookkeeping(rel: str) -> bool:
     return rel not in BOOKKEEPING_RULES and any(is_under(rel, x) for x in BOOKKEEPING)
 
 
+def _resolved(root: Path, rel: str) -> str | None:
+    """``rel`` with its links resolved, relative to ``root``; None when it
+    leaves the repository or cannot be resolved (a link loop)."""
+    try:
+        return (root / rel).resolve().relative_to(root.resolve()).as_posix()
+    except (ValueError, OSError, RuntimeError):
+        return None
+
+
 def bookkeeping_route(root: Path, rel: str) -> bool:
     """Whether ``rel`` is bookkeeping as spelled or once its links are
     resolved (``research/link/X.yaml`` with ``link -> claims`` is a claim)."""
     if _bookkeeping(norm_path(rel)):
         return True
-    try:
-        real = (root / rel).resolve().relative_to(root.resolve()).as_posix()
-    except (ValueError, OSError):
-        return False
-    return _bookkeeping(norm_path(real))
+    real = _resolved(root, rel)
+    return real is not None and _bookkeeping(norm_path(real))
 
 
 def claim_input_problems(root: Path, claim: dict[str, Any]) -> list[str]:
-    """Problems with a claim's declared inputs: a list of normal-form
-    repository paths, none of them bookkeeping (another claim is a
+    """Problems with a claim's declared inputs: when given, a list of
+    repository paths in normal form, each reached without a link (a
+    directory hash records a link, not its target, so a result could not
+    bind the content), none of them bookkeeping (another claim is a
     dependency, ``depends_on``, bound by its seal)."""
-    inputs = claim.get("inputs")
-    if inputs is None:
+    if "inputs" not in claim:
         return []
-    if not isinstance(inputs, list) or not all(
-            isinstance(rel, str) and rel and norm_path(rel) == rel for rel in inputs):
+    inputs = claim["inputs"]
+    if not isinstance(inputs, list) or any(_bad_path(rel) or "\0" in rel for rel in inputs):
         return ["inputs must be a list of repository paths in normal form"]
-    return [f"input {rel} is bookkeeping; use depends_on for another claim"
-            for rel in inputs if bookkeeping_route(root, rel)]
+    problems = []
+    for rel in inputs:
+        if bookkeeping_route(root, rel):
+            problems.append(f"input {rel} is bookkeeping; use depends_on for another claim")
+        elif (root / rel).exists() and _resolved(root, rel) != rel:
+            problems.append(f"input {rel} is reached through a link; declare the path "
+                            "it names")
+    return problems
 
 
 def _file_digest(root: Path, path: Path, raw: bool = False) -> str:
@@ -624,15 +637,17 @@ def _report_verdict(text: str) -> str | None:
 
 
 def review_report_problem(text: str) -> str | None:
-    """Why the recorder refuses a review report, or None. Shared by
-    ``evidence add`` and ``imce-os review``."""
-    lines = [l.strip() for l in text.splitlines() if l.strip()]
+    """Why a new review report is refused, or None. Shared by ``evidence
+    add`` and ``imce-os review``: one SUBJECT line naming a digest, and one
+    VERDICT declaration, the last line, exactly ``VERDICT: accept|return``."""
+    lines = [l.rstrip() for l in text.splitlines() if l.strip()]
     if len(SUBJECT_LINE.findall(text)) != 1 or \
-            sum(1 for l in lines if l.upper().startswith("SUBJECT")) != 1:
+            sum(1 for l in lines if l.lstrip().upper().startswith("SUBJECT")) != 1:
         return ("a review report names exactly one `SUBJECT: <digest>` (the subject the "
                 "reviewer judged)")
-    if _report_verdict(text) is None:
-        return "the report must end with one VERDICT line"
+    if sum(1 for l in lines if l.lstrip().upper().startswith("VERDICT")) != 1 \
+            or not VERDICT_LINE.match(lines[-1]):
+        return "the report must end with its one line `VERDICT: accept` or `VERDICT: return`"
     return None
 
 

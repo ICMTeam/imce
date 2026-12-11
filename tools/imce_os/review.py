@@ -4,7 +4,7 @@
 ``codex exec`` can stall without a word. The runner reads the invocation's
 own event stream (``--json`` on standard output, written to a file; its
 diagnostics go to another file, never to an unread pipe): an attempt that
-emits no event within ``start`` seconds, then none for ``idle`` seconds,
+emits no complete event within ``start`` seconds, then none for ``idle`` seconds,
 or runs past ``total``, is stopped and retried, and a report from an
 attempt that emitted no event is not trusted. The finished report (local
 paths shortened, reviewer named) must start with its ``SUBJECT:`` line
@@ -14,6 +14,7 @@ recorded report is never overwritten.
 
 from __future__ import annotations
 
+import json
 import os
 import signal
 import subprocess
@@ -62,15 +63,16 @@ def run_review(root: Path, prompt: str, out: Path, effort: str = "high",
                      "-c", f'model_reasoning_effort="{effort}"', "-o", str(report), prompt],
                     stdin=subprocess.DEVNULL, stdout=stream, stderr=diagnostics,
                     start_new_session=True)
-                stalled = _watch(proc, events, started, watchdog)
+                seen = EventCount(events)
+                stalled = _watch(proc, seen, started, watchdog)
             seconds = round(time.monotonic() - started)
             if stalled:
                 _stop(proc)
                 problem = stalled
             elif proc.returncode != 0 or not report.is_file():
                 problem = f"codex exited {proc.returncode}: {_tail(log)}"
-            elif events.stat().st_size == 0:
-                problem = "codex emitted no event"
+            elif seen.poll() == 0:
+                problem = "codex emitted no complete event"
             else:
                 text = _finish(report.read_text(encoding="utf-8"), root, effort)
                 problem = report_problem(text)
@@ -91,21 +93,46 @@ def report_problem(text: str) -> str | None:
     return review_report_problem(text)
 
 
-def _watch(proc: subprocess.Popen, events: Path, started: float,
+class EventCount:
+    """Counts the complete events (JSON objects with a ``type``, one per
+    line) written to ``path`` so far; blank, partial or other lines are no
+    progress."""
+
+    def __init__(self, path: Path) -> None:
+        self.path, self.offset, self.partial, self.count = path, 0, b"", 0
+
+    def poll(self) -> int:
+        with self.path.open("rb") as stream:
+            stream.seek(self.offset)
+            data = stream.read()
+        self.offset += len(data)
+        *lines, self.partial = (self.partial + data).split(b"\n")
+        self.count += sum(1 for line in lines if _is_event(line))
+        return self.count
+
+
+def _is_event(line: bytes) -> bool:
+    try:
+        event = json.loads(line)
+    except ValueError:
+        return False
+    return isinstance(event, dict) and isinstance(event.get("type"), str)
+
+
+def _watch(proc: subprocess.Popen, seen: EventCount, started: float,
            watchdog: Watchdog) -> str | None:
     """Waits for ``proc``; returns why it stalled, or None once it ended."""
-    size, grown = 0, started
+    count, last = 0, started
     while proc.poll() is None:
         time.sleep(watchdog.poll)
         now = time.monotonic()
-        current = events.stat().st_size
-        if current != size:
-            size, grown = current, now
+        if seen.poll() != count:
+            count, last = seen.count, now
         if now - started >= watchdog.total:
             return f"over {watchdog.total:g}s"
-        if size == 0 and now - started >= watchdog.start:
+        if count == 0 and now - started >= watchdog.start:
             return f"no event after {watchdog.start:g}s"
-        if size and now - grown >= watchdog.idle:
+        if count and now - last >= watchdog.idle:
             return f"no event for {watchdog.idle:g}s"
     return None
 

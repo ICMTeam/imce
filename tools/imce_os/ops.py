@@ -177,10 +177,14 @@ def review_subject(state: State, ctx_id: str) -> str:
 def input_manifests(state: State, ctx_id: str) -> dict[str, str | None]:
     """Current manifest hashes of a context's inputs (``None`` if unglued)."""
     result = {}
-    for dep in state.contexts[ctx_id].get("inputs", []) or []:
-        path = state.glue_manifest(dep)
-        result[dep] = (json.loads(path.read_text(encoding="utf-8")).get("manifest_hash")
-                       if path.is_file() else None)
+    inputs = state.contexts[ctx_id].get("inputs", []) or []
+    for dep in inputs if isinstance(inputs, list) else []:  # validate names the rest
+        path = state.glue_manifest(str(dep))
+        try:
+            result[str(dep)] = (json.loads(path.read_text(encoding="utf-8"))
+                                .get("manifest_hash") if path.is_file() else None)
+        except (ValueError, AttributeError) as err:
+            raise StateError(f"{path}: not a glue manifest ({err})") from err
     return result
 
 
@@ -208,18 +212,25 @@ def _dump(path: Path, data: dict[str, Any]) -> None:
 # ---------------------------------------------------------------- evidence
 
 def inputs_digest(state: State, tested: list[str]) -> str:
-    """Digest of the content of the paths a node run consumes, of every
-    claim specification and of every context's prerequisites (their IDs
-    and glue manifests), taken with `run begin` before the command and
-    checked again when it is recorded: a result is recorded against the
-    claims and prerequisites as they were when it ran."""
+    """Digest of what a node run consumes, taken with `run begin` before the
+    command and checked again when it is recorded: the content of the
+    tested paths, every claim's specification and owner, and every node's
+    prerequisites (IDs, glue manifests and health). A result is recorded
+    against them as they were when it ran."""
+    for rel in tested:
+        if model._bad_path(rel) or "\0" in rel:
+            raise StateError(f"--tested {rel!r}: give a repository path in normal form")
+    deps = sorted({d for c in state.contexts for d in input_manifests(state, c)})
     # Raw bytes: a run that rewrites a context manifest changes its input.
-    return canonical_hash({"tested": {norm_path(rel): hash_path(state.root, norm_path(rel),
-                                                                raw=True, bookkeeping=False)
+    return canonical_hash({"tested": {rel: hash_path(state.root, rel, raw=True,
+                                                     bookkeeping=False)
                                       for rel in sorted(set(tested))},
-                           "claims": {c: claim_spec(state, c) for c in sorted(state.claims)},
+                           "claims": {c: [claim_spec(state, c), state.claims[c].get("context")]
+                                      for c in sorted(state.claims)},
                            "contexts": {c: input_manifests(state, c)
-                                        for c in sorted(state.contexts)}})
+                                        for c in sorted(state.contexts)},
+                           "health": {d: context_health(state, d) for d in deps
+                                      if d in state.contexts}})
 
 
 def add_evidence(state: State, evd_id: str, kind: str, by: str, verdict: str,
@@ -302,7 +313,8 @@ def add_evidence(state: State, evd_id: str, kind: str, by: str, verdict: str,
                          "at `run begin`): restore them and run again")
     tested_inputs, tested_plain = {}, {}
     for rel in tested:
-        rel = norm_path(rel)
+        if model._bad_path(rel) or "\0" in rel:
+            raise StateError(f"--tested {rel!r}: give a repository path in normal form")
         if gate is None and bookkeeping_route(state.root, rel):
             raise StateError(f"{rel} is bookkeeping (lifecycle, evidence, claims, glue, run "
                              "log or status page), which `validate` checks on every command; "
