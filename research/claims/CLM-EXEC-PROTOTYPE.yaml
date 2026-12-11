@@ -31,10 +31,10 @@ statement: 'The ADR 0012 conformance prototypes in foundation/prototypes/adr0012
   The device run log, with nvidia-smi, the toolchain, the command and the commit,
   is kept as device evidence.'
 evidence:
-- EVD-EXEC-CPU-GCC-3
-- EVD-EXEC-CPU-CLANG-3
+- EVD-EXEC-CPU-GCC-4
+- EVD-EXEC-CPU-CLANG-4
 - EVD-EXEC-REVIEW-12
-- EVD-EXEC-DEVICE-3
+- EVD-EXEC-DEVICE-4
 input_hashes:
   claim: d5d33fa78106ea5d8fe2e7306da2c1c508bde9cc1f55f014d2f1413c7fc90993
   docs/OS.md: 1b0e66fc84bf78766d43bdf9514e6beade13cec54a6e1784f4135f7598b5d57c

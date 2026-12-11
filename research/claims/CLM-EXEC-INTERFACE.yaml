@@ -35,8 +35,8 @@ statement: 'research/interfaces/execution.json names the memory spaces (host, de
   is what these tests show; the check is a guard against drift, not a proof that
   no other mismatch escapes it.'
 evidence:
-- EVD-EXEC-CPU-GCC-3
-- EVD-EXEC-CPU-CLANG-3
+- EVD-EXEC-CPU-GCC-4
+- EVD-EXEC-CPU-CLANG-4
 - EVD-EXEC-REVIEW-12
 input_hashes:
   claim: d096a30cca1b964e629c94c3b5a93472dd0ee0c69f34bc1009fcc6d21f5c5cc9
