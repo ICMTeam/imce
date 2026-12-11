@@ -2363,16 +2363,28 @@ class RoundThirtyNineTests(FixtureCase):
         ops.seal_claim(self.fx.state(), "CLM-CORE")
 
     def test_a_seal_whose_result_did_not_name_an_input_is_stale(self) -> None:
-        # A seal made when a parent directory counted (an older tool) is
-        # reported stale, so its result is rerun.
+        # A legacy seal: the claim declares core/api.json, its results
+        # tested the parent core, and an older tool sealed it. That missing
+        # name is the only reason it is stale.
         self.fx.deliver("CTX-CORE", "core", "double", "claude", "codex")
-        self.assertEqual(ops.claim_staleness(self.fx.state(), "CLM-CORE"), [])
-        path = self.fx.root / "research/evidence/EVD-CORE-TEST-1.yaml"
+        path = self.fx.root / "research/claims/CLM-CORE.yaml"
         data = yaml.safe_load(path.read_text())
-        data["tested_inputs"] = {"core/api.json": data["tested_inputs"]["core"]}
+        data["inputs"] = ["core/api.json"]
         path.write_text(yaml.safe_dump(data))
-        self.assertIn("EVD-CORE-TEST-1 does not test core by name",
-                      ops.claim_staleness(self.fx.state(), "CLM-CORE"))
+        state = self.fx.state()
+        spec = ops.claim_spec(state, "CLM-CORE")
+        for evd_id in data["evidence"]:
+            record = self.fx.root / f"research/evidence/{evd_id}.yaml"
+            evd = yaml.safe_load(record.read_text())
+            evd["claim_specs"]["CLM-CORE"] = spec
+            record.write_text(yaml.safe_dump(evd))
+        state = self.fx.state()
+        claim = state.claims["CLM-CORE"]
+        data["input_hashes"] = {"claim": ops.claim_fingerprint(state, "CLM-CORE"), **{
+            rel: ops.tested_hash(state, "CTX-CORE", rel) for rel in ops.claim_inputs(state, claim)}}
+        path.write_text(yaml.safe_dump(data))
+        self.assertEqual(sorted(ops.claim_staleness(self.fx.state(), "CLM-CORE")),
+                         sorted(f"{e} does not test core/api.json by name" for e in data["evidence"]))
 
     def test_a_failure_is_resolved_only_by_a_pass_naming_its_paths(self) -> None:
         self.fx.deliver("CTX-CORE", "core", "double", "claude", "codex")
