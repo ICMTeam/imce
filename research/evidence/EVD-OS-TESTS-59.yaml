@@ -1,0 +1,25 @@
+kind: Evidence
+id: EVD-OS-TESTS-59
+type: test
+by: claude
+verdict: pass
+commit: 93413c6ede5011264737975ccc1913ad826aab69
+command: python3 -m unittest discover -s tests/os -v
+recorded_at: '2026-12-11T03:34:14+00:00'
+sources:
+- path: research/evidence/files/CTX-OS/os-tests-59.txt
+  sha256: 0ebb76baa330414563fcac8498eb4b00bf939e9b79d707cbef40240ed4bf7566
+tested_inputs:
+  tools/imce_os: 040c59c6a0ea36345413f9da08284535412db6161e5b7af7c8cc86d7ee2dc6a1
+  tests/os: 1da3b1c99623f3ce231fedf776420c7784d89174dacdce7c319c94df57b5bdc5
+  .claude/skills/imce-dev: 371aeb3071266e7deec9f89989df26b3a2b0cdc1b23c6608fb217673d19c3be4
+tested_plain:
+  tools/imce_os: 040c59c6a0ea36345413f9da08284535412db6161e5b7af7c8cc86d7ee2dc6a1
+  tests/os: 1da3b1c99623f3ce231fedf776420c7784d89174dacdce7c319c94df57b5bdc5
+  .claude/skills/imce-dev: 371aeb3071266e7deec9f89989df26b3a2b0cdc1b23c6608fb217673d19c3be4
+supports:
+- CLM-OS-REFUSALS
+claim_specs:
+  CLM-OS-REFUSALS: 07bb22bff85ba52f9fac49c27fae29aae39915068ce435e0f618502db244763a
+context_inputs: {}
+subject: 09f386252943581cc6def9e1a1adee938e2b5933e52818ca9dcd408e2490fa77
