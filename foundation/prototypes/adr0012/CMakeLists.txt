@@ -77,8 +77,17 @@ if(NOT _standalone)
   foreach(_mutant IN ITEMS
           "none|"
           "detail_primitive|primitive 'CheckSpaces'"
+          "nested_primitive|primitives.5. 'detail::CheckSpaces' is not a plain identifier"
+          "type_primitive|primitive 'Buffer' is a type"
+          "empty_space|memory_spaces.0. '' is not a plain identifier"
+          "empty_primitive|primitives.0. '' is not a plain identifier"
+          "empty_annotation|annotations.0. '' is not a plain identifier"
           "comment_annotation|annotation 'IMCE_FAKE' is not defined"
-          "decision_history|rule item 3 differs")
+          "disabled_annotation|annotation 'IMCE_HOST_DEVICE' does not expand"
+          "typo_annotation|annotation 'IMCE_HOST_DEVICE' does not expand"
+          "decision_history|rule item 3 differs"
+          "fenced_history|rule item 3 differs"
+          "eof_heading|2 Decision sections")
     string(REPLACE "|" ";" _mutant "${_mutant}")
     list(GET _mutant 0 _name)
     list(GET _mutant 1 _regex)
@@ -91,16 +100,15 @@ if(NOT _standalone)
   endforeach()
 endif()
 
-# The check refuses each kind of vendor code: one fixture per kind must
-# be listed in the check's diagnostic, which only refused files are.
-foreach(_kind IN ITEMS vendor_header toolkit_header quoted_header
-                       runtime_call runtime_call_2d launch annotation)
+# The check refuses each kind of vendor code: for one fixture per kind it
+# must fail and list exactly the lines marked "// refused", so each fixture
+# is refused for its own violation (check_upper_fixture.cmake).
+foreach(_kind IN ITEMS vendor_header toolkit_header nv_header quoted_header
+                       comment_include runtime_call runtime_call_2d
+                       profiler_call launch annotation grid_constant)
   add_test(NAME imce.foundation.prototypes.adr0012.upper_check_refuses_${_kind}
            COMMAND "${CMAKE_COMMAND}"
                    "-DDIR=${CMAKE_CURRENT_SOURCE_DIR}/fixtures/${_kind}"
-                   -P "${CMAKE_CURRENT_SOURCE_DIR}/check_upper.cmake")
-  set_tests_properties(
-    imce.foundation.prototypes.adr0012.upper_check_refuses_${_kind}
-    PROPERTIES PASS_REGULAR_EXPRESSION
-    "fixtures/${_kind}/bad\\.cc: ")
+                   "-DCHECK=${CMAKE_CURRENT_SOURCE_DIR}/check_upper.cmake"
+                   -P "${CMAKE_CURRENT_SOURCE_DIR}/check_upper_fixture.cmake")
 endforeach()

@@ -1,18 +1,22 @@
 # SPDX-License-Identifier: Apache-2.0
 # Fails unless JSON (research/interfaces/execution.json) matches the
 # prototype's execution interface and ADR 0012:
-#   - every memory space, primitive and annotation JSON names is exported by
-#     the header INCLUDE/imce/adr0012/exec.h: a probe translation unit
-#     compiled by CXX (syntax only) refers to imce::adr0012::Space::k<Name>,
-#     names each primitive with a using-declaration from imce::adr0012 (so
-#     a name in a nested namespace such as detail does not count) and
-#     requires each annotation to be defined; the header must also define
-#     each annotation as __host__ __device__ outside comments;
+#   - every memory space, primitive and annotation JSON names is a plain
+#     identifier (spaces lower case, primitives and annotations upper case
+#     first) exported by the header INCLUDE/imce/adr0012/exec.h, checked by
+#     compiling probes with CXX (syntax only): imce::adr0012::Space::k<Name>
+#     exists; each primitive is declared in imce::adr0012 itself (a
+#     using-declaration compiles; a nested namespace such as detail does
+#     not count) and names neither a type nor a type template (probes that
+#     use it as one must not compile), so it is a function or function
+#     template; each annotation is defined, and the preprocessor with
+#     __CUDACC__ defined expands it to exactly "__host__ __device__";
 #   - JSON declares vendor_code_only_in: foundation (the declared location;
 #     the sources are scanned by check_upper.cmake);
 #   - the JSON rule's three items are items 1-3 of the ADR's one section
 #     headed "## Decision" (an optional parenthesis after it), word for word
-#     (white space and backticks aside).
+#     (white space and backticks aside). Fenced code blocks are not part of
+#     the ADR's text for this.
 #
 #   cmake -DJSON=<json> -DINCLUDE=<include dir> -DADR=<adr> -DCXX=<compiler>
 #         -DWORK=<scratch dir> -P check_interface.cmake
@@ -31,28 +35,52 @@ file(READ "${_header}" _header_text)
 file(READ "${ADR}" _adr)
 set(_problems "")
 
-# _json_list(<key> <out>): the JSON array <key> as a CMake list; a missing
-# or empty array is a problem.
-function(_json_list key out)
+# _json_list(<key> <regex> <out>): the JSON array <key> as a CMake list; a
+# missing or empty array, or an item that does not match <regex> (a plain
+# identifier), is a problem.
+function(_json_list key regex out)
   string(JSON _n ERROR_VARIABLE _e LENGTH "${_json}" ${key})
   set(_items "")
   if(_e OR _n EQUAL 0)
-    set(_problems "${_problems}\n  no ${key}" PARENT_SCOPE)
+    string(APPEND _problems "\n  no ${key}")
   else()
     math(EXPR _last "${_n} - 1")
     foreach(_i RANGE ${_last})
       string(JSON _item GET "${_json}" ${key} ${_i})
-      list(APPEND _items "${_item}")
+      if(_item MATCHES "${regex}")
+        list(APPEND _items "${_item}")
+      else()
+        string(APPEND _problems "\n  ${key}[${_i}] '${_item}' is not a plain "
+                                "identifier")
+      endif()
     endforeach()
   endif()
+  set(_problems "${_problems}" PARENT_SCOPE)
   set("${out}" "${_items}" PARENT_SCOPE)
 endfunction()
-_json_list(memory_spaces _spaces)
-_json_list(primitives _primitives)
-_json_list(annotations _annotations)
+_json_list(memory_spaces "^[a-z][a-z0-9_]*$" _spaces)
+_json_list(primitives "^[A-Z][A-Za-z0-9_]*$" _primitives)
+_json_list(annotations "^[A-Z][A-Z0-9_]*$" _annotations)
 
-# The probe: one line per name, so a compiler diagnostic names the line.
-set(_probe "#include \"imce/adr0012/exec.h\"\n")
+file(MAKE_DIRECTORY "${WORK}")
+# _compile(<name> <code> <out>): whether <code>, after the header, compiles
+# (syntax only); the compiler's output goes to _compiler.
+function(_compile name code out)
+  file(WRITE "${WORK}/${name}.cc" "#include \"imce/adr0012/exec.h\"\n${code}")
+  execute_process(COMMAND "${CXX}" -std=c++20 -fsyntax-only "-I${INCLUDE}"
+                          "${WORK}/${name}.cc"
+                  RESULT_VARIABLE _rc OUTPUT_VARIABLE _log ERROR_VARIABLE _log)
+  set(_compiler "${_log}" PARENT_SCOPE)
+  if(_rc EQUAL 0)
+    set("${out}" TRUE PARENT_SCOPE)
+  else()
+    set("${out}" FALSE PARENT_SCOPE)
+  endif()
+endfunction()
+
+# What must compile, in one probe (one line per name, so a diagnostic
+# names it).
+set(_probe "")
 foreach(_space IN LISTS _spaces)
   string(SUBSTRING "${_space}" 0 1 _first)
   string(TOUPPER "${_first}" _first)
@@ -69,28 +97,59 @@ foreach(_annotation IN LISTS _annotations)
   string(APPEND _probe "#ifndef ${_annotation}\n#error annotation "
                        "'${_annotation}' is not defined\n#endif\n")
 endforeach()
-file(MAKE_DIRECTORY "${WORK}")
-file(WRITE "${WORK}/interface_probe.cc" "${_probe}")
-execute_process(
-  COMMAND "${CXX}" -std=c++20 -fsyntax-only "-I${INCLUDE}"
-          "${WORK}/interface_probe.cc"
-  RESULT_VARIABLE _rc
-  OUTPUT_VARIABLE _compiler
-  ERROR_VARIABLE _compiler
-)
-if(NOT _rc EQUAL 0)
+_compile(interface_probe "${_probe}" _ok)
+if(NOT _ok)
   string(APPEND _problems "\n  the header does not export every name:\n"
                           "${_compiler}")
 endif()
 
-# Each annotation means __host__ __device__ in a CUDA build: an active
-# definition, not one in a comment.
-string(REGEX REPLACE "/\\*([^*]|\\*+[^*/])*\\*+/" "" _code "${_header_text}")
-string(REGEX REPLACE "//[^\n]*" "" _code "${_code}")
+# What must not compile: a primitive used as a type or as a type template.
+# _as_type(<name> <out>): whether either use of imce::adr0012::<name>
+# compiles.
+function(_as_type name out)
+  _compile(type_probe_${name} "using ProbeType = imce::adr0012::${name};\n" _type)
+  _compile(template_probe_${name}
+           "template <class... A> using ProbeTemplate = imce::adr0012::${name}<A...>;\n"
+           _template)
+  if(_type OR _template)
+    set("${out}" TRUE PARENT_SCOPE)
+  else()
+    set("${out}" FALSE PARENT_SCOPE)
+  endif()
+endfunction()
+# A control: the probes do compile for the type Buffer, so they fail only
+# because a name is not a type.
+_as_type(Buffer _control)
+if(NOT _control)
+  string(APPEND _problems "\n  the type probe does not compile for the "
+                          "type Buffer")
+endif()
+foreach(_primitive IN LISTS _primitives)
+  _as_type("${_primitive}" _is_type)
+  if(_is_type)
+    string(APPEND _problems "\n  primitive '${_primitive}' is a type or a "
+                            "type template, not a function")
+  endif()
+endforeach()
+
+# Each annotation expands to exactly __host__ __device__ in a CUDA
+# compilation (the preprocessor with __CUDACC__ defined).
+set(_expand "")
 foreach(_annotation IN LISTS _annotations)
-  if(NOT _code MATCHES "#[ \t]*define[ \t]+${_annotation}[ \t]+__host__[ \t]+__device__")
-    string(APPEND _problems "\n  annotation '${_annotation}' is not defined "
-                            "as __host__ __device__")
+  string(APPEND _expand "imce_probe_${_annotation}: ${_annotation} ;\n")
+endforeach()
+file(WRITE "${WORK}/annotation_probe.cc"
+     "#include \"imce/adr0012/exec.h\"\n${_expand}")
+execute_process(COMMAND "${CXX}" -std=c++20 -E -P -D__CUDACC__ "-I${INCLUDE}"
+                        "${WORK}/annotation_probe.cc"
+                RESULT_VARIABLE _rc OUTPUT_VARIABLE _expanded ERROR_VARIABLE _log)
+if(NOT _rc EQUAL 0)
+  string(APPEND _problems "\n  the header does not preprocess with __CUDACC__:\n${_log}")
+endif()
+foreach(_annotation IN LISTS _annotations)
+  if(NOT _expanded MATCHES "(^|\n)imce_probe_${_annotation}: __host__ __device__ ;(\n|$)")
+    string(APPEND _problems "\n  annotation '${_annotation}' does not expand "
+                            "to __host__ __device__ with __CUDACC__")
   endif()
 endforeach()
 
@@ -108,6 +167,35 @@ function(_imce_normalise text out)
   string(STRIP "${text}" text)
   set("${out}" "${text}" PARENT_SCOPE)
 endfunction()
+# Fenced code blocks (``` lines) are examples, not the ADR's text; the text
+# ends with a newline, so a heading on the last line counts.
+set(_text "")
+set(_rest "${_adr}\n")
+while(TRUE)
+  string(FIND "\n${_rest}" "\n```" _open)
+  if(_open LESS 0)
+    string(APPEND _text "${_rest}")
+    break()
+  endif()
+  string(SUBSTRING "${_rest}" 0 ${_open} _keep)
+  string(APPEND _text "${_keep}")
+  string(SUBSTRING "${_rest}" ${_open} -1 _rest)
+  string(FIND "${_rest}" "\n```" _close)
+  if(_close LESS 0)
+    string(APPEND _problems "\n  an unclosed code fence in ${ADR}")
+    break()
+  endif()
+  math(EXPR _close "${_close} + 4")
+  string(SUBSTRING "${_rest}" ${_close} -1 _rest)
+  string(FIND "${_rest}" "\n" _eol)
+  if(_eol LESS 0)
+    set(_rest "")
+  else()
+    math(EXPR _eol "${_eol} + 1")
+    string(SUBSTRING "${_rest}" ${_eol} -1 _rest)
+  endif()
+endwhile()
+set(_adr "${_text}")
 string(REGEX MATCHALL "\n## Decision( \\([^)\n]*\\))?\n" _headings "\n${_adr}")
 list(LENGTH _headings _heading_n)
 if(NOT _heading_n EQUAL 1)

@@ -5,10 +5,22 @@
 # output. MUTATION=none requires the unchanged copy to pass, so the copies
 # themselves are sound.
 #   detail_primitive    JSON names CheckSpaces, declared only in detail
+#   nested_primitive    JSON names detail::CheckSpaces (not one identifier)
+#   type_primitive      JSON names Buffer, a type
+#   empty_space, empty_primitive, empty_annotation
+#                       that JSON array is [""]
 #   comment_annotation  JSON names IMCE_FAKE, defined only in a comment
+#   disabled_annotation the CUDA definition of IMCE_HOST_DEVICE is under
+#                       #if 0, so only the empty host one is active
+#   typo_annotation     the CUDA definition reads __host__ __device__typo
 #   decision_history    a "## Decision history" section holding the original
 #                       items precedes the accepted one, whose item 3 is
 #                       changed
+#   fenced_history      the original items 1-3 and an item 4 sit in a fenced
+#                       code block inside the Decision section, before a
+#                       changed item 3
+#   eof_heading         a second "## Decision" heading is the file's last
+#                       line, with no newline after it
 #
 #   cmake -DMUTATION=<m> -DREGEX=<regex> -DJSON=<json> -DINCLUDE=<dir>
 #         -DADR=<adr> -DCXX=<compiler> -DWORK=<dir> -DCHECK=<check script>
@@ -23,6 +35,33 @@ file(READ "${ADR}" _adr)
 if(MUTATION STREQUAL "detail_primitive")
   string(JSON _n LENGTH "${_json}" primitives)
   string(JSON _json SET "${_json}" primitives ${_n} "\"CheckSpaces\"")
+elseif(MUTATION STREQUAL "nested_primitive")
+  string(JSON _n LENGTH "${_json}" primitives)
+  string(JSON _json SET "${_json}" primitives ${_n} "\"detail::CheckSpaces\"")
+elseif(MUTATION STREQUAL "type_primitive")
+  string(JSON _n LENGTH "${_json}" primitives)
+  string(JSON _json SET "${_json}" primitives ${_n} "\"Buffer\"")
+elseif(MUTATION MATCHES "^empty_(space|primitive|annotation)$")
+  set(_key "${CMAKE_MATCH_1}s")
+  if(_key STREQUAL "spaces")
+    set(_key memory_spaces)
+  endif()
+  string(JSON _json SET "${_json}" ${_key} "[\"\"]")
+elseif(MUTATION MATCHES "^(disabled|typo)_annotation$")
+  set(_h "${_dir}/include/imce/adr0012/exec.h")
+  file(READ "${_h}" _text)
+  if(MUTATION STREQUAL "disabled_annotation")
+    string(REPLACE "#ifdef __CUDACC__\n#define IMCE_HOST_DEVICE"
+           "#if 0\n#define IMCE_HOST_DEVICE" _changed "${_text}")
+  else()
+    string(REPLACE "#define IMCE_HOST_DEVICE __host__ __device__"
+           "#define IMCE_HOST_DEVICE __host__ __device__typo" _changed "${_text}")
+  endif()
+  if(_changed STREQUAL _text)
+    message(FATAL_ERROR "check_interface_mutant: the annotation's CUDA "
+                        "definition was not found")
+  endif()
+  file(WRITE "${_h}" "${_changed}")
 elseif(MUTATION STREQUAL "comment_annotation")
   string(JSON _n LENGTH "${_json}" annotations)
   string(JSON _json SET "${_json}" annotations ${_n} "\"IMCE_FAKE\"")
@@ -48,6 +87,31 @@ elseif(MUTATION STREQUAL "decision_history")
     message(FATAL_ERROR "check_interface_mutant: ADR item 3 not found")
   endif()
   set(_adr "${_before}\n## Decision history\n${_items}\n${_changed}")
+elseif(MUTATION STREQUAL "fenced_history")
+  string(FIND "${_adr}" "\n## Decision (" _at)
+  string(SUBSTRING "${_adr}" ${_at} -1 _accepted)
+  string(FIND "${_accepted}" "\n1. " _first)
+  string(FIND "${_accepted}" "\n4. " _end)
+  if(_at LESS 0 OR _first LESS 0 OR _end LESS _first)
+    message(FATAL_ERROR "check_interface_mutant: Decision items 1-4 not found")
+  endif()
+  math(EXPR _length "${_end} - ${_first}")
+  string(SUBSTRING "${_accepted}" ${_first} ${_length} _items)
+  string(SUBSTRING "${_adr}" 0 ${_at} _before)
+  math(EXPR _split "${_at} + ${_first}")
+  string(SUBSTRING "${_adr}" ${_at} ${_first} _head)
+  string(SUBSTRING "${_adr}" ${_split} -1 _tail)
+  string(REPLACE "\n3. A CPU-only build" "\n3. Optionally, a CPU-only build"
+         _changed "${_tail}")
+  if(_changed STREQUAL _tail)
+    message(FATAL_ERROR "check_interface_mutant: ADR item 3 not found")
+  endif()
+  # Item 4 inside the fence too, so a reader that does not skip fences
+  # stops there and compares only the example.
+  set(_adr "${_before}${_head}\n\n```text${_items}\n4. Example.\n```\n${_changed}")
+elseif(MUTATION STREQUAL "eof_heading")
+  string(STRIP "${_adr}" _adr)
+  set(_adr "${_adr}\n\n## Decision")
 elseif(NOT MUTATION STREQUAL "none")
   message(FATAL_ERROR "check_interface_mutant: unknown MUTATION ${MUTATION}")
 endif()
