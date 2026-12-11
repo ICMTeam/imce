@@ -14,23 +14,23 @@ statement: 'research/interfaces/execution.json names the memory spaces (host, de
   each named space, primitive and annotation is a plain identifier string in a JSON array;
   syntax-only probes find each space in imce::adr0012::Space, declare each primitive with
   a using-declaration from imce::adr0012 itself and fail to use it as a type, a class or alias
-  template or a variable (a control shows the type probe compiles for the type Buffer; the
-  template and variable probes are shown by their mutants), find each annotation defined,
-  and the preprocessor with __CUDACC__ defined expands it to exactly __host__ __device__;
+  template or a variable (a control shows the type probe compiles for the type Buffer; each
+  template probe and the variable probe is shown by its own mutant), find each annotation
+  defined, and the preprocessor with __CUDACC__ defined expands it to exactly __host__ __device__;
   the JSON declares vendor_code_only_in: foundation (a declared location; the sources are
   scanned by upper_is_vendor_free, CLM-EXEC-PROTOTYPE); and the rule''s three items are, word
   for word (white space and backticks aside), items 1-3 of the ADR''s single "## Decision"
   section (an optional parenthesis after it), read as physical lines outside fenced code blocks.
   The interface_mutant_* tests include a case in which the check refuses each of: a primitive
-  declared only in detail, a qualified primitive name, a type, a variable and a class template
-  with a non-type parameter as a primitive, an object in place of the primitives array, [""]
-  as each list, an annotation defined only in a comment, a CUDA definition disabled by #if
-  0 or misspelled, a changed accepted item behind an earlier decision history section or behind
-  a copy of the original items in a ```, ~~~ or indented fence, and a second Decision heading
-  with leading and trailing spaces or on the last line without a newline; and they show a
-  heading holding a semicolon is read as one section; the unchanged copies pass. The claim
-  is what these tests show; the check is a guard against drift, not a proof that no other
-  mismatch escapes it.'
+  declared only in detail, a qualified primitive name, a type, a variable, a class template
+  with a type parameter and one with a non-type parameter as a primitive, an object in place
+  of the primitives array, [""] as each list, an annotation defined only in a comment, a CUDA
+  definition disabled by #if 0 or misspelled, a changed accepted item behind an earlier decision
+  history section or behind a copy of the original items in a ```, ~~~ or indented fence,
+  and a second Decision heading with leading and trailing spaces or on the last line without
+  a newline; and they show a heading holding a semicolon is read as one section; the unchanged
+  copies pass. The claim is what these tests show; the check is a guard against drift, not
+  a proof that no other mismatch escapes it.'
 evidence:
 - EVD-EXEC-CPU-GCC-1
 - EVD-EXEC-CPU-CLANG-1

@@ -80,6 +80,7 @@ if(NOT _standalone)
           "nested_primitive|primitives.5. 'detail::CheckSpaces' is not a plain identifier"
           "type_primitive|primitive 'Buffer' is a type"
           "object_primitive|primitive 'BlockSize' is a type"
+          "type_template_primitive|primitive 'Box' is a type"
           "value_template_primitive|primitive 'Tile' is a type"
           "object_list|no primitives"
           "empty_space|memory_spaces.0. '' is not a plain identifier"
@@ -112,7 +113,7 @@ endif()
 # is refused for its own violation (check_upper_fixture.cmake).
 foreach(_kind IN ITEMS vendor_header toolkit_header nv_header quoted_header
                        comment_include range_comment block_comment_end
-                       string_literal
+                       string_literal raw_string digit_separator
                        runtime_call runtime_call_2d
                        profiler_call launch annotation grid_constant)
   add_test(NAME imce.foundation.prototypes.adr0012.upper_check_refuses_${_kind}

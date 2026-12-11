@@ -804,3 +804,5 @@
 {"commit": "8bdb4a4a550ac492ab18239e14bceac589802a97", "context": "CTX-BUILD", "event": "glue", "manifest_hash": "43b5da17f7082b94bd3bbc11ae3ce64f2fa2b218b67be8df03e6e2995c70d147", "time": "2026-12-11T04:32:09+00:00"}
 {"commit": "9f84b5d455d34039f3850295217701bb71a63b11", "context": null, "event": "evidence:fail", "note": "EVD-EXEC-REVIEW-3 review by codex", "time": "2026-12-11T04:48:01+00:00"}
 {"commit": "9f84b5d455d34039f3850295217701bb71a63b11", "context": null, "event": "evidence:fail", "note": "EVD-EXEC-REVIEW-4 review by codex", "time": "2026-12-11T04:48:05+00:00"}
+{"commit": "abba7c2cdbcb7f3ded16c5efe38b5bc127088583", "context": null, "event": "evidence:fail", "note": "EVD-EXEC-REVIEW-5 review by codex (recorded in a checkout of 8b14321, the commit it reviewed; this entry carries the event into this log)", "time": "2026-12-11T05:13:45+00:00"}
+{"commit": "abba7c2cdbcb7f3ded16c5efe38b5bc127088583", "context": null, "event": "evidence:fail", "note": "EVD-EXEC-REVIEW-6 review by codex", "time": "2026-12-11T05:13:56+00:00"}

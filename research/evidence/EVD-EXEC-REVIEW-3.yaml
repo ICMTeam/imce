@@ -3,36 +3,35 @@ id: EVD-EXEC-REVIEW-3
 type: review
 by: codex
 verdict: fail
-commit: d8432d5decc5979ccea20e061bc4c9734a26d10a
+commit: 9f84b5d455d34039f3850295217701bb71a63b11
 command: 'imce-os review CTX-EXEC-MODEL: incremental review of 569d2fe at d8432d5
   on ctx/ctx-exec-model'
-recorded_at: '2026-12-11T05:08:22+00:00'
+recorded_at: '2026-12-11T04:48:01+00:00'
 sources:
 - path: research/evidence/files/CTX-EXEC-MODEL/review-d8432d5.md
   sha256: e00833ad548013b57281177d7054295bc850060fddc88e72a0842720ad5592b1
 tested_inputs:
-  foundation: 6ed43a6f93fd72108dfc68f73d57377ccfef99e587c5b985061f4f2acf887906
-  docs/decisions/0012-hybrid-execution.md: b59dc0f8c319f67ad41f872d38e0752b3c2abcf1eddc593b32cd29f425fe5caf
+  foundation: 4f769a989ea4f3cd5317206d943f620293e697ebcdbad36c9bf08f587d0b2784
+  docs/decisions/0012-hybrid-execution.md: 62a5838bb104400dc5cfb1d5d3bc07ac96f85812a335ee36f92b45f8cb2d1c9e
   research/interfaces/execution.json: a49c9b415cc51476af6108ecf92519c640cbcc9723d27ba6af56c5084d6d10c2
-  foundation/prototypes/adr0012: 21c81910ffbe364891e10bf0e7b1f37ad546d0216f17057f8136af169dd31c5c
+  foundation/prototypes/adr0012: 46a0c04333eeadab2c521ba3c2c8f7fff7a7dad94412b7fab8f025641e2c8364
   docs/OS.md: 1b0e66fc84bf78766d43bdf9514e6beade13cec54a6e1784f4135f7598b5d57c
 tested_plain:
-  foundation: 6ed43a6f93fd72108dfc68f73d57377ccfef99e587c5b985061f4f2acf887906
-  docs/decisions/0012-hybrid-execution.md: b59dc0f8c319f67ad41f872d38e0752b3c2abcf1eddc593b32cd29f425fe5caf
+  foundation: 4f769a989ea4f3cd5317206d943f620293e697ebcdbad36c9bf08f587d0b2784
+  docs/decisions/0012-hybrid-execution.md: 62a5838bb104400dc5cfb1d5d3bc07ac96f85812a335ee36f92b45f8cb2d1c9e
   research/interfaces/execution.json: a49c9b415cc51476af6108ecf92519c640cbcc9723d27ba6af56c5084d6d10c2
-  foundation/prototypes/adr0012: 21c81910ffbe364891e10bf0e7b1f37ad546d0216f17057f8136af169dd31c5c
+  foundation/prototypes/adr0012: 46a0c04333eeadab2c521ba3c2c8f7fff7a7dad94412b7fab8f025641e2c8364
   docs/OS.md: 1b0e66fc84bf78766d43bdf9514e6beade13cec54a6e1784f4135f7598b5d57c
 supports:
 - CLM-EXEC-PROTOTYPE
 - CLM-EXEC-ADR
 - CLM-EXEC-INTERFACE
 claim_specs:
-  CLM-EXEC-PROTOTYPE: 641cdbbbcc57e6aab113b20039a6dcaa29de1c4d32615a0566d93b72183ac4d8
-  CLM-EXEC-ADR: acba5a3677f7d2ee8f8b964d74c9dd275056229660edc034332b27e0077cd16f
-  CLM-EXEC-INTERFACE: ac8f938f7ecd02e473349997bad6dd58a8c618923391ff18f00217659684a67e
+  CLM-EXEC-PROTOTYPE: 0558bc05ea0ed731fb5ad3d8b0ebacafdc20c88277fdbf597586e296c7bdafaf
+  CLM-EXEC-ADR: da77c0a6f6bafa0e14181aa65dccbb303a6f3e5be1de36b44a66016d9430d910
+  CLM-EXEC-INTERFACE: dc4cef8abfe9ee24aea02ac450b60dd4908faf7508b107b4cdec822e1c2f99e4
 context_inputs:
   CTX-BUILD: 43b5da17f7082b94bd3bbc11ae3ce64f2fa2b218b67be8df03e6e2995c70d147
 subject: 4e895f096b2098e2a1334aa753e90d1aef4a41f13a1aee58d2d13f03ab7c1854
-note: Recorded in a checkout of d8432d5, so the tested inputs and claim specifications
-  are the ones the review judged. It replaces the version committed in 8b14321,
-  which pinned the same report with the inputs of 9f84b5d (review 5).
+note: Returned six items at d8432d5; recorded at 9f84b5d, whose tested inputs carry
+  the fixes (reviewed again as EVD-EXEC-REVIEW-4).
