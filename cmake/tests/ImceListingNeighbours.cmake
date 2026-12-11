@@ -2,14 +2,20 @@
 # Runs one ImceUnsafeNameTree case beside files that only share its name and
 # checks, independently of the fixture's own cleanup, that the case removed
 # what it made and nothing else. Everything lives in a fresh private
-# directory (mktemp -d under PARENT), so no existing file is touched.
+# directory (mktemp -d under PARENT; under /tmp for not_git, whose tree
+# must lie outside every Git work tree), so no existing file is touched.
 #   FIXTURE, CHECK, CASE, EXPECT, REGEX: as for ImceUnsafeNameTree
 #   PARENT: where the private directory is made
 #   OWN: suffixes of DIR the case itself creates (for example "-link")
 # Neighbours: DIR + each of "-git.sh", "-link", "-docs-link", " " and "["
 # that the case does not own. Each must keep its contents; DIR and every
 # owned path must be gone (a dangling link counts as present).
-execute_process(COMMAND mktemp -d "${PARENT}/neighbours.XXXXXX"
+cmake_minimum_required(VERSION 3.25)
+
+if(CASE STREQUAL "not_git")
+  set(PARENT "/tmp")
+endif()
+execute_process(COMMAND mktemp -d "${PARENT}/imce-neighbours.XXXXXX"
                 RESULT_VARIABLE _rc OUTPUT_VARIABLE _private
                 OUTPUT_STRIP_TRAILING_WHITESPACE)
 if(NOT _rc EQUAL 0 OR NOT IS_DIRECTORY "${_private}")
@@ -17,6 +23,7 @@ if(NOT _rc EQUAL 0 OR NOT IS_DIRECTORY "${_private}")
 endif()
 set(DIR "${_private}/tree")
 set(_content "a developer's file\n")
+string(SHA256 _content_sha "${_content}")
 set(_neighbours "")
 foreach(_suffix IN ITEMS "-git.sh" "-link" "-docs-link" " ")
   if(NOT _suffix IN_LIST OWN)
@@ -39,8 +46,8 @@ foreach(_path IN LISTS _neighbours ITEMS "${_bracket}")
   if(IS_SYMLINK "${_path}" OR NOT EXISTS "${_path}")
     string(APPEND _problems "\n  removed or replaced: ${_path}")
   else()
-    file(READ "${_path}" _now)
-    if(NOT _now STREQUAL _content)
+    file(SHA256 "${_path}" _now)  # the bytes: a CRLF counts
+    if(NOT _now STREQUAL _content_sha)
       string(APPEND _problems "\n  rewritten: ${_path}")
     endif()
   endif()

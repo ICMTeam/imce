@@ -134,15 +134,21 @@ elseif(CASE STREQUAL "bracket_root")
   _fresh("${DIR}[")
   set(_bracket "${DIR}[")
 elseif(CASE STREQUAL "not_git")
-  # A fresh directory under /tmp, outside the build tree (which is inside
-  # the repository's work tree); Git must report that it is in no
-  # repository at all, or setup fails.
-  execute_process(COMMAND ${_clean} mktemp -d /tmp/imce-not-git.XXXXXX
-                  RESULT_VARIABLE _rc OUTPUT_VARIABLE DIR
-                  OUTPUT_STRIP_TRAILING_WHITESPACE)
-  if(NOT _rc EQUAL 0 OR NOT DIR MATCHES "^/tmp/imce-not-git\\.[A-Za-z0-9]+$"
-     OR NOT IS_DIRECTORY "${DIR}")
-    message(FATAL_ERROR "ImceUnsafeNameTree: mktemp -d under /tmp failed")
+  # A directory under /tmp, outside the build tree (which is inside the
+  # repository's work tree): DIR itself when the caller gives a path under
+  # /tmp (ImceListingNeighbours does, to check it afterwards), else a fresh
+  # mktemp directory. Git must report that it is in no repository at all,
+  # or setup fails.
+  if(DIR MATCHES "^/tmp/")
+    file(MAKE_DIRECTORY "${DIR}")
+  else()
+    execute_process(COMMAND ${_clean} mktemp -d /tmp/imce-not-git.XXXXXX
+                    RESULT_VARIABLE _rc OUTPUT_VARIABLE DIR
+                    OUTPUT_STRIP_TRAILING_WHITESPACE)
+    if(NOT _rc EQUAL 0 OR NOT DIR MATCHES "^/tmp/imce-not-git\\.[A-Za-z0-9]+$"
+       OR NOT IS_DIRECTORY "${DIR}")
+      message(FATAL_ERROR "ImceUnsafeNameTree: mktemp -d under /tmp failed")
+    endif()
   endif()
   execute_process(COMMAND ${_clean} "${GIT_EXECUTABLE}" -C "${DIR}" rev-parse
                   --show-toplevel RESULT_VARIABLE _rc OUTPUT_QUIET
