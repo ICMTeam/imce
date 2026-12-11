@@ -169,18 +169,29 @@ def _linked(root: Path, rel: str) -> bool:
 
 
 def covers(root: Path, parent: str, rel: str) -> bool:
-    """Whether the directory hash of ``parent`` lists ``rel``, which lies
-    below it. At the top of a Git checkout it lists the files Git lists (not
-    ignored ones); elsewhere every file but cache directories and root build
-    output. A path that does not exist is bound by its absence."""
+    """Whether the directory hash of ``parent`` binds ``rel``, which lies
+    below it, as ``rel``'s own hash would. At the top of a Git checkout it
+    lists the files Git lists, so an ignored path is not bound, present or
+    absent; elsewhere every file but cache directories and root build
+    output. A directory ``rel`` holding a link is not bound: its own hash
+    may follow the link where the parent's records only its text."""
     base = root.resolve()
-    if parent == rel or not ((base / rel).exists() or (base / rel).is_symlink()):
+    if parent == rel:
         return True
-    if _is_checkout_root(base):
-        return any(is_under(item, rel) for item in _checkout_entries(base, parent))
     parts = rel.split("/")
-    return not (parts[0] == ".git" or SKIP_PARTS & set(parts)
-                or (len(parts) > 1 and parts[0] in SKIP_ROOTS))
+    if parts[0] == ".git" or SKIP_PARTS & set(parts[:-1]) \
+            or (len(parts) > 1 and parts[0] in SKIP_ROOTS):
+        return False
+    path = base / rel
+    if path.is_dir() and not path.is_symlink() and any(p.is_symlink() for p in _walk(path)):
+        return False
+    if not _is_checkout_root(base):
+        return True
+    if path.exists() or path.is_symlink():
+        return any(is_under(item, rel) for item in _checkout_entries(base, parent))
+    # Absent: the listing proves it gone unless Git would ignore it.
+    return subprocess.run(["git", "-C", str(base), "check-ignore", "-q", "--no-index", "--", rel],
+                          stdin=subprocess.DEVNULL, capture_output=True).returncode != 0
 
 
 def _file_digest(root: Path, path: Path, raw: bool = False) -> str:
@@ -658,7 +669,7 @@ def review_verdict(state: State, evd: dict[str, Any]) -> str | None:
 
 def _report_verdict(text: str) -> str | None:
     """``accept`` or ``return`` when the report's one VERDICT line is last."""
-    lines = [l.strip() for l in text.splitlines() if l.strip()]
+    lines = [l.strip() for l in text.split("\n") if l.strip()]  # newlines only
     verdicts = [l for l in lines if VERDICT_LINE.match(l)]
     if len(verdicts) != 1 or lines[-1] != verdicts[0]:
         return None

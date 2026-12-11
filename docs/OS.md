@@ -130,8 +130,10 @@ paths in normal form. A claim input is not a link and lies behind none (a
 link into bookkeeping or skipped content would bind only its text), is not
 bookkeeping (another claim is a dependency, `depends_on`, bound by its
 seal), and must be hashed by the result that covers it: a directory hash
-skips what Git ignores and other nodes' nested outputs. A pass resolves a
-failure only if it hashed every path the failure tested. `validate`, `evidence add` and `claim seal` refuse
+skips what Git ignores and other nodes' nested outputs, and a declared
+directory holding a link is tested itself. A pass resolves a failure only
+if it hashed every path the failure tested; an ignored path stays
+unresolved after it is deleted until a pass tests it by name. `validate`, `evidence add` and `claim seal` refuse
 a bad input. A
 blocked node's work is kept on a `blocked/<CTX>` branch, which reserves
 no lane. A shallow clone is refused like a sparse checkout (history scans

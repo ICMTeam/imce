@@ -166,11 +166,19 @@ def claim_spec(state: State, claim_id: str) -> str:
     return canonical_hash({"context": claim.get("context"), "statement": claim.get("statement"),
                            "acceptance": claim.get("acceptance"), "acceptance_text": text,
                            "references": reference_hashes(state, ctx),
-                           # As written; anything but a list of strings kept as is.
-                           "inputs": sorted(inputs) if isinstance(inputs, list) and all(
-                               isinstance(p, str) for p in inputs) else inputs,
+                           "inputs": _as_written(inputs),
                            "depends_on": {d: (state.claims.get(d) or {}).get("input_hashes")
                                           for d in sorted(claim.get("depends_on", []) or [])}})
+
+
+def _as_written(inputs: Any) -> Any:
+    """Claim inputs for the specification: a list of strings sorted,
+    anything else with its YAML types (so 7 and "7", or a date and its
+    text, differ)."""
+    if isinstance(inputs, list) and all(isinstance(p, str) for p in inputs):
+        return sorted(inputs)
+    items = inputs if isinstance(inputs, list) else [inputs]
+    return [[type(p).__name__, repr(p)] for p in items]
 
 
 def review_subject(state: State, ctx_id: str) -> str:

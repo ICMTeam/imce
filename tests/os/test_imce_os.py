@@ -8,6 +8,7 @@ Expected digests are computed with hashlib, independently of the tool.
 from __future__ import annotations
 
 import contextlib
+import datetime as dt
 import hashlib
 import io
 import json
@@ -2281,6 +2282,10 @@ class RoundThirtyNineTests(FixtureCase):
         seven = ops.claim_spec(state, "CLM-CORE")
         state.claims["CLM-CORE"]["inputs"] = ["7"]
         self.assertNotEqual(ops.claim_spec(state, "CLM-CORE"), seven)
+        state.claims["CLM-CORE"]["inputs"] = [dt.date(2026, 12, 11)]
+        day = ops.claim_spec(state, "CLM-CORE")
+        state.claims["CLM-CORE"]["inputs"] = ["2026-12-11"]
+        self.assertNotEqual(ops.claim_spec(state, "CLM-CORE"), day)
 
     def test_a_prerequisite_with_a_changed_source_is_unsound(self) -> None:
         self.fx.deliver("CTX-CORE", "core", "double", "claude", "codex")
@@ -2364,6 +2369,28 @@ class RoundThirtyNineTests(FixtureCase):
                          source, ["core"], ["CLM-CORE"])
         self.assertEqual(ops.unresolved_failures(self.fx.state(), "CLM-CORE"),
                          ["EVD-CORE-FAIL-ARCHIVE"])
+        # Deleting the ignored file afterwards does not resolve its failure.
+        (self.fx.root / "core/archive.tar").unlink()
+        self.assertEqual(ops.unresolved_failures(self.fx.state(), "CLM-CORE"),
+                         ["EVD-CORE-FAIL-ARCHIVE"])
+
+    def test_a_seal_refuses_a_declared_directory_holding_a_link(self) -> None:
+        # The parent hash records the link's text; the declared directory's
+        # own hash follows it, so the parent's result does not bind it.
+        self.fx.deliver("CTX-CORE", "core", "double", "claude", "codex")
+        write(self.fx.root, "time/target.cc", "int x;\n")
+        (self.fx.root / "core/src").mkdir()
+        (self.fx.root / "core/src/layer.cc").symlink_to("../../time/target.cc")
+        path = self.fx.root / "research/claims/CLM-CORE.yaml"
+        data = yaml.safe_load(path.read_text())
+        data.update(inputs=["core/src"], evidence=["EVD-CORE-TEST-9"])
+        path.write_text(yaml.safe_dump(data))
+        self.assertFalse(ops.binds(self.fx.state(), "CTX-CORE", "core", "core/src"))
+        ops.add_evidence(self.fx.state(), "EVD-CORE-TEST-9", "test", "ci", "pass", "ctest",
+                         ["research/evidence/files/CTX-CORE/tests-1.json"], ["core"],
+                         ["CLM-CORE"])
+        with self.assertRaisesRegex(StateError, "without core/src"):
+            ops.seal_claim(self.fx.state(), "CLM-CORE")
 
     def test_a_directory_hash_does_not_bind_another_nodes_output(self) -> None:
         state = self.fx.state()
