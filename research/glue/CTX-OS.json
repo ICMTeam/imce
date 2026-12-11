@@ -3,13 +3,13 @@
     "CLM-OS-CI": {
       "acceptance": "A3",
       "input_hashes": {
-        ".claude/skills/imce-dev": "40bd56c08db6ae66ebc4b678581e35b6fd6ec3a325429c67f81f14a73b5a5f4c",
+        ".claude/skills/imce-dev": "5813fb7435426007f388bd67e10afe173199076e187e97f84f066537cefb70f0",
         ".github/workflows/ci.yml": "70504b2515b3f73064b0d2a6a26864318ce5f4a132870ba5ba1901f15c8b0cee",
         "AGENTS.md": "f4527fd87cff6965625b237daac46fdd19d030e0d7a3373c6fd0030f3ea30297",
         "CLAUDE.md": "48070ce4dc18c6fc297a6b586ee11916d0668f848568f9f351590043d7ff9c19",
         "README.md": "1dcbee28b886fbbafcdd64a64fb99d2fe7c4aaf9c742490b232f1e6cf6367ff5",
-        "claim": "3ca91bbd02ccaae74929b046186ac1a5c69ef3091fe8cb9e11cffc086fcb0904",
-        "docs/OS.md": "437ee034ac47c36609ae3e6310d58e874abfd2904703074a92eb8f128c09cde4",
+        "claim": "269f23b8f2d4ae5145c78ff6d6cb907c60843ec7d45f6755b636863bba63a596",
+        "docs/OS.md": "1b0e66fc84bf78766d43bdf9514e6beade13cec54a6e1784f4135f7598b5d57c",
         "docs/PLAN.md": "30ad46bdd0fe2dd539044c9924e37868df447f6509776ab85346963a74fcf01c",
         "docs/architecture/README.md": "59bd579a2deb195e550f8007dcf1f2fcdaf50cc0bc506509b2184458226b2dc4",
         "docs/architecture/modules.csv": "e3d3c0cf13e8fb332005aee01c48607ea3f69a9441dcd6bb7ee5602eba2b3f90",
@@ -20,10 +20,10 @@
         "research/history": "37a952c03854e2da28de711095ca359ef41ad27f1b04dd6e83745b553385b43f",
         "research/overlaps": "1f0f3cc425d3225277fa82a5b28c91f4bac740c5f03a0e6b7c9852a3d7068939",
         "research/project.yaml": "0e0c2f0b00ec656184fe4507f5857c65fc51af074cb6312488e3313e35b802f5",
-        "tests/os": "79fecf459f8d21b4981904655ad806dedfcfc01fd5813a319296c8f9b8716aef",
+        "tests/os": "6a0c7cc16d90c261ab779e764f4af2c120c3401bb9502dd0500ece609f5f6e0b",
         "tools/autodev.sh": "2257a0f39f2a3b01d9c306eb6c733bcd3aafcf2032b2e8f7f5ca9e44be2efedf",
         "tools/imce-os": "db3ddf9fdca51d8a615611da9d1b0dd3a3366524ebbf758bfd54fb23a7e041df",
-        "tools/imce_os": "1713350426074657c1314655ab0df86dc89699f653fc4a2f306bec7363946378"
+        "tools/imce_os": "d1183ab7b0d46b1720e33488dbc950cfebd2e3fae7f079d8f50475b1e32f05b2"
       },
       "statement": "The CI workflow runs validation, the OS tests, overlap checks and the stale-claim report on pushes to main and ctx/* branches and on pull requests.",
       "status": "verified"
@@ -31,13 +31,13 @@
     "CLM-OS-REFUSALS": {
       "acceptance": "A2",
       "input_hashes": {
-        ".claude/skills/imce-dev": "40bd56c08db6ae66ebc4b678581e35b6fd6ec3a325429c67f81f14a73b5a5f4c",
+        ".claude/skills/imce-dev": "5813fb7435426007f388bd67e10afe173199076e187e97f84f066537cefb70f0",
         ".github/workflows/ci.yml": "70504b2515b3f73064b0d2a6a26864318ce5f4a132870ba5ba1901f15c8b0cee",
         "AGENTS.md": "f4527fd87cff6965625b237daac46fdd19d030e0d7a3373c6fd0030f3ea30297",
         "CLAUDE.md": "48070ce4dc18c6fc297a6b586ee11916d0668f848568f9f351590043d7ff9c19",
         "README.md": "1dcbee28b886fbbafcdd64a64fb99d2fe7c4aaf9c742490b232f1e6cf6367ff5",
-        "claim": "7dd6d524ec335dbb709487f4394c0d7ff19cd783d8add7ffb1a315214217c100",
-        "docs/OS.md": "437ee034ac47c36609ae3e6310d58e874abfd2904703074a92eb8f128c09cde4",
+        "claim": "b31cccfd9dfba4787f78bd1ba2688bccb7f930621107d8e6e2d097c2ca7a4f55",
+        "docs/OS.md": "1b0e66fc84bf78766d43bdf9514e6beade13cec54a6e1784f4135f7598b5d57c",
         "docs/PLAN.md": "30ad46bdd0fe2dd539044c9924e37868df447f6509776ab85346963a74fcf01c",
         "docs/architecture/README.md": "59bd579a2deb195e550f8007dcf1f2fcdaf50cc0bc506509b2184458226b2dc4",
         "docs/architecture/modules.csv": "e3d3c0cf13e8fb332005aee01c48607ea3f69a9441dcd6bb7ee5602eba2b3f90",
@@ -48,24 +48,24 @@
         "research/history": "37a952c03854e2da28de711095ca359ef41ad27f1b04dd6e83745b553385b43f",
         "research/overlaps": "1f0f3cc425d3225277fa82a5b28c91f4bac740c5f03a0e6b7c9852a3d7068939",
         "research/project.yaml": "0e0c2f0b00ec656184fe4507f5857c65fc51af074cb6312488e3313e35b802f5",
-        "tests/os": "79fecf459f8d21b4981904655ad806dedfcfc01fd5813a319296c8f9b8716aef",
+        "tests/os": "6a0c7cc16d90c261ab779e764f4af2c120c3401bb9502dd0500ece609f5f6e0b",
         "tools/autodev.sh": "2257a0f39f2a3b01d9c306eb6c733bcd3aafcf2032b2e8f7f5ca9e44be2efedf",
         "tools/imce-os": "db3ddf9fdca51d8a615611da9d1b0dd3a3366524ebbf758bfd54fb23a7e041df",
-        "tools/imce_os": "1713350426074657c1314655ab0df86dc89699f653fc4a2f306bec7363946378"
+        "tools/imce_os": "d1183ab7b0d46b1720e33488dbc950cfebd2e3fae7f079d8f50475b1e32f05b2"
       },
-      "statement": "The OS tests pass and refuse invalid state, sparse checkouts, non-independent, outdated or unattached reviews, evidence bound to another specification (reference sections included) or to unsound prerequisites or claim dependencies, results without claims, reused review reports or reports naming no single subject, failures not resolved by a current pass in their own configuration, extensions without a fresh cited integration result, gates whose latest whole-tree result on the current whole tree (every file Git lists in the checkout (a repository with submodules is refused), except receipts, glue manifests, run log and status page, the same in every worktree, one fixed input set taken before the run) did not pass, incompatible, undefined or loosely typed overlaps, stale claims, re-sealing after a change, changes after gluing (executable bits, links and nested build or fixture directories included), unordered or containing outputs, same-node claim dependencies, incomplete covers, failing earlier gates and oversized briefs.",
+      "statement": "The OS tests pass, and for each of the following they include a case in which the tool refuses it: invalid state, sparse checkouts, non-independent, outdated or unattached reviews, evidence bound to another specification (reference sections included) or to unsound prerequisites or claim dependencies, results without claims, reused review reports or reports naming no single subject, failures not resolved by a current pass in their own configuration, extensions without a fresh cited integration result, gates whose latest whole-tree result on the current whole tree (every file Git lists in the checkout (a repository with submodules is refused), except receipts, glue manifests, run log and status page, the same in every worktree, one fixed input set taken before the run) did not pass, incompatible, undefined or loosely typed overlaps, stale claims, re-sealing after a change, changes after gluing (executable bits, links and nested build or fixture directories included), unordered or containing outputs, same-node claim dependencies, incomplete covers, failing earlier gates and oversized briefs. The claim is what these tests show; it is not a proof that no other state escapes the checks.",
       "status": "verified"
     },
     "CLM-OS-VALID": {
       "acceptance": "A1",
       "input_hashes": {
-        ".claude/skills/imce-dev": "40bd56c08db6ae66ebc4b678581e35b6fd6ec3a325429c67f81f14a73b5a5f4c",
+        ".claude/skills/imce-dev": "5813fb7435426007f388bd67e10afe173199076e187e97f84f066537cefb70f0",
         ".github/workflows/ci.yml": "70504b2515b3f73064b0d2a6a26864318ce5f4a132870ba5ba1901f15c8b0cee",
         "AGENTS.md": "f4527fd87cff6965625b237daac46fdd19d030e0d7a3373c6fd0030f3ea30297",
         "CLAUDE.md": "48070ce4dc18c6fc297a6b586ee11916d0668f848568f9f351590043d7ff9c19",
         "README.md": "1dcbee28b886fbbafcdd64a64fb99d2fe7c4aaf9c742490b232f1e6cf6367ff5",
-        "claim": "b96118ce17249e2cafe631a1f116aecb5490fe22cd78541e91afc4c7e26b10ed",
-        "docs/OS.md": "437ee034ac47c36609ae3e6310d58e874abfd2904703074a92eb8f128c09cde4",
+        "claim": "4ffe2d40f8553fb82777cdf11962a225dc844f2b130f7e5d60b8768aae55f526",
+        "docs/OS.md": "1b0e66fc84bf78766d43bdf9514e6beade13cec54a6e1784f4135f7598b5d57c",
         "docs/PLAN.md": "30ad46bdd0fe2dd539044c9924e37868df447f6509776ab85346963a74fcf01c",
         "docs/architecture/README.md": "59bd579a2deb195e550f8007dcf1f2fcdaf50cc0bc506509b2184458226b2dc4",
         "docs/architecture/modules.csv": "e3d3c0cf13e8fb332005aee01c48607ea3f69a9441dcd6bb7ee5602eba2b3f90",
@@ -76,23 +76,23 @@
         "research/history": "37a952c03854e2da28de711095ca359ef41ad27f1b04dd6e83745b553385b43f",
         "research/overlaps": "1f0f3cc425d3225277fa82a5b28c91f4bac740c5f03a0e6b7c9852a3d7068939",
         "research/project.yaml": "0e0c2f0b00ec656184fe4507f5857c65fc51af074cb6312488e3313e35b802f5",
-        "tests/os": "79fecf459f8d21b4981904655ad806dedfcfc01fd5813a319296c8f9b8716aef",
+        "tests/os": "6a0c7cc16d90c261ab779e764f4af2c120c3401bb9502dd0500ece609f5f6e0b",
         "tools/autodev.sh": "2257a0f39f2a3b01d9c306eb6c733bcd3aafcf2032b2e8f7f5ca9e44be2efedf",
         "tools/imce-os": "db3ddf9fdca51d8a615611da9d1b0dd3a3366524ebbf758bfd54fb23a7e041df",
-        "tools/imce_os": "1713350426074657c1314655ab0df86dc89699f653fc4a2f306bec7363946378"
+        "tools/imce_os": "d1183ab7b0d46b1720e33488dbc950cfebd2e3fae7f079d8f50475b1e32f05b2"
       },
       "statement": "The repository research state validates, and every baseline module in modules.csv is built by some context.",
       "status": "verified"
     }
   },
-  "commit": "7e0d798c5c9d47d7636477ff75270205219ea045",
+  "commit": "3dbea031714b66732bfc1548836a481fca26ab49",
   "context": "CTX-OS",
   "context_hash": "57c4ab7665f3993b71e9fc764b826cfc2c53f4385382e219202cea147569301d",
   "evidence": {
-    "EVD-OS-CI-5": {
+    "EVD-OS-CI-7": {
       "by": "ci",
       "sources": [
-        "d43517c6fd2c784336e72aaf6f66e0e794a99296de08722d5a9a56806fc3e9df"
+        "a27c25293bd0ba74943a7fc35e7fdbdcb791911468a33a24926fee8e83aea832"
       ],
       "tested_inputs": {
         ".github/workflows/ci.yml": "70504b2515b3f73064b0d2a6a26864318ce5f4a132870ba5ba1901f15c8b0cee"
@@ -100,18 +100,18 @@
       "type": "test",
       "verdict": "pass"
     },
-    "EVD-OS-REVIEW-46": {
+    "EVD-OS-REVIEW-56": {
       "by": "codex",
       "sources": [
-        "e4c1185707b2ad233bfd284732086c21b4e165db35d4d65bc110aa675602c7b2"
+        "0d00a6011be6d79fd642344424b32701ffd8dc9cfdb49559f821b717b6114656"
       ],
       "tested_inputs": {
-        ".claude/skills/imce-dev": "40bd56c08db6ae66ebc4b678581e35b6fd6ec3a325429c67f81f14a73b5a5f4c",
+        ".claude/skills/imce-dev": "5813fb7435426007f388bd67e10afe173199076e187e97f84f066537cefb70f0",
         ".github/workflows/ci.yml": "70504b2515b3f73064b0d2a6a26864318ce5f4a132870ba5ba1901f15c8b0cee",
         "AGENTS.md": "f4527fd87cff6965625b237daac46fdd19d030e0d7a3373c6fd0030f3ea30297",
         "CLAUDE.md": "48070ce4dc18c6fc297a6b586ee11916d0668f848568f9f351590043d7ff9c19",
         "README.md": "1dcbee28b886fbbafcdd64a64fb99d2fe7c4aaf9c742490b232f1e6cf6367ff5",
-        "docs/OS.md": "437ee034ac47c36609ae3e6310d58e874abfd2904703074a92eb8f128c09cde4",
+        "docs/OS.md": "1b0e66fc84bf78766d43bdf9514e6beade13cec54a6e1784f4135f7598b5d57c",
         "docs/PLAN.md": "30ad46bdd0fe2dd539044c9924e37868df447f6509776ab85346963a74fcf01c",
         "docs/architecture/README.md": "59bd579a2deb195e550f8007dcf1f2fcdaf50cc0bc506509b2184458226b2dc4",
         "docs/architecture/modules.csv": "e3d3c0cf13e8fb332005aee01c48607ea3f69a9441dcd6bb7ee5602eba2b3f90",
@@ -122,31 +122,31 @@
         "research/history": "37a952c03854e2da28de711095ca359ef41ad27f1b04dd6e83745b553385b43f",
         "research/overlaps": "1f0f3cc425d3225277fa82a5b28c91f4bac740c5f03a0e6b7c9852a3d7068939",
         "research/project.yaml": "0e0c2f0b00ec656184fe4507f5857c65fc51af074cb6312488e3313e35b802f5",
-        "tests/os": "79fecf459f8d21b4981904655ad806dedfcfc01fd5813a319296c8f9b8716aef",
+        "tests/os": "6a0c7cc16d90c261ab779e764f4af2c120c3401bb9502dd0500ece609f5f6e0b",
         "tools/autodev.sh": "2257a0f39f2a3b01d9c306eb6c733bcd3aafcf2032b2e8f7f5ca9e44be2efedf",
         "tools/imce-os": "db3ddf9fdca51d8a615611da9d1b0dd3a3366524ebbf758bfd54fb23a7e041df",
-        "tools/imce_os": "1713350426074657c1314655ab0df86dc89699f653fc4a2f306bec7363946378"
+        "tools/imce_os": "d1183ab7b0d46b1720e33488dbc950cfebd2e3fae7f079d8f50475b1e32f05b2"
       },
       "type": "review",
       "verdict": "pass"
     },
-    "EVD-OS-TESTS-50": {
+    "EVD-OS-TESTS-62": {
       "by": "claude",
       "sources": [
-        "404fc0682f9fc340fdb18b9c4482242959f5a133c0a66997f5aed98a44f42d6b"
+        "f114bfc980319cf5a7c6626705fce5c79a79bc34ed4a9a7d63d61c67cbfb8946"
       ],
       "tested_inputs": {
-        ".claude/skills/imce-dev": "40bd56c08db6ae66ebc4b678581e35b6fd6ec3a325429c67f81f14a73b5a5f4c",
-        "tests/os": "79fecf459f8d21b4981904655ad806dedfcfc01fd5813a319296c8f9b8716aef",
-        "tools/imce_os": "1713350426074657c1314655ab0df86dc89699f653fc4a2f306bec7363946378"
+        ".claude/skills/imce-dev": "5813fb7435426007f388bd67e10afe173199076e187e97f84f066537cefb70f0",
+        "tests/os": "6a0c7cc16d90c261ab779e764f4af2c120c3401bb9502dd0500ece609f5f6e0b",
+        "tools/imce_os": "d1183ab7b0d46b1720e33488dbc950cfebd2e3fae7f079d8f50475b1e32f05b2"
       },
       "type": "test",
       "verdict": "pass"
     },
-    "EVD-OS-VALIDATE-47": {
+    "EVD-OS-VALIDATE-58": {
       "by": "claude",
       "sources": [
-        "8c7d5a18809874253e5c2d0b8a219d3bd9c78ec0f066cdd7a6a474d4be6763d6"
+        "b9e9c9bbc6f446c439f23ec3a4672fbacbfc215104367e959c25506a953c7ac3"
       ],
       "tested_inputs": {
         "docs/architecture/README.md": "59bd579a2deb195e550f8007dcf1f2fcdaf50cc0bc506509b2184458226b2dc4",
@@ -154,32 +154,32 @@
         "research/contexts": "4de3b436f310d37262f40b05b0a4001717c6a0ed632e7f1b298234fa5967f8df",
         "research/covers": "55e525c4286edba95475f65da4886721d5b2f64a12dd1c279de9e517cf49ac60",
         "research/overlaps": "1f0f3cc425d3225277fa82a5b28c91f4bac740c5f03a0e6b7c9852a3d7068939",
-        "tools/imce_os": "1713350426074657c1314655ab0df86dc89699f653fc4a2f306bec7363946378"
+        "tools/imce_os": "d1183ab7b0d46b1720e33488dbc950cfebd2e3fae7f079d8f50475b1e32f05b2"
       },
       "type": "test",
       "verdict": "pass"
     }
   },
   "gate": "M0",
-  "glued_at": "2026-12-10T07:33:00+00:00",
+  "glued_at": "2026-12-11T03:52:51+00:00",
   "implementer": "claude",
   "inputs": {},
-  "manifest_hash": "e2485efd72b21736ca6659b74dd2afda8460ed83de8354b6492538c0702e27d8",
+  "manifest_hash": "87f36fd3449622f954306fac948d98afa27d3692220e149d7fbfb82d747c58f1",
   "outputs": {
-    ".claude/skills/imce-dev": "40bd56c08db6ae66ebc4b678581e35b6fd6ec3a325429c67f81f14a73b5a5f4c",
+    ".claude/skills/imce-dev": "5813fb7435426007f388bd67e10afe173199076e187e97f84f066537cefb70f0",
     "AGENTS.md": "f4527fd87cff6965625b237daac46fdd19d030e0d7a3373c6fd0030f3ea30297",
     "CLAUDE.md": "48070ce4dc18c6fc297a6b586ee11916d0668f848568f9f351590043d7ff9c19",
     "README.md": "1dcbee28b886fbbafcdd64a64fb99d2fe7c4aaf9c742490b232f1e6cf6367ff5",
-    "docs/OS.md": "437ee034ac47c36609ae3e6310d58e874abfd2904703074a92eb8f128c09cde4",
+    "docs/OS.md": "1b0e66fc84bf78766d43bdf9514e6beade13cec54a6e1784f4135f7598b5d57c",
     "docs/PLAN.md": "30ad46bdd0fe2dd539044c9924e37868df447f6509776ab85346963a74fcf01c",
     "docs/decisions/README.md": "371406726ddba689cd85d5719d6039eea2e61d43a25b2a5aaa8219bc82a24307",
     "research/evidence/.gitattributes": "60966ee83fcc3fa00c30538f3e33069a7ae2ebc26b25d830b38f423dc84dfa63",
     "research/history": "37a952c03854e2da28de711095ca359ef41ad27f1b04dd6e83745b553385b43f",
     "research/project.yaml": "0e0c2f0b00ec656184fe4507f5857c65fc51af074cb6312488e3313e35b802f5",
-    "tests/os": "79fecf459f8d21b4981904655ad806dedfcfc01fd5813a319296c8f9b8716aef",
+    "tests/os": "6a0c7cc16d90c261ab779e764f4af2c120c3401bb9502dd0500ece609f5f6e0b",
     "tools/autodev.sh": "2257a0f39f2a3b01d9c306eb6c733bcd3aafcf2032b2e8f7f5ca9e44be2efedf",
     "tools/imce-os": "db3ddf9fdca51d8a615611da9d1b0dd3a3366524ebbf758bfd54fb23a7e041df",
-    "tools/imce_os": "1713350426074657c1314655ab0df86dc89699f653fc4a2f306bec7363946378"
+    "tools/imce_os": "d1183ab7b0d46b1720e33488dbc950cfebd2e3fae7f079d8f50475b1e32f05b2"
   },
   "overlaps": {}
 }
