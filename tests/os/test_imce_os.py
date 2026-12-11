@@ -2283,6 +2283,10 @@ class RoundThirtyNineTests(FixtureCase):
         state.claims["CLM-CORE"]["inputs"] = [7]
         seven = ops.claim_spec(state, "CLM-CORE")
         self.assertNotEqual(seven, scalar)
+        state.claims["CLM-CORE"]["inputs"] = {}
+        empty = ops.claim_spec(state, "CLM-CORE")
+        state.claims["CLM-CORE"]["inputs"] = ["dict", "{}"]
+        self.assertNotEqual(ops.claim_spec(state, "CLM-CORE"), empty)
         state.claims["CLM-CORE"]["inputs"] = ["7"]
         self.assertNotEqual(ops.claim_spec(state, "CLM-CORE"), seven)
         state.claims["CLM-CORE"]["inputs"] = [dt.date(2026, 12, 11)]
@@ -2357,6 +2361,18 @@ class RoundThirtyNineTests(FixtureCase):
         data["evidence"] = ["EVD-CORE-TEST-10"]
         path.write_text(yaml.safe_dump(data))
         ops.seal_claim(self.fx.state(), "CLM-CORE")
+
+    def test_a_seal_whose_result_did_not_name_an_input_is_stale(self) -> None:
+        # A seal made when a parent directory counted (an older tool) is
+        # reported stale, so its result is rerun.
+        self.fx.deliver("CTX-CORE", "core", "double", "claude", "codex")
+        self.assertEqual(ops.claim_staleness(self.fx.state(), "CLM-CORE"), [])
+        path = self.fx.root / "research/evidence/EVD-CORE-TEST-1.yaml"
+        data = yaml.safe_load(path.read_text())
+        data["tested_inputs"] = {"core/api.json": data["tested_inputs"]["core"]}
+        path.write_text(yaml.safe_dump(data))
+        self.assertIn("EVD-CORE-TEST-1 does not test core by name",
+                      ops.claim_staleness(self.fx.state(), "CLM-CORE"))
 
     def test_a_failure_is_resolved_only_by_a_pass_naming_its_paths(self) -> None:
         self.fx.deliver("CTX-CORE", "core", "double", "claude", "codex")

@@ -164,9 +164,10 @@ def _as_written(inputs: Any) -> Any:
     text, differ)."""
     if isinstance(inputs, list) and all(isinstance(p, str) for p in inputs):
         return sorted(inputs)
+    # Tagged, so no malformed value hashes like a valid list of paths.
     if not isinstance(inputs, list):
-        return [type(inputs).__name__, repr(inputs)]
-    return ["list", [[type(p).__name__, repr(p)] for p in inputs]]
+        return {"malformed": [type(inputs).__name__, repr(inputs)]}
+    return {"malformed": ["list", [[type(p).__name__, repr(p)] for p in inputs]]}
 
 
 def review_subject(state: State, ctx_id: str) -> str:
@@ -620,6 +621,11 @@ def claim_staleness(state: State, claim_id: str, _seen: frozenset[str] = frozens
         evd = state.evidence.get(evd_id, {})
         if evd.get("verdict") == "pass" and (evd.get("claim_specs") or {}).get(claim_id) != spec:
             changed.append(f"specification since {evd_id}")
+        if evd.get("verdict") == "pass":
+            # A seal made when a parent directory counted needs a rerun.
+            for rel in claim.get("inputs", []) or []:
+                if rel not in (evd.get("tested_inputs") or {}):
+                    changed.append(f"{evd_id} does not test {rel} by name")
     for dep in claim.get("depends_on", []) or []:
         if dep in _seen or dep == claim_id:
             changed.append(f"dependency cycle at {dep}")

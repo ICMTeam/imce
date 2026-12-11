@@ -92,8 +92,7 @@ it is about. A failing result is an unresolved counterexample until a
 later passing result of the same type, command and `--config` (for
 example `gcc-15`, `clang-21`, `cuda-sm86`), on the current claim
 specification, prerequisite manifests and tested content, and tested on
-at least every path the failure was (a directory covers what is below
-it), is recorded, and only while everything that pass read is unchanged
+at least every path the failure was, each by name, is recorded, and only while everything that pass read is unchanged
 (its raw content, other nodes' files below its paths included). A path
 that no longer exists is recorded as verified absent, so a result can
 prove an obsolete file is gone, and a claim citing it seals and stays
