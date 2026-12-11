@@ -114,7 +114,9 @@ function(_decision_parts adr)
         set(_state _after)
       endif()
     elseif(_state STREQUAL "_body")
-      if(_line MATCHES "^([0-9]+)\\. ")
+      # Items 1-3 end for good at the first item 4, as in the check; a
+      # later list that restarts at 1 is not part of them.
+      if(_line MATCHES "^([0-9]+)\\. " AND _item LESS 4)
         set(_item "${CMAKE_MATCH_1}")
         if(_item EQUAL 3 AND _item3_at STREQUAL "")
           string(LENGTH "${_body}" _item3_at)
