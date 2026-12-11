@@ -1,0 +1,23 @@
+kind: Evidence
+id: EVD-OS-CI-5
+type: test
+by: ci
+verdict: pass
+commit: db4181196c090bfead3ac1290a4a86cff2ac6e16
+command: GitHub Actions ci / research-state (push and pull_request)
+recorded_at: '2026-12-10T07:30:20+00:00'
+sources:
+- path: research/evidence/files/CTX-OS/ci-actions-5.json
+  sha256: d43517c6fd2c784336e72aaf6f66e0e794a99296de08722d5a9a56806fc3e9df
+tested_inputs:
+  .github/workflows/ci.yml: 70504b2515b3f73064b0d2a6a26864318ce5f4a132870ba5ba1901f15c8b0cee
+tested_plain:
+  .github/workflows/ci.yml: 70504b2515b3f73064b0d2a6a26864318ce5f4a132870ba5ba1901f15c8b0cee
+supports:
+- CLM-OS-CI
+claim_specs:
+  CLM-OS-CI: df50f2140ee8524f38e18ca27220a6890f96e4970dd7b31db72e3bfdab9bbf10
+context_inputs: {}
+subject: 0091f52ed408d67655b285b93f16782d02dd38526adc2efb279d9c89ad8b105c
+note: Runs 48496073003 (push) and 48496080398 (pull_request) at db41811 (binding
+  rule 6 updated for ADR 0012), both success.

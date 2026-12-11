@@ -1,0 +1,13 @@
+SUBJECT: 2c37cb79c52e7dd279314921c5f122bf81059bed24600cd4ae38109c644af618
+
+Reviewer: codex (codex exec --sandbox read-only, reasoning effort high, given AGENTS.md and the brief; it wrote none of the node). Local paths are shortened to <repo>.
+
+**BLOCKING — All four claims cite three stale passing reviews.** REVIEW-41, REVIEW-42 and REVIEW-44 bind an earlier CTX-OS manifest and different `cmake` content. All three also bind an earlier `CLM-BUILD-CHECKS` statement. Even after a fresh accepting review is added, retaining these citations prevents the claims from sealing. Remove the three citations from each claim, preserve the historical evidence records, and cite the fresh review before sealing. I verified in memory that removing those citations preserves the review subject above. [CHECKS:75](<repo>/research/claims/CLM-BUILD-CHECKS.yaml:75) · [LAYERS:121](<repo>/research/claims/CLM-BUILD-LAYERS.yaml:121) · [NOTICE:58](<repo>/research/claims/CLM-BUILD-NOTICE.yaml:58) · [PRESETS:65](<repo>/research/claims/CLM-BUILD-PRESETS.yaml:65)
+
+**Records verified.** `git diff 38fb0c9..68a61e4` changes only evidence, the run log and claim citations. The code pre-review therefore applies. All ten cited non-review results match their source SHA-256 values, both sets of 24 tested-path hashes, the current claim specifications and the CTX-OS manifest. All six earlier non-review failures have a later current pass with the same type, command and configuration covering every previously tested path.
+
+The four GCC 15 and Clang 21 debug/release runs each passed 145 tests. Both CMake 3.25.2 runs passed 78 layering tests. Both warning controls detected disabled `-Werror` through the expected fixture failure. All eight CI jobs configured, built and tested successfully, and CI-43 explicitly identifies the `.claude/settings.json` exception. All 11 vendored files match the pinned upstream Git blobs, and NOTICE gives the attribution. These results support A1–A4 in the recorded environment. [CI-43:71](<repo>/research/evidence/EVD-BUILD-CI-43.yaml:71) · [NOTICE:25](<repo>/NOTICE:25)
+
+**NON-BLOCKING.** REVIEW-58 preserves the subject and return verdict for `382872a` and documents its later recording at `fb9cd25`. The three incremental pre-review reports remain unpinned, which `context blockers` flags for resolution before glue. `tools/imce-os validate` passed. I modified no files. [REVIEW-58:75](<repo>/research/evidence/EVD-BUILD-REVIEW-58.yaml:75)
+
+VERDICT: return

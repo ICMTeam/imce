@@ -92,8 +92,7 @@ it is about. A failing result is an unresolved counterexample until a
 later passing result of the same type, command and `--config` (for
 example `gcc-15`, `clang-21`, `cuda-sm86`), on the current claim
 specification, prerequisite manifests and tested content, and tested on
-at least every path the failure was (a directory covers what is below
-it), is recorded, and only while everything that pass read is unchanged
+at least every path the failure was, each by name, is recorded, and only while everything that pass read is unchanged
 (its raw content, other nodes' files below its paths included). A path
 that no longer exists is recorded as verified absent, so a result can
 prove an obsolete file is gone, and a claim citing it seals and stays
@@ -107,10 +106,11 @@ in `research/lifecycle/<ID>.yaml`, written by `tools/imce-os context`
 A manifest is content byte for byte, so every comment, line ending and
 mode counts, and gluing changes none of it. Files the tool rewrites as
 work proceeds are bookkeeping, checked by `validate` on every command and
-not content a result tests: the lifecycle files, evidence records,
-glue manifests, the run log, `docs/STATUS.md`, and a claim file's
-`status`, `evidence`, `input_hashes` and seal fields. So neither citing a
-result nor recording it outdates it. A result cannot name bookkeeping
+not content a result tests: the lifecycle files, evidence records, claim
+files, glue manifests, the run log and `docs/STATUS.md`. A claim is bound
+by its own specification instead (every record pins it, and a seal pins
+its inputs), so neither citing a result, recording it, nor another node's
+new or reworded claim outdates a result. A result cannot name bookkeeping
 as tested, and glue and gates refuse while any file under
 `research/evidence/files/` is not pinned by a record (a run's output is
 unpinned only until it is recorded). The whole-tree digest includes the lifecycle files, claim
@@ -120,8 +120,19 @@ a covered build has content but its node is not glued and sound
 (`unreviewed_extensions`; a link counts as content even when its target
 is gone), so a blocked or returned extension cannot ride on its parent's
 gate, and `next` does not offer such a gate. `run begin` hashes raw bytes
-but skips bookkeeping, so saving a result file does not change it. A
-blocked node's work is kept on a `blocked/<CTX>` branch, which reserves
+but skips bookkeeping, so saving a result file does not change it; it
+also binds every claim's specification (its owner and its inputs as
+written included) and every node's prerequisites (IDs, glue manifests and
+health: every result file about their claims intact), so a result is
+recorded against them as they were when it ran. Tested paths and claim
+inputs are repository paths in normal form. A claim input is not a link,
+lies behind none and is not bookkeeping (another claim is a dependency,
+`depends_on`, bound by its seal); `validate`, `evidence add` and `claim
+seal` refuse a bad one. A result covers a claim input, and a pass resolves
+a failure, only for the paths it names with `--tested`: a directory's hash
+need not bind a path below it as that path's own hash does (Git-ignored
+files, other nodes' nested outputs, links, deletions), so coverage is
+never inferred. A blocked node's work is kept on a `blocked/<CTX>` branch, which reserves
 no lane. A shallow clone is refused like a sparse checkout (history scans
 need every commit; CI checks out with `fetch-depth: 0`), and so is a
 repository with submodules: a pin does not fix a submodule's working
@@ -266,8 +277,11 @@ seal and glue, appended by the tool.
    changes the tree.
 7. **Independent review.** A reviewer that did not implement the node
    reviews the committed diff against the acceptance items. Use
-   `codex exec --sandbox read-only` when available. Otherwise use a fresh
-   Claude subagent that receives only the brief and the diff. Record the
+   `tools/imce-os review` (Codex, read-only, with a watchdog) when Codex is
+   available; the review is incremental (the diff since the last reviewed
+   commit and the previous findings) and reports every blocking defect in
+   one pass (`.claude/skills/imce-dev/SKILL.md`, step 5). Otherwise use a
+   fresh Claude subagent that receives only the brief and the diff. Record the
    report as evidence of type `review` whose `--tested` covers every
    output. A `return` verdict sends the node back to step 5. Once the
    latest review accepts, set the claims `verified` and seal them.
@@ -326,8 +340,14 @@ These rules are compiled into every brief. Do not work around them.
    claims stale.
 6. **Layers.** `foundation` < `kernels` < `solvers` < `engine`. A layer
    includes and links only layers below it. Applications use only the
-   public `Solve` entry, the CLI and the job directory. CUDA and vendor
-   code live only in `foundation/` until ADR 0012 decides otherwise.
+   public `Solve` entry, the CLI and the job directory. Device code
+   follows ADR 0012: only `foundation/` may include vendor headers, call
+   vendor APIs, manage device resources or launch device execution; other
+   layers define device-callable code only through the portable
+   annotations and the `ParallelFor`/`ParallelReduce` interfaces that
+   `foundation` exports, and their translation units may then be compiled
+   by the device compiler; a CPU-only build compiles every layer without
+   any vendor toolkit and is required in CI.
 7. **Engine invariants.**
    - Only evidence from the realised solve establishes that a target is
      met (R8).

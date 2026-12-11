@@ -2,7 +2,7 @@
 # Fails when a C++ or CUDA file differs from what clang-format 21 produces
 # with the repository's .clang-format.
 #
-#   cmake -DCLANG_FORMAT=<clang-format-21> -DROOT=<repository>
+#   cmake -DCLANG_FORMAT=<clang-format-21> -DROOT=<repository>/.
 #         [-DFILES=<file;file>] -P ImceCheckFormat.cmake
 #
 # Without FILES it checks every file of the repository (see

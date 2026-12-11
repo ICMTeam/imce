@@ -1,0 +1,31 @@
+SUBJECT: 610733c4ba4827a42b2797685311c9b69a47d13641d0a357b181841326476e5c
+
+Reviewer: codex (codex exec --sandbox read-only, reasoning effort high; it wrote none of the node). Local paths are shortened to <repo> and <home>.
+
+The six examples from review 49 are fixed. Claim moves between begin and recording, prerequisite output edits and same-ID re-glues now change the digest. The reported link and malformed paths are refused. Indented and duplicate verdicts are rejected, and blank or truncated stdout cannot authorize publication. The broader guarantees still have counterexamples.
+
+**`CLM-OS-VALID` and `CLM-OS-CI` hold. `CLM-OS-REFUSALS` does not hold as stated.** Validation exited 0, and all 27 baseline modules have a context owner. `EVD-OS-TESTS-56` records 206 passing tests, including the five refusals required by A2. Both recorded CI runs passed the four A3 checks. All three cited records match their source hashes, tested-input hashes, claim specifications and prerequisite manifests.
+
+### BLOCKING
+
+1. **A claim can carry its old pass to a new owner after recording.** I recorded a pass in memory, then moved the claim to a context with identical acceptance text, references and prerequisites. Validation passed, `seal_claim` accepted the old result, and the claim reported fresh. The begin digest includes the owner, but the specification stored in the evidence omits it. Persist the owner in the evidence binding and check it when consuming the record. The owner-move test also moves the only claim out of a glued prerequisite, so the resulting health change masks removal of the owner binding. Test a move that leaves prerequisite health unchanged. [ops.py:228](<repo>/tools/imce_os/ops.py:228) · [ops.py:330](<repo>/tools/imce_os/ops.py:330) · [test_imce_os.py:2229](<repo>/tests/os/test_imce_os.py:2229)
+
+2. **A prerequisite with damaged evidence counts as sound.** In a glued checkout, I changed the bytes returned for the prerequisite’s cited test output in memory. `validate` identified the broken SHA-256 pin, but `context_health` returned `[]`. The downstream begin digest stayed equal, and `evidence add --dry-run` accepted a pass even while the source was damaged. Check the prerequisite’s cited source pins when computing health at both endpoints. Add a regression that restores the source between begin and recording. [ops.py:232](<repo>/tools/imce_os/ops.py:232) · [ops.py:771](<repo>/tools/imce_os/ops.py:771) · [model.py:984](<repo>/tools/imce_os/model.py:984)
+
+3. **Malformed prerequisites can become an empty prerequisite set without invalidating a run.** With `CTX-BUILD.inputs` set to the YAML scalar `CTX-OS`, `run begin --tested NOTICE` gave the same digest as `inputs: []`. After correcting the field to `[]`, the recorder accepted the earlier pass for `CLM-BUILD-NOTICE`. Reject malformed prerequisite lists with a context-specific `StateError` before computing the digest. Test the scalar-to-empty transition. [ops.py:180](<repo>/tools/imce_os/ops.py:180)
+
+4. **A tested directory can still omit a declared input that sealing accepts.** I modeled `tests/os/receipts` as a link to `research/evidence`, with `receipts/obsolete` itself a dangling link. The `.exists()` guard skipped the route check. Retargeting `obsolete` from one missing file to another changed its hash, left the tested `tests/os` hash unchanged, and let sealing adopt the new hash. I also reproduced the coverage failure with an ignored build archive beneath a tested directory. Check each declared path component for links, including dangling links, and require an explicit tested hash for any declared input omitted from a covering directory’s hash. [model.py:151](<repo>/tools/imce_os/model.py:151) · [ops.py:565](<repo>/tools/imce_os/ops.py:565)
+
+5. **Correcting an invalid claim path can preserve the begin digest.** A proposed claim with `inputs: ['/NOTICE']` failed validation but produced a begin digest. Changing its input to `NOTICE` made validation pass, preserved the digest, and allowed the earlier result to be recorded. Check declared paths before `claim_spec` normalizes them for `run begin`. Put the NUL check in the shared path validator too. I verified that `validate` currently accepts a persisted `tested_inputs` key containing NUL. [ops.py:151](<repo>/tools/imce_os/ops.py:151) · [model.py:614](<repo>/tools/imce_os/model.py:614) · [model.py:981](<repo>/tools/imce_os/model.py:981)
+
+6. **The final verdict is still checked after whitespace is discarded.** The shared parser accepted both `VERDICT: accept   \n` and `VERDICT: accept\n\n`. The first verdict line has trailing spaces, and the second report ends with a blank line. Preserve line contents and blank lines, allow one terminating newline, and full-match the actual final line. Add both cases to the runner and recorder tests. [model.py:643](<repo>/tools/imce_os/model.py:643)
+
+7. **Malformed JSON can count as the sole watchdog event.** `_is_event` accepted `{"type":"progress","elapsed":NaN}`. Python’s decoder accepts `NaN` and infinities by default, so this one invalid JSONL line can authorize publication of an otherwise valid report. Decode the line as UTF-8 and reject non-JSON numeric constants. Test a finished report with that line as its only stdout. [review.py:116](<repo>/tools/imce_os/review.py:116) · [review.py:74](<repo>/tools/imce_os/review.py:74)
+
+### NON-BLOCKING
+
+The new documentation says a directory hash records only link text. Ordinary in-repository links also bind their resolved route and target content. The text-only exception applies to excluded or bookkeeping targets. The previously reported concurrent default-filename collision also remains. [OS.md:129](<repo>/docs/OS.md:129) · [model.py:265](<repo>/tools/imce_os/model.py:265) · [cli.py:205](<repo>/tools/imce_os/cli.py:205)
+
+I reviewed `d9367a5..3c6e623`. The committed delta stays within CTX-OS outputs and records and touches no engine layer. I used the recorded full-suite run, reran validation, and kept the counterexample probes in memory. No files were modified.
+
+VERDICT: return

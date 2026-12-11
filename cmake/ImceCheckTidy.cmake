@@ -3,10 +3,10 @@
 # repository's .clang-tidy, which sets WarningsAsErrors '*'
 # (CODING_STANDARD 3.7).
 #
-#   cmake -DCLANG_TIDY=<clang-tidy-21> -DROOT=<repository>
+#   cmake -DCLANG_TIDY=<clang-tidy-21> -DROOT=<repository>/.
 #         -DBUILD=<build directory with compile_commands.json>
 #         -P ImceCheckTidy.cmake
-#   cmake -DCLANG_TIDY=<clang-tidy-21> -DROOT=<repository>
+#   cmake -DCLANG_TIDY=<clang-tidy-21> -DROOT=<repository>/.
 #         -DFILES=<file;file> -P ImceCheckTidy.cmake
 #
 # With BUILD it checks every .cc file of the compilation database that is a

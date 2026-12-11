@@ -1,2 +1,2 @@
-// Fixture: a build-tree file without the licence line; a check outside Git
-// must skip build/.
+// Fixture: a build-tree file without the licence line, in a source tree
+// outside Git that the checks refuse.

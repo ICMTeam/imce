@@ -1,0 +1,11 @@
+SUBJECT: e43c3db8588303af6055efe7b423186258c7c6edccc7cbfbc77e1f882fd6a7d7
+
+Reviewer: codex (codex exec --sandbox read-only, given AGENTS.md and the brief; it wrote none of the node). Local paths are shortened to <repo>.
+
+**The four round-48 CPU preset records and `EVD-BUILD-CI-30` omit `LICENSE` and `.gitignore` from both `tested_inputs` and `tested_plain`.** I traced `imce.build.spdx` opening both files. It reads the first line of the extensionless `LICENSE` and uses Git’s ignore rules to select files. In a read-only replay, changing only the `LICENSE` input in memory to begin with a shebang turned the passing check into an SPDX failure. The recorded hashes would still match. [SPDX check](<repo>/cmake/ImceCheckSpdx.cmake:33) · [File selection](<repo>/cmake/ImceSourceFiles.cmake:47) · [CPU record](<repo>/research/evidence/EVD-BUILD-A1-GCC-48.yaml:13)
+
+CI-30 also omits the root `.gitattributes`. Its checkout applies that file’s line-ending rules to `cmake/asc`, whose bytes the vendoring test hashes. CI-30 includes the correct ADR digest, but cites the same eight successful jobs at `8a243df` as CI-29. Rerun the four full CPU presets with `LICENSE` and `.gitignore` bound, and record a fresh push and pull-request matrix with `.gitattributes` bound as well. [CI record](<repo>/research/evidence/EVD-BUILD-CI-30.yaml:61) · [Checkout rules](<repo>/.gitattributes:1) · [Vendoring check](<repo>/cmake/ImceCheckVendored.cmake:26)
+
+The recorded outcomes support A1–A4 on the reviewed tree. GCC 15 and Clang 21 each passed all 113 tests in debug and release. Both CMake 3.25.2 runs passed all 78 selected layering tests. Disabling `-Werror` let the warning fixture compile and caused the expected CTest failure. All 11 vendored files matched upstream `8a7dcba` byte for byte, and `NOTICE` attributes them. I verified the ten cited non-review records’ source hashes, declared input hashes, claim specifications, and CTX-OS manifest bindings. The committed range changed only CTX-BUILD research records. [Layering result](<repo>/research/evidence/files/CTX-BUILD/layering-cmake-3.25-48.log:203) · [Warning control](<repo>/research/evidence/files/CTX-BUILD/werror-control-48.txt:59) · [Attribution](<repo>/NOTICE:25)
+
+VERDICT: return

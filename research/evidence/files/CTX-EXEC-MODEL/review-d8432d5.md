@@ -1,0 +1,25 @@
+SUBJECT: 4e895f096b2098e2a1334aa753e90d1aef4a41f13a1aee58d2d13f03ab7c1854
+
+Reviewer: codex (codex exec --sandbox read-only, reasoning effort high; it wrote none of the node). Local paths are shortened to <repo> and <home>.
+
+The specific examples from the previous review now fail as expected. All three items still have blocking gaps. `CLM-EXEC-INTERFACE` and `CLM-EXEC-PROTOTYPE` overstate their checks. For `CLM-EXEC-ADR`, the accepted option C decision and layer-rule update stand, but the changed evidence row overstates the scanner’s coverage.
+
+**BLOCKING**
+
+1. **The probe accepts a nested function and a type as public primitives.** Adding `detail::CheckSpaces` to the JSON passed with both GCC 15 and Clang 21. The generated `using` declaration resolves the qualified name directly. Adding `Buffer` also passed on both compilers, weakening the previous check for a `Status` function. Require each primitive name to be one unqualified identifier and probe the expected callable signature. Keep both cases as negative fixtures. [check_interface.cmake:65](<repo>/foundation/prototypes/adr0012/check_interface.cmake:65)
+
+2. **An array containing only an empty string bypasses the probe.** Setting `memory_spaces`, `primitives` or `annotations` to `[""]` independently returned success and reported zero exported names for that category. The JSON length check sees one entry, but conversion to a CMake list loses it. Validate each indexed JSON value as a nonempty identifier before appending it. [check_interface.cmake:44](<repo>/foundation/prototypes/adr0012/check_interface.cmake:44)
+
+3. **The annotation check accepts an incorrect CUDA expansion.** In an in-memory header, changing the guard over `IMCE_HOST_DEVICE` from `#ifdef __CUDACC__` to `#if 0` left `interface_matches` green. The host probe found the empty fallback, and the text search found the disabled definition. A replacement ending in `__device__typo` also passed because the regex accepts a token prefix. Check the exact macro replacement tokens with the CUDA branch active and add a disabled-definition mutant. [check_interface.cmake:69](<repo>/foundation/prototypes/adr0012/check_interface.cmake:69) · [check_interface.cmake:91](<repo>/foundation/prototypes/adr0012/check_interface.cmake:91)
+
+4. **The Decision check can still compare historical text.** Placing the original numbered rules in a fenced Markdown example inside `## Decision`, before a changed accepted item 3, returned success. The checker found items 1–4 in the example first. Appending a second `## Decision` at EOF without a final newline also passed the uniqueness check. Parse heading and list lines outside code fences, recognize EOF as a line ending, and add both cases as mutants. [check_interface.cmake:111](<repo>/foundation/prototypes/adr0012/check_interface.cmake:111) · [check_interface.cmake:123](<repo>/foundation/prototypes/adr0012/check_interface.cmake:123)
+
+5. **The scanner admits vendor constructs from the recorded CUDA toolkit.** `#include <nvfunctional>` returned success. That header ships in CUDA 13.3, and the previous scanner rejected its `nv` prefix. A comment before `#include <vector_types.h>` also bypassed the include check. Independently, the toolkit API `cuptiGetVersion` and qualifier `__grid_constant__` passed. Use an explicit standard-header allowlist and recognize directives after comments. Either cover the claimed API and qualifier families or name the exact spellings checked in the prototype claim and ADR evidence row. [check_upper.cmake:23](<repo>/foundation/prototypes/adr0012/check_upper.cmake:23) · [check_upper.cmake:31](<repo>/foundation/prototypes/adr0012/check_upper.cmake:31) · [ADR evidence row:100](<repo>/docs/decisions/0012-hybrid-execution.md:100)
+
+6. **Three scanner fixtures can pass for the wrong reason.** Replacing `<vector_types.h>` with `<vector>` still produced the diagnostic CTest requires because the fixture comment contains `cuda*`. The quoted-header fixture also matches the identifier `cuda_runtime`, independently of the quoted-include rule. Renaming `cudaMemcpy2D` to `PlainCopy` still triggered the runtime fixture through `cudaMemcpyDefault`. Remove the matching comment, use `"vector_types.h"` for the quoted case, and pass a neutral variable as the copy kind. Each fixture should pass the scanner when its targeted violation is removed. [toolkit_header/bad.cc:3](<repo>/foundation/prototypes/adr0012/fixtures/toolkit_header/bad.cc:3) · [quoted_header/bad.cc:4](<repo>/foundation/prototypes/adr0012/fixtures/quoted_header/bad.cc:4) · [runtime_call_2d/bad.cc:5](<repo>/foundation/prototypes/adr0012/fixtures/runtime_call_2d/bad.cc:5) · [CTest diagnostic match:104](<repo>/foundation/prototypes/adr0012/CMakeLists.txt:104)
+
+**NON-BLOCKING**
+
+The unchanged interface probe passed on both recorded host compilers, the committed `upper/` sources passed the scanner, and the `Decision history` mutant failed on the changed item 3. Round 3 CPU and device evidence remains pending as planned. I ran the checker experiments in memory and modified no repository file.
+
+VERDICT: return

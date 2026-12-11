@@ -1,0 +1,19 @@
+SUBJECT: d7d8289dc2cbe40b79424109a802f59a4b4663d8ba7b7b0fae175107c2ee7547
+
+Reviewer: codex (codex exec --sandbox read-only, reasoning effort high, given AGENTS.md and the brief; it wrote none of the node). Local paths are shortened to <repo>.
+
+`db41811` fixes all four specific findings from the previous review. Binding rule 6 now states ADR items 1–3, and CTX-OS review 46 accepted that change. The interface checker rejects an undeclared second annotation and rejects a change to any one of the three JSON rule items against the committed ADR. The prototype claim now limits host-access rejection to `Buffer::HostData` and identifies direct view subscripting as unchecked. A successful `cudaMemcpy` is followed by a device fence whose status reaches the caller. [Binding rule 6](<repo>/docs/OS.md:327) · [OS review 46](<repo>/research/evidence/EVD-OS-REVIEW-46.yaml:5) · [Prototype claim](<repo>/research/claims/CLM-EXEC-PROTOTYPE.yaml:18) · [Copy implementation](<repo>/foundation/prototypes/adr0012/src/exec.cc:142)
+
+**BLOCKING**
+
+1. **`interface_matches` accepts names the public interface does not export.** Adding `CheckSpaces` to the committed JSON primitive list gave exit 0. Its declaration is inside `imce::adr0012::detail`. In a second in-memory run, adding an annotation whose only definition was inside a `//` comment also gave exit 0. Both contradict `CLM-EXEC-INTERFACE`. Check exported names in their public namespace and check active macro definitions, or narrow the claim to the textual matches the test performs. Keep both cases as negative fixtures. [Primitive check](<repo>/foundation/prototypes/adr0012/check_interface.cmake:40) · [Annotation check](<repo>/foundation/prototypes/adr0012/check_interface.cmake:53) · [Internal declaration](<repo>/foundation/prototypes/adr0012/include/imce/adr0012/exec.h:104)
+
+2. **The rule comparison can read the wrong ADR section.** I put the original numbered rules under `## Decision history` before the accepted Decision section, then changed accepted item 3 to make CPU-only CI optional. The unchanged JSON still passed. The checker takes the first heading beginning with `## Decision`. Match the accepted Decision heading uniquely and bound extraction at the next heading. Add this case as a negative fixture. [Section lookup](<repo>/foundation/prototypes/adr0012/check_interface.cmake:73)
+
+3. **The vendor-placement guarantee exceeds what the tests inspect.** `CLM-EXEC-INTERFACE` says `interface_matches` fails unless vendor code is placed in foundation. That test reads the JSON, header and ADR, so adding a CUDA call to `upper/gather.cc` leaves all its inputs identical. The separate `upper_is_vendor_free` checker also returned 0 for an ordinary `cudaMemcpy2D(...)` call and, independently, for `#include <vector_types.h>` from the recorded toolkit. Its existing `cudaMalloc` control returned 1. State that `interface_matches` verifies the declared JSON location. For the ADR’s source-check guarantee, cover these ordinary CUDA spellings with negative fixtures or describe the scanner’s actual coverage and attribute the broader source finding to inspection. [Interface claim](<repo>/research/claims/CLM-EXEC-INTERFACE.yaml:15) · [Location check](<repo>/foundation/prototypes/adr0012/check_interface.cmake:60) · [Source scanner](<repo>/foundation/prototypes/adr0012/check_upper.cmake:17) · [ADR evidence statement](<repo>/docs/decisions/0012-hybrid-execution.md:100)
+
+**NON-BLOCKING**
+
+The committed JSON contains the required names and rule. The bitwise expectations still come from the ADR’s exact oracles, and the scoped diff weakened no existing test. All three historical run-log hashes matched their records. The replacement evidence round was still in progress at the reviewed subject. I ran the checker scripts directly, left both build directories untouched, and modified no repository file.
+
+VERDICT: return

@@ -21,13 +21,13 @@ import yaml
 
 from . import model
 from .model import (
-    ABSENT, ID_PATTERN, SHA256, _bookkeeping, unpinned_result_files, State, StateError, canonical_hash, dependents, hash_path, is_under,
+    ABSENT, ID_PATTERN, SHA256, SUBJECT_LINE, _bookkeeping, bookkeeping_route,
+    claim_input_problems, context_inputs, review_report_problem, unpinned_result_files, State, StateError, canonical_hash, dependents, hash_path, is_under,
     manifest_problems, norm_path, sha256_bytes, structural_context,
     topological_order, validate,
 )
 
 PENDING, PASS, FAIL = "pending", "pass", "fail"
-SUBJECT_LINE = re.compile(r"^SUBJECT: ([0-9a-f]{64})$", re.M)
 
 
 def _outputs(ctx: dict[str, Any]) -> list[str]:
@@ -59,13 +59,17 @@ def owned_hash(state: State, ctx_id: str | None, rel: str) -> str | None:
     its extensions, and an extension's integration result depends on itself
     and what it builds on, not on siblings. Without a context this is the
     plain content hash."""
+    return hash_path(state.root, rel, _not_owned(state, ctx_id, rel))
+
+
+def _not_owned(state: State, ctx_id: str | None, rel: str) -> list[str]:
+    """The outputs ``owned_hash`` excludes from ``rel`` for ``ctx_id``."""
     if ctx_id is None or ctx_id not in state.contexts:
-        return hash_path(state.root, rel)
+        return []
     keep = _earlier(state, ctx_id) | {ctx_id}
-    exclude = sorted({norm_path(out) for other, ctx in state.contexts.items() if other not in keep
-                      for out in _outputs(ctx)
-                      if is_under(out, rel) and norm_path(out) != norm_path(rel)})
-    return hash_path(state.root, rel, exclude)
+    return sorted({norm_path(out) for other, ctx in state.contexts.items() if other not in keep
+                   for out in _outputs(ctx)
+                   if is_under(out, rel) and norm_path(out) != norm_path(rel)})
 
 
 def tested_hash(state: State, ctx_id: str | None, rel: str) -> str:
@@ -138,19 +142,32 @@ def reference_hashes(state: State, ctx: dict[str, Any]) -> dict[str, str | None]
 
 
 def claim_spec(state: State, claim_id: str) -> str:
-    """Hash of what a claim asserts: statement, acceptance item and its text,
-    the text of the context's reference sections, inputs and claim
-    dependencies. Evidence records it when produced."""
+    """Hash of what a claim asserts: its owner, statement, acceptance item
+    and its text, the text of the context's reference sections, inputs (as
+    written) and claim dependencies. Evidence records it when produced."""
     claim = state.claims[claim_id]
     ctx = state.contexts.get(claim.get("context"), {})
     text = next((a.get("text") for a in ctx.get("acceptance") or []
                  if a.get("id") == claim.get("acceptance")), None)
-    return canonical_hash({"statement": claim.get("statement"),
+    inputs = claim.get("inputs")
+    return canonical_hash({"context": claim.get("context"), "statement": claim.get("statement"),
                            "acceptance": claim.get("acceptance"), "acceptance_text": text,
                            "references": reference_hashes(state, ctx),
-                           "inputs": sorted(norm_path(p) for p in claim.get("inputs", []) or []),
+                           "inputs": _as_written(inputs),
                            "depends_on": {d: (state.claims.get(d) or {}).get("input_hashes")
                                           for d in sorted(claim.get("depends_on", []) or [])}})
+
+
+def _as_written(inputs: Any) -> Any:
+    """Claim inputs for the specification: a list of strings sorted,
+    anything else with its YAML types (so 7 and "7", or a date and its
+    text, differ)."""
+    if isinstance(inputs, list) and all(isinstance(p, str) for p in inputs):
+        return sorted(inputs)
+    # Tagged, so no malformed value hashes like a valid list of paths.
+    if not isinstance(inputs, list):
+        return {"malformed": [type(inputs).__name__, repr(inputs)]}
+    return {"malformed": ["list", [[type(p).__name__, repr(p)] for p in inputs]]}
 
 
 def review_subject(state: State, ctx_id: str) -> str:
@@ -177,10 +194,16 @@ def review_subject(state: State, ctx_id: str) -> str:
 def input_manifests(state: State, ctx_id: str) -> dict[str, str | None]:
     """Current manifest hashes of a context's inputs (``None`` if unglued)."""
     result = {}
-    for dep in state.contexts[ctx_id].get("inputs", []) or []:
+    inputs = state.contexts[ctx_id].get("inputs", [])  # only an omitted field defaults
+    if not isinstance(inputs, list) or not all(isinstance(d, str) for d in inputs):
+        raise StateError(f"{ctx_id}: inputs must be a list of context IDs")
+    for dep in inputs:
         path = state.glue_manifest(dep)
-        result[dep] = (json.loads(path.read_text(encoding="utf-8")).get("manifest_hash")
-                       if path.is_file() else None)
+        try:
+            result[str(dep)] = (json.loads(path.read_text(encoding="utf-8"))
+                                .get("manifest_hash") if path.is_file() else None)
+        except (ValueError, AttributeError) as err:
+            raise StateError(f"{path}: not a glue manifest ({err})") from err
     return result
 
 
@@ -208,12 +231,24 @@ def _dump(path: Path, data: dict[str, Any]) -> None:
 # ---------------------------------------------------------------- evidence
 
 def inputs_digest(state: State, tested: list[str]) -> str:
-    """Digest of the content of the paths a node run consumes, taken with
-    `run begin` before the command and checked again when it is recorded."""
+    """Digest of what a node run consumes, taken with `run begin` before the
+    command and checked again when it is recorded: the content of the
+    tested paths, every claim's specification and owner, and every node's
+    prerequisites (IDs, glue manifests and health). A result is recorded
+    against them as they were when it ran."""
+    for rel in tested:
+        if model._bad_path(rel):
+            raise StateError(f"--tested {rel!r}: give a repository path in normal form")
+    deps = sorted({d for c in state.contexts for d in input_manifests(state, c)})
     # Raw bytes: a run that rewrites a context manifest changes its input.
-    return canonical_hash({norm_path(rel): hash_path(state.root, norm_path(rel), raw=True,
+    return canonical_hash({"tested": {rel: hash_path(state.root, rel, raw=True,
                                                      bookkeeping=False)
-                           for rel in sorted(set(tested))})
+                                      for rel in sorted(set(tested))},
+                           "claims": {c: claim_spec(state, c) for c in sorted(state.claims)},
+                           "contexts": {c: input_manifests(state, c)
+                                        for c in sorted(state.contexts)},
+                           "health": {d: context_health(state, d) for d in deps
+                                      if d in state.contexts}})
 
 
 def add_evidence(state: State, evd_id: str, kind: str, by: str, verdict: str,
@@ -243,6 +278,9 @@ def add_evidence(state: State, evd_id: str, kind: str, by: str, verdict: str,
     for claim_id in supports:
         if claim_id not in state.claims:
             raise StateError(f"write claim {claim_id} (status proposed) before its evidence")
+        problems = claim_input_problems(state.root, state.claims[claim_id])
+        if problems:
+            raise StateError(f"{claim_id}: " + "; ".join(problems))
     if not sources:
         raise StateError("evidence needs at least one source file")
     contexts = {state.claims[c].get("context") for c in supports}
@@ -287,16 +325,18 @@ def add_evidence(state: State, evd_id: str, kind: str, by: str, verdict: str,
         entries.append({"path": rel, "sha256": digest})
     if gate is None and kind != "review" and begin is not None \
             and begin != inputs_digest(state, tested):
-        raise StateError("the tested inputs changed since the run began (the command "
-                         "changed its own inputs, or a different --tested than at `run "
-                         "begin`): restore them and run again")
+        raise StateError("the tested inputs, a claim specification or a node's prerequisites "
+                         "changed since the run began (the command changed its own inputs, a "
+                         "claim or context was edited or glued, or a different --tested than "
+                         "at `run begin`): restore them and run again")
     tested_inputs, tested_plain = {}, {}
     for rel in tested:
-        rel = norm_path(rel)
-        if gate is None and _bookkeeping(rel):
-            raise StateError(f"{rel} is bookkeeping (lifecycle, evidence, glue, run log or "
-                             "status page), which `validate` checks on every command; a "
-                             "result cannot test it")
+        if model._bad_path(rel):
+            raise StateError(f"--tested {rel!r}: give a repository path in normal form")
+        if gate is None and bookkeeping_route(state.root, rel):
+            raise StateError(f"{rel} is bookkeeping (lifecycle, evidence, claims, glue, run "
+                             "log or status page), which `validate` checks on every command; "
+                             "a result cannot test it")
         tested_inputs[rel] = tested_hash(state, ctx_id, rel)  # ABSENT proves a path is gone
         tested_plain[rel] = plain_hash(state, rel)
     data: dict[str, Any] = {
@@ -329,12 +369,10 @@ def add_evidence(state: State, evd_id: str, kind: str, by: str, verdict: str,
             # The subject the reviewer judged, as the report names it.
             report = (state.root / entries[0]["path"]).read_text(
                 encoding="utf-8", errors="replace") if entries else ""
-            named = SUBJECT_LINE.findall(report)
-            if len(named) != 1 or sum(1 for line in report.splitlines()
-                                      if line.lstrip().upper().startswith("SUBJECT")) != 1:
-                raise StateError("a review report names exactly one `SUBJECT: <digest>` (the "
-                                 "subject the reviewer judged)")
-            data["subject"] = named[0]
+            problem = review_report_problem(report)
+            if problem:
+                raise StateError(problem)
+            data["subject"] = SUBJECT_LINE.findall(report)[0]
     if note:
         data["note"] = note
     path = state.root / "research" / "evidence" / f"{evd_id}.yaml"
@@ -514,6 +552,9 @@ def seal_claim(state: State, claim_id: str) -> dict[str, str]:
     declared inputs: results must be re-run after a change, not re-sealed.
     """
     claim = state.claims[claim_id]
+    problems = claim_input_problems(state.root, claim)
+    if problems:
+        raise StateError(f"{claim_id}: " + "; ".join(problems))
     declared = list(claim.get("inputs", []) or [])
     if not declared:
         raise StateError(f"{claim_id}: declare the inputs the claim is about")
@@ -540,8 +581,12 @@ def seal_claim(state: State, claim_id: str) -> dict[str, str]:
                              "acceptance or input set; re-run it")
         tested = evd.get("tested_inputs") or {}
         for rel in declared:
-            if not any(is_under(rel, t) for t in tested):
-                raise StateError(f"{claim_id}: {evd_id} did not test {rel}")
+            # By name: a directory's hash need not bind every path below it
+            # as that path's own hash does (ignored files, other nodes'
+            # outputs, links, deletions), so coverage is never inferred.
+            if rel not in tested:
+                raise StateError(f"{claim_id}: {evd_id} did not test {rel} (give it as "
+                                 "--tested by name)")
         for rel, digest in tested.items():
             if tested_hash(state, ctx_id, rel) != digest:
                 raise StateError(f"{claim_id}: {rel} changed since {evd_id}; re-run it")
@@ -576,6 +621,11 @@ def claim_staleness(state: State, claim_id: str, _seen: frozenset[str] = frozens
         evd = state.evidence.get(evd_id, {})
         if evd.get("verdict") == "pass" and (evd.get("claim_specs") or {}).get(claim_id) != spec:
             changed.append(f"specification since {evd_id}")
+        if evd.get("verdict") == "pass":
+            # A seal made when a parent directory counted needs a rerun.
+            for rel in claim.get("inputs", []) or []:
+                if rel not in (evd.get("tested_inputs") or {}):
+                    changed.append(f"{evd_id} does not test {rel} by name")
     for dep in claim.get("depends_on", []) or []:
         if dep in _seen or dep == claim_id:
             changed.append(f"dependency cycle at {dep}")
@@ -700,8 +750,8 @@ def unresolved_failures(state: State, claim_id: str) -> list[str]:
                    and e.get("command") == fail.get("command")
                    and e.get("config") == fail.get("config")
                    and str(e.get("recorded_at", "")) > str(fail.get("recorded_at", ""))
-                   and all(any(is_under(rel, t) for t in e.get("tested_inputs") or {})
-                           for rel in fail.get("tested_inputs") or {})  # covers the failure
+                   and set(fail.get("tested_inputs") or {}) <= set(e.get("tested_inputs") or {})
+                   # every path the failure tested, by name
                    and current(e) and raw_current(e)
                    for e in results)
     return [e["id"] for e in results if e.get("verdict") == "fail" and not resolved(e)]
@@ -748,13 +798,23 @@ def context_health(state: State, ctx_id: str, _memo: dict[str, list[str]] | None
         for evd_id, snap in (manifest.get("evidence") or {}).items():
             if evd_id in state.evidence and snap != _evidence_snapshot(state.evidence[evd_id]):
                 problems.append(f"evidence {evd_id} changed since gluing")
+        # Every record about the node's claims (failures and the passes that
+        # resolve them included) keeps its result files.
+        claims = {c for c, v in state.claims.items() if v.get("context") == ctx_id}
+        for evd_id, evd in sorted(state.evidence.items()):
+            if not claims & set(evd.get("supports") or []):
+                continue
+            for source in evd.get("sources", []) or []:
+                path = state.root / str(source.get("path", ""))
+                if not path.is_file() or sha256_bytes(path.read_bytes()) != source.get("sha256"):
+                    problems.append(f"evidence {evd_id}: source {source.get('path')} changed")
         for dep, digest in (manifest.get("inputs") or {}).items():
             path = state.glue_manifest(dep)
             current = json.loads(path.read_text(encoding="utf-8")).get("manifest_hash") \
                 if path.is_file() else None
             if current != digest:
                 problems.append(f"input {dep} was re-glued or lost its manifest")
-    for dep in ctx.get("inputs", []) or []:
+    for dep in context_inputs(ctx):
         if context_health(state, dep, memo):
             problems.append(f"input {dep} is not sound")
     problems += acceptance_problems(state, ctx_id)
@@ -765,7 +825,7 @@ def context_health(state: State, ctx_id: str, _memo: dict[str, list[str]] | None
 def input_problems(state: State, ctx_id: str) -> list[str]:
     """Every input that is not glued and sound."""
     problems = []
-    for dep in state.contexts[ctx_id].get("inputs", []) or []:
+    for dep in context_inputs(state.contexts[ctx_id]):
         problems += [f"input {p}" for p in context_health(state, dep)]
     return problems
 
@@ -858,7 +918,7 @@ def glue(state: State, ctx_id: str) -> Path:
         "commit": git_head(state.root),
         "context_hash": canonical_hash(structural_context(ctx)),
         "inputs": {d: json.loads(state.glue_manifest(d).read_text(encoding="utf-8"))
-                   ["manifest_hash"] for d in ctx.get("inputs", []) or []},
+                   ["manifest_hash"] for d in context_inputs(ctx)},
         "outputs": {p: owned_hash(state, ctx_id, p) for p in _outputs(ctx)},
         "claims": {c["id"]: _claim_snapshot(c) for c in own},
         "evidence": {e: _evidence_snapshot(state.evidence[e]) for e in evidence},
@@ -1044,7 +1104,7 @@ def cover_report(state: State, cov_id: str,
 def remaining_critical_path(state: State) -> tuple[float, list[str], dict[str, float]]:
     """Longest chain of unglued work in days, the chain, and each context's
     remaining downstream length (its scheduling priority)."""
-    graph = {k: list(v.get("inputs", []) or []) for k, v in state.contexts.items()}
+    graph = {k: context_inputs(v) for k, v in state.contexts.items()}
     order, _ = topological_order(graph)
     open_ctx = {k for k, v in state.contexts.items() if v.get("status") != "glued"}
     downstream: dict[str, list[str]] = {k: [] for k in graph}
@@ -1091,7 +1151,7 @@ def ready_contexts(state: State, taken: list[str] | None = None) -> list[dict[st
     lanes = int(state.project.get("parallel_lanes", 1))
     _, _, tail = remaining_critical_path(state)
     gate_rank = {g: i for i, g in enumerate(state.gates())}
-    order, _ = topological_order({k: list(v.get("inputs", []) or [])
+    order, _ = topological_order({k: context_inputs(v)
                                   for k, v in state.contexts.items()})
     rank = {c: i for i, c in enumerate(order)}
     held_paths = [p for t in taken if t in state.contexts
@@ -1218,7 +1278,7 @@ def build_context(state: State, ctx_id: str, limit: int = 60000) -> tuple[str, d
         add("Modules", "\n".join(
             f"- `{m.id}` (depends on {', '.join(m.depends_on) or 'none'}): {m.responsibility}"
             for m in rows), "docs/architecture/modules.csv")
-    for dep in ctx.get("inputs", []) or []:
+    for dep in context_inputs(ctx):
         dctx = state.contexts[dep]
         refs = [state.rel(dep)]
         if state.glue_manifest(dep).is_file():
@@ -1331,7 +1391,7 @@ def status_markdown(state: State, today: dt.date | None = None) -> str:
     symbol = {"glued": "✅ glued", "active": "🔨 active", "review": "🔍 review",
               "blocked": "⛔ blocked", "planned": "· planned"}
     for ctx_id in topological_order(
-            {k: list(v.get("inputs", []) or []) for k, v in state.contexts.items()})[0]:
+            {k: context_inputs(v) for k, v in state.contexts.items()})[0]:
         ctx = state.contexts[ctx_id]
         status = symbol.get(ctx.get("status"), ctx.get("status"))
         if ctx.get("status") == "glued" and ctx_id not in sound:

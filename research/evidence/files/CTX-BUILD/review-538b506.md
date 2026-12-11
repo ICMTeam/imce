@@ -1,0 +1,15 @@
+SUBJECT: 69184674304ec433db2b62ae24c41689da0def0ce26acaf9e28d88dba6a821c9
+
+Reviewer: codex (codex exec --sandbox read-only, given AGENTS.md and the brief; it wrote none of the node). Local paths are shortened to <repo>.
+
+**A3 requires return.** The committed range `580d736..538b506` has two file-listing defects and a regression fixture with failed setup.
+
+1. **SPDX can pass after Git reports an incomplete listing.** In the existing `unsafe-build_file_git` fixture, Git normally listed four files, including two unlicensed scripts. With directory enumeration denied, Git still resolved the same work-tree root, but `ls-files` printed `Permission denied`, returned zero names, and exited 0. The listing checks only the exit status and discards the warning. SPDX then accepts zero candidates. Treat an incomplete enumeration as a failure and cover this case alongside the unreadable-file test. [Git listing](<<repo>/cmake/ImceSourceFiles.cmake:148>)
+2. **An in-tree `TMPDIR` makes SPDX inspect the listing’s own temporary file.** In an unpacked archive, when `TMPDIR` is under an included directory, the shell creates `listed` before `find` walks the tree. The filter keeps that file, then the exit trap deletes it. SPDX tries to read the vanished extensionless file and fails on an otherwise valid tree. Exclude the listing’s own scratch directory from enumeration and test with a project-local `TMPDIR`. [Temporary-file creation](<<repo>/cmake/ImceSourceFiles.cmake:122>) · [SPDX read](<<repo>/cmake/ImceCheckSpdx.cmake:33>)
+3. **The bracket-root fixture never creates its Git checkout.** The unmatched `[` joins the `-C` directory and subsequent Git options into one argument. Both debug and release logs show three fatal Git setup errors followed by `Test Passed`. The production guard rejects the root, but the fixture does not establish the Git case it claims. Pass the directory as a separately quoted argument and require each setup command to succeed. [Fixture setup](<<repo>/cmake/tests/ImceUnsafeNameTree.cmake:89>) · [CTest log](<<repo>/build/cpu-debug/Testing/Temporary/LastTest.log:8520>)
+
+A1, A2, and A4 hold on the reviewed evidence. All four GCC 15 and Clang 21 debug and release runs reported 146 passing tests, retaining all 113 from round 46. Both CMake 3.25.2 runs passed 78 layering checks. All eight CI jobs succeeded at `9e2db13`. I independently matched all 11 vendored files to upstream `8a7dcba` and verified the attribution in [NOTICE](<<repo>/NOTICE:25>).
+
+All ten cited non-review records matched their source hashes, 24 path bindings, claim specifications, and CTX-OS manifest. The round-68 reruns matched the earlier failures’ commands and configurations. The recorded root and `.claude` coverage limits are accurate. The diff stayed within CTX-BUILD’s outputs and records and preserved the layer and engine invariants. I modified no files.
+
+VERDICT: return

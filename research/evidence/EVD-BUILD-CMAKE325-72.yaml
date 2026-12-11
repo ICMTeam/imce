@@ -1,0 +1,77 @@
+kind: Evidence
+id: EVD-BUILD-CMAKE325-72
+type: test
+by: claude
+verdict: pass
+commit: 5e6f7085b1bcab94ad34d769aa92decdde19bcc6
+command: 'CMake 3.25.2: CXX=g++-15 cmake --preset cpu-debug -B <scratch>/min325
+  && cmake --build <scratch>/min325 && ctest -R ^imce[.]build[.]layering (3 of 61
+  failed: regex ''/?$'' matches empty, an error before CMake 3.26)'
+recorded_at: '2026-12-10T14:03:42+00:00'
+sources:
+- path: research/evidence/files/CTX-BUILD/layering-cmake-3.25-r72.log
+  sha256: 4c56b0c4a47f671c7cb8633b0d32648ed5260fea2f856f4c27f5d1d7037508d0
+tested_inputs:
+  .clang-format: ab3c954ad2b8ed54d5ad930a63b9a3e50f6981864c4c4c9e43a98e0379c2a605
+  .clang-tidy: 223c7047b8749bec69d3be924fd936903883c4971fd0b817f0c68896d5a97735
+  .claude/skills: 40bd56c08db6ae66ebc4b678581e35b6fd6ec3a325429c67f81f14a73b5a5f4c
+  .editorconfig: 1aa67cac2da487093475d2d39b36fbbfed54916a165e41adf2b347f16ed804fc
+  .gitattributes: 6d6e339977041b0e1c8d0921bd4d41b2e2893286c959c57181504144fa98af68
+  .github: 32997c96ffa5f6a1227e0af512ede160fc78474829a1027c83f1653687b031fa
+  .gitignore: efd21ea5b6daa5ea4fc174dda3f1f3573d0a7927b44c982637b684663ffe6ad7
+  AGENTS.md: f4527fd87cff6965625b237daac46fdd19d030e0d7a3373c6fd0030f3ea30297
+  CHANGELOG.md: e18ea69461f19756a7484b053bd07ebb8d34870fc48a29cf41bb1caaee02bd1d
+  CLAUDE.md: 48070ce4dc18c6fc297a6b586ee11916d0668f848568f9f351590043d7ff9c19
+  CMakeLists.txt: 89d80d622febc1af217cc450245ee043eeac517e939070c4b09d6aed63665b4c
+  CMakePresets.json: 5f5fbd7754fd4adae62b943d260dff74a81bd1516a03583941b2a7a01b101e4e
+  LICENSE: c4e89deacd047bcb7174823a70cb2e2186b0738307aa89634b3a7d8e8a273c64
+  NOTICE: a72beddba3681f446431fd1277bb581130c2c1084441b78ec586ce33e230870b
+  README.md: 1dcbee28b886fbbafcdd64a64fb99d2fe7c4aaf9c742490b232f1e6cf6367ff5
+  cmake: 91dde4c48615fbf59d8ded734dfdf982914b3ccdce41ea4cc03e563a5b74bc3b
+  docs: 3fd927477fd2feb15f3a3a2a73ae2609d62d104fdc418b19126a533ac1f0fd39
+  engine: b39adb0bb31a899e95e226ca56ac04c4c12cc909b626c620c616acb7fd976082
+  foundation: 56cfa54a177af2cbab8f50e1530131c2e636477cd96365f073ea854adcdbdcc0
+  kernels: 236df05e08ed72324bd6caf5ab77b21c8c5b857b061a6ca7aa181c1c797bc7ac
+  research: 6ff6b69738e2c8478c339bc5f85d9a7a2db5beb5e7b22f3e61b027cdff0f4eae
+  solvers: 56e04709e559e2a7c2ba991bdb0425fdf3cc4c5f47304a8696b011360b111e26
+  tests: 79fecf459f8d21b4981904655ad806dedfcfc01fd5813a319296c8f9b8716aef
+  tools: cb9c208cb143733cc1141b3df27f50480a942527cc6cf05a8e7a549dcad3d320
+tested_plain:
+  .clang-format: ab3c954ad2b8ed54d5ad930a63b9a3e50f6981864c4c4c9e43a98e0379c2a605
+  .clang-tidy: 223c7047b8749bec69d3be924fd936903883c4971fd0b817f0c68896d5a97735
+  .claude/skills: 40bd56c08db6ae66ebc4b678581e35b6fd6ec3a325429c67f81f14a73b5a5f4c
+  .editorconfig: 1aa67cac2da487093475d2d39b36fbbfed54916a165e41adf2b347f16ed804fc
+  .gitattributes: 6d6e339977041b0e1c8d0921bd4d41b2e2893286c959c57181504144fa98af68
+  .github: 32997c96ffa5f6a1227e0af512ede160fc78474829a1027c83f1653687b031fa
+  .gitignore: efd21ea5b6daa5ea4fc174dda3f1f3573d0a7927b44c982637b684663ffe6ad7
+  AGENTS.md: f4527fd87cff6965625b237daac46fdd19d030e0d7a3373c6fd0030f3ea30297
+  CHANGELOG.md: e18ea69461f19756a7484b053bd07ebb8d34870fc48a29cf41bb1caaee02bd1d
+  CLAUDE.md: 48070ce4dc18c6fc297a6b586ee11916d0668f848568f9f351590043d7ff9c19
+  CMakeLists.txt: 89d80d622febc1af217cc450245ee043eeac517e939070c4b09d6aed63665b4c
+  CMakePresets.json: 5f5fbd7754fd4adae62b943d260dff74a81bd1516a03583941b2a7a01b101e4e
+  LICENSE: c4e89deacd047bcb7174823a70cb2e2186b0738307aa89634b3a7d8e8a273c64
+  NOTICE: a72beddba3681f446431fd1277bb581130c2c1084441b78ec586ce33e230870b
+  README.md: 1dcbee28b886fbbafcdd64a64fb99d2fe7c4aaf9c742490b232f1e6cf6367ff5
+  cmake: 91dde4c48615fbf59d8ded734dfdf982914b3ccdce41ea4cc03e563a5b74bc3b
+  docs: 4654dd3398f00b340135e1cee4e31c1088eb64811f0fb193c9f09a03db19f4d2
+  engine: b39adb0bb31a899e95e226ca56ac04c4c12cc909b626c620c616acb7fd976082
+  foundation: dd2a25e416ec6455cc886052591e8e4af882274d9b938020ff73a9ca3e4b6e99
+  kernels: 236df05e08ed72324bd6caf5ab77b21c8c5b857b061a6ca7aa181c1c797bc7ac
+  research: c2837c0003db3c8042db8c917ee4f1bc47673dcaa1e5f60060007c70824a3da6
+  solvers: 56e04709e559e2a7c2ba991bdb0425fdf3cc4c5f47304a8696b011360b111e26
+  tests: 79fecf459f8d21b4981904655ad806dedfcfc01fd5813a319296c8f9b8716aef
+  tools: cb9c208cb143733cc1141b3df27f50480a942527cc6cf05a8e7a549dcad3d320
+supports:
+- CLM-BUILD-LAYERS
+- CLM-BUILD-PRESETS
+claim_specs:
+  CLM-BUILD-LAYERS: 84f6caaa610b5fa76b8581c54f69d59ac5f4a293606721343ff2f21ad868d213
+  CLM-BUILD-PRESETS: 39c83ec7eea5302c6c76b93a37de53e6d801fe7d1d94b174917ad08e9f1cb6e8
+config: cmake-3.25.2
+context_inputs:
+  CTX-OS: e2485efd72b21736ca6659b74dd2afda8460ed83de8354b6492538c0702e27d8
+subject: 183ab339b9be9f725a38e88bd19059dd6d05e08bbe9976b33a8488d01d4485b6
+note: 'Re-run of the command of EVD-BUILD-CMAKE325-26 (its text kept so the run
+  resolves that failure; the parenthetical describes that earlier failure, since
+  fixed by using ''/+$''). This run''s outcome is in the log: every layering test
+  passed.'

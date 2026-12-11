@@ -4,7 +4,7 @@
 # CUDA, "#" in CMake, Python, shell and extensionless scripts, "%" in
 # MATLAB. It is line 1, or line 2 after a "#!" line.
 #
-#   cmake -DROOT=<repository> [-DFILES=<file;file>] -P ImceCheckSpdx.cmake
+#   cmake -DROOT=<repository>/. [-DFILES=<file;file>] -P ImceCheckSpdx.cmake
 #
 # Without FILES it checks every code file of the repository, including
 # extensionless files that start with "#!" (see ImceSourceFiles.cmake for

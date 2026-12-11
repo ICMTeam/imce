@@ -1,0 +1,34 @@
+kind: Evidence
+id: EVD-EXEC-REVIEW-10
+type: review
+by: codex
+verdict: fail
+commit: 6c748c201fd164b84cad9a3102eaee48336507a6
+command: 'imce-os review CTX-EXEC-MODEL: incremental review of 6c748c2 on ctx/ctx-exec-model'
+recorded_at: '2026-12-11T05:30:42+00:00'
+sources:
+- path: research/evidence/files/CTX-EXEC-MODEL/review-6c748c2.md
+  sha256: 5fc014b3eab0ca067eabeac8581a68967b73e9201340ef036a18d2a4a17b000b
+tested_inputs:
+  foundation: 0ef019cfd5ac2f124e86542a8269c110e30ff17216d245f4856b94b42fd2fe6d
+  docs/decisions/0012-hybrid-execution.md: 88da5c97e5163e46d8c78abc18e8d5e9a150bc4cf64147e3041d305fc3dc92cf
+  research/interfaces/execution.json: a49c9b415cc51476af6108ecf92519c640cbcc9723d27ba6af56c5084d6d10c2
+  foundation/prototypes/adr0012: e565d0e205dea6fcd7efea7021fa17053aa91b12f7127066461c8fe015b44f4b
+  docs/OS.md: 1b0e66fc84bf78766d43bdf9514e6beade13cec54a6e1784f4135f7598b5d57c
+tested_plain:
+  foundation: 0ef019cfd5ac2f124e86542a8269c110e30ff17216d245f4856b94b42fd2fe6d
+  docs/decisions/0012-hybrid-execution.md: 88da5c97e5163e46d8c78abc18e8d5e9a150bc4cf64147e3041d305fc3dc92cf
+  research/interfaces/execution.json: a49c9b415cc51476af6108ecf92519c640cbcc9723d27ba6af56c5084d6d10c2
+  foundation/prototypes/adr0012: e565d0e205dea6fcd7efea7021fa17053aa91b12f7127066461c8fe015b44f4b
+  docs/OS.md: 1b0e66fc84bf78766d43bdf9514e6beade13cec54a6e1784f4135f7598b5d57c
+supports:
+- CLM-EXEC-PROTOTYPE
+- CLM-EXEC-ADR
+- CLM-EXEC-INTERFACE
+claim_specs:
+  CLM-EXEC-PROTOTYPE: f85a2be1865be5b043a613c154ef194a9704c01e92c5e03d0fa24a6d7b1778ab
+  CLM-EXEC-ADR: 2fbb38ca141e78c034ef540a0cfef0c8e2f7f5bb606f475d460822e9b4fb8e2c
+  CLM-EXEC-INTERFACE: a58f39d13f403eecce9dd8213497bcae5ecf6df693fbceec6469f9204b56cb3b
+context_inputs:
+  CTX-BUILD: 43b5da17f7082b94bd3bbc11ae3ce64f2fa2b218b67be8df03e6e2995c70d147
+subject: b7c6980695c1e07212ca7ab77da391688c870744f95a9b144923910d24d862c1

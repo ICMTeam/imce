@@ -1,0 +1,126 @@
+{
+  "claims": {
+    "CLM-EXEC-ADR": {
+      "acceptance": "A2",
+      "input_hashes": {
+        "claim": "ed011ac837864f672678e9629f11671d8f1ef97db2adc0a97f8585544a08e613",
+        "docs/OS.md": "1b0e66fc84bf78766d43bdf9514e6beade13cec54a6e1784f4135f7598b5d57c",
+        "docs/decisions/0012-hybrid-execution.md": "88da5c97e5163e46d8c78abc18e8d5e9a150bc4cf64147e3041d305fc3dc92cf",
+        "foundation": "ec7f504180374318c232650d0c26a316e002525741e317058733de6f88884e83",
+        "foundation/prototypes/adr0012": "b603a8a88a80c1b157b24f22317f45ce03230c826270f035ad9248277da14301",
+        "research/interfaces/execution.json": "a49c9b415cc51476af6108ecf92519c640cbcc9723d27ba6af56c5084d6d10c2"
+      },
+      "statement": "ADR 0012 is set Accepted with option C, decided from the prototype evidence of CLM-EXEC-PROTOTYPE, which it summarises item by item together with the prototype's limits. Its items 1-3 are the layer rule for device code, and the layer rule text is updated accordingly: docs/OS.md binding rule 6 states items 1-3 in place of \"CUDA and vendor code live only in foundation/ until ADR 0012 decides otherwise\" (through its owning node CTX-OS, re-verified on this branch). docs/CODING_STANDARD.md 3.9, owned by no node, agrees with items 1-3 and is left unchanged; the current docs/PLAN.md has no layer rule for device code. Item 6 (parity only for declared device-capable paths, per gate) takes effect with the acceptance.",
+      "status": "verified"
+    },
+    "CLM-EXEC-INTERFACE": {
+      "acceptance": "A3",
+      "input_hashes": {
+        "claim": "d096a30cca1b964e629c94c3b5a93472dd0ee0c69f34bc1009fcc6d21f5c5cc9",
+        "docs/OS.md": "1b0e66fc84bf78766d43bdf9514e6beade13cec54a6e1784f4135f7598b5d57c",
+        "docs/decisions/0012-hybrid-execution.md": "88da5c97e5163e46d8c78abc18e8d5e9a150bc4cf64147e3041d305fc3dc92cf",
+        "foundation": "ec7f504180374318c232650d0c26a316e002525741e317058733de6f88884e83",
+        "foundation/prototypes/adr0012": "b603a8a88a80c1b157b24f22317f45ce03230c826270f035ad9248277da14301",
+        "research/interfaces/execution.json": "a49c9b415cc51476af6108ecf92519c640cbcc9723d27ba6af56c5084d6d10c2"
+      },
+      "statement": "research/interfaces/execution.json names the memory spaces (host, device), the parallel primitives (ParallelFor, ParallelReduce, LinearCombination, Copy, Fence), the portable annotation (IMCE_HOST_DEVICE) and the device-code location rule, with parity_required true. ctest imce.foundation.prototypes.adr0012.interface_matches checks this against the prototype's header and ADR 0012 and passes on the committed files with the recorded host compilers: each named space, primitive and annotation is a plain identifier string in a JSON array; syntax-only probes find each space in imce::adr0012::Space, declare each primitive with a using-declaration from imce::adr0012 itself and fail to use it as a type, a class or alias template or a variable (a control shows the type probe compiles for the type Buffer; each template probe and the variable probe is shown by its own mutant), find each annotation defined, and the preprocessor with __CUDACC__ defined expands it to exactly __host__ __device__; the JSON declares vendor_code_only_in: foundation (a declared location; the sources are scanned by upper_is_vendor_free, CLM-EXEC-PROTOTYPE); and the rule's three items are, word for word (white space and backticks aside), items 1-3 of the ADR's single \"## Decision\" section (an optional parenthesis after it), read as physical lines outside fenced code blocks. The interface_mutant_* tests include a case in which the check refuses each of: a primitive declared only in detail, a qualified primitive name, a type, a variable, a class template with a type parameter and one with a non-type parameter as a primitive, an object in place of the primitives array, [\"\"] as each list, an annotation defined only in a comment, a CUDA definition disabled by #if 0 or misspelled, a changed accepted item behind an earlier decision history section or behind a copy of the original items in a ```, ~~~ or indented fence, and a second Decision heading with leading and trailing spaces or on the last line without a newline; and they show a heading holding a semicolon is read as one section; the unchanged copies pass. The claim is what these tests show; the check is a guard against drift, not a proof that no other mismatch escapes it.",
+      "status": "verified"
+    },
+    "CLM-EXEC-PROTOTYPE": {
+      "acceptance": "A1",
+      "input_hashes": {
+        "claim": "d5d33fa78106ea5d8fe2e7306da2c1c508bde9cc1f55f014d2f1413c7fc90993",
+        "docs/OS.md": "1b0e66fc84bf78766d43bdf9514e6beade13cec54a6e1784f4135f7598b5d57c",
+        "docs/decisions/0012-hybrid-execution.md": "88da5c97e5163e46d8c78abc18e8d5e9a150bc4cf64147e3041d305fc3dc92cf",
+        "foundation": "ec7f504180374318c232650d0c26a316e002525741e317058733de6f88884e83",
+        "foundation/prototypes/adr0012": "b603a8a88a80c1b157b24f22317f45ce03230c826270f035ad9248277da14301",
+        "research/interfaces/execution.json": "a49c9b415cc51476af6108ecf92519c640cbcc9723d27ba6af56c5084d6d10c2"
+      },
+      "statement": "The ADR 0012 conformance prototypes in foundation/prototypes/adr0012 build and pass their tests (imce.foundation.prototypes.adr0012*) in the IMCE build with cmake --preset cpu-debug, cmake --build --preset cpu-debug and ctest --preset cpu-debug, with CXX=g++-15 and with CXX=clang++-21, without a CUDA toolkit. The stand-alone CUDA build of the same directory (CUDA 13.3, host compiler g++-15, sm_86) compiles the same sources, the upper- layer ones included, with nvcc, and its tests pass on the RTX 3060 with --require-device: prototype A gives [2, 4, 8] and prototype B gives [1.5, 1, 1.5, 2] bit for bit on host and device after explicit completion and copy-back, a view of the wrong memory space listed in a call, host access to device memory through Buffer::HostData and copies of unequal size are rejected (View::operator[] does not check the space), and the upper-layer sources pass upper_is_vendor_free, a conservative textual scan, line by line, of exactly these spellings: the only include accepted is a whole line #include <h> or #include \"h\" (a trailing // comment aside) naming a listed C++ standard header, an imce/ header or a file beside it, and any other line holding # then include is refused; no identifier, comments included, starts with cuda, cu[A-Z], cublas, cufft, curand, cusparse, cusolver, cupti, cudnn, nccl, nvrtc, nvtx or nvml; no identifier starts with __ outside a short list of standard ones (so no CUDA qualifier); no launch syntax; each kind is refused by its own fixture, which the check must refuse for exactly its marked lines (among them includes after an inline /* */ comment, after a multi-line comment, after a comment with an unmatched bracket, after a string or raw string holding /* and after a digit separator). The scan claims only these spellings, not every way vendor code could be written. The device run log, with nvidia-smi, the toolchain, the command and the commit, is kept as device evidence.",
+      "status": "verified"
+    }
+  },
+  "commit": "f376ed4873ab2f6baedd16e0429db61ec1e76bed",
+  "context": "CTX-EXEC-MODEL",
+  "context_hash": "6c3cfb68330a248eca250af642a5957ec759e867ad223c93ea9833b96e23e75f",
+  "evidence": {
+    "EVD-EXEC-CPU-CLANG-3": {
+      "by": "claude",
+      "sources": [
+        "d10ad0ab64ea1402add67f13fff0b2a468ee8c95ea68fa9499324d30a2236204"
+      ],
+      "tested_inputs": {
+        "docs/OS.md": "1b0e66fc84bf78766d43bdf9514e6beade13cec54a6e1784f4135f7598b5d57c",
+        "docs/decisions/0012-hybrid-execution.md": "88da5c97e5163e46d8c78abc18e8d5e9a150bc4cf64147e3041d305fc3dc92cf",
+        "foundation": "ec7f504180374318c232650d0c26a316e002525741e317058733de6f88884e83",
+        "foundation/prototypes/adr0012": "b603a8a88a80c1b157b24f22317f45ce03230c826270f035ad9248277da14301",
+        "research/interfaces/execution.json": "a49c9b415cc51476af6108ecf92519c640cbcc9723d27ba6af56c5084d6d10c2"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-EXEC-CPU-GCC-3": {
+      "by": "claude",
+      "sources": [
+        "7e255e3bdad6dbe802404a2ee9ed08fb5d18fcfe64f3b96643d23734a1f5595d"
+      ],
+      "tested_inputs": {
+        "docs/OS.md": "1b0e66fc84bf78766d43bdf9514e6beade13cec54a6e1784f4135f7598b5d57c",
+        "docs/decisions/0012-hybrid-execution.md": "88da5c97e5163e46d8c78abc18e8d5e9a150bc4cf64147e3041d305fc3dc92cf",
+        "foundation": "ec7f504180374318c232650d0c26a316e002525741e317058733de6f88884e83",
+        "foundation/prototypes/adr0012": "b603a8a88a80c1b157b24f22317f45ce03230c826270f035ad9248277da14301",
+        "research/interfaces/execution.json": "a49c9b415cc51476af6108ecf92519c640cbcc9723d27ba6af56c5084d6d10c2"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-EXEC-DEVICE-3": {
+      "by": "claude",
+      "sources": [
+        "dc7b1533006a2212f056c17220fecf84eec823c65557940f7ca5b869a2d055ee"
+      ],
+      "tested_inputs": {
+        "docs/OS.md": "1b0e66fc84bf78766d43bdf9514e6beade13cec54a6e1784f4135f7598b5d57c",
+        "docs/decisions/0012-hybrid-execution.md": "88da5c97e5163e46d8c78abc18e8d5e9a150bc4cf64147e3041d305fc3dc92cf",
+        "foundation": "ec7f504180374318c232650d0c26a316e002525741e317058733de6f88884e83",
+        "foundation/prototypes/adr0012": "b603a8a88a80c1b157b24f22317f45ce03230c826270f035ad9248277da14301",
+        "research/interfaces/execution.json": "a49c9b415cc51476af6108ecf92519c640cbcc9723d27ba6af56c5084d6d10c2"
+      },
+      "type": "device",
+      "verdict": "pass"
+    },
+    "EVD-EXEC-REVIEW-12": {
+      "by": "codex",
+      "sources": [
+        "572e8a08c1dc628a6a3c772473c1a9b255e78210690f100e744bc3498d09f2b7"
+      ],
+      "tested_inputs": {
+        "docs/OS.md": "1b0e66fc84bf78766d43bdf9514e6beade13cec54a6e1784f4135f7598b5d57c",
+        "docs/decisions/0012-hybrid-execution.md": "88da5c97e5163e46d8c78abc18e8d5e9a150bc4cf64147e3041d305fc3dc92cf",
+        "foundation": "ec7f504180374318c232650d0c26a316e002525741e317058733de6f88884e83",
+        "foundation/prototypes/adr0012": "b603a8a88a80c1b157b24f22317f45ce03230c826270f035ad9248277da14301",
+        "research/interfaces/execution.json": "a49c9b415cc51476af6108ecf92519c640cbcc9723d27ba6af56c5084d6d10c2"
+      },
+      "type": "review",
+      "verdict": "pass"
+    }
+  },
+  "gate": "M0",
+  "glued_at": "2026-12-11T08:45:24+00:00",
+  "implementer": "claude",
+  "inputs": {
+    "CTX-BUILD": "4d520759da9c879203d83e2f8cb2a9ff00ab1f89536d42f96a0b4e52af1fa233"
+  },
+  "manifest_hash": "04f9e08a97993a4963a2c300cdfd1909835490bb724f27c39dbb7c75e5d85d26",
+  "outputs": {
+    "docs/decisions/0012-hybrid-execution.md": "88da5c97e5163e46d8c78abc18e8d5e9a150bc4cf64147e3041d305fc3dc92cf",
+    "foundation/prototypes/adr0012": "b603a8a88a80c1b157b24f22317f45ce03230c826270f035ad9248277da14301",
+    "research/interfaces/execution.json": "a49c9b415cc51476af6108ecf92519c640cbcc9723d27ba6af56c5084d6d10c2"
+  },
+  "overlaps": {
+    "OVL-EXEC-KINETIC": "pending",
+    "OVL-EXEC-PROTO": "pending",
+    "OVL-EXEC-RUNTIME": "pending",
+    "OVL-EXEC-TRANSPORT": "pending"
+  }
+}

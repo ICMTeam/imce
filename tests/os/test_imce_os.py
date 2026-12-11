@@ -8,6 +8,7 @@ Expected digests are computed with hashlib, independently of the tool.
 from __future__ import annotations
 
 import contextlib
+import datetime as dt
 import hashlib
 import io
 import json
@@ -1063,7 +1064,7 @@ class IntegrationTests(FixtureCase):
 
     def test_integration_result_glues_and_ignores_unrelated_siblings(self) -> None:
         self.fx.deliver("CTX-TIME", "core/time", "double", "claude", "codex",
-                        tested=["core"], reviewed=["core"])
+                        tested=["core", "core/time"], reviewed=["core", "core/time"])
         ops.glue(self.fx.state(), "CTX-TIME")
         self.fx.gate_result("M0")
         self.fx.gate_result("M1")
@@ -1746,11 +1747,17 @@ class RoundTwentySixTests(FixtureCase):
                             for p in validate(self.fx.state())))
 
     def test_citing_a_result_does_not_outdate_it(self) -> None:
+        # Claims are bookkeeping: naming them is refused, and a result that
+        # tested their parent directory is not outdated by being cited.
         self.fx.deliver("CTX-CORE", "core", "double", "claude", "codex")
         record = RoundTwentyFourTests.record
-        record(self, "EVD-CORE-CAT-F", "fail", ["core", "research/claims"],
+        with self.assertRaises(StateError):
+            record(self, "EVD-CORE-CAT-X", "fail", ["core", "research/claims"],
+                   "2026-01-01T00:00:00+00:00")
+        (self.fx.root / "research/evidence/files/CTX-CORE/EVD-CORE-CAT-X.json").unlink()
+        record(self, "EVD-CORE-CAT-F", "fail", ["core", "research"],
                "2026-01-01T00:00:01+00:00")
-        record(self, "EVD-CORE-CAT-P", "pass", ["core", "research/claims"],
+        record(self, "EVD-CORE-CAT-P", "pass", ["core", "research"],
                "2026-01-01T00:00:02+00:00")
         path = self.fx.root / "research/claims/CLM-CORE.yaml"
         data = yaml.safe_load(path.read_text())
@@ -2153,6 +2160,281 @@ class RoundThirtyNineTests(FixtureCase):
     def test_the_evidence_attributes_are_content(self) -> None:
         self.assertFalse(model._bookkeeping("research/evidence/.gitattributes"))
         self.assertTrue(model._bookkeeping("research/evidence/EVD-X.yaml"))
+
+    def test_a_claim_edited_during_a_run_changes_the_begin_digest(self) -> None:
+        # Claims are not hashed as tested content, so `run begin` binds every
+        # claim specification: a result is recorded against the claims as
+        # they were when it ran.
+        self.fx.deliver("CTX-CORE", "core", "double", "claude", "codex")
+        begin = ops.inputs_digest(self.fx.state(), ["core", "research"])
+        path = self.fx.root / "research/claims/CLM-CORE.yaml"
+        data = yaml.safe_load(path.read_text())
+        data["statement"] = f"{data['statement']} Strengthened after the run began."
+        path.write_text(yaml.safe_dump(data))
+        self.assertNotEqual(ops.inputs_digest(self.fx.state(), ["core", "research"]), begin)
+
+    def test_a_claim_cannot_declare_bookkeeping_as_input(self) -> None:
+        self.fx.deliver("CTX-CORE", "core", "double", "claude", "codex")
+        path = self.fx.root / "research/claims/CLM-CORE.yaml"
+        data = yaml.safe_load(path.read_text())
+        data["inputs"] = list(data.get("inputs") or []) + ["research/claims/CLM-OTHER.yaml"]
+        path.write_text(yaml.safe_dump(data))
+        self.assertTrue(any("is bookkeeping; use depends_on" in p
+                            for p in validate(self.fx.state())))
+
+    def test_a_prerequisite_changed_during_a_run_changes_the_begin_digest(self) -> None:
+        # The recorder takes each node's prerequisites (their IDs and glue
+        # manifests); `run begin` binds them, so dropping or re-gluing one
+        # after the run began refuses the result.
+        self.fx.deliver("CTX-CORE", "core", "double", "claude", "codex")
+        begin = ops.inputs_digest(self.fx.state(), ["time"])
+        path = self.fx.root / "research/contexts/CTX-TIME.yaml"
+        data = yaml.safe_load(path.read_text())
+        data["inputs"] = []
+        path.write_text(yaml.safe_dump(data))
+        self.assertNotEqual(ops.inputs_digest(self.fx.state(), ["time"]), begin)
+
+    def test_a_link_into_bookkeeping_is_bookkeeping(self) -> None:
+        # Spelled through a directory link, a claim file is still a claim:
+        # validate, the recorder and the seal all refuse it as an input.
+        self.fx.deliver("CTX-CORE", "core", "double", "claude", "codex")
+        (self.fx.root / "research/current-claims").symlink_to("claims")
+        path = self.fx.root / "research/claims/CLM-CORE.yaml"
+        data = yaml.safe_load(path.read_text())
+        data["inputs"] = list(data["inputs"]) + ["research/current-claims/CLM-CORE.yaml"]
+        path.write_text(yaml.safe_dump(data))
+        self.assertTrue(model.bookkeeping_route(self.fx.root,
+                                                "research/current-claims/CLM-CORE.yaml"))
+        self.assertTrue(any("is bookkeeping" in p for p in validate(self.fx.state())))
+        with self.assertRaisesRegex(StateError, "is bookkeeping"):
+            ops.seal_claim(self.fx.state(), "CLM-CORE")
+        source = "research/evidence/files/CTX-CORE/link.txt"
+        write(self.fx.root, source, "ok\n")
+        with self.assertRaisesRegex(StateError, "is bookkeeping"):
+            ops.add_evidence(self.fx.state(), "EVD-CORE-LINK", "test", "claude", "pass", "x",
+                             [source], ["core"], ["CLM-CORE"])
+        data["inputs"] = data["inputs"][:-1]  # a result cannot test it through the link
+        path.write_text(yaml.safe_dump(data))
+        with self.assertRaisesRegex(StateError, "is bookkeeping"):
+            ops.add_evidence(self.fx.state(), "EVD-CORE-LINK", "test", "claude", "pass", "x",
+                             [source], ["core", "research/current-claims"], ["CLM-CORE"])
+
+    def test_a_claim_moved_or_a_prerequisite_reglued_changes_the_begin_digest(self) -> None:
+        self.fx.deliver("CTX-CORE", "core", "double", "claude", "codex")
+        ops.glue(self.fx.state(), "CTX-CORE")
+        begin = ops.inputs_digest(self.fx.state(), ["time"])
+        # The same claim under another owner.
+        path = self.fx.root / "research/claims/CLM-CORE.yaml"
+        original = path.read_text()
+        path.write_text(original.replace("context: CTX-CORE", "context: CTX-TIME"))
+        self.assertNotEqual(ops.inputs_digest(self.fx.state(), ["time"]), begin)
+        path.write_text(original)
+        self.assertEqual(ops.inputs_digest(self.fx.state(), ["time"]), begin)
+        # The prerequisite's output edited (it is no longer sound), then
+        # restored and glued again under the same ID.
+        api = self.fx.root / "core/api.json"
+        api.write_text('{"precision": "single"}')
+        self.assertNotEqual(ops.inputs_digest(self.fx.state(), ["time"]), begin)
+        self.fx.deliver("CTX-CORE", "core", "single", "claude", "codex", tag="2")
+        ops.glue(self.fx.state(), "CTX-CORE")
+        self.assertNotEqual(ops.inputs_digest(self.fx.state(), ["time"]), begin)
+
+    def test_a_claim_input_reached_through_a_link_is_refused(self) -> None:
+        # A directory hash records the link, not the file behind it.
+        self.fx.deliver("CTX-CORE", "core", "double", "claude", "codex")
+        (self.fx.root / "core/receipts").symlink_to("../research/evidence")
+        path = self.fx.root / "research/claims/CLM-CORE.yaml"
+        data = yaml.safe_load(path.read_text())
+        data["inputs"] = ["core", "core/receipts/.gitattributes"]
+        write(self.fx.root, "research/evidence/.gitattributes", "* -text\n")
+        path.write_text(yaml.safe_dump(data))
+        self.assertTrue(any("behind a link" in p for p in validate(self.fx.state())))
+        with self.assertRaisesRegex(StateError, "behind a link"):
+            ops.seal_claim(self.fx.state(), "CLM-CORE")
+
+    def test_tested_paths_must_be_repository_paths(self) -> None:
+        self.fx.deliver("CTX-CORE", "core", "double", "claude", "codex")
+        absolute = str(self.fx.root / "core")
+        for bad in (absolute, "../outside", ".", "core/", "co\0re"):
+            with self.subTest(bad=bad):
+                with self.assertRaisesRegex(StateError, "normal form"):
+                    ops.inputs_digest(self.fx.state(), [bad])
+                with self.assertRaisesRegex(StateError, "normal form"):
+                    ops.add_evidence(self.fx.state(), "EVD-CORE-BAD", "test", "claude",
+                                     "fail", "x", ["research/evidence/files/CTX-CORE/tests-1.json"],
+                                     [bad], ["CLM-CORE"])
+
+    def test_a_claims_owner_is_part_of_its_specification(self) -> None:
+        # Moved to a node with the same acceptance text and references, a
+        # claim cannot keep a result recorded for its old owner.
+        self.fx.deliver("CTX-CORE", "core", "double", "claude", "codex")
+        state = self.fx.state()
+        before = ops.claim_spec(state, "CLM-CORE")
+        for key in ("acceptance", "references"):
+            state.contexts["CTX-TIME"][key] = state.contexts["CTX-CORE"].get(key)
+        state.claims["CLM-CORE"]["context"] = "CTX-TIME"
+        self.assertNotEqual(ops.claim_spec(state, "CLM-CORE"), before)
+        # Inputs count as written: correcting /core or 7 is a new claim.
+        state = self.fx.state()
+        state.claims["CLM-CORE"]["inputs"] = ["/core"]
+        self.assertNotEqual(ops.claim_spec(state, "CLM-CORE"), before)
+        state.claims["CLM-CORE"]["inputs"] = 7
+        scalar = ops.claim_spec(state, "CLM-CORE")
+        state.claims["CLM-CORE"]["inputs"] = [7]
+        seven = ops.claim_spec(state, "CLM-CORE")
+        self.assertNotEqual(seven, scalar)
+        state.claims["CLM-CORE"]["inputs"] = {}
+        empty = ops.claim_spec(state, "CLM-CORE")
+        state.claims["CLM-CORE"]["inputs"] = ["dict", "{}"]
+        self.assertNotEqual(ops.claim_spec(state, "CLM-CORE"), empty)
+        state.claims["CLM-CORE"]["inputs"] = ["7"]
+        self.assertNotEqual(ops.claim_spec(state, "CLM-CORE"), seven)
+        state.claims["CLM-CORE"]["inputs"] = [dt.date(2026, 12, 11)]
+        day = ops.claim_spec(state, "CLM-CORE")
+        state.claims["CLM-CORE"]["inputs"] = ["2026-12-11"]
+        self.assertNotEqual(ops.claim_spec(state, "CLM-CORE"), day)
+
+    def test_a_prerequisite_with_a_changed_source_is_unsound(self) -> None:
+        self.fx.deliver("CTX-CORE", "core", "double", "claude", "codex")
+        ops.glue(self.fx.state(), "CTX-CORE")
+        begin = ops.inputs_digest(self.fx.state(), ["time"])
+        source = self.fx.root / "research/evidence/files/CTX-CORE/tests-1.json"
+        original = source.read_text()
+        source.write_text('{"passed": 0}')
+        self.assertTrue(any("tests-1.json changed" in p
+                            for p in ops.context_health(self.fx.state(), "CTX-CORE")))
+        self.assertNotEqual(ops.inputs_digest(self.fx.state(), ["time"]), begin)
+        source.write_text(original)
+        self.assertEqual(ops.inputs_digest(self.fx.state(), ["time"]), begin)
+
+    def test_malformed_prerequisites_are_refused_at_begin(self) -> None:
+        path = self.fx.root / "research/contexts/CTX-TIME.yaml"
+        data = yaml.safe_load(path.read_text())
+        for inputs in ("CTX-CORE", 7, [7], None):
+            with self.subTest(inputs=inputs):
+                data["inputs"] = inputs
+                path.write_text(yaml.safe_dump(data))
+                self.assertTrue(any("inputs must be a list of context IDs" in p
+                                    for p in validate(self.fx.state())))
+                with self.assertRaisesRegex(StateError, "inputs must be a list of context IDs"):
+                    ops.inputs_digest(self.fx.state(), ["time"])
+
+    def test_a_dangling_link_input_is_refused(self) -> None:
+        self.fx.deliver("CTX-CORE", "core", "double", "claude", "codex")
+        (self.fx.root / "core/obsolete").symlink_to("missing")
+        path = self.fx.root / "research/claims/CLM-CORE.yaml"
+        data = yaml.safe_load(path.read_text())
+        data["inputs"] = ["core", "core/obsolete"]
+        path.write_text(yaml.safe_dump(data))
+        self.assertTrue(any("behind a link" in p for p in validate(self.fx.state())))
+
+    def test_every_record_about_a_prerequisite_keeps_its_source(self) -> None:
+        self.fx.deliver("CTX-CORE", "core", "double", "claude", "codex")
+        ops.glue(self.fx.state(), "CTX-CORE")
+        write(self.fx.root, "research/evidence/files/CTX-CORE/rerun.json", '{"passed": 3}')
+        ops.add_evidence(self.fx.state(), "EVD-CORE-RERUN", "test", "ci", "pass", "ctest",
+                         ["research/evidence/files/CTX-CORE/rerun.json"], ["core"],
+                         ["CLM-CORE"])
+        self.assertFalse(any("rerun.json" in p
+                             for p in ops.context_health(self.fx.state(), "CTX-CORE")))
+        write(self.fx.root, "research/evidence/files/CTX-CORE/rerun.json", '{"passed": 0}')
+        self.assertTrue(any("rerun.json changed" in p
+                            for p in ops.context_health(self.fx.state(), "CTX-CORE")))
+
+    def test_a_seal_needs_each_input_tested_by_name(self) -> None:
+        # A directory's hash need not bind a path below it as that path's
+        # own hash does (Git-ignored files, links, deletions), so a result
+        # on core does not cover the declared input core/src.
+        self.fx.deliver("CTX-CORE", "core", "double", "claude", "codex")
+        write(self.fx.root, "core/src/a.cc", "int a;\n")
+        path = self.fx.root / "research/claims/CLM-CORE.yaml"
+        data = yaml.safe_load(path.read_text())
+        data.update(inputs=["core/src"], evidence=["EVD-CORE-TEST-9"])
+        path.write_text(yaml.safe_dump(data))
+        source = ["research/evidence/files/CTX-CORE/tests-1.json"]
+        ops.add_evidence(self.fx.state(), "EVD-CORE-TEST-9", "test", "ci", "pass", "ctest",
+                         source, ["core"], ["CLM-CORE"])
+        with self.assertRaisesRegex(StateError, "did not test core/src"):
+            ops.seal_claim(self.fx.state(), "CLM-CORE")
+        ops.add_evidence(self.fx.state(), "EVD-CORE-TEST-10", "test", "ci", "pass", "ctest",
+                         source, ["core", "core/src"], ["CLM-CORE"])
+        data["evidence"] = ["EVD-CORE-TEST-10"]
+        path.write_text(yaml.safe_dump(data))
+        ops.seal_claim(self.fx.state(), "CLM-CORE")
+
+    def test_a_seal_whose_result_did_not_name_an_input_is_stale(self) -> None:
+        # A legacy seal: the claim declares core/api.json, its results
+        # tested the parent core, and an older tool sealed it. That missing
+        # name is the only reason it is stale.
+        self.fx.deliver("CTX-CORE", "core", "double", "claude", "codex")
+        path = self.fx.root / "research/claims/CLM-CORE.yaml"
+        data = yaml.safe_load(path.read_text())
+        data["inputs"] = ["core/api.json"]
+        path.write_text(yaml.safe_dump(data))
+        state = self.fx.state()
+        spec = ops.claim_spec(state, "CLM-CORE")
+        for evd_id in data["evidence"]:
+            record = self.fx.root / f"research/evidence/{evd_id}.yaml"
+            evd = yaml.safe_load(record.read_text())
+            evd["claim_specs"]["CLM-CORE"] = spec
+            record.write_text(yaml.safe_dump(evd))
+        state = self.fx.state()
+        claim = state.claims["CLM-CORE"]
+        data["input_hashes"] = {"claim": ops.claim_fingerprint(state, "CLM-CORE"), **{
+            rel: ops.tested_hash(state, "CTX-CORE", rel) for rel in ops.claim_inputs(state, claim)}}
+        path.write_text(yaml.safe_dump(data))
+        self.assertEqual(sorted(ops.claim_staleness(self.fx.state(), "CLM-CORE")),
+                         sorted(f"{e} does not test core/api.json by name" for e in data["evidence"]))
+
+    def test_a_failure_is_resolved_only_by_a_pass_naming_its_paths(self) -> None:
+        self.fx.deliver("CTX-CORE", "core", "double", "claude", "codex")
+        write(self.fx.root, "core/kept.txt", "kept\n")
+        source = ["research/evidence/files/CTX-CORE/tests-1.json"]
+        ops.add_evidence(self.fx.state(), "EVD-CORE-FAIL", "test", "ci", "fail", "ctest",
+                         source, ["core/kept.txt"], ["CLM-CORE"])
+        path = self.fx.root / "research/evidence/EVD-CORE-FAIL.yaml"
+        data = yaml.safe_load(path.read_text())
+        data["recorded_at"] = "2000-01-01T00:00:00+00:00"  # before the passes
+        path.write_text(yaml.safe_dump(data))
+        ops.add_evidence(self.fx.state(), "EVD-CORE-PASS-DIR", "test", "ci", "pass", "ctest",
+                         source, ["core"], ["CLM-CORE"])
+        self.assertEqual(ops.unresolved_failures(self.fx.state(), "CLM-CORE"), ["EVD-CORE-FAIL"])
+        ops.add_evidence(self.fx.state(), "EVD-CORE-PASS-NAMED", "test", "ci", "pass", "ctest",
+                         source, ["core", "core/kept.txt"], ["CLM-CORE"])
+        self.assertEqual(ops.unresolved_failures(self.fx.state(), "CLM-CORE"), [])
+
+    def test_the_report_rule_reads_the_last_line_verbatim(self) -> None:
+        subject = "SUBJECT: " + "a" * 64
+        self.assertIsNone(model.review_report_problem(f"{subject}\n\nVERDICT: accept\n"))
+        self.assertIsNone(model.review_report_problem(f"{subject}\n\nVERDICT: accept"))
+        for tail in ("VERDICT: accept   \n", "VERDICT: accept\n\n", "  VERDICT: accept\n",
+                     "VERDICT: pending\nVERDICT: accept\n", "Checked.\fVERDICT: accept\n"):
+            with self.subTest(tail=tail):
+                self.assertIsNotNone(model.review_report_problem(f"{subject}\n\n{tail}"))
+
+    def test_malformed_claim_inputs_are_problems(self) -> None:
+        self.fx.deliver("CTX-CORE", "core", "double", "claude", "codex")
+        path = self.fx.root / "research/claims/CLM-CORE.yaml"
+        data = yaml.safe_load(path.read_text())
+        for inputs in ("research/claims/CLM-CORE.yaml", 7, None, ["./core"], [None],
+                       ["../outside"], ["."], ["/core"], ["co\0re"]):
+            with self.subTest(inputs=inputs):
+                data["inputs"] = inputs
+                path.write_text(yaml.safe_dump(data))
+                self.assertTrue(any("inputs must be a list of repository paths" in p
+                                    for p in validate(self.fx.state())))
+
+    def test_another_nodes_claim_does_not_outdate_a_result(self) -> None:
+        # A whole-directory result (research) is not outdated when a later
+        # node adds or rewords its claim: claims are bound by their specs.
+        self.assertTrue(model._bookkeeping("research/claims/CLM-X.yaml"))
+        before = model.hash_path(self.fx.root, "research")
+        write(self.fx.root, "research/claims/CLM-LATER.yaml",
+              "kind: Claim\nid: CLM-LATER\nstatement: first wording\n")
+        self.assertEqual(model.hash_path(self.fx.root, "research"), before)
+        write(self.fx.root, "research/claims/CLM-LATER.yaml",
+              "kind: Claim\nid: CLM-LATER\nstatement: second wording\n")
+        self.assertEqual(model.hash_path(self.fx.root, "research"), before)
 
 
 class RoundFortyTests(FixtureCase):

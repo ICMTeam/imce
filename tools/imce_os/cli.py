@@ -8,7 +8,7 @@ import json
 import sys
 from pathlib import Path
 
-from . import ops
+from . import ops, review
 from .model import (
     CONTEXT_STATUSES, EVIDENCE_TYPES, State, StateError, load, validate,
 )
@@ -197,6 +197,19 @@ def cmd_gate(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_review(args: argparse.Namespace) -> int:
+    """Runs an independent Codex review of a node with a watchdog."""
+    state = _state(args)
+    if args.id not in state.contexts:
+        raise StateError(f"unknown context {args.id}")
+    out = Path(args.out) if args.out else review.free_report_path(
+        state.root / "research/evidence/files" / args.id, f"review-{ops.git_head(state.root)[:7]}")
+    prompt = Path(args.prompt_file).read_text(encoding="utf-8")
+    verdict, seconds = review.run_review(state.root, prompt, out.resolve(), effort=args.effort)
+    print(f"{verdict} in {seconds}s -> {out}")
+    return 0
+
+
 def cmd_log(args: argparse.Namespace) -> int:
     """Appends a lifecycle event."""
     state = _state(args)
@@ -267,6 +280,13 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("action", choices=["begin"])
     p.add_argument("gate")
     p.set_defaults(func=cmd_gate)
+    p = sub.add_parser("review", help="run a Codex review of a node with a watchdog")
+    p.add_argument("id")
+    p.add_argument("--prompt-file", required=True, help="the review prompt")
+    p.add_argument("--effort", default="high", help="Codex reasoning effort")
+    p.add_argument("--out", help="report path, which must not exist (default: a free "
+                                 "research/evidence/files/<CTX>/review-<short HEAD>[-N].md)")
+    p.set_defaults(func=cmd_review)
     p = sub.add_parser("log", help="append a lifecycle event")
     p.add_argument("event")
     p.add_argument("--context")

@@ -1,0 +1,38 @@
+kind: Evidence
+id: EVD-EXEC-REVIEW-8
+type: review
+by: codex
+verdict: fail
+commit: d8432d5decc5979ccea20e061bc4c9734a26d10a
+command: 'imce-os review CTX-EXEC-MODEL: historical verification review of d8432d5,
+  run in a checkout of d8432d5'
+recorded_at: '2026-12-11T05:23:20+00:00'
+sources:
+- path: research/evidence/files/CTX-EXEC-MODEL/review-d8432d5-verify.md
+  sha256: 9f8dd1195a00425d66e912f0b76a0620ae3915f71a0e98333f2be4da62f67090
+tested_inputs:
+  foundation: 6ed43a6f93fd72108dfc68f73d57377ccfef99e587c5b985061f4f2acf887906
+  docs/decisions/0012-hybrid-execution.md: b59dc0f8c319f67ad41f872d38e0752b3c2abcf1eddc593b32cd29f425fe5caf
+  research/interfaces/execution.json: a49c9b415cc51476af6108ecf92519c640cbcc9723d27ba6af56c5084d6d10c2
+  foundation/prototypes/adr0012: 21c81910ffbe364891e10bf0e7b1f37ad546d0216f17057f8136af169dd31c5c
+  docs/OS.md: 1b0e66fc84bf78766d43bdf9514e6beade13cec54a6e1784f4135f7598b5d57c
+tested_plain:
+  foundation: 6ed43a6f93fd72108dfc68f73d57377ccfef99e587c5b985061f4f2acf887906
+  docs/decisions/0012-hybrid-execution.md: b59dc0f8c319f67ad41f872d38e0752b3c2abcf1eddc593b32cd29f425fe5caf
+  research/interfaces/execution.json: a49c9b415cc51476af6108ecf92519c640cbcc9723d27ba6af56c5084d6d10c2
+  foundation/prototypes/adr0012: 21c81910ffbe364891e10bf0e7b1f37ad546d0216f17057f8136af169dd31c5c
+  docs/OS.md: 1b0e66fc84bf78766d43bdf9514e6beade13cec54a6e1784f4135f7598b5d57c
+supports:
+- CLM-EXEC-PROTOTYPE
+- CLM-EXEC-ADR
+- CLM-EXEC-INTERFACE
+claim_specs:
+  CLM-EXEC-PROTOTYPE: 641cdbbbcc57e6aab113b20039a6dcaa29de1c4d32615a0566d93b72183ac4d8
+  CLM-EXEC-ADR: acba5a3677f7d2ee8f8b964d74c9dd275056229660edc034332b27e0077cd16f
+  CLM-EXEC-INTERFACE: ac8f938f7ecd02e473349997bad6dd58a8c618923391ff18f00217659684a67e
+context_inputs:
+  CTX-BUILD: 43b5da17f7082b94bd3bbc11ae3ce64f2fa2b218b67be8df03e6e2995c70d147
+subject: 4e895f096b2098e2a1334aa753e90d1aef4a41f13a1aee58d2d13f03ab7c1854
+note: An independent review of d8432d5 itself, recorded in that checkout so its
+  commit, tested inputs and claim specifications are the ones judged. EVD-EXEC-REVIEW-3
+  recorded the first report on d8432d5 at 9f84b5d and is kept unchanged.

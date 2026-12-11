@@ -1,0 +1,23 @@
+kind: Evidence
+id: EVD-OS-CI-7
+type: test
+by: ci
+verdict: pass
+commit: cb2193e0be6a1c12e0dad11170d7896ba49a3c8a
+command: GitHub Actions ci / research-state (push and pull_request)
+recorded_at: '2026-12-11T03:17:37+00:00'
+sources:
+- path: research/evidence/files/CTX-OS/ci-actions-7.json
+  sha256: a27c25293bd0ba74943a7fc35e7fdbdcb791911468a33a24926fee8e83aea832
+tested_inputs:
+  .github/workflows/ci.yml: 70504b2515b3f73064b0d2a6a26864318ce5f4a132870ba5ba1901f15c8b0cee
+tested_plain:
+  .github/workflows/ci.yml: 70504b2515b3f73064b0d2a6a26864318ce5f4a132870ba5ba1901f15c8b0cee
+supports:
+- CLM-OS-CI
+claim_specs:
+  CLM-OS-CI: 9ffbef3ee38a38d5d0d156df4874f46ecf5cf9dcaa79cc550150423386b98b81
+context_inputs: {}
+subject: 0f5bd2ff8e1b49e7273d74188a2f91fb57378006829826307455fc0f926e8611
+note: Runs 48704505218 (push) and 48704511459 (pull_request) at b413ca1 (claim specification
+  binds the owner), both success.

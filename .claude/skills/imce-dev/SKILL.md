@@ -159,7 +159,8 @@ If a CTX-ID is given in the arguments, take that node instead.
    Record each result with `tools/imce-os evidence add EVD-<node>-<what>`,
    passing `--type`, `--by`, `--verdict`, `--cmd`, `--source <result file>`,
    `--tested <each output path and each declared claim input the result
-   covers>`, `--supports <CLM>` and, when the same command runs in several
+   covers, by name (a parent directory does not count), and each path an
+   earlier failure of the same command tested>`, `--supports <CLM>` and, when the same command runs in several
    configurations (compilers, devices), `--config <name>`. If an output
    extends an earlier node's output (a subdirectory of it), also run that
    earlier node's aggregate tests (for example the full build) and record
@@ -172,37 +173,52 @@ If a CTX-ID is given in the arguments, take that node instead.
 
 ## 5. Independent review
 
-Review the pushed commit. Use Codex if it is installed:
+Review with Codex through `tools/imce-os review <CTX> --prompt-file <file>
+[--effort high] [--out <report>]`. It runs `codex exec --sandbox
+read-only --json` with a watchdog on its own event stream (a first complete
+JSON event within 2 minutes, then one at least every 10, at most 40
+minutes, two retries; a report with no event is not trusted), accepts only
+a report the recorder accepts (its `SUBJECT:` line first, one `VERDICT:`
+declaration, the last line), and creates it under a free name in
+`research/evidence/files/<CTX>/` (never over a report), with local paths
+shortened and the reviewer named.
 
-```bash
-codex exec --sandbox read-only -C "$PWD" \
-  -o research/evidence/files/<CTX>/review-<short-sha>.md \
-  "Read AGENTS.md. Review node <CTX>: the commits <base>..<sha>, where
-   <base> is the merge base with origin/main, or, for an earlier node
-   re-verified on this branch, the commit where its re-verification
-   started; for such a repair also give the commits of this branch that
-   changed the earlier node's files before the re-verification began. The
-   node's scope is its outputs plus the outputs of earlier nodes it
-   re-verified on this branch (listed in the run log).
-   Run: tools/imce-os context build <CTX> --stdout. Copy its SUBJECT line
-   into the report. End with VERDICT."
-```
+Keep each review short and decisive:
 
-Review only after the claims and every test result are recorded: the
-subject covers the claims, the acceptance items and the output content,
-and any later change to them requires a new review.
+- **Mechanical checks first.** Run `tools/imce-os context blockers <CTX>`
+  before asking for a review: only the unsealed claims and the latest
+  review may remain. A claim cites only results on the current content:
+  drop citations of superseded results (the records stay).
+- **Incremental prompt.** Read `AGENTS.md`; name the node; give the
+  previous report and its findings, the diff since the commit it reviewed
+  (`git diff <reviewed>..<sha>`) and what changed; for an earlier node
+  re-verified on this branch, its re-verification range. Ask whether the
+  findings are fixed and whether the change introduces a defect. Ask for
+  `tools/imce-os context build <CTX> --stdout`, its `SUBJECT` line first
+  and `VERDICT: accept` or `VERDICT: return` last.
+- **Blocking bar.** Return only for a claim or acceptance item that is
+  false as stated, a check weaker than its claim, a test that does not
+  test what it claims, or an unsound record, in the environment of the
+  recorded runs; anything else is listed as non-blocking.
+- **One pass.** Report every blocking defect, each with file:line, a
+  failing scenario and the fix.
+- **Pipeline.** Review the code as soon as a fix is committed, while its
+  test round runs (tell the reviewer not to build or run ctest). When the
+  round is recorded, a final review checks that nothing but records
+  changed since the accepted code review and that the records are sound.
 
-If Codex is unavailable, start a fresh Agent subagent. Give it only the
-brief, the diff and `AGENTS.md`, and record it as `by: claude-reviewer`.
+Record every report at once, a code pre-review included, so no report is
+left unpinned: `tools/imce-os evidence add` (`--type review`, `--by codex`
+or `claude-reviewer`, `--tested` every output of the node and every
+declared input of its claims, `--supports` each claim). If Codex is
+unavailable, start a fresh Agent subagent with only the brief, the diff and
+`AGENTS.md`, and record it as `by: claude-reviewer`.
 
-- **accept:** record it with `tools/imce-os evidence add` (`--type review`,
-  `--by codex` or `claude-reviewer`, `--tested` every output of the node
-  and every declared input of its claims, `--supports` each claim) and add it to the claims. Then set each claim
-  to `status: verified` and run `tools/imce-os claim seal <CLM>`. If the
-  seal refuses because an input changed, re-run the tests and the review.
-- **return:** record `verdict: fail`, fix the findings and repeat
-  steps 4–5. After two returns on the same finding, mark the node blocked
-  with the finding.
+- **accept** (the final review): add it to the claims, set each claim to
+  `status: verified` and run `tools/imce-os claim seal <CLM>`. If the seal
+  refuses because an input changed, re-run the tests and the review.
+- **return:** fix every finding and repeat steps 4–5. After two returns on
+  the same finding, mark the node blocked with the finding.
 
 When `next` offers repairs (`reverify`), take them in the order given: it
 lists upstream nodes first and only nodes whose own inputs are sound. A

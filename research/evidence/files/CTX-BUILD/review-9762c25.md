@@ -1,0 +1,15 @@
+SUBJECT: 6ee2880299305bc3a5f47b585b91d90ef55ea60c43f43fa43e458f2308563b3f
+
+Reviewer: codex (codex exec --sandbox read-only, given AGENTS.md and the brief; it wrote none of the node). Local paths are shortened to <repo>.
+
+**A3 requires return.** In `580d736..9762c25`, the file listing can still let SPDX pass while an unlicensed file is present.
+
+1. **Failed Git discovery can select archive mode.** In a read-only replay using memory for the two temporary files, SPDX correctly rejected the tracked `build/tool.sh` in the `unsafe-git_dotdot_build` fixture. Setting `GIT_DIR` to a missing directory made `rev-parse` fail. The same check then exited 0 with two licensed files checked because archive mode pruned `build/`. A root containing checkout metadata should report the Git error. The current silent-Git fixture exercises only `ls-files`. [Mode selection](<repo>/cmake/ImceSourceFiles.cmake:73) · [Git fixture](<repo>/cmake/tests/ImceUnsafeNameTree.cmake:95)
+2. **The on-disk filter can lose a filename and still exit successfully.** I ran its exact `xargs` worker with output directed to `/dev/full`. With an existing file followed by a deleted index entry, `printf` reported an I/O error, but `xargs` returned 0. The skipped final entry masked the failed write, allowing the check to consume an incomplete list. Make each failed `printf` exit the worker immediately and test this ordering. [Filter worker](<repo>/cmake/ImceSourceFiles.cmake:105)
+3. **Root paths still cross a lossy CMake output boundary.** I verified that `OUTPUT_VARIABLE` converts CR-LF within a physical pathname to LF. It also converts a Git root’s final CR followed by Git’s terminating LF to LF, which line 78 then strips. If the resulting spelling names a sibling, the check can inspect the wrong tree or select the wrong listing mode. Preserve the root bytes across both captures. [Physical root capture](<repo>/cmake/ImceSourceFiles.cmake:55) · [Git root capture](<repo>/cmake/ImceSourceFiles.cmake:75)
+
+A1, A2, and A4 have supporting evidence. All four GCC 15 and Clang 21 debug and release runs passed 142 tests, retaining all 113 earlier tests. Both CMake 3.25.2 runs passed 78 layering checks. All eight CI jobs succeeded at `49249bd`, and disabling `-Werror` produced the expected negative-fixture failure. I independently matched all 11 vendored files to upstream `8a7dcba` and verified the attribution in `NOTICE`.
+
+All ten cited non-review records matched their source hashes, 24 declared path bindings, claim specifications, and CTX-OS manifest. The round-64 reruns matched the earlier failures’ commands and configurations. The scope notes accurately describe the root and `.claude` coverage limits. The committed changes stayed within CTX-BUILD’s outputs and records and preserved the layer and engine invariants. I modified no repository files.
+
+VERDICT: return

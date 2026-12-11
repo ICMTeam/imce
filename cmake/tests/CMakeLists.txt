@@ -24,11 +24,13 @@ function(imce_add_expect_test)
   set_tests_properties("${ARG_NAME}" PROPERTIES LABELS "build;policy")
 endfunction()
 
+# The root is passed as "<source>/.": cmake -D drops trailing spaces from a
+# value, which "/." keeps.
 set(_format "${CMAKE_COMMAND}" "-DCLANG_FORMAT=${IMCE_CLANG_FORMAT}"
-            "-DROOT=${PROJECT_SOURCE_DIR}")
+            "-DROOT=${PROJECT_SOURCE_DIR}/.")
 set(_tidy "${CMAKE_COMMAND}" "-DCLANG_TIDY=${IMCE_CLANG_TIDY}"
-          "-DROOT=${PROJECT_SOURCE_DIR}")
-set(_spdx "${CMAKE_COMMAND}" "-DROOT=${PROJECT_SOURCE_DIR}")
+          "-DROOT=${PROJECT_SOURCE_DIR}/.")
+set(_spdx "${CMAKE_COMMAND}" "-DROOT=${PROJECT_SOURCE_DIR}/.")
 
 # The repository itself: formatted, analysed, licensed, and the vendored
 # policy unchanged (A4).
@@ -344,24 +346,88 @@ imce_add_expect_test(NAME imce.build.layering.fixture_fails.missing_layer
   COMMAND ${_build} "-DBINARY=${_bin}/missing-layer" "-DRUN_TESTS=ON"
   "-DOPTIONS=-DIMCE_FIXTURE_NO_KERNELS=ON" -P "${_fixture}")
 
-# The configuration works outside Git (a source archive): the repository
-# checks list the files themselves.
-imce_add_expect_test(NAME imce.build.spdx.without_git EXPECT pass
-  REGEX "2 files have their SPDX line"
+# The file listing (cmake/ImceSourceFiles.cmake) works in a Git work tree
+# only: a subdirectory of one (this fixture tree, inside the repository)
+# is refused; the listing.not_git case covers a tree outside any.
+imce_add_expect_test(NAME imce.build.spdx.subdirectory_refused EXPECT fail
+  REGEX "no Git work tree at"
   REQUIRE "${_imce_fixtures}/tree/src/a.cc" COMMAND
-  ${CMAKE_COMMAND} "-DROOT=${_imce_fixtures}/tree"
+  ${CMAKE_COMMAND} "-DROOT=${_imce_fixtures}/tree/."
   -P "${_imce_check_dir}/ImceCheckSpdx.cmake")
 
-# Outside Git, a name with ";" that splits into two valid names, and a name
-# with a backslash, fail the check instead of being dropped.
-# The regex names the offending file; "." stands for ";" and "\\".
-set(_unsafe_semicolon "unsafe-semicolon/good\\.m.good\\.cc")
-set(_unsafe_backslash "unsafe-backslash/bad.name\\.cc")
-foreach(_case IN ITEMS semicolon backslash)
-  imce_add_expect_test(NAME "imce.build.spdx.without_git.${_case}"
-    EXPECT fail REGEX "unsupported file names under.*${_unsafe_${_case}}"
+# Hazards for the listing, each in its own small Git work tree built by
+# ImceUnsafeNameTree.cmake (see there for each case). The fixture judges the
+# check's outcome itself, so a failed setup step can never pass as an
+# expected failure.
+function(_imce_listing_test case expect regex)
+  set(_also "${ARGV3}")
+  imce_add_expect_test(NAME "imce.build.spdx.listing.${case}"
+    EXPECT pass REGEX "ImceUnsafeNameTree: as expected"
     COMMAND
-    ${CMAKE_COMMAND} "-DDIR=${CMAKE_CURRENT_BINARY_DIR}/unsafe-${_case}"
-    "-DCASE=${_case}" "-DCHECK=${_imce_check_dir}/ImceCheckSpdx.cmake"
+    ${CMAKE_COMMAND} "-DDIR=${CMAKE_CURRENT_BINARY_DIR}/listing-${case}"
+    "-DCASE=${case}" "-DCHECK=${_imce_check_dir}/ImceCheckSpdx.cmake"
+    "-DEXPECT=${expect}" "-DREGEX=${regex}" "-DREGEX_ALSO=${_also}"
     -P "${CMAKE_CURRENT_SOURCE_DIR}/ImceUnsafeNameTree.cmake")
+endfunction()
+# "." in a regex stands for a character a CMake list or regex cannot carry.
+set(_passes "2 files have their SPDX line")
+set(_unsafe "unsupported file names under.*")
+set(_unlicensed "no SPDX licence line in:.*")
+_imce_listing_test(semicolon fail "${_unsafe}listing-semicolon/good\\.m.good\\.cc")
+_imce_listing_test(backslash fail "${_unsafe}listing-backslash/bad.name\\.cc")
+_imce_listing_test(bracket fail "${_unsafe}listing-bracket/bad.1.\\.cc")
+_imce_listing_test(quoted fail "${_unsafe}docs/notes.1\\.md")
+_imce_listing_test(cr_name fail "${_unsafe}bad\\.cc\\\\r")
+foreach(_case IN ITEMS bookkeeping bookkeeping_slash bookkeeping_linked
+                       bookkeeping_dotdot trailing_space cdpath dash
+                       tmpdir_in_tree)
+  _imce_listing_test(${_case} pass "${_passes}")
 endforeach()
+foreach(_case IN ITEMS bookkeeping_unlicensed bookkeeping_slash_unlicensed
+                       bookkeeping_linked_unlicensed
+                       bookkeeping_dotdot_unlicensed
+                       bookkeeping_literal_unlicensed)
+  _imce_listing_test(${_case} fail "${_unlicensed}research/evidence_tool\\.cc")
+endforeach()
+# Git lists it, but it is not a file on disk.
+set(_gone "git ls-files failed.*not[ \n]+on[ \n]+disk.*")
+_imce_listing_test(bookkeeping_index_only fail "${_gone}docs/notes.1.\\.md")
+_imce_listing_test(quoted_index_only fail "${_gone}docs/notes.1\\.md")
+_imce_listing_test(dir_replaced fail "${_gone}docs/notes.1.\\.md")
+_imce_listing_test(bookkeeping_status_lookalike fail
+  "${_unlicensed}docs/STATUSxmd/script\\.py")
+_imce_listing_test(build_file fail
+  "${_unlicensed}listing-build_file/build[\r\n]"
+  "listing-build_file/out[\r\n]")
+_imce_listing_test(dotdot_build fail "${_unlicensed}build/tool\\.sh")
+_imce_listing_test(dotdot_build_git_dir fail "${_unlicensed}build/tool\\.sh")
+_imce_listing_test(unreadable fail "bad\\.cc.*cannot be read")
+_imce_listing_test(unreadable_dir fail "git ls-files failed")
+_imce_listing_test(unsearchable_parent fail "${_gone}build/tool\\.sh")
+_imce_listing_test(unsearchable_link fail "${_gone}build/alias/tool\\.sh")
+_imce_listing_test(unreadable_gitdir fail "no Git work tree at")
+_imce_listing_test(silent fail "git ls-files failed \\(exit statuses 1.0.0\\)")
+set(_not_git "no Git work tree at.*fatal:[ \n]+not[ \n]+a[ \n]+git[ \n]+repository")
+_imce_listing_test(not_git fail "${_not_git}")
+# A case removes what it created and only that, never a file sharing its
+# name: semicolon makes its tree at DIR, not_git under /tmp, and
+# bookkeeping_linked also makes DIR-link.
+foreach(_spec IN ITEMS "not_git|fail|${_not_git}|"
+                       "semicolon|fail|${_unsafe}good\\.m.good\\.cc|"
+                       "bookkeeping_linked|pass|${_passes}|-link")
+  string(REPLACE "|" ";" _spec "${_spec}")
+  list(GET _spec 0 _case)
+  list(GET _spec 1 _expect)
+  list(GET _spec 2 _regex)
+  list(GET _spec 3 _own)
+  imce_add_expect_test(NAME "imce.build.spdx.listing.neighbours_kept.${_case}"
+    EXPECT pass REGEX "ImceListingNeighbours: neighbours kept"
+    COMMAND
+    ${CMAKE_COMMAND} "-DPARENT=${CMAKE_CURRENT_BINARY_DIR}" "-DCASE=${_case}"
+    "-DCHECK=${_imce_check_dir}/ImceCheckSpdx.cmake" "-DEXPECT=${_expect}"
+    "-DREGEX=${_regex}" "-DOWN=${_own}"
+    "-DFIXTURE=${CMAKE_CURRENT_SOURCE_DIR}/ImceUnsafeNameTree.cmake"
+    -P "${CMAKE_CURRENT_SOURCE_DIR}/ImceListingNeighbours.cmake")
+endforeach()
+_imce_listing_test(bracket_root fail "unsupported root")
+_imce_listing_test(trailing_newline fail "unsupported root")

@@ -1,0 +1,1 @@
+rm: cannot remove 'build/cpu-debug/cmake/tests/fixtures/upward-unreadable-directory/shim/h': Permission denied
