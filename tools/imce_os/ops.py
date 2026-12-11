@@ -82,7 +82,9 @@ def tested_hash(state: State, ctx_id: str | None, rel: str) -> str:
 def integration_problems(state: State, ctx_id: str) -> list[str]:
     """An output nested in an earlier node's output needs a passing
     non-review result of this node that tested the earlier output as a
-    whole (the aggregate with this extension integrated)."""
+    whole, by name (the aggregate with this extension integrated). It is
+    bound to both nodes' content, so a later change of the extension makes
+    the extension, not the earlier node, prove the aggregate again."""
     claims = {c for c, v in state.claims.items() if v.get("context") == ctx_id}
     cited = {e for c in claims for e in state.claims[c].get("evidence", []) or []}
     results = [e for e in state.evidence.values()
@@ -94,8 +96,7 @@ def integration_problems(state: State, ctx_id: str) -> list[str]:
         for early in sorted(_earlier(state, ctx_id)):
             for parent in _outputs(state.contexts[early]):
                 if is_under(out, parent) and norm_path(out) != norm_path(parent) and not any(
-                        any(is_under(parent, t) for t in e.get("tested_inputs") or {})
-                        for e in results):
+                        norm_path(parent) in (e.get("tested_inputs") or {}) for e in results):
                     problems.append(f"output {out} extends {parent} of {early}: cite a fresh "
                                     f"passing integration result with --tested {parent}")
     return problems

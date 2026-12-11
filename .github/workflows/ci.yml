@@ -12,9 +12,11 @@ on:
     branches: [main]
   workflow_dispatch:
 
+# A newer push to a pull request cancels its older runs; every other run has
+# a group of its own, so no push to main or manual run is ever dropped.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
