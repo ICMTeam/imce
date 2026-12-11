@@ -106,18 +106,18 @@ CTX-EXEC-MODEL → CTX-DEPS → CTX-F-CORE → CTX-F-RUNTIME → CTX-F-ARRAY →
 
 | Time | Event | Node | Note |
 |---|---|---|---|
-| 2026-12-11T04:32:09+00:00 | glue | CTX-BUILD | 43b5da17f7082b94bd3bbc11ae3ce64f2fa2b218b67be8df03e6e2995c70d147 |
-| 2026-12-11T04:31:53+00:00 | claim:seal | CTX-BUILD | CLM-BUILD-NOTICE |
-| 2026-12-11T04:31:50+00:00 | claim:seal | CTX-BUILD | CLM-BUILD-CHECKS |
-| 2026-12-11T04:31:46+00:00 | claim:seal | CTX-BUILD | CLM-BUILD-LAYERS |
-| 2026-12-11T04:31:43+00:00 | claim:seal | CTX-BUILD | CLM-BUILD-PRESETS |
-| 2026-12-11T04:31:40+00:00 | evidence:pass |  | EVD-BUILD-REVIEW-69 review by codex |
-| 2026-12-11T04:29:19+00:00 | evidence:pass |  | EVD-BUILD-CI-44 test by ci |
-| 2026-12-11T04:27:06+00:00 | evidence:pass |  | EVD-BUILD-NOTICE-31 test by claude |
-| 2026-12-11T04:26:58+00:00 | evidence:pass |  | EVD-BUILD-WERROR-CONTROL-86 test by claude |
-| 2026-12-11T04:26:45+00:00 | evidence:pass |  | EVD-BUILD-CMAKE325-86 test by claude |
-| 2026-12-11T04:23:34+00:00 | evidence:pass |  | EVD-BUILD-WERROR-CONTROL-85 test by claude |
-| 2026-12-11T04:23:20+00:00 | evidence:pass |  | EVD-BUILD-CMAKE325-85 test by claude |
-| 2026-12-11T04:20:12+00:00 | evidence:pass |  | EVD-BUILD-RELEASE-CLANG-85 test by claude |
-| 2026-12-11T04:17:19+00:00 | evidence:pass |  | EVD-BUILD-RELEASE-GCC-85 test by claude |
-| 2026-12-11T04:13:29+00:00 | evidence:pass |  | EVD-BUILD-A1-CLANG-85 test by claude |
+| 2026-12-11T08:29:39+00:00 | glue | CTX-BUILD | 4d520759da9c879203d83e2f8cb2a9ff00ab1f89536d42f96a0b4e52af1fa233 |
+| 2026-12-11T08:29:31+00:00 | claim:seal | CTX-BUILD | CLM-BUILD-NOTICE |
+| 2026-12-11T08:29:27+00:00 | claim:seal | CTX-BUILD | CLM-BUILD-CHECKS |
+| 2026-12-11T08:29:23+00:00 | claim:seal | CTX-BUILD | CLM-BUILD-LAYERS |
+| 2026-12-11T08:29:20+00:00 | claim:seal | CTX-BUILD | CLM-BUILD-PRESETS |
+| 2026-12-11T08:29:16+00:00 | evidence:pass |  | EVD-BUILD-REVIEW-70 review by codex |
+| 2026-12-11T08:26:41+00:00 | evidence:pass |  | EVD-BUILD-CI-45 test by ci |
+| 2026-12-11T05:56:16+00:00 | evidence:pass |  | EVD-BUILD-NOTICE-32 test by claude |
+| 2026-12-11T05:56:08+00:00 | evidence:pass |  | EVD-BUILD-WERROR-CONTROL-88 test by claude |
+| 2026-12-11T05:55:55+00:00 | evidence:pass |  | EVD-BUILD-CMAKE325-88 test by claude |
+| 2026-12-11T05:52:43+00:00 | evidence:pass |  | EVD-BUILD-WERROR-CONTROL-87 test by claude |
+| 2026-12-11T05:52:31+00:00 | evidence:pass |  | EVD-BUILD-CMAKE325-87 test by claude |
+| 2026-12-11T05:49:30+00:00 | evidence:pass |  | EVD-BUILD-RELEASE-CLANG-87 test by claude |
+| 2026-12-11T05:46:14+00:00 | evidence:pass |  | EVD-BUILD-RELEASE-GCC-87 test by claude |
+| 2026-12-11T05:42:10+00:00 | evidence:pass |  | EVD-BUILD-A1-CLANG-87 test by claude |

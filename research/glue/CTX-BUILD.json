@@ -19,7 +19,7 @@
         "LICENSE": "c4e89deacd047bcb7174823a70cb2e2186b0738307aa89634b3a7d8e8a273c64",
         "NOTICE": "a72beddba3681f446431fd1277bb581130c2c1084441b78ec586ce33e230870b",
         "README.md": "1dcbee28b886fbbafcdd64a64fb99d2fe7c4aaf9c742490b232f1e6cf6367ff5",
-        "claim": "ba2287ec850d80f64440916483e937b5b93bc01eb30f6970a6ea968f130e86cc",
+        "claim": "bd4f7cd293227eb4ed5e8be4dbc9385e41312b900776c9035dfca31297eff01d",
         "cmake": "64dcc204ca6b2242722d1e6d3f0dfffee8a85c07844de273b8660d0b477c41b3",
         "cmake/ImceCheckVendored.cmake": "7068ffcef40089f8bca5263a77e1b6a7a8ab07f9fc2af71b7a102c3a471254bd",
         "cmake/asc": "d3b052b418a2a326dcaa99376d19cffab2e2896f33e004ed131d9b1c4076d301",
@@ -57,7 +57,7 @@
         "LICENSE": "c4e89deacd047bcb7174823a70cb2e2186b0738307aa89634b3a7d8e8a273c64",
         "NOTICE": "a72beddba3681f446431fd1277bb581130c2c1084441b78ec586ce33e230870b",
         "README.md": "1dcbee28b886fbbafcdd64a64fb99d2fe7c4aaf9c742490b232f1e6cf6367ff5",
-        "claim": "c37dc241c619ba457b15d71f799acf764df24027565af36f7446c29bf9ceed98",
+        "claim": "8e07ab05de04c760c96f3dc967cc7146454d70737c0a659e2dbe4763411dbbaa",
         "cmake": "64dcc204ca6b2242722d1e6d3f0dfffee8a85c07844de273b8660d0b477c41b3",
         "cmake/ImceCheckVendored.cmake": "7068ffcef40089f8bca5263a77e1b6a7a8ab07f9fc2af71b7a102c3a471254bd",
         "cmake/asc": "d3b052b418a2a326dcaa99376d19cffab2e2896f33e004ed131d9b1c4076d301",
@@ -95,7 +95,7 @@
         "LICENSE": "c4e89deacd047bcb7174823a70cb2e2186b0738307aa89634b3a7d8e8a273c64",
         "NOTICE": "a72beddba3681f446431fd1277bb581130c2c1084441b78ec586ce33e230870b",
         "README.md": "1dcbee28b886fbbafcdd64a64fb99d2fe7c4aaf9c742490b232f1e6cf6367ff5",
-        "claim": "5281687f0c600149d04e6dbc6ba94b22dcfd7217f0b4ed890c7ae75c68a1765e",
+        "claim": "5d19c8aa08e87697168872418a7a308be3145012fe069b140824ce42ec6110a3",
         "cmake": "64dcc204ca6b2242722d1e6d3f0dfffee8a85c07844de273b8660d0b477c41b3",
         "cmake/ImceCheckVendored.cmake": "7068ffcef40089f8bca5263a77e1b6a7a8ab07f9fc2af71b7a102c3a471254bd",
         "cmake/asc": "d3b052b418a2a326dcaa99376d19cffab2e2896f33e004ed131d9b1c4076d301",
@@ -133,7 +133,7 @@
         "LICENSE": "c4e89deacd047bcb7174823a70cb2e2186b0738307aa89634b3a7d8e8a273c64",
         "NOTICE": "a72beddba3681f446431fd1277bb581130c2c1084441b78ec586ce33e230870b",
         "README.md": "1dcbee28b886fbbafcdd64a64fb99d2fe7c4aaf9c742490b232f1e6cf6367ff5",
-        "claim": "dbcb3cad4aff08c5bb5655baa54e4449e56fc7676d07265b6ae08c0393eb60de",
+        "claim": "f162466003b15eabe36ea26f4fde396e998dfb8b059b58ddb5d0afcc3eb7b3a6",
         "cmake": "64dcc204ca6b2242722d1e6d3f0dfffee8a85c07844de273b8660d0b477c41b3",
         "cmake/ImceCheckVendored.cmake": "7068ffcef40089f8bca5263a77e1b6a7a8ab07f9fc2af71b7a102c3a471254bd",
         "cmake/asc": "d3b052b418a2a326dcaa99376d19cffab2e2896f33e004ed131d9b1c4076d301",
@@ -153,14 +153,14 @@
       "status": "verified"
     }
   },
-  "commit": "8bdb4a4a550ac492ab18239e14bceac589802a97",
+  "commit": "b46e29fbbfde51c50164c5e8dd8c9bff89e1e326",
   "context": "CTX-BUILD",
   "context_hash": "f83202e165e9f5fb6dccab2fea1238bc931b8c4df2f47c8cd0a0327b68ec7f70",
   "evidence": {
-    "EVD-BUILD-A1-CLANG-85": {
+    "EVD-BUILD-A1-CLANG-87": {
       "by": "claude",
       "sources": [
-        "298056a588edb92351b1cb34b9b5324b4bc6ef4c735322efea85c464e81b2342"
+        "9b756d8e231c456d7b4bc750903b92a80d9c53ca63bf2848ef7b8246bece2bea"
       ],
       "tested_inputs": {
         ".clang-format": "ab3c954ad2b8ed54d5ad930a63b9a3e50f6981864c4c4c9e43a98e0379c2a605",
@@ -197,10 +197,10 @@
       "type": "test",
       "verdict": "pass"
     },
-    "EVD-BUILD-A1-GCC-85": {
+    "EVD-BUILD-A1-GCC-87": {
       "by": "claude",
       "sources": [
-        "bc366876e08b05acfc30e0ec60140bc6dc77b14fcdbaf68a28819ebb75ed50a5"
+        "574de5b676ffd8ae18f683609260578d603bbfbe1681aff38e698d9ba007e780"
       ],
       "tested_inputs": {
         ".clang-format": "ab3c954ad2b8ed54d5ad930a63b9a3e50f6981864c4c4c9e43a98e0379c2a605",
@@ -237,10 +237,10 @@
       "type": "test",
       "verdict": "pass"
     },
-    "EVD-BUILD-CI-44": {
+    "EVD-BUILD-CI-45": {
       "by": "ci",
       "sources": [
-        "164e54e4d33e61d858f3ffa584d99e7ac6103b8198d4c8f2f6238f63d86ce6b7"
+        "4e2d6a526d5c8945ab58dd572b2c195f35152d6f744bc39bfcd1afd1d0ad6c67"
       ],
       "tested_inputs": {
         ".clang-format": "ab3c954ad2b8ed54d5ad930a63b9a3e50f6981864c4c4c9e43a98e0379c2a605",
@@ -277,10 +277,10 @@
       "type": "test",
       "verdict": "pass"
     },
-    "EVD-BUILD-CMAKE325-85": {
+    "EVD-BUILD-CMAKE325-87": {
       "by": "claude",
       "sources": [
-        "590fee6984fcb23de15b4bf292ad7ffa0c5dd4322f1a7b1365d928ef5973f77d"
+        "4f99b25dfab083a30c7f9e2ac98b478b2727c3f1361b067cb7e8b557b0dbcc27"
       ],
       "tested_inputs": {
         ".clang-format": "ab3c954ad2b8ed54d5ad930a63b9a3e50f6981864c4c4c9e43a98e0379c2a605",
@@ -317,10 +317,10 @@
       "type": "test",
       "verdict": "pass"
     },
-    "EVD-BUILD-CMAKE325-86": {
+    "EVD-BUILD-CMAKE325-88": {
       "by": "claude",
       "sources": [
-        "0d25f5ca9c44109456ffc74cc5f169be05c5250610a04ae1ee8dbd6f720cff71"
+        "54caa306f64b1235274354ad2053b973faf9fb4e9797a57f182accf29877f77a"
       ],
       "tested_inputs": {
         ".clang-format": "ab3c954ad2b8ed54d5ad930a63b9a3e50f6981864c4c4c9e43a98e0379c2a605",
@@ -357,7 +357,7 @@
       "type": "test",
       "verdict": "pass"
     },
-    "EVD-BUILD-NOTICE-31": {
+    "EVD-BUILD-NOTICE-32": {
       "by": "claude",
       "sources": [
         "e7f6992fb286abd7ff5732317398e1ac60f462c86b83e631bceebbeb01d09fd4"
@@ -397,10 +397,10 @@
       "type": "test",
       "verdict": "pass"
     },
-    "EVD-BUILD-RELEASE-CLANG-85": {
+    "EVD-BUILD-RELEASE-CLANG-87": {
       "by": "claude",
       "sources": [
-        "8b4647438e1e3b8f7a4f1a9c1598cf5952d35cf0c776dc483b7e2875c88aa2d1"
+        "626d810b18d6fc7feacf23c29fba1180dfd3a9e878ec36d6b0eb5930a58bbeec"
       ],
       "tested_inputs": {
         ".clang-format": "ab3c954ad2b8ed54d5ad930a63b9a3e50f6981864c4c4c9e43a98e0379c2a605",
@@ -437,10 +437,10 @@
       "type": "test",
       "verdict": "pass"
     },
-    "EVD-BUILD-RELEASE-GCC-85": {
+    "EVD-BUILD-RELEASE-GCC-87": {
       "by": "claude",
       "sources": [
-        "80747ea02cf2f827444f0d1dc78a2adfd1a03cab85689ec9e81dfec1288d442a"
+        "819c6605627c2203461d64c8a0dbdada6c80b79420e10b321c3fd6a818c70f31"
       ],
       "tested_inputs": {
         ".clang-format": "ab3c954ad2b8ed54d5ad930a63b9a3e50f6981864c4c4c9e43a98e0379c2a605",
@@ -477,10 +477,10 @@
       "type": "test",
       "verdict": "pass"
     },
-    "EVD-BUILD-REVIEW-69": {
+    "EVD-BUILD-REVIEW-70": {
       "by": "codex",
       "sources": [
-        "18f5f84869c34278350eda394e9180bacde1b460e1d4b1fc3aa7d5bd042732be"
+        "261eaa050451c769a84500134ab4b04bcbc8f2961c431f7fa576e13c089ef1c2"
       ],
       "tested_inputs": {
         ".clang-format": "ab3c954ad2b8ed54d5ad930a63b9a3e50f6981864c4c4c9e43a98e0379c2a605",
@@ -517,10 +517,10 @@
       "type": "review",
       "verdict": "pass"
     },
-    "EVD-BUILD-WERROR-CONTROL-85": {
+    "EVD-BUILD-WERROR-CONTROL-87": {
       "by": "claude",
       "sources": [
-        "14c4dadaaa1c44b2365f4bf4929c90ab6ae600c39702e08f7683529156e43ab6"
+        "ff0afc15fa989ad08660047794b0a21b4c325020c2025a1cabff45fb1d077855"
       ],
       "tested_inputs": {
         ".clang-format": "ab3c954ad2b8ed54d5ad930a63b9a3e50f6981864c4c4c9e43a98e0379c2a605",
@@ -557,10 +557,10 @@
       "type": "test",
       "verdict": "pass"
     },
-    "EVD-BUILD-WERROR-CONTROL-86": {
+    "EVD-BUILD-WERROR-CONTROL-88": {
       "by": "claude",
       "sources": [
-        "cf6a08453b11b2270a2d34d237bb5cb1a06d26a52566eaa9999426a209b698bc"
+        "9a92134eb228c578bf622524d8a6c683ab325c5acd5f5c8c39b0871e4a576cb9"
       ],
       "tested_inputs": {
         ".clang-format": "ab3c954ad2b8ed54d5ad930a63b9a3e50f6981864c4c4c9e43a98e0379c2a605",
@@ -599,12 +599,12 @@
     }
   },
   "gate": "M0",
-  "glued_at": "2026-12-11T04:32:09+00:00",
+  "glued_at": "2026-12-11T08:29:39+00:00",
   "implementer": "claude",
   "inputs": {
     "CTX-OS": "87f36fd3449622f954306fac948d98afa27d3692220e149d7fbfb82d747c58f1"
   },
-  "manifest_hash": "43b5da17f7082b94bd3bbc11ae3ce64f2fa2b218b67be8df03e6e2995c70d147",
+  "manifest_hash": "4d520759da9c879203d83e2f8cb2a9ff00ab1f89536d42f96a0b4e52af1fa233",
   "outputs": {
     "CMakeLists.txt": "89d80d622febc1af217cc450245ee043eeac517e939070c4b09d6aed63665b4c",
     "CMakePresets.json": "5f5fbd7754fd4adae62b943d260dff74a81bd1516a03583941b2a7a01b101e4e",
