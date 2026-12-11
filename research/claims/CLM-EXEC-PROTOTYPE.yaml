@@ -5,30 +5,42 @@ acceptance: A1
 status: verified
 inputs:
 - foundation/prototypes/adr0012
-statement: 'The ADR 0012 conformance prototypes in foundation/prototypes/adr0012 build and
-  pass their tests (imce.foundation.prototypes.adr0012*) in the IMCE build with cmake --preset
-  cpu-debug, cmake --build --preset cpu-debug and ctest --preset cpu-debug, with CXX=g++-15
-  and with CXX=clang++-21, without a CUDA toolkit. The stand-alone CUDA build of the same
-  directory (CUDA 13.3, host compiler g++-15, sm_86) compiles the same sources, the upper-
-  layer ones included, with nvcc, and its tests pass on the RTX 3060 with --require-device:
-  prototype A gives [2, 4, 8] and prototype B gives [1.5, 1, 1.5, 2] bit for bit on host and
-  device after explicit completion and copy-back, a view of the wrong memory space listed
-  in a call, host access to device memory through Buffer::HostData and copies of unequal size
-  are rejected (View::operator[] does not check the space), and the upper-layer sources pass
-  upper_is_vendor_free, a conservative textual scan, line by line, of exactly these spellings:
-  the only include accepted is a whole line #include <h> or #include "h" (a trailing // comment
-  aside) naming a listed C++ standard header, an imce/ header or a file beside it, and any
-  other line holding # then include is refused; no identifier, comments included, starts with
-  cuda, cu[A-Z], cublas, cufft, curand, cusparse, cusolver, cupti, cudnn, nccl, nvrtc, nvtx
-  or nvml; no identifier starts with __ outside a short list of standard ones (so no CUDA
-  qualifier); no launch syntax; each kind is refused by its own fixture, which the check must
-  refuse for exactly its marked lines (among them includes after an inline /* */ comment,
-  after a multi-line comment, after a comment with an unmatched bracket, after a string or
-  raw string holding /* and after a digit separator). The scan claims only these spellings,
-  not every way vendor code could be written. The device run log, with nvidia-smi, the toolchain,
-  the command and the commit, is kept as device evidence.'
+statement: 'The ADR 0012 conformance prototypes in foundation/prototypes/adr0012
+  build and pass their tests (imce.foundation.prototypes.adr0012*) in the IMCE build
+  with cmake --preset cpu-debug, cmake --build --preset cpu-debug and ctest --preset
+  cpu-debug, with CXX=g++-15 and with CXX=clang++-21, without a CUDA toolkit. The
+  stand-alone CUDA build of the same directory (CUDA 13.3, host compiler g++-15,
+  sm_86) compiles the same sources, the upper- layer ones included, with nvcc, and
+  its tests pass on the RTX 3060 with --require-device: prototype A gives [2, 4,
+  8] and prototype B gives [1.5, 1, 1.5, 2] bit for bit on host and device after
+  explicit completion and copy-back, a view of the wrong memory space listed in
+  a call, host access to device memory through Buffer::HostData and copies of unequal
+  size are rejected (View::operator[] does not check the space), and the upper-layer
+  sources pass upper_is_vendor_free, a conservative textual scan, line by line,
+  of exactly these spellings: the only include accepted is a whole line #include
+  <h> or #include "h" (a trailing // comment aside) naming a listed C++ standard
+  header, an imce/ header or a file beside it, and any other line holding # then
+  include is refused; no identifier, comments included, starts with cuda, cu[A-Z],
+  cublas, cufft, curand, cusparse, cusolver, cupti, cudnn, nccl, nvrtc, nvtx or
+  nvml; no identifier starts with __ outside a short list of standard ones (so no
+  CUDA qualifier); no launch syntax; each kind is refused by its own fixture, which
+  the check must refuse for exactly its marked lines (among them includes after
+  an inline /* */ comment, after a multi-line comment, after a comment with an unmatched
+  bracket, after a string or raw string holding /* and after a digit separator).
+  The scan claims only these spellings, not every way vendor code could be written.
+  The device run log, with nvidia-smi, the toolchain, the command and the commit,
+  is kept as device evidence.'
 evidence:
 - EVD-EXEC-CPU-GCC-3
 - EVD-EXEC-CPU-CLANG-3
-- EVD-EXEC-REVIEW-11
+- EVD-EXEC-REVIEW-12
 - EVD-EXEC-DEVICE-3
+input_hashes:
+  claim: d5d33fa78106ea5d8fe2e7306da2c1c508bde9cc1f55f014d2f1413c7fc90993
+  docs/OS.md: 1b0e66fc84bf78766d43bdf9514e6beade13cec54a6e1784f4135f7598b5d57c
+  docs/decisions/0012-hybrid-execution.md: 88da5c97e5163e46d8c78abc18e8d5e9a150bc4cf64147e3041d305fc3dc92cf
+  foundation: ec7f504180374318c232650d0c26a316e002525741e317058733de6f88884e83
+  foundation/prototypes/adr0012: b603a8a88a80c1b157b24f22317f45ce03230c826270f035ad9248277da14301
+  research/interfaces/execution.json: a49c9b415cc51476af6108ecf92519c640cbcc9723d27ba6af56c5084d6d10c2
+sealed_at: '2026-12-11T08:45:12+00:00'
+sealed_commit: f376ed4873ab2f6baedd16e0429db61ec1e76bed
