@@ -1,0 +1,17 @@
+SUBJECT: b9c560161fdb47e1d995916b1bb6d036e526950b83db171302604993b747478b
+
+Reviewer: codex (codex exec --sandbox read-only, reasoning effort high; it wrote none of the node). Local paths are shortened to <repo> and <home>.
+
+**Items 2 and 4 are fixed. Items 1 and 3 remain open.** At `68b0276`, the revised scanner supports the wording in `CLM-EXEC-PROTOTYPE` and the evidence summary in `CLM-EXEC-ADR`. All 16 scanner fixtures rejected exactly their marked lines, and the committed upper-layer sources passed. On GCC 15 and Clang 21, only the `class...` probe compiled for `Box`, so the new mutant exercises the intended probe. The committed interface matches the ADR, but the ADR mutants supporting `CLM-EXEC-INTERFACE` still fail under ordinary edits.
+
+**Blocking findings**
+
+1. **Item 1 — REVIEW-3 still binds the return to the checkout containing its fixes.** The restored record is byte-for-byte identical to the original. Its report judged `d8432d5`, where the ADR hashes to `b59dc0f8…`. Its `commit` and tested ADR hash (`62a5838b…`) identify `9f84b5d`. The note accurately explains the discrepancy. Taking hashes at recording time explains how it arose, while binding rule 4 requires the evidence to bind to the reviewed commit. Preserve REVIEW-3 and have an independent reviewer verify the historical finding at `d8432d5`, then record that distinct corrective report from that checkout under a new ID. The duplicate guard checks report bytes, so it permits a newly authored report. REVIEW-5’s carry-forward entry identifies its original checkout, and REVIEW-6’s source hash matches the previous report. [REVIEW-3:15](<repo>/research/evidence/EVD-EXEC-REVIEW-3.yaml:15) · [Binding rule 4](<repo>/docs/OS.md:335) · [Duplicate-report check](<repo>/tools/imce_os/ops.py:320)
+
+2. **Item 3 — The semicolon mutant can pass after changing only a fenced example’s heading.** I placed a fenced Markdown example containing `## Decision` before the actual Decision section. The mutant put the semicolon inside the fence, left the actual heading as `## Decision (accepted: option C)`, and changed the actual item 3. The checker emitted `rule item 3 differs`, satisfying the test even though it never parsed a semicolon in the actual heading. Separately, indenting the actual heading by two spaces passed the checker but stopped the mutant with `no Decision heading`. Locate the unique heading outside fences using the checker’s physical-line and indentation rules. Verify that changing only that heading to the semicolon form passes before mutating item 3. [Mutant heading selection:109](<repo>/foundation/prototypes/adr0012/check_interface_mutant.cmake:109) · [Checker heading selection:216](<repo>/foundation/prototypes/adr0012/check_interface.cmake:216)
+
+3. **Item 3 — Rewrapping item 3 breaks mutant setup.** Moving `build` onto the continuation line after `3. A CPU-only` preserved the rule text and passed the interface checker. The mutant stopped with `ADR item 3 not found` because its replacement requires the opening words on one physical line. Locate the `3. ` marker in the actual Decision section and insert the modifying word there. That preserves the test through a prose reflow. [Item replacement:125](<repo>/foundation/prototypes/adr0012/check_interface_mutant.cmake:125)
+
+The earlier `##  Decision` and `## Decision ##` spellings remain non-blocking later-node cases. I modified no files. The reported 181-test suite was not independently rerun. Round 3 CPU and device evidence remains pending.
+
+VERDICT: return

@@ -49,6 +49,73 @@ file(COPY "${INCLUDE}/" DESTINATION "${_dir}/include")
 file(READ "${JSON}" _json)
 file(READ "${ADR}" _adr)
 
+# _run_check(<rc> <output>): runs the check on the copies in _dir.
+function(_run_check rc output)
+  execute_process(
+    COMMAND "${CMAKE_COMMAND}" "-DJSON=${_dir}/execution.json"
+            "-DINCLUDE=${_dir}/include" "-DADR=${_dir}/adr.md" "-DCXX=${CXX}"
+            "-DWORK=${_dir}/work" -P "${CHECK}"
+    RESULT_VARIABLE _code OUTPUT_VARIABLE _log ERROR_VARIABLE _log)
+  set("${rc}" "${_code}" PARENT_SCOPE)
+  set("${output}" "${_log}" PARENT_SCOPE)
+endfunction()
+
+# _decision_parts(<adr>): splits the ADR by the check's own line rules
+# (fences skipped; a level-1 or level-2 heading with at most three spaces
+# before it ends a section) into _before, _heading (the one Decision
+# heading line), _body (its section) and _after, each with its newlines.
+function(_decision_parts adr)
+  set(_parts _before _heading _body _after)
+  foreach(_part IN LISTS _parts)
+    set(${_part} "")
+  endforeach()
+  set(_state _before)
+  set(_fence "")
+  set(_rest "${adr}")
+  while(NOT _rest STREQUAL "")
+    string(FIND "${_rest}" "\n" _eol)
+    if(_eol LESS 0)
+      set(_line "${_rest}")
+      set(_rest "")
+    else()
+      math(EXPR _next "${_eol} + 1")
+      string(SUBSTRING "${_rest}" 0 ${_next} _line)
+      string(SUBSTRING "${_rest}" ${_next} -1 _rest)
+    endif()
+    if(NOT _fence STREQUAL "")
+      if(_line MATCHES "^ ? ? ?(```+|~~~+)[ \t]*\r?\n?$")
+        string(SUBSTRING "${CMAKE_MATCH_1}" 0 1 _char)
+        string(LENGTH "${CMAKE_MATCH_1}" _len)
+        string(SUBSTRING "${_fence}" 0 1 _open)
+        string(LENGTH "${_fence}" _open_len)
+        if(_char STREQUAL _open AND _len GREATER_EQUAL _open_len)
+          set(_fence "")
+        endif()
+      endif()
+    elseif(_line MATCHES "^ ? ? ?(```+|~~~+)")
+      set(_fence "${CMAKE_MATCH_1}")
+    elseif(_line MATCHES "^ ? ? ?##?([ \t]|\r?\n?$)")
+      if(_line MATCHES "^ ? ? ?## Decision( \\([^)\n]*\\))?[ \t]*\r?\n?$")
+        if(NOT _state STREQUAL "_before")
+          message(FATAL_ERROR "check_interface_mutant: two Decision headings")
+        endif()
+        set(_heading "${_line}")
+        set(_state _body)
+        continue()
+      elseif(_state STREQUAL "_body")
+        set(_state _after)
+      endif()
+    endif()
+    string(APPEND ${_state} "${_line}")
+  endwhile()
+  if(_heading STREQUAL "")
+    message(FATAL_ERROR "check_interface_mutant: no Decision heading")
+  endif()
+  foreach(_part IN LISTS _parts)
+    set(${_part} "${${_part}}" PARENT_SCOPE)
+  endforeach()
+endfunction()
+
 if(MUTATION STREQUAL "detail_primitive")
   string(JSON _n LENGTH "${_json}" primitives)
   string(JSON _json SET "${_json}" primitives ${_n} "\"CheckSpaces\"")
@@ -102,36 +169,40 @@ elseif(MUTATION STREQUAL "comment_annotation")
   string(JSON _json SET "${_json}" annotations ${_n} "\"IMCE_FAKE\"")
   file(APPEND "${_dir}/include/imce/adr0012/exec.h"
        "// #define IMCE_FAKE __host__ __device__\n")
-elseif(MUTATION MATCHES "_(history|heading)$" AND NOT MUTATION MATCHES "^(spaced|eof)_")
-  # The accepted section, split as: _before, the heading line (any form
-  # the check accepts), _body. _items is "\n1. ...\n3. ..." up to item 4;
-  # _changed is _body with item 3 made optional.
-  string(REGEX MATCH "\n## Decision( \\([^)\n]*\\))?[ \t]*\n" _heading "${_adr}")
-  string(FIND "${_adr}" "${_heading}" _at)
-  if(_heading STREQUAL "" OR _at LESS 0)
-    message(FATAL_ERROR "check_interface_mutant: no Decision heading")
+elseif(MUTATION MATCHES "^(decision|fenced|tilde|indented)_history$|^semicolon_heading$")
+  _decision_parts("${_adr}")
+  # Item 3 made optional: "Optionally, " after its "3. " marker, so a
+  # rewrapped item still changes.
+  string(FIND "\n${_body}" "\n3. " _at)
+  if(_at LESS 0)
+    message(FATAL_ERROR "check_interface_mutant: ADR item 3 not found")
   endif()
-  string(SUBSTRING "${_adr}" 0 ${_at} _before)
-  string(LENGTH "${_heading}" _skip)
-  math(EXPR _at "${_at} + ${_skip} - 1")
-  string(SUBSTRING "${_adr}" ${_at} -1 _body)
-  string(FIND "${_body}" "\n1. " _first)
-  string(FIND "${_body}" "\n4. " _end)
+  math(EXPR _at "${_at} + 3")
+  string(SUBSTRING "${_body}" 0 ${_at} _head)
+  string(SUBSTRING "${_body}" ${_at} -1 _tail)
+  set(_changed "${_head}Optionally, ${_tail}")
+  # Items 1-3 up to item 4.
+  string(FIND "\n${_body}" "\n1. " _first)
+  string(FIND "\n${_body}" "\n4. " _end)
   if(_first LESS 0 OR _end LESS _first)
     message(FATAL_ERROR "check_interface_mutant: Decision items 1-4 not found")
   endif()
   math(EXPR _length "${_end} - ${_first}")
   string(SUBSTRING "${_body}" ${_first} ${_length} _items)
-  string(REPLACE "\n3. A CPU-only build" "\n3. Optionally, a CPU-only build"
-         _changed "${_body}")
-  if(_changed STREQUAL _body)
-    message(FATAL_ERROR "check_interface_mutant: ADR item 3 not found")
-  endif()
   if(MUTATION STREQUAL "decision_history")
-    set(_adr "${_before}\n## Decision history${_items}\n${_heading}${_changed}")
+    set(_adr "${_before}## Decision history\n${_items}\n${_heading}${_changed}${_after}")
   elseif(MUTATION STREQUAL "semicolon_heading")
-    set(_adr "${_before}\n## Decision (accepted; option C)${_changed}")
-  elseif(MUTATION MATCHES "^(fenced|tilde|indented)_history$")
+    # The semicolon heading alone must pass: one section, items unchanged.
+    set(_semicolon "## Decision (accepted; option C)\n")
+    file(WRITE "${_dir}/execution.json" "${_json}")
+    file(WRITE "${_dir}/adr.md" "${_before}${_semicolon}${_body}${_after}")
+    _run_check(_rc _output)
+    if(NOT _rc EQUAL 0)
+      message(FATAL_ERROR "check_interface_mutant: the semicolon heading "
+                          "alone is refused:\n${_output}")
+    endif()
+    set(_adr "${_before}${_semicolon}${_changed}${_after}")
+  else()
     # Items 1-3 and an item 4 in a fence before the changed items, so a
     # reader that does not skip fences compares only the example.
     if(MUTATION STREQUAL "tilde_history")
@@ -143,9 +214,7 @@ elseif(MUTATION MATCHES "_(history|heading)$" AND NOT MUTATION MATCHES "^(spaced
     endif()
     string(SUBSTRING "${_changed}" 0 ${_first} _lead)
     string(SUBSTRING "${_changed}" ${_first} -1 _rest)
-    set(_adr "${_before}${_heading}${_lead}\n\n${_fence}text${_items}\n4. Example.\n${_fence}\n${_rest}")
-  else()
-    message(FATAL_ERROR "check_interface_mutant: unknown MUTATION ${MUTATION}")
+    set(_adr "${_before}${_heading}${_lead}\n${_fence}text\n${_items}\n4. Example.\n${_fence}\n\n${_rest}${_after}")
   endif()
 elseif(MUTATION STREQUAL "spaced_heading")
   set(_adr "${_adr}\n  ## Decision  \n")
@@ -158,14 +227,7 @@ endif()
 file(WRITE "${_dir}/execution.json" "${_json}")
 file(WRITE "${_dir}/adr.md" "${_adr}")
 
-execute_process(
-  COMMAND "${CMAKE_COMMAND}" "-DJSON=${_dir}/execution.json"
-          "-DINCLUDE=${_dir}/include" "-DADR=${_dir}/adr.md" "-DCXX=${CXX}"
-          "-DWORK=${_dir}/work" -P "${CHECK}"
-  RESULT_VARIABLE _rc
-  OUTPUT_VARIABLE _output
-  ERROR_VARIABLE _output
-)
+_run_check(_rc _output)
 message("${_output}")
 if(MUTATION STREQUAL "none")
   if(NOT _rc EQUAL 0)

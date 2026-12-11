@@ -1,0 +1,21 @@
+SUBJECT: 4e895f096b2098e2a1334aa753e90d1aef4a41f13a1aee58d2d13f03ab7c1854
+
+Reviewer: codex (codex exec --sandbox read-only, reasoning effort high; it wrote none of the node). Local paths are shortened to <repo> and <home>.
+
+**All six earlier findings reproduce at detached commit `d8432d5decc5979ccea20e061bc4c9734a26d10a`.** `CLM-EXEC-INTERFACE` and `CLM-EXEC-PROTOTYPE` promise checks that accept counterexamples. `CLM-EXEC-ADR` is accurate about the acceptance of option C, the update to binding rule 6, and the scope of device parity. Its item 2 evidence row overstates both scanner coverage and what the fixtures prove. [ADR evidence row](./docs/decisions/0012-hybrid-execution.md#evidence-and-acceptance)
+
+1. **The primitive probe accepts a nested function and a type.** GCC 15 and Clang 21 both passed the unchanged interface and rejected bare `CheckSpaces`. Both then accepted `detail::CheckSpaces` and `Buffer` as a sixth primitive. The generated `using` declaration permits a qualified name and also accepts a class. This weakens the earlier check that required a `Status` function declaration. [Primitive probe](<repo>/foundation/prototypes/adr0012/check_interface.cmake:65)
+
+2. **A singleton empty string bypasses each name check.** I independently replaced `memory_spaces`, `primitives`, and `annotations` with `[""]`. All three runs exited zero and reported **zero** exports for the affected category. The checker counts one JSON element, then loses the empty string when constructing the CMake list used by the probe. [JSON list conversion](<repo>/foundation/prototypes/adr0012/check_interface.cmake:36)
+
+3. **The annotation check accepts incorrect CUDA expansions.** Changing the annotation guard to `#if 0` passed. Changing the replacement to `__host__ __device__typo` also passed. Preprocessing with `__CUDACC__` defined confirmed an empty expansion in the first case and the misspelled token in the second. The host probe checks macro existence, and the text search accepts an inactive definition or a token prefix. The `comment_annotation` fixture also produced its required diagnostic with the entire expansion check removed. [Annotation check](<repo>/foundation/prototypes/adr0012/check_interface.cmake:86)
+
+4. **Fenced history can mask a changed Decision.** Changing accepted item 3 alone produced `rule item 3 differs`. Placing the original items 1–4 in a fenced example ahead of that same change made the checker pass. Appending a second `## Decision` also passed when the heading ended at EOF. Adding a final newline made the checker report two sections. [Decision lookup](<repo>/foundation/prototypes/adr0012/check_interface.cmake:111)
+
+5. **The scanner accepts all four reported vendor constructs.** Separate inputs containing `#include <nvfunctional>`, `/* prefix */ #include <vector_types.h>`, `cuptiGetVersion`, and `__grid_constant__` each exited zero. Removing the prefix comment made the scanner reject `<vector_types.h>`. I verified `<nvfunctional>` exists in the installed CUDA 13.3 toolkit and that the previous scanner rejected the same include. The committed `upper/` sources passed. [Scanner rules](<repo>/foundation/prototypes/adr0012/check_upper.cmake:23)
+
+6. **The three named scanner fixtures pass for a second reason.** Replacing `<vector_types.h>` with `<vector>` still triggered `toolkit_header` through `cuda*` in its comment. Disabling quoted-include rejection still triggered `quoted_header` through the identifier `cuda_runtime`. Renaming `cudaMemcpy2D` to `PlainCopy` still triggered `runtime_call_2d` through `cudaMemcpyDefault`. Each diagnostic contained the file path CTest accepts. I also confirmed the angle-bracket `vendor_header` fixture has the same ambiguity as `quoted_header`. [CTest pass condition](<repo>/foundation/prototypes/adr0012/CMakeLists.txt:104)
+
+The recorded GCC, Clang, and RTX 3060 logs match their evidence hashes. The device log shows `--require-device` and bit-for-bit agreement with the ADR’s independent expected values for both prototypes. Those runs are bound to `71a6a7a`, before the checker changes. For this review I ran the checker experiments in memory, inspected the historical build and device records, and left the checkout clean. [Recorded device results](<repo>/research/evidence/files/CTX-EXEC-MODEL/device-cuda-sm86-2.log:68)
+
+VERDICT: return
