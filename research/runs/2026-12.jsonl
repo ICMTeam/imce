@@ -779,3 +779,4 @@
 {"commit": "3dbea031714b66732bfc1548836a481fca26ab49", "context": "CTX-OS", "event": "claim:seal", "note": "CLM-OS-REFUSALS", "time": "2026-12-11T03:52:41+00:00"}
 {"commit": "3dbea031714b66732bfc1548836a481fca26ab49", "context": "CTX-OS", "event": "claim:seal", "note": "CLM-OS-CI", "time": "2026-12-11T03:52:43+00:00"}
 {"commit": "3dbea031714b66732bfc1548836a481fca26ab49", "context": "CTX-OS", "event": "glue", "manifest_hash": "87f36fd3449622f954306fac948d98afa27d3692220e149d7fbfb82d747c58f1", "time": "2026-12-11T03:52:51+00:00"}
+{"commit": "7d6dd0d45294945d04e2fb47f24410a8b5376a8f", "context": null, "event": "evidence:fail", "note": "EVD-BUILD-REVIEW-64 review by codex", "time": "2026-12-11T03:56:25+00:00"}
