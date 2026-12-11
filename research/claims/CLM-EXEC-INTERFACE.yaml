@@ -35,15 +35,15 @@ statement: 'research/interfaces/execution.json names the memory spaces (host, de
   is what these tests show; the check is a guard against drift, not a proof that
   no other mismatch escapes it.'
 evidence:
-- EVD-EXEC-CPU-GCC-3
-- EVD-EXEC-CPU-CLANG-3
-- EVD-EXEC-REVIEW-12
+- EVD-EXEC-CPU-GCC-4
+- EVD-EXEC-CPU-CLANG-4
+- EVD-EXEC-REVIEW-13
 input_hashes:
-  claim: d096a30cca1b964e629c94c3b5a93472dd0ee0c69f34bc1009fcc6d21f5c5cc9
-  docs/OS.md: 1b0e66fc84bf78766d43bdf9514e6beade13cec54a6e1784f4135f7598b5d57c
+  claim: b9b83f119f11806bd67d7f9c73243ad0759a25bdf8508e15f761e152cc413970
+  docs/OS.md: 04272f0e3fa1ac975c14ee16f22c28c3a3ca04c47748f0ad0de8bc032a4ef0c9
   docs/decisions/0012-hybrid-execution.md: 88da5c97e5163e46d8c78abc18e8d5e9a150bc4cf64147e3041d305fc3dc92cf
   foundation: ec7f504180374318c232650d0c26a316e002525741e317058733de6f88884e83
   foundation/prototypes/adr0012: b603a8a88a80c1b157b24f22317f45ce03230c826270f035ad9248277da14301
   research/interfaces/execution.json: a49c9b415cc51476af6108ecf92519c640cbcc9723d27ba6af56c5084d6d10c2
-sealed_at: '2026-12-11T08:45:16+00:00'
-sealed_commit: f376ed4873ab2f6baedd16e0429db61ec1e76bed
+sealed_at: '2026-12-11T13:18:48+00:00'
+sealed_commit: fa0d3a1bbb62a3c23453436e2c2ad46279a4f9f4
