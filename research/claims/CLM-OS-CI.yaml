@@ -9,8 +9,8 @@ status: verified
 inputs:
 - .github/workflows/ci.yml
 evidence:
-- EVD-OS-CI-7
-- EVD-OS-REVIEW-56
+- EVD-OS-CI-8
+- EVD-OS-REVIEW-59
 input_hashes:
   claim: 269f23b8f2d4ae5145c78ff6d6cb907c60843ec7d45f6755b636863bba63a596
   .claude/skills/imce-dev: 5813fb7435426007f388bd67e10afe173199076e187e97f84f066537cefb70f0

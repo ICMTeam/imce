@@ -1,0 +1,22 @@
+kind: Evidence
+id: EVD-OS-CI-8
+type: test
+by: ci
+verdict: pass
+commit: de3c35bcac6e37b78eeb31197402133717d332fe
+command: GitHub Actions ci / research-state (workflow_dispatch; plain branch pushes)
+recorded_at: '2026-12-11T12:32:51+00:00'
+sources:
+- path: research/evidence/files/CTX-OS/ci-actions-8.json
+  sha256: ad8c79e3b729076af36dae5f17650da9a410372e5e9ba942271e2e2c8150a540
+tested_inputs:
+  .github/workflows/ci.yml: 10b48cd936eecbb44e099cf810fb15adb75d102f162c1a61671262af070089a5
+supports:
+- CLM-OS-CI
+claim_specs:
+  CLM-OS-CI: da75b2c6acf880e10b3f090c249e4a9aaa25d711dfb05a47f8870c8e80e785c8
+context_inputs: {}
+subject: 915accad70d338a25b3291e9caf47d765575ca2668e330f23afc1f81d4b0d1b2
+note: 'Run 48783169425 (workflow_dispatch) at de3c35b, success. The branch was pushed
+  twice (8ef3146, then de3c35b) and no push run exists on it: a push to a node branch
+  runs nothing. Pull-request and main runs follow at the pull request and the merge.'
