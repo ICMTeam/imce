@@ -159,7 +159,8 @@ If a CTX-ID is given in the arguments, take that node instead.
    Record each result with `tools/imce-os evidence add EVD-<node>-<what>`,
    passing `--type`, `--by`, `--verdict`, `--cmd`, `--source <result file>`,
    `--tested <each output path and each declared claim input the result
-   covers>`, `--supports <CLM>` and, when the same command runs in several
+   covers, by name (a parent directory does not count), and each path an
+   earlier failure of the same command tested>`, `--supports <CLM>` and, when the same command runs in several
    configurations (compilers, devices), `--config <name>`. If an output
    extends an earlier node's output (a subdirectory of it), also run that
    earlier node's aggregate tests (for example the full build) and record

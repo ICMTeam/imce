@@ -1064,7 +1064,7 @@ class IntegrationTests(FixtureCase):
 
     def test_integration_result_glues_and_ignores_unrelated_siblings(self) -> None:
         self.fx.deliver("CTX-TIME", "core/time", "double", "claude", "codex",
-                        tested=["core"], reviewed=["core"])
+                        tested=["core", "core/time"], reviewed=["core", "core/time"])
         ops.glue(self.fx.state(), "CTX-TIME")
         self.fx.gate_result("M0")
         self.fx.gate_result("M1")
@@ -2278,8 +2278,11 @@ class RoundThirtyNineTests(FixtureCase):
         state = self.fx.state()
         state.claims["CLM-CORE"]["inputs"] = ["/core"]
         self.assertNotEqual(ops.claim_spec(state, "CLM-CORE"), before)
+        state.claims["CLM-CORE"]["inputs"] = 7
+        scalar = ops.claim_spec(state, "CLM-CORE")
         state.claims["CLM-CORE"]["inputs"] = [7]
         seven = ops.claim_spec(state, "CLM-CORE")
+        self.assertNotEqual(seven, scalar)
         state.claims["CLM-CORE"]["inputs"] = ["7"]
         self.assertNotEqual(ops.claim_spec(state, "CLM-CORE"), seven)
         state.claims["CLM-CORE"]["inputs"] = [dt.date(2026, 12, 11)]
@@ -2321,85 +2324,6 @@ class RoundThirtyNineTests(FixtureCase):
         path.write_text(yaml.safe_dump(data))
         self.assertTrue(any("behind a link" in p for p in validate(self.fx.state())))
 
-    def test_a_directory_hash_does_not_cover_an_ignored_input(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            subprocess.run(["git", "init", "-q", str(root)], check=True)
-            write(root, ".gitignore", "*.tar\n")
-            write(root, "a/kept.txt", "kept\n")
-            write(root, "a/archive.tar", "archive\n")
-            self.assertTrue(model.covers(root, "a", "a/kept.txt"))
-            self.assertFalse(model.covers(root, "a", "a/archive.tar"))
-            self.assertTrue(model.covers(root, "a/archive.tar", "a/archive.tar"))
-
-    def test_a_seal_refuses_an_input_its_result_did_not_hash(self) -> None:
-        self.fx.deliver("CTX-CORE", "core", "double", "claude", "codex")
-        subprocess.run(["git", "init", "-q", str(self.fx.root)], check=True)
-        model._CHECKOUT_ROOTS.clear()  # the fixture became a checkout
-        self.addCleanup(model._CHECKOUT_ROOTS.clear)
-        write(self.fx.root, ".gitignore", "*.tar\n")
-        write(self.fx.root, "core/archive.tar", "archive\n")
-        path = self.fx.root / "research/claims/CLM-CORE.yaml"
-        data = yaml.safe_load(path.read_text())
-        data.update(inputs=["core", "core/archive.tar"], evidence=["EVD-CORE-TEST-9"])
-        path.write_text(yaml.safe_dump(data))
-        ops.add_evidence(self.fx.state(), "EVD-CORE-TEST-9", "test", "ci", "pass", "ctest",
-                         ["research/evidence/files/CTX-CORE/tests-1.json"], ["core"],
-                         ["CLM-CORE"])
-        with self.assertRaisesRegex(StateError, "without core/archive.tar"):
-            ops.seal_claim(self.fx.state(), "CLM-CORE")
-
-    def test_a_directory_pass_resolves_only_failures_it_hashed(self) -> None:
-        self.fx.deliver("CTX-CORE", "core", "double", "claude", "codex")
-        subprocess.run(["git", "init", "-q", str(self.fx.root)], check=True)
-        model._CHECKOUT_ROOTS.clear()  # the fixture became a checkout
-        self.addCleanup(model._CHECKOUT_ROOTS.clear)
-        write(self.fx.root, ".gitignore", "*.tar\n")
-        write(self.fx.root, "core/archive.tar", "archive\n")
-        write(self.fx.root, "core/kept.txt", "kept\n")
-        source = ["research/evidence/files/CTX-CORE/tests-1.json"]
-        for name, failed in (("ARCHIVE", "core/archive.tar"), ("KEPT", "core/kept.txt")):
-            ops.add_evidence(self.fx.state(), f"EVD-CORE-FAIL-{name}", "test", "ci", "fail",
-                             "ctest", source, [failed], ["CLM-CORE"])
-            path = self.fx.root / f"research/evidence/EVD-CORE-FAIL-{name}.yaml"
-            data = yaml.safe_load(path.read_text())
-            data["recorded_at"] = "2000-01-01T00:00:00+00:00"  # before the pass
-            path.write_text(yaml.safe_dump(data))
-        ops.add_evidence(self.fx.state(), "EVD-CORE-PASS-DIR", "test", "ci", "pass", "ctest",
-                         source, ["core"], ["CLM-CORE"])
-        self.assertEqual(ops.unresolved_failures(self.fx.state(), "CLM-CORE"),
-                         ["EVD-CORE-FAIL-ARCHIVE"])
-        # Deleting the ignored file afterwards does not resolve its failure.
-        (self.fx.root / "core/archive.tar").unlink()
-        self.assertEqual(ops.unresolved_failures(self.fx.state(), "CLM-CORE"),
-                         ["EVD-CORE-FAIL-ARCHIVE"])
-
-    def test_a_seal_refuses_a_declared_directory_holding_a_link(self) -> None:
-        # The parent hash records the link's text; the declared directory's
-        # own hash follows it, so the parent's result does not bind it.
-        self.fx.deliver("CTX-CORE", "core", "double", "claude", "codex")
-        write(self.fx.root, "time/target.cc", "int x;\n")
-        (self.fx.root / "core/src").mkdir()
-        (self.fx.root / "core/src/layer.cc").symlink_to("../../time/target.cc")
-        path = self.fx.root / "research/claims/CLM-CORE.yaml"
-        data = yaml.safe_load(path.read_text())
-        data.update(inputs=["core/src"], evidence=["EVD-CORE-TEST-9"])
-        path.write_text(yaml.safe_dump(data))
-        self.assertFalse(ops.binds(self.fx.state(), "CTX-CORE", "core", "core/src"))
-        ops.add_evidence(self.fx.state(), "EVD-CORE-TEST-9", "test", "ci", "pass", "ctest",
-                         ["research/evidence/files/CTX-CORE/tests-1.json"], ["core"],
-                         ["CLM-CORE"])
-        with self.assertRaisesRegex(StateError, "without core/src"):
-            ops.seal_claim(self.fx.state(), "CLM-CORE")
-
-    def test_a_directory_hash_does_not_bind_another_nodes_output(self) -> None:
-        state = self.fx.state()
-        state.contexts["CTX-TIME"]["outputs"] = {"paths": ["time", "core/ext"]}
-        self.assertFalse(ops.binds(state, "CTX-CORE", "core", "core/ext/x.cc"))
-        self.assertTrue(ops.binds(state, "CTX-TIME", "core", "core/ext/x.cc"))
-        self.assertTrue(ops.binds(state, "CTX-CORE", "core", "core/api.json"))
-        self.assertFalse(ops.binds(state, "CTX-CORE", "core", "time/x.cc"))
-
     def test_every_record_about_a_prerequisite_keeps_its_source(self) -> None:
         self.fx.deliver("CTX-CORE", "core", "double", "claude", "codex")
         ops.glue(self.fx.state(), "CTX-CORE")
@@ -2412,6 +2336,44 @@ class RoundThirtyNineTests(FixtureCase):
         write(self.fx.root, "research/evidence/files/CTX-CORE/rerun.json", '{"passed": 0}')
         self.assertTrue(any("rerun.json changed" in p
                             for p in ops.context_health(self.fx.state(), "CTX-CORE")))
+
+    def test_a_seal_needs_each_input_tested_by_name(self) -> None:
+        # A directory's hash need not bind a path below it as that path's
+        # own hash does (Git-ignored files, links, deletions), so a result
+        # on core does not cover the declared input core/src.
+        self.fx.deliver("CTX-CORE", "core", "double", "claude", "codex")
+        write(self.fx.root, "core/src/a.cc", "int a;\n")
+        path = self.fx.root / "research/claims/CLM-CORE.yaml"
+        data = yaml.safe_load(path.read_text())
+        data.update(inputs=["core/src"], evidence=["EVD-CORE-TEST-9"])
+        path.write_text(yaml.safe_dump(data))
+        source = ["research/evidence/files/CTX-CORE/tests-1.json"]
+        ops.add_evidence(self.fx.state(), "EVD-CORE-TEST-9", "test", "ci", "pass", "ctest",
+                         source, ["core"], ["CLM-CORE"])
+        with self.assertRaisesRegex(StateError, "did not test core/src"):
+            ops.seal_claim(self.fx.state(), "CLM-CORE")
+        ops.add_evidence(self.fx.state(), "EVD-CORE-TEST-10", "test", "ci", "pass", "ctest",
+                         source, ["core", "core/src"], ["CLM-CORE"])
+        data["evidence"] = ["EVD-CORE-TEST-10"]
+        path.write_text(yaml.safe_dump(data))
+        ops.seal_claim(self.fx.state(), "CLM-CORE")
+
+    def test_a_failure_is_resolved_only_by_a_pass_naming_its_paths(self) -> None:
+        self.fx.deliver("CTX-CORE", "core", "double", "claude", "codex")
+        write(self.fx.root, "core/kept.txt", "kept\n")
+        source = ["research/evidence/files/CTX-CORE/tests-1.json"]
+        ops.add_evidence(self.fx.state(), "EVD-CORE-FAIL", "test", "ci", "fail", "ctest",
+                         source, ["core/kept.txt"], ["CLM-CORE"])
+        path = self.fx.root / "research/evidence/EVD-CORE-FAIL.yaml"
+        data = yaml.safe_load(path.read_text())
+        data["recorded_at"] = "2000-01-01T00:00:00+00:00"  # before the passes
+        path.write_text(yaml.safe_dump(data))
+        ops.add_evidence(self.fx.state(), "EVD-CORE-PASS-DIR", "test", "ci", "pass", "ctest",
+                         source, ["core"], ["CLM-CORE"])
+        self.assertEqual(ops.unresolved_failures(self.fx.state(), "CLM-CORE"), ["EVD-CORE-FAIL"])
+        ops.add_evidence(self.fx.state(), "EVD-CORE-PASS-NAMED", "test", "ci", "pass", "ctest",
+                         source, ["core", "core/kept.txt"], ["CLM-CORE"])
+        self.assertEqual(ops.unresolved_failures(self.fx.state(), "CLM-CORE"), [])
 
     def test_the_report_rule_reads_the_last_line_verbatim(self) -> None:
         subject = "SUBJECT: " + "a" * 64

@@ -124,18 +124,16 @@ gate, and `next` does not offer such a gate. `run begin` hashes raw bytes
 but skips bookkeeping, so saving a result file does not change it; it
 also binds every claim's specification (its owner and its inputs as
 written included) and every node's prerequisites (IDs, glue manifests and
-health: every result file about its claims intact), so a result is recorded against them
-as they were when it ran. Tested paths and claim inputs are repository
-paths in normal form. A claim input is not a link and lies behind none (a
-link into bookkeeping or skipped content would bind only its text), is not
-bookkeeping (another claim is a dependency, `depends_on`, bound by its
-seal), and must be hashed by the result that covers it: a directory hash
-skips what Git ignores and other nodes' nested outputs, and a declared
-directory holding a link is tested itself. A pass resolves a failure only
-if it hashed every path the failure tested; an ignored path stays
-unresolved after it is deleted until a pass tests it by name. `validate`, `evidence add` and `claim seal` refuse
-a bad input. A
-blocked node's work is kept on a `blocked/<CTX>` branch, which reserves
+health: every result file about their claims intact), so a result is
+recorded against them as they were when it ran. Tested paths and claim
+inputs are repository paths in normal form. A claim input is not a link,
+lies behind none and is not bookkeeping (another claim is a dependency,
+`depends_on`, bound by its seal); `validate`, `evidence add` and `claim
+seal` refuse a bad one. A result covers a claim input, and a pass resolves
+a failure, only for the paths it names with `--tested`: a directory's hash
+need not bind a path below it as that path's own hash does (Git-ignored
+files, other nodes' nested outputs, links, deletions), so coverage is
+never inferred. A blocked node's work is kept on a `blocked/<CTX>` branch, which reserves
 no lane. A shallow clone is refused like a sparse checkout (history scans
 need every commit; CI checks out with `fetch-depth: 0`), and so is a
 repository with submodules: a pin does not fix a submodule's working

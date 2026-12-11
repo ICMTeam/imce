@@ -72,19 +72,6 @@ def _not_owned(state: State, ctx_id: str | None, rel: str) -> list[str]:
                    if is_under(out, rel) and norm_path(out) != norm_path(rel)})
 
 
-def binds(state: State, ctx_id: str | None, parent: str, rel: str) -> bool:
-    """Whether ``tested_hash(parent)`` binds ``rel``: it lies below
-    ``parent``, outside the outputs and bookkeeping that hash excludes, and
-    is listed by it (Git-ignored files are not)."""
-    if not is_under(rel, parent):
-        return False
-    if rel == parent:
-        return True
-    return not (_bookkeeping(rel) or any(is_under(rel, x)
-                                         for x in _not_owned(state, ctx_id, parent))) \
-        and model.covers(state.root, parent, rel)
-
-
 def tested_hash(state: State, ctx_id: str | None, rel: str) -> str:
     """``owned_hash`` of a tested path, or ``ABSENT`` for a verified absence
     (a result may prove that an obsolete path is gone)."""
@@ -177,8 +164,9 @@ def _as_written(inputs: Any) -> Any:
     text, differ)."""
     if isinstance(inputs, list) and all(isinstance(p, str) for p in inputs):
         return sorted(inputs)
-    items = inputs if isinstance(inputs, list) else [inputs]
-    return [[type(p).__name__, repr(p)] for p in items]
+    if not isinstance(inputs, list):
+        return [type(inputs).__name__, repr(inputs)]
+    return ["list", [[type(p).__name__, repr(p)] for p in inputs]]
 
 
 def review_subject(state: State, ctx_id: str) -> str:
@@ -592,13 +580,12 @@ def seal_claim(state: State, claim_id: str) -> dict[str, str]:
                              "acceptance or input set; re-run it")
         tested = evd.get("tested_inputs") or {}
         for rel in declared:
-            covering = [t for t in tested if is_under(rel, t)]
-            if not covering:
-                raise StateError(f"{claim_id}: {evd_id} did not test {rel}")
-            if not any(binds(state, ctx_id, t, rel) for t in covering):
-                raise StateError(f"{claim_id}: {evd_id} hashed {', '.join(covering)} without "
-                                 f"{rel} (Git ignores it, or another node owns it); test "
-                                 f"{rel} itself")
+            # By name: a directory's hash need not bind every path below it
+            # as that path's own hash does (ignored files, other nodes'
+            # outputs, links, deletions), so coverage is never inferred.
+            if rel not in tested:
+                raise StateError(f"{claim_id}: {evd_id} did not test {rel} (give it as "
+                                 "--tested by name)")
         for rel, digest in tested.items():
             if tested_hash(state, ctx_id, rel) != digest:
                 raise StateError(f"{claim_id}: {rel} changed since {evd_id}; re-run it")
@@ -757,8 +744,8 @@ def unresolved_failures(state: State, claim_id: str) -> list[str]:
                    and e.get("command") == fail.get("command")
                    and e.get("config") == fail.get("config")
                    and str(e.get("recorded_at", "")) > str(fail.get("recorded_at", ""))
-                   and all(any(binds(state, ctx_id, t, rel) for t in e.get("tested_inputs") or {})
-                           for rel in fail.get("tested_inputs") or {})  # covers the failure
+                   and set(fail.get("tested_inputs") or {}) <= set(e.get("tested_inputs") or {})
+                   # every path the failure tested, by name
                    and current(e) and raw_current(e)
                    for e in results)
     return [e["id"] for e in results if e.get("verdict") == "fail" and not resolved(e)]
