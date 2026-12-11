@@ -2,7 +2,7 @@ kind: Claim
 id: CLM-EXEC-ADR
 context: CTX-EXEC-MODEL
 acceptance: A2
-status: proposed
+status: verified
 inputs:
 - docs/decisions/0012-hybrid-execution.md
 - foundation/prototypes/adr0012
@@ -20,6 +20,7 @@ statement: >-
   declared device-capable paths, per gate) takes effect with the
   acceptance.
 evidence:
-- EVD-EXEC-CPU-GCC-1
-- EVD-EXEC-CPU-CLANG-1
-- EVD-EXEC-DEVICE-1
+- EVD-EXEC-CPU-GCC-3
+- EVD-EXEC-CPU-CLANG-3
+- EVD-EXEC-REVIEW-11
+- EVD-EXEC-DEVICE-3

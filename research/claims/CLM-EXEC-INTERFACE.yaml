@@ -2,7 +2,7 @@ kind: Claim
 id: CLM-EXEC-INTERFACE
 context: CTX-EXEC-MODEL
 acceptance: A3
-status: proposed
+status: verified
 inputs:
 - research/interfaces/execution.json
 - foundation/prototypes/adr0012
@@ -32,5 +32,6 @@ statement: 'research/interfaces/execution.json names the memory spaces (host, de
   copies pass. The claim is what these tests show; the check is a guard against drift, not
   a proof that no other mismatch escapes it.'
 evidence:
-- EVD-EXEC-CPU-GCC-1
-- EVD-EXEC-CPU-CLANG-1
+- EVD-EXEC-CPU-GCC-3
+- EVD-EXEC-CPU-CLANG-3
+- EVD-EXEC-REVIEW-11
