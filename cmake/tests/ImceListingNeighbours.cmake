@@ -1,26 +1,65 @@
 # SPDX-License-Identifier: Apache-2.0
-# Runs one ImceUnsafeNameTree case beside files that only share its name
-# (<DIR>-git.sh, <DIR>-link, <DIR>-docs-link, "<DIR> ") and requires the
-# case to pass and every such file to survive: a case removes only what it
-# created. Parameters: FIXTURE, DIR, CASE, CHECK, EXPECT, REGEX.
-set(_neighbours "${DIR}-git.sh" "${DIR}-link" "${DIR}-docs-link" "${DIR} ")
-foreach(_path IN LISTS _neighbours)
-  file(WRITE "${_path}" "a developer's file\n")
+# Runs one ImceUnsafeNameTree case beside files that only share its name and
+# checks, independently of the fixture's own cleanup, that the case removed
+# what it made and nothing else. Everything lives in a fresh private
+# directory (mktemp -d under PARENT), so no existing file is touched.
+#   FIXTURE, CHECK, CASE, EXPECT, REGEX: as for ImceUnsafeNameTree
+#   PARENT: where the private directory is made
+#   OWN: suffixes of DIR the case itself creates (for example "-link")
+# Neighbours: DIR + each of "-git.sh", "-link", "-docs-link", " " and "["
+# that the case does not own. Each must keep its contents; DIR and every
+# owned path must be gone (a dangling link counts as present).
+execute_process(COMMAND mktemp -d "${PARENT}/neighbours.XXXXXX"
+                RESULT_VARIABLE _rc OUTPUT_VARIABLE _private
+                OUTPUT_STRIP_TRAILING_WHITESPACE)
+if(NOT _rc EQUAL 0 OR NOT IS_DIRECTORY "${_private}")
+  message(FATAL_ERROR "ImceListingNeighbours: mktemp -d failed")
+endif()
+set(DIR "${_private}/tree")
+set(_content "a developer's file\n")
+set(_neighbours "")
+foreach(_suffix IN ITEMS "-git.sh" "-link" "-docs-link" " ")
+  if(NOT _suffix IN_LIST OWN)
+    list(APPEND _neighbours "${DIR}${_suffix}")
+  endif()
 endforeach()
+# "<DIR>[" stays out of the list: an unbalanced "[" joins later items.
+set(_bracket "${DIR}[")
+foreach(_path IN LISTS _neighbours ITEMS "${_bracket}")
+  file(WRITE "${_path}" "${_content}")
+endforeach()
+
 execute_process(COMMAND "${CMAKE_COMMAND}" "-DDIR=${DIR}" "-DCASE=${CASE}"
                 "-DCHECK=${CHECK}" "-DEXPECT=${EXPECT}" "-DREGEX=${REGEX}"
                 -P "${FIXTURE}"
                 RESULT_VARIABLE _rc OUTPUT_VARIABLE _out ERROR_VARIABLE _out)
-set(_lost "")
-foreach(_path IN LISTS _neighbours)
-  if(NOT EXISTS "${_path}")
-    list(APPEND _lost "${_path}")
+
+set(_problems "")
+foreach(_path IN LISTS _neighbours ITEMS "${_bracket}")
+  if(IS_SYMLINK "${_path}" OR NOT EXISTS "${_path}")
+    string(APPEND _problems "\n  removed or replaced: ${_path}")
+  else()
+    file(READ "${_path}" _now)
+    if(NOT _now STREQUAL _content)
+      string(APPEND _problems "\n  rewritten: ${_path}")
+    endif()
   endif()
-  file(REMOVE "${_path}")
 endforeach()
+set(_owned "${DIR}")
+foreach(_suffix IN LISTS OWN)
+  list(APPEND _owned "${DIR}${_suffix}")
+endforeach()
+foreach(_path IN LISTS _owned)
+  if(EXISTS "${_path}" OR IS_SYMLINK "${_path}")
+    string(APPEND _problems "\n  left behind: ${_path}")
+  endif()
+endforeach()
+execute_process(COMMAND chmod -R u+rwx "${_private}" OUTPUT_QUIET ERROR_QUIET)
+file(REMOVE_RECURSE "${_private}")
+
 if(NOT _rc EQUAL 0)
   message(FATAL_ERROR "ImceListingNeighbours: the case failed (${_rc}):\n${_out}")
-elseif(_lost)
-  message(FATAL_ERROR "ImceListingNeighbours: the case removed ${_lost}")
+elseif(NOT _problems STREQUAL "")
+  message(FATAL_ERROR "ImceListingNeighbours: ${CASE}:${_problems}")
 endif()
 message("ImceListingNeighbours: neighbours kept")

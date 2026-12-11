@@ -409,20 +409,23 @@ _imce_listing_test(unreadable_gitdir fail "no Git work tree at")
 _imce_listing_test(silent fail "git ls-files failed \\(exit statuses 1.0.0\\)")
 set(_not_git "no Git work tree at.*fatal:[ \n]+not[ \n]+a[ \n]+git[ \n]+repository")
 _imce_listing_test(not_git fail "${_not_git}")
-# A case removes only what it created, never a file that shares its name.
-# not_git makes its tree under /tmp; semicolon makes it at DIR itself.
-foreach(_case IN ITEMS not_git semicolon)
-  if(_case STREQUAL "not_git")
-    set(_regex "${_not_git}")
-  else()
-    set(_regex "${_unsafe}good\\.m.good\\.cc")
-  endif()
+# A case removes what it created and only that, never a file sharing its
+# name: semicolon makes its tree at DIR, not_git under /tmp, and
+# bookkeeping_linked also makes DIR-link.
+foreach(_spec IN ITEMS "not_git|fail|${_not_git}|"
+                       "semicolon|fail|${_unsafe}good\\.m.good\\.cc|"
+                       "bookkeeping_linked|pass|${_passes}|-link")
+  string(REPLACE "|" ";" _spec "${_spec}")
+  list(GET _spec 0 _case)
+  list(GET _spec 1 _expect)
+  list(GET _spec 2 _regex)
+  list(GET _spec 3 _own)
   imce_add_expect_test(NAME "imce.build.spdx.listing.neighbours_kept.${_case}"
     EXPECT pass REGEX "ImceListingNeighbours: neighbours kept"
     COMMAND
-    ${CMAKE_COMMAND} "-DDIR=${CMAKE_CURRENT_BINARY_DIR}/neighbours-${_case}"
-    "-DCASE=${_case}" "-DCHECK=${_imce_check_dir}/ImceCheckSpdx.cmake"
-    "-DEXPECT=fail" "-DREGEX=${_regex}"
+    ${CMAKE_COMMAND} "-DPARENT=${CMAKE_CURRENT_BINARY_DIR}" "-DCASE=${_case}"
+    "-DCHECK=${_imce_check_dir}/ImceCheckSpdx.cmake" "-DEXPECT=${_expect}"
+    "-DREGEX=${_regex}" "-DOWN=${_own}"
     "-DFIXTURE=${CMAKE_CURRENT_SOURCE_DIR}/ImceUnsafeNameTree.cmake"
     -P "${CMAKE_CURRENT_SOURCE_DIR}/ImceListingNeighbours.cmake")
 endforeach()
