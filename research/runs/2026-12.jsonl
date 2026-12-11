@@ -808,3 +808,4 @@
 {"commit": "abba7c2cdbcb7f3ded16c5efe38b5bc127088583", "context": null, "event": "evidence:fail", "note": "EVD-EXEC-REVIEW-6 review by codex", "time": "2026-12-11T05:13:56+00:00"}
 {"commit": "68b02763e27f77c488ee734f1f761132ba0dc15f", "context": null, "event": "evidence:fail", "note": "EVD-EXEC-REVIEW-7 review by codex", "time": "2026-12-11T05:20:49+00:00"}
 {"commit": "68b02763e27f77c488ee734f1f761132ba0dc15f", "context": null, "event": "evidence:fail", "note": "EVD-EXEC-REVIEW-8 review by codex (recorded in a checkout of d8432d5, the commit it reviewed; this entry carries the event into this log)", "time": "2026-12-11T05:23:22+00:00"}
+{"commit": "f8fa55c564ec836998e1abe8293f26cd044ed1dd", "context": null, "event": "evidence:fail", "note": "EVD-EXEC-REVIEW-9 review by codex", "time": "2026-12-11T05:27:03+00:00"}
