@@ -30,8 +30,11 @@
 #                       fences indented by two spaces
 #   eof_heading         a second "## Decision" heading is the file's last
 #                       line, with no newline after it
-#   spaced_heading      a second heading "## Decision  " (trailing spaces)
-#                       is appended
+#   spaced_heading      a second heading "  ## Decision  " (leading and
+#                       trailing spaces) is appended
+#   semicolon_heading   the accepted heading becomes "## Decision (accepted;
+#                       option C)" and item 3 is changed: one section, so
+#                       the check must report the changed item
 #
 #   cmake -DMUTATION=<m> -DREGEX=<regex> -DJSON=<json> -DINCLUDE=<dir>
 #         -DADR=<adr> -DCXX=<compiler> -DWORK=<dir> -DCHECK=<check script>
@@ -146,7 +149,16 @@ elseif(MUTATION MATCHES "^(fenced|tilde|indented)_history$")
   endif()
   set(_adr "${_before}${_head}\n\n${_open}${_items}\n4. Example.\n${_close}\n${_changed}")
 elseif(MUTATION STREQUAL "spaced_heading")
-  set(_adr "${_adr}\n## Decision  \n")
+  set(_adr "${_adr}\n  ## Decision  \n")
+elseif(MUTATION STREQUAL "semicolon_heading")
+  string(REGEX REPLACE "\n## Decision \\([^)\n]*\\)\n"
+         "\n## Decision (accepted; option C)\n" _changed "${_adr}")
+  string(REPLACE "\n3. A CPU-only build" "\n3. Optionally, a CPU-only build"
+         _changed "${_changed}")
+  if(_changed STREQUAL _adr)
+    message(FATAL_ERROR "check_interface_mutant: heading or item 3 not found")
+  endif()
+  set(_adr "${_changed}")
 elseif(MUTATION STREQUAL "eof_heading")
   string(STRIP "${_adr}" _adr)
   set(_adr "${_adr}\n\n## Decision")

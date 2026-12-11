@@ -4,7 +4,8 @@
 # foundation's execution interface. The scan is conservative and textual,
 # line by line, and covers exactly these spellings:
 #   - includes (a directive also after a /* */ comment, one that began on
-#     an earlier line included): only the
+#     an earlier line included; a /* inside a string or character literal
+#     opens no comment): only the
 #     C++ standard headers listed below, imce/ headers and files that sit in
 #     DIR itself; a computed include is refused;
 #   - identifiers, comments included: none starting with the CUDA families
@@ -47,7 +48,9 @@ set(_families
     "cuda|cu[A-Z]|cublas|cufft|curand|cusparse|cusolver|cupti|cudnn|nccl|nvrtc|nvtx|nvml")
 # _code_of(<line> <in comment var> <out>): the line without comments, for
 # recognising directives; <in comment var> carries an open /* */ comment
-# from one line to the next.
+# from one line to the next. Comment delimiters inside "..." or '...'
+# literals (backslash escapes honoured) do not count; a literal does not
+# continue to the next line.
 function(_code_of line in_var out)
   set(_in "${${in_var}}")
   set(_code "")
@@ -63,22 +66,42 @@ function(_code_of line in_var out)
         string(APPEND _code " ")
         set(_in FALSE)
       endif()
-    else()
-      string(FIND "${_rest}" "/*" _block)
-      string(FIND "${_rest}" "//" _line)
-      if(_block LESS 0 OR (_line GREATER_EQUAL 0 AND _line LESS _block))
-        if(_line GREATER_EQUAL 0)
-          string(SUBSTRING "${_rest}" 0 ${_line} _rest)
-        endif()
-        string(APPEND _code "${_rest}")
+      continue()
+    endif()
+    # The first comment opener or literal quote, whichever comes first.
+    if(NOT _rest MATCHES "^([^/\"']|/[^/*\"'])*")
+      set(CMAKE_MATCH_0 "")
+    endif()
+    string(LENGTH "${CMAKE_MATCH_0}" _at)
+    string(SUBSTRING "${_rest}" 0 ${_at} _before)
+    string(SUBSTRING "${_rest}" ${_at} -1 _rest)
+    string(APPEND _code "${_before}")
+    if(_rest MATCHES "^//")
+      set(_rest "")
+    elseif(_rest MATCHES "^/\\*")
+      string(SUBSTRING "${_rest}" 2 -1 _rest)
+      set(_in TRUE)
+    elseif(_rest MATCHES "^[\"']")
+      # A literal up to its closing quote. Every MATCHES in one if() is
+      # evaluated and resets CMAKE_MATCH_0, so each quote is tested alone.
+      set(_literal "")
+      if(_rest MATCHES "^\"([^\"\\]|\\\\.)*\"")
+        set(_literal "${CMAKE_MATCH_0}")
+      elseif(_rest MATCHES "^'([^'\\]|\\\\.)*'")
+        set(_literal "${CMAKE_MATCH_0}")
+      endif()
+      if(_literal STREQUAL "")
+        string(APPEND _code "${_rest}")  # an unclosed quote: the rest is code
         set(_rest "")
       else()
-        string(SUBSTRING "${_rest}" 0 ${_block} _before)
-        string(APPEND _code "${_before}")
-        math(EXPR _block "${_block} + 2")
-        string(SUBSTRING "${_rest}" ${_block} -1 _rest)
-        set(_in TRUE)
+        string(LENGTH "${_literal}" _at)
+        string(SUBSTRING "${_rest}" ${_at} -1 _rest)
+        string(APPEND _code "${_literal}")
       endif()
+    elseif(NOT _rest STREQUAL "")
+      # A "/" that ends the line: the rest is code.
+      string(APPEND _code "${_rest}")
+      set(_rest "")
     endif()
   endwhile()
   set("${in_var}" "${_in}" PARENT_SCOPE)

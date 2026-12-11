@@ -93,6 +93,7 @@ if(NOT _standalone)
           "tilde_history|rule item 3 differs"
           "indented_history|rule item 3 differs"
           "spaced_heading|2 Decision sections"
+          "semicolon_heading|rule item 3 differs"
           "eof_heading|2 Decision sections")
     string(REPLACE "|" ";" _mutant "${_mutant}")
     list(GET _mutant 0 _name)
@@ -111,6 +112,7 @@ endif()
 # is refused for its own violation (check_upper_fixture.cmake).
 foreach(_kind IN ITEMS vendor_header toolkit_header nv_header quoted_header
                        comment_include range_comment block_comment_end
+                       string_literal
                        runtime_call runtime_call_2d
                        profiler_call launch annotation grid_constant)
   add_test(NAME imce.foundation.prototypes.adr0012.upper_check_refuses_${_kind}

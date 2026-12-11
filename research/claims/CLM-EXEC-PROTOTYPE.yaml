@@ -16,15 +16,16 @@ statement: 'The ADR 0012 conformance prototypes in foundation/prototypes/adr0012
   in a call, host access to device memory through Buffer::HostData and copies of unequal size
   are rejected (View::operator[] does not check the space), and the upper-layer sources pass
   upper_is_vendor_free, a conservative textual scan, line by line, of exactly these spellings:
-  includes, a directive after a /* */ comment (also one begun on an earlier line) included,
-  are limited to the listed C++ standard headers, imce/ headers and files beside them; no
-  identifier, comments included, starts with cuda, cu[A-Z], cublas, cufft, curand, cusparse,
-  cusolver, cupti, cudnn, nccl, nvrtc, nvtx or nvml; no identifier starts with __ outside
-  a short list of standard ones (so no CUDA qualifier); no launch syntax; each kind is refused
-  by its own fixture, which the check must refuse for exactly its marked lines (a comment
-  with an unmatched bracket before an include among them). The scan claims only these spellings,
-  not every way vendor code could be written. The device run log, with nvidia-smi, the toolchain,
-  the command and the commit, is kept as device evidence.'
+  includes, a directive after a /* */ comment (also one begun on an earlier line, while a
+  /* inside a string or character literal opens none) included, are limited to the listed
+  C++ standard headers, imce/ headers and files beside them; no identifier, comments included,
+  starts with cuda, cu[A-Z], cublas, cufft, curand, cusparse, cusolver, cupti, cudnn, nccl,
+  nvrtc, nvtx or nvml; no identifier starts with __ outside a short list of standard ones
+  (so no CUDA qualifier); no launch syntax; each kind is refused by its own fixture, which
+  the check must refuse for exactly its marked lines (a comment with an unmatched bracket,
+  and a string literal holding /*, before an include among them). The scan claims only these
+  spellings, not every way vendor code could be written. The device run log, with nvidia-smi,
+  the toolchain, the command and the commit, is kept as device evidence.'
 evidence:
 - EVD-EXEC-CPU-GCC-1
 - EVD-EXEC-CPU-CLANG-1

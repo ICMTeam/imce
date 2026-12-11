@@ -131,9 +131,10 @@ function(_not_function name out)
     set("${out}" FALSE PARENT_SCOPE)
   endif()
 endfunction()
-# A control: the probes do compile for the type Buffer, so they fail only
-# because a name is not such an entity.
-_not_function(Buffer _control)
+# A control for the plain type probe: it compiles for the type Buffer.
+# (The template and variable probes are shown by their mutants.)
+_compile(type_probe_control "using ProbeType = imce::adr0012::Buffer;\n"
+         _control)
 if(NOT _control)
   string(APPEND _problems "\n  the type probe does not compile for the "
                           "type Buffer")
@@ -181,52 +182,55 @@ function(_imce_normalise text out)
   string(STRIP "${text}" text)
   set("${out}" "${text}" PARENT_SCOPE)
 endfunction()
-# Fenced code blocks are examples, not the ADR's text. A fence opens with
-# at most three spaces and three or more ` or ~, and closes with at least
-# as many of the same character and nothing else; lines are taken with
-# string(FIND), never through a CMake list. The text ends with a newline,
-# so a heading on the last line counts.
-set(_text "")
+# The ADR is read as physical lines (string(FIND), never a CMake list, so
+# a ";" or bracket cannot split or join them). Fenced code blocks are
+# examples, not the ADR's text: a fence opens with at most three spaces
+# and three or more ` or ~, and closes with at least as many of the same
+# character and nothing else. Outside fences a heading of level 1 or 2
+# (at most three spaces before it) ends a section; the Decision section
+# is the one headed "## Decision", optionally followed by a parenthesis,
+# and there must be exactly one.
 set(_rest "${_adr}\n")
 set(_fence "")
+set(_heading_n 0)
+set(_in_decision FALSE)
+set(_decision "\n")
 while(NOT _rest STREQUAL "")
   string(FIND "${_rest}" "\n" _eol)
   math(EXPR _next "${_eol} + 1")
   string(SUBSTRING "${_rest}" 0 ${_next} _line)
   string(SUBSTRING "${_rest}" ${_next} -1 _rest)
-  if(_fence STREQUAL "")
-    if(_line MATCHES "^ ? ? ?(```+|~~~+)")
-      set(_fence "${CMAKE_MATCH_1}")
+  if(NOT _fence STREQUAL "")
+    if(_line MATCHES "^ ? ? ?(```+|~~~+)[ \t]*\r?\n$")
+      string(SUBSTRING "${CMAKE_MATCH_1}" 0 1 _char)
+      string(LENGTH "${CMAKE_MATCH_1}" _len)
+      string(SUBSTRING "${_fence}" 0 1 _open)
+      string(LENGTH "${_fence}" _open_len)
+      if(_char STREQUAL _open AND _len GREATER_EQUAL _open_len)
+        set(_fence "")
+      endif()
+    endif()
+  elseif(_line MATCHES "^ ? ? ?(```+|~~~+)")
+    set(_fence "${CMAKE_MATCH_1}")
+  elseif(_line MATCHES "^ ? ? ?##?([ \t]|\r?\n$)")
+    if(_line MATCHES "^ ? ? ?## Decision( \\([^)\n]*\\))?[ \t]*\r?\n$")
+      math(EXPR _heading_n "${_heading_n} + 1")
+      set(_in_decision TRUE)
     else()
-      string(APPEND _text "${_line}")
+      set(_in_decision FALSE)
     endif()
-  elseif(_line MATCHES "^ ? ? ?(```+|~~~+)[ \t]*\r?\n$")
-    string(SUBSTRING "${CMAKE_MATCH_1}" 0 1 _char)
-    string(SUBSTRING "${_fence}" 0 1 _open)
-    string(LENGTH "${CMAKE_MATCH_1}" _len)
-    string(LENGTH "${_fence}" _open_len)
-    if(_char STREQUAL _open AND _len GREATER_EQUAL _open_len)
-      set(_fence "")
-    endif()
+  elseif(_in_decision)
+    string(APPEND _decision "${_line}")
   endif()
 endwhile()
 if(NOT _fence STREQUAL "")
   string(APPEND _problems "\n  an unclosed code fence in ${ADR}")
 endif()
-set(_adr "${_text}")
-string(REGEX MATCHALL "\n## Decision( \\([^)\n]*\\))?[ \t]*\n" _headings
-       "\n${_adr}")
-list(LENGTH _headings _heading_n)
 if(NOT _heading_n EQUAL 1)
   string(APPEND _problems "\n  ${_heading_n} Decision sections in ${ADR} "
                           "(expected one)")
 else()
-  string(FIND "\n${_adr}" "${_headings}" _at)
-  string(LENGTH "${_headings}" _skip)
-  math(EXPR _at "${_at} + ${_skip} - 1")
-  string(SUBSTRING "\n${_adr}" ${_at} -1 _decision)
-  string(FIND "${_decision}" "\n## " _end)
-  string(SUBSTRING "${_decision}" 0 ${_end} _decision)
+  # Items 1-3 run up to item 4.
   string(FIND "${_decision}" "\n4. " _end)
   string(SUBSTRING "${_decision}" 0 ${_end} _decision)
   string(JSON _rule_n ERROR_VARIABLE _e LENGTH "${_json}"
