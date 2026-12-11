@@ -111,6 +111,14 @@ BOOKKEEPING = ("research/lifecycle", "research/glue", "research/runs", "research
 BOOKKEEPING_RULES = ("research/evidence/.gitattributes",)
 
 
+def context_inputs(ctx: dict[str, Any]) -> list[str]:
+    """A context's prerequisite IDs; a malformed list (which validate
+    reports, and run begin refuses) reads as none."""
+    inputs = ctx.get("inputs", [])
+    return list(inputs) if isinstance(inputs, list) and all(
+        isinstance(d, str) for d in inputs) else []
+
+
 def _bookkeeping(rel: str) -> bool:
     return rel not in BOOKKEEPING_RULES and any(is_under(rel, x) for x in BOOKKEEPING)
 
@@ -161,13 +169,18 @@ def _linked(root: Path, rel: str) -> bool:
 
 
 def covers(root: Path, parent: str, rel: str) -> bool:
-    """Whether the hash of ``parent`` binds ``rel``, which lies below it: at
-    the top of a Git checkout a directory hashes the files Git lists, so an
-    ignored ``rel`` is not bound."""
+    """Whether the directory hash of ``parent`` lists ``rel``, which lies
+    below it. At the top of a Git checkout it lists the files Git lists (not
+    ignored ones); elsewhere every file but cache directories and root build
+    output. A path that does not exist is bound by its absence."""
     base = root.resolve()
-    if parent == rel or not _is_checkout_root(base):
+    if parent == rel or not ((base / rel).exists() or (base / rel).is_symlink()):
         return True
-    return any(is_under(item, rel) for item in _checkout_entries(base, parent))
+    if _is_checkout_root(base):
+        return any(is_under(item, rel) for item in _checkout_entries(base, parent))
+    parts = rel.split("/")
+    return not (parts[0] == ".git" or SKIP_PARTS & set(parts)
+                or (len(parts) > 1 and parts[0] in SKIP_ROOTS))
 
 
 def _file_digest(root: Path, path: Path, raw: bool = False) -> str:
@@ -611,7 +624,7 @@ def dependents(state: State) -> dict[str, set[str]]:
     """Maps each context to every context that has it as a transitive input."""
     direct: dict[str, set[str]] = {k: set() for k in state.contexts}
     for ctx_id, ctx in state.contexts.items():
-        for dep in ctx.get("inputs", []) or []:
+        for dep in context_inputs(ctx):
             if dep in direct:
                 direct[dep].add(ctx_id)
     result: dict[str, set[str]] = {}
@@ -656,14 +669,15 @@ def review_report_problem(text: str) -> str | None:
     """Why a new review report is refused, or None. Shared by ``evidence
     add`` and ``imce-os review``: one SUBJECT line naming a digest, and one
     VERDICT declaration, the last line, exactly ``VERDICT: accept|return``."""
-    lines = text.splitlines()
+    # Lines end at a newline only (not at a form feed or other separator).
+    lines = (text[:-1] if text.endswith("\n") else text).split("\n")
     if len(SUBJECT_LINE.findall(text)) != 1 or \
             sum(1 for l in lines if l.lstrip().upper().startswith("SUBJECT")) != 1:
         return ("a review report names exactly one `SUBJECT: <digest>` (the subject the "
                 "reviewer judged)")
     # The last line verbatim, ended by at most one newline.
     if sum(1 for l in lines if l.lstrip().upper().startswith("VERDICT")) != 1 \
-            or not lines or not VERDICT_LINE.fullmatch(lines[-1]) or text.endswith("\n\n"):
+            or not VERDICT_LINE.fullmatch(lines[-1]):
         return "the report must end with its one line `VERDICT: accept` or `VERDICT: return`"
     return None
 
@@ -832,7 +846,11 @@ def _validate_contexts(state: State, problems: list[str]) -> None:
         days = ctx.get("days")
         if not isinstance(days, (int, float)) or not 0 < days <= 5:
             problems.append(f"{where}: days must be in (0, 5]")
-        for dep in ctx.get("inputs", []) or []:
+        inputs = ctx.get("inputs", [])
+        if not isinstance(inputs, list) or not all(isinstance(d, str) for d in inputs):
+            problems.append(f"{where}: inputs must be a list of context IDs")
+            inputs = []
+        for dep in inputs:
             if dep not in state.contexts:
                 problems.append(f"{where}: unknown input context {dep}")
             elif _gate_index(state, state.contexts[dep]) > _gate_index(state, ctx):
@@ -866,7 +884,7 @@ def _validate_contexts(state: State, problems: list[str]) -> None:
             if not (state.root / ref.split("#", 1)[0]).exists():
                 problems.append(f"{where}: missing reference {ref}")
     _, cyclic = topological_order(
-        {k: list(v.get("inputs", []) or []) for k, v in state.contexts.items()})
+        {k: context_inputs(v) for k, v in state.contexts.items()})
     if cyclic:
         problems.append(f"contexts: input cycle among {', '.join(cyclic)}")
         return
@@ -995,9 +1013,11 @@ def _validate_claims_and_evidence(state: State, problems: list[str]) -> None:
             for claim in supports:
                 if claim not in specs:
                     problems.append(f"{where}: no recorded specification of {claim}")
-        for rel in (tested or {}) if isinstance(tested, dict) else ():
-            if _bad_path(rel):
-                problems.append(f"{where}: tested path {rel!r} is not in normal form")
+        for field_name in ("tested_inputs", "tested_plain"):
+            paths = evd.get(field_name)
+            for rel in paths if isinstance(paths, dict) else ():
+                if _bad_path(rel):
+                    problems.append(f"{where}: {field_name} path {rel!r} is not in normal form")
         for source in evd.get("sources", []) or []:
             source_path = state.root / str(source.get("path", ""))
             digest = sha256_bytes(source_path.read_bytes()) if source_path.is_file() else None

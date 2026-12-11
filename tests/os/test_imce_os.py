@@ -2273,10 +2273,14 @@ class RoundThirtyNineTests(FixtureCase):
             state.contexts["CTX-TIME"][key] = state.contexts["CTX-CORE"].get(key)
         state.claims["CLM-CORE"]["context"] = "CTX-TIME"
         self.assertNotEqual(ops.claim_spec(state, "CLM-CORE"), before)
-        # Inputs count as written: correcting /core to core is a new claim.
+        # Inputs count as written: correcting /core or 7 is a new claim.
         state = self.fx.state()
         state.claims["CLM-CORE"]["inputs"] = ["/core"]
         self.assertNotEqual(ops.claim_spec(state, "CLM-CORE"), before)
+        state.claims["CLM-CORE"]["inputs"] = [7]
+        seven = ops.claim_spec(state, "CLM-CORE")
+        state.claims["CLM-CORE"]["inputs"] = ["7"]
+        self.assertNotEqual(ops.claim_spec(state, "CLM-CORE"), seven)
 
     def test_a_prerequisite_with_a_changed_source_is_unsound(self) -> None:
         self.fx.deliver("CTX-CORE", "core", "double", "claude", "codex")
@@ -2294,10 +2298,12 @@ class RoundThirtyNineTests(FixtureCase):
     def test_malformed_prerequisites_are_refused_at_begin(self) -> None:
         path = self.fx.root / "research/contexts/CTX-TIME.yaml"
         data = yaml.safe_load(path.read_text())
-        for inputs in ("CTX-CORE", 7, [7]):
+        for inputs in ("CTX-CORE", 7, [7], None):
             with self.subTest(inputs=inputs):
                 data["inputs"] = inputs
                 path.write_text(yaml.safe_dump(data))
+                self.assertTrue(any("inputs must be a list of context IDs" in p
+                                    for p in validate(self.fx.state())))
                 with self.assertRaisesRegex(StateError, "inputs must be a list of context IDs"):
                     ops.inputs_digest(self.fx.state(), ["time"])
 
@@ -2338,12 +2344,54 @@ class RoundThirtyNineTests(FixtureCase):
         with self.assertRaisesRegex(StateError, "without core/archive.tar"):
             ops.seal_claim(self.fx.state(), "CLM-CORE")
 
+    def test_a_directory_pass_resolves_only_failures_it_hashed(self) -> None:
+        self.fx.deliver("CTX-CORE", "core", "double", "claude", "codex")
+        subprocess.run(["git", "init", "-q", str(self.fx.root)], check=True)
+        model._CHECKOUT_ROOTS.clear()  # the fixture became a checkout
+        self.addCleanup(model._CHECKOUT_ROOTS.clear)
+        write(self.fx.root, ".gitignore", "*.tar\n")
+        write(self.fx.root, "core/archive.tar", "archive\n")
+        write(self.fx.root, "core/kept.txt", "kept\n")
+        source = ["research/evidence/files/CTX-CORE/tests-1.json"]
+        for name, failed in (("ARCHIVE", "core/archive.tar"), ("KEPT", "core/kept.txt")):
+            ops.add_evidence(self.fx.state(), f"EVD-CORE-FAIL-{name}", "test", "ci", "fail",
+                             "ctest", source, [failed], ["CLM-CORE"])
+            path = self.fx.root / f"research/evidence/EVD-CORE-FAIL-{name}.yaml"
+            data = yaml.safe_load(path.read_text())
+            data["recorded_at"] = "2000-01-01T00:00:00+00:00"  # before the pass
+            path.write_text(yaml.safe_dump(data))
+        ops.add_evidence(self.fx.state(), "EVD-CORE-PASS-DIR", "test", "ci", "pass", "ctest",
+                         source, ["core"], ["CLM-CORE"])
+        self.assertEqual(ops.unresolved_failures(self.fx.state(), "CLM-CORE"),
+                         ["EVD-CORE-FAIL-ARCHIVE"])
+
+    def test_a_directory_hash_does_not_bind_another_nodes_output(self) -> None:
+        state = self.fx.state()
+        state.contexts["CTX-TIME"]["outputs"] = {"paths": ["time", "core/ext"]}
+        self.assertFalse(ops.binds(state, "CTX-CORE", "core", "core/ext/x.cc"))
+        self.assertTrue(ops.binds(state, "CTX-TIME", "core", "core/ext/x.cc"))
+        self.assertTrue(ops.binds(state, "CTX-CORE", "core", "core/api.json"))
+        self.assertFalse(ops.binds(state, "CTX-CORE", "core", "time/x.cc"))
+
+    def test_every_record_about_a_prerequisite_keeps_its_source(self) -> None:
+        self.fx.deliver("CTX-CORE", "core", "double", "claude", "codex")
+        ops.glue(self.fx.state(), "CTX-CORE")
+        write(self.fx.root, "research/evidence/files/CTX-CORE/rerun.json", '{"passed": 3}')
+        ops.add_evidence(self.fx.state(), "EVD-CORE-RERUN", "test", "ci", "pass", "ctest",
+                         ["research/evidence/files/CTX-CORE/rerun.json"], ["core"],
+                         ["CLM-CORE"])
+        self.assertFalse(any("rerun.json" in p
+                             for p in ops.context_health(self.fx.state(), "CTX-CORE")))
+        write(self.fx.root, "research/evidence/files/CTX-CORE/rerun.json", '{"passed": 0}')
+        self.assertTrue(any("rerun.json changed" in p
+                            for p in ops.context_health(self.fx.state(), "CTX-CORE")))
+
     def test_the_report_rule_reads_the_last_line_verbatim(self) -> None:
         subject = "SUBJECT: " + "a" * 64
         self.assertIsNone(model.review_report_problem(f"{subject}\n\nVERDICT: accept\n"))
         self.assertIsNone(model.review_report_problem(f"{subject}\n\nVERDICT: accept"))
         for tail in ("VERDICT: accept   \n", "VERDICT: accept\n\n", "  VERDICT: accept\n",
-                     "VERDICT: pending\nVERDICT: accept\n"):
+                     "VERDICT: pending\nVERDICT: accept\n", "Checked.\fVERDICT: accept\n"):
             with self.subTest(tail=tail):
                 self.assertIsNotNone(model.review_report_problem(f"{subject}\n\n{tail}"))
 

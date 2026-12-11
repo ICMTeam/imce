@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import signal
 import subprocess
 import sys
@@ -167,7 +168,8 @@ def _finish(text: str, root: Path, effort: str) -> str:
     """Shortens local paths and names the reviewer after the SUBJECT line."""
     text = text.replace(str(root.resolve()), "<repo>").replace(str(root), "<repo>")
     text = text.replace(str(Path.home()), "<home>")
-    head, _, rest = text.lstrip().partition("\n")
+    # Blank lines before the SUBJECT go; every line keeps its indentation.
+    head, _, rest = re.sub(r"\A(?:[ \t]*\n)+", "", text).partition("\n")
     reviewer = (f"Reviewer: codex (codex exec --sandbox read-only, reasoning effort {effort}; "
                 "it wrote none of the node). Local paths are shortened to <repo> and <home>.")
-    return f"{head}\n\n{reviewer}\n\n{rest.strip()}\n"
+    return f"{head}\n\n{reviewer}\n\n{rest.lstrip(chr(10)).rstrip()}\n"

@@ -27,6 +27,7 @@ SUBJECT = "SUBJECT: " + "a" * 64
 #                event or a line that is not JSON (NaN) on stdout
 #   indented     the only VERDICT line indented
 #   pending      a VERDICT: pending line before the last line
+#   minimal_indented  only the SUBJECT and an indented VERDICT line
 #   bad_subject  SUBJECT: abc                two_subjects  a second "Subject:" line
 #   two_verdicts an indented VERDICT: return before the last line
 #   ok           a good report
@@ -60,7 +61,10 @@ body = {{"two_subjects": "  Subject: previous round\\n",
          "two_verdicts": "  VERDICT: return\\n",
          "pending": "VERDICT: pending\\n"}}.get(mode, "")
 tail = {{"unfinished": "", "indented": "    VERDICT: accept\\n"}}.get(mode, "VERDICT: accept\\n")
-out.write_text(f"{{head}}\\n\\nChecked {{root}}/cmake and {{Path.home()}}/x.\\n{{body}}\\n{{tail}}")
+if mode == "minimal_indented":  # nothing between the SUBJECT and the verdict
+    out.write_text(f"{{head}}\\n\\n    VERDICT: accept\\n")
+else:
+    out.write_text(f"{{head}}\\n\\nChecked {{root}}/cmake and {{Path.home()}}/x.\\n{{body}}\\n{{tail}}")
 """
 
 
@@ -132,7 +136,7 @@ class ReviewTests(unittest.TestCase):
 
     def test_reports_the_recorder_refuses_are_refused(self) -> None:
         for modes in ("unfinished", "bad_subject", "two_subjects", "two_verdicts",
-                      "indented", "pending"):
+                      "indented", "pending", "minimal_indented"):
             with self.subTest(modes=modes):
                 self.review_fails(modes)
         self.assertIsNotNone(report_problem(f"  \n{SUBJECT}\n\nVERDICT: accept\n"))

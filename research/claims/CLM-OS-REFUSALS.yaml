@@ -2,19 +2,20 @@ kind: Claim
 id: CLM-OS-REFUSALS
 context: CTX-OS
 acceptance: A2
-statement: The OS tests pass and refuse invalid state, sparse checkouts, non-independent,
-  outdated or unattached reviews, evidence bound to another specification (reference
-  sections included) or to unsound prerequisites or claim dependencies, results
-  without claims, reused review reports or reports naming no single subject, failures
-  not resolved by a current pass in their own configuration, extensions without
-  a fresh cited integration result, gates whose latest whole-tree result on the
-  current whole tree (every file Git lists in the checkout (a repository with submodules
-  is refused), except receipts, glue manifests, run log and status page, the same
-  in every worktree, one fixed input set taken before the run) did not pass, incompatible,
-  undefined or loosely typed overlaps, stale claims, re-sealing after a change,
-  changes after gluing (executable bits, links and nested build or fixture directories
-  included), unordered or containing outputs, same-node claim dependencies, incomplete
-  covers, failing earlier gates and oversized briefs.
+statement: 'The OS tests pass, and for each of the following they include a case in which
+  the tool refuses it: invalid state, sparse checkouts, non-independent, outdated or unattached
+  reviews, evidence bound to another specification (reference sections included) or to unsound
+  prerequisites or claim dependencies, results without claims, reused review reports or reports
+  naming no single subject, failures not resolved by a current pass in their own configuration,
+  extensions without a fresh cited integration result, gates whose latest whole-tree result
+  on the current whole tree (every file Git lists in the checkout (a repository with submodules
+  is refused), except receipts, glue manifests, run log and status page, the same in every
+  worktree, one fixed input set taken before the run) did not pass, incompatible, undefined
+  or loosely typed overlaps, stale claims, re-sealing after a change, changes after gluing
+  (executable bits, links and nested build or fixture directories included), unordered or
+  containing outputs, same-node claim dependencies, incomplete covers, failing earlier gates
+  and oversized briefs. The claim is what these tests show; it is not a proof that no other
+  state escapes the checks.'
 status: verified
 inputs:
 - tools/imce_os
