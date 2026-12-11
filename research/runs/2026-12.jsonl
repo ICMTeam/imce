@@ -810,3 +810,13 @@
 {"commit": "68b02763e27f77c488ee734f1f761132ba0dc15f", "context": null, "event": "evidence:fail", "note": "EVD-EXEC-REVIEW-8 review by codex (recorded in a checkout of d8432d5, the commit it reviewed; this entry carries the event into this log)", "time": "2026-12-11T05:23:22+00:00"}
 {"commit": "f8fa55c564ec836998e1abe8293f26cd044ed1dd", "context": null, "event": "evidence:fail", "note": "EVD-EXEC-REVIEW-9 review by codex", "time": "2026-12-11T05:27:03+00:00"}
 {"commit": "6c748c201fd164b84cad9a3102eaee48336507a6", "context": null, "event": "evidence:fail", "note": "EVD-EXEC-REVIEW-10 review by codex", "time": "2026-12-11T05:30:42+00:00"}
+{"commit": "6ea4c8b59c521185d31cc2b05a54e3d45acdcfa6", "context": "CTX-BUILD", "event": "status:active", "note": "Re-verify on the current tree: CTX-EXEC-MODEL's review fixes changed files under foundation and docs that round 85 read, so its passes no longer resolve the earlier failures (OS.md: a resolving pass holds only while everything it read is unchanged).", "time": "2026-12-11T05:34:33+00:00"}
+{"commit": "6ea4c8b59c521185d31cc2b05a54e3d45acdcfa6", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-A1-GCC-87 test by claude", "time": "2026-12-11T05:38:52+00:00"}
+{"commit": "6ea4c8b59c521185d31cc2b05a54e3d45acdcfa6", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-A1-CLANG-87 test by claude", "time": "2026-12-11T05:42:10+00:00"}
+{"commit": "6ea4c8b59c521185d31cc2b05a54e3d45acdcfa6", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-RELEASE-GCC-87 test by claude", "time": "2026-12-11T05:46:14+00:00"}
+{"commit": "6ea4c8b59c521185d31cc2b05a54e3d45acdcfa6", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-RELEASE-CLANG-87 test by claude", "time": "2026-12-11T05:49:30+00:00"}
+{"commit": "6ea4c8b59c521185d31cc2b05a54e3d45acdcfa6", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-CMAKE325-87 test by claude", "time": "2026-12-11T05:52:31+00:00"}
+{"commit": "6ea4c8b59c521185d31cc2b05a54e3d45acdcfa6", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-WERROR-CONTROL-87 test by claude", "time": "2026-12-11T05:52:43+00:00"}
+{"commit": "6ea4c8b59c521185d31cc2b05a54e3d45acdcfa6", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-CMAKE325-88 test by claude", "time": "2026-12-11T05:55:55+00:00"}
+{"commit": "6ea4c8b59c521185d31cc2b05a54e3d45acdcfa6", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-WERROR-CONTROL-88 test by claude", "time": "2026-12-11T05:56:08+00:00"}
+{"commit": "6ea4c8b59c521185d31cc2b05a54e3d45acdcfa6", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-NOTICE-32 test by claude", "time": "2026-12-11T05:56:16+00:00"}
