@@ -9,7 +9,9 @@
 #   OWN: suffixes of DIR the case itself creates (for example "-link")
 # Neighbours: DIR + each of "-git.sh", "-link", "-docs-link", " " and "["
 # that the case does not own. Each must keep its contents; DIR and every
-# owned path must be gone (a dangling link counts as present).
+# owned path must be gone (a dangling link counts as present). not_git
+# makes its tree at NOT_GIT_DIR instead, and the DIR it is given holds a
+# file that must survive too.
 cmake_minimum_required(VERSION 3.25)
 
 if(CASE STREQUAL "not_git")
@@ -22,6 +24,12 @@ if(NOT _rc EQUAL 0 OR NOT IS_DIRECTORY "${_private}")
   message(FATAL_ERROR "ImceListingNeighbours: mktemp -d failed")
 endif()
 set(DIR "${_private}/tree")
+set(_case_args "")
+set(_given "")
+if(CASE STREQUAL "not_git")
+  set(_given "${_private}/given")
+  set(_case_args "-DNOT_GIT_DIR=${DIR}")
+endif()
 set(_content "a developer's file\n")
 string(SHA256 _content_sha "${_content}")
 set(_neighbours "")
@@ -32,11 +40,19 @@ foreach(_suffix IN ITEMS "-git.sh" "-link" "-docs-link" " ")
 endforeach()
 # "<DIR>[" stays out of the list: an unbalanced "[" joins later items.
 set(_bracket "${DIR}[")
+if(NOT _given STREQUAL "")
+  list(APPEND _neighbours "${_given}")
+endif()
 foreach(_path IN LISTS _neighbours ITEMS "${_bracket}")
   file(WRITE "${_path}" "${_content}")
 endforeach()
 
-execute_process(COMMAND "${CMAKE_COMMAND}" "-DDIR=${DIR}" "-DCASE=${CASE}"
+if(_given STREQUAL "")
+  set(_dir_arg "${DIR}")
+else()
+  set(_dir_arg "${_given}")
+endif()
+execute_process(COMMAND "${CMAKE_COMMAND}" "-DDIR=${_dir_arg}" ${_case_args} "-DCASE=${CASE}"
                 "-DCHECK=${CHECK}" "-DEXPECT=${EXPECT}" "-DREGEX=${REGEX}"
                 -P "${FIXTURE}"
                 RESULT_VARIABLE _rc OUTPUT_VARIABLE _out ERROR_VARIABLE _out)

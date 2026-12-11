@@ -135,11 +135,17 @@ elseif(CASE STREQUAL "bracket_root")
   set(_bracket "${DIR}[")
 elseif(CASE STREQUAL "not_git")
   # A directory under /tmp, outside the build tree (which is inside the
-  # repository's work tree): DIR itself when the caller gives a path under
-  # /tmp (ImceListingNeighbours does, to check it afterwards), else a fresh
-  # mktemp directory. Git must report that it is in no repository at all,
-  # or setup fails.
-  if(DIR MATCHES "^/tmp/")
+  # repository's work tree), in place of DIR: NOT_GIT_DIR when the caller
+  # names one (ImceListingNeighbours does, to check it afterwards; it must
+  # not exist yet), else a fresh mktemp directory. Git must report that it
+  # is in no repository at all, or setup fails.
+  if(DEFINED NOT_GIT_DIR)
+    if(NOT NOT_GIT_DIR MATCHES "^/tmp/" OR EXISTS "${NOT_GIT_DIR}"
+       OR IS_SYMLINK "${NOT_GIT_DIR}")
+      message(FATAL_ERROR "ImceUnsafeNameTree: NOT_GIT_DIR must be a new path "
+                          "under /tmp: ${NOT_GIT_DIR}")
+    endif()
+    set(DIR "${NOT_GIT_DIR}")
     file(MAKE_DIRECTORY "${DIR}")
   else()
     execute_process(COMMAND ${_clean} mktemp -d /tmp/imce-not-git.XXXXXX
