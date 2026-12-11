@@ -6,17 +6,17 @@ Updated 2026-12-11 · target IMCE v1.0 by 2027-03-07 (86 calendar days left)
 
 | Measure | Value |
 |---|---|
-| Work glued | 5 of 114.5 node-days (4 %) |
-| Nodes glued | 3 of 60 |
-| Remaining critical path | 42.5 node-days |
-| Remaining work over 3 parallel lanes | 36.5 days |
-| Forecast | on track (42.5 of 86 days, node-day estimates) |
+| Work glued | 1 of 114.5 node-days (1 %) |
+| Nodes glued | 1 of 60 |
+| Remaining critical path | 44.5 node-days |
+| Remaining work over 3 parallel lanes | 37.8 days |
+| Forecast | on track (44.5 of 86 days, node-day estimates) |
 
 ## Gates
 
 | Gate | Date | Cover | Nodes glued | Passed |
 |---|---|---|---|---|
-| M0 Foundation, contracts and trusted workflow | 2026-12-20 | COV-M0 | 3/15 | no |
+| M0 Foundation, contracts and trusted workflow | 2026-12-20 | COV-M0 | 1/15 | no |
 | M1 Intelligent ODE solve (family A) | 2027-01-10 | COV-M1 | 0/14 | no |
 | M2 Multiscale elliptic (family B), PC1 web and assistant | 2027-01-31 | COV-M2 | 0/10 | no |
 | M3 Space-time reaction-diffusion (family C), device path, PC2 | 2027-02-14 | COV-M3 | 0/9 | no |
@@ -28,10 +28,10 @@ Updated 2026-12-11 · target IMCE v1.0 by 2027-03-07 (86 calendar days left)
 | Node | Gate | Days | Status | Title |
 |---|---|---|---|---|
 | CTX-OS | M0 | 1 | ✅ glued | Development operating system |
-| CTX-BUILD | M0 | 2 | ✅ glued | Build policy and layer skeleton |
+| CTX-BUILD | M0 | 2 | 🔨 active | Build policy and layer skeleton |
 | CTX-ARCH-TESTS | M0 | 1 | · planned | Architecture tests |
 | CTX-CONTRACTS | M0 | 2 | · planned | Contracts v0 and ADR 0005 |
-| CTX-EXEC-MODEL | M0 | 2 | ✅ glued | Decide the hybrid execution model (ADR 0012) |
+| CTX-EXEC-MODEL | M0 | 2 | ⚠️ glued, needs re-verification | Decide the hybrid execution model (ADR 0012) |
 | CTX-DEPS | M0 | 1 | · planned | Third-party libraries (ADR 0003) |
 | CTX-F-CORE | M0 | 1 | · planned | foundation.core |
 | CTX-F-IO | M0 | 1.5 | · planned | foundation.io |
@@ -88,36 +88,45 @@ Updated 2026-12-11 · target IMCE v1.0 by 2027-03-07 (86 calendar days left)
 | CTX-H2-AUDIT | M5 | 1 | · planned | H2: installation, robustness and licence audit |
 | CTX-H4-RELEASE | M5 | 0.5 | · planned | H4: v1.0 release |
 
+## Stale claims
+
+- CLM-BUILD-CHECKS: claim, context or evidence definition, .claude/skills, .github, .github/workflows/build.yml, docs, research, tests, tests/os, tools
+- CLM-BUILD-LAYERS: claim, context or evidence definition, .claude/skills, .github, .github/workflows/build.yml, docs, research, tests, tests/os, tools
+- CLM-BUILD-NOTICE: claim, context or evidence definition, .claude/skills, .github, .github/workflows/build.yml, docs, research, tests, tests/os, tools
+- CLM-BUILD-PRESETS: claim, context or evidence definition, .claude/skills, .github, .github/workflows/build.yml, docs, research, tests, tests/os, tools
+- CLM-EXEC-ADR: docs/OS.md
+- CLM-EXEC-INTERFACE: docs/OS.md
+- CLM-EXEC-PROTOTYPE: docs/OS.md
+
 ## Critical path
 
-CTX-DEPS → CTX-F-CORE → CTX-F-RUNTIME → CTX-F-ARRAY → CTX-F-LINALG → CTX-K-ALGEBRA → CTX-K-TIME-ODE → CTX-S-ODE → CTX-E-SELECT-ODE → CTX-E-RUN → CTX-E-RECORD → CTX-APP-CLI → CTX-GATE-M1 → CTX-WEB-ODE → CTX-GATE-M2 → CTX-WEB-ELLIPTIC → CTX-GATE-M3 → CTX-WEB-SPACETIME → CTX-GATE-M4 → CTX-H1-HELDOUT → CTX-H3-DOCS → CTX-H2-AUDIT → CTX-H4-RELEASE
+CTX-BUILD → CTX-DEPS → CTX-F-CORE → CTX-F-RUNTIME → CTX-F-ARRAY → CTX-F-LINALG → CTX-K-ALGEBRA → CTX-K-TIME-ODE → CTX-S-ODE → CTX-E-SELECT-ODE → CTX-E-RUN → CTX-E-RECORD → CTX-APP-CLI → CTX-GATE-M1 → CTX-WEB-ODE → CTX-GATE-M2 → CTX-WEB-ELLIPTIC → CTX-GATE-M3 → CTX-WEB-SPACETIME → CTX-GATE-M4 → CTX-H1-HELDOUT → CTX-H3-DOCS → CTX-H2-AUDIT → CTX-H4-RELEASE
 
 ## Next
 
-- start CTX-DEPS (M0): Third-party libraries (ADR 0003)
+- resume CTX-BUILD (M0): Build policy and layer skeleton
 - start CTX-PORTMAP (M0): Port map and provenance
 - start CTX-REF-A (M0): Independent references for family A
 - start CTX-CONTRACTS (M0): Contracts v0 and ADR 0005
 - start CTX-REF-B (M2): Independent references for family B
 - start CTX-REF-D (M4): Independent references for D1 and D2
-- start CTX-ARCH-TESTS (M0): Architecture tests
 
 ## Recent events
 
 | Time | Event | Node | Note |
 |---|---|---|---|
-| 2026-12-11T08:45:24+00:00 | glue | CTX-EXEC-MODEL | 04f9e08a97993a4963a2c300cdfd1909835490bb724f27c39dbb7c75e5d85d26 |
-| 2026-12-11T08:45:16+00:00 | claim:seal | CTX-EXEC-MODEL | CLM-EXEC-INTERFACE |
-| 2026-12-11T08:45:14+00:00 | claim:seal | CTX-EXEC-MODEL | CLM-EXEC-ADR |
-| 2026-12-11T08:45:12+00:00 | claim:seal | CTX-EXEC-MODEL | CLM-EXEC-PROTOTYPE |
-| 2026-12-11T08:45:10+00:00 | evidence:pass |  | EVD-EXEC-REVIEW-12 review by codex |
-| 2026-12-11T08:41:21+00:00 | evidence:pass |  | EVD-EXEC-DEVICE-3 device by claude |
-| 2026-12-11T08:40:31+00:00 | evidence:pass |  | EVD-EXEC-CPU-CLANG-3 test by claude |
-| 2026-12-11T08:36:31+00:00 | evidence:pass |  | EVD-EXEC-CPU-GCC-3 test by claude |
-| 2026-12-11T08:31:48+00:00 | evidence:pass |  | EVD-EXEC-REVIEW-11 review by codex |
-| 2026-12-11T08:29:39+00:00 | glue | CTX-BUILD | 4d520759da9c879203d83e2f8cb2a9ff00ab1f89536d42f96a0b4e52af1fa233 |
-| 2026-12-11T08:29:31+00:00 | claim:seal | CTX-BUILD | CLM-BUILD-NOTICE |
-| 2026-12-11T08:29:27+00:00 | claim:seal | CTX-BUILD | CLM-BUILD-CHECKS |
-| 2026-12-11T08:29:23+00:00 | claim:seal | CTX-BUILD | CLM-BUILD-LAYERS |
-| 2026-12-11T08:29:20+00:00 | claim:seal | CTX-BUILD | CLM-BUILD-PRESETS |
-| 2026-12-11T08:29:16+00:00 | evidence:pass |  | EVD-BUILD-REVIEW-70 review by codex |
+| 2026-12-11T13:00:02+00:00 | evidence:fail |  | EVD-BUILD-REVIEW-71 review by codex |
+| 2026-12-11T12:56:29+00:00 | evidence:pass |  | EVD-BUILD-CI-46 test by ci |
+| 2026-12-11T12:56:09+00:00 | evidence:pass |  | EVD-BUILD-NOTICE-33 test by claude |
+| 2026-12-11T12:56:01+00:00 | evidence:pass |  | EVD-BUILD-WERROR-CONTROL-90 test by claude |
+| 2026-12-11T12:55:48+00:00 | evidence:pass |  | EVD-BUILD-CMAKE325-90 test by claude |
+| 2026-12-11T12:52:39+00:00 | evidence:pass |  | EVD-BUILD-WERROR-CONTROL-89 test by claude |
+| 2026-12-11T12:52:25+00:00 | evidence:pass |  | EVD-BUILD-CMAKE325-89 test by claude |
+| 2026-12-11T12:49:13+00:00 | evidence:pass |  | EVD-BUILD-RELEASE-CLANG-89 test by claude |
+| 2026-12-11T12:46:00+00:00 | evidence:pass |  | EVD-BUILD-RELEASE-GCC-89 test by claude |
+| 2026-12-11T12:41:59+00:00 | evidence:pass |  | EVD-BUILD-A1-CLANG-89 test by claude |
+| 2026-12-11T12:38:57+00:00 | evidence:pass |  | EVD-BUILD-A1-GCC-89 test by claude |
+| 2026-12-11T12:34:30+00:00 | glue | CTX-OS | 685ea0c0b72934d5a26eb7978b99b0bd076e12a1fa846982721e363b46711323 |
+| 2026-12-11T12:34:28+00:00 | claim:seal | CTX-OS | CLM-OS-CI |
+| 2026-12-11T12:34:26+00:00 | claim:seal | CTX-OS | CLM-OS-REFUSALS |
+| 2026-12-11T12:34:24+00:00 | claim:seal | CTX-OS | CLM-OS-VALID |
