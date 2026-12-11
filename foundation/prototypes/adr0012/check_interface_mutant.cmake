@@ -7,6 +7,12 @@
 #   detail_primitive    JSON names CheckSpaces, declared only in detail
 #   nested_primitive    JSON names detail::CheckSpaces (not one identifier)
 #   type_primitive      JSON names Buffer, a type
+#   object_primitive    JSON names BlockSize, an inline constexpr variable
+#                       added to imce::adr0012
+#   value_template_primitive
+#                       JSON names Tile, a class template with an int
+#                       parameter added to imce::adr0012
+#   object_list         the primitives value is an object with keys "0".."4"
 #   empty_space, empty_primitive, empty_annotation
 #                       that JSON array is [""]
 #   comment_annotation  JSON names IMCE_FAKE, defined only in a comment
@@ -19,8 +25,13 @@
 #   fenced_history      the original items 1-3 and an item 4 sit in a fenced
 #                       code block inside the Decision section, before a
 #                       changed item 3
+#   tilde_history, indented_history
+#                       as fenced_history, with ~~~ fences, or with ```
+#                       fences indented by two spaces
 #   eof_heading         a second "## Decision" heading is the file's last
 #                       line, with no newline after it
+#   spaced_heading      a second heading "## Decision  " (trailing spaces)
+#                       is appended
 #
 #   cmake -DMUTATION=<m> -DREGEX=<regex> -DJSON=<json> -DINCLUDE=<dir>
 #         -DADR=<adr> -DCXX=<compiler> -DWORK=<dir> -DCHECK=<check script>
@@ -38,6 +49,21 @@ if(MUTATION STREQUAL "detail_primitive")
 elseif(MUTATION STREQUAL "nested_primitive")
   string(JSON _n LENGTH "${_json}" primitives)
   string(JSON _json SET "${_json}" primitives ${_n} "\"detail::CheckSpaces\"")
+elseif(MUTATION MATCHES "^(object|value_template)_primitive$")
+  if(MUTATION STREQUAL "object_primitive")
+    set(_name BlockSize)
+    set(_decl "inline constexpr int BlockSize = 128;")
+  else()
+    set(_name Tile)
+    set(_decl "template <int N> struct Tile {};")
+  endif()
+  file(APPEND "${_dir}/include/imce/adr0012/exec.h"
+       "namespace imce::adr0012 {\n${_decl}\n}  // namespace imce::adr0012\n")
+  string(JSON _n LENGTH "${_json}" primitives)
+  string(JSON _json SET "${_json}" primitives ${_n} "\"${_name}\"")
+elseif(MUTATION STREQUAL "object_list")
+  string(JSON _json SET "${_json}" primitives
+         "{\"0\": \"ParallelFor\", \"1\": \"ParallelReduce\", \"2\": \"LinearCombination\", \"3\": \"Copy\", \"4\": \"Fence\"}")
 elseif(MUTATION STREQUAL "type_primitive")
   string(JSON _n LENGTH "${_json}" primitives)
   string(JSON _json SET "${_json}" primitives ${_n} "\"Buffer\"")
@@ -87,7 +113,7 @@ elseif(MUTATION STREQUAL "decision_history")
     message(FATAL_ERROR "check_interface_mutant: ADR item 3 not found")
   endif()
   set(_adr "${_before}\n## Decision history\n${_items}\n${_changed}")
-elseif(MUTATION STREQUAL "fenced_history")
+elseif(MUTATION MATCHES "^(fenced|tilde|indented)_history$")
   string(FIND "${_adr}" "\n## Decision (" _at)
   string(SUBSTRING "${_adr}" ${_at} -1 _accepted)
   string(FIND "${_accepted}" "\n1. " _first)
@@ -108,7 +134,19 @@ elseif(MUTATION STREQUAL "fenced_history")
   endif()
   # Item 4 inside the fence too, so a reader that does not skip fences
   # stops there and compares only the example.
-  set(_adr "${_before}${_head}\n\n```text${_items}\n4. Example.\n```\n${_changed}")
+  if(MUTATION STREQUAL "tilde_history")
+    set(_open "~~~text")
+    set(_close "~~~")
+  elseif(MUTATION STREQUAL "indented_history")
+    set(_open "  ```text")
+    set(_close "  ```")
+  else()
+    set(_open "```text")
+    set(_close "```")
+  endif()
+  set(_adr "${_before}${_head}\n\n${_open}${_items}\n4. Example.\n${_close}\n${_changed}")
+elseif(MUTATION STREQUAL "spaced_heading")
+  set(_adr "${_adr}\n## Decision  \n")
 elseif(MUTATION STREQUAL "eof_heading")
   string(STRIP "${_adr}" _adr)
   set(_adr "${_adr}\n\n## Decision")

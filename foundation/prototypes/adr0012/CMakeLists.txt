@@ -79,6 +79,9 @@ if(NOT _standalone)
           "detail_primitive|primitive 'CheckSpaces'"
           "nested_primitive|primitives.5. 'detail::CheckSpaces' is not a plain identifier"
           "type_primitive|primitive 'Buffer' is a type"
+          "object_primitive|primitive 'BlockSize' is a type"
+          "value_template_primitive|primitive 'Tile' is a type"
+          "object_list|no primitives"
           "empty_space|memory_spaces.0. '' is not a plain identifier"
           "empty_primitive|primitives.0. '' is not a plain identifier"
           "empty_annotation|annotations.0. '' is not a plain identifier"
@@ -87,6 +90,9 @@ if(NOT _standalone)
           "typo_annotation|annotation 'IMCE_HOST_DEVICE' does not expand"
           "decision_history|rule item 3 differs"
           "fenced_history|rule item 3 differs"
+          "tilde_history|rule item 3 differs"
+          "indented_history|rule item 3 differs"
+          "spaced_heading|2 Decision sections"
           "eof_heading|2 Decision sections")
     string(REPLACE "|" ";" _mutant "${_mutant}")
     list(GET _mutant 0 _name)
@@ -104,7 +110,8 @@ endif()
 # must fail and list exactly the lines marked "// refused", so each fixture
 # is refused for its own violation (check_upper_fixture.cmake).
 foreach(_kind IN ITEMS vendor_header toolkit_header nv_header quoted_header
-                       comment_include runtime_call runtime_call_2d
+                       comment_include range_comment block_comment_end
+                       runtime_call runtime_call_2d
                        profiler_call launch annotation grid_constant)
   add_test(NAME imce.foundation.prototypes.adr0012.upper_check_refuses_${_kind}
            COMMAND "${CMAKE_COMMAND}"

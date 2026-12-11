@@ -802,3 +802,5 @@
 {"commit": "8bdb4a4a550ac492ab18239e14bceac589802a97", "context": "CTX-BUILD", "event": "claim:seal", "note": "CLM-BUILD-CHECKS", "time": "2026-12-11T04:31:50+00:00"}
 {"commit": "8bdb4a4a550ac492ab18239e14bceac589802a97", "context": "CTX-BUILD", "event": "claim:seal", "note": "CLM-BUILD-NOTICE", "time": "2026-12-11T04:31:53+00:00"}
 {"commit": "8bdb4a4a550ac492ab18239e14bceac589802a97", "context": "CTX-BUILD", "event": "glue", "manifest_hash": "43b5da17f7082b94bd3bbc11ae3ce64f2fa2b218b67be8df03e6e2995c70d147", "time": "2026-12-11T04:32:09+00:00"}
+{"commit": "9f84b5d455d34039f3850295217701bb71a63b11", "context": null, "event": "evidence:fail", "note": "EVD-EXEC-REVIEW-3 review by codex", "time": "2026-12-11T04:48:01+00:00"}
+{"commit": "9f84b5d455d34039f3850295217701bb71a63b11", "context": null, "event": "evidence:fail", "note": "EVD-EXEC-REVIEW-4 review by codex", "time": "2026-12-11T04:48:05+00:00"}
