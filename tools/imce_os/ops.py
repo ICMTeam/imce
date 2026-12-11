@@ -138,17 +138,19 @@ def reference_hashes(state: State, ctx: dict[str, Any]) -> dict[str, str | None]
 
 
 def claim_spec(state: State, claim_id: str) -> str:
-    """Hash of what a claim asserts: statement, acceptance item and its text,
-    the text of the context's reference sections, inputs and claim
-    dependencies. Evidence records it when produced."""
+    """Hash of what a claim asserts: its owner, statement, acceptance item
+    and its text, the text of the context's reference sections, inputs (as
+    written) and claim dependencies. Evidence records it when produced."""
     claim = state.claims[claim_id]
     ctx = state.contexts.get(claim.get("context"), {})
     text = next((a.get("text") for a in ctx.get("acceptance") or []
                  if a.get("id") == claim.get("acceptance")), None)
-    return canonical_hash({"statement": claim.get("statement"),
+    inputs = claim.get("inputs")
+    return canonical_hash({"context": claim.get("context"), "statement": claim.get("statement"),
                            "acceptance": claim.get("acceptance"), "acceptance_text": text,
                            "references": reference_hashes(state, ctx),
-                           "inputs": sorted(norm_path(p) for p in claim.get("inputs", []) or []),
+                           "inputs": sorted(map(str, inputs)) if isinstance(inputs, list)
+                           else repr(inputs),
                            "depends_on": {d: (state.claims.get(d) or {}).get("input_hashes")
                                           for d in sorted(claim.get("depends_on", []) or [])}})
 
@@ -177,9 +179,13 @@ def review_subject(state: State, ctx_id: str) -> str:
 def input_manifests(state: State, ctx_id: str) -> dict[str, str | None]:
     """Current manifest hashes of a context's inputs (``None`` if unglued)."""
     result = {}
-    inputs = state.contexts[ctx_id].get("inputs", []) or []
-    for dep in inputs if isinstance(inputs, list) else []:  # validate names the rest
-        path = state.glue_manifest(str(dep))
+    inputs = state.contexts[ctx_id].get("inputs", [])
+    if inputs is None:
+        inputs = []
+    if not isinstance(inputs, list) or not all(isinstance(d, str) for d in inputs):
+        raise StateError(f"{ctx_id}: inputs must be a list of context IDs")
+    for dep in inputs:
+        path = state.glue_manifest(dep)
         try:
             result[str(dep)] = (json.loads(path.read_text(encoding="utf-8"))
                                 .get("manifest_hash") if path.is_file() else None)
@@ -218,15 +224,14 @@ def inputs_digest(state: State, tested: list[str]) -> str:
     prerequisites (IDs, glue manifests and health). A result is recorded
     against them as they were when it ran."""
     for rel in tested:
-        if model._bad_path(rel) or "\0" in rel:
+        if model._bad_path(rel):
             raise StateError(f"--tested {rel!r}: give a repository path in normal form")
     deps = sorted({d for c in state.contexts for d in input_manifests(state, c)})
     # Raw bytes: a run that rewrites a context manifest changes its input.
     return canonical_hash({"tested": {rel: hash_path(state.root, rel, raw=True,
                                                      bookkeeping=False)
                                       for rel in sorted(set(tested))},
-                           "claims": {c: [claim_spec(state, c), state.claims[c].get("context")]
-                                      for c in sorted(state.claims)},
+                           "claims": {c: claim_spec(state, c) for c in sorted(state.claims)},
                            "contexts": {c: input_manifests(state, c)
                                         for c in sorted(state.contexts)},
                            "health": {d: context_health(state, d) for d in deps
@@ -313,7 +318,7 @@ def add_evidence(state: State, evd_id: str, kind: str, by: str, verdict: str,
                          "at `run begin`): restore them and run again")
     tested_inputs, tested_plain = {}, {}
     for rel in tested:
-        if model._bad_path(rel) or "\0" in rel:
+        if model._bad_path(rel):
             raise StateError(f"--tested {rel!r}: give a repository path in normal form")
         if gate is None and bookkeeping_route(state.root, rel):
             raise StateError(f"{rel} is bookkeeping (lifecycle, evidence, claims, glue, run "
@@ -563,8 +568,12 @@ def seal_claim(state: State, claim_id: str) -> dict[str, str]:
                              "acceptance or input set; re-run it")
         tested = evd.get("tested_inputs") or {}
         for rel in declared:
-            if not any(is_under(rel, t) for t in tested):
+            covering = [t for t in tested if is_under(rel, t)]
+            if not covering:
                 raise StateError(f"{claim_id}: {evd_id} did not test {rel}")
+            if not any(model.covers(state.root, t, rel) for t in covering):
+                raise StateError(f"{claim_id}: {evd_id} hashed {', '.join(covering)} without "
+                                 f"{rel} (Git ignores it); test {rel} itself")
         for rel, digest in tested.items():
             if tested_hash(state, ctx_id, rel) != digest:
                 raise StateError(f"{claim_id}: {rel} changed since {evd_id}; re-run it")
@@ -771,6 +780,10 @@ def context_health(state: State, ctx_id: str, _memo: dict[str, list[str]] | None
         for evd_id, snap in (manifest.get("evidence") or {}).items():
             if evd_id in state.evidence and snap != _evidence_snapshot(state.evidence[evd_id]):
                 problems.append(f"evidence {evd_id} changed since gluing")
+            for source in (state.evidence.get(evd_id) or {}).get("sources", []) or []:
+                path = state.root / str(source.get("path", ""))
+                if not path.is_file() or sha256_bytes(path.read_bytes()) != source.get("sha256"):
+                    problems.append(f"evidence {evd_id}: source {source.get('path')} changed")
         for dep, digest in (manifest.get("inputs") or {}).items():
             path = state.glue_manifest(dep)
             current = json.loads(path.read_text(encoding="utf-8")).get("manifest_hash") \

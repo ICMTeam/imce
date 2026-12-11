@@ -113,8 +113,8 @@ class EventCount:
 
 def _is_event(line: bytes) -> bool:
     try:
-        event = json.loads(line)
-    except ValueError:
+        event = json.loads(line.decode("utf-8"), parse_constant=_not_json)
+    except ValueError:  # UnicodeDecodeError and JSONDecodeError included
         return False
     return isinstance(event, dict) and isinstance(event.get("type"), str)
 
@@ -135,6 +135,10 @@ def _watch(proc: subprocess.Popen, seen: EventCount, started: float,
         if count and now - last >= watchdog.idle:
             return f"no event for {watchdog.idle:g}s"
     return None
+
+
+def _not_json(constant: str) -> None:
+    raise ValueError(f"{constant} is not JSON")
 
 
 def _stop(proc: subprocess.Popen) -> None:
@@ -166,4 +170,4 @@ def _finish(text: str, root: Path, effort: str) -> str:
     head, _, rest = text.lstrip().partition("\n")
     reviewer = (f"Reviewer: codex (codex exec --sandbox read-only, reasoning effort {effort}; "
                 "it wrote none of the node). Local paths are shortened to <repo> and <home>.")
-    return f"{head}\n\n{reviewer}\n\n{rest.lstrip(chr(10))}"
+    return f"{head}\n\n{reviewer}\n\n{rest.strip()}\n"

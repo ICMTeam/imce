@@ -142,16 +142,32 @@ def claim_input_problems(root: Path, claim: dict[str, Any]) -> list[str]:
     if "inputs" not in claim:
         return []
     inputs = claim["inputs"]
-    if not isinstance(inputs, list) or any(_bad_path(rel) or "\0" in rel for rel in inputs):
+    if not isinstance(inputs, list) or any(_bad_path(rel) for rel in inputs):
         return ["inputs must be a list of repository paths in normal form"]
     problems = []
     for rel in inputs:
         if bookkeeping_route(root, rel):
             problems.append(f"input {rel} is bookkeeping; use depends_on for another claim")
-        elif (root / rel).exists() and _resolved(root, rel) != rel:
-            problems.append(f"input {rel} is reached through a link; declare the path "
+        elif _linked(root, rel):
+            problems.append(f"input {rel} is or lies behind a link; declare the path "
                             "it names")
     return problems
+
+
+def _linked(root: Path, rel: str) -> bool:
+    """Whether ``rel`` or one of its parents is a link (dangling included)."""
+    parts = rel.split("/")
+    return any((root / "/".join(parts[:n])).is_symlink() for n in range(1, len(parts) + 1))
+
+
+def covers(root: Path, parent: str, rel: str) -> bool:
+    """Whether the hash of ``parent`` binds ``rel``, which lies below it: at
+    the top of a Git checkout a directory hashes the files Git lists, so an
+    ignored ``rel`` is not bound."""
+    base = root.resolve()
+    if parent == rel or not _is_checkout_root(base):
+        return True
+    return any(is_under(item, rel) for item in _checkout_entries(base, parent))
 
 
 def _file_digest(root: Path, path: Path, raw: bool = False) -> str:
@@ -613,7 +629,7 @@ def dependents(state: State) -> dict[str, set[str]]:
 
 def _bad_path(rel: Any) -> bool:
     return (not isinstance(rel, str) or not rel or rel.startswith("/") or rel == "."
-            or norm_path(rel) != rel or rel == ".." or rel.startswith("../"))
+            or "\0" in rel or norm_path(rel) != rel or rel == ".." or rel.startswith("../"))
 
 
 def review_verdict(state: State, evd: dict[str, Any]) -> str | None:
@@ -640,13 +656,14 @@ def review_report_problem(text: str) -> str | None:
     """Why a new review report is refused, or None. Shared by ``evidence
     add`` and ``imce-os review``: one SUBJECT line naming a digest, and one
     VERDICT declaration, the last line, exactly ``VERDICT: accept|return``."""
-    lines = [l.rstrip() for l in text.splitlines() if l.strip()]
+    lines = text.splitlines()
     if len(SUBJECT_LINE.findall(text)) != 1 or \
             sum(1 for l in lines if l.lstrip().upper().startswith("SUBJECT")) != 1:
         return ("a review report names exactly one `SUBJECT: <digest>` (the subject the "
                 "reviewer judged)")
+    # The last line verbatim, ended by at most one newline.
     if sum(1 for l in lines if l.lstrip().upper().startswith("VERDICT")) != 1 \
-            or not VERDICT_LINE.match(lines[-1]):
+            or not lines or not VERDICT_LINE.fullmatch(lines[-1]) or text.endswith("\n\n"):
         return "the report must end with its one line `VERDICT: accept` or `VERDICT: return`"
     return None
 

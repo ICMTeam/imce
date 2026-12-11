@@ -23,8 +23,8 @@ SUBJECT = "SUBJECT: " + "a" * 64
 # named by -o. FAKE_MODES lists one mode per invocation (the last repeats):
 #   silent       no event, then hangs        stalls      one event, then hangs
 #   no_event     a good report, no event     unfinished  no VERDICT line
-#   blank, partial  a good report, but only a blank line or an unfinished
-#                event on stdout
+#   blank, partial, nan  a good report, but only a blank line, an unfinished
+#                event or a line that is not JSON (NaN) on stdout
 #   indented     the only VERDICT line indented
 #   pending      a VERDICT: pending line before the last line
 #   bad_subject  SUBJECT: abc                two_subjects  a second "Subject:" line
@@ -44,6 +44,8 @@ if mode == "silent":
     time.sleep(60)
 if mode == "blank":
     print("", flush=True)
+elif mode == "nan":
+    print('{{"type": "progress", "elapsed": NaN}}', flush=True)
 elif mode == "partial":
     sys.stdout.write('{{"type":')
     sys.stdout.flush()
@@ -124,7 +126,7 @@ class ReviewTests(unittest.TestCase):
         self.assertIn("no event for", self.review_fails("stalls"))
 
     def test_a_report_without_a_complete_event_is_not_trusted(self) -> None:
-        for modes in ("no_event", "blank", "partial"):
+        for modes in ("no_event", "blank", "partial", "nan"):
             with self.subTest(modes=modes):
                 self.assertIn("no complete event", self.review_fails(modes))
 
