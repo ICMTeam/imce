@@ -19,6 +19,7 @@
 #include <cuda_runtime_api.h>
 #include <driver_types.h>
 
+#include <atomic>
 #include <cstdint>
 #include <string_view>
 #endif
@@ -50,22 +51,64 @@ Status CudaStatus(cudaError_t error) noexcept {
 #endif
 
 #ifdef IMCE_RUNTIME_CUDA
-// The stream on which device memory is allocated and zeroed: created once,
+// The stream on which device memory is allocated and zeroed, and the pool
+// it is allocated from, each created on first use. The stream is
 // non-blocking, so that waiting for it does not wait for the work on the
-// default stream, where the runtime launches.
-struct AllocationStream {
-  cudaStream_t stream = nullptr;
-  cudaError_t error = cudaSuccess;
-};
+// default stream, where the runtime launches. The pool is the module's own,
+// with reuse through internal dependencies disabled: an allocation never
+// waits for a release still pending behind device work (it may fail with
+// kAllocation instead). A creation that fails is not kept: the next
+// request tries again. Lock-free, so that nothing here can throw.
+std::atomic<cudaStream_t> shared_allocation_stream{nullptr};
+std::atomic<cudaMemPool_t> shared_allocation_pool{nullptr};
 
-const AllocationStream& TheAllocationStream() noexcept {
-  static const AllocationStream kStream = [] {
-    AllocationStream created;
-    created.error =
-        cudaStreamCreateWithFlags(&created.stream, cudaStreamNonBlocking);
-    return created;
-  }();
-  return kStream;
+Result<cudaStream_t> AllocationStream() noexcept {
+  cudaStream_t stream =
+      shared_allocation_stream.load(std::memory_order_acquire);
+  if (stream != nullptr) {
+    return stream;
+  }
+  Status status =
+      CudaStatus(cudaStreamCreateWithFlags(&stream, cudaStreamNonBlocking));
+  if (!status.ok()) {
+    return status;
+  }
+  cudaStream_t expected = nullptr;
+  if (!shared_allocation_stream.compare_exchange_strong(
+          expected, stream, std::memory_order_acq_rel)) {
+    static_cast<void>(cudaStreamDestroy(stream));  // another thread won
+    return expected;
+  }
+  return stream;
+}
+
+Result<cudaMemPool_t> AllocationPool() noexcept {
+  cudaMemPool_t pool = shared_allocation_pool.load(std::memory_order_acquire);
+  if (pool != nullptr) {
+    return pool;
+  }
+  cudaMemPoolProps properties{};
+  properties.allocType = cudaMemAllocationTypePinned;
+  properties.location.type = cudaMemLocationTypeDevice;
+  properties.location.id = 0;
+  Status status = CudaStatus(cudaMemPoolCreate(&pool, &properties));
+  if (!status.ok()) {
+    return status;
+  }
+  int reuse = 0;
+  status = CudaStatus(cudaMemPoolSetAttribute(
+      pool, cudaMemPoolReuseAllowInternalDependencies, &reuse));
+  if (!status.ok()) {
+    static_cast<void>(cudaMemPoolDestroy(pool));
+    return status;
+  }
+  cudaMemPool_t expected = nullptr;
+  if (!shared_allocation_pool.compare_exchange_strong(
+          expected, pool, std::memory_order_acq_rel)) {
+    static_cast<void>(cudaMemPoolDestroy(pool));  // another thread won
+    return expected;
+  }
+  return pool;
 }
 #endif
 
@@ -158,21 +201,25 @@ Result<void*> AllocateBytes(MemorySpace space, std::size_t bytes) noexcept {
   // for: CreateBuffer returns with the memory zeroed and no work pending,
   // and it does not wait for the work on the default stream (ADR 0012
   // item 4: no implicit synchronisation), which cudaMalloc may do.
-  const AllocationStream& allocation = TheAllocationStream();
-  if (allocation.error != cudaSuccess) {
-    return CudaStatus(allocation.error);
+  const Result<cudaStream_t> stream = AllocationStream();
+  if (!stream.ok()) {
+    return stream.status();
+  }
+  const Result<cudaMemPool_t> pool = AllocationPool();
+  if (!pool.ok()) {
+    return pool.status();
   }
   void* memory = nullptr;
-  status = CudaStatus(cudaMallocAsync(&memory, bytes, allocation.stream));
+  status = CudaStatus(cudaMallocFromPoolAsync(&memory, bytes, *pool, *stream));
   if (!status.ok()) {
     return status;
   }
-  status = CudaStatus(cudaMemsetAsync(memory, 0, bytes, allocation.stream));
+  status = CudaStatus(cudaMemsetAsync(memory, 0, bytes, *stream));
   if (status.ok()) {
-    status = CudaStatus(cudaStreamSynchronize(allocation.stream));
+    status = CudaStatus(cudaStreamSynchronize(*stream));
   }
   if (!status.ok()) {
-    static_cast<void>(cudaFreeAsync(memory, allocation.stream));
+    static_cast<void>(cudaFreeAsync(memory, *stream));
     return status;
   }
   return memory;

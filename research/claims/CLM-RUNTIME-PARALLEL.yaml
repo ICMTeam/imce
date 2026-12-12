@@ -28,7 +28,8 @@ statement: 'foundation.runtime provides ParallelFor, ParallelReduce and the fixe
   in the CPU-only build) (views of a buffer in the space where the device exists, else of
   host memory labelled with the space); a call listing a view of the other space is refused
   with kMemoryAccess and a negative length with kInvalidArgument. In the module, device memory
-  is allocated and zeroed on a non-blocking stream of its own (cudaMallocAsync, cudaMemsetAsync),
+  is allocated from the module''s own memory pool, with reuse through internal dependencies
+  disabled, and zeroed on a non-blocking stream of its own (cudaMallocFromPoolAsync, cudaMemsetAsync),
   which CreateBuffer waits for before it returns, and released with cudaFreeAsync on the default
   stream, where the work is launched. Three tests exist only in the CUDA build. Device.AFailedAllocationIsNotReportedAgain:
   a device allocation of 8 TiB is reported by CreateBuffer as kAllocation and the next ParallelFor
