@@ -72,9 +72,14 @@ Every node needs a passing independent review whatever its
 recorded verdict.
 
 **Shared paths.** `shared_paths` in `research/project.yaml` (`NOTICE`,
-`CHANGELOG.md`, `docs/STATUS.md`, `docs/dependencies.json`,
+`notices`, `CHANGELOG.md`, `docs/STATUS.md`, `docs/dependencies.json`,
 `.github/workflows`, `.gitignore`) may be edited by any node, for its own
-entries only. They are never a node's output. A claim that is about a
+entries only. A node that copies code writes its notice entry to
+`notices/<CTX>.txt`, in the form of the entries in `NOTICE`; the files
+under `notices/` are part of the notice, and H2 assembles them into the
+distributed `NOTICE`. `NOTICE` itself keeps the entries written before
+`notices/` existed, so a new copy does not change a file that earlier
+nodes' results name. They are never a node's output. A claim that is about a
 shared path names it (or a path inside it) in its evidence's `--tested`;
 freshness then covers it. Only that binds it: when a node hashes a
 directory, the shared paths inside are left out (see "Ownership of
@@ -144,7 +149,7 @@ no lane. A shallow clone is refused like a sparse checkout (history scans
 need every commit; CI checks out with `fetch-depth: 0`), and so is a
 repository with submodules: a pin does not fix a submodule's working
 files, skipped checkouts or links, so third-party code is vendored as a
-copy with attribution and a `NOTICE` entry. The last gate's checks scan
+copy with attribution and a notice entry (`notices/<CTX>.txt`). The last gate's checks scan
 history, so its pass counts only while its run's commit is an ancestor of
 HEAD and every later commit is an ordinary commit changing only gate
 receipts, glue manifests, the run log or the status page
@@ -372,8 +377,9 @@ These rules are compiled into every brief. Do not work around them.
    - Estimators follow E1–E5 of `docs/mathematics/error-and-cost.md`.
 8. **Dependencies.** No third-party dependency outside
    `docs/dependencies.json`. No build dependency on any `asc-*` or `Mde*`
-   repository. Copied code keeps its attribution and is listed in
-   `NOTICE`.
+   repository. Copied code keeps its attribution and is listed in the
+   notice: the copying node's entry is `notices/<CTX>.txt` (see "Shared
+   paths").
 9. **Safety.**
    - Never commit secrets.
    - Never rewrite or force-push `main`.
