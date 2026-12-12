@@ -20,4 +20,7 @@ statement: benchmarks/references/A/cases.json freezes 24 requests, one per (spli
   and reference_a.py exactly once with its digest; mutation_test.py shows that the check fails
   for each of its 13 listed defects; research/interfaces/ref-A.json states the directory digest
   of benchmarks/references/A and the digest of each file in it.
-evidence: []
+evidence:
+- EVD-REFA-CHECK-2
+- EVD-REFA-MUTATION-1
+- EVD-REFA-DIGEST-2

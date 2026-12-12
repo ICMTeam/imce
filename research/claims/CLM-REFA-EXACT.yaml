@@ -16,4 +16,5 @@ statement: 'The standard-library Python script benchmarks/references/A/reference
   the true sampled maximum error of the N=20 solution rounds to 0.903174; the frozen test-split
   estimator case of that pair stores the same two values and an estimate equal to the difference,
   so not zero.'
-evidence: []
+evidence:
+- EVD-REFA-CHECK-2
