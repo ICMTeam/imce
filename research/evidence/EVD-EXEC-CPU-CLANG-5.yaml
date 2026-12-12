@@ -1,0 +1,31 @@
+kind: Evidence
+id: EVD-EXEC-CPU-CLANG-5
+type: test
+by: claude
+verdict: pass
+commit: d03c809d60e9ada316681929751d8de48adb3a3e
+command: rm -rf build/cpu-debug && export CXX=clang++-21 && cmake --preset cpu-debug
+  && cmake --build --preset cpu-debug && ctest --preset cpu-debug && ctest --preset
+  cpu-debug -R adr0012 -V
+recorded_at: '2026-12-12T04:41:29+00:00'
+sources:
+- path: research/evidence/files/CTX-EXEC-MODEL/cpu-debug-clang-21-5.log
+  sha256: fc9e37aad931e128b6e4a5c1d1f25d98e2f666deda7d78eb823464a2bd13b3bc
+tested_inputs:
+  foundation: ec7f504180374318c232650d0c26a316e002525741e317058733de6f88884e83
+  docs/decisions/0012-hybrid-execution.md: 88da5c97e5163e46d8c78abc18e8d5e9a150bc4cf64147e3041d305fc3dc92cf
+  research/interfaces/execution.json: a49c9b415cc51476af6108ecf92519c640cbcc9723d27ba6af56c5084d6d10c2
+  foundation/prototypes/adr0012: b603a8a88a80c1b157b24f22317f45ce03230c826270f035ad9248277da14301
+  docs/OS.md: f941a711def1f831f56ca436a9aa9bd5f65797b91c1db20d6c03a7df98a8b776
+supports:
+- CLM-EXEC-PROTOTYPE
+- CLM-EXEC-ADR
+- CLM-EXEC-INTERFACE
+claim_specs:
+  CLM-EXEC-PROTOTYPE: f85a2be1865be5b043a613c154ef194a9704c01e92c5e03d0fa24a6d7b1778ab
+  CLM-EXEC-ADR: 2fbb38ca141e78c034ef540a0cfef0c8e2f7f5bb606f475d460822e9b4fb8e2c
+  CLM-EXEC-INTERFACE: a58f39d13f403eecce9dd8213497bcae5ecf6df693fbceec6469f9204b56cb3b
+config: clang-21
+context_inputs:
+  CTX-BUILD: ff99feeb37c56fb3fb14a372fe0a81952fa4e394f3e6bebb999d9b270a8a4a38
+subject: 99429a342bf5bc42af0b851e8cff47a36876488eadedd7d34b0bc9b20b4afff1

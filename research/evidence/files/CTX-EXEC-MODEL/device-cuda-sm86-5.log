@@ -1,0 +1,228 @@
+commit: d03c809d60e9ada316681929751d8de48adb3a3e
+tree-clean: 0 changed paths
+Sat Dec 12 12:41:40 2026       
++-----------------------------------------------------------------------------------------+
+| NVIDIA-SMI 615.78.05              KMD Version: 617.42        CUDA UMD Version: 13.4     |
++-----------------------------------------+------------------------+----------------------+
+| GPU  Name                 Persistence-M | Bus-Id          Disp.A | Volatile Uncorr. ECC |
+| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |
+|                                         |                        |               MIG M. |
+|=========================================+========================+======================|
+|   0  NVIDIA GeForce RTX 3060 ...    On  |   00000000:01:00.0 Off |                  N/A |
+| N/A   57C    P0             18W /   60W |       0MiB /   6144MiB |      0%      Default |
+|                                         |                        |                  N/A |
++-----------------------------------------+------------------------+----------------------+
+
++-----------------------------------------------------------------------------------------+
+| Processes:                                                                              |
+|  GPU   GI   CI              PID   Type   Process name                        GPU Memory |
+|        ID   ID                                                               Usage      |
+|=========================================================================================|
+|  No running processes found                                                             |
++-----------------------------------------------------------------------------------------+
+name, driver_version, memory.total [MiB], compute_cap
+NVIDIA GeForce RTX 3060 Laptop GPU, 617.42, 6144 MiB, 8.6
+nvcc: NVIDIA (R) Cuda compiler driver
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Tue_Jun_09_02:43:40_PM_PDT_2026
+Cuda compilation tools, release 13.3, V13.3.73
+Build cuda_13.3.r13.3/compiler.38244171_0
+g++-15 (Ubuntu 15.2.0-16ubuntu1) 15.2.0
+cmake version 4.4.4
+command: rm -rf build/adr0012-cuda && cmake -S foundation/prototypes/adr0012 -B build/adr0012-cuda -G Ninja -DIMCE_ADR0012_CUDA=ON -DCMAKE_CXX_COMPILER=g++-15 -DCMAKE_CUDA_HOST_COMPILER=g++-15 && cmake --build build/adr0012-cuda -v && ctest --test-dir build/adr0012-cuda -V
+-- The CXX compiler identification is GNU 15.2.0
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /usr/bin/g++-15 - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- The CUDA compiler identification is NVIDIA 13.3.73 with host compiler GNU 15.2.0
+-- Detecting CUDA compiler ABI info
+-- Detecting CUDA compiler ABI info - done
+-- Check for working CUDA compiler: /usr/local/cuda-13.3/bin/nvcc - skipped
+-- Detecting CUDA compile features
+-- Detecting CUDA compile features - done
+-- Configuring done (4.6s)
+-- Generating done (0.0s)
+-- Build files have been written to: <repo>/build/adr0012-cuda
+Change Dir: '<repo>/build/adr0012-cuda'
+
+Run Build Command(s): /usr/bin/ninja -v
+[1/5] /usr/local/cuda-13.3/bin/nvcc -forward-unknown-to-host-compiler -ccbin=/usr/bin/g++-15 -DIMCE_ADR0012_CUDA=1 -I<repo>/foundation/prototypes/adr0012/include -I<repo>/foundation/prototypes/adr0012/upper -std=c++20 "--generate-code=arch=compute_86,code=[compute_86,sm_86]" --extended-lambda -Werror=all-warnings -Xcompiler=-Wall,-Wextra -MD -MT CMakeFiles/imce_adr0012_prototypes.dir/upper/forward_difference.cc.o -MF CMakeFiles/imce_adr0012_prototypes.dir/upper/forward_difference.cc.o.d -x cu -c <repo>/foundation/prototypes/adr0012/upper/forward_difference.cc -o CMakeFiles/imce_adr0012_prototypes.dir/upper/forward_difference.cc.o
+[2/5] /usr/local/cuda-13.3/bin/nvcc -forward-unknown-to-host-compiler -ccbin=/usr/bin/g++-15 -DIMCE_ADR0012_CUDA=1 -I<repo>/foundation/prototypes/adr0012/include -I<repo>/foundation/prototypes/adr0012/upper -std=c++20 "--generate-code=arch=compute_86,code=[compute_86,sm_86]" --extended-lambda -Werror=all-warnings -Xcompiler=-Wall,-Wextra -MD -MT CMakeFiles/imce_adr0012_prototypes.dir/upper/gather.cc.o -MF CMakeFiles/imce_adr0012_prototypes.dir/upper/gather.cc.o.d -x cu -c <repo>/foundation/prototypes/adr0012/upper/gather.cc -o CMakeFiles/imce_adr0012_prototypes.dir/upper/gather.cc.o
+[3/5] /usr/local/cuda-13.3/bin/nvcc -forward-unknown-to-host-compiler -ccbin=/usr/bin/g++-15 -DIMCE_ADR0012_CUDA=1 -I<repo>/foundation/prototypes/adr0012/include -I<repo>/foundation/prototypes/adr0012/upper -std=c++20 "--generate-code=arch=compute_86,code=[compute_86,sm_86]" --extended-lambda -Werror=all-warnings -Xcompiler=-Wall,-Wextra -MD -MT CMakeFiles/imce_adr0012_prototypes.dir/src/exec.cc.o -MF CMakeFiles/imce_adr0012_prototypes.dir/src/exec.cc.o.d -x cu -c <repo>/foundation/prototypes/adr0012/src/exec.cc -o CMakeFiles/imce_adr0012_prototypes.dir/src/exec.cc.o
+[4/5] /usr/local/cuda-13.3/bin/nvcc -forward-unknown-to-host-compiler -ccbin=/usr/bin/g++-15 -DIMCE_ADR0012_CUDA=1 -I<repo>/foundation/prototypes/adr0012/include -I<repo>/foundation/prototypes/adr0012/upper -std=c++20 "--generate-code=arch=compute_86,code=[compute_86,sm_86]" --extended-lambda -Werror=all-warnings -Xcompiler=-Wall,-Wextra -MD -MT CMakeFiles/imce_adr0012_prototypes.dir/tests/prototypes_test.cc.o -MF CMakeFiles/imce_adr0012_prototypes.dir/tests/prototypes_test.cc.o.d -x cu -c <repo>/foundation/prototypes/adr0012/tests/prototypes_test.cc -o CMakeFiles/imce_adr0012_prototypes.dir/tests/prototypes_test.cc.o
+[5/5] : && /usr/bin/g++-15 -Wl,--dependency-file=CMakeFiles/imce_adr0012_prototypes.dir/link.d CMakeFiles/imce_adr0012_prototypes.dir/src/exec.cc.o CMakeFiles/imce_adr0012_prototypes.dir/upper/forward_difference.cc.o CMakeFiles/imce_adr0012_prototypes.dir/upper/gather.cc.o CMakeFiles/imce_adr0012_prototypes.dir/tests/prototypes_test.cc.o -o imce_adr0012_prototypes  -lcudadevrt  -lcudart_static  -lrt  -lpthread  -ldl -L"/usr/local/cuda-13.3/targets/x86_64-linux/lib/stubs" -L"/usr/local/cuda-13.3/targets/x86_64-linux/lib" && :
+
+UpdateCTestConfiguration  from :<repo>/build/adr0012-cuda/DartConfiguration.tcl
+Test project <repo>/build/adr0012-cuda
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 1
+      Start  1: imce.foundation.prototypes.adr0012
+
+1: Test command: <repo>/build/adr0012-cuda/imce_adr0012_prototypes "--require-device"
+1: Working Directory: <repo>/build/adr0012-cuda
+1: Test timeout computed to be: 10000000
+1: device available: yes
+1: PASS a device is required and present
+1: PASS prototype A on host: [2, 4, 8] == [2, 4, 8] bit for bit (ok)
+1: PASS prototype B on host: [1.5, 1, 1.5, 2] == [1.5, 1, 1.5, 2] bit for bit (ok)
+1: PASS ParallelReduce on host: 1 + 2 + 4 + 8 == 15 (ok)
+1: PASS prototype A on device: [2, 4, 8] == [2, 4, 8] bit for bit (ok)
+1: PASS prototype B on device: [1.5, 1, 1.5, 2] == [1.5, 1, 1.5, 2] bit for bit (ok)
+1: PASS ParallelReduce on device: 1 + 2 + 4 + 8 == 15 (ok)
+1: PASS host ParallelFor on a device view -> wrong-space
+1: PASS LinearCombination mixing host and device views -> wrong-space
+1: PASS device buffer -> ok
+1: PASS host access to device memory -> wrong-space
+1: PASS device ParallelFor on a host view -> wrong-space
+1: PASS host buffer -> ok
+1: PASS copy between buffers of different sizes -> size-mismatch
+1: 0 failure(s)
+ 1/18 Test  #1: imce.foundation.prototypes.adr0012 .........................................   Passed    0.75 sec
+test 2
+      Start  2: imce.foundation.prototypes.adr0012.upper_is_vendor_free
+
+2: Test command: /usr/bin/cmake "-DDIR=<repo>/foundation/prototypes/adr0012/upper" "-P" "<repo>/foundation/prototypes/adr0012/check_upper.cmake"
+2: Working Directory: <repo>/build/adr0012-cuda
+2: Test timeout computed to be: 10000000
+2: -- check_upper: 3 file(s) without vendor code
+ 2/18 Test  #2: imce.foundation.prototypes.adr0012.upper_is_vendor_free ....................   Passed    0.01 sec
+test 3
+      Start  3: imce.foundation.prototypes.adr0012.upper_check_refuses_vendor_header
+
+3: Test command: /usr/bin/cmake "-DDIR=<repo>/foundation/prototypes/adr0012/fixtures/vendor_header" "-DCHECK=<repo>/foundation/prototypes/adr0012/check_upper.cmake" "-P" "<repo>/foundation/prototypes/adr0012/check_upper_fixture.cmake"
+3: Working Directory: <repo>/build/adr0012-cuda
+3: Test timeout computed to be: 10000000
+3: -- check_upper_fixture: <repo>/foundation/prototypes/adr0012/fixtures/vendor_header refused for its marked lines
+ 3/18 Test  #3: imce.foundation.prototypes.adr0012.upper_check_refuses_vendor_header .......   Passed    0.01 sec
+test 4
+      Start  4: imce.foundation.prototypes.adr0012.upper_check_refuses_toolkit_header
+
+4: Test command: /usr/bin/cmake "-DDIR=<repo>/foundation/prototypes/adr0012/fixtures/toolkit_header" "-DCHECK=<repo>/foundation/prototypes/adr0012/check_upper.cmake" "-P" "<repo>/foundation/prototypes/adr0012/check_upper_fixture.cmake"
+4: Working Directory: <repo>/build/adr0012-cuda
+4: Test timeout computed to be: 10000000
+4: -- check_upper_fixture: <repo>/foundation/prototypes/adr0012/fixtures/toolkit_header refused for its marked lines
+ 4/18 Test  #4: imce.foundation.prototypes.adr0012.upper_check_refuses_toolkit_header ......   Passed    0.01 sec
+test 5
+      Start  5: imce.foundation.prototypes.adr0012.upper_check_refuses_nv_header
+
+5: Test command: /usr/bin/cmake "-DDIR=<repo>/foundation/prototypes/adr0012/fixtures/nv_header" "-DCHECK=<repo>/foundation/prototypes/adr0012/check_upper.cmake" "-P" "<repo>/foundation/prototypes/adr0012/check_upper_fixture.cmake"
+5: Working Directory: <repo>/build/adr0012-cuda
+5: Test timeout computed to be: 10000000
+5: -- check_upper_fixture: <repo>/foundation/prototypes/adr0012/fixtures/nv_header refused for its marked lines
+ 5/18 Test  #5: imce.foundation.prototypes.adr0012.upper_check_refuses_nv_header ...........   Passed    0.01 sec
+test 6
+      Start  6: imce.foundation.prototypes.adr0012.upper_check_refuses_quoted_header
+
+6: Test command: /usr/bin/cmake "-DDIR=<repo>/foundation/prototypes/adr0012/fixtures/quoted_header" "-DCHECK=<repo>/foundation/prototypes/adr0012/check_upper.cmake" "-P" "<repo>/foundation/prototypes/adr0012/check_upper_fixture.cmake"
+6: Working Directory: <repo>/build/adr0012-cuda
+6: Test timeout computed to be: 10000000
+6: -- check_upper_fixture: <repo>/foundation/prototypes/adr0012/fixtures/quoted_header refused for its marked lines
+ 6/18 Test  #6: imce.foundation.prototypes.adr0012.upper_check_refuses_quoted_header .......   Passed    0.01 sec
+test 7
+      Start  7: imce.foundation.prototypes.adr0012.upper_check_refuses_comment_include
+
+7: Test command: /usr/bin/cmake "-DDIR=<repo>/foundation/prototypes/adr0012/fixtures/comment_include" "-DCHECK=<repo>/foundation/prototypes/adr0012/check_upper.cmake" "-P" "<repo>/foundation/prototypes/adr0012/check_upper_fixture.cmake"
+7: Working Directory: <repo>/build/adr0012-cuda
+7: Test timeout computed to be: 10000000
+7: -- check_upper_fixture: <repo>/foundation/prototypes/adr0012/fixtures/comment_include refused for its marked lines
+ 7/18 Test  #7: imce.foundation.prototypes.adr0012.upper_check_refuses_comment_include .....   Passed    0.01 sec
+test 8
+      Start  8: imce.foundation.prototypes.adr0012.upper_check_refuses_range_comment
+
+8: Test command: /usr/bin/cmake "-DDIR=<repo>/foundation/prototypes/adr0012/fixtures/range_comment" "-DCHECK=<repo>/foundation/prototypes/adr0012/check_upper.cmake" "-P" "<repo>/foundation/prototypes/adr0012/check_upper_fixture.cmake"
+8: Working Directory: <repo>/build/adr0012-cuda
+8: Test timeout computed to be: 10000000
+8: -- check_upper_fixture: <repo>/foundation/prototypes/adr0012/fixtures/range_comment refused for its marked lines
+ 8/18 Test  #8: imce.foundation.prototypes.adr0012.upper_check_refuses_range_comment .......   Passed    0.01 sec
+test 9
+      Start  9: imce.foundation.prototypes.adr0012.upper_check_refuses_block_comment_end
+
+9: Test command: /usr/bin/cmake "-DDIR=<repo>/foundation/prototypes/adr0012/fixtures/block_comment_end" "-DCHECK=<repo>/foundation/prototypes/adr0012/check_upper.cmake" "-P" "<repo>/foundation/prototypes/adr0012/check_upper_fixture.cmake"
+9: Working Directory: <repo>/build/adr0012-cuda
+9: Test timeout computed to be: 10000000
+9: -- check_upper_fixture: <repo>/foundation/prototypes/adr0012/fixtures/block_comment_end refused for its marked lines
+ 9/18 Test  #9: imce.foundation.prototypes.adr0012.upper_check_refuses_block_comment_end ...   Passed    0.01 sec
+test 10
+      Start 10: imce.foundation.prototypes.adr0012.upper_check_refuses_string_literal
+
+10: Test command: /usr/bin/cmake "-DDIR=<repo>/foundation/prototypes/adr0012/fixtures/string_literal" "-DCHECK=<repo>/foundation/prototypes/adr0012/check_upper.cmake" "-P" "<repo>/foundation/prototypes/adr0012/check_upper_fixture.cmake"
+10: Working Directory: <repo>/build/adr0012-cuda
+10: Test timeout computed to be: 10000000
+10: -- check_upper_fixture: <repo>/foundation/prototypes/adr0012/fixtures/string_literal refused for its marked lines
+10/18 Test #10: imce.foundation.prototypes.adr0012.upper_check_refuses_string_literal ......   Passed    0.01 sec
+test 11
+      Start 11: imce.foundation.prototypes.adr0012.upper_check_refuses_raw_string
+
+11: Test command: /usr/bin/cmake "-DDIR=<repo>/foundation/prototypes/adr0012/fixtures/raw_string" "-DCHECK=<repo>/foundation/prototypes/adr0012/check_upper.cmake" "-P" "<repo>/foundation/prototypes/adr0012/check_upper_fixture.cmake"
+11: Working Directory: <repo>/build/adr0012-cuda
+11: Test timeout computed to be: 10000000
+11: -- check_upper_fixture: <repo>/foundation/prototypes/adr0012/fixtures/raw_string refused for its marked lines
+11/18 Test #11: imce.foundation.prototypes.adr0012.upper_check_refuses_raw_string ..........   Passed    0.01 sec
+test 12
+      Start 12: imce.foundation.prototypes.adr0012.upper_check_refuses_digit_separator
+
+12: Test command: /usr/bin/cmake "-DDIR=<repo>/foundation/prototypes/adr0012/fixtures/digit_separator" "-DCHECK=<repo>/foundation/prototypes/adr0012/check_upper.cmake" "-P" "<repo>/foundation/prototypes/adr0012/check_upper_fixture.cmake"
+12: Working Directory: <repo>/build/adr0012-cuda
+12: Test timeout computed to be: 10000000
+12: -- check_upper_fixture: <repo>/foundation/prototypes/adr0012/fixtures/digit_separator refused for its marked lines
+12/18 Test #12: imce.foundation.prototypes.adr0012.upper_check_refuses_digit_separator .....   Passed    0.01 sec
+test 13
+      Start 13: imce.foundation.prototypes.adr0012.upper_check_refuses_runtime_call
+
+13: Test command: /usr/bin/cmake "-DDIR=<repo>/foundation/prototypes/adr0012/fixtures/runtime_call" "-DCHECK=<repo>/foundation/prototypes/adr0012/check_upper.cmake" "-P" "<repo>/foundation/prototypes/adr0012/check_upper_fixture.cmake"
+13: Working Directory: <repo>/build/adr0012-cuda
+13: Test timeout computed to be: 10000000
+13: -- check_upper_fixture: <repo>/foundation/prototypes/adr0012/fixtures/runtime_call refused for its marked lines
+13/18 Test #13: imce.foundation.prototypes.adr0012.upper_check_refuses_runtime_call ........   Passed    0.01 sec
+test 14
+      Start 14: imce.foundation.prototypes.adr0012.upper_check_refuses_runtime_call_2d
+
+14: Test command: /usr/bin/cmake "-DDIR=<repo>/foundation/prototypes/adr0012/fixtures/runtime_call_2d" "-DCHECK=<repo>/foundation/prototypes/adr0012/check_upper.cmake" "-P" "<repo>/foundation/prototypes/adr0012/check_upper_fixture.cmake"
+14: Working Directory: <repo>/build/adr0012-cuda
+14: Test timeout computed to be: 10000000
+14: -- check_upper_fixture: <repo>/foundation/prototypes/adr0012/fixtures/runtime_call_2d refused for its marked lines
+14/18 Test #14: imce.foundation.prototypes.adr0012.upper_check_refuses_runtime_call_2d .....   Passed    0.01 sec
+test 15
+      Start 15: imce.foundation.prototypes.adr0012.upper_check_refuses_profiler_call
+
+15: Test command: /usr/bin/cmake "-DDIR=<repo>/foundation/prototypes/adr0012/fixtures/profiler_call" "-DCHECK=<repo>/foundation/prototypes/adr0012/check_upper.cmake" "-P" "<repo>/foundation/prototypes/adr0012/check_upper_fixture.cmake"
+15: Working Directory: <repo>/build/adr0012-cuda
+15: Test timeout computed to be: 10000000
+15: -- check_upper_fixture: <repo>/foundation/prototypes/adr0012/fixtures/profiler_call refused for its marked lines
+15/18 Test #15: imce.foundation.prototypes.adr0012.upper_check_refuses_profiler_call .......   Passed    0.01 sec
+test 16
+      Start 16: imce.foundation.prototypes.adr0012.upper_check_refuses_launch
+
+16: Test command: /usr/bin/cmake "-DDIR=<repo>/foundation/prototypes/adr0012/fixtures/launch" "-DCHECK=<repo>/foundation/prototypes/adr0012/check_upper.cmake" "-P" "<repo>/foundation/prototypes/adr0012/check_upper_fixture.cmake"
+16: Working Directory: <repo>/build/adr0012-cuda
+16: Test timeout computed to be: 10000000
+16: -- check_upper_fixture: <repo>/foundation/prototypes/adr0012/fixtures/launch refused for its marked lines
+16/18 Test #16: imce.foundation.prototypes.adr0012.upper_check_refuses_launch ..............   Passed    0.01 sec
+test 17
+      Start 17: imce.foundation.prototypes.adr0012.upper_check_refuses_annotation
+
+17: Test command: /usr/bin/cmake "-DDIR=<repo>/foundation/prototypes/adr0012/fixtures/annotation" "-DCHECK=<repo>/foundation/prototypes/adr0012/check_upper.cmake" "-P" "<repo>/foundation/prototypes/adr0012/check_upper_fixture.cmake"
+17: Working Directory: <repo>/build/adr0012-cuda
+17: Test timeout computed to be: 10000000
+17: -- check_upper_fixture: <repo>/foundation/prototypes/adr0012/fixtures/annotation refused for its marked lines
+17/18 Test #17: imce.foundation.prototypes.adr0012.upper_check_refuses_annotation ..........   Passed    0.01 sec
+test 18
+      Start 18: imce.foundation.prototypes.adr0012.upper_check_refuses_grid_constant
+
+18: Test command: /usr/bin/cmake "-DDIR=<repo>/foundation/prototypes/adr0012/fixtures/grid_constant" "-DCHECK=<repo>/foundation/prototypes/adr0012/check_upper.cmake" "-P" "<repo>/foundation/prototypes/adr0012/check_upper_fixture.cmake"
+18: Working Directory: <repo>/build/adr0012-cuda
+18: Test timeout computed to be: 10000000
+18: -- check_upper_fixture: <repo>/foundation/prototypes/adr0012/fixtures/grid_constant refused for its marked lines
+18/18 Test #18: imce.foundation.prototypes.adr0012.upper_check_refuses_grid_constant .......   Passed    0.01 sec
+
+100% tests passed out of 18
+
+Total Test time (real) =   0.93 sec
+exit: 0

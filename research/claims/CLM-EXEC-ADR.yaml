@@ -17,10 +17,9 @@ statement: 'ADR 0012 is set Accepted with option C, decided from the prototype e
   docs/PLAN.md has no layer rule for device code. Item 6 (parity only for declared
   device-capable paths, per gate) takes effect with the acceptance.'
 evidence:
-- EVD-EXEC-CPU-GCC-4
-- EVD-EXEC-CPU-CLANG-4
-- EVD-EXEC-REVIEW-13
-- EVD-EXEC-DEVICE-4
+- EVD-EXEC-CPU-GCC-5
+- EVD-EXEC-CPU-CLANG-5
+- EVD-EXEC-DEVICE-5
 input_hashes:
   claim: 34e3e2b1d5470a10b29eff944bd89d9c3187ecd766fc4da4c3fcc6d707b6ef86
   docs/OS.md: 04272f0e3fa1ac975c14ee16f22c28c3a3ca04c47748f0ad0de8bc032a4ef0c9
