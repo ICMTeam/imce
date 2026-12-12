@@ -1,0 +1,24 @@
+kind: Evidence
+id: EVD-DEPS-REVIEW-1
+type: review
+by: codex
+verdict: fail
+commit: 44f19ada5ed3cd49ca6d16f6190ce782f3043f31
+command: 'imce-os review CTX-DEPS: first full review at 44f19ad on ctx/m0-glue'
+recorded_at: '2026-12-12T05:03:31+00:00'
+sources:
+- path: research/evidence/files/CTX-DEPS/review-44f19ad.md
+  sha256: 2deca14242cc04d1eaf5b2d9fe5da09da7c96f95aba461680ece6efdaecd217f
+tested_inputs:
+  cmake/dependencies: 570a067ec55e1f4ceb4c5d4e58417500cf7286122a2736c5d3368f5af30d92f2
+  docs/dependencies.json: 4b7086450d6af323a8b47b8ba24c5742c35ce2bd62e846a117dc4dfb3c9e7d7c
+  docs/decisions/0003-third-party-libraries.md: a6ace904f29f24e28c726a92e2cf3c7bbb3f33c41b5880893fe17fb5626c26d4
+supports:
+- CLM-DEPS-ADR
+- CLM-DEPS-FETCH
+claim_specs:
+  CLM-DEPS-ADR: 2ecae9e05a7cefcd207163294087cfbe8978320ad116601d026b0cd5a35bd9af
+  CLM-DEPS-FETCH: 81abb868e321be0efe07251c003aef920293d2ba4d85ffcb02ae8035a417615b
+context_inputs:
+  CTX-EXEC-MODEL: e1c97f7939ae38b694e75e0abd13bb5b3c2a55b8641f9815e60afa7014885e21
+subject: b7673914b85c36c4c954238ed1a8215e829577845f2d883590e1f7c0106a1605

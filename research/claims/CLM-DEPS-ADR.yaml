@@ -17,7 +17,4 @@ inputs:
 - docs/decisions/0003-third-party-libraries.md
 - docs/dependencies.json
 - cmake/dependencies
-evidence:
-- EVD-DEPS-GCC-2
-- EVD-DEPS-CLANG-2
-- EVD-DEPS-CUDA-2
+evidence: []
