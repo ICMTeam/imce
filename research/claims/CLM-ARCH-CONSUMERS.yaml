@@ -24,7 +24,7 @@ statement: 'For each of foundation, kernels, solvers and engine, the CTest test 
   The mutation controls imce.architecture.consumer_mutant.{link_above,include_above,wp_include_above,wl_libdir_above}
   show that a foundation consumer that also links IMCE::kernels, or that also passes
   the kernels source directory itself as -I, -Wp,-I or -Wl,-L, is rejected, and
-  imce.architecture.judge_parsing checks the judge's reading on cases stated by hand
+  imce.architecture.judge_parsing checks the judge''s reading on cases stated by hand
   (a shell operator after a path, a redirection, quoted punctuation and spaces, an
   @ response file, -Wl,-T, -Wp,-I, -Wl,-L, --sysroot=, a // root, Ninja query replies
   with a name beginning with "|", a name holding U+2028 and implicit and order-only
