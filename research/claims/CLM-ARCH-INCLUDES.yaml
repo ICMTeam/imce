@@ -32,5 +32,5 @@ inputs:
 - tests/solvers
 - tests/engine
 evidence:
-- EVD-ARCH-TESTS-GCC-5
-- EVD-ARCH-TESTS-CI-4
+- EVD-ARCH-TESTS-GCC-6
+- EVD-ARCH-TESTS-CI-5
