@@ -3,43 +3,39 @@ id: CLM-ARCH-CONSUMERS
 context: CTX-ARCH-TESTS
 acceptance: A2
 statement: 'For each of foundation, kernels, solvers and engine, the CTest test imce.architecture.consumer.<layer>
-  configures the external project tests/architecture/consumer, which adds the IMCE
-  source tree as an EXCLUDE_FROM_ALL subproject, links its executable only to IMCE::<layer>
-  and includes only the umbrella imce/<layer>.h, builds only that executable with
-  -Werror, and passes judge_consumer.py: the executable, the codemodel''s artifact
-  of the consumer target, exits 0, which it does only when the layer''s index function
-  returns the index 0, 1, 2 or 3 that docs/OS.md binding rule 6 gives the layer;
-  every layer target is a static library whose archive has no input name that begins
-  with "| " or "|| " (which Ninja''s query prints like its markers); for the layer and every layer below it,
-  its archive, its object files (the explicit inputs of the archive in Ninja''s graph)
-  and its compiled sources are inputs of the consumer (ninja -t inputs) and the archive
-  and object files are regular files; for every layer above it, its archive and object
-  files do not exist, none of them or of its compiled sources is an input of the
-  consumer, and no input of the consumer and no path in an argument of Ninja''s commands
-  for it (split into words by the POSIX shell''s rules for blanks, quotes, backslashes
-  and comments with shell operators split off, an unterminated quote refused, decoded at
-  "," and "=" and at the option prefixes listed in judge_consumer.py, among them
-  -I, -L, -T, -o and the @ of a response file, repeatedly, and resolved against the
-  build directory, every path and the repository root compared in one normal absolute
-  form with a leading "//" read as "/") is or lies
-  below its source directories <layer>/ and tests/<layer>/, its build directory,
-  its generated umbrella, its archive, an object file or a compiled source of it.
-  The mutation controls imce.architecture.consumer_mutant.{link_above,include_above,wp_include_above,wl_libdir_above}
-  show that a foundation consumer that also links IMCE::kernels, or that also passes
-  the kernels source directory itself as -I, -Wp,-I or -Wl,-L, is rejected, also
-  when the repository is named to the judge as //<repository> (consumer_mutant.include_above_root_spelling),
-  and
-  imce.architecture.judge_parsing checks the judge''s reading on cases stated by hand
-  (shell operators after a path, a redirection, "#" inside and at the start of a
-  word, a carriage return inside a word, backslashes outside and inside double quotes,
-  unterminated quotes, quoted punctuation and spaces, an @ response file, -Wl,-T,
-  -Wp,-I, -Wl,-L, --sysroot=, // roots, Ninja query replies with a name beginning
-  with "|", a name holding U+2028, an implicit and an order-only marker after an
-  explicit input, input names Ninja would print like a marker, and archives inside
-  and outside the build root). It judges
-  what the codemodel and Ninja''s graph and commands record, not what the toolchain
-  reads at run time; the scan of command text does not expand variables, read response
-  files or scripts, or decode option forms outside that list.'
+  configures the external project tests/architecture/consumer, which adds the IMCE source
+  tree as an EXCLUDE_FROM_ALL subproject, links its executable only to IMCE::<layer> and includes
+  only the umbrella imce/<layer>.h, builds only that executable with -Werror, and passes judge_consumer.py:
+  the executable, the codemodel''s artifact of the consumer target, exits 0, which it does
+  only when the layer''s index function returns the index 0, 1, 2 or 3 that docs/OS.md binding
+  rule 6 gives the layer; every layer target is a static library; by the lead''s ruling of
+  2026-12-13 the judge refuses, as a failure naming the command or node, any line of the consumer''s
+  build commands (ninja -t commands) that holds a character outside [A-Za-z0-9 &+,-./:=_]
+  and any Ninja graph node whose name begins with "|" (ninja -t targets all, phony outputs
+  included, and the inputs of the consumer and of each layer archive), so it interprets no
+  quoting, expansion, escape, comment, redirection or multi-line command; for the layer and
+  every layer below it, its archive, its object files (the explicit inputs of the archive
+  in Ninja''s graph) and its compiled sources are inputs of the consumer (ninja -t inputs)
+  and the archive and object files are regular files; for every layer above it, its archive
+  and object files do not exist, none of them or of its compiled sources is an input of the
+  consumer, and no input of the consumer and no path in an argument of those commands (split
+  at blanks with the operator characters & split off, decoded at "," and "=" and at the option
+  prefixes listed in judge_consumer.py, among them -I, -L, -T and -o, repeatedly, and resolved
+  against the build directory, every path and the repository root compared in one normal absolute
+  form with a leading "//" read as "/") is or lies below its source directories <layer>/ and
+  tests/<layer>/, its build directory, its generated umbrella, its archive, an object file
+  or a compiled source of it. The mutation controls imce.architecture.consumer_mutant.{link_above,include_above,wp_include_above,wl_libdir_above}
+  show that a foundation consumer that also links IMCE::kernels, or that also passes the kernels
+  source directory itself as -I, -Wp,-I or -Wl,-L, is rejected, also when the repository is
+  named to the judge as //<repository> (consumer_mutant.include_above_root_spelling), and
+  imce.architecture.judge_parsing checks on cases stated by hand that the judge refuses a
+  command with command substitution and quotes, a trailing backslash, other characters outside
+  the set and a multi-line quoted command as Ninja prints it, and a phony input named "| extra.o"
+  in a graph Ninja reads, and that it reads plain commands, -Wl,-T, -Wp,-I, -Wl,-L, --sysroot=,
+  // roots, query replies with implicit and order-only markers and archives inside and outside
+  the build root as written. It judges what the codemodel and Ninja''s graph and commands
+  record, not what the toolchain reads at run time; the scan of command text does not read
+  scripts or files, or decode option forms outside that list.'
 status: proposed
 inputs:
 - tests/architecture

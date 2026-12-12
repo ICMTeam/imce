@@ -1,19 +1,29 @@
 # SPDX-License-Identifier: Apache-2.0
 """Unit tests of the parsing in judge_consumer.py (CTX-ARCH-TESTS A2).
 
-    python3 -I test_judge_consumer.py
+    python3 -I test_judge_consumer.py --ninja <ninja>
 
 Each case is a command line or a Ninja query reply that the judge must read
 as written here; the expected parts are stated by hand, not taken from the
-judge. Exit status 0 when every case passes.
+judge. The refusals follow the lead's ruling of 2026-12-13: a build command
+holding a character outside [A-Za-z0-9 &+,-./:=_] and a Ninja graph node
+whose name begins with "|" are refused, not interpreted; the cases include
+those the review raised (command substitution with quotes, a trailing
+backslash, a multi-line quoted command printed by Ninja, a phony input named
+"| extra.o"), the last two produced by the given Ninja itself. Exit status 0
+when every case passes; a skipped case is a failure.
 """
 
 import os
+import shutil
 import sys
+import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import judge_consumer as judge  # noqa: E402
+
+NINJA = None
 
 
 def parts(command, build_root="/build"):
@@ -127,15 +137,79 @@ class ArchiveObjects(unittest.TestCase):
                           "/build/last\u2028name.o"])
 
 
-class Unambiguous(unittest.TestCase):
-    def test_marker_like_input_name_is_refused(self):
-        for name in ("| extra.o", "|| extra.o"):
-            with self.assertRaises(judge.Violation):
-                judge.unambiguous(["first.o", name, "last.o"])
+class Refusals(unittest.TestCase):
+    def refused(self, command):
+        with self.assertRaises(judge.Violation) as caught:
+            judge.command_paths(command, "/build")
+        self.assertIn(repr(command), str(caught.exception))
 
-    def test_plain_names_pass(self):
-        names = ["first.o", "|extra.o", "last.o"]
-        self.assertEqual(judge.unambiguous(names), names)
+    def test_command_substitution_with_quotes(self):
+        self.refused(': "$(printf "%s" "a # b")" && test -d /repo/kernels')
+
+    def test_trailing_backslash(self):
+        self.refused(": /repo/kernels\\")
+
+    def test_other_characters(self):
+        for command in ("g++-15 '-I/repo/kernels'", "g++-15 -I/repo/ker\rnels",
+                        "g++-15\t-I/repo/kernels", "g++-15 @/repo/k.rsp",
+                        "g++-15 a.o > /repo/kernels/log", "g++-15 a.o # x",
+                        "g++-15 -I$HOME/kernels", "(g++-15 a.o)"):
+            self.refused(command)
+
+    def test_plain_commands_are_read(self):
+        found = judge.command_paths(
+            ": && /usr/bin/g++-15 -O2 -Wl,-L/repo/kernels a.o -o x && :\n"
+            "/usr/bin/g++-15 -I/repo/solvers -c a.cc\n", "/build")
+        self.assertIn("/repo/kernels", found)
+        self.assertIn("/repo/solvers", found)
+
+    def test_marker_like_names(self):
+        for name in ("| extra.o", "|| extra.o", "|extra.o"):
+            with self.assertRaises(judge.Violation) as caught:
+                judge.refuse_marker_names(["first.o", name, "last.o"])
+            self.assertIn(repr(name), str(caught.exception))
+        self.assertEqual(judge.refuse_marker_names(["a.o", "b|c.o"]),
+                         ["a.o", "b|c.o"])
+
+
+class WithNinja(unittest.TestCase):
+    """Cases whose input Ninja itself prints, from a small build.ninja."""
+
+    def setUp(self):
+        self.assertTrue(NINJA, "no Ninja program given (--ninja)")
+        self.directory = tempfile.mkdtemp()
+
+    def tearDown(self):
+        shutil.rmtree(self.directory)
+
+    def write(self, text):
+        with open(os.path.join(self.directory, "build.ninja"), "w",
+                  encoding="utf-8") as handle:
+            handle.write(text)
+
+    def test_multi_line_quoted_command_is_refused(self):
+        self.write("rule nl\n  command = : \"$in_newline\"\n"
+                   "build out: nl a b\n")
+        text = judge.ninja(["commands", "out"], self.directory, NINJA)
+        self.assertIn('"a\nb"', text)
+        with self.assertRaises(judge.Violation):
+            judge.command_paths(text, "/build")
+
+    def test_phony_input_named_like_a_marker_is_refused(self):
+        self.write("p = |$ extra.o\n"
+                   "rule ar\n  command = : $in > $out\n"
+                   "rule cc\n  command = : > $out\n"
+                   "build first.o: cc\nbuild last.o: cc\n"
+                   "build ${p}: phony\n"
+                   "build lib.a: ar first.o ${p} last.o\n")
+        reply = judge.ninja(["query", "lib.a"], self.directory, NINJA)
+        # What the refusal guards against: the reply reads like a marker.
+        self.assertEqual(judge.archive_objects(reply, "/build"),
+                         ["/build/first.o"])
+        names = judge.graph_names(self.directory, NINJA, ["lib.a"])
+        self.assertIn("| extra.o", names)
+        with self.assertRaises(judge.Violation):
+            judge.refuse_marker_names(names)
 
 
 class OrderOnly(unittest.TestCase):
@@ -160,6 +234,9 @@ class QueryNode(unittest.TestCase):
 
 
 if __name__ == "__main__":
+    if len(sys.argv) >= 3 and sys.argv[1] == "--ninja":
+        NINJA = sys.argv[2]
+        del sys.argv[1:3]
     RESULT = unittest.main(exit=False, verbosity=2).result
     if RESULT.skipped or not RESULT.wasSuccessful():
         sys.exit(1)

@@ -11,13 +11,25 @@ sources (those with a compile group); from Ninja it takes the transitive
 inputs of the consumer (ninja -t inputs -E), the object files of each layer
 archive (the explicit inputs of its edge, ninja -t query) and the commands
 that build the consumer (ninja -t commands), split into words by the POSIX
-shell's rules for blanks, quotes, backslashes and comments, with the shell
-operators ( ) ; < > | & split off (an unterminated quote is refused). An
-archive's object files are read only when no input name of the archive
-begins with "| " or "|| ", which ninja -t query would print like its
-implicit and order-only markers. Every path, the repository root included,
-is compared in one normal absolute form (a leading "//" is "/"). It
-requires:
+shell's rules with the shell operators split off. Every path, the
+repository root included, is compared in one normal absolute form (a
+leading "//" is "/").
+
+By the lead's ruling of 2026-12-13 the judge does not interpret shell
+syntax beyond plain words: it refuses, as a failure naming the command or
+the node,
+
+  * any line of the consumer's build commands that holds a character
+    outside ALLOWED, [A-Za-z0-9 &+,-./:=_] (the consumers of this
+    repository use only these), so quotes, $, backslashes, #, parentheses,
+    redirections, tabs, carriage returns and multi-line commands are
+    refused, not interpreted; and
+  * any node of the Ninja graph whose name begins with "|" (ninja -t
+    targets all, and the inputs of the consumer and of each layer archive),
+    since ninja -t query prints such a name like its implicit and
+    order-only markers.
+
+It requires:
 
   * imce_layer_consumer is an executable whose artifact exists and exits 0
     when run (it exits 0 only when the layer's index is the expected one);
@@ -34,12 +46,12 @@ requires:
     argument is the argument itself and every part reached by splitting at
     "," and "=" and removing an option prefix such as -I, -L, -isystem or
     -o, repeatedly (so -Wp,-I<dir> and -Wl,-L<dir> are decoded), each
-    resolved against the build directory (prefixes: PREFIXES, including "@"
-    of a response file and -T of a linker script).
+    resolved against the build directory (prefixes: PREFIXES, among them
+    -T of a linker script).
 
 The scan of command arguments is a check of their text only: it does not
-expand variables or read response files, scripts or other files, and an
-option form that is not in PREFIXES is not decoded.
+read scripts or other files, and an option form that is not in PREFIXES is
+not decoded.
 
 Prints one line per layer and, on success, "consumer of <layer>: links only
 IMCE::<layer> and passed". Exit status 0 on success, 1 on a violation.
@@ -49,8 +61,13 @@ import argparse
 import glob
 import json
 import os
+import string
 import subprocess
 import sys
+
+# Lead ruling 2026-12-13: the only characters a consumer build command may
+# hold; any other one is refused, not interpreted.
+ALLOWED = frozenset(string.ascii_letters + string.digits + " &+,-./:=_")
 
 PREFIXES = (
     "-isystem", "-iquote", "-idirafter", "-include", "-imacros", "-iprefix",
@@ -197,12 +214,43 @@ def command_arguments(command):
     return words
 
 
-def unambiguous(names):
-    """Refuses input names that ninja -t query prints like its markers."""
+def refuse_marker_names(names):
+    """Refuses graph node names that ninja -t query prints like its
+    implicit and order-only markers (lead ruling 2026-12-13)."""
     for name in names:
-        if name.startswith("| ") or name.startswith("|| "):
-            raise Violation(f"the input name {name!r} cannot be told from "
-                            "Ninja's implicit or order-only marker")
+        if name.startswith("|"):
+            raise Violation(f"refused: the Ninja graph node {name!r} begins "
+                            "with '|', which ninja -t query prints like its "
+                            "dependency markers")
+    return names
+
+
+def command_paths(text, build_root):
+    """Every path in the build commands ninja -t commands printed, one per
+    line; a line holding a character outside ALLOWED is refused (lead ruling
+    2026-12-13)."""
+    paths = set()
+    for command in text.split("\n"):
+        outside = sorted(set(command) - ALLOWED)
+        if outside:
+            raise Violation(f"refused: the build command {command!r} holds "
+                            f"{''.join(outside)!r}, outside the allowed "
+                            "characters [A-Za-z0-9 &+,-./:=_]")
+        for argument in command_arguments(command):
+            for part in decoded(argument):
+                paths.add(absolute(build_root, part))
+    return paths
+
+
+def graph_names(binary, program, nodes):
+    """The names of every output of the Ninja graph (ninja -t targets all,
+    phony ones included) and of every input of the given nodes."""
+    names = [line.rsplit(": ", 1)[0] for line in ninja(
+        ["targets", "all"], binary, program).split("\n") if line]
+    for node in nodes:
+        names += [name for name in ninja(
+            ["inputs", "-E", "-0", node], binary, program).split("\0")
+            if name]
     return names
 
 
@@ -256,12 +304,13 @@ def judge(args):
     inputs = [absolute(build_root, line) for line in ninja(
         ["inputs", "-E", "-0", "imce_layer_consumer"], binary,
         args.ninja).split("\0") if line]
-    paths = set()
-    for command in ninja(["commands", "imce_layer_consumer"], binary,
-                         args.ninja).split("\n"):
-        for argument in command_arguments(command):
-            for part in decoded(argument):
-                paths.add(absolute(build_root, part))
+    paths = command_paths(ninja(["commands", "imce_layer_consumer"], binary,
+                                args.ninja), build_root)
+    refuse_marker_names(graph_names(
+        binary, args.ninja, ["imce_layer_consumer"] + [
+            query_node(targets[f"imce_{layer}"]["artifact"], build_root)
+            for layer in layers if targets.get(f"imce_{layer}")
+            and targets[f"imce_{layer}"]["artifact"]]))
 
     for index, layer in enumerate(layers):
         target = targets.get(f"imce_{layer}")
@@ -269,9 +318,6 @@ def judge(args):
             raise Violation(f"imce_{layer} is not a static library target")
         archive = target["artifact"]
         node = query_node(archive, build_root)
-        unambiguous([name for name in ninja(
-            ["inputs", "-E", "-0", node], binary, args.ninja).split("\0")
-            if name])
         objects = archive_objects(
             ninja(["query", node], binary, args.ninja), build_root)
         if not objects or not target["sources"]:

@@ -142,7 +142,8 @@ endforeach()
 # forwarded linker scripts, // roots, query markers, external archives).
 add_test(NAME imce.architecture.judge_parsing
   COMMAND Python3::Interpreter -I
-          "${CMAKE_CURRENT_SOURCE_DIR}/test_judge_consumer.py")
+          "${CMAKE_CURRENT_SOURCE_DIR}/test_judge_consumer.py"
+          --ninja "${CMAKE_MAKE_PROGRAM}")
 set_tests_properties(imce.architecture.judge_parsing PROPERTIES
   LABELS architecture TIMEOUT 60
   FAIL_REGULAR_EXPRESSION "FAILED|ERROR|skipped")
