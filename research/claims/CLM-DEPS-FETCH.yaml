@@ -25,7 +25,7 @@ statement: 'imce_dependency(<name>) in cmake/dependencies/ImceDependencies.cmake
   commands, and imce.dependencies.tidy_mutant that it reports a seeded implicit
   int-to-bool conversion there. The IMCE cpu-debug preset passes with g++-15 and
   with clang++-21 with cmake/dependencies present; no layer consumes a library yet.'
-status: proposed
+status: verified
 inputs:
 - cmake/dependencies
 - docs/dependencies.json
@@ -35,11 +35,12 @@ evidence:
 - EVD-DEPS-CUDA-4
 - EVD-DEPS-IMCE-GCC-4
 - EVD-DEPS-IMCE-CLANG-4
+- EVD-DEPS-REVIEW-3
 input_hashes:
-  claim: cd9ef7ede06d161e8a6b7952ea9a7a2962a10e2f09ef6831a155a139b40c0401
+  claim: 40f9e7af9c3bd55d75b791262f1b9ce55f36736557ec9bd8aeddaff6a208e88a
   cmake: cabb259cbfa45bcbd49cc6ac0e35540b801d3d29353f6383e69e1d62c86036cc
   cmake/dependencies: 25d75bc1f349a302b040bd8c1112f7c780b817f04633f3b9537aece8e0b0eb56
-  docs/decisions/0003-third-party-libraries.md: a6ace904f29f24e28c726a92e2cf3c7bbb3f33c41b5880893fe17fb5626c26d4
+  docs/decisions/0003-third-party-libraries.md: 9ef8ea23d497aa98a376180a59ba5f6b832020a22e514ab8117ab04a3dfa02c8
   docs/dependencies.json: 4b7086450d6af323a8b47b8ba24c5742c35ce2bd62e846a117dc4dfb3c9e7d7c
-sealed_at: '2026-12-12T05:18:30+00:00'
-sealed_commit: 693e0dbd8f371d5ae403c074fdcee37fb285cfe7
+sealed_at: '2026-12-12T06:49:09+00:00'
+sealed_commit: 105e42a900bf3feea6fb30ace7c52fc778898970
