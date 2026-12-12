@@ -1,0 +1,12 @@
+status: blocked
+blocked_reason: 'Independent review returned five times (EVD-PORTMAP-REVIEW-1..5
+  on blocked/CTX-PORTMAP) on the same finding: the evidence checker reads the structure
+  of docs/port-map.md and ADR 0001 (section boundaries, tables, list items) by lines,
+  and each round found a CommonMark construct (setext or lone-# headings, list-marker
+  spacing, lazy continuations) under which a renderer and the checker disagree;
+  review 5 found the committed documents support A1-A3. Missing: a decision on how
+  evidence checks read Markdown - either accept markdown-it-py 3.0.0 (installed)
+  as a tooling dependency in docs/dependencies.json (CTX-DEPS file; would reopen
+  CTX-DEPS) so the check compares rendered tokens, or set the review bar for document
+  checks. Also for the lead: MdeCpp at the pin is GPL-3.0 with no Apache-2.0 grant
+  in the repository; the port map records it as not cleared (read only, rewrite).'
