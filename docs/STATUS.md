@@ -6,17 +6,17 @@ Updated 2026-12-12 · target IMCE v1.0 by 2027-03-07 (85 calendar days left)
 
 | Measure | Value |
 |---|---|
-| Work glued | 6 of 114.5 node-days (5 %) |
-| Nodes glued | 4 of 60 |
-| Remaining critical path | 41.5 node-days |
-| Remaining work over 3 parallel lanes | 36.2 days |
-| Forecast | on track (41.5 of 85 days, node-day estimates) |
+| Work glued | 7 of 114.5 node-days (6 %) |
+| Nodes glued | 5 of 60 |
+| Remaining critical path | 40.5 node-days |
+| Remaining work over 3 parallel lanes | 35.8 days |
+| Forecast | on track (40.5 of 85 days, node-day estimates) |
 
 ## Gates
 
 | Gate | Date | Cover | Nodes glued | Passed |
 |---|---|---|---|---|
-| M0 Foundation, contracts and trusted workflow | 2026-12-20 | COV-M0 | 4/15 | no |
+| M0 Foundation, contracts and trusted workflow | 2026-12-20 | COV-M0 | 5/15 | no |
 | M1 Intelligent ODE solve (family A) | 2027-01-10 | COV-M1 | 0/14 | no |
 | M2 Multiscale elliptic (family B), PC1 web and assistant | 2027-01-31 | COV-M2 | 0/10 | no |
 | M3 Space-time reaction-diffusion (family C), device path, PC2 | 2027-02-14 | COV-M3 | 0/9 | no |
@@ -33,7 +33,7 @@ Updated 2026-12-12 · target IMCE v1.0 by 2027-03-07 (85 calendar days left)
 | CTX-CONTRACTS | M0 | 2 | · planned | Contracts v0 and ADR 0005 |
 | CTX-EXEC-MODEL | M0 | 2 | ✅ glued | Decide the hybrid execution model (ADR 0012) |
 | CTX-DEPS | M0 | 1 | ✅ glued | Third-party libraries (ADR 0003) |
-| CTX-F-CORE | M0 | 1 | · planned | foundation.core |
+| CTX-F-CORE | M0 | 1 | ✅ glued | foundation.core |
 | CTX-F-IO | M0 | 1.5 | · planned | foundation.io |
 | CTX-F-RECORDS | M0 | 2 | · planned | foundation.records |
 | CTX-E-ASSESS | M1 | 1 | · planned | engine.assess |
@@ -90,14 +90,15 @@ Updated 2026-12-12 · target IMCE v1.0 by 2027-03-07 (85 calendar days left)
 
 ## Critical path
 
-CTX-F-CORE → CTX-F-RUNTIME → CTX-F-ARRAY → CTX-F-LINALG → CTX-K-ALGEBRA → CTX-K-TIME-ODE → CTX-S-ODE → CTX-E-SELECT-ODE → CTX-E-RUN → CTX-E-RECORD → CTX-APP-CLI → CTX-GATE-M1 → CTX-WEB-ODE → CTX-GATE-M2 → CTX-WEB-ELLIPTIC → CTX-GATE-M3 → CTX-WEB-SPACETIME → CTX-GATE-M4 → CTX-H1-HELDOUT → CTX-H3-DOCS → CTX-H2-AUDIT → CTX-H4-RELEASE
+CTX-F-RUNTIME → CTX-F-ARRAY → CTX-F-LINALG → CTX-K-ALGEBRA → CTX-K-TIME-ODE → CTX-S-ODE → CTX-E-SELECT-ODE → CTX-E-RUN → CTX-E-RECORD → CTX-APP-CLI → CTX-GATE-M1 → CTX-WEB-ODE → CTX-GATE-M2 → CTX-WEB-ELLIPTIC → CTX-GATE-M3 → CTX-WEB-SPACETIME → CTX-GATE-M4 → CTX-H1-HELDOUT → CTX-H3-DOCS → CTX-H2-AUDIT → CTX-H4-RELEASE
 
 ## Next
 
-- start CTX-F-CORE (M0): foundation.core
+- start CTX-F-RUNTIME (M0): foundation.runtime
 - start CTX-PORTMAP (M0): Port map and provenance
 - start CTX-REF-A (M0): Independent references for family A
 - start CTX-CONTRACTS (M0): Contracts v0 and ADR 0005
+- start CTX-F-IO (M0): foundation.io
 - start CTX-REF-B (M2): Independent references for family B
 - start CTX-REF-D (M4): Independent references for D1 and D2
 - start CTX-ARCH-TESTS (M0): Architecture tests
@@ -106,18 +107,18 @@ CTX-F-CORE → CTX-F-RUNTIME → CTX-F-ARRAY → CTX-F-LINALG → CTX-K-ALGEBRA 
 
 | Time | Event | Node | Note |
 |---|---|---|---|
-| 2026-12-12T05:18:36+00:00 | glue | CTX-DEPS | 9d706475828ee420623b81cb39e24fb7f5a94e191f55f1459ba48338b4aa61bf |
-| 2026-12-12T05:18:30+00:00 | claim:seal | CTX-DEPS | CLM-DEPS-FETCH |
-| 2026-12-12T05:18:28+00:00 | claim:seal | CTX-DEPS | CLM-DEPS-ADR |
-| 2026-12-12T05:18:26+00:00 | evidence:pass |  | EVD-DEPS-REVIEW-2 review by codex |
-| 2026-12-12T05:16:54+00:00 | evidence:pass |  | EVD-DEPS-CLANG-3 test by claude |
-| 2026-12-12T05:14:58+00:00 | evidence:pass |  | EVD-DEPS-IMCE-CLANG-2 test by claude |
-| 2026-12-12T05:11:22+00:00 | evidence:pass |  | EVD-DEPS-IMCE-GCC-2 test by claude |
-| 2026-12-12T05:07:04+00:00 | evidence:pass |  | EVD-DEPS-CUDA-2 test by claude |
-| 2026-12-12T05:05:54+00:00 | evidence:fail |  | EVD-DEPS-CLANG-2 test by claude |
-| 2026-12-12T05:05:24+00:00 | evidence:pass |  | EVD-DEPS-GCC-2 test by claude |
-| 2026-12-12T05:03:31+00:00 | evidence:fail |  | EVD-DEPS-REVIEW-1 review by codex |
-| 2026-12-12T04:56:53+00:00 | evidence:pass |  | EVD-DEPS-IMCE-CLANG-1 test by claude |
-| 2026-12-12T04:53:17+00:00 | evidence:pass |  | EVD-DEPS-IMCE-GCC-1 test by claude |
-| 2026-12-12T04:48:51+00:00 | evidence:pass |  | EVD-DEPS-CUDA-1 test by claude |
-| 2026-12-12T04:47:40+00:00 | evidence:pass |  | EVD-DEPS-CLANG-1 test by claude |
+| 2026-12-12T11:55:44+00:00 | glue | CTX-F-CORE | fa6ebdb95d9bcca731b551e14e5e43e86b36521701bf6931674a0dc170dd3891 |
+| 2026-12-12T11:55:34+00:00 | claim:seal | CTX-F-CORE | CLM-FCORE-DOCS |
+| 2026-12-12T11:55:32+00:00 | claim:seal | CTX-F-CORE | CLM-FCORE-TESTS |
+| 2026-12-12T11:55:10+00:00 | status:active | CTX-F-CORE |  |
+| 2026-12-12T11:55:07+00:00 | claim:seal | CTX-F-CORE | CLM-FCORE-DOCS |
+| 2026-12-12T11:55:05+00:00 | claim:seal | CTX-F-CORE | CLM-FCORE-TESTS |
+| 2026-12-12T11:55:00+00:00 | evidence:pass |  | EVD-FCORE-REVIEW-8 review by codex |
+| 2026-12-12T11:53:22+00:00 | evidence:pass |  | EVD-FCORE-RELEASE-CLANG-7 test by claude |
+| 2026-12-12T11:47:24+00:00 | evidence:pass |  | EVD-FCORE-RELEASE-GCC-7 test by claude |
+| 2026-12-12T11:40:30+00:00 | evidence:pass |  | EVD-FCORE-DEBUG-CLANG-7 test by claude |
+| 2026-12-12T11:34:37+00:00 | evidence:pass |  | EVD-FCORE-DEBUG-GCC-7 test by claude |
+| 2026-12-12T11:27:28+00:00 | evidence:fail |  | EVD-FCORE-REVIEW-7 review by codex |
+| 2026-12-12T11:22:44+00:00 | evidence:pass |  | EVD-FCORE-RELEASE-CLANG-6 test by claude |
+| 2026-12-12T11:16:30+00:00 | evidence:pass |  | EVD-FCORE-RELEASE-GCC-6 test by claude |
+| 2026-12-12T11:09:32+00:00 | evidence:pass |  | EVD-FCORE-DEBUG-CLANG-6 test by claude |
