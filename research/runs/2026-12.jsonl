@@ -1150,3 +1150,11 @@
 {"commit": "90a2c5d55ec2346faee1c93094071a7400e3f35a", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-NOTICE-101 test by claude", "time": "2026-12-12T14:35:01+00:00"}
 {"commit": "950ebb31c768877ea61e1da538ac0bbeaeb09f51", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-CI-52 test by ci", "time": "2026-12-12T14:41:53+00:00"}
 {"commit": "cec63d55cf64feacf9a418ec5c273b126d21cf88", "context": null, "event": "evidence:fail", "note": "EVD-BUILD-REVIEW-79 review by codex", "time": "2026-12-12T14:46:30+00:00"}
+{"commit": "e04ecd6f569ad173fe41c06864b803e3e7a3cda4", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-A1-GCC-102 test by claude", "time": "2026-12-12T14:56:33+00:00"}
+{"commit": "e04ecd6f569ad173fe41c06864b803e3e7a3cda4", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-A1-CLANG-102 test by claude", "time": "2026-12-12T15:03:23+00:00"}
+{"commit": "e04ecd6f569ad173fe41c06864b803e3e7a3cda4", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-RELEASE-GCC-102 test by claude", "time": "2026-12-12T15:11:30+00:00"}
+{"commit": "e04ecd6f569ad173fe41c06864b803e3e7a3cda4", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-RELEASE-CLANG-102 test by claude", "time": "2026-12-12T15:18:36+00:00"}
+{"commit": "e04ecd6f569ad173fe41c06864b803e3e7a3cda4", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-WERROR-CONTROL-103 test by claude", "time": "2026-12-12T15:18:58+00:00"}
+{"commit": "e04ecd6f569ad173fe41c06864b803e3e7a3cda4", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-WERROR-CONTROL-104 test by claude", "time": "2026-12-12T15:19:21+00:00"}
+{"commit": "e04ecd6f569ad173fe41c06864b803e3e7a3cda4", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-NOTICE-102 test by claude", "time": "2026-12-12T15:19:36+00:00"}
+{"commit": "e04ecd6f569ad173fe41c06864b803e3e7a3cda4", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-CMAKE325-101 test by claude", "time": "2026-12-12T15:22:55+00:00"}
