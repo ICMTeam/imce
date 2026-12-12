@@ -386,9 +386,10 @@ Result<Buffer<T>> CreateBuffer(MemorySpace space, index_t size) noexcept {
  * @param[in,out] destination The buffer to copy into; its space and size
  *   are kept.
  * @return OK; ErrorCode::kShape when the sizes differ (nothing is copied);
- *   ErrorCode::kUnavailable when a device buffer is involved and
- *   DeviceAvailable() is false; ErrorCode::kProvider (provider `cuda`) for
- *   a device error.
+ *   ErrorCode::kUnavailable when a device buffer is involved and there is
+ *   no device (a CPU-only build, or no usable device or driver);
+ *   ErrorCode::kProvider (provider `cuda`) for an error the CUDA runtime
+ *   reports, also one left by earlier device work.
  * @note Does not throw.
  * @ingroup imce_foundation
  */

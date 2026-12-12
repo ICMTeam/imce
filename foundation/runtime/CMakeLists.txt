@@ -87,8 +87,8 @@ foreach(_target IN LISTS _targets)
 endforeach()
 
 # In the CUDA build, a program compiled by nvcc that links only
-# IMCE::foundation, with no option of its own, launches device work through
-# parallel.h: the target carries what nvcc needs.
+# IMCE::foundation, with no compile option of its own, launches device
+# work through parallel.h: the target carries what nvcc needs.
 if(IMCE_RUNTIME_CUDA)
   add_executable(imce_foundation_runtime_cuda_consumer
     "${CMAKE_CURRENT_SOURCE_DIR}/tests/cuda/consumer.cu")

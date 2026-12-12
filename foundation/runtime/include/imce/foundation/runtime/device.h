@@ -116,12 +116,11 @@ class DeviceInfo {
  * is where an error of that work is reported (ADR 0012 item 4). An error
  * the device recovers from (an allocation failure, say) is reported once,
  * by the call that observes it. An error that leaves the CUDA context
- * unusable (an illegal address in device work, say) is reported again by
- * every later status-returning device operation of the process that
- * reaches the CUDA runtime (allocation, copy, launch, Fence); a call
- * refused for its arguments before that (a negative length, say) reports
- * that instead, and releasing memory (which returns no status) reports
- * nothing.
+ * unusable (an illegal address in device work, say) stays: later calls
+ * that observe it report it again, as Fence does. A call that does not
+ * reach a CUDA operation which observes it (one refused for its
+ * arguments, an empty ParallelFor, a release of memory) does not report
+ * it.
  * @param[in] space The space to wait for.
  * @return OK; ErrorCode::kUnavailable for the device when there is none;
  *   ErrorCode::kProvider (provider `cuda`, native code the CUDA error) for

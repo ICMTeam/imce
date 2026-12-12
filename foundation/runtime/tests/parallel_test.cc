@@ -365,9 +365,10 @@ TEST(Device, OnlyFenceWaitsForTheWork) {
 
 // Launches device work that, after Busy(), writes through a null pointer
 // (a CUDA illegal-address error), then fences twice. Returns 0 when the
-// launch was accepted, Fence was called less than kHostSteps after the
-// launch (before the fault), and both fences report that error (the
-// second because the error leaves the CUDA context unusable), else 1.
+// launch was accepted, ParallelFor returned less than kHostSteps after
+// the timing started (Fence is called next), and both fences report that
+// error (the second because the error leaves the CUDA context unusable),
+// else 1.
 int FaultThenFence() {
   // Creates the CUDA context first, which takes a while, so that the time
   // measured is that of the steps below.

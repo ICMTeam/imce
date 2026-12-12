@@ -34,24 +34,26 @@ statement: 'foundation.runtime provides ParallelFor, ParallelReduce and the fixe
   after a first Fence (creating the CUDA context), device work that runs for 1 s of the device''s
   global timer is still outstanding, by a CUDA event recorded after it (cudaEventQuery gives
   cudaErrorNotReady), after ParallelFor returns and after creating and destroying a device
-  buffer, these host steps (up to the last of these queries) take less than 0.5 s (checked,
-  so that the work was running when it was observed), and after Fence returns the event has
-  completed (cudaSuccess). The test thus shows that ParallelFor, allocation and release return
-  while the work runs and that Fence returns with it complete; the query after Fence is not
-  timed, so the test does not by itself show that a Fence which did not wait would fail. FenceDeathTest.AnErrorOfTheWorkIsReportedByFence:
+  buffer, these host steps (up to the last of these queries) take less than 0.5 s (checked),
+  and after Fence returns the event has completed (cudaSuccess). The test thus shows that
+  ParallelFor, allocation and release return while the work is outstanding (queued or running)
+  and that Fence returns with it complete; the query after Fence is not timed, so the test
+  does not by itself show that a Fence which did not wait would fail. FenceDeathTest.AnErrorOfTheWorkIsReportedByFence:
   in a child process (gtest threadsafe death-test style), after a first Fence, device work
   that writes through a null pointer after the same 1 s is accepted by ParallelFor, which
   returns less than 0.5 s after the timing starts (checked; Fence is called next), and that
   Fence and a second one report kProvider with provider cuda and native code cudaErrorIllegalAddress.
-  imce.foundation.runtime.consumer.cuda compiles with nvcc a program that links only IMCE::foundation,
-  with no option of its own, and runs prototype A on the device. imce.foundation.runtime.device
-  checks that the CUDA build finds a device named as an RTX 3060 with compute capability 8.6
-  and that the CPU-only build reports kUnavailable. The public headers compile with exceptions
-  disabled (imce.foundation.runtime.no_exceptions), Doxygen reports no warning for them (imce.foundation.runtime.docs,
-  with foundation.core''s check, Doxygen required in the recorded runs) and the module passes
-  the repository''s clang-format, clang-tidy and SPDX checks in the CPU runs. The device runs
-  record the commit, the toolchain, the GPU (nvidia-smi) and the command. The tests are what
-  these cases show; they are not a proof of the absence of other defects.'
+  imce.foundation.runtime.consumer.cuda builds with nvcc a program whose target links only
+  IMCE::foundation and sets no compile option of its own (its CUDA standard and architecture
+  are target properties), so --extended-lambda reaches it only from IMCE::foundation, and
+  runs prototype A on the device. imce.foundation.runtime.device checks that the CUDA build
+  finds a device named as an RTX 3060 with compute capability 8.6 and that the CPU-only build
+  reports kUnavailable. The public headers compile with exceptions disabled (imce.foundation.runtime.no_exceptions),
+  Doxygen reports no warning for them (imce.foundation.runtime.docs, with foundation.core''s
+  check, Doxygen required in the recorded runs) and the module passes the repository''s clang-format,
+  clang-tidy and SPDX checks in the CPU runs. The device runs record the commit, the toolchain,
+  the GPU (nvidia-smi) and the command. The tests are what these cases show; they are not
+  a proof of the absence of other defects.'
 status: proposed
 inputs:
 - foundation/runtime
