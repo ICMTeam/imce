@@ -2,8 +2,9 @@
 """Mutation test of reference_a.py: each mutation must make the check fail.
 
 Every case copies this directory to a temporary directory, applies one
-defect (a wrong metric, missing or reordered data, a smaller search space,
-a moved request, a conflicting checksum and so on), regenerates the frozen
+defect (a wrong metric, missing or reordered data, relaxed documented
+precision, a wrong step pair or error, non-finite numbers, a smaller search
+space, a moved or infeasible request, a conflicting checksum and so on), regenerates the frozen
 files where the defect is in the generator or in cases.json (so the hashes
 agree with the defect), and runs the check. The test passes only when the
 unmodified copy passes and every mutated copy fails with the named check.
@@ -17,6 +18,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import shutil
 import subprocess
 import sys
@@ -70,6 +72,16 @@ def _rename_row(d: Path) -> None:
     _resum(d)
 
 
+def _infinite_row(d: Path) -> None:
+    text = (d / "expected.json").read_text(encoding="utf-8")
+    expected = json.loads(text)
+    for case in expected["estimator_cases"]:
+        if case["id"] == "A-EST-heun_euler_21-1-10-endpoint":
+            case["difference"] = case["estimate"] = case["effectivity"] = math.inf
+    (d / "expected.json").write_text(json.dumps(expected, indent=1) + "\n", encoding="utf-8")
+    _resum(d)
+
+
 def _move_pair(cases: dict[str, Any]) -> None:
     for request in cases["requests"]:
         if request["id"] in ("A-TEST-10", "A-TEST-12"):
@@ -99,10 +111,42 @@ MUTATIONS: list[tuple[str, Mutation, bool, set[str]]] = [
      True, {"A1-exact-solves-ode"}),
     ("table-row-dropped",
      _cases(lambda c: c["documented_values"]["effectivity_table"]["rows"].pop("0.01")),
-     True, {"A2-effectivity-table", "A2-table-matches-estimator-cases"}),
+     True, {"A2-documented-transcription"}),
     ("table-cell-wrong",
      _cases(lambda c: c["documented_values"]["effectivity_table"]["rows"]["0.1"].__setitem__(0, 0.75)),
-     True, {"A2-effectivity-table"}),
+     True, {"A2-documented-transcription"}),
+    ("table-precision-relaxed",
+     _cases(lambda c: c["documented_values"]["effectivity_table"].__setitem__("decimals", 1)),
+     True, {"A2-documented-transcription"}),
+    ("endpoint-precision-relaxed",
+     _cases(lambda c: c["documented_values"]["endpoint_errors"].update(
+         significant_digits=1, forward_euler=7e-4, backward_euler=7e-4)),
+     True, {"A2-documented-transcription"}),
+    ("counterexample-wrong-pair",
+     _cases(lambda c: c["documented_values"]["counterexample"].update(N_fine=40, decimals=0)),
+     True, {"A1-documented-transcription"}),
+    ("counterexample-id-renamed",
+     _code('"id": f"A-EST-{method}', '"id": f"EST-{method}'),
+     True, {"A1-counterexample-frozen-case"}),
+    ("coarse-error-as-fine-error",
+     _code('true = err[fine]["endpoint_error"]', 'true = err[coarse]["endpoint_error"]'),
+     True, {"A3-estimator-split"}),
+    ("infinite-difference-in-generator",
+     _code('diff = abs(trajectories[coarse][-1] - trajectories[fine][-1])',
+           'diff = math.inf if method == "heun_euler_21" else abs(trajectories[coarse][-1] - trajectories[fine][-1])'),
+     True, {"A3-expected-recomputes"}),
+    ("infinite-value-in-expected", _infinite_row, False, {"A3-estimator-split", "A3-expected-recomputes"}),
+    ("feasibility-test-relaxed",
+     _code('ok &= entry["sampled_max_error"] <= tolerances["sampled_max_abs"]',
+           'ok &= entry["sampled_max_error"] <= 10 * tolerances["sampled_max_abs"]'),
+     True, {"A3-distinguishing-request"}),
+    ("coarse-decision-flipped",
+     _code('"coarse_meets_joint": meets(coarse, joint["tolerances"]),', '"coarse_meets_joint": True,'),
+     True, {"A3-distinguishing-request"}),
+    ("joint-request-infeasible",
+     _cases(lambda c: [r["tolerances"].__setitem__("sampled_max_abs", 1e-6)
+                       for r in c["requests"] if r["id"] == "A-TEST-12"]),
+     True, {"A3-distinguishing-request"}),
     ("estimator-row-renamed-zero-effectivity", _rename_row,
      False, {"A2-table-matches-estimator-cases", "A3-estimator-split"}),
     ("request-dropped",

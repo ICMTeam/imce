@@ -325,7 +325,8 @@
       "difference_of_peaks": 0.0,
       "pointwise_difference": 0.484094,
       "true_sampled_max_error_fine": 0.903174,
-      "decimals": 6
+      "decimals": 6,
+      "estimator_case": "A-EST-backward_euler-0p001-10-sampled_max"
     },
     "effectivity_table": {
       "source": "docs/mathematics/error-and-cost.md#pre-implementation-check-for-m1",

@@ -1,16 +1,16 @@
 {
   "context": "CTX-REF-A",
   "path": "benchmarks/references/A",
-  "sha256": "3cdb6a6b04e12432ed20edb0432b1dbd2cc1d70d2f9425f8e4d8817e8cfa1679",
+  "sha256": "59a170aab31082d3acf1af2f6d6d74a19848a924c768041b9950d307d34d6642",
   "digest_rule": "tools/imce-os directory hash of benchmarks/references/A (OVL-REFA-TIME, OVL-REFA-ESTIMATE check it with digest_of)",
   "files": {
-    "SHA256SUMS": "151d2767a456ab188b1f2f363bcc652e434cd7d4c52cc7afd0d50b82f21c934a",
-    "cases.json": "c66823570c41ac783e5a30fe9dd8372be1167ffb5a998478144e1c55349acb3c",
+    "SHA256SUMS": "1fb910597723168233b48f2d8a2a41e0b6f228e41fb039ae2e60858235e0c409",
+    "cases.json": "5814a1b9d4619e8c6d4896cdce69ac483c164f646721adfd7a391f6ae37b36cf",
     "expected.json": "5b970cc7491c9582b2dfc94420e47c52146f4cabb1285b9a6eb3149576f1aa0e",
-    "mutation_test.py": "705172a2a38da6e345cd6fe5fdb0eca94dc4a2f20732c18a1c79f78ca0e360a5",
-    "reference_a.py": "5f32a8777c60625ba7ab870a493cd5643117139814cf3d8b9c0297525c03216e"
+    "mutation_test.py": "cb055f680189938136c0e13ec360b90ebaa41da476182699d5d713a149330d95",
+    "reference_a.py": "6ebcc208dab13cb87f835ce01950ace905f2928fcb224bf7329468227a7cea65"
   },
-  "check_command": "python3 -I -B benchmarks/references/A/reference_a.py",
+  "check_command": "python3 -I -B benchmarks/references/A/reference_a.py --interface research/interfaces/ref-A.json",
   "independent_of": "IMCE C++ code; Python standard library only",
   "problem": {
     "equation": "u' = -(u - cos t)/epsilon - sin t",
