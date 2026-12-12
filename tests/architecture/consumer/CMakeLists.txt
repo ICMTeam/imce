@@ -33,12 +33,20 @@ target_link_libraries(imce_layer_consumer PRIVATE
 # reaches the layer above IMCE_CONSUMER_LAYER (given as IMCE_CONSUMER_ABOVE):
 #   link_above   also links IMCE::<above>
 #   include_above  also has <IMCE_SOURCE_DIR>/<above> as include directory
+#   wp_include_above  passes it to the preprocessor as -Wp,-I<dir>
+#   wl_libdir_above   passes it to the linker as -Wl,-L<dir>
 if(IMCE_CONSUMER_MUTANT STREQUAL "link_above")
   target_link_libraries(imce_layer_consumer PRIVATE
     "IMCE::${IMCE_CONSUMER_ABOVE}")
 elseif(IMCE_CONSUMER_MUTANT STREQUAL "include_above")
   target_include_directories(imce_layer_consumer PRIVATE
     "${IMCE_SOURCE_DIR}/${IMCE_CONSUMER_ABOVE}")
+elseif(IMCE_CONSUMER_MUTANT STREQUAL "wp_include_above")
+  target_compile_options(imce_layer_consumer PRIVATE
+    "-Wp,-I${IMCE_SOURCE_DIR}/${IMCE_CONSUMER_ABOVE}")
+elseif(IMCE_CONSUMER_MUTANT STREQUAL "wl_libdir_above")
+  target_link_options(imce_layer_consumer PRIVATE
+    "-Wl,-L${IMCE_SOURCE_DIR}/${IMCE_CONSUMER_ABOVE}")
 elseif(IMCE_CONSUMER_MUTANT)
   message(FATAL_ERROR "Unknown IMCE_CONSUMER_MUTANT ${IMCE_CONSUMER_MUTANT}")
 endif()
