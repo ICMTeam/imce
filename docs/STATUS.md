@@ -6,17 +6,17 @@ Updated 2026-12-13 · target IMCE v1.0 by 2027-03-07 (84 calendar days left)
 
 | Measure | Value |
 |---|---|
-| Work glued | 2 of 114.5 node-days (2 %) |
-| Nodes glued | 2 of 60 |
-| Remaining critical path | 42.5 node-days |
-| Remaining work over 3 parallel lanes | 37.5 days |
-| Forecast | on track (42.5 of 84 days, node-day estimates) |
+| Work glued | 4 of 114.5 node-days (3 %) |
+| Nodes glued | 3 of 60 |
+| Remaining critical path | 40.5 node-days |
+| Remaining work over 3 parallel lanes | 36.8 days |
+| Forecast | on track (40.5 of 84 days, node-day estimates) |
 
 ## Gates
 
 | Gate | Date | Cover | Nodes glued | Passed |
 |---|---|---|---|---|
-| M0 Foundation, contracts and trusted workflow | 2026-12-20 | COV-M0 | 2/15 | no |
+| M0 Foundation, contracts and trusted workflow | 2026-12-20 | COV-M0 | 3/15 | no |
 | M1 Intelligent ODE solve (family A) | 2027-01-10 | COV-M1 | 0/14 | no |
 | M2 Multiscale elliptic (family B), PC1 web and assistant | 2027-01-31 | COV-M2 | 0/10 | no |
 | M3 Space-time reaction-diffusion (family C), device path, PC2 | 2027-02-14 | COV-M3 | 0/9 | no |
@@ -28,7 +28,7 @@ Updated 2026-12-13 · target IMCE v1.0 by 2027-03-07 (84 calendar days left)
 | Node | Gate | Days | Status | Title |
 |---|---|---|---|---|
 | CTX-OS | M0 | 1 | ✅ glued | Development operating system |
-| CTX-BUILD | M0 | 2 | 🔨 active | Build policy and layer skeleton |
+| CTX-BUILD | M0 | 2 | ✅ glued | Build policy and layer skeleton |
 | CTX-ARCH-TESTS | M0 | 1 | ⛔ blocked | Architecture tests |
 | CTX-CONTRACTS | M0 | 2 | ⚠️ glued, needs re-verification | Contracts v0 and ADR 0005 |
 | CTX-EXEC-MODEL | M0 | 2 | ⚠️ glued, needs re-verification | Decide the hybrid execution model (ADR 0012) |
@@ -90,24 +90,17 @@ Updated 2026-12-13 · target IMCE v1.0 by 2027-03-07 (84 calendar days left)
 
 ## Blocked
 
-- **CTX-ARCH-TESTS**: Acceptance A3 ('The tests run in CI on every push') conflicts with docs/OS.md section 3, which runs CI only at milestones (pushes to main, non-draft pull requests, manual runs); the independent review (EVD-ARCH-TESTS-REVIEW-3, -4 on blocked/CTX-ARCH-TESTS) holds this a lead-owned specification conflict that blocks A3, and the implementer may not change the acceptance text. Needs the lead to amend A3 to the milestone policy (or decide otherwise). Work, including four review rounds and CI runs 48939221593 and 48940217608, is on branch blocked/CTX-ARCH-TESTS.
-
-## Stale claims
-
-- CLM-BUILD-CHECKS: claim, context or evidence definition, .claude/skills, AGENTS.md, NOTICE, docs, research
-- CLM-BUILD-LAYERS: claim, context or evidence definition, .claude/skills, AGENTS.md, NOTICE, docs, research
-- CLM-BUILD-NOTICE: claim, context or evidence definition, .claude/skills, AGENTS.md, NOTICE, docs, research
-- CLM-BUILD-PRESETS: claim, context or evidence definition, .claude/skills, AGENTS.md, NOTICE, docs, research
+- **CTX-ARCH-TESTS**: Lead resolved A3 (now the milestone CI policy) and the node was resumed, but after two failed repair rounds on the same findings (EVD-ARCH-TESTS-REVIEW-4, -5 and -6: the A2 judge's scan of Ninja command text and its parse of ninja -t query keep being returned for adversarial syntax, i.e. command substitution, a trailing backslash, multi-line quoted commands and phony input names that look like Ninja's markers) it is blocked per docs/OS.md section 4. Needs a lead decision on the judge's scope, for example: refuse any consumer command holding a character outside [A-Za-z0-9 &+,-./:=_] (the real consumers use only these) and any graph node whose name begins with '|', narrowing CLM-ARCH-CONSUMERS to that, or rule crafted post-build commands out of A2. A1 and the amended A3 were not returned. Work, including GCC-5, CI-4 (run 49001697996) and reviews 5 and 6, is on branch blocked/CTX-ARCH-TESTS.
 
 ## Critical path
 
-CTX-BUILD → CTX-F-RUNTIME → CTX-F-ARRAY → CTX-F-LINALG → CTX-K-ALGEBRA → CTX-K-TIME-ODE → CTX-S-ODE → CTX-E-SELECT-ODE → CTX-E-RUN → CTX-E-RECORD → CTX-APP-CLI → CTX-GATE-M1 → CTX-WEB-ODE → CTX-GATE-M2 → CTX-WEB-ELLIPTIC → CTX-GATE-M3 → CTX-WEB-SPACETIME → CTX-GATE-M4 → CTX-H1-HELDOUT → CTX-H3-DOCS → CTX-H2-AUDIT → CTX-H4-RELEASE
+CTX-F-RUNTIME → CTX-F-ARRAY → CTX-F-LINALG → CTX-K-ALGEBRA → CTX-K-TIME-ODE → CTX-S-ODE → CTX-E-SELECT-ODE → CTX-E-RUN → CTX-E-RECORD → CTX-APP-CLI → CTX-GATE-M1 → CTX-WEB-ODE → CTX-GATE-M2 → CTX-WEB-ELLIPTIC → CTX-GATE-M3 → CTX-WEB-SPACETIME → CTX-GATE-M4 → CTX-H1-HELDOUT → CTX-H3-DOCS → CTX-H2-AUDIT → CTX-H4-RELEASE
 
 ## Next
 
 - reverify CTX-CONTRACTS (M0): Contracts v0 and ADR 0005
+- reverify CTX-EXEC-MODEL (M0): Decide the hybrid execution model (ADR 0012)
 - reverify CTX-REF-A (M0): Independent references for family A
-- resume CTX-BUILD (M0): Build policy and layer skeleton
 - start CTX-REF-B (M2): Independent references for family B
 - start CTX-REF-D (M4): Independent references for D1 and D2
 
@@ -115,18 +108,18 @@ CTX-BUILD → CTX-F-RUNTIME → CTX-F-ARRAY → CTX-F-LINALG → CTX-K-ALGEBRA �
 
 | Time | Event | Node | Note |
 |---|---|---|---|
+| 2026-12-12T17:18:00+00:00 | status:blocked | CTX-ARCH-TESTS | Lead resolved A3 (now the milestone CI policy) and the node was resumed, but aft |
+| 2026-12-12T17:17:58+00:00 | reservation | CTX-BUILD | ctx/repair-2026-12-13-build-glue |
+| 2026-12-12T16:42:42+00:00 | glue | CTX-BUILD | f3ba6fc909ca2266a1e5a9c224405705fa4fb0261d68326588d4608ff692d108 |
+| 2026-12-12T16:42:36+00:00 | claim:seal | CTX-BUILD | CLM-BUILD-PRESETS |
+| 2026-12-12T16:42:32+00:00 | claim:seal | CTX-BUILD | CLM-BUILD-NOTICE |
+| 2026-12-12T16:42:29+00:00 | claim:seal | CTX-BUILD | CLM-BUILD-LAYERS |
+| 2026-12-12T16:42:25+00:00 | claim:seal | CTX-BUILD | CLM-BUILD-CHECKS |
+| 2026-12-12T16:42:22+00:00 | evidence:pass |  | EVD-BUILD-REVIEW-81 review by codex |
+| 2026-12-12T16:39:37+00:00 | evidence:pass |  | EVD-BUILD-CI-54 test by ci |
 | 2026-12-12T16:26:45+00:00 | reservation | CTX-BUILD | ctx/repair-2026-12-13-build |
 | 2026-12-12T15:32:47+00:00 | evidence:fail |  | EVD-BUILD-REVIEW-80 review by codex |
 | 2026-12-12T15:28:41+00:00 | evidence:pass |  | EVD-BUILD-CI-53 test by ci |
 | 2026-12-12T15:22:55+00:00 | evidence:pass |  | EVD-BUILD-CMAKE325-101 test by claude |
 | 2026-12-12T15:19:36+00:00 | evidence:pass |  | EVD-BUILD-NOTICE-102 test by claude |
 | 2026-12-12T15:19:21+00:00 | evidence:pass |  | EVD-BUILD-WERROR-CONTROL-104 test by claude |
-| 2026-12-12T15:18:58+00:00 | evidence:pass |  | EVD-BUILD-WERROR-CONTROL-103 test by claude |
-| 2026-12-12T15:18:36+00:00 | evidence:pass |  | EVD-BUILD-RELEASE-CLANG-102 test by claude |
-| 2026-12-12T15:11:30+00:00 | evidence:pass |  | EVD-BUILD-RELEASE-GCC-102 test by claude |
-| 2026-12-12T15:03:23+00:00 | evidence:pass |  | EVD-BUILD-A1-CLANG-102 test by claude |
-| 2026-12-12T14:56:33+00:00 | evidence:pass |  | EVD-BUILD-A1-GCC-102 test by claude |
-| 2026-12-12T14:46:30+00:00 | evidence:fail |  | EVD-BUILD-REVIEW-79 review by codex |
-| 2026-12-12T14:41:53+00:00 | evidence:pass |  | EVD-BUILD-CI-52 test by ci |
-| 2026-12-12T14:35:01+00:00 | evidence:pass |  | EVD-BUILD-NOTICE-101 test by claude |
-| 2026-12-12T14:34:41+00:00 | evidence:pass |  | EVD-BUILD-WERROR-CONTROL-102 test by claude |
