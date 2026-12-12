@@ -1139,3 +1139,4 @@
 {"commit": "1863ef77f716cf87c6275341fa11535176929ed7", "context": "CTX-PORTMAP", "event": "claim:seal", "note": "CLM-PORTMAP-MAP", "time": "2026-12-12T14:25:57+00:00"}
 {"commit": "1863ef77f716cf87c6275341fa11535176929ed7", "context": "CTX-PORTMAP", "event": "claim:seal", "note": "CLM-PORTMAP-MDECPP", "time": "2026-12-12T14:26:00+00:00"}
 {"commit": "1863ef77f716cf87c6275341fa11535176929ed7", "context": "CTX-PORTMAP", "event": "claim:seal", "note": "CLM-PORTMAP-NOTICE", "time": "2026-12-12T14:26:03+00:00"}
+{"commit": "b6ea2d74802c3f037d3c777203b0a508bb50b52b", "context": "CTX-PORTMAP", "event": "glue", "manifest_hash": "447e56611cc7fca4ab645d0b4a232284aedc16ddaabc634195a42be526780c13", "time": "2026-12-12T14:26:11+00:00"}

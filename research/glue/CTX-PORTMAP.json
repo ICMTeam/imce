@@ -1,0 +1,90 @@
+{
+  "claims": {
+    "CLM-PORTMAP-MAP": {
+      "acceptance": "A1",
+      "input_hashes": {
+        "NOTICE": "74873677b03b7d1e6bc38d6b2f272aaf5f9e7e47f96adbdada268421a6796dff",
+        "claim": "834b58348a5b5c034f5d71c5e5e8e4facffbf2db3ba71151045c0867e9d27b16",
+        "docs/architecture/modules.csv": "e3d3c0cf13e8fb332005aee01c48607ea3f69a9441dcd6bb7ee5602eba2b3f90",
+        "docs/decisions/0001-founding-decisions.md": "d9fb589a25e50c23b4e278be0c8314c38a20e74ed3f8b7dfe06124aa410ac2c7",
+        "docs/port-map.md": "d0309108d14af5dffdc65e1d2867f85135ed428168a1dfbbc2959c528b5c3feb",
+        "docs/references.lock": "56b7c79a42cb1d9420a6e3175a2416ac64585058294d60e94834d0febd2a1ae7"
+      },
+      "statement": "Section 4 of docs/port-map.md, read as committed (the lines from its `## 4. Port map` heading line to the next heading line, its table the run of lines starting with `|`), has exactly one row for each of the 27 baseline modules of docs/architecture/modules.csv and no other module; each row's decision is port, rewrite or drop and equals port exactly when one of its entries is port; its heading names the asc-cpp and MdeCpp commits of docs/references.lock; every path it lists is a canonical repository path (no `.` or `..` segment, no trailing or doubled slash) that exists at that commit; and no port entry names, lies inside or contains an MdeCpp path that section 3 excludes. The check refuses each of its mutants of the port map (rows missing, duplicated, moved out of the table, with unknown modules or decisions, an old commit, a missing or non-canonical path, or excluded MdeCpp material ported). It checks form and provenance, not whether each decision is the best one.",
+      "status": "verified"
+    },
+    "CLM-PORTMAP-MDECPP": {
+      "acceptance": "A2",
+      "input_hashes": {
+        "NOTICE": "74873677b03b7d1e6bc38d6b2f272aaf5f9e7e47f96adbdada268421a6796dff",
+        "claim": "b3c0dba90cbc97bdcd95ec2784fc9cd468ea744c1f52bd2fc22b13bda6a00dde",
+        "docs/architecture/modules.csv": "e3d3c0cf13e8fb332005aee01c48607ea3f69a9441dcd6bb7ee5602eba2b3f90",
+        "docs/decisions/0001-founding-decisions.md": "d9fb589a25e50c23b4e278be0c8314c38a20e74ed3f8b7dfe06124aa410ac2c7",
+        "docs/port-map.md": "d0309108d14af5dffdc65e1d2867f85135ed428168a1dfbbc2959c528b5c3feb",
+        "docs/references.lock": "56b7c79a42cb1d9420a6e3175a2416ac64585058294d60e94834d0febd2a1ae7"
+      },
+      "statement": "MdeCpp's Apache-2.0 status is recorded with its evidence. EVD-PORTMAP-LEAD-1 is a passing decision by the lead, supporting this claim, whose bytes as committed have the SHA-256 fixed in the check and whose only source entry pairs the source path with the digest of the file as recorded (also fixed in the check); the file states the date 2026-12-12, the lead as owner of the MdeCpp repository (`escapetiger`), the verbatim statement \"MdeCpp所有权利都是我自己的。\", the pinned commit, that it covers the 195 files with the MdeCpp team and Xiamen University lines, and that third-party material is not covered. The status line and evidence items 1-5 of section 3 of docs/port-map.md are, byte for byte, the text the check renders after checking these facts against the MdeCpp Git objects at the docs/references.lock pin, ADR 0001 and that record: LICENSE is the Apache License 2.0 with the stated SHA-256, the asc-cpp licence text with CRLF line endings; 182 and 13 files carry the stated copyright lines, each followed by the stated reservation line; no file carries an SPDX identifier; the README team section names Yi CAI and Liang PAN; the Decision section of ADR 0001 contains the sentence that all MdeCpp authors have agreed to Apache-2.0; the named files carry the MFEM, Lawrence Livermore BSD-3, CMake BSD 3-Clause, Stack Overflow, Lebedev-table and Stack Exchange attributions item 5 states, and the comment of each generator class in random/generator.h carries its own credit (SplitMix64: Vigna, public domain; both Xoroshiro: Blackman and Vigna, public domain; PCG32: O'Neill, Apache-2.0); lebedev_rule.h iterates over the tables of lebedev_tables.h; sobol.txt holds only direction-number assignments and sobol.bin exactly those values; and every path item 5 excludes exists. The origins of random/sobol.h and of generic/device, which item 5 marks as found by review, are reviewed, not checked; item 5 lists the third-party material found, not a proof that there is no other. In the IMCE commit the check read, no MdeCpp line was found: no file outside research/ contains a line equal, after collapsing white space, to a line of 40 or more characters of MdeCpp's code and build files other than those starting with `//`, `/*`, `* ` or `*/`, or equal to `*`, in C, C++ and CUDA files and those starting with `#` in the others (so `#` lines of CMake and make files, generated text included, are not compared); and no file outside research/ and Markdown contains an MDECPP_ or mdecpp:: identifier. The scan can miss shorter, filtered or adapted copies.",
+      "status": "verified"
+    },
+    "CLM-PORTMAP-NOTICE": {
+      "acceptance": "A3",
+      "input_hashes": {
+        "NOTICE": "74873677b03b7d1e6bc38d6b2f272aaf5f9e7e47f96adbdada268421a6796dff",
+        "claim": "c4aa01d5df31836c00c09b7593fa582ae0ab2c8c1a3c4a4136013348e05d75c5",
+        "docs/architecture/modules.csv": "e3d3c0cf13e8fb332005aee01c48607ea3f69a9441dcd6bb7ee5602eba2b3f90",
+        "docs/decisions/0001-founding-decisions.md": "d9fb589a25e50c23b4e278be0c8314c38a20e74ed3f8b7dfe06124aa410ac2c7",
+        "docs/port-map.md": "d0309108d14af5dffdc65e1d2867f85135ed428168a1dfbbc2959c528b5c3feb",
+        "docs/references.lock": "56b7c79a42cb1d9420a6e3175a2416ac64585058294d60e94834d0febd2a1ae7"
+      },
+      "statement": "NOTICE, from its first byte through the \"Carried-over code\" heading, is the fixed preamble followed by a \"Sources cleared for copying\" section that is, byte for byte, the text the check renders from docs/references.lock, a fixed classification (asc-cpp, asc-cmake, asc-os, MdeCpp and MdeMat cleared) and the licence of each LICENSE blob at its pinned commit: one entry per source with its URL, commit and licence (Apache-2.0 or MIT); the Joe-Kuo note under asc-cpp, naming the direction numbers and the table generated from them; the exclusion of the MdeCpp third-party paths of section 3 item 5 (CMakeLists.txt, config/, random/, the two Lebedev headers, generic/device/, algebra/eigen.h); and the exclusion of third_party/, its Lebedev runtime copy toolbox/+mdemat/+common/+integrate/private/ and docs/references/ under MdeMat. Section 2 of docs/port-map.md is, byte for byte, the section the check renders from the same inputs: the sources table with the same commits, licences, LICENSE digests (the three asc-* digests equal) and clearances, and the third-party material of each source with the same exclusions. The check verifies at the pins that every excluded path exists; that LICENSE.joe-kuo names Frances Y. Kuo and Stephen Joe and has a clause requiring redistributed source to retain the notice, and the generated table names Joe and Kuo as its source; that MdeMat's Lebedev README places code and data under the GNU LGPL and names the runtime copy, whose ld0146.m is the third_party blob; that third_party/ganapol holds no file named LICENSE, LICENCE, COPYING or COPYRIGHT and lebedev's COPYING.LESSER begins, after collapsing white space, as the GNU Lesser General Public License Version 3, 29 June 2007; and that docs/references/ holds at least one .pdf file, every .pdf blob beginning with %PDF- and ending with an %%EOF marker in its last 1024 bytes, and otherwise only Zone.Identifier files beside those PDFs. That the other third_party components have their own licences and that the PDFs are published papers and books is reviewed, not checked.",
+      "status": "verified"
+    }
+  },
+  "commit": "b6ea2d74802c3f037d3c777203b0a508bb50b52b",
+  "context": "CTX-PORTMAP",
+  "context_hash": "050b9bf0b2ae2e35e337c35221ccb481baee8222c0307235cc5bee5b98e12701",
+  "evidence": {
+    "EVD-PORTMAP-CHECK-10": {
+      "by": "claude",
+      "sources": [
+        "d13665489bc51b8ca728718fc8a814fee9f4e365a254dcad7d4a3edba1fb102b",
+        "4137cf6af0247746a272574a05b4b9ff9b8bddfe2111ea264f23cf34cb95aa9e"
+      ],
+      "tested_inputs": {
+        "NOTICE": "74873677b03b7d1e6bc38d6b2f272aaf5f9e7e47f96adbdada268421a6796dff",
+        "docs/architecture/modules.csv": "e3d3c0cf13e8fb332005aee01c48607ea3f69a9441dcd6bb7ee5602eba2b3f90",
+        "docs/decisions/0001-founding-decisions.md": "d9fb589a25e50c23b4e278be0c8314c38a20e74ed3f8b7dfe06124aa410ac2c7",
+        "docs/port-map.md": "d0309108d14af5dffdc65e1d2867f85135ed428168a1dfbbc2959c528b5c3feb",
+        "docs/references.lock": "56b7c79a42cb1d9420a6e3175a2416ac64585058294d60e94834d0febd2a1ae7"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-PORTMAP-REVIEW-10": {
+      "by": "codex",
+      "sources": [
+        "276bd4fad01eb2d77c9e0a5f9cecd5958e6a9c2a7892d01b9b7239427b8cb59b"
+      ],
+      "tested_inputs": {
+        "NOTICE": "74873677b03b7d1e6bc38d6b2f272aaf5f9e7e47f96adbdada268421a6796dff",
+        "docs/architecture/modules.csv": "e3d3c0cf13e8fb332005aee01c48607ea3f69a9441dcd6bb7ee5602eba2b3f90",
+        "docs/decisions/0001-founding-decisions.md": "d9fb589a25e50c23b4e278be0c8314c38a20e74ed3f8b7dfe06124aa410ac2c7",
+        "docs/port-map.md": "d0309108d14af5dffdc65e1d2867f85135ed428168a1dfbbc2959c528b5c3feb",
+        "docs/references.lock": "56b7c79a42cb1d9420a6e3175a2416ac64585058294d60e94834d0febd2a1ae7"
+      },
+      "type": "review",
+      "verdict": "pass"
+    }
+  },
+  "gate": "M0",
+  "glued_at": "2026-12-12T14:26:11+00:00",
+  "implementer": "claude",
+  "inputs": {
+    "CTX-OS": "8b2c2e6fecae3dab003c6c4041767b5a480d6772f9566fd8eb37a58c8bc25a77"
+  },
+  "manifest_hash": "447e56611cc7fca4ab645d0b4a232284aedc16ddaabc634195a42be526780c13",
+  "outputs": {
+    "docs/port-map.md": "d0309108d14af5dffdc65e1d2867f85135ed428168a1dfbbc2959c528b5c3feb"
+  },
+  "overlaps": {}
+}
