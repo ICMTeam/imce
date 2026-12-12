@@ -1,0 +1,37 @@
+kind: Evidence
+id: EVD-PORTMAP-CHECK-10
+type: test
+by: claude
+verdict: pass
+commit: 2d433a4cead78260eacd5c08d5777884532b04fa
+command: python3 -I research/evidence/files/CTX-PORTMAP/check_portmap-10.py <imce-root>
+  <refs-root> research/evidence/files/CTX-PORTMAP/check-10.json (clean tree at 2d433a4cead78260eacd5c08d5777884532b04fa;
+  refs at the docs/references.lock pins; standard library only)
+recorded_at: '2026-12-12T14:22:51+00:00'
+sources:
+- path: research/evidence/files/CTX-PORTMAP/check-10.json
+  sha256: d13665489bc51b8ca728718fc8a814fee9f4e365a254dcad7d4a3edba1fb102b
+- path: research/evidence/files/CTX-PORTMAP/check_portmap-10.py
+  sha256: 4137cf6af0247746a272574a05b4b9ff9b8bddfe2111ea264f23cf34cb95aa9e
+tested_inputs:
+  docs/port-map.md: d0309108d14af5dffdc65e1d2867f85135ed428168a1dfbbc2959c528b5c3feb
+  NOTICE: 74873677b03b7d1e6bc38d6b2f272aaf5f9e7e47f96adbdada268421a6796dff
+  docs/architecture/modules.csv: e3d3c0cf13e8fb332005aee01c48607ea3f69a9441dcd6bb7ee5602eba2b3f90
+  docs/references.lock: 56b7c79a42cb1d9420a6e3175a2416ac64585058294d60e94834d0febd2a1ae7
+  docs/decisions/0001-founding-decisions.md: d9fb589a25e50c23b4e278be0c8314c38a20e74ed3f8b7dfe06124aa410ac2c7
+supports:
+- CLM-PORTMAP-MAP
+- CLM-PORTMAP-MDECPP
+- CLM-PORTMAP-NOTICE
+claim_specs:
+  CLM-PORTMAP-MAP: 9d86741624c9b32ac85d6cac8e3abb566983cc17b5473c2196bb47fe40e8d08b
+  CLM-PORTMAP-MDECPP: 054980a83ac65172dc016cc58aafeefc3caeb506fb0108512c68b23d67d5cfc8
+  CLM-PORTMAP-NOTICE: 8e04d20af577d7aecc138ea6c7919a14199ceab827dc46f04bb2e4a85dc96ffb
+context_inputs:
+  CTX-OS: 8b2c2e6fecae3dab003c6c4041767b5a480d6772f9566fd8eb37a58c8bc25a77
+subject: 1c544d45d3e087948b0d6bdc5252b13fc6c939db7dd5224fadc7fcc3246cf122
+note: Read the committed tree 2d433a4cead78260eacd5c08d5777884532b04fa (manifest
+  in check-10.json); documents read as committed (lead decision of 2026-12-12);
+  27 baseline modules; section 2 whole, section 3 items and NOTICE equal to the
+  rendered texts; third-party exclusions verified at the pins; EVD-PORTMAP-LEAD-1
+  verified; copy scan 0 common lines, 0 identifiers; 71/71 mutants refused
