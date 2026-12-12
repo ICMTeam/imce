@@ -162,6 +162,17 @@ imce_architecture_expect(NAME imce.architecture.consumer_mutant.include_above
   COMMAND ${_driver} "-DBINARY=${_consumer_builds}/mutant-include_above"
           -DLAYER=foundation -DMUTANT=include_above
           -P "${CMAKE_CURRENT_SOURCE_DIR}/run_consumer.cmake")
+# The same include mutant, with the repository named to the judge as
+# "//<repository>", which is the same directory on Linux.
+imce_architecture_expect(
+  NAME imce.architecture.consumer_mutant.include_above_root_spelling
+  EXPECT fail
+  REGEX "run_consumer: building the foundation consumer uses [^\n]*/kernels \\(a path in its build commands\\), in [^\n]*/kernels of the kernels layer above it"
+  COMMAND ${_driver}
+          "-DBINARY=${_consumer_builds}/mutant-include_above_root_spelling"
+          -DLAYER=foundation -DMUTANT=include_above
+          "-DJUDGE_SOURCE=/${PROJECT_SOURCE_DIR}"
+          -P "${CMAKE_CURRENT_SOURCE_DIR}/run_consumer.cmake")
 foreach(_mutant IN ITEMS wp_include_above wl_libdir_above)
   imce_architecture_expect(NAME "imce.architecture.consumer_mutant.${_mutant}"
     EXPECT fail
