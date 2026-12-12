@@ -115,15 +115,14 @@ class [[nodiscard]] Status {
         diagnostics_(std::move(other.diagnostics_)),
         native_code_(std::exchange(other.native_code_, 0)) {}
   /**
-   * @brief Replaces this Status with the contents of `other`, which is left
-   *   OK as by the move constructor. When `other` is this Status, nothing
-   *   changes.
+   * @brief Move-assigns `other`, leaving it OK as the move constructor
+   *   does, unless `other` is this Status, in which case nothing changes.
    * @param[in,out] other The Status to move from.
    * @return `*this`.
    * @ingroup imce_foundation
    */
   Status& operator=(Status&& other) noexcept {
-    if (this != &other) {
+    if (this != std::addressof(other)) {
       code_ = std::exchange(other.code_, ErrorCode::kOk);
       diagnostics_ = std::move(other.diagnostics_);
       native_code_ = std::exchange(other.native_code_, 0);

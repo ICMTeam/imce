@@ -32,14 +32,15 @@ statement: 'foundation.core provides ErrorCode, Status, Result<T> with its const
   of a success and of a failure, copy and assignment, that moving a failed Result
   (by construction and by assignment) leaves source and destination failed with the
   same Status and the source still reporting its message when read, that self-move
-  assignment changes nothing, a local returned by name being moved, Result<Status>,
-  that the constraint rejects a type with a throwing move, references, void, const
-  and volatile types (a const type with a non-throwing const assignment included),
-  std::nullopt_t and std::in_place_t, that Result<std::string> is not copyable, that
-  construction, assignment, Failure() and each accessor overload are noexcept, and
-  that each accessor on a failed Result dies by SIGABRT with exactly one assertion
-  report, reporting the Status message or, without one, the code name, as do constructing
-  a failed Result, or calling Failure(), with an OK Status. imce.foundation.core.assert
+  assignment changes nothing, that move assignment compiles and works when the value
+  type''s namespace deletes unary & for its Result, a local returned by name being
+  moved, Result<Status>, that the constraint rejects a type with a throwing move,
+  references, void, const and volatile types (a const type with a non-throwing const
+  assignment included), std::nullopt_t and std::in_place_t, that Result<std::string>
+  is not copyable, that construction, assignment, Failure() and each accessor overload
+  are noexcept, and that each accessor on a failed Result dies by SIGABRT with exactly
+  one assertion report, reporting the Status message or, without one, the code name,
+  as do constructing a failed Result, or calling Failure(), with an OK Status. imce.foundation.core.assert
   checks the report format, that a passing assertion evaluates its condition once
   and its message not at all (counted separately), and that the debug assertions abort
   without NDEBUG and are not evaluated with it (the debug preset tests the first case,
@@ -49,8 +50,4 @@ statement: 'foundation.core provides ErrorCode, Status, Result<T> with its const
 status: proposed
 inputs:
 - foundation/core
-evidence:
-- EVD-FCORE-DEBUG-GCC-5
-- EVD-FCORE-DEBUG-CLANG-5
-- EVD-FCORE-RELEASE-GCC-5
-- EVD-FCORE-RELEASE-CLANG-5
+evidence: []

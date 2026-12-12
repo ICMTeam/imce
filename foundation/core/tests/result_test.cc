@@ -16,6 +16,18 @@
 
 #include "imce/foundation/core/status.h"
 
+// A value type whose namespace deletes unary operator& for its Result:
+// argument-dependent lookup finds it for any `&result`, so Result must not
+// take its own address with the built-in operator.
+namespace adl_probe {
+struct Payload {
+  int value = 0;
+};
+// The deleted overload is what the test is about.
+// NOLINTNEXTLINE(google-runtime-operator)
+void operator&(imce::Result<Payload>& result) = delete;
+}  // namespace adl_probe
+
 namespace {
 
 using imce::ErrorCode;
@@ -313,6 +325,18 @@ TEST(Result, MovingAFailureKeepsTheSourceFailed) {
   }
   EXPECT_EXIT(static_cast<void>(moved_from.value()),
               testing::KilledBySignal(SIGABRT), MissingValue("lost"));
+}
+
+TEST(Result, MoveAssignmentIgnoresAnOverloadedAddressOf) {
+  using Probe = Result<adl_probe::Payload>;
+  Probe target(adl_probe::Payload{1});
+  Probe source(adl_probe::Payload{2});
+  target = std::move(source);
+  ASSERT_TRUE(target.ok());
+  EXPECT_EQ(target->value, 2);
+  Probe failure{Status(ErrorCode::kIo)};
+  target = std::move(failure);
+  EXPECT_EQ(target.status().code(), ErrorCode::kIo);
 }
 
 TEST(Result, SelfMoveAssignmentChangesNothing) {

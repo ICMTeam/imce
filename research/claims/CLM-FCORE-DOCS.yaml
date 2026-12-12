@@ -29,8 +29,4 @@ statement: 'Every public declaration in foundation/core/include, including class
 status: proposed
 inputs:
 - foundation/core
-evidence:
-- EVD-FCORE-DEBUG-GCC-5
-- EVD-FCORE-DEBUG-CLANG-5
-- EVD-FCORE-RELEASE-GCC-5
-- EVD-FCORE-RELEASE-CLANG-5
+evidence: []

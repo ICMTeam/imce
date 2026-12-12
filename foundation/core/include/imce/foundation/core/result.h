@@ -165,7 +165,7 @@ class [[nodiscard]] Result {
    * @ingroup imce_foundation
    */
   Result& operator=(Result&& other) noexcept {
-    if (this != &other) {
+    if (this != std::addressof(other)) {
       value_ = std::move(other.value_);
       status_ = other.status_;
     }
