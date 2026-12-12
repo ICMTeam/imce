@@ -2,7 +2,7 @@ kind: Claim
 id: CLM-EXEC-INTERFACE
 context: CTX-EXEC-MODEL
 acceptance: A3
-status: proposed
+status: verified
 inputs:
 - research/interfaces/execution.json
 - foundation/prototypes/adr0012
@@ -37,12 +37,13 @@ statement: 'research/interfaces/execution.json names the memory spaces (host, de
 evidence:
 - EVD-EXEC-CPU-GCC-6
 - EVD-EXEC-CPU-CLANG-6
+- EVD-EXEC-REVIEW-15
 input_hashes:
-  claim: 7ec60ae7bfb790e3faa31137fcc5df121837bb10ea8dd04e862989626254e8e1
-  docs/OS.md: f941a711def1f831f56ca436a9aa9bd5f65797b91c1db20d6c03a7df98a8b776
+  claim: 59dacd8f4df2dc2768cd6d327609ebc350a7e58921e3b2285b94b7d29cdd83a5
+  docs/OS.md: 98c7764cc886e2afa24f6e0b0d41c05011e76ce1713fda2a5a189ce43095ccf3
   docs/decisions/0012-hybrid-execution.md: 88da5c97e5163e46d8c78abc18e8d5e9a150bc4cf64147e3041d305fc3dc92cf
   foundation: ec7f504180374318c232650d0c26a316e002525741e317058733de6f88884e83
   foundation/prototypes/adr0012: b603a8a88a80c1b157b24f22317f45ce03230c826270f035ad9248277da14301
   research/interfaces/execution.json: a49c9b415cc51476af6108ecf92519c640cbcc9723d27ba6af56c5084d6d10c2
-sealed_at: '2026-12-12T04:43:45+00:00'
-sealed_commit: 29582a989c7ac17160f970f2a2cb7cdecff9bf44
+sealed_at: '2026-12-12T06:31:17+00:00'
+sealed_commit: 80f654db02b5ddf08ec22d6c42bf435477003150
