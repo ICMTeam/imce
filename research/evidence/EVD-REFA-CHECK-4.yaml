@@ -1,0 +1,26 @@
+kind: Evidence
+id: EVD-REFA-CHECK-4
+type: test
+by: claude
+verdict: pass
+commit: 7eb44ac7c1fe6bd8a26bca7d43ef38748a6d701f
+command: python3 -I -B benchmarks/references/A/reference_a.py --interface research/interfaces/ref-A.json
+  > research/evidence/files/CTX-REF-A/reference-check-4.json
+recorded_at: '2026-12-12T06:44:09+00:00'
+sources:
+- path: research/evidence/files/CTX-REF-A/reference-check-4.json
+  sha256: e411eadb8461ecda6efff4a82dfac06f769dfc03ec56479e2e9725d0ecf07ba1
+tested_inputs:
+  benchmarks/references/A: 9cb8e7fdb14043baba77fbf316500013de800f4ec8526ceda0de15b57ab19076
+  research/interfaces/ref-A.json: ed1b6fdbceb894d52d730f0781d196444b2b023312bb8dd4f6ea1be700907cd3
+supports:
+- CLM-REFA-EXACT
+- CLM-REFA-EFFECTIVITY
+- CLM-REFA-FROZEN
+claim_specs:
+  CLM-REFA-EXACT: cc33aeea43e4d70e7b40406930eeea524cd9fcc59f903d9f7e688849da6ed89f
+  CLM-REFA-EFFECTIVITY: aeabe5ac89e1eea38795951332116db1a6afa55660e2efdc0aca9fef89d25bc2
+  CLM-REFA-FROZEN: 64762302323e7449e4508978c93530f3a16e3468add8010cff9468f147c33360
+context_inputs:
+  CTX-OS: 0b43e20ff8b04639eac10cd707f4299fa906f9807e88ff9119dc87c60f3bbbf3
+subject: 4ecbec941e4d9a9852f80e9bc21cd7f6b1cb83312452b6df69d3422bb28d7868

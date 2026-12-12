@@ -13,4 +13,5 @@ statement: The same script, with the document's 12 values, two-decimal precision
   ε=1, N=100 (to three significant digits); the stored table and endpoint errors in expected.json
   equal these computations (relative 1e-9), and each of the 8 coincident frozen estimator
   cases (N=10 and 20) is present exactly once and agrees with the table.
-evidence: []
+evidence:
+- EVD-REFA-CHECK-4

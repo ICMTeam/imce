@@ -31,4 +31,7 @@ statement: benchmarks/references/A/cases.json freezes the methods FE (order 1), 
   other fields equal, JSON types included, to the facts of the frozen files (file digests,
   ε, methods, ladder, observation counts, counterexample with its resolving case id, request
   ids per split, estimator counts and regimes, distinguishing pair).
-evidence: []
+evidence:
+- EVD-REFA-CHECK-4
+- EVD-REFA-MUTATION-3
+- EVD-REFA-DIGEST-4
