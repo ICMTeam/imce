@@ -216,7 +216,7 @@ def verify_mdecpp_facts(refs, pins, licences, docs, lead, failures):
     if grep_files(mde, pin, "SPDX-License-Identifier"):
         failures.append("A2: an MdeCpp file carries an SPDX identifier")
     readme = git(mde, "show", f"{pin}:README.md")
-    team_part = readme.split("\n## Team\n", 1)[1].split("\n## ", 1)[0] if "\n## Team\n" in readme else ""
+    team_part = readme.split("## Team", 1)[1].split("\n## ", 1)[0] if "## Team" in readme else ""
     if "Yi CAI" not in team_part or "Liang PAN" not in team_part:
         failures.append("A2: README team")
     decision = section(docs["docs/decisions/0001-founding-decisions.md"], "Decision")
