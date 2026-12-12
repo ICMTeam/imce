@@ -5,13 +5,15 @@
 #         -DBINARY=<build dir> -DLAYER=<layer> -DLAYERS=<a,b,c,d>
 #         -DCXX=<compiler> -DGENERATOR=<generator> -DMAKE=<make program>
 #         -DBUILD_TYPE=<type> -DPYTHON=<python3> [-DMUTANT=<name>]
-#         -P run_consumer.cmake
+#         [-DJUDGE_SOURCE=<repository spelled otherwise>] -P run_consumer.cmake
 #
 # LAYERS is the layer order, lowest first. The consumer project links only
 # IMCE::<LAYER> (MUTANT selects a deliberately wrong consumer, see
 # consumer/CMakeLists.txt). This script configures it with the Ninja
 # generator, builds only its executable and has judge_consumer.py judge the
-# result (see there); it fails when any step fails.
+# result (see there); it fails when any step fails. JUDGE_SOURCE, by default
+# SOURCE, is the spelling of the repository given to the judge (a control
+# passes it with a leading "//").
 
 cmake_minimum_required(VERSION 3.25)
 
@@ -40,6 +42,10 @@ function(_run what)
   endif()
 endfunction()
 
+if(NOT JUDGE_SOURCE)
+  set(JUDGE_SOURCE "${SOURCE}")
+endif()
+
 set(_above "")
 if(MUTANT)
   math(EXPR _next "${_rank} + 1")
@@ -62,5 +68,5 @@ _run("building the ${LAYER} consumer" "${CMAKE_COMMAND}" --build "${BINARY}"
 
 _run("judging the ${LAYER} consumer" "${PYTHON}" -I
      "${CMAKE_CURRENT_LIST_DIR}/judge_consumer.py" --binary "${BINARY}"
-     --source "${SOURCE}" --layer "${LAYER}" --layers "${LAYERS_ARG}"
+     --source "${JUDGE_SOURCE}" --layer "${LAYER}" --layers "${LAYERS_ARG}"
      --ninja "${MAKE}")
