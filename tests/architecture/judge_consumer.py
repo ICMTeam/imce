@@ -11,7 +11,8 @@ sources (those with a compile group); from Ninja it takes the transitive
 inputs of the consumer (ninja -t inputs -E), the object files of each layer
 archive (the explicit inputs of its edge, ninja -t query) and the commands
 that build the consumer (ninja -t commands), split into arguments by shell
-rules. It requires:
+quoting rules with the shell operators ( ) ; < > | & split off. It
+requires:
 
   * imce_layer_consumer is an executable whose artifact exists and exits 0
     when run (it exits 0 only when the layer's index is the expected one);
@@ -28,7 +29,12 @@ rules. It requires:
     argument is the argument itself and every part reached by splitting at
     "," and "=" and removing an option prefix such as -I, -L, -isystem or
     -o, repeatedly (so -Wp,-I<dir> and -Wl,-L<dir> are decoded), each
-    resolved against the build directory.
+    resolved against the build directory (prefixes: PREFIXES, including "@"
+    of a response file and -T of a linker script).
+
+The scan of command arguments is a check of their text only: it does not
+expand variables or read response files, scripts or other files, and an
+option form that is not in PREFIXES is not decoded.
 
 Prints one line per layer and, on success, "consumer of <layer>: links only
 IMCE::<layer> and passed". Exit status 0 on success, 1 on a violation.
@@ -45,7 +51,7 @@ import sys
 PREFIXES = (
     "-isystem", "-iquote", "-idirafter", "-include", "-imacros", "-iprefix",
     "-iwithprefixbefore", "-iwithprefix", "-isysroot", "--sysroot", "-MF",
-    "-MT", "-MQ", "-I", "-L", "-B", "-F", "-o", "-l:",
+    "-MT", "-MQ", "-I", "-L", "-B", "-F", "-T", "-o", "-l:", "@",
 )
 
 
@@ -84,30 +90,36 @@ def load_codemodel(binary):
 
 
 def absolute(base, path):
-    return os.path.normpath(os.path.join(base, path))
+    """The normal absolute form; a leading "//" is "/" on Linux."""
+    path = os.path.normpath(os.path.join(base, path))
+    if path.startswith("//"):
+        path = "/" + path.lstrip("/")
+    return path
 
 
 def ninja(tool_args, binary, program):
     result = subprocess.run([program, "-C", binary, "-t"] + tool_args,
-                            capture_output=True, text=True, check=False)
+                            capture_output=True, check=False)
     if result.returncode != 0 or not result.stdout:
         raise Violation(f"ninja -t {' '.join(tool_args)} failed: "
-                        f"{result.stderr.strip()}")
-    return result.stdout
+                        f"{result.stderr.decode(errors='replace').strip()}")
+    return result.stdout.decode("utf-8", errors="surrogateescape")
 
 
 def archive_objects(text, build_root):
     """The explicit inputs of the edge printed by ninja -t query."""
     objects = []
     in_input = False
-    for line in text.splitlines():
+    for line in text.split("\n"):
         if line.startswith("  input: "):
             in_input = True
         elif line.startswith("  ") and not line.startswith("    "):
             in_input = False
         elif in_input and line.startswith("    "):
             item = line[4:]
-            if item.startswith("|"):
+            # Ninja prints implicit inputs after "| " and order-only ones
+            # after "|| "; a name may itself begin with "|".
+            if item.startswith("| ") or item.startswith("|| "):
                 in_input = False
             else:
                 objects.append(absolute(build_root, item))
@@ -159,8 +171,10 @@ def judge(args):
         args.ninja).split("\0") if line]
     paths = set()
     for command in ninja(["commands", "imce_layer_consumer"], binary,
-                         args.ninja).splitlines():
-        for argument in shlex.split(command):
+                         args.ninja).split("\n"):
+        lexer = shlex.shlex(command, posix=True, punctuation_chars=True)
+        lexer.whitespace_split = True
+        for argument in lexer:
             for part in decoded(argument):
                 paths.add(absolute(build_root, part))
 
@@ -169,9 +183,11 @@ def judge(args):
         if target is None or target["type"] != "STATIC_LIBRARY":
             raise Violation(f"imce_{layer} is not a static library target")
         archive = target["artifact"]
+        node = os.path.relpath(archive, build_root)
+        if node.startswith("../"):
+            node = archive
         objects = archive_objects(
-            ninja(["query", os.path.relpath(archive, build_root)], binary,
-                  args.ninja), build_root)
+            ninja(["query", node], binary, args.ninja), build_root)
         if not objects or not target["sources"]:
             raise Violation(f"imce_{layer} has no object file or compiled "
                             "source")
