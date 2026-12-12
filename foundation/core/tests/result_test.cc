@@ -291,6 +291,43 @@ TEST(ResultDeathTest, MemberAccessOfAFailureAborts) {
               testing::KilledBySignal(SIGABRT), MissingValue("no device"));
 }
 
+// Moving a failed Result copies its Status: the source stays failed with
+// the same diagnostics, and reading it still reports them.
+TEST(Result, MovingAFailureKeepsTheSourceFailed) {
+  Result<int> source{Status(ErrorCode::kIo, "lost", "disk", 4)};
+  // Read through a reference: the moved-from state of a failure is
+  // specified (result.h).
+  const Result<int>& moved_from = source;
+  const Result<int> constructed(std::move(source));
+  Result<int> assigned(0);
+  // A second move from the same failure is part of the test.
+  // NOLINTNEXTLINE(bugprone-use-after-move,clang-analyzer-cplusplus.Move)
+  assigned = std::move(source);
+  const Result<int>* const results[] = {&moved_from, &constructed, &assigned};
+  for (const Result<int>* result : results) {
+    EXPECT_FALSE(result->ok());
+    EXPECT_EQ(result->status().code(), ErrorCode::kIo);
+    EXPECT_EQ(result->status().message(), "lost");
+    EXPECT_EQ(result->status().provider(), "disk");
+    EXPECT_EQ(result->status().native_code(), 4);
+  }
+  EXPECT_EXIT(static_cast<void>(moved_from.value()),
+              testing::KilledBySignal(SIGABRT), MissingValue("lost"));
+}
+
+TEST(Result, SelfMoveAssignmentChangesNothing) {
+  Result<std::string> failure{Status(ErrorCode::kShape, "rank")};
+  Result<std::string>& failure_alias = failure;
+  failure = std::move(failure_alias);
+  ASSERT_FALSE(failure.ok());
+  EXPECT_EQ(failure.status().message(), "rank");
+  Result<std::string> success(std::string("kept"));
+  Result<std::string>& success_alias = success;
+  success = std::move(success_alias);
+  ASSERT_TRUE(success.ok());
+  EXPECT_EQ(*success, "kept");
+}
+
 TEST(ResultDeathTest, FailureWithoutMessageReportsTheCodeName) {
   const Result<int> failure{Status(ErrorCode::kEndOfFile)};
   EXPECT_EXIT(static_cast<void>(failure.value()),

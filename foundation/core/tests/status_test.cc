@@ -175,6 +175,16 @@ TEST(Status, MoveAssignmentLeavesTheSourceOk) {
   EXPECT_TRUE(source.provider().empty());
 }
 
+TEST(Status, SelfMoveAssignmentChangesNothing) {
+  Status status(ErrorCode::kEncoding, "bad byte", "utf8", 9);
+  Status& alias = status;
+  status = std::move(alias);
+  EXPECT_EQ(status.code(), ErrorCode::kEncoding);
+  EXPECT_EQ(status.native_code(), 9);
+  EXPECT_EQ(status.message(), "bad byte");
+  EXPECT_EQ(status.provider(), "utf8");
+}
+
 // The complete report of imce::AssertionFailure, one line on standard
 // error: `expression` and `message` are regular expressions, `file` the
 // name of the source file (a regular expression, matched at the end of the

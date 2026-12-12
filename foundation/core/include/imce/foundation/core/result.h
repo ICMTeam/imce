@@ -144,16 +144,33 @@ class [[nodiscard]] Result {
              std::is_nothrow_copy_assignable_v<T>)
   = default;
   /**
-   * @brief Moves the value or the failure out of `other`.
+   * @brief Moves the value out of `other`, or copies its failure.
+   *
+   * A failed `other` stays failed with the same Status (a Status copy
+   * shares its diagnostics and does not throw). A successful `other` stays
+   * successful and holds a moved-from value.
+   * @param[in,out] other The Result to move from.
    * @ingroup imce_foundation
    */
-  Result(Result&&) noexcept = default;
+  Result(Result&& other) noexcept
+      : value_(std::move(other.value_)),
+        // The Status is copied on purpose: a moved-from failure stays failed.
+        // NOLINTNEXTLINE(performance-move-constructor-init)
+        status_(other.status_) {}
   /**
-   * @brief Replaces this Result with the contents of `other`, moved.
+   * @brief Replaces this Result with the contents of `other`, as the move
+   *   constructor takes them; assigning a Result to itself changes nothing.
+   * @param[in,out] other The Result to move from.
    * @return `*this`.
    * @ingroup imce_foundation
    */
-  Result& operator=(Result&&) noexcept = default;
+  Result& operator=(Result&& other) noexcept {
+    if (this != &other) {
+      value_ = std::move(other.value_);
+      status_ = other.status_;
+    }
+    return *this;
+  }
   /**
    * @brief Destroys the value, if any.
    * @ingroup imce_foundation

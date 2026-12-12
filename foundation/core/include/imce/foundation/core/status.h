@@ -69,8 +69,8 @@ enum class ErrorCode : std::uint32_t {
  * people, the name of the provider that failed (for example a vendor
  * library) and that provider's own error number. An OK Status carries none
  * of these. Status is a value type: it changes after construction only by
- * assignment or by being moved from (which leaves it OK), and copies are
- * independent.
+ * assignment or by being moved from (which leaves it OK; moving a Status
+ * onto itself changes nothing), and copies are independent.
  *
  * The message and the provider name are kept in one immutable block that
  * copies share, so copying, moving and assigning a Status do not allocate
@@ -116,7 +116,8 @@ class [[nodiscard]] Status {
         native_code_(std::exchange(other.native_code_, 0)) {}
   /**
    * @brief Replaces this Status with the contents of `other`, which is left
-   *   OK as by the move constructor.
+   *   OK as by the move constructor. When `other` is this Status, nothing
+   *   changes.
    * @param[in,out] other The Status to move from.
    * @return `*this`.
    * @ingroup imce_foundation
