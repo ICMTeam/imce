@@ -5,37 +5,49 @@ acceptance: A2
 statement: 'MdeCpp''s Apache-2.0 status is recorded with its evidence. EVD-PORTMAP-LEAD-1
   is a passing decision by the lead, supporting this claim, whose bytes as committed
   have the SHA-256 fixed in the check and whose only source entry pairs the source
-  path with the digest of the file as recorded (also fixed in the check); the file states the date 2026-12-12, the lead as owner of the MdeCpp
-  repository (`escapetiger`), the verbatim statement "MdeCpp所有权利都是我自己的。",
-  the pinned commit, that it covers the 195 files with the MdeCpp team and Xiamen
-  University lines, and that third-party material is not covered. The status line
-  and evidence items 1-5 of section 3 of docs/port-map.md are, byte for byte, the
-  text the check renders after checking these facts against the MdeCpp Git objects
-  at the docs/references.lock pin, ADR 0001 and that record: LICENSE is the Apache
-  License 2.0 with the stated SHA-256, the asc-cpp licence text with CRLF line endings;
-  182 and 13 files carry the stated copyright lines, each followed by the stated reservation
-  line; no file carries an SPDX identifier; the README team section names Yi CAI and
-  Liang PAN; the Decision section of ADR 0001 contains the sentence that all MdeCpp
-  authors have agreed to Apache-2.0; the named files carry the MFEM, Lawrence Livermore
-  BSD-3, CMake BSD 3-Clause, Stack Overflow, Lebedev-table and Stack Exchange attributions
-  item 5 states, and the comment of each generator class in random/generator.h carries
-  its own credit (SplitMix64: Vigna, public domain; both Xoroshiro: Blackman and Vigna,
-  public domain; PCG32: O''Neill, Apache-2.0); lebedev_rule.h iterates over the tables
-  of lebedev_tables.h; sobol.txt holds only direction-number assignments and sobol.bin
-  exactly those values; and every path item 5 excludes exists. The origins of random/sobol.h
-  and of generic/device, which item 5 marks as found by review, are reviewed, not checked;
-  item 5 lists the third-party material found, not a proof that there is no other.
-  In the IMCE commit the check read, no MdeCpp line was found: no file outside research/
-  contains a line equal, after collapsing white space, to a line of 40 or more characters
-  of MdeCpp''s code and build files other than those starting with `//`, `/*`, `* `
-  or `*/`, or equal to `*`, in C, C++ and CUDA files and those starting with `#` in
-  the others (so `#` lines of CMake and make files, generated text included, are not
-  compared); and no file outside research/ and Markdown contains an MDECPP_ or mdecpp::
-  identifier. The scan can miss shorter, filtered or adapted copies.'
-status: proposed
+  path with the digest of the file as recorded (also fixed in the check); the file
+  states the date 2026-12-12, the lead as owner of the MdeCpp repository (`escapetiger`),
+  the verbatim statement "MdeCpp所有权利都是我自己的。", the pinned commit, that it covers
+  the 195 files with the MdeCpp team and Xiamen University lines, and that third-party
+  material is not covered. The status line and evidence items 1-5 of section 3 of
+  docs/port-map.md are, byte for byte, the text the check renders after checking
+  these facts against the MdeCpp Git objects at the docs/references.lock pin, ADR
+  0001 and that record: LICENSE is the Apache License 2.0 with the stated SHA-256,
+  the asc-cpp licence text with CRLF line endings; 182 and 13 files carry the stated
+  copyright lines, each followed by the stated reservation line; no file carries
+  an SPDX identifier; the README team section names Yi CAI and Liang PAN; the Decision
+  section of ADR 0001 contains the sentence that all MdeCpp authors have agreed
+  to Apache-2.0; the named files carry the MFEM, Lawrence Livermore BSD-3, CMake
+  BSD 3-Clause, Stack Overflow, Lebedev-table and Stack Exchange attributions item
+  5 states, and the comment of each generator class in random/generator.h carries
+  its own credit (SplitMix64: Vigna, public domain; both Xoroshiro: Blackman and
+  Vigna, public domain; PCG32: O''Neill, Apache-2.0); lebedev_rule.h iterates over
+  the tables of lebedev_tables.h; sobol.txt holds only direction-number assignments
+  and sobol.bin exactly those values; and every path item 5 excludes exists. The
+  origins of random/sobol.h and of generic/device, which item 5 marks as found by
+  review, are reviewed, not checked; item 5 lists the third-party material found,
+  not a proof that there is no other. In the IMCE commit the check read, no MdeCpp
+  line was found: no file outside research/ contains a line equal, after collapsing
+  white space, to a line of 40 or more characters of MdeCpp''s code and build files
+  other than those starting with `//`, `/*`, `* ` or `*/`, or equal to `*`, in C,
+  C++ and CUDA files and those starting with `#` in the others (so `#` lines of
+  CMake and make files, generated text included, are not compared); and no file
+  outside research/ and Markdown contains an MDECPP_ or mdecpp:: identifier. The
+  scan can miss shorter, filtered or adapted copies.'
+status: verified
 inputs:
 - docs/port-map.md
 - docs/references.lock
 - docs/decisions/0001-founding-decisions.md
 evidence:
 - EVD-PORTMAP-CHECK-10
+- EVD-PORTMAP-REVIEW-10
+input_hashes:
+  claim: b3c0dba90cbc97bdcd95ec2784fc9cd468ea744c1f52bd2fc22b13bda6a00dde
+  NOTICE: 74873677b03b7d1e6bc38d6b2f272aaf5f9e7e47f96adbdada268421a6796dff
+  docs/architecture/modules.csv: e3d3c0cf13e8fb332005aee01c48607ea3f69a9441dcd6bb7ee5602eba2b3f90
+  docs/decisions/0001-founding-decisions.md: d9fb589a25e50c23b4e278be0c8314c38a20e74ed3f8b7dfe06124aa410ac2c7
+  docs/port-map.md: d0309108d14af5dffdc65e1d2867f85135ed428168a1dfbbc2959c528b5c3feb
+  docs/references.lock: 56b7c79a42cb1d9420a6e3175a2416ac64585058294d60e94834d0febd2a1ae7
+sealed_at: '2026-12-12T14:26:00+00:00'
+sealed_commit: 1863ef77f716cf87c6275341fa11535176929ed7
