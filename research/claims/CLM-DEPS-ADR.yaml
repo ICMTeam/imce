@@ -18,6 +18,6 @@ inputs:
 - docs/dependencies.json
 - cmake/dependencies
 evidence:
-- EVD-DEPS-GCC-1
-- EVD-DEPS-CLANG-1
-- EVD-DEPS-CUDA-1
+- EVD-DEPS-GCC-2
+- EVD-DEPS-CLANG-2
+- EVD-DEPS-CUDA-2

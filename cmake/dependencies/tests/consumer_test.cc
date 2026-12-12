@@ -3,8 +3,9 @@
 // nlohmann_json build and link, they are the versions pinned in
 // docs/dependencies.json, and they provide what their consumers rely on.
 // CMake passes the pins (IMCE_PINNED_*), the version GoogleTest's fetched
-// source declares (IMCE_SOURCE_GOOGLETEST) and whether nvcc compiles this
-// file (IMCE_EXPECT_NVCC).
+// source declares (IMCE_SOURCE_GOOGLETEST), whether nvcc compiles this
+// file (IMCE_EXPECT_NVCC) and the configured C++ compiler's family and major
+// version (IMCE_EXPECT_CXX_ID, IMCE_EXPECT_CXX_MAJOR).
 
 #include <gtest/gtest.h>
 
@@ -36,6 +37,21 @@ TEST(Build, CompiledByTheExpectedCompiler) {
   constexpr int kNvcc = 0;
 #endif
   EXPECT_EQ(kNvcc, IMCE_EXPECT_NVCC);
+}
+
+TEST(Build, CompiledByTheConfiguredCompilerFamilyAndMajorVersion) {
+#ifdef __clang__
+  constexpr std::string_view kFamily{"Clang"};
+  constexpr int kMajor = __clang_major__;
+#elif defined(__GNUC__)
+  constexpr std::string_view kFamily{"GNU"};
+  constexpr int kMajor = __GNUC__;
+#else
+  constexpr std::string_view kFamily{"other"};
+  constexpr int kMajor = 0;
+#endif
+  EXPECT_EQ(kFamily, std::string_view{IMCE_EXPECT_CXX_ID});
+  EXPECT_EQ(kMajor, IMCE_EXPECT_CXX_MAJOR);
 }
 
 // Typed tests: later array tests are typed over CPU and GPU memory.
