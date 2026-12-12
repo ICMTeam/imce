@@ -1,0 +1,24 @@
+kind: Evidence
+id: EVD-DEPS-REVIEW-3
+type: review
+by: codex
+verdict: pass
+commit: 105e42a900bf3feea6fb30ace7c52fc778898970
+command: 'imce-os review CTX-DEPS: re-verification review at 105e42a on ctx/ctx-f-core-2'
+recorded_at: '2026-12-12T06:49:03+00:00'
+sources:
+- path: research/evidence/files/CTX-DEPS/review-105e42a.md
+  sha256: 4d9d346785104a0fa6bc956fc8139ee012a2c496df1c94382ebc6f42f569cd82
+tested_inputs:
+  cmake/dependencies: 25d75bc1f349a302b040bd8c1112f7c780b817f04633f3b9537aece8e0b0eb56
+  docs/dependencies.json: 4b7086450d6af323a8b47b8ba24c5742c35ce2bd62e846a117dc4dfb3c9e7d7c
+  docs/decisions/0003-third-party-libraries.md: 9ef8ea23d497aa98a376180a59ba5f6b832020a22e514ab8117ab04a3dfa02c8
+supports:
+- CLM-DEPS-ADR
+- CLM-DEPS-FETCH
+claim_specs:
+  CLM-DEPS-ADR: 2ecae9e05a7cefcd207163294087cfbe8978320ad116601d026b0cd5a35bd9af
+  CLM-DEPS-FETCH: 5d4aeb8666b0b60b6b91d2eac2cda4cf1738bb352031fe1dae1ab7fcdf2a0346
+context_inputs:
+  CTX-EXEC-MODEL: c55079fa6f6b94dc56ab9410b1fe390b0c2e1c121eac18ef2d4dbf56dcb886cf
+subject: 308275e43a6e75b3ef1e50b5196bb154ac49ea694209a1adcccd302d1806d853

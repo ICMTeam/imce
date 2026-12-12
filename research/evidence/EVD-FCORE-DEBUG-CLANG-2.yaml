@@ -1,0 +1,27 @@
+kind: Evidence
+id: EVD-FCORE-DEBUG-CLANG-2
+type: test
+by: claude
+verdict: pass
+commit: 5cdb8ace645f9de6c54b5f2db97f2a7c25b7a5f6
+command: rm -rf build/cpu-debug && export CXX=clang++-21 && cmake --preset cpu-debug
+  -DIMCE_REQUIRE_DOXYGEN=ON && cmake --build --preset cpu-debug && ctest --preset
+  cpu-debug && ctest --preset cpu-debug -R '^imce[.]foundation[.]core[.]' -V
+recorded_at: '2026-12-12T08:51:49+00:00'
+sources:
+- path: research/evidence/files/CTX-F-CORE/debug-clang-21-2.log
+  sha256: 92ea9939c6ba31b83f66dcf1f252d7456a24444093bec1036eec5e9135da3866
+tested_inputs:
+  foundation: 53fb18be49c759204d3e7665d59cfb2ffcab1bfa43fc98757386806afe465079
+  foundation/core: 93ec53bbdcda2382192eddbd70a6034e527bd06c29dcf01ba9dd5c7d7eb525fe
+supports:
+- CLM-FCORE-TESTS
+- CLM-FCORE-DOCS
+claim_specs:
+  CLM-FCORE-TESTS: 4846dabc7b8f8e0e94b62ae78f0b07e1dd2d2cdbf892bda13cda2fcb9fb05362
+  CLM-FCORE-DOCS: ee8ca1d76bfaf14213b01a0c0ee87d06e9019782ca30f413e1bee269fd656d12
+config: clang-21
+context_inputs:
+  CTX-BUILD: 64961d252d11c3dc34257150731220e94e976685232ec2fa2cd26d060a8ef83b
+  CTX-DEPS: 7098d1a16fd66f9098e851fd51de08312b9a30bbef7a1e201f8af51bf8550d71
+subject: 14428f08d366ecc8bd95c4f462d5ba3da0d320c3bcdaf57ff46c0bf2a6bf21ec
