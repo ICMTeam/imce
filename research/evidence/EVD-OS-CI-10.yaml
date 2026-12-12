@@ -1,0 +1,23 @@
+kind: Evidence
+id: EVD-OS-CI-10
+type: test
+by: ci
+verdict: pass
+commit: 38e9501f4b7c23236cdb6993d8e8c88927506cff
+command: GitHub Actions ci / research-state (workflow_dispatch; plain branch pushes)
+recorded_at: '2026-12-12T13:23:38+00:00'
+sources:
+- path: research/evidence/files/CTX-OS/ci-actions-10.json
+  sha256: c8c4821758b4bf45db7e3084bfd2a5043b7849caa4c8f2ea02747fc917748adc
+tested_inputs:
+  .github/workflows/ci.yml: 10b48cd936eecbb44e099cf810fb15adb75d102f162c1a61671262af070089a5
+supports:
+- CLM-OS-CI
+claim_specs:
+  CLM-OS-CI: faafb00ab5cc53ab785be5b1e9d03bb8840ae6fbc2c643167d2eac93fc7ca788
+context_inputs: {}
+subject: 30a159bf1ee49cb189c912be29a1509c581b99a96c394279e80386bb43c5b210
+note: Run 48979285152 (workflow_dispatch) at 38e9501 on ctx/repair-2026-12-12, success;
+  all steps passed. The branch push of 38e9501 started no run. Run 48915245778 (pull_request,
+  58b2584) belongs to an earlier pull request on a branch of the same name. Pull-request
+  and main runs follow at the pull request and the merge.

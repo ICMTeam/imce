@@ -10,6 +10,9 @@
    - only the node's `outputs.paths` changed, plus the outputs of earlier
      nodes it re-verified on its branch (each with new results and review);
    - the layer rules and engine invariants hold.
+   A check that reads Markdown structure is judged on the documents as
+   committed; CommonMark constructs they do not use are non-blocking
+   (`.claude/skills/imce-dev/SKILL.md`, "Document checks").
 3. Copy the line `SUBJECT: <digest>` from the brief's "Review subject"
    section into the report: it names exactly what you judged. End the
    report with exactly one line, `VERDICT: accept` or `VERDICT: return`.
