@@ -112,18 +112,18 @@ CTX-BUILD → CTX-DEPS → CTX-F-CORE → CTX-F-RUNTIME → CTX-F-ARRAY → CTX-
 
 | Time | Event | Node | Note |
 |---|---|---|---|
+| 2026-12-12T03:24:56+00:00 | evidence:pass |  | EVD-BUILD-NOTICE-36 test by claude |
+| 2026-12-12T03:24:47+00:00 | evidence:pass |  | EVD-BUILD-WERROR-CONTROL-96 test by claude |
+| 2026-12-12T03:24:34+00:00 | evidence:pass |  | EVD-BUILD-CMAKE325-96 test by claude |
+| 2026-12-12T03:21:34+00:00 | evidence:pass |  | EVD-BUILD-WERROR-CONTROL-95 test by claude |
+| 2026-12-12T03:21:21+00:00 | evidence:pass |  | EVD-BUILD-CMAKE325-95 test by claude |
+| 2026-12-12T03:18:18+00:00 | evidence:pass |  | EVD-BUILD-RELEASE-CLANG-95 test by claude |
+| 2026-12-12T03:15:14+00:00 | evidence:pass |  | EVD-BUILD-RELEASE-GCC-95 test by claude |
+| 2026-12-12T03:11:20+00:00 | evidence:pass |  | EVD-BUILD-A1-CLANG-95 test by claude |
+| 2026-12-12T03:08:22+00:00 | evidence:pass |  | EVD-BUILD-A1-GCC-95 test by claude |
+| 2026-12-12T03:04:15+00:00 | evidence:pass |  | EVD-BUILD-REVIEW-76 review by codex |
+| 2026-12-12T03:02:03+00:00 | evidence:fail |  | EVD-BUILD-REVIEW-75 review by codex |
+| 2026-12-12T02:57:43+00:00 | evidence:fail |  | EVD-BUILD-REVIEW-74 review by codex |
+| 2026-12-12T02:53:35+00:00 | evidence:pass |  | EVD-BUILD-CI-49 test by ci |
 | 2026-12-12T02:47:45+00:00 | evidence:pass |  | EVD-BUILD-NOTICE-35 test by claude |
 | 2026-12-12T02:47:36+00:00 | evidence:pass |  | EVD-BUILD-WERROR-CONTROL-94 test by claude |
-| 2026-12-12T02:47:23+00:00 | evidence:pass |  | EVD-BUILD-CMAKE325-94 test by claude |
-| 2026-12-12T02:44:17+00:00 | evidence:pass |  | EVD-BUILD-WERROR-CONTROL-93 test by claude |
-| 2026-12-12T02:44:04+00:00 | evidence:pass |  | EVD-BUILD-CMAKE325-93 test by claude |
-| 2026-12-12T02:41:01+00:00 | evidence:pass |  | EVD-BUILD-RELEASE-CLANG-93 test by claude |
-| 2026-12-12T02:37:57+00:00 | evidence:pass |  | EVD-BUILD-RELEASE-GCC-93 test by claude |
-| 2026-12-12T02:34:02+00:00 | evidence:pass |  | EVD-BUILD-A1-CLANG-93 test by claude |
-| 2026-12-12T02:30:59+00:00 | evidence:pass |  | EVD-BUILD-A1-GCC-93 test by claude |
-| 2026-12-12T02:19:15+00:00 | evidence:fail |  | EVD-BUILD-REVIEW-73 review by codex |
-| 2026-12-12T02:14:57+00:00 | evidence:pass |  | EVD-BUILD-NOTICE-34 test by claude |
-| 2026-12-12T02:14:49+00:00 | evidence:pass |  | EVD-BUILD-WERROR-CONTROL-92 test by claude |
-| 2026-12-12T02:14:35+00:00 | evidence:pass |  | EVD-BUILD-CMAKE325-92 test by claude |
-| 2026-12-12T02:11:33+00:00 | evidence:pass |  | EVD-BUILD-WERROR-CONTROL-91 test by claude |
-| 2026-12-12T02:11:19+00:00 | evidence:pass |  | EVD-BUILD-CMAKE325-91 test by claude |

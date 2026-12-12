@@ -1,0 +1,60 @@
+kind: Evidence
+id: EVD-BUILD-CI-49
+type: test
+by: ci
+verdict: pass
+commit: 95836051659118a3784fa629b800b4f275b563ae
+command: GitHub Actions build / cpu (push and pull_request, GCC 15 and Clang 21,
+  cpu-debug and cpu-release)
+recorded_at: '2026-12-12T02:53:34+00:00'
+sources:
+- path: research/evidence/files/CTX-BUILD/actions-49.json
+  sha256: 2d0daac1063abdc6885a25cc8389fd3e4bad705f633cd5d9ac30541769e39237
+tested_inputs:
+  .clang-format: ab3c954ad2b8ed54d5ad930a63b9a3e50f6981864c4c4c9e43a98e0379c2a605
+  .clang-tidy: 223c7047b8749bec69d3be924fd936903883c4971fd0b817f0c68896d5a97735
+  .claude/skills: 3b26f44a65227c2eed168be4407eb1937e190822a274d5f1a646a4f6d8e79c56
+  .editorconfig: 1aa67cac2da487093475d2d39b36fbbfed54916a165e41adf2b347f16ed804fc
+  .gitattributes: 6d6e339977041b0e1c8d0921bd4d41b2e2893286c959c57181504144fa98af68
+  .github: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  .gitignore: efd21ea5b6daa5ea4fc174dda3f1f3573d0a7927b44c982637b684663ffe6ad7
+  AGENTS.md: f4527fd87cff6965625b237daac46fdd19d030e0d7a3373c6fd0030f3ea30297
+  CHANGELOG.md: e18ea69461f19756a7484b053bd07ebb8d34870fc48a29cf41bb1caaee02bd1d
+  CLAUDE.md: 48070ce4dc18c6fc297a6b586ee11916d0668f848568f9f351590043d7ff9c19
+  CMakeLists.txt: 89d80d622febc1af217cc450245ee043eeac517e939070c4b09d6aed63665b4c
+  CMakePresets.json: 5f5fbd7754fd4adae62b943d260dff74a81bd1516a03583941b2a7a01b101e4e
+  LICENSE: c4e89deacd047bcb7174823a70cb2e2186b0738307aa89634b3a7d8e8a273c64
+  NOTICE: a72beddba3681f446431fd1277bb581130c2c1084441b78ec586ce33e230870b
+  README.md: 1dcbee28b886fbbafcdd64a64fb99d2fe7c4aaf9c742490b232f1e6cf6367ff5
+  cmake: 64dcc204ca6b2242722d1e6d3f0dfffee8a85c07844de273b8660d0b477c41b3
+  docs: ee7ecb54bdf8132775f4f0299273c905d711db48f28324a15584c3dabea47a87
+  docs/dependencies.json: 4b7086450d6af323a8b47b8ba24c5742c35ce2bd62e846a117dc4dfb3c9e7d7c
+  .claude/settings.json: 1fd8db7b3c8afe1ad1355a6d751ca2f97082a9045383dc39fcd365263d9d2d30
+  engine: b39adb0bb31a899e95e226ca56ac04c4c12cc909b626c620c616acb7fd976082
+  foundation: 56cfa54a177af2cbab8f50e1530131c2e636477cd96365f073ea854adcdbdcc0
+  kernels: 236df05e08ed72324bd6caf5ab77b21c8c5b857b061a6ca7aa181c1c797bc7ac
+  research: 6b742161e15a12078b10a01aa99d4158336c8d492f5028a19cf3ade197471893
+  solvers: 56e04709e559e2a7c2ba991bdb0425fdf3cc4c5f47304a8696b011360b111e26
+  tests: 29c006b07dd9db79cfdfeb246b72d09e1e0478281a0a9facd28fe095ae0e550f
+  tools: 6b974a9b7860d0fa5dcdd818ff81083393513f48dae3c52056822b3689a083eb
+  tests/os: 29c006b07dd9db79cfdfeb246b72d09e1e0478281a0a9facd28fe095ae0e550f
+  .github/workflows: c6af35752db7d0383dba573f1b7150e41dfa298faec6e8ae9eb34d6e948d8fba
+  .github/workflows/build.yml: 058a6e7f5b92167619e1967c1dbb4089a08e1fdfb39744b7aef69bb21c7c2cf6
+  research/interfaces/build.json: 4b16b1eb9cb4439410361b6c0e34d7e652d70108b47e6a360844f2c5d46b1225
+  cmake/asc: d3b052b418a2a326dcaa99376d19cffab2e2896f33e004ed131d9b1c4076d301
+  cmake/asc.sha256: 8bde9e94c3baf060af629ec60e8f6403c0d331edab46e4c0bc5bfe87dc5c3223
+  cmake/ImceCheckVendored.cmake: 7068ffcef40089f8bca5263a77e1b6a7a8ab07f9fc2af71b7a102c3a471254bd
+supports:
+- CLM-BUILD-CHECKS
+claim_specs:
+  CLM-BUILD-CHECKS: bc0d18df08ec56d477388e7904578fb66b2ae24b827885c0b29e278949ed941f
+config: cpu-matrix
+context_inputs:
+  CTX-OS: b8a7062fc1f08af953697b87e021e8e342e427a537462cada249dd870d096a62
+subject: cc7ffcad710f50a8b85df21ffbedbc5419d2f4d4d0c52f5384266f077e1c7495
+note: GitHub Actions build workflow runs 48921604752 (push to main, at the squash
+  merge 9583605 of pull request 12) and 48921408717 (pull_request, at its head b42e0a9),
+  both success in all four jobs; the two commits have the same tree (6946fde), which
+  is the tree recorded here. Names every top-level tracked entry (.claude as .claude/skills
+  and .claude/settings.json), .github/workflows, docs/dependencies.json, each declared
+  claim input and each path an earlier failure tested.
