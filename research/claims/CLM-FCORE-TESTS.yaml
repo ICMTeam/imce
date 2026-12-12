@@ -1,0 +1,29 @@
+kind: Claim
+id: CLM-FCORE-TESTS
+context: CTX-F-CORE
+acceptance: A1
+statement: 'foundation.core provides ErrorCode, Status, Result<T>, the named assertions
+  (imce::AssertionFailure and the IMCE_ASSERT and IMCE_DEBUG_ASSERT macros) and the
+  index types with checked integer cast, addition and multiplication. Its GoogleTest
+  tests pass in cpu-debug and cpu-release with g++-15 and with clang++-21. Expected
+  values come from the documented specification, not from the code. imce.foundation.core.status
+  checks the number and name of each of the 19 error codes and the name "unknown" for
+  values outside the enumeration, the OK forms of Status, a failure keeping every field,
+  each code other than kOk as a failure, each combination of message, provider and native
+  code in ToString, independent copies, and that an OK Status with a message, a provider
+  or a native code aborts with the assertion report. imce.foundation.core.result checks
+  value(), operator* and operator-> on success (const, non-const and rvalue forms,
+  move-only values included), failures, copy and assignment, Result<Status>, and that
+  each of these accessors on a failed Result aborts through the assertion path, reporting
+  the Status message or, without one, the code name, as do constructing a failed Result,
+  or calling Failure(), with an OK Status. imce.foundation.core.assert checks the report
+  format, that a passing assertion evaluates its condition once and its message not at
+  all, and that the debug assertions abort without NDEBUG and are not evaluated with it
+  (the debug preset tests the first case, the release preset the second). imce.foundation.core.types
+  checks the aliases and the checked operations at and beyond the limits of signed and
+  unsigned types. The tests are what these cases show; they are not a proof of the absence
+  of other defects.'
+status: proposed
+inputs:
+- foundation/core
+evidence: []

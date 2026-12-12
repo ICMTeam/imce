@@ -1,0 +1,22 @@
+kind: Claim
+id: CLM-FCORE-DOCS
+context: CTX-F-CORE
+acceptance: A2
+statement: 'Every public declaration in foundation/core/include, including class members,
+  enumerators and the macros as Doxygen sees them with NDEBUG defined, has a Doxygen
+  block ending with @ingroup imce_foundation that states what DOCUMENTATION_STANDARD
+  2.3 asks where it applies (failure behaviour, preconditions, ownership and lifetime
+  of returned references, thread safety, allocation). imce.foundation.core.docs runs
+  Doxygen 1.15.0 on these headers with WARN_IF_UNDOCUMENTED, WARN_IF_DOC_ERROR, WARN_IF_INCOMPLETE_DOC,
+  WARN_NO_PARAMDOC and WARN_AS_ERROR=FAIL_ON_WARNINGS and passes with an empty warning
+  log, and imce.foundation.core.docs_mutant shows that the same configuration fails
+  and reports "is not documented" for a fixture header with one undocumented function.
+  These tests are registered when Doxygen is found; the recorded runs configure with
+  IMCE_REQUIRE_DOXYGEN=ON, so they cannot be skipped there. CI does not install Doxygen,
+  so CI runs them only if its image provides it. The public headers also compile with
+  exceptions disabled (imce.foundation.core.no_exceptions) and pass the repository''s
+  clang-format, clang-tidy and SPDX checks in the same runs.'
+status: proposed
+inputs:
+- foundation/core
+evidence: []
