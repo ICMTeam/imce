@@ -1,0 +1,24 @@
+kind: Evidence
+id: EVD-PORTMAP-LEAD-1
+type: decision
+by: lead
+verdict: pass
+commit: c9943ad7910e5c043f5d83babd161db49680e2e2
+command: lead statement of 2026-12-12, quoted verbatim in the lead's instructions
+  to the CTX-PORTMAP lane
+recorded_at: '2026-12-12T13:39:34+00:00'
+sources:
+- path: research/evidence/files/CTX-PORTMAP/lead-decision-2026-12-12.md
+  sha256: 05e9f2fff84f6bcc1d96d25d5b22a5d16f502252cd0fd4623faf999bc34f33b7
+tested_inputs:
+  docs/references.lock: 56b7c79a42cb1d9420a6e3175a2416ac64585058294d60e94834d0febd2a1ae7
+supports:
+- CLM-PORTMAP-MDECPP
+claim_specs:
+  CLM-PORTMAP-MDECPP: 5c6f3b95523f6ee7609b2921e01e76f49ab439d314b69df7a7b8082d5a7f00d2
+context_inputs:
+  CTX-OS: 8b2c2e6fecae3dab003c6c4041767b5a480d6772f9566fd8eb37a58c8bc25a77
+subject: 9d184f05257e1df19bb9c0607b1c1c560ca1cb902cf8eb345a100d8f044eb943
+note: MdeCpp所有权利都是我自己的。 (All rights in MdeCpp are my own.) Covers the 195 'All rights
+  reserved' files at 29ceef4, the 13 Xiamen University files included; not MdeCpp's
+  third-party material
