@@ -5,14 +5,14 @@ acceptance: A1
 statement: 'ADR 0003 is Accepted. Its Decision table lists GoogleTest 1.18.0 (BSD-3-Clause,
   consumer: the C++ and CUDA tests of every layer) and nlohmann_json 3.12.0 (MIT,
   consumer: foundation.io), each with the alternatives compared, every one of which
-  its Options section discusses; it adopts no portable layer. The "engine" list of
-  docs/dependencies.json holds exactly these two entries with the same version, licence
-  and consumer, an https URL naming the version and a SHA-256. ctest imce.dependencies.manifest
+  its Options section discusses; it adopts no portable layer. The "engine" list
+  of docs/dependencies.json holds exactly these two entries with the same version,
+  licence and consumer, an https URL naming the version and a SHA-256. ctest imce.dependencies.manifest
   checks this agreement and passes; imce.dependencies.manifest_mutants shows that
   the check refuses each of the 13 altered copies listed in check_manifest.py and
   accepts the unaltered one. The check guards against drift between the two files;
   it does not judge the comparison itself.'
-status: proposed
+status: verified
 inputs:
 - docs/decisions/0003-third-party-libraries.md
 - docs/dependencies.json
@@ -21,3 +21,11 @@ evidence:
 - EVD-DEPS-GCC-2
 - EVD-DEPS-CLANG-3
 - EVD-DEPS-CUDA-2
+- EVD-DEPS-REVIEW-2
+input_hashes:
+  claim: 4d56838d162a1d9a604914dda51d44f9524a168ecc22704ad65524365579b91c
+  cmake/dependencies: 25d75bc1f349a302b040bd8c1112f7c780b817f04633f3b9537aece8e0b0eb56
+  docs/decisions/0003-third-party-libraries.md: a6ace904f29f24e28c726a92e2cf3c7bbb3f33c41b5880893fe17fb5626c26d4
+  docs/dependencies.json: 4b7086450d6af323a8b47b8ba24c5742c35ce2bd62e846a117dc4dfb3c9e7d7c
+sealed_at: '2026-12-12T05:18:28+00:00'
+sealed_commit: 693e0dbd8f371d5ae403c074fdcee37fb285cfe7
