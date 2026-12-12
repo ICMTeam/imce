@@ -12,6 +12,7 @@
 #include <concepts>
 #include <memory>
 #include <optional>
+#include <string>
 #include <string_view>
 #include <type_traits>
 #include <utility>
@@ -20,6 +21,17 @@
 #include "imce/foundation/core/status.h"
 
 namespace imce {
+
+/**
+ * @brief The types a Result can hold: object types (not references, not
+ *   `void`) whose move construction and move assignment do not throw.
+ * @tparam T The candidate type.
+ * @ingroup imce_foundation
+ */
+template <typename T>
+concept ResultValue =
+    std::is_object_v<T> && std::is_nothrow_move_constructible_v<T> &&
+    std::is_nothrow_move_assignable_v<T>;
 
 /**
  * @brief Holds either one value of type `T` or one failed Status.
@@ -32,40 +44,38 @@ namespace imce {
  * when there is no message). Constructing a failed Result from an OK Status
  * aborts the same way.
  *
- * No exception leaves a Result operation. Moves of `T` must not throw (a
- * static assertion checks this). Copies are `noexcept`: if copying `T`
- * throws, for example on memory exhaustion, the process terminates through
- * `std::terminate`, as it would in a build with exceptions disabled.
+ * No Result operation throws or allocates beyond what `T` does. Moves of
+ * `T` must not throw (ResultValue). A Result is copyable only when copying
+ * `T` does not throw either; otherwise it is move-only, and a copy of the
+ * value is made explicitly, outside Result, where its failure is the
+ * caller's to handle.
  *
- * `T` may be move-only; Result is then move-only too. The Result owns its
- * value; references and pointers returned by the accessors are valid while
- * the Result is alive and not assigned to. Host only. A Result is not
- * synchronised: concurrent reads are safe, but a write (including through a
- * reference returned by an accessor) must not overlap any other access.
+ * The Result owns its value; references and pointers returned by the
+ * accessors are valid while the Result is alive and not assigned to. Host
+ * only. The Result itself is not synchronised: reading it (ok(), status(),
+ * the const accessors) from several threads is safe, and a write to it
+ * must not overlap any other access. What may be done concurrently with
+ * the stored value itself is what `T`'s own contract allows.
  *
- * @tparam T Stored type: not a reference, not `void` (use Status), with
- *   non-throwing moves.
+ * @tparam T Stored type, a ResultValue; use Status for operations without
+ *   a value.
  * @ingroup imce_foundation
  */
 template <typename T>
+  requires ResultValue<T>
 class [[nodiscard]] Result {
-  static_assert(!std::is_reference_v<T>, "Result<T> does not store references");
-  static_assert(!std::is_void_v<T>, "Use Status for operations without values");
-  static_assert(std::is_nothrow_move_constructible_v<T> &&
-                    std::is_nothrow_move_assignable_v<T>,
-                "Result<T> requires a type whose moves do not throw");
-
  public:
   /**
    * @brief Constructs a successful Result holding a copy of `value`.
    * @param[in] value The value.
-   * @note Terminates through `std::terminate` if copying `value` throws.
+   * @note Only for a `T` whose copy does not throw. A local variable
+   *   returned by name is moved, not copied.
    * @ingroup imce_foundation
    */
   // Implicit, so that a function can return its value directly.
   // NOLINTNEXTLINE(google-explicit-constructor)
   Result(const T& value) noexcept
-    requires std::copy_constructible<T>
+    requires std::is_nothrow_copy_constructible_v<T>
       : value_(value) {}
 
   /**
@@ -112,15 +122,23 @@ class [[nodiscard]] Result {
 
   /**
    * @brief Copies the value or the failure.
+   * @note Only for a `T` whose copy does not throw.
    * @ingroup imce_foundation
    */
-  Result(const Result&) noexcept = default;
+  Result(const Result&) noexcept
+    requires std::is_nothrow_copy_constructible_v<T>
+  = default;
   /**
    * @brief Replaces this Result with a copy of `other`.
    * @return `*this`.
+   * @note Only for a `T` whose copy construction and copy assignment do not
+   *   throw.
    * @ingroup imce_foundation
    */
-  Result& operator=(const Result&) noexcept = default;
+  Result& operator=(const Result&) noexcept
+    requires(std::is_nothrow_copy_constructible_v<T> &&
+             std::is_nothrow_copy_assignable_v<T>)
+  = default;
   /**
    * @brief Moves the value or the failure out of `other`.
    * @ingroup imce_foundation
@@ -216,9 +234,9 @@ class [[nodiscard]] Result {
   Result(FailureTag /*tag*/, Status status) : status_(std::move(status)) {}
 
   [[noreturn]] void FailMissingValue() const {
-    const std::string_view diagnostic =
-        status_.message().empty() ? ErrorCodeName(status_.code())
-                                  : std::string_view(status_.message());
+    const std::string_view diagnostic = status_.message().empty()
+                                            ? ErrorCodeName(status_.code())
+                                            : status_.message();
     AssertionFailure("ok()", __FILE__, __LINE__, diagnostic);
   }
 
@@ -239,6 +257,21 @@ class [[nodiscard]] Result {
   std::optional<T> value_;
   Status status_;
 };
+
+/**
+ * @brief Formats a Status for a log or a diagnostic.
+ *
+ * The form is `ok` for an OK Status, and otherwise
+ * `<code name>[ [<provider>[:<native code>]]][: <message>]`, with
+ * `[native:<native code>]` when there is a native code but no provider.
+ * The text is for people; it is not a stable interface.
+ * @param[in] status The Status to format.
+ * @return The text, or a failed Result with ErrorCode::kAllocation when the
+ *   string cannot be allocated.
+ * @note Thread-safe for concurrent calls on the same Status.
+ * @ingroup imce_foundation
+ */
+[[nodiscard]] Result<std::string> ToString(const Status& status) noexcept;
 
 }  // namespace imce
 

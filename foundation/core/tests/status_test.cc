@@ -11,10 +11,14 @@
 #include <string>
 #include <string_view>
 #include <type_traits>
+#include <utility>
+
+#include "imce/foundation/core/result.h"
 
 namespace {
 
 using imce::ErrorCode;
+using imce::Result;
 using imce::Status;
 
 static_assert(std::is_same_v<std::underlying_type_t<ErrorCode>, std::uint32_t>);
@@ -66,6 +70,20 @@ TEST(ErrorCode, ValueOutsideTheEnumerationIsUnknown) {
             "unknown");
 }
 
+// The text of imce::ToString, which must succeed here.
+std::string Text(const Status& status) {
+  Result<std::string> text = imce::ToString(status);
+  EXPECT_TRUE(text.ok());
+  return text.ok() ? std::move(text).value() : std::string();
+}
+
+// Copying, moving and assigning a Status neither throw nor allocate
+// (status.h).
+static_assert(std::is_nothrow_copy_constructible_v<Status>);
+static_assert(std::is_nothrow_copy_assignable_v<Status>);
+static_assert(std::is_nothrow_move_constructible_v<Status>);
+static_assert(std::is_nothrow_move_assignable_v<Status>);
+
 TEST(Status, DefaultAndOkAreOkWithoutDiagnostics) {
   for (const Status& status :
        {Status(), Status::Ok(), Status(ErrorCode::kOk)}) {
@@ -74,7 +92,7 @@ TEST(Status, DefaultAndOkAreOkWithoutDiagnostics) {
     EXPECT_TRUE(status.message().empty());
     EXPECT_TRUE(status.provider().empty());
     EXPECT_EQ(status.native_code(), 0);
-    EXPECT_EQ(status.ToString(), "ok");
+    EXPECT_EQ(Text(status), "ok");
   }
 }
 
@@ -91,25 +109,24 @@ TEST(Status, EveryCodeOtherThanOkIsAFailure) {
   for (const CodeAndName& entry : kCodes) {
     if (entry.code != ErrorCode::kOk) {
       EXPECT_FALSE(Status(entry.code).ok()) << entry.name;
-      EXPECT_EQ(Status(entry.code).ToString(), entry.name);
+      EXPECT_EQ(Text(Status(entry.code)), entry.name);
     }
   }
 }
 
 TEST(Status, ToStringCoversEachCombinationOfDiagnostics) {
-  EXPECT_EQ(Status(ErrorCode::kIo).ToString(), "io");
-  EXPECT_EQ(Status(ErrorCode::kIo, "disk full").ToString(), "io: disk full");
-  EXPECT_EQ(Status(ErrorCode::kProvider, "", "cuda").ToString(),
-            "provider [cuda]");
-  EXPECT_EQ(Status(ErrorCode::kProvider, "", "cuda", -3).ToString(),
+  EXPECT_EQ(Text(Status(ErrorCode::kIo)), "io");
+  EXPECT_EQ(Text(Status(ErrorCode::kIo, "disk full")), "io: disk full");
+  EXPECT_EQ(Text(Status(ErrorCode::kProvider, "", "cuda")), "provider [cuda]");
+  EXPECT_EQ(Text(Status(ErrorCode::kProvider, "", "cuda", -3)),
             "provider [cuda:-3]");
-  EXPECT_EQ(Status(ErrorCode::kProvider, "", "", 7).ToString(),
+  EXPECT_EQ(Text(Status(ErrorCode::kProvider, "", "", 7)),
             "provider [native:7]");
-  EXPECT_EQ(Status(ErrorCode::kProvider, "launch", "cuda", 2).ToString(),
+  EXPECT_EQ(Text(Status(ErrorCode::kProvider, "launch", "cuda", 2)),
             "provider [cuda:2]: launch");
-  EXPECT_EQ(Status(ErrorCode::kProvider, "launch", "", 2).ToString(),
+  EXPECT_EQ(Text(Status(ErrorCode::kProvider, "launch", "", 2)),
             "provider [native:2]: launch");
-  EXPECT_EQ(Status(ErrorCode::kProvider, "launch", "cuda").ToString(),
+  EXPECT_EQ(Text(Status(ErrorCode::kProvider, "launch", "cuda")),
             "provider [cuda]: launch");
 }
 
@@ -142,8 +159,25 @@ std::string Report(std::string_view expression, std::string_view file,
 }
 
 std::string OkWithDiagnostics() {
-  return Report(".*", R"(status\.cc)",
+  return Report(R"(code_ != ErrorCode::kOk \|\| \(message\.empty\(\) && )"
+                R"(provider\.empty\(\) && native_code_ == 0\))",
+                R"(status\.cc)",
                 "an OK Status cannot carry failure diagnostics");
+}
+
+// The pattern matches one report and nothing else: not two reports in a
+// row, not a report with text before or after it. The death tests below
+// match standard error with the same regular-expression engine.
+TEST(StatusDeathTest, ReportPatternMatchesExactlyOneReport) {
+  const std::string report =
+      "IMCE assertion failed: code_ != ErrorCode::kOk || (message.empty() && "
+      "provider.empty() && native_code_ == 0) at /src/foundation/core/src/"
+      "status.cc:64: an OK Status cannot carry failure diagnostics\n";
+  const testing::internal::RE pattern(OkWithDiagnostics());
+  EXPECT_TRUE(testing::internal::RE::PartialMatch(report, pattern));
+  EXPECT_FALSE(testing::internal::RE::PartialMatch(report + report, pattern));
+  EXPECT_FALSE(testing::internal::RE::PartialMatch("x" + report, pattern));
+  EXPECT_FALSE(testing::internal::RE::PartialMatch(report + "x", pattern));
 }
 
 TEST(StatusDeathTest, OkWithAMessageAborts) {

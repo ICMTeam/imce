@@ -23,9 +23,12 @@ namespace {
   return CheckedCast<std::int32_t>(*product);
 }
 
-[[maybe_unused]] std::string Describe(const Status& status) {
+[[maybe_unused]] Result<std::string> Describe(const Status& status) {
   IMCE_ASSERT_MESSAGE(!status.ok(), "a failure is described");
-  return status.ToString() + std::string(ErrorCodeName(status.code()));
+  if (ErrorCodeName(status.code()).empty()) {
+    return Status(ErrorCode::kInternal);
+  }
+  return ToString(status);
 }
 
 }  // namespace

@@ -26,14 +26,51 @@ static_assert(!std::is_copy_constructible_v<MoveOnly>);
 static_assert(!std::is_copy_assignable_v<MoveOnly>);
 static_assert(std::is_nothrow_move_constructible_v<MoveOnly>);
 static_assert(std::is_nothrow_move_assignable_v<MoveOnly>);
-static_assert(std::is_copy_constructible_v<Result<std::string>>);
-// No exception leaves a Result operation (result.h).
-static_assert(std::is_nothrow_copy_constructible_v<Result<std::string>>);
-static_assert(std::is_nothrow_copy_assignable_v<Result<std::string>>);
-static_assert(std::is_nothrow_move_constructible_v<Result<std::string>>);
+
+// No Result operation throws (result.h): a Result is copyable exactly when
+// copying the value cannot throw, and every operation is noexcept.
+using Shared = Result<std::shared_ptr<int>>;
+static_assert(std::is_nothrow_copy_constructible_v<Shared>);
+static_assert(std::is_nothrow_copy_assignable_v<Shared>);
+static_assert(std::is_nothrow_copy_constructible_v<Result<int>>);
 static_assert(
-    std::is_nothrow_constructible_v<Result<std::string>, const std::string&>);
+    std::is_nothrow_constructible_v<Shared, const std::shared_ptr<int>&>);
+static_assert(!std::is_copy_constructible_v<Result<std::string>>);
+static_assert(!std::is_copy_assignable_v<Result<std::string>>);
+static_assert(
+    !std::is_constructible_v<Result<std::string>, const std::string&>);
+static_assert(std::is_nothrow_move_constructible_v<Result<std::string>>);
+static_assert(std::is_nothrow_move_assignable_v<Result<std::string>>);
+static_assert(
+    std::is_nothrow_constructible_v<Result<std::string>, std::string>);
 static_assert(std::is_nothrow_constructible_v<Result<int>, Status>);
+
+// The constraint of Result rejects a type whose move can throw, and
+// references and void.
+struct ThrowingMove {
+  ThrowingMove() = default;
+  ThrowingMove(const ThrowingMove&) = default;
+  // A move that may throw is what the test is about.
+  // NOLINTNEXTLINE(performance-noexcept-move-constructor)
+  ThrowingMove(ThrowingMove&& /*other*/) noexcept(false) {}
+  ThrowingMove& operator=(const ThrowingMove&) = default;
+  // NOLINTNEXTLINE(performance-noexcept-move-constructor)
+  ThrowingMove& operator=(ThrowingMove&& /*other*/) noexcept(false) {
+    return *this;
+  }
+  ~ThrowingMove() = default;
+};
+
+template <typename T>
+concept Holdable = requires { typename Result<T>; };
+
+static_assert(!imce::ResultValue<ThrowingMove>);
+static_assert(!Holdable<ThrowingMove>);
+static_assert(!Holdable<int&>);
+static_assert(!Holdable<void>);
+static_assert(!Holdable<const int>);
+static_assert(Holdable<int>);
+static_assert(Holdable<std::string>);
 
 TEST(Result, ValueIsReachableThroughEveryAccessor) {
   Result<int> result(37);
@@ -57,19 +94,19 @@ TEST(Result, ValueIsReachableThroughEveryAccessor) {
 }
 
 TEST(Result, CopyOfASuccessOrAFailureKeepsItsContents) {
-  Result<std::string> success(std::string("value"));
-  const Result<std::string> success_copy(success);
-  *success = "changed";
+  Shared success(std::make_shared<int>(5));
+  const Shared success_copy(success);
+  success = Shared(std::make_shared<int>(6));
   ASSERT_TRUE(success_copy.ok());
-  EXPECT_EQ(*success_copy, "value");
-  EXPECT_EQ(*success, "changed");
-  Result<std::string> failure{Status(ErrorCode::kIo, "lost")};
-  const Result<std::string> failure_copy(failure);
-  failure = Result<std::string>(std::string("recovered"));
+  EXPECT_EQ(**success_copy, 5);
+  EXPECT_EQ(**success, 6);
+  Shared failure{Status(ErrorCode::kIo, "lost")};
+  const Shared failure_copy(failure);
+  failure = Shared(std::make_shared<int>(7));
   ASSERT_FALSE(failure_copy.ok());
   EXPECT_EQ(failure_copy.status().code(), ErrorCode::kIo);
   EXPECT_EQ(failure_copy.status().message(), "lost");
-  EXPECT_EQ(*failure, "recovered");
+  EXPECT_EQ(**failure, 7);
 }
 
 // operator-> returns the address of the value even when the type overloads
@@ -88,10 +125,21 @@ TEST(Result, MemberAccessIgnoresAnOverloadedAddressOf) {
 }
 
 TEST(Result, CopyConstructsFromAnLvalue) {
-  const std::string value = "kept";
-  const Result<std::string> result(value);
-  EXPECT_EQ(*result, "kept");
-  EXPECT_EQ(value, "kept");
+  const auto value = std::make_shared<int>(9);
+  const Shared result(value);
+  EXPECT_EQ(*result, value);
+  EXPECT_EQ(value.use_count(), 2);
+}
+
+Result<std::string> ReturnsALocal() {
+  std::string local = "moved";
+  return local;  // Moved, though Result<std::string> cannot copy it.
+}
+
+TEST(Result, ALocalReturnedByNameIsMoved) {
+  const Result<std::string> result = ReturnsALocal();
+  ASSERT_TRUE(result.ok());
+  EXPECT_EQ(*result, "moved");
 }
 
 TEST(Result, MoveOnlyValueMovesOutOfATemporary) {
@@ -212,21 +260,26 @@ TEST(ResultDeathTest, FailureWithoutMessageReportsTheCodeName) {
               testing::KilledBySignal(SIGABRT), MissingValue("end-of-file"));
 }
 
-std::string OkFailure() {
-  return Report(".*", R"(result\.h)",
+// `expression` is the asserted condition of the constructor (`!status_.ok()`)
+// or of Failure() (`!status.ok()`).
+std::string OkFailure(std::string_view expression) {
+  return Report(expression, R"(result\.h)",
                 "a failed Result requires a non-OK Status");
 }
 
 TEST(ResultDeathTest, ConstructionFromAnOkStatusAborts) {
   EXPECT_EXIT(static_cast<void>(Result<int>(Status::Ok())),
-              testing::KilledBySignal(SIGABRT), OkFailure());
+              testing::KilledBySignal(SIGABRT),
+              OkFailure(R"(!status_\.ok\(\))"));
 }
 
 TEST(ResultDeathTest, FailureFromAnOkStatusAborts) {
   EXPECT_EXIT(static_cast<void>(Result<int>::Failure(Status::Ok())),
-              testing::KilledBySignal(SIGABRT), OkFailure());
+              testing::KilledBySignal(SIGABRT),
+              OkFailure(R"(!status\.ok\(\))"));
   EXPECT_EXIT(static_cast<void>(Result<Status>::Failure(Status::Ok())),
-              testing::KilledBySignal(SIGABRT), OkFailure());
+              testing::KilledBySignal(SIGABRT),
+              OkFailure(R"(!status\.ok\(\))"));
 }
 
 }  // namespace

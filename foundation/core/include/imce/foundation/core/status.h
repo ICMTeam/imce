@@ -10,6 +10,7 @@
 #define IMCE_FOUNDATION_CORE_STATUS_H_
 
 #include <cstdint>
+#include <memory>
 #include <string>
 #include <string_view>
 
@@ -66,10 +67,16 @@ enum class ErrorCode : std::uint32_t {
  * A failed Status carries its ErrorCode and, optionally, a message for
  * people, the name of the provider that failed (for example a vendor
  * library) and that provider's own error number. An OK Status carries none
- * of these. Status is a value type: copies are independent. Host only. A
- * Status is not synchronised: concurrent reads are safe, assignment must not
- * overlap any other access. Copying a Status copies its strings, as copying
- * a `std::string` does.
+ * of these. Status is a value type: it is never changed after construction
+ * except by assignment, and copies are independent.
+ *
+ * The message and the provider name are kept in one immutable block that
+ * copies share, so copying, moving and assigning a Status do not allocate
+ * and do not throw. Only the constructor allocates, and only when there is
+ * a message or a provider: if that allocation fails, the Status keeps its
+ * code and native code and has an empty message and provider. Host only.
+ * Concurrent reads and copies of one Status are safe; assigning to it must
+ * not overlap any other access to it.
  * @ingroup imce_foundation
  */
 class [[nodiscard]] Status {
@@ -91,6 +98,8 @@ class [[nodiscard]] Status {
    * @pre If `code` is ErrorCode::kOk, `message` and `provider` are empty and
    *   `native_code` is 0. A violation aborts through
    *   imce::AssertionFailure().
+   * @note Does not throw. If the block for `message` and `provider` cannot
+   *   be allocated, both are dropped; code and native code are kept.
    * @ingroup imce_foundation
    */
   explicit Status(ErrorCode code, std::string message = {},
@@ -117,18 +126,25 @@ class [[nodiscard]] Status {
    */
   [[nodiscard]] ErrorCode code() const noexcept { return code_; }
   /**
-   * @brief The explanation; empty when none was given.
-   * @return A reference valid while this Status is alive and unchanged.
+   * @brief The explanation; empty when none was given or kept.
+   * @return A view valid while this Status, or a copy of it, is alive and
+   *   not assigned to.
    * @ingroup imce_foundation
    */
-  [[nodiscard]] const std::string& message() const noexcept { return message_; }
+  [[nodiscard]] std::string_view message() const noexcept {
+    return diagnostics_ ? std::string_view(diagnostics_->message)
+                        : std::string_view();
+  }
   /**
-   * @brief The name of the provider that failed; empty when none was given.
-   * @return A reference valid while this Status is alive and unchanged.
+   * @brief The name of the provider that failed; empty when none was given
+   *   or kept.
+   * @return A view valid while this Status, or a copy of it, is alive and
+   *   not assigned to.
    * @ingroup imce_foundation
    */
-  [[nodiscard]] const std::string& provider() const noexcept {
-    return provider_;
+  [[nodiscard]] std::string_view provider() const noexcept {
+    return diagnostics_ ? std::string_view(diagnostics_->provider)
+                        : std::string_view();
   }
   /**
    * @brief The provider's own error number; 0 when none was given.
@@ -139,25 +155,14 @@ class [[nodiscard]] Status {
     return native_code_;
   }
 
-  /**
-   * @brief Formats the Status for a log or a diagnostic.
-   *
-   * The form is `ok` for an OK Status, and otherwise
-   * `<code name>[ [<provider>[:<native code>]]][: <message>]`, with
-   * `[native:<native code>]` when there is a native code but no provider.
-   * The text is for people; it is not a stable interface.
-   * @return A new string.
-   * @note Does not throw: if the string cannot be allocated, the process
-   *   terminates through `std::terminate`, as it would in a build with
-   *   exceptions disabled.
-   * @ingroup imce_foundation
-   */
-  [[nodiscard]] std::string ToString() const noexcept;
-
  private:
+  struct Diagnostics {
+    std::string message;
+    std::string provider;
+  };
+
   ErrorCode code_ = ErrorCode::kOk;
-  std::string message_;
-  std::string provider_;
+  std::shared_ptr<const Diagnostics> diagnostics_;
   std::int64_t native_code_ = 0;
 };
 

@@ -3,11 +3,14 @@
 #include "imce/foundation/core/status.h"
 
 #include <cstdint>
+#include <memory>
+#include <new>
 #include <string>
 #include <string_view>
 #include <utility>
 
 #include "imce/foundation/core/assert.h"
+#include "imce/foundation/core/result.h"
 
 namespace imce {
 
@@ -57,41 +60,52 @@ std::string_view ErrorCodeName(ErrorCode code) noexcept {
 
 Status::Status(ErrorCode code, std::string message, std::string provider,
                std::int64_t native_code) noexcept
-    : code_(code),
-      message_(std::move(message)),
-      provider_(std::move(provider)),
-      native_code_(native_code) {
+    : code_(code), native_code_(native_code) {
   IMCE_ASSERT_MESSAGE(
       code_ != ErrorCode::kOk ||
-          (message_.empty() && provider_.empty() && native_code_ == 0),
+          (message.empty() && provider.empty() && native_code_ == 0),
       "an OK Status cannot carry failure diagnostics");
+  if (message.empty() && provider.empty()) {
+    return;
+  }
+  try {
+    diagnostics_ = std::make_shared<const Diagnostics>(
+        Diagnostics{std::move(message), std::move(provider)});
+  } catch (const std::bad_alloc&) {
+    // The diagnostics are dropped; the code and native code are kept.
+    diagnostics_.reset();
+  }
 }
 
 Status Status::Ok() noexcept { return {}; }
 
-std::string Status::ToString() const noexcept {
-  if (ok()) {
-    return "ok";
+Result<std::string> ToString(const Status& status) noexcept {
+  if (status.ok()) {
+    return {std::string("ok")};
   }
-  std::string output(ErrorCodeName(code_));
-  if (!provider_.empty()) {
-    output.append(" [");
-    output.append(provider_);
-    if (native_code_ != 0) {
-      output.push_back(':');
-      output.append(std::to_string(native_code_));
+  try {
+    std::string output(ErrorCodeName(status.code()));
+    if (!status.provider().empty()) {
+      output.append(" [");
+      output.append(status.provider());
+      if (status.native_code() != 0) {
+        output.push_back(':');
+        output.append(std::to_string(status.native_code()));
+      }
+      output.push_back(']');
+    } else if (status.native_code() != 0) {
+      output.append(" [native:");
+      output.append(std::to_string(status.native_code()));
+      output.push_back(']');
     }
-    output.push_back(']');
-  } else if (native_code_ != 0) {
-    output.append(" [native:");
-    output.append(std::to_string(native_code_));
-    output.push_back(']');
+    if (!status.message().empty()) {
+      output.append(": ");
+      output.append(status.message());
+    }
+    return {std::move(output)};
+  } catch (const std::bad_alloc&) {
+    return Status(ErrorCode::kAllocation);
   }
-  if (!message_.empty()) {
-    output.append(": ");
-    output.append(message_);
-  }
-  return output;
 }
 
 }  // namespace imce

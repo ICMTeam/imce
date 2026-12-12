@@ -24,20 +24,22 @@ static_assert(std::is_same_v<imce::stride_t, std::int64_t>);
 static_assert(std::is_same_v<imce::rank_t, std::uint32_t>);
 static_assert(imce::kDynamicExtent == -1);
 static_assert(imce::CheckedInteger<int>);
-static_assert(imce::CheckedInteger<const std::uint8_t>);
+static_assert(imce::CheckedInteger<std::uint8_t>);
+static_assert(!imce::CheckedInteger<const std::uint8_t>);
+static_assert(!imce::CheckedInteger<volatile int>);
 static_assert(!imce::CheckedInteger<bool>);
 static_assert(!imce::CheckedInteger<double>);
 static_assert(!imce::CheckedInteger<char>);
 static_assert(!imce::CheckedInteger<wchar_t>);
 static_assert(!imce::CheckedInteger<char8_t>);
 static_assert(!imce::CheckedInteger<char16_t>);
-static_assert(!imce::CheckedInteger<const char32_t>);
+static_assert(!imce::CheckedInteger<char32_t>);
 static_assert(imce::CheckedInteger<signed char>);
 static_assert(imce::CheckedInteger<unsigned char>);
 
 template <typename T>
 void ExpectValue(const imce::Result<T>& result, T expected) {
-  ASSERT_TRUE(result.ok()) << result.status().ToString();
+  ASSERT_TRUE(result.ok()) << imce::ErrorCodeName(result.status().code());
   EXPECT_EQ(*result, expected);
 }
 
