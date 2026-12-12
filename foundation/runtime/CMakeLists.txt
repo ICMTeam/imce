@@ -140,11 +140,14 @@ set_tests_properties(imce.foundation.runtime.interface PROPERTIES
   LABELS foundation)
 foreach(_mutant IN ITEMS
         "none|"
-        "extra_space|number of memory spaces"
-        "missing_space|number of memory spaces"
+        "extra_space|headers do not match&number of memory spaces"
+        "missing_space|headers do not match&number of memory spaces"
         "repeated_space|repeats 'host'"
-        "unknown_primitive|Launch"
+        "unknown_primitive|headers do not match&Launch"
         "missing_annotation|annotations of runtime.json () differ from execution.json")
+# Each mutant names the texts its refusal must hold, separated by "&": the
+# probe's refusal says "the headers do not match", the comparison with
+# execution.json "differ from execution.json".
   string(REPLACE "|" ";" _parts "${_mutant}")
   list(GET _parts 0 _name)
   list(GET _parts 1 _expect)

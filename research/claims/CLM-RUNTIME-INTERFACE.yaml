@@ -13,11 +13,13 @@ statement: research/interfaces/runtime.json lists the memory spaces the module i
   macro; it then requires each of the three lists to hold the same names as the same list
   of research/interfaces/execution.json (ADR 0012). It passes in every recorded CPU run. The
   interface_mutant_* tests show that the check refuses a JSON with an extra space, a missing
-  space, a repeated space or an unknown primitive (each through the probe or the list reading,
-  for its own reason) and one with no annotation (through the comparison with execution.json,
-  the probe passing), and that the unchanged copy passes. Separately, the overlap OVL-EXEC-RUNTIME
-  of tools/imce-os compares the spaces and primitives of the two files. The check is a guard
-  against drift, not a proof that no other mismatch escapes it.
+  space, a repeated space or an unknown primitive (an extra, missing or unknown name through
+  the probe, whose refusal "the headers do not match" and the offending text the mutant test
+  both require; a repeated space through the list reading) and one with no annotation (through
+  the comparison with execution.json, the probe passing), and that the unchanged copy passes.
+  Separately, the overlap OVL-EXEC-RUNTIME of tools/imce-os compares the spaces and primitives
+  of the two files. The check is a guard against drift, not a proof that no other mismatch
+  escapes it.
 status: proposed
 inputs:
 - foundation/runtime

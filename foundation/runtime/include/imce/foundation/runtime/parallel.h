@@ -63,7 +63,9 @@ class [[nodiscard]] Launched {
    */
   [[nodiscard]] bool ok() const noexcept { return status_.ok(); }
   /**
-   * @brief Why the work was not accepted.
+   * @brief The code of the status observed by the call: ErrorCode::kOk
+   *   when the work was accepted, otherwise the failure (see the class
+   *   description for what a failure after the launch establishes).
    * @return `status().code()`.
    * @ingroup imce_foundation
    */
@@ -125,9 +127,15 @@ namespace internal_parallel {
 template <class F>
 __global__ void ForKernel(index_t n, F f) {
   const index_t stride = static_cast<index_t>(gridDim.x) * blockDim.x;
-  for (index_t i = static_cast<index_t>(blockIdx.x) * blockDim.x + threadIdx.x;
-       i < n; i += stride) {
+  index_t i = (static_cast<index_t>(blockIdx.x) * blockDim.x) + threadIdx.x;
+  // Stops before an increment would reach n, so that i + stride never
+  // overflows for n close to the largest index_t.
+  while (i < n) {
     f(i);
+    if (n - i <= stride) {
+      break;
+    }
+    i += stride;
   }
 }
 #endif
@@ -216,7 +224,7 @@ Launched ParallelFor(MemorySpace space, index_t n,
   }
   constexpr index_t kBlock = 256;
   constexpr index_t kMaximumBlocks = index_t{1} << 20;
-  const index_t needed = (n + kBlock - 1) / kBlock;
+  const index_t needed = 1 + ((n - 1) / kBlock);  // n > 0; cannot overflow
   const auto blocks =
       static_cast<unsigned>(needed < kMaximumBlocks ? needed : kMaximumBlocks);
   internal_parallel::ForKernel<<<blocks, static_cast<unsigned>(kBlock)>>>(n, f);

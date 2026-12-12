@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # Runs check_interface.cmake on a changed copy of runtime.json and requires
-# it to fail with EXPECT in its output, or, for MUTANT=none, to pass on the
+# it to fail with each "&"-separated text of EXPECT in its output, or, for MUTANT=none, to pass on the
 # unchanged copy. The mutants:
 #   none               the copy unchanged
 #   extra_space        memory_spaces gains "managed"
@@ -54,9 +54,13 @@ else()
   # The child's FATAL_ERROR message is wrapped at word boundaries, so the
   # report is compared with its white space collapsed.
   string(REGEX REPLACE "[ \t\r\n]+" " " _flat "${_out}")
-  string(FIND "${_flat}" "${EXPECT}" _at)
-  if(_at EQUAL -1)
-    message(FATAL_ERROR
-      "check_interface_mutant: ${MUTANT} refused without '${EXPECT}'")
-  endif()
+  # EXPECT lists the texts the report must all hold, separated by "&".
+  string(REPLACE "&" ";" _expected "${EXPECT}")
+  foreach(_text IN LISTS _expected)
+    string(FIND "${_flat}" "${_text}" _at)
+    if(_at EQUAL -1)
+      message(FATAL_ERROR
+        "check_interface_mutant: ${MUTANT} refused without '${_text}'")
+    endif()
+  endforeach()
 endif()

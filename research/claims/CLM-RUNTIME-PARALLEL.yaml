@@ -34,14 +34,16 @@ statement: 'foundation.runtime provides ParallelFor, ParallelReduce and the fixe
   after a first Fence (creating the CUDA context), device work that runs for 1 s of the device''s
   global timer is still outstanding, by a CUDA event recorded after it (cudaEventQuery gives
   cudaErrorNotReady), after ParallelFor returns and after creating and destroying a device
-  buffer, these host steps take less than 0.5 s (checked, so that the work was running when
-  observed), and after Fence the event has completed (cudaSuccess); a no-op Fence, or a device
-  synchronisation added to allocation or release, fails it. FenceDeathTest.AnErrorOfTheWorkIsReportedByFence:
+  buffer, these host steps (up to the last of these queries) take less than 0.5 s (checked,
+  so that the work was running when it was observed), and after Fence returns the event has
+  completed (cudaSuccess). The test thus shows that ParallelFor, allocation and release return
+  while the work runs and that Fence returns with it complete; the query after Fence is not
+  timed, so the test does not by itself show that a Fence which did not wait would fail. FenceDeathTest.AnErrorOfTheWorkIsReportedByFence:
   in a child process (gtest threadsafe death-test style), after a first Fence, device work
-  that writes through a null pointer after the same 1 s is accepted by ParallelFor, Fence
-  is called less than 0.5 s after the launch (checked), and that Fence and a second one report
-  kProvider with provider cuda and native code cudaErrorIllegalAddress; a no-op Fence fails
-  it. imce.foundation.runtime.consumer.cuda compiles with nvcc a program that links only IMCE::foundation,
+  that writes through a null pointer after the same 1 s is accepted by ParallelFor, which
+  returns less than 0.5 s after the timing starts (checked; Fence is called next), and that
+  Fence and a second one report kProvider with provider cuda and native code cudaErrorIllegalAddress.
+  imce.foundation.runtime.consumer.cuda compiles with nvcc a program that links only IMCE::foundation,
   with no option of its own, and runs prototype A on the device. imce.foundation.runtime.device
   checks that the CUDA build finds a device named as an RTX 3060 with compute capability 8.6
   and that the CPU-only build reports kUnavailable. The public headers compile with exceptions
