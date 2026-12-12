@@ -1,0 +1,15 @@
+SUBJECT: 26cab60aef737e6fd5522d8f7c0e4befb9c90388c670ca5c5c04ad6b85490adf
+
+Reviewer: codex (codex exec --sandbox read-only, reasoning effort high; it wrote none of the node). Local paths are shortened to <repo> and <home>.
+
+All four REVIEW-6 examples now trigger refusals, and each has a regression case. Two blocking defects remain in `CLM-ARCH-CONSUMERS`. I reproduced both with Ninja 1.13.2 on in-memory variants of the existing foundation consumer graph at `3b505fe`. The judge accepted each variant.
+
+1. **A graph node beginning with `|` can escape the check.** I added `| extra.o` as a source file used only as a validation dependency (`|@`) of the consumer. `ninja -t query` showed the name under `validations`, but `targets all` listed only outputs and `inputs -E -0` omitted the validation. The same omission occurs for an ordinary source input used only by an unrelated target. Enumerate source-only nodes across the whole graph, including validation dependencies, and add real-Ninja regressions requiring the diagnostic to name the node in both cases. [judge_consumer.py:245](<repo>/tests/architecture/judge_consumer.py:245)
+
+2. **An embedded newline can escape the command allowlist.** With `command = : $in_newline` and two `/bin/true` inputs, Ninja printed one command containing `: /bin/true\n/bin/true`. `command_paths()` split it into two allowed lines and accepted it. For REVIEW-6’s quoted example, it refused only the fragment `: "a`. The regression accepts any `Violation`, so it misses the incomplete diagnostic. Preserve command boundaries, for example by reading each contributing edge with `ninja -t commands -s` and removing only its output terminator. Test both examples and require the diagnostic to identify the complete offending command. [judge_consumer.py:233](<repo>/tests/architecture/judge_consumer.py:233) · [test_judge_consumer.py:190](<repo>/tests/architecture/test_judge_consumer.py:190)
+
+**Acceptance.** A1 has eleven upward-include fixtures with independently stated diagnostics and a passing control. A2 has all four single-public-target consumers with independently stated layer indices. The new refusals accepted the command text and names from all four existing release consumer graphs, but the two false acceptances above leave A2’s claim unsupported as stated. Amended A3 has suite registration, the milestone triggers, the draft guard, and an unfiltered CTest step in all four matrix jobs. The diff stays within the node’s output and records. I found no weakened acceptance test or layer or engine-invariant regression.
+
+**Verification limits.** The standalone suite passed 25 cases. The read-only sandbox prevented its two Ninja cases from creating temporary directories, and the approval request for a rerun was rejected. I confirmed both fixture behaviors separately by supplying their manifests to Ninja on standard input. I did not build or run CTest. The GCC-15 and manually dispatched CI results for this commit are unrecorded in the reviewed subject, so A3’s run outcome remains pending.
+
+VERDICT: return

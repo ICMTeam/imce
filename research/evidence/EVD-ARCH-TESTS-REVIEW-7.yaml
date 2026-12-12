@@ -1,0 +1,37 @@
+kind: Evidence
+id: EVD-ARCH-TESTS-REVIEW-7
+type: review
+by: codex
+verdict: fail
+commit: 04ae13755103cddd07a4b8d476130dac6057a1e6
+command: 'imce-os review CTX-ARCH-TESTS: code review 1284798..3b505fe (REVIEW-6
+  findings, lead ruling 2026-12-13) on ctx/ctx-arch-tests'
+recorded_at: '2026-12-12T17:57:47+00:00'
+sources:
+- path: research/evidence/files/CTX-ARCH-TESTS/review-3b505fe.md
+  sha256: bdff6d6071f3e4bba1f57175309be12243943f8b34c35dffe62f028e593b65cb
+tested_inputs:
+  tests/architecture: c95d2ac0118d6752e369c6125add18c800f6489c37e1c0f353b737623d6bbb9c
+  .github/workflows/build.yml: 058a6e7f5b92167619e1967c1dbb4089a08e1fdfb39744b7aef69bb21c7c2cf6
+  CMakeLists.txt: 89d80d622febc1af217cc450245ee043eeac517e939070c4b09d6aed63665b4c
+  CMakePresets.json: 5f5fbd7754fd4adae62b943d260dff74a81bd1516a03583941b2a7a01b101e4e
+  foundation: 56cfa54a177af2cbab8f50e1530131c2e636477cd96365f073ea854adcdbdcc0
+  kernels: 236df05e08ed72324bd6caf5ab77b21c8c5b857b061a6ca7aa181c1c797bc7ac
+  solvers: 56e04709e559e2a7c2ba991bdb0425fdf3cc4c5f47304a8696b011360b111e26
+  engine: b39adb0bb31a899e95e226ca56ac04c4c12cc909b626c620c616acb7fd976082
+  cmake: 64dcc204ca6b2242722d1e6d3f0dfffee8a85c07844de273b8660d0b477c41b3
+  tests/foundation: 4066e448db41b54a6edae1d383fa70d132f5b7508ee087dcafa5309b436a0c34
+  tests/kernels: 4066e448db41b54a6edae1d383fa70d132f5b7508ee087dcafa5309b436a0c34
+  tests/solvers: 4066e448db41b54a6edae1d383fa70d132f5b7508ee087dcafa5309b436a0c34
+  tests/engine: 4066e448db41b54a6edae1d383fa70d132f5b7508ee087dcafa5309b436a0c34
+supports:
+- CLM-ARCH-INCLUDES
+- CLM-ARCH-CONSUMERS
+- CLM-ARCH-CI
+claim_specs:
+  CLM-ARCH-INCLUDES: 189e272e6526249b65814fefa17ae5b962af2c17e0c3a6cd05222c11d1b0b060
+  CLM-ARCH-CONSUMERS: 1e03f7000b32a5fa616c045b8175ed1099cb36733cd0c7432add1ee872226f3e
+  CLM-ARCH-CI: 64a25109a51412609f4b139858035ec0aeffc3adba7518450ee77d640491ce20
+context_inputs:
+  CTX-BUILD: f3ba6fc909ca2266a1e5a9c224405705fa4fb0261d68326588d4608ff692d108
+subject: 26cab60aef737e6fd5522d8f7c0e4befb9c90388c670ca5c5c04ad6b85490adf
