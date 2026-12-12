@@ -1178,3 +1178,4 @@
 {"commit": "5bfee57d795bdddced911264438a01f24a57d993", "context": "CTX-BUILD", "event": "claim:seal", "note": "CLM-BUILD-NOTICE", "time": "2026-12-12T16:42:32+00:00"}
 {"commit": "5bfee57d795bdddced911264438a01f24a57d993", "context": "CTX-BUILD", "event": "claim:seal", "note": "CLM-BUILD-PRESETS", "time": "2026-12-12T16:42:36+00:00"}
 {"commit": "5bfee57d795bdddced911264438a01f24a57d993", "context": "CTX-BUILD", "event": "glue", "manifest_hash": "f3ba6fc909ca2266a1e5a9c224405705fa4fb0261d68326588d4608ff692d108", "time": "2026-12-12T16:42:42+00:00"}
+{"commit": "c92a65ec3d2536b28b4ee2e34ebbcf2c4cd60d0f", "context": null, "event": "evidence:pass", "note": "EVD-ARCH-TESTS-GCC-4 test by claude", "time": "2026-12-12T16:51:54+00:00"}
