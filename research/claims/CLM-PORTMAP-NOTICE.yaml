@@ -3,14 +3,15 @@ id: CLM-PORTMAP-NOTICE
 context: CTX-PORTMAP
 acceptance: A3
 statement: 'The "Sources cleared for copying" section of NOTICE lists asc-cpp, asc-cmake,
-  asc-os and MdeMat, exactly the sources docs/port-map.md marks cleared, each with
+  asc-os and MdeMat, exactly the sources docs/port-map.md marks cleared, once each and
+  each with
   the URL and commit of docs/references.lock and the licence of its LICENSE blob at
-  that commit (Apache-2.0 or MIT), and lists MdeCpp as not cleared; every source
-  the port map ports from is among them.'
+  that commit (Apache-2.0 or MIT), with the MdeMat third_party/ exclusion and the
+  Joe-Kuo note, and lists MdeCpp as not cleared; every source the port map ports
+  from is among them.'
 status: proposed
 inputs:
 - NOTICE
 - docs/port-map.md
 - docs/references.lock
-evidence:
-- EVD-PORTMAP-CHECK-1
+evidence: []

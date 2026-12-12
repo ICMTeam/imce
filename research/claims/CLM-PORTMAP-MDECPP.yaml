@@ -3,15 +3,17 @@ id: CLM-PORTMAP-MDECPP
 context: CTX-PORTMAP
 acceptance: A2
 statement: 'Section 3 of docs/port-map.md records MdeCpp''s licence status at the pinned
-  commit with its evidence: LICENSE is GPL-3.0 (SHA-256 as stated), 182 and 13 files
-  carry the MdeCpp team and Xiamen University copyright lines, and Apache-2.0 is
-  not established, so MdeCpp is read only and nothing is copied from it; when this
-  was recorded no non-comment line of 40 or more characters of MdeCpp''s code and
-  build files occurred in any file Git lists in IMCE outside research/, and no MDECPP_
-  or mdecpp:: identifier occurred outside Markdown.'
+  commit with its evidence, each item checked against the pinned Git objects: LICENSE
+  is GPL-3.0 with the stated SHA-256, 182 and 13 files carry the stated MdeCpp team
+  and Xiamen University copyright lines, no file carries an SPDX identifier, and
+  the README names Yi CAI and Liang PAN; Apache-2.0 is therefore not established,
+  and MdeCpp is read only. In the IMCE commit the check read, no file outside research/
+  contains a line equal, after collapsing white space, to a non-comment line of 40
+  or more characters of MdeCpp''s code and build files, and no file outside research/
+  and Markdown contains an MDECPP_ or mdecpp:: identifier. The scan does not detect
+  shorter or adapted copies.'
 status: proposed
 inputs:
 - docs/port-map.md
 - docs/references.lock
-evidence:
-- EVD-PORTMAP-CHECK-1
+evidence: []
