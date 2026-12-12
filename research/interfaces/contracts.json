@@ -1,0 +1,44 @@
+{
+  "adr": "docs/decisions/0005-contracts.md",
+  "version": "0.1.0",
+  "contracts": [
+    "problem_specification",
+    "method_card",
+    "run_record"
+  ],
+  "schema_directory": "contracts/schemas/0.1.0",
+  "schemas": {
+    "problem_specification": "contracts/schemas/0.1.0/problem_specification.schema.json",
+    "method_card": "contracts/schemas/0.1.0/method_card.schema.json",
+    "run_record": "contracts/schemas/0.1.0/run_record.schema.json"
+  },
+  "schema_sha256": "70031ae0e8004d6bbbae041a7ade3bca87af6ab7504d4058188a41bb9f1aa37f",
+  "schema_sha256_rule": "SHA-256 of the sorted lines '<repository path>\\0<SHA-256 of the file>\\n' of the files of schema_directory (ADR 0005, Versioning item 4)",
+  "fixtures": "contracts/fixtures/0.1.0",
+  "validator": "contracts/validator.py",
+  "outcomes": [
+    "target_met",
+    "target_missed",
+    "budget_exceeded",
+    "infeasible",
+    "assessment_unavailable",
+    "failed"
+  ],
+  "evidence_classes": [
+    "Prediction",
+    "Indicator",
+    "Posterior estimate",
+    "Certified bound",
+    "Reference error"
+  ],
+  "failed_reason_codes": [
+    "cancelled",
+    "invalid_request",
+    "solver_failure",
+    "internal_error"
+  ],
+  "cancellation": {
+    "outcome": "failed",
+    "reason_code": "cancelled"
+  }
+}

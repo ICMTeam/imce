@@ -1,0 +1,30 @@
+kind: Claim
+id: CLM-CONTRACTS-ADR
+context: CTX-CONTRACTS
+acceptance: A3
+statement: 'ADR 0005 (docs/decisions/0005-contracts.md) is Accepted and fixes versioning
+  (one shared MAJOR.MINOR.PATCH version, 0.1.0 for v0, immutable schema directories,
+  one bump rule decided on payloads, embedded contract versions included, before
+  and from 1.0.0, with a complete pre-1.0.0 precedence (planned increments MINOR,
+  otherwise payload-preserving changes PATCH, all others MINOR) and a worked example,
+  the
+  schema digest rule and its value for 0.1.0), compatibility (closed objects, readers
+  refuse unknown contracts and versions, backward reading through migrations, no forward
+  compatibility), migration (pure total meaning-preserving migrations per new version,
+  stored records never rewritten, old fixtures kept) and cancellation (outcome failed
+  with reason_code cancelled, no seventh outcome, a cancelled attempt or none). The
+  tests show that the ADR states these decisions and that the schemas and fixtures
+  follow the parts a file can show: each schema pins its contract and version 0.1.0
+  and is closed, and documents with an unknown version or contract or a later field
+  are refused both by dispatch and by the schemas themselves; a cancelled attempt
+  is accepted only in a failed/cancelled record and failed/cancelled only with a cancelled
+  attempt or none; research/interfaces/contracts.json states the same cancellation
+  and reason codes; and the digest stated in the ADR and the interface file equals
+  the one recomputed from the schema files. Migration has nothing to execute at 0.1.0,
+  the first version.'
+status: proposed
+inputs:
+- docs/decisions/0005-contracts.md
+- contracts
+- research/interfaces/contracts.json
+evidence: []

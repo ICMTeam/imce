@@ -1,0 +1,36 @@
+kind: Claim
+id: CLM-CONTRACTS-SCHEMAS
+context: CTX-CONTRACTS
+acceptance: A1
+statement: 'The JSON Schema 2020-12 files of contracts 0.1.0 in contracts/schemas/0.1.0
+  (problem specification, method card, run record), checked with the standard-library
+  reference validator contracts/validator.py, accept every fixture under contracts/fixtures/0.1.0/valid
+  (four family-A problem specifications with epsilon 1, 0.1, 0.01 and 0.001, endpoint-only
+  and joint requests whose sampled observation set equals, in exact rational arithmetic,
+  the set of benchmarks.md section A; the forward Euler, backward Euler and Heun-Euler
+  2(1) method cards; seven run records covering the six outcomes) and reject each
+  of the 50 fixtures under contracts/fixtures/0.1.0/invalid (15 problem specifications,
+  10 method cards, 25 run records): applied directly, the fixture''s 0.1.0 schema
+  reports the JSON Pointer and keyword stated for it in invalid/expectations.json,
+  and dispatch by contract and version also rejects it, with the dispatch diagnostic
+  stated there for the two fixtures that dispatch itself refuses; each fixture is
+  exactly the valid fixture it names with the patch stated for it applied (a JSON
+  Patch, RFC 6902, restricted to add, remove and replace; RFC errors and operations
+  outside the subset are refused); the validator''s command line agrees (exit 0 and 1). The validator''s
+  behaviour for each keyword it supports, annotations included, is tested against
+  cases taken from the JSON Schema 2020-12 specification, including exact numeric
+  comparison of JSON number text within the stated range (at most 100 characters,
+  exponent at most 9999 in magnitude; other numbers make the document unreadable)
+  and the ECMA-262 meaning, with the u flag, of the pattern grammar of ADR 0005 within
+  its stated limits; it refuses schemas with any other keyword, a pattern outside that
+  grammar or its limits, a reference, used or not, that does not resolve to a checked
+  schema location or has a malformed fragment, an embedded resource or another dialect,
+  so no schema constraint is silently ignored or reinterpreted. The schemas check
+  the structure of one document; the semantic rules listed in ADR 0005 are left to
+  the engine.'
+status: proposed
+inputs:
+- contracts
+- research/interfaces/contracts.json
+- docs/mathematics/benchmarks.md
+evidence: []

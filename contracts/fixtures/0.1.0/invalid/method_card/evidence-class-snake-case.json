@@ -1,0 +1,39 @@
+{
+  "contract": "method_card",
+  "version": "0.1.0",
+  "id": "ode.backward_euler",
+  "name": "Backward Euler",
+  "family": "ode",
+  "models": [
+    "relaxation"
+  ],
+  "scheme": "implicit",
+  "order": 1,
+  "stability": {
+    "kind": "unconditional"
+  },
+  "work_per_step": {
+    "rhs_evaluations": 1,
+    "jacobian_evaluations": 1,
+    "nonlinear_solves": 1
+  },
+  "estimators": [
+    {
+      "id": "global_step_doubling",
+      "evidence_class": "posterior_estimate",
+      "acts_on": "observation_operator",
+      "applicability": [
+        {
+          "id": "two_coarse_steps",
+          "quantity": "steps",
+          "relation": "ge",
+          "value": 2
+        }
+      ],
+      "safety_factor": 1.0
+    }
+  ],
+  "devices": [
+    "cpu"
+  ]
+}

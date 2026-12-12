@@ -1,0 +1,312 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:imce:contract:run_record:0.1.0",
+  "title": "IMCE run record 0.1.0",
+  "description": "The record of one request: the problem as received, provenance, the selection with every candidate, the attempts (at most one retry), the computed QoIs, the assessment with its outcome and evidence, and every cost of the request (R10). The outcomes and evidence classes are those of docs/mathematics/error-and-cost.md, verbatim. Version 0.1.0 holds the fields of M1.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["contract", "version", "id", "problem", "provenance", "selection", "attempts",
+               "results", "assessment", "cost"],
+  "properties": {
+    "contract": {"const": "run_record"},
+    "version": {"const": "0.1.0"},
+    "id": {"$ref": "#/$defs/identifier"},
+    "problem": {"$ref": "urn:imce:contract:problem_specification:0.1.0"},
+    "provenance": {"$ref": "#/$defs/provenance"},
+    "selection": {"$ref": "#/$defs/selection"},
+    "attempts": {
+      "description": "Executed attempts in order: the first and at most one retry within the remaining budget.",
+      "type": "array",
+      "maxItems": 2,
+      "items": {"$ref": "#/$defs/attempt"}
+    },
+    "results": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/result"}
+    },
+    "assessment": {"$ref": "#/$defs/assessment"},
+    "cost": {"$ref": "#/$defs/cost"}
+  },
+  "allOf": [
+    {
+      "description": "R9: a normal request is never assessed with a reference error.",
+      "if": {"properties": {"problem": {"properties": {"mode": {"const": "normal"}}}}},
+      "then": {
+        "properties": {"assessment": {"properties": {"qois": {"items": {"properties": {
+          "evidence_class": {"not": {"const": "Reference error"}}
+        }}}}}}
+      }
+    },
+    {
+      "description": "Infeasible: no candidate of the searched set satisfies the stated constraints, so none is chosen or run.",
+      "if": {"properties": {"assessment": {"properties": {"outcome": {"const": "infeasible"}}}}},
+      "then": {
+        "properties": {
+          "selection": {"properties": {"chosen": {"const": null}}},
+          "attempts": {"maxItems": 0}
+        }
+      }
+    },
+    {
+      "description": "A cancelled request (failed/cancelled) stopped an attempt at a safe point, or was cancelled before the first attempt.",
+      "if": {"properties": {"assessment": {"required": ["reason_code"], "properties": {"reason_code": {"const": "cancelled"}}}}},
+      "then": {
+        "properties": {"attempts": {"anyOf": [
+          {"maxItems": 0},
+          {"contains": {"properties": {"status": {"const": "cancelled"}}}}
+        ]}}
+      }
+    },
+    {
+      "description": "A cancelled attempt means the request was cancelled: failed/cancelled.",
+      "if": {"properties": {"attempts": {"contains": {"properties": {"status": {"const": "cancelled"}}}}}},
+      "then": {
+        "properties": {"assessment": {"required": ["reason_code"], "properties": {
+          "outcome": {"const": "failed"},
+          "reason_code": {"const": "cancelled"}
+        }}}
+      }
+    },
+    {
+      "description": "An attempt stopped by the budget means the budget was exceeded.",
+      "if": {"properties": {"attempts": {"contains": {"properties": {"status": {"const": "stopped_by_budget"}}}}}},
+      "then": {"properties": {"assessment": {"properties": {"outcome": {"const": "budget_exceeded"}}}}}
+    },
+    {
+      "description": "A target is met or missed only on a realised solve (R8): a completed attempt and computed results.",
+      "if": {"properties": {"assessment": {"properties": {"outcome": {"enum": ["target_met", "target_missed"]}}}}},
+      "then": {
+        "properties": {
+          "attempts": {"contains": {"properties": {"status": {"const": "completed"}}}},
+          "results": {"minItems": 1}
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "identifier": {"$ref": "urn:imce:contract:problem_specification:0.1.0#/$defs/identifier"},
+    "count": {"type": "integer", "minimum": 0},
+    "seconds": {"type": "number", "minimum": 0},
+    "outcome": {
+      "description": "error-and-cost.md section 2. A user cancellation is failed with reason_code cancelled (ADR 0005).",
+      "enum": ["target_met", "target_missed", "budget_exceeded", "infeasible",
+               "assessment_unavailable", "failed"]
+    },
+    "evidence_class": {
+      "description": "error-and-cost.md section 1. Only Posterior estimate, Certified bound and, in benchmark mode, Reference error can establish that a target is met.",
+      "enum": ["Prediction", "Indicator", "Posterior estimate", "Certified bound",
+               "Reference error"]
+    },
+    "reason_code": {
+      "description": "Why a request failed. cancelled: the user cancelled it; the run stopped at a safe point.",
+      "enum": ["cancelled", "invalid_request", "solver_failure", "internal_error"]
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["engine_version", "commit"],
+      "properties": {
+        "engine_version": {"type": "string", "minLength": 1},
+        "commit": {"type": "string", "pattern": "^[0-9a-f]{40}$"}
+      }
+    },
+    "work": {
+      "description": "Raw deterministic work counts (error-and-cost.md section 5).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["rhs_evaluations", "jacobian_evaluations", "nonlinear_solves",
+                   "nonlinear_iterations", "linear_solves", "unknowns_times_steps"],
+      "properties": {
+        "rhs_evaluations": {"$ref": "#/$defs/count"},
+        "jacobian_evaluations": {"$ref": "#/$defs/count"},
+        "nonlinear_solves": {"$ref": "#/$defs/count"},
+        "nonlinear_iterations": {"$ref": "#/$defs/count"},
+        "linear_solves": {"$ref": "#/$defs/count"},
+        "unknowns_times_steps": {"$ref": "#/$defs/count"}
+      }
+    },
+    "work_weights": {
+      "description": "Non-negative weights of the raw counts, fixed in advance of the trials.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["rhs_evaluations", "jacobian_evaluations", "nonlinear_solves",
+                   "nonlinear_iterations", "linear_solves", "unknowns_times_steps"],
+      "properties": {
+        "rhs_evaluations": {"type": "number", "minimum": 0},
+        "jacobian_evaluations": {"type": "number", "minimum": 0},
+        "nonlinear_solves": {"type": "number", "minimum": 0},
+        "nonlinear_iterations": {"type": "number", "minimum": 0},
+        "linear_solves": {"type": "number", "minimum": 0},
+        "unknowns_times_steps": {"type": "number", "minimum": 0}
+      }
+    },
+    "candidate": {
+      "description": "One strategy of the searched set: a method card, a number of steps (the initial number for adaptive methods) and a device, with its predicted weighted work and, if filtered out, the reason.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "method", "steps", "device", "admissible", "predicted_work"],
+      "properties": {
+        "id": {"$ref": "#/$defs/identifier"},
+        "method": {"$ref": "#/$defs/identifier"},
+        "steps": {"type": "integer", "minimum": 1},
+        "device": {"$ref": "urn:imce:contract:problem_specification:0.1.0#/$defs/device"},
+        "admissible": {"type": "boolean"},
+        "reason": {"type": "string", "minLength": 1},
+        "predicted_work": {"type": "number", "minimum": 0}
+      },
+      "if": {"properties": {"admissible": {"const": false}}},
+      "then": {"required": ["reason"]}
+    },
+    "selection": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["work_weights", "weights_source", "candidates", "chosen"],
+      "properties": {
+        "work_weights": {"$ref": "#/$defs/work_weights"},
+        "weights_source": {"type": "string", "minLength": 1},
+        "candidates": {
+          "type": "array",
+          "minItems": 1,
+          "items": {"$ref": "#/$defs/candidate"}
+        },
+        "chosen": {
+          "description": "The id of the chosen candidate, or null if none was chosen.",
+          "anyOf": [{"$ref": "#/$defs/identifier"}, {"type": "null"}]
+        }
+      }
+    },
+    "attempt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["candidate", "status", "accepted_steps", "rejected_steps", "work"],
+      "properties": {
+        "candidate": {"$ref": "#/$defs/identifier"},
+        "status": {"enum": ["completed", "failed", "cancelled", "stopped_by_budget"]},
+        "accepted_steps": {"$ref": "#/$defs/count"},
+        "rejected_steps": {"$ref": "#/$defs/count"},
+        "work": {"$ref": "#/$defs/work"}
+      }
+    },
+    "result": {
+      "description": "The computed observation of one QoI: a number for endpoint, the ordered vector for samples.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["qoi", "value"],
+      "properties": {
+        "qoi": {"$ref": "#/$defs/identifier"},
+        "value": {
+          "anyOf": [
+            {"type": "number"},
+            {"type": "array", "minItems": 1, "items": {"type": "number"}}
+          ]
+        }
+      }
+    },
+    "qoi_assessment": {
+      "description": "The assessment of one QoI. met true reads 'met according to the estimate' for a Posterior estimate. If the estimator's applicability predicate fails, no number is given and met is null (E1). met false with a Posterior estimate means the estimate exceeds the tolerance, not that the true error does.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["qoi", "tolerance", "evidence_class", "estimator", "applicable", "estimate",
+                   "met"],
+      "properties": {
+        "qoi": {"$ref": "#/$defs/identifier"},
+        "tolerance": {"type": "number", "exclusiveMinimum": 0},
+        "evidence_class": {"$ref": "#/$defs/evidence_class"},
+        "estimator": {"$ref": "#/$defs/identifier"},
+        "applicable": {"type": "boolean"},
+        "estimate": {"anyOf": [{"type": "number", "minimum": 0}, {"type": "null"}]},
+        "met": {"type": ["boolean", "null"]}
+      },
+      "allOf": [
+        {
+          "if": {"properties": {"applicable": {"const": false}}},
+          "then": {"properties": {"estimate": {"const": null}, "met": {"const": null}}}
+        },
+        {
+          "if": {"properties": {"met": {"type": "boolean"}}},
+          "then": {"properties": {"estimate": {"type": "number"}}}
+        },
+        {
+          "description": "R8: a prediction or an indicator never establishes that a target is met.",
+          "if": {"properties": {"met": {"const": true}}},
+          "then": {"properties": {"evidence_class": {
+            "enum": ["Posterior estimate", "Certified bound", "Reference error"]
+          }}}
+        }
+      ]
+    },
+    "assessment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["outcome", "qois"],
+      "properties": {
+        "outcome": {"$ref": "#/$defs/outcome"},
+        "reason_code": {"$ref": "#/$defs/reason_code"},
+        "qois": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/qoi_assessment"}
+        }
+      },
+      "allOf": [
+        {
+          "if": {"properties": {"outcome": {"const": "failed"}}},
+          "then": {"required": ["reason_code"]},
+          "else": {"not": {"required": ["reason_code"]}}
+        },
+        {
+          "if": {"properties": {"outcome": {"const": "target_met"}}},
+          "then": {"properties": {"qois": {"minItems": 1, "items": {
+            "properties": {"met": {"const": true}}
+          }}}}
+        },
+        {
+          "if": {"properties": {"outcome": {"const": "target_missed"}}},
+          "then": {"properties": {"qois": {"contains": {
+            "properties": {"met": {"const": false}}
+          }}}}
+        },
+        {
+          "if": {"properties": {"outcome": {"const": "assessment_unavailable"}}},
+          "then": {"properties": {"qois": {"contains": {
+            "properties": {"met": {"const": null}}
+          }}}}
+        }
+      ]
+    },
+    "measured": {
+      "description": "Measured cost of the whole request (R10): wall time, host peak memory and the time of each phase.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["wall_time_seconds", "peak_memory_bytes", "phases"],
+      "properties": {
+        "wall_time_seconds": {"$ref": "#/$defs/seconds"},
+        "peak_memory_bytes": {"$ref": "#/$defs/count"},
+        "phases": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["initialisation", "selection", "trials", "estimation", "retries",
+                       "assessment"],
+          "properties": {
+            "initialisation": {"$ref": "#/$defs/seconds"},
+            "selection": {"$ref": "#/$defs/seconds"},
+            "trials": {"$ref": "#/$defs/seconds"},
+            "estimation": {"$ref": "#/$defs/seconds"},
+            "retries": {"$ref": "#/$defs/seconds"},
+            "assessment": {"$ref": "#/$defs/seconds"}
+          }
+        }
+      }
+    },
+    "cost": {
+      "description": "Every cost of the request: total raw work (selection, trials, estimation and retries included), the weighted work and the measured cost.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["work", "weighted_work", "measured"],
+      "properties": {
+        "work": {"$ref": "#/$defs/work"},
+        "weighted_work": {"type": "number", "minimum": 0},
+        "measured": {"$ref": "#/$defs/measured"}
+      }
+    }
+  }
+}
