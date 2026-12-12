@@ -99,9 +99,10 @@ class DeviceInfo {
 
 /**
  * @brief Describes the device the runtime uses.
- * @return The description, or ErrorCode::kUnavailable when
- *   there is no device, or ErrorCode::kProvider (provider `cuda`,
- *   native code the CUDA error) when the driver fails.
+ * @return The description; ErrorCode::kUnavailable when there is no
+ *   device; for an error the CUDA runtime reports, ErrorCode::kProvider
+ *   (provider `cuda`, native code the CUDA error), or
+ *   ErrorCode::kAllocation when that error is a CUDA allocation error.
  * @note Thread-safe; does not throw.
  * @ingroup imce_foundation
  */
@@ -109,10 +110,11 @@ class DeviceInfo {
 
 /**
  * @brief Waits until all work launched in `space` has completed and reports
- *   the first error of that work.
+ *   an error of that work, as the CUDA runtime reports it (with several
+ *   failures, which one is unspecified).
  *
  * Host work completes before ParallelFor returns, so a host Fence returns
- * at once. A device ParallelFor returns before its work completes; Fence
+ * at once. A device ParallelFor may return before its work completes; Fence
  * is where an error of that work is reported (ADR 0012 item 4). An error
  * the device recovers from (an allocation failure, say) is reported once,
  * by the call that observes it. An error that leaves the CUDA context
@@ -122,8 +124,9 @@ class DeviceInfo {
  * arguments, a release of memory) does not report it.
  * @param[in] space The space to wait for.
  * @return OK; ErrorCode::kUnavailable for the device when there is none;
- *   ErrorCode::kProvider (provider `cuda`, native code the CUDA error) for
- *   an error of the device work or of the CUDA runtime.
+ *   for an error of the device work or of the CUDA runtime,
+ *   ErrorCode::kProvider (provider `cuda`, native code the CUDA error), or
+ *   ErrorCode::kAllocation when that error is a CUDA allocation error.
  * @note Thread-safe; does not throw.
  * @ingroup imce_foundation
  */

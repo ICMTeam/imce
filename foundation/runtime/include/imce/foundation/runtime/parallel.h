@@ -40,12 +40,12 @@ namespace imce {
  * @brief The outcome of a call that may return before its work completes
  *   (ParallelFor, LinearCombination).
  *
- * ok() means the work was accepted: done, for the host; enqueued, for the
- * device. It does not mean that device work has completed or succeeded:
- * Fence() waits for it and reports its errors (CODING_STANDARD 3.9). A
- * CUDA error reported after the launch (ErrorCode::kProvider) does not
- * establish that nothing ran: the work may have started and failed, so
- * Fence() before the memory of its views is released.
+ * ok() means the work was accepted: done, for the host; for the device,
+ * enqueued, or nothing to do when the loop is empty. It does not mean that
+ * device work has completed or succeeded: Fence() waits for it and reports its
+ * errors (CODING_STANDARD 3.9). A CUDA error reported after the launch
+ * (ErrorCode::kProvider) does not establish that nothing ran: the work may have
+ * started and failed, so Fence() before the memory of its views is released.
  * @ingroup imce_foundation
  */
 class [[nodiscard]] Launched {
@@ -89,7 +89,8 @@ namespace internal_parallel {
  * @param[in] views The spaces of the views the work reads or writes.
  * @return OK; ErrorCode::kMemoryAccess when a view is not in `space`;
  *   ErrorCode::kUnavailable for the device when there is none;
- *   ErrorCode::kProvider for an error the CUDA runtime reports.
+ *   for an error the CUDA runtime reports, ErrorCode::kProvider, or
+ *   ErrorCode::kAllocation when it is a CUDA allocation error.
  * @ingroup imce_foundation
  */
 [[nodiscard]] Status CheckSpaces(
@@ -190,7 +191,8 @@ inline namespace host_compiled {
  * @param[in] views The views `f` uses.
  * @param[in] f The loop body.
  * @return Accepted (Launched::ok()) when the work was done (host) or
- *   enqueued (device), which is not completion; otherwise
+ *   enqueued (device; nothing is enqueued for `n == 0`), which is not
+ *   completion; otherwise
  *   ErrorCode::kInvalidArgument when `n` is negative,
  *   ErrorCode::kMemoryAccess when a listed view is not in `space`,
  *   ErrorCode::kUnavailable for the device when there is none or this

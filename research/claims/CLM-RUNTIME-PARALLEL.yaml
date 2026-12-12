@@ -6,20 +6,20 @@ statement: 'foundation.runtime provides ParallelFor, ParallelReduce and the fixe
   LinearCombination over Views in a memory space (host or device), Fence and the device queries
   DeviceAvailable and CurrentDevice (device 0 only; multi-GPU is excluded). ParallelFor and
   LinearCombination return imce::Launched, whose ok() means the work was accepted (done on
-  the host, enqueued on the device), not that it completed. The same test source, imce.foundation.runtime.parallel,
-  is parameterised by the space. It passes in cpu-debug and cpu-release with g++-15 and with
-  clang++-21 (CPU-only builds without a CUDA toolkit), where DeviceWorkIsRefusedWithoutTheDevice
-  checks that ParallelFor, ParallelReduce, LinearCombination and Fence refuse device work
-  with kUnavailable, the refusals listed below (other space, negative length, partial overlap)
-  are checked for both spaces, and the device cases that need device work return without checking
-  it; and it passes for host and device in the CUDA build of the module (-DIMCE_RUNTIME_CUDA=ON,
-  CUDA 13.3, host compiler g++-15, sm_86, debug and release) on the RTX 3060, where the test
-  target is built from tests/cuda/parallel_test.cu, which includes the same parallel_test.cc,
-  compiled by nvcc, and is registered as imce.foundation.runtime.parallel and .parallel.cuda,
-  both labelled gpu. There: ParallelFor visits each of 1000 indices exactly once (an atomic
-  per-index visit count is 1, and out[i] = 3i + 1, written only by the first visitor of i,
-  so a repeated visit cannot race on it); prototype A of ADR 0012 (forward difference of [1,
-  2, 4, 8] with h = 0.5 through LinearCombination) gives [2, 4, 8]; prototype B (periodic
+  the host; on the device enqueued, or nothing to do for an empty loop), not that it completed.
+  The same test source, imce.foundation.runtime.parallel, is parameterised by the space. It
+  passes in cpu-debug and cpu-release with g++-15 and with clang++-21 (CPU-only builds without
+  a CUDA toolkit), where DeviceWorkIsRefusedWithoutTheDevice checks that ParallelFor, ParallelReduce,
+  LinearCombination and Fence refuse device work with kUnavailable, the refusals listed below
+  (other space, negative length, partial overlap) are checked for both spaces, and the device
+  cases that need device work return without checking it; and it passes for host and device
+  in the CUDA build of the module (-DIMCE_RUNTIME_CUDA=ON, CUDA 13.3, host compiler g++-15,
+  sm_86, debug and release) on the RTX 3060, where the test target is built from tests/cuda/parallel_test.cu,
+  which includes the same parallel_test.cc, compiled by nvcc, and is registered as imce.foundation.runtime.parallel
+  and .parallel.cuda, both labelled gpu. There: ParallelFor visits each of 1000 indices exactly
+  once (an atomic per-index visit count is 1, and out[i] = 3i + 1, written only by the first
+  visitor of i, so a repeated visit cannot race on it); prototype A of ADR 0012 (forward difference
+  of [1, 2, 4, 8] with h = 0.5 through LinearCombination) gives [2, 4, 8]; prototype B (periodic
   linear gather through ParallelFor) gives [1.5, 1, 1.5, 2]; each is compared exactly after
   Fence and an explicit copy to the host; ParallelReduce sums 0..99999 to exactly 4999950000
   and an empty range to 0; LinearCombination with its output equal to an operand gives the
@@ -29,10 +29,11 @@ statement: 'foundation.runtime provides ParallelFor, ParallelReduce and the fixe
   host memory labelled with the space); a call listing a view of the other space is refused
   with kMemoryAccess and a negative length with kInvalidArgument. In the module, device memory
   is allocated from the module''s own memory pool, with reuse through internal dependencies
-  disabled, and zeroed on a non-blocking stream of its own (cudaMallocFromPoolAsync, cudaMemsetAsync),
-  which CreateBuffer waits for before it returns, and released with cudaFreeAsync on the default
-  stream, where the work is launched. Three tests exist only in the CUDA build. Device.AFailedAllocationIsNotReportedAgain:
-  a device allocation of 8 TiB is reported by CreateBuffer as kAllocation and the next ParallelFor
+  disabled, and zeroed on the module''s non-blocking allocation stream, shared by all allocations
+  (cudaMallocFromPoolAsync, cudaMemsetAsync), which CreateBuffer waits for before it returns,
+  and released with cudaFreeAsync on the default stream, where the work is launched. Three
+  tests exist only in the CUDA build. Device.AFailedAllocationIsNotReportedAgain: a device
+  allocation of 8 TiB is reported by CreateBuffer as kAllocation and the next ParallelFor
   succeeds. Device.OnlyFenceWaitsForTheWork: after a first, successful Fence (before the timing
   starts), device work that runs for 1 s of the device''s global timer is still outstanding,
   by a CUDA event recorded after it (cudaEventQuery gives cudaErrorNotReady), after ParallelFor

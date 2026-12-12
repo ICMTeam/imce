@@ -45,15 +45,17 @@ namespace internal_buffer {
  * @brief Allocates `bytes` bytes in `space`, every byte zero.
  *
  * Completes before it returns, the zeroing included. Device memory is
- * allocated and zeroed on a stream of its own, and only that stream is
- * waited for: no dependency on device work launched before is added,
- * although the zeroing may be delayed while the device is busy with it.
+ * allocated and zeroed on the module's allocation stream, shared by all
+ * allocations of the process, and only that stream is waited for (so also
+ * allocations other threads have enqueued on it): no dependency on device
+ * work launched on the default stream is added, although the zeroing may
+ * be delayed while the device is busy with that work.
  * @param[in] space Where to allocate.
  * @param[in] bytes How many bytes; 0 gives a null pointer.
  * @return The memory, aligned to `__STDCPP_DEFAULT_NEW_ALIGNMENT__` or
  *   more; ErrorCode::kAllocation when it cannot be allocated,
  *   ErrorCode::kUnavailable for the device when there is none,
- *   ErrorCode::kProvider for another device error.
+ *   ErrorCode::kProvider (provider `cuda`) for another CUDA error.
  * @ingroup imce_foundation
  */
 [[nodiscard]] Result<void*> AllocateBytes(MemorySpace space,
@@ -80,8 +82,9 @@ void FreeBytes(MemorySpace space, void* data) noexcept;
  * @param[in] source_space The space of `source`.
  * @param[in] bytes How many bytes.
  * @return OK; ErrorCode::kUnavailable when a device space is involved and
- *   there is no device; ErrorCode::kProvider for a device error, also one
- *   raised by earlier work.
+ *   there is no device; for an error the CUDA runtime reports, also one
+ *   left by earlier work, ErrorCode::kProvider (provider `cuda`), or
+ *   ErrorCode::kAllocation when it is a CUDA allocation error.
  * @ingroup imce_foundation
  */
 [[nodiscard]] Status CopyBytes(void* destination, MemorySpace destination_space,
@@ -229,18 +232,20 @@ class Buffer;
  * @brief Allocates a Buffer of `size` elements in `space`, every byte of
  *   them zero.
  *
- * Completes before it returns, the zeroing included; it waits for its own
- * allocation and zeroing only, without a dependency on device work
- * launched before it (which may still delay the zeroing while it keeps
- * the device busy).
+ * Completes before it returns, the zeroing included. For the device it
+ * waits for the module's allocation stream, shared by all allocations of
+ * the process (so also for allocations other threads have enqueued on
+ * it), without a dependency on device work launched on the default stream
+ * (which may still delay the zeroing while it keeps the device busy).
  * @tparam T Element type, a BufferElement.
  * @param[in] space Where the elements live.
  * @param[in] size Number of elements.
  * @return The buffer; ErrorCode::kInvalidArgument when `size` is negative,
  *   ErrorCode::kOverflow when the byte count does not fit,
- *   ErrorCode::kAllocation when the memory cannot be allocated,
+ *   ErrorCode::kAllocation when the memory cannot be allocated (a CUDA
+ *   allocation error included),
  *   ErrorCode::kUnavailable for the device when there is none,
- *   ErrorCode::kProvider (provider `cuda`) for another device error.
+ *   ErrorCode::kProvider (provider `cuda`) for another CUDA error.
  * @note Does not throw.
  * @ingroup imce_foundation
  */
@@ -393,8 +398,9 @@ Result<Buffer<T>> CreateBuffer(MemorySpace space, index_t size) noexcept {
  * @return OK; ErrorCode::kShape when the sizes differ (nothing is copied);
  *   ErrorCode::kUnavailable when a device buffer is involved and there is
  *   no device (a CPU-only build, or no usable device or driver);
- *   ErrorCode::kProvider (provider `cuda`) for an error the CUDA runtime
- *   reports, also one left by earlier device work.
+ *   for an error the CUDA runtime reports, also one left by earlier device
+ *   work, ErrorCode::kProvider (provider `cuda`), or ErrorCode::kAllocation
+ *   when it is a CUDA allocation error.
  * @note Does not throw.
  * @ingroup imce_foundation
  */
