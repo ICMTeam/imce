@@ -5,10 +5,15 @@ acceptance: A3
 statement: 'CI builds and tests every CPU preset; the clang-format, clang-tidy,
   SPDX and -Werror checks fail the test run when violated, shown by deliberately
   failing fixtures that must exist and fail with the check''s own diagnostic. The
-  format and SPDX checks cover the repository''s files outside the OS bookkeeping
+  format check covers the repository''s C++ and CUDA sources (.h, .cc, .cu) and the
+  SPDX check its code files (C++ and CUDA sources, CMake files, Python, shell and
+  MATLAB files, and extensionless files starting with #!), each outside the OS bookkeeping
   (research/evidence, research/runs, research/glue, research/lifecycle, research/claims,
   docs/STATUS.md), which is left out before any file name is examined, so a name
-  there does not change their outcome; the tidy check covers those of the repository''s
+  there does not change their outcome, and outside cmake/asc (the vendored asc-cmake
+  files, kept byte for byte and compared by imce.build.vendored) and cmake/fixtures
+  (the deliberately failing fixtures, which the fixture tests pass to the checks
+  one by one); the tidy check covers those of the repository''s
   .cc files that the preset compiles (they are in its compilation database) and the
   umbrella link probes, and leaves out a .cc file the preset does not compile (a
   stand-alone project''s source is analysed by that project). The file listing works in a Git work tree
