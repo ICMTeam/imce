@@ -3,8 +3,10 @@
 #include "imce/foundation/core/status.h"
 
 #include <cstdint>
+#include <exception>
 #include <memory>
 #include <new>
+#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -58,8 +60,8 @@ std::string_view ErrorCodeName(ErrorCode code) noexcept {
   return "unknown";
 }
 
-Status::Status(ErrorCode code, std::string message, std::string provider,
-               std::int64_t native_code) noexcept
+Status::Status(ErrorCode code, std::string_view message,
+               std::string_view provider, std::int64_t native_code) noexcept
     : code_(code), native_code_(native_code) {
   IMCE_ASSERT_MESSAGE(
       code_ != ErrorCode::kOk ||
@@ -70,9 +72,10 @@ Status::Status(ErrorCode code, std::string message, std::string provider,
   }
   try {
     diagnostics_ = std::make_shared<const Diagnostics>(
-        Diagnostics{std::move(message), std::move(provider)});
-  } catch (const std::bad_alloc&) {
-    // The diagnostics are dropped; the code and native code are kept.
+        Diagnostics{std::string(message), std::string(provider)});
+  } catch (const std::exception&) {
+    // std::bad_alloc or std::length_error: the diagnostics are dropped; the
+    // code and native code are kept.
     diagnostics_.reset();
   }
 }
@@ -80,10 +83,10 @@ Status::Status(ErrorCode code, std::string message, std::string provider,
 Status Status::Ok() noexcept { return {}; }
 
 Result<std::string> ToString(const Status& status) noexcept {
-  if (status.ok()) {
-    return {std::string("ok")};
-  }
   try {
+    if (status.ok()) {
+      return {std::string("ok")};
+    }
     std::string output(ErrorCodeName(status.code()));
     if (!status.provider().empty()) {
       output.append(" [");
@@ -105,6 +108,8 @@ Result<std::string> ToString(const Status& status) noexcept {
     return {std::move(output)};
   } catch (const std::bad_alloc&) {
     return Status(ErrorCode::kAllocation);
+  } catch (const std::length_error&) {
+    return Status(ErrorCode::kOverflow);
   }
 }
 

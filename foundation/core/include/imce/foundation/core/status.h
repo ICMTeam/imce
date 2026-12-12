@@ -67,14 +67,17 @@ enum class ErrorCode : std::uint32_t {
  * A failed Status carries its ErrorCode and, optionally, a message for
  * people, the name of the provider that failed (for example a vendor
  * library) and that provider's own error number. An OK Status carries none
- * of these. Status is a value type: it is never changed after construction
- * except by assignment, and copies are independent.
+ * of these. Status is a value type: it changes after construction only by
+ * assignment or by being moved from (which leaves it OK), and copies are
+ * independent.
  *
  * The message and the provider name are kept in one immutable block that
  * copies share, so copying, moving and assigning a Status do not allocate
- * and do not throw. Only the constructor allocates, and only when there is
- * a message or a provider: if that allocation fails, the Status keeps its
- * code and native code and has an empty message and provider. Host only.
+ * and do not throw; a move transfers the source's share of the block. Only
+ * the constructor allocates, and only when there is a message or a
+ * provider: it copies them into the block, and if that fails, the Status
+ * keeps its code and native code and has an empty message and provider.
+ * Host only.
  * Concurrent reads and copies of one Status are safe; assigning to it must
  * not overlap any other access to it.
  * @ingroup imce_foundation
@@ -98,12 +101,13 @@ class [[nodiscard]] Status {
    * @pre If `code` is ErrorCode::kOk, `message` and `provider` are empty and
    *   `native_code` is 0. A violation aborts through
    *   imce::AssertionFailure().
-   * @note Does not throw. If the block for `message` and `provider` cannot
-   *   be allocated, both are dropped; code and native code are kept.
+   * @note Does not throw. `message` and `provider` are copied; if the
+   *   memory for the copies cannot be allocated, both are dropped and code
+   *   and native code are kept.
    * @ingroup imce_foundation
    */
-  explicit Status(ErrorCode code, std::string message = {},
-                  std::string provider = {},
+  explicit Status(ErrorCode code, std::string_view message = {},
+                  std::string_view provider = {},
                   std::int64_t native_code = 0) noexcept;
 
   /**
@@ -127,8 +131,10 @@ class [[nodiscard]] Status {
   [[nodiscard]] ErrorCode code() const noexcept { return code_; }
   /**
    * @brief The explanation; empty when none was given or kept.
-   * @return A view valid while this Status, or a copy of it, is alive and
-   *   not assigned to.
+   * @return A view of the diagnostics block. It stays valid while some
+   *   Status still holds that block: this one until it is assigned to or
+   *   moved from, a copy until the same happens to it, or a Status moved
+   *   from either.
    * @ingroup imce_foundation
    */
   [[nodiscard]] std::string_view message() const noexcept {
@@ -138,8 +144,10 @@ class [[nodiscard]] Status {
   /**
    * @brief The name of the provider that failed; empty when none was given
    *   or kept.
-   * @return A view valid while this Status, or a copy of it, is alive and
-   *   not assigned to.
+   * @return A view of the diagnostics block. It stays valid while some
+   *   Status still holds that block: this one until it is assigned to or
+   *   moved from, a copy until the same happens to it, or a Status moved
+   *   from either.
    * @ingroup imce_foundation
    */
   [[nodiscard]] std::string_view provider() const noexcept {

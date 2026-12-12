@@ -67,13 +67,13 @@ if(IMCE_DOXYGEN)
   add_test(NAME imce.foundation.core.docs
     COMMAND "${CMAKE_COMMAND}" "-DDOXYGEN=${IMCE_DOXYGEN}"
             "-DINPUT=${CMAKE_CURRENT_SOURCE_DIR}/include"
-            "-DSTRIP=${PROJECT_SOURCE_DIR}"
+            "-DSTRIP=${PROJECT_SOURCE_DIR}" "-DBUILD=${CMAKE_BINARY_DIR}"
             "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/docs" -DEXPECT=pass
             -P "${_check}")
   add_test(NAME imce.foundation.core.docs_mutant
     COMMAND "${CMAKE_COMMAND}" "-DDOXYGEN=${IMCE_DOXYGEN}"
             "-DINPUT=${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/undocumented"
-            "-DSTRIP=${PROJECT_SOURCE_DIR}"
+            "-DSTRIP=${PROJECT_SOURCE_DIR}" "-DBUILD=${CMAKE_BINARY_DIR}"
             "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/docs_mutant" -DEXPECT=fail
             -P "${_check}")
   set_tests_properties(imce.foundation.core.docs

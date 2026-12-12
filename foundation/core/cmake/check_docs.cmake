@@ -8,6 +8,7 @@
 #         undocumented enumerator
 #
 #   cmake -DDOXYGEN=<doxygen> -DINPUT=<directory> -DSTRIP=<repository>
+#         -DBUILD=<build tree>
 #         -DWORK=<scratch directory> -DEXPECT=pass|fail -P check_docs.cmake
 #
 # Doxygen needs one output format; it writes XML into WORK, a scratch
@@ -19,7 +20,7 @@
 # docs/api/groups.dox, which DOCUMENTATION_STANDARD 2.2 names for the
 # definitions, does not exist yet and is not an output of this node.
 cmake_minimum_required(VERSION 3.25)
-foreach(_var IN ITEMS DOXYGEN INPUT STRIP WORK EXPECT)
+foreach(_var IN ITEMS DOXYGEN INPUT STRIP BUILD WORK EXPECT)
   if(NOT ${_var})
     message(FATAL_ERROR "check_docs: set ${_var}")
   endif()
@@ -80,7 +81,7 @@ if(EXPECT STREQUAL "pass")
   endif()
   foreach(_file IN LISTS _xml)
     file(READ "${_file}" _text)
-    foreach(_path IN ITEMS "${STRIP}" "${WORK}" "$ENV{HOME}")
+    foreach(_path IN ITEMS "${STRIP}" "${BUILD}" "${WORK}" "$ENV{HOME}")
       if(NOT _path STREQUAL "")
         string(FIND "${_text}" "${_path}" _at)
         if(NOT _at EQUAL -1)

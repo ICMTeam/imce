@@ -6,41 +6,41 @@ statement: 'foundation.core provides ErrorCode, Status, Result<T> with its const
   ResultValue, imce::ToString, the named assertions (imce::AssertionFailure and the
   IMCE_ASSERT and IMCE_DEBUG_ASSERT macros) and the index types with checked integer
   cast, addition and multiplication (bool, the character types and cv-qualified types
-  refused). No operation of Status or Result throws: Status copies share an immutable
-  diagnostics block, Result is copyable only when copying its value cannot throw,
-  and ToString reports a failed allocation as kAllocation. Its GoogleTest tests pass
-  in cpu-debug and cpu-release with g++-15 and with clang++-21. Expected values come
-  from the documented specification, not from the code. imce.foundation.core.status
-  checks the number and name of each of the 19 error codes and the name "unknown"
-  for values outside the enumeration, the OK forms of Status, a failure keeping every
-  field, each code other than kOk as a failure, each combination of message, provider
-  and native code in ToString, independent copies, that copies and moves of Status
-  are noexcept, and that an OK Status with a message, a provider or a native code
-  dies by SIGABRT with exactly one assertion report, naming the asserted expression,
-  as its whole stderr (a test shows the pattern rejects two reports and extra text).
-  imce.foundation.core.allocation replaces the global operator new and makes allocations
-  fail: a Status constructed then keeps its code and native code and drops message
-  and provider, copying a Status allocates nothing, and ToString fails with kAllocation.
-  imce.foundation.core.result checks value(), operator* and operator-> on success
-  (const, non-const and rvalue forms, move-only values and a type overloading unary
-  & included), failures, copies of a success and of a failure, copy and assignment,
-  a local returned by name being moved, Result<Status>, that the constraint rejects
-  a type with a throwing move, references, void and const types, that Result<std::string>
-  is not copyable and every Result operation is noexcept, and that each accessor on
-  a failed Result dies by SIGABRT with exactly one assertion report, reporting the
-  Status message or, without one, the code name, as do constructing a failed Result,
-  or calling Failure(), with an OK Status. imce.foundation.core.assert checks the
-  report format, that a passing assertion evaluates its condition once and its message
-  not at all (counted separately), and that the debug assertions abort without NDEBUG
-  and are not evaluated with it (the debug preset tests the first case, the release
-  preset the second). imce.foundation.core.types checks the aliases and the checked
-  operations at and beyond the limits of signed and unsigned types. The tests are
-  what these cases show; they are not a proof of the absence of other defects.'
+  refused). No operation of Status, Result or the checked operations throws: Status
+  copies its diagnostics from views into one immutable block that copies share, Result
+  is copyable only when copying its value cannot throw and every member is noexcept,
+  and ToString reports a failed allocation as kAllocation and an unrepresentable length
+  as kOverflow. Its GoogleTest tests pass in cpu-debug and cpu-release with g++-15
+  and with clang++-21. Expected values come from the documented specification, not
+  from the code. imce.foundation.core.status checks the number and name of each of
+  the 19 error codes and the name "unknown" for values outside the enumeration, the
+  OK forms of Status, a failure keeping every field, each code other than kOk as a
+  failure, each combination of message, provider and native code in ToString, independent
+  copies, that copies and moves of Status are noexcept, and that an OK Status with
+  a message, a provider or a native code dies by SIGABRT with exactly one assertion
+  report, naming the asserted expression, as its whole stderr (a test shows the pattern
+  rejects two reports and extra text). imce.foundation.core.allocation replaces the
+  global operator new and makes allocations fail: a Status constructed then, from
+  literals or from strings, keeps its code and native code and drops message and provider,
+  the checked cast, addition and multiplication still return kOverflow, copying a
+  Status allocates nothing, and ToString fails with kAllocation. imce.foundation.core.result
+  checks value(), operator* and operator-> on success (const, non-const and rvalue
+  forms, move-only values and a type overloading unary & included), failures, copies
+  of a success and of a failure, copy and assignment, a local returned by name being
+  moved, Result<Status>, that the constraint rejects a type with a throwing move,
+  references, void, const and volatile types (a const type with a non-throwing const
+  assignment included), std::nullopt_t and std::in_place_t, that Result<std::string>
+  is not copyable, that construction, assignment, Failure() and each accessor overload
+  are noexcept, and that each accessor on a failed Result dies by SIGABRT with exactly
+  one assertion report, reporting the Status message or, without one, the code name,
+  as do constructing a failed Result, or calling Failure(), with an OK Status. imce.foundation.core.assert
+  checks the report format, that a passing assertion evaluates its condition once
+  and its message not at all (counted separately), and that the debug assertions abort
+  without NDEBUG and are not evaluated with it (the debug preset tests the first case,
+  the release preset the second). imce.foundation.core.types checks the aliases and
+  the checked operations at and beyond the limits of signed and unsigned types. The
+  tests are what these cases show; they are not a proof of the absence of other defects.'
 status: proposed
 inputs:
 - foundation/core
-evidence:
-- EVD-FCORE-DEBUG-GCC-2
-- EVD-FCORE-DEBUG-CLANG-2
-- EVD-FCORE-RELEASE-GCC-2
-- EVD-FCORE-RELEASE-CLANG-2
+evidence: []

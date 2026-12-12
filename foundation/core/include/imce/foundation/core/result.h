@@ -24,13 +24,17 @@ namespace imce {
 
 /**
  * @brief The types a Result can hold: object types (not references, not
- *   `void`) whose move construction and move assignment do not throw.
+ *   `void`) without `const` or `volatile`, other than `std::nullopt_t` and
+ *   `std::in_place_t`, whose move construction and move assignment do not
+ *   throw.
  * @tparam T The candidate type.
  * @ingroup imce_foundation
  */
 template <typename T>
 concept ResultValue =
-    std::is_object_v<T> && std::is_nothrow_move_constructible_v<T> &&
+    std::is_object_v<T> && std::same_as<T, std::remove_cv_t<T>> &&
+    !std::same_as<T, std::nullopt_t> && !std::same_as<T, std::in_place_t> &&
+    std::is_nothrow_move_constructible_v<T> &&
     std::is_nothrow_move_assignable_v<T>;
 
 /**
@@ -175,21 +179,21 @@ class [[nodiscard]] Result {
    * @pre ok(); otherwise aborts through imce::AssertionFailure().
    * @ingroup imce_foundation
    */
-  [[nodiscard]] T& value() & { return CheckedValue(); }
+  [[nodiscard]] T& value() & noexcept { return CheckedValue(); }
   /**
    * @brief The value.
    * @return A reference to the stored value.
    * @pre ok(); otherwise aborts through imce::AssertionFailure().
    * @ingroup imce_foundation
    */
-  [[nodiscard]] const T& value() const& { return CheckedValue(); }
+  [[nodiscard]] const T& value() const& noexcept { return CheckedValue(); }
   /**
    * @brief The value, for moving out of a temporary Result.
    * @return An rvalue reference to the stored value.
    * @pre ok(); otherwise aborts through imce::AssertionFailure().
    * @ingroup imce_foundation
    */
-  [[nodiscard]] T&& value() && { return std::move(CheckedValue()); }
+  [[nodiscard]] T&& value() && noexcept { return std::move(CheckedValue()); }
 
   /**
    * @brief The value; the same as value().
@@ -197,21 +201,21 @@ class [[nodiscard]] Result {
    * @pre ok(); otherwise aborts through imce::AssertionFailure().
    * @ingroup imce_foundation
    */
-  T& operator*() & { return value(); }
+  T& operator*() & noexcept { return value(); }
   /**
    * @brief The value; the same as value().
    * @return A reference to the stored value.
    * @pre ok(); otherwise aborts through imce::AssertionFailure().
    * @ingroup imce_foundation
    */
-  const T& operator*() const& { return value(); }
+  const T& operator*() const& noexcept { return value(); }
   /**
    * @brief The value, for moving out of a temporary Result.
    * @return An rvalue reference to the stored value.
    * @pre ok(); otherwise aborts through imce::AssertionFailure().
    * @ingroup imce_foundation
    */
-  T&& operator*() && { return std::move(*this).value(); }
+  T&& operator*() && noexcept { return std::move(*this).value(); }
 
   /**
    * @brief Member access to the value.
@@ -219,35 +223,38 @@ class [[nodiscard]] Result {
    * @pre ok(); otherwise aborts through imce::AssertionFailure().
    * @ingroup imce_foundation
    */
-  T* operator->() { return std::addressof(CheckedValue()); }
+  T* operator->() noexcept { return std::addressof(CheckedValue()); }
   /**
    * @brief Member access to the value.
    * @return A pointer to the stored value.
    * @pre ok(); otherwise aborts through imce::AssertionFailure().
    * @ingroup imce_foundation
    */
-  const T* operator->() const { return std::addressof(CheckedValue()); }
+  const T* operator->() const noexcept {
+    return std::addressof(CheckedValue());
+  }
 
  private:
   struct FailureTag {};
 
-  Result(FailureTag /*tag*/, Status status) : status_(std::move(status)) {}
+  Result(FailureTag /*tag*/, Status status) noexcept
+      : status_(std::move(status)) {}
 
-  [[noreturn]] void FailMissingValue() const {
+  [[noreturn]] void FailMissingValue() const noexcept {
     const std::string_view diagnostic = status_.message().empty()
                                             ? ErrorCodeName(status_.code())
                                             : status_.message();
     AssertionFailure("ok()", __FILE__, __LINE__, diagnostic);
   }
 
-  [[nodiscard]] T& CheckedValue() {
+  [[nodiscard]] T& CheckedValue() noexcept {
     if (!value_.has_value()) {
       FailMissingValue();
     }
     return *value_;
   }
 
-  [[nodiscard]] const T& CheckedValue() const {
+  [[nodiscard]] const T& CheckedValue() const noexcept {
     if (!value_.has_value()) {
       FailMissingValue();
     }
@@ -266,8 +273,9 @@ class [[nodiscard]] Result {
  * `[native:<native code>]` when there is a native code but no provider.
  * The text is for people; it is not a stable interface.
  * @param[in] status The Status to format.
- * @return The text, or a failed Result with ErrorCode::kAllocation when the
- *   string cannot be allocated.
+ * @return The text; or a failed Result, with ErrorCode::kAllocation when
+ *   the string cannot be allocated and ErrorCode::kOverflow when it would
+ *   be longer than a `std::string` can hold.
  * @note Thread-safe for concurrent calls on the same Status.
  * @ingroup imce_foundation
  */

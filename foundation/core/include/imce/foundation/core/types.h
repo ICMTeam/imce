@@ -70,11 +70,12 @@ concept CheckedInteger =
  * @param[in] value The value to convert.
  * @return The converted value, or ErrorCode::kOverflow when `value` is
  *   outside the range of `To`.
- * @note Thread-safe; does not allocate on success.
+ * @note Thread-safe; does not throw. Allocates only for the message of a
+ *   failure, which is dropped if the memory cannot be had (Status).
  * @ingroup imce_foundation
  */
 template <CheckedInteger To, CheckedInteger From>
-Result<To> CheckedCast(From value) {
+Result<To> CheckedCast(From value) noexcept {
   if (!std::in_range<To>(value)) {
     return Status(ErrorCode::kOverflow,
                   "integer conversion is outside the destination range");
@@ -90,11 +91,12 @@ Result<To> CheckedCast(From value) {
  * @param[in] right Second addend.
  * @return `left + right`, or ErrorCode::kOverflow when the exact sum is
  *   outside the range of `T`.
- * @note Thread-safe; does not allocate on success.
+ * @note Thread-safe; does not throw. Allocates only for the message of a
+ *   failure, which is dropped if the memory cannot be had (Status).
  * @ingroup imce_foundation
  */
 template <CheckedInteger T>
-Result<T> CheckedAdd(T left, T right) {
+Result<T> CheckedAdd(T left, T right) noexcept {
   constexpr T kMinimum = std::numeric_limits<T>::min();
   constexpr T kMaximum = std::numeric_limits<T>::max();
   if constexpr (std::is_unsigned_v<T>) {
@@ -118,11 +120,12 @@ Result<T> CheckedAdd(T left, T right) {
  * @param[in] right Second factor.
  * @return `left * right`, or ErrorCode::kOverflow when the exact product is
  *   outside the range of `T`.
- * @note Thread-safe; does not allocate on success.
+ * @note Thread-safe; does not throw. Allocates only for the message of a
+ *   failure, which is dropped if the memory cannot be had (Status).
  * @ingroup imce_foundation
  */
 template <CheckedInteger T>
-Result<T> CheckedMultiply(T left, T right) {
+Result<T> CheckedMultiply(T left, T right) noexcept {
   constexpr T kMinimum = std::numeric_limits<T>::min();
   constexpr T kMaximum = std::numeric_limits<T>::max();
   if (left == 0 || right == 0) {

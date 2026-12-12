@@ -27,8 +27,10 @@ asc-cpp
     provider in one shared immutable block, so copies do not allocate or
     throw, and drops them if that block cannot be allocated; ToString is a
     free function returning Result<std::string>, failing with kAllocation;
-    Result is constrained to types with non-throwing moves, copyable only
-    when copying the value cannot throw, and its operations are noexcept;
+    Result is constrained to non-cv object types with non-throwing moves
+    (not std::nullopt_t or std::in_place_t), copyable only when copying
+    the value cannot throw, and every member is noexcept; Status takes its
+    diagnostics as views and the checked operations are noexcept;
     the checked operations refuse bool, the character types and
     cv-qualified types; the tests rewritten and extended; the documentation
     rewritten to the IMCE documentation standard.

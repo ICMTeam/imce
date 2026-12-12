@@ -8,6 +8,7 @@
 
 #include <csignal>
 #include <memory>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <type_traits>
@@ -54,6 +55,7 @@ struct ThrowingMove {
   // NOLINTNEXTLINE(performance-noexcept-move-constructor)
   ThrowingMove(ThrowingMove&& /*other*/) noexcept(false) {}
   ThrowingMove& operator=(const ThrowingMove&) = default;
+  // The same for move assignment.
   // NOLINTNEXTLINE(performance-noexcept-move-constructor)
   ThrowingMove& operator=(ThrowingMove&& /*other*/) noexcept(false) {
     return *this;
@@ -69,6 +71,41 @@ static_assert(!Holdable<ThrowingMove>);
 static_assert(!Holdable<int&>);
 static_assert(!Holdable<void>);
 static_assert(!Holdable<const int>);
+static_assert(!Holdable<volatile int>);
+static_assert(!Holdable<std::nullopt_t>);
+static_assert(!Holdable<std::in_place_t>);
+
+// A const object whose const-qualified assignment does not throw is still
+// refused: the constraint excludes const types outright.
+struct ConstAssignable {
+  ConstAssignable() = default;
+  ConstAssignable(const ConstAssignable&) = default;
+  ConstAssignable(ConstAssignable&&) = default;
+  ConstAssignable& operator=(const ConstAssignable&) = default;
+  ConstAssignable& operator=(ConstAssignable&&) = default;
+  // A const-qualified assignment is what the test is about.
+  // NOLINTNEXTLINE(misc-unconventional-assign-operator)
+  const ConstAssignable& operator=(
+      const ConstAssignable& /*other*/) const noexcept {
+    return *this;
+  }
+  ~ConstAssignable() = default;
+};
+static_assert(std::is_nothrow_move_assignable_v<const ConstAssignable>);
+static_assert(!Holdable<const ConstAssignable>);
+
+// Every accessor is noexcept: misuse aborts, nothing throws.
+static_assert(noexcept(std::declval<Result<int>&>().ok()));
+static_assert(noexcept(std::declval<Result<int>&>().status()));
+static_assert(noexcept(std::declval<Result<int>&>().value()));
+static_assert(noexcept(std::declval<const Result<int>&>().value()));
+static_assert(noexcept(std::declval<Result<int>&&>().value()));
+static_assert(noexcept(*std::declval<Result<int>&>()));
+static_assert(noexcept(*std::declval<const Result<int>&>()));
+static_assert(noexcept(*std::declval<Result<int>&&>()));
+static_assert(noexcept(std::declval<Result<int>&>().operator->()));
+static_assert(noexcept(std::declval<const Result<int>&>().operator->()));
+static_assert(noexcept(Result<int>::Failure(Status(ErrorCode::kIo))));
 static_assert(Holdable<int>);
 static_assert(Holdable<std::string>);
 

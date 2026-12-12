@@ -14,23 +14,19 @@ statement: 'Every public declaration in foundation/core/include, including class
   that the same configuration fails and reports both an undocumented function and
   an undocumented enumerator of a fixture header. Doxygen writes its XML into a scratch
   directory of the build tree, configured with paths relative to it, and imce.foundation.core.docs
-  fails if any XML file contains the checkout, the build tree or the home directory.
-  These tests are registered when Doxygen is found; the recorded runs configure with
-  IMCE_REQUIRE_DOXYGEN=ON, so they cannot be skipped there. A2 rests on these recorded
-  runs. CI does not install Doxygen, so CI runs these tests only if its image provides
-  it; installing it, and requiring it there, changes the workflow that CTX-BUILD owns
-  and is left to a later node, which the lead chose over reopening CTX-BUILD here.
-  The group imce_foundation is defined in a file the check generates; docs/api/groups.dox,
-  which DOCUMENTATION_STANDARD 2.2 names, is not an output of this node and is left
-  to that same later node. The public headers also compile with exceptions disabled
-  under the layer''s C++20 and warning policy (imce.foundation.core.no_exceptions)
+  fails if any XML file contains the checkout, the build root, its own scratch directory
+  or the home directory. These tests are registered when Doxygen is found; the recorded
+  runs configure with IMCE_REQUIRE_DOXYGEN=ON, so they cannot be skipped there. A2
+  rests on these recorded runs. CI does not install Doxygen, so CI runs these tests
+  only if its image provides it; installing it, and requiring it there, changes the
+  workflow that CTX-BUILD owns and is left to a later node, which the lead chose over
+  reopening CTX-BUILD here. The group imce_foundation is defined in a file the check
+  generates; docs/api/groups.dox, which DOCUMENTATION_STANDARD 2.2 names, is not an
+  output of this node and is left to that same later node. The public headers also
+  compile with exceptions disabled under the layer''s C++20 and warning policy (imce.foundation.core.no_exceptions)
   and pass the repository''s clang-format, clang-tidy and SPDX checks in the same
   runs.'
 status: proposed
 inputs:
 - foundation/core
-evidence:
-- EVD-FCORE-DEBUG-GCC-2
-- EVD-FCORE-DEBUG-CLANG-2
-- EVD-FCORE-RELEASE-GCC-2
-- EVD-FCORE-RELEASE-CLANG-2
+evidence: []

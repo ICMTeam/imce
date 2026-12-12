@@ -1,0 +1,24 @@
+kind: Evidence
+id: EVD-FCORE-REVIEW-3
+type: review
+by: codex
+verdict: fail
+commit: efa0118ff2fcbd1c6eedf0fec7afbb01bb6e99f5
+command: 'imce-os review CTX-F-CORE: incremental review at efa0118 on ctx/ctx-f-core-2'
+recorded_at: '2026-12-12T09:14:27+00:00'
+sources:
+- path: research/evidence/files/CTX-F-CORE/review-efa0118.md
+  sha256: 17a5d4cdc103c5818c38f21e7c163f0e869da07037a7c3ba5bb6f4c88b2cc2a6
+tested_inputs:
+  foundation: 53fb18be49c759204d3e7665d59cfb2ffcab1bfa43fc98757386806afe465079
+  foundation/core: 93ec53bbdcda2382192eddbd70a6034e527bd06c29dcf01ba9dd5c7d7eb525fe
+supports:
+- CLM-FCORE-TESTS
+- CLM-FCORE-DOCS
+claim_specs:
+  CLM-FCORE-TESTS: 4846dabc7b8f8e0e94b62ae78f0b07e1dd2d2cdbf892bda13cda2fcb9fb05362
+  CLM-FCORE-DOCS: ee8ca1d76bfaf14213b01a0c0ee87d06e9019782ca30f413e1bee269fd656d12
+context_inputs:
+  CTX-BUILD: 64961d252d11c3dc34257150731220e94e976685232ec2fa2cd26d060a8ef83b
+  CTX-DEPS: 7098d1a16fd66f9098e851fd51de08312b9a30bbef7a1e201f8af51bf8550d71
+subject: b07702b1f41a69e98ea1f453ebc7a24a73a5651eb64b1aadde061260892b958f
