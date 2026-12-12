@@ -1004,3 +1004,9 @@
 {"commit": "80f654db02b5ddf08ec22d6c42bf435477003150", "context": "CTX-EXEC-MODEL", "event": "claim:seal", "note": "CLM-EXEC-PROTOTYPE", "time": "2026-12-12T06:31:19+00:00"}
 {"commit": "80f654db02b5ddf08ec22d6c42bf435477003150", "context": "CTX-EXEC-MODEL", "event": "glue", "manifest_hash": "c55079fa6f6b94dc56ab9410b1fe390b0c2e1c121eac18ef2d4dbf56dcb886cf", "time": "2026-12-12T06:31:25+00:00"}
 {"commit": "0f33c6da41bee3dd0b5972f5bd1457665a8b6209", "context": "CTX-DEPS", "event": "status:active", "implementer": "claude", "time": "2026-12-12T06:31:32+00:00"}
+{"commit": "f855d6aeca0d5f5b92effbf8b959ce729fa82aad", "context": null, "event": "evidence:pass", "note": "EVD-DEPS-GCC-4 test by claude", "time": "2026-12-12T06:33:30+00:00"}
+{"commit": "f855d6aeca0d5f5b92effbf8b959ce729fa82aad", "context": null, "event": "evidence:fail", "note": "EVD-DEPS-CLANG-4 test by claude", "time": "2026-12-12T06:34:12+00:00"}
+{"commit": "f855d6aeca0d5f5b92effbf8b959ce729fa82aad", "context": null, "event": "evidence:pass", "note": "EVD-DEPS-CUDA-4 test by claude", "time": "2026-12-12T06:35:40+00:00"}
+{"commit": "f855d6aeca0d5f5b92effbf8b959ce729fa82aad", "context": null, "event": "evidence:pass", "note": "EVD-DEPS-IMCE-GCC-4 test by claude", "time": "2026-12-12T06:41:00+00:00"}
+{"commit": "f855d6aeca0d5f5b92effbf8b959ce729fa82aad", "context": null, "event": "evidence:pass", "note": "EVD-DEPS-IMCE-CLANG-4 test by claude", "time": "2026-12-12T06:45:18+00:00"}
+{"commit": "f855d6aeca0d5f5b92effbf8b959ce729fa82aad", "context": null, "event": "evidence:pass", "note": "EVD-DEPS-CLANG-5 test by claude", "time": "2026-12-12T06:47:40+00:00"}

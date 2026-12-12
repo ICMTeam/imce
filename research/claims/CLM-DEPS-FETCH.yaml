@@ -29,7 +29,12 @@ status: proposed
 inputs:
 - cmake/dependencies
 - docs/dependencies.json
-evidence: []
+evidence:
+- EVD-DEPS-GCC-4
+- EVD-DEPS-CLANG-5
+- EVD-DEPS-CUDA-4
+- EVD-DEPS-IMCE-GCC-4
+- EVD-DEPS-IMCE-CLANG-4
 input_hashes:
   claim: cd9ef7ede06d161e8a6b7952ea9a7a2962a10e2f09ef6831a155a139b40c0401
   cmake: cabb259cbfa45bcbd49cc6ac0e35540b801d3d29353f6383e69e1d62c86036cc
