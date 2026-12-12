@@ -2,20 +2,20 @@ kind: Claim
 id: CLM-PORTMAP-MAP
 context: CTX-PORTMAP
 acceptance: A1
-statement: 'Section 4 of docs/port-map.md has exactly one row for each of the 27 baseline
-  modules of docs/architecture/modules.csv and no other module; each row''s decision
-  is port, rewrite or drop and equals port exactly when one of its entries is port;
-  its heading names the asc-cpp and MdeCpp commits of docs/references.lock, every
-  path it lists exists at that commit, and no entry ports from MdeCpp. The check
-  that shows this reads the committed tree, requires a restricted Markdown in which
-  headings and tables are visible line by line, and refuses each of its mutants of the
-  port map (rows missing, duplicated, moved out of the section, outside the table a Markdown
-  renderer sees or naming unknown modules among them). It checks form and provenance, not whether each decision is the best
-  one.'
+statement: 'Section 4 of docs/port-map.md, read as committed (the lines from its `##
+  4. Port map` heading line to the next heading line, its table the run of lines
+  starting with `|`), has exactly one row for each of the 27 baseline modules of
+  docs/architecture/modules.csv and no other module; each row''s decision is port,
+  rewrite or drop and equals port exactly when one of its entries is port; its heading
+  names the asc-cpp and MdeCpp commits of docs/references.lock; every path it lists
+  exists at that commit; and no port entry names an MdeCpp file that section 3 excludes.
+  The check refuses each of its mutants of the port map (rows missing, duplicated,
+  moved out of the table, with unknown modules or decisions, an old commit, a missing
+  path, or an excluded MdeCpp file ported). It checks form and provenance, not whether
+  each decision is the best one.'
 status: proposed
 inputs:
 - docs/port-map.md
 - docs/architecture/modules.csv
 - docs/references.lock
-evidence:
-- EVD-PORTMAP-CHECK-5
+evidence: []

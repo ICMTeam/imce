@@ -31,19 +31,23 @@ asc-os
   Commit:   8f01fd8e13b5fba055ddebe1e1f740e402550cae
   Licence:  Apache-2.0
 
+MdeCpp
+  Source:   https://github.com/escapetiger/MdeCpp
+  Commit:   29ceef487397beb5d65022a3757cd20f03abf60e
+  Licence:  Apache-2.0
+  Note:     Third-party files are excluded: CMakeLists.txt and
+            config/cmake/modules/MdeCppCmakeUtilities.cmake (modified from
+            MFEM), config/test.mk (Lawrence Livermore National Security,
+            BSD-3), config/cmake/modules/FindMKL.cmake (CMake, BSD-3),
+            random/data/sobol.txt and random/data/sobol.bin (origin not
+            stated). The PCG32 code in random/generator.h is Apache-2.0 by
+            Melissa O'Neill; a copy keeps her attribution.
+
 MdeMat
   Source:   https://github.com/escapetiger/MdeMat
   Commit:   e223978f52bd30519488f24e7e8f0d52409e9d18
   Licence:  MIT
   Note:     third_party/ is excluded; its parts have their own licences.
-
-Not cleared:
-
-MdeCpp
-  Source:   https://github.com/escapetiger/MdeCpp
-  Commit:   f6294e9079262682ce63ae7ff2d8a643e658bf5d
-  Licence:  GPL-3.0 at this commit; Apache-2.0 not established
-            (docs/port-map.md, section 3). Read only; nothing is copied.
 
 ================================================================================
 Carried-over code
