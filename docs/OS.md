@@ -75,8 +75,11 @@ recorded verdict.
 `CHANGELOG.md`, `docs/STATUS.md`, `docs/dependencies.json`,
 `.github/workflows`, `.gitignore`) may be edited by any node, for its own
 entries only. They are never a node's output. A claim that is about a
-shared path names it in its evidence's `--tested`; freshness then covers
-it.
+shared path names it (or a path inside it) in its evidence's `--tested`;
+freshness then covers it. Only that binds it: when a node hashes a
+directory, the shared paths inside are left out (see "Ownership of
+outputs"), so one node's entry in a shared file does not reopen another
+node that tested the directory around it.
 
 **What evidence is bound to.** When a result is recorded the tool stores,
 next to the source and tested-input hashes, the specification of each
@@ -201,7 +204,8 @@ node's whole output itself, not a directory above it (for example the full build
 module). When a node hashes a path, other nodes' subdirectories in it
 count only if they belong to the node or its inputs, so an integration
 result does not go stale when an unrelated sibling is added; the sibling
-proves the aggregate again with its own integration result. Any other edit of an earlier node's file makes that node
+proves the aggregate again with its own integration result. Shared paths
+inside it count only when named themselves (see "Shared paths"). Any other edit of an earlier node's file makes that node
 unsound until it is re-verified with new results and a new review. Paths
 are written in normal form (no `./`, no trailing `/`).
 

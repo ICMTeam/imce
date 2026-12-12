@@ -10,15 +10,15 @@ inputs:
 - .github/workflows/ci.yml
 evidence:
 - EVD-OS-CI-8
-- EVD-OS-REVIEW-60
+- EVD-OS-REVIEW-62
 input_hashes:
-  claim: 20b95f9ca5a5b6fa7f438ac1229981ee561ff18683fa12c51166b22c636259d7
+  claim: 0577d253f1907fc645e26ca2b2f7d4267480c2c5aea3fccecbe5cb73ff91e7d1
   .claude/skills/imce-dev: 3b26f44a65227c2eed168be4407eb1937e190822a274d5f1a646a4f6d8e79c56
   .github/workflows/ci.yml: 10b48cd936eecbb44e099cf810fb15adb75d102f162c1a61671262af070089a5
   AGENTS.md: f4527fd87cff6965625b237daac46fdd19d030e0d7a3373c6fd0030f3ea30297
   CLAUDE.md: 48070ce4dc18c6fc297a6b586ee11916d0668f848568f9f351590043d7ff9c19
   README.md: 1dcbee28b886fbbafcdd64a64fb99d2fe7c4aaf9c742490b232f1e6cf6367ff5
-  docs/OS.md: 04272f0e3fa1ac975c14ee16f22c28c3a3ca04c47748f0ad0de8bc032a4ef0c9
+  docs/OS.md: f941a711def1f831f56ca436a9aa9bd5f65797b91c1db20d6c03a7df98a8b776
   docs/PLAN.md: 30ad46bdd0fe2dd539044c9924e37868df447f6509776ab85346963a74fcf01c
   docs/architecture/README.md: 59bd579a2deb195e550f8007dcf1f2fcdaf50cc0bc506509b2184458226b2dc4
   docs/architecture/modules.csv: e3d3c0cf13e8fb332005aee01c48607ea3f69a9441dcd6bb7ee5602eba2b3f90
@@ -29,9 +29,9 @@ input_hashes:
   research/history: 37a952c03854e2da28de711095ca359ef41ad27f1b04dd6e83745b553385b43f
   research/overlaps: 1f0f3cc425d3225277fa82a5b28c91f4bac740c5f03a0e6b7c9852a3d7068939
   research/project.yaml: 0e0c2f0b00ec656184fe4507f5857c65fc51af074cb6312488e3313e35b802f5
-  tests/os: 7b0fcc8f7a7ac179e2a7535291d75f597870907ca8b020b82c3851fa8278ff24
+  tests/os: 29c006b07dd9db79cfdfeb246b72d09e1e0478281a0a9facd28fe095ae0e550f
   tools/autodev.sh: 2257a0f39f2a3b01d9c306eb6c733bcd3aafcf2032b2e8f7f5ca9e44be2efedf
   tools/imce-os: db3ddf9fdca51d8a615611da9d1b0dd3a3366524ebbf758bfd54fb23a7e041df
-  tools/imce_os: 553eda45c1246664fb5f9eb3f7a5ab18256791ec6eea0b3fd6d5eda84a922312
-sealed_at: '2026-12-11T12:34:28+00:00'
-sealed_commit: 65dce225e2372ddd69ebf6b836a5df12e688bf57
+  tools/imce_os: 5ed4bc967c6408824b5681dada48fd598f80384dac782d81d9aff6d84d81c3f1
+sealed_at: '2026-12-12T01:48:09+00:00'
+sealed_commit: 62285091c462efe507fd1442ddaec2193ad7c35a

@@ -1,0 +1,40 @@
+kind: Evidence
+id: EVD-OS-VALIDATE-61
+type: test
+by: claude
+verdict: pass
+commit: cd004302fdc697c53b88be8ca1daa7d54f194ce9
+command: tools/imce-os validate
+recorded_at: '2026-12-12T01:45:12+00:00'
+sources:
+- path: research/evidence/files/CTX-OS/validate-61.txt
+  sha256: f0449c6faeb975fcb7177767218a5d7eddee8d75213395fe83ebe2b9b966856f
+tested_inputs:
+  tools/imce-os: db3ddf9fdca51d8a615611da9d1b0dd3a3366524ebbf758bfd54fb23a7e041df
+  tools/imce_os: 5ed4bc967c6408824b5681dada48fd598f80384dac782d81d9aff6d84d81c3f1
+  research/project.yaml: 0e0c2f0b00ec656184fe4507f5857c65fc51af074cb6312488e3313e35b802f5
+  research/contexts: 1a55f02daf33576f0c944cbc9d97db538a421684ddc954577476b3977d39c365
+  research/covers: 55e525c4286edba95475f65da4886721d5b2f64a12dd1c279de9e517cf49ac60
+  research/overlaps: 1f0f3cc425d3225277fa82a5b28c91f4bac740c5f03a0e6b7c9852a3d7068939
+  research/interfaces: 3b863d616317850d4f085f7f5d135031e20aa1f8205d8cd008e969396a3027d6
+  research/history: 37a952c03854e2da28de711095ca359ef41ad27f1b04dd6e83745b553385b43f
+  docs/architecture/modules.csv: e3d3c0cf13e8fb332005aee01c48607ea3f69a9441dcd6bb7ee5602eba2b3f90
+  docs/architecture/README.md: 59bd579a2deb195e550f8007dcf1f2fcdaf50cc0bc506509b2184458226b2dc4
+  docs/OS.md: f941a711def1f831f56ca436a9aa9bd5f65797b91c1db20d6c03a7df98a8b776
+  docs/CODING_STANDARD.md: 76ea28875aefdb135e5daa23094ebc90712e3fbedaf3f59aff94befce79657bc
+  docs/architecture/applications.md: d79a6c4d59c3e887d4256a64d02c8b440458bd72663af563efc4eb8997415ce5
+  docs/decisions/0001-founding-decisions.md: d9fb589a25e50c23b4e278be0c8314c38a20e74ed3f8b7dfe06124aa410ac2c7
+  docs/decisions/0002-toolchain-platforms-conventions.md: bcd5b59369e7b4891ecea189255cb1803e34f1273ce762c8504970ca8c55d3e8
+  docs/decisions/0009-vertical-integration.md: 88e627c1f4d183fa177598c58c8ac302d3239dd8511960ae720cc09c7cdd6513
+  docs/decisions/0012-hybrid-execution.md: 88da5c97e5163e46d8c78abc18e8d5e9a150bc4cf64147e3041d305fc3dc92cf
+  docs/environment/gpu-host.md: 02736224e0a9a0ff240cef53e074ecb38a6e2a9bfff4e37cd749d75c957e368c
+  docs/mathematics/benchmarks.md: 3771ea5fe765b004b39d03ff29cb3a83f8c3578d69f8372f8c27e45a509ab388
+  docs/mathematics/error-and-cost.md: 7adf63746784ca5745bbc8b55970edfdcbf11bfd10a6ae6f22fa556d2d0e39fe
+  docs/mathematics/learning-experiment.md: 454fb0780cd032029aa1a2704e79b890baacdd40a90a3a9973fac00b08829b4d
+  docs/references.lock: f3bb4a8ae5f95eb0ddb9441976fa7cb333d9a226a75e41cbc2d06049dfc4d656
+supports:
+- CLM-OS-VALID
+claim_specs:
+  CLM-OS-VALID: ad75bb914611a0bbec90fcf5a37eac5992bfbcf6fcb5520371f7b568a76b0d30
+context_inputs: {}
+subject: d97589f4b9316e77fe19b25555dadff33e3c63f23c669505a3bd7ea5dfce7953
