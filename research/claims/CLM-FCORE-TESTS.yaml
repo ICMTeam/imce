@@ -49,4 +49,8 @@ statement: 'foundation.core provides ErrorCode, Status, Result<T> with its const
 status: proposed
 inputs:
 - foundation/core
-evidence: []
+evidence:
+- EVD-FCORE-DEBUG-GCC-5
+- EVD-FCORE-DEBUG-CLANG-5
+- EVD-FCORE-RELEASE-GCC-5
+- EVD-FCORE-RELEASE-CLANG-5
