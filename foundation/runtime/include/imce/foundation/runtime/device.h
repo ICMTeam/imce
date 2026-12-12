@@ -22,17 +22,23 @@ namespace imce {
 /**
  * @brief Whether this build supports the device and one is present.
  *
- * False in a CPU-only build (IMCE_RUNTIME_CUDA off), in a CUDA build
- * without a usable device or driver (then the device calls report
- * ErrorCode::kUnavailable), and when the query observes an error of the
- * CUDA runtime, for example one left by failed device work. Such an error
- * is taken by the query: one the device recovers from is not reported
- * again, and a later call may succeed; one that leaves the CUDA context
- * unusable is reported by the later calls that observe it (see Fence()),
- * as ErrorCode::kProvider, or ErrorCode::kAllocation for a CUDA allocation
- * error. The runtime uses device 0; more
- * devices are not supported.
- * @return `true` when device memory can be allocated and device work run.
+ * True when the CUDA device count query succeeds with a positive count.
+ * False in a CPU-only build (IMCE_RUNTIME_CUDA off) and, in a CUDA build,
+ * when the query reports no device (cudaErrorNoDevice or a count of 0), a
+ * driver too old (cudaErrorInsufficientDriver) or only the driver stub
+ * library (cudaErrorStubLibrary). In these cases, and only these, the
+ * device calls report ErrorCode::kUnavailable for an absent device
+ * (device work requested from a translation unit not compiled by the
+ * device compiler is refused with it too; see parallel.h).
+ *
+ * Also false when the query observes another error of the CUDA runtime,
+ * for example one left by failed device work. Such an error is taken by
+ * the query: one the device recovers from is not reported again, and a
+ * later call may succeed; one that leaves the CUDA context unusable is
+ * reported by the later calls that observe it (see Fence()), as
+ * ErrorCode::kProvider, or ErrorCode::kAllocation for a CUDA allocation
+ * error. The runtime uses device 0; more devices are not supported.
+ * @return Whether the query succeeded with a positive count.
  * @note Thread-safe.
  * @ingroup imce_foundation
  */
@@ -113,16 +119,19 @@ class DeviceInfo {
 [[nodiscard]] Result<DeviceInfo> CurrentDevice() noexcept;
 
 /**
- * @brief Waits until all work launched in `space` has completed and reports
- *   an error of that work, as the CUDA runtime reports it (with several
- *   failures, which one is unspecified).
+ * @brief For the device, waits until all device work of the process has
+ *   completed and reports an error of that work, as the CUDA runtime
+ *   reports it (with several failures, which one is unspecified); for the
+ *   host, returns at once.
  *
- * Host work completes before ParallelFor returns, so a host Fence returns
- * at once. A device ParallelFor may return before its work completes; Fence
- * is where an error of that work is reported (ADR 0012 item 4). An error
- * the device recovers from (an allocation failure, say) is reported once,
- * by the call that observes it. An error that leaves the CUDA context
- * unusable (an illegal address in device work, say) stays: later calls
+ * Host work completes before the ParallelFor that runs it returns, on the
+ * thread that called it; a host Fence does not wait for host work on other
+ * threads, with which the caller synchronises by its own means before
+ * using that work's output. A device ParallelFor may return before its work
+ * completes; Fence is where an error of that work is reported (ADR 0012 item
+ * 4). An error the device recovers from (an allocation failure, say) is
+ * reported once, by the call that observes it. An error that leaves the CUDA
+ * context unusable (an illegal address in device work, say) stays: later calls
  * that observe it report it again, as Fence does. A call that does not
  * reach a CUDA operation which observes it (one refused for its
  * arguments, a release of memory) does not report it.

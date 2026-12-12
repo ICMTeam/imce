@@ -113,13 +113,17 @@ Result<cudaMemPool_t> AllocationPool() noexcept {
 #endif
 
 // OK when device work can be requested; ErrorCode::kUnavailable when there
-// is no device (no CUDA support, no driver or no device present); the CUDA
-// error otherwise, for example one left by failed device work.
+// is no device: no CUDA support in the build, or the device count query
+// reports no device (cudaErrorNoDevice or a count of 0), a driver too old
+// (cudaErrorInsufficientDriver) or only the driver stub library
+// (cudaErrorStubLibrary); the CUDA error otherwise, for example one left
+// by failed device work.
 Status DeviceStatus() noexcept {
 #ifdef IMCE_RUNTIME_CUDA
   int count = 0;
   const cudaError_t error = cudaGetDeviceCount(&count);
-  if (error == cudaErrorNoDevice || error == cudaErrorInsufficientDriver) {
+  if (error == cudaErrorNoDevice || error == cudaErrorInsufficientDriver ||
+      error == cudaErrorStubLibrary) {
     static_cast<void>(cudaGetLastError());
     return NoDevice();
   }
