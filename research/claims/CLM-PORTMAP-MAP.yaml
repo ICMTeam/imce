@@ -8,15 +8,15 @@ statement: 'Section 4 of docs/port-map.md, read as committed (the lines from its
   docs/architecture/modules.csv and no other module; each row''s decision is port,
   rewrite or drop and equals port exactly when one of its entries is port; its heading
   names the asc-cpp and MdeCpp commits of docs/references.lock; every path it lists
-  exists at that commit; and no port entry names an MdeCpp file that section 3 excludes.
-  The check refuses each of its mutants of the port map (rows missing, duplicated,
-  moved out of the table, with unknown modules or decisions, an old commit, a missing
-  path, or an excluded MdeCpp file ported). It checks form and provenance, not whether
-  each decision is the best one.'
+  is a canonical repository path (no `.` or `..` segment, no trailing or doubled slash)
+  that exists at that commit; and no port entry names, lies inside or contains an MdeCpp
+  path that section 3 excludes. The check refuses each of its mutants of the port map
+  (rows missing, duplicated, moved out of the table, with unknown modules or decisions,
+  an old commit, a missing or non-canonical path, or excluded MdeCpp material ported).
+  It checks form and provenance, not whether each decision is the best one.'
 status: proposed
 inputs:
 - docs/port-map.md
 - docs/architecture/modules.csv
 - docs/references.lock
-evidence:
-- EVD-PORTMAP-CHECK-6
+evidence: []

@@ -7,15 +7,20 @@ statement: 'NOTICE, from its first byte through the "Carried-over code" heading,
   byte, the text the check renders from docs/references.lock, a fixed classification
   (asc-cpp, asc-cmake, asc-os, MdeCpp and MdeMat cleared) and the licence of each LICENSE
   blob at its pinned commit: one entry per source with its URL, commit and licence
-  (Apache-2.0 or MIT), the Joe-Kuo note under asc-cpp, the exclusion of MdeCpp''s
-  third-party files (the MFEM-derived build files, the Lawrence Livermore makefile,
-  FindMKL.cmake and the Sobol data) with the PCG32 attribution under MdeCpp, and the
-  third_party/ exclusion under MdeMat. Section 2 of docs/port-map.md lists the same
-  sources with the same commits, licences and clearances.'
+  (Apache-2.0 or MIT), the Joe-Kuo note under asc-cpp, the exclusion of the MdeCpp
+  third-party paths of section 3 item 5 (CMakeLists.txt, config/, random/, the two
+  Lebedev headers, generic/device/memory.h and .cc, algebra/eigen.h) under MdeCpp, and
+  the exclusion of third_party/, its Lebedev runtime copy toolbox/+mdemat/+common/+integrate/private/
+  and docs/references/ under MdeMat. Section 2 of docs/port-map.md is, byte for byte,
+  the section the check renders from the same inputs: the sources table with the same
+  commits, licences, LICENSE digests and clearances, and the third-party material
+  of each source with the same exclusions, after the check has verified at the pins
+  that every excluded path exists, that MdeMat''s Lebedev README places code and data
+  under the LGPL and names the runtime copy, that the runtime ld0146.m is the third_party
+  copy, and that docs/references/ holds PDF papers.'
 status: proposed
 inputs:
 - NOTICE
 - docs/port-map.md
 - docs/references.lock
-evidence:
-- EVD-PORTMAP-CHECK-6
+evidence: []
