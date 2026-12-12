@@ -12,16 +12,12 @@ statement: 'ADR 0003 is Accepted. Its Decision table lists GoogleTest 1.18.0 (BS
   the check refuses each of the 13 altered copies listed in check_manifest.py and
   accepts the unaltered one. The check guards against drift between the two files;
   it does not judge the comparison itself.'
-status: verified
+status: proposed
 inputs:
 - docs/decisions/0003-third-party-libraries.md
 - docs/dependencies.json
 - cmake/dependencies
-evidence:
-- EVD-DEPS-GCC-2
-- EVD-DEPS-CLANG-3
-- EVD-DEPS-CUDA-2
-- EVD-DEPS-REVIEW-2
+evidence: []
 input_hashes:
   claim: 4d56838d162a1d9a604914dda51d44f9524a168ecc22704ad65524365579b91c
   cmake/dependencies: 25d75bc1f349a302b040bd8c1112f7c780b817f04633f3b9537aece8e0b0eb56

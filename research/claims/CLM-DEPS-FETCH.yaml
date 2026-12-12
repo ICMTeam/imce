@@ -25,17 +25,11 @@ statement: 'imce_dependency(<name>) in cmake/dependencies/ImceDependencies.cmake
   commands, and imce.dependencies.tidy_mutant that it reports a seeded implicit
   int-to-bool conversion there. The IMCE cpu-debug preset passes with g++-15 and
   with clang++-21 with cmake/dependencies present; no layer consumes a library yet.'
-status: verified
+status: proposed
 inputs:
 - cmake/dependencies
 - docs/dependencies.json
-evidence:
-- EVD-DEPS-GCC-2
-- EVD-DEPS-CLANG-3
-- EVD-DEPS-CUDA-2
-- EVD-DEPS-IMCE-GCC-2
-- EVD-DEPS-IMCE-CLANG-2
-- EVD-DEPS-REVIEW-2
+evidence: []
 input_hashes:
   claim: cd9ef7ede06d161e8a6b7952ea9a7a2962a10e2f09ef6831a155a139b40c0401
   cmake: cabb259cbfa45bcbd49cc6ac0e35540b801d3d29353f6383e69e1d62c86036cc
