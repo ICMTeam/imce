@@ -18,4 +18,5 @@ statement: 'The standard-library Python script benchmarks/references/A/reference
   to 0.903174; the frozen test-split estimator case of that pair, A-EST-backward_euler-0p001-10-sampled_max
   (the only case with that id and the only one with that pair), stores the same two values
   and an estimate equal to the difference, so not zero.'
-evidence: []
+evidence:
+- EVD-REFA-CHECK-3

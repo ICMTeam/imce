@@ -1,0 +1,450 @@
+{
+ "script": "benchmarks/references/A/reference_a.py",
+ "python": "3.14.4",
+ "checks": [
+  {
+   "id": "A1-documented-transcription",
+   "acceptance": "A1",
+   "pass": true,
+   "detail": {
+    "method": "backward_euler",
+    "epsilon": "0.001",
+    "N_coarse": 10,
+    "N_fine": 20,
+    "difference_of_peaks": 0.0,
+    "pointwise_difference": 0.484094,
+    "true_sampled_max_error_fine": 0.903174,
+    "decimals": 6,
+    "estimator_case": "A-EST-backward_euler-0p001-10-sampled_max"
+   }
+  },
+  {
+   "id": "A2-documented-transcription",
+   "acceptance": "A2",
+   "pass": true,
+   "detail": {
+    "table": {
+     "1": [
+      0.97,
+      0.99,
+      1.0
+     ],
+     "0.1": [
+      0.72,
+      0.9,
+      0.99
+     ],
+     "0.01": [
+      1.05,
+      1.02,
+      1.01
+     ],
+     "0.001": [
+      1.05,
+      1.03,
+      1.01
+     ]
+    },
+    "endpoint_errors": {
+     "source": "docs/mathematics/error-and-cost.md#pre-implementation-check-for-m1",
+     "epsilon": "1",
+     "N": 100,
+     "significant_digits": 3,
+     "forward_euler": 0.000697,
+     "backward_euler": 0.000693
+    }
+   }
+  },
+  {
+   "id": "A1-epsilons",
+   "acceptance": "A1",
+   "pass": true,
+   "detail": {
+    "cases": [
+     "1",
+     "0.1",
+     "0.01",
+     "0.001"
+    ],
+    "expected": [
+     "1",
+     "0.1",
+     "0.01",
+     "0.001"
+    ]
+   }
+  },
+  {
+   "id": "A1-exact-solves-ode",
+   "acceptance": "A1",
+   "pass": true,
+   "detail": "u(0)=2; finite central-difference residual within 1e-5/eps at interior points"
+  },
+  {
+   "id": "A1-observation-set",
+   "acceptance": "A1",
+   "pass": true,
+   "detail": {
+    "1": 105,
+    "0.1": 149,
+    "0.01": 157,
+    "0.001": 165
+   }
+  },
+  {
+   "id": "A1-counterexample-peaks",
+   "acceptance": "A1",
+   "pass": true,
+   "detail": {
+    "peak_coarse": 2.0,
+    "peak_fine": 2.0
+   }
+  },
+  {
+   "id": "A1-counterexample-pointwise",
+   "acceptance": "A1",
+   "pass": true,
+   "detail": {
+    "computed": 0.48409427801528904,
+    "documented": 0.484094
+   }
+  },
+  {
+   "id": "A1-counterexample-true-error",
+   "acceptance": "A1",
+   "pass": true,
+   "detail": {
+    "computed": 0.9031740246303774,
+    "documented": 0.903174
+   }
+  },
+  {
+   "id": "A1-counterexample-frozen-case",
+   "acceptance": "A1",
+   "pass": true,
+   "detail": {
+    "id": "A-EST-backward_euler-0p001-10-sampled_max",
+    "split": "test",
+    "method": "backward_euler",
+    "order": 1,
+    "epsilon": "0.001",
+    "N_coarse": 10,
+    "N_fine": 20,
+    "observation": "sampled_max",
+    "r": 100.0,
+    "regime": "stiff",
+    "explicit_stable": true,
+    "difference": 0.48409427801528904,
+    "estimate": 0.48409427801528904,
+    "true_error_fine": 0.9031740246303774,
+    "effectivity": 0.5359922504562771
+   }
+  },
+  {
+   "id": "A2-effectivity-table",
+   "acceptance": "A2",
+   "pass": true,
+   "detail": [
+    {
+     "epsilon": "1",
+     "N": 10,
+     "documented": 0.97,
+     "computed": 0.974828504061326,
+     "pass": true
+    },
+    {
+     "epsilon": "1",
+     "N": 20,
+     "documented": 0.99,
+     "computed": 0.9869618344541383,
+     "pass": true
+    },
+    {
+     "epsilon": "1",
+     "N": 100,
+     "documented": 1.0,
+     "computed": 0.997318711710566,
+     "pass": true
+    },
+    {
+     "epsilon": "0.1",
+     "N": 10,
+     "documented": 0.72,
+     "computed": 0.7189609638271921,
+     "pass": true
+    },
+    {
+     "epsilon": "0.1",
+     "N": 20,
+     "documented": 0.9,
+     "computed": 0.9032676983615255,
+     "pass": true
+    },
+    {
+     "epsilon": "0.1",
+     "N": 100,
+     "documented": 0.99,
+     "computed": 0.9876718006407056,
+     "pass": true
+    },
+    {
+     "epsilon": "0.01",
+     "N": 10,
+     "documented": 1.05,
+     "computed": 1.047725687508481,
+     "pass": true
+    },
+    {
+     "epsilon": "0.01",
+     "N": 20,
+     "documented": 1.02,
+     "computed": 1.0244977414789815,
+     "pass": true
+    },
+    {
+     "epsilon": "0.01",
+     "N": 100,
+     "documented": 1.01,
+     "computed": 1.0050023094820366,
+     "pass": true
+    },
+    {
+     "epsilon": "0.001",
+     "N": 10,
+     "documented": 1.05,
+     "computed": 1.049185027962709,
+     "pass": true
+    },
+    {
+     "epsilon": "0.001",
+     "N": 20,
+     "documented": 1.03,
+     "computed": 1.02522963876437,
+     "pass": true
+    },
+    {
+     "epsilon": "0.001",
+     "N": 100,
+     "documented": 1.01,
+     "computed": 1.0051490159733125,
+     "pass": true
+    }
+   ]
+  },
+  {
+   "id": "A2-endpoint-errors",
+   "acceptance": "A2",
+   "pass": true,
+   "detail": {
+    "forward_euler": {
+     "documented": 0.000697,
+     "computed": 0.000697225091189968,
+     "pass": true
+    },
+    "backward_euler": {
+     "documented": 0.000693,
+     "computed": 0.0006934703875615122,
+     "pass": true
+    }
+   }
+  },
+  {
+   "id": "A2-table-matches-estimator-cases",
+   "acceptance": "A2",
+   "pass": true,
+   "detail": [
+    {
+     "epsilon": "1",
+     "N": 10,
+     "matches": 1,
+     "pass": true
+    },
+    {
+     "epsilon": "1",
+     "N": 20,
+     "matches": 1,
+     "pass": true
+    },
+    {
+     "epsilon": "0.1",
+     "N": 10,
+     "matches": 1,
+     "pass": true
+    },
+    {
+     "epsilon": "0.1",
+     "N": 20,
+     "matches": 1,
+     "pass": true
+    },
+    {
+     "epsilon": "0.01",
+     "N": 10,
+     "matches": 1,
+     "pass": true
+    },
+    {
+     "epsilon": "0.01",
+     "N": 20,
+     "matches": 1,
+     "pass": true
+    },
+    {
+     "epsilon": "0.001",
+     "N": 10,
+     "matches": 1,
+     "pass": true
+    },
+    {
+     "epsilon": "0.001",
+     "N": 20,
+     "matches": 1,
+     "pass": true
+    }
+   ]
+  },
+  {
+   "id": "A3-requests",
+   "acceptance": "A3",
+   "pass": true,
+   "detail": {
+    "requests": 24,
+    "unique_ids": 24,
+    "split_eps_target_complete": true,
+    "positive_tolerances": true,
+    "targets_match_tolerances": true,
+    "disjoint": true
+   }
+  },
+  {
+   "id": "A3-ladder",
+   "acceptance": "A3",
+   "pass": true,
+   "detail": [
+    10,
+    20,
+    40,
+    80,
+    160,
+    320,
+    640,
+    1280,
+    2560,
+    5120,
+    10240,
+    20480,
+    40960,
+    81920,
+    163840
+   ]
+  },
+  {
+   "id": "A3-errors",
+   "acceptance": "A3",
+   "pass": true,
+   "detail": {
+    "rows": 180
+   }
+  },
+  {
+   "id": "A3-estimator-split",
+   "acceptance": "A3",
+   "pass": true,
+   "detail": {
+    "cases": 336,
+    "split_regimes": [
+     [
+      "calibration",
+      "near_one"
+     ],
+     [
+      "calibration",
+      "non_stiff"
+     ],
+     [
+      "calibration",
+      "stiff"
+     ],
+     [
+      "test",
+      "near_one"
+     ],
+     [
+      "test",
+      "non_stiff"
+     ],
+     [
+      "test",
+      "stiff"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "A3-distinguishing-request",
+   "acceptance": "A3",
+   "pass": true,
+   "detail": {
+    "coarse_endpoint_error": 2.843397979446216e-05,
+    "coarse_sampled_max_error": 0.9441816198106714,
+    "coarse_meets_endpoint_only": true,
+    "coarse_meets_joint": false,
+    "joint_feasible_in_ladder": [
+     "backward_euler:40960",
+     "backward_euler:81920",
+     "backward_euler:163840",
+     "forward_euler:40960",
+     "forward_euler:81920",
+     "forward_euler:163840",
+     "heun_euler_21:10240",
+     "heun_euler_21:20480",
+     "heun_euler_21:40960",
+     "heun_euler_21:81920",
+     "heun_euler_21:163840"
+    ],
+    "stored": {
+     "coarse_meets_endpoint_only": true,
+     "coarse_meets_joint": false,
+     "joint_feasible_in_ladder": [
+      "backward_euler:40960",
+      "backward_euler:81920",
+      "backward_euler:163840",
+      "forward_euler:40960",
+      "forward_euler:81920",
+      "forward_euler:163840",
+      "heun_euler_21:10240",
+      "heun_euler_21:20480",
+      "heun_euler_21:40960",
+      "heun_euler_21:81920",
+      "heun_euler_21:163840"
+     ]
+    }
+   }
+  },
+  {
+   "id": "A3-expected-recomputes",
+   "acceptance": "A3",
+   "pass": true,
+   "detail": "finite; rtol 1e-09"
+  },
+  {
+   "id": "A3-sha256sums",
+   "acceptance": "A3",
+   "pass": true,
+   "detail": {
+    "cases.json": "5814a1b9d4619e8c6d4896cdce69ac483c164f646721adfd7a391f6ae37b36cf",
+    "expected.json": "5b970cc7491c9582b2dfc94420e47c52146f4cabb1285b9a6eb3149576f1aa0e",
+    "mutation_test.py": "cb055f680189938136c0e13ec360b90ebaa41da476182699d5d713a149330d95",
+    "reference_a.py": "6ebcc208dab13cb87f835ce01950ace905f2928fcb224bf7329468227a7cea65"
+   }
+  },
+  {
+   "id": "A3-interface",
+   "acceptance": "A3",
+   "pass": true,
+   "detail": "consistent with the frozen files"
+  }
+ ],
+ "failed": [],
+ "verdict": "pass"
+}

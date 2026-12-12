@@ -12,4 +12,5 @@ statement: The same script, with the document's 12 values, two-decimal precision
   two decimals) and the forward and backward Euler endpoint errors 6.97e-4 and 6.93e-4 at
   ε=1, N=100 (to three significant digits), and each of the 8 coincident frozen estimator
   cases (N=10 and 20) is present exactly once and agrees with the table.
-evidence: []
+evidence:
+- EVD-REFA-CHECK-3

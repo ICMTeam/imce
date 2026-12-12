@@ -27,4 +27,7 @@ statement: benchmarks/references/A/cases.json freezes 24 requests, one per (spli
   digest of each file in it, and facts (counterexample case id resolving to the one frozen
   case, ε, methods, ladder, observation counts, request ids per split, estimator case counts,
   distinguishing pair) that reference_a.py --interface finds consistent with the frozen files.
-evidence: []
+evidence:
+- EVD-REFA-CHECK-3
+- EVD-REFA-MUTATION-2
+- EVD-REFA-DIGEST-3

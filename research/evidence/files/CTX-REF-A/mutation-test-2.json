@@ -1,0 +1,295 @@
+{
+ "script": "benchmarks/references/A/mutation_test.py",
+ "results": [
+  {
+   "mutation": "baseline",
+   "exit": 0,
+   "failed": [],
+   "must_fail": [],
+   "pass": true
+  },
+  {
+   "mutation": "difference-of-peaks-estimator",
+   "exit": 1,
+   "failed": [
+    "A1-counterexample-frozen-case",
+    "A3-estimator-split"
+   ],
+   "must_fail": [
+    "A1-counterexample-frozen-case"
+   ],
+   "pass": true
+  },
+  {
+   "mutation": "reversed-values-eps-0.01",
+   "exit": 1,
+   "failed": [
+    "A1-observation-set",
+    "A3-errors",
+    "A3-estimator-split"
+   ],
+   "must_fail": [
+    "A1-observation-set"
+   ],
+   "pass": true
+  },
+  {
+   "mutation": "epsilon-0.01-dropped",
+   "exit": 1,
+   "failed": [
+    "A1-epsilons",
+    "A1-observation-set",
+    "A2-table-matches-estimator-cases",
+    "A3-errors",
+    "A3-estimator-split"
+   ],
+   "must_fail": [
+    "A1-epsilons",
+    "A1-observation-set"
+   ],
+   "pass": true
+  },
+  {
+   "mutation": "non-finite-residual",
+   "exit": 1,
+   "failed": [
+    "A1-exact-solves-ode",
+    "A2-endpoint-errors",
+    "A3-errors",
+    "A3-estimator-split",
+    "A3-distinguishing-request",
+    "A3-expected-recomputes",
+    "A3-sha256sums"
+   ],
+   "must_fail": [
+    "A1-exact-solves-ode"
+   ],
+   "pass": true
+  },
+  {
+   "mutation": "table-row-dropped",
+   "exit": 1,
+   "failed": [
+    "A2-documented-transcription"
+   ],
+   "must_fail": [
+    "A2-documented-transcription"
+   ],
+   "pass": true
+  },
+  {
+   "mutation": "table-cell-wrong",
+   "exit": 1,
+   "failed": [
+    "A2-documented-transcription"
+   ],
+   "must_fail": [
+    "A2-documented-transcription"
+   ],
+   "pass": true
+  },
+  {
+   "mutation": "table-precision-relaxed",
+   "exit": 1,
+   "failed": [
+    "A2-documented-transcription"
+   ],
+   "must_fail": [
+    "A2-documented-transcription"
+   ],
+   "pass": true
+  },
+  {
+   "mutation": "endpoint-precision-relaxed",
+   "exit": 1,
+   "failed": [
+    "A2-documented-transcription"
+   ],
+   "must_fail": [
+    "A2-documented-transcription"
+   ],
+   "pass": true
+  },
+  {
+   "mutation": "counterexample-wrong-pair",
+   "exit": 1,
+   "failed": [
+    "A1-documented-transcription"
+   ],
+   "must_fail": [
+    "A1-documented-transcription"
+   ],
+   "pass": true
+  },
+  {
+   "mutation": "counterexample-id-renamed",
+   "exit": 1,
+   "failed": [
+    "A1-counterexample-frozen-case"
+   ],
+   "must_fail": [
+    "A1-counterexample-frozen-case"
+   ],
+   "pass": true
+  },
+  {
+   "mutation": "coarse-error-as-fine-error",
+   "exit": 1,
+   "failed": [
+    "A2-table-matches-estimator-cases",
+    "A3-estimator-split"
+   ],
+   "must_fail": [
+    "A3-estimator-split"
+   ],
+   "pass": true
+  },
+  {
+   "mutation": "infinite-difference-in-generator",
+   "exit": 1,
+   "failed": [
+    "A3-expected-recomputes",
+    "A3-sha256sums"
+   ],
+   "must_fail": [
+    "A3-expected-recomputes"
+   ],
+   "pass": true
+  },
+  {
+   "mutation": "infinite-value-in-expected",
+   "exit": 1,
+   "failed": [
+    "A3-estimator-split",
+    "A3-expected-recomputes"
+   ],
+   "must_fail": [
+    "A3-estimator-split",
+    "A3-expected-recomputes"
+   ],
+   "pass": true
+  },
+  {
+   "mutation": "feasibility-test-relaxed",
+   "exit": 1,
+   "failed": [
+    "A3-distinguishing-request"
+   ],
+   "must_fail": [
+    "A3-distinguishing-request"
+   ],
+   "pass": true
+  },
+  {
+   "mutation": "coarse-decision-flipped",
+   "exit": 1,
+   "failed": [
+    "A3-distinguishing-request"
+   ],
+   "must_fail": [
+    "A3-distinguishing-request"
+   ],
+   "pass": true
+  },
+  {
+   "mutation": "joint-request-infeasible",
+   "exit": 1,
+   "failed": [
+    "A3-distinguishing-request"
+   ],
+   "must_fail": [
+    "A3-distinguishing-request"
+   ],
+   "pass": true
+  },
+  {
+   "mutation": "estimator-row-renamed-zero-effectivity",
+   "exit": 1,
+   "failed": [
+    "A2-table-matches-estimator-cases",
+    "A3-estimator-split",
+    "A3-expected-recomputes"
+   ],
+   "must_fail": [
+    "A2-table-matches-estimator-cases",
+    "A3-estimator-split"
+   ],
+   "pass": true
+  },
+  {
+   "mutation": "request-dropped",
+   "exit": 1,
+   "failed": [
+    "A3-requests"
+   ],
+   "must_fail": [
+    "A3-requests"
+   ],
+   "pass": true
+  },
+  {
+   "mutation": "tolerance-not-positive",
+   "exit": 1,
+   "failed": [
+    "A3-requests"
+   ],
+   "must_fail": [
+    "A3-requests"
+   ],
+   "pass": true
+  },
+  {
+   "mutation": "ladder-shortened",
+   "exit": 1,
+   "failed": [
+    "A3-ladder",
+    "A3-errors",
+    "A3-estimator-split",
+    "A3-distinguishing-request"
+   ],
+   "must_fail": [
+    "A3-estimator-split",
+    "A3-ladder"
+   ],
+   "pass": true
+  },
+  {
+   "mutation": "distinguishing-pair-moved",
+   "exit": 1,
+   "failed": [
+    "A3-requests",
+    "A3-distinguishing-request"
+   ],
+   "must_fail": [
+    "A3-distinguishing-request"
+   ],
+   "pass": true
+  },
+  {
+   "mutation": "expected-edited-without-regeneration",
+   "exit": 1,
+   "failed": [
+    "A1-observation-set",
+    "A3-expected-recomputes",
+    "A3-sha256sums"
+   ],
+   "must_fail": [
+    "A3-sha256sums"
+   ],
+   "pass": true
+  },
+  {
+   "mutation": "conflicting-checksum",
+   "exit": 1,
+   "failed": [
+    "A3-sha256sums"
+   ],
+   "must_fail": [
+    "A3-sha256sums"
+   ],
+   "pass": true
+  }
+ ],
+ "failed": [],
+ "verdict": "pass"
+}
