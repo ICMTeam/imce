@@ -126,6 +126,21 @@ def archive_objects(text, build_root):
     return objects
 
 
+def command_arguments(command):
+    """The arguments of one command line, split by shell quoting rules with
+    the shell operators ( ) ; < > | & split off."""
+    lexer = shlex.shlex(command, posix=True, punctuation_chars=True)
+    lexer.whitespace_split = True
+    return list(lexer)
+
+
+def query_node(archive, build_root):
+    """Ninja's name of an archive: relative inside the build root, absolute
+    outside it."""
+    node = os.path.relpath(archive, build_root)
+    return archive if node == ".." or node.startswith("../") else node
+
+
 def decoded(argument):
     """Every path-like part of one command argument."""
     found = set()
@@ -172,9 +187,7 @@ def judge(args):
     paths = set()
     for command in ninja(["commands", "imce_layer_consumer"], binary,
                          args.ninja).split("\n"):
-        lexer = shlex.shlex(command, posix=True, punctuation_chars=True)
-        lexer.whitespace_split = True
-        for argument in lexer:
+        for argument in command_arguments(command):
             for part in decoded(argument):
                 paths.add(absolute(build_root, part))
 
@@ -183,11 +196,9 @@ def judge(args):
         if target is None or target["type"] != "STATIC_LIBRARY":
             raise Violation(f"imce_{layer} is not a static library target")
         archive = target["artifact"]
-        node = os.path.relpath(archive, build_root)
-        if node.startswith("../"):
-            node = archive
         objects = archive_objects(
-            ninja(["query", node], binary, args.ninja), build_root)
+            ninja(["query", query_node(archive, build_root)], binary,
+                  args.ninja), build_root)
         if not objects or not target["sources"]:
             raise Violation(f"imce_{layer} has no object file or compiled "
                             "source")
