@@ -19,14 +19,14 @@
 // A value type whose namespace deletes unary operator& for its Result:
 // argument-dependent lookup finds it for any `&result`, so Result must not
 // take its own address with the built-in operator.
-namespace adl_probe {
+namespace internal_result_test_adl {
 struct Payload {
   int value = 0;
 };
 // The deleted overload is what the test is about.
 // NOLINTNEXTLINE(google-runtime-operator)
 void operator&(imce::Result<Payload>& result) = delete;
-}  // namespace adl_probe
+}  // namespace internal_result_test_adl
 
 namespace {
 
@@ -328,9 +328,9 @@ TEST(Result, MovingAFailureKeepsTheSourceFailed) {
 }
 
 TEST(Result, MoveAssignmentIgnoresAnOverloadedAddressOf) {
-  using Probe = Result<adl_probe::Payload>;
-  Probe target(adl_probe::Payload{1});
-  Probe source(adl_probe::Payload{2});
+  using Probe = Result<internal_result_test_adl::Payload>;
+  Probe target(internal_result_test_adl::Payload{1});
+  Probe source(internal_result_test_adl::Payload{2});
   target = std::move(source);
   ASSERT_TRUE(target.ok());
   EXPECT_EQ(target->value, 2);
