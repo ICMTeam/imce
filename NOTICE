@@ -17,9 +17,10 @@ asc-cpp
   Source:   https://github.com/AI4SciComp/asc-cpp
   Commit:   956a0c98a54daf271ea7369aae6874c08667412a
   Licence:  Apache-2.0
-  Note:     data/random/new-joe-kuo-6.21201 is under the BSD-style licence
-            of data/random/LICENSE.joe-kuo (Frances Y. Kuo and Stephen Joe),
-            which a copy reproduces.
+  Note:     data/random/new-joe-kuo-6.21201 and the table generated from it,
+            src/random/sobol_table_generated.cc, are under the BSD-style
+            licence of data/random/LICENSE.joe-kuo (Frances Y. Kuo and
+            Stephen Joe), which a copy reproduces.
 
 asc-cmake
   Source:   https://github.com/AI4SciComp/asc-cmake
@@ -38,8 +39,7 @@ MdeCpp
   Note:     Third-party material is excluded (docs/port-map.md, section 3,
             item 5): CMakeLists.txt, config/, random/,
             integrate/lebedev_tables.h, integrate/lebedev_rule.h,
-            generic/device/memory.h, generic/device/memory.cc and
-            algebra/eigen.h.
+            generic/device/ and algebra/eigen.h.
 
 MdeMat
   Source:   https://github.com/escapetiger/MdeMat

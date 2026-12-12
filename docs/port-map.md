@@ -43,14 +43,16 @@ Third-party material inside the sources keeps its own terms:
 
 - asc-cpp `data/random/new-joe-kuo-6.21201`: Sobol direction numbers by
   Frances Y. Kuo and Stephen Joe, under the BSD-style licence in
-  `data/random/LICENSE.joe-kuo`. A copy must reproduce that notice.
+  `data/random/LICENSE.joe-kuo`, and `src/random/sobol_table_generated.cc`,
+  generated from them. A copy must reproduce that notice.
 - MdeCpp: the paths of section 3, item 5, all excluded from copying.
 - MdeMat: `third_party/` (`distmesh`, `htucker`, `lebedev`, `tt_toolbox`,
   `ganapol`), with its own licences, `lebedev` among them under the LGPL
   and `ganapol` without a licence file; the runtime copy of the Lebedev
   tables and helpers in `toolbox/+mdemat/+common/+integrate/private/`,
   which `third_party/lebedev/README.md` places under the same LGPL; and
-  `docs/references/`, published papers under their publishers' terms. All
+  `docs/references/`, published papers and books under their publishers'
+  terms. All
   three are excluded from copying; a node that needs one adds its own
   notice entry after reviewing its terms.
 
@@ -86,24 +88,27 @@ third-party material of item 5.**
      National Security copyright and a BSD-3 notice;
      `config/cmake/modules/FindMKL.cmake` is under CMake's BSD 3-Clause
      licence; `config/config.h` cites a Stack Overflow answer for a macro.
-   - The whole `random` directory. `random/generator.h` contains SplitMix64
-     and two Xoroshiro generators credited to Sebastiano Vigna and David
-     Blackman as public domain, and a PCG32 implementation credited to
-     Melissa O'Neill under Apache-2.0; `random/sobol.h` follows John
+   - The whole `random` directory. `random/generator.h` contains a
+     SplitMix64 generator credited to Sebastiano Vigna and two Xoroshiro
+     generators credited to David Blackman and Sebastiano Vigna, all
+     released into the public domain, and a PCG32 implementation credited
+     to Melissa O'Neill under Apache-2.0; `random/sobol.h` follows John
      Burkardt's published Sobol code; `random/data/sobol.txt` holds only
      direction-number assignments and `random/data/sobol.bin` exactly those
      values, and neither states their origin.
    - `integrate/lebedev_tables.h`, which says it was generated from MdeMat's
      Lebedev `ld*.m` files (LGPL, section 2), and `integrate/lebedev_rule.h`,
      which builds its rules from those tables.
-   - `generic/device/memory.h` and `generic/device/memory.cc`, which keep
-     MFEM's memory manager, its alias-protection methods among them.
+   - The whole `generic/device` directory, which follows MFEM's device
+     layer: `memory.h`, `memory.cc` and `memory_impl.h` keep MFEM's memory
+     manager, its alias-protection methods and `Memory::New` among them,
+     and `forall.h` keeps MFEM's pragma and loop-wrapper macros.
    - `algebra/eigen.h`, whose binary matrix input and output cite a Stack
      Overflow and a Computational Science Stack Exchange answer.
 
-   The origins of `random/sobol.h` and `generic/device/memory.*` were found
-   by comparison with the published code in review `EVD-PORTMAP-REVIEW-6`;
-   the other origins are stated in the files. A node that copies any other
+   The origins of `random/sobol.h` and of `generic/device` were found by
+   comparison with the published code in reviews `EVD-PORTMAP-REVIEW-6`
+   and `EVD-PORTMAP-REVIEW-7`; the other origins are stated in the files. A node that copies any other
    MdeCpp file first checks it for third-party origin and adds what it
    finds here.
 

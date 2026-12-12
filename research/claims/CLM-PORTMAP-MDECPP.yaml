@@ -3,29 +3,35 @@ id: CLM-PORTMAP-MDECPP
 context: CTX-PORTMAP
 acceptance: A2
 statement: 'MdeCpp''s Apache-2.0 status is recorded with its evidence. EVD-PORTMAP-LEAD-1
-  is a passing decision by the lead, supporting this claim, whose pinned source is the
-  file as recorded (its SHA-256 is fixed in the check) and states the date 2026-12-12,
-  the lead as owner of the MdeCpp repository, the verbatim statement "MdeCpp所有权利都是我自己的。",
-  the pinned commit, that it covers the 195 files with the MdeCpp team and Xiamen University
-  lines, and that third-party material is not covered. The status line and evidence
-  items 1-5 of section 3 of docs/port-map.md are, byte for byte, the text the check
-  renders after verifying each fact it states against the MdeCpp Git objects at the
-  docs/references.lock pin, ADR 0001 and that record: LICENSE is the Apache License
-  2.0 with the stated SHA-256, the asc-cpp licence text with CRLF line endings; 182
-  and 13 files carry the stated copyright lines, each followed by the stated reservation
+  is a passing decision by the lead, supporting this claim, whose source entry pairs
+  the source path with the digest of the file as recorded (that SHA-256 is fixed in
+  the check); the file states the date 2026-12-12, the lead as owner of the MdeCpp
+  repository (`escapetiger`), the verbatim statement "MdeCpp所有权利都是我自己的。",
+  the pinned commit, that it covers the 195 files with the MdeCpp team and Xiamen
+  University lines, and that third-party material is not covered. The status line
+  and evidence items 1-5 of section 3 of docs/port-map.md are, byte for byte, the
+  text the check renders after checking these facts against the MdeCpp Git objects
+  at the docs/references.lock pin, ADR 0001 and that record: LICENSE is the Apache
+  License 2.0 with the stated SHA-256, the asc-cpp licence text with CRLF line endings;
+  182 and 13 files carry the stated copyright lines, each followed by the stated reservation
   line; no file carries an SPDX identifier; the README team section names Yi CAI and
   Liang PAN; the Decision section of ADR 0001 contains the sentence that all MdeCpp
-  authors have agreed to Apache-2.0; the MFEM, Lawrence Livermore BSD-3, CMake BSD
-  3-Clause, Stack Overflow, SplitMix64, Xoroshiro, PCG32, Lebedev-table and Stack
-  Exchange attributions item 5 states are in the named files; sobol.txt holds only
-  direction-number assignments and sobol.bin exactly those values; and every path
-  item 5 excludes exists. The origins of random/sobol.h and generic/device/memory.*,
-  which item 5 marks as found by review, are reviewed, not checked; item 5 lists the
-  third-party material found, not a proof that there is no other. In the IMCE commit
-  the check read, nothing was copied from MdeCpp: no file outside research/ contains
-  a line equal, after collapsing white space, to a non-comment line of 40 or more characters
-  of MdeCpp''s code and build files, and no file outside research/ and Markdown contains
-  an MDECPP_ or mdecpp:: identifier; the scan can miss shorter or adapted copies.'
+  authors have agreed to Apache-2.0; the named files carry the MFEM, Lawrence Livermore
+  BSD-3, CMake BSD 3-Clause, Stack Overflow, Lebedev-table and Stack Exchange attributions
+  item 5 states, and the comment of each generator class in random/generator.h carries
+  its own credit (SplitMix64: Vigna, public domain; both Xoroshiro: Blackman and Vigna,
+  public domain; PCG32: O''Neill, Apache-2.0); lebedev_rule.h iterates over the tables
+  of lebedev_tables.h; sobol.txt holds only direction-number assignments and sobol.bin
+  exactly those values; and every path item 5 excludes exists. The origins of random/sobol.h
+  and of generic/device, which item 5 marks as found by review, are reviewed, not checked;
+  item 5 lists the third-party material found, not a proof that there is no other.
+  In the IMCE commit the check read, no MdeCpp line was found: no file outside research/
+  contains a line equal, after collapsing white space, to a line of 40 or more characters
+  of MdeCpp''s code and build files other than those starting with `//`, `/*`, `* `
+  or `*/`, or equal to `*`, in C, C++ and CUDA files and those starting with `#` in
+  the others (so `#` lines of CMake and make files, generated text included, are not
+  compared); and no file outside research/ and Markdown contains an MDECPP_ or mdecpp::
+  identifier. The scan can miss shorter, filtered or adapted copies.'
 status: proposed
 inputs:
 - docs/port-map.md
