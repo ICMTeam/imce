@@ -3,9 +3,9 @@ id: CLM-PORTMAP-MDECPP
 context: CTX-PORTMAP
 acceptance: A2
 statement: 'MdeCpp''s Apache-2.0 status is recorded with its evidence. EVD-PORTMAP-LEAD-1
-  is a passing decision by the lead, supporting this claim, whose source entry pairs
-  the source path with the digest of the file as recorded (that SHA-256 is fixed in
-  the check); the file states the date 2026-12-12, the lead as owner of the MdeCpp
+  is a passing decision by the lead, supporting this claim, whose bytes as committed
+  have the SHA-256 fixed in the check and whose only source entry pairs the source
+  path with the digest of the file as recorded (also fixed in the check); the file states the date 2026-12-12, the lead as owner of the MdeCpp
   repository (`escapetiger`), the verbatim statement "MdeCpp所有权利都是我自己的。",
   the pinned commit, that it covers the 195 files with the MdeCpp team and Xiamen
   University lines, and that third-party material is not covered. The status line
