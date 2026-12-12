@@ -1,0 +1,28 @@
+kind: Claim
+id: CLM-CONTRACTS-VOCABULARY
+context: CTX-CONTRACTS
+acceptance: A2
+statement: The run-record schema contracts/schemas/0.1.0/run_record.schema.json
+  defines $defs/outcome as the enumeration target_met, target_missed, budget_exceeded,
+  infeasible, assessment_unavailable, failed and $defs/evidence_class as the enumeration
+  Prediction, Indicator, Posterior estimate, Certified bound, Reference error, each
+  equal, string for string and in order, to the list the tests parse from sections
+  2 and 1 of docs/mathematics/error-and-cost.md; the assessment's outcome and each
+  QoI assessment's evidence class refer to these definitions, the method card's
+  estimator refers to the same evidence-class definition, and research/interfaces/contracts.json
+  lists the same outcomes and evidence classes.
+status: verified
+inputs:
+- contracts
+- research/interfaces/contracts.json
+evidence:
+- EVD-CONTRACTS-TEST-8
+- EVD-CONTRACTS-REVIEW-8
+input_hashes:
+  claim: 63be23225353edb7c5475fac81bfdec1e3608f86e37526a17c57f929a6557457
+  contracts: 9483a29b3c8de6ba5889ccda34f7230fce9a496064db966a14a18e7ed0522c0f
+  docs/decisions/0005-contracts.md: f9dbf0702201f0f9ff48911cd405daefbc171d49f8e86b9baa1328a060a9bd20
+  docs/mathematics/benchmarks.md: 3771ea5fe765b004b39d03ff29cb3a83f8c3578d69f8372f8c27e45a509ab388
+  research/interfaces/contracts.json: e7d2bf33155c03f7561d816b94dae37b8f4e9d398a8028ec18c9cc891d1f6f1b
+sealed_at: '2026-12-12T06:53:30+00:00'
+sealed_commit: a560ecd0fc40022997d7eef1166c53c574073648

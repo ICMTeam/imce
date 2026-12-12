@@ -1,0 +1,89 @@
+{
+  "claims": {
+    "CLM-CONTRACTS-ADR": {
+      "acceptance": "A3",
+      "input_hashes": {
+        "claim": "66fb5401e4ff1f8101ac76bcea795895e0db9054fc3a283ed70f2dfe9d240770",
+        "contracts": "9483a29b3c8de6ba5889ccda34f7230fce9a496064db966a14a18e7ed0522c0f",
+        "docs/decisions/0005-contracts.md": "f9dbf0702201f0f9ff48911cd405daefbc171d49f8e86b9baa1328a060a9bd20",
+        "docs/mathematics/benchmarks.md": "3771ea5fe765b004b39d03ff29cb3a83f8c3578d69f8372f8c27e45a509ab388",
+        "research/interfaces/contracts.json": "e7d2bf33155c03f7561d816b94dae37b8f4e9d398a8028ec18c9cc891d1f6f1b"
+      },
+      "statement": "ADR 0005 (docs/decisions/0005-contracts.md) is Accepted and fixes versioning (one shared MAJOR.MINOR.PATCH version, 0.1.0 for v0, immutable schema directories, one bump rule decided on payloads, embedded contract versions included, before and from 1.0.0, with a complete pre-1.0.0 precedence (planned increments MINOR, otherwise payload-preserving changes PATCH, all others MINOR) and a worked example, the schema digest rule and its value for 0.1.0), compatibility (closed objects, readers refuse unknown contracts and versions, backward reading through migrations, no forward compatibility), migration (pure total meaning-preserving migrations per new version, stored records never rewritten, old fixtures kept) and cancellation (outcome failed with reason_code cancelled, no seventh outcome, a cancelled attempt or none). The tests show that the ADR states these decisions and that the schemas and fixtures follow the parts a file can show: each schema pins its contract and version 0.1.0 and is closed, and documents with an unknown version or contract or a later field are refused both by dispatch and by the schemas themselves; a cancelled attempt is accepted only in a failed/cancelled record and failed/cancelled only with a cancelled attempt or none; research/interfaces/contracts.json states the same cancellation and reason codes; and the digest stated in the ADR and the interface file equals the one recomputed from the schema files. Migration has nothing to execute at 0.1.0, the first version.",
+      "status": "verified"
+    },
+    "CLM-CONTRACTS-SCHEMAS": {
+      "acceptance": "A1",
+      "input_hashes": {
+        "claim": "b49df63f2746d7ad7dc0aaac0bbd71731cf7832af956079bcb7bd2e1c7927a1e",
+        "contracts": "9483a29b3c8de6ba5889ccda34f7230fce9a496064db966a14a18e7ed0522c0f",
+        "docs/decisions/0005-contracts.md": "f9dbf0702201f0f9ff48911cd405daefbc171d49f8e86b9baa1328a060a9bd20",
+        "docs/mathematics/benchmarks.md": "3771ea5fe765b004b39d03ff29cb3a83f8c3578d69f8372f8c27e45a509ab388",
+        "research/interfaces/contracts.json": "e7d2bf33155c03f7561d816b94dae37b8f4e9d398a8028ec18c9cc891d1f6f1b"
+      },
+      "statement": "The JSON Schema 2020-12 files of contracts 0.1.0 in contracts/schemas/0.1.0 (problem specification, method card, run record), checked with the standard-library reference validator contracts/validator.py, accept every fixture under contracts/fixtures/0.1.0/valid (four family-A problem specifications with epsilon 1, 0.1, 0.01 and 0.001, endpoint-only and joint requests whose sampled observation set equals, in exact rational arithmetic, the set of benchmarks.md section A; the forward Euler, backward Euler and Heun-Euler 2(1) method cards; seven run records covering the six outcomes) and reject each of the 50 fixtures under contracts/fixtures/0.1.0/invalid (15 problem specifications, 10 method cards, 25 run records): applied directly, the fixture's 0.1.0 schema reports the JSON Pointer and keyword stated for it in invalid/expectations.json, and dispatch by contract and version also rejects it, with the dispatch diagnostic stated there for the two fixtures that dispatch itself refuses; each fixture is exactly the valid fixture it names with the patch stated for it applied (a JSON Patch, RFC 6902, restricted to add, remove and replace; RFC errors and operations outside the subset are refused); the validator's command line agrees (exit 0 and 1). The validator's behaviour for each keyword it supports, annotations included, is tested against cases taken from the JSON Schema 2020-12 specification, including exact numeric comparison of JSON number text within the stated range (at most 100 characters, exponent at most 9999 in magnitude; other numbers make the document unreadable) and the ECMA-262 meaning, with the u flag, of the pattern grammar of ADR 0005 within its stated limits; it refuses schemas with any other keyword, a pattern outside that grammar or its limits, a reference, used or not, that does not resolve to a checked schema location or has a malformed fragment, an embedded resource or another dialect, so no schema constraint is silently ignored or reinterpreted. The schemas check the structure of one document; the semantic rules listed in ADR 0005 are left to the engine.",
+      "status": "verified"
+    },
+    "CLM-CONTRACTS-VOCABULARY": {
+      "acceptance": "A2",
+      "input_hashes": {
+        "claim": "63be23225353edb7c5475fac81bfdec1e3608f86e37526a17c57f929a6557457",
+        "contracts": "9483a29b3c8de6ba5889ccda34f7230fce9a496064db966a14a18e7ed0522c0f",
+        "docs/decisions/0005-contracts.md": "f9dbf0702201f0f9ff48911cd405daefbc171d49f8e86b9baa1328a060a9bd20",
+        "docs/mathematics/benchmarks.md": "3771ea5fe765b004b39d03ff29cb3a83f8c3578d69f8372f8c27e45a509ab388",
+        "research/interfaces/contracts.json": "e7d2bf33155c03f7561d816b94dae37b8f4e9d398a8028ec18c9cc891d1f6f1b"
+      },
+      "statement": "The run-record schema contracts/schemas/0.1.0/run_record.schema.json defines $defs/outcome as the enumeration target_met, target_missed, budget_exceeded, infeasible, assessment_unavailable, failed and $defs/evidence_class as the enumeration Prediction, Indicator, Posterior estimate, Certified bound, Reference error, each equal, string for string and in order, to the list the tests parse from sections 2 and 1 of docs/mathematics/error-and-cost.md; the assessment's outcome and each QoI assessment's evidence class refer to these definitions, the method card's estimator refers to the same evidence-class definition, and research/interfaces/contracts.json lists the same outcomes and evidence classes.",
+      "status": "verified"
+    }
+  },
+  "commit": "a560ecd0fc40022997d7eef1166c53c574073648",
+  "context": "CTX-CONTRACTS",
+  "context_hash": "cc984825b65ab555aae09404ed75f440555c28903099bf85685856dfbeb1e4ef",
+  "evidence": {
+    "EVD-CONTRACTS-REVIEW-8": {
+      "by": "codex",
+      "sources": [
+        "533cfd144faa45749956a4ddcde8dadebf24005631eb3c90d1dc65c65d03e103"
+      ],
+      "tested_inputs": {
+        "contracts": "9483a29b3c8de6ba5889ccda34f7230fce9a496064db966a14a18e7ed0522c0f",
+        "docs/decisions/0005-contracts.md": "f9dbf0702201f0f9ff48911cd405daefbc171d49f8e86b9baa1328a060a9bd20",
+        "docs/mathematics/benchmarks.md": "3771ea5fe765b004b39d03ff29cb3a83f8c3578d69f8372f8c27e45a509ab388",
+        "research/interfaces/contracts.json": "e7d2bf33155c03f7561d816b94dae37b8f4e9d398a8028ec18c9cc891d1f6f1b"
+      },
+      "type": "review",
+      "verdict": "pass"
+    },
+    "EVD-CONTRACTS-TEST-8": {
+      "by": "claude",
+      "sources": [
+        "b71f518afa45a9985e058629e123bfa3274584277c426aef4684f8414b8ba16b"
+      ],
+      "tested_inputs": {
+        "contracts": "9483a29b3c8de6ba5889ccda34f7230fce9a496064db966a14a18e7ed0522c0f",
+        "docs/decisions/0005-contracts.md": "f9dbf0702201f0f9ff48911cd405daefbc171d49f8e86b9baa1328a060a9bd20",
+        "docs/mathematics/benchmarks.md": "3771ea5fe765b004b39d03ff29cb3a83f8c3578d69f8372f8c27e45a509ab388",
+        "research/interfaces/contracts.json": "e7d2bf33155c03f7561d816b94dae37b8f4e9d398a8028ec18c9cc891d1f6f1b"
+      },
+      "type": "test",
+      "verdict": "pass"
+    }
+  },
+  "gate": "M0",
+  "glued_at": "2026-12-12T06:53:37+00:00",
+  "implementer": "claude",
+  "inputs": {
+    "CTX-OS": "0b43e20ff8b04639eac10cd707f4299fa906f9807e88ff9119dc87c60f3bbbf3"
+  },
+  "manifest_hash": "b9a53dddcf58fc50858324cd844458b9cd8af077d3e3b4bf000c172f7c0acb22",
+  "outputs": {
+    "contracts": "9483a29b3c8de6ba5889ccda34f7230fce9a496064db966a14a18e7ed0522c0f",
+    "docs/decisions/0005-contracts.md": "f9dbf0702201f0f9ff48911cd405daefbc171d49f8e86b9baa1328a060a9bd20",
+    "research/interfaces/contracts.json": "e7d2bf33155c03f7561d816b94dae37b8f4e9d398a8028ec18c9cc891d1f6f1b"
+  },
+  "overlaps": {
+    "OVL-CONTRACTS-ASSESS": "pending",
+    "OVL-CONTRACTS-RECORDS": "pending"
+  }
+}

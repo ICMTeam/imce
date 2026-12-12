@@ -1,0 +1,35 @@
+{
+  "contract": "problem_specification",
+  "id": "A-endpoint-eps0.01",
+  "mode": "normal",
+  "model": {
+    "name": "relaxation",
+    "epsilon": 0.01,
+    "initial_value": 2.0,
+    "interval": {
+      "start": 0.0,
+      "end": 1.0
+    }
+  },
+  "declared_scales": [
+    {
+      "name": "epsilon",
+      "value": 0.01
+    }
+  ],
+  "qois": [
+    {
+      "id": "endpoint",
+      "observation": "endpoint",
+      "metric": "max_abs",
+      "tolerance": 0.001
+    }
+  ],
+  "budget": {
+    "wall_time_seconds": 10,
+    "memory_bytes": 268435456,
+    "devices": [
+      "cpu"
+    ]
+  }
+}

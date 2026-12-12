@@ -6,17 +6,17 @@ Updated 2026-12-12 · target IMCE v1.0 by 2027-03-07 (85 calendar days left)
 
 | Measure | Value |
 |---|---|
-| Work glued | 7 of 114.5 node-days (6 %) |
-| Nodes glued | 5 of 60 |
+| Work glued | 10 of 114.5 node-days (9 %) |
+| Nodes glued | 7 of 60 |
 | Remaining critical path | 40.5 node-days |
-| Remaining work over 3 parallel lanes | 35.8 days |
+| Remaining work over 3 parallel lanes | 34.8 days |
 | Forecast | on track (40.5 of 85 days, node-day estimates) |
 
 ## Gates
 
 | Gate | Date | Cover | Nodes glued | Passed |
 |---|---|---|---|---|
-| M0 Foundation, contracts and trusted workflow | 2026-12-20 | COV-M0 | 5/15 | no |
+| M0 Foundation, contracts and trusted workflow | 2026-12-20 | COV-M0 | 7/15 | no |
 | M1 Intelligent ODE solve (family A) | 2027-01-10 | COV-M1 | 0/14 | no |
 | M2 Multiscale elliptic (family B), PC1 web and assistant | 2027-01-31 | COV-M2 | 0/10 | no |
 | M3 Space-time reaction-diffusion (family C), device path, PC2 | 2027-02-14 | COV-M3 | 0/9 | no |
@@ -29,8 +29,8 @@ Updated 2026-12-12 · target IMCE v1.0 by 2027-03-07 (85 calendar days left)
 |---|---|---|---|---|
 | CTX-OS | M0 | 1 | ✅ glued | Development operating system |
 | CTX-BUILD | M0 | 2 | ✅ glued | Build policy and layer skeleton |
-| CTX-ARCH-TESTS | M0 | 1 | · planned | Architecture tests |
-| CTX-CONTRACTS | M0 | 2 | · planned | Contracts v0 and ADR 0005 |
+| CTX-ARCH-TESTS | M0 | 1 | ⛔ blocked | Architecture tests |
+| CTX-CONTRACTS | M0 | 2 | ✅ glued | Contracts v0 and ADR 0005 |
 | CTX-EXEC-MODEL | M0 | 2 | ✅ glued | Decide the hybrid execution model (ADR 0012) |
 | CTX-DEPS | M0 | 1 | ✅ glued | Third-party libraries (ADR 0003) |
 | CTX-F-CORE | M0 | 1 | ✅ glued | foundation.core |
@@ -40,14 +40,14 @@ Updated 2026-12-12 · target IMCE v1.0 by 2027-03-07 (85 calendar days left)
 | CTX-E-REQUEST-CATALOG | M1 | 2 | · planned | engine.request and engine.catalog |
 | CTX-F-RUNTIME | M0 | 2.5 | · planned | foundation.runtime |
 | CTX-F-METERING | M0 | 1 | · planned | foundation.metering |
-| CTX-PORTMAP | M0 | 1 | · planned | Port map and provenance |
+| CTX-PORTMAP | M0 | 1 | ⛔ blocked | Port map and provenance |
 | CTX-F-ARRAY | M0 | 2 | · planned | foundation.array |
 | CTX-CUDA-PROTO | M1 | 2 | · planned | CPU/CUDA conformance prototypes |
 | CTX-F-LINALG | M0 | 1.5 | · planned | foundation.linalg |
 | CTX-K-ALGEBRA | M1 | 2 | · planned | kernels.algebra |
 | CTX-K-MESH-QUAD | M1 | 2 | · planned | kernels.mesh and kernels.quadrature |
 | CTX-K-OBSERVE | M1 | 1.5 | · planned | kernels.observe |
-| CTX-REF-A | M0 | 1 | · planned | Independent references for family A |
+| CTX-REF-A | M0 | 1 | ✅ glued | Independent references for family A |
 | CTX-K-ESTIMATE-ODE | M1 | 2 | · planned | kernels.estimate: global step doubling |
 | CTX-K-TIME-ODE | M1 | 3 | · planned | kernels.time: FE, BE, Heun-Euler 2(1) |
 | CTX-REF-B | M2 | 1 | · planned | Independent references for family B |
@@ -88,6 +88,11 @@ Updated 2026-12-12 · target IMCE v1.0 by 2027-03-07 (85 calendar days left)
 | CTX-H2-AUDIT | M5 | 1 | · planned | H2: installation, robustness and licence audit |
 | CTX-H4-RELEASE | M5 | 0.5 | · planned | H4: v1.0 release |
 
+## Blocked
+
+- **CTX-ARCH-TESTS**: Acceptance A3 ('The tests run in CI on every push') conflicts with docs/OS.md section 3, which runs CI only at milestones (pushes to main, non-draft pull requests, manual runs); the independent review (EVD-ARCH-TESTS-REVIEW-3, -4 on blocked/CTX-ARCH-TESTS) holds this a lead-owned specification conflict that blocks A3, and the implementer may not change the acceptance text. Needs the lead to amend A3 to the milestone policy (or decide otherwise). Work, including four review rounds and CI runs 48939221593 and 48940217608, is on branch blocked/CTX-ARCH-TESTS.
+- **CTX-PORTMAP**: Independent review returned five times (EVD-PORTMAP-REVIEW-1..5 on blocked/CTX-PORTMAP) on the same finding: the evidence checker reads the structure of docs/port-map.md and ADR 0001 (section boundaries, tables, list items) by lines, and each round found a CommonMark construct (setext or lone-# headings, list-marker spacing, lazy continuations) under which a renderer and the checker disagree; review 5 found the committed documents support A1-A3. Missing: a decision on how evidence checks read Markdown - either accept markdown-it-py 3.0.0 (installed) as a tooling dependency in docs/dependencies.json (CTX-DEPS file; would reopen CTX-DEPS) so the check compares rendered tokens, or set the review bar for document checks. Also for the lead: MdeCpp at the pin is GPL-3.0 with no Apache-2.0 grant in the repository; the port map records it as not cleared (read only, rewrite).
+
 ## Critical path
 
 CTX-F-RUNTIME → CTX-F-ARRAY → CTX-F-LINALG → CTX-K-ALGEBRA → CTX-K-TIME-ODE → CTX-S-ODE → CTX-E-SELECT-ODE → CTX-E-RUN → CTX-E-RECORD → CTX-APP-CLI → CTX-GATE-M1 → CTX-WEB-ODE → CTX-GATE-M2 → CTX-WEB-ELLIPTIC → CTX-GATE-M3 → CTX-WEB-SPACETIME → CTX-GATE-M4 → CTX-H1-HELDOUT → CTX-H3-DOCS → CTX-H2-AUDIT → CTX-H4-RELEASE
@@ -95,13 +100,9 @@ CTX-F-RUNTIME → CTX-F-ARRAY → CTX-F-LINALG → CTX-K-ALGEBRA → CTX-K-TIME-
 ## Next
 
 - start CTX-F-RUNTIME (M0): foundation.runtime
-- start CTX-PORTMAP (M0): Port map and provenance
-- start CTX-REF-A (M0): Independent references for family A
-- start CTX-CONTRACTS (M0): Contracts v0 and ADR 0005
 - start CTX-F-IO (M0): foundation.io
 - start CTX-REF-B (M2): Independent references for family B
 - start CTX-REF-D (M4): Independent references for D1 and D2
-- start CTX-ARCH-TESTS (M0): Architecture tests
 
 ## Recent events
 

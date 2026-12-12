@@ -1,0 +1,106 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:imce:contract:method_card:0.1.0",
+  "title": "IMCE method card 0.1.0",
+  "description": "What the catalog knows about one numerical method: the models it applies to, its order, stability, work per step, step control and the error estimators it supports, each with an applicability predicate (E1). Version 0.1.0 holds the fields of the M1 ODE methods. r denotes step / epsilon.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["contract", "version", "id", "name", "family", "models", "scheme", "order",
+               "stability", "work_per_step", "estimators", "devices"],
+  "properties": {
+    "contract": {"const": "method_card"},
+    "version": {"const": "0.1.0"},
+    "id": {"$ref": "urn:imce:contract:problem_specification:0.1.0#/$defs/identifier"},
+    "name": {"type": "string", "minLength": 1},
+    "family": {"const": "ode"},
+    "models": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {"enum": ["relaxation"]}
+    },
+    "scheme": {"enum": ["explicit", "implicit"]},
+    "order": {"type": "integer", "minimum": 1},
+    "stability": {"$ref": "#/$defs/stability"},
+    "step_control": {"$ref": "#/$defs/step_control"},
+    "work_per_step": {"$ref": "#/$defs/work_per_step"},
+    "estimators": {
+      "type": "array",
+      "minItems": 1,
+      "items": {"$ref": "#/$defs/estimator"}
+    },
+    "devices": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {"$ref": "urn:imce:contract:problem_specification:0.1.0#/$defs/device"}
+    }
+  },
+  "$defs": {
+    "stability": {
+      "description": "Linear stability on the relaxation model: unconditional, or conditional with the largest stable r.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind"],
+      "properties": {
+        "kind": {"enum": ["unconditional", "conditional"]},
+        "max_step_over_scale": {"$ref": "urn:imce:contract:problem_specification:0.1.0#/$defs/positive"}
+      },
+      "if": {"properties": {"kind": {"const": "conditional"}}},
+      "then": {"required": ["max_step_over_scale"]},
+      "else": {"not": {"required": ["max_step_over_scale"]}}
+    },
+    "step_control": {
+      "description": "An embedded difference of the given order steers local steps only; it is never reported as a global error (E5).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "embedded_order", "use"],
+      "properties": {
+        "kind": {"const": "embedded_difference"},
+        "embedded_order": {"type": "integer", "minimum": 1},
+        "use": {"const": "local_step_control"}
+      }
+    },
+    "count": {"type": "integer", "minimum": 0},
+    "work_per_step": {
+      "description": "Deterministic work of one accepted step (error-and-cost.md section 5). Iteration counts of the implicit stage are counted at run time.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["rhs_evaluations", "jacobian_evaluations", "nonlinear_solves"],
+      "properties": {
+        "rhs_evaluations": {"$ref": "#/$defs/count"},
+        "jacobian_evaluations": {"$ref": "#/$defs/count"},
+        "nonlinear_solves": {"$ref": "#/$defs/count"}
+      }
+    },
+    "predicate": {
+      "description": "One condition of an applicability predicate: quantity relation value.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "quantity", "relation", "value"],
+      "properties": {
+        "id": {"$ref": "urn:imce:contract:problem_specification:0.1.0#/$defs/identifier"},
+        "quantity": {"enum": ["step_over_scale", "steps"]},
+        "relation": {"enum": ["lt", "le", "ge", "gt"]},
+        "value": {"type": "number"}
+      }
+    },
+    "estimator": {
+      "description": "A global error estimator acting on the QoI's observation operator (E2). Its result counts only where every condition of its applicability predicate holds (E1). The safety factor multiplies the raw estimate and is set on a calibration set disjoint from the test set (E3).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "evidence_class", "acts_on", "applicability", "safety_factor"],
+      "properties": {
+        "id": {"enum": ["global_step_doubling"]},
+        "evidence_class": {"$ref": "urn:imce:contract:run_record:0.1.0#/$defs/evidence_class"},
+        "acts_on": {"const": "observation_operator"},
+        "applicability": {
+          "type": "array",
+          "minItems": 1,
+          "items": {"$ref": "#/$defs/predicate"}
+        },
+        "safety_factor": {"type": "number", "minimum": 1}
+      }
+    }
+  }
+}

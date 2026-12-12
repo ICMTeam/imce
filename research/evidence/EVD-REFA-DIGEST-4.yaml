@@ -1,0 +1,29 @@
+kind: Evidence
+id: EVD-REFA-DIGEST-4
+type: test
+by: claude
+verdict: pass
+commit: 7eb44ac7c1fe6bd8a26bca7d43ef38748a6d701f
+command: 'python3 -I -B -c "import hashlib,json,sys; from pathlib import Path; sys.path.insert(0,
+  \"tools\"); from imce_os.model import hash_path; i = json.loads(Path(\"research/interfaces/ref-A.json\").read_text());
+  d = hash_path(Path(\".\").resolve(), \"benchmarks/references/A\"); f = {n: hashlib.sha256(Path(\"benchmarks/references/A\",
+  n).read_bytes()).hexdigest() for n in sorted(i[\"files\"])}; s = sorted(p.name
+  for p in Path(\"benchmarks/references/A\").iterdir()); ok = i[\"sha256\"] == d
+  and f == i[\"files\"] and s == sorted(i[\"files\"]); print(json.dumps({\"stated\":
+  i[\"sha256\"], \"actual\": d, \"files\": f, \"files_match\": f == i[\"files\"],
+  \"directory_listing\": s, \"verdict\": \"pass\" if ok else \"fail\"}, indent=1));
+  sys.exit(0 if ok else 1)" > research/evidence/files/CTX-REF-A/interface-digest-4.json'
+recorded_at: '2026-12-12T06:44:20+00:00'
+sources:
+- path: research/evidence/files/CTX-REF-A/interface-digest-4.json
+  sha256: 06e836da256c1a825a1e14da2a46803b84077223650904d9890869f487264bc6
+tested_inputs:
+  benchmarks/references/A: 9cb8e7fdb14043baba77fbf316500013de800f4ec8526ceda0de15b57ab19076
+  research/interfaces/ref-A.json: ed1b6fdbceb894d52d730f0781d196444b2b023312bb8dd4f6ea1be700907cd3
+supports:
+- CLM-REFA-FROZEN
+claim_specs:
+  CLM-REFA-FROZEN: 64762302323e7449e4508978c93530f3a16e3468add8010cff9468f147c33360
+context_inputs:
+  CTX-OS: 0b43e20ff8b04639eac10cd707f4299fa906f9807e88ff9119dc87c60f3bbbf3
+subject: 465dd62e74f9aff981ca73031294892804c4510be52a6c2555386c323a3b335c

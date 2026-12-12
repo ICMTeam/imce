@@ -1,0 +1,26 @@
+kind: Evidence
+id: EVD-CONTRACTS-REVIEW-1
+type: review
+by: codex
+verdict: fail
+commit: 7cda63914b52e32cf8469b9dfbe98eb25fe7286f
+command: 'imce-os review CTX-CONTRACTS: first review of 55cbfa1..7cda639'
+recorded_at: '2026-12-12T06:02:45+00:00'
+sources:
+- path: research/evidence/files/CTX-CONTRACTS/review-7cda639.md
+  sha256: b8a8db830aa1176ab91df669636f59be7c3af307ae8c728c5fc76747c3a8e432
+tested_inputs:
+  contracts: acf14373be4917f905dcfae1b038da068b65a5e5aa04e1cdf217683fc72ed3ec
+  docs/decisions/0005-contracts.md: 88fbcba7815d39de09c0031fb4e0ae442df4d73bfedc8ae6f1c93b109c8c03af
+  research/interfaces/contracts.json: 8e7ba15e503f0b914a586fa5911fe6c14c78c8e631c6af9b8c110d3e39ed38fe
+supports:
+- CLM-CONTRACTS-SCHEMAS
+- CLM-CONTRACTS-VOCABULARY
+- CLM-CONTRACTS-ADR
+claim_specs:
+  CLM-CONTRACTS-SCHEMAS: 037084bfbc33265b4686895eebcc578ff9ed46ee5d27a45a747cafefa97c0646
+  CLM-CONTRACTS-VOCABULARY: d22c2c2d079aec574a535ff74545daa02d9b8ac9559d4efcd8dcbf93969afdf7
+  CLM-CONTRACTS-ADR: e2b71134228cec2cb17ffdccac56298cb529572ffc481ac49624673b8e93abc6
+context_inputs:
+  CTX-OS: b8a7062fc1f08af953697b87e021e8e342e427a537462cada249dd870d096a62
+subject: 8823521c5aeddb1f685d98b7070d47f0793b4a557307c693a94c1e960cc5aca7
