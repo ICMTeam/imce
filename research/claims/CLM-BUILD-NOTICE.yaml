@@ -4,18 +4,18 @@ context: CTX-BUILD
 acceptance: A4
 statement: cmake/asc is the asc-cmake 0.1.0 allowlist at 8a7dcba byte for byte,
   and NOTICE attributes it.
-status: verified
+status: proposed
 inputs:
 - NOTICE
 - cmake/asc
 - cmake/asc.sha256
 - cmake/ImceCheckVendored.cmake
 evidence:
-- EVD-BUILD-A1-GCC-89
-- EVD-BUILD-A1-CLANG-89
-- EVD-BUILD-RELEASE-GCC-89
-- EVD-BUILD-RELEASE-CLANG-89
-- EVD-BUILD-NOTICE-33
+- EVD-BUILD-A1-GCC-91
+- EVD-BUILD-A1-CLANG-91
+- EVD-BUILD-RELEASE-GCC-91
+- EVD-BUILD-RELEASE-CLANG-91
+- EVD-BUILD-NOTICE-34
 - EVD-BUILD-REVIEW-72
 input_hashes:
   claim: d29cc40729976fe9fc6b656fc2706f7f13cb8cc6eba9c1ef563ccc5c390677c4

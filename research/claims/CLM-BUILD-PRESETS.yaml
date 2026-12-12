@@ -4,7 +4,7 @@ context: CTX-BUILD
 acceptance: A1
 statement: cmake --preset cpu-debug, cmake --build --preset cpu-debug and ctest
   --preset cpu-debug pass with CXX=g++-15 and with CXX=clang++-21.
-status: verified
+status: proposed
 inputs:
 - .clang-format
 - .clang-tidy
@@ -16,12 +16,12 @@ inputs:
 - solvers
 - engine
 evidence:
-- EVD-BUILD-A1-GCC-89
-- EVD-BUILD-A1-CLANG-89
-- EVD-BUILD-RELEASE-GCC-89
-- EVD-BUILD-RELEASE-CLANG-89
-- EVD-BUILD-CMAKE325-89
-- EVD-BUILD-CMAKE325-90
+- EVD-BUILD-A1-GCC-91
+- EVD-BUILD-A1-CLANG-91
+- EVD-BUILD-RELEASE-GCC-91
+- EVD-BUILD-RELEASE-CLANG-91
+- EVD-BUILD-CMAKE325-91
+- EVD-BUILD-CMAKE325-92
 - EVD-BUILD-REVIEW-72
 input_hashes:
   claim: 6810d67671c1a5f9186be7f6d688a1e7b43f25f8f02645677cab39405982f12e

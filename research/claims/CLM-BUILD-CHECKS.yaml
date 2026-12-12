@@ -15,7 +15,7 @@ statement: 'CI builds and tests every CPU preset; the clang-format, clang-tidy,
   not defend against a deliberately hostile environment, such as crafted Git configuration),
   refuses names and roots it cannot carry exactly, and fails when a listing stage
   fails or reports a problem.'
-status: verified
+status: proposed
 inputs:
 - tools
 - tests/os
@@ -26,13 +26,13 @@ inputs:
 - CMakePresets.json
 - cmake
 evidence:
-- EVD-BUILD-A1-GCC-89
-- EVD-BUILD-A1-CLANG-89
-- EVD-BUILD-RELEASE-GCC-89
-- EVD-BUILD-RELEASE-CLANG-89
-- EVD-BUILD-CI-47
-- EVD-BUILD-WERROR-CONTROL-89
-- EVD-BUILD-WERROR-CONTROL-90
+- EVD-BUILD-A1-GCC-91
+- EVD-BUILD-A1-CLANG-91
+- EVD-BUILD-RELEASE-GCC-91
+- EVD-BUILD-RELEASE-CLANG-91
+- EVD-BUILD-CI-48
+- EVD-BUILD-WERROR-CONTROL-91
+- EVD-BUILD-WERROR-CONTROL-92
 - EVD-BUILD-REVIEW-72
 input_hashes:
   claim: 575997f7f7a86ef6a43a1a02c2c145737015450bd70dfb406d26ebbce4ace86a
