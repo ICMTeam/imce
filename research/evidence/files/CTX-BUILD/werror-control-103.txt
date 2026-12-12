@@ -1,0 +1,76 @@
+compiler: g++-15
+IMCE_WARNINGS_AS_ERRORS: OFF
+configure_exit: 0
+ctest_exit: 8
+fixture_detected_disabled_werror: True
+UpdateCTestConfiguration  from :<scratch>/werror-off/DartConfiguration.tcl
+Parse Config file:<scratch>/werror-off/DartConfiguration.tcl
+Test project <scratch>/werror-off
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 70
+    Start 70: imce.build.werror.fixture_fails
+
+70: Test command: /usr/bin/cmake "-DEXPECT=fail" "-DREGEX=Werror[=,](-W)?unused-variable" "-DREQUIRE=<repo>/cmake/fixtures/project/foundation/warning/warning.cc" "-DCOMMAND=/usr/bin/cmake|-DSOURCE=<repo>/cmake/fixtures/project|-DIMCE_CMAKE_DIR=<repo>/cmake|-DCXX=/usr/bin/g++-15|-DGENERATOR=Ninja|-DMAKE=/usr/bin/ninja|-DWARNINGS_AS_ERRORS=OFF|-DBUILD_TYPE=Debug|-DCXX_FLAGS=|-DCXX_FLAGS_CONFIG=-g|-DBINARY=<scratch>/werror-off/cmake/tests/fixtures/warning|-DOPTIONS=-DIMCE_FIXTURE_WARNING=ON|-P|<repo>/cmake/ImceBuildFixture.cmake" "-P" "<repo>/cmake/ImceExpect.cmake"
+70: Working Directory: <scratch>/werror-off/cmake/tests
+70: Test timeout computed to be: 1500
+70: -- The CXX compiler identification is GNU 15.2.0
+70: -- Detecting CXX compiler ABI info
+70: -- Detecting CXX compiler ABI info - done
+70: -- Check for working CXX compiler: /usr/bin/g++-15 - skipped
+70: -- Detecting CXX compile features
+70: -- Detecting CXX compile features - done
+70: -- Configuring done (2.4s)
+70: -- Generating done (0.0s)
+70: -- Build files have been written to: <scratch>/werror-off/cmake/tests/fixtures/warning
+70: 
+70: [0/2] Re-checking globbed directories...
+70: [1/2] Re-running CMake...
+70: -- Configuring done (0.0s)
+70: -- Generating done (0.0s)
+70: -- Build files have been written to: <scratch>/werror-off/cmake/tests/fixtures/warning
+70: [0/4] Re-checking globbed directories...
+70: [1/18] Building CXX object foundation/CMakeFiles/imce_foundation.dir/src/foundation.cc.o
+70: [2/18] Building CXX object foundation/CMakeFiles/imce_foundation.dir/group/nested/src/nested.cc.o
+70: [3/18] Building CXX object foundation/CMakeFiles/imce_foundation.dir/warning/warning.cc.o
+70: <repo>/cmake/fixtures/project/foundation/warning/warning.cc: In function ‘int FixtureWarning()’:
+70: <repo>/cmake/fixtures/project/foundation/warning/warning.cc:4:7: warning: unused variable ‘unused_value’ [-Wunused-variable]
+70:     4 |   int unused_value = 42;
+70:       |       ^~~~~~~~~~~~
+70: [4/18] Building CXX object foundation/group/nested/CMakeFiles/imce.foundation.group.nested.nested_test.dir/tests/nested_test.cc.o
+70: [5/18] Building CXX object CMakeFiles/imce_foundation_link.dir/imce_umbrella/foundation_link.cc.o
+70: [6/18] Building CXX object foundation/CMakeFiles/imce_foundation.dir/probe/src/probe.cc.o
+70: [7/18] Building CXX object CMakeFiles/imce_kernels_link.dir/imce_umbrella/kernels_link.cc.o
+70: [8/18] Building CXX object kernels/CMakeFiles/imce_kernels.dir/src/kernels.cc.o
+70: [9/18] Building CXX object foundation/probe/CMakeFiles/imce.foundation.probe.probe_test.dir/tests/probe_test.cc.o
+70: [10/18] Linking CXX static library foundation/libimce_foundation.a
+70: [11/18] Linking CXX static library kernels/libimce_kernels.a
+70: [12/18] Linking CXX executable imce_foundation_link
+70: [13/18] Linking CXX executable foundation/group/nested/imce.foundation.group.nested.nested_test
+70: [14/18] Linking CXX executable foundation/probe/imce.foundation.probe.probe_test
+70: [15/18] Linking CXX executable imce_kernels_link
+70: 
+70: 
+70: CMake Error at <repo>/cmake/ImceExpect.cmake:34 (message):
+70:   ImceExpect: expected a failure, the command succeeded
+70: 
+70: 
+1/1 Test #70: imce.build.werror.fixture_fails ...***Failed    2.73 sec
+
+0% tests passed, 1 tests failed out of 1
+
+Label Time Summary:
+build     =   2.73 sec*proc (1 test)
+policy    =   2.73 sec*proc (1 test)
+
+Total Test time (real) =   2.74 sec
+
+The following tests FAILED:
+	 70 - imce.build.werror.fixture_fails (Failed)          build policy
+Errors while running CTest
+Output from these tests are in: <scratch>/werror-off/Testing/Temporary/LastTest.log
+Use "--rerun-failed --output-on-failure" to re-run the failed cases verbosely.
