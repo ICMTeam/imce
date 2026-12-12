@@ -44,9 +44,9 @@ namespace internal_buffer {
 /**
  * @brief Allocates `bytes` bytes in `space`, every byte zero.
  *
- * Completes before it returns, the zeroing included. Device memory is
- * allocated and zeroed on the module's allocation stream, shared by all
- * allocations of the process, and only that stream is waited for (so also
+ * Completes before it returns, the zeroing included. Nonempty device
+ * memory is allocated and zeroed on the module's allocation stream, shared by
+ * all allocations of the process, and only that stream is waited for (so also
  * allocations other threads have enqueued on it): no dependency on device
  * work launched on the default stream is added, although the zeroing may
  * be delayed while the device is busy with that work.
@@ -232,11 +232,11 @@ class Buffer;
  * @brief Allocates a Buffer of `size` elements in `space`, every byte of
  *   them zero.
  *
- * Completes before it returns, the zeroing included. For the device it
- * waits for the module's allocation stream, shared by all allocations of
- * the process (so also for allocations other threads have enqueued on
- * it), without a dependency on device work launched on the default stream
- * (which may still delay the zeroing while it keeps the device busy).
+ * Completes before it returns, the zeroing included. For a nonempty
+ * device buffer it waits for the module's allocation stream, shared by all
+ * allocations of the process (so also for allocations other threads have
+ * enqueued on it), without a dependency on device work launched on the default
+ * stream (which may still delay the zeroing while it keeps the device busy).
  * @tparam T Element type, a BufferElement.
  * @param[in] space Where the elements live.
  * @param[in] size Number of elements.

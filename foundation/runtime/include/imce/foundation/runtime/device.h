@@ -24,9 +24,13 @@ namespace imce {
  *
  * False in a CPU-only build (IMCE_RUNTIME_CUDA off), in a CUDA build
  * without a usable device or driver (then the device calls report
- * ErrorCode::kUnavailable), and when the CUDA runtime reports an error,
- * for example one left by failed device work (then the device calls report
- * that error as ErrorCode::kProvider). The runtime uses device 0; more
+ * ErrorCode::kUnavailable), and when the query observes an error of the
+ * CUDA runtime, for example one left by failed device work. Such an error
+ * is taken by the query: one the device recovers from is not reported
+ * again, and a later call may succeed; one that leaves the CUDA context
+ * unusable is reported by the later calls that observe it (see Fence()),
+ * as ErrorCode::kProvider, or ErrorCode::kAllocation for a CUDA allocation
+ * error. The runtime uses device 0; more
  * devices are not supported.
  * @return `true` when device memory can be allocated and device work run.
  * @note Thread-safe.

@@ -294,7 +294,8 @@ template <class F>
   }
   const View<double> total = partial->view();
   const Launched launched =
-      ParallelFor(space, n, {total}, [=] IMCE_HOST_DEVICE(index_t i) {
+      ParallelFor(space, n, {total}, [=] IMCE_HOST_DEVICE(index_t i) mutable {
+        // mutable: `f` may have a non-const call operator, as on the host.
         internal_parallel::AtomicAdd(total.data(), f(i));
       });
   if (!launched.ok()) {

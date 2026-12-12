@@ -85,6 +85,13 @@ IMCE_HOST_DEVICE double CountVisit(double* count) {
 #endif
 }
 
+// A reduction term whose call operator is not const: i as a double.
+struct NonConstIndexTerm {
+  IMCE_HOST_DEVICE double operator()(index_t i) {
+    return static_cast<double>(i);
+  }
+};
+
 class InSpace : public testing::TestWithParam<MemorySpace> {};
 
 // In a build without the device, each primitive refuses device work.
@@ -210,6 +217,11 @@ TEST_P(InSpace, ParallelReduceSumsExactly) {
       space, 0, {view}, [=] IMCE_HOST_DEVICE(index_t i) { return view[i]; });
   ASSERT_TRUE(empty.ok());
   EXPECT_EQ(*empty, 0.0);
+  // A term with a non-const call operator is accepted as on the host.
+  const Result<double> by_functor =
+      imce::ParallelReduce(space, kN, {}, NonConstIndexTerm{});
+  ASSERT_TRUE(by_functor.ok());
+  EXPECT_EQ(*by_functor, 4999950000.0);
 }
 
 TEST_P(InSpace, ViewsFromAnotherSpaceAreRefused) {
