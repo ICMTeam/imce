@@ -40,6 +40,7 @@ void* operator new(std::size_t size) {
   if (fail_allocations) {
     throw std::bad_alloc();
   }
+  // The replacement allocates with malloc, paired with free below.
   // NOLINTNEXTLINE(cppcoreguidelines-no-malloc)
   if (void* memory = std::malloc(size == 0 ? 1 : size)) {
     return memory;
@@ -47,10 +48,12 @@ void* operator new(std::size_t size) {
   throw std::bad_alloc();
 }
 
+// Frees what the replacement operator new took from malloc.
 // NOLINTNEXTLINE(cppcoreguidelines-no-malloc)
 void operator delete(void* memory) noexcept { std::free(memory); }
 
 void operator delete(void* memory, std::size_t /*size*/) noexcept {
+  // Frees what the replacement operator new took from malloc.
   // NOLINTNEXTLINE(cppcoreguidelines-no-malloc)
   std::free(memory);
 }

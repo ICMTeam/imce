@@ -139,6 +139,42 @@ TEST(Status, CopiesAreIndependent) {
   EXPECT_EQ(original.code(), ErrorCode::kShape);
 }
 
+// Moving transfers code, native code and diagnostics and leaves the source
+// OK; a view taken before the move stays valid while the destination holds
+// the diagnostics block (status.h).
+TEST(Status, MoveConstructionLeavesTheSourceOk) {
+  Status source(ErrorCode::kIo, "disk full", "posix", 7);
+  const std::string_view message = source.message();
+  const Status destination(std::move(source));
+  EXPECT_EQ(destination.code(), ErrorCode::kIo);
+  EXPECT_EQ(destination.native_code(), 7);
+  EXPECT_EQ(destination.provider(), "posix");
+  EXPECT_EQ(message, "disk full");
+  // The moved-from state is specified: OK with no diagnostics.
+  // NOLINTNEXTLINE(bugprone-use-after-move,clang-analyzer-cplusplus.Move)
+  EXPECT_TRUE(source.ok());
+  EXPECT_EQ(source.native_code(), 0);
+  EXPECT_TRUE(source.message().empty());
+  EXPECT_TRUE(source.provider().empty());
+}
+
+TEST(Status, MoveAssignmentLeavesTheSourceOk) {
+  Status source(ErrorCode::kProvider, "launch", "cuda", -2);
+  const std::string_view provider = source.provider();
+  Status destination(ErrorCode::kShape, "old");
+  destination = std::move(source);
+  EXPECT_EQ(destination.code(), ErrorCode::kProvider);
+  EXPECT_EQ(destination.native_code(), -2);
+  EXPECT_EQ(destination.message(), "launch");
+  EXPECT_EQ(provider, "cuda");
+  // The moved-from state is specified: OK with no diagnostics.
+  // NOLINTNEXTLINE(bugprone-use-after-move,clang-analyzer-cplusplus.Move)
+  EXPECT_TRUE(source.ok());
+  EXPECT_EQ(source.native_code(), 0);
+  EXPECT_TRUE(source.message().empty());
+  EXPECT_TRUE(source.provider().empty());
+}
+
 // The complete report of imce::AssertionFailure, one line on standard
 // error: `expression` and `message` are regular expressions, `file` the
 // name of the source file (a regular expression, matched at the end of the

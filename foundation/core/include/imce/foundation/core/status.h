@@ -13,6 +13,7 @@
 #include <memory>
 #include <string>
 #include <string_view>
+#include <utility>
 
 namespace imce {
 
@@ -89,6 +90,50 @@ class [[nodiscard]] Status {
    * @ingroup imce_foundation
    */
   Status() noexcept = default;
+
+  /**
+   * @brief Copies `other`; the copy shares its diagnostics block.
+   * @param[in] other The Status to copy.
+   * @ingroup imce_foundation
+   */
+  Status(const Status& other) noexcept = default;
+  /**
+   * @brief Replaces this Status with a copy of `other`.
+   * @param[in] other The Status to copy.
+   * @return `*this`.
+   * @ingroup imce_foundation
+   */
+  Status& operator=(const Status& other) noexcept = default;
+  /**
+   * @brief Takes over the contents of `other`, which is left OK: code
+   *   ErrorCode::kOk, native code 0, no diagnostics.
+   * @param[in,out] other The Status to move from.
+   * @ingroup imce_foundation
+   */
+  Status(Status&& other) noexcept
+      : code_(std::exchange(other.code_, ErrorCode::kOk)),
+        diagnostics_(std::move(other.diagnostics_)),
+        native_code_(std::exchange(other.native_code_, 0)) {}
+  /**
+   * @brief Replaces this Status with the contents of `other`, which is left
+   *   OK as by the move constructor.
+   * @param[in,out] other The Status to move from.
+   * @return `*this`.
+   * @ingroup imce_foundation
+   */
+  Status& operator=(Status&& other) noexcept {
+    if (this != &other) {
+      code_ = std::exchange(other.code_, ErrorCode::kOk);
+      diagnostics_ = std::move(other.diagnostics_);
+      native_code_ = std::exchange(other.native_code_, 0);
+    }
+    return *this;
+  }
+  /**
+   * @brief Releases this Status's share of the diagnostics block.
+   * @ingroup imce_foundation
+   */
+  ~Status() = default;
 
   /**
    * @brief Constructs a Status with the given code and diagnostics.

@@ -273,9 +273,9 @@ class [[nodiscard]] Result {
  * `[native:<native code>]` when there is a native code but no provider.
  * The text is for people; it is not a stable interface.
  * @param[in] status The Status to format.
- * @return The text; or a failed Result, with ErrorCode::kAllocation when
- *   the string cannot be allocated and ErrorCode::kOverflow when it would
- *   be longer than a `std::string` can hold.
+ * @return The text, or a failed Result with ErrorCode::kAllocation when the
+ *   string cannot be made: memory cannot be allocated, or the text would be
+ *   longer than a `std::string` can hold.
  * @note Thread-safe for concurrent calls on the same Status.
  * @ingroup imce_foundation
  */

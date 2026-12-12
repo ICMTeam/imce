@@ -9,21 +9,23 @@ statement: 'foundation.core provides ErrorCode, Status, Result<T> with its const
   refused). No operation of Status, Result or the checked operations throws: Status
   copies its diagnostics from views into one immutable block that copies share, Result
   is copyable only when copying its value cannot throw and every member is noexcept,
-  and ToString reports a failed allocation as kAllocation and an unrepresentable length
-  as kOverflow. Its GoogleTest tests pass in cpu-debug and cpu-release with g++-15
-  and with clang++-21. Expected values come from the documented specification, not
-  from the code. imce.foundation.core.status checks the number and name of each of
-  the 19 error codes and the name "unknown" for values outside the enumeration, the
-  OK forms of Status, a failure keeping every field, each code other than kOk as a
-  failure, each combination of message, provider and native code in ToString, independent
-  copies, that copies and moves of Status are noexcept, and that an OK Status with
-  a message, a provider or a native code dies by SIGABRT with exactly one assertion
-  report, naming the asserted expression, as its whole stderr (a test shows the pattern
-  rejects two reports and extra text). imce.foundation.core.allocation replaces the
-  global operator new and makes allocations fail: a Status constructed then, from
-  literals or from strings, keeps its code and native code and drops message and provider,
-  the checked cast, addition and multiplication still return kOverflow, copying a
-  Status allocates nothing, and ToString fails with kAllocation. imce.foundation.core.result
+  and ToString reports a string it cannot make (no memory, or a length beyond what
+  std::string holds) as kAllocation. Its GoogleTest tests pass in cpu-debug and cpu-release
+  with g++-15 and with clang++-21. Expected values come from the documented specification,
+  not from the code. imce.foundation.core.status checks the number and name of each
+  of the 19 error codes and the name "unknown" for values outside the enumeration,
+  the OK forms of Status, a failure keeping every field, each code other than kOk
+  as a failure, each combination of message, provider and native code in ToString,
+  independent copies, that moving (by construction and by assignment) transfers code,
+  native code and diagnostics, leaves the source OK with no diagnostics and keeps
+  a view taken before the move valid, that copies and moves of Status are noexcept,
+  and that an OK Status with a message, a provider or a native code dies by SIGABRT
+  with exactly one assertion report, naming the asserted expression, as its whole
+  stderr (a test shows the pattern rejects two reports and extra text). imce.foundation.core.allocation
+  replaces the global operator new and makes allocations fail: a Status constructed
+  then, from literals or from strings, keeps its code and native code and drops message
+  and provider, the checked cast, addition and multiplication still return kOverflow,
+  copying a Status allocates nothing, and ToString fails with kAllocation. imce.foundation.core.result
   checks value(), operator* and operator-> on success (const, non-const and rvalue
   forms, move-only values and a type overloading unary & included), failures, copies
   of a success and of a failure, copy and assignment, a local returned by name being
@@ -43,8 +45,4 @@ statement: 'foundation.core provides ErrorCode, Status, Result<T> with its const
 status: proposed
 inputs:
 - foundation/core
-evidence:
-- EVD-FCORE-DEBUG-GCC-3
-- EVD-FCORE-DEBUG-CLANG-3
-- EVD-FCORE-RELEASE-GCC-3
-- EVD-FCORE-RELEASE-CLANG-3
+evidence: []

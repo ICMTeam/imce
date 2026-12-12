@@ -5,8 +5,6 @@
 #include <cstdint>
 #include <exception>
 #include <memory>
-#include <new>
-#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -106,10 +104,10 @@ Result<std::string> ToString(const Status& status) noexcept {
       output.append(status.message());
     }
     return {std::move(output)};
-  } catch (const std::bad_alloc&) {
+  } catch (const std::exception&) {
+    // std::bad_alloc, or std::length_error for a text longer than a
+    // std::string can hold: either way the string cannot be made.
     return Status(ErrorCode::kAllocation);
-  } catch (const std::length_error&) {
-    return Status(ErrorCode::kOverflow);
   }
 }
 
