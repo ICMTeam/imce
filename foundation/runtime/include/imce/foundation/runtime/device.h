@@ -1,0 +1,124 @@
+// SPDX-License-Identifier: Apache-2.0
+/**
+ * @file
+ * @brief The CUDA device: whether it is available, what it is, and waiting
+ *   for its work (Fence).
+ * @ingroup imce_foundation
+ */
+#ifndef IMCE_FOUNDATION_RUNTIME_DEVICE_H_
+#define IMCE_FOUNDATION_RUNTIME_DEVICE_H_
+
+#include <array>
+#include <cstddef>
+#include <cstdint>
+#include <string_view>
+
+#include "imce/foundation/core/result.h"
+#include "imce/foundation/core/status.h"
+#include "imce/foundation/runtime/memory_space.h"
+
+namespace imce {
+
+/**
+ * @brief Whether this build supports the device and one is present.
+ *
+ * False in a CPU-only build (IMCE_RUNTIME_CUDA off), and in a CUDA build
+ * when no device can be used. The runtime uses device 0; more devices are
+ * not supported.
+ * @return `true` when device memory can be allocated and device work run.
+ * @note Thread-safe; does not allocate.
+ * @ingroup imce_foundation
+ */
+[[nodiscard]] bool DeviceAvailable() noexcept;
+
+/**
+ * @brief Description of the device the runtime uses.
+ * @ingroup imce_foundation
+ */
+class DeviceInfo {
+ public:
+  /**
+   * @brief An empty description: no name, capability 0.0, no memory.
+   * @ingroup imce_foundation
+   */
+  DeviceInfo() noexcept = default;
+  /**
+   * @brief Describes a device.
+   * @param[in] name The name; at most 255 characters are kept.
+   * @param[in] major Major compute capability.
+   * @param[in] minor Minor compute capability.
+   * @param[in] total_memory Total device memory in bytes.
+   * @ingroup imce_foundation
+   */
+  DeviceInfo(std::string_view name, int major, int minor,
+             std::int64_t total_memory) noexcept
+      : major_(major), minor_(minor), total_memory_(total_memory) {
+    const std::size_t count =
+        name.size() < name_.size() - 1 ? name.size() : name_.size() - 1;
+    name.copy(name_.data(), count);
+  }
+
+  /**
+   * @brief The device name reported by the driver.
+   * @return A view valid while this DeviceInfo is alive and not assigned to.
+   * @ingroup imce_foundation
+   */
+  [[nodiscard]] std::string_view name() const noexcept {
+    return {name_.data()};
+  }
+  /**
+   * @brief Major compute capability.
+   * @return For example 8 for an sm_86 device.
+   * @ingroup imce_foundation
+   */
+  [[nodiscard]] int major() const noexcept { return major_; }
+  /**
+   * @brief Minor compute capability.
+   * @return For example 6 for an sm_86 device.
+   * @ingroup imce_foundation
+   */
+  [[nodiscard]] int minor() const noexcept { return minor_; }
+  /**
+   * @brief Total device memory in bytes.
+   * @return The amount the driver reports.
+   * @ingroup imce_foundation
+   */
+  [[nodiscard]] std::int64_t total_memory() const noexcept {
+    return total_memory_;
+  }
+
+ private:
+  std::array<char, 256> name_{};
+  int major_ = 0;
+  int minor_ = 0;
+  std::int64_t total_memory_ = 0;
+};
+
+/**
+ * @brief Describes the device the runtime uses.
+ * @return The description, or ErrorCode::kUnavailable when
+ *   DeviceAvailable() is false, or ErrorCode::kProvider (provider `cuda`,
+ *   native code the CUDA error) when the driver fails.
+ * @note Thread-safe; does not throw.
+ * @ingroup imce_foundation
+ */
+[[nodiscard]] Result<DeviceInfo> CurrentDevice() noexcept;
+
+/**
+ * @brief Waits until all work launched in `space` has completed and reports
+ *   the first error of that work.
+ *
+ * Host work completes before ParallelFor returns, so a host Fence returns
+ * at once. A device ParallelFor returns before its work completes; Fence
+ * is where an error of that work is reported (ADR 0012 item 4).
+ * @param[in] space The space to wait for.
+ * @return OK; ErrorCode::kUnavailable for the device when DeviceAvailable()
+ *   is false; ErrorCode::kProvider (provider `cuda`) for a device error.
+ * @note Thread-safe; does not throw.
+ * @ingroup imce_foundation
+ */
+[[nodiscard]] Status Fence(MemorySpace space) noexcept;
+
+}  // namespace imce
+
+#endif  // IMCE_FOUNDATION_RUNTIME_DEVICE_H_

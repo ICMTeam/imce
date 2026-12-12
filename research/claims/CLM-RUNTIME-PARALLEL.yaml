@@ -1,0 +1,33 @@
+kind: Claim
+id: CLM-RUNTIME-PARALLEL
+context: CTX-F-RUNTIME
+acceptance: A1
+statement: 'foundation.runtime provides ParallelFor, ParallelReduce and the fixed
+  primitive LinearCombination over Views in a memory space (host or device), Fence
+  and the device queries DeviceAvailable and CurrentDevice (device 0 only; multi-GPU
+  is excluded). The same test source, imce.foundation.runtime.parallel, is parameterised
+  by the space and passes for the host in cpu-debug and cpu-release with g++-15 and
+  with clang++-21 (CPU-only builds, no CUDA toolkit, where every device case checks
+  that ParallelFor, ParallelReduce, LinearCombination and Fence refuse device work
+  with kUnavailable), and for host and device in the CUDA build of the module (-DIMCE_RUNTIME_CUDA=ON,
+  CUDA 13.3, host compiler g++-15, sm_86, debug and release) on the RTX 3060, where
+  the tests are compiled by nvcc and run again as imce.foundation.runtime.parallel.cuda:
+  ParallelFor visits each of 1000 indices once (out[i] = 3i + 1), prototype A of
+  ADR 0012 (forward difference of [1, 2, 4, 8] with h = 0.5 through LinearCombination)
+  gives [2, 4, 8], prototype B (periodic linear gather through ParallelFor) gives
+  [1.5, 1, 1.5, 2], each compared exactly after Fence and an explicit copy to the
+  host, ParallelReduce sums 0..99999 to exactly 4999950000 and an empty range to 0,
+  a call listing a view of the other space is refused with kMemoryAccess, and a negative
+  length with kInvalidArgument. imce.foundation.runtime.device checks that the CUDA
+  build finds a device named as an RTX 3060 with compute capability 8.6 and that
+  the CPU-only build reports kUnavailable. The public headers compile with exceptions
+  disabled (imce.foundation.runtime.no_exceptions), Doxygen reports no warning for
+  them (imce.foundation.runtime.docs, with foundation.core''s check, Doxygen required
+  in the recorded runs) and the module passes the repository''s clang-format, clang-tidy
+  and SPDX checks in the CPU runs. The device runs record the commit, the toolchain,
+  the GPU (nvidia-smi) and the command. The tests are what these cases show; they
+  are not a proof of the absence of other defects.'
+status: proposed
+inputs:
+- foundation/runtime
+evidence: []

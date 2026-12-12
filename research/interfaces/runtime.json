@@ -1,0 +1,34 @@
+{
+  "module": "foundation.runtime",
+  "context": "CTX-F-RUNTIME",
+  "implements": "docs/decisions/0012-hybrid-execution.md",
+  "memory_spaces": [
+    "host",
+    "device"
+  ],
+  "primitives": [
+    "ParallelFor",
+    "ParallelReduce",
+    "LinearCombination",
+    "Copy",
+    "Fence"
+  ],
+  "annotations": [
+    "IMCE_HOST_DEVICE"
+  ],
+  "headers": [
+    "imce/foundation/runtime/memory_space.h",
+    "imce/foundation/runtime/annotations.h",
+    "imce/foundation/runtime/buffer.h",
+    "imce/foundation/runtime/parallel.h",
+    "imce/foundation/runtime/device.h"
+  ],
+  "transfers": "explicit: data move between spaces only through Copy; Buffer::HostView refuses device memory with kMemoryAccess; no managed memory",
+  "completion": "explicit: a device ParallelFor or LinearCombination returns before completion; Fence waits and reports device errors; Copy and ParallelReduce complete before returning",
+  "errors": "imce::Status and imce::Result<T> (foundation.core); device errors as kProvider with provider cuda and the CUDA error as native code",
+  "device_build": "configure with -DIMCE_RUNTIME_CUDA=ON: CUDA 13.3, host compiler g++-15, sm_86; device work is launched only from translation units compiled by nvcc",
+  "devices": "device 0 only",
+  "excluded": [
+    "multi-GPU"
+  ]
+}
