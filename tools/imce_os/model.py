@@ -512,9 +512,9 @@ def load(root: Path) -> State:
                              "(run `git sparse-checkout disable`)")
         if _gitlinks(root.resolve()):
             # A submodule's pin does not fix its working files, links or
-            # skipped checkouts; vendor a copy with attribution (NOTICE).
+            # skipped checkouts; vendor a copy with attribution (notices/<CTX>.txt).
             raise StateError("submodules are not supported; vendor a copy with attribution "
-                             "and a NOTICE entry instead: " + ", ".join(sorted(_gitlinks(
+                             "and a notice entry (notices/<CTX>.txt) instead: " + ", ".join(sorted(_gitlinks(
                                  root.resolve()))))
         if _git(root.resolve(), "rev-parse", "--is-shallow-repository").strip() == b"true":
             # History-dependent checks (scans of every commit) need all of it.

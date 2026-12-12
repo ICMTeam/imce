@@ -8,22 +8,23 @@
         "AGENTS.md": "f4527fd87cff6965625b237daac46fdd19d030e0d7a3373c6fd0030f3ea30297",
         "CLAUDE.md": "48070ce4dc18c6fc297a6b586ee11916d0668f848568f9f351590043d7ff9c19",
         "README.md": "1dcbee28b886fbbafcdd64a64fb99d2fe7c4aaf9c742490b232f1e6cf6367ff5",
-        "claim": "0577d253f1907fc645e26ca2b2f7d4267480c2c5aea3fccecbe5cb73ff91e7d1",
-        "docs/OS.md": "f941a711def1f831f56ca436a9aa9bd5f65797b91c1db20d6c03a7df98a8b776",
+        "claim": "2c06e95c980c6036bd2d1229c41458d54ff8d4af479c167037402fbe82da7f9a",
+        "docs/CODING_STANDARD.md": "7d76b3fcb4b9d741de777355892f32a5cdfaf43ca9957b3aa573f10d433c1362",
+        "docs/OS.md": "98c7764cc886e2afa24f6e0b0d41c05011e76ce1713fda2a5a189ce43095ccf3",
         "docs/PLAN.md": "30ad46bdd0fe2dd539044c9924e37868df447f6509776ab85346963a74fcf01c",
         "docs/architecture/README.md": "59bd579a2deb195e550f8007dcf1f2fcdaf50cc0bc506509b2184458226b2dc4",
         "docs/architecture/modules.csv": "e3d3c0cf13e8fb332005aee01c48607ea3f69a9441dcd6bb7ee5602eba2b3f90",
         "docs/decisions/README.md": "371406726ddba689cd85d5719d6039eea2e61d43a25b2a5aaa8219bc82a24307",
-        "research/contexts": "1a55f02daf33576f0c944cbc9d97db538a421684ddc954577476b3977d39c365",
+        "research/contexts": "09303e401c7fbe0c2bb7e4424a2e75949804524ddbb324438c98ddcdcf0102e0",
         "research/covers": "55e525c4286edba95475f65da4886721d5b2f64a12dd1c279de9e517cf49ac60",
         "research/evidence/.gitattributes": "60966ee83fcc3fa00c30538f3e33069a7ae2ebc26b25d830b38f423dc84dfa63",
         "research/history": "37a952c03854e2da28de711095ca359ef41ad27f1b04dd6e83745b553385b43f",
         "research/overlaps": "1f0f3cc425d3225277fa82a5b28c91f4bac740c5f03a0e6b7c9852a3d7068939",
-        "research/project.yaml": "0e0c2f0b00ec656184fe4507f5857c65fc51af074cb6312488e3313e35b802f5",
+        "research/project.yaml": "3c877ed449323f9d972ff9f129cf376664fb49ef364315f9835dc73eaa71f424",
         "tests/os": "29c006b07dd9db79cfdfeb246b72d09e1e0478281a0a9facd28fe095ae0e550f",
         "tools/autodev.sh": "2257a0f39f2a3b01d9c306eb6c733bcd3aafcf2032b2e8f7f5ca9e44be2efedf",
         "tools/imce-os": "db3ddf9fdca51d8a615611da9d1b0dd3a3366524ebbf758bfd54fb23a7e041df",
-        "tools/imce_os": "5ed4bc967c6408824b5681dada48fd598f80384dac782d81d9aff6d84d81c3f1"
+        "tools/imce_os": "e6d811a2ea2aa26e1b56cc39a1005ed98e16de2be4ce93486151903c1b3e758c"
       },
       "statement": "The CI workflow runs validation, the OS tests, overlap checks and the stale-claim report on pushes to main, on pull requests that are not drafts and when started by hand; a push to a node branch runs nothing.",
       "status": "verified"
@@ -37,9 +38,9 @@
         "AGENTS.md": "f4527fd87cff6965625b237daac46fdd19d030e0d7a3373c6fd0030f3ea30297",
         "CLAUDE.md": "48070ce4dc18c6fc297a6b586ee11916d0668f848568f9f351590043d7ff9c19",
         "README.md": "1dcbee28b886fbbafcdd64a64fb99d2fe7c4aaf9c742490b232f1e6cf6367ff5",
-        "claim": "a9421aa3a3c59eb45bb238e8679218bf2c99ce14e337a5af25bf444c7fa7ed85",
-        "docs/CODING_STANDARD.md": "76ea28875aefdb135e5daa23094ebc90712e3fbedaf3f59aff94befce79657bc",
-        "docs/OS.md": "f941a711def1f831f56ca436a9aa9bd5f65797b91c1db20d6c03a7df98a8b776",
+        "claim": "2755fb12e9c02cc9b6e42951923eabf8846e71e7e5f8561f9c08d82a1a79bfed",
+        "docs/CODING_STANDARD.md": "7d76b3fcb4b9d741de777355892f32a5cdfaf43ca9957b3aa573f10d433c1362",
+        "docs/OS.md": "98c7764cc886e2afa24f6e0b0d41c05011e76ce1713fda2a5a189ce43095ccf3",
         "docs/PLAN.md": "30ad46bdd0fe2dd539044c9924e37868df447f6509776ab85346963a74fcf01c",
         "docs/architecture/README.md": "59bd579a2deb195e550f8007dcf1f2fcdaf50cc0bc506509b2184458226b2dc4",
         "docs/architecture/applications.md": "d79a6c4d59c3e887d4256a64d02c8b440458bd72663af563efc4eb8997415ce5",
@@ -54,17 +55,17 @@
         "docs/mathematics/error-and-cost.md": "7adf63746784ca5745bbc8b55970edfdcbf11bfd10a6ae6f22fa556d2d0e39fe",
         "docs/mathematics/learning-experiment.md": "454fb0780cd032029aa1a2704e79b890baacdd40a90a3a9973fac00b08829b4d",
         "docs/references.lock": "f3bb4a8ae5f95eb0ddb9441976fa7cb333d9a226a75e41cbc2d06049dfc4d656",
-        "research/contexts": "1a55f02daf33576f0c944cbc9d97db538a421684ddc954577476b3977d39c365",
+        "research/contexts": "09303e401c7fbe0c2bb7e4424a2e75949804524ddbb324438c98ddcdcf0102e0",
         "research/covers": "55e525c4286edba95475f65da4886721d5b2f64a12dd1c279de9e517cf49ac60",
         "research/evidence/.gitattributes": "60966ee83fcc3fa00c30538f3e33069a7ae2ebc26b25d830b38f423dc84dfa63",
         "research/history": "37a952c03854e2da28de711095ca359ef41ad27f1b04dd6e83745b553385b43f",
         "research/interfaces": "3b863d616317850d4f085f7f5d135031e20aa1f8205d8cd008e969396a3027d6",
         "research/overlaps": "1f0f3cc425d3225277fa82a5b28c91f4bac740c5f03a0e6b7c9852a3d7068939",
-        "research/project.yaml": "0e0c2f0b00ec656184fe4507f5857c65fc51af074cb6312488e3313e35b802f5",
+        "research/project.yaml": "3c877ed449323f9d972ff9f129cf376664fb49ef364315f9835dc73eaa71f424",
         "tests/os": "29c006b07dd9db79cfdfeb246b72d09e1e0478281a0a9facd28fe095ae0e550f",
         "tools/autodev.sh": "2257a0f39f2a3b01d9c306eb6c733bcd3aafcf2032b2e8f7f5ca9e44be2efedf",
         "tools/imce-os": "db3ddf9fdca51d8a615611da9d1b0dd3a3366524ebbf758bfd54fb23a7e041df",
-        "tools/imce_os": "5ed4bc967c6408824b5681dada48fd598f80384dac782d81d9aff6d84d81c3f1"
+        "tools/imce_os": "e6d811a2ea2aa26e1b56cc39a1005ed98e16de2be4ce93486151903c1b3e758c"
       },
       "statement": "The OS tests pass, and for each of the following they include a case in which the tool refuses it: invalid state, sparse checkouts, non-independent, outdated or unattached reviews, evidence bound to another specification (reference sections included) or to unsound prerequisites or claim dependencies, results without claims, reused review reports or reports naming no single subject, failures not resolved by a current pass in their own configuration, extensions without a fresh cited integration result, gates whose latest whole-tree result on the current whole tree (every file Git lists in the checkout (a repository with submodules is refused), except receipts, glue manifests, run log and status page, the same in every worktree, one fixed input set taken before the run) did not pass, incompatible, undefined or loosely typed overlaps, stale claims, re-sealing after a change, changes after gluing (executable bits, links and nested build or fixture directories included), unordered or containing outputs, same-node claim dependencies, incomplete covers, failing earlier gates and oversized briefs. They also include cases showing that a result binds a shared path only when it names it (or a path inside it): a change of a shared path inside a tested directory leaves the result current, a change of a named one does not. The claim is what these tests show; it is not a proof that no other state escapes the checks.",
       "status": "verified"
@@ -77,9 +78,9 @@
         "AGENTS.md": "f4527fd87cff6965625b237daac46fdd19d030e0d7a3373c6fd0030f3ea30297",
         "CLAUDE.md": "48070ce4dc18c6fc297a6b586ee11916d0668f848568f9f351590043d7ff9c19",
         "README.md": "1dcbee28b886fbbafcdd64a64fb99d2fe7c4aaf9c742490b232f1e6cf6367ff5",
-        "claim": "e0a2d1bcfa905bb87c06f5a968bffef981486008beeafb99e199b441f51bb150",
-        "docs/CODING_STANDARD.md": "76ea28875aefdb135e5daa23094ebc90712e3fbedaf3f59aff94befce79657bc",
-        "docs/OS.md": "f941a711def1f831f56ca436a9aa9bd5f65797b91c1db20d6c03a7df98a8b776",
+        "claim": "3488e1cdf07e534f191e1649af920eafcb178de9601e1bd17786f561536e3f70",
+        "docs/CODING_STANDARD.md": "7d76b3fcb4b9d741de777355892f32a5cdfaf43ca9957b3aa573f10d433c1362",
+        "docs/OS.md": "98c7764cc886e2afa24f6e0b0d41c05011e76ce1713fda2a5a189ce43095ccf3",
         "docs/PLAN.md": "30ad46bdd0fe2dd539044c9924e37868df447f6509776ab85346963a74fcf01c",
         "docs/architecture/README.md": "59bd579a2deb195e550f8007dcf1f2fcdaf50cc0bc506509b2184458226b2dc4",
         "docs/architecture/applications.md": "d79a6c4d59c3e887d4256a64d02c8b440458bd72663af563efc4eb8997415ce5",
@@ -94,30 +95,30 @@
         "docs/mathematics/error-and-cost.md": "7adf63746784ca5745bbc8b55970edfdcbf11bfd10a6ae6f22fa556d2d0e39fe",
         "docs/mathematics/learning-experiment.md": "454fb0780cd032029aa1a2704e79b890baacdd40a90a3a9973fac00b08829b4d",
         "docs/references.lock": "f3bb4a8ae5f95eb0ddb9441976fa7cb333d9a226a75e41cbc2d06049dfc4d656",
-        "research/contexts": "1a55f02daf33576f0c944cbc9d97db538a421684ddc954577476b3977d39c365",
+        "research/contexts": "09303e401c7fbe0c2bb7e4424a2e75949804524ddbb324438c98ddcdcf0102e0",
         "research/covers": "55e525c4286edba95475f65da4886721d5b2f64a12dd1c279de9e517cf49ac60",
         "research/evidence/.gitattributes": "60966ee83fcc3fa00c30538f3e33069a7ae2ebc26b25d830b38f423dc84dfa63",
         "research/history": "37a952c03854e2da28de711095ca359ef41ad27f1b04dd6e83745b553385b43f",
         "research/interfaces": "3b863d616317850d4f085f7f5d135031e20aa1f8205d8cd008e969396a3027d6",
         "research/overlaps": "1f0f3cc425d3225277fa82a5b28c91f4bac740c5f03a0e6b7c9852a3d7068939",
-        "research/project.yaml": "0e0c2f0b00ec656184fe4507f5857c65fc51af074cb6312488e3313e35b802f5",
+        "research/project.yaml": "3c877ed449323f9d972ff9f129cf376664fb49ef364315f9835dc73eaa71f424",
         "tests/os": "29c006b07dd9db79cfdfeb246b72d09e1e0478281a0a9facd28fe095ae0e550f",
         "tools/autodev.sh": "2257a0f39f2a3b01d9c306eb6c733bcd3aafcf2032b2e8f7f5ca9e44be2efedf",
         "tools/imce-os": "db3ddf9fdca51d8a615611da9d1b0dd3a3366524ebbf758bfd54fb23a7e041df",
-        "tools/imce_os": "5ed4bc967c6408824b5681dada48fd598f80384dac782d81d9aff6d84d81c3f1"
+        "tools/imce_os": "e6d811a2ea2aa26e1b56cc39a1005ed98e16de2be4ce93486151903c1b3e758c"
       },
       "statement": "The repository research state validates, and every baseline module in modules.csv is built by some context.",
       "status": "verified"
     }
   },
-  "commit": "62285091c462efe507fd1442ddaec2193ad7c35a",
+  "commit": "7e67825649f22506414ddaddf547a3e001da833a",
   "context": "CTX-OS",
-  "context_hash": "6441de01409c0edd6dab78d8a492af7dc9e7a70d504191219189a8310b8fc15b",
+  "context_hash": "d0dcd79722b10a75db95edbb5c6d381edf7e5895d82fbc4f2ec98ac6337d4977",
   "evidence": {
-    "EVD-OS-CI-8": {
+    "EVD-OS-CI-9": {
       "by": "ci",
       "sources": [
-        "ad8c79e3b729076af36dae5f17650da9a410372e5e9ba942271e2e2c8150a540"
+        "4db2475198976ba2b5b58c95d36091b841ea7fe2bdbc1a3b2c9e53e9b871d2d3"
       ],
       "tested_inputs": {
         ".github/workflows/ci.yml": "10b48cd936eecbb44e099cf810fb15adb75d102f162c1a61671262af070089a5"
@@ -125,10 +126,10 @@
       "type": "test",
       "verdict": "pass"
     },
-    "EVD-OS-REVIEW-62": {
+    "EVD-OS-REVIEW-64": {
       "by": "codex",
       "sources": [
-        "91fa3c44fb62a7b7794d97cd29dcf249ea5e9be616bed0db5d60772b98052999"
+        "abdf206f65e9f82104f870c8f4cc0469af0e9ab259c86d9f8d662ef7b475f711"
       ],
       "tested_inputs": {
         ".claude/skills/imce-dev": "3b26f44a65227c2eed168be4407eb1937e190822a274d5f1a646a4f6d8e79c56",
@@ -136,36 +137,37 @@
         "AGENTS.md": "f4527fd87cff6965625b237daac46fdd19d030e0d7a3373c6fd0030f3ea30297",
         "CLAUDE.md": "48070ce4dc18c6fc297a6b586ee11916d0668f848568f9f351590043d7ff9c19",
         "README.md": "1dcbee28b886fbbafcdd64a64fb99d2fe7c4aaf9c742490b232f1e6cf6367ff5",
-        "docs/OS.md": "f941a711def1f831f56ca436a9aa9bd5f65797b91c1db20d6c03a7df98a8b776",
+        "docs/CODING_STANDARD.md": "7d76b3fcb4b9d741de777355892f32a5cdfaf43ca9957b3aa573f10d433c1362",
+        "docs/OS.md": "98c7764cc886e2afa24f6e0b0d41c05011e76ce1713fda2a5a189ce43095ccf3",
         "docs/PLAN.md": "30ad46bdd0fe2dd539044c9924e37868df447f6509776ab85346963a74fcf01c",
         "docs/architecture/README.md": "59bd579a2deb195e550f8007dcf1f2fcdaf50cc0bc506509b2184458226b2dc4",
         "docs/architecture/modules.csv": "e3d3c0cf13e8fb332005aee01c48607ea3f69a9441dcd6bb7ee5602eba2b3f90",
         "docs/decisions/README.md": "371406726ddba689cd85d5719d6039eea2e61d43a25b2a5aaa8219bc82a24307",
-        "research/contexts": "1a55f02daf33576f0c944cbc9d97db538a421684ddc954577476b3977d39c365",
+        "research/contexts": "09303e401c7fbe0c2bb7e4424a2e75949804524ddbb324438c98ddcdcf0102e0",
         "research/covers": "55e525c4286edba95475f65da4886721d5b2f64a12dd1c279de9e517cf49ac60",
         "research/evidence/.gitattributes": "60966ee83fcc3fa00c30538f3e33069a7ae2ebc26b25d830b38f423dc84dfa63",
         "research/history": "37a952c03854e2da28de711095ca359ef41ad27f1b04dd6e83745b553385b43f",
         "research/overlaps": "1f0f3cc425d3225277fa82a5b28c91f4bac740c5f03a0e6b7c9852a3d7068939",
-        "research/project.yaml": "0e0c2f0b00ec656184fe4507f5857c65fc51af074cb6312488e3313e35b802f5",
+        "research/project.yaml": "3c877ed449323f9d972ff9f129cf376664fb49ef364315f9835dc73eaa71f424",
         "tests/os": "29c006b07dd9db79cfdfeb246b72d09e1e0478281a0a9facd28fe095ae0e550f",
         "tools/autodev.sh": "2257a0f39f2a3b01d9c306eb6c733bcd3aafcf2032b2e8f7f5ca9e44be2efedf",
         "tools/imce-os": "db3ddf9fdca51d8a615611da9d1b0dd3a3366524ebbf758bfd54fb23a7e041df",
-        "tools/imce_os": "5ed4bc967c6408824b5681dada48fd598f80384dac782d81d9aff6d84d81c3f1"
+        "tools/imce_os": "e6d811a2ea2aa26e1b56cc39a1005ed98e16de2be4ce93486151903c1b3e758c"
       },
       "type": "review",
       "verdict": "pass"
     },
-    "EVD-OS-TESTS-65": {
+    "EVD-OS-TESTS-67": {
       "by": "claude",
       "sources": [
-        "32f79464c0f51f791973523c0453e8a996d6df4567f7a02d4bb5cae581a97153"
+        "fce5e306274d9189c4e8d1aea6f3af7876094448089699ee522ec5ed93f61be3"
       ],
       "tested_inputs": {
         ".claude/skills/imce-dev": "3b26f44a65227c2eed168be4407eb1937e190822a274d5f1a646a4f6d8e79c56",
         ".github/workflows/build.yml": "058a6e7f5b92167619e1967c1dbb4089a08e1fdfb39744b7aef69bb21c7c2cf6",
         ".github/workflows/ci.yml": "10b48cd936eecbb44e099cf810fb15adb75d102f162c1a61671262af070089a5",
-        "docs/CODING_STANDARD.md": "76ea28875aefdb135e5daa23094ebc90712e3fbedaf3f59aff94befce79657bc",
-        "docs/OS.md": "f941a711def1f831f56ca436a9aa9bd5f65797b91c1db20d6c03a7df98a8b776",
+        "docs/CODING_STANDARD.md": "7d76b3fcb4b9d741de777355892f32a5cdfaf43ca9957b3aa573f10d433c1362",
+        "docs/OS.md": "98c7764cc886e2afa24f6e0b0d41c05011e76ce1713fda2a5a189ce43095ccf3",
         "docs/architecture/README.md": "59bd579a2deb195e550f8007dcf1f2fcdaf50cc0bc506509b2184458226b2dc4",
         "docs/architecture/applications.md": "d79a6c4d59c3e887d4256a64d02c8b440458bd72663af563efc4eb8997415ce5",
         "docs/architecture/modules.csv": "e3d3c0cf13e8fb332005aee01c48607ea3f69a9441dcd6bb7ee5602eba2b3f90",
@@ -178,27 +180,27 @@
         "docs/mathematics/error-and-cost.md": "7adf63746784ca5745bbc8b55970edfdcbf11bfd10a6ae6f22fa556d2d0e39fe",
         "docs/mathematics/learning-experiment.md": "454fb0780cd032029aa1a2704e79b890baacdd40a90a3a9973fac00b08829b4d",
         "docs/references.lock": "f3bb4a8ae5f95eb0ddb9441976fa7cb333d9a226a75e41cbc2d06049dfc4d656",
-        "research/contexts": "1a55f02daf33576f0c944cbc9d97db538a421684ddc954577476b3977d39c365",
+        "research/contexts": "09303e401c7fbe0c2bb7e4424a2e75949804524ddbb324438c98ddcdcf0102e0",
         "research/covers": "55e525c4286edba95475f65da4886721d5b2f64a12dd1c279de9e517cf49ac60",
         "research/history": "37a952c03854e2da28de711095ca359ef41ad27f1b04dd6e83745b553385b43f",
         "research/interfaces": "3b863d616317850d4f085f7f5d135031e20aa1f8205d8cd008e969396a3027d6",
         "research/overlaps": "1f0f3cc425d3225277fa82a5b28c91f4bac740c5f03a0e6b7c9852a3d7068939",
-        "research/project.yaml": "0e0c2f0b00ec656184fe4507f5857c65fc51af074cb6312488e3313e35b802f5",
+        "research/project.yaml": "3c877ed449323f9d972ff9f129cf376664fb49ef364315f9835dc73eaa71f424",
         "tests/os": "29c006b07dd9db79cfdfeb246b72d09e1e0478281a0a9facd28fe095ae0e550f",
         "tools/imce-os": "db3ddf9fdca51d8a615611da9d1b0dd3a3366524ebbf758bfd54fb23a7e041df",
-        "tools/imce_os": "5ed4bc967c6408824b5681dada48fd598f80384dac782d81d9aff6d84d81c3f1"
+        "tools/imce_os": "e6d811a2ea2aa26e1b56cc39a1005ed98e16de2be4ce93486151903c1b3e758c"
       },
       "type": "test",
       "verdict": "pass"
     },
-    "EVD-OS-VALIDATE-61": {
+    "EVD-OS-VALIDATE-63": {
       "by": "claude",
       "sources": [
-        "f0449c6faeb975fcb7177767218a5d7eddee8d75213395fe83ebe2b9b966856f"
+        "35b485899cba7209c7bc11d626c0cb6adc8b2fb37db94e3522fd8c1afcff6269"
       ],
       "tested_inputs": {
-        "docs/CODING_STANDARD.md": "76ea28875aefdb135e5daa23094ebc90712e3fbedaf3f59aff94befce79657bc",
-        "docs/OS.md": "f941a711def1f831f56ca436a9aa9bd5f65797b91c1db20d6c03a7df98a8b776",
+        "docs/CODING_STANDARD.md": "7d76b3fcb4b9d741de777355892f32a5cdfaf43ca9957b3aa573f10d433c1362",
+        "docs/OS.md": "98c7764cc886e2afa24f6e0b0d41c05011e76ce1713fda2a5a189ce43095ccf3",
         "docs/architecture/README.md": "59bd579a2deb195e550f8007dcf1f2fcdaf50cc0bc506509b2184458226b2dc4",
         "docs/architecture/applications.md": "d79a6c4d59c3e887d4256a64d02c8b440458bd72663af563efc4eb8997415ce5",
         "docs/architecture/modules.csv": "e3d3c0cf13e8fb332005aee01c48607ea3f69a9441dcd6bb7ee5602eba2b3f90",
@@ -211,39 +213,40 @@
         "docs/mathematics/error-and-cost.md": "7adf63746784ca5745bbc8b55970edfdcbf11bfd10a6ae6f22fa556d2d0e39fe",
         "docs/mathematics/learning-experiment.md": "454fb0780cd032029aa1a2704e79b890baacdd40a90a3a9973fac00b08829b4d",
         "docs/references.lock": "f3bb4a8ae5f95eb0ddb9441976fa7cb333d9a226a75e41cbc2d06049dfc4d656",
-        "research/contexts": "1a55f02daf33576f0c944cbc9d97db538a421684ddc954577476b3977d39c365",
+        "research/contexts": "09303e401c7fbe0c2bb7e4424a2e75949804524ddbb324438c98ddcdcf0102e0",
         "research/covers": "55e525c4286edba95475f65da4886721d5b2f64a12dd1c279de9e517cf49ac60",
         "research/history": "37a952c03854e2da28de711095ca359ef41ad27f1b04dd6e83745b553385b43f",
         "research/interfaces": "3b863d616317850d4f085f7f5d135031e20aa1f8205d8cd008e969396a3027d6",
         "research/overlaps": "1f0f3cc425d3225277fa82a5b28c91f4bac740c5f03a0e6b7c9852a3d7068939",
-        "research/project.yaml": "0e0c2f0b00ec656184fe4507f5857c65fc51af074cb6312488e3313e35b802f5",
+        "research/project.yaml": "3c877ed449323f9d972ff9f129cf376664fb49ef364315f9835dc73eaa71f424",
         "tools/imce-os": "db3ddf9fdca51d8a615611da9d1b0dd3a3366524ebbf758bfd54fb23a7e041df",
-        "tools/imce_os": "5ed4bc967c6408824b5681dada48fd598f80384dac782d81d9aff6d84d81c3f1"
+        "tools/imce_os": "e6d811a2ea2aa26e1b56cc39a1005ed98e16de2be4ce93486151903c1b3e758c"
       },
       "type": "test",
       "verdict": "pass"
     }
   },
   "gate": "M0",
-  "glued_at": "2026-12-12T01:48:11+00:00",
+  "glued_at": "2026-12-12T05:45:54+00:00",
   "implementer": "claude",
   "inputs": {},
-  "manifest_hash": "b8a7062fc1f08af953697b87e021e8e342e427a537462cada249dd870d096a62",
+  "manifest_hash": "0b43e20ff8b04639eac10cd707f4299fa906f9807e88ff9119dc87c60f3bbbf3",
   "outputs": {
     ".claude/skills/imce-dev": "3b26f44a65227c2eed168be4407eb1937e190822a274d5f1a646a4f6d8e79c56",
     "AGENTS.md": "f4527fd87cff6965625b237daac46fdd19d030e0d7a3373c6fd0030f3ea30297",
     "CLAUDE.md": "48070ce4dc18c6fc297a6b586ee11916d0668f848568f9f351590043d7ff9c19",
     "README.md": "1dcbee28b886fbbafcdd64a64fb99d2fe7c4aaf9c742490b232f1e6cf6367ff5",
-    "docs/OS.md": "f941a711def1f831f56ca436a9aa9bd5f65797b91c1db20d6c03a7df98a8b776",
+    "docs/CODING_STANDARD.md": "7d76b3fcb4b9d741de777355892f32a5cdfaf43ca9957b3aa573f10d433c1362",
+    "docs/OS.md": "98c7764cc886e2afa24f6e0b0d41c05011e76ce1713fda2a5a189ce43095ccf3",
     "docs/PLAN.md": "30ad46bdd0fe2dd539044c9924e37868df447f6509776ab85346963a74fcf01c",
     "docs/decisions/README.md": "371406726ddba689cd85d5719d6039eea2e61d43a25b2a5aaa8219bc82a24307",
     "research/evidence/.gitattributes": "60966ee83fcc3fa00c30538f3e33069a7ae2ebc26b25d830b38f423dc84dfa63",
     "research/history": "37a952c03854e2da28de711095ca359ef41ad27f1b04dd6e83745b553385b43f",
-    "research/project.yaml": "0e0c2f0b00ec656184fe4507f5857c65fc51af074cb6312488e3313e35b802f5",
+    "research/project.yaml": "3c877ed449323f9d972ff9f129cf376664fb49ef364315f9835dc73eaa71f424",
     "tests/os": "29c006b07dd9db79cfdfeb246b72d09e1e0478281a0a9facd28fe095ae0e550f",
     "tools/autodev.sh": "2257a0f39f2a3b01d9c306eb6c733bcd3aafcf2032b2e8f7f5ca9e44be2efedf",
     "tools/imce-os": "db3ddf9fdca51d8a615611da9d1b0dd3a3366524ebbf758bfd54fb23a7e041df",
-    "tools/imce_os": "5ed4bc967c6408824b5681dada48fd598f80384dac782d81d9aff6d84d81c3f1"
+    "tools/imce_os": "e6d811a2ea2aa26e1b56cc39a1005ed98e16de2be4ce93486151903c1b3e758c"
   },
   "overlaps": {}
 }

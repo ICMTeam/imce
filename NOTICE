@@ -11,7 +11,9 @@ Carried-over code
 Code copied into this repository from an earlier repository keeps its
 attribution and is listed here: source repository, commit, original licence,
 the paths it was copied to, and the work unit that copied it
-(docs/PLAN.md, sections 2 and 5.2).
+(docs/PLAN.md, sections 2 and 5.2). Entries of units that copy code
+later are in notices/, one file per unit (notices/<unit>.txt); they are
+part of this notice.
 
 asc-cpp
   Source:   https://github.com/AI4SciComp/asc-cpp
