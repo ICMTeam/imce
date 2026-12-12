@@ -1,0 +1,29 @@
+# SPDX-License-Identifier: Apache-2.0
+# External consumer of one IMCE layer (CTX-ARCH-TESTS A2, R6). It adds the
+# IMCE source tree as a subproject whose targets are built only on demand
+# (EXCLUDE_FROM_ALL) and links its executable against the public target
+# IMCE::<IMCE_CONSUMER_LAYER> alone. run_consumer.cmake configures it, builds
+# only the consumer, runs it and checks that no layer above was built.
+#
+#   cmake -S consumer -B <dir> -DIMCE_SOURCE_DIR=<repository>
+#         -DIMCE_CONSUMER_LAYER=<layer> -DBUILD_TESTING=OFF
+cmake_minimum_required(VERSION 3.25)
+project(imce_layer_consumer LANGUAGES CXX)
+
+if(NOT IMCE_SOURCE_DIR OR NOT IMCE_CONSUMER_LAYER)
+  message(FATAL_ERROR "Set IMCE_SOURCE_DIR and IMCE_CONSUMER_LAYER")
+endif()
+set(_source "${CMAKE_CURRENT_SOURCE_DIR}/${IMCE_CONSUMER_LAYER}_consumer.cc")
+if(NOT EXISTS "${_source}")
+  message(FATAL_ERROR "No consumer source for layer ${IMCE_CONSUMER_LAYER}")
+endif()
+
+add_subdirectory("${IMCE_SOURCE_DIR}" imce EXCLUDE_FROM_ALL)
+
+add_executable(imce_layer_consumer "${_source}")
+target_compile_features(imce_layer_consumer PRIVATE cxx_std_20)
+set_target_properties(imce_layer_consumer PROPERTIES CXX_EXTENSIONS OFF)
+target_compile_options(imce_layer_consumer PRIVATE -Wall -Wextra -Werror)
+# The layer's public target and nothing else.
+target_link_libraries(imce_layer_consumer PRIVATE
+  "IMCE::${IMCE_CONSUMER_LAYER}")
