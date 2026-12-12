@@ -999,9 +999,12 @@
 {"commit": "ffdf537e7a1ee8865be1765cccf04ea6fe01d673", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-RELEASE-CLANG-99 test by claude", "time": "2026-12-12T06:03:06+00:00"}
 {"commit": "f3d2d991f97f27eafea880f2fdd87e04160a8ce1", "context": null, "event": "evidence:pass", "note": "EVD-REFA-MUTATION-1 test by claude", "time": "2026-12-12T06:04:25+00:00"}
 {"commit": "f3d2d991f97f27eafea880f2fdd87e04160a8ce1", "context": null, "event": "evidence:pass", "note": "EVD-REFA-DIGEST-2 test by claude", "time": "2026-12-12T06:05:14+00:00"}
+{"commit": "196077027312301a9fe53495dd6d12dcf91415ab", "context": null, "event": "evidence:pass", "note": "EVD-ARCH-TESTS-GCC-2 test by claude", "time": "2026-12-12T06:06:36+00:00"}
 {"commit": "ffdf537e7a1ee8865be1765cccf04ea6fe01d673", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-CMAKE325-99 test by claude", "time": "2026-12-12T06:06:48+00:00"}
 {"commit": "ffdf537e7a1ee8865be1765cccf04ea6fe01d673", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-WERROR-CONTROL-99 test by claude", "time": "2026-12-12T06:07:07+00:00"}
 {"commit": "7c7508e910793734fedd94bf0dfb654e088346bf", "context": null, "event": "evidence:pass", "note": "EVD-PORTMAP-CHECK-3 test by claude", "time": "2026-12-12T06:07:14+00:00"}
+{"commit": "196077027312301a9fe53495dd6d12dcf91415ab", "context": null, "event": "evidence:pass", "note": "EVD-ARCH-TESTS-CI-1 test by ci", "time": "2026-12-12T06:07:39+00:00"}
+{"commit": "196077027312301a9fe53495dd6d12dcf91415ab", "context": null, "event": "evidence:fail", "note": "EVD-ARCH-TESTS-REVIEW-2 review by codex", "time": "2026-12-12T06:08:06+00:00"}
 {"commit": "4229852dc5105b95db18f7d96b77474e16e00da3", "context": null, "event": "evidence:pass", "note": "EVD-CONTRACTS-TEST-2 test by claude", "time": "2026-12-12T06:08:36+00:00"}
 {"commit": "ffdf537e7a1ee8865be1765cccf04ea6fe01d673", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-CMAKE325-100 test by claude", "time": "2026-12-12T06:10:43+00:00"}
 {"commit": "ffdf537e7a1ee8865be1765cccf04ea6fe01d673", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-WERROR-CONTROL-100 test by claude", "time": "2026-12-12T06:10:58+00:00"}
