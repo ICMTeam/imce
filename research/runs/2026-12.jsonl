@@ -1029,3 +1029,8 @@
 {"commit": "40f3634f13ce7b5ef90139a1b819b184a32733df", "context": null, "event": "evidence:pass", "note": "EVD-REFA-CHECK-5 test by claude", "time": "2026-12-12T07:01:31+00:00"}
 {"commit": "40f3634f13ce7b5ef90139a1b819b184a32733df", "context": null, "event": "evidence:pass", "note": "EVD-REFA-DIGEST-5 test by claude", "time": "2026-12-12T07:01:41+00:00"}
 {"commit": "40f3634f13ce7b5ef90139a1b819b184a32733df", "context": null, "event": "evidence:pass", "note": "EVD-REFA-MUTATION-4 test by claude", "time": "2026-12-12T07:05:58+00:00"}
+{"commit": "ab65828def549ed34f77ba59c04bf7d3405c862b", "context": null, "event": "evidence:pass", "note": "EVD-REFA-REVIEW-5 review by codex", "time": "2026-12-12T07:10:03+00:00"}
+{"commit": "ab65828def549ed34f77ba59c04bf7d3405c862b", "context": "CTX-REF-A", "event": "claim:seal", "note": "CLM-REFA-EXACT", "time": "2026-12-12T07:10:16+00:00"}
+{"commit": "ab65828def549ed34f77ba59c04bf7d3405c862b", "context": "CTX-REF-A", "event": "claim:seal", "note": "CLM-REFA-EFFECTIVITY", "time": "2026-12-12T07:10:18+00:00"}
+{"commit": "ab65828def549ed34f77ba59c04bf7d3405c862b", "context": "CTX-REF-A", "event": "claim:seal", "note": "CLM-REFA-FROZEN", "time": "2026-12-12T07:10:21+00:00"}
+{"commit": "ab65828def549ed34f77ba59c04bf7d3405c862b", "context": "CTX-REF-A", "event": "glue", "manifest_hash": "ad63281eb408a2d891e976f4c1969f2d20573d4284b727241713a4dc52845e38", "time": "2026-12-12T07:10:30+00:00"}
