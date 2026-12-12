@@ -1,0 +1,23 @@
+kind: Claim
+id: CLM-ARCH-CONSUMERS
+context: CTX-ARCH-TESTS
+acceptance: A2
+statement: 'For each of foundation, kernels, solvers and engine, the CTest test imce.architecture.consumer.<layer>
+  configures the external project tests/architecture/consumer, which adds the IMCE
+  source tree as an EXCLUDE_FROM_ALL subproject and links its executable only to
+  IMCE::<layer> and includes only the umbrella imce/<layer>.h; building only that
+  executable succeeds with -Werror, the executable returns the layer''s index 0,
+  1, 2 or 3 as stated in docs/OS.md binding rule 6, the archive and object files
+  of the layer and of every layer below it were built, and no archive or object
+  file of a layer above it was built although the project defines those targets.
+  This holds with g++-15 and clang++-21 in the cpu-debug preset with the Ninja generator.'
+status: proposed
+inputs:
+- tests/architecture
+- CMakeLists.txt
+- cmake
+- foundation
+- kernels
+- solvers
+- engine
+evidence: []
