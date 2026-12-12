@@ -1114,3 +1114,4 @@
 {"commit": "8fe859e7ab7cad3e35f4e8e54dfc16976fc0e438", "context": "CTX-OS", "event": "claim:seal", "note": "CLM-OS-CI", "time": "2026-12-12T13:25:57+00:00"}
 {"commit": "8fe859e7ab7cad3e35f4e8e54dfc16976fc0e438", "context": "CTX-OS", "event": "glue", "manifest_hash": "8b2c2e6fecae3dab003c6c4041767b5a480d6772f9566fd8eb37a58c8bc25a77", "time": "2026-12-12T13:26:04+00:00"}
 {"commit": "04ee98b397d29753465127776051efa429a9b897", "context": "CTX-F-RUNTIME", "event": "status:active", "implementer": "claude", "time": "2026-12-12T14:30:41+00:00"}
+{"commit": "b783c5cc00a055c124d7f2a7c8f5eb76d76b8e46", "context": null, "event": "evidence:fail", "note": "EVD-RUNTIME-REVIEW-1 review by codex", "time": "2026-12-12T14:35:23+00:00"}
