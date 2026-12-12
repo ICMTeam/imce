@@ -15,9 +15,10 @@ statement: 'The standard-library Python script benchmarks/references/A/reference
   unchanged, JSON types included), reproduces the counterexample (backward Euler, ε=0.001,
   N=10 and N=20, linear interpolation): both observed peaks are 2, the difference of peaks
   is 0, the pointwise sampled difference rounds to 0.484094 and the true sampled maximum error
-  of the N=20 solution rounds to 0.903174; the stored documented block of expected.json and
-  the frozen test-split estimator case of that pair, A-EST-backward_euler-0p001-10-sampled_max
-  (the only case with that id and the only one with that pair), hold the same values (relative
-  1e-9), and the case''s estimate equals its difference, so is not zero.'
-evidence:
-- EVD-REFA-CHECK-4
+  of the N=20 solution rounds to 0.903174; the stored documented block of expected.json holds
+  the two peaks (2), their difference (0) and the two values (relative 1e-9), and the frozen
+  test-split estimator case A-EST-backward_euler-0p001-10-sampled_max (the only case with
+  that id, and the only one with that method, ε, step pair and the sampled-maximum observation)
+  holds the pointwise difference and the fine error (relative 1e-9) and an estimate equal
+  to its difference, so not zero.'
+evidence: []

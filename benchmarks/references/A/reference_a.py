@@ -17,8 +17,8 @@ reproduces, from ``docs/mathematics/benchmarks.md`` (section A) and
   frozen estimator case, and the frozen requests with their split.
 
 The frozen inputs are in ``cases.json``; the generated reference is
-``expected.json``; ``mutation_test.py`` shows that each check fails on its
-defect; ``SHA256SUMS`` pins the bytes of these four files.
+``expected.json``; ``mutation_test.py`` shows that each of its listed defects
+makes the check fail; ``SHA256SUMS`` pins the bytes of these four files.
 
 Usage::
 
@@ -334,6 +334,12 @@ def sha256(path: Path) -> str:
 SPEC_EPSILONS = ("1", "0.1", "0.01", "0.001")  # benchmarks.md, section A
 SPEC_LADDER = tuple(10 * 2 ** k for k in range(15))  # frozen at M0 by CTX-REF-A
 SPEC_ORDERS = {"forward_euler": 1, "backward_euler": 1, "heun_euler_21": 2}
+SPEC_METHODS = [
+    {"id": "forward_euler", "order": 1, "explicit": True, "stability": "r = dt/epsilon < 2"},
+    {"id": "backward_euler", "order": 1, "explicit": False, "stability": "unconditional"},
+    {"id": "heun_euler_21", "order": 2, "explicit": True, "stability": "r = dt/epsilon < 2",
+     "embedded_order": 1, "embedded_use": "local step control only (E5)"},
+]
 SPEC_TARGETS = {"endpoint": {"endpoint_abs"}, "sampled_max": {"sampled_max_abs"},
                 "joint": {"endpoint_abs", "sampled_max_abs"}}
 SPEC_SPLITS = ("calibration", "test")
@@ -356,6 +362,10 @@ SPEC_ENDPOINT = {"epsilon": "1", "N": 100, "significant_digits": 3,
 UPDATE_RTOL = 1e-10
 # Within-row arithmetic of a stored estimator case.
 ROW_RTOL = 1e-15
+# Agreement of the stored table cells and their estimator cases with the
+# check's own computation (the same floating-point operations on the
+# recording host; another libm may need a reopened, re-recorded node).
+TABLE_RTOL = 1e-12
 
 
 def strict_equal(a: Any, b: Any) -> bool:
@@ -504,9 +514,10 @@ def check(cases: dict[str, Any], interface: Path | None = None) -> list[dict[str
     # The methods: declared as specified, and each dispatched stepper is the
     # method's one-step map (so no method can stand in for another).
     upd_bad = []
-    declared = [(m.get("id"), m.get("order")) for m in cases["methods"]]
-    if not strict_equal(declared, list(SPEC_ORDERS.items())):
-        upd_bad.append(f"cases.json methods {declared}")
+    if not strict_equal(cases["methods"], SPEC_METHODS) or \
+            [m["id"] for m in SPEC_METHODS] != list(SPEC_ORDERS) or \
+            any(m["order"] != SPEC_ORDERS[m["id"]] for m in SPEC_METHODS):
+        upd_bad.append(f"cases.json methods {cases['methods']} differ from the specification")
     if list(METHODS) != list(SPEC_ORDERS):
         upd_bad.append(f"dispatch {list(METHODS)}")
     worst = 0.0
@@ -626,7 +637,8 @@ def check(cases: dict[str, Any], interface: Path | None = None) -> list[dict[str
             st = srow[i] if i < len(srow) else None
             cells.append({"epsilon": eps_s, "N": n, "documented": stated, "computed": value,
                           "stored": st,
-                          "pass": rounds_to(value, stated, SPEC_TABLE_DECIMALS) and agree(st, value)})
+                          "pass": rounds_to(value, stated, SPEC_TABLE_DECIMALS)
+                          and agree(st, value, TABLE_RTOL)})
     record("A2-effectivity-table", "A2",
            len(cells) == 12 and all(c["pass"] for c in cells)
            and list(stab) == list(SPEC_TABLE) and all(len(r) == 3 for r in stab.values()), cells)
@@ -648,9 +660,11 @@ def check(cases: dict[str, Any], interface: Path | None = None) -> list[dict[str
             match = [c for c in stored["estimator_cases"]
                      if (c["method"], c["epsilon"], c["N_coarse"], c["N_fine"], c["observation"])
                      == ("backward_euler", eps_s, n, 2 * n, "endpoint")]
+            cell = stab.get(eps_s, [None] * 3)[SPEC_TABLE_N.index(n)] if eps_s in stab else None
             ok = (len(match) == 1
                   and rounds_to(match[0]["effectivity"], stated, SPEC_TABLE_DECIMALS)
-                  and agree(match[0]["effectivity"], table_value[(eps_s, n)]))
+                  and agree(match[0]["effectivity"], table_value[(eps_s, n)], TABLE_RTOL)
+                  and type(cell) is float and agree(match[0]["effectivity"], cell, TABLE_RTOL))
             link.append({"epsilon": eps_s, "N": n, "matches": len(match), "pass": ok})
     record("A2-table-matches-estimator-cases", "A2",
            len(link) == 8 and all(c["pass"] for c in link), link)
@@ -846,7 +860,10 @@ def interface_check(path: Path, cases: dict[str, Any], stored: dict[str, Any]) -
     except (KeyError, TypeError) as error:
         return "A3-interface", "A3", False, f"the frozen files lack an interface fact: {error!r}"
     rest = {k: v for k, v in iface.items() if k != "sha256"}
-    bad = [k for k in sorted(set(rest) | set(want)) if not strict_equal(rest.get(k), want.get(k))]
+    bad = [k for k in sorted(set(rest) | set(want))
+           if k not in rest or k not in want or not strict_equal(rest[k], want[k])]
+    if not strict_equal(rest, want) and not bad:
+        bad.append("fields differ")
     digest = iface.get("sha256")
     if not (isinstance(digest, str) and len(digest) == 64
             and all(ch in "0123456789abcdef" for ch in digest)):
@@ -856,6 +873,17 @@ def interface_check(path: Path, cases: dict[str, Any], stored: dict[str, Any]) -
     if len(named) != 1:
         bad.append("counterexample.estimator_case does not resolve to one frozen case")
     return "A3-interface", "A3", not bad, bad or "equal to the facts of the frozen files"
+
+
+def printable(value: Any) -> Any:
+    """Replaces non-finite numbers by strings so the report is strict JSON."""
+    if isinstance(value, dict):
+        return {k: printable(v) for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [printable(v) for v in value]
+    if isinstance(value, float) and not math.isfinite(value):
+        return repr(value)
+    return value
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -887,7 +915,7 @@ def main(argv: list[str] | None = None) -> int:
     failed = [r["id"] for r in results if not r["pass"]]
     report = {"script": "benchmarks/references/A/reference_a.py", "python": sys.version.split()[0],
               "checks": results, "failed": failed, "verdict": "fail" if failed else "pass"}
-    print(json.dumps(report, indent=1))
+    print(json.dumps(printable(report), indent=1, allow_nan=False))
     return 1 if failed else 0
 
 

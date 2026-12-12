@@ -10,8 +10,8 @@ statement: The same script, with the document's 12 values, two-decimal precision
   each cell of the backward Euler step-doubling effectivity table of error-and-cost.md (|u_N(1)-u_2N(1)|
   / |u_2N(1)-u(1)| for ε=1, 0.1, 0.01, 0.001 and N=10, 20, 100, each rounding to the stated
   two decimals) and the forward and backward Euler endpoint errors 6.97e-4 and 6.93e-4 at
-  ε=1, N=100 (to three significant digits); the stored table and endpoint errors in expected.json
-  equal these computations (relative 1e-9), and each of the 8 coincident frozen estimator
-  cases (N=10 and 20) is present exactly once and agrees with the table.
-evidence:
-- EVD-REFA-CHECK-4
+  ε=1, N=100 (to three significant digits); the stored table cells in expected.json equal
+  these computations to relative 1e-12 and the stored endpoint errors to relative 1e-9, and
+  each of the 8 coincident frozen estimator cases (N=10 and 20) is present exactly once and
+  its effectivity equals both the computed and the stored cell to relative 1e-12.
+evidence: []

@@ -35,7 +35,7 @@ INTERFACE = HERE.parents[2] / "research" / "interfaces" / "ref-A.json"
 PINNED = ("cases.json", "expected.json", "mutation_test.py", "reference_a.py")
 IFACE_NAME = "ref-A.json"  # placed beside the copy, outside it
 
-Mutation = Callable[[Path], None]
+Mutation = Callable[[Path], Any]  # may return the exit code of its own regeneration
 
 
 def _replace(path: Path, old: str, new: str) -> None:
@@ -108,8 +108,16 @@ def _row_arithmetic(e: dict[str, Any]) -> None:
 
 
 def _fine_mismatch(e: dict[str, Any]) -> None:
-    _row(e, "A-EST-heun_euler_21-1-10-endpoint")["true_error_fine"] *= 1 + 8e-10
+    """Only the 2N errors row moves; the estimator row stays self-consistent."""
     _err(e, "heun_euler_21", "1", 20)["endpoint_error"] *= 1 - 8e-10
+
+
+def _table_and_row_shift(e: dict[str, Any]) -> None:
+    """The table cell and its estimator case move apart by 1.6e-9 relative."""
+    e["documented"]["effectivity_table"]["1"][0] *= 1 - 8e-10
+    row = _row(e, "A-EST-backward_euler-1-10-endpoint")
+    for key in ("difference", "estimate", "effectivity"):
+        row[key] *= 1 + 8e-10
 
 
 def _infinite_row(e: dict[str, Any]) -> None:
@@ -122,7 +130,7 @@ def _write(d: Path) -> int:
                           capture_output=True, check=False).returncode
 
 
-def _boundary_decision(d: Path) -> None:
+def _boundary_decision(d: Path) -> int:
     """Endpoint tolerance at the coarse error; the stored error just above it."""
     expected = json.loads((d / "expected.json").read_text(encoding="utf-8"))
     coarse = _err(expected, "backward_euler", "0.001", 10)["endpoint_error"]
@@ -132,9 +140,12 @@ def _boundary_decision(d: Path) -> None:
             if r["id"] in ("A-TEST-10", "A-TEST-12"):
                 r["tolerances"]["endpoint_abs"] = coarse
     _cases(edit)(d)
-    _write(d)
+    code = _write(d)
+    if code != 0:
+        return code
     _expected(lambda e: _err(e, "backward_euler", "0.001", 10).__setitem__(
         "endpoint_error", coarse * (1 + 5e-10)))(d)
+    return code
 
 
 def _move_pair(cases: dict[str, Any]) -> None:
@@ -252,6 +263,14 @@ MUTATIONS: list[tuple[str, Mutation, bool, bool, set[str]]] = [
      lambda d: _replace(d / "expected.json", '"count": 165', '"count": 164'),
      False, False, {"A3-sha256sums"}),
     ("conflicting-checksum", _conflicting_sum, False, False, {"A3-sha256sums"}),
+    ("table-cell-and-case-shifted", _expected(_table_and_row_shift),
+     False, False, {"A2-effectivity-table", "A2-table-matches-estimator-cases"}),
+    ("method-metadata-contradicted",
+     _cases(lambda c: (c["methods"][2].__setitem__("embedded_order", 5),
+                       c["methods"][1].__setitem__("explicit", True))),
+     True, False, {"A3-method-updates"}),
+    ("interface-extra-null-field", _iface(lambda i: i.__setitem__("extra", None)),
+     False, False, {"A3-interface"}),
     ("interface-extra-count",
      _iface(lambda i: i["estimator_cases"].__setitem__("validation", 99)),
      False, False, {"A3-interface"}),
@@ -294,15 +313,21 @@ def main() -> int:
             shutil.copytree(HERE, d, ignore=shutil.ignore_patterns("__pycache__"))
             iface = d.parent / f"{d.name}.{IFACE_NAME}"
             shutil.copyfile(INTERFACE, iface)
-            mutate(d)
+            try:
+                returned = mutate(d)
+            except Exception as error:  # a mutation that cannot be applied fails the test
+                results.append({"mutation": name, "error": repr(error), "pass": False})
+                continue
             write_code, code, failed = _check(d, iface, write)
+            if isinstance(returned, int):  # the mutation regenerated itself
+                write_code = returned
             if name == "baseline":
                 ok = code == 0 and not failed
             else:
                 ok = code != 0 and must_fail <= set(failed)
                 if write_refuses:
                     ok = ok and write_code not in (None, 0)
-                elif write:
+                elif write or isinstance(returned, int):
                     ok = ok and write_code == 0
             results.append({"mutation": name, "write_exit": write_code, "exit": code,
                             "failed": failed, "must_fail": sorted(must_fail),
