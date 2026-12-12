@@ -1,0 +1,116 @@
+{
+  "context": "CTX-REF-A",
+  "path": "benchmarks/references/A",
+  "sha256": "fbdc568a5a065b0b2d279ca132ea100002d7b0ed5120973d57fd87b47cc014aa",
+  "digest_rule": "tools/imce-os directory hash of benchmarks/references/A (OVL-REFA-TIME, OVL-REFA-ESTIMATE check it with digest_of)",
+  "files": {
+    "SHA256SUMS": "4d758244ac3945fb26022a38f1050b7aeeb9944e31bf9a69b81441b651f96df6",
+    "cases.json": "c66823570c41ac783e5a30fe9dd8372be1167ffb5a998478144e1c55349acb3c",
+    "expected.json": "5b970cc7491c9582b2dfc94420e47c52146f4cabb1285b9a6eb3149576f1aa0e",
+    "reference_a.py": "633419a1193cfb33c280dc04cf169780dab4a2d87a4f47c29e21abe3dfba77c9"
+  },
+  "check_command": "python3 -I -B benchmarks/references/A/reference_a.py",
+  "independent_of": "IMCE C++ code; Python standard library only",
+  "problem": {
+    "equation": "u' = -(u - cos t)/epsilon - sin t",
+    "interval": [
+      0,
+      1
+    ],
+    "initial_value": 2,
+    "exact_solution": "u(t) = cos t + exp(-t/epsilon)"
+  },
+  "epsilons": [
+    "1",
+    "0.1",
+    "0.01",
+    "0.001"
+  ],
+  "methods": [
+    "forward_euler",
+    "backward_euler",
+    "heun_euler_21"
+  ],
+  "observation_set_counts": {
+    "1": 105,
+    "0.1": 149,
+    "0.01": 157,
+    "0.001": 165
+  },
+  "interpolation": "linear between accepted time levels",
+  "step_ladder": [
+    10,
+    20,
+    40,
+    80,
+    160,
+    320,
+    640,
+    1280,
+    2560,
+    5120,
+    10240,
+    20480,
+    40960,
+    81920,
+    163840
+  ],
+  "counterexample": {
+    "method": "backward_euler",
+    "epsilon": "0.001",
+    "N_coarse": 10,
+    "N_fine": 20,
+    "difference_of_peaks": 0.0,
+    "pointwise_difference": 0.484094,
+    "true_sampled_max_error_fine": 0.903174,
+    "estimator_case": "A-EST-backward_euler-0p001-10-sampled_max"
+  },
+  "requests": {
+    "calibration": [
+      "A-CAL-01",
+      "A-CAL-02",
+      "A-CAL-03",
+      "A-CAL-04",
+      "A-CAL-05",
+      "A-CAL-06",
+      "A-CAL-07",
+      "A-CAL-08",
+      "A-CAL-09",
+      "A-CAL-10",
+      "A-CAL-11",
+      "A-CAL-12"
+    ],
+    "test": [
+      "A-TEST-01",
+      "A-TEST-02",
+      "A-TEST-03",
+      "A-TEST-04",
+      "A-TEST-05",
+      "A-TEST-06",
+      "A-TEST-07",
+      "A-TEST-08",
+      "A-TEST-09",
+      "A-TEST-10",
+      "A-TEST-11",
+      "A-TEST-12"
+    ]
+  },
+  "estimator_cases": {
+    "calibration": 168,
+    "test": 168,
+    "regimes": [
+      "non_stiff",
+      "near_one",
+      "stiff"
+    ]
+  },
+  "distinguishing_request": {
+    "endpoint_only": "A-TEST-10",
+    "joint": "A-TEST-12"
+  },
+  "resource_caps_provisional": {
+    "wall_time_s": 10,
+    "memory_mib": 256,
+    "status": "provisional M1 caps pending calibration on the designated CPU host"
+  }
+}

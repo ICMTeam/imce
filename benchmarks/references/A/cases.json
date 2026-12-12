@@ -1,0 +1,373 @@
+{
+  "comment": "Frozen inputs of benchmark A (CTX-REF-A). Edited only by reopening CTX-REF-A; reference_a.py checks every invariant and SHA256SUMS pins the bytes.",
+  "sources": [
+    "docs/mathematics/benchmarks.md#a-temporal-relaxation-at-m1",
+    "docs/mathematics/error-and-cost.md#pre-implementation-check-for-m1"
+  ],
+  "problem": {
+    "equation": "u' = -(u - cos t)/epsilon - sin t",
+    "interval": [
+      0,
+      1
+    ],
+    "initial_value": 2,
+    "exact_solution": "u(t) = cos t + exp(-t/epsilon)"
+  },
+  "epsilons": [
+    "1",
+    "0.1",
+    "0.01",
+    "0.001"
+  ],
+  "observation_set": {
+    "rule": "union of t=k/100 for 0<=k<=100 and t=epsilon*j/8 for 0<=j<=64 with t<=1, as exact rationals, duplicates removed, ascending",
+    "uniform": {
+      "denominator": 100,
+      "k_max": 100
+    },
+    "layer": {
+      "divisor": 8,
+      "j_max": 64
+    },
+    "interpolation": "linear between accepted time levels",
+    "sampled_max_metric": "max_i |a(t_i) - b(t_i)| on the ordered observation vector; never the difference of the two maxima"
+  },
+  "methods": [
+    {
+      "id": "forward_euler",
+      "order": 1,
+      "explicit": true,
+      "stability": "r = dt/epsilon < 2"
+    },
+    {
+      "id": "backward_euler",
+      "order": 1,
+      "explicit": false,
+      "stability": "unconditional"
+    },
+    {
+      "id": "heun_euler_21",
+      "order": 2,
+      "explicit": true,
+      "stability": "r = dt/epsilon < 2",
+      "embedded_order": 1,
+      "embedded_use": "local step control only (E5)"
+    }
+  ],
+  "step_ladder": {
+    "rule": "uniform steps N = base * 2^k on [0,1], dt = 1/N",
+    "base": 10,
+    "k_max": 14
+  },
+  "step_doubling": {
+    "pairs": "(N, 2N) with both N and 2N in the step ladder",
+    "estimate": "||O_N - O_2N|| / (2^p - 1), an estimate of the error of the finer solution O_2N",
+    "effectivity": "estimate / true error of the finer solution"
+  },
+  "regimes": {
+    "variable": "r = dt/epsilon of the coarser step of a pair, dt = 1/N",
+    "non_stiff": "r < 1/4",
+    "near_one": "1/4 <= r <= 4",
+    "stiff": "r > 4"
+  },
+  "estimator_split": {
+    "rule": "pair (N, 2N) with N = base * 2^k: k even -> test, k odd -> calibration",
+    "observations": [
+      "endpoint",
+      "sampled_max"
+    ]
+  },
+  "requests": [
+    {
+      "id": "A-CAL-01",
+      "split": "calibration",
+      "epsilon": "1",
+      "target": "endpoint",
+      "tolerances": {
+        "endpoint_abs": 0.001
+      }
+    },
+    {
+      "id": "A-CAL-02",
+      "split": "calibration",
+      "epsilon": "1",
+      "target": "sampled_max",
+      "tolerances": {
+        "sampled_max_abs": 0.02
+      }
+    },
+    {
+      "id": "A-CAL-03",
+      "split": "calibration",
+      "epsilon": "1",
+      "target": "joint",
+      "tolerances": {
+        "endpoint_abs": 0.001,
+        "sampled_max_abs": 0.02
+      }
+    },
+    {
+      "id": "A-CAL-04",
+      "split": "calibration",
+      "epsilon": "0.1",
+      "target": "endpoint",
+      "tolerances": {
+        "endpoint_abs": 0.001
+      }
+    },
+    {
+      "id": "A-CAL-05",
+      "split": "calibration",
+      "epsilon": "0.1",
+      "target": "sampled_max",
+      "tolerances": {
+        "sampled_max_abs": 0.02
+      }
+    },
+    {
+      "id": "A-CAL-06",
+      "split": "calibration",
+      "epsilon": "0.1",
+      "target": "joint",
+      "tolerances": {
+        "endpoint_abs": 0.001,
+        "sampled_max_abs": 0.02
+      }
+    },
+    {
+      "id": "A-CAL-07",
+      "split": "calibration",
+      "epsilon": "0.01",
+      "target": "endpoint",
+      "tolerances": {
+        "endpoint_abs": 0.001
+      }
+    },
+    {
+      "id": "A-CAL-08",
+      "split": "calibration",
+      "epsilon": "0.01",
+      "target": "sampled_max",
+      "tolerances": {
+        "sampled_max_abs": 0.02
+      }
+    },
+    {
+      "id": "A-CAL-09",
+      "split": "calibration",
+      "epsilon": "0.01",
+      "target": "joint",
+      "tolerances": {
+        "endpoint_abs": 0.001,
+        "sampled_max_abs": 0.02
+      }
+    },
+    {
+      "id": "A-CAL-10",
+      "split": "calibration",
+      "epsilon": "0.001",
+      "target": "endpoint",
+      "tolerances": {
+        "endpoint_abs": 0.001
+      }
+    },
+    {
+      "id": "A-CAL-11",
+      "split": "calibration",
+      "epsilon": "0.001",
+      "target": "sampled_max",
+      "tolerances": {
+        "sampled_max_abs": 0.02
+      }
+    },
+    {
+      "id": "A-CAL-12",
+      "split": "calibration",
+      "epsilon": "0.001",
+      "target": "joint",
+      "tolerances": {
+        "endpoint_abs": 0.001,
+        "sampled_max_abs": 0.02
+      }
+    },
+    {
+      "id": "A-TEST-01",
+      "split": "test",
+      "epsilon": "1",
+      "target": "endpoint",
+      "tolerances": {
+        "endpoint_abs": 0.0001
+      }
+    },
+    {
+      "id": "A-TEST-02",
+      "split": "test",
+      "epsilon": "1",
+      "target": "sampled_max",
+      "tolerances": {
+        "sampled_max_abs": 0.005
+      }
+    },
+    {
+      "id": "A-TEST-03",
+      "split": "test",
+      "epsilon": "1",
+      "target": "joint",
+      "tolerances": {
+        "endpoint_abs": 0.0001,
+        "sampled_max_abs": 0.005
+      }
+    },
+    {
+      "id": "A-TEST-04",
+      "split": "test",
+      "epsilon": "0.1",
+      "target": "endpoint",
+      "tolerances": {
+        "endpoint_abs": 0.0001
+      }
+    },
+    {
+      "id": "A-TEST-05",
+      "split": "test",
+      "epsilon": "0.1",
+      "target": "sampled_max",
+      "tolerances": {
+        "sampled_max_abs": 0.005
+      }
+    },
+    {
+      "id": "A-TEST-06",
+      "split": "test",
+      "epsilon": "0.1",
+      "target": "joint",
+      "tolerances": {
+        "endpoint_abs": 0.0001,
+        "sampled_max_abs": 0.005
+      }
+    },
+    {
+      "id": "A-TEST-07",
+      "split": "test",
+      "epsilon": "0.01",
+      "target": "endpoint",
+      "tolerances": {
+        "endpoint_abs": 0.0001
+      }
+    },
+    {
+      "id": "A-TEST-08",
+      "split": "test",
+      "epsilon": "0.01",
+      "target": "sampled_max",
+      "tolerances": {
+        "sampled_max_abs": 0.005
+      }
+    },
+    {
+      "id": "A-TEST-09",
+      "split": "test",
+      "epsilon": "0.01",
+      "target": "joint",
+      "tolerances": {
+        "endpoint_abs": 0.0001,
+        "sampled_max_abs": 0.005
+      }
+    },
+    {
+      "id": "A-TEST-10",
+      "split": "test",
+      "epsilon": "0.001",
+      "target": "endpoint",
+      "tolerances": {
+        "endpoint_abs": 0.0001
+      }
+    },
+    {
+      "id": "A-TEST-11",
+      "split": "test",
+      "epsilon": "0.001",
+      "target": "sampled_max",
+      "tolerances": {
+        "sampled_max_abs": 0.005
+      }
+    },
+    {
+      "id": "A-TEST-12",
+      "split": "test",
+      "epsilon": "0.001",
+      "target": "joint",
+      "tolerances": {
+        "endpoint_abs": 0.0001,
+        "sampled_max_abs": 0.005
+      }
+    }
+  ],
+  "distinguishing_request": {
+    "endpoint_only": "A-TEST-10",
+    "joint": "A-TEST-12",
+    "coarse_method": "backward_euler",
+    "coarse_N": 10,
+    "property": "the coarse stable backward Euler solution meets the endpoint-only request and fails the joint request, and some (method, N) in the ladder meets the joint request"
+  },
+  "resource_caps_provisional": {
+    "wall_time_s": 10,
+    "memory_mib": 256,
+    "status": "provisional M1 caps pending calibration on the designated CPU host"
+  },
+  "documented_values": {
+    "counterexample": {
+      "source": "docs/mathematics/benchmarks.md#a-temporal-relaxation-at-m1",
+      "method": "backward_euler",
+      "epsilon": "0.001",
+      "N_coarse": 10,
+      "N_fine": 20,
+      "difference_of_peaks": 0.0,
+      "pointwise_difference": 0.484094,
+      "true_sampled_max_error_fine": 0.903174,
+      "decimals": 6
+    },
+    "effectivity_table": {
+      "source": "docs/mathematics/error-and-cost.md#pre-implementation-check-for-m1",
+      "method": "backward_euler",
+      "observation": "endpoint",
+      "definition": "|u_N(1) - u_2N(1)| / |u_2N(1) - u(1)|",
+      "decimals": 2,
+      "N": [
+        10,
+        20,
+        100
+      ],
+      "rows": {
+        "1": [
+          0.97,
+          0.99,
+          1.0
+        ],
+        "0.1": [
+          0.72,
+          0.9,
+          0.99
+        ],
+        "0.01": [
+          1.05,
+          1.02,
+          1.01
+        ],
+        "0.001": [
+          1.05,
+          1.03,
+          1.01
+        ]
+      }
+    },
+    "endpoint_errors": {
+      "source": "docs/mathematics/error-and-cost.md#pre-implementation-check-for-m1",
+      "epsilon": "1",
+      "N": 100,
+      "significant_digits": 3,
+      "forward_euler": 0.000697,
+      "backward_euler": 0.000693
+    }
+  }
+}

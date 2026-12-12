@@ -1,0 +1,20 @@
+kind: Claim
+id: CLM-REFA-FROZEN
+context: CTX-REF-A
+acceptance: A3
+status: proposed
+inputs:
+- benchmarks/references/A
+- research/interfaces/ref-A.json
+statement: 'benchmarks/references/A/cases.json freezes 24 requests (endpoint-only,
+  sampled-maximum and joint targets for each ε, all tolerances positive) split into
+  disjoint calibration and test sets, among them a test pair that coarse backward
+  Euler (N=10) meets endpoint-only but not jointly while the ladder holds a stable
+  joint-feasible option, the step ladder N=10·2^k for k=0..14, and the rule for 336
+  step-doubling estimator cases (FE, BE, Heun-Euler 2(1)) split into calibration
+  and test with every regime (non-stiff, Δt/ε≈1, stiff) in each split and the counterexample
+  in test; the script finds expected.json equal to its recomputation within relative
+  1e-9 and SHA256SUMS equal to the bytes of cases.json, expected.json and reference_a.py;
+  research/interfaces/ref-A.json states the directory digest of benchmarks/references/A
+  and those file digests.'
+evidence: []

@@ -1,0 +1,14 @@
+kind: Claim
+id: CLM-REFA-EFFECTIVITY
+context: CTX-REF-A
+acceptance: A2
+status: proposed
+inputs:
+- benchmarks/references/A
+statement: 'The same script reproduces every cell of the backward Euler step-doubling
+  effectivity table of error-and-cost.md (|u_N(1)-u_2N(1)| / |u_2N(1)-u(1)| for ε=1,
+  0.1, 0.01, 0.001 and N=10, 20, 100, each rounding to the stated two decimals) and
+  the forward and backward Euler endpoint errors 6.97e-4 and 6.93e-4 at ε=1, N=100
+  (to three significant digits), and its frozen estimator cases agree with the table
+  where they coincide.'
+evidence: []
