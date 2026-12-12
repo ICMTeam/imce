@@ -9,13 +9,13 @@ status: verified
 inputs:
 - .github/workflows/ci.yml
 evidence:
-- EVD-OS-CI-9
-- EVD-OS-REVIEW-64
+- EVD-OS-CI-10
+- EVD-OS-REVIEW-65
 input_hashes:
-  claim: 2c06e95c980c6036bd2d1229c41458d54ff8d4af479c167037402fbe82da7f9a
-  .claude/skills/imce-dev: 3b26f44a65227c2eed168be4407eb1937e190822a274d5f1a646a4f6d8e79c56
+  claim: 4daebff29e29bb27b6251e5bdb48e5fb2cbd5009f7591c23af035d94a94c054f
+  .claude/skills/imce-dev: b2e96c798a4c65e6dc4d15b363c660871547d27a07075dd71fd7aadaf0d41cba
   .github/workflows/ci.yml: 10b48cd936eecbb44e099cf810fb15adb75d102f162c1a61671262af070089a5
-  AGENTS.md: f4527fd87cff6965625b237daac46fdd19d030e0d7a3373c6fd0030f3ea30297
+  AGENTS.md: 8c43046d1521c7cfad353da05759ae7374faa4e33995b9b99da4b31c306d4088
   CLAUDE.md: 48070ce4dc18c6fc297a6b586ee11916d0668f848568f9f351590043d7ff9c19
   README.md: 1dcbee28b886fbbafcdd64a64fb99d2fe7c4aaf9c742490b232f1e6cf6367ff5
   docs/CODING_STANDARD.md: 7d76b3fcb4b9d741de777355892f32a5cdfaf43ca9957b3aa573f10d433c1362
@@ -24,7 +24,7 @@ input_hashes:
   docs/architecture/README.md: 59bd579a2deb195e550f8007dcf1f2fcdaf50cc0bc506509b2184458226b2dc4
   docs/architecture/modules.csv: e3d3c0cf13e8fb332005aee01c48607ea3f69a9441dcd6bb7ee5602eba2b3f90
   docs/decisions/README.md: 371406726ddba689cd85d5719d6039eea2e61d43a25b2a5aaa8219bc82a24307
-  research/contexts: 09303e401c7fbe0c2bb7e4424a2e75949804524ddbb324438c98ddcdcf0102e0
+  research/contexts: ff1e93a739c6d6161220348db4c9a51c3c98307db7146d51b2b84e59ab4762b9
   research/covers: 55e525c4286edba95475f65da4886721d5b2f64a12dd1c279de9e517cf49ac60
   research/evidence/.gitattributes: 60966ee83fcc3fa00c30538f3e33069a7ae2ebc26b25d830b38f423dc84dfa63
   research/history: 37a952c03854e2da28de711095ca359ef41ad27f1b04dd6e83745b553385b43f
@@ -34,5 +34,5 @@ input_hashes:
   tools/autodev.sh: 2257a0f39f2a3b01d9c306eb6c733bcd3aafcf2032b2e8f7f5ca9e44be2efedf
   tools/imce-os: db3ddf9fdca51d8a615611da9d1b0dd3a3366524ebbf758bfd54fb23a7e041df
   tools/imce_os: e6d811a2ea2aa26e1b56cc39a1005ed98e16de2be4ce93486151903c1b3e758c
-sealed_at: '2026-12-12T05:45:47+00:00'
-sealed_commit: 7e67825649f22506414ddaddf547a3e001da833a
+sealed_at: '2026-12-12T13:25:57+00:00'
+sealed_commit: 8fe859e7ab7cad3e35f4e8e54dfc16976fc0e438
