@@ -134,16 +134,18 @@ Result<void*> AllocateBytes(MemorySpace space, std::size_t bytes) noexcept {
   if (bytes == 0) {
     return static_cast<void*>(nullptr);
   }
+  // Stream-ordered on the default stream, where all device work of the
+  // runtime is launched: the allocation and the zeroing are ordered before
+  // later work and copies, and neither waits for earlier work (ADR 0012
+  // item 4: no implicit synchronisation), which cudaMalloc may do.
   void* memory = nullptr;
-  status = CudaStatus(cudaMalloc(&memory, bytes));
+  status = CudaStatus(cudaMallocAsync(&memory, bytes, nullptr));
   if (!status.ok()) {
     return status;
   }
-  // Enqueued on the default stream: ordered before later work and copies,
-  // without waiting for earlier work.
-  status = CudaStatus(cudaMemset(memory, 0, bytes));
+  status = CudaStatus(cudaMemsetAsync(memory, 0, bytes, nullptr));
   if (!status.ok()) {
-    static_cast<void>(cudaFree(memory));
+    static_cast<void>(cudaFreeAsync(memory, nullptr));
     return status;
   }
   return memory;
@@ -161,7 +163,9 @@ void FreeBytes(MemorySpace space, void* data) noexcept {
     return;
   }
 #ifdef IMCE_RUNTIME_CUDA
-  static_cast<void>(cudaFree(data));
+  // Released after the device work launched before it, without waiting
+  // for that work (cudaFree may wait).
+  static_cast<void>(cudaFreeAsync(data, nullptr));
 #endif
 }
 

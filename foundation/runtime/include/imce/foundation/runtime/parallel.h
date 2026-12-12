@@ -10,6 +10,13 @@
  * ErrorCode::kUnavailable. The definitions below therefore differ between
  * the two kinds of translation unit; they live in an inline namespace named
  * after the kind, so the two never define the same entity.
+ *
+ * A caller that is itself inline or a template, defined in a header that
+ * both kinds of translation unit include, would not get this separation:
+ * it would be one entity defined differently in each (an ODR violation),
+ * and the linker could keep the host definition for a device call, which
+ * then returns ErrorCode::kUnavailable. Such a caller is defined out of
+ * line, in one translation unit compiled by the device compiler.
  * @ingroup imce_foundation
  */
 #ifndef IMCE_FOUNDATION_RUNTIME_PARALLEL_H_

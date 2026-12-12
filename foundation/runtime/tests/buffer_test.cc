@@ -6,7 +6,9 @@
 
 #include <gtest/gtest.h>
 
+#include <array>
 #include <cstdint>
+#include <cstring>
 #include <initializer_list>
 #include <limits>
 #include <type_traits>
@@ -82,8 +84,13 @@ TEST_P(BufferInSpace, CreateGivesZeroedElements) {
   EXPECT_EQ(buffer->size(), 5);
   Buffer<double> host = HostBuffer({9, 9, 9, 9, 9});
   ASSERT_TRUE(imce::Copy(*buffer, host).ok());
+  // Every byte, not the value: -0.0 equals 0.0 but has its sign bit set.
   for (index_t i = 0; i < 5; ++i) {
-    EXPECT_EQ(host.view()[i], 0.0) << i;
+    std::array<unsigned char, sizeof(double)> bytes{};
+    std::memcpy(bytes.data(), host.view().data() + i, sizeof(double));
+    for (const unsigned char byte : bytes) {
+      EXPECT_EQ(byte, 0U) << i;
+    }
   }
 }
 

@@ -58,6 +58,9 @@ namespace internal_buffer {
 
 /**
  * @brief Frees memory from AllocateBytes(); does nothing for a null pointer.
+ *
+ * Does not wait: device memory is released once the device work launched
+ * before the call has completed.
  * @param[in] space The space `data` was allocated in.
  * @param[in] data The memory.
  * @ingroup imce_foundation
@@ -66,8 +69,8 @@ void FreeBytes(MemorySpace space, void* data) noexcept;
 
 /**
  * @brief Copies `bytes` bytes between any two spaces and waits until the
- *   copy has completed, after all work launched before it (also when
- *   `bytes` is 0 and a device space is involved).
+ *   copy has completed; when a device space is involved, also for all
+ *   device work launched before it (even when `bytes` is 0).
  * @param[out] destination Where to copy to.
  * @param[in] destination_space The space of `destination`.
  * @param[in] source Where to copy from.
@@ -89,10 +92,11 @@ void FreeBytes(MemorySpace space, void* data) noexcept;
  *   space.
  *
  * A View does not own its memory and does not extend its lifetime: it is
- * valid while the Buffer (or other owner) it views is alive and not moved
- * from. Copies are shallow. operator[] is callable on the host and on the
- * device; ParallelFor and ParallelReduce check that every View a call
- * lists is in the space where the call executes.
+ * valid while the memory it views is allocated; for a Buffer, until the
+ * buffer is destroyed, moved from or assigned to. Copies are shallow.
+ * operator[] is callable on the host and on the device; ParallelFor and
+ * ParallelReduce check that every View a call lists is in the space where the
+ * call executes.
  * @tparam T Element type, a BufferElement.
  * @ingroup imce_foundation
  */
@@ -294,8 +298,9 @@ class Buffer {
     return *this;
   }
   /**
-   * @brief Frees the memory. Work still using it must have completed
-   *   (Fence()).
+   * @brief Frees the memory without waiting: device memory is released
+   *   once the device work launched before has completed; host memory at
+   *   once (host work completes before ParallelFor returns).
    * @ingroup imce_foundation
    */
   ~Buffer() { internal_buffer::FreeBytes(space_, data_); }
@@ -371,8 +376,10 @@ Result<Buffer<T>> CreateBuffer(MemorySpace space, index_t size) noexcept {
  * @brief Copies the elements of `source` into `destination`, between any
  *   two spaces.
  *
- * Waits for work launched before it and completes before it returns
- * (ADR 0012 item 4), also when the buffers are empty.
+ * When a device buffer is involved, waits for all device work launched
+ * before it, also when the buffers are empty; a copy between host buffers
+ * does not wait for device work. Completes before it returns (ADR 0012
+ * item 4).
  * @tparam T Element type.
  * @param[in] source The buffer to copy from.
  * @param[in,out] destination The buffer to copy into; its space and size

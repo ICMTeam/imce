@@ -29,7 +29,7 @@ namespace imce {
  * that error as ErrorCode::kProvider). The runtime uses device 0; more
  * devices are not supported.
  * @return `true` when device memory can be allocated and device work run.
- * @note Thread-safe; does not allocate.
+ * @note Thread-safe.
  * @ingroup imce_foundation
  */
 [[nodiscard]] bool DeviceAvailable() noexcept;
@@ -113,7 +113,11 @@ class DeviceInfo {
  *
  * Host work completes before ParallelFor returns, so a host Fence returns
  * at once. A device ParallelFor returns before its work completes; Fence
- * is where an error of that work is reported (ADR 0012 item 4).
+ * is where an error of that work is reported (ADR 0012 item 4). An error
+ * the device recovers from (an allocation failure, say) is reported once,
+ * by the call that observes it. An error that leaves the CUDA context
+ * unusable (an illegal address in device work, say) is reported again by
+ * every later device call of the process.
  * @param[in] space The space to wait for.
  * @return OK; ErrorCode::kUnavailable for the device when there is none;
  *   ErrorCode::kProvider (provider `cuda`, native code the CUDA error) for
