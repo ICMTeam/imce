@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 /**
  * @file
- * @brief Fixture of imce.foundation.core.docs_mutant: one documented and one
- *   undocumented declaration, which Doxygen must report.
+ * @brief Fixture of imce.foundation.core.docs_mutant: an undocumented
+ *   function and an undocumented enumerator, which Doxygen must report.
  * @ingroup imce_foundation
  */
 #ifndef IMCE_FOUNDATION_CORE_TESTS_FIXTURES_UNDOCUMENTED_UNDOCUMENTED_H_
@@ -18,6 +18,15 @@ namespace imce {
 int Documented();
 
 int Undocumented();
+
+/**
+ * @brief A documented enumeration with one undocumented enumerator.
+ * @ingroup imce_foundation
+ */
+enum class Fixture {
+  kDocumented,  ///< A documented enumerator.
+  kUndocumented,
+};
 
 }  // namespace imce
 

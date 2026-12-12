@@ -4,13 +4,17 @@
 # the outcome against EXPECT:
 #
 #   pass  Doxygen succeeds and writes no warning
-#   fail  Doxygen fails and reports an undocumented declaration
+#   fail  Doxygen fails and reports an undocumented declaration and an
+#         undocumented enumerator
 #
 #   cmake -DDOXYGEN=<doxygen> -DINPUT=<directory> -DSTRIP=<repository>
 #         -DWORK=<scratch directory> -DEXPECT=pass|fail -P check_docs.cmake
 #
-# The groups the headers name (@ingroup imce_foundation) are defined in a
-# generated file, as docs/api/groups.dox will define them.
+# Doxygen needs one output format; it writes XML into WORK, a scratch
+# directory of the build tree that nothing reads or keeps. The group the
+# headers name (@ingroup imce_foundation) is defined in a generated file:
+# docs/api/groups.dox, which DOCUMENTATION_STANDARD 2.2 names for the
+# definitions, does not exist yet and is not an output of this node.
 cmake_minimum_required(VERSION 3.25)
 foreach(_var IN ITEMS DOXYGEN INPUT STRIP WORK EXPECT)
   if(NOT ${_var})
@@ -25,7 +29,6 @@ file(WRITE "${WORK}/groups.dox" "/**
  */
 ")
 file(WRITE "${WORK}/Doxyfile" "PROJECT_NAME = IMCE
-OUTPUT_DIRECTORY = \"${WORK}/out\"
 INPUT = \"${INPUT}\" \"${WORK}/groups.dox\"
 FILE_PATTERNS = *.h *.dox
 RECURSIVE = YES
@@ -37,6 +40,7 @@ WARNINGS = YES
 WARN_IF_UNDOCUMENTED = YES
 WARN_IF_DOC_ERROR = YES
 WARN_IF_INCOMPLETE_DOC = YES
+WARN_IF_UNDOC_ENUM_VAL = YES
 WARN_NO_PARAMDOC = YES
 WARN_AS_ERROR = FAIL_ON_WARNINGS
 WARN_LOGFILE = \"${WORK}/warnings.log\"
@@ -47,6 +51,10 @@ PREDEFINED = NDEBUG
 GENERATE_HTML = NO
 GENERATE_LATEX = NO
 GENERATE_XML = YES
+OUTPUT_DIRECTORY = \"${WORK}/out\"
+XML_PROGRAMLISTING = NO
+GENERATE_MAN = NO
+GENERATE_RTF = NO
 QUIET = YES
 ")
 execute_process(COMMAND "${DOXYGEN}" "${WORK}/Doxyfile"
@@ -63,11 +71,12 @@ if(EXPECT STREQUAL "pass")
   endif()
   message("check_docs: no warning")
 elseif(EXPECT STREQUAL "fail")
-  if(_rc EQUAL 0 OR NOT _log MATCHES "is not documented")
+  if(_rc EQUAL 0 OR NOT _log MATCHES "Undocumented\\(\\)[^\n]*is not documented"
+     OR NOT _log MATCHES "kUndocumented[^\n]*(is not documented|is missing)")
     message(FATAL_ERROR "check_docs: Doxygen did not report the "
-                        "undocumented declaration")
+                        "undocumented function and enumerator")
   endif()
-  message("check_docs: the undocumented declaration is reported")
+  message("check_docs: the undocumented function and enumerator are reported")
 else()
   message(FATAL_ERROR "check_docs: EXPECT must be pass or fail")
 endif()

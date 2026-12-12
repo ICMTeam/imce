@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+// Derived from AI4SciComp/asc-cpp@956a0c98a54d:tests/core/types_extents_test.cc
 // Tests of the index types and the checked integer operations (CTX-F-CORE).
 // Expected values are the exact integer results, compared with the limits of
 // the destination type.
@@ -26,6 +27,13 @@ static_assert(imce::CheckedInteger<int>);
 static_assert(imce::CheckedInteger<const std::uint8_t>);
 static_assert(!imce::CheckedInteger<bool>);
 static_assert(!imce::CheckedInteger<double>);
+static_assert(!imce::CheckedInteger<char>);
+static_assert(!imce::CheckedInteger<wchar_t>);
+static_assert(!imce::CheckedInteger<char8_t>);
+static_assert(!imce::CheckedInteger<char16_t>);
+static_assert(!imce::CheckedInteger<const char32_t>);
+static_assert(imce::CheckedInteger<signed char>);
+static_assert(imce::CheckedInteger<unsigned char>);
 
 template <typename T>
 void ExpectValue(const imce::Result<T>& result, T expected) {

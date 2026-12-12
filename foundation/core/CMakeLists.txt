@@ -6,15 +6,19 @@
 #   GoogleTest            linked into every test of the module (ADR 0003)
 #   imce.foundation.core.no_exceptions
 #                         the public headers compile with exceptions disabled
-#                         (CODING_STANDARD 3.8)
+#                         (CODING_STANDARD 3.8), under the same C++20 and
+#                         warning policy as the layer
 #   imce.foundation.core.docs
 #                         Doxygen reports no warning for the public headers
 #                         (DOCUMENTATION_STANDARD 2.4), and
 #   imce.foundation.core.docs_mutant
-#                         it does report an undocumented declaration
+#                         it does report an undocumented function and an
+#                         undocumented enumerator
 #
 # The two Doxygen tests are registered when Doxygen is found. Configure with
-# -DIMCE_REQUIRE_DOXYGEN=ON to make a missing Doxygen an error.
+# -DIMCE_REQUIRE_DOXYGEN=ON to make a missing Doxygen an error. CI does not
+# install Doxygen yet: that is a change of .github/workflows/build.yml,
+# which CTX-BUILD's results name.
 imce_add_module()
 
 if(NOT BUILD_TESTING)
@@ -32,10 +36,17 @@ endforeach()
 
 # Compiles a translation unit that includes the layer's umbrella header and
 # uses each public template with exceptions disabled; building it is the test.
-add_library(imce_foundation_core_no_exceptions OBJECT
+add_library(imce_foundation_core_no_exceptions STATIC
   "${CMAKE_CURRENT_SOURCE_DIR}/tests/no_exceptions.cc")
 target_link_libraries(imce_foundation_core_no_exceptions PRIVATE
   IMCE::foundation)
+asc_target_enable_cxx20(TARGET imce_foundation_core_no_exceptions)
+if(IMCE_WARNINGS_AS_ERRORS)
+  asc_target_enable_warnings(TARGET imce_foundation_core_no_exceptions
+                             AS_ERRORS)
+else()
+  asc_target_enable_warnings(TARGET imce_foundation_core_no_exceptions)
+endif()
 target_compile_options(imce_foundation_core_no_exceptions PRIVATE
   -fno-exceptions)
 add_test(NAME imce.foundation.core.no_exceptions

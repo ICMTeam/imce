@@ -16,7 +16,15 @@ asc-cpp
                 from src/core/status.cc
     foundation/core/src/assert.cc
                 from src/core/contracts.cc
+    foundation/core/tests/status_test.cc, result_test.cc
+                from tests/core/status_result_test.cc
+    foundation/core/tests/types_test.cc
+                from tests/core/types_extents_test.cc
     Changed for IMCE: namespace imce, the IMCE_ASSERT names in place of
-    ASC_CHECK, the assertion report text, and the documentation rewritten
-    to the IMCE documentation standard.
+    ASC_CHECK, the assertion report text, debug assertions that evaluate
+    neither condition nor message when NDEBUG is defined, Status::ToString
+    and the Result operations noexcept (a Result requires a value type
+    with a non-throwing move), the checked operations refusing bool and
+    the character types, the tests rewritten and extended, and the
+    documentation rewritten to the IMCE documentation standard.
   Unit:     CTX-F-CORE

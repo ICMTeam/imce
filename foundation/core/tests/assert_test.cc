@@ -5,73 +5,105 @@
 
 #include <gtest/gtest.h>
 
+#include <csignal>
+#include <string>
 #include <string_view>
 
 namespace {
 
-int counter = 0;
+int conditions = 0;
+int messages = 0;
 
-bool Count(bool value) {
-  ++counter;
+bool Condition(bool value) {
+  ++conditions;
   return value;
 }
 
-const char* CountedMessage() {
-  ++counter;
+const char* Message() {
+  ++messages;
   return "message";
 }
 
+void Reset() {
+  conditions = 0;
+  messages = 0;
+}
+
+// The complete report of imce::AssertionFailure, one line on standard
+// error: `expression` and `message` are regular expressions, `file` the
+// name of the source file (a regular expression, matched at the end of the
+// path).
+std::string Report(std::string_view expression, std::string_view file,
+                   std::string_view message = {}) {
+  std::string pattern = "^IMCE assertion failed: ";
+  pattern.append(expression);
+  pattern.append(" at [^\n]*");
+  pattern.append(file);
+  pattern.append(":[0-9]+");
+  if (!message.empty()) {
+    pattern.append(": ");
+    pattern.append(message);
+  }
+  pattern.append("\n$");
+  return pattern;
+}
+
 TEST(Assert, PassingAssertionEvaluatesItsConditionOnceAndNotItsMessage) {
-  counter = 0;
-  IMCE_ASSERT(Count(true));
-  EXPECT_EQ(counter, 1);
-  counter = 0;
-  IMCE_ASSERT_MESSAGE(Count(true), CountedMessage());
-  EXPECT_EQ(counter, 1);
+  Reset();
+  IMCE_ASSERT(Condition(true));
+  EXPECT_EQ(conditions, 1);
+  Reset();
+  IMCE_ASSERT_MESSAGE(Condition(true), Message());
+  EXPECT_EQ(conditions, 1);
+  EXPECT_EQ(messages, 0);
 }
 
 TEST(AssertDeathTest, FailingAssertionReportsExpressionAndLocation) {
-  EXPECT_DEATH(IMCE_ASSERT(1 + 1 == 3),
-               "IMCE assertion failed: 1 \\+ 1 == 3 at .*assert_test\\.cc:"
-               "[0-9]+");
+  EXPECT_EXIT(IMCE_ASSERT(1 + 1 == 3), testing::KilledBySignal(SIGABRT),
+              Report(R"(1 \+ 1 == 3)", R"(assert_test\.cc)"));
 }
 
 TEST(AssertDeathTest, FailingAssertionAppendsTheMessage) {
-  EXPECT_DEATH(IMCE_ASSERT_MESSAGE(false, std::string_view("why")),
-               "IMCE assertion failed: false at .*assert_test\\.cc:[0-9]+: "
-               "why");
+  EXPECT_EXIT(IMCE_ASSERT_MESSAGE(false, std::string_view("why")),
+              testing::KilledBySignal(SIGABRT),
+              Report("false", R"(assert_test\.cc)", "why"));
 }
 
 TEST(AssertDeathTest, NullExpressionAndFileArePlaceholders) {
-  EXPECT_DEATH(imce::AssertionFailure(nullptr, nullptr, 7),
-               "IMCE assertion failed: <unknown expression> at "
-               "<unknown file>:7");
+  EXPECT_EXIT(imce::AssertionFailure(nullptr, nullptr, 7),
+              testing::KilledBySignal(SIGABRT),
+              "^IMCE assertion failed: <unknown expression> at "
+              "<unknown file>:7\n$");
 }
 
 TEST(Assert, DebugAssertionFollowsNdebug) {
-  counter = 0;
-  IMCE_DEBUG_ASSERT(Count(true));
-  IMCE_DEBUG_ASSERT_MESSAGE(Count(true), CountedMessage());
+  Reset();
+  IMCE_DEBUG_ASSERT(Condition(true));
+  IMCE_DEBUG_ASSERT_MESSAGE(Condition(true), Message());
 #ifdef NDEBUG
-  EXPECT_EQ(counter, 0);
+  EXPECT_EQ(conditions, 0);
 #else
-  EXPECT_EQ(counter, 2);
+  EXPECT_EQ(conditions, 2);
 #endif
+  EXPECT_EQ(messages, 0);
 }
 
 #ifdef NDEBUG
 TEST(Assert, FailingDebugAssertionIsNotEvaluatedWithNdebug) {
-  counter = 0;
-  IMCE_DEBUG_ASSERT(Count(false));
-  IMCE_DEBUG_ASSERT_MESSAGE(Count(false), CountedMessage());
-  EXPECT_EQ(counter, 0);
+  Reset();
+  IMCE_DEBUG_ASSERT(Condition(false));
+  IMCE_DEBUG_ASSERT_MESSAGE(Condition(false), Message());
+  EXPECT_EQ(conditions, 0);
+  EXPECT_EQ(messages, 0);
 }
 #else
 TEST(AssertDeathTest, FailingDebugAssertionAbortsWithoutNdebug) {
-  EXPECT_DEATH(IMCE_DEBUG_ASSERT(Count(false)),
-               "IMCE assertion failed: Count\\(false\\) at .*:[0-9]+");
-  EXPECT_DEATH(IMCE_DEBUG_ASSERT_MESSAGE(false, "debug"),
-               "IMCE assertion failed: false at .*:[0-9]+: debug");
+  EXPECT_EXIT(IMCE_DEBUG_ASSERT(Condition(false)),
+              testing::KilledBySignal(SIGABRT),
+              Report(R"(Condition\(false\))", R"(assert_test\.cc)"));
+  EXPECT_EXIT(IMCE_DEBUG_ASSERT_MESSAGE(false, "debug"),
+              testing::KilledBySignal(SIGABRT),
+              Report("false", R"(assert_test\.cc)", "debug"));
 }
 #endif
 

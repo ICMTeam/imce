@@ -10,6 +10,7 @@
 #define IMCE_FOUNDATION_CORE_RESULT_H_
 
 #include <concepts>
+#include <memory>
 #include <optional>
 #include <string_view>
 #include <type_traits>
@@ -28,30 +29,42 @@ namespace imce {
  * Read the value only after checking ok(): reading the value of a failed
  * Result is a caller contract violation and aborts through
  * imce::AssertionFailure(), reporting the Status message (or the code name
- * when there is no message). The same holds for a failed Status that is in
- * fact OK.
+ * when there is no message). Constructing a failed Result from an OK Status
+ * aborts the same way.
  *
- * `T` may be move-only; Result is then move-only too. Copy and move follow
- * `T`. The Result owns its value; references returned by the accessors are
- * valid while the Result is alive and not assigned to.
+ * No exception leaves a Result operation. Moves of `T` must not throw (a
+ * static assertion checks this). Copies are `noexcept`: if copying `T`
+ * throws, for example on memory exhaustion, the process terminates through
+ * `std::terminate`, as it would in a build with exceptions disabled.
  *
- * @tparam T Stored type; not a reference and not `void` (use Status).
+ * `T` may be move-only; Result is then move-only too. The Result owns its
+ * value; references and pointers returned by the accessors are valid while
+ * the Result is alive and not assigned to. Host only. A Result is not
+ * synchronised: concurrent reads are safe, but a write (including through a
+ * reference returned by an accessor) must not overlap any other access.
+ *
+ * @tparam T Stored type: not a reference, not `void` (use Status), with
+ *   non-throwing moves.
  * @ingroup imce_foundation
  */
 template <typename T>
 class [[nodiscard]] Result {
   static_assert(!std::is_reference_v<T>, "Result<T> does not store references");
   static_assert(!std::is_void_v<T>, "Use Status for operations without values");
+  static_assert(std::is_nothrow_move_constructible_v<T> &&
+                    std::is_nothrow_move_assignable_v<T>,
+                "Result<T> requires a type whose moves do not throw");
 
  public:
-  // Value and failure conversions let a function return either directly.
-  // NOLINTBEGIN(google-explicit-constructor)
   /**
    * @brief Constructs a successful Result holding a copy of `value`.
    * @param[in] value The value.
+   * @note Terminates through `std::terminate` if copying `value` throws.
    * @ingroup imce_foundation
    */
-  Result(const T& value)
+  // Implicit, so that a function can return its value directly.
+  // NOLINTNEXTLINE(google-explicit-constructor)
+  Result(const T& value) noexcept
     requires std::copy_constructible<T>
       : value_(value) {}
 
@@ -60,8 +73,9 @@ class [[nodiscard]] Result {
    * @param[in] value The value.
    * @ingroup imce_foundation
    */
-  Result(T&& value) noexcept(std::is_nothrow_move_constructible_v<T>)
-      : value_(std::move(value)) {}
+  // Implicit, so that a function can return its value directly.
+  // NOLINTNEXTLINE(google-explicit-constructor)
+  Result(T&& value) noexcept : value_(std::move(value)) {}
 
   /**
    * @brief Constructs a failed Result.
@@ -73,13 +87,14 @@ class [[nodiscard]] Result {
    *   `Result<Status>`.
    * @ingroup imce_foundation
    */
-  Result(Status status)
+  // Implicit, so that a function can return its failure directly.
+  // NOLINTNEXTLINE(google-explicit-constructor)
+  Result(Status status) noexcept
     requires(!std::same_as<T, Status>)
       : status_(std::move(status)) {
     IMCE_ASSERT_MESSAGE(!status_.ok(),
                         "a failed Result requires a non-OK Status");
   }
-  // NOLINTEND(google-explicit-constructor)
 
   /**
    * @brief Constructs a failed Result; the only way for `Result<Status>`.
@@ -89,7 +104,7 @@ class [[nodiscard]] Result {
    *   imce::AssertionFailure().
    * @ingroup imce_foundation
    */
-  static Result Failure(Status status) {
+  static Result Failure(Status status) noexcept {
     IMCE_ASSERT_MESSAGE(!status.ok(),
                         "a failed Result requires a non-OK Status");
     return Result(FailureTag{}, std::move(status));
@@ -99,26 +114,24 @@ class [[nodiscard]] Result {
    * @brief Copies the value or the failure.
    * @ingroup imce_foundation
    */
-  Result(const Result&) = default;
+  Result(const Result&) noexcept = default;
   /**
    * @brief Replaces this Result with a copy of `other`.
    * @return `*this`.
    * @ingroup imce_foundation
    */
-  Result& operator=(const Result&) = default;
+  Result& operator=(const Result&) noexcept = default;
   /**
    * @brief Moves the value or the failure out of `other`.
    * @ingroup imce_foundation
    */
-  Result(Result&&) noexcept(std::is_nothrow_move_constructible_v<T>) = default;
+  Result(Result&&) noexcept = default;
   /**
    * @brief Replaces this Result with the contents of `other`, moved.
    * @return `*this`.
    * @ingroup imce_foundation
    */
-  Result& operator=(Result&&) noexcept(
-      std::is_nothrow_move_constructible_v<T> &&
-      std::is_nothrow_move_assignable_v<T>) = default;
+  Result& operator=(Result&&) noexcept = default;
   /**
    * @brief Destroys the value, if any.
    * @ingroup imce_foundation
@@ -188,14 +201,14 @@ class [[nodiscard]] Result {
    * @pre ok(); otherwise aborts through imce::AssertionFailure().
    * @ingroup imce_foundation
    */
-  T* operator->() { return &CheckedValue(); }
+  T* operator->() { return std::addressof(CheckedValue()); }
   /**
    * @brief Member access to the value.
    * @return A pointer to the stored value.
    * @pre ok(); otherwise aborts through imce::AssertionFailure().
    * @ingroup imce_foundation
    */
-  const T* operator->() const { return &CheckedValue(); }
+  const T* operator->() const { return std::addressof(CheckedValue()); }
 
  private:
   struct FailureTag {};

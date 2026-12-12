@@ -66,7 +66,10 @@ enum class ErrorCode : std::uint32_t {
  * A failed Status carries its ErrorCode and, optionally, a message for
  * people, the name of the provider that failed (for example a vendor
  * library) and that provider's own error number. An OK Status carries none
- * of these. Status is a value type: copies are independent.
+ * of these. Status is a value type: copies are independent. Host only. A
+ * Status is not synchronised: concurrent reads are safe, assignment must not
+ * overlap any other access. Copying a Status copies its strings, as copying
+ * a `std::string` does.
  * @ingroup imce_foundation
  */
 class [[nodiscard]] Status {
@@ -144,10 +147,12 @@ class [[nodiscard]] Status {
    * `[native:<native code>]` when there is a native code but no provider.
    * The text is for people; it is not a stable interface.
    * @return A new string.
-   * @note May throw `std::bad_alloc` like any `std::string` construction.
+   * @note Does not throw: if the string cannot be allocated, the process
+   *   terminates through `std::terminate`, as it would in a build with
+   *   exceptions disabled.
    * @ingroup imce_foundation
    */
-  [[nodiscard]] std::string ToString() const;
+  [[nodiscard]] std::string ToString() const noexcept;
 
  private:
   ErrorCode code_ = ErrorCode::kOk;

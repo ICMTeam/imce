@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
+// Derived from AI4SciComp/asc-cpp@956a0c98a54d:tests/core/status_result_test.cc
 // Tests of Status and ErrorCode (CTX-F-CORE A1). Expected names, numbers and
 // formats are those stated in imce/foundation/core/status.h.
 #include "imce/foundation/core/status.h"
 
 #include <gtest/gtest.h>
 
+#include <csignal>
 #include <cstdint>
 #include <string>
 #include <string_view>
@@ -120,23 +122,43 @@ TEST(Status, CopiesAreIndependent) {
   EXPECT_EQ(original.code(), ErrorCode::kShape);
 }
 
-constexpr const char* kOkWithDiagnostics =
-    R"(IMCE assertion failed: .* at .*status\.cc:[0-9]+: an OK Status )"
-    "cannot carry failure diagnostics";
+// The complete report of imce::AssertionFailure, one line on standard
+// error: `expression` and `message` are regular expressions, `file` the
+// name of the source file (a regular expression, matched at the end of the
+// path).
+std::string Report(std::string_view expression, std::string_view file,
+                   std::string_view message = {}) {
+  std::string pattern = "^IMCE assertion failed: ";
+  pattern.append(expression);
+  pattern.append(" at [^\n]*");
+  pattern.append(file);
+  pattern.append(":[0-9]+");
+  if (!message.empty()) {
+    pattern.append(": ");
+    pattern.append(message);
+  }
+  pattern.append("\n$");
+  return pattern;
+}
+
+std::string OkWithDiagnostics() {
+  return Report(".*", R"(status\.cc)",
+                "an OK Status cannot carry failure diagnostics");
+}
 
 TEST(StatusDeathTest, OkWithAMessageAborts) {
-  EXPECT_DEATH(static_cast<void>(Status(ErrorCode::kOk, "message")),
-               kOkWithDiagnostics);
+  EXPECT_EXIT(static_cast<void>(Status(ErrorCode::kOk, "message")),
+              testing::KilledBySignal(SIGABRT), OkWithDiagnostics());
 }
 
 TEST(StatusDeathTest, OkWithAProviderAborts) {
-  EXPECT_DEATH(static_cast<void>(Status(ErrorCode::kOk, "", "provider")),
-               kOkWithDiagnostics);
+  EXPECT_EXIT(static_cast<void>(Status(ErrorCode::kOk, "", "provider")),
+              testing::KilledBySignal(SIGABRT), OkWithDiagnostics());
 }
 
 TEST(StatusDeathTest, OkWithANativeCodeAborts) {
-  EXPECT_DEATH(static_cast<void>(Status(ErrorCode::kOk, "", "", 1)),
-               kOkWithDiagnostics);
+  EXPECT_EXIT(static_cast<void>(Status(ErrorCode::kOk, "", "", 1)),
+              testing::KilledBySignal(SIGABRT), OkWithDiagnostics());
 }
 
 }  // namespace

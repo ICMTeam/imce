@@ -49,13 +49,19 @@ using rank_t = std::uint32_t;
 inline constexpr extent_t kDynamicExtent = -1;
 
 /**
- * @brief An integer type other than `bool`, for which the checked
- *   operations are defined.
+ * @brief An integer type other than `bool` and the character types
+ *   (`char`, `wchar_t`, `char8_t`, `char16_t`, `char32_t`), for which the
+ *   checked operations are defined.
  * @ingroup imce_foundation
  */
 template <typename T>
 concept CheckedInteger =
-    std::integral<T> && !std::same_as<std::remove_cv_t<T>, bool>;
+    std::integral<T> && !std::same_as<std::remove_cv_t<T>, bool> &&
+    !std::same_as<std::remove_cv_t<T>, char> &&
+    !std::same_as<std::remove_cv_t<T>, wchar_t> &&
+    !std::same_as<std::remove_cv_t<T>, char8_t> &&
+    !std::same_as<std::remove_cv_t<T>, char16_t> &&
+    !std::same_as<std::remove_cv_t<T>, char32_t>;
 
 /**
  * @brief Converts `value` to `To` when it is representable there.

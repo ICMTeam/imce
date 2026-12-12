@@ -69,7 +69,7 @@ Status::Status(ErrorCode code, std::string message, std::string provider,
 
 Status Status::Ok() noexcept { return {}; }
 
-std::string Status::ToString() const {
+std::string Status::ToString() const noexcept {
   if (ok()) {
     return "ok";
   }
