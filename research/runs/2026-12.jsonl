@@ -942,3 +942,9 @@
 {"commit": "d03c809d60e9ada316681929751d8de48adb3a3e", "context": null, "event": "evidence:pass", "note": "EVD-EXEC-CPU-GCC-5 test by claude", "time": "2026-12-12T04:37:39+00:00"}
 {"commit": "d03c809d60e9ada316681929751d8de48adb3a3e", "context": null, "event": "evidence:pass", "note": "EVD-EXEC-CPU-CLANG-5 test by claude", "time": "2026-12-12T04:41:29+00:00"}
 {"commit": "d03c809d60e9ada316681929751d8de48adb3a3e", "context": null, "event": "evidence:pass", "note": "EVD-EXEC-DEVICE-5 device by claude", "time": "2026-12-12T04:42:14+00:00"}
+{"commit": "29582a989c7ac17160f970f2a2cb7cdecff9bf44", "context": null, "event": "evidence:pass", "note": "EVD-EXEC-REVIEW-14 review by codex", "time": "2026-12-12T04:43:41+00:00"}
+{"commit": "29582a989c7ac17160f970f2a2cb7cdecff9bf44", "context": "CTX-EXEC-MODEL", "event": "claim:seal", "note": "CLM-EXEC-ADR", "time": "2026-12-12T04:43:43+00:00"}
+{"commit": "29582a989c7ac17160f970f2a2cb7cdecff9bf44", "context": "CTX-EXEC-MODEL", "event": "claim:seal", "note": "CLM-EXEC-INTERFACE", "time": "2026-12-12T04:43:45+00:00"}
+{"commit": "29582a989c7ac17160f970f2a2cb7cdecff9bf44", "context": "CTX-EXEC-MODEL", "event": "claim:seal", "note": "CLM-EXEC-PROTOTYPE", "time": "2026-12-12T04:43:47+00:00"}
+{"commit": "29582a989c7ac17160f970f2a2cb7cdecff9bf44", "context": "CTX-EXEC-MODEL", "event": "status:active", "implementer": "claude", "time": "2026-12-12T04:43:59+00:00"}
+{"commit": "29582a989c7ac17160f970f2a2cb7cdecff9bf44", "context": "CTX-EXEC-MODEL", "event": "glue", "manifest_hash": "e1c97f7939ae38b694e75e0abd13bb5b3c2a55b8641f9815e60afa7014885e21", "time": "2026-12-12T04:44:04+00:00"}

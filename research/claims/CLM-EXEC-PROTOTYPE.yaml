@@ -34,12 +34,13 @@ evidence:
 - EVD-EXEC-CPU-GCC-5
 - EVD-EXEC-CPU-CLANG-5
 - EVD-EXEC-DEVICE-5
+- EVD-EXEC-REVIEW-14
 input_hashes:
-  claim: e24979a9dc82917b3c10a17ffa7c56a42b7d7167a6e29294a3f3453e3f873943
-  docs/OS.md: 04272f0e3fa1ac975c14ee16f22c28c3a3ca04c47748f0ad0de8bc032a4ef0c9
+  claim: 3915a7b8a8f313e30acc093d149daa3ffa92799a7f0a74b89a9b5ba2486c3022
+  docs/OS.md: f941a711def1f831f56ca436a9aa9bd5f65797b91c1db20d6c03a7df98a8b776
   docs/decisions/0012-hybrid-execution.md: 88da5c97e5163e46d8c78abc18e8d5e9a150bc4cf64147e3041d305fc3dc92cf
   foundation: ec7f504180374318c232650d0c26a316e002525741e317058733de6f88884e83
   foundation/prototypes/adr0012: b603a8a88a80c1b157b24f22317f45ce03230c826270f035ad9248277da14301
   research/interfaces/execution.json: a49c9b415cc51476af6108ecf92519c640cbcc9723d27ba6af56c5084d6d10c2
-sealed_at: '2026-12-11T13:18:44+00:00'
-sealed_commit: fa0d3a1bbb62a3c23453436e2c2ad46279a4f9f4
+sealed_at: '2026-12-12T04:43:47+00:00'
+sealed_commit: 29582a989c7ac17160f970f2a2cb7cdecff9bf44

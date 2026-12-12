@@ -3,8 +3,8 @@
     "CLM-EXEC-ADR": {
       "acceptance": "A2",
       "input_hashes": {
-        "claim": "34e3e2b1d5470a10b29eff944bd89d9c3187ecd766fc4da4c3fcc6d707b6ef86",
-        "docs/OS.md": "04272f0e3fa1ac975c14ee16f22c28c3a3ca04c47748f0ad0de8bc032a4ef0c9",
+        "claim": "e29646862e0700ec5f9837416f059e3e4bc4fcbe669686dbd03d5e92378153a0",
+        "docs/OS.md": "f941a711def1f831f56ca436a9aa9bd5f65797b91c1db20d6c03a7df98a8b776",
         "docs/decisions/0012-hybrid-execution.md": "88da5c97e5163e46d8c78abc18e8d5e9a150bc4cf64147e3041d305fc3dc92cf",
         "foundation": "ec7f504180374318c232650d0c26a316e002525741e317058733de6f88884e83",
         "foundation/prototypes/adr0012": "b603a8a88a80c1b157b24f22317f45ce03230c826270f035ad9248277da14301",
@@ -16,8 +16,8 @@
     "CLM-EXEC-INTERFACE": {
       "acceptance": "A3",
       "input_hashes": {
-        "claim": "b9b83f119f11806bd67d7f9c73243ad0759a25bdf8508e15f761e152cc413970",
-        "docs/OS.md": "04272f0e3fa1ac975c14ee16f22c28c3a3ca04c47748f0ad0de8bc032a4ef0c9",
+        "claim": "7ec60ae7bfb790e3faa31137fcc5df121837bb10ea8dd04e862989626254e8e1",
+        "docs/OS.md": "f941a711def1f831f56ca436a9aa9bd5f65797b91c1db20d6c03a7df98a8b776",
         "docs/decisions/0012-hybrid-execution.md": "88da5c97e5163e46d8c78abc18e8d5e9a150bc4cf64147e3041d305fc3dc92cf",
         "foundation": "ec7f504180374318c232650d0c26a316e002525741e317058733de6f88884e83",
         "foundation/prototypes/adr0012": "b603a8a88a80c1b157b24f22317f45ce03230c826270f035ad9248277da14301",
@@ -29,8 +29,8 @@
     "CLM-EXEC-PROTOTYPE": {
       "acceptance": "A1",
       "input_hashes": {
-        "claim": "e24979a9dc82917b3c10a17ffa7c56a42b7d7167a6e29294a3f3453e3f873943",
-        "docs/OS.md": "04272f0e3fa1ac975c14ee16f22c28c3a3ca04c47748f0ad0de8bc032a4ef0c9",
+        "claim": "3915a7b8a8f313e30acc093d149daa3ffa92799a7f0a74b89a9b5ba2486c3022",
+        "docs/OS.md": "f941a711def1f831f56ca436a9aa9bd5f65797b91c1db20d6c03a7df98a8b776",
         "docs/decisions/0012-hybrid-execution.md": "88da5c97e5163e46d8c78abc18e8d5e9a150bc4cf64147e3041d305fc3dc92cf",
         "foundation": "ec7f504180374318c232650d0c26a316e002525741e317058733de6f88884e83",
         "foundation/prototypes/adr0012": "b603a8a88a80c1b157b24f22317f45ce03230c826270f035ad9248277da14301",
@@ -40,17 +40,17 @@
       "status": "verified"
     }
   },
-  "commit": "fa0d3a1bbb62a3c23453436e2c2ad46279a4f9f4",
+  "commit": "29582a989c7ac17160f970f2a2cb7cdecff9bf44",
   "context": "CTX-EXEC-MODEL",
   "context_hash": "6c3cfb68330a248eca250af642a5957ec759e867ad223c93ea9833b96e23e75f",
   "evidence": {
-    "EVD-EXEC-CPU-CLANG-4": {
+    "EVD-EXEC-CPU-CLANG-5": {
       "by": "claude",
       "sources": [
-        "683d060e1935745b54f2b702a6053fb799337fe0dae8403fd9f192b3d6fef6c3"
+        "fc9e37aad931e128b6e4a5c1d1f25d98e2f666deda7d78eb823464a2bd13b3bc"
       ],
       "tested_inputs": {
-        "docs/OS.md": "04272f0e3fa1ac975c14ee16f22c28c3a3ca04c47748f0ad0de8bc032a4ef0c9",
+        "docs/OS.md": "f941a711def1f831f56ca436a9aa9bd5f65797b91c1db20d6c03a7df98a8b776",
         "docs/decisions/0012-hybrid-execution.md": "88da5c97e5163e46d8c78abc18e8d5e9a150bc4cf64147e3041d305fc3dc92cf",
         "foundation": "ec7f504180374318c232650d0c26a316e002525741e317058733de6f88884e83",
         "foundation/prototypes/adr0012": "b603a8a88a80c1b157b24f22317f45ce03230c826270f035ad9248277da14301",
@@ -59,13 +59,13 @@
       "type": "test",
       "verdict": "pass"
     },
-    "EVD-EXEC-CPU-GCC-4": {
+    "EVD-EXEC-CPU-GCC-5": {
       "by": "claude",
       "sources": [
-        "d17df708f6b0a21d4bb59123edabf561255c6c9d28ac84a69ee433d57753cbac"
+        "dec5c0befb779519c9f886aebbebf8f8ff9b1894f45704512e6075a703d7f1ee"
       ],
       "tested_inputs": {
-        "docs/OS.md": "04272f0e3fa1ac975c14ee16f22c28c3a3ca04c47748f0ad0de8bc032a4ef0c9",
+        "docs/OS.md": "f941a711def1f831f56ca436a9aa9bd5f65797b91c1db20d6c03a7df98a8b776",
         "docs/decisions/0012-hybrid-execution.md": "88da5c97e5163e46d8c78abc18e8d5e9a150bc4cf64147e3041d305fc3dc92cf",
         "foundation": "ec7f504180374318c232650d0c26a316e002525741e317058733de6f88884e83",
         "foundation/prototypes/adr0012": "b603a8a88a80c1b157b24f22317f45ce03230c826270f035ad9248277da14301",
@@ -74,13 +74,13 @@
       "type": "test",
       "verdict": "pass"
     },
-    "EVD-EXEC-DEVICE-4": {
+    "EVD-EXEC-DEVICE-5": {
       "by": "claude",
       "sources": [
-        "1cdccc414ce047daf94b21fd56e83f975b56a7c81e7d2ce40961257079c3039f"
+        "e40f5b684791a72bb29a0f069c4a2d7963afee72aeed973169249024da6d7ee1"
       ],
       "tested_inputs": {
-        "docs/OS.md": "04272f0e3fa1ac975c14ee16f22c28c3a3ca04c47748f0ad0de8bc032a4ef0c9",
+        "docs/OS.md": "f941a711def1f831f56ca436a9aa9bd5f65797b91c1db20d6c03a7df98a8b776",
         "docs/decisions/0012-hybrid-execution.md": "88da5c97e5163e46d8c78abc18e8d5e9a150bc4cf64147e3041d305fc3dc92cf",
         "foundation": "ec7f504180374318c232650d0c26a316e002525741e317058733de6f88884e83",
         "foundation/prototypes/adr0012": "b603a8a88a80c1b157b24f22317f45ce03230c826270f035ad9248277da14301",
@@ -89,13 +89,13 @@
       "type": "device",
       "verdict": "pass"
     },
-    "EVD-EXEC-REVIEW-13": {
+    "EVD-EXEC-REVIEW-14": {
       "by": "codex",
       "sources": [
-        "8468591202336b635b475e1d9bed76e14823249a404ac58d77909a5af5a6d06a"
+        "58b0ffa4efb08f1378f830a862d960b596189022d45a7e0a5ab50e225c4d67e4"
       ],
       "tested_inputs": {
-        "docs/OS.md": "04272f0e3fa1ac975c14ee16f22c28c3a3ca04c47748f0ad0de8bc032a4ef0c9",
+        "docs/OS.md": "f941a711def1f831f56ca436a9aa9bd5f65797b91c1db20d6c03a7df98a8b776",
         "docs/decisions/0012-hybrid-execution.md": "88da5c97e5163e46d8c78abc18e8d5e9a150bc4cf64147e3041d305fc3dc92cf",
         "foundation": "ec7f504180374318c232650d0c26a316e002525741e317058733de6f88884e83",
         "foundation/prototypes/adr0012": "b603a8a88a80c1b157b24f22317f45ce03230c826270f035ad9248277da14301",
@@ -106,12 +106,12 @@
     }
   },
   "gate": "M0",
-  "glued_at": "2026-12-11T13:18:53+00:00",
+  "glued_at": "2026-12-12T04:44:04+00:00",
   "implementer": "claude",
   "inputs": {
-    "CTX-BUILD": "d07717e16a7c567151a98bc11157c5f2041b0cfc9d9105912f84839148a0c5fc"
+    "CTX-BUILD": "ff99feeb37c56fb3fb14a372fe0a81952fa4e394f3e6bebb999d9b270a8a4a38"
   },
-  "manifest_hash": "e23329f0962aec12539e9513f68d4ac6db414d66feb6e22a06c461e10988c506",
+  "manifest_hash": "e1c97f7939ae38b694e75e0abd13bb5b3c2a55b8641f9815e60afa7014885e21",
   "outputs": {
     "docs/decisions/0012-hybrid-execution.md": "88da5c97e5163e46d8c78abc18e8d5e9a150bc4cf64147e3041d305fc3dc92cf",
     "foundation/prototypes/adr0012": "b603a8a88a80c1b157b24f22317f45ce03230c826270f035ad9248277da14301",
