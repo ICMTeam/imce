@@ -1,0 +1,594 @@
+{
+  "result": "pass",
+  "imce_commit": "db95cbbbeae55c832eab7a58a8be241a3a5e29ce",
+  "pins": {
+    "asc-cmake": "8a7dcbad3a97267cce59810aff24de800a3497a7",
+    "asc-cpp": "956a0c98a54daf271ea7369aae6874c08667412a",
+    "asc-os": "8f01fd8e13b5fba055ddebe1e1f740e402550cae",
+    "MdeCpp": "f6294e9079262682ce63ae7ff2d8a643e658bf5d",
+    "MdeMat": "e223978f52bd30519488f24e7e8f0d52409e9d18"
+  },
+  "markdown_it_py": "3.0.0",
+  "modules_checked": 27,
+  "failures": [],
+  "copy_scan": {
+    "rule": "MdeCpp code and build lines of >= 40 characters after collapsing white space, comment lines excluded; every IMCE file of the commit outside research/",
+    "mdecpp_significant_lines": 14410,
+    "imce_files_scanned": 169,
+    "common_lines": [],
+    "mdecpp_identifiers": []
+  },
+  "mutants": [
+    {
+      "mutant": "drop a module row",
+      "applied": true,
+      "refused": true,
+      "reasons": [
+        "map: module rows ['engine.catalog', 'engine.record', 'engine.request', 'engine.run', 'engine.select', 'foundation.array', 'foundation.core', 'foundation.io', 'foundation.linalg', 'foundation.metering', 'foundation.records', 'foundation.runtime', 'kernels.algebra', 'kernels.estimate', 'kernels.mesh', 'kernels.multiscale', 'kernels.observe', 'kernels.phase_space', 'kernels.quadrature', 'kernels.space', 'kernels.time', 'solvers.common', 'solvers.elliptic', 'solvers.evolution', 'solvers.kinetic', 'solvers.ode'] != baseline modules"
+      ]
+    },
+    {
+      "mutant": "duplicate a module row",
+      "applied": true,
+      "refused": true,
+      "reasons": [
+        "map: module rows ['engine.assess', 'engine.catalog', 'engine.record', 'engine.request', 'engine.run', 'engine.run', 'engine.select', 'foundation.array', 'foundation.core', 'foundation.io', 'foundation.linalg', 'foundation.metering', 'foundation.records', 'foundation.runtime', 'kernels.algebra', 'kernels.estimate', 'kernels.mesh', 'kernels.multiscale', 'kernels.observe', 'kernels.phase_space', 'kernels.quadrature', 'kernels.space', 'kernels.time', 'solvers.common', 'solvers.elliptic', 'solvers.evolution', 'solvers.kinetic', 'solvers.ode'] != baseline modules"
+      ]
+    },
+    {
+      "mutant": "move a row out of section 4, unknown module in its place",
+      "applied": true,
+      "refused": true,
+      "reasons": [
+        "map: module rows ['engine.catalog', 'engine.extra2', 'engine.record', 'engine.request', 'engine.run', 'engine.select', 'foundation.array', 'foundation.core', 'foundation.io', 'foundation.linalg', 'foundation.metering', 'foundation.records', 'foundation.runtime', 'kernels.algebra', 'kernels.estimate', 'kernels.mesh', 'kernels.multiscale', 'kernels.observe', 'kernels.phase_space', 'kernels.quadrature', 'kernels.space', 'kernels.time', 'solvers.common', 'solvers.elliptic', 'solvers.evolution', 'solvers.kinetic', 'solvers.ode'] != baseline modules"
+      ]
+    },
+    {
+      "mutant": "module name with a dash",
+      "applied": true,
+      "refused": true,
+      "reasons": [
+        "map: module rows ['engine-record', 'engine.assess', 'engine.catalog', 'engine.request', 'engine.run', 'engine.select', 'foundation.array', 'foundation.core', 'foundation.io', 'foundation.linalg', 'foundation.metering', 'foundation.records', 'foundation.runtime', 'kernels.algebra', 'kernels.estimate', 'kernels.mesh', 'kernels.multiscale', 'kernels.observe', 'kernels.phase_space', 'kernels.quadrature', 'kernels.space', 'kernels.time', 'solvers.common', 'solvers.elliptic', 'solvers.evolution', 'solvers.kinetic', 'solvers.ode'] != baseline modules"
+      ]
+    },
+    {
+      "mutant": "extra row without a leading pipe",
+      "applied": true,
+      "refused": true,
+      "reasons": [
+        "map: module rows ['engine.assess', 'engine.catalog', 'engine.extra2', 'engine.record', 'engine.request', 'engine.run', 'engine.select', 'foundation.array', 'foundation.core', 'foundation.io', 'foundation.linalg', 'foundation.metering', 'foundation.records', 'foundation.runtime', 'kernels.algebra', 'kernels.estimate', 'kernels.mesh', 'kernels.multiscale', 'kernels.observe', 'kernels.phase_space', 'kernels.quadrature', 'kernels.space', 'kernels.time', 'solvers.common', 'solvers.elliptic', 'solvers.evolution', 'solvers.kinetic', 'solvers.ode'] != baseline modules"
+      ]
+    },
+    {
+      "mutant": "section 4 table fenced as code",
+      "applied": true,
+      "refused": true,
+      "reasons": [
+        "map: 0 tables under the heading"
+      ]
+    },
+    {
+      "mutant": "section 4 table inside an HTML comment",
+      "applied": true,
+      "refused": true,
+      "reasons": [
+        "doc: raw HTML in docs/port-map.md",
+        "map: 0 tables under the heading"
+      ]
+    },
+    {
+      "mutant": "broken delimiter row in section 4",
+      "applied": true,
+      "refused": true,
+      "reasons": [
+        "map: 0 tables under the heading"
+      ]
+    },
+    {
+      "mutant": "wrong MdeCpp commit in map heading",
+      "applied": true,
+      "refused": true,
+      "reasons": [
+        "map: heading ['Module', 'Decision', 'asc-cpp at `956a0c98a54daf271ea7369aae6874c08667412a`', 'MdeCpp at `0000000000000000000000000000000000000000`', 'Notes'] does not name the lock commits"
+      ]
+    },
+    {
+      "mutant": "port from MdeCpp",
+      "applied": true,
+      "refused": true,
+      "reasons": [
+        "map: kernels.time decision rewrite but entries imply port",
+        "map: ports from MdeCpp, which is not cleared"
+      ]
+    },
+    {
+      "mutant": "nonexistent reference path",
+      "applied": true,
+      "refused": true,
+      "reasons": [
+        "map: foundation.core: asc-cpp:include/asc/core/state.h absent at pin"
+      ]
+    },
+    {
+      "mutant": "decision inconsistent with entries",
+      "applied": true,
+      "refused": true,
+      "reasons": [
+        "map: foundation.core decision rewrite but entries imply port"
+      ]
+    },
+    {
+      "mutant": "unknown decision",
+      "applied": true,
+      "refused": true,
+      "reasons": [
+        "map: engine.select decision 'new'"
+      ]
+    },
+    {
+      "mutant": "section 2 claims MdeCpp Apache-2.0",
+      "applied": true,
+      "refused": true,
+      "reasons": [
+        "sources: section 2 table differs from the rendered table"
+      ]
+    },
+    {
+      "mutant": "section 2 marks MdeCpp cleared",
+      "applied": true,
+      "refused": true,
+      "reasons": [
+        "sources: section 2 table differs from the rendered table"
+      ]
+    },
+    {
+      "mutant": "section 2 marks asc-cmake not cleared",
+      "applied": true,
+      "refused": true,
+      "reasons": [
+        "sources: section 2 table differs from the rendered table"
+      ]
+    },
+    {
+      "mutant": "section 2 table fenced",
+      "applied": true,
+      "refused": true,
+      "reasons": [
+        "sources: 0 tables under the heading",
+        "map: heading '## 4. Port map' missing or repeated",
+        "A2: section 3 or its Options heading missing or repeated"
+      ]
+    },
+    {
+      "mutant": "section 3 wrong header count",
+      "applied": true,
+      "refused": true,
+      "reasons": [
+        "A2: section 3 status or evidence items differ from the verified text"
+      ]
+    },
+    {
+      "mutant": "section 3 says GPL version 2",
+      "applied": true,
+      "refused": true,
+      "reasons": [
+        "A2: section 3 status or evidence items differ from the verified text"
+      ]
+    },
+    {
+      "mutant": "section 3 evidence commit zeroed",
+      "applied": true,
+      "refused": true,
+      "reasons": [
+        "A2: section 3 status or evidence items differ from the verified text"
+      ]
+    },
+    {
+      "mutant": "section 3 wrong Xiamen holder",
+      "applied": true,
+      "refused": true,
+      "reasons": [
+        "A2: section 3 status or evidence items differ from the verified text"
+      ]
+    },
+    {
+      "mutant": "section 3 rights waived",
+      "applied": true,
+      "refused": true,
+      "reasons": [
+        "A2: section 3 status or evidence items differ from the verified text"
+      ]
+    },
+    {
+      "mutant": "section 3 wrong licence hash",
+      "applied": true,
+      "refused": true,
+      "reasons": [
+        "A2: section 3 status or evidence items differ from the verified text"
+      ]
+    },
+    {
+      "mutant": "section 3 status changed",
+      "applied": true,
+      "refused": true,
+      "reasons": [
+        "A2: section 3 status or evidence items differ from the verified text"
+      ]
+    },
+    {
+      "mutant": "section 3 ADR statement reversed",
+      "applied": true,
+      "refused": true,
+      "reasons": [
+        "A2: section 3 status or evidence items differ from the verified text"
+      ]
+    },
+    {
+      "mutant": "section 3 MFEM changed to Linux",
+      "applied": true,
+      "refused": true,
+      "reasons": [
+        "A2: section 3 status or evidence items differ from the verified text"
+      ]
+    },
+    {
+      "mutant": "section 4 table wrapped in <pre>",
+      "applied": true,
+      "refused": true,
+      "reasons": [
+        "doc: raw HTML in docs/port-map.md",
+        "map: 0 tables under the heading"
+      ]
+    },
+    {
+      "mutant": "fence from before section 4 to after section 5 heading",
+      "applied": true,
+      "refused": true,
+      "reasons": [
+        "map: heading '## 4. Port map' missing or repeated"
+      ]
+    },
+    {
+      "mutant": "section 2 table wrapped in <pre>",
+      "applied": true,
+      "refused": true,
+      "reasons": [
+        "doc: raw HTML in docs/port-map.md",
+        "sources: 0 tables under the heading"
+      ]
+    },
+    {
+      "mutant": "section 3 item 5 restores \"MFEM's\" for test.mk",
+      "applied": true,
+      "refused": true,
+      "reasons": [
+        "A2: section 3 status or evidence items differ from the verified text"
+      ]
+    },
+    {
+      "mutant": "section 3 item hidden in an HTML comment",
+      "applied": true,
+      "refused": true,
+      "reasons": [
+        "doc: raw HTML in docs/port-map.md",
+        "A2: section 3 status or evidence items differ from the verified text"
+      ]
+    },
+    {
+      "mutant": "ADR 0001 decision 1 reversed, old text in a comment",
+      "applied": true,
+      "refused": true,
+      "reasons": [
+        "A2: ADR 0001 decision 1 does not state the agreement"
+      ]
+    },
+    {
+      "mutant": "ADR 0001 agreement moved out of decision 1",
+      "applied": true,
+      "refused": true,
+      "reasons": [
+        "A2: ADR 0001 decision 1 does not state the agreement"
+      ]
+    },
+    {
+      "mutant": "NOTICE trailing entry after a short rule",
+      "applied": true,
+      "refused": true,
+      "reasons": [
+        "A3: NOTICE section differs from the rendered section"
+      ]
+    },
+    {
+      "mutant": "NOTICE drops asc-cpp",
+      "applied": true,
+      "refused": true,
+      "reasons": [
+        "A3: NOTICE section differs from the rendered section"
+      ]
+    },
+    {
+      "mutant": "NOTICE duplicate entry, odd indentation",
+      "applied": true,
+      "refused": true,
+      "reasons": [
+        "A3: NOTICE section differs from the rendered section"
+      ]
+    },
+    {
+      "mutant": "NOTICE malformed entry",
+      "applied": true,
+      "refused": true,
+      "reasons": [
+        "A3: NOTICE section differs from the rendered section"
+      ]
+    },
+    {
+      "mutant": "NOTICE wrong MdeMat commit",
+      "applied": true,
+      "refused": true,
+      "reasons": [
+        "A3: NOTICE section differs from the rendered section"
+      ]
+    },
+    {
+      "mutant": "NOTICE wrong licence",
+      "applied": true,
+      "refused": true,
+      "reasons": [
+        "A3: NOTICE section differs from the rendered section"
+      ]
+    },
+    {
+      "mutant": "NOTICE licence with exception",
+      "applied": true,
+      "refused": true,
+      "reasons": [
+        "A3: NOTICE section differs from the rendered section"
+      ]
+    },
+    {
+      "mutant": "NOTICE clears MdeCpp",
+      "applied": true,
+      "refused": true,
+      "reasons": [
+        "A3: NOTICE section differs from the rendered section"
+      ]
+    },
+    {
+      "mutant": "NOTICE drops MdeMat third_party exclusion",
+      "applied": true,
+      "refused": true,
+      "reasons": [
+        "A3: NOTICE section differs from the rendered section"
+      ]
+    },
+    {
+      "mutant": "NOTICE says Joe-Kuo notice may be omitted",
+      "applied": true,
+      "refused": true,
+      "reasons": [
+        "A3: NOTICE section differs from the rendered section"
+      ]
+    },
+    {
+      "mutant": "NOTICE and section 2 both drop asc-cmake",
+      "applied": true,
+      "refused": true,
+      "reasons": [
+        "sources: section 2 table differs from the rendered table",
+        "A3: NOTICE section differs from the rendered section"
+      ]
+    },
+    {
+      "mutant": "NOTICE notes swapped",
+      "applied": true,
+      "refused": true,
+      "reasons": [
+        "A3: NOTICE section differs from the rendered section"
+      ]
+    },
+    {
+      "mutant": "scan: '#if defined(__GNUC__) || defined(__clang__)' of config/config.h planted in foundation/src/planted.cc",
+      "applied": true,
+      "refused": true,
+      "reasons": [
+        "foundation/src/planted.cc:2"
+      ]
+    },
+    {
+      "mutant": "scan: '*this = coo_result.template ToLayout<Layout>();' of generic/array/spmarray_impl.h planted in foundation/src/planted2.cc",
+      "applied": true,
+      "refused": true,
+      "reasons": [
+        "foundation/src/planted2.cc:2"
+      ]
+    },
+    {
+      "mutant": "scan: '#define MDECPP_VERSION_TYPE ((MDECPP_VERSION) % 2)' of config/cmake/config.h.in planted in docs/planted.md",
+      "applied": true,
+      "refused": true,
+      "reasons": [
+        "docs/planted.md:2"
+      ]
+    },
+    {
+      "mutant": "scan: MDECPP_ identifier in a CMake file",
+      "applied": true,
+      "refused": true,
+      "reasons": [
+        "cmake/planted.cmake:1"
+      ]
+    }
+  ],
+  "scanned_manifest": {
+    ".clang-format": "43b40be4473274b31620ea8ced91c57a98d5ba40",
+    ".clang-tidy": "b570c0286359e14709739cc6104ff0a7a13d9ec3",
+    ".claude/settings.json": "e6aba24c730d16404698bd2653e95e3cf4a07335",
+    ".claude/skills/imce-dev/SKILL.md": "e500337aa662f03494d743a339938f6dc566b4b2",
+    ".editorconfig": "4beb5bcff61d62062ebd63e3b4feb4b8cc5ea0fa",
+    ".gitattributes": "66dcc7de798fd863965ebbf35c68902c30bfcf50",
+    ".github/workflows/build.yml": "7f842011acc1408199e00138814c8ea35aaada70",
+    ".github/workflows/ci.yml": "d0e362c8919ae9638025c5d6c710c974eb494727",
+    ".gitignore": "11b3de9deb36f64adc3722390e9af1c422fe94b9",
+    "AGENTS.md": "e9011eed9419da86eb9ea2e7e0b3534b9bf05991",
+    "CHANGELOG.md": "34098edf9d907982e2cf0b82c13b5f42d82a67eb",
+    "CLAUDE.md": "3b6dd07fa826b435bfe96f106eb8ea87b1e7a28b",
+    "CMakeLists.txt": "8495e768aeb1161542210f7b67cd288e597feaff",
+    "CMakePresets.json": "209fd2934719b85ea33e5544e76544f8b6c1356c",
+    "LICENSE": "261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64",
+    "NOTICE": "6286f0f02a8b6e689d40ecb7168d3d8f2546dfd3",
+    "README.md": "5d9d222c0e0f679c5970cb213f9085573f385a40",
+    "cmake/ImceBuild.cmake": "500020a9c44f8a3a41d20d1b8c898cf60521d569",
+    "cmake/ImceBuildFixture.cmake": "8d173abf3cb9279190f46d7bcb00049cb52baeea",
+    "cmake/ImceCheckFormat.cmake": "f583b371bbeb79c7483ece585633e67d5a047d25",
+    "cmake/ImceCheckLayering.cmake": "ab2b5342177b23d6c41b982e36cb98dc3051d311",
+    "cmake/ImceCheckSpdx.cmake": "cba9417ca1368243046d96d6582427659d5440bb",
+    "cmake/ImceCheckTidy.cmake": "3a1fe598746c7e9a6a9e3e33c44e9c3d439e74f9",
+    "cmake/ImceCheckVendored.cmake": "942b129cb6ffb099ddb59c7631b5f6fd484471a8",
+    "cmake/ImceExpect.cmake": "fdd0f4110111c268202ed030c1c4cd8da24966f0",
+    "cmake/ImceSourceFiles.cmake": "f07478a0524389aca059bbc6f50db49946412b4c",
+    "cmake/asc.sha256": "ff88b2ae5ceaa211eee99b78e7806be49882f611",
+    "cmake/asc/LICENSE": "261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64",
+    "cmake/asc/VERSION": "6e8bf73aa550d4c57f6f35830f1bcdc7a4a62f38",
+    "cmake/asc/modules/ASCCMake.cmake": "a77eebac2681fdac496b923732b70c12ab0690f4",
+    "cmake/asc/modules/ASCCompilerWarnings.cmake": "392b392dcb74769280d3980560a44ad5a034f2f1",
+    "cmake/asc/modules/ASCInstallPackage.cmake": "358306443d194419859b4e874564e0dcb0ee5610",
+    "cmake/asc/modules/ASCProjectOptions.cmake": "19673a07556df6ad3fa9fbfdd0889294d9cea2ff",
+    "cmake/asc/modules/ASCSanitizers.cmake": "505d1c4ccc3ce0ef2c7bc8d3e16e8f89427bec3e",
+    "cmake/asc/modules/ASCTargetDefaults.cmake": "fc6b3baf2277814c03ee68fec8090419ad8fe77a",
+    "cmake/asc/modules/ASCTesting.cmake": "76b806ea93c347877edca767c08a0c17db1d84eb",
+    "cmake/asc/modules/internal/ASCArgumentValidation.cmake": "16facb742b425902cb49550b8a12967efa9b28ea",
+    "cmake/asc/modules/internal/ASCCompilerSupport.cmake": "cd2e076ef7c51e3bc4bcedccab9004d2d90114f6",
+    "cmake/dependencies/ImceDependencies.cmake": "a6cf0c2e4edc504597bf5999a7875f7fd149bb92",
+    "cmake/dependencies/tests/CMakeLists.txt": "045a032c17793d2d36b70cd2bdf1463f296a24fa",
+    "cmake/dependencies/tests/check_cache.cmake": "42207728a1693da24aaea1e2cf9b2c4e5073ad89",
+    "cmake/dependencies/tests/check_manifest.py": "0a1cf38e38cf3e9915d6a06c1cda5f1c5224f5b7",
+    "cmake/dependencies/tests/consumer_test.cc": "45d0238a303a7b32e7a0fb9eaa22d68aef4461a6",
+    "cmake/dependencies/tests/probe/CMakeLists.txt": "057bc912b8fd394f93b03c0c83501bd559f18e30",
+    "cmake/fixtures/format/bad.cc": "adc72c3ecfdb145d4c903e1516006cefe000cd49",
+    "cmake/fixtures/format/good.cc": "c997cb2d05bfc6dcbdaaa99e12309e1a3d7bbcf6",
+    "cmake/fixtures/late_header/include/imce/foundation/nested.h": "f46e5db30c52441a13480168a068fc95ddfe56f4",
+    "cmake/fixtures/late_module/CMakeLists.txt": "4c574753fef1f0bf36cddb13a3ed9e385dc1adf4",
+    "cmake/fixtures/late_module/tests/late_test.cc": "13c80780f82b5b00f2b62e36677757f1cbc0638a",
+    "cmake/fixtures/project/CMakeLists.txt": "0f7a0eadce0e61fa73458f086add23fc44e9fafc",
+    "cmake/fixtures/project/foundation/CMakeLists.txt": "60731132d6eae25e3896931f6d54e42ccb939c0e",
+    "cmake/fixtures/project/foundation/clock/CMakeLists.txt": "588a645892f166e560230a263ffc61a4bf21d0e7",
+    "cmake/fixtures/project/foundation/clock/tests/timer_test.cc": "a0d89fa20d95858dedd3268e0f1f825975a1c3d0",
+    "cmake/fixtures/project/foundation/device/CMakeLists.txt": "68073e4e5e5568e8dd1470da9b083362163a33fd",
+    "cmake/fixtures/project/foundation/device/tests/timer_test.cc": "aed275a58f294ad89ddf2ad8f1163ce86fe95672",
+    "cmake/fixtures/project/foundation/group/nested/CMakeLists.txt": "781f062fd6ee028ddb92ff709ddf3f4e187835fa",
+    "cmake/fixtures/project/foundation/group/nested/src/nested.cc": "fd86c0fbffc9b9efc90134b803c8df5f595be3e3",
+    "cmake/fixtures/project/foundation/group/nested/tests/nested_test.cc": "348c01df4dec10890a6a6708bff2b31042f245a9",
+    "cmake/fixtures/project/foundation/include/imce/foundation/foundation.h": "258f9135de5c29e961f637073e3c65aecaf9ae0e",
+    "cmake/fixtures/project/foundation/probe/CMakeLists.txt": "781f062fd6ee028ddb92ff709ddf3f4e187835fa",
+    "cmake/fixtures/project/foundation/probe/include/imce/foundation/probe.h": "3efe24f599a44b3ee32a754a85230b69640f4ec8",
+    "cmake/fixtures/project/foundation/probe/src/probe.cc": "7827320802436e1e264b7bab0b1b7b6344eed887",
+    "cmake/fixtures/project/foundation/probe/tests/probe_test.cc": "e0834cfafbaef80a579dc0b3a85f5e9ca679e6bb",
+    "cmake/fixtures/project/foundation/src/foundation.cc": "1f10f65301126df069c255be0f6efee61110f1f1",
+    "cmake/fixtures/project/foundation/warning/warning.cc": "bc259cf830baf5b0fcf4bc881a7ab87beb16e27b",
+    "cmake/fixtures/project/kernels/CMakeLists.txt": "5b067838eddb9eca5954bd6e422f3fe38e1a718d",
+    "cmake/fixtures/project/kernels/include/imce/kernels/kernels.h": "1f98d523ece303f287070c494fb6b91b0c7da333",
+    "cmake/fixtures/project/kernels/src/kernels.cc": "6da3423e4a57027051dd769e217715f62758ce17",
+    "cmake/fixtures/project/nested/CMakeLists.txt": "e35699e79a6778d7891580a41150f3e0ccb5b9a2",
+    "cmake/fixtures/project/nested/a/CMakeFiles/fixture_fhelper.dir/k.cc": "e260aefc72d090550a36ecc2aa811307adca84f3",
+    "cmake/fixtures/project/nested/nested.cc": "ed2542d5aeaa2fe67fe603b86b594657e5af69f0",
+    "cmake/fixtures/project/nested_helper/CMakeLists.txt": "374136171f435676db45efd9b0f002865501f366",
+    "cmake/fixtures/project/nested_helper/helper.cc": "47c1d6330412d05c68773c7235a08c6299b8cce1",
+    "cmake/fixtures/project/nested_helper/main.cc": "01a953978eb921832d34b2392506c0418643384c",
+    "cmake/fixtures/spdx/bad.cc": "04992c7401e62d91699982268a82958bf8495d5c",
+    "cmake/fixtures/spdx/bad_licence.py": "025c2c0fd95623f541b333a4a75c8a50912d0245",
+    "cmake/fixtures/spdx/bad_prefix.cc": "34440a1050a53ddfdea3ffd8116a94782967e8c7",
+    "cmake/fixtures/spdx/good.cc": "dc323e32092f0673ee2f398512567c3472794dc1",
+    "cmake/fixtures/spdx/good.cmake": "a1a0e22180e8e014360d078f0028c857bece11b4",
+    "cmake/fixtures/spdx/good.m": "9fd561fbe99994117e00369757b96d620fb75392",
+    "cmake/fixtures/spdx/good_script": "6dde5d33efcac7108ab2c77fdaa35af9273843b1",
+    "cmake/fixtures/tidy/bad.cc": "687c60686e5dec4de7eb9552c7670e2eea45b9ba",
+    "cmake/fixtures/tidy/foundation/bad.h": "d1f9dcfa1b0475159725b4f4fd33e8a7ed36cfe9",
+    "cmake/fixtures/tidy/good.cc": "934d1762af71f7ad2dbe26ca10a05ed879723803",
+    "cmake/fixtures/tidy/header_consumer.cc": "805f5021b52fff3f40515163f05094e9f2b8bc02",
+    "cmake/fixtures/tree/README": "bfa655111293037a5564088d1a9bbca4cbcf446b",
+    "cmake/fixtures/tree/build/generated.cc": "f84b5588477e35c340385f7e5261156daee852c1",
+    "cmake/fixtures/tree/run": "44978ce0df51c06fb5f1c2f735bb443add640fb5",
+    "cmake/fixtures/tree/src/a.cc": "6a37837b0668dd5bb27d4548250616f3a47a0c75",
+    "cmake/tests/CMakeLists.txt": "d04cd979bda06e4ee3d8fd008ccd70975fe80d87",
+    "cmake/tests/ImceListingNeighbours.cmake": "bf81ac4abb87c059cd4f8daa632d62695b8ca11a",
+    "cmake/tests/ImceUnsafeNameTree.cmake": "bcb72c307579beafd8e7511157add517b1832786",
+    "docs/CODING_STANDARD.md": "7cfd620d7aa06dc1c3f7b2c4a425d77232f56244",
+    "docs/DOCUMENTATION_STANDARD.md": "7f7ecc20a5a5e4c3eb7d9f51ec7cb85d4c78e31c",
+    "docs/OS.md": "1efe36d49bbd832d320ade84a69699c53cdccf98",
+    "docs/PLAN.md": "a9856001fdc44a2a11257d9060a0dece796e2a64",
+    "docs/STATUS.md": "eb8983f6c97acca025779cdb9a57e4671000fbc8",
+    "docs/architecture/README.md": "a705e4321f84c45197186264e2d8c42308717c90",
+    "docs/architecture/applications.md": "47b6572fbcf2e1f404cf0156088e22299a7891b3",
+    "docs/architecture/modules.csv": "f29bcf1137bcc73b12e380a66b5d2081c0debcc2",
+    "docs/architecture/technology-map.md": "6c84df73d49835152cc273338e54172179eec2d7",
+    "docs/decisions/0001-founding-decisions.md": "45d16d8dddd919ab0861f73a56a28e8d07b97f82",
+    "docs/decisions/0002-toolchain-platforms-conventions.md": "6ac02648ad1752d28539efe2a70e21efb61c093b",
+    "docs/decisions/0003-third-party-libraries.md": "15117c80269280d0693a559397c8f862dbedd374",
+    "docs/decisions/0009-vertical-integration.md": "afff1e9c1463be9c950609b8d265edc4eb3cfb1f",
+    "docs/decisions/0011-multiscale-foundations.md": "f1e4d7145259149641271a7d0a8c7ba7a16f8ec7",
+    "docs/decisions/0012-hybrid-execution.md": "308001605e9ed8c6dd36f5184b325cfc6bdc34d8",
+    "docs/decisions/0013-web-application.md": "ca329f284f98b38b4ac256de23d7b3e450353293",
+    "docs/decisions/0014-ai-architecture.md": "ee0c986def20ed1778f46cd0e8381c1ab5dcc836",
+    "docs/decisions/README.md": "f94f02abe54dc9c448b5d4f0a9e848a99eb7463c",
+    "docs/dependencies.json": "3d9f46c8e06dc3e459768d12369b1f78f1a13c0b",
+    "docs/environment/gpu-host.md": "7d8dabbd3ae5274982386383371a2081b7bc28d5",
+    "docs/mathematics/benchmarks.md": "f838cabca977fd261965a4c936d6a11ed5322141",
+    "docs/mathematics/error-and-cost.md": "7895ac6baefc5c4cfcb4dc9b734897678b297fa8",
+    "docs/mathematics/learning-experiment.md": "f6706ff2811f803de3360e414cd1cf7f8af98331",
+    "docs/mathematics/notation.md": "6cc17f9841d31076a939c7220c2faab833a409d5",
+    "docs/port-map.md": "66c1f6bad5db572b940b1f4e87da6b9250285f62",
+    "docs/references.lock": "32a93b06407620816828ef2f22d9a44e3326ad66",
+    "engine/CMakeLists.txt": "0353e252949ebdf09d26950078a2ea76aaf64c6c",
+    "engine/include/imce/engine/layer.h": "d884bcafaf3e5ffbafb39ba6462b0acd846cef2a",
+    "engine/src/layer.cc": "827ea4a4d4f90e399be4f6a74e02636028c7a5a6",
+    "foundation/CMakeLists.txt": "a2e8d4ae5d4885acdad5f7bc2033b93c77baad46",
+    "foundation/include/imce/foundation/layer.h": "1cffa986c91718fad3fa233d20be17e98c772273",
+    "foundation/prototypes/adr0012/CMakeLists.txt": "08d287402240f71a3caf97fed8c102be8142a3e7",
+    "foundation/prototypes/adr0012/check_interface.cmake": "7af56ef8dbfb02dbe240ca573fe85b085c984760",
+    "foundation/prototypes/adr0012/check_interface_mutant.cmake": "c70762379718487edc190ddac93f937a72c84e51",
+    "foundation/prototypes/adr0012/check_upper.cmake": "50662596cea54e010b3302e87a7080c02f0b0cb6",
+    "foundation/prototypes/adr0012/check_upper_fixture.cmake": "55c8842b1462d79dc7fb89ef797ecb7411d030a1",
+    "foundation/prototypes/adr0012/fixtures/annotation/bad.cc": "100a547be71a1d03d4c81c5c41b4f22b7d4b883f",
+    "foundation/prototypes/adr0012/fixtures/block_comment_end/bad.cc": "53d513414d85155427de6ca850566d98e9b917e0",
+    "foundation/prototypes/adr0012/fixtures/comment_include/bad.cc": "06f98956273493f403aad0cce1ccd8bb8ef50fef",
+    "foundation/prototypes/adr0012/fixtures/digit_separator/bad.cc": "2b093731bf123bcd8a0c69c2468070872b958798",
+    "foundation/prototypes/adr0012/fixtures/grid_constant/bad.cc": "841d89fa244142529306f2b2bb1cf9888024fb9e",
+    "foundation/prototypes/adr0012/fixtures/launch/bad.cc": "2724c3d092c48a372da2e9c63e1c13ec94aaeb42",
+    "foundation/prototypes/adr0012/fixtures/nv_header/bad.cc": "7890945c3ab6e219024167e7353d22a8b34bd587",
+    "foundation/prototypes/adr0012/fixtures/profiler_call/bad.cc": "454ec0981ca5d74d55ce7da214da28f1253fc214",
+    "foundation/prototypes/adr0012/fixtures/quoted_header/bad.cc": "bc2d0d758fe740e606723102c6ccf925861e4070",
+    "foundation/prototypes/adr0012/fixtures/range_comment/bad.cc": "8a78aa9421a3a6ffc4278799db27cbe6d3b5a1f5",
+    "foundation/prototypes/adr0012/fixtures/raw_string/bad.cc": "e7338ff5af02924b8ebb8e1b024f69ca302de552",
+    "foundation/prototypes/adr0012/fixtures/runtime_call/bad.cc": "42941740082532b467b95d9b74583538238ba506",
+    "foundation/prototypes/adr0012/fixtures/runtime_call_2d/bad.cc": "f1301c09873af3db344e9c288d333fbd4fdd6b05",
+    "foundation/prototypes/adr0012/fixtures/string_literal/bad.cc": "39fa389fdfd57821a75d0b28733eea265107f152",
+    "foundation/prototypes/adr0012/fixtures/toolkit_header/bad.cc": "ffd0dea9c7968b13183f15fe0b353d7a41004c37",
+    "foundation/prototypes/adr0012/fixtures/vendor_header/bad.cc": "56d497181a8d7e15f26bf8691fca2cdd013a2412",
+    "foundation/prototypes/adr0012/include/imce/adr0012/exec.h": "57cbb51a0d76bfa96012cd395d84f58d3eafa67c",
+    "foundation/prototypes/adr0012/src/exec.cc": "bc0b96711007ff870fbc752505aed90e0f6096ab",
+    "foundation/prototypes/adr0012/tests/prototypes_test.cc": "c4cd4f777f1ab5ed6eb074ae44169aef9b20243f",
+    "foundation/prototypes/adr0012/upper/forward_difference.cc": "6299580262762fbce10da8bacc8b02eebd83c73f",
+    "foundation/prototypes/adr0012/upper/gather.cc": "848b219f8d7e8c32cc4bdac34a7d5e115a5b5d56",
+    "foundation/prototypes/adr0012/upper/upper.h": "f4355d51ae6522f49ac105f52a5fa0634c489df4",
+    "foundation/src/layer.cc": "7424a8637cf017fb70bdc164e3ae066f7aed4738",
+    "kernels/CMakeLists.txt": "565bf61fb7934844e7e9256d41ca3944a878a8af",
+    "kernels/include/imce/kernels/layer.h": "2d985ec0421d4cd5ca9a69865a9d16191138534f",
+    "kernels/src/layer.cc": "9860e502de10f2eca4b3ac2da1bd012b05cac67e",
+    "solvers/CMakeLists.txt": "356a5543551676f68fe82152f22ab5ee5c7590e3",
+    "solvers/include/imce/solvers/layer.h": "19ebe334f0925f82c3012616ce83c860ea0032a5",
+    "solvers/src/layer.cc": "027f66e474f8b92b6edc33a31d7c6302a64d1a50",
+    "tests/os/test_gate_resume.py": "7be10c892d622b5fa17b8f3713cd1f0dca0ae243",
+    "tests/os/test_imce_os.py": "355173cc4b5e55f12f120799bcbad9afc06e3c65",
+    "tests/os/test_review.py": "f027bc9af023e80e7c1436a47f9630da34d22582",
+    "tools/autodev.sh": "828230d78d27ad540e28437c2eb0297101ac3869",
+    "tools/fetch-refs.sh": "1c37a277e7ce05fcef17f2f5a99c68e2113009b7",
+    "tools/imce-os": "6983fb7ed0980fe56d0a3b31b5b7056295c0831d",
+    "tools/imce_os/__init__.py": "a69646027036b79e1352d3f791b47dc48731ed9d",
+    "tools/imce_os/__main__.py": "95045018b64cbcf645ab3b8c4bba724e4cca4d77",
+    "tools/imce_os/cli.py": "c6631029bda3d0c8c25ef595ac84aabe476e1145",
+    "tools/imce_os/model.py": "63936e45a0e7e04e190bf5ee923852e7b052ad08",
+    "tools/imce_os/ops.py": "80c9d449a85e2471fbe7e4cda3b2bfd63a92937d",
+    "tools/imce_os/review.py": "a9f7e6961c52d3c9afbbf0aa66f09fd363c88873"
+  }
+}
