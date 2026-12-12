@@ -119,8 +119,7 @@ class DeviceInfo {
  * unusable (an illegal address in device work, say) stays: later calls
  * that observe it report it again, as Fence does. A call that does not
  * reach a CUDA operation which observes it (one refused for its
- * arguments, an empty ParallelFor, a release of memory) does not report
- * it.
+ * arguments, a release of memory) does not report it.
  * @param[in] space The space to wait for.
  * @return OK; ErrorCode::kUnavailable for the device when there is none;
  *   ErrorCode::kProvider (provider `cuda`, native code the CUDA error) for

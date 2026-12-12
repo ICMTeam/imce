@@ -275,10 +275,11 @@ TEST_P(InSpace, PartialOverlapOfOutputAndOperandIsRefused) {
   EXPECT_EQ(imce::LinearCombination(1.0, all.Sub(0, 2), 1.0, all.Sub(5, 2), out)
                 .code(),
             ErrorCode::kInvalidArgument);
-  // Disjoint views are not refused for overlap.
-  EXPECT_NE(imce::LinearCombination(1.0, all.Sub(0, 2), 1.0, all.Sub(2, 2), out)
+  // Disjoint views are accepted (refused only as unavailable where the
+  // device is absent).
+  EXPECT_EQ(imce::LinearCombination(1.0, all.Sub(0, 2), 1.0, all.Sub(2, 2), out)
                 .code(),
-            ErrorCode::kInvalidArgument);
+            Runs(space) ? ErrorCode::kOk : ErrorCode::kUnavailable);
   if (!Runs(space)) {
     return;  // DeviceWorkIsRefusedWithoutTheDevice
   }
@@ -294,9 +295,9 @@ TEST_P(InSpace, PartialOverlapOfOutputAndOperandIsRefused) {
 // Tests that observe the device directly, in the CUDA build only.
 
 // Device code that keeps the device busy for 1 s of the device's global
-// timer, so that the host can observe the work outstanding: each test
-// below checks that its own host steps took less than kHostSteps, so that
-// the work was still running when it looked.
+// timer, so that the host can observe the work outstanding (queued or
+// running): each test below checks that its own host steps took less than
+// kHostSteps, half the busy time.
 constexpr unsigned long long kBusyNanoseconds = 1000000000ULL;
 constexpr double kHostSteps = 0.5;  // seconds, half the busy time
 
@@ -317,7 +318,7 @@ double Since(std::chrono::steady_clock::time_point start) {
       .count();
 }
 
-// After a first Fence (which creates the CUDA context), launches busy
+// After a first, successful Fence (before the timing), launches busy
 // work and records an event after it on the default stream (where the
 // runtime launches), then creates and destroys a device buffer. Returns
 // whether the first Fence succeeded; whether the work was outstanding
@@ -334,7 +335,7 @@ std::vector<bool> AllocateAndFenceAroundBusyWork() {
     return cudaEventQuery(done) == cudaErrorNotReady;
   };
   std::vector<bool> seen;
-  // As in FaultThenFence: the CUDA context exists before the timing.
+  // As in FaultThenFence: one-time CUDA set-up happens before the timing.
   seen.push_back(imce::Fence(MemorySpace::kDevice).ok());
   const auto start = std::chrono::steady_clock::now();
   const bool launched =
@@ -370,8 +371,8 @@ TEST(Device, OnlyFenceWaitsForTheWork) {
 // error (the second because the error leaves the CUDA context unusable),
 // else 1.
 int FaultThenFence() {
-  // Creates the CUDA context first, which takes a while, so that the time
-  // measured is that of the steps below.
+  // A first Fence, before the timing, so that one-time CUDA set-up (which
+  // takes a while) is not part of the time measured for the steps below.
   if (!imce::Fence(MemorySpace::kDevice).ok()) {
     return 1;
   }

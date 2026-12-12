@@ -24,25 +24,27 @@ statement: 'foundation.runtime provides ParallelFor, ParallelReduce and the fixe
   Fence and an explicit copy to the host; ParallelReduce sums 0..99999 to exactly 4999950000
   and an empty range to 0; LinearCombination with its output equal to an operand gives the
   exact result, and one whose output partially overlaps x only, or y only, is refused with
-  kInvalidArgument while disjoint views are not (views of a buffer in the space where the
-  device exists, else of host memory labelled with the space); a call listing a view of the
-  other space is refused with kMemoryAccess and a negative length with kInvalidArgument. In
-  the module, device allocation, zeroing and release are stream-ordered (cudaMallocAsync,
-  cudaMemsetAsync, cudaFreeAsync on the default stream). Three tests exist only in the CUDA
-  build. Device.AFailedAllocationIsNotReportedAgain: a device allocation of 8 TiB is reported
-  by CreateBuffer as kAllocation and the next ParallelFor succeeds. Device.OnlyFenceWaitsForTheWork:
-  after a first Fence (creating the CUDA context), device work that runs for 1 s of the device''s
-  global timer is still outstanding, by a CUDA event recorded after it (cudaEventQuery gives
-  cudaErrorNotReady), after ParallelFor returns and after creating and destroying a device
-  buffer, these host steps (up to the last of these queries) take less than 0.5 s (checked),
-  and after Fence returns the event has completed (cudaSuccess). The test thus shows that
-  ParallelFor, allocation and release return while the work is outstanding (queued or running)
-  and that Fence returns with it complete; the query after Fence is not timed, so the test
-  does not by itself show that a Fence which did not wait would fail. FenceDeathTest.AnErrorOfTheWorkIsReportedByFence:
-  in a child process (gtest threadsafe death-test style), after a first Fence, device work
-  that writes through a null pointer after the same 1 s is accepted by ParallelFor, which
-  returns less than 0.5 s after the timing starts (checked; Fence is called next), and that
-  Fence and a second one report kProvider with provider cuda and native code cudaErrorIllegalAddress.
+  kInvalidArgument while disjoint views are accepted (kOk, or kUnavailable for the device
+  in the CPU-only build) (views of a buffer in the space where the device exists, else of
+  host memory labelled with the space); a call listing a view of the other space is refused
+  with kMemoryAccess and a negative length with kInvalidArgument. In the module, device memory
+  is allocated and zeroed on a non-blocking stream of its own (cudaMallocAsync, cudaMemsetAsync),
+  which CreateBuffer waits for before it returns, and released with cudaFreeAsync on the default
+  stream, where the work is launched. Three tests exist only in the CUDA build. Device.AFailedAllocationIsNotReportedAgain:
+  a device allocation of 8 TiB is reported by CreateBuffer as kAllocation and the next ParallelFor
+  succeeds. Device.OnlyFenceWaitsForTheWork: after a first, successful Fence (before the timing
+  starts), device work that runs for 1 s of the device''s global timer is still outstanding,
+  by a CUDA event recorded after it (cudaEventQuery gives cudaErrorNotReady), after ParallelFor
+  returns and after creating and destroying a device buffer, these host steps (up to the last
+  of these queries) take less than 0.5 s (checked), and after Fence returns the event has
+  completed (cudaSuccess). The test thus shows that ParallelFor, allocation and release return
+  while the work is outstanding (queued or running) and that Fence returns with it complete;
+  the query after Fence is not timed, so the test does not by itself show that a Fence which
+  did not wait would fail. FenceDeathTest.AnErrorOfTheWorkIsReportedByFence: in a child process
+  (gtest threadsafe death-test style), after a first, successful Fence, device work that writes
+  through a null pointer after the same 1 s is accepted by ParallelFor, which returns less
+  than 0.5 s after the timing starts (checked; Fence is called next), and that Fence and a
+  second one report kProvider with provider cuda and native code cudaErrorIllegalAddress.
   imce.foundation.runtime.consumer.cuda builds with nvcc a program whose target links only
   IMCE::foundation and sets no compile option of its own (its CUDA standard and architecture
   are target properties), so --extended-lambda reaches it only from IMCE::foundation, and

@@ -49,6 +49,26 @@ Status CudaStatus(cudaError_t error) noexcept {
 }
 #endif
 
+#ifdef IMCE_RUNTIME_CUDA
+// The stream on which device memory is allocated and zeroed: created once,
+// non-blocking, so that waiting for it does not wait for the work on the
+// default stream, where the runtime launches.
+struct AllocationStream {
+  cudaStream_t stream = nullptr;
+  cudaError_t error = cudaSuccess;
+};
+
+const AllocationStream& TheAllocationStream() noexcept {
+  static const AllocationStream kStream = [] {
+    AllocationStream created;
+    created.error =
+        cudaStreamCreateWithFlags(&created.stream, cudaStreamNonBlocking);
+    return created;
+  }();
+  return kStream;
+}
+#endif
+
 // OK when device work can be requested; ErrorCode::kUnavailable when there
 // is no device (no CUDA support, no driver or no device present); the CUDA
 // error otherwise, for example one left by failed device work.
@@ -134,18 +154,25 @@ Result<void*> AllocateBytes(MemorySpace space, std::size_t bytes) noexcept {
   if (bytes == 0) {
     return static_cast<void*>(nullptr);
   }
-  // Stream-ordered on the default stream, where all device work of the
-  // runtime is launched: the allocation and the zeroing are ordered before
-  // later work and copies, and neither waits for earlier work (ADR 0012
+  // Allocated and zeroed on the allocation stream, which is then waited
+  // for: CreateBuffer returns with the memory zeroed and no work pending,
+  // and it does not wait for the work on the default stream (ADR 0012
   // item 4: no implicit synchronisation), which cudaMalloc may do.
+  const AllocationStream& allocation = TheAllocationStream();
+  if (allocation.error != cudaSuccess) {
+    return CudaStatus(allocation.error);
+  }
   void* memory = nullptr;
-  status = CudaStatus(cudaMallocAsync(&memory, bytes, nullptr));
+  status = CudaStatus(cudaMallocAsync(&memory, bytes, allocation.stream));
   if (!status.ok()) {
     return status;
   }
-  status = CudaStatus(cudaMemsetAsync(memory, 0, bytes, nullptr));
+  status = CudaStatus(cudaMemsetAsync(memory, 0, bytes, allocation.stream));
+  if (status.ok()) {
+    status = CudaStatus(cudaStreamSynchronize(allocation.stream));
+  }
   if (!status.ok()) {
-    static_cast<void>(cudaFreeAsync(memory, nullptr));
+    static_cast<void>(cudaFreeAsync(memory, allocation.stream));
     return status;
   }
   return memory;
