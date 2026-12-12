@@ -19,8 +19,13 @@ statement: 'NOTICE, from its first byte through the "Carried-over code" heading,
   Frances Y. Kuo and Stephen Joe and has a clause requiring redistributed source to
   retain the notice, and the generated table names Joe and Kuo as its source; that
   MdeMat''s Lebedev README places code and data under the GNU LGPL and names the runtime
-  copy, whose ld0146.m is the third_party blob; and that docs/references/ holds at
-  least one PDF and only PDF blobs and their Zone.Identifier files.'
+  copy, whose ld0146.m is the third_party blob; that third_party/ganapol holds
+  no file named LICENSE, LICENCE, COPYING or COPYRIGHT and lebedev holds the LGPL
+  text; and that docs/references/ holds at least one .pdf file, every .pdf blob beginning
+  with %PDF- and ending with an %%EOF marker in its last 1024 bytes, and otherwise
+  only Zone.Identifier files beside those PDFs. That the other third_party components
+  have their own licences and that the PDFs are published papers and books is reviewed,
+  not checked.'
 status: proposed
 inputs:
 - NOTICE

@@ -133,11 +133,13 @@ differs from the commit) and compares, after collapsing white space, every
 line of 40 or more characters of MdeCpp's code and build files (C and C++
 sources and headers, CUDA, CMake, make, Python, `.in` and `.ini` files and
 `Makefile`) with every line of every file of the commit outside
-`research/`. Only comment lines are left out: in C, C++, CUDA and `.h.in`
-files those starting with `//`, `/*`, `*/` or `* ` and a lone `*`; in the
-other files those starting with `#`. It also finds no `MDECPP_` or
+`research/`. Lines are left out by their first characters alone: in C,
+C++, CUDA and `.h.in` files those starting with `//`, `/*`, `*/` or `* `
+and a lone `*`; in the other files those starting with `#`, which also
+drops `#` lines that are not comments, such as an `#include` written by a
+CMake `file(WRITE ...)`. It also finds no `MDECPP_` or
 `mdecpp::` identifier in those files outside Markdown documents, which name
-MdeCpp symbols in prose. The scan can miss a shorter or adapted copy.
+MdeCpp symbols in prose. The scan can miss a shorter, adapted or filtered copy.
 
 ## 4. Port map
 
