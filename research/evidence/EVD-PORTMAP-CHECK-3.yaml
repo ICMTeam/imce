@@ -1,0 +1,35 @@
+kind: Evidence
+id: EVD-PORTMAP-CHECK-3
+type: test
+by: claude
+verdict: pass
+commit: 7c7508e910793734fedd94bf0dfb654e088346bf
+command: python3 -I research/evidence/files/CTX-PORTMAP/check_portmap-3.py <imce-root>
+  <refs-root> research/evidence/files/CTX-PORTMAP/check-3.json (clean tree at 7c7508e910793734fedd94bf0dfb654e088346bf;
+  refs at the docs/references.lock pins)
+recorded_at: '2026-12-12T06:07:14+00:00'
+sources:
+- path: research/evidence/files/CTX-PORTMAP/check-3.json
+  sha256: 4c269e7b61341ebe8d4108fc332ba6ac1c299b2d7da76d62430974d675ecee9e
+- path: research/evidence/files/CTX-PORTMAP/check_portmap-3.py
+  sha256: 0397d93c12af6201adf2262ca337c6ed49cf68d1ce2b7345b6fb3b069e54fe54
+tested_inputs:
+  docs/port-map.md: 593bd96eea67fd496e2834734c1f539d6c4fe85e11d0ca8c79b8d7b2b41c5a86
+  NOTICE: 038cc657578eea451e206446f17e1b8a4866abf71dd55201ceb098c595800d33
+  docs/architecture/modules.csv: e3d3c0cf13e8fb332005aee01c48607ea3f69a9441dcd6bb7ee5602eba2b3f90
+  docs/references.lock: f3bb4a8ae5f95eb0ddb9441976fa7cb333d9a226a75e41cbc2d06049dfc4d656
+supports:
+- CLM-PORTMAP-MAP
+- CLM-PORTMAP-MDECPP
+- CLM-PORTMAP-NOTICE
+claim_specs:
+  CLM-PORTMAP-MAP: bbfff9d5d88c5979414f9d5a4ce4fe1492d9e289505fe3eb38baec7d0ea74fe6
+  CLM-PORTMAP-MDECPP: 2077b2afa21d23621cdaf4d077a3faeab0a9f119d4fa7dd827dac857f59d0a74
+  CLM-PORTMAP-NOTICE: fb92810c3eb4d49c096da9c8794ffe205186664d725f9eae22a4632f292774e5
+context_inputs:
+  CTX-OS: b8a7062fc1f08af953697b87e021e8e342e427a537462cada249dd870d096a62
+subject: 22e255c1faad3b41541f8d123b217fe5d0b812d943d2bcf54a517969115d1a29
+note: Read the committed tree 7c7508e910793734fedd94bf0dfb654e088346bf (manifest
+  in check-3.json); 27 baseline modules; rendered section 2, section 3 items and
+  NOTICE section equal; copy scan 0 common lines, 0 identifiers; 41/41 mutants refused
+  for new reasons
