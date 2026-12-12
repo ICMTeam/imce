@@ -7,6 +7,7 @@
 #
 #   cmake -S consumer -B <dir> -DIMCE_SOURCE_DIR=<repository>
 #         -DIMCE_CONSUMER_LAYER=<layer> -DBUILD_TESTING=OFF
+#         [-DIMCE_CONSUMER_MUTANT=<name> -DIMCE_CONSUMER_ABOVE=<layer>]
 cmake_minimum_required(VERSION 3.25)
 project(imce_layer_consumer LANGUAGES CXX)
 
@@ -27,3 +28,17 @@ target_compile_options(imce_layer_consumer PRIVATE -Wall -Wextra -Werror)
 # The layer's public target and nothing else.
 target_link_libraries(imce_layer_consumer PRIVATE
   "IMCE::${IMCE_CONSUMER_LAYER}")
+
+# Deliberately wrong consumers, which run_consumer.cmake must reject; each
+# reaches the layer above IMCE_CONSUMER_LAYER (given as IMCE_CONSUMER_ABOVE):
+#   link_above   also links IMCE::<above>
+#   include_above  also has <IMCE_SOURCE_DIR>/<above> as include directory
+if(IMCE_CONSUMER_MUTANT STREQUAL "link_above")
+  target_link_libraries(imce_layer_consumer PRIVATE
+    "IMCE::${IMCE_CONSUMER_ABOVE}")
+elseif(IMCE_CONSUMER_MUTANT STREQUAL "include_above")
+  target_include_directories(imce_layer_consumer PRIVATE
+    "${IMCE_SOURCE_DIR}/${IMCE_CONSUMER_ABOVE}")
+elseif(IMCE_CONSUMER_MUTANT)
+  message(FATAL_ERROR "Unknown IMCE_CONSUMER_MUTANT ${IMCE_CONSUMER_MUTANT}")
+endif()

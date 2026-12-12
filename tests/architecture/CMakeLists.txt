@@ -120,16 +120,31 @@ imce_architecture_expect(NAME imce.architecture.control EXPECT pass
 # the directory below the build root that imce.build.layering leaves out
 # for the builds of test fixture projects (cmake/tests/fixtures), so its
 # search of the build tree never meets a configuration in progress.
-list(JOIN _order "|" _bar_layers)
+set(_consumer_builds "${PROJECT_BINARY_DIR}/cmake/tests/fixtures/architecture")
+set(_driver "${CMAKE_COMMAND}" "-DSOURCE=${PROJECT_SOURCE_DIR}"
+    "-DCONSUMER=${CMAKE_CURRENT_SOURCE_DIR}/consumer" "-DLAYERS=${_layers}"
+    "-DCXX=${CMAKE_CXX_COMPILER}" "-DGENERATOR=${CMAKE_GENERATOR}"
+    "-DMAKE=${CMAKE_MAKE_PROGRAM}" "-DBUILD_TYPE=${CMAKE_BUILD_TYPE}")
 foreach(_layer IN LISTS _order)
   add_test(NAME "imce.architecture.consumer.${_layer}"
-    COMMAND "${CMAKE_COMMAND}" "-DSOURCE=${PROJECT_SOURCE_DIR}"
-            "-DCONSUMER=${CMAKE_CURRENT_SOURCE_DIR}/consumer"
-            "-DBINARY=${PROJECT_BINARY_DIR}/cmake/tests/fixtures/architecture/consumer-${_layer}"
-            "-DLAYER=${_layer}" "-DLAYERS=${_bar_layers}"
-            "-DCXX=${CMAKE_CXX_COMPILER}" "-DGENERATOR=${CMAKE_GENERATOR}"
-            "-DMAKE=${CMAKE_MAKE_PROGRAM}" "-DBUILD_TYPE=${CMAKE_BUILD_TYPE}"
+    COMMAND ${_driver} "-DBINARY=${_consumer_builds}/consumer-${_layer}"
+            "-DLAYER=${_layer}"
             -P "${CMAKE_CURRENT_SOURCE_DIR}/run_consumer.cmake")
   set_tests_properties("imce.architecture.consumer.${_layer}" PROPERTIES
     LABELS architecture TIMEOUT 600)
 endforeach()
+# Mutation controls of the consumer driver: a foundation consumer that also
+# links IMCE::kernels, and one that also has the kernels source directory
+# itself as include directory, must each be rejected with its diagnostic.
+imce_architecture_expect(NAME imce.architecture.consumer_mutant.link_above
+  EXPECT fail
+  REGEX "run_consumer: the foundation consumer built the kernels layer above it"
+  COMMAND ${_driver} "-DBINARY=${_consumer_builds}/mutant-link_above"
+          -DLAYER=foundation -DMUTANT=link_above
+          -P "${CMAKE_CURRENT_SOURCE_DIR}/run_consumer.cmake")
+imce_architecture_expect(NAME imce.architecture.consumer_mutant.include_above
+  EXPECT fail
+  REGEX "run_consumer: building the foundation consumer uses[ \n]+[^ \n]*/kernels[ \n]+\\(a path in its build[ \n]+commands\\), in[ \n]+[^ \n]*/kernels\n"
+  COMMAND ${_driver} "-DBINARY=${_consumer_builds}/mutant-include_above"
+          -DLAYER=foundation -DMUTANT=include_above
+          -P "${CMAKE_CURRENT_SOURCE_DIR}/run_consumer.cmake")
