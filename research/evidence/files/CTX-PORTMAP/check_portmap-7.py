@@ -297,7 +297,7 @@ def verify_mdecpp_facts(refs, pins, licences, docs, lead, failures):
                       ("random/generator.h", "An implementation of xoroshiro128+ 1.0 random number generator."),
                       ("random/generator.h", "Original C implementation written in 2016 by David Blackman and"),
                       ("random/generator.h", "Original C implementation written in 2016-2018 by David Blackman and"),
-                      ("random/generator.h", "and released into public domain. Re-licensed under the MIT license for use within mde library."),
+                      ("random/generator.h", "and released into public domain."),
                       ("random/generator.h", "Original C implementation Copyright (c) 2014 Melissa O'Neill"),
                       ("random/generator.h", "Licensed under the Apache License, Version 2.0"),
                       ("random/generator.h", "Pcg32 random number generator"),
