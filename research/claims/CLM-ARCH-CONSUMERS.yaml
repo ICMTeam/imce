@@ -15,15 +15,18 @@ statement: 'For each of foundation, kernels, solvers and engine, the CTest test 
   and object files are regular files; for every layer above it, its archive and object
   files do not exist, none of them or of its compiled sources is an input of the
   consumer, and no input of the consumer and no path in an argument of Ninja''s commands
-  for it (split by shell rules, decoded at "," and "=" and option prefixes such as
-  -I, -L and -o, repeatedly, and resolved against the build directory) is or lies
+  for it (split by shell quoting rules with shell operators split off, decoded at
+  "," and "=" and at the option prefixes listed in judge_consumer.py, among them
+  -I, -L, -T, -o and the @ of a response file, repeatedly, and resolved against the
+  build directory) is or lies
   below its source directories <layer>/ and tests/<layer>/, its build directory,
   its generated umbrella, its archive, an object file or a compiled source of it.
   The mutation controls imce.architecture.consumer_mutant.{link_above,include_above,wp_include_above,wl_libdir_above}
   show that a foundation consumer that also links IMCE::kernels, or that also passes
   the kernels source directory itself as -I, -Wp,-I or -Wl,-L, is rejected. It judges
   what the codemodel and Ninja''s graph and commands record, not what the toolchain
-  reads at run time.'
+  reads at run time; the scan of command text does not expand variables, read response
+  files or scripts, or decode option forms outside that list.'
 status: proposed
 inputs:
 - tests/architecture
