@@ -19,4 +19,5 @@ inputs:
 - docs/port-map.md
 - docs/architecture/modules.csv
 - docs/references.lock
-evidence: []
+evidence:
+- EVD-PORTMAP-CHECK-7
