@@ -1,0 +1,136 @@
+{
+  "pins": {
+    "asc-cmake": "8a7dcbad3a97267cce59810aff24de800a3497a7",
+    "asc-cpp": "956a0c98a54daf271ea7369aae6874c08667412a",
+    "asc-os": "8f01fd8e13b5fba055ddebe1e1f740e402550cae",
+    "MdeCpp": "f6294e9079262682ce63ae7ff2d8a643e658bf5d",
+    "MdeMat": "e223978f52bd30519488f24e7e8f0d52409e9d18"
+  },
+  "copy_scan": {
+    "mdecpp_lines": 14296,
+    "imce_files": 169,
+    "common_lines": [],
+    "mdecpp_identifiers": []
+  },
+  "failures": [],
+  "mutants": [
+    {
+      "mutant": "drop a module row",
+      "applied": true,
+      "refused": true,
+      "reasons": [
+        "map: engine.assess appears 0 times"
+      ]
+    },
+    {
+      "mutant": "duplicate a module row",
+      "applied": true,
+      "refused": true,
+      "reasons": [
+        "map: engine.run appears 2 times"
+      ]
+    },
+    {
+      "mutant": "wrong MdeCpp commit in heading",
+      "applied": true,
+      "refused": true,
+      "reasons": [
+        "map: heading commits differ from references.lock"
+      ]
+    },
+    {
+      "mutant": "port from MdeCpp",
+      "applied": true,
+      "refused": true,
+      "reasons": [
+        "map: kernels.time decision rewrite but entries imply port",
+        "map: kernels.time ports from MdeCpp, which is not cleared"
+      ]
+    },
+    {
+      "mutant": "nonexistent reference path",
+      "applied": true,
+      "refused": true,
+      "reasons": [
+        "map: foundation.core: asc-cpp:include/asc/core/state.h absent at pin"
+      ]
+    },
+    {
+      "mutant": "decision inconsistent with entries",
+      "applied": true,
+      "refused": true,
+      "reasons": [
+        "map: foundation.core decision rewrite but entries imply port"
+      ]
+    },
+    {
+      "mutant": "unknown decision",
+      "applied": true,
+      "refused": true,
+      "reasons": [
+        "map: engine.select decision 'new'"
+      ]
+    },
+    {
+      "mutant": "MdeCpp claimed Apache-2.0",
+      "applied": true,
+      "refused": true,
+      "reasons": [
+        "sources: MdeCpp licence Apache-2.0 != GPL-3.0"
+      ]
+    },
+    {
+      "mutant": "MdeCpp marked cleared",
+      "applied": true,
+      "refused": true,
+      "reasons": [
+        "sources: MdeCpp cleared under GPL-3.0",
+        "A3: NOTICE cleared ['MdeMat', 'asc-cmake', 'asc-cpp', 'asc-os'] != port map cleared ['MdeCpp', 'MdeMat', 'asc-cmake', 'asc-cpp', 'asc-os']"
+      ]
+    },
+    {
+      "mutant": "wrong header count",
+      "applied": true,
+      "refused": true,
+      "reasons": [
+        "A2: header counts in record != (182, 13)"
+      ]
+    },
+    {
+      "mutant": "NOTICE drops asc-cpp",
+      "applied": true,
+      "refused": true,
+      "reasons": [
+        "A3: NOTICE cleared ['MdeMat', 'asc-cmake', 'asc-os'] != port map cleared ['MdeMat', 'asc-cmake', 'asc-cpp', 'asc-os']",
+        "A3: map ports from asc-cpp, not cleared in NOTICE"
+      ]
+    },
+    {
+      "mutant": "NOTICE wrong MdeMat commit",
+      "applied": true,
+      "refused": true,
+      "reasons": [
+        "A3: MdeMat source or commit differs from lock"
+      ]
+    },
+    {
+      "mutant": "NOTICE wrong licence",
+      "applied": true,
+      "refused": true,
+      "reasons": [
+        "A3: asc-os licence MIT != Apache-2.0"
+      ]
+    },
+    {
+      "mutant": "NOTICE clears MdeCpp",
+      "applied": true,
+      "refused": true,
+      "reasons": [
+        "A3: NOTICE cleared ['MdeCpp', 'MdeMat', 'asc-cmake', 'asc-cpp', 'asc-os'] != port map cleared ['MdeMat', 'asc-cmake', 'asc-cpp', 'asc-os']",
+        "A3: MdeCpp not listed as not cleared"
+      ]
+    }
+  ],
+  "modules_checked": 27,
+  "result": "pass"
+}

@@ -6,17 +6,17 @@ Updated 2026-12-12 · target IMCE v1.0 by 2027-03-07 (85 calendar days left)
 
 | Measure | Value |
 |---|---|
-| Work glued | 1 of 114.5 node-days (1 %) |
-| Nodes glued | 1 of 60 |
+| Work glued | 2 of 114.5 node-days (2 %) |
+| Nodes glued | 2 of 60 |
 | Remaining critical path | 40.5 node-days |
-| Remaining work over 3 parallel lanes | 37.8 days |
+| Remaining work over 3 parallel lanes | 37.5 days |
 | Forecast | on track (40.5 of 85 days, node-day estimates) |
 
 ## Gates
 
 | Gate | Date | Cover | Nodes glued | Passed |
 |---|---|---|---|---|
-| M0 Foundation, contracts and trusted workflow | 2026-12-20 | COV-M0 | 1/15 | no |
+| M0 Foundation, contracts and trusted workflow | 2026-12-20 | COV-M0 | 2/15 | no |
 | M1 Intelligent ODE solve (family A) | 2027-01-10 | COV-M1 | 0/14 | no |
 | M2 Multiscale elliptic (family B), PC1 web and assistant | 2027-01-31 | COV-M2 | 0/10 | no |
 | M3 Space-time reaction-diffusion (family C), device path, PC2 | 2027-02-14 | COV-M3 | 0/9 | no |
@@ -40,7 +40,7 @@ Updated 2026-12-12 · target IMCE v1.0 by 2027-03-07 (85 calendar days left)
 | CTX-E-REQUEST-CATALOG | M1 | 2 | · planned | engine.request and engine.catalog |
 | CTX-F-RUNTIME | M0 | 2.5 | · planned | foundation.runtime |
 | CTX-F-METERING | M0 | 1 | · planned | foundation.metering |
-| CTX-PORTMAP | M0 | 1 | ⛔ blocked | Port map and provenance |
+| CTX-PORTMAP | M0 | 1 | ✅ glued | Port map and provenance |
 | CTX-F-ARRAY | M0 | 2 | · planned | foundation.array |
 | CTX-CUDA-PROTO | M1 | 2 | · planned | CPU/CUDA conformance prototypes |
 | CTX-F-LINALG | M0 | 1.5 | · planned | foundation.linalg |
@@ -91,14 +91,13 @@ Updated 2026-12-12 · target IMCE v1.0 by 2027-03-07 (85 calendar days left)
 ## Blocked
 
 - **CTX-ARCH-TESTS**: Acceptance A3 ('The tests run in CI on every push') conflicts with docs/OS.md section 3, which runs CI only at milestones (pushes to main, non-draft pull requests, manual runs); the independent review (EVD-ARCH-TESTS-REVIEW-3, -4 on blocked/CTX-ARCH-TESTS) holds this a lead-owned specification conflict that blocks A3, and the implementer may not change the acceptance text. Needs the lead to amend A3 to the milestone policy (or decide otherwise). Work, including four review rounds and CI runs 48939221593 and 48940217608, is on branch blocked/CTX-ARCH-TESTS.
-- **CTX-PORTMAP**: Independent review returned five times (EVD-PORTMAP-REVIEW-1..5 on blocked/CTX-PORTMAP) on the same finding: the evidence checker reads the structure of docs/port-map.md and ADR 0001 (section boundaries, tables, list items) by lines, and each round found a CommonMark construct (setext or lone-# headings, list-marker spacing, lazy continuations) under which a renderer and the checker disagree; review 5 found the committed documents support A1-A3. Missing: a decision on how evidence checks read Markdown - either accept markdown-it-py 3.0.0 (installed) as a tooling dependency in docs/dependencies.json (CTX-DEPS file; would reopen CTX-DEPS) so the check compares rendered tokens, or set the review bar for document checks. Also for the lead: MdeCpp at the pin is GPL-3.0 with no Apache-2.0 grant in the repository; the port map records it as not cleared (read only, rewrite).
 
 ## Stale claims
 
-- CLM-BUILD-CHECKS: .claude/skills, AGENTS.md, docs, research
-- CLM-BUILD-LAYERS: .claude/skills, AGENTS.md, docs, research
-- CLM-BUILD-NOTICE: .claude/skills, AGENTS.md, docs, research
-- CLM-BUILD-PRESETS: .claude/skills, AGENTS.md, docs, research
+- CLM-BUILD-CHECKS: .claude/skills, AGENTS.md, NOTICE, docs, research
+- CLM-BUILD-LAYERS: .claude/skills, AGENTS.md, NOTICE, docs, research
+- CLM-BUILD-NOTICE: .claude/skills, AGENTS.md, NOTICE, docs, research
+- CLM-BUILD-PRESETS: .claude/skills, AGENTS.md, NOTICE, docs, research
 
 ## Critical path
 
@@ -116,18 +115,18 @@ CTX-F-RUNTIME → CTX-F-ARRAY → CTX-F-LINALG → CTX-K-ALGEBRA → CTX-K-TIME-
 
 | Time | Event | Node | Note |
 |---|---|---|---|
-| 2026-12-12T13:26:04+00:00 | glue | CTX-OS | 8b2c2e6fecae3dab003c6c4041767b5a480d6772f9566fd8eb37a58c8bc25a77 |
-| 2026-12-12T13:25:57+00:00 | claim:seal | CTX-OS | CLM-OS-CI |
-| 2026-12-12T13:25:54+00:00 | claim:seal | CTX-OS | CLM-OS-REFUSALS |
-| 2026-12-12T13:25:52+00:00 | claim:seal | CTX-OS | CLM-OS-VALID |
-| 2026-12-12T13:25:47+00:00 | evidence:pass |  | EVD-OS-REVIEW-65 review by codex |
-| 2026-12-12T13:23:38+00:00 | evidence:pass |  | EVD-OS-CI-10 test by ci |
-| 2026-12-12T13:21:55+00:00 | evidence:pass |  | EVD-OS-VALIDATE-64 test by claude |
-| 2026-12-12T13:21:29+00:00 | evidence:pass |  | EVD-OS-TESTS-68 test by claude |
-| 2026-12-12T13:19:15+00:00 | reservation | CTX-OS | ctx/repair-2026-12-12 |
-| 2026-12-12T13:19:13+00:00 | status:active | CTX-OS |  |
-| 2026-12-12T11:55:44+00:00 | glue | CTX-F-CORE | fa6ebdb95d9bcca731b551e14e5e43e86b36521701bf6931674a0dc170dd3891 |
-| 2026-12-12T11:55:34+00:00 | claim:seal | CTX-F-CORE | CLM-FCORE-DOCS |
-| 2026-12-12T11:55:32+00:00 | claim:seal | CTX-F-CORE | CLM-FCORE-TESTS |
-| 2026-12-12T11:55:10+00:00 | status:active | CTX-F-CORE |  |
-| 2026-12-12T11:55:07+00:00 | claim:seal | CTX-F-CORE | CLM-FCORE-DOCS |
+| 2026-12-12T14:26:11+00:00 | glue | CTX-PORTMAP | 447e56611cc7fca4ab645d0b4a232284aedc16ddaabc634195a42be526780c13 |
+| 2026-12-12T14:26:03+00:00 | claim:seal | CTX-PORTMAP | CLM-PORTMAP-NOTICE |
+| 2026-12-12T14:26:00+00:00 | claim:seal | CTX-PORTMAP | CLM-PORTMAP-MDECPP |
+| 2026-12-12T14:25:57+00:00 | claim:seal | CTX-PORTMAP | CLM-PORTMAP-MAP |
+| 2026-12-12T14:25:54+00:00 | evidence:pass |  | EVD-PORTMAP-REVIEW-10 review by codex |
+| 2026-12-12T14:22:52+00:00 | evidence:pass |  | EVD-PORTMAP-CHECK-10 test by claude |
+| 2026-12-12T14:19:32+00:00 | evidence:fail |  | EVD-PORTMAP-REVIEW-9 review by codex |
+| 2026-12-12T14:15:07+00:00 | evidence:pass |  | EVD-PORTMAP-CHECK-9 test by claude |
+| 2026-12-12T14:11:49+00:00 | evidence:fail |  | EVD-PORTMAP-REVIEW-8 review by codex |
+| 2026-12-12T14:07:42+00:00 | evidence:pass |  | EVD-PORTMAP-CHECK-8 test by claude |
+| 2026-12-12T14:03:41+00:00 | evidence:fail |  | EVD-PORTMAP-REVIEW-7 review by codex |
+| 2026-12-12T13:56:38+00:00 | evidence:pass |  | EVD-PORTMAP-CHECK-7 test by claude |
+| 2026-12-12T13:49:06+00:00 | evidence:fail |  | EVD-PORTMAP-REVIEW-6 review by codex |
+| 2026-12-12T13:41:56+00:00 | evidence:pass |  | EVD-PORTMAP-CHECK-6 test by claude |
+| 2026-12-12T13:39:34+00:00 | evidence:pass |  | EVD-PORTMAP-LEAD-1 decision by lead |
