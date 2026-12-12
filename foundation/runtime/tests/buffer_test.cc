@@ -6,7 +6,6 @@
 
 #include <gtest/gtest.h>
 
-#include <csignal>
 #include <cstdint>
 #include <initializer_list>
 #include <limits>
@@ -19,6 +18,10 @@
 #include "imce/foundation/runtime/device.h"
 #include "imce/foundation/runtime/memory_space.h"
 #include "test_spaces.h"
+
+#ifndef NDEBUG
+#include <csignal>  // the debug-only death tests
+#endif
 
 namespace {
 

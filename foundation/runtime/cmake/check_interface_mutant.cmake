@@ -7,12 +7,14 @@
 #   missing_space      memory_spaces loses "device"
 #   repeated_space     memory_spaces is ["host", "host"]
 #   unknown_primitive  primitives gains "Launch"
+#   missing_annotation annotations is [] (the headers still pass)
 #
-#   cmake -DJSON=<runtime.json> -DINCLUDES=<dir|dir> -DCXX=<compiler>
+#   cmake -DJSON=<runtime.json> -DEXECUTION=<execution.json>
+#         -DINCLUDES=<dir|dir> -DCXX=<compiler>
 #         -DWORK=<scratch> -DMUTANT=<name> -DEXPECT=<text>
 #         -P check_interface_mutant.cmake
 cmake_minimum_required(VERSION 3.25)
-foreach(_var IN ITEMS JSON INCLUDES CXX WORK MUTANT)
+foreach(_var IN ITEMS JSON EXECUTION INCLUDES CXX WORK MUTANT)
   if(NOT ${_var})
     message(FATAL_ERROR "check_interface_mutant: set ${_var}")
   endif()
@@ -27,6 +29,8 @@ elseif(MUTANT STREQUAL "repeated_space")
 elseif(MUTANT STREQUAL "unknown_primitive")
   string(JSON _count LENGTH "${_json}" primitives)
   string(JSON _json SET "${_json}" primitives ${_count} "\"Launch\"")
+elseif(MUTANT STREQUAL "missing_annotation")
+  string(JSON _json SET "${_json}" annotations "[]")
 elseif(NOT MUTANT STREQUAL "none")
   message(FATAL_ERROR "check_interface_mutant: unknown mutant ${MUTANT}")
 endif()
@@ -35,6 +39,7 @@ file(MAKE_DIRECTORY "${WORK}")
 file(WRITE "${WORK}/runtime.json" "${_json}")
 execute_process(
   COMMAND "${CMAKE_COMMAND}" "-DJSON=${WORK}/runtime.json"
+          "-DEXECUTION=${EXECUTION}"
           "-DINCLUDES=${INCLUDES}" "-DCXX=${CXX}" "-DWORK=${WORK}/check"
           -P "${CMAKE_CURRENT_LIST_DIR}/check_interface.cmake"
   RESULT_VARIABLE _rc OUTPUT_VARIABLE _out ERROR_VARIABLE _out)

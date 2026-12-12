@@ -25,7 +25,9 @@ namespace imce {
 /**
  * @brief The element types a Buffer can hold: trivially copyable,
  *   trivially default-constructible object types without `const` or
- *   `volatile`, which can be copied between spaces byte for byte.
+ *   `volatile`, which can be copied between spaces byte for byte, aligned
+ *   no more strictly than `__STDCPP_DEFAULT_NEW_ALIGNMENT__` (what both the
+ *   host and the device allocation guarantee).
  * @tparam T The candidate type.
  * @ingroup imce_foundation
  */
@@ -33,18 +35,22 @@ template <typename T>
 concept BufferElement =
     std::is_object_v<T> && std::same_as<T, std::remove_cv_t<T>> &&
     std::is_trivially_copyable_v<T> &&
-    std::is_trivially_default_constructible_v<T>;
+    std::is_trivially_default_constructible_v<T> &&
+    alignof(T) <= __STDCPP_DEFAULT_NEW_ALIGNMENT__;
 
-namespace detail {
+namespace internal_buffer {
 
 /**
- * @brief Allocates `bytes` zeroed bytes in `space`.
+ * @brief Allocates `bytes` bytes in `space`, every byte zero.
+ *
+ * Does not wait for device work: the zeroing is ordered before work
+ * launched or copies made after it.
  * @param[in] space Where to allocate.
  * @param[in] bytes How many bytes; 0 gives a null pointer.
- * @return The memory, aligned for any BufferElement; ErrorCode::kAllocation
- *   when it cannot be allocated, ErrorCode::kUnavailable for the device
- *   when DeviceAvailable() is false, ErrorCode::kProvider for another
- *   device error.
+ * @return The memory, aligned to `__STDCPP_DEFAULT_NEW_ALIGNMENT__` or
+ *   more; ErrorCode::kAllocation when it cannot be allocated,
+ *   ErrorCode::kUnavailable for the device when there is none,
+ *   ErrorCode::kProvider for another device error.
  * @ingroup imce_foundation
  */
 [[nodiscard]] Result<void*> AllocateBytes(MemorySpace space,
@@ -60,21 +66,23 @@ void FreeBytes(MemorySpace space, void* data) noexcept;
 
 /**
  * @brief Copies `bytes` bytes between any two spaces and waits until the
- *   copy has completed, after all work launched before it.
+ *   copy has completed, after all work launched before it (also when
+ *   `bytes` is 0 and a device space is involved).
  * @param[out] destination Where to copy to.
  * @param[in] destination_space The space of `destination`.
  * @param[in] source Where to copy from.
  * @param[in] source_space The space of `source`.
  * @param[in] bytes How many bytes.
  * @return OK; ErrorCode::kUnavailable when a device space is involved and
- *   DeviceAvailable() is false; ErrorCode::kProvider for a device error.
+ *   there is no device; ErrorCode::kProvider for a device error, also one
+ *   raised by earlier work.
  * @ingroup imce_foundation
  */
 [[nodiscard]] Status CopyBytes(void* destination, MemorySpace destination_space,
                                const void* source, MemorySpace source_space,
                                std::size_t bytes) noexcept;
 
-}  // namespace detail
+}  // namespace internal_buffer
 
 /**
  * @brief Borrowed access to `size` elements of type `T` in one memory
@@ -152,7 +160,8 @@ class View {
 
   /**
    * @brief The first element.
-   * @return A pointer into `space()`; null for an empty view.
+   * @return The pointer the view was made with, in `space()`; null for a
+   *   default-constructed view and for an empty subview.
    * @ingroup imce_foundation
    */
   [[nodiscard]] IMCE_HOST_DEVICE T* data() const noexcept { return data_; }
@@ -210,14 +219,17 @@ template <BufferElement T>
 class Buffer;
 
 /**
- * @brief Allocates a Buffer of `size` zeroed elements in `space`.
+ * @brief Allocates a Buffer of `size` elements in `space`, every byte of
+ *   them zero.
+ *
+ * Does not wait for device work launched before it.
  * @tparam T Element type, a BufferElement.
  * @param[in] space Where the elements live.
  * @param[in] size Number of elements.
  * @return The buffer; ErrorCode::kInvalidArgument when `size` is negative,
  *   ErrorCode::kOverflow when the byte count does not fit,
  *   ErrorCode::kAllocation when the memory cannot be allocated,
- *   ErrorCode::kUnavailable for the device when DeviceAvailable() is false,
+ *   ErrorCode::kUnavailable for the device when there is none,
  *   ErrorCode::kProvider (provider `cuda`) for another device error.
  * @note Does not throw.
  * @ingroup imce_foundation
@@ -227,8 +239,7 @@ template <BufferElement T>
                                              index_t size) noexcept;
 
 /**
- * @brief Owns `size` zero-initialised elements of type `T` in one memory
- *   space.
+ * @brief Owns `size` elements of type `T` in one memory space.
  *
  * Move-only. Created by CreateBuffer(), which reports failures; the elements
  * are reached through view(), and from host code through HostView(), which
@@ -275,7 +286,7 @@ class Buffer {
    */
   Buffer& operator=(Buffer&& other) noexcept {
     if (this != std::addressof(other)) {
-      detail::FreeBytes(space_, data_);
+      internal_buffer::FreeBytes(space_, data_);
       data_ = std::exchange(other.data_, nullptr);
       size_ = std::exchange(other.size_, 0);
       space_ = std::exchange(other.space_, MemorySpace::kHost);
@@ -287,7 +298,7 @@ class Buffer {
    *   (Fence()).
    * @ingroup imce_foundation
    */
-  ~Buffer() { detail::FreeBytes(space_, data_); }
+  ~Buffer() { internal_buffer::FreeBytes(space_, data_); }
 
   /**
    * @brief Where the elements live.
@@ -303,7 +314,8 @@ class Buffer {
   [[nodiscard]] index_t size() const noexcept { return size_; }
   /**
    * @brief A view of all elements, in the buffer's space.
-   * @return The view, valid while this buffer is alive and not moved from.
+   * @return The view, valid until this buffer is destroyed, moved from or
+   *   assigned to.
    * @ingroup imce_foundation
    */
   [[nodiscard]] View<T> view() const noexcept {
@@ -348,7 +360,7 @@ Result<Buffer<T>> CreateBuffer(MemorySpace space, index_t size) noexcept {
     return bytes.status();
   }
   Result<void*> memory =
-      detail::AllocateBytes(space, static_cast<std::size_t>(*bytes));
+      internal_buffer::AllocateBytes(space, static_cast<std::size_t>(*bytes));
   if (!memory.ok()) {
     return memory.status();
   }
@@ -360,7 +372,7 @@ Result<Buffer<T>> CreateBuffer(MemorySpace space, index_t size) noexcept {
  *   two spaces.
  *
  * Waits for work launched before it and completes before it returns
- * (ADR 0012 item 4).
+ * (ADR 0012 item 4), also when the buffers are empty.
  * @tparam T Element type.
  * @param[in] source The buffer to copy from.
  * @param[in,out] destination The buffer to copy into; its space and size
@@ -378,12 +390,9 @@ template <BufferElement T>
   if (source.size() != destination.size()) {
     return Status(ErrorCode::kShape, "a copy needs buffers of equal size");
   }
-  if (source.size() == 0) {
-    return Status::Ok();
-  }
-  return detail::CopyBytes(destination.view().data(), destination.space(),
-                           source.view().data(), source.space(),
-                           static_cast<std::size_t>(source.size()) * sizeof(T));
+  return internal_buffer::CopyBytes(
+      destination.view().data(), destination.space(), source.view().data(),
+      source.space(), static_cast<std::size_t>(source.size()) * sizeof(T));
 }
 
 }  // namespace imce

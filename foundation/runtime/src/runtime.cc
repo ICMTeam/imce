@@ -20,6 +20,7 @@
 #include <driver_types.h>
 
 #include <cstdint>
+#include <string_view>
 #endif
 
 namespace imce {
@@ -32,10 +33,14 @@ Status NoDevice() noexcept {
 }
 
 #ifdef IMCE_RUNTIME_CUDA
+// The status of a CUDA runtime call that returned `error`. A failed call
+// also leaves `error` as the runtime's last error; it is taken here, so
+// that a later launch does not report it again.
 Status CudaStatus(cudaError_t error) noexcept {
   if (error == cudaSuccess) {
     return Status::Ok();
   }
+  static_cast<void>(cudaGetLastError());
   const ErrorCode code = error == cudaErrorMemoryAllocation
                              ? ErrorCode::kAllocation
                              : ErrorCode::kProvider;
@@ -44,30 +49,48 @@ Status CudaStatus(cudaError_t error) noexcept {
 }
 #endif
 
-}  // namespace
-
-bool DeviceAvailable() noexcept {
+// OK when device work can be requested; ErrorCode::kUnavailable when there
+// is no device (no CUDA support, no driver or no device present); the CUDA
+// error otherwise, for example one left by failed device work.
+Status DeviceStatus() noexcept {
 #ifdef IMCE_RUNTIME_CUDA
   int count = 0;
-  return cudaGetDeviceCount(&count) == cudaSuccess && count > 0;
+  const cudaError_t error = cudaGetDeviceCount(&count);
+  if (error == cudaErrorNoDevice || error == cudaErrorInsufficientDriver) {
+    static_cast<void>(cudaGetLastError());
+    return NoDevice();
+  }
+  if (error != cudaSuccess) {
+    return CudaStatus(error);
+  }
+  return count > 0 ? Status::Ok() : NoDevice();
 #else
-  return false;
+  return NoDevice();
 #endif
 }
 
+}  // namespace
+
+bool DeviceAvailable() noexcept { return DeviceStatus().ok(); }
+
 Result<DeviceInfo> CurrentDevice() noexcept {
-  if (!DeviceAvailable()) {
-    return NoDevice();
-  }
-#ifdef IMCE_RUNTIME_CUDA
-  cudaDeviceProp properties{};
-  Status status = CudaStatus(cudaGetDeviceProperties(&properties, 0));
+  Status status = DeviceStatus();
   if (!status.ok()) {
     return status;
   }
-  const std::string_view name(
-      properties.name, strnlen(properties.name, sizeof(properties.name)));
-  return DeviceInfo(name, properties.major, properties.minor,
+#ifdef IMCE_RUNTIME_CUDA
+  cudaDeviceProp properties{};
+  status = CudaStatus(cudaGetDeviceProperties(&properties, 0));
+  if (!status.ok()) {
+    return status;
+  }
+  const void* end = std::memchr(properties.name, '\0', sizeof(properties.name));
+  const std::size_t length =
+      end == nullptr ? sizeof(properties.name)
+                     : static_cast<std::size_t>(static_cast<const char*>(end) -
+                                                properties.name);
+  return DeviceInfo(std::string_view(properties.name, length), properties.major,
+                    properties.minor,
                     static_cast<std::int64_t>(properties.totalGlobalMem));
 #else
   return NoDevice();
@@ -78,8 +101,9 @@ Status Fence(MemorySpace space) noexcept {
   if (space == MemorySpace::kHost) {
     return Status::Ok();
   }
-  if (!DeviceAvailable()) {
-    return NoDevice();
+  Status status = DeviceStatus();
+  if (!status.ok()) {
+    return status;
   }
 #ifdef IMCE_RUNTIME_CUDA
   return CudaStatus(cudaDeviceSynchronize());
@@ -88,7 +112,7 @@ Status Fence(MemorySpace space) noexcept {
 #endif
 }
 
-namespace detail {
+namespace internal_buffer {
 
 Result<void*> AllocateBytes(MemorySpace space, std::size_t bytes) noexcept {
   if (space == MemorySpace::kHost) {
@@ -102,22 +126,22 @@ Result<void*> AllocateBytes(MemorySpace space, std::size_t bytes) noexcept {
     std::memset(memory, 0, bytes);
     return memory;
   }
-  if (!DeviceAvailable()) {
-    return NoDevice();
+  Status status = DeviceStatus();
+  if (!status.ok()) {
+    return status;
   }
 #ifdef IMCE_RUNTIME_CUDA
   if (bytes == 0) {
     return static_cast<void*>(nullptr);
   }
   void* memory = nullptr;
-  Status status = CudaStatus(cudaMalloc(&memory, bytes));
+  status = CudaStatus(cudaMalloc(&memory, bytes));
   if (!status.ok()) {
     return status;
   }
+  // Enqueued on the default stream: ordered before later work and copies,
+  // without waiting for earlier work.
   status = CudaStatus(cudaMemset(memory, 0, bytes));
-  if (status.ok()) {
-    status = CudaStatus(cudaDeviceSynchronize());
-  }
   if (!status.ok()) {
     static_cast<void>(cudaFree(memory));
     return status;
@@ -151,25 +175,30 @@ Status CopyBytes(void* destination, MemorySpace destination_space,
     }
     return Status::Ok();
   }
-  if (!DeviceAvailable()) {
-    return NoDevice();
+  Status status = DeviceStatus();
+  if (!status.ok()) {
+    return status;
   }
 #ifdef IMCE_RUNTIME_CUDA
   // Waits for work launched before the copy, copies, then waits for the
   // copy: a device-to-device cudaMemcpy may return before it completes.
-  Status status = CudaStatus(cudaDeviceSynchronize());
-  if (status.ok()) {
+  status = CudaStatus(cudaDeviceSynchronize());
+  if (status.ok() && bytes != 0) {
     status =
         CudaStatus(cudaMemcpy(destination, source, bytes, cudaMemcpyDefault));
-  }
-  if (status.ok()) {
-    status = CudaStatus(cudaDeviceSynchronize());
+    if (status.ok()) {
+      status = CudaStatus(cudaDeviceSynchronize());
+    }
   }
   return status;
 #else
   return NoDevice();
 #endif
 }
+
+}  // namespace internal_buffer
+
+namespace internal_parallel {
 
 Status CheckSpaces(MemorySpace space,
                    std::initializer_list<ViewSpace> views) noexcept {
@@ -179,13 +208,10 @@ Status CheckSpaces(MemorySpace space,
                     "a view is not in the space where the work executes");
     }
   }
-  if (space == MemorySpace::kDevice && !DeviceAvailable()) {
-    return NoDevice();
-  }
-  return Status::Ok();
+  return space == MemorySpace::kDevice ? DeviceStatus() : Status::Ok();
 }
 
-Status LaunchStatus() noexcept {
+Status TakeLastError() noexcept {
 #ifdef IMCE_RUNTIME_CUDA
   return CudaStatus(cudaGetLastError());
 #else
@@ -193,5 +219,5 @@ Status LaunchStatus() noexcept {
 #endif
 }
 
-}  // namespace detail
+}  // namespace internal_parallel
 }  // namespace imce

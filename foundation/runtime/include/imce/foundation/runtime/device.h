@@ -22,9 +22,12 @@ namespace imce {
 /**
  * @brief Whether this build supports the device and one is present.
  *
- * False in a CPU-only build (IMCE_RUNTIME_CUDA off), and in a CUDA build
- * when no device can be used. The runtime uses device 0; more devices are
- * not supported.
+ * False in a CPU-only build (IMCE_RUNTIME_CUDA off), in a CUDA build
+ * without a usable device or driver (then the device calls report
+ * ErrorCode::kUnavailable), and when the CUDA runtime reports an error,
+ * for example one left by failed device work (then the device calls report
+ * that error as ErrorCode::kProvider). The runtime uses device 0; more
+ * devices are not supported.
  * @return `true` when device memory can be allocated and device work run.
  * @note Thread-safe; does not allocate.
  * @ingroup imce_foundation
@@ -97,7 +100,7 @@ class DeviceInfo {
 /**
  * @brief Describes the device the runtime uses.
  * @return The description, or ErrorCode::kUnavailable when
- *   DeviceAvailable() is false, or ErrorCode::kProvider (provider `cuda`,
+ *   there is no device, or ErrorCode::kProvider (provider `cuda`,
  *   native code the CUDA error) when the driver fails.
  * @note Thread-safe; does not throw.
  * @ingroup imce_foundation
@@ -112,8 +115,9 @@ class DeviceInfo {
  * at once. A device ParallelFor returns before its work completes; Fence
  * is where an error of that work is reported (ADR 0012 item 4).
  * @param[in] space The space to wait for.
- * @return OK; ErrorCode::kUnavailable for the device when DeviceAvailable()
- *   is false; ErrorCode::kProvider (provider `cuda`) for a device error.
+ * @return OK; ErrorCode::kUnavailable for the device when there is none;
+ *   ErrorCode::kProvider (provider `cuda`, native code the CUDA error) for
+ *   an error of the device work or of the CUDA runtime.
  * @note Thread-safe; does not throw.
  * @ingroup imce_foundation
  */

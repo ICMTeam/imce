@@ -16,6 +16,9 @@
 #                         in the CUDA build, each test again under the
 #                         GPU-variant name, labelled gpu (CODING_STANDARD
 #                         3.11)
+#   imce.foundation.runtime.consumer.cuda
+#                         in the CUDA build, a program linking only
+#                         IMCE::foundation launches device work
 #   imce.foundation.runtime.no_exceptions
 #                         the public headers compile with exceptions
 #                         disabled, under the layer's C++20 and warning
@@ -39,6 +42,10 @@ if(IMCE_RUNTIME_CUDA)
   find_package(CUDAToolkit REQUIRED)
   target_compile_definitions(imce_foundation PRIVATE IMCE_RUNTIME_CUDA=1)
   target_link_libraries(imce_foundation PUBLIC CUDA::cudart)
+  # parallel.h holds IMCE_HOST_DEVICE lambdas, which nvcc accepts only with
+  # --extended-lambda: a usage requirement of every CUDA consumer.
+  target_compile_options(imce_foundation INTERFACE
+    $<$<COMPILE_LANGUAGE:CUDA>:--extended-lambda>)
 endif()
 
 if(NOT BUILD_TESTING)
@@ -63,7 +70,7 @@ foreach(_target IN LISTS _targets)
       target_compile_definitions("${_target}" PRIVATE
         IMCE_RUNTIME_REQUIRE_DEVICE=1)
       target_compile_options("${_target}" PRIVATE
-        $<$<COMPILE_LANGUAGE:CUDA>:--extended-lambda -Werror=all-warnings
+        $<$<COMPILE_LANGUAGE:CUDA>:-Werror=all-warnings
         -Xcompiler=-Wall,-Wextra,-Werror>)
       add_test(NAME "imce.foundation.runtime.${_name}.cuda"
                COMMAND "${_target}")
@@ -72,6 +79,26 @@ foreach(_target IN LISTS _targets)
     endif()
   endif()
 endforeach()
+
+# In the CUDA build, a program compiled by nvcc that links only
+# IMCE::foundation, with no option of its own, launches device work through
+# parallel.h: the target carries what nvcc needs.
+if(IMCE_RUNTIME_CUDA)
+  add_executable(imce_foundation_runtime_cuda_consumer
+    "${CMAKE_CURRENT_SOURCE_DIR}/tests/cuda_consumer.cc")
+  set_source_files_properties(
+    "${CMAKE_CURRENT_SOURCE_DIR}/tests/cuda_consumer.cc"
+    PROPERTIES LANGUAGE CUDA)
+  set_target_properties(imce_foundation_runtime_cuda_consumer PROPERTIES
+    CUDA_STANDARD 20 CUDA_STANDARD_REQUIRED ON CUDA_EXTENSIONS OFF
+    CUDA_ARCHITECTURES "${CMAKE_CUDA_ARCHITECTURES}")
+  target_link_libraries(imce_foundation_runtime_cuda_consumer PRIVATE
+    IMCE::foundation)
+  add_test(NAME imce.foundation.runtime.consumer.cuda
+           COMMAND imce_foundation_runtime_cuda_consumer)
+  set_tests_properties(imce.foundation.runtime.consumer.cuda PROPERTIES
+    LABELS "foundation;gpu")
+endif()
 
 # Compiles a translation unit that includes the layer's umbrella header and
 # uses each public template with exceptions disabled; building it is the test.
@@ -99,6 +126,7 @@ set_tests_properties(imce.foundation.runtime.no_exceptions PROPERTIES
 # runtime.json against the headers (A3), and the mutants the check refuses.
 set(_interface_inputs
   "-DJSON=${PROJECT_SOURCE_DIR}/research/interfaces/runtime.json"
+  "-DEXECUTION=${PROJECT_SOURCE_DIR}/research/interfaces/execution.json"
   "-DINCLUDES=$<JOIN:$<TARGET_PROPERTY:imce_foundation,INTERFACE_INCLUDE_DIRECTORIES>,|>"
   "-DCXX=${CMAKE_CXX_COMPILER}")
 add_test(NAME imce.foundation.runtime.interface
@@ -112,7 +140,8 @@ foreach(_mutant IN ITEMS
         "extra_space|number of memory spaces"
         "missing_space|number of memory spaces"
         "repeated_space|repeats 'host'"
-        "unknown_primitive|Launch")
+        "unknown_primitive|Launch"
+        "missing_annotation|annotations of runtime.json () differ from execution.json")
   string(REPLACE "|" ";" _parts "${_mutant}")
   list(GET _parts 0 _name)
   list(GET _parts 1 _expect)

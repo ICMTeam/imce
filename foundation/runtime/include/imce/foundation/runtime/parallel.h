@@ -15,7 +15,9 @@
 #ifndef IMCE_FOUNDATION_RUNTIME_PARALLEL_H_
 #define IMCE_FOUNDATION_RUNTIME_PARALLEL_H_
 
+#include <functional>
 #include <initializer_list>
+#include <utility>
 
 #include "imce/foundation/core/result.h"
 #include "imce/foundation/core/status.h"
@@ -25,26 +27,88 @@
 #include "imce/foundation/runtime/memory_space.h"
 
 namespace imce {
-namespace detail {
+
+/**
+ * @brief The outcome of a call that may return before its work completes
+ *   (ParallelFor, LinearCombination).
+ *
+ * ok() means the work was accepted: done, for the host; enqueued, for the
+ * device. It does not mean that device work has completed or succeeded:
+ * Fence() waits for it and reports its errors (CODING_STANDARD 3.9).
+ * @ingroup imce_foundation
+ */
+class [[nodiscard]] Launched {
+ public:
+  /**
+   * @brief Wraps the status of the launch.
+   * @param[in] status OK when the work was accepted, else why not.
+   * @ingroup imce_foundation
+   */
+  explicit Launched(Status status) noexcept : status_(std::move(status)) {}
+  /**
+   * @brief Whether the work was accepted (not whether it has completed).
+   * @return `status().ok()`.
+   * @ingroup imce_foundation
+   */
+  [[nodiscard]] bool ok() const noexcept { return status_.ok(); }
+  /**
+   * @brief Why the work was not accepted.
+   * @return `status().code()`.
+   * @ingroup imce_foundation
+   */
+  [[nodiscard]] ErrorCode code() const noexcept { return status_.code(); }
+  /**
+   * @brief The status of the launch.
+   * @return The status, valid while this object is alive.
+   * @ingroup imce_foundation
+   */
+  [[nodiscard]] const Status& status() const noexcept { return status_; }
+
+ private:
+  Status status_;
+};
+
+namespace internal_parallel {
 
 /**
  * @brief Checks that work may execute in `space` on the listed views.
  * @param[in] space The execution space.
  * @param[in] views The spaces of the views the work reads or writes.
  * @return OK; ErrorCode::kMemoryAccess when a view is not in `space`;
- *   ErrorCode::kUnavailable for the device when DeviceAvailable() is false.
+ *   ErrorCode::kUnavailable for the device when there is none;
+ *   ErrorCode::kProvider for an error the CUDA runtime reports.
  * @ingroup imce_foundation
  */
 [[nodiscard]] Status CheckSpaces(
     MemorySpace space, std::initializer_list<ViewSpace> views) noexcept;
 
 /**
- * @brief The status of the last device launch: OK, or
- *   ErrorCode::kProvider (provider `cuda`) for a launch error.
- * @return The status; OK in a build without the device.
+ * @brief Takes the last error of the CUDA runtime, so that it is reported
+ *   once: called before a launch for an error left by earlier calls, and
+ *   after it for an error of the launch.
+ * @return OK, or ErrorCode::kProvider (provider `cuda`); OK in a build
+ *   without the device.
  * @ingroup imce_foundation
  */
-[[nodiscard]] Status LaunchStatus() noexcept;
+[[nodiscard]] Status TakeLastError() noexcept;
+
+/**
+ * @brief Whether two views of equal size share memory without being the
+ *   same elements.
+ * @param[in] a A view.
+ * @param[in] b A view of the size of `a`.
+ * @return `true` when the ranges overlap and start at different elements.
+ * @ingroup imce_foundation
+ */
+[[nodiscard]] inline bool OverlapsShifted(const View<double>& a,
+                                          const View<double>& b) noexcept {
+  if (a.size() == 0 || a.data() == b.data()) {
+    return false;
+  }
+  const std::less<> before;
+  return before(a.data(), b.data() + b.size()) &&
+         before(b.data(), a.data() + a.size());
+}
 
 #ifdef __CUDACC__
 template <class F>
@@ -71,7 +135,7 @@ IMCE_HOST_DEVICE inline void AtomicAdd(double* target, double value) noexcept {
 #endif
 }
 
-}  // namespace detail
+}  // namespace internal_parallel
 
 #ifdef __CUDACC__
 inline namespace device_compiled {
@@ -92,55 +156,62 @@ inline namespace host_compiled {
  * complete before ParallelFor returns. On the device they run concurrently
  * in an unspecified order and ParallelFor returns before they complete:
  * Fence() waits for them and reports their errors. `f` must not throw (the
- * process terminates if it does). In a translation unit compiled by the
- * device compiler, `f` must be annotated IMCE_HOST_DEVICE, whatever
- * `space` is, and capture only values and views.
+ * process terminates if it does). The memory behind the listed views must
+ * stay allocated until the work has completed. In a translation unit
+ * compiled by the device compiler, `f` must be annotated IMCE_HOST_DEVICE,
+ * whatever `space` is, and capture only values and views.
  * @tparam F A callable taking an index_t.
  * @param[in] space Where to execute.
  * @param[in] n Number of indices.
  * @param[in] views The views `f` uses.
  * @param[in] f The loop body.
- * @return OK when the work was launched (device) or done (host);
- *   ErrorCode::kInvalidArgument when `n` is negative;
- *   ErrorCode::kMemoryAccess when a listed view is not in `space`;
- *   ErrorCode::kUnavailable for the device when DeviceAvailable() is false
- *   or this translation unit was not compiled by the device compiler;
- *   ErrorCode::kProvider (provider `cuda`) when the launch fails.
+ * @return Accepted (Launched::ok()) when the work was done (host) or
+ *   enqueued (device), which is not completion; otherwise
+ *   ErrorCode::kInvalidArgument when `n` is negative,
+ *   ErrorCode::kMemoryAccess when a listed view is not in `space`,
+ *   ErrorCode::kUnavailable for the device when there is none or this
+ *   translation unit was not compiled by the device compiler, and
+ *   ErrorCode::kProvider (provider `cuda`; ErrorCode::kAllocation for a
+ *   CUDA allocation error) when an error of earlier device calls is
+ *   pending (nothing is launched) or the launch fails.
  * @ingroup imce_foundation
  */
 template <class F>
-[[nodiscard]] Status ParallelFor(MemorySpace space, index_t n,
-                                 std::initializer_list<ViewSpace> views,
-                                 F f) noexcept {
+Launched ParallelFor(MemorySpace space, index_t n,
+                     std::initializer_list<ViewSpace> views, F f) noexcept {
   if (n < 0) {
-    return Status(ErrorCode::kInvalidArgument,
-                  "a loop length must not be negative");
+    return Launched(Status(ErrorCode::kInvalidArgument,
+                           "a loop length must not be negative"));
   }
-  Status checked = detail::CheckSpaces(space, views);
+  Status checked = internal_parallel::CheckSpaces(space, views);
   if (!checked.ok()) {
-    return checked;
+    return Launched(std::move(checked));
   }
   if (space == MemorySpace::kHost) {
     for (index_t i = 0; i < n; ++i) {
       f(i);
     }
-    return Status::Ok();
+    return Launched(Status::Ok());
   }
 #ifdef __CUDACC__
   if (n == 0) {
-    return Status::Ok();
+    return Launched(Status::Ok());
+  }
+  Status pending = internal_parallel::TakeLastError();
+  if (!pending.ok()) {
+    return Launched(std::move(pending));
   }
   constexpr index_t kBlock = 256;
   constexpr index_t kMaximumBlocks = index_t{1} << 20;
   const index_t needed = (n + kBlock - 1) / kBlock;
   const auto blocks =
       static_cast<unsigned>(needed < kMaximumBlocks ? needed : kMaximumBlocks);
-  detail::ForKernel<<<blocks, static_cast<unsigned>(kBlock)>>>(n, f);
-  return detail::LaunchStatus();
+  internal_parallel::ForKernel<<<blocks, static_cast<unsigned>(kBlock)>>>(n, f);
+  return Launched(internal_parallel::TakeLastError());
 #else
-  return Status(ErrorCode::kUnavailable,
-                "device work needs a translation unit compiled by the device "
-                "compiler");
+  return Launched(Status(ErrorCode::kUnavailable,
+                         "device work needs a translation unit compiled by "
+                         "the device compiler"));
 #endif
 }
 
@@ -150,14 +221,16 @@ template <class F>
  * The order of the additions is unspecified (on the host it is ascending
  * `i`); a sum that rounds may differ between spaces and between device
  * runs. Completes before it returns: the device is synchronised when the
- * sum is copied back. The requirements on `views` and `f` are those of
- * ParallelFor.
+ * sum is copied back, so an error of the work is reported here. The
+ * requirements on `views` and `f` are those of ParallelFor.
  * @tparam F A callable taking an index_t and returning a double.
  * @param[in] space Where to evaluate.
  * @param[in] n Number of terms.
  * @param[in] views The views `f` uses.
  * @param[in] f The term.
- * @return The sum (0 for `n == 0`), or the failures of ParallelFor, of
+ * @return The sum (0 for `n == 0`), or the failures of ParallelFor (for
+ *   the device in a translation unit not compiled by the device compiler,
+ *   ErrorCode::kUnavailable before anything is allocated), of
  *   CreateBuffer() and of Copy().
  * @ingroup imce_foundation
  */
@@ -169,7 +242,7 @@ template <class F>
     return Status(ErrorCode::kInvalidArgument,
                   "a sum length must not be negative");
   }
-  Status checked = detail::CheckSpaces(space, views);
+  Status checked = internal_parallel::CheckSpaces(space, views);
   if (!checked.ok()) {
     return checked;
   }
@@ -180,17 +253,18 @@ template <class F>
     }
     return sum;
   }
+#ifdef __CUDACC__
   Result<Buffer<double>> partial = CreateBuffer<double>(space, 1);
   if (!partial.ok()) {
     return partial.status();
   }
   const View<double> total = partial->view();
-  Status launched =
+  const Launched launched =
       ParallelFor(space, n, {total}, [=] IMCE_HOST_DEVICE(index_t i) {
-        detail::AtomicAdd(total.data(), f(i));
+        internal_parallel::AtomicAdd(total.data(), f(i));
       });
   if (!launched.ok()) {
-    return launched;
+    return launched.status();
   }
   Result<Buffer<double>> host = CreateBuffer<double>(MemorySpace::kHost, 1);
   if (!host.ok()) {
@@ -201,28 +275,41 @@ template <class F>
     return copied;
   }
   return host->view()[0];
+#else
+  return Status(ErrorCode::kUnavailable,
+                "device work needs a translation unit compiled by the device "
+                "compiler");
+#endif
 }
 
 /**
  * @brief The fixed primitive `out[i] = a * x[i] + b * y[i]`, executed in
  *   the space of `out`.
  *
- * Like ParallelFor, a device call returns before the work completes.
+ * Like ParallelFor, a device call returns before the work completes, and
+ * the memory behind the views must stay allocated until it has. `out` may
+ * be exactly `x` or `y` (the same elements) or share no memory with them;
+ * a partial overlap is refused.
  * @param[in] a Coefficient of `x`.
  * @param[in] x First operand.
  * @param[in] b Coefficient of `y`.
  * @param[in] y Second operand.
- * @param[out] out The result; may be `x` or `y`.
- * @return OK; ErrorCode::kShape when the sizes differ; otherwise the
- *   failures of ParallelFor.
+ * @param[out] out The result.
+ * @return As ParallelFor; ErrorCode::kShape when the sizes differ;
+ *   ErrorCode::kInvalidArgument when `out` partially overlaps `x` or `y`.
  * @ingroup imce_foundation
  */
-[[nodiscard]] inline Status LinearCombination(double a, View<double> x,
-                                              double b, View<double> y,
-                                              View<double> out) noexcept {
+inline Launched LinearCombination(double a, View<double> x, double b,
+                                  View<double> y, View<double> out) noexcept {
   if (x.size() != out.size() || y.size() != out.size()) {
-    return Status(ErrorCode::kShape,
-                  "a linear combination needs views of equal size");
+    return Launched(Status(ErrorCode::kShape,
+                           "a linear combination needs views of equal size"));
+  }
+  if (internal_parallel::OverlapsShifted(out, x) ||
+      internal_parallel::OverlapsShifted(out, y)) {
+    return Launched(Status(ErrorCode::kInvalidArgument,
+                           "the output of a linear combination partially "
+                           "overlaps an operand"));
   }
   return ParallelFor(
       out.space(), out.size(), {x, y, out},

@@ -6,18 +6,22 @@
 #     whose MemorySpaceName() is "<name>", and the JSON lists exactly
 #     kMemorySpaceCount spaces, all different;
 #   - each primitive is declared in namespace imce (a using-declaration);
-#   - each annotation is a defined macro.
+#   - each annotation is a defined macro;
+# and then that the three lists hold the same names as those of
+# research/interfaces/execution.json (ADR 0012), in any order.
 #
-#   cmake -DJSON=<runtime.json> -DINCLUDES=<dir|dir> -DCXX=<compiler>
+#   cmake -DJSON=<runtime.json> -DEXECUTION=<execution.json>
+#         -DINCLUDES=<dir|dir> -DCXX=<compiler>
 #         -DWORK=<scratch directory> -P check_interface.cmake
 cmake_minimum_required(VERSION 3.25)
-foreach(_var IN ITEMS JSON INCLUDES CXX WORK)
+foreach(_var IN ITEMS JSON EXECUTION INCLUDES CXX WORK)
   if(NOT ${_var})
     message(FATAL_ERROR "check_interface: set ${_var}")
   endif()
 endforeach()
 file(READ "${JSON}" _json)
 
+# Reads the array `key` of the JSON text in variable `_json` into `out`.
 function(_read_names key out)
   string(JSON _type ERROR_VARIABLE _error TYPE "${_json}" "${key}")
   if(_error OR NOT _type STREQUAL "ARRAY")
@@ -82,5 +86,23 @@ if(NOT _rc EQUAL 0)
   message(FATAL_ERROR "check_interface: the headers do not match "
                       "runtime.json:\n${_out}")
 endif()
+file(READ "${EXECUTION}" _json)
+foreach(_key IN ITEMS memory_spaces primitives annotations)
+  _read_names(${_key} _expected)
+  if(_key STREQUAL "memory_spaces")
+    set(_actual "${_spaces}")
+  elseif(_key STREQUAL "primitives")
+    set(_actual "${_primitives}")
+  else()
+    set(_actual "${_annotations}")
+  endif()
+  list(SORT _expected)
+  list(SORT _actual)
+  if(NOT _expected STREQUAL _actual)
+    message(FATAL_ERROR "check_interface: ${_key} of runtime.json "
+                        "(${_actual}) differ from execution.json "
+                        "(${_expected})")
+  endif()
+endforeach()
 message("check_interface: ${_space_count} memory spaces (${_spaces}), "
         "primitives ${_primitives}, annotations ${_annotations}")

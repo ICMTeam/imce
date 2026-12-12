@@ -21,19 +21,20 @@ namespace {
     return copied;
   }
   const View<double> view = buffer->view();
-  Status status = ParallelFor(MemorySpace::kHost, 2, {view},
-                              [=](index_t i) { view[i] = 1.0; });
-  if (!status.ok()) {
-    return status;
+  const Launched launched = ParallelFor(MemorySpace::kHost, 2, {view},
+                                        [=](index_t i) { view[i] = 1.0; });
+  if (!launched.ok()) {
+    return launched.status();
   }
   Result<double> sum = ParallelReduce(MemorySpace::kHost, 2, {view},
                                       [=](index_t i) { return view[i]; });
   if (!sum.ok()) {
     return sum.status();
   }
-  status = LinearCombination(1.0, view, 1.0, view, view.Sub(0, 2));
-  if (!status.ok()) {
-    return status;
+  const Launched combined =
+      LinearCombination(1.0, view, 1.0, view, view.Sub(0, 2));
+  if (!combined.ok()) {
+    return combined.status();
   }
   return Fence(MemorySpace::kHost);
 }

@@ -1,15 +1,17 @@
 // SPDX-License-Identifier: Apache-2.0
 // Tests of ParallelFor, ParallelReduce, LinearCombination and Fence
 // (CTX-F-RUNTIME A1): the same tests run on the host and on the device. In a
-// CPU-only build the device cases check that device work is refused as
-// unavailable; in a CUDA build (nvcc) they require the device. Expected
-// values are exact: the two oracles of ADR 0012 item 7 and integer sums,
-// all exactly representable in binary.
+// CPU-only build the device cases other than
+// DeviceWorkIsRefusedWithoutTheDevice return at once, and that test checks that
+// device work is refused as unavailable; in a CUDA build (nvcc) they require
+// the device. Expected values are exact: the two oracles of ADR 0012 item 7 and
+// integer sums, all exactly representable in binary.
 #include "imce/foundation/runtime/parallel.h"
 
 #include <gtest/gtest.h>
 
 #include <cstddef>
+#include <cstdlib>
 #include <initializer_list>
 #include <utility>
 #include <vector>
@@ -30,7 +32,9 @@ using imce::ErrorCode;
 using imce::index_t;
 using imce::MemorySpace;
 using imce::Result;
+using imce::Status;
 using imce::View;
+using imce::internal_runtime_test::kDeviceBuild;
 using imce::internal_runtime_test::Runs;
 using imce::internal_runtime_test::SpaceSuffix;
 
@@ -64,6 +68,15 @@ std::vector<double> Read(const Buffer<double>& buffer) {
   return values;
 }
 
+// Adds 1 to `*count`, atomically on the device.
+IMCE_HOST_DEVICE void CountVisit(double* count) {
+#ifdef __CUDA_ARCH__
+  atomicAdd(count, 1.0);
+#else
+  *count += 1.0;
+#endif
+}
+
 class InSpace : public testing::TestWithParam<MemorySpace> {};
 
 // In a build without the device, each primitive refuses device work.
@@ -95,13 +108,22 @@ TEST_P(InSpace, ParallelForVisitsEveryIndexOnce) {
   }
   constexpr index_t kN = 1000;
   Buffer<double> out = Filled(space, std::vector<double>(kN, 0.0));
+  Buffer<double> visits = Filled(space, std::vector<double>(kN, 0.0));
   const View<double> view = out.view();
-  ASSERT_TRUE(
-      imce::ParallelFor(space, kN, {view}, [=] IMCE_HOST_DEVICE(index_t i) {
-        view[i] += (3.0 * static_cast<double>(i)) + 1.0;
-      }).ok());
+  const View<double> count = visits.view();
+  // Each visit is counted atomically, so a repeated visit shows as a count
+  // above 1 even when its update of `view` races with another.
+  ASSERT_TRUE(imce::ParallelFor(space, kN, {view, count},
+                                [=] IMCE_HOST_DEVICE(index_t i) {
+                                  CountVisit(count.data() + i);
+                                  view[i] +=
+                                      (3.0 * static_cast<double>(i)) + 1.0;
+                                })
+                  .ok());
   const std::vector<double> values = Read(out);
+  const std::vector<double> counts = Read(visits);
   for (index_t i = 0; i < kN; ++i) {
+    ASSERT_EQ(counts[static_cast<std::size_t>(i)], 1.0) << i;
     ASSERT_EQ(values[static_cast<std::size_t>(i)],
               (3.0 * static_cast<double>(i)) + 1.0)
         << i;
@@ -218,6 +240,87 @@ TEST_P(InSpace, InvalidLengthsAreRefused) {
   const View<double> two(values, 2, MemorySpace::kHost);
   EXPECT_EQ(imce::LinearCombination(1.0, three, 1.0, two, three).code(),
             ErrorCode::kShape);
+}
+
+// The output of LinearCombination may be an operand itself, but not a
+// shifted part of one: that is refused before anything runs.
+TEST_P(InSpace, PartialOverlapOfOutputAndOperandIsRefused) {
+  const MemorySpace space = GetParam();
+  double values[4] = {};
+  const View<double> all(values, 4, space);
+  EXPECT_EQ(imce::LinearCombination(1.0, all.Sub(0, 3), 1.0, all.Sub(0, 3),
+                                    all.Sub(1, 3))
+                .code(),
+            ErrorCode::kInvalidArgument);
+  EXPECT_EQ(imce::LinearCombination(1.0, all.Sub(0, 2), 1.0, all.Sub(2, 2),
+                                    all.Sub(1, 2))
+                .code(),
+            ErrorCode::kInvalidArgument);
+  if (!Runs(space)) {
+    return;  // DeviceWorkIsRefusedWithoutTheDevice
+  }
+  Buffer<double> x = Filled(space, {1, 2, 3});
+  const Buffer<double> y = Filled(space, {10, 20, 30});
+  ASSERT_TRUE(
+      imce::LinearCombination(2.0, x.view(), 1.0, y.view(), x.view()).ok());
+  EXPECT_EQ(Read(x), (std::vector<double>{12, 24, 36}));
+}
+
+// Fails a device allocation, then launches work and returns what it
+// wrote. (A free function: nvcc refuses a device lambda in the private
+// TestBody of a TEST.)
+std::vector<double> FailAnAllocationThenLaunch() {
+  // 2^40 doubles (8 TiB) is more than the device has.
+  EXPECT_EQ(imce::CreateBuffer<double>(MemorySpace::kDevice, index_t{1} << 40)
+                .status()
+                .code(),
+            ErrorCode::kAllocation);
+  Buffer<double> out = Filled(MemorySpace::kDevice, {0, 0});
+  const View<double> view = out.view();
+  EXPECT_TRUE(imce::ParallelFor(MemorySpace::kDevice, 2, {view},
+                                [=] IMCE_HOST_DEVICE(index_t i) {
+                                  view[i] = static_cast<double>(i) + 1.0;
+                                })
+                  .ok());
+  return Read(out);
+}
+
+// In a CUDA build, a device allocation that fails is reported once, by
+// CreateBuffer, and not again by the next launch.
+TEST(Device, AFailedAllocationIsNotReportedAgain) {
+  if (!kDeviceBuild) {
+    return;  // the CPU-only build has no device allocation
+  }
+  EXPECT_EQ(FailAnAllocationThenLaunch(), (std::vector<double>{1, 2}));
+}
+
+// Launches device work that writes through a null pointer (a CUDA
+// illegal-address error) and returns 0 when ParallelFor accepted
+// it and Fence reported the CUDA error, else 1. Nothing between the launch
+// and Fence waits for the device.
+int FaultThenFence() {
+  const imce::Launched launched = imce::ParallelFor(
+      MemorySpace::kDevice, 1, {}, [] IMCE_HOST_DEVICE(index_t) {
+#ifdef __CUDA_ARCH__
+        *static_cast<volatile int*>(nullptr) = 1;
+#endif
+      });
+  const Status fenced = imce::Fence(MemorySpace::kDevice);
+  return launched.ok() && fenced.code() == ErrorCode::kProvider &&
+                 fenced.provider() == "cuda"
+             ? 0
+             : 1;
+}
+
+// In a CUDA build, an error of device work is reported by Fence. The error
+// leaves the device unusable for the process, so it runs in a child
+// process started afresh (the threadsafe death-test style).
+TEST(FenceDeathTest, AnErrorOfTheWorkIsReportedByFence) {
+  if (!kDeviceBuild) {
+    return;  // the CPU-only build has no device work
+  }
+  GTEST_FLAG_SET(death_test_style, "threadsafe");
+  EXPECT_EXIT(std::_Exit(FaultThenFence()), testing::ExitedWithCode(0), "");
 }
 
 INSTANTIATE_TEST_SUITE_P(Spaces, InSpace,
