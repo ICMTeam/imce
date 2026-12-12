@@ -8,13 +8,12 @@ statement: 'Section 4 of docs/port-map.md has exactly one row for each of the 27
   its heading names the asc-cpp and MdeCpp commits of docs/references.lock, every
   path it lists exists at that commit, and no entry ports from MdeCpp. The check
   that shows this reads the committed tree and refuses each of its mutants of the
-  port map (rows missing, duplicated, moved out of the section, outside the rendered
-  table or naming unknown modules among them). It checks form and provenance, not whether each decision is the best
+  port map (rows missing, duplicated, moved out of the section, outside the table a Markdown
+  renderer sees or naming unknown modules among them). It checks form and provenance, not whether each decision is the best
   one.'
 status: proposed
 inputs:
 - docs/port-map.md
 - docs/architecture/modules.csv
 - docs/references.lock
-evidence:
-- EVD-PORTMAP-CHECK-3
+evidence: []

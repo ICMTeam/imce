@@ -15,5 +15,4 @@ inputs:
 - NOTICE
 - docs/port-map.md
 - docs/references.lock
-evidence:
-- EVD-PORTMAP-CHECK-3
+evidence: []

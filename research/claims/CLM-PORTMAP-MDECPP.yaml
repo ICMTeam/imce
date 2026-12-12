@@ -3,22 +3,23 @@ id: CLM-PORTMAP-MDECPP
 context: CTX-PORTMAP
 acceptance: A2
 statement: 'The status sentence and evidence items 1-5 of section 3 of docs/port-map.md
-  are, byte for byte, the text the check renders after verifying each fact it states
-  against the pinned MdeCpp Git objects and ADR 0001: LICENSE is GPL-3.0 with the
-  stated SHA-256; 182 and 13 files carry the stated MdeCpp team and Xiamen University
-  copyright lines, each followed by the stated reservation line; no file carries
-  an SPDX identifier; the README team section names Yi CAI and Liang PAN; ADR 0001
-  states that all MdeCpp authors have agreed to Apache-2.0; the named files carry
-  the stated MFEM, LLNS/BSD-3 and PCG32/Apache-2.0 attributions; and the Sobol data
-  files state no origin. The sentence that IMCE holds no written grant is reviewed,
-  not checked. In the IMCE commit the check read, no file outside research/ contains
-  a line equal, after collapsing white space, to a non-comment line of 40 or more
-  characters of MdeCpp''s code and build files, and no file outside research/ and
-  Markdown contains an MDECPP_ or mdecpp:: identifier; the scan can miss shorter or
-  adapted copies.'
+  are, byte for byte, the source text the check renders after verifying each fact
+  it states against the pinned MdeCpp Git objects and ADR 0001: LICENSE is GPL-3.0
+  with the stated SHA-256; 182 and 13 files carry the stated MdeCpp team and Xiamen
+  University copyright lines, each followed by the stated reservation line; no file
+  carries an SPDX identifier; the README team section names Yi CAI and Liang PAN;
+  item 1 of the Decision section of ADR 0001 states that all MdeCpp authors have
+  agreed to Apache-2.0; the named files carry the stated MFEM, Lawrence Livermore
+  National Security and BSD-3, and PCG32 and Apache-2.0 attributions; sobol.txt holds
+  only direction-number assignments and sobol.bin exactly those values. The sentence
+  that IMCE holds no written grant is reviewed, not checked. In the IMCE commit the
+  check read, no file outside research/ contains a line equal, after collapsing white
+  space, to a non-comment line of 40 or more characters of MdeCpp''s code and build
+  files, and no file outside research/ and Markdown contains an MDECPP_ or mdecpp::
+  identifier; the scan can miss shorter or adapted copies.'
 status: proposed
 inputs:
 - docs/port-map.md
 - docs/references.lock
-evidence:
-- EVD-PORTMAP-CHECK-3
+- docs/decisions/0001-founding-decisions.md
+evidence: []

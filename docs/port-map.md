@@ -69,11 +69,12 @@ copy from.** It is read only, under `rewrite`.
    item 2, and the pinned commit was not relicensed.
 5. Parts of MdeCpp come from third parties under their own terms:
    `CMakeLists.txt` and `config/cmake/modules/MdeCppCmakeUtilities.cmake`
-   say they were modified from MFEM; `config/test.mk` carries MFEM's
-   Lawrence Livermore National Security copyright and BSD-3 notice;
+   say they were modified from MFEM; `config/test.mk` carries a Lawrence
+   Livermore National Security copyright and a BSD-3 notice;
    `random/generator.h` contains a PCG32 implementation credited to
-   Melissa O'Neill under Apache-2.0; `random/data/sobol.txt` and
-   `random/data/sobol.bin` state no origin.
+   Melissa O'Neill under Apache-2.0; `random/data/sobol.txt` holds only
+   direction-number assignments and `random/data/sobol.bin` exactly those
+   values, and neither states their origin.
 
 ### Options
 
