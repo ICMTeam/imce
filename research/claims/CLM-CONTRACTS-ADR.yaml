@@ -27,4 +27,5 @@ inputs:
 - docs/decisions/0005-contracts.md
 - contracts
 - research/interfaces/contracts.json
-evidence: []
+evidence:
+- EVD-CONTRACTS-TEST-8
