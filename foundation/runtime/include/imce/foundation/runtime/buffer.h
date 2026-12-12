@@ -44,9 +44,10 @@ namespace internal_buffer {
 /**
  * @brief Allocates `bytes` bytes in `space`, every byte zero.
  *
- * Completes before it returns, the zeroing included, without waiting for
- * device work launched before it (the device memory is allocated and
- * zeroed on a stream of its own).
+ * Completes before it returns, the zeroing included. Device memory is
+ * allocated and zeroed on a stream of its own, and only that stream is
+ * waited for: no dependency on device work launched before is added,
+ * although the zeroing may be delayed while the device is busy with it.
  * @param[in] space Where to allocate.
  * @param[in] bytes How many bytes; 0 gives a null pointer.
  * @return The memory, aligned to `__STDCPP_DEFAULT_NEW_ALIGNMENT__` or
@@ -228,8 +229,10 @@ class Buffer;
  * @brief Allocates a Buffer of `size` elements in `space`, every byte of
  *   them zero.
  *
- * Completes before it returns, the zeroing included, without waiting for
- * device work launched before it.
+ * Completes before it returns, the zeroing included; it waits for its own
+ * allocation and zeroing only, without a dependency on device work
+ * launched before it (which may still delay the zeroing while it keeps
+ * the device busy).
  * @tparam T Element type, a BufferElement.
  * @param[in] space Where the elements live.
  * @param[in] size Number of elements.

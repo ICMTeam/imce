@@ -96,11 +96,14 @@ namespace internal_parallel {
     MemorySpace space, std::initializer_list<ViewSpace> views) noexcept;
 
 /**
- * @brief Takes the last error of the CUDA runtime, so that it is reported
- *   once: called before a launch for an error left by earlier calls, and
- *   after it for an error of the launch.
- * @return OK, or ErrorCode::kProvider (provider `cuda`); OK in a build
- *   without the device.
+ * @brief Takes the last error of the CUDA runtime: called before a launch
+ *   for an error left by earlier calls, and after it for an error of the
+ *   launch. Taking it clears a recoverable error, so that it is reported
+ *   once; an error that leaves the CUDA context unusable stays and is
+ *   reported again (see Fence()).
+ * @return OK; ErrorCode::kAllocation for a CUDA allocation error;
+ *   otherwise ErrorCode::kProvider (provider `cuda`); OK in a build without
+ *   the device.
  * @ingroup imce_foundation
  */
 [[nodiscard]] Status TakeLastError() noexcept;
@@ -173,7 +176,9 @@ inline namespace host_compiled {
  * Every View that `f` reads or writes must be listed in `views` and be in
  * `space`. On the host the calls run in order on the calling thread and
  * complete before ParallelFor returns. On the device they run concurrently
- * in an unspecified order and ParallelFor returns before they complete:
+ * in an unspecified order, and ParallelFor may return before they complete
+ * (a short loop may have completed already; for `n == 0` nothing is
+ * enqueued):
  * Fence() waits for them and reports their errors. `f` must not throw (the
  * process terminates if it does). The memory behind the listed views must
  * stay allocated until the work has completed. In a translation unit
@@ -311,7 +316,7 @@ template <class F>
  * @brief The fixed primitive `out[i] = a * x[i] + b * y[i]`, executed in
  *   the space of `out`.
  *
- * Like ParallelFor, a device call returns before the work completes, and
+ * Like ParallelFor, a device call may return before the work completes, and
  * the memory behind the views must stay allocated until it has. `out` may
  * be exactly `x` or `y` (the same elements) or share no memory with them;
  * a partial overlap is refused.
