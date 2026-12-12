@@ -1040,3 +1040,7 @@
 {"commit": "c25ebe62080f7bbe357acfa1aa5d4ddd02d1e6d2", "context": null, "event": "evidence:pass", "note": "EVD-FCORE-RELEASE-GCC-5 test by claude", "time": "2026-12-12T10:44:25+00:00"}
 {"commit": "c25ebe62080f7bbe357acfa1aa5d4ddd02d1e6d2", "context": null, "event": "evidence:pass", "note": "EVD-FCORE-RELEASE-CLANG-5 test by claude", "time": "2026-12-12T10:50:29+00:00"}
 {"commit": "cbc728f302189e23f5d1b24acd099f2b9ba8747e", "context": null, "event": "evidence:fail", "note": "EVD-FCORE-REVIEW-6 review by codex", "time": "2026-12-12T10:56:36+00:00"}
+{"commit": "2f0c0687fff0ea47a33f002efac615eb0f1e0b4a", "context": null, "event": "evidence:pass", "note": "EVD-FCORE-DEBUG-GCC-6 test by claude", "time": "2026-12-12T11:03:36+00:00"}
+{"commit": "2f0c0687fff0ea47a33f002efac615eb0f1e0b4a", "context": null, "event": "evidence:pass", "note": "EVD-FCORE-DEBUG-CLANG-6 test by claude", "time": "2026-12-12T11:09:32+00:00"}
+{"commit": "2f0c0687fff0ea47a33f002efac615eb0f1e0b4a", "context": null, "event": "evidence:pass", "note": "EVD-FCORE-RELEASE-GCC-6 test by claude", "time": "2026-12-12T11:16:30+00:00"}
+{"commit": "2f0c0687fff0ea47a33f002efac615eb0f1e0b4a", "context": null, "event": "evidence:pass", "note": "EVD-FCORE-RELEASE-CLANG-6 test by claude", "time": "2026-12-12T11:22:44+00:00"}
