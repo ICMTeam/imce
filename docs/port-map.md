@@ -35,7 +35,7 @@ dropped as a whole; `drop` applies to reference code.
 | MdeCpp | `f6294e9079262682ce63ae7ff2d8a643e658bf5d` | GPL-3.0 | `230184f60bae2feaf244f10a8bac053c8ff33a183bcc365b4d8b876d2b7f4809` | not cleared |
 
 The hashes are SHA-256 digests of the bytes of the `LICENSE` blob at each
-commit, as printed by `git show <commit>:LICENSE`. The three `asc-*` files are the same Apache
+commit, as printed by `git show COMMIT:LICENSE`. The three `asc-*` files are the same Apache
 License 2.0 text.
 
 Third-party material inside the sources keeps its own terms:
@@ -123,7 +123,7 @@ means the reference has no code for the module.
 
 | Module | Decision | asc-cpp at `956a0c98a54daf271ea7369aae6874c08667412a` | MdeCpp at `f6294e9079262682ce63ae7ff2d8a643e658bf5d` | Notes |
 |---|---|---|---|---|
-| `foundation.core` | port | port: `include/asc/core/status.h`, `include/asc/core/result.h`, `include/asc/core/types.h`, `include/asc/core/contracts.h`, `src/core/status.cc`, `src/core/contracts.cc`, `tests/core/status_result_test.cc`, `tests/core/contract_failure_test.cc`, `tests/core/result_fatal_no_allocation_test.cc`, `tests/core/types_extents_test.cc`, `tests/core/test_support.h` | drop: `generic/core` | `Status` and `Result<T>` as decided in ADR 0002; MdeCpp's `MDECPP_VERIFY` error model is not used |
+| `foundation.core` | port | port: `include/asc/core/status.h`, `include/asc/core/result.h`, `include/asc/core/types.h`, `include/asc/core/contracts.h`, `src/core/status.cc`, `src/core/contracts.cc`, `tests/core/status_result_test.cc`, `tests/core/contract_failure_test.cc`, `tests/core/result_fatal_no_allocation_test.cc`, `tests/core/types_extents_test.cc`, `tests/core/test_support.h` | drop: `generic/core` | `Status` and `Result` as decided in ADR 0002; MdeCpp's `MDECPP_VERIFY` error model is not used |
 | `foundation.runtime` | port | port: `include/asc/core/memory.h`, `include/asc/core/execution.h`, `src/core/memory.cc`, `src/core/execution.cc`, `src/core/execution_internal.h`, `tests/core/memory_execution_test.cc`; rewrite: `src/core/cuda` | rewrite: `generic/device` | `ParallelFor`, `ParallelReduce` and the device path follow ADR 0012 and `foundation/prototypes/adr0012`; asc-cpp's CUDA runtime is experimental in 1.0.0 and is read only |
 | `foundation.array` | port | port: `include/asc/core/extents.h`, `include/asc/dense/array.h`, `include/asc/dense/view.h`, `include/asc/dense/layout.h`, `include/asc/dense/evaluate.h`, `include/asc/expression`, `tests/dense/array_evaluate_test.cc`, `tests/dense/layout_view_test.cc`, `tests/dense/allocation_probe.h`, `tests/dense/allocation_probe.cc`, `tests/dense/counting_memory_resource.h`, `tests/dense/test_support.h` | drop: `generic/array` | Index aliases and array form of asc-cpp (CODING_STANDARD); `include/asc/expression` only as far as the dense headers need it |
 | `foundation.linalg` | port | port: `include/asc/dense/blas.h`, `src/dense/blas.cc`, `src/dense/blas_level1.cc`, `tests/dense/blas_level1_test.cc`; drop: `src/dense/blas_level2.cc`, `src/dense/blas_level3.cc`, `tests/dense/blas_level2_test.cc`, `tests/dense/blas_level3_test.cc`, `src/dense/cuda`, `include/asc/sparse`, `src/sparse` | rewrite: `algebra/decomp.h`, `algebra/lapack.h`; drop: `algebra/blas.h`, `algebra/eigen.h`, `algebra/types.h` | BLAS level 1 only; neither reference has a tridiagonal solve, which is written from the mathematics; Eigen is not in `docs/dependencies.json` |
@@ -158,7 +158,7 @@ means the reference has no code for the module.
    module (or, outside the baseline modules, after adding the entry
    here first).
 2. Line 2 of each copied or adapted file is `// Derived from
-   <repository>@<commit>:<path>` (CODING_STANDARD 3.3), and the original
+   REPOSITORY@COMMIT:PATH` (CODING_STANDARD 3.3), and the original
    copyright line is kept if there is one.
 3. The node adds its entry to NOTICE under "Carried-over code": source,
    commit, licence, the paths copied to, and the node.
