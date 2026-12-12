@@ -25,7 +25,7 @@ inputs:
 - tools/imce_os
 - tests/os
 evidence:
-- EVD-OS-TESTS-63
+- EVD-OS-TESTS-64
 - EVD-OS-REVIEW-60
 input_hashes:
   claim: 5b85e2380321b797b54aaf5a783230549b45fe766877b35d3bb26d5c0b7ffc99

@@ -878,3 +878,5 @@
 {"commit": "fa0d3a1bbb62a3c23453436e2c2ad46279a4f9f4", "context": "CTX-EXEC-MODEL", "event": "glue", "manifest_hash": "e23329f0962aec12539e9513f68d4ac6db414d66feb6e22a06c461e10988c506", "time": "2026-12-11T13:18:53+00:00"}
 {"commit": "c5d4d441ab3c33b019597e784b43fefe568befa6", "context": "CTX-OS", "event": "status:active", "implementer": "claude", "time": "2026-12-12T01:38:55+00:00"}
 {"commit": "c5d4d441ab3c33b019597e784b43fefe568befa6", "context": "CTX-OS", "event": "reservation", "note": "ctx/repair-2026-12-12: shared paths bind a result only when named", "time": "2026-12-12T01:38:56+00:00"}
+{"commit": "4d366e91b220aafb59b85898f8a2abf4246eaeeb", "context": null, "event": "evidence:pass", "note": "EVD-OS-TESTS-64 test by claude", "time": "2026-12-12T01:39:51+00:00"}
+{"commit": "4d366e91b220aafb59b85898f8a2abf4246eaeeb", "context": null, "event": "evidence:pass", "note": "EVD-OS-VALIDATE-60 test by claude", "time": "2026-12-12T01:40:08+00:00"}
