@@ -30,7 +30,10 @@ statement: 'The ADR 0012 conformance prototypes in foundation/prototypes/adr0012
   The scan claims only these spellings, not every way vendor code could be written.
   The device run log, with nvidia-smi, the toolchain, the command and the commit,
   is kept as device evidence.'
-evidence: []
+evidence:
+- EVD-EXEC-CPU-GCC-6
+- EVD-EXEC-CPU-CLANG-6
+- EVD-EXEC-DEVICE-6
 input_hashes:
   claim: 3915a7b8a8f313e30acc093d149daa3ffa92799a7f0a74b89a9b5ba2486c3022
   docs/OS.md: f941a711def1f831f56ca436a9aa9bd5f65797b91c1db20d6c03a7df98a8b776

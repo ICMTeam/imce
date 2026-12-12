@@ -16,7 +16,10 @@ statement: 'ADR 0012 is set Accepted with option C, decided from the prototype e
   3.9, owned by no node, agrees with items 1-3 and is left unchanged; the current
   docs/PLAN.md has no layer rule for device code. Item 6 (parity only for declared
   device-capable paths, per gate) takes effect with the acceptance.'
-evidence: []
+evidence:
+- EVD-EXEC-CPU-GCC-6
+- EVD-EXEC-CPU-CLANG-6
+- EVD-EXEC-DEVICE-6
 input_hashes:
   claim: e29646862e0700ec5f9837416f059e3e4bc4fcbe669686dbd03d5e92378153a0
   docs/OS.md: f941a711def1f831f56ca436a9aa9bd5f65797b91c1db20d6c03a7df98a8b776

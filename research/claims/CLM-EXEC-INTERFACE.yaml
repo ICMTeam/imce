@@ -34,7 +34,9 @@ statement: 'research/interfaces/execution.json names the memory spaces (host, de
   holding a semicolon is read as one section; the unchanged copies pass. The claim
   is what these tests show; the check is a guard against drift, not a proof that
   no other mismatch escapes it.'
-evidence: []
+evidence:
+- EVD-EXEC-CPU-GCC-6
+- EVD-EXEC-CPU-CLANG-6
 input_hashes:
   claim: 7ec60ae7bfb790e3faa31137fcc5df121837bb10ea8dd04e862989626254e8e1
   docs/OS.md: f941a711def1f831f56ca436a9aa9bd5f65797b91c1db20d6c03a7df98a8b776
