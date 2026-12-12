@@ -6,28 +6,29 @@ status: proposed
 inputs:
 - benchmarks/references/A
 - research/interfaces/ref-A.json
-statement: benchmarks/references/A/cases.json freezes 24 requests, one per (split, ε, target)
-  for the calibration and test splits, the four ε and the endpoint-only, sampled-maximum and
-  joint targets, with positive finite tolerances and no request in both splits, among them
-  a test pair with equal ε and endpoint tolerance that coarse backward Euler (N=10) meets
-  endpoint-only but not jointly while the ladder holds a stable joint-feasible option (decided
-  by direct comparison of the errors with each tolerance, and the stored decisions and feasible
-  list must match); the step ladder N=10·2^k for k=0..14; and expected.json holds the endpoint
-  and sampled-maximum errors of FE, BE and Heun-Euler 2(1) for each ε and ladder step exactly
-  once, and 336 step-doubling estimator cases, each (method, ε, (N, 2N), endpoint or sampled
-  maximum) exactly once, with split by the parity of k, regime by r=Δt/ε (non-stiff r<1/4,
-  stiff r>4, otherwise Δt/ε≈1), every regime in each split, and difference, fine-solution
-  error (matched to the 2N solution), estimate (difference/(2^p-1)) and effectivity finite
-  and equal to a separate assembly of the reference in the check within relative 1e-9. The
-  script checks these against a specification fixed in the script, finds expected.json finite
-  and equal to generate()'s recomputation within relative 1e-9, and finds SHA256SUMS listing
-  each of cases.json, expected.json, mutation_test.py and reference_a.py exactly once with
-  its digest; mutation_test.py shows that the check fails for each of its 23 listed defects;
-  research/interfaces/ref-A.json states the directory digest of benchmarks/references/A, the
-  digest of each file in it, and facts (counterexample case id resolving to the one frozen
-  case, ε, methods, ladder, observation counts, request ids per split, estimator case counts,
-  distinguishing pair) that reference_a.py --interface finds consistent with the frozen files.
-evidence:
-- EVD-REFA-CHECK-3
-- EVD-REFA-MUTATION-2
-- EVD-REFA-DIGEST-3
+statement: benchmarks/references/A/cases.json freezes the methods FE (order 1), BE (order
+  1) and Heun-Euler 2(1) (order 2), each dispatched stepper agreeing (relative 1e-10 of the
+  trajectory scale, on every ε and ladder step) with its one-step map written out separately
+  in the script; 24 requests, one per (split, ε, target) for the calibration and test splits,
+  the four ε and the endpoint-only, sampled-maximum and joint targets, with positive finite
+  tolerances and no request in both splits, among them a test pair with equal ε and endpoint
+  tolerance that coarse backward Euler (N=10) meets endpoint-only but not jointly while the
+  ladder holds a stable joint-feasible option (decided by direct comparison of each tolerance
+  with both the stored errors and a separate assembly, both equal to the published decisions
+  and feasible list); and the step ladder N=10·2^k for k=0..14. expected.json holds the endpoint
+  and sampled-maximum errors of the three methods for each ε and ladder step exactly once,
+  and 336 step-doubling estimator cases, each (method, ε, (N, 2N), endpoint or sampled maximum)
+  exactly once, with split by the parity of k, regime by r=Δt/ε (non-stiff r<1/4, stiff r>4,
+  otherwise Δt/ε≈1), every regime in each split, difference, fine-solution error, estimate
+  (difference/(2^p-1)) and effectivity finite and equal to the separate assembly (relative
+  1e-9), the row arithmetic exact to relative 1e-15 and the fine-solution error equal to the
+  stored error of the 2N solution. The script checks these against a specification fixed in
+  it, finds expected.json finite and equal to generate()'s recomputation (relative 1e-9) and
+  SHA256SUMS listing each of cases.json, expected.json, mutation_test.py and reference_a.py
+  exactly once with its digest; its writer refuses non-finite numbers. mutation_test.py shows
+  that the check fails for each of its 39 listed defects. research/interfaces/ref-A.json states
+  the directory digest of benchmarks/references/A, and reference_a.py --interface finds its
+  other fields equal, JSON types included, to the facts of the frozen files (file digests,
+  ε, methods, ladder, observation counts, counterexample with its resolving case id, request
+  ids per split, estimator counts and regimes, distinguishing pair).
+evidence: []

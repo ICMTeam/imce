@@ -23,11 +23,12 @@ defect; ``SHA256SUMS`` pins the bytes of these four files.
 Usage::
 
     python3 -I -B reference_a.py            # check; JSON report on stdout
-    python3 -I -B reference_a.py --write    # regenerate expected.json and SHA256SUMS
+    python3 -I -B reference_a.py --write    # regenerate expected.json and SHA256SUMS only
     python3 -I -B reference_a.py --interface research/interfaces/ref-A.json
 
-The check exits 0 only when every check passes. ``--write`` is used once
-when freezing; after that the files change only by reopening CTX-REF-A.
+The check exits 0 only when every check passes. ``--write`` (which does not
+check, and refuses a non-finite number) is used when freezing; after that the
+files change only by reopening CTX-REF-A.
 """
 
 from __future__ import annotations
@@ -336,6 +337,7 @@ SPEC_ORDERS = {"forward_euler": 1, "backward_euler": 1, "heun_euler_21": 2}
 SPEC_TARGETS = {"endpoint": {"endpoint_abs"}, "sampled_max": {"sampled_max_abs"},
                 "joint": {"endpoint_abs", "sampled_max_abs"}}
 SPEC_SPLITS = ("calibration", "test")
+SPEC_REGIMES = ("non_stiff", "near_one", "stiff")
 SPEC_OBSERVATIONS = ("endpoint", "sampled_max")
 # benchmarks.md, section A: the sampled-maximum counterexample.
 SPEC_COUNTEREXAMPLE = {"method": "backward_euler", "epsilon": "0.001", "N_coarse": 10,
@@ -349,6 +351,47 @@ SPEC_TABLE = {"1": (0.97, 0.99, 1.00), "0.1": (0.72, 0.90, 0.99),
 SPEC_TABLE_DECIMALS = 2
 SPEC_ENDPOINT = {"epsilon": "1", "N": 100, "significant_digits": 3,
                  "forward_euler": 6.97e-4, "backward_euler": 6.93e-4}
+# Agreement of a dispatched stepper with its update written out below,
+# relative to the trajectory's scale (rounding of two algebraic forms).
+UPDATE_RTOL = 1e-10
+# Within-row arithmetic of a stored estimator case.
+ROW_RTOL = 1e-15
+
+
+def strict_equal(a: Any, b: Any) -> bool:
+    """JSON equality that also requires equal types (a bool is not a number)."""
+    if type(a) is not type(b):
+        return False
+    if isinstance(a, dict):
+        return a.keys() == b.keys() and all(strict_equal(a[k], b[k]) for k in a)
+    if isinstance(a, (list, tuple)):
+        return len(a) == len(b) and all(strict_equal(x, y) for x, y in zip(a, b))
+    return a == b
+
+
+def spec_update(method: str, eps: float, n: int) -> Trajectory:
+    """The three methods written as one-step maps of the linear problem.
+
+    With r = h/eps and g(t) = cos t/eps - sin t, so that f(t, u) = -u/eps + g(t):
+    forward Euler u+ = (1 - r) u + h g_i; backward Euler
+    u+ = (u + h g_{i+1}) / (1 + r); Heun u+ = (1 - r + r^2/2) u
+    + (h/2) ((1 - r) g_i + g_{i+1}).
+    """
+    h = 1.0 / n
+    r = h / eps
+    u = 2.0
+    out = [u]
+    for i in range(n):
+        gi = math.cos(i / n) / eps - math.sin(i / n)
+        gj = math.cos((i + 1) / n) / eps - math.sin((i + 1) / n)
+        if method == "forward_euler":
+            u = (1.0 - r) * u + h * gi
+        elif method == "backward_euler":
+            u = (u + h * gj) / (1.0 + r)
+        else:
+            u = (1.0 - r + 0.5 * r * r) * u + 0.5 * h * ((1.0 - r) * gi + gj)
+        out.append(u)
+    return out
 
 
 def spec_times(eps: Fraction) -> list[Fraction]:
@@ -384,19 +427,54 @@ def finite_numbers(value: Any) -> bool:
     return True
 
 
-def agree(a: Any, b: float) -> bool:
-    """True when a is a finite float within RECOMPUTE_RTOL of the finite b."""
-    return (isinstance(a, float) and math.isfinite(a) and math.isfinite(b)
-            and math.isclose(a, b, rel_tol=RECOMPUTE_RTOL, abs_tol=0.0))
+def agree(a: Any, b: float, rtol: float = RECOMPUTE_RTOL) -> bool:
+    """True when a is a finite float within rtol of the finite b."""
+    return (type(a) is float and math.isfinite(a) and math.isfinite(b)
+            and math.isclose(a, b, rel_tol=rtol, abs_tol=0.0))
+
+
+def interface_facts(cases: dict[str, Any], stored: dict[str, Any]) -> dict[str, Any]:
+    """The facts research/interfaces/ref-A.json states, except its directory digest.
+
+    Built from the specification and the frozen files; the check requires the
+    interface file to equal it (types included) apart from ``sha256``.
+    """
+    est = stored["estimator_cases"]
+    return {
+        "context": "CTX-REF-A",
+        "path": "benchmarks/references/A",
+        "digest_rule": "tools/imce-os directory hash of benchmarks/references/A "
+                       "(OVL-REFA-TIME, OVL-REFA-ESTIMATE check it with digest_of)",
+        "files": {p.name: sha256(p) for p in sorted(HERE.iterdir()) if p.name != "__pycache__"},
+        "check_command": "python3 -I -B benchmarks/references/A/reference_a.py "
+                         "--interface research/interfaces/ref-A.json",
+        "independent_of": "IMCE C++ code; Python standard library only",
+        "problem": cases["problem"],
+        "epsilons": list(SPEC_EPSILONS),
+        "methods": list(SPEC_ORDERS),
+        "observation_set_counts": {e: stored["observation_sets"][e]["count"] for e in SPEC_EPSILONS},
+        "interpolation": cases["observation_set"]["interpolation"],
+        "step_ladder": list(SPEC_LADDER),
+        "counterexample": {**{k: v for k, v in SPEC_COUNTEREXAMPLE.items() if k != "decimals"},
+                           "estimator_case": SPEC_COUNTEREXAMPLE_CASE},
+        "requests": {s: [r["id"] for r in cases["requests"] if r["split"] == s] for s in SPEC_SPLITS},
+        "estimator_cases": {**{s: sum(c["split"] == s for c in est) for s in SPEC_SPLITS},
+                            "regimes": [g for g in SPEC_REGIMES if any(c["regime"] == g for c in est)]},
+        "distinguishing_request": {"endpoint_only": cases["distinguishing_request"]["endpoint_only"],
+                                   "joint": cases["distinguishing_request"]["joint"]},
+        "resource_caps_provisional": cases["resource_caps_provisional"],
+        "mutation_test_command": "python3 -I -B benchmarks/references/A/mutation_test.py",
+    }
 
 
 def check(cases: dict[str, Any], interface: Path | None = None) -> list[dict[str, Any]]:
     """Runs every check on the stored files; returns one result per check.
 
     The checks read the stored ``expected.json`` and ``cases.json`` and test
-    them against the documents (the SPEC_* constants) and an assembly of the
-    reference written separately from generate(). Separately,
-    ``expected.json`` must equal generate()'s fresh recomputation.
+    every stored number against the documents (the SPEC_* constants) and an
+    assembly of the reference written separately from generate(), whose
+    steppers are first checked against the one-step maps of spec_update().
+    Separately, ``expected.json`` must equal generate()'s recomputation.
     """
     results: list[dict[str, Any]] = []
 
@@ -407,26 +485,52 @@ def check(cases: dict[str, Any], interface: Path | None = None) -> list[dict[str
         record("A3-expected-present", "A3", False, "expected.json missing")
         return results
     stored = json.loads(EXPECTED.read_text(encoding="utf-8"))
-    fresh = generate(cases)
     doc = cases["documented_values"]
 
-    # The documented values in cases.json are the documents' values.
+    # The documented values in cases.json are the documents' values (types included).
     dce, tab, ee = doc["counterexample"], doc["effectivity_table"], doc["endpoint_errors"]
     record("A1-documented-transcription", "A1",
-           all(dce.get(k) == v for k, v in SPEC_COUNTEREXAMPLE.items())
-           and dce.get("estimator_case") == SPEC_COUNTEREXAMPLE_CASE,
+           all(strict_equal(dce.get(k), v) for k, v in SPEC_COUNTEREXAMPLE.items())
+           and strict_equal(dce.get("estimator_case"), SPEC_COUNTEREXAMPLE_CASE),
            {k: dce.get(k) for k in list(SPEC_COUNTEREXAMPLE) + ["estimator_case"]})
     record("A2-documented-transcription", "A2",
-           tab.get("method") == "backward_euler" and tuple(tab.get("N", ())) == SPEC_TABLE_N
-           and tab.get("decimals") == SPEC_TABLE_DECIMALS
-           and {e: tuple(r) for e, r in tab.get("rows", {}).items()} == SPEC_TABLE
-           and all(ee.get(k) == v for k, v in SPEC_ENDPOINT.items()),
+           strict_equal(tab.get("method"), "backward_euler")
+           and strict_equal(tab.get("N"), list(SPEC_TABLE_N))
+           and strict_equal(tab.get("decimals"), SPEC_TABLE_DECIMALS)
+           and strict_equal(tab.get("rows"), {e: list(r) for e, r in SPEC_TABLE.items()})
+           and all(strict_equal(ee.get(k), v) for k, v in SPEC_ENDPOINT.items()),
            {"table": tab.get("rows"), "endpoint_errors": ee})
+
+    # The methods: declared as specified, and each dispatched stepper is the
+    # method's one-step map (so no method can stand in for another).
+    upd_bad = []
+    declared = [(m.get("id"), m.get("order")) for m in cases["methods"]]
+    if not strict_equal(declared, list(SPEC_ORDERS.items())):
+        upd_bad.append(f"cases.json methods {declared}")
+    if list(METHODS) != list(SPEC_ORDERS):
+        upd_bad.append(f"dispatch {list(METHODS)}")
+    worst = 0.0
+    for m in SPEC_ORDERS:
+        for eps_s in SPEC_EPSILONS:
+            e = float(Fraction(eps_s))
+            for n in SPEC_LADDER:
+                a = METHODS[m](e, n) if m in METHODS else []
+                b = spec_update(m, e, n)
+                if len(a) != len(b) or not all(math.isfinite(x) for x in a):
+                    upd_bad.append(f"{m} eps={eps_s} N={n}: length or non-finite")
+                    continue
+                scale = max(1.0, max(abs(x) for x in b))
+                dev = max(abs(x - y) for x, y in zip(a, b)) / scale
+                worst = max(worst, dev)
+                if not dev <= UPDATE_RTOL:
+                    upd_bad.append(f"{m} eps={eps_s} N={n}: deviation {dev:.3e}")
+    record("A3-method-updates", "A3", not upd_bad,
+           upd_bad[:20] or {"worst_relative_deviation": worst, "tolerance": UPDATE_RTOL})
 
     # Frozen inputs cover exactly the documented epsilons.
     record("A1-epsilons", "A1",
-           tuple(cases["epsilons"]) == SPEC_EPSILONS
-           and tuple(stored["observation_sets"]) == SPEC_EPSILONS,
+           strict_equal(cases["epsilons"], list(SPEC_EPSILONS))
+           and list(stored["observation_sets"]) == list(SPEC_EPSILONS),
            {"cases": cases["epsilons"], "expected": list(stored["observation_sets"])})
 
     # A1: the exact solution solves the problem (in-domain stencil, finite).
@@ -455,20 +559,20 @@ def check(cases: dict[str, Any], interface: Path | None = None) -> list[dict[str
         times = times_of[eps_s]
         e = float(Fraction(eps_s))
         want_exact = [f"{t.numerator}/{t.denominator}" for t in times]
-        if entry["t_exact"] != want_exact or entry["count"] != len(times):
+        if entry["t_exact"] != want_exact or not strict_equal(entry["count"], len(times)):
             obs_bad.append(f"{eps_s}: rational times or count differ")
             continue
-        if entry["t"] != [float(t) for t in times]:
+        if not strict_equal(entry["t"], [float(t) for t in times]):
             obs_bad.append(f"{eps_s}: float times differ")
         if len(entry["u"]) != len(times) or not all(
-                isinstance(u, float) and math.isfinite(u)
-                and math.isclose(u, math.cos(float(t)) + math.exp(-float(t) / e), rel_tol=1e-13)
+                agree(u, math.cos(float(t)) + math.exp(-float(t) / e), 1e-13)
                 for u, t in zip(entry["u"], times)):
             obs_bad.append(f"{eps_s}: values are not cos t + exp(-t/eps) at their times")
     record("A1-observation-set", "A1", not obs_bad,
            obs_bad or {e: stored["observation_sets"][e]["count"] for e in SPEC_EPSILONS})
 
-    # A1: the counterexample, computed here from the fixed specification.
+    # A1: the counterexample, computed here from the fixed specification, and
+    # the stored documented block and frozen case compared with it.
     sc = SPEC_COUNTEREXAMPLE
     ce_eps = Fraction(sc["epsilon"])
     ce_times = spec_times(ce_eps)
@@ -477,47 +581,65 @@ def check(cases: dict[str, Any], interface: Path | None = None) -> list[dict[str
     ue = [exact(float(t), float(ce_eps)) for t in ce_times]
     pointwise = max(abs(a - b) for a, b in zip(oc, of))
     true_fine = max(abs(a - b) for a, b in zip(of, ue))
+    sdoc = stored["documented"]
+    sce = sdoc["counterexample"]
     record("A1-counterexample-peaks", "A1",
-           max(oc) == 2.0 and max(of) == 2.0 and abs(max(oc) - max(of)) == sc["difference_of_peaks"],
-           {"peak_coarse": max(oc), "peak_fine": max(of)})
+           max(oc) == 2.0 and max(of) == 2.0 and abs(max(oc) - max(of)) == sc["difference_of_peaks"]
+           and strict_equal(sce.get("peak_coarse"), 2.0) and strict_equal(sce.get("peak_fine"), 2.0)
+           and strict_equal(sce.get("difference_of_peaks"), 0.0),
+           {"peak_coarse": max(oc), "peak_fine": max(of), "stored": sce})
     record("A1-counterexample-pointwise", "A1",
-           rounds_to(pointwise, sc["pointwise_difference"], sc["decimals"]),
-           {"computed": pointwise, "documented": sc["pointwise_difference"]})
+           rounds_to(pointwise, sc["pointwise_difference"], sc["decimals"])
+           and agree(sce.get("pointwise_difference"), pointwise),
+           {"computed": pointwise, "stored": sce.get("pointwise_difference"),
+            "documented": sc["pointwise_difference"]})
     record("A1-counterexample-true-error", "A1",
-           rounds_to(true_fine, sc["true_sampled_max_error_fine"], sc["decimals"]),
-           {"computed": true_fine, "documented": sc["true_sampled_max_error_fine"]})
+           rounds_to(true_fine, sc["true_sampled_max_error_fine"], sc["decimals"])
+           and agree(sce.get("true_sampled_max_error_fine"), true_fine),
+           {"computed": true_fine, "stored": sce.get("true_sampled_max_error_fine"),
+            "documented": sc["true_sampled_max_error_fine"]})
     key = (sc["method"], sc["epsilon"], sc["N_coarse"], sc["N_fine"], "sampled_max")
     rows = [c for c in stored["estimator_cases"]
             if (c["method"], c["epsilon"], c["N_coarse"], c["N_fine"], c["observation"]) == key]
     named = [c for c in stored["estimator_cases"] if c["id"] == SPEC_COUNTEREXAMPLE_CASE]
     row = rows[0] if len(rows) == 1 else None
     record("A1-counterexample-frozen-case", "A1",
-           row is not None and named == [row] and row["split"] == "test" and row["order"] == 1
-           and rounds_to(row["difference"], sc["pointwise_difference"], sc["decimals"])
-           and rounds_to(row["true_error_fine"], sc["true_sampled_max_error_fine"], sc["decimals"])
+           row is not None and named == [row] and row["split"] == "test"
+           and strict_equal(row["order"], 1)
+           and agree(row["difference"], pointwise) and agree(row["true_error_fine"], true_fine)
            and row["estimate"] == row["difference"] and row["estimate"] > 0,
            row if row is not None else f"{len(rows)} rows with the pair, {len(named)} with the id")
 
-    # A2: the effectivity table and endpoint errors, computed here.
+    # A2: the effectivity table and endpoint errors, computed here, and the
+    # stored documented block compared with them.
     cells = []
     table_value = {}
+    stab = sdoc["effectivity_table"]
     for eps_s, stated_row in SPEC_TABLE.items():
         e = float(Fraction(eps_s))
-        for n, stated in zip(SPEC_TABLE_N, stated_row):
+        srow = stab.get(eps_s, [])
+        for i, (n, stated) in enumerate(zip(SPEC_TABLE_N, stated_row)):
             un = backward_euler(e, n)[-1]
             u2n = backward_euler(e, 2 * n)[-1]
             value = abs(un - u2n) / abs(u2n - exact(1.0, e))
             table_value[(eps_s, n)] = value
+            st = srow[i] if i < len(srow) else None
             cells.append({"epsilon": eps_s, "N": n, "documented": stated, "computed": value,
-                          "pass": rounds_to(value, stated, SPEC_TABLE_DECIMALS)})
-    record("A2-effectivity-table", "A2", len(cells) == 12 and all(c["pass"] for c in cells), cells)
+                          "stored": st,
+                          "pass": rounds_to(value, stated, SPEC_TABLE_DECIMALS) and agree(st, value)})
+    record("A2-effectivity-table", "A2",
+           len(cells) == 12 and all(c["pass"] for c in cells)
+           and list(stab) == list(SPEC_TABLE) and all(len(r) == 3 for r in stab.values()), cells)
     e1 = float(Fraction(SPEC_ENDPOINT["epsilon"]))
     errs = {}
+    see = sdoc["endpoint_errors"]
     for m in ("forward_euler", "backward_euler"):
         value = abs(METHODS[m](e1, SPEC_ENDPOINT["N"])[-1] - exact(1.0, e1))
-        errs[m] = {"documented": SPEC_ENDPOINT[m], "computed": value,
-                   "pass": sig_rounds_to(value, SPEC_ENDPOINT[m], SPEC_ENDPOINT["significant_digits"])}
-    record("A2-endpoint-errors", "A2", all(v["pass"] for v in errs.values()), errs)
+        errs[m] = {"documented": SPEC_ENDPOINT[m], "computed": value, "stored": see.get(m),
+                   "pass": sig_rounds_to(value, SPEC_ENDPOINT[m], SPEC_ENDPOINT["significant_digits"])
+                   and agree(see.get(m), value)}
+    record("A2-endpoint-errors", "A2",
+           all(v["pass"] for v in errs.values()) and list(see) == list(errs), errs)
     link = []
     for eps_s, stated_row in SPEC_TABLE.items():
         for n, stated in zip(SPEC_TABLE_N, stated_row):
@@ -528,7 +650,7 @@ def check(cases: dict[str, Any], interface: Path | None = None) -> list[dict[str
                      == ("backward_euler", eps_s, n, 2 * n, "endpoint")]
             ok = (len(match) == 1
                   and rounds_to(match[0]["effectivity"], stated, SPEC_TABLE_DECIMALS)
-                  and math.isclose(match[0]["effectivity"], table_value[(eps_s, n)], rel_tol=1e-12))
+                  and agree(match[0]["effectivity"], table_value[(eps_s, n)]))
             link.append({"epsilon": eps_s, "N": n, "matches": len(match), "pass": ok})
     record("A2-table-matches-estimator-cases", "A2",
            len(link) == 8 and all(c["pass"] for c in link), link)
@@ -537,7 +659,7 @@ def check(cases: dict[str, Any], interface: Path | None = None) -> list[dict[str
     reqs = cases["requests"]
     combos = [(r["split"], r["epsilon"], r["target"]) for r in reqs]
     want = {(s, e, t) for s in SPEC_SPLITS for e in SPEC_EPSILONS for t in SPEC_TARGETS}
-    tol_ok = all(isinstance(v, float) and math.isfinite(v) and v > 0
+    tol_ok = all(type(v) is float and math.isfinite(v) and v > 0
                  for r in reqs for v in r["tolerances"].values())
     targets_ok = all(set(r["tolerances"]) == SPEC_TARGETS.get(r["target"]) for r in reqs)
     keys: dict[tuple, set] = {}
@@ -555,13 +677,15 @@ def check(cases: dict[str, Any], interface: Path | None = None) -> list[dict[str
 
     # A3: ladder.
     steps = ladder(cases["step_ladder"])
-    record("A3-ladder", "A3", tuple(steps) == SPEC_LADDER, steps)
+    record("A3-ladder", "A3", strict_equal(steps, list(SPEC_LADDER)), steps)
 
     # The reference solutions assembled again, separately from generate().
     traj: dict[tuple[str, str, int], Trajectory] = {}
     obs: dict[tuple[str, str, int], list[float]] = {}
     true_err: dict[tuple[str, str, int], dict[str, float]] = {}
     for m in SPEC_ORDERS:
+        if m not in METHODS:
+            continue
         for eps_s in SPEC_EPSILONS:
             e = float(Fraction(eps_s))
             for n in SPEC_LADDER:
@@ -575,8 +699,9 @@ def check(cases: dict[str, Any], interface: Path | None = None) -> list[dict[str
     # A3: stored errors: each (method, eps, N) of the ladder once, equal to the assembly.
     err_bad = []
     keys_err = [(x["method"], x["epsilon"], x["N"]) for x in stored["errors"]]
-    if len(keys_err) != len(true_err) or set(keys_err) != set(true_err):
-        err_bad.append(f"{len(keys_err)} rows; expected the {len(true_err)} combinations once each")
+    want_err = {(m, e, n) for m in SPEC_ORDERS for e in SPEC_EPSILONS for n in SPEC_LADDER}
+    if len(keys_err) != len(want_err) or set(keys_err) != want_err or set(true_err) != want_err:
+        err_bad.append(f"{len(keys_err)} rows; expected the {len(want_err)} combinations once each")
     for x in stored["errors"]:
         k = (x["method"], x["epsilon"], x["N"])
         if k in true_err and not (agree(x["endpoint_error"], true_err[k]["endpoint"])
@@ -584,6 +709,7 @@ def check(cases: dict[str, Any], interface: Path | None = None) -> list[dict[str
                                   and x["r"] == float(1 / (x["N"] * Fraction(x["epsilon"])))):
             err_bad.append(f"{k}: errors or r")
     record("A3-errors", "A3", not err_bad, err_bad[:20] or {"rows": len(keys_err)})
+    stored_err = {(x["method"], x["epsilon"], x["N"]): x for x in stored["errors"]}
 
     # A3: estimator cases: the full set, each row's split, regime and numbers.
     est = stored["estimator_cases"]
@@ -596,15 +722,15 @@ def check(cases: dict[str, Any], interface: Path | None = None) -> list[dict[str
     if len({c["id"] for c in est}) != len(est):
         est_bad.append("duplicate ids")
     for c, combo in zip(est, combos_e):
-        if combo not in want_e:
+        if combo not in want_e or (combo[0], combo[1], combo[3]) not in true_err:
             continue
         m, eps_s, n, n2, o = combo
         k = SPEC_LADDER.index(n)
         r = 1 / (n * Fraction(eps_s))
         p = SPEC_ORDERS[m]
         expect = {"split": "test" if k % 2 == 0 else "calibration", "regime": spec_regime(r),
-                  "order": p, "explicit_stable": m == "backward_euler" or r < 2}
-        if any(c[key] != val for key, val in expect.items()) or c["r"] != float(r):
+                  "order": p, "explicit_stable": m == "backward_euler" or r < 2, "r": float(r)}
+        if any(not strict_equal(c[key], val) for key, val in expect.items()):
             est_bad.append(f"{c['id']}: split, regime, order, r or stability flag")
             continue
         if o == "endpoint":
@@ -612,18 +738,26 @@ def check(cases: dict[str, Any], interface: Path | None = None) -> list[dict[str
         else:
             diff = max(abs(a - b) for a, b in zip(obs[(m, eps_s, n)], obs[(m, eps_s, n2)]))
         fine = true_err[(m, eps_s, n2)][o]
-        if not (agree(c["difference"], diff) and agree(c["true_error_fine"], fine)
-                and diff > 0 and fine > 0
-                and agree(c["estimate"], diff / (2 ** p - 1))
-                and agree(c["effectivity"], diff / (2 ** p - 1) / fine)):
-            est_bad.append(f"{c['id']}: difference, fine error, estimate or effectivity")
+        stored_fine = stored_err.get((m, eps_s, n2), {}).get(
+            "endpoint_error" if o == "endpoint" else "sampled_max_error")
+        independent = (agree(c["difference"], diff) and agree(c["true_error_fine"], fine)
+                       and diff > 0 and fine > 0
+                       and agree(c["estimate"], diff / (2 ** p - 1))
+                       and agree(c["effectivity"], diff / (2 ** p - 1) / fine))
+        within = (agree(c["estimate"], c["difference"] / (2 ** p - 1), ROW_RTOL)
+                  and agree(c["effectivity"], c["estimate"] / c["true_error_fine"], ROW_RTOL)
+                  and strict_equal(c["true_error_fine"], stored_fine))
+        if not (independent and within):
+            est_bad.append(f"{c['id']}: " + ("" if independent else "differs from the assembly; ")
+                           + ("" if within else "row arithmetic or fine error differs from its errors row"))
     cover = {(c["split"], c["regime"]) for c in est}
-    if not all((s, g) in cover for s in SPEC_SPLITS for g in ("non_stiff", "near_one", "stiff")):
+    if not all((s, g) in cover for s in SPEC_SPLITS for g in SPEC_REGIMES):
         est_bad.append("a split lacks a regime")
     record("A3-estimator-split", "A3", not est_bad,
            est_bad[:20] or {"cases": len(est), "split_regimes": sorted(cover)})
 
-    # A3: the distinguishing pair, decided here from the assembled errors.
+    # A3: the distinguishing pair, decided from the assembly and from the
+    # stored errors by direct comparison; both must give the published decisions.
     spec = cases["distinguishing_request"]
     by_id = {r["id"]: r for r in reqs}
     end, joint = by_id.get(spec["endpoint_only"]), by_id.get(spec["joint"])
@@ -637,29 +771,38 @@ def check(cases: dict[str, Any], interface: Path | None = None) -> list[dict[str
                    and end["target"] == "endpoint" and joint["target"] == "joint"
                    and te is not None and te == je and js is not None
                    and spec["coarse_method"] == "backward_euler" and spec["coarse_N"] == 10)
-        if pair_ok:
-            ce_ = true_err[("backward_euler", end["epsilon"], 10)]
-            coarse_end = ce_["endpoint"] <= te
-            coarse_joint = ce_["endpoint"] <= je and ce_["sampled_max"] <= js
-            feasible = [f"{m}:{n}" for m in sorted(SPEC_ORDERS) for n in SPEC_LADDER
+        if pair_ok and set(true_err) == want_err and set(stored_err) == want_err:
+            decisions = {}
+            for source, endpoint, sampled in (
+                    ("assembly", lambda k: true_err[k]["endpoint"], lambda k: true_err[k]["sampled_max"]),
+                    ("stored", lambda k: stored_err[k]["endpoint_error"],
+                     lambda k: stored_err[k]["sampled_max_error"])):
+                ck = ("backward_euler", end["epsilon"], 10)
+                decisions[source] = {
+                    "coarse_meets_endpoint_only": endpoint(ck) <= te,
+                    "coarse_meets_joint": endpoint(ck) <= je and sampled(ck) <= js,
+                    "joint_feasible_in_ladder": [
+                        f"{m}:{n}" for m in sorted(SPEC_ORDERS) for n in SPEC_LADDER
                         if (m == "backward_euler" or 1 / (n * Fraction(joint["epsilon"])) < 2)
-                        and true_err[(m, joint["epsilon"], n)]["endpoint"] <= je
-                        and true_err[(m, joint["epsilon"], n)]["sampled_max"] <= js]
+                        and endpoint((m, joint["epsilon"], n)) <= je
+                        and sampled((m, joint["epsilon"], n)) <= js]}
             sd = stored["distinguishing"]
-            dist_ok = (coarse_end and not coarse_joint and bool(feasible)
-                       and sd["coarse_meets_endpoint_only"] is True
-                       and sd["coarse_meets_joint"] is False
-                       and sd["joint_feasible_in_ladder"] == feasible)
-            detail = {"coarse_endpoint_error": ce_["endpoint"], "coarse_sampled_max_error": ce_["sampled_max"],
-                      "coarse_meets_endpoint_only": coarse_end, "coarse_meets_joint": coarse_joint,
-                      "joint_feasible_in_ladder": feasible, "stored": sd}
+            a = decisions["assembly"]
+            dist_ok = (a["coarse_meets_endpoint_only"] is True and a["coarse_meets_joint"] is False
+                       and bool(a["joint_feasible_in_ladder"])
+                       and strict_equal(decisions["stored"], a) and strict_equal(sd, a))
+            detail = {"decisions": decisions, "published": sd}
         else:
-            detail = "pair not in test with equal epsilon and endpoint tolerance, or wrong targets"
+            detail = "pair not in test with equal epsilon and endpoint tolerance, wrong targets, or errors incomplete"
     record("A3-distinguishing-request", "A3", dist_ok, detail)
 
     # A3: expected.json is finite and equals generate()'s recomputation.
     bad: list[str] = []
-    close(stored, fresh, "", bad)
+    try:
+        fresh = generate(cases)
+        close(stored, fresh, "", bad)
+    except (KeyError, ValueError, ZeroDivisionError) as error:
+        bad.append(f"generate() failed: {error!r}")
     finite = finite_numbers(stored)
     record("A3-expected-recomputes", "A3", finite and not bad,
            (bad[:20] + ([] if finite else ["non-finite number"])) or f"finite; rtol {RECOMPUTE_RTOL}")
@@ -689,42 +832,30 @@ def check(cases: dict[str, Any], interface: Path | None = None) -> list[dict[str
 
 
 def interface_check(path: Path, cases: dict[str, Any], stored: dict[str, Any]) -> tuple:
-    """Checks that the interface file states this directory's facts.
+    """Checks that the interface file states exactly this directory's facts.
 
     The directory digest itself is the repository tool's hash and is checked
-    by the overlaps (digest_of); here every other stated fact is checked.
+    by the overlaps (digest_of); every other field must equal interface_facts().
     """
-    bad = []
     try:
         iface = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError) as error:
         return "A3-interface", "A3", False, f"unreadable: {error}"
-    listing = sorted(p.name for p in HERE.iterdir() if p.name != "__pycache__")
-    if iface.get("files") != {n: sha256(HERE / n) for n in listing}:
-        bad.append("files: digests or names differ from the directory")
-    ce = iface.get("counterexample", {})
-    cases_by_id = [c for c in stored["estimator_cases"] if c["id"] == ce.get("estimator_case")]
-    if ce.get("estimator_case") != SPEC_COUNTEREXAMPLE_CASE or len(cases_by_id) != 1:
-        bad.append("counterexample.estimator_case does not resolve to the one frozen case")
-    if any(ce.get(k) != v for k, v in SPEC_COUNTEREXAMPLE.items() if k != "decimals"):
-        bad.append("counterexample values differ from the documents")
-    if tuple(iface.get("epsilons", ())) != SPEC_EPSILONS or tuple(iface.get("step_ladder", ())) != SPEC_LADDER:
-        bad.append("epsilons or step ladder differ")
-    if iface.get("methods") != list(SPEC_ORDERS):
-        bad.append("methods differ")
-    if iface.get("observation_set_counts") != {e: stored["observation_sets"][e]["count"] for e in SPEC_EPSILONS}:
-        bad.append("observation set counts differ")
-    if iface.get("requests") != {s: [r["id"] for r in cases["requests"] if r["split"] == s] for s in SPEC_SPLITS}:
-        bad.append("request ids per split differ")
-    split_counts = {s: sum(c["split"] == s for c in stored["estimator_cases"]) for s in SPEC_SPLITS}
-    if {s: iface.get("estimator_cases", {}).get(s) for s in SPEC_SPLITS} != split_counts:
-        bad.append("estimator case counts differ")
-    dist = cases["distinguishing_request"]
-    if iface.get("distinguishing_request") != {"endpoint_only": dist["endpoint_only"], "joint": dist["joint"]}:
-        bad.append("distinguishing request differs")
-    if not (isinstance(iface.get("sha256"), str) and len(iface["sha256"]) == 64):
+    try:
+        want = interface_facts(cases, stored)
+    except (KeyError, TypeError) as error:
+        return "A3-interface", "A3", False, f"the frozen files lack an interface fact: {error!r}"
+    rest = {k: v for k, v in iface.items() if k != "sha256"}
+    bad = [k for k in sorted(set(rest) | set(want)) if not strict_equal(rest.get(k), want.get(k))]
+    digest = iface.get("sha256")
+    if not (isinstance(digest, str) and len(digest) == 64
+            and all(ch in "0123456789abcdef" for ch in digest)):
         bad.append("sha256 is not a SHA-256 digest")
-    return "A3-interface", "A3", not bad, bad or "consistent with the frozen files"
+    named = [c for c in stored["estimator_cases"]
+             if c["id"] == iface.get("counterexample", {}).get("estimator_case")]
+    if len(named) != 1:
+        bad.append("counterexample.estimator_case does not resolve to one frozen case")
+    return "A3-interface", "A3", not bad, bad or "equal to the facts of the frozen files"
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -734,13 +865,25 @@ def main(argv: list[str] | None = None) -> int:
                         help="regenerate expected.json and SHA256SUMS")
     parser.add_argument("--interface", type=Path,
                         help="also check this interface file (research/interfaces/ref-A.json)")
+    parser.add_argument("--print-interface", action="store_true",
+                        help="print the interface facts (without the directory digest)")
     args = parser.parse_args(argv)
     cases = json.loads(CASES.read_text(encoding="utf-8"))
     if args.write:
-        EXPECTED.write_text(json.dumps(generate(cases), indent=1, allow_nan=False) + "\n",
-                            encoding="utf-8")
+        # Serialisation refuses a non-finite number before anything is written.
+        text = json.dumps(generate(cases), indent=1, allow_nan=False) + "\n"
+        EXPECTED.write_text(text, encoding="utf-8")
         SUMS.write_text("".join(f"{sha256(HERE / n)}  {n}\n" for n in PINNED), encoding="utf-8")
-    results = check(cases, args.interface)
+        print("wrote expected.json and SHA256SUMS; run without --write to check")
+        return 0
+    if args.print_interface:
+        stored = json.loads(EXPECTED.read_text(encoding="utf-8"))
+        print(json.dumps(interface_facts(cases, stored), indent=2, ensure_ascii=False))
+        return 0
+    try:
+        results = check(cases, args.interface)
+    except Exception as error:  # a malformed frozen file must fail, never pass
+        results = [{"id": "check-raised", "acceptance": "A3", "pass": False, "detail": repr(error)}]
     failed = [r["id"] for r in results if not r["pass"]]
     report = {"script": "benchmarks/references/A/reference_a.py", "python": sys.version.split()[0],
               "checks": results, "failed": failed, "verdict": "fail" if failed else "pass"}

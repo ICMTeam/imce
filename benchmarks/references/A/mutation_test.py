@@ -1,13 +1,17 @@
 # SPDX-License-Identifier: Apache-2.0
 """Mutation test of reference_a.py: each mutation must make the check fail.
 
-Every case copies this directory to a temporary directory, applies one
-defect (a wrong metric, missing or reordered data, relaxed documented
-precision, a wrong step pair or error, non-finite numbers, a smaller search
-space, a moved or infeasible request, a conflicting checksum and so on), regenerates the frozen
-files where the defect is in the generator or in cases.json (so the hashes
-agree with the defect), and runs the check. The test passes only when the
-unmodified copy passes and every mutated copy fails with the named check.
+Every case copies this directory and the interface file
+research/interfaces/ref-A.json to a temporary directory, applies one defect
+(a wrong metric, step pair, method or error, missing or reordered data,
+relaxed documented precision, a boolean in place of a number, non-finite
+numbers, a smaller search space, a moved, infeasible or boundary request, a
+conflicting checksum, a wrong interface field and so on), regenerates the
+frozen files where the defect is in the generator or in cases.json (so the
+hashes agree with the defect), and runs the check with ``--interface``. The
+test passes only when the unmodified copy passes and every mutated copy
+fails with each named check; a regeneration must succeed, except where the
+writer must refuse (a non-finite number).
 
 Usage::
 
@@ -27,7 +31,9 @@ from pathlib import Path
 from typing import Any, Callable
 
 HERE = Path(__file__).resolve().parent
+INTERFACE = HERE.parents[2] / "research" / "interfaces" / "ref-A.json"
 PINNED = ("cases.json", "expected.json", "mutation_test.py", "reference_a.py")
+IFACE_NAME = "ref-A.json"  # placed beside the copy, outside it
 
 Mutation = Callable[[Path], None]
 
@@ -45,14 +51,24 @@ def _code(old: str, new: str) -> Mutation:
     return lambda d: _replace(d / "reference_a.py", old, new)
 
 
+def _edit_json(path_of: Callable[[Path], Path], edit: Callable[[Any], None], indent: int) -> Mutation:
+    """A mutation of a JSON file of the copy."""
+    def apply(d: Path) -> None:
+        path = path_of(d)
+        data = json.loads(path.read_text(encoding="utf-8"))
+        edit(data)
+        path.write_text(json.dumps(data, indent=indent, ensure_ascii=False) + "\n", encoding="utf-8")
+    return apply
+
+
 def _cases(edit: Callable[[dict[str, Any]], None]) -> Mutation:
     """A mutation of cases.json."""
-    def apply(d: Path) -> None:
-        cases = json.loads((d / "cases.json").read_text(encoding="utf-8"))
-        edit(cases)
-        (d / "cases.json").write_text(json.dumps(cases, indent=2, ensure_ascii=False) + "\n",
-                                      encoding="utf-8")
-    return apply
+    return _edit_json(lambda d: d / "cases.json", edit, 2)
+
+
+def _iface(edit: Callable[[dict[str, Any]], None]) -> Mutation:
+    """A mutation of the interface file."""
+    return _edit_json(lambda d: d.parent / f"{d.name}.{IFACE_NAME}", edit, 2)
 
 
 def _resum(d: Path) -> None:
@@ -62,24 +78,63 @@ def _resum(d: Path) -> None:
         encoding="utf-8")
 
 
-def _rename_row(d: Path) -> None:
+def _expected(edit: Callable[[dict[str, Any]], None]) -> Mutation:
+    """A hand edit of expected.json followed by a fresh SHA256SUMS."""
+    def apply(d: Path) -> None:
+        _edit_json(lambda x: x / "expected.json", edit, 1)(d)
+        _resum(d)
+    return apply
+
+
+def _row(expected: dict[str, Any], case_id: str) -> dict[str, Any]:
+    return next(c for c in expected["estimator_cases"] if c["id"] == case_id)
+
+
+def _err(expected: dict[str, Any], method: str, eps: str, n: int) -> dict[str, Any]:
+    return next(x for x in expected["errors"]
+                if (x["method"], x["epsilon"], x["N"]) == (method, eps, n))
+
+
+def _rename_row(e: dict[str, Any]) -> None:
+    row = _row(e, "A-EST-backward_euler-0p1-10-endpoint")
+    row["id"] += "-renamed"
+    row["effectivity"] = 0.0
+
+
+def _row_arithmetic(e: dict[str, Any]) -> None:
+    row = _row(e, "A-EST-heun_euler_21-1-10-endpoint")
+    row["difference"] *= 1 - 8e-10
+    row["estimate"] *= 1 + 8e-10
+
+
+def _fine_mismatch(e: dict[str, Any]) -> None:
+    _row(e, "A-EST-heun_euler_21-1-10-endpoint")["true_error_fine"] *= 1 + 8e-10
+    _err(e, "heun_euler_21", "1", 20)["endpoint_error"] *= 1 - 8e-10
+
+
+def _infinite_row(e: dict[str, Any]) -> None:
+    row = _row(e, "A-EST-heun_euler_21-1-10-endpoint")
+    row["difference"] = row["estimate"] = row["effectivity"] = math.inf
+
+
+def _write(d: Path) -> int:
+    return subprocess.run([sys.executable, "-I", "-B", str(d / "reference_a.py"), "--write"],
+                          capture_output=True, check=False).returncode
+
+
+def _boundary_decision(d: Path) -> None:
+    """Endpoint tolerance at the coarse error; the stored error just above it."""
     expected = json.loads((d / "expected.json").read_text(encoding="utf-8"))
-    for case in expected["estimator_cases"]:
-        if case["id"] == "A-EST-backward_euler-0p1-10-endpoint":
-            case["id"] += "-renamed"
-            case["effectivity"] = 0.0
-    (d / "expected.json").write_text(json.dumps(expected, indent=1) + "\n", encoding="utf-8")
-    _resum(d)
+    coarse = _err(expected, "backward_euler", "0.001", 10)["endpoint_error"]
 
-
-def _infinite_row(d: Path) -> None:
-    text = (d / "expected.json").read_text(encoding="utf-8")
-    expected = json.loads(text)
-    for case in expected["estimator_cases"]:
-        if case["id"] == "A-EST-heun_euler_21-1-10-endpoint":
-            case["difference"] = case["estimate"] = case["effectivity"] = math.inf
-    (d / "expected.json").write_text(json.dumps(expected, indent=1) + "\n", encoding="utf-8")
-    _resum(d)
+    def edit(c: dict[str, Any]) -> None:
+        for r in c["requests"]:
+            if r["id"] in ("A-TEST-10", "A-TEST-12"):
+                r["tolerances"]["endpoint_abs"] = coarse
+    _cases(edit)(d)
+    _write(d)
+    _expected(lambda e: _err(e, "backward_euler", "0.001", 10).__setitem__(
+        "endpoint_error", coarse * (1 + 5e-10)))(d)
 
 
 def _move_pair(cases: dict[str, Any]) -> None:
@@ -93,109 +148,165 @@ def _conflicting_sum(d: Path) -> None:
     (d / "SHA256SUMS").write_text("0" * 64 + "  cases.json\n" + text, encoding="utf-8")
 
 
-# (name, mutation, regenerate with --write, check ids that must fail)
-MUTATIONS: list[tuple[str, Mutation, bool, set[str]]] = [
+def _both(*mutations: Mutation) -> Mutation:
+    def apply(d: Path) -> None:
+        for m in mutations:
+            m(d)
+    return apply
+
+
+INF_GENERATOR = _code(
+    "diff = abs(trajectories[coarse][-1] - trajectories[fine][-1])",
+    "diff = (math.inf if (method, eps_s, n) == ('heun_euler_21', '1', 10)\n"
+    "                                else abs(trajectories[coarse][-1] - trajectories[fine][-1]))")
+
+# (name, mutation, regenerate with --write, writer must refuse, check ids that must fail)
+MUTATIONS: list[tuple[str, Mutation, bool, bool, set[str]]] = [
     ("difference-of-peaks-estimator",
      _code("diff = sup_diff(observed[coarse], observed[fine])",
            "diff = abs(max(observed[coarse]) - max(observed[fine]))"),
-     True, {"A1-counterexample-frozen-case"}),
+     True, False, {"A1-counterexample-frozen-case"}),
     ("reversed-values-eps-0.01",
      _code('"u": [exact(float(t), epsf) for t in times],',
            '"u": [exact(float(t), epsf) for t in times][:: -1 if eps_s == "0.01" else 1],'),
-     True, {"A1-observation-set"}),
+     True, False, {"A1-observation-set"}),
     ("epsilon-0.01-dropped", _cases(lambda c: c["epsilons"].remove("0.01")),
-     True, {"A1-epsilons", "A1-observation-set"}),
+     True, False, {"A1-epsilons", "A1-observation-set"}),
     ("non-finite-residual",
      _code("    return -(u - math.cos(t)) / eps - math.sin(t)",
            '    return float("nan") if 0.74 < t < 0.76 else -(u - math.cos(t)) / eps - math.sin(t)'),
-     True, {"A1-exact-solves-ode"}),
+     True, True, {"A1-exact-solves-ode"}),
+    ("method-dispatch-swapped",
+     _code('"heun_euler_21": heun_euler,', '"heun_euler_21": forward_euler,'),
+     True, False, {"A3-method-updates"}),
+    ("method-declared-extra",
+     _cases(lambda c: c["methods"].append({"id": "rk4", "order": 4})),
+     True, False, {"A3-method-updates"}),
+    ("documented-block-wrong-pair",
+     _code('nc, nf = ce["N_coarse"], ce["N_fine"]', 'nc, nf = ce["N_coarse"], 2 * ce["N_fine"]'),
+     True, False, {"A1-counterexample-pointwise", "A1-counterexample-true-error"}),
+    ("documented-table-wrong-N",
+     _code('        for n in tab["N"]:', '        for n in [10 if x == 100 else x for x in tab["N"]]:'),
+     True, False, {"A2-effectivity-table"}),
+    ("documented-endpoint-wrong-N",
+     _code('m: abs(METHODS[m](e1, ee["N"])[-1]', 'm: abs(METHODS[m](e1, ee["N"] // 2)[-1]'),
+     True, False, {"A2-endpoint-errors"}),
     ("table-row-dropped",
      _cases(lambda c: c["documented_values"]["effectivity_table"]["rows"].pop("0.01")),
-     True, {"A2-documented-transcription"}),
+     True, False, {"A2-documented-transcription"}),
     ("table-cell-wrong",
      _cases(lambda c: c["documented_values"]["effectivity_table"]["rows"]["0.1"].__setitem__(0, 0.75)),
-     True, {"A2-documented-transcription"}),
+     True, False, {"A2-documented-transcription"}),
     ("table-precision-relaxed",
      _cases(lambda c: c["documented_values"]["effectivity_table"].__setitem__("decimals", 1)),
-     True, {"A2-documented-transcription"}),
+     True, False, {"A2-documented-transcription"}),
     ("endpoint-precision-relaxed",
      _cases(lambda c: c["documented_values"]["endpoint_errors"].update(
          significant_digits=1, forward_euler=7e-4, backward_euler=7e-4)),
-     True, {"A2-documented-transcription"}),
+     True, False, {"A2-documented-transcription"}),
+    ("boolean-for-number",
+     _cases(lambda c: (c["documented_values"]["effectivity_table"]["rows"]["1"].__setitem__(2, True),
+                       c["documented_values"]["counterexample"].__setitem__("difference_of_peaks", False))),
+     True, False, {"A1-documented-transcription", "A2-documented-transcription"}),
     ("counterexample-wrong-pair",
      _cases(lambda c: c["documented_values"]["counterexample"].update(N_fine=40, decimals=0)),
-     True, {"A1-documented-transcription"}),
+     True, False, {"A1-documented-transcription"}),
     ("counterexample-id-renamed",
      _code('"id": f"A-EST-{method}', '"id": f"EST-{method}'),
-     True, {"A1-counterexample-frozen-case"}),
+     True, False, {"A1-counterexample-frozen-case"}),
     ("coarse-error-as-fine-error",
      _code('true = err[fine]["endpoint_error"]', 'true = err[coarse]["endpoint_error"]'),
-     True, {"A3-estimator-split"}),
-    ("infinite-difference-in-generator",
-     _code('diff = abs(trajectories[coarse][-1] - trajectories[fine][-1])',
-           'diff = math.inf if method == "heun_euler_21" else abs(trajectories[coarse][-1] - trajectories[fine][-1])'),
-     True, {"A3-expected-recomputes"}),
-    ("infinite-value-in-expected", _infinite_row, False, {"A3-estimator-split", "A3-expected-recomputes"}),
+     True, False, {"A3-estimator-split"}),
+    ("row-arithmetic-perturbed", _expected(_row_arithmetic), False, False, {"A3-estimator-split"}),
+    ("fine-error-mismatch", _expected(_fine_mismatch), False, False, {"A3-estimator-split"}),
+    ("writer-refuses-infinity", INF_GENERATOR, True, True, {"A3-expected-recomputes"}),
+    ("infinity-stored-and-recomputed", _both(INF_GENERATOR, _expected(_infinite_row)),
+     False, False, {"A3-expected-recomputes", "A3-estimator-split"}),
+    ("infinity-stored-only", _expected(_infinite_row),
+     False, False, {"A3-expected-recomputes", "A3-estimator-split"}),
+    ("estimator-row-renamed-zero-effectivity", _expected(_rename_row),
+     False, False, {"A2-table-matches-estimator-cases", "A3-estimator-split"}),
     ("feasibility-test-relaxed",
      _code('ok &= entry["sampled_max_error"] <= tolerances["sampled_max_abs"]',
            'ok &= entry["sampled_max_error"] <= 10 * tolerances["sampled_max_abs"]'),
-     True, {"A3-distinguishing-request"}),
+     True, False, {"A3-distinguishing-request"}),
     ("coarse-decision-flipped",
      _code('"coarse_meets_joint": meets(coarse, joint["tolerances"]),', '"coarse_meets_joint": True,'),
-     True, {"A3-distinguishing-request"}),
+     True, False, {"A3-distinguishing-request"}),
+    ("coarse-decision-at-boundary", _boundary_decision, False, False, {"A3-distinguishing-request"}),
     ("joint-request-infeasible",
      _cases(lambda c: [r["tolerances"].__setitem__("sampled_max_abs", 1e-6)
                        for r in c["requests"] if r["id"] == "A-TEST-12"]),
-     True, {"A3-distinguishing-request"}),
-    ("estimator-row-renamed-zero-effectivity", _rename_row,
-     False, {"A2-table-matches-estimator-cases", "A3-estimator-split"}),
+     True, False, {"A3-distinguishing-request"}),
     ("request-dropped",
      _cases(lambda c: c.__setitem__("requests", [r for r in c["requests"] if r["id"] != "A-CAL-02"])),
-     True, {"A3-requests"}),
+     True, False, {"A3-requests"}),
     ("tolerance-not-positive",
      _cases(lambda c: c["requests"][0]["tolerances"].__setitem__("endpoint_abs", 0.0)),
-     True, {"A3-requests"}),
+     True, False, {"A3-requests"}),
     ("ladder-shortened", _cases(lambda c: c["step_ladder"].__setitem__("k_max", 13)),
-     True, {"A3-ladder", "A3-estimator-split"}),
+     True, False, {"A3-ladder", "A3-estimator-split"}),
     ("distinguishing-pair-moved", _cases(_move_pair),
-     True, {"A3-distinguishing-request"}),
+     True, False, {"A3-distinguishing-request"}),
     ("expected-edited-without-regeneration",
      lambda d: _replace(d / "expected.json", '"count": 165', '"count": 164'),
-     False, {"A3-sha256sums"}),
-    ("conflicting-checksum", _conflicting_sum, False, {"A3-sha256sums"}),
+     False, False, {"A3-sha256sums"}),
+    ("conflicting-checksum", _conflicting_sum, False, False, {"A3-sha256sums"}),
+    ("interface-extra-count",
+     _iface(lambda i: i["estimator_cases"].__setitem__("validation", 99)),
+     False, False, {"A3-interface"}),
+    ("interface-regimes-truncated",
+     _iface(lambda i: i["estimator_cases"].__setitem__("regimes", ["non_stiff"])),
+     False, False, {"A3-interface"}),
+    ("interface-method-added", _iface(lambda i: i["methods"].append("rk4")),
+     False, False, {"A3-interface"}),
+    ("interface-boolean-for-number",
+     _iface(lambda i: i["counterexample"].__setitem__("difference_of_peaks", False)),
+     False, False, {"A3-interface"}),
+    ("interface-case-id-dangling",
+     _iface(lambda i: i["counterexample"].__setitem__("estimator_case", "EST-missing")),
+     False, False, {"A3-interface"}),
+    ("interface-file-digest-wrong",
+     _iface(lambda i: i["files"].__setitem__("cases.json", "0" * 64)),
+     False, False, {"A3-interface"}),
 ]
 
 
-def _check(d: Path, write: bool) -> tuple[int, list[str]]:
-    """Runs the reference check in directory d; returns (exit code, failed ids)."""
-    script = str(d / "reference_a.py")
-    if write:
-        subprocess.run([sys.executable, "-I", "-B", script, "--write"],
-                       capture_output=True, check=False)
-    run = subprocess.run([sys.executable, "-I", "-B", script],
+def _check(d: Path, iface: Path, write: bool) -> tuple[int | None, int, list[str]]:
+    """Runs the check of copy d with --interface; returns (write exit, exit, failed ids)."""
+    write_code = _write(d) if write else None
+    run = subprocess.run([sys.executable, "-I", "-B", str(d / "reference_a.py"),
+                          "--interface", str(iface)],
                          capture_output=True, text=True, check=False)
     try:
-        return run.returncode, json.loads(run.stdout)["failed"]
+        return write_code, run.returncode, json.loads(run.stdout)["failed"]
     except (ValueError, KeyError):
-        return run.returncode, ["unreadable report"]
+        return write_code, run.returncode, ["unreadable report"]
 
 
 def main() -> int:
     """Runs the baseline and every mutation; prints a JSON report."""
     results = []
     with tempfile.TemporaryDirectory() as tmp:
-        cases = [("baseline", lambda d: None, False, set())] + MUTATIONS
-        for name, mutate, write, must_fail in cases:
+        cases = [("baseline", lambda d: None, False, False, set())] + MUTATIONS
+        for name, mutate, write, write_refuses, must_fail in cases:
             d = Path(tmp) / name
             shutil.copytree(HERE, d, ignore=shutil.ignore_patterns("__pycache__"))
+            iface = d.parent / f"{d.name}.{IFACE_NAME}"
+            shutil.copyfile(INTERFACE, iface)
             mutate(d)
-            code, failed = _check(d, write)
+            write_code, code, failed = _check(d, iface, write)
             if name == "baseline":
                 ok = code == 0 and not failed
             else:
                 ok = code != 0 and must_fail <= set(failed)
-            results.append({"mutation": name, "exit": code, "failed": failed,
-                            "must_fail": sorted(must_fail), "pass": ok})
+                if write_refuses:
+                    ok = ok and write_code not in (None, 0)
+                elif write:
+                    ok = ok and write_code == 0
+            results.append({"mutation": name, "write_exit": write_code, "exit": code,
+                            "failed": failed, "must_fail": sorted(must_fail),
+                            "writer_must_refuse": write_refuses, "pass": ok})
     bad = [r["mutation"] for r in results if not r["pass"]]
     print(json.dumps({"script": "benchmarks/references/A/mutation_test.py", "results": results,
                       "failed": bad, "verdict": "fail" if bad else "pass"}, indent=1))

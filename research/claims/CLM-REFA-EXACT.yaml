@@ -12,11 +12,11 @@ statement: 'The standard-library Python script benchmarks/references/A/reference
   set in expected.json (t=k/100, 0<=k<=100, and t=εj/8, 0<=j<=64, t<=1, without duplicates;
   105, 149, 157 and 165 points) against that set and the formula, and, with the method, ε,
   step pair and six-decimal precision fixed in the script (cases.json must transcribe them
-  unchanged), reproduces the counterexample (backward Euler, ε=0.001, N=10 and N=20, linear
-  interpolation): both observed peaks are 2, the difference of peaks is 0, the pointwise sampled
-  difference rounds to 0.484094 and the true sampled maximum error of the N=20 solution rounds
-  to 0.903174; the frozen test-split estimator case of that pair, A-EST-backward_euler-0p001-10-sampled_max
-  (the only case with that id and the only one with that pair), stores the same two values
-  and an estimate equal to the difference, so not zero.'
-evidence:
-- EVD-REFA-CHECK-3
+  unchanged, JSON types included), reproduces the counterexample (backward Euler, ε=0.001,
+  N=10 and N=20, linear interpolation): both observed peaks are 2, the difference of peaks
+  is 0, the pointwise sampled difference rounds to 0.484094 and the true sampled maximum error
+  of the N=20 solution rounds to 0.903174; the stored documented block of expected.json and
+  the frozen test-split estimator case of that pair, A-EST-backward_euler-0p001-10-sampled_max
+  (the only case with that id and the only one with that pair), hold the same values (relative
+  1e-9), and the case''s estimate equals its difference, so is not zero.'
+evidence: []
