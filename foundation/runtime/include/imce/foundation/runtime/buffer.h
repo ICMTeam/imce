@@ -387,10 +387,12 @@ Result<Buffer<T>> CreateBuffer(MemorySpace space, index_t size) noexcept {
  * @brief Copies the elements of `source` into `destination`, between any
  *   two spaces.
  *
- * When a device buffer is involved, waits for all device work launched
- * before it, also when the buffers are empty; a copy between host buffers
- * does not wait for device work. Completes before it returns (ADR 0012
- * item 4).
+ * Once the sizes are found equal and a device buffer is involved, waits
+ * for all device work launched before it, also when the buffers are
+ * empty; a copy refused for its sizes, and a copy between host buffers, do
+ * not wait for device work. Completes before it returns (ADR 0012 item 4).
+ * A failure reported after the transfer has started (a CUDA error of the
+ * copy or of the wait after it) can leave `destination` modified.
  * @tparam T Element type.
  * @param[in] source The buffer to copy from.
  * @param[in,out] destination The buffer to copy into; its space and size

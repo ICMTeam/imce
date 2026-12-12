@@ -6,10 +6,12 @@
  *
  * Device work is launched only from translation units compiled by the
  * device compiler (nvcc, in a build configured with IMCE_RUNTIME_CUDA). In
- * any other translation unit a device request returns
- * ErrorCode::kUnavailable. The definitions below therefore differ between
- * the two kinds of translation unit; they live in an inline namespace named
- * after the kind, so the two never define the same entity.
+ * any other translation unit a device request that passes the checks of
+ * its arguments, of the spaces of its views and of the device (each with
+ * its own error) returns ErrorCode::kUnavailable. The definitions below
+ * therefore differ between the two kinds of translation unit; they live in an
+ * inline namespace named after the kind, so the two never define the same
+ * entity.
  *
  * A caller that is itself inline or a template, defined in a header that
  * both kinds of translation unit include, would not get this separation:
@@ -195,8 +197,9 @@ inline namespace host_compiled {
  *   completion; otherwise
  *   ErrorCode::kInvalidArgument when `n` is negative,
  *   ErrorCode::kMemoryAccess when a listed view is not in `space`,
- *   ErrorCode::kUnavailable for the device when there is none or this
- *   translation unit was not compiled by the device compiler, and
+ *   ErrorCode::kUnavailable for the device when there is none, or, once
+ *   these checks and the device query have passed, when this translation
+ *   unit was not compiled by the device compiler, and
  *   ErrorCode::kProvider (provider `cuda`; ErrorCode::kAllocation for a
  *   CUDA allocation error) when an error of earlier device calls is
  *   pending (nothing is launched), or when the launch or the work has
@@ -244,7 +247,7 @@ Launched ParallelFor(MemorySpace space, index_t n,
 }
 
 /**
- * @brief The sum `f(0) + ... + f(n - 1)`, evaluated in `space`.
+ * @brief The sum @f$\sum_{i=0}^{n-1} f(i)@f$, evaluated in `space`.
  *
  * The order of the additions is unspecified (on the host it is ascending
  * `i`); a sum that rounds may differ between spaces and between device
@@ -316,8 +319,8 @@ template <class F>
 }
 
 /**
- * @brief The fixed primitive `out[i] = a * x[i] + b * y[i]`, executed in
- *   the space of `out`.
+ * @brief The fixed primitive @f$\mathrm{out}_i = a x_i + b y_i@f$,
+ *   executed in the space of `out`.
  *
  * Like ParallelFor, a device call may return before the work completes, and
  * the memory behind the views must stay allocated until it has. `out` may

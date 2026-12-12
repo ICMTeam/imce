@@ -74,8 +74,11 @@ foreach(_target IN LISTS _targets)
       target_compile_definitions("${_target}" PRIVATE
         IMCE_RUNTIME_REQUIRE_DEVICE=1)
       target_compile_options("${_target}" PRIVATE
-        $<$<COMPILE_LANGUAGE:CUDA>:-Werror=all-warnings
-        -Xcompiler=-Wall,-Wextra,-Werror>)
+        $<$<COMPILE_LANGUAGE:CUDA>:-Xcompiler=-Wall,-Wextra>)
+      if(IMCE_WARNINGS_AS_ERRORS)
+        target_compile_options("${_target}" PRIVATE
+          $<$<COMPILE_LANGUAGE:CUDA>:-Werror=all-warnings -Xcompiler=-Werror>)
+      endif()
       # Both registrations of the test run on the device.
       add_test(NAME "imce.foundation.runtime.${_name}.cuda"
                COMMAND "${_target}")
