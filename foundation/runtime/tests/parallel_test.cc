@@ -28,6 +28,7 @@
 #include <cuda_runtime_api.h>
 #include <driver_types.h>
 
+#include <chrono>
 #include <cstdlib>
 #endif
 
@@ -39,7 +40,6 @@ using imce::index_t;
 using imce::MemorySpace;
 using imce::Result;
 using imce::View;
-using imce::internal_runtime_test::kDeviceBuild;
 using imce::internal_runtime_test::Runs;
 using imce::internal_runtime_test::SpaceSuffix;
 
@@ -290,6 +290,117 @@ TEST_P(InSpace, PartialOverlapOfOutputAndOperandIsRefused) {
   ASSERT_TRUE(imce::Fence(space).ok());
 }
 
+#ifdef IMCE_RUNTIME_REQUIRE_DEVICE
+// Tests that observe the device directly, in the CUDA build only.
+
+// Device code that keeps the device busy for 1 s of the device's global
+// timer, so that the host can observe the work outstanding: each test
+// below checks that its own host steps took less than kHostSteps, so that
+// the work was still running when it looked.
+constexpr unsigned long long kBusyNanoseconds = 1000000000ULL;
+constexpr double kHostSteps = 0.5;  // seconds, half the busy time
+
+IMCE_HOST_DEVICE void Busy() {
+#ifdef __CUDA_ARCH__
+  unsigned long long start = 0;
+  asm volatile("mov.u64 %0, %%globaltimer;" : "=l"(start));
+  unsigned long long now = start;
+  while (now - start < kBusyNanoseconds) {
+    asm volatile("mov.u64 %0, %%globaltimer;" : "=l"(now));
+  }
+#endif
+}
+
+// Seconds since `start`.
+double Since(std::chrono::steady_clock::time_point start) {
+  return std::chrono::duration<double>(std::chrono::steady_clock::now() - start)
+      .count();
+}
+
+// After a first Fence (which creates the CUDA context), launches busy
+// work and records an event after it on the default stream (where the
+// runtime launches), then creates and destroys a device buffer. Returns
+// whether the first Fence succeeded; whether the work was outstanding
+// (cudaEventQuery is cudaErrorNotReady; the query does not wait) after the
+// launch and after each of the two; whether these host steps took less
+// than kHostSteps; and whether after Fence the event has completed
+// (cudaSuccess).
+std::vector<bool> AllocateAndFenceAroundBusyWork() {
+  cudaEvent_t done = nullptr;
+  if (cudaEventCreateWithFlags(&done, cudaEventDisableTiming) != cudaSuccess) {
+    return {};
+  }
+  const auto outstanding = [&done] {
+    return cudaEventQuery(done) == cudaErrorNotReady;
+  };
+  std::vector<bool> seen;
+  // As in FaultThenFence: the CUDA context exists before the timing.
+  seen.push_back(imce::Fence(MemorySpace::kDevice).ok());
+  const auto start = std::chrono::steady_clock::now();
+  const bool launched =
+      imce::ParallelFor(MemorySpace::kDevice, 1, {},
+                        [] IMCE_HOST_DEVICE(index_t) { Busy(); })
+          .ok();
+  seen.push_back(launched && cudaEventRecord(done, nullptr) == cudaSuccess &&
+                 outstanding());
+  {
+    const Result<Buffer<double>> buffer =
+        imce::CreateBuffer<double>(MemorySpace::kDevice, 1000);
+    seen.push_back(buffer.ok() && outstanding());
+  }
+  seen.push_back(outstanding());
+  seen.push_back(Since(start) < kHostSteps);
+  seen.push_back(imce::Fence(MemorySpace::kDevice).ok() &&
+                 cudaEventQuery(done) == cudaSuccess);
+  static_cast<void>(cudaEventDestroy(done));
+  return seen;
+}
+
+// ParallelFor returns with the work outstanding, creating and destroying a
+// device buffer do not wait for it, and Fence does.
+TEST(Device, OnlyFenceWaitsForTheWork) {
+  EXPECT_EQ(AllocateAndFenceAroundBusyWork(),
+            (std::vector<bool>{true, true, true, true, true, true}));
+}
+
+// Launches device work that, after Busy(), writes through a null pointer
+// (a CUDA illegal-address error), then fences twice. Returns 0 when the
+// launch was accepted, Fence was called less than kHostSteps after the
+// launch (before the fault), and both fences report that error (the
+// second because the error leaves the CUDA context unusable), else 1.
+int FaultThenFence() {
+  // Creates the CUDA context first, which takes a while, so that the time
+  // measured is that of the steps below.
+  if (!imce::Fence(MemorySpace::kDevice).ok()) {
+    return 1;
+  }
+  const auto start = std::chrono::steady_clock::now();
+  const imce::Launched launched = imce::ParallelFor(
+      MemorySpace::kDevice, 1, {}, [] IMCE_HOST_DEVICE(index_t) {
+        Busy();
+#ifdef __CUDA_ARCH__
+        *static_cast<volatile int*>(nullptr) = 1;
+#endif
+      });
+  const bool in_time = Since(start) < kHostSteps;
+  const imce::Status first = imce::Fence(MemorySpace::kDevice);
+  const imce::Status second = imce::Fence(MemorySpace::kDevice);
+  const auto reports = [](const imce::Status& status) {
+    return status.code() == ErrorCode::kProvider &&
+           status.provider() == "cuda" &&
+           status.native_code() == cudaErrorIllegalAddress;
+  };
+  return launched.ok() && in_time && reports(first) && reports(second) ? 0 : 1;
+}
+
+// An error of device work is reported by Fence. The error leaves the
+// device unusable for the process, so the test runs in a child process
+// started afresh (the threadsafe death-test style).
+TEST(FenceDeathTest, AnErrorOfTheWorkIsReportedByFence) {
+  GTEST_FLAG_SET(death_test_style, "threadsafe");
+  EXPECT_EXIT(std::_Exit(FaultThenFence()), testing::ExitedWithCode(0), "");
+}
+
 // Fails a device allocation, then launches work and returns what it
 // wrote. (A free function: nvcc refuses a device lambda in the private
 // TestBody of a TEST.)
@@ -309,95 +420,10 @@ std::vector<double> FailAnAllocationThenLaunch() {
   return Read(out);
 }
 
-// In a CUDA build, a device allocation that fails is reported once, by
-// CreateBuffer, and not again by the next launch.
+// A device allocation that fails is reported once, by CreateBuffer, and
+// not again by the next launch.
 TEST(Device, AFailedAllocationIsNotReportedAgain) {
-  if (!kDeviceBuild) {
-    return;  // the CPU-only build has no device allocation
-  }
   EXPECT_EQ(FailAnAllocationThenLaunch(), (std::vector<double>{1, 2}));
-}
-
-#ifdef IMCE_RUNTIME_REQUIRE_DEVICE
-// Tests that observe the device directly, in the CUDA build only.
-
-// Device code that keeps the device busy for about 0.2 s (3e8 clock
-// cycles), so that the host can observe the work outstanding.
-IMCE_HOST_DEVICE void Busy() {
-#ifdef __CUDA_ARCH__
-  const long long start = clock64();
-  while (clock64() - start < 300000000LL) {
-  }
-#endif
-}
-
-// Launches busy work, then creates and destroys a device buffer. Returns
-// whether the busy work was still outstanding after the launch and after
-// each of the two (neither waited), and whether it had completed after
-// Fence. An event recorded on the default stream (where the runtime
-// launches) right after the work marks its completion; querying it does
-// not wait.
-std::vector<bool> AllocateAndFenceAroundBusyWork() {
-  cudaEvent_t done = nullptr;
-  if (cudaEventCreateWithFlags(&done, cudaEventDisableTiming) != cudaSuccess) {
-    return {};
-  }
-  const auto outstanding = [&done] {
-    return cudaEventQuery(done) == cudaErrorNotReady;
-  };
-  std::vector<bool> seen;
-  const bool launched =
-      imce::ParallelFor(MemorySpace::kDevice, 1, {},
-                        [] IMCE_HOST_DEVICE(index_t) { Busy(); })
-          .ok();
-  seen.push_back(launched && cudaEventRecord(done, nullptr) == cudaSuccess &&
-                 outstanding());
-  {
-    const Result<Buffer<double>> buffer =
-        imce::CreateBuffer<double>(MemorySpace::kDevice, 1000);
-    seen.push_back(buffer.ok() && outstanding());
-  }
-  seen.push_back(outstanding());
-  seen.push_back(imce::Fence(MemorySpace::kDevice).ok() && !outstanding());
-  static_cast<void>(cudaEventDestroy(done));
-  return seen;
-}
-
-// ParallelFor returns with the work outstanding, creating and destroying a
-// device buffer do not wait for it, and Fence does.
-TEST(Device, OnlyFenceWaitsForTheWork) {
-  EXPECT_EQ(AllocateAndFenceAroundBusyWork(),
-            (std::vector<bool>{true, true, true, true}));
-}
-
-// Launches device work that, after Busy(), writes through a null pointer
-// (a CUDA illegal-address error), then fences twice. Returns 0 when the
-// launch was accepted and both fences report that error (the second
-// because the error leaves the CUDA context unusable), else 1.
-int FaultThenFence() {
-  const imce::Launched launched = imce::ParallelFor(
-      MemorySpace::kDevice, 1, {}, [] IMCE_HOST_DEVICE(index_t) {
-        Busy();
-#ifdef __CUDA_ARCH__
-        *static_cast<volatile int*>(nullptr) = 1;
-#endif
-      });
-  const imce::Status first = imce::Fence(MemorySpace::kDevice);
-  const imce::Status second = imce::Fence(MemorySpace::kDevice);
-  const auto reports = [](const imce::Status& status) {
-    return status.code() == ErrorCode::kProvider &&
-           status.provider() == "cuda" &&
-           status.native_code() == cudaErrorIllegalAddress;
-  };
-  return launched.ok() && reports(first) && reports(second) ? 0 : 1;
-}
-
-// An error of device work is reported by Fence. The error leaves the
-// device unusable for the process, so the test runs in a child process
-// started afresh (the threadsafe death-test style).
-TEST(FenceDeathTest, AnErrorOfTheWorkIsReportedByFence) {
-  GTEST_FLAG_SET(death_test_style, "threadsafe");
-  EXPECT_EXIT(std::_Exit(FaultThenFence()), testing::ExitedWithCode(0), "");
 }
 #endif
 

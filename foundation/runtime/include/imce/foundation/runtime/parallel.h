@@ -31,6 +31,7 @@
 #include "imce/foundation/core/types.h"
 #include "imce/foundation/runtime/annotations.h"
 #include "imce/foundation/runtime/buffer.h"
+#include "imce/foundation/runtime/device.h"
 #include "imce/foundation/runtime/memory_space.h"
 
 namespace imce {
@@ -41,7 +42,10 @@ namespace imce {
  *
  * ok() means the work was accepted: done, for the host; enqueued, for the
  * device. It does not mean that device work has completed or succeeded:
- * Fence() waits for it and reports its errors (CODING_STANDARD 3.9).
+ * Fence() waits for it and reports its errors (CODING_STANDARD 3.9). A
+ * CUDA error reported after the launch (ErrorCode::kProvider) does not
+ * establish that nothing ran: the work may have started and failed, so
+ * Fence() before the memory of its views is released.
  * @ingroup imce_foundation
  */
 class [[nodiscard]] Launched {
@@ -180,7 +184,9 @@ inline namespace host_compiled {
  *   translation unit was not compiled by the device compiler, and
  *   ErrorCode::kProvider (provider `cuda`; ErrorCode::kAllocation for a
  *   CUDA allocation error) when an error of earlier device calls is
- *   pending (nothing is launched) or the launch fails.
+ *   pending (nothing is launched), or when the launch or the work has
+ *   failed by the time ParallelFor checks (the work may have started; see
+ *   Launched).
  * @ingroup imce_foundation
  */
 template <class F>
@@ -261,6 +267,12 @@ template <class F>
     return sum;
   }
 #ifdef __CUDACC__
+  // Both buffers exist before the launch, so that no failure after it
+  // returns while the work may still read the caller's views.
+  Result<Buffer<double>> host = CreateBuffer<double>(MemorySpace::kHost, 1);
+  if (!host.ok()) {
+    return host.status();
+  }
   Result<Buffer<double>> partial = CreateBuffer<double>(space, 1);
   if (!partial.ok()) {
     return partial.status();
@@ -271,11 +283,9 @@ template <class F>
         internal_parallel::AtomicAdd(total.data(), f(i));
       });
   if (!launched.ok()) {
+    // A launch error may come from work that has started: wait for it.
+    static_cast<void>(Fence(space));
     return launched.status();
-  }
-  Result<Buffer<double>> host = CreateBuffer<double>(MemorySpace::kHost, 1);
-  if (!host.ok()) {
-    return host.status();
   }
   Status copied = Copy(*partial, *host);
   if (!copied.ok()) {

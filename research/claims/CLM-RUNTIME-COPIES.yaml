@@ -4,23 +4,24 @@ context: CTX-F-RUNTIME
 acceptance: A2
 statement: 'Data move between memory spaces only through imce::Copy of two Buffers of equal
   size; there is no managed memory and no implicit transfer. imce.foundation.runtime.buffer,
-  parameterised by the space, passes in the CPU runs and, compiled by nvcc, in the CUDA build
-  on the RTX 3060 (also as imce.foundation.runtime.buffer.cuda): a new Buffer holds elements
-  whose bytes are all zero (each byte of each element is checked, after a copy into a host
-  buffer of nonzero values), a copy to the space and back keeps the data, a copy between buffers
-  of unequal size is refused with kShape, and Buffer::HostView of device memory is refused
-  with kMemoryAccess; negative sizes are refused with kInvalidArgument and a byte count beyond
-  the index range with kOverflow, empty buffers and views work, a moved-from Buffer is empty
-  and subviews share the elements. In the CPU-only build the device cases check only that
-  CreateBuffer refuses a device buffer with kUnavailable (the unequal-size case uses two host
-  buffers there). In the debug builds (cpu-debug with both compilers and the CUDA debug build),
-  host code that subscripts a View in the device space (the test labels host memory so, which
-  needs no device) dies by SIGABRT with exactly the assertion report "host access to device
-  memory" as its whole stderr, and a subscript outside the view dies the same way with its
-  own report (ViewDeathTest); the release builds omit these debug checks, as IMCE_DEBUG_ASSERT
-  is documented to. ParallelFor, ParallelReduce and LinearCombination refuse a listed view
-  of another space (CLM-RUNTIME-PARALLEL). The tests are what these cases show; they are not
-  a proof that no other path reaches device memory from the host.'
+  parameterised by the space, passes in the CPU runs and in the CUDA build on the RTX 3060,
+  where its target is built from tests/cuda/buffer_test.cu, which includes the same buffer_test.cc,
+  compiled by nvcc (registered as imce.foundation.runtime.buffer and .buffer.cuda, both labelled
+  gpu): a new Buffer holds elements whose bytes are all zero (each byte of each element is
+  checked, after a copy into a host buffer of nonzero values), a copy to the space and back
+  keeps the data, a copy between buffers of unequal size is refused with kShape, and Buffer::HostView
+  of device memory is refused with kMemoryAccess; negative sizes are refused with kInvalidArgument
+  and a byte count beyond the index range with kOverflow, empty buffers and views work, a
+  moved-from Buffer is empty and subviews share the elements. In the CPU-only build the device
+  cases check only that CreateBuffer refuses a device buffer with kUnavailable (the unequal-size
+  case uses two host buffers there). In the debug builds (cpu-debug with both compilers and
+  the CUDA debug build), host code that subscripts a View in the device space (the test labels
+  host memory so, which needs no device) dies by SIGABRT with exactly the assertion report
+  "host access to device memory" as its whole stderr, and a subscript outside the view dies
+  the same way with its own report (ViewDeathTest); the release builds omit these debug checks,
+  as IMCE_DEBUG_ASSERT is documented to. ParallelFor, ParallelReduce and LinearCombination
+  refuse a listed view of another space (CLM-RUNTIME-PARALLEL). The tests are what these cases
+  show; they are not a proof that no other path reaches device memory from the host.'
 status: proposed
 inputs:
 - foundation/runtime

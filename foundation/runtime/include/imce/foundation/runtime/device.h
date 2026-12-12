@@ -117,7 +117,9 @@ class DeviceInfo {
  * the device recovers from (an allocation failure, say) is reported once,
  * by the call that observes it. An error that leaves the CUDA context
  * unusable (an illegal address in device work, say) is reported again by
- * every later device call of the process.
+ * every later device operation of the process that reaches the CUDA
+ * runtime (allocation, copy, launch, Fence); a call refused for its
+ * arguments before that (a negative length, say) reports that instead.
  * @param[in] space The space to wait for.
  * @return OK; ErrorCode::kUnavailable for the device when there is none;
  *   ErrorCode::kProvider (provider `cuda`, native code the CUDA error) for

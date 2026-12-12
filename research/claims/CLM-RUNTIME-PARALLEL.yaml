@@ -13,38 +13,43 @@ statement: 'foundation.runtime provides ParallelFor, ParallelReduce and the fixe
   with kUnavailable, the refusals listed below (other space, negative length, partial overlap)
   are checked for both spaces, and the device cases that need device work return without checking
   it; and it passes for host and device in the CUDA build of the module (-DIMCE_RUNTIME_CUDA=ON,
-  CUDA 13.3, host compiler g++-15, sm_86, debug and release) on the RTX 3060, where it is
-  compiled by nvcc and run again as imce.foundation.runtime.parallel.cuda. There: ParallelFor
-  visits each of 1000 indices exactly once (an atomic per-index visit count is 1, and out[i]
-  = 3i + 1, written only by the first visitor of i, so a repeated visit cannot race on it);
-  prototype A of ADR 0012 (forward difference of [1, 2, 4, 8] with h = 0.5 through LinearCombination)
-  gives [2, 4, 8]; prototype B (periodic linear gather through ParallelFor) gives [1.5, 1,
-  1.5, 2]; each is compared exactly after Fence and an explicit copy to the host; ParallelReduce
-  sums 0..99999 to exactly 4999950000 and an empty range to 0; LinearCombination with its
-  output equal to an operand gives the exact result, and one whose output partially overlaps
-  x only, or y only, is refused with kInvalidArgument while disjoint views are not (views
-  of a buffer in the space where the device exists, else of host memory labelled with the
-  space); a call listing a view of the other space is refused with kMemoryAccess and a negative
-  length with kInvalidArgument; a device allocation failure (8 TiB) is reported by CreateBuffer
-  as kAllocation and the next ParallelFor succeeds; device allocation, zeroing and release
-  are stream-ordered (cudaMallocAsync, cudaMemsetAsync, cudaFreeAsync on the default stream)
-  and Device.OnlyFenceWaitsForTheWork shows, with a CUDA event recorded after about 0.2 s
-  of device work, that the work is still outstanding after ParallelFor returns and after creating
-  and destroying a device buffer, and complete after Fence (a no-op Fence, or a device synchronisation
-  added to allocation or release, fails it); and in a child process (gtest threadsafe death-test
-  style) device work that writes through a null pointer after the same busy time is accepted
-  by ParallelFor and its error is reported by the following Fence, and again by a second one,
-  as kProvider with provider cuda and native code cudaErrorIllegalAddress (a no-op Fence fails
-  this test). These three device tests exist only in the CUDA build. imce.foundation.runtime.consumer.cuda
-  compiles with nvcc a program that links only IMCE::foundation, with no option of its own,
-  and runs prototype A on the device. imce.foundation.runtime.device checks that the CUDA
-  build finds a device named as an RTX 3060 with compute capability 8.6 and that the CPU-only
-  build reports kUnavailable. The public headers compile with exceptions disabled (imce.foundation.runtime.no_exceptions),
-  Doxygen reports no warning for them (imce.foundation.runtime.docs, with foundation.core''s
-  check, Doxygen required in the recorded runs) and the module passes the repository''s clang-format,
-  clang-tidy and SPDX checks in the CPU runs. The device runs record the commit, the toolchain,
-  the GPU (nvidia-smi) and the command. The tests are what these cases show; they are not
-  a proof of the absence of other defects.'
+  CUDA 13.3, host compiler g++-15, sm_86, debug and release) on the RTX 3060, where the test
+  target is built from tests/cuda/parallel_test.cu, which includes the same parallel_test.cc,
+  compiled by nvcc, and is registered as imce.foundation.runtime.parallel and .parallel.cuda,
+  both labelled gpu. There: ParallelFor visits each of 1000 indices exactly once (an atomic
+  per-index visit count is 1, and out[i] = 3i + 1, written only by the first visitor of i,
+  so a repeated visit cannot race on it); prototype A of ADR 0012 (forward difference of [1,
+  2, 4, 8] with h = 0.5 through LinearCombination) gives [2, 4, 8]; prototype B (periodic
+  linear gather through ParallelFor) gives [1.5, 1, 1.5, 2]; each is compared exactly after
+  Fence and an explicit copy to the host; ParallelReduce sums 0..99999 to exactly 4999950000
+  and an empty range to 0; LinearCombination with its output equal to an operand gives the
+  exact result, and one whose output partially overlaps x only, or y only, is refused with
+  kInvalidArgument while disjoint views are not (views of a buffer in the space where the
+  device exists, else of host memory labelled with the space); a call listing a view of the
+  other space is refused with kMemoryAccess and a negative length with kInvalidArgument. In
+  the module, device allocation, zeroing and release are stream-ordered (cudaMallocAsync,
+  cudaMemsetAsync, cudaFreeAsync on the default stream). Three tests exist only in the CUDA
+  build. Device.AFailedAllocationIsNotReportedAgain: a device allocation of 8 TiB is reported
+  by CreateBuffer as kAllocation and the next ParallelFor succeeds. Device.OnlyFenceWaitsForTheWork:
+  after a first Fence (creating the CUDA context), device work that runs for 1 s of the device''s
+  global timer is still outstanding, by a CUDA event recorded after it (cudaEventQuery gives
+  cudaErrorNotReady), after ParallelFor returns and after creating and destroying a device
+  buffer, these host steps take less than 0.5 s (checked, so that the work was running when
+  observed), and after Fence the event has completed (cudaSuccess); a no-op Fence, or a device
+  synchronisation added to allocation or release, fails it. FenceDeathTest.AnErrorOfTheWorkIsReportedByFence:
+  in a child process (gtest threadsafe death-test style), after a first Fence, device work
+  that writes through a null pointer after the same 1 s is accepted by ParallelFor, Fence
+  is called less than 0.5 s after the launch (checked), and that Fence and a second one report
+  kProvider with provider cuda and native code cudaErrorIllegalAddress; a no-op Fence fails
+  it. imce.foundation.runtime.consumer.cuda compiles with nvcc a program that links only IMCE::foundation,
+  with no option of its own, and runs prototype A on the device. imce.foundation.runtime.device
+  checks that the CUDA build finds a device named as an RTX 3060 with compute capability 8.6
+  and that the CPU-only build reports kUnavailable. The public headers compile with exceptions
+  disabled (imce.foundation.runtime.no_exceptions), Doxygen reports no warning for them (imce.foundation.runtime.docs,
+  with foundation.core''s check, Doxygen required in the recorded runs) and the module passes
+  the repository''s clang-format, clang-tidy and SPDX checks in the CPU runs. The device runs
+  record the commit, the toolchain, the GPU (nvidia-smi) and the command. The tests are what
+  these cases show; they are not a proof of the absence of other defects.'
 status: proposed
 inputs:
 - foundation/runtime

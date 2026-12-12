@@ -7,9 +7,11 @@
 #   IMCE_RUNTIME_CUDA     option, off by default: the CUDA build of this
 #                         module. CUDA is enabled for this directory only;
 #                         src/ calls the CUDA runtime API (compiled by the
-#                         host compiler, linked with CUDA::cudart), and the
-#                         module's tests are compiled by nvcc and require
-#                         the device. Layers above cannot yet be compiled by
+#                         host compiler, linked with CUDA::cudart), and
+#                         each test target is built instead from
+#                         tests/cuda/<name>_test.cu, which includes the same
+#                         <name>_test.cc, compiled by nvcc; it requires the
+#                         device, and its tests are labelled gpu. Layers above cannot yet be compiled by
 #                         nvcc: a project-wide CUDA build is a later node's.
 #   GoogleTest            linked into every test of the module (ADR 0003)
 #   imce.foundation.runtime.<name>.cuda
@@ -62,8 +64,10 @@ foreach(_target IN LISTS _targets)
     target_include_directories("${_target}" PRIVATE
       "${CMAKE_CURRENT_SOURCE_DIR}/tests")
     if(IMCE_RUNTIME_CUDA)
-      get_target_property(_sources "${_target}" SOURCES)
-      set_source_files_properties(${_sources} PROPERTIES LANGUAGE CUDA)
+      # The CUDA translation unit tests/cuda/<name>_test.cu includes the
+      # same test source, <name>_test.cc, and replaces it in the target.
+      set_property(TARGET "${_target}" PROPERTY SOURCES
+        "${CMAKE_CURRENT_SOURCE_DIR}/tests/cuda/${_name}_test.cu")
       set_target_properties("${_target}" PROPERTIES
         CUDA_STANDARD 20 CUDA_STANDARD_REQUIRED ON CUDA_EXTENSIONS OFF
         CUDA_ARCHITECTURES "${CMAKE_CUDA_ARCHITECTURES}")
@@ -72,9 +76,11 @@ foreach(_target IN LISTS _targets)
       target_compile_options("${_target}" PRIVATE
         $<$<COMPILE_LANGUAGE:CUDA>:-Werror=all-warnings
         -Xcompiler=-Wall,-Wextra,-Werror>)
+      # Both registrations of the test run on the device.
       add_test(NAME "imce.foundation.runtime.${_name}.cuda"
                COMMAND "${_target}")
-      set_tests_properties("imce.foundation.runtime.${_name}.cuda"
+      set_tests_properties("imce.foundation.runtime.${_name}"
+        "imce.foundation.runtime.${_name}.cuda"
         PROPERTIES LABELS "foundation;gpu")
     endif()
   endif()
@@ -85,10 +91,7 @@ endforeach()
 # parallel.h: the target carries what nvcc needs.
 if(IMCE_RUNTIME_CUDA)
   add_executable(imce_foundation_runtime_cuda_consumer
-    "${CMAKE_CURRENT_SOURCE_DIR}/tests/cuda_consumer.cc")
-  set_source_files_properties(
-    "${CMAKE_CURRENT_SOURCE_DIR}/tests/cuda_consumer.cc"
-    PROPERTIES LANGUAGE CUDA)
+    "${CMAKE_CURRENT_SOURCE_DIR}/tests/cuda/consumer.cu")
   set_target_properties(imce_foundation_runtime_cuda_consumer PROPERTIES
     CUDA_STANDARD 20 CUDA_STANDARD_REQUIRED ON CUDA_EXTENSIONS OFF
     CUDA_ARCHITECTURES "${CMAKE_CUDA_ARCHITECTURES}")

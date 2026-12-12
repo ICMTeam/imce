@@ -25,7 +25,7 @@
   ],
   "transfers": "explicit: data move between spaces only through Copy; Buffer::HostView refuses device memory with kMemoryAccess; no managed memory; LinearCombination refuses an output partially overlapping an operand",
   "completion": "explicit: a device ParallelFor or LinearCombination returns imce::Launched, which reports that the work was enqueued, before it completes; Fence waits and reports device errors; Copy and ParallelReduce complete before returning, and a Copy involving a device buffer waits for earlier device work; device allocation, zeroing and release are stream-ordered and do not wait",
-  "errors": "imce::Status and imce::Result<T> (foundation.core); device errors as kProvider with provider cuda and the CUDA error as native code, CUDA allocation errors as kAllocation; an error the device recovers from is reported once, by the call that observes it; an error that leaves the CUDA context unusable is reported by every later device call of the process",
+  "errors": "imce::Status and imce::Result<T> (foundation.core); device errors as kProvider with provider cuda and the CUDA error as native code, CUDA allocation errors as kAllocation; an error the device recovers from is reported once, by the call that observes it; an error that leaves the CUDA context unusable is reported by every later device operation that reaches the CUDA runtime; a launch error does not establish that the work did not start",
   "device_build": "configure with -DIMCE_RUNTIME_CUDA=ON: CUDA 13.3, host compiler g++-15, sm_86; device work is launched only from translation units compiled by nvcc",
   "devices": "device 0 only",
   "excluded": [

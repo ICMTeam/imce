@@ -8,6 +8,7 @@
 #ifndef IMCE_FOUNDATION_RUNTIME_BUFFER_H_
 #define IMCE_FOUNDATION_RUNTIME_BUFFER_H_
 
+#include <concepts>
 #include <cstddef>
 #include <memory>
 #include <type_traits>
