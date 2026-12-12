@@ -7,6 +7,8 @@
 #   offline        OFFLINE=ON, the filled cache, every proxy pointing at a
 #                  closed port: passes, each library from the cache
 #   cache_from_env as offline, the cache named only by the environment
+#                  (in both, every library by name from the cache, no
+#                  download)
 #   empty_cache    OFFLINE=ON, an empty cache: refused, nothing downloaded
 #   tampered       a cached archive with one byte appended: refused
 #   source_override FETCHCONTENT_SOURCE_DIR_GOOGLETEST set: refused
@@ -34,12 +36,14 @@ file(READ "${MANIFEST}" _manifest)
 string(JSON _count LENGTH "${_manifest}" engine)
 math(EXPR _last "${_count} - 1")
 set(_archives "")
+set(_names "")
 foreach(_i RANGE ${_last})
   string(JSON _name GET "${_manifest}" engine ${_i} name)
   string(JSON _version GET "${_manifest}" engine ${_i} version)
   string(JSON _url GET "${_manifest}" engine ${_i} url)
   cmake_path(GET _url FILENAME _file)
   list(APPEND _archives "${_name}-${_version}-${_file}")
+  list(APPEND _names "${_name}")
   if(_i EQUAL 0)
     set(_first_name "${_name}")
     set(_first_version "${_version}")
@@ -97,19 +101,33 @@ endfunction()
 
 set(_offline "-DIMCE_DEPENDENCY_OFFLINE=ON" "-DIMCE_DEPENDENCY_MANIFEST=${MANIFEST}")
 
+# _all_cached(<name>): the last case took every library of the manifest from
+# the cache, each by name, and downloaded nothing.
+function(_all_cached name)
+  if(NOT _case_out)
+    return()
+  endif()
+  set(_missing "")
+  foreach(_archive_name IN LISTS _names)
+    if(NOT _case_out MATCHES "IMCE dependency ${_archive_name} [^:]*: cached archive")
+      list(APPEND _missing "${_archive_name}")
+    endif()
+  endforeach()
+  if(_missing OR _case_out MATCHES "downloading")
+    message("FAIL ${name}: not every library from the cache (missing: "
+            "${_missing}) or a download was attempted")
+    math(EXPR _failures "${_failures} + 1")
+    set(_failures "${_failures}" PARENT_SCOPE)
+  endif()
+endfunction()
+
 _case(offline PASS "cached archive" ENV ${_no_network}
       ARGS ${_offline} "-DIMCE_DEPENDENCY_CACHE=${CACHE}")
-string(REGEX MATCHALL "IMCE dependency [^:]*: cached archive" _hits
-       "${_case_out}")
-list(LENGTH _hits _hit_count)
-if(_case_out AND (NOT _hit_count EQUAL _count OR
-                  _case_out MATCHES "downloading"))
-  message("FAIL offline: ${_hit_count} of ${_count} libraries from the cache")
-  math(EXPR _failures "${_failures} + 1")
-endif()
+_all_cached(offline)
 
 _case(cache_from_env PASS "cached archive"
       ENV ${_no_network} "IMCE_DEPENDENCY_CACHE=${CACHE}" ARGS ${_offline})
+_all_cached(cache_from_env)
 
 file(MAKE_DIRECTORY "${WORK}/empty")
 _case(empty_cache FAIL

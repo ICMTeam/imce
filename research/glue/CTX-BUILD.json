@@ -5,10 +5,12 @@
       "input_hashes": {
         ".clang-format": "ab3c954ad2b8ed54d5ad930a63b9a3e50f6981864c4c4c9e43a98e0379c2a605",
         ".clang-tidy": "223c7047b8749bec69d3be924fd936903883c4971fd0b817f0c68896d5a97735",
+        ".claude/settings.json": "2b0f80ed24a0baa1a7085de8c8a54cb5b04395704c928f7b5afea3592b376fa2",
         ".claude/skills": "3b26f44a65227c2eed168be4407eb1937e190822a274d5f1a646a4f6d8e79c56",
         ".editorconfig": "1aa67cac2da487093475d2d39b36fbbfed54916a165e41adf2b347f16ed804fc",
         ".gitattributes": "6d6e339977041b0e1c8d0921bd4d41b2e2893286c959c57181504144fa98af68",
-        ".github": "c6af35752db7d0383dba573f1b7150e41dfa298faec6e8ae9eb34d6e948d8fba",
+        ".github": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        ".github/workflows": "c6af35752db7d0383dba573f1b7150e41dfa298faec6e8ae9eb34d6e948d8fba",
         ".github/workflows/build.yml": "058a6e7f5b92167619e1967c1dbb4089a08e1fdfb39744b7aef69bb21c7c2cf6",
         ".gitignore": "efd21ea5b6daa5ea4fc174dda3f1f3573d0a7927b44c982637b684663ffe6ad7",
         "AGENTS.md": "f4527fd87cff6965625b237daac46fdd19d030e0d7a3373c6fd0030f3ea30297",
@@ -19,23 +21,24 @@
         "LICENSE": "c4e89deacd047bcb7174823a70cb2e2186b0738307aa89634b3a7d8e8a273c64",
         "NOTICE": "a72beddba3681f446431fd1277bb581130c2c1084441b78ec586ce33e230870b",
         "README.md": "1dcbee28b886fbbafcdd64a64fb99d2fe7c4aaf9c742490b232f1e6cf6367ff5",
-        "claim": "575997f7f7a86ef6a43a1a02c2c145737015450bd70dfb406d26ebbce4ace86a",
+        "claim": "d5f65d09b30a19f9011ae2143e271f033a8aedf22d74933dbaa336ca5e063c8a",
         "cmake": "64dcc204ca6b2242722d1e6d3f0dfffee8a85c07844de273b8660d0b477c41b3",
         "cmake/ImceCheckVendored.cmake": "7068ffcef40089f8bca5263a77e1b6a7a8ab07f9fc2af71b7a102c3a471254bd",
         "cmake/asc": "d3b052b418a2a326dcaa99376d19cffab2e2896f33e004ed131d9b1c4076d301",
         "cmake/asc.sha256": "8bde9e94c3baf060af629ec60e8f6403c0d331edab46e4c0bc5bfe87dc5c3223",
-        "docs": "ac186a55a3c50f6705e4a6cf62b5fa4199c9671d368059f302f96cd819246fe3",
+        "docs": "ee7ecb54bdf8132775f4f0299273c905d711db48f28324a15584c3dabea47a87",
+        "docs/dependencies.json": "4b7086450d6af323a8b47b8ba24c5742c35ce2bd62e846a117dc4dfb3c9e7d7c",
         "engine": "b39adb0bb31a899e95e226ca56ac04c4c12cc909b626c620c616acb7fd976082",
         "foundation": "56cfa54a177af2cbab8f50e1530131c2e636477cd96365f073ea854adcdbdcc0",
         "kernels": "236df05e08ed72324bd6caf5ab77b21c8c5b857b061a6ca7aa181c1c797bc7ac",
         "research": "6b742161e15a12078b10a01aa99d4158336c8d492f5028a19cf3ade197471893",
         "research/interfaces/build.json": "4b16b1eb9cb4439410361b6c0e34d7e652d70108b47e6a360844f2c5d46b1225",
         "solvers": "56e04709e559e2a7c2ba991bdb0425fdf3cc4c5f47304a8696b011360b111e26",
-        "tests": "7b0fcc8f7a7ac179e2a7535291d75f597870907ca8b020b82c3851fa8278ff24",
-        "tests/os": "7b0fcc8f7a7ac179e2a7535291d75f597870907ca8b020b82c3851fa8278ff24",
-        "tools": "05d1d3f33827fc8b09272f76c5cab73e5d54e77e0bf434961b2e051a8bc6f98e"
+        "tests": "29c006b07dd9db79cfdfeb246b72d09e1e0478281a0a9facd28fe095ae0e550f",
+        "tests/os": "29c006b07dd9db79cfdfeb246b72d09e1e0478281a0a9facd28fe095ae0e550f",
+        "tools": "6b974a9b7860d0fa5dcdd818ff81083393513f48dae3c52056822b3689a083eb"
       },
-      "statement": "CI builds and tests every CPU preset; the clang-format, clang-tidy, SPDX and -Werror checks fail the test run when violated, shown by deliberately failing fixtures that must exist and fail with the check's own diagnostic. The format, tidy and SPDX checks cover the repository's files outside the OS bookkeeping (research/evidence, research/runs, research/glue, research/lifecycle, research/claims, docs/STATUS.md), which is left out before any file name is examined, so a name there does not change their outcome. The file listing works in a Git work tree only: a root that is not the top level of a Git work tree Git can read (a source archive included) fails the checks. It assumes the tools it calls (sh, xargs, tr, git) behave as documented in the environment of the recorded runs (it does not defend against a deliberately hostile environment, such as crafted Git configuration), refuses names and roots it cannot carry exactly, and fails when a listing stage fails or reports a problem.",
+      "statement": "CI builds and tests both CPU presets with GCC 15 and with Clang 21, with compiler warnings treated as errors. CTest runs the repository's clang-format, clang-tidy and SPDX checks, which pass on the repository, and the tests include, for each of these three checks and for the warnings-as-errors policy, a deliberately failing fixture that must exist and must fail with the check's own diagnostic, next to a passing control. The format and SPDX checks select files by name from Git's listing (tracked and non-ignored untracked files), leaving out the OS bookkeeping (research/evidence, research/runs, research/glue, research/lifecycle, research/claims, docs/STATUS.md) before any name is examined, and the directories cmake/asc (the vendored files, which imce.build.vendored compares byte for byte with their pinned upstream hashes) and cmake/fixtures (the fixtures and controls, which the fixture tests use explicitly); format selects .h, .cc and .cu files, SPDX those and .cmake, .py, .sh and .m files, files named CMakeLists.txt, and extensionless files whose first line starts with #!. The tidy check selects the .cc files of the same listing that are in the preset's compilation database, and the generated umbrella link probes; a stand-alone project's source is checked by that project. The listing works only in a Git work tree, and the tests include cases in which it refuses a root or name it cannot carry exactly and in which it fails when a listing stage fails. The claim is what these tests show in the environment of the recorded runs; it is not a proof that no file escapes the checks (for example through a crafted name, root or content).",
       "status": "verified"
     },
     "CLM-BUILD-LAYERS": {
@@ -43,10 +46,12 @@
       "input_hashes": {
         ".clang-format": "ab3c954ad2b8ed54d5ad930a63b9a3e50f6981864c4c4c9e43a98e0379c2a605",
         ".clang-tidy": "223c7047b8749bec69d3be924fd936903883c4971fd0b817f0c68896d5a97735",
+        ".claude/settings.json": "2b0f80ed24a0baa1a7085de8c8a54cb5b04395704c928f7b5afea3592b376fa2",
         ".claude/skills": "3b26f44a65227c2eed168be4407eb1937e190822a274d5f1a646a4f6d8e79c56",
         ".editorconfig": "1aa67cac2da487093475d2d39b36fbbfed54916a165e41adf2b347f16ed804fc",
         ".gitattributes": "6d6e339977041b0e1c8d0921bd4d41b2e2893286c959c57181504144fa98af68",
-        ".github": "c6af35752db7d0383dba573f1b7150e41dfa298faec6e8ae9eb34d6e948d8fba",
+        ".github": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        ".github/workflows": "c6af35752db7d0383dba573f1b7150e41dfa298faec6e8ae9eb34d6e948d8fba",
         ".github/workflows/build.yml": "058a6e7f5b92167619e1967c1dbb4089a08e1fdfb39744b7aef69bb21c7c2cf6",
         ".gitignore": "efd21ea5b6daa5ea4fc174dda3f1f3573d0a7927b44c982637b684663ffe6ad7",
         "AGENTS.md": "f4527fd87cff6965625b237daac46fdd19d030e0d7a3373c6fd0030f3ea30297",
@@ -57,21 +62,22 @@
         "LICENSE": "c4e89deacd047bcb7174823a70cb2e2186b0738307aa89634b3a7d8e8a273c64",
         "NOTICE": "a72beddba3681f446431fd1277bb581130c2c1084441b78ec586ce33e230870b",
         "README.md": "1dcbee28b886fbbafcdd64a64fb99d2fe7c4aaf9c742490b232f1e6cf6367ff5",
-        "claim": "72aa9bcafc9b79d60a24a98fff9806f27fd3a15bb5af7d08c1e18f4a85022447",
+        "claim": "cd982a9be532dab58d9c2b207fcb3944a2932f2f33718976177ce15a512b4779",
         "cmake": "64dcc204ca6b2242722d1e6d3f0dfffee8a85c07844de273b8660d0b477c41b3",
         "cmake/ImceCheckVendored.cmake": "7068ffcef40089f8bca5263a77e1b6a7a8ab07f9fc2af71b7a102c3a471254bd",
         "cmake/asc": "d3b052b418a2a326dcaa99376d19cffab2e2896f33e004ed131d9b1c4076d301",
         "cmake/asc.sha256": "8bde9e94c3baf060af629ec60e8f6403c0d331edab46e4c0bc5bfe87dc5c3223",
-        "docs": "ac186a55a3c50f6705e4a6cf62b5fa4199c9671d368059f302f96cd819246fe3",
+        "docs": "ee7ecb54bdf8132775f4f0299273c905d711db48f28324a15584c3dabea47a87",
+        "docs/dependencies.json": "4b7086450d6af323a8b47b8ba24c5742c35ce2bd62e846a117dc4dfb3c9e7d7c",
         "engine": "b39adb0bb31a899e95e226ca56ac04c4c12cc909b626c620c616acb7fd976082",
         "foundation": "56cfa54a177af2cbab8f50e1530131c2e636477cd96365f073ea854adcdbdcc0",
         "kernels": "236df05e08ed72324bd6caf5ab77b21c8c5b857b061a6ca7aa181c1c797bc7ac",
         "research": "6b742161e15a12078b10a01aa99d4158336c8d492f5028a19cf3ade197471893",
         "research/interfaces/build.json": "4b16b1eb9cb4439410361b6c0e34d7e652d70108b47e6a360844f2c5d46b1225",
         "solvers": "56e04709e559e2a7c2ba991bdb0425fdf3cc4c5f47304a8696b011360b111e26",
-        "tests": "7b0fcc8f7a7ac179e2a7535291d75f597870907ca8b020b82c3851fa8278ff24",
-        "tests/os": "7b0fcc8f7a7ac179e2a7535291d75f597870907ca8b020b82c3851fa8278ff24",
-        "tools": "05d1d3f33827fc8b09272f76c5cab73e5d54e77e0bf434961b2e051a8bc6f98e"
+        "tests": "29c006b07dd9db79cfdfeb246b72d09e1e0478281a0a9facd28fe095ae0e550f",
+        "tests/os": "29c006b07dd9db79cfdfeb246b72d09e1e0478281a0a9facd28fe095ae0e550f",
+        "tools": "6b974a9b7860d0fa5dcdd818ff81083393513f48dae3c52056822b3689a083eb"
       },
       "statement": "The targets imce_foundation, imce_kernels, imce_solvers and imce_engine exist in this order. ctest imce.build.layering reads CMake's resolved target graph (file-API codemodel) for each layer, its link probe, its static, shared, module and object consumer probes and every helper target their dependencies reach, and fails on a dependency on a target of a higher layer (its consumer probes included), an include directory or source file in a higher layer's directories, a source the target links but does not compile that is named as an object file or library, unless it is an artifact the codemodel lists (such as the objects of an OBJECT library) of a target in the layer's closure or of a lower layer, named by its own path with no symbolic link on its way (above the build root aside; where CMake puts other object files is not relied on), an include directory from which symbolic links lead into them, a link library that is a higher layer's artifact or an artifact reached through a symbolic link (a link of the version-link shape described below aside), a link library named as an artifact's versioned file (libx.so.N for the artifact libx.so) that is not the very file the artifact's own link chain ends at (a missing one only while the artifact is not built either), a run-path directory (-rpath, -rpath-link, $ORIGIN resolved against the target's artifact) inside a higher layer's directories, or inside the project without an artifact of the layer's closure or a lower layer, any raw compile, link or archive argument outside a flag allowlist that cannot name a file, directory or library, or a missing layer. It checks what the target graph records, not what the toolchain executes: #include directives, compiler and linker launchers, rule variables (CMAKE_<LANG>_COMPILE_OBJECT and similar), the inputs of custom commands and of configure-time copies (configure_file), and the changes custom commands or build steps make to the filesystem, the contents of link libraries outside the project (which may be linker scripts), the contents of a source a target links without compiling whose name is not that of an object file or library (such as a linker script marked EXTERNAL_OBJECT), which file the dynamic loader picks for a needed library name at run time (other libraries in a run-path directory, glibc-hwcaps) and usage requirements that depend on the consumer (evaluated for the probes only) are not inspected; precompiled headers, any name, path or argument the check inspects that holds '[', ']' or ';', any path that holds '\\', any path or raw argument that holds a character the shell may expand (* ? ` $ ~ { } quotes ! # & | < > ( ), apart from CMake's own $ORIGIN run path), any directory below an include directory that the check cannot list, a sysroot, and an include directory outside the directories of the layer and those below it, or a link library outside the project, that does not exist when the check runs are refused. For every target of the project, inspected or not, a build directory outside the build tree and an artifact written through a symbolic link are refused, and so is any symbolic link in the build tree, except links of the shape CMake gives version links on a shared library or an executable the codemodel lists (libx.so[.N...] -> libx.so.N... for a shared library, x -> x-N... for an executable), to a file beside them that is no target's artifact (the codemodel does not record VERSION or SOVERSION, so whether CMake itself made such a link is not checked; the file it leads to, being no target's artifact, is only written by a custom command or build step, whose contents are not inspected); only the directory where the project's own tests build their fixture projects (cmake/tests/fixtures below the build root) is not searched, and a target of the project built inside it or writing its artifact there is refused; a CMakeCache.txt elsewhere hides nothing. Two targets whose artifacts are one file (the same real directory and name, or the same file once every link is followed) are refused. These rules hold as well when the build root is reached through a symbolic link: the tree is searched from its real path, and artifacts are matched by their real directories as well as by the spelling the codemodel gives. Each layer adds modules at any depth by their CMakeLists.txt, also on an incremental build, with test names qualified by module path, and reaches their headers through a generated umbrella, without edits to CTX-BUILD files. The codemodel judged is the one the build used: the first build of a tree configures once more before it compiles, so the tree is built from a configuration that wrote the codemodel; a built tree without one (the check then has to configure after the build) and a codemodel reply older than build.ninja are refused.",
       "status": "verified"
@@ -81,10 +87,12 @@
       "input_hashes": {
         ".clang-format": "ab3c954ad2b8ed54d5ad930a63b9a3e50f6981864c4c4c9e43a98e0379c2a605",
         ".clang-tidy": "223c7047b8749bec69d3be924fd936903883c4971fd0b817f0c68896d5a97735",
+        ".claude/settings.json": "2b0f80ed24a0baa1a7085de8c8a54cb5b04395704c928f7b5afea3592b376fa2",
         ".claude/skills": "3b26f44a65227c2eed168be4407eb1937e190822a274d5f1a646a4f6d8e79c56",
         ".editorconfig": "1aa67cac2da487093475d2d39b36fbbfed54916a165e41adf2b347f16ed804fc",
         ".gitattributes": "6d6e339977041b0e1c8d0921bd4d41b2e2893286c959c57181504144fa98af68",
-        ".github": "c6af35752db7d0383dba573f1b7150e41dfa298faec6e8ae9eb34d6e948d8fba",
+        ".github": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        ".github/workflows": "c6af35752db7d0383dba573f1b7150e41dfa298faec6e8ae9eb34d6e948d8fba",
         ".github/workflows/build.yml": "058a6e7f5b92167619e1967c1dbb4089a08e1fdfb39744b7aef69bb21c7c2cf6",
         ".gitignore": "efd21ea5b6daa5ea4fc174dda3f1f3573d0a7927b44c982637b684663ffe6ad7",
         "AGENTS.md": "f4527fd87cff6965625b237daac46fdd19d030e0d7a3373c6fd0030f3ea30297",
@@ -95,21 +103,22 @@
         "LICENSE": "c4e89deacd047bcb7174823a70cb2e2186b0738307aa89634b3a7d8e8a273c64",
         "NOTICE": "a72beddba3681f446431fd1277bb581130c2c1084441b78ec586ce33e230870b",
         "README.md": "1dcbee28b886fbbafcdd64a64fb99d2fe7c4aaf9c742490b232f1e6cf6367ff5",
-        "claim": "d29cc40729976fe9fc6b656fc2706f7f13cb8cc6eba9c1ef563ccc5c390677c4",
+        "claim": "3cc939adf698cb7c067c9d0165f9e6aac66210360fa1ad6ddff4ae4264b9b898",
         "cmake": "64dcc204ca6b2242722d1e6d3f0dfffee8a85c07844de273b8660d0b477c41b3",
         "cmake/ImceCheckVendored.cmake": "7068ffcef40089f8bca5263a77e1b6a7a8ab07f9fc2af71b7a102c3a471254bd",
         "cmake/asc": "d3b052b418a2a326dcaa99376d19cffab2e2896f33e004ed131d9b1c4076d301",
         "cmake/asc.sha256": "8bde9e94c3baf060af629ec60e8f6403c0d331edab46e4c0bc5bfe87dc5c3223",
-        "docs": "ac186a55a3c50f6705e4a6cf62b5fa4199c9671d368059f302f96cd819246fe3",
+        "docs": "ee7ecb54bdf8132775f4f0299273c905d711db48f28324a15584c3dabea47a87",
+        "docs/dependencies.json": "4b7086450d6af323a8b47b8ba24c5742c35ce2bd62e846a117dc4dfb3c9e7d7c",
         "engine": "b39adb0bb31a899e95e226ca56ac04c4c12cc909b626c620c616acb7fd976082",
         "foundation": "56cfa54a177af2cbab8f50e1530131c2e636477cd96365f073ea854adcdbdcc0",
         "kernels": "236df05e08ed72324bd6caf5ab77b21c8c5b857b061a6ca7aa181c1c797bc7ac",
         "research": "6b742161e15a12078b10a01aa99d4158336c8d492f5028a19cf3ade197471893",
         "research/interfaces/build.json": "4b16b1eb9cb4439410361b6c0e34d7e652d70108b47e6a360844f2c5d46b1225",
         "solvers": "56e04709e559e2a7c2ba991bdb0425fdf3cc4c5f47304a8696b011360b111e26",
-        "tests": "7b0fcc8f7a7ac179e2a7535291d75f597870907ca8b020b82c3851fa8278ff24",
-        "tests/os": "7b0fcc8f7a7ac179e2a7535291d75f597870907ca8b020b82c3851fa8278ff24",
-        "tools": "05d1d3f33827fc8b09272f76c5cab73e5d54e77e0bf434961b2e051a8bc6f98e"
+        "tests": "29c006b07dd9db79cfdfeb246b72d09e1e0478281a0a9facd28fe095ae0e550f",
+        "tests/os": "29c006b07dd9db79cfdfeb246b72d09e1e0478281a0a9facd28fe095ae0e550f",
+        "tools": "6b974a9b7860d0fa5dcdd818ff81083393513f48dae3c52056822b3689a083eb"
       },
       "statement": "cmake/asc is the asc-cmake 0.1.0 allowlist at 8a7dcba byte for byte, and NOTICE attributes it.",
       "status": "verified"
@@ -119,10 +128,12 @@
       "input_hashes": {
         ".clang-format": "ab3c954ad2b8ed54d5ad930a63b9a3e50f6981864c4c4c9e43a98e0379c2a605",
         ".clang-tidy": "223c7047b8749bec69d3be924fd936903883c4971fd0b817f0c68896d5a97735",
+        ".claude/settings.json": "2b0f80ed24a0baa1a7085de8c8a54cb5b04395704c928f7b5afea3592b376fa2",
         ".claude/skills": "3b26f44a65227c2eed168be4407eb1937e190822a274d5f1a646a4f6d8e79c56",
         ".editorconfig": "1aa67cac2da487093475d2d39b36fbbfed54916a165e41adf2b347f16ed804fc",
         ".gitattributes": "6d6e339977041b0e1c8d0921bd4d41b2e2893286c959c57181504144fa98af68",
-        ".github": "c6af35752db7d0383dba573f1b7150e41dfa298faec6e8ae9eb34d6e948d8fba",
+        ".github": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        ".github/workflows": "c6af35752db7d0383dba573f1b7150e41dfa298faec6e8ae9eb34d6e948d8fba",
         ".github/workflows/build.yml": "058a6e7f5b92167619e1967c1dbb4089a08e1fdfb39744b7aef69bb21c7c2cf6",
         ".gitignore": "efd21ea5b6daa5ea4fc174dda3f1f3573d0a7927b44c982637b684663ffe6ad7",
         "AGENTS.md": "f4527fd87cff6965625b237daac46fdd19d030e0d7a3373c6fd0030f3ea30297",
@@ -133,42 +144,45 @@
         "LICENSE": "c4e89deacd047bcb7174823a70cb2e2186b0738307aa89634b3a7d8e8a273c64",
         "NOTICE": "a72beddba3681f446431fd1277bb581130c2c1084441b78ec586ce33e230870b",
         "README.md": "1dcbee28b886fbbafcdd64a64fb99d2fe7c4aaf9c742490b232f1e6cf6367ff5",
-        "claim": "6810d67671c1a5f9186be7f6d688a1e7b43f25f8f02645677cab39405982f12e",
+        "claim": "7db74e8480f98b46a9c67c77b14866610970f9a09448e689fed08eef2305b1c6",
         "cmake": "64dcc204ca6b2242722d1e6d3f0dfffee8a85c07844de273b8660d0b477c41b3",
         "cmake/ImceCheckVendored.cmake": "7068ffcef40089f8bca5263a77e1b6a7a8ab07f9fc2af71b7a102c3a471254bd",
         "cmake/asc": "d3b052b418a2a326dcaa99376d19cffab2e2896f33e004ed131d9b1c4076d301",
         "cmake/asc.sha256": "8bde9e94c3baf060af629ec60e8f6403c0d331edab46e4c0bc5bfe87dc5c3223",
-        "docs": "ac186a55a3c50f6705e4a6cf62b5fa4199c9671d368059f302f96cd819246fe3",
+        "docs": "ee7ecb54bdf8132775f4f0299273c905d711db48f28324a15584c3dabea47a87",
+        "docs/dependencies.json": "4b7086450d6af323a8b47b8ba24c5742c35ce2bd62e846a117dc4dfb3c9e7d7c",
         "engine": "b39adb0bb31a899e95e226ca56ac04c4c12cc909b626c620c616acb7fd976082",
         "foundation": "56cfa54a177af2cbab8f50e1530131c2e636477cd96365f073ea854adcdbdcc0",
         "kernels": "236df05e08ed72324bd6caf5ab77b21c8c5b857b061a6ca7aa181c1c797bc7ac",
         "research": "6b742161e15a12078b10a01aa99d4158336c8d492f5028a19cf3ade197471893",
         "research/interfaces/build.json": "4b16b1eb9cb4439410361b6c0e34d7e652d70108b47e6a360844f2c5d46b1225",
         "solvers": "56e04709e559e2a7c2ba991bdb0425fdf3cc4c5f47304a8696b011360b111e26",
-        "tests": "7b0fcc8f7a7ac179e2a7535291d75f597870907ca8b020b82c3851fa8278ff24",
-        "tests/os": "7b0fcc8f7a7ac179e2a7535291d75f597870907ca8b020b82c3851fa8278ff24",
-        "tools": "05d1d3f33827fc8b09272f76c5cab73e5d54e77e0bf434961b2e051a8bc6f98e"
+        "tests": "29c006b07dd9db79cfdfeb246b72d09e1e0478281a0a9facd28fe095ae0e550f",
+        "tests/os": "29c006b07dd9db79cfdfeb246b72d09e1e0478281a0a9facd28fe095ae0e550f",
+        "tools": "6b974a9b7860d0fa5dcdd818ff81083393513f48dae3c52056822b3689a083eb"
       },
       "statement": "cmake --preset cpu-debug, cmake --build --preset cpu-debug and ctest --preset cpu-debug pass with CXX=g++-15 and with CXX=clang++-21.",
       "status": "verified"
     }
   },
-  "commit": "9438e1aff3603764ae395dba9acf47e334d9338e",
+  "commit": "1191d6dcf86482ee4ddc729a6a0cf653a7e1f65e",
   "context": "CTX-BUILD",
   "context_hash": "f83202e165e9f5fb6dccab2fea1238bc931b8c4df2f47c8cd0a0327b68ec7f70",
   "evidence": {
-    "EVD-BUILD-A1-CLANG-89": {
+    "EVD-BUILD-A1-CLANG-97": {
       "by": "claude",
       "sources": [
-        "75819b909c8ca032253924fcf88e46f8bf0a03d59ed055bd6b869ab7843ecac1"
+        "97960a3b1c6b6016c490752d8a7733f6068aa61736e9cfc69bb811dffb49181f"
       ],
       "tested_inputs": {
         ".clang-format": "ab3c954ad2b8ed54d5ad930a63b9a3e50f6981864c4c4c9e43a98e0379c2a605",
         ".clang-tidy": "223c7047b8749bec69d3be924fd936903883c4971fd0b817f0c68896d5a97735",
+        ".claude/settings.json": "2b0f80ed24a0baa1a7085de8c8a54cb5b04395704c928f7b5afea3592b376fa2",
         ".claude/skills": "3b26f44a65227c2eed168be4407eb1937e190822a274d5f1a646a4f6d8e79c56",
         ".editorconfig": "1aa67cac2da487093475d2d39b36fbbfed54916a165e41adf2b347f16ed804fc",
         ".gitattributes": "6d6e339977041b0e1c8d0921bd4d41b2e2893286c959c57181504144fa98af68",
-        ".github": "c6af35752db7d0383dba573f1b7150e41dfa298faec6e8ae9eb34d6e948d8fba",
+        ".github": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        ".github/workflows": "c6af35752db7d0383dba573f1b7150e41dfa298faec6e8ae9eb34d6e948d8fba",
         ".github/workflows/build.yml": "058a6e7f5b92167619e1967c1dbb4089a08e1fdfb39744b7aef69bb21c7c2cf6",
         ".gitignore": "efd21ea5b6daa5ea4fc174dda3f1f3573d0a7927b44c982637b684663ffe6ad7",
         "AGENTS.md": "f4527fd87cff6965625b237daac46fdd19d030e0d7a3373c6fd0030f3ea30297",
@@ -183,32 +197,35 @@
         "cmake/ImceCheckVendored.cmake": "7068ffcef40089f8bca5263a77e1b6a7a8ab07f9fc2af71b7a102c3a471254bd",
         "cmake/asc": "d3b052b418a2a326dcaa99376d19cffab2e2896f33e004ed131d9b1c4076d301",
         "cmake/asc.sha256": "8bde9e94c3baf060af629ec60e8f6403c0d331edab46e4c0bc5bfe87dc5c3223",
-        "docs": "ac186a55a3c50f6705e4a6cf62b5fa4199c9671d368059f302f96cd819246fe3",
+        "docs": "ee7ecb54bdf8132775f4f0299273c905d711db48f28324a15584c3dabea47a87",
+        "docs/dependencies.json": "4b7086450d6af323a8b47b8ba24c5742c35ce2bd62e846a117dc4dfb3c9e7d7c",
         "engine": "b39adb0bb31a899e95e226ca56ac04c4c12cc909b626c620c616acb7fd976082",
         "foundation": "56cfa54a177af2cbab8f50e1530131c2e636477cd96365f073ea854adcdbdcc0",
         "kernels": "236df05e08ed72324bd6caf5ab77b21c8c5b857b061a6ca7aa181c1c797bc7ac",
         "research": "6b742161e15a12078b10a01aa99d4158336c8d492f5028a19cf3ade197471893",
         "research/interfaces/build.json": "4b16b1eb9cb4439410361b6c0e34d7e652d70108b47e6a360844f2c5d46b1225",
         "solvers": "56e04709e559e2a7c2ba991bdb0425fdf3cc4c5f47304a8696b011360b111e26",
-        "tests": "7b0fcc8f7a7ac179e2a7535291d75f597870907ca8b020b82c3851fa8278ff24",
-        "tests/os": "7b0fcc8f7a7ac179e2a7535291d75f597870907ca8b020b82c3851fa8278ff24",
-        "tools": "05d1d3f33827fc8b09272f76c5cab73e5d54e77e0bf434961b2e051a8bc6f98e"
+        "tests": "29c006b07dd9db79cfdfeb246b72d09e1e0478281a0a9facd28fe095ae0e550f",
+        "tests/os": "29c006b07dd9db79cfdfeb246b72d09e1e0478281a0a9facd28fe095ae0e550f",
+        "tools": "6b974a9b7860d0fa5dcdd818ff81083393513f48dae3c52056822b3689a083eb"
       },
       "type": "test",
       "verdict": "pass"
     },
-    "EVD-BUILD-A1-GCC-89": {
+    "EVD-BUILD-A1-GCC-97": {
       "by": "claude",
       "sources": [
-        "f363e1e8ac4cd14f0e89791b2724377c3fc890ce5c6b97978c6136fb08890d5d"
+        "e8fdae1f196a81b14412ad196bd2639503036e5e17f9062d030d45de9889fdd9"
       ],
       "tested_inputs": {
         ".clang-format": "ab3c954ad2b8ed54d5ad930a63b9a3e50f6981864c4c4c9e43a98e0379c2a605",
         ".clang-tidy": "223c7047b8749bec69d3be924fd936903883c4971fd0b817f0c68896d5a97735",
+        ".claude/settings.json": "2b0f80ed24a0baa1a7085de8c8a54cb5b04395704c928f7b5afea3592b376fa2",
         ".claude/skills": "3b26f44a65227c2eed168be4407eb1937e190822a274d5f1a646a4f6d8e79c56",
         ".editorconfig": "1aa67cac2da487093475d2d39b36fbbfed54916a165e41adf2b347f16ed804fc",
         ".gitattributes": "6d6e339977041b0e1c8d0921bd4d41b2e2893286c959c57181504144fa98af68",
-        ".github": "c6af35752db7d0383dba573f1b7150e41dfa298faec6e8ae9eb34d6e948d8fba",
+        ".github": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        ".github/workflows": "c6af35752db7d0383dba573f1b7150e41dfa298faec6e8ae9eb34d6e948d8fba",
         ".github/workflows/build.yml": "058a6e7f5b92167619e1967c1dbb4089a08e1fdfb39744b7aef69bb21c7c2cf6",
         ".gitignore": "efd21ea5b6daa5ea4fc174dda3f1f3573d0a7927b44c982637b684663ffe6ad7",
         "AGENTS.md": "f4527fd87cff6965625b237daac46fdd19d030e0d7a3373c6fd0030f3ea30297",
@@ -223,32 +240,35 @@
         "cmake/ImceCheckVendored.cmake": "7068ffcef40089f8bca5263a77e1b6a7a8ab07f9fc2af71b7a102c3a471254bd",
         "cmake/asc": "d3b052b418a2a326dcaa99376d19cffab2e2896f33e004ed131d9b1c4076d301",
         "cmake/asc.sha256": "8bde9e94c3baf060af629ec60e8f6403c0d331edab46e4c0bc5bfe87dc5c3223",
-        "docs": "ac186a55a3c50f6705e4a6cf62b5fa4199c9671d368059f302f96cd819246fe3",
+        "docs": "ee7ecb54bdf8132775f4f0299273c905d711db48f28324a15584c3dabea47a87",
+        "docs/dependencies.json": "4b7086450d6af323a8b47b8ba24c5742c35ce2bd62e846a117dc4dfb3c9e7d7c",
         "engine": "b39adb0bb31a899e95e226ca56ac04c4c12cc909b626c620c616acb7fd976082",
         "foundation": "56cfa54a177af2cbab8f50e1530131c2e636477cd96365f073ea854adcdbdcc0",
         "kernels": "236df05e08ed72324bd6caf5ab77b21c8c5b857b061a6ca7aa181c1c797bc7ac",
         "research": "6b742161e15a12078b10a01aa99d4158336c8d492f5028a19cf3ade197471893",
         "research/interfaces/build.json": "4b16b1eb9cb4439410361b6c0e34d7e652d70108b47e6a360844f2c5d46b1225",
         "solvers": "56e04709e559e2a7c2ba991bdb0425fdf3cc4c5f47304a8696b011360b111e26",
-        "tests": "7b0fcc8f7a7ac179e2a7535291d75f597870907ca8b020b82c3851fa8278ff24",
-        "tests/os": "7b0fcc8f7a7ac179e2a7535291d75f597870907ca8b020b82c3851fa8278ff24",
-        "tools": "05d1d3f33827fc8b09272f76c5cab73e5d54e77e0bf434961b2e051a8bc6f98e"
+        "tests": "29c006b07dd9db79cfdfeb246b72d09e1e0478281a0a9facd28fe095ae0e550f",
+        "tests/os": "29c006b07dd9db79cfdfeb246b72d09e1e0478281a0a9facd28fe095ae0e550f",
+        "tools": "6b974a9b7860d0fa5dcdd818ff81083393513f48dae3c52056822b3689a083eb"
       },
       "type": "test",
       "verdict": "pass"
     },
-    "EVD-BUILD-CI-47": {
+    "EVD-BUILD-CI-50": {
       "by": "ci",
       "sources": [
-        "44cd3bde9364d6e6d5d2d7054ad8a43048dbf1a86f653bd5f617b7b8bd68d56b"
+        "ae489798f99c24688026bf3d351f0810bc03db85e0e67874ee4c601f6619aa8a"
       ],
       "tested_inputs": {
         ".clang-format": "ab3c954ad2b8ed54d5ad930a63b9a3e50f6981864c4c4c9e43a98e0379c2a605",
         ".clang-tidy": "223c7047b8749bec69d3be924fd936903883c4971fd0b817f0c68896d5a97735",
+        ".claude/settings.json": "2b0f80ed24a0baa1a7085de8c8a54cb5b04395704c928f7b5afea3592b376fa2",
         ".claude/skills": "3b26f44a65227c2eed168be4407eb1937e190822a274d5f1a646a4f6d8e79c56",
         ".editorconfig": "1aa67cac2da487093475d2d39b36fbbfed54916a165e41adf2b347f16ed804fc",
         ".gitattributes": "6d6e339977041b0e1c8d0921bd4d41b2e2893286c959c57181504144fa98af68",
-        ".github": "c6af35752db7d0383dba573f1b7150e41dfa298faec6e8ae9eb34d6e948d8fba",
+        ".github": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        ".github/workflows": "c6af35752db7d0383dba573f1b7150e41dfa298faec6e8ae9eb34d6e948d8fba",
         ".github/workflows/build.yml": "058a6e7f5b92167619e1967c1dbb4089a08e1fdfb39744b7aef69bb21c7c2cf6",
         ".gitignore": "efd21ea5b6daa5ea4fc174dda3f1f3573d0a7927b44c982637b684663ffe6ad7",
         "AGENTS.md": "f4527fd87cff6965625b237daac46fdd19d030e0d7a3373c6fd0030f3ea30297",
@@ -263,32 +283,35 @@
         "cmake/ImceCheckVendored.cmake": "7068ffcef40089f8bca5263a77e1b6a7a8ab07f9fc2af71b7a102c3a471254bd",
         "cmake/asc": "d3b052b418a2a326dcaa99376d19cffab2e2896f33e004ed131d9b1c4076d301",
         "cmake/asc.sha256": "8bde9e94c3baf060af629ec60e8f6403c0d331edab46e4c0bc5bfe87dc5c3223",
-        "docs": "ac186a55a3c50f6705e4a6cf62b5fa4199c9671d368059f302f96cd819246fe3",
+        "docs": "ee7ecb54bdf8132775f4f0299273c905d711db48f28324a15584c3dabea47a87",
+        "docs/dependencies.json": "4b7086450d6af323a8b47b8ba24c5742c35ce2bd62e846a117dc4dfb3c9e7d7c",
         "engine": "b39adb0bb31a899e95e226ca56ac04c4c12cc909b626c620c616acb7fd976082",
         "foundation": "56cfa54a177af2cbab8f50e1530131c2e636477cd96365f073ea854adcdbdcc0",
         "kernels": "236df05e08ed72324bd6caf5ab77b21c8c5b857b061a6ca7aa181c1c797bc7ac",
         "research": "6b742161e15a12078b10a01aa99d4158336c8d492f5028a19cf3ade197471893",
         "research/interfaces/build.json": "4b16b1eb9cb4439410361b6c0e34d7e652d70108b47e6a360844f2c5d46b1225",
         "solvers": "56e04709e559e2a7c2ba991bdb0425fdf3cc4c5f47304a8696b011360b111e26",
-        "tests": "7b0fcc8f7a7ac179e2a7535291d75f597870907ca8b020b82c3851fa8278ff24",
-        "tests/os": "7b0fcc8f7a7ac179e2a7535291d75f597870907ca8b020b82c3851fa8278ff24",
-        "tools": "05d1d3f33827fc8b09272f76c5cab73e5d54e77e0bf434961b2e051a8bc6f98e"
+        "tests": "29c006b07dd9db79cfdfeb246b72d09e1e0478281a0a9facd28fe095ae0e550f",
+        "tests/os": "29c006b07dd9db79cfdfeb246b72d09e1e0478281a0a9facd28fe095ae0e550f",
+        "tools": "6b974a9b7860d0fa5dcdd818ff81083393513f48dae3c52056822b3689a083eb"
       },
       "type": "test",
       "verdict": "pass"
     },
-    "EVD-BUILD-CMAKE325-89": {
+    "EVD-BUILD-CMAKE325-97": {
       "by": "claude",
       "sources": [
-        "1a8e7f3c9ebc47e0f1f653ed08c10dcf41a8ae725e97846313f52392a1ca5d50"
+        "fa94b50baaa211d9cbaa432f6cdfac12c23d848457557aa9b544048d1e983452"
       ],
       "tested_inputs": {
         ".clang-format": "ab3c954ad2b8ed54d5ad930a63b9a3e50f6981864c4c4c9e43a98e0379c2a605",
         ".clang-tidy": "223c7047b8749bec69d3be924fd936903883c4971fd0b817f0c68896d5a97735",
+        ".claude/settings.json": "2b0f80ed24a0baa1a7085de8c8a54cb5b04395704c928f7b5afea3592b376fa2",
         ".claude/skills": "3b26f44a65227c2eed168be4407eb1937e190822a274d5f1a646a4f6d8e79c56",
         ".editorconfig": "1aa67cac2da487093475d2d39b36fbbfed54916a165e41adf2b347f16ed804fc",
         ".gitattributes": "6d6e339977041b0e1c8d0921bd4d41b2e2893286c959c57181504144fa98af68",
-        ".github": "c6af35752db7d0383dba573f1b7150e41dfa298faec6e8ae9eb34d6e948d8fba",
+        ".github": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        ".github/workflows": "c6af35752db7d0383dba573f1b7150e41dfa298faec6e8ae9eb34d6e948d8fba",
         ".github/workflows/build.yml": "058a6e7f5b92167619e1967c1dbb4089a08e1fdfb39744b7aef69bb21c7c2cf6",
         ".gitignore": "efd21ea5b6daa5ea4fc174dda3f1f3573d0a7927b44c982637b684663ffe6ad7",
         "AGENTS.md": "f4527fd87cff6965625b237daac46fdd19d030e0d7a3373c6fd0030f3ea30297",
@@ -303,32 +326,35 @@
         "cmake/ImceCheckVendored.cmake": "7068ffcef40089f8bca5263a77e1b6a7a8ab07f9fc2af71b7a102c3a471254bd",
         "cmake/asc": "d3b052b418a2a326dcaa99376d19cffab2e2896f33e004ed131d9b1c4076d301",
         "cmake/asc.sha256": "8bde9e94c3baf060af629ec60e8f6403c0d331edab46e4c0bc5bfe87dc5c3223",
-        "docs": "ac186a55a3c50f6705e4a6cf62b5fa4199c9671d368059f302f96cd819246fe3",
+        "docs": "ee7ecb54bdf8132775f4f0299273c905d711db48f28324a15584c3dabea47a87",
+        "docs/dependencies.json": "4b7086450d6af323a8b47b8ba24c5742c35ce2bd62e846a117dc4dfb3c9e7d7c",
         "engine": "b39adb0bb31a899e95e226ca56ac04c4c12cc909b626c620c616acb7fd976082",
         "foundation": "56cfa54a177af2cbab8f50e1530131c2e636477cd96365f073ea854adcdbdcc0",
         "kernels": "236df05e08ed72324bd6caf5ab77b21c8c5b857b061a6ca7aa181c1c797bc7ac",
         "research": "6b742161e15a12078b10a01aa99d4158336c8d492f5028a19cf3ade197471893",
         "research/interfaces/build.json": "4b16b1eb9cb4439410361b6c0e34d7e652d70108b47e6a360844f2c5d46b1225",
         "solvers": "56e04709e559e2a7c2ba991bdb0425fdf3cc4c5f47304a8696b011360b111e26",
-        "tests": "7b0fcc8f7a7ac179e2a7535291d75f597870907ca8b020b82c3851fa8278ff24",
-        "tests/os": "7b0fcc8f7a7ac179e2a7535291d75f597870907ca8b020b82c3851fa8278ff24",
-        "tools": "05d1d3f33827fc8b09272f76c5cab73e5d54e77e0bf434961b2e051a8bc6f98e"
+        "tests": "29c006b07dd9db79cfdfeb246b72d09e1e0478281a0a9facd28fe095ae0e550f",
+        "tests/os": "29c006b07dd9db79cfdfeb246b72d09e1e0478281a0a9facd28fe095ae0e550f",
+        "tools": "6b974a9b7860d0fa5dcdd818ff81083393513f48dae3c52056822b3689a083eb"
       },
       "type": "test",
       "verdict": "pass"
     },
-    "EVD-BUILD-CMAKE325-90": {
+    "EVD-BUILD-CMAKE325-98": {
       "by": "claude",
       "sources": [
-        "12eb002b3b0d678e521ca8e41cb10b04b4885a6d452fa92bae91ff878d83894a"
+        "af708216c97bf8e8044c45004779bdaabd1873900ec19c0820f20b842c8d1639"
       ],
       "tested_inputs": {
         ".clang-format": "ab3c954ad2b8ed54d5ad930a63b9a3e50f6981864c4c4c9e43a98e0379c2a605",
         ".clang-tidy": "223c7047b8749bec69d3be924fd936903883c4971fd0b817f0c68896d5a97735",
+        ".claude/settings.json": "2b0f80ed24a0baa1a7085de8c8a54cb5b04395704c928f7b5afea3592b376fa2",
         ".claude/skills": "3b26f44a65227c2eed168be4407eb1937e190822a274d5f1a646a4f6d8e79c56",
         ".editorconfig": "1aa67cac2da487093475d2d39b36fbbfed54916a165e41adf2b347f16ed804fc",
         ".gitattributes": "6d6e339977041b0e1c8d0921bd4d41b2e2893286c959c57181504144fa98af68",
-        ".github": "c6af35752db7d0383dba573f1b7150e41dfa298faec6e8ae9eb34d6e948d8fba",
+        ".github": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        ".github/workflows": "c6af35752db7d0383dba573f1b7150e41dfa298faec6e8ae9eb34d6e948d8fba",
         ".github/workflows/build.yml": "058a6e7f5b92167619e1967c1dbb4089a08e1fdfb39744b7aef69bb21c7c2cf6",
         ".gitignore": "efd21ea5b6daa5ea4fc174dda3f1f3573d0a7927b44c982637b684663ffe6ad7",
         "AGENTS.md": "f4527fd87cff6965625b237daac46fdd19d030e0d7a3373c6fd0030f3ea30297",
@@ -343,21 +369,22 @@
         "cmake/ImceCheckVendored.cmake": "7068ffcef40089f8bca5263a77e1b6a7a8ab07f9fc2af71b7a102c3a471254bd",
         "cmake/asc": "d3b052b418a2a326dcaa99376d19cffab2e2896f33e004ed131d9b1c4076d301",
         "cmake/asc.sha256": "8bde9e94c3baf060af629ec60e8f6403c0d331edab46e4c0bc5bfe87dc5c3223",
-        "docs": "ac186a55a3c50f6705e4a6cf62b5fa4199c9671d368059f302f96cd819246fe3",
+        "docs": "ee7ecb54bdf8132775f4f0299273c905d711db48f28324a15584c3dabea47a87",
+        "docs/dependencies.json": "4b7086450d6af323a8b47b8ba24c5742c35ce2bd62e846a117dc4dfb3c9e7d7c",
         "engine": "b39adb0bb31a899e95e226ca56ac04c4c12cc909b626c620c616acb7fd976082",
         "foundation": "56cfa54a177af2cbab8f50e1530131c2e636477cd96365f073ea854adcdbdcc0",
         "kernels": "236df05e08ed72324bd6caf5ab77b21c8c5b857b061a6ca7aa181c1c797bc7ac",
         "research": "6b742161e15a12078b10a01aa99d4158336c8d492f5028a19cf3ade197471893",
         "research/interfaces/build.json": "4b16b1eb9cb4439410361b6c0e34d7e652d70108b47e6a360844f2c5d46b1225",
         "solvers": "56e04709e559e2a7c2ba991bdb0425fdf3cc4c5f47304a8696b011360b111e26",
-        "tests": "7b0fcc8f7a7ac179e2a7535291d75f597870907ca8b020b82c3851fa8278ff24",
-        "tests/os": "7b0fcc8f7a7ac179e2a7535291d75f597870907ca8b020b82c3851fa8278ff24",
-        "tools": "05d1d3f33827fc8b09272f76c5cab73e5d54e77e0bf434961b2e051a8bc6f98e"
+        "tests": "29c006b07dd9db79cfdfeb246b72d09e1e0478281a0a9facd28fe095ae0e550f",
+        "tests/os": "29c006b07dd9db79cfdfeb246b72d09e1e0478281a0a9facd28fe095ae0e550f",
+        "tools": "6b974a9b7860d0fa5dcdd818ff81083393513f48dae3c52056822b3689a083eb"
       },
       "type": "test",
       "verdict": "pass"
     },
-    "EVD-BUILD-NOTICE-33": {
+    "EVD-BUILD-NOTICE-97": {
       "by": "claude",
       "sources": [
         "e7f6992fb286abd7ff5732317398e1ac60f462c86b83e631bceebbeb01d09fd4"
@@ -365,10 +392,12 @@
       "tested_inputs": {
         ".clang-format": "ab3c954ad2b8ed54d5ad930a63b9a3e50f6981864c4c4c9e43a98e0379c2a605",
         ".clang-tidy": "223c7047b8749bec69d3be924fd936903883c4971fd0b817f0c68896d5a97735",
+        ".claude/settings.json": "2b0f80ed24a0baa1a7085de8c8a54cb5b04395704c928f7b5afea3592b376fa2",
         ".claude/skills": "3b26f44a65227c2eed168be4407eb1937e190822a274d5f1a646a4f6d8e79c56",
         ".editorconfig": "1aa67cac2da487093475d2d39b36fbbfed54916a165e41adf2b347f16ed804fc",
         ".gitattributes": "6d6e339977041b0e1c8d0921bd4d41b2e2893286c959c57181504144fa98af68",
-        ".github": "c6af35752db7d0383dba573f1b7150e41dfa298faec6e8ae9eb34d6e948d8fba",
+        ".github": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        ".github/workflows": "c6af35752db7d0383dba573f1b7150e41dfa298faec6e8ae9eb34d6e948d8fba",
         ".github/workflows/build.yml": "058a6e7f5b92167619e1967c1dbb4089a08e1fdfb39744b7aef69bb21c7c2cf6",
         ".gitignore": "efd21ea5b6daa5ea4fc174dda3f1f3573d0a7927b44c982637b684663ffe6ad7",
         "AGENTS.md": "f4527fd87cff6965625b237daac46fdd19d030e0d7a3373c6fd0030f3ea30297",
@@ -383,32 +412,35 @@
         "cmake/ImceCheckVendored.cmake": "7068ffcef40089f8bca5263a77e1b6a7a8ab07f9fc2af71b7a102c3a471254bd",
         "cmake/asc": "d3b052b418a2a326dcaa99376d19cffab2e2896f33e004ed131d9b1c4076d301",
         "cmake/asc.sha256": "8bde9e94c3baf060af629ec60e8f6403c0d331edab46e4c0bc5bfe87dc5c3223",
-        "docs": "ac186a55a3c50f6705e4a6cf62b5fa4199c9671d368059f302f96cd819246fe3",
+        "docs": "ee7ecb54bdf8132775f4f0299273c905d711db48f28324a15584c3dabea47a87",
+        "docs/dependencies.json": "4b7086450d6af323a8b47b8ba24c5742c35ce2bd62e846a117dc4dfb3c9e7d7c",
         "engine": "b39adb0bb31a899e95e226ca56ac04c4c12cc909b626c620c616acb7fd976082",
         "foundation": "56cfa54a177af2cbab8f50e1530131c2e636477cd96365f073ea854adcdbdcc0",
         "kernels": "236df05e08ed72324bd6caf5ab77b21c8c5b857b061a6ca7aa181c1c797bc7ac",
         "research": "6b742161e15a12078b10a01aa99d4158336c8d492f5028a19cf3ade197471893",
         "research/interfaces/build.json": "4b16b1eb9cb4439410361b6c0e34d7e652d70108b47e6a360844f2c5d46b1225",
         "solvers": "56e04709e559e2a7c2ba991bdb0425fdf3cc4c5f47304a8696b011360b111e26",
-        "tests": "7b0fcc8f7a7ac179e2a7535291d75f597870907ca8b020b82c3851fa8278ff24",
-        "tests/os": "7b0fcc8f7a7ac179e2a7535291d75f597870907ca8b020b82c3851fa8278ff24",
-        "tools": "05d1d3f33827fc8b09272f76c5cab73e5d54e77e0bf434961b2e051a8bc6f98e"
+        "tests": "29c006b07dd9db79cfdfeb246b72d09e1e0478281a0a9facd28fe095ae0e550f",
+        "tests/os": "29c006b07dd9db79cfdfeb246b72d09e1e0478281a0a9facd28fe095ae0e550f",
+        "tools": "6b974a9b7860d0fa5dcdd818ff81083393513f48dae3c52056822b3689a083eb"
       },
       "type": "test",
       "verdict": "pass"
     },
-    "EVD-BUILD-RELEASE-CLANG-89": {
+    "EVD-BUILD-RELEASE-CLANG-97": {
       "by": "claude",
       "sources": [
-        "7314054cba49eed72acb4a7f27b9464871a550723a8e076dac3dea47273706b0"
+        "4755ef6462b8e3ec0c98e952f9756533536cc548c819f79fad4588a68449d02f"
       ],
       "tested_inputs": {
         ".clang-format": "ab3c954ad2b8ed54d5ad930a63b9a3e50f6981864c4c4c9e43a98e0379c2a605",
         ".clang-tidy": "223c7047b8749bec69d3be924fd936903883c4971fd0b817f0c68896d5a97735",
+        ".claude/settings.json": "2b0f80ed24a0baa1a7085de8c8a54cb5b04395704c928f7b5afea3592b376fa2",
         ".claude/skills": "3b26f44a65227c2eed168be4407eb1937e190822a274d5f1a646a4f6d8e79c56",
         ".editorconfig": "1aa67cac2da487093475d2d39b36fbbfed54916a165e41adf2b347f16ed804fc",
         ".gitattributes": "6d6e339977041b0e1c8d0921bd4d41b2e2893286c959c57181504144fa98af68",
-        ".github": "c6af35752db7d0383dba573f1b7150e41dfa298faec6e8ae9eb34d6e948d8fba",
+        ".github": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        ".github/workflows": "c6af35752db7d0383dba573f1b7150e41dfa298faec6e8ae9eb34d6e948d8fba",
         ".github/workflows/build.yml": "058a6e7f5b92167619e1967c1dbb4089a08e1fdfb39744b7aef69bb21c7c2cf6",
         ".gitignore": "efd21ea5b6daa5ea4fc174dda3f1f3573d0a7927b44c982637b684663ffe6ad7",
         "AGENTS.md": "f4527fd87cff6965625b237daac46fdd19d030e0d7a3373c6fd0030f3ea30297",
@@ -423,32 +455,35 @@
         "cmake/ImceCheckVendored.cmake": "7068ffcef40089f8bca5263a77e1b6a7a8ab07f9fc2af71b7a102c3a471254bd",
         "cmake/asc": "d3b052b418a2a326dcaa99376d19cffab2e2896f33e004ed131d9b1c4076d301",
         "cmake/asc.sha256": "8bde9e94c3baf060af629ec60e8f6403c0d331edab46e4c0bc5bfe87dc5c3223",
-        "docs": "ac186a55a3c50f6705e4a6cf62b5fa4199c9671d368059f302f96cd819246fe3",
+        "docs": "ee7ecb54bdf8132775f4f0299273c905d711db48f28324a15584c3dabea47a87",
+        "docs/dependencies.json": "4b7086450d6af323a8b47b8ba24c5742c35ce2bd62e846a117dc4dfb3c9e7d7c",
         "engine": "b39adb0bb31a899e95e226ca56ac04c4c12cc909b626c620c616acb7fd976082",
         "foundation": "56cfa54a177af2cbab8f50e1530131c2e636477cd96365f073ea854adcdbdcc0",
         "kernels": "236df05e08ed72324bd6caf5ab77b21c8c5b857b061a6ca7aa181c1c797bc7ac",
         "research": "6b742161e15a12078b10a01aa99d4158336c8d492f5028a19cf3ade197471893",
         "research/interfaces/build.json": "4b16b1eb9cb4439410361b6c0e34d7e652d70108b47e6a360844f2c5d46b1225",
         "solvers": "56e04709e559e2a7c2ba991bdb0425fdf3cc4c5f47304a8696b011360b111e26",
-        "tests": "7b0fcc8f7a7ac179e2a7535291d75f597870907ca8b020b82c3851fa8278ff24",
-        "tests/os": "7b0fcc8f7a7ac179e2a7535291d75f597870907ca8b020b82c3851fa8278ff24",
-        "tools": "05d1d3f33827fc8b09272f76c5cab73e5d54e77e0bf434961b2e051a8bc6f98e"
+        "tests": "29c006b07dd9db79cfdfeb246b72d09e1e0478281a0a9facd28fe095ae0e550f",
+        "tests/os": "29c006b07dd9db79cfdfeb246b72d09e1e0478281a0a9facd28fe095ae0e550f",
+        "tools": "6b974a9b7860d0fa5dcdd818ff81083393513f48dae3c52056822b3689a083eb"
       },
       "type": "test",
       "verdict": "pass"
     },
-    "EVD-BUILD-RELEASE-GCC-89": {
+    "EVD-BUILD-RELEASE-GCC-97": {
       "by": "claude",
       "sources": [
-        "5632a89529458c0b960b7f353b1b753a04786dd293a8076f3d07bea394739a79"
+        "246ac02496ab7bd6d02288843a95f5d1b6a2967163796ff687a0a8ec7700fae3"
       ],
       "tested_inputs": {
         ".clang-format": "ab3c954ad2b8ed54d5ad930a63b9a3e50f6981864c4c4c9e43a98e0379c2a605",
         ".clang-tidy": "223c7047b8749bec69d3be924fd936903883c4971fd0b817f0c68896d5a97735",
+        ".claude/settings.json": "2b0f80ed24a0baa1a7085de8c8a54cb5b04395704c928f7b5afea3592b376fa2",
         ".claude/skills": "3b26f44a65227c2eed168be4407eb1937e190822a274d5f1a646a4f6d8e79c56",
         ".editorconfig": "1aa67cac2da487093475d2d39b36fbbfed54916a165e41adf2b347f16ed804fc",
         ".gitattributes": "6d6e339977041b0e1c8d0921bd4d41b2e2893286c959c57181504144fa98af68",
-        ".github": "c6af35752db7d0383dba573f1b7150e41dfa298faec6e8ae9eb34d6e948d8fba",
+        ".github": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        ".github/workflows": "c6af35752db7d0383dba573f1b7150e41dfa298faec6e8ae9eb34d6e948d8fba",
         ".github/workflows/build.yml": "058a6e7f5b92167619e1967c1dbb4089a08e1fdfb39744b7aef69bb21c7c2cf6",
         ".gitignore": "efd21ea5b6daa5ea4fc174dda3f1f3573d0a7927b44c982637b684663ffe6ad7",
         "AGENTS.md": "f4527fd87cff6965625b237daac46fdd19d030e0d7a3373c6fd0030f3ea30297",
@@ -463,32 +498,35 @@
         "cmake/ImceCheckVendored.cmake": "7068ffcef40089f8bca5263a77e1b6a7a8ab07f9fc2af71b7a102c3a471254bd",
         "cmake/asc": "d3b052b418a2a326dcaa99376d19cffab2e2896f33e004ed131d9b1c4076d301",
         "cmake/asc.sha256": "8bde9e94c3baf060af629ec60e8f6403c0d331edab46e4c0bc5bfe87dc5c3223",
-        "docs": "ac186a55a3c50f6705e4a6cf62b5fa4199c9671d368059f302f96cd819246fe3",
+        "docs": "ee7ecb54bdf8132775f4f0299273c905d711db48f28324a15584c3dabea47a87",
+        "docs/dependencies.json": "4b7086450d6af323a8b47b8ba24c5742c35ce2bd62e846a117dc4dfb3c9e7d7c",
         "engine": "b39adb0bb31a899e95e226ca56ac04c4c12cc909b626c620c616acb7fd976082",
         "foundation": "56cfa54a177af2cbab8f50e1530131c2e636477cd96365f073ea854adcdbdcc0",
         "kernels": "236df05e08ed72324bd6caf5ab77b21c8c5b857b061a6ca7aa181c1c797bc7ac",
         "research": "6b742161e15a12078b10a01aa99d4158336c8d492f5028a19cf3ade197471893",
         "research/interfaces/build.json": "4b16b1eb9cb4439410361b6c0e34d7e652d70108b47e6a360844f2c5d46b1225",
         "solvers": "56e04709e559e2a7c2ba991bdb0425fdf3cc4c5f47304a8696b011360b111e26",
-        "tests": "7b0fcc8f7a7ac179e2a7535291d75f597870907ca8b020b82c3851fa8278ff24",
-        "tests/os": "7b0fcc8f7a7ac179e2a7535291d75f597870907ca8b020b82c3851fa8278ff24",
-        "tools": "05d1d3f33827fc8b09272f76c5cab73e5d54e77e0bf434961b2e051a8bc6f98e"
+        "tests": "29c006b07dd9db79cfdfeb246b72d09e1e0478281a0a9facd28fe095ae0e550f",
+        "tests/os": "29c006b07dd9db79cfdfeb246b72d09e1e0478281a0a9facd28fe095ae0e550f",
+        "tools": "6b974a9b7860d0fa5dcdd818ff81083393513f48dae3c52056822b3689a083eb"
       },
       "type": "test",
       "verdict": "pass"
     },
-    "EVD-BUILD-REVIEW-72": {
+    "EVD-BUILD-REVIEW-77": {
       "by": "codex",
       "sources": [
-        "a10a802c3ae3ab0e54aba0f64acb5bfaeaa789b3e373682673421829a2b4bd8a"
+        "aba180c77960eaaf7b9d5b9c25cc83a9a546eea6fb39992e70720fb685c55d1f"
       ],
       "tested_inputs": {
         ".clang-format": "ab3c954ad2b8ed54d5ad930a63b9a3e50f6981864c4c4c9e43a98e0379c2a605",
         ".clang-tidy": "223c7047b8749bec69d3be924fd936903883c4971fd0b817f0c68896d5a97735",
+        ".claude/settings.json": "2b0f80ed24a0baa1a7085de8c8a54cb5b04395704c928f7b5afea3592b376fa2",
         ".claude/skills": "3b26f44a65227c2eed168be4407eb1937e190822a274d5f1a646a4f6d8e79c56",
         ".editorconfig": "1aa67cac2da487093475d2d39b36fbbfed54916a165e41adf2b347f16ed804fc",
         ".gitattributes": "6d6e339977041b0e1c8d0921bd4d41b2e2893286c959c57181504144fa98af68",
-        ".github": "c6af35752db7d0383dba573f1b7150e41dfa298faec6e8ae9eb34d6e948d8fba",
+        ".github": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        ".github/workflows": "c6af35752db7d0383dba573f1b7150e41dfa298faec6e8ae9eb34d6e948d8fba",
         ".github/workflows/build.yml": "058a6e7f5b92167619e1967c1dbb4089a08e1fdfb39744b7aef69bb21c7c2cf6",
         ".gitignore": "efd21ea5b6daa5ea4fc174dda3f1f3573d0a7927b44c982637b684663ffe6ad7",
         "AGENTS.md": "f4527fd87cff6965625b237daac46fdd19d030e0d7a3373c6fd0030f3ea30297",
@@ -503,32 +541,35 @@
         "cmake/ImceCheckVendored.cmake": "7068ffcef40089f8bca5263a77e1b6a7a8ab07f9fc2af71b7a102c3a471254bd",
         "cmake/asc": "d3b052b418a2a326dcaa99376d19cffab2e2896f33e004ed131d9b1c4076d301",
         "cmake/asc.sha256": "8bde9e94c3baf060af629ec60e8f6403c0d331edab46e4c0bc5bfe87dc5c3223",
-        "docs": "ac186a55a3c50f6705e4a6cf62b5fa4199c9671d368059f302f96cd819246fe3",
+        "docs": "ee7ecb54bdf8132775f4f0299273c905d711db48f28324a15584c3dabea47a87",
+        "docs/dependencies.json": "4b7086450d6af323a8b47b8ba24c5742c35ce2bd62e846a117dc4dfb3c9e7d7c",
         "engine": "b39adb0bb31a899e95e226ca56ac04c4c12cc909b626c620c616acb7fd976082",
         "foundation": "56cfa54a177af2cbab8f50e1530131c2e636477cd96365f073ea854adcdbdcc0",
         "kernels": "236df05e08ed72324bd6caf5ab77b21c8c5b857b061a6ca7aa181c1c797bc7ac",
         "research": "6b742161e15a12078b10a01aa99d4158336c8d492f5028a19cf3ade197471893",
         "research/interfaces/build.json": "4b16b1eb9cb4439410361b6c0e34d7e652d70108b47e6a360844f2c5d46b1225",
         "solvers": "56e04709e559e2a7c2ba991bdb0425fdf3cc4c5f47304a8696b011360b111e26",
-        "tests": "7b0fcc8f7a7ac179e2a7535291d75f597870907ca8b020b82c3851fa8278ff24",
-        "tests/os": "7b0fcc8f7a7ac179e2a7535291d75f597870907ca8b020b82c3851fa8278ff24",
-        "tools": "05d1d3f33827fc8b09272f76c5cab73e5d54e77e0bf434961b2e051a8bc6f98e"
+        "tests": "29c006b07dd9db79cfdfeb246b72d09e1e0478281a0a9facd28fe095ae0e550f",
+        "tests/os": "29c006b07dd9db79cfdfeb246b72d09e1e0478281a0a9facd28fe095ae0e550f",
+        "tools": "6b974a9b7860d0fa5dcdd818ff81083393513f48dae3c52056822b3689a083eb"
       },
       "type": "review",
       "verdict": "pass"
     },
-    "EVD-BUILD-WERROR-CONTROL-89": {
+    "EVD-BUILD-WERROR-CONTROL-97": {
       "by": "claude",
       "sources": [
-        "82bdb7b95108acccaf4fed9097e466d93d1f3199947037c305efeca971707bc7"
+        "39a0d9f5bad88cfaca12edfea00364b6f1e03bfeadad5635e9771a3d424f2579"
       ],
       "tested_inputs": {
         ".clang-format": "ab3c954ad2b8ed54d5ad930a63b9a3e50f6981864c4c4c9e43a98e0379c2a605",
         ".clang-tidy": "223c7047b8749bec69d3be924fd936903883c4971fd0b817f0c68896d5a97735",
+        ".claude/settings.json": "2b0f80ed24a0baa1a7085de8c8a54cb5b04395704c928f7b5afea3592b376fa2",
         ".claude/skills": "3b26f44a65227c2eed168be4407eb1937e190822a274d5f1a646a4f6d8e79c56",
         ".editorconfig": "1aa67cac2da487093475d2d39b36fbbfed54916a165e41adf2b347f16ed804fc",
         ".gitattributes": "6d6e339977041b0e1c8d0921bd4d41b2e2893286c959c57181504144fa98af68",
-        ".github": "c6af35752db7d0383dba573f1b7150e41dfa298faec6e8ae9eb34d6e948d8fba",
+        ".github": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        ".github/workflows": "c6af35752db7d0383dba573f1b7150e41dfa298faec6e8ae9eb34d6e948d8fba",
         ".github/workflows/build.yml": "058a6e7f5b92167619e1967c1dbb4089a08e1fdfb39744b7aef69bb21c7c2cf6",
         ".gitignore": "efd21ea5b6daa5ea4fc174dda3f1f3573d0a7927b44c982637b684663ffe6ad7",
         "AGENTS.md": "f4527fd87cff6965625b237daac46fdd19d030e0d7a3373c6fd0030f3ea30297",
@@ -543,32 +584,35 @@
         "cmake/ImceCheckVendored.cmake": "7068ffcef40089f8bca5263a77e1b6a7a8ab07f9fc2af71b7a102c3a471254bd",
         "cmake/asc": "d3b052b418a2a326dcaa99376d19cffab2e2896f33e004ed131d9b1c4076d301",
         "cmake/asc.sha256": "8bde9e94c3baf060af629ec60e8f6403c0d331edab46e4c0bc5bfe87dc5c3223",
-        "docs": "ac186a55a3c50f6705e4a6cf62b5fa4199c9671d368059f302f96cd819246fe3",
+        "docs": "ee7ecb54bdf8132775f4f0299273c905d711db48f28324a15584c3dabea47a87",
+        "docs/dependencies.json": "4b7086450d6af323a8b47b8ba24c5742c35ce2bd62e846a117dc4dfb3c9e7d7c",
         "engine": "b39adb0bb31a899e95e226ca56ac04c4c12cc909b626c620c616acb7fd976082",
         "foundation": "56cfa54a177af2cbab8f50e1530131c2e636477cd96365f073ea854adcdbdcc0",
         "kernels": "236df05e08ed72324bd6caf5ab77b21c8c5b857b061a6ca7aa181c1c797bc7ac",
         "research": "6b742161e15a12078b10a01aa99d4158336c8d492f5028a19cf3ade197471893",
         "research/interfaces/build.json": "4b16b1eb9cb4439410361b6c0e34d7e652d70108b47e6a360844f2c5d46b1225",
         "solvers": "56e04709e559e2a7c2ba991bdb0425fdf3cc4c5f47304a8696b011360b111e26",
-        "tests": "7b0fcc8f7a7ac179e2a7535291d75f597870907ca8b020b82c3851fa8278ff24",
-        "tests/os": "7b0fcc8f7a7ac179e2a7535291d75f597870907ca8b020b82c3851fa8278ff24",
-        "tools": "05d1d3f33827fc8b09272f76c5cab73e5d54e77e0bf434961b2e051a8bc6f98e"
+        "tests": "29c006b07dd9db79cfdfeb246b72d09e1e0478281a0a9facd28fe095ae0e550f",
+        "tests/os": "29c006b07dd9db79cfdfeb246b72d09e1e0478281a0a9facd28fe095ae0e550f",
+        "tools": "6b974a9b7860d0fa5dcdd818ff81083393513f48dae3c52056822b3689a083eb"
       },
       "type": "test",
       "verdict": "pass"
     },
-    "EVD-BUILD-WERROR-CONTROL-90": {
+    "EVD-BUILD-WERROR-CONTROL-98": {
       "by": "claude",
       "sources": [
-        "8a19ce29855e9c0aace3783090e5e47af2fdc799fa3d9433ee102999dac785b2"
+        "b909bfd396dd2b91f300cd0a784c662d257e5d50ab00b8e740605daab3c6e087"
       ],
       "tested_inputs": {
         ".clang-format": "ab3c954ad2b8ed54d5ad930a63b9a3e50f6981864c4c4c9e43a98e0379c2a605",
         ".clang-tidy": "223c7047b8749bec69d3be924fd936903883c4971fd0b817f0c68896d5a97735",
+        ".claude/settings.json": "2b0f80ed24a0baa1a7085de8c8a54cb5b04395704c928f7b5afea3592b376fa2",
         ".claude/skills": "3b26f44a65227c2eed168be4407eb1937e190822a274d5f1a646a4f6d8e79c56",
         ".editorconfig": "1aa67cac2da487093475d2d39b36fbbfed54916a165e41adf2b347f16ed804fc",
         ".gitattributes": "6d6e339977041b0e1c8d0921bd4d41b2e2893286c959c57181504144fa98af68",
-        ".github": "c6af35752db7d0383dba573f1b7150e41dfa298faec6e8ae9eb34d6e948d8fba",
+        ".github": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        ".github/workflows": "c6af35752db7d0383dba573f1b7150e41dfa298faec6e8ae9eb34d6e948d8fba",
         ".github/workflows/build.yml": "058a6e7f5b92167619e1967c1dbb4089a08e1fdfb39744b7aef69bb21c7c2cf6",
         ".gitignore": "efd21ea5b6daa5ea4fc174dda3f1f3573d0a7927b44c982637b684663ffe6ad7",
         "AGENTS.md": "f4527fd87cff6965625b237daac46fdd19d030e0d7a3373c6fd0030f3ea30297",
@@ -583,28 +627,29 @@
         "cmake/ImceCheckVendored.cmake": "7068ffcef40089f8bca5263a77e1b6a7a8ab07f9fc2af71b7a102c3a471254bd",
         "cmake/asc": "d3b052b418a2a326dcaa99376d19cffab2e2896f33e004ed131d9b1c4076d301",
         "cmake/asc.sha256": "8bde9e94c3baf060af629ec60e8f6403c0d331edab46e4c0bc5bfe87dc5c3223",
-        "docs": "ac186a55a3c50f6705e4a6cf62b5fa4199c9671d368059f302f96cd819246fe3",
+        "docs": "ee7ecb54bdf8132775f4f0299273c905d711db48f28324a15584c3dabea47a87",
+        "docs/dependencies.json": "4b7086450d6af323a8b47b8ba24c5742c35ce2bd62e846a117dc4dfb3c9e7d7c",
         "engine": "b39adb0bb31a899e95e226ca56ac04c4c12cc909b626c620c616acb7fd976082",
         "foundation": "56cfa54a177af2cbab8f50e1530131c2e636477cd96365f073ea854adcdbdcc0",
         "kernels": "236df05e08ed72324bd6caf5ab77b21c8c5b857b061a6ca7aa181c1c797bc7ac",
         "research": "6b742161e15a12078b10a01aa99d4158336c8d492f5028a19cf3ade197471893",
         "research/interfaces/build.json": "4b16b1eb9cb4439410361b6c0e34d7e652d70108b47e6a360844f2c5d46b1225",
         "solvers": "56e04709e559e2a7c2ba991bdb0425fdf3cc4c5f47304a8696b011360b111e26",
-        "tests": "7b0fcc8f7a7ac179e2a7535291d75f597870907ca8b020b82c3851fa8278ff24",
-        "tests/os": "7b0fcc8f7a7ac179e2a7535291d75f597870907ca8b020b82c3851fa8278ff24",
-        "tools": "05d1d3f33827fc8b09272f76c5cab73e5d54e77e0bf434961b2e051a8bc6f98e"
+        "tests": "29c006b07dd9db79cfdfeb246b72d09e1e0478281a0a9facd28fe095ae0e550f",
+        "tests/os": "29c006b07dd9db79cfdfeb246b72d09e1e0478281a0a9facd28fe095ae0e550f",
+        "tools": "6b974a9b7860d0fa5dcdd818ff81083393513f48dae3c52056822b3689a083eb"
       },
       "type": "test",
       "verdict": "pass"
     }
   },
   "gate": "M0",
-  "glued_at": "2026-12-11T13:06:22+00:00",
+  "glued_at": "2026-12-12T04:32:48+00:00",
   "implementer": "claude",
   "inputs": {
-    "CTX-OS": "685ea0c0b72934d5a26eb7978b99b0bd076e12a1fa846982721e363b46711323"
+    "CTX-OS": "b8a7062fc1f08af953697b87e021e8e342e427a537462cada249dd870d096a62"
   },
-  "manifest_hash": "d07717e16a7c567151a98bc11157c5f2041b0cfc9d9105912f84839148a0c5fc",
+  "manifest_hash": "ff99feeb37c56fb3fb14a372fe0a81952fa4e394f3e6bebb999d9b270a8a4a38",
   "outputs": {
     "CMakeLists.txt": "89d80d622febc1af217cc450245ee043eeac517e939070c4b09d6aed63665b4c",
     "CMakePresets.json": "5f5fbd7754fd4adae62b943d260dff74a81bd1516a03583941b2a7a01b101e4e",

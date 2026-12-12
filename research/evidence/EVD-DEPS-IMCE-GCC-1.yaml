@@ -1,0 +1,24 @@
+kind: Evidence
+id: EVD-DEPS-IMCE-GCC-1
+type: test
+by: claude
+verdict: pass
+commit: 67e4b9032a1438894d1ccd114d43383b4ee08429
+command: rm -rf build/cpu-debug && export CXX=g++-15 && cmake --preset cpu-debug
+  && cmake --build --preset cpu-debug && ctest --preset cpu-debug
+recorded_at: '2026-12-12T04:53:17+00:00'
+sources:
+- path: research/evidence/files/CTX-DEPS/imce-cpu-debug-gcc-15-1.log
+  sha256: 68498d8f7a655619298cfaa59a522669ee562f61d3e8a935478e9232e4fc2b6a
+tested_inputs:
+  cmake: 0ba3bdb7f17432e0b081d2bd00579a24ca9d55c3f13b3b5680d02135e3ecace8
+  cmake/dependencies: 570a067ec55e1f4ceb4c5d4e58417500cf7286122a2736c5d3368f5af30d92f2
+  docs/dependencies.json: 4b7086450d6af323a8b47b8ba24c5742c35ce2bd62e846a117dc4dfb3c9e7d7c
+supports:
+- CLM-DEPS-FETCH
+claim_specs:
+  CLM-DEPS-FETCH: 81abb868e321be0efe07251c003aef920293d2ba4d85ffcb02ae8035a417615b
+config: gcc-15
+context_inputs:
+  CTX-EXEC-MODEL: e1c97f7939ae38b694e75e0abd13bb5b3c2a55b8641f9815e60afa7014885e21
+subject: c8c40b93ec27f5ab89d018e504e3e4291dd9468195e94e1c57f050f0a9d3bd32

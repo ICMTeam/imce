@@ -41,12 +41,26 @@ include(dependencies/ImceDependencies)
 imce_dependency(GoogleTest)
 imce_dependency(nlohmann_json)
 
-# The pins, read here from the manifest, independently of the libraries.
-foreach(_name IN ITEMS GoogleTest nlohmann_json)
-  get_property(_version GLOBAL PROPERTY "IMCE_DEPENDENCY_${_name}")
+# The pins, read here from the checked-in manifest, independently of what
+# imce_dependency() selected and reports.
+file(READ "${_root}/docs/dependencies.json" _manifest)
+string(JSON _count LENGTH "${_manifest}" engine)
+math(EXPR _last "${_count} - 1")
+foreach(_i RANGE ${_last})
+  string(JSON _name GET "${_manifest}" engine ${_i} name)
+  string(JSON _version GET "${_manifest}" engine ${_i} version)
   string(TOUPPER "${_name}" _upper)
   set("_pinned_${_upper}" "${_version}")
 endforeach()
+foreach(_upper IN ITEMS GOOGLETEST NLOHMANN_JSON)
+  if(NOT _pinned_${_upper})
+    message(FATAL_ERROR "docs/dependencies.json has no engine pin for ${_upper}")
+  endif()
+endforeach()
+# The compiler CMake configured, which the test compares with the one the
+# preprocessor reports (family and major version; under nvcc, the host
+# compiler, which these builds set to CMAKE_CXX_COMPILER).
+string(REGEX MATCH "^[0-9]+" _cxx_major "${CMAKE_CXX_COMPILER_VERSION}")
 # The version GoogleTest's own source declares.
 FetchContent_GetProperties(GoogleTest SOURCE_DIR _gtest_source)
 file(STRINGS "${_gtest_source}/CMakeLists.txt" _line
@@ -64,7 +78,9 @@ set_target_properties(imce_dependencies_consumer PROPERTIES
 target_compile_definitions(imce_dependencies_consumer PRIVATE
   "IMCE_PINNED_GOOGLETEST=\"${_pinned_GOOGLETEST}\""
   "IMCE_PINNED_NLOHMANN_JSON=\"${_pinned_NLOHMANN_JSON}\""
-  "IMCE_SOURCE_GOOGLETEST=\"${_gtest_source_version}\"")
+  "IMCE_SOURCE_GOOGLETEST=\"${_gtest_source_version}\""
+  "IMCE_EXPECT_CXX_ID=\"${CMAKE_CXX_COMPILER_ID}\""
+  "IMCE_EXPECT_CXX_MAJOR=${_cxx_major}")
 target_compile_options(imce_dependencies_consumer PRIVATE
   $<$<COMPILE_LANGUAGE:CXX>:-Wall -Wextra -Wpedantic -Werror>)
 if(IMCE_DEPENDENCIES_CUDA)
