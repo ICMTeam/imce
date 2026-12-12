@@ -93,16 +93,17 @@ computation (binding rule 2), not from MdeCpp source. Where
 tests from MdeCpp", read it as this rewrite until the status changes.
 
 When this record was made the CTX-PORTMAP check found no verbatim MdeCpp
-line in IMCE. It reads the committed tree (it refuses a working tree with
-changes) and compares, after collapsing white space, every line of 40 or
-more characters of MdeCpp's code and build files (C and C++ sources and
-headers, CUDA, CMake, make, Python, `.in` and `.ini` files and `Makefile`),
-leaving out only comment lines (`//`, `/*` and `*` in C, C++ and CUDA, `#`
-in the other files; preprocessor lines count), with every file of the
-commit outside `research/`. It also finds no `MDECPP_` or `mdecpp::`
-identifier in those files outside Markdown documents, which name MdeCpp
-symbols in prose. A shorter or adapted copy would not be found by this
-scan; the rule of this section, not the scan, is what forbids it.
+line in IMCE. It reads the committed tree (it refuses a working tree that
+differs from the commit) and compares, after collapsing white space, every
+line of 40 or more characters of MdeCpp's code and build files (C and C++
+sources and headers, CUDA, CMake, make, Python, `.in` and `.ini` files and
+`Makefile`) with every line of every file of the commit outside
+`research/`. Only comment lines are left out: in C, C++, CUDA and `.h.in`
+files those starting with `//`, `/*`, `*/` or `* ` and a lone `*`; in the
+other files those starting with `#`. It also finds no `MDECPP_` or
+`mdecpp::` identifier in those files outside Markdown documents, which name
+MdeCpp symbols in prose. The scan can miss a shorter or adapted copy; the
+rule of this section, not the scan, is what forbids it.
 
 ### What would change it
 

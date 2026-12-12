@@ -2,19 +2,22 @@ kind: Claim
 id: CLM-PORTMAP-MDECPP
 context: CTX-PORTMAP
 acceptance: A2
-statement: 'Section 3 of docs/port-map.md records MdeCpp''s licence status at the pinned
-  commit with its evidence, each item checked against the pinned Git objects: LICENSE
-  is GPL-3.0 with the stated SHA-256, 182 and 13 files carry the stated MdeCpp team
-  and Xiamen University copyright lines, no file carries an SPDX identifier, and
-  the README names Yi CAI and Liang PAN; Apache-2.0 is therefore not established,
-  and MdeCpp is read only. In the IMCE commit the check read, no file outside research/
-  contains a line equal, after collapsing white space, to a non-comment line of 40
-  or more characters of MdeCpp''s code and build files, and no file outside research/
-  and Markdown contains an MDECPP_ or mdecpp:: identifier. The scan does not detect
-  shorter or adapted copies.'
+statement: 'The status sentence and evidence items 1-5 of section 3 of docs/port-map.md
+  are, byte for byte, the text the check renders after verifying each fact it states
+  against the pinned MdeCpp Git objects and ADR 0001: LICENSE is GPL-3.0 with the
+  stated SHA-256; 182 and 13 files carry the stated MdeCpp team and Xiamen University
+  copyright lines, each followed by the stated reservation line; no file carries
+  an SPDX identifier; the README team section names Yi CAI and Liang PAN; ADR 0001
+  states that all MdeCpp authors have agreed to Apache-2.0; the named files carry
+  the stated MFEM, LLNS/BSD-3 and PCG32/Apache-2.0 attributions; and the Sobol data
+  files state no origin. The sentence that IMCE holds no written grant is reviewed,
+  not checked. In the IMCE commit the check read, no file outside research/ contains
+  a line equal, after collapsing white space, to a non-comment line of 40 or more
+  characters of MdeCpp''s code and build files, and no file outside research/ and
+  Markdown contains an MDECPP_ or mdecpp:: identifier; the scan can miss shorter or
+  adapted copies.'
 status: proposed
 inputs:
 - docs/port-map.md
 - docs/references.lock
-evidence:
-- EVD-PORTMAP-CHECK-2
+evidence: []
