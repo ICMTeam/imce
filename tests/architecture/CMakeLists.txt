@@ -11,8 +11,9 @@
 #                                             IMCE::<layer> builds and runs
 #                                             without any layer above (A2)
 #
-# All carry the label "architecture"; the build workflow runs them on its own
-# (A3).
+# All carry the label "architecture". The root CMakeLists.txt adds this
+# directory as a test suite, so `ctest --preset <preset>`, the Test step of
+# .github/workflows/build.yml, runs them in every CI job (A3).
 
 # The layer order, stated here from OS.md binding rule 6 rather than read
 # from the build, and required to agree with the build's order.

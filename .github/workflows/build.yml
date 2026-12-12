@@ -55,8 +55,3 @@ jobs:
         run: cmake --build --preset "${{ matrix.preset }}"
       - name: Test
         run: ctest --preset "${{ matrix.preset }}"
-      # CTX-ARCH-TESTS: the architecture tests (upward includes and their
-      # fixtures, one external consumer per layer) in a step of their own, so
-      # each job shows them by name; the preset fails when none is found.
-      - name: Architecture tests
-        run: ctest --preset "${{ matrix.preset }}" -R '^imce\.architecture\.'
