@@ -1014,6 +1014,9 @@
 {"commit": "5efac39bc9b5e5e4323bc54d0d1a10694bd85bf5", "context": null, "event": "evidence:fail", "note": "EVD-CONTRACTS-REVIEW-2 review by codex", "time": "2026-12-12T06:15:02+00:00"}
 {"commit": "04596278f771226ed2e8e529cd55ff3825cea895", "context": null, "event": "evidence:fail", "note": "EVD-REFA-REVIEW-2 review by codex", "time": "2026-12-12T06:15:07+00:00"}
 {"commit": "bf56014828daa3393f94703f5710db5b901d4baa", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-CI-51 test by ci", "time": "2026-12-12T06:16:38+00:00"}
+{"commit": "7bf6e60e48fb94ad7f6e7455d6ba50da1b229515", "context": null, "event": "evidence:pass", "note": "EVD-ARCH-TESTS-GCC-3 test by claude", "time": "2026-12-12T06:17:28+00:00"}
+{"commit": "7bf6e60e48fb94ad7f6e7455d6ba50da1b229515", "context": null, "event": "evidence:pass", "note": "EVD-ARCH-TESTS-CI-2 test by ci", "time": "2026-12-12T06:18:24+00:00"}
+{"commit": "7bf6e60e48fb94ad7f6e7455d6ba50da1b229515", "context": null, "event": "evidence:fail", "note": "EVD-ARCH-TESTS-REVIEW-3 review by codex", "time": "2026-12-12T06:18:33+00:00"}
 {"commit": "c4f9c5cf1465745f1ba36664bdc2396cf7386481", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-REVIEW-78 review by codex", "time": "2026-12-12T06:18:46+00:00"}
 {"commit": "c4f9c5cf1465745f1ba36664bdc2396cf7386481", "context": "CTX-BUILD", "event": "claim:seal", "note": "CLM-BUILD-PRESETS", "time": "2026-12-12T06:18:51+00:00"}
 {"commit": "c4f9c5cf1465745f1ba36664bdc2396cf7386481", "context": "CTX-BUILD", "event": "claim:seal", "note": "CLM-BUILD-LAYERS", "time": "2026-12-12T06:18:55+00:00"}
