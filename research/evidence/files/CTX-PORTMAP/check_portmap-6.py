@@ -510,7 +510,14 @@ LEAD_MUTANTS = [
     ("lead record supports another claim", lambda r, s: (r.replace("- CLM-PORTMAP-MDECPP", "- CLM-PORTMAP-MAP"), s)),
     ("lead source altered after recording", lambda r, s: (r, s + b"\n")),
     ("lead source without the statement", lambda r, s: (r, s.replace(LEAD_QUOTE.encode(), "MdeCpp部分权利是我自己的。".encode()))),
+    ("lead source without the statement, record re-pinned", lambda r, s: _repin(r, s, s.replace(LEAD_QUOTE.encode(), "MdeCpp部分权利是我自己的。".encode()))),
+    ("lead source without its date, record re-pinned", lambda r, s: _repin(r, s, s.replace(b"Date: 2026-12-12", b"Date: unknown"))),
 ]
+
+
+def _repin(record, old, new):
+    """A record and source changed together, so only the source's content is wrong."""
+    return (record.replace(hashlib.sha256(old).hexdigest(), hashlib.sha256(new).hexdigest()), new)
 
 
 def main():
