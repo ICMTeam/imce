@@ -34,8 +34,8 @@ dropped as a whole; `drop` applies to reference code.
 | MdeMat | `e223978f52bd30519488f24e7e8f0d52409e9d18` | MIT | `38fefaaf72141cf5339f7e0fe19a9e9f8009c0e6773cd942b1b2e3750505c351` | cleared, except `third_party/` |
 | MdeCpp | `f6294e9079262682ce63ae7ff2d8a643e658bf5d` | GPL-3.0 | `230184f60bae2feaf244f10a8bac053c8ff33a183bcc365b4d8b876d2b7f4809` | not cleared |
 
-The hashes are of the `LICENSE` blob at each commit (`git show
-<commit>:LICENSE | sha256sum`). The three `asc-*` files are the same Apache
+The hashes are SHA-256 digests of the bytes of the `LICENSE` blob at each
+commit, as printed by `git show <commit>:LICENSE`. The three `asc-*` files are the same Apache
 License 2.0 text.
 
 Third-party material inside the sources keeps its own terms:
