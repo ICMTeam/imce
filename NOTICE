@@ -5,6 +5,47 @@ This product is licensed under the Apache License, Version 2.0.
 See the LICENSE file for the full text.
 
 ================================================================================
+Sources cleared for copying
+================================================================================
+
+A node may copy code only from a source listed here, at the commit listed
+(docs/references.lock), and records what it copied under "Carried-over
+code". The evidence and the per-module decisions are in docs/port-map.md.
+Entry of node CTX-PORTMAP.
+
+asc-cpp
+  Source:   https://github.com/AI4SciComp/asc-cpp
+  Commit:   956a0c98a54daf271ea7369aae6874c08667412a
+  Licence:  Apache-2.0
+  Note:     data/random/new-joe-kuo-6.21201 is under the BSD-style licence
+            of data/random/LICENSE.joe-kuo (Frances Y. Kuo and Stephen Joe),
+            which a copy reproduces.
+
+asc-cmake
+  Source:   https://github.com/AI4SciComp/asc-cmake
+  Commit:   8a7dcbad3a97267cce59810aff24de800a3497a7
+  Licence:  Apache-2.0
+
+asc-os
+  Source:   https://github.com/AI4SciComp/asc-os
+  Commit:   8f01fd8e13b5fba055ddebe1e1f740e402550cae
+  Licence:  Apache-2.0
+
+MdeMat
+  Source:   https://github.com/escapetiger/MdeMat
+  Commit:   e223978f52bd30519488f24e7e8f0d52409e9d18
+  Licence:  MIT
+  Note:     third_party/ is excluded; its parts have their own licences.
+
+Not cleared:
+
+MdeCpp
+  Source:   https://github.com/escapetiger/MdeCpp
+  Commit:   f6294e9079262682ce63ae7ff2d8a643e658bf5d
+  Licence:  GPL-3.0 at this commit; Apache-2.0 not established
+            (docs/port-map.md, section 3). Read only; nothing is copied.
+
+================================================================================
 Carried-over code
 ================================================================================
 

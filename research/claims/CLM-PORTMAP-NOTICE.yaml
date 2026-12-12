@@ -1,0 +1,20 @@
+kind: Claim
+id: CLM-PORTMAP-NOTICE
+context: CTX-PORTMAP
+acceptance: A3
+statement: 'NOTICE, from its first byte through the "Carried-over code" heading, is the fixed
+  preamble followed by a "Sources cleared for copying" section that is, byte for byte,
+  the text the check renders from docs/references.lock, a fixed classification (asc-cpp,
+  asc-cmake, asc-os and MdeMat cleared; MdeCpp not cleared) and the licence of each
+  LICENSE blob at its pinned commit: one entry per cleared source with its URL, commit
+  and licence (Apache-2.0 or MIT), the Joe-Kuo note under asc-cpp and the third_party/
+  exclusion under MdeMat, then MdeCpp as not cleared. Section 2 of docs/port-map.md
+  marks the same sources cleared, and every source the port map ports from is among
+  them.'
+status: proposed
+inputs:
+- NOTICE
+- docs/port-map.md
+- docs/references.lock
+evidence:
+- EVD-PORTMAP-CHECK-5
