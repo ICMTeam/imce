@@ -60,6 +60,7 @@ set(_cases
   "digraph|kernels/src/a.cc|kernels/src/a.cc:4: #include_next <imce/solvers/layer.h> names the solvers layer's headers \\(imce/solvers\\), above kernels"
   "after_comment|solvers/src/a.cc|solvers/src/a.cc:4: #include <imce/engine/layer.h> names the engine layer's headers \\(imce/engine\\), above solvers"
   "digit_separator|foundation/src/a.cc|foundation/src/a.cc:6: #include <imce/kernels/layer.h> names the kernels layer's headers \\(imce/kernels\\), above foundation"
+  "if0_import|foundation/src/a.cc|foundation/src/a.cc:6: #import <imce/kernels/layer.h> names the kernels layer's headers \\(imce/kernels\\), above foundation"
 )
 foreach(_case IN LISTS _cases)
   string(REPLACE "|" ";" _parts "${_case}")
@@ -74,6 +75,30 @@ foreach(_case IN LISTS _cases)
     COMMAND $<TARGET_FILE:Python3::Interpreter> -I
             "${CMAKE_CURRENT_SOURCE_DIR}/check_includes.py"
             --layers "${_layers}" --root "${_fixtures}/${_name}")
+endforeach()
+# Fixtures whose bytes Git would not keep (a lone CR as line end, a byte
+# order mark) are written by write_fixtures.py before they are checked, in
+# the directory imce.build.layering leaves out (see the consumers below).
+set(_generated "${PROJECT_BINARY_DIR}/cmake/tests/fixtures/architecture/includes")
+add_test(NAME imce.architecture.write_fixtures
+  COMMAND Python3::Interpreter -I "${CMAKE_CURRENT_SOURCE_DIR}/write_fixtures.py"
+          "${_generated}")
+set_tests_properties(imce.architecture.write_fixtures PROPERTIES
+  LABELS architecture FIXTURES_SETUP imce_architecture_generated)
+foreach(_name IN ITEMS cr_only bom)
+  if(_name STREQUAL "cr_only")
+    set(_line 3)
+  else()
+    set(_line 1)
+  endif()
+  imce_architecture_expect(NAME "imce.architecture.upward.${_name}"
+    EXPECT fail
+    REGEX "upward include: foundation/src/a\\.cc:${_line}: #include <imce/kernels/layer\\.h> names the kernels layer's headers \\(imce/kernels\\), above foundation\nFAILED: 1 upward include"
+    COMMAND $<TARGET_FILE:Python3::Interpreter> -I
+            "${CMAKE_CURRENT_SOURCE_DIR}/check_includes.py"
+            --layers "${_layers}" --root "${_generated}/${_name}")
+  set_tests_properties("imce.architecture.upward.${_name}" PROPERTIES
+    FIXTURES_REQUIRED imce_architecture_generated)
 endforeach()
 # A computed include cannot be judged: the check refuses it.
 imce_architecture_expect(NAME imce.architecture.upward.computed EXPECT fail
