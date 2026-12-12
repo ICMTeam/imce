@@ -9,7 +9,7 @@ status: verified
 inputs:
 - .github/workflows/ci.yml
 evidence:
-- EVD-OS-CI-9
+- EVD-OS-CI-10
 - EVD-OS-REVIEW-64
 input_hashes:
   claim: 2c06e95c980c6036bd2d1229c41458d54ff8d4af479c167037402fbe82da7f9a
