@@ -1,0 +1,27 @@
+kind: Evidence
+id: EVD-CONTRACTS-REVIEW-5
+type: review
+by: codex
+verdict: fail
+commit: 5a7ce65ddf500530e8c4d94d4013bf71a735079c
+command: 'imce-os review CTX-CONTRACTS: incremental review of a4249bd..5a7ce65'
+recorded_at: '2026-12-12T06:37:23+00:00'
+sources:
+- path: research/evidence/files/CTX-CONTRACTS/review-5a7ce65.md
+  sha256: 950dbad1fe405e0eee7323c5a7b4011585beb541e8b78f39d5e7451b2202bcb7
+tested_inputs:
+  contracts: 7222cb2ba32bdcc645c2405ae6d82a8aa325fdde10ce3d2001f5a4c3c12acfad
+  docs/decisions/0005-contracts.md: f9dbf0702201f0f9ff48911cd405daefbc171d49f8e86b9baa1328a060a9bd20
+  research/interfaces/contracts.json: e7d2bf33155c03f7561d816b94dae37b8f4e9d398a8028ec18c9cc891d1f6f1b
+  docs/mathematics/benchmarks.md: 3771ea5fe765b004b39d03ff29cb3a83f8c3578d69f8372f8c27e45a509ab388
+supports:
+- CLM-CONTRACTS-SCHEMAS
+- CLM-CONTRACTS-VOCABULARY
+- CLM-CONTRACTS-ADR
+claim_specs:
+  CLM-CONTRACTS-SCHEMAS: 8a66a7f9c1dbd360c40a9a8da1389ba11ded0cb76f7e263d26dcfde10a111db9
+  CLM-CONTRACTS-VOCABULARY: d22c2c2d079aec574a535ff74545daa02d9b8ac9559d4efcd8dcbf93969afdf7
+  CLM-CONTRACTS-ADR: 46ba0057d41b4bb699a9d7417cc0d0ab89ef7959c5dc9a8c0dee2ff55029f9d9
+context_inputs:
+  CTX-OS: b8a7062fc1f08af953697b87e021e8e342e427a537462cada249dd870d096a62
+subject: f5cdc987fea3a70ea5c6fce53750df59f2af87566e13bff53c01bedc78637199

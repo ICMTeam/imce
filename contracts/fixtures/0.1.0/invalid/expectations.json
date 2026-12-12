@@ -1,0 +1,701 @@
+{
+  "method_card/conditional-without-limit.json": {
+    "base": "method_card/forward_euler.json",
+    "keyword": "required",
+    "patch": [
+      {
+        "op": "remove",
+        "path": "/stability/max_step_over_scale"
+      }
+    ],
+    "pointer": "/stability",
+    "reason": "conditional stability states its limit"
+  },
+  "method_card/embedded-difference-as-global-error.json": {
+    "base": "method_card/heun_euler_21.json",
+    "keyword": "const",
+    "patch": [
+      {
+        "op": "replace",
+        "path": "/step_control/use",
+        "value": "global_error"
+      }
+    ],
+    "pointer": "/step_control/use",
+    "reason": "E5: an embedded difference steers local steps only"
+  },
+  "method_card/empty-applicability.json": {
+    "base": "method_card/backward_euler.json",
+    "keyword": "minItems",
+    "patch": [
+      {
+        "op": "replace",
+        "path": "/estimators/0/applicability",
+        "value": []
+      }
+    ],
+    "pointer": "/estimators/0/applicability",
+    "reason": "E1: the predicate has at least one condition"
+  },
+  "method_card/estimator-on-step-nodes.json": {
+    "base": "method_card/backward_euler.json",
+    "keyword": "const",
+    "patch": [
+      {
+        "op": "replace",
+        "path": "/estimators/0/acts_on",
+        "value": "step_nodes"
+      }
+    ],
+    "pointer": "/estimators/0/acts_on",
+    "reason": "E2: estimators act on the observation operator"
+  },
+  "method_card/estimator-without-applicability.json": {
+    "base": "method_card/backward_euler.json",
+    "keyword": "required",
+    "patch": [
+      {
+        "op": "remove",
+        "path": "/estimators/0/applicability"
+      }
+    ],
+    "pointer": "/estimators/0",
+    "reason": "E1: every estimator declares an applicability predicate"
+  },
+  "method_card/evidence-class-snake-case.json": {
+    "base": "method_card/backward_euler.json",
+    "keyword": "enum",
+    "patch": [
+      {
+        "op": "replace",
+        "path": "/estimators/0/evidence_class",
+        "value": "posterior_estimate"
+      }
+    ],
+    "pointer": "/estimators/0/evidence_class",
+    "reason": "evidence classes are spelled as in error-and-cost.md"
+  },
+  "method_card/family-elliptic.json": {
+    "base": "method_card/backward_euler.json",
+    "keyword": "const",
+    "patch": [
+      {
+        "op": "replace",
+        "path": "/family",
+        "value": "elliptic"
+      }
+    ],
+    "pointer": "/family",
+    "reason": "0.1.0 cards are ODE methods"
+  },
+  "method_card/negative-work.json": {
+    "base": "method_card/backward_euler.json",
+    "keyword": "minimum",
+    "patch": [
+      {
+        "op": "replace",
+        "path": "/work_per_step/rhs_evaluations",
+        "value": -1
+      }
+    ],
+    "pointer": "/work_per_step/rhs_evaluations",
+    "reason": "work counts are non-negative"
+  },
+  "method_card/order-zero.json": {
+    "base": "method_card/backward_euler.json",
+    "keyword": "minimum",
+    "patch": [
+      {
+        "op": "replace",
+        "path": "/order",
+        "value": 0
+      }
+    ],
+    "pointer": "/order",
+    "reason": "order is at least 1"
+  },
+  "method_card/safety-factor-below-one.json": {
+    "base": "method_card/backward_euler.json",
+    "keyword": "minimum",
+    "patch": [
+      {
+        "op": "replace",
+        "path": "/estimators/0/safety_factor",
+        "value": 0.5
+      }
+    ],
+    "pointer": "/estimators/0/safety_factor",
+    "reason": "a safety factor never shrinks the estimate"
+  },
+  "problem_specification/endpoint-with-times.json": {
+    "base": "problem_specification/A-endpoint-eps0.01.json",
+    "keyword": "not",
+    "patch": [
+      {
+        "op": "add",
+        "path": "/qois/0/times",
+        "value": [
+          1.0
+        ]
+      }
+    ],
+    "pointer": "/qois/0",
+    "reason": "an endpoint QoI has no observation set"
+  },
+  "problem_specification/epsilon-zero.json": {
+    "base": "problem_specification/A-endpoint-eps0.01.json",
+    "keyword": "exclusiveMinimum",
+    "patch": [
+      {
+        "op": "replace",
+        "path": "/model/epsilon",
+        "value": 0
+      }
+    ],
+    "pointer": "/model/epsilon",
+    "reason": "epsilon is positive"
+  },
+  "problem_specification/id-trailing-newline.json": {
+    "base": "problem_specification/A-endpoint-eps0.01.json",
+    "keyword": "pattern",
+    "patch": [
+      {
+        "op": "replace",
+        "path": "/id",
+        "value": "A-endpoint-eps0.01\n"
+      }
+    ],
+    "pointer": "/id",
+    "reason": "patterns have the ECMA-262 meaning: $ does not match before a final newline"
+  },
+  "problem_specification/m2-mesh-field.json": {
+    "base": "problem_specification/A-endpoint-eps0.01.json",
+    "keyword": "additionalProperties",
+    "patch": [
+      {
+        "op": "add",
+        "path": "/mesh",
+        "value": {
+          "cells": 64
+        }
+      }
+    ],
+    "pointer": "/mesh",
+    "reason": "M2+ fields are not part of 0.1.0"
+  },
+  "problem_specification/memory-fraction-17-digits.json": {
+    "base": "problem_specification/A-endpoint-eps0.01.json",
+    "keyword": "type",
+    "patch": [
+      {
+        "op": "replace",
+        "path": "/budget/memory_bytes",
+        "value": 268435456.00000000000000001
+      }
+    ],
+    "pointer": "/budget/memory_bytes",
+    "reason": "numbers are exact: a 17-digit fraction is not an integer even where a double would round it to one"
+  },
+  "problem_specification/memory-fraction.json": {
+    "base": "problem_specification/A-endpoint-eps0.01.json",
+    "keyword": "type",
+    "patch": [
+      {
+        "op": "replace",
+        "path": "/budget/memory_bytes",
+        "value": 1.5
+      }
+    ],
+    "pointer": "/budget/memory_bytes",
+    "reason": "memory is a whole number of bytes"
+  },
+  "problem_specification/missing-version.json": {
+    "base": "problem_specification/A-endpoint-eps0.01.json",
+    "dispatch": {
+      "keyword": "version",
+      "pointer": "/version"
+    },
+    "keyword": "required",
+    "patch": [
+      {
+        "op": "remove",
+        "path": "/version"
+      }
+    ],
+    "pointer": "",
+    "reason": "every document names its contract version"
+  },
+  "problem_specification/no-budget.json": {
+    "base": "problem_specification/A-endpoint-eps0.01.json",
+    "keyword": "required",
+    "patch": [
+      {
+        "op": "remove",
+        "path": "/budget"
+      }
+    ],
+    "pointer": "",
+    "reason": "a request has a budget"
+  },
+  "problem_specification/no-qoi.json": {
+    "base": "problem_specification/A-endpoint-eps0.01.json",
+    "keyword": "minItems",
+    "patch": [
+      {
+        "op": "replace",
+        "path": "/qois",
+        "value": []
+      }
+    ],
+    "pointer": "/qois",
+    "reason": "a request has at least one QoI"
+  },
+  "problem_specification/samples-without-times.json": {
+    "base": "problem_specification/A-joint-eps0.001.json",
+    "keyword": "required",
+    "patch": [
+      {
+        "op": "remove",
+        "path": "/qois/1/times"
+      }
+    ],
+    "pointer": "/qois/1",
+    "reason": "a sampled QoI declares its observation set"
+  },
+  "problem_specification/tolerance-zero.json": {
+    "base": "problem_specification/A-endpoint-eps0.01.json",
+    "keyword": "exclusiveMinimum",
+    "patch": [
+      {
+        "op": "replace",
+        "path": "/qois/0/tolerance",
+        "value": 0
+      }
+    ],
+    "pointer": "/qois/0/tolerance",
+    "reason": "tolerances are positive"
+  },
+  "problem_specification/unknown-device.json": {
+    "base": "problem_specification/A-endpoint-eps0.01.json",
+    "keyword": "enum",
+    "patch": [
+      {
+        "op": "replace",
+        "path": "/budget/devices",
+        "value": [
+          "gpu"
+        ]
+      }
+    ],
+    "pointer": "/budget/devices/0",
+    "reason": "devices are cpu or cuda"
+  },
+  "problem_specification/unknown-model.json": {
+    "base": "problem_specification/A-endpoint-eps0.01.json",
+    "keyword": "const",
+    "patch": [
+      {
+        "op": "replace",
+        "path": "/model/name",
+        "value": "heat"
+      }
+    ],
+    "pointer": "/model/name",
+    "reason": "0.1.0 knows only the relaxation model"
+  },
+  "problem_specification/unknown-observation.json": {
+    "base": "problem_specification/A-endpoint-eps0.01.json",
+    "keyword": "enum",
+    "patch": [
+      {
+        "op": "replace",
+        "path": "/qois/0/observation",
+        "value": "maximum"
+      }
+    ],
+    "pointer": "/qois/0/observation",
+    "reason": "observations are endpoint or samples"
+  },
+  "problem_specification/version-0.2.0.json": {
+    "base": "problem_specification/A-endpoint-eps0.01.json",
+    "dispatch": {
+      "keyword": "version",
+      "pointer": "/version"
+    },
+    "keyword": "const",
+    "patch": [
+      {
+        "op": "replace",
+        "path": "/version",
+        "value": "0.2.0"
+      }
+    ],
+    "pointer": "/version",
+    "reason": "a 0.1.0 reader refuses an unknown version"
+  },
+  "run_record/budget-stop-without-budget-exceeded.json": {
+    "base": "run_record/target_missed.json",
+    "keyword": "const",
+    "patch": [
+      {
+        "op": "add",
+        "path": "/attempts/-",
+        "value": {
+          "accepted_steps": 10,
+          "candidate": "c1",
+          "rejected_steps": 0,
+          "status": "stopped_by_budget",
+          "work": {
+            "jacobian_evaluations": 60,
+            "linear_solves": 60,
+            "nonlinear_iterations": 60,
+            "nonlinear_solves": 60,
+            "rhs_evaluations": 60,
+            "unknowns_times_steps": 60
+          }
+        }
+      }
+    ],
+    "pointer": "/assessment/outcome",
+    "reason": "an attempt stopped by the budget means budget_exceeded"
+  },
+  "run_record/cancelled-as-outcome.json": {
+    "base": "run_record/failed_cancelled.json",
+    "keyword": "enum",
+    "patch": [
+      {
+        "op": "replace",
+        "path": "/assessment/outcome",
+        "value": "cancelled"
+      }
+    ],
+    "pointer": "/assessment/outcome",
+    "reason": "ADR 0005: cancellation is failed with reason cancelled, not a seventh outcome"
+  },
+  "run_record/cancelled-with-completed-attempt.json": {
+    "base": "run_record/failed_cancelled.json",
+    "keyword": "anyOf",
+    "patch": [
+      {
+        "op": "replace",
+        "path": "/attempts/0/status",
+        "value": "completed"
+      }
+    ],
+    "pointer": "/attempts",
+    "reason": "ADR 0005: failed/cancelled has a cancelled attempt or none"
+  },
+  "run_record/commit-trailing-newline.json": {
+    "base": "run_record/target_met.json",
+    "keyword": "pattern",
+    "patch": [
+      {
+        "op": "replace",
+        "path": "/provenance/commit",
+        "value": "55cbfa168fe071aebed6ed3dcc74af7b73cb0377\n"
+      }
+    ],
+    "pointer": "/provenance/commit",
+    "reason": "patterns have the ECMA-262 meaning: $ does not match before a final newline"
+  },
+  "run_record/estimate-when-inapplicable.json": {
+    "base": "run_record/assessment_unavailable.json",
+    "keyword": "const",
+    "patch": [
+      {
+        "op": "replace",
+        "path": "/assessment/qois/0/estimate",
+        "value": 0.0005
+      }
+    ],
+    "pointer": "/assessment/qois/0/estimate",
+    "reason": "E1: no number when the predicate fails"
+  },
+  "run_record/evidence-class-lower-case.json": {
+    "base": "run_record/target_met.json",
+    "keyword": "enum",
+    "patch": [
+      {
+        "op": "replace",
+        "path": "/assessment/qois/0/evidence_class",
+        "value": "posterior estimate"
+      }
+    ],
+    "pointer": "/assessment/qois/0/evidence_class",
+    "reason": "evidence classes are spelled as in error-and-cost.md"
+  },
+  "run_record/failed-without-reason.json": {
+    "base": "run_record/failed_cancelled.json",
+    "keyword": "required",
+    "patch": [
+      {
+        "op": "remove",
+        "path": "/assessment/reason_code"
+      }
+    ],
+    "pointer": "/assessment",
+    "reason": "a failure names its reason"
+  },
+  "run_record/inadmissible-without-reason.json": {
+    "base": "run_record/infeasible.json",
+    "keyword": "required",
+    "patch": [
+      {
+        "op": "remove",
+        "path": "/selection/candidates/0/reason"
+      }
+    ],
+    "pointer": "/selection/candidates/0",
+    "reason": "a filtered candidate has a recorded reason"
+  },
+  "run_record/infeasible-with-a-choice.json": {
+    "base": "run_record/infeasible.json",
+    "keyword": "const",
+    "patch": [
+      {
+        "op": "replace",
+        "path": "/selection/chosen",
+        "value": "c1"
+      }
+    ],
+    "pointer": "/selection/chosen",
+    "reason": "infeasible: nothing is chosen or run"
+  },
+  "run_record/m3-transfer-phase.json": {
+    "base": "run_record/target_met.json",
+    "keyword": "additionalProperties",
+    "patch": [
+      {
+        "op": "add",
+        "path": "/cost/measured/phases/transfers",
+        "value": 0.0
+      }
+    ],
+    "pointer": "/cost/measured/phases/transfers",
+    "reason": "device transfers are an M3+ field"
+  },
+  "run_record/met-by-indicator.json": {
+    "base": "run_record/target_met.json",
+    "keyword": "enum",
+    "patch": [
+      {
+        "op": "replace",
+        "path": "/assessment/qois/0/evidence_class",
+        "value": "Indicator"
+      }
+    ],
+    "pointer": "/assessment/qois/0/evidence_class",
+    "reason": "R8: an indicator never establishes that a target is met"
+  },
+  "run_record/met-by-prediction.json": {
+    "base": "run_record/target_met.json",
+    "keyword": "enum",
+    "patch": [
+      {
+        "op": "replace",
+        "path": "/assessment/qois/0/evidence_class",
+        "value": "Prediction"
+      }
+    ],
+    "pointer": "/assessment/qois/0/evidence_class",
+    "reason": "R8: a prediction never establishes that a target is met"
+  },
+  "run_record/negative-work.json": {
+    "base": "run_record/target_met.json",
+    "keyword": "minimum",
+    "patch": [
+      {
+        "op": "replace",
+        "path": "/cost/work/rhs_evaluations",
+        "value": -1
+      }
+    ],
+    "pointer": "/cost/work/rhs_evaluations",
+    "reason": "work counts are non-negative"
+  },
+  "run_record/problem-without-budget.json": {
+    "base": "run_record/target_met.json",
+    "keyword": "required",
+    "patch": [
+      {
+        "op": "remove",
+        "path": "/problem/budget"
+      }
+    ],
+    "pointer": "/problem",
+    "reason": "the embedded problem is a valid problem specification"
+  },
+  "run_record/reason-without-failure.json": {
+    "base": "run_record/target_met.json",
+    "keyword": "not",
+    "patch": [
+      {
+        "op": "add",
+        "path": "/assessment/reason_code",
+        "value": "solver_failure"
+      }
+    ],
+    "pointer": "/assessment",
+    "reason": "only a failure has a reason code"
+  },
+  "run_record/reference-in-normal-mode.json": {
+    "base": "run_record/target_met.json",
+    "keyword": "not",
+    "patch": [
+      {
+        "op": "replace",
+        "path": "/assessment/qois/0/evidence_class",
+        "value": "Reference error"
+      }
+    ],
+    "pointer": "/assessment/qois/0/evidence_class",
+    "reason": "R9: the normal path never reads a reference"
+  },
+  "run_record/short-commit.json": {
+    "base": "run_record/target_met.json",
+    "keyword": "pattern",
+    "patch": [
+      {
+        "op": "replace",
+        "path": "/provenance/commit",
+        "value": "55cbfa1"
+      }
+    ],
+    "pointer": "/provenance/commit",
+    "reason": "provenance names the full commit"
+  },
+  "run_record/target-met-with-a-miss.json": {
+    "base": "run_record/target_met.json",
+    "keyword": "const",
+    "patch": [
+      {
+        "op": "replace",
+        "path": "/assessment/qois/0/met",
+        "value": false
+      }
+    ],
+    "pointer": "/assessment/qois/0/met",
+    "reason": "target_met needs every listed QoI met"
+  },
+  "run_record/target-met-with-cancelled-attempt.json": {
+    "base": "run_record/target_met.json",
+    "keyword": "const",
+    "patch": [
+      {
+        "op": "replace",
+        "path": "/attempts/0/status",
+        "value": "cancelled"
+      }
+    ],
+    "pointer": "/assessment/outcome",
+    "reason": "ADR 0005: a cancelled attempt means the request failed with reason cancelled"
+  },
+  "run_record/target-met-without-attempt.json": {
+    "base": "run_record/target_met.json",
+    "keyword": "contains",
+    "patch": [
+      {
+        "op": "remove",
+        "path": "/attempts/0"
+      }
+    ],
+    "pointer": "/attempts",
+    "reason": "a target is met only on a completed solve"
+  },
+  "run_record/target-met-without-results.json": {
+    "base": "run_record/target_met.json",
+    "keyword": "minItems",
+    "patch": [
+      {
+        "op": "replace",
+        "path": "/results",
+        "value": []
+      }
+    ],
+    "pointer": "/results",
+    "reason": "a target is met only with computed results"
+  },
+  "run_record/target-missed-without-a-miss.json": {
+    "base": "run_record/target_missed.json",
+    "keyword": "contains",
+    "patch": [
+      {
+        "op": "replace",
+        "path": "/assessment/qois/0/met",
+        "value": true
+      }
+    ],
+    "pointer": "/assessment/qois",
+    "reason": "target_missed needs a listed QoI not met"
+  },
+  "run_record/two-retries.json": {
+    "base": "run_record/target_met.json",
+    "keyword": "maxItems",
+    "patch": [
+      {
+        "op": "add",
+        "path": "/attempts/-",
+        "value": {
+          "accepted_steps": 1200,
+          "candidate": "c2",
+          "rejected_steps": 0,
+          "status": "completed",
+          "work": {
+            "jacobian_evaluations": 1200,
+            "linear_solves": 1200,
+            "nonlinear_iterations": 1200,
+            "nonlinear_solves": 1200,
+            "rhs_evaluations": 1200,
+            "unknowns_times_steps": 1200
+          }
+        }
+      },
+      {
+        "op": "add",
+        "path": "/attempts/-",
+        "value": {
+          "accepted_steps": 1200,
+          "candidate": "c2",
+          "rejected_steps": 0,
+          "status": "completed",
+          "work": {
+            "jacobian_evaluations": 1200,
+            "linear_solves": 1200,
+            "nonlinear_iterations": 1200,
+            "nonlinear_solves": 1200,
+            "rhs_evaluations": 1200,
+            "unknowns_times_steps": 1200
+          }
+        }
+      }
+    ],
+    "pointer": "/attempts",
+    "reason": "at most one retry"
+  },
+  "run_record/unavailable-without-unassessed-qoi.json": {
+    "base": "run_record/assessment_unavailable.json",
+    "keyword": "contains",
+    "patch": [
+      {
+        "op": "replace",
+        "path": "/assessment/qois",
+        "value": []
+      }
+    ],
+    "pointer": "/assessment/qois",
+    "reason": "assessment_unavailable names a QoI that could not be assessed"
+  },
+  "run_record/unknown-outcome.json": {
+    "base": "run_record/target_met.json",
+    "keyword": "enum",
+    "patch": [
+      {
+        "op": "replace",
+        "path": "/assessment/outcome",
+        "value": "success"
+      }
+    ],
+    "pointer": "/assessment/outcome",
+    "reason": "only the six outcomes"
+  }
+}

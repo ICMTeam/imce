@@ -1,0 +1,51 @@
+{
+  "contract": "method_card",
+  "version": "0.1.0",
+  "id": "ode.heun_euler_21",
+  "name": "Heun-Euler 2(1)",
+  "family": "ode",
+  "models": [
+    "relaxation"
+  ],
+  "scheme": "explicit",
+  "order": 2,
+  "stability": {
+    "kind": "conditional",
+    "max_step_over_scale": 2.0
+  },
+  "step_control": {
+    "kind": "embedded_difference",
+    "embedded_order": 1,
+    "use": "local_step_control"
+  },
+  "work_per_step": {
+    "rhs_evaluations": 2,
+    "jacobian_evaluations": 0,
+    "nonlinear_solves": 0
+  },
+  "estimators": [
+    {
+      "id": "global_step_doubling",
+      "evidence_class": "Posterior estimate",
+      "acts_on": "observation_operator",
+      "applicability": [
+        {
+          "id": "coarse_step_stable",
+          "quantity": "step_over_scale",
+          "relation": "le",
+          "value": 2.0
+        },
+        {
+          "id": "two_coarse_steps",
+          "quantity": "steps",
+          "relation": "ge",
+          "value": 2
+        }
+      ],
+      "safety_factor": 1.0
+    }
+  ],
+  "devices": [
+    "cpu"
+  ]
+}

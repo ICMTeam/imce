@@ -1,0 +1,126 @@
+{
+  "contract": "run_record",
+  "version": "0.1.0",
+  "id": "A-endpoint-eps1-benchmark-reference",
+  "problem": {
+    "contract": "problem_specification",
+    "version": "0.1.0",
+    "id": "A-endpoint-eps1-benchmark",
+    "mode": "benchmark",
+    "model": {
+      "name": "relaxation",
+      "epsilon": 1,
+      "initial_value": 2.0,
+      "interval": {
+        "start": 0.0,
+        "end": 1.0
+      }
+    },
+    "declared_scales": [
+      {
+        "name": "epsilon",
+        "value": 1
+      }
+    ],
+    "qois": [
+      {
+        "id": "endpoint",
+        "observation": "endpoint",
+        "metric": "max_abs",
+        "tolerance": 0.001
+      }
+    ],
+    "budget": {
+      "wall_time_seconds": 10,
+      "memory_bytes": 268435456,
+      "devices": [
+        "cpu"
+      ]
+    }
+  },
+  "provenance": {
+    "engine_version": "0.1.0",
+    "commit": "55cbfa168fe071aebed6ed3dcc74af7b73cb0377"
+  },
+  "selection": {
+    "work_weights": {
+      "rhs_evaluations": 1,
+      "jacobian_evaluations": 1,
+      "nonlinear_solves": 0,
+      "nonlinear_iterations": 1,
+      "linear_solves": 1,
+      "unknowns_times_steps": 0
+    },
+    "weights_source": "fixed in advance: unit weights of the M1 work model (fixture)",
+    "candidates": [
+      {
+        "id": "c1",
+        "method": "ode.backward_euler",
+        "steps": 200,
+        "device": "cpu",
+        "admissible": true,
+        "predicted_work": 3000
+      }
+    ],
+    "chosen": "c1"
+  },
+  "attempts": [
+    {
+      "candidate": "c1",
+      "status": "completed",
+      "accepted_steps": 600,
+      "rejected_steps": 0,
+      "work": {
+        "rhs_evaluations": 600,
+        "jacobian_evaluations": 600,
+        "nonlinear_solves": 600,
+        "nonlinear_iterations": 600,
+        "linear_solves": 600,
+        "unknowns_times_steps": 600
+      }
+    }
+  ],
+  "results": [
+    {
+      "qoi": "endpoint",
+      "value": 0.9080080298567286
+    }
+  ],
+  "assessment": {
+    "outcome": "target_met",
+    "qois": [
+      {
+        "qoi": "endpoint",
+        "tolerance": 0.001,
+        "evidence_class": "Reference error",
+        "estimator": "benchmark_reference",
+        "applicable": true,
+        "estimate": 0.00017371718285352777,
+        "met": true
+      }
+    ]
+  },
+  "cost": {
+    "work": {
+      "rhs_evaluations": 600,
+      "jacobian_evaluations": 600,
+      "nonlinear_solves": 600,
+      "nonlinear_iterations": 600,
+      "linear_solves": 600,
+      "unknowns_times_steps": 600
+    },
+    "weighted_work": 2400,
+    "measured": {
+      "wall_time_seconds": 0.002,
+      "peak_memory_bytes": 4194304,
+      "phases": {
+        "initialisation": 0.0002,
+        "selection": 0.0002,
+        "trials": 0.001,
+        "estimation": 0.0004,
+        "retries": 0.0,
+        "assessment": 0.0002
+      }
+    }
+  }
+}
