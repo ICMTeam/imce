@@ -291,9 +291,13 @@ def verify_mdecpp_facts(refs, pins, licences, docs, lead, failures):
                       ("config/cmake/modules/FindMKL.cmake", "# Distributed under the OSI-approved BSD 3-Clause License."),
                       ("config/cmake/modules/FindMKL.cmake", "https://cmake.org/licensing"),
                       ("config/config.h", "see https://stackoverflow.com/questions/295120/c-mark-as-deprecated"),
-                      ("random/generator.h", "An implementation of splitmix64 random number generator. Original C implementation written in 2015 by Sebastiano Vigna"),
-                      ("random/generator.h", "Original C implementation written in 2016 by David Blackman and Sebastiano Vigna (vigna@acm.org) and released into public domain."),
-                      ("random/generator.h", "Original C implementation written in 2016-2018 by David Blackman and Sebastiano Vigna (vigna@acm.org) and released into public domain."),
+                      ("random/generator.h", "An implementation of splitmix64 random number generator."),
+                      ("random/generator.h", "implementation written in 2015 by Sebastiano Vigna (vigna@acm.org)"),
+                      ("random/generator.h", "An implementation of xoroshiro64* 1.0 random number generator."),
+                      ("random/generator.h", "An implementation of xoroshiro128+ 1.0 random number generator."),
+                      ("random/generator.h", "Original C implementation written in 2016 by David Blackman and"),
+                      ("random/generator.h", "Original C implementation written in 2016-2018 by David Blackman and"),
+                      ("random/generator.h", "Sebastiano Vigna (vigna@acm.org) and released into public domain."),
                       ("random/generator.h", "Original C implementation Copyright (c) 2014 Melissa O'Neill"),
                       ("random/generator.h", "Licensed under the Apache License, Version 2.0"),
                       ("random/generator.h", "Pcg32 random number generator"),
@@ -335,7 +339,8 @@ def verify_mdecpp_facts(refs, pins, licences, docs, lead, failures):
     if not blob(f"{private}/ld0146.m") or blob(f"{private}/ld0146.m") != blob("third_party/lebedev/source/ld0146.m"):
         failures.append("A3: MdeMat runtime ld0146.m is not the third_party/lebedev copy")
     refs_list = [l for l in git(mat, "ls-tree", "-r", "--name-only", mpin, "--", "docs/references/").split("\n") if l]
-    if not refs_list or not all(l.endswith(".pdf") for l in refs_list):
+    # PDF papers, with the download metadata Windows keeps beside some of them.
+    if not refs_list or not all(l.endswith((".pdf", ".pdf:Zone.Identifier")) for l in refs_list):
         failures.append("A3: MdeMat docs/references/ does not hold only PDF papers")
     for d in ("distmesh", "htucker", "lebedev", "tt_toolbox", "ganapol"):
         if not exists_at(mat, mpin, f"third_party/{d}"):
