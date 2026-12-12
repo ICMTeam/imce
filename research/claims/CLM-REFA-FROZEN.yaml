@@ -6,17 +6,18 @@ status: proposed
 inputs:
 - benchmarks/references/A
 - research/interfaces/ref-A.json
-statement: 'benchmarks/references/A/cases.json freezes 24 requests (endpoint-only,
-  sampled-maximum and joint targets for each ε, all tolerances positive) split into
-  disjoint calibration and test sets, among them a test pair that coarse backward
-  Euler (N=10) meets endpoint-only but not jointly while the ladder holds a stable
-  joint-feasible option, the step ladder N=10·2^k for k=0..14, and the rule for 336
-  step-doubling estimator cases (FE, BE, Heun-Euler 2(1)) split into calibration
-  and test with every regime (non-stiff, Δt/ε≈1, stiff) in each split and the counterexample
-  in test; the script finds expected.json equal to its recomputation within relative
-  1e-9 and SHA256SUMS equal to the bytes of cases.json, expected.json and reference_a.py;
-  research/interfaces/ref-A.json states the directory digest of benchmarks/references/A
-  and those file digests.'
-evidence:
-- EVD-REFA-CHECK-1
-- EVD-REFA-DIGEST-1
+statement: benchmarks/references/A/cases.json freezes 24 requests, one per (split, ε, target)
+  for the calibration and test splits, the four ε and the endpoint-only, sampled-maximum and
+  joint targets, with positive tolerances and no request in both splits, among them a test
+  pair with equal ε and endpoint tolerance that coarse backward Euler (N=10) meets endpoint-only
+  but not jointly while the ladder holds a stable joint-feasible option; the step ladder N=10·2^k
+  for k=0..14; and 336 step-doubling estimator cases in expected.json, each (method FE, BE
+  or Heun-Euler 2(1), ε, (N, 2N), endpoint or sampled maximum) exactly once, with split by
+  the parity of k, regime by r=Δt/ε (non-stiff r<1/4, stiff r>4, otherwise Δt/ε≈1), every
+  regime in each split, and estimate and effectivity consistent with order p. The script checks
+  these against a specification fixed in the script, finds expected.json equal to its recomputation
+  within relative 1e-9, and finds SHA256SUMS listing each of cases.json, expected.json, mutation_test.py
+  and reference_a.py exactly once with its digest; mutation_test.py shows that the check fails
+  for each of its 13 listed defects; research/interfaces/ref-A.json states the directory digest
+  of benchmarks/references/A and the digest of each file in it.
+evidence: []

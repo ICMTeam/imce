@@ -17,7 +17,8 @@ reproduces, from ``docs/mathematics/benchmarks.md`` (section A) and
   frozen estimator case, and the frozen requests with their split.
 
 The frozen inputs are in ``cases.json``; the generated reference is
-``expected.json``; ``SHA256SUMS`` pins the bytes of all three files.
+``expected.json``; ``mutation_test.py`` shows that each check fails on its
+defect; ``SHA256SUMS`` pins the bytes of these four files.
 
 Usage::
 
@@ -43,7 +44,7 @@ HERE = Path(__file__).resolve().parent
 CASES = HERE / "cases.json"
 EXPECTED = HERE / "expected.json"
 SUMS = HERE / "SHA256SUMS"
-PINNED = ("cases.json", "expected.json", "reference_a.py")
+PINNED = ("cases.json", "expected.json", "mutation_test.py", "reference_a.py")
 
 # Relative agreement between a recomputation and expected.json. The values
 # are deterministic IEEE double computations; the slack only absorbs
@@ -324,126 +325,255 @@ def sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+# The specification the frozen files must satisfy, fixed here independently
+# of cases.json so that a regenerated, smaller or reordered case set fails.
+SPEC_EPSILONS = ("1", "0.1", "0.01", "0.001")  # benchmarks.md, section A
+SPEC_LADDER = tuple(10 * 2 ** k for k in range(15))  # frozen at M0 by CTX-REF-A
+SPEC_ORDERS = {"forward_euler": 1, "backward_euler": 1, "heun_euler_21": 2}
+SPEC_TARGETS = {"endpoint": {"endpoint_abs"}, "sampled_max": {"sampled_max_abs"},
+                "joint": {"endpoint_abs", "sampled_max_abs"}}
+SPEC_SPLITS = ("calibration", "test")
+SPEC_OBSERVATIONS = ("endpoint", "sampled_max")
+SPEC_TABLE_N = (10, 20, 100)  # error-and-cost.md, pre-implementation check
+SPEC_TABLE_EPSILONS = SPEC_EPSILONS
+
+
+def spec_times(eps: Fraction) -> list[Fraction]:
+    """Builds the observation set directly from the document's wording."""
+    times = {Fraction(k, 100) for k in range(101)}
+    times |= {eps * j / 8 for j in range(65) if eps * j / 8 <= 1}
+    return sorted(times)
+
+
+def spec_regime(r: Fraction) -> str:
+    """The regime of r = dt/eps as written in cases.json and the claim."""
+    return "non_stiff" if r < Fraction(1, 4) else ("near_one" if r <= 4 else "stiff")
+
+
 def check(cases: dict[str, Any]) -> list[dict[str, Any]]:
-    """Runs every check; returns one result per check."""
+    """Runs every check on the stored files; returns one result per check.
+
+    The checks read the stored ``expected.json`` and ``cases.json`` and test
+    them against the documents and the fixed specification above. Separately,
+    ``expected.json`` must equal a fresh recomputation.
+    """
     results: list[dict[str, Any]] = []
 
     def record(cid: str, acceptance: str, ok: bool, detail: Any) -> None:
         results.append({"id": cid, "acceptance": acceptance, "pass": bool(ok), "detail": detail})
 
     fresh = generate(cases)
+    stored = json.loads(EXPECTED.read_text(encoding="utf-8")) if EXPECTED.exists() else None
+    if stored is None:
+        record("A3-expected-present", "A3", False, "expected.json missing")
+        return results
     doc = cases["documented_values"]
-    got = fresh["documented"]
+    dce = doc["counterexample"]
 
-    # A1: exact solution, observation set and counterexample.
+    # Frozen inputs cover exactly the documented epsilons.
+    record("A1-epsilons", "A1",
+           tuple(cases["epsilons"]) == SPEC_EPSILONS
+           and tuple(stored["observation_sets"]) == SPEC_EPSILONS,
+           {"cases": cases["epsilons"], "expected": list(stored["observation_sets"])})
+
+    # A1: the exact solution solves the problem (in-domain stencil, finite).
     ode_bad = []
-    for eps_s in cases["epsilons"]:
+    for eps_s in SPEC_EPSILONS:
         e = float(Fraction(eps_s))
         if exact(0.0, e) != 2.0:
             ode_bad.append(f"u(0) != 2 at eps={eps_s}")
-        for t in (0.1 * e, e, 0.5, 0.9):
-            h = 1e-5 * min(e, 1.0)
+        h = 1e-5 * min(e, 1.0)
+        for t in (0.1 * e, 0.5 * e, 0.25, 0.5, 0.75):
             du = (exact(t + h, e) - exact(t - h, e)) / (2 * h)
             res = du - rhs(t, exact(t, e), e)
-            if abs(res) > 1e-5 / e:
-                ode_bad.append(f"residual {res:.3e} at eps={eps_s}, t={t}")
-    record("A1-exact-solves-ode", "A1", not ode_bad, ode_bad or "u(0)=2 and central-difference residual small")
+            if not (math.isfinite(res) and abs(res) <= 1e-5 / e):
+                ode_bad.append(f"residual {res!r} at eps={eps_s}, t={t}")
+    record("A1-exact-solves-ode", "A1", not ode_bad,
+           ode_bad or "u(0)=2; finite central-difference residual within 1e-5/eps at interior points")
+
+    # A1: stored observation sets: every rational time, float time and value.
     obs_bad = []
-    for eps_s in cases["epsilons"]:
-        eps = Fraction(eps_s)
-        times = observation_set(eps, cases["observation_set"])
-        must = {Fraction(k, 100) for k in range(101)} | {eps * j / 8 for j in range(65) if eps * j / 8 <= 1}
-        if set(times) != must or times != sorted(times) or len(set(times)) != len(times):
-            obs_bad.append(eps_s)
-        if not all(0 <= t <= 1 for t in times):
-            obs_bad.append(f"{eps_s}: outside [0,1]")
+    for eps_s in SPEC_EPSILONS:
+        entry = stored["observation_sets"].get(eps_s)
+        if entry is None:
+            obs_bad.append(f"{eps_s}: missing")
+            continue
+        times = spec_times(Fraction(eps_s))
+        e = float(Fraction(eps_s))
+        want_exact = [f"{t.numerator}/{t.denominator}" for t in times]
+        if entry["t_exact"] != want_exact or entry["count"] != len(times):
+            obs_bad.append(f"{eps_s}: rational times or count differ")
+            continue
+        if entry["t"] != [float(t) for t in times]:
+            obs_bad.append(f"{eps_s}: float times differ")
+        if len(entry["u"]) != len(times) or not all(
+                math.isclose(u, math.cos(float(t)) + math.exp(-float(t) / e), rel_tol=1e-13)
+                for u, t in zip(entry["u"], times)):
+            obs_bad.append(f"{eps_s}: values are not cos t + exp(-t/eps) at their times")
     record("A1-observation-set", "A1", not obs_bad,
-           obs_bad or {e: fresh["observation_sets"][e]["count"] for e in cases["epsilons"]})
-    ce, dce = got["counterexample"], doc["counterexample"]
+           obs_bad or {e: stored["observation_sets"][e]["count"] for e in SPEC_EPSILONS})
+
+    # A1: the counterexample, recomputed and as frozen in the estimator case.
+    ce = fresh["documented"]["counterexample"]
     record("A1-counterexample-peaks", "A1",
-           ce["difference_of_peaks"] == dce["difference_of_peaks"] and ce["peak_coarse"] == 2.0
-           and ce["peak_fine"] == 2.0, ce)
+           ce["difference_of_peaks"] == dce["difference_of_peaks"] == 0.0
+           and ce["peak_coarse"] == 2.0 and ce["peak_fine"] == 2.0, ce)
     record("A1-counterexample-pointwise", "A1",
-           rounds_to(ce["pointwise_difference"], dce["pointwise_difference"], dce["decimals"]),
+           rounds_to(ce["pointwise_difference"], dce["pointwise_difference"], dce["decimals"])
+           and dce["pointwise_difference"] == 0.484094,
            {"computed": ce["pointwise_difference"], "documented": dce["pointwise_difference"]})
     record("A1-counterexample-true-error", "A1",
-           rounds_to(ce["true_sampled_max_error_fine"], dce["true_sampled_max_error_fine"], dce["decimals"]),
+           rounds_to(ce["true_sampled_max_error_fine"], dce["true_sampled_max_error_fine"], dce["decimals"])
+           and dce["true_sampled_max_error_fine"] == 0.903174,
            {"computed": ce["true_sampled_max_error_fine"], "documented": dce["true_sampled_max_error_fine"]})
+    rows = [c for c in stored["estimator_cases"]
+            if (c["method"], c["epsilon"], c["N_coarse"], c["N_fine"], c["observation"])
+            == ("backward_euler", "0.001", 10, 20, "sampled_max")]
+    row = rows[0] if len(rows) == 1 else None
+    record("A1-counterexample-frozen-case", "A1",
+           row is not None and row["split"] == "test" and row["order"] == 1
+           and rounds_to(row["difference"], 0.484094, 6)
+           and rounds_to(row["true_error_fine"], 0.903174, 6)
+           and row["estimate"] == row["difference"] and row["estimate"] > 0,
+           row if row is not None else f"{len(rows)} matching rows")
 
-    # A2: effectivity table and endpoint errors.
+    # A2: the effectivity table, every documented cell.
     tab = doc["effectivity_table"]
+    shape_ok = (tuple(tab["rows"]) == SPEC_TABLE_EPSILONS and tuple(tab["N"]) == SPEC_TABLE_N
+                and all(len(r) == len(SPEC_TABLE_N) for r in tab["rows"].values()))
+    computed = fresh["documented"]["effectivity_table"]
     cells = []
-    for eps_s, row in tab["rows"].items():
-        for n, stated, value in zip(tab["N"], row, got["effectivity_table"][eps_s], strict=True):
-            cells.append({"epsilon": eps_s, "N": n, "documented": stated, "computed": value,
-                          "pass": rounds_to(value, stated, tab["decimals"])})
-    record("A2-effectivity-table", "A2", all(c["pass"] for c in cells), cells)
+    if shape_ok:
+        for eps_s in SPEC_TABLE_EPSILONS:
+            for n, stated, value in zip(SPEC_TABLE_N, tab["rows"][eps_s], computed[eps_s], strict=True):
+                cells.append({"epsilon": eps_s, "N": n, "documented": stated, "computed": value,
+                              "pass": rounds_to(value, stated, tab["decimals"])})
+    record("A2-effectivity-table", "A2",
+           shape_ok and len(cells) == 12 and all(c["pass"] for c in cells),
+           cells if shape_ok else "table is not 4 epsilons x N=10,20,100")
     ee = doc["endpoint_errors"]
-    errs = {m: {"documented": ee[m], "computed": got["endpoint_errors"][m],
-                "pass": sig_rounds_to(got["endpoint_errors"][m], ee[m], ee["significant_digits"])}
+    got_ee = fresh["documented"]["endpoint_errors"]
+    errs = {m: {"documented": ee[m], "computed": got_ee[m],
+                "pass": sig_rounds_to(got_ee[m], ee[m], ee["significant_digits"])}
             for m in ("forward_euler", "backward_euler")}
-    record("A2-endpoint-errors", "A2", all(v["pass"] for v in errs.values()), errs)
-    by_id = {c["id"]: c for c in fresh["estimator_cases"]}
-    link_bad = []
-    for eps_s in tab["rows"]:
-        for n, value in zip(tab["N"], got["effectivity_table"][eps_s]):
-            case = by_id.get(f"A-EST-backward_euler-{fmt_eps(eps_s)}-{n}-endpoint")
-            if case is not None and not math.isclose(case["effectivity"], value, rel_tol=1e-12):
-                link_bad.append(case["id"])
-    record("A2-table-matches-estimator-cases", "A2", not link_bad, link_bad or "consistent")
+    record("A2-endpoint-errors", "A2",
+           ee["epsilon"] == "1" and ee["N"] == 100 and all(v["pass"] for v in errs.values()), errs)
+    link = []
+    for eps_s in SPEC_TABLE_EPSILONS:
+        for i, n in enumerate(SPEC_TABLE_N):
+            if n not in SPEC_LADDER[:-1]:
+                continue
+            match = [c for c in stored["estimator_cases"]
+                     if (c["method"], c["epsilon"], c["N_coarse"], c["N_fine"], c["observation"])
+                     == ("backward_euler", eps_s, n, 2 * n, "endpoint")]
+            ok = (len(match) == 1 and shape_ok
+                  and rounds_to(match[0]["effectivity"], tab["rows"][eps_s][i], tab["decimals"])
+                  and math.isclose(match[0]["effectivity"], computed[eps_s][i], rel_tol=1e-12))
+            link.append({"epsilon": eps_s, "N": n, "matches": len(match), "pass": ok})
+    record("A2-table-matches-estimator-cases", "A2",
+           len(link) == 8 and all(c["pass"] for c in link), link)
 
-    # A3: frozen cases, ladders, tolerances and hashes.
+    # A3: requests.
     reqs = cases["requests"]
-    ids = [r["id"] for r in reqs]
-    keys = {}
+    combos = [(r["split"], r["epsilon"], r["target"]) for r in reqs]
+    want = {(s, e, t) for s in SPEC_SPLITS for e in SPEC_EPSILONS for t in SPEC_TARGETS}
+    tol_ok = all(isinstance(v, float) and math.isfinite(v) and v > 0
+                 for r in reqs for v in r["tolerances"].values())
+    targets_ok = all(set(r["tolerances"]) == SPEC_TARGETS.get(r["target"]) for r in reqs)
+    keys: dict[tuple, set] = {}
     for r in reqs:
-        keys.setdefault((r["epsilon"], r["target"], json.dumps(r["tolerances"], sort_keys=True)), set()).add(r["split"])
-    tol_ok = all(isinstance(v, float) and v > 0 for r in reqs for v in r["tolerances"].values())
-    targets_ok = all(
-        set(r["tolerances"]) == {"endpoint": {"endpoint_abs"}, "sampled_max": {"sampled_max_abs"},
-                                 "joint": {"endpoint_abs", "sampled_max_abs"}}[r["target"]] for r in reqs)
-    splits = {r["split"] for r in reqs}
-    kinds = {(r["split"], r["target"]) for r in reqs}
+        keys.setdefault((r["epsilon"], r["target"], json.dumps(r["tolerances"], sort_keys=True)),
+                        set()).add(r["split"])
+    disjoint = all(len(s) == 1 for s in keys.values())
+    ids = [r["id"] for r in reqs]
     record("A3-requests", "A3",
-           len(ids) == len(set(ids)) and all(len(s) == 1 for s in keys.values()) and tol_ok and targets_ok
-           and splits == {"calibration", "test"}
-           and all((s, k) in kinds for s in splits for k in ("endpoint", "sampled_max", "joint")),
-           {"requests": len(reqs), "unique": len(set(ids)), "positive_tolerances": tol_ok,
-            "disjoint": all(len(s) == 1 for s in keys.values())})
+           len(reqs) == 24 and len(set(ids)) == 24 and len(set(combos)) == 24
+           and set(combos) == want and tol_ok and targets_ok and disjoint,
+           {"requests": len(reqs), "unique_ids": len(set(ids)),
+            "split_eps_target_complete": set(combos) == want and len(set(combos)) == len(combos),
+            "positive_tolerances": tol_ok, "targets_match_tolerances": targets_ok, "disjoint": disjoint})
+
+    # A3: ladder.
     steps = ladder(cases["step_ladder"])
-    record("A3-ladder", "A3",
-           all(b == 2 * a for a, b in zip(steps, steps[1:])) and steps[0] > 0, steps)
-    est = fresh["estimator_cases"]
-    est_ids = [c["id"] for c in est]
+    record("A3-ladder", "A3", tuple(steps) == SPEC_LADDER, steps)
+
+    # A3: estimator cases: the full set, each row's split, regime and arithmetic.
+    est = stored["estimator_cases"]
+    est_bad = []
+    combos_e = [(c["method"], c["epsilon"], c["N_coarse"], c["N_fine"], c["observation"]) for c in est]
+    want_e = {(m, e, n, 2 * n, o) for m in SPEC_ORDERS for e in SPEC_EPSILONS
+              for n in SPEC_LADDER[:-1] for o in SPEC_OBSERVATIONS}
+    if len(est) != len(want_e) or len(set(combos_e)) != len(est) or set(combos_e) != want_e:
+        est_bad.append(f"{len(est)} rows; expected the {len(want_e)} combinations once each")
+    if len({c["id"] for c in est}) != len(est):
+        est_bad.append("duplicate ids")
+    for c in est:
+        if c["N_coarse"] not in SPEC_LADDER:
+            continue
+        k = SPEC_LADDER.index(c["N_coarse"])
+        r = 1 / (c["N_coarse"] * Fraction(c["epsilon"]))
+        p = SPEC_ORDERS.get(c["method"])
+        expect = {"split": "test" if k % 2 == 0 else "calibration", "regime": spec_regime(r),
+                  "order": p, "explicit_stable": c["method"] == "backward_euler" or r < 2}
+        if any(c[key] != val for key, val in expect.items()) or c["r"] != float(r):
+            est_bad.append(f"{c['id']}: split, regime, order, r or stability flag")
+        elif p is None or not (c["difference"] > 0 and c["true_error_fine"] > 0
+                               and math.isclose(c["estimate"], c["difference"] / (2 ** p - 1), rel_tol=1e-15)
+                               and math.isclose(c["effectivity"], c["estimate"] / c["true_error_fine"],
+                                                rel_tol=1e-15)):
+            est_bad.append(f"{c['id']}: estimate or effectivity arithmetic")
     cover = {(c["split"], c["regime"]) for c in est}
-    record("A3-estimator-split", "A3",
-           len(est_ids) == len(set(est_ids))
-           and all((s, g) in cover for s in ("calibration", "test") for g in ("non_stiff", "near_one", "stiff"))
-           and f"A-EST-backward_euler-{fmt_eps(dce['epsilon'])}-{dce['N_coarse']}-sampled_max"
-           in {c["id"] for c in est if c["split"] == "test"},
-           {"cases": len(est), "split_regimes": sorted(cover)})
-    dist = fresh["distinguishing"]
-    record("A3-distinguishing-request", "A3",
-           dist["coarse_meets_endpoint_only"] and not dist["coarse_meets_joint"]
-           and bool(dist["joint_feasible_in_ladder"]), dist)
-    if EXPECTED.exists():
-        bad: list[str] = []
-        close(json.loads(EXPECTED.read_text(encoding="utf-8")), fresh, "", bad)
-        record("A3-expected-recomputes", "A3", not bad, bad[:20] or f"rtol {RECOMPUTE_RTOL}")
-    else:
-        record("A3-expected-recomputes", "A3", False, "expected.json missing")
+    if not all((s, g) in cover for s in SPEC_SPLITS for g in ("non_stiff", "near_one", "stiff")):
+        est_bad.append("a split lacks a regime")
+    record("A3-estimator-split", "A3", not est_bad,
+           est_bad[:20] or {"cases": len(est), "split_regimes": sorted(cover)})
+
+    # A3: the distinguishing pair, from the stored errors.
+    spec = cases["distinguishing_request"]
+    by_id = {r["id"]: r for r in reqs}
+    end, joint = by_id.get(spec["endpoint_only"]), by_id.get(spec["joint"])
+    dist_ok = False
+    detail: Any = "requests missing"
+    if end is not None and joint is not None:
+        errs_stored = {(e["method"], e["epsilon"], e["N"]): e for e in stored["errors"]}
+        coarse = errs_stored.get(("backward_euler", end["epsilon"], 10))
+        feasible = [f"{m}:{n}" for (m, e, n), x in sorted(errs_stored.items())
+                    if e == joint["epsilon"] and meets(x, joint["tolerances"])
+                    and (m == "backward_euler" or 1 / (n * Fraction(e)) < 2)]
+        pair_ok = (end["split"] == joint["split"] == "test" and end["epsilon"] == joint["epsilon"]
+                   and end["target"] == "endpoint" and joint["target"] == "joint"
+                   and end["tolerances"]["endpoint_abs"] == joint["tolerances"]["endpoint_abs"]
+                   and spec["coarse_method"] == "backward_euler" and spec["coarse_N"] == 10)
+        dist_ok = (pair_ok and coarse is not None and meets(coarse, end["tolerances"])
+                   and not meets(coarse, joint["tolerances"]) and bool(feasible)
+                   and stored["distinguishing"]["joint_feasible_in_ladder"] == feasible)
+        detail = {"pair_in_test_same_eps_and_endpoint_tolerance": pair_ok,
+                  "coarse": coarse, "joint_feasible_in_ladder": feasible}
+    record("A3-distinguishing-request", "A3", dist_ok, detail)
+
+    # A3: expected.json equals a fresh recomputation.
+    bad: list[str] = []
+    close(stored, fresh, "", bad)
+    record("A3-expected-recomputes", "A3", not bad, bad[:20] or f"rtol {RECOMPUTE_RTOL}")
+
+    # A3: SHA256SUMS lists each pinned file exactly once with its digest.
     sums_bad = []
-    listed = {}
+    entries: list[tuple[str, str]] = []
     if SUMS.exists():
         for line in SUMS.read_text(encoding="utf-8").splitlines():
-            digest, name = line.split("  ", 1)
-            listed[name] = digest
-    for name in PINNED:
-        if listed.get(name) != sha256(HERE / name):
-            sums_bad.append(name)
-    if set(listed) != set(PINNED):
-        sums_bad.append("listed files differ")
-    record("A3-sha256sums", "A3", not sums_bad, sums_bad or listed)
+            digest, sep, name = line.partition("  ")
+            if not sep or len(digest) != 64 or any(ch not in "0123456789abcdef" for ch in digest):
+                sums_bad.append(f"malformed line {line!r}")
+            entries.append((name, digest))
+    else:
+        sums_bad.append("SHA256SUMS missing")
+    names = [n for n, _ in entries]
+    if sorted(names) != sorted(PINNED):
+        sums_bad.append(f"listed {names}, expected each of {list(PINNED)} once")
+    for name, digest in entries:
+        if name in PINNED and digest != sha256(HERE / name):
+            sums_bad.append(f"{name}: digest differs")
+    record("A3-sha256sums", "A3", not sums_bad, sums_bad or dict(entries))
     return results
 
 

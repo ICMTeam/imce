@@ -1,13 +1,14 @@
 {
   "context": "CTX-REF-A",
   "path": "benchmarks/references/A",
-  "sha256": "fbdc568a5a065b0b2d279ca132ea100002d7b0ed5120973d57fd87b47cc014aa",
+  "sha256": "3cdb6a6b04e12432ed20edb0432b1dbd2cc1d70d2f9425f8e4d8817e8cfa1679",
   "digest_rule": "tools/imce-os directory hash of benchmarks/references/A (OVL-REFA-TIME, OVL-REFA-ESTIMATE check it with digest_of)",
   "files": {
-    "SHA256SUMS": "4d758244ac3945fb26022a38f1050b7aeeb9944e31bf9a69b81441b651f96df6",
+    "SHA256SUMS": "151d2767a456ab188b1f2f363bcc652e434cd7d4c52cc7afd0d50b82f21c934a",
     "cases.json": "c66823570c41ac783e5a30fe9dd8372be1167ffb5a998478144e1c55349acb3c",
     "expected.json": "5b970cc7491c9582b2dfc94420e47c52146f4cabb1285b9a6eb3149576f1aa0e",
-    "reference_a.py": "633419a1193cfb33c280dc04cf169780dab4a2d87a4f47c29e21abe3dfba77c9"
+    "mutation_test.py": "705172a2a38da6e345cd6fe5fdb0eca94dc4a2f20732c18a1c79f78ca0e360a5",
+    "reference_a.py": "5f32a8777c60625ba7ab870a493cd5643117139814cf3d8b9c0297525c03216e"
   },
   "check_command": "python3 -I -B benchmarks/references/A/reference_a.py",
   "independent_of": "IMCE C++ code; Python standard library only",
@@ -112,5 +113,6 @@
     "wall_time_s": 10,
     "memory_mib": 256,
     "status": "provisional M1 caps pending calibration on the designated CPU host"
-  }
+  },
+  "mutation_test_command": "python3 -I -B benchmarks/references/A/mutation_test.py"
 }
