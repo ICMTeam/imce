@@ -1,0 +1,37 @@
+kind: Evidence
+id: EVD-PORTMAP-CHECK-6
+type: test
+by: claude
+verdict: pass
+commit: 78cb537a563c79bc249c1ccf963a7e694c14d97a
+command: python3 -I research/evidence/files/CTX-PORTMAP/check_portmap-6.py <imce-root>
+  <refs-root> research/evidence/files/CTX-PORTMAP/check-6.json (clean tree at 78cb537a563c79bc249c1ccf963a7e694c14d97a;
+  refs at the docs/references.lock pins; standard library only)
+recorded_at: '2026-12-12T13:41:56+00:00'
+sources:
+- path: research/evidence/files/CTX-PORTMAP/check-6.json
+  sha256: 28d8ac2d28a6a66441c84a60b95f0b50e2d0adf4c56a8356735b954e0f5ab690
+- path: research/evidence/files/CTX-PORTMAP/check_portmap-6.py
+  sha256: 8da011badb120c05ec0f7b906a630a62abbb101798b8dd2bf727871fd61d2d5a
+tested_inputs:
+  docs/port-map.md: 59c1f0d33cbd072b535586a67ff3ecc4d6e57fc897077e09f65bd8e05e43a3d0
+  NOTICE: 07b80dbecdc36da27e92511ab76220d78b6d3188963deb638eee0b10de52473e
+  docs/architecture/modules.csv: e3d3c0cf13e8fb332005aee01c48607ea3f69a9441dcd6bb7ee5602eba2b3f90
+  docs/references.lock: 56b7c79a42cb1d9420a6e3175a2416ac64585058294d60e94834d0febd2a1ae7
+  docs/decisions/0001-founding-decisions.md: d9fb589a25e50c23b4e278be0c8314c38a20e74ed3f8b7dfe06124aa410ac2c7
+supports:
+- CLM-PORTMAP-MAP
+- CLM-PORTMAP-MDECPP
+- CLM-PORTMAP-NOTICE
+claim_specs:
+  CLM-PORTMAP-MAP: 92e76389fc86911f0620d68fa1c39871e9236e9c3b3688ba7dcf2f5337409553
+  CLM-PORTMAP-MDECPP: 5c6f3b95523f6ee7609b2921e01e76f49ab439d314b69df7a7b8082d5a7f00d2
+  CLM-PORTMAP-NOTICE: 097205d7443e7c1f675cc2398671e45da2c47e8df03b5362c1e2430cc3f8a3b2
+context_inputs:
+  CTX-OS: 8b2c2e6fecae3dab003c6c4041767b5a480d6772f9566fd8eb37a58c8bc25a77
+subject: f49a2abc3cc176a3948c0c7bd24173d8a9406cb2f43a249357f14dae8e97b714
+note: Read the committed tree 78cb537a563c79bc249c1ccf963a7e694c14d97a (manifest
+  in check-6.json); documents read as committed (lead decision of 2026-12-12); 27
+  baseline modules; section 2, section 3 items and NOTICE equal to the rendered
+  texts; EVD-PORTMAP-LEAD-1 verified; copy scan 0 common lines, 0 identifiers; 49/49
+  mutants refused

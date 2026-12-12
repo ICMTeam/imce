@@ -1,0 +1,31 @@
+kind: Evidence
+id: EVD-PORTMAP-REVIEW-8
+type: review
+by: codex
+verdict: fail
+commit: 6e2974af578ccf7ae98da9ea1967c3f90daf4a68
+command: tools/imce-os review CTX-PORTMAP --prompt-file <prompt> --effort high
+recorded_at: '2026-12-12T14:11:49+00:00'
+sources:
+- path: research/evidence/files/CTX-PORTMAP/review-6e2974a.md
+  sha256: 83e22736c4d3f8874a9b0f28b482aafcdc66fc62eaa8bed5655857ca4a1a114b
+tested_inputs:
+  docs/port-map.md: d80e7fdc7a55e85aaa444e2393e5874beea00744a12797d5607276c422f1078a
+  NOTICE: 74873677b03b7d1e6bc38d6b2f272aaf5f9e7e47f96adbdada268421a6796dff
+  docs/architecture/modules.csv: e3d3c0cf13e8fb332005aee01c48607ea3f69a9441dcd6bb7ee5602eba2b3f90
+  docs/references.lock: 56b7c79a42cb1d9420a6e3175a2416ac64585058294d60e94834d0febd2a1ae7
+  docs/decisions/0001-founding-decisions.md: d9fb589a25e50c23b4e278be0c8314c38a20e74ed3f8b7dfe06124aa410ac2c7
+supports:
+- CLM-PORTMAP-MAP
+- CLM-PORTMAP-MDECPP
+- CLM-PORTMAP-NOTICE
+claim_specs:
+  CLM-PORTMAP-MAP: 9d86741624c9b32ac85d6cac8e3abb566983cc17b5473c2196bb47fe40e8d08b
+  CLM-PORTMAP-MDECPP: 42d1b323f3bdd332543dc7013f1f51246d55d21ff8fa15292b16b9bcfaed7c54
+  CLM-PORTMAP-NOTICE: 63b193130102ae47c589317551edba5ce1990c3ffda18bdef207db15633dfd51
+context_inputs:
+  CTX-OS: 8b2c2e6fecae3dab003c6c4041767b5a480d6772f9566fd8eb37a58c8bc25a77
+subject: 10aef7f7402fc5756bb4b6943da3599ec1d9b259d9bec7ce365f03346165dac5
+note: 'VERDICT: return; scan rule wording in section 3 and result, lead pair outside
+  sources, PDF predicate, reviewed facts in the checker description, NOTICE drops
+  asc-cpp fixture'
