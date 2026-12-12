@@ -1,0 +1,20 @@
+kind: Evidence
+id: EVD-REFA-MUTATION-3
+type: test
+by: claude
+verdict: pass
+commit: 7eb44ac7c1fe6bd8a26bca7d43ef38748a6d701f
+command: python3 -I -B benchmarks/references/A/mutation_test.py > research/evidence/files/CTX-REF-A/mutation-test-3.json
+recorded_at: '2026-12-12T06:48:40+00:00'
+sources:
+- path: research/evidence/files/CTX-REF-A/mutation-test-3.json
+  sha256: ee9b7d41e66033788b75ce7891da139cb8d6a2dc97b55ee140be32488e7a66cb
+tested_inputs:
+  benchmarks/references/A: 9cb8e7fdb14043baba77fbf316500013de800f4ec8526ceda0de15b57ab19076
+supports:
+- CLM-REFA-FROZEN
+claim_specs:
+  CLM-REFA-FROZEN: 64762302323e7449e4508978c93530f3a16e3468add8010cff9468f147c33360
+context_inputs:
+  CTX-OS: 0b43e20ff8b04639eac10cd707f4299fa906f9807e88ff9119dc87c60f3bbbf3
+subject: 4820994e95a0914dabb586fd2ebe16c92d8c832cd51aacf61270a210483882fe

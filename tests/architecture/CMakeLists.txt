@@ -10,6 +10,9 @@
 #   imce.architecture.consumer.<layer>        an external project linking only
 #                                             IMCE::<layer> builds and runs
 #                                             without any layer above (A2)
+#   imce.architecture.judge_parsing           the consumer judge reads command
+#                                             lines and Ninja replies as
+#                                             written (A2)
 #
 # All carry the label "architecture". The root CMakeLists.txt adds this
 # directory as a test suite, so `ctest --preset <preset>`, the Test step of
@@ -134,6 +137,15 @@ foreach(_layer IN LISTS _order)
   set_tests_properties("imce.architecture.consumer.${_layer}" PROPERTIES
     LABELS architecture TIMEOUT 600)
 endforeach()
+# The judge's reading of command lines and Ninja query replies, on cases
+# stated by hand (shell operators, quoted punctuation, response files,
+# forwarded linker scripts, // roots, query markers, external archives).
+add_test(NAME imce.architecture.judge_parsing
+  COMMAND Python3::Interpreter -I
+          "${CMAKE_CURRENT_SOURCE_DIR}/test_judge_consumer.py")
+set_tests_properties(imce.architecture.judge_parsing PROPERTIES
+  LABELS architecture TIMEOUT 60
+  FAIL_REGULAR_EXPRESSION "FAILED|ERROR|skipped")
 # Mutation controls of the consumer driver: a foundation consumer that also
 # links IMCE::kernels, one that also has the kernels source directory itself
 # as include directory, and ones that pass it through -Wp,-I and -Wl,-L,
@@ -149,6 +161,17 @@ imce_architecture_expect(NAME imce.architecture.consumer_mutant.include_above
   REGEX "run_consumer: building the foundation consumer uses [^\n]*/kernels \\(a path in its build commands\\), in [^\n]*/kernels of the kernels layer above it"
   COMMAND ${_driver} "-DBINARY=${_consumer_builds}/mutant-include_above"
           -DLAYER=foundation -DMUTANT=include_above
+          -P "${CMAKE_CURRENT_SOURCE_DIR}/run_consumer.cmake")
+# The same include mutant, with the repository named to the judge as
+# "//<repository>", which is the same directory on Linux.
+imce_architecture_expect(
+  NAME imce.architecture.consumer_mutant.include_above_root_spelling
+  EXPECT fail
+  REGEX "run_consumer: building the foundation consumer uses [^\n]*/kernels \\(a path in its build commands\\), in [^\n]*/kernels of the kernels layer above it"
+  COMMAND ${_driver}
+          "-DBINARY=${_consumer_builds}/mutant-include_above_root_spelling"
+          -DLAYER=foundation -DMUTANT=include_above
+          "-DJUDGE_SOURCE=/${PROJECT_SOURCE_DIR}"
           -P "${CMAKE_CURRENT_SOURCE_DIR}/run_consumer.cmake")
 foreach(_mutant IN ITEMS wp_include_above wl_libdir_above)
   imce_architecture_expect(NAME "imce.architecture.consumer_mutant.${_mutant}"

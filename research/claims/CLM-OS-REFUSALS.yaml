@@ -25,18 +25,18 @@ inputs:
 - tools/imce_os
 - tests/os
 evidence:
-- EVD-OS-TESTS-65
-- EVD-OS-REVIEW-62
+- EVD-OS-TESTS-68
+- EVD-OS-REVIEW-65
 input_hashes:
-  claim: a9421aa3a3c59eb45bb238e8679218bf2c99ce14e337a5af25bf444c7fa7ed85
-  .claude/skills/imce-dev: 3b26f44a65227c2eed168be4407eb1937e190822a274d5f1a646a4f6d8e79c56
+  claim: 4164305af390c056cbdbbcb6d8880e62014d47279a803871d82d0c3a2309580e
+  .claude/skills/imce-dev: b2e96c798a4c65e6dc4d15b363c660871547d27a07075dd71fd7aadaf0d41cba
   .github/workflows/build.yml: 058a6e7f5b92167619e1967c1dbb4089a08e1fdfb39744b7aef69bb21c7c2cf6
   .github/workflows/ci.yml: 10b48cd936eecbb44e099cf810fb15adb75d102f162c1a61671262af070089a5
-  AGENTS.md: f4527fd87cff6965625b237daac46fdd19d030e0d7a3373c6fd0030f3ea30297
+  AGENTS.md: 8c43046d1521c7cfad353da05759ae7374faa4e33995b9b99da4b31c306d4088
   CLAUDE.md: 48070ce4dc18c6fc297a6b586ee11916d0668f848568f9f351590043d7ff9c19
   README.md: 1dcbee28b886fbbafcdd64a64fb99d2fe7c4aaf9c742490b232f1e6cf6367ff5
-  docs/CODING_STANDARD.md: 76ea28875aefdb135e5daa23094ebc90712e3fbedaf3f59aff94befce79657bc
-  docs/OS.md: f941a711def1f831f56ca436a9aa9bd5f65797b91c1db20d6c03a7df98a8b776
+  docs/CODING_STANDARD.md: 7d76b3fcb4b9d741de777355892f32a5cdfaf43ca9957b3aa573f10d433c1362
+  docs/OS.md: 98c7764cc886e2afa24f6e0b0d41c05011e76ce1713fda2a5a189ce43095ccf3
   docs/PLAN.md: 30ad46bdd0fe2dd539044c9924e37868df447f6509776ab85346963a74fcf01c
   docs/architecture/README.md: 59bd579a2deb195e550f8007dcf1f2fcdaf50cc0bc506509b2184458226b2dc4
   docs/architecture/applications.md: d79a6c4d59c3e887d4256a64d02c8b440458bd72663af563efc4eb8997415ce5
@@ -50,17 +50,17 @@ input_hashes:
   docs/mathematics/benchmarks.md: 3771ea5fe765b004b39d03ff29cb3a83f8c3578d69f8372f8c27e45a509ab388
   docs/mathematics/error-and-cost.md: 7adf63746784ca5745bbc8b55970edfdcbf11bfd10a6ae6f22fa556d2d0e39fe
   docs/mathematics/learning-experiment.md: 454fb0780cd032029aa1a2704e79b890baacdd40a90a3a9973fac00b08829b4d
-  docs/references.lock: f3bb4a8ae5f95eb0ddb9441976fa7cb333d9a226a75e41cbc2d06049dfc4d656
-  research/contexts: 1a55f02daf33576f0c944cbc9d97db538a421684ddc954577476b3977d39c365
+  docs/references.lock: 56b7c79a42cb1d9420a6e3175a2416ac64585058294d60e94834d0febd2a1ae7
+  research/contexts: ff1e93a739c6d6161220348db4c9a51c3c98307db7146d51b2b84e59ab4762b9
   research/covers: 55e525c4286edba95475f65da4886721d5b2f64a12dd1c279de9e517cf49ac60
   research/evidence/.gitattributes: 60966ee83fcc3fa00c30538f3e33069a7ae2ebc26b25d830b38f423dc84dfa63
   research/history: 37a952c03854e2da28de711095ca359ef41ad27f1b04dd6e83745b553385b43f
   research/interfaces: 3b863d616317850d4f085f7f5d135031e20aa1f8205d8cd008e969396a3027d6
   research/overlaps: 1f0f3cc425d3225277fa82a5b28c91f4bac740c5f03a0e6b7c9852a3d7068939
-  research/project.yaml: 0e0c2f0b00ec656184fe4507f5857c65fc51af074cb6312488e3313e35b802f5
+  research/project.yaml: 3c877ed449323f9d972ff9f129cf376664fb49ef364315f9835dc73eaa71f424
   tests/os: 29c006b07dd9db79cfdfeb246b72d09e1e0478281a0a9facd28fe095ae0e550f
   tools/autodev.sh: 2257a0f39f2a3b01d9c306eb6c733bcd3aafcf2032b2e8f7f5ca9e44be2efedf
   tools/imce-os: db3ddf9fdca51d8a615611da9d1b0dd3a3366524ebbf758bfd54fb23a7e041df
-  tools/imce_os: 5ed4bc967c6408824b5681dada48fd598f80384dac782d81d9aff6d84d81c3f1
-sealed_at: '2026-12-12T01:48:05+00:00'
-sealed_commit: 62285091c462efe507fd1442ddaec2193ad7c35a
+  tools/imce_os: e6d811a2ea2aa26e1b56cc39a1005ed98e16de2be4ce93486151903c1b3e758c
+sealed_at: '2026-12-12T13:25:54+00:00'
+sealed_commit: 8fe859e7ab7cad3e35f4e8e54dfc16976fc0e438

@@ -204,6 +204,12 @@ Keep each review short and decisive:
   false as stated, a check weaker than its claim, a test that does not
   test what it claims, or an unsound record, in the environment of the
   recorded runs; anything else is listed as non-blocking.
+- **Document checks** (lead decision, 2026-12-12). A check that reads the
+  structure of a Markdown document (sections, tables, list items) is judged
+  on the documents as committed. That a CommonMark construct the documents
+  do not use (setext or lone-`#` headings, other list-marker spacing, lazy
+  continuations and similar) would be read differently by a renderer is
+  non-blocking: the check need not be a CommonMark parser.
 - **One pass.** Report every blocking defect, each with file:line, a
   failing scenario and the fix.
 - **Pipeline.** Review the code as soon as a fix is committed, while its

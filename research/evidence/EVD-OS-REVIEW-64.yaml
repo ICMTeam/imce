@@ -1,0 +1,43 @@
+kind: Evidence
+id: EVD-OS-REVIEW-64
+type: review
+by: codex
+verdict: pass
+commit: 7e67825649f22506414ddaddf547a3e001da833a
+command: 'imce-os review CTX-OS: incremental review 7eee886..7e67825 on ctx/ctx-f-core'
+recorded_at: '2026-12-12T05:45:45+00:00'
+sources:
+- path: research/evidence/files/CTX-OS/review-7e67825.md
+  sha256: abdf206f65e9f82104f870c8f4cc0469af0e9ab259c86d9f8d662ef7b475f711
+tested_inputs:
+  .claude/skills/imce-dev: 3b26f44a65227c2eed168be4407eb1937e190822a274d5f1a646a4f6d8e79c56
+  .github/workflows/ci.yml: 10b48cd936eecbb44e099cf810fb15adb75d102f162c1a61671262af070089a5
+  AGENTS.md: f4527fd87cff6965625b237daac46fdd19d030e0d7a3373c6fd0030f3ea30297
+  CLAUDE.md: 48070ce4dc18c6fc297a6b586ee11916d0668f848568f9f351590043d7ff9c19
+  README.md: 1dcbee28b886fbbafcdd64a64fb99d2fe7c4aaf9c742490b232f1e6cf6367ff5
+  docs/OS.md: 98c7764cc886e2afa24f6e0b0d41c05011e76ce1713fda2a5a189ce43095ccf3
+  docs/PLAN.md: 30ad46bdd0fe2dd539044c9924e37868df447f6509776ab85346963a74fcf01c
+  docs/architecture/README.md: 59bd579a2deb195e550f8007dcf1f2fcdaf50cc0bc506509b2184458226b2dc4
+  docs/architecture/modules.csv: e3d3c0cf13e8fb332005aee01c48607ea3f69a9441dcd6bb7ee5602eba2b3f90
+  docs/decisions/README.md: 371406726ddba689cd85d5719d6039eea2e61d43a25b2a5aaa8219bc82a24307
+  research/contexts: 09303e401c7fbe0c2bb7e4424a2e75949804524ddbb324438c98ddcdcf0102e0
+  research/covers: 55e525c4286edba95475f65da4886721d5b2f64a12dd1c279de9e517cf49ac60
+  research/evidence/.gitattributes: 60966ee83fcc3fa00c30538f3e33069a7ae2ebc26b25d830b38f423dc84dfa63
+  research/history: 37a952c03854e2da28de711095ca359ef41ad27f1b04dd6e83745b553385b43f
+  research/overlaps: 1f0f3cc425d3225277fa82a5b28c91f4bac740c5f03a0e6b7c9852a3d7068939
+  research/project.yaml: 3c877ed449323f9d972ff9f129cf376664fb49ef364315f9835dc73eaa71f424
+  tests/os: 29c006b07dd9db79cfdfeb246b72d09e1e0478281a0a9facd28fe095ae0e550f
+  tools/autodev.sh: 2257a0f39f2a3b01d9c306eb6c733bcd3aafcf2032b2e8f7f5ca9e44be2efedf
+  tools/imce-os: db3ddf9fdca51d8a615611da9d1b0dd3a3366524ebbf758bfd54fb23a7e041df
+  tools/imce_os: e6d811a2ea2aa26e1b56cc39a1005ed98e16de2be4ce93486151903c1b3e758c
+  docs/CODING_STANDARD.md: 7d76b3fcb4b9d741de777355892f32a5cdfaf43ca9957b3aa573f10d433c1362
+supports:
+- CLM-OS-CI
+- CLM-OS-REFUSALS
+- CLM-OS-VALID
+claim_specs:
+  CLM-OS-CI: faafb00ab5cc53ab785be5b1e9d03bb8840ae6fbc2c643167d2eac93fc7ca788
+  CLM-OS-REFUSALS: 77a88f8656560963416c381a02dae5446b59beddb5d4dae9e1e55d9017f9387e
+  CLM-OS-VALID: 43506ce4df21c556f1f327c5894e809cdf38c5dfa762ded66c7502de5fdc916d
+context_inputs: {}
+subject: 727ed757383cc07a563c26168b5ca2a9b85f0e380bd7817c22aa678142191236

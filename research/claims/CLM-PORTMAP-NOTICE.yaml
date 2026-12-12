@@ -1,0 +1,47 @@
+kind: Claim
+id: CLM-PORTMAP-NOTICE
+context: CTX-PORTMAP
+acceptance: A3
+statement: 'NOTICE, from its first byte through the "Carried-over code" heading,
+  is the fixed preamble followed by a "Sources cleared for copying" section that
+  is, byte for byte, the text the check renders from docs/references.lock, a fixed
+  classification (asc-cpp, asc-cmake, asc-os, MdeCpp and MdeMat cleared) and the
+  licence of each LICENSE blob at its pinned commit: one entry per source with its
+  URL, commit and licence (Apache-2.0 or MIT); the Joe-Kuo note under asc-cpp, naming
+  the direction numbers and the table generated from them; the exclusion of the
+  MdeCpp third-party paths of section 3 item 5 (CMakeLists.txt, config/, random/,
+  the two Lebedev headers, generic/device/, algebra/eigen.h); and the exclusion
+  of third_party/, its Lebedev runtime copy toolbox/+mdemat/+common/+integrate/private/
+  and docs/references/ under MdeMat. Section 2 of docs/port-map.md is, byte for
+  byte, the section the check renders from the same inputs: the sources table with
+  the same commits, licences, LICENSE digests (the three asc-* digests equal) and
+  clearances, and the third-party material of each source with the same exclusions.
+  The check verifies at the pins that every excluded path exists; that LICENSE.joe-kuo
+  names Frances Y. Kuo and Stephen Joe and has a clause requiring redistributed
+  source to retain the notice, and the generated table names Joe and Kuo as its
+  source; that MdeMat''s Lebedev README places code and data under the GNU LGPL
+  and names the runtime copy, whose ld0146.m is the third_party blob; that third_party/ganapol
+  holds no file named LICENSE, LICENCE, COPYING or COPYRIGHT and lebedev''s COPYING.LESSER
+  begins, after collapsing white space, as the GNU Lesser General Public License
+  Version 3, 29 June 2007; and that docs/references/ holds at least one .pdf file,
+  every .pdf blob beginning with %PDF- and ending with an %%EOF marker in its last
+  1024 bytes, and otherwise only Zone.Identifier files beside those PDFs. That the
+  other third_party components have their own licences and that the PDFs are published
+  papers and books is reviewed, not checked.'
+status: verified
+inputs:
+- NOTICE
+- docs/port-map.md
+- docs/references.lock
+evidence:
+- EVD-PORTMAP-CHECK-10
+- EVD-PORTMAP-REVIEW-10
+input_hashes:
+  claim: c4aa01d5df31836c00c09b7593fa582ae0ab2c8c1a3c4a4136013348e05d75c5
+  NOTICE: 74873677b03b7d1e6bc38d6b2f272aaf5f9e7e47f96adbdada268421a6796dff
+  docs/architecture/modules.csv: e3d3c0cf13e8fb332005aee01c48607ea3f69a9441dcd6bb7ee5602eba2b3f90
+  docs/decisions/0001-founding-decisions.md: d9fb589a25e50c23b4e278be0c8314c38a20e74ed3f8b7dfe06124aa410ac2c7
+  docs/port-map.md: d0309108d14af5dffdc65e1d2867f85135ed428168a1dfbbc2959c528b5c3feb
+  docs/references.lock: 56b7c79a42cb1d9420a6e3175a2416ac64585058294d60e94834d0febd2a1ae7
+sealed_at: '2026-12-12T14:26:03+00:00'
+sealed_commit: 1863ef77f716cf87c6275341fa11535176929ed7

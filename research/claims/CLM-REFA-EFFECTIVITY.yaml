@@ -1,0 +1,26 @@
+kind: Claim
+id: CLM-REFA-EFFECTIVITY
+context: CTX-REF-A
+acceptance: A2
+status: verified
+inputs:
+- benchmarks/references/A
+statement: The same script, with the document's 12 values, two-decimal precision
+  and step counts fixed in it (cases.json must transcribe them unchanged, JSON types
+  included), reproduces each cell of the backward Euler step-doubling effectivity
+  table of error-and-cost.md (|u_N(1)-u_2N(1)| / |u_2N(1)-u(1)| for ε=1, 0.1, 0.01,
+  0.001 and N=10, 20, 100, each rounding to the stated two decimals) and the forward
+  and backward Euler endpoint errors 6.97e-4 and 6.93e-4 at ε=1, N=100 (to three
+  significant digits); the stored table cells in expected.json equal these computations
+  to relative 1e-12 and the stored endpoint errors to relative 1e-9, and each of
+  the 8 coincident frozen estimator cases (N=10 and 20) is present exactly once
+  and its effectivity equals both the computed and the stored cell to relative 1e-12.
+evidence:
+- EVD-REFA-CHECK-5
+- EVD-REFA-REVIEW-5
+input_hashes:
+  claim: addaa508037451ec89c0e951906d7ddc95ca5e304cc98b2b21968685e4474c4e
+  benchmarks/references/A: e9305ffed11c8ef4d9accde2893ac81f1f20a24c4470dd8eb6dd9721bd88844f
+  research/interfaces/ref-A.json: f4a77ef4a577d117d0e871300a9892a900199e3a4c14144831f619f777d4c841
+sealed_at: '2026-12-12T07:10:18+00:00'
+sealed_commit: ab65828def549ed34f77ba59c04bf7d3405c862b

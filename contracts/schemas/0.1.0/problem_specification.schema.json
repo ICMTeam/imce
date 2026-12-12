@@ -1,0 +1,106 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:imce:contract:problem_specification:0.1.0",
+  "title": "IMCE problem specification 0.1.0",
+  "description": "A request: the mathematical problem, its quantities of interest with a target accuracy each, the compute budget and the mode (ADR 0005). Version 0.1.0 holds the fields of family A at M1: the relaxation ODE u' = -(u - cos t)/epsilon - sin t on [start, end] with u(start) = initial_value.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["contract", "version", "id", "mode", "model", "qois", "budget"],
+  "properties": {
+    "contract": {"const": "problem_specification"},
+    "version": {"const": "0.1.0"},
+    "id": {"$ref": "#/$defs/identifier"},
+    "mode": {
+      "description": "normal: a user request, assessed without any reference (R9). benchmark: a benchmark driver run, in which a reference error may establish a target (error-and-cost.md section 1).",
+      "enum": ["normal", "benchmark"]
+    },
+    "model": {"$ref": "#/$defs/relaxation_model"},
+    "declared_scales": {
+      "description": "Scales the user declares; the engine validates and normalises only these.",
+      "type": "array",
+      "items": {"$ref": "#/$defs/declared_scale"}
+    },
+    "qois": {
+      "type": "array",
+      "minItems": 1,
+      "items": {"$ref": "#/$defs/qoi"}
+    },
+    "budget": {"$ref": "#/$defs/budget"}
+  },
+  "$defs": {
+    "identifier": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._\\-]{0,127}$"
+    },
+    "positive": {"type": "number", "exclusiveMinimum": 0},
+    "device": {"enum": ["cpu", "cuda"]},
+    "relaxation_model": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "epsilon", "initial_value", "interval"],
+      "properties": {
+        "name": {"const": "relaxation"},
+        "epsilon": {"$ref": "#/$defs/positive"},
+        "initial_value": {"type": "number"},
+        "interval": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["start", "end"],
+          "properties": {
+            "start": {"type": "number"},
+            "end": {"type": "number"}
+          }
+        }
+      }
+    },
+    "declared_scale": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "value"],
+      "properties": {
+        "name": {"$ref": "#/$defs/identifier"},
+        "value": {"$ref": "#/$defs/positive"}
+      }
+    },
+    "qoi": {
+      "description": "A quantity of interest: an observation operator O(u) and a target on the error of the delivered solution, measured as max_i |O_i(u_h) - O_i(u)| (absolute). endpoint observes u(end); samples observes the ordered vector of u at the given times, reconstructed between accepted time levels with the declared interpolation.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "observation", "metric", "tolerance"],
+      "properties": {
+        "id": {"$ref": "#/$defs/identifier"},
+        "observation": {"enum": ["endpoint", "samples"]},
+        "times": {
+          "type": "array",
+          "minItems": 1,
+          "items": {"type": "number"}
+        },
+        "interpolation": {"enum": ["linear"]},
+        "metric": {"const": "max_abs"},
+        "tolerance": {"$ref": "#/$defs/positive"}
+      },
+      "if": {"properties": {"observation": {"const": "samples"}}},
+      "then": {"required": ["times", "interpolation"]},
+      "else": {
+        "not": {
+          "anyOf": [{"required": ["times"]}, {"required": ["interpolation"]}]
+        }
+      }
+    },
+    "budget": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["wall_time_seconds", "memory_bytes", "devices"],
+      "properties": {
+        "wall_time_seconds": {"$ref": "#/$defs/positive"},
+        "memory_bytes": {"type": "integer", "minimum": 1},
+        "devices": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {"$ref": "#/$defs/device"}
+        }
+      }
+    }
+  }
+}

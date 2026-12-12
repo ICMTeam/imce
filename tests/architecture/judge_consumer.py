@@ -10,8 +10,13 @@ codemodel it takes, per target, the type, the artifact and the compiled
 sources (those with a compile group); from Ninja it takes the transitive
 inputs of the consumer (ninja -t inputs -E), the object files of each layer
 archive (the explicit inputs of its edge, ninja -t query) and the commands
-that build the consumer (ninja -t commands), split into arguments by shell
-quoting rules with the shell operators ( ) ; < > | & split off. It
+that build the consumer (ninja -t commands), split into words by the POSIX
+shell's rules for blanks, quotes, backslashes and comments, with the shell
+operators ( ) ; < > | & split off (an unterminated quote is refused). An
+archive's object files are read only when no input name of the archive
+begins with "| " or "|| ", which ninja -t query would print like its
+implicit and order-only markers. Every path, the repository root included,
+is compared in one normal absolute form (a leading "//" is "/"). It
 requires:
 
   * imce_layer_consumer is an executable whose artifact exists and exits 0
@@ -44,7 +49,6 @@ import argparse
 import glob
 import json
 import os
-import shlex
 import subprocess
 import sys
 
@@ -69,8 +73,8 @@ def load_codemodel(binary):
     name = index["reply"]["codemodel-v2"]["jsonFile"]
     with open(os.path.join(reply, name), encoding="utf-8") as handle:
         model = json.load(handle)
-    source_root = model["paths"]["source"]
-    build_root = model["paths"]["build"]
+    source_root = absolute("/", model["paths"]["source"])
+    build_root = absolute("/", model["paths"]["build"])
     targets = {}
     for entry in model["configurations"][0]["targets"]:
         with open(os.path.join(reply, entry["jsonFile"]),
@@ -126,6 +130,89 @@ def archive_objects(text, build_root):
     return objects
 
 
+OPERATORS = "()<>;|&"
+
+
+def command_arguments(command):
+    """The words of one command line by the POSIX shell's rules: blanks
+    (space, tab, newline) separate words; a word is quoted by '...', by
+    "..." (in which a backslash escapes only $ ` " \\ and a newline) or by
+    a backslash; '#' at the start of a word begins a comment; the operator
+    characters ( ) < > ; | & form words of their own. Expansions are not
+    performed. An unterminated quote is refused."""
+    words, word, i, end = [], None, 0, len(command)
+    while i < end:
+        char = command[i]
+        if char in " \t\n":
+            if word is not None:
+                words.append(word)
+                word = None
+            i += 1
+        elif char in OPERATORS:
+            if word is not None:
+                words.append(word)
+                word = None
+            j = i
+            while j < end and command[j] in OPERATORS:
+                j += 1
+            words.append(command[i:j])
+            i = j
+        elif char == "#" and word is None:
+            newline = command.find("\n", i)
+            i = end if newline < 0 else newline
+        elif char == "\\":
+            if i + 1 < end and command[i + 1] != "\n":
+                word = (word or "") + command[i + 1]
+            i += 2
+        elif char == "'":
+            close = command.find("'", i + 1)
+            if close < 0:
+                raise Violation(f"unterminated quote in command: {command}")
+            word = (word or "") + command[i + 1:close]
+            i = close + 1
+        elif char == '"':
+            word = word or ""
+            i += 1
+            while True:
+                if i >= end:
+                    raise Violation(
+                        f"unterminated quote in command: {command}")
+                char = command[i]
+                if char == '"':
+                    i += 1
+                    break
+                if (char == "\\" and i + 1 < end
+                        and command[i + 1] in '$`"\\\n'):
+                    if command[i + 1] != "\n":
+                        word += command[i + 1]
+                    i += 2
+                    continue
+                word += char
+                i += 1
+        else:
+            word = (word or "") + char
+            i += 1
+    if word is not None:
+        words.append(word)
+    return words
+
+
+def unambiguous(names):
+    """Refuses input names that ninja -t query prints like its markers."""
+    for name in names:
+        if name.startswith("| ") or name.startswith("|| "):
+            raise Violation(f"the input name {name!r} cannot be told from "
+                            "Ninja's implicit or order-only marker")
+    return names
+
+
+def query_node(archive, build_root):
+    """Ninja's name of an archive: relative inside the build root, absolute
+    outside it."""
+    node = os.path.relpath(archive, build_root)
+    return archive if node == ".." or node.startswith("../") else node
+
+
 def decoded(argument):
     """Every path-like part of one command argument."""
     found = set()
@@ -150,7 +237,7 @@ def below(path, place):
 
 def judge(args):
     binary = os.path.abspath(args.binary)
-    source = os.path.normpath(os.path.abspath(args.source))
+    source = absolute("/", os.path.abspath(args.source))
     layers = args.layers.split(",")
     if args.layer not in layers:
         raise Violation(f"{args.layer} is not one of {layers}")
@@ -172,9 +259,7 @@ def judge(args):
     paths = set()
     for command in ninja(["commands", "imce_layer_consumer"], binary,
                          args.ninja).split("\n"):
-        lexer = shlex.shlex(command, posix=True, punctuation_chars=True)
-        lexer.whitespace_split = True
-        for argument in lexer:
+        for argument in command_arguments(command):
             for part in decoded(argument):
                 paths.add(absolute(build_root, part))
 
@@ -183,9 +268,10 @@ def judge(args):
         if target is None or target["type"] != "STATIC_LIBRARY":
             raise Violation(f"imce_{layer} is not a static library target")
         archive = target["artifact"]
-        node = os.path.relpath(archive, build_root)
-        if node.startswith("../"):
-            node = archive
+        node = query_node(archive, build_root)
+        unambiguous([name for name in ninja(
+            ["inputs", "-E", "-0", node], binary, args.ninja).split("\0")
+            if name])
         objects = archive_objects(
             ninja(["query", node], binary, args.ninja), build_root)
         if not objects or not target["sources"]:
@@ -207,10 +293,10 @@ def judge(args):
             if os.path.lexists(built):
                 raise Violation(f"the {args.layer} consumer built the "
                                 f"{layer} layer above it: {built}")
-        places = [os.path.join(source, layer),
-                  os.path.join(source, "tests", layer), target["build"],
-                  os.path.join(build_root, "imce_umbrella", layer),
-                  archive] + objects + target["sources"]
+        places = [absolute("/", place) for place in [
+            os.path.join(source, layer), os.path.join(source, "tests", layer),
+            target["build"], os.path.join(build_root, "imce_umbrella", layer),
+            archive] + objects + target["sources"]]
         for what, found in (("an input of the consumer", inputs),
                             ("a path in its build commands", sorted(paths))):
             for path in found:

@@ -1,0 +1,22 @@
+kind: Evidence
+id: EVD-OS-CI-9
+type: test
+by: ci
+verdict: pass
+commit: 3427de022371d5434887d14f389282fd2ea9aed9
+command: GitHub Actions ci / research-state (workflow_dispatch; plain branch pushes)
+recorded_at: '2026-12-12T05:44:21+00:00'
+sources:
+- path: research/evidence/files/CTX-OS/ci-actions-9.json
+  sha256: 4db2475198976ba2b5b58c95d36091b841ea7fe2bdbc1a3b2c9e53e9b871d2d3
+tested_inputs:
+  .github/workflows/ci.yml: 10b48cd936eecbb44e099cf810fb15adb75d102f162c1a61671262af070089a5
+supports:
+- CLM-OS-CI
+claim_specs:
+  CLM-OS-CI: faafb00ab5cc53ab785be5b1e9d03bb8840ae6fbc2c643167d2eac93fc7ca788
+context_inputs: {}
+subject: f1d5a276d26c95c42a9db9b3c03848ffb87b2a33059488d11a8b96dcb57fecec
+note: Run 48937668351 (workflow_dispatch) at 3427de0 on ctx/ctx-f-core, success.
+  A push to a node branch runs nothing; pull-request and main runs follow at the
+  pull request and the merge.

@@ -9,6 +9,7 @@ default_required_evidence:
 - review
 shared_paths:
 - NOTICE
+- notices
 - CHANGELOG.md
 - docs/STATUS.md
 - docs/dependencies.json

@@ -15,6 +15,7 @@ outputs:
   - tests/os
   - docs/OS.md
   - docs/PLAN.md
+  - docs/CODING_STANDARD.md
   - research/project.yaml
   - .claude/skills/imce-dev
   - CLAUDE.md

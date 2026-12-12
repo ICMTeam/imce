@@ -1,0 +1,102 @@
+{
+  "claims": {
+    "CLM-REFA-EFFECTIVITY": {
+      "acceptance": "A2",
+      "input_hashes": {
+        "benchmarks/references/A": "e9305ffed11c8ef4d9accde2893ac81f1f20a24c4470dd8eb6dd9721bd88844f",
+        "claim": "addaa508037451ec89c0e951906d7ddc95ca5e304cc98b2b21968685e4474c4e",
+        "research/interfaces/ref-A.json": "f4a77ef4a577d117d0e871300a9892a900199e3a4c14144831f619f777d4c841"
+      },
+      "statement": "The same script, with the document's 12 values, two-decimal precision and step counts fixed in it (cases.json must transcribe them unchanged, JSON types included), reproduces each cell of the backward Euler step-doubling effectivity table of error-and-cost.md (|u_N(1)-u_2N(1)| / |u_2N(1)-u(1)| for ε=1, 0.1, 0.01, 0.001 and N=10, 20, 100, each rounding to the stated two decimals) and the forward and backward Euler endpoint errors 6.97e-4 and 6.93e-4 at ε=1, N=100 (to three significant digits); the stored table cells in expected.json equal these computations to relative 1e-12 and the stored endpoint errors to relative 1e-9, and each of the 8 coincident frozen estimator cases (N=10 and 20) is present exactly once and its effectivity equals both the computed and the stored cell to relative 1e-12.",
+      "status": "verified"
+    },
+    "CLM-REFA-EXACT": {
+      "acceptance": "A1",
+      "input_hashes": {
+        "benchmarks/references/A": "e9305ffed11c8ef4d9accde2893ac81f1f20a24c4470dd8eb6dd9721bd88844f",
+        "claim": "b7e3f2a8fc4353af6fd712ca18565b6179a956c2956d02c5b28f531233c50168",
+        "research/interfaces/ref-A.json": "f4a77ef4a577d117d0e871300a9892a900199e3a4c14144831f619f777d4c841"
+      },
+      "statement": "The standard-library Python script benchmarks/references/A/reference_a.py, which uses no IMCE code, checks that u(t)=cos t+exp(-t/ε) has u(0)=2 and a finite, small central-difference residual of u'=-(u-cos t)/ε-sin t at interior points for ε=1, 0.1, 0.01, 0.001 (exactly these four), checks every stored time (rational and float) and value of the observation set in expected.json (t=k/100, 0<=k<=100, and t=εj/8, 0<=j<=64, t<=1, without duplicates; 105, 149, 157 and 165 points) against that set and the formula, and, with the method, ε, step pair and six-decimal precision fixed in the script (cases.json must transcribe them unchanged, JSON types included), reproduces the counterexample (backward Euler, ε=0.001, N=10 and N=20, linear interpolation): both observed peaks are 2, the difference of peaks is 0, the pointwise sampled difference rounds to 0.484094 and the true sampled maximum error of the N=20 solution rounds to 0.903174; the stored documented block of expected.json holds the two peaks (2), their difference (0) and the two values (relative 1e-9), and the frozen test-split estimator case A-EST-backward_euler-0p001-10-sampled_max (the only case with that id, and the only one with that method, ε, step pair and the sampled-maximum observation) holds the pointwise difference and the fine error (relative 1e-9) and an estimate equal to its difference, so not zero.",
+      "status": "verified"
+    },
+    "CLM-REFA-FROZEN": {
+      "acceptance": "A3",
+      "input_hashes": {
+        "benchmarks/references/A": "e9305ffed11c8ef4d9accde2893ac81f1f20a24c4470dd8eb6dd9721bd88844f",
+        "claim": "70145ad10f12ad6ff4428551433afb7c9b0ad2eb463c8dab1215309be761bd59",
+        "research/interfaces/ref-A.json": "f4a77ef4a577d117d0e871300a9892a900199e3a4c14144831f619f777d4c841"
+      },
+      "statement": "benchmarks/references/A/cases.json freezes the methods exactly as specified in the script: FE (order 1, explicit, stable for r<2), BE (order 1, implicit, unconditionally stable) and Heun-Euler 2(1) (order 2, explicit, stable for r<2, embedded order 1 used for local step control only), each dispatched stepper agreeing (relative 1e-10 of the trajectory scale, on every ε and ladder step) with its one-step map written out separately in the script; 24 requests, one per (split, ε, target) for the calibration and test splits, the four ε and the endpoint-only, sampled-maximum and joint targets, with positive finite tolerances and no request in both splits, among them a test pair with equal ε and endpoint tolerance that coarse backward Euler (N=10) meets endpoint-only but not jointly while the ladder holds a stable joint-feasible option (decided by direct comparison of each tolerance with both the stored errors and a separate assembly, both equal to the published decisions and feasible list); and the step ladder N=10·2^k for k=0..14. expected.json holds the endpoint and sampled-maximum errors of the three methods for each ε and ladder step exactly once, and 336 step-doubling estimator cases, each (method, ε, (N, 2N), endpoint or sampled maximum) exactly once, with split by the parity of k, regime by r=Δt/ε (non-stiff r<1/4, stiff r>4, otherwise Δt/ε≈1), every regime in each split, difference, fine-solution error, estimate (difference/(2^p-1)) and effectivity finite and equal to the separate assembly (relative 1e-9), the row arithmetic exact to relative 1e-15 and the fine-solution error equal to the stored error of the 2N solution. The script checks these against a specification fixed in it, finds expected.json finite and equal to generate()'s recomputation (relative 1e-9) and SHA256SUMS listing each of cases.json, expected.json, mutation_test.py and reference_a.py exactly once with its digest; its writer refuses non-finite numbers. mutation_test.py, run on copies of the directory and of the interface file, shows that the check fails for each of its 42 listed defects with the named checks. research/interfaces/ref-A.json states the directory digest of benchmarks/references/A, and reference_a.py --interface finds its other fields equal, field set and JSON types included, to the facts of the frozen files (file digests, ε, methods, ladder, observation counts, counterexample with its resolving case id, request ids per split, estimator counts and regimes, distinguishing pair).",
+      "status": "verified"
+    }
+  },
+  "commit": "ab65828def549ed34f77ba59c04bf7d3405c862b",
+  "context": "CTX-REF-A",
+  "context_hash": "ce863d04dafccbe5ba13a24c3a09cda34cdd089b52b680dc73198b8976207d03",
+  "evidence": {
+    "EVD-REFA-CHECK-5": {
+      "by": "claude",
+      "sources": [
+        "410ee4b0ce1a0dba5bd59aa00fd3f7b5a5d73de051f805d66b9bdaf0302223a6"
+      ],
+      "tested_inputs": {
+        "benchmarks/references/A": "e9305ffed11c8ef4d9accde2893ac81f1f20a24c4470dd8eb6dd9721bd88844f",
+        "research/interfaces/ref-A.json": "f4a77ef4a577d117d0e871300a9892a900199e3a4c14144831f619f777d4c841"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-REFA-DIGEST-5": {
+      "by": "claude",
+      "sources": [
+        "3842300b068546b1abd918e008bfb907abe7f029336351acf8ebe209079dc518"
+      ],
+      "tested_inputs": {
+        "benchmarks/references/A": "e9305ffed11c8ef4d9accde2893ac81f1f20a24c4470dd8eb6dd9721bd88844f",
+        "research/interfaces/ref-A.json": "f4a77ef4a577d117d0e871300a9892a900199e3a4c14144831f619f777d4c841"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-REFA-MUTATION-4": {
+      "by": "claude",
+      "sources": [
+        "ef55819ae0b9b57af7a31a3ab39f0929567d33398008410f17524ceab465db25"
+      ],
+      "tested_inputs": {
+        "benchmarks/references/A": "e9305ffed11c8ef4d9accde2893ac81f1f20a24c4470dd8eb6dd9721bd88844f",
+        "research/interfaces/ref-A.json": "f4a77ef4a577d117d0e871300a9892a900199e3a4c14144831f619f777d4c841"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-REFA-REVIEW-5": {
+      "by": "codex",
+      "sources": [
+        "6948b29843278564da3e45927726fadd0d44b36324bd0d6c41f72b44e564d3ff"
+      ],
+      "tested_inputs": {
+        "benchmarks/references/A": "e9305ffed11c8ef4d9accde2893ac81f1f20a24c4470dd8eb6dd9721bd88844f",
+        "research/interfaces/ref-A.json": "f4a77ef4a577d117d0e871300a9892a900199e3a4c14144831f619f777d4c841"
+      },
+      "type": "review",
+      "verdict": "pass"
+    }
+  },
+  "gate": "M0",
+  "glued_at": "2026-12-12T07:10:30+00:00",
+  "implementer": "claude",
+  "inputs": {
+    "CTX-OS": "0b43e20ff8b04639eac10cd707f4299fa906f9807e88ff9119dc87c60f3bbbf3"
+  },
+  "manifest_hash": "ad63281eb408a2d891e976f4c1969f2d20573d4284b727241713a4dc52845e38",
+  "outputs": {
+    "benchmarks/references/A": "e9305ffed11c8ef4d9accde2893ac81f1f20a24c4470dd8eb6dd9721bd88844f",
+    "research/interfaces/ref-A.json": "f4a77ef4a577d117d0e871300a9892a900199e3a4c14144831f619f777d4c841"
+  },
+  "overlaps": {
+    "OVL-REFA-ESTIMATE": "pending",
+    "OVL-REFA-TIME": "pending"
+  }
+}

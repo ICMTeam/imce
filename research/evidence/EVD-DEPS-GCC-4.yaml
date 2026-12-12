@@ -1,0 +1,27 @@
+kind: Evidence
+id: EVD-DEPS-GCC-4
+type: test
+by: claude
+verdict: pass
+commit: f855d6aeca0d5f5b92effbf8b959ce729fa82aad
+command: rm -rf build/deps-gcc-15 build/deps-cache-gcc-15 && cmake -S cmake/dependencies/tests
+  -B build/deps-gcc-15 -G Ninja -DCMAKE_CXX_COMPILER=g++-15 -DIMCE_DEPENDENCY_CACHE=build/deps-cache-gcc-15
+  && cmake --build build/deps-gcc-15 && ctest --test-dir build/deps-gcc-15 -V
+recorded_at: '2026-12-12T06:33:30+00:00'
+sources:
+- path: research/evidence/files/CTX-DEPS/deps-gcc-15-4.log
+  sha256: 478a4a28b3b26ffe5f14482ab10ab22e9bab9904a31ac10c149f482b086a90ca
+tested_inputs:
+  cmake/dependencies: 25d75bc1f349a302b040bd8c1112f7c780b817f04633f3b9537aece8e0b0eb56
+  docs/dependencies.json: 4b7086450d6af323a8b47b8ba24c5742c35ce2bd62e846a117dc4dfb3c9e7d7c
+  docs/decisions/0003-third-party-libraries.md: 9ef8ea23d497aa98a376180a59ba5f6b832020a22e514ab8117ab04a3dfa02c8
+supports:
+- CLM-DEPS-ADR
+- CLM-DEPS-FETCH
+claim_specs:
+  CLM-DEPS-ADR: 2ecae9e05a7cefcd207163294087cfbe8978320ad116601d026b0cd5a35bd9af
+  CLM-DEPS-FETCH: 5d4aeb8666b0b60b6b91d2eac2cda4cf1738bb352031fe1dae1ab7fcdf2a0346
+config: gcc-15
+context_inputs:
+  CTX-EXEC-MODEL: c55079fa6f6b94dc56ab9410b1fe390b0c2e1c121eac18ef2d4dbf56dcb886cf
+subject: 689585a2be5eaebb77f3257c8809265ade99b14c100705c8c45b4ab90b29eac4

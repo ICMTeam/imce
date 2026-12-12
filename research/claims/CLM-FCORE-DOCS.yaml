@@ -1,0 +1,44 @@
+kind: Claim
+id: CLM-FCORE-DOCS
+context: CTX-F-CORE
+acceptance: A2
+statement: 'Every public declaration in foundation/core/include, including class
+  members, enumerators and the macros as Doxygen sees them with NDEBUG defined,
+  is documented: each file, class, function and macro by a Doxygen block ending
+  with @ingroup imce_foundation, each member and enumerator by its own block or
+  ///< comment, which together state what DOCUMENTATION_STANDARD 2.3 asks where
+  it applies (failure behaviour, preconditions, ownership and lifetime of returned
+  references, thread safety, allocation). imce.foundation.core.docs runs Doxygen
+  1.15.0 on these headers with WARN_IF_UNDOCUMENTED, WARN_IF_DOC_ERROR, WARN_IF_INCOMPLETE_DOC,
+  WARN_IF_UNDOC_ENUM_VAL, WARN_NO_PARAMDOC and WARN_AS_ERROR=FAIL_ON_WARNINGS and
+  passes with an empty warning log, and imce.foundation.core.docs_mutant shows that
+  the same configuration fails and reports both an undocumented function and an
+  undocumented enumerator of a fixture header. Doxygen writes its XML into a scratch
+  directory of the build tree, configured with paths relative to it, and imce.foundation.core.docs
+  fails if any XML file contains the checkout, the build root, its own scratch directory
+  or the home directory. These tests are registered when Doxygen is found; the recorded
+  runs configure with IMCE_REQUIRE_DOXYGEN=ON, so they cannot be skipped there.
+  A2 rests on these recorded runs. CI does not install Doxygen, so CI runs these
+  tests only if its image provides it; installing it, and requiring it there, changes
+  the workflow that CTX-BUILD owns and is left to a later node, which the lead chose
+  over reopening CTX-BUILD here. The group imce_foundation is defined in a file
+  the check generates; docs/api/groups.dox, which DOCUMENTATION_STANDARD 2.2 names,
+  is not an output of this node and is left to that same later node. The public
+  headers also compile with exceptions disabled under the layer''s C++20 and warning
+  policy (imce.foundation.core.no_exceptions) and pass the repository''s clang-format,
+  clang-tidy and SPDX checks in the same runs.'
+status: verified
+inputs:
+- foundation/core
+evidence:
+- EVD-FCORE-DEBUG-GCC-7
+- EVD-FCORE-DEBUG-CLANG-7
+- EVD-FCORE-RELEASE-GCC-7
+- EVD-FCORE-RELEASE-CLANG-7
+- EVD-FCORE-REVIEW-8
+input_hashes:
+  claim: 3460b0dfa500e2c3022e479b49646d497b548a389fb775f4e6b0f8e75334ea4d
+  foundation: a1af09c098f01d974eae1b2323eae45b61e1632c53537f8d17a6142f4f321b53
+  foundation/core: 50d29b2985143bfc9a2f94b608befa94ccdb983a0535bdebcb326584eef4b1d1
+sealed_at: '2026-12-12T11:55:34+00:00'
+sealed_commit: 5cb8a9cc4ba76fb4c03ae0358557992eee67f9d4

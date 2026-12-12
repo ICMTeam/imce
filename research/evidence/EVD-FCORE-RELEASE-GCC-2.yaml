@@ -1,0 +1,27 @@
+kind: Evidence
+id: EVD-FCORE-RELEASE-GCC-2
+type: test
+by: claude
+verdict: pass
+commit: 5cdb8ace645f9de6c54b5f2db97f2a7c25b7a5f6
+command: rm -rf build/cpu-release && export CXX=g++-15 && cmake --preset cpu-release
+  -DIMCE_REQUIRE_DOXYGEN=ON && cmake --build --preset cpu-release && ctest --preset
+  cpu-release && ctest --preset cpu-release -R '^imce[.]foundation[.]core[.]' -V
+recorded_at: '2026-12-12T08:58:35+00:00'
+sources:
+- path: research/evidence/files/CTX-F-CORE/release-gcc-15-2.log
+  sha256: cd75a9c5788c702693f73f04c8ef7ca124ca13993ea8dfa8ebb8480d9dfbf373
+tested_inputs:
+  foundation: 53fb18be49c759204d3e7665d59cfb2ffcab1bfa43fc98757386806afe465079
+  foundation/core: 93ec53bbdcda2382192eddbd70a6034e527bd06c29dcf01ba9dd5c7d7eb525fe
+supports:
+- CLM-FCORE-TESTS
+- CLM-FCORE-DOCS
+claim_specs:
+  CLM-FCORE-TESTS: 4846dabc7b8f8e0e94b62ae78f0b07e1dd2d2cdbf892bda13cda2fcb9fb05362
+  CLM-FCORE-DOCS: ee8ca1d76bfaf14213b01a0c0ee87d06e9019782ca30f413e1bee269fd656d12
+config: gcc-15
+context_inputs:
+  CTX-BUILD: 64961d252d11c3dc34257150731220e94e976685232ec2fa2cd26d060a8ef83b
+  CTX-DEPS: 7098d1a16fd66f9098e851fd51de08312b9a30bbef7a1e201f8af51bf8550d71
+subject: fe69e1a3c92547d3c89d2a3423cf52684024566da6821c5418e38939217aa87e

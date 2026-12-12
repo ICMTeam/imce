@@ -1,0 +1,36 @@
+kind: Evidence
+id: EVD-PORTMAP-CHECK-4
+type: test
+by: claude
+verdict: pass
+commit: db95cbbbeae55c832eab7a58a8be241a3a5e29ce
+command: python3 -I research/evidence/files/CTX-PORTMAP/check_portmap-4.py <imce-root>
+  <refs-root> research/evidence/files/CTX-PORTMAP/check-4.json (clean tree at db95cbbbeae55c832eab7a58a8be241a3a5e29ce;
+  refs at the docs/references.lock pins; markdown-it-py 3.0.0)
+recorded_at: '2026-12-12T06:14:38+00:00'
+sources:
+- path: research/evidence/files/CTX-PORTMAP/check-4.json
+  sha256: 5d1af6f3ae9a34a2458c03c9d7cf6baad953aca4464a98f595624cfcc1e9e9dd
+- path: research/evidence/files/CTX-PORTMAP/check_portmap-4.py
+  sha256: 2b971697a9626d74a73385dc6fdaed420fa830bad6856fe7664b14627f403505
+tested_inputs:
+  docs/port-map.md: 4477dbe6d17fd4d3d48ae85347deeecd730598f7839cc8ea4fc300b5d7461bed
+  NOTICE: 038cc657578eea451e206446f17e1b8a4866abf71dd55201ceb098c595800d33
+  docs/architecture/modules.csv: e3d3c0cf13e8fb332005aee01c48607ea3f69a9441dcd6bb7ee5602eba2b3f90
+  docs/references.lock: f3bb4a8ae5f95eb0ddb9441976fa7cb333d9a226a75e41cbc2d06049dfc4d656
+  docs/decisions/0001-founding-decisions.md: d9fb589a25e50c23b4e278be0c8314c38a20e74ed3f8b7dfe06124aa410ac2c7
+supports:
+- CLM-PORTMAP-MAP
+- CLM-PORTMAP-MDECPP
+- CLM-PORTMAP-NOTICE
+claim_specs:
+  CLM-PORTMAP-MAP: 0beb5e87fc7fa0f0de7fa4374e5600e433a2f7135b1ed57e3381cdb12fedbe8d
+  CLM-PORTMAP-MDECPP: e0ba0dd04fa8b8e995fe109d68998ebce7caec04df8be66de6a623e77342eb04
+  CLM-PORTMAP-NOTICE: fb92810c3eb4d49c096da9c8794ffe205186664d725f9eae22a4632f292774e5
+context_inputs:
+  CTX-OS: b8a7062fc1f08af953697b87e021e8e342e427a537462cada249dd870d096a62
+subject: f3abe77dc9cbc91a4448f7b7a5beb623806947888f130034089d35e6fafcf1ea
+note: Read the committed tree db95cbbbeae55c832eab7a58a8be241a3a5e29ce (manifest
+  in check-4.json); 27 baseline modules; rendered section 2, section 3 items and
+  whole NOTICE section equal; copy scan 0 common lines, 0 identifiers; 49/49 mutants
+  refused for new reasons

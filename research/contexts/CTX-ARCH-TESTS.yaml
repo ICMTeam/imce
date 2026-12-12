@@ -17,7 +17,8 @@ acceptance:
 - id: A2
   text: Each layer has a consumer test linking only that layer's public target.
 - id: A3
-  text: The tests run in CI on every push.
+  text: The tests run in CI under the milestone policy of docs/OS.md section 3
+    (pull requests that are not drafts, pushes to main and manual runs).
 references:
 - docs/architecture/README.md#2-rules-r1r12-binding
 excluded: []
