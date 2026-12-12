@@ -2,17 +2,19 @@ kind: Claim
 id: CLM-ARCH-CI
 context: CTX-ARCH-TESTS
 acceptance: A3
-statement: 'The build workflow .github/workflows/build.yml runs every imce.architecture.*
-  test, in its Test step and again in its step "Architecture tests", in each of its
-  four jobs (cpu-debug and cpu-release, each with g++-15 and clang++-21), and a manually
-  dispatched run of it on this node''s branch passed with those steps. The workflow
-  runs on every push to main, on every pull request that is not a draft and on manual
-  dispatch; as docs/OS.md section 3 sets, CI runs only at these milestones, so a
-  push to any other branch runs no CI and the tests do not run in CI on every push
-  to every branch.'
+statement: 'The root CMakeLists.txt adds tests/architecture as a test suite, so the
+  Test step (ctest --preset <preset>) of the build workflow .github/workflows/build.yml
+  runs every imce.architecture.* test in each of its four jobs (cpu-debug and cpu-release,
+  each with g++-15 and clang++-21), and a manually dispatched run of that workflow
+  on this node''s branch passed with all of them run and passed in each job. The
+  workflow runs on every push to main, on every pull request that is not a draft
+  and on manual dispatch; as docs/OS.md section 3 sets, CI runs only at these milestones,
+  so a push to any other branch runs no CI and the tests do not run in CI on every
+  push to every branch.'
 status: proposed
 inputs:
 - tests/architecture
 - .github/workflows/build.yml
+- CMakeLists.txt
 - CMakePresets.json
 evidence: []
