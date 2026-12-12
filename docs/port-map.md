@@ -31,30 +31,33 @@ dropped as a whole; `drop` applies to reference code.
 | asc-cpp | `956a0c98a54daf271ea7369aae6874c08667412a` | Apache-2.0 | `c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4` | cleared |
 | asc-cmake | `8a7dcbad3a97267cce59810aff24de800a3497a7` | Apache-2.0 | `c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4` | cleared |
 | asc-os | `8f01fd8e13b5fba055ddebe1e1f740e402550cae` | Apache-2.0 | `c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4` | cleared |
-| MdeCpp | `29ceef487397beb5d65022a3757cd20f03abf60e` | Apache-2.0 | `1eb85fc97224598dad1852b5d6483bbcf0aa8608790dcc657a5a2a761ae9c8c6` | cleared, except the third-party files of section 3 |
-| MdeMat | `e223978f52bd30519488f24e7e8f0d52409e9d18` | MIT | `38fefaaf72141cf5339f7e0fe19a9e9f8009c0e6773cd942b1b2e3750505c351` | cleared, except `third_party/` |
+| MdeCpp | `29ceef487397beb5d65022a3757cd20f03abf60e` | Apache-2.0 | `1eb85fc97224598dad1852b5d6483bbcf0aa8608790dcc657a5a2a761ae9c8c6` | cleared, except section 3, item 5 |
+| MdeMat | `e223978f52bd30519488f24e7e8f0d52409e9d18` | MIT | `38fefaaf72141cf5339f7e0fe19a9e9f8009c0e6773cd942b1b2e3750505c351` | cleared, except the paths listed below |
 
 The hashes are SHA-256 digests of the bytes of the `LICENSE` blob at each
-commit, as printed by `git show COMMIT:LICENSE`. The three `asc-*` files are the same Apache
-License 2.0 text; MdeCpp's is that text with CRLF line endings.
+commit, as printed by `git show COMMIT:LICENSE`. The three `asc-*` files are
+the same Apache License 2.0 text; MdeCpp's is that text with CRLF line
+endings.
 
 Third-party material inside the sources keeps its own terms:
 
 - asc-cpp `data/random/new-joe-kuo-6.21201`: Sobol direction numbers by
   Frances Y. Kuo and Stephen Joe, under the BSD-style licence in
   `data/random/LICENSE.joe-kuo`. A copy must reproduce that notice.
-- MdeCpp: the files of section 3, item 5. They are excluded from copying,
-  except the PCG32 code of `random/generator.h`, which may be copied under
-  its own Apache-2.0 terms with Melissa O'Neill's attribution.
-- MdeMat `third_party/` (`distmesh`, `htucker`, `lebedev`, `tt_toolbox`,
-  `ganapol`) has its own licences, `lebedev` among them under the LGPL and
-  `ganapol` without a licence file. It is not cleared; a node that needs
-  it adds its own NOTICE entry after reviewing that directory's terms.
+- MdeCpp: the paths of section 3, item 5, all excluded from copying.
+- MdeMat: `third_party/` (`distmesh`, `htucker`, `lebedev`, `tt_toolbox`,
+  `ganapol`), with its own licences, `lebedev` among them under the LGPL
+  and `ganapol` without a licence file; the runtime copy of the Lebedev
+  tables and helpers in `toolbox/+mdemat/+common/+integrate/private/`,
+  which `third_party/lebedev/README.md` places under the same LGPL; and
+  `docs/references/`, published papers under their publishers' terms. All
+  three are excluded from copying; a node that needs one adds its own
+  notice entry after reviewing its terms.
 
 ## 3. MdeCpp licence status
 
 **Status: Apache-2.0. MdeCpp is a source IMCE may copy from, except the
-third-party files of item 5.**
+third-party material of item 5.**
 
 ### Evidence at `29ceef487397beb5d65022a3757cd20f03abf60e`
 
@@ -76,18 +79,33 @@ third-party files of item 5.**
    sentence of [ADR 0001](decisions/0001-founding-decisions.md) decision 1
    that "all MdeCpp authors have agreed to Apache-2.0".
 5. Parts of MdeCpp come from third parties under their own terms, which
-   the statement of item 4 does not cover:
-   `CMakeLists.txt` and `config/cmake/modules/MdeCppCmakeUtilities.cmake`
-   say they were modified from MFEM; `config/test.mk` carries a Lawrence
-   Livermore National Security copyright and a BSD-3 notice;
-   `config/cmake/modules/FindMKL.cmake` is distributed under CMake's BSD
-   3-Clause licence; `random/generator.h` contains a PCG32 implementation
-   credited to Melissa O'Neill under Apache-2.0; `random/data/sobol.txt`
-   holds only direction-number assignments and `random/data/sobol.bin`
-   exactly those values, and neither states their origin. The six files
-   other than `random/generator.h` are excluded from copying; the PCG32
-   code is cleared under its own Apache-2.0 terms and keeps its
-   attribution.
+   the statement of item 4 does not cover. They are excluded from copying:
+   - `CMakeLists.txt` and the whole `config` directory. `CMakeLists.txt`
+     and `config/cmake/modules/MdeCppCmakeUtilities.cmake` say they were
+     modified from MFEM; `config/test.mk` carries a Lawrence Livermore
+     National Security copyright and a BSD-3 notice;
+     `config/cmake/modules/FindMKL.cmake` is under CMake's BSD 3-Clause
+     licence; `config/config.h` cites a Stack Overflow answer for a macro.
+   - The whole `random` directory. `random/generator.h` contains SplitMix64
+     and two Xoroshiro generators credited to Sebastiano Vigna and David
+     Blackman as public domain, and a PCG32 implementation credited to
+     Melissa O'Neill under Apache-2.0; `random/sobol.h` follows John
+     Burkardt's published Sobol code; `random/data/sobol.txt` holds only
+     direction-number assignments and `random/data/sobol.bin` exactly those
+     values, and neither states their origin.
+   - `integrate/lebedev_tables.h`, which says it was generated from MdeMat's
+     Lebedev `ld*.m` files (LGPL, section 2), and `integrate/lebedev_rule.h`,
+     which builds its rules from those tables.
+   - `generic/device/memory.h` and `generic/device/memory.cc`, which keep
+     MFEM's memory manager, its alias-protection methods among them.
+   - `algebra/eigen.h`, whose binary matrix input and output cite a Stack
+     Overflow and a Computational Science Stack Exchange answer.
+
+   The origins of `random/sobol.h` and `generic/device/memory.*` were found
+   by comparison with the published code in review `EVD-PORTMAP-REVIEW-6`;
+   the other origins are stated in the files. A node that copies any other
+   MdeCpp file first checks it for third-party origin and adds what it
+   finds here.
 
 ### Decision
 
@@ -161,8 +179,9 @@ means the reference has no code for the module.
 2. Line 2 of each copied or adapted file is `// Derived from
    REPOSITORY@COMMIT:PATH` (CODING_STANDARD 3.3), and the original
    copyright line is kept if there is one.
-3. The node adds its entry to NOTICE under "Carried-over code": source,
-   commit, licence, the paths copied to, and the node.
+3. The node writes its entry to `notices/<CTX>.txt`, in the form of the
+   entries under "Carried-over code" in NOTICE: source, commit, licence,
+   the paths copied to, and the node (`docs/OS.md`, "Shared paths").
 4. Third-party material inside a source (section 2; section 3, item 5)
    carries its own notice as well.
 

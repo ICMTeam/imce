@@ -35,19 +35,20 @@ MdeCpp
   Source:   https://github.com/escapetiger/MdeCpp
   Commit:   29ceef487397beb5d65022a3757cd20f03abf60e
   Licence:  Apache-2.0
-  Note:     Third-party files are excluded: CMakeLists.txt and
-            config/cmake/modules/MdeCppCmakeUtilities.cmake (modified from
-            MFEM), config/test.mk (Lawrence Livermore National Security,
-            BSD-3), config/cmake/modules/FindMKL.cmake (CMake, BSD-3),
-            random/data/sobol.txt and random/data/sobol.bin (origin not
-            stated). The PCG32 code in random/generator.h is Apache-2.0 by
-            Melissa O'Neill; a copy keeps her attribution.
+  Note:     Third-party material is excluded (docs/port-map.md, section 3,
+            item 5): CMakeLists.txt, config/, random/,
+            integrate/lebedev_tables.h, integrate/lebedev_rule.h,
+            generic/device/memory.h, generic/device/memory.cc and
+            algebra/eigen.h.
 
 MdeMat
   Source:   https://github.com/escapetiger/MdeMat
   Commit:   e223978f52bd30519488f24e7e8f0d52409e9d18
   Licence:  MIT
-  Note:     third_party/ is excluded; its parts have their own licences.
+  Note:     Excluded, under their own terms (docs/port-map.md, section 2):
+            third_party/, its Lebedev runtime copy
+            toolbox/+mdemat/+common/+integrate/private/ (LGPL) and
+            docs/references/ (published papers).
 
 ================================================================================
 Carried-over code
