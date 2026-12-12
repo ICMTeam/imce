@@ -1,8 +1,2 @@
-status: blocked
-blocked_reason: Acceptance A3 ('The tests run in CI on every push') conflicts with
-  docs/OS.md section 3, which runs CI only at milestones (pushes to main, non-draft
-  pull requests, manual runs); the independent review (EVD-ARCH-TESTS-REVIEW-3,
-  -4 on blocked/CTX-ARCH-TESTS) holds this a lead-owned specification conflict that
-  blocks A3, and the implementer may not change the acceptance text. Needs the lead
-  to amend A3 to the milestone policy (or decide otherwise). Work, including four
-  review rounds and CI runs 48939221593 and 48940217608, is on branch blocked/CTX-ARCH-TESTS.
+status: active
+implementer: claude
