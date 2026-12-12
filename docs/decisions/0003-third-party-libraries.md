@@ -153,10 +153,11 @@ That record owns the choice; this one approves no provider.
   `imce.dependencies.manifest` fails while they disagree.
 - The first configure on a machine needs the network once; after that,
   and on machines given a copy of the cache, the build is offline.
-- Source releases do not contain third-party code. A binary release that
-  contains nlohmann_json must carry its MIT notice; `NOTICE` lists both
-  libraries.
-- The release (H2) checks that the pins are still the published archives.
+- Source releases do not contain third-party code: nothing is copied into
+  the repository, so `NOTICE`, which lists copied code, gains no entry. A
+  binary release that contains nlohmann_json must carry its MIT notice;
+  the licence audit of the release (H2) adds it and checks that the pins
+  are still the published archives.
 - Rows of `docs/decisions/README.md` and the "Decided in ADR 0003" cell
   of `docs/CODING_STANDARD.md` section 2 are owned by no node and are left
   as they are; this record answers them.
