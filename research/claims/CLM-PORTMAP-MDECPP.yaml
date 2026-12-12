@@ -1,0 +1,16 @@
+kind: Claim
+id: CLM-PORTMAP-MDECPP
+context: CTX-PORTMAP
+acceptance: A2
+statement: 'Section 3 of docs/port-map.md records MdeCpp''s licence status at the pinned
+  commit with its evidence: LICENSE is GPL-3.0 (SHA-256 as stated), 182 and 13 files
+  carry the MdeCpp team and Xiamen University copyright lines, and Apache-2.0 is
+  not established, so MdeCpp is read only and nothing is copied from it; when this
+  was recorded no non-comment line of 40 or more characters of MdeCpp''s code and
+  build files occurred in any file Git lists in IMCE outside research/, and no MDECPP_
+  or mdecpp:: identifier occurred outside Markdown.'
+status: proposed
+inputs:
+- docs/port-map.md
+- docs/references.lock
+evidence: []
