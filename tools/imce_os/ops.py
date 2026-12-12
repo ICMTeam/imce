@@ -57,19 +57,24 @@ def owned_hash(state: State, ctx_id: str | None, rel: str) -> str | None:
     declare inside ``rel`` are excluded unless they belong to ``ctx_id`` or
     to one of its (transitive) inputs. An earlier node thus never depends on
     its extensions, and an extension's integration result depends on itself
-    and what it builds on, not on siblings. Without a context this is the
-    plain content hash."""
+    and what it builds on, not on siblings. The shared paths inside ``rel``
+    are excluded too: a node binds a shared path only by naming it (or a
+    path inside it), so one node's entry in a shared file does not reopen
+    another node that tested the directory around it. Without a context
+    this is the plain content hash."""
     return hash_path(state.root, rel, _not_owned(state, ctx_id, rel))
 
 
 def _not_owned(state: State, ctx_id: str | None, rel: str) -> list[str]:
-    """The outputs ``owned_hash`` excludes from ``rel`` for ``ctx_id``."""
+    """The outputs and shared paths ``owned_hash`` excludes from ``rel`` for
+    ``ctx_id``."""
     if ctx_id is None or ctx_id not in state.contexts:
         return []
     keep = _earlier(state, ctx_id) | {ctx_id}
-    return sorted({norm_path(out) for other, ctx in state.contexts.items() if other not in keep
-                   for out in _outputs(ctx)
-                   if is_under(out, rel) and norm_path(out) != norm_path(rel)})
+    inside = [norm_path(out) for other, ctx in state.contexts.items() if other not in keep
+              for out in _outputs(ctx)]
+    inside += [norm_path(p) for p in state.project.get("shared_paths", []) or []]
+    return sorted({p for p in inside if is_under(p, rel) and p != norm_path(rel)})
 
 
 def tested_hash(state: State, ctx_id: str | None, rel: str) -> str:

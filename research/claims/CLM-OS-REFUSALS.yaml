@@ -15,9 +15,12 @@ statement: 'The OS tests pass, and for each of the following they include a case
   undefined or loosely typed overlaps, stale claims, re-sealing after a change,
   changes after gluing (executable bits, links and nested build or fixture directories
   included), unordered or containing outputs, same-node claim dependencies, incomplete
-  covers, failing earlier gates and oversized briefs. The claim is what these tests
-  show; it is not a proof that no other state escapes the checks.'
-status: verified
+  covers, failing earlier gates and oversized briefs. They also include cases showing
+  that a result binds a shared path only when it names it (or a path inside it):
+  a change of a shared path inside a tested directory leaves the result current,
+  a change of a named one does not. The claim is what these tests show; it is not
+  a proof that no other state escapes the checks.'
+status: proposed
 inputs:
 - tools/imce_os
 - tests/os

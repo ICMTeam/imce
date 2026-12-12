@@ -2693,6 +2693,53 @@ class ExtensionResolutionTests(FixtureCase):
         self.assertEqual(ops.unresolved_failures(self.fx.state(), "CLM-CORE"), [])
 
 
+class SharedPathTests(FixtureCase):
+    """Shared paths in a node's view (2026-12-12, OS.md "Shared paths"): a
+    result binds a shared path only when it names it, so another node's
+    entry in a shared file does not reopen a node that tested the directory
+    around it. The fixture's shared paths are NOTICE and .github/workflows."""
+
+    record = RoundTwentyFourTests.record
+
+    def setUp(self) -> None:
+        super().setUp()
+        write(self.fx.root, ".github/dependabot.yml", "version: 2\n")
+        write(self.fx.root, ".github/workflows/ci.yml", "on: push\n")
+        self.fx.deliver("CTX-CORE", "core", "double", "claude", "codex")
+
+    def test_a_shared_path_inside_a_tested_directory_is_not_bound(self) -> None:
+        self.record("EVD-CORE-GH-F", "fail", [".github"], "2026-01-01T00:00:01+00:00")
+        self.record("EVD-CORE-GH-P", "pass", [".github"], "2026-01-01T00:00:02+00:00")
+        self.assertEqual(ops.unresolved_failures(self.fx.state(), "CLM-CORE"), [])
+        write(self.fx.root, ".github/workflows/ci.yml", "on: pull_request\n")
+        write(self.fx.root, ".github/workflows/new.yml", "on: push\n")
+        self.assertEqual(ops.unresolved_failures(self.fx.state(), "CLM-CORE"), [])
+        write(self.fx.root, ".github/dependabot.yml", "version: 3\n")  # not shared
+        self.assertEqual(ops.unresolved_failures(self.fx.state(), "CLM-CORE"),
+                         ["EVD-CORE-GH-F"])
+
+    def test_a_named_shared_path_is_bound(self) -> None:
+        for tag, tested in (("WF", [".github/workflows"]), ("CI", [".github/workflows/ci.yml"]),
+                            ("NOTICE", ["NOTICE"])):
+            with self.subTest(tested=tested):
+                write(self.fx.root, "NOTICE", "Notice\n")
+                write(self.fx.root, ".github/workflows/ci.yml", "on: push\n")
+                self.record(f"EVD-CORE-{tag}-F", "fail", tested, "2026-01-01T00:00:01+00:00")
+                self.record(f"EVD-CORE-{tag}-P", "pass", tested, "2026-01-01T00:00:02+00:00")
+                self.assertEqual(ops.unresolved_failures(self.fx.state(), "CLM-CORE"), [])
+                write(self.fx.root, "NOTICE", "Notice\nEntry\n")
+                write(self.fx.root, ".github/workflows/ci.yml", "on: pull_request\n")
+                self.assertIn(f"EVD-CORE-{tag}-F",
+                              ops.unresolved_failures(self.fx.state(), "CLM-CORE"))
+
+    def test_the_plain_content_hash_keeps_shared_paths(self) -> None:
+        before = ops.owned_hash(self.fx.state(), None, ".github")
+        view = ops.owned_hash(self.fx.state(), "CTX-CORE", ".github")
+        write(self.fx.root, ".github/workflows/ci.yml", "on: pull_request\n")
+        self.assertNotEqual(ops.owned_hash(self.fx.state(), None, ".github"), before)
+        self.assertEqual(ops.owned_hash(self.fx.state(), "CTX-CORE", ".github"), view)
+
+
 class WorkflowTriggerTests(unittest.TestCase):
     """CLM-OS-CI: CI runs only at milestones (docs/OS.md section 3). Reads the
     repository's own workflows; a check of their configuration, not of
