@@ -27,4 +27,9 @@ status: proposed
 inputs:
 - cmake/dependencies
 - docs/dependencies.json
-evidence: []
+evidence:
+- EVD-DEPS-GCC-2
+- EVD-DEPS-CLANG-3
+- EVD-DEPS-CUDA-2
+- EVD-DEPS-IMCE-GCC-2
+- EVD-DEPS-IMCE-CLANG-2
