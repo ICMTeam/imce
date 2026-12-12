@@ -29,4 +29,8 @@ statement: foundation.core provides ErrorCode, Status, Result<T>, the named asse
 status: proposed
 inputs:
 - foundation/core
-evidence: []
+evidence:
+- EVD-FCORE-DEBUG-GCC-1
+- EVD-FCORE-DEBUG-CLANG-1
+- EVD-FCORE-RELEASE-GCC-1
+- EVD-FCORE-RELEASE-CLANG-1

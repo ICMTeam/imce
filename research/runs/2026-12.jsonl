@@ -1015,3 +1015,7 @@
 {"commit": "105e42a900bf3feea6fb30ace7c52fc778898970", "context": "CTX-DEPS", "event": "claim:seal", "note": "CLM-DEPS-FETCH", "time": "2026-12-12T06:49:09+00:00"}
 {"commit": "105e42a900bf3feea6fb30ace7c52fc778898970", "context": "CTX-DEPS", "event": "glue", "manifest_hash": "7098d1a16fd66f9098e851fd51de08312b9a30bbef7a1e201f8af51bf8550d71", "time": "2026-12-12T06:49:15+00:00"}
 {"commit": "a5895c703ed270ed564fcca2bb63286784db2b89", "context": null, "event": "evidence:fail", "note": "EVD-FCORE-REVIEW-1 review by codex", "time": "2026-12-12T06:56:43+00:00"}
+{"commit": "9a670e89678ef2657b2d6d5eb2ce5c80b3fda1f9", "context": null, "event": "evidence:pass", "note": "EVD-FCORE-DEBUG-GCC-1 test by claude", "time": "2026-12-12T07:37:10+00:00"}
+{"commit": "9a670e89678ef2657b2d6d5eb2ce5c80b3fda1f9", "context": null, "event": "evidence:pass", "note": "EVD-FCORE-DEBUG-CLANG-1 test by claude", "time": "2026-12-12T07:42:38+00:00"}
+{"commit": "9a670e89678ef2657b2d6d5eb2ce5c80b3fda1f9", "context": null, "event": "evidence:pass", "note": "EVD-FCORE-RELEASE-GCC-1 test by claude", "time": "2026-12-12T07:49:12+00:00"}
+{"commit": "9a670e89678ef2657b2d6d5eb2ce5c80b3fda1f9", "context": null, "event": "evidence:pass", "note": "EVD-FCORE-RELEASE-CLANG-1 test by claude", "time": "2026-12-12T07:55:39+00:00"}
