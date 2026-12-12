@@ -6,17 +6,17 @@ Updated 2026-12-12 · target IMCE v1.0 by 2027-03-07 (85 calendar days left)
 
 | Measure | Value |
 |---|---|
-| Work glued | 6 of 114.5 node-days (5 %) |
-| Nodes glued | 4 of 60 |
-| Remaining critical path | 41.5 node-days |
-| Remaining work over 3 parallel lanes | 36.2 days |
-| Forecast | on track (41.5 of 85 days, node-day estimates) |
+| Work glued | 3 of 114.5 node-days (3 %) |
+| Nodes glued | 2 of 60 |
+| Remaining critical path | 43.5 node-days |
+| Remaining work over 3 parallel lanes | 37.2 days |
+| Forecast | on track (43.5 of 85 days, node-day estimates) |
 
 ## Gates
 
 | Gate | Date | Cover | Nodes glued | Passed |
 |---|---|---|---|---|
-| M0 Foundation, contracts and trusted workflow | 2026-12-20 | COV-M0 | 4/15 | no |
+| M0 Foundation, contracts and trusted workflow | 2026-12-20 | COV-M0 | 2/15 | no |
 | M1 Intelligent ODE solve (family A) | 2027-01-10 | COV-M1 | 0/14 | no |
 | M2 Multiscale elliptic (family B), PC1 web and assistant | 2027-01-31 | COV-M2 | 0/10 | no |
 | M3 Space-time reaction-diffusion (family C), device path, PC2 | 2027-02-14 | COV-M3 | 0/9 | no |
@@ -28,19 +28,19 @@ Updated 2026-12-12 · target IMCE v1.0 by 2027-03-07 (85 calendar days left)
 | Node | Gate | Days | Status | Title |
 |---|---|---|---|---|
 | CTX-OS | M0 | 1 | ✅ glued | Development operating system |
-| CTX-BUILD | M0 | 2 | ✅ glued | Build policy and layer skeleton |
-| CTX-ARCH-TESTS | M0 | 1 | · planned | Architecture tests |
-| CTX-CONTRACTS | M0 | 2 | · planned | Contracts v0 and ADR 0005 |
-| CTX-EXEC-MODEL | M0 | 2 | ✅ glued | Decide the hybrid execution model (ADR 0012) |
-| CTX-DEPS | M0 | 1 | ✅ glued | Third-party libraries (ADR 0003) |
-| CTX-F-CORE | M0 | 1 | · planned | foundation.core |
+| CTX-BUILD | M0 | 2 | 🔨 active | Build policy and layer skeleton |
+| CTX-ARCH-TESTS | M0 | 1 | ⛔ blocked | Architecture tests |
+| CTX-CONTRACTS | M0 | 2 | ✅ glued | Contracts v0 and ADR 0005 |
+| CTX-EXEC-MODEL | M0 | 2 | ⚠️ glued, needs re-verification | Decide the hybrid execution model (ADR 0012) |
+| CTX-DEPS | M0 | 1 | ⚠️ glued, needs re-verification | Third-party libraries (ADR 0003) |
+| CTX-F-CORE | M0 | 1 | 🔨 active | foundation.core |
 | CTX-F-IO | M0 | 1.5 | · planned | foundation.io |
 | CTX-F-RECORDS | M0 | 2 | · planned | foundation.records |
 | CTX-E-ASSESS | M1 | 1 | · planned | engine.assess |
 | CTX-E-REQUEST-CATALOG | M1 | 2 | · planned | engine.request and engine.catalog |
 | CTX-F-RUNTIME | M0 | 2.5 | · planned | foundation.runtime |
 | CTX-F-METERING | M0 | 1 | · planned | foundation.metering |
-| CTX-PORTMAP | M0 | 1 | · planned | Port map and provenance |
+| CTX-PORTMAP | M0 | 1 | ⛔ blocked | Port map and provenance |
 | CTX-F-ARRAY | M0 | 2 | · planned | foundation.array |
 | CTX-CUDA-PROTO | M1 | 2 | · planned | CPU/CUDA conformance prototypes |
 | CTX-F-LINALG | M0 | 1.5 | · planned | foundation.linalg |
@@ -88,36 +88,51 @@ Updated 2026-12-12 · target IMCE v1.0 by 2027-03-07 (85 calendar days left)
 | CTX-H2-AUDIT | M5 | 1 | · planned | H2: installation, robustness and licence audit |
 | CTX-H4-RELEASE | M5 | 0.5 | · planned | H4: v1.0 release |
 
+## Blocked
+
+- **CTX-ARCH-TESTS**: Acceptance A3 ('The tests run in CI on every push') conflicts with docs/OS.md section 3, which runs CI only at milestones (pushes to main, non-draft pull requests, manual runs); the independent review (EVD-ARCH-TESTS-REVIEW-3, -4 on blocked/CTX-ARCH-TESTS) holds this a lead-owned specification conflict that blocks A3, and the implementer may not change the acceptance text. Needs the lead to amend A3 to the milestone policy (or decide otherwise). Work, including four review rounds and CI runs 48939221593 and 48940217608, is on branch blocked/CTX-ARCH-TESTS.
+- **CTX-PORTMAP**: Independent review returned five times (EVD-PORTMAP-REVIEW-1..5 on blocked/CTX-PORTMAP) on the same finding: the evidence checker reads the structure of docs/port-map.md and ADR 0001 (section boundaries, tables, list items) by lines, and each round found a CommonMark construct (setext or lone-# headings, list-marker spacing, lazy continuations) under which a renderer and the checker disagree; review 5 found the committed documents support A1-A3. Missing: a decision on how evidence checks read Markdown - either accept markdown-it-py 3.0.0 (installed) as a tooling dependency in docs/dependencies.json (CTX-DEPS file; would reopen CTX-DEPS) so the check compares rendered tokens, or set the review bar for document checks. Also for the lead: MdeCpp at the pin is GPL-3.0 with no Apache-2.0 grant in the repository; the port map records it as not cleared (read only, rewrite).
+
+## Stale claims
+
+- CLM-BUILD-CHECKS: NOTICE, docs, research, tools, specification since EVD-BUILD-A1-GCC-97, specification since EVD-BUILD-A1-CLANG-97, specification since EVD-BUILD-RELEASE-GCC-97, specification since EVD-BUILD-RELEASE-CLANG-97, specification since EVD-BUILD-WERROR-CONTROL-97, specification since EVD-BUILD-WERROR-CONTROL-98, specification since EVD-BUILD-CI-50, specification since EVD-BUILD-REVIEW-77
+- CLM-BUILD-LAYERS: NOTICE, docs, research, tools, specification since EVD-BUILD-A1-GCC-97, specification since EVD-BUILD-A1-CLANG-97, specification since EVD-BUILD-RELEASE-GCC-97, specification since EVD-BUILD-RELEASE-CLANG-97, specification since EVD-BUILD-CMAKE325-97, specification since EVD-BUILD-CMAKE325-98, specification since EVD-BUILD-REVIEW-77
+- CLM-BUILD-NOTICE: NOTICE, docs, research, tools, specification since EVD-BUILD-A1-GCC-97, specification since EVD-BUILD-A1-CLANG-97, specification since EVD-BUILD-RELEASE-GCC-97, specification since EVD-BUILD-RELEASE-CLANG-97, specification since EVD-BUILD-NOTICE-97, specification since EVD-BUILD-REVIEW-77
+- CLM-BUILD-PRESETS: NOTICE, docs, research, tools, specification since EVD-BUILD-A1-GCC-97, specification since EVD-BUILD-A1-CLANG-97, specification since EVD-BUILD-RELEASE-GCC-97, specification since EVD-BUILD-RELEASE-CLANG-97, specification since EVD-BUILD-CMAKE325-97, specification since EVD-BUILD-CMAKE325-98, specification since EVD-BUILD-REVIEW-77
+- CLM-DEPS-ADR: docs/decisions/0003-third-party-libraries.md
+- CLM-DEPS-FETCH: docs/decisions/0003-third-party-libraries.md
+- CLM-EXEC-ADR: docs/OS.md
+- CLM-EXEC-INTERFACE: docs/OS.md
+- CLM-EXEC-PROTOTYPE: docs/OS.md
+
 ## Critical path
 
-CTX-F-CORE → CTX-F-RUNTIME → CTX-F-ARRAY → CTX-F-LINALG → CTX-K-ALGEBRA → CTX-K-TIME-ODE → CTX-S-ODE → CTX-E-SELECT-ODE → CTX-E-RUN → CTX-E-RECORD → CTX-APP-CLI → CTX-GATE-M1 → CTX-WEB-ODE → CTX-GATE-M2 → CTX-WEB-ELLIPTIC → CTX-GATE-M3 → CTX-WEB-SPACETIME → CTX-GATE-M4 → CTX-H1-HELDOUT → CTX-H3-DOCS → CTX-H2-AUDIT → CTX-H4-RELEASE
+CTX-BUILD → CTX-F-CORE → CTX-F-RUNTIME → CTX-F-ARRAY → CTX-F-LINALG → CTX-K-ALGEBRA → CTX-K-TIME-ODE → CTX-S-ODE → CTX-E-SELECT-ODE → CTX-E-RUN → CTX-E-RECORD → CTX-APP-CLI → CTX-GATE-M1 → CTX-WEB-ODE → CTX-GATE-M2 → CTX-WEB-ELLIPTIC → CTX-GATE-M3 → CTX-WEB-SPACETIME → CTX-GATE-M4 → CTX-H1-HELDOUT → CTX-H3-DOCS → CTX-H2-AUDIT → CTX-H4-RELEASE
 
 ## Next
 
-- start CTX-F-CORE (M0): foundation.core
-- start CTX-PORTMAP (M0): Port map and provenance
+- resume CTX-BUILD (M0): Build policy and layer skeleton
+- resume CTX-F-CORE (M0): foundation.core
 - start CTX-REF-A (M0): Independent references for family A
-- start CTX-CONTRACTS (M0): Contracts v0 and ADR 0005
 - start CTX-REF-B (M2): Independent references for family B
 - start CTX-REF-D (M4): Independent references for D1 and D2
-- start CTX-ARCH-TESTS (M0): Architecture tests
 
 ## Recent events
 
 | Time | Event | Node | Note |
 |---|---|---|---|
-| 2026-12-12T05:18:36+00:00 | glue | CTX-DEPS | 9d706475828ee420623b81cb39e24fb7f5a94e191f55f1459ba48338b4aa61bf |
-| 2026-12-12T05:18:30+00:00 | claim:seal | CTX-DEPS | CLM-DEPS-FETCH |
-| 2026-12-12T05:18:28+00:00 | claim:seal | CTX-DEPS | CLM-DEPS-ADR |
-| 2026-12-12T05:18:26+00:00 | evidence:pass |  | EVD-DEPS-REVIEW-2 review by codex |
-| 2026-12-12T05:16:54+00:00 | evidence:pass |  | EVD-DEPS-CLANG-3 test by claude |
-| 2026-12-12T05:14:58+00:00 | evidence:pass |  | EVD-DEPS-IMCE-CLANG-2 test by claude |
-| 2026-12-12T05:11:22+00:00 | evidence:pass |  | EVD-DEPS-IMCE-GCC-2 test by claude |
-| 2026-12-12T05:07:04+00:00 | evidence:pass |  | EVD-DEPS-CUDA-2 test by claude |
-| 2026-12-12T05:05:54+00:00 | evidence:fail |  | EVD-DEPS-CLANG-2 test by claude |
-| 2026-12-12T05:05:24+00:00 | evidence:pass |  | EVD-DEPS-GCC-2 test by claude |
-| 2026-12-12T05:03:31+00:00 | evidence:fail |  | EVD-DEPS-REVIEW-1 review by codex |
-| 2026-12-12T04:56:53+00:00 | evidence:pass |  | EVD-DEPS-IMCE-CLANG-1 test by claude |
-| 2026-12-12T04:53:17+00:00 | evidence:pass |  | EVD-DEPS-IMCE-GCC-1 test by claude |
-| 2026-12-12T04:48:51+00:00 | evidence:pass |  | EVD-DEPS-CUDA-1 test by claude |
-| 2026-12-12T04:47:40+00:00 | evidence:pass |  | EVD-DEPS-CLANG-1 test by claude |
+| 2026-12-12T06:53:37+00:00 | glue | CTX-CONTRACTS | b9a53dddcf58fc50858324cd844458b9cd8af077d3e3b4bf000c172f7c0acb22 |
+| 2026-12-12T06:53:33+00:00 | claim:seal | CTX-CONTRACTS | CLM-CONTRACTS-ADR |
+| 2026-12-12T06:53:30+00:00 | claim:seal | CTX-CONTRACTS | CLM-CONTRACTS-VOCABULARY |
+| 2026-12-12T06:53:27+00:00 | claim:seal | CTX-CONTRACTS | CLM-CONTRACTS-SCHEMAS |
+| 2026-12-12T06:52:34+00:00 | evidence:pass |  | EVD-CONTRACTS-REVIEW-8 review by codex |
+| 2026-12-12T06:49:35+00:00 | evidence:pass |  | EVD-CONTRACTS-TEST-8 test by claude |
+| 2026-12-12T06:48:32+00:00 | evidence:fail |  | EVD-CONTRACTS-REVIEW-7 review by codex |
+| 2026-12-12T06:45:42+00:00 | evidence:pass |  | EVD-CONTRACTS-TEST-7 test by claude |
+| 2026-12-12T06:44:17+00:00 | evidence:fail |  | EVD-CONTRACTS-REVIEW-6 review by codex |
+| 2026-12-12T06:39:17+00:00 | evidence:pass |  | EVD-CONTRACTS-TEST-6 test by claude |
+| 2026-12-12T06:37:23+00:00 | evidence:fail |  | EVD-CONTRACTS-REVIEW-5 review by codex |
+| 2026-12-12T06:34:23+00:00 | evidence:pass |  | EVD-CONTRACTS-TEST-5 test by claude |
+| 2026-12-12T06:32:48+00:00 | evidence:fail |  | EVD-CONTRACTS-REVIEW-4 review by codex |
+| 2026-12-12T06:30:18+00:00 | status:blocked | CTX-PORTMAP | Independent review returned five times (EVD-PORTMAP-REVIEW-1..5 on blocked/CTX-P |
+| 2026-12-12T06:28:14+00:00 | evidence:pass |  | EVD-CONTRACTS-TEST-4 test by claude |
