@@ -1,0 +1,20 @@
+{
+ "stated": "e9305ffed11c8ef4d9accde2893ac81f1f20a24c4470dd8eb6dd9721bd88844f",
+ "actual": "e9305ffed11c8ef4d9accde2893ac81f1f20a24c4470dd8eb6dd9721bd88844f",
+ "files": {
+  "SHA256SUMS": "55fc29ac98da4785c641380a18502159b000d7742e2cd21d97b933d747e4df1c",
+  "cases.json": "5814a1b9d4619e8c6d4896cdce69ac483c164f646721adfd7a391f6ae37b36cf",
+  "expected.json": "5b970cc7491c9582b2dfc94420e47c52146f4cabb1285b9a6eb3149576f1aa0e",
+  "mutation_test.py": "7a4d2716ab0e6f0e98e942ed9560c908c235ed827275e5c7e9e61c86b6e49c0d",
+  "reference_a.py": "a727093681b30bc8c2fdc7faa8d4c5e28b8313328c5252bc20a6ed9f0874d9f3"
+ },
+ "files_match": true,
+ "directory_listing": [
+  "SHA256SUMS",
+  "cases.json",
+  "expected.json",
+  "mutation_test.py",
+  "reference_a.py"
+ ],
+ "verdict": "pass"
+}

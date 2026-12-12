@@ -6,17 +6,17 @@ Updated 2026-12-12 · target IMCE v1.0 by 2027-03-07 (85 calendar days left)
 
 | Measure | Value |
 |---|---|
-| Work glued | 3 of 114.5 node-days (3 %) |
-| Nodes glued | 2 of 60 |
+| Work glued | 4 of 114.5 node-days (3 %) |
+| Nodes glued | 3 of 60 |
 | Remaining critical path | 43.5 node-days |
-| Remaining work over 3 parallel lanes | 37.2 days |
+| Remaining work over 3 parallel lanes | 36.8 days |
 | Forecast | on track (43.5 of 85 days, node-day estimates) |
 
 ## Gates
 
 | Gate | Date | Cover | Nodes glued | Passed |
 |---|---|---|---|---|
-| M0 Foundation, contracts and trusted workflow | 2026-12-20 | COV-M0 | 2/15 | no |
+| M0 Foundation, contracts and trusted workflow | 2026-12-20 | COV-M0 | 3/15 | no |
 | M1 Intelligent ODE solve (family A) | 2027-01-10 | COV-M1 | 0/14 | no |
 | M2 Multiscale elliptic (family B), PC1 web and assistant | 2027-01-31 | COV-M2 | 0/10 | no |
 | M3 Space-time reaction-diffusion (family C), device path, PC2 | 2027-02-14 | COV-M3 | 0/9 | no |
@@ -47,7 +47,7 @@ Updated 2026-12-12 · target IMCE v1.0 by 2027-03-07 (85 calendar days left)
 | CTX-K-ALGEBRA | M1 | 2 | · planned | kernels.algebra |
 | CTX-K-MESH-QUAD | M1 | 2 | · planned | kernels.mesh and kernels.quadrature |
 | CTX-K-OBSERVE | M1 | 1.5 | · planned | kernels.observe |
-| CTX-REF-A | M0 | 1 | · planned | Independent references for family A |
+| CTX-REF-A | M0 | 1 | ✅ glued | Independent references for family A |
 | CTX-K-ESTIMATE-ODE | M1 | 2 | · planned | kernels.estimate: global step doubling |
 | CTX-K-TIME-ODE | M1 | 3 | · planned | kernels.time: FE, BE, Heun-Euler 2(1) |
 | CTX-REF-B | M2 | 1 | · planned | Independent references for family B |
@@ -113,7 +113,6 @@ CTX-BUILD → CTX-F-CORE → CTX-F-RUNTIME → CTX-F-ARRAY → CTX-F-LINALG → 
 
 - resume CTX-BUILD (M0): Build policy and layer skeleton
 - resume CTX-F-CORE (M0): foundation.core
-- start CTX-REF-A (M0): Independent references for family A
 - start CTX-REF-B (M2): Independent references for family B
 - start CTX-REF-D (M4): Independent references for D1 and D2
 
@@ -121,18 +120,18 @@ CTX-BUILD → CTX-F-CORE → CTX-F-RUNTIME → CTX-F-ARRAY → CTX-F-LINALG → 
 
 | Time | Event | Node | Note |
 |---|---|---|---|
-| 2026-12-12T06:53:37+00:00 | glue | CTX-CONTRACTS | b9a53dddcf58fc50858324cd844458b9cd8af077d3e3b4bf000c172f7c0acb22 |
-| 2026-12-12T06:53:33+00:00 | claim:seal | CTX-CONTRACTS | CLM-CONTRACTS-ADR |
-| 2026-12-12T06:53:30+00:00 | claim:seal | CTX-CONTRACTS | CLM-CONTRACTS-VOCABULARY |
-| 2026-12-12T06:53:27+00:00 | claim:seal | CTX-CONTRACTS | CLM-CONTRACTS-SCHEMAS |
-| 2026-12-12T06:52:34+00:00 | evidence:pass |  | EVD-CONTRACTS-REVIEW-8 review by codex |
-| 2026-12-12T06:49:35+00:00 | evidence:pass |  | EVD-CONTRACTS-TEST-8 test by claude |
-| 2026-12-12T06:48:32+00:00 | evidence:fail |  | EVD-CONTRACTS-REVIEW-7 review by codex |
-| 2026-12-12T06:45:42+00:00 | evidence:pass |  | EVD-CONTRACTS-TEST-7 test by claude |
-| 2026-12-12T06:44:17+00:00 | evidence:fail |  | EVD-CONTRACTS-REVIEW-6 review by codex |
-| 2026-12-12T06:39:17+00:00 | evidence:pass |  | EVD-CONTRACTS-TEST-6 test by claude |
-| 2026-12-12T06:37:23+00:00 | evidence:fail |  | EVD-CONTRACTS-REVIEW-5 review by codex |
-| 2026-12-12T06:34:23+00:00 | evidence:pass |  | EVD-CONTRACTS-TEST-5 test by claude |
-| 2026-12-12T06:32:48+00:00 | evidence:fail |  | EVD-CONTRACTS-REVIEW-4 review by codex |
-| 2026-12-12T06:30:18+00:00 | status:blocked | CTX-PORTMAP | Independent review returned five times (EVD-PORTMAP-REVIEW-1..5 on blocked/CTX-P |
-| 2026-12-12T06:28:14+00:00 | evidence:pass |  | EVD-CONTRACTS-TEST-4 test by claude |
+| 2026-12-12T07:10:30+00:00 | glue | CTX-REF-A | ad63281eb408a2d891e976f4c1969f2d20573d4284b727241713a4dc52845e38 |
+| 2026-12-12T07:10:21+00:00 | claim:seal | CTX-REF-A | CLM-REFA-FROZEN |
+| 2026-12-12T07:10:18+00:00 | claim:seal | CTX-REF-A | CLM-REFA-EFFECTIVITY |
+| 2026-12-12T07:10:16+00:00 | claim:seal | CTX-REF-A | CLM-REFA-EXACT |
+| 2026-12-12T07:10:03+00:00 | evidence:pass |  | EVD-REFA-REVIEW-5 review by codex |
+| 2026-12-12T07:05:58+00:00 | evidence:pass |  | EVD-REFA-MUTATION-4 test by claude |
+| 2026-12-12T07:01:41+00:00 | evidence:pass |  | EVD-REFA-DIGEST-5 test by claude |
+| 2026-12-12T07:01:31+00:00 | evidence:pass |  | EVD-REFA-CHECK-5 test by claude |
+| 2026-12-12T06:56:04+00:00 | evidence:fail |  | EVD-REFA-REVIEW-4 review by codex |
+| 2026-12-12T06:48:40+00:00 | evidence:pass |  | EVD-REFA-MUTATION-3 test by claude |
+| 2026-12-12T06:44:21+00:00 | evidence:pass |  | EVD-REFA-DIGEST-4 test by claude |
+| 2026-12-12T06:44:09+00:00 | evidence:pass |  | EVD-REFA-CHECK-4 test by claude |
+| 2026-12-12T06:28:31+00:00 | evidence:fail |  | EVD-REFA-REVIEW-3 review by codex |
+| 2026-12-12T06:23:13+00:00 | evidence:pass |  | EVD-REFA-DIGEST-3 test by claude |
+| 2026-12-12T06:23:02+00:00 | evidence:pass |  | EVD-REFA-MUTATION-2 test by claude |
