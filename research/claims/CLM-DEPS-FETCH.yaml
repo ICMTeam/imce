@@ -1,0 +1,28 @@
+kind: Claim
+id: CLM-DEPS-FETCH
+context: CTX-DEPS
+acceptance: A2
+statement: 'imce_dependency(<name>) in cmake/dependencies/ImceDependencies.cmake builds
+  a library only from the archive whose SHA-256 equals its pin in docs/dependencies.json,
+  taken from the dependency cache or downloaded into it. In the stand-alone project
+  cmake/dependencies/tests, configured with CXX g++-15, with clang++-21 and as a CUDA
+  13.3 build (host compiler g++-15, sm_86) in which nvcc compiles the consumer test,
+  each starting from an empty cache, ctest passes: imce.dependencies.consumer shows
+  that the nlohmann_json header and GoogleTest''s fetched source declare the pinned
+  versions 3.12.0 and 1.18.0 and that the test file was compiled by the expected
+  compiler; imce.dependencies.cache shows that an offline configure with every proxy
+  variable pointing at a closed port takes both libraries from the cache (also when
+  only the environment names the cache), and that an empty offline cache, a tampered
+  cached archive, a FETCHCONTENT_SOURCE_DIR_GOOGLETEST override and a downloaded archive
+  whose hash differs from the pin are refused, with nothing kept in the cache; in
+  the CPU builds imce.dependencies.tidy shows that clang-tidy 21 under the repository''s
+  .clang-tidy reports nothing for the consumer test, with this project''s compile commands,
+  and imce.dependencies.tidy_mutant that it reports a seeded implicit int-to-bool
+  conversion there. The
+  IMCE cpu-debug preset passes with g++-15 and with clang++-21 with cmake/dependencies
+  present; no layer consumes a library yet.'
+status: proposed
+inputs:
+- cmake/dependencies
+- docs/dependencies.json
+evidence: []
