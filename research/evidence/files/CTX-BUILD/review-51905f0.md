@@ -1,0 +1,17 @@
+SUBJECT: cf223a37aac5f594906d4c6bc254365be3a9a794100a8780fb7208b8ab4475d5
+
+Reviewer: codex (codex exec --sandbox read-only, reasoning effort high; it wrote none of the node). Local paths are shortened to <repo> and <home>.
+
+**BLOCKING**
+
+1. **The preset records omit a condition required for A1 to pass.** Leave `docs/dependencies.json` in the Git index and remove it from the working tree. All 31 recorded CTX-BUILD input hashes still match because the `docs` hash excludes that shared path. The SPDX check nevertheless receives the name from `git ls-files`, reports the missing file, and fails CTest. The saved suite exercises this failure mode with its `quoted_index_only` fixture. The same gap applies to the tracked `.claude/settings.json`, since the records name only `.claude/skills`. The JSON contents are immaterial, but whether each listed path is present matters. Bind that presence condition for the full-preset results and rerun them. With the current evidence format, naming both paths explicitly is the direct fix. [Tested inputs](<repo>/research/evidence/EVD-BUILD-A1-GCC-91.yaml:16) · [Shared-path rule](<repo>/docs/OS.md:74) · [Listing check](<repo>/cmake/ImceSourceFiles.cmake:130) · [Saved fixture result](<repo>/research/evidence/files/CTX-BUILD/a1-gcc-15-91.log:365)
+
+2. **The clang-tidy check is narrower than `CLM-BUILD-CHECKS` states.** The claim says tidy covers repository files outside OS bookkeeping. The branch now contains `cmake/dependencies/tests/consumer_test.cc`, which belongs to a standalone CMake project and is absent from both CPU preset compilation databases. The tidy script lists that file, then drops it before invoking clang-tidy. A formatted implicit integer-to-`bool` conversion there, like the one in the negative fixture, would escape every CTX-BUILD matrix job. Either narrow the claim to the translation units and umbrella probes the preset actually analyzes, or include standalone sources with their compilation settings and test that coverage. Record fresh evidence for the resulting claim. [Claim](<repo>/research/claims/CLM-BUILD-CHECKS.yaml:8) · [Source selection](<repo>/cmake/ImceCheckTidy.cmake:68) · [Standalone target](<repo>/cmake/dependencies/tests/CMakeLists.txt:51) · [Negative fixture](<repo>/cmake/tests/CMakeLists.txt:60)
+
+**NON-BLOCKING**
+
+- All ten new source hashes, all 31 named input hashes per record, all supported claim specifications, and the CTX-OS prerequisite manifest matched. The saved logs support the recorded outcomes. Each full preset run passed 181/181 tests. CMake 3.25.2 passed 81/81 and 78/78. Both mutation controls produced the expected CTest exit 8 after the warning build succeeded with `-Werror` disabled.
+- All eight earlier non-review failures have a later pass with the same type, command and configuration covering every previously tested path by name. CI-48 records both required events. The push and pull-request commits have the same Git tree, `ff6afde`, and all eight jobs completed configure, build and test successfully. [CI receipt](<repo>/research/evidence/files/CTX-BUILD/actions-48.json)
+- All 11 vendored files matched the pinned upstream distribution byte for byte, and `NOTICE` identifies the source, commit and licence. Since REVIEW-72, the only changes under CTX-BUILD’s output paths belong to `cmake/dependencies`, owned by CTX-DEPS. No CTX-BUILD test was weakened. Repository validation passed. [Attribution](<repo>/NOTICE:25) · [CTX-DEPS outputs](<repo>/research/contexts/CTX-DEPS.yaml:12)
+
+VERDICT: return

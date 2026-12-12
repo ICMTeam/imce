@@ -5,10 +5,13 @@ acceptance: A3
 statement: 'CI builds and tests every CPU preset; the clang-format, clang-tidy,
   SPDX and -Werror checks fail the test run when violated, shown by deliberately
   failing fixtures that must exist and fail with the check''s own diagnostic. The
-  format, tidy and SPDX checks cover the repository''s files outside the OS bookkeeping
+  format and SPDX checks cover the repository''s files outside the OS bookkeeping
   (research/evidence, research/runs, research/glue, research/lifecycle, research/claims,
   docs/STATUS.md), which is left out before any file name is examined, so a name
-  there does not change their outcome. The file listing works in a Git work tree
+  there does not change their outcome; the tidy check covers those of the repository''s
+  .cc files that the preset compiles (they are in its compilation database) and the
+  umbrella link probes, and leaves out a .cc file the preset does not compile (a
+  stand-alone project''s source is analysed by that project). The file listing works in a Git work tree
   only: a root that is not the top level of a Git work tree Git can read (a source
   archive included) fails the checks. It assumes the tools it calls (sh, xargs,
   tr, git) behave as documented in the environment of the recorded runs (it does

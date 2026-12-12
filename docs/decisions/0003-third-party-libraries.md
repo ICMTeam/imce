@@ -182,3 +182,7 @@ the module exactly as a consumer does. CPU builds with GCC 15 and Clang
   cache, a tampered cached archive and a source override are refused; an
   archive whose hash differs from the pin is refused after download and
   not kept.
+- `imce.dependencies.tidy` and `imce.dependencies.tidy_mutant` (CPU
+  builds): clang-tidy 21 under the repository's `.clang-tidy` accepts the
+  consumer test, which the IMCE presets do not compile, and reports a
+  seeded violation in it.

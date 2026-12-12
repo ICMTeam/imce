@@ -12,16 +12,16 @@
 #include <cstdint>
 #include <limits>
 #include <nlohmann/json.hpp>
+#include <nlohmann/json_fwd.hpp>
 #include <string>
 #include <string_view>
 
 namespace {
 
 TEST(Pins, NlohmannJsonHeaderIsThePinnedVersion) {
-  const std::string header = std::to_string(NLOHMANN_JSON_VERSION_MAJOR) + "." +
-                             std::to_string(NLOHMANN_JSON_VERSION_MINOR) + "." +
-                             std::to_string(NLOHMANN_JSON_VERSION_PATCH);
-  EXPECT_EQ(header, std::string_view{IMCE_PINNED_NLOHMANN_JSON});
+  const nlohmann::json meta = nlohmann::json::meta();
+  EXPECT_EQ(meta["version"]["string"].get<std::string>(),
+            std::string_view{IMCE_PINNED_NLOHMANN_JSON});
 }
 
 TEST(Pins, GoogleTestSourceIsThePinnedVersion) {
@@ -30,7 +30,7 @@ TEST(Pins, GoogleTestSourceIsThePinnedVersion) {
 }
 
 TEST(Build, CompiledByTheExpectedCompiler) {
-#if defined(__CUDACC__)
+#ifdef __CUDACC__
   constexpr int kNvcc = 1;
 #else
   constexpr int kNvcc = 0;
@@ -87,5 +87,11 @@ TEST(Json, OrderedJsonKeepsInsertionOrder) {
   record["a"] = 2;
   EXPECT_EQ(record.dump(), R"({"z":1,"a":2})");
 }
+
+#ifdef IMCE_TIDY_MUTANT
+// The control of imce.dependencies.tidy_mutant: an implicit int-to-bool
+// conversion, which clang-tidy must report.
+[[maybe_unused]] bool TidyMutant(int value) { return value; }
+#endif
 
 }  // namespace

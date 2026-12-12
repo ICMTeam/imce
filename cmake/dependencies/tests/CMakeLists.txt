@@ -15,8 +15,14 @@
 #                                       list the same libraries (A1)
 #   imce.dependencies.manifest_mutants  that check refuses each mutant
 #   imce.dependencies.cache             offline and cache behaviour (A2)
+#   imce.dependencies.tidy              clang-tidy 21 under the repository's
+#                                       .clang-tidy accepts the consumer test,
+#                                       which the IMCE presets do not compile
+#   imce.dependencies.tidy_mutant       and reports a seeded violation
+#                                       (CPU builds only)
 cmake_minimum_required(VERSION 3.25)
 project(imce_dependencies_tests LANGUAGES CXX)
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 option(IMCE_DEPENDENCIES_CUDA "Compile the consumer test with nvcc" OFF)
 if(IMCE_DEPENDENCIES_CUDA)
@@ -75,6 +81,21 @@ else()
     IMCE_EXPECT_NVCC=0)
 endif()
 add_test(NAME imce.dependencies.consumer COMMAND imce_dependencies_consumer)
+
+# The IMCE presets' tidy check analyses only the sources they compile; this
+# project's source is analysed here, with this project's compile commands.
+# nvcc's commands are not clang's, so the CUDA build leaves this out.
+if(NOT IMCE_DEPENDENCIES_CUDA)
+  find_program(IMCE_CLANG_TIDY NAMES clang-tidy-21 REQUIRED)
+  set(_tidy "${IMCE_CLANG_TIDY}" --quiet "--config-file=${_root}/.clang-tidy"
+            -p "${CMAKE_BINARY_DIR}" "${_test}")
+  add_test(NAME imce.dependencies.tidy COMMAND ${_tidy})
+  add_test(NAME imce.dependencies.tidy_mutant
+           COMMAND ${_tidy} --extra-arg=-DIMCE_TIDY_MUTANT)
+  set_tests_properties(imce.dependencies.tidy_mutant PROPERTIES
+    PASS_REGULAR_EXPRESSION
+    "consumer_test\\.cc:[0-9]+:[0-9]+: error: implicit conversion 'int' -> 'bool' \\[readability-implicit-bool-conversion")
+endif()
 
 find_package(Python3 3.10 REQUIRED COMPONENTS Interpreter)
 set(_check "${CMAKE_CURRENT_SOURCE_DIR}/check_manifest.py")
