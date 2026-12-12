@@ -11,4 +11,5 @@ statement: 'The same script reproduces every cell of the backward Euler step-dou
   the forward and backward Euler endpoint errors 6.97e-4 and 6.93e-4 at ε=1, N=100
   (to three significant digits), and its frozen estimator cases agree with the table
   where they coincide.'
-evidence: []
+evidence:
+- EVD-REFA-CHECK-1

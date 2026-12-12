@@ -17,4 +17,6 @@ statement: 'benchmarks/references/A/cases.json freezes 24 requests (endpoint-onl
   1e-9 and SHA256SUMS equal to the bytes of cases.json, expected.json and reference_a.py;
   research/interfaces/ref-A.json states the directory digest of benchmarks/references/A
   and those file digests.'
-evidence: []
+evidence:
+- EVD-REFA-CHECK-1
+- EVD-REFA-DIGEST-1
