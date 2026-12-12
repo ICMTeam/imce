@@ -26,7 +26,8 @@ The constraints are fixed elsewhere:
 
 - `docs/OS.md` binding rule 8: no dependency outside
   `docs/dependencies.json`, no build dependency on any `asc-*` or `Mde*`
-  repository, and copied code keeps its attribution in `NOTICE`.
+  repository, and copied code keeps its attribution in the notice
+  (`NOTICE` and `notices/`).
 - `docs/OS.md` section 2: no Git submodules.
 - ADR 0001: Apache-2.0 for everything in `imce`, so every library must
   allow use in an Apache-2.0 work.

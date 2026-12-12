@@ -71,7 +71,8 @@ from `CLAUDE.md`.
   and shell; `%` in MATLAB).
 - A file copied or adapted from a reference adds, on line 2,
   `// Derived from <repository>@<commit>:<path>`, keeps the original
-  copyright line if it had one, and has an entry in `NOTICE`.
+  copyright line if it had one, and has a notice entry: the copying node
+  writes it to `notices/<CTX>.txt` (`docs/OS.md`, binding rule 8).
 - No author, date or change history in files. Git holds them.
 
 ### 3.4 Naming
