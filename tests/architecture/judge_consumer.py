@@ -19,15 +19,14 @@ By the lead's ruling of 2026-12-13 the judge does not interpret shell
 syntax beyond plain words: it refuses, as a failure naming the command or
 the node,
 
-  * any line of the consumer's build commands that holds a character
-    outside ALLOWED, [A-Za-z0-9 &+,-./:=_] (the consumers of this
-    repository use only these), so quotes, $, backslashes, #, parentheses,
-    redirections, tabs, carriage returns and multi-line commands are
-    refused, not interpreted; and
-  * any node of the Ninja graph whose name begins with "|" (ninja -t
-    targets all, and the inputs of the consumer and of each layer archive),
-    since ninja -t query prints such a name like its implicit and
-    order-only markers.
+  * any command of an edge that builds the consumer (read whole, edge by
+    edge, with ninja -t commands -s) that holds a character outside
+    ALLOWED, [A-Za-z0-9 &+,-./:=_] (the consumers of this repository use
+    only these), so quotes, $, backslashes, #, parentheses, redirections,
+    tabs, carriage returns and newlines are refused, not interpreted; and
+  * any node of the Ninja graph whose name begins with "|" (every output,
+    every input of an output and every validation), since ninja -t query
+    prints such a name like its implicit and order-only markers.
 
 It requires:
 
@@ -118,10 +117,10 @@ def absolute(base, path):
     return path
 
 
-def ninja(tool_args, binary, program):
+def ninja(tool_args, binary, program, empty=False):
     result = subprocess.run([program, "-C", binary, "-t"] + tool_args,
                             capture_output=True, check=False)
-    if result.returncode != 0 or not result.stdout:
+    if result.returncode != 0 or not (result.stdout or empty):
         raise Violation(f"ninja -t {' '.join(tool_args)} failed: "
                         f"{result.stderr.decode(errors='replace').strip()}")
     return result.stdout.decode("utf-8", errors="surrogateescape")
@@ -225,12 +224,12 @@ def refuse_marker_names(names):
     return names
 
 
-def command_paths(text, build_root):
-    """Every path in the build commands ninja -t commands printed, one per
-    line; a line holding a character outside ALLOWED is refused (lead ruling
-    2026-12-13)."""
+def command_paths(commands, build_root):
+    """Every path in the given build commands, one command per edge; a
+    command holding a character outside ALLOWED (a newline included) is
+    refused, named in full (lead ruling 2026-12-13)."""
     paths = set()
-    for command in text.split("\n"):
+    for command in commands:
         outside = sorted(set(command) - ALLOWED)
         if outside:
             raise Violation(f"refused: the build command {command!r} holds "
@@ -242,16 +241,58 @@ def command_paths(text, build_root):
     return paths
 
 
-def graph_names(binary, program, nodes):
-    """The names of every output of the Ninja graph (ninja -t targets all,
-    phony ones included) and of every input of the given nodes."""
-    names = [line.rsplit(": ", 1)[0] for line in ninja(
+def graph_outputs(binary, program):
+    """Every output of the Ninja graph, phony ones included."""
+    return [line.rsplit(": ", 1)[0] for line in ninja(
         ["targets", "all"], binary, program).split("\n") if line]
-    for node in nodes:
-        names += [name for name in ninja(
-            ["inputs", "-E", "-0", node], binary, program).split("\0")
-            if name]
+
+
+def validations(text):
+    """The names in the validations sections of a ninja -t query reply."""
+    names, inside = [], False
+    for line in text.split("\n"):
+        if line == "  validations:":
+            inside = True
+        elif line.startswith("    "):
+            if inside:
+                names.append(line[4:])
+        else:
+            inside = False
     return names
+
+
+def graph_names(binary, program):
+    """The name of every node of the Ninja graph: every output (ninja -t
+    targets all), every input of an output (ninja -t inputs) and every
+    validation (the validations of ninja -t query)."""
+    outputs = graph_outputs(binary, program)
+    names = list(outputs)
+    names += [name for name in ninja(
+        ["inputs", "-E", "-0"] + outputs, binary, program).split("\0")
+        if name]
+    names += validations(ninja(["query"] + outputs, binary, program))
+    return names
+
+
+def edge_commands(binary, program, target):
+    """The command of every edge that builds target, each whole (ninja -t
+    commands -s on target and on each input that is an output), refused
+    unless their lines are exactly those of ninja -t commands target."""
+    outputs = set(graph_outputs(binary, program))
+    chain = [target] + [name for name in ninja(
+        ["inputs", "-E", "-0", target], binary, program).split("\0")
+        if name in outputs]
+    commands = []
+    for node in chain:
+        text = ninja(["commands", "-s", node], binary, program, empty=True)
+        if text:
+            commands.append(text[:-1] if text.endswith("\n") else text)
+    every = ninja(["commands", target], binary, program, empty=True)
+    if set(every.split("\n")) - {""} != {
+            line for command in commands for line in command.split("\n")}:
+        raise Violation(f"refused: the commands of the edges building "
+                        f"{target} are not those of ninja -t commands")
+    return commands
 
 
 def query_node(archive, build_root):
@@ -304,13 +345,9 @@ def judge(args):
     inputs = [absolute(build_root, line) for line in ninja(
         ["inputs", "-E", "-0", "imce_layer_consumer"], binary,
         args.ninja).split("\0") if line]
-    paths = command_paths(ninja(["commands", "imce_layer_consumer"], binary,
-                                args.ninja), build_root)
-    refuse_marker_names(graph_names(
-        binary, args.ninja, ["imce_layer_consumer"] + [
-            query_node(targets[f"imce_{layer}"]["artifact"], build_root)
-            for layer in layers if targets.get(f"imce_{layer}")
-            and targets[f"imce_{layer}"]["artifact"]]))
+    refuse_marker_names(graph_names(binary, args.ninja))
+    paths = command_paths(edge_commands(binary, args.ninja,
+                                        "imce_layer_consumer"), build_root)
 
     for index, layer in enumerate(layers):
         target = targets.get(f"imce_{layer}")

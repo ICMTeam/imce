@@ -140,7 +140,7 @@ class ArchiveObjects(unittest.TestCase):
 class Refusals(unittest.TestCase):
     def refused(self, command):
         with self.assertRaises(judge.Violation) as caught:
-            judge.command_paths(command, "/build")
+            judge.command_paths([command], "/build")
         self.assertIn(repr(command), str(caught.exception))
 
     def test_command_substitution_with_quotes(self):
@@ -158,8 +158,8 @@ class Refusals(unittest.TestCase):
 
     def test_plain_commands_are_read(self):
         found = judge.command_paths(
-            ": && /usr/bin/g++-15 -O2 -Wl,-L/repo/kernels a.o -o x && :\n"
-            "/usr/bin/g++-15 -I/repo/solvers -c a.cc\n", "/build")
+            [": && /usr/bin/g++-15 -O2 -Wl,-L/repo/kernels a.o -o x && :",
+             "/usr/bin/g++-15 -I/repo/solvers -c a.cc"], "/build")
         self.assertIn("/repo/kernels", found)
         self.assertIn("/repo/solvers", found)
 
@@ -187,29 +187,62 @@ class WithNinja(unittest.TestCase):
                   encoding="utf-8") as handle:
             handle.write(text)
 
-    def test_multi_line_quoted_command_is_refused(self):
-        self.write("rule nl\n  command = : \"$in_newline\"\n"
-                   "build out: nl a b\n")
-        text = judge.ninja(["commands", "out"], self.directory, NINJA)
-        self.assertIn('"a\nb"', text)
-        with self.assertRaises(judge.Violation):
-            judge.command_paths(text, "/build")
+    def refused_command(self, rule, expected):
+        self.write(f"rule nl\n  command = {rule}\n"
+                   "build out: nl /bin/true /bin/true\n")
+        commands = judge.edge_commands(self.directory, NINJA, "out")
+        self.assertEqual(commands, [expected])
+        with self.assertRaises(judge.Violation) as caught:
+            judge.command_paths(commands, "/build")
+        self.assertIn(repr(expected), str(caught.exception))
 
-    def test_phony_input_named_like_a_marker_is_refused(self):
+    def test_multi_line_quoted_command_is_refused_whole(self):
+        self.refused_command(': "$in_newline"', ': "/bin/true\n/bin/true"')
+
+    def test_multi_line_plain_command_is_refused_whole(self):
+        self.refused_command(": $in_newline", ": /bin/true\n/bin/true")
+
+    def test_plain_chain_is_read_edge_by_edge(self):
+        self.write("rule cc\n  command = : -c $in -o $out\n"
+                   "rule ld\n  command = : $in -o $out\n"
+                   "build a.o: cc a.c\nbuild x: ld a.o\n"
+                   "build alias: phony x\n")
+        commands = judge.edge_commands(self.directory, NINJA, "alias")
+        self.assertEqual(sorted(commands),
+                         [": -c a.c -o a.o", ": a.o -o x"])
+        self.assertEqual(judge.refuse_marker_names(
+            judge.graph_names(self.directory, NINJA)),
+            judge.graph_names(self.directory, NINJA))
+
+    MARKER_GRAPHS = {
+        "a phony explicit input": "build ${p}: phony\n"
+                                  "build lib.a: cc first.o ${p}\n",
+        "a validation only": "build lib.a: cc first.o |@ ${p}\n",
+        "an input of an unrelated target": "build lib.a: cc first.o\n"
+                                           "build other.o: cc ${p}\n",
+    }
+
+    def test_node_named_like_a_marker_is_refused(self):
+        for case, edges in self.MARKER_GRAPHS.items():
+            with self.subTest(case):
+                self.write("p = |$ extra.o\n"
+                           "rule cc\n  command = : $in > $out\n"
+                           "build first.o: cc\n" + edges)
+                names = judge.graph_names(self.directory, NINJA)
+                self.assertIn("| extra.o", names)
+                with self.assertRaises(judge.Violation) as caught:
+                    judge.refuse_marker_names(names)
+                self.assertIn(repr("| extra.o"), str(caught.exception))
+
+    def test_query_reply_alone_would_cut_the_objects_short(self):
         self.write("p = |$ extra.o\n"
-                   "rule ar\n  command = : $in > $out\n"
-                   "rule cc\n  command = : > $out\n"
+                   "rule cc\n  command = : $in > $out\n"
                    "build first.o: cc\nbuild last.o: cc\n"
                    "build ${p}: phony\n"
-                   "build lib.a: ar first.o ${p} last.o\n")
+                   "build lib.a: cc first.o ${p} last.o\n")
         reply = judge.ninja(["query", "lib.a"], self.directory, NINJA)
-        # What the refusal guards against: the reply reads like a marker.
         self.assertEqual(judge.archive_objects(reply, "/build"),
                          ["/build/first.o"])
-        names = judge.graph_names(self.directory, NINJA, ["lib.a"])
-        self.assertIn("| extra.o", names)
-        with self.assertRaises(judge.Violation):
-            judge.refuse_marker_names(names)
 
 
 class OrderOnly(unittest.TestCase):
