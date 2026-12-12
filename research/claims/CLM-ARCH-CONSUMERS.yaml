@@ -4,13 +4,17 @@ context: CTX-ARCH-TESTS
 acceptance: A2
 statement: 'For each of foundation, kernels, solvers and engine, the CTest test imce.architecture.consumer.<layer>
   configures the external project tests/architecture/consumer, which adds the IMCE
-  source tree as an EXCLUDE_FROM_ALL subproject and links its executable only to
-  IMCE::<layer> and includes only the umbrella imce/<layer>.h; building only that
-  executable succeeds with -Werror, the executable returns the layer''s index 0,
-  1, 2 or 3 as stated in docs/OS.md binding rule 6, the archive and object files
-  of the layer and of every layer below it were built, and no archive or object
-  file of a layer above it was built although the project defines those targets.
-  This holds with g++-15 and clang++-21 in the cpu-debug preset with the Ninja generator.'
+  source tree as an EXCLUDE_FROM_ALL subproject, links its executable only to IMCE::<layer>
+  and includes only the umbrella imce/<layer>.h; building only that executable succeeds
+  with -Werror; the executable, taken from the codemodel''s artifact of the consumer
+  target, exits 0, which it does only when the layer''s index function returns the
+  index 0, 1, 2 or 3 that docs/OS.md binding rule 6 gives the layer; the archives
+  of the layer and of every layer below it exist and Ninja''s commands for the consumer
+  produce them and compile each of their sources; and for every layer above it, whose
+  target the project defines, the archive (at the codemodel''s artifact path) does
+  not exist and those commands name none of its archive, its sources, its directories
+  <layer>/ and tests/<layer>/ or its generated umbrella. This holds with g++-15 and
+  clang++-21 in the cpu-debug preset with the Ninja generator.'
 status: proposed
 inputs:
 - tests/architecture

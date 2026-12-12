@@ -18,7 +18,8 @@ fails, when its header name, with "." and ".." resolved by name,
 
 and a file below a layer whose real path lies in a higher layer's
 directories (a symbolic link into it) is upward too. The directives are
-found by a lexer of translation phases 1 to 3: lines joined by a backslash
+found by a lexer of translation phases 1 to 3: a leading UTF-8 byte order
+mark dropped, CR LF and a lone CR taken as line ends, lines joined by a backslash
 at the end, comments, string and character literals (raw strings
 included), digit separators in numbers, and directives introduced by "#"
 or "%:" as the first token of a line, also after a comment. Conditional
@@ -95,7 +96,9 @@ def directives(text):
     The header name keeps its delimiters, for example '<a/b.h>' or '"c.h"';
     None marks a computed include.
     """
-    text = text.replace("\r\n", "\n")
+    if text.startswith("\ufeff"):
+        text = text[1:]
+    text = text.replace("\r\n", "\n").replace("\r", "\n")
     s, lines = splice(text)
     n = len(s)
     i = 0
