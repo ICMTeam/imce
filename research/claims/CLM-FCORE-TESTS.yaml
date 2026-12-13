@@ -52,7 +52,11 @@ statement: 'foundation.core provides ErrorCode, Status, Result<T> with its const
 status: proposed
 inputs:
 - foundation/core
-evidence: []
+evidence:
+- EVD-FCORE-DEBUG-GCC-8
+- EVD-FCORE-DEBUG-CLANG-8
+- EVD-FCORE-RELEASE-GCC-8
+- EVD-FCORE-RELEASE-CLANG-9
 input_hashes:
   claim: d3e5d7984d0d6e278ac860ce9b3519dbf019ba18b096b7150594ef7b3349533d
   foundation: a1af09c098f01d974eae1b2323eae45b61e1632c53537f8d17a6142f4f321b53

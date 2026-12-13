@@ -30,7 +30,11 @@ statement: 'Every public declaration in foundation/core/include, including class
 status: proposed
 inputs:
 - foundation/core
-evidence: []
+evidence:
+- EVD-FCORE-DEBUG-GCC-8
+- EVD-FCORE-DEBUG-CLANG-8
+- EVD-FCORE-RELEASE-GCC-8
+- EVD-FCORE-RELEASE-CLANG-9
 input_hashes:
   claim: 3460b0dfa500e2c3022e479b49646d497b548a389fb775f4e6b0f8e75334ea4d
   foundation: a1af09c098f01d974eae1b2323eae45b61e1632c53537f8d17a6142f4f321b53
