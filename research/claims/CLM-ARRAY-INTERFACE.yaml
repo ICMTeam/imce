@@ -1,0 +1,29 @@
+kind: Claim
+id: CLM-ARRAY-INTERFACE
+context: CTX-F-ARRAY
+acceptance: A1
+statement: 'research/interfaces/array.json lists the memory spaces the arrays cover
+  (host, device), the layouts (LayoutLeft, LayoutRight, LayoutStride), the operations
+  (Fill, Transform, Assign, TransformReduce, Sum, Copy) and the public headers, together
+  with how elements, ownership, transfers, execution and errors work. imce.foundation.array.interface
+  reads the four lists (each entry a plain name, headers under imce/foundation/array/,
+  none repeated) and compiles a syntax-only probe against the public headers that
+  includes each listed header, asserts imce::kMemorySpaceCount equals the number of
+  listed spaces and imce::MemorySpaceName gives each listed name for its enumerator,
+  and names each layout and operation with a using-declaration from namespace imce;
+  it then requires memory_spaces to hold the same names as that of research/interfaces/runtime.json.
+  It passes in every recorded CPU run. The interface_mutant_* tests show that the
+  check refuses an array.json with an extra space, a missing space (both through
+  the probe''s space count), a repeated space (through the list reading), an unknown
+  layout, an unknown operation or a missing header (through the probe; the refusal
+  "the headers do not match" and the offending text are both required), and a runtime.json
+  with an extra space (through the comparison, the probe passing), and that the unchanged
+  copies pass. The array tests take their spaces from the same count (CLM-ARRAY-SPACES).
+  Separately, the overlap OVL-RUNTIME-ARRAY of tools/imce-os compares the memory
+  spaces of the two files. The check is a guard against drift, not a proof that no
+  other mismatch escapes it.'
+status: proposed
+inputs:
+- foundation/array
+- research/interfaces/array.json
+evidence: []

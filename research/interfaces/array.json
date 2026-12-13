@@ -1,0 +1,38 @@
+{
+  "module": "foundation.array",
+  "context": "CTX-F-ARRAY",
+  "memory_spaces": [
+    "host",
+    "device"
+  ],
+  "layouts": [
+    "LayoutLeft",
+    "LayoutRight",
+    "LayoutStride"
+  ],
+  "operations": [
+    "Fill",
+    "Transform",
+    "Assign",
+    "TransformReduce",
+    "Sum",
+    "Copy"
+  ],
+  "headers": [
+    "imce/foundation/array/extents.h",
+    "imce/foundation/array/layout.h",
+    "imce/foundation/array/array_view.h",
+    "imce/foundation/array/array.h",
+    "imce/foundation/array/element_wise.h"
+  ],
+  "elements": "BufferElement of foundation.runtime: trivially copyable, trivially default-constructible object types",
+  "ownership": "Array owns its elements in one Buffer of one memory space, in a left or right layout; ArrayView borrows them through any unique layout (left, right or strided with non-negative strides); a layout that maps two coordinates to one element is refused",
+  "transfers": "explicit: Copy of two Arrays of equal extents and the same mapping, through Copy of their Buffers; Array::HostView and ArrayView::At refuse device memory with kMemoryAccess",
+  "execution": "Fill, Transform and Assign run in the space of their output through ParallelFor and may return before device work completes (Fence waits); TransformReduce and Sum run in the space of their first operand through ParallelReduce and complete before returning; every view an operation uses must be in that space (kMemoryAccess)",
+  "errors": "imce::Status and imce::Result<T>: kShape for negative extents, unequal extents of operands or memory shorter than a layout's span; kOverflow for extents, strides or spans beyond index_t; kInvalidArgument for negative strides, a non-unique layout, a copy between different layouts and an operand overlapping the output without being its elements; kIndex for a coordinate or subview outside the extents; the failures of foundation.runtime otherwise",
+  "excluded": [
+    "rank 0",
+    "const element views",
+    "reductions other than the sum"
+  ]
+}

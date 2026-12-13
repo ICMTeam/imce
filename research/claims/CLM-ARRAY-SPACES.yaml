@@ -1,0 +1,54 @@
+kind: Claim
+id: CLM-ARRAY-SPACES
+context: CTX-F-ARRAY
+acceptance: A1
+statement: 'foundation.array provides Extents, Layout (left, right and given non-negative
+  strides), the owning Array (left or right layout, its elements in one Buffer of
+  one memory space), the borrowed ArrayView and the element-wise operations Fill,
+  Transform, Assign, TransformReduce and Sum, which run in the space of their output
+  (of their first operand for the sums) through ParallelFor and ParallelReduce of
+  foundation.runtime; data move between spaces only through Copy of two Arrays,
+  which copies their Buffers. The tests imce.foundation.array.array and .element_wise
+  are parameterised by every memory space, the enumerators 0 to imce::kMemorySpaceCount
+  - 1 (host and device; CLM-ARRAY-INTERFACE ties that count to runtime.json), and
+  each case runs the same code in each space, places its inputs through Copy from
+  host arrays and reads its results back through Copy to host arrays after Fence,
+  comparing them exactly with values stated by hand from the layouts (small integers,
+  exact in binary). For each space the cases show: a new array is zero in its layout
+  (left strides {1, 2}, right {3, 1} for extents {2, 3}) and an array without elements
+  allocates nothing; a copy to the space and back keeps the elements in both layouts;
+  a 2 x 2 subview at (1, 1) of a 3 x 4 left array has strides {1, 3} and span 5 and
+  filling it sets exactly the offsets 4, 5, 7 and 8; Fill sets every element; Transform
+  of a left and a right operand into a right output gives 12i - j for a(i, j) = 10i
+  + j and b(i, j) = i - j, with no operand it calls the function with none, and in
+  place (operand and output the same view) through a function whose call operator
+  is not const it triples the elements; Assign copies between left and right layouts
+  of rank 2 and of rank 3 (stored right as 0, 4, 2, 6, 1, 5, 3, 7) and converts int
+  elements to double; a strided view of every other element of six sums to 6 and
+  Fill through it sets exactly those elements; TransformReduce of the product of
+  a and b gives -7 and Sum of a gives 36; and Fill, Assign and Sum on an array without
+  elements succeed (the sum is 0). These pass in cpu-debug and cpu-release with g++-15
+  and with clang++-21 (CPU-only builds without a CUDA toolkit), where the device
+  cases return after DeviceArraysAreRefusedWithoutTheDevice and DeviceWorkIsRefusedWithoutTheDevice
+  check that a device array is refused with kUnavailable and that Fill, Transform
+  and Sum on a view labelled device are refused with kUnavailable; and they pass for
+  host and device in the CUDA build of foundation.runtime and of these tests (-DIMCE_RUNTIME_CUDA=ON,
+  CUDA 13.3, host compiler g++-15, sm_86, debug and release) on the RTX 3060, where
+  each test target is built from tests/cuda/<name>_test.cu, which includes the same
+  <name>_test.cc, compiled by nvcc, registered as imce.foundation.array.<name> and
+  .<name>.cuda, both labelled gpu, and the device cases run on the device. In the
+  debug builds, host code that subscripts an ArrayView in the device space (host
+  memory labelled so) dies by SIGABRT with the assertion report "host access to device
+  memory", and a coordinate outside its extent with "a coordinate is outside its
+  extent" (ArrayViewDeathTest). The public headers compile with exceptions disabled
+  (imce.foundation.array.no_exceptions), Doxygen reports no warning for them (imce.foundation.array.docs,
+  with foundation.core''s check, Doxygen required in the recorded runs) and the module
+  passes the repository''s clang-format, clang-tidy and SPDX checks in the CPU runs.
+  The device runs record the commit, the toolchain, the GPU (nvidia-smi) and the
+  command. The tests are what these cases show; they are not a proof of the absence
+  of other defects.'
+status: proposed
+inputs:
+- foundation/array
+- research/interfaces/array.json
+evidence: []

@@ -1,0 +1,35 @@
+asc-cpp
+  Source:   https://github.com/AI4SciComp/asc-cpp
+  Commit:   956a0c98a54daf271ea7369aae6874c08667412a (version 1.0.0)
+  Licence:  Apache-2.0
+  Copied to:
+    foundation/array/include/imce/foundation/array/extents.h
+                from include/asc/core/extents.h
+    foundation/array/include/imce/foundation/array/layout.h
+                from include/asc/dense/layout.h
+    foundation/array/include/imce/foundation/array/array_view.h
+                from include/asc/dense/view.h
+    foundation/array/include/imce/foundation/array/array.h
+                from include/asc/dense/array.h
+    foundation/array/include/imce/foundation/array/element_wise.h
+                from include/asc/dense/evaluate.h
+    foundation/array/tests/layout_test.cc, array_test.cc
+                from tests/dense/layout_view_test.cc
+    foundation/array/tests/element_wise_test.cc
+                from tests/dense/array_evaluate_test.cc
+    Changed for IMCE: namespace imce; extents of a fixed rank only (no
+    static extents), validated by the free function MakeExtents, which also
+    bounds the nonzero extents when another is 0; layouts made by the free
+    function MakeLayout, which refuses non-unique layouts instead of
+    recording them; views and arrays in the memory spaces of
+    foundation.runtime (host and device), with device-callable accessors,
+    debug assertions for host access to device memory, the free functions
+    MakeArrayView, Subview and CreateArray, and Array's elements in a
+    runtime Buffer copied between spaces only by Copy; the expression
+    system and its evaluation replaced by Fill, Transform, Assign,
+    TransformReduce and Sum over ParallelFor and ParallelReduce, refusing
+    operands that overlap the output; Clone, Resize, memory resources,
+    uninitialised arrays and the minimum and maximum reductions dropped;
+    the tests rewritten for every memory space and extended; the
+    documentation rewritten to the IMCE documentation standard.
+  Unit:     CTX-F-ARRAY
