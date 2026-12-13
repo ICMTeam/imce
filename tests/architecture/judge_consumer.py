@@ -346,10 +346,11 @@ DEPS_SIGNATURE = b"# ninjadeps\n"
 def deps_log(path):
     """The records of Ninja's binary deps log (version 4), read by its
     length-delimited, checksummed format rather than from ninja -t deps
-    text: target -> [dependencies], the last record of a target winning.
-    Every name must be plain."""
+    text: (target -> [dependencies], the last record of a target winning;
+    every path of the log, superseded records' included). Every name must
+    be plain."""
     if not os.path.exists(path):
-        return {}
+        return {}, []
     with open(path, "rb") as handle:
         data = handle.read()
     if data[:len(DEPS_SIGNATURE) + 4] != DEPS_SIGNATURE + struct.pack(
@@ -386,7 +387,7 @@ def deps_log(path):
                                 "checksum")
             name = raw.decode("utf-8", errors="surrogateescape")
             names.append(plain(name, "a path in the deps log"))
-    return records
+    return records, names
 
 
 MANIFEST_LINE = re.compile(
@@ -505,9 +506,8 @@ class Graph:
         refuse_manifest(binary, {rule for _, rule, _ in nodes if rule})
         self.signature = {node: (rule, tuple(inputs))
                           for node, rule, inputs in nodes}
-        self.deps = deps_log(os.path.join(binary, ".ninja_deps"))
-        for target, items in self.deps.items():
-            self.names += [target] + items
+        self.deps, paths = deps_log(os.path.join(binary, ".ninja_deps"))
+        self.names += paths
         spellings = {}
         for name in set(self.names):
             spellings.setdefault(absolute(binary, name), set()).add(name)

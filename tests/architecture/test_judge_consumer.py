@@ -201,7 +201,7 @@ class Refusals(unittest.TestCase):
             path = os.path.join(directory, ".ninja_deps")
             with open(path, "wb") as handle:
                 handle.write(data)
-            return judge.deps_log(path)
+            return judge.deps_log(path)[0]
         finally:
             shutil.rmtree(directory)
 
@@ -557,6 +557,27 @@ class WithNinja(unittest.TestCase):
             judge.consumer_inputs(graph, self.directory, NINJA, "x",
                                   self.directory)
         self.assertIn("gen.h", str(caught.exception))
+
+    def test_alias_only_in_a_superseded_record_is_refused(self):
+        self.write(self.LOGGED + "build first.o: cc\nbuild x: ld first.o\n")
+        self.build_with_deps("first.o: a.h\n")
+        open(os.path.join(self.directory, "a.h"), "w",
+             encoding="utf-8").close()
+        __import__("time").sleep(0.01)
+        os.utime(os.path.join(self.directory, "dep.txt"))
+        self.write(self.LOGGED + "build first.o: cc dep.txt\n"
+                   "build x: ld first.o\n")
+        self.build_with_deps(
+            f"first.o: {os.path.join(self.directory, 'a.h')}\n")
+        records, paths = judge.deps_log(os.path.join(self.directory,
+                                                     ".ninja_deps"))
+        self.assertEqual(records["first.o"],
+                         [os.path.join(self.directory, "a.h")])
+        self.assertIn("a.h", paths)
+        with self.assertRaises(judge.Violation) as caught:
+            judge.Graph(self.directory, NINJA)
+        self.assertIn(repr(sorted([os.path.join(self.directory, "a.h"),
+                                   "a.h"])), str(caught.exception))
 
     def test_two_spellings_of_one_path_are_refused(self):
         generated = os.path.join(self.directory, "gen.h")
