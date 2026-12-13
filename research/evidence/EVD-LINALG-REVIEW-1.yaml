@@ -1,0 +1,25 @@
+kind: Evidence
+id: EVD-LINALG-REVIEW-1
+type: review
+by: codex
+verdict: fail
+commit: 07f44edc6919794836618d4388c640dca996d950
+command: 'imce-os review CTX-F-LINALG: code review of 41f28da (first implementation)
+  on ctx/ctx-f-linalg'
+recorded_at: '2026-12-13T16:44:11+00:00'
+sources:
+- path: research/evidence/files/CTX-F-LINALG/review-41f28da.md
+  sha256: 3a2237d95fac973ef7d3733a78e2843a39b23cccec974dd14b16b07f7ac73c42
+tested_inputs:
+  foundation/linalg: 5ce986099c28cabf6c8f9cd519d36efabbb2fc67d674df6eccc4ce09eae0fd1c
+supports:
+- CLM-LINALG-NUMPY
+- CLM-LINALG-SPACES
+- CLM-LINALG-CHECKS
+claim_specs:
+  CLM-LINALG-NUMPY: df15d930bf95eb0dc7e033060ad789add820e914054a67ef764426f2cd4d0527
+  CLM-LINALG-SPACES: 7ca98f554c33a63b3ce4f049833fcd35841d5869874b07073ba932dd08ad4e27
+  CLM-LINALG-CHECKS: 0b36c8811f3922db17373a973f348bfde42e5086fcec0244e3415fdaa4bafbfa
+context_inputs:
+  CTX-F-ARRAY: 44bd31266f6790564582d605ad1e085d8174e955badfd214109e147996259ca1
+subject: 763b589f6e5f0ee3701e51b77ecbf69058efe42f0fd08d51097a4292cf1c7c2f
