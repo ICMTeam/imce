@@ -36,11 +36,22 @@ command, node, line or file,
     of these replies must have exactly the line grammar Ninja prints for
     plain names, or it is refused;
   * any validation (a "validations" or "validation for" section in those
-    query replies) and any dyndep binding or include of a non-plain file in
-    the manifest (build.ninja and the files it includes or loads with
-    subninja, with Ninja's "$" line continuations joined): the consumers of
-    this repository use neither, and Ninja's inputs and commands tools do
-    not follow them.
+    query replies), naming the node and the validation;
+  * in the manifest (build.ninja and the files it includes or loads with
+    subninja, each named plainly): a "$" line continuation (so every
+    keyword and binding name is read from one line as written), any
+    dyndep binding, a depfile or deps binding at file scope or on a build
+    statement, a rule used by an edge that binds depfile without
+    deps = gcc or msvc (whose depfile Ninja would read without logging
+    it), and a rule defined twice; the consumers of this repository use
+    none of these, and Ninja's inputs and commands tools do not follow
+    dyndep files or depfiles;
+  * a dependency that the deps log records for the consumer or an input
+    of it that is an output of the graph but not an input of the consumer
+    (a generated file found only through the deps log, whose command the
+    judge would not read). The deps log is read record by record with each
+    record's declared count, and the dependencies it records for the
+    consumer and its inputs count as inputs of the consumer.
 
 It requires:
 
@@ -273,104 +284,206 @@ def graph_outputs(binary, program):
     return outputs
 
 
-QUERY_SECTIONS = {"  outputs:": "an output of a queried node",
-                  "  validations:": None, "  validation for:": None}
-
-
-def query_names(text):
-    """Every node in a ninja -t query reply of plain names, read by the
-    reply's line grammar; a validation is refused."""
-    names, section = [], None
+def query_reply(text):
+    """The nodes of a ninja -t query reply of plain names, read by the
+    reply's line grammar: a list of (node, rule or None, [input names]),
+    plus every name it holds. A validation is refused, naming the node and
+    the validation."""
+    nodes, names, node, section = [], [], None, None
     for line in text.split("\n"):
         if not line:
             continue
         if line.endswith(":") and not line.startswith(" "):
-            names.append(plain(line[:-1], "a queried node"))
+            node = plain(line[:-1], "a queried node")
+            nodes.append([node, None, []])
+            names.append(node)
             section = None
-        elif re.fullmatch("  input: " + RULE, line):
-            section = "an input of a queried node"
-        elif line in QUERY_SECTIONS:
-            section = QUERY_SECTIONS[line]
-            if section is None:
-                raise Violation(f"refused: the Ninja graph has a validation "
-                                f"({line.strip()!r} in ninja -t query)")
-        elif section and line.startswith("    "):
+        elif node and re.fullmatch("  input: " + RULE, line):
+            nodes[-1][1] = line[len("  input: "):]
+            section = "input"
+        elif node and line == "  outputs:":
+            section = "output"
+        elif node and line in ("  validations:", "  validation for:"):
+            section = line.strip()
+        elif node and section and line.startswith("    "):
             item = line[4:]
-            for marker in ("|| ", "| "):
-                if section.startswith("an input") and item.startswith(marker):
-                    item = item[len(marker):]
-                    break
-            names.append(plain(item, section))
+            if section == "input":
+                for marker in ("|| ", "| "):
+                    if item.startswith(marker):
+                        item = item[len(marker):]
+                        break
+                nodes[-1][2].append(plain(item, "an input of a queried node"))
+            elif section == "output":
+                names.append(plain(item, "an output of a queried node"))
+            elif section == "validations:":
+                raise Violation(f"refused: the Ninja graph node {node!r} has "
+                                f"the validation {item!r}")
+            else:
+                raise Violation(f"refused: the Ninja graph node {node!r} is "
+                                f"a validation for {item!r}")
+            names.append(item)
         else:
             raise Violation(f"refused: the ninja -t query line {line!r} is "
                             "not one Ninja prints for plain names")
-    return names
+    return nodes, names
 
 
-DEPS_HEADER = re.compile(r"(.*): #deps [0-9]+, deps mtime [0-9]+ "
+DEPS_HEADER = re.compile(r"(.*): #deps ([0-9]+), deps mtime [0-9]+ "
                          r"\((VALID|STALE)\)")
 
 
-def deps_names(text):
-    """Every target and dependency in a ninja -t deps reply of plain
-    names, read by the reply's line grammar."""
-    names = []
-    for line in text.split("\n"):
+def deps_records(text):
+    """The records of a ninja -t deps reply of plain names, read by the
+    reply's line grammar with each record's declared count: target ->
+    [dependencies]."""
+    records, lines, i = {}, text.split("\n"), 0
+    while i < len(lines):
+        line = lines[i]
+        i += 1
         if not line:
             continue
         header = DEPS_HEADER.fullmatch(line)
-        if header:
-            names.append(plain(header.group(1), "a target in the deps log"))
-        elif line.startswith("    "):
-            names.append(plain(line[4:], "a dependency in the deps log"))
-        else:
+        if not header:
             raise Violation(f"refused: the ninja -t deps line {line!r} is "
                             "not one Ninja prints for plain names")
-    return names
+        target = plain(header.group(1), "a target in the deps log")
+        count = int(header.group(2))
+        items = lines[i:i + count]
+        i += count
+        if (len(items) != count or i >= len(lines) or lines[i] != ""
+                or not all(item.startswith("    ") for item in items)):
+            raise Violation(f"refused: the deps log record of {target!r} is "
+                            f"not {count} dependency lines and a blank line")
+        records[target] = [plain(item[4:], "a dependency in the deps log")
+                           for item in items]
+    return records
 
 
-def manifest_files(binary):
-    """build.ninja and every file it includes or loads with subninja,
-    each named plainly; Ninja's "$" line continuations are joined."""
-    files, todo = {}, ["build.ninja"]
+def manifest_blocks(binary):
+    """build.ninja and every file it includes or loads with subninja (each
+    named plainly), as (file, statement line, [binding lines]) blocks. A
+    "$" line continuation is refused, so every keyword and binding name is
+    read from one line as written."""
+    blocks, done, todo = [], set(), ["build.ninja"]
     while todo:
         name = todo.pop()
-        if name in files:
+        if name in done:
             continue
+        done.add(name)
         with open(os.path.join(binary, name), encoding="utf-8",
                   errors="surrogateescape") as handle:
-            text = re.sub(r"\$\r?\n[ ]*", "", handle.read())
-        files[name] = text
-        for match in re.finditer(r"^(?:include|subninja)[ ]+(.*?)[ ]*$", text,
-                                 re.MULTILINE):
-            todo.append(plain(match.group(1), f"a file included in {name}"))
-    return files
+            text = handle.read()
+        # An odd run of "$" before a newline continues the line ("$$" is
+        # an escaped "$").
+        if re.search(r"(?<!\$)(?:\$\$)*\$\r?\n", text):
+            raise Violation(f"refused: {name} holds a '$' line continuation")
+        for line in text.split("\n"):
+            if not line.strip() or line.lstrip().startswith("#"):
+                continue
+            if line.startswith(" "):
+                if not blocks or blocks[-1][0] != name:
+                    raise Violation(f"refused: {name} has the indented line "
+                                    f"{line!r} outside a statement")
+                blocks[-1][2].append(line.strip())
+                continue
+            blocks.append((name, line, []))
+            keyword = line.split(" ", 1)[0]
+            if keyword in ("include", "subninja"):
+                match = re.fullmatch(r"(?:include|subninja)[ ]+(\S+)[ ]*", line)
+                if not match:
+                    raise Violation(f"refused: {name} has the line {line!r}")
+                todo.append(plain(match.group(1),
+                                  f"a file included in {name}"))
+    return blocks
 
 
-def refuse_dyndep(binary):
-    """Refuses a dyndep binding anywhere in the manifest."""
-    for name, text in sorted(manifest_files(binary).items()):
-        match = re.search(r"^[ ]*dyndep[ ]*=.*$", text, re.MULTILINE)
-        if match:
-            raise Violation(f"refused: {name} binds dyndep "
-                            f"({match.group(0).strip()!r})")
+def binding_name(line):
+    match = re.match(r"([A-Za-z0-9_.-]+)[ ]*=", line)
+    return match.group(1) if match else None
+
+
+def refuse_manifest(binary, rules_used):
+    """Refuses, in the manifest: any dyndep binding; a depfile or deps
+    binding at file scope or on a build statement; a rule used by an edge
+    that binds depfile without deps = gcc or msvc (Ninja would read that
+    depfile without logging it); a rule defined twice."""
+    rules = {}
+    for name, line, bindings in manifest_blocks(binary):
+        keyword = line.split(" ", 1)[0]
+        top = binding_name(line)
+        if top in ("dyndep", "depfile", "deps"):
+            raise Violation(f"refused: {name} binds {top} at file scope "
+                            f"({line!r})")
+        for binding in bindings:
+            key = binding_name(binding)
+            if key == "dyndep" or (key in ("depfile", "deps")
+                                   and keyword == "build"):
+                raise Violation(f"refused: {name} binds {key} on the "
+                                f"statement {line!r} ({binding!r})")
+        if keyword == "rule":
+            rule = line[len("rule "):].strip()
+            if rule in rules:
+                raise Violation(f"refused: the rule {rule!r} is defined "
+                                "twice")
+            rules[rule] = {binding_name(b): b for b in bindings}
+    for rule in sorted(rules_used - {"phony"}):
+        bindings = rules.get(rule)
+        if bindings is None:
+            raise Violation(f"refused: the rule {rule!r} of an edge is not "
+                            "defined in the manifest the judge reads")
+        if "depfile" in bindings and not re.fullmatch(
+                r"deps[ ]*=[ ]*(gcc|msvc)", bindings.get("deps", "")):
+            raise Violation(f"refused: the rule {rule!r} binds depfile "
+                            "without deps = gcc or msvc")
+
+
+class Graph:
+    """The Ninja graph, every name plain: every output (ninja -t targets
+    all), every input of an output (ninja -t inputs), every node in the
+    query replies of all outputs (a validation refused) and every record of
+    the deps log (ninja -t deps); the manifest checks of refuse_manifest."""
+
+    def __init__(self, binary, program):
+        self.outputs = graph_outputs(binary, program)
+        self.names = list(self.outputs)
+        self.names += [plain(name, "an input of an output") for name in ninja(
+            ["inputs", "-E", "-0", "--"] + self.outputs, binary, program,
+            empty=True).split("\0") if name]
+        nodes, names = query_reply(ninja(["query"] + self.outputs, binary,
+                                         program))
+        self.names += names
+        refuse_manifest(binary, {rule for _, rule, _ in nodes if rule})
+        self.deps = deps_records(ninja(["deps"], binary, program,
+                                       empty=True))
+        for target, items in self.deps.items():
+            self.names += [target] + items
+
+
+def consumer_inputs(graph, binary, program, target):
+    """The inputs of target (ninja -t inputs) and the dependencies the deps
+    log records for target and every input that is an output; a recorded
+    dependency that is an output of the graph but not such an input (a
+    generated file found only through the deps log, whose command the
+    judge would not read) is refused."""
+    chain_inputs = [line for line in ninja(
+        ["inputs", "-E", "-0", "--", target], binary, program,
+        empty=True).split("\0") if line]
+    chain = {target} | (set(chain_inputs) & set(graph.outputs))
+    discovered = []
+    for node in sorted(chain):
+        for item in graph.deps.get(node, []):
+            if item in graph.outputs and item not in chain:
+                raise Violation(f"refused: the deps log records {item!r}, an "
+                                f"output of the graph, for {node!r}, but it is "
+                                "not an input of the consumer whose command "
+                                "the judge reads")
+            discovered.append(item)
+    return chain_inputs, discovered
 
 
 def graph_names(binary, program):
-    """The name of every node of the Ninja graph, each plain: every output
-    (ninja -t targets all), every input of an output (ninja -t inputs),
-    every node in the query replies of all outputs (a validation refused)
-    and every name in the deps log (ninja -t deps); a dyndep binding in
-    the manifest is refused."""
-    refuse_dyndep(binary)
-    outputs = graph_outputs(binary, program)
-    names = list(outputs)
-    names += [plain(name, "an input of an output") for name in ninja(
-        ["inputs", "-E", "-0", "--"] + outputs, binary, program,
-        empty=True).split("\0") if name]
-    names += query_names(ninja(["query"] + outputs, binary, program))
-    names += deps_names(ninja(["deps"], binary, program, empty=True))
-    return names
+    """Every node name of the Ninja graph, each plain (see Graph)."""
+    return Graph(binary, program).names
 
 
 def edge_commands(binary, program, target):
@@ -445,10 +558,11 @@ def judge(args):
     if run.returncode != 0:
         raise Violation(f"the {args.layer} consumer exited {run.returncode}")
 
-    inputs = [absolute(build_root, line) for line in ninja(
-        ["inputs", "-E", "-0", "imce_layer_consumer"], binary,
-        args.ninja).split("\0") if line]
-    graph_names(binary, args.ninja)
+    graph = Graph(binary, args.ninja)
+    chain_inputs, discovered = consumer_inputs(graph, binary, args.ninja,
+                                               "imce_layer_consumer")
+    inputs = [absolute(build_root, line)
+              for line in chain_inputs + discovered]
     paths = command_paths(edge_commands(binary, args.ninja,
                                         "imce_layer_consumer"), build_root)
 
