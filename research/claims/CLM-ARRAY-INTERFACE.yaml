@@ -2,26 +2,26 @@ kind: Claim
 id: CLM-ARRAY-INTERFACE
 context: CTX-F-ARRAY
 acceptance: A1
-statement: 'research/interfaces/array.json lists the memory spaces the arrays cover
+statement: research/interfaces/array.json lists the memory spaces the arrays cover
   (host, device), the layouts (LayoutLeft, LayoutRight, LayoutStride), the operations
-  (Fill, Transform, Assign, TransformReduce, Sum, Copy) and the public headers, together
-  with how elements, ownership, transfers, execution and errors work. imce.foundation.array.interface
+  (Fill, Transform, Assign, TransformReduce, Sum, Copy) and the public headers,
+  together with how elements, ownership, transfers, execution and errors work. imce.foundation.array.interface
   reads the four lists (each entry a plain name, headers under imce/foundation/array/,
   none repeated) and compiles a syntax-only probe against the public headers that
-  includes each listed header, asserts imce::kMemorySpaceCount equals the number of
-  listed spaces and imce::MemorySpaceName gives each listed name for its enumerator,
+  includes each listed header, asserts imce::kMemorySpaceCount equals the number
+  of listed spaces and imce::MemorySpaceName gives each listed name for its enumerator,
   and names each layout and operation with a using-declaration from namespace imce;
   it then requires memory_spaces to hold the same names as that of research/interfaces/runtime.json.
   It passes in every recorded CPU run. The interface_mutant_* tests show that the
   check refuses an array.json with an extra space, a missing space (both through
-  the probe''s space count), a repeated space (through the list reading), an unknown
+  the probe's space count), a repeated space (through the list reading), an unknown
   layout, an unknown operation or a missing header (through the probe; the refusal
   "the headers do not match" and the offending text are both required), and a runtime.json
-  with an extra space (through the comparison, the probe passing), and that the unchanged
-  copies pass. The array tests take their spaces from the same count (CLM-ARRAY-SPACES).
+  with an extra space (through the comparison, the probe passing), and that the
+  unchanged copies pass. The array tests take their spaces from the same count (CLM-ARRAY-SPACES).
   Separately, the overlap OVL-RUNTIME-ARRAY of tools/imce-os compares the memory
-  spaces of the two files. The check is a guard against drift, not a proof that no
-  other mismatch escapes it.'
+  spaces of the two files. The check is a guard against drift, not a proof that
+  no other mismatch escapes it.
 status: verified
 inputs:
 - foundation/array
@@ -32,3 +32,12 @@ evidence:
 - EVD-ARRAY-RELEASE-GCC-2
 - EVD-ARRAY-RELEASE-CLANG-2
 - EVD-ARRAY-REVIEW-8
+- EVD-ARRAY-REVIEW-9
+input_hashes:
+  claim: 343ba205d4691b28ad6e88a8d8f68ff00beb334bfd75975f64d67030c10e1ab7
+  foundation: e55e1d74b795843ffcd7a84110dc8a538aa0bba917461069960815b32454294d
+  foundation/array: 987613eaa0740d086e49e22bad7f1d35ab3c1dc37192cecc16a1a6ba0bd060c6
+  notices/CTX-F-ARRAY.txt: 6596da05876c72a210c1a24f7b20786b433bed5e758041eace5d2a2ff330a110
+  research/interfaces/array.json: 8d864d20abace22437991173ee50e388a28f9a6c7ea880dd07048e0b15fc188c
+sealed_at: '2026-12-13T15:23:47+00:00'
+sealed_commit: 3f42c69e57ca30fbfe3d3b230fc905db8870b552

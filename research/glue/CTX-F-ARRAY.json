@@ -1,0 +1,154 @@
+{
+  "claims": {
+    "CLM-ARRAY-INTERFACE": {
+      "acceptance": "A1",
+      "input_hashes": {
+        "claim": "343ba205d4691b28ad6e88a8d8f68ff00beb334bfd75975f64d67030c10e1ab7",
+        "foundation": "e55e1d74b795843ffcd7a84110dc8a538aa0bba917461069960815b32454294d",
+        "foundation/array": "987613eaa0740d086e49e22bad7f1d35ab3c1dc37192cecc16a1a6ba0bd060c6",
+        "notices/CTX-F-ARRAY.txt": "6596da05876c72a210c1a24f7b20786b433bed5e758041eace5d2a2ff330a110",
+        "research/interfaces/array.json": "8d864d20abace22437991173ee50e388a28f9a6c7ea880dd07048e0b15fc188c"
+      },
+      "statement": "research/interfaces/array.json lists the memory spaces the arrays cover (host, device), the layouts (LayoutLeft, LayoutRight, LayoutStride), the operations (Fill, Transform, Assign, TransformReduce, Sum, Copy) and the public headers, together with how elements, ownership, transfers, execution and errors work. imce.foundation.array.interface reads the four lists (each entry a plain name, headers under imce/foundation/array/, none repeated) and compiles a syntax-only probe against the public headers that includes each listed header, asserts imce::kMemorySpaceCount equals the number of listed spaces and imce::MemorySpaceName gives each listed name for its enumerator, and names each layout and operation with a using-declaration from namespace imce; it then requires memory_spaces to hold the same names as that of research/interfaces/runtime.json. It passes in every recorded CPU run. The interface_mutant_* tests show that the check refuses an array.json with an extra space, a missing space (both through the probe's space count), a repeated space (through the list reading), an unknown layout, an unknown operation or a missing header (through the probe; the refusal \"the headers do not match\" and the offending text are both required), and a runtime.json with an extra space (through the comparison, the probe passing), and that the unchanged copies pass. The array tests take their spaces from the same count (CLM-ARRAY-SPACES). Separately, the overlap OVL-RUNTIME-ARRAY of tools/imce-os compares the memory spaces of the two files. The check is a guard against drift, not a proof that no other mismatch escapes it.",
+      "status": "verified"
+    },
+    "CLM-ARRAY-REFUSALS": {
+      "acceptance": "A2",
+      "input_hashes": {
+        "claim": "0723851abedb62ff3db1ada1d177866ad881d1f84ced8b09549627b0544e4282",
+        "foundation": "e55e1d74b795843ffcd7a84110dc8a538aa0bba917461069960815b32454294d",
+        "foundation/array": "987613eaa0740d086e49e22bad7f1d35ab3c1dc37192cecc16a1a6ba0bd060c6",
+        "notices/CTX-F-ARRAY.txt": "6596da05876c72a210c1a24f7b20786b433bed5e758041eace5d2a2ff330a110",
+        "research/interfaces/array.json": "8d864d20abace22437991173ee50e388a28f9a6c7ea880dd07048e0b15fc188c"
+      },
+      "statement": "foundation.array refuses out-of-range extents and mismatched layouts with a Status, and the tests show these refusals. MakeExtents refuses a negative extent with kShape, a product of the nonzero extents beyond extent_t with kOverflow (also when another extent is 0) and a value that does not fit extent_t (the largest uint64) with kOverflow. MakeLayout refuses a negative stride with kInvalidArgument, a layout that maps two coordinates to one element (extents {2, 2} with strides {1, 1}; extent 2 with stride 0) with kInvalidArgument, and a span beyond index_t with kOverflow; its uniqueness test is sufficient, not necessary, so it also refuses some unique layouts (extents {3, 2} with strides {2, 3}), while extents {2, 2} with strides {3, 2} are accepted, a stride of a dimension of extent 1 may be 0, a layout without elements is accepted with span 0 for any non-negative strides, and the largest span that fits is accepted. Layout::Offset refuses a coordinate outside its extent with kIndex. MakeArrayView refuses memory shorter than the span of the layout with kShape (also for a strided layout whose span exceeds its number of elements: extent 3 with stride 2 needs five elements and is refused four); Subview refuses a part at a negative offset or reaching beyond an extent with kIndex (an empty part at the end is allowed); ArrayView::At refuses a view of device memory with kMemoryAccess and a coordinate outside its extent with kIndex; Array::HostView refuses a device array with kMemoryAccess. CreateArray refuses a byte count beyond the index range (extents 2^31 x 2^31 of double) with kOverflow in each space, before allocating, and a device array without the device with kUnavailable. Copy of two Arrays refuses different extents with kShape and the same extents in layouts that map coordinates differently (left and right of extents {2, 3}) with kInvalidArgument, and leaves the destination unchanged (zero); a left and a right layout of extents {1, 3} map alike and are copied. Transform and Assign refuse operands of other extents with kShape, an operand that overlaps the output without being exactly its elements (a shifted view of the same memory, the same memory through another layout, and interleaved strided views whose spans overlap although they share no element) with kInvalidArgument, and an operand in another space than the output with kMemoryAccess; TransformReduce refuses other extents with kShape and an operand in another space with kMemoryAccess; a disjoint operand and exactly the output's elements are accepted. Only the views passed to an operation are checked for their space; the element function must read array data only through its arguments (element_wise.h), and a callable that is not callable as f(elements...), such as a pointer to a data member, is rejected at compile time by Transform and TransformReduce, as are a function pointer (it would carry a host address into device work) and a move-only function object passed as an rvalue; Fill, Transform and Assign reject an element type that cannot be assigned and Fill one that cannot be copy-constructed, while Assign accepts and copies a type that can be copied and assigned but not moved (static assertions and Assign.CopiesAnUnmovableType of element_wise_test.cc). The refusals that precede device work are checked for both spaces on host memory labelled with the space, in every recorded CPU run and on the RTX 3060 (CLM-ARRAY-SPACES), and those on device arrays where the device exists. The tests are what these cases show; they are not a proof that no other mismatch is accepted.",
+      "status": "verified"
+    },
+    "CLM-ARRAY-SPACES": {
+      "acceptance": "A1",
+      "input_hashes": {
+        "claim": "50f177934aa0a445ea9f38396a6f8210e686fb97df0c1ce2411a01024cc90f81",
+        "foundation": "e55e1d74b795843ffcd7a84110dc8a538aa0bba917461069960815b32454294d",
+        "foundation/array": "987613eaa0740d086e49e22bad7f1d35ab3c1dc37192cecc16a1a6ba0bd060c6",
+        "notices/CTX-F-ARRAY.txt": "6596da05876c72a210c1a24f7b20786b433bed5e758041eace5d2a2ff330a110",
+        "research/interfaces/array.json": "8d864d20abace22437991173ee50e388a28f9a6c7ea880dd07048e0b15fc188c"
+      },
+      "statement": "foundation.array provides Extents, Layout (left, right and given non-negative strides), the owning Array (left or right layout, its elements in one Buffer of one memory space), the borrowed ArrayView and the element-wise operations Fill, Transform, Assign, TransformReduce and Sum, which run in the space of their output (of their first operand for the sums) through ParallelFor and ParallelReduce of foundation.runtime; data move between spaces only through Copy of two Arrays, which copies their Buffers. The tests imce.foundation.array.array and .element_wise are parameterised by every memory space, the enumerators 0 to imce::kMemorySpaceCount - 1 (host and device; CLM-ARRAY-INTERFACE ties that count to runtime.json), and each parameterised case (the Spaces/InSpace tests) that checks values runs the same code in each space, places its inputs in the space through Copy from host arrays, through Fill, or by writes through coordinate subscripts in ParallelFor work of the space, and reads array results back through Copy to host arrays after Fence (the sums return their value directly), comparing them exactly with values stated by hand from the layouts (integers and 2.5, all exact in binary). For each space the cases show: a new array is zero in its layout (left strides {1, 2}, right {3, 1} for extents {2, 3}), its buffer in the space with six elements, and an array without elements is in the space with an empty buffer (no memory); a copy to the space and back keeps the elements in both layouts; a 2 x 2 subview at (1, 1) of a 3 x 4 left array has strides {1, 3} and span 5 and filling it sets exactly the offsets 4, 5, 7 and 8; two writes through coordinate subscripts, (1, 0) and (0, 2), in ParallelFor work of the space land at offsets 3 and 2 of a right 2 x 3 array, and AtLinear(1) and AtLinear(4) read there give 4 and 2 (the coordinates numbered with the first index fastest); Fill sets every element; Transform of a left and a right operand into a right output gives 12i - j for a(i, j) = 10i + j and b(i, j) = i - j, with no operand it calls the function with none, and in place (operand and output the same view) through a function whose call operator is not const it triples the elements; Assign copies between left and right layouts of rank 2 and of rank 3 (stored right as 0, 4, 2, 6, 1, 5, 3, 7) and converts int elements (set to 7 by Fill) to double; a strided view of every other element of six sums to 6 and Fill through it sets exactly those elements; TransformReduce of the product of a and b gives -7 and Sum of a gives 36; and Fill, Assign and Sum on an array without elements succeed (the sum is 0). These pass in cpu-debug and cpu-release with g++-15 and with clang++-21 (CPU-only builds without a CUDA toolkit), where the device cases return after DeviceArraysAreRefusedWithoutTheDevice and DeviceWorkIsRefusedWithoutTheDevice check that a device array is refused with kUnavailable and that Fill, Transform and Sum on a view labelled device are refused with kUnavailable; and they pass for host and device in the CUDA build of foundation.runtime and of these tests (-DIMCE_RUNTIME_CUDA=ON, CUDA 13.3, host compiler g++-15, sm_86, debug and release) on the RTX 3060, where each test target is built from tests/cuda/<name>_test.cu, which includes the same <name>_test.cc, compiled by nvcc, registered as imce.foundation.array.<name> and .<name>.cuda, both labelled gpu, and the device cases run on the device. In the debug builds, host code that subscripts an ArrayView in the device space (host memory labelled so) dies by SIGABRT with the assertion report \"host access to device memory\", and a coordinate outside its extent with \"a coordinate is outside its extent\", also in a layout without elements whose stride times the coordinate would not fit (ArrayViewDeathTest). The public headers compile with exceptions disabled (imce.foundation.array.no_exceptions), Doxygen reports no warning for them (imce.foundation.array.docs, with foundation.core's check, Doxygen required in the recorded runs) and the module passes the repository's clang-format, clang-tidy and SPDX checks in the CPU runs. The device runs record the commit, the toolchain, the GPU (nvidia-smi) and the command. The tests are what these cases show; they are not a proof of the absence of other defects.",
+      "status": "verified"
+    }
+  },
+  "commit": "3f42c69e57ca30fbfe3d3b230fc905db8870b552",
+  "context": "CTX-F-ARRAY",
+  "context_hash": "fcfca51efc3e2ff9ded69659c83bbece384476c7196617464a67063c9469365f",
+  "evidence": {
+    "EVD-ARRAY-DEBUG-CLANG-2": {
+      "by": "claude",
+      "sources": [
+        "ea96766ae4a44e96f950b600895b3fbbad9a25160c3b5609080eeb7f1d7098ab"
+      ],
+      "tested_inputs": {
+        "foundation": "e55e1d74b795843ffcd7a84110dc8a538aa0bba917461069960815b32454294d",
+        "foundation/array": "987613eaa0740d086e49e22bad7f1d35ab3c1dc37192cecc16a1a6ba0bd060c6",
+        "notices/CTX-F-ARRAY.txt": "6596da05876c72a210c1a24f7b20786b433bed5e758041eace5d2a2ff330a110",
+        "research/interfaces/array.json": "8d864d20abace22437991173ee50e388a28f9a6c7ea880dd07048e0b15fc188c"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-ARRAY-DEBUG-GCC-2": {
+      "by": "claude",
+      "sources": [
+        "dd0df118f1841b0b0925a0e0bee9715383c6209d3f3439ce6c30ed411c0ecebb"
+      ],
+      "tested_inputs": {
+        "foundation": "e55e1d74b795843ffcd7a84110dc8a538aa0bba917461069960815b32454294d",
+        "foundation/array": "987613eaa0740d086e49e22bad7f1d35ab3c1dc37192cecc16a1a6ba0bd060c6",
+        "notices/CTX-F-ARRAY.txt": "6596da05876c72a210c1a24f7b20786b433bed5e758041eace5d2a2ff330a110",
+        "research/interfaces/array.json": "8d864d20abace22437991173ee50e388a28f9a6c7ea880dd07048e0b15fc188c"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-ARRAY-DEVICE-2": {
+      "by": "claude",
+      "sources": [
+        "922a695dfce2c8466557ab9657579f6beed3396f79340b67d48f83177cd816b5"
+      ],
+      "tested_inputs": {
+        "foundation": "e55e1d74b795843ffcd7a84110dc8a538aa0bba917461069960815b32454294d",
+        "foundation/array": "987613eaa0740d086e49e22bad7f1d35ab3c1dc37192cecc16a1a6ba0bd060c6",
+        "notices/CTX-F-ARRAY.txt": "6596da05876c72a210c1a24f7b20786b433bed5e758041eace5d2a2ff330a110",
+        "research/interfaces/array.json": "8d864d20abace22437991173ee50e388a28f9a6c7ea880dd07048e0b15fc188c"
+      },
+      "type": "device",
+      "verdict": "pass"
+    },
+    "EVD-ARRAY-RELEASE-CLANG-2": {
+      "by": "claude",
+      "sources": [
+        "c50a7f0574159d5263e0a0b8d217f55265d0f04717925ce3744d54ada5381321"
+      ],
+      "tested_inputs": {
+        "foundation": "e55e1d74b795843ffcd7a84110dc8a538aa0bba917461069960815b32454294d",
+        "foundation/array": "987613eaa0740d086e49e22bad7f1d35ab3c1dc37192cecc16a1a6ba0bd060c6",
+        "notices/CTX-F-ARRAY.txt": "6596da05876c72a210c1a24f7b20786b433bed5e758041eace5d2a2ff330a110",
+        "research/interfaces/array.json": "8d864d20abace22437991173ee50e388a28f9a6c7ea880dd07048e0b15fc188c"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-ARRAY-RELEASE-GCC-2": {
+      "by": "claude",
+      "sources": [
+        "2094a504fe83ad8728bd13a0a690d39faa58f56dd40bb9b5a347cce924bad387"
+      ],
+      "tested_inputs": {
+        "foundation": "e55e1d74b795843ffcd7a84110dc8a538aa0bba917461069960815b32454294d",
+        "foundation/array": "987613eaa0740d086e49e22bad7f1d35ab3c1dc37192cecc16a1a6ba0bd060c6",
+        "notices/CTX-F-ARRAY.txt": "6596da05876c72a210c1a24f7b20786b433bed5e758041eace5d2a2ff330a110",
+        "research/interfaces/array.json": "8d864d20abace22437991173ee50e388a28f9a6c7ea880dd07048e0b15fc188c"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-ARRAY-REVIEW-8": {
+      "by": "codex",
+      "sources": [
+        "ff539c42b62232b6959f1c60d19741282705c9d1fb53db2b14abee96e0a153a3"
+      ],
+      "tested_inputs": {
+        "foundation/array": "987613eaa0740d086e49e22bad7f1d35ab3c1dc37192cecc16a1a6ba0bd060c6",
+        "research/interfaces/array.json": "8d864d20abace22437991173ee50e388a28f9a6c7ea880dd07048e0b15fc188c"
+      },
+      "type": "review",
+      "verdict": "pass"
+    },
+    "EVD-ARRAY-REVIEW-9": {
+      "by": "codex",
+      "sources": [
+        "de629f02f24e7170a329baa14eaa20b58b6f399a15da3d0bf0cfdd757fbfdf34"
+      ],
+      "tested_inputs": {
+        "foundation/array": "987613eaa0740d086e49e22bad7f1d35ab3c1dc37192cecc16a1a6ba0bd060c6",
+        "research/interfaces/array.json": "8d864d20abace22437991173ee50e388a28f9a6c7ea880dd07048e0b15fc188c"
+      },
+      "type": "review",
+      "verdict": "pass"
+    }
+  },
+  "gate": "M0",
+  "glued_at": "2026-12-13T15:24:02+00:00",
+  "implementer": "claude",
+  "inputs": {
+    "CTX-F-RUNTIME": "395fa5c82a49cfafa63dd0d1abb94c945d65335061fb90eb87b04b00395164e0",
+    "CTX-PORTMAP": "447e56611cc7fca4ab645d0b4a232284aedc16ddaabc634195a42be526780c13"
+  },
+  "manifest_hash": "44bd31266f6790564582d605ad1e085d8174e955badfd214109e147996259ca1",
+  "outputs": {
+    "foundation/array": "987613eaa0740d086e49e22bad7f1d35ab3c1dc37192cecc16a1a6ba0bd060c6",
+    "research/interfaces/array.json": "8d864d20abace22437991173ee50e388a28f9a6c7ea880dd07048e0b15fc188c"
+  },
+  "overlaps": {
+    "OVL-RUNTIME-ARRAY": "pass"
+  }
+}

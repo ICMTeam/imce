@@ -2,49 +2,51 @@ kind: Claim
 id: CLM-ARRAY-REFUSALS
 context: CTX-F-ARRAY
 acceptance: A2
-statement: 'foundation.array refuses out-of-range extents and mismatched layouts with
-  a Status, and the tests show these refusals. MakeExtents refuses a negative extent
-  with kShape, a product of the nonzero extents beyond extent_t with kOverflow (also
-  when another extent is 0) and a value that does not fit extent_t (the largest uint64)
-  with kOverflow. MakeLayout refuses a negative stride with kInvalidArgument, a layout
-  that maps two coordinates to one element (extents {2, 2} with strides {1, 1}; extent
-  2 with stride 0) with kInvalidArgument, and a span beyond index_t with kOverflow;
-  its uniqueness test is sufficient, not necessary, so it also refuses some unique
-  layouts (extents {3, 2} with strides {2, 3}), while extents {2, 2} with strides
-  {3, 2} are accepted, a stride of a dimension of extent 1 may be 0, a layout without
-  elements is accepted with span 0 for any non-negative strides, and the largest span that
-  fits is accepted. Layout::Offset refuses a coordinate outside its extent
-  with kIndex. MakeArrayView refuses memory shorter than the span of the layout with
-  kShape (also for a strided layout whose span exceeds its number of elements: extent
-  3 with stride 2 needs five elements and is refused four); Subview refuses a part at a negative offset or reaching beyond an extent
+statement: 'foundation.array refuses out-of-range extents and mismatched layouts
+  with a Status, and the tests show these refusals. MakeExtents refuses a negative
+  extent with kShape, a product of the nonzero extents beyond extent_t with kOverflow
+  (also when another extent is 0) and a value that does not fit extent_t (the largest
+  uint64) with kOverflow. MakeLayout refuses a negative stride with kInvalidArgument,
+  a layout that maps two coordinates to one element (extents {2, 2} with strides
+  {1, 1}; extent 2 with stride 0) with kInvalidArgument, and a span beyond index_t
+  with kOverflow; its uniqueness test is sufficient, not necessary, so it also refuses
+  some unique layouts (extents {3, 2} with strides {2, 3}), while extents {2, 2}
+  with strides {3, 2} are accepted, a stride of a dimension of extent 1 may be 0,
+  a layout without elements is accepted with span 0 for any non-negative strides,
+  and the largest span that fits is accepted. Layout::Offset refuses a coordinate
+  outside its extent with kIndex. MakeArrayView refuses memory shorter than the
+  span of the layout with kShape (also for a strided layout whose span exceeds its
+  number of elements: extent 3 with stride 2 needs five elements and is refused
+  four); Subview refuses a part at a negative offset or reaching beyond an extent
   with kIndex (an empty part at the end is allowed); ArrayView::At refuses a view
   of device memory with kMemoryAccess and a coordinate outside its extent with kIndex;
-  Array::HostView refuses a device array with kMemoryAccess. CreateArray refuses a
-  byte count beyond the index range (extents 2^31 x 2^31 of double) with kOverflow
-  in each space, before allocating, and a device array without the device with kUnavailable. Copy of two Arrays refuses
-  different extents with kShape and the same extents in layouts that map coordinates
-  differently (left and right of extents {2, 3}) with kInvalidArgument, and leaves
-  the destination unchanged (zero); a left and a right layout of extents {1, 3} map
-  alike and are copied. Transform and Assign refuse operands of other extents with
-  kShape, an operand that overlaps the output without being exactly its elements
-  (a shifted view of the same memory, the same memory through another layout, and
-  interleaved strided views whose spans overlap although they share no element) with
-  kInvalidArgument, and an operand in another space than the output with kMemoryAccess;
-  TransformReduce refuses other extents with kShape and an operand in another space
-  with kMemoryAccess; a disjoint operand and exactly the output''s elements are accepted.
-  Only the views passed to an operation are checked for their space; the element
-  function must read array data only through its arguments (element_wise.h), and
-  a callable that is not callable as f(elements...), such as a pointer to a data member,
-  is rejected at compile time by Transform and TransformReduce, as are a function
-  pointer (it would carry a host address into device work) and a move-only function
-  object passed as an rvalue; Fill, Transform and Assign reject an element type that
-  cannot be assigned and Fill one that cannot be copy-constructed, while Assign accepts
-  and copies a type that can be copied and assigned but not moved (static assertions
-  and Assign.CopiesAnUnmovableType of element_wise_test.cc).
-  The refusals that precede device work are checked for both spaces on host memory
-  labelled with the space, in every recorded CPU run and on the RTX 3060 (CLM-ARRAY-SPACES),
-  and those on device arrays where the device exists. The tests are what these cases
-  show; they are not a proof that no other mismatch is accepted.'
+  Array::HostView refuses a device array with kMemoryAccess. CreateArray refuses
+  a byte count beyond the index range (extents 2^31 x 2^31 of double) with kOverflow
+  in each space, before allocating, and a device array without the device with kUnavailable.
+  Copy of two Arrays refuses different extents with kShape and the same extents
+  in layouts that map coordinates differently (left and right of extents {2, 3})
+  with kInvalidArgument, and leaves the destination unchanged (zero); a left and
+  a right layout of extents {1, 3} map alike and are copied. Transform and Assign
+  refuse operands of other extents with kShape, an operand that overlaps the output
+  without being exactly its elements (a shifted view of the same memory, the same
+  memory through another layout, and interleaved strided views whose spans overlap
+  although they share no element) with kInvalidArgument, and an operand in another
+  space than the output with kMemoryAccess; TransformReduce refuses other extents
+  with kShape and an operand in another space with kMemoryAccess; a disjoint operand
+  and exactly the output''s elements are accepted. Only the views passed to an operation
+  are checked for their space; the element function must read array data only through
+  its arguments (element_wise.h), and a callable that is not callable as f(elements...),
+  such as a pointer to a data member, is rejected at compile time by Transform and
+  TransformReduce, as are a function pointer (it would carry a host address into
+  device work) and a move-only function object passed as an rvalue; Fill, Transform
+  and Assign reject an element type that cannot be assigned and Fill one that cannot
+  be copy-constructed, while Assign accepts and copies a type that can be copied
+  and assigned but not moved (static assertions and Assign.CopiesAnUnmovableType
+  of element_wise_test.cc). The refusals that precede device work are checked for
+  both spaces on host memory labelled with the space, in every recorded CPU run
+  and on the RTX 3060 (CLM-ARRAY-SPACES), and those on device arrays where the device
+  exists. The tests are what these cases show; they are not a proof that no other
+  mismatch is accepted.'
 status: verified
 inputs:
 - foundation/array
@@ -55,3 +57,12 @@ evidence:
 - EVD-ARRAY-RELEASE-CLANG-2
 - EVD-ARRAY-DEVICE-2
 - EVD-ARRAY-REVIEW-8
+- EVD-ARRAY-REVIEW-9
+input_hashes:
+  claim: 0723851abedb62ff3db1ada1d177866ad881d1f84ced8b09549627b0544e4282
+  foundation: e55e1d74b795843ffcd7a84110dc8a538aa0bba917461069960815b32454294d
+  foundation/array: 987613eaa0740d086e49e22bad7f1d35ab3c1dc37192cecc16a1a6ba0bd060c6
+  notices/CTX-F-ARRAY.txt: 6596da05876c72a210c1a24f7b20786b433bed5e758041eace5d2a2ff330a110
+  research/interfaces/array.json: 8d864d20abace22437991173ee50e388a28f9a6c7ea880dd07048e0b15fc188c
+sealed_at: '2026-12-13T15:23:45+00:00'
+sealed_commit: 3f42c69e57ca30fbfe3d3b230fc905db8870b552
