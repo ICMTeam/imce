@@ -1,0 +1,27 @@
+kind: Evidence
+id: EVD-ARRAY-REVIEW-8
+type: review
+by: codex
+verdict: pass
+commit: 47db7fbcad7b87cf13d53982bb97fd4ce4eae658
+command: 'imce-os review CTX-F-ARRAY: review of 47db7fb (the rank-1 sort fix after
+  round 1) on ctx/ctx-f-array'
+recorded_at: '2026-12-13T14:32:56+00:00'
+sources:
+- path: research/evidence/files/CTX-F-ARRAY/review-47db7fb.md
+  sha256: ff539c42b62232b6959f1c60d19741282705c9d1fb53db2b14abee96e0a153a3
+tested_inputs:
+  foundation/array: 987613eaa0740d086e49e22bad7f1d35ab3c1dc37192cecc16a1a6ba0bd060c6
+  research/interfaces/array.json: 8d864d20abace22437991173ee50e388a28f9a6c7ea880dd07048e0b15fc188c
+supports:
+- CLM-ARRAY-SPACES
+- CLM-ARRAY-REFUSALS
+- CLM-ARRAY-INTERFACE
+claim_specs:
+  CLM-ARRAY-SPACES: fa060bbb159d0c5683e13d5c1dae2640d156de9a16c2eb0761b05aef6b448b2b
+  CLM-ARRAY-REFUSALS: f43902c5b66628d282a4999f7ab0b1ce402f7e75be8809863045cbbfcb2f7806
+  CLM-ARRAY-INTERFACE: 25b723767a0d1b17e147922ffb0e68bda0c0b091c8ebf0a57651d2adcad7ecbc
+context_inputs:
+  CTX-F-RUNTIME: 395fa5c82a49cfafa63dd0d1abb94c945d65335061fb90eb87b04b00395164e0
+  CTX-PORTMAP: 447e56611cc7fca4ab645d0b4a232284aedc16ddaabc634195a42be526780c13
+subject: b867b266df8e91745330eef43c608fd78fd5b6231964b24649ed0277ea1c18b2

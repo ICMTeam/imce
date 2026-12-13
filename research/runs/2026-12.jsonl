@@ -1287,3 +1287,27 @@
 {"commit": "143d849b682fad707bf48b34004a9f96e7aaed6c", "context": "CTX-ARCH-TESTS", "event": "claim:seal", "note": "CLM-ARCH-CONSUMERS", "time": "2026-12-13T12:26:48+00:00"}
 {"commit": "143d849b682fad707bf48b34004a9f96e7aaed6c", "context": "CTX-ARCH-TESTS", "event": "claim:seal", "note": "CLM-ARCH-INCLUDES", "time": "2026-12-13T12:26:50+00:00"}
 {"commit": "143d849b682fad707bf48b34004a9f96e7aaed6c", "context": "CTX-ARCH-TESTS", "event": "glue", "manifest_hash": "a410200fedc2caa6e85f8a87e94985d686d593fa171e5c9a19b571dd81a0b7ec", "time": "2026-12-13T12:26:57+00:00"}
+{"commit": "e8ada8c7483578796b4ac6456f3abca45140e289", "context": "CTX-F-ARRAY", "event": "status:active", "implementer": "claude", "time": "2026-12-13T13:14:19+00:00"}
+{"commit": "a06760b1ffe02b56eaec8c8b196709d4bee51dec", "context": null, "event": "evidence:fail", "note": "EVD-ARRAY-REVIEW-1 review by codex", "time": "2026-12-13T13:23:35+00:00"}
+{"commit": "e6a8ce7ace7299f7538319c19f0e96b04b7f37cf", "context": null, "event": "evidence:fail", "note": "EVD-ARRAY-REVIEW-2 review by codex", "time": "2026-12-13T13:31:05+00:00"}
+{"commit": "2bc18244004b2e0f152384fea42ccbf5c0462112", "context": null, "event": "evidence:fail", "note": "EVD-ARRAY-REVIEW-3 review by codex", "time": "2026-12-13T13:37:58+00:00"}
+{"commit": "050e4f3117d171268e89a46fc20d1dd789fcbf79", "context": null, "event": "evidence:fail", "note": "EVD-ARRAY-REVIEW-4 review by codex", "time": "2026-12-13T13:41:30+00:00"}
+{"commit": "9c1f1bedf20bf8afa0a878d610b4562ececb2248", "context": null, "event": "evidence:fail", "note": "EVD-ARRAY-REVIEW-5 review by codex", "time": "2026-12-13T13:45:39+00:00"}
+{"commit": "cab004256d6213bf619bf60ec5c9952bc4677557", "context": null, "event": "evidence:fail", "note": "EVD-ARRAY-REVIEW-6 review by codex", "time": "2026-12-13T13:48:16+00:00"}
+{"commit": "c9fa1a0d773dedb62b794c980a4c9ff93b92cb0b", "context": null, "event": "evidence:pass", "note": "EVD-ARRAY-DEBUG-GCC-1 test by claude", "time": "2026-12-13T14:02:54+00:00"}
+{"commit": "c9fa1a0d773dedb62b794c980a4c9ff93b92cb0b", "context": null, "event": "evidence:pass", "note": "EVD-ARRAY-DEBUG-CLANG-1 test by claude", "time": "2026-12-13T14:13:40+00:00"}
+{"commit": "c9fa1a0d773dedb62b794c980a4c9ff93b92cb0b", "context": null, "event": "evidence:fail", "note": "EVD-ARRAY-RELEASE-GCC-1 test by claude", "time": "2026-12-13T14:15:21+00:00"}
+{"commit": "c9fa1a0d773dedb62b794c980a4c9ff93b92cb0b", "context": null, "event": "evidence:pass", "note": "EVD-ARRAY-RELEASE-CLANG-1 test by claude", "time": "2026-12-13T14:25:45+00:00"}
+{"commit": "c9fa1a0d773dedb62b794c980a4c9ff93b92cb0b", "context": null, "event": "evidence:fail", "note": "EVD-ARRAY-DEVICE-1 device by claude", "time": "2026-12-13T14:28:48+00:00"}
+{"commit": "c9fa1a0d773dedb62b794c980a4c9ff93b92cb0b", "context": null, "event": "evidence:pass", "note": "EVD-ARRAY-REVIEW-7 review by codex", "time": "2026-12-13T14:31:08+00:00"}
+{"commit": "47db7fbcad7b87cf13d53982bb97fd4ce4eae658", "context": null, "event": "evidence:pass", "note": "EVD-ARRAY-REVIEW-8 review by codex", "time": "2026-12-13T14:32:56+00:00"}
+{"commit": "d9bed542ced1558e996320f0f18e82620fe5f9a5", "context": null, "event": "evidence:pass", "note": "EVD-ARRAY-DEBUG-GCC-2 test by claude", "time": "2026-12-13T14:44:21+00:00"}
+{"commit": "d9bed542ced1558e996320f0f18e82620fe5f9a5", "context": null, "event": "evidence:pass", "note": "EVD-ARRAY-DEBUG-CLANG-2 test by claude", "time": "2026-12-13T14:54:47+00:00"}
+{"commit": "d9bed542ced1558e996320f0f18e82620fe5f9a5", "context": null, "event": "evidence:pass", "note": "EVD-ARRAY-RELEASE-GCC-2 test by claude", "time": "2026-12-13T15:06:33+00:00"}
+{"commit": "d9bed542ced1558e996320f0f18e82620fe5f9a5", "context": null, "event": "evidence:pass", "note": "EVD-ARRAY-RELEASE-CLANG-2 test by claude", "time": "2026-12-13T15:17:09+00:00"}
+{"commit": "d9bed542ced1558e996320f0f18e82620fe5f9a5", "context": null, "event": "evidence:pass", "note": "EVD-ARRAY-DEVICE-2 device by claude", "time": "2026-12-13T15:20:33+00:00"}
+{"commit": "3f42c69e57ca30fbfe3d3b230fc905db8870b552", "context": null, "event": "evidence:pass", "note": "EVD-ARRAY-REVIEW-9 review by codex", "time": "2026-12-13T15:23:40+00:00"}
+{"commit": "3f42c69e57ca30fbfe3d3b230fc905db8870b552", "context": "CTX-F-ARRAY", "event": "claim:seal", "note": "CLM-ARRAY-SPACES", "time": "2026-12-13T15:23:42+00:00"}
+{"commit": "3f42c69e57ca30fbfe3d3b230fc905db8870b552", "context": "CTX-F-ARRAY", "event": "claim:seal", "note": "CLM-ARRAY-REFUSALS", "time": "2026-12-13T15:23:45+00:00"}
+{"commit": "3f42c69e57ca30fbfe3d3b230fc905db8870b552", "context": "CTX-F-ARRAY", "event": "claim:seal", "note": "CLM-ARRAY-INTERFACE", "time": "2026-12-13T15:23:47+00:00"}
+{"commit": "3f42c69e57ca30fbfe3d3b230fc905db8870b552", "context": "CTX-F-ARRAY", "event": "glue", "manifest_hash": "44bd31266f6790564582d605ad1e085d8174e955badfd214109e147996259ca1", "time": "2026-12-13T15:24:02+00:00"}

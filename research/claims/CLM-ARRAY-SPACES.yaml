@@ -1,0 +1,77 @@
+kind: Claim
+id: CLM-ARRAY-SPACES
+context: CTX-F-ARRAY
+acceptance: A1
+statement: 'foundation.array provides Extents, Layout (left, right and given non-negative
+  strides), the owning Array (left or right layout, its elements in one Buffer of
+  one memory space), the borrowed ArrayView and the element-wise operations Fill,
+  Transform, Assign, TransformReduce and Sum, which run in the space of their output
+  (of their first operand for the sums) through ParallelFor and ParallelReduce of
+  foundation.runtime; data move between spaces only through Copy of two Arrays,
+  which copies their Buffers. The tests imce.foundation.array.array and .element_wise
+  are parameterised by every memory space, the enumerators 0 to imce::kMemorySpaceCount
+  - 1 (host and device; CLM-ARRAY-INTERFACE ties that count to runtime.json), and
+  each parameterised case (the Spaces/InSpace tests) that checks values runs the
+  same code in each space, places its inputs in the space through Copy from host
+  arrays, through Fill, or by writes through coordinate subscripts in ParallelFor
+  work of the space, and reads array results back through Copy to host arrays after
+  Fence (the sums return their value directly), comparing them exactly with values
+  stated by hand from the layouts (integers and 2.5, all exact in binary). For each
+  space the cases show: a new array is zero in its layout (left strides {1, 2},
+  right {3, 1} for extents {2, 3}), its buffer in the space with six elements, and
+  an array without elements is in the space with an empty buffer (no memory); a
+  copy to the space and back keeps the elements in both layouts; a 2 x 2 subview
+  at (1, 1) of a 3 x 4 left array has strides {1, 3} and span 5 and filling it sets
+  exactly the offsets 4, 5, 7 and 8; two writes through coordinate subscripts, (1,
+  0) and (0, 2), in ParallelFor work of the space land at offsets 3 and 2 of a right
+  2 x 3 array, and AtLinear(1) and AtLinear(4) read there give 4 and 2 (the coordinates
+  numbered with the first index fastest); Fill sets every element; Transform of
+  a left and a right operand into a right output gives 12i - j for a(i, j) = 10i
+  + j and b(i, j) = i - j, with no operand it calls the function with none, and
+  in place (operand and output the same view) through a function whose call operator
+  is not const it triples the elements; Assign copies between left and right layouts
+  of rank 2 and of rank 3 (stored right as 0, 4, 2, 6, 1, 5, 3, 7) and converts
+  int elements (set to 7 by Fill) to double; a strided view of every other element
+  of six sums to 6 and Fill through it sets exactly those elements; TransformReduce
+  of the product of a and b gives -7 and Sum of a gives 36; and Fill, Assign and
+  Sum on an array without elements succeed (the sum is 0). These pass in cpu-debug
+  and cpu-release with g++-15 and with clang++-21 (CPU-only builds without a CUDA
+  toolkit), where the device cases return after DeviceArraysAreRefusedWithoutTheDevice
+  and DeviceWorkIsRefusedWithoutTheDevice check that a device array is refused with
+  kUnavailable and that Fill, Transform and Sum on a view labelled device are refused
+  with kUnavailable; and they pass for host and device in the CUDA build of foundation.runtime
+  and of these tests (-DIMCE_RUNTIME_CUDA=ON, CUDA 13.3, host compiler g++-15, sm_86,
+  debug and release) on the RTX 3060, where each test target is built from tests/cuda/<name>_test.cu,
+  which includes the same <name>_test.cc, compiled by nvcc, registered as imce.foundation.array.<name>
+  and .<name>.cuda, both labelled gpu, and the device cases run on the device. In
+  the debug builds, host code that subscripts an ArrayView in the device space (host
+  memory labelled so) dies by SIGABRT with the assertion report "host access to
+  device memory", and a coordinate outside its extent with "a coordinate is outside
+  its extent", also in a layout without elements whose stride times the coordinate
+  would not fit (ArrayViewDeathTest). The public headers compile with exceptions
+  disabled (imce.foundation.array.no_exceptions), Doxygen reports no warning for
+  them (imce.foundation.array.docs, with foundation.core''s check, Doxygen required
+  in the recorded runs) and the module passes the repository''s clang-format, clang-tidy
+  and SPDX checks in the CPU runs. The device runs record the commit, the toolchain,
+  the GPU (nvidia-smi) and the command. The tests are what these cases show; they
+  are not a proof of the absence of other defects.'
+status: verified
+inputs:
+- foundation/array
+- research/interfaces/array.json
+evidence:
+- EVD-ARRAY-DEBUG-GCC-2
+- EVD-ARRAY-DEBUG-CLANG-2
+- EVD-ARRAY-RELEASE-GCC-2
+- EVD-ARRAY-RELEASE-CLANG-2
+- EVD-ARRAY-DEVICE-2
+- EVD-ARRAY-REVIEW-8
+- EVD-ARRAY-REVIEW-9
+input_hashes:
+  claim: 50f177934aa0a445ea9f38396a6f8210e686fb97df0c1ce2411a01024cc90f81
+  foundation: e55e1d74b795843ffcd7a84110dc8a538aa0bba917461069960815b32454294d
+  foundation/array: 987613eaa0740d086e49e22bad7f1d35ab3c1dc37192cecc16a1a6ba0bd060c6
+  notices/CTX-F-ARRAY.txt: 6596da05876c72a210c1a24f7b20786b433bed5e758041eace5d2a2ff330a110
+  research/interfaces/array.json: 8d864d20abace22437991173ee50e388a28f9a6c7ea880dd07048e0b15fc188c
+sealed_at: '2026-12-13T15:23:42+00:00'
+sealed_commit: 3f42c69e57ca30fbfe3d3b230fc905db8870b552

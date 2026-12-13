@@ -1,0 +1,27 @@
+kind: Evidence
+id: EVD-ARRAY-REVIEW-4
+type: review
+by: codex
+verdict: fail
+commit: 050e4f3117d171268e89a46fc20d1dd789fcbf79
+command: 'imce-os review CTX-F-ARRAY: code review of 2bc1824 (review 3 findings)
+  on ctx/ctx-f-array'
+recorded_at: '2026-12-13T13:41:30+00:00'
+sources:
+- path: research/evidence/files/CTX-F-ARRAY/review-2b144d0.md
+  sha256: 29ff1a3dc04ca944436f22e1ca1871439eb33fa6aff7cab6b615696a6dd51985
+tested_inputs:
+  foundation/array: 64bb6e2cdeaa36114055fa9aed75c0e60c8f825b8f9948cc4bac93024b821ce8
+  research/interfaces/array.json: 8d864d20abace22437991173ee50e388a28f9a6c7ea880dd07048e0b15fc188c
+supports:
+- CLM-ARRAY-SPACES
+- CLM-ARRAY-REFUSALS
+- CLM-ARRAY-INTERFACE
+claim_specs:
+  CLM-ARRAY-SPACES: 4651cd74045aac14f0f6ec25beab02550c691398e33de78e277af70ce57831bc
+  CLM-ARRAY-REFUSALS: 76d686fdde869de276a17973d3db7234663b9022634b465def046aa4e089c4ed
+  CLM-ARRAY-INTERFACE: 25b723767a0d1b17e147922ffb0e68bda0c0b091c8ebf0a57651d2adcad7ecbc
+context_inputs:
+  CTX-F-RUNTIME: 395fa5c82a49cfafa63dd0d1abb94c945d65335061fb90eb87b04b00395164e0
+  CTX-PORTMAP: 447e56611cc7fca4ab645d0b4a232284aedc16ddaabc634195a42be526780c13
+subject: 3b1079a880149cd4efc80a6039d32e3aac5ae518f96519a9ea36d220223b41c5

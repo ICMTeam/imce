@@ -1,0 +1,31 @@
+kind: Evidence
+id: EVD-ARRAY-DEBUG-GCC-1
+type: test
+by: claude
+verdict: pass
+commit: c9fa1a0d773dedb62b794c980a4c9ff93b92cb0b
+command: rm -rf build/cpu-debug && export CXX=g++-15 && cmake --preset cpu-debug
+  -DIMCE_REQUIRE_DOXYGEN=ON && cmake --build --preset cpu-debug && ctest --preset
+  cpu-debug && ctest --preset cpu-debug -R '^imce[.]foundation[.]array[.]' -V
+recorded_at: '2026-12-13T14:02:54+00:00'
+sources:
+- path: research/evidence/files/CTX-F-ARRAY/debug-gcc-15-1.log
+  sha256: 430506ee302bbf6b905093a8b720df5f51cc59692655414440fbc759fcbd9bcd
+tested_inputs:
+  foundation: 3ec2e4b6c1f9f2c476c033ed90cca6e38b4e80efaf6205e4d5412933b1b85b91
+  foundation/array: 3a655cf92c3cebb173bc81954b90cca49b95a45abd5c4fc0f837fc1c3d910b30
+  research/interfaces/array.json: 8d864d20abace22437991173ee50e388a28f9a6c7ea880dd07048e0b15fc188c
+  notices/CTX-F-ARRAY.txt: 6596da05876c72a210c1a24f7b20786b433bed5e758041eace5d2a2ff330a110
+supports:
+- CLM-ARRAY-SPACES
+- CLM-ARRAY-REFUSALS
+- CLM-ARRAY-INTERFACE
+claim_specs:
+  CLM-ARRAY-SPACES: fa060bbb159d0c5683e13d5c1dae2640d156de9a16c2eb0761b05aef6b448b2b
+  CLM-ARRAY-REFUSALS: f43902c5b66628d282a4999f7ab0b1ce402f7e75be8809863045cbbfcb2f7806
+  CLM-ARRAY-INTERFACE: 25b723767a0d1b17e147922ffb0e68bda0c0b091c8ebf0a57651d2adcad7ecbc
+config: gcc-15
+context_inputs:
+  CTX-F-RUNTIME: 395fa5c82a49cfafa63dd0d1abb94c945d65335061fb90eb87b04b00395164e0
+  CTX-PORTMAP: 447e56611cc7fca4ab645d0b4a232284aedc16ddaabc634195a42be526780c13
+subject: bb7411296da0975a3163aa176cac1bd1591c838eee67826a33a9c78d5752f274
