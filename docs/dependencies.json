@@ -1,8 +1,7 @@
 {
   "comment": "Accepted third-party dependencies. CTX-DEPS adds the engine libraries with ADR 0003.",
   "tooling": [
-    {"name": "PyYAML", "version": "6.0.3", "licence": "MIT", "consumer": "tools/imce_os", "use": "reading research/ manifests"},
-    {"name": "NumPy", "version": "2.5.5", "licence": "BSD-3-Clause", "consumer": "foundation/linalg/tests/references/numpy_reference.py", "use": "writing the reference values of the foundation.linalg tests; neither the build nor the tests run it"}
+    {"name": "PyYAML", "version": "6.0.3", "licence": "MIT", "consumer": "tools/imce_os", "use": "reading research/ manifests"}
   ],
   "engine": [
     {"name": "GoogleTest", "version": "1.18.0", "licence": "BSD-3-Clause", "consumer": "the C++ and CUDA tests of every layer", "use": "test framework; built for tests only, never linked into an IMCE library", "url": "https://github.com/google/googletest/releases/download/v1.18.0/googletest-1.18.0.tar.gz", "sha256": "6e3191c1455468b3fc35a417fb565c1c5071aee1b7e7f85e30cf48a98d37d8b5"},
