@@ -1,0 +1,37 @@
+kind: Evidence
+id: EVD-ARCH-TESTS-REVIEW-11
+type: review
+by: codex
+verdict: fail
+commit: 88548e1f2658e8414eed7bd14c10f0b9f6db77f8
+command: 'imce-os review CTX-ARCH-TESTS: code review b6c34ce..88548e1 (REVIEW-10
+  findings, lead ruling 2026-12-13 option (a)) on ctx/ctx-arch-tests'
+recorded_at: '2026-12-13T11:46:12+00:00'
+sources:
+- path: research/evidence/files/CTX-ARCH-TESTS/review-88548e1.md
+  sha256: 9562309cd86066a48d7694bc0c118d2d8f554344cfa6f3f6721e9ae48f6a6f5b
+tested_inputs:
+  tests/architecture: e63027eb094861bad30ddb93ba85e21b381f82f85b199307137eba7edb019d60
+  .github/workflows/build.yml: 058a6e7f5b92167619e1967c1dbb4089a08e1fdfb39744b7aef69bb21c7c2cf6
+  CMakeLists.txt: 89d80d622febc1af217cc450245ee043eeac517e939070c4b09d6aed63665b4c
+  CMakePresets.json: 5f5fbd7754fd4adae62b943d260dff74a81bd1516a03583941b2a7a01b101e4e
+  foundation: 56cfa54a177af2cbab8f50e1530131c2e636477cd96365f073ea854adcdbdcc0
+  kernels: 236df05e08ed72324bd6caf5ab77b21c8c5b857b061a6ca7aa181c1c797bc7ac
+  solvers: 56e04709e559e2a7c2ba991bdb0425fdf3cc4c5f47304a8696b011360b111e26
+  engine: b39adb0bb31a899e95e226ca56ac04c4c12cc909b626c620c616acb7fd976082
+  cmake: 64dcc204ca6b2242722d1e6d3f0dfffee8a85c07844de273b8660d0b477c41b3
+  tests/foundation: 4066e448db41b54a6edae1d383fa70d132f5b7508ee087dcafa5309b436a0c34
+  tests/kernels: 4066e448db41b54a6edae1d383fa70d132f5b7508ee087dcafa5309b436a0c34
+  tests/solvers: 4066e448db41b54a6edae1d383fa70d132f5b7508ee087dcafa5309b436a0c34
+  tests/engine: 4066e448db41b54a6edae1d383fa70d132f5b7508ee087dcafa5309b436a0c34
+supports:
+- CLM-ARCH-INCLUDES
+- CLM-ARCH-CONSUMERS
+- CLM-ARCH-CI
+claim_specs:
+  CLM-ARCH-INCLUDES: 189e272e6526249b65814fefa17ae5b962af2c17e0c3a6cd05222c11d1b0b060
+  CLM-ARCH-CONSUMERS: c73fd85566d80456934df4fc7eb96230a73f4480fc78501b651cb02aab0f17bd
+  CLM-ARCH-CI: 64a25109a51412609f4b139858035ec0aeffc3adba7518450ee77d640491ce20
+context_inputs:
+  CTX-BUILD: f3ba6fc909ca2266a1e5a9c224405705fa4fb0261d68326588d4608ff692d108
+subject: 4bf57e3d3ff78610a6499b543a461a89e7a87f032d268578ed4906e74ceca193

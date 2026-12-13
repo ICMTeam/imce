@@ -1,13 +1,2 @@
-status: blocked
-blocked_reason: 'Lead resolved A3 (now the milestone CI policy) and the node was
-  resumed, but after two failed repair rounds on the same findings (EVD-ARCH-TESTS-REVIEW-4,
-  -5 and -6: the A2 judge''s scan of Ninja command text and its parse of ninja -t
-  query keep being returned for adversarial syntax, i.e. command substitution, a
-  trailing backslash, multi-line quoted commands and phony input names that look
-  like Ninja''s markers) it is blocked per docs/OS.md section 4. Needs a lead decision
-  on the judge''s scope, for example: refuse any consumer command holding a character
-  outside [A-Za-z0-9 &+,-./:=_] (the real consumers use only these) and any graph
-  node whose name begins with ''|'', narrowing CLM-ARCH-CONSUMERS to that, or rule
-  crafted post-build commands out of A2. A1 and the amended A3 were not returned.
-  Work, including GCC-5, CI-4 (run 49001697996) and reviews 5 and 6, is on branch
-  blocked/CTX-ARCH-TESTS.'
+status: glued
+implementer: claude

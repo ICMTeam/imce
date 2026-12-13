@@ -1,0 +1,108 @@
+kind: Claim
+id: CLM-ARCH-CONSUMERS
+context: CTX-ARCH-TESTS
+acceptance: A2
+statement: 'For each of foundation, kernels, solvers and engine, the CTest test
+  imce.architecture.consumer.<layer> configures the external project tests/architecture/consumer,
+  which adds the IMCE source tree as an EXCLUDE_FROM_ALL subproject, links its executable
+  only to IMCE::<layer> and includes only the umbrella imce/<layer>.h, builds only
+  that executable with -Werror, and passes judge_consumer.py: the executable, the
+  codemodel''s artifact of the consumer target, exits 0, which it does only when
+  the layer''s index function returns the index 0, 1, 2 or 3 that docs/OS.md binding
+  rule 6 gives the layer; every layer target is a static library; by the lead''s
+  ruling of 2026-12-13 the judge refuses, as a failure naming the command or node,
+  any command of an edge that builds the consumer (read whole, edge by edge, with
+  ninja -t commands -s, and refused unless their lines are those of ninja -t commands)
+  that holds a character outside [A-Za-z0-9 &+,-./:=_], a newline included, any
+  node of the Ninja graph whose name is not plain (outside [A-Za-z0-9_./+,=] then
+  [A-Za-z0-9_./+,=-], so none begins with "-" or holds "|", "^", ":", a blank or
+  a newline; checked for every output from ninja -t targets all, every input of
+  an output from ninja -t inputs and every node in the ninja -t query replies of
+  all outputs, each reply read by the line grammar Ninja prints for plain names
+  and refused otherwise, and every path of Ninja''s deps log .ninja_deps, superseded
+  records'' included, read in its length-delimited, checksummed binary format),
+  any validation in the graph (naming the node and the validation), in build.ninja
+  and the files it includes or loads with subninja (each named plainly and each
+  file, by its identity, loaded once, read by a strict line grammar of comments,
+  keywords followed by a blank, file-scope bindings and bindings indented by two
+  blanks) any other line, carriage return or "$" line continuation (naming the file
+  and line), dyndep binding, depfile, deps or builddir binding at file scope, depfile
+  or deps binding on a build statement, rule named phony or defined twice, and rule
+  used by an edge that binds depfile without exactly "deps = gcc" or "deps = msvc",
+  two names of one path in the normal absolute form (distinct Ninja nodes), and
+  any dependency that the deps log records for the consumer, any input of it or
+  another output of an edge producing one of them (same rule and inputs in ninja
+  -t query) that is an output of the graph but not an input of the consumer, all
+  compared in the normal absolute form, so it interprets no quoting, expansion,
+  escape, comment, redirection, multi-line command, option-like or caret-suffixed
+  name, validation, dyndep file or unlogged depfile; the dependencies the deps log
+  records for the consumer and its inputs are judged with its inputs in the check
+  of the layers above, and the layers it needs are judged on its inputs alone; for
+  the layer and every layer below it, its archive, its object files (the explicit
+  inputs of the archive in Ninja''s graph) and its compiled sources are inputs of
+  the consumer (ninja -t inputs) and the archive and object files are regular files;
+  for every layer above it, its archive and object files do not exist, none of them
+  or of its compiled sources is an input of the consumer, and no input of the consumer
+  and no path in an argument of those commands (split at blanks with the operator
+  characters & split off, decoded at "," and "=" and at the option prefixes listed
+  in judge_consumer.py, among them -I, -L, -T and -o, repeatedly, and resolved against
+  the build directory, every path and the repository root compared in one normal
+  absolute form with a leading "//" read as "/") is or lies below its source directories
+  <layer>/ and tests/<layer>/, its build directory, its generated umbrella, its
+  archive, an object file or a compiled source of it. The mutation controls imce.architecture.consumer_mutant.{link_above,include_above,wp_include_above,wl_libdir_above}
+  show that a foundation consumer that also links IMCE::kernels, or that also passes
+  the kernels source directory itself as -I, -Wp,-I or -Wl,-L, is rejected, also
+  when the repository is named to the judge as //<repository> (consumer_mutant.include_above_root_spelling),
+  and imce.architecture.judge_parsing checks on cases stated by hand that the judge
+  refuses a command with command substitution and quotes, a trailing backslash and
+  other characters outside the set, multi-line commands, quoted and unquoted, as
+  Ninja reads them, each named whole, a node named "| extra.o" in graphs Ninja reads,
+  as a phony explicit input, as a validation only and as an input of an unrelated
+  target, a validation with its own command, an input added by a dyndep file, a
+  dyndep binding after an escaped "$$" on the same statement, a line continuation,
+  the compact spellings include${f}, subninja${f} and build${o}:, a carriage return
+  in a comment (naming its line), a rule named phony in a subninja, a file loaded
+  twice and the same file under two spellings, a deps binding with a trailing blank,
+  an unlogged depfile of a used rule (an unused one passes), depfile and deps bindings
+  at file scope and on a build statement, outputs named "-E" and "-h", an output
+  named "foo^", a name only in Ninja''s deps log, deps logs written by hand whose
+  names hold a newline, a forged record or "|" (naming the path) and whose checksum,
+  path index, length or padding is damaged (naming the log file), a generated header
+  found only through the deps log, also as the logged dependency of a prebuilt input
+  and of the primary output of an edge whose secondary output the consumer uses,
+  two spellings of one path (also a generated header logged under its absolute path,
+  and a spelling only in a superseded deps-log record), and the consumer recorded
+  as a dependency, each refused naming the node, binding, rule, line or validation,
+  and that it counts an empty command as one empty command and takes the dependencies
+  the deps log records as inputs (passing controls), and that it reads plain commands,
+  -Wl,-T, -Wp,-I, -Wl,-L, --sysroot=, // roots, query replies with implicit and
+  order-only markers and archives inside and outside the build root as written.
+  It judges what the codemodel and Ninja''s graph and commands record, not what
+  the toolchain reads at run time; the scan of command text does not read scripts
+  or files, or decode option forms outside that list.'
+status: verified
+inputs:
+- tests/architecture
+- CMakeLists.txt
+- cmake
+- foundation
+- kernels
+- solvers
+- engine
+evidence:
+- EVD-ARCH-TESTS-GCC-11
+- EVD-ARCH-TESTS-CI-11
+- EVD-ARCH-TESTS-REVIEW-16
+input_hashes:
+  claim: 0221454ceb87996b981a1ea60b40d5db185fddeef2bf507774e1357a3ad584d5
+  .github/workflows/build.yml: 058a6e7f5b92167619e1967c1dbb4089a08e1fdfb39744b7aef69bb21c7c2cf6
+  CMakeLists.txt: 89d80d622febc1af217cc450245ee043eeac517e939070c4b09d6aed63665b4c
+  CMakePresets.json: 5f5fbd7754fd4adae62b943d260dff74a81bd1516a03583941b2a7a01b101e4e
+  cmake: 64dcc204ca6b2242722d1e6d3f0dfffee8a85c07844de273b8660d0b477c41b3
+  engine: b39adb0bb31a899e95e226ca56ac04c4c12cc909b626c620c616acb7fd976082
+  foundation: 56cfa54a177af2cbab8f50e1530131c2e636477cd96365f073ea854adcdbdcc0
+  kernels: 236df05e08ed72324bd6caf5ab77b21c8c5b857b061a6ca7aa181c1c797bc7ac
+  solvers: 56e04709e559e2a7c2ba991bdb0425fdf3cc4c5f47304a8696b011360b111e26
+  tests/architecture: f01a40ceab828ea7aa8ae867be9af083b2c9b4ba7c78cd8ff6c88408dd0a7461
+sealed_at: '2026-12-13T12:26:48+00:00'
+sealed_commit: 143d849b682fad707bf48b34004a9f96e7aaed6c

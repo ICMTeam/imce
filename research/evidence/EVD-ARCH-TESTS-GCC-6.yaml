@@ -1,0 +1,35 @@
+kind: Evidence
+id: EVD-ARCH-TESTS-GCC-6
+type: test
+by: claude
+verdict: pass
+commit: c8ab629e9d5254a56daafc10f330f75e21d61590
+command: rm -rf build/cpu-debug && export CXX=g++-15 && cmake --preset cpu-debug
+  && cmake --build --preset cpu-debug && ctest --preset cpu-debug
+recorded_at: '2026-12-12T18:06:20+00:00'
+sources:
+- path: research/evidence/files/CTX-ARCH-TESTS/gcc-15-6.log
+  sha256: 36f09bd1e042a3a02db66e3fa7083ddf4a7a6fa68eb3fac9a1d0eed5f4bef0ee
+tested_inputs:
+  tests/architecture: c95d2ac0118d6752e369c6125add18c800f6489c37e1c0f353b737623d6bbb9c
+  foundation: 56cfa54a177af2cbab8f50e1530131c2e636477cd96365f073ea854adcdbdcc0
+  kernels: 236df05e08ed72324bd6caf5ab77b21c8c5b857b061a6ca7aa181c1c797bc7ac
+  solvers: 56e04709e559e2a7c2ba991bdb0425fdf3cc4c5f47304a8696b011360b111e26
+  engine: b39adb0bb31a899e95e226ca56ac04c4c12cc909b626c620c616acb7fd976082
+  CMakeLists.txt: 89d80d622febc1af217cc450245ee043eeac517e939070c4b09d6aed63665b4c
+  cmake: 64dcc204ca6b2242722d1e6d3f0dfffee8a85c07844de273b8660d0b477c41b3
+  CMakePresets.json: 5f5fbd7754fd4adae62b943d260dff74a81bd1516a03583941b2a7a01b101e4e
+  tests/foundation: 4066e448db41b54a6edae1d383fa70d132f5b7508ee087dcafa5309b436a0c34
+  tests/kernels: 4066e448db41b54a6edae1d383fa70d132f5b7508ee087dcafa5309b436a0c34
+  tests/solvers: 4066e448db41b54a6edae1d383fa70d132f5b7508ee087dcafa5309b436a0c34
+  tests/engine: 4066e448db41b54a6edae1d383fa70d132f5b7508ee087dcafa5309b436a0c34
+supports:
+- CLM-ARCH-INCLUDES
+- CLM-ARCH-CONSUMERS
+claim_specs:
+  CLM-ARCH-INCLUDES: 189e272e6526249b65814fefa17ae5b962af2c17e0c3a6cd05222c11d1b0b060
+  CLM-ARCH-CONSUMERS: f5bf79fe3a4e7d551ff800c763a39a5cdad3ac28208b5e525735d29ec029f311
+config: gcc-15
+context_inputs:
+  CTX-BUILD: f3ba6fc909ca2266a1e5a9c224405705fa4fb0261d68326588d4608ff692d108
+subject: 4f58e7e495a102b767cae80a4eb83f37b44a39a622eb4506de52b18ffbe52f0a

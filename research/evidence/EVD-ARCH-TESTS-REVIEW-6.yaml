@@ -1,0 +1,37 @@
+kind: Evidence
+id: EVD-ARCH-TESTS-REVIEW-6
+type: review
+by: codex
+verdict: fail
+commit: 58905e73cadbdea746d500a8be0a22f76132e911
+command: 'imce-os review CTX-ARCH-TESTS: code pre-review 61e503d..58905e7 (REVIEW-5
+  findings) on ctx/ctx-arch-tests'
+recorded_at: '2026-12-12T17:12:14+00:00'
+sources:
+- path: research/evidence/files/CTX-ARCH-TESTS/review-58905e7.md
+  sha256: 1f4d7ebd394d45dc9e37e32d12646781fb7bbee68028f4198369a32ef7a20f5b
+tested_inputs:
+  tests/architecture: 9d375a0e0279323edf77235da38a97b4b1725b2f4618bf8e3c2a218a7c8400ca
+  .github/workflows/build.yml: 058a6e7f5b92167619e1967c1dbb4089a08e1fdfb39744b7aef69bb21c7c2cf6
+  CMakeLists.txt: 89d80d622febc1af217cc450245ee043eeac517e939070c4b09d6aed63665b4c
+  CMakePresets.json: 5f5fbd7754fd4adae62b943d260dff74a81bd1516a03583941b2a7a01b101e4e
+  foundation: 56cfa54a177af2cbab8f50e1530131c2e636477cd96365f073ea854adcdbdcc0
+  kernels: 236df05e08ed72324bd6caf5ab77b21c8c5b857b061a6ca7aa181c1c797bc7ac
+  solvers: 56e04709e559e2a7c2ba991bdb0425fdf3cc4c5f47304a8696b011360b111e26
+  engine: b39adb0bb31a899e95e226ca56ac04c4c12cc909b626c620c616acb7fd976082
+  cmake: 64dcc204ca6b2242722d1e6d3f0dfffee8a85c07844de273b8660d0b477c41b3
+  tests/foundation: 4066e448db41b54a6edae1d383fa70d132f5b7508ee087dcafa5309b436a0c34
+  tests/kernels: 4066e448db41b54a6edae1d383fa70d132f5b7508ee087dcafa5309b436a0c34
+  tests/solvers: 4066e448db41b54a6edae1d383fa70d132f5b7508ee087dcafa5309b436a0c34
+  tests/engine: 4066e448db41b54a6edae1d383fa70d132f5b7508ee087dcafa5309b436a0c34
+supports:
+- CLM-ARCH-INCLUDES
+- CLM-ARCH-CONSUMERS
+- CLM-ARCH-CI
+claim_specs:
+  CLM-ARCH-INCLUDES: 189e272e6526249b65814fefa17ae5b962af2c17e0c3a6cd05222c11d1b0b060
+  CLM-ARCH-CONSUMERS: 4a5cc53979c6368cf1965106c3a3c3edd4d0810f2a697fb32c2385f7982cef45
+  CLM-ARCH-CI: 64a25109a51412609f4b139858035ec0aeffc3adba7518450ee77d640491ce20
+context_inputs:
+  CTX-BUILD: f3ba6fc909ca2266a1e5a9c224405705fa4fb0261d68326588d4608ff692d108
+subject: b998612e02da8f1b69090a776ee8390444722425914249ef912f2cd4856667e9

@@ -6,17 +6,17 @@ Updated 2026-12-13 · target IMCE v1.0 by 2027-03-07 (84 calendar days left)
 
 | Measure | Value |
 |---|---|
-| Work glued | 13.5 of 114.5 node-days (12 %) |
-| Nodes glued | 9 of 60 |
+| Work glued | 14.5 of 114.5 node-days (13 %) |
+| Nodes glued | 10 of 60 |
 | Remaining critical path | 38 node-days |
-| Remaining work over 3 parallel lanes | 33.7 days |
+| Remaining work over 3 parallel lanes | 33.3 days |
 | Forecast | on track (38.0 of 84 days, node-day estimates) |
 
 ## Gates
 
 | Gate | Date | Cover | Nodes glued | Passed |
 |---|---|---|---|---|
-| M0 Foundation, contracts and trusted workflow | 2026-12-20 | COV-M0 | 9/15 | no |
+| M0 Foundation, contracts and trusted workflow | 2026-12-20 | COV-M0 | 10/15 | no |
 | M1 Intelligent ODE solve (family A) | 2027-01-10 | COV-M1 | 0/14 | no |
 | M2 Multiscale elliptic (family B), PC1 web and assistant | 2027-01-31 | COV-M2 | 0/10 | no |
 | M3 Space-time reaction-diffusion (family C), device path, PC2 | 2027-02-14 | COV-M3 | 0/9 | no |
@@ -29,7 +29,7 @@ Updated 2026-12-13 · target IMCE v1.0 by 2027-03-07 (84 calendar days left)
 |---|---|---|---|---|
 | CTX-OS | M0 | 1 | ✅ glued | Development operating system |
 | CTX-BUILD | M0 | 2 | ✅ glued | Build policy and layer skeleton |
-| CTX-ARCH-TESTS | M0 | 1 | ⛔ blocked | Architecture tests |
+| CTX-ARCH-TESTS | M0 | 1 | ✅ glued | Architecture tests |
 | CTX-CONTRACTS | M0 | 2 | ✅ glued | Contracts v0 and ADR 0005 |
 | CTX-EXEC-MODEL | M0 | 2 | ✅ glued | Decide the hybrid execution model (ADR 0012) |
 | CTX-DEPS | M0 | 1 | ✅ glued | Third-party libraries (ADR 0003) |
@@ -88,10 +88,6 @@ Updated 2026-12-13 · target IMCE v1.0 by 2027-03-07 (84 calendar days left)
 | CTX-H2-AUDIT | M5 | 1 | · planned | H2: installation, robustness and licence audit |
 | CTX-H4-RELEASE | M5 | 0.5 | · planned | H4: v1.0 release |
 
-## Blocked
-
-- **CTX-ARCH-TESTS**: Lead resolved A3 (now the milestone CI policy) and the node was resumed, but after two failed repair rounds on the same findings (EVD-ARCH-TESTS-REVIEW-4, -5 and -6: the A2 judge's scan of Ninja command text and its parse of ninja -t query keep being returned for adversarial syntax, i.e. command substitution, a trailing backslash, multi-line quoted commands and phony input names that look like Ninja's markers) it is blocked per docs/OS.md section 4. Needs a lead decision on the judge's scope, for example: refuse any consumer command holding a character outside [A-Za-z0-9 &+,-./:=_] (the real consumers use only these) and any graph node whose name begins with '|', narrowing CLM-ARCH-CONSUMERS to that, or rule crafted post-build commands out of A2. A1 and the amended A3 were not returned. Work, including GCC-5, CI-4 (run 49001697996) and reviews 5 and 6, is on branch blocked/CTX-ARCH-TESTS.
-
 ## Critical path
 
 CTX-F-ARRAY → CTX-F-LINALG → CTX-K-ALGEBRA → CTX-K-TIME-ODE → CTX-S-ODE → CTX-E-SELECT-ODE → CTX-E-RUN → CTX-E-RECORD → CTX-APP-CLI → CTX-GATE-M1 → CTX-WEB-ODE → CTX-GATE-M2 → CTX-WEB-ELLIPTIC → CTX-GATE-M3 → CTX-WEB-SPACETIME → CTX-GATE-M4 → CTX-H1-HELDOUT → CTX-H3-DOCS → CTX-H2-AUDIT → CTX-H4-RELEASE
@@ -108,18 +104,18 @@ CTX-F-ARRAY → CTX-F-LINALG → CTX-K-ALGEBRA → CTX-K-TIME-ODE → CTX-S-ODE 
 
 | Time | Event | Node | Note |
 |---|---|---|---|
-| 2026-12-13T10:38:48+00:00 | glue | CTX-F-RUNTIME | 395fa5c82a49cfafa63dd0d1abb94c945d65335061fb90eb87b04b00395164e0 |
-| 2026-12-13T10:38:37+00:00 | claim:seal | CTX-F-RUNTIME | CLM-RUNTIME-INTERFACE |
-| 2026-12-13T10:38:35+00:00 | claim:seal | CTX-F-RUNTIME | CLM-RUNTIME-COPIES |
-| 2026-12-13T10:38:32+00:00 | claim:seal | CTX-F-RUNTIME | CLM-RUNTIME-PARALLEL |
-| 2026-12-13T10:38:30+00:00 | evidence:pass |  | EVD-RUNTIME-REVIEW-15 review by codex |
-| 2026-12-13T10:36:44+00:00 | evidence:pass |  | EVD-RUNTIME-DEVICE-3 device by claude |
-| 2026-12-13T10:33:48+00:00 | evidence:fail |  | EVD-RUNTIME-REVIEW-14 review by codex |
-| 2026-12-13T10:30:49+00:00 | evidence:pass |  | EVD-RUNTIME-DEVICE-2 device by claude |
-| 2026-12-13T10:27:35+00:00 | evidence:fail |  | EVD-RUNTIME-DEVICE-1 device by claude |
-| 2026-12-13T10:25:01+00:00 | evidence:pass |  | EVD-RUNTIME-RELEASE-CLANG-1 test by claude |
-| 2026-12-13T10:17:19+00:00 | evidence:pass |  | EVD-RUNTIME-RELEASE-GCC-1 test by claude |
-| 2026-12-13T10:08:41+00:00 | evidence:pass |  | EVD-RUNTIME-DEBUG-CLANG-1 test by claude |
-| 2026-12-13T10:00:49+00:00 | evidence:pass |  | EVD-RUNTIME-DEBUG-GCC-1 test by claude |
-| 2026-12-13T09:51:50+00:00 | evidence:pass |  | EVD-RUNTIME-REVIEW-13 review by codex |
-| 2026-12-13T09:49:53+00:00 | glue | CTX-F-CORE | ac0b300d757074896b140eb22e2c30807c6343a41468468256bf8ea150e4d8fb |
+| 2026-12-13T12:26:57+00:00 | glue | CTX-ARCH-TESTS | a410200fedc2caa6e85f8a87e94985d686d593fa171e5c9a19b571dd81a0b7ec |
+| 2026-12-13T12:26:50+00:00 | claim:seal | CTX-ARCH-TESTS | CLM-ARCH-INCLUDES |
+| 2026-12-13T12:26:48+00:00 | claim:seal | CTX-ARCH-TESTS | CLM-ARCH-CONSUMERS |
+| 2026-12-13T12:26:45+00:00 | claim:seal | CTX-ARCH-TESTS | CLM-ARCH-CI |
+| 2026-12-13T12:26:43+00:00 | evidence:pass |  | EVD-ARCH-TESTS-REVIEW-16 review by codex |
+| 2026-12-13T12:24:12+00:00 | evidence:pass |  | EVD-ARCH-TESTS-CI-11 test by ci |
+| 2026-12-13T12:23:08+00:00 | evidence:pass |  | EVD-ARCH-TESTS-GCC-11 test by claude |
+| 2026-12-13T12:12:58+00:00 | claim:seal | CTX-ARCH-TESTS | CLM-ARCH-CONSUMERS |
+| 2026-12-13T12:12:55+00:00 | claim:seal | CTX-ARCH-TESTS | CLM-ARCH-CI |
+| 2026-12-13T12:12:53+00:00 | evidence:pass |  | EVD-ARCH-TESTS-REVIEW-15 review by codex |
+| 2026-12-13T12:10:37+00:00 | evidence:pass |  | EVD-ARCH-TESTS-CI-10 test by ci |
+| 2026-12-13T12:09:33+00:00 | evidence:pass |  | EVD-ARCH-TESTS-GCC-10 test by claude |
+| 2026-12-13T11:59:09+00:00 | evidence:pass |  | EVD-ARCH-TESTS-REVIEW-14 review by codex |
+| 2026-12-13T11:57:08+00:00 | evidence:fail |  | EVD-ARCH-TESTS-REVIEW-13 review by codex |
+| 2026-12-13T11:52:49+00:00 | evidence:fail |  | EVD-ARCH-TESTS-REVIEW-12 review by codex |
