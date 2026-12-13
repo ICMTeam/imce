@@ -2,7 +2,7 @@ kind: Claim
 id: CLM-REFA-EFFECTIVITY
 context: CTX-REF-A
 acceptance: A2
-status: proposed
+status: verified
 inputs:
 - benchmarks/references/A
 statement: The same script, with the document's 12 values, two-decimal precision
@@ -17,9 +17,10 @@ statement: The same script, with the document's 12 values, two-decimal precision
   and its effectivity equals both the computed and the stored cell to relative 1e-12.
 evidence:
 - EVD-REFA-CHECK-6
+- EVD-REFA-REVIEW-6
 input_hashes:
-  claim: addaa508037451ec89c0e951906d7ddc95ca5e304cc98b2b21968685e4474c4e
+  claim: 6533bafd6dcb3c3a53a3a57f056d0778efd8af11e33a59190f060a675497100b
   benchmarks/references/A: e9305ffed11c8ef4d9accde2893ac81f1f20a24c4470dd8eb6dd9721bd88844f
   research/interfaces/ref-A.json: f4a77ef4a577d117d0e871300a9892a900199e3a4c14144831f619f777d4c841
-sealed_at: '2026-12-12T07:10:18+00:00'
-sealed_commit: ab65828def549ed34f77ba59c04bf7d3405c862b
+sealed_at: '2026-12-13T08:36:34+00:00'
+sealed_commit: 84309ab434056224576e281c5ecb11f9bf974aef

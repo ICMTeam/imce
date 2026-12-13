@@ -1,0 +1,26 @@
+kind: Evidence
+id: EVD-REFA-REVIEW-6
+type: review
+by: codex
+verdict: pass
+commit: 84309ab434056224576e281c5ecb11f9bf974aef
+command: tools/imce-os review CTX-REF-A --prompt-file <re-verification prompt round
+  6> --effort high
+recorded_at: '2026-12-13T08:36:13+00:00'
+sources:
+- path: research/evidence/files/CTX-REF-A/review-84309ab.md
+  sha256: 1c6a5146f9d9543ba7f4046d8f10e3a9040e4cb39a897f6bc2e417a217eca1fd
+tested_inputs:
+  benchmarks/references/A: e9305ffed11c8ef4d9accde2893ac81f1f20a24c4470dd8eb6dd9721bd88844f
+  research/interfaces/ref-A.json: f4a77ef4a577d117d0e871300a9892a900199e3a4c14144831f619f777d4c841
+supports:
+- CLM-REFA-EXACT
+- CLM-REFA-EFFECTIVITY
+- CLM-REFA-FROZEN
+claim_specs:
+  CLM-REFA-EXACT: 13c5e98195341a2cd768f8271eeb7a0de842a9be7b0209416c33ebc4c56a4883
+  CLM-REFA-EFFECTIVITY: 679efa5f82671a326c96835342938538a42c02211f5a21f705a28b65094875b1
+  CLM-REFA-FROZEN: bda444dad509657eb101309ac6b6738eaeb99dc0e82ba7fb88ed9c082cd5560d
+context_inputs:
+  CTX-OS: 8b2c2e6fecae3dab003c6c4041767b5a480d6772f9566fd8eb37a58c8bc25a77
+subject: 9476de2383018f893f29679b8c77ec0fe672bce419c848f35e7ec58b12525b09

@@ -1193,3 +1193,15 @@
 {"commit": "a2c043a0dbc38178f1162b512d53d50a1de24d1a", "context": null, "event": "evidence:pass", "note": "EVD-REFA-MUTATION-6 test by claude", "time": "2026-12-13T08:05:48+00:00"}
 {"commit": "a2c043a0dbc38178f1162b512d53d50a1de24d1a", "context": null, "event": "evidence:pass", "note": "EVD-REFA-DIGEST-6 test by claude", "time": "2026-12-13T08:06:21+00:00"}
 {"commit": "a2c043a0dbc38178f1162b512d53d50a1de24d1a", "context": null, "event": "evidence:pass", "note": "EVD-EXEC-CPU-GCC-7 test by claude", "time": "2026-12-13T08:14:32+00:00"}
+{"commit": "84309ab434056224576e281c5ecb11f9bf974aef", "context": null, "event": "evidence:pass", "note": "EVD-EXEC-CPU-GCC-8 test by claude", "time": "2026-12-13T08:23:18+00:00"}
+{"commit": "84309ab434056224576e281c5ecb11f9bf974aef", "context": null, "event": "evidence:pass", "note": "EVD-EXEC-CPU-CLANG-8 test by claude", "time": "2026-12-13T08:30:35+00:00"}
+{"commit": "84309ab434056224576e281c5ecb11f9bf974aef", "context": null, "event": "evidence:pass", "note": "EVD-CONTRACTS-REVIEW-9 review by codex", "time": "2026-12-13T08:36:08+00:00"}
+{"commit": "84309ab434056224576e281c5ecb11f9bf974aef", "context": null, "event": "evidence:pass", "note": "EVD-REFA-REVIEW-6 review by codex", "time": "2026-12-13T08:36:14+00:00"}
+{"commit": "84309ab434056224576e281c5ecb11f9bf974aef", "context": "CTX-CONTRACTS", "event": "claim:seal", "note": "CLM-CONTRACTS-ADR", "time": "2026-12-13T08:36:24+00:00"}
+{"commit": "84309ab434056224576e281c5ecb11f9bf974aef", "context": "CTX-CONTRACTS", "event": "claim:seal", "note": "CLM-CONTRACTS-SCHEMAS", "time": "2026-12-13T08:36:26+00:00"}
+{"commit": "84309ab434056224576e281c5ecb11f9bf974aef", "context": "CTX-CONTRACTS", "event": "claim:seal", "note": "CLM-CONTRACTS-VOCABULARY", "time": "2026-12-13T08:36:29+00:00"}
+{"commit": "84309ab434056224576e281c5ecb11f9bf974aef", "context": "CTX-REF-A", "event": "claim:seal", "note": "CLM-REFA-EXACT", "time": "2026-12-13T08:36:31+00:00"}
+{"commit": "84309ab434056224576e281c5ecb11f9bf974aef", "context": "CTX-REF-A", "event": "claim:seal", "note": "CLM-REFA-EFFECTIVITY", "time": "2026-12-13T08:36:34+00:00"}
+{"commit": "84309ab434056224576e281c5ecb11f9bf974aef", "context": "CTX-REF-A", "event": "claim:seal", "note": "CLM-REFA-FROZEN", "time": "2026-12-13T08:36:36+00:00"}
+{"commit": "84309ab434056224576e281c5ecb11f9bf974aef", "context": "CTX-CONTRACTS", "event": "glue", "manifest_hash": "b6113307078cd623aac1f8a90c5218330bca6226e4e1db5e6732a8b6844255af", "time": "2026-12-13T08:36:39+00:00"}
+{"commit": "84309ab434056224576e281c5ecb11f9bf974aef", "context": "CTX-REF-A", "event": "glue", "manifest_hash": "5137f70cf24a21e90688115dff941934d4a1d4a4ff1aec30c0a3ce1f62d3c278", "time": "2026-12-13T08:36:42+00:00"}
