@@ -2,23 +2,20 @@ kind: Claim
 id: CLM-ARCH-INCLUDES
 context: CTX-ARCH-TESTS
 acceptance: A1
-statement: 'tests/architecture/check_includes.py, the architecture check of includes,
-  fails with a diagnostic naming the file, line and both layers on each of eleven
-  fixtures with one upward include (an angle-bracket public header, a higher layer''s
-  umbrella imce/<layer>.h, a quoted relative path into a higher layer''s directory
-  without imce/<layer> in it, an include in tests/<layer>, a directive with blanks
-  and a line splice, the %: digraph with include_next, a directive after a block
-  comment, a directive that a mislexed digit separator would hide in a comment, an
-  #import under #if 0, a file whose lines end in a lone CR and a directive after
-  a UTF-8 byte order mark, the last two written by write_fixtures.py at test time),
-  refuses a computed include, and passes on a control fixture whose downward includes
-  it counts and whose upward text in comments, a string and a raw string it does
-  not take for directives; in the same CTest run, imce.architecture.includes passes
-  on the repository''s foundation, kernels, solvers and engine directories and tests/<layer>,
-  judging at least one file per layer. The check reads #include, #include_next and
-  #import directives in files with C, C++ or CUDA suffixes below <layer>/ and tests/<layer>/;
-  it does not evaluate conditional compilation (a directive under #if 0 counts), its
-  handling of symbolic links is not exercised by a fixture, and it is a lexical check,
+statement: 'tests/architecture/check_includes.py, the architecture check of includes, fails with a diagnostic
+  naming the file, line and both layers on each of eleven fixtures with one upward include (an angle-bracket
+  public header, a higher layer''s umbrella imce/<layer>.h, a quoted relative path into a higher layer''s
+  directory without imce/<layer> in it, an include in tests/<layer>, a directive with blanks and a line
+  splice, the %: digraph with include_next, a directive after a block comment, a directive that a mislexed
+  digit separator would hide in a comment, an #import under #if 0, a file whose lines end in a lone CR
+  and a directive after a UTF-8 byte order mark, the last two written by write_fixtures.py at test time),
+  refuses a computed include, and passes on a control fixture whose downward includes it counts and whose
+  upward text in comments, a string and a raw string it does not take for directives; in the same CTest
+  run, imce.architecture.includes passes on the repository''s foundation, kernels, solvers and engine
+  directories and on tests/<layer> where it exists (none does yet), judging at least one file per layer.
+  The check reads #include, #include_next and #import directives in files with C, C++ or CUDA suffixes
+  below <layer>/ and tests/<layer>/; it does not evaluate conditional compilation (a directive under #if
+  0 counts), its handling of symbolic links is not exercised by a fixture, and it is a lexical check,
   not a proof that no upward dependency can escape it.'
 status: proposed
 inputs:
@@ -27,10 +24,6 @@ inputs:
 - kernels
 - solvers
 - engine
-- tests/foundation
-- tests/kernels
-- tests/solvers
-- tests/engine
 evidence:
 - EVD-ARCH-TESTS-GCC-10
 - EVD-ARCH-TESTS-CI-10
