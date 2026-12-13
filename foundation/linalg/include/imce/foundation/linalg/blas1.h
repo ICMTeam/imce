@@ -91,9 +91,11 @@ IMCE_HOST_DEVICE inline double SquareRoot(double value) noexcept {
 
 /**
  * @brief Adds @f$v^2@f$ to the scaled sum of squares
- *   @f$\mathrm{scale}^2 \cdot \mathrm{sum}@f$ without overflow or
- *   underflow; a NaN makes both NaN for good, and an infinity makes the
- *   norm infinite unless a NaN comes before or after it.
+ *   @f$\mathrm{scale}^2 \cdot \mathrm{sum}@f$, squaring only ratios of
+ *   magnitudes so that no square of an element overflows; a very small
+ *   ratio, or its square, can underflow (the term is then lost). A NaN
+ *   makes both NaN for good, and an infinity makes the norm infinite
+ *   unless a NaN comes before or after it.
  * @param[in] value The value added.
  * @param[in,out] scale The largest magnitude so far.
  * @param[in,out] sum The sum of the squares divided by `scale` squared.

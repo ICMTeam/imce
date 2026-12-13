@@ -243,33 +243,26 @@ TEST_P(InSpace, SizesOtherThanTheSystemsAreAShapeError) {
     memory[i] = 4.0 + static_cast<double>(i);
   }
   const std::vector<double> before = memory;
-  const auto solve = [&](index_t lower, index_t upper, index_t rhs,
-                         index_t workspace) {
-    return imce::SolveTridiagonal(Labelled(memory, space, 0, lower),
-                                  Labelled(memory, space, 3, 3),
-                                  Labelled(memory, space, 6, upper),
-                                  Labelled(memory, space, 9, rhs),
-                                  Labelled(memory, space, 13, workspace))
-        .code();
+  // Solves with the given numbers of rows, entries and workspace elements
+  // and checks the memory unchanged right after the refusal.
+  const auto solve = [&](index_t rows, index_t lower, index_t upper,
+                         index_t rhs, index_t workspace) {
+    const ErrorCode code =
+        imce::SolveTridiagonal(
+            Labelled(memory, space, 0, lower), Labelled(memory, space, 3, rows),
+            Labelled(memory, space, 6, upper), Labelled(memory, space, 9, rhs),
+            Labelled(memory, space, 13, workspace))
+            .code();
+    EXPECT_EQ(memory, before);
+    return code;
   };
-  EXPECT_EQ(solve(3, 2, 3, 2), ErrorCode::kShape);
-  EXPECT_EQ(solve(2, 1, 3, 2), ErrorCode::kShape);
-  EXPECT_EQ(solve(2, 2, 2, 2), ErrorCode::kShape);
-  EXPECT_EQ(solve(2, 2, 3, 1), ErrorCode::kShape);
+  EXPECT_EQ(solve(3, 3, 2, 3, 2), ErrorCode::kShape);
+  EXPECT_EQ(solve(3, 2, 1, 3, 2), ErrorCode::kShape);
+  EXPECT_EQ(solve(3, 2, 2, 2, 2), ErrorCode::kShape);
+  EXPECT_EQ(solve(3, 2, 2, 3, 1), ErrorCode::kShape);
   // One row with a lower entry; no rows with a right-hand side.
-  EXPECT_EQ(imce::SolveTridiagonal(
-                Labelled(memory, space, 0, 1), Labelled(memory, space, 3, 1),
-                Labelled(memory, space, 6, 0), Labelled(memory, space, 9, 1),
-                Labelled(memory, space, 13, 0))
-                .code(),
-            ErrorCode::kShape);
-  EXPECT_EQ(imce::SolveTridiagonal(
-                Labelled(memory, space, 0, 0), Labelled(memory, space, 3, 0),
-                Labelled(memory, space, 6, 0), Labelled(memory, space, 9, 1),
-                Labelled(memory, space, 13, 0))
-                .code(),
-            ErrorCode::kShape);
-  EXPECT_EQ(memory, before);
+  EXPECT_EQ(solve(1, 1, 0, 1, 0), ErrorCode::kShape);
+  EXPECT_EQ(solve(0, 0, 0, 1, 0), ErrorCode::kShape);
 }
 
 TEST_P(InSpace, ARightHandSideOrWorkspaceSharingMemoryIsRefused) {
@@ -285,10 +278,13 @@ TEST_P(InSpace, ARightHandSideOrWorkspaceSharingMemoryIsRefused) {
   const auto view = [&](index_t offset, index_t n) {
     return Labelled(memory, space, offset, n);
   };
+  // Solves and checks the memory unchanged right after the refusal.
   const auto solve = [&](const VectorView& rhs, const VectorView& workspace) {
-    return imce::SolveTridiagonal(view(0, 2), view(5, 3), view(11, 2), rhs,
-                                  workspace)
-        .code();
+    const ErrorCode code = imce::SolveTridiagonal(view(0, 2), view(5, 3),
+                                                  view(11, 2), rhs, workspace)
+                               .code();
+    EXPECT_EQ(memory, before);
+    return code;
   };
   const VectorView rhs = view(16, 3);
   const VectorView workspace = view(22, 2);
@@ -301,7 +297,6 @@ TEST_P(InSpace, ARightHandSideOrWorkspaceSharingMemoryIsRefused) {
   EXPECT_EQ(solve(rhs, view(12, 2)), ErrorCode::kInvalidArgument);
   EXPECT_EQ(solve(rhs, view(17, 2)), ErrorCode::kInvalidArgument);
   EXPECT_EQ(solve(rhs, view(16, 2)), ErrorCode::kInvalidArgument);
-  EXPECT_EQ(memory, before);
 }
 
 TEST_P(InSpace, AVectorInAnotherSpaceIsRefused) {
