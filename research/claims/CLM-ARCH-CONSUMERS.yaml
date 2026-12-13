@@ -74,5 +74,5 @@ inputs:
 - solvers
 - engine
 evidence:
-- EVD-ARCH-TESTS-GCC-6
-- EVD-ARCH-TESTS-CI-5
+- EVD-ARCH-TESTS-GCC-10
+- EVD-ARCH-TESTS-CI-10
