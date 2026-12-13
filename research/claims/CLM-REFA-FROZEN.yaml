@@ -37,7 +37,10 @@ statement: 'benchmarks/references/A/cases.json freezes the methods exactly as sp
   types included, to the facts of the frozen files (file digests, ε, methods, ladder,
   observation counts, counterexample with its resolving case id, request ids per
   split, estimator counts and regimes, distinguishing pair).'
-evidence: []
+evidence:
+- EVD-REFA-CHECK-6
+- EVD-REFA-MUTATION-6
+- EVD-REFA-DIGEST-6
 input_hashes:
   claim: 70145ad10f12ad6ff4428551433afb7c9b0ad2eb463c8dab1215309be761bd59
   benchmarks/references/A: e9305ffed11c8ef4d9accde2893ac81f1f20a24c4470dd8eb6dd9721bd88844f

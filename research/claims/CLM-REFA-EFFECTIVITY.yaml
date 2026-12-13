@@ -15,7 +15,8 @@ statement: The same script, with the document's 12 values, two-decimal precision
   to relative 1e-12 and the stored endpoint errors to relative 1e-9, and each of
   the 8 coincident frozen estimator cases (N=10 and 20) is present exactly once
   and its effectivity equals both the computed and the stored cell to relative 1e-12.
-evidence: []
+evidence:
+- EVD-REFA-CHECK-6
 input_hashes:
   claim: addaa508037451ec89c0e951906d7ddc95ca5e304cc98b2b21968685e4474c4e
   benchmarks/references/A: e9305ffed11c8ef4d9accde2893ac81f1f20a24c4470dd8eb6dd9721bd88844f

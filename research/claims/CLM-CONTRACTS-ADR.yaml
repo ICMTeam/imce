@@ -26,7 +26,8 @@ inputs:
 - docs/decisions/0005-contracts.md
 - contracts
 - research/interfaces/contracts.json
-evidence: []
+evidence:
+- EVD-CONTRACTS-TEST-9
 input_hashes:
   claim: 66fb5401e4ff1f8101ac76bcea795895e0db9054fc3a283ed70f2dfe9d240770
   contracts: 9483a29b3c8de6ba5889ccda34f7230fce9a496064db966a14a18e7ed0522c0f

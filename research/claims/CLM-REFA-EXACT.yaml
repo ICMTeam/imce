@@ -22,7 +22,8 @@ statement: 'The standard-library Python script benchmarks/references/A/reference
   (the only case with that id, and the only one with that method, ε, step pair and
   the sampled-maximum observation) holds the pointwise difference and the fine error
   (relative 1e-9) and an estimate equal to its difference, so not zero.'
-evidence: []
+evidence:
+- EVD-REFA-CHECK-6
 input_hashes:
   claim: b7e3f2a8fc4353af6fd712ca18565b6179a956c2956d02c5b28f531233c50168
   benchmarks/references/A: e9305ffed11c8ef4d9accde2893ac81f1f20a24c4470dd8eb6dd9721bd88844f
