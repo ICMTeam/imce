@@ -3,7 +3,7 @@
     "CLM-FCORE-DOCS": {
       "acceptance": "A2",
       "input_hashes": {
-        "claim": "3460b0dfa500e2c3022e479b49646d497b548a389fb775f4e6b0f8e75334ea4d",
+        "claim": "700650679c8a31c159f2f2d357f7134efe1fa3c0106e3df9a5abbe5618932014",
         "foundation": "a1af09c098f01d974eae1b2323eae45b61e1632c53537f8d17a6142f4f321b53",
         "foundation/core": "50d29b2985143bfc9a2f94b608befa94ccdb983a0535bdebcb326584eef4b1d1"
       },
@@ -13,7 +13,7 @@
     "CLM-FCORE-TESTS": {
       "acceptance": "A1",
       "input_hashes": {
-        "claim": "d3e5d7984d0d6e278ac860ce9b3519dbf019ba18b096b7150594ef7b3349533d",
+        "claim": "cf4ae7d370cf4f499f5d9e2c5865411f0decd65d5db4314c082814899e17cd84",
         "foundation": "a1af09c098f01d974eae1b2323eae45b61e1632c53537f8d17a6142f4f321b53",
         "foundation/core": "50d29b2985143bfc9a2f94b608befa94ccdb983a0535bdebcb326584eef4b1d1"
       },
@@ -21,14 +21,14 @@
       "status": "verified"
     }
   },
-  "commit": "5cb8a9cc4ba76fb4c03ae0358557992eee67f9d4",
+  "commit": "7170028298079ed6aaa23682364813579c430144",
   "context": "CTX-F-CORE",
   "context_hash": "a37f17a622e496a6ec256ac8c3f6c6077b750cb713af04b7c1cbc3760a37d5b7",
   "evidence": {
-    "EVD-FCORE-DEBUG-CLANG-7": {
+    "EVD-FCORE-DEBUG-CLANG-8": {
       "by": "claude",
       "sources": [
-        "be949af288dcf109cd4715ab3f68648e505dd69782c4187b55aea7d3c3e1ab15"
+        "8bca016fc2242d70661e863519ec20f7f433066061b227d94404fca9b8c1f514"
       ],
       "tested_inputs": {
         "foundation": "a1af09c098f01d974eae1b2323eae45b61e1632c53537f8d17a6142f4f321b53",
@@ -37,10 +37,10 @@
       "type": "test",
       "verdict": "pass"
     },
-    "EVD-FCORE-DEBUG-GCC-7": {
+    "EVD-FCORE-DEBUG-GCC-8": {
       "by": "claude",
       "sources": [
-        "58d6573c3588a67f4e61aa1c361565871076bff688652dc3b7e67fd5c85f5725"
+        "fb7b1c1f8ec56cd3a912b2e8f435675d0f37613d512192356707e5f103324bc5"
       ],
       "tested_inputs": {
         "foundation": "a1af09c098f01d974eae1b2323eae45b61e1632c53537f8d17a6142f4f321b53",
@@ -49,10 +49,10 @@
       "type": "test",
       "verdict": "pass"
     },
-    "EVD-FCORE-RELEASE-CLANG-7": {
+    "EVD-FCORE-RELEASE-CLANG-9": {
       "by": "claude",
       "sources": [
-        "a2e7b6f8f9352c7241e698edff3aece52a4a54c4adebadb891de6a60482c3060"
+        "318645da75004afca0d122e0a4006660f3bd4c966b1bd47d74a0ea5548aa2c73"
       ],
       "tested_inputs": {
         "foundation": "a1af09c098f01d974eae1b2323eae45b61e1632c53537f8d17a6142f4f321b53",
@@ -61,10 +61,10 @@
       "type": "test",
       "verdict": "pass"
     },
-    "EVD-FCORE-RELEASE-GCC-7": {
+    "EVD-FCORE-RELEASE-GCC-8": {
       "by": "claude",
       "sources": [
-        "b40a753dc76d64aa363e1c98a0dc6f694b436657debb54cd1c167d6b29d45db0"
+        "afc5d0a463934d64733b967b56259e1c8ed467410df2dbe56adc91153b77c9d3"
       ],
       "tested_inputs": {
         "foundation": "a1af09c098f01d974eae1b2323eae45b61e1632c53537f8d17a6142f4f321b53",
@@ -73,10 +73,10 @@
       "type": "test",
       "verdict": "pass"
     },
-    "EVD-FCORE-REVIEW-8": {
+    "EVD-FCORE-REVIEW-9": {
       "by": "codex",
       "sources": [
-        "bb1f36742a7d83293481206dcb0e1a8df4eb7a1ec4e9c541a95b36e98e932db1"
+        "4531b1438f556a01b2c86c1863f4ed24813ba428c1a381a853b7d83a514edfdb"
       ],
       "tested_inputs": {
         "foundation": "a1af09c098f01d974eae1b2323eae45b61e1632c53537f8d17a6142f4f321b53",
@@ -87,13 +87,13 @@
     }
   },
   "gate": "M0",
-  "glued_at": "2026-12-12T11:55:44+00:00",
+  "glued_at": "2026-12-13T09:49:53+00:00",
   "implementer": "claude",
   "inputs": {
-    "CTX-BUILD": "64961d252d11c3dc34257150731220e94e976685232ec2fa2cd26d060a8ef83b",
-    "CTX-DEPS": "7098d1a16fd66f9098e851fd51de08312b9a30bbef7a1e201f8af51bf8550d71"
+    "CTX-BUILD": "f3ba6fc909ca2266a1e5a9c224405705fa4fb0261d68326588d4608ff692d108",
+    "CTX-DEPS": "503277069c733a3b821c73ebbef5d64436cf4db8ee9559f3a4a1785207fff074"
   },
-  "manifest_hash": "fa6ebdb95d9bcca731b551e14e5e43e86b36521701bf6931674a0dc170dd3891",
+  "manifest_hash": "ac0b300d757074896b140eb22e2c30807c6343a41468468256bf8ea150e4d8fb",
   "outputs": {
     "foundation/core": "50d29b2985143bfc9a2f94b608befa94ccdb983a0535bdebcb326584eef4b1d1"
   },
