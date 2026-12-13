@@ -21,7 +21,6 @@
 
 #include <concepts>
 #include <functional>
-#include <type_traits>
 
 #include "imce/foundation/array/array_view.h"
 #include "imce/foundation/core/result.h"
@@ -210,10 +209,14 @@ Launched Fill(const ArrayView<T, Rank>& out, T value) noexcept {
  * The views may have different layouts and element types; only their
  * extents must agree. An operand may be exactly `out` (the same element
  * type, first element and mapping: an in-place update) or share no memory
- * with it; any other overlap is refused. `f` receives each element as a
- * `const` reference and must satisfy what ParallelFor requires of its body
+ * with it; any other overlap is refused. `f` is called as
+ * `f(elements...)`, each element a `const` reference, and must read array
+ * data only through these arguments: it captures values only, never a View
+ * or ArrayView, because only the views passed here are checked to be in the
+ * space of `out` (a captured view of another space is not detected). It
+ * must also satisfy what ParallelFor requires of its body
  * (IMCE_HOST_DEVICE in a translation unit compiled by the device compiler,
- * no exception, captures only values and views); the coordinates are
+ * no exception); the coordinates are
  * visited in an unspecified order. A device call may return before the
  * work completes, as ParallelFor.
  * @tparam F The callable.
@@ -230,7 +233,9 @@ Launched Fill(const ArrayView<T, Rank>& out, T value) noexcept {
  * @ingroup imce_foundation
  */
 template <class F, BufferElement T, rank_t Rank, BufferElement... In>
-  requires std::convertible_to<std::invoke_result_t<F&, const In&...>, T>
+  requires requires(F& f, const In&... elements) {
+    { f(elements...) } -> std::convertible_to<T>;
+  }
 Launched Transform(const ArrayView<T, Rank>& out, F f,
                    const ArrayView<In, Rank>&... in) noexcept {
   if (!((in.extents() == out.extents()) && ...)) {
@@ -293,8 +298,9 @@ Launched Assign(const ArrayView<T, Rank>& out,
  * @ingroup imce_foundation
  */
 template <class F, BufferElement T, rank_t Rank, BufferElement... In>
-  requires std::convertible_to<std::invoke_result_t<F&, const T&, const In&...>,
-                               double>
+  requires requires(F& f, const T& element, const In&... elements) {
+    { f(element, elements...) } -> std::convertible_to<double>;
+  }
 [[nodiscard]] Result<double> TransformReduce(
     F f, const ArrayView<T, Rank>& first,
     const ArrayView<In, Rank>&... rest) noexcept {

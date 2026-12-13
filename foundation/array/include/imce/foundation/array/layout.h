@@ -70,7 +70,8 @@ Result<Layout<Rank>> Make(const Extents<Rank>& extents,
  *   offsets: the offset of @f$(i_0, \ldots, i_{R-1})@f$ is
  *   @f$\sum_d i_d s_d@f$ for the strides @f$s_d \ge 0@f$.
  *
- * Every layout MakeLayout() makes is unique: no two coordinates inside the
+ * Every layout MakeLayout() makes passes a sufficient uniqueness test
+ * (Unique(), private), so it is unique: no two coordinates inside the
  * extents share an offset, so work on distinct coordinates never writes
  * one element twice. Its required span, one more than the largest offset
  * (0 when there are no elements), fits index_t. Trivially copyable; the
@@ -209,7 +210,6 @@ class Layout {
       const Extents<R>& extents, const std::array<stride_t, R>& strides,
       LayoutKind kind) noexcept;
 
- public:
   /**
    * @brief The uniqueness test of MakeLayout(), a sufficient one: ordered by
    *   stride, the dimensions of extent above 1 each have a stride larger
@@ -226,6 +226,9 @@ class Layout {
   [[nodiscard]] static bool Unique(
       const Extents<Rank>& extents,
       const std::array<stride_t, Rank>& strides) noexcept {
+    if (extents.size() == 0) {
+      return true;  // no coordinates, so nothing to tell apart
+    }
     std::array<rank_t, Rank> order{};
     rank_t active = 0;
     for (rank_t d = 0; d < Rank; ++d) {
@@ -254,9 +257,8 @@ class Layout {
     return true;
   }
 
- private:
   Extents<Rank> extents_;
-  stride_t strides_[Rank] = {};  // NOLINT(*-avoid-c-arrays)
+  stride_t strides_[Rank] = {};
   index_t span_ = 0;
   LayoutKind kind_ = LayoutKind::kLeft;
 };
@@ -308,7 +310,8 @@ Result<Layout<Rank>> Make(const Extents<Rank>& extents,
   made.span_ = *span;
   if (!Layout<Rank>::Unique(extents, strides)) {
     return Status(ErrorCode::kInvalidArgument,
-                  "a layout maps two coordinates to the same element");
+                  "a layout fails the uniqueness test: it may map two "
+                  "coordinates to the same element");
   }
   return made;
 }
@@ -373,8 +376,12 @@ template <rank_t Rank>
  * @param[in] extents The extents.
  * @param[in] layout The strides, in elements.
  * @return The layout; ErrorCode::kInvalidArgument when a stride is
- *   negative or two coordinates inside the extents would share an
- *   offset; ErrorCode::kOverflow when the span does not fit.
+ *   negative or the layout fails the sufficient uniqueness test (ordered by
+ *   stride, each dimension of extent above 1 must have a stride larger than
+ *   the largest offset the dimensions before it reach), which every layout
+ *   with two coordinates sharing an offset fails and some unique layouts
+ *   fail too (extents {3, 2} with strides {2, 3});
+ *   ErrorCode::kOverflow when the span does not fit.
  * @ingroup imce_foundation
  */
 template <rank_t Rank>

@@ -11,15 +11,16 @@ statement: 'foundation.array refuses out-of-range extents and mismatched layouts
   2 with stride 0) with kInvalidArgument, and a span beyond index_t with kOverflow;
   its uniqueness test is sufficient, not necessary, so it also refuses some unique
   layouts (extents {3, 2} with strides {2, 3}), while extents {2, 2} with strides
-  {3, 2} are accepted, a stride of a dimension of extent 1 may be 0, and the largest
-  span that fits is accepted. Layout::Offset refuses a coordinate outside its extent
+  {3, 2} are accepted, a stride of a dimension of extent 1 may be 0, a layout without
+  elements is accepted with span 0 whatever its strides, and the largest span that
+  fits is accepted. Layout::Offset refuses a coordinate outside its extent
   with kIndex. MakeArrayView refuses memory shorter than the span of the layout with
   kShape; Subview refuses a part at a negative offset or reaching beyond an extent
   with kIndex (an empty part at the end is allowed); ArrayView::At refuses a view
   of device memory with kMemoryAccess and a coordinate outside its extent with kIndex;
   Array::HostView refuses a device array with kMemoryAccess. CreateArray refuses a
   byte count beyond the index range (extents 2^31 x 2^31 of double) with kOverflow
-  and a device array without the device with kUnavailable. Copy of two Arrays refuses
+  in each space, before allocating, and a device array without the device with kUnavailable. Copy of two Arrays refuses
   different extents with kShape and the same extents in layouts that map coordinates
   differently (left and right of extents {2, 3}) with kInvalidArgument, and leaves
   the destination unchanged (zero); a left and a right layout of extents {1, 3} map
@@ -30,6 +31,10 @@ statement: 'foundation.array refuses out-of-range extents and mismatched layouts
   kInvalidArgument, and an operand in another space than the output with kMemoryAccess;
   TransformReduce refuses other extents with kShape and an operand in another space
   with kMemoryAccess; a disjoint operand and exactly the output''s elements are accepted.
+  Only the views passed to an operation are checked for their space; the element
+  function must read array data only through its arguments (element_wise.h), and
+  a callable that is not callable as f(elements...), such as a pointer to a data member,
+  is rejected at compile time (static assertions of element_wise_test.cc).
   The refusals that precede device work are checked for both spaces on host memory
   labelled with the space, in every recorded CPU run and on the RTX 3060 (CLM-ARRAY-SPACES),
   and those on device arrays where the device exists. The tests are what these cases

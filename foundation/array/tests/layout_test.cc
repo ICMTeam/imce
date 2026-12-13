@@ -54,6 +54,14 @@ TEST(Extents, HoldTheExtentsAndTheirProduct) {
   EXPECT_EQ(Extents<1>().extent(0), 0);
 }
 
+TEST(Extents, TheRankOfASpanIsDeduced) {
+  const std::array<extent_t, 2> values = {4, 5};
+  const Result<Extents<2>> extents =
+      imce::MakeExtents(std::span<const extent_t, 2>(values));
+  ASSERT_TRUE(extents.ok());
+  EXPECT_EQ(extents->size(), 20);
+}
+
 TEST(Extents, ANegativeExtentIsAShapeError) {
   EXPECT_EQ(imce::MakeExtents(2, -1).status().code(), ErrorCode::kShape);
   const std::array<extent_t, 1> negative = {-3};
@@ -138,6 +146,10 @@ TEST(Layout, GivenStridesSpanTheLargestOffset) {
   EXPECT_EQ(interleaved->required_span(), 6);
   // A stride of a dimension of extent 1 is never used, so 0 is allowed.
   EXPECT_TRUE(imce::MakeLayout(Valid<2>({1, 3}), LayoutStride<2>{{0, 1}}).ok());
+  // No elements: span 0, whatever the strides (no offset is computed).
+  EXPECT_EQ(imce::MakeLayout(Valid<2>({0, 3}), LayoutStride<2>{{0, kLargest}})
+                ->required_span(),
+            0);
   // No elements: span 0.
   EXPECT_EQ(imce::MakeLayout(Valid<2>({0, 3}), LayoutStride<2>{{5, 7}})
                 ->required_span(),

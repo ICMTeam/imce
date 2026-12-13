@@ -11,6 +11,7 @@
 
 #include <array>
 #include <cstddef>
+#include <limits>
 #include <span>
 
 #include "imce/foundation/core/result.h"
@@ -19,6 +20,16 @@
 #include "imce/foundation/runtime/annotations.h"
 
 namespace imce {
+
+template <rank_t Rank>
+class Extents;
+
+namespace internal_extents {
+
+template <rank_t Rank>
+Result<Extents<Rank>> Make(const extent_t* extents) noexcept;
+
+}  // namespace internal_extents
 
 /**
  * @brief The extents of a `Rank`-dimensional array: one non-negative
@@ -46,7 +57,9 @@ class Extents {
    * @return `Rank`.
    * @ingroup imce_foundation
    */
-  [[nodiscard]] static constexpr rank_t rank() noexcept { return Rank; }
+  [[nodiscard]] IMCE_HOST_DEVICE static constexpr rank_t rank() noexcept {
+    return Rank;
+  }
 
   /**
    * @brief The extent of dimension `d`.
@@ -86,26 +99,25 @@ class Extents {
 
  private:
   template <rank_t R>
-  friend Result<Extents<R>> MakeExtents(
-      std::span<const extent_t, R> extents) noexcept;
+  friend Result<Extents<R>> internal_extents::Make(
+      const extent_t* extents) noexcept;
 
   // A C array, not std::array, so that device code can read it.
-  extent_t values_[Rank] = {};  // NOLINT(*-avoid-c-arrays)
+  extent_t values_[Rank] = {};
   extent_t size_ = 0;
 };
 
+namespace internal_extents {
+
 /**
- * @brief Validates `extents`.
+ * @brief Validates `Rank` extents.
  * @tparam Rank Number of dimensions.
- * @param[in] extents One extent per dimension.
- * @return The extents; ErrorCode::kShape when an extent is negative,
- *   ErrorCode::kOverflow when the product of the nonzero extents does not
- *   fit extent_t (also when another extent is 0).
+ * @param[in] extents The first of `Rank` extents.
+ * @return As MakeExtents().
  * @ingroup imce_foundation
  */
 template <rank_t Rank>
-[[nodiscard]] Result<Extents<Rank>> MakeExtents(
-    std::span<const extent_t, Rank> extents) noexcept {
+Result<Extents<Rank>> Make(const extent_t* extents) noexcept {
   Extents<Rank> made;
   bool empty = false;
   for (rank_t d = 0; d < Rank; ++d) {
@@ -127,6 +139,25 @@ template <rank_t Rank>
   }
   made.size_ = empty ? 0 : size;
   return made;
+}
+
+}  // namespace internal_extents
+
+/**
+ * @brief Validates `extents`; the rank is the extent of the span.
+ * @tparam N Number of dimensions, from 1 to the largest rank_t.
+ * @param[in] extents One extent per dimension.
+ * @return The extents; ErrorCode::kShape when an extent is negative,
+ *   ErrorCode::kOverflow when the product of the nonzero extents does not
+ *   fit extent_t (also when another extent is 0).
+ * @ingroup imce_foundation
+ */
+template <std::size_t N>
+  requires(N >= 1 && N != std::dynamic_extent &&
+           N <= std::numeric_limits<rank_t>::max())
+[[nodiscard]] Result<Extents<static_cast<rank_t>(N)>> MakeExtents(
+    std::span<const extent_t, N> extents) noexcept {
+  return internal_extents::Make<static_cast<rank_t>(N)>(extents.data());
 }
 
 /**
@@ -152,7 +183,7 @@ template <CheckedInteger... Values>
     }
     values[d] = *cast[d];
   }
-  return MakeExtents<kRank>(std::span<const extent_t, kRank>(values));
+  return internal_extents::Make<kRank>(values.data());
 }
 
 }  // namespace imce

@@ -74,19 +74,27 @@ TEST_P(InSpace, ANewArrayIsZeroInItsLayout) {
   EXPECT_EQ(left->space(), space);
   EXPECT_EQ(left->size(), 6);
   EXPECT_EQ(left->layout().kind(), LayoutKind::kLeft);
+  EXPECT_EQ(left->layout().stride(0), 1);
   EXPECT_EQ(left->layout().stride(1), 2);
   EXPECT_EQ(left->buffer().size(), 6);
+  EXPECT_EQ(left->buffer().space(), space);
   EXPECT_EQ(Storage(*left), std::vector<double>(6, 0.0));
   const Result<Array<double, 2>> right =
       imce::CreateArray<double>(space, Shape(2, 3), LayoutRight{});
   ASSERT_TRUE(right.ok());
+  EXPECT_EQ(right->layout().kind(), LayoutKind::kRight);
   EXPECT_EQ(right->layout().stride(0), 3);
+  EXPECT_EQ(right->layout().stride(1), 1);
+  EXPECT_EQ(right->buffer().size(), 6);
   EXPECT_EQ(Storage(*right), std::vector<double>(6, 0.0));
-  // An array without elements allocates nothing.
+  // An array without elements allocates nothing: its buffer is empty.
   const Result<Array<double, 2>> empty =
       imce::CreateArray<double>(space, Shape(0, 3));
   ASSERT_TRUE(empty.ok());
   EXPECT_EQ(empty->size(), 0);
+  EXPECT_EQ(empty->space(), space);
+  EXPECT_EQ(empty->buffer().size(), 0);
+  EXPECT_EQ(empty->buffer().view().data(), nullptr);
   EXPECT_EQ(empty->view().data(), nullptr);
 }
 
@@ -230,20 +238,21 @@ TEST_P(InSpace, HostSubscriptsFollowTheLayout) {
   EXPECT_EQ(right.AtLinear(1), 4.0);  // (1, 0)
 }
 
+// CreateArray refuses a byte count beyond the index range in every space:
+// the count is checked before anything is allocated.
+TEST_P(InSpace, ABufferBeyondTheByteRangeIsAnOverflow) {
+  const MemorySpace space = GetParam();
+  const Result<imce::Extents<2>> extents =
+      imce::MakeExtents(index_t{1} << 31, index_t{1} << 31);
+  ASSERT_TRUE(extents.ok());
+  EXPECT_EQ(imce::CreateArray<double>(space, *extents).status().code(),
+            ErrorCode::kOverflow);
+}
+
 INSTANTIATE_TEST_SUITE_P(Spaces, InSpace, testing::ValuesIn(AllSpaces()),
                          [](const testing::TestParamInfo<MemorySpace>& info) {
                            return SpaceSuffix(info.param);
                          });
-
-// Array::Create reports the failures of its extents' layout and buffer.
-TEST(Array, ABufferBeyondTheByteRangeIsAnOverflow) {
-  const Result<imce::Extents<2>> extents =
-      imce::MakeExtents(index_t{1} << 31, index_t{1} << 31);
-  ASSERT_TRUE(extents.ok());
-  EXPECT_EQ(
-      (imce::CreateArray<double>(MemorySpace::kHost, *extents).status().code()),
-      ErrorCode::kOverflow);
-}
 
 TEST(Array, MovingLeavesTheSourceEmpty) {
   Array<double, 1> array =
@@ -252,18 +261,17 @@ TEST(Array, MovingLeavesTheSourceEmpty) {
   Array<double, 1> moved = std::move(array);
   EXPECT_EQ(moved.view().data(), data);
   EXPECT_EQ(moved.size(), 4);
-  // The moved-from array is an empty host array (array.h).
-  // NOLINTBEGIN(bugprone-use-after-move,clang-analyzer-cplusplus.Move)
-  EXPECT_EQ(array.size(), 0);
-  EXPECT_EQ(array.buffer().size(), 0);
-  EXPECT_EQ(array.view().data(), nullptr);
-  EXPECT_EQ(array.space(), MemorySpace::kHost);
-  // NOLINTEND(bugprone-use-after-move,clang-analyzer-cplusplus.Move)
+  // The moved-from state is specified: an empty host array (array.h).
+  // NOLINTNEXTLINE(bugprone-use-after-move,clang-analyzer-cplusplus.Move)
+  EXPECT_TRUE(array.size() == 0 && array.buffer().size() == 0 &&
+              array.view().data() == nullptr &&
+              array.space() == MemorySpace::kHost);
   Array<double, 1> other =
       *imce::CreateArray<double>(MemorySpace::kHost, Shape(2));
   other = std::move(moved);
   EXPECT_EQ(other.view().data(), data);
   EXPECT_EQ(other.size(), 4);
+  // The moved-from state is specified: an empty host array (array.h).
   // NOLINTNEXTLINE(bugprone-use-after-move,clang-analyzer-cplusplus.Move)
   EXPECT_EQ(moved.size(), 0);
   Array<double, 1>& alias = other;
