@@ -2,7 +2,7 @@ kind: Claim
 id: CLM-EXEC-PROTOTYPE
 context: CTX-EXEC-MODEL
 acceptance: A1
-status: verified
+status: proposed
 inputs:
 - foundation/prototypes/adr0012
 statement: 'The ADR 0012 conformance prototypes in foundation/prototypes/adr0012
@@ -30,11 +30,7 @@ statement: 'The ADR 0012 conformance prototypes in foundation/prototypes/adr0012
   The scan claims only these spellings, not every way vendor code could be written.
   The device run log, with nvidia-smi, the toolchain, the command and the commit,
   is kept as device evidence.'
-evidence:
-- EVD-EXEC-CPU-GCC-6
-- EVD-EXEC-CPU-CLANG-6
-- EVD-EXEC-DEVICE-6
-- EVD-EXEC-REVIEW-15
+evidence: []
 input_hashes:
   claim: f8378bea4e9954d5a9a9c94779fbe87eda9515a099f3168e28164de4b97a394f
   docs/OS.md: 98c7764cc886e2afa24f6e0b0d41c05011e76ce1713fda2a5a189ce43095ccf3
