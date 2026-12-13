@@ -1233,3 +1233,4 @@
 {"commit": "7170028298079ed6aaa23682364813579c430144", "context": "CTX-F-CORE", "event": "claim:seal", "note": "CLM-FCORE-TESTS", "time": "2026-12-13T09:49:39+00:00"}
 {"commit": "7170028298079ed6aaa23682364813579c430144", "context": "CTX-F-CORE", "event": "claim:seal", "note": "CLM-FCORE-DOCS", "time": "2026-12-13T09:49:42+00:00"}
 {"commit": "7170028298079ed6aaa23682364813579c430144", "context": "CTX-F-CORE", "event": "glue", "manifest_hash": "ac0b300d757074896b140eb22e2c30807c6343a41468468256bf8ea150e4d8fb", "time": "2026-12-13T09:49:53+00:00"}
+{"commit": "3edad4dfe0bc06f09eaf22b210de1a295ed693d9", "context": null, "event": "evidence:pass", "note": "EVD-RUNTIME-REVIEW-13 review by codex", "time": "2026-12-13T09:51:50+00:00"}
