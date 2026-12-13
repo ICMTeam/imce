@@ -237,14 +237,18 @@ class Layout {
         order[active++] = d;
       }
     }
-    for (rank_t i = 1; i < active; ++i) {
-      const rank_t value = order[i];
-      rank_t j = i;
-      while (j > 0 && strides[value] < strides[order[j - 1]]) {
-        order[j] = order[j - 1];
-        --j;
+    // Insertion sort by stride; one dimension needs none (and g++ at -O3
+    // cannot see that the loop below is then empty).
+    if constexpr (Rank > 1) {
+      for (rank_t i = 1; i < active; ++i) {
+        const rank_t value = order[i];
+        rank_t j = i;
+        while (j > 0 && strides[value] < strides[order[j - 1]]) {
+          order[j] = order[j - 1];
+          --j;
+        }
+        order[j] = value;
       }
-      order[j] = value;
     }
     // The span is known to fit, so no sum below overflows.
     index_t reached = 0;  // largest offset reached so far
