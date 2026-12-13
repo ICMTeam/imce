@@ -2,22 +2,26 @@ kind: Claim
 id: CLM-ARCH-INCLUDES
 context: CTX-ARCH-TESTS
 acceptance: A1
-statement: 'tests/architecture/check_includes.py, the architecture check of includes, fails with a diagnostic
-  naming the file, line and both layers on each of eleven fixtures with one upward include (an angle-bracket
-  public header, a higher layer''s umbrella imce/<layer>.h, a quoted relative path into a higher layer''s
-  directory without imce/<layer> in it, an include in tests/<layer>, a directive with blanks and a line
-  splice, the %: digraph with include_next, a directive after a block comment, a directive that a mislexed
-  digit separator would hide in a comment, an #import under #if 0, a file whose lines end in a lone CR
-  and a directive after a UTF-8 byte order mark, the last two written by write_fixtures.py at test time),
-  refuses a computed include, and passes on a control fixture whose downward includes it counts and whose
-  upward text in comments, a string and a raw string it does not take for directives; in the same CTest
-  run, imce.architecture.includes passes on the repository''s foundation, kernels, solvers and engine
-  directories and on tests/<layer> where it exists (none does yet), judging at least one file per layer.
-  The check reads #include, #include_next and #import directives in files with C, C++ or CUDA suffixes
-  below <layer>/ and tests/<layer>/; it does not evaluate conditional compilation (a directive under #if
-  0 counts), its handling of symbolic links is not exercised by a fixture, and it is a lexical check,
-  not a proof that no upward dependency can escape it.'
-status: proposed
+statement: 'tests/architecture/check_includes.py, the architecture check of includes,
+  fails with a diagnostic naming the file, line and both layers on each of eleven
+  fixtures with one upward include (an angle-bracket public header, a higher layer''s
+  umbrella imce/<layer>.h, a quoted relative path into a higher layer''s directory
+  without imce/<layer> in it, an include in tests/<layer>, a directive with blanks
+  and a line splice, the %: digraph with include_next, a directive after a block
+  comment, a directive that a mislexed digit separator would hide in a comment,
+  an #import under #if 0, a file whose lines end in a lone CR and a directive after
+  a UTF-8 byte order mark, the last two written by write_fixtures.py at test time),
+  refuses a computed include, and passes on a control fixture whose downward includes
+  it counts and whose upward text in comments, a string and a raw string it does
+  not take for directives; in the same CTest run, imce.architecture.includes passes
+  on the repository''s foundation, kernels, solvers and engine directories and on
+  tests/<layer> where it exists (none does yet), judging at least one file per layer.
+  The check reads #include, #include_next and #import directives in files with C,
+  C++ or CUDA suffixes below <layer>/ and tests/<layer>/; it does not evaluate conditional
+  compilation (a directive under #if 0 counts), its handling of symbolic links is
+  not exercised by a fixture, and it is a lexical check, not a proof that no upward
+  dependency can escape it.'
+status: verified
 inputs:
 - tests/architecture
 - foundation
@@ -27,3 +31,17 @@ inputs:
 evidence:
 - EVD-ARCH-TESTS-GCC-11
 - EVD-ARCH-TESTS-CI-11
+- EVD-ARCH-TESTS-REVIEW-16
+input_hashes:
+  claim: a675f2ac68db82fdbdf2fd18a13cc8caab898f6ed0318b249cbc54370995e05c
+  .github/workflows/build.yml: 058a6e7f5b92167619e1967c1dbb4089a08e1fdfb39744b7aef69bb21c7c2cf6
+  CMakeLists.txt: 89d80d622febc1af217cc450245ee043eeac517e939070c4b09d6aed63665b4c
+  CMakePresets.json: 5f5fbd7754fd4adae62b943d260dff74a81bd1516a03583941b2a7a01b101e4e
+  cmake: 64dcc204ca6b2242722d1e6d3f0dfffee8a85c07844de273b8660d0b477c41b3
+  engine: b39adb0bb31a899e95e226ca56ac04c4c12cc909b626c620c616acb7fd976082
+  foundation: 56cfa54a177af2cbab8f50e1530131c2e636477cd96365f073ea854adcdbdcc0
+  kernels: 236df05e08ed72324bd6caf5ab77b21c8c5b857b061a6ca7aa181c1c797bc7ac
+  solvers: 56e04709e559e2a7c2ba991bdb0425fdf3cc4c5f47304a8696b011360b111e26
+  tests/architecture: f01a40ceab828ea7aa8ae867be9af083b2c9b4ba7c78cd8ff6c88408dd0a7461
+sealed_at: '2026-12-13T12:26:50+00:00'
+sealed_commit: 143d849b682fad707bf48b34004a9f96e7aaed6c
