@@ -12,6 +12,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <limits>
 #include <string>
 #include <utility>
 #include <vector>
@@ -121,21 +122,33 @@ inline std::vector<double> Read(const Placed& placed) {
   return values;
 }
 
-// |got - reference| / |reference| (0 when both are 0).
+// |got - reference| / |reference| (0 when equal; infinity when `got` is not
+// finite and `reference` is).
 inline double RelativeError(double got, double reference) {
   if (got == reference) {
     return 0.0;
   }
+  if (!std::isfinite(got) && std::isfinite(reference)) {
+    return std::numeric_limits<double>::infinity();
+  }
   return std::abs(got - reference) / std::abs(reference);
 }
 
-// max_i |got_i - reference_i| / max_i |reference_i| (0 when equal).
+// max_i |got_i - reference_i| / max_i |reference_i| (0 when equal; infinity
+// when an element of `got` is not finite and the reference element is, or
+// the sizes differ).
 inline double RelativeError(const std::vector<double>& got,
                             const std::vector<double>& reference) {
-  EXPECT_EQ(got.size(), reference.size());
+  constexpr double kInfinity = std::numeric_limits<double>::infinity();
+  if (got.size() != reference.size()) {
+    return kInfinity;
+  }
   double difference = 0.0;
   double scale = 0.0;
-  for (std::size_t i = 0; i < std::min(got.size(), reference.size()); ++i) {
+  for (std::size_t i = 0; i < got.size(); ++i) {
+    if (!std::isfinite(got[i]) && std::isfinite(reference[i])) {
+      return kInfinity;
+    }
     difference = std::max(difference, std::abs(got[i] - reference[i]));
     scale = std::max(scale, std::abs(reference[i]));
   }

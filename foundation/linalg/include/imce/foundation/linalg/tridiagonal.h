@@ -11,11 +11,15 @@
  * sweep forms the pivots @f$\beta_0 = b_0@f$,
  * @f$\beta_i = b_i - \ell_{i-1} w_{i-1}@f$ with @f$w_i = u_i / \beta_i@f$,
  * and @f$y_0 = d_0 / \beta_0@f$,
- * @f$y_i = (d_i - \ell_{i-1} y_{i-1}) / \beta_i@f$; the back substitution
- * gives @f$x_{n-1} = y_{n-1}@f$ and @f$x_i = y_i - w_i x_{i+1}@f$. Without
+ * @f$y_i = d_i / \beta_i - (\ell_{i-1} / \beta_i) y_{i-1}@f$ (each term
+ * divided before the sum, so that @f$d_i - \ell_{i-1} y_{i-1}@f$ is never
+ * formed and cannot overflow on its own); the back substitution gives
+ * @f$x_{n-1} = y_{n-1}@f$ and @f$x_i = y_i - w_i x_{i+1}@f$. Without
  * pivoting it is stable for matrices that are, for example, diagonally
  * dominant by rows or symmetric positive definite; it stops at the first
- * pivot that is zero or not finite.
+ * pivot that is zero or not finite, and a solution with an element that is
+ * not finite (an overflow, or a right-hand side that is not finite) is
+ * reported, not returned as a success.
  * @ingroup imce_foundation
  */
 #ifndef IMCE_FOUNDATION_LINALG_TRIDIAGONAL_H_
@@ -76,7 +80,8 @@ inline namespace host_compiled {
  *   ErrorCode::kInvalidArgument when `rhs` or `workspace` shares memory
  *   with another argument; ErrorCode::kMemoryAccess when the vectors are
  *   not all in the space of `diagonal`; ErrorCode::kNumerical when a pivot
- *   @f$\beta_i@f$ is zero or not finite; otherwise the failures of
+ *   @f$\beta_i@f$ is zero or not finite or an element of the computed
+ *   solution is not finite; otherwise the failures of
  *   ParallelReduce (ErrorCode::kUnavailable for device vectors without
  *   the device).
  * @ingroup imce_foundation
@@ -108,7 +113,8 @@ inline namespace host_compiled {
   const VectorView u = upper;
   const VectorView x = rhs;
   const VectorView w = workspace;
-  // The term returns 0 on success and i + 1 for a failing pivot of row i.
+  // The term returns 0 on success, i + 1 for a failing pivot of row i and
+  // -1 for a solution with an element that is not finite.
   Result<double> failed = ParallelReduce(
       b.space(), n == 0 ? 0 : 1,
       {l.elements(), b.elements(), u.elements(), x.elements(), w.elements()},
@@ -124,16 +130,22 @@ inline namespace host_compiled {
           if (beta == 0.0 || !internal_linalg::IsFinite(beta)) {
             return static_cast<double>(i + 1);
           }
-          x.AtLinear(i) =
-              (x.AtLinear(i) - (l.AtLinear(i - 1) * x.AtLinear(i - 1))) / beta;
+          x.AtLinear(i) = (x.AtLinear(i) / beta) -
+                          ((l.AtLinear(i - 1) / beta) * x.AtLinear(i - 1));
         }
+        bool finite = internal_linalg::IsFinite(x.AtLinear(n - 1));
         for (index_t i = n - 2; i >= 0; --i) {
           x.AtLinear(i) -= w.AtLinear(i) * x.AtLinear(i + 1);
+          finite = finite && internal_linalg::IsFinite(x.AtLinear(i));
         }
-        return 0.0;
+        return finite ? 0.0 : -1.0;
       });
   if (!failed.ok()) {
     return failed.status();
+  }
+  if (*failed < 0.0) {
+    return Status(ErrorCode::kNumerical,
+                  "the computed solution has an element that is not finite");
   }
   if (*failed != 0.0) {
     return Status(ErrorCode::kNumerical,

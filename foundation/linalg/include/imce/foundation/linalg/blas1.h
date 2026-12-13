@@ -11,6 +11,14 @@
  * element-wise operations of foundation.array; all vectors of a call must
  * be in one space. Vectors an operation only reads are not written.
  *
+ * Axpy, Scal, Copy and Swap may return before device work completes, as
+ * ParallelFor: until Fence() of the space has returned, the memory of their
+ * vectors must stay allocated, and no other work may write a vector they
+ * read or read or write a vector they write. A refusal before any work
+ * (ErrorCode::kShape, kInvalidArgument, kMemoryAccess, kUnavailable)
+ * leaves the vectors unchanged; a device failure reported after the launch
+ * (ErrorCode::kProvider) may follow partial writes.
+ *
  * As in element_wise.h, the templates are defined in the inline namespace
  * of the kind of translation unit, so device work is launched only from
  * translation units compiled by the device compiler and a device request
@@ -333,9 +341,13 @@ inline Launched Swap(const VectorView& x, const VectorView& y) noexcept {
 
 /**
  * @brief The Euclidean norm @f$\|x\|_2@f$, evaluated in the space of `x`
- *   by one sequential pass that keeps a scaled sum of squares, so that it
- *   neither overflows nor underflows where the norm itself is
- *   representable.
+ *   by one sequential pass that keeps a scaled sum of squares, so that no
+ *   square overflows or underflows.
+ *
+ * The result is the largest magnitude times the square root of the scaled
+ * sum, so it overflows to infinity when the norm exceeds the largest
+ * double, and may also when it lies within a few units in the last place
+ * below it (the rounding of the sum and the root).
  *
  * Completes before it returns. The pass runs in ascending order in every
  * space, as one work item. A NaN element gives NaN; otherwise an infinite

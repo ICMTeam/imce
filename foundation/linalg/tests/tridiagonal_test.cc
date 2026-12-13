@@ -168,6 +168,39 @@ TEST_P(InSpace, AZeroOrNonFinitePivotIsANumericalError) {
       ErrorCode::kNumerical);
 }
 
+TEST_P(InSpace, IntermediateValuesDoNotOverflow) {
+  const MemorySpace space = GetParam();
+  if (!Runs(space)) {
+    return;  // DeviceWorkIsRefusedWithoutTheDevice
+  }
+  // [[1, 0], [-1, 2]] x = [s, s] with s = 1e308: x = [s, s] exactly, although
+  // s + s overflows.
+  constexpr double kLarge = 1e308;
+  const Solved solved =
+      Solve(space, {-1.0}, {1.0, 2.0}, {0.0}, {kLarge, kLarge});
+  ASSERT_TRUE(solved.status.ok()) << solved.status.message();
+  EXPECT_EQ(solved.x, (std::vector<double>{kLarge, kLarge}));
+}
+
+TEST_P(InSpace, ASolutionThatIsNotFiniteIsANumericalError) {
+  const MemorySpace space = GetParam();
+  if (!Runs(space)) {
+    return;  // DeviceWorkIsRefusedWithoutTheDevice
+  }
+  constexpr double kInfinity = std::numeric_limits<double>::infinity();
+  // 1e-10 x = 1e308 has no finite solution.
+  EXPECT_EQ(Solve(space, {}, {1e-10}, {}, {1e308}).status.code(),
+            ErrorCode::kNumerical);
+  // A right-hand side that is not finite.
+  EXPECT_EQ(
+      Solve(space, {1.0}, {4.0, 4.0}, {1.0}, {kInfinity, 1.0}).status.code(),
+      ErrorCode::kNumerical);
+  EXPECT_EQ(Solve(space, {1.0}, {4.0, 4.0}, {1.0},
+                  {1.0, std::numeric_limits<double>::quiet_NaN()})
+                .status.code(),
+            ErrorCode::kNumerical);
+}
+
 TEST_P(InSpace, CoefficientsMayShareMemory) {
   const MemorySpace space = GetParam();
   if (!Runs(space)) {
@@ -187,7 +220,11 @@ TEST_P(InSpace, CoefficientsMayShareMemory) {
 TEST_P(InSpace, SizesOtherThanTheSystemsAreAShapeError) {
   const MemorySpace space = GetParam();
   // Three rows: lower and upper of 2, rhs of 3, workspace of at least 2.
-  std::vector<double> memory(16, 1.0);
+  std::vector<double> memory(16);
+  for (std::size_t i = 0; i < memory.size(); ++i) {
+    memory[i] = 4.0 + static_cast<double>(i);
+  }
+  const std::vector<double> before = memory;
   const auto solve = [&](index_t lower, index_t upper, index_t rhs,
                          index_t workspace) {
     return imce::SolveTridiagonal(Labelled(memory, space, 0, lower),
@@ -214,31 +251,39 @@ TEST_P(InSpace, SizesOtherThanTheSystemsAreAShapeError) {
                 Labelled(memory, space, 13, 0))
                 .code(),
             ErrorCode::kShape);
-  EXPECT_EQ(memory, std::vector<double>(16, 1.0));
+  EXPECT_EQ(memory, before);
 }
 
 TEST_P(InSpace, ARightHandSideOrWorkspaceSharingMemoryIsRefused) {
   const MemorySpace space = GetParam();
-  std::vector<double> memory(16, 1.0);
+  // Three elements apart: lower [0, 2), diagonal [5, 8), upper [11, 13),
+  // rhs [16, 19), workspace [22, 24); each refused case overlaps one other
+  // argument only.
+  std::vector<double> memory(26);
+  for (std::size_t i = 0; i < memory.size(); ++i) {
+    memory[i] = 4.0 + static_cast<double>(i);
+  }
+  const std::vector<double> before = memory;
   const auto view = [&](index_t offset, index_t n) {
     return Labelled(memory, space, offset, n);
   };
-  // Disjoint: lower [0, 2), diagonal [2, 5), upper [5, 7), rhs [7, 10),
-  // workspace [10, 12).
   const auto solve = [&](const VectorView& rhs, const VectorView& workspace) {
-    return imce::SolveTridiagonal(view(0, 2), view(2, 3), view(5, 2), rhs,
+    return imce::SolveTridiagonal(view(0, 2), view(5, 3), view(11, 2), rhs,
                                   workspace)
         .code();
   };
-  EXPECT_EQ(solve(view(2, 3), view(10, 2)), ErrorCode::kInvalidArgument);
-  EXPECT_EQ(solve(view(4, 3), view(10, 2)), ErrorCode::kInvalidArgument);
-  EXPECT_EQ(solve(view(6, 3), view(10, 2)), ErrorCode::kInvalidArgument);
-  EXPECT_EQ(solve(view(7, 3), view(0, 2)), ErrorCode::kInvalidArgument);
-  EXPECT_EQ(solve(view(7, 3), view(3, 2)), ErrorCode::kInvalidArgument);
-  EXPECT_EQ(solve(view(7, 3), view(5, 2)), ErrorCode::kInvalidArgument);
-  EXPECT_EQ(solve(view(7, 3), view(9, 2)), ErrorCode::kInvalidArgument);
-  EXPECT_EQ(solve(view(7, 3), view(7, 2)), ErrorCode::kInvalidArgument);
-  EXPECT_EQ(memory, std::vector<double>(16, 1.0));
+  const VectorView rhs = view(16, 3);
+  const VectorView workspace = view(22, 2);
+  EXPECT_EQ(solve(view(5, 3), workspace), ErrorCode::kInvalidArgument);
+  EXPECT_EQ(solve(view(0, 3), workspace), ErrorCode::kInvalidArgument);
+  EXPECT_EQ(solve(view(6, 3), workspace), ErrorCode::kInvalidArgument);
+  EXPECT_EQ(solve(view(10, 3), workspace), ErrorCode::kInvalidArgument);
+  EXPECT_EQ(solve(rhs, view(1, 2)), ErrorCode::kInvalidArgument);
+  EXPECT_EQ(solve(rhs, view(7, 2)), ErrorCode::kInvalidArgument);
+  EXPECT_EQ(solve(rhs, view(12, 2)), ErrorCode::kInvalidArgument);
+  EXPECT_EQ(solve(rhs, view(17, 2)), ErrorCode::kInvalidArgument);
+  EXPECT_EQ(solve(rhs, view(16, 2)), ErrorCode::kInvalidArgument);
+  EXPECT_EQ(memory, before);
 }
 
 TEST_P(InSpace, AVectorInAnotherSpaceIsRefused) {

@@ -11,6 +11,7 @@
 #include <gtest/gtest.h>
 
 #include <cmath>
+#include <cstddef>
 #include <limits>
 #include <vector>
 
@@ -53,6 +54,16 @@ VectorView Labelled(std::vector<double>& memory, MemorySpace space,
                     index_t offset, index_t n) {
   return *imce::MakeArrayView(View<double>(memory.data() + offset, n, space),
                               *imce::MakeLayout(*imce::MakeExtents(n)));
+}
+
+// n distinct values: start + 1, start + 2, ..., so that a write shows.
+std::vector<double> Distinct(int n, double start = 0.0) {
+  std::vector<double> values;
+  values.reserve(static_cast<std::size_t>(n));
+  for (int i = 1; i <= n; ++i) {
+    values.push_back(start + i);
+  }
+  return values;
 }
 
 // Every result of BLAS level 1 for one case in one space.
@@ -162,6 +173,12 @@ TEST_P(InSpace, Nrm2PropagatesNaNAndInfinity) {
   EXPECT_EQ(norm({1.0, -kInfinity, 2.0}), kInfinity);
   EXPECT_EQ(norm({0.0, -0.0}), 0.0);
   EXPECT_EQ(norm({0.0, 3.0, 0.0, -4.0}), 5.0);
+  // Near the ends of the range, where the squares overflow or underflow but
+  // the scaled sum is exact: 3, 4 and 5 times 2^1020 and 2^-1060 (subnormal).
+  EXPECT_EQ(norm({std::ldexp(3.0, 1020), -std::ldexp(4.0, 1020)}),
+            std::ldexp(5.0, 1020));
+  EXPECT_EQ(norm({std::ldexp(3.0, -1060), std::ldexp(4.0, -1060)}),
+            std::ldexp(5.0, -1060));
 }
 
 TEST_P(InSpace, IamaxTakesTheFirstLargestAndSkipsNaN) {
@@ -199,47 +216,69 @@ TEST_P(InSpace, TheSameVectorTwiceIsAccepted) {
 
 TEST_P(InSpace, VectorsOfOtherSizesAreAShapeError) {
   const MemorySpace space = GetParam();
-  std::vector<double> memory(7, 1.0);
+  std::vector<double> memory = Distinct(7);
+  const std::vector<double> before = memory;
   const VectorView x = Labelled(memory, space, 0, 3);
   const VectorView y = Labelled(memory, space, 3, 4);
   EXPECT_EQ(imce::Axpy(2.0, x, y).code(), ErrorCode::kShape);
+  EXPECT_EQ(memory, before);
   EXPECT_EQ(imce::Copy(x, y).code(), ErrorCode::kShape);
+  EXPECT_EQ(memory, before);
   EXPECT_EQ(imce::Swap(x, y).code(), ErrorCode::kShape);
+  EXPECT_EQ(memory, before);
   EXPECT_EQ(imce::Dot(x, y).status().code(), ErrorCode::kShape);
-  EXPECT_EQ(memory, std::vector<double>(7, 1.0));
+  EXPECT_EQ(memory, before);
 }
 
 TEST_P(InSpace, OverlappingVectorsAreRefused) {
   const MemorySpace space = GetParam();
-  std::vector<double> memory(5, 1.0);
+  std::vector<double> memory = Distinct(5);
+  const std::vector<double> before = memory;
   const VectorView x = Labelled(memory, space, 0, 4);
   const VectorView shifted = Labelled(memory, space, 1, 4);
   EXPECT_EQ(imce::Axpy(2.0, x, shifted).code(), ErrorCode::kInvalidArgument);
+  EXPECT_EQ(memory, before);
   EXPECT_EQ(imce::Copy(x, shifted).code(), ErrorCode::kInvalidArgument);
+  EXPECT_EQ(memory, before);
   EXPECT_EQ(imce::Swap(x, shifted).code(), ErrorCode::kInvalidArgument);
-  EXPECT_EQ(memory, std::vector<double>(5, 1.0));
+  EXPECT_EQ(memory, before);
 }
 
 TEST_P(InSpace, AVectorInAnotherSpaceIsRefused) {
   const MemorySpace space = GetParam();
   const MemorySpace other =
       space == MemorySpace::kHost ? MemorySpace::kDevice : MemorySpace::kHost;
-  std::vector<double> first(3, 1.0);
-  std::vector<double> second(3, 1.0);
+  std::vector<double> first = Distinct(3);
+  std::vector<double> second = Distinct(3, 10.0);
+  const std::vector<double> first_before = first;
+  const std::vector<double> second_before = second;
   const VectorView x = Labelled(first, space, 0, 3);
   const VectorView y = Labelled(second, other, 0, 3);
   EXPECT_EQ(imce::Axpy(2.0, y, x).code(), ErrorCode::kMemoryAccess);
   EXPECT_EQ(imce::Copy(y, x).code(), ErrorCode::kMemoryAccess);
   EXPECT_EQ(imce::Swap(x, y).code(), ErrorCode::kMemoryAccess);
   EXPECT_EQ(imce::Dot(x, y).status().code(), ErrorCode::kMemoryAccess);
-  EXPECT_EQ(first, std::vector<double>(3, 1.0));
-  EXPECT_EQ(second, std::vector<double>(3, 1.0));
+  EXPECT_EQ(first, first_before);
+  EXPECT_EQ(second, second_before);
 }
 
 INSTANTIATE_TEST_SUITE_P(Spaces, InSpace, testing::ValuesIn(AllSpaces()),
                          [](const testing::TestParamInfo<MemorySpace>& info) {
                            return SpaceSuffix(info.param);
                          });
+
+// The error measure of these tests counts an element that is not finite
+// against a finite reference as a failure.
+TEST(RelativeError, ANonFiniteResultFails) {
+  EXPECT_GT(RelativeError(std::vector<double>{kNaN}, {1.0}), kTolerance);
+  EXPECT_GT(RelativeError(std::vector<double>{1.0, kNaN}, {1.0, 2.0}),
+            kTolerance);
+  EXPECT_GT(RelativeError(std::vector<double>{kInfinity, 2.0}, {1.0, 2.0}),
+            kTolerance);
+  EXPECT_GT(RelativeError(kNaN, 1.0), kTolerance);
+  EXPECT_GT(RelativeError(std::vector<double>{1.0}, {1.0, 2.0}), kTolerance);
+  EXPECT_EQ(RelativeError(std::vector<double>{1.0, 2.0}, {1.0, 2.0}), 0.0);
+}
 
 // A2: the device results agree with the host results to 1e-14 relative
 // (iamax, copies and swaps exactly).

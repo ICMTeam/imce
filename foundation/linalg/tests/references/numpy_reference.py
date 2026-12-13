@@ -17,8 +17,8 @@ written.
 
 The references are computed by NumPy, not by the code under test: dot is
 numpy.dot, asum numpy.sum(numpy.abs(x)), nrm2 numpy.linalg.norm (for the two
-cases whose squares overflow or underflow, math.hypot, as NumPy's norm
-squares without scaling), iamax numpy.argmax(numpy.abs(x)) (-1 when
+cases whose squares overflow or underflow, numpy.hypot.reduce, as NumPy's
+norm squares without scaling), iamax numpy.argmax(numpy.abs(x)) (-1 when
 empty), axpy alpha * x + y, scal alpha * x and the tridiagonal solution
 numpy.linalg.solve of the dense matrix.
 """
@@ -58,7 +58,9 @@ def vector_literal(values):
 def relative(value, exact):
     exact = Fraction(exact)
     difference = abs(Fraction(value) - exact)
-    return 0.0 if difference == 0 else float(difference / abs(exact))
+    if difference == 0:
+        return 0.0
+    return float("inf") if exact == 0 else float(difference / abs(exact))
 
 
 def exact_sqrt(fraction):
@@ -78,9 +80,11 @@ def check(name, what, value, exact):
 def check_vector(name, what, values, exact_values):
     scale = max((abs(Fraction(e)) for e in exact_values), default=Fraction(0))
     for value, exact in zip(values, exact_values, strict=True):
-        if scale != 0 and abs(Fraction(float(value)) - exact) / scale > Fraction(
-            EXACT_TOLERANCE
-        ):
+        difference = abs(Fraction(float(value)) - exact)
+        if scale == 0:
+            if difference != 0:
+                raise SystemExit(f"{name} {what}: NumPy is not exactly zero")
+        elif difference / scale > Fraction(EXACT_TOLERANCE):
             raise SystemExit(f"{name} {what}: NumPy is far from exact")
 
 
@@ -112,7 +116,7 @@ def vector_entry(name, x, y, alpha):
     asum = float(np.sum(np.abs(x)))
     largest = float(np.max(np.abs(x))) if n else 0.0
     if n and (largest > 1e150 or largest < 1e-150):
-        nrm2 = math.hypot(*x)
+        nrm2 = float(np.hypot.reduce(x))
     else:
         nrm2 = float(np.linalg.norm(x))
     iamax = int(np.argmax(np.abs(x))) if n else -1
@@ -124,7 +128,11 @@ def vector_entry(name, x, y, alpha):
     exact_dot = sum((a * b for a, b in zip(fx, fy, strict=True)), Fraction(0))
     exact_asum = sum((abs(a) for a in fx), Fraction(0))
     exact_square = sum((a * a for a in fx), Fraction(0))
-    if n:
+    if not n:
+        # The empty sums are exactly 0 and there is no largest element.
+        if (dot, asum, nrm2, iamax) != (0.0, 0.0, 0.0, -1):
+            raise SystemExit(f"{name}: empty results are not 0, 0, 0, -1")
+    else:
         check(name, "dot", dot, exact_dot)
         check(name, "asum", asum, exact_asum)
         with decimal.localcontext() as context:
