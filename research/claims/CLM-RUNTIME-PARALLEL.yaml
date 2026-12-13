@@ -61,4 +61,10 @@ statement: 'foundation.runtime provides ParallelFor, ParallelReduce and the fixe
 status: proposed
 inputs:
 - foundation/runtime
-evidence: []
+evidence:
+- EVD-RUNTIME-DEBUG-GCC-1
+- EVD-RUNTIME-DEBUG-CLANG-1
+- EVD-RUNTIME-RELEASE-GCC-1
+- EVD-RUNTIME-RELEASE-CLANG-1
+- EVD-RUNTIME-DEVICE-2
+- EVD-RUNTIME-REVIEW-13
