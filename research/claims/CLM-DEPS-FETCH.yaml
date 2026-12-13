@@ -24,7 +24,8 @@ statement: 'imce_dependency(<name>) in cmake/dependencies/ImceDependencies.cmake
   .clang-tidy reports nothing for the consumer test, with this project''s compile
   commands, and imce.dependencies.tidy_mutant that it reports a seeded implicit
   int-to-bool conversion there. The IMCE cpu-debug preset passes with g++-15 and
-  with clang++-21 with cmake/dependencies present; no layer consumes a library yet.'
+  with clang++-21 with cmake/dependencies present; the only library a layer consumes is GoogleTest,
+  which the foundation tests take through imce_dependency(GoogleTest).'
 status: proposed
 inputs:
 - cmake/dependencies
