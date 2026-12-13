@@ -2,25 +2,30 @@ kind: Claim
 id: CLM-LINALG-SPACES
 context: CTX-F-LINALG
 acceptance: A2
-statement: 'The CPU and CUDA paths of foundation.linalg agree on the same inputs.
-  The operations run in the space of their vectors through ParallelFor and ParallelReduce
-  of foundation.runtime (Dot and Asum as sums in an unspecified order on the device;
-  Nrm2, Iamax and SolveTridiagonal as one sequential work item), and the same test
-  sources run in both spaces: in the CUDA build of these tests (-DIMCE_RUNTIME_CUDA=ON,
-  CUDA 13.3, host compiler g++-15, sm_86, debug and release) on the RTX 3060, each
-  test target is built from tests/cuda/<name>_test.cu, which includes the same <name>_test.cc,
-  compiled by nvcc and registered as imce.foundation.linalg.<name>.cuda (both labelled
-  gpu); there the InSpace cases of CLM-LINALG-NUMPY pass on device vectors against
-  the NumPy references to 1e-14 relative, and HostAndDevice.ResultsAgree and .SolutionsAgree
-  compute every reference case in both spaces in one process and find the device
-  results within 1e-14 relative of the host results (Iamax, Copy and Swap equal),
-  and the device reports the same kNumerical for a singular system. In the CPU-only
-  builds (g++-15 and clang++-21, debug and release, without a CUDA toolkit) device
-  vectors are refused with kUnavailable by every operation (InSpace.DeviceWorkIsRefusedWithoutTheDevice)
-  and HostAndDevice returns. The device runs record the commit, the toolchain, the
-  GPU (nvidia-smi) and the command. Agreement is shown for these cases; it is not
-  bitwise (the device may fuse multiply-adds and order sums differently).'
-status: proposed
+statement: 'The CPU and CUDA paths of foundation.linalg agree on the same inputs. The operations
+  run in the space of their vectors through ParallelFor and ParallelReduce of foundation.runtime
+  (Dot and Asum as sums in an unspecified order on the device; Nrm2, Iamax and SolveTridiagonal
+  as one sequential work item), and the same test sources run in both spaces: in the CUDA
+  build of these tests (-DIMCE_RUNTIME_CUDA=ON, CUDA 13.3, host compiler g++-15, sm_86, debug
+  and release) on the RTX 3060, each test target is built from tests/cuda/<name>_test.cu,
+  which includes the same <name>_test.cc, compiled by nvcc and registered as imce.foundation.linalg.<name>.cuda
+  (both labelled gpu); there the InSpace cases of CLM-LINALG-NUMPY pass on device vectors
+  against the NumPy references to 1e-14 relative, and HostAndDevice.ResultsAgree and .SolutionsAgree
+  compute every reference case in both spaces in one process and find the device results within
+  1e-14 relative of the host results (Iamax, Copy and Swap equal), and the device reports
+  the same kNumerical for a singular system. In the CPU-only builds (g++-15 and clang++-21,
+  debug and release, without a CUDA toolkit) device vectors are refused with kUnavailable
+  by every operation (InSpace.DeviceWorkIsRefusedWithoutTheDevice) and HostAndDevice returns.
+  The device runs record the commit, the toolchain, the GPU (nvidia-smi) and the command.
+  Agreement is shown for these cases; it is not bitwise (the device may fuse multiply-adds
+  and order sums differently).'
+status: verified
 inputs:
 - foundation/linalg
-evidence: []
+evidence:
+- EVD-LINALG-DEBUG-GCC-1
+- EVD-LINALG-DEBUG-CLANG-1
+- EVD-LINALG-RELEASE-GCC-1
+- EVD-LINALG-RELEASE-CLANG-1
+- EVD-LINALG-DEVICE-1
+- EVD-LINALG-REVIEW-4

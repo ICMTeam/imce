@@ -34,7 +34,12 @@ statement: 'foundation.linalg computes BLAS level 1 (Axpy, Scal, Copy, Swap, Dot
   solved. They pass in cpu-debug and cpu-release with g++-15 and with clang++-21 and, for
   host and device, in the CUDA build on the RTX 3060 (CLM-LINALG-SPACES). The tests are what
   these cases show; they are not a proof of the absence of other defects.'
-status: proposed
+status: verified
 inputs:
 - foundation/linalg
-evidence: []
+evidence:
+- EVD-LINALG-DEBUG-GCC-1
+- EVD-LINALG-DEBUG-CLANG-1
+- EVD-LINALG-RELEASE-GCC-1
+- EVD-LINALG-RELEASE-CLANG-1
+- EVD-LINALG-DEVICE-1

@@ -1,0 +1,37 @@
+kind: Evidence
+id: EVD-LINALG-DEVICE-1
+type: device
+by: claude
+verdict: pass
+commit: e978f0e4013970d8821c85dad093e67bd3c92346
+command: rm -rf build/linalg-cuda-debug && CXX=g++-15 cmake -S . -B build/linalg-cuda-debug
+  -G Ninja -DCMAKE_BUILD_TYPE=Debug -DIMCE_WARNINGS_AS_ERRORS=ON -DIMCE_RUNTIME_CUDA=ON
+  -DIMCE_REQUIRE_DOXYGEN=ON -DCMAKE_CUDA_COMPILER=/usr/local/cuda-13.3/bin/nvcc
+  -DCMAKE_CUDA_HOST_COMPILER=g++-15 && cmake --build build/linalg-cuda-debug -v
+  && ctest --test-dir build/linalg-cuda-debug -R '^imce[.]foundation[.](array|runtime|linalg)[.]'
+  -V && rm -rf build/linalg-cuda-release && CXX=g++-15 cmake -S . -B build/linalg-cuda-release
+  -G Ninja -DCMAKE_BUILD_TYPE=Release -DIMCE_WARNINGS_AS_ERRORS=ON -DIMCE_RUNTIME_CUDA=ON
+  -DIMCE_REQUIRE_DOXYGEN=ON -DCMAKE_CUDA_COMPILER=/usr/local/cuda-13.3/bin/nvcc
+  -DCMAKE_CUDA_HOST_COMPILER=g++-15 && cmake --build build/linalg-cuda-release -v
+  && ctest --test-dir build/linalg-cuda-release -R '^imce[.]foundation[.](array|runtime|linalg)[.]'
+  -V (RTX 3060, CUDA 13.3)
+recorded_at: '2026-12-13T17:49:55+00:00'
+sources:
+- path: research/evidence/files/CTX-F-LINALG/device-cuda-sm86-1.log
+  sha256: 743a80eb78a1f6a9745c503b62f756683f477645981e85701b8ac0b8a1fc3bb1
+tested_inputs:
+  foundation: 66d27fa04080ebb0c8d8f5480b7055eb1cfc0d0347cbe5cb29ff01f7e714db86
+  foundation/linalg: 799c7780929f31b4bf1cc91407e82baf2f26824c177d945d04a03b237e9ca1cc
+  notices/CTX-F-LINALG.txt: da75ea29595492395cd03d53d1b1661b098e08b97a0948457bbd73ba211a9cad
+supports:
+- CLM-LINALG-NUMPY
+- CLM-LINALG-SPACES
+- CLM-LINALG-CHECKS
+claim_specs:
+  CLM-LINALG-NUMPY: 452e947cfa32d84ae2cf90f520e823306d2b5012fd135720300338116d54d3e4
+  CLM-LINALG-SPACES: 7ca98f554c33a63b3ce4f049833fcd35841d5869874b07073ba932dd08ad4e27
+  CLM-LINALG-CHECKS: ab2ae2ac0a853c02eb66e2b9caf46ec287488a8913bc56ee64cad3ef1e84d7c8
+config: cuda-sm86
+context_inputs:
+  CTX-F-ARRAY: 44bd31266f6790564582d605ad1e085d8174e955badfd214109e147996259ca1
+subject: dd70577a9db745d9c2c0649bc8363b3824b9272c791bfcc12eaa47af498785a7

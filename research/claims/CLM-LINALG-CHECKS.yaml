@@ -35,7 +35,13 @@ statement: 'foundation.linalg checks shapes, workspace and failures with a Statu
   reports no warning for them (imce.foundation.linalg.docs) and the module passes the repository''s
   clang-format, clang-tidy and SPDX checks in the CPU runs. The tests are what these cases
   show; they are not a proof that no other mismatch is accepted.'
-status: proposed
+status: verified
 inputs:
 - foundation/linalg
-evidence: []
+evidence:
+- EVD-LINALG-DEBUG-GCC-1
+- EVD-LINALG-DEBUG-CLANG-1
+- EVD-LINALG-RELEASE-GCC-1
+- EVD-LINALG-RELEASE-CLANG-1
+- EVD-LINALG-DEVICE-1
+- EVD-LINALG-REVIEW-4
