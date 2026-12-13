@@ -3,41 +3,46 @@ id: CLM-ARCH-CONSUMERS
 context: CTX-ARCH-TESTS
 acceptance: A2
 statement: 'For each of foundation, kernels, solvers and engine, the CTest test imce.architecture.consumer.<layer>
-  configures the external project tests/architecture/consumer, which adds the IMCE source
-  tree as an EXCLUDE_FROM_ALL subproject, links its executable only to IMCE::<layer> and includes
-  only the umbrella imce/<layer>.h, builds only that executable with -Werror, and passes judge_consumer.py:
-  the executable, the codemodel''s artifact of the consumer target, exits 0, which it does
-  only when the layer''s index function returns the index 0, 1, 2 or 3 that docs/OS.md binding
-  rule 6 gives the layer; every layer target is a static library; by the lead''s ruling of
-  2026-12-13 the judge refuses, as a failure naming the command or node, any command of an
-  edge that builds the consumer (read whole, edge by edge, with ninja -t commands -s, and
-  refused unless their lines are those of ninja -t commands) that holds a character outside
-  [A-Za-z0-9 &+,-./:=_], a newline included, and any node of the Ninja graph whose name begins
-  with "|" (every output, phony ones included, every input of an output and every validation),
-  so it interprets no quoting, expansion, escape, comment, redirection or multi-line command;
-  for the layer and every layer below it, its archive, its object files (the explicit inputs
-  of the archive in Ninja''s graph) and its compiled sources are inputs of the consumer (ninja
-  -t inputs) and the archive and object files are regular files; for every layer above it,
-  its archive and object files do not exist, none of them or of its compiled sources is an
-  input of the consumer, and no input of the consumer and no path in an argument of those
-  commands (split at blanks with the operator characters & split off, decoded at "," and "="
-  and at the option prefixes listed in judge_consumer.py, among them -I, -L, -T and -o, repeatedly,
-  and resolved against the build directory, every path and the repository root compared in
-  one normal absolute form with a leading "//" read as "/") is or lies below its source directories
-  <layer>/ and tests/<layer>/, its build directory, its generated umbrella, its archive, an
-  object file or a compiled source of it. The mutation controls imce.architecture.consumer_mutant.{link_above,include_above,wp_include_above,wl_libdir_above}
-  show that a foundation consumer that also links IMCE::kernels, or that also passes the kernels
-  source directory itself as -I, -Wp,-I or -Wl,-L, is rejected, also when the repository is
-  named to the judge as //<repository> (consumer_mutant.include_above_root_spelling), and
-  imce.architecture.judge_parsing checks on cases stated by hand that the judge refuses a
-  command with command substitution and quotes, a trailing backslash and other characters
-  outside the set, multi-line commands, quoted and unquoted, as Ninja reads them, each named
-  whole, and a node named "| extra.o" in graphs Ninja reads, as a phony explicit input, as
-  a validation only and as an input of an unrelated target, and that it reads plain commands,
-  -Wl,-T, -Wp,-I, -Wl,-L, --sysroot=, // roots, query replies with implicit and order-only
-  markers and archives inside and outside the build root as written. It judges what the codemodel
-  and Ninja''s graph and commands record, not what the toolchain reads at run time; the scan
-  of command text does not read scripts or files, or decode option forms outside that list.'
+  configures the external project tests/architecture/consumer, which adds the IMCE source tree as an EXCLUDE_FROM_ALL
+  subproject, links its executable only to IMCE::<layer> and includes only the umbrella imce/<layer>.h,
+  builds only that executable with -Werror, and passes judge_consumer.py: the executable, the codemodel''s
+  artifact of the consumer target, exits 0, which it does only when the layer''s index function returns
+  the index 0, 1, 2 or 3 that docs/OS.md binding rule 6 gives the layer; every layer target is a static
+  library; by the lead''s ruling of 2026-12-13 the judge refuses, as a failure naming the command or node,
+  any command of an edge that builds the consumer (read whole, edge by edge, with ninja -t commands -s,
+  and refused unless their lines are those of ninja -t commands) that holds a character outside [A-Za-z0-9
+  &+,-./:=_], a newline included, any node of the Ninja graph whose name is not plain (outside [A-Za-z0-9_./+,=]
+  then [A-Za-z0-9_./+,=-], so none begins with "-" or holds "|", "^", ":", a blank or a newline; checked
+  for every output from ninja -t targets all, every input of an output from ninja -t inputs, every node
+  in the ninja -t query replies of all outputs and every target and dependency in ninja -t deps, each
+  reply read by the line grammar Ninja prints for plain names and refused otherwise), any validation in
+  the graph, and any dyndep binding in build.ninja or a file it includes or loads with subninja (each
+  named plainly; Ninja''s "$" line continuations joined), so it interprets no quoting, expansion, escape,
+  comment, redirection, multi-line command, option-like or caret-suffixed name, validation or dyndep file;
+  for the layer and every layer below it, its archive, its object files (the explicit inputs of the archive
+  in Ninja''s graph) and its compiled sources are inputs of the consumer (ninja -t inputs) and the archive
+  and object files are regular files; for every layer above it, its archive and object files do not exist,
+  none of them or of its compiled sources is an input of the consumer, and no input of the consumer and
+  no path in an argument of those commands (split at blanks with the operator characters & split off,
+  decoded at "," and "=" and at the option prefixes listed in judge_consumer.py, among them -I, -L, -T
+  and -o, repeatedly, and resolved against the build directory, every path and the repository root compared
+  in one normal absolute form with a leading "//" read as "/") is or lies below its source directories
+  <layer>/ and tests/<layer>/, its build directory, its generated umbrella, its archive, an object file
+  or a compiled source of it. The mutation controls imce.architecture.consumer_mutant.{link_above,include_above,wp_include_above,wl_libdir_above}
+  show that a foundation consumer that also links IMCE::kernels, or that also passes the kernels source
+  directory itself as -I, -Wp,-I or -Wl,-L, is rejected, also when the repository is named to the judge
+  as //<repository> (consumer_mutant.include_above_root_spelling), and imce.architecture.judge_parsing
+  checks on cases stated by hand that the judge refuses a command with command substitution and quotes,
+  a trailing backslash and other characters outside the set, multi-line commands, quoted and unquoted,
+  as Ninja reads them, each named whole, a node named "| extra.o" in graphs Ninja reads, as a phony explicit
+  input, as a validation only and as an input of an unrelated target, a validation with its own command,
+  an input added by a dyndep file, a dyndep binding split by a line continuation, outputs named "-E" and
+  "-h", an output named "foo^", and a name only in Ninja''s deps log, each refused naming the node, binding
+  or validation, and that it counts an empty command as one empty command (a passing control), and that
+  it reads plain commands, -Wl,-T, -Wp,-I, -Wl,-L, --sysroot=, // roots, query replies with implicit and
+  order-only markers and archives inside and outside the build root as written. It judges what the codemodel
+  and Ninja''s graph and commands record, not what the toolchain reads at run time; the scan of command
+  text does not read scripts or files, or decode option forms outside that list.'
 status: proposed
 inputs:
 - tests/architecture

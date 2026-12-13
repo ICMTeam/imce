@@ -5,13 +5,17 @@
 
 Each case is a command line or a Ninja query reply that the judge must read
 as written here; the expected parts are stated by hand, not taken from the
-judge. The refusals follow the lead's ruling of 2026-12-13: a build command
-holding a character outside [A-Za-z0-9 &+,-./:=_] and a Ninja graph node
-whose name begins with "|" are refused, not interpreted; the cases include
-those the review raised (command substitution with quotes, a trailing
-backslash, a multi-line quoted command printed by Ninja, a phony input named
-"| extra.o"), the last two produced by the given Ninja itself. Exit status 0
-when every case passes; a skipped case is a failure.
+judge. The refusals follow the lead's ruling of 2026-12-13 (option (a)): a
+build command holding a character outside [A-Za-z0-9 &+,-./:=_], a Ninja
+graph node whose name is not plain, a validation and a dyndep binding are
+refused, not interpreted; the cases include those the reviews raised
+(command substitution with quotes, a trailing backslash, multi-line
+commands, a node named "| extra.o" as an explicit input, a validation and an
+input of an unrelated target, a validation with its own command, an input
+added by a dyndep file, outputs named "-E" and "-h", a caret-suffixed output,
+a name only in the deps log, and an empty command as a passing control),
+the Ninja ones produced by the given Ninja itself. Exit status 0 when every
+case passes; a skipped case is a failure.
 """
 
 import os
@@ -163,13 +167,14 @@ class Refusals(unittest.TestCase):
         self.assertIn("/repo/kernels", found)
         self.assertIn("/repo/solvers", found)
 
-    def test_marker_like_names(self):
-        for name in ("| extra.o", "|| extra.o", "|extra.o"):
+    def test_names_that_are_not_plain(self):
+        for name in ("| extra.o", "|| extra.o", "|extra.o", "b|c.o", "-E",
+                     "-h", "foo^", "a b.o", "a:b", "x\ny", ""):
             with self.assertRaises(judge.Violation) as caught:
-                judge.refuse_marker_names(["first.o", name, "last.o"])
+                judge.plain(name, "a test")
             self.assertIn(repr(name), str(caught.exception))
-        self.assertEqual(judge.refuse_marker_names(["a.o", "b|c.o"]),
-                         ["a.o", "b|c.o"])
+        for name in ("a.o", "/repo/build/x-y_z.o", "lib+x,y=z.a", "a-"):
+            self.assertEqual(judge.plain(name, "a test"), name)
 
 
 class WithNinja(unittest.TestCase):
@@ -210,9 +215,76 @@ class WithNinja(unittest.TestCase):
         commands = judge.edge_commands(self.directory, NINJA, "alias")
         self.assertEqual(sorted(commands),
                          [": -c a.c -o a.o", ": a.o -o x"])
-        self.assertEqual(judge.refuse_marker_names(
-            judge.graph_names(self.directory, NINJA)),
-            judge.graph_names(self.directory, NINJA))
+        self.assertEqual(sorted(set(judge.graph_names(self.directory,
+                                                       NINJA))),
+                         ["a.c", "a.o", "alias", "x"])
+
+    def test_empty_command_is_one_empty_command(self):
+        self.write("rule e\n  command = $unused\n"
+                   "rule ld\n  command = : $in -o $out\n"
+                   "build stamp: e\nbuild x: ld a.o || stamp\n"
+                   "rule cc\n  command = : -c $in -o $out\n"
+                   "build a.o: cc a.c\n")
+        commands = judge.edge_commands(self.directory, NINJA, "x")
+        self.assertEqual(sorted(commands), ["", ": -c a.c -o a.o",
+                                            ": a.o -o x"])
+        self.assertEqual(judge.command_paths([""], "/build"), set())
+
+    def refused_graph(self, text, *expected):
+        self.write(text)
+        with self.assertRaises(judge.Violation) as caught:
+            judge.graph_names(self.directory, NINJA)
+        for part in expected:
+            self.assertIn(part, str(caught.exception))
+
+    CC = "rule cc\n  command = : $in > $out\nbuild first.o: cc\n"
+
+    def test_validation_with_its_own_command_is_refused(self):
+        self.refused_graph(self.CC + "build check-review: cc\n"
+                           "build lib.a: cc first.o |@ check-review\n",
+                           "validation")
+
+    def test_input_added_by_dyndep_is_refused(self):
+        with open(os.path.join(self.directory, "x.dd"), "w",
+                  encoding="utf-8") as handle:
+            handle.write("ninja_dyndep_version = 1\n"
+                         "build lib.a: dyndep | check-review\n")
+        self.refused_graph(self.CC + "rule dd\n  command = :\n"
+                           "build x.dd: dd\n"
+                           "build lib.a: cc first.o || x.dd\n"
+                           "  dyndep = x.dd\n", "binds dyndep")
+
+    def test_dyndep_split_by_a_line_continuation_is_refused(self):
+        self.refused_graph(self.CC + "build lib.a: cc first.o\n"
+                           "  dyn$\n    dep = x.dd\n", "binds dyndep")
+
+    def test_option_like_outputs_are_refused(self):
+        for name in ("-E", "-h"):
+            with self.subTest(name):
+                self.refused_graph(self.CC + f"build {name}: phony first.o\n"
+                                   "build lib.a: cc first.o\n", repr(name))
+
+    def test_caret_suffixed_output_is_refused(self):
+        self.refused_graph(self.CC + "build foo: cc\nbuild x: cc foo\n"
+                           "build foo^: phony first.o\n", repr("foo^"))
+
+    def test_name_only_in_the_deps_log_is_refused(self):
+        with open(os.path.join(self.directory, "dep.txt"), "w",
+                  encoding="utf-8") as handle:
+            handle.write("first.o: a\\ b.h\n")
+        self.write("rule cc\n  command = cp dep.txt $out.d && : > $out\n"
+                   "  depfile = $out.d\n  deps = gcc\n"
+                   "build first.o: cc\n")
+        built = __import__("subprocess").run(
+            [NINJA, "-C", self.directory, "first.o"], capture_output=True,
+            check=False)
+        self.assertEqual(built.returncode, 0, built.stdout + built.stderr)
+        self.assertIn("\n    a b.h\n",
+                      judge.ninja(["deps"], self.directory, NINJA))
+        with self.assertRaises(judge.Violation) as caught:
+            judge.graph_names(self.directory, NINJA)
+        self.assertIn(repr("a b.h"), str(caught.exception))
+        self.assertIn("deps log", str(caught.exception))
 
     MARKER_GRAPHS = {
         "a phony explicit input": "build ${p}: phony\n"
@@ -228,11 +300,10 @@ class WithNinja(unittest.TestCase):
                 self.write("p = |$ extra.o\n"
                            "rule cc\n  command = : $in > $out\n"
                            "build first.o: cc\n" + edges)
-                names = judge.graph_names(self.directory, NINJA)
-                self.assertIn("| extra.o", names)
                 with self.assertRaises(judge.Violation) as caught:
-                    judge.refuse_marker_names(names)
-                self.assertIn(repr("| extra.o"), str(caught.exception))
+                    judge.graph_names(self.directory, NINJA)
+                self.assertIn(repr("| extra.o") if "validation" not in case
+                              else "validation", str(caught.exception))
 
     def test_query_reply_alone_would_cut_the_objects_short(self):
         self.write("p = |$ extra.o\n"

@@ -1268,3 +1268,4 @@
 {"commit": "c8ab629e9d5254a56daafc10f330f75e21d61590", "context": null, "event": "evidence:pass", "note": "EVD-ARCH-TESTS-GCC-6 test by claude", "time": "2026-12-12T18:06:20+00:00"}
 {"commit": "c8ab629e9d5254a56daafc10f330f75e21d61590", "context": null, "event": "evidence:pass", "note": "EVD-ARCH-TESTS-CI-5 test by ci", "time": "2026-12-12T18:07:30+00:00"}
 {"commit": "c8ab629e9d5254a56daafc10f330f75e21d61590", "context": null, "event": "evidence:fail", "note": "EVD-ARCH-TESTS-REVIEW-8 review by codex", "time": "2026-12-12T18:07:36+00:00"}
+{"commit": "52d7c9e2cd6085ee662a3ca31c34249784942564", "context": "CTX-ARCH-TESTS", "event": "lead-decision", "note": "2026-12-13, after reviews 7 and 8: option (a) - the A2 judge refuses rather than interprets anything outside plain commands and plain graph names; the narrowed refusals now also cover option-like, caret-suffixed and deps-log names, validations and dyndep bindings", "time": "2026-12-13T11:20:32+00:00"}
