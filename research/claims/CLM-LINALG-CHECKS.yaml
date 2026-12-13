@@ -1,0 +1,33 @@
+kind: Claim
+id: CLM-LINALG-CHECKS
+context: CTX-F-LINALG
+acceptance: A1
+statement: 'foundation.linalg checks shapes, workspace and failures with a Status,
+  before any work and leaving its vectors unchanged, except where stated. Axpy,
+  Copy, Swap and Dot refuse vectors of other sizes with kShape; Axpy, Copy and Swap
+  refuse vectors that overlap without being the same elements (a view shifted by
+  one) with kInvalidArgument; Axpy, Copy, Swap and Dot refuse a vector in another
+  space with kMemoryAccess; Iamax refuses more than 2^53 elements with kOverflow
+  (not tested). SolveTridiagonal of n rows refuses, with kShape, lower or upper
+  entries other than n - 1 (0 for n = 0), a right-hand side other than n and a workspace
+  shorter than n - 1; with kInvalidArgument, a right-hand side or workspace that
+  shares memory with another argument (the same elements as the diagonal, overlapping
+  the diagonal and upper, overlapping upper, a workspace inside lower, diagonal,
+  upper or the right-hand side), while the coefficients may share memory (one vector
+  as lower and upper); with kMemoryAccess, a right-hand side or workspace in another
+  space; and with kNumerical a pivot that is zero (rows 0, 1 and 2 in the tests)
+  or not finite (infinite or NaN diagonal, an infinite lower entry), after which
+  the right-hand side and workspace are unspecified and the coefficients unchanged.
+  In a build without the device every operation refuses device vectors with kUnavailable.
+  These are shown by imce.foundation.linalg.blas1 and .tridiagonal for every space
+  on host memory labelled with the space (the refusals that precede work) and in
+  the spaces where work runs, in the runs of CLM-LINALG-NUMPY. The public headers
+  compile with exceptions disabled (imce.foundation.linalg.no_exceptions), Doxygen
+  reports no warning for them (imce.foundation.linalg.docs) and the module passes
+  the repository''s clang-format, clang-tidy and SPDX checks in the CPU runs. The
+  tests are what these cases show; they are not a proof that no other mismatch is
+  accepted.'
+status: proposed
+inputs:
+- foundation/linalg
+evidence: []
