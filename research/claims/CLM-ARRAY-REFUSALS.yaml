@@ -34,8 +34,12 @@ statement: 'foundation.array refuses out-of-range extents and mismatched layouts
   Only the views passed to an operation are checked for their space; the element
   function must read array data only through its arguments (element_wise.h), and
   a callable that is not callable as f(elements...), such as a pointer to a data member,
-  is rejected at compile time by Transform and TransformReduce, as is an element type
-  that cannot be assigned by Fill, Transform and Assign (static assertions of element_wise_test.cc).
+  is rejected at compile time by Transform and TransformReduce, as are a function
+  pointer (it would carry a host address into device work) and a move-only function
+  object passed as an rvalue; Fill, Transform and Assign reject an element type that
+  cannot be assigned and Fill one that cannot be copy-constructed, while Assign accepts
+  and copies a type that can be copied and assigned but not moved (static assertions
+  and Assign.CopiesAnUnmovableType of element_wise_test.cc).
   The refusals that precede device work are checked for both spaces on host memory
   labelled with the space, in every recorded CPU run and on the RTX 3060 (CLM-ARRAY-SPACES),
   and those on device arrays where the device exists. The tests are what these cases

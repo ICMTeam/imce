@@ -243,6 +243,17 @@ TEST_P(InSpace, SubscriptsFollowTheLayout) {
                                 })
                   .ok());
   EXPECT_EQ(Storage(array), (std::vector<double>{0, 0, 2, 4, 0, 0}));
+  // AtLinear numbers the coordinates with the first index fastest, whatever
+  // the layout: element 1 is (1, 0), element 4 is (0, 2).
+  const Array<double, 1> probe = *imce::CreateArray<double>(space, Shape(2));
+  const ArrayView<double, 1> read = probe.view();
+  ASSERT_TRUE(imce::ParallelFor(space, 1, {right.elements(), read.elements()},
+                                [=] IMCE_HOST_DEVICE(index_t) {
+                                  read(0) = right.AtLinear(1);
+                                  read(1) = right.AtLinear(4);
+                                })
+                  .ok());
+  EXPECT_EQ(Storage(probe), (std::vector<double>{4, 2}));
 }
 
 // CreateArray refuses a byte count beyond the index range in every space:

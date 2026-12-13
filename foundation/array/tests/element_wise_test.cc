@@ -12,6 +12,7 @@
 #include <gtest/gtest.h>
 
 #include <array>
+#include <utility>
 #include <vector>
 
 #include "array_test_support.h"
@@ -74,9 +75,10 @@ struct Cell {
 
 // Whether Transform accepts `F` for a double output and a Cell operand.
 template <class F>
-concept TransformAccepts =
-    requires(const ArrayView<double, 1>& out, F f,
-             const ArrayView<Cell, 1>& in) { imce::Transform(out, f, in); };
+concept TransformAccepts = requires(const ArrayView<double, 1>& out, F&& f,
+                                    const ArrayView<Cell, 1>& in) {
+  imce::Transform(out, std::move(f), in);
+};
 
 // Reads the member of a Cell.
 struct CellValue {
@@ -98,6 +100,27 @@ static_assert(TransformAccepts<CellValue>);
 static_assert(!TransformAccepts<double Cell::*>);
 static_assert(TransformReduceAccepts<CellValue>);
 static_assert(!TransformReduceAccepts<double Cell::*>);
+
+// A function pointer is refused: it would carry a host address into device
+// work.
+using CellFunction = double (*)(const Cell&);
+static_assert(!TransformAccepts<CellFunction>);
+static_assert(!TransformReduceAccepts<CellFunction>);
+
+// A move-only function object is refused: the work holds copies of it.
+struct MoveOnlyCellValue {
+  MoveOnlyCellValue() = default;
+  MoveOnlyCellValue(const MoveOnlyCellValue&) = delete;
+  MoveOnlyCellValue(MoveOnlyCellValue&&) = default;
+  MoveOnlyCellValue& operator=(const MoveOnlyCellValue&) = delete;
+  MoveOnlyCellValue& operator=(MoveOnlyCellValue&&) = default;
+  ~MoveOnlyCellValue() = default;
+  IMCE_HOST_DEVICE double operator()(const Cell& cell) const {
+    return cell.value;
+  }
+};
+static_assert(!TransformAccepts<MoveOnlyCellValue>);
+static_assert(!TransformReduceAccepts<MoveOnlyCellValue>);
 
 // A BufferElement that cannot be assigned: Fill, Transform and Assign,
 // which assign elements, refuse it at compile time.
@@ -134,6 +157,36 @@ static_assert(!FillAccepts<Unassignable>);
 static_assert(!TransformMakes<Unassignable>);
 static_assert(!AssignAccepts<Unassignable>);
 static_assert(AssignAccepts<double>);
+
+// A BufferElement that can be copied but not copy-constructed: Fill, whose
+// work holds a copy of the value, refuses it.
+struct Uncopyable {
+  Uncopyable() = default;
+  Uncopyable(const Uncopyable&) = delete;
+  Uncopyable(Uncopyable&&) = default;
+  Uncopyable& operator=(const Uncopyable&) = default;
+  Uncopyable& operator=(Uncopyable&&) = default;
+  ~Uncopyable() = default;
+  double value;
+};
+static_assert(imce::BufferElement<Uncopyable>);
+static_assert(!FillAccepts<Uncopyable>);
+
+// A BufferElement that can be copied and assigned but not moved: Assign
+// copies and assigns, so it accepts it (AssignCopiesAnUnmovableType).
+// No move assignment is declared, on purpose: a prvalue is then assigned
+// by copy, which is the case under test.
+// NOLINTNEXTLINE(cppcoreguidelines-special-member-functions)
+struct Unmovable {
+  Unmovable() = default;
+  Unmovable(const Unmovable&) = default;
+  Unmovable(Unmovable&&) = delete;
+  Unmovable& operator=(const Unmovable&) = default;
+  ~Unmovable() = default;
+  double value;
+};
+static_assert(imce::BufferElement<Unmovable>);
+static_assert(AssignAccepts<Unmovable>);
 
 class InSpace : public testing::TestWithParam<MemorySpace> {};
 
@@ -223,6 +276,21 @@ TEST_P(InSpace, AssignConvertsTheElementType) {
   const Array<double, 1> out = *imce::CreateArray<double>(space, Shape(3));
   ASSERT_TRUE(imce::Assign(out.view(), counts.view()).ok());
   EXPECT_EQ(Storage(out), (std::vector<double>{7, 7, 7}));
+}
+
+TEST(Assign, CopiesAnUnmovableType) {
+  std::array<Unmovable, 2> source = {};
+  source[0].value = 1.5;
+  source[1].value = -2.0;
+  std::array<Unmovable, 2> target = {};
+  const imce::Layout<1> two = *imce::MakeLayout(Shape(2));
+  const ArrayView<Unmovable, 1> in = *imce::MakeArrayView(
+      View<Unmovable>(source.data(), 2, MemorySpace::kHost), two);
+  const ArrayView<Unmovable, 1> out = *imce::MakeArrayView(
+      View<Unmovable>(target.data(), 2, MemorySpace::kHost), two);
+  ASSERT_TRUE(imce::Assign(out, in).ok());
+  EXPECT_EQ(target[0].value, 1.5);
+  EXPECT_EQ(target[1].value, -2.0);
 }
 
 TEST_P(InSpace, AStridedViewReachesEveryOtherElement) {

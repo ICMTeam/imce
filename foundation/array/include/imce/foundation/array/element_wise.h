@@ -189,14 +189,15 @@ inline namespace host_compiled {
  * it has.
  * @tparam T Element type.
  * @tparam Rank Number of dimensions.
- * `T` must be copy-assignable (a BufferElement need not be).
+ * `T` must be copy-constructible (the work holds a copy of `value`) and
+ * copy-assignable; a BufferElement need not be either.
  * @param[in] out The view to fill.
  * @param[in] value The value.
  * @return As ParallelFor (Launched).
  * @ingroup imce_foundation
  */
 template <BufferElement T, rank_t Rank>
-  requires std::is_copy_assignable_v<T>
+  requires std::is_copy_constructible_v<T> && std::is_copy_assignable_v<T>
 Launched Fill(const ArrayView<T, Rank>& out, T value) noexcept {
   const ArrayView<T, Rank> target = out;
   return ParallelFor(
@@ -216,7 +217,7 @@ Launched Fill(const ArrayView<T, Rank>& out, T value) noexcept {
  * `f(elements...)`, each element a `const` reference, and must read array
  * data only through these arguments: it captures values only, never a View
  * or ArrayView, because only the views passed here are checked to be in the
- * space of `out` (a captured view of another space is not detected). It
+ * space of `out` (a captured view of another space is not detected). Its
  * result for a coordinate must depend only on these elements, not on
  * earlier calls or on which copy of `f` is called (device threads call
  * their own copies, in any order). It must also satisfy what ParallelFor
@@ -225,8 +226,11 @@ Launched Fill(const ArrayView<T, Rank>& out, T value) noexcept {
  * no exception); the coordinates are
  * visited in an unspecified order. A device call may return before the
  * work completes, as ParallelFor.
- * @tparam F The callable.
- * @tparam T Element type of `out`, assignable from a `T`.
+ * @tparam F The callable: a copy-constructible class type, a lambda or a
+ *   function object (a function pointer would carry a host address into
+ *   device work, so it is refused).
+ * @tparam T Element type of `out`, assignable from `static_cast<T>` of
+ *   what `f` returns.
  * @tparam Rank Number of dimensions.
  * @tparam In Element types of the operands.
  * @param[in] out The result.
@@ -239,9 +243,9 @@ Launched Fill(const ArrayView<T, Rank>& out, T value) noexcept {
  * @ingroup imce_foundation
  */
 template <class F, BufferElement T, rank_t Rank, BufferElement... In>
-  requires std::is_assignable_v<T&, T> &&
-           requires(F& f, const In&... elements) {
-             { f(elements...) } -> std::convertible_to<T>;
+  requires std::is_class_v<F> && std::copy_constructible<F> &&
+           requires(F& f, T& target, const In&... elements) {
+             target = static_cast<T>(f(elements...));
            }
 Launched Transform(const ArrayView<T, Rank>& out, F f,
                    const ArrayView<In, Rank>&... in) noexcept {
@@ -279,8 +283,9 @@ Launched Transform(const ArrayView<T, Rank>& out, F f,
  * @ingroup imce_foundation
  */
 template <BufferElement T, BufferElement U, rank_t Rank>
-  requires std::is_assignable_v<T&, T> &&
-           requires(const U& element) { static_cast<T>(element); }
+  requires requires(T& target, const U& element) {
+    target = static_cast<T>(element);
+  }
 Launched Assign(const ArrayView<T, Rank>& out,
                 const ArrayView<U, Rank>& in) noexcept {
   return Transform(out, internal_array::ConvertTo<T>{}, in);
@@ -296,7 +301,8 @@ Launched Assign(const ArrayView<T, Rank>& out,
  * The requirements on `f` are those of Transform(): it reads array data
  * only through its arguments, its result for a coordinate depends only on
  * them, and it does not throw.
- * @tparam F The callable, returning a value convertible to `double`.
+ * @tparam F The callable, a copy-constructible class type as for
+ *   Transform(), returning a value convertible to `double`.
  * @tparam T Element type of `first`.
  * @tparam Rank Number of dimensions.
  * @tparam In Element types of the other operands.
@@ -309,9 +315,10 @@ Launched Assign(const ArrayView<T, Rank>& out,
  * @ingroup imce_foundation
  */
 template <class F, BufferElement T, rank_t Rank, BufferElement... In>
-  requires requires(F& f, const T& element, const In&... elements) {
-    { f(element, elements...) } -> std::convertible_to<double>;
-  }
+  requires std::is_class_v<F> && std::copy_constructible<F> &&
+           requires(F& f, const T& element, const In&... elements) {
+             { f(element, elements...) } -> std::convertible_to<double>;
+           }
 [[nodiscard]] Result<double> TransformReduce(
     F f, const ArrayView<T, Rank>& first,
     const ArrayView<In, Rank>&... rest) noexcept {
@@ -338,7 +345,9 @@ template <class F, BufferElement T, rank_t Rank, BufferElement... In>
  * @ingroup imce_foundation
  */
 template <BufferElement T, rank_t Rank>
-  requires requires(const T& element) { static_cast<double>(element); }
+  requires requires(double& target, const T& element) {
+    target = static_cast<double>(element);
+  }
 [[nodiscard]] Result<double> Sum(const ArrayView<T, Rank>& view) noexcept {
   return TransformReduce(internal_array::ConvertTo<double>{}, view);
 }
