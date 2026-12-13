@@ -141,9 +141,10 @@ class Layout {
   /**
    * @brief Whether both layouts map every coordinate to the same offset.
    * @param[in] other A layout of the same rank.
-   * @return `true` when the extents are equal and so is every stride of a
-   *   dimension whose extent exceeds 1 (the stride of another dimension
-   *   is never used).
+   * @return `true` when the extents are equal and either there are no
+   *   elements (no stride is used) or every stride of a dimension whose
+   *   extent exceeds 1 is equal (the stride of another dimension is never
+   *   used).
    * @ingroup imce_foundation
    */
   [[nodiscard]] IMCE_HOST_DEVICE bool SameMapping(

@@ -194,6 +194,13 @@ TEST_P(InSpace, ViewsRefuseWhatTheirLayoutCannotReach) {
   // Memory shorter than the span.
   EXPECT_EQ(imce::MakeArrayView(elements.Sub(0, 5), layout).status().code(),
             ErrorCode::kShape);
+  // The bound is the span, not the number of elements: extent 3 with
+  // stride 2 reaches the offsets 0, 2 and 4, so it needs five elements.
+  const Layout<1> spaced =
+      *imce::MakeLayout(Shape(3), imce::LayoutStride<1>{{2}});
+  EXPECT_EQ(imce::MakeArrayView(elements.Sub(0, 4), spaced).status().code(),
+            ErrorCode::kShape);
+  EXPECT_TRUE(imce::MakeArrayView(elements.Sub(0, 5), spaced).ok());
   // Parts beyond the extents, or at a negative offset.
   const std::array<index_t, 2> origin = {0, 0};
   const std::array<index_t, 2> inside = {1, 2};

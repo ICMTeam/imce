@@ -11,11 +11,12 @@ statement: 'foundation.array provides Extents, Layout (left, right and given non
   which copies their Buffers. The tests imce.foundation.array.array and .element_wise
   are parameterised by every memory space, the enumerators 0 to imce::kMemorySpaceCount
   - 1 (host and device; CLM-ARRAY-INTERFACE ties that count to runtime.json), and
-  each case runs the same code in each space, places its inputs in the space through
-  Copy from host arrays (or sets them there with Fill) and reads array results back
-  through Copy to host arrays after Fence (the sums return their value directly),
-  comparing them exactly with values stated by hand from the layouts (small integers,
-  exact in binary). For each space the cases show: a new array is zero in its layout
+  each case that checks values runs the same code in each space, places its inputs
+  in the space through Copy from host arrays, through Fill, or by writes through
+  coordinate subscripts in ParallelFor work of the space, and reads array results
+  back through Copy to host arrays after Fence (the sums return their value directly),
+  comparing them exactly with values stated by hand from the layouts (integers and
+  2.5, all exact in binary). For each space the cases show: a new array is zero in its layout
   (left strides {1, 2}, right {3, 1} for extents {2, 3}), its buffer in the space
   with six elements, and an array without elements is in the space with an empty
   buffer (no memory); a copy to the space and back keeps the elements in both layouts;

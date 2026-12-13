@@ -15,7 +15,8 @@ statement: 'foundation.array refuses out-of-range extents and mismatched layouts
   elements is accepted with span 0 for any non-negative strides, and the largest span that
   fits is accepted. Layout::Offset refuses a coordinate outside its extent
   with kIndex. MakeArrayView refuses memory shorter than the span of the layout with
-  kShape; Subview refuses a part at a negative offset or reaching beyond an extent
+  kShape (also for a strided layout whose span exceeds its number of elements: extent
+  3 with stride 2 needs five elements and is refused four); Subview refuses a part at a negative offset or reaching beyond an extent
   with kIndex (an empty part at the end is allowed); ArrayView::At refuses a view
   of device memory with kMemoryAccess and a coordinate outside its extent with kIndex;
   Array::HostView refuses a device array with kMemoryAccess. CreateArray refuses a
