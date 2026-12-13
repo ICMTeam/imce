@@ -341,13 +341,16 @@ inline Launched Swap(const VectorView& x, const VectorView& y) noexcept {
 
 /**
  * @brief The Euclidean norm @f$\|x\|_2@f$, evaluated in the space of `x`
- *   by one sequential pass that keeps a scaled sum of squares, so that no
- *   square overflows or underflows.
+ *   by one sequential pass that keeps a scaled sum of squares, so that the
+ *   elements themselves are never squared.
  *
- * The result is the largest magnitude times the square root of the scaled
- * sum, so it overflows to infinity when the norm exceeds the largest
- * double, and may also when it lies within a few units in the last place
- * below it (the rounding of the sum and the root).
+ * Each element is divided by the largest magnitude so far before it is
+ * squared, so no square of an element overflows; a ratio that is very
+ * small can still underflow when squared (its contribution is then lost,
+ * as it is below the rounding of the sum). The result is the largest
+ * magnitude times the square root of the scaled sum: near the largest
+ * double, the rounding accumulated in the sum and the root can decide
+ * between a finite result and infinity in either direction.
  *
  * Completes before it returns. The pass runs in ascending order in every
  * space, as one work item. A NaN element gives NaN; otherwise an infinite

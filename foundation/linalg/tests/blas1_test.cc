@@ -120,18 +120,23 @@ TEST_P(InSpace, DeviceWorkIsRefusedWithoutTheDevice) {
   if (Runs(space)) {
     return;
   }
-  std::vector<double> memory(8, 1.0);
+  std::vector<double> memory = Distinct(8);
+  const std::vector<double> before = memory;
   const VectorView x = Labelled(memory, space, 0, 4);
   const VectorView y = Labelled(memory, space, 4, 4);
   EXPECT_EQ(imce::Axpy(2.0, x, y).code(), ErrorCode::kUnavailable);
+  EXPECT_EQ(memory, before);
   EXPECT_EQ(imce::Scal(2.0, x).code(), ErrorCode::kUnavailable);
+  EXPECT_EQ(memory, before);
   EXPECT_EQ(imce::Copy(x, y).code(), ErrorCode::kUnavailable);
+  EXPECT_EQ(memory, before);
   EXPECT_EQ(imce::Swap(x, y).code(), ErrorCode::kUnavailable);
+  EXPECT_EQ(memory, before);
   EXPECT_EQ(imce::Dot(x, y).status().code(), ErrorCode::kUnavailable);
   EXPECT_EQ(imce::Asum(x).status().code(), ErrorCode::kUnavailable);
   EXPECT_EQ(imce::Nrm2(x).status().code(), ErrorCode::kUnavailable);
   EXPECT_EQ(imce::Iamax(x).status().code(), ErrorCode::kUnavailable);
-  EXPECT_EQ(memory, std::vector<double>(8, 1.0));
+  EXPECT_EQ(memory, before);
 }
 
 TEST_P(InSpace, ResultsMatchNumPy) {
@@ -254,12 +259,18 @@ TEST_P(InSpace, AVectorInAnotherSpaceIsRefused) {
   const std::vector<double> second_before = second;
   const VectorView x = Labelled(first, space, 0, 3);
   const VectorView y = Labelled(second, other, 0, 3);
+  const auto unchanged = [&] {
+    EXPECT_EQ(first, first_before);
+    EXPECT_EQ(second, second_before);
+  };
   EXPECT_EQ(imce::Axpy(2.0, y, x).code(), ErrorCode::kMemoryAccess);
+  unchanged();
   EXPECT_EQ(imce::Copy(y, x).code(), ErrorCode::kMemoryAccess);
+  unchanged();
   EXPECT_EQ(imce::Swap(x, y).code(), ErrorCode::kMemoryAccess);
+  unchanged();
   EXPECT_EQ(imce::Dot(x, y).status().code(), ErrorCode::kMemoryAccess);
-  EXPECT_EQ(first, first_before);
-  EXPECT_EQ(second, second_before);
+  unchanged();
 }
 
 INSTANTIATE_TEST_SUITE_P(Spaces, InSpace, testing::ValuesIn(AllSpaces()),
@@ -276,6 +287,13 @@ TEST(RelativeError, ANonFiniteResultFails) {
   EXPECT_GT(RelativeError(std::vector<double>{kInfinity, 2.0}, {1.0, 2.0}),
             kTolerance);
   EXPECT_GT(RelativeError(kNaN, 1.0), kTolerance);
+  // A NaN or infinity on the reference side (the host result in A2).
+  EXPECT_GT(RelativeError(std::vector<double>{1.0, 2.0}, {kNaN, 2.0}),
+            kTolerance);
+  EXPECT_GT(RelativeError(std::vector<double>{1.0, 2.0}, {1.0, kInfinity}),
+            kTolerance);
+  EXPECT_GT(RelativeError(1.0, kNaN), kTolerance);
+  EXPECT_GT(RelativeError(kNaN, kNaN), kTolerance);
   EXPECT_GT(RelativeError(std::vector<double>{1.0}, {1.0, 2.0}), kTolerance);
   EXPECT_EQ(RelativeError(std::vector<double>{1.0, 2.0}, {1.0, 2.0}), 0.0);
 }

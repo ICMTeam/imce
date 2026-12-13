@@ -11,15 +11,18 @@
  * sweep forms the pivots @f$\beta_0 = b_0@f$,
  * @f$\beta_i = b_i - \ell_{i-1} w_{i-1}@f$ with @f$w_i = u_i / \beta_i@f$,
  * and @f$y_0 = d_0 / \beta_0@f$,
- * @f$y_i = d_i / \beta_i - (\ell_{i-1} / \beta_i) y_{i-1}@f$ (each term
- * divided before the sum, so that @f$d_i - \ell_{i-1} y_{i-1}@f$ is never
- * formed and cannot overflow on its own); the back substitution gives
- * @f$x_{n-1} = y_{n-1}@f$ and @f$x_i = y_i - w_i x_{i+1}@f$. Without
- * pivoting it is stable for matrices that are, for example, diagonally
- * dominant by rows or symmetric positive definite; it stops at the first
- * pivot that is zero or not finite, and a solution with an element that is
- * not finite (an overflow, or a right-hand side that is not finite) is
- * reported, not returned as a success.
+ * @f$y_i = (d_i - \ell_{i-1} y_{i-1}) / \beta_i@f$, or, when that
+ * numerator is not finite (it overflowed), the same value as
+ * @f$d_i / \beta_i - (\ell_{i-1} / \beta_i) y_{i-1}@f$, whose terms are
+ * divided first; the back substitution gives @f$x_{n-1} = y_{n-1}@f$ and
+ * @f$x_i = y_i - w_i x_{i+1}@f$. Without pivoting it is stable for
+ * matrices that are, for example, diagonally dominant by rows or symmetric
+ * positive definite; it stops at the first pivot that is zero or not
+ * finite, and a solution with an element that is not finite (an overflow,
+ * or a right-hand side that is not finite) is reported, not returned as a
+ * success. No further scaling is done: where an intermediate value
+ * underflows or overflows at the edges of the range of `double`, a finite
+ * solution may lose accuracy.
  * @ingroup imce_foundation
  */
 #ifndef IMCE_FOUNDATION_LINALG_TRIDIAGONAL_H_
@@ -130,8 +133,13 @@ inline namespace host_compiled {
           if (beta == 0.0 || !internal_linalg::IsFinite(beta)) {
             return static_cast<double>(i + 1);
           }
-          x.AtLinear(i) = (x.AtLinear(i) / beta) -
-                          ((l.AtLinear(i - 1) / beta) * x.AtLinear(i - 1));
+          const double numerator =
+              x.AtLinear(i) - (l.AtLinear(i - 1) * x.AtLinear(i - 1));
+          x.AtLinear(i) =
+              internal_linalg::IsFinite(numerator)
+                  ? numerator / beta
+                  : (x.AtLinear(i) / beta) -
+                        ((l.AtLinear(i - 1) / beta) * x.AtLinear(i - 1));
         }
         bool finite = internal_linalg::IsFinite(x.AtLinear(n - 1));
         for (index_t i = n - 2; i >= 0; --i) {

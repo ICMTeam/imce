@@ -12,6 +12,7 @@
 #include <gtest/gtest.h>
 
 #include <bit>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <limits>
@@ -102,13 +103,15 @@ TEST_P(InSpace, DeviceWorkIsRefusedWithoutTheDevice) {
   if (Runs(space)) {
     return;
   }
-  std::vector<double> memory = {1.0, 4.0, 4.0, 1.0, 5.0, 6.0, 0.0};
+  // lower {1}, diagonal {4, 5}, upper {2}, rhs {7, 8}, workspace {9}.
+  std::vector<double> memory = {1.0, 4.0, 5.0, 2.0, 7.0, 8.0, 9.0};
+  const std::vector<double> before = memory;
   const Status status = imce::SolveTridiagonal(
       Labelled(memory, space, 0, 1), Labelled(memory, space, 1, 2),
       Labelled(memory, space, 3, 1), Labelled(memory, space, 4, 2),
       Labelled(memory, space, 6, 1));
   EXPECT_EQ(status.code(), ErrorCode::kUnavailable);
-  EXPECT_EQ(memory, (std::vector<double>{1.0, 4.0, 4.0, 1.0, 5.0, 6.0, 0.0}));
+  EXPECT_EQ(memory, before);
 }
 
 TEST_P(InSpace, SolutionsMatchNumPy) {
@@ -180,6 +183,21 @@ TEST_P(InSpace, IntermediateValuesDoNotOverflow) {
       Solve(space, {-1.0}, {1.0, 2.0}, {0.0}, {kLarge, kLarge});
   ASSERT_TRUE(solved.status.ok()) << solved.status.message();
   EXPECT_EQ(solved.x, (std::vector<double>{kLarge, kLarge}));
+}
+
+TEST_P(InSpace, ASmallMultiplierIsNotLost) {
+  const MemorySpace space = GetParam();
+  if (!Runs(space)) {
+    return;  // DeviceWorkIsRefusedWithoutTheDevice
+  }
+  // [[2^600, 0], [2^-500, 2^600]] x = [2^800, 0]: x = [2^200, -2^-900]
+  // exactly, although 2^-500 / 2^600 = 2^-1100 underflows to 0.
+  const Solved solved = Solve(space, {std::ldexp(1.0, -500)},
+                              {std::ldexp(1.0, 600), std::ldexp(1.0, 600)},
+                              {0.0}, {std::ldexp(1.0, 800), 0.0});
+  ASSERT_TRUE(solved.status.ok()) << solved.status.message();
+  EXPECT_EQ(solved.x, (std::vector<double>{std::ldexp(1.0, 200),
+                                           -std::ldexp(1.0, -900)}));
 }
 
 TEST_P(InSpace, ASolutionThatIsNotFiniteIsANumericalError) {
@@ -290,8 +308,13 @@ TEST_P(InSpace, AVectorInAnotherSpaceIsRefused) {
   const MemorySpace space = GetParam();
   const MemorySpace other =
       space == MemorySpace::kHost ? MemorySpace::kDevice : MemorySpace::kHost;
-  std::vector<double> memory(12, 1.0);
-  std::vector<double> elsewhere(3, 1.0);
+  std::vector<double> memory(12);
+  for (std::size_t i = 0; i < memory.size(); ++i) {
+    memory[i] = 4.0 + static_cast<double>(i);
+  }
+  std::vector<double> elsewhere = {20.0, 21.0, 22.0};
+  const std::vector<double> before = memory;
+  const std::vector<double> elsewhere_before = elsewhere;
   const auto view = [&](index_t offset, index_t n) {
     return Labelled(memory, space, offset, n);
   };
@@ -300,12 +323,14 @@ TEST_P(InSpace, AVectorInAnotherSpaceIsRefused) {
                              Labelled(elsewhere, other, 0, 3), view(10, 2))
           .code(),
       ErrorCode::kMemoryAccess);
+  EXPECT_EQ(memory, before);
+  EXPECT_EQ(elsewhere, elsewhere_before);
   EXPECT_EQ(imce::SolveTridiagonal(view(0, 2), view(2, 3), view(5, 2),
                                    view(7, 3), Labelled(elsewhere, other, 0, 2))
                 .code(),
             ErrorCode::kMemoryAccess);
-  EXPECT_EQ(memory, std::vector<double>(12, 1.0));
-  EXPECT_EQ(elsewhere, std::vector<double>(3, 1.0));
+  EXPECT_EQ(memory, before);
+  EXPECT_EQ(elsewhere, elsewhere_before);
 }
 
 INSTANTIATE_TEST_SUITE_P(Spaces, InSpace, testing::ValuesIn(AllSpaces()),

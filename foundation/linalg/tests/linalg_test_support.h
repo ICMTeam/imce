@@ -122,21 +122,21 @@ inline std::vector<double> Read(const Placed& placed) {
   return values;
 }
 
-// |got - reference| / |reference| (0 when equal; infinity when `got` is not
-// finite and `reference` is).
+// |got - reference| / |reference| (0 when equal; infinity when either is
+// not finite and they differ, or either is NaN: the fixtures are finite).
 inline double RelativeError(double got, double reference) {
   if (got == reference) {
     return 0.0;
   }
-  if (!std::isfinite(got) && std::isfinite(reference)) {
+  if (!std::isfinite(got) || !std::isfinite(reference)) {
     return std::numeric_limits<double>::infinity();
   }
   return std::abs(got - reference) / std::abs(reference);
 }
 
 // max_i |got_i - reference_i| / max_i |reference_i| (0 when equal; infinity
-// when an element of `got` is not finite and the reference element is, or
-// the sizes differ).
+// when the sizes differ or a pair of elements differs with either not
+// finite, NaN included: the fixtures are finite).
 inline double RelativeError(const std::vector<double>& got,
                             const std::vector<double>& reference) {
   constexpr double kInfinity = std::numeric_limits<double>::infinity();
@@ -146,7 +146,8 @@ inline double RelativeError(const std::vector<double>& got,
   double difference = 0.0;
   double scale = 0.0;
   for (std::size_t i = 0; i < got.size(); ++i) {
-    if (!std::isfinite(got[i]) && std::isfinite(reference[i])) {
+    if (got[i] != reference[i] &&
+        (!std::isfinite(got[i]) || !std::isfinite(reference[i]))) {
       return kInfinity;
     }
     difference = std::max(difference, std::abs(got[i] - reference[i]));

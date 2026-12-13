@@ -19,14 +19,16 @@ statement: 'foundation.linalg computes BLAS level 1 (Axpy, Scal, Copy, Swap, Dot
   dominant of 1, 2, 3, 10 and 100 rows and one 2 x 2 that is not), on contiguous vectors and
   on vectors of stride 3 (the elements between unchanged), the systems also with a workspace
   two elements longer than needed: scalars by |got - ref| / |ref|, vectors by the largest
-  difference over the largest reference magnitude, each at most 1e-14, an element that is
-  not finite against a finite reference counting as a failure (RelativeError.ANonFiniteResultFails);
-  Iamax, Copy and Swap exactly, and the operands only read stay unchanged. By hand the tests
-  show: Nrm2 gives NaN when an element is NaN (also with an infinity before or after it),
-  infinity for an infinite element otherwise, 0 for zeros, 5 for (0, 3, 0, -4), and exactly
-  5 x 2^1020 for (3, -4) x 2^1020 and 5 x 2^-1060 for (3, 4) x 2^-1060, whose squares overflow
-  or underflow (the norm may round to infinity within a few units in the last place below
-  the largest double, as blas1.h states); Iamax takes the first of equal magnitudes, skips
+  difference over the largest reference magnitude, each at most 1e-14, a pair of elements
+  that differ with either not finite (NaN included, on either side) counting as a failure
+  (RelativeError.ANonFiniteResultFails); Iamax, Copy and Swap exactly, and the operands only
+  read stay unchanged. By hand the tests show: Nrm2 gives NaN when an element is NaN (also
+  with an infinity before or after it), infinity for an infinite element otherwise, 0 for
+  zeros, 5 for (0, 3, 0, -4), and exactly 5 x 2^1020 for (3, -4) x 2^1020 and 5 x 2^-1060
+  for (3, 4) x 2^-1060, whose squares overflow or underflow (the elements are never squared,
+  but a very small ratio to the largest magnitude may underflow when squared, and near the
+  largest double the accumulated rounding can decide between a finite result and infinity
+  in either direction, as blas1.h states); Iamax takes the first of equal magnitudes, skips
   a NaN after the first element and keeps a NaN first element, and gives -1 for an empty vector;
   the same vector twice is accepted by Swap (unchanged), Axpy and Dot; an empty system is
   solved. They pass in cpu-debug and cpu-release with g++-15 and with clang++-21 and, for
