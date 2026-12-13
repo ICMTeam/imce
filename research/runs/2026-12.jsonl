@@ -1242,3 +1242,8 @@
 {"commit": "cf17cf27f4f7e62f1f4a127b4693bdb15394025f", "context": null, "event": "evidence:pass", "note": "EVD-RUNTIME-DEVICE-2 device by claude", "time": "2026-12-13T10:30:49+00:00"}
 {"commit": "8f61167994ee5d0695d97113790429df55f80ba2", "context": null, "event": "evidence:fail", "note": "EVD-RUNTIME-REVIEW-14 review by codex", "time": "2026-12-13T10:33:48+00:00"}
 {"commit": "74eaecf52a7caa716f047c47d6a664f8e28302df", "context": null, "event": "evidence:pass", "note": "EVD-RUNTIME-DEVICE-3 device by claude", "time": "2026-12-13T10:36:44+00:00"}
+{"commit": "9509817688487b17ef87e4d479d595b0b5a6faf9", "context": null, "event": "evidence:pass", "note": "EVD-RUNTIME-REVIEW-15 review by codex", "time": "2026-12-13T10:38:30+00:00"}
+{"commit": "9509817688487b17ef87e4d479d595b0b5a6faf9", "context": "CTX-F-RUNTIME", "event": "claim:seal", "note": "CLM-RUNTIME-PARALLEL", "time": "2026-12-13T10:38:32+00:00"}
+{"commit": "9509817688487b17ef87e4d479d595b0b5a6faf9", "context": "CTX-F-RUNTIME", "event": "claim:seal", "note": "CLM-RUNTIME-COPIES", "time": "2026-12-13T10:38:35+00:00"}
+{"commit": "9509817688487b17ef87e4d479d595b0b5a6faf9", "context": "CTX-F-RUNTIME", "event": "claim:seal", "note": "CLM-RUNTIME-INTERFACE", "time": "2026-12-13T10:38:37+00:00"}
+{"commit": "9509817688487b17ef87e4d479d595b0b5a6faf9", "context": "CTX-F-RUNTIME", "event": "glue", "manifest_hash": "395fa5c82a49cfafa63dd0d1abb94c945d65335061fb90eb87b04b00395164e0", "time": "2026-12-13T10:38:48+00:00"}
