@@ -27,15 +27,10 @@ statement: 'Every public declaration in foundation/core/include, including class
   headers also compile with exceptions disabled under the layer''s C++20 and warning
   policy (imce.foundation.core.no_exceptions) and pass the repository''s clang-format,
   clang-tidy and SPDX checks in the same runs.'
-status: verified
+status: proposed
 inputs:
 - foundation/core
-evidence:
-- EVD-FCORE-DEBUG-GCC-7
-- EVD-FCORE-DEBUG-CLANG-7
-- EVD-FCORE-RELEASE-GCC-7
-- EVD-FCORE-RELEASE-CLANG-7
-- EVD-FCORE-REVIEW-8
+evidence: []
 input_hashes:
   claim: 3460b0dfa500e2c3022e479b49646d497b548a389fb775f4e6b0f8e75334ea4d
   foundation: a1af09c098f01d974eae1b2323eae45b61e1632c53537f8d17a6142f4f321b53

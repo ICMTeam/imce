@@ -49,15 +49,10 @@ statement: 'foundation.core provides ErrorCode, Status, Result<T> with its const
   the aliases and the checked operations at and beyond the limits of signed and
   unsigned types. The tests are what these cases show; they are not a proof of the
   absence of other defects.'
-status: verified
+status: proposed
 inputs:
 - foundation/core
-evidence:
-- EVD-FCORE-DEBUG-GCC-7
-- EVD-FCORE-DEBUG-CLANG-7
-- EVD-FCORE-RELEASE-GCC-7
-- EVD-FCORE-RELEASE-CLANG-7
-- EVD-FCORE-REVIEW-8
+evidence: []
 input_hashes:
   claim: d3e5d7984d0d6e278ac860ce9b3519dbf019ba18b096b7150594ef7b3349533d
   foundation: a1af09c098f01d974eae1b2323eae45b61e1632c53537f8d17a6142f4f321b53

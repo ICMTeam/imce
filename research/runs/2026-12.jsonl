@@ -1223,3 +1223,4 @@
 {"commit": "bb496a9c0474e4f80f4313c4017b1ec615499c0b", "context": "CTX-DEPS", "event": "claim:seal", "note": "CLM-DEPS-ADR", "time": "2026-12-13T09:08:29+00:00"}
 {"commit": "bb496a9c0474e4f80f4313c4017b1ec615499c0b", "context": "CTX-DEPS", "event": "claim:seal", "note": "CLM-DEPS-FETCH", "time": "2026-12-13T09:08:31+00:00"}
 {"commit": "bb496a9c0474e4f80f4313c4017b1ec615499c0b", "context": "CTX-DEPS", "event": "glue", "manifest_hash": "503277069c733a3b821c73ebbef5d64436cf4db8ee9559f3a4a1785207fff074", "time": "2026-12-13T09:08:38+00:00"}
+{"commit": "b6444ab7c54d772bcdcfd29dbba04d560c73a203", "context": "CTX-F-CORE", "event": "status:active", "implementer": "claude", "time": "2026-12-13T09:08:46+00:00"}
