@@ -230,8 +230,9 @@ class Refusals(unittest.TestCase):
                      bytes([0, 0, 0, 0]),
                      self.nul_padded()):
             with self.subTest(data):
-                with self.assertRaises(judge.Violation):
+                with self.assertRaises(judge.Violation) as caught:
                     self.read_log(data)
+                self.assertIn(".ninja_deps", str(caught.exception))
 
     def test_names_that_are_not_plain(self):
         for name in ("| extra.o", "|| extra.o", "|extra.o", "b|c.o", "-E",
@@ -557,18 +558,53 @@ class WithNinja(unittest.TestCase):
                                   self.directory)
         self.assertIn("gen.h", str(caught.exception))
 
+    def test_two_spellings_of_one_path_are_refused(self):
+        generated = os.path.join(self.directory, "gen.h")
+        self.write(self.LOGGED + "rule gen\n  command = : '/r' > $out\n"
+                   f"build {generated}: gen\n"
+                   "build first.o: cc gen.h\nbuild x: ld first.o\n")
+        self.accepted_by_ninja_for("x")
+        with self.assertRaises(judge.Violation) as caught:
+            judge.Graph(self.directory, NINJA)
+        self.assertIn(repr(sorted([generated, "gen.h"])),
+                      str(caught.exception))
+
+    def test_logged_dependency_of_a_primary_output_is_judged(self):
+        with open(os.path.join(self.directory, "dep.txt"), "w",
+                  encoding="utf-8") as handle:
+            handle.write("first.o: gen.h\n")
+        self.write("rule cc2\n  command = cp dep.txt first.o.d && : > first.o"
+                   " && : > second.o\n  depfile = first.o.d\n  deps = gcc\n"
+                   "rule ld\n  command = : $in -o $out\n"
+                   "rule gen\n  command = : '/r' > $out\n"
+                   "build gen.h: gen\nbuild first.o second.o: cc2\n"
+                   "build x: ld second.o\n")
+        built = __import__("subprocess").run(
+            [NINJA, "-C", self.directory, "x"], capture_output=True,
+            check=False)
+        self.assertEqual(built.returncode, 0, built.stdout + built.stderr)
+        graph = judge.Graph(self.directory, NINJA)
+        self.assertEqual(graph.deps["first.o"], ["gen.h"])
+        with self.assertRaises(judge.Violation) as caught:
+            judge.consumer_inputs(graph, self.directory, NINJA, "x",
+                                  self.directory)
+        self.assertIn(repr(os.path.join(self.directory, "gen.h")),
+                      str(caught.exception))
+
+    def accepted_by_ninja_for(self, target):
+        reply = judge.ninja(["query", target], self.directory, NINJA)
+        self.assertTrue(reply.startswith(target + ":\n"), reply)
+
     def test_generated_header_under_another_spelling_is_refused(self):
         self.write(self.LOGGED + "rule gen\n  command = : '/r' > $out\n"
                    "build gen.h: gen\nbuild first.o: cc\n"
                    "build x: ld first.o\n")
         self.build_with_deps(
             f"first.o: {os.path.join(self.directory, 'gen.h')}\n")
-        graph = judge.Graph(self.directory, NINJA)
         with self.assertRaises(judge.Violation) as caught:
-            judge.consumer_inputs(graph, self.directory, NINJA, "x",
-                                  self.directory)
-        self.assertIn(repr(os.path.join(self.directory, "gen.h")),
-                      str(caught.exception))
+            judge.Graph(self.directory, NINJA)
+        self.assertIn(repr(sorted([os.path.join(self.directory, "gen.h"),
+                                   "gen.h"])), str(caught.exception))
 
     MARKER_GRAPHS = {
         "a phony explicit input": "build ${p}: phony\n"

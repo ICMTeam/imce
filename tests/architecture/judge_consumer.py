@@ -52,9 +52,12 @@ command, node, line or file,
     without logging it).
     The consumers of this repository use none of these, and Ninja's
     inputs and commands tools do not follow dyndep files or depfiles;
-  * a dependency that the deps log records for the consumer or any input of
-    it that is an output of the graph but not an input of the consumer, all
-    compared in the normal absolute form (a
+  * two names of one path in the normal absolute form (distinct Ninja
+    nodes), and a dependency that the deps log records for the consumer,
+    any input of it or another output of an edge producing one of them
+    (same rule and inputs in ninja -t query) that is an output of the graph
+    but not an input of the consumer, all compared in the normal absolute
+    form (a
     generated file found only through the deps log, whose command the judge
     would not read, or the consumer itself). The dependencies the deps log
     records for the consumer and its inputs are judged with its inputs in
@@ -487,7 +490,8 @@ class Graph:
     all), every input of an output (ninja -t inputs), every node in the
     query replies of all outputs (a validation refused) and every record of
     the deps log (.ninja_deps, read in its binary format); the manifest
-    checks of refuse_manifest."""
+    checks of refuse_manifest. Two names of one path in the normal absolute
+    form (distinct Ninja nodes) are refused."""
 
     def __init__(self, binary, program):
         self.outputs = graph_outputs(binary, program)
@@ -499,29 +503,42 @@ class Graph:
                                          program))
         self.names += names
         refuse_manifest(binary, {rule for _, rule, _ in nodes if rule})
+        self.signature = {node: (rule, tuple(inputs))
+                          for node, rule, inputs in nodes}
         self.deps = deps_log(os.path.join(binary, ".ninja_deps"))
         for target, items in self.deps.items():
             self.names += [target] + items
+        spellings = {}
+        for name in set(self.names):
+            spellings.setdefault(absolute(binary, name), set()).add(name)
+        for path, names in sorted(spellings.items()):
+            if len(names) > 1:
+                raise Violation(f"refused: the Ninja graph names {path} as "
+                                f"the distinct nodes {sorted(names)!r}")
 
 
 def consumer_inputs(graph, binary, program, target, build_root):
     """The inputs of target (ninja -t inputs) and the dependencies the deps
-    log records for target and every input, all in the normal absolute
-    form; a recorded dependency that is an output of the graph but not an
-    input of target (a generated file found only through the deps log,
-    whose command the judge would not read, or target itself) is
-    refused."""
+    log records for target, every input and every output of an edge that
+    produces one of them (an output whose ninja -t query reply shows the
+    same rule and inputs), all in the normal absolute form; a recorded
+    dependency that is an output of the graph but not an input of target
+    (a generated file found only through the deps log, whose command the
+    judge would not read, or target itself) is refused. Graph refuses two
+    spellings of one path, so the absolute form names one node."""
     chain_inputs = [line for line in ninja(
         ["inputs", "-E", "-0", "--", target], binary, program,
         empty=True).split("\0") if line]
     inputs = [absolute(build_root, name) for name in chain_inputs]
     outputs = {absolute(build_root, name) for name in graph.outputs}
-    records = {}
-    for node, items in graph.deps.items():
-        records.setdefault(absolute(build_root, node), []).extend(items)
+    chain = [target] + chain_inputs
+    edges = {graph.signature[node] for node in chain
+             if node in graph.signature}
+    lookup = set(chain) | {node for node, signature in
+                           graph.signature.items() if signature in edges}
     discovered = []
-    for node in [absolute(build_root, target)] + inputs:
-        for item in records.get(node, []):
+    for node in sorted(lookup):
+        for item in graph.deps.get(node, []):
             item = absolute(build_root, item)
             if item in outputs and item not in inputs:
                 raise Violation(f"refused: the deps log records {item!r}, an "
