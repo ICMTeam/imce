@@ -3,7 +3,7 @@
     "CLM-CONTRACTS-ADR": {
       "acceptance": "A3",
       "input_hashes": {
-        "claim": "66fb5401e4ff1f8101ac76bcea795895e0db9054fc3a283ed70f2dfe9d240770",
+        "claim": "85496131184f4633d57c5e835c681e86295ad707e9b52762e098e95d65ca37f0",
         "contracts": "9483a29b3c8de6ba5889ccda34f7230fce9a496064db966a14a18e7ed0522c0f",
         "docs/decisions/0005-contracts.md": "f9dbf0702201f0f9ff48911cd405daefbc171d49f8e86b9baa1328a060a9bd20",
         "docs/mathematics/benchmarks.md": "3771ea5fe765b004b39d03ff29cb3a83f8c3578d69f8372f8c27e45a509ab388",
@@ -15,7 +15,7 @@
     "CLM-CONTRACTS-SCHEMAS": {
       "acceptance": "A1",
       "input_hashes": {
-        "claim": "b49df63f2746d7ad7dc0aaac0bbd71731cf7832af956079bcb7bd2e1c7927a1e",
+        "claim": "ef1cc6d426deda97dc2ff95474bb58355a7cde773ba940d1c3e71a20d19a750e",
         "contracts": "9483a29b3c8de6ba5889ccda34f7230fce9a496064db966a14a18e7ed0522c0f",
         "docs/decisions/0005-contracts.md": "f9dbf0702201f0f9ff48911cd405daefbc171d49f8e86b9baa1328a060a9bd20",
         "docs/mathematics/benchmarks.md": "3771ea5fe765b004b39d03ff29cb3a83f8c3578d69f8372f8c27e45a509ab388",
@@ -27,7 +27,7 @@
     "CLM-CONTRACTS-VOCABULARY": {
       "acceptance": "A2",
       "input_hashes": {
-        "claim": "63be23225353edb7c5475fac81bfdec1e3608f86e37526a17c57f929a6557457",
+        "claim": "3c1a23db4cba458c9536d61d95cfb6a72b2cd6e8db9fbf34ff61336c8a7a70a3",
         "contracts": "9483a29b3c8de6ba5889ccda34f7230fce9a496064db966a14a18e7ed0522c0f",
         "docs/decisions/0005-contracts.md": "f9dbf0702201f0f9ff48911cd405daefbc171d49f8e86b9baa1328a060a9bd20",
         "docs/mathematics/benchmarks.md": "3771ea5fe765b004b39d03ff29cb3a83f8c3578d69f8372f8c27e45a509ab388",
@@ -37,14 +37,14 @@
       "status": "verified"
     }
   },
-  "commit": "a560ecd0fc40022997d7eef1166c53c574073648",
+  "commit": "84309ab434056224576e281c5ecb11f9bf974aef",
   "context": "CTX-CONTRACTS",
   "context_hash": "cc984825b65ab555aae09404ed75f440555c28903099bf85685856dfbeb1e4ef",
   "evidence": {
-    "EVD-CONTRACTS-REVIEW-8": {
+    "EVD-CONTRACTS-REVIEW-9": {
       "by": "codex",
       "sources": [
-        "533cfd144faa45749956a4ddcde8dadebf24005631eb3c90d1dc65c65d03e103"
+        "79475a3f3fa87e699a604688a87d3bdf7367ac379a9d117c368cc29f325b9f7d"
       ],
       "tested_inputs": {
         "contracts": "9483a29b3c8de6ba5889ccda34f7230fce9a496064db966a14a18e7ed0522c0f",
@@ -55,10 +55,10 @@
       "type": "review",
       "verdict": "pass"
     },
-    "EVD-CONTRACTS-TEST-8": {
+    "EVD-CONTRACTS-TEST-9": {
       "by": "claude",
       "sources": [
-        "b71f518afa45a9985e058629e123bfa3274584277c426aef4684f8414b8ba16b"
+        "6693c541205d4df92482fb7af0b693e8e548e7d798e6c6bdd0a67e6c2c13a76e"
       ],
       "tested_inputs": {
         "contracts": "9483a29b3c8de6ba5889ccda34f7230fce9a496064db966a14a18e7ed0522c0f",
@@ -71,12 +71,12 @@
     }
   },
   "gate": "M0",
-  "glued_at": "2026-12-12T06:53:37+00:00",
+  "glued_at": "2026-12-13T08:36:39+00:00",
   "implementer": "claude",
   "inputs": {
-    "CTX-OS": "0b43e20ff8b04639eac10cd707f4299fa906f9807e88ff9119dc87c60f3bbbf3"
+    "CTX-OS": "8b2c2e6fecae3dab003c6c4041767b5a480d6772f9566fd8eb37a58c8bc25a77"
   },
-  "manifest_hash": "b9a53dddcf58fc50858324cd844458b9cd8af077d3e3b4bf000c172f7c0acb22",
+  "manifest_hash": "b6113307078cd623aac1f8a90c5218330bca6226e4e1db5e6732a8b6844255af",
   "outputs": {
     "contracts": "9483a29b3c8de6ba5889ccda34f7230fce9a496064db966a14a18e7ed0522c0f",
     "docs/decisions/0005-contracts.md": "f9dbf0702201f0f9ff48911cd405daefbc171d49f8e86b9baa1328a060a9bd20",

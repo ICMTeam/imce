@@ -27,13 +27,13 @@ inputs:
 - contracts
 - research/interfaces/contracts.json
 evidence:
-- EVD-CONTRACTS-TEST-8
-- EVD-CONTRACTS-REVIEW-8
+- EVD-CONTRACTS-TEST-9
+- EVD-CONTRACTS-REVIEW-9
 input_hashes:
-  claim: 66fb5401e4ff1f8101ac76bcea795895e0db9054fc3a283ed70f2dfe9d240770
+  claim: 85496131184f4633d57c5e835c681e86295ad707e9b52762e098e95d65ca37f0
   contracts: 9483a29b3c8de6ba5889ccda34f7230fce9a496064db966a14a18e7ed0522c0f
   docs/decisions/0005-contracts.md: f9dbf0702201f0f9ff48911cd405daefbc171d49f8e86b9baa1328a060a9bd20
   docs/mathematics/benchmarks.md: 3771ea5fe765b004b39d03ff29cb3a83f8c3578d69f8372f8c27e45a509ab388
   research/interfaces/contracts.json: e7d2bf33155c03f7561d816b94dae37b8f4e9d398a8028ec18c9cc891d1f6f1b
-sealed_at: '2026-12-12T06:53:33+00:00'
-sealed_commit: a560ecd0fc40022997d7eef1166c53c574073648
+sealed_at: '2026-12-13T08:36:24+00:00'
+sealed_commit: 84309ab434056224576e281c5ecb11f9bf974aef

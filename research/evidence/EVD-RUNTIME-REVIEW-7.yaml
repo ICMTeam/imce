@@ -1,0 +1,27 @@
+kind: Evidence
+id: EVD-RUNTIME-REVIEW-7
+type: review
+by: codex
+verdict: fail
+commit: 67a184bb210aa22f64c82ba04e9097aa6f74e313
+command: 'imce-os review CTX-F-RUNTIME: seventh review at 67a184b on ctx/ctx-f-runtime'
+recorded_at: '2026-12-12T16:02:46+00:00'
+sources:
+- path: research/evidence/files/CTX-F-RUNTIME/review-67a184b.md
+  sha256: 978d8e831ee569c5baf757b05d00d82bb74393c442feb471773ec2f604c0cb83
+tested_inputs:
+  foundation: af7a8c9d530f3520a2844a1628aedcacdeda388effb5115095433fd7e2953c1f
+  foundation/runtime: df81aa0b4b0f2f54c020e643e6dc5dc770dc45f1d85e5f5e8a7ce39ce6fe7f4e
+  research/interfaces/runtime.json: bf7c8de3bcec0b3923136b8c06b2f2b15991c050a0c5b370ec8711d920c825db
+supports:
+- CLM-RUNTIME-PARALLEL
+- CLM-RUNTIME-COPIES
+- CLM-RUNTIME-INTERFACE
+claim_specs:
+  CLM-RUNTIME-PARALLEL: 0f0c033f2d11161bd3f76607fbb61d5844a9231151433a6b6774f180be2a898b
+  CLM-RUNTIME-COPIES: d7c020368befe2a14ad7d7339d6fe1b0a9ec44d073c8facc3cd77449131d636d
+  CLM-RUNTIME-INTERFACE: 1431bd1ac84838396d0c1974f70d9956c05256a8517a27abf54e569751ccdc03
+context_inputs:
+  CTX-F-CORE: fa6ebdb95d9bcca731b551e14e5e43e86b36521701bf6931674a0dc170dd3891
+  CTX-EXEC-MODEL: c55079fa6f6b94dc56ab9410b1fe390b0c2e1c121eac18ef2d4dbf56dcb886cf
+subject: 97f319c468fd3ff47131d9e39822ba757d701e40c3189aa9b8413b9dde06c0a5

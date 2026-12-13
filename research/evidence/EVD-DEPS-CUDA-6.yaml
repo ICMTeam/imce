@@ -1,0 +1,28 @@
+kind: Evidence
+id: EVD-DEPS-CUDA-6
+type: test
+by: claude
+verdict: pass
+commit: 103c58cc8f71d82b32e7523b77cf47e702a11859
+command: rm -rf build/deps-cuda build/deps-cache-cuda && cmake -S cmake/dependencies/tests
+  -B build/deps-cuda -G Ninja -DIMCE_DEPENDENCIES_CUDA=ON -DCMAKE_CXX_COMPILER=g++-15
+  -DCMAKE_CUDA_HOST_COMPILER=g++-15 -DIMCE_DEPENDENCY_CACHE=build/deps-cache-cuda
+  && cmake --build build/deps-cuda -v && ctest --test-dir build/deps-cuda -V
+recorded_at: '2026-12-13T08:44:55+00:00'
+sources:
+- path: research/evidence/files/CTX-DEPS/deps-cuda-sm86-6.log
+  sha256: 88bbb5d48d643e7b487576079195e9018486020f3bc3bc447c0f9358bee1f7e1
+tested_inputs:
+  cmake/dependencies: 25d75bc1f349a302b040bd8c1112f7c780b817f04633f3b9537aece8e0b0eb56
+  docs/dependencies.json: 4b7086450d6af323a8b47b8ba24c5742c35ce2bd62e846a117dc4dfb3c9e7d7c
+  docs/decisions/0003-third-party-libraries.md: 9ef8ea23d497aa98a376180a59ba5f6b832020a22e514ab8117ab04a3dfa02c8
+supports:
+- CLM-DEPS-ADR
+- CLM-DEPS-FETCH
+claim_specs:
+  CLM-DEPS-ADR: 2ecae9e05a7cefcd207163294087cfbe8978320ad116601d026b0cd5a35bd9af
+  CLM-DEPS-FETCH: f147710a85d64b0bdc25a282ecfc3519ab2ea725c66317a03ffdcb1a523e10b2
+config: cuda-13.3-sm86
+context_inputs:
+  CTX-EXEC-MODEL: 1993213df32e16b2d6fb65c0f9298b38502e0f7aeb7f43766880795e66d638c4
+subject: 3eb6716c5d2a189b1eb6a410bec8a3e4c1438b6b1cdc082e20b72437cc9400a7

@@ -6,17 +6,17 @@ Updated 2026-12-13 · target IMCE v1.0 by 2027-03-07 (84 calendar days left)
 
 | Measure | Value |
 |---|---|
-| Work glued | 4 of 114.5 node-days (3 %) |
-| Nodes glued | 3 of 60 |
-| Remaining critical path | 40.5 node-days |
-| Remaining work over 3 parallel lanes | 36.8 days |
-| Forecast | on track (40.5 of 84 days, node-day estimates) |
+| Work glued | 13.5 of 114.5 node-days (12 %) |
+| Nodes glued | 9 of 60 |
+| Remaining critical path | 38 node-days |
+| Remaining work over 3 parallel lanes | 33.7 days |
+| Forecast | on track (38.0 of 84 days, node-day estimates) |
 
 ## Gates
 
 | Gate | Date | Cover | Nodes glued | Passed |
 |---|---|---|---|---|
-| M0 Foundation, contracts and trusted workflow | 2026-12-20 | COV-M0 | 3/15 | no |
+| M0 Foundation, contracts and trusted workflow | 2026-12-20 | COV-M0 | 9/15 | no |
 | M1 Intelligent ODE solve (family A) | 2027-01-10 | COV-M1 | 0/14 | no |
 | M2 Multiscale elliptic (family B), PC1 web and assistant | 2027-01-31 | COV-M2 | 0/10 | no |
 | M3 Space-time reaction-diffusion (family C), device path, PC2 | 2027-02-14 | COV-M3 | 0/9 | no |
@@ -30,15 +30,15 @@ Updated 2026-12-13 · target IMCE v1.0 by 2027-03-07 (84 calendar days left)
 | CTX-OS | M0 | 1 | ✅ glued | Development operating system |
 | CTX-BUILD | M0 | 2 | ✅ glued | Build policy and layer skeleton |
 | CTX-ARCH-TESTS | M0 | 1 | ⛔ blocked | Architecture tests |
-| CTX-CONTRACTS | M0 | 2 | ⚠️ glued, needs re-verification | Contracts v0 and ADR 0005 |
-| CTX-EXEC-MODEL | M0 | 2 | ⚠️ glued, needs re-verification | Decide the hybrid execution model (ADR 0012) |
-| CTX-DEPS | M0 | 1 | ⚠️ glued, needs re-verification | Third-party libraries (ADR 0003) |
-| CTX-F-CORE | M0 | 1 | ⚠️ glued, needs re-verification | foundation.core |
+| CTX-CONTRACTS | M0 | 2 | ✅ glued | Contracts v0 and ADR 0005 |
+| CTX-EXEC-MODEL | M0 | 2 | ✅ glued | Decide the hybrid execution model (ADR 0012) |
+| CTX-DEPS | M0 | 1 | ✅ glued | Third-party libraries (ADR 0003) |
+| CTX-F-CORE | M0 | 1 | ✅ glued | foundation.core |
 | CTX-F-IO | M0 | 1.5 | · planned | foundation.io |
 | CTX-F-RECORDS | M0 | 2 | · planned | foundation.records |
 | CTX-E-ASSESS | M1 | 1 | · planned | engine.assess |
 | CTX-E-REQUEST-CATALOG | M1 | 2 | · planned | engine.request and engine.catalog |
-| CTX-F-RUNTIME | M0 | 2.5 | · planned | foundation.runtime |
+| CTX-F-RUNTIME | M0 | 2.5 | ✅ glued | foundation.runtime |
 | CTX-F-METERING | M0 | 1 | · planned | foundation.metering |
 | CTX-PORTMAP | M0 | 1 | ✅ glued | Port map and provenance |
 | CTX-F-ARRAY | M0 | 2 | · planned | foundation.array |
@@ -47,7 +47,7 @@ Updated 2026-12-13 · target IMCE v1.0 by 2027-03-07 (84 calendar days left)
 | CTX-K-ALGEBRA | M1 | 2 | · planned | kernels.algebra |
 | CTX-K-MESH-QUAD | M1 | 2 | · planned | kernels.mesh and kernels.quadrature |
 | CTX-K-OBSERVE | M1 | 1.5 | · planned | kernels.observe |
-| CTX-REF-A | M0 | 1 | ⚠️ glued, needs re-verification | Independent references for family A |
+| CTX-REF-A | M0 | 1 | ✅ glued | Independent references for family A |
 | CTX-K-ESTIMATE-ODE | M1 | 2 | · planned | kernels.estimate: global step doubling |
 | CTX-K-TIME-ODE | M1 | 3 | · planned | kernels.time: FE, BE, Heun-Euler 2(1) |
 | CTX-REF-B | M2 | 1 | · planned | Independent references for family B |
@@ -94,13 +94,13 @@ Updated 2026-12-13 · target IMCE v1.0 by 2027-03-07 (84 calendar days left)
 
 ## Critical path
 
-CTX-F-RUNTIME → CTX-F-ARRAY → CTX-F-LINALG → CTX-K-ALGEBRA → CTX-K-TIME-ODE → CTX-S-ODE → CTX-E-SELECT-ODE → CTX-E-RUN → CTX-E-RECORD → CTX-APP-CLI → CTX-GATE-M1 → CTX-WEB-ODE → CTX-GATE-M2 → CTX-WEB-ELLIPTIC → CTX-GATE-M3 → CTX-WEB-SPACETIME → CTX-GATE-M4 → CTX-H1-HELDOUT → CTX-H3-DOCS → CTX-H2-AUDIT → CTX-H4-RELEASE
+CTX-F-ARRAY → CTX-F-LINALG → CTX-K-ALGEBRA → CTX-K-TIME-ODE → CTX-S-ODE → CTX-E-SELECT-ODE → CTX-E-RUN → CTX-E-RECORD → CTX-APP-CLI → CTX-GATE-M1 → CTX-WEB-ODE → CTX-GATE-M2 → CTX-WEB-ELLIPTIC → CTX-GATE-M3 → CTX-WEB-SPACETIME → CTX-GATE-M4 → CTX-H1-HELDOUT → CTX-H3-DOCS → CTX-H2-AUDIT → CTX-H4-RELEASE
 
 ## Next
 
-- reverify CTX-CONTRACTS (M0): Contracts v0 and ADR 0005
-- reverify CTX-EXEC-MODEL (M0): Decide the hybrid execution model (ADR 0012)
-- reverify CTX-REF-A (M0): Independent references for family A
+- start CTX-F-ARRAY (M0): foundation.array
+- start CTX-F-IO (M0): foundation.io
+- start CTX-F-METERING (M0): foundation.metering
 - start CTX-REF-B (M2): Independent references for family B
 - start CTX-REF-D (M4): Independent references for D1 and D2
 
@@ -108,18 +108,18 @@ CTX-F-RUNTIME → CTX-F-ARRAY → CTX-F-LINALG → CTX-K-ALGEBRA → CTX-K-TIME-
 
 | Time | Event | Node | Note |
 |---|---|---|---|
-| 2026-12-12T17:18:00+00:00 | status:blocked | CTX-ARCH-TESTS | Lead resolved A3 (now the milestone CI policy) and the node was resumed, but aft |
-| 2026-12-12T17:17:58+00:00 | reservation | CTX-BUILD | ctx/repair-2026-12-13-build-glue |
-| 2026-12-12T16:42:42+00:00 | glue | CTX-BUILD | f3ba6fc909ca2266a1e5a9c224405705fa4fb0261d68326588d4608ff692d108 |
-| 2026-12-12T16:42:36+00:00 | claim:seal | CTX-BUILD | CLM-BUILD-PRESETS |
-| 2026-12-12T16:42:32+00:00 | claim:seal | CTX-BUILD | CLM-BUILD-NOTICE |
-| 2026-12-12T16:42:29+00:00 | claim:seal | CTX-BUILD | CLM-BUILD-LAYERS |
-| 2026-12-12T16:42:25+00:00 | claim:seal | CTX-BUILD | CLM-BUILD-CHECKS |
-| 2026-12-12T16:42:22+00:00 | evidence:pass |  | EVD-BUILD-REVIEW-81 review by codex |
-| 2026-12-12T16:39:37+00:00 | evidence:pass |  | EVD-BUILD-CI-54 test by ci |
-| 2026-12-12T16:26:45+00:00 | reservation | CTX-BUILD | ctx/repair-2026-12-13-build |
-| 2026-12-12T15:32:47+00:00 | evidence:fail |  | EVD-BUILD-REVIEW-80 review by codex |
-| 2026-12-12T15:28:41+00:00 | evidence:pass |  | EVD-BUILD-CI-53 test by ci |
-| 2026-12-12T15:22:55+00:00 | evidence:pass |  | EVD-BUILD-CMAKE325-101 test by claude |
-| 2026-12-12T15:19:36+00:00 | evidence:pass |  | EVD-BUILD-NOTICE-102 test by claude |
-| 2026-12-12T15:19:21+00:00 | evidence:pass |  | EVD-BUILD-WERROR-CONTROL-104 test by claude |
+| 2026-12-13T10:38:48+00:00 | glue | CTX-F-RUNTIME | 395fa5c82a49cfafa63dd0d1abb94c945d65335061fb90eb87b04b00395164e0 |
+| 2026-12-13T10:38:37+00:00 | claim:seal | CTX-F-RUNTIME | CLM-RUNTIME-INTERFACE |
+| 2026-12-13T10:38:35+00:00 | claim:seal | CTX-F-RUNTIME | CLM-RUNTIME-COPIES |
+| 2026-12-13T10:38:32+00:00 | claim:seal | CTX-F-RUNTIME | CLM-RUNTIME-PARALLEL |
+| 2026-12-13T10:38:30+00:00 | evidence:pass |  | EVD-RUNTIME-REVIEW-15 review by codex |
+| 2026-12-13T10:36:44+00:00 | evidence:pass |  | EVD-RUNTIME-DEVICE-3 device by claude |
+| 2026-12-13T10:33:48+00:00 | evidence:fail |  | EVD-RUNTIME-REVIEW-14 review by codex |
+| 2026-12-13T10:30:49+00:00 | evidence:pass |  | EVD-RUNTIME-DEVICE-2 device by claude |
+| 2026-12-13T10:27:35+00:00 | evidence:fail |  | EVD-RUNTIME-DEVICE-1 device by claude |
+| 2026-12-13T10:25:01+00:00 | evidence:pass |  | EVD-RUNTIME-RELEASE-CLANG-1 test by claude |
+| 2026-12-13T10:17:19+00:00 | evidence:pass |  | EVD-RUNTIME-RELEASE-GCC-1 test by claude |
+| 2026-12-13T10:08:41+00:00 | evidence:pass |  | EVD-RUNTIME-DEBUG-CLANG-1 test by claude |
+| 2026-12-13T10:00:49+00:00 | evidence:pass |  | EVD-RUNTIME-DEBUG-GCC-1 test by claude |
+| 2026-12-13T09:51:50+00:00 | evidence:pass |  | EVD-RUNTIME-REVIEW-13 review by codex |
+| 2026-12-13T09:49:53+00:00 | glue | CTX-F-CORE | ac0b300d757074896b140eb22e2c30807c6343a41468468256bf8ea150e4d8fb |

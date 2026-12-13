@@ -1,0 +1,7 @@
+commit: fe6e6668c0b0c9c7d8dbc2fce684089abb433870
+command: rm -rf build/cpu-release && export CXX=clang++-21 && cmake --preset cpu-release -DIMCE_REQUIRE_DOXYGEN=ON && cmake --build --preset cpu-release && ctest --preset cpu-release && ctest --preset cpu-release -R '^imce[.]foundation[.]core[.]' -V
+Ubuntu clang version 21.1.8 (6ubuntu1)
+cmake version 4.4.4
+1.15.0
+rm: cannot remove 'build/cpu-release/cmake/tests/fixtures/upward-unreadable-directory/shim/h': Permission denied
+exit: 1

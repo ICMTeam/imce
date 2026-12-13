@@ -38,13 +38,13 @@ statement: 'benchmarks/references/A/cases.json freezes the methods exactly as sp
   observation counts, counterexample with its resolving case id, request ids per
   split, estimator counts and regimes, distinguishing pair).'
 evidence:
-- EVD-REFA-CHECK-5
-- EVD-REFA-MUTATION-4
-- EVD-REFA-DIGEST-5
-- EVD-REFA-REVIEW-5
+- EVD-REFA-CHECK-6
+- EVD-REFA-MUTATION-6
+- EVD-REFA-DIGEST-6
+- EVD-REFA-REVIEW-6
 input_hashes:
-  claim: 70145ad10f12ad6ff4428551433afb7c9b0ad2eb463c8dab1215309be761bd59
+  claim: 804bd667f7304d0b89c0b9c9393f2dd5a835b35a30cf3e7f46994eaaff4142ef
   benchmarks/references/A: e9305ffed11c8ef4d9accde2893ac81f1f20a24c4470dd8eb6dd9721bd88844f
   research/interfaces/ref-A.json: f4a77ef4a577d117d0e871300a9892a900199e3a4c14144831f619f777d4c841
-sealed_at: '2026-12-12T07:10:21+00:00'
-sealed_commit: ab65828def549ed34f77ba59c04bf7d3405c862b
+sealed_at: '2026-12-13T08:36:36+00:00'
+sealed_commit: 84309ab434056224576e281c5ecb11f9bf974aef
