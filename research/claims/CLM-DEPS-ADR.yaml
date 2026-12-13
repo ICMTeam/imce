@@ -17,7 +17,10 @@ inputs:
 - docs/decisions/0003-third-party-libraries.md
 - docs/dependencies.json
 - cmake/dependencies
-evidence: []
+evidence:
+- EVD-DEPS-GCC-8
+- EVD-DEPS-CLANG-7
+- EVD-DEPS-CUDA-6
 input_hashes:
   claim: 3bbfd769f26dc4cd38f8ed7c3638164674be604d42a9304bf48da8fed12994bf
   cmake/dependencies: 25d75bc1f349a302b040bd8c1112f7c780b817f04633f3b9537aece8e0b0eb56

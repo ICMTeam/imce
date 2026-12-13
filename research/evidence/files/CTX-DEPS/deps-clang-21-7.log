@@ -1,0 +1,159 @@
+commit: 103c58cc8f71d82b32e7523b77cf47e702a11859
+command: rm -rf build/deps-clang-21 build/deps-cache-clang-21 && cmake -S cmake/dependencies/tests -B build/deps-clang-21 -G Ninja -DCMAKE_CXX_COMPILER=clang++-21 -DIMCE_DEPENDENCY_CACHE=build/deps-cache-clang-21 && cmake --build build/deps-clang-21 && ctest --test-dir build/deps-clang-21 -V
+cmake version 4.4.4
+Ubuntu clang version 21.1.8 (6ubuntu1)
+-- The CXX compiler identification is Clang 21.1.8
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /usr/bin/clang++-21 - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- IMCE dependency GoogleTest 1.18.0: downloading https://github.com/google/googletest/releases/download/v1.18.0/googletest-1.18.0.tar.gz
+-- The C compiler identification is GNU 15.2.0
+-- Detecting C compiler ABI info
+-- Detecting C compiler ABI info - done
+-- Check for working C compiler: /usr/bin/cc - skipped
+-- Detecting C compile features
+-- Detecting C compile features - done
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD - Success
+-- Found Threads: TRUE
+-- IMCE dependency nlohmann_json 3.12.0: downloading https://github.com/nlohmann/json/releases/download/v3.12.0/json.tar.xz
+-- Using the multi-header code from <repo>/build/deps-clang-21/_deps/nlohmann_json-src/include/
+-- Found Python3: /usr/bin/python3.14 (found suitable version "3.14.4", minimum required is "3.10") found components: Interpreter
+-- Configuring done (4.9s)
+-- Generating done (0.0s)
+-- Build files have been written to: <repo>/build/deps-clang-21
+[1/6] Building CXX object _deps/googletest-build/googletest/CMakeFiles/gtest_main.dir/src/gtest_main.cc.o
+[2/6] Building CXX object _deps/googletest-build/googletest/CMakeFiles/gtest.dir/src/gtest-all.cc.o
+[3/6] Linking CXX static library lib/libgtest.a
+[4/6] Linking CXX static library lib/libgtest_main.a
+[5/6] Building CXX object CMakeFiles/imce_dependencies_consumer.dir/consumer_test.cc.o
+[6/6] Linking CXX executable imce_dependencies_consumer
+UpdateCTestConfiguration  from :<repo>/build/deps-clang-21/DartConfiguration.tcl
+Test project <repo>/build/deps-clang-21
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 1
+    Start 1: imce.dependencies.consumer
+
+1: Test command: <repo>/build/deps-clang-21/imce_dependencies_consumer
+1: Working Directory: <repo>/build/deps-clang-21
+1: Test timeout computed to be: 10000000
+1: Running main() from <repo>/build/deps-clang-21/_deps/googletest-src/googletest/src/gtest_main.cc
+1: [==========] Running 10 tests from 5 test suites.
+1: [----------] Global test environment set-up.
+1: [----------] 2 tests from Pins
+1: [ RUN      ] Pins.NlohmannJsonHeaderIsThePinnedVersion
+1: [       OK ] Pins.NlohmannJsonHeaderIsThePinnedVersion (0 ms)
+1: [ RUN      ] Pins.GoogleTestSourceIsThePinnedVersion
+1: [       OK ] Pins.GoogleTestSourceIsThePinnedVersion (0 ms)
+1: [----------] 2 tests from Pins (0 ms total)
+1: 
+1: [----------] 2 tests from Build
+1: [ RUN      ] Build.CompiledByTheExpectedCompiler
+1: [       OK ] Build.CompiledByTheExpectedCompiler (0 ms)
+1: [ RUN      ] Build.CompiledByTheConfiguredCompilerFamilyAndMajorVersion
+1: [       OK ] Build.CompiledByTheConfiguredCompilerFamilyAndMajorVersion (0 ms)
+1: [----------] 2 tests from Build (0 ms total)
+1: 
+1: [----------] 1 test from TypedSum/0, where TypeParam = float
+1: [ RUN      ] TypedSum/0.AddsExactlyRepresentableValues
+1: [       OK ] TypedSum/0.AddsExactlyRepresentableValues (0 ms)
+1: [----------] 1 test from TypedSum/0 (0 ms total)
+1: 
+1: [----------] 1 test from TypedSum/1, where TypeParam = double
+1: [ RUN      ] TypedSum/1.AddsExactlyRepresentableValues
+1: [       OK ] TypedSum/1.AddsExactlyRepresentableValues (0 ms)
+1: [----------] 1 test from TypedSum/1 (0 ms total)
+1: 
+1: [----------] 4 tests from Json
+1: [ RUN      ] Json.DoublesRoundTripBitForBit
+1: [       OK ] Json.DoublesRoundTripBitForBit (0 ms)
+1: [ RUN      ] Json.WritesTheShortestRoundTripDecimal
+1: [       OK ] Json.WritesTheShortestRoundTripDecimal (0 ms)
+1: [ RUN      ] Json.ReportsMalformedInputWithoutThrowing
+1: [       OK ] Json.ReportsMalformedInputWithoutThrowing (0 ms)
+1: [ RUN      ] Json.OrderedJsonKeepsInsertionOrder
+1: [       OK ] Json.OrderedJsonKeepsInsertionOrder (0 ms)
+1: [----------] 4 tests from Json (0 ms total)
+1: 
+1: [----------] Global test environment tear-down
+1: [==========] 10 tests from 5 test suites ran. (0 ms total)
+1: [  PASSED  ] 10 tests.
+1/6 Test #1: imce.dependencies.consumer ...........   Passed    0.00 sec
+test 2
+    Start 2: imce.dependencies.tidy
+
+2: Test command: /usr/bin/clang-tidy-21 "--quiet" "--config-file=<repo>/.clang-tidy" "-p" "<repo>/build/deps-clang-21" "<repo>/cmake/dependencies/tests/consumer_test.cc"
+2: Working Directory: <repo>/build/deps-clang-21
+2: Test timeout computed to be: 10000000
+2: 107641 warnings generated.
+2/6 Test #2: imce.dependencies.tidy ...............   Passed   21.52 sec
+test 3
+    Start 3: imce.dependencies.tidy_mutant
+
+3: Test command: /usr/bin/clang-tidy-21 "--quiet" "--config-file=<repo>/.clang-tidy" "-p" "<repo>/build/deps-clang-21" "<repo>/cmake/dependencies/tests/consumer_test.cc" "--extra-arg=-DIMCE_TIDY_MUTANT"
+3: Working Directory: <repo>/build/deps-clang-21
+3: Test timeout computed to be: 10000000
+3: 107642 warnings generated.
+3: <repo>/cmake/dependencies/tests/consumer_test.cc:110:54: error: implicit conversion 'int' -> 'bool' [readability-implicit-bool-conversion,-warnings-as-errors]
+3:   110 | [[maybe_unused]] bool TidyMutant(int value) { return value; }
+3:       |                                                      ^    
+3:       |                                                            != 0
+3/6 Test #3: imce.dependencies.tidy_mutant ........   Passed   21.67 sec
+test 4
+    Start 4: imce.dependencies.manifest
+
+4: Test command: /usr/bin/python3.14 "-I" "<repo>/cmake/dependencies/tests/check_manifest.py" "<repo>/docs/decisions/0003-third-party-libraries.md" "<repo>/docs/dependencies.json"
+4: Working Directory: <repo>/build/deps-clang-21
+4: Test timeout computed to be: 10000000
+4: ADR 0003 and the manifest agree on 2 libraries
+4/6 Test #4: imce.dependencies.manifest ...........   Passed    0.02 sec
+test 5
+    Start 5: imce.dependencies.manifest_mutants
+
+5: Test command: /usr/bin/python3.14 "-I" "<repo>/cmake/dependencies/tests/check_manifest.py" "--mutants" "<repo>/docs/decisions/0003-third-party-libraries.md" "<repo>/docs/dependencies.json"
+5: Working Directory: <repo>/build/deps-clang-21
+5: Test timeout computed to be: 10000000
+5: PASS unaltered copy is accepted
+5: PASS row removed: refused (GoogleTest of the manifest is not in the Decision table)
+5: PASS version differs: refused (the version of GoogleTest)
+5: PASS consumer differs: refused (the consumer of GoogleTest)
+5: PASS no alternatives: refused (no alternatives compared for GoogleTest)
+5: PASS alternative not discussed: refused ('Nonexistent Library 9')
+5: PASS extra row: refused (Extra is not in the manifest)
+5: PASS second Decision section: refused (2 "## Decision" sections)
+5: PASS licence differs: refused (the licence of GoogleTest)
+5: PASS entry duplicated: refused (GoogleTest is listed twice)
+5: PASS sha256 missing: refused (lacks sha256)
+5: PASS sha256 malformed: refused (64 lower-case hex)
+5: PASS url without version: refused (does not name)
+5: PASS entry removed: refused (GoogleTest is not in the manifest)
+5/6 Test #5: imce.dependencies.manifest_mutants ...   Passed    0.02 sec
+test 6
+    Start 6: imce.dependencies.cache
+
+6: Test command: /usr/bin/cmake "-DMODULE_DIR=<repo>/cmake" "-DMANIFEST=<repo>/docs/dependencies.json" "-DCACHE=<repo>/build/deps-cache-clang-21" "-DWORK=<repo>/build/deps-clang-21/cache-checks" "-DGENERATOR=Ninja" "-DCXX=/usr/bin/clang++-21" "-P" "<repo>/cmake/dependencies/tests/check_cache.cmake"
+6: Working Directory: <repo>/build/deps-clang-21
+6: Test timeout computed to be: 10000000
+6: PASS offline: PASS as expected, output matches cached archive
+6: PASS cache_from_env: PASS as expected, output matches cached archive
+6: PASS empty_cache: FAIL as expected, output matches GoogleTest 1.18.0 is not in the dependency cache
+6: PASS tampered: FAIL as expected, output matches but GoogleTest 1.18.0 is pinned to
+6: PASS source_override: FAIL as expected, output matches FETCHCONTENT_SOURCE_DIR_GOOGLETEST would replace
+6: PASS wrong_pin: FAIL as expected, output matches has SHA-256 [0-9a-f]+, but GoogleTest 1.18.0 is pinned to 6e3191c1455468b3fc35a417fb565c1c5071aee1b7e7f85e30cf48a98d37d8b0
+6: check_cache: all cases behave as expected
+6/6 Test #6: imce.dependencies.cache ..............   Passed   10.98 sec
+
+100% tests passed out of 6
+
+Label Time Summary:
+network    =  10.98 sec*proc (1 test)
+
+Total Test time (real) =  54.21 sec
+exit: 0
