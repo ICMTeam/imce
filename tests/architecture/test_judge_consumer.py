@@ -167,18 +167,59 @@ class Refusals(unittest.TestCase):
         self.assertIn("/repo/kernels", found)
         self.assertIn("/repo/solvers", found)
 
-    def test_deps_record_is_read_by_its_count(self):
-        good = ("a.o: #deps 2, deps mtime 7 (VALID)\n    a.h\n    b.h\n\n"
-                "x: #deps 0, deps mtime 7 (STALE)\n\n")
-        self.assertEqual(judge.deps_records(good),
-                         {"a.o": ["a.h", "b.h"], "x": []})
-        for text in ("a.o: #deps 1, deps mtime 7 (VALID)\n    a.h\n    b.h\n\n",
-                     "a.o: #deps 2, deps mtime 7 (VALID)\n    a.h\n\n",
-                     "a.o: #deps 1, deps mtime 7 (VALID)\n"
-                     "x: #deps 0, deps mtime 7 (VALID)\n\n"):
-            with self.subTest(text):
+    @staticmethod
+    def deps_log_bytes(paths, records, checksum_error=False):
+        """A version 4 Ninja deps log, written here by its format."""
+        import struct
+        data = b"# ninjadeps\n" + struct.pack("<i", 4)
+        for index, name in enumerate(paths):
+            raw = name.encode("utf-8")
+            raw += b"\0" * (-len(raw) % 4)
+            check = (~index) & 0xFFFFFFFF
+            if checksum_error:
+                check ^= 1
+            data += struct.pack("<I", len(raw) + 4) + raw + struct.pack(
+                "<I", check)
+        for out, deps in records:
+            body = struct.pack("<iQ", out, 7) + struct.pack(
+                f"<{len(deps)}i", *deps)
+            data += struct.pack("<I", len(body) | 0x80000000) + body
+        return data
+
+    def read_log(self, data):
+        directory = tempfile.mkdtemp()
+        try:
+            path = os.path.join(directory, ".ninja_deps")
+            with open(path, "wb") as handle:
+                handle.write(data)
+            return judge.deps_log(path)
+        finally:
+            shutil.rmtree(directory)
+
+    def test_deps_log_is_read_by_its_binary_format(self):
+        self.assertEqual(
+            self.read_log(self.deps_log_bytes(
+                ["a.o", "a.h", "bb.h", "x"],
+                [(0, [1]), (3, []), (0, [1, 2])])),
+            {"a.o": ["a.h", "bb.h"], "x": []})
+
+    def test_deps_log_names_keep_their_bytes(self):
+        for name in ("a.h\n", "a.h\n\nfoo.o: #deps 0, deps mtime 1 (VALID)",
+                     "a.h\n    b.h", "| x.h"):
+            with self.subTest(name):
+                with self.assertRaises(judge.Violation) as caught:
+                    self.read_log(self.deps_log_bytes(["a.o", name],
+                                                      [(0, [1])]))
+                self.assertIn(repr(name), str(caught.exception))
+
+    def test_deps_log_damage_is_refused(self):
+        for data in (self.deps_log_bytes(["a.o"], [], checksum_error=True),
+                     self.deps_log_bytes(["a.o"], [(0, [5])]),
+                     self.deps_log_bytes(["a.o"], [(0, [])])[:-3],
+                     b"# ninjadeps\n" + bytes([3, 0, 0, 0])):
+            with self.subTest(data):
                 with self.assertRaises(judge.Violation):
-                    judge.deps_records(text)
+                    self.read_log(data)
 
     def test_names_that_are_not_plain(self):
         for name in ("| extra.o", "|| extra.o", "|extra.o", "b|c.o", "-E",
@@ -278,7 +319,8 @@ class WithNinja(unittest.TestCase):
         self.assertIn("second.o", self.accepted_by_ninja())
         with self.assertRaises(judge.Violation) as caught:
             judge.graph_names(self.directory, NINJA)
-        self.assertIn("line continuation", str(caught.exception))
+        self.assertIn("build.ninja:5 'build lib.a: cc first.o $' ends in a "
+                      "'$' line continuation", str(caught.exception))
 
     def test_dyndep_after_an_escaped_dollar_is_refused(self):
         with open(os.path.join(self.directory, "x.dd"), "w",
@@ -286,13 +328,59 @@ class WithNinja(unittest.TestCase):
             handle.write("ninja_dyndep_version = 1\n"
                          "build lib.a: dyndep | hidden.h\n")
         self.write(self.CC + "rule dd\n  command = :\n"
-                   "  description = trailing$$\n"
                    "build x.dd: dd\n"
-                   "build lib.a: cc first.o || x.dd\n  dyndep = x.dd\n")
+                   "build lib.a: cc first.o || x.dd\n"
+                   "  description = trailing$$\n  dyndep = x.dd\n")
         self.assertIn("hidden.h", self.accepted_by_ninja())
         with self.assertRaises(judge.Violation) as caught:
             judge.graph_names(self.directory, NINJA)
         self.assertIn("binds dyndep", str(caught.exception))
+
+    def test_compact_keyword_spellings_are_refused(self):
+        with open(os.path.join(self.directory, "more.ninja"), "w",
+                  encoding="utf-8") as handle:
+            handle.write("build other.o: cc\n")
+        for line, shown in (("f = more.ninja\ninclude${f}\n", "include${f}"),
+                            ("f = more.ninja\nsubninja${f}\n",
+                             "subninja${f}"),
+                            ("o = more.o\nbuild${o}: cc\n", "build${o}: cc")):
+            with self.subTest(shown):
+                self.write(self.CC + "build lib.a: cc first.o\n" + line)
+                self.accepted_by_ninja()
+                with self.assertRaises(judge.Violation) as caught:
+                    judge.graph_names(self.directory, NINJA)
+                self.assertIn(repr(shown), str(caught.exception))
+
+    def test_carriage_return_is_refused(self):
+        self.write(self.CC + "build lib.a: cc first.o\n"
+                   "# comment\r  deps = gcc\n")
+        self.accepted_by_ninja()
+        with self.assertRaises(judge.Violation) as caught:
+            judge.graph_names(self.directory, NINJA)
+        self.assertIn("carriage return", str(caught.exception))
+
+    def test_rule_identity_across_scopes(self):
+        with open(os.path.join(self.directory, "sub.ninja"), "w",
+                  encoding="utf-8") as handle:
+            handle.write("rule phony\n  command = :\n  depfile = $out.d\n"
+                         "build other.o: phony\n")
+        with open(os.path.join(self.directory, "rules.ninja"), "w",
+                  encoding="utf-8") as handle:
+            handle.write("rule cc\n  command = : $in > $out\n")
+        for tail, expected in (("subninja sub.ninja\n", "'phony'"),
+                               ("include rules.ninja\n"
+                                "subninja rules.ninja\n",
+                                "loads rules.ninja twice")):
+            with self.subTest(expected):
+                self.write(("" if "rules" in tail else
+                            "rule cc\n  command = : $in > $out\n") +
+                           tail.split("\n")[0] + "\nbuild first.o: cc\n"
+                           "build lib.a: cc first.o\n" +
+                           "\n".join(tail.split("\n")[1:]))
+                self.accepted_by_ninja()
+                with self.assertRaises(judge.Violation) as caught:
+                    judge.graph_names(self.directory, NINJA)
+                self.assertIn(expected, str(caught.exception))
 
     def test_unlogged_depfile_is_refused(self):
         self.write("rule cc\n  command = : > $out\n  depfile = $out.d\n"
@@ -310,6 +398,7 @@ class WithNinja(unittest.TestCase):
     def test_file_scope_and_statement_depfile_are_refused(self):
         for text in ("depfile = x.d\n" + self.CC +
                      "build lib.a: cc first.o\n",
+                     "deps = gcc\n" + self.CC + "build lib.a: cc first.o\n",
                      self.CC + "build lib.a: cc first.o\n  depfile = x.d\n",
                      self.CC + "build lib.a: cc first.o\n  deps = gcc\n"):
             with self.subTest(text):
@@ -367,6 +456,24 @@ class WithNinja(unittest.TestCase):
             judge.consumer_inputs(graph, self.directory, NINJA, "x")
         self.assertIn(repr("gen.h"), str(caught.exception))
         self.assertIn("deps log", str(caught.exception))
+
+    def test_consumer_recorded_as_a_dependency_is_refused(self):
+        with open(os.path.join(self.directory, "dep.txt"), "w",
+                  encoding="utf-8") as handle:
+            handle.write("first.o: x\n")
+        self.write("rule cc\n  command = cp dep.txt $out.d && : > $out\n"
+                   "  depfile = $out.d\n  deps = gcc\n"
+                   "rule ld\n  command = : $in -o $out\n"
+                   "build first.o: cc\nbuild x: ld first.o\n")
+        built = __import__("subprocess").run(
+            [NINJA, "-C", self.directory, "x"], capture_output=True,
+            check=False)
+        self.assertEqual(built.returncode, 0, built.stdout + built.stderr)
+        graph = judge.Graph(self.directory, NINJA)
+        self.assertEqual(graph.deps["first.o"], ["x"])
+        with self.assertRaises(judge.Violation) as caught:
+            judge.consumer_inputs(graph, self.directory, NINJA, "x")
+        self.assertIn(repr("x"), str(caught.exception))
 
     def test_discovered_dependencies_are_inputs(self):
         with open(os.path.join(self.directory, "dep.txt"), "w",

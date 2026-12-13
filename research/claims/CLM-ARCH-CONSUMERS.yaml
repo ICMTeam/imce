@@ -13,27 +13,30 @@ statement: 'For each of foundation, kernels, solvers and engine, the CTest test 
   and refused unless their lines are those of ninja -t commands) that holds a character outside [A-Za-z0-9
   &+,-./:=_], a newline included, any node of the Ninja graph whose name is not plain (outside [A-Za-z0-9_./+,=]
   then [A-Za-z0-9_./+,=-], so none begins with "-" or holds "|", "^", ":", a blank or a newline; checked
-  for every output from ninja -t targets all, every input of an output from ninja -t inputs, every node
-  in the ninja -t query replies of all outputs and every target and dependency in ninja -t deps, each
-  reply read by the line grammar Ninja prints for plain names and refused otherwise), any validation in
-  the graph (naming the node and the validation), in build.ninja and the files it includes or loads with
-  subninja (each named plainly) any "$" line continuation, dyndep binding, depfile or deps binding at
-  file scope or on a build statement, rule used by an edge that binds depfile without deps = gcc or msvc,
-  and rule defined twice, and any dependency that Ninja''s deps log (read record by record with each declared
-  count) records for the consumer or an input of it that is an output of the graph but not an input of
-  the consumer, so it interprets no quoting, expansion, escape, comment, redirection, multi-line command,
-  option-like or caret-suffixed name, validation, dyndep file or unlogged depfile; the dependencies the
-  deps log records for the consumer and its inputs count as inputs of the consumer; for the layer and
-  every layer below it, its archive, its object files (the explicit inputs of the archive in Ninja''s
-  graph) and its compiled sources are inputs of the consumer (ninja -t inputs) and the archive and object
-  files are regular files; for every layer above it, its archive and object files do not exist, none of
-  them or of its compiled sources is an input of the consumer, and no input of the consumer and no path
-  in an argument of those commands (split at blanks with the operator characters & split off, decoded
-  at "," and "=" and at the option prefixes listed in judge_consumer.py, among them -I, -L, -T and -o,
-  repeatedly, and resolved against the build directory, every path and the repository root compared in
-  one normal absolute form with a leading "//" read as "/") is or lies below its source directories <layer>/
-  and tests/<layer>/, its build directory, its generated umbrella, its archive, an object file or a compiled
-  source of it. The mutation controls imce.architecture.consumer_mutant.{link_above,include_above,wp_include_above,wl_libdir_above}
+  for every output from ninja -t targets all, every input of an output from ninja -t inputs and every
+  node in the ninja -t query replies of all outputs, each reply read by the line grammar Ninja prints
+  for plain names and refused otherwise, and every path of Ninja''s deps log .ninja_deps, read in its
+  length-delimited, checksummed binary format), any validation in the graph (naming the node and the validation),
+  in build.ninja and the files it includes or loads with subninja (each named plainly and loaded once,
+  read by a strict line grammar of comments, keywords followed by a blank, file-scope bindings and bindings
+  indented by two blanks) any other line, carriage return or "$" line continuation (naming the file and
+  line), dyndep binding, depfile, deps or builddir binding at file scope, depfile or deps binding on a
+  build statement, rule named phony or defined twice, and rule used by an edge that binds depfile without
+  deps = gcc or msvc, and any dependency that the deps log records for the consumer or an input of it
+  that is an output of the graph but not an input of the consumer, so it interprets no quoting, expansion,
+  escape, comment, redirection, multi-line command, option-like or caret-suffixed name, validation, dyndep
+  file or unlogged depfile; the dependencies the deps log records for the consumer and its inputs are
+  judged with its inputs in the check of the layers above, and the layers it needs are judged on its inputs
+  alone; for the layer and every layer below it, its archive, its object files (the explicit inputs of
+  the archive in Ninja''s graph) and its compiled sources are inputs of the consumer (ninja -t inputs)
+  and the archive and object files are regular files; for every layer above it, its archive and object
+  files do not exist, none of them or of its compiled sources is an input of the consumer, and no input
+  of the consumer and no path in an argument of those commands (split at blanks with the operator characters
+  & split off, decoded at "," and "=" and at the option prefixes listed in judge_consumer.py, among them
+  -I, -L, -T and -o, repeatedly, and resolved against the build directory, every path and the repository
+  root compared in one normal absolute form with a leading "//" read as "/") is or lies below its source
+  directories <layer>/ and tests/<layer>/, its build directory, its generated umbrella, its archive, an
+  object file or a compiled source of it. The mutation controls imce.architecture.consumer_mutant.{link_above,include_above,wp_include_above,wl_libdir_above}
   show that a foundation consumer that also links IMCE::kernels, or that also passes the kernels source
   directory itself as -I, -Wp,-I or -Wl,-L, is rejected, also when the repository is named to the judge
   as //<repository> (consumer_mutant.include_above_root_spelling), and imce.architecture.judge_parsing
@@ -41,16 +44,19 @@ statement: 'For each of foundation, kernels, solvers and engine, the CTest test 
   a trailing backslash and other characters outside the set, multi-line commands, quoted and unquoted,
   as Ninja reads them, each named whole, a node named "| extra.o" in graphs Ninja reads, as a phony explicit
   input, as a validation only and as an input of an unrelated target, a validation with its own command,
-  an input added by a dyndep file, a dyndep binding after an escaped "$$", a line continuation, an unlogged
-  depfile of a used rule (an unused one passes), depfile and deps bindings at file scope and on a build
-  statement, outputs named "-E" and "-h", an output named "foo^", a name only in Ninja''s deps log, a
-  deps record whose lines disagree with its count, and a generated header found only through the deps
-  log, each refused naming the node, binding, rule or validation, and that it counts an empty command
-  as one empty command and takes the dependencies the deps log records as inputs (passing controls), and
-  that it reads plain commands, -Wl,-T, -Wp,-I, -Wl,-L, --sysroot=, // roots, query replies with implicit
-  and order-only markers and archives inside and outside the build root as written. It judges what the
-  codemodel and Ninja''s graph and commands record, not what the toolchain reads at run time; the scan
-  of command text does not read scripts or files, or decode option forms outside that list.'
+  an input added by a dyndep file, a dyndep binding after an escaped "$$" on the same statement, a line
+  continuation, the compact spellings include${f}, subninja${f} and build${o}:, a carriage return in a
+  comment, a rule named phony in a subninja, a file loaded twice, an unlogged depfile of a used rule (an
+  unused one passes), depfile and deps bindings at file scope and on a build statement, outputs named
+  "-E" and "-h", an output named "foo^", a name only in Ninja''s deps log, deps logs written by hand whose
+  names hold a newline, a forged record or "|" and whose checksum, path index or length is damaged, a
+  generated header found only through the deps log and the consumer recorded as a dependency, each refused
+  naming the node, binding, rule, line or validation, and that it counts an empty command as one empty
+  command and takes the dependencies the deps log records as inputs (passing controls), and that it reads
+  plain commands, -Wl,-T, -Wp,-I, -Wl,-L, --sysroot=, // roots, query replies with implicit and order-only
+  markers and archives inside and outside the build root as written. It judges what the codemodel and
+  Ninja''s graph and commands record, not what the toolchain reads at run time; the scan of command text
+  does not read scripts or files, or decode option forms outside that list.'
 status: proposed
 inputs:
 - tests/architecture
