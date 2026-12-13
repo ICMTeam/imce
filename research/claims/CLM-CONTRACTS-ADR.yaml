@@ -21,14 +21,12 @@ statement: 'ADR 0005 (docs/decisions/0005-contracts.md) is Accepted and fixes ve
   the same cancellation and reason codes; and the digest stated in the ADR and the
   interface file equals the one recomputed from the schema files. Migration has
   nothing to execute at 0.1.0, the first version.'
-status: verified
+status: proposed
 inputs:
 - docs/decisions/0005-contracts.md
 - contracts
 - research/interfaces/contracts.json
-evidence:
-- EVD-CONTRACTS-TEST-8
-- EVD-CONTRACTS-REVIEW-8
+evidence: []
 input_hashes:
   claim: 66fb5401e4ff1f8101ac76bcea795895e0db9054fc3a283ed70f2dfe9d240770
   contracts: 9483a29b3c8de6ba5889ccda34f7230fce9a496064db966a14a18e7ed0522c0f

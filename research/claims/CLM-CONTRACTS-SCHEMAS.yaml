@@ -28,14 +28,12 @@ statement: 'The JSON Schema 2020-12 files of contracts 0.1.0 in contracts/schema
   resource or another dialect, so no schema constraint is silently ignored or reinterpreted.
   The schemas check the structure of one document; the semantic rules listed in
   ADR 0005 are left to the engine.'
-status: verified
+status: proposed
 inputs:
 - contracts
 - research/interfaces/contracts.json
 - docs/mathematics/benchmarks.md
-evidence:
-- EVD-CONTRACTS-TEST-8
-- EVD-CONTRACTS-REVIEW-8
+evidence: []
 input_hashes:
   claim: b49df63f2746d7ad7dc0aaac0bbd71731cf7832af956079bcb7bd2e1c7927a1e
   contracts: 9483a29b3c8de6ba5889ccda34f7230fce9a496064db966a14a18e7ed0522c0f

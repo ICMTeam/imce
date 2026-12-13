@@ -11,13 +11,11 @@ statement: The run-record schema contracts/schemas/0.1.0/run_record.schema.json
   QoI assessment's evidence class refer to these definitions, the method card's
   estimator refers to the same evidence-class definition, and research/interfaces/contracts.json
   lists the same outcomes and evidence classes.
-status: verified
+status: proposed
 inputs:
 - contracts
 - research/interfaces/contracts.json
-evidence:
-- EVD-CONTRACTS-TEST-8
-- EVD-CONTRACTS-REVIEW-8
+evidence: []
 input_hashes:
   claim: 63be23225353edb7c5475fac81bfdec1e3608f86e37526a17c57f929a6557457
   contracts: 9483a29b3c8de6ba5889ccda34f7230fce9a496064db966a14a18e7ed0522c0f
