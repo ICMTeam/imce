@@ -45,7 +45,13 @@ statement: 'foundation.array refuses out-of-range extents and mismatched layouts
   labelled with the space, in every recorded CPU run and on the RTX 3060 (CLM-ARRAY-SPACES),
   and those on device arrays where the device exists. The tests are what these cases
   show; they are not a proof that no other mismatch is accepted.'
-status: proposed
+status: verified
 inputs:
 - foundation/array
-evidence: []
+evidence:
+- EVD-ARRAY-DEBUG-GCC-2
+- EVD-ARRAY-DEBUG-CLANG-2
+- EVD-ARRAY-RELEASE-GCC-2
+- EVD-ARRAY-RELEASE-CLANG-2
+- EVD-ARRAY-DEVICE-2
+- EVD-ARRAY-REVIEW-8

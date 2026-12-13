@@ -55,8 +55,14 @@ statement: 'foundation.array provides Extents, Layout (left, right and given non
   The device runs record the commit, the toolchain, the GPU (nvidia-smi) and the
   command. The tests are what these cases show; they are not a proof of the absence
   of other defects.'
-status: proposed
+status: verified
 inputs:
 - foundation/array
 - research/interfaces/array.json
-evidence: []
+evidence:
+- EVD-ARRAY-DEBUG-GCC-2
+- EVD-ARRAY-DEBUG-CLANG-2
+- EVD-ARRAY-RELEASE-GCC-2
+- EVD-ARRAY-RELEASE-CLANG-2
+- EVD-ARRAY-DEVICE-2
+- EVD-ARRAY-REVIEW-8

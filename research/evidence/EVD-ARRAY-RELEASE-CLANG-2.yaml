@@ -1,0 +1,31 @@
+kind: Evidence
+id: EVD-ARRAY-RELEASE-CLANG-2
+type: test
+by: claude
+verdict: pass
+commit: d9bed542ced1558e996320f0f18e82620fe5f9a5
+command: rm -rf build/cpu-release && export CXX=clang++-21 && cmake --preset cpu-release
+  -DIMCE_REQUIRE_DOXYGEN=ON && cmake --build --preset cpu-release && ctest --preset
+  cpu-release && ctest --preset cpu-release -R '^imce[.]foundation[.]array[.]' -V
+recorded_at: '2026-12-13T15:17:09+00:00'
+sources:
+- path: research/evidence/files/CTX-F-ARRAY/release-clang-21-2.log
+  sha256: c50a7f0574159d5263e0a0b8d217f55265d0f04717925ce3744d54ada5381321
+tested_inputs:
+  foundation: e55e1d74b795843ffcd7a84110dc8a538aa0bba917461069960815b32454294d
+  foundation/array: 987613eaa0740d086e49e22bad7f1d35ab3c1dc37192cecc16a1a6ba0bd060c6
+  research/interfaces/array.json: 8d864d20abace22437991173ee50e388a28f9a6c7ea880dd07048e0b15fc188c
+  notices/CTX-F-ARRAY.txt: 6596da05876c72a210c1a24f7b20786b433bed5e758041eace5d2a2ff330a110
+supports:
+- CLM-ARRAY-SPACES
+- CLM-ARRAY-REFUSALS
+- CLM-ARRAY-INTERFACE
+claim_specs:
+  CLM-ARRAY-SPACES: fa060bbb159d0c5683e13d5c1dae2640d156de9a16c2eb0761b05aef6b448b2b
+  CLM-ARRAY-REFUSALS: f43902c5b66628d282a4999f7ab0b1ce402f7e75be8809863045cbbfcb2f7806
+  CLM-ARRAY-INTERFACE: 25b723767a0d1b17e147922ffb0e68bda0c0b091c8ebf0a57651d2adcad7ecbc
+config: clang-21
+context_inputs:
+  CTX-F-RUNTIME: 395fa5c82a49cfafa63dd0d1abb94c945d65335061fb90eb87b04b00395164e0
+  CTX-PORTMAP: 447e56611cc7fca4ab645d0b4a232284aedc16ddaabc634195a42be526780c13
+subject: b8d66f03bf82d29ae2224f9c3e5dfc67d15b1c20f5a950fdf320a9a777ffd5b1

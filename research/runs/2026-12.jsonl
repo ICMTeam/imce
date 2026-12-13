@@ -1301,3 +1301,8 @@
 {"commit": "c9fa1a0d773dedb62b794c980a4c9ff93b92cb0b", "context": null, "event": "evidence:fail", "note": "EVD-ARRAY-DEVICE-1 device by claude", "time": "2026-12-13T14:28:48+00:00"}
 {"commit": "c9fa1a0d773dedb62b794c980a4c9ff93b92cb0b", "context": null, "event": "evidence:pass", "note": "EVD-ARRAY-REVIEW-7 review by codex", "time": "2026-12-13T14:31:08+00:00"}
 {"commit": "47db7fbcad7b87cf13d53982bb97fd4ce4eae658", "context": null, "event": "evidence:pass", "note": "EVD-ARRAY-REVIEW-8 review by codex", "time": "2026-12-13T14:32:56+00:00"}
+{"commit": "d9bed542ced1558e996320f0f18e82620fe5f9a5", "context": null, "event": "evidence:pass", "note": "EVD-ARRAY-DEBUG-GCC-2 test by claude", "time": "2026-12-13T14:44:21+00:00"}
+{"commit": "d9bed542ced1558e996320f0f18e82620fe5f9a5", "context": null, "event": "evidence:pass", "note": "EVD-ARRAY-DEBUG-CLANG-2 test by claude", "time": "2026-12-13T14:54:47+00:00"}
+{"commit": "d9bed542ced1558e996320f0f18e82620fe5f9a5", "context": null, "event": "evidence:pass", "note": "EVD-ARRAY-RELEASE-GCC-2 test by claude", "time": "2026-12-13T15:06:33+00:00"}
+{"commit": "d9bed542ced1558e996320f0f18e82620fe5f9a5", "context": null, "event": "evidence:pass", "note": "EVD-ARRAY-RELEASE-CLANG-2 test by claude", "time": "2026-12-13T15:17:09+00:00"}
+{"commit": "d9bed542ced1558e996320f0f18e82620fe5f9a5", "context": null, "event": "evidence:pass", "note": "EVD-ARRAY-DEVICE-2 device by claude", "time": "2026-12-13T15:20:33+00:00"}
