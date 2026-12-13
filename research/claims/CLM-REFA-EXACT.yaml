@@ -23,11 +23,11 @@ statement: 'The standard-library Python script benchmarks/references/A/reference
   the sampled-maximum observation) holds the pointwise difference and the fine error
   (relative 1e-9) and an estimate equal to its difference, so not zero.'
 evidence:
-- EVD-REFA-CHECK-5
-- EVD-REFA-REVIEW-5
+- EVD-REFA-CHECK-6
+- EVD-REFA-REVIEW-6
 input_hashes:
-  claim: b7e3f2a8fc4353af6fd712ca18565b6179a956c2956d02c5b28f531233c50168
+  claim: 45c91e10b73f7e1fdefe4c9c8bd56ba3879fe38b9af72f3c005b60b27d76b44a
   benchmarks/references/A: e9305ffed11c8ef4d9accde2893ac81f1f20a24c4470dd8eb6dd9721bd88844f
   research/interfaces/ref-A.json: f4a77ef4a577d117d0e871300a9892a900199e3a4c14144831f619f777d4c841
-sealed_at: '2026-12-12T07:10:16+00:00'
-sealed_commit: ab65828def549ed34f77ba59c04bf7d3405c862b
+sealed_at: '2026-12-13T08:36:31+00:00'
+sealed_commit: 84309ab434056224576e281c5ecb11f9bf974aef

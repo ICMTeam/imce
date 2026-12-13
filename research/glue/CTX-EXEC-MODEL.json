@@ -3,7 +3,7 @@
     "CLM-EXEC-ADR": {
       "acceptance": "A2",
       "input_hashes": {
-        "claim": "3eb7f69ff55c4ef6e48df9675c265127e151221f8ece3ffea0d3b142e65e76a5",
+        "claim": "44c6c9e80d63f42451b58f27f320f1274bdc2d769703aca105ddfb1322e512ce",
         "docs/OS.md": "98c7764cc886e2afa24f6e0b0d41c05011e76ce1713fda2a5a189ce43095ccf3",
         "docs/decisions/0012-hybrid-execution.md": "88da5c97e5163e46d8c78abc18e8d5e9a150bc4cf64147e3041d305fc3dc92cf",
         "foundation": "ec7f504180374318c232650d0c26a316e002525741e317058733de6f88884e83",
@@ -16,7 +16,7 @@
     "CLM-EXEC-INTERFACE": {
       "acceptance": "A3",
       "input_hashes": {
-        "claim": "59dacd8f4df2dc2768cd6d327609ebc350a7e58921e3b2285b94b7d29cdd83a5",
+        "claim": "81aaaffe48604f2403912e01c4dc0d9707fdfcd82b64b86450256889239b31ad",
         "docs/OS.md": "98c7764cc886e2afa24f6e0b0d41c05011e76ce1713fda2a5a189ce43095ccf3",
         "docs/decisions/0012-hybrid-execution.md": "88da5c97e5163e46d8c78abc18e8d5e9a150bc4cf64147e3041d305fc3dc92cf",
         "foundation": "ec7f504180374318c232650d0c26a316e002525741e317058733de6f88884e83",
@@ -29,7 +29,7 @@
     "CLM-EXEC-PROTOTYPE": {
       "acceptance": "A1",
       "input_hashes": {
-        "claim": "f8378bea4e9954d5a9a9c94779fbe87eda9515a099f3168e28164de4b97a394f",
+        "claim": "c6026c857bc6000f1cc18cb3f6c1f7a37a1401ab2499f732ce07f112fd0ad786",
         "docs/OS.md": "98c7764cc886e2afa24f6e0b0d41c05011e76ce1713fda2a5a189ce43095ccf3",
         "docs/decisions/0012-hybrid-execution.md": "88da5c97e5163e46d8c78abc18e8d5e9a150bc4cf64147e3041d305fc3dc92cf",
         "foundation": "ec7f504180374318c232650d0c26a316e002525741e317058733de6f88884e83",
@@ -40,14 +40,14 @@
       "status": "verified"
     }
   },
-  "commit": "80f654db02b5ddf08ec22d6c42bf435477003150",
+  "commit": "51f337e17d0c53114a1dddbc72d069a7cf3ad7c3",
   "context": "CTX-EXEC-MODEL",
   "context_hash": "6c3cfb68330a248eca250af642a5957ec759e867ad223c93ea9833b96e23e75f",
   "evidence": {
-    "EVD-EXEC-CPU-CLANG-6": {
+    "EVD-EXEC-CPU-CLANG-8": {
       "by": "claude",
       "sources": [
-        "06595e498df7a40f72cbb6b13b9a8e2e6497402dd6df1119333722eb8226f199"
+        "c4004041f843fb38b9c1ddc057437b7ae6f5c194bc6f46bb549ae508add93c1e"
       ],
       "tested_inputs": {
         "docs/OS.md": "98c7764cc886e2afa24f6e0b0d41c05011e76ce1713fda2a5a189ce43095ccf3",
@@ -59,10 +59,10 @@
       "type": "test",
       "verdict": "pass"
     },
-    "EVD-EXEC-CPU-GCC-6": {
+    "EVD-EXEC-CPU-GCC-8": {
       "by": "claude",
       "sources": [
-        "de0f4f08fc35cd867990b715b4a7b2bc178954068a71f7d94e3e83e703d09174"
+        "3c159d2b54b79d9f67aa02c2bc4bc7206ce69548843dc81dab3e5d61b5d0e3ec"
       ],
       "tested_inputs": {
         "docs/OS.md": "98c7764cc886e2afa24f6e0b0d41c05011e76ce1713fda2a5a189ce43095ccf3",
@@ -74,25 +74,24 @@
       "type": "test",
       "verdict": "pass"
     },
-    "EVD-EXEC-DEVICE-6": {
+    "EVD-EXEC-DEVICE-7": {
       "by": "claude",
       "sources": [
-        "2660dc04fbe19f7933cf9a1bf7be8108635041ebd560a76da66132bd703eb52d"
+        "0c89a0ecfe44373b27e0559234e7ac845eed6459e5744026720a1e22fdb328dd"
       ],
       "tested_inputs": {
         "docs/OS.md": "98c7764cc886e2afa24f6e0b0d41c05011e76ce1713fda2a5a189ce43095ccf3",
         "docs/decisions/0012-hybrid-execution.md": "88da5c97e5163e46d8c78abc18e8d5e9a150bc4cf64147e3041d305fc3dc92cf",
-        "foundation": "ec7f504180374318c232650d0c26a316e002525741e317058733de6f88884e83",
         "foundation/prototypes/adr0012": "b603a8a88a80c1b157b24f22317f45ce03230c826270f035ad9248277da14301",
         "research/interfaces/execution.json": "a49c9b415cc51476af6108ecf92519c640cbcc9723d27ba6af56c5084d6d10c2"
       },
       "type": "device",
       "verdict": "pass"
     },
-    "EVD-EXEC-REVIEW-15": {
+    "EVD-EXEC-REVIEW-16": {
       "by": "codex",
       "sources": [
-        "960317f11f4556b1059abdb43ac100f8a23c43b4177c54648698b7ae2b751470"
+        "d0f2820f8c30f079690bef02a928659749497cab5287ee6da3fa9c7f1358ef8f"
       ],
       "tested_inputs": {
         "docs/OS.md": "98c7764cc886e2afa24f6e0b0d41c05011e76ce1713fda2a5a189ce43095ccf3",
@@ -106,12 +105,12 @@
     }
   },
   "gate": "M0",
-  "glued_at": "2026-12-12T06:31:25+00:00",
+  "glued_at": "2026-12-13T08:39:42+00:00",
   "implementer": "claude",
   "inputs": {
-    "CTX-BUILD": "64961d252d11c3dc34257150731220e94e976685232ec2fa2cd26d060a8ef83b"
+    "CTX-BUILD": "f3ba6fc909ca2266a1e5a9c224405705fa4fb0261d68326588d4608ff692d108"
   },
-  "manifest_hash": "c55079fa6f6b94dc56ab9410b1fe390b0c2e1c121eac18ef2d4dbf56dcb886cf",
+  "manifest_hash": "1993213df32e16b2d6fb65c0f9298b38502e0f7aeb7f43766880795e66d638c4",
   "outputs": {
     "docs/decisions/0012-hybrid-execution.md": "88da5c97e5163e46d8c78abc18e8d5e9a150bc4cf64147e3041d305fc3dc92cf",
     "foundation/prototypes/adr0012": "b603a8a88a80c1b157b24f22317f45ce03230c826270f035ad9248277da14301",
@@ -120,7 +119,7 @@
   "overlaps": {
     "OVL-EXEC-KINETIC": "pending",
     "OVL-EXEC-PROTO": "pending",
-    "OVL-EXEC-RUNTIME": "pending",
+    "OVL-EXEC-RUNTIME": "pass",
     "OVL-EXEC-TRANSPORT": "pending"
   }
 }

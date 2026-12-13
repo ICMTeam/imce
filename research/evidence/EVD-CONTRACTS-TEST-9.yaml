@@ -1,0 +1,28 @@
+kind: Evidence
+id: EVD-CONTRACTS-TEST-9
+type: test
+by: claude
+verdict: pass
+commit: a2c043a0dbc38178f1162b512d53d50a1de24d1a
+command: python3 -m unittest discover -s contracts/tests -v
+recorded_at: '2026-12-13T08:01:00+00:00'
+sources:
+- path: research/evidence/files/CTX-CONTRACTS/unittest-9.log
+  sha256: 6693c541205d4df92482fb7af0b693e8e548e7d798e6c6bdd0a67e6c2c13a76e
+tested_inputs:
+  contracts: 9483a29b3c8de6ba5889ccda34f7230fce9a496064db966a14a18e7ed0522c0f
+  docs/decisions/0005-contracts.md: f9dbf0702201f0f9ff48911cd405daefbc171d49f8e86b9baa1328a060a9bd20
+  research/interfaces/contracts.json: e7d2bf33155c03f7561d816b94dae37b8f4e9d398a8028ec18c9cc891d1f6f1b
+  docs/mathematics/benchmarks.md: 3771ea5fe765b004b39d03ff29cb3a83f8c3578d69f8372f8c27e45a509ab388
+supports:
+- CLM-CONTRACTS-SCHEMAS
+- CLM-CONTRACTS-VOCABULARY
+- CLM-CONTRACTS-ADR
+claim_specs:
+  CLM-CONTRACTS-SCHEMAS: 8a66a7f9c1dbd360c40a9a8da1389ba11ded0cb76f7e263d26dcfde10a111db9
+  CLM-CONTRACTS-VOCABULARY: d22c2c2d079aec574a535ff74545daa02d9b8ac9559d4efcd8dcbf93969afdf7
+  CLM-CONTRACTS-ADR: 46ba0057d41b4bb699a9d7417cc0d0ab89ef7959c5dc9a8c0dee2ff55029f9d9
+config: python-3.14
+context_inputs:
+  CTX-OS: 8b2c2e6fecae3dab003c6c4041767b5a480d6772f9566fd8eb37a58c8bc25a77
+subject: 86f77669c3470ce7445a5c873fb01406af5f6144a7bf69c162edda941a93ce44

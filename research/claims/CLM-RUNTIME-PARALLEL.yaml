@@ -1,0 +1,86 @@
+kind: Claim
+id: CLM-RUNTIME-PARALLEL
+context: CTX-F-RUNTIME
+acceptance: A1
+statement: 'foundation.runtime provides ParallelFor, ParallelReduce and the fixed
+  primitive LinearCombination over Views in a memory space (host or device), Fence
+  and the device queries DeviceAvailable and CurrentDevice (device 0 only; multi-GPU
+  is excluded). ParallelFor and LinearCombination return imce::Launched, whose ok()
+  means the work was accepted (done on the host; on the device enqueued, or nothing
+  to do for an empty loop), not that it completed. The same test source, imce.foundation.runtime.parallel,
+  is parameterised by the space. It passes in cpu-debug and cpu-release with g++-15
+  and with clang++-21 (CPU-only builds without a CUDA toolkit), where DeviceWorkIsRefusedWithoutTheDevice
+  checks that ParallelFor, ParallelReduce, LinearCombination and Fence refuse device
+  work with kUnavailable, the refusals listed below (other space, negative length,
+  partial overlap) are checked for both spaces, and the device cases that need device
+  work return without checking it; and it passes for host and device in the CUDA
+  build of the module (-DIMCE_RUNTIME_CUDA=ON, CUDA 13.3, host compiler g++-15,
+  sm_86, debug and release) on the RTX 3060, where the test target is built from
+  tests/cuda/parallel_test.cu, which includes the same parallel_test.cc, compiled
+  by nvcc, and is registered as imce.foundation.runtime.parallel and .parallel.cuda,
+  both labelled gpu. There: ParallelFor visits each of 1000 indices exactly once
+  (an atomic per-index visit count is 1, and out[i] = 3i + 1, written only by the
+  first visitor of i, so a repeated visit cannot race on it); prototype A of ADR
+  0012 (forward difference of [1, 2, 4, 8] with h = 0.5 through LinearCombination)
+  gives [2, 4, 8]; prototype B (periodic linear gather through ParallelFor) gives
+  [1.5, 1, 1.5, 2]; each is compared exactly after Fence and an explicit copy to
+  the host; ParallelReduce sums 0..99999 to exactly 4999950000, both through a lambda
+  and through a functor whose call operator is not const, and an empty range to
+  0; LinearCombination with its output equal to an operand gives the exact result,
+  and one whose output partially overlaps x only, or y only, is refused with kInvalidArgument
+  while disjoint views are accepted (kOk, or kUnavailable for the device in the
+  CPU-only build) (views of a buffer in the space where the device exists, else
+  of host memory labelled with the space); a call listing a view of the other space
+  is refused with kMemoryAccess and a negative length with kInvalidArgument. In
+  the module, device memory is allocated from the module''s own memory pool, with
+  reuse through internal dependencies disabled, and zeroed on the module''s non-blocking
+  allocation stream, shared by all allocations (cudaMallocFromPoolAsync, cudaMemsetAsync),
+  which CreateBuffer waits for before it returns, and released with cudaFreeAsync
+  on the default stream, where the work is launched. Three tests exist only in the
+  CUDA build. Device.AFailedAllocationIsNotReportedAgain: a device allocation of
+  8 TiB is reported by CreateBuffer as kAllocation and the next ParallelFor succeeds.
+  Device.OnlyFenceWaitsForTheWork: after a first, successful Fence (before the timing
+  starts), device work that runs for 1 s of the device''s global timer is still
+  outstanding, by a CUDA event recorded after it (cudaEventQuery gives cudaErrorNotReady),
+  after ParallelFor returns and after creating and destroying a device buffer, these
+  host steps (up to the last of these queries) take less than 0.5 s (checked), and
+  after Fence returns the event has completed (cudaSuccess). The test thus shows
+  that ParallelFor, allocation and release return while the work is outstanding
+  (queued or running) and that Fence returns with it complete; the query after Fence
+  is not timed, so the test does not by itself show that a Fence which did not wait
+  would fail. FenceDeathTest.AnErrorOfTheWorkIsReportedByFence: in a child process
+  (gtest threadsafe death-test style), after a first, successful Fence, device work
+  that writes through a null pointer after the same 1 s is accepted by ParallelFor,
+  which returns less than 0.5 s after the timing starts (checked; Fence is called
+  next), and that Fence and a second one report kProvider with provider cuda and
+  native code cudaErrorIllegalAddress. imce.foundation.runtime.consumer.cuda builds
+  with nvcc a program whose target links only IMCE::foundation and sets no compile
+  option of its own (its CUDA standard and architecture are target properties),
+  so --extended-lambda reaches it only from IMCE::foundation, and runs prototype
+  A on the device. imce.foundation.runtime.device checks that the CUDA build finds
+  a device named as an RTX 3060 with compute capability 8.6 and that the CPU-only
+  build reports kUnavailable. The public headers compile with exceptions disabled
+  (imce.foundation.runtime.no_exceptions), Doxygen reports no warning for them (imce.foundation.runtime.docs,
+  with foundation.core''s check, Doxygen required in the recorded runs) and the
+  module passes the repository''s clang-format, clang-tidy and SPDX checks in the
+  CPU runs. The device runs record the commit, the toolchain, the GPU (nvidia-smi)
+  and the command. The tests are what these cases show; they are not a proof of
+  the absence of other defects.'
+status: verified
+inputs:
+- foundation/runtime
+evidence:
+- EVD-RUNTIME-DEBUG-GCC-1
+- EVD-RUNTIME-DEBUG-CLANG-1
+- EVD-RUNTIME-RELEASE-GCC-1
+- EVD-RUNTIME-RELEASE-CLANG-1
+- EVD-RUNTIME-DEVICE-3
+- EVD-RUNTIME-REVIEW-13
+- EVD-RUNTIME-REVIEW-15
+input_hashes:
+  claim: 96ece086e3ba4869b82a7a763f8ef14c36de8c59e2e65ac490359073b69d40e1
+  foundation: 39bb762d9c08b63af3eaca08d90e0e25c7473a490aec923ae397a617c1a77f23
+  foundation/runtime: 390eb39d7f9af09ca9856c415c8cb081864a6677ce9ac4dcd81f2e832e1005fa
+  research/interfaces/runtime.json: f5c2ea35a48a70414abda5b9864476aa0b8a734a62ce1ff0e506621bfd4797cd
+sealed_at: '2026-12-13T10:38:32+00:00'
+sealed_commit: 9509817688487b17ef87e4d479d595b0b5a6faf9
