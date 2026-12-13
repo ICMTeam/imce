@@ -23,11 +23,14 @@
 #include "imce/foundation/core/result.h"
 #include "imce/foundation/core/status.h"
 #include "imce/foundation/core/types.h"
+#include "imce/foundation/runtime/annotations.h"
 #include "imce/foundation/runtime/buffer.h"
 #include "imce/foundation/runtime/memory_space.h"
+#include "imce/foundation/runtime/parallel.h"
 
 #ifndef NDEBUG
 #include <csignal>  // the debug-only death tests
+#include <limits>
 #endif
 
 namespace {
@@ -86,6 +89,7 @@ TEST_P(InSpace, ANewArrayIsZeroInItsLayout) {
   EXPECT_EQ(right->layout().stride(0), 3);
   EXPECT_EQ(right->layout().stride(1), 1);
   EXPECT_EQ(right->buffer().size(), 6);
+  EXPECT_EQ(right->buffer().space(), space);
   EXPECT_EQ(Storage(*right), std::vector<double>(6, 0.0));
   // An array without elements allocates nothing: its buffer is empty.
   const Result<Array<double, 2>> empty =
@@ -222,20 +226,23 @@ TEST_P(InSpace, ViewsRefuseWhatTheirLayoutCannotReach) {
   }
 }
 
-TEST_P(InSpace, HostSubscriptsFollowTheLayout) {
+// Coordinate subscripts follow the layout where the work runs: two
+// writes through operator() in work of the space, read back by Copy.
+TEST_P(InSpace, SubscriptsFollowTheLayout) {
   const MemorySpace space = GetParam();
-  if (space != MemorySpace::kHost) {
-    return;  // host code subscripts host memory only
+  if (!Runs(space)) {
+    return;  // DeviceArraysAreRefusedWithoutTheDevice
   }
-  std::array<double, 6> memory = {};
-  const View<double> elements(memory.data(), 6, space);
-  const ArrayView<double, 2> right = *imce::MakeArrayView(
-      elements, *imce::MakeLayout(Shape(2, 3), LayoutRight{}));
-  right(1, 0) = 4.0;
-  right(0, 2) = 2.0;
-  EXPECT_EQ(memory[3], 4.0);
-  EXPECT_EQ(memory[2], 2.0);
-  EXPECT_EQ(right.AtLinear(1), 4.0);  // (1, 0)
+  const Array<double, 2> array =
+      *imce::CreateArray<double>(space, Shape(2, 3), LayoutRight{});
+  const ArrayView<double, 2> right = array.view();
+  ASSERT_TRUE(imce::ParallelFor(space, 1, {right.elements()},
+                                [=] IMCE_HOST_DEVICE(index_t) {
+                                  right(1, 0) = 4.0;  // offset 3
+                                  right(0, 2) = 2.0;  // offset 2
+                                })
+                  .ok());
+  EXPECT_EQ(Storage(array), (std::vector<double>{0, 0, 2, 4, 0, 0}));
 }
 
 // CreateArray refuses a byte count beyond the index range in every space:
@@ -292,6 +299,22 @@ TEST(ArrayViewDeathTest, HostAccessToDeviceMemoryAborts) {
               R"(^IMCE assertion failed: space_ == MemorySpace::kHost at )"
               "[^:\n]*"  // the file name, on this line
               R"(array_view\.h:[0-9]+: host access to device memory)"
+              "\n$");
+}
+
+// In a layout without elements, every subscript is outside the extents;
+// it is reported before an offset (here 2 times the largest stride) is
+// computed.
+TEST(ArrayViewDeathTest, ASubscriptOfAnEmptyLayoutAborts) {
+  const ArrayView<double, 2> view = *imce::MakeArrayView(
+      View<double>(nullptr, 0, MemorySpace::kHost),
+      *imce::MakeLayout(Shape(3, 0),
+                        imce::LayoutStride<2>{
+                            {std::numeric_limits<imce::stride_t>::max(), 0}}));
+  EXPECT_EXIT(static_cast<void>(view(2, 0)), testing::KilledBySignal(SIGABRT),
+              R"(^IMCE assertion failed: .* at )"
+              "[^:\n]*"  // the file name, on this line
+              R"(array_view\.h:[0-9]+: a coordinate is outside its extent)"
               "\n$");
 }
 

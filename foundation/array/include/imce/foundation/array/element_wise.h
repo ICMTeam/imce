@@ -21,6 +21,7 @@
 
 #include <concepts>
 #include <functional>
+#include <type_traits>
 
 #include "imce/foundation/array/array_view.h"
 #include "imce/foundation/core/result.h"
@@ -188,12 +189,14 @@ inline namespace host_compiled {
  * it has.
  * @tparam T Element type.
  * @tparam Rank Number of dimensions.
+ * `T` must be copy-assignable (a BufferElement need not be).
  * @param[in] out The view to fill.
  * @param[in] value The value.
  * @return As ParallelFor (Launched).
  * @ingroup imce_foundation
  */
 template <BufferElement T, rank_t Rank>
+  requires std::is_copy_assignable_v<T>
 Launched Fill(const ArrayView<T, Rank>& out, T value) noexcept {
   const ArrayView<T, Rank> target = out;
   return ParallelFor(
@@ -214,13 +217,16 @@ Launched Fill(const ArrayView<T, Rank>& out, T value) noexcept {
  * data only through these arguments: it captures values only, never a View
  * or ArrayView, because only the views passed here are checked to be in the
  * space of `out` (a captured view of another space is not detected). It
- * must also satisfy what ParallelFor requires of its body
+ * result for a coordinate must depend only on these elements, not on
+ * earlier calls or on which copy of `f` is called (device threads call
+ * their own copies, in any order). It must also satisfy what ParallelFor
+ * requires of its body
  * (IMCE_HOST_DEVICE in a translation unit compiled by the device compiler,
  * no exception); the coordinates are
  * visited in an unspecified order. A device call may return before the
  * work completes, as ParallelFor.
  * @tparam F The callable.
- * @tparam T Element type of `out`.
+ * @tparam T Element type of `out`, assignable from a `T`.
  * @tparam Rank Number of dimensions.
  * @tparam In Element types of the operands.
  * @param[in] out The result.
@@ -233,9 +239,10 @@ Launched Fill(const ArrayView<T, Rank>& out, T value) noexcept {
  * @ingroup imce_foundation
  */
 template <class F, BufferElement T, rank_t Rank, BufferElement... In>
-  requires requires(F& f, const In&... elements) {
-    { f(elements...) } -> std::convertible_to<T>;
-  }
+  requires std::is_assignable_v<T&, T> &&
+           requires(F& f, const In&... elements) {
+             { f(elements...) } -> std::convertible_to<T>;
+           }
 Launched Transform(const ArrayView<T, Rank>& out, F f,
                    const ArrayView<In, Rank>&... in) noexcept {
   if (!((in.extents() == out.extents()) && ...)) {
@@ -272,6 +279,8 @@ Launched Transform(const ArrayView<T, Rank>& out, F f,
  * @ingroup imce_foundation
  */
 template <BufferElement T, BufferElement U, rank_t Rank>
+  requires std::is_assignable_v<T&, T> &&
+           requires(const U& element) { static_cast<T>(element); }
 Launched Assign(const ArrayView<T, Rank>& out,
                 const ArrayView<U, Rank>& in) noexcept {
   return Transform(out, internal_array::ConvertTo<T>{}, in);
@@ -284,7 +293,9 @@ Launched Assign(const ArrayView<T, Rank>& out,
  *
  * Completes before it returns, as ParallelReduce, whose order of
  * additions is unspecified: a sum that rounds may differ between spaces.
- * The requirements on `f` are those of Transform().
+ * The requirements on `f` are those of Transform(): it reads array data
+ * only through its arguments, its result for a coordinate depends only on
+ * them, and it does not throw.
  * @tparam F The callable, returning a value convertible to `double`.
  * @tparam T Element type of `first`.
  * @tparam Rank Number of dimensions.
@@ -327,6 +338,7 @@ template <class F, BufferElement T, rank_t Rank, BufferElement... In>
  * @ingroup imce_foundation
  */
 template <BufferElement T, rank_t Rank>
+  requires requires(const T& element) { static_cast<double>(element); }
 [[nodiscard]] Result<double> Sum(const ArrayView<T, Rank>& view) noexcept {
   return TransformReduce(internal_array::ConvertTo<double>{}, view);
 }

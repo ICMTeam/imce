@@ -66,17 +66,21 @@ class ArrayView {
   template <std::integral... Indices>
     requires(sizeof...(Indices) == Rank)
   IMCE_HOST_DEVICE T& operator()(Indices... indices) const noexcept {
-    const index_t coordinates[Rank] = {// NOLINT(*-avoid-c-arrays)
-                                       static_cast<index_t>(indices)...};
-    index_t offset = 0;
-    for (rank_t d = 0; d < Rank; ++d) {
+    const index_t coordinates[Rank] = {static_cast<index_t>(indices)...};
 #ifndef __CUDA_ARCH__
-      IMCE_DEBUG_ASSERT_MESSAGE(space_ == MemorySpace::kHost,
-                                "host access to device memory");
+    IMCE_DEBUG_ASSERT_MESSAGE(space_ == MemorySpace::kHost,
+                              "host access to device memory");
+    // Every coordinate is checked before any offset is computed: outside
+    // the extents (for instance in a layout without elements) a product of
+    // a coordinate and a stride may not fit.
+    for (rank_t d = 0; d < Rank; ++d) {
       IMCE_DEBUG_ASSERT_MESSAGE(
           coordinates[d] >= 0 && coordinates[d] < layout_.extents().extent(d),
           "a coordinate is outside its extent");
+    }
 #endif
+    index_t offset = 0;
+    for (rank_t d = 0; d < Rank; ++d) {
       offset += coordinates[d] * layout_.stride(d);
     }
     return data_[offset];

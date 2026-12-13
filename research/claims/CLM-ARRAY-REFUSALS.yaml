@@ -12,7 +12,7 @@ statement: 'foundation.array refuses out-of-range extents and mismatched layouts
   its uniqueness test is sufficient, not necessary, so it also refuses some unique
   layouts (extents {3, 2} with strides {2, 3}), while extents {2, 2} with strides
   {3, 2} are accepted, a stride of a dimension of extent 1 may be 0, a layout without
-  elements is accepted with span 0 whatever its strides, and the largest span that
+  elements is accepted with span 0 for any non-negative strides, and the largest span that
   fits is accepted. Layout::Offset refuses a coordinate outside its extent
   with kIndex. MakeArrayView refuses memory shorter than the span of the layout with
   kShape; Subview refuses a part at a negative offset or reaching beyond an extent
@@ -34,7 +34,8 @@ statement: 'foundation.array refuses out-of-range extents and mismatched layouts
   Only the views passed to an operation are checked for their space; the element
   function must read array data only through its arguments (element_wise.h), and
   a callable that is not callable as f(elements...), such as a pointer to a data member,
-  is rejected at compile time (static assertions of element_wise_test.cc).
+  is rejected at compile time by Transform and TransformReduce, as is an element type
+  that cannot be assigned by Fill, Transform and Assign (static assertions of element_wise_test.cc).
   The refusals that precede device work are checked for both spaces on host memory
   labelled with the space, in every recorded CPU run and on the RTX 3060 (CLM-ARRAY-SPACES),
   and those on device arrays where the device exists. The tests are what these cases

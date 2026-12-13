@@ -20,7 +20,9 @@ statement: 'foundation.array provides Extents, Layout (left, right and given non
   with six elements, and an array without elements is in the space with an empty
   buffer (no memory); a copy to the space and back keeps the elements in both layouts;
   a 2 x 2 subview at (1, 1) of a 3 x 4 left array has strides {1, 3} and span 5 and
-  filling it sets exactly the offsets 4, 5, 7 and 8; Fill sets every element; Transform
+  filling it sets exactly the offsets 4, 5, 7 and 8; two writes through coordinate
+  subscripts, (1, 0) and (0, 2), in ParallelFor work of the space land at offsets
+  3 and 2 of a right 2 x 3 array; Fill sets every element; Transform
   of a left and a right operand into a right output gives 12i - j for a(i, j) = 10i
   + j and b(i, j) = i - j, with no operand it calls the function with none, and in
   place (operand and output the same view) through a function whose call operator
@@ -42,7 +44,8 @@ statement: 'foundation.array provides Extents, Layout (left, right and given non
   debug builds, host code that subscripts an ArrayView in the device space (host
   memory labelled so) dies by SIGABRT with the assertion report "host access to device
   memory", and a coordinate outside its extent with "a coordinate is outside its
-  extent" (ArrayViewDeathTest). The public headers compile with exceptions disabled
+  extent", also in a layout without elements whose stride times the coordinate would
+  not fit (ArrayViewDeathTest). The public headers compile with exceptions disabled
   (imce.foundation.array.no_exceptions), Doxygen reports no warning for them (imce.foundation.array.docs,
   with foundation.core''s check, Doxygen required in the recorded runs) and the module
   passes the repository''s clang-format, clang-tidy and SPDX checks in the CPU runs.

@@ -85,10 +85,55 @@ struct CellValue {
   }
 };
 
-// The constraint is on the call Transform makes, f(elements...): a pointer
-// to a data member, which std::invoke would accept, is not callable so.
+// Whether TransformReduce accepts `F` for a Cell operand.
+template <class F>
+concept TransformReduceAccepts = requires(F f, const ArrayView<Cell, 1>& in) {
+  imce::TransformReduce(f, in);
+};
+
+// The constraints are on the calls the operations make, f(elements...): a
+// pointer to a data member, which std::invoke would accept, is not callable
+// so.
 static_assert(TransformAccepts<CellValue>);
 static_assert(!TransformAccepts<double Cell::*>);
+static_assert(TransformReduceAccepts<CellValue>);
+static_assert(!TransformReduceAccepts<double Cell::*>);
+
+// A BufferElement that cannot be assigned: Fill, Transform and Assign,
+// which assign elements, refuse it at compile time.
+struct Unassignable {
+  Unassignable() = default;
+  Unassignable(const Unassignable&) = default;
+  Unassignable(Unassignable&&) = default;
+  Unassignable& operator=(const Unassignable&) = delete;
+  Unassignable& operator=(Unassignable&&) = delete;
+  ~Unassignable() = default;
+  double value;
+};
+static_assert(imce::BufferElement<Unassignable>);
+
+// Returns an Unassignable.
+struct MakeUnassignable {
+  IMCE_HOST_DEVICE Unassignable operator()() const { return {}; }
+};
+
+template <class T>
+concept FillAccepts =
+    requires(const ArrayView<T, 1>& out, T value) { imce::Fill(out, value); };
+template <class T>
+concept TransformMakes = requires(const ArrayView<T, 1>& out) {
+  imce::Transform(out, MakeUnassignable{});
+};
+template <class T>
+concept AssignAccepts =
+    requires(const ArrayView<T, 1>& out, const ArrayView<T, 1>& in) {
+      imce::Assign(out, in);
+    };
+static_assert(FillAccepts<double> && FillAccepts<Cell>);
+static_assert(!FillAccepts<Unassignable>);
+static_assert(!TransformMakes<Unassignable>);
+static_assert(!AssignAccepts<Unassignable>);
+static_assert(AssignAccepts<double>);
 
 class InSpace : public testing::TestWithParam<MemorySpace> {};
 
