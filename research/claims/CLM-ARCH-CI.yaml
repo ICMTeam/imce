@@ -11,15 +11,14 @@ statement: 'The tests run in CI under the milestone policy of docs/OS.md section
   test in each of its four jobs (cpu-debug and cpu-release, each with g++-15 and
   clang++-21), and a manually dispatched run of that workflow on this node''s branch
   passed with all of them run and passed in each job.'
-status: verified
+status: proposed
 inputs:
 - tests/architecture
 - .github/workflows/build.yml
 - CMakeLists.txt
 - CMakePresets.json
 evidence:
-- EVD-ARCH-TESTS-CI-10
-- EVD-ARCH-TESTS-REVIEW-15
+- EVD-ARCH-TESTS-CI-11
 input_hashes:
   claim: d6296d2647449edb47d7589cab159edc63a9103b5cef6737680bf860062ec87e
   .github/workflows/build.yml: 058a6e7f5b92167619e1967c1dbb4089a08e1fdfb39744b7aef69bb21c7c2cf6

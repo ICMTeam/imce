@@ -80,7 +80,7 @@ statement: 'For each of foundation, kernels, solvers and engine, the CTest test
   It judges what the codemodel and Ninja''s graph and commands record, not what
   the toolchain reads at run time; the scan of command text does not read scripts
   or files, or decode option forms outside that list.'
-status: verified
+status: proposed
 inputs:
 - tests/architecture
 - CMakeLists.txt
@@ -90,9 +90,8 @@ inputs:
 - solvers
 - engine
 evidence:
-- EVD-ARCH-TESTS-GCC-10
-- EVD-ARCH-TESTS-CI-10
-- EVD-ARCH-TESTS-REVIEW-15
+- EVD-ARCH-TESTS-GCC-11
+- EVD-ARCH-TESTS-CI-11
 input_hashes:
   claim: 5c22c75e1ece47872d24a5c04fd15d11a2ac4a104126d6bdbb354a8f0a3248c8
   .github/workflows/build.yml: 058a6e7f5b92167619e1967c1dbb4089a08e1fdfb39744b7aef69bb21c7c2cf6

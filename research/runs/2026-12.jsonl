@@ -1280,3 +1280,5 @@
 {"commit": "7b69218501691429523d36594763183e7da93865", "context": null, "event": "evidence:pass", "note": "EVD-ARCH-TESTS-REVIEW-15 review by codex", "time": "2026-12-13T12:12:53+00:00"}
 {"commit": "7b69218501691429523d36594763183e7da93865", "context": "CTX-ARCH-TESTS", "event": "claim:seal", "note": "CLM-ARCH-CI", "time": "2026-12-13T12:12:55+00:00"}
 {"commit": "7b69218501691429523d36594763183e7da93865", "context": "CTX-ARCH-TESTS", "event": "claim:seal", "note": "CLM-ARCH-CONSUMERS", "time": "2026-12-13T12:12:58+00:00"}
+{"commit": "40f3d8ecc8d191d2777a4ad8ebb1ada6812b76fd", "context": null, "event": "evidence:pass", "note": "EVD-ARCH-TESTS-GCC-11 test by claude", "time": "2026-12-13T12:23:08+00:00"}
+{"commit": "40f3d8ecc8d191d2777a4ad8ebb1ada6812b76fd", "context": null, "event": "evidence:pass", "note": "EVD-ARCH-TESTS-CI-11 test by ci", "time": "2026-12-13T12:24:12+00:00"}
