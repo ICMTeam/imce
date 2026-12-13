@@ -38,19 +38,23 @@ command, node, line or file,
   * any validation (a "validations" or "validation for" section in those
     query replies), naming the node and the validation;
   * in the manifest (build.ninja and the files it includes or loads with
-    subninja, each named plainly and loaded once), read by a strict line
+    subninja, each named plainly and each file, by its identity, loaded
+    once), read by a strict line
     grammar (MANIFEST_LINE: a comment, a keyword followed by a blank, a
     file-scope binding "name =", or a binding "  name =" indented by two
     blanks), so every keyword and binding name is read from one line as
-    written: any other line, a carriage return, a "$" line continuation,
+    written: any other line, a carriage return or a "$" line continuation
+    (naming the file and line),
     any dyndep binding, a depfile, deps or builddir binding at file scope,
     a depfile or deps binding on a build statement, a rule named phony or
     defined twice, and a rule used by an edge that binds depfile without
-    deps = gcc or msvc (whose depfile Ninja would read without logging it).
+    exactly "deps = gcc" or "deps = msvc" (whose depfile Ninja would read
+    without logging it).
     The consumers of this repository use none of these, and Ninja's
     inputs and commands tools do not follow dyndep files or depfiles;
-  * a dependency that the deps log records for the consumer or an input of
-    it that is an output of the graph but not an input of the consumer (a
+  * a dependency that the deps log records for the consumer or any input of
+    it that is an output of the graph but not an input of the consumer, all
+    compared in the normal absolute form (a
     generated file found only through the deps log, whose command the judge
     would not read, or the consumer itself). The dependencies the deps log
     records for the consumer and its inputs are judged with its inputs in
@@ -356,7 +360,7 @@ def deps_log(path):
         is_deps, size = size >> 31, size & 0x7FFFFFFF
         body = data[at + 4:at + 4 + size]
         at += 4 + size
-        if len(body) != size or size % 4:
+        if len(body) != size or size % 4 or size < 4:
             raise Violation(f"refused: {path} has a truncated record")
         if is_deps:
             if size < 12:
@@ -369,10 +373,14 @@ def deps_log(path):
         else:
             raw, (checksum,) = body[:-4], struct.unpack_from("<I", body,
                                                               size - 4)
-            raw = raw.rstrip(b"\0") if raw.endswith(b"\0") else raw
-            if size < 4 or checksum != (~len(names)) & 0xFFFFFFFF:
+            # At most three NUL bytes pad a path to a multiple of four.
+            for _ in range(3):
+                if raw.endswith(b"\0"):
+                    raw = raw[:-1]
+            if b"\0" in raw or checksum != (~len(names)) & 0xFFFFFFFF:
                 raise Violation(f"refused: {path} has a path record with a "
-                                "wrong checksum")
+                                "NUL byte beyond its padding or a wrong "
+                                "checksum")
             name = raw.decode("utf-8", errors="surrogateescape")
             names.append(plain(name, "a path in the deps log"))
     return records
@@ -391,17 +399,21 @@ def manifest_blocks(binary):
     or a binding "  name =" indented by two blanks. Anything else, a
     carriage return and a "$" line continuation are refused, so every
     keyword and binding name is read from one line as written."""
-    blocks, loaded, todo = [], set(), ["build.ninja"]
+    blocks, loaded, todo = [], {}, ["build.ninja"]
     while todo:
         name = todo.pop()
-        if name in loaded:
-            raise Violation(f"refused: the manifest loads {name} twice")
-        loaded.add(name)
         with open(os.path.join(binary, name), "rb") as handle:
+            status = os.fstat(handle.fileno())
+            identity = (status.st_dev, status.st_ino)
+            if identity in loaded:
+                raise Violation(f"refused: the manifest loads the same file "
+                                f"twice, as {loaded[identity]} and {name}")
+            loaded[identity] = name
             text = handle.read().decode("utf-8", errors="surrogateescape")
-        if "\r" in text:
-            raise Violation(f"refused: {name} holds a carriage return")
         for number, line in enumerate(text.split("\n"), 1):
+            if "\r" in line:
+                raise Violation(f"refused: {name}:{number} {line!r} holds a "
+                                "carriage return")
             # An odd run of "$" before the newline continues the line ("$$"
             # is an escaped "$").
             if re.search(r"(?<!\$)(?:\$\$)*\$\Z", line):
@@ -416,7 +428,7 @@ def manifest_blocks(binary):
                 if not blocks or blocks[-1][0] != name:
                     raise Violation(f"refused: {name}:{number} {line!r} is "
                                     "indented outside a statement")
-                blocks[-1][2].append(line.strip())
+                blocks[-1][2].append(line[2:])
                 continue
             blocks.append((name, line, []))
             keyword = line.split(" ", 1)[0]
@@ -463,10 +475,11 @@ def refuse_manifest(binary, rules_used):
         if bindings is None:
             raise Violation(f"refused: the rule {rule!r} of an edge is not "
                             "defined in the manifest the judge reads")
-        if "depfile" in bindings and not re.fullmatch(
-                r"deps[ ]*=[ ]*(gcc|msvc)", bindings.get("deps", "")):
+        if "depfile" in bindings and bindings.get("deps") not in (
+                "deps = gcc", "deps = msvc"):
             raise Violation(f"refused: the rule {rule!r} binds depfile "
-                            "without deps = gcc or msvc")
+                            "without exactly 'deps = gcc' or 'deps = msvc' "
+                            f"({bindings.get('deps')!r})")
 
 
 class Graph:
@@ -491,26 +504,32 @@ class Graph:
             self.names += [target] + items
 
 
-def consumer_inputs(graph, binary, program, target):
+def consumer_inputs(graph, binary, program, target, build_root):
     """The inputs of target (ninja -t inputs) and the dependencies the deps
-    log records for target and every input that is an output; a recorded
-    dependency that is an output of the graph but not such an input (a
-    generated file found only through the deps log, whose command the
-    judge would not read) is refused."""
+    log records for target and every input, all in the normal absolute
+    form; a recorded dependency that is an output of the graph but not an
+    input of target (a generated file found only through the deps log,
+    whose command the judge would not read, or target itself) is
+    refused."""
     chain_inputs = [line for line in ninja(
         ["inputs", "-E", "-0", "--", target], binary, program,
         empty=True).split("\0") if line]
-    chain = {target} | (set(chain_inputs) & set(graph.outputs))
+    inputs = [absolute(build_root, name) for name in chain_inputs]
+    outputs = {absolute(build_root, name) for name in graph.outputs}
+    records = {}
+    for node, items in graph.deps.items():
+        records.setdefault(absolute(build_root, node), []).extend(items)
     discovered = []
-    for node in sorted(chain):
-        for item in graph.deps.get(node, []):
-            if item in graph.outputs and item not in chain_inputs:
+    for node in [absolute(build_root, target)] + inputs:
+        for item in records.get(node, []):
+            item = absolute(build_root, item)
+            if item in outputs and item not in inputs:
                 raise Violation(f"refused: the deps log records {item!r}, an "
                                 f"output of the graph, for {node!r}, but it is "
                                 "not an input of the consumer whose command "
                                 "the judge reads")
             discovered.append(item)
-    return chain_inputs, discovered
+    return inputs, discovered
 
 
 def graph_names(binary, program):
@@ -591,10 +610,8 @@ def judge(args):
         raise Violation(f"the {args.layer} consumer exited {run.returncode}")
 
     graph = Graph(binary, args.ninja)
-    chain_inputs, discovered = consumer_inputs(graph, binary, args.ninja,
-                                               "imce_layer_consumer")
-    inputs = [absolute(build_root, line) for line in chain_inputs]
-    logged = [absolute(build_root, line) for line in discovered]
+    inputs, logged = consumer_inputs(graph, binary, args.ninja,
+                                     "imce_layer_consumer", build_root)
     paths = command_paths(edge_commands(binary, args.ninja,
                                         "imce_layer_consumer"), build_root)
 

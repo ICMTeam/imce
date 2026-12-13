@@ -186,6 +186,15 @@ class Refusals(unittest.TestCase):
             data += struct.pack("<I", len(body) | 0x80000000) + body
         return data
 
+    def nul_padded(self):
+        """A path record for b.h with four NUL bytes beyond the one byte of
+        legal padding."""
+        import struct
+        raw = b"b.h\0" + b"\0" * 4
+        return (b"# ninjadeps\n" + struct.pack("<i", 4) +
+                struct.pack("<I", len(raw) + 4) + raw +
+                struct.pack("<I", (~0) & 0xFFFFFFFF))
+
     def read_log(self, data):
         directory = tempfile.mkdtemp()
         try:
@@ -216,7 +225,10 @@ class Refusals(unittest.TestCase):
         for data in (self.deps_log_bytes(["a.o"], [], checksum_error=True),
                      self.deps_log_bytes(["a.o"], [(0, [5])]),
                      self.deps_log_bytes(["a.o"], [(0, [])])[:-3],
-                     b"# ninjadeps\n" + bytes([3, 0, 0, 0])):
+                     b"# ninjadeps\n" + bytes([3, 0, 0, 0]),
+                     b"# ninjadeps\n" + bytes([4, 0, 0, 0]) +
+                     bytes([0, 0, 0, 0]),
+                     self.nul_padded()):
             with self.subTest(data):
                 with self.assertRaises(judge.Violation):
                     self.read_log(data)
@@ -357,7 +369,29 @@ class WithNinja(unittest.TestCase):
         self.accepted_by_ninja()
         with self.assertRaises(judge.Violation) as caught:
             judge.graph_names(self.directory, NINJA)
-        self.assertIn("carriage return", str(caught.exception))
+        self.assertIn("build.ninja:5 '# comment\\r  deps = gcc' holds a "
+                      "carriage return", str(caught.exception))
+
+    def test_same_file_under_two_spellings_is_refused(self):
+        with open(os.path.join(self.directory, "a.ninja"), "w",
+                  encoding="utf-8") as handle:
+            handle.write("# nothing\n")
+        self.write(self.CC + "build lib.a: cc first.o\n"
+                   "include a.ninja\ninclude ./a.ninja\n")
+        self.accepted_by_ninja()
+        with self.assertRaises(judge.Violation) as caught:
+            judge.graph_names(self.directory, NINJA)
+        self.assertIn("twice", str(caught.exception))
+        self.assertIn("./a.ninja", str(caught.exception))
+
+    def test_deps_value_is_compared_whole(self):
+        self.write("rule cc\n  command = : > $out\n  depfile = $out.d\n"
+                   "  deps = gcc \n"
+                   "build first.o: cc\nbuild lib.a: cc first.o\n")
+        self.accepted_by_ninja()
+        with self.assertRaises(judge.Violation) as caught:
+            judge.graph_names(self.directory, NINJA)
+        self.assertIn(repr("deps = gcc "), str(caught.exception))
 
     def test_rule_identity_across_scopes(self):
         with open(os.path.join(self.directory, "sub.ninja"), "w",
@@ -370,7 +404,7 @@ class WithNinja(unittest.TestCase):
         for tail, expected in (("subninja sub.ninja\n", "'phony'"),
                                ("include rules.ninja\n"
                                 "subninja rules.ninja\n",
-                                "loads rules.ninja twice")):
+                                "twice, as rules.ninja and rules.ninja")):
             with self.subTest(expected):
                 self.write(("" if "rules" in tail else
                             "rule cc\n  command = : $in > $out\n") +
@@ -388,7 +422,7 @@ class WithNinja(unittest.TestCase):
         self.accepted_by_ninja()
         with self.assertRaises(judge.Violation) as caught:
             judge.graph_names(self.directory, NINJA)
-        self.assertIn("binds depfile without deps", str(caught.exception))
+        self.assertIn("binds depfile without exactly", str(caught.exception))
 
     def test_unused_rule_with_unlogged_depfile_is_accepted(self):
         self.write(self.CC + "rule scan\n  command = :\n"
@@ -453,8 +487,10 @@ class WithNinja(unittest.TestCase):
         graph = judge.Graph(self.directory, NINJA)
         self.assertEqual(graph.deps["first.o"], ["gen.h"])
         with self.assertRaises(judge.Violation) as caught:
-            judge.consumer_inputs(graph, self.directory, NINJA, "x")
-        self.assertIn(repr("gen.h"), str(caught.exception))
+            judge.consumer_inputs(graph, self.directory, NINJA, "x",
+                                  self.directory)
+        self.assertIn(repr(os.path.join(self.directory, "gen.h")),
+                      str(caught.exception))
         self.assertIn("deps log", str(caught.exception))
 
     def test_consumer_recorded_as_a_dependency_is_refused(self):
@@ -472,8 +508,10 @@ class WithNinja(unittest.TestCase):
         graph = judge.Graph(self.directory, NINJA)
         self.assertEqual(graph.deps["first.o"], ["x"])
         with self.assertRaises(judge.Violation) as caught:
-            judge.consumer_inputs(graph, self.directory, NINJA, "x")
-        self.assertIn(repr("x"), str(caught.exception))
+            judge.consumer_inputs(graph, self.directory, NINJA, "x",
+                                  self.directory)
+        self.assertIn(repr(os.path.join(self.directory, "x")),
+                      str(caught.exception))
 
     def test_discovered_dependencies_are_inputs(self):
         with open(os.path.join(self.directory, "dep.txt"), "w",
@@ -489,8 +527,48 @@ class WithNinja(unittest.TestCase):
         self.assertEqual(built.returncode, 0, built.stdout + built.stderr)
         graph = judge.Graph(self.directory, NINJA)
         self.assertEqual(judge.consumer_inputs(graph, self.directory, NINJA,
-                                               "x"),
-                         (["first.o"], ["/repo/foundation/a.h"]))
+                                               "x", self.directory),
+                         ([os.path.join(self.directory, "first.o")],
+                          ["/repo/foundation/a.h"]))
+
+    def build_with_deps(self, deps_text, target="x"):
+        with open(os.path.join(self.directory, "dep.txt"), "w",
+                  encoding="utf-8") as handle:
+            handle.write(deps_text)
+        built = __import__("subprocess").run(
+            [NINJA, "-C", self.directory, target], capture_output=True,
+            check=False)
+        self.assertEqual(built.returncode, 0, built.stdout + built.stderr)
+
+    LOGGED = ("rule cc\n  command = cp dep.txt $out.d && : > $out\n"
+              "  depfile = $out.d\n  deps = gcc\n"
+              "rule ld\n  command = : $in -o $out\n")
+
+    def test_logged_dependency_of_a_leaf_input_is_judged(self):
+        self.write(self.LOGGED + "build first.o: cc\nbuild x: ld first.o\n")
+        self.build_with_deps("first.o: gen.h\n")
+        # first.o becomes a prebuilt input; its deps record stays in the log.
+        self.write(self.LOGGED + "rule gen\n  command = : '/r' > $out\n"
+                   "build gen.h: gen\nbuild x: ld first.o\n")
+        graph = judge.Graph(self.directory, NINJA)
+        self.assertEqual(graph.deps["first.o"], ["gen.h"])
+        with self.assertRaises(judge.Violation) as caught:
+            judge.consumer_inputs(graph, self.directory, NINJA, "x",
+                                  self.directory)
+        self.assertIn("gen.h", str(caught.exception))
+
+    def test_generated_header_under_another_spelling_is_refused(self):
+        self.write(self.LOGGED + "rule gen\n  command = : '/r' > $out\n"
+                   "build gen.h: gen\nbuild first.o: cc\n"
+                   "build x: ld first.o\n")
+        self.build_with_deps(
+            f"first.o: {os.path.join(self.directory, 'gen.h')}\n")
+        graph = judge.Graph(self.directory, NINJA)
+        with self.assertRaises(judge.Violation) as caught:
+            judge.consumer_inputs(graph, self.directory, NINJA, "x",
+                                  self.directory)
+        self.assertIn(repr(os.path.join(self.directory, "gen.h")),
+                      str(caught.exception))
 
     MARKER_GRAPHS = {
         "a phony explicit input": "build ${p}: phony\n"
