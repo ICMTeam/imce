@@ -187,10 +187,9 @@ inline namespace host_compiled {
  * Like ParallelFor, a device call may return before the work completes:
  * Fence() waits for it. The memory behind `out` must stay allocated until
  * it has.
- * @tparam T Element type.
+ * @tparam T Element type, copy-constructible (the work holds a copy of
+ *   `value`) and copy-assignable; a BufferElement need not be either.
  * @tparam Rank Number of dimensions.
- * `T` must be copy-constructible (the work holds a copy of `value`) and
- * copy-assignable; a BufferElement need not be either.
  * @param[in] out The view to fill.
  * @param[in] value The value.
  * @return As ParallelFor (Launched).

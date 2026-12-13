@@ -89,8 +89,8 @@ struct CellValue {
 
 // Whether TransformReduce accepts `F` for a Cell operand.
 template <class F>
-concept TransformReduceAccepts = requires(F f, const ArrayView<Cell, 1>& in) {
-  imce::TransformReduce(f, in);
+concept TransformReduceAccepts = requires(F&& f, const ArrayView<Cell, 1>& in) {
+  imce::TransformReduce(std::move(f), in);
 };
 
 // The constraints are on the calls the operations make, f(elements...): a
@@ -142,7 +142,7 @@ struct MakeUnassignable {
 
 template <class T>
 concept FillAccepts =
-    requires(const ArrayView<T, 1>& out, T value) { imce::Fill(out, value); };
+    requires(const ArrayView<T, 1>& out) { imce::Fill(out, T{}); };
 template <class T>
 concept TransformMakes = requires(const ArrayView<T, 1>& out) {
   imce::Transform(out, MakeUnassignable{});
