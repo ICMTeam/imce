@@ -11,7 +11,8 @@ statement: 'foundation.array provides Extents, Layout (left, right and given non
   which copies their Buffers. The tests imce.foundation.array.array and .element_wise
   are parameterised by every memory space, the enumerators 0 to imce::kMemorySpaceCount
   - 1 (host and device; CLM-ARRAY-INTERFACE ties that count to runtime.json), and
-  each case that checks values runs the same code in each space, places its inputs
+  each parameterised case (the Spaces/InSpace
+  tests) that checks values runs the same code in each space, places its inputs
   in the space through Copy from host arrays, through Fill, or by writes through
   coordinate subscripts in ParallelFor work of the space, and reads array results
   back through Copy to host arrays after Fence (the sums return their value directly),

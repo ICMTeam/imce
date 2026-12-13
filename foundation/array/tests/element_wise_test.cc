@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 // Derived from AI4SciComp/asc-cpp@956a0c9:tests/dense/array_evaluate_test.cc
-// Tests of the element-wise operations (CTX-F-ARRAY A1 and A2): the same
-// tests run in every memory space of foundation.runtime, the results read
-// back through explicit copies and compared exactly with values stated by
-// hand (small integers, exact in binary). In a CPU-only build the device
+// Tests of the element-wise operations (CTX-F-ARRAY A1 and A2): the
+// parameterised tests run in every memory space of foundation.runtime, the
+// results read back through explicit copies and compared exactly with values
+// stated by hand (values exact in binary); Assign.CopiesAnUnmovableType runs
+// on host memory only. In a CPU-only build the device
 // cases check that device work is refused as unavailable; the refusals that
 // precede any device work are checked for every space on host memory
 // labelled with the space.
