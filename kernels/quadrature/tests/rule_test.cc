@@ -42,6 +42,11 @@ constexpr double kClosedFormTolerance = 1e-15;
 // independent double-precision computation of the same sums).
 constexpr double kMomentTolerance = 1e-13;
 
+// The largest number of Gauss-Legendre points the specification supports
+// (rule.h), stated here so that the tests cover it whatever the constant.
+constexpr int kSpecifiedMaxPoints = 64;
+static_assert(kMaxQuadraturePoints == kSpecifiedMaxPoints);
+
 double Moment(int k) { return k % 2 == 0 ? 2.0 / (k + 1.0) : 0.0; }
 
 double RuleMoment(const QuadratureRule& rule, int k) {
@@ -134,7 +139,7 @@ TEST(GaussLegendre, MatchesTheClosedFormsOfOneToFivePoints) {
 }
 
 TEST(GaussLegendre, EveryRuleIntegratesMonomialsUpToItsDegree) {
-  for (int n = 1; n <= kMaxQuadraturePoints; ++n) {
+  for (int n = 1; n <= kSpecifiedMaxPoints; ++n) {
     const QuadratureRule rule = Gauss(n);
     ASSERT_EQ(rule.points(), n);
     EXPECT_EQ(rule.degree(), (2 * n) - 1);
@@ -190,7 +195,7 @@ TEST(GaussLegendre,
   // leading coefficient c_n = E_n / (2^{2n+1} (2n)!) of h^{2n}: design order
   // 2n, measured directly for n <= 5 in integrate_test.cc, where rounding
   // allows it.
-  for (int n = 1; n <= kMaxQuadraturePoints; ++n) {
+  for (int n = 1; n <= kSpecifiedMaxPoints; ++n) {
     const QuadratureRule rule = Gauss(n);
     const auto chebyshev = [&rule](int k) {
       double sum = 0.0;
@@ -217,7 +222,7 @@ TEST(GaussLegendre,
 }
 
 TEST(GaussLegendre, RefusesAnUnsupportedNumberOfPoints) {
-  for (const int points : {0, -1, kMaxQuadraturePoints + 1, 1000}) {
+  for (const int points : {0, -1, kSpecifiedMaxPoints + 1, 1000}) {
     EXPECT_EQ(MakeGaussLegendreRule(points).status().code(),
               ErrorCode::kInvalidArgument)
         << points;

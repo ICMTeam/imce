@@ -46,9 +46,9 @@ enum class MeshBoundary : std::uint8_t {
 
 class UniformMesh;
 
-namespace internal_mesh {
+namespace internal_kernels_uniform_mesh {
 struct UniformMeshAccess;
-}  // namespace internal_mesh
+}  // namespace internal_kernels_uniform_mesh
 
 /**
  * @brief A uniform mesh of @f$N@f$ cells of an interval @f$[a, b]@f$,
@@ -142,15 +142,18 @@ class UniformMesh {
    * The result @f$c@f$ is the cell with
    * `Node(c) <= x' < Node(c + 1)` for the values Node() returns, or
    * @f$N - 1@f$ for @f$x' = b@f$, where @f$x' = x@f$ in a bounded mesh. In a
-   * periodic mesh @f$x'@f$ is the image of @f$x@f$ in @f$[a, b)@f$:
+   * periodic mesh @f$x'@f$ is the image of @f$x@f$ in @f$[a, b)@f$: @f$x@f$
+   * itself when it lies in @f$[a, b)@f$, cell 0 for @f$x = b@f$ (the image
+   * of @f$a@f$), and otherwise
    * @f$r = \operatorname{fmod}(x, L)@f$ and
    * @f$s = \operatorname{fmod}(a, L)@f$ (both exact, @f$L@f$ = `length()`)
    * are brought to the same sign by adding @f$L@f$ to the negative one, so
    * that their difference neither overflows nor loses @f$x@f$ to rounding
    * of @f$x - a@f$; @f$d = r - s@f$, increased by @f$L@f$ when negative, is
    * the offset from @f$a@f$ (each step rounded once), and
-   * @f$x' = a + d@f$. An @f$x'@f$ that rounds to @f$b@f$ or beyond is the
-   * image of @f$a@f$ and lies in cell 0. The search starts from
+   * @f$x' = a + d@f$, the image rounded; an @f$x'@f$ that rounds to
+   * @f$b@f$ or beyond is the image of @f$a@f$ and lies in cell 0. The search
+   * starts from
    * @f$\lfloor (x' - a) / h \rfloor@f$ and moves to the neighbouring cells
    * until the inequality holds, so the result agrees with Node().
    * @param[in] x The point.
@@ -161,7 +164,10 @@ class UniformMesh {
     if (!std::isfinite(x)) {
       return Status(ErrorCode::kInvalidArgument, "the point is not finite");
     }
-    if (periodic()) {
+    if (periodic() && x == upper_) {
+      return index_t{0};
+    }
+    if (periodic() && (x < lower_ || x >= upper_)) {
       double r = std::fmod(x, length_);
       double s = std::fmod(lower_, length_);
       if (r < 0.0 && s >= 0.0) {
@@ -197,7 +203,7 @@ class UniformMesh {
   }
 
  private:
-  friend struct internal_mesh::UniformMeshAccess;
+  friend struct internal_kernels_uniform_mesh::UniformMeshAccess;
 
   UniformMesh(double lower, double upper, extent_t cells,
               MeshBoundary boundary) noexcept
@@ -216,7 +222,7 @@ class UniformMesh {
   MeshBoundary boundary_;
 };
 
-namespace internal_mesh {
+namespace internal_kernels_uniform_mesh {
 
 /// Constructs a UniformMesh for MakeUniformMesh(), which checks the values.
 struct UniformMeshAccess {
@@ -235,17 +241,18 @@ struct UniformMeshAccess {
   }
 };
 
-}  // namespace internal_mesh
+}  // namespace internal_kernels_uniform_mesh
 
 /**
  * @brief A uniform mesh of `cells` cells of @f$[a, b]@f$ =
  *   [`lower`, `upper`].
  *
- * The length must be at least @f$N@f$ times the spacing of doubles just
- * below the larger of @f$|a|@f$ and @f$|b|@f$, the coarsest spacing of
- * doubles in @f$[a, b]@f$ (compared exactly: the spacing is a power of two,
- * so its product with @f$N@f$ is exact or overflows, and an overflow
- * refuses); narrower cells cannot have distinct nodes, and are refused.
+ * @f$N@f$ must not exceed @f$\lfloor (b - a) / s \rfloor@f$, with @f$s@f$
+ * the spacing of doubles just below the larger of @f$|a|@f$ and
+ * @f$|b|@f$, the coarsest spacing of doubles in @f$[a, b]@f$ (compared as
+ * integers: @f$s@f$ is a power of two, so the quotient is exact, and it is
+ * at most @f$2^{54}@f$); narrower cells cannot have distinct nodes, and are
+ * refused.
  * The check is necessary, not sufficient: it does not prove that every
  * pair of computed nodes differs.
  * @param[in] lower The left end @f$a@f$.
@@ -276,14 +283,16 @@ struct UniformMeshAccess {
   }
   const double largest = std::fmax(std::fabs(lower), std::fabs(upper));
   const double spacing = largest - std::nextafter(largest, 0.0);
-  if (length < spacing * static_cast<double>(cells)) {
+  const auto capacity = static_cast<extent_t>(std::floor(length / spacing));
+  if (cells > capacity) {
     return Status(ErrorCode::kInvalidArgument,
                   "the cells are narrower than the spacing of doubles");
   }
-  return internal_mesh::UniformMeshAccess::Make(lower, upper, cells, boundary);
+  return internal_kernels_uniform_mesh::UniformMeshAccess::Make(
+      lower, upper, cells, boundary);
 }
 
-namespace internal_mesh {
+namespace internal_kernels_uniform_mesh {
 
 /**
  * @brief Checks that `values` is a host vector of `expected` elements.
@@ -303,7 +312,7 @@ namespace internal_mesh {
   return Status::Ok();
 }
 
-}  // namespace internal_mesh
+}  // namespace internal_kernels_uniform_mesh
 
 /**
  * @brief Writes the distinct nodes, `values(i)` = `mesh.Node(i)` for
@@ -317,7 +326,8 @@ namespace internal_mesh {
  */
 [[nodiscard]] inline Status FillNodes(
     const UniformMesh& mesh, const ArrayView<double, 1>& values) noexcept {
-  if (Status checked = internal_mesh::CheckOutput(values, mesh.nodes());
+  if (Status checked =
+          internal_kernels_uniform_mesh::CheckOutput(values, mesh.nodes());
       !checked.ok()) {
     return checked;
   }
@@ -339,7 +349,8 @@ namespace internal_mesh {
  */
 [[nodiscard]] inline Status FillCentres(
     const UniformMesh& mesh, const ArrayView<double, 1>& values) noexcept {
-  if (Status checked = internal_mesh::CheckOutput(values, mesh.cells());
+  if (Status checked =
+          internal_kernels_uniform_mesh::CheckOutput(values, mesh.cells());
       !checked.ok()) {
     return checked;
   }

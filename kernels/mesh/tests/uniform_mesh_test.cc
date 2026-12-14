@@ -247,6 +247,29 @@ TEST(UniformMesh, LocatesFarPointsOfAPeriodicMeshWithoutRoundingThemAway) {
   }
 }
 
+TEST(UniformMesh, KeepsAPointOfThePeriodAsItIs) {
+  // [-1, 1] in two cells: -2^-55 lies in cell 0, although its offset from
+  // a, 1 - 2^-55, rounds to 1; points in [a, b) are not reduced. The upper
+  // end is the image of a (cell 0), and the double just below it is in the
+  // last cell.
+  const UniformMesh mesh = Mesh(-1.0, 1.0, 2, MeshBoundary::kPeriodic);
+  struct Case {
+    double x;
+    index_t cell;
+  };
+  const Case cases[] = {{-0x1p-55, 0},
+                        {-1.0, 0},
+                        {1.0, 0},
+                        {std::nextafter(1.0, 0.0), 1},
+                        {std::nextafter(-1.0, -2.0), 1},
+                        {0.0, 1}};
+  for (const Case& c : cases) {
+    Result<index_t> cell = mesh.Locate(c.x);
+    ASSERT_TRUE(cell.ok()) << c.x;
+    EXPECT_EQ(*cell, c.cell) << c.x;
+  }
+}
+
 TEST(UniformMesh, KeepsEveryNodeAndCentreInTheInterval) {
   // [0, 15 d] in ten cells, d the smallest subnormal: the width 1.5 d rounds
   // to 2 d, so a + 9 h = 18 d would pass b = 15 d; the nodes and centres are
@@ -309,6 +332,17 @@ TEST(MakeUniformMesh, RefusesWhatCannotBeAMesh) {
           c.code)
           << c.lower << " " << c.upper << " " << c.cells;
     }
+  }
+  // [0, 1] holds 2^53 spacings of 2^-53 (the spacing just below 1): 2^53
+  // cells are allowed, 2^53 + 1 are not, although 2^53 + 1 converts to the
+  // double 2^53.
+  for (const MeshBoundary boundary :
+       {MeshBoundary::kBounded, MeshBoundary::kPeriodic}) {
+    EXPECT_TRUE(MakeUniformMesh(0.0, 1.0, extent_t{1} << 53, boundary).ok());
+    EXPECT_EQ(MakeUniformMesh(0.0, 1.0, (extent_t{1} << 53) + 1, boundary)
+                  .status()
+                  .code(),
+              ErrorCode::kInvalidArgument);
   }
   // One cell of one spacing, and the widest finite interval, are meshes.
   EXPECT_TRUE(MakeUniformMesh(1.0, one_ulp_above_one, 1).ok());

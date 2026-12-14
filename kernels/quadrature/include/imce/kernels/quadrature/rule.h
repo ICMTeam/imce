@@ -47,9 +47,9 @@ inline constexpr int kMaxQuadraturePoints = 64;
 
 class QuadratureRule;
 
-namespace internal_quadrature {
+namespace internal_kernels_quadrature_rule {
 struct QuadratureRuleAccess;
-}  // namespace internal_quadrature
+}  // namespace internal_kernels_quadrature_rule
 
 /**
  * @brief A quadrature rule on @f$[-1, 1]@f$ of at most
@@ -95,7 +95,7 @@ class QuadratureRule {
   }
 
  private:
-  friend struct internal_quadrature::QuadratureRuleAccess;
+  friend struct internal_kernels_quadrature_rule::QuadratureRuleAccess;
 
   QuadratureRule() noexcept = default;
 
@@ -105,7 +105,7 @@ class QuadratureRule {
   int degree_ = 0;
 };
 
-namespace internal_quadrature {
+namespace internal_kernels_quadrature_rule {
 
 /// Builds QuadratureRule values for the factories.
 struct QuadratureRuleAccess {
@@ -184,7 +184,7 @@ inline constexpr int kMaxNodeIterations = 100;
 /// iteration of a node: four spacings of doubles near 1.
 inline constexpr double kNodeStepTolerance = 4.0 * 0x1p-53;
 
-}  // namespace internal_quadrature
+}  // namespace internal_kernels_quadrature_rule
 
 /**
  * @brief The midpoint rule: @f$t = 0@f$, @f$w = 2@f$, degree 1.
@@ -192,7 +192,7 @@ inline constexpr double kNodeStepTolerance = 4.0 * 0x1p-53;
  * @ingroup imce_kernels
  */
 [[nodiscard]] inline QuadratureRule MidpointRule() noexcept {
-  using internal_quadrature::QuadratureRuleAccess;
+  using internal_kernels_quadrature_rule::QuadratureRuleAccess;
   QuadratureRule rule = QuadratureRuleAccess::Empty(1, 1);
   QuadratureRuleAccess::Set(rule, 0, 0.0, 2.0);
   return rule;
@@ -204,7 +204,7 @@ inline constexpr double kNodeStepTolerance = 4.0 * 0x1p-53;
  * @ingroup imce_kernels
  */
 [[nodiscard]] inline QuadratureRule TrapezoidalRule() noexcept {
-  using internal_quadrature::QuadratureRuleAccess;
+  using internal_kernels_quadrature_rule::QuadratureRuleAccess;
   QuadratureRule rule = QuadratureRuleAccess::Empty(2, 1);
   QuadratureRuleAccess::Set(rule, 0, -1.0, 1.0);
   QuadratureRuleAccess::Set(rule, 1, 1.0, 1.0);
@@ -218,7 +218,7 @@ inline constexpr double kNodeStepTolerance = 4.0 * 0x1p-53;
  * @ingroup imce_kernels
  */
 [[nodiscard]] inline QuadratureRule SimpsonRule() noexcept {
-  using internal_quadrature::QuadratureRuleAccess;
+  using internal_kernels_quadrature_rule::QuadratureRuleAccess;
   QuadratureRule rule = QuadratureRuleAccess::Empty(3, 3);
   QuadratureRuleAccess::Set(rule, 0, -1.0, 1.0 / 3.0);
   QuadratureRuleAccess::Set(rule, 1, 0.0, 4.0 / 3.0);
@@ -239,7 +239,7 @@ inline constexpr double kNodeStepTolerance = 4.0 * 0x1p-53;
  */
 [[nodiscard]] inline Result<QuadratureRule> MakeGaussLegendreRule(
     int points) noexcept {
-  using internal_quadrature::QuadratureRuleAccess;
+  using internal_kernels_quadrature_rule::QuadratureRuleAccess;
   if (points < 1 || points > kMaxQuadraturePoints) {
     return Status(ErrorCode::kInvalidArgument,
                   "a Gauss-Legendre rule has 1 to 64 points");
@@ -251,14 +251,17 @@ inline constexpr double kNodeStepTolerance = 4.0 * 0x1p-53;
     double t = std::cos(std::numbers::pi * (static_cast<double>(j) + 0.75) /
                         (n + 0.5));
     bool settled = false;
-    for (int iteration = 0; iteration < internal_quadrature::kMaxNodeIterations;
+    for (int iteration = 0;
+         iteration < internal_kernels_quadrature_rule::kMaxNodeIterations;
          ++iteration) {
-      const internal_quadrature::Legendre p =
-          internal_quadrature::EvaluateLegendre(points, t);
+      const internal_kernels_quadrature_rule::Legendre p =
+          internal_kernels_quadrature_rule::EvaluateLegendre(points, t);
       const double step =
-          p.value / internal_quadrature::LegendreDerivative(points, t, p);
+          p.value /
+          internal_kernels_quadrature_rule::LegendreDerivative(points, t, p);
       t -= step;
-      if (std::fabs(step) <= internal_quadrature::kNodeStepTolerance) {
+      if (std::fabs(step) <=
+          internal_kernels_quadrature_rule::kNodeStepTolerance) {
         settled = true;
         break;
       }
@@ -267,10 +270,10 @@ inline constexpr double kNodeStepTolerance = 4.0 * 0x1p-53;
       return Status(ErrorCode::kInternal,
                     "a Gauss-Legendre node did not settle");
     }
-    const internal_quadrature::Legendre p =
-        internal_quadrature::EvaluateLegendre(points, t);
+    const internal_kernels_quadrature_rule::Legendre p =
+        internal_kernels_quadrature_rule::EvaluateLegendre(points, t);
     const double derivative =
-        internal_quadrature::LegendreDerivative(points, t, p);
+        internal_kernels_quadrature_rule::LegendreDerivative(points, t, p);
     const double weight = 2.0 / ((1.0 - (t * t)) * derivative * derivative);
     QuadratureRuleAccess::Set(rule, j, -t, weight);
     QuadratureRuleAccess::Set(rule, points - 1 - j, t, weight);
@@ -278,8 +281,8 @@ inline constexpr double kNodeStepTolerance = 4.0 * 0x1p-53;
   if (points % 2 == 1) {
     // The middle node is 0; P_n'(0) = n P_{n-1}(0) since P_n(0) = 0.
     const int middle = points / 2;
-    const internal_quadrature::Legendre p =
-        internal_quadrature::EvaluateLegendre(points, 0.0);
+    const internal_kernels_quadrature_rule::Legendre p =
+        internal_kernels_quadrature_rule::EvaluateLegendre(points, 0.0);
     const double derivative = n * p.previous;
     QuadratureRuleAccess::Set(rule, middle, 0.0,
                               2.0 / (derivative * derivative));

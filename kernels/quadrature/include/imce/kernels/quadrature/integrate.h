@@ -15,10 +15,17 @@
  * every point lies in @f$[a, b]@f$, the points are non-decreasing, and
  * cells share their ends exactly. Each cell evaluates the integrand at all
  * its points, so a rule with nodes at both ends (trapezoidal, Simpson)
- * evaluates the integrand twice at interior cell ends. The width
- * @f$h_c@f$ multiplies the weighted sum of the cell, not its rounded half,
- * so a cell of subnormal width does not lose its contribution to
- * underflow of @f$h_c / 2@f$.
+ * evaluates the integrand twice at interior cell ends. The contribution of
+ * a cell is computed scaled: with @f$2^{e}@f$ the power of two just above
+ * the largest @f$|f(p_{cj})|@f$ and @f$h_c = \mu 2^{g}@f$,
+ * @f$\mu \in [\tfrac12, 1)@f$, it is
+ * @f$2^{e+g} \cdot \tfrac12 \mu \sum_j w_j f(p_{cj}) 2^{-e}@f$, the
+ * scalings by powers of two exact (but for values below the largest by more
+ * than the normal range) and the last one rounded once; so neither a
+ * subnormal width nor tiny or huge values lose the contribution to an
+ * intermediate underflow or overflow, and only a contribution that is
+ * itself below the normal range is rounded there (to within half the
+ * smallest subnormal).
  *
  * Periodic trapezoidal rule: for @f$f@f$ of period @f$L = b - a@f$,
  * @f$\int_a^b f \approx \tfrac{L}{N} \sum_{i=0}^{N-1} f(x_i)@f$,
@@ -29,10 +36,11 @@
  * arithmetic), and for an integrand analytic in a strip around the real
  * axis its error decreases geometrically in @f$N@f$.
  *
- * Both refuse an interval whose length is less than the number of cells
- * or points times the spacing of doubles just below the larger of
- * @f$|a|@f$ and @f$|b|@f$ (as for MakeUniformMesh() of kernels.mesh): its
- * points could not be distinct.
+ * Both refuse more cells or points than
+ * @f$\lfloor (b - a) / s \rfloor@f$, with @f$s@f$ the spacing of doubles
+ * just below the larger of @f$|a|@f$ and @f$|b|@f$, compared as integers
+ * (as MakeUniformMesh() of kernels.mesh does): the points could not be
+ * distinct.
  *
  * The integrand is called on the calling thread, in non-decreasing order
  * of the points, and the sums are accumulated in that order; an integrand
@@ -46,8 +54,10 @@
 #ifndef IMCE_KERNELS_QUADRATURE_INTEGRATE_H_
 #define IMCE_KERNELS_QUADRATURE_INTEGRATE_H_
 
+#include <array>
 #include <cmath>
 #include <concepts>
+#include <cstddef>
 #include <cstdint>
 
 #include "imce/foundation/core/status.h"
@@ -87,7 +97,7 @@ concept Integrand = requires(F& f, double& x) {
   { f(x) } -> std::convertible_to<double>;
 };
 
-namespace internal_quadrature {
+namespace internal_kernels_quadrature_integrate {
 
 /**
  * @brief Checks the interval and the number of cells or points of an
@@ -115,10 +125,13 @@ namespace internal_quadrature {
   if (!std::isfinite(length)) {
     return Status(ErrorCode::kInvalidArgument, "the length overflows");
   }
-  // A power of two times parts: exact, or infinite, which refuses.
+  // The spacing is a power of two, so the quotient is exact; it is at most
+  // 2^54, as the spacing is at least 2^-53 times the larger end, and the
+  // comparison is between integers.
   const double largest = std::fmax(std::fabs(lower), std::fabs(upper));
   const double spacing = largest - std::nextafter(largest, 0.0);
-  if (length < spacing * static_cast<double>(parts)) {
+  const auto capacity = static_cast<extent_t>(std::floor(length / spacing));
+  if (parts > capacity) {
     return Status(ErrorCode::kInvalidArgument,
                   "the parts are narrower than the spacing of doubles");
   }
@@ -147,7 +160,7 @@ template <Integrand F>
   return Status::Ok();
 }
 
-}  // namespace internal_quadrature
+}  // namespace internal_kernels_quadrature_integrate
 
 /**
  * @brief Integrates `f` over @f$[a, b]@f$ = [`lower`, `upper`] with `rule`
@@ -177,7 +190,8 @@ template <Integrand F>
                                        const QuadratureRule& rule,
                                        double& integral,
                                        QuadratureWork& work) noexcept {
-  if (Status checked = internal_quadrature::CheckInterval(lower, upper, cells);
+  if (Status checked = internal_kernels_quadrature_integrate::CheckInterval(
+          lower, upper, cells);
       !checked.ok()) {
     return checked;
   }
@@ -196,7 +210,8 @@ template <Integrand F>
             : std::fmin(lower + (static_cast<double>(c + 1) * width), upper);
     const double half = 0.5 * (right - left);
     const double middle = left + half;
-    double cell = 0.0;
+    std::array<double, kMaxQuadraturePoints> values{};
+    double largest = 0.0;
     for (int j = 0; j < rule.points(); ++j) {
       const double t = rule.node(j);
       double point = right;
@@ -206,21 +221,32 @@ template <Integrand F>
         point = std::fmin(std::fmax(middle + (half * t), left), right);
       }
       double value = 0.0;
-      if (Status evaluated =
-              internal_quadrature::Evaluate(f, point, value, work);
+      if (Status evaluated = internal_kernels_quadrature_integrate::Evaluate(
+              f, point, value, work);
           !evaluated.ok()) {
         return fail(evaluated);
       }
-      cell += rule.weight(j) * value;
-      if (!std::isfinite(cell)) {
-        return fail(
-            Status(ErrorCode::kNumerical, internal_quadrature::kSumNotFinite));
-      }
+      values[static_cast<std::size_t>(j)] = value;
+      largest = std::fmax(largest, std::fabs(value));
     }
-    sum += (right - left) * (0.5 * cell);
+    double contribution = 0.0;
+    if (largest > 0.0) {
+      int value_exponent = 0;
+      static_cast<void>(std::frexp(largest, &value_exponent));
+      int width_exponent = 0;
+      const double width_fraction = std::frexp(right - left, &width_exponent);
+      double cell = 0.0;
+      for (int j = 0; j < rule.points(); ++j) {
+        cell += rule.weight(j) * std::ldexp(values[static_cast<std::size_t>(j)],
+                                            -value_exponent);
+      }
+      contribution = std::ldexp(0.5 * width_fraction * cell,
+                                value_exponent + width_exponent);
+    }
+    sum += contribution;
     if (!std::isfinite(sum)) {
-      return fail(
-          Status(ErrorCode::kNumerical, internal_quadrature::kSumNotFinite));
+      return fail(Status(ErrorCode::kNumerical,
+                         internal_kernels_quadrature_integrate::kSumNotFinite));
     }
     left = right;
   }
@@ -252,7 +278,8 @@ template <Integrand F>
 [[nodiscard]] Status IntegratePeriodic(F&& f, double lower, double upper,
                                        extent_t points, double& integral,
                                        QuadratureWork& work) noexcept {
-  if (Status checked = internal_quadrature::CheckInterval(lower, upper, points);
+  if (Status checked = internal_kernels_quadrature_integrate::CheckInterval(
+          lower, upper, points);
       !checked.ok()) {
     return checked;
   }
@@ -269,21 +296,22 @@ template <Integrand F>
     const double point =
         std::fmin(lower + (static_cast<double>(i) * width), upper);
     double value = 0.0;
-    if (Status evaluated = internal_quadrature::Evaluate(f, point, value, work);
+    if (Status evaluated = internal_kernels_quadrature_integrate::Evaluate(
+            f, point, value, work);
         !evaluated.ok()) {
       return fail(evaluated);
     }
     sum += value;
     if (!std::isfinite(sum)) {
-      return fail(
-          Status(ErrorCode::kNumerical, internal_quadrature::kSumNotFinite));
+      return fail(Status(ErrorCode::kNumerical,
+                         internal_kernels_quadrature_integrate::kSumNotFinite));
     }
   }
   const double scaled = sum * length;
   const double result = std::isfinite(scaled) ? scaled / n : (sum / n) * length;
   if (!std::isfinite(result)) {
-    return fail(
-        Status(ErrorCode::kNumerical, internal_quadrature::kSumNotFinite));
+    return fail(Status(ErrorCode::kNumerical,
+                       internal_kernels_quadrature_integrate::kSumNotFinite));
   }
   integral = result;
   return Status::Ok();

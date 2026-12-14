@@ -256,6 +256,23 @@ TEST(Integrate, KeepsTheContributionOfASubnormalWidth) {
     // The rounded weights sum to 2 within a few units in the last place.
     EXPECT_NEAR(integral, 0x1p-52, kExactRelativeTolerance * 0x1p-52) << r.name;
   }
+  // The reciprocal scales: the constant d over [0, 2^1022] also has the
+  // integral 2^-52; the weighted values w_j d would round to 0 or d, so the
+  // values are scaled before they are weighted. In three cells each
+  // contributes a third.
+  const auto tiny = [d](double) { return d; };
+  for (const NamedRule& r : Rules()) {
+    for (const extent_t cells : {extent_t{1}, extent_t{3}}) {
+      double integral = 0.0;
+      QuadratureWork work;
+      ASSERT_TRUE(
+          IntegrateInterval(tiny, 0.0, 0x1p1022, cells, r.rule, integral, work)
+              .ok())
+          << r.name;
+      EXPECT_NEAR(integral, 0x1p-52, kExactRelativeTolerance * 0x1p-52)
+          << r.name << ", " << cells << " cells";
+    }
+  }
   double integral = 0.0;
   QuadratureWork work;
   ASSERT_TRUE(IntegratePeriodic(f, 0.0, d, 1, integral, work).ok());
@@ -372,7 +389,10 @@ TEST(Integrate, RefusesABadIntervalWithoutWork) {
       // Two parts in one spacing of doubles (d at d).
       {0.0, std::numeric_limits<double>::denorm_min(), 2,
        ErrorCode::kInvalidArgument},
-      {1.0, std::nextafter(1.0, 2.0), 2, ErrorCode::kInvalidArgument}};
+      {1.0, std::nextafter(1.0, 2.0), 2, ErrorCode::kInvalidArgument},
+      // 2^53 + 1 parts in [0, 1], which holds 2^53 spacings of 2^-53:
+      // refused, although the count converts to the double 2^53.
+      {0.0, 1.0, (extent_t{1} << 53) + 1, ErrorCode::kInvalidArgument}};
   for (const Case& c : cases) {
     int calls = 0;
     const auto f = [&calls](double) {
@@ -453,7 +473,9 @@ TEST(Integrate, ASumThatOverflowsIsAFailureAtOnce) {
   // Finite values whose sums overflow; each integration stops at the first
   // sum that is not finite.
   {
-    // Midpoint, 1e308 with weight 2: the first cell sum is infinite.
+    // Midpoint, 1e308 on cells of width 1: each cell contributes 1e308 (the
+    // weighted value 2e308 is not formed, the values being scaled), and the
+    // second partial sum is infinite.
     Overflow o;
     const auto f = [&o](double) {
       ++o.calls;
@@ -461,7 +483,7 @@ TEST(Integrate, ASumThatOverflowsIsAFailureAtOnce) {
     };
     ExpectSumFailure(
         IntegrateInterval(f, 0.0, 4.0, 4, MidpointRule(), o.integral, o.work),
-        o, 1);
+        o, 2);
   }
   {
     // Midpoint, 1e307 on one cell of width 100: the cell sum 2e307 is
