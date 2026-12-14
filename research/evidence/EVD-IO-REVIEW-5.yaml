@@ -1,0 +1,24 @@
+kind: Evidence
+id: EVD-IO-REVIEW-5
+type: review
+by: codex
+verdict: pass
+commit: 4ccf992030c11c42616c5db885e8f1e1a2af87a1
+command: 'imce-os review CTX-F-IO: fifth code review of 4ccf992'
+recorded_at: '2026-12-14T17:44:26+00:00'
+sources:
+- path: research/evidence/files/CTX-F-IO/review-4ccf992.md
+  sha256: 4a9f04bc722fd99495c20fbefbba1be4051ab435bb73f3d9a20846ef48908026
+tested_inputs:
+  foundation: f08b4d4164b8852bef63ff9cfacd43a350850235c0ce65cb0a8d36ee283c04ab
+  foundation/io: bc8254295248c9b347c2895a8215b2fb7ae5543a4cd5948ba7bd7c5b1198cdf0
+supports:
+- CLM-IO-JSON
+- CLM-IO-SHA256
+claim_specs:
+  CLM-IO-JSON: b7b95356d42b18adbca2129a88f79f3b010d7dca89d6f5f216be634715613d8e
+  CLM-IO-SHA256: 2acdc8a020ec546f2c52ad626e33d4defd03a481ce196e2f44b19e9dcd2d6ec5
+context_inputs:
+  CTX-F-CORE: 106293d764d54011cce62e5bc42660e0ecd01ae937239dbfe94cb122244e7aad
+subject: 5a41e2cb63d471850911875fe6d50123d6360927e9274251954f4c58b55f2c2a
+note: 'Accepted: every blocking finding of reviews 1 to 4 resolved.'
