@@ -7,16 +7,20 @@ statement: 'JSON values of foundation.io (json.h) keep every number bit-exactly 
   reads back as the same double (std::to_chars), with ".0" appended when that decimal
   has no point or exponent, so that it reads back as a number and not an integer,
   and -0.0 keeps its sign; integers are held exactly in [-2^63, 2^64 - 1]. imce.foundation.io.json
-  shows this for 19 special doubles (both zeros, the extremes of the normal and subnormal
-  ranges, 1 and -1, 0.1, 1/3, 2^53 + 2, 1e21, 1e22 and a 17-digit integer value) and 200000 finite doubles
-  of uniformly random bit patterns from a fixed seed, each checked twice: the written
-  text read by the C library''s strtod and by ParseJson gives the same 64 bits, and
-  ParseJson gives a value Equals compares bitwise; for the integers 0, -1, 2^63 - 1,
-  -2^63, 2^63 and 2^64 - 1, which are written back to their own text and read through
-  AsInt64 and AsUint64 with kOverflow outside their ranges; and through a file written
-  by WriteJsonFile and read by ReadJsonFile. The writer is canonical (no white space,
-  members in byte order of key, the escapes of the file description), and ParseJson
-  refuses with kEncoding text that is not RFC 8259 JSON, invalid UTF-8 and unpaired
+  shows this for 19 special doubles (both zeros, 1 and -1, the extremes of the normal
+  and subnormal ranges, 0.1, 1/3, 2^53 + 2, 1e21, 1e22 and a 17-digit integer value)
+  and 200000 finite doubles of uniformly random bit patterns from a fixed seed, each
+  checked twice: the written text read by the C library''s strtod and by ParseJson
+  gives the same 64 bits, and ParseJson gives a value Equals compares bitwise; under
+  each directed rounding mode (downward, upward, toward zero) for 1000 further random
+  doubles, whose text is the same as under rounding to nearest and reads back to the
+  same bits, for 0.1, which reads as the nearest double, and for 1e309, still refused,
+  with the caller''s mode restored; for the integers 0, -1, 2^63 - 1, -2^63, 2^63 and
+  2^64 - 1, each written back to its own text and read through AsInt64 and AsUint64
+  as the expected value or kOverflow; and through a file written by WriteJsonFile and
+  read by ReadJsonFile. The writer is canonical (no white space, members in byte order
+  of key, the escapes of the file description), and ParseJson refuses with kEncoding
+  text that is not RFC 8259 JSON (raw NUL bytes included), invalid UTF-8 and unpaired
   surrogate escapes, repeated keys, integers outside [-2^63, 2^64 - 1], numbers outside
   the range of double and nesting deeper than 256; each refusal has a test case.'
 status: proposed

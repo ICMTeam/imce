@@ -23,12 +23,15 @@
  *
  * ParseJson() accepts exactly RFC 8259 JSON text (no comments, no trailing
  * commas, no NaN or infinity) and refuses, with ErrorCode::kEncoding, text
- * that is not JSON, strings that are not valid UTF-8 or hold unpaired
- * surrogate escapes, an object with a repeated key, an integer outside
+ * that is not JSON (a raw NUL byte included), strings that are not valid UTF-8
+ * or hold unpaired surrogate escapes, an object with a repeated key, an integer
+ * outside
  * @f$[-2^{63}, 2^{64} - 1]@f$, a number outside the range of double, and
  * nesting deeper than kMaxJsonDepth. The integer "-0" reads as the integer
- * 0. Reading is done with nlohmann_json 3.12.0 (docs/dependencies.json),
- * which no public header includes; writing is IMCE's own.
+ * 0. Numbers are read rounded to nearest whatever the caller's
+ * floating-point rounding mode, which is restored. Reading is done with
+ * nlohmann_json 3.12.0 (docs/dependencies.json), which no public header
+ * includes; writing is IMCE's own.
  *
  * No function throws. Functions that allocate report a failed allocation
  * as ErrorCode::kAllocation.
@@ -170,18 +173,19 @@ class Json {
   /**
    * @brief Appends `value` to an array.
    * @param[in] value The element, moved in on success.
-   * @return OK, kInvalidState for another kind, or kAllocation (the array
-   *   unchanged).
+   * @return OK, kInvalidState for another kind, kInvalidArgument if
+   *   `value` is this array, or kAllocation (the array unchanged).
    */
   [[nodiscard]] Status Append(Json&& value) noexcept;
 
   /**
    * @brief Sets the member with key `key` of an object, replacing the value
    *   of an existing member.
-   * @param[in] key The key.
+   * @param[in] key The key; it may view a key of this object.
    * @param[in] value The value, moved in on success.
-   * @return OK, kInvalidState for another kind, kEncoding if `key` is not
-   *   valid UTF-8, or kAllocation (the object unchanged).
+   * @return OK, kInvalidState for another kind, kInvalidArgument if `value`
+   *   is this object, kEncoding if `key` is not valid UTF-8, or kAllocation
+   *   (the object unchanged).
    */
   [[nodiscard]] Status Set(std::string_view key, Json&& value) noexcept;
 

@@ -35,6 +35,13 @@ namespace imce {
 using Sha256Digest = std::array<std::byte, 32>;
 
 /**
+ * @brief The longest message, in bytes: @f$2^{61} - 1@f$, so that its
+ *   length in bits fits 64 bits.
+ * @ingroup imce_foundation
+ */
+inline constexpr std::uint64_t kMaxSha256Bytes = (std::uint64_t{1} << 61U) - 1U;
+
+/**
  * @brief An incremental SHA-256 computation.
  *
  * Update() may be called any number of times with consecutive parts of the
@@ -118,7 +125,9 @@ struct FileProvenance {
  * provenance of a build (engine version and commit) belongs to the records
  * and the engine, not to this function.
  * @param[in] path The file.
- * @return Its provenance, or kIo if it cannot be opened, read or closed.
+ * @return Its provenance, kInvalidArgument if `path` holds a NUL
+ *   character, kIo if it cannot be opened, read or closed, or kOverflow if
+ *   it is longer than kMaxSha256Bytes.
  * @ingroup imce_foundation
  */
 [[nodiscard]] Result<FileProvenance> DescribeFile(

@@ -34,6 +34,11 @@ Status SystemError(std::string_view message) noexcept {
 
 Result<std::FILE*> OpenNativeFile(const std::filesystem::path& path,
                                   bool write) noexcept {
+  // The C library would open the prefix before a NUL character.
+  if (path.native().find('\0') != std::filesystem::path::string_type::npos) {
+    return Status(ErrorCode::kInvalidArgument,
+                  "the path holds a NUL character");
+  }
   errno = 0;
   std::FILE* file = std::fopen(path.c_str(), write ? "wb" : "rb");
   if (file == nullptr) {
@@ -155,7 +160,9 @@ Result<std::size_t> File::ReadSome(std::span<std::byte> destination) noexcept {
   errno = 0;
   const std::size_t count =
       std::fread(destination.data(), 1, destination.size(), file);
-  if (count == 0 && std::ferror(file) != 0) {
+  // A read can fail after transferring some bytes; the failure is reported
+  // with its errno rather than the partial count.
+  if (std::ferror(file) != 0) {
     return internal_foundation_io_file::SystemError("the file read failed");
   }
   return count;
@@ -169,11 +176,11 @@ Result<std::size_t> File::WriteSome(
   if (!is_open() || !writable_) {
     return Status(ErrorCode::kInvalidState, "the file is not open for writing");
   }
+  std::FILE* file = internal_foundation_io_file::ToFile(handle_);
   errno = 0;
-  const std::size_t count =
-      std::fwrite(source.data(), 1, source.size(),
-                  internal_foundation_io_file::ToFile(handle_));
-  if (count == 0) {
+  const std::size_t count = std::fwrite(source.data(), 1, source.size(), file);
+  // As for reads, a failure after a partial transfer is reported.
+  if (count == 0 || std::ferror(file) != 0) {
     return internal_foundation_io_file::SystemError("the file write failed");
   }
   return count;

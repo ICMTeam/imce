@@ -4,8 +4,10 @@
 #include "imce/foundation/io/json.h"
 
 #include <gtest/gtest.h>
+#include <unistd.h>
 
 #include <bit>
+#include <cfenv>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -17,6 +19,7 @@
 #include <string_view>
 #include <system_error>
 #include <utility>
+#include <vector>
 
 #include "imce/foundation/core/result.h"
 #include "imce/foundation/core/status.h"
@@ -117,30 +120,50 @@ TEST(Json, NonFiniteNumbersAreRefused) {
       ErrorCode::kInvalidArgument);
 }
 
+// Each integer with its expected int64 and uint64 readings, written
+// independently of the code; kOverflow where the value is outside the type.
 TEST(Json, IntegerExtremesRoundTrip) {
+  // fits_* false: the reading is kOverflow and the value is not used.
   struct Case {
     std::string_view text;
+    std::int64_t as_int64;
+    std::uint64_t as_uint64;
     bool fits_int64;
+    bool fits_uint64;
   };
-  for (const Case c :
-       {Case{"0", true}, Case{"-1", true}, Case{"9223372036854775807", true},
-        Case{"-9223372036854775808", true}, Case{"9223372036854775808", false},
-        Case{"18446744073709551615", false}}) {
+  const Case cases[] = {
+      {"0", 0, 0U, true, true},
+      {"-1", -1, 0U, true, false},
+      {"9223372036854775807", INT64_C(9223372036854775807),
+       UINT64_C(9223372036854775807), true, true},
+      {"-9223372036854775808", INT64_C(-9223372036854775807) - 1, 0U, true,
+       false},
+      {"9223372036854775808", 0, UINT64_C(9223372036854775808), false, true},
+      {"18446744073709551615", 0, UINT64_C(18446744073709551615), false, true},
+  };
+  for (const Case& c : cases) {
     const Result<Json> parsed = ParseJson(c.text);
     ASSERT_TRUE(parsed.ok()) << c.text;
-    EXPECT_EQ(parsed->kind(), JsonKind::kInteger);
+    EXPECT_EQ(parsed->kind(), JsonKind::kInteger) << c.text;
     EXPECT_EQ(Write(*parsed), c.text);
-    EXPECT_EQ(parsed->AsInt64().ok(), c.fits_int64) << c.text;
+    const Result<std::int64_t> signed_value = parsed->AsInt64();
+    if (c.fits_int64) {
+      ASSERT_TRUE(signed_value.ok()) << c.text;
+      EXPECT_EQ(*signed_value, c.as_int64) << c.text;
+    } else {
+      EXPECT_EQ(signed_value.status().code(), ErrorCode::kOverflow) << c.text;
+    }
+    const Result<std::uint64_t> unsigned_value = parsed->AsUint64();
+    if (c.fits_uint64) {
+      ASSERT_TRUE(unsigned_value.ok()) << c.text;
+      EXPECT_EQ(*unsigned_value, c.as_uint64) << c.text;
+    } else {
+      EXPECT_EQ(unsigned_value.status().code(), ErrorCode::kOverflow) << c.text;
+    }
+    const Result<Json> clone = CloneJson(*parsed);
+    ASSERT_TRUE(clone.ok());
+    EXPECT_TRUE(clone->Equals(*parsed)) << c.text;
   }
-  EXPECT_EQ(*ParseJson("9223372036854775807")->AsInt64(),
-            std::numeric_limits<std::int64_t>::max());
-  EXPECT_EQ(*ParseJson("-9223372036854775808")->AsInt64(),
-            std::numeric_limits<std::int64_t>::min());
-  EXPECT_EQ(*ParseJson("18446744073709551615")->AsUint64(),
-            std::numeric_limits<std::uint64_t>::max());
-  EXPECT_EQ(ParseJson("18446744073709551615")->AsInt64().status().code(),
-            ErrorCode::kOverflow);
-  EXPECT_EQ(ParseJson("-1")->AsUint64().status().code(), ErrorCode::kOverflow);
   EXPECT_EQ(Write(*ParseJson("-0")), "0");
   EXPECT_TRUE(Json::Unsigned(5).Equals(Json::Integer(5)));
   EXPECT_FALSE(Json::Integer(1).Equals(NumberOf(1.0)));
@@ -255,18 +278,19 @@ std::string Nested(int depth) {
          std::string(static_cast<std::size_t>(depth), ']');
 }
 
+// The documented limit: a value inside 256 containers.
 TEST(Json, DepthLimit) {
-  const Result<Json> deepest = ParseJson(Nested(kMaxJsonDepth));
+  static_assert(kMaxJsonDepth == 256);
+  const Result<Json> deepest = ParseJson(Nested(256));
   ASSERT_TRUE(deepest.ok());
-  EXPECT_EQ(Write(*deepest), Nested(kMaxJsonDepth));
-  EXPECT_EQ(ParseCode(Nested(kMaxJsonDepth + 1)), ErrorCode::kEncoding);
-  EXPECT_EQ(
-      ParseCode(std::string(static_cast<std::size_t>(kMaxJsonDepth) + 1U, '[')),
-      ErrorCode::kEncoding);
+  EXPECT_EQ(Write(*deepest), Nested(256));
+  EXPECT_EQ(ParseCode(Nested(257)), ErrorCode::kEncoding);
+  EXPECT_EQ(ParseCode(std::string(257, '[')), ErrorCode::kEncoding);
+  EXPECT_EQ(ParseCode(std::string(256, '[')), ErrorCode::kEncoding);
 
   // A value built deeper than the limit is refused by the writer.
   Json value;
-  for (int i = 0; i <= kMaxJsonDepth; ++i) {
+  for (int i = 0; i < 257; ++i) {
     Result<Json> array = MakeJsonArray();
     ASSERT_TRUE(array.ok());
     ASSERT_TRUE(array->Append(std::move(value)).ok());
@@ -275,9 +299,117 @@ TEST(Json, DepthLimit) {
   EXPECT_EQ(WriteJson(value).status().code(), ErrorCode::kEncoding);
 }
 
+// nlohmann_json's lexer ends the text at a NUL byte; such text is refused.
+TEST(Json, NulBytesAreRefused) {
+  for (const std::string& text :
+       {std::string("1\0x", 3), std::string("[1]\0", 4), std::string("\0", 1),
+        std::string("\"a\0\"", 4)}) {
+    EXPECT_EQ(ParseCode(text), ErrorCode::kEncoding) << text.size();
+  }
+  EXPECT_EQ(*ParseJson(R"("a\u0000b")")->AsString(),
+            std::string_view("a\0b", 3));
+}
+
+// Restores the rounding mode on destruction.
+class RoundingMode {
+ public:
+  explicit RoundingMode(int mode) : saved_(std::fegetround()) {
+    ok_ = std::fesetround(mode) == 0;
+  }
+  RoundingMode(const RoundingMode&) = delete;
+  RoundingMode& operator=(const RoundingMode&) = delete;
+  RoundingMode(RoundingMode&&) = delete;
+  RoundingMode& operator=(RoundingMode&&) = delete;
+  ~RoundingMode() { static_cast<void>(std::fesetround(saved_)); }
+  [[nodiscard]] bool ok() const noexcept { return ok_; }
+
+ private:
+  int saved_;
+  bool ok_ = false;
+};
+
+// Under each directed rounding mode numbers still read as rounded to
+// nearest, the mode is restored, and the writer gives the same text.
+TEST(Json, ReadingIgnoresTheRoundingMode) {
+  // 0.1 rounded to nearest (0x3fb999999999999a) and 1e309, beyond the
+  // largest double, which directed rounding would make finite.
+  constexpr std::uint64_t kTenth = UINT64_C(0x3fb999999999999a);
+  std::mt19937_64 generator(20261216U);
+  std::vector<std::pair<double, std::string>> samples;
+  while (samples.size() < 1000U) {
+    const double value = std::bit_cast<double>(generator());
+    if (std::isfinite(value)) {
+      samples.emplace_back(value, Write(NumberOf(value)));
+    }
+  }
+  for (const int mode : {FE_DOWNWARD, FE_UPWARD, FE_TOWARDZERO}) {
+    const RoundingMode rounding(mode);
+    ASSERT_TRUE(rounding.ok());
+    const Result<Json> tenth = ParseJson("0.1");
+    ASSERT_TRUE(tenth.ok());
+    EXPECT_EQ(std::bit_cast<std::uint64_t>(*tenth->AsNumber()), kTenth);
+    EXPECT_EQ(ParseCode("1e309"), ErrorCode::kEncoding);
+    EXPECT_EQ(ParseCode("-1e309"), ErrorCode::kEncoding);
+    EXPECT_EQ(std::fegetround(), mode);
+    for (const auto& [value, text] : samples) {
+      EXPECT_EQ(Write(NumberOf(value)), text);
+      const Result<Json> parsed = ParseJson(text);
+      ASSERT_TRUE(parsed.ok()) << text;
+      EXPECT_EQ(std::bit_cast<std::uint64_t>(*parsed->AsNumber()),
+                std::bit_cast<std::uint64_t>(value))
+          << text;
+    }
+  }
+}
+
+TEST(Json, ContainersCannotHoldThemselves) {
+  Result<Json> array = MakeJsonArray();
+  ASSERT_TRUE(array.ok());
+  EXPECT_EQ(array->Append(std::move(*array)).code(),  // NOLINT
+            ErrorCode::kInvalidArgument);
+  EXPECT_EQ(array->kind(), JsonKind::kArray);
+  EXPECT_EQ(array->size(), 0U);
+  Result<Json> object = MakeJsonObject();
+  ASSERT_TRUE(object.ok());
+  EXPECT_EQ(object->Set("a", std::move(*object)).code(),  // NOLINT
+            ErrorCode::kInvalidArgument);
+  EXPECT_EQ(object->kind(), JsonKind::kObject);
+  EXPECT_EQ(object->size(), 0U);
+}
+
+// A key that views a key of the same object stays valid while Set() grows
+// the object. The keys are short enough to be held inside std::string
+// (15 bytes or fewer), so moving the members on reallocation moves their
+// bytes; each new key is a prefix of the longest key, viewed in place.
+TEST(Json, SetWithAKeyOfTheSameObject) {
+  Result<Json> object = MakeJsonObject();
+  ASSERT_TRUE(object.ok());
+  ASSERT_TRUE(object->Set(std::string(15, 'z'), Json::Integer(15)).ok());
+  for (std::size_t length = 14; length >= 1; --length) {
+    const Result<std::string_view> longest = object->KeyAt(object->size() - 1);
+    ASSERT_TRUE(longest.ok());
+    ASSERT_EQ(longest->size(), 15U);
+    ASSERT_TRUE(object
+                    ->Set(longest->substr(0, length),
+                          Json::Integer(static_cast<std::int64_t>(length)))
+                    .ok());
+  }
+  ASSERT_EQ(object->size(), 15U);
+  for (std::size_t i = 0; i < 15U; ++i) {
+    EXPECT_EQ(*object->KeyAt(i), std::string(i + 1, 'z'));
+    EXPECT_EQ(*(*object->At(i))->AsInt64(), static_cast<std::int64_t>(i + 1));
+  }
+  // Replacing through a view of the key itself.
+  const Result<std::string_view> first = object->KeyAt(0);
+  ASSERT_TRUE(first.ok());
+  ASSERT_TRUE(object->Set(*first, Json::Integer(-1)).ok());
+  EXPECT_EQ(*(*object->Find("z"))->AsInt64(), -1);
+}
+
 TEST(JsonFile, RoundTrip) {
   const std::filesystem::path path =
-      std::filesystem::temp_directory_path() / "imce foundation io json.json";
+      std::filesystem::temp_directory_path() /
+      ("imce foundation io " + std::to_string(::getpid()) + " json.json");
   const Result<Json> value =
       ParseJson("{\"x\":[0.1,-0.0,18446744073709551615]}");
   ASSERT_TRUE(value.ok());

@@ -1445,3 +1445,4 @@
 {"commit": "8957ab2fc96786897d141e98d4640a1ee15ae8c2", "context": "CTX-K-MESH-QUAD", "event": "claim:seal", "note": "CLM-QUADRATURE-RULES", "time": "2026-12-14T16:02:53+00:00"}
 {"commit": "8957ab2fc96786897d141e98d4640a1ee15ae8c2", "context": "CTX-K-MESH-QUAD", "event": "glue", "manifest_hash": "efb6938992abac97801636af9ec994031da4239355412234aa6f5b6e2b72f08d", "time": "2026-12-14T16:03:04+00:00"}
 {"commit": "ff67b6a9026eab553f4090d375e1de5adf73632e", "context": "CTX-F-IO", "event": "status:active", "implementer": "claude", "time": "2026-12-14T16:27:58+00:00"}
+{"commit": "05984fe606c478a08ce98f639c0b32ffa66e5f5b", "context": null, "event": "evidence:fail", "note": "EVD-IO-REVIEW-1 review by codex", "time": "2026-12-14T17:06:36+00:00"}

@@ -216,6 +216,11 @@ Result<FileProvenance> DescribeFile(
     if (*count == 0) {
       break;
     }
+    if (static_cast<std::uint64_t>(*count) >
+        kMaxSha256Bytes - provenance.bytes) {
+      return Status(ErrorCode::kOverflow,
+                    "the file is longer than SHA-256 accepts");
+    }
     sha.Update(std::span<const std::byte>(chunk).first(*count));
     provenance.bytes += static_cast<std::uint64_t>(*count);
   }

@@ -4,6 +4,7 @@
 #include "imce/foundation/io/sha256.h"
 
 #include <gtest/gtest.h>
+#include <unistd.h>
 
 #include <cstddef>
 #include <filesystem>
@@ -85,28 +86,37 @@ TEST(Sha256, PaddingBoundaries) {
   }
 }
 
-TEST(Sha256, SplitUpdatesMatchOneUpdate) {
+// Every split of a 300-byte message (more than four blocks) into three
+// consecutive updates, empty parts included, gives the digest computed by
+// Python's hashlib for the whole message.
+TEST(Sha256, EverySplitIntoThreeUpdates) {
+  constexpr std::string_view kDigest =
+      "04773f8726c81cafcfa1a09a82664b98b00d2021031a1715bca1154f2dad3472";
   const std::vector<std::byte> bytes = Pattern(300);
   const std::span<const std::byte> all(bytes);
-  const Sha256Digest whole = ComputeSha256(all);
-  for (std::size_t first = 0; first <= bytes.size(); first += 7) {
-    for (std::size_t second = first; second <= bytes.size(); second += 31) {
+  for (std::size_t first = 0; first <= bytes.size(); ++first) {
+    for (std::size_t second = first; second <= bytes.size(); ++second) {
       Sha256 hash;
       hash.Update(all.subspan(0, first));
       hash.Update(all.subspan(first, second - first));
       hash.Update(all.subspan(second));
-      EXPECT_EQ(hash.Finish(), whole) << first << ' ' << second;
+      ASSERT_EQ(Hex(hash.Finish()), kDigest) << first << ' ' << second;
     }
   }
 }
 
 TEST(Sha256, FinishResets) {
+  constexpr std::string_view kAbc =
+      "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
+  constexpr std::string_view kEmpty =
+      "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855";
   Sha256 hash;
   hash.Update(std::string_view("abc"));
-  ASSERT_EQ(hash.Finish(), ComputeSha256("abc"));
-  EXPECT_EQ(hash.Finish(), ComputeSha256(std::string_view()));
-  hash.Update(std::string_view("abc"));
-  EXPECT_EQ(hash.Finish(), ComputeSha256("abc"));
+  EXPECT_EQ(Hex(hash.Finish()), kAbc);
+  EXPECT_EQ(Hex(hash.Finish()), kEmpty);
+  hash.Update(std::string_view("ab"));
+  hash.Update(std::string_view("c"));
+  EXPECT_EQ(Hex(hash.Finish()), kAbc);
 }
 
 TEST(Sha256, HexIsLowerCaseAndComplete) {
@@ -120,7 +130,8 @@ TEST(Sha256, HexIsLowerCaseAndComplete) {
 
 TEST(DescribeFile, SizeAndDigestAcrossChunks) {
   const std::filesystem::path path =
-      std::filesystem::temp_directory_path() / "imce foundation io digest.bin";
+      std::filesystem::temp_directory_path() /
+      ("imce foundation io " + std::to_string(::getpid()) + " digest.bin");
   // 64 KiB chunks: one more than two chunks.
   const std::vector<std::byte> bytes = Pattern((2U * 65536U) + 1U);
   {
@@ -137,6 +148,8 @@ TEST(DescribeFile, SizeAndDigestAcrossChunks) {
   std::error_code ignored;
   std::filesystem::remove(path, ignored);
   EXPECT_EQ(DescribeFile(path).status().code(), ErrorCode::kIo);
+  EXPECT_EQ(DescribeFile(std::string("a\0b", 3)).status().code(),
+            ErrorCode::kInvalidArgument);
 }
 
 }  // namespace

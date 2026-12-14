@@ -179,7 +179,8 @@ class File final : public ByteSource, public ByteSink {
    * @brief Reads up to `destination.size()` bytes.
    * @param[out] destination Where the bytes go.
    * @return The number read (zero at the end of the file), kInvalidState if
-   *   the file is not open for reading, or kIo if the read fails.
+   *   the file is not open for reading, or kIo if the read fails (also
+   *   after a partial read, whose bytes are then not counted).
    */
   [[nodiscard]] Result<std::size_t> ReadSome(
       std::span<std::byte> destination) noexcept override;
@@ -188,7 +189,7 @@ class File final : public ByteSource, public ByteSink {
    * @brief Writes up to `source.size()` bytes.
    * @param[in] source The bytes.
    * @return The number written, kInvalidState if the file is not open for
-   *   writing, or kIo if the write fails.
+   *   writing, or kIo if the write fails (also after a partial write).
    */
   [[nodiscard]] Result<std::size_t> WriteSome(
       std::span<const std::byte> source) noexcept override;
@@ -218,7 +219,8 @@ class File final : public ByteSource, public ByteSink {
 /**
  * @brief Opens a file for reading.
  * @param[in] path The file.
- * @return The open file, or kIo (provider "system") if it cannot be opened.
+ * @return The open file, kInvalidArgument if `path` holds a NUL character,
+ *   or kIo (provider "system") if it cannot be opened.
  * @ingroup imce_foundation
  */
 [[nodiscard]] Result<File> OpenFileForRead(
@@ -227,7 +229,8 @@ class File final : public ByteSource, public ByteSink {
 /**
  * @brief Opens a file for writing, creating it or truncating it.
  * @param[in] path The file.
- * @return The open file, or kIo (provider "system") if it cannot be opened.
+ * @return The open file, kInvalidArgument if `path` holds a NUL character,
+ *   or kIo (provider "system") if it cannot be opened.
  * @ingroup imce_foundation
  */
 [[nodiscard]] Result<File> OpenFileForWrite(
@@ -237,7 +240,8 @@ class File final : public ByteSource, public ByteSink {
  * @brief Reads a whole file as bytes into a string.
  * @param[in] path The file.
  * @param[in] maximum_bytes The largest size accepted.
- * @return The contents; kIo if the file cannot be opened, read or closed;
+ * @return The contents; kInvalidArgument if `path` holds a NUL character;
+ *   kIo if the file cannot be opened, read or closed;
  *   kOverflow if it holds more than `maximum_bytes` bytes; kAllocation if
  *   the string cannot be allocated.
  * @ingroup imce_foundation
@@ -250,7 +254,8 @@ class File final : public ByteSource, public ByteSink {
  *   truncating it, then flushes and closes it.
  * @param[in] path The file.
  * @param[in] text The bytes to write.
- * @return OK, or kIo if the file cannot be opened, written, flushed or
+ * @return OK, kInvalidArgument if `path` holds a NUL character, or kIo if
+ *   the file cannot be opened, written, flushed or
  *   closed.
  * @ingroup imce_foundation
  */

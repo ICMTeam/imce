@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <array>
 #include <bit>
+#include <cfenv>
 #include <charconv>
 #include <cmath>
 #include <cstddef>
@@ -148,6 +149,28 @@ namespace {
 
 // --- Reading ---------------------------------------------------------------
 
+/// Sets the floating-point rounding mode to nearest for its lifetime.
+class NearestRounding {
+ public:
+  NearestRounding() noexcept : saved_(std::fegetround()) {
+    ok_ = saved_ >= 0 && std::fesetround(FE_TONEAREST) == 0;
+  }
+  NearestRounding(const NearestRounding&) = delete;
+  NearestRounding& operator=(const NearestRounding&) = delete;
+  NearestRounding(NearestRounding&&) = delete;
+  NearestRounding& operator=(NearestRounding&&) = delete;
+  ~NearestRounding() {
+    if (saved_ >= 0) {
+      static_cast<void>(std::fesetround(saved_));
+    }
+  }
+  [[nodiscard]] bool ok() const noexcept { return ok_; }
+
+ private:
+  int saved_;
+  bool ok_ = false;
+};
+
 /// Builds a Json from the events of nlohmann_json's SAX parser.
 class Builder {
  public:
@@ -236,10 +259,6 @@ class Builder {
     }
     return false;
   }
-  // The analyzer loses the storage once the container is moved into
-  // frames_, whose elements own it, and reports a leak at the end of this
-  // function.
-  // NOLINTBEGIN(clang-analyzer-cplusplus.NewDeleteLeaks)
   bool Open(JsonKind kind) {
     if (frames_.size() >= static_cast<std::size_t>(kMaxJsonDepth)) {
       return Fail("the nesting is deeper than kMaxJsonDepth");
@@ -252,8 +271,9 @@ class Builder {
     frames_.emplace_back();
     frames_.back().value = std::move(*container);
     return true;
+    // The analyzer loses the storage moved into frames_, which owns it.
+    // NOLINTNEXTLINE(clang-analyzer-cplusplus.NewDeleteLeaks)
   }
-  // NOLINTEND(clang-analyzer-cplusplus.NewDeleteLeaks)
   bool Add(Json value) {
     if (frames_.empty()) {
       root_ = std::move(value);
@@ -619,6 +639,10 @@ Status Json::Append(Json&& value) noexcept {
   if (kind_ != JsonKind::kArray) {
     return Status(ErrorCode::kInvalidState, "the value is not an array");
   }
+  if (&value == this) {
+    return Status(ErrorCode::kInvalidArgument,
+                  "an array cannot be appended to itself");
+  }
   try {
     storage_->elements.push_back(std::move(value));
   } catch (const std::exception&) {
@@ -631,27 +655,34 @@ Status Json::Set(std::string_view key, Json&& value) noexcept {
   if (kind_ != JsonKind::kObject) {
     return Status(ErrorCode::kInvalidState, "the value is not an object");
   }
+  if (&value == this) {
+    return Status(ErrorCode::kInvalidArgument,
+                  "an object cannot be a member of itself");
+  }
   if (!internal_foundation_io_json::IsValidUtf8(key)) {
     return Status(ErrorCode::kEncoding, "the key is not valid UTF-8");
   }
-  std::vector<Member>& members = storage_->members;
-  const auto found = std::lower_bound(
-      members.begin(), members.end(), key,
-      [](const Member& member, std::string_view k) { return member.key < k; });
-  if (found != members.end() && found->key == key) {
-    found->value = std::move(value);
-    return Status::Ok();
-  }
   try {
+    // `key` may view a key of this object (KeyAt()), which the insertion
+    // below can move; only the copy is used after it is made.
     Member member{std::string(key), Json()};
-    // Reserve first so that the insertion below cannot fail after the value
-    // has been moved.
+    std::vector<Member>& members = storage_->members;
+    const auto by_key = [](const Member& m, std::string_view k) {
+      return m.key < k;
+    };
+    auto found = std::lower_bound(members.begin(), members.end(),
+                                  std::string_view(member.key), by_key);
+    if (found != members.end() && found->key == member.key) {
+      found->value = std::move(value);
+      return Status::Ok();
+    }
+    // Reserve first so that the insertion cannot fail after the value has
+    // been moved.
     members.reserve(members.size() + 1);
-    const auto position = std::lower_bound(
-        members.begin(), members.end(), key,
-        [](const Member& m, std::string_view k) { return m.key < k; });
+    found = std::lower_bound(members.begin(), members.end(),
+                             std::string_view(member.key), by_key);
     member.value = std::move(value);
-    members.insert(position, std::move(member));
+    members.insert(found, std::move(member));
   } catch (const std::exception&) {
     return internal_foundation_io_json::AllocationFailure();
   }
@@ -694,6 +725,19 @@ bool Json::Equals(const Json& other) const noexcept {
 }
 
 Result<Json> ParseJson(std::string_view text) noexcept {
+  // nlohmann_json's lexer ends the text at a NUL byte; JSON text holds none
+  // (a NUL in a string is escaped).
+  if (text.find('\0') != std::string_view::npos) {
+    return Status(ErrorCode::kEncoding, "the text holds a NUL byte");
+  }
+  // The lexer converts numbers with strtod, which rounds in the current
+  // rounding mode; numbers are read rounded to nearest, and the caller's
+  // mode is restored.
+  const internal_foundation_io_json::NearestRounding rounding;
+  if (!rounding.ok()) {
+    return Status(ErrorCode::kInternal,
+                  "the rounding mode cannot be set to nearest");
+  }
   try {
     internal_foundation_io_json::Builder builder;
     const bool parsed = nlohmann::json::sax_parse(

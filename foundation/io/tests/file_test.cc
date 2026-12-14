@@ -3,10 +3,12 @@
 #include "imce/foundation/io/file.h"
 
 #include <gtest/gtest.h>
+#include <unistd.h>
 
 #include <algorithm>
 #include <array>
 #include <bit>
+#include <cerrno>
 #include <concepts>
 #include <cstddef>
 #include <cstdint>
@@ -258,7 +260,8 @@ class ScratchPath {
  public:
   explicit ScratchPath(std::string_view name)
       : path_(std::filesystem::temp_directory_path() /
-              ("imce foundation io " + std::string(name))) {
+              ("imce foundation io " + std::to_string(::getpid()) + " " +
+               std::string(name))) {
     std::error_code ignored;
     std::filesystem::remove(path_, ignored);
   }
@@ -329,6 +332,58 @@ TEST(File, ModesMovesAndClose) {
   EXPECT_EQ(first_writer->ReadSome(byte).status().code(),
             ErrorCode::kInvalidState);
   EXPECT_TRUE(first_writer->Close().ok());
+}
+
+// The C library would open the part before a NUL character; the path is
+// refused and the file of that prefix is untouched.
+TEST(File, PathWithNulIsRefused) {
+  const ScratchPath prefix("prefix");
+  ASSERT_TRUE(WriteTextFile(prefix.path(), "kept").ok());
+  const std::filesystem::path with_nul(prefix.path().native() +
+                                       std::string("\0suffix", 7));
+  EXPECT_EQ(OpenFileForRead(with_nul).status().code(),
+            ErrorCode::kInvalidArgument);
+  EXPECT_EQ(OpenFileForWrite(with_nul).status().code(),
+            ErrorCode::kInvalidArgument);
+  EXPECT_EQ(WriteTextFile(with_nul, "lost").code(),
+            ErrorCode::kInvalidArgument);
+  EXPECT_EQ(ReadTextFile(with_nul, 16).status().code(),
+            ErrorCode::kInvalidArgument);
+  const Result<std::string> kept = ReadTextFile(prefix.path(), 16);
+  ASSERT_TRUE(kept.ok());
+  EXPECT_EQ(*kept, "kept");
+}
+
+// /dev/full refuses every write with ENOSPC; a write larger than the stream
+// buffer reaches it within WriteSome.
+TEST(File, WriteFailureKeepsErrno) {
+  const std::filesystem::path full = "/dev/full";
+  if (!std::filesystem::exists(full)) {
+    GTEST_SKIP() << "no /dev/full";
+  }
+  Result<File> file = OpenFileForWrite(full);
+  ASSERT_TRUE(file.ok());
+  const std::vector<std::byte> bytes(std::size_t{1} << 20U, std::byte{1});
+  const Result<std::size_t> written =
+      file->WriteSome(std::span<const std::byte>(bytes));
+  ASSERT_FALSE(written.ok());
+  EXPECT_EQ(written.status().code(), ErrorCode::kIo);
+  EXPECT_EQ(written.status().native_code(), ENOSPC);
+  static_cast<void>(file->Close());
+}
+
+// Reading a directory opened as a file fails with EISDIR.
+TEST(File, ReadFailureKeepsErrno) {
+  Result<File> file = OpenFileForRead(std::filesystem::temp_directory_path());
+  if (!file.ok()) {
+    GTEST_SKIP() << "the directory cannot be opened as a file here";
+  }
+  std::array<std::byte, 16> bytes{};
+  const Result<std::size_t> read = file->ReadSome(bytes);
+  ASSERT_FALSE(read.ok());
+  EXPECT_EQ(read.status().code(), ErrorCode::kIo);
+  EXPECT_EQ(read.status().native_code(), EISDIR);
+  EXPECT_TRUE(file->Close().ok());
 }
 
 TEST(File, MissingFileIsAnIoFailure) {
