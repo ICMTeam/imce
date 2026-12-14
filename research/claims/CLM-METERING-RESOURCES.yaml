@@ -13,7 +13,12 @@ statement: 'foundation.metering measures peak host memory and device allocation 
   total equals the total the runtime reports, used is total - free, and a 256 MiB device buffer
   raises the measured use by between 256 and 320 MiB, while a build or machine without a device
   reports the kUnavailable of the runtime (a CUDA build fails the test instead).'
-status: proposed
+status: verified
 inputs:
 - foundation/metering
-evidence: []
+evidence:
+- EVD-METERING-DEBUG-GCC-1
+- EVD-METERING-DEBUG-CLANG-1
+- EVD-METERING-RELEASE-GCC-1
+- EVD-METERING-RELEASE-CLANG-1
+- EVD-METERING-DEVICE-1

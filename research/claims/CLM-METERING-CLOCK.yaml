@@ -2,21 +2,24 @@ kind: Claim
 id: CLM-METERING-CLOCK
 context: CTX-F-METERING
 acceptance: A1
-statement: 'A controlled clock drives the budget and timer tests of foundation.metering
-  deterministically: imce.foundation.metering.clock_test checks that a ManualClock
-  stands still until advanced, refuses backward steps (kInvalidArgument) and steps
-  past the largest time (kOverflow) with its time unchanged, and adds up 8 concurrent
-  threads of 1000 steps of 3 ns to exactly 24000 ns; that a TimeBudget of 1000 ns
-  on it reports the exact elapsed and remaining time at each step and is exhausted
-  from 1000 ns on, a zero limit is exhausted at once, a negative limit is refused
-  by MakeTimeBudget, and an elapsed time from the smallest to the largest time is
-  reported as kOverflow and counts as exhausted; that the steady clock is monotonic;
-  and that AddCount adds work counts and refuses an overflow with the count unchanged.
-  imce.foundation.metering.timer_test drives the Timer ported from asc-cpp on a
-  ManualClock to exact sample counts, last, total and average intervals, refusals
-  in the wrong state, zero intervals, Reset from every state, and the overflow of
-  an interval and of the total (kOverflow, the timer unchanged and still running).'
-status: proposed
+statement: 'A controlled clock drives the budget and timer tests of foundation.metering deterministically:
+  imce.foundation.metering.clock_test checks that a ManualClock stands still until advanced,
+  refuses backward steps (kInvalidArgument) and steps past the largest time (kOverflow) with
+  its time unchanged, and adds up 8 concurrent threads of 1000 steps of 3 ns to exactly 24000
+  ns; that a TimeBudget of 1000 ns on it reports the exact elapsed and remaining time at each
+  step and is exhausted from 1000 ns on, a zero limit is exhausted at once, a negative limit
+  is refused by MakeTimeBudget, and an elapsed time from the smallest to the largest time
+  is reported as kOverflow and counts as exhausted; that the steady clock is monotonic; and
+  that AddCount adds work counts and refuses an overflow with the count unchanged. imce.foundation.metering.timer_test
+  drives the Timer ported from asc-cpp on a ManualClock to exact sample counts, last, total
+  and average intervals, refusals in the wrong state, zero intervals, Reset from every state,
+  and the overflow of an interval and of the total (kOverflow, the timer unchanged and still
+  running).'
+status: verified
 inputs:
 - foundation/metering
-evidence: []
+evidence:
+- EVD-METERING-DEBUG-GCC-1
+- EVD-METERING-DEBUG-CLANG-1
+- EVD-METERING-RELEASE-GCC-1
+- EVD-METERING-RELEASE-CLANG-1

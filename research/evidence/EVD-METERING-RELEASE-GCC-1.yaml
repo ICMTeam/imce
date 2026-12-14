@@ -1,0 +1,27 @@
+kind: Evidence
+id: EVD-METERING-RELEASE-GCC-1
+type: test
+by: claude
+verdict: pass
+commit: 1475a1ab33c56cda4cbff6dfe2744972858d9579
+command: rm -rf build/cpu-release && export CXX=g++-15 && cmake --preset cpu-release
+  -DIMCE_REQUIRE_DOXYGEN=ON && cmake --build --preset cpu-release && ctest --preset
+  cpu-release && ctest --preset cpu-release -R '^imce[.]foundation[.]metering[.]'
+  -V
+recorded_at: '2026-12-14T22:26:15+00:00'
+sources:
+- path: research/evidence/files/CTX-F-METERING/release-gcc-15-1.log
+  sha256: a933bea353b411ff30f3489f3f55048f9157d134f16f3a95128bdd98b6f2f966
+tested_inputs:
+  foundation: d58e5f2a6316c6dc192bb8ea3f4ab1f457e01ce0a430ab88253a94cfb318e190
+  foundation/metering: c12b5323c285e4e07461479744a24e4ec4dda993f77464aebc9f257dc26fc87e
+supports:
+- CLM-METERING-CLOCK
+- CLM-METERING-RESOURCES
+claim_specs:
+  CLM-METERING-CLOCK: cbc436ae62f076d9353431e55e2fff3e671c80e5242956ded39a073006bc6349
+  CLM-METERING-RESOURCES: a54a29f5ee380fa1ae63b4e14ecc55b7b4f8701557b1da6672807273b2184aa3
+config: gcc-15
+context_inputs:
+  CTX-F-RUNTIME: 5f5333f6f1b10c80631eb3519cbe8f2460f7e3e93857934b2a45a45770a1b181
+subject: 1fc78b6dc7ff10a20eef33853989320ad89baf61777430fc823017d1d74f68d5

@@ -1462,3 +1462,8 @@
 {"commit": "889be203136dda4deb17f7d3ab85abeab3f816de", "context": null, "event": "evidence:fail", "note": "EVD-METERING-REVIEW-1 review by codex", "time": "2026-12-14T20:46:42+00:00"}
 {"commit": "8c12b22e8e3419e519b2bdb36664ef2455c090a4", "context": null, "event": "evidence:fail", "note": "EVD-METERING-REVIEW-2 review by codex", "time": "2026-12-14T20:52:55+00:00"}
 {"commit": "4073942cf4a7a92c8b650ba4b741f1dca85bea25", "context": null, "event": "evidence:pass", "note": "EVD-METERING-REVIEW-3 review by codex", "time": "2026-12-14T20:56:15+00:00"}
+{"commit": "1475a1ab33c56cda4cbff6dfe2744972858d9579", "context": null, "event": "evidence:pass", "note": "EVD-METERING-DEBUG-GCC-1 test by claude", "time": "2026-12-14T21:26:59+00:00"}
+{"commit": "1475a1ab33c56cda4cbff6dfe2744972858d9579", "context": null, "event": "evidence:pass", "note": "EVD-METERING-DEBUG-CLANG-1 test by claude", "time": "2026-12-14T21:57:08+00:00"}
+{"commit": "1475a1ab33c56cda4cbff6dfe2744972858d9579", "context": null, "event": "evidence:pass", "note": "EVD-METERING-RELEASE-GCC-1 test by claude", "time": "2026-12-14T22:26:15+00:00"}
+{"commit": "1475a1ab33c56cda4cbff6dfe2744972858d9579", "context": null, "event": "evidence:pass", "note": "EVD-METERING-RELEASE-CLANG-1 test by claude", "time": "2026-12-14T22:51:55+00:00"}
+{"commit": "1475a1ab33c56cda4cbff6dfe2744972858d9579", "context": null, "event": "evidence:pass", "note": "EVD-METERING-DEVICE-1 device by claude", "time": "2026-12-14T23:00:11+00:00"}
