@@ -108,8 +108,10 @@ TEST(Timer, ResetFromEveryState) {
   EXPECT_FALSE(timer.Average().ok());
 }
 
-// An interval from the smallest to the largest time does not fit; the
-// timer keeps running, unchanged, and a later interval that fits is kept.
+// An interval of more than 2^63 - 1 ns does not fit: on a clock from the
+// smallest time, Elapsed and Stop report kOverflow, and the timer keeps
+// running, unchanged, so that they still do after the clock advances
+// again; Reset() recovers.
 TEST(Timer, IntervalOverflow) {
   constexpr std::int64_t kMinimum = std::numeric_limits<std::int64_t>::min();
   constexpr std::int64_t kMaximum = std::numeric_limits<std::int64_t>::max();
@@ -120,16 +122,26 @@ TEST(Timer, IntervalOverflow) {
   EXPECT_EQ(*timer.Elapsed(), Nanoseconds(kMaximum));
   ASSERT_TRUE(clock.Advance(1ns).ok());
   EXPECT_EQ(timer.Elapsed().status().code(), ErrorCode::kOverflow);
-  EXPECT_EQ(timer.Stop().status().code(), ErrorCode::kOverflow);
-  EXPECT_EQ(timer.state(), TimerState::kRunning);
-  EXPECT_EQ(timer.sample_count(), 0);
+  for (const Nanoseconds step : {0ns, 1000ns}) {
+    ASSERT_TRUE(clock.Advance(step).ok());
+    EXPECT_EQ(timer.Stop().status().code(), ErrorCode::kOverflow);
+    EXPECT_EQ(timer.Elapsed().status().code(), ErrorCode::kOverflow);
+    EXPECT_EQ(timer.state(), TimerState::kRunning);
+    EXPECT_EQ(timer.sample_count(), 0);
+    EXPECT_FALSE(timer.Last().ok());
+  }
+  timer.Reset();
+  ASSERT_TRUE(timer.Start().ok());
+  ASSERT_TRUE(clock.Advance(7ns).ok());
+  EXPECT_EQ(*timer.Stop(), 7ns);
+  EXPECT_EQ(timer.sample_count(), 1);
 }
 
 // A total that passes the largest duration: on a clock from the smallest
-// time, a first interval of 2^62 + 5 ns is kept; a second, of 2^62 - 5 ns
-// and then more, makes the total 2^63 ns and more, which does not fit, so
-// Stop() fails and leaves the timer running with its first sample (last,
-// total and average all 2^62 + 5 ns); Reset() recovers.
+// time, a first interval of 2^62 + 5 ns is kept; a second of 2^62 - 6 ns
+// makes the total exactly 2^63 - 1 ns, and 1 ns or 1001 ns more does not
+// fit, so Stop() fails and leaves the timer running with its first sample
+// (last, total and average all 2^62 + 5 ns); Reset() recovers.
 TEST(Timer, TotalOverflow) {
   constexpr Nanoseconds kFirst((std::int64_t{1} << 62) + 5);
   ManualClock clock{Nanoseconds(std::numeric_limits<std::int64_t>::min())};

@@ -75,6 +75,15 @@ TEST(ByteAmount, MeasuredAndEstimatedStayApart) {
       ASSERT_TRUE(difference.ok());
       EXPECT_EQ(difference->bytes(), 60U);
       EXPECT_EQ(difference->source(), expected);
+      // The refusals, whatever the sources.
+      const ByteAmount largest =
+          a == AmountSource::kMeasured
+              ? ByteAmount::Measured(std::numeric_limits<std::uint64_t>::max())
+              : ByteAmount::Estimated(
+                    std::numeric_limits<std::uint64_t>::max());
+      EXPECT_EQ(AddBytes(largest, right).status().code(), ErrorCode::kOverflow);
+      EXPECT_EQ(SubtractBytes(right, left).status().code(),
+                ErrorCode::kOverflow);
     }
   }
   const Result<ByteAmount> zero =
@@ -82,15 +91,6 @@ TEST(ByteAmount, MeasuredAndEstimatedStayApart) {
   ASSERT_TRUE(zero.ok());
   EXPECT_EQ(zero->bytes(), 0U);
   EXPECT_TRUE(zero->measured());
-
-  EXPECT_EQ(SubtractBytes(kEstimated, kMeasured).status().code(),
-            ErrorCode::kOverflow);
-  EXPECT_EQ(
-      AddBytes(ByteAmount::Measured(std::numeric_limits<std::uint64_t>::max()),
-               ByteAmount::Measured(1))
-          .status()
-          .code(),
-      ErrorCode::kOverflow);
 }
 
 // Allocating and touching 64 MiB raises the resident set and its peak by
@@ -124,7 +124,7 @@ TEST(HostMemory, PeakAndCurrentFollowAnAllocation) {
   EXPECT_GE(peak_during->bytes() + kHostSlack,
             peak_before->bytes() + kHostBlock);
   EXPECT_LE(peak_during->bytes(),
-            peak_before->bytes() + kHostBlock + (2 * kHostSlack));
+            peak_before->bytes() + kHostBlock + kHostSlack);
   // Keep the block alive and written until here.
   EXPECT_EQ(block[kHostBlock - 1], std::byte{0x5a});
 
