@@ -33,6 +33,11 @@ statement: 'JSON values of foundation.io (json.h) keep every number bit-exactly 
   repeated keys, integers outside [-2^63, 2^64 - 1], numbers outside the range of
   double and nesting deeper than 256, which Append and Set also refuse for built
   values; each refusal has a test case.'
-status: proposed
+status: verified
 inputs:
 - foundation/io
+evidence:
+- EVD-IO-DEBUG-GCC-1
+- EVD-IO-DEBUG-CLANG-1
+- EVD-IO-RELEASE-GCC-1
+- EVD-IO-RELEASE-CLANG-1

@@ -13,6 +13,11 @@ statement: 'The SHA-256 of foundation.io (sha256.h) matches the standard test ve
   as lower-case hexadecimal; and that DescribeFile of a file of 2 x 65536 + 1 bytes
   (more than two of its 64 KiB reads) gives its size and hashlib''s digest, kIo for
   a missing file and kInvalidArgument for a path holding a NUL character.'
-status: proposed
+status: verified
 inputs:
 - foundation/io
+evidence:
+- EVD-IO-DEBUG-GCC-1
+- EVD-IO-DEBUG-CLANG-1
+- EVD-IO-RELEASE-GCC-1
+- EVD-IO-RELEASE-CLANG-1

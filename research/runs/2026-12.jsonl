@@ -1450,3 +1450,7 @@
 {"commit": "eff130458d187a3b11b6d1bebf258686a496705e", "context": null, "event": "evidence:fail", "note": "EVD-IO-REVIEW-3 review by codex", "time": "2026-12-14T17:30:39+00:00"}
 {"commit": "0571fe8aa5ff23cb07140586f700d8ceacb0e676", "context": null, "event": "evidence:fail", "note": "EVD-IO-REVIEW-4 review by codex", "time": "2026-12-14T17:38:53+00:00"}
 {"commit": "4ccf992030c11c42616c5db885e8f1e1a2af87a1", "context": null, "event": "evidence:pass", "note": "EVD-IO-REVIEW-5 review by codex", "time": "2026-12-14T17:44:26+00:00"}
+{"commit": "200176098ee68e9cda7d28779f51c6a25d4778d2", "context": null, "event": "evidence:pass", "note": "EVD-IO-DEBUG-GCC-1 test by claude", "time": "2026-12-14T18:13:41+00:00"}
+{"commit": "200176098ee68e9cda7d28779f51c6a25d4778d2", "context": null, "event": "evidence:pass", "note": "EVD-IO-DEBUG-CLANG-1 test by claude", "time": "2026-12-14T18:40:08+00:00"}
+{"commit": "200176098ee68e9cda7d28779f51c6a25d4778d2", "context": null, "event": "evidence:pass", "note": "EVD-IO-RELEASE-GCC-1 test by claude", "time": "2026-12-14T19:07:38+00:00"}
+{"commit": "200176098ee68e9cda7d28779f51c6a25d4778d2", "context": null, "event": "evidence:pass", "note": "EVD-IO-RELEASE-CLANG-1 test by claude", "time": "2026-12-14T19:33:50+00:00"}
