@@ -1,0 +1,16 @@
+kind: Claim
+id: CLM-IO-SHA256
+context: CTX-F-IO
+acceptance: A1
+statement: 'The SHA-256 of foundation.io (sha256.h) matches the standard test vectors
+  of FIPS 180-4: imce.foundation.io.sha256 checks the digests of the empty message,
+  "abc", the 448-bit and 896-bit messages and one million "a" against the published
+  values; the digests of messages of 1, 55, 56, 57, 63, 64, 65, 119, 120, 127, 128
+  and 129 bytes (each side of the padding boundaries of one and two blocks) against
+  Python''s hashlib; that every split of a 300-byte message into three updates gives
+  the digest of one update; that Finish resets the hash; ToHex as lower-case hexadecimal;
+  and that DescribeFile of a file of 2 x 65536 + 1 bytes (more than two of its 64
+  KiB reads) gives its size and the hashlib digest, and kIo for a missing file.'
+status: proposed
+inputs:
+- foundation/io
