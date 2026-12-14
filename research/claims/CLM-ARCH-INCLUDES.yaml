@@ -21,17 +21,14 @@ statement: 'tests/architecture/check_includes.py, the architecture check of incl
   compilation (a directive under #if 0 counts), its handling of symbolic links is
   not exercised by a fixture, and it is a lexical check, not a proof that no upward
   dependency can escape it.'
-status: verified
+status: proposed
 inputs:
 - tests/architecture
 - foundation
 - kernels
 - solvers
 - engine
-evidence:
-- EVD-ARCH-TESTS-GCC-11
-- EVD-ARCH-TESTS-CI-11
-- EVD-ARCH-TESTS-REVIEW-16
+evidence: []
 input_hashes:
   claim: a675f2ac68db82fdbdf2fd18a13cc8caab898f6ed0318b249cbc54370995e05c
   .github/workflows/build.yml: 058a6e7f5b92167619e1967c1dbb4089a08e1fdfb39744b7aef69bb21c7c2cf6
