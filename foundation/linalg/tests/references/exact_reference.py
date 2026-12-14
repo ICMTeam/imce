@@ -5,13 +5,17 @@ Writes tests/exact_reference.h: fixed inputs (drawn once from Python's
 random.Random with a fixed seed) and the exact results for them, each
 rounded once to the nearest double, every double as the 64-bit pattern of
 its IEEE 754 binary64 value. The script uses the Python standard library
-only, and computes nothing in floating point:
+only. The inputs are doubles drawn in floating point (random.uniform,
+scaled by powers of ten); from them on, the references are computed without
+binary floating point:
 
     dot, asum, axpy, scal  exact rational sums and products (fractions),
                            rounded once (float of a Fraction is correctly
                            rounded)
-    nrm2                   the square root of the exact sum of squares, to
-                           80 significant digits (decimal), then rounded
+    nrm2                   the square root of the exact sum of squares,
+                           computed in 80-digit decimal arithmetic (exact
+                           to far below half an ulp of a double), then
+                           rounded
     iamax                  the first index of the largest exact magnitude
                            (-1 when empty)
     tridiagonal solution   exact rational elimination, checked by an exact
@@ -22,8 +26,8 @@ only, and computes nothing in floating point:
                                          the header (imce.foundation.linalg
                                          .references runs this)
 
-The references never use the code under test, nor any floating-point
-arithmetic that could share its rounding.
+The references never use the code under test, nor any binary
+floating-point arithmetic that could share its rounding.
 """
 
 import argparse
@@ -251,14 +255,14 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--check", action="store_true")
     arguments = parser.parse_args()
-    text = generate()
+    data = generate().encode("utf-8")
     if arguments.check:
-        if HEADER.read_text(encoding="utf-8") != text:
+        if HEADER.read_bytes() != data:
             print(f"{HEADER.name} differs from a regeneration", file=sys.stderr)
             return 1
         print(f"{HEADER.name} matches a regeneration")
         return 0
-    HEADER.write_text(text, encoding="utf-8")
+    HEADER.write_bytes(data)
     print(f"wrote {HEADER.name}")
     return 0
 

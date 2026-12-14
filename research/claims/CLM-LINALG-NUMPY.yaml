@@ -7,34 +7,36 @@ statement: 'foundation.linalg computes BLAS level 1 (Axpy, Scal, Copy, Swap, Dot
   on vectors of double in each memory space, and its results match independent exact references
   to 1e-14 relative (the claim''s identifier predates the change of A1 from NumPy references
   to exact ones). The references are in foundation/linalg/tests/exact_reference.h, written
-  by tests/references/exact_reference.py, which uses the Python standard library only and
-  no floating-point arithmetic, from inputs drawn once with random.Random(20261214): dot,
-  asum, axpy (alpha x + y) and scal (alpha x) as exact rational values (fractions), nrm2 as
-  the square root of the exact sum of squares to 80 significant digits (decimal), each rounded
-  once to the nearest double; iamax as the first index of the largest exact magnitude (-1
-  when empty); the tridiagonal solution by exact rational elimination, checked by an exact
+  by tests/references/exact_reference.py, which uses the Python standard library only, from
+  double inputs drawn once in floating point with random.Random(20261214) (uniform values,
+  one vector scaled by powers of ten); from those inputs on it uses no binary floating point:
+  dot, asum, axpy (alpha x + y) and scal (alpha x) as exact rational values (fractions), nrm2
+  as the square root of the exact sum of squares computed in 80-digit decimal arithmetic,
+  each rounded once to the nearest double; iamax as the first index of the largest exact magnitude
+  (-1 when empty); the tridiagonal solution by exact rational elimination, checked by an exact
   residual of zero, each component rounded once; the empty case must give 0, 0, 0 and -1.
   imce.foundation.linalg.references runs the script with --check in every recorded CPU run,
   and it passes only when a regeneration equals the header byte for byte (the build''s configuration
   already requires Python 3.10 for the architecture tests; the linalg tests themselves only
   include the header). imce.foundation.linalg.blas1 and .tridiagonal (InSpace.ResultsMatchExactReferences,
   InSpace.SolutionsMatchExactSolutions) compare, in every space in which work runs in the
-  build, nine vector cases (sizes 0, 1, 2, 4, 7, 64, 100, 257; values of mixed sign and of
-  magnitudes 1e-3 to 1e3, 1e300 and 1e-300) and six systems (five diagonally dominant of 1,
-  2, 3, 10 and 100 rows and one 2 x 2 that is not), on contiguous vectors and on vectors of
-  stride 3 (the elements between unchanged), the systems also with a workspace two elements
-  longer than needed: scalars by |got - ref| / |ref|, vectors by the largest difference over
-  the largest reference magnitude, each at most 1e-14, a pair of elements that differ with
-  either not finite (NaN included, on either side) counting as a failure (RelativeError.ANonFiniteResultFails);
-  Iamax, Copy and Swap exactly, and the operands only read stay unchanged. By hand the tests
-  show: Nrm2 gives NaN when an element is NaN (also with an infinity before or after it),
-  infinity for an infinite element otherwise, 0 for zeros, 5 for (0, 3, 0, -4), and exactly
-  5 x 2^1020 for (3, -4) x 2^1020 and 5 x 2^-1060 for (3, 4) x 2^-1060, whose squares overflow
-  or underflow (the elements are never squared, but a very small ratio to the largest magnitude
-  may underflow when squared, and near the largest double the accumulated rounding can decide
-  between a finite result and infinity in either direction, as blas1.h states); Iamax takes
-  the first of equal magnitudes, skips a NaN after the first element and keeps a NaN first
-  element, and gives -1 for an empty vector; the same vector twice is accepted by Swap (unchanged),
+  build, nine vector cases (sizes 0, 1, 2, 4, 7, 64, 100, 257; values of mixed sign, absolute
+  values from about 3e-4 to 650 in the scaled case (scale factors 1e-3 to 1e3), 1e300 and
+  1e-300) and six systems (five diagonally dominant of 1, 2, 3, 10 and 100 rows and one 2
+  x 2 that is not), on contiguous vectors and on vectors of stride 3 (the elements between
+  unchanged), the systems also with a workspace two elements longer than needed: scalars by
+  |got - ref| / |ref|, vectors by the largest difference over the largest reference magnitude,
+  each at most 1e-14, a pair of elements that differ with either not finite (NaN included,
+  on either side) counting as a failure (RelativeError.ANonFiniteResultFails); Iamax, Copy
+  and Swap exactly, and the operands only read stay unchanged. By hand the tests show: Nrm2
+  gives NaN when an element is NaN (also with an infinity before or after it), infinity for
+  an infinite element otherwise, 0 for zeros, 5 for (0, 3, 0, -4), and exactly 5 x 2^1020
+  for (3, -4) x 2^1020 and 5 x 2^-1060 for (3, 4) x 2^-1060, whose squares overflow or underflow
+  (the elements are never squared, but a very small ratio to the largest magnitude may underflow
+  when squared, and near the largest double the accumulated rounding can decide between a
+  finite result and infinity in either direction, as blas1.h states); Iamax takes the first
+  of equal magnitudes, skips a NaN after the first element and keeps a NaN first element,
+  and gives -1 for an empty vector; the same vector twice is accepted by Swap (unchanged),
   Axpy and Dot; an empty system is solved. They pass in cpu-debug and cpu-release with g++-15
   and with clang++-21 and, for host and device, in the CUDA build on the RTX 3060 (CLM-LINALG-SPACES).
   The tests are what these cases show; they are not a proof of the absence of other defects.'
