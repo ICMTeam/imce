@@ -2,25 +2,27 @@ kind: Claim
 id: CLM-BUILD-CHECKS
 context: CTX-BUILD
 acceptance: A3
-statement: 'CI builds and tests both CPU presets with GCC 15 and with Clang 21, with compiler
-  warnings treated as errors. CTest runs the repository''s clang-format, clang-tidy and SPDX
-  checks, which pass on the repository, and the tests include, for each of these three checks
-  and for the warnings-as-errors policy, a deliberately failing fixture that must exist and
-  must fail with the check''s own diagnostic, next to a passing control. The format and SPDX
-  checks select files by name from Git''s listing (tracked and non-ignored untracked files),
-  leaving out the OS bookkeeping (research/evidence, research/runs, research/glue, research/lifecycle,
-  research/claims, docs/STATUS.md) before any name is examined, and the directories cmake/asc
-  (the vendored files, which imce.build.vendored compares byte for byte with their pinned
-  upstream hashes) and cmake/fixtures (the fixtures and controls, which the fixture tests
-  use explicitly); format selects .h, .cc and .cu files, SPDX those and .cmake, .py, .sh and
-  .m files, files named CMakeLists.txt, and extensionless files whose first line starts with
-  #!. The tidy check selects the .cc files of the same listing that are in the preset''s compilation
-  database, and the generated umbrella link probes; a stand-alone project''s source is checked
-  by that project. The listing works only in a Git work tree, and the tests include cases
-  in which it refuses a root or name it cannot carry exactly and in which it fails when a
-  listing stage fails. The claim is what these tests show in the environment of the recorded
-  runs; it is not a proof that no file escapes the checks (for example through a crafted name,
-  root or content).'
+statement: 'CI builds and tests both CPU presets with GCC 15 and with Clang 21,
+  with compiler warnings treated as errors. CTest runs the repository''s clang-format,
+  clang-tidy and SPDX checks, which pass on the repository, and the tests include,
+  for each of these three checks and for the warnings-as-errors policy, a deliberately
+  failing fixture that must exist and must fail with the check''s own diagnostic,
+  next to a passing control. The format and SPDX checks select files by name from
+  Git''s listing (tracked and non-ignored untracked files), leaving out the OS bookkeeping
+  (research/evidence, research/runs, research/glue, research/lifecycle, research/claims,
+  docs/STATUS.md) before any name is examined, and the directories cmake/asc (the
+  vendored files, which imce.build.vendored compares byte for byte with their pinned
+  upstream hashes) and cmake/fixtures (the fixtures and controls, which the fixture
+  tests use explicitly); format selects .h, .cc and .cu files, SPDX those and .cmake,
+  .py, .sh and .m files, files named CMakeLists.txt, and extensionless files whose
+  first line starts with #!. The tidy check selects the .cc files of the same listing
+  that are in the preset''s compilation database, and the generated umbrella link
+  probes; a stand-alone project''s source is checked by that project. The listing
+  works only in a Git work tree, and the tests include cases in which it refuses
+  a root or name it cannot carry exactly and in which it fails when a listing stage
+  fails. The claim is what these tests show in the environment of the recorded runs;
+  it is not a proof that no file escapes the checks (for example through a crafted
+  name, root or content).'
 status: verified
 inputs:
 - tools
@@ -41,8 +43,9 @@ evidence:
 - EVD-BUILD-CI-55
 - EVD-BUILD-CI-56
 - EVD-BUILD-REVIEW-82
+- EVD-BUILD-REVIEW-83
 input_hashes:
-  claim: a96d882ef2c7fd00bdd6214ba604802fd7f7b69a8095a943dc4368a37e21cfe7
+  claim: 4622edcd19e1a473de83119be0a885ea7435938d0b2f56a5f0bccf50437e69a6
   .clang-format: ab3c954ad2b8ed54d5ad930a63b9a3e50f6981864c4c4c9e43a98e0379c2a605
   .clang-tidy: 223c7047b8749bec69d3be924fd936903883c4971fd0b817f0c68896d5a97735
   .claude/settings.json: 2b0f80ed24a0baa1a7085de8c8a54cb5b04395704c928f7b5afea3592b376fa2
@@ -66,7 +69,7 @@ input_hashes:
   cmake/asc: d3b052b418a2a326dcaa99376d19cffab2e2896f33e004ed131d9b1c4076d301
   cmake/asc.sha256: 8bde9e94c3baf060af629ec60e8f6403c0d331edab46e4c0bc5bfe87dc5c3223
   docs: c6f4a0468d9a0b263126423c524ceedc2d758b374bb4deaaafdd040c76e570e3
-  docs/dependencies.json: 4b7086450d6af323a8b47b8ba24c5742c35ce2bd62e846a117dc4dfb3c9e7d7c
+  docs/dependencies.json: bee4b2ed4f54c8f60ba5b73b05f7dc76d9e530f6c44415e9aec274027339e414
   engine: b39adb0bb31a899e95e226ca56ac04c4c12cc909b626c620c616acb7fd976082
   foundation: 56cfa54a177af2cbab8f50e1530131c2e636477cd96365f073ea854adcdbdcc0
   kernels: 236df05e08ed72324bd6caf5ab77b21c8c5b857b061a6ca7aa181c1c797bc7ac
@@ -76,5 +79,5 @@ input_hashes:
   tests: 29c006b07dd9db79cfdfeb246b72d09e1e0478281a0a9facd28fe095ae0e550f
   tests/os: 29c006b07dd9db79cfdfeb246b72d09e1e0478281a0a9facd28fe095ae0e550f
   tools: 9982d49cbb6b7c2fdb03d43b877f210d68d8dfaa6aff4e455fd5f603756f12a4
-sealed_at: '2026-12-12T16:42:25+00:00'
-sealed_commit: 5bfee57d795bdddced911264438a01f24a57d993
+sealed_at: '2026-12-14T04:57:13+00:00'
+sealed_commit: 4b002d3783a5c2145edb6483d3bc565d6131a05f
