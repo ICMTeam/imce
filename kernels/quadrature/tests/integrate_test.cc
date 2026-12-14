@@ -281,6 +281,29 @@ TEST(Integrate, KeepsTheContributionOfASubnormalWidth) {
   EXPECT_EQ(integral, 0x1p-51);
 }
 
+TEST(IntegrateInterval, KeepsTheRemainderOfACancellingCell) {
+  // Simpson on one cell [0, 2^960] with the values -2^51, 2^49 and
+  // 3 * 2^-1022 at its points: the first two weighted values cancel
+  // exactly, and the integral is (h / 6)(3 * 2^-1022) = 2^-63. The cell sum,
+  // scaled by 2^-52, is then 2^-1074; it is renormalised before the width
+  // and the scale are applied, so the remainder is not lost to underflow.
+  const auto f = [](double x) {
+    if (x == 0.0) {
+      return -0x1p51;
+    }
+    if (x == 0x1p959) {
+      return 0x1p49;
+    }
+    return 3.0 * 0x1p-1022;
+  };
+  double integral = 0.0;
+  QuadratureWork work;
+  ASSERT_TRUE(
+      IntegrateInterval(f, 0.0, 0x1p960, 1, SimpsonRule(), integral, work)
+          .ok());
+  EXPECT_EQ(integral, 0x1p-63);
+}
+
 TEST(IntegrateInterval, ChargesEveryEvaluation) {
   for (const NamedRule& r : Rules()) {
     int calls = 0;
@@ -395,9 +418,10 @@ TEST(Integrate, RefusesABadIntervalWithoutWork) {
       {0.0, 1.0, (extent_t{1} << 53) + 1, ErrorCode::kInvalidArgument}};
   for (const Case& c : cases) {
     int calls = 0;
+    // A refused call must not evaluate; if it did, NaN ends it at once.
     const auto f = [&calls](double) {
       ++calls;
-      return 1.0;
+      return std::numeric_limits<double>::quiet_NaN();
     };
     double integral = 42.0;
     QuadratureWork work;

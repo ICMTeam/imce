@@ -42,12 +42,15 @@ statement: 'Each quadrature rule of kernels.quadrature integrates polynomials up
   pi k x + k) on [0, 1] for every K < N, N = 1 to 16, and for K = N returns 1 + cos N, the
   aliased value; on the analytic periodic integrand 1 / (2 + cos 2 pi x) its result for N
   = 1 to 32 points equals I (1 + 2q / (1 - q)), with I = 1 / sqrt 3 and q = (-(2 - sqrt
-  3))^N, to 1e-15: the error decreases geometrically with ratio 2 - sqrt 3 per point, the
-  design behaviour of the periodic trapezoidal rule. The composite points lie in [a, b],
-  are non-decreasing, and cells share their ends exactly (shown on [1, 2^55], where middle
-  - half would round to 0); each cell contribution is computed from values and width
-  scaled by powers of two and rounded once, so the constant 2^1022 over [0, 2^-1074] and
-  the constant 2^-1074 over [0, 2^1022] (1 and 3 cells) both give 2^-52 to 1e-13 relative
+  3))^N, to 1e-15: the error 2 I q / (1 - q) decreases geometrically, asymptotically by
+  the ratio 2 - sqrt 3 per point, the design behaviour of the periodic trapezoidal rule.
+  The composite points lie in [a, b], are non-decreasing, and cells share their ends
+  exactly (shown on [1, 2^55], where middle - half would round to 0); each cell
+  contribution is computed from the values scaled by a power of two, its weighted sum
+  renormalised and the width split into fraction and exponent, with the final rescaling
+  rounded once, so the constant 2^1022 over [0, 2^-1074] and the constant 2^-1074 over [0,
+  2^1022] (1 and 3 cells) both give 2^-52 to 1e-13 relative, a Simpson cell [0, 2^960]
+  whose values -2^51, 2^49, 3 * 2^-1022 cancel to a remainder gives exactly 2^-63,
   (periodic: 2^-52 over one point, 2^-51 over [0, 2^-1073] with two). Every integrand call
   is charged in a QuadratureWork (integrand evaluations, integrals, failed integrals):
   cells times points per composite integral, N per periodic one; refused calls (an end not

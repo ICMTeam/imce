@@ -15,17 +15,26 @@
  * every point lies in @f$[a, b]@f$, the points are non-decreasing, and
  * cells share their ends exactly. Each cell evaluates the integrand at all
  * its points, so a rule with nodes at both ends (trapezoidal, Simpson)
- * evaluates the integrand twice at interior cell ends. The contribution of
- * a cell is computed scaled: with @f$2^{e}@f$ the power of two just above
- * the largest @f$|f(p_{cj})|@f$ and @f$h_c = \mu 2^{g}@f$,
- * @f$\mu \in [\tfrac12, 1)@f$, it is
- * @f$2^{e+g} \cdot \tfrac12 \mu \sum_j w_j f(p_{cj}) 2^{-e}@f$, the
- * scalings by powers of two exact (but for values below the largest by more
- * than the normal range) and the last one rounded once; so neither a
- * subnormal width nor tiny or huge values lose the contribution to an
- * intermediate underflow or overflow, and only a contribution that is
- * itself below the normal range is rounded there (to within half the
- * smallest subnormal).
+ * evaluates the integrand twice at interior cell ends.
+ *
+ * The contribution of a cell is computed in scaled form: with
+ * @f$2^{e}@f$ the power of two just above the largest @f$|f(p_{cj})|@f$,
+ * @f$S = \sum_j w_j f(p_{cj}) 2^{-e}@f$ is summed in order, then written
+ * @f$S = \kappa 2^{k}@f$ and @f$h_c = \mu 2^{g}@f$ with
+ * @f$\kappa, \mu \in [\tfrac12, 1)@f$ (exactly, by std::frexp), and the
+ * contribution is @f$\tfrac12 \mu \kappa@f$ scaled by
+ * @f$2^{e+g+k}@f$. So a subnormal width, tiny or huge values and a sum
+ * that cancels to far below its terms do not lose the contribution to an
+ * intermediate underflow or overflow of the scale factors; the final
+ * scaling rounds once, and only a contribution that is itself below the
+ * normal range or above it is rounded or overflows there. The remaining
+ * error is that of the weighted sum @f$S@f$ in floating point: about
+ * @f$(n + 1) u \sum_j |w_j f(p_{cj})| 2^{-e}@f$ relative to the scale
+ * (@f$u = 2^{-53}@f$, @f$n@f$ points), plus up to @f$n@f$ times
+ * @f$2^{-1074}@f$ for scaled terms below the normal range (values smaller
+ * than the largest of their cell by more than about @f$2^{1021}@f$); a
+ * sum that cancels keeps only that absolute accuracy, as any
+ * floating-point sum does.
  *
  * Periodic trapezoidal rule: for @f$f@f$ of period @f$L = b - a@f$,
  * @f$\int_a^b f \approx \tfrac{L}{N} \sum_{i=0}^{N-1} f(x_i)@f$,
@@ -240,8 +249,11 @@ template <Integrand F>
         cell += rule.weight(j) * std::ldexp(values[static_cast<std::size_t>(j)],
                                             -value_exponent);
       }
-      contribution = std::ldexp(0.5 * width_fraction * cell,
-                                value_exponent + width_exponent);
+      int cell_exponent = 0;
+      const double cell_fraction = std::frexp(cell, &cell_exponent);
+      contribution =
+          std::ldexp(0.5 * width_fraction * cell_fraction,
+                     value_exponent + width_exponent + cell_exponent);
     }
     sum += contribution;
     if (!std::isfinite(sum)) {

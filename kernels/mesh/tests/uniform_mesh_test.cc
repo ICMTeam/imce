@@ -183,91 +183,33 @@ TEST(UniformMesh, LocateAgreesWithTheNodes) {
   EXPECT_GT(located, 1000);
 }
 
-TEST(UniformMesh, LocatesAPointInAPeriodicMeshModuloThePeriod) {
-  const UniformMesh mesh = Mesh(0.0, 1.0, 4, MeshBoundary::kPeriodic);
-  struct Case {
-    double x;
-    index_t cell;
-  };
-  // The upper end is the image of the lower one, in cell 0; a point one or
-  // more periods away is in the cell of its image.
-  const Case cases[] = {{0.0, 0},    {1.0, 0},     {0.875, 3},
-                        {-0.125, 3}, {-1.0, 0},    {2.625, 2},
-                        {-3.5, 2},   {1024.25, 1}, {-0.0, 0}};
-  for (const Case& c : cases) {
-    Result<index_t> cell = mesh.Locate(c.x);
-    ASSERT_TRUE(cell.ok()) << c.x;
-    EXPECT_EQ(*cell, c.cell) << c.x;
-  }
-  // Just below a whole number of periods: fmod gives a remainder just below
-  // the period, which maps to the last cell (or rounds to b, the image of
-  // a, in cell 0).
-  Result<index_t> below = mesh.Locate(std::nextafter(3.0, 0.0));
-  ASSERT_TRUE(below.ok());
-  EXPECT_TRUE(*below == 3 || *below == 0);
-  EXPECT_EQ(
-      mesh.Locate(std::numeric_limits<double>::quiet_NaN()).status().code(),
-      ErrorCode::kInvalidArgument);
-}
-
-TEST(UniformMesh, LocatesFarPointsOfAPeriodicMeshWithoutRoundingThemAway) {
-  // [-1, 1] in two cells, [-1, 0) and [0, 1): 2^54 is 0 modulo 2, so it lies
-  // in cell 1, although 2^54 - (-1) rounds to 2^54, which would give cell 0.
-  const UniformMesh small = Mesh(-1.0, 1.0, 2, MeshBoundary::kPeriodic);
-  Result<index_t> far = small.Locate(0x1p54);
-  ASSERT_TRUE(far.ok());
-  EXPECT_EQ(*far, 1);
-  Result<index_t> far_below = small.Locate(-0x1p54 - 0x1p2);
-  ASSERT_TRUE(far_below.ok());
-  EXPECT_EQ(*far_below, 1);
-  Result<index_t> odd = small.Locate(0x1p52 + 1.0);
-  ASSERT_TRUE(odd.ok());
-  EXPECT_EQ(*odd, 0);  // 2^52 + 1 is 1, the image of -1, modulo 2.
-
-  // [-2^1023, 0] in two cells of width 2^1022: x - a would overflow for
-  // these points. 1.5 * 2^1023 and -1.5 * 2^1023 are both -2^1022 modulo
-  // 2^1023, the first node of cell 1; the largest double is
-  // -2^971 modulo 2^1023, also in cell 1; 2^1022 is the image of a + 2^1022
-  // = -2^1022 too, and 0x1p1021 that of -0.75 * 2^1023, in cell 0.
-  const UniformMesh huge = Mesh(-0x1p1023, 0.0, 2, MeshBoundary::kPeriodic);
-  struct Case {
-    double x;
-    index_t cell;
-  };
-  const Case cases[] = {{1.5 * 0x1p1023, 1},
-                        {-1.5 * 0x1p1023, 1},
-                        {std::numeric_limits<double>::max(), 1},
-                        {-std::numeric_limits<double>::max(), 0},
-                        {0x1p1022, 1},
-                        {0x1p1021, 0}};
-  for (const Case& c : cases) {
-    Result<index_t> cell = huge.Locate(c.x);
-    ASSERT_TRUE(cell.ok()) << c.x;
-    EXPECT_EQ(*cell, c.cell) << c.x;
-  }
-}
-
-TEST(UniformMesh, KeepsAPointOfThePeriodAsItIs) {
-  // [-1, 1] in two cells: -2^-55 lies in cell 0, although its offset from
-  // a, 1 - 2^-55, rounds to 1; points in [a, b) are not reduced. The upper
-  // end is the image of a (cell 0), and the double just below it is in the
-  // last cell.
+TEST(UniformMesh, APeriodicMeshLocatesThePointsOfItsInterval) {
+  // [-1, 1] in two cells: a point of [a, b) is located as it is (-2^-55 in
+  // cell 0, which a reduction of its offset 1 - 2^-55 would round to cell
+  // 1); b is the image of a, in cell 0; a point outside [a, b] is refused
+  // (its reduction modulo the period is the caller's), also one that is a
+  // whole number of periods away.
   const UniformMesh mesh = Mesh(-1.0, 1.0, 2, MeshBoundary::kPeriodic);
   struct Case {
     double x;
     index_t cell;
   };
-  const Case cases[] = {{-0x1p-55, 0},
-                        {-1.0, 0},
-                        {1.0, 0},
-                        {std::nextafter(1.0, 0.0), 1},
-                        {std::nextafter(-1.0, -2.0), 1},
-                        {0.0, 1}};
+  const Case cases[] = {{-0x1p-55, 0}, {-1.0, 0},
+                        {1.0, 0},      {std::nextafter(1.0, 0.0), 1},
+                        {0.0, 1},      {0.5, 1}};
   for (const Case& c : cases) {
     Result<index_t> cell = mesh.Locate(c.x);
     ASSERT_TRUE(cell.ok()) << c.x;
     EXPECT_EQ(*cell, c.cell) << c.x;
   }
+  for (const double x :
+       {std::nextafter(-1.0, -2.0), std::nextafter(1.0, 2.0), 3.0, -3.0, 0x1p54,
+        std::numeric_limits<double>::max()}) {
+    EXPECT_EQ(mesh.Locate(x).status().code(), ErrorCode::kIndex) << x;
+  }
+  EXPECT_EQ(
+      mesh.Locate(std::numeric_limits<double>::quiet_NaN()).status().code(),
+      ErrorCode::kInvalidArgument);
 }
 
 TEST(UniformMesh, KeepsEveryNodeAndCentreInTheInterval) {

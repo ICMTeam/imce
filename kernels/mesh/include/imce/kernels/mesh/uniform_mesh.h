@@ -10,9 +10,10 @@
  * cell @f$i@f$ the interval @f$[x_i, x_{i+1}]@f$ with centre
  * @f$a + (i + \tfrac12) h@f$, @f$0 \le i < N@f$. A periodic mesh
  * identifies @f$x_N@f$ with @f$x_0@f$: its distinct nodes are
- * @f$x_0, \dots, x_{N-1}@f$, every integer is a cell index modulo
- * @f$N@f$ and every real number lies in a cell modulo the period
- * @f$b - a@f$. Each node and centre is computed directly from its index
+ * @f$x_0, \dots, x_{N-1}@f$ and every integer is a cell index modulo
+ * @f$N@f$ (Locate() takes points of @f$[a, b]@f$ only, the image of a point
+ * modulo the period being the caller's to form; see there). Each node and
+ * centre is computed directly from its index
  * (two roundings, of the product and of the sum) and limited to @f$b@f$,
  * so rounding does not accumulate along the mesh and every node and centre
  * lies in @f$[a, b]@f$; they are non-decreasing in the index. The values are
@@ -137,54 +138,32 @@ class UniformMesh {
   }
 
   /**
-   * @brief The cell containing the point `x`.
+   * @brief The cell containing the point `x` of @f$[a, b]@f$.
    *
-   * The result @f$c@f$ is the cell with
-   * `Node(c) <= x' < Node(c + 1)` for the values Node() returns, or
-   * @f$N - 1@f$ for @f$x' = b@f$, where @f$x' = x@f$ in a bounded mesh. In a
-   * periodic mesh @f$x'@f$ is the image of @f$x@f$ in @f$[a, b)@f$: @f$x@f$
-   * itself when it lies in @f$[a, b)@f$, cell 0 for @f$x = b@f$ (the image
-   * of @f$a@f$), and otherwise
-   * @f$r = \operatorname{fmod}(x, L)@f$ and
-   * @f$s = \operatorname{fmod}(a, L)@f$ (both exact, @f$L@f$ = `length()`)
-   * are brought to the same sign by adding @f$L@f$ to the negative one, so
-   * that their difference neither overflows nor loses @f$x@f$ to rounding
-   * of @f$x - a@f$; @f$d = r - s@f$, increased by @f$L@f$ when negative, is
-   * the offset from @f$a@f$ (each step rounded once), and
-   * @f$x' = a + d@f$, the image rounded; an @f$x'@f$ that rounds to
-   * @f$b@f$ or beyond is the image of @f$a@f$ and lies in cell 0. The search
-   * starts from
-   * @f$\lfloor (x' - a) / h \rfloor@f$ and moves to the neighbouring cells
-   * until the inequality holds, so the result agrees with Node().
+   * The result @f$c@f$ is the cell with `Node(c) <= x < Node(c + 1)` for
+   * the values Node() returns, or for @f$x = b@f$ the last cell
+   * @f$N - 1@f$ of a bounded mesh and cell 0 of a periodic one (where
+   * @f$b@f$ is the image of @f$a@f$). The search starts from
+   * @f$\lfloor (x - a) / h \rfloor@f$ and moves to the neighbouring cells
+   * until the inequality holds, so the result agrees with Node(). A point
+   * outside @f$[a, b]@f$ is refused also by a periodic mesh: reducing an
+   * arbitrary double modulo the period rounds its image, which may then lie
+   * in a neighbouring cell, so the reduction is left to the caller, who
+   * knows how the point was obtained. (Cell indices are wrapped exactly by
+   * Cell().)
    * @param[in] x The point.
    * @return The cell index, kInvalidArgument for an `x` that is not finite,
-   *   or kIndex for @f$x@f$ outside @f$[a, b]@f$ in a bounded mesh.
+   *   or kIndex for @f$x@f$ outside @f$[a, b]@f$.
    */
   [[nodiscard]] Result<index_t> Locate(double x) const noexcept {
     if (!std::isfinite(x)) {
       return Status(ErrorCode::kInvalidArgument, "the point is not finite");
     }
+    if (x < lower_ || x > upper_) {
+      return Status(ErrorCode::kIndex, "the point is outside the mesh");
+    }
     if (periodic() && x == upper_) {
       return index_t{0};
-    }
-    if (periodic() && (x < lower_ || x >= upper_)) {
-      double r = std::fmod(x, length_);
-      double s = std::fmod(lower_, length_);
-      if (r < 0.0 && s >= 0.0) {
-        r += length_;
-      } else if (s < 0.0 && r >= 0.0) {
-        s += length_;
-      }
-      double d = r - s;
-      if (d < 0.0) {
-        d += length_;
-      }
-      x = lower_ + d;
-      if (x >= upper_) {
-        return index_t{0};
-      }
-    } else if (x < lower_ || x > upper_) {
-      return Status(ErrorCode::kIndex, "the point is outside the mesh");
     }
     const double guess = std::floor((x - lower_) / width_);
     index_t c = 0;
@@ -253,8 +232,9 @@ struct UniformMeshAccess {
  * integers: @f$s@f$ is a power of two, so the quotient is exact, and it is
  * at most @f$2^{54}@f$); narrower cells cannot have distinct nodes, and are
  * refused.
- * The check is necessary, not sufficient: it does not prove that every
- * pair of computed nodes differs.
+ * The check is conservative and necessary, not sufficient: narrower cells
+ * may still have distinct rounded nodes where the spacing is finer, and it
+ * does not prove that every pair of computed nodes differs.
  * @param[in] lower The left end @f$a@f$.
  * @param[in] upper The right end @f$b@f$.
  * @param[in] cells The number of cells @f$N@f$.

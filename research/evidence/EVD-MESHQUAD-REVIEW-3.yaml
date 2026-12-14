@@ -1,0 +1,24 @@
+kind: Evidence
+id: EVD-MESHQUAD-REVIEW-3
+type: review
+by: codex
+verdict: fail
+commit: 96b68964a7c6d7374c575bf33eaab8000bea5171
+command: 'imce-os review CTX-K-MESH-QUAD: third code review of 96b6896'
+recorded_at: '2026-12-14T14:28:24+00:00'
+sources:
+- path: research/evidence/files/CTX-K-MESH-QUAD/review-96b6896.md
+  sha256: 115d55921dd0eb37633f661fe3fb352322f854e659a5a81b49c8f24b476aa178
+tested_inputs:
+  kernels: e79690f82b4428736564948c6dfa37d419aced813f9d3dae2b9d56c4a7a316dd
+  kernels/mesh: 19a4ed8c6e38dc349b4a41e8b7390dfd64f3b16286cce7bd96d1105d652b5d14
+  kernels/quadrature: 45315ffef326d97562d67df759fc7e058db19fbedda389f456cd5a83ab53077a
+supports:
+- CLM-QUADRATURE-RULES
+claim_specs:
+  CLM-QUADRATURE-RULES: 11c8fdd7ec02b58eb3bcbf1fe3e7dcf011b0ec8920a519d27b0f40a3cc60796e
+context_inputs:
+  CTX-F-ARRAY: f0994a0a165021d9001303dfbba5abf259737bf2c266c39150aacfb06ca1237f
+subject: 8b1a8fb84dcf26641df70108bed35347e422f68f08bd8c20e3a31c53fcc67909
+note: 'Returned: periodic reduction of a point outside the period rounds its image
+  across a node; a cancelling scaled cell sum underflows before the final scaling.'
