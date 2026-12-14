@@ -1,0 +1,100 @@
+{
+  "claims": {
+    "CLM-ALGEBRA-NEWTON": {
+      "acceptance": "A1",
+      "input_hashes": {
+        "claim": "07f76e5b617e9e23c280c8f9a3ac425507c2ec507ceb079d44d89f4b0785cac1",
+        "kernels": "8d097f6e601a75b541023a2ed1355acd578de6837943f0bc8ad0ca8e5452ad56",
+        "kernels/algebra": "74c45c5126828b86786f9b89d5afbf2bcadf25d50c963e2c3acf307e784330e3"
+      },
+      "statement": "kernels.algebra solves F(x) = 0 by Newton's method (SolveNewton: full steps x_{k+1} = x_k + d_k with J(x_k) d_k = -F(x_k) solved by SolveDense, Gaussian elimination with partial pivoting; no line search or damping) and stops, converged, at the first evaluated iterate with ||F(x_k)||_inf <= max(absolute tolerance, relative tolerance x ||F(x_0)||_inf), x_0 included. Against roots known in closed form, imce.kernels.algebra.newton (cpu-debug and cpu-release, g++-15 and clang++-21) shows quadratic convergence: for x^2 - 2 from 1, every step with error between 1e-7 and 0.5 (at least three) has e_{k+1} / e_k^2 <= 0.51 (exactly e_k^2 / (2 x_k) in real arithmetic, x_k >= 1), the root sqrt(2) to 1e-15 relative and the history of ||F(x_k)||_inf equal to |F| at each iterate; for x^2 + y^2 = 4, x y = 1 from (2, 0.5), at least three steps with error between 1e-7 and 0.1 each have e_{k+1} / e_k^2 <= 2 (about 0.32, 0.50 and 0.67), the root ((sqrt 6 + sqrt 2) / 2, (sqrt 6 - sqrt 2) / 2) to 1e-15; the system x0 + x1 + x2 = 6, x0 x1 x2 = 6, x0^2 + x1^2 + x2^2 = 14 from (0.8, 2.1, 3.3) reaches (1, 2, 3) to 1e-12; a relative tolerance stops at the first iterate below it; an empty system converges at once. Failure is reported without changing outputs: after its checks, every failure leaves x bit for bit unchanged (the iterates live in a NewtonWorkspace; x is written once, on success) and returns kNumerical for no root within max_iterations (x^2 + 1, 20 iterations; 0 iterations allowed away from a root), a singular Jacobian (x^2 - 2 at 0), a residual that is not finite, an initial guess with an infinite or NaN element (no callback is called), an iterate that a finite step takes past the largest double (1e308 / x from 1e308, where the residual would be 0) and a diverging iteration (atan from 2), and returns the failed Status of the residual or Jacobian callback unchanged (kProvider, kConfiguration, with their messages); the report says not converged with the iterations taken. The checks before any work (x of another size: kShape; x not in host memory: kMemoryAccess; a tolerance negative, infinite or NaN, max_iterations negative or above the workspace's capacity, a workspace without memory (default-constructed or moved from), x sharing memory with the workspace's iterate, step or Jacobian, with the report or with the work: kInvalidArgument) leave x (for a device-labelled x, the host memory behind it), every field of the report and the work unchanged and call neither callback. SolveDense solves the systems of imce.kernels.algebra.dense of 1 to 5 unknowns, whose right-hand sides are exact products with a known solution, to 1e-14 relative in both storage orders, pivots on the largest magnitude (a larger negative entry included; the first of equal ones) with the factors checked exactly, refuses wrong shapes (kShape), device memory (kMemoryAccess) and a right-hand side inside the matrix (kInvalidArgument) without changing anything, and reports kNumerical for an exactly zero pivot, a value that is not finite and a solution that overflows; a matrix singular in exact arithmetic whose rounded elimination leaves a nonzero pivot ([[1, 2, 3], [4, 5, 6], [7, 8, 9]]) is solved, as dense.h states and the tests show. The public headers compile with exceptions disabled (imce.kernels.algebra.no_exceptions), Doxygen reports no warning for them (imce.kernels.algebra.docs), and the module passes the repository's clang-format, clang-tidy and SPDX checks. The work is on the host only. The tests are what these cases show; they are not a proof of convergence from other starting points.",
+      "status": "verified"
+    },
+    "CLM-ALGEBRA-WORK": {
+      "acceptance": "A2",
+      "input_hashes": {
+        "claim": "dc53c5f3eb9ec9cea9179b363bac02a36b737ed55c41cbc7b1a27fc35f04bf7a",
+        "kernels": "8d097f6e601a75b541023a2ed1355acd578de6837943f0bc8ad0ca8e5452ad56",
+        "kernels/algebra": "74c45c5126828b86786f9b89d5afbf2bcadf25d50c963e2c3acf307e784330e3"
+      },
+      "statement": "Every solve and iteration of kernels.algebra is counted in an AlgebraWork (work.h) of raw 64-bit counts for the work model: residual and Jacobian evaluations, dense linear solves and their summed unknowns, Newton iterations, nonlinear solves and failed nonlinear solves. Work done is charged also when the call then fails, and a call refused by its checks charges nothing. imce.kernels.algebra.newton checks the counts against calls the callbacks count themselves and against iteration numbers computed separately: x^2 - 2 from 1 with the default tolerance takes five iterations, and the counts are 6 residual evaluations, 5 Jacobian evaluations, 5 linear solves of 5 unknowns in total, 5 iterations and one nonlinear solve with no failure; a second solve from the root adds one residual evaluation and one nonlinear solve only (all seven counts checked); for each failure case the exact counts (20 iterations without a root: 21, 20, 20, 20, 20 and one failed solve; a singular Jacobian: 1, 1, 1, 1, 0; a residual not finite after one step: 2, 1, 1, 1, 1; no iteration allowed: 1, 0, 0, 0, 0; a residual callback failing at its third call: 3, 2, 2, 2, 2; a failed Jacobian: 1, 1, 0, 0, 0; an iterate that overflows: 1, 1, 1, 1, 1; an initial guess that is not finite: none, with one failed solve); for the diverging iteration (atan from 2, ending in a zero pivot) and the 3-unknown system, counts derived from the callbacks' own call counts (diverging: residuals and linear solves equal the Jacobian calls, one fewer iteration, one failed solve; 3 unknowns: one more residual than Jacobian calls, and solves, iterations and a third of the unknowns equal to the Jacobian calls); and that refusals (including x over the report or the work, under an iteration limit the workspace allows) leave the counts unchanged. imce.kernels.algebra.dense shows one linear solve of n unknowns for each solved system (an empty one included) and each numerical failure, and none for a refusal. The counts carry no weights; the weights belong to the work model.",
+      "status": "verified"
+    }
+  },
+  "commit": "06892d87abf6621c09133d364aaa28aebb3bf66f",
+  "context": "CTX-K-ALGEBRA",
+  "context_hash": "2bbcd74f65083f9c6d0260307c27161e3a172d0a13ea9a46d5ce5739df92da19",
+  "evidence": {
+    "EVD-ALGEBRA-DEBUG-CLANG-1": {
+      "by": "claude",
+      "sources": [
+        "feff8fb05c8a2291a311a3e1755a0e67c7dc8a9c984587871591ed446995a8d6"
+      ],
+      "tested_inputs": {
+        "kernels": "8d097f6e601a75b541023a2ed1355acd578de6837943f0bc8ad0ca8e5452ad56",
+        "kernels/algebra": "74c45c5126828b86786f9b89d5afbf2bcadf25d50c963e2c3acf307e784330e3"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-ALGEBRA-DEBUG-GCC-1": {
+      "by": "claude",
+      "sources": [
+        "19d6a224eb191c4f1a035b61be1f1262daab3004454d46d5b5f46dfdbaf4287c"
+      ],
+      "tested_inputs": {
+        "kernels": "8d097f6e601a75b541023a2ed1355acd578de6837943f0bc8ad0ca8e5452ad56",
+        "kernels/algebra": "74c45c5126828b86786f9b89d5afbf2bcadf25d50c963e2c3acf307e784330e3"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-ALGEBRA-RELEASE-CLANG-1": {
+      "by": "claude",
+      "sources": [
+        "730339c652e2796f1b1d7dadb98d2042ece7a61904be91656e87d15f3569af9e"
+      ],
+      "tested_inputs": {
+        "kernels": "8d097f6e601a75b541023a2ed1355acd578de6837943f0bc8ad0ca8e5452ad56",
+        "kernels/algebra": "74c45c5126828b86786f9b89d5afbf2bcadf25d50c963e2c3acf307e784330e3"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-ALGEBRA-RELEASE-GCC-1": {
+      "by": "claude",
+      "sources": [
+        "f555d4086f0bbba4f0fdcfb48d11863f83ffd11c3b45c35c72296ef5a270bb5a"
+      ],
+      "tested_inputs": {
+        "kernels": "8d097f6e601a75b541023a2ed1355acd578de6837943f0bc8ad0ca8e5452ad56",
+        "kernels/algebra": "74c45c5126828b86786f9b89d5afbf2bcadf25d50c963e2c3acf307e784330e3"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-ALGEBRA-REVIEW-4": {
+      "by": "codex",
+      "sources": [
+        "2d4ad456b569a88089985ebc461d7aec90e43769761d68e0a13e17d73f0b28e1"
+      ],
+      "tested_inputs": {
+        "kernels": "8d097f6e601a75b541023a2ed1355acd578de6837943f0bc8ad0ca8e5452ad56",
+        "kernels/algebra": "74c45c5126828b86786f9b89d5afbf2bcadf25d50c963e2c3acf307e784330e3"
+      },
+      "type": "review",
+      "verdict": "pass"
+    }
+  },
+  "gate": "M1",
+  "glued_at": "2026-12-14T12:57:41+00:00",
+  "implementer": "claude",
+  "inputs": {
+    "CTX-F-LINALG": "fd60d1e0cbd353d23681c53fe0657de976885f089bae7c9c31ae4e8a0f4bb7ef"
+  },
+  "manifest_hash": "8a32f4aa593b8e746e897c7c8bb2e366c0b27a0ab0d325c86560572b9816be42",
+  "outputs": {
+    "kernels/algebra": "74c45c5126828b86786f9b89d5afbf2bcadf25d50c963e2c3acf307e784330e3"
+  },
+  "overlaps": {}
+}

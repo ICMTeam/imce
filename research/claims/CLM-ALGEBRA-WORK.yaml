@@ -2,29 +2,32 @@ kind: Claim
 id: CLM-ALGEBRA-WORK
 context: CTX-K-ALGEBRA
 acceptance: A2
-statement: 'Every solve and iteration of kernels.algebra is counted in an AlgebraWork (work.h)
-  of raw 64-bit counts for the work model: residual and Jacobian evaluations, dense linear
-  solves and their summed unknowns, Newton iterations, nonlinear solves and failed nonlinear
-  solves. Work done is charged also when the call then fails, and a call refused by its checks
-  charges nothing. imce.kernels.algebra.newton checks the counts against calls the callbacks
-  count themselves and against iteration numbers computed separately: x^2 - 2 from 1 with
-  the default tolerance takes five iterations, and the counts are 6 residual evaluations,
-  5 Jacobian evaluations, 5 linear solves of 5 unknowns in total, 5 iterations and one nonlinear
-  solve with no failure; a second solve from the root adds one residual evaluation and one
-  nonlinear solve only (all seven counts checked); for each failure case the exact counts
-  (20 iterations without a root: 21, 20, 20, 20, 20 and one failed solve; a singular Jacobian:
-  1, 1, 1, 1, 0; a residual not finite after one step: 2, 1, 1, 1, 1; no iteration allowed:
-  1, 0, 0, 0, 0; a residual callback failing at its third call: 3, 2, 2, 2, 2; a failed Jacobian:
-  1, 1, 0, 0, 0; an iterate that overflows: 1, 1, 1, 1, 1; an initial guess that is not finite:
-  none, with one failed solve); for the diverging iteration (atan from 2, ending in a zero
-  pivot) and the 3-unknown system, counts derived from the callbacks'' own call counts (diverging:
-  residuals and linear solves equal the Jacobian calls, one fewer iteration, one failed solve;
-  3 unknowns: one more residual than Jacobian calls, and solves, iterations and a third of the
-  unknowns equal to the Jacobian calls); and that refusals (including x over the report or the
-  work, under an iteration limit the workspace allows) leave the counts unchanged. imce.kernels.algebra.dense shows
-  one linear solve of n unknowns for each solved system (an empty one included) and each numerical
-  failure, and none for a refusal. The counts carry no weights; the weights belong to the
-  work model.'
+statement: 'Every solve and iteration of kernels.algebra is counted in an AlgebraWork
+  (work.h) of raw 64-bit counts for the work model: residual and Jacobian evaluations,
+  dense linear solves and their summed unknowns, Newton iterations, nonlinear solves
+  and failed nonlinear solves. Work done is charged also when the call then fails,
+  and a call refused by its checks charges nothing. imce.kernels.algebra.newton
+  checks the counts against calls the callbacks count themselves and against iteration
+  numbers computed separately: x^2 - 2 from 1 with the default tolerance takes five
+  iterations, and the counts are 6 residual evaluations, 5 Jacobian evaluations,
+  5 linear solves of 5 unknowns in total, 5 iterations and one nonlinear solve with
+  no failure; a second solve from the root adds one residual evaluation and one
+  nonlinear solve only (all seven counts checked); for each failure case the exact
+  counts (20 iterations without a root: 21, 20, 20, 20, 20 and one failed solve;
+  a singular Jacobian: 1, 1, 1, 1, 0; a residual not finite after one step: 2, 1,
+  1, 1, 1; no iteration allowed: 1, 0, 0, 0, 0; a residual callback failing at its
+  third call: 3, 2, 2, 2, 2; a failed Jacobian: 1, 1, 0, 0, 0; an iterate that overflows:
+  1, 1, 1, 1, 1; an initial guess that is not finite: none, with one failed solve);
+  for the diverging iteration (atan from 2, ending in a zero pivot) and the 3-unknown
+  system, counts derived from the callbacks'' own call counts (diverging: residuals
+  and linear solves equal the Jacobian calls, one fewer iteration, one failed solve;
+  3 unknowns: one more residual than Jacobian calls, and solves, iterations and
+  a third of the unknowns equal to the Jacobian calls); and that refusals (including
+  x over the report or the work, under an iteration limit the workspace allows)
+  leave the counts unchanged. imce.kernels.algebra.dense shows one linear solve
+  of n unknowns for each solved system (an empty one included) and each numerical
+  failure, and none for a refusal. The counts carry no weights; the weights belong
+  to the work model.'
 status: verified
 inputs:
 - kernels/algebra
@@ -33,3 +36,10 @@ evidence:
 - EVD-ALGEBRA-DEBUG-CLANG-1
 - EVD-ALGEBRA-RELEASE-GCC-1
 - EVD-ALGEBRA-RELEASE-CLANG-1
+- EVD-ALGEBRA-REVIEW-4
+input_hashes:
+  claim: dc53c5f3eb9ec9cea9179b363bac02a36b737ed55c41cbc7b1a27fc35f04bf7a
+  kernels: 8d097f6e601a75b541023a2ed1355acd578de6837943f0bc8ad0ca8e5452ad56
+  kernels/algebra: 74c45c5126828b86786f9b89d5afbf2bcadf25d50c963e2c3acf307e784330e3
+sealed_at: '2026-12-14T12:57:31+00:00'
+sealed_commit: 06892d87abf6621c09133d364aaa28aebb3bf66f
