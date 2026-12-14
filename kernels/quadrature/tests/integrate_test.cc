@@ -10,6 +10,7 @@
 #include <gtest/gtest.h>
 
 #include <cmath>
+#include <cstddef>
 #include <limits>
 #include <numbers>
 #include <string>
@@ -48,19 +49,41 @@ constexpr double kPeriodicTolerance = 1e-15;
 // points: rounding of each sum about 16 * 16 * 2^-53.
 constexpr double kTrigonometricTolerance = 1e-13;
 
+// A rule with its degree and the leading coefficient c of its composite
+// error c h^{d+1} (f^{(d)}(b) - f^{(d)}(a)), both from the specification,
+// not from the rule: c = 1/24 (midpoint), -1/12 (trapezoidal), -1/2880
+// (Simpson), (n!)^4 / ((2n + 1) ((2n)!)^3) (Gauss-Legendre of n points,
+// degree 2n - 1).
 struct NamedRule {
   std::string name;
   QuadratureRule rule;
+  int degree;
+  double coefficient;
 };
 
+double GaussCoefficient(int n) {
+  double factorial = 1.0;
+  for (int m = 2; m <= n; ++m) {
+    factorial *= m;
+  }
+  double factorial_2n = factorial;
+  for (int m = n + 1; m <= 2 * n; ++m) {
+    factorial_2n *= m;
+  }
+  return std::pow(factorial, 4) /
+         (((2.0 * n) + 1.0) * std::pow(factorial_2n, 3));
+}
+
 std::vector<NamedRule> Rules() {
-  std::vector<NamedRule> rules = {{"midpoint", MidpointRule()},
-                                  {"trapezoidal", TrapezoidalRule()},
-                                  {"Simpson", SimpsonRule()}};
+  std::vector<NamedRule> rules = {
+      {"midpoint", MidpointRule(), 1, 1.0 / 24.0},
+      {"trapezoidal", TrapezoidalRule(), 1, -1.0 / 12.0},
+      {"Simpson", SimpsonRule(), 3, -1.0 / 2880.0}};
   for (int n = 1; n <= 5; ++n) {
     Result<QuadratureRule> gauss = MakeGaussLegendreRule(n);
     EXPECT_TRUE(gauss.ok());
-    rules.push_back({"Gauss-Legendre " + std::to_string(n), *gauss});
+    rules.push_back({"Gauss-Legendre " + std::to_string(n), *gauss, (2 * n) - 1,
+                     GaussCoefficient(n)});
   }
   return rules;
 }
@@ -80,7 +103,7 @@ TEST(IntegrateInterval, IsExactForPolynomialsUpToTheDegree) {
   constexpr double kUpper = 2.0;
   for (const NamedRule& r : Rules()) {
     for (const extent_t cells : {extent_t{1}, extent_t{3}}) {
-      for (int degree = 0; degree <= r.rule.degree(); ++degree) {
+      for (int degree = 0; degree <= r.degree; ++degree) {
         // p(x) = 1 + x + ... + x^degree; int = sum (b^{k+1} - a^{k+1})/(k+1).
         const auto p = [degree](double x) {
           double sum = 0.0;
@@ -107,7 +130,7 @@ TEST(IntegrateInterval, IsExactForPolynomialsUpToTheDegree) {
     }
     // One degree more is not exact on one cell: the error of x^{d+1} is
     // c (b - a)^{d+2} (d+1)! / ... , relative above 1e-9 for these rules.
-    const int next = r.rule.degree() + 1;
+    const int next = r.degree + 1;
     const auto monomial = [next](double x) { return std::pow(x, next); };
     double integral = 0.0;
     QuadratureWork work;
@@ -121,30 +144,6 @@ TEST(IntegrateInterval, IsExactForPolynomialsUpToTheDegree) {
   }
 }
 
-// The leading term of I - Q for the composite rule on cells of width h:
-// c h^p (f^{(p-1)}(b) - f^{(p-1)}(a)), p the order, with c = -1/12
-// (trapezoidal), -1/2880 (Simpson) and (n!)^4 / ((2n + 1) ((2n)!)^3) for
-// Gauss-Legendre of n points (1/24 for the midpoint rule, n = 1).
-double LeadingCoefficient(const NamedRule& r) {
-  if (r.name == "trapezoidal") {
-    return -1.0 / 12.0;
-  }
-  if (r.name == "Simpson") {
-    return -1.0 / 2880.0;
-  }
-  const int n = r.rule.points();
-  double factorial = 1.0;
-  for (int m = 2; m <= n; ++m) {
-    factorial *= m;
-  }
-  double factorial_2n = factorial;
-  for (int m = n + 1; m <= 2 * n; ++m) {
-    factorial_2n *= m;
-  }
-  return std::pow(factorial, 4) /
-         (((2.0 * n) + 1.0) * std::pow(factorial_2n, 3));
-}
-
 TEST(IntegrateInterval, ShowsTheDesignOrderOnASmoothPeriodicIntegrand) {
   // cos x on [0, 5], not a whole period (on whole periods the composite
   // rules converge faster than their design order). The m-th derivative of
@@ -156,8 +155,9 @@ TEST(IntegrateInterval, ShowsTheDesignOrderOnASmoothPeriodicIntegrand) {
     return std::cos(x + (m * std::numbers::pi / 2.0));
   };
   for (const NamedRule& r : Rules()) {
-    const int p = r.rule.order();
-    const double c = LeadingCoefficient(r);
+    EXPECT_EQ(r.rule.degree(), r.degree) << r.name;
+    const int p = r.degree + 1;
+    const double c = r.coefficient;
     int checked = 0;
     for (const extent_t cells : {extent_t{4}, extent_t{8}}) {
       const double h = (kUpper - kLower) / static_cast<double>(cells);
@@ -200,6 +200,70 @@ TEST(IntegrateInterval, EvaluatesTheMappedPointsInOrder) {
   EXPECT_EQ(integral, 0.5);
 }
 
+TEST(IntegrateInterval, EvaluatesOnlyInsideTheIntervalWithSharedEnds) {
+  // [1, 2^55]: the half width (2^55 - 1) / 2 rounds to 2^54 and the middle
+  // 1 + 2^54 to 2^54, so middle - half would be 0, outside the interval. The
+  // end nodes map to the cell ends exactly, the others are limited to the
+  // cell, and neighbouring cells share their ends.
+  constexpr double kLower = 1.0;
+  constexpr double kUpper = 0x1p55;
+  for (const NamedRule& r : Rules()) {
+    for (const extent_t cells : {extent_t{1}, extent_t{3}}) {
+      std::vector<double> points;
+      const auto f = [&points](double x) {
+        points.push_back(x);
+        return 1.0;
+      };
+      double integral = 0.0;
+      QuadratureWork work;
+      ASSERT_TRUE(
+          IntegrateInterval(f, kLower, kUpper, cells, r.rule, integral, work)
+              .ok());
+      ASSERT_EQ(points.size(),
+                static_cast<std::size_t>(cells * r.rule.points()));
+      for (std::size_t i = 0; i < points.size(); ++i) {
+        EXPECT_GE(points[i], kLower) << r.name << " " << i;
+        EXPECT_LE(points[i], kUpper) << r.name << " " << i;
+        if (i > 0) {
+          EXPECT_LE(points[i - 1], points[i]) << r.name << " " << i;
+        }
+      }
+      if (r.rule.node(0) == -1.0) {
+        EXPECT_EQ(points.front(), kLower) << r.name;
+        EXPECT_EQ(points.back(), kUpper) << r.name;
+        const auto per_cell = static_cast<std::size_t>(r.rule.points());
+        for (std::size_t c = 1; c < static_cast<std::size_t>(cells); ++c) {
+          EXPECT_EQ(points[(c * per_cell) - 1], points[c * per_cell])
+              << r.name << " cell " << c;
+        }
+      }
+    }
+  }
+}
+
+TEST(Integrate, KeepsTheContributionOfASubnormalWidth) {
+  // The constant 2^1022 over [0, d], d = 2^-1074 the smallest subnormal,
+  // has the integral 2^-52; h / 2 underflows to 0, so the rules multiply
+  // by the width, not by its half (with h / 2 the result would be 0). The
+  // periodic rule of two points over [0, 2 d] gives the same.
+  const double d = std::numeric_limits<double>::denorm_min();
+  const auto f = [](double) { return 0x1p1022; };
+  for (const NamedRule& r : Rules()) {
+    double integral = 0.0;
+    QuadratureWork work;
+    ASSERT_TRUE(IntegrateInterval(f, 0.0, d, 1, r.rule, integral, work).ok())
+        << r.name;
+    // The rounded weights sum to 2 within a few units in the last place.
+    EXPECT_NEAR(integral, 0x1p-52, kExactRelativeTolerance * 0x1p-52) << r.name;
+  }
+  double integral = 0.0;
+  QuadratureWork work;
+  ASSERT_TRUE(IntegratePeriodic(f, 0.0, d, 1, integral, work).ok());
+  EXPECT_EQ(integral, 0x1p-52);
+  ASSERT_TRUE(IntegratePeriodic(f, 0.0, 2.0 * d, 2, integral, work).ok());
+  EXPECT_EQ(integral, 0x1p-51);
+}
+
 TEST(IntegrateInterval, ChargesEveryEvaluation) {
   for (const NamedRule& r : Rules()) {
     int calls = 0;
@@ -219,10 +283,10 @@ TEST(IntegrateInterval, ChargesEveryEvaluation) {
 
 TEST(IntegratePeriodic, IsExactForTrigonometricPolynomialsBelowThePoints) {
   // f(x) = sum_{k=0}^{K} cos(2 pi k x + k) on [0, 1]: int = cos 0 = 1. With
-  // N points the rule is exact for K < N; for K = N the term cos(2 pi N x +
-  // N) is sampled as cos N at every point, an error of cos N.
+  // N points the rule is exact for every K < N; for K = N the term
+  // cos(2 pi N x + N) is sampled as cos N at every point, an error of cos N.
   for (extent_t points = 1; points <= 16; ++points) {
-    for (const extent_t terms : {points - 1, points}) {
+    for (extent_t terms = 0; terms <= points; ++terms) {
       const auto f = [terms](double x) {
         double sum = 0.0;
         for (extent_t k = 0; k <= terms; ++k) {
@@ -297,13 +361,18 @@ TEST(Integrate, RefusesABadIntervalWithoutWork) {
     extent_t parts;
     ErrorCode code;
   };
-  const Case cases[] = {{nan, 1.0, 4, ErrorCode::kInvalidArgument},
-                        {0.0, inf, 4, ErrorCode::kInvalidArgument},
-                        {1.0, 1.0, 4, ErrorCode::kInvalidArgument},
-                        {2.0, 1.0, 4, ErrorCode::kInvalidArgument},
-                        {0.0, 1.0, 0, ErrorCode::kShape},
-                        {0.0, 1.0, -3, ErrorCode::kShape},
-                        {-1e308, 1e308, 4, ErrorCode::kInvalidArgument}};
+  const Case cases[] = {
+      {nan, 1.0, 4, ErrorCode::kInvalidArgument},
+      {0.0, inf, 4, ErrorCode::kInvalidArgument},
+      {1.0, 1.0, 4, ErrorCode::kInvalidArgument},
+      {2.0, 1.0, 4, ErrorCode::kInvalidArgument},
+      {0.0, 1.0, 0, ErrorCode::kShape},
+      {0.0, 1.0, -3, ErrorCode::kShape},
+      {-1e308, 1e308, 4, ErrorCode::kInvalidArgument},
+      // Two parts in one spacing of doubles (d at d).
+      {0.0, std::numeric_limits<double>::denorm_min(), 2,
+       ErrorCode::kInvalidArgument},
+      {1.0, std::nextafter(1.0, 2.0), 2, ErrorCode::kInvalidArgument}};
   for (const Case& c : cases) {
     int calls = 0;
     const auto f = [&calls](double) {
@@ -364,31 +433,85 @@ TEST(Integrate, AValueThatIsNotFiniteIsAFailure) {
   }
 }
 
-TEST(Integrate, ASumThatOverflowsIsAFailure) {
-  // Finite values whose weighted sum overflows: 1e308 on [0, 4] in four
-  // cells (each cell contributes 1e308), and at four periodic points over a
-  // period of 4 (h = 1, sum 4e308).
+struct Overflow {
+  int calls = 0;
+  double integral = 42.0;
+  QuadratureWork work;
+};
+
+void ExpectSumFailure(const Status& status, const Overflow& o, int calls) {
+  EXPECT_EQ(status.code(), ErrorCode::kNumerical);
+  EXPECT_EQ(status.message(), "the sum is not finite");
+  EXPECT_EQ(o.calls, calls);
+  EXPECT_EQ(o.integral, 42.0);
+  EXPECT_EQ(o.work.integrand_evaluations, calls);
+  EXPECT_EQ(o.work.integrals, 1);
+  EXPECT_EQ(o.work.failed_integrals, 1);
+}
+
+TEST(Integrate, ASumThatOverflowsIsAFailureAtOnce) {
+  // Finite values whose sums overflow; each integration stops at the first
+  // sum that is not finite.
+  {
+    // Midpoint, 1e308 with weight 2: the first cell sum is infinite.
+    Overflow o;
+    const auto f = [&o](double) {
+      ++o.calls;
+      return 1e308;
+    };
+    ExpectSumFailure(
+        IntegrateInterval(f, 0.0, 4.0, 4, MidpointRule(), o.integral, o.work),
+        o, 1);
+  }
+  {
+    // Midpoint, 1e307 on one cell of width 100: the cell sum 2e307 is
+    // finite, its contribution 100 * 1e307 is not.
+    Overflow o;
+    const auto f = [&o](double) {
+      ++o.calls;
+      return 1e307;
+    };
+    ExpectSumFailure(
+        IntegrateInterval(f, 0.0, 100.0, 1, MidpointRule(), o.integral, o.work),
+        o, 1);
+  }
+  {
+    // Periodic, 1e308 at four points: the second partial sum is infinite.
+    Overflow o;
+    const auto f = [&o](double) {
+      ++o.calls;
+      return 1e308;
+    };
+    ExpectSumFailure(IntegratePeriodic(f, 0.0, 4.0, 4, o.integral, o.work), o,
+                     2);
+  }
+  {
+    // Periodic, 1e308 at one point over a period of 4: the sum is finite,
+    // L S and S L / N are not.
+    Overflow o;
+    const auto f = [&o](double) {
+      ++o.calls;
+      return 1e308;
+    };
+    ExpectSumFailure(IntegratePeriodic(f, 0.0, 4.0, 1, o.integral, o.work), o,
+                     1);
+  }
+}
+
+TEST(IntegratePeriodic, ScalesALargeSumWithoutOverflow) {
+  // 1e307 at 16 points over a period of 16: the sum S = 1.6e308 is finite
+  // but L S is not, so the rule returns (S / N) L, the exact integral
+  // 1.6e308 to the rounding of the sums.
   int calls = 0;
   const auto f = [&calls](double) {
     ++calls;
-    return 1e308;
+    return 1e307;
   };
-  double integral = 42.0;
+  double integral = 0.0;
   QuadratureWork work;
-  Status status =
-      IntegrateInterval(f, 0.0, 4.0, 4, MidpointRule(), integral, work);
-  EXPECT_EQ(status.code(), ErrorCode::kNumerical);
-  EXPECT_EQ(status.message(), "the sum is not finite");
-  EXPECT_EQ(calls, 4);
-  EXPECT_EQ(integral, 42.0);
-  status = IntegratePeriodic(f, 0.0, 4.0, 4, integral, work);
-  EXPECT_EQ(status.code(), ErrorCode::kNumerical);
-  EXPECT_EQ(status.message(), "the sum is not finite");
-  EXPECT_EQ(calls, 8);
-  EXPECT_EQ(integral, 42.0);
-  EXPECT_EQ(work.integrand_evaluations, 8);
-  EXPECT_EQ(work.integrals, 2);
-  EXPECT_EQ(work.failed_integrals, 2);
+  ASSERT_TRUE(IntegratePeriodic(f, 0.0, 16.0, 16, integral, work).ok());
+  EXPECT_NEAR(integral, 1.6e308, kExactRelativeTolerance * 1.6e308);
+  EXPECT_EQ(calls, 16);
 }
 
 }  // namespace

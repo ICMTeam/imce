@@ -3,11 +3,15 @@
 // are independent of the code under test: closed forms of the nodes and
 // weights (midpoint, trapezoidal, Simpson, Gauss-Legendre of 1 to 5 points),
 // the exact moments int_{-1}^{1} t^k dt = 2 / (k + 1) for even k and 0 for
-// odd k, and the exact error of the n-point Gauss-Legendre rule on t^{2n},
-// 2^{2n+1} (n!)^4 / ((2n + 1) ((2n)!)^2). An n-point rule with positive
-// weights that integrates every monomial up to degree 2n - 1 is the
-// Gauss-Legendre rule, so the moment checks identify every rule of 1 to 64
-// points.
+// odd k, the exact integrals of the Chebyshev polynomials
+// T_k(t) = cos(k arccos t) (2 / (1 - k^2) for even k, 0 for odd k), and the
+// exact error of the n-point Gauss-Legendre rule on t^{2n},
+// E_n = 2^{2n+1} (n!)^4 / ((2n + 1) ((2n)!)^2). The Chebyshev polynomials are
+// evaluated through cos and arccos, not through the Legendre recurrence the
+// rules are built with. A rule with positive weights whose moments agree with
+// the exact ones to the tolerance agrees, to within rounding, with the
+// Gauss-Legendre rule (the unique n-point rule exact to degree 2n - 1); the
+// tests show that agreement, not an identity.
 #include "imce/kernels/quadrature/rule.h"
 
 #include <gtest/gtest.h>
@@ -32,7 +36,10 @@ constexpr double kClosedFormTolerance = 1e-15;
 // Moments sum_j w_j t_j^k: at most 64 terms with |w_j t_j^k| <= w_j and
 // sum w_j = 2, so rounding contributes at most about 64 * 2 * 2^-53, plus
 // the effect of node errors of a few 1e-16 on t^k, at most k times that
-// (k <= 128). 1e-13 covers both with a margin.
+// (k <= 128). 1e-13 covers both with a margin. The same bound serves the
+// Chebyshev moments, where arccos near +-1 amplifies node errors by up to
+// about n and the factor k follows (largest error seen: 9e-15, in an
+// independent double-precision computation of the same sums).
 constexpr double kMomentTolerance = 1e-13;
 
 double Moment(int k) { return k % 2 == 0 ? 2.0 / (k + 1.0) : 0.0; }
@@ -170,6 +177,42 @@ TEST(GaussLegendre, TheNextMonomialHasTheExactError) {
     EXPECT_NEAR(RuleMoment(Gauss(n), 2 * n), Moment(2 * n) - error,
                 kMomentTolerance)
         << n;
+  }
+}
+
+TEST(GaussLegendre,
+     EveryRuleHasTheExactErrorOnTheFirstChebyshevPolynomialItMisses) {
+  // For every n from 1 to 64 the rule integrates T_k exactly for k <= 2n - 1
+  // and misses T_{2n} = 2^{2n-1} t^{2n} + (lower degree) by exactly
+  // 2^{2n-1} E_n = a_n / (2n + 1), a_n = prod_{m=1}^{n} (2m / (2m - 1))^2,
+  // between 1.3 and 1.6 for these n. So the degree is exactly 2n - 1 for
+  // every supported size, and the composite rule's error has the nonzero
+  // leading coefficient c_n = E_n / (2^{2n+1} (2n)!) of h^{2n}: design order
+  // 2n, measured directly for n <= 5 in integrate_test.cc, where rounding
+  // allows it.
+  for (int n = 1; n <= kMaxQuadraturePoints; ++n) {
+    const QuadratureRule rule = Gauss(n);
+    const auto chebyshev = [&rule](int k) {
+      double sum = 0.0;
+      for (int j = 0; j < rule.points(); ++j) {
+        sum += rule.weight(j) * std::cos(k * std::acos(rule.node(j)));
+      }
+      return sum;
+    };
+    for (int k = 0; k < 2 * n; ++k) {
+      const double exact = k % 2 == 0 ? 2.0 / (1.0 - (k * k)) : 0.0;
+      EXPECT_NEAR(chebyshev(k), exact, kMomentTolerance)
+          << n << " points, T_" << k;
+    }
+    double a = 1.0;
+    for (int m = 1; m <= n; ++m) {
+      const double ratio = (2.0 * m) / ((2.0 * m) - 1.0);
+      a *= ratio * ratio;
+    }
+    const double missed = a / ((2.0 * n) + 1.0);
+    ASSERT_GT(missed, 1.0) << n;
+    const double exact = 2.0 / (1.0 - (4.0 * n * n));
+    EXPECT_NEAR(chebyshev(2 * n), exact - missed, kMomentTolerance) << n;
   }
 }
 

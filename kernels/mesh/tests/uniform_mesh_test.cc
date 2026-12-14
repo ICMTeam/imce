@@ -210,6 +210,68 @@ TEST(UniformMesh, LocatesAPointInAPeriodicMeshModuloThePeriod) {
       ErrorCode::kInvalidArgument);
 }
 
+TEST(UniformMesh, LocatesFarPointsOfAPeriodicMeshWithoutRoundingThemAway) {
+  // [-1, 1] in two cells, [-1, 0) and [0, 1): 2^54 is 0 modulo 2, so it lies
+  // in cell 1, although 2^54 - (-1) rounds to 2^54, which would give cell 0.
+  const UniformMesh small = Mesh(-1.0, 1.0, 2, MeshBoundary::kPeriodic);
+  Result<index_t> far = small.Locate(0x1p54);
+  ASSERT_TRUE(far.ok());
+  EXPECT_EQ(*far, 1);
+  Result<index_t> far_below = small.Locate(-0x1p54 - 0x1p2);
+  ASSERT_TRUE(far_below.ok());
+  EXPECT_EQ(*far_below, 1);
+  Result<index_t> odd = small.Locate(0x1p52 + 1.0);
+  ASSERT_TRUE(odd.ok());
+  EXPECT_EQ(*odd, 0);  // 2^52 + 1 is 1, the image of -1, modulo 2.
+
+  // [-2^1023, 0] in two cells of width 2^1022: x - a would overflow for
+  // these points. 1.5 * 2^1023 and -1.5 * 2^1023 are both -2^1022 modulo
+  // 2^1023, the first node of cell 1; the largest double is
+  // -2^971 modulo 2^1023, also in cell 1; 2^1022 is the image of a + 2^1022
+  // = -2^1022 too, and 0x1p1021 that of -0.75 * 2^1023, in cell 0.
+  const UniformMesh huge = Mesh(-0x1p1023, 0.0, 2, MeshBoundary::kPeriodic);
+  struct Case {
+    double x;
+    index_t cell;
+  };
+  const Case cases[] = {{1.5 * 0x1p1023, 1},
+                        {-1.5 * 0x1p1023, 1},
+                        {std::numeric_limits<double>::max(), 1},
+                        {-std::numeric_limits<double>::max(), 0},
+                        {0x1p1022, 1},
+                        {0x1p1021, 0}};
+  for (const Case& c : cases) {
+    Result<index_t> cell = huge.Locate(c.x);
+    ASSERT_TRUE(cell.ok()) << c.x;
+    EXPECT_EQ(*cell, c.cell) << c.x;
+  }
+}
+
+TEST(UniformMesh, KeepsEveryNodeAndCentreInTheInterval) {
+  // [0, 15 d] in ten cells, d the smallest subnormal: the width 1.5 d rounds
+  // to 2 d, so a + 9 h = 18 d would pass b = 15 d; the nodes and centres are
+  // limited to b and are non-decreasing.
+  const double d = std::numeric_limits<double>::denorm_min();
+  const UniformMesh mesh = Mesh(0.0, 15.0 * d, 10);
+  EXPECT_EQ(mesh.width(), 2.0 * d);
+  for (index_t i = 0; i <= 10; ++i) {
+    EXPECT_GE(mesh.Node(i), 0.0) << i;
+    EXPECT_LE(mesh.Node(i), 15.0 * d) << i;
+    if (i > 0) {
+      EXPECT_LE(mesh.Node(i - 1), mesh.Node(i)) << i;
+    }
+  }
+  EXPECT_EQ(mesh.Node(9), 15.0 * d);
+  for (index_t i = 0; i < 10; ++i) {
+    EXPECT_LE(mesh.Centre(i), 15.0 * d) << i;
+  }
+  for (index_t c = 0; c < 10; ++c) {
+    Result<index_t> located = mesh.Locate(mesh.Centre(c));
+    ASSERT_TRUE(located.ok());
+    EXPECT_LE(mesh.Node(*located), mesh.Centre(c));
+  }
+}
+
 TEST(MakeUniformMesh, RefusesWhatCannotBeAMesh) {
   const double inf = std::numeric_limits<double>::infinity();
   const double nan = std::numeric_limits<double>::quiet_NaN();
@@ -233,6 +295,11 @@ TEST(MakeUniformMesh, RefusesWhatCannotBeAMesh) {
       {-1e308, 1e308, 4, ErrorCode::kInvalidArgument},
       // Two cells in one spacing of doubles (2^-52 at 1).
       {1.0, one_ulp_above_one, 2, ErrorCode::kInvalidArgument},
+      // Five cells in 3 d (d the smallest subnormal, the spacing there):
+      // the rounded width 3d / 5 = d would pass the check, the length does
+      // not.
+      {0.0, 3.0 * std::numeric_limits<double>::denorm_min(), 5,
+       ErrorCode::kInvalidArgument},
   };
   for (const Case& c : cases) {
     for (const MeshBoundary boundary :

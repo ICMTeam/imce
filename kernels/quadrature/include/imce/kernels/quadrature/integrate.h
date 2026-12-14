@@ -5,24 +5,42 @@
  *   periodic trapezoidal rule, and the counts of their work.
  *
  * Composite rule: @f$[a, b]@f$ is cut into @f$N@f$ cells of width
- * @f$h = (b - a) / N@f$, with ends @f$x_c = a + c h@f$ (and
+ * @f$h = (b - a) / N@f$, with ends @f$x_c = \min(a + c h, b)@f$ (and
  * @f$x_N = b@f$ exactly), and the rule is mapped onto each cell:
- * @f$\int_a^b f \approx \sum_{c} \tfrac{h_c}{2} \sum_j w_j
- * f(m_c + \tfrac{h_c}{2} t_j)@f$, with @f$h_c = x_{c+1} - x_c@f$ and
- * @f$m_c = x_c + \tfrac{h_c}{2}@f$. Each cell evaluates the integrand at
- * all its points, so a rule with nodes at both ends (trapezoidal,
- * Simpson) evaluates the integrand twice at interior cell ends.
+ * @f$\int_a^b f \approx \sum_{c} h_c \cdot \tfrac12 \sum_j w_j
+ * f(p_{cj})@f$, with @f$h_c = x_{c+1} - x_c@f$. The point of the node
+ * @f$t_j = -1@f$ is @f$x_c@f$ and that of @f$t_j = 1@f$ is @f$x_{c+1}@f$,
+ * exactly; any other point is @f$m_c + \tfrac{h_c}{2} t_j@f$ with
+ * @f$m_c = x_c + \tfrac{h_c}{2}@f$, limited to @f$[x_c, x_{c+1}]@f$. So
+ * every point lies in @f$[a, b]@f$, the points are non-decreasing, and
+ * cells share their ends exactly. Each cell evaluates the integrand at all
+ * its points, so a rule with nodes at both ends (trapezoidal, Simpson)
+ * evaluates the integrand twice at interior cell ends. The width
+ * @f$h_c@f$ multiplies the weighted sum of the cell, not its rounded half,
+ * so a cell of subnormal width does not lose its contribution to
+ * underflow of @f$h_c / 2@f$.
  *
- * Periodic trapezoidal rule: for @f$f@f$ of period @f$b - a@f$,
- * @f$\int_a^b f \approx h \sum_{i=0}^{N-1} f(a + i h)@f$. It integrates
- * every trigonometric polynomial
- * @f$\sum_{|k| < N} c_k e^{2\pi i k (x - a) / (b - a)}@f$ exactly (in exact
+ * Periodic trapezoidal rule: for @f$f@f$ of period @f$L = b - a@f$,
+ * @f$\int_a^b f \approx \tfrac{L}{N} \sum_{i=0}^{N-1} f(x_i)@f$,
+ * @f$x_i = \min(a + i h, b)@f$, computed as @f$(L S) / N@f$ for the sum
+ * @f$S@f$ of the values, or @f$(S / N) L@f$ when @f$L S@f$ overflows. It
+ * integrates every trigonometric polynomial
+ * @f$\sum_{|k| < N} c_k e^{2\pi i k (x - a) / L}@f$ exactly (in exact
  * arithmetic), and for an integrand analytic in a strip around the real
  * axis its error decreases geometrically in @f$N@f$.
  *
- * The integrand is called on the calling thread, in increasing order of
- * the points, and the sum is accumulated in that order; a value that is
- * not finite ends the integration. Host only.
+ * Both refuse an interval whose length is less than the number of cells
+ * or points times the spacing of doubles just below the larger of
+ * @f$|a|@f$ and @f$|b|@f$ (as for MakeUniformMesh() of kernels.mesh): its
+ * points could not be distinct.
+ *
+ * The integrand is called on the calling thread, in non-decreasing order
+ * of the points, and the sums are accumulated in that order; an integrand
+ * value, a partial sum or a cell contribution that is not finite ends the
+ * integration at once. The functions are `noexcept`: an integrand, or the
+ * conversion of its result to `double`, that throws ends the program
+ * (std::terminate), so no exception leaves them (CODING_STANDARD 3.8).
+ * Host only.
  * @ingroup imce_kernels
  */
 #ifndef IMCE_KERNELS_QUADRATURE_INTEGRATE_H_
@@ -31,7 +49,6 @@
 #include <cmath>
 #include <concepts>
 #include <cstdint>
-#include <type_traits>
 
 #include "imce/foundation/core/status.h"
 #include "imce/foundation/core/types.h"
@@ -60,14 +77,15 @@ struct QuadratureWork {
 };
 
 /**
- * @brief An integrand: callable as `f(x)` for a `double` `x`, returning a
- *   value convertible to `double`.
+ * @brief An integrand: an lvalue `f` callable as `f(x)` for an lvalue
+ *   `double` `x`, exactly as the integration calls it, with a result
+ *   convertible to `double`.
  * @ingroup imce_kernels
  */
 template <class F>
-concept Integrand =
-    std::invocable<F&, double> &&
-    std::convertible_to<std::invoke_result_t<F&, double>, double>;
+concept Integrand = requires(F& f, double& x) {
+  { f(x) } -> std::convertible_to<double>;
+};
 
 namespace internal_quadrature {
 
@@ -78,8 +96,8 @@ namespace internal_quadrature {
  * @param[in] upper The right end.
  * @param[in] parts The number of cells or points.
  * @return OK, kInvalidArgument for an end that is not finite, an upper end
- *   not above the lower or a length that overflows, or kShape for fewer
- *   than one part.
+ *   not above the lower, a length that overflows or one shorter than
+ *   `parts` spacings of doubles, or kShape for fewer than one part.
  */
 [[nodiscard]] inline Status CheckInterval(double lower, double upper,
                                           extent_t parts) noexcept {
@@ -93,11 +111,22 @@ namespace internal_quadrature {
   if (parts < 1) {
     return Status(ErrorCode::kShape, "an integration needs at least one part");
   }
-  if (!std::isfinite(upper - lower)) {
+  const double length = upper - lower;
+  if (!std::isfinite(length)) {
     return Status(ErrorCode::kInvalidArgument, "the length overflows");
+  }
+  // A power of two times parts: exact, or infinite, which refuses.
+  const double largest = std::fmax(std::fabs(lower), std::fabs(upper));
+  const double spacing = largest - std::nextafter(largest, 0.0);
+  if (length < spacing * static_cast<double>(parts)) {
+    return Status(ErrorCode::kInvalidArgument,
+                  "the parts are narrower than the spacing of doubles");
   }
   return Status::Ok();
 }
+
+/// The sum that is not finite: its message.
+inline constexpr const char* kSumNotFinite = "the sum is not finite";
 
 /**
  * @brief Evaluates the integrand and charges the call.
@@ -108,11 +137,10 @@ namespace internal_quadrature {
  * @return OK, or kNumerical for a value that is not finite.
  */
 template <Integrand F>
-[[nodiscard]] Status Evaluate(
-    F& f, double x, double& value,
-    QuadratureWork& work) noexcept(std::is_nothrow_invocable_v<F&, double>) {
+[[nodiscard]] Status Evaluate(F& f, double x, double& value,
+                              QuadratureWork& work) noexcept {
   ++work.integrand_evaluations;
-  value = static_cast<double>(f(x));
+  value = f(x);
   if (!std::isfinite(value)) {
     return Status(ErrorCode::kNumerical, "the integrand is not finite");
   }
@@ -137,46 +165,64 @@ template <Integrand F>
  * @param[out] integral The approximation; changed only on success.
  * @param[in,out] work The counts, increased as described.
  * @return OK, kInvalidArgument or kShape as for the checks of the interval
- *   (an end that is not finite, @f$b \le a@f$, a length that overflows,
- *   @f$N < 1@f$), or kNumerical for an integrand value or a sum that is not
- *   finite (the integration stops at the first such value).
+ *   (an end that is not finite, @f$b \le a@f$, a length that overflows or
+ *   is shorter than @f$N@f$ spacings of doubles, @f$N < 1@f$), or
+ *   kNumerical for an integrand value, a partial sum or a cell contribution
+ *   that is not finite (the integration stops at the first one).
  * @ingroup imce_kernels
  */
 template <Integrand F>
-[[nodiscard]] Status IntegrateInterval(
-    F&& f, double lower, double upper, extent_t cells,
-    const QuadratureRule& rule, double& integral,
-    QuadratureWork& work) noexcept(std::is_nothrow_invocable_v<F&, double>) {
+[[nodiscard]] Status IntegrateInterval(F&& f, double lower, double upper,
+                                       extent_t cells,
+                                       const QuadratureRule& rule,
+                                       double& integral,
+                                       QuadratureWork& work) noexcept {
   if (Status checked = internal_quadrature::CheckInterval(lower, upper, cells);
       !checked.ok()) {
     return checked;
   }
   ++work.integrals;
+  const auto fail = [&work](Status status) {
+    ++work.failed_integrals;
+    return status;
+  };
   const double width = (upper - lower) / static_cast<double>(cells);
   double sum = 0.0;
   double left = lower;
   for (extent_t c = 0; c < cells; ++c) {
     const double right =
-        c + 1 == cells ? upper : lower + (static_cast<double>(c + 1) * width);
+        c + 1 == cells
+            ? upper
+            : std::fmin(lower + (static_cast<double>(c + 1) * width), upper);
     const double half = 0.5 * (right - left);
     const double middle = left + half;
     double cell = 0.0;
     for (int j = 0; j < rule.points(); ++j) {
+      const double t = rule.node(j);
+      double point = right;
+      if (t == -1.0) {
+        point = left;
+      } else if (t != 1.0) {
+        point = std::fmin(std::fmax(middle + (half * t), left), right);
+      }
       double value = 0.0;
-      if (Status evaluated = internal_quadrature::Evaluate(
-              f, middle + (half * rule.node(j)), value, work);
+      if (Status evaluated =
+              internal_quadrature::Evaluate(f, point, value, work);
           !evaluated.ok()) {
-        ++work.failed_integrals;
-        return evaluated;
+        return fail(evaluated);
       }
       cell += rule.weight(j) * value;
+      if (!std::isfinite(cell)) {
+        return fail(
+            Status(ErrorCode::kNumerical, internal_quadrature::kSumNotFinite));
+      }
     }
-    sum += half * cell;
+    sum += (right - left) * (0.5 * cell);
+    if (!std::isfinite(sum)) {
+      return fail(
+          Status(ErrorCode::kNumerical, internal_quadrature::kSumNotFinite));
+    }
     left = right;
-  }
-  if (!std::isfinite(sum)) {
-    ++work.failed_integrals;
-    return Status(ErrorCode::kNumerical, "the sum is not finite");
   }
   integral = sum;
   return Status::Ok();
@@ -185,7 +231,7 @@ template <Integrand F>
 /**
  * @brief Integrates `f`, of period @f$b - a@f$, over one period
  *   [`lower`, `upper`] with the periodic trapezoidal rule of `points`
- *   points, @f$h \sum_{i=0}^{N-1} f(a + i h)@f$.
+ *   points (see the file description).
  *
  * Checks first; a call refused by its checks changes and charges nothing.
  * Otherwise it charges one integral and one integrand evaluation per call
@@ -198,36 +244,48 @@ template <Integrand F>
  * @param[out] integral The approximation; changed only on success.
  * @param[in,out] work The counts, increased as described.
  * @return OK, kInvalidArgument or kShape as for IntegrateInterval(), or
- *   kNumerical for an integrand value or a sum that is not finite.
+ *   kNumerical for an integrand value, a partial sum or the scaled sum that
+ *   is not finite (the integration stops at the first one).
  * @ingroup imce_kernels
  */
 template <Integrand F>
-[[nodiscard]] Status IntegratePeriodic(
-    F&& f, double lower, double upper, extent_t points, double& integral,
-    QuadratureWork& work) noexcept(std::is_nothrow_invocable_v<F&, double>) {
+[[nodiscard]] Status IntegratePeriodic(F&& f, double lower, double upper,
+                                       extent_t points, double& integral,
+                                       QuadratureWork& work) noexcept {
   if (Status checked = internal_quadrature::CheckInterval(lower, upper, points);
       !checked.ok()) {
     return checked;
   }
   ++work.integrals;
-  const double width = (upper - lower) / static_cast<double>(points);
+  const auto fail = [&work](Status status) {
+    ++work.failed_integrals;
+    return status;
+  };
+  const double length = upper - lower;
+  const auto n = static_cast<double>(points);
+  const double width = length / n;
   double sum = 0.0;
   for (extent_t i = 0; i < points; ++i) {
+    const double point =
+        std::fmin(lower + (static_cast<double>(i) * width), upper);
     double value = 0.0;
-    if (Status evaluated = internal_quadrature::Evaluate(
-            f, lower + (static_cast<double>(i) * width), value, work);
+    if (Status evaluated = internal_quadrature::Evaluate(f, point, value, work);
         !evaluated.ok()) {
-      ++work.failed_integrals;
-      return evaluated;
+      return fail(evaluated);
     }
     sum += value;
+    if (!std::isfinite(sum)) {
+      return fail(
+          Status(ErrorCode::kNumerical, internal_quadrature::kSumNotFinite));
+    }
   }
-  sum *= width;
-  if (!std::isfinite(sum)) {
-    ++work.failed_integrals;
-    return Status(ErrorCode::kNumerical, "the sum is not finite");
+  const double scaled = sum * length;
+  const double result = std::isfinite(scaled) ? scaled / n : (sum / n) * length;
+  if (!std::isfinite(result)) {
+    return fail(
+        Status(ErrorCode::kNumerical, internal_quadrature::kSumNotFinite));
   }
-  integral = sum;
+  integral = result;
   return Status::Ok();
 }
 

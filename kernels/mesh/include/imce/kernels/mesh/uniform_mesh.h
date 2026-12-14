@@ -12,9 +12,12 @@
  * identifies @f$x_N@f$ with @f$x_0@f$: its distinct nodes are
  * @f$x_0, \dots, x_{N-1}@f$, every integer is a cell index modulo
  * @f$N@f$ and every real number lies in a cell modulo the period
- * @f$b - a@f$. Each node and centre is computed directly from its index,
- * so rounding does not accumulate along the mesh. The values are scalars
- * on the host; FillNodes() and FillCentres() write them into host arrays.
+ * @f$b - a@f$. Each node and centre is computed directly from its index
+ * (two roundings, of the product and of the sum) and limited to @f$b@f$,
+ * so rounding does not accumulate along the mesh and every node and centre
+ * lies in @f$[a, b]@f$; they are non-decreasing in the index. The values are
+ * scalars on the host; FillNodes() and FillCentres() write them into host
+ * arrays.
  * @ingroup imce_kernels
  */
 #ifndef IMCE_KERNELS_MESH_UNIFORM_MESH_H_
@@ -82,8 +85,8 @@ class UniformMesh {
 
   /**
    * @brief The node @f$x_i@f$: `lower()` for @f$i = 0@f$, `upper()` for
-   *   @f$i = N@f$ and @f$a + i h@f$, rounded once from the rounded `width()`,
-   *   otherwise.
+   *   @f$i = N@f$ and otherwise @f$\min(a + i h, b)@f$, with the product and
+   *   the sum rounded and @f$h@f$ the rounded `width()`.
    * @param[in] i The node index; the caller guarantees
    *   @f$0 \le i \le N@f$ (checked in debug builds), also for a periodic
    *   mesh, where @f$x_N@f$ is the image of @f$x_0@f$ one period on.
@@ -95,11 +98,12 @@ class UniformMesh {
     if (i == cells_) {
       return upper_;
     }
-    return lower_ + (static_cast<double>(i) * width_);
+    return std::fmin(lower_ + (static_cast<double>(i) * width_), upper_);
   }
 
   /**
-   * @brief The centre of cell @f$i@f$, @f$a + (i + \tfrac12) h@f$.
+   * @brief The centre of cell @f$i@f$,
+   *   @f$\min(a + (i + \tfrac12) h, b)@f$, rounded as Node().
    * @param[in] i The cell index; the caller guarantees @f$0 \le i < N@f$
    *   (checked in debug builds).
    * @return The coordinate of the centre.
@@ -107,7 +111,8 @@ class UniformMesh {
   [[nodiscard]] double Centre(index_t i) const noexcept {
     IMCE_DEBUG_ASSERT_MESSAGE(i >= 0 && i < cells_,
                               "a cell index is outside the mesh");
-    return lower_ + ((static_cast<double>(i) + 0.5) * width_);
+    return std::fmin(lower_ + ((static_cast<double>(i) + 0.5) * width_),
+                     upper_);
   }
 
   /**
@@ -137,10 +142,15 @@ class UniformMesh {
    * The result @f$c@f$ is the cell with
    * `Node(c) <= x' < Node(c + 1)` for the values Node() returns, or
    * @f$N - 1@f$ for @f$x' = b@f$, where @f$x' = x@f$ in a bounded mesh. In a
-   * periodic mesh @f$x' = a + r@f$ with
-   * @f$r = \operatorname{fmod}(x - a, b - a)@f$, made non-negative by adding
-   * the period; an @f$x'@f$ that rounds to @f$b@f$ is the image of @f$a@f$
-   * and lies in cell 0. The search starts from
+   * periodic mesh @f$x'@f$ is the image of @f$x@f$ in @f$[a, b)@f$:
+   * @f$r = \operatorname{fmod}(x, L)@f$ and
+   * @f$s = \operatorname{fmod}(a, L)@f$ (both exact, @f$L@f$ = `length()`)
+   * are brought to the same sign by adding @f$L@f$ to the negative one, so
+   * that their difference neither overflows nor loses @f$x@f$ to rounding
+   * of @f$x - a@f$; @f$d = r - s@f$, increased by @f$L@f$ when negative, is
+   * the offset from @f$a@f$ (each step rounded once), and
+   * @f$x' = a + d@f$. An @f$x'@f$ that rounds to @f$b@f$ or beyond is the
+   * image of @f$a@f$ and lies in cell 0. The search starts from
    * @f$\lfloor (x' - a) / h \rfloor@f$ and moves to the neighbouring cells
    * until the inequality holds, so the result agrees with Node().
    * @param[in] x The point.
@@ -152,11 +162,18 @@ class UniformMesh {
       return Status(ErrorCode::kInvalidArgument, "the point is not finite");
     }
     if (periodic()) {
-      double r = std::fmod(x - lower_, length_);
-      if (r < 0.0) {
+      double r = std::fmod(x, length_);
+      double s = std::fmod(lower_, length_);
+      if (r < 0.0 && s >= 0.0) {
         r += length_;
+      } else if (s < 0.0 && r >= 0.0) {
+        s += length_;
       }
-      x = lower_ + r;
+      double d = r - s;
+      if (d < 0.0) {
+        d += length_;
+      }
+      x = lower_ + d;
       if (x >= upper_) {
         return index_t{0};
       }
@@ -224,9 +241,11 @@ struct UniformMeshAccess {
  * @brief A uniform mesh of `cells` cells of @f$[a, b]@f$ =
  *   [`lower`, `upper`].
  *
- * The width must be at least the spacing of doubles just below the larger
- * of @f$|a|@f$ and @f$|b|@f$, the coarsest spacing of doubles in
- * @f$[a, b]@f$; narrower cells cannot have distinct nodes, and are refused.
+ * The length must be at least @f$N@f$ times the spacing of doubles just
+ * below the larger of @f$|a|@f$ and @f$|b|@f$, the coarsest spacing of
+ * doubles in @f$[a, b]@f$ (compared exactly: the spacing is a power of two,
+ * so its product with @f$N@f$ is exact or overflows, and an overflow
+ * refuses); narrower cells cannot have distinct nodes, and are refused.
  * The check is necessary, not sufficient: it does not prove that every
  * pair of computed nodes differs.
  * @param[in] lower The left end @f$a@f$.
@@ -257,7 +276,7 @@ struct UniformMeshAccess {
   }
   const double largest = std::fmax(std::fabs(lower), std::fabs(upper));
   const double spacing = largest - std::nextafter(largest, 0.0);
-  if (length / static_cast<double>(cells) < spacing) {
+  if (length < spacing * static_cast<double>(cells)) {
     return Status(ErrorCode::kInvalidArgument,
                   "the cells are narrower than the spacing of doubles");
   }
