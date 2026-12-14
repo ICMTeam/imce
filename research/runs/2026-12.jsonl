@@ -1392,3 +1392,13 @@
 {"commit": "0ff601c57194b98fd028367b2e67a5e5ff41da30", "context": "CTX-F-RUNTIME", "event": "claim:seal", "note": "CLM-RUNTIME-INTERFACE", "time": "2026-12-14T08:18:58+00:00"}
 {"commit": "0ff601c57194b98fd028367b2e67a5e5ff41da30", "context": "CTX-F-RUNTIME", "event": "glue", "manifest_hash": "5f5333f6f1b10c80631eb3519cbe8f2460f7e3e93857934b2a45a45770a1b181", "time": "2026-12-14T08:19:11+00:00"}
 {"commit": "a640312f6e617415de57df5a0452c17e8e5e008a", "context": "CTX-F-ARRAY", "event": "status:active", "implementer": "claude", "time": "2026-12-14T08:19:28+00:00"}
+{"commit": "acf06c303d7435f2dacffd415a3f4e6f6ec88c99", "context": null, "event": "evidence:pass", "note": "EVD-ARCH-TESTS-CI-13 test by ci", "time": "2026-12-14T08:33:49+00:00"}
+{"commit": "43263112a9694a13a8bd6a6b05fa9d9e0ce58351", "context": null, "event": "evidence:pass", "note": "EVD-ARRAY-DEBUG-GCC-3 test by claude", "time": "2026-12-14T08:34:43+00:00"}
+{"commit": "43263112a9694a13a8bd6a6b05fa9d9e0ce58351", "context": null, "event": "evidence:pass", "note": "EVD-ARCH-TESTS-REVIEW-17 review by codex", "time": "2026-12-14T08:36:20+00:00"}
+{"commit": "43263112a9694a13a8bd6a6b05fa9d9e0ce58351", "context": "CTX-ARCH-TESTS", "event": "claim:seal", "note": "CLM-ARCH-CI", "time": "2026-12-14T08:36:24+00:00"}
+{"commit": "43263112a9694a13a8bd6a6b05fa9d9e0ce58351", "context": "CTX-ARCH-TESTS", "event": "claim:seal", "note": "CLM-ARCH-CONSUMERS", "time": "2026-12-14T08:36:28+00:00"}
+{"commit": "43263112a9694a13a8bd6a6b05fa9d9e0ce58351", "context": "CTX-ARCH-TESTS", "event": "claim:seal", "note": "CLM-ARCH-INCLUDES", "time": "2026-12-14T08:36:31+00:00"}
+{"commit": "16a0e170d67ed43591422ebb04bcbab8611c376f", "context": null, "event": "evidence:pass", "note": "EVD-ARRAY-DEBUG-CLANG-3 test by claude", "time": "2026-12-14T08:48:58+00:00"}
+{"commit": "16a0e170d67ed43591422ebb04bcbab8611c376f", "context": null, "event": "evidence:pass", "note": "EVD-ARRAY-RELEASE-GCC-3 test by claude", "time": "2026-12-14T09:03:49+00:00"}
+{"commit": "16a0e170d67ed43591422ebb04bcbab8611c376f", "context": null, "event": "evidence:pass", "note": "EVD-ARRAY-RELEASE-CLANG-3 test by claude", "time": "2026-12-14T09:16:12+00:00"}
+{"commit": "16a0e170d67ed43591422ebb04bcbab8611c376f", "context": "CTX-ARCH-TESTS", "event": "glue", "manifest_hash": "a84d3b9fc59af22a277c1d675bbc18a1cf5d229ec51a721a9d7c0ba54df0834a", "time": "2026-12-14T09:19:50+00:00"}

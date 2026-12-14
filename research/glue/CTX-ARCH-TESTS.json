@@ -6,7 +6,7 @@
         ".github/workflows/build.yml": "058a6e7f5b92167619e1967c1dbb4089a08e1fdfb39744b7aef69bb21c7c2cf6",
         "CMakeLists.txt": "89d80d622febc1af217cc450245ee043eeac517e939070c4b09d6aed63665b4c",
         "CMakePresets.json": "5f5fbd7754fd4adae62b943d260dff74a81bd1516a03583941b2a7a01b101e4e",
-        "claim": "88db55412749c75994534707902ab525cd7b8c5f1ba90eb58a7e9efc1a61b542",
+        "claim": "0e21b040adf417dc07e7cfafc8cdba851515249cdef0c9f26e8ebbe3da4da2bc",
         "cmake": "64dcc204ca6b2242722d1e6d3f0dfffee8a85c07844de273b8660d0b477c41b3",
         "engine": "b39adb0bb31a899e95e226ca56ac04c4c12cc909b626c620c616acb7fd976082",
         "foundation": "56cfa54a177af2cbab8f50e1530131c2e636477cd96365f073ea854adcdbdcc0",
@@ -23,7 +23,7 @@
         ".github/workflows/build.yml": "058a6e7f5b92167619e1967c1dbb4089a08e1fdfb39744b7aef69bb21c7c2cf6",
         "CMakeLists.txt": "89d80d622febc1af217cc450245ee043eeac517e939070c4b09d6aed63665b4c",
         "CMakePresets.json": "5f5fbd7754fd4adae62b943d260dff74a81bd1516a03583941b2a7a01b101e4e",
-        "claim": "0221454ceb87996b981a1ea60b40d5db185fddeef2bf507774e1357a3ad584d5",
+        "claim": "eacfbd593d952b1483660176e823d686aa2d4d8fb8b798a0be120c41fca1f6ab",
         "cmake": "64dcc204ca6b2242722d1e6d3f0dfffee8a85c07844de273b8660d0b477c41b3",
         "engine": "b39adb0bb31a899e95e226ca56ac04c4c12cc909b626c620c616acb7fd976082",
         "foundation": "56cfa54a177af2cbab8f50e1530131c2e636477cd96365f073ea854adcdbdcc0",
@@ -40,7 +40,7 @@
         ".github/workflows/build.yml": "058a6e7f5b92167619e1967c1dbb4089a08e1fdfb39744b7aef69bb21c7c2cf6",
         "CMakeLists.txt": "89d80d622febc1af217cc450245ee043eeac517e939070c4b09d6aed63665b4c",
         "CMakePresets.json": "5f5fbd7754fd4adae62b943d260dff74a81bd1516a03583941b2a7a01b101e4e",
-        "claim": "a675f2ac68db82fdbdf2fd18a13cc8caab898f6ed0318b249cbc54370995e05c",
+        "claim": "1b1bc37a62ae7db47a5c1ca376ddbdcadb2c4b9234e8a2453d144268b058ce1f",
         "cmake": "64dcc204ca6b2242722d1e6d3f0dfffee8a85c07844de273b8660d0b477c41b3",
         "engine": "b39adb0bb31a899e95e226ca56ac04c4c12cc909b626c620c616acb7fd976082",
         "foundation": "56cfa54a177af2cbab8f50e1530131c2e636477cd96365f073ea854adcdbdcc0",
@@ -52,14 +52,14 @@
       "status": "verified"
     }
   },
-  "commit": "143d849b682fad707bf48b34004a9f96e7aaed6c",
+  "commit": "16a0e170d67ed43591422ebb04bcbab8611c376f",
   "context": "CTX-ARCH-TESTS",
   "context_hash": "7bab8f703d63155b21ceb3a441680217550557acbb160ca7c9d02791b56d035e",
   "evidence": {
-    "EVD-ARCH-TESTS-CI-11": {
+    "EVD-ARCH-TESTS-CI-13": {
       "by": "ci",
       "sources": [
-        "de778b7a3a4f969ac913009cce97164787006740a5e096c46838817ffca6a225"
+        "ec7bdfab8a69594fcf25a8b223310605b45881799aac251d5874f9d73541a2be"
       ],
       "tested_inputs": {
         ".github/workflows/build.yml": "058a6e7f5b92167619e1967c1dbb4089a08e1fdfb39744b7aef69bb21c7c2cf6",
@@ -75,10 +75,10 @@
       "type": "test",
       "verdict": "pass"
     },
-    "EVD-ARCH-TESTS-GCC-11": {
+    "EVD-ARCH-TESTS-GCC-12": {
       "by": "claude",
       "sources": [
-        "7bfef04b80f99b3d4e1c7f70c85e4e73b1ddf534c0e1612e48e3972ae6ad30db"
+        "fee84364a07c41e15531826c36ee53fc6ee73d3e9c14e9c81a80d2c1aeddb5e4"
       ],
       "tested_inputs": {
         "CMakeLists.txt": "89d80d622febc1af217cc450245ee043eeac517e939070c4b09d6aed63665b4c",
@@ -93,10 +93,10 @@
       "type": "test",
       "verdict": "pass"
     },
-    "EVD-ARCH-TESTS-REVIEW-16": {
+    "EVD-ARCH-TESTS-REVIEW-17": {
       "by": "codex",
       "sources": [
-        "d8f9947d17f9edbd9d368f127737c09fc7146420fcc5da25ae7a7b5fe2e9ed94"
+        "385ac81645c46704a0ba1e5b50ced644f07966fc04207ac88c233bab350d39c2"
       ],
       "tested_inputs": {
         ".github/workflows/build.yml": "058a6e7f5b92167619e1967c1dbb4089a08e1fdfb39744b7aef69bb21c7c2cf6",
@@ -114,12 +114,12 @@
     }
   },
   "gate": "M0",
-  "glued_at": "2026-12-13T12:26:57+00:00",
+  "glued_at": "2026-12-14T09:19:50+00:00",
   "implementer": "claude",
   "inputs": {
-    "CTX-BUILD": "f3ba6fc909ca2266a1e5a9c224405705fa4fb0261d68326588d4608ff692d108"
+    "CTX-BUILD": "2ee73e1f9b22d7f60ce7817a4d5c06aea3d7e8f107b893fad940f79a9cfd047a"
   },
-  "manifest_hash": "a410200fedc2caa6e85f8a87e94985d686d593fa171e5c9a19b571dd81a0b7ec",
+  "manifest_hash": "a84d3b9fc59af22a277c1d675bbc18a1cf5d229ec51a721a9d7c0ba54df0834a",
   "outputs": {
     "tests/architecture": "f01a40ceab828ea7aa8ae867be9af083b2c9b4ba7c78cd8ff6c88408dd0a7461"
   },
