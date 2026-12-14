@@ -116,7 +116,8 @@ struct JsonAccess {
   static Result<Json> WithStorage(JsonKind kind) noexcept {
     Json value;
     value.kind_ = kind;
-    value.height_ = 1;
+    // Arrays and objects count toward the nesting; strings do not.
+    value.height_ = kind == JsonKind::kString ? 0 : 1;
     try {
       value.storage_.reset(new JsonStorage());
     } catch (const std::bad_alloc&) {

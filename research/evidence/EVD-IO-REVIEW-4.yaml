@@ -1,0 +1,25 @@
+kind: Evidence
+id: EVD-IO-REVIEW-4
+type: review
+by: codex
+verdict: fail
+commit: 0571fe8aa5ff23cb07140586f700d8ceacb0e676
+command: 'imce-os review CTX-F-IO: fourth code review of 0571fe8'
+recorded_at: '2026-12-14T17:38:53+00:00'
+sources:
+- path: research/evidence/files/CTX-F-IO/review-0571fe8.md
+  sha256: 2ea2fb391311b0e39bec80ae3af3cfbc603a1dd22040d858d31a3b0ada6bcc6e
+tested_inputs:
+  foundation: 19c65853abe3ef00bc9fc87864e60799df39639e00bebddf23306c58a2f567b9
+  foundation/io: d16f1f3f5ed5a0e7680d7607a5411e5e7a181c8ad66560bbb232e2a76869da68
+supports:
+- CLM-IO-JSON
+- CLM-IO-SHA256
+claim_specs:
+  CLM-IO-JSON: b7b95356d42b18adbca2129a88f79f3b010d7dca89d6f5f216be634715613d8e
+  CLM-IO-SHA256: 2acdc8a020ec546f2c52ad626e33d4defd03a481ce196e2f44b19e9dcd2d6ec5
+context_inputs:
+  CTX-F-CORE: 106293d764d54011cce62e5bc42660e0ecd01ae937239dbfe94cb122244e7aad
+subject: dfa8adf23277cc5680cef310c9f8be2bd0d8019281c9c8e1f754e2b1bdc39fe7
+note: 'Returned: a string counted as one level of nesting, so a string inside 255
+  arrays could not be wrapped in a 256th.'

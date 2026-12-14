@@ -264,18 +264,21 @@ class File final : public ByteSource, public ByteSink {
 
 /**
  * @brief A scalar with a little-endian encoding: an integer of 1, 2, 4 or
- *   8 bytes other than `bool`, or an IEC 559 `float` or `double`.
+ *   8 bytes other than `bool`, or an IEC 559 `float` or `double`, not
+ *   cv-qualified.
  * @ingroup imce_foundation
  */
 template <typename T>
 concept LittleEndianScalar =
-    (std::integral<T> && !std::same_as<std::remove_cv_t<T>, bool> &&
-     (sizeof(T) == sizeof(std::uint8_t) || sizeof(T) == sizeof(std::uint16_t) ||
-      sizeof(T) == sizeof(std::uint32_t) ||
-      sizeof(T) == sizeof(std::uint64_t))) ||
-    (std::floating_point<T> && std::numeric_limits<T>::is_iec559 &&
-     (sizeof(T) == sizeof(std::uint32_t) ||
-      sizeof(T) == sizeof(std::uint64_t)));
+    std::same_as<T, std::remove_cv_t<T>> &&
+    ((std::integral<T> && !std::same_as<T, bool> &&
+      (sizeof(T) == sizeof(std::uint8_t) ||
+       sizeof(T) == sizeof(std::uint16_t) ||
+       sizeof(T) == sizeof(std::uint32_t) ||
+       sizeof(T) == sizeof(std::uint64_t))) ||
+     (std::floating_point<T> && std::numeric_limits<T>::is_iec559 &&
+      (sizeof(T) == sizeof(std::uint32_t) ||
+       sizeof(T) == sizeof(std::uint64_t))));
 
 namespace internal_foundation_io_file {
 

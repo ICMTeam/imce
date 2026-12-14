@@ -330,6 +330,38 @@ TEST(Json, DepthLimit) {
   ASSERT_TRUE(clone.ok());
   EXPECT_EQ(outer->Append(std::move(*clone)).code(),
             ErrorCode::kInvalidArgument);
+  // Strings and scalars are not containers: a string inside 255 arrays, as
+  // read, cloned or built, may be wrapped in a 256th, but not a 257th.
+  const std::string string_inside_255 =
+      std::string(255, '[') + "\"s\"" + std::string(255, ']');
+  Result<Json> read_string = ParseJson(string_inside_255);
+  ASSERT_TRUE(read_string.ok());
+  Result<Json> cloned_string = CloneJson(*read_string);
+  ASSERT_TRUE(cloned_string.ok());
+  Json built_string = StringOf("s");
+  for (int i = 0; i < 255; ++i) {
+    Result<Json> array = MakeJsonArray();
+    ASSERT_TRUE(array.ok());
+    ASSERT_TRUE(array->Append(std::move(built_string)).ok()) << i;
+    built_string = std::move(*array);
+  }
+  for (Json* leaf_255 : {&*read_string, &*cloned_string, &built_string}) {
+    Result<Json> wrapper = MakeJsonArray();
+    ASSERT_TRUE(wrapper.ok());
+    ASSERT_TRUE(wrapper->Append(std::move(*leaf_255)).ok());
+    EXPECT_EQ(Write(*wrapper), "[" + string_inside_255 + "]");
+    Result<Json> member = MakeJsonObject();
+    ASSERT_TRUE(member.ok());
+    Result<Json> again = CloneJson(*(*wrapper->At(0)));
+    ASSERT_TRUE(again.ok());
+    EXPECT_TRUE(member->Set("k", std::move(*again)).ok());
+    Result<Json> too_deep = MakeJsonArray();
+    ASSERT_TRUE(too_deep.ok());
+    EXPECT_EQ(too_deep->Append(std::move(*wrapper)).code(),
+              ErrorCode::kInvalidArgument);
+    EXPECT_EQ(too_deep->Append(std::move(*member)).code(),
+              ErrorCode::kInvalidArgument);
+  }
   // Replacing a deep member by a scalar lowers the object's nesting, so the
   // object can then be nested itself.
   Result<Json> shallow = ParseJson(Nested(255));

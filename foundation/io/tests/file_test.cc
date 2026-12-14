@@ -35,6 +35,10 @@ static_assert(std::is_nothrow_move_constructible_v<File>);
 static_assert(std::is_nothrow_move_assignable_v<File>);
 static_assert(std::is_nothrow_destructible_v<File>);
 static_assert(noexcept(std::declval<File&>().Close()));
+static_assert(LittleEndianScalar<std::int8_t> && LittleEndianScalar<double>);
+static_assert(!LittleEndianScalar<bool> && !LittleEndianScalar<const int> &&
+              !LittleEndianScalar<volatile double> &&
+              !LittleEndianScalar<long double>);
 
 class PartialSource final : public ByteSource {
  public:
