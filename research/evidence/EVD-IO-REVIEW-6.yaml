@@ -1,0 +1,25 @@
+kind: Evidence
+id: EVD-IO-REVIEW-6
+type: review
+by: codex
+verdict: pass
+commit: 3dc48498236225e844b856e7c0f7a905ee9410d2
+command: 'imce-os review CTX-F-IO: final review of records at 3dc4849'
+recorded_at: '2026-12-14T19:36:37+00:00'
+sources:
+- path: research/evidence/files/CTX-F-IO/review-3dc4849.md
+  sha256: d2ef413b12e9244288db5f79b1372f9e59df3a7b67216fcefca7bbcc1365cfca
+tested_inputs:
+  foundation: 0f6437583bf88c850d8de237530495b28dbb9588326e70943b89d14eca967409
+  foundation/io: cbed96d2cc3a1917be905234caa3e860056d39dc42bc43652936f898221d3f99
+supports:
+- CLM-IO-JSON
+- CLM-IO-SHA256
+claim_specs:
+  CLM-IO-JSON: b7b95356d42b18adbca2129a88f79f3b010d7dca89d6f5f216be634715613d8e
+  CLM-IO-SHA256: 2acdc8a020ec546f2c52ad626e33d4defd03a481ce196e2f44b19e9dcd2d6ec5
+context_inputs:
+  CTX-F-CORE: 106293d764d54011cce62e5bc42660e0ecd01ae937239dbfe94cb122244e7aad
+subject: 0b29375c9f56212516bd231eb00436bfaee41dd09a34bf34e6a3b7bb7d4586f4
+note: 'Accepted: the four-configuration round at 2001760 shows every claimed test
+  passing; claims true as stated.'

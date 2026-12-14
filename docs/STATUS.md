@@ -6,17 +6,17 @@ Updated 2026-12-15 · target IMCE v1.0 by 2027-03-07 (82 calendar days left)
 
 | Measure | Value |
 |---|---|
-| Work glued | 22 of 114.5 node-days (19 %) |
-| Nodes glued | 14 of 60 |
+| Work glued | 23.5 of 114.5 node-days (21 %) |
+| Nodes glued | 15 of 60 |
 | Remaining critical path | 32.5 node-days |
-| Remaining work over 3 parallel lanes | 30.8 days |
+| Remaining work over 3 parallel lanes | 30.3 days |
 | Forecast | on track (32.5 of 82 days, node-day estimates) |
 
 ## Gates
 
 | Gate | Date | Cover | Nodes glued | Passed |
 |---|---|---|---|---|
-| M0 Foundation, contracts and trusted workflow | 2026-12-20 | COV-M0 | 12/15 | no |
+| M0 Foundation, contracts and trusted workflow | 2026-12-20 | COV-M0 | 13/15 | no |
 | M1 Intelligent ODE solve (family A) | 2027-01-10 | COV-M1 | 2/14 | no |
 | M2 Multiscale elliptic (family B), PC1 web and assistant | 2027-01-31 | COV-M2 | 0/10 | no |
 | M3 Space-time reaction-diffusion (family C), device path, PC2 | 2027-02-14 | COV-M3 | 0/9 | no |
@@ -34,7 +34,7 @@ Updated 2026-12-15 · target IMCE v1.0 by 2027-03-07 (82 calendar days left)
 | CTX-EXEC-MODEL | M0 | 2 | ✅ glued | Decide the hybrid execution model (ADR 0012) |
 | CTX-DEPS | M0 | 1 | ✅ glued | Third-party libraries (ADR 0003) |
 | CTX-F-CORE | M0 | 1 | ✅ glued | foundation.core |
-| CTX-F-IO | M0 | 1.5 | · planned | foundation.io |
+| CTX-F-IO | M0 | 1.5 | ✅ glued | foundation.io |
 | CTX-F-RECORDS | M0 | 2 | · planned | foundation.records |
 | CTX-E-ASSESS | M1 | 1 | · planned | engine.assess |
 | CTX-E-REQUEST-CATALOG | M1 | 2 | · planned | engine.request and engine.catalog |
@@ -94,9 +94,9 @@ CTX-K-TIME-ODE → CTX-S-ODE → CTX-E-SELECT-ODE → CTX-E-RUN → CTX-E-RECORD
 
 ## Next
 
-- start CTX-F-IO (M0): foundation.io
 - start CTX-F-METERING (M0): foundation.metering
 - start CTX-K-TIME-ODE (M1): kernels.time: FE, BE, Heun-Euler 2(1)
+- start CTX-F-RECORDS (M0): foundation.records
 - start CTX-K-OBSERVE (M1): kernels.observe
 - start CTX-REF-B (M2): Independent references for family B
 - start CTX-CUDA-PROTO (M1): CPU/CUDA conformance prototypes
@@ -106,18 +106,18 @@ CTX-K-TIME-ODE → CTX-S-ODE → CTX-E-SELECT-ODE → CTX-E-RUN → CTX-E-RECORD
 
 | Time | Event | Node | Note |
 |---|---|---|---|
+| 2026-12-14T19:36:57+00:00 | glue | CTX-F-IO | c365769d38ce9965dac7355456d052b6ae7728ac01a9d577c2116bd8c976a09e |
+| 2026-12-14T19:36:43+00:00 | claim:seal | CTX-F-IO | CLM-IO-SHA256 |
+| 2026-12-14T19:36:40+00:00 | claim:seal | CTX-F-IO | CLM-IO-JSON |
+| 2026-12-14T19:36:37+00:00 | evidence:pass |  | EVD-IO-REVIEW-6 review by codex |
+| 2026-12-14T19:33:50+00:00 | evidence:pass |  | EVD-IO-RELEASE-CLANG-1 test by claude |
+| 2026-12-14T19:07:38+00:00 | evidence:pass |  | EVD-IO-RELEASE-GCC-1 test by claude |
+| 2026-12-14T18:40:08+00:00 | evidence:pass |  | EVD-IO-DEBUG-CLANG-1 test by claude |
+| 2026-12-14T18:13:41+00:00 | evidence:pass |  | EVD-IO-DEBUG-GCC-1 test by claude |
+| 2026-12-14T17:44:26+00:00 | evidence:pass |  | EVD-IO-REVIEW-5 review by codex |
+| 2026-12-14T17:38:53+00:00 | evidence:fail |  | EVD-IO-REVIEW-4 review by codex |
+| 2026-12-14T17:30:39+00:00 | evidence:fail |  | EVD-IO-REVIEW-3 review by codex |
+| 2026-12-14T17:18:07+00:00 | evidence:fail |  | EVD-IO-REVIEW-2 review by codex |
+| 2026-12-14T17:06:36+00:00 | evidence:fail |  | EVD-IO-REVIEW-1 review by codex |
+| 2026-12-14T16:27:58+00:00 | status:active | CTX-F-IO |  |
 | 2026-12-14T16:03:04+00:00 | glue | CTX-K-MESH-QUAD | efb6938992abac97801636af9ec994031da4239355412234aa6f5b6e2b72f08d |
-| 2026-12-14T16:02:53+00:00 | claim:seal | CTX-K-MESH-QUAD | CLM-QUADRATURE-RULES |
-| 2026-12-14T16:02:49+00:00 | evidence:pass |  | EVD-MESHQUAD-REVIEW-5 review by codex |
-| 2026-12-14T16:00:00+00:00 | evidence:pass |  | EVD-MESHQUAD-RELEASE-CLANG-1 test by claude |
-| 2026-12-14T15:39:40+00:00 | evidence:pass |  | EVD-MESHQUAD-RELEASE-GCC-1 test by claude |
-| 2026-12-14T15:18:15+00:00 | evidence:pass |  | EVD-MESHQUAD-DEBUG-CLANG-1 test by claude |
-| 2026-12-14T14:55:48+00:00 | evidence:pass |  | EVD-MESHQUAD-DEBUG-GCC-1 test by claude |
-| 2026-12-14T14:34:30+00:00 | evidence:pass |  | EVD-MESHQUAD-REVIEW-4 review by codex |
-| 2026-12-14T14:28:24+00:00 | evidence:fail |  | EVD-MESHQUAD-REVIEW-3 review by codex |
-| 2026-12-14T14:18:04+00:00 | evidence:fail |  | EVD-MESHQUAD-REVIEW-2 review by codex |
-| 2026-12-14T14:06:20+00:00 | evidence:fail |  | EVD-MESHQUAD-REVIEW-1 review by codex |
-| 2026-12-14T13:19:48+00:00 | status:active | CTX-K-MESH-QUAD |  |
-| 2026-12-14T12:57:41+00:00 | glue | CTX-K-ALGEBRA | 8a32f4aa593b8e746e897c7c8bb2e366c0b27a0ab0d325c86560572b9816be42 |
-| 2026-12-14T12:57:31+00:00 | claim:seal | CTX-K-ALGEBRA | CLM-ALGEBRA-WORK |
-| 2026-12-14T12:57:28+00:00 | claim:seal | CTX-K-ALGEBRA | CLM-ALGEBRA-NEWTON |

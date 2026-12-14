@@ -1,0 +1,26 @@
+kind: Evidence
+id: EVD-IO-REVIEW-1
+type: review
+by: codex
+verdict: fail
+commit: 05984fe606c478a08ce98f639c0b32ffa66e5f5b
+command: 'imce-os review CTX-F-IO: first code review of 05984fe'
+recorded_at: '2026-12-14T17:06:35+00:00'
+sources:
+- path: research/evidence/files/CTX-F-IO/review-05984fe.md
+  sha256: 922f947609bb9c0844b448baeb0bf3a37fc030c2a86d9927e8617a15f1ef820e
+tested_inputs:
+  foundation: 0870a2064b2bd37a0bf36dca6f2f7845926ed2acf5e7e75ad13ee5408a719665
+  foundation/io: 5bd16ffc16ba01f5da6719c2f7a333a44a0e591d919d000b4579af37b8fdbd34
+supports:
+- CLM-IO-JSON
+- CLM-IO-SHA256
+claim_specs:
+  CLM-IO-JSON: 90c7b08fe822c7f00ef12375b903701ec383833a485c3246b89c0a2d3b05a940
+  CLM-IO-SHA256: 1f1645e4550a996b39674f9f80f8fae67e9efaf368ea7ccb6ca91c7979600e61
+context_inputs:
+  CTX-F-CORE: 106293d764d54011cce62e5bc42660e0ecd01ae937239dbfe94cb122244e7aad
+subject: 11a9c34ed946d4ffde7f5d9babedb79d26c04fd23320b81c04ab3ff05bdb4dff
+note: 'Returned: raw NUL ends JSON text, strtod rounding mode, Set key view invalidated,
+  self-insertion cycle, NUL in paths, stream errors with partial counts, SHA-256
+  split test not every split and self-derived, integer accessor and depth expectations.'

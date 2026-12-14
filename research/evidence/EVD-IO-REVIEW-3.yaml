@@ -1,0 +1,25 @@
+kind: Evidence
+id: EVD-IO-REVIEW-3
+type: review
+by: codex
+verdict: fail
+commit: eff130458d187a3b11b6d1bebf258686a496705e
+command: 'imce-os review CTX-F-IO: third code review of eff1304'
+recorded_at: '2026-12-14T17:30:39+00:00'
+sources:
+- path: research/evidence/files/CTX-F-IO/review-eff1304.md
+  sha256: 63d53c721037c6b49268dd6da8747afb0195131a61b93c1a3060340bad55ac8a
+tested_inputs:
+  foundation: 393ef49ac9f30c904c6a7390d601f2f9d714b3b21c5ae296fd9a5c804f9312d9
+  foundation/io: cecdd56443ec73ea991e1c9fd9ed3b3749576792fe899557a05197b9d9683d17
+supports:
+- CLM-IO-JSON
+- CLM-IO-SHA256
+claim_specs:
+  CLM-IO-JSON: 74da6a9ebd24f8414ff4992545806daabfa42f7beb0f2367fe75576cf0b697c6
+  CLM-IO-SHA256: 2acdc8a020ec546f2c52ad626e33d4defd03a481ce196e2f44b19e9dcd2d6ec5
+context_inputs:
+  CTX-F-CORE: 106293d764d54011cce62e5bc42660e0ecd01ae937239dbfe94cb122244e7aad
+subject: bf78f4c27ca257b628785347037e56ab9ffafa208173057ad8d7e05ca74543b2
+note: 'Returned: concurrent parses race in localeconv() inside the lexer; the claim
+  overstates the magnitudes of the reference decimals.'

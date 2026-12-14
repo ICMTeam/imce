@@ -1,0 +1,26 @@
+kind: Evidence
+id: EVD-IO-RELEASE-CLANG-1
+type: test
+by: claude
+verdict: pass
+commit: 200176098ee68e9cda7d28779f51c6a25d4778d2
+command: rm -rf build/cpu-release && export CXX=clang++-21 && cmake --preset cpu-release
+  -DIMCE_REQUIRE_DOXYGEN=ON && cmake --build --preset cpu-release && ctest --preset
+  cpu-release && ctest --preset cpu-release -R '^imce[.]foundation[.]io[.]' -V
+recorded_at: '2026-12-14T19:33:50+00:00'
+sources:
+- path: research/evidence/files/CTX-F-IO/release-clang-21-1.log
+  sha256: c3fa770e027b7901151d53a18d57917b73a48aaf4fe5dcc6090576a32447feba
+tested_inputs:
+  foundation: 0f6437583bf88c850d8de237530495b28dbb9588326e70943b89d14eca967409
+  foundation/io: cbed96d2cc3a1917be905234caa3e860056d39dc42bc43652936f898221d3f99
+supports:
+- CLM-IO-JSON
+- CLM-IO-SHA256
+claim_specs:
+  CLM-IO-JSON: b7b95356d42b18adbca2129a88f79f3b010d7dca89d6f5f216be634715613d8e
+  CLM-IO-SHA256: 2acdc8a020ec546f2c52ad626e33d4defd03a481ce196e2f44b19e9dcd2d6ec5
+config: clang-21
+context_inputs:
+  CTX-F-CORE: 106293d764d54011cce62e5bc42660e0ecd01ae937239dbfe94cb122244e7aad
+subject: 5f8bce566eb359b0180ef3396d24e960254836da827ee89d0f63c4194cdbf596

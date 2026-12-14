@@ -1,0 +1,100 @@
+{
+  "claims": {
+    "CLM-IO-JSON": {
+      "acceptance": "A1",
+      "input_hashes": {
+        "claim": "348831605e5edced86cc7fb65a07568182feb4d09cba394c5f0ae6840875668e",
+        "foundation": "0f6437583bf88c850d8de237530495b28dbb9588326e70943b89d14eca967409",
+        "foundation/io": "cbed96d2cc3a1917be905234caa3e860056d39dc42bc43652936f898221d3f99"
+      },
+      "statement": "JSON values of foundation.io (json.h) keep every number bit-exactly through WriteJson and ParseJson: a finite double is written as std::to_chars writes it with no format (the shortest digits that read back as the same double, in the shorter of fixed and scientific form, an integral value in fixed form with all its exact digits), with \".0\" appended when the text has no point or exponent, so that it reads back as a number and not an integer, and -0.0 keeps its sign; integers are held exactly in [-2^63, 2^64 - 1]. imce.foundation.io.json shows this for 19 special doubles (both zeros, 1 and -1, the extremes of the normal and subnormal ranges, 0.1, 1/3, 2^53 + 2, 1e21, 1e22 and an 18-digit integral value) and 200000 finite doubles of uniformly random bit patterns from a fixed seed, each checked twice: the written text read by the C library's strtod and by ParseJson gives the same 64 bits, and ParseJson gives a value Equals compares bitwise; for 831 reference doubles (31 specials, 400 random bit patterns and 400 decimals of 1 to 17 digits with decimal exponents from -25 to 25, where fixed and scientific forms compete) whose canonical text tests/references/json_reference.py computes from Python's shortest repr without this code, written as that text and read back to the same bits under rounding to nearest and under each directed rounding mode (downward, upward, toward zero), where 0.1 still reads as the nearest double and 1e309 is still refused, with the caller's mode restored; and in the de_DE and ps_AF locales (decimal separators ',' and U+066B, built by the fixture imce.foundation.io.locales), where the same texts and 0.1 and -2.5e-3 read and write as in the C locale and the thread's locale is restored; parsed by 8 threads at once (ParseJson serializes its parses, as nlohmann_json's lexer calls localeconv()) to the same bits; for the integers 0, -1, 2^63 - 1, -2^63, 2^63 and 2^64 - 1, each written back to its own text and read through AsInt64 and AsUint64 as the expected value or kOverflow; and through a file written by WriteJsonFile and read by ReadJsonFile. The writer is canonical (no white space, members in byte order of key, the escapes of the file description), and ParseJson refuses with kEncoding text that is not RFC 8259 JSON (raw NUL bytes included), invalid UTF-8 and unpaired surrogate escapes, repeated keys, integers outside [-2^63, 2^64 - 1], numbers outside the range of double and nesting deeper than 256, which Append and Set also refuse for built values; each refusal has a test case.",
+      "status": "verified"
+    },
+    "CLM-IO-SHA256": {
+      "acceptance": "A1",
+      "input_hashes": {
+        "claim": "4c030aebb225ca53fb03b1b4fc25c7324807d1af34f3798158fc99ab2ec3382d",
+        "foundation": "0f6437583bf88c850d8de237530495b28dbb9588326e70943b89d14eca967409",
+        "foundation/io": "cbed96d2cc3a1917be905234caa3e860056d39dc42bc43652936f898221d3f99"
+      },
+      "statement": "The SHA-256 of foundation.io (sha256.h) matches the standard test vectors of FIPS 180-4: imce.foundation.io.sha256 checks the digests of the empty message, \"abc\", the 448-bit and 896-bit messages and one million \"a\" against the published values; the digests of messages of 1, 55, 56, 57, 63, 64, 65, 119, 120, 127, 128 and 129 bytes (each side of the padding boundaries of one and two blocks) against Python's hashlib; that every split of a 300-byte message into three consecutive updates (empty parts included) gives hashlib's digest of the whole message; that Finish gives the published digest of \"abc\" and then of the empty message; ToHex as lower-case hexadecimal; and that DescribeFile of a file of 2 x 65536 + 1 bytes (more than two of its 64 KiB reads) gives its size and hashlib's digest, kIo for a missing file and kInvalidArgument for a path holding a NUL character.",
+      "status": "verified"
+    }
+  },
+  "commit": "80529eaff1b0e1ef47256ae36adaae794693b66c",
+  "context": "CTX-F-IO",
+  "context_hash": "ac48ddc78937369e81755bb5fa6d11439b0a96a208b78068aa0d4def3ccf5631",
+  "evidence": {
+    "EVD-IO-DEBUG-CLANG-1": {
+      "by": "claude",
+      "sources": [
+        "9bedbd987c625244106ffdf9a6516ab01cdb9b4932f6460dca56252afcc0d933"
+      ],
+      "tested_inputs": {
+        "foundation": "0f6437583bf88c850d8de237530495b28dbb9588326e70943b89d14eca967409",
+        "foundation/io": "cbed96d2cc3a1917be905234caa3e860056d39dc42bc43652936f898221d3f99"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-IO-DEBUG-GCC-1": {
+      "by": "claude",
+      "sources": [
+        "dcbfa893b7c2fcbf61d4c0d7f8e6708d0ad2851aca46dfc3fe6c1bd8b13f91fd"
+      ],
+      "tested_inputs": {
+        "foundation": "0f6437583bf88c850d8de237530495b28dbb9588326e70943b89d14eca967409",
+        "foundation/io": "cbed96d2cc3a1917be905234caa3e860056d39dc42bc43652936f898221d3f99"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-IO-RELEASE-CLANG-1": {
+      "by": "claude",
+      "sources": [
+        "c3fa770e027b7901151d53a18d57917b73a48aaf4fe5dcc6090576a32447feba"
+      ],
+      "tested_inputs": {
+        "foundation": "0f6437583bf88c850d8de237530495b28dbb9588326e70943b89d14eca967409",
+        "foundation/io": "cbed96d2cc3a1917be905234caa3e860056d39dc42bc43652936f898221d3f99"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-IO-RELEASE-GCC-1": {
+      "by": "claude",
+      "sources": [
+        "6927aca6791cec502d78044057bd00e13e5df73fca587dca1eabb160a91ace54"
+      ],
+      "tested_inputs": {
+        "foundation": "0f6437583bf88c850d8de237530495b28dbb9588326e70943b89d14eca967409",
+        "foundation/io": "cbed96d2cc3a1917be905234caa3e860056d39dc42bc43652936f898221d3f99"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-IO-REVIEW-6": {
+      "by": "codex",
+      "sources": [
+        "d2ef413b12e9244288db5f79b1372f9e59df3a7b67216fcefca7bbcc1365cfca"
+      ],
+      "tested_inputs": {
+        "foundation": "0f6437583bf88c850d8de237530495b28dbb9588326e70943b89d14eca967409",
+        "foundation/io": "cbed96d2cc3a1917be905234caa3e860056d39dc42bc43652936f898221d3f99"
+      },
+      "type": "review",
+      "verdict": "pass"
+    }
+  },
+  "gate": "M0",
+  "glued_at": "2026-12-14T19:36:57+00:00",
+  "implementer": "claude",
+  "inputs": {
+    "CTX-F-CORE": "106293d764d54011cce62e5bc42660e0ecd01ae937239dbfe94cb122244e7aad"
+  },
+  "manifest_hash": "c365769d38ce9965dac7355456d052b6ae7728ac01a9d577c2116bd8c976a09e",
+  "outputs": {
+    "foundation/io": "cbed96d2cc3a1917be905234caa3e860056d39dc42bc43652936f898221d3f99"
+  },
+  "overlaps": {}
+}

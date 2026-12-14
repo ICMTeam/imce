@@ -1,0 +1,21 @@
+asc-cpp
+  Source:   https://github.com/AI4SciComp/asc-cpp
+  Commit:   956a0c98a54daf271ea7369aae6874c08667412a (version 1.0.0)
+  Licence:  Apache-2.0
+  Copied to:
+    foundation/io/include/imce/foundation/io/file.h
+                from include/asc/core/io.h
+    foundation/io/src/file.cc
+                from src/core/io.cc
+    foundation/io/tests/file_test.cc
+                from tests/core/io_test.cc
+    Changed for IMCE: namespace imce; ReadSome and WriteSome of the byte
+    source and sink are noexcept; File is opened by the free functions
+    OpenFileForRead and OpenFileForWrite (Result<T> needs a complete T);
+    files are opened with the C library only (the Windows branch dropped);
+    ReadTextFile reports a failed allocation as kAllocation; the messages
+    reworded; the tests rewritten for GoogleTest with scratch files in the
+    temporary directory; the documentation rewritten to the IMCE
+    documentation standard. SHA-256, file provenance and JSON (read with
+    nlohmann_json 3.12.0, docs/dependencies.json) are written for IMCE.
+  Unit:     CTX-F-IO

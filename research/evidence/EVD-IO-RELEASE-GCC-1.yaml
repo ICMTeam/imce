@@ -1,0 +1,26 @@
+kind: Evidence
+id: EVD-IO-RELEASE-GCC-1
+type: test
+by: claude
+verdict: pass
+commit: 200176098ee68e9cda7d28779f51c6a25d4778d2
+command: rm -rf build/cpu-release && export CXX=g++-15 && cmake --preset cpu-release
+  -DIMCE_REQUIRE_DOXYGEN=ON && cmake --build --preset cpu-release && ctest --preset
+  cpu-release && ctest --preset cpu-release -R '^imce[.]foundation[.]io[.]' -V
+recorded_at: '2026-12-14T19:07:37+00:00'
+sources:
+- path: research/evidence/files/CTX-F-IO/release-gcc-15-1.log
+  sha256: 6927aca6791cec502d78044057bd00e13e5df73fca587dca1eabb160a91ace54
+tested_inputs:
+  foundation: 0f6437583bf88c850d8de237530495b28dbb9588326e70943b89d14eca967409
+  foundation/io: cbed96d2cc3a1917be905234caa3e860056d39dc42bc43652936f898221d3f99
+supports:
+- CLM-IO-JSON
+- CLM-IO-SHA256
+claim_specs:
+  CLM-IO-JSON: b7b95356d42b18adbca2129a88f79f3b010d7dca89d6f5f216be634715613d8e
+  CLM-IO-SHA256: 2acdc8a020ec546f2c52ad626e33d4defd03a481ce196e2f44b19e9dcd2d6ec5
+config: gcc-15
+context_inputs:
+  CTX-F-CORE: 106293d764d54011cce62e5bc42660e0ecd01ae937239dbfe94cb122244e7aad
+subject: a688af52d07521daecc8ffefa6ec48f391e6200ba1504b1bdca6df210a71bc41
