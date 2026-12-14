@@ -1,0 +1,112 @@
+{
+  "claims": {
+    "CLM-METERING-CLOCK": {
+      "acceptance": "A1",
+      "input_hashes": {
+        "claim": "da6051039cf5eb152d5d9de8234b0cd25e4079ae30c8ded2712a308c99548881",
+        "foundation": "d58e5f2a6316c6dc192bb8ea3f4ab1f457e01ce0a430ab88253a94cfb318e190",
+        "foundation/metering": "c12b5323c285e4e07461479744a24e4ec4dda993f77464aebc9f257dc26fc87e"
+      },
+      "statement": "A controlled clock drives the budget and timer tests of foundation.metering deterministically: imce.foundation.metering.clock_test checks that a ManualClock stands still until advanced, refuses backward steps (kInvalidArgument) and steps past the largest time (kOverflow) with its time unchanged, and adds up 8 concurrent threads of 1000 steps of 3 ns to exactly 24000 ns; that a TimeBudget of 1000 ns on it reports the exact elapsed and remaining time at each step and is exhausted from 1000 ns on, a zero limit is exhausted at once, a negative limit is refused by MakeTimeBudget, and an elapsed time from the smallest to the largest time is reported as kOverflow and counts as exhausted; that the steady clock is monotonic; and that AddCount adds work counts and refuses an overflow with the count unchanged. imce.foundation.metering.timer_test drives the Timer ported from asc-cpp on a ManualClock to exact sample counts, last, total and average intervals, refusals in the wrong state, zero intervals, Reset from every state, and the overflow of an interval and of the total (kOverflow, the timer unchanged and still running).",
+      "status": "verified"
+    },
+    "CLM-METERING-RESOURCES": {
+      "acceptance": "A2",
+      "input_hashes": {
+        "claim": "263dbe84163275eedaefb824228a646894f3369928806a8267052361beaee2f2",
+        "foundation": "d58e5f2a6316c6dc192bb8ea3f4ab1f457e01ce0a430ab88253a94cfb318e190",
+        "foundation/metering": "c12b5323c285e4e07461479744a24e4ec4dda993f77464aebc9f257dc26fc87e"
+      },
+      "statement": "foundation.metering measures peak host memory and device allocation and keeps measurements apart from estimates: every ByteAmount is marked measured or estimated, and imce.foundation.metering.resources_test checks, for every combination of sources, that a sum or difference is measured only when both inputs are, and that overflow and a negative difference are refused (kOverflow); that allocating and touching 64 MiB on the host raises the measured resident set, and its peak over a baseline at most 8 MiB above the resident set, by that much (within 8 MiB) and that freeing it lowers the resident set while the peak keeps it; and, in a build with the CUDA runtime on the device, that the measured device total equals the total the runtime reports, used is total - free, and a 256 MiB device buffer raises the measured use by between 256 and 320 MiB, while a build or machine without a device reports the kUnavailable of the runtime (a CUDA build fails the test instead).",
+      "status": "verified"
+    }
+  },
+  "commit": "5d40e47e84fecd16f80888aa5435f5f8004f1eee",
+  "context": "CTX-F-METERING",
+  "context_hash": "4109d9b65e3651f47665989d0608a231ad28cd9fc37b38a845f816d9fdd28c17",
+  "evidence": {
+    "EVD-METERING-DEBUG-CLANG-1": {
+      "by": "claude",
+      "sources": [
+        "caed6b2082ee4ac6a8b97b017e8de37c462cbe176c2107e5d24ceafd66f45969"
+      ],
+      "tested_inputs": {
+        "foundation": "d58e5f2a6316c6dc192bb8ea3f4ab1f457e01ce0a430ab88253a94cfb318e190",
+        "foundation/metering": "c12b5323c285e4e07461479744a24e4ec4dda993f77464aebc9f257dc26fc87e"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-METERING-DEBUG-GCC-1": {
+      "by": "claude",
+      "sources": [
+        "66a928a76254d2292179b13f4505986abb1b63f6bb39700d8d295675fb7c2086"
+      ],
+      "tested_inputs": {
+        "foundation": "d58e5f2a6316c6dc192bb8ea3f4ab1f457e01ce0a430ab88253a94cfb318e190",
+        "foundation/metering": "c12b5323c285e4e07461479744a24e4ec4dda993f77464aebc9f257dc26fc87e"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-METERING-DEVICE-2": {
+      "by": "claude",
+      "sources": [
+        "63fdf7bf9154c0d920c5efbd703074cc18e9d330f5e62b249bab0a111b68b018"
+      ],
+      "tested_inputs": {
+        "foundation": "d58e5f2a6316c6dc192bb8ea3f4ab1f457e01ce0a430ab88253a94cfb318e190",
+        "foundation/metering": "c12b5323c285e4e07461479744a24e4ec4dda993f77464aebc9f257dc26fc87e"
+      },
+      "type": "device",
+      "verdict": "pass"
+    },
+    "EVD-METERING-RELEASE-CLANG-1": {
+      "by": "claude",
+      "sources": [
+        "f757375d41ba639012a9d0ee13c121b81a7c63d135c38bafed6aeaee3d8193ab"
+      ],
+      "tested_inputs": {
+        "foundation": "d58e5f2a6316c6dc192bb8ea3f4ab1f457e01ce0a430ab88253a94cfb318e190",
+        "foundation/metering": "c12b5323c285e4e07461479744a24e4ec4dda993f77464aebc9f257dc26fc87e"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-METERING-RELEASE-GCC-1": {
+      "by": "claude",
+      "sources": [
+        "a933bea353b411ff30f3489f3f55048f9157d134f16f3a95128bdd98b6f2f966"
+      ],
+      "tested_inputs": {
+        "foundation": "d58e5f2a6316c6dc192bb8ea3f4ab1f457e01ce0a430ab88253a94cfb318e190",
+        "foundation/metering": "c12b5323c285e4e07461479744a24e4ec4dda993f77464aebc9f257dc26fc87e"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-METERING-REVIEW-5": {
+      "by": "codex",
+      "sources": [
+        "f3b74db1915b8ce16624041749964c2fbc526a34bbef620ff8d6ad43a45acbf2"
+      ],
+      "tested_inputs": {
+        "foundation": "d58e5f2a6316c6dc192bb8ea3f4ab1f457e01ce0a430ab88253a94cfb318e190",
+        "foundation/metering": "c12b5323c285e4e07461479744a24e4ec4dda993f77464aebc9f257dc26fc87e"
+      },
+      "type": "review",
+      "verdict": "pass"
+    }
+  },
+  "gate": "M0",
+  "glued_at": "2026-12-14T23:12:27+00:00",
+  "implementer": "claude",
+  "inputs": {
+    "CTX-F-RUNTIME": "5f5333f6f1b10c80631eb3519cbe8f2460f7e3e93857934b2a45a45770a1b181"
+  },
+  "manifest_hash": "895c9037c681939d5fdd2ae0fb2382a12f7245d24f8bf8eb9287fb2966172924",
+  "outputs": {
+    "foundation/metering": "c12b5323c285e4e07461479744a24e4ec4dda993f77464aebc9f257dc26fc87e"
+  },
+  "overlaps": {}
+}
