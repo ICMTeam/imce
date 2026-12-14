@@ -1457,3 +1457,4 @@
 {"commit": "3dc48498236225e844b856e7c0f7a905ee9410d2", "context": null, "event": "evidence:pass", "note": "EVD-IO-REVIEW-6 review by codex", "time": "2026-12-14T19:36:37+00:00"}
 {"commit": "3dc48498236225e844b856e7c0f7a905ee9410d2", "context": "CTX-F-IO", "event": "claim:seal", "note": "CLM-IO-JSON", "time": "2026-12-14T19:36:40+00:00"}
 {"commit": "3dc48498236225e844b856e7c0f7a905ee9410d2", "context": "CTX-F-IO", "event": "claim:seal", "note": "CLM-IO-SHA256", "time": "2026-12-14T19:36:43+00:00"}
+{"commit": "80529eaff1b0e1ef47256ae36adaae794693b66c", "context": "CTX-F-IO", "event": "glue", "manifest_hash": "c365769d38ce9965dac7355456d052b6ae7728ac01a9d577c2116bd8c976a09e", "time": "2026-12-14T19:36:57+00:00"}
