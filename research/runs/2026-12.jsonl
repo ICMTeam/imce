@@ -1403,3 +1403,8 @@
 {"commit": "16a0e170d67ed43591422ebb04bcbab8611c376f", "context": null, "event": "evidence:pass", "note": "EVD-ARRAY-RELEASE-CLANG-3 test by claude", "time": "2026-12-14T09:16:12+00:00"}
 {"commit": "16a0e170d67ed43591422ebb04bcbab8611c376f", "context": "CTX-ARCH-TESTS", "event": "glue", "manifest_hash": "a84d3b9fc59af22a277c1d675bbc18a1cf5d229ec51a721a9d7c0ba54df0834a", "time": "2026-12-14T09:19:50+00:00"}
 {"commit": "75c038a7adcb809884a3ae1e07ecc0d904449906", "context": null, "event": "evidence:pass", "note": "EVD-ARRAY-DEVICE-3 device by claude", "time": "2026-12-14T09:23:46+00:00"}
+{"commit": "a98d2fcfd857fd43cab8f61c9f786b961c65513e", "context": null, "event": "evidence:pass", "note": "EVD-ARRAY-REVIEW-10 review by codex", "time": "2026-12-14T09:25:57+00:00"}
+{"commit": "a98d2fcfd857fd43cab8f61c9f786b961c65513e", "context": "CTX-F-ARRAY", "event": "claim:seal", "note": "CLM-ARRAY-INTERFACE", "time": "2026-12-14T09:26:00+00:00"}
+{"commit": "a98d2fcfd857fd43cab8f61c9f786b961c65513e", "context": "CTX-F-ARRAY", "event": "claim:seal", "note": "CLM-ARRAY-REFUSALS", "time": "2026-12-14T09:26:03+00:00"}
+{"commit": "a98d2fcfd857fd43cab8f61c9f786b961c65513e", "context": "CTX-F-ARRAY", "event": "claim:seal", "note": "CLM-ARRAY-SPACES", "time": "2026-12-14T09:26:06+00:00"}
+{"commit": "a98d2fcfd857fd43cab8f61c9f786b961c65513e", "context": "CTX-F-ARRAY", "event": "glue", "manifest_hash": "f0994a0a165021d9001303dfbba5abf259737bf2c266c39150aacfb06ca1237f", "time": "2026-12-14T09:26:16+00:00"}

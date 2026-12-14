@@ -1,0 +1,30 @@
+kind: Evidence
+id: EVD-ARRAY-REVIEW-10
+type: review
+by: codex
+verdict: pass
+commit: a98d2fcfd857fd43cab8f61c9f786b961c65513e
+command: 'imce-os review CTX-F-ARRAY: records review of re-verification round 3
+  at a98d2fc'
+recorded_at: '2026-12-14T09:25:57+00:00'
+sources:
+- path: research/evidence/files/CTX-F-ARRAY/review-a98d2fc.md
+  sha256: cb3b2e09e64659400d5f91d5f0da2b37a425656270c45a2f4b2243aa3b7dbc42
+tested_inputs:
+  foundation: e55e1d74b795843ffcd7a84110dc8a538aa0bba917461069960815b32454294d
+  foundation/array: 987613eaa0740d086e49e22bad7f1d35ab3c1dc37192cecc16a1a6ba0bd060c6
+  research/interfaces/array.json: 8d864d20abace22437991173ee50e388a28f9a6c7ea880dd07048e0b15fc188c
+  notices/CTX-F-ARRAY.txt: 6596da05876c72a210c1a24f7b20786b433bed5e758041eace5d2a2ff330a110
+supports:
+- CLM-ARRAY-SPACES
+- CLM-ARRAY-REFUSALS
+- CLM-ARRAY-INTERFACE
+claim_specs:
+  CLM-ARRAY-SPACES: fa060bbb159d0c5683e13d5c1dae2640d156de9a16c2eb0761b05aef6b448b2b
+  CLM-ARRAY-REFUSALS: f43902c5b66628d282a4999f7ab0b1ce402f7e75be8809863045cbbfcb2f7806
+  CLM-ARRAY-INTERFACE: 25b723767a0d1b17e147922ffb0e68bda0c0b091c8ebf0a57651d2adcad7ecbc
+context_inputs:
+  CTX-F-RUNTIME: 5f5333f6f1b10c80631eb3519cbe8f2460f7e3e93857934b2a45a45770a1b181
+  CTX-PORTMAP: 447e56611cc7fca4ab645d0b4a232284aedc16ddaabc634195a42be526780c13
+subject: 53e8941073126d0ca79295549cfbf7077a7e30e20cc1840aba85e77ad0e2f45b
+note: 'Accepted: round 3 supports all three claims and resolves DEVICE-1 and RELEASE-GCC-1.'
