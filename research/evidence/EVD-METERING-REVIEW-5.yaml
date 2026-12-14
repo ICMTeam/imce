@@ -1,0 +1,25 @@
+kind: Evidence
+id: EVD-METERING-REVIEW-5
+type: review
+by: codex
+verdict: pass
+commit: 9a0be1a2aef56a3d6ee4bfa6e5e80ac506d092a0
+command: 'imce-os review CTX-F-METERING: second records review of 9a0be1a'
+recorded_at: '2026-12-14T23:12:10+00:00'
+sources:
+- path: research/evidence/files/CTX-F-METERING/review-9a0be1a.md
+  sha256: f3b74db1915b8ce16624041749964c2fbc526a34bbef620ff8d6ad43a45acbf2
+tested_inputs:
+  foundation: d58e5f2a6316c6dc192bb8ea3f4ab1f457e01ce0a430ab88253a94cfb318e190
+  foundation/metering: c12b5323c285e4e07461479744a24e4ec4dda993f77464aebc9f257dc26fc87e
+supports:
+- CLM-METERING-CLOCK
+- CLM-METERING-RESOURCES
+claim_specs:
+  CLM-METERING-CLOCK: cbc436ae62f076d9353431e55e2fff3e671c80e5242956ded39a073006bc6349
+  CLM-METERING-RESOURCES: a54a29f5ee380fa1ae63b4e14ecc55b7b4f8701557b1da6672807273b2184aa3
+context_inputs:
+  CTX-F-RUNTIME: 5f5333f6f1b10c80631eb3519cbe8f2460f7e3e93857934b2a45a45770a1b181
+subject: 696da21b6ce29b96367ea1f8c5c298605eaa74db04b1a1e24f39bc6e35bfcf05
+note: 'Accepted: the records of the evidence round, with the device configuration
+  rerun as EVD-METERING-DEVICE-2.'
