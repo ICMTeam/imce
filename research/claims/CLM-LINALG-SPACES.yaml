@@ -19,7 +19,12 @@ statement: 'The CPU and CUDA paths of foundation.linalg agree on the same inputs
   The device runs record the commit, the toolchain, the GPU (nvidia-smi) and the command.
   Agreement is shown for these cases; it is not bitwise (the device may fuse multiply-adds
   and order sums differently).'
-status: proposed
+status: verified
 inputs:
 - foundation/linalg
-evidence: []
+evidence:
+- EVD-LINALG-DEBUG-GCC-2
+- EVD-LINALG-DEBUG-CLANG-2
+- EVD-LINALG-RELEASE-GCC-2
+- EVD-LINALG-RELEASE-CLANG-2
+- EVD-LINALG-DEVICE-2
