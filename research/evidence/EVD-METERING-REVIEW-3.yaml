@@ -1,0 +1,24 @@
+kind: Evidence
+id: EVD-METERING-REVIEW-3
+type: review
+by: codex
+verdict: pass
+commit: 4073942cf4a7a92c8b650ba4b741f1dca85bea25
+command: 'imce-os review CTX-F-METERING: third code review of 4073942'
+recorded_at: '2026-12-14T20:56:15+00:00'
+sources:
+- path: research/evidence/files/CTX-F-METERING/review-4073942.md
+  sha256: d09d1bec67575e66cf95dfa77c46b32976277781725e88a3531295dd7a085819
+tested_inputs:
+  foundation: d58e5f2a6316c6dc192bb8ea3f4ab1f457e01ce0a430ab88253a94cfb318e190
+  foundation/metering: c12b5323c285e4e07461479744a24e4ec4dda993f77464aebc9f257dc26fc87e
+supports:
+- CLM-METERING-CLOCK
+- CLM-METERING-RESOURCES
+claim_specs:
+  CLM-METERING-CLOCK: cbc436ae62f076d9353431e55e2fff3e671c80e5242956ded39a073006bc6349
+  CLM-METERING-RESOURCES: a54a29f5ee380fa1ae63b4e14ecc55b7b4f8701557b1da6672807273b2184aa3
+context_inputs:
+  CTX-F-RUNTIME: 5f5333f6f1b10c80631eb3519cbe8f2460f7e3e93857934b2a45a45770a1b181
+subject: aa2354797a934911f3abee81f60508ed4f8c8839f2b0514cb7aa3b9d434c592a
+note: 'Accepted: every blocking finding of reviews 1 and 2 resolved.'

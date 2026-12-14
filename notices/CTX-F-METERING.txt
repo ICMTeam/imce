@@ -12,8 +12,9 @@ asc-cpp
     Changed for IMCE: namespace imce; the timer reads an injected Clock
     (the steady clock by default) instead of std::chrono::steady_clock;
     durations are signed 64-bit nanoseconds and every sum and interval is
-    checked, so Stop, Elapsed, Last and Average return Result and report
-    kOverflow; the test access class dropped (a ManualClock drives the
+    checked, so Stop, Elapsed, Last and Average return Result (Stop and
+    Elapsed report kOverflow, Last and Average kInvalidState without a
+    sample); the test access class dropped (a ManualClock drives the
     tests to exact values); the tests rewritten for GoogleTest; the
     documentation rewritten to the IMCE documentation standard. The
     clocks, time budgets, work counts and memory measurement are written
