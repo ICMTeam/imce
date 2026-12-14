@@ -1,0 +1,26 @@
+kind: Evidence
+id: EVD-ALGEBRA-REVIEW-1
+type: review
+by: codex
+verdict: fail
+commit: 0045a3c7d7b845b0352573fe69de0796abcc0979
+command: 'imce-os review CTX-K-ALGEBRA: first code review of 0045a3c'
+recorded_at: '2026-12-14T11:29:32+00:00'
+sources:
+- path: research/evidence/files/CTX-K-ALGEBRA/review-0045a3c.md
+  sha256: 4faebec4c157c24d38fbef47cedd5979611a07c3da345332da4592480282f8b7
+tested_inputs:
+  kernels: 4a3caa67ec1d8fbe35eb6d0397197b109cbe3d924f75e5b70fe68b8fb029c36d
+  kernels/algebra: a88f1c02f183210772f4ea5d3c6cb18e59a77a4a868a214920117807ecb856bb
+supports:
+- CLM-ALGEBRA-NEWTON
+- CLM-ALGEBRA-WORK
+claim_specs:
+  CLM-ALGEBRA-NEWTON: 1990f80350d4c43709fb8f22e5bb4ea849f06d794eff82fb014564fd80336082
+  CLM-ALGEBRA-WORK: ef4a9196fa2513be7bab16110ba345b7994cd720d622aa8d8b4e1c7cad64f5d1
+context_inputs:
+  CTX-F-LINALG: fd60d1e0cbd353d23681c53fe0657de976885f089bae7c9c31ae4e8a0f4bb7ef
+subject: 2c72f056749e964fccdea8c3182fc9845092cca2ff02195e8c4c68056090c613
+note: 'Returned: empty-history workspace, non-finite iterate returned as converged,
+  x overlapping the report, Jacobian passed as a temporary, counts checked against
+  the solver''s own report, refusal and callback-status checks incomplete.'

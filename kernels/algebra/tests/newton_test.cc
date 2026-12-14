@@ -195,35 +195,54 @@ TEST(SolveNewton, SolvesASystemOfThree) {
 }
 
 TEST(SolveNewton, ChargesEveryEvaluationSolveAndIteration) {
-  std::vector<double> iterates;
+  // The callbacks count their own calls; x^2 - 2 from 1 with the default
+  // tolerance 1e-12 takes five iterations (1, 1.5, 1.41667, 1.4142157,
+  // 1.41421356237469, then |F| = 4.4e-16), computed separately in double.
+  int residual_calls = 0;
+  int jacobian_calls = 0;
+  const auto residual = [&](const VectorView& v, const VectorView& f) {
+    ++residual_calls;
+    f(0) = (v(0) * v(0)) - 2.0;
+    return Status::Ok();
+  };
+  const auto jacobian = [&](const VectorView& v, const MatrixView& j) {
+    ++jacobian_calls;
+    j(0, 0) = 2.0 * v(0);
+    return Status::Ok();
+  };
   algebra_test::HostVector x = MakeVector({1.0});
   NewtonWorkspace workspace = Workspace(1);
   NewtonReport report;
   AlgebraWork work;
-  ASSERT_TRUE(SolveNewton(SquareRootOfTwo{&iterates}, SquareRootJacobian,
-                          x.view(), NewtonOptions(), workspace, report, work)
+  ASSERT_TRUE(SolveNewton(residual, jacobian, x.view(), NewtonOptions(),
+                          workspace, report, work)
                   .ok());
-  const std::int64_t k = report.iterations;
-  EXPECT_GE(k, 4);
-  EXPECT_EQ(work.residual_evaluations, k + 1);
-  EXPECT_EQ(work.jacobian_evaluations, k);
-  EXPECT_EQ(work.linear_solves, k);
-  EXPECT_EQ(work.linear_unknowns, k);
-  EXPECT_EQ(work.newton_iterations, k);
+  EXPECT_EQ(residual_calls, 6);
+  EXPECT_EQ(jacobian_calls, 5);
+  EXPECT_EQ(report.iterations, 5);
+  EXPECT_EQ(work.residual_evaluations, 6);
+  EXPECT_EQ(work.jacobian_evaluations, 5);
+  EXPECT_EQ(work.linear_solves, 5);
+  EXPECT_EQ(work.linear_unknowns, 5);
+  EXPECT_EQ(work.newton_iterations, 5);
   EXPECT_EQ(work.nonlinear_solves, 1);
   EXPECT_EQ(work.failed_nonlinear_solves, 0);
   // A second solve adds to the same counts; from the root it takes no
   // iteration and evaluates the residual once.
-  ASSERT_TRUE(SolveNewton(SquareRootOfTwo{&iterates}, SquareRootJacobian,
-                          x.view(), NewtonOptions(), workspace, report, work)
+  ASSERT_TRUE(SolveNewton(residual, jacobian, x.view(), NewtonOptions(),
+                          workspace, report, work)
                   .ok());
+  EXPECT_EQ(residual_calls, 7);
+  EXPECT_EQ(jacobian_calls, 5);
   EXPECT_EQ(report.iterations, 0);
   EXPECT_TRUE(report.converged);
-  EXPECT_EQ(work.residual_evaluations, k + 2);
-  EXPECT_EQ(work.jacobian_evaluations, k);
-  EXPECT_EQ(work.linear_solves, k);
-  EXPECT_EQ(work.newton_iterations, k);
+  EXPECT_EQ(work.residual_evaluations, 7);
+  EXPECT_EQ(work.jacobian_evaluations, 5);
+  EXPECT_EQ(work.linear_solves, 5);
+  EXPECT_EQ(work.linear_unknowns, 5);
+  EXPECT_EQ(work.newton_iterations, 5);
   EXPECT_EQ(work.nonlinear_solves, 2);
+  EXPECT_EQ(work.failed_nonlinear_solves, 0);
 }
 
 TEST(SolveNewton, ARelativeToleranceStopsAtTheFirstIterateBelowIt) {
@@ -274,6 +293,7 @@ struct Failure {
   ErrorCode code;
   std::int64_t iterations;
   AlgebraWork work;
+  const char* message = nullptr;  // when set, the Status's message
 };
 
 template <typename Residual, typename Jacobian>
@@ -288,6 +308,9 @@ void ExpectFailure(Residual residual, Jacobian jacobian,
   const Status status = SolveNewton(residual, jacobian, x.view(), options,
                                     workspace, report, work);
   EXPECT_EQ(status.code(), expected.code) << status.message();
+  if (expected.message != nullptr) {
+    EXPECT_EQ(status.message(), expected.message);
+  }
   EXPECT_TRUE(SameBits(Values(x.view()), x0));
   EXPECT_FALSE(report.converged);
   EXPECT_EQ(report.iterations, expected.iterations);
@@ -384,6 +407,34 @@ TEST(SolveNewton, ADivergingIterationIsAFailure) {
   EXPECT_EQ(work.linear_solves, work.jacobian_evaluations);
 }
 
+TEST(SolveNewton, AnIterateThatOverflowsIsAFailure) {
+  // F(x) = 1e308 / x, J = -F / x: from x0 = 1e308, F = 1 and the finite
+  // step 1e308 takes the iterate to 2e308, past the largest double, where
+  // F would be 0.
+  ExpectFailure(
+      [](const VectorView& v, const VectorView& f) {
+        f(0) = 1e308 / v(0);
+        return Status::Ok();
+      },
+      [](const VectorView& v, const MatrixView& j) {
+        j(0, 0) = -(1e308 / v(0)) / v(0);
+        return Status::Ok();
+      },
+      {1e308}, NewtonOptions(),
+      {ErrorCode::kNumerical, 1, Charged(1, 1, 1, 1, 1)});
+}
+
+TEST(SolveNewton, AnInitialGuessThatIsNotFiniteIsAFailure) {
+  for (const double bad : {std::numeric_limits<double>::infinity(),
+                           std::numeric_limits<double>::quiet_NaN()}) {
+    std::vector<double> iterates;
+    ExpectFailure(SquareRootOfTwo{&iterates}, SquareRootJacobian, {1.0, bad},
+                  NewtonOptions(),
+                  {ErrorCode::kNumerical, 0, Charged(0, 0, 0, 0, 0)});
+    EXPECT_TRUE(iterates.empty());
+  }
+}
+
 TEST(SolveNewton, AFailedCallbackIsReturned) {
   // The residual fails at the third evaluation (after two iterations).
   int calls = 0;
@@ -396,26 +447,31 @@ TEST(SolveNewton, AFailedCallbackIsReturned) {
         return Status::Ok();
       },
       SquareRootJacobian, {1.0}, NewtonOptions(),
-      {ErrorCode::kProvider, 2, Charged(3, 2, 2, 2, 2)});
+      {ErrorCode::kProvider, 2, Charged(3, 2, 2, 2, 2), "residual failed"});
   // The Jacobian fails at once.
   std::vector<double> iterates;
-  ExpectFailure(SquareRootOfTwo{&iterates},
-                [](const VectorView&, const MatrixView&) {
-                  return Status(ErrorCode::kConfiguration, "no Jacobian");
-                },
-                {1.0}, NewtonOptions(),
-                {ErrorCode::kConfiguration, 0, Charged(1, 1, 0, 0, 0)});
+  ExpectFailure(
+      SquareRootOfTwo{&iterates},
+      [](const VectorView&, const MatrixView&) {
+        return Status(ErrorCode::kConfiguration, "no Jacobian");
+      },
+      {1.0}, NewtonOptions(),
+      {ErrorCode::kConfiguration, 0, Charged(1, 1, 0, 0, 0), "no Jacobian"});
 }
 
 // A refusal before any work: the code, and x, the report and the work all
 // unchanged.
+// `memory` is the host view of the memory behind `x` (x itself when it is
+// in host memory).
 void ExpectRefused(const VectorView& x, const NewtonOptions& options,
-                   const NewtonWorkspace& workspace, ErrorCode code) {
-  const std::vector<double> before =
-      Values(x.space() == MemorySpace::kHost ? x : VectorView());
+                   const NewtonWorkspace& workspace, ErrorCode code,
+                   const VectorView& memory) {
+  const std::vector<double> before = Values(memory);
   NewtonReport report;
   report.iterations = 77;
+  report.initial_residual_norm = 4.0;
   report.residual_norm = 3.0;
+  report.converged = true;
   AlgebraWork work;
   work.nonlinear_solves = 5;
   const AlgebraWork work_before = work;
@@ -433,11 +489,16 @@ void ExpectRefused(const VectorView& x, const NewtonOptions& options,
   EXPECT_EQ(status.code(), code) << status.message();
   EXPECT_EQ(calls, 0);
   EXPECT_EQ(report.iterations, 77);
+  EXPECT_EQ(report.initial_residual_norm, 4.0);
   EXPECT_EQ(report.residual_norm, 3.0);
+  EXPECT_TRUE(report.converged);
   EXPECT_TRUE(SameWork(work, work_before));
-  if (x.space() == MemorySpace::kHost) {
-    EXPECT_TRUE(SameBits(Values(x), before));
-  }
+  EXPECT_TRUE(SameBits(Values(memory), before));
+}
+
+void ExpectRefused(const VectorView& x, const NewtonOptions& options,
+                   const NewtonWorkspace& workspace, ErrorCode code) {
+  ExpectRefused(x, options, workspace, code, x);
 }
 
 TEST(SolveNewton, RefusesBadArguments) {
@@ -447,7 +508,7 @@ TEST(SolveNewton, RefusesBadArguments) {
   ExpectRefused(three.view(), NewtonOptions{1e-12, 0.0, 10}, workspace,
                 ErrorCode::kShape);
   ExpectRefused(AsDevice(two.view()), NewtonOptions{1e-12, 0.0, 10}, workspace,
-                ErrorCode::kMemoryAccess);
+                ErrorCode::kMemoryAccess, two.view());
   const double inf = std::numeric_limits<double>::infinity();
   const double nan = std::numeric_limits<double>::quiet_NaN();
   for (const double bad : {-1e-12, inf, nan}) {
@@ -472,6 +533,58 @@ TEST(SolveNewton, RefusesBadArguments) {
   ASSERT_TRUE(in_jacobian.ok());
   ExpectRefused(*in_jacobian, NewtonOptions{1e-12, 0.0, 10}, workspace,
                 ErrorCode::kInvalidArgument);
+}
+
+TEST(SolveNewton, RefusesAWorkspaceWithoutMemory) {
+  algebra_test::HostVector empty = MakeVector({});
+  const NewtonWorkspace unmade;
+  ExpectRefused(empty.view(), NewtonOptions{1e-12, 0.0, 0}, unmade,
+                ErrorCode::kInvalidArgument);
+  NewtonWorkspace made = Workspace(2, 10);
+  const NewtonWorkspace taken = std::move(made);
+  EXPECT_EQ(taken.unknowns(), 2);
+  // The moved-from state is what is tested; clang-tidy's static analyzer
+  // reports any use of a moved-from object, so it does not see this part.
+#ifndef __clang_analyzer__
+  // NOLINTNEXTLINE(bugprone-use-after-move)
+  ExpectRefused(empty.view(), NewtonOptions{1e-12, 0.0, 0}, made,
+                ErrorCode::kInvalidArgument);
+#endif
+}
+
+TEST(SolveNewton, RefusesXOverTheReportOrTheWork) {
+  NewtonWorkspace workspace = Workspace(1, 10);
+  NewtonReport report;
+  report.residual_norm = 1.0;
+  AlgebraWork work;
+  for (double* element : {&report.residual_norm}) {
+    const View<double> memory(element, 1, MemorySpace::kHost);
+    Result<VectorView> x =
+        MakeArrayView(memory, *MakeLayout(*MakeExtents(1), LayoutLeft{}));
+    ASSERT_TRUE(x.ok());
+    const Status status = SolveNewton(
+        [](const VectorView& v, const VectorView& f) {
+          f(0) = (v(0) * v(0)) - 2.0;
+          return Status::Ok();
+        },
+        SquareRootJacobian, *x, NewtonOptions(), workspace, report, work);
+    EXPECT_EQ(status.code(), ErrorCode::kInvalidArgument);
+    EXPECT_EQ(report.residual_norm, 1.0);
+    EXPECT_TRUE(SameWork(work, AlgebraWork()));
+  }
+  // x over the first count of the work (the bytes of an int64_t).
+  const View<double> over_work(reinterpret_cast<double*>(&work), 1,
+                               MemorySpace::kHost);
+  Result<VectorView> x =
+      MakeArrayView(over_work, *MakeLayout(*MakeExtents(1), LayoutLeft{}));
+  ASSERT_TRUE(x.ok());
+  EXPECT_EQ(
+      SolveNewton(
+          [](const VectorView&, const VectorView&) { return Status::Ok(); },
+          SquareRootJacobian, *x, NewtonOptions(), workspace, report, work)
+          .code(),
+      ErrorCode::kInvalidArgument);
+  EXPECT_TRUE(SameWork(work, AlgebraWork()));
 }
 
 TEST(NewtonWorkspace, RefusesNegativeSizesAndAnOverflowingCapacity) {

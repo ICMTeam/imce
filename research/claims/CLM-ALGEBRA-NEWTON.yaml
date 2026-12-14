@@ -19,20 +19,25 @@ statement: 'kernels.algebra solves F(x) = 0 by Newton''s method (SolveNewton: fu
   its checks, every failure leaves x bit for bit unchanged (the iterates live in a NewtonWorkspace;
   x is written once, on success) and returns kNumerical for no root within max_iterations
   (x^2 + 1, 20 iterations; 0 iterations allowed away from a root), a singular Jacobian (x^2
-  - 2 at 0), a residual that is not finite, and a diverging iteration (atan from 2), and returns
-  the failed Status of the residual or Jacobian callback unchanged (kProvider, kConfiguration);
-  the report says not converged with the iterations taken. The checks before any work (x of
-  another size: kShape; x not in host memory: kMemoryAccess; a tolerance negative, infinite
-  or NaN, max_iterations negative or above the workspace''s capacity, x sharing memory with
-  the workspace''s iterate, step or Jacobian: kInvalidArgument) leave x, the report and the
-  work unchanged and call neither callback. SolveDense solves the systems of imce.kernels.algebra.dense
+  - 2 at 0), a residual that is not finite, an initial guess with an infinite or NaN element
+  (no callback is called), an iterate that a finite step takes past the largest double (1e308
+  / x from 1e308, where the residual would be 0) and a diverging iteration (atan from 2),
+  and returns the failed Status of the residual or Jacobian callback unchanged (kProvider,
+  kConfiguration, with their messages); the report says not converged with the iterations
+  taken. The checks before any work (x of another size: kShape; x not in host memory: kMemoryAccess;
+  a tolerance negative, infinite or NaN, max_iterations negative or above the workspace''s
+  capacity, a workspace without memory (default-constructed or moved from), x sharing memory
+  with the workspace''s iterate, step or Jacobian, with the report or with the work: kInvalidArgument)
+  leave x (for a device-labelled x, the host memory behind it), every field of the report
+  and the work unchanged and call neither callback. SolveDense solves the systems of imce.kernels.algebra.dense
   of 1 to 5 unknowns, whose right-hand sides are exact products with a known solution, to
-  1e-14 relative in both storage orders, pivots on the largest magnitude (the first of equal
-  ones) with the factors checked exactly, refuses wrong shapes (kShape), device memory (kMemoryAccess)
-  and a right-hand side inside the matrix (kInvalidArgument) without changing anything, and
-  reports kNumerical for an exactly zero pivot, a value that is not finite and a solution
-  that overflows; a matrix singular in exact arithmetic whose rounded elimination leaves a
-  nonzero pivot is solved, as dense.h states. The public headers compile with exceptions disabled
+  1e-14 relative in both storage orders, pivots on the largest magnitude (a larger negative
+  entry included; the first of equal ones) with the factors checked exactly, refuses wrong
+  shapes (kShape), device memory (kMemoryAccess) and a right-hand side inside the matrix (kInvalidArgument)
+  without changing anything, and reports kNumerical for an exactly zero pivot, a value that
+  is not finite and a solution that overflows; a matrix singular in exact arithmetic whose
+  rounded elimination leaves a nonzero pivot ([[1, 2, 3], [4, 5, 6], [7, 8, 9]]) is solved,
+  as dense.h states and the tests show. The public headers compile with exceptions disabled
   (imce.kernels.algebra.no_exceptions), Doxygen reports no warning for them (imce.kernels.algebra.docs),
   and the module passes the repository''s clang-format, clang-tidy and SPDX checks. The work
   is on the host only. The tests are what these cases show; they are not a proof of convergence

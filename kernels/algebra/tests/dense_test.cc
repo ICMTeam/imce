@@ -41,7 +41,9 @@ struct System {
 };
 
 // Small integer systems, so that b = A x is exact; the solution is then
-// compared to 1e-14 relative.
+// compared to 1e-14 relative (CODING_STANDARD 3.11): with at most five
+// unknowns each element takes a few dozen roundings of 1.1e-16, and these
+// well-conditioned systems do not amplify them past that margin.
 std::vector<System> Systems() {
   return {
       {{{4.0}}, {-2.5}, {-10.0}},
@@ -103,6 +105,30 @@ TEST(SolveDense, KeepsTheFirstOfEqualMagnitudes) {
   EXPECT_EQ(Values(b.view()), (std::vector<double>{1.0, 2.0}));
   EXPECT_EQ(Rows(a.view()),
             (std::vector<std::vector<double>>{{1.0, 1.0}, {-1.0, 2.0}}));
+}
+
+TEST(SolveDense, ComparesMagnitudesNotSignedValues) {
+  // Column 0 holds 1 and -3: -3 has the larger magnitude (a signed
+  // comparison would keep 1), so the rows are swapped.
+  algebra_test::HostMatrix a = MakeMatrix({{1.0, 1.0}, {-3.0, 1.0}});
+  algebra_test::HostVector b = MakeVector({3.0, -1.0});  // x = (1, 2)
+  AlgebraWork work;
+  ASSERT_TRUE(SolveDense(a.view(), b.view(), work).ok());
+  EXPECT_LE(RelativeError(Values(b.view()), {1.0, 2.0}), 1e-15);
+  EXPECT_EQ(a.view()(0, 0), -3.0);
+  EXPECT_EQ(a.view()(0, 1), 1.0);
+}
+
+TEST(SolveDense, ARoundedSingularMatrixIsSolvedAsDocumented) {
+  // [[1, 2, 3], [4, 5, 6], [7, 8, 9]] is singular, but its rounded
+  // elimination leaves a last pivot that is not exactly zero; dense.h
+  // states that such a matrix is solved (with a large, inaccurate result).
+  algebra_test::HostMatrix a =
+      MakeMatrix({{1.0, 2.0, 3.0}, {4.0, 5.0, 6.0}, {7.0, 8.0, 9.0}});
+  algebra_test::HostVector b = MakeVector({1.0, 2.0, 3.0});
+  AlgebraWork work;
+  EXPECT_TRUE(SolveDense(a.view(), b.view(), work).ok());
+  EXPECT_EQ(work.linear_solves, 1);
 }
 
 TEST(SolveDense, AnEmptySystemIsSolvedAndCharged) {

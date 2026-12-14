@@ -114,8 +114,11 @@ struct NewtonWorkspaceAccess;
  *   the iterate, residual, step and Jacobian, and the history of
  *   @f$\|F(x_k)\|_\infty@f$, all in host memory.
  *
- * Move-only. Made by CreateNewtonWorkspace(); a default-constructed
- * workspace has @f$n = 0@f$ and capacity 0.
+ * Move-only. Made by CreateNewtonWorkspace(). A default-constructed or
+ * moved-from workspace holds no memory (@f$n = 0@f$, capacity 0, no
+ * history) and SolveNewton() refuses it. The views it returns are valid
+ * while the workspace lives and is not moved from or assigned to; they
+ * are the solver's scratch memory, and a solve overwrites them.
  * @ingroup imce_kernels
  */
 class NewtonWorkspace {
@@ -124,8 +127,14 @@ class NewtonWorkspace {
 
   /// @brief @f$n@f$. @return The number of unknowns.
   [[nodiscard]] extent_t unknowns() const noexcept { return iterate_.size(); }
-  /// @brief The most iterations a solve may take. @return The capacity.
-  [[nodiscard]] std::int64_t capacity() const noexcept { return capacity_; }
+  /**
+   * @brief The most iterations a solve may take.
+   * @return The capacity: the history's size less one, 0 when the
+   *   workspace holds no memory.
+   */
+  [[nodiscard]] std::int64_t capacity() const noexcept {
+    return residual_norms_.size() == 0 ? 0 : residual_norms_.size() - 1;
+  }
   /**
    * @brief @f$\|F(x_k)\|_\infty@f$ of the last solve, for
    *   @f$k = 0, \dots,@f$ NewtonReport::iterations (fewer when an
@@ -156,7 +165,6 @@ class NewtonWorkspace {
   Array<double, 1> step_;
   Array<double, 2> jacobian_;
   Array<double, 1> residual_norms_;
-  std::int64_t capacity_ = 0;
 };
 
 namespace internal_algebra {
@@ -173,12 +181,11 @@ struct NewtonWorkspaceAccess {
    * @param[in] vector The extents of the vectors, @f$n@f$.
    * @param[in] matrix The extents of the Jacobian, @f$n \times n@f$.
    * @param[in] history The extents of the history, capacity + 1.
-   * @param[in] capacity The capacity.
    * @return OK, or the failure of an allocation.
    */
   static Status Allocate(NewtonWorkspace& made, const Extents<1>& vector,
-                         const Extents<2>& matrix, const Extents<1>& history,
-                         std::int64_t capacity) noexcept {
+                         const Extents<2>& matrix,
+                         const Extents<1>& history) noexcept {
     Status status = Assign(vector, made.iterate_);
     if (status.ok()) {
       status = Assign(vector, made.residual_);
@@ -191,9 +198,6 @@ struct NewtonWorkspaceAccess {
     }
     if (status.ok()) {
       status = Assign(history, made.residual_norms_);
-    }
-    if (status.ok()) {
-      made.capacity_ = capacity;
     }
     return status;
   }
@@ -249,7 +253,7 @@ struct NewtonWorkspaceAccess {
   }
   NewtonWorkspace made;
   Status status = internal_algebra::NewtonWorkspaceAccess::Allocate(
-      made, *vector, *matrix, *history, capacity);
+      made, *vector, *matrix, *history);
   if (!status.ok()) {
     return status;
   }
@@ -291,16 +295,57 @@ namespace internal_algebra {
 namespace internal_algebra {
 
 /**
+ * @brief Whether two ranges of bytes share an address.
+ * @param[in] a The first byte of one range.
+ * @param[in] a_bytes Its length in bytes.
+ * @param[in] b The first byte of the other range.
+ * @param[in] b_bytes Its length in bytes.
+ * @return `true` when both ranges are non-empty and intersect.
+ * @ingroup imce_kernels
+ */
+[[nodiscard]] inline bool IntersectBytes(const void* a, extent_t a_bytes,
+                                         const void* b,
+                                         extent_t b_bytes) noexcept {
+  if (a_bytes == 0 || b_bytes == 0) {
+    return false;
+  }
+  // Compared as integers: the ranges may belong to different objects.
+  const auto a_begin = reinterpret_cast<std::uintptr_t>(a);
+  const auto b_begin = reinterpret_cast<std::uintptr_t>(b);
+  return a_begin < b_begin + static_cast<std::uintptr_t>(b_bytes) &&
+         b_begin < a_begin + static_cast<std::uintptr_t>(a_bytes);
+}
+
+/**
+ * @brief Whether every element of a host vector is finite.
+ * @param[in] v A vector in host memory.
+ * @return `true` when no element is infinite or NaN.
+ * @ingroup imce_kernels
+ */
+[[nodiscard]] inline bool AllFinite(const VectorView& v) noexcept {
+  for (index_t i = 0; i < v.size(); ++i) {
+    if (!std::isfinite(v(i))) {
+      return false;
+    }
+  }
+  return true;
+}
+
+/**
  * @brief The checks of SolveNewton() before any work.
  * @param[in] x The initial guess.
  * @param[in] options The convergence control.
  * @param[in] workspace The workspace.
+ * @param[in] report The report, which `x` must not overlap.
+ * @param[in] work The work, which `x` must not overlap.
  * @return OK, or the refusal SolveNewton() documents.
  * @ingroup imce_kernels
  */
-[[nodiscard]] inline Status CheckNewton(
-    const VectorView& x, const NewtonOptions& options,
-    const NewtonWorkspace& workspace) noexcept {
+[[nodiscard]] inline Status CheckNewton(const VectorView& x,
+                                        const NewtonOptions& options,
+                                        const NewtonWorkspace& workspace,
+                                        const NewtonReport& report,
+                                        const AlgebraWork& work) noexcept {
   if (x.size() != workspace.unknowns()) {
     return Status(ErrorCode::kShape,
                   "x must have as many elements as the workspace has "
@@ -321,7 +366,19 @@ namespace internal_algebra {
                   "max_iterations must be between 0 and the workspace's "
                   "capacity");
   }
+  if (workspace.residual_norms().size() == 0) {
+    return Status(ErrorCode::kInvalidArgument,
+                  "the workspace holds no memory (default-constructed or "
+                  "moved from); make it with CreateNewtonWorkspace");
+  }
   const extent_t x_span = x.layout().required_span();
+  if (IntersectBytes(x.data(), x_span * extent_t{sizeof(double)}, &report,
+                     sizeof(report)) ||
+      IntersectBytes(x.data(), x_span * extent_t{sizeof(double)}, &work,
+                     sizeof(work))) {
+    return Status(ErrorCode::kInvalidArgument,
+                  "x shares memory with the report or the work");
+  }
   const VectorView vectors[] = {workspace.iterate(), workspace.residual(),
                                 workspace.step(), workspace.residual_norms()};
   for (const VectorView& v : vectors) {
@@ -377,7 +434,12 @@ template <typename Residual, typename Jacobian>
   const VectorView f = workspace.residual();
   const VectorView step = workspace.step();
   const VectorView norms = workspace.residual_norms();
+  const MatrixView j = workspace.jacobian();
   CopyElements(x, iterate);
+  if (!AllFinite(iterate)) {
+    return Status(ErrorCode::kNumerical,
+                  "the initial guess has an element that is not finite");
+  }
   double tolerance = 0.0;
   for (std::int64_t k = 0;; ++k) {
     ++work.residual_evaluations;
@@ -408,14 +470,14 @@ template <typename Residual, typename Jacobian>
                     "max_iterations iterations");
     }
     ++work.jacobian_evaluations;
-    status = jacobian(std::as_const(iterate), workspace.jacobian());
+    status = jacobian(std::as_const(iterate), j);
     if (!status.ok()) {
       return status;
     }
     for (index_t i = 0; i < f.size(); ++i) {
       step(i) = -f(i);
     }
-    status = SolveDense(workspace.jacobian(), step, work);
+    status = SolveDense(j, step, work);
     if (!status.ok()) {
       return status;
     }
@@ -424,6 +486,11 @@ template <typename Residual, typename Jacobian>
     }
     ++work.newton_iterations;
     ++report.iterations;
+    // A finite step can still take an iterate past the largest double.
+    if (!AllFinite(iterate)) {
+      return Status(ErrorCode::kNumerical,
+                    "an iterate has an element that is not finite");
+    }
   }
 }
 
@@ -445,7 +512,8 @@ template <typename Residual, typename Jacobian>
  * @param[in] residual @f$F@f$, a NewtonResidual.
  * @param[in] jacobian @f$J@f$, a NewtonJacobian.
  * @param[in,out] x @f$x_0@f$ on entry, the root on success; @f$n@f$
- *   elements in host memory, sharing no memory with `workspace`.
+ *   elements in host memory, sharing no memory with `workspace`, `report`
+ *   or `work`.
  * @param[in] options The tolerances and the iteration limit.
  * @param[in,out] workspace Memory for @f$n@f$ unknowns and at least
  *   `options.max_iterations` iterations.
@@ -459,9 +527,13 @@ template <typename Residual, typename Jacobian>
  * @retval ErrorCode::kMemoryAccess `x` is not in host memory.
  * @retval ErrorCode::kInvalidArgument a tolerance is negative or not
  *   finite, `options.max_iterations` is negative or larger than the
- *   workspace's capacity, or `x` shares memory with the workspace.
- * @retval ErrorCode::kNumerical the tolerance was not met within
- *   `options.max_iterations` iterations, a residual norm is not finite,
+ *   workspace's capacity, the workspace holds no memory
+ *   (default-constructed or moved from), or `x` shares memory with the
+ *   workspace, `report` or `work`.
+ * @retval ErrorCode::kNumerical the initial guess or an iterate has an
+ *   element that is not finite (a finite step may overflow it), the
+ *   tolerance was not met within `options.max_iterations` iterations, a
+ *   residual norm is not finite,
  *   or a linear solve failed (a Jacobian singular to working precision or
  *   not finite, or a step that is not finite).
  * @return Otherwise the failed Status of `residual` or `jacobian`.
@@ -476,7 +548,8 @@ template <NewtonResidual Residual, NewtonJacobian Jacobian>
                                  const NewtonWorkspace& workspace,
                                  NewtonReport& report,
                                  AlgebraWork& work) noexcept {
-  Status status = internal_algebra::CheckNewton(x, options, workspace);
+  Status status =
+      internal_algebra::CheckNewton(x, options, workspace, report, work);
   if (!status.ok()) {
     return status;
   }

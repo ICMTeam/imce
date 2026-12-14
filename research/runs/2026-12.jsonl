@@ -1421,3 +1421,4 @@
 {"commit": "c420c6b82b888b5bc8967caa129a9f7cb915b6d4", "context": "CTX-F-LINALG", "event": "claim:seal", "note": "CLM-LINALG-CHECKS", "time": "2026-12-14T10:38:07+00:00"}
 {"commit": "c420c6b82b888b5bc8967caa129a9f7cb915b6d4", "context": "CTX-F-LINALG", "event": "glue", "manifest_hash": "fd60d1e0cbd353d23681c53fe0657de976885f089bae7c9c31ae4e8a0f4bb7ef", "time": "2026-12-14T10:38:15+00:00"}
 {"commit": "dea7e568fa2bcd48dea2fc27856ee2c02300b064", "context": "CTX-K-ALGEBRA", "event": "status:active", "implementer": "claude", "time": "2026-12-14T10:56:25+00:00"}
+{"commit": "0045a3c7d7b845b0352573fe69de0796abcc0979", "context": null, "event": "evidence:fail", "note": "EVD-ALGEBRA-REVIEW-1 review by codex", "time": "2026-12-14T11:29:32+00:00"}
