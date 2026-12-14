@@ -36,7 +36,7 @@ inline constexpr bool kDeviceBuild = true;
 inline constexpr bool kDeviceBuild = false;
 #endif
 
-// The relative error accepted against the exact references (CTX-F-LINALG
+// The relative error accepted against the NumPy references (CTX-F-LINALG
 // A1) and between the spaces (A2).
 inline constexpr double kTolerance = 1e-14;
 

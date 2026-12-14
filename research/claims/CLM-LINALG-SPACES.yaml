@@ -10,7 +10,7 @@ statement: 'The CPU and CUDA paths of foundation.linalg agree on the same inputs
   and release) on the RTX 3060, each test target is built from tests/cuda/<name>_test.cu,
   which includes the same <name>_test.cc, compiled by nvcc and registered as imce.foundation.linalg.<name>.cuda
   (both labelled gpu); there the InSpace cases of CLM-LINALG-NUMPY pass on device vectors
-  against the exact references to 1e-14 relative, and HostAndDevice.ResultsAgree and .SolutionsAgree
+  against the NumPy references to 1e-14 relative, and HostAndDevice.ResultsAgree and .SolutionsAgree
   compute every reference case in both spaces in one process and find the device results within
   1e-14 relative of the host results (Iamax, Copy and Swap equal), and the device reports
   the same kNumerical for a singular system. In the CPU-only builds (g++-15 and clang++-21,
