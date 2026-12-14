@@ -1,0 +1,24 @@
+kind: Claim
+id: CLM-ALGEBRA-WORK
+context: CTX-K-ALGEBRA
+acceptance: A2
+statement: 'Every solve and iteration of kernels.algebra is counted in an AlgebraWork (work.h)
+  of raw 64-bit counts for the work model: residual and Jacobian evaluations, dense linear
+  solves and their summed unknowns, Newton iterations, nonlinear solves and failed nonlinear
+  solves. Work done is charged also when the call then fails, and a call refused by its checks
+  charges nothing. imce.kernels.algebra.newton shows, for x^2 - 2 from 1 taking k >= 4 iterations,
+  k + 1 residual evaluations, k Jacobian evaluations, k linear solves of k unknowns in total,
+  k iterations and one nonlinear solve with no failure, and a second solve from the root adding
+  one residual evaluation and one nonlinear solve only; for each failure case the exact counts
+  (20 iterations without a root: 21, 20, 20, 20, 20 and one failed solve; a singular Jacobian:
+  1, 1, 1, 1, 0; a residual not finite after one step: 2, 1, 1, 1, 1; no iteration allowed:
+  1, 0, 0, 0, 0; a residual callback failing at its third call: 3, 2, 2, 2, 2; a failed Jacobian:
+  1, 1, 0, 0, 0) and, for the diverging iteration, as many iterations as reported and as many
+  linear solves as Jacobians; that the 3-unknown system charges 3 unknowns per iteration;
+  and that refusals leave the counts unchanged. imce.kernels.algebra.dense shows one linear
+  solve of n unknowns for each solved system (an empty one included) and each numerical failure,
+  and none for a refusal. The counts carry no weights; the weights belong to the work model.'
+status: proposed
+inputs:
+- kernels/algebra
+evidence: []
