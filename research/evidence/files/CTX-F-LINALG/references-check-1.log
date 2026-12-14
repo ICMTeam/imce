@@ -1,0 +1,5 @@
+commit: 9448b8bd265d061b7d4f5939b537629e6de4c785
+command: uv run --offline --no-project --with numpy==2.5.5 python -I foundation/linalg/tests/references/numpy_reference.py --check
+uv 0.13.3 (x86_64-unknown-linux-gnu)
+<repo>/foundation/linalg/tests/numpy_reference.h matches
+exit: 0

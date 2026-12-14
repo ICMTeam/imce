@@ -11,14 +11,15 @@ inputs:
 - cmake/asc.sha256
 - cmake/ImceCheckVendored.cmake
 evidence:
-- EVD-BUILD-A1-GCC-102
-- EVD-BUILD-A1-CLANG-102
-- EVD-BUILD-RELEASE-GCC-102
-- EVD-BUILD-RELEASE-CLANG-102
-- EVD-BUILD-NOTICE-102
-- EVD-BUILD-REVIEW-81
+- EVD-BUILD-A1-GCC-105
+- EVD-BUILD-A1-CLANG-105
+- EVD-BUILD-RELEASE-GCC-105
+- EVD-BUILD-RELEASE-CLANG-105
+- EVD-BUILD-NOTICE-105
+- EVD-BUILD-REVIEW-82
+- EVD-BUILD-REVIEW-84
 input_hashes:
-  claim: 45a511204995ed9005bef0249fbf8a6f6b70d96bc1623c1088bd03ac354e6b0d
+  claim: 309fa88e66c82faa09e939ec4545e52a92154e188982beff2d11f174ba668563
   .clang-format: ab3c954ad2b8ed54d5ad930a63b9a3e50f6981864c4c4c9e43a98e0379c2a605
   .clang-tidy: 223c7047b8749bec69d3be924fd936903883c4971fd0b817f0c68896d5a97735
   .claude/settings.json: 2b0f80ed24a0baa1a7085de8c8a54cb5b04395704c928f7b5afea3592b376fa2
@@ -42,7 +43,7 @@ input_hashes:
   cmake/asc: d3b052b418a2a326dcaa99376d19cffab2e2896f33e004ed131d9b1c4076d301
   cmake/asc.sha256: 8bde9e94c3baf060af629ec60e8f6403c0d331edab46e4c0bc5bfe87dc5c3223
   docs: c6f4a0468d9a0b263126423c524ceedc2d758b374bb4deaaafdd040c76e570e3
-  docs/dependencies.json: 4b7086450d6af323a8b47b8ba24c5742c35ce2bd62e846a117dc4dfb3c9e7d7c
+  docs/dependencies.json: bee4b2ed4f54c8f60ba5b73b05f7dc76d9e530f6c44415e9aec274027339e414
   engine: b39adb0bb31a899e95e226ca56ac04c4c12cc909b626c620c616acb7fd976082
   foundation: 56cfa54a177af2cbab8f50e1530131c2e636477cd96365f073ea854adcdbdcc0
   kernels: 236df05e08ed72324bd6caf5ab77b21c8c5b857b061a6ca7aa181c1c797bc7ac
@@ -52,5 +53,5 @@ input_hashes:
   tests: 29c006b07dd9db79cfdfeb246b72d09e1e0478281a0a9facd28fe095ae0e550f
   tests/os: 29c006b07dd9db79cfdfeb246b72d09e1e0478281a0a9facd28fe095ae0e550f
   tools: 9982d49cbb6b7c2fdb03d43b877f210d68d8dfaa6aff4e455fd5f603756f12a4
-sealed_at: '2026-12-12T16:42:32+00:00'
-sealed_commit: 5bfee57d795bdddced911264438a01f24a57d993
+sealed_at: '2026-12-14T04:59:23+00:00'
+sealed_commit: 8d7455edbf5d60e4b7a785585e0b4951b06bc797

@@ -1,0 +1,26 @@
+kind: Evidence
+id: EVD-LINALG-REFERENCES-1
+type: test
+by: claude
+verdict: pass
+commit: 9448b8bd265d061b7d4f5939b537629e6de4c785
+command: uv run --offline --no-project --with numpy==2.5.5 python -I foundation/linalg/tests/references/numpy_reference.py
+  --check
+recorded_at: '2026-12-14T09:29:48+00:00'
+sources:
+- path: research/evidence/files/CTX-F-LINALG/references-check-1.log
+  sha256: 9da4c8833a47da479771dd34b332cb7022e9cf6ca9fd102f25c468eaca21a720
+tested_inputs:
+  foundation/linalg: 799c7780929f31b4bf1cc91407e82baf2f26824c177d945d04a03b237e9ca1cc
+  docs/dependencies.json: bee4b2ed4f54c8f60ba5b73b05f7dc76d9e530f6c44415e9aec274027339e414
+supports:
+- CLM-LINALG-NUMPY
+claim_specs:
+  CLM-LINALG-NUMPY: c0167d3151b3126d17570523ac21c97428039b12e991c3110cd674102751806d
+config: numpy-2.5.5
+context_inputs:
+  CTX-F-ARRAY: f0994a0a165021d9001303dfbba5abf259737bf2c266c39150aacfb06ca1237f
+subject: 2b6080676865fc40ecd955d04f100738c2ed2fb78106f8b31f5833ceebe5489e
+note: 'Offline (uv --offline): the script regenerates the reference header with
+  NumPy 2.5.5 and finds it equal to the checked-in foundation/linalg/tests/numpy_reference.h
+  apart from the version line.'

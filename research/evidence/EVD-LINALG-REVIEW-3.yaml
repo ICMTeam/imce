@@ -1,0 +1,25 @@
+kind: Evidence
+id: EVD-LINALG-REVIEW-3
+type: review
+by: codex
+verdict: fail
+commit: 1b3e06b99c8f1f02e4cd6194da7a596a7fe0d0dd
+command: 'imce-os review CTX-F-LINALG: code review of 09ff59f (addresses review
+  2) on ctx/ctx-f-linalg'
+recorded_at: '2026-12-13T16:54:27+00:00'
+sources:
+- path: research/evidence/files/CTX-F-LINALG/review-ce7c398.md
+  sha256: f72082645c80622c2d86c523694b27821b7ebeb7df1d85cb09b7d13b17ee90fd
+tested_inputs:
+  foundation/linalg: 799c7780929f31b4bf1cc91407e82baf2f26824c177d945d04a03b237e9ca1cc
+supports:
+- CLM-LINALG-NUMPY
+- CLM-LINALG-SPACES
+- CLM-LINALG-CHECKS
+claim_specs:
+  CLM-LINALG-NUMPY: 5899debcfc948945a7b6101cd64a7f1fbdc8eaff63b7dc811898377c7fdbfd1c
+  CLM-LINALG-SPACES: 7ca98f554c33a63b3ce4f049833fcd35841d5869874b07073ba932dd08ad4e27
+  CLM-LINALG-CHECKS: ab2ae2ac0a853c02eb66e2b9caf46ec287488a8913bc56ee64cad3ef1e84d7c8
+context_inputs:
+  CTX-F-ARRAY: 44bd31266f6790564582d605ad1e085d8174e955badfd214109e147996259ca1
+subject: d2a5055f5732fa7bdfb982711cbe20ca6c21e087da0617113045bdfeea988322

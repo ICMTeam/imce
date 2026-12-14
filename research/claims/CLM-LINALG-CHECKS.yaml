@@ -1,0 +1,59 @@
+kind: Claim
+id: CLM-LINALG-CHECKS
+context: CTX-F-LINALG
+acceptance: A1
+statement: 'foundation.linalg checks shapes, workspace and failures with a Status.
+  The refusals before any work leave every vector unchanged (each refusal test holds
+  distinct values and compares its memory with a copy taken before, after each refused
+  call that could write and, for the reductions, after them); a device failure reported
+  after a launch (kProvider) may follow partial writes, as blas1.h states. Axpy,
+  Copy, Swap and Dot refuse vectors of other sizes with kShape; Axpy, Copy and Swap
+  refuse vectors that overlap without being the same elements (a view shifted by
+  one) with kInvalidArgument; Axpy, Copy, Swap and Dot refuse a vector in another
+  space with kMemoryAccess; Iamax refuses more than 2^53 elements with kOverflow
+  (not tested). SolveTridiagonal of n rows refuses, with kShape, lower or upper
+  entries other than n - 1 (0 for n = 0), a right-hand side other than n and a workspace
+  shorter than n - 1; with kInvalidArgument, a right-hand side or workspace that
+  shares memory with another argument, each case in the tests sharing with one argument
+  only (a right-hand side that is the diagonal, overlaps lower, overlaps the diagonal,
+  overlaps upper; a workspace overlapping lower, the diagonal, upper, the right-hand
+  side, or starting at the right-hand side), while the coefficients may share memory
+  (one vector as lower and upper); with kMemoryAccess, a right-hand side or workspace
+  in another space; with kNumerical, a pivot that is zero (rows 0, 1 and 2 in the
+  tests) or not finite (infinite or NaN diagonal, an infinite lower entry), and
+  a computed solution with an element that is not finite (1e-10 x = 1e308; an infinite
+  or NaN right-hand side); after kNumerical the right-hand side and workspace are
+  unspecified and the coefficients unchanged. The forward sweep forms the numerator
+  d_i - l_{i-1} y_{i-1} and divides it by the pivot, and divides the terms first
+  only when that numerator is not finite: [[1, 0], [-1, 2]] x = [1e308, 1e308] gives
+  x = [1e308, 1e308] exactly although 1e308 + 1e308 overflows (InSpace.IntermediateValuesDoNotOverflow),
+  and [[2^600, 0], [2^-500, 2^600]] x = [2^800, 0] gives [2^200, -2^-900] exactly
+  although 2^-500 / 2^600 underflows (InSpace.ASmallMultiplierIsNotLost); no further
+  scaling is done, so other intermediate underflow or overflow at the edges of the
+  range of double may cost accuracy, as tridiagonal.h states. In a build without
+  the device every operation refuses device vectors with kUnavailable. These are
+  shown by imce.foundation.linalg.blas1 and .tridiagonal for every space on host
+  memory labelled with the space (the refusals that precede work) and in the spaces
+  where work runs, in the runs of CLM-LINALG-NUMPY. The public headers compile with
+  exceptions disabled (imce.foundation.linalg.no_exceptions), Doxygen reports no
+  warning for them (imce.foundation.linalg.docs) and the module passes the repository''s
+  clang-format, clang-tidy and SPDX checks in the CPU runs. The tests are what these
+  cases show; they are not a proof that no other mismatch is accepted.'
+status: verified
+inputs:
+- foundation/linalg
+evidence:
+- EVD-LINALG-DEBUG-GCC-2
+- EVD-LINALG-DEBUG-CLANG-2
+- EVD-LINALG-RELEASE-GCC-2
+- EVD-LINALG-RELEASE-CLANG-2
+- EVD-LINALG-DEVICE-2
+- EVD-LINALG-REVIEW-8
+input_hashes:
+  claim: abba24b347e056e8669f3901114e15fe70b3ec0087432f23383d3e69686bba65
+  docs/dependencies.json: bee4b2ed4f54c8f60ba5b73b05f7dc76d9e530f6c44415e9aec274027339e414
+  foundation: 66d27fa04080ebb0c8d8f5480b7055eb1cfc0d0347cbe5cb29ff01f7e714db86
+  foundation/linalg: 799c7780929f31b4bf1cc91407e82baf2f26824c177d945d04a03b237e9ca1cc
+  notices/CTX-F-LINALG.txt: da75ea29595492395cd03d53d1b1661b098e08b97a0948457bbd73ba211a9cad
+sealed_at: '2026-12-14T10:38:07+00:00'
+sealed_commit: c420c6b82b888b5bc8967caa129a9f7cb915b6d4

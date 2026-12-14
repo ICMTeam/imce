@@ -3,7 +3,7 @@
     "CLM-ARRAY-INTERFACE": {
       "acceptance": "A1",
       "input_hashes": {
-        "claim": "343ba205d4691b28ad6e88a8d8f68ff00beb334bfd75975f64d67030c10e1ab7",
+        "claim": "680ce5e19f48e4170d9707dc14b18b543c63d0a5f17eb852c2897e4a87be4fef",
         "foundation": "e55e1d74b795843ffcd7a84110dc8a538aa0bba917461069960815b32454294d",
         "foundation/array": "987613eaa0740d086e49e22bad7f1d35ab3c1dc37192cecc16a1a6ba0bd060c6",
         "notices/CTX-F-ARRAY.txt": "6596da05876c72a210c1a24f7b20786b433bed5e758041eace5d2a2ff330a110",
@@ -15,7 +15,7 @@
     "CLM-ARRAY-REFUSALS": {
       "acceptance": "A2",
       "input_hashes": {
-        "claim": "0723851abedb62ff3db1ada1d177866ad881d1f84ced8b09549627b0544e4282",
+        "claim": "e72bc50529e3a10a3fa17cf681083e2f9d45c64026cb1a8dce75e3df2100646a",
         "foundation": "e55e1d74b795843ffcd7a84110dc8a538aa0bba917461069960815b32454294d",
         "foundation/array": "987613eaa0740d086e49e22bad7f1d35ab3c1dc37192cecc16a1a6ba0bd060c6",
         "notices/CTX-F-ARRAY.txt": "6596da05876c72a210c1a24f7b20786b433bed5e758041eace5d2a2ff330a110",
@@ -27,7 +27,7 @@
     "CLM-ARRAY-SPACES": {
       "acceptance": "A1",
       "input_hashes": {
-        "claim": "50f177934aa0a445ea9f38396a6f8210e686fb97df0c1ce2411a01024cc90f81",
+        "claim": "5b5f77407df61a325a8485d1ead414a7a2368608bed6eae019c24ed20dff65d7",
         "foundation": "e55e1d74b795843ffcd7a84110dc8a538aa0bba917461069960815b32454294d",
         "foundation/array": "987613eaa0740d086e49e22bad7f1d35ab3c1dc37192cecc16a1a6ba0bd060c6",
         "notices/CTX-F-ARRAY.txt": "6596da05876c72a210c1a24f7b20786b433bed5e758041eace5d2a2ff330a110",
@@ -37,14 +37,14 @@
       "status": "verified"
     }
   },
-  "commit": "3f42c69e57ca30fbfe3d3b230fc905db8870b552",
+  "commit": "a98d2fcfd857fd43cab8f61c9f786b961c65513e",
   "context": "CTX-F-ARRAY",
   "context_hash": "fcfca51efc3e2ff9ded69659c83bbece384476c7196617464a67063c9469365f",
   "evidence": {
-    "EVD-ARRAY-DEBUG-CLANG-2": {
+    "EVD-ARRAY-DEBUG-CLANG-3": {
       "by": "claude",
       "sources": [
-        "ea96766ae4a44e96f950b600895b3fbbad9a25160c3b5609080eeb7f1d7098ab"
+        "40ffa8e9901bf207fdc5b66ae3baeff6319cde30b1a8a1697ed08c1ada3be5d4"
       ],
       "tested_inputs": {
         "foundation": "e55e1d74b795843ffcd7a84110dc8a538aa0bba917461069960815b32454294d",
@@ -55,10 +55,10 @@
       "type": "test",
       "verdict": "pass"
     },
-    "EVD-ARRAY-DEBUG-GCC-2": {
+    "EVD-ARRAY-DEBUG-GCC-3": {
       "by": "claude",
       "sources": [
-        "dd0df118f1841b0b0925a0e0bee9715383c6209d3f3439ce6c30ed411c0ecebb"
+        "07e342c98d823f0e742c08f9e1886fd46d9dc8cbf5bbb888219f6f29d886848e"
       ],
       "tested_inputs": {
         "foundation": "e55e1d74b795843ffcd7a84110dc8a538aa0bba917461069960815b32454294d",
@@ -69,10 +69,10 @@
       "type": "test",
       "verdict": "pass"
     },
-    "EVD-ARRAY-DEVICE-2": {
+    "EVD-ARRAY-DEVICE-3": {
       "by": "claude",
       "sources": [
-        "922a695dfce2c8466557ab9657579f6beed3396f79340b67d48f83177cd816b5"
+        "e915c86acfa8c26b33f8397e3984fb394102f878243d40dafe266aa8add271b5"
       ],
       "tested_inputs": {
         "foundation": "e55e1d74b795843ffcd7a84110dc8a538aa0bba917461069960815b32454294d",
@@ -83,10 +83,10 @@
       "type": "device",
       "verdict": "pass"
     },
-    "EVD-ARRAY-RELEASE-CLANG-2": {
+    "EVD-ARRAY-RELEASE-CLANG-3": {
       "by": "claude",
       "sources": [
-        "c50a7f0574159d5263e0a0b8d217f55265d0f04717925ce3744d54ada5381321"
+        "23b870626b5d510bac3611bbd663c05d645990160895451a0e5056443ad5bc5a"
       ],
       "tested_inputs": {
         "foundation": "e55e1d74b795843ffcd7a84110dc8a538aa0bba917461069960815b32454294d",
@@ -97,10 +97,10 @@
       "type": "test",
       "verdict": "pass"
     },
-    "EVD-ARRAY-RELEASE-GCC-2": {
+    "EVD-ARRAY-RELEASE-GCC-3": {
       "by": "claude",
       "sources": [
-        "2094a504fe83ad8728bd13a0a690d39faa58f56dd40bb9b5a347cce924bad387"
+        "01128ff19789e7e45097d71289c8d1423a9b069e4965839527d63646f1816b2d"
       ],
       "tested_inputs": {
         "foundation": "e55e1d74b795843ffcd7a84110dc8a538aa0bba917461069960815b32454294d",
@@ -111,25 +111,15 @@
       "type": "test",
       "verdict": "pass"
     },
-    "EVD-ARRAY-REVIEW-8": {
+    "EVD-ARRAY-REVIEW-10": {
       "by": "codex",
       "sources": [
-        "ff539c42b62232b6959f1c60d19741282705c9d1fb53db2b14abee96e0a153a3"
+        "cb3b2e09e64659400d5f91d5f0da2b37a425656270c45a2f4b2243aa3b7dbc42"
       ],
       "tested_inputs": {
+        "foundation": "e55e1d74b795843ffcd7a84110dc8a538aa0bba917461069960815b32454294d",
         "foundation/array": "987613eaa0740d086e49e22bad7f1d35ab3c1dc37192cecc16a1a6ba0bd060c6",
-        "research/interfaces/array.json": "8d864d20abace22437991173ee50e388a28f9a6c7ea880dd07048e0b15fc188c"
-      },
-      "type": "review",
-      "verdict": "pass"
-    },
-    "EVD-ARRAY-REVIEW-9": {
-      "by": "codex",
-      "sources": [
-        "de629f02f24e7170a329baa14eaa20b58b6f399a15da3d0bf0cfdd757fbfdf34"
-      ],
-      "tested_inputs": {
-        "foundation/array": "987613eaa0740d086e49e22bad7f1d35ab3c1dc37192cecc16a1a6ba0bd060c6",
+        "notices/CTX-F-ARRAY.txt": "6596da05876c72a210c1a24f7b20786b433bed5e758041eace5d2a2ff330a110",
         "research/interfaces/array.json": "8d864d20abace22437991173ee50e388a28f9a6c7ea880dd07048e0b15fc188c"
       },
       "type": "review",
@@ -137,13 +127,13 @@
     }
   },
   "gate": "M0",
-  "glued_at": "2026-12-13T15:24:02+00:00",
+  "glued_at": "2026-12-14T09:26:16+00:00",
   "implementer": "claude",
   "inputs": {
-    "CTX-F-RUNTIME": "395fa5c82a49cfafa63dd0d1abb94c945d65335061fb90eb87b04b00395164e0",
+    "CTX-F-RUNTIME": "5f5333f6f1b10c80631eb3519cbe8f2460f7e3e93857934b2a45a45770a1b181",
     "CTX-PORTMAP": "447e56611cc7fca4ab645d0b4a232284aedc16ddaabc634195a42be526780c13"
   },
-  "manifest_hash": "44bd31266f6790564582d605ad1e085d8174e955badfd214109e147996259ca1",
+  "manifest_hash": "f0994a0a165021d9001303dfbba5abf259737bf2c266c39150aacfb06ca1237f",
   "outputs": {
     "foundation/array": "987613eaa0740d086e49e22bad7f1d35ab3c1dc37192cecc16a1a6ba0bd060c6",
     "research/interfaces/array.json": "8d864d20abace22437991173ee50e388a28f9a6c7ea880dd07048e0b15fc188c"

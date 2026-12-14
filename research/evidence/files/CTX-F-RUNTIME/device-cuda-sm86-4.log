@@ -1,0 +1,1192 @@
+commit: 60df43e7051d078df3bc364ffb91012f93db7a47
+tree-clean: 0 changed paths
+Mon Dec 14 16:05:44 2026       
++-----------------------------------------------------------------------------------------+
+| NVIDIA-SMI 615.78.05              KMD Version: 617.42        CUDA UMD Version: 13.4     |
++-----------------------------------------+------------------------+----------------------+
+| GPU  Name                 Persistence-M | Bus-Id          Disp.A | Volatile Uncorr. ECC |
+| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |
+|                                         |                        |               MIG M. |
+|=========================================+========================+======================|
+|   0  NVIDIA GeForce RTX 3060 ...    On  |   00000000:01:00.0 Off |                  N/A |
+| N/A   60C    P0             19W /   60W |       0MiB /   6144MiB |      0%      Default |
+|                                         |                        |                  N/A |
++-----------------------------------------+------------------------+----------------------+
+
++-----------------------------------------------------------------------------------------+
+| Processes:                                                                              |
+|  GPU   GI   CI              PID   Type   Process name                        GPU Memory |
+|        ID   ID                                                               Usage      |
+|=========================================================================================|
+|  No running processes found                                                             |
++-----------------------------------------------------------------------------------------+
+name, driver_version, memory.total [MiB], compute_cap
+NVIDIA GeForce RTX 3060 Laptop GPU, 617.42, 6144 MiB, 8.6
+1.15.0
+nvcc: NVIDIA (R) Cuda compiler driver
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Tue_Jun_09_02:43:40_PM_PDT_2026
+Cuda compilation tools, release 13.3, V13.3.73
+Build cuda_13.3.r13.3/compiler.38244171_0
+g++-15 (Ubuntu 15.2.0-16ubuntu1) 15.2.0
+cmake version 4.4.4
+command: rm -rf build/runtime-cuda-debug && CXX=g++-15 cmake -S . -B build/runtime-cuda-debug -G Ninja -DCMAKE_BUILD_TYPE=Debug -DIMCE_WARNINGS_AS_ERRORS=ON -DIMCE_RUNTIME_CUDA=ON -DIMCE_REQUIRE_DOXYGEN=ON -DCMAKE_CUDA_COMPILER=/usr/local/cuda-13.3/bin/nvcc -DCMAKE_CUDA_HOST_COMPILER=g++-15 && cmake --build build/runtime-cuda-debug -v && ctest --test-dir build/runtime-cuda-debug -R '^imce[.]foundation[.]runtime[.]' -V && rm -rf build/runtime-cuda-release && CXX=g++-15 cmake -S . -B build/runtime-cuda-release -G Ninja -DCMAKE_BUILD_TYPE=Release -DIMCE_WARNINGS_AS_ERRORS=ON -DIMCE_RUNTIME_CUDA=ON -DIMCE_REQUIRE_DOXYGEN=ON -DCMAKE_CUDA_COMPILER=/usr/local/cuda-13.3/bin/nvcc -DCMAKE_CUDA_HOST_COMPILER=g++-15 && cmake --build build/runtime-cuda-release -v && ctest --test-dir build/runtime-cuda-release -R '^imce[.]foundation[.]runtime[.]' -V
+-- The CXX compiler identification is GNU 15.2.0
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /usr/bin/g++-15 - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- The CUDA compiler identification is NVIDIA 13.3.73 with host compiler GNU 15.2.0
+-- Detecting CUDA compiler ABI info
+-- Detecting CUDA compiler ABI info - done
+-- Check for working CUDA compiler: /usr/local/cuda-13.3/bin/nvcc - skipped
+-- Detecting CUDA compile features
+-- Detecting CUDA compile features - done
+-- IMCE dependency GoogleTest 1.18.0: cached archive, SHA-256 6e3191c1455468b3fc35a417fb565c1c5071aee1b7e7f85e30cf48a98d37d8b5
+-- The C compiler identification is GNU 15.2.0
+-- Detecting C compiler ABI info
+-- Detecting C compiler ABI info - done
+-- Check for working C compiler: /usr/bin/cc - skipped
+-- Detecting C compile features
+-- Detecting C compile features - done
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD - Success
+-- Found Threads: TRUE
+-- Found CUDAToolkit: /usr/local/cuda-13.3/targets/x86_64-linux/include;/usr/local/cuda-13.3/targets/x86_64-linux/include/cccl (found version "13.3.73")
+-- Found Python3: /usr/bin/python3.14 (found suitable version "3.14.4", minimum required is "3.10") found components: Interpreter
+-- Configuring done (14.6s)
+-- Generating done (0.1s)
+-- Build files have been written to: <repo>/build/runtime-cuda-debug
+Change Dir: '<repo>/build/runtime-cuda-debug'
+
+Run Build Command(s): /usr/bin/ninja -v
+[0/2] /usr/bin/cmake -P <repo>/build/runtime-cuda-debug/CMakeFiles/VerifyGlobs.cmake
+[1/2] /usr/bin/cmake --regenerate-during-build -S<repo> -B<repo>/build/runtime-cuda-debug
+-- IMCE dependency GoogleTest 1.18.0: cached archive, SHA-256 6e3191c1455468b3fc35a417fb565c1c5071aee1b7e7f85e30cf48a98d37d8b5
+-- Configuring done (5.3s)
+-- Generating done (0.0s)
+-- Build files have been written to: <repo>/build/runtime-cuda-debug
+[0/4] /usr/bin/cmake -P <repo>/build/runtime-cuda-debug/CMakeFiles/VerifyGlobs.cmake
+[1/63] /usr/bin/g++-15 -DIMCE_RUNTIME_CUDA=1 -I<repo>/build/runtime-cuda-debug/imce_umbrella/foundation -I<repo>/foundation/include -I<repo>/foundation/array/include -I<repo>/foundation/core/include -I<repo>/foundation/linalg/include -I<repo>/foundation/runtime/include -isystem /usr/local/cuda-13.3/targets/x86_64-linux/include -isystem /usr/local/cuda-13.3/targets/x86_64-linux/include/cccl -g -std=c++20 -Wall -Wextra -Wpedantic -Werror -MD -MT foundation/CMakeFiles/imce_foundation.dir/src/layer.cc.o -MF foundation/CMakeFiles/imce_foundation.dir/src/layer.cc.o.d -o foundation/CMakeFiles/imce_foundation.dir/src/layer.cc.o -c <repo>/foundation/src/layer.cc
+[2/63] /usr/bin/g++-15  -I<repo>/build/runtime-cuda-debug/imce_umbrella/solvers -I<repo>/solvers/include -I<repo>/build/runtime-cuda-debug/imce_umbrella/kernels -I<repo>/kernels/include -I<repo>/build/runtime-cuda-debug/imce_umbrella/foundation -I<repo>/foundation/include -I<repo>/foundation/array/include -I<repo>/foundation/core/include -I<repo>/foundation/linalg/include -I<repo>/foundation/runtime/include -isystem /usr/local/cuda-13.3/targets/x86_64-linux/include -isystem /usr/local/cuda-13.3/targets/x86_64-linux/include/cccl -g -std=c++20 -Wall -Wextra -Wpedantic -Werror -MD -MT solvers/CMakeFiles/imce_solvers.dir/src/layer.cc.o -MF solvers/CMakeFiles/imce_solvers.dir/src/layer.cc.o.d -o solvers/CMakeFiles/imce_solvers.dir/src/layer.cc.o -c <repo>/solvers/src/layer.cc
+[3/63] /usr/bin/g++-15  -I<repo>/build/runtime-cuda-debug/imce_umbrella/engine -I<repo>/engine/include -I<repo>/build/runtime-cuda-debug/imce_umbrella/solvers -I<repo>/solvers/include -I<repo>/build/runtime-cuda-debug/imce_umbrella/kernels -I<repo>/kernels/include -I<repo>/build/runtime-cuda-debug/imce_umbrella/foundation -I<repo>/foundation/include -I<repo>/foundation/array/include -I<repo>/foundation/core/include -I<repo>/foundation/linalg/include -I<repo>/foundation/runtime/include -isystem /usr/local/cuda-13.3/targets/x86_64-linux/include -isystem /usr/local/cuda-13.3/targets/x86_64-linux/include/cccl -g -std=c++20 -Wall -Wextra -Wpedantic -Werror -MD -MT CMakeFiles/imce_engine_link.dir/imce_umbrella/engine_link.cc.o -MF CMakeFiles/imce_engine_link.dir/imce_umbrella/engine_link.cc.o.d -o CMakeFiles/imce_engine_link.dir/imce_umbrella/engine_link.cc.o -c <repo>/build/runtime-cuda-debug/imce_umbrella/engine_link.cc
+[4/63] /usr/bin/g++-15  -I<repo>/build/runtime-cuda-debug/imce_umbrella/kernels -I<repo>/kernels/include -I<repo>/build/runtime-cuda-debug/imce_umbrella/foundation -I<repo>/foundation/include -I<repo>/foundation/array/include -I<repo>/foundation/core/include -I<repo>/foundation/linalg/include -I<repo>/foundation/runtime/include -isystem /usr/local/cuda-13.3/targets/x86_64-linux/include -isystem /usr/local/cuda-13.3/targets/x86_64-linux/include/cccl -g -std=c++20 -Wall -Wextra -Wpedantic -Werror -MD -MT CMakeFiles/imce_kernels_link.dir/imce_umbrella/kernels_link.cc.o -MF CMakeFiles/imce_kernels_link.dir/imce_umbrella/kernels_link.cc.o.d -o CMakeFiles/imce_kernels_link.dir/imce_umbrella/kernels_link.cc.o -c <repo>/build/runtime-cuda-debug/imce_umbrella/kernels_link.cc
+[5/63] /usr/bin/g++-15  -I<repo>/build/runtime-cuda-debug/imce_umbrella/kernels -I<repo>/kernels/include -I<repo>/build/runtime-cuda-debug/imce_umbrella/foundation -I<repo>/foundation/include -I<repo>/foundation/array/include -I<repo>/foundation/core/include -I<repo>/foundation/linalg/include -I<repo>/foundation/runtime/include -isystem /usr/local/cuda-13.3/targets/x86_64-linux/include -isystem /usr/local/cuda-13.3/targets/x86_64-linux/include/cccl -g -std=c++20 -Wall -Wextra -Wpedantic -Werror -MD -MT kernels/CMakeFiles/imce_kernels.dir/src/layer.cc.o -MF kernels/CMakeFiles/imce_kernels.dir/src/layer.cc.o.d -o kernels/CMakeFiles/imce_kernels.dir/src/layer.cc.o -c <repo>/kernels/src/layer.cc
+[6/63] /usr/bin/g++-15  -I<repo>/build/runtime-cuda-debug/imce_umbrella/solvers -I<repo>/solvers/include -I<repo>/build/runtime-cuda-debug/imce_umbrella/kernels -I<repo>/kernels/include -I<repo>/build/runtime-cuda-debug/imce_umbrella/foundation -I<repo>/foundation/include -I<repo>/foundation/array/include -I<repo>/foundation/core/include -I<repo>/foundation/linalg/include -I<repo>/foundation/runtime/include -isystem /usr/local/cuda-13.3/targets/x86_64-linux/include -isystem /usr/local/cuda-13.3/targets/x86_64-linux/include/cccl -g -std=c++20 -Wall -Wextra -Wpedantic -Werror -MD -MT CMakeFiles/imce_solvers_link.dir/imce_umbrella/solvers_link.cc.o -MF CMakeFiles/imce_solvers_link.dir/imce_umbrella/solvers_link.cc.o.d -o CMakeFiles/imce_solvers_link.dir/imce_umbrella/solvers_link.cc.o -c <repo>/build/runtime-cuda-debug/imce_umbrella/solvers_link.cc
+[7/63] /usr/bin/g++-15  -I<repo>/build/runtime-cuda-debug/imce_umbrella/engine -I<repo>/engine/include -I<repo>/build/runtime-cuda-debug/imce_umbrella/solvers -I<repo>/solvers/include -I<repo>/build/runtime-cuda-debug/imce_umbrella/kernels -I<repo>/kernels/include -I<repo>/build/runtime-cuda-debug/imce_umbrella/foundation -I<repo>/foundation/include -I<repo>/foundation/array/include -I<repo>/foundation/core/include -I<repo>/foundation/linalg/include -I<repo>/foundation/runtime/include -isystem /usr/local/cuda-13.3/targets/x86_64-linux/include -isystem /usr/local/cuda-13.3/targets/x86_64-linux/include/cccl -g -std=c++20 -Wall -Wextra -Wpedantic -Werror -MD -MT engine/CMakeFiles/imce_engine.dir/src/layer.cc.o -MF engine/CMakeFiles/imce_engine.dir/src/layer.cc.o.d -o engine/CMakeFiles/imce_engine.dir/src/layer.cc.o -c <repo>/engine/src/layer.cc
+[8/63] /usr/bin/g++-15 -DIMCE_RUNTIME_CUDA=1 -I<repo>/build/runtime-cuda-debug/imce_umbrella/foundation -I<repo>/foundation/include -I<repo>/foundation/array/include -I<repo>/foundation/core/include -I<repo>/foundation/linalg/include -I<repo>/foundation/runtime/include -isystem /usr/local/cuda-13.3/targets/x86_64-linux/include -isystem /usr/local/cuda-13.3/targets/x86_64-linux/include/cccl -g -std=c++20 -Wall -Wextra -Wpedantic -Werror -MD -MT foundation/CMakeFiles/imce_foundation.dir/core/src/assert.cc.o -MF foundation/CMakeFiles/imce_foundation.dir/core/src/assert.cc.o.d -o foundation/CMakeFiles/imce_foundation.dir/core/src/assert.cc.o -c <repo>/foundation/core/src/assert.cc
+[9/63] /usr/bin/g++-15  -I<repo>/foundation/prototypes/adr0012/include -I<repo>/foundation/prototypes/adr0012/upper -g -std=c++20 -Wall -Wextra -Wpedantic -Werror -MD -MT foundation/prototypes/adr0012/CMakeFiles/imce_adr0012_prototypes.dir/upper/forward_difference.cc.o -MF foundation/prototypes/adr0012/CMakeFiles/imce_adr0012_prototypes.dir/upper/forward_difference.cc.o.d -o foundation/prototypes/adr0012/CMakeFiles/imce_adr0012_prototypes.dir/upper/forward_difference.cc.o -c <repo>/foundation/prototypes/adr0012/upper/forward_difference.cc
+[10/63] /usr/bin/g++-15  -I<repo>/foundation/prototypes/adr0012/include -I<repo>/foundation/prototypes/adr0012/upper -g -std=c++20 -Wall -Wextra -Wpedantic -Werror -MD -MT foundation/prototypes/adr0012/CMakeFiles/imce_adr0012_prototypes.dir/src/exec.cc.o -MF foundation/prototypes/adr0012/CMakeFiles/imce_adr0012_prototypes.dir/src/exec.cc.o.d -o foundation/prototypes/adr0012/CMakeFiles/imce_adr0012_prototypes.dir/src/exec.cc.o -c <repo>/foundation/prototypes/adr0012/src/exec.cc
+[11/63] /usr/bin/g++-15  -I<repo>/foundation/prototypes/adr0012/include -I<repo>/foundation/prototypes/adr0012/upper -g -std=c++20 -Wall -Wextra -Wpedantic -Werror -MD -MT foundation/prototypes/adr0012/CMakeFiles/imce_adr0012_prototypes.dir/upper/gather.cc.o -MF foundation/prototypes/adr0012/CMakeFiles/imce_adr0012_prototypes.dir/upper/gather.cc.o.d -o foundation/prototypes/adr0012/CMakeFiles/imce_adr0012_prototypes.dir/upper/gather.cc.o -c <repo>/foundation/prototypes/adr0012/upper/gather.cc
+[12/63] /usr/bin/g++-15 -DIMCE_RUNTIME_CUDA=1 -I<repo>/build/runtime-cuda-debug/imce_umbrella/foundation -I<repo>/foundation/include -I<repo>/foundation/array/include -I<repo>/foundation/core/include -I<repo>/foundation/linalg/include -I<repo>/foundation/runtime/include -isystem /usr/local/cuda-13.3/targets/x86_64-linux/include -isystem /usr/local/cuda-13.3/targets/x86_64-linux/include/cccl -g -std=c++20 -Wall -Wextra -Wpedantic -Werror -MD -MT foundation/CMakeFiles/imce_foundation.dir/core/src/status.cc.o -MF foundation/CMakeFiles/imce_foundation.dir/core/src/status.cc.o.d -o foundation/CMakeFiles/imce_foundation.dir/core/src/status.cc.o -c <repo>/foundation/core/src/status.cc
+[13/63] /usr/bin/g++-15  -I<repo>/build/runtime-cuda-debug/imce_umbrella/foundation -I<repo>/foundation/include -I<repo>/foundation/array/include -I<repo>/foundation/core/include -I<repo>/foundation/linalg/include -I<repo>/foundation/runtime/include -isystem /usr/local/cuda-13.3/targets/x86_64-linux/include -isystem /usr/local/cuda-13.3/targets/x86_64-linux/include/cccl -g -std=c++20 -Wall -Wextra -Wpedantic -Werror -MD -MT CMakeFiles/imce_foundation_link.dir/imce_umbrella/foundation_link.cc.o -MF CMakeFiles/imce_foundation_link.dir/imce_umbrella/foundation_link.cc.o.d -o CMakeFiles/imce_foundation_link.dir/imce_umbrella/foundation_link.cc.o -c <repo>/build/runtime-cuda-debug/imce_umbrella/foundation_link.cc
+[14/63] /usr/bin/g++-15 -DIMCE_RUNTIME_CUDA=1 -I<repo>/build/runtime-cuda-debug/imce_umbrella/foundation -I<repo>/foundation/include -I<repo>/foundation/array/include -I<repo>/foundation/core/include -I<repo>/foundation/linalg/include -I<repo>/foundation/runtime/include -isystem /usr/local/cuda-13.3/targets/x86_64-linux/include -isystem /usr/local/cuda-13.3/targets/x86_64-linux/include/cccl -g -std=c++20 -Wall -Wextra -Wpedantic -Werror -MD -MT foundation/CMakeFiles/imce_foundation.dir/runtime/src/runtime.cc.o -MF foundation/CMakeFiles/imce_foundation.dir/runtime/src/runtime.cc.o.d -o foundation/CMakeFiles/imce_foundation.dir/runtime/src/runtime.cc.o -c <repo>/foundation/runtime/src/runtime.cc
+[15/63] /usr/bin/g++-15  -I<repo>/foundation/prototypes/adr0012/include -I<repo>/foundation/prototypes/adr0012/upper -g -std=c++20 -Wall -Wextra -Wpedantic -Werror -MD -MT foundation/prototypes/adr0012/CMakeFiles/imce_adr0012_prototypes.dir/tests/prototypes_test.cc.o -MF foundation/prototypes/adr0012/CMakeFiles/imce_adr0012_prototypes.dir/tests/prototypes_test.cc.o.d -o foundation/prototypes/adr0012/CMakeFiles/imce_adr0012_prototypes.dir/tests/prototypes_test.cc.o -c <repo>/foundation/prototypes/adr0012/tests/prototypes_test.cc
+[16/63] /usr/bin/g++-15  -I<repo>/build/runtime-cuda-debug/imce_umbrella/foundation -I<repo>/foundation/include -I<repo>/foundation/array/include -I<repo>/foundation/core/include -I<repo>/foundation/linalg/include -I<repo>/foundation/runtime/include -isystem /usr/local/cuda-13.3/targets/x86_64-linux/include -isystem /usr/local/cuda-13.3/targets/x86_64-linux/include/cccl -g -std=c++20 -Wall -Wextra -Wpedantic -Werror -fno-exceptions -MD -MT foundation/core/CMakeFiles/imce_foundation_core_no_exceptions.dir/tests/no_exceptions.cc.o -MF foundation/core/CMakeFiles/imce_foundation_core_no_exceptions.dir/tests/no_exceptions.cc.o.d -o foundation/core/CMakeFiles/imce_foundation_core_no_exceptions.dir/tests/no_exceptions.cc.o -c <repo>/foundation/core/tests/no_exceptions.cc
+[17/63] : && /usr/bin/cmake -E rm -f foundation/libimce_foundation.a && /usr/bin/ar qc foundation/libimce_foundation.a  foundation/CMakeFiles/imce_foundation.dir/src/layer.cc.o foundation/CMakeFiles/imce_foundation.dir/core/src/assert.cc.o foundation/CMakeFiles/imce_foundation.dir/core/src/status.cc.o foundation/CMakeFiles/imce_foundation.dir/runtime/src/runtime.cc.o && /usr/bin/ranlib foundation/libimce_foundation.a && :
+[18/63] : && /usr/bin/cmake -E rm -f kernels/libimce_kernels.a && /usr/bin/ar qc kernels/libimce_kernels.a  kernels/CMakeFiles/imce_kernels.dir/src/layer.cc.o && /usr/bin/ranlib kernels/libimce_kernels.a && :
+[19/63] : && /usr/bin/cmake -E rm -f solvers/libimce_solvers.a && /usr/bin/ar qc solvers/libimce_solvers.a  solvers/CMakeFiles/imce_solvers.dir/src/layer.cc.o && /usr/bin/ranlib solvers/libimce_solvers.a && :
+[20/63] : && /usr/bin/cmake -E rm -f engine/libimce_engine.a && /usr/bin/ar qc engine/libimce_engine.a  engine/CMakeFiles/imce_engine.dir/src/layer.cc.o && /usr/bin/ranlib engine/libimce_engine.a && :
+[21/63] /usr/bin/g++-15  -isystem <repo>/build/runtime-cuda-debug/_deps/googletest-src/googletest/include -isystem <repo>/build/runtime-cuda-debug/_deps/googletest-src/googletest -g -Wall -Wshadow -Wundef -Wno-error=dangling-else -DGTEST_HAS_PTHREAD=1 -fexceptions -Wextra -Wno-unused-parameter -Wno-missing-field-initializers -MD -MT _deps/googletest-build/googletest/CMakeFiles/gtest_main.dir/src/gtest_main.cc.o -MF _deps/googletest-build/googletest/CMakeFiles/gtest_main.dir/src/gtest_main.cc.o.d -o _deps/googletest-build/googletest/CMakeFiles/gtest_main.dir/src/gtest_main.cc.o -c <repo>/build/runtime-cuda-debug/_deps/googletest-src/googletest/src/gtest_main.cc
+[22/63] : && /usr/bin/g++-15 -g -Wl,--dependency-file=CMakeFiles/imce_foundation_link.dir/link.d CMakeFiles/imce_foundation_link.dir/imce_umbrella/foundation_link.cc.o -o imce_foundation_link  -Wl,-rpath,/usr/local/cuda-13.3/targets/x86_64-linux/lib  foundation/libimce_foundation.a  /usr/local/cuda-13.3/targets/x86_64-linux/lib/libcudart.so  -ldl  /usr/lib/x86_64-linux-gnu/librt.a && :
+[23/63] : && /usr/bin/g++-15 -g -Wl,--dependency-file=CMakeFiles/imce_kernels_link.dir/link.d CMakeFiles/imce_kernels_link.dir/imce_umbrella/kernels_link.cc.o -o imce_kernels_link  -Wl,-rpath,/usr/local/cuda-13.3/targets/x86_64-linux/lib  kernels/libimce_kernels.a  foundation/libimce_foundation.a  /usr/local/cuda-13.3/targets/x86_64-linux/lib/libcudart.so  -ldl  /usr/lib/x86_64-linux-gnu/librt.a && :
+[24/63] : && /usr/bin/g++-15 -g -Wl,--dependency-file=CMakeFiles/imce_solvers_link.dir/link.d CMakeFiles/imce_solvers_link.dir/imce_umbrella/solvers_link.cc.o -o imce_solvers_link  -Wl,-rpath,/usr/local/cuda-13.3/targets/x86_64-linux/lib  solvers/libimce_solvers.a  kernels/libimce_kernels.a  foundation/libimce_foundation.a  /usr/local/cuda-13.3/targets/x86_64-linux/lib/libcudart.so  -ldl  /usr/lib/x86_64-linux-gnu/librt.a && :
+[25/63] : && /usr/bin/g++-15 -g -Wl,--dependency-file=CMakeFiles/imce_engine_link.dir/link.d CMakeFiles/imce_engine_link.dir/imce_umbrella/engine_link.cc.o -o imce_engine_link  -Wl,-rpath,/usr/local/cuda-13.3/targets/x86_64-linux/lib  engine/libimce_engine.a  solvers/libimce_solvers.a  kernels/libimce_kernels.a  foundation/libimce_foundation.a  /usr/local/cuda-13.3/targets/x86_64-linux/lib/libcudart.so  -ldl  /usr/lib/x86_64-linux-gnu/librt.a && :
+[26/63] : && /usr/bin/cmake -E rm -f foundation/core/libimce_foundation_core_no_exceptions.a && /usr/bin/ar qc foundation/core/libimce_foundation_core_no_exceptions.a  foundation/core/CMakeFiles/imce_foundation_core_no_exceptions.dir/tests/no_exceptions.cc.o && /usr/bin/ranlib foundation/core/libimce_foundation_core_no_exceptions.a && :
+[27/63] : && /usr/bin/g++-15 -g -Wl,--dependency-file=foundation/prototypes/adr0012/CMakeFiles/imce_adr0012_prototypes.dir/link.d foundation/prototypes/adr0012/CMakeFiles/imce_adr0012_prototypes.dir/src/exec.cc.o foundation/prototypes/adr0012/CMakeFiles/imce_adr0012_prototypes.dir/upper/forward_difference.cc.o foundation/prototypes/adr0012/CMakeFiles/imce_adr0012_prototypes.dir/upper/gather.cc.o foundation/prototypes/adr0012/CMakeFiles/imce_adr0012_prototypes.dir/tests/prototypes_test.cc.o -o foundation/prototypes/adr0012/imce_adr0012_prototypes   && :
+[28/63] /usr/bin/g++-15  -I<repo>/build/runtime-cuda-debug/imce_umbrella/foundation -I<repo>/foundation/include -I<repo>/foundation/array/include -I<repo>/foundation/core/include -I<repo>/foundation/linalg/include -I<repo>/foundation/runtime/include -isystem /usr/local/cuda-13.3/targets/x86_64-linux/include -isystem /usr/local/cuda-13.3/targets/x86_64-linux/include/cccl -isystem <repo>/build/runtime-cuda-debug/_deps/googletest-src/googletest/include -isystem <repo>/build/runtime-cuda-debug/_deps/googletest-src/googletest -g -std=c++20 -Wall -Wextra -Wpedantic -Werror -MD -MT foundation/core/CMakeFiles/imce.foundation.core.assert_test.dir/tests/assert_test.cc.o -MF foundation/core/CMakeFiles/imce.foundation.core.assert_test.dir/tests/assert_test.cc.o.d -o foundation/core/CMakeFiles/imce.foundation.core.assert_test.dir/tests/assert_test.cc.o -c <repo>/foundation/core/tests/assert_test.cc
+[29/63] /usr/bin/g++-15  -I<repo>/build/runtime-cuda-debug/imce_umbrella/foundation -I<repo>/foundation/include -I<repo>/foundation/array/include -I<repo>/foundation/core/include -I<repo>/foundation/linalg/include -I<repo>/foundation/runtime/include -isystem /usr/local/cuda-13.3/targets/x86_64-linux/include -isystem /usr/local/cuda-13.3/targets/x86_64-linux/include/cccl -isystem <repo>/build/runtime-cuda-debug/_deps/googletest-src/googletest/include -isystem <repo>/build/runtime-cuda-debug/_deps/googletest-src/googletest -g -std=c++20 -Wall -Wextra -Wpedantic -Werror -MD -MT foundation/core/CMakeFiles/imce.foundation.core.allocation_test.dir/tests/allocation_test.cc.o -MF foundation/core/CMakeFiles/imce.foundation.core.allocation_test.dir/tests/allocation_test.cc.o.d -o foundation/core/CMakeFiles/imce.foundation.core.allocation_test.dir/tests/allocation_test.cc.o -c <repo>/foundation/core/tests/allocation_test.cc
+[30/63] /usr/bin/g++-15  -I<repo>/build/runtime-cuda-debug/imce_umbrella/foundation -I<repo>/foundation/include -I<repo>/foundation/array/include -I<repo>/foundation/core/include -I<repo>/foundation/linalg/include -I<repo>/foundation/runtime/include -isystem /usr/local/cuda-13.3/targets/x86_64-linux/include -isystem /usr/local/cuda-13.3/targets/x86_64-linux/include/cccl -isystem <repo>/build/runtime-cuda-debug/_deps/googletest-src/googletest/include -isystem <repo>/build/runtime-cuda-debug/_deps/googletest-src/googletest -g -std=c++20 -Wall -Wextra -Wpedantic -Werror -MD -MT foundation/core/CMakeFiles/imce.foundation.core.types_test.dir/tests/types_test.cc.o -MF foundation/core/CMakeFiles/imce.foundation.core.types_test.dir/tests/types_test.cc.o.d -o foundation/core/CMakeFiles/imce.foundation.core.types_test.dir/tests/types_test.cc.o -c <repo>/foundation/core/tests/types_test.cc
+[31/63] /usr/bin/g++-15  -I<repo>/build/runtime-cuda-debug/imce_umbrella/foundation -I<repo>/foundation/include -I<repo>/foundation/array/include -I<repo>/foundation/core/include -I<repo>/foundation/linalg/include -I<repo>/foundation/runtime/include -isystem /usr/local/cuda-13.3/targets/x86_64-linux/include -isystem /usr/local/cuda-13.3/targets/x86_64-linux/include/cccl -isystem <repo>/build/runtime-cuda-debug/_deps/googletest-src/googletest/include -isystem <repo>/build/runtime-cuda-debug/_deps/googletest-src/googletest -g -std=c++20 -Wall -Wextra -Wpedantic -Werror -MD -MT foundation/core/CMakeFiles/imce.foundation.core.status_test.dir/tests/status_test.cc.o -MF foundation/core/CMakeFiles/imce.foundation.core.status_test.dir/tests/status_test.cc.o.d -o foundation/core/CMakeFiles/imce.foundation.core.status_test.dir/tests/status_test.cc.o -c <repo>/foundation/core/tests/status_test.cc
+[32/63] /usr/bin/g++-15  -I<repo>/build/runtime-cuda-debug/imce_umbrella/foundation -I<repo>/foundation/include -I<repo>/foundation/array/include -I<repo>/foundation/core/include -I<repo>/foundation/linalg/include -I<repo>/foundation/runtime/include -isystem /usr/local/cuda-13.3/targets/x86_64-linux/include -isystem /usr/local/cuda-13.3/targets/x86_64-linux/include/cccl -isystem <repo>/build/runtime-cuda-debug/_deps/googletest-src/googletest/include -isystem <repo>/build/runtime-cuda-debug/_deps/googletest-src/googletest -g -std=c++20 -Wall -Wextra -Wpedantic -Werror -MD -MT foundation/core/CMakeFiles/imce.foundation.core.result_test.dir/tests/result_test.cc.o -MF foundation/core/CMakeFiles/imce.foundation.core.result_test.dir/tests/result_test.cc.o.d -o foundation/core/CMakeFiles/imce.foundation.core.result_test.dir/tests/result_test.cc.o -c <repo>/foundation/core/tests/result_test.cc
+[33/63] /usr/local/cuda-13.3/bin/nvcc -forward-unknown-to-host-compiler -ccbin=/usr/bin/g++-15  -I<repo>/build/runtime-cuda-debug/imce_umbrella/foundation -I<repo>/foundation/include -I<repo>/foundation/array/include -I<repo>/foundation/core/include -I<repo>/foundation/linalg/include -I<repo>/foundation/runtime/include -isystem /usr/local/cuda-13.3/targets/x86_64-linux/include -isystem /usr/local/cuda-13.3/targets/x86_64-linux/include/cccl -g -std=c++20 "--generate-code=arch=compute_86,code=[compute_86,sm_86]" --extended-lambda -MD -MT foundation/runtime/CMakeFiles/imce_foundation_runtime_cuda_consumer.dir/tests/cuda/consumer.cu.o -MF foundation/runtime/CMakeFiles/imce_foundation_runtime_cuda_consumer.dir/tests/cuda/consumer.cu.o.d -x cu -c <repo>/foundation/runtime/tests/cuda/consumer.cu -o foundation/runtime/CMakeFiles/imce_foundation_runtime_cuda_consumer.dir/tests/cuda/consumer.cu.o
+[34/63] : && /usr/bin/g++-15 -g -Wl,--dependency-file=foundation/runtime/CMakeFiles/imce_foundation_runtime_cuda_consumer.dir/link.d foundation/runtime/CMakeFiles/imce_foundation_runtime_cuda_consumer.dir/tests/cuda/consumer.cu.o -o foundation/runtime/imce_foundation_runtime_cuda_consumer -L/usr/local/cuda-13.3/targets/x86_64-linux/lib/stubs   -L/usr/local/cuda-13.3/targets/x86_64-linux/lib -Wl,-rpath,/usr/local/cuda-13.3/targets/x86_64-linux/lib  foundation/libimce_foundation.a  /usr/local/cuda-13.3/targets/x86_64-linux/lib/libcudart.so  -ldl  /usr/lib/x86_64-linux-gnu/librt.a  -lcudadevrt  -lcudart_static  -lrt  -lpthread  -ldl && :
+[35/63] /usr/bin/g++-15  -I<repo>/build/runtime-cuda-debug/_deps/googletest-src/googletest/include -I<repo>/build/runtime-cuda-debug/_deps/googletest-src/googletest -g -Wall -Wshadow -Wundef -Wno-error=dangling-else -DGTEST_HAS_PTHREAD=1 -fexceptions -Wextra -Wno-unused-parameter -Wno-missing-field-initializers -MD -MT _deps/googletest-build/googletest/CMakeFiles/gtest.dir/src/gtest-all.cc.o -MF _deps/googletest-build/googletest/CMakeFiles/gtest.dir/src/gtest-all.cc.o.d -o _deps/googletest-build/googletest/CMakeFiles/gtest.dir/src/gtest-all.cc.o -c <repo>/build/runtime-cuda-debug/_deps/googletest-src/googletest/src/gtest-all.cc
+[36/63] : && /usr/bin/cmake -E rm -f lib/libgtest.a && /usr/bin/ar qc lib/libgtest.a  _deps/googletest-build/googletest/CMakeFiles/gtest.dir/src/gtest-all.cc.o && /usr/bin/ranlib lib/libgtest.a && :
+[37/63] : && /usr/bin/cmake -E rm -f lib/libgtest_main.a && /usr/bin/ar qc lib/libgtest_main.a  _deps/googletest-build/googletest/CMakeFiles/gtest_main.dir/src/gtest_main.cc.o && /usr/bin/ranlib lib/libgtest_main.a && :
+[38/63] : && /usr/bin/g++-15 -g -Wl,--dependency-file=foundation/core/CMakeFiles/imce.foundation.core.allocation_test.dir/link.d foundation/core/CMakeFiles/imce.foundation.core.allocation_test.dir/tests/allocation_test.cc.o -o foundation/core/imce.foundation.core.allocation_test  -Wl,-rpath,/usr/local/cuda-13.3/targets/x86_64-linux/lib  foundation/libimce_foundation.a  lib/libgtest_main.a  /usr/local/cuda-13.3/targets/x86_64-linux/lib/libcudart.so  -ldl  /usr/lib/x86_64-linux-gnu/librt.a  lib/libgtest.a && :
+[39/63] : && /usr/bin/g++-15 -g -Wl,--dependency-file=foundation/core/CMakeFiles/imce.foundation.core.assert_test.dir/link.d foundation/core/CMakeFiles/imce.foundation.core.assert_test.dir/tests/assert_test.cc.o -o foundation/core/imce.foundation.core.assert_test  -Wl,-rpath,/usr/local/cuda-13.3/targets/x86_64-linux/lib  foundation/libimce_foundation.a  lib/libgtest_main.a  /usr/local/cuda-13.3/targets/x86_64-linux/lib/libcudart.so  -ldl  /usr/lib/x86_64-linux-gnu/librt.a  lib/libgtest.a && :
+[40/63] : && /usr/bin/g++-15 -g -Wl,--dependency-file=foundation/core/CMakeFiles/imce.foundation.core.status_test.dir/link.d foundation/core/CMakeFiles/imce.foundation.core.status_test.dir/tests/status_test.cc.o -o foundation/core/imce.foundation.core.status_test  -Wl,-rpath,/usr/local/cuda-13.3/targets/x86_64-linux/lib  foundation/libimce_foundation.a  lib/libgtest_main.a  /usr/local/cuda-13.3/targets/x86_64-linux/lib/libcudart.so  -ldl  /usr/lib/x86_64-linux-gnu/librt.a  lib/libgtest.a && :
+[41/63] : && /usr/bin/g++-15 -g -Wl,--dependency-file=foundation/core/CMakeFiles/imce.foundation.core.types_test.dir/link.d foundation/core/CMakeFiles/imce.foundation.core.types_test.dir/tests/types_test.cc.o -o foundation/core/imce.foundation.core.types_test  -Wl,-rpath,/usr/local/cuda-13.3/targets/x86_64-linux/lib  foundation/libimce_foundation.a  lib/libgtest_main.a  /usr/local/cuda-13.3/targets/x86_64-linux/lib/libcudart.so  -ldl  /usr/lib/x86_64-linux-gnu/librt.a  lib/libgtest.a && :
+[42/63] : && /usr/bin/g++-15 -g -Wl,--dependency-file=foundation/core/CMakeFiles/imce.foundation.core.result_test.dir/link.d foundation/core/CMakeFiles/imce.foundation.core.result_test.dir/tests/result_test.cc.o -o foundation/core/imce.foundation.core.result_test  -Wl,-rpath,/usr/local/cuda-13.3/targets/x86_64-linux/lib  foundation/libimce_foundation.a  lib/libgtest_main.a  /usr/local/cuda-13.3/targets/x86_64-linux/lib/libcudart.so  -ldl  /usr/lib/x86_64-linux-gnu/librt.a  lib/libgtest.a && :
+[43/63] /usr/local/cuda-13.3/bin/nvcc -forward-unknown-to-host-compiler -ccbin=/usr/bin/g++-15 -DIMCE_ARRAY_REQUIRE_DEVICE=1 -I<repo>/foundation/array/tests -I<repo>/build/runtime-cuda-debug/imce_umbrella/foundation -I<repo>/foundation/include -I<repo>/foundation/array/include -I<repo>/foundation/core/include -I<repo>/foundation/linalg/include -I<repo>/foundation/runtime/include -isystem /usr/local/cuda-13.3/targets/x86_64-linux/include -isystem /usr/local/cuda-13.3/targets/x86_64-linux/include/cccl -isystem <repo>/build/runtime-cuda-debug/_deps/googletest-src/googletest/include -isystem <repo>/build/runtime-cuda-debug/_deps/googletest-src/googletest -g -std=c++20 "--generate-code=arch=compute_86,code=[compute_86,sm_86]" -Xcompiler=-Wall,-Wextra -Werror=all-warnings -Xcompiler=-Werror --extended-lambda -MD -MT foundation/array/CMakeFiles/imce.foundation.array.layout_test.dir/tests/cuda/layout_test.cu.o -MF foundation/array/CMakeFiles/imce.foundation.array.layout_test.dir/tests/cuda/layout_test.cu.o.d -x cu -c <repo>/foundation/array/tests/cuda/layout_test.cu -o foundation/array/CMakeFiles/imce.foundation.array.layout_test.dir/tests/cuda/layout_test.cu.o
+[44/63] /usr/local/cuda-13.3/bin/nvcc -forward-unknown-to-host-compiler -ccbin=/usr/bin/g++-15 -DIMCE_RUNTIME_REQUIRE_DEVICE=1 -I<repo>/foundation/runtime/tests -I<repo>/build/runtime-cuda-debug/imce_umbrella/foundation -I<repo>/foundation/include -I<repo>/foundation/array/include -I<repo>/foundation/core/include -I<repo>/foundation/linalg/include -I<repo>/foundation/runtime/include -isystem /usr/local/cuda-13.3/targets/x86_64-linux/include -isystem /usr/local/cuda-13.3/targets/x86_64-linux/include/cccl -isystem <repo>/build/runtime-cuda-debug/_deps/googletest-src/googletest/include -isystem <repo>/build/runtime-cuda-debug/_deps/googletest-src/googletest -g -std=c++20 "--generate-code=arch=compute_86,code=[compute_86,sm_86]" -Xcompiler=-Wall,-Wextra -Werror=all-warnings -Xcompiler=-Werror --extended-lambda -MD -MT foundation/runtime/CMakeFiles/imce.foundation.runtime.memory_space_test.dir/tests/cuda/memory_space_test.cu.o -MF foundation/runtime/CMakeFiles/imce.foundation.runtime.memory_space_test.dir/tests/cuda/memory_space_test.cu.o.d -x cu -c <repo>/foundation/runtime/tests/cuda/memory_space_test.cu -o foundation/runtime/CMakeFiles/imce.foundation.runtime.memory_space_test.dir/tests/cuda/memory_space_test.cu.o
+[45/63] /usr/local/cuda-13.3/bin/nvcc -forward-unknown-to-host-compiler -ccbin=/usr/bin/g++-15 -DIMCE_RUNTIME_REQUIRE_DEVICE=1 -I<repo>/foundation/runtime/tests -I<repo>/build/runtime-cuda-debug/imce_umbrella/foundation -I<repo>/foundation/include -I<repo>/foundation/array/include -I<repo>/foundation/core/include -I<repo>/foundation/linalg/include -I<repo>/foundation/runtime/include -isystem /usr/local/cuda-13.3/targets/x86_64-linux/include -isystem /usr/local/cuda-13.3/targets/x86_64-linux/include/cccl -isystem <repo>/build/runtime-cuda-debug/_deps/googletest-src/googletest/include -isystem <repo>/build/runtime-cuda-debug/_deps/googletest-src/googletest -g -std=c++20 "--generate-code=arch=compute_86,code=[compute_86,sm_86]" -Xcompiler=-Wall,-Wextra -Werror=all-warnings -Xcompiler=-Werror --extended-lambda -MD -MT foundation/runtime/CMakeFiles/imce.foundation.runtime.device_test.dir/tests/cuda/device_test.cu.o -MF foundation/runtime/CMakeFiles/imce.foundation.runtime.device_test.dir/tests/cuda/device_test.cu.o.d -x cu -c <repo>/foundation/runtime/tests/cuda/device_test.cu -o foundation/runtime/CMakeFiles/imce.foundation.runtime.device_test.dir/tests/cuda/device_test.cu.o
+[46/63] : && /usr/bin/g++-15 -g -Wl,--dependency-file=foundation/array/CMakeFiles/imce.foundation.array.layout_test.dir/link.d foundation/array/CMakeFiles/imce.foundation.array.layout_test.dir/tests/cuda/layout_test.cu.o -o foundation/array/imce.foundation.array.layout_test -L/usr/local/cuda-13.3/targets/x86_64-linux/lib/stubs   -L/usr/local/cuda-13.3/targets/x86_64-linux/lib -Wl,-rpath,/usr/local/cuda-13.3/targets/x86_64-linux/lib  foundation/libimce_foundation.a  lib/libgtest_main.a  /usr/local/cuda-13.3/targets/x86_64-linux/lib/libcudart.so  -ldl  /usr/lib/x86_64-linux-gnu/librt.a  lib/libgtest.a  -lcudadevrt  -lcudart_static  -lrt  -lpthread  -ldl && :
+[47/63] : && /usr/bin/g++-15 -g -Wl,--dependency-file=foundation/runtime/CMakeFiles/imce.foundation.runtime.memory_space_test.dir/link.d foundation/runtime/CMakeFiles/imce.foundation.runtime.memory_space_test.dir/tests/cuda/memory_space_test.cu.o -o foundation/runtime/imce.foundation.runtime.memory_space_test -L/usr/local/cuda-13.3/targets/x86_64-linux/lib/stubs   -L/usr/local/cuda-13.3/targets/x86_64-linux/lib -Wl,-rpath,/usr/local/cuda-13.3/targets/x86_64-linux/lib  foundation/libimce_foundation.a  lib/libgtest_main.a  /usr/local/cuda-13.3/targets/x86_64-linux/lib/libcudart.so  -ldl  /usr/lib/x86_64-linux-gnu/librt.a  lib/libgtest.a  -lcudadevrt  -lcudart_static  -lrt  -lpthread  -ldl && :
+[48/63] : && /usr/bin/g++-15 -g -Wl,--dependency-file=foundation/runtime/CMakeFiles/imce.foundation.runtime.device_test.dir/link.d foundation/runtime/CMakeFiles/imce.foundation.runtime.device_test.dir/tests/cuda/device_test.cu.o -o foundation/runtime/imce.foundation.runtime.device_test -L/usr/local/cuda-13.3/targets/x86_64-linux/lib/stubs   -L/usr/local/cuda-13.3/targets/x86_64-linux/lib -Wl,-rpath,/usr/local/cuda-13.3/targets/x86_64-linux/lib  foundation/libimce_foundation.a  lib/libgtest_main.a  /usr/local/cuda-13.3/targets/x86_64-linux/lib/libcudart.so  -ldl  /usr/lib/x86_64-linux-gnu/librt.a  lib/libgtest.a  -lcudadevrt  -lcudart_static  -lrt  -lpthread  -ldl && :
+[49/63] /usr/local/cuda-13.3/bin/nvcc -forward-unknown-to-host-compiler -ccbin=/usr/bin/g++-15 -DIMCE_RUNTIME_REQUIRE_DEVICE=1 -I<repo>/foundation/runtime/tests -I<repo>/build/runtime-cuda-debug/imce_umbrella/foundation -I<repo>/foundation/include -I<repo>/foundation/array/include -I<repo>/foundation/core/include -I<repo>/foundation/linalg/include -I<repo>/foundation/runtime/include -isystem /usr/local/cuda-13.3/targets/x86_64-linux/include -isystem /usr/local/cuda-13.3/targets/x86_64-linux/include/cccl -isystem <repo>/build/runtime-cuda-debug/_deps/googletest-src/googletest/include -isystem <repo>/build/runtime-cuda-debug/_deps/googletest-src/googletest -g -std=c++20 "--generate-code=arch=compute_86,code=[compute_86,sm_86]" -Xcompiler=-Wall,-Wextra -Werror=all-warnings -Xcompiler=-Werror --extended-lambda -MD -MT foundation/runtime/CMakeFiles/imce.foundation.runtime.buffer_test.dir/tests/cuda/buffer_test.cu.o -MF foundation/runtime/CMakeFiles/imce.foundation.runtime.buffer_test.dir/tests/cuda/buffer_test.cu.o.d -x cu -c <repo>/foundation/runtime/tests/cuda/buffer_test.cu -o foundation/runtime/CMakeFiles/imce.foundation.runtime.buffer_test.dir/tests/cuda/buffer_test.cu.o
+[50/63] : && /usr/bin/g++-15 -g -Wl,--dependency-file=foundation/runtime/CMakeFiles/imce.foundation.runtime.buffer_test.dir/link.d foundation/runtime/CMakeFiles/imce.foundation.runtime.buffer_test.dir/tests/cuda/buffer_test.cu.o -o foundation/runtime/imce.foundation.runtime.buffer_test -L/usr/local/cuda-13.3/targets/x86_64-linux/lib/stubs   -L/usr/local/cuda-13.3/targets/x86_64-linux/lib -Wl,-rpath,/usr/local/cuda-13.3/targets/x86_64-linux/lib  foundation/libimce_foundation.a  lib/libgtest_main.a  /usr/local/cuda-13.3/targets/x86_64-linux/lib/libcudart.so  -ldl  /usr/lib/x86_64-linux-gnu/librt.a  lib/libgtest.a  -lcudadevrt  -lcudart_static  -lrt  -lpthread  -ldl && :
+[51/63] /usr/local/cuda-13.3/bin/nvcc -forward-unknown-to-host-compiler -ccbin=/usr/bin/g++-15 -DIMCE_ARRAY_REQUIRE_DEVICE=1 -I<repo>/foundation/array/tests -I<repo>/build/runtime-cuda-debug/imce_umbrella/foundation -I<repo>/foundation/include -I<repo>/foundation/array/include -I<repo>/foundation/core/include -I<repo>/foundation/linalg/include -I<repo>/foundation/runtime/include -isystem /usr/local/cuda-13.3/targets/x86_64-linux/include -isystem /usr/local/cuda-13.3/targets/x86_64-linux/include/cccl -isystem <repo>/build/runtime-cuda-debug/_deps/googletest-src/googletest/include -isystem <repo>/build/runtime-cuda-debug/_deps/googletest-src/googletest -g -std=c++20 "--generate-code=arch=compute_86,code=[compute_86,sm_86]" -Xcompiler=-Wall,-Wextra -Werror=all-warnings -Xcompiler=-Werror --extended-lambda -MD -MT foundation/array/CMakeFiles/imce.foundation.array.array_test.dir/tests/cuda/array_test.cu.o -MF foundation/array/CMakeFiles/imce.foundation.array.array_test.dir/tests/cuda/array_test.cu.o.d -x cu -c <repo>/foundation/array/tests/cuda/array_test.cu -o foundation/array/CMakeFiles/imce.foundation.array.array_test.dir/tests/cuda/array_test.cu.o
+[52/63] : && /usr/bin/g++-15 -g -Wl,--dependency-file=foundation/array/CMakeFiles/imce.foundation.array.array_test.dir/link.d foundation/array/CMakeFiles/imce.foundation.array.array_test.dir/tests/cuda/array_test.cu.o -o foundation/array/imce.foundation.array.array_test -L/usr/local/cuda-13.3/targets/x86_64-linux/lib/stubs   -L/usr/local/cuda-13.3/targets/x86_64-linux/lib -Wl,-rpath,/usr/local/cuda-13.3/targets/x86_64-linux/lib  foundation/libimce_foundation.a  lib/libgtest_main.a  /usr/local/cuda-13.3/targets/x86_64-linux/lib/libcudart.so  -ldl  /usr/lib/x86_64-linux-gnu/librt.a  lib/libgtest.a  -lcudadevrt  -lcudart_static  -lrt  -lpthread  -ldl && :
+[53/63] /usr/local/cuda-13.3/bin/nvcc -forward-unknown-to-host-compiler -ccbin=/usr/bin/g++-15 -DIMCE_LINALG_REQUIRE_DEVICE=1 -I<repo>/foundation/linalg/tests -I<repo>/build/runtime-cuda-debug/imce_umbrella/foundation -I<repo>/foundation/include -I<repo>/foundation/array/include -I<repo>/foundation/core/include -I<repo>/foundation/linalg/include -I<repo>/foundation/runtime/include -isystem /usr/local/cuda-13.3/targets/x86_64-linux/include -isystem /usr/local/cuda-13.3/targets/x86_64-linux/include/cccl -isystem <repo>/build/runtime-cuda-debug/_deps/googletest-src/googletest/include -isystem <repo>/build/runtime-cuda-debug/_deps/googletest-src/googletest -g -std=c++20 "--generate-code=arch=compute_86,code=[compute_86,sm_86]" -Xcompiler=-Wall,-Wextra -Werror=all-warnings -Xcompiler=-Werror --extended-lambda -MD -MT foundation/linalg/CMakeFiles/imce.foundation.linalg.blas1_test.dir/tests/cuda/blas1_test.cu.o -MF foundation/linalg/CMakeFiles/imce.foundation.linalg.blas1_test.dir/tests/cuda/blas1_test.cu.o.d -x cu -c <repo>/foundation/linalg/tests/cuda/blas1_test.cu -o foundation/linalg/CMakeFiles/imce.foundation.linalg.blas1_test.dir/tests/cuda/blas1_test.cu.o
+[54/63] /usr/local/cuda-13.3/bin/nvcc -forward-unknown-to-host-compiler -ccbin=/usr/bin/g++-15 -DIMCE_LINALG_REQUIRE_DEVICE=1 -I<repo>/foundation/linalg/tests -I<repo>/build/runtime-cuda-debug/imce_umbrella/foundation -I<repo>/foundation/include -I<repo>/foundation/array/include -I<repo>/foundation/core/include -I<repo>/foundation/linalg/include -I<repo>/foundation/runtime/include -isystem /usr/local/cuda-13.3/targets/x86_64-linux/include -isystem /usr/local/cuda-13.3/targets/x86_64-linux/include/cccl -isystem <repo>/build/runtime-cuda-debug/_deps/googletest-src/googletest/include -isystem <repo>/build/runtime-cuda-debug/_deps/googletest-src/googletest -g -std=c++20 "--generate-code=arch=compute_86,code=[compute_86,sm_86]" -Xcompiler=-Wall,-Wextra -Werror=all-warnings -Xcompiler=-Werror --extended-lambda -MD -MT foundation/linalg/CMakeFiles/imce.foundation.linalg.tridiagonal_test.dir/tests/cuda/tridiagonal_test.cu.o -MF foundation/linalg/CMakeFiles/imce.foundation.linalg.tridiagonal_test.dir/tests/cuda/tridiagonal_test.cu.o.d -x cu -c <repo>/foundation/linalg/tests/cuda/tridiagonal_test.cu -o foundation/linalg/CMakeFiles/imce.foundation.linalg.tridiagonal_test.dir/tests/cuda/tridiagonal_test.cu.o
+[55/63] : && /usr/bin/g++-15 -g -Wl,--dependency-file=foundation/linalg/CMakeFiles/imce.foundation.linalg.blas1_test.dir/link.d foundation/linalg/CMakeFiles/imce.foundation.linalg.blas1_test.dir/tests/cuda/blas1_test.cu.o -o foundation/linalg/imce.foundation.linalg.blas1_test -L/usr/local/cuda-13.3/targets/x86_64-linux/lib/stubs   -L/usr/local/cuda-13.3/targets/x86_64-linux/lib -Wl,-rpath,/usr/local/cuda-13.3/targets/x86_64-linux/lib  foundation/libimce_foundation.a  lib/libgtest_main.a  /usr/local/cuda-13.3/targets/x86_64-linux/lib/libcudart.so  -ldl  /usr/lib/x86_64-linux-gnu/librt.a  lib/libgtest.a  -lcudadevrt  -lcudart_static  -lrt  -lpthread  -ldl && :
+[56/63] : && /usr/bin/g++-15 -g -Wl,--dependency-file=foundation/linalg/CMakeFiles/imce.foundation.linalg.tridiagonal_test.dir/link.d foundation/linalg/CMakeFiles/imce.foundation.linalg.tridiagonal_test.dir/tests/cuda/tridiagonal_test.cu.o -o foundation/linalg/imce.foundation.linalg.tridiagonal_test -L/usr/local/cuda-13.3/targets/x86_64-linux/lib/stubs   -L/usr/local/cuda-13.3/targets/x86_64-linux/lib -Wl,-rpath,/usr/local/cuda-13.3/targets/x86_64-linux/lib  foundation/libimce_foundation.a  lib/libgtest_main.a  /usr/local/cuda-13.3/targets/x86_64-linux/lib/libcudart.so  -ldl  /usr/lib/x86_64-linux-gnu/librt.a  lib/libgtest.a  -lcudadevrt  -lcudart_static  -lrt  -lpthread  -ldl && :
+[57/63] /usr/local/cuda-13.3/bin/nvcc -forward-unknown-to-host-compiler -ccbin=/usr/bin/g++-15 -DIMCE_ARRAY_REQUIRE_DEVICE=1 -I<repo>/foundation/array/tests -I<repo>/build/runtime-cuda-debug/imce_umbrella/foundation -I<repo>/foundation/include -I<repo>/foundation/array/include -I<repo>/foundation/core/include -I<repo>/foundation/linalg/include -I<repo>/foundation/runtime/include -isystem /usr/local/cuda-13.3/targets/x86_64-linux/include -isystem /usr/local/cuda-13.3/targets/x86_64-linux/include/cccl -isystem <repo>/build/runtime-cuda-debug/_deps/googletest-src/googletest/include -isystem <repo>/build/runtime-cuda-debug/_deps/googletest-src/googletest -g -std=c++20 "--generate-code=arch=compute_86,code=[compute_86,sm_86]" -Xcompiler=-Wall,-Wextra -Werror=all-warnings -Xcompiler=-Werror --extended-lambda -MD -MT foundation/array/CMakeFiles/imce.foundation.array.element_wise_test.dir/tests/cuda/element_wise_test.cu.o -MF foundation/array/CMakeFiles/imce.foundation.array.element_wise_test.dir/tests/cuda/element_wise_test.cu.o.d -x cu -c <repo>/foundation/array/tests/cuda/element_wise_test.cu -o foundation/array/CMakeFiles/imce.foundation.array.element_wise_test.dir/tests/cuda/element_wise_test.cu.o
+[58/63] : && /usr/bin/g++-15 -g -Wl,--dependency-file=foundation/array/CMakeFiles/imce.foundation.array.element_wise_test.dir/link.d foundation/array/CMakeFiles/imce.foundation.array.element_wise_test.dir/tests/cuda/element_wise_test.cu.o -o foundation/array/imce.foundation.array.element_wise_test -L/usr/local/cuda-13.3/targets/x86_64-linux/lib/stubs   -L/usr/local/cuda-13.3/targets/x86_64-linux/lib -Wl,-rpath,/usr/local/cuda-13.3/targets/x86_64-linux/lib  foundation/libimce_foundation.a  lib/libgtest_main.a  /usr/local/cuda-13.3/targets/x86_64-linux/lib/libcudart.so  -ldl  /usr/lib/x86_64-linux-gnu/librt.a  lib/libgtest.a  -lcudadevrt  -lcudart_static  -lrt  -lpthread  -ldl && :
+[59/63] /usr/local/cuda-13.3/bin/nvcc -forward-unknown-to-host-compiler -ccbin=/usr/bin/g++-15 -DIMCE_RUNTIME_REQUIRE_DEVICE=1 -I<repo>/foundation/runtime/tests -I<repo>/build/runtime-cuda-debug/imce_umbrella/foundation -I<repo>/foundation/include -I<repo>/foundation/array/include -I<repo>/foundation/core/include -I<repo>/foundation/linalg/include -I<repo>/foundation/runtime/include -isystem /usr/local/cuda-13.3/targets/x86_64-linux/include -isystem /usr/local/cuda-13.3/targets/x86_64-linux/include/cccl -isystem <repo>/build/runtime-cuda-debug/_deps/googletest-src/googletest/include -isystem <repo>/build/runtime-cuda-debug/_deps/googletest-src/googletest -g -std=c++20 "--generate-code=arch=compute_86,code=[compute_86,sm_86]" -Xcompiler=-Wall,-Wextra -Werror=all-warnings -Xcompiler=-Werror --extended-lambda -MD -MT foundation/runtime/CMakeFiles/imce.foundation.runtime.parallel_test.dir/tests/cuda/parallel_test.cu.o -MF foundation/runtime/CMakeFiles/imce.foundation.runtime.parallel_test.dir/tests/cuda/parallel_test.cu.o.d -x cu -c <repo>/foundation/runtime/tests/cuda/parallel_test.cu -o foundation/runtime/CMakeFiles/imce.foundation.runtime.parallel_test.dir/tests/cuda/parallel_test.cu.o
+[60/63] : && /usr/bin/g++-15 -g -Wl,--dependency-file=foundation/runtime/CMakeFiles/imce.foundation.runtime.parallel_test.dir/link.d foundation/runtime/CMakeFiles/imce.foundation.runtime.parallel_test.dir/tests/cuda/parallel_test.cu.o -o foundation/runtime/imce.foundation.runtime.parallel_test -L/usr/local/cuda-13.3/targets/x86_64-linux/lib/stubs   -L/usr/local/cuda-13.3/targets/x86_64-linux/lib -Wl,-rpath,/usr/local/cuda-13.3/targets/x86_64-linux/lib  foundation/libimce_foundation.a  lib/libgtest_main.a  /usr/local/cuda-13.3/targets/x86_64-linux/lib/libcudart.so  -ldl  /usr/lib/x86_64-linux-gnu/librt.a  lib/libgtest.a  -lcudadevrt  -lcudart_static  -lrt  -lpthread  -ldl && :
+
+UpdateCTestConfiguration  from :<repo>/build/runtime-cuda-debug/DartConfiguration.tcl
+Parse Config file:<repo>/build/runtime-cuda-debug/DartConfiguration.tcl
+Test project <repo>/build/runtime-cuda-debug
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 77
+      Start 77: imce.foundation.runtime.buffer
+
+77: Test command: <repo>/build/runtime-cuda-debug/foundation/runtime/imce.foundation.runtime.buffer_test
+77: Working Directory: <repo>/build/runtime-cuda-debug/foundation/runtime
+77: Test timeout computed to be: 60
+77: Running main() from <repo>/build/runtime-cuda-debug/_deps/googletest-src/googletest/src/gtest_main.cc
+77: [==========] Running 15 tests from 4 test suites.
+77: [----------] Global test environment set-up.
+77: [----------] 2 tests from ViewDeathTest
+77: [ RUN      ] ViewDeathTest.HostAccessToDeviceMemoryAborts
+77: [       OK ] ViewDeathTest.HostAccessToDeviceMemoryAborts (0 ms)
+77: [ RUN      ] ViewDeathTest.IndexOutsideTheViewAborts
+77: [       OK ] ViewDeathTest.IndexOutsideTheViewAborts (0 ms)
+77: [----------] 2 tests from ViewDeathTest (1 ms total)
+77: 
+77: [----------] 4 tests from Buffer
+77: [ RUN      ] Buffer.DeviceAvailabilityMatchesTheBuild
+77: [       OK ] Buffer.DeviceAvailabilityMatchesTheBuild (1557 ms)
+77: [ RUN      ] Buffer.InvalidSizesAreRefused
+77: [       OK ] Buffer.InvalidSizesAreRefused (0 ms)
+77: [ RUN      ] Buffer.EmptyBuffersAndViews
+77: [       OK ] Buffer.EmptyBuffersAndViews (0 ms)
+77: [ RUN      ] Buffer.MoveLeavesTheSourceEmpty
+77: [       OK ] Buffer.MoveLeavesTheSourceEmpty (0 ms)
+77: [----------] 4 tests from Buffer (1557 ms total)
+77: 
+77: [----------] 1 test from View
+77: [ RUN      ] View.SubviewsShareTheElements
+77: [       OK ] View.SubviewsShareTheElements (0 ms)
+77: [----------] 1 test from View (0 ms total)
+77: 
+77: [----------] 8 tests from Spaces/BufferInSpace
+77: [ RUN      ] Spaces/BufferInSpace.CreateGivesZeroedElements/host
+77: [       OK ] Spaces/BufferInSpace.CreateGivesZeroedElements/host (0 ms)
+77: [ RUN      ] Spaces/BufferInSpace.CreateGivesZeroedElements/device
+77: [       OK ] Spaces/BufferInSpace.CreateGivesZeroedElements/device (495 ms)
+77: [ RUN      ] Spaces/BufferInSpace.CopyThereAndBackKeepsTheData/host
+77: [       OK ] Spaces/BufferInSpace.CopyThereAndBackKeepsTheData/host (0 ms)
+77: [ RUN      ] Spaces/BufferInSpace.CopyThereAndBackKeepsTheData/device
+77: [       OK ] Spaces/BufferInSpace.CopyThereAndBackKeepsTheData/device (0 ms)
+77: [ RUN      ] Spaces/BufferInSpace.CopyOfUnequalSizesIsRefused/host
+77: [       OK ] Spaces/BufferInSpace.CopyOfUnequalSizesIsRefused/host (0 ms)
+77: [ RUN      ] Spaces/BufferInSpace.CopyOfUnequalSizesIsRefused/device
+77: [       OK ] Spaces/BufferInSpace.CopyOfUnequalSizesIsRefused/device (0 ms)
+77: [ RUN      ] Spaces/BufferInSpace.HostViewOfDeviceMemoryIsRefused/host
+77: [       OK ] Spaces/BufferInSpace.HostViewOfDeviceMemoryIsRefused/host (0 ms)
+77: [ RUN      ] Spaces/BufferInSpace.HostViewOfDeviceMemoryIsRefused/device
+77: [       OK ] Spaces/BufferInSpace.HostViewOfDeviceMemoryIsRefused/device (0 ms)
+77: [----------] 8 tests from Spaces/BufferInSpace (495 ms total)
+77: 
+77: [----------] Global test environment tear-down
+77: [==========] 15 tests from 4 test suites ran. (2054 ms total)
+77: [  PASSED  ] 15 tests.
+ 1/18 Test #77: imce.foundation.runtime.buffer ................................   Passed    2.10 sec
+test 78
+      Start 78: imce.foundation.runtime.device
+
+78: Test command: <repo>/build/runtime-cuda-debug/foundation/runtime/imce.foundation.runtime.device_test
+78: Working Directory: <repo>/build/runtime-cuda-debug/foundation/runtime
+78: Test timeout computed to be: 60
+78: Running main() from <repo>/build/runtime-cuda-debug/_deps/googletest-src/googletest/src/gtest_main.cc
+78: [==========] Running 1 test from 1 test suite.
+78: [----------] Global test environment set-up.
+78: [----------] 1 test from Device
+78: [ RUN      ] Device.CurrentDeviceIsTheRtx3060OrUnavailable
+78: [       OK ] Device.CurrentDeviceIsTheRtx3060OrUnavailable (61 ms)
+78: [----------] 1 test from Device (61 ms total)
+78: 
+78: [----------] Global test environment tear-down
+78: [==========] 1 test from 1 test suite ran. (61 ms total)
+78: [  PASSED  ] 1 test.
+ 2/18 Test #78: imce.foundation.runtime.device ................................   Passed    0.07 sec
+test 79
+      Start 79: imce.foundation.runtime.memory_space
+
+79: Test command: <repo>/build/runtime-cuda-debug/foundation/runtime/imce.foundation.runtime.memory_space_test
+79: Working Directory: <repo>/build/runtime-cuda-debug/foundation/runtime
+79: Test timeout computed to be: 60
+79: Running main() from <repo>/build/runtime-cuda-debug/_deps/googletest-src/googletest/src/gtest_main.cc
+79: [==========] Running 1 test from 1 test suite.
+79: [----------] Global test environment set-up.
+79: [----------] 1 test from MemorySpace
+79: [ RUN      ] MemorySpace.NamesAreThoseOfTheInterface
+79: [       OK ] MemorySpace.NamesAreThoseOfTheInterface (0 ms)
+79: [----------] 1 test from MemorySpace (0 ms total)
+79: 
+79: [----------] Global test environment tear-down
+79: [==========] 1 test from 1 test suite ran. (0 ms total)
+79: [  PASSED  ] 1 test.
+ 3/18 Test #79: imce.foundation.runtime.memory_space ..........................   Passed    0.00 sec
+test 80
+      Start 80: imce.foundation.runtime.parallel
+
+80: Test command: <repo>/build/runtime-cuda-debug/foundation/runtime/imce.foundation.runtime.parallel_test
+80: Working Directory: <repo>/build/runtime-cuda-debug/foundation/runtime
+80: Test timeout computed to be: 60
+80: Running main() from <repo>/build/runtime-cuda-debug/_deps/googletest-src/googletest/src/gtest_main.cc
+80: [==========] Running 19 tests from 3 test suites.
+80: [----------] Global test environment set-up.
+80: [----------] 1 test from FenceDeathTest
+80: [ RUN      ] FenceDeathTest.AnErrorOfTheWorkIsReportedByFence
+80: [       OK ] FenceDeathTest.AnErrorOfTheWorkIsReportedByFence (1195 ms)
+80: [----------] 1 test from FenceDeathTest (1195 ms total)
+80: 
+80: [----------] 2 tests from Device
+80: [ RUN      ] Device.OnlyFenceWaitsForTheWork
+80: [       OK ] Device.OnlyFenceWaitsForTheWork (1162 ms)
+80: [ RUN      ] Device.AFailedAllocationIsNotReportedAgain
+80: [       OK ] Device.AFailedAllocationIsNotReportedAgain (2 ms)
+80: [----------] 2 tests from Device (1164 ms total)
+80: 
+80: [----------] 16 tests from Spaces/InSpace
+80: [ RUN      ] Spaces/InSpace.DeviceWorkIsRefusedWithoutTheDevice/host
+80: [       OK ] Spaces/InSpace.DeviceWorkIsRefusedWithoutTheDevice/host (0 ms)
+80: [ RUN      ] Spaces/InSpace.DeviceWorkIsRefusedWithoutTheDevice/device
+80: [       OK ] Spaces/InSpace.DeviceWorkIsRefusedWithoutTheDevice/device (0 ms)
+80: [ RUN      ] Spaces/InSpace.ParallelForVisitsEveryIndexOnce/host
+80: [       OK ] Spaces/InSpace.ParallelForVisitsEveryIndexOnce/host (0 ms)
+80: [ RUN      ] Spaces/InSpace.ParallelForVisitsEveryIndexOnce/device
+80: [       OK ] Spaces/InSpace.ParallelForVisitsEveryIndexOnce/device (1 ms)
+80: [ RUN      ] Spaces/InSpace.PrototypeAForwardDifference/host
+80: [       OK ] Spaces/InSpace.PrototypeAForwardDifference/host (0 ms)
+80: [ RUN      ] Spaces/InSpace.PrototypeAForwardDifference/device
+80: [       OK ] Spaces/InSpace.PrototypeAForwardDifference/device (0 ms)
+80: [ RUN      ] Spaces/InSpace.PrototypeBPeriodicGather/host
+80: [       OK ] Spaces/InSpace.PrototypeBPeriodicGather/host (0 ms)
+80: [ RUN      ] Spaces/InSpace.PrototypeBPeriodicGather/device
+80: [       OK ] Spaces/InSpace.PrototypeBPeriodicGather/device (0 ms)
+80: [ RUN      ] Spaces/InSpace.ParallelReduceSumsExactly/host
+80: [       OK ] Spaces/InSpace.ParallelReduceSumsExactly/host (5 ms)
+80: [ RUN      ] Spaces/InSpace.ParallelReduceSumsExactly/device
+80: [       OK ] Spaces/InSpace.ParallelReduceSumsExactly/device (5 ms)
+80: [ RUN      ] Spaces/InSpace.ViewsFromAnotherSpaceAreRefused/host
+80: [       OK ] Spaces/InSpace.ViewsFromAnotherSpaceAreRefused/host (0 ms)
+80: [ RUN      ] Spaces/InSpace.ViewsFromAnotherSpaceAreRefused/device
+80: [       OK ] Spaces/InSpace.ViewsFromAnotherSpaceAreRefused/device (0 ms)
+80: [ RUN      ] Spaces/InSpace.InvalidLengthsAreRefused/host
+80: [       OK ] Spaces/InSpace.InvalidLengthsAreRefused/host (0 ms)
+80: [ RUN      ] Spaces/InSpace.InvalidLengthsAreRefused/device
+80: [       OK ] Spaces/InSpace.InvalidLengthsAreRefused/device (0 ms)
+80: [ RUN      ] Spaces/InSpace.PartialOverlapOfOutputAndOperandIsRefused/host
+80: [       OK ] Spaces/InSpace.PartialOverlapOfOutputAndOperandIsRefused/host (0 ms)
+80: [ RUN      ] Spaces/InSpace.PartialOverlapOfOutputAndOperandIsRefused/device
+80: [       OK ] Spaces/InSpace.PartialOverlapOfOutputAndOperandIsRefused/device (0 ms)
+80: [----------] 16 tests from Spaces/InSpace (14 ms total)
+80: 
+80: [----------] Global test environment tear-down
+80: [==========] 19 tests from 3 test suites ran. (2375 ms total)
+80: [  PASSED  ] 19 tests.
+ 4/18 Test #80: imce.foundation.runtime.parallel ..............................   Passed    2.41 sec
+test 81
+      Start 81: imce.foundation.runtime.buffer.cuda
+
+81: Test command: <repo>/build/runtime-cuda-debug/foundation/runtime/imce.foundation.runtime.buffer_test
+81: Working Directory: <repo>/build/runtime-cuda-debug/foundation/runtime
+81: Test timeout computed to be: 1500
+81: Running main() from <repo>/build/runtime-cuda-debug/_deps/googletest-src/googletest/src/gtest_main.cc
+81: [==========] Running 15 tests from 4 test suites.
+81: [----------] Global test environment set-up.
+81: [----------] 2 tests from ViewDeathTest
+81: [ RUN      ] ViewDeathTest.HostAccessToDeviceMemoryAborts
+81: [       OK ] ViewDeathTest.HostAccessToDeviceMemoryAborts (0 ms)
+81: [ RUN      ] ViewDeathTest.IndexOutsideTheViewAborts
+81: [       OK ] ViewDeathTest.IndexOutsideTheViewAborts (0 ms)
+81: [----------] 2 tests from ViewDeathTest (1 ms total)
+81: 
+81: [----------] 4 tests from Buffer
+81: [ RUN      ] Buffer.DeviceAvailabilityMatchesTheBuild
+81: [       OK ] Buffer.DeviceAvailabilityMatchesTheBuild (59 ms)
+81: [ RUN      ] Buffer.InvalidSizesAreRefused
+81: [       OK ] Buffer.InvalidSizesAreRefused (0 ms)
+81: [ RUN      ] Buffer.EmptyBuffersAndViews
+81: [       OK ] Buffer.EmptyBuffersAndViews (0 ms)
+81: [ RUN      ] Buffer.MoveLeavesTheSourceEmpty
+81: [       OK ] Buffer.MoveLeavesTheSourceEmpty (0 ms)
+81: [----------] 4 tests from Buffer (59 ms total)
+81: 
+81: [----------] 1 test from View
+81: [ RUN      ] View.SubviewsShareTheElements
+81: [       OK ] View.SubviewsShareTheElements (0 ms)
+81: [----------] 1 test from View (0 ms total)
+81: 
+81: [----------] 8 tests from Spaces/BufferInSpace
+81: [ RUN      ] Spaces/BufferInSpace.CreateGivesZeroedElements/host
+81: [       OK ] Spaces/BufferInSpace.CreateGivesZeroedElements/host (0 ms)
+81: [ RUN      ] Spaces/BufferInSpace.CreateGivesZeroedElements/device
+81: [       OK ] Spaces/BufferInSpace.CreateGivesZeroedElements/device (96 ms)
+81: [ RUN      ] Spaces/BufferInSpace.CopyThereAndBackKeepsTheData/host
+81: [       OK ] Spaces/BufferInSpace.CopyThereAndBackKeepsTheData/host (0 ms)
+81: [ RUN      ] Spaces/BufferInSpace.CopyThereAndBackKeepsTheData/device
+81: [       OK ] Spaces/BufferInSpace.CopyThereAndBackKeepsTheData/device (0 ms)
+81: [ RUN      ] Spaces/BufferInSpace.CopyOfUnequalSizesIsRefused/host
+81: [       OK ] Spaces/BufferInSpace.CopyOfUnequalSizesIsRefused/host (0 ms)
+81: [ RUN      ] Spaces/BufferInSpace.CopyOfUnequalSizesIsRefused/device
+81: [       OK ] Spaces/BufferInSpace.CopyOfUnequalSizesIsRefused/device (0 ms)
+81: [ RUN      ] Spaces/BufferInSpace.HostViewOfDeviceMemoryIsRefused/host
+81: [       OK ] Spaces/BufferInSpace.HostViewOfDeviceMemoryIsRefused/host (0 ms)
+81: [ RUN      ] Spaces/BufferInSpace.HostViewOfDeviceMemoryIsRefused/device
+81: [       OK ] Spaces/BufferInSpace.HostViewOfDeviceMemoryIsRefused/device (0 ms)
+81: [----------] 8 tests from Spaces/BufferInSpace (97 ms total)
+81: 
+81: [----------] Global test environment tear-down
+81: [==========] 15 tests from 4 test suites ran. (158 ms total)
+81: [  PASSED  ] 15 tests.
+ 5/18 Test #81: imce.foundation.runtime.buffer.cuda ...........................   Passed    0.19 sec
+test 82
+      Start 82: imce.foundation.runtime.device.cuda
+
+82: Test command: <repo>/build/runtime-cuda-debug/foundation/runtime/imce.foundation.runtime.device_test
+82: Working Directory: <repo>/build/runtime-cuda-debug/foundation/runtime
+82: Test timeout computed to be: 1500
+82: Running main() from <repo>/build/runtime-cuda-debug/_deps/googletest-src/googletest/src/gtest_main.cc
+82: [==========] Running 1 test from 1 test suite.
+82: [----------] Global test environment set-up.
+82: [----------] 1 test from Device
+82: [ RUN      ] Device.CurrentDeviceIsTheRtx3060OrUnavailable
+82: [       OK ] Device.CurrentDeviceIsTheRtx3060OrUnavailable (58 ms)
+82: [----------] 1 test from Device (58 ms total)
+82: 
+82: [----------] Global test environment tear-down
+82: [==========] 1 test from 1 test suite ran. (58 ms total)
+82: [  PASSED  ] 1 test.
+ 6/18 Test #82: imce.foundation.runtime.device.cuda ...........................   Passed    0.07 sec
+test 83
+      Start 83: imce.foundation.runtime.memory_space.cuda
+
+83: Test command: <repo>/build/runtime-cuda-debug/foundation/runtime/imce.foundation.runtime.memory_space_test
+83: Working Directory: <repo>/build/runtime-cuda-debug/foundation/runtime
+83: Test timeout computed to be: 1500
+83: Running main() from <repo>/build/runtime-cuda-debug/_deps/googletest-src/googletest/src/gtest_main.cc
+83: [==========] Running 1 test from 1 test suite.
+83: [----------] Global test environment set-up.
+83: [----------] 1 test from MemorySpace
+83: [ RUN      ] MemorySpace.NamesAreThoseOfTheInterface
+83: [       OK ] MemorySpace.NamesAreThoseOfTheInterface (0 ms)
+83: [----------] 1 test from MemorySpace (0 ms total)
+83: 
+83: [----------] Global test environment tear-down
+83: [==========] 1 test from 1 test suite ran. (0 ms total)
+83: [  PASSED  ] 1 test.
+ 7/18 Test #83: imce.foundation.runtime.memory_space.cuda .....................   Passed    0.00 sec
+test 84
+      Start 84: imce.foundation.runtime.parallel.cuda
+
+84: Test command: <repo>/build/runtime-cuda-debug/foundation/runtime/imce.foundation.runtime.parallel_test
+84: Working Directory: <repo>/build/runtime-cuda-debug/foundation/runtime
+84: Test timeout computed to be: 1500
+84: Running main() from <repo>/build/runtime-cuda-debug/_deps/googletest-src/googletest/src/gtest_main.cc
+84: [==========] Running 19 tests from 3 test suites.
+84: [----------] Global test environment set-up.
+84: [----------] 1 test from FenceDeathTest
+84: [ RUN      ] FenceDeathTest.AnErrorOfTheWorkIsReportedByFence
+84: [       OK ] FenceDeathTest.AnErrorOfTheWorkIsReportedByFence (1170 ms)
+84: [----------] 1 test from FenceDeathTest (1170 ms total)
+84: 
+84: [----------] 2 tests from Device
+84: [ RUN      ] Device.OnlyFenceWaitsForTheWork
+84: [       OK ] Device.OnlyFenceWaitsForTheWork (1152 ms)
+84: [ RUN      ] Device.AFailedAllocationIsNotReportedAgain
+84: [       OK ] Device.AFailedAllocationIsNotReportedAgain (2 ms)
+84: [----------] 2 tests from Device (1154 ms total)
+84: 
+84: [----------] 16 tests from Spaces/InSpace
+84: [ RUN      ] Spaces/InSpace.DeviceWorkIsRefusedWithoutTheDevice/host
+84: [       OK ] Spaces/InSpace.DeviceWorkIsRefusedWithoutTheDevice/host (0 ms)
+84: [ RUN      ] Spaces/InSpace.DeviceWorkIsRefusedWithoutTheDevice/device
+84: [       OK ] Spaces/InSpace.DeviceWorkIsRefusedWithoutTheDevice/device (0 ms)
+84: [ RUN      ] Spaces/InSpace.ParallelForVisitsEveryIndexOnce/host
+84: [       OK ] Spaces/InSpace.ParallelForVisitsEveryIndexOnce/host (0 ms)
+84: [ RUN      ] Spaces/InSpace.ParallelForVisitsEveryIndexOnce/device
+84: [       OK ] Spaces/InSpace.ParallelForVisitsEveryIndexOnce/device (2 ms)
+84: [ RUN      ] Spaces/InSpace.PrototypeAForwardDifference/host
+84: [       OK ] Spaces/InSpace.PrototypeAForwardDifference/host (0 ms)
+84: [ RUN      ] Spaces/InSpace.PrototypeAForwardDifference/device
+84: [       OK ] Spaces/InSpace.PrototypeAForwardDifference/device (0 ms)
+84: [ RUN      ] Spaces/InSpace.PrototypeBPeriodicGather/host
+84: [       OK ] Spaces/InSpace.PrototypeBPeriodicGather/host (0 ms)
+84: [ RUN      ] Spaces/InSpace.PrototypeBPeriodicGather/device
+84: [       OK ] Spaces/InSpace.PrototypeBPeriodicGather/device (0 ms)
+84: [ RUN      ] Spaces/InSpace.ParallelReduceSumsExactly/host
+84: [       OK ] Spaces/InSpace.ParallelReduceSumsExactly/host (5 ms)
+84: [ RUN      ] Spaces/InSpace.ParallelReduceSumsExactly/device
+84: [       OK ] Spaces/InSpace.ParallelReduceSumsExactly/device (4 ms)
+84: [ RUN      ] Spaces/InSpace.ViewsFromAnotherSpaceAreRefused/host
+84: [       OK ] Spaces/InSpace.ViewsFromAnotherSpaceAreRefused/host (0 ms)
+84: [ RUN      ] Spaces/InSpace.ViewsFromAnotherSpaceAreRefused/device
+84: [       OK ] Spaces/InSpace.ViewsFromAnotherSpaceAreRefused/device (0 ms)
+84: [ RUN      ] Spaces/InSpace.InvalidLengthsAreRefused/host
+84: [       OK ] Spaces/InSpace.InvalidLengthsAreRefused/host (0 ms)
+84: [ RUN      ] Spaces/InSpace.InvalidLengthsAreRefused/device
+84: [       OK ] Spaces/InSpace.InvalidLengthsAreRefused/device (0 ms)
+84: [ RUN      ] Spaces/InSpace.PartialOverlapOfOutputAndOperandIsRefused/host
+84: [       OK ] Spaces/InSpace.PartialOverlapOfOutputAndOperandIsRefused/host (0 ms)
+84: [ RUN      ] Spaces/InSpace.PartialOverlapOfOutputAndOperandIsRefused/device
+84: [       OK ] Spaces/InSpace.PartialOverlapOfOutputAndOperandIsRefused/device (0 ms)
+84: [----------] 16 tests from Spaces/InSpace (14 ms total)
+84: 
+84: [----------] Global test environment tear-down
+84: [==========] 19 tests from 3 test suites ran. (2340 ms total)
+84: [  PASSED  ] 19 tests.
+ 8/18 Test #84: imce.foundation.runtime.parallel.cuda .........................   Passed    2.37 sec
+test 85
+      Start 85: imce.foundation.runtime.consumer.cuda
+
+85: Test command: <repo>/build/runtime-cuda-debug/foundation/runtime/imce_foundation_runtime_cuda_consumer
+85: Working Directory: <repo>/build/runtime-cuda-debug/foundation/runtime
+85: Test timeout computed to be: 1500
+ 9/18 Test #85: imce.foundation.runtime.consumer.cuda .........................   Passed    0.18 sec
+test 86
+      Start 86: imce.foundation.runtime.no_exceptions
+
+86: Test command: /usr/bin/cmake "--build" "<repo>/build/runtime-cuda-debug" "--target" "imce_foundation_runtime_no_exceptions"
+86: Working Directory: <repo>/build/runtime-cuda-debug/foundation/runtime
+86: Test timeout computed to be: 1500
+86: [0/2] Re-checking globbed directories...
+86: [1/3] Building CXX object foundation/runtime/CMakeFiles/imce_foundation_runtime_no_exceptions.dir/tests/no_exceptions.cc.o
+86: [2/3] Linking CXX static library foundation/runtime/libimce_foundation_runtime_no_exceptions.a
+10/18 Test #86: imce.foundation.runtime.no_exceptions .........................   Passed    0.65 sec
+test 87
+      Start 87: imce.foundation.runtime.interface
+
+87: Test command: /usr/bin/cmake "-DJSON=<repo>/research/interfaces/runtime.json" "-DEXECUTION=<repo>/research/interfaces/execution.json" "-DINCLUDES=<repo>/build/runtime-cuda-debug/imce_umbrella/foundation|<repo>/foundation/include|<repo>/foundation/array/include|<repo>/foundation/core/include|<repo>/foundation/linalg/include|<repo>/foundation/runtime/include|/usr/local/cuda-13.3/targets/x86_64-linux/include|/usr/local/cuda-13.3/targets/x86_64-linux/include/cccl" "-DCXX=/usr/bin/g++-15" "-DWORK=<repo>/build/runtime-cuda-debug/foundation/runtime/interface" "-P" "<repo>/foundation/runtime/cmake/check_interface.cmake"
+87: Working Directory: <repo>/build/runtime-cuda-debug/foundation/runtime
+87: Test timeout computed to be: 1500
+87: check_interface: 2 memory spaces (host;device), primitives ParallelFor;ParallelReduce;LinearCombination;Copy;Fence, annotations IMCE_HOST_DEVICE
+11/18 Test #87: imce.foundation.runtime.interface .............................   Passed    0.52 sec
+test 88
+      Start 88: imce.foundation.runtime.interface_mutant_none
+
+88: Test command: /usr/bin/cmake "-DJSON=<repo>/research/interfaces/runtime.json" "-DEXECUTION=<repo>/research/interfaces/execution.json" "-DINCLUDES=<repo>/build/runtime-cuda-debug/imce_umbrella/foundation|<repo>/foundation/include|<repo>/foundation/array/include|<repo>/foundation/core/include|<repo>/foundation/linalg/include|<repo>/foundation/runtime/include|/usr/local/cuda-13.3/targets/x86_64-linux/include|/usr/local/cuda-13.3/targets/x86_64-linux/include/cccl" "-DCXX=/usr/bin/g++-15" "-DWORK=<repo>/build/runtime-cuda-debug/foundation/runtime/interface_none" "-DMUTANT=none" "-DEXPECT=" "-P" "<repo>/foundation/runtime/cmake/check_interface_mutant.cmake"
+88: Working Directory: <repo>/build/runtime-cuda-debug/foundation/runtime
+88: Test timeout computed to be: 1500
+88: check_interface: 2 memory spaces (host;device), primitives ParallelFor;ParallelReduce;LinearCombination;Copy;Fence, annotations IMCE_HOST_DEVICE
+88: 
+12/18 Test #88: imce.foundation.runtime.interface_mutant_none .................   Passed    0.46 sec
+test 89
+      Start 89: imce.foundation.runtime.interface_mutant_extra_space
+
+89: Test command: /usr/bin/cmake "-DJSON=<repo>/research/interfaces/runtime.json" "-DEXECUTION=<repo>/research/interfaces/execution.json" "-DINCLUDES=<repo>/build/runtime-cuda-debug/imce_umbrella/foundation|<repo>/foundation/include|<repo>/foundation/array/include|<repo>/foundation/core/include|<repo>/foundation/linalg/include|<repo>/foundation/runtime/include|/usr/local/cuda-13.3/targets/x86_64-linux/include|/usr/local/cuda-13.3/targets/x86_64-linux/include/cccl" "-DCXX=/usr/bin/g++-15" "-DWORK=<repo>/build/runtime-cuda-debug/foundation/runtime/interface_extra_space" "-DMUTANT=extra_space" "-DEXPECT=headers do not match&number of memory spaces" "-P" "<repo>/foundation/runtime/cmake/check_interface_mutant.cmake"
+89: Working Directory: <repo>/build/runtime-cuda-debug/foundation/runtime
+89: Test timeout computed to be: 1500
+89: CMake Error at <repo>/foundation/runtime/cmake/check_interface.cmake:86 (message):
+89:   check_interface: the headers do not match runtime.json:
+89: 
+89:   
+89:   <repo>/build/runtime-cuda-debug/foundation/runtime/interface_extra_space/check/probe.cc:2:39:
+89:   error: static assertion failed: runtime.json lists a different number of
+89:   memory spaces
+89: 
+89:       2 | static_assert(imce::kMemorySpaceCount == 3,
+89:         |               ~~~~~~~~~~~~~~~~~~~~~~~~^~~~
+89: 
+89:   
+89:   <repo>/build/runtime-cuda-debug/foundation/runtime/interface_extra_space/check/probe.cc:2:39:
+89:   note: the comparison reduces to ‘(2 == 3)’
+89: 
+89:   
+89:   <repo>/build/runtime-cuda-debug/foundation/runtime/interface_extra_space/check/probe.cc:9:24:
+89:   error: ‘kManaged’ is not a member of ‘imce::MemorySpace’
+89: 
+89:       9 |     imce::MemorySpace::kManaged) == "managed");
+89:         |                        ^~~~~~~~
+89: 
+89: 
+89: 
+89: 
+13/18 Test #89: imce.foundation.runtime.interface_mutant_extra_space ..........   Passed    0.49 sec
+test 90
+      Start 90: imce.foundation.runtime.interface_mutant_missing_space
+
+90: Test command: /usr/bin/cmake "-DJSON=<repo>/research/interfaces/runtime.json" "-DEXECUTION=<repo>/research/interfaces/execution.json" "-DINCLUDES=<repo>/build/runtime-cuda-debug/imce_umbrella/foundation|<repo>/foundation/include|<repo>/foundation/array/include|<repo>/foundation/core/include|<repo>/foundation/linalg/include|<repo>/foundation/runtime/include|/usr/local/cuda-13.3/targets/x86_64-linux/include|/usr/local/cuda-13.3/targets/x86_64-linux/include/cccl" "-DCXX=/usr/bin/g++-15" "-DWORK=<repo>/build/runtime-cuda-debug/foundation/runtime/interface_missing_space" "-DMUTANT=missing_space" "-DEXPECT=headers do not match&number of memory spaces" "-P" "<repo>/foundation/runtime/cmake/check_interface_mutant.cmake"
+90: Working Directory: <repo>/build/runtime-cuda-debug/foundation/runtime
+90: Test timeout computed to be: 1500
+90: CMake Error at <repo>/foundation/runtime/cmake/check_interface.cmake:86 (message):
+90:   check_interface: the headers do not match runtime.json:
+90: 
+90:   
+90:   <repo>/build/runtime-cuda-debug/foundation/runtime/interface_missing_space/check/probe.cc:2:39:
+90:   error: static assertion failed: runtime.json lists a different number of
+90:   memory spaces
+90: 
+90:       2 | static_assert(imce::kMemorySpaceCount == 1,
+90:         |               ~~~~~~~~~~~~~~~~~~~~~~~~^~~~
+90: 
+90:   
+90:   <repo>/build/runtime-cuda-debug/foundation/runtime/interface_missing_space/check/probe.cc:2:39:
+90:   note: the comparison reduces to ‘(2 == 1)’
+90: 
+90: 
+90: 
+90: 
+14/18 Test #90: imce.foundation.runtime.interface_mutant_missing_space ........   Passed    0.44 sec
+test 91
+      Start 91: imce.foundation.runtime.interface_mutant_repeated_space
+
+91: Test command: /usr/bin/cmake "-DJSON=<repo>/research/interfaces/runtime.json" "-DEXECUTION=<repo>/research/interfaces/execution.json" "-DINCLUDES=<repo>/build/runtime-cuda-debug/imce_umbrella/foundation|<repo>/foundation/include|<repo>/foundation/array/include|<repo>/foundation/core/include|<repo>/foundation/linalg/include|<repo>/foundation/runtime/include|/usr/local/cuda-13.3/targets/x86_64-linux/include|/usr/local/cuda-13.3/targets/x86_64-linux/include/cccl" "-DCXX=/usr/bin/g++-15" "-DWORK=<repo>/build/runtime-cuda-debug/foundation/runtime/interface_repeated_space" "-DMUTANT=repeated_space" "-DEXPECT=repeats 'host'" "-P" "<repo>/foundation/runtime/cmake/check_interface_mutant.cmake"
+91: Working Directory: <repo>/build/runtime-cuda-debug/foundation/runtime
+91: Test timeout computed to be: 1500
+91: CMake Error at <repo>/foundation/runtime/cmake/check_interface.cmake:41 (message):
+91:   check_interface: memory_spaces repeats 'host'
+91: Call Stack (most recent call first):
+91:   <repo>/foundation/runtime/cmake/check_interface.cmake:49 (imce_read_interface_names)
+91: 
+91: 
+91: 
+15/18 Test #91: imce.foundation.runtime.interface_mutant_repeated_space .......   Passed    0.01 sec
+test 92
+      Start 92: imce.foundation.runtime.interface_mutant_unknown_primitive
+
+92: Test command: /usr/bin/cmake "-DJSON=<repo>/research/interfaces/runtime.json" "-DEXECUTION=<repo>/research/interfaces/execution.json" "-DINCLUDES=<repo>/build/runtime-cuda-debug/imce_umbrella/foundation|<repo>/foundation/include|<repo>/foundation/array/include|<repo>/foundation/core/include|<repo>/foundation/linalg/include|<repo>/foundation/runtime/include|/usr/local/cuda-13.3/targets/x86_64-linux/include|/usr/local/cuda-13.3/targets/x86_64-linux/include/cccl" "-DCXX=/usr/bin/g++-15" "-DWORK=<repo>/build/runtime-cuda-debug/foundation/runtime/interface_unknown_primitive" "-DMUTANT=unknown_primitive" "-DEXPECT=headers do not match&Launch" "-P" "<repo>/foundation/runtime/cmake/check_interface_mutant.cmake"
+92: Working Directory: <repo>/build/runtime-cuda-debug/foundation/runtime
+92: Test timeout computed to be: 1500
+92: CMake Error at <repo>/foundation/runtime/cmake/check_interface.cmake:86 (message):
+92:   check_interface: the headers do not match runtime.json:
+92: 
+92:   
+92:   <repo>/build/runtime-cuda-debug/foundation/runtime/interface_unknown_primitive/check/probe.cc:24:13:
+92:   error: ‘Launch’ has not been declared in ‘imce’
+92: 
+92:      24 | using imce::Launch;
+92:         |             ^~~~~~
+92: 
+92: 
+92: 
+92: 
+16/18 Test #92: imce.foundation.runtime.interface_mutant_unknown_primitive ....   Passed    0.49 sec
+test 93
+      Start 93: imce.foundation.runtime.interface_mutant_missing_annotation
+
+93: Test command: /usr/bin/cmake "-DJSON=<repo>/research/interfaces/runtime.json" "-DEXECUTION=<repo>/research/interfaces/execution.json" "-DINCLUDES=<repo>/build/runtime-cuda-debug/imce_umbrella/foundation|<repo>/foundation/include|<repo>/foundation/array/include|<repo>/foundation/core/include|<repo>/foundation/linalg/include|<repo>/foundation/runtime/include|/usr/local/cuda-13.3/targets/x86_64-linux/include|/usr/local/cuda-13.3/targets/x86_64-linux/include/cccl" "-DCXX=/usr/bin/g++-15" "-DWORK=<repo>/build/runtime-cuda-debug/foundation/runtime/interface_missing_annotation" "-DMUTANT=missing_annotation" "-DEXPECT=annotations of runtime.json () differ from execution.json" "-P" "<repo>/foundation/runtime/cmake/check_interface_mutant.cmake"
+93: Working Directory: <repo>/build/runtime-cuda-debug/foundation/runtime
+93: Test timeout computed to be: 1500
+93: CMake Error at <repo>/foundation/runtime/cmake/check_interface.cmake:102 (message):
+93:   check_interface: annotations of runtime.json () differ from execution.json
+93:   (IMCE_HOST_DEVICE)
+93: 
+93: 
+93: 
+17/18 Test #93: imce.foundation.runtime.interface_mutant_missing_annotation ...   Passed    0.49 sec
+test 94
+      Start 94: imce.foundation.runtime.docs
+
+94: Test command: /usr/bin/cmake "-DDOXYGEN=/usr/bin/doxygen" "-DINPUT=<repo>/foundation/runtime/include" "-DSTRIP=<repo>" "-DBUILD=<repo>/build/runtime-cuda-debug" "-DWORK=<repo>/build/runtime-cuda-debug/foundation/runtime/docs" "-DEXPECT=pass" "-P" "<repo>/foundation/core/cmake/check_docs.cmake"
+94: Working Directory: <repo>/build/runtime-cuda-debug/foundation/runtime
+94: Test timeout computed to be: 1500
+94: doxygen exit: 0
+94: 
+94: check_docs: no warning and no machine path in the XML
+18/18 Test #94: imce.foundation.runtime.docs ..................................   Passed    0.06 sec
+
+The following tests passed:
+	imce.foundation.runtime.buffer
+	imce.foundation.runtime.device
+	imce.foundation.runtime.memory_space
+	imce.foundation.runtime.parallel
+	imce.foundation.runtime.buffer.cuda
+	imce.foundation.runtime.device.cuda
+	imce.foundation.runtime.memory_space.cuda
+	imce.foundation.runtime.parallel.cuda
+	imce.foundation.runtime.consumer.cuda
+	imce.foundation.runtime.no_exceptions
+	imce.foundation.runtime.interface
+	imce.foundation.runtime.interface_mutant_none
+	imce.foundation.runtime.interface_mutant_extra_space
+	imce.foundation.runtime.interface_mutant_missing_space
+	imce.foundation.runtime.interface_mutant_repeated_space
+	imce.foundation.runtime.interface_mutant_unknown_primitive
+	imce.foundation.runtime.interface_mutant_missing_annotation
+	imce.foundation.runtime.docs
+
+100% tests passed out of 18
+
+Label Time Summary:
+docs          =   0.06 sec*proc (1 test)
+foundation    =  10.99 sec*proc (18 tests)
+gpu           =   7.39 sec*proc (9 tests)
+
+Total Test time (real) =  11.01 sec
+-- The CXX compiler identification is GNU 15.2.0
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /usr/bin/g++-15 - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- The CUDA compiler identification is NVIDIA 13.3.73 with host compiler GNU 15.2.0
+-- Detecting CUDA compiler ABI info
+-- Detecting CUDA compiler ABI info - done
+-- Check for working CUDA compiler: /usr/local/cuda-13.3/bin/nvcc - skipped
+-- Detecting CUDA compile features
+-- Detecting CUDA compile features - done
+-- IMCE dependency GoogleTest 1.18.0: cached archive, SHA-256 6e3191c1455468b3fc35a417fb565c1c5071aee1b7e7f85e30cf48a98d37d8b5
+-- The C compiler identification is GNU 15.2.0
+-- Detecting C compiler ABI info
+-- Detecting C compiler ABI info - done
+-- Check for working C compiler: /usr/bin/cc - skipped
+-- Detecting C compile features
+-- Detecting C compile features - done
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD - Success
+-- Found Threads: TRUE
+-- Found CUDAToolkit: /usr/local/cuda-13.3/targets/x86_64-linux/include;/usr/local/cuda-13.3/targets/x86_64-linux/include/cccl (found version "13.3.73")
+-- Found Python3: /usr/bin/python3.14 (found suitable version "3.14.4", minimum required is "3.10") found components: Interpreter
+-- Configuring done (16.2s)
+-- Generating done (0.1s)
+-- Build files have been written to: <repo>/build/runtime-cuda-release
+Change Dir: '<repo>/build/runtime-cuda-release'
+
+Run Build Command(s): /usr/bin/ninja -v
+[0/2] /usr/bin/cmake -P <repo>/build/runtime-cuda-release/CMakeFiles/VerifyGlobs.cmake
+[1/2] /usr/bin/cmake --regenerate-during-build -S<repo> -B<repo>/build/runtime-cuda-release
+-- IMCE dependency GoogleTest 1.18.0: cached archive, SHA-256 6e3191c1455468b3fc35a417fb565c1c5071aee1b7e7f85e30cf48a98d37d8b5
+-- Configuring done (5.6s)
+-- Generating done (0.0s)
+-- Build files have been written to: <repo>/build/runtime-cuda-release
+[0/4] /usr/bin/cmake -P <repo>/build/runtime-cuda-release/CMakeFiles/VerifyGlobs.cmake
+[1/63] /usr/bin/g++-15 -DIMCE_RUNTIME_CUDA=1 -I<repo>/build/runtime-cuda-release/imce_umbrella/foundation -I<repo>/foundation/include -I<repo>/foundation/array/include -I<repo>/foundation/core/include -I<repo>/foundation/linalg/include -I<repo>/foundation/runtime/include -isystem /usr/local/cuda-13.3/targets/x86_64-linux/include -isystem /usr/local/cuda-13.3/targets/x86_64-linux/include/cccl -O3 -DNDEBUG -std=c++20 -Wall -Wextra -Wpedantic -Werror -MD -MT foundation/CMakeFiles/imce_foundation.dir/src/layer.cc.o -MF foundation/CMakeFiles/imce_foundation.dir/src/layer.cc.o.d -o foundation/CMakeFiles/imce_foundation.dir/src/layer.cc.o -c <repo>/foundation/src/layer.cc
+[2/63] /usr/bin/g++-15  -I<repo>/build/runtime-cuda-release/imce_umbrella/engine -I<repo>/engine/include -I<repo>/build/runtime-cuda-release/imce_umbrella/solvers -I<repo>/solvers/include -I<repo>/build/runtime-cuda-release/imce_umbrella/kernels -I<repo>/kernels/include -I<repo>/build/runtime-cuda-release/imce_umbrella/foundation -I<repo>/foundation/include -I<repo>/foundation/array/include -I<repo>/foundation/core/include -I<repo>/foundation/linalg/include -I<repo>/foundation/runtime/include -isystem /usr/local/cuda-13.3/targets/x86_64-linux/include -isystem /usr/local/cuda-13.3/targets/x86_64-linux/include/cccl -O3 -DNDEBUG -std=c++20 -Wall -Wextra -Wpedantic -Werror -MD -MT engine/CMakeFiles/imce_engine.dir/src/layer.cc.o -MF engine/CMakeFiles/imce_engine.dir/src/layer.cc.o.d -o engine/CMakeFiles/imce_engine.dir/src/layer.cc.o -c <repo>/engine/src/layer.cc
+[3/63] /usr/bin/g++-15  -I<repo>/build/runtime-cuda-release/imce_umbrella/solvers -I<repo>/solvers/include -I<repo>/build/runtime-cuda-release/imce_umbrella/kernels -I<repo>/kernels/include -I<repo>/build/runtime-cuda-release/imce_umbrella/foundation -I<repo>/foundation/include -I<repo>/foundation/array/include -I<repo>/foundation/core/include -I<repo>/foundation/linalg/include -I<repo>/foundation/runtime/include -isystem /usr/local/cuda-13.3/targets/x86_64-linux/include -isystem /usr/local/cuda-13.3/targets/x86_64-linux/include/cccl -O3 -DNDEBUG -std=c++20 -Wall -Wextra -Wpedantic -Werror -MD -MT solvers/CMakeFiles/imce_solvers.dir/src/layer.cc.o -MF solvers/CMakeFiles/imce_solvers.dir/src/layer.cc.o.d -o solvers/CMakeFiles/imce_solvers.dir/src/layer.cc.o -c <repo>/solvers/src/layer.cc
+[4/63] /usr/bin/g++-15  -I<repo>/build/runtime-cuda-release/imce_umbrella/kernels -I<repo>/kernels/include -I<repo>/build/runtime-cuda-release/imce_umbrella/foundation -I<repo>/foundation/include -I<repo>/foundation/array/include -I<repo>/foundation/core/include -I<repo>/foundation/linalg/include -I<repo>/foundation/runtime/include -isystem /usr/local/cuda-13.3/targets/x86_64-linux/include -isystem /usr/local/cuda-13.3/targets/x86_64-linux/include/cccl -O3 -DNDEBUG -std=c++20 -Wall -Wextra -Wpedantic -Werror -MD -MT kernels/CMakeFiles/imce_kernels.dir/src/layer.cc.o -MF kernels/CMakeFiles/imce_kernels.dir/src/layer.cc.o.d -o kernels/CMakeFiles/imce_kernels.dir/src/layer.cc.o -c <repo>/kernels/src/layer.cc
+[5/63] /usr/bin/g++-15  -I<repo>/build/runtime-cuda-release/imce_umbrella/engine -I<repo>/engine/include -I<repo>/build/runtime-cuda-release/imce_umbrella/solvers -I<repo>/solvers/include -I<repo>/build/runtime-cuda-release/imce_umbrella/kernels -I<repo>/kernels/include -I<repo>/build/runtime-cuda-release/imce_umbrella/foundation -I<repo>/foundation/include -I<repo>/foundation/array/include -I<repo>/foundation/core/include -I<repo>/foundation/linalg/include -I<repo>/foundation/runtime/include -isystem /usr/local/cuda-13.3/targets/x86_64-linux/include -isystem /usr/local/cuda-13.3/targets/x86_64-linux/include/cccl -O3 -DNDEBUG -std=c++20 -Wall -Wextra -Wpedantic -Werror -MD -MT CMakeFiles/imce_engine_link.dir/imce_umbrella/engine_link.cc.o -MF CMakeFiles/imce_engine_link.dir/imce_umbrella/engine_link.cc.o.d -o CMakeFiles/imce_engine_link.dir/imce_umbrella/engine_link.cc.o -c <repo>/build/runtime-cuda-release/imce_umbrella/engine_link.cc
+[6/63] /usr/bin/g++-15  -I<repo>/build/runtime-cuda-release/imce_umbrella/kernels -I<repo>/kernels/include -I<repo>/build/runtime-cuda-release/imce_umbrella/foundation -I<repo>/foundation/include -I<repo>/foundation/array/include -I<repo>/foundation/core/include -I<repo>/foundation/linalg/include -I<repo>/foundation/runtime/include -isystem /usr/local/cuda-13.3/targets/x86_64-linux/include -isystem /usr/local/cuda-13.3/targets/x86_64-linux/include/cccl -O3 -DNDEBUG -std=c++20 -Wall -Wextra -Wpedantic -Werror -MD -MT CMakeFiles/imce_kernels_link.dir/imce_umbrella/kernels_link.cc.o -MF CMakeFiles/imce_kernels_link.dir/imce_umbrella/kernels_link.cc.o.d -o CMakeFiles/imce_kernels_link.dir/imce_umbrella/kernels_link.cc.o -c <repo>/build/runtime-cuda-release/imce_umbrella/kernels_link.cc
+[7/63] /usr/bin/g++-15  -I<repo>/build/runtime-cuda-release/imce_umbrella/solvers -I<repo>/solvers/include -I<repo>/build/runtime-cuda-release/imce_umbrella/kernels -I<repo>/kernels/include -I<repo>/build/runtime-cuda-release/imce_umbrella/foundation -I<repo>/foundation/include -I<repo>/foundation/array/include -I<repo>/foundation/core/include -I<repo>/foundation/linalg/include -I<repo>/foundation/runtime/include -isystem /usr/local/cuda-13.3/targets/x86_64-linux/include -isystem /usr/local/cuda-13.3/targets/x86_64-linux/include/cccl -O3 -DNDEBUG -std=c++20 -Wall -Wextra -Wpedantic -Werror -MD -MT CMakeFiles/imce_solvers_link.dir/imce_umbrella/solvers_link.cc.o -MF CMakeFiles/imce_solvers_link.dir/imce_umbrella/solvers_link.cc.o.d -o CMakeFiles/imce_solvers_link.dir/imce_umbrella/solvers_link.cc.o -c <repo>/build/runtime-cuda-release/imce_umbrella/solvers_link.cc
+[8/63] /usr/bin/g++-15 -DIMCE_RUNTIME_CUDA=1 -I<repo>/build/runtime-cuda-release/imce_umbrella/foundation -I<repo>/foundation/include -I<repo>/foundation/array/include -I<repo>/foundation/core/include -I<repo>/foundation/linalg/include -I<repo>/foundation/runtime/include -isystem /usr/local/cuda-13.3/targets/x86_64-linux/include -isystem /usr/local/cuda-13.3/targets/x86_64-linux/include/cccl -O3 -DNDEBUG -std=c++20 -Wall -Wextra -Wpedantic -Werror -MD -MT foundation/CMakeFiles/imce_foundation.dir/core/src/assert.cc.o -MF foundation/CMakeFiles/imce_foundation.dir/core/src/assert.cc.o.d -o foundation/CMakeFiles/imce_foundation.dir/core/src/assert.cc.o -c <repo>/foundation/core/src/assert.cc
+[9/63] /usr/bin/g++-15  -I<repo>/foundation/prototypes/adr0012/include -I<repo>/foundation/prototypes/adr0012/upper -O3 -DNDEBUG -std=c++20 -Wall -Wextra -Wpedantic -Werror -MD -MT foundation/prototypes/adr0012/CMakeFiles/imce_adr0012_prototypes.dir/upper/forward_difference.cc.o -MF foundation/prototypes/adr0012/CMakeFiles/imce_adr0012_prototypes.dir/upper/forward_difference.cc.o.d -o foundation/prototypes/adr0012/CMakeFiles/imce_adr0012_prototypes.dir/upper/forward_difference.cc.o -c <repo>/foundation/prototypes/adr0012/upper/forward_difference.cc
+[10/63] /usr/bin/g++-15  -I<repo>/foundation/prototypes/adr0012/include -I<repo>/foundation/prototypes/adr0012/upper -O3 -DNDEBUG -std=c++20 -Wall -Wextra -Wpedantic -Werror -MD -MT foundation/prototypes/adr0012/CMakeFiles/imce_adr0012_prototypes.dir/src/exec.cc.o -MF foundation/prototypes/adr0012/CMakeFiles/imce_adr0012_prototypes.dir/src/exec.cc.o.d -o foundation/prototypes/adr0012/CMakeFiles/imce_adr0012_prototypes.dir/src/exec.cc.o -c <repo>/foundation/prototypes/adr0012/src/exec.cc
+[11/63] /usr/bin/g++-15  -I<repo>/foundation/prototypes/adr0012/include -I<repo>/foundation/prototypes/adr0012/upper -O3 -DNDEBUG -std=c++20 -Wall -Wextra -Wpedantic -Werror -MD -MT foundation/prototypes/adr0012/CMakeFiles/imce_adr0012_prototypes.dir/upper/gather.cc.o -MF foundation/prototypes/adr0012/CMakeFiles/imce_adr0012_prototypes.dir/upper/gather.cc.o.d -o foundation/prototypes/adr0012/CMakeFiles/imce_adr0012_prototypes.dir/upper/gather.cc.o -c <repo>/foundation/prototypes/adr0012/upper/gather.cc
+[12/63] /usr/bin/g++-15  -I<repo>/build/runtime-cuda-release/imce_umbrella/foundation -I<repo>/foundation/include -I<repo>/foundation/array/include -I<repo>/foundation/core/include -I<repo>/foundation/linalg/include -I<repo>/foundation/runtime/include -isystem /usr/local/cuda-13.3/targets/x86_64-linux/include -isystem /usr/local/cuda-13.3/targets/x86_64-linux/include/cccl -O3 -DNDEBUG -std=c++20 -Wall -Wextra -Wpedantic -Werror -MD -MT CMakeFiles/imce_foundation_link.dir/imce_umbrella/foundation_link.cc.o -MF CMakeFiles/imce_foundation_link.dir/imce_umbrella/foundation_link.cc.o.d -o CMakeFiles/imce_foundation_link.dir/imce_umbrella/foundation_link.cc.o -c <repo>/build/runtime-cuda-release/imce_umbrella/foundation_link.cc
+[13/63] /usr/bin/g++-15  -I<repo>/build/runtime-cuda-release/imce_umbrella/foundation -I<repo>/foundation/include -I<repo>/foundation/array/include -I<repo>/foundation/core/include -I<repo>/foundation/linalg/include -I<repo>/foundation/runtime/include -isystem /usr/local/cuda-13.3/targets/x86_64-linux/include -isystem /usr/local/cuda-13.3/targets/x86_64-linux/include/cccl -O3 -DNDEBUG -std=c++20 -Wall -Wextra -Wpedantic -Werror -fno-exceptions -MD -MT foundation/core/CMakeFiles/imce_foundation_core_no_exceptions.dir/tests/no_exceptions.cc.o -MF foundation/core/CMakeFiles/imce_foundation_core_no_exceptions.dir/tests/no_exceptions.cc.o.d -o foundation/core/CMakeFiles/imce_foundation_core_no_exceptions.dir/tests/no_exceptions.cc.o -c <repo>/foundation/core/tests/no_exceptions.cc
+[14/63] /usr/bin/g++-15  -isystem <repo>/build/runtime-cuda-release/_deps/googletest-src/googletest/include -isystem <repo>/build/runtime-cuda-release/_deps/googletest-src/googletest -O3 -DNDEBUG -Wall -Wshadow -Wundef -Wno-error=dangling-else -DGTEST_HAS_PTHREAD=1 -fexceptions -Wextra -Wno-unused-parameter -Wno-missing-field-initializers -MD -MT _deps/googletest-build/googletest/CMakeFiles/gtest_main.dir/src/gtest_main.cc.o -MF _deps/googletest-build/googletest/CMakeFiles/gtest_main.dir/src/gtest_main.cc.o.d -o _deps/googletest-build/googletest/CMakeFiles/gtest_main.dir/src/gtest_main.cc.o -c <repo>/build/runtime-cuda-release/_deps/googletest-src/googletest/src/gtest_main.cc
+[15/63] /usr/bin/g++-15 -DIMCE_RUNTIME_CUDA=1 -I<repo>/build/runtime-cuda-release/imce_umbrella/foundation -I<repo>/foundation/include -I<repo>/foundation/array/include -I<repo>/foundation/core/include -I<repo>/foundation/linalg/include -I<repo>/foundation/runtime/include -isystem /usr/local/cuda-13.3/targets/x86_64-linux/include -isystem /usr/local/cuda-13.3/targets/x86_64-linux/include/cccl -O3 -DNDEBUG -std=c++20 -Wall -Wextra -Wpedantic -Werror -MD -MT foundation/CMakeFiles/imce_foundation.dir/core/src/status.cc.o -MF foundation/CMakeFiles/imce_foundation.dir/core/src/status.cc.o.d -o foundation/CMakeFiles/imce_foundation.dir/core/src/status.cc.o -c <repo>/foundation/core/src/status.cc
+[16/63] /usr/bin/g++-15 -DIMCE_RUNTIME_CUDA=1 -I<repo>/build/runtime-cuda-release/imce_umbrella/foundation -I<repo>/foundation/include -I<repo>/foundation/array/include -I<repo>/foundation/core/include -I<repo>/foundation/linalg/include -I<repo>/foundation/runtime/include -isystem /usr/local/cuda-13.3/targets/x86_64-linux/include -isystem /usr/local/cuda-13.3/targets/x86_64-linux/include/cccl -O3 -DNDEBUG -std=c++20 -Wall -Wextra -Wpedantic -Werror -MD -MT foundation/CMakeFiles/imce_foundation.dir/runtime/src/runtime.cc.o -MF foundation/CMakeFiles/imce_foundation.dir/runtime/src/runtime.cc.o.d -o foundation/CMakeFiles/imce_foundation.dir/runtime/src/runtime.cc.o -c <repo>/foundation/runtime/src/runtime.cc
+[17/63] : && /usr/bin/cmake -E rm -f foundation/libimce_foundation.a && /usr/bin/ar qc foundation/libimce_foundation.a  foundation/CMakeFiles/imce_foundation.dir/src/layer.cc.o foundation/CMakeFiles/imce_foundation.dir/core/src/assert.cc.o foundation/CMakeFiles/imce_foundation.dir/core/src/status.cc.o foundation/CMakeFiles/imce_foundation.dir/runtime/src/runtime.cc.o && /usr/bin/ranlib foundation/libimce_foundation.a && :
+[18/63] : && /usr/bin/cmake -E rm -f kernels/libimce_kernels.a && /usr/bin/ar qc kernels/libimce_kernels.a  kernels/CMakeFiles/imce_kernels.dir/src/layer.cc.o && /usr/bin/ranlib kernels/libimce_kernels.a && :
+[19/63] : && /usr/bin/cmake -E rm -f solvers/libimce_solvers.a && /usr/bin/ar qc solvers/libimce_solvers.a  solvers/CMakeFiles/imce_solvers.dir/src/layer.cc.o && /usr/bin/ranlib solvers/libimce_solvers.a && :
+[20/63] : && /usr/bin/cmake -E rm -f engine/libimce_engine.a && /usr/bin/ar qc engine/libimce_engine.a  engine/CMakeFiles/imce_engine.dir/src/layer.cc.o && /usr/bin/ranlib engine/libimce_engine.a && :
+[21/63] /usr/bin/g++-15  -I<repo>/foundation/prototypes/adr0012/include -I<repo>/foundation/prototypes/adr0012/upper -O3 -DNDEBUG -std=c++20 -Wall -Wextra -Wpedantic -Werror -MD -MT foundation/prototypes/adr0012/CMakeFiles/imce_adr0012_prototypes.dir/tests/prototypes_test.cc.o -MF foundation/prototypes/adr0012/CMakeFiles/imce_adr0012_prototypes.dir/tests/prototypes_test.cc.o.d -o foundation/prototypes/adr0012/CMakeFiles/imce_adr0012_prototypes.dir/tests/prototypes_test.cc.o -c <repo>/foundation/prototypes/adr0012/tests/prototypes_test.cc
+[22/63] : && /usr/bin/g++-15 -O3 -DNDEBUG -Wl,--dependency-file=CMakeFiles/imce_foundation_link.dir/link.d CMakeFiles/imce_foundation_link.dir/imce_umbrella/foundation_link.cc.o -o imce_foundation_link  -Wl,-rpath,/usr/local/cuda-13.3/targets/x86_64-linux/lib  foundation/libimce_foundation.a  /usr/local/cuda-13.3/targets/x86_64-linux/lib/libcudart.so  -ldl  /usr/lib/x86_64-linux-gnu/librt.a && :
+[23/63] : && /usr/bin/g++-15 -O3 -DNDEBUG -Wl,--dependency-file=CMakeFiles/imce_kernels_link.dir/link.d CMakeFiles/imce_kernels_link.dir/imce_umbrella/kernels_link.cc.o -o imce_kernels_link  -Wl,-rpath,/usr/local/cuda-13.3/targets/x86_64-linux/lib  kernels/libimce_kernels.a  foundation/libimce_foundation.a  /usr/local/cuda-13.3/targets/x86_64-linux/lib/libcudart.so  -ldl  /usr/lib/x86_64-linux-gnu/librt.a && :
+[24/63] : && /usr/bin/g++-15 -O3 -DNDEBUG -Wl,--dependency-file=CMakeFiles/imce_solvers_link.dir/link.d CMakeFiles/imce_solvers_link.dir/imce_umbrella/solvers_link.cc.o -o imce_solvers_link  -Wl,-rpath,/usr/local/cuda-13.3/targets/x86_64-linux/lib  solvers/libimce_solvers.a  kernels/libimce_kernels.a  foundation/libimce_foundation.a  /usr/local/cuda-13.3/targets/x86_64-linux/lib/libcudart.so  -ldl  /usr/lib/x86_64-linux-gnu/librt.a && :
+[25/63] : && /usr/bin/cmake -E rm -f foundation/core/libimce_foundation_core_no_exceptions.a && /usr/bin/ar qc foundation/core/libimce_foundation_core_no_exceptions.a  foundation/core/CMakeFiles/imce_foundation_core_no_exceptions.dir/tests/no_exceptions.cc.o && /usr/bin/ranlib foundation/core/libimce_foundation_core_no_exceptions.a && :
+[26/63] : && /usr/bin/g++-15 -O3 -DNDEBUG -Wl,--dependency-file=CMakeFiles/imce_engine_link.dir/link.d CMakeFiles/imce_engine_link.dir/imce_umbrella/engine_link.cc.o -o imce_engine_link  -Wl,-rpath,/usr/local/cuda-13.3/targets/x86_64-linux/lib  engine/libimce_engine.a  solvers/libimce_solvers.a  kernels/libimce_kernels.a  foundation/libimce_foundation.a  /usr/local/cuda-13.3/targets/x86_64-linux/lib/libcudart.so  -ldl  /usr/lib/x86_64-linux-gnu/librt.a && :
+[27/63] /usr/bin/g++-15  -I<repo>/build/runtime-cuda-release/imce_umbrella/foundation -I<repo>/foundation/include -I<repo>/foundation/array/include -I<repo>/foundation/core/include -I<repo>/foundation/linalg/include -I<repo>/foundation/runtime/include -isystem /usr/local/cuda-13.3/targets/x86_64-linux/include -isystem /usr/local/cuda-13.3/targets/x86_64-linux/include/cccl -isystem <repo>/build/runtime-cuda-release/_deps/googletest-src/googletest/include -isystem <repo>/build/runtime-cuda-release/_deps/googletest-src/googletest -O3 -DNDEBUG -std=c++20 -Wall -Wextra -Wpedantic -Werror -MD -MT foundation/core/CMakeFiles/imce.foundation.core.assert_test.dir/tests/assert_test.cc.o -MF foundation/core/CMakeFiles/imce.foundation.core.assert_test.dir/tests/assert_test.cc.o.d -o foundation/core/CMakeFiles/imce.foundation.core.assert_test.dir/tests/assert_test.cc.o -c <repo>/foundation/core/tests/assert_test.cc
+[28/63] : && /usr/bin/g++-15 -O3 -DNDEBUG -Wl,--dependency-file=foundation/prototypes/adr0012/CMakeFiles/imce_adr0012_prototypes.dir/link.d foundation/prototypes/adr0012/CMakeFiles/imce_adr0012_prototypes.dir/src/exec.cc.o foundation/prototypes/adr0012/CMakeFiles/imce_adr0012_prototypes.dir/upper/forward_difference.cc.o foundation/prototypes/adr0012/CMakeFiles/imce_adr0012_prototypes.dir/upper/gather.cc.o foundation/prototypes/adr0012/CMakeFiles/imce_adr0012_prototypes.dir/tests/prototypes_test.cc.o -o foundation/prototypes/adr0012/imce_adr0012_prototypes   && :
+[29/63] /usr/bin/g++-15  -I<repo>/build/runtime-cuda-release/imce_umbrella/foundation -I<repo>/foundation/include -I<repo>/foundation/array/include -I<repo>/foundation/core/include -I<repo>/foundation/linalg/include -I<repo>/foundation/runtime/include -isystem /usr/local/cuda-13.3/targets/x86_64-linux/include -isystem /usr/local/cuda-13.3/targets/x86_64-linux/include/cccl -isystem <repo>/build/runtime-cuda-release/_deps/googletest-src/googletest/include -isystem <repo>/build/runtime-cuda-release/_deps/googletest-src/googletest -O3 -DNDEBUG -std=c++20 -Wall -Wextra -Wpedantic -Werror -MD -MT foundation/core/CMakeFiles/imce.foundation.core.types_test.dir/tests/types_test.cc.o -MF foundation/core/CMakeFiles/imce.foundation.core.types_test.dir/tests/types_test.cc.o.d -o foundation/core/CMakeFiles/imce.foundation.core.types_test.dir/tests/types_test.cc.o -c <repo>/foundation/core/tests/types_test.cc
+[30/63] /usr/bin/g++-15  -I<repo>/build/runtime-cuda-release/imce_umbrella/foundation -I<repo>/foundation/include -I<repo>/foundation/array/include -I<repo>/foundation/core/include -I<repo>/foundation/linalg/include -I<repo>/foundation/runtime/include -isystem /usr/local/cuda-13.3/targets/x86_64-linux/include -isystem /usr/local/cuda-13.3/targets/x86_64-linux/include/cccl -isystem <repo>/build/runtime-cuda-release/_deps/googletest-src/googletest/include -isystem <repo>/build/runtime-cuda-release/_deps/googletest-src/googletest -O3 -DNDEBUG -std=c++20 -Wall -Wextra -Wpedantic -Werror -MD -MT foundation/core/CMakeFiles/imce.foundation.core.allocation_test.dir/tests/allocation_test.cc.o -MF foundation/core/CMakeFiles/imce.foundation.core.allocation_test.dir/tests/allocation_test.cc.o.d -o foundation/core/CMakeFiles/imce.foundation.core.allocation_test.dir/tests/allocation_test.cc.o -c <repo>/foundation/core/tests/allocation_test.cc
+[31/63] /usr/bin/g++-15  -I<repo>/build/runtime-cuda-release/imce_umbrella/foundation -I<repo>/foundation/include -I<repo>/foundation/array/include -I<repo>/foundation/core/include -I<repo>/foundation/linalg/include -I<repo>/foundation/runtime/include -isystem /usr/local/cuda-13.3/targets/x86_64-linux/include -isystem /usr/local/cuda-13.3/targets/x86_64-linux/include/cccl -isystem <repo>/build/runtime-cuda-release/_deps/googletest-src/googletest/include -isystem <repo>/build/runtime-cuda-release/_deps/googletest-src/googletest -O3 -DNDEBUG -std=c++20 -Wall -Wextra -Wpedantic -Werror -MD -MT foundation/core/CMakeFiles/imce.foundation.core.status_test.dir/tests/status_test.cc.o -MF foundation/core/CMakeFiles/imce.foundation.core.status_test.dir/tests/status_test.cc.o.d -o foundation/core/CMakeFiles/imce.foundation.core.status_test.dir/tests/status_test.cc.o -c <repo>/foundation/core/tests/status_test.cc
+[32/63] /usr/bin/g++-15  -I<repo>/build/runtime-cuda-release/imce_umbrella/foundation -I<repo>/foundation/include -I<repo>/foundation/array/include -I<repo>/foundation/core/include -I<repo>/foundation/linalg/include -I<repo>/foundation/runtime/include -isystem /usr/local/cuda-13.3/targets/x86_64-linux/include -isystem /usr/local/cuda-13.3/targets/x86_64-linux/include/cccl -isystem <repo>/build/runtime-cuda-release/_deps/googletest-src/googletest/include -isystem <repo>/build/runtime-cuda-release/_deps/googletest-src/googletest -O3 -DNDEBUG -std=c++20 -Wall -Wextra -Wpedantic -Werror -MD -MT foundation/core/CMakeFiles/imce.foundation.core.result_test.dir/tests/result_test.cc.o -MF foundation/core/CMakeFiles/imce.foundation.core.result_test.dir/tests/result_test.cc.o.d -o foundation/core/CMakeFiles/imce.foundation.core.result_test.dir/tests/result_test.cc.o -c <repo>/foundation/core/tests/result_test.cc
+[33/63] /usr/local/cuda-13.3/bin/nvcc -forward-unknown-to-host-compiler -ccbin=/usr/bin/g++-15  -I<repo>/build/runtime-cuda-release/imce_umbrella/foundation -I<repo>/foundation/include -I<repo>/foundation/array/include -I<repo>/foundation/core/include -I<repo>/foundation/linalg/include -I<repo>/foundation/runtime/include -isystem /usr/local/cuda-13.3/targets/x86_64-linux/include -isystem /usr/local/cuda-13.3/targets/x86_64-linux/include/cccl -O3 -DNDEBUG -std=c++20 "--generate-code=arch=compute_86,code=[compute_86,sm_86]" --extended-lambda -MD -MT foundation/runtime/CMakeFiles/imce_foundation_runtime_cuda_consumer.dir/tests/cuda/consumer.cu.o -MF foundation/runtime/CMakeFiles/imce_foundation_runtime_cuda_consumer.dir/tests/cuda/consumer.cu.o.d -x cu -c <repo>/foundation/runtime/tests/cuda/consumer.cu -o foundation/runtime/CMakeFiles/imce_foundation_runtime_cuda_consumer.dir/tests/cuda/consumer.cu.o
+[34/63] : && /usr/bin/g++-15 -O3 -DNDEBUG -Wl,--dependency-file=foundation/runtime/CMakeFiles/imce_foundation_runtime_cuda_consumer.dir/link.d foundation/runtime/CMakeFiles/imce_foundation_runtime_cuda_consumer.dir/tests/cuda/consumer.cu.o -o foundation/runtime/imce_foundation_runtime_cuda_consumer -L/usr/local/cuda-13.3/targets/x86_64-linux/lib/stubs   -L/usr/local/cuda-13.3/targets/x86_64-linux/lib -Wl,-rpath,/usr/local/cuda-13.3/targets/x86_64-linux/lib  foundation/libimce_foundation.a  /usr/local/cuda-13.3/targets/x86_64-linux/lib/libcudart.so  -ldl  /usr/lib/x86_64-linux-gnu/librt.a  -lcudadevrt  -lcudart_static  -lrt  -lpthread  -ldl && :
+[35/63] /usr/local/cuda-13.3/bin/nvcc -forward-unknown-to-host-compiler -ccbin=/usr/bin/g++-15 -DIMCE_RUNTIME_REQUIRE_DEVICE=1 -I<repo>/foundation/runtime/tests -I<repo>/build/runtime-cuda-release/imce_umbrella/foundation -I<repo>/foundation/include -I<repo>/foundation/array/include -I<repo>/foundation/core/include -I<repo>/foundation/linalg/include -I<repo>/foundation/runtime/include -isystem /usr/local/cuda-13.3/targets/x86_64-linux/include -isystem /usr/local/cuda-13.3/targets/x86_64-linux/include/cccl -isystem <repo>/build/runtime-cuda-release/_deps/googletest-src/googletest/include -isystem <repo>/build/runtime-cuda-release/_deps/googletest-src/googletest -O3 -DNDEBUG -std=c++20 "--generate-code=arch=compute_86,code=[compute_86,sm_86]" -Xcompiler=-Wall,-Wextra -Werror=all-warnings -Xcompiler=-Werror --extended-lambda -MD -MT foundation/runtime/CMakeFiles/imce.foundation.runtime.memory_space_test.dir/tests/cuda/memory_space_test.cu.o -MF foundation/runtime/CMakeFiles/imce.foundation.runtime.memory_space_test.dir/tests/cuda/memory_space_test.cu.o.d -x cu -c <repo>/foundation/runtime/tests/cuda/memory_space_test.cu -o foundation/runtime/CMakeFiles/imce.foundation.runtime.memory_space_test.dir/tests/cuda/memory_space_test.cu.o
+[36/63] /usr/local/cuda-13.3/bin/nvcc -forward-unknown-to-host-compiler -ccbin=/usr/bin/g++-15 -DIMCE_RUNTIME_REQUIRE_DEVICE=1 -I<repo>/foundation/runtime/tests -I<repo>/build/runtime-cuda-release/imce_umbrella/foundation -I<repo>/foundation/include -I<repo>/foundation/array/include -I<repo>/foundation/core/include -I<repo>/foundation/linalg/include -I<repo>/foundation/runtime/include -isystem /usr/local/cuda-13.3/targets/x86_64-linux/include -isystem /usr/local/cuda-13.3/targets/x86_64-linux/include/cccl -isystem <repo>/build/runtime-cuda-release/_deps/googletest-src/googletest/include -isystem <repo>/build/runtime-cuda-release/_deps/googletest-src/googletest -O3 -DNDEBUG -std=c++20 "--generate-code=arch=compute_86,code=[compute_86,sm_86]" -Xcompiler=-Wall,-Wextra -Werror=all-warnings -Xcompiler=-Werror --extended-lambda -MD -MT foundation/runtime/CMakeFiles/imce.foundation.runtime.device_test.dir/tests/cuda/device_test.cu.o -MF foundation/runtime/CMakeFiles/imce.foundation.runtime.device_test.dir/tests/cuda/device_test.cu.o.d -x cu -c <repo>/foundation/runtime/tests/cuda/device_test.cu -o foundation/runtime/CMakeFiles/imce.foundation.runtime.device_test.dir/tests/cuda/device_test.cu.o
+[37/63] /usr/local/cuda-13.3/bin/nvcc -forward-unknown-to-host-compiler -ccbin=/usr/bin/g++-15 -DIMCE_ARRAY_REQUIRE_DEVICE=1 -I<repo>/foundation/array/tests -I<repo>/build/runtime-cuda-release/imce_umbrella/foundation -I<repo>/foundation/include -I<repo>/foundation/array/include -I<repo>/foundation/core/include -I<repo>/foundation/linalg/include -I<repo>/foundation/runtime/include -isystem /usr/local/cuda-13.3/targets/x86_64-linux/include -isystem /usr/local/cuda-13.3/targets/x86_64-linux/include/cccl -isystem <repo>/build/runtime-cuda-release/_deps/googletest-src/googletest/include -isystem <repo>/build/runtime-cuda-release/_deps/googletest-src/googletest -O3 -DNDEBUG -std=c++20 "--generate-code=arch=compute_86,code=[compute_86,sm_86]" -Xcompiler=-Wall,-Wextra -Werror=all-warnings -Xcompiler=-Werror --extended-lambda -MD -MT foundation/array/CMakeFiles/imce.foundation.array.layout_test.dir/tests/cuda/layout_test.cu.o -MF foundation/array/CMakeFiles/imce.foundation.array.layout_test.dir/tests/cuda/layout_test.cu.o.d -x cu -c <repo>/foundation/array/tests/cuda/layout_test.cu -o foundation/array/CMakeFiles/imce.foundation.array.layout_test.dir/tests/cuda/layout_test.cu.o
+[38/63] /usr/local/cuda-13.3/bin/nvcc -forward-unknown-to-host-compiler -ccbin=/usr/bin/g++-15 -DIMCE_RUNTIME_REQUIRE_DEVICE=1 -I<repo>/foundation/runtime/tests -I<repo>/build/runtime-cuda-release/imce_umbrella/foundation -I<repo>/foundation/include -I<repo>/foundation/array/include -I<repo>/foundation/core/include -I<repo>/foundation/linalg/include -I<repo>/foundation/runtime/include -isystem /usr/local/cuda-13.3/targets/x86_64-linux/include -isystem /usr/local/cuda-13.3/targets/x86_64-linux/include/cccl -isystem <repo>/build/runtime-cuda-release/_deps/googletest-src/googletest/include -isystem <repo>/build/runtime-cuda-release/_deps/googletest-src/googletest -O3 -DNDEBUG -std=c++20 "--generate-code=arch=compute_86,code=[compute_86,sm_86]" -Xcompiler=-Wall,-Wextra -Werror=all-warnings -Xcompiler=-Werror --extended-lambda -MD -MT foundation/runtime/CMakeFiles/imce.foundation.runtime.buffer_test.dir/tests/cuda/buffer_test.cu.o -MF foundation/runtime/CMakeFiles/imce.foundation.runtime.buffer_test.dir/tests/cuda/buffer_test.cu.o.d -x cu -c <repo>/foundation/runtime/tests/cuda/buffer_test.cu -o foundation/runtime/CMakeFiles/imce.foundation.runtime.buffer_test.dir/tests/cuda/buffer_test.cu.o
+[39/63] /usr/local/cuda-13.3/bin/nvcc -forward-unknown-to-host-compiler -ccbin=/usr/bin/g++-15 -DIMCE_ARRAY_REQUIRE_DEVICE=1 -I<repo>/foundation/array/tests -I<repo>/build/runtime-cuda-release/imce_umbrella/foundation -I<repo>/foundation/include -I<repo>/foundation/array/include -I<repo>/foundation/core/include -I<repo>/foundation/linalg/include -I<repo>/foundation/runtime/include -isystem /usr/local/cuda-13.3/targets/x86_64-linux/include -isystem /usr/local/cuda-13.3/targets/x86_64-linux/include/cccl -isystem <repo>/build/runtime-cuda-release/_deps/googletest-src/googletest/include -isystem <repo>/build/runtime-cuda-release/_deps/googletest-src/googletest -O3 -DNDEBUG -std=c++20 "--generate-code=arch=compute_86,code=[compute_86,sm_86]" -Xcompiler=-Wall,-Wextra -Werror=all-warnings -Xcompiler=-Werror --extended-lambda -MD -MT foundation/array/CMakeFiles/imce.foundation.array.array_test.dir/tests/cuda/array_test.cu.o -MF foundation/array/CMakeFiles/imce.foundation.array.array_test.dir/tests/cuda/array_test.cu.o.d -x cu -c <repo>/foundation/array/tests/cuda/array_test.cu -o foundation/array/CMakeFiles/imce.foundation.array.array_test.dir/tests/cuda/array_test.cu.o
+[40/63] /usr/local/cuda-13.3/bin/nvcc -forward-unknown-to-host-compiler -ccbin=/usr/bin/g++-15 -DIMCE_LINALG_REQUIRE_DEVICE=1 -I<repo>/foundation/linalg/tests -I<repo>/build/runtime-cuda-release/imce_umbrella/foundation -I<repo>/foundation/include -I<repo>/foundation/array/include -I<repo>/foundation/core/include -I<repo>/foundation/linalg/include -I<repo>/foundation/runtime/include -isystem /usr/local/cuda-13.3/targets/x86_64-linux/include -isystem /usr/local/cuda-13.3/targets/x86_64-linux/include/cccl -isystem <repo>/build/runtime-cuda-release/_deps/googletest-src/googletest/include -isystem <repo>/build/runtime-cuda-release/_deps/googletest-src/googletest -O3 -DNDEBUG -std=c++20 "--generate-code=arch=compute_86,code=[compute_86,sm_86]" -Xcompiler=-Wall,-Wextra -Werror=all-warnings -Xcompiler=-Werror --extended-lambda -MD -MT foundation/linalg/CMakeFiles/imce.foundation.linalg.tridiagonal_test.dir/tests/cuda/tridiagonal_test.cu.o -MF foundation/linalg/CMakeFiles/imce.foundation.linalg.tridiagonal_test.dir/tests/cuda/tridiagonal_test.cu.o.d -x cu -c <repo>/foundation/linalg/tests/cuda/tridiagonal_test.cu -o foundation/linalg/CMakeFiles/imce.foundation.linalg.tridiagonal_test.dir/tests/cuda/tridiagonal_test.cu.o
+[41/63] /usr/local/cuda-13.3/bin/nvcc -forward-unknown-to-host-compiler -ccbin=/usr/bin/g++-15 -DIMCE_LINALG_REQUIRE_DEVICE=1 -I<repo>/foundation/linalg/tests -I<repo>/build/runtime-cuda-release/imce_umbrella/foundation -I<repo>/foundation/include -I<repo>/foundation/array/include -I<repo>/foundation/core/include -I<repo>/foundation/linalg/include -I<repo>/foundation/runtime/include -isystem /usr/local/cuda-13.3/targets/x86_64-linux/include -isystem /usr/local/cuda-13.3/targets/x86_64-linux/include/cccl -isystem <repo>/build/runtime-cuda-release/_deps/googletest-src/googletest/include -isystem <repo>/build/runtime-cuda-release/_deps/googletest-src/googletest -O3 -DNDEBUG -std=c++20 "--generate-code=arch=compute_86,code=[compute_86,sm_86]" -Xcompiler=-Wall,-Wextra -Werror=all-warnings -Xcompiler=-Werror --extended-lambda -MD -MT foundation/linalg/CMakeFiles/imce.foundation.linalg.blas1_test.dir/tests/cuda/blas1_test.cu.o -MF foundation/linalg/CMakeFiles/imce.foundation.linalg.blas1_test.dir/tests/cuda/blas1_test.cu.o.d -x cu -c <repo>/foundation/linalg/tests/cuda/blas1_test.cu -o foundation/linalg/CMakeFiles/imce.foundation.linalg.blas1_test.dir/tests/cuda/blas1_test.cu.o
+[42/63] /usr/bin/g++-15  -I<repo>/build/runtime-cuda-release/_deps/googletest-src/googletest/include -I<repo>/build/runtime-cuda-release/_deps/googletest-src/googletest -O3 -DNDEBUG -Wall -Wshadow -Wundef -Wno-error=dangling-else -DGTEST_HAS_PTHREAD=1 -fexceptions -Wextra -Wno-unused-parameter -Wno-missing-field-initializers -MD -MT _deps/googletest-build/googletest/CMakeFiles/gtest.dir/src/gtest-all.cc.o -MF _deps/googletest-build/googletest/CMakeFiles/gtest.dir/src/gtest-all.cc.o.d -o _deps/googletest-build/googletest/CMakeFiles/gtest.dir/src/gtest-all.cc.o -c <repo>/build/runtime-cuda-release/_deps/googletest-src/googletest/src/gtest-all.cc
+[43/63] : && /usr/bin/cmake -E rm -f lib/libgtest.a && /usr/bin/ar qc lib/libgtest.a  _deps/googletest-build/googletest/CMakeFiles/gtest.dir/src/gtest-all.cc.o && /usr/bin/ranlib lib/libgtest.a && :
+[44/63] : && /usr/bin/cmake -E rm -f lib/libgtest_main.a && /usr/bin/ar qc lib/libgtest_main.a  _deps/googletest-build/googletest/CMakeFiles/gtest_main.dir/src/gtest_main.cc.o && /usr/bin/ranlib lib/libgtest_main.a && :
+[45/63] : && /usr/bin/g++-15 -O3 -DNDEBUG -Wl,--dependency-file=foundation/core/CMakeFiles/imce.foundation.core.types_test.dir/link.d foundation/core/CMakeFiles/imce.foundation.core.types_test.dir/tests/types_test.cc.o -o foundation/core/imce.foundation.core.types_test  -Wl,-rpath,/usr/local/cuda-13.3/targets/x86_64-linux/lib  foundation/libimce_foundation.a  lib/libgtest_main.a  /usr/local/cuda-13.3/targets/x86_64-linux/lib/libcudart.so  -ldl  /usr/lib/x86_64-linux-gnu/librt.a  lib/libgtest.a && :
+[46/63] : && /usr/bin/g++-15 -O3 -DNDEBUG -Wl,--dependency-file=foundation/core/CMakeFiles/imce.foundation.core.result_test.dir/link.d foundation/core/CMakeFiles/imce.foundation.core.result_test.dir/tests/result_test.cc.o -o foundation/core/imce.foundation.core.result_test  -Wl,-rpath,/usr/local/cuda-13.3/targets/x86_64-linux/lib  foundation/libimce_foundation.a  lib/libgtest_main.a  /usr/local/cuda-13.3/targets/x86_64-linux/lib/libcudart.so  -ldl  /usr/lib/x86_64-linux-gnu/librt.a  lib/libgtest.a && :
+[47/63] : && /usr/bin/g++-15 -O3 -DNDEBUG -Wl,--dependency-file=foundation/core/CMakeFiles/imce.foundation.core.allocation_test.dir/link.d foundation/core/CMakeFiles/imce.foundation.core.allocation_test.dir/tests/allocation_test.cc.o -o foundation/core/imce.foundation.core.allocation_test  -Wl,-rpath,/usr/local/cuda-13.3/targets/x86_64-linux/lib  foundation/libimce_foundation.a  lib/libgtest_main.a  /usr/local/cuda-13.3/targets/x86_64-linux/lib/libcudart.so  -ldl  /usr/lib/x86_64-linux-gnu/librt.a  lib/libgtest.a && :
+[48/63] : && /usr/bin/g++-15 -O3 -DNDEBUG -Wl,--dependency-file=foundation/core/CMakeFiles/imce.foundation.core.assert_test.dir/link.d foundation/core/CMakeFiles/imce.foundation.core.assert_test.dir/tests/assert_test.cc.o -o foundation/core/imce.foundation.core.assert_test  -Wl,-rpath,/usr/local/cuda-13.3/targets/x86_64-linux/lib  foundation/libimce_foundation.a  lib/libgtest_main.a  /usr/local/cuda-13.3/targets/x86_64-linux/lib/libcudart.so  -ldl  /usr/lib/x86_64-linux-gnu/librt.a  lib/libgtest.a && :
+[49/63] : && /usr/bin/g++-15 -O3 -DNDEBUG -Wl,--dependency-file=foundation/core/CMakeFiles/imce.foundation.core.status_test.dir/link.d foundation/core/CMakeFiles/imce.foundation.core.status_test.dir/tests/status_test.cc.o -o foundation/core/imce.foundation.core.status_test  -Wl,-rpath,/usr/local/cuda-13.3/targets/x86_64-linux/lib  foundation/libimce_foundation.a  lib/libgtest_main.a  /usr/local/cuda-13.3/targets/x86_64-linux/lib/libcudart.so  -ldl  /usr/lib/x86_64-linux-gnu/librt.a  lib/libgtest.a && :
+[50/63] : && /usr/bin/g++-15 -O3 -DNDEBUG -Wl,--dependency-file=foundation/runtime/CMakeFiles/imce.foundation.runtime.buffer_test.dir/link.d foundation/runtime/CMakeFiles/imce.foundation.runtime.buffer_test.dir/tests/cuda/buffer_test.cu.o -o foundation/runtime/imce.foundation.runtime.buffer_test -L/usr/local/cuda-13.3/targets/x86_64-linux/lib/stubs   -L/usr/local/cuda-13.3/targets/x86_64-linux/lib -Wl,-rpath,/usr/local/cuda-13.3/targets/x86_64-linux/lib  foundation/libimce_foundation.a  lib/libgtest_main.a  /usr/local/cuda-13.3/targets/x86_64-linux/lib/libcudart.so  -ldl  /usr/lib/x86_64-linux-gnu/librt.a  lib/libgtest.a  -lcudadevrt  -lcudart_static  -lrt  -lpthread  -ldl && :
+[51/63] : && /usr/bin/g++-15 -O3 -DNDEBUG -Wl,--dependency-file=foundation/runtime/CMakeFiles/imce.foundation.runtime.memory_space_test.dir/link.d foundation/runtime/CMakeFiles/imce.foundation.runtime.memory_space_test.dir/tests/cuda/memory_space_test.cu.o -o foundation/runtime/imce.foundation.runtime.memory_space_test -L/usr/local/cuda-13.3/targets/x86_64-linux/lib/stubs   -L/usr/local/cuda-13.3/targets/x86_64-linux/lib -Wl,-rpath,/usr/local/cuda-13.3/targets/x86_64-linux/lib  foundation/libimce_foundation.a  lib/libgtest_main.a  /usr/local/cuda-13.3/targets/x86_64-linux/lib/libcudart.so  -ldl  /usr/lib/x86_64-linux-gnu/librt.a  lib/libgtest.a  -lcudadevrt  -lcudart_static  -lrt  -lpthread  -ldl && :
+[52/63] : && /usr/bin/g++-15 -O3 -DNDEBUG -Wl,--dependency-file=foundation/array/CMakeFiles/imce.foundation.array.array_test.dir/link.d foundation/array/CMakeFiles/imce.foundation.array.array_test.dir/tests/cuda/array_test.cu.o -o foundation/array/imce.foundation.array.array_test -L/usr/local/cuda-13.3/targets/x86_64-linux/lib/stubs   -L/usr/local/cuda-13.3/targets/x86_64-linux/lib -Wl,-rpath,/usr/local/cuda-13.3/targets/x86_64-linux/lib  foundation/libimce_foundation.a  lib/libgtest_main.a  /usr/local/cuda-13.3/targets/x86_64-linux/lib/libcudart.so  -ldl  /usr/lib/x86_64-linux-gnu/librt.a  lib/libgtest.a  -lcudadevrt  -lcudart_static  -lrt  -lpthread  -ldl && :
+[53/63] : && /usr/bin/g++-15 -O3 -DNDEBUG -Wl,--dependency-file=foundation/linalg/CMakeFiles/imce.foundation.linalg.blas1_test.dir/link.d foundation/linalg/CMakeFiles/imce.foundation.linalg.blas1_test.dir/tests/cuda/blas1_test.cu.o -o foundation/linalg/imce.foundation.linalg.blas1_test -L/usr/local/cuda-13.3/targets/x86_64-linux/lib/stubs   -L/usr/local/cuda-13.3/targets/x86_64-linux/lib -Wl,-rpath,/usr/local/cuda-13.3/targets/x86_64-linux/lib  foundation/libimce_foundation.a  lib/libgtest_main.a  /usr/local/cuda-13.3/targets/x86_64-linux/lib/libcudart.so  -ldl  /usr/lib/x86_64-linux-gnu/librt.a  lib/libgtest.a  -lcudadevrt  -lcudart_static  -lrt  -lpthread  -ldl && :
+[54/63] : && /usr/bin/g++-15 -O3 -DNDEBUG -Wl,--dependency-file=foundation/array/CMakeFiles/imce.foundation.array.layout_test.dir/link.d foundation/array/CMakeFiles/imce.foundation.array.layout_test.dir/tests/cuda/layout_test.cu.o -o foundation/array/imce.foundation.array.layout_test -L/usr/local/cuda-13.3/targets/x86_64-linux/lib/stubs   -L/usr/local/cuda-13.3/targets/x86_64-linux/lib -Wl,-rpath,/usr/local/cuda-13.3/targets/x86_64-linux/lib  foundation/libimce_foundation.a  lib/libgtest_main.a  /usr/local/cuda-13.3/targets/x86_64-linux/lib/libcudart.so  -ldl  /usr/lib/x86_64-linux-gnu/librt.a  lib/libgtest.a  -lcudadevrt  -lcudart_static  -lrt  -lpthread  -ldl && :
+[55/63] : && /usr/bin/g++-15 -O3 -DNDEBUG -Wl,--dependency-file=foundation/runtime/CMakeFiles/imce.foundation.runtime.device_test.dir/link.d foundation/runtime/CMakeFiles/imce.foundation.runtime.device_test.dir/tests/cuda/device_test.cu.o -o foundation/runtime/imce.foundation.runtime.device_test -L/usr/local/cuda-13.3/targets/x86_64-linux/lib/stubs   -L/usr/local/cuda-13.3/targets/x86_64-linux/lib -Wl,-rpath,/usr/local/cuda-13.3/targets/x86_64-linux/lib  foundation/libimce_foundation.a  lib/libgtest_main.a  /usr/local/cuda-13.3/targets/x86_64-linux/lib/libcudart.so  -ldl  /usr/lib/x86_64-linux-gnu/librt.a  lib/libgtest.a  -lcudadevrt  -lcudart_static  -lrt  -lpthread  -ldl && :
+[56/63] : && /usr/bin/g++-15 -O3 -DNDEBUG -Wl,--dependency-file=foundation/linalg/CMakeFiles/imce.foundation.linalg.tridiagonal_test.dir/link.d foundation/linalg/CMakeFiles/imce.foundation.linalg.tridiagonal_test.dir/tests/cuda/tridiagonal_test.cu.o -o foundation/linalg/imce.foundation.linalg.tridiagonal_test -L/usr/local/cuda-13.3/targets/x86_64-linux/lib/stubs   -L/usr/local/cuda-13.3/targets/x86_64-linux/lib -Wl,-rpath,/usr/local/cuda-13.3/targets/x86_64-linux/lib  foundation/libimce_foundation.a  lib/libgtest_main.a  /usr/local/cuda-13.3/targets/x86_64-linux/lib/libcudart.so  -ldl  /usr/lib/x86_64-linux-gnu/librt.a  lib/libgtest.a  -lcudadevrt  -lcudart_static  -lrt  -lpthread  -ldl && :
+[57/63] /usr/local/cuda-13.3/bin/nvcc -forward-unknown-to-host-compiler -ccbin=/usr/bin/g++-15 -DIMCE_ARRAY_REQUIRE_DEVICE=1 -I<repo>/foundation/array/tests -I<repo>/build/runtime-cuda-release/imce_umbrella/foundation -I<repo>/foundation/include -I<repo>/foundation/array/include -I<repo>/foundation/core/include -I<repo>/foundation/linalg/include -I<repo>/foundation/runtime/include -isystem /usr/local/cuda-13.3/targets/x86_64-linux/include -isystem /usr/local/cuda-13.3/targets/x86_64-linux/include/cccl -isystem <repo>/build/runtime-cuda-release/_deps/googletest-src/googletest/include -isystem <repo>/build/runtime-cuda-release/_deps/googletest-src/googletest -O3 -DNDEBUG -std=c++20 "--generate-code=arch=compute_86,code=[compute_86,sm_86]" -Xcompiler=-Wall,-Wextra -Werror=all-warnings -Xcompiler=-Werror --extended-lambda -MD -MT foundation/array/CMakeFiles/imce.foundation.array.element_wise_test.dir/tests/cuda/element_wise_test.cu.o -MF foundation/array/CMakeFiles/imce.foundation.array.element_wise_test.dir/tests/cuda/element_wise_test.cu.o.d -x cu -c <repo>/foundation/array/tests/cuda/element_wise_test.cu -o foundation/array/CMakeFiles/imce.foundation.array.element_wise_test.dir/tests/cuda/element_wise_test.cu.o
+[58/63] : && /usr/bin/g++-15 -O3 -DNDEBUG -Wl,--dependency-file=foundation/array/CMakeFiles/imce.foundation.array.element_wise_test.dir/link.d foundation/array/CMakeFiles/imce.foundation.array.element_wise_test.dir/tests/cuda/element_wise_test.cu.o -o foundation/array/imce.foundation.array.element_wise_test -L/usr/local/cuda-13.3/targets/x86_64-linux/lib/stubs   -L/usr/local/cuda-13.3/targets/x86_64-linux/lib -Wl,-rpath,/usr/local/cuda-13.3/targets/x86_64-linux/lib  foundation/libimce_foundation.a  lib/libgtest_main.a  /usr/local/cuda-13.3/targets/x86_64-linux/lib/libcudart.so  -ldl  /usr/lib/x86_64-linux-gnu/librt.a  lib/libgtest.a  -lcudadevrt  -lcudart_static  -lrt  -lpthread  -ldl && :
+[59/63] /usr/local/cuda-13.3/bin/nvcc -forward-unknown-to-host-compiler -ccbin=/usr/bin/g++-15 -DIMCE_RUNTIME_REQUIRE_DEVICE=1 -I<repo>/foundation/runtime/tests -I<repo>/build/runtime-cuda-release/imce_umbrella/foundation -I<repo>/foundation/include -I<repo>/foundation/array/include -I<repo>/foundation/core/include -I<repo>/foundation/linalg/include -I<repo>/foundation/runtime/include -isystem /usr/local/cuda-13.3/targets/x86_64-linux/include -isystem /usr/local/cuda-13.3/targets/x86_64-linux/include/cccl -isystem <repo>/build/runtime-cuda-release/_deps/googletest-src/googletest/include -isystem <repo>/build/runtime-cuda-release/_deps/googletest-src/googletest -O3 -DNDEBUG -std=c++20 "--generate-code=arch=compute_86,code=[compute_86,sm_86]" -Xcompiler=-Wall,-Wextra -Werror=all-warnings -Xcompiler=-Werror --extended-lambda -MD -MT foundation/runtime/CMakeFiles/imce.foundation.runtime.parallel_test.dir/tests/cuda/parallel_test.cu.o -MF foundation/runtime/CMakeFiles/imce.foundation.runtime.parallel_test.dir/tests/cuda/parallel_test.cu.o.d -x cu -c <repo>/foundation/runtime/tests/cuda/parallel_test.cu -o foundation/runtime/CMakeFiles/imce.foundation.runtime.parallel_test.dir/tests/cuda/parallel_test.cu.o
+[60/63] : && /usr/bin/g++-15 -O3 -DNDEBUG -Wl,--dependency-file=foundation/runtime/CMakeFiles/imce.foundation.runtime.parallel_test.dir/link.d foundation/runtime/CMakeFiles/imce.foundation.runtime.parallel_test.dir/tests/cuda/parallel_test.cu.o -o foundation/runtime/imce.foundation.runtime.parallel_test -L/usr/local/cuda-13.3/targets/x86_64-linux/lib/stubs   -L/usr/local/cuda-13.3/targets/x86_64-linux/lib -Wl,-rpath,/usr/local/cuda-13.3/targets/x86_64-linux/lib  foundation/libimce_foundation.a  lib/libgtest_main.a  /usr/local/cuda-13.3/targets/x86_64-linux/lib/libcudart.so  -ldl  /usr/lib/x86_64-linux-gnu/librt.a  lib/libgtest.a  -lcudadevrt  -lcudart_static  -lrt  -lpthread  -ldl && :
+
+UpdateCTestConfiguration  from :<repo>/build/runtime-cuda-release/DartConfiguration.tcl
+Parse Config file:<repo>/build/runtime-cuda-release/DartConfiguration.tcl
+Test project <repo>/build/runtime-cuda-release
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 77
+      Start 77: imce.foundation.runtime.buffer
+
+77: Test command: <repo>/build/runtime-cuda-release/foundation/runtime/imce.foundation.runtime.buffer_test
+77: Working Directory: <repo>/build/runtime-cuda-release/foundation/runtime
+77: Test timeout computed to be: 60
+77: Running main() from <repo>/build/runtime-cuda-release/_deps/googletest-src/googletest/src/gtest_main.cc
+77: [==========] Running 13 tests from 3 test suites.
+77: [----------] Global test environment set-up.
+77: [----------] 4 tests from Buffer
+77: [ RUN      ] Buffer.DeviceAvailabilityMatchesTheBuild
+77: [       OK ] Buffer.DeviceAvailabilityMatchesTheBuild (1355 ms)
+77: [ RUN      ] Buffer.InvalidSizesAreRefused
+77: [       OK ] Buffer.InvalidSizesAreRefused (0 ms)
+77: [ RUN      ] Buffer.EmptyBuffersAndViews
+77: [       OK ] Buffer.EmptyBuffersAndViews (0 ms)
+77: [ RUN      ] Buffer.MoveLeavesTheSourceEmpty
+77: [       OK ] Buffer.MoveLeavesTheSourceEmpty (0 ms)
+77: [----------] 4 tests from Buffer (1356 ms total)
+77: 
+77: [----------] 1 test from View
+77: [ RUN      ] View.SubviewsShareTheElements
+77: [       OK ] View.SubviewsShareTheElements (0 ms)
+77: [----------] 1 test from View (0 ms total)
+77: 
+77: [----------] 8 tests from Spaces/BufferInSpace
+77: [ RUN      ] Spaces/BufferInSpace.CreateGivesZeroedElements/host
+77: [       OK ] Spaces/BufferInSpace.CreateGivesZeroedElements/host (0 ms)
+77: [ RUN      ] Spaces/BufferInSpace.CreateGivesZeroedElements/device
+77: [       OK ] Spaces/BufferInSpace.CreateGivesZeroedElements/device (176 ms)
+77: [ RUN      ] Spaces/BufferInSpace.CopyThereAndBackKeepsTheData/host
+77: [       OK ] Spaces/BufferInSpace.CopyThereAndBackKeepsTheData/host (0 ms)
+77: [ RUN      ] Spaces/BufferInSpace.CopyThereAndBackKeepsTheData/device
+77: [       OK ] Spaces/BufferInSpace.CopyThereAndBackKeepsTheData/device (0 ms)
+77: [ RUN      ] Spaces/BufferInSpace.CopyOfUnequalSizesIsRefused/host
+77: [       OK ] Spaces/BufferInSpace.CopyOfUnequalSizesIsRefused/host (0 ms)
+77: [ RUN      ] Spaces/BufferInSpace.CopyOfUnequalSizesIsRefused/device
+77: [       OK ] Spaces/BufferInSpace.CopyOfUnequalSizesIsRefused/device (0 ms)
+77: [ RUN      ] Spaces/BufferInSpace.HostViewOfDeviceMemoryIsRefused/host
+77: [       OK ] Spaces/BufferInSpace.HostViewOfDeviceMemoryIsRefused/host (0 ms)
+77: [ RUN      ] Spaces/BufferInSpace.HostViewOfDeviceMemoryIsRefused/device
+77: [       OK ] Spaces/BufferInSpace.HostViewOfDeviceMemoryIsRefused/device (0 ms)
+77: [----------] 8 tests from Spaces/BufferInSpace (176 ms total)
+77: 
+77: [----------] Global test environment tear-down
+77: [==========] 13 tests from 3 test suites ran. (1532 ms total)
+77: [  PASSED  ] 13 tests.
+ 1/18 Test #77: imce.foundation.runtime.buffer ................................   Passed    1.57 sec
+test 78
+      Start 78: imce.foundation.runtime.device
+
+78: Test command: <repo>/build/runtime-cuda-release/foundation/runtime/imce.foundation.runtime.device_test
+78: Working Directory: <repo>/build/runtime-cuda-release/foundation/runtime
+78: Test timeout computed to be: 60
+78: Running main() from <repo>/build/runtime-cuda-release/_deps/googletest-src/googletest/src/gtest_main.cc
+78: [==========] Running 1 test from 1 test suite.
+78: [----------] Global test environment set-up.
+78: [----------] 1 test from Device
+78: [ RUN      ] Device.CurrentDeviceIsTheRtx3060OrUnavailable
+78: [       OK ] Device.CurrentDeviceIsTheRtx3060OrUnavailable (91 ms)
+78: [----------] 1 test from Device (91 ms total)
+78: 
+78: [----------] Global test environment tear-down
+78: [==========] 1 test from 1 test suite ran. (91 ms total)
+78: [  PASSED  ] 1 test.
+ 2/18 Test #78: imce.foundation.runtime.device ................................   Passed    0.10 sec
+test 79
+      Start 79: imce.foundation.runtime.memory_space
+
+79: Test command: <repo>/build/runtime-cuda-release/foundation/runtime/imce.foundation.runtime.memory_space_test
+79: Working Directory: <repo>/build/runtime-cuda-release/foundation/runtime
+79: Test timeout computed to be: 60
+79: Running main() from <repo>/build/runtime-cuda-release/_deps/googletest-src/googletest/src/gtest_main.cc
+79: [==========] Running 1 test from 1 test suite.
+79: [----------] Global test environment set-up.
+79: [----------] 1 test from MemorySpace
+79: [ RUN      ] MemorySpace.NamesAreThoseOfTheInterface
+79: [       OK ] MemorySpace.NamesAreThoseOfTheInterface (0 ms)
+79: [----------] 1 test from MemorySpace (0 ms total)
+79: 
+79: [----------] Global test environment tear-down
+79: [==========] 1 test from 1 test suite ran. (0 ms total)
+79: [  PASSED  ] 1 test.
+ 3/18 Test #79: imce.foundation.runtime.memory_space ..........................   Passed    0.00 sec
+test 80
+      Start 80: imce.foundation.runtime.parallel
+
+80: Test command: <repo>/build/runtime-cuda-release/foundation/runtime/imce.foundation.runtime.parallel_test
+80: Working Directory: <repo>/build/runtime-cuda-release/foundation/runtime
+80: Test timeout computed to be: 60
+80: Running main() from <repo>/build/runtime-cuda-release/_deps/googletest-src/googletest/src/gtest_main.cc
+80: [==========] Running 19 tests from 3 test suites.
+80: [----------] Global test environment set-up.
+80: [----------] 1 test from FenceDeathTest
+80: [ RUN      ] FenceDeathTest.AnErrorOfTheWorkIsReportedByFence
+80: [       OK ] FenceDeathTest.AnErrorOfTheWorkIsReportedByFence (1242 ms)
+80: [----------] 1 test from FenceDeathTest (1243 ms total)
+80: 
+80: [----------] 2 tests from Device
+80: [ RUN      ] Device.OnlyFenceWaitsForTheWork
+80: [       OK ] Device.OnlyFenceWaitsForTheWork (1200 ms)
+80: [ RUN      ] Device.AFailedAllocationIsNotReportedAgain
+80: [       OK ] Device.AFailedAllocationIsNotReportedAgain (1 ms)
+80: [----------] 2 tests from Device (1202 ms total)
+80: 
+80: [----------] 16 tests from Spaces/InSpace
+80: [ RUN      ] Spaces/InSpace.DeviceWorkIsRefusedWithoutTheDevice/host
+80: [       OK ] Spaces/InSpace.DeviceWorkIsRefusedWithoutTheDevice/host (0 ms)
+80: [ RUN      ] Spaces/InSpace.DeviceWorkIsRefusedWithoutTheDevice/device
+80: [       OK ] Spaces/InSpace.DeviceWorkIsRefusedWithoutTheDevice/device (0 ms)
+80: [ RUN      ] Spaces/InSpace.ParallelForVisitsEveryIndexOnce/host
+80: [       OK ] Spaces/InSpace.ParallelForVisitsEveryIndexOnce/host (0 ms)
+80: [ RUN      ] Spaces/InSpace.ParallelForVisitsEveryIndexOnce/device
+80: [       OK ] Spaces/InSpace.ParallelForVisitsEveryIndexOnce/device (1 ms)
+80: [ RUN      ] Spaces/InSpace.PrototypeAForwardDifference/host
+80: [       OK ] Spaces/InSpace.PrototypeAForwardDifference/host (0 ms)
+80: [ RUN      ] Spaces/InSpace.PrototypeAForwardDifference/device
+80: [       OK ] Spaces/InSpace.PrototypeAForwardDifference/device (0 ms)
+80: [ RUN      ] Spaces/InSpace.PrototypeBPeriodicGather/host
+80: [       OK ] Spaces/InSpace.PrototypeBPeriodicGather/host (0 ms)
+80: [ RUN      ] Spaces/InSpace.PrototypeBPeriodicGather/device
+80: [       OK ] Spaces/InSpace.PrototypeBPeriodicGather/device (0 ms)
+80: [ RUN      ] Spaces/InSpace.ParallelReduceSumsExactly/host
+80: [       OK ] Spaces/InSpace.ParallelReduceSumsExactly/host (1 ms)
+80: [ RUN      ] Spaces/InSpace.ParallelReduceSumsExactly/device
+80: [       OK ] Spaces/InSpace.ParallelReduceSumsExactly/device (1 ms)
+80: [ RUN      ] Spaces/InSpace.ViewsFromAnotherSpaceAreRefused/host
+80: [       OK ] Spaces/InSpace.ViewsFromAnotherSpaceAreRefused/host (0 ms)
+80: [ RUN      ] Spaces/InSpace.ViewsFromAnotherSpaceAreRefused/device
+80: [       OK ] Spaces/InSpace.ViewsFromAnotherSpaceAreRefused/device (0 ms)
+80: [ RUN      ] Spaces/InSpace.InvalidLengthsAreRefused/host
+80: [       OK ] Spaces/InSpace.InvalidLengthsAreRefused/host (0 ms)
+80: [ RUN      ] Spaces/InSpace.InvalidLengthsAreRefused/device
+80: [       OK ] Spaces/InSpace.InvalidLengthsAreRefused/device (0 ms)
+80: [ RUN      ] Spaces/InSpace.PartialOverlapOfOutputAndOperandIsRefused/host
+80: [       OK ] Spaces/InSpace.PartialOverlapOfOutputAndOperandIsRefused/host (0 ms)
+80: [ RUN      ] Spaces/InSpace.PartialOverlapOfOutputAndOperandIsRefused/device
+80: [       OK ] Spaces/InSpace.PartialOverlapOfOutputAndOperandIsRefused/device (0 ms)
+80: [----------] 16 tests from Spaces/InSpace (5 ms total)
+80: 
+80: [----------] Global test environment tear-down
+80: [==========] 19 tests from 3 test suites ran. (2450 ms total)
+80: [  PASSED  ] 19 tests.
+ 4/18 Test #80: imce.foundation.runtime.parallel ..............................   Passed    2.49 sec
+test 81
+      Start 81: imce.foundation.runtime.buffer.cuda
+
+81: Test command: <repo>/build/runtime-cuda-release/foundation/runtime/imce.foundation.runtime.buffer_test
+81: Working Directory: <repo>/build/runtime-cuda-release/foundation/runtime
+81: Test timeout computed to be: 1500
+81: Running main() from <repo>/build/runtime-cuda-release/_deps/googletest-src/googletest/src/gtest_main.cc
+81: [==========] Running 13 tests from 3 test suites.
+81: [----------] Global test environment set-up.
+81: [----------] 4 tests from Buffer
+81: [ RUN      ] Buffer.DeviceAvailabilityMatchesTheBuild
+81: [       OK ] Buffer.DeviceAvailabilityMatchesTheBuild (75 ms)
+81: [ RUN      ] Buffer.InvalidSizesAreRefused
+81: [       OK ] Buffer.InvalidSizesAreRefused (0 ms)
+81: [ RUN      ] Buffer.EmptyBuffersAndViews
+81: [       OK ] Buffer.EmptyBuffersAndViews (0 ms)
+81: [ RUN      ] Buffer.MoveLeavesTheSourceEmpty
+81: [       OK ] Buffer.MoveLeavesTheSourceEmpty (0 ms)
+81: [----------] 4 tests from Buffer (75 ms total)
+81: 
+81: [----------] 1 test from View
+81: [ RUN      ] View.SubviewsShareTheElements
+81: [       OK ] View.SubviewsShareTheElements (0 ms)
+81: [----------] 1 test from View (0 ms total)
+81: 
+81: [----------] 8 tests from Spaces/BufferInSpace
+81: [ RUN      ] Spaces/BufferInSpace.CreateGivesZeroedElements/host
+81: [       OK ] Spaces/BufferInSpace.CreateGivesZeroedElements/host (0 ms)
+81: [ RUN      ] Spaces/BufferInSpace.CreateGivesZeroedElements/device
+81: [       OK ] Spaces/BufferInSpace.CreateGivesZeroedElements/device (114 ms)
+81: [ RUN      ] Spaces/BufferInSpace.CopyThereAndBackKeepsTheData/host
+81: [       OK ] Spaces/BufferInSpace.CopyThereAndBackKeepsTheData/host (0 ms)
+81: [ RUN      ] Spaces/BufferInSpace.CopyThereAndBackKeepsTheData/device
+81: [       OK ] Spaces/BufferInSpace.CopyThereAndBackKeepsTheData/device (0 ms)
+81: [ RUN      ] Spaces/BufferInSpace.CopyOfUnequalSizesIsRefused/host
+81: [       OK ] Spaces/BufferInSpace.CopyOfUnequalSizesIsRefused/host (0 ms)
+81: [ RUN      ] Spaces/BufferInSpace.CopyOfUnequalSizesIsRefused/device
+81: [       OK ] Spaces/BufferInSpace.CopyOfUnequalSizesIsRefused/device (0 ms)
+81: [ RUN      ] Spaces/BufferInSpace.HostViewOfDeviceMemoryIsRefused/host
+81: [       OK ] Spaces/BufferInSpace.HostViewOfDeviceMemoryIsRefused/host (0 ms)
+81: [ RUN      ] Spaces/BufferInSpace.HostViewOfDeviceMemoryIsRefused/device
+81: [       OK ] Spaces/BufferInSpace.HostViewOfDeviceMemoryIsRefused/device (0 ms)
+81: [----------] 8 tests from Spaces/BufferInSpace (115 ms total)
+81: 
+81: [----------] Global test environment tear-down
+81: [==========] 13 tests from 3 test suites ran. (190 ms total)
+81: [  PASSED  ] 13 tests.
+ 5/18 Test #81: imce.foundation.runtime.buffer.cuda ...........................   Passed    0.23 sec
+test 82
+      Start 82: imce.foundation.runtime.device.cuda
+
+82: Test command: <repo>/build/runtime-cuda-release/foundation/runtime/imce.foundation.runtime.device_test
+82: Working Directory: <repo>/build/runtime-cuda-release/foundation/runtime
+82: Test timeout computed to be: 1500
+82: Running main() from <repo>/build/runtime-cuda-release/_deps/googletest-src/googletest/src/gtest_main.cc
+82: [==========] Running 1 test from 1 test suite.
+82: [----------] Global test environment set-up.
+82: [----------] 1 test from Device
+82: [ RUN      ] Device.CurrentDeviceIsTheRtx3060OrUnavailable
+82: [       OK ] Device.CurrentDeviceIsTheRtx3060OrUnavailable (83 ms)
+82: [----------] 1 test from Device (83 ms total)
+82: 
+82: [----------] Global test environment tear-down
+82: [==========] 1 test from 1 test suite ran. (84 ms total)
+82: [  PASSED  ] 1 test.
+ 6/18 Test #82: imce.foundation.runtime.device.cuda ...........................   Passed    0.09 sec
+test 83
+      Start 83: imce.foundation.runtime.memory_space.cuda
+
+83: Test command: <repo>/build/runtime-cuda-release/foundation/runtime/imce.foundation.runtime.memory_space_test
+83: Working Directory: <repo>/build/runtime-cuda-release/foundation/runtime
+83: Test timeout computed to be: 1500
+83: Running main() from <repo>/build/runtime-cuda-release/_deps/googletest-src/googletest/src/gtest_main.cc
+83: [==========] Running 1 test from 1 test suite.
+83: [----------] Global test environment set-up.
+83: [----------] 1 test from MemorySpace
+83: [ RUN      ] MemorySpace.NamesAreThoseOfTheInterface
+83: [       OK ] MemorySpace.NamesAreThoseOfTheInterface (0 ms)
+83: [----------] 1 test from MemorySpace (0 ms total)
+83: 
+83: [----------] Global test environment tear-down
+83: [==========] 1 test from 1 test suite ran. (0 ms total)
+83: [  PASSED  ] 1 test.
+ 7/18 Test #83: imce.foundation.runtime.memory_space.cuda .....................   Passed    0.00 sec
+test 84
+      Start 84: imce.foundation.runtime.parallel.cuda
+
+84: Test command: <repo>/build/runtime-cuda-release/foundation/runtime/imce.foundation.runtime.parallel_test
+84: Working Directory: <repo>/build/runtime-cuda-release/foundation/runtime
+84: Test timeout computed to be: 1500
+84: Running main() from <repo>/build/runtime-cuda-release/_deps/googletest-src/googletest/src/gtest_main.cc
+84: [==========] Running 19 tests from 3 test suites.
+84: [----------] Global test environment set-up.
+84: [----------] 1 test from FenceDeathTest
+84: [ RUN      ] FenceDeathTest.AnErrorOfTheWorkIsReportedByFence
+84: [       OK ] FenceDeathTest.AnErrorOfTheWorkIsReportedByFence (1219 ms)
+84: [----------] 1 test from FenceDeathTest (1219 ms total)
+84: 
+84: [----------] 2 tests from Device
+84: [ RUN      ] Device.OnlyFenceWaitsForTheWork
+84: [       OK ] Device.OnlyFenceWaitsForTheWork (1174 ms)
+84: [ RUN      ] Device.AFailedAllocationIsNotReportedAgain
+84: [       OK ] Device.AFailedAllocationIsNotReportedAgain (1 ms)
+84: [----------] 2 tests from Device (1176 ms total)
+84: 
+84: [----------] 16 tests from Spaces/InSpace
+84: [ RUN      ] Spaces/InSpace.DeviceWorkIsRefusedWithoutTheDevice/host
+84: [       OK ] Spaces/InSpace.DeviceWorkIsRefusedWithoutTheDevice/host (0 ms)
+84: [ RUN      ] Spaces/InSpace.DeviceWorkIsRefusedWithoutTheDevice/device
+84: [       OK ] Spaces/InSpace.DeviceWorkIsRefusedWithoutTheDevice/device (0 ms)
+84: [ RUN      ] Spaces/InSpace.ParallelForVisitsEveryIndexOnce/host
+84: [       OK ] Spaces/InSpace.ParallelForVisitsEveryIndexOnce/host (0 ms)
+84: [ RUN      ] Spaces/InSpace.ParallelForVisitsEveryIndexOnce/device
+84: [       OK ] Spaces/InSpace.ParallelForVisitsEveryIndexOnce/device (2 ms)
+84: [ RUN      ] Spaces/InSpace.PrototypeAForwardDifference/host
+84: [       OK ] Spaces/InSpace.PrototypeAForwardDifference/host (0 ms)
+84: [ RUN      ] Spaces/InSpace.PrototypeAForwardDifference/device
+84: [       OK ] Spaces/InSpace.PrototypeAForwardDifference/device (0 ms)
+84: [ RUN      ] Spaces/InSpace.PrototypeBPeriodicGather/host
+84: [       OK ] Spaces/InSpace.PrototypeBPeriodicGather/host (0 ms)
+84: [ RUN      ] Spaces/InSpace.PrototypeBPeriodicGather/device
+84: [       OK ] Spaces/InSpace.PrototypeBPeriodicGather/device (0 ms)
+84: [ RUN      ] Spaces/InSpace.ParallelReduceSumsExactly/host
+84: [       OK ] Spaces/InSpace.ParallelReduceSumsExactly/host (1 ms)
+84: [ RUN      ] Spaces/InSpace.ParallelReduceSumsExactly/device
+84: [       OK ] Spaces/InSpace.ParallelReduceSumsExactly/device (1 ms)
+84: [ RUN      ] Spaces/InSpace.ViewsFromAnotherSpaceAreRefused/host
+84: [       OK ] Spaces/InSpace.ViewsFromAnotherSpaceAreRefused/host (0 ms)
+84: [ RUN      ] Spaces/InSpace.ViewsFromAnotherSpaceAreRefused/device
+84: [       OK ] Spaces/InSpace.ViewsFromAnotherSpaceAreRefused/device (0 ms)
+84: [ RUN      ] Spaces/InSpace.InvalidLengthsAreRefused/host
+84: [       OK ] Spaces/InSpace.InvalidLengthsAreRefused/host (0 ms)
+84: [ RUN      ] Spaces/InSpace.InvalidLengthsAreRefused/device
+84: [       OK ] Spaces/InSpace.InvalidLengthsAreRefused/device (0 ms)
+84: [ RUN      ] Spaces/InSpace.PartialOverlapOfOutputAndOperandIsRefused/host
+84: [       OK ] Spaces/InSpace.PartialOverlapOfOutputAndOperandIsRefused/host (0 ms)
+84: [ RUN      ] Spaces/InSpace.PartialOverlapOfOutputAndOperandIsRefused/device
+84: [       OK ] Spaces/InSpace.PartialOverlapOfOutputAndOperandIsRefused/device (0 ms)
+84: [----------] 16 tests from Spaces/InSpace (7 ms total)
+84: 
+84: [----------] Global test environment tear-down
+84: [==========] 19 tests from 3 test suites ran. (2404 ms total)
+84: [  PASSED  ] 19 tests.
+ 8/18 Test #84: imce.foundation.runtime.parallel.cuda .........................   Passed    2.44 sec
+test 85
+      Start 85: imce.foundation.runtime.consumer.cuda
+
+85: Test command: <repo>/build/runtime-cuda-release/foundation/runtime/imce_foundation_runtime_cuda_consumer
+85: Working Directory: <repo>/build/runtime-cuda-release/foundation/runtime
+85: Test timeout computed to be: 1500
+ 9/18 Test #85: imce.foundation.runtime.consumer.cuda .........................   Passed    0.27 sec
+test 86
+      Start 86: imce.foundation.runtime.no_exceptions
+
+86: Test command: /usr/bin/cmake "--build" "<repo>/build/runtime-cuda-release" "--target" "imce_foundation_runtime_no_exceptions"
+86: Working Directory: <repo>/build/runtime-cuda-release/foundation/runtime
+86: Test timeout computed to be: 1500
+86: [0/2] Re-checking globbed directories...
+86: [1/3] Building CXX object foundation/runtime/CMakeFiles/imce_foundation_runtime_no_exceptions.dir/tests/no_exceptions.cc.o
+86: [2/3] Linking CXX static library foundation/runtime/libimce_foundation_runtime_no_exceptions.a
+10/18 Test #86: imce.foundation.runtime.no_exceptions .........................   Passed    0.77 sec
+test 87
+      Start 87: imce.foundation.runtime.interface
+
+87: Test command: /usr/bin/cmake "-DJSON=<repo>/research/interfaces/runtime.json" "-DEXECUTION=<repo>/research/interfaces/execution.json" "-DINCLUDES=<repo>/build/runtime-cuda-release/imce_umbrella/foundation|<repo>/foundation/include|<repo>/foundation/array/include|<repo>/foundation/core/include|<repo>/foundation/linalg/include|<repo>/foundation/runtime/include|/usr/local/cuda-13.3/targets/x86_64-linux/include|/usr/local/cuda-13.3/targets/x86_64-linux/include/cccl" "-DCXX=/usr/bin/g++-15" "-DWORK=<repo>/build/runtime-cuda-release/foundation/runtime/interface" "-P" "<repo>/foundation/runtime/cmake/check_interface.cmake"
+87: Working Directory: <repo>/build/runtime-cuda-release/foundation/runtime
+87: Test timeout computed to be: 1500
+87: check_interface: 2 memory spaces (host;device), primitives ParallelFor;ParallelReduce;LinearCombination;Copy;Fence, annotations IMCE_HOST_DEVICE
+11/18 Test #87: imce.foundation.runtime.interface .............................   Passed    0.55 sec
+test 88
+      Start 88: imce.foundation.runtime.interface_mutant_none
+
+88: Test command: /usr/bin/cmake "-DJSON=<repo>/research/interfaces/runtime.json" "-DEXECUTION=<repo>/research/interfaces/execution.json" "-DINCLUDES=<repo>/build/runtime-cuda-release/imce_umbrella/foundation|<repo>/foundation/include|<repo>/foundation/array/include|<repo>/foundation/core/include|<repo>/foundation/linalg/include|<repo>/foundation/runtime/include|/usr/local/cuda-13.3/targets/x86_64-linux/include|/usr/local/cuda-13.3/targets/x86_64-linux/include/cccl" "-DCXX=/usr/bin/g++-15" "-DWORK=<repo>/build/runtime-cuda-release/foundation/runtime/interface_none" "-DMUTANT=none" "-DEXPECT=" "-P" "<repo>/foundation/runtime/cmake/check_interface_mutant.cmake"
+88: Working Directory: <repo>/build/runtime-cuda-release/foundation/runtime
+88: Test timeout computed to be: 1500
+88: check_interface: 2 memory spaces (host;device), primitives ParallelFor;ParallelReduce;LinearCombination;Copy;Fence, annotations IMCE_HOST_DEVICE
+88: 
+12/18 Test #88: imce.foundation.runtime.interface_mutant_none .................   Passed    0.60 sec
+test 89
+      Start 89: imce.foundation.runtime.interface_mutant_extra_space
+
+89: Test command: /usr/bin/cmake "-DJSON=<repo>/research/interfaces/runtime.json" "-DEXECUTION=<repo>/research/interfaces/execution.json" "-DINCLUDES=<repo>/build/runtime-cuda-release/imce_umbrella/foundation|<repo>/foundation/include|<repo>/foundation/array/include|<repo>/foundation/core/include|<repo>/foundation/linalg/include|<repo>/foundation/runtime/include|/usr/local/cuda-13.3/targets/x86_64-linux/include|/usr/local/cuda-13.3/targets/x86_64-linux/include/cccl" "-DCXX=/usr/bin/g++-15" "-DWORK=<repo>/build/runtime-cuda-release/foundation/runtime/interface_extra_space" "-DMUTANT=extra_space" "-DEXPECT=headers do not match&number of memory spaces" "-P" "<repo>/foundation/runtime/cmake/check_interface_mutant.cmake"
+89: Working Directory: <repo>/build/runtime-cuda-release/foundation/runtime
+89: Test timeout computed to be: 1500
+89: CMake Error at <repo>/foundation/runtime/cmake/check_interface.cmake:86 (message):
+89:   check_interface: the headers do not match runtime.json:
+89: 
+89:   
+89:   <repo>/build/runtime-cuda-release/foundation/runtime/interface_extra_space/check/probe.cc:2:39:
+89:   error: static assertion failed: runtime.json lists a different number of
+89:   memory spaces
+89: 
+89:       2 | static_assert(imce::kMemorySpaceCount == 3,
+89:         |               ~~~~~~~~~~~~~~~~~~~~~~~~^~~~
+89: 
+89:   
+89:   <repo>/build/runtime-cuda-release/foundation/runtime/interface_extra_space/check/probe.cc:2:39:
+89:   note: the comparison reduces to ‘(2 == 3)’
+89: 
+89:   
+89:   <repo>/build/runtime-cuda-release/foundation/runtime/interface_extra_space/check/probe.cc:9:24:
+89:   error: ‘kManaged’ is not a member of ‘imce::MemorySpace’
+89: 
+89:       9 |     imce::MemorySpace::kManaged) == "managed");
+89:         |                        ^~~~~~~~
+89: 
+89: 
+89: 
+89: 
+13/18 Test #89: imce.foundation.runtime.interface_mutant_extra_space ..........   Passed    0.62 sec
+test 90
+      Start 90: imce.foundation.runtime.interface_mutant_missing_space
+
+90: Test command: /usr/bin/cmake "-DJSON=<repo>/research/interfaces/runtime.json" "-DEXECUTION=<repo>/research/interfaces/execution.json" "-DINCLUDES=<repo>/build/runtime-cuda-release/imce_umbrella/foundation|<repo>/foundation/include|<repo>/foundation/array/include|<repo>/foundation/core/include|<repo>/foundation/linalg/include|<repo>/foundation/runtime/include|/usr/local/cuda-13.3/targets/x86_64-linux/include|/usr/local/cuda-13.3/targets/x86_64-linux/include/cccl" "-DCXX=/usr/bin/g++-15" "-DWORK=<repo>/build/runtime-cuda-release/foundation/runtime/interface_missing_space" "-DMUTANT=missing_space" "-DEXPECT=headers do not match&number of memory spaces" "-P" "<repo>/foundation/runtime/cmake/check_interface_mutant.cmake"
+90: Working Directory: <repo>/build/runtime-cuda-release/foundation/runtime
+90: Test timeout computed to be: 1500
+90: CMake Error at <repo>/foundation/runtime/cmake/check_interface.cmake:86 (message):
+90:   check_interface: the headers do not match runtime.json:
+90: 
+90:   
+90:   <repo>/build/runtime-cuda-release/foundation/runtime/interface_missing_space/check/probe.cc:2:39:
+90:   error: static assertion failed: runtime.json lists a different number of
+90:   memory spaces
+90: 
+90:       2 | static_assert(imce::kMemorySpaceCount == 1,
+90:         |               ~~~~~~~~~~~~~~~~~~~~~~~~^~~~
+90: 
+90:   
+90:   <repo>/build/runtime-cuda-release/foundation/runtime/interface_missing_space/check/probe.cc:2:39:
+90:   note: the comparison reduces to ‘(2 == 1)’
+90: 
+90: 
+90: 
+90: 
+14/18 Test #90: imce.foundation.runtime.interface_mutant_missing_space ........   Passed    0.67 sec
+test 91
+      Start 91: imce.foundation.runtime.interface_mutant_repeated_space
+
+91: Test command: /usr/bin/cmake "-DJSON=<repo>/research/interfaces/runtime.json" "-DEXECUTION=<repo>/research/interfaces/execution.json" "-DINCLUDES=<repo>/build/runtime-cuda-release/imce_umbrella/foundation|<repo>/foundation/include|<repo>/foundation/array/include|<repo>/foundation/core/include|<repo>/foundation/linalg/include|<repo>/foundation/runtime/include|/usr/local/cuda-13.3/targets/x86_64-linux/include|/usr/local/cuda-13.3/targets/x86_64-linux/include/cccl" "-DCXX=/usr/bin/g++-15" "-DWORK=<repo>/build/runtime-cuda-release/foundation/runtime/interface_repeated_space" "-DMUTANT=repeated_space" "-DEXPECT=repeats 'host'" "-P" "<repo>/foundation/runtime/cmake/check_interface_mutant.cmake"
+91: Working Directory: <repo>/build/runtime-cuda-release/foundation/runtime
+91: Test timeout computed to be: 1500
+91: CMake Error at <repo>/foundation/runtime/cmake/check_interface.cmake:41 (message):
+91:   check_interface: memory_spaces repeats 'host'
+91: Call Stack (most recent call first):
+91:   <repo>/foundation/runtime/cmake/check_interface.cmake:49 (imce_read_interface_names)
+91: 
+91: 
+91: 
+15/18 Test #91: imce.foundation.runtime.interface_mutant_repeated_space .......   Passed    0.02 sec
+test 92
+      Start 92: imce.foundation.runtime.interface_mutant_unknown_primitive
+
+92: Test command: /usr/bin/cmake "-DJSON=<repo>/research/interfaces/runtime.json" "-DEXECUTION=<repo>/research/interfaces/execution.json" "-DINCLUDES=<repo>/build/runtime-cuda-release/imce_umbrella/foundation|<repo>/foundation/include|<repo>/foundation/array/include|<repo>/foundation/core/include|<repo>/foundation/linalg/include|<repo>/foundation/runtime/include|/usr/local/cuda-13.3/targets/x86_64-linux/include|/usr/local/cuda-13.3/targets/x86_64-linux/include/cccl" "-DCXX=/usr/bin/g++-15" "-DWORK=<repo>/build/runtime-cuda-release/foundation/runtime/interface_unknown_primitive" "-DMUTANT=unknown_primitive" "-DEXPECT=headers do not match&Launch" "-P" "<repo>/foundation/runtime/cmake/check_interface_mutant.cmake"
+92: Working Directory: <repo>/build/runtime-cuda-release/foundation/runtime
+92: Test timeout computed to be: 1500
+92: CMake Error at <repo>/foundation/runtime/cmake/check_interface.cmake:86 (message):
+92:   check_interface: the headers do not match runtime.json:
+92: 
+92:   
+92:   <repo>/build/runtime-cuda-release/foundation/runtime/interface_unknown_primitive/check/probe.cc:24:13:
+92:   error: ‘Launch’ has not been declared in ‘imce’
+92: 
+92:      24 | using imce::Launch;
+92:         |             ^~~~~~
+92: 
+92: 
+92: 
+92: 
+16/18 Test #92: imce.foundation.runtime.interface_mutant_unknown_primitive ....   Passed    0.61 sec
+test 93
+      Start 93: imce.foundation.runtime.interface_mutant_missing_annotation
+
+93: Test command: /usr/bin/cmake "-DJSON=<repo>/research/interfaces/runtime.json" "-DEXECUTION=<repo>/research/interfaces/execution.json" "-DINCLUDES=<repo>/build/runtime-cuda-release/imce_umbrella/foundation|<repo>/foundation/include|<repo>/foundation/array/include|<repo>/foundation/core/include|<repo>/foundation/linalg/include|<repo>/foundation/runtime/include|/usr/local/cuda-13.3/targets/x86_64-linux/include|/usr/local/cuda-13.3/targets/x86_64-linux/include/cccl" "-DCXX=/usr/bin/g++-15" "-DWORK=<repo>/build/runtime-cuda-release/foundation/runtime/interface_missing_annotation" "-DMUTANT=missing_annotation" "-DEXPECT=annotations of runtime.json () differ from execution.json" "-P" "<repo>/foundation/runtime/cmake/check_interface_mutant.cmake"
+93: Working Directory: <repo>/build/runtime-cuda-release/foundation/runtime
+93: Test timeout computed to be: 1500
+93: CMake Error at <repo>/foundation/runtime/cmake/check_interface.cmake:102 (message):
+93:   check_interface: annotations of runtime.json () differ from execution.json
+93:   (IMCE_HOST_DEVICE)
+93: 
+93: 
+93: 
+17/18 Test #93: imce.foundation.runtime.interface_mutant_missing_annotation ...   Passed    0.64 sec
+test 94
+      Start 94: imce.foundation.runtime.docs
+
+94: Test command: /usr/bin/cmake "-DDOXYGEN=/usr/bin/doxygen" "-DINPUT=<repo>/foundation/runtime/include" "-DSTRIP=<repo>" "-DBUILD=<repo>/build/runtime-cuda-release" "-DWORK=<repo>/build/runtime-cuda-release/foundation/runtime/docs" "-DEXPECT=pass" "-P" "<repo>/foundation/core/cmake/check_docs.cmake"
+94: Working Directory: <repo>/build/runtime-cuda-release/foundation/runtime
+94: Test timeout computed to be: 1500
+94: doxygen exit: 0
+94: 
+94: check_docs: no warning and no machine path in the XML
+18/18 Test #94: imce.foundation.runtime.docs ..................................   Passed    0.07 sec
+
+The following tests passed:
+	imce.foundation.runtime.buffer
+	imce.foundation.runtime.device
+	imce.foundation.runtime.memory_space
+	imce.foundation.runtime.parallel
+	imce.foundation.runtime.buffer.cuda
+	imce.foundation.runtime.device.cuda
+	imce.foundation.runtime.memory_space.cuda
+	imce.foundation.runtime.parallel.cuda
+	imce.foundation.runtime.consumer.cuda
+	imce.foundation.runtime.no_exceptions
+	imce.foundation.runtime.interface
+	imce.foundation.runtime.interface_mutant_none
+	imce.foundation.runtime.interface_mutant_extra_space
+	imce.foundation.runtime.interface_mutant_missing_space
+	imce.foundation.runtime.interface_mutant_repeated_space
+	imce.foundation.runtime.interface_mutant_unknown_primitive
+	imce.foundation.runtime.interface_mutant_missing_annotation
+	imce.foundation.runtime.docs
+
+100% tests passed out of 18
+
+Label Time Summary:
+docs          =   0.07 sec*proc (1 test)
+foundation    =  11.74 sec*proc (18 tests)
+gpu           =   7.20 sec*proc (9 tests)
+
+Total Test time (real) =  11.75 sec
+exit: 0

@@ -27,17 +27,16 @@ inputs:
 - foundation/array
 - research/interfaces/array.json
 evidence:
-- EVD-ARRAY-DEBUG-GCC-2
-- EVD-ARRAY-DEBUG-CLANG-2
-- EVD-ARRAY-RELEASE-GCC-2
-- EVD-ARRAY-RELEASE-CLANG-2
-- EVD-ARRAY-REVIEW-8
-- EVD-ARRAY-REVIEW-9
+- EVD-ARRAY-DEBUG-GCC-3
+- EVD-ARRAY-DEBUG-CLANG-3
+- EVD-ARRAY-RELEASE-GCC-3
+- EVD-ARRAY-RELEASE-CLANG-3
+- EVD-ARRAY-REVIEW-10
 input_hashes:
-  claim: 343ba205d4691b28ad6e88a8d8f68ff00beb334bfd75975f64d67030c10e1ab7
+  claim: 680ce5e19f48e4170d9707dc14b18b543c63d0a5f17eb852c2897e4a87be4fef
   foundation: e55e1d74b795843ffcd7a84110dc8a538aa0bba917461069960815b32454294d
   foundation/array: 987613eaa0740d086e49e22bad7f1d35ab3c1dc37192cecc16a1a6ba0bd060c6
   notices/CTX-F-ARRAY.txt: 6596da05876c72a210c1a24f7b20786b433bed5e758041eace5d2a2ff330a110
   research/interfaces/array.json: 8d864d20abace22437991173ee50e388a28f9a6c7ea880dd07048e0b15fc188c
-sealed_at: '2026-12-13T15:23:47+00:00'
-sealed_commit: 3f42c69e57ca30fbfe3d3b230fc905db8870b552
+sealed_at: '2026-12-14T09:26:00+00:00'
+sealed_commit: a98d2fcfd857fd43cab8f61c9f786b961c65513e
