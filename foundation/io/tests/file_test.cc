@@ -314,7 +314,9 @@ TEST(File, ModesMovesAndClose) {
 
   File moved_reader(std::move(*reader));
   EXPECT_TRUE(moved_reader.is_open());
-  EXPECT_FALSE(reader->is_open());  // NOLINT(bugprone-use-after-move)
+  // A moved-from File is closed; the test reads that state.
+  // NOLINTNEXTLINE(bugprone-use-after-move)
+  EXPECT_FALSE(reader->is_open());
   EXPECT_TRUE(moved_reader.Close().ok());
   EXPECT_TRUE(moved_reader.Close().ok());
   std::array<std::byte, 1> byte{};
@@ -328,7 +330,9 @@ TEST(File, ModesMovesAndClose) {
   ASSERT_TRUE(first_writer->Close().ok());
   *first_writer = std::move(*second_writer);
   EXPECT_TRUE(first_writer->is_open());
-  EXPECT_FALSE(second_writer->is_open());  // NOLINT(bugprone-use-after-move)
+  // A moved-from File is closed; the test reads that state.
+  // NOLINTNEXTLINE(bugprone-use-after-move)
+  EXPECT_FALSE(second_writer->is_open());
   EXPECT_EQ(first_writer->ReadSome(byte).status().code(),
             ErrorCode::kInvalidState);
   EXPECT_TRUE(first_writer->Close().ok());

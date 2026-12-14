@@ -92,8 +92,10 @@ struct StorageDeleter {
  * @brief A JSON value.
  *
  * Move-only (CloneJson() copies); a moved-from value is null. Scalars are held
- * inline; strings, arrays and objects allocate. Destroying a value destroys
- * its elements recursively.
+ * inline; strings, arrays and objects allocate. No value nests more than
+ * kMaxJsonDepth arrays and objects (counting itself), whether read or
+ * built, so destroying, copying, comparing and writing a value, which
+ * recurse into its elements, are bounded in depth.
  * @note One value is used by one thread at a time; const member functions
  *   may be called concurrently.
  * @ingroup imce_foundation
@@ -177,7 +179,8 @@ class Json {
    * @brief Appends `value` to an array.
    * @param[in] value The element, moved in on success.
    * @return OK, kInvalidState for another kind, kInvalidArgument if
-   *   `value` is this array, or kAllocation (the array unchanged).
+   *   `value` is this array or already nests kMaxJsonDepth arrays and
+   *   objects, or kAllocation (the array unchanged).
    */
   [[nodiscard]] Status Append(Json&& value) noexcept;
 
@@ -187,8 +190,9 @@ class Json {
    * @param[in] key The key; it may view a key of this object.
    * @param[in] value The value, moved in on success.
    * @return OK, kInvalidState for another kind, kInvalidArgument if `value`
-   *   is this object, kEncoding if `key` is not valid UTF-8, or kAllocation
-   *   (the object unchanged).
+   *   is this object or already nests kMaxJsonDepth arrays and objects,
+   *   kEncoding if `key` is not valid UTF-8, or kAllocation (the object
+   *   unchanged).
    */
   [[nodiscard]] Status Set(std::string_view key, Json&& value) noexcept;
 
@@ -206,6 +210,7 @@ class Json {
 
   JsonKind kind_ = JsonKind::kNull;
   bool flag_ = false;         // an integer above 2^63 - 1.
+  std::uint16_t height_ = 0;  // arrays and objects nested, itself included.
   std::uint64_t scalar_ = 0;  // boolean, integer bits or double bits.
   std::unique_ptr<internal_foundation_io_json::JsonStorage,
                   internal_foundation_io_json::StorageDeleter>
@@ -257,6 +262,11 @@ class Json {
  * @param[in] text The text, UTF-8.
  * @return The value, kEncoding for text that is not accepted (see the file
  *   description; the message gives the reason), or kAllocation.
+ * @note Calls of ParseJson() take turns under one process-wide lock,
+ *   because nlohmann_json's lexer calls localeconv(), which the C library
+ *   need not make safe for concurrent calls; a call of localeconv() made
+ *   elsewhere in the program on another thread while ParseJson() runs is a
+ *   data race.
  * @ingroup imce_foundation
  */
 [[nodiscard]] Result<Json> ParseJson(std::string_view text) noexcept;
@@ -264,8 +274,7 @@ class Json {
 /**
  * @brief Writes canonical JSON text (see the file description).
  * @param[in] value The value.
- * @return The text, kEncoding for nesting deeper than kMaxJsonDepth, or
- *   kAllocation.
+ * @return The text, or kAllocation.
  * @ingroup imce_foundation
  */
 [[nodiscard]] Result<std::string> WriteJson(const Json& value) noexcept;

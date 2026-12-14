@@ -17,6 +17,7 @@
 #include <filesystem>
 #include <limits>
 #include <memory>
+#include <mutex>
 #include <new>
 #include <nlohmann/json.hpp>
 #include <nlohmann/json_fwd.hpp>
@@ -115,6 +116,7 @@ struct JsonAccess {
   static Result<Json> WithStorage(JsonKind kind) noexcept {
     Json value;
     value.kind_ = kind;
+    value.height_ = 1;
     try {
       value.storage_.reset(new JsonStorage());
     } catch (const std::bad_alloc&) {
@@ -138,6 +140,25 @@ struct JsonAccess {
     json.kind_ = kind;
     json.scalar_ = scalar;
     return json;
+  }
+
+  static int Height(const Json& value) noexcept { return value.height_; }
+
+  // Raises the height of `parent` for a new element or member `child`.
+  static void Raise(Json& parent, const Json& child) noexcept {
+    parent.height_ = std::max<std::uint16_t>(
+        parent.height_, static_cast<std::uint16_t>(child.height_ + 1));
+  }
+
+  // Sets the height of `container` from its elements or members.
+  static void Recount(Json& container) noexcept {
+    container.height_ = 1;
+    for (const Json& element : container.storage_->elements) {
+      Raise(container, element);
+    }
+    for (const Member& member : container.storage_->members) {
+      Raise(container, member.value);
+    }
   }
 
   static Json ScalarCopy(const Json& value) noexcept {
@@ -316,6 +337,7 @@ class Builder {
       return true;
     }
     Frame& top = frames_.back();
+    JsonAccess::Raise(top.value, value);
     JsonStorage& storage = JsonAccess::Storage(top.value);
     if (top.value.kind() == JsonKind::kArray) {
       storage.elements.push_back(std::move(value));
@@ -465,6 +487,7 @@ Json::Json() noexcept = default;
 Json::Json(Json&& other) noexcept
     : kind_(std::exchange(other.kind_, JsonKind::kNull)),
       flag_(std::exchange(other.flag_, false)),
+      height_(std::exchange(other.height_, 0)),
       scalar_(std::exchange(other.scalar_, 0)),
       storage_(std::move(other.storage_)) {}
 
@@ -472,6 +495,7 @@ Json& Json::operator=(Json&& other) noexcept {
   if (this != &other) {
     kind_ = std::exchange(other.kind_, JsonKind::kNull);
     flag_ = std::exchange(other.flag_, false);
+    height_ = std::exchange(other.height_, 0);
     scalar_ = std::exchange(other.scalar_, 0);
     storage_ = std::move(other.storage_);
   }
@@ -579,6 +603,7 @@ Result<Json> CloneJson(const Json& value) noexcept {
   } catch (const std::exception&) {
     return internal_foundation_io_json::AllocationFailure();
   }
+  JsonAccess::Recount(*copy);
   return copy;
 }
 
@@ -679,11 +704,16 @@ Status Json::Append(Json&& value) noexcept {
     return Status(ErrorCode::kInvalidArgument,
                   "an array cannot be appended to itself");
   }
+  if (JsonAccess::Height(value) >= kMaxJsonDepth) {
+    return Status(ErrorCode::kInvalidArgument,
+                  "the nesting would be deeper than kMaxJsonDepth");
+  }
   try {
     storage_->elements.push_back(std::move(value));
   } catch (const std::exception&) {
     return internal_foundation_io_json::AllocationFailure();
   }
+  JsonAccess::Raise(*this, storage_->elements.back());
   return Status::Ok();
 }
 
@@ -694,6 +724,10 @@ Status Json::Set(std::string_view key, Json&& value) noexcept {
   if (&value == this) {
     return Status(ErrorCode::kInvalidArgument,
                   "an object cannot be a member of itself");
+  }
+  if (JsonAccess::Height(value) >= kMaxJsonDepth) {
+    return Status(ErrorCode::kInvalidArgument,
+                  "the nesting would be deeper than kMaxJsonDepth");
   }
   if (!internal_foundation_io_json::IsValidUtf8(key)) {
     return Status(ErrorCode::kEncoding, "the key is not valid UTF-8");
@@ -710,6 +744,7 @@ Status Json::Set(std::string_view key, Json&& value) noexcept {
                                   std::string_view(member.key), by_key);
     if (found != members.end() && found->key == member.key) {
       found->value = std::move(value);
+      JsonAccess::Recount(*this);
       return Status::Ok();
     }
     // Reserve first so that the insertion cannot fail after the value has
@@ -718,7 +753,8 @@ Status Json::Set(std::string_view key, Json&& value) noexcept {
     found = std::lower_bound(members.begin(), members.end(),
                              std::string_view(member.key), by_key);
     member.value = std::move(value);
-    members.insert(found, std::move(member));
+    const auto inserted = members.insert(found, std::move(member));
+    JsonAccess::Raise(*this, inserted->value);
   } catch (const std::exception&) {
     return internal_foundation_io_json::AllocationFailure();
   }
@@ -780,6 +816,11 @@ Result<Json> ParseJson(std::string_view text) noexcept {
                   "the rounding mode cannot be set to nearest");
   }
   try {
+    // The lexer calls localeconv(), which need not be safe for concurrent
+    // calls; parses take turns (std::mutex::lock may throw, as caught
+    // below).
+    static std::mutex parse_mutex;
+    const std::scoped_lock lock(parse_mutex);
     internal_foundation_io_json::Builder builder;
     const bool parsed = nlohmann::json::sax_parse(
         text, &builder, nlohmann::json::input_format_t::json,
@@ -804,7 +845,8 @@ Result<std::string> WriteJson(const Json& value) noexcept {
   try {
     std::string out;
     if (!internal_foundation_io_json::WriteValue(value, 0, out)) {
-      return Status(ErrorCode::kEncoding,
+      // Not reached: no value nests deeper than kMaxJsonDepth.
+      return Status(ErrorCode::kInternal,
                     "the nesting is deeper than kMaxJsonDepth");
     }
     return out;

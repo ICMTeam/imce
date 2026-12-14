@@ -14,7 +14,8 @@ statement: 'JSON values of foundation.io (json.h) keep every number bit-exactly 
   doubles of uniformly random bit patterns from a fixed seed, each checked twice:
   the written text read by the C library''s strtod and by ParseJson gives the same
   64 bits, and ParseJson gives a value Equals compares bitwise; for 831 reference
-  doubles (specials, random bit patterns and short decimals of every magnitude) whose
+  doubles (31 specials, 400 random bit patterns and 400 decimals of 1 to 17 digits
+  with decimal exponents from -25 to 25, where fixed and scientific forms compete) whose
   canonical text tests/references/json_reference.py computes from Python''s shortest
   repr without this code, written as that text and read back to the same bits under
   rounding to nearest and under each directed rounding mode (downward, upward, toward
@@ -22,14 +23,16 @@ statement: 'JSON values of foundation.io (json.h) keep every number bit-exactly 
   with the caller''s mode restored; and in the de_DE and ps_AF locales (decimal separators
   '','' and U+066B, built by the fixture imce.foundation.io.locales), where the same
   texts and 0.1 and -2.5e-3 read and write as in the C locale and the thread''s locale
-  is restored; for the integers 0, -1, 2^63 - 1, -2^63, 2^63 and 2^64 - 1, each written
+  is restored; parsed by 8 threads at once (ParseJson serializes its parses, as
+  nlohmann_json''s lexer calls localeconv()) to the same bits; for the integers 0, -1, 2^63 - 1, -2^63, 2^63 and 2^64 - 1, each written
   back to its own text and read through AsInt64 and AsUint64 as the expected value
   or kOverflow; and through a file written by WriteJsonFile and read by ReadJsonFile.
   The writer is canonical (no white space, members in byte order of key, the escapes
   of the file description), and ParseJson refuses with kEncoding text that is not
   RFC 8259 JSON (raw NUL bytes included), invalid UTF-8 and unpaired surrogate escapes,
   repeated keys, integers outside [-2^63, 2^64 - 1], numbers outside the range of
-  double and nesting deeper than 256; each refusal has a test case.'
+  double and nesting deeper than 256, which Append and Set also refuse for built
+  values; each refusal has a test case.'
 status: proposed
 inputs:
 - foundation/io

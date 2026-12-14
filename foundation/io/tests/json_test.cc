@@ -22,7 +22,9 @@
 #include <string>
 #include <string_view>
 #include <system_error>
+#include <thread>
 #include <utility>
+#include <vector>
 
 #include "imce/foundation/core/result.h"
 #include "imce/foundation/core/status.h"
@@ -239,7 +241,9 @@ TEST(Json, BuildAccessAndClone) {
   EXPECT_FALSE(copy->Equals(*object));
 
   Json moved(std::move(*copy));
-  EXPECT_EQ(copy->kind(), JsonKind::kNull);  // NOLINT(bugprone-use-after-move)
+  // A moved-from Json is null; the test reads that state.
+  // NOLINTNEXTLINE(bugprone-use-after-move)
+  EXPECT_EQ(copy->kind(), JsonKind::kNull);
   EXPECT_EQ(moved.size(), 3U);
   EXPECT_EQ(MakeJsonString("\xc0\xaf").status().code(), ErrorCode::kEncoding);
 }
@@ -292,15 +296,54 @@ TEST(Json, DepthLimit) {
   EXPECT_EQ(ParseCode(std::string(257, '[')), ErrorCode::kEncoding);
   EXPECT_EQ(ParseCode(std::string(256, '[')), ErrorCode::kEncoding);
 
-  // A value built deeper than the limit is refused by the writer.
+  const std::string null_inside_256 =
+      std::string(256, '[') + "null" + std::string(256, ']');
+  // Built values are bounded as read ones are: 256 nested arrays are
+  // accepted and written, a 257th is refused, by Append and by Set, and the
+  // value is unchanged.
   Json value;
-  for (int i = 0; i < 257; ++i) {
+  for (int i = 0; i < 256; ++i) {
     Result<Json> array = MakeJsonArray();
     ASSERT_TRUE(array.ok());
-    ASSERT_TRUE(array->Append(std::move(value)).ok());
+    ASSERT_TRUE(array->Append(std::move(value)).ok()) << i;
     value = std::move(*array);
   }
-  EXPECT_EQ(WriteJson(value).status().code(), ErrorCode::kEncoding);
+  EXPECT_EQ(Write(value), null_inside_256);
+  Result<Json> outer = MakeJsonArray();
+  ASSERT_TRUE(outer.ok());
+  EXPECT_EQ(outer->Append(std::move(value)).code(),
+            ErrorCode::kInvalidArgument);
+  Result<Json> object = MakeJsonObject();
+  ASSERT_TRUE(object.ok());
+  // The refused Append left the value as it was.
+  // NOLINTNEXTLINE(bugprone-use-after-move)
+  EXPECT_EQ(object->Set("a", std::move(value)).code(),
+            ErrorCode::kInvalidArgument);
+  EXPECT_EQ(outer->size(), 0U);
+  EXPECT_EQ(object->size(), 0U);
+  // The refused value was not moved and is still whole.
+  // NOLINTNEXTLINE(bugprone-use-after-move)
+  EXPECT_EQ(Write(value), null_inside_256);
+  // The read value of 256 levels is refused likewise, and a clone keeps
+  // its depth.
+  Result<Json> clone = CloneJson(*deepest);
+  ASSERT_TRUE(clone.ok());
+  EXPECT_EQ(outer->Append(std::move(*clone)).code(),
+            ErrorCode::kInvalidArgument);
+  // Replacing a deep member by a scalar lowers the object's nesting, so the
+  // object can then be nested itself.
+  Result<Json> shallow = ParseJson(Nested(255));
+  ASSERT_TRUE(shallow.ok());
+  ASSERT_TRUE(object->Set("a", std::move(*shallow)).ok());
+  Result<Json> holder = MakeJsonArray();
+  ASSERT_TRUE(holder.ok());
+  Result<Json> copy = CloneJson(*object);
+  ASSERT_TRUE(copy.ok());
+  EXPECT_EQ(holder->Append(std::move(*copy)).code(),
+            ErrorCode::kInvalidArgument);
+  ASSERT_TRUE(object->Set("a", Json::Integer(1)).ok());
+  EXPECT_TRUE(holder->Append(std::move(*object)).ok());
+  EXPECT_EQ(Write(*holder), "[{\"a\":1}]");
 }
 
 // nlohmann_json's lexer ends the text at a NUL byte; such text is refused.
@@ -410,6 +453,35 @@ TEST(Json, ReadingIgnoresTheLocale) {
     ExpectReferenceTexts();
     uselocale(previous);
     freelocale(locale);
+  }
+}
+
+// Parses on several threads at once give the same results as on one.
+TEST(Json, ConcurrentParses) {
+  constexpr int kThreads = 8;
+  constexpr int kRounds = 20;
+  std::vector<int> failures(kThreads, 0);
+  {
+    std::vector<std::jthread> threads;
+    threads.reserve(kThreads);
+    for (int t = 0; t < kThreads; ++t) {
+      threads.emplace_back([&failures, t] {
+        for (int round = 0; round < kRounds; ++round) {
+          for (const internal_foundation_io_json_test::NumberText& reference :
+               internal_foundation_io_json_test::kNumberTexts) {
+            const Result<Json> parsed = ParseJson(reference.text);
+            if (!parsed.ok() || !parsed->AsNumber().ok() ||
+                std::bit_cast<std::uint64_t>(*parsed->AsNumber()) !=
+                    reference.bits) {
+              ++failures[static_cast<std::size_t>(t)];
+            }
+          }
+        }
+      });
+    }
+  }
+  for (int t = 0; t < kThreads; ++t) {
+    EXPECT_EQ(failures[static_cast<std::size_t>(t)], 0) << t;
   }
 }
 
