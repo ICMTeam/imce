@@ -1458,3 +1458,18 @@
 {"commit": "3dc48498236225e844b856e7c0f7a905ee9410d2", "context": "CTX-F-IO", "event": "claim:seal", "note": "CLM-IO-JSON", "time": "2026-12-14T19:36:40+00:00"}
 {"commit": "3dc48498236225e844b856e7c0f7a905ee9410d2", "context": "CTX-F-IO", "event": "claim:seal", "note": "CLM-IO-SHA256", "time": "2026-12-14T19:36:43+00:00"}
 {"commit": "80529eaff1b0e1ef47256ae36adaae794693b66c", "context": "CTX-F-IO", "event": "glue", "manifest_hash": "c365769d38ce9965dac7355456d052b6ae7728ac01a9d577c2116bd8c976a09e", "time": "2026-12-14T19:36:57+00:00"}
+{"commit": "11bed740da917aba8ffc711a69377a2496991a58", "context": "CTX-F-METERING", "event": "status:active", "implementer": "claude", "time": "2026-12-14T20:07:35+00:00"}
+{"commit": "889be203136dda4deb17f7d3ab85abeab3f816de", "context": null, "event": "evidence:fail", "note": "EVD-METERING-REVIEW-1 review by codex", "time": "2026-12-14T20:46:42+00:00"}
+{"commit": "8c12b22e8e3419e519b2bdb36664ef2455c090a4", "context": null, "event": "evidence:fail", "note": "EVD-METERING-REVIEW-2 review by codex", "time": "2026-12-14T20:52:55+00:00"}
+{"commit": "4073942cf4a7a92c8b650ba4b741f1dca85bea25", "context": null, "event": "evidence:pass", "note": "EVD-METERING-REVIEW-3 review by codex", "time": "2026-12-14T20:56:15+00:00"}
+{"commit": "1475a1ab33c56cda4cbff6dfe2744972858d9579", "context": null, "event": "evidence:pass", "note": "EVD-METERING-DEBUG-GCC-1 test by claude", "time": "2026-12-14T21:26:59+00:00"}
+{"commit": "1475a1ab33c56cda4cbff6dfe2744972858d9579", "context": null, "event": "evidence:pass", "note": "EVD-METERING-DEBUG-CLANG-1 test by claude", "time": "2026-12-14T21:57:08+00:00"}
+{"commit": "1475a1ab33c56cda4cbff6dfe2744972858d9579", "context": null, "event": "evidence:pass", "note": "EVD-METERING-RELEASE-GCC-1 test by claude", "time": "2026-12-14T22:26:15+00:00"}
+{"commit": "1475a1ab33c56cda4cbff6dfe2744972858d9579", "context": null, "event": "evidence:pass", "note": "EVD-METERING-RELEASE-CLANG-1 test by claude", "time": "2026-12-14T22:51:55+00:00"}
+{"commit": "1475a1ab33c56cda4cbff6dfe2744972858d9579", "context": null, "event": "evidence:pass", "note": "EVD-METERING-DEVICE-1 device by claude", "time": "2026-12-14T23:00:11+00:00"}
+{"commit": "66220569baf2f18646d46df04bace9c3b7a04b39", "context": null, "event": "evidence:fail", "note": "EVD-METERING-REVIEW-4 review by codex", "time": "2026-12-14T23:02:24+00:00"}
+{"commit": "4e196eb8f41f67f417420d21e228ba4ed251a052", "context": null, "event": "evidence:pass", "note": "EVD-METERING-DEVICE-2 device by claude", "time": "2026-12-14T23:10:07+00:00"}
+{"commit": "9a0be1a2aef56a3d6ee4bfa6e5e80ac506d092a0", "context": null, "event": "evidence:pass", "note": "EVD-METERING-REVIEW-5 review by codex", "time": "2026-12-14T23:12:10+00:00"}
+{"commit": "f69aa96c101b124881466a59976aea62697c46f4", "context": "CTX-F-METERING", "event": "claim:seal", "note": "CLM-METERING-CLOCK", "time": "2026-12-14T23:12:13+00:00"}
+{"commit": "f69aa96c101b124881466a59976aea62697c46f4", "context": "CTX-F-METERING", "event": "claim:seal", "note": "CLM-METERING-RESOURCES", "time": "2026-12-14T23:12:16+00:00"}
+{"commit": "5d40e47e84fecd16f80888aa5435f5f8004f1eee", "context": "CTX-F-METERING", "event": "glue", "manifest_hash": "895c9037c681939d5fdd2ae0fb2382a12f7245d24f8bf8eb9287fb2966172924", "time": "2026-12-14T23:12:27+00:00"}

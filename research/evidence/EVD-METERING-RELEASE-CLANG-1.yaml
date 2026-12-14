@@ -1,0 +1,27 @@
+kind: Evidence
+id: EVD-METERING-RELEASE-CLANG-1
+type: test
+by: claude
+verdict: pass
+commit: 1475a1ab33c56cda4cbff6dfe2744972858d9579
+command: rm -rf build/cpu-release && export CXX=clang++-21 && cmake --preset cpu-release
+  -DIMCE_REQUIRE_DOXYGEN=ON && cmake --build --preset cpu-release && ctest --preset
+  cpu-release && ctest --preset cpu-release -R '^imce[.]foundation[.]metering[.]'
+  -V
+recorded_at: '2026-12-14T22:51:55+00:00'
+sources:
+- path: research/evidence/files/CTX-F-METERING/release-clang-21-1.log
+  sha256: f757375d41ba639012a9d0ee13c121b81a7c63d135c38bafed6aeaee3d8193ab
+tested_inputs:
+  foundation: d58e5f2a6316c6dc192bb8ea3f4ab1f457e01ce0a430ab88253a94cfb318e190
+  foundation/metering: c12b5323c285e4e07461479744a24e4ec4dda993f77464aebc9f257dc26fc87e
+supports:
+- CLM-METERING-CLOCK
+- CLM-METERING-RESOURCES
+claim_specs:
+  CLM-METERING-CLOCK: cbc436ae62f076d9353431e55e2fff3e671c80e5242956ded39a073006bc6349
+  CLM-METERING-RESOURCES: a54a29f5ee380fa1ae63b4e14ecc55b7b4f8701557b1da6672807273b2184aa3
+config: clang-21
+context_inputs:
+  CTX-F-RUNTIME: 5f5333f6f1b10c80631eb3519cbe8f2460f7e3e93857934b2a45a45770a1b181
+subject: b7ecdb375418d3f0cf53334c36874c628c63d81bc10d48769ea1dc0616180142

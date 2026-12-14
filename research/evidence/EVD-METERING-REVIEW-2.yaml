@@ -1,0 +1,26 @@
+kind: Evidence
+id: EVD-METERING-REVIEW-2
+type: review
+by: codex
+verdict: fail
+commit: 8c12b22e8e3419e519b2bdb36664ef2455c090a4
+command: 'imce-os review CTX-F-METERING: second code review of 8c12b22'
+recorded_at: '2026-12-14T20:52:54+00:00'
+sources:
+- path: research/evidence/files/CTX-F-METERING/review-8c12b22.md
+  sha256: 14462498f9efd0d7c1b2b86bca266d75cadca80fac4f2923a9fe512affb51295
+tested_inputs:
+  foundation: 7edc21b9dc6ec304314cd685d56f5b6bda3ea5a17d3180930a1183273a52530c
+  foundation/metering: 06ce50117fa5d54f3e004e2d5f0bfa9c527db14391c9a7b37f7505c40409d4a7
+supports:
+- CLM-METERING-CLOCK
+- CLM-METERING-RESOURCES
+claim_specs:
+  CLM-METERING-CLOCK: cbc436ae62f076d9353431e55e2fff3e671c80e5242956ded39a073006bc6349
+  CLM-METERING-RESOURCES: a54a29f5ee380fa1ae63b4e14ecc55b7b4f8701557b1da6672807273b2184aa3
+context_inputs:
+  CTX-F-RUNTIME: 5f5333f6f1b10c80631eb3519cbe8f2460f7e3e93857934b2a45a45770a1b181
+subject: a4cee2e01455953a43d61bcfd47856aeffc67a78bf30ff5e8c49c59eccb20ff6
+note: 'Returned: host peak rise bound looser than the claim, ByteAmount refusals
+  not checked for every source combination, timer interval overflow not rechecked
+  after the failed Stop.'

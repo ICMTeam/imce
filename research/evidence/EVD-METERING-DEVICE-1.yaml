@@ -1,0 +1,35 @@
+kind: Evidence
+id: EVD-METERING-DEVICE-1
+type: device
+by: claude
+verdict: pass
+commit: 1475a1ab33c56cda4cbff6dfe2744972858d9579
+command: rm -rf build/metering-cuda-debug && CXX=g++-15 cmake -S . -B build/metering-cuda-debug
+  -G Ninja -DCMAKE_BUILD_TYPE=Debug -DIMCE_WARNINGS_AS_ERRORS=ON -DIMCE_RUNTIME_CUDA=ON
+  -DIMCE_REQUIRE_DOXYGEN=ON -DCMAKE_CUDA_COMPILER=/usr/local/cuda-13.3/bin/nvcc
+  -DCMAKE_CUDA_HOST_COMPILER=g++-15 && cmake --build build/metering-cuda-debug &&
+  ctest --test-dir build/metering-cuda-debug -R '^imce[.]foundation[.]metering[.]'
+  -V && rm -rf build/metering-cuda-release && CXX=g++-15 cmake -S . -B build/metering-cuda-release
+  -G Ninja -DCMAKE_BUILD_TYPE=Release -DIMCE_WARNINGS_AS_ERRORS=ON -DIMCE_RUNTIME_CUDA=ON
+  -DIMCE_REQUIRE_DOXYGEN=ON -DCMAKE_CUDA_COMPILER=/usr/local/cuda-13.3/bin/nvcc
+  -DCMAKE_CUDA_HOST_COMPILER=g++-15 && cmake --build build/metering-cuda-release
+  && ctest --test-dir build/metering-cuda-release -R '^imce[.]foundation[.]metering[.]'
+  -V (RTX 3060, CUDA 13.3)
+recorded_at: '2026-12-14T23:00:11+00:00'
+sources:
+- path: research/evidence/files/CTX-F-METERING/device-cuda-sm86-1.log
+  sha256: cbf5fe05725b808844ad8b264d3d558ea2122ab6856da07bacc891f5771c7bee
+tested_inputs:
+  foundation: d58e5f2a6316c6dc192bb8ea3f4ab1f457e01ce0a430ab88253a94cfb318e190
+  foundation/metering: c12b5323c285e4e07461479744a24e4ec4dda993f77464aebc9f257dc26fc87e
+supports:
+- CLM-METERING-RESOURCES
+claim_specs:
+  CLM-METERING-RESOURCES: a54a29f5ee380fa1ae63b4e14ecc55b7b4f8701557b1da6672807273b2184aa3
+config: cuda-sm86
+context_inputs:
+  CTX-F-RUNTIME: 5f5333f6f1b10c80631eb3519cbe8f2460f7e3e93857934b2a45a45770a1b181
+subject: 14ac6c1235ddcd8333d97367f2ffb389124cc7afe47b5da1c3ac16dd1cd32fea
+note: Recorded after the round script reached its time limit, between the end of
+  the run (exit 0, both builds 5/5, the device branch run twice, 256 MiB measured
+  for 256 MiB) and its own record step; foundation unchanged since the run began.

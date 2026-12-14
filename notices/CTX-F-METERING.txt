@@ -1,0 +1,22 @@
+asc-cpp
+  Source:   https://github.com/AI4SciComp/asc-cpp
+  Commit:   956a0c98a54daf271ea7369aae6874c08667412a (version 1.0.0)
+  Licence:  Apache-2.0
+  Copied to:
+    foundation/metering/include/imce/foundation/metering/timer.h
+                from include/asc/utilities/timer.h
+    foundation/metering/src/timer.cc
+                from src/utilities/timer.cc
+    foundation/metering/tests/timer_test.cc
+                from tests/utilities/timer_test.cc
+    Changed for IMCE: namespace imce; the timer reads an injected Clock
+    (the steady clock by default) instead of std::chrono::steady_clock;
+    durations are signed 64-bit nanoseconds and every sum and interval is
+    checked, so Stop, Elapsed, Last and Average return Result (Stop and
+    Elapsed report kOverflow, Last and Average kInvalidState without a
+    sample); the test access class dropped (a ManualClock drives the
+    tests to exact values); the tests rewritten for GoogleTest; the
+    documentation rewritten to the IMCE documentation standard. The
+    clocks, time budgets, work counts and memory measurement are written
+    for IMCE.
+  Unit:     CTX-F-METERING
