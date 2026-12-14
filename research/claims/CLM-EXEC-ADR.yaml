@@ -2,7 +2,7 @@ kind: Claim
 id: CLM-EXEC-ADR
 context: CTX-EXEC-MODEL
 acceptance: A2
-status: proposed
+status: verified
 inputs:
 - docs/decisions/0012-hybrid-execution.md
 - foundation/prototypes/adr0012
@@ -16,7 +16,10 @@ statement: 'ADR 0012 is set Accepted with option C, decided from the prototype e
   3.9, owned by no node, agrees with items 1-3 and is left unchanged; the current
   docs/PLAN.md has no layer rule for device code. Item 6 (parity only for declared
   device-capable paths, per gate) takes effect with the acceptance.'
-evidence: []
+evidence:
+- EVD-EXEC-CPU-GCC-9
+- EVD-EXEC-CPU-CLANG-9
+- EVD-EXEC-DEVICE-9
 input_hashes:
   claim: 44c6c9e80d63f42451b58f27f320f1274bdc2d769703aca105ddfb1322e512ce
   docs/OS.md: 98c7764cc886e2afa24f6e0b0d41c05011e76ce1713fda2a5a189ce43095ccf3
