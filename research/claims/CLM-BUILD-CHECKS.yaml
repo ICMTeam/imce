@@ -44,8 +44,9 @@ evidence:
 - EVD-BUILD-CI-56
 - EVD-BUILD-REVIEW-82
 - EVD-BUILD-REVIEW-83
+- EVD-BUILD-REVIEW-84
 input_hashes:
-  claim: 4622edcd19e1a473de83119be0a885ea7435938d0b2f56a5f0bccf50437e69a6
+  claim: 94e656e1c458ca297c6b824bf2080511a7ac02a534808dc3c9d51425d94c7cb8
   .clang-format: ab3c954ad2b8ed54d5ad930a63b9a3e50f6981864c4c4c9e43a98e0379c2a605
   .clang-tidy: 223c7047b8749bec69d3be924fd936903883c4971fd0b817f0c68896d5a97735
   .claude/settings.json: 2b0f80ed24a0baa1a7085de8c8a54cb5b04395704c928f7b5afea3592b376fa2
@@ -79,5 +80,5 @@ input_hashes:
   tests: 29c006b07dd9db79cfdfeb246b72d09e1e0478281a0a9facd28fe095ae0e550f
   tests/os: 29c006b07dd9db79cfdfeb246b72d09e1e0478281a0a9facd28fe095ae0e550f
   tools: 9982d49cbb6b7c2fdb03d43b877f210d68d8dfaa6aff4e455fd5f603756f12a4
-sealed_at: '2026-12-14T04:57:13+00:00'
-sealed_commit: 4b002d3783a5c2145edb6483d3bc565d6131a05f
+sealed_at: '2026-12-14T04:59:19+00:00'
+sealed_commit: 8d7455edbf5d60e4b7a785585e0b4951b06bc797
