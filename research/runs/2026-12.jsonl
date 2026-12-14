@@ -1454,3 +1454,6 @@
 {"commit": "200176098ee68e9cda7d28779f51c6a25d4778d2", "context": null, "event": "evidence:pass", "note": "EVD-IO-DEBUG-CLANG-1 test by claude", "time": "2026-12-14T18:40:08+00:00"}
 {"commit": "200176098ee68e9cda7d28779f51c6a25d4778d2", "context": null, "event": "evidence:pass", "note": "EVD-IO-RELEASE-GCC-1 test by claude", "time": "2026-12-14T19:07:38+00:00"}
 {"commit": "200176098ee68e9cda7d28779f51c6a25d4778d2", "context": null, "event": "evidence:pass", "note": "EVD-IO-RELEASE-CLANG-1 test by claude", "time": "2026-12-14T19:33:50+00:00"}
+{"commit": "3dc48498236225e844b856e7c0f7a905ee9410d2", "context": null, "event": "evidence:pass", "note": "EVD-IO-REVIEW-6 review by codex", "time": "2026-12-14T19:36:37+00:00"}
+{"commit": "3dc48498236225e844b856e7c0f7a905ee9410d2", "context": "CTX-F-IO", "event": "claim:seal", "note": "CLM-IO-JSON", "time": "2026-12-14T19:36:40+00:00"}
+{"commit": "3dc48498236225e844b856e7c0f7a905ee9410d2", "context": "CTX-F-IO", "event": "claim:seal", "note": "CLM-IO-SHA256", "time": "2026-12-14T19:36:43+00:00"}

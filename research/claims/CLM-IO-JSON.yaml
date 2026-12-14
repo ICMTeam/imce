@@ -2,37 +2,38 @@ kind: Claim
 id: CLM-IO-JSON
 context: CTX-F-IO
 acceptance: A1
-statement: 'JSON values of foundation.io (json.h) keep every number bit-exactly through
-  WriteJson and ParseJson: a finite double is written as std::to_chars writes it with
-  no format (the shortest digits that read back as the same double, in the shorter
-  of fixed and scientific form, an integral value in fixed form with all its exact
-  digits), with ".0" appended when the text has no point or exponent, so that it
-  reads back as a number and not an integer, and -0.0 keeps its sign; integers are
-  held exactly in [-2^63, 2^64 - 1]. imce.foundation.io.json shows this for 19 special
-  doubles (both zeros, 1 and -1, the extremes of the normal and subnormal ranges,
-  0.1, 1/3, 2^53 + 2, 1e21, 1e22 and an 18-digit integral value) and 200000 finite
-  doubles of uniformly random bit patterns from a fixed seed, each checked twice:
-  the written text read by the C library''s strtod and by ParseJson gives the same
-  64 bits, and ParseJson gives a value Equals compares bitwise; for 831 reference
-  doubles (31 specials, 400 random bit patterns and 400 decimals of 1 to 17 digits
-  with decimal exponents from -25 to 25, where fixed and scientific forms compete) whose
-  canonical text tests/references/json_reference.py computes from Python''s shortest
-  repr without this code, written as that text and read back to the same bits under
-  rounding to nearest and under each directed rounding mode (downward, upward, toward
-  zero), where 0.1 still reads as the nearest double and 1e309 is still refused,
-  with the caller''s mode restored; and in the de_DE and ps_AF locales (decimal separators
-  '','' and U+066B, built by the fixture imce.foundation.io.locales), where the same
-  texts and 0.1 and -2.5e-3 read and write as in the C locale and the thread''s locale
-  is restored; parsed by 8 threads at once (ParseJson serializes its parses, as
-  nlohmann_json''s lexer calls localeconv()) to the same bits; for the integers 0, -1, 2^63 - 1, -2^63, 2^63 and 2^64 - 1, each written
-  back to its own text and read through AsInt64 and AsUint64 as the expected value
-  or kOverflow; and through a file written by WriteJsonFile and read by ReadJsonFile.
-  The writer is canonical (no white space, members in byte order of key, the escapes
-  of the file description), and ParseJson refuses with kEncoding text that is not
-  RFC 8259 JSON (raw NUL bytes included), invalid UTF-8 and unpaired surrogate escapes,
-  repeated keys, integers outside [-2^63, 2^64 - 1], numbers outside the range of
-  double and nesting deeper than 256, which Append and Set also refuse for built
-  values; each refusal has a test case.'
+statement: 'JSON values of foundation.io (json.h) keep every number bit-exactly
+  through WriteJson and ParseJson: a finite double is written as std::to_chars writes
+  it with no format (the shortest digits that read back as the same double, in the
+  shorter of fixed and scientific form, an integral value in fixed form with all
+  its exact digits), with ".0" appended when the text has no point or exponent,
+  so that it reads back as a number and not an integer, and -0.0 keeps its sign;
+  integers are held exactly in [-2^63, 2^64 - 1]. imce.foundation.io.json shows
+  this for 19 special doubles (both zeros, 1 and -1, the extremes of the normal
+  and subnormal ranges, 0.1, 1/3, 2^53 + 2, 1e21, 1e22 and an 18-digit integral
+  value) and 200000 finite doubles of uniformly random bit patterns from a fixed
+  seed, each checked twice: the written text read by the C library''s strtod and
+  by ParseJson gives the same 64 bits, and ParseJson gives a value Equals compares
+  bitwise; for 831 reference doubles (31 specials, 400 random bit patterns and 400
+  decimals of 1 to 17 digits with decimal exponents from -25 to 25, where fixed
+  and scientific forms compete) whose canonical text tests/references/json_reference.py
+  computes from Python''s shortest repr without this code, written as that text
+  and read back to the same bits under rounding to nearest and under each directed
+  rounding mode (downward, upward, toward zero), where 0.1 still reads as the nearest
+  double and 1e309 is still refused, with the caller''s mode restored; and in the
+  de_DE and ps_AF locales (decimal separators '','' and U+066B, built by the fixture
+  imce.foundation.io.locales), where the same texts and 0.1 and -2.5e-3 read and
+  write as in the C locale and the thread''s locale is restored; parsed by 8 threads
+  at once (ParseJson serializes its parses, as nlohmann_json''s lexer calls localeconv())
+  to the same bits; for the integers 0, -1, 2^63 - 1, -2^63, 2^63 and 2^64 - 1,
+  each written back to its own text and read through AsInt64 and AsUint64 as the
+  expected value or kOverflow; and through a file written by WriteJsonFile and read
+  by ReadJsonFile. The writer is canonical (no white space, members in byte order
+  of key, the escapes of the file description), and ParseJson refuses with kEncoding
+  text that is not RFC 8259 JSON (raw NUL bytes included), invalid UTF-8 and unpaired
+  surrogate escapes, repeated keys, integers outside [-2^63, 2^64 - 1], numbers
+  outside the range of double and nesting deeper than 256, which Append and Set
+  also refuse for built values; each refusal has a test case.'
 status: verified
 inputs:
 - foundation/io
@@ -41,3 +42,10 @@ evidence:
 - EVD-IO-DEBUG-CLANG-1
 - EVD-IO-RELEASE-GCC-1
 - EVD-IO-RELEASE-CLANG-1
+- EVD-IO-REVIEW-6
+input_hashes:
+  claim: 348831605e5edced86cc7fb65a07568182feb4d09cba394c5f0ae6840875668e
+  foundation: 0f6437583bf88c850d8de237530495b28dbb9588326e70943b89d14eca967409
+  foundation/io: cbed96d2cc3a1917be905234caa3e860056d39dc42bc43652936f898221d3f99
+sealed_at: '2026-12-14T19:36:40+00:00'
+sealed_commit: 3dc48498236225e844b856e7c0f7a905ee9410d2

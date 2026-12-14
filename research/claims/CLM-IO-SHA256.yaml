@@ -11,8 +11,8 @@ statement: 'The SHA-256 of foundation.io (sha256.h) matches the standard test ve
   updates (empty parts included) gives hashlib''s digest of the whole message; that
   Finish gives the published digest of "abc" and then of the empty message; ToHex
   as lower-case hexadecimal; and that DescribeFile of a file of 2 x 65536 + 1 bytes
-  (more than two of its 64 KiB reads) gives its size and hashlib''s digest, kIo for
-  a missing file and kInvalidArgument for a path holding a NUL character.'
+  (more than two of its 64 KiB reads) gives its size and hashlib''s digest, kIo
+  for a missing file and kInvalidArgument for a path holding a NUL character.'
 status: verified
 inputs:
 - foundation/io
@@ -21,3 +21,10 @@ evidence:
 - EVD-IO-DEBUG-CLANG-1
 - EVD-IO-RELEASE-GCC-1
 - EVD-IO-RELEASE-CLANG-1
+- EVD-IO-REVIEW-6
+input_hashes:
+  claim: 4c030aebb225ca53fb03b1b4fc25c7324807d1af34f3798158fc99ab2ec3382d
+  foundation: 0f6437583bf88c850d8de237530495b28dbb9588326e70943b89d14eca967409
+  foundation/io: cbed96d2cc3a1917be905234caa3e860056d39dc42bc43652936f898221d3f99
+sealed_at: '2026-12-14T19:36:43+00:00'
+sealed_commit: 3dc48498236225e844b856e7c0f7a905ee9410d2
