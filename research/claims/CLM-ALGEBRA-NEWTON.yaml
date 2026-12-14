@@ -42,7 +42,11 @@ statement: 'kernels.algebra solves F(x) = 0 by Newton''s method (SolveNewton: fu
   and the module passes the repository''s clang-format, clang-tidy and SPDX checks. The work
   is on the host only. The tests are what these cases show; they are not a proof of convergence
   from other starting points.'
-status: proposed
+status: verified
 inputs:
 - kernels/algebra
-evidence: []
+evidence:
+- EVD-ALGEBRA-DEBUG-GCC-1
+- EVD-ALGEBRA-DEBUG-CLANG-1
+- EVD-ALGEBRA-RELEASE-GCC-1
+- EVD-ALGEBRA-RELEASE-CLANG-1

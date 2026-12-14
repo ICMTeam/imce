@@ -25,7 +25,11 @@ statement: 'Every solve and iteration of kernels.algebra is counted in an Algebr
   one linear solve of n unknowns for each solved system (an empty one included) and each numerical
   failure, and none for a refusal. The counts carry no weights; the weights belong to the
   work model.'
-status: proposed
+status: verified
 inputs:
 - kernels/algebra
-evidence: []
+evidence:
+- EVD-ALGEBRA-DEBUG-GCC-1
+- EVD-ALGEBRA-DEBUG-CLANG-1
+- EVD-ALGEBRA-RELEASE-GCC-1
+- EVD-ALGEBRA-RELEASE-CLANG-1
