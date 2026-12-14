@@ -13,7 +13,7 @@ outputs:
   - foundation/linalg
 acceptance:
 - id: A1
-  text: Results match independent NumPy references to 1e-14 relative.
+  text: Results match independent exact references (rational arithmetic, rounded once) to 1e-14 relative.
 - id: A2
   text: CPU and CUDA paths agree on the same inputs.
 references: []

@@ -20,10 +20,12 @@
 #                         Doxygen reports no warning for the public headers,
 #                         with foundation.core's check (registered when
 #                         Doxygen is found, as there)
-#
-# The expected values of the tests are in tests/numpy_reference.h, written
-# by tests/references/numpy_reference.py with NumPy; the build and the tests
-# do not need Python or NumPy.
+#   imce.foundation.linalg.references
+#                         tests/references/exact_reference.py --check: a
+#                         regeneration of the exact references (Python
+#                         standard library only, already required by the
+#                         build's architecture tests) equals
+#                         tests/exact_reference.h, which the tests include
 imce_add_module()
 
 if(NOT BUILD_TESTING)
@@ -93,6 +95,15 @@ add_test(NAME imce.foundation.linalg.no_exceptions
   COMMAND "${CMAKE_COMMAND}" --build "${CMAKE_BINARY_DIR}"
           --target imce_foundation_linalg_no_exceptions)
 set_tests_properties(imce.foundation.linalg.no_exceptions PROPERTIES
+  LABELS foundation)
+
+# The exact references regenerate to the header the tests include.
+find_package(Python3 3.10 REQUIRED COMPONENTS Interpreter)
+add_test(NAME imce.foundation.linalg.references
+  COMMAND "${Python3_EXECUTABLE}" -I
+          "${CMAKE_CURRENT_SOURCE_DIR}/tests/references/exact_reference.py"
+          --check)
+set_tests_properties(imce.foundation.linalg.references PROPERTIES
   LABELS foundation)
 
 # foundation.core finds Doxygen (and requires it with IMCE_REQUIRE_DOXYGEN).

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 // Tests of BLAS level 1 (CTX-F-LINALG A1 and A2). The parameterised tests
 // run in every memory space of foundation.runtime, on contiguous vectors and
-// on vectors of stride 3, and compare with the NumPy references of
-// numpy_reference.h to 1e-14 relative; HostAndDevice compares the two spaces
+// on vectors of stride 3, and compare with the exact references of
+// exact_reference.h to 1e-14 relative; HostAndDevice compares the two spaces
 // with each other. In a CPU-only build the device cases check that device
 // work is refused as unavailable; the refusals that precede device work are
 // checked for every space on host memory labelled with the space.
@@ -15,6 +15,7 @@
 #include <limits>
 #include <vector>
 
+#include "exact_reference.h"
 #include "imce/foundation/array/array_view.h"
 #include "imce/foundation/array/extents.h"
 #include "imce/foundation/array/layout.h"
@@ -24,7 +25,6 @@
 #include "imce/foundation/runtime/buffer.h"
 #include "imce/foundation/runtime/memory_space.h"
 #include "linalg_test_support.h"
-#include "numpy_reference.h"
 
 namespace {
 
@@ -139,7 +139,7 @@ TEST_P(InSpace, DeviceWorkIsRefusedWithoutTheDevice) {
   EXPECT_EQ(memory, before);
 }
 
-TEST_P(InSpace, ResultsMatchNumPy) {
+TEST_P(InSpace, ResultsMatchExactReferences) {
   const MemorySpace space = GetParam();
   if (!Runs(space)) {
     return;  // DeviceWorkIsRefusedWithoutTheDevice
