@@ -1,0 +1,27 @@
+kind: Evidence
+id: EVD-METERING-REVIEW-1
+type: review
+by: codex
+verdict: fail
+commit: 889be203136dda4deb17f7d3ab85abeab3f816de
+command: 'imce-os review CTX-F-METERING: first code review of 889be20'
+recorded_at: '2026-12-14T20:46:42+00:00'
+sources:
+- path: research/evidence/files/CTX-F-METERING/review-889be20.md
+  sha256: d86acd54f1af64a6fff1a05bbd8cc043275dddb41333c0252c918c4c457a5b51
+tested_inputs:
+  foundation: 82bdc076a94f4e7dc4f378fd3eb92955695854b16f2fac90f70a533850c426e1
+  foundation/metering: c71cffa05ffa0ba7f0bb4436b9b207f7525b372e01596e6f55a29efb0dc719e8
+supports:
+- CLM-METERING-CLOCK
+- CLM-METERING-RESOURCES
+claim_specs:
+  CLM-METERING-CLOCK: cbc436ae62f076d9353431e55e2fff3e671c80e5242956ded39a073006bc6349
+  CLM-METERING-RESOURCES: 8db947b45255f1de7a80e4bbafb1d34416b86e1da008774797eb6a9110550479
+context_inputs:
+  CTX-F-RUNTIME: 5f5333f6f1b10c80631eb3519cbe8f2460f7e3e93857934b2a45a45770a1b181
+subject: 640f95caea612baa4fe240b798f890874993c5313b585dcfbb216201c0443601
+note: 'Returned: DeviceAvailable hides provider errors as kUnavailable, host peak
+  increase not checked against the baseline, budget step at 999 ns and overflow
+  past the largest elapsed time untested, timer total overflow with equal intervals,
+  ByteAmount source combinations incomplete.'

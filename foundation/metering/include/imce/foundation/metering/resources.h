@@ -127,7 +127,8 @@ class ByteAmount {
 /**
  * @brief The largest resident set of this process so far.
  * @return The bytes, measured; kIo (provider "system", native code the
- *   errno) if it cannot be read; kUnsupported off Linux.
+ *   errno) if it cannot be read; kOverflow if the bytes pass
+ *   @f$2^{64} - 1@f$; kUnsupported off Linux.
  * @note Thread-safe.
  * @ingroup imce_foundation
  */
@@ -136,7 +137,8 @@ class ByteAmount {
 /**
  * @brief The resident set of this process now.
  * @return The bytes, measured; kIo if /proc/self/statm cannot be read or
- *   parsed; kUnsupported off Linux.
+ *   parsed; kOverflow if the bytes pass @f$2^{64} - 1@f$; kUnsupported
+ *   off Linux.
  * @note Thread-safe.
  * @ingroup imce_foundation
  */
@@ -157,9 +159,11 @@ struct DeviceMemory {
 
 /**
  * @brief Measures the memory of the device the runtime uses.
- * @return The amounts, all measured; kUnavailable when the build has no
- *   device support or no device is present (see DeviceAvailable());
- *   kProvider (provider `cuda`) for an error of the CUDA runtime.
+ * @return The amounts, all measured; otherwise the status of
+ *   CurrentDevice() when it fails (kUnavailable when the build has no
+ *   device support or no device is present, kProvider or kAllocation for
+ *   an error of the CUDA runtime), or kProvider (provider `cuda`) or
+ *   kAllocation for an error of the CUDA runtime while measuring.
  * @note Thread-safe.
  * @ingroup imce_foundation
  */

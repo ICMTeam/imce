@@ -1459,3 +1459,4 @@
 {"commit": "3dc48498236225e844b856e7c0f7a905ee9410d2", "context": "CTX-F-IO", "event": "claim:seal", "note": "CLM-IO-SHA256", "time": "2026-12-14T19:36:43+00:00"}
 {"commit": "80529eaff1b0e1ef47256ae36adaae794693b66c", "context": "CTX-F-IO", "event": "glue", "manifest_hash": "c365769d38ce9965dac7355456d052b6ae7728ac01a9d577c2116bd8c976a09e", "time": "2026-12-14T19:36:57+00:00"}
 {"commit": "11bed740da917aba8ffc711a69377a2496991a58", "context": "CTX-F-METERING", "event": "status:active", "implementer": "claude", "time": "2026-12-14T20:07:35+00:00"}
+{"commit": "889be203136dda4deb17f7d3ab85abeab3f816de", "context": null, "event": "evidence:fail", "note": "EVD-METERING-REVIEW-1 review by codex", "time": "2026-12-14T20:46:42+00:00"}

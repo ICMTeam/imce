@@ -126,30 +126,37 @@ TEST(Timer, IntervalOverflow) {
 }
 
 // A total that passes the largest duration: on a clock from the smallest
-// time, one interval of 2^62 ns is kept; a second makes the total 2^63,
-// which does not fit, so Stop() fails and the timer keeps running with one
-// sample; Reset() recovers.
+// time, a first interval of 2^62 + 5 ns is kept; a second, of 2^62 - 5 ns
+// and then more, makes the total 2^63 ns and more, which does not fit, so
+// Stop() fails and leaves the timer running with its first sample (last,
+// total and average all 2^62 + 5 ns); Reset() recovers.
 TEST(Timer, TotalOverflow) {
-  constexpr Nanoseconds kQuarter(std::int64_t{1} << 62);
+  constexpr Nanoseconds kFirst((std::int64_t{1} << 62) + 5);
   ManualClock clock{Nanoseconds(std::numeric_limits<std::int64_t>::min())};
   Timer timer(clock);
   ASSERT_TRUE(timer.Start().ok());
-  ASSERT_TRUE(clock.Advance(kQuarter).ok());
-  ASSERT_EQ(*timer.Stop(), kQuarter);
+  ASSERT_TRUE(clock.Advance(kFirst).ok());
+  ASSERT_EQ(*timer.Stop(), kFirst);
   ASSERT_TRUE(timer.Start().ok());
-  ASSERT_TRUE(clock.Advance(kQuarter - 1ns).ok());
+  // 2^62 - 6 more reaches the largest total exactly.
+  ASSERT_TRUE(clock.Advance(Nanoseconds((std::int64_t{1} << 62) - 6)).ok());
   EXPECT_EQ(*timer.Elapsed(),
             Nanoseconds(std::numeric_limits<std::int64_t>::max()));
-  ASSERT_TRUE(clock.Advance(1ns).ok());
-  EXPECT_EQ(timer.Elapsed().status().code(), ErrorCode::kOverflow);
-  EXPECT_EQ(timer.Stop().status().code(), ErrorCode::kOverflow);
-  EXPECT_EQ(timer.state(), TimerState::kRunning);
-  EXPECT_EQ(timer.sample_count(), 1);
-  EXPECT_EQ(*timer.Last(), kQuarter);
+  for (const Nanoseconds step : {1ns, 1000ns}) {
+    ASSERT_TRUE(clock.Advance(step).ok());
+    EXPECT_EQ(timer.Elapsed().status().code(), ErrorCode::kOverflow);
+    EXPECT_EQ(timer.Stop().status().code(), ErrorCode::kOverflow);
+    EXPECT_EQ(timer.state(), TimerState::kRunning);
+    EXPECT_EQ(timer.sample_count(), 1);
+    EXPECT_EQ(*timer.Last(), kFirst);
+    EXPECT_EQ(*timer.Average(), kFirst);
+  }
   timer.Reset();
+  EXPECT_EQ(*timer.Elapsed(), 0ns);
   ASSERT_TRUE(timer.Start().ok());
   ASSERT_TRUE(clock.Advance(3ns).ok());
   EXPECT_EQ(*timer.Stop(), 3ns);
+  EXPECT_EQ(*timer.Elapsed(), 3ns);
 }
 
 // The default clock is the steady clock.

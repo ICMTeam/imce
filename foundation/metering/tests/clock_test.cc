@@ -95,6 +95,7 @@ TEST(TimeBudget, ElapsedRemainingAndExhaustion) {
   EXPECT_FALSE(budget->Exhausted());
 
   ASSERT_TRUE(clock.Advance(599ns).ok());
+  EXPECT_EQ(*budget->Elapsed(), 999ns);
   EXPECT_EQ(*budget->Remaining(), 1ns);
   EXPECT_FALSE(budget->Exhausted());
 
@@ -119,9 +120,10 @@ TEST(TimeBudget, ZeroLimitAndRefusals) {
             ErrorCode::kInvalidArgument);
 }
 
-// A clock started at the smallest time and advanced to the largest: the
-// elapsed time does not fit, Elapsed and Remaining report kOverflow, and
-// the budget counts as exhausted.
+// A clock started at the smallest time and advanced to the largest: an
+// elapsed time of 2^63 - 1 ns is exact; past it (at time 0, and at the
+// largest time) the elapsed time does not fit, Elapsed and Remaining
+// report kOverflow, and the budget counts as exhausted.
 TEST(TimeBudget, ElapsedOverflow) {
   ManualClock clock{Nanoseconds(std::numeric_limits<std::int64_t>::min())};
   const Result<TimeBudget> budget = MakeTimeBudget(clock, kLargest);
@@ -130,10 +132,13 @@ TEST(TimeBudget, ElapsedOverflow) {
   EXPECT_EQ(*budget->Elapsed(), kLargest);
   EXPECT_EQ(*budget->Remaining(), 0ns);
   EXPECT_TRUE(budget->Exhausted());
-  ASSERT_TRUE(clock.Advance(1ns).ok());
-  EXPECT_EQ(budget->Elapsed().status().code(), ErrorCode::kOverflow);
-  EXPECT_EQ(budget->Remaining().status().code(), ErrorCode::kOverflow);
-  EXPECT_TRUE(budget->Exhausted());
+  for (const Nanoseconds step : {1ns, kLargest}) {
+    ASSERT_TRUE(clock.Advance(step).ok());
+    EXPECT_EQ(budget->Elapsed().status().code(), ErrorCode::kOverflow);
+    EXPECT_EQ(budget->Remaining().status().code(), ErrorCode::kOverflow);
+    EXPECT_TRUE(budget->Exhausted());
+  }
+  EXPECT_EQ(clock.Now(), kLargest);
 }
 
 // A budget on the steady clock with a limit no test run reaches.

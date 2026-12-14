@@ -4,11 +4,14 @@
 // IMCE_RUNTIME_CUDA, set by foundation.runtime for the layer library.
 #include "imce/foundation/metering/resources.h"
 
+#include <array>
 #include <cerrno>
-#include <cinttypes>
+#include <charconv>
 #include <cstdint>
 #include <cstdio>
+#include <cstring>
 #include <limits>
+#include <system_error>
 
 #include "imce/foundation/core/result.h"
 #include "imce/foundation/core/status.h"
@@ -120,16 +123,25 @@ Result<ByteAmount> CurrentHostMemory() noexcept {
     return Status(ErrorCode::kIo, "/proc/self/statm cannot be opened", "system",
                   static_cast<std::int64_t>(errno));
   }
-  // The first two fields: the program size and the resident set, in pages.
+  // The first two fields, decimal numbers of pages separated by a space:
+  // the program size and the resident set. Anything else is refused.
+  std::array<char, 256> line{};
+  const bool read = std::fgets(line.data(), line.size(), file) != nullptr;
+  static_cast<void>(std::fclose(file));
+  if (!read) {
+    return Status(ErrorCode::kIo, "/proc/self/statm cannot be read");
+  }
+  const char* const end = line.data() + std::strlen(line.data());
   std::uint64_t size = 0;
   std::uint64_t resident = 0;
-  // Both fields are decimal integers written by the kernel; a field that
-  // is not one is caught by the count of fields read.
-  // NOLINTNEXTLINE(cert-err34-c)
-  const int fields =
-      std::fscanf(file, "%" SCNu64 " %" SCNu64, &size, &resident);
-  static_cast<void>(std::fclose(file));
-  if (fields != 2) {
+  const std::from_chars_result first = std::from_chars(line.data(), end, size);
+  if (first.ec != std::errc() || first.ptr == end || *first.ptr != ' ') {
+    return Status(ErrorCode::kIo, "/proc/self/statm cannot be parsed");
+  }
+  const std::from_chars_result second =
+      std::from_chars(first.ptr + 1, end, resident);
+  if (second.ec != std::errc() || second.ptr == end ||
+      (*second.ptr != ' ' && *second.ptr != '\n')) {
     return Status(ErrorCode::kIo, "/proc/self/statm cannot be parsed");
   }
   const std::int64_t page = sysconf(_SC_PAGESIZE);
@@ -150,10 +162,12 @@ Result<ByteAmount> CurrentHostMemory() noexcept {
 }
 
 Result<DeviceMemory> MeasureDeviceMemory() noexcept {
-  if (!DeviceAvailable()) {
-    return Status(ErrorCode::kUnavailable,
-                  "no device: this build has no CUDA support or no device "
-                  "is present");
+  // The runtime's own refusal is passed on unchanged: kUnavailable without
+  // a device, and a provider or allocation error of the CUDA runtime as
+  // such, not as a missing device.
+  const Result<DeviceInfo> device = CurrentDevice();
+  if (!device.ok()) {
+    return device.status();
   }
 #ifdef IMCE_RUNTIME_CUDA
   std::size_t free = 0;

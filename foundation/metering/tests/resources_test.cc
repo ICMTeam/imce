@@ -51,28 +51,37 @@ TEST(ByteAmount, MeasuredAndEstimatedStayApart) {
   EXPECT_EQ(kMeasured.bytes(), 100U);
   EXPECT_EQ(kEstimated.bytes(), 40U);
 
-  const Result<ByteAmount> both_measured =
-      AddBytes(kMeasured, ByteAmount::Measured(5));
-  ASSERT_TRUE(both_measured.ok());
-  EXPECT_EQ(both_measured->bytes(), 105U);
-  EXPECT_TRUE(both_measured->measured());
-
-  // Any estimate makes the result an estimate, in either order.
-  for (const Result<ByteAmount>& mixed :
-       {AddBytes(kMeasured, kEstimated), AddBytes(kEstimated, kMeasured)}) {
-    ASSERT_TRUE(mixed.ok());
-    EXPECT_EQ(mixed->bytes(), 140U);
-    EXPECT_EQ(mixed->source(), AmountSource::kEstimated);
+  // Every combination of sources, for both operations: the result is
+  // measured only when both amounts are.
+  for (const AmountSource a :
+       {AmountSource::kMeasured, AmountSource::kEstimated}) {
+    for (const AmountSource b :
+         {AmountSource::kMeasured, AmountSource::kEstimated}) {
+      const ByteAmount left = a == AmountSource::kMeasured
+                                  ? ByteAmount::Measured(100)
+                                  : ByteAmount::Estimated(100);
+      const ByteAmount right = b == AmountSource::kMeasured
+                                   ? ByteAmount::Measured(40)
+                                   : ByteAmount::Estimated(40);
+      const AmountSource expected =
+          a == AmountSource::kMeasured && b == AmountSource::kMeasured
+              ? AmountSource::kMeasured
+              : AmountSource::kEstimated;
+      const Result<ByteAmount> sum = AddBytes(left, right);
+      ASSERT_TRUE(sum.ok());
+      EXPECT_EQ(sum->bytes(), 140U);
+      EXPECT_EQ(sum->source(), expected);
+      const Result<ByteAmount> difference = SubtractBytes(left, right);
+      ASSERT_TRUE(difference.ok());
+      EXPECT_EQ(difference->bytes(), 60U);
+      EXPECT_EQ(difference->source(), expected);
+    }
   }
-  const Result<ByteAmount> difference = SubtractBytes(kMeasured, kEstimated);
-  ASSERT_TRUE(difference.ok());
-  EXPECT_EQ(difference->bytes(), 60U);
-  EXPECT_FALSE(difference->measured());
-  const Result<ByteAmount> measured_difference =
+  const Result<ByteAmount> zero =
       SubtractBytes(kMeasured, ByteAmount::Measured(100));
-  ASSERT_TRUE(measured_difference.ok());
-  EXPECT_EQ(measured_difference->bytes(), 0U);
-  EXPECT_TRUE(measured_difference->measured());
+  ASSERT_TRUE(zero.ok());
+  EXPECT_EQ(zero->bytes(), 0U);
+  EXPECT_TRUE(zero->measured());
 
   EXPECT_EQ(SubtractBytes(kEstimated, kMeasured).status().code(),
             ErrorCode::kOverflow);
@@ -86,7 +95,10 @@ TEST(ByteAmount, MeasuredAndEstimatedStayApart) {
 
 // Allocating and touching 64 MiB raises the resident set and its peak by
 // that much; freeing it lowers the resident set again, while the peak
-// keeps it.
+// keeps it. The baseline: the process has not yet been more than the slack
+// above its present resident set (nothing before this test in the binary
+// allocates much), so the peak has to rise by the block, not merely stay
+// above the resident set.
 TEST(HostMemory, PeakAndCurrentFollowAnAllocation) {
   const Result<ByteAmount> current_before = CurrentHostMemory();
   const Result<ByteAmount> peak_before = PeakHostMemory();
@@ -95,6 +107,7 @@ TEST(HostMemory, PeakAndCurrentFollowAnAllocation) {
   EXPECT_TRUE(current_before->measured());
   EXPECT_TRUE(peak_before->measured());
   EXPECT_GE(peak_before->bytes() + kHostSlack, current_before->bytes());
+  ASSERT_LE(peak_before->bytes(), current_before->bytes() + kHostSlack);
 
   std::unique_ptr<std::byte[]> block(new std::byte[kHostBlock]);
   // Touch every byte so that every page becomes resident.
@@ -108,7 +121,10 @@ TEST(HostMemory, PeakAndCurrentFollowAnAllocation) {
   EXPECT_LE(current_during->bytes(),
             current_before->bytes() + kHostBlock + kHostSlack);
   EXPECT_GE(peak_during->bytes() + kHostSlack, current_during->bytes());
-  EXPECT_GE(peak_during->bytes(), peak_before->bytes());
+  EXPECT_GE(peak_during->bytes() + kHostSlack,
+            peak_before->bytes() + kHostBlock);
+  EXPECT_LE(peak_during->bytes(),
+            peak_before->bytes() + kHostBlock + (2 * kHostSlack));
   // Keep the block alive and written until here.
   EXPECT_EQ(block[kHostBlock - 1], std::byte{0x5a});
 
@@ -144,7 +160,9 @@ TEST(DeviceMemory, MeasuredOrUnavailable) {
   if (!DeviceAvailable()) {
     ASSERT_FALSE(IMCE_METERING_REQUIRE_DEVICE)
         << "this build requires the device";
+    // The runtime's refusal is passed on unchanged.
     EXPECT_EQ(MeasureDeviceMemory().status().code(), ErrorCode::kUnavailable);
+    EXPECT_EQ(CurrentDevice().status().code(), ErrorCode::kUnavailable);
     std::printf("no device: MeasureDeviceMemory() reports kUnavailable\n");
     return;
   }
