@@ -1,0 +1,23 @@
+kind: Evidence
+id: EVD-MESHQUAD-REVIEW-4
+type: review
+by: codex
+verdict: pass
+commit: dbbc159ee31711743d8afdd177ad89f31acfebd3
+command: 'imce-os review CTX-K-MESH-QUAD: fourth code review of dbbc159'
+recorded_at: '2026-12-14T14:34:29+00:00'
+sources:
+- path: research/evidence/files/CTX-K-MESH-QUAD/review-dbbc159.md
+  sha256: e5d4fc50dd1c4ebbda3f94521a2752cb16ad18008f0ada65efba26dfe3538ba7
+tested_inputs:
+  kernels: 1cb65cfd1df5b77cf6b42c2189b75d88ddc03bb178743d9ef1d3c625468db901
+  kernels/mesh: 4990458acad1e8107cc3dfe2747e56e32e2e6fda4516d3dedd24f014de808ab4
+  kernels/quadrature: ec6b3f79d68bd26f03c9484eda080eeb1516dadd7e061c8bb1a7933d498e6190
+supports:
+- CLM-QUADRATURE-RULES
+claim_specs:
+  CLM-QUADRATURE-RULES: 819d891e97502c7c97584c3fbf269544b7f95ef5fda307719d61659da562e7aa
+context_inputs:
+  CTX-F-ARRAY: f0994a0a165021d9001303dfbba5abf259737bf2c266c39150aacfb06ca1237f
+subject: b68292ed24baa964c7e1966b43eb8b28d502d10458e98f559da49257ec22e437
+note: 'Accepted: the findings of reviews 1 to 3 resolved; no blocking findings.'
