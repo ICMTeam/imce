@@ -157,6 +157,9 @@ Result<std::size_t> File::ReadSome(std::span<std::byte> destination) noexcept {
     return Status(ErrorCode::kInvalidState, "the file is not open for reading");
   }
   std::FILE* file = internal_foundation_io_file::ToFile(handle_);
+  // The error indicator of an earlier failure is cleared, so that it
+  // describes this read only.
+  std::clearerr(file);
   errno = 0;
   const std::size_t count =
       std::fread(destination.data(), 1, destination.size(), file);
@@ -177,6 +180,7 @@ Result<std::size_t> File::WriteSome(
     return Status(ErrorCode::kInvalidState, "the file is not open for writing");
   }
   std::FILE* file = internal_foundation_io_file::ToFile(handle_);
+  std::clearerr(file);
   errno = 0;
   const std::size_t count = std::fwrite(source.data(), 1, source.size(), file);
   // As for reads, a failure after a partial transfer is reported.

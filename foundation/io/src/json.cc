@@ -1,6 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 #include "imce/foundation/io/json.h"
 
+// POSIX newlocale and uselocale are declared only by <locale.h>.
+// NOLINTNEXTLINE(modernize-deprecated-headers)
+#include <locale.h>
+
 #include <algorithm>
 #include <array>
 #include <bit>
@@ -148,6 +152,38 @@ struct JsonAccess {
 namespace {
 
 // --- Reading ---------------------------------------------------------------
+
+/// A POSIX locale handle (locale_t).
+using LocaleHandle = decltype(uselocale(nullptr));
+
+/// Uses the C locale for the calling thread for its lifetime (POSIX
+/// uselocale), restoring the thread's locale after.
+class CLocale {
+ public:
+  CLocale() noexcept {
+    // Made once and kept for the life of the process.
+    static const LocaleHandle c_locale =
+        newlocale(LC_ALL_MASK, "C", static_cast<LocaleHandle>(nullptr));
+    if (c_locale != static_cast<LocaleHandle>(nullptr)) {
+      previous_ = uselocale(c_locale);
+    }
+  }
+  CLocale(const CLocale&) = delete;
+  CLocale& operator=(const CLocale&) = delete;
+  CLocale(CLocale&&) = delete;
+  CLocale& operator=(CLocale&&) = delete;
+  ~CLocale() {
+    if (ok()) {
+      static_cast<void>(uselocale(previous_));
+    }
+  }
+  [[nodiscard]] bool ok() const noexcept {
+    return previous_ != static_cast<LocaleHandle>(nullptr);
+  }
+
+ private:
+  LocaleHandle previous_ = static_cast<LocaleHandle>(nullptr);
+};
 
 /// Sets the floating-point rounding mode to nearest for its lifetime.
 class NearestRounding {
@@ -730,9 +766,14 @@ Result<Json> ParseJson(std::string_view text) noexcept {
   if (text.find('\0') != std::string_view::npos) {
     return Status(ErrorCode::kEncoding, "the text holds a NUL byte");
   }
-  // The lexer converts numbers with strtod, which rounds in the current
-  // rounding mode; numbers are read rounded to nearest, and the caller's
-  // mode is restored.
+  // The lexer takes the decimal point from the locale and converts numbers
+  // with strtod, which rounds in the current rounding mode; numbers are
+  // read in the C locale, rounded to nearest, and the caller's locale and
+  // mode are restored.
+  const internal_foundation_io_json::CLocale locale;
+  if (!locale.ok()) {
+    return Status(ErrorCode::kInternal, "the C locale cannot be used");
+  }
   const internal_foundation_io_json::NearestRounding rounding;
   if (!rounding.ok()) {
     return Status(ErrorCode::kInternal,

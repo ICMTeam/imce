@@ -369,7 +369,17 @@ TEST(File, WriteFailureKeepsErrno) {
   ASSERT_FALSE(written.ok());
   EXPECT_EQ(written.status().code(), ErrorCode::kIo);
   EXPECT_EQ(written.status().native_code(), ENOSPC);
-  static_cast<void>(file->Close());
+  // A later write that the stream buffers succeeds: the earlier failure does
+  // not stay with the file.
+  const std::array<std::byte, 1> one{std::byte{2}};
+  const Result<std::size_t> buffered =
+      file->WriteSome(std::span<const std::byte>(one));
+  ASSERT_TRUE(buffered.ok());
+  EXPECT_EQ(*buffered, 1U);
+  // Closing flushes that byte, which /dev/full refuses.
+  const Status closed = file->Close();
+  EXPECT_EQ(closed.code(), ErrorCode::kIo);
+  EXPECT_EQ(closed.native_code(), ENOSPC);
 }
 
 // Reading a directory opened as a file fails with EISDIR.
@@ -383,6 +393,10 @@ TEST(File, ReadFailureKeepsErrno) {
   ASSERT_FALSE(read.ok());
   EXPECT_EQ(read.status().code(), ErrorCode::kIo);
   EXPECT_EQ(read.status().native_code(), EISDIR);
+  // A second read reports its own failure, with its own errno.
+  const Result<std::size_t> again = file->ReadSome(bytes);
+  ASSERT_FALSE(again.ok());
+  EXPECT_EQ(again.status().native_code(), EISDIR);
   EXPECT_TRUE(file->Close().ok());
 }
 

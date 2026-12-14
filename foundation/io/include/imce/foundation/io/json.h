@@ -12,10 +12,13 @@
  * keys.
  *
  * WriteJson() writes canonical text: no white space, members in key order,
- * integers in decimal, and each number as the shortest decimal that reads
- * back as the same double (std::to_chars), with ".0" appended when that
- * decimal has neither a point nor an exponent, so that it reads back as a
- * number rather than an integer; -0.0 keeps its sign. ParseJson() of that
+ * integers in decimal, and each number as std::to_chars writes it with no
+ * format: the shortest decimal digits that read back as the same double,
+ * in fixed or scientific form, whichever is shorter (fixed on a tie; an
+ * integral value in fixed form is written with all its exact digits),
+ * with ".0" appended when the text has neither a point nor an exponent, so
+ * that it reads back as a number rather than an integer; -0.0 keeps its
+ * sign. ParseJson() of that
  * text gives back a value equal in every bit (Json::Equals()). In strings,
  * the quotation mark, the reverse solidus and the control characters below
  * U+0020 are escaped (as \\b, \\f, \\n, \\r, \\t or \\u00XX); other

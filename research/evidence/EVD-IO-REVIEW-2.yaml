@@ -1,0 +1,26 @@
+kind: Evidence
+id: EVD-IO-REVIEW-2
+type: review
+by: codex
+verdict: fail
+commit: 77e254eff308dfab1b77cc508bac162a4978d735
+command: 'imce-os review CTX-F-IO: second code review of 77e254e'
+recorded_at: '2026-12-14T17:18:07+00:00'
+sources:
+- path: research/evidence/files/CTX-F-IO/review-77e254e.md
+  sha256: 3a94c186f7d452563ea26ebf69c7f6bded6730cb44ff98dcf55a86dbacebd813
+tested_inputs:
+  foundation: 077691e17c2cfa405fca027245a4e66eb5c3f43cbdad908f6c662932dc877e2d
+  foundation/io: 7a8e23f81d412ebf01e358d08cebc0435d66b7100940dfc20dc94b5f45f2b934
+supports:
+- CLM-IO-JSON
+- CLM-IO-SHA256
+claim_specs:
+  CLM-IO-JSON: eecd475f8eaeda36535f3c5c4a1ef9885c1f45c2bdf78df56bbc2e3d21b3c2ab
+  CLM-IO-SHA256: 2acdc8a020ec546f2c52ad626e33d4defd03a481ce196e2f44b19e9dcd2d6ec5
+context_inputs:
+  CTX-F-CORE: 106293d764d54011cce62e5bc42660e0ecd01ae937239dbfe94cb122244e7aad
+subject: 9f5abfeb7ee707153b8c24146a83d89a0dd56ed819e2b944da48357b1a038cd2
+note: 'Returned: parsing depends on the numeric locale, a stale stream error indicator
+  fails later transfers, the directed-rounding test takes its expected text from
+  WriteJson.'

@@ -4,10 +4,14 @@
 #include "imce/foundation/io/json.h"
 
 #include <gtest/gtest.h>
+// POSIX newlocale and uselocale are declared only by <locale.h>.
+// NOLINTNEXTLINE(modernize-deprecated-headers)
+#include <locale.h>
 #include <unistd.h>
 
 #include <bit>
 #include <cfenv>
+#include <clocale>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -19,11 +23,11 @@
 #include <string_view>
 #include <system_error>
 #include <utility>
-#include <vector>
 
 #include "imce/foundation/core/result.h"
 #include "imce/foundation/core/status.h"
 #include "imce/foundation/io/file.h"
+#include "json_reference.h"
 
 namespace imce {
 namespace {
@@ -328,20 +332,30 @@ class RoundingMode {
   bool ok_ = false;
 };
 
-// Under each directed rounding mode numbers still read as rounded to
-// nearest, the mode is restored, and the writer gives the same text.
-TEST(Json, ReadingIgnoresTheRoundingMode) {
-  // 0.1 rounded to nearest (0x3fb999999999999a) and 1e309, beyond the
-  // largest double, which directed rounding would make finite.
-  constexpr std::uint64_t kTenth = UINT64_C(0x3fb999999999999a);
-  std::mt19937_64 generator(20261216U);
-  std::vector<std::pair<double, std::string>> samples;
-  while (samples.size() < 1000U) {
-    const double value = std::bit_cast<double>(generator());
-    if (std::isfinite(value)) {
-      samples.emplace_back(value, Write(NumberOf(value)));
-    }
+// The canonical text of each reference double (json_reference.h, computed
+// in Python without this code) is written, and reads back to the same bits.
+void ExpectReferenceTexts() {
+  for (const internal_foundation_io_json_test::NumberText& reference :
+       internal_foundation_io_json_test::kNumberTexts) {
+    const double value = std::bit_cast<double>(reference.bits);
+    EXPECT_EQ(Write(NumberOf(value)), reference.text);
+    const Result<Json> parsed = ParseJson(reference.text);
+    ASSERT_TRUE(parsed.ok()) << reference.text;
+    ASSERT_EQ(parsed->kind(), JsonKind::kNumber) << reference.text;
+    EXPECT_EQ(std::bit_cast<std::uint64_t>(*parsed->AsNumber()), reference.bits)
+        << reference.text;
   }
+}
+
+TEST(Json, ReferenceNumberTexts) { ExpectReferenceTexts(); }
+
+// Under each directed rounding mode numbers still read as rounded to
+// nearest and are written as under rounding to nearest, and the caller's
+// mode is restored.
+TEST(Json, ReadingIgnoresTheRoundingMode) {
+  // 0.1 rounded to nearest; 1e309, beyond the largest double, which
+  // directed rounding would make finite.
+  constexpr std::uint64_t kTenth = UINT64_C(0x3fb999999999999a);
   for (const int mode : {FE_DOWNWARD, FE_UPWARD, FE_TOWARDZERO}) {
     const RoundingMode rounding(mode);
     ASSERT_TRUE(rounding.ok());
@@ -350,28 +364,70 @@ TEST(Json, ReadingIgnoresTheRoundingMode) {
     EXPECT_EQ(std::bit_cast<std::uint64_t>(*tenth->AsNumber()), kTenth);
     EXPECT_EQ(ParseCode("1e309"), ErrorCode::kEncoding);
     EXPECT_EQ(ParseCode("-1e309"), ErrorCode::kEncoding);
+    ExpectReferenceTexts();
     EXPECT_EQ(std::fegetround(), mode);
-    for (const auto& [value, text] : samples) {
-      EXPECT_EQ(Write(NumberOf(value)), text);
-      const Result<Json> parsed = ParseJson(text);
-      ASSERT_TRUE(parsed.ok()) << text;
-      EXPECT_EQ(std::bit_cast<std::uint64_t>(*parsed->AsNumber()),
-                std::bit_cast<std::uint64_t>(value))
-          << text;
-    }
+  }
+}
+
+// Locales whose decimal separator is not '.', built for this test by the
+// fixture imce.foundation.io.locales (CMakeLists.txt) and named in
+// IMCE_IO_TEST_LOCALES; numbers are read and written as in the C locale,
+// and the thread's locale is restored.
+TEST(Json, ReadingIgnoresTheLocale) {
+  // The test's process has one thread.
+  // NOLINTNEXTLINE(concurrency-mt-unsafe)
+  const char* names = std::getenv("IMCE_IO_TEST_LOCALES");
+  if (names == nullptr || *names == '\0') {
+    GTEST_SKIP() << "no test locales were built (IMCE_IO_TEST_LOCALES)";
+  }
+  constexpr std::uint64_t kTenth = UINT64_C(0x3fb999999999999a);
+  constexpr std::uint64_t kSmall = UINT64_C(0xbf647ae147ae147b);  // -2.5e-3
+  std::string_view list(names);
+  while (!list.empty()) {
+    const std::size_t comma = list.find(',');
+    const std::string name(list.substr(0, comma));
+    list = comma == std::string_view::npos ? std::string_view()
+                                           : list.substr(comma + 1);
+    using LocaleHandle = decltype(uselocale(nullptr));
+    const LocaleHandle locale =
+        newlocale(LC_NUMERIC_MASK, name.c_str(), nullptr);
+    ASSERT_NE(locale, nullptr) << name;
+    const LocaleHandle previous = uselocale(locale);
+    // As above, one thread.
+    // NOLINTNEXTLINE(concurrency-mt-unsafe)
+    EXPECT_STRNE(localeconv()->decimal_point, ".") << name;
+    const Result<Json> tenth = ParseJson("[0.1,-2.5e-3]");
+    EXPECT_EQ(uselocale(nullptr), locale) << name;
+    ASSERT_TRUE(tenth.ok()) << name;
+    EXPECT_EQ(std::bit_cast<std::uint64_t>(*(*tenth->At(0))->AsNumber()),
+              kTenth)
+        << name;
+    EXPECT_EQ(std::bit_cast<std::uint64_t>(*(*tenth->At(1))->AsNumber()),
+              kSmall)
+        << name;
+    EXPECT_EQ(Write(*tenth), "[0.1,-0.0025]") << name;
+    EXPECT_EQ(ParseCode("1,5"), ErrorCode::kEncoding) << name;
+    ExpectReferenceTexts();
+    uselocale(previous);
+    freelocale(locale);
   }
 }
 
 TEST(Json, ContainersCannotHoldThemselves) {
   Result<Json> array = MakeJsonArray();
   ASSERT_TRUE(array.ok());
-  EXPECT_EQ(array->Append(std::move(*array)).code(),  // NOLINT
+  // The moved-from value is the array itself, which the refusal leaves as
+  // it was.
+  // NOLINTNEXTLINE(bugprone-use-after-move)
+  EXPECT_EQ(array->Append(std::move(*array)).code(),
             ErrorCode::kInvalidArgument);
   EXPECT_EQ(array->kind(), JsonKind::kArray);
   EXPECT_EQ(array->size(), 0U);
   Result<Json> object = MakeJsonObject();
   ASSERT_TRUE(object.ok());
-  EXPECT_EQ(object->Set("a", std::move(*object)).code(),  // NOLINT
+  // As above, for an object.
+  // NOLINTNEXTLINE(bugprone-use-after-move)
+  EXPECT_EQ(object->Set("a", std::move(*object)).code(),
             ErrorCode::kInvalidArgument);
   EXPECT_EQ(object->kind(), JsonKind::kObject);
   EXPECT_EQ(object->size(), 0U);
