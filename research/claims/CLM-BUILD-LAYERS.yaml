@@ -56,7 +56,7 @@ statement: 'The targets imce_foundation, imce_kernels, imce_solvers and imce_eng
   so the tree is built from a configuration that wrote the codemodel; a built tree without
   one (the check then has to configure after the build) and a codemodel reply older than build.ninja
   are refused.'
-status: proposed
+status: verified
 inputs:
 - CMakeLists.txt
 - cmake
@@ -65,7 +65,13 @@ inputs:
 - solvers
 - engine
 - research/interfaces/build.json
-evidence: []
+evidence:
+- EVD-BUILD-A1-GCC-105
+- EVD-BUILD-A1-CLANG-105
+- EVD-BUILD-RELEASE-GCC-105
+- EVD-BUILD-RELEASE-CLANG-105
+- EVD-BUILD-CMAKE325-105
+- EVD-BUILD-CMAKE325-106
 input_hashes:
   claim: f564e2c561bc7ca233117823da68ecab92b927c98290b7dc150b016383be21b3
   .clang-format: ab3c954ad2b8ed54d5ad930a63b9a3e50f6981864c4c4c9e43a98e0379c2a605

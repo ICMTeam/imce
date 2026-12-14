@@ -1324,3 +1324,13 @@
 {"commit": "937d058593f0bc30267263bd9bcda23ce8a65b93", "context": null, "event": "evidence:fail", "note": "EVD-LINALG-REVIEW-5 review by codex", "time": "2026-12-14T00:48:47+00:00"}
 {"commit": "634abe5892c19d5b8f968732aca13c920ac23ef1", "context": null, "event": "evidence:fail", "note": "EVD-LINALG-REVIEW-6 review by codex", "time": "2026-12-14T00:50:53+00:00"}
 {"commit": "5387a970cd82faa5539875a64d6356ce23be58dc", "context": "CTX-BUILD", "event": "status:active", "implementer": "claude", "time": "2026-12-14T03:13:48+00:00"}
+{"commit": "2c6783c433cedff163a48f545a7371986fe47e2d", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-A1-GCC-105 test by claude", "time": "2026-12-14T03:40:20+00:00"}
+{"commit": "2c6783c433cedff163a48f545a7371986fe47e2d", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-A1-CLANG-105 test by claude", "time": "2026-12-14T03:51:05+00:00"}
+{"commit": "2c6783c433cedff163a48f545a7371986fe47e2d", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-RELEASE-GCC-105 test by claude", "time": "2026-12-14T04:03:28+00:00"}
+{"commit": "2c6783c433cedff163a48f545a7371986fe47e2d", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-RELEASE-CLANG-105 test by claude", "time": "2026-12-14T04:14:47+00:00"}
+{"commit": "2c6783c433cedff163a48f545a7371986fe47e2d", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-CMAKE325-105 test by claude", "time": "2026-12-14T04:17:45+00:00"}
+{"commit": "2c6783c433cedff163a48f545a7371986fe47e2d", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-WERROR-CONTROL-105 test by claude", "time": "2026-12-14T04:18:13+00:00"}
+{"commit": "2c6783c433cedff163a48f545a7371986fe47e2d", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-CMAKE325-106 test by claude", "time": "2026-12-14T04:21:00+00:00"}
+{"commit": "2c6783c433cedff163a48f545a7371986fe47e2d", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-WERROR-CONTROL-106 test by claude", "time": "2026-12-14T04:21:27+00:00"}
+{"commit": "2c6783c433cedff163a48f545a7371986fe47e2d", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-NOTICE-105 test by claude", "time": "2026-12-14T04:21:51+00:00"}
+{"commit": "2c6783c433cedff163a48f545a7371986fe47e2d", "context": null, "event": "evidence:pass", "note": "EVD-BUILD-CI-55 test by ci", "time": "2026-12-14T04:23:28+00:00"}

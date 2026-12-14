@@ -21,7 +21,7 @@ statement: 'CI builds and tests both CPU presets with GCC 15 and with Clang 21, 
   listing stage fails. The claim is what these tests show in the environment of the recorded
   runs; it is not a proof that no file escapes the checks (for example through a crafted name,
   root or content).'
-status: proposed
+status: verified
 inputs:
 - tools
 - tests/os
@@ -31,7 +31,14 @@ inputs:
 - CMakeLists.txt
 - CMakePresets.json
 - cmake
-evidence: []
+evidence:
+- EVD-BUILD-A1-GCC-105
+- EVD-BUILD-A1-CLANG-105
+- EVD-BUILD-RELEASE-GCC-105
+- EVD-BUILD-RELEASE-CLANG-105
+- EVD-BUILD-WERROR-CONTROL-105
+- EVD-BUILD-WERROR-CONTROL-106
+- EVD-BUILD-CI-55
 input_hashes:
   claim: a96d882ef2c7fd00bdd6214ba604802fd7f7b69a8095a943dc4368a37e21cfe7
   .clang-format: ab3c954ad2b8ed54d5ad930a63b9a3e50f6981864c4c4c9e43a98e0379c2a605
