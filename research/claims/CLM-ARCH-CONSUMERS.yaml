@@ -92,8 +92,9 @@ inputs:
 evidence:
 - EVD-ARCH-TESTS-GCC-12
 - EVD-ARCH-TESTS-CI-13
+- EVD-ARCH-TESTS-REVIEW-17
 input_hashes:
-  claim: 0221454ceb87996b981a1ea60b40d5db185fddeef2bf507774e1357a3ad584d5
+  claim: eacfbd593d952b1483660176e823d686aa2d4d8fb8b798a0be120c41fca1f6ab
   .github/workflows/build.yml: 058a6e7f5b92167619e1967c1dbb4089a08e1fdfb39744b7aef69bb21c7c2cf6
   CMakeLists.txt: 89d80d622febc1af217cc450245ee043eeac517e939070c4b09d6aed63665b4c
   CMakePresets.json: 5f5fbd7754fd4adae62b943d260dff74a81bd1516a03583941b2a7a01b101e4e
@@ -103,5 +104,5 @@ input_hashes:
   kernels: 236df05e08ed72324bd6caf5ab77b21c8c5b857b061a6ca7aa181c1c797bc7ac
   solvers: 56e04709e559e2a7c2ba991bdb0425fdf3cc4c5f47304a8696b011360b111e26
   tests/architecture: f01a40ceab828ea7aa8ae867be9af083b2c9b4ba7c78cd8ff6c88408dd0a7461
-sealed_at: '2026-12-13T12:26:48+00:00'
-sealed_commit: 143d849b682fad707bf48b34004a9f96e7aaed6c
+sealed_at: '2026-12-14T08:36:28+00:00'
+sealed_commit: 43263112a9694a13a8bd6a6b05fa9d9e0ce58351
