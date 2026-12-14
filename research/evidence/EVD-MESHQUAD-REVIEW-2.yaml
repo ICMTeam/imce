@@ -1,0 +1,24 @@
+kind: Evidence
+id: EVD-MESHQUAD-REVIEW-2
+type: review
+by: codex
+verdict: fail
+commit: 1be8f5f40658bf7409a47191b9ea383ec9a2605e
+command: 'imce-os review CTX-K-MESH-QUAD: second code review of 1be8f5f'
+recorded_at: '2026-12-14T14:18:04+00:00'
+sources:
+- path: research/evidence/files/CTX-K-MESH-QUAD/review-1be8f5f.md
+  sha256: 749990db897e1292e1cca7cfc6dd07f0c803b62ad1a0096e75a9710790416cea
+tested_inputs:
+  kernels: 606c1c2bbe5123bdf0c7c49d67bfd4cf6362bb6e8c5449f270b1e540fa8e761d
+  kernels/mesh: 4a79530f542017f9acb4e29166d5038e255540aa070ae350f997ccc2c7a55e7f
+  kernels/quadrature: 128c3ae7c588dbffe6b03434d0092b0c5044e6ac4548511eb02bcb5fe10aa36b
+supports:
+- CLM-QUADRATURE-RULES
+claim_specs:
+  CLM-QUADRATURE-RULES: a042565f8c42f8b4bc552609f966abbbfaf4cfec6ef91f97ee989eb46af1414b
+context_inputs:
+  CTX-F-ARRAY: f0994a0a165021d9001303dfbba5abf259737bf2c266c39150aacfb06ca1237f
+subject: e97790cfa17f427913285538d3a058aa084d819abcd443a8166da76c0cec8b49
+note: 'Returned: periodic Locate moves in-range points; the spacing check converts
+  64-bit counts to double; tiny values underflow in the weighted cell sum.'

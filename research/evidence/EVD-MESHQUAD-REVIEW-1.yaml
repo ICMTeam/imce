@@ -1,0 +1,25 @@
+kind: Evidence
+id: EVD-MESHQUAD-REVIEW-1
+type: review
+by: codex
+verdict: fail
+commit: 8f225a4cf12f054a2c19419253043ccbcc7ace76
+command: 'imce-os review CTX-K-MESH-QUAD: first code review of 8f225a4'
+recorded_at: '2026-12-14T14:06:20+00:00'
+sources:
+- path: research/evidence/files/CTX-K-MESH-QUAD/review-8f225a4.md
+  sha256: 9d8097b08ed2aabf3d18f541134f11916295f8b6bef8d72560553abbb3c008ce
+tested_inputs:
+  kernels: 02bd946360b4cdfa57de5591552568867cd4bff5339714dd3689195b420543ce
+  kernels/mesh: 1f615f336852ad639a1afcf94c6008c82430112d43e2dbf8eb508badb3702bbd
+  kernels/quadrature: 8285f936db9f3744344f0319b88a7dacc772ef38f71042fd59dcd6dab704077e
+supports:
+- CLM-QUADRATURE-RULES
+claim_specs:
+  CLM-QUADRATURE-RULES: fadf4c02877874e5ffd8cd9fc94b8ffe221eb1fa545a49a188788d6ae9febb87
+context_inputs:
+  CTX-F-ARRAY: f0994a0a165021d9001303dfbba5abf259737bf2c266c39150aacfb06ca1237f
+subject: a8a94c48e47ba43b9670c2608ac207219a7b785f638986d6b5ad7abe0b0f546e
+note: 'Returned: periodic Locate rounding/overflow, subnormal widths, endpoints
+  off the interval, late overflow detection, the integrand concept and exceptions,
+  order evidence for all Gauss sizes, periodic degrees.'

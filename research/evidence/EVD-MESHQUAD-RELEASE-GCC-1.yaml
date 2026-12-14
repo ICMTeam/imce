@@ -1,0 +1,26 @@
+kind: Evidence
+id: EVD-MESHQUAD-RELEASE-GCC-1
+type: test
+by: claude
+verdict: pass
+commit: 6230ebcabed8ad40abd07798131f0a5fda36ea56
+command: rm -rf build/cpu-release && export CXX=g++-15 && cmake --preset cpu-release
+  -DIMCE_REQUIRE_DOXYGEN=ON && cmake --build --preset cpu-release && ctest --preset
+  cpu-release && ctest --preset cpu-release -R '^imce[.]kernels[.](mesh|quadrature)[.]'
+  -V
+recorded_at: '2026-12-14T15:39:40+00:00'
+sources:
+- path: research/evidence/files/CTX-K-MESH-QUAD/release-gcc-15-1.log
+  sha256: 8c378e8519ad116e3199687675fbd2095a4e4e2ee921d0fd94c5a223a82280cf
+tested_inputs:
+  kernels: 1cb65cfd1df5b77cf6b42c2189b75d88ddc03bb178743d9ef1d3c625468db901
+  kernels/mesh: 4990458acad1e8107cc3dfe2747e56e32e2e6fda4516d3dedd24f014de808ab4
+  kernels/quadrature: ec6b3f79d68bd26f03c9484eda080eeb1516dadd7e061c8bb1a7933d498e6190
+supports:
+- CLM-QUADRATURE-RULES
+claim_specs:
+  CLM-QUADRATURE-RULES: 819d891e97502c7c97584c3fbf269544b7f95ef5fda307719d61659da562e7aa
+config: gcc-15
+context_inputs:
+  CTX-F-ARRAY: f0994a0a165021d9001303dfbba5abf259737bf2c266c39150aacfb06ca1237f
+subject: 7b065f12559f187e979567f23d5fdb355184cf22a8901d31d50c32afea0f1229

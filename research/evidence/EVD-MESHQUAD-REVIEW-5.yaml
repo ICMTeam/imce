@@ -1,0 +1,23 @@
+kind: Evidence
+id: EVD-MESHQUAD-REVIEW-5
+type: review
+by: codex
+verdict: pass
+commit: 8957ab2fc96786897d141e98d4640a1ee15ae8c2
+command: 'imce-os review CTX-K-MESH-QUAD: final review of records at 8957ab2'
+recorded_at: '2026-12-14T16:02:49+00:00'
+sources:
+- path: research/evidence/files/CTX-K-MESH-QUAD/review-8957ab2.md
+  sha256: 6b287df5198298f9e95acafdab7f2e643a8d0e3eba5295fc343ecef13c54dffd
+tested_inputs:
+  kernels: 1cb65cfd1df5b77cf6b42c2189b75d88ddc03bb178743d9ef1d3c625468db901
+  kernels/mesh: 4990458acad1e8107cc3dfe2747e56e32e2e6fda4516d3dedd24f014de808ab4
+  kernels/quadrature: ec6b3f79d68bd26f03c9484eda080eeb1516dadd7e061c8bb1a7933d498e6190
+supports:
+- CLM-QUADRATURE-RULES
+claim_specs:
+  CLM-QUADRATURE-RULES: 819d891e97502c7c97584c3fbf269544b7f95ef5fda307719d61659da562e7aa
+context_inputs:
+  CTX-F-ARRAY: f0994a0a165021d9001303dfbba5abf259737bf2c266c39150aacfb06ca1237f
+subject: 4f7e589ee1d44f1ddeeccc16f9d8a15d13d8d2556dd6dcde36acc85429d04c1e
+note: 'Accepted: the four evidence records support the claim; no blocking findings.'
