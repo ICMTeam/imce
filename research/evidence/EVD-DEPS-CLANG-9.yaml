@@ -1,0 +1,27 @@
+kind: Evidence
+id: EVD-DEPS-CLANG-9
+type: test
+by: claude
+verdict: pass
+commit: f044b9281fadf11b82a6ce798f5bed8b929014a6
+command: rm -rf build/deps-clang-21 build/deps-cache-clang-21 && cmake -S cmake/dependencies/tests
+  -B build/deps-clang-21 -G Ninja -DCMAKE_CXX_COMPILER=clang++-21 -DIMCE_DEPENDENCY_CACHE=build/deps-cache-clang-21
+  && cmake --build build/deps-clang-21 && ctest --test-dir build/deps-clang-21 -V
+recorded_at: '2026-12-14T05:35:16+00:00'
+sources:
+- path: research/evidence/files/CTX-DEPS/deps-clang-21-9.log
+  sha256: 31bc7b4ea0d6a3606ad9fb958d4ec25996f918f7890a959e256cfa155ce0f8c4
+tested_inputs:
+  cmake/dependencies: 25d75bc1f349a302b040bd8c1112f7c780b817f04633f3b9537aece8e0b0eb56
+  docs/dependencies.json: bee4b2ed4f54c8f60ba5b73b05f7dc76d9e530f6c44415e9aec274027339e414
+  docs/decisions/0003-third-party-libraries.md: 9ef8ea23d497aa98a376180a59ba5f6b832020a22e514ab8117ab04a3dfa02c8
+supports:
+- CLM-DEPS-ADR
+- CLM-DEPS-FETCH
+claim_specs:
+  CLM-DEPS-ADR: 2ecae9e05a7cefcd207163294087cfbe8978320ad116601d026b0cd5a35bd9af
+  CLM-DEPS-FETCH: f147710a85d64b0bdc25a282ecfc3519ab2ea725c66317a03ffdcb1a523e10b2
+config: clang-21
+context_inputs:
+  CTX-EXEC-MODEL: 38530a17f9fcfbd3a7eee963cfa8d39f5b97cc5f517b0ad01626b2573dbf03ec
+subject: a7432807d4702380b77328197ae41759cb3f7b56db1bcab53aaa519616d2d79e

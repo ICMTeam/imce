@@ -26,11 +26,16 @@ statement: 'imce_dependency(<name>) in cmake/dependencies/ImceDependencies.cmake
   int-to-bool conversion there. The IMCE cpu-debug preset passes with g++-15 and
   with clang++-21 with cmake/dependencies present; the only library a layer consumes
   is GoogleTest, which the foundation tests take through imce_dependency(GoogleTest).'
-status: proposed
+status: verified
 inputs:
 - cmake/dependencies
 - docs/dependencies.json
-evidence: []
+evidence:
+- EVD-DEPS-GCC-9
+- EVD-DEPS-CLANG-9
+- EVD-DEPS-CUDA-9
+- EVD-DEPS-IMCE-GCC-9
+- EVD-DEPS-IMCE-CLANG-9
 input_hashes:
   claim: 19d00ddc299ccbf0f18c6c72686f786968bedde611f6b18e65899dbde8a73a0f
   cmake: cabb259cbfa45bcbd49cc6ac0e35540b801d3d29353f6383e69e1d62c86036cc
