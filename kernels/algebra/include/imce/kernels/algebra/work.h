@@ -23,8 +23,9 @@ namespace imce {
  * @brief Raw counts of the work of kernels.algebra; every count starts at
  *   zero and only grows.
  *
- * The counts are 64-bit and are not checked for overflow, which would
- * need more than @f$2^{63}@f$ operations.
+ * The counts are 64-bit and are not checked for overflow: a caller that
+ * keeps one AlgebraWork across more than @f$2^{63} - 1@f$ operations (or
+ * unknowns, for linear_unknowns) must reset or replace it before then.
  * @note Not thread-safe: one AlgebraWork is updated by one thread at a
  *   time.
  * @ingroup imce_kernels

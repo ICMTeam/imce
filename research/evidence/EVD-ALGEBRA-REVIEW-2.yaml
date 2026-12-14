@@ -1,0 +1,26 @@
+kind: Evidence
+id: EVD-ALGEBRA-REVIEW-2
+type: review
+by: codex
+verdict: fail
+commit: c60b72c30082127476988c5ce7ce6eb7c5144765
+command: 'imce-os review CTX-K-ALGEBRA: second code review of c60b72c'
+recorded_at: '2026-12-14T11:37:45+00:00'
+sources:
+- path: research/evidence/files/CTX-K-ALGEBRA/review-c60b72c.md
+  sha256: 7d64c10f58d1fb6bd1e6fdc9c425864e3a48dec319dd5b1ef83b32383005a5c7
+tested_inputs:
+  kernels: 56e04c3dd76b5bfc1bddc7b77ff5e3485183bc698897b12d737309c82fb448cd
+  kernels/algebra: 7ffbef98634a732605fe5e29edf8cce9ad32042d394466260114ea1bb05a002f
+supports:
+- CLM-ALGEBRA-NEWTON
+- CLM-ALGEBRA-WORK
+claim_specs:
+  CLM-ALGEBRA-NEWTON: 254a4b398b17d966d9662d783e516e92e24a86aaee9af1e39933bd145343f1eb
+  CLM-ALGEBRA-WORK: 1663a5ee5144eab6d563294c734fee16d0742eb6aa55c29848a7101b847ad867
+context_inputs:
+  CTX-F-LINALG: fd60d1e0cbd353d23681c53fe0657de976885f089bae7c9c31ae4e8a0f4bb7ef
+subject: 41263638e2c79f50c8a03bdef7b3c332580143873312bf57e3014cfd942aa793
+note: 'Returned: the report/work overlap tests are refused earlier by the iteration
+  limit; the three-unknown and diverging cases still check counts against the solver''s
+  own.'

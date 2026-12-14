@@ -16,9 +16,12 @@ statement: 'Every solve and iteration of kernels.algebra is counted in an Algebr
   1, 1, 1, 1, 0; a residual not finite after one step: 2, 1, 1, 1, 1; no iteration allowed:
   1, 0, 0, 0, 0; a residual callback failing at its third call: 3, 2, 2, 2, 2; a failed Jacobian:
   1, 1, 0, 0, 0; an iterate that overflows: 1, 1, 1, 1, 1; an initial guess that is not finite:
-  none, with one failed solve) and, for the diverging iteration, as many iterations as reported
-  and as many linear solves as Jacobians; that the 3-unknown system charges 3 unknowns per
-  iteration; and that refusals leave the counts unchanged. imce.kernels.algebra.dense shows
+  none, with one failed solve); for the diverging iteration (atan from 2, ending in a zero
+  pivot) and the 3-unknown system, counts derived from the callbacks'' own call counts (diverging:
+  residuals and linear solves equal the Jacobian calls, one fewer iteration, one failed solve;
+  3 unknowns: one more residual than Jacobian calls, and solves, iterations and a third of the
+  unknowns equal to the Jacobian calls); and that refusals (including x over the report or the
+  work, under an iteration limit the workspace allows) leave the counts unchanged. imce.kernels.algebra.dense shows
   one linear solve of n unknowns for each solved system (an empty one included) and each numerical
   failure, and none for a refusal. The counts carry no weights; the weights belong to the
   work model.'

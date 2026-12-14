@@ -14,6 +14,7 @@
 #include <cstdint>
 #include <limits>
 #include <numbers>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -165,13 +166,17 @@ TEST(SolveNewton, ConvergesQuadraticallyOnACircleAndAHyperbola) {
 // roots are the permutations of (1, 2, 3); from (0.8, 2.1, 3.3) Newton
 // reaches (1, 2, 3).
 TEST(SolveNewton, SolvesASystemOfThree) {
-  const auto residual = [](const VectorView& v, const VectorView& f) {
+  int residual_calls = 0;
+  int jacobian_calls = 0;
+  const auto residual = [&](const VectorView& v, const VectorView& f) {
+    ++residual_calls;
     f(0) = v(0) + v(1) + v(2) - 6.0;
     f(1) = (v(0) * v(1) * v(2)) - 6.0;
     f(2) = (v(0) * v(0)) + (v(1) * v(1)) + (v(2) * v(2)) - 14.0;
     return Status::Ok();
   };
-  const auto jacobian = [](const VectorView& v, const MatrixView& j) {
+  const auto jacobian = [&](const VectorView& v, const MatrixView& j) {
+    ++jacobian_calls;
     j(0, 0) = 1.0;
     j(0, 1) = 1.0;
     j(0, 2) = 1.0;
@@ -191,7 +196,19 @@ TEST(SolveNewton, SolvesASystemOfThree) {
                           workspace, report, work)
                   .ok());
   EXPECT_LE(RelativeError(Values(x.view()), {1.0, 2.0, 3.0}), 1e-12);
-  EXPECT_EQ(work.linear_unknowns, 3 * report.iterations);
+  // Every Jacobian is followed by a successful solve and step, and every
+  // iterate's residual is evaluated once: the counts follow from the
+  // callbacks' own counts.
+  EXPECT_GE(jacobian_calls, 3);
+  EXPECT_EQ(residual_calls, jacobian_calls + 1);
+  EXPECT_EQ(work.residual_evaluations, residual_calls);
+  EXPECT_EQ(work.jacobian_evaluations, jacobian_calls);
+  EXPECT_EQ(work.linear_solves, jacobian_calls);
+  EXPECT_EQ(work.linear_unknowns, 3 * jacobian_calls);
+  EXPECT_EQ(work.newton_iterations, jacobian_calls);
+  EXPECT_EQ(report.iterations, jacobian_calls);
+  EXPECT_EQ(work.nonlinear_solves, 1);
+  EXPECT_EQ(work.failed_nonlinear_solves, 0);
 }
 
 TEST(SolveNewton, ChargesEveryEvaluationSolveAndIteration) {
@@ -379,10 +396,14 @@ TEST(SolveNewton, AResidualThatIsNotFiniteIsAFailure) {
 }
 
 TEST(SolveNewton, ADivergingIterationIsAFailure) {
-  // atan(x) from x0 = 2 (beyond about 1.39): the full steps grow until a
-  // step is not finite; the Jacobian 1 / (1 + x^2) underflows to 0 on the
-  // way or the step overflows, either a failed linear solve. The counts
-  // depend on where that happens, so only the code is checked here.
+  // atan(x) from x0 = 2 (beyond about 1.39): the full steps grow, with
+  // alternating signs, until x^2 overflows and the Jacobian
+  // 1 / (1 + x^2) is exactly 0, a zero pivot of the last linear solve (in
+  // double: at the tenth Jacobian, x near -7e168). The expected counts
+  // follow from the callbacks' own counts: the last Jacobian's solve fails,
+  // so every other one gave a step.
+  int residual_calls = 0;
+  int jacobian_calls = 0;
   algebra_test::HostVector x = MakeVector({2.0});
   NewtonWorkspace workspace = Workspace(1, 200);
   NewtonReport report;
@@ -390,21 +411,32 @@ TEST(SolveNewton, ADivergingIterationIsAFailure) {
   NewtonOptions options;
   options.max_iterations = 200;
   const Status status = SolveNewton(
-      [](const VectorView& v, const VectorView& f) {
+      [&](const VectorView& v, const VectorView& f) {
+        ++residual_calls;
         f(0) = std::atan(v(0));
         return Status::Ok();
       },
-      [](const VectorView& v, const MatrixView& j) {
+      [&](const VectorView& v, const MatrixView& j) {
+        ++jacobian_calls;
         j(0, 0) = 1.0 / (1.0 + (v(0) * v(0)));
         return Status::Ok();
       },
       x.view(), options, workspace, report, work);
   EXPECT_EQ(status.code(), ErrorCode::kNumerical);
+  EXPECT_NE(status.message().find("zero pivot"), std::string_view::npos)
+      << status.message();
   EXPECT_EQ(x.view()(0), 2.0);
   EXPECT_FALSE(report.converged);
+  EXPECT_GE(jacobian_calls, 5);
+  EXPECT_EQ(residual_calls, jacobian_calls);
+  EXPECT_EQ(work.residual_evaluations, residual_calls);
+  EXPECT_EQ(work.jacobian_evaluations, jacobian_calls);
+  EXPECT_EQ(work.linear_solves, jacobian_calls);
+  EXPECT_EQ(work.linear_unknowns, jacobian_calls);
+  EXPECT_EQ(work.newton_iterations, jacobian_calls - 1);
+  EXPECT_EQ(report.iterations, jacobian_calls - 1);
+  EXPECT_EQ(work.nonlinear_solves, 1);
   EXPECT_EQ(work.failed_nonlinear_solves, 1);
-  EXPECT_EQ(work.newton_iterations, report.iterations);
-  EXPECT_EQ(work.linear_solves, work.jacobian_evaluations);
 }
 
 TEST(SolveNewton, AnIterateThatOverflowsIsAFailure) {
@@ -552,39 +584,54 @@ TEST(SolveNewton, RefusesAWorkspaceWithoutMemory) {
 #endif
 }
 
+// x over memory of the report or the work: refused before any work, with
+// a limit the workspace allows (so that only the overlap can refuse it),
+// no callback called and every field of the report and the work
+// unchanged.
+void ExpectOverlapRefused(double* memory, NewtonReport& report,
+                          AlgebraWork& work) {
+  const NewtonWorkspace workspace = Workspace(1, 10);
+  const View<double> elements(memory, 1, MemorySpace::kHost);
+  Result<VectorView> x =
+      MakeArrayView(elements, *MakeLayout(*MakeExtents(1), LayoutLeft{}));
+  ASSERT_TRUE(x.ok());
+  const NewtonReport report_before = report;
+  const AlgebraWork work_before = work;
+  int calls = 0;
+  const Status status = SolveNewton(
+      [&](const VectorView&, const VectorView&) {
+        ++calls;
+        return Status::Ok();
+      },
+      [&](const VectorView&, const MatrixView&) {
+        ++calls;
+        return Status::Ok();
+      },
+      *x, NewtonOptions{1e-12, 0.0, 10}, workspace, report, work);
+  EXPECT_EQ(status.code(), ErrorCode::kInvalidArgument);
+  EXPECT_NE(status.message().find("report or the work"), std::string_view::npos)
+      << status.message();
+  EXPECT_EQ(calls, 0);
+  EXPECT_EQ(report.iterations, report_before.iterations);
+  EXPECT_TRUE(SameBits(
+      {report.initial_residual_norm, report.residual_norm},
+      {report_before.initial_residual_norm, report_before.residual_norm}));
+  EXPECT_EQ(report.converged, report_before.converged);
+  EXPECT_TRUE(SameWork(work, work_before));
+}
+
 TEST(SolveNewton, RefusesXOverTheReportOrTheWork) {
-  NewtonWorkspace workspace = Workspace(1, 10);
   NewtonReport report;
+  report.iterations = 3;
+  report.initial_residual_norm = 4.0;
   report.residual_norm = 1.0;
   AlgebraWork work;
-  for (double* element : {&report.residual_norm}) {
-    const View<double> memory(element, 1, MemorySpace::kHost);
-    Result<VectorView> x =
-        MakeArrayView(memory, *MakeLayout(*MakeExtents(1), LayoutLeft{}));
-    ASSERT_TRUE(x.ok());
-    const Status status = SolveNewton(
-        [](const VectorView& v, const VectorView& f) {
-          f(0) = (v(0) * v(0)) - 2.0;
-          return Status::Ok();
-        },
-        SquareRootJacobian, *x, NewtonOptions(), workspace, report, work);
-    EXPECT_EQ(status.code(), ErrorCode::kInvalidArgument);
-    EXPECT_EQ(report.residual_norm, 1.0);
-    EXPECT_TRUE(SameWork(work, AlgebraWork()));
-  }
-  // x over the first count of the work (the bytes of an int64_t).
-  const View<double> over_work(reinterpret_cast<double*>(&work), 1,
-                               MemorySpace::kHost);
-  Result<VectorView> x =
-      MakeArrayView(over_work, *MakeLayout(*MakeExtents(1), LayoutLeft{}));
-  ASSERT_TRUE(x.ok());
-  EXPECT_EQ(
-      SolveNewton(
-          [](const VectorView&, const VectorView&) { return Status::Ok(); },
-          SquareRootJacobian, *x, NewtonOptions(), workspace, report, work)
-          .code(),
-      ErrorCode::kInvalidArgument);
-  EXPECT_TRUE(SameWork(work, AlgebraWork()));
+  work.linear_solves = 2;
+  ExpectOverlapRefused(&report.residual_norm, report, work);
+  ExpectOverlapRefused(&report.initial_residual_norm, report, work);
+  // The bytes of the first count of the work.
+  ExpectOverlapRefused(reinterpret_cast<double*>(&work.residual_evaluations),
+                       report, work);
 }
 
 TEST(NewtonWorkspace, RefusesNegativeSizesAndAnOverflowingCapacity) {

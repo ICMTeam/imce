@@ -138,7 +138,9 @@ class NewtonWorkspace {
   /**
    * @brief @f$\|F(x_k)\|_\infty@f$ of the last solve, for
    *   @f$k = 0, \dots,@f$ NewtonReport::iterations (fewer when an
-   *   evaluation failed); the rest is unspecified.
+   *   evaluation failed, none when the initial guess is not finite, and
+   *   without the last iterate when it is not finite); the rest is
+   *   unspecified.
    * @return A view of capacity + 1 elements in host memory.
    */
   [[nodiscard]] VectorView residual_norms() const noexcept {
