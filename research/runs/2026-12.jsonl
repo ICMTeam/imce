@@ -1402,3 +1402,4 @@
 {"commit": "16a0e170d67ed43591422ebb04bcbab8611c376f", "context": null, "event": "evidence:pass", "note": "EVD-ARRAY-RELEASE-GCC-3 test by claude", "time": "2026-12-14T09:03:49+00:00"}
 {"commit": "16a0e170d67ed43591422ebb04bcbab8611c376f", "context": null, "event": "evidence:pass", "note": "EVD-ARRAY-RELEASE-CLANG-3 test by claude", "time": "2026-12-14T09:16:12+00:00"}
 {"commit": "16a0e170d67ed43591422ebb04bcbab8611c376f", "context": "CTX-ARCH-TESTS", "event": "glue", "manifest_hash": "a84d3b9fc59af22a277c1d675bbc18a1cf5d229ec51a721a9d7c0ba54df0834a", "time": "2026-12-14T09:19:50+00:00"}
+{"commit": "75c038a7adcb809884a3ae1e07ecc0d904449906", "context": null, "event": "evidence:pass", "note": "EVD-ARRAY-DEVICE-3 device by claude", "time": "2026-12-14T09:23:46+00:00"}
