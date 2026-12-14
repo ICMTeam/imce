@@ -21,11 +21,15 @@ statement: research/interfaces/runtime.json lists the memory spaces the module i
   unchanged copy passes. Separately, the overlap OVL-EXEC-RUNTIME of tools/imce-os
   compares the spaces and primitives of the two files. The check is a guard against
   drift, not a proof that no other mismatch escapes it.
-status: proposed
+status: verified
 inputs:
 - foundation/runtime
 - research/interfaces/runtime.json
-evidence: []
+evidence:
+- EVD-RUNTIME-DEBUG-GCC-4
+- EVD-RUNTIME-DEBUG-CLANG-4
+- EVD-RUNTIME-RELEASE-GCC-4
+- EVD-RUNTIME-RELEASE-CLANG-4
 input_hashes:
   claim: 51efd3975449179ee68850a3a40ac2207b138db51f2139b3fc26267fe00215a6
   foundation: 39bb762d9c08b63af3eaca08d90e0e25c7473a490aec923ae397a617c1a77f23

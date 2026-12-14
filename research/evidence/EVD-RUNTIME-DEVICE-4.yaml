@@ -1,0 +1,36 @@
+kind: Evidence
+id: EVD-RUNTIME-DEVICE-4
+type: device
+by: claude
+verdict: pass
+commit: 60df43e7051d078df3bc364ffb91012f93db7a47
+command: rm -rf build/runtime-cuda-debug && CXX=g++-15 cmake -S . -B build/runtime-cuda-debug
+  -G Ninja -DCMAKE_BUILD_TYPE=Debug -DIMCE_WARNINGS_AS_ERRORS=ON -DIMCE_RUNTIME_CUDA=ON
+  -DIMCE_REQUIRE_DOXYGEN=ON -DCMAKE_CUDA_COMPILER=/usr/local/cuda-13.3/bin/nvcc
+  -DCMAKE_CUDA_HOST_COMPILER=g++-15 && cmake --build build/runtime-cuda-debug -v
+  && ctest --test-dir build/runtime-cuda-debug -R '^imce[.]foundation[.]runtime[.]'
+  -V && rm -rf build/runtime-cuda-release && CXX=g++-15 cmake -S . -B build/runtime-cuda-release
+  -G Ninja -DCMAKE_BUILD_TYPE=Release -DIMCE_WARNINGS_AS_ERRORS=ON -DIMCE_RUNTIME_CUDA=ON
+  -DIMCE_REQUIRE_DOXYGEN=ON -DCMAKE_CUDA_COMPILER=/usr/local/cuda-13.3/bin/nvcc
+  -DCMAKE_CUDA_HOST_COMPILER=g++-15 && cmake --build build/runtime-cuda-release
+  -v && ctest --test-dir build/runtime-cuda-release -R '^imce[.]foundation[.]runtime[.]'
+  -V (RTX 3060, CUDA 13.3)
+recorded_at: '2026-12-14T08:08:45+00:00'
+sources:
+- path: research/evidence/files/CTX-F-RUNTIME/device-cuda-sm86-4.log
+  sha256: bbb0cd9453d1e3ec5725d38741af8990b052a13f1952822f6f2559c319854579
+tested_inputs:
+  foundation: 39bb762d9c08b63af3eaca08d90e0e25c7473a490aec923ae397a617c1a77f23
+  foundation/runtime: 390eb39d7f9af09ca9856c415c8cb081864a6677ce9ac4dcd81f2e832e1005fa
+  research/interfaces/runtime.json: f5c2ea35a48a70414abda5b9864476aa0b8a734a62ce1ff0e506621bfd4797cd
+supports:
+- CLM-RUNTIME-PARALLEL
+- CLM-RUNTIME-COPIES
+claim_specs:
+  CLM-RUNTIME-PARALLEL: 94e22ba637b335dcceb5e8cac0f01c0e6d4e97dd53819a7daf57135caa0b5b2b
+  CLM-RUNTIME-COPIES: d7c020368befe2a14ad7d7339d6fe1b0a9ec44d073c8facc3cd77449131d636d
+config: cuda-sm86
+context_inputs:
+  CTX-F-CORE: 106293d764d54011cce62e5bc42660e0ecd01ae937239dbfe94cb122244e7aad
+  CTX-EXEC-MODEL: 38530a17f9fcfbd3a7eee963cfa8d39f5b97cc5f517b0ad01626b2573dbf03ec
+subject: d301adf26bc00ebfec75e3f2fcd84c271443764f70ac1f35785c03978828ff5e

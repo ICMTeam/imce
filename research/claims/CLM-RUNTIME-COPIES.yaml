@@ -25,10 +25,15 @@ statement: 'Data move between memory spaces only through imce::Copy of two Buffe
   refuse a listed view of another space (CLM-RUNTIME-PARALLEL). The tests are what
   these cases show; they are not a proof that no other path reaches device memory
   from the host.'
-status: proposed
+status: verified
 inputs:
 - foundation/runtime
-evidence: []
+evidence:
+- EVD-RUNTIME-DEBUG-GCC-4
+- EVD-RUNTIME-DEBUG-CLANG-4
+- EVD-RUNTIME-RELEASE-GCC-4
+- EVD-RUNTIME-RELEASE-CLANG-4
+- EVD-RUNTIME-DEVICE-4
 input_hashes:
   claim: e75e381be7618f917a94e74f478537366b5201a8685e7c41af1d69dfe160ae01
   foundation: 39bb762d9c08b63af3eaca08d90e0e25c7473a490aec923ae397a617c1a77f23

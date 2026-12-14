@@ -66,10 +66,15 @@ statement: 'foundation.runtime provides ParallelFor, ParallelReduce and the fixe
   CPU runs. The device runs record the commit, the toolchain, the GPU (nvidia-smi)
   and the command. The tests are what these cases show; they are not a proof of
   the absence of other defects.'
-status: proposed
+status: verified
 inputs:
 - foundation/runtime
-evidence: []
+evidence:
+- EVD-RUNTIME-DEBUG-GCC-4
+- EVD-RUNTIME-DEBUG-CLANG-4
+- EVD-RUNTIME-RELEASE-GCC-4
+- EVD-RUNTIME-RELEASE-CLANG-4
+- EVD-RUNTIME-DEVICE-4
 input_hashes:
   claim: 96ece086e3ba4869b82a7a763f8ef14c36de8c59e2e65ac490359073b69d40e1
   foundation: 39bb762d9c08b63af3eaca08d90e0e25c7473a490aec923ae397a617c1a77f23
