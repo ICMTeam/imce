@@ -1,0 +1,30 @@
+kind: Evidence
+id: EVD-LINALG-REVIEW-8
+type: review
+by: codex
+verdict: pass
+commit: c420c6b82b888b5bc8967caa129a9f7cb915b6d4
+command: 'imce-os review CTX-F-LINALG: final records review (option A) at c420c6b'
+recorded_at: '2026-12-14T10:37:59+00:00'
+sources:
+- path: research/evidence/files/CTX-F-LINALG/review-c420c6b.md
+  sha256: fe24d39b264767f31fd0b027faf09fe89df2244d98bff4a0a3f632ce49255e9b
+tested_inputs:
+  foundation: 66d27fa04080ebb0c8d8f5480b7055eb1cfc0d0347cbe5cb29ff01f7e714db86
+  foundation/linalg: 799c7780929f31b4bf1cc91407e82baf2f26824c177d945d04a03b237e9ca1cc
+  notices/CTX-F-LINALG.txt: da75ea29595492395cd03d53d1b1661b098e08b97a0948457bbd73ba211a9cad
+  docs/dependencies.json: bee4b2ed4f54c8f60ba5b73b05f7dc76d9e530f6c44415e9aec274027339e414
+supports:
+- CLM-LINALG-NUMPY
+- CLM-LINALG-SPACES
+- CLM-LINALG-CHECKS
+claim_specs:
+  CLM-LINALG-NUMPY: c0167d3151b3126d17570523ac21c97428039b12e991c3110cd674102751806d
+  CLM-LINALG-SPACES: 7ca98f554c33a63b3ce4f049833fcd35841d5869874b07073ba932dd08ad4e27
+  CLM-LINALG-CHECKS: ab2ae2ac0a853c02eb66e2b9caf46ec287488a8913bc56ee64cad3ef1e84d7c8
+context_inputs:
+  CTX-F-ARRAY: f0994a0a165021d9001303dfbba5abf259737bf2c266c39150aacfb06ca1237f
+subject: 9a912fb0c1bacb520b47361a91989542239c00df6b15b3b85c50f1cd77b2beb3
+note: 'Accepted: code unchanged since review 4''s 1b3e06b and still meets A1 and
+  A2; rule 8 satisfied; all six results sound. Non-blocking: the Iamax guard above
+  2^53 elements is untested, as disclosed.'

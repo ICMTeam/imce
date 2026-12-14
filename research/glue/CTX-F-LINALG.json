@@ -1,0 +1,147 @@
+{
+  "claims": {
+    "CLM-LINALG-CHECKS": {
+      "acceptance": "A1",
+      "input_hashes": {
+        "claim": "abba24b347e056e8669f3901114e15fe70b3ec0087432f23383d3e69686bba65",
+        "docs/dependencies.json": "bee4b2ed4f54c8f60ba5b73b05f7dc76d9e530f6c44415e9aec274027339e414",
+        "foundation": "66d27fa04080ebb0c8d8f5480b7055eb1cfc0d0347cbe5cb29ff01f7e714db86",
+        "foundation/linalg": "799c7780929f31b4bf1cc91407e82baf2f26824c177d945d04a03b237e9ca1cc",
+        "notices/CTX-F-LINALG.txt": "da75ea29595492395cd03d53d1b1661b098e08b97a0948457bbd73ba211a9cad"
+      },
+      "statement": "foundation.linalg checks shapes, workspace and failures with a Status. The refusals before any work leave every vector unchanged (each refusal test holds distinct values and compares its memory with a copy taken before, after each refused call that could write and, for the reductions, after them); a device failure reported after a launch (kProvider) may follow partial writes, as blas1.h states. Axpy, Copy, Swap and Dot refuse vectors of other sizes with kShape; Axpy, Copy and Swap refuse vectors that overlap without being the same elements (a view shifted by one) with kInvalidArgument; Axpy, Copy, Swap and Dot refuse a vector in another space with kMemoryAccess; Iamax refuses more than 2^53 elements with kOverflow (not tested). SolveTridiagonal of n rows refuses, with kShape, lower or upper entries other than n - 1 (0 for n = 0), a right-hand side other than n and a workspace shorter than n - 1; with kInvalidArgument, a right-hand side or workspace that shares memory with another argument, each case in the tests sharing with one argument only (a right-hand side that is the diagonal, overlaps lower, overlaps the diagonal, overlaps upper; a workspace overlapping lower, the diagonal, upper, the right-hand side, or starting at the right-hand side), while the coefficients may share memory (one vector as lower and upper); with kMemoryAccess, a right-hand side or workspace in another space; with kNumerical, a pivot that is zero (rows 0, 1 and 2 in the tests) or not finite (infinite or NaN diagonal, an infinite lower entry), and a computed solution with an element that is not finite (1e-10 x = 1e308; an infinite or NaN right-hand side); after kNumerical the right-hand side and workspace are unspecified and the coefficients unchanged. The forward sweep forms the numerator d_i - l_{i-1} y_{i-1} and divides it by the pivot, and divides the terms first only when that numerator is not finite: [[1, 0], [-1, 2]] x = [1e308, 1e308] gives x = [1e308, 1e308] exactly although 1e308 + 1e308 overflows (InSpace.IntermediateValuesDoNotOverflow), and [[2^600, 0], [2^-500, 2^600]] x = [2^800, 0] gives [2^200, -2^-900] exactly although 2^-500 / 2^600 underflows (InSpace.ASmallMultiplierIsNotLost); no further scaling is done, so other intermediate underflow or overflow at the edges of the range of double may cost accuracy, as tridiagonal.h states. In a build without the device every operation refuses device vectors with kUnavailable. These are shown by imce.foundation.linalg.blas1 and .tridiagonal for every space on host memory labelled with the space (the refusals that precede work) and in the spaces where work runs, in the runs of CLM-LINALG-NUMPY. The public headers compile with exceptions disabled (imce.foundation.linalg.no_exceptions), Doxygen reports no warning for them (imce.foundation.linalg.docs) and the module passes the repository's clang-format, clang-tidy and SPDX checks in the CPU runs. The tests are what these cases show; they are not a proof that no other mismatch is accepted.",
+      "status": "verified"
+    },
+    "CLM-LINALG-NUMPY": {
+      "acceptance": "A1",
+      "input_hashes": {
+        "claim": "28263e5ca29e0cf2ee0e8e8dff56ffa22e0c7f650d85917fc0ee72b3f95cc2b8",
+        "docs/dependencies.json": "bee4b2ed4f54c8f60ba5b73b05f7dc76d9e530f6c44415e9aec274027339e414",
+        "foundation": "66d27fa04080ebb0c8d8f5480b7055eb1cfc0d0347cbe5cb29ff01f7e714db86",
+        "foundation/linalg": "799c7780929f31b4bf1cc91407e82baf2f26824c177d945d04a03b237e9ca1cc",
+        "notices/CTX-F-LINALG.txt": "da75ea29595492395cd03d53d1b1661b098e08b97a0948457bbd73ba211a9cad"
+      },
+      "statement": "foundation.linalg computes BLAS level 1 (Axpy, Scal, Copy, Swap, Dot, Asum, Nrm2, Iamax) and the tridiagonal solve (SolveTridiagonal, Gaussian elimination without pivoting) on vectors of double in each memory space, and its results match NumPy references to 1e-14 relative. The references are in foundation/linalg/tests/numpy_reference.h, written by tests/references/numpy_reference.py with NumPy 2.5.5 (docs/dependencies.json, tooling; the linalg tests include the checked-in header, and no build or test command runs the script) from inputs drawn once with seed 20261213: dot numpy.dot, asum numpy.sum(abs), nrm2 numpy.linalg.norm (numpy.hypot.reduce for the two cases whose squares overflow or underflow), iamax numpy.argmax(abs) (-1 when empty), axpy alpha x + y, scal alpha x, the solution numpy.linalg.solve of the dense matrix; the script checks each of them against exact rational or 80-digit decimal arithmetic to 1e-15 relative and that the empty case gives 0, 0, 0 and -1, requiring exact equality where the exact value is 0, and its --check mode, run offline with NumPy 2.5.5 and recorded as EVD-LINALG-REFERENCES-1, regenerates the header equal to the checked-in one apart from the line naming the NumPy and Python versions. imce.foundation.linalg.blas1 and .tridiagonal (InSpace.ResultsMatchNumPy, InSpace.SolutionsMatchNumPy) compare, in every space in which work runs in the build, nine vector cases (sizes 0, 1, 2, 4, 7, 64, 100, 257; values of mixed sign and of magnitudes 1e-3 to 1e3, 1e300 and 1e-300) and six systems (five diagonally dominant of 1, 2, 3, 10 and 100 rows and one 2 x 2 that is not), on contiguous vectors and on vectors of stride 3 (the elements between unchanged), the systems also with a workspace two elements longer than needed: scalars by |got - ref| / |ref|, vectors by the largest difference over the largest reference magnitude, each at most 1e-14, a pair of elements that differ with either not finite (NaN included, on either side) counting as a failure (RelativeError.ANonFiniteResultFails); Iamax, Copy and Swap exactly, and the operands only read stay unchanged. By hand the tests show: Nrm2 gives NaN when an element is NaN (also with an infinity before or after it), infinity for an infinite element otherwise, 0 for zeros, 5 for (0, 3, 0, -4), and exactly 5 x 2^1020 for (3, -4) x 2^1020 and 5 x 2^-1060 for (3, 4) x 2^-1060, whose squares overflow or underflow (the elements are never squared, but a very small ratio to the largest magnitude may underflow when squared, and near the largest double the accumulated rounding can decide between a finite result and infinity in either direction, as blas1.h states); Iamax takes the first of equal magnitudes, skips a NaN after the first element and keeps a NaN first element, and gives -1 for an empty vector; the same vector twice is accepted by Swap (unchanged), Axpy and Dot; an empty system is solved. They pass in cpu-debug and cpu-release with g++-15 and with clang++-21 and, for host and device, in the CUDA build on the RTX 3060 (CLM-LINALG-SPACES). The tests are what these cases show; they are not a proof of the absence of other defects.",
+      "status": "verified"
+    },
+    "CLM-LINALG-SPACES": {
+      "acceptance": "A2",
+      "input_hashes": {
+        "claim": "23ef55429803fd0c9af203e14f3f6e2829f2296ebc17926f4b3b3f4a56dee988",
+        "docs/dependencies.json": "bee4b2ed4f54c8f60ba5b73b05f7dc76d9e530f6c44415e9aec274027339e414",
+        "foundation": "66d27fa04080ebb0c8d8f5480b7055eb1cfc0d0347cbe5cb29ff01f7e714db86",
+        "foundation/linalg": "799c7780929f31b4bf1cc91407e82baf2f26824c177d945d04a03b237e9ca1cc",
+        "notices/CTX-F-LINALG.txt": "da75ea29595492395cd03d53d1b1661b098e08b97a0948457bbd73ba211a9cad"
+      },
+      "statement": "The CPU and CUDA paths of foundation.linalg agree on the same inputs. The operations run in the space of their vectors through ParallelFor and ParallelReduce of foundation.runtime (Dot and Asum as sums in an unspecified order on the device; Nrm2, Iamax and SolveTridiagonal as one sequential work item), and the same test sources run in both spaces: in the CUDA build of these tests (-DIMCE_RUNTIME_CUDA=ON, CUDA 13.3, host compiler g++-15, sm_86, debug and release) on the RTX 3060, each test target is built from tests/cuda/<name>_test.cu, which includes the same <name>_test.cc, compiled by nvcc and registered as imce.foundation.linalg.<name>.cuda (both labelled gpu); there the InSpace cases of CLM-LINALG-NUMPY pass on device vectors against the NumPy references to 1e-14 relative, and HostAndDevice.ResultsAgree and .SolutionsAgree compute every reference case in both spaces in one process and find the device results within 1e-14 relative of the host results (Iamax, Copy and Swap equal), and the device reports the same kNumerical for a singular system. In the CPU-only builds (g++-15 and clang++-21, debug and release, without a CUDA toolkit) device vectors are refused with kUnavailable by every operation (InSpace.DeviceWorkIsRefusedWithoutTheDevice) and HostAndDevice returns. The device runs record the commit, the toolchain, the GPU (nvidia-smi) and the command. Agreement is shown for these cases; it is not bitwise (the device may fuse multiply-adds and order sums differently).",
+      "status": "verified"
+    }
+  },
+  "commit": "c420c6b82b888b5bc8967caa129a9f7cb915b6d4",
+  "context": "CTX-F-LINALG",
+  "context_hash": "67c0833664739790b19aa2b50dc703aa09911b3024a1303f146d0e3f0bacf5ed",
+  "evidence": {
+    "EVD-LINALG-DEBUG-CLANG-2": {
+      "by": "claude",
+      "sources": [
+        "261a6b643565047e17d4816ee85bfc9330fab4cb925bf4127ab36b081e5a4646"
+      ],
+      "tested_inputs": {
+        "foundation": "66d27fa04080ebb0c8d8f5480b7055eb1cfc0d0347cbe5cb29ff01f7e714db86",
+        "foundation/linalg": "799c7780929f31b4bf1cc91407e82baf2f26824c177d945d04a03b237e9ca1cc",
+        "notices/CTX-F-LINALG.txt": "da75ea29595492395cd03d53d1b1661b098e08b97a0948457bbd73ba211a9cad"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-LINALG-DEBUG-GCC-2": {
+      "by": "claude",
+      "sources": [
+        "b8cc90cbdf16a3d171d5f693c0ae1da1d276313d8362073396e696e5826f0659"
+      ],
+      "tested_inputs": {
+        "foundation": "66d27fa04080ebb0c8d8f5480b7055eb1cfc0d0347cbe5cb29ff01f7e714db86",
+        "foundation/linalg": "799c7780929f31b4bf1cc91407e82baf2f26824c177d945d04a03b237e9ca1cc",
+        "notices/CTX-F-LINALG.txt": "da75ea29595492395cd03d53d1b1661b098e08b97a0948457bbd73ba211a9cad"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-LINALG-DEVICE-2": {
+      "by": "claude",
+      "sources": [
+        "74e118f210295148b40ce73175e4daf0ab86452a4cf17ee55ddbab9033ab8cc4"
+      ],
+      "tested_inputs": {
+        "foundation": "66d27fa04080ebb0c8d8f5480b7055eb1cfc0d0347cbe5cb29ff01f7e714db86",
+        "foundation/linalg": "799c7780929f31b4bf1cc91407e82baf2f26824c177d945d04a03b237e9ca1cc",
+        "notices/CTX-F-LINALG.txt": "da75ea29595492395cd03d53d1b1661b098e08b97a0948457bbd73ba211a9cad"
+      },
+      "type": "device",
+      "verdict": "pass"
+    },
+    "EVD-LINALG-REFERENCES-1": {
+      "by": "claude",
+      "sources": [
+        "9da4c8833a47da479771dd34b332cb7022e9cf6ca9fd102f25c468eaca21a720"
+      ],
+      "tested_inputs": {
+        "docs/dependencies.json": "bee4b2ed4f54c8f60ba5b73b05f7dc76d9e530f6c44415e9aec274027339e414",
+        "foundation/linalg": "799c7780929f31b4bf1cc91407e82baf2f26824c177d945d04a03b237e9ca1cc"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-LINALG-RELEASE-CLANG-2": {
+      "by": "claude",
+      "sources": [
+        "21e9a168882986ba9b6973fc98bfbdc439a6fd15fcf217321a86fc3948c60563"
+      ],
+      "tested_inputs": {
+        "foundation": "66d27fa04080ebb0c8d8f5480b7055eb1cfc0d0347cbe5cb29ff01f7e714db86",
+        "foundation/linalg": "799c7780929f31b4bf1cc91407e82baf2f26824c177d945d04a03b237e9ca1cc",
+        "notices/CTX-F-LINALG.txt": "da75ea29595492395cd03d53d1b1661b098e08b97a0948457bbd73ba211a9cad"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-LINALG-RELEASE-GCC-2": {
+      "by": "claude",
+      "sources": [
+        "1cf02f753ad8e30d2ae7d4f7eb9b443d1e5777bb3f0fed9058920bd5e72d8538"
+      ],
+      "tested_inputs": {
+        "foundation": "66d27fa04080ebb0c8d8f5480b7055eb1cfc0d0347cbe5cb29ff01f7e714db86",
+        "foundation/linalg": "799c7780929f31b4bf1cc91407e82baf2f26824c177d945d04a03b237e9ca1cc",
+        "notices/CTX-F-LINALG.txt": "da75ea29595492395cd03d53d1b1661b098e08b97a0948457bbd73ba211a9cad"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-LINALG-REVIEW-8": {
+      "by": "codex",
+      "sources": [
+        "fe24d39b264767f31fd0b027faf09fe89df2244d98bff4a0a3f632ce49255e9b"
+      ],
+      "tested_inputs": {
+        "docs/dependencies.json": "bee4b2ed4f54c8f60ba5b73b05f7dc76d9e530f6c44415e9aec274027339e414",
+        "foundation": "66d27fa04080ebb0c8d8f5480b7055eb1cfc0d0347cbe5cb29ff01f7e714db86",
+        "foundation/linalg": "799c7780929f31b4bf1cc91407e82baf2f26824c177d945d04a03b237e9ca1cc",
+        "notices/CTX-F-LINALG.txt": "da75ea29595492395cd03d53d1b1661b098e08b97a0948457bbd73ba211a9cad"
+      },
+      "type": "review",
+      "verdict": "pass"
+    }
+  },
+  "gate": "M0",
+  "glued_at": "2026-12-14T10:38:15+00:00",
+  "implementer": "claude",
+  "inputs": {
+    "CTX-F-ARRAY": "f0994a0a165021d9001303dfbba5abf259737bf2c266c39150aacfb06ca1237f"
+  },
+  "manifest_hash": "fd60d1e0cbd353d23681c53fe0657de976885f089bae7c9c31ae4e8a0f4bb7ef",
+  "outputs": {
+    "foundation/linalg": "799c7780929f31b4bf1cc91407e82baf2f26824c177d945d04a03b237e9ca1cc"
+  },
+  "overlaps": {}
+}

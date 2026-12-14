@@ -2,40 +2,45 @@ kind: Claim
 id: CLM-LINALG-NUMPY
 context: CTX-F-LINALG
 acceptance: A1
-statement: 'foundation.linalg computes BLAS level 1 (Axpy, Scal, Copy, Swap, Dot, Asum, Nrm2,
-  Iamax) and the tridiagonal solve (SolveTridiagonal, Gaussian elimination without pivoting)
-  on vectors of double in each memory space, and its results match NumPy references to 1e-14
-  relative. The references are in foundation/linalg/tests/numpy_reference.h, written by tests/references/numpy_reference.py
-  with NumPy 2.5.5 (docs/dependencies.json, tooling; the linalg tests include the checked-in
-  header, and no build or test command runs the script) from inputs drawn once with seed 20261213:
-  dot numpy.dot, asum numpy.sum(abs), nrm2 numpy.linalg.norm (numpy.hypot.reduce for the two
-  cases whose squares overflow or underflow), iamax numpy.argmax(abs) (-1 when empty), axpy
-  alpha x + y, scal alpha x, the solution numpy.linalg.solve of the dense matrix; the script
-  checks each of them against exact rational or 80-digit decimal arithmetic to 1e-15 relative
-  and that the empty case gives 0, 0, 0 and -1, requiring exact equality where the exact value
-  is 0, and its --check mode, run offline with NumPy 2.5.5 and recorded as EVD-LINALG-REFERENCES-1,
-  regenerates the header equal to the checked-in one apart from the line naming the NumPy
-  and Python versions. imce.foundation.linalg.blas1 and .tridiagonal (InSpace.ResultsMatchNumPy,
-  InSpace.SolutionsMatchNumPy) compare, in every space in which work runs in the build, nine
-  vector cases (sizes 0, 1, 2, 4, 7, 64, 100, 257; values of mixed sign and of magnitudes
-  1e-3 to 1e3, 1e300 and 1e-300) and six systems (five diagonally dominant of 1, 2, 3, 10
-  and 100 rows and one 2 x 2 that is not), on contiguous vectors and on vectors of stride
-  3 (the elements between unchanged), the systems also with a workspace two elements longer
-  than needed: scalars by |got - ref| / |ref|, vectors by the largest difference over the
-  largest reference magnitude, each at most 1e-14, a pair of elements that differ with either
-  not finite (NaN included, on either side) counting as a failure (RelativeError.ANonFiniteResultFails);
-  Iamax, Copy and Swap exactly, and the operands only read stay unchanged. By hand the tests
-  show: Nrm2 gives NaN when an element is NaN (also with an infinity before or after it),
-  infinity for an infinite element otherwise, 0 for zeros, 5 for (0, 3, 0, -4), and exactly
-  5 x 2^1020 for (3, -4) x 2^1020 and 5 x 2^-1060 for (3, 4) x 2^-1060, whose squares overflow
-  or underflow (the elements are never squared, but a very small ratio to the largest magnitude
-  may underflow when squared, and near the largest double the accumulated rounding can decide
-  between a finite result and infinity in either direction, as blas1.h states); Iamax takes
-  the first of equal magnitudes, skips a NaN after the first element and keeps a NaN first
-  element, and gives -1 for an empty vector; the same vector twice is accepted by Swap (unchanged),
-  Axpy and Dot; an empty system is solved. They pass in cpu-debug and cpu-release with g++-15
-  and with clang++-21 and, for host and device, in the CUDA build on the RTX 3060 (CLM-LINALG-SPACES).
-  The tests are what these cases show; they are not a proof of the absence of other defects.'
+statement: 'foundation.linalg computes BLAS level 1 (Axpy, Scal, Copy, Swap, Dot,
+  Asum, Nrm2, Iamax) and the tridiagonal solve (SolveTridiagonal, Gaussian elimination
+  without pivoting) on vectors of double in each memory space, and its results match
+  NumPy references to 1e-14 relative. The references are in foundation/linalg/tests/numpy_reference.h,
+  written by tests/references/numpy_reference.py with NumPy 2.5.5 (docs/dependencies.json,
+  tooling; the linalg tests include the checked-in header, and no build or test
+  command runs the script) from inputs drawn once with seed 20261213: dot numpy.dot,
+  asum numpy.sum(abs), nrm2 numpy.linalg.norm (numpy.hypot.reduce for the two cases
+  whose squares overflow or underflow), iamax numpy.argmax(abs) (-1 when empty),
+  axpy alpha x + y, scal alpha x, the solution numpy.linalg.solve of the dense matrix;
+  the script checks each of them against exact rational or 80-digit decimal arithmetic
+  to 1e-15 relative and that the empty case gives 0, 0, 0 and -1, requiring exact
+  equality where the exact value is 0, and its --check mode, run offline with NumPy
+  2.5.5 and recorded as EVD-LINALG-REFERENCES-1, regenerates the header equal to
+  the checked-in one apart from the line naming the NumPy and Python versions. imce.foundation.linalg.blas1
+  and .tridiagonal (InSpace.ResultsMatchNumPy, InSpace.SolutionsMatchNumPy) compare,
+  in every space in which work runs in the build, nine vector cases (sizes 0, 1,
+  2, 4, 7, 64, 100, 257; values of mixed sign and of magnitudes 1e-3 to 1e3, 1e300
+  and 1e-300) and six systems (five diagonally dominant of 1, 2, 3, 10 and 100 rows
+  and one 2 x 2 that is not), on contiguous vectors and on vectors of stride 3 (the
+  elements between unchanged), the systems also with a workspace two elements longer
+  than needed: scalars by |got - ref| / |ref|, vectors by the largest difference
+  over the largest reference magnitude, each at most 1e-14, a pair of elements that
+  differ with either not finite (NaN included, on either side) counting as a failure
+  (RelativeError.ANonFiniteResultFails); Iamax, Copy and Swap exactly, and the operands
+  only read stay unchanged. By hand the tests show: Nrm2 gives NaN when an element
+  is NaN (also with an infinity before or after it), infinity for an infinite element
+  otherwise, 0 for zeros, 5 for (0, 3, 0, -4), and exactly 5 x 2^1020 for (3, -4)
+  x 2^1020 and 5 x 2^-1060 for (3, 4) x 2^-1060, whose squares overflow or underflow
+  (the elements are never squared, but a very small ratio to the largest magnitude
+  may underflow when squared, and near the largest double the accumulated rounding
+  can decide between a finite result and infinity in either direction, as blas1.h
+  states); Iamax takes the first of equal magnitudes, skips a NaN after the first
+  element and keeps a NaN first element, and gives -1 for an empty vector; the same
+  vector twice is accepted by Swap (unchanged), Axpy and Dot; an empty system is
+  solved. They pass in cpu-debug and cpu-release with g++-15 and with clang++-21
+  and, for host and device, in the CUDA build on the RTX 3060 (CLM-LINALG-SPACES).
+  The tests are what these cases show; they are not a proof of the absence of other
+  defects.'
 status: verified
 inputs:
 - foundation/linalg
@@ -46,3 +51,12 @@ evidence:
 - EVD-LINALG-RELEASE-CLANG-2
 - EVD-LINALG-DEVICE-2
 - EVD-LINALG-REFERENCES-1
+- EVD-LINALG-REVIEW-8
+input_hashes:
+  claim: 28263e5ca29e0cf2ee0e8e8dff56ffa22e0c7f650d85917fc0ee72b3f95cc2b8
+  docs/dependencies.json: bee4b2ed4f54c8f60ba5b73b05f7dc76d9e530f6c44415e9aec274027339e414
+  foundation: 66d27fa04080ebb0c8d8f5480b7055eb1cfc0d0347cbe5cb29ff01f7e714db86
+  foundation/linalg: 799c7780929f31b4bf1cc91407e82baf2f26824c177d945d04a03b237e9ca1cc
+  notices/CTX-F-LINALG.txt: da75ea29595492395cd03d53d1b1661b098e08b97a0948457bbd73ba211a9cad
+sealed_at: '2026-12-14T10:38:02+00:00'
+sealed_commit: c420c6b82b888b5bc8967caa129a9f7cb915b6d4
