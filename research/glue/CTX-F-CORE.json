@@ -3,7 +3,7 @@
     "CLM-FCORE-DOCS": {
       "acceptance": "A2",
       "input_hashes": {
-        "claim": "700650679c8a31c159f2f2d357f7134efe1fa3c0106e3df9a5abbe5618932014",
+        "claim": "82061fe2f150a5c3fc22d65152890026fe9e62c38c6cd43e4a053214f9646f4a",
         "foundation": "a1af09c098f01d974eae1b2323eae45b61e1632c53537f8d17a6142f4f321b53",
         "foundation/core": "50d29b2985143bfc9a2f94b608befa94ccdb983a0535bdebcb326584eef4b1d1"
       },
@@ -13,7 +13,7 @@
     "CLM-FCORE-TESTS": {
       "acceptance": "A1",
       "input_hashes": {
-        "claim": "cf4ae7d370cf4f499f5d9e2c5865411f0decd65d5db4314c082814899e17cd84",
+        "claim": "425b305ca3d10c085bcdd3ca14116056410db54505e487c491f8f157ece8bfb7",
         "foundation": "a1af09c098f01d974eae1b2323eae45b61e1632c53537f8d17a6142f4f321b53",
         "foundation/core": "50d29b2985143bfc9a2f94b608befa94ccdb983a0535bdebcb326584eef4b1d1"
       },
@@ -21,14 +21,14 @@
       "status": "verified"
     }
   },
-  "commit": "7170028298079ed6aaa23682364813579c430144",
+  "commit": "67f923caad0d533d5af0c19a302f61315e77aff3",
   "context": "CTX-F-CORE",
   "context_hash": "a37f17a622e496a6ec256ac8c3f6c6077b750cb713af04b7c1cbc3760a37d5b7",
   "evidence": {
-    "EVD-FCORE-DEBUG-CLANG-8": {
+    "EVD-FCORE-DEBUG-CLANG-10": {
       "by": "claude",
       "sources": [
-        "8bca016fc2242d70661e863519ec20f7f433066061b227d94404fca9b8c1f514"
+        "2db1a6651b8fef2d4df20b6315320d24be8be2eae97e53c5c9f0ea526a2d1a1a"
       ],
       "tested_inputs": {
         "foundation": "a1af09c098f01d974eae1b2323eae45b61e1632c53537f8d17a6142f4f321b53",
@@ -37,10 +37,10 @@
       "type": "test",
       "verdict": "pass"
     },
-    "EVD-FCORE-DEBUG-GCC-8": {
+    "EVD-FCORE-DEBUG-GCC-10": {
       "by": "claude",
       "sources": [
-        "fb7b1c1f8ec56cd3a912b2e8f435675d0f37613d512192356707e5f103324bc5"
+        "a19bf6a68144621a7d20b73d0e84eeefc95f1469fced5837e6a86cb4860fae82"
       ],
       "tested_inputs": {
         "foundation": "a1af09c098f01d974eae1b2323eae45b61e1632c53537f8d17a6142f4f321b53",
@@ -49,10 +49,10 @@
       "type": "test",
       "verdict": "pass"
     },
-    "EVD-FCORE-RELEASE-CLANG-9": {
+    "EVD-FCORE-RELEASE-CLANG-10": {
       "by": "claude",
       "sources": [
-        "318645da75004afca0d122e0a4006660f3bd4c966b1bd47d74a0ea5548aa2c73"
+        "fea76514bd64a80e8a8a7e38467eb03eec8133f69bb2df45d7a0c437f4a0de90"
       ],
       "tested_inputs": {
         "foundation": "a1af09c098f01d974eae1b2323eae45b61e1632c53537f8d17a6142f4f321b53",
@@ -61,10 +61,10 @@
       "type": "test",
       "verdict": "pass"
     },
-    "EVD-FCORE-RELEASE-GCC-8": {
+    "EVD-FCORE-RELEASE-GCC-10": {
       "by": "claude",
       "sources": [
-        "afc5d0a463934d64733b967b56259e1c8ed467410df2dbe56adc91153b77c9d3"
+        "59abb8382e4d769172be49bb3847acba473b355a05198b0a1012ae30478cb456"
       ],
       "tested_inputs": {
         "foundation": "a1af09c098f01d974eae1b2323eae45b61e1632c53537f8d17a6142f4f321b53",
@@ -73,10 +73,10 @@
       "type": "test",
       "verdict": "pass"
     },
-    "EVD-FCORE-REVIEW-9": {
+    "EVD-FCORE-REVIEW-10": {
       "by": "codex",
       "sources": [
-        "4531b1438f556a01b2c86c1863f4ed24813ba428c1a381a853b7d83a514edfdb"
+        "ffffdbadc33582eab62391f4a054c8667ea09c80f6cecfbd735bffc1f6d19666"
       ],
       "tested_inputs": {
         "foundation": "a1af09c098f01d974eae1b2323eae45b61e1632c53537f8d17a6142f4f321b53",
@@ -87,13 +87,13 @@
     }
   },
   "gate": "M0",
-  "glued_at": "2026-12-13T09:49:53+00:00",
+  "glued_at": "2026-12-14T07:14:02+00:00",
   "implementer": "claude",
   "inputs": {
-    "CTX-BUILD": "f3ba6fc909ca2266a1e5a9c224405705fa4fb0261d68326588d4608ff692d108",
-    "CTX-DEPS": "503277069c733a3b821c73ebbef5d64436cf4db8ee9559f3a4a1785207fff074"
+    "CTX-BUILD": "2ee73e1f9b22d7f60ce7817a4d5c06aea3d7e8f107b893fad940f79a9cfd047a",
+    "CTX-DEPS": "b5ee250753f337f289659e0c3be617e0b4681ab2fec3f1096dcd655d6893e92d"
   },
-  "manifest_hash": "ac0b300d757074896b140eb22e2c30807c6343a41468468256bf8ea150e4d8fb",
+  "manifest_hash": "106293d764d54011cce62e5bc42660e0ecd01ae937239dbfe94cb122244e7aad",
   "outputs": {
     "foundation/core": "50d29b2985143bfc9a2f94b608befa94ccdb983a0535bdebcb326584eef4b1d1"
   },
