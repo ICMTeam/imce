@@ -6,18 +6,18 @@ Updated 2026-12-14 · target IMCE v1.0 by 2027-03-07 (83 calendar days left)
 
 | Measure | Value |
 |---|---|
-| Work glued | 18 of 114.5 node-days (16 %) |
-| Nodes glued | 12 of 60 |
-| Remaining critical path | 34.5 node-days |
-| Remaining work over 3 parallel lanes | 32.2 days |
-| Forecast | on track (34.5 of 83 days, node-day estimates) |
+| Work glued | 20 of 114.5 node-days (17 %) |
+| Nodes glued | 13 of 60 |
+| Remaining critical path | 33 node-days |
+| Remaining work over 3 parallel lanes | 31.5 days |
+| Forecast | on track (33.0 of 83 days, node-day estimates) |
 
 ## Gates
 
 | Gate | Date | Cover | Nodes glued | Passed |
 |---|---|---|---|---|
 | M0 Foundation, contracts and trusted workflow | 2026-12-20 | COV-M0 | 12/15 | no |
-| M1 Intelligent ODE solve (family A) | 2027-01-10 | COV-M1 | 0/14 | no |
+| M1 Intelligent ODE solve (family A) | 2027-01-10 | COV-M1 | 1/14 | no |
 | M2 Multiscale elliptic (family B), PC1 web and assistant | 2027-01-31 | COV-M2 | 0/10 | no |
 | M3 Space-time reaction-diffusion (family C), device path, PC2 | 2027-02-14 | COV-M3 | 0/9 | no |
 | M4 Kinetic transport and scattering (family D), PC3 | 2027-02-28 | COV-M4 | 0/7 | no |
@@ -44,7 +44,7 @@ Updated 2026-12-14 · target IMCE v1.0 by 2027-03-07 (83 calendar days left)
 | CTX-F-ARRAY | M0 | 2 | ✅ glued | foundation.array |
 | CTX-CUDA-PROTO | M1 | 2 | · planned | CPU/CUDA conformance prototypes |
 | CTX-F-LINALG | M0 | 1.5 | ✅ glued | foundation.linalg |
-| CTX-K-ALGEBRA | M1 | 2 | · planned | kernels.algebra |
+| CTX-K-ALGEBRA | M1 | 2 | ✅ glued | kernels.algebra |
 | CTX-K-MESH-QUAD | M1 | 2 | · planned | kernels.mesh and kernels.quadrature |
 | CTX-K-OBSERVE | M1 | 1.5 | · planned | kernels.observe |
 | CTX-REF-A | M0 | 1 | ✅ glued | Independent references for family A |
@@ -90,14 +90,14 @@ Updated 2026-12-14 · target IMCE v1.0 by 2027-03-07 (83 calendar days left)
 
 ## Critical path
 
-CTX-K-ALGEBRA → CTX-K-TIME-ODE → CTX-S-ODE → CTX-E-SELECT-ODE → CTX-E-RUN → CTX-E-RECORD → CTX-APP-CLI → CTX-GATE-M1 → CTX-WEB-ODE → CTX-GATE-M2 → CTX-WEB-ELLIPTIC → CTX-GATE-M3 → CTX-WEB-SPACETIME → CTX-GATE-M4 → CTX-H1-HELDOUT → CTX-H3-DOCS → CTX-H2-AUDIT → CTX-H4-RELEASE
+CTX-K-MESH-QUAD → CTX-K-OBSERVE → CTX-S-ODE → CTX-E-SELECT-ODE → CTX-E-RUN → CTX-E-RECORD → CTX-APP-CLI → CTX-GATE-M1 → CTX-WEB-ODE → CTX-GATE-M2 → CTX-WEB-ELLIPTIC → CTX-GATE-M3 → CTX-WEB-SPACETIME → CTX-GATE-M4 → CTX-H1-HELDOUT → CTX-H3-DOCS → CTX-H2-AUDIT → CTX-H4-RELEASE
 
 ## Next
 
-- start CTX-K-ALGEBRA (M1): kernels.algebra
 - start CTX-K-MESH-QUAD (M1): kernels.mesh and kernels.quadrature
 - start CTX-F-IO (M0): foundation.io
 - start CTX-F-METERING (M0): foundation.metering
+- start CTX-K-TIME-ODE (M1): kernels.time: FE, BE, Heun-Euler 2(1)
 - start CTX-REF-B (M2): Independent references for family B
 - start CTX-CUDA-PROTO (M1): CPU/CUDA conformance prototypes
 - start CTX-REF-D (M4): Independent references for D1 and D2
@@ -106,18 +106,18 @@ CTX-K-ALGEBRA → CTX-K-TIME-ODE → CTX-S-ODE → CTX-E-SELECT-ODE → CTX-E-RU
 
 | Time | Event | Node | Note |
 |---|---|---|---|
+| 2026-12-14T12:57:41+00:00 | glue | CTX-K-ALGEBRA | 8a32f4aa593b8e746e897c7c8bb2e366c0b27a0ab0d325c86560572b9816be42 |
+| 2026-12-14T12:57:31+00:00 | claim:seal | CTX-K-ALGEBRA | CLM-ALGEBRA-WORK |
+| 2026-12-14T12:57:28+00:00 | claim:seal | CTX-K-ALGEBRA | CLM-ALGEBRA-NEWTON |
+| 2026-12-14T12:57:24+00:00 | evidence:pass |  | EVD-ALGEBRA-REVIEW-4 review by codex |
+| 2026-12-14T12:54:56+00:00 | evidence:pass |  | EVD-ALGEBRA-RELEASE-CLANG-1 test by claude |
+| 2026-12-14T12:36:09+00:00 | evidence:pass |  | EVD-ALGEBRA-RELEASE-GCC-1 test by claude |
+| 2026-12-14T12:18:45+00:00 | evidence:pass |  | EVD-ALGEBRA-DEBUG-CLANG-1 test by claude |
+| 2026-12-14T12:02:44+00:00 | evidence:pass |  | EVD-ALGEBRA-DEBUG-GCC-1 test by claude |
+| 2026-12-14T11:43:31+00:00 | evidence:pass |  | EVD-ALGEBRA-REVIEW-3 review by codex |
+| 2026-12-14T11:37:45+00:00 | evidence:fail |  | EVD-ALGEBRA-REVIEW-2 review by codex |
+| 2026-12-14T11:29:32+00:00 | evidence:fail |  | EVD-ALGEBRA-REVIEW-1 review by codex |
+| 2026-12-14T10:56:25+00:00 | status:active | CTX-K-ALGEBRA |  |
 | 2026-12-14T10:38:15+00:00 | glue | CTX-F-LINALG | fd60d1e0cbd353d23681c53fe0657de976885f089bae7c9c31ae4e8a0f4bb7ef |
 | 2026-12-14T10:38:07+00:00 | claim:seal | CTX-F-LINALG | CLM-LINALG-CHECKS |
 | 2026-12-14T10:38:04+00:00 | claim:seal | CTX-F-LINALG | CLM-LINALG-SPACES |
-| 2026-12-14T10:38:02+00:00 | claim:seal | CTX-F-LINALG | CLM-LINALG-NUMPY |
-| 2026-12-14T10:37:59+00:00 | evidence:pass |  | EVD-LINALG-REVIEW-8 review by codex |
-| 2026-12-14T10:35:36+00:00 | evidence:fail |  | EVD-LINALG-REVIEW-7 review by codex |
-| 2026-12-14T10:32:35+00:00 | evidence:pass |  | EVD-LINALG-DEVICE-2 device by claude |
-| 2026-12-14T10:28:25+00:00 | evidence:pass |  | EVD-LINALG-RELEASE-CLANG-2 test by claude |
-| 2026-12-14T10:13:40+00:00 | evidence:pass |  | EVD-LINALG-RELEASE-GCC-2 test by claude |
-| 2026-12-14T09:57:34+00:00 | evidence:pass |  | EVD-LINALG-DEBUG-CLANG-2 test by claude |
-| 2026-12-14T09:44:13+00:00 | evidence:pass |  | EVD-LINALG-DEBUG-GCC-2 test by claude |
-| 2026-12-14T09:29:49+00:00 | evidence:pass |  | EVD-LINALG-REFERENCES-1 test by claude |
-| 2026-12-14T09:26:16+00:00 | glue | CTX-F-ARRAY | f0994a0a165021d9001303dfbba5abf259737bf2c266c39150aacfb06ca1237f |
-| 2026-12-14T09:26:06+00:00 | claim:seal | CTX-F-ARRAY | CLM-ARRAY-SPACES |
-| 2026-12-14T09:26:03+00:00 | claim:seal | CTX-F-ARRAY | CLM-ARRAY-REFUSALS |

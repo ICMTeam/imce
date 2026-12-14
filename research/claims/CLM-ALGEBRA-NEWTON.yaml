@@ -1,0 +1,64 @@
+kind: Claim
+id: CLM-ALGEBRA-NEWTON
+context: CTX-K-ALGEBRA
+acceptance: A1
+statement: 'kernels.algebra solves F(x) = 0 by Newton''s method (SolveNewton: full
+  steps x_{k+1} = x_k + d_k with J(x_k) d_k = -F(x_k) solved by SolveDense, Gaussian
+  elimination with partial pivoting; no line search or damping) and stops, converged,
+  at the first evaluated iterate with ||F(x_k)||_inf <= max(absolute tolerance,
+  relative tolerance x ||F(x_0)||_inf), x_0 included. Against roots known in closed
+  form, imce.kernels.algebra.newton (cpu-debug and cpu-release, g++-15 and clang++-21)
+  shows quadratic convergence: for x^2 - 2 from 1, every step with error between
+  1e-7 and 0.5 (at least three) has e_{k+1} / e_k^2 <= 0.51 (exactly e_k^2 / (2
+  x_k) in real arithmetic, x_k >= 1), the root sqrt(2) to 1e-15 relative and the
+  history of ||F(x_k)||_inf equal to |F| at each iterate; for x^2 + y^2 = 4, x y
+  = 1 from (2, 0.5), at least three steps with error between 1e-7 and 0.1 each have
+  e_{k+1} / e_k^2 <= 2 (about 0.32, 0.50 and 0.67), the root ((sqrt 6 + sqrt 2)
+  / 2, (sqrt 6 - sqrt 2) / 2) to 1e-15; the system x0 + x1 + x2 = 6, x0 x1 x2 =
+  6, x0^2 + x1^2 + x2^2 = 14 from (0.8, 2.1, 3.3) reaches (1, 2, 3) to 1e-12; a
+  relative tolerance stops at the first iterate below it; an empty system converges
+  at once. Failure is reported without changing outputs: after its checks, every
+  failure leaves x bit for bit unchanged (the iterates live in a NewtonWorkspace;
+  x is written once, on success) and returns kNumerical for no root within max_iterations
+  (x^2 + 1, 20 iterations; 0 iterations allowed away from a root), a singular Jacobian
+  (x^2 - 2 at 0), a residual that is not finite, an initial guess with an infinite
+  or NaN element (no callback is called), an iterate that a finite step takes past
+  the largest double (1e308 / x from 1e308, where the residual would be 0) and a
+  diverging iteration (atan from 2), and returns the failed Status of the residual
+  or Jacobian callback unchanged (kProvider, kConfiguration, with their messages);
+  the report says not converged with the iterations taken. The checks before any
+  work (x of another size: kShape; x not in host memory: kMemoryAccess; a tolerance
+  negative, infinite or NaN, max_iterations negative or above the workspace''s capacity,
+  a workspace without memory (default-constructed or moved from), x sharing memory
+  with the workspace''s iterate, step or Jacobian, with the report or with the work:
+  kInvalidArgument) leave x (for a device-labelled x, the host memory behind it),
+  every field of the report and the work unchanged and call neither callback. SolveDense
+  solves the systems of imce.kernels.algebra.dense of 1 to 5 unknowns, whose right-hand
+  sides are exact products with a known solution, to 1e-14 relative in both storage
+  orders, pivots on the largest magnitude (a larger negative entry included; the
+  first of equal ones) with the factors checked exactly, refuses wrong shapes (kShape),
+  device memory (kMemoryAccess) and a right-hand side inside the matrix (kInvalidArgument)
+  without changing anything, and reports kNumerical for an exactly zero pivot, a
+  value that is not finite and a solution that overflows; a matrix singular in exact
+  arithmetic whose rounded elimination leaves a nonzero pivot ([[1, 2, 3], [4, 5,
+  6], [7, 8, 9]]) is solved, as dense.h states and the tests show. The public headers
+  compile with exceptions disabled (imce.kernels.algebra.no_exceptions), Doxygen
+  reports no warning for them (imce.kernels.algebra.docs), and the module passes
+  the repository''s clang-format, clang-tidy and SPDX checks. The work is on the
+  host only. The tests are what these cases show; they are not a proof of convergence
+  from other starting points.'
+status: verified
+inputs:
+- kernels/algebra
+evidence:
+- EVD-ALGEBRA-DEBUG-GCC-1
+- EVD-ALGEBRA-DEBUG-CLANG-1
+- EVD-ALGEBRA-RELEASE-GCC-1
+- EVD-ALGEBRA-RELEASE-CLANG-1
+- EVD-ALGEBRA-REVIEW-4
+input_hashes:
+  claim: 07f76e5b617e9e23c280c8f9a3ac425507c2ec507ceb079d44d89f4b0785cac1
+  kernels: 8d097f6e601a75b541023a2ed1355acd578de6837943f0bc8ad0ca8e5452ad56
+  kernels/algebra: 74c45c5126828b86786f9b89d5afbf2bcadf25d50c963e2c3acf307e784330e3
+sealed_at: '2026-12-14T12:57:28+00:00'
+sealed_commit: 06892d87abf6621c09133d364aaa28aebb3bf66f

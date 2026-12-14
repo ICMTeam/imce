@@ -1,0 +1,26 @@
+kind: Evidence
+id: EVD-ALGEBRA-DEBUG-CLANG-1
+type: test
+by: claude
+verdict: pass
+commit: 7ffeaa36d168e6b62876f7970188ee7133a04afe
+command: rm -rf build/cpu-debug && export CXX=clang++-21 && cmake --preset cpu-debug
+  -DIMCE_REQUIRE_DOXYGEN=ON && cmake --build --preset cpu-debug && ctest --preset
+  cpu-debug && ctest --preset cpu-debug -R '^imce[.]kernels[.]algebra[.]' -V
+recorded_at: '2026-12-14T12:18:44+00:00'
+sources:
+- path: research/evidence/files/CTX-K-ALGEBRA/debug-clang-21-1.log
+  sha256: feff8fb05c8a2291a311a3e1755a0e67c7dc8a9c984587871591ed446995a8d6
+tested_inputs:
+  kernels: 8d097f6e601a75b541023a2ed1355acd578de6837943f0bc8ad0ca8e5452ad56
+  kernels/algebra: 74c45c5126828b86786f9b89d5afbf2bcadf25d50c963e2c3acf307e784330e3
+supports:
+- CLM-ALGEBRA-NEWTON
+- CLM-ALGEBRA-WORK
+claim_specs:
+  CLM-ALGEBRA-NEWTON: 254a4b398b17d966d9662d783e516e92e24a86aaee9af1e39933bd145343f1eb
+  CLM-ALGEBRA-WORK: 437e906ec8613bf315ee16535c4bcb2e5358d2e2cc0bc5db7b81af86b58fbe48
+config: clang-21
+context_inputs:
+  CTX-F-LINALG: fd60d1e0cbd353d23681c53fe0657de976885f089bae7c9c31ae4e8a0f4bb7ef
+subject: 11ab4b214bee6f3a7e469392852191abb55000c98f3592028c28c819e2e54e68

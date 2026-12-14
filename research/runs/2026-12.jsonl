@@ -1420,3 +1420,15 @@
 {"commit": "c420c6b82b888b5bc8967caa129a9f7cb915b6d4", "context": "CTX-F-LINALG", "event": "claim:seal", "note": "CLM-LINALG-SPACES", "time": "2026-12-14T10:38:04+00:00"}
 {"commit": "c420c6b82b888b5bc8967caa129a9f7cb915b6d4", "context": "CTX-F-LINALG", "event": "claim:seal", "note": "CLM-LINALG-CHECKS", "time": "2026-12-14T10:38:07+00:00"}
 {"commit": "c420c6b82b888b5bc8967caa129a9f7cb915b6d4", "context": "CTX-F-LINALG", "event": "glue", "manifest_hash": "fd60d1e0cbd353d23681c53fe0657de976885f089bae7c9c31ae4e8a0f4bb7ef", "time": "2026-12-14T10:38:15+00:00"}
+{"commit": "dea7e568fa2bcd48dea2fc27856ee2c02300b064", "context": "CTX-K-ALGEBRA", "event": "status:active", "implementer": "claude", "time": "2026-12-14T10:56:25+00:00"}
+{"commit": "0045a3c7d7b845b0352573fe69de0796abcc0979", "context": null, "event": "evidence:fail", "note": "EVD-ALGEBRA-REVIEW-1 review by codex", "time": "2026-12-14T11:29:32+00:00"}
+{"commit": "c60b72c30082127476988c5ce7ce6eb7c5144765", "context": null, "event": "evidence:fail", "note": "EVD-ALGEBRA-REVIEW-2 review by codex", "time": "2026-12-14T11:37:45+00:00"}
+{"commit": "e6c4eb5a88c5d9e9e94d09218539560e9363273f", "context": null, "event": "evidence:pass", "note": "EVD-ALGEBRA-REVIEW-3 review by codex", "time": "2026-12-14T11:43:31+00:00"}
+{"commit": "7ffeaa36d168e6b62876f7970188ee7133a04afe", "context": null, "event": "evidence:pass", "note": "EVD-ALGEBRA-DEBUG-GCC-1 test by claude", "time": "2026-12-14T12:02:44+00:00"}
+{"commit": "7ffeaa36d168e6b62876f7970188ee7133a04afe", "context": null, "event": "evidence:pass", "note": "EVD-ALGEBRA-DEBUG-CLANG-1 test by claude", "time": "2026-12-14T12:18:45+00:00"}
+{"commit": "7ffeaa36d168e6b62876f7970188ee7133a04afe", "context": null, "event": "evidence:pass", "note": "EVD-ALGEBRA-RELEASE-GCC-1 test by claude", "time": "2026-12-14T12:36:09+00:00"}
+{"commit": "7ffeaa36d168e6b62876f7970188ee7133a04afe", "context": null, "event": "evidence:pass", "note": "EVD-ALGEBRA-RELEASE-CLANG-1 test by claude", "time": "2026-12-14T12:54:56+00:00"}
+{"commit": "06892d87abf6621c09133d364aaa28aebb3bf66f", "context": null, "event": "evidence:pass", "note": "EVD-ALGEBRA-REVIEW-4 review by codex", "time": "2026-12-14T12:57:24+00:00"}
+{"commit": "06892d87abf6621c09133d364aaa28aebb3bf66f", "context": "CTX-K-ALGEBRA", "event": "claim:seal", "note": "CLM-ALGEBRA-NEWTON", "time": "2026-12-14T12:57:28+00:00"}
+{"commit": "06892d87abf6621c09133d364aaa28aebb3bf66f", "context": "CTX-K-ALGEBRA", "event": "claim:seal", "note": "CLM-ALGEBRA-WORK", "time": "2026-12-14T12:57:31+00:00"}
+{"commit": "06892d87abf6621c09133d364aaa28aebb3bf66f", "context": "CTX-K-ALGEBRA", "event": "glue", "manifest_hash": "8a32f4aa593b8e746e897c7c8bb2e366c0b27a0ab0d325c86560572b9816be42", "time": "2026-12-14T12:57:41+00:00"}
