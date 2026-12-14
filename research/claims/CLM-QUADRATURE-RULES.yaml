@@ -2,68 +2,71 @@ kind: Claim
 id: CLM-QUADRATURE-RULES
 context: CTX-K-MESH-QUAD
 acceptance: A1
-statement: 'Each quadrature rule of kernels.quadrature integrates polynomials up to its
-  degree exactly (to rounding) and shows its design order on smooth periodic integrands.
-  The rules on [-1, 1] (rule.h) are midpoint (degree 1), trapezoidal (degree 1), Simpson
-  (degree 3) and Gauss-Legendre of n = 1 to 64 points (degree 2n - 1, nodes computed by
-  Newton''s method on the Legendre recurrence); integrate.h maps a rule onto N equal cells
-  of [a, b] (IntegrateInterval) and gives the periodic trapezoidal rule of N points over
-  one period (IntegratePeriodic). imce.kernels.quadrature.rule checks, against expected
-  values independent of the code: the midpoint, trapezoidal and Simpson nodes and weights
-  exactly; the Gauss-Legendre nodes and weights of 1 to 5 points against their closed
-  forms to 1e-15; for every n from 1 to 64 that the nodes are increasing, inside (-1, 1)
-  and exactly symmetric and the weights positive and exactly symmetric, that sum_j w_j
-  t_j^k equals the exact moment (2 / (k + 1) for even k, 0 for odd k) to 1e-13 for every k
-  up to 2n - 1, and that sum_j w_j T_k(t_j), with the Chebyshev polynomial T_k(t) = cos(k
-  arccos t) evaluated independently of the Legendre recurrence, equals its exact integral
-  (2 / (1 - k^2) for even k, 0 for odd k) to 1e-13 for every k up to 2n - 1 and, for k =
-  2n, falls short by exactly a_n / (2n + 1), a_n = prod_{m=1}^{n} (2m / (2m - 1))^2
-  (between 1.3 and 1.6), to 1e-13; so for every supported size the degree is exactly 2n -
-  1 and the composite error has a nonzero leading coefficient of h^(2n) (design order 2n).
-  The moments agree with those of the Gauss-Legendre rule to the tolerance; this is
-  agreement to rounding, not a proof of identity. For n = 1 to 18 the moment of t^(2n)
-  falls short by the exact Gauss error 2^(2n+1) (n!)^4 / ((2n + 1) ((2n)!)^2) to 1e-13;
-  the next moment of the midpoint and trapezoidal (t^2) and Simpson (t^4) rules has its
-  exact value; and 0, -1, 65 and 1000 points are refused with kInvalidArgument.
+statement: 'Each quadrature rule of kernels.quadrature integrates polynomials up
+  to its degree exactly (to rounding) and shows its design order on smooth periodic
+  integrands. The rules on [-1, 1] (rule.h) are midpoint (degree 1), trapezoidal
+  (degree 1), Simpson (degree 3) and Gauss-Legendre of n = 1 to 64 points (degree
+  2n - 1, nodes computed by Newton''s method on the Legendre recurrence); integrate.h
+  maps a rule onto N equal cells of [a, b] (IntegrateInterval) and gives the periodic
+  trapezoidal rule of N points over one period (IntegratePeriodic). imce.kernels.quadrature.rule
+  checks, against expected values independent of the code: the midpoint, trapezoidal
+  and Simpson nodes and weights exactly; the Gauss-Legendre nodes and weights of
+  1 to 5 points against their closed forms to 1e-15; for every n from 1 to 64 that
+  the nodes are increasing, inside (-1, 1) and exactly symmetric and the weights
+  positive and exactly symmetric, that sum_j w_j t_j^k equals the exact moment (2
+  / (k + 1) for even k, 0 for odd k) to 1e-13 for every k up to 2n - 1, and that
+  sum_j w_j T_k(t_j), with the Chebyshev polynomial T_k(t) = cos(k arccos t) evaluated
+  independently of the Legendre recurrence, equals its exact integral (2 / (1 -
+  k^2) for even k, 0 for odd k) to 1e-13 for every k up to 2n - 1 and, for k = 2n,
+  falls short by exactly a_n / (2n + 1), a_n = prod_{m=1}^{n} (2m / (2m - 1))^2
+  (between 1.3 and 1.6), to 1e-13; so for every supported size the degree is exactly
+  2n - 1 and the composite error has a nonzero leading coefficient of h^(2n) (design
+  order 2n). The moments agree with those of the Gauss-Legendre rule to the tolerance;
+  this is agreement to rounding, not a proof of identity. For n = 1 to 18 the moment
+  of t^(2n) falls short by the exact Gauss error 2^(2n+1) (n!)^4 / ((2n + 1) ((2n)!)^2)
+  to 1e-13; the next moment of the midpoint and trapezoidal (t^2) and Simpson (t^4)
+  rules has its exact value; and 0, -1, 65 and 1000 points are refused with kInvalidArgument.
   imce.kernels.quadrature.integrate checks, with each rule''s degree and error coefficient
   taken from the specification (not from the rule): IntegrateInterval with midpoint,
-  trapezoidal, Simpson and Gauss-Legendre of 1 to 5 points on [0.5, 2] in 1 and 3 cells
-  integrates 1 + x + ... + x^d exactly to 1e-13 relative for every d up to the degree, and
-  on one cell misses x^(d+1) by more than 1e-9 relative; on the smooth periodic integrand
-  cos x over [0, 5] (not a whole period, where the composite rules show their design order
-  p; over whole periods they converge faster), the error at 4 cells is within 10 % of the
-  leading term c h^p (f^(p-1)(b) - f^(p-1)(a)) of the error expansion (c = 1/24 midpoint,
-  -1/12 trapezoidal, -1/2880 Simpson, (n!)^4 / ((2n + 1) ((2n)!)^3) Gauss-Legendre), and
-  at 8 cells within 2 % where the error is at least 1e-12 (every rule of order up to 8;
-  for Gauss-Legendre of 5 points, order 10, only 4 cells is above rounding). For
-  Gauss-Legendre of more than 5 points the order is not measured directly, since the error
-  falls to rounding before the leading term dominates; the Chebyshev check above gives it.
-  IntegratePeriodic is exact to 1e-13 for the trigonometric polynomial sum_{k=0}^{K} cos(2
-  pi k x + k) on [0, 1] for every K < N, N = 1 to 16, and for K = N returns 1 + cos N, the
-  aliased value; on the analytic periodic integrand 1 / (2 + cos 2 pi x) its result for N
-  = 1 to 32 points equals I (1 + 2q / (1 - q)), with I = 1 / sqrt 3 and q = (-(2 - sqrt
-  3))^N, to 1e-15: the error 2 I q / (1 - q) decreases geometrically, asymptotically by
-  the ratio 2 - sqrt 3 per point, the design behaviour of the periodic trapezoidal rule.
-  The composite points lie in [a, b], are non-decreasing, and cells share their ends
-  exactly (shown on [1, 2^55], where middle - half would round to 0); each cell
-  contribution is computed from the values scaled by a power of two, its weighted sum
-  renormalised and the width split into fraction and exponent, with the final rescaling
-  rounded once, so the constant 2^1022 over [0, 2^-1074] and the constant 2^-1074 over [0,
-  2^1022] (1 and 3 cells) both give 2^-52 to 1e-13 relative, a Simpson cell [0, 2^960]
-  whose values -2^51, 2^49, 3 * 2^-1022 cancel to a remainder gives exactly 2^-63,
-  (periodic: 2^-52 over one point, 2^-51 over [0, 2^-1073] with two). Every integrand call
-  is charged in a QuadratureWork (integrand evaluations, integrals, failed integrals):
-  cells times points per composite integral, N per periodic one; refused calls (an end not
-  finite, b <= a, a length that overflows, more parts than floor((b - a) / s) for s the
-  spacing of doubles just below the larger end, compared as integers (2^53 + 1 parts in
-  [0, 1] are refused): kInvalidArgument; fewer than one cell or point: kShape) call
-  nothing, charge nothing and leave the result unchanged; an integrand value, partial sum
-  or cell contribution that is not finite ends the integration at once with kNumerical
-  (after 2, 1, 2 and 1 calls in the overflow cases tested), charges the calls made and one
-  failed integral, and leaves the result unchanged; a periodic sum S whose product with L
-  overflows is scaled as (S / N) L (1.6e308 at 16 points). The functions are noexcept: an
-  integrand that throws ends the program. The tests are what these cases show; they are
-  not a proof of the absence of other defects.'
+  trapezoidal, Simpson and Gauss-Legendre of 1 to 5 points on [0.5, 2] in 1 and
+  3 cells integrates 1 + x + ... + x^d exactly to 1e-13 relative for every d up
+  to the degree, and on one cell misses x^(d+1) by more than 1e-9 relative; on the
+  smooth periodic integrand cos x over [0, 5] (not a whole period, where the composite
+  rules show their design order p; over whole periods they converge faster), the
+  error at 4 cells is within 10 % of the leading term c h^p (f^(p-1)(b) - f^(p-1)(a))
+  of the error expansion (c = 1/24 midpoint, -1/12 trapezoidal, -1/2880 Simpson,
+  (n!)^4 / ((2n + 1) ((2n)!)^3) Gauss-Legendre), and at 8 cells within 2 % where
+  the error is at least 1e-12 (every rule of order up to 8; for Gauss-Legendre of
+  5 points, order 10, only 4 cells is above rounding). For Gauss-Legendre of more
+  than 5 points the order is not measured directly, since the error falls to rounding
+  before the leading term dominates; the Chebyshev check above gives it. IntegratePeriodic
+  is exact to 1e-13 for the trigonometric polynomial sum_{k=0}^{K} cos(2 pi k x
+  + k) on [0, 1] for every K < N, N = 1 to 16, and for K = N returns 1 + cos N,
+  the aliased value; on the analytic periodic integrand 1 / (2 + cos 2 pi x) its
+  result for N = 1 to 32 points equals I (1 + 2q / (1 - q)), with I = 1 / sqrt 3
+  and q = (-(2 - sqrt 3))^N, to 1e-15: the error 2 I q / (1 - q) decreases geometrically,
+  asymptotically by the ratio 2 - sqrt 3 per point, the design behaviour of the
+  periodic trapezoidal rule. The composite points lie in [a, b], are non-decreasing,
+  and cells share their ends exactly (shown on [1, 2^55], where middle - half would
+  round to 0); each cell contribution is computed from the values scaled by a power
+  of two, its weighted sum renormalised and the width split into fraction and exponent,
+  with the final rescaling rounded once, so the constant 2^1022 over [0, 2^-1074]
+  and the constant 2^-1074 over [0, 2^1022] (1 and 3 cells) both give 2^-52 to 1e-13
+  relative, a Simpson cell [0, 2^960] whose values -2^51, 2^49, 3 * 2^-1022 cancel
+  to a remainder gives exactly 2^-63, (periodic: 2^-52 over one point, 2^-51 over
+  [0, 2^-1073] with two). Every integrand call is charged in a QuadratureWork (integrand
+  evaluations, integrals, failed integrals): cells times points per composite integral,
+  N per periodic one; refused calls (an end not finite, b <= a, a length that overflows,
+  more parts than floor((b - a) / s) for s the spacing of doubles just below the
+  larger end, compared as integers (2^53 + 1 parts in [0, 1] are refused): kInvalidArgument;
+  fewer than one cell or point: kShape) call nothing, charge nothing and leave the
+  result unchanged; an integrand value, partial sum or cell contribution that is
+  not finite ends the integration at once with kNumerical (after 2, 1, 2 and 1 calls
+  in the overflow cases tested), charges the calls made and one failed integral,
+  and leaves the result unchanged; a periodic sum S whose product with L overflows
+  is scaled as (S / N) L (1.6e308 at 16 points). The functions are noexcept: an
+  integrand that throws ends the program. The tests are what these cases show; they
+  are not a proof of the absence of other defects.'
 status: verified
 inputs:
 - kernels/quadrature
@@ -72,3 +75,11 @@ evidence:
 - EVD-MESHQUAD-DEBUG-CLANG-1
 - EVD-MESHQUAD-RELEASE-GCC-1
 - EVD-MESHQUAD-RELEASE-CLANG-1
+- EVD-MESHQUAD-REVIEW-5
+input_hashes:
+  claim: eeb6039e6d5910ea3ec38df90f4eb154818f570621eb409fbabbe906435a5ca9
+  kernels: 1cb65cfd1df5b77cf6b42c2189b75d88ddc03bb178743d9ef1d3c625468db901
+  kernels/mesh: 4990458acad1e8107cc3dfe2747e56e32e2e6fda4516d3dedd24f014de808ab4
+  kernels/quadrature: ec6b3f79d68bd26f03c9484eda080eeb1516dadd7e061c8bb1a7933d498e6190
+sealed_at: '2026-12-14T16:02:53+00:00'
+sealed_commit: 8957ab2fc96786897d141e98d4640a1ee15ae8c2
