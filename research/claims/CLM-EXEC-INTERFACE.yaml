@@ -2,7 +2,7 @@ kind: Claim
 id: CLM-EXEC-INTERFACE
 context: CTX-EXEC-MODEL
 acceptance: A3
-status: verified
+status: proposed
 inputs:
 - research/interfaces/execution.json
 - foundation/prototypes/adr0012
@@ -34,10 +34,7 @@ statement: 'research/interfaces/execution.json names the memory spaces (host, de
   holding a semicolon is read as one section; the unchanged copies pass. The claim
   is what these tests show; the check is a guard against drift, not a proof that
   no other mismatch escapes it.'
-evidence:
-- EVD-EXEC-CPU-GCC-8
-- EVD-EXEC-CPU-CLANG-8
-- EVD-EXEC-REVIEW-16
+evidence: []
 input_hashes:
   claim: 81aaaffe48604f2403912e01c4dc0d9707fdfcd82b64b86450256889239b31ad
   docs/OS.md: 98c7764cc886e2afa24f6e0b0d41c05011e76ce1713fda2a5a189ce43095ccf3
