@@ -1,0 +1,24 @@
+kind: Evidence
+id: EVD-LINALG-REVIEW-5
+type: review
+by: codex
+verdict: fail
+commit: 937d058593f0bc30267263bd9bcda23ce8a65b93
+command: 'imce-os review CTX-F-LINALG: final review of records at 6d70c46'
+recorded_at: '2026-12-14T00:48:47+00:00'
+sources:
+- path: research/evidence/files/CTX-F-LINALG/review-6d70c46.md
+  sha256: 87fcbefd1fc14b6eb416286f53fc7827254438f1e3ea026d262d0074ce551e3d
+tested_inputs:
+  foundation/linalg: 293ad7d7a91d64f0794d422cbea20afac34842df4258be3aeb4d43697bf6a94b
+supports:
+- CLM-LINALG-NUMPY
+- CLM-LINALG-SPACES
+- CLM-LINALG-CHECKS
+claim_specs:
+  CLM-LINALG-NUMPY: ca7adcbcd644a8dab456632889cbc062491ed186d17c41b02056d7be271936cf
+  CLM-LINALG-SPACES: 471c34434a5e969ff554fad793d151d19c801e1cdccadc7033a4037ae69b894c
+  CLM-LINALG-CHECKS: 5218363b8fb540a581e3a07ec98ee7809f4a23a7a8719903fa63201b4ee6d240
+context_inputs:
+  CTX-F-ARRAY: 44bd31266f6790564582d605ad1e085d8174e955badfd214109e147996259ca1
+subject: 19ab9647aafb56bde579bc6cbe3fec20f99a63b989bd40776f1f6a0fd146e7e1

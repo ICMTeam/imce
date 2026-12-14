@@ -1321,3 +1321,4 @@
 {"commit": "e978f0e4013970d8821c85dad093e67bd3c92346", "context": null, "event": "evidence:pass", "note": "EVD-LINALG-RELEASE-GCC-1 test by claude", "time": "2026-12-13T17:34:13+00:00"}
 {"commit": "e978f0e4013970d8821c85dad093e67bd3c92346", "context": null, "event": "evidence:pass", "note": "EVD-LINALG-RELEASE-CLANG-1 test by claude", "time": "2026-12-13T17:46:14+00:00"}
 {"commit": "e978f0e4013970d8821c85dad093e67bd3c92346", "context": null, "event": "evidence:pass", "note": "EVD-LINALG-DEVICE-1 device by claude", "time": "2026-12-13T17:49:55+00:00"}
+{"commit": "937d058593f0bc30267263bd9bcda23ce8a65b93", "context": null, "event": "evidence:fail", "note": "EVD-LINALG-REVIEW-5 review by codex", "time": "2026-12-14T00:48:47+00:00"}
