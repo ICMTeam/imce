@@ -1,0 +1,26 @@
+kind: Evidence
+id: EVD-MESHQUAD-DEBUG-CLANG-1
+type: test
+by: claude
+verdict: pass
+commit: 6230ebcabed8ad40abd07798131f0a5fda36ea56
+command: rm -rf build/cpu-debug && export CXX=clang++-21 && cmake --preset cpu-debug
+  -DIMCE_REQUIRE_DOXYGEN=ON && cmake --build --preset cpu-debug && ctest --preset
+  cpu-debug && ctest --preset cpu-debug -R '^imce[.]kernels[.](mesh|quadrature)[.]'
+  -V
+recorded_at: '2026-12-14T15:18:15+00:00'
+sources:
+- path: research/evidence/files/CTX-K-MESH-QUAD/debug-clang-21-1.log
+  sha256: c46af968c0329fbecb142aca70524c64edf2f07e37273c0c5415a16458939fcd
+tested_inputs:
+  kernels: 1cb65cfd1df5b77cf6b42c2189b75d88ddc03bb178743d9ef1d3c625468db901
+  kernels/mesh: 4990458acad1e8107cc3dfe2747e56e32e2e6fda4516d3dedd24f014de808ab4
+  kernels/quadrature: ec6b3f79d68bd26f03c9484eda080eeb1516dadd7e061c8bb1a7933d498e6190
+supports:
+- CLM-QUADRATURE-RULES
+claim_specs:
+  CLM-QUADRATURE-RULES: 819d891e97502c7c97584c3fbf269544b7f95ef5fda307719d61659da562e7aa
+config: clang-21
+context_inputs:
+  CTX-F-ARRAY: f0994a0a165021d9001303dfbba5abf259737bf2c266c39150aacfb06ca1237f
+subject: 3c59fd0c550d509bfd4e18ef276b4eb17efca23bb5e76ebd4756b2a0114d235e

@@ -64,7 +64,11 @@ statement: 'Each quadrature rule of kernels.quadrature integrates polynomials up
   overflows is scaled as (S / N) L (1.6e308 at 16 points). The functions are noexcept: an
   integrand that throws ends the program. The tests are what these cases show; they are
   not a proof of the absence of other defects.'
-status: proposed
+status: verified
 inputs:
 - kernels/quadrature
-evidence: []
+evidence:
+- EVD-MESHQUAD-DEBUG-GCC-1
+- EVD-MESHQUAD-DEBUG-CLANG-1
+- EVD-MESHQUAD-RELEASE-GCC-1
+- EVD-MESHQUAD-RELEASE-CLANG-1
