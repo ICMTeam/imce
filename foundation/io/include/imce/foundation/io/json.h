@@ -261,7 +261,8 @@ class Json {
  * @brief Reads JSON text.
  * @param[in] text The text, UTF-8.
  * @return The value, kEncoding for text that is not accepted (see the file
- *   description; the message gives the reason), or kAllocation.
+ *   description; the message gives the reason), kAllocation, or kInternal
+ *   if the C locale, rounding to nearest or the parse lock cannot be had.
  * @note Calls of ParseJson() take turns under one process-wide lock,
  *   because nlohmann_json's lexer calls localeconv(), which the C library
  *   need not make safe for concurrent calls; a call of localeconv() made
