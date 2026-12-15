@@ -24,7 +24,12 @@ statement: 'On the conformance corpus of contracts/fixtures/0.1.0 and seeded mut
   is refused in C++ even where Python accepts it. And a schema pattern within the ADR 0005
   grammar whose expanded program would have more than 2^20 instructions is refused in C++
   (schema_test PatternProgramLimit); the schemas of the contracts need fewer than 600.'
-status: proposed
+status: verified
 inputs:
 - foundation/records
-evidence: []
+evidence:
+- EVD-RECORDS-DEBUG-GCC-1
+- EVD-RECORDS-DEBUG-CLANG-1
+- EVD-RECORDS-RELEASE-GCC-1
+- EVD-RECORDS-RELEASE-CLANG-1
+- EVD-RECORDS-REVIEW-4

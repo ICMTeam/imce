@@ -8,8 +8,13 @@ statement: research/interfaces/records.json lists every contract version foundat
   imce.foundation.records.contracts_test checks that the versions equal ContractVersions(),
   that each digest equals SchemaDigest() computed from the schema files built into the library,
   and that the 0.1.0 digest and version agree with research/interfaces/contracts.json.
-status: proposed
+status: verified
 inputs:
 - foundation/records
 - research/interfaces/records.json
-evidence: []
+evidence:
+- EVD-RECORDS-DEBUG-GCC-1
+- EVD-RECORDS-DEBUG-CLANG-1
+- EVD-RECORDS-RELEASE-GCC-1
+- EVD-RECORDS-RELEASE-CLANG-1
+- EVD-RECORDS-REVIEW-4
