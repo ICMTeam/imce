@@ -19,6 +19,7 @@
 #include <cstdio>
 #include <cstring>
 #include <limits>
+#include <numeric>
 #include <type_traits>
 #include <utility>
 #include <vector>
@@ -206,7 +207,7 @@ Replay ReplayControl(const F& f, double t0, double t1, double u0,
     const double predictor = u + (step * k1);
     const double k2 = f(t_next, predictor);
     replay.calls.push_back({t_next, predictor});
-    const double heun = u + ((0.5 * step) * (k1 + k2));
+    const double heun = u + (step * std::midpoint(k1, k2));
     const double indicator = std::fabs(heun - predictor);
     if (indicator <= tolerance) {
       ++replay.accepted;
@@ -444,6 +445,28 @@ TEST(IntegrateHeunEulerLocal, TimeAndStateAdvanceTogether) {
   EXPECT_EQ(small.status.code(), ErrorCode::kNumerical);
   EXPECT_EQ(small.u, 0.0);
   EXPECT_TRUE(small.calls.empty());
+}
+
+TEST(IntegrateHeunEulerLocal, ASubnormalStepOfAConstantSlope) {
+  // f = 2^1021 from -2^-1021 to 2 denorm_min: the first attempt ends at
+  // denorm_min, the second takes the step denorm_min. Heun's update must
+  // not halve that step (to zero): with a constant slope it equals the
+  // Euler predictor, the indicator is zero and nothing is rejected.
+  const double d = std::numeric_limits<double>::denorm_min();
+  const double t0 = -std::ldexp(1.0, -1021);
+  const double t1 = 2.0 * d;
+  const auto constant = [](double, double) noexcept {
+    return std::ldexp(1.0, 1021);
+  };
+  const ControlRun run =
+      RunControl(constant, t0, t1, -1.0,
+                 Control(std::ldexp(1.0, -54), std::ldexp(1.0, -1021)), kInf);
+  ExpectSame(run,
+             ReplayControl(constant, t0, t1, -1.0, std::ldexp(1.0, -54),
+                           std::ldexp(1.0, -1021), kInf),
+             "subnormal step");
+  EXPECT_EQ(run.report.rejected_steps, 0);
+  EXPECT_EQ(run.calls.back().t, t1);
 }
 
 TEST(IntegrateHeunEulerLocal, ARetryTakesAStrictlyShorterStep) {

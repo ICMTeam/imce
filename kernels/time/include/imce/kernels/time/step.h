@@ -15,7 +15,8 @@
  * - Heun-Euler 2(1): @f$k_1 = f(t, u_n)@f$, the predictor
  *   @f$\tilde u = u_n + \Delta t\, k_1@f$ (the embedded order-1 solution),
  *   @f$k_2 = f(t + \Delta t, \tilde u)@f$ and @f$u_{n+1} = u_n +
- *   (\Delta t/2)(k_1 + k_2)@f$; its local error indicator is
+ *   (\Delta t/2)(k_1 + k_2)@f$ (computed as @f$\Delta t@f$ times the
+ *   midpoint of @f$k_1@f$ and @f$k_2@f$); its local error indicator is
  *   @f$\max_i |u_{n+1,i} - \tilde u_i|@f$, an estimate of the local error
  *   of the embedded solution for step control only: it is not the error of
  *   @f$u_{n+1}@f$ and not a global error (E5).
@@ -40,6 +41,7 @@
 #include <cstdint>
 #include <cstdlib>
 #include <limits>
+#include <numeric>
 #include <type_traits>
 #include <utility>
 
@@ -511,7 +513,9 @@ template <typename Rhs>
   double largest = 0.0;
   for (index_t i = 0; i < u.size(); ++i) {
     const double predictor = trial(i);
-    trial(i) = u(i) + ((0.5 * step) * (k1(i) + k2(i)));
+    // dt (k1 + k2)/2 as dt times the midpoint of the slopes: no halving of
+    // the step, which could underflow for a subnormal step.
+    trial(i) = u(i) + (step * std::midpoint(k1(i), k2(i)));
     largest = std::fmax(largest, std::fabs(trial(i) - predictor));
     if (std::isnan(trial(i) - predictor)) {
       largest = std::numeric_limits<double>::quiet_NaN();
