@@ -1,0 +1,32 @@
+kind: Evidence
+id: EVD-TIME-DEBUG-CLANG-1
+type: test
+by: claude
+verdict: pass
+commit: 7644022a979efdc535381eaa7ae5a59a15531db3
+command: rm -rf build/cpu-debug && export CXX=clang++-21 && cmake --preset cpu-debug
+  -DIMCE_REQUIRE_DOXYGEN=ON && cmake --build --preset cpu-debug && ctest --preset
+  cpu-debug && ctest --preset cpu-debug -R '^imce[.]kernels[.]time[.]' -V
+recorded_at: '2026-12-15T14:15:35+00:00'
+sources:
+- path: research/evidence/files/CTX-K-TIME-ODE/debug-clang-21-1.log
+  sha256: 83cb1c5bfd6cdb57ea3681deb05c87efb3e8e8cafc96872c673f99a09d1610d9
+tested_inputs:
+  kernels: 4c2c511b4ba653fdde46c1bb1552418a6e4824e8d9ea264505ee424750ab57d4
+  kernels/time: 9b42e3dee9210575a904bb840b417d4cb6b201e361b4985b377554d2887f87af
+  research/interfaces/time-ode.json: 0537ef76a180722d7457f91128e4bedd1a5ad38a2082768a4f307ff0ac6b2ea4
+supports:
+- CLM-TIME-ORDERS
+- CLM-TIME-STABILITY
+- CLM-TIME-CONTROL
+- CLM-TIME-INTERFACE
+claim_specs:
+  CLM-TIME-ORDERS: 4969c10cc348aea0c3d6fc4cb7cb5234bbf6304c2bc0d8f47b43140806761aec
+  CLM-TIME-STABILITY: ab4a02e9b4e63237685bf7a10fe4ca91a710096c492f3da95237aeb78b9bb84d
+  CLM-TIME-CONTROL: 9e03d906aae052965aab893f45b512053ce9b88dc2a932054abeab3d5dee97ca
+  CLM-TIME-INTERFACE: 2d404814c82bc867b300f4523f10c0617249f68c8e415b940babb53a209162ee
+config: clang-21
+context_inputs:
+  CTX-K-ALGEBRA: 8a32f4aa593b8e746e897c7c8bb2e366c0b27a0ab0d325c86560572b9816be42
+  CTX-REF-A: 5137f70cf24a21e90688115dff941934d4a1d4a4ff1aec30c0a3ce1f62d3c278
+subject: 0206998a09e989a265948df67f49285f323b64afe721e3143eb0dec9e3df2e03

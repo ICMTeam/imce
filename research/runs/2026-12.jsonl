@@ -1496,3 +1496,5 @@
 {"commit": "f48b19f5a5675038f65a1d4da246e228d974ceec", "context": null, "event": "evidence:fail", "note": "EVD-TIME-REVIEW-6 review by codex", "time": "2026-12-15T12:58:53+00:00"}
 {"commit": "ead6b48136b06106af68fc395b7f9b91840dbc73", "context": null, "event": "evidence:fail", "note": "EVD-TIME-REVIEW-7 review by codex", "time": "2026-12-15T13:02:20+00:00"}
 {"commit": "78a1d1779874668db47d7091c6e2c1dc7c761568", "context": null, "event": "evidence:pass", "note": "EVD-TIME-REVIEW-8 review by codex", "time": "2026-12-15T13:04:22+00:00"}
+{"commit": "7644022a979efdc535381eaa7ae5a59a15531db3", "context": null, "event": "evidence:pass", "note": "EVD-TIME-DEBUG-GCC-1 test by claude", "time": "2026-12-15T13:42:07+00:00"}
+{"commit": "7644022a979efdc535381eaa7ae5a59a15531db3", "context": null, "event": "evidence:pass", "note": "EVD-TIME-DEBUG-CLANG-1 test by claude", "time": "2026-12-15T14:15:36+00:00"}
