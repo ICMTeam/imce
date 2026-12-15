@@ -1,0 +1,133 @@
+{
+  "claims": {
+    "CLM-TIME-CONTROL": {
+      "acceptance": "A3",
+      "input_hashes": {
+        "claim": "72b3644dac351b8ef77224f750083a54cc730ea1d18573c330a776f98ddef092",
+        "kernels": "4c2c511b4ba653fdde46c1bb1552418a6e4824e8d9ea264505ee424750ab57d4",
+        "kernels/time": "9b42e3dee9210575a904bb840b417d4cb6b201e361b4985b377554d2887f87af",
+        "research/interfaces/time-ode.json": "0537ef76a180722d7457f91128e4bedd1a5ad38a2082768a4f307ff0ac6b2ea4"
+      },
+      "statement": "Heun-Euler 2(1) under local step control (IntegrateHeunEulerLocal) accepts a step when its indicator, the largest difference between the delivered and the embedded Euler solution, is at most the tolerance (AcceptLocalStep; NaN rejected) and next tries dt min(5, max(0.2, 0.9 (tol/eta)^(1/2))) (ProposeLocalStep; 5 for eta = 0, 0.2 for NaN), capped by the largest stable step below 2 epsilon. Each attempt ends at a double t' > t and takes the step t' - t, so time and state advance together: when no attempt from t has been rejected and the proposal is at least t1 - t, the attempt is the last, with t' = t1 exactly; otherwise t' is the largest double below the ceiling (t1, or the end of the attempt just rejected) whose step is at most dt and the cap (the stability limit, and after a rejection below the rejected step), so every retry ends strictly earlier with a strictly shorter step than the attempt it replaces, whatever the factors and the rounding, and the integration fails (kNumerical) when no step is left. imce.kernels.time.control_test replays the control from this definition, written in the test without calling kernels.time (Heun's stages, the indicator, acceptance and the proposed step), and for every integration of problem A (epsilon 1, 0.1, 0.01; tolerance 1e-3, 1e-6, 1e-9; first step 1, so at least one rejection) gets every evaluation of f (its time and state), the accepts, rejects, last step, final state and every counter of the work (no algebra work) bit for bit, with every accepted indicator at most the tolerance, so the decisions follow from the indicator alone; with a tolerance no indicator reaches, every step but the last ends at the largest double whose step is within the largest double below 2 epsilon (the next double would exceed it), the steps cover the interval and the last stage is evaluated at t1; where t + dt only rounds to t1 (t = 0.5, dt = nextafter(0.5, 0)) the attempt ends at the largest double below 1 and the next at 1; where t + (t1 - t) rounds below t1 (t = 1, t1 = 2^53 + 2) the last stage is at t1; where a rejected attempt's shorter retry would round to t1 (u' = u from 2^52 to 2^52 + 2, tolerance 1.5, first step 2), also with a least factor of 1 that proposes the rejected step again, the retry ends at 2^52 + 1 and the integration arrives at t1; u' = t + 1 from -1 to 0 with a least factor of 1 retries with a step below the rejected 1 and arrives; u' = 1 from 2^52 with a first step of 1.5 takes steps of 1 (ending at 2^52 + 1) and gives u(t1) = 2 exactly; all as the replay does; a first step of 0.75 there, below the spacing of the doubles, fails (kNumerical) with u unchanged and no evaluation. Where no step is acceptable (on [2, 3], f jumping after t = 2, tolerance 1e-300, factors that never shrink the proposal) every retry ends strictly earlier with a strictly shorter step and the 50 attempts run out (kNumerical) with u unchanged. Heun's increment is rounded once (CLM-TIME-ORDERS), so a subnormal step is not halved away: u' = 2^1021 from -2^-1021 to 2 times the least subnormal, first step 2^-1021, tolerance 2^-54, takes a subnormal last step with no rejection, as the replay does. The indicator is used for these local decisions only (E5): LocalStepReport holds the accepted and rejected counts and the last step and no error field, and on u' = u over [0, 5], where the replay makes the same steps and every accepted indicator is at most the tolerance (1e-4, 1e-6), the global error ends more than ten times above the tolerance (about 40 times), so the indicator is no error bound or estimate of the solution. Invalid control fields (14 cases), an empty interval, an invalid relaxation time and u sharing memory with the report or the work are refused before any evaluation of f, with u, every field of the report and every counter of the work unchanged; running out of attempts (kNumerical) or a refused evaluation leaves u unchanged. The tests run in cpu-debug and cpu-release with g++-15 and clang++-21; the public headers compile with exceptions disabled (imce.kernels.time.no_exceptions), Doxygen reports no warning for them (imce.kernels.time.docs), and the module passes the repository's clang-format, clang-tidy and SPDX checks. The work is on the host only.",
+      "status": "verified"
+    },
+    "CLM-TIME-INTERFACE": {
+      "acceptance": "A4",
+      "input_hashes": {
+        "claim": "9e8e203f371584ed9213b7675ad6d15b769c24a110be488710df25ec3d9db81b",
+        "kernels": "4c2c511b4ba653fdde46c1bb1552418a6e4824e8d9ea264505ee424750ab57d4",
+        "kernels/time": "9b42e3dee9210575a904bb840b417d4cb6b201e361b4985b377554d2887f87af",
+        "research/interfaces/time-ode.json": "0537ef76a180722d7457f91128e4bedd1a5ad38a2082768a4f307ff0ac6b2ea4"
+      },
+      "statement": "research/interfaces/time-ode.json states the interface of kernels.time: the methods with their order, explicitness, stability predicate and embedded order (equal to benchmarks/references/A/cases.json and to DescribeOdeMethod), the order and agreement rules of the reference test, the headers, and the frozen reference it was tested against: reference_sha256 equals the directory digest e9305ffe... of research/interfaces/ref-A.json (OVL-REFA-TIME), and reference_files gives the SHA-256 of cases.json and expected.json. imce.kernels.time.reference_test checks these digests against ref-A.json and against the bytes of the files it reads, and the methods against cases.json and DescribeOdeMethod, before it tests against the reference. The tests run in cpu-debug and cpu-release with g++-15 and clang++-21; the public headers compile with exceptions disabled (imce.kernels.time.no_exceptions), Doxygen reports no warning for them (imce.kernels.time.docs), and the module passes the repository's clang-format, clang-tidy and SPDX checks. The work is on the host only.",
+      "status": "verified"
+    },
+    "CLM-TIME-ORDERS": {
+      "acceptance": "A1",
+      "input_hashes": {
+        "claim": "59c62fbf7af48e6f5a28cfb69e8b7316e9eda80fc932296540d19c15baff9661",
+        "kernels": "4c2c511b4ba653fdde46c1bb1552418a6e4824e8d9ea264505ee424750ab57d4",
+        "kernels/time": "9b42e3dee9210575a904bb840b417d4cb6b201e361b4985b377554d2887f87af",
+        "research/interfaces/time-ode.json": "0537ef76a180722d7457f91128e4bedd1a5ad38a2082768a4f307ff0ac6b2ea4"
+      },
+      "statement": "kernels.time integrates u' = f(t, u) with forward Euler, backward Euler (Newton on v - u - dt f(t + dt, v) = 0, kernels.algebra SolveNewton) and Heun-Euler 2(1), one step (StepOde) or N uniform steps over [t0, t1] with t_i = t0 + (i/N)(t1 - t0), t_N = t1 exactly, and the states at every t_i kept (IntegrateUniform); the callbacks must be nothrow-invocable with the argument types the steps pass, the time as a prvalue double (the concepts OdeRightHandSide and OdeJacobian require it, so a callback that may throw does not compile; checked by static assertions, and a callback overloaded for an lvalue time is called through its prvalue overload only). On benchmark A (u' = -(u - cos t)/epsilon - sin t, u(0) = 2, epsilon 1, 0.1, 0.01, 0.001, N = 10 2^k, k = 0..14) imce.kernels.time.reference_test reproduces all 180 frozen error rows of benchmarks/references/A/expected.json: the 162 stable rows agree in the endpoint error and in the maximum error over the observation set (linear interpolation between time levels, sampled at the exact rationals of t_exact) within N 2^-52 + 1e-9 relative (largest difference about 1.3e-11), and the 18 explicit rows with r = dt/epsilon >= 2 are refused. The observed orders log2(e_N / e_2N) of the endpoint and of the sampled maximum, over every pair with coarse r < 1/4 whose fine errors exceed ten times the rounding budget 2N 2^-52, are within 0.1 of the orders cases.json freezes, 1 (forward and backward Euler) and 2 (Heun), with at least two such pairs for each of the 12 (method, epsilon) (102 pairs). imce.kernels.time.step_test checks, against closed forms written in the tests (not taken from the code under test), one step of each method against the amplification factors on u' = -u/epsilon within 1e-15 |u_n|, the Heun indicator against (r^2/2) max|u_n|, backward Euler on u' = -u^2 against v = (-1 + sqrt(1 + 4 dt u))/(2 dt) to 1e-12, the evaluation times of a uniform integration bit for bit (the last stage at t1 also where t0 + (t1 - t0) rounds below t1; an integration whose stage times t0 and t1 are finite runs even where t0 + dt overflows), the kept levels, and the work charged (forward Euler one evaluation per step, Heun two, backward Euler its Newton evaluations counted both in TimeWork and in its AlgebraWork). Heun's increment dt (k1 + k2)/2 is rounded once to the nearest double, ties to even (k1 + k2 rounded first, k1/2 + k2/2 if it overflows), subnormal results included: it equals, bit for bit (the sign of a zero included), an integer-significand product written in the test for hand-worked cases (slopes 0 and the least subnormal with dt 2^1023, a subnormal step, a product just above, just below and exactly at half the least subnormal, one just beyond minus half of it, an overflowing sum) and for 20000 random steps and slopes with more than 100 subnormal results; one Heun step from u = 0 gives the same increment. Every failure leaves u unchanged and counts one failed step: a refused evaluation of f or of the Jacobian (its Status returned), a non-finite new state (kNumerical), a Newton solve that does not converge; a failed uniform integration leaves u unchanged and the levels past the failure as they were. The orders are those of these cases, not a proof for other problems. The tests run in cpu-debug and cpu-release with g++-15 and clang++-21; the public headers compile with exceptions disabled (imce.kernels.time.no_exceptions), Doxygen reports no warning for them (imce.kernels.time.docs), and the module passes the repository's clang-format, clang-tidy and SPDX checks. The work is on the host only.",
+      "status": "verified"
+    },
+    "CLM-TIME-STABILITY": {
+      "acceptance": "A2",
+      "input_hashes": {
+        "claim": "3619dca3ca56fa6884cb7d276f2f28c2a6599f55ec7e339846836b6825d090fd",
+        "kernels": "4c2c511b4ba653fdde46c1bb1552418a6e4824e8d9ea264505ee424750ab57d4",
+        "kernels/time": "9b42e3dee9210575a904bb840b417d4cb6b201e361b4985b377554d2887f87af",
+        "research/interfaces/time-ode.json": "0537ef76a180722d7457f91128e4bedd1a5ad38a2082768a4f307ff0ac6b2ea4"
+      },
+      "statement": "The stability predicate of kernels.time (IsStableStep) accepts an explicit step (forward Euler, Heun-Euler 2(1)) exactly when 0 < dt < 2 epsilon (the largest double below 2 epsilon accepted, 2 epsilon refused; every finite step for epsilon = +inf) and every finite positive backward Euler step; epsilon must be positive, and a value cast to OdeMethod that names no method is never stable (IsOdeMethod). imce.kernels.time.stability_test runs steps of each method on two states of u' = -u/epsilon a perturbation apart and reproduces the perturbation factors 1 - r, 1/(1 + r) and 1 - r + r^2/2, r = dt/epsilon, within 1e-11 (relative to the factor where it exceeds 1), with the expected factors and stability decisions written in the test (not taken from the code under test), for epsilon 1, 0.1, 0.001 and r 0.1, 0.5, 1, 1.9 (all methods) and 2.5, 10, 1000 (backward Euler; the explicit methods are refused there); for epsilon 0.1, 0.01, 0.001 and N 1, 10, 20, 40 on [0, 1], every explicit case with r >= 2 is refused (kInvalidArgument) by StepOde and by IntegrateUniform before f is evaluated, with u unchanged and no work charged, while backward Euler takes the same steps. imce.kernels.time.step_test shows that every other refusal before work (kInvalidArgument unless stated: a method value that names none, workspace without memory, u of another size (kShape), u in device memory (kMemoryAccess), u sharing memory with the workspace, the work or the levels, a local error indicator pointing into u, the workspace or the work, t, dt or t + dt not finite, dt not positive, epsilon not positive, Newton iterations outside the workspace's capacity, a Newton tolerance negative, infinite or NaN, an empty or non-finite interval, N < 1, a step that underflows, levels of the wrong shape including N + 1 beyond the largest int64 (kShape), in device memory (kMemoryAccess) or inside the workspace or the work) leaves u (for a device-labelled u the host memory behind it), every element of every levels matrix and every counter of the work (the algebra's included) unchanged and calls nothing. The tests run in cpu-debug and cpu-release with g++-15 and clang++-21; the public headers compile with exceptions disabled (imce.kernels.time.no_exceptions), Doxygen reports no warning for them (imce.kernels.time.docs), and the module passes the repository's clang-format, clang-tidy and SPDX checks. The work is on the host only.",
+      "status": "verified"
+    }
+  },
+  "commit": "9bfcfd8308b2ac667e440b23baa109eba32260a2",
+  "context": "CTX-K-TIME-ODE",
+  "context_hash": "194e943fbf9da0edd39035442bad6146a5dd771d727f4c7167df9019f34e7d3d",
+  "evidence": {
+    "EVD-TIME-DEBUG-CLANG-1": {
+      "by": "claude",
+      "sources": [
+        "83cb1c5bfd6cdb57ea3681deb05c87efb3e8e8cafc96872c673f99a09d1610d9"
+      ],
+      "tested_inputs": {
+        "kernels": "4c2c511b4ba653fdde46c1bb1552418a6e4824e8d9ea264505ee424750ab57d4",
+        "kernels/time": "9b42e3dee9210575a904bb840b417d4cb6b201e361b4985b377554d2887f87af",
+        "research/interfaces/time-ode.json": "0537ef76a180722d7457f91128e4bedd1a5ad38a2082768a4f307ff0ac6b2ea4"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-TIME-DEBUG-GCC-1": {
+      "by": "claude",
+      "sources": [
+        "21e12e81a749fc872c452ea476cac5c2a8560766ae8204e57ac7f59040127e3e"
+      ],
+      "tested_inputs": {
+        "kernels": "4c2c511b4ba653fdde46c1bb1552418a6e4824e8d9ea264505ee424750ab57d4",
+        "kernels/time": "9b42e3dee9210575a904bb840b417d4cb6b201e361b4985b377554d2887f87af",
+        "research/interfaces/time-ode.json": "0537ef76a180722d7457f91128e4bedd1a5ad38a2082768a4f307ff0ac6b2ea4"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-TIME-RELEASE-CLANG-1": {
+      "by": "claude",
+      "sources": [
+        "816d0e7c703637d9deab42442e29f77c38639dcc9642190e49e4c7ae186d937b"
+      ],
+      "tested_inputs": {
+        "kernels": "4c2c511b4ba653fdde46c1bb1552418a6e4824e8d9ea264505ee424750ab57d4",
+        "kernels/time": "9b42e3dee9210575a904bb840b417d4cb6b201e361b4985b377554d2887f87af",
+        "research/interfaces/time-ode.json": "0537ef76a180722d7457f91128e4bedd1a5ad38a2082768a4f307ff0ac6b2ea4"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-TIME-RELEASE-GCC-1": {
+      "by": "claude",
+      "sources": [
+        "e7611a1ffac1483ba750d40ed73b655ee01b7ddd5c6e327e0d7bbbe0c0d130fd"
+      ],
+      "tested_inputs": {
+        "kernels": "4c2c511b4ba653fdde46c1bb1552418a6e4824e8d9ea264505ee424750ab57d4",
+        "kernels/time": "9b42e3dee9210575a904bb840b417d4cb6b201e361b4985b377554d2887f87af",
+        "research/interfaces/time-ode.json": "0537ef76a180722d7457f91128e4bedd1a5ad38a2082768a4f307ff0ac6b2ea4"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-TIME-REVIEW-9": {
+      "by": "codex",
+      "sources": [
+        "877486b882c9eb2db39615417707955bc995b3481836993dc11d64f09aafb3f4"
+      ],
+      "tested_inputs": {
+        "kernels": "4c2c511b4ba653fdde46c1bb1552418a6e4824e8d9ea264505ee424750ab57d4",
+        "kernels/time": "9b42e3dee9210575a904bb840b417d4cb6b201e361b4985b377554d2887f87af",
+        "research/interfaces/time-ode.json": "0537ef76a180722d7457f91128e4bedd1a5ad38a2082768a4f307ff0ac6b2ea4"
+      },
+      "type": "review",
+      "verdict": "pass"
+    }
+  },
+  "gate": "M1",
+  "glued_at": "2026-12-15T15:25:31+00:00",
+  "implementer": "claude",
+  "inputs": {
+    "CTX-K-ALGEBRA": "8a32f4aa593b8e746e897c7c8bb2e366c0b27a0ab0d325c86560572b9816be42",
+    "CTX-REF-A": "5137f70cf24a21e90688115dff941934d4a1d4a4ff1aec30c0a3ce1f62d3c278"
+  },
+  "manifest_hash": "cffb15c2bd1f0ff29c3e3ef6b38b11c21038b2d82b4b85ae05772ab0fc1ea79f",
+  "outputs": {
+    "kernels/time": "9b42e3dee9210575a904bb840b417d4cb6b201e361b4985b377554d2887f87af",
+    "research/interfaces/time-ode.json": "0537ef76a180722d7457f91128e4bedd1a5ad38a2082768a4f307ff0ac6b2ea4"
+  },
+  "overlaps": {
+    "OVL-REFA-TIME": "pass"
+  }
+}
