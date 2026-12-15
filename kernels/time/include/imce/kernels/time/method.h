@@ -82,6 +82,17 @@ struct OdeMethodTraits {
 }
 
 /**
+ * @brief Whether a value of OdeMethod names a method.
+ * @param[in] method The value.
+ * @return Whether it is one of the enumerators (a value cast from another
+ *   integer is not).
+ * @ingroup imce_kernels
+ */
+[[nodiscard]] constexpr bool IsOdeMethod(OdeMethod method) noexcept {
+  return DescribeOdeMethod(method).order > 0;
+}
+
+/**
  * @brief Whether a relaxation time is valid: positive and not NaN
  *   (@f$+\infty@f$ declares that the problem has no decaying mode).
  * @param[in] relaxation_time @f$\varepsilon@f$.
@@ -102,13 +113,14 @@ struct OdeMethodTraits {
  * @param[in] step @f$\Delta t > 0@f$, finite.
  * @param[in] relaxation_time @f$\varepsilon@f$, IsRelaxationTime().
  * @return Whether the step satisfies the predicate; false for a step or
- *   relaxation time outside its domain.
+ *   relaxation time outside its domain and for a value that names no
+ *   method (IsOdeMethod()).
  * @ingroup imce_kernels
  */
 [[nodiscard]] constexpr bool IsStableStep(OdeMethod method, double step,
                                           double relaxation_time) noexcept {
   if (!(step > 0.0) || step == std::numeric_limits<double>::infinity() ||
-      !IsRelaxationTime(relaxation_time)) {
+      !IsRelaxationTime(relaxation_time) || !IsOdeMethod(method)) {
     return false;
   }
   if (!DescribeOdeMethod(method).is_explicit) {
@@ -126,7 +138,8 @@ struct OdeMethodTraits {
  * @param[in] r @f$r \ge 0@f$.
  * @return @f$1 - r@f$ (forward Euler), @f$1/(1 + r)@f$ (backward Euler)
  *   or @f$1 - r + r^2/2@f$ (Heun's method, the solution Heun-Euler 2(1)
- *   delivers); NaN for a negative or NaN `r`.
+ *   delivers); NaN for a negative or NaN `r` and for a value that names
+ *   no method.
  * @ingroup imce_kernels
  */
 [[nodiscard]] inline double AmplificationFactor(OdeMethod method,

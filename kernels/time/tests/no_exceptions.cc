@@ -13,6 +13,7 @@ namespace {
                                           const MatrixView& levels) {
   static_assert(DescribeOdeMethod(OdeMethod::kHeunEuler21).order == 2);
   static_assert(IsStableStep(OdeMethod::kForwardEuler, 0.5, 1.0));
+  static_assert(IsOdeMethod(OdeMethod::kBackwardEuler));
   if (!(AmplificationFactor(OdeMethod::kBackwardEuler, 1.0) > 0.0)) {
     return Status(ErrorCode::kInternal, "factor");
   }

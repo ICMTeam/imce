@@ -95,16 +95,41 @@ std::string FileSha256(std::string_view relative) {
   return *hex;
 }
 
+// The enumerator of each frozen method id (written here, not taken from
+// DescribeOdeMethod(), which the A4 test checks against cases.json).
 OdeMethod MethodNamed(std::string_view id) {
-  for (const OdeMethod method :
-       {OdeMethod::kForwardEuler, OdeMethod::kBackwardEuler,
-        OdeMethod::kHeunEuler21}) {
-    if (DescribeOdeMethod(method).id == id) {
-      return method;
-    }
+  if (id == "forward_euler") {
+    return OdeMethod::kForwardEuler;
+  }
+  if (id == "backward_euler") {
+    return OdeMethod::kBackwardEuler;
+  }
+  if (id == "heun_euler_21") {
+    return OdeMethod::kHeunEuler21;
   }
   ADD_FAILURE() << "unknown method " << id;
   return OdeMethod::kForwardEuler;
+}
+
+// A method as cases.json freezes it: its order and whether it is explicit.
+struct FrozenMethod {
+  std::int64_t order = 0;
+  bool is_explicit = false;
+};
+
+std::map<std::string, FrozenMethod> ReadFrozenMethods() {
+  const Json cases = ReadJson("benchmarks/references/A/cases.json");
+  const Json& methods = Member(cases, "methods");
+  std::map<std::string, FrozenMethod> out;
+  for (std::size_t i = 0; i < methods.size(); ++i) {
+    const Json& method = **methods.At(i);
+    const Result<bool> is_explicit = Member(method, "explicit").AsBool();
+    EXPECT_TRUE(is_explicit.ok());
+    out[Text(method, "id")] = {Integer(method, "order"),
+                               is_explicit.ok() && *is_explicit};
+  }
+  EXPECT_EQ(out.size(), 3U);
+  return out;
 }
 
 // A4: the files read are the frozen ones time-ode.json names.
@@ -223,6 +248,8 @@ TEST(FrozenReferencesA, ErrorsAndObservedOrders) {
   const Json expected = ReadJson("benchmarks/references/A/expected.json");
   const Json& errors = Member(expected, "errors");
   ASSERT_EQ(errors.size(), 3U * 4U * 15U);
+  // Stability and orders as frozen (cases.json), not as the code says.
+  const std::map<std::string, FrozenMethod> frozen = ReadFrozenMethods();
   std::map<std::string, ObservationSet> sets;
   // (method, eps) -> N -> (r, endpoint error, sampled maximum error).
   std::map<std::pair<std::string, std::string>,
@@ -245,7 +272,7 @@ TEST(FrozenReferencesA, ErrorsAndObservedOrders) {
     const Measured measured = Measure(method, eps, n, sets.at(eps_text));
     const double r = 1.0 / (static_cast<double>(n) * eps);
     EXPECT_DOUBLE_EQ(Number(entry, "r"), r);
-    if (DescribeOdeMethod(method).is_explicit && !(r < 2.0)) {
+    if (frozen.at(method_id).is_explicit && !(r < 2.0)) {
       EXPECT_EQ(measured.status.code(), ErrorCode::kInvalidArgument)
           << method_id << " eps=" << eps_text << " N=" << n;
       ++refused;
@@ -285,7 +312,7 @@ TEST(FrozenReferencesA, ErrorsAndObservedOrders) {
   int pairs = 0;
   for (const auto& [key, ladder] : measured_errors) {
     int key_pairs = 0;
-    const int order = DescribeOdeMethod(MethodNamed(key.first)).order;
+    const auto order = static_cast<double>(frozen.at(key.first).order);
     for (const auto& [n, coarse] : ladder) {
       const auto fine = ladder.find(2 * n);
       // Non-stiff pairs whose errors stand clear of rounding (each above

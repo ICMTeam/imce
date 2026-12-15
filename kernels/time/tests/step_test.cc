@@ -1,14 +1,17 @@
 // SPDX-License-Identifier: Apache-2.0
 // One step and uniform integration (CTX-K-TIME-ODE): the values of one
-// step against closed forms, the Heun-Euler local error indicator, the
-// work charged, the refusals (nothing evaluated, charged or written), and
-// failure atomicity (u unchanged, the failed step counted).
+// step against closed forms written here (time_test_support.h), the
+// Heun-Euler local error indicator, the work charged, the refusals
+// (nothing evaluated, charged or written: u, the host memory behind a
+// device-labelled u, every level, every counter of the work), failure
+// atomicity (u unchanged, the failed step counted), and the caller
+// contract that callbacks do not throw.
 #include "imce/kernels/time/step.h"
 
 #include <cmath>
 #include <cstdint>
+#include <exception>
 #include <limits>
-#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -21,6 +24,7 @@
 #include "imce/foundation/runtime/buffer.h"
 #include "imce/foundation/runtime/memory_space.h"
 #include "imce/kernels/algebra/dense.h"
+#include "imce/kernels/algebra/work.h"
 #include "imce/kernels/time/integrate.h"
 #include "imce/kernels/time/method.h"
 #include "time_test_support.h"
@@ -29,9 +33,11 @@ namespace imce {
 namespace {
 
 using time_test::AsDevice;
+using time_test::ExpectedFactor;
 using time_test::MakeMatrix;
 using time_test::MakeVector;
 using time_test::NoJacobian;
+using time_test::NoMethod;
 using time_test::ProblemA;
 using time_test::Relaxation;
 
@@ -50,12 +56,30 @@ OdeStepOptions Options(double eps) {
   return options;
 }
 
+OdeStepOptions Tolerances(double absolute, double relative) {
+  OdeStepOptions options = Options(1.0);
+  options.newton.absolute_tolerance = absolute;
+  options.newton.relative_tolerance = relative;
+  return options;
+}
+
+// Every counter of the work, the algebra's included, is zero.
 bool NoWork(const TimeWork& work) {
+  const AlgebraWork& a = work.algebra;
   return work.rhs_evaluations == 0 && work.jacobian_evaluations == 0 &&
          work.steps == 0 && work.rejected_steps == 0 &&
-         work.failed_steps == 0 && work.algebra.residual_evaluations == 0 &&
-         work.algebra.jacobian_evaluations == 0 &&
-         work.algebra.linear_solves == 0 && work.algebra.newton_iterations == 0;
+         work.failed_steps == 0 && a.residual_evaluations == 0 &&
+         a.jacobian_evaluations == 0 && a.linear_solves == 0 &&
+         a.linear_unknowns == 0 && a.newton_iterations == 0 &&
+         a.nonlinear_solves == 0 && a.failed_nonlinear_solves == 0;
+}
+
+// The address of a double inside an object, for the aliasing refusals: it
+// is compared, never dereferenced.
+double* DoublesAt(void* object) {
+  // Only the address is used (the refusal comes before any access).
+  // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
+  return reinterpret_cast<double*>(object);
 }
 
 // A right-hand side that counts its calls and refuses from call `fail_at`
@@ -82,6 +106,26 @@ struct Scripted {
   }
 };
 
+// Fills a matrix with distinct values, and checks that it still holds them.
+void Fill(const MatrixView& a, double base) {
+  for (index_t r = 0; r < a.extent(0); ++r) {
+    for (index_t c = 0; c < a.extent(1); ++c) {
+      a(r, c) = base + static_cast<double>((10 * r) + c);
+    }
+  }
+}
+
+bool Holds(const MatrixView& a, double base) {
+  for (index_t r = 0; r < a.extent(0); ++r) {
+    for (index_t c = 0; c < a.extent(1); ++c) {
+      if (a(r, c) != base + static_cast<double>((10 * r) + c)) {
+        return false;
+      }
+    }
+  }
+  return true;
+}
+
 TEST(StepOde, OneStepMatchesTheClosedForms) {
   const double eps = 0.5;
   const double dt = 0.3;
@@ -99,9 +143,10 @@ TEST(StepOde, OneStepMatchesTheClosedForms) {
                         dt, u.view(), Options(eps), workspace, &indicator, work)
                     .ok());
     for (index_t i = 0; i < 3; ++i) {
-      const double expected = u0[i] * AmplificationFactor(method, r);
+      // A few roundings on values of size |u0|: 1e-15 |u0|.
+      const double expected = u0[i] * ExpectedFactor(method, r);
       EXPECT_NEAR(u.view()(i), expected, 1.0e-15 * std::fabs(u0[i]))
-          << DescribeOdeMethod(method).id << " " << i;
+          << static_cast<int>(method) << " " << i;
     }
     EXPECT_EQ(work.steps, 1);
     EXPECT_EQ(work.failed_steps, 0);
@@ -115,7 +160,8 @@ TEST(StepOde, OneStepMatchesTheClosedForms) {
       case OdeMethod::kHeunEuler21:
         EXPECT_EQ(work.rhs_evaluations, 2);
         EXPECT_EQ(work.jacobian_evaluations, 0);
-        // Heun minus the Euler predictor: (r^2/2) u, largest element.
+        // Heun minus the Euler predictor is (r^2/2) u; its largest element
+        // has |u| = 3 (a few roundings on values of size 3).
         EXPECT_NEAR(indicator, 0.5 * r * r * 3.0, 1.0e-15 * 3.0);
         break;
       case OdeMethod::kBackwardEuler:
@@ -125,6 +171,7 @@ TEST(StepOde, OneStepMatchesTheClosedForms) {
         EXPECT_EQ(work.rhs_evaluations, work.algebra.residual_evaluations);
         EXPECT_EQ(work.jacobian_evaluations, work.algebra.jacobian_evaluations);
         EXPECT_GE(work.algebra.linear_solves, 1);
+        EXPECT_EQ(work.algebra.nonlinear_solves, 1);
         EXPECT_TRUE(std::isnan(indicator));
         break;
     }
@@ -151,6 +198,8 @@ TEST(StepOde, BackwardEulerSolvesANonlinearStage) {
                       .ok());
       const double expected =
           (-1.0 + std::sqrt(1.0 + (4.0 * dt * u0))) / (2.0 * dt);
+      // The Newton tolerance is 1e-12 on the residual, whose derivative
+      // 1 + 2 dt v is at least 1.
       EXPECT_NEAR(u.view()(0), expected, 1.0e-12) << dt << " " << u0;
       EXPECT_GE(work.algebra.newton_iterations, 2) << dt << " " << u0;
     }
@@ -162,6 +211,7 @@ TEST(StepOde, RefusesBeforeAnyEvaluation) {
   const TimeWorkspace empty;
   time_test::HostVector two = MakeVector({1.0, 2.0});
   time_test::HostVector three = MakeVector({1.0, 2.0, 3.0});
+  const VectorView host_two = two.view();
   struct Case {
     const char* what;
     double t;
@@ -171,58 +221,68 @@ TEST(StepOde, RefusesBeforeAnyEvaluation) {
     VectorView u;
     ErrorCode code;
     OdeMethod method;
+    // The host memory behind u when u is labelled as device memory.
+    const VectorView* memory = nullptr;
   };
   OdeStepOptions bad_newton = Options(1.0);
   bad_newton.newton.max_iterations = 51;
   OdeStepOptions negative_newton = Options(1.0);
   negative_newton.newton.max_iterations = -1;
   const double big = std::numeric_limits<double>::max();
+  const OdeMethod fe = OdeMethod::kForwardEuler;
+  const OdeMethod be = OdeMethod::kBackwardEuler;
+  const OdeMethod heun = OdeMethod::kHeunEuler21;
+  const ErrorCode invalid = ErrorCode::kInvalidArgument;
   const Case cases[] = {
-      {"empty workspace", 0.0, 0.1, &empty, Options(1.0), two.view(),
-       ErrorCode::kInvalidArgument, OdeMethod::kForwardEuler},
+      {"empty workspace", 0.0, 0.1, &empty, Options(1.0), two.view(), invalid,
+       fe},
       {"shape", 0.0, 0.1, &workspace, Options(1.0), three.view(),
-       ErrorCode::kShape, OdeMethod::kForwardEuler},
+       ErrorCode::kShape, fe},
       {"device", 0.0, 0.1, &workspace, Options(1.0), AsDevice(two.view()),
-       ErrorCode::kMemoryAccess, OdeMethod::kForwardEuler},
+       ErrorCode::kMemoryAccess, fe, &host_two},
+      {"unknown method", 0.0, 0.1, &workspace, Options(1.0), two.view(),
+       invalid, NoMethod()},
       {"u is the trial state", 0.0, 0.1, &workspace, Options(1.0),
-       workspace.trial(), ErrorCode::kInvalidArgument,
-       OdeMethod::kForwardEuler},
+       workspace.trial(), invalid, fe},
       {"u is the integration state", 0.0, 0.1, &workspace, Options(1.0),
-       workspace.state(), ErrorCode::kInvalidArgument, OdeMethod::kHeunEuler21},
+       workspace.state(), invalid, heun},
       {"u is the Newton iterate", 0.0, 0.1, &workspace, Options(1.0),
-       workspace.newton().iterate(), ErrorCode::kInvalidArgument,
-       OdeMethod::kBackwardEuler},
-      {"t NaN", kNan, 0.1, &workspace, Options(1.0), two.view(),
-       ErrorCode::kInvalidArgument, OdeMethod::kForwardEuler},
-      {"t inf", kInf, 0.1, &workspace, Options(1.0), two.view(),
-       ErrorCode::kInvalidArgument, OdeMethod::kForwardEuler},
-      {"step 0", 0.0, 0.0, &workspace, Options(1.0), two.view(),
-       ErrorCode::kInvalidArgument, OdeMethod::kBackwardEuler},
+       workspace.newton().iterate(), invalid, be},
+      {"t NaN", kNan, 0.1, &workspace, Options(1.0), two.view(), invalid, fe},
+      {"t inf", kInf, 0.1, &workspace, Options(1.0), two.view(), invalid, fe},
+      {"step 0", 0.0, 0.0, &workspace, Options(1.0), two.view(), invalid, be},
       {"step negative", 0.0, -0.1, &workspace, Options(1.0), two.view(),
-       ErrorCode::kInvalidArgument, OdeMethod::kBackwardEuler},
-      {"step NaN", 0.0, kNan, &workspace, Options(1.0), two.view(),
-       ErrorCode::kInvalidArgument, OdeMethod::kBackwardEuler},
+       invalid, be},
+      {"step NaN", 0.0, kNan, &workspace, Options(1.0), two.view(), invalid,
+       be},
       {"t + step overflows", big, big, &workspace, Options(kInf), two.view(),
-       ErrorCode::kInvalidArgument, OdeMethod::kBackwardEuler},
-      {"eps 0", 0.0, 0.1, &workspace, Options(0.0), two.view(),
-       ErrorCode::kInvalidArgument, OdeMethod::kBackwardEuler},
-      {"eps NaN", 0.0, 0.1, &workspace, Options(kNan), two.view(),
-       ErrorCode::kInvalidArgument, OdeMethod::kBackwardEuler},
-      {"eps unset", 0.0, 0.1, &workspace, OdeStepOptions(), two.view(),
-       ErrorCode::kInvalidArgument, OdeMethod::kBackwardEuler},
-      {"unstable", 0.0, 0.2, &workspace, Options(0.1), two.view(),
-       ErrorCode::kInvalidArgument, OdeMethod::kHeunEuler21},
+       invalid, be},
+      {"eps 0", 0.0, 0.1, &workspace, Options(0.0), two.view(), invalid, be},
+      {"eps NaN", 0.0, 0.1, &workspace, Options(kNan), two.view(), invalid, be},
+      {"eps unset", 0.0, 0.1, &workspace, OdeStepOptions(), two.view(), invalid,
+       be},
+      {"unstable", 0.0, 0.2, &workspace, Options(0.1), two.view(), invalid,
+       heun},
       {"Newton beyond capacity", 0.0, 0.1, &workspace, bad_newton, two.view(),
-       ErrorCode::kInvalidArgument, OdeMethod::kBackwardEuler},
+       invalid, be},
       {"Newton negative", 0.0, 0.1, &workspace, negative_newton, two.view(),
-       ErrorCode::kInvalidArgument, OdeMethod::kBackwardEuler},
+       invalid, be},
+      {"absolute tolerance negative", 0.0, 0.1, &workspace,
+       Tolerances(-1.0e-12, 0.0), two.view(), invalid, be},
+      {"absolute tolerance NaN", 0.0, 0.1, &workspace, Tolerances(kNan, 0.0),
+       two.view(), invalid, be},
+      {"absolute tolerance inf", 0.0, 0.1, &workspace, Tolerances(kInf, 0.0),
+       two.view(), invalid, be},
+      {"relative tolerance negative", 0.0, 0.1, &workspace,
+       Tolerances(1.0e-12, -1.0), two.view(), invalid, be},
+      {"relative tolerance NaN", 0.0, 0.1, &workspace,
+       Tolerances(1.0e-12, kNan), two.view(), invalid, be},
   };
-
   for (const Case& c : cases) {
     // Restore the state, which for the aliasing cases is workspace memory.
-    for (index_t i = 0; i < c.u.size() && c.u.space() == MemorySpace::kHost;
-         ++i) {
-      c.u(i) = 1.0 + static_cast<double>(i);
+    const VectorView memory = c.memory != nullptr ? *c.memory : c.u;
+    for (index_t i = 0; i < memory.size(); ++i) {
+      memory(i) = 1.0 + static_cast<double>(i);
     }
     int calls = 0;
     TimeWork work;
@@ -234,11 +294,77 @@ TEST(StepOde, RefusesBeforeAnyEvaluation) {
     EXPECT_EQ(calls, 0) << c.what;
     EXPECT_TRUE(NoWork(work)) << c.what;
     EXPECT_EQ(indicator, -1.0) << c.what;
-    for (index_t i = 0; i < c.u.size() && c.u.space() == MemorySpace::kHost;
-         ++i) {
-      EXPECT_EQ(c.u(i), 1.0 + static_cast<double>(i)) << c.what;
+    for (index_t i = 0; i < memory.size(); ++i) {
+      EXPECT_EQ(memory(i), 1.0 + static_cast<double>(i)) << c.what;
     }
   }
+}
+
+TEST(StepOde, RefusesOutputsThatShareMemory) {
+  TimeWorkspace workspace = Workspace(2);
+  time_test::HostVector u = MakeVector({1.0, 2.0});
+  TimeWork work;
+  // The indicator inside u, inside the workspace and inside the work.
+  double* const pointers[] = {&u.view()(1), &workspace.stage2()(0),
+                              &workspace.newton().residual_norms()(3),
+                              DoublesAt(&work.steps)};
+  for (double* const pointer : pointers) {
+    int calls = 0;
+    work = TimeWork();
+    EXPECT_EQ(StepOde(OdeMethod::kHeunEuler21,
+                      Scripted{1.0, 0, 0, &calls, nullptr}, NoJacobian(), 0.0,
+                      0.1, u.view(), Options(1.0), workspace, pointer, work)
+                  .code(),
+              ErrorCode::kInvalidArgument);
+    EXPECT_EQ(calls, 0);
+    EXPECT_TRUE(NoWork(work));
+    EXPECT_EQ(u.view()(0), 1.0);
+    EXPECT_EQ(u.view()(1), 2.0);
+  }
+  // An indicator elsewhere is set.
+  double indicator = -1.0;
+  int calls = 0;
+  work = TimeWork();
+  ASSERT_TRUE(StepOde(OdeMethod::kHeunEuler21,
+                      Scripted{1.0, 0, 0, &calls, nullptr}, NoJacobian(), 0.0,
+                      0.1, u.view(), Options(1.0), workspace, &indicator, work)
+                  .ok());
+  EXPECT_GE(indicator, 0.0);
+  // u over the bytes of the work (never dereferenced: refused first).
+  const View<double> over_work(DoublesAt(&work), 2, MemorySpace::kHost);
+  const Result<VectorView> u_in_work =
+      MakeArrayView(over_work, u.view().layout());
+  ASSERT_TRUE(u_in_work.ok());
+  work = TimeWork();
+  calls = 0;
+  EXPECT_EQ(StepOde(OdeMethod::kForwardEuler,
+                    Scripted{1.0, 0, 0, &calls, nullptr}, NoJacobian(), 0.0,
+                    0.1, *u_in_work, Options(1.0), workspace, nullptr, work)
+                .code(),
+            ErrorCode::kInvalidArgument);
+  EXPECT_EQ(calls, 0);
+  EXPECT_TRUE(NoWork(work));
+}
+
+// A callback that throws violates the caller contract: the step is
+// noexcept, so the program terminates (the one fatal path).
+TEST(StepOdeDeathTest, AThrowingCallbackTerminates) {
+  const auto throwing = [](double, const VectorView&,
+                           const VectorView&) -> Status {
+    // Thrown through the runtime library, where the steps' exception
+    // analysis (clang-tidy) does not follow it.
+    std::rethrow_exception(std::make_exception_ptr(1));
+  };
+  EXPECT_DEATH(
+      {
+        TimeWorkspace workspace = Workspace(1);
+        time_test::HostVector u = MakeVector({1.0});
+        TimeWork work;
+        static_cast<void>(StepOde(OdeMethod::kForwardEuler, throwing,
+                                  NoJacobian(), 0.0, 0.1, u.view(),
+                                  Options(1.0), workspace, nullptr, work));
+      },
+      "");
 }
 
 TEST(StepOde, AFailedStepLeavesTheStateUnchanged) {
@@ -284,26 +410,36 @@ TEST(StepOde, AFailedStepLeavesTheStateUnchanged) {
   no_iterations.newton.max_iterations = 0;
   time_test::HostVector u = MakeVector({1.0, -2.0});
   TimeWork work;
-  EXPECT_FALSE(StepOde(OdeMethod::kBackwardEuler, relaxation.Rhs(),
-                       relaxation.Jacobian(), 0.0, 0.1, u.view(), no_iterations,
-                       workspace, nullptr, work)
-                   .ok());
+  EXPECT_EQ(StepOde(OdeMethod::kBackwardEuler, relaxation.Rhs(),
+                    relaxation.Jacobian(), 0.0, 0.1, u.view(), no_iterations,
+                    workspace, nullptr, work)
+                .code(),
+            ErrorCode::kNumerical);
   EXPECT_EQ(u.view()(0), 1.0);
   EXPECT_EQ(u.view()(1), -2.0);
   EXPECT_EQ(work.steps, 0);
   EXPECT_EQ(work.failed_steps, 1);
+  EXPECT_EQ(work.algebra.failed_nonlinear_solves, 1);
   const auto refused = [](double, const VectorView&, const MatrixView&) {
-    return Status(ErrorCode::kNumerical, "refused Jacobian");
+    return Status(ErrorCode::kProvider, "refused Jacobian");
   };
   work = TimeWork();
   EXPECT_EQ(StepOde(OdeMethod::kBackwardEuler, relaxation.Rhs(), refused, 0.0,
                     0.1, u.view(), Options(1.0), workspace, nullptr, work)
                 .code(),
-            ErrorCode::kNumerical);
+            ErrorCode::kProvider);
   EXPECT_EQ(u.view()(0), 1.0);
   EXPECT_EQ(u.view()(1), -2.0);
   EXPECT_EQ(work.failed_steps, 1);
   EXPECT_EQ(work.jacobian_evaluations, 1);
+}
+
+// t_i = t0 + (i/N)(t1 - t0), t_N = t1.
+double UniformTime(double t0, double t1, std::int64_t n, std::int64_t i) {
+  if (i == n) {
+    return t1;
+  }
+  return t0 + ((static_cast<double>(i) / static_cast<double>(n)) * (t1 - t0));
 }
 
 TEST(IntegrateUniform, StepsAtTheStatedTimesAndKeepsTheLevels) {
@@ -323,23 +459,42 @@ TEST(IntegrateUniform, StepsAtTheStatedTimesAndKeepsTheLevels) {
                                NoJacobian(), t0, t1, n, u.view(), Options(eps),
                                workspace, &levels_view, work)
                   .ok());
-  const double dt = (t1 - t0) / static_cast<double>(n);
   ASSERT_EQ(times.size(), 2U * n);
   for (std::int64_t i = 0; i < n; ++i) {
-    const double t =
-        t0 + ((static_cast<double>(i) / static_cast<double>(n)) * (t1 - t0));
-    EXPECT_EQ(times[2 * i], t) << i;
-    EXPECT_EQ(times[(2 * i) + 1], t + dt) << i;
+    EXPECT_EQ(times[2 * i], UniformTime(t0, t1, n, i)) << i;
+    EXPECT_EQ(times[(2 * i) + 1], UniformTime(t0, t1, n, i + 1)) << i;
   }
   EXPECT_EQ(work.steps, n);
   EXPECT_EQ(work.rhs_evaluations, 2 * n);
-  const double factor = AmplificationFactor(OdeMethod::kHeunEuler21, dt / eps);
+  const double dt = (t1 - t0) / static_cast<double>(n);
+  const double factor = ExpectedFactor(OdeMethod::kHeunEuler21, dt / eps);
   double expected = 1.5;
   for (std::int64_t i = 0; i <= n; ++i) {
+    // Seven steps of a few roundings each on values below 1.5.
     EXPECT_NEAR(levels_view(i, 0), expected, 1.0e-14) << i;
     expected *= factor;
   }
   EXPECT_EQ(u.view()(0), levels_view(n, 0));
+}
+
+TEST(IntegrateUniform, TheLastStageIsAtT1Exactly) {
+  // t0 + (t1 - t0) rounds below t1 here: 1 + fl(2^53 + 1) = 2^53.
+  const double t0 = 1.0;
+  const double t1 = std::ldexp(1.0, 53) + 2.0;
+  ASSERT_NE(t0 + (t1 - t0), t1);
+  TimeWorkspace workspace = Workspace(1);
+  time_test::HostVector u = MakeVector({1.0});
+  int calls = 0;
+  std::vector<double> times;
+  TimeWork work;
+  ASSERT_TRUE(IntegrateUniform(OdeMethod::kHeunEuler21,
+                               Scripted{kInf, 0, 0, &calls, &times},
+                               NoJacobian(), t0, t1, 1, u.view(), Options(kInf),
+                               workspace, nullptr, work)
+                  .ok());
+  ASSERT_EQ(times.size(), 2U);
+  EXPECT_EQ(times[0], t0);
+  EXPECT_EQ(times[1], t1);
 }
 
 TEST(IntegrateUniform, AFailureLeavesTheStateAndLaterLevels) {
@@ -379,14 +534,31 @@ TEST(IntegrateUniform, RefusesBeforeAnyEvaluation) {
   time_test::HostMatrix good = MakeMatrix(4, 2);
   time_test::HostMatrix rows = MakeMatrix(3, 2);
   time_test::HostMatrix columns = MakeMatrix(4, 1);
+  time_test::HostMatrix square = MakeMatrix(2, 2);
   const MatrixView good_view = good.view();
   const MatrixView rows_view = rows.view();
   const MatrixView columns_view = columns.view();
   const MatrixView device_view = AsDevice(good.view());
   // u inside levels.
   const View<double> inside(good_view.data(), 2, MemorySpace::kHost);
-  Result<VectorView> u_in_levels = MakeArrayView(inside, u.view().layout());
+  const Result<VectorView> u_in_levels =
+      MakeArrayView(inside, u.view().layout());
   ASSERT_TRUE(u_in_levels.ok());
+  // Levels over the workspace's memory (the Newton Jacobian holds 2 x 2,
+  // the residual history 50) and over the work's bytes; never written.
+  const auto over = [](double* data, const MatrixView& shape) {
+    const View<double> memory(data, shape.layout().required_span(),
+                              MemorySpace::kHost);
+    const Result<MatrixView> view = MakeArrayView(memory, shape.layout());
+    EXPECT_TRUE(view.ok());
+    return *view;
+  };
+  TimeWork work;
+  const MatrixView in_jacobian =
+      over(workspace.newton().jacobian().data(), square.view());
+  const MatrixView in_history =
+      over(workspace.newton().residual_norms().data(), good_view);
+  const MatrixView in_work = over(DoublesAt(&work), square.view());
   struct Case {
     const char* what;
     double t0;
@@ -395,50 +567,69 @@ TEST(IntegrateUniform, RefusesBeforeAnyEvaluation) {
     VectorView u;
     const MatrixView* levels;
     ErrorCode code;
+    OdeMethod method = OdeMethod::kForwardEuler;
+    // dt = 1/3 is stable for eps = 0.2.
+    OdeStepOptions options = Options(0.2);
   };
   const double tiny = std::numeric_limits<double>::denorm_min();
   const double big = std::numeric_limits<double>::max();
+  const ErrorCode invalid = ErrorCode::kInvalidArgument;
   const Case cases[] = {
-      {"steps 0", 0.0, 1.0, 0, u.view(), nullptr, ErrorCode::kInvalidArgument},
-      {"t0 = t1", 1.0, 1.0, 3, u.view(), nullptr, ErrorCode::kInvalidArgument},
-      {"t0 > t1", 1.0, 0.0, 3, u.view(), nullptr, ErrorCode::kInvalidArgument},
-      {"t1 inf", 0.0, kInf, 3, u.view(), nullptr, ErrorCode::kInvalidArgument},
-      {"span overflows", -big, big, 3, u.view(), nullptr,
-       ErrorCode::kInvalidArgument},
-      {"step underflows", 0.0, tiny, 2, u.view(), nullptr,
-       ErrorCode::kInvalidArgument},
-      {"unstable", 0.0, 1.0, 3, u.view(), nullptr, ErrorCode::kInvalidArgument},
+      {"steps 0", 0.0, 1.0, 0, u.view(), nullptr, invalid},
+      {"t0 = t1", 1.0, 1.0, 3, u.view(), nullptr, invalid},
+      {"t0 > t1", 1.0, 0.0, 3, u.view(), nullptr, invalid},
+      {"t1 inf", 0.0, kInf, 3, u.view(), nullptr, invalid},
+      {"span overflows", -big, big, 3, u.view(), nullptr, invalid},
+      {"step underflows", 0.0, tiny, 2, u.view(), nullptr, invalid},
+      {"unstable", 0.0, 1.0, 3, u.view(), nullptr, invalid,
+       OdeMethod::kForwardEuler, Options(0.1)},
+      {"unknown method", 0.0, 1.0, 3, u.view(), &good_view, invalid,
+       NoMethod()},
+      {"Newton tolerance", 0.0, 1.0, 3, u.view(), &good_view, invalid,
+       OdeMethod::kBackwardEuler, Tolerances(kNan, 0.0)},
       {"levels rows", 0.0, 1.0, 3, u.view(), &rows_view, ErrorCode::kShape},
       {"levels columns", 0.0, 1.0, 3, u.view(), &columns_view,
        ErrorCode::kShape},
+      {"steps + 1 overflows", 0.0, 1.0,
+       std::numeric_limits<std::int64_t>::max(), u.view(), &good_view,
+       ErrorCode::kShape, OdeMethod::kBackwardEuler, Options(1.0)},
       {"levels device", 0.0, 1.0, 3, u.view(), &device_view,
        ErrorCode::kMemoryAccess},
-      {"u inside levels", 0.0, 1.0, 3, *u_in_levels, &good_view,
-       ErrorCode::kInvalidArgument},
+      {"u inside levels", 0.0, 1.0, 3, *u_in_levels, &good_view, invalid},
+      {"levels in the Newton Jacobian", 0.0, 1.0, 1, u.view(), &in_jacobian,
+       invalid, OdeMethod::kBackwardEuler, Options(1.0)},
+      {"levels in the residual history", 0.0, 1.0, 3, u.view(), &in_history,
+       invalid},
+      {"levels in the work", 0.0, 1.0, 1, u.view(), &in_work, invalid,
+       OdeMethod::kBackwardEuler, Options(1.0)},
   };
   for (const Case& c : cases) {
+    Fill(good_view, 100.0);
+    Fill(rows_view, 200.0);
+    Fill(columns_view, 300.0);
+    // After the fill: in "u inside levels" u is levels memory.
     c.u(0) = 1.0;
     c.u(1) = 2.0;
-    good_view(3, 1) = -5.0;
     int calls = 0;
-    TimeWork work;
-    // dt = 1/3: unstable for eps = 0.1, stable for eps = 0.2.
-    const double eps = std::string_view(c.what) == "unstable" ? 0.1 : 0.2;
+    work = TimeWork();
     const Status status = IntegrateUniform(
-        OdeMethod::kForwardEuler, Scripted{eps, 0, 0, &calls, nullptr},
-        NoJacobian(), c.t0, c.t1, c.steps, c.u, Options(eps), workspace,
-        c.levels, work);
+        c.method, Scripted{0.2, 0, 0, &calls, nullptr}, NoJacobian(), c.t0,
+        c.t1, c.steps, c.u, c.options, workspace, c.levels, work);
     EXPECT_EQ(status.code(), c.code) << c.what;
     EXPECT_EQ(calls, 0) << c.what;
     EXPECT_TRUE(NoWork(work)) << c.what;
     EXPECT_EQ(c.u(0), 1.0) << c.what;
     EXPECT_EQ(c.u(1), 2.0) << c.what;
-    EXPECT_EQ(good_view(3, 1), -5.0) << c.what;
+    if (c.u.data() != good_view.data()) {
+      EXPECT_TRUE(Holds(good_view, 100.0)) << c.what;
+    }
+    EXPECT_TRUE(Holds(rows_view, 200.0)) << c.what;
+    EXPECT_TRUE(Holds(columns_view, 300.0)) << c.what;
   }
   // An empty workspace.
   const ProblemA a{1.0};
-  TimeWork work;
   const TimeWorkspace empty;
+  work = TimeWork();
   EXPECT_EQ(
       IntegrateUniform(OdeMethod::kBackwardEuler, a.Rhs(), a.Jacobian(), 0.0,
                        1.0, 3, u.view(), Options(1.0), empty, nullptr, work)

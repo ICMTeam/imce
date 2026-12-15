@@ -5,7 +5,9 @@
  *   @f$N@f$ uniform steps of any method of kernels.time, or with
  *   Heun-Euler 2(1) under local step control.
  * Uniform steps: @f$\Delta t = (t_1 - t_0)/N@f$ and
- * @f$t_i = t_0 + (i/N)(t_1 - t_0)@f$; a method whose stability predicate
+ * @f$t_i = t_0 + (i/N)(t_1 - t_0)@f$ for @f$i < N@f$, @f$t_N = t_1@f$
+ * exactly (step @f$i@f$ evaluates its stages at @f$t_i@f$ and
+ * @f$t_{i+1}@f$); a method whose stability predicate
  * fails for @f$\Delta t@f$ is refused before any evaluation, so an
  * explicit method is never run outside @f$r = \Delta t/\varepsilon < 2@f$.
  * The states at every @f$t_i@f$ may be kept, for an observation operator
@@ -28,6 +30,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include <limits>
 #include <utility>
@@ -51,11 +54,14 @@ namespace internal_time_integrate {
  * @param[in] u The state.
  * @param[in] options The options.
  * @param[in] workspace The workspace.
+ * @param[in] work The work (only its address is used).
  * @return OK, or the refusal the integrations document.
  */
-[[nodiscard]] inline Status CheckInterval(
-    double t0, double t1, const VectorView& u, const OdeStepOptions& options,
-    const TimeWorkspace& workspace) noexcept {
+[[nodiscard]] inline Status CheckInterval(double t0, double t1,
+                                          const VectorView& u,
+                                          const OdeStepOptions& options,
+                                          const TimeWorkspace& workspace,
+                                          const TimeWork& work) noexcept {
   if (!workspace.holds_memory()) {
     return Status(ErrorCode::kInvalidArgument,
                   "the workspace holds no memory (default-constructed or "
@@ -74,6 +80,10 @@ namespace internal_time_integrate {
   if (internal_time_step::SharesWorkspace(u, workspace)) {
     return Status(ErrorCode::kInvalidArgument,
                   "u shares memory with the workspace");
+  }
+  if (internal_time_step::IntersectBytes(
+          u.data(), internal_time_step::SpanBytes(u), &work, sizeof(work))) {
+    return Status(ErrorCode::kInvalidArgument, "u shares memory with the work");
   }
   if (!std::isfinite(t0) || !std::isfinite(t1) || !(t0 < t1) ||
       !std::isfinite(t1 - t0)) {
@@ -105,20 +115,21 @@ namespace internal_time_integrate {
  *   StepOde().
  * @param[in,out] workspace The memory of the steps; overwritten.
  * @param[out] levels If not null, an @f$(N + 1) \times n@f$ matrix in host
- *   memory, sharing none with `u` or the workspace; row @f$i@f$ is set to
- *   @f$u_i@f$, the state at @f$t_i@f$, as the integration reaches it
- *   (rows past a failure are left as they were).
+ *   memory, sharing none with `u`, the workspace or `work`; row @f$i@f$ is
+ *   set to @f$u_i@f$, the state at @f$t_i@f$, as the integration reaches
+ *   it (rows past a failure are left as they were).
  * @param[in,out] work Gains the work of every step (StepOde()).
  * @retval ErrorCode::kOk the integration completed.
  * @retval ErrorCode::kShape `u` does not have the workspace's @f$n@f$
  *   elements, or `levels` is not @f$(N + 1) \times n@f$.
  * @retval ErrorCode::kMemoryAccess `u` or `levels` is not in host memory.
- * @retval ErrorCode::kInvalidArgument the workspace holds no memory, `u`
- *   or `levels` shares memory with the workspace or with each other, the
- *   interval is not as stated, @f$N < 1@f$, the relaxation time is not
- *   positive, @f$\Delta t@f$ is outside the method's stability predicate,
- *   or `options.newton.max_iterations` (backward Euler) is outside
- *   @f$[0,@f$ the Newton capacity@f$]@f$. Nothing is evaluated or charged.
+ * @retval ErrorCode::kInvalidArgument `method` names no method, the
+ *   workspace holds no memory, `u` or `levels` shares memory with the
+ *   workspace, with `work` or with each other, the interval is not as
+ *   stated, @f$N < 1@f$, @f$\Delta t@f$ underflows to zero, the relaxation
+ *   time is not positive, @f$\Delta t@f$ is outside the method's stability
+ *   predicate, or the Newton control (backward Euler) is refused as in
+ *   StepOde(). Nothing is evaluated, written or charged.
  * @return Otherwise the failure of the step that failed (StepOde()).
  * @note Not thread-safe for the same workspace or arguments; runs on the
  *   host only.
@@ -132,8 +143,8 @@ template <OdeRightHandSide Rhs, OdeJacobian Jacobian>
                                       const TimeWorkspace& workspace,
                                       const MatrixView* levels,
                                       TimeWork& work) noexcept {
-  Status status =
-      internal_time_integrate::CheckInterval(t0, t1, u, options, workspace);
+  Status status = internal_time_integrate::CheckInterval(t0, t1, u, options,
+                                                         workspace, work);
   if (!status.ok()) {
     return status;
   }
@@ -146,44 +157,39 @@ template <OdeRightHandSide Rhs, OdeJacobian Jacobian>
     return Status(ErrorCode::kInvalidArgument,
                   "the step (t1 - t0)/steps underflows to zero");
   }
-  // The checks of every step at once: the first, last and largest time.
-  status =
-      internal_time_step::CheckStep(method, t0, step, u, options, workspace);
+  // The checks of every step at once: the step is the same throughout and
+  // every time lies in [t0, t1].
+  status = internal_time_step::CheckStep(method, t0, step, u, options,
+                                         workspace, work);
   if (!status.ok()) {
     return status;
   }
   if (levels != nullptr) {
-    if (levels->extent(0) != steps + 1 || levels->extent(1) != u.size()) {
+    // extent(0) - 1 cannot overflow, where steps + 1 could.
+    if (levels->extent(0) - 1 != steps || levels->extent(1) != u.size()) {
       return Status(ErrorCode::kShape, "levels must be (steps + 1) x n");
     }
     if (levels->space() != MemorySpace::kHost) {
       return Status(ErrorCode::kMemoryAccess, "levels must be in host memory");
     }
-    const extent_t levels_span = levels->layout().required_span();
-    const VectorView vectors[] = {u,
-                                  workspace.stage1(),
-                                  workspace.stage2(),
-                                  workspace.trial(),
-                                  workspace.state(),
-                                  workspace.newton().iterate(),
-                                  workspace.newton().residual(),
-                                  workspace.newton().step(),
-                                  workspace.newton().residual_norms()};
-    bool shared = false;
-    for (const VectorView& v : vectors) {
-      shared = shared || internal_time_step::Intersect(
-                             levels->data(), levels_span, v.data(),
-                             v.layout().required_span());
-    }
-    const MatrixView j = workspace.newton().jacobian();
-    shared = shared || internal_time_step::Intersect(
-                           levels->data(), levels_span, j.data(),
-                           j.layout().required_span());
-    if (shared) {
+    const std::size_t bytes = internal_time_step::SpanBytes(*levels);
+    if (internal_time_step::SharesWorkspaceBytes(levels->data(), bytes,
+                                                 workspace) ||
+        internal_time_step::IntersectBytes(levels->data(), bytes, u.data(),
+                                           internal_time_step::SpanBytes(u)) ||
+        internal_time_step::IntersectBytes(levels->data(), bytes, &work,
+                                           sizeof(work))) {
       return Status(ErrorCode::kInvalidArgument,
-                    "levels shares memory with u or the workspace");
+                    "levels shares memory with u, the workspace or the work");
     }
   }
+  // t_i = t0 + (i/N)(t1 - t0), and t_N = t1 exactly.
+  const auto time = [&](std::int64_t level) {
+    return level == steps ? t1
+                          : t0 + ((static_cast<double>(level) /
+                                   static_cast<double>(steps)) *
+                                  span);
+  };
   const VectorView state = workspace.state();
   internal_time_step::CopyElements(u, state);
   const auto keep = [&](std::int64_t row) {
@@ -195,12 +201,10 @@ template <OdeRightHandSide Rhs, OdeJacobian Jacobian>
   };
   keep(0);
   for (std::int64_t i = 0; i < steps; ++i) {
-    const double t =
-        t0 + ((static_cast<double>(i) / static_cast<double>(steps)) * span);
     double indicator = 0.0;
-    status =
-        internal_time_step::ComputeTrial(method, rhs, jacobian, t, step, state,
-                                         options, workspace, indicator, work);
+    status = internal_time_step::ComputeTrial(method, rhs, jacobian, time(i),
+                                              step, time(i + 1), state, options,
+                                              workspace, indicator, work);
     if (!status.ok()) {
       ++work.failed_steps;
       return status;
@@ -302,15 +306,18 @@ struct LocalStepReport {
 /**
  * @brief Integrates with Heun-Euler 2(1) under local step control from
  *   @f$t_0@f$ to @f$t_1@f$ (see the file description).
- * Each attempt from @f$t@f$ uses @f$\min(\Delta t,\ t_1 - t,@f$
- * LargestStableExplicitStep()@f$)@f$; the last accepted step ends exactly
- * at @f$t_1@f$.
+ * Each attempt from @f$t@f$ uses @f$\min(\Delta t,@f$
+ * LargestStableExplicitStep()@f$)@f$ and ends at @f$t + \Delta t@f$; when
+ * that is not below @f$t_1@f$ (also by rounding) the attempt is the last
+ * one: its step is @f$\min(t_1 - t,@f$ LargestStableExplicitStep()@f$)@f$
+ * and its second stage and new state are at @f$t_1@f$ exactly, so the last
+ * accepted step ends exactly at @f$t_1@f$.
  * @param[in] rhs The right-hand side @f$f@f$.
  * @param[in] t0 @f$t_0@f$, finite.
  * @param[in] t1 @f$t_1 > t_0@f$, finite, with @f$t_1 - t_0@f$ finite.
  * @param[in,out] u @f$u(t_0)@f$ on entry, the state at @f$t_1@f$ on
  *   success; unchanged on failure. @f$n@f$ elements in host memory,
- *   sharing none with the workspace.
+ *   sharing none with the workspace, `report` or `work`.
  * @param[in] control The local step control.
  * @param[in] options The relaxation time (the Newton control is unused).
  * @param[in,out] workspace The memory of the steps; overwritten.
@@ -322,9 +329,10 @@ struct LocalStepReport {
  *   elements.
  * @retval ErrorCode::kMemoryAccess `u` is not in host memory.
  * @retval ErrorCode::kInvalidArgument the workspace holds no memory, `u`
- *   shares memory with it, the interval is not as stated, the relaxation
- *   time is not positive, or a field of `control` is outside its domain.
- *   Nothing is evaluated or charged.
+ *   shares memory with it, with `report` or with `work`, the interval is
+ *   not as stated, the relaxation time is not positive, or a field of
+ *   `control` is outside its domain. Nothing is evaluated, written or
+ *   charged.
  * @retval ErrorCode::kNumerical `control.max_attempts` attempts did not
  *   reach @f$t_1@f$, the step became too small to advance @f$t@f$, or a
  *   state had an element that is not finite.
@@ -341,10 +349,16 @@ template <OdeRightHandSide Rhs>
                                              const TimeWorkspace& workspace,
                                              LocalStepReport& report,
                                              TimeWork& work) noexcept {
-  Status status =
-      internal_time_integrate::CheckInterval(t0, t1, u, options, workspace);
+  Status status = internal_time_integrate::CheckInterval(t0, t1, u, options,
+                                                         workspace, work);
   if (!status.ok()) {
     return status;
+  }
+  if (internal_time_step::IntersectBytes(u.data(),
+                                         internal_time_step::SpanBytes(u),
+                                         &report, sizeof(report))) {
+    return Status(ErrorCode::kInvalidArgument,
+                  "u shares memory with the report");
   }
   if (!(control.tolerance > 0.0) || !std::isfinite(control.tolerance) ||
       !(control.initial_step > 0.0) || !std::isfinite(control.initial_step) ||
@@ -366,18 +380,19 @@ template <OdeRightHandSide Rhs>
   double t = t0;
   double step = std::min(control.initial_step, largest_stable);
   for (std::int64_t attempt = 0; attempt < control.max_attempts; ++attempt) {
-    const bool last = !(step < t1 - t);
+    // The last attempt: t + dt reaches t1, also by rounding.
+    const bool last = !(t + step < t1);
     if (last) {
-      step = t1 - t;
-    }
-    if (!(t + step > t)) {
+      step = std::min(t1 - t, largest_stable);
+    } else if (!(t + step > t)) {
       return Status(ErrorCode::kNumerical,
                     "the step became too small to advance t");
     }
+    const double t_next = last ? t1 : t + step;
     double indicator = 0.0;
     status = internal_time_step::ComputeTrial(
-        OdeMethod::kHeunEuler21, rhs, no_jacobian, t, step, state, options,
-        workspace, indicator, work);
+        OdeMethod::kHeunEuler21, rhs, no_jacobian, t, step, t_next, state,
+        options, workspace, indicator, work);
     if (!status.ok()) {
       ++work.failed_steps;
       return status;
@@ -387,7 +402,7 @@ template <OdeRightHandSide Rhs>
       ++work.steps;
       ++report.accepted_steps;
       report.last_step = step;
-      t = last ? t1 : t + step;
+      t = t_next;
       if (last) {
         internal_time_step::CopyElements(state, u);
         return Status::Ok();

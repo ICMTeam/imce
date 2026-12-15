@@ -22,6 +22,7 @@
 #include "imce/foundation/linalg/blas1.h"
 #include "imce/foundation/runtime/buffer.h"
 #include "imce/foundation/runtime/memory_space.h"
+#include "imce/kernels/time/method.h"
 
 namespace imce::time_test {
 
@@ -122,6 +123,35 @@ inline MatrixView AsDevice(const MatrixView& a) {
   Result<MatrixView> view = MakeArrayView(memory, a.layout());
   EXPECT_TRUE(view.ok());
   return *view;
+}
+
+// The amplification factor of one step on u' = -u/eps, r = dt/eps, as
+// docs/mathematics/benchmarks.md (section A) states it; written here so
+// that no expected value comes from the code under test.
+inline double ExpectedFactor(OdeMethod method, double r) {
+  switch (method) {
+    case OdeMethod::kForwardEuler:
+      return 1.0 - r;
+    case OdeMethod::kBackwardEuler:
+      return 1.0 / (1.0 + r);
+    case OdeMethod::kHeunEuler21:
+      return 1.0 - r + (0.5 * r * r);
+  }
+  ADD_FAILURE() << "unknown method";
+  return std::nan("");
+}
+
+// The stability predicate as stated: an explicit method needs
+// dt < 2 eps, backward Euler takes every dt > 0.
+inline bool ExpectedStable(OdeMethod method, double step, double eps) {
+  return method == OdeMethod::kBackwardEuler || step < 2.0 * eps;
+}
+
+// A value of OdeMethod that names no method, as a caller could pass.
+inline OdeMethod NoMethod() {
+  // Out of range on purpose: the refusal of such a value is under test.
+  // NOLINTNEXTLINE(clang-analyzer-optin.core.EnumCastOutOfRange)
+  return static_cast<OdeMethod>(3);
 }
 
 // A Jacobian that must not be called (explicit methods).

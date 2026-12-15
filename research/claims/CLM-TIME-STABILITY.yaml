@@ -2,21 +2,26 @@ kind: Claim
 id: CLM-TIME-STABILITY
 context: CTX-K-TIME-ODE
 acceptance: A2
-statement: The stability predicate of kernels.time (IsStableStep) accepts an explicit step (forward Euler, Heun-Euler 2(1))
+statement: 'The stability predicate of kernels.time (IsStableStep) accepts an explicit step (forward Euler, Heun-Euler 2(1))
   exactly when 0 < dt < 2 epsilon (the largest double below 2 epsilon accepted, 2 epsilon refused; every finite step for epsilon
-  = +inf) and every finite positive backward Euler step; epsilon must be positive. imce.kernels.time.stability_test runs steps
-  of each method on two states of u' = -u/epsilon a perturbation apart and reproduces the perturbation factors 1 - r, 1/(1
-  + r) and 1 - r + r^2/2, r = dt/epsilon, within 1e-11 (relative to the factor where it exceeds 1), for epsilon 1, 0.1, 0.001
-  and r 0.1, 0.5, 1, 1.9 (all methods) and 2.5, 10, 1000 (backward Euler; the explicit methods are refused there); for epsilon
-  0.1, 0.01, 0.001 and N 1, 10, 20, 40 on [0, 1], every explicit case with r >= 2 is refused (kInvalidArgument) by StepOde
-  and by IntegrateUniform before f is evaluated, with u unchanged and no work charged, while backward Euler takes the same
-  steps. imce.kernels.time.step_test shows that every other refusal before work (workspace without memory, u of another size,
-  u in device memory, u sharing memory with the workspace or the levels, t, dt or t + dt not finite, dt not positive, epsilon
-  not positive, Newton iterations outside the workspace's capacity, an empty or non-finite interval, N < 1, a step that underflows,
-  levels of the wrong shape or in device memory) leaves u, the levels and the work unchanged and calls nothing. The tests
-  run in cpu-debug and cpu-release with g++-15 and clang++-21; the public headers compile with exceptions disabled (imce.kernels.time.no_exceptions),
-  Doxygen reports no warning for them (imce.kernels.time.docs), and the module passes the repository's clang-format, clang-tidy
-  and SPDX checks. The work is on the host only.
+  = +inf) and every finite positive backward Euler step; epsilon must be positive, and a value cast to OdeMethod that names
+  no method is never stable (IsOdeMethod). imce.kernels.time.stability_test runs steps of each method on two states of u''
+  = -u/epsilon a perturbation apart and reproduces the perturbation factors 1 - r, 1/(1 + r) and 1 - r + r^2/2, r = dt/epsilon,
+  within 1e-11 (relative to the factor where it exceeds 1), with the expected factors and stability decisions written in the
+  test (not taken from the code under test), for epsilon 1, 0.1, 0.001 and r 0.1, 0.5, 1, 1.9 (all methods) and 2.5, 10, 1000
+  (backward Euler; the explicit methods are refused there); for epsilon 0.1, 0.01, 0.001 and N 1, 10, 20, 40 on [0, 1], every
+  explicit case with r >= 2 is refused (kInvalidArgument) by StepOde and by IntegrateUniform before f is evaluated, with u
+  unchanged and no work charged, while backward Euler takes the same steps. imce.kernels.time.step_test shows that every other
+  refusal before work (kInvalidArgument unless stated: a method value that names none, workspace without memory, u of another
+  size (kShape), u in device memory (kMemoryAccess), u sharing memory with the workspace, the work or the levels, a local
+  error indicator pointing into u, the workspace or the work, t, dt or t + dt not finite, dt not positive, epsilon not positive,
+  Newton iterations outside the workspace''s capacity, a Newton tolerance negative, infinite or NaN, an empty or non-finite
+  interval, N < 1, a step that underflows, levels of the wrong shape including N + 1 beyond the largest int64 (kShape), in
+  device memory (kMemoryAccess) or inside the workspace or the work) leaves u (for a device-labelled u the host memory behind
+  it), every element of every levels matrix and every counter of the work (the algebra''s included) unchanged and calls nothing.
+  The tests run in cpu-debug and cpu-release with g++-15 and clang++-21; the public headers compile with exceptions disabled
+  (imce.kernels.time.no_exceptions), Doxygen reports no warning for them (imce.kernels.time.docs), and the module passes the
+  repository''s clang-format, clang-tidy and SPDX checks. The work is on the host only.'
 status: proposed
 inputs:
 - kernels/time

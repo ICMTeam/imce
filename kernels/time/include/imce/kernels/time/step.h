@@ -22,6 +22,11 @@
  *
  * The state is advanced in place and written once, on success: a step
  * that fails leaves it unchanged.
+ *
+ * The callbacks (the right-hand side and its Jacobian) report failure by
+ * their Status and must not throw: the steps are `noexcept`, so an
+ * exception thrown by a callback terminates the program (the one fatal
+ * path of a violated caller contract, docs/CODING_STANDARD.md section 3.8).
  * @ingroup imce_kernels
  */
 #ifndef IMCE_KERNELS_TIME_STEP_H_
@@ -29,6 +34,7 @@
 
 #include <cmath>
 #include <concepts>
+#include <cstddef>
 #include <cstdint>
 #include <cstdlib>
 #include <limits>
@@ -52,7 +58,7 @@ namespace imce {
  * @brief A right-hand side @f$f@f$: called as `rhs(t, u, f)`, it writes
  *   @f$f(t, u)@f$ into `f` (both of @f$n@f$ elements in host memory) and
  *   returns a Status; a failed Status ends the step and is returned by
- *   it.
+ *   it. It must not throw (see the file description).
  * @ingroup imce_kernels
  */
 template <typename F>
@@ -68,7 +74,7 @@ concept OdeRightHandSide =
  *   n@f$ matrix `j` (in host memory, @f$j(r, c) = \partial f_r/\partial
  *   u_c@f$; every entry must be written) and returns a Status; a failed
  *   Status ends the step and is returned by it. Only backward Euler calls
- *   it.
+ *   it. It must not throw (see the file description).
  * @ingroup imce_kernels
  */
 template <typename F>
@@ -242,26 +248,79 @@ struct TimeWorkspaceAccess {
 namespace internal_time_step {
 
 /**
- * @brief Whether two ranges of doubles share memory.
- * @param[in] a The first range's start.
- * @param[in] a_count Its elements.
- * @param[in] b The second range's start.
- * @param[in] b_count Its elements.
- * @return Whether they intersect (empty ranges never do).
+ * @brief Whether two ranges of bytes share an address.
+ * @param[in] a The first byte of one range.
+ * @param[in] a_bytes Its length in bytes.
+ * @param[in] b The first byte of the other range.
+ * @param[in] b_bytes Its length in bytes.
+ * @return Whether both are non-empty and intersect.
  */
-[[nodiscard]] inline bool Intersect(const double* a, extent_t a_count,
-                                    const double* b,
-                                    extent_t b_count) noexcept {
-  if (a_count == 0 || b_count == 0 || a == nullptr || b == nullptr) {
+[[nodiscard]] inline bool IntersectBytes(const void* a, std::size_t a_bytes,
+                                         const void* b,
+                                         std::size_t b_bytes) noexcept {
+  if (a_bytes == 0 || b_bytes == 0 || a == nullptr || b == nullptr) {
     return false;
   }
+  // Compared as integers: the ranges may belong to different objects.
   const auto a_begin = reinterpret_cast<std::uintptr_t>(a);
   const auto b_begin = reinterpret_cast<std::uintptr_t>(b);
-  const auto a_end =
-      a_begin + (static_cast<std::uintptr_t>(a_count) * sizeof(double));
-  const auto b_end =
-      b_begin + (static_cast<std::uintptr_t>(b_count) * sizeof(double));
-  return a_begin < b_end && b_begin < a_end;
+  return a_begin < b_begin + b_bytes && b_begin < a_begin + a_bytes;
+}
+
+/**
+ * @brief The bytes a vector's layout spans.
+ * @param[in] v The vector.
+ * @return Its required span times the size of a double.
+ */
+[[nodiscard]] inline std::size_t SpanBytes(const VectorView& v) noexcept {
+  return static_cast<std::size_t>(v.layout().required_span()) * sizeof(double);
+}
+
+/**
+ * @brief The bytes a matrix's layout spans.
+ * @param[in] a The matrix.
+ * @return Its required span times the size of a double.
+ */
+[[nodiscard]] inline std::size_t SpanBytes(const MatrixView& a) noexcept {
+  return static_cast<std::size_t>(a.layout().required_span()) * sizeof(double);
+}
+
+/**
+ * @brief Whether a range of bytes shares an address with a TimeWorkspace:
+ *   the workspace object, its Newton workspace or any of their memory.
+ * @param[in] object The first byte of the range.
+ * @param[in] bytes Its length in bytes.
+ * @param[in] workspace The workspace.
+ * @return Whether they intersect.
+ */
+[[nodiscard]] inline bool SharesWorkspaceBytes(
+    const void* object, std::size_t bytes,
+    const TimeWorkspace& workspace) noexcept {
+  const NewtonWorkspace& newton = workspace.newton();
+  if (IntersectBytes(object, bytes, &workspace, sizeof(workspace)) ||
+      IntersectBytes(object, bytes, &newton, sizeof(newton))) {
+    return true;
+  }
+  const VectorView vectors[] = {workspace.stage1(), workspace.stage2(),
+                                workspace.trial(),  workspace.state(),
+                                newton.iterate(),   newton.residual(),
+                                newton.step(),      newton.residual_norms()};
+  for (const VectorView& v : vectors) {
+    if (IntersectBytes(object, bytes, v.data(), SpanBytes(v))) {
+      return true;
+    }
+  }
+  const MatrixView j = newton.jacobian();
+  return IntersectBytes(object, bytes, j.data(), SpanBytes(j));
+}
+
+/**
+ * @brief Whether a Newton tolerance is valid.
+ * @param[in] value The tolerance.
+ * @return Whether it is finite and not negative.
+ */
+[[nodiscard]] inline bool IsNewtonTolerance(double value) noexcept {
+  return std::isfinite(value) && value >= 0.0;
 }
 
 /**
@@ -272,19 +331,7 @@ namespace internal_time_step {
  */
 [[nodiscard]] inline bool SharesWorkspace(
     const VectorView& u, const TimeWorkspace& workspace) noexcept {
-  const extent_t span = u.layout().required_span();
-  const NewtonWorkspace& newton = workspace.newton();
-  const VectorView vectors[] = {workspace.stage1(), workspace.stage2(),
-                                workspace.trial(),  workspace.state(),
-                                newton.iterate(),   newton.residual(),
-                                newton.step(),      newton.residual_norms()};
-  for (const VectorView& v : vectors) {
-    if (Intersect(u.data(), span, v.data(), v.layout().required_span())) {
-      return true;
-    }
-  }
-  const MatrixView j = newton.jacobian();
-  return Intersect(u.data(), span, j.data(), j.layout().required_span());
+  return SharesWorkspaceBytes(u.data(), SpanBytes(u), workspace);
 }
 
 /**
@@ -321,12 +368,18 @@ inline void CopyElements(const VectorView& from,
  * @param[in] u The state.
  * @param[in] options The options.
  * @param[in] workspace The workspace.
+ * @param[in] work The work (only its address is used).
  * @return OK, or the refusal StepOde() documents.
  */
 [[nodiscard]] inline Status CheckStep(OdeMethod method, double t, double step,
                                       const VectorView& u,
                                       const OdeStepOptions& options,
-                                      const TimeWorkspace& workspace) noexcept {
+                                      const TimeWorkspace& workspace,
+                                      const TimeWork& work) noexcept {
+  if (!IsOdeMethod(method)) {
+    return Status(ErrorCode::kInvalidArgument,
+                  "the method is not a value of OdeMethod");
+  }
   if (!workspace.holds_memory()) {
     return Status(ErrorCode::kInvalidArgument,
                   "the workspace holds no memory (default-constructed or "
@@ -344,6 +397,9 @@ inline void CopyElements(const VectorView& from,
   if (SharesWorkspace(u, workspace)) {
     return Status(ErrorCode::kInvalidArgument,
                   "u shares memory with the workspace");
+  }
+  if (IntersectBytes(u.data(), SpanBytes(u), &work, sizeof(work))) {
+    return Status(ErrorCode::kInvalidArgument, "u shares memory with the work");
   }
   if (!std::isfinite(t) || !(step > 0.0) || !std::isfinite(step) ||
       !std::isfinite(t + step)) {
@@ -366,6 +422,12 @@ inline void CopyElements(const VectorView& from,
     return Status(ErrorCode::kInvalidArgument,
                   "newton.max_iterations must be between 0 and the "
                   "workspace's Newton capacity");
+  }
+  if (method == OdeMethod::kBackwardEuler &&
+      (!IsNewtonTolerance(options.newton.absolute_tolerance) ||
+       !IsNewtonTolerance(options.newton.relative_tolerance))) {
+    return Status(ErrorCode::kInvalidArgument,
+                  "the Newton tolerances must be finite and not negative");
   }
   return Status::Ok();
 }
@@ -403,6 +465,8 @@ template <typename Rhs>
  * @param[in] rhs As in StepOde().
  * @param[in] t As in StepOde().
  * @param[in] step As in StepOde().
+ * @param[in] t_next The time of the new state, @f$t + \Delta t@f$ up to
+ *   rounding, at which the second stage is evaluated.
  * @param[in] u As in StepOde(); read only.
  * @param[in] workspace As in StepOde().
  * @param[out] indicator The local error indicator.
@@ -411,7 +475,7 @@ template <typename Rhs>
  */
 template <typename Rhs>
 [[nodiscard]] Status HeunEulerTrial(Rhs& rhs, double t, double step,
-                                    const VectorView& u,
+                                    double t_next, const VectorView& u,
                                     const TimeWorkspace& workspace,
                                     double& indicator,
                                     TimeWork& work) noexcept {
@@ -425,7 +489,7 @@ template <typename Rhs>
     return status;
   }
   ++work.rhs_evaluations;
-  status = rhs(t + step, std::as_const(trial), std::as_const(k2));
+  status = rhs(t_next, std::as_const(trial), std::as_const(k2));
   if (!status.ok()) {
     return status;
   }
@@ -446,8 +510,9 @@ template <typename Rhs>
  * @brief Backward Euler into the trial state, after the checks.
  * @param[in] rhs As in StepOde().
  * @param[in] jacobian As in StepOde().
- * @param[in] t As in StepOde().
  * @param[in] step As in StepOde().
+ * @param[in] t_next The time of the new state, @f$t + \Delta t@f$ up to
+ *   rounding, at which the implicit stage is evaluated.
  * @param[in] u As in StepOde(); read only.
  * @param[in] options As in StepOde().
  * @param[in] workspace As in StepOde().
@@ -455,12 +520,12 @@ template <typename Rhs>
  * @return OK with @f$u_{n+1}@f$ in `workspace.trial()`, or the failure.
  */
 template <typename Rhs, typename Jacobian>
-[[nodiscard]] Status BackwardEulerTrial(Rhs& rhs, Jacobian& jacobian, double t,
-                                        double step, const VectorView& u,
+[[nodiscard]] Status BackwardEulerTrial(Rhs& rhs, Jacobian& jacobian,
+                                        double step, double t_next,
+                                        const VectorView& u,
                                         const OdeStepOptions& options,
                                         const TimeWorkspace& workspace,
                                         TimeWork& work) noexcept {
-  const double t_next = t + step;
   const VectorView trial = workspace.trial();
   CopyElements(u, trial);
   // G(v) = v - u - dt f(t + dt, v).
@@ -502,6 +567,8 @@ template <typename Rhs, typename Jacobian>
  * @param[in] jacobian As in StepOde().
  * @param[in] t As in StepOde().
  * @param[in] step As in StepOde().
+ * @param[in] t_next The time of the new state: @f$t + \Delta t@f$ up to
+ *   rounding (the end of an interval is passed exactly).
  * @param[in] u The state @f$u_n@f$; read only (it may be the workspace's
  *   state()).
  * @param[in] options As in StepOde().
@@ -515,7 +582,7 @@ template <typename Rhs, typename Jacobian>
 template <typename Rhs, typename Jacobian>
 [[nodiscard]] Status ComputeTrial(OdeMethod method, Rhs& rhs,
                                   Jacobian& jacobian, double t, double step,
-                                  const VectorView& u,
+                                  double t_next, const VectorView& u,
                                   const OdeStepOptions& options,
                                   const TimeWorkspace& workspace,
                                   double& indicator, TimeWork& work) noexcept {
@@ -526,11 +593,15 @@ template <typename Rhs, typename Jacobian>
       status = ForwardEulerTrial(rhs, t, step, u, workspace, work);
       break;
     case OdeMethod::kBackwardEuler:
-      status = BackwardEulerTrial(rhs, jacobian, t, step, u, options, workspace,
-                                  work);
+      status = BackwardEulerTrial(rhs, jacobian, step, t_next, u, options,
+                                  workspace, work);
       break;
     case OdeMethod::kHeunEuler21:
-      status = HeunEulerTrial(rhs, t, step, u, workspace, indicator, work);
+      status =
+          HeunEulerTrial(rhs, t, step, t_next, u, workspace, indicator, work);
+      break;
+    default:
+      status = Status(ErrorCode::kInternal, "the method is not checked");
       break;
   }
   if (status.ok() && !AllFinite(workspace.trial())) {
@@ -561,7 +632,8 @@ template <typename Rhs, typename Jacobian>
  * @param[out] local_error_indicator If not null, set on success: for
  *   Heun-Euler 2(1) to @f$\max_i |u_{n+1,i} - \tilde u_i|@f$, the
  *   difference of the delivered and the embedded solution, for local step
- *   control only (E5); for the other methods to NaN (they have none).
+ *   control only (E5); for the other methods to NaN (they have none). It
+ *   may not point into `u`, the workspace or `work`.
  * @param[in,out] work Gains each evaluation of @f$f@f$ and @f$J_f@f$, the
  *   work of the implicit stage, and one step on success (one failed step
  *   when it fails after its checks).
@@ -569,13 +641,17 @@ template <typename Rhs, typename Jacobian>
  * @retval ErrorCode::kShape `u` does not have the workspace's @f$n@f$
  *   elements.
  * @retval ErrorCode::kMemoryAccess `u` is not in host memory.
- * @retval ErrorCode::kInvalidArgument the workspace holds no memory,
- *   `u` shares memory with it, @f$t@f$, @f$\Delta t@f$ or
+ * @retval ErrorCode::kInvalidArgument `method` names no method
+ *   (IsOdeMethod()), the workspace holds no memory, `u` shares memory with
+ *   it or with `work`, `local_error_indicator` points into `u`, the
+ *   workspace or `work`, @f$t@f$, @f$\Delta t@f$ or
  *   @f$t + \Delta t@f$ is not finite or @f$\Delta t \le 0@f$, the
  *   relaxation time is not positive, the step is outside the stability
  *   predicate (an explicit method with @f$\Delta t \ge 2\varepsilon@f$), or
  *   `options.newton.max_iterations` (backward Euler) is negative or above
- *   the workspace's Newton capacity. Nothing is evaluated or charged.
+ *   the workspace's Newton capacity, or a Newton tolerance (backward Euler)
+ *   is negative, infinite or NaN. Nothing is evaluated, written or
+ *   charged.
  * @retval ErrorCode::kNumerical the new state has an element that is not
  *   finite, or the implicit stage failed (SolveNewton()'s kNumerical).
  * @return Otherwise the failed Status of `rhs` or `jacobian`.
@@ -590,14 +666,28 @@ template <OdeRightHandSide Rhs, OdeJacobian Jacobian>
                              const TimeWorkspace& workspace,
                              double* local_error_indicator,
                              TimeWork& work) noexcept {
-  Status status =
-      internal_time_step::CheckStep(method, t, step, u, options, workspace);
+  Status status = internal_time_step::CheckStep(method, t, step, u, options,
+                                                workspace, work);
   if (!status.ok()) {
     return status;
   }
+  if (local_error_indicator != nullptr) {
+    const double* const at = local_error_indicator;
+    if (internal_time_step::IntersectBytes(at, sizeof(double), u.data(),
+                                           internal_time_step::SpanBytes(u)) ||
+        internal_time_step::SharesWorkspaceBytes(at, sizeof(double),
+                                                 workspace) ||
+        internal_time_step::IntersectBytes(at, sizeof(double), &work,
+                                           sizeof(work))) {
+      return Status(ErrorCode::kInvalidArgument,
+                    "local_error_indicator points into u, the workspace or "
+                    "the work");
+    }
+  }
   double indicator = std::numeric_limits<double>::quiet_NaN();
-  status = internal_time_step::ComputeTrial(
-      method, rhs, jacobian, t, step, u, options, workspace, indicator, work);
+  status =
+      internal_time_step::ComputeTrial(method, rhs, jacobian, t, step, t + step,
+                                       u, options, workspace, indicator, work);
   if (!status.ok()) {
     ++work.failed_steps;
     return status;

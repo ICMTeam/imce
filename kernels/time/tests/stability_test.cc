@@ -23,6 +23,8 @@
 namespace imce {
 namespace {
 
+using time_test::ExpectedFactor;
+using time_test::ExpectedStable;
 using time_test::MakeVector;
 using time_test::NoJacobian;
 using time_test::ProblemA;
@@ -78,6 +80,17 @@ TEST(OdeMethod, StabilityPredicate) {
   }
 }
 
+TEST(OdeMethod, ValuesThatNameNoMethod) {
+  const OdeMethod unknown = time_test::NoMethod();
+  EXPECT_TRUE(IsOdeMethod(OdeMethod::kForwardEuler));
+  EXPECT_TRUE(IsOdeMethod(OdeMethod::kBackwardEuler));
+  EXPECT_TRUE(IsOdeMethod(OdeMethod::kHeunEuler21));
+  EXPECT_FALSE(IsOdeMethod(unknown));
+  EXPECT_FALSE(IsStableStep(unknown, 0.1, 1.0));
+  EXPECT_TRUE(std::isnan(AmplificationFactor(unknown, 0.5)));
+  EXPECT_EQ(DescribeOdeMethod(unknown).order, 0);
+}
+
 TEST(OdeMethod, AmplificationFactors) {
   for (const double r : {0.0, 0.25, 1.0, 1.5, 2.0, 3.0, 100.0}) {
     EXPECT_EQ(AmplificationFactor(OdeMethod::kForwardEuler, r), 1.0 - r);
@@ -122,12 +135,12 @@ TEST(OdeMethod, PerturbationFactorsAreReproduced) {
         const Status status =
             StepOde(method, relaxation.Rhs(), relaxation.Jacobian(), 0.0, step,
                     u.view(), options, *workspace, nullptr, work);
-        if (!IsStableStep(method, step, eps)) {
+        if (!ExpectedStable(method, step, eps)) {
           EXPECT_EQ(status.code(), ErrorCode::kInvalidArgument);
           continue;
         }
         ASSERT_TRUE(status.ok()) << status.message();
-        const double factor = AmplificationFactor(method, r);
+        const double factor = ExpectedFactor(method, r);
         const double scale = std::fmax(1.0, std::fabs(factor));
         EXPECT_NEAR((u.view()(1) - u.view()(0)) / delta, factor,
                     1.0e-11 * scale)

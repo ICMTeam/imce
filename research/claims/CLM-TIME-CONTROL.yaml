@@ -5,18 +5,23 @@ acceptance: A3
 statement: 'Heun-Euler 2(1) under local step control (IntegrateHeunEulerLocal) accepts a step when its indicator, the largest
   difference between the delivered and the embedded Euler solution, is at most the tolerance (AcceptLocalStep; NaN rejected)
   and next tries dt min(5, max(0.2, 0.9 (tol/eta)^(1/2))) (ProposeLocalStep; 5 for eta = 0, 0.2 for NaN), capped by the largest
-  stable step below 2 epsilon and by the end of the interval, the last step ending exactly at t1. imce.kernels.time.control_test
-  replays every integration of problem A (epsilon 1, 0.1, 0.01; tolerance 1e-3, 1e-6, 1e-9; first step 1, so at least one
-  rejection) from single StepOde calls and the two formulas and gets the same accepts, rejects, last step and final state
-  bit for bit, so the decisions follow from the indicator alone; with a tolerance no indicator reaches, every step but the
-  last is the largest stable one and the steps cover the interval. The indicator is used for these local decisions only (E5):
-  LocalStepReport holds the accepted and rejected counts and the last step and no error field, and on u'' = u over [0, 5]
-  with every accepted indicator at most the tolerance (1e-4, 1e-6) the global error ends more than ten times above it (about
-  40 times), so the indicator is no error bound or estimate of the solution. Invalid control fields are refused before any
-  evaluation; running out of attempts (kNumerical) or a refused evaluation leaves u unchanged. The tests run in cpu-debug
-  and cpu-release with g++-15 and clang++-21; the public headers compile with exceptions disabled (imce.kernels.time.no_exceptions),
-  Doxygen reports no warning for them (imce.kernels.time.docs), and the module passes the repository''s clang-format, clang-tidy
-  and SPDX checks. The work is on the host only.'
+  stable step below 2 epsilon; an attempt whose end t + dt is not below t1 (also by rounding) is the last, with step min(t1
+  - t, the stable limit) and its second stage and new state at t1 exactly. imce.kernels.time.control_test replays the control
+  from this definition, written in the test without calling kernels.time (Heun''s stages, the indicator, acceptance and the
+  proposed step), and for every integration of problem A (epsilon 1, 0.1, 0.01; tolerance 1e-3, 1e-6, 1e-9; first step 1,
+  so at least one rejection) gets every evaluation of f (its time and state), the accepts, rejects, last step, final state
+  and work bit for bit, with every accepted indicator at most the tolerance, so the decisions follow from the indicator alone;
+  with a tolerance no indicator reaches, every step but the last is the largest double below 2 epsilon, the steps cover the
+  interval and the last stage is evaluated at t1; where t + dt only rounds to t1 (0.5 + nextafter(0.5, 0)) or t + (t1 - t)
+  rounds below t1 (t = 1, t1 = 2^53 + 2) the integration still ends with its last stage at t1. The indicator is used for these
+  local decisions only (E5): LocalStepReport holds the accepted and rejected counts and the last step and no error field,
+  and on u'' = u over [0, 5], where the replay makes the same steps and every accepted indicator is at most the tolerance
+  (1e-4, 1e-6), the global error ends more than ten times above the tolerance (about 40 times), so the indicator is no error
+  bound or estimate of the solution. Invalid control fields and u sharing memory with the report or the work are refused before
+  any evaluation, with u, the report and the work unchanged; running out of attempts (kNumerical) or a refused evaluation
+  leaves u unchanged. The tests run in cpu-debug and cpu-release with g++-15 and clang++-21; the public headers compile with
+  exceptions disabled (imce.kernels.time.no_exceptions), Doxygen reports no warning for them (imce.kernels.time.docs), and
+  the module passes the repository''s clang-format, clang-tidy and SPDX checks. The work is on the host only.'
 status: proposed
 inputs:
 - kernels/time
