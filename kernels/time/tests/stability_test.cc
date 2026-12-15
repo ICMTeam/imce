@@ -171,7 +171,7 @@ TEST(OdeMethod, ExplicitStepsAreRefusedOutsideThePredicate) {
         TimeWork work;
         int calls = 0;
         const auto counted = [&](double t, const VectorView& v,
-                                 const VectorView& f) {
+                                 const VectorView& f) noexcept {
           ++calls;
           return problem.Rhs()(t, v, f);
         };

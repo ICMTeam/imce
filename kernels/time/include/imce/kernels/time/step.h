@@ -24,9 +24,9 @@
  * that fails leaves it unchanged.
  *
  * The callbacks (the right-hand side and its Jacobian) report failure by
- * their Status and must not throw: the steps are `noexcept`, so an
- * exception thrown by a callback terminates the program (the one fatal
- * path of a violated caller contract, docs/CODING_STANDARD.md section 3.8).
+ * their Status and do not throw: the concepts OdeRightHandSide and
+ * OdeJacobian require them to be nothrow-invocable (declared `noexcept`),
+ * so no exception reaches the steps (docs/CODING_STANDARD.md section 3.8).
  * @ingroup imce_kernels
  */
 #ifndef IMCE_KERNELS_TIME_STEP_H_
@@ -38,6 +38,7 @@
 #include <cstdint>
 #include <cstdlib>
 #include <limits>
+#include <type_traits>
 #include <utility>
 
 #include "imce/foundation/array/array.h"
@@ -58,12 +59,13 @@ namespace imce {
  * @brief A right-hand side @f$f@f$: called as `rhs(t, u, f)`, it writes
  *   @f$f(t, u)@f$ into `f` (both of @f$n@f$ elements in host memory) and
  *   returns a Status; a failed Status ends the step and is returned by
- *   it. It must not throw (see the file description).
+ *   it. It is nothrow-invocable (declared `noexcept`).
  * @ingroup imce_kernels
  */
 template <typename F>
 concept OdeRightHandSide =
-    std::invocable<F&, double, const VectorView&, const VectorView&> &&
+    std::is_nothrow_invocable_v<F&, double, const VectorView&,
+                                const VectorView&> &&
     std::same_as<
         std::invoke_result_t<F&, double, const VectorView&, const VectorView&>,
         Status>;
@@ -74,12 +76,13 @@ concept OdeRightHandSide =
  *   n@f$ matrix `j` (in host memory, @f$j(r, c) = \partial f_r/\partial
  *   u_c@f$; every entry must be written) and returns a Status; a failed
  *   Status ends the step and is returned by it. Only backward Euler calls
- *   it. It must not throw (see the file description).
+ *   it. It is nothrow-invocable (declared `noexcept`).
  * @ingroup imce_kernels
  */
 template <typename F>
 concept OdeJacobian =
-    std::invocable<F&, double, const VectorView&, const MatrixView&> &&
+    std::is_nothrow_invocable_v<F&, double, const VectorView&,
+                                const MatrixView&> &&
     std::same_as<
         std::invoke_result_t<F&, double, const VectorView&, const MatrixView&>,
         Status>;
@@ -365,6 +368,8 @@ inline void CopyElements(const VectorView& from,
  * @param[in] method The method.
  * @param[in] t The time.
  * @param[in] step The step.
+ * @param[in] t_last The latest time a stage is evaluated at (t + step for
+ *   one step, t1 for a uniform integration).
  * @param[in] u The state.
  * @param[in] options The options.
  * @param[in] workspace The workspace.
@@ -372,7 +377,7 @@ inline void CopyElements(const VectorView& from,
  * @return OK, or the refusal StepOde() documents.
  */
 [[nodiscard]] inline Status CheckStep(OdeMethod method, double t, double step,
-                                      const VectorView& u,
+                                      double t_last, const VectorView& u,
                                       const OdeStepOptions& options,
                                       const TimeWorkspace& workspace,
                                       const TimeWork& work) noexcept {
@@ -402,10 +407,10 @@ inline void CopyElements(const VectorView& from,
     return Status(ErrorCode::kInvalidArgument, "u shares memory with the work");
   }
   if (!std::isfinite(t) || !(step > 0.0) || !std::isfinite(step) ||
-      !std::isfinite(t + step)) {
+      !std::isfinite(t_last)) {
     return Status(ErrorCode::kInvalidArgument,
-                  "t, the step and t + step must be finite and the step "
-                  "positive");
+                  "t, the step and the time of the new state must be finite "
+                  "and the step positive");
   }
   if (!IsRelaxationTime(options.relaxation_time)) {
     return Status(ErrorCode::kInvalidArgument,
@@ -529,7 +534,8 @@ template <typename Rhs, typename Jacobian>
   const VectorView trial = workspace.trial();
   CopyElements(u, trial);
   // G(v) = v - u - dt f(t + dt, v).
-  auto residual = [&](const VectorView& v, const VectorView& g) -> Status {
+  auto residual = [&](const VectorView& v,
+                      const VectorView& g) noexcept -> Status {
     ++work.rhs_evaluations;
     Status status = rhs(t_next, v, g);
     if (!status.ok()) {
@@ -541,7 +547,8 @@ template <typename Rhs, typename Jacobian>
     return Status::Ok();
   };
   // G'(v) = I - dt J_f(t + dt, v).
-  auto derivative = [&](const VectorView& v, const MatrixView& j) -> Status {
+  auto derivative = [&](const VectorView& v,
+                        const MatrixView& j) noexcept -> Status {
     ++work.jacobian_evaluations;
     Status status = jacobian(t_next, v, j);
     if (!status.ok()) {
@@ -666,8 +673,8 @@ template <OdeRightHandSide Rhs, OdeJacobian Jacobian>
                              const TimeWorkspace& workspace,
                              double* local_error_indicator,
                              TimeWork& work) noexcept {
-  Status status = internal_time_step::CheckStep(method, t, step, u, options,
-                                                workspace, work);
+  Status status = internal_time_step::CheckStep(method, t, step, t + step, u,
+                                                options, workspace, work);
   if (!status.ok()) {
     return status;
   }

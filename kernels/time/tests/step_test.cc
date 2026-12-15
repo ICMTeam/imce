@@ -9,8 +9,8 @@
 #include "imce/kernels/time/step.h"
 
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
-#include <exception>
 #include <limits>
 #include <utility>
 #include <vector>
@@ -89,12 +89,13 @@ struct Scripted {
   int fail_at = 0;
   int nan_at = 0;
   int* calls = nullptr;
-  std::vector<double>* times = nullptr;
+  time_test::Record<double>* times = nullptr;
 
-  Status operator()(double t, const VectorView& u, const VectorView& f) const {
+  Status operator()(double t, const VectorView& u,
+                    const VectorView& f) const noexcept {
     ++*calls;
     if (times != nullptr) {
-      times->push_back(t);
+      times->Add(t);
     }
     if (fail_at > 0 && *calls >= fail_at) {
       return Status(ErrorCode::kNumerical, "scripted failure");
@@ -106,7 +107,7 @@ struct Scripted {
   }
 };
 
-// Fills a matrix with distinct values, and checks that it still holds them.
+// Fills a matrix with distinct values.
 void Fill(const MatrixView& a, double base) {
   for (index_t r = 0; r < a.extent(0); ++r) {
     for (index_t c = 0; c < a.extent(1); ++c) {
@@ -115,15 +116,15 @@ void Fill(const MatrixView& a, double base) {
   }
 }
 
-bool Holds(const MatrixView& a, double base) {
+// Every element of a matrix, row by row.
+std::vector<double> Snapshot(const MatrixView& a) {
+  std::vector<double> out;
   for (index_t r = 0; r < a.extent(0); ++r) {
     for (index_t c = 0; c < a.extent(1); ++c) {
-      if (a(r, c) != base + static_cast<double>((10 * r) + c)) {
-        return false;
-      }
+      out.push_back(a(r, c));
     }
   }
-  return true;
+  return out;
 }
 
 TEST(StepOde, OneStepMatchesTheClosedForms) {
@@ -180,11 +181,13 @@ TEST(StepOde, OneStepMatchesTheClosedForms) {
 
 TEST(StepOde, BackwardEulerSolvesANonlinearStage) {
   // u' = -u^2: v = u - dt v^2, so v = (-1 + sqrt(1 + 4 dt u)) / (2 dt).
-  const auto rhs = [](double, const VectorView& u, const VectorView& f) {
+  const auto rhs = [](double, const VectorView& u,
+                      const VectorView& f) noexcept {
     f(0) = -u(0) * u(0);
     return Status::Ok();
   };
-  const auto jacobian = [](double, const VectorView& u, const MatrixView& j) {
+  const auto jacobian = [](double, const VectorView& u,
+                           const MatrixView& j) noexcept {
     j(0, 0) = -2.0 * u(0);
     return Status::Ok();
   };
@@ -346,26 +349,29 @@ TEST(StepOde, RefusesOutputsThatShareMemory) {
   EXPECT_TRUE(NoWork(work));
 }
 
-// A callback that throws violates the caller contract: the step is
-// noexcept, so the program terminates (the one fatal path).
-TEST(StepOdeDeathTest, AThrowingCallbackTerminates) {
-  const auto throwing = [](double, const VectorView&,
-                           const VectorView&) -> Status {
-    // Thrown through the runtime library, where the steps' exception
-    // analysis (clang-tidy) does not follow it.
-    std::rethrow_exception(std::make_exception_ptr(1));
-  };
-  EXPECT_DEATH(
-      {
-        TimeWorkspace workspace = Workspace(1);
-        time_test::HostVector u = MakeVector({1.0});
-        TimeWork work;
-        static_cast<void>(StepOde(OdeMethod::kForwardEuler, throwing,
-                                  NoJacobian(), 0.0, 0.1, u.view(),
-                                  Options(1.0), workspace, nullptr, work));
-      },
-      "");
-}
+// The callbacks must be nothrow-invocable: one that may throw (not
+// declared noexcept) is not an OdeRightHandSide or OdeJacobian, so no step
+// or integration accepts it.
+struct MayThrowRhs {
+  Status operator()(double, const VectorView&, const VectorView&) const;
+};
+struct NoThrowRhs {
+  Status operator()(double, const VectorView&,
+                    const VectorView&) const noexcept;
+};
+struct MayThrowJacobian {
+  Status operator()(double, const VectorView&, const MatrixView&) const;
+};
+struct NoThrowJacobian {
+  Status operator()(double, const VectorView&,
+                    const MatrixView&) const noexcept;
+};
+static_assert(!OdeRightHandSide<MayThrowRhs>);
+static_assert(OdeRightHandSide<NoThrowRhs>);
+static_assert(!OdeJacobian<MayThrowJacobian>);
+static_assert(OdeJacobian<NoThrowJacobian>);
+static_assert(OdeRightHandSide<Scripted>);
+static_assert(!OdeRightHandSide<int>);
 
 TEST(StepOde, AFailedStepLeavesTheStateUnchanged) {
   TimeWorkspace workspace = Workspace(2);
@@ -420,7 +426,8 @@ TEST(StepOde, AFailedStepLeavesTheStateUnchanged) {
   EXPECT_EQ(work.steps, 0);
   EXPECT_EQ(work.failed_steps, 1);
   EXPECT_EQ(work.algebra.failed_nonlinear_solves, 1);
-  const auto refused = [](double, const VectorView&, const MatrixView&) {
+  const auto refused = [](double, const VectorView&,
+                          const MatrixView&) noexcept {
     return Status(ErrorCode::kProvider, "refused Jacobian");
   };
   work = TimeWork();
@@ -452,13 +459,14 @@ TEST(IntegrateUniform, StepsAtTheStatedTimesAndKeepsTheLevels) {
   time_test::HostMatrix levels = MakeMatrix(n + 1, 1);
   const MatrixView levels_view = levels.view();
   int calls = 0;
-  std::vector<double> times;
+  time_test::Record<double> record(64);
   TimeWork work;
   ASSERT_TRUE(IntegrateUniform(OdeMethod::kHeunEuler21,
-                               Scripted{eps, 0, 0, &calls, &times},
+                               Scripted{eps, 0, 0, &calls, &record},
                                NoJacobian(), t0, t1, n, u.view(), Options(eps),
                                workspace, &levels_view, work)
                   .ok());
+  const std::vector<double> times = record.Items();
   ASSERT_EQ(times.size(), 2U * n);
   for (std::int64_t i = 0; i < n; ++i) {
     EXPECT_EQ(times[2 * i], UniformTime(t0, t1, n, i)) << i;
@@ -485,16 +493,39 @@ TEST(IntegrateUniform, TheLastStageIsAtT1Exactly) {
   TimeWorkspace workspace = Workspace(1);
   time_test::HostVector u = MakeVector({1.0});
   int calls = 0;
-  std::vector<double> times;
+  time_test::Record<double> record(64);
   TimeWork work;
   ASSERT_TRUE(IntegrateUniform(OdeMethod::kHeunEuler21,
-                               Scripted{kInf, 0, 0, &calls, &times},
+                               Scripted{kInf, 0, 0, &calls, &record},
                                NoJacobian(), t0, t1, 1, u.view(), Options(kInf),
                                workspace, nullptr, work)
                   .ok());
+  const std::vector<double> times = record.Items();
   ASSERT_EQ(times.size(), 2U);
   EXPECT_EQ(times[0], t0);
   EXPECT_EQ(times[1], t1);
+}
+
+TEST(IntegrateUniform, ChecksTheTimesItEvaluates) {
+  // t0 + dt overflows where t1 = t0 + span does not: the stages are at t0
+  // and t1, both finite, so the integration runs.
+  const double t0 = std::ldexp(1.5, 971);
+  const double t1 = std::numeric_limits<double>::max();
+  const double dt = t1 - t0;
+  ASSERT_TRUE(std::isfinite(dt));
+  ASSERT_FALSE(std::isfinite(t0 + dt));
+  TimeWorkspace workspace = Workspace(1);
+  time_test::HostVector u = MakeVector({1.0});
+  int calls = 0;
+  time_test::Record<double> record(8);
+  TimeWork work;
+  ASSERT_TRUE(IntegrateUniform(OdeMethod::kHeunEuler21,
+                               Scripted{kInf, 0, 0, &calls, &record},
+                               NoJacobian(), t0, t1, 1, u.view(), Options(kInf),
+                               workspace, nullptr, work)
+                  .ok());
+  EXPECT_EQ(record.Items(), (std::vector<double>{t0, t1}));
+  EXPECT_EQ(u.view()(0), 1.0);
 }
 
 TEST(IntegrateUniform, AFailureLeavesTheStateAndLaterLevels) {
@@ -603,13 +634,23 @@ TEST(IntegrateUniform, RefusesBeforeAnyEvaluation) {
       {"levels in the work", 0.0, 1.0, 1, u.view(), &in_work, invalid,
        OdeMethod::kBackwardEuler, Options(1.0)},
   };
+  // Every supplied matrix but the one over the work's bytes (a write there
+  // would change the work, which NoWork() checks).
+  const MatrixView matrices[] = {good_view, rows_view, columns_view,
+                                 in_jacobian, in_history};
   for (const Case& c : cases) {
-    Fill(good_view, 100.0);
-    Fill(rows_view, 200.0);
-    Fill(columns_view, 300.0);
+    double base = 100.0;
+    for (const MatrixView& m : matrices) {
+      Fill(m, base);
+      base += 100.0;
+    }
     // After the fill: in "u inside levels" u is levels memory.
     c.u(0) = 1.0;
     c.u(1) = 2.0;
+    std::vector<std::vector<double>> before;
+    for (const MatrixView& m : matrices) {
+      before.push_back(Snapshot(m));
+    }
     int calls = 0;
     work = TimeWork();
     const Status status = IntegrateUniform(
@@ -620,11 +661,9 @@ TEST(IntegrateUniform, RefusesBeforeAnyEvaluation) {
     EXPECT_TRUE(NoWork(work)) << c.what;
     EXPECT_EQ(c.u(0), 1.0) << c.what;
     EXPECT_EQ(c.u(1), 2.0) << c.what;
-    if (c.u.data() != good_view.data()) {
-      EXPECT_TRUE(Holds(good_view, 100.0)) << c.what;
+    for (std::size_t m = 0; m < before.size(); ++m) {
+      EXPECT_EQ(Snapshot(matrices[m]), before[m]) << c.what << " matrix " << m;
     }
-    EXPECT_TRUE(Holds(rows_view, 200.0)) << c.what;
-    EXPECT_TRUE(Holds(columns_view, 300.0)) << c.what;
   }
   // An empty workspace.
   const ProblemA a{1.0};

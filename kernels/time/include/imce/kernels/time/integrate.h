@@ -158,8 +158,8 @@ template <OdeRightHandSide Rhs, OdeJacobian Jacobian>
                   "the step (t1 - t0)/steps underflows to zero");
   }
   // The checks of every step at once: the step is the same throughout and
-  // every time lies in [t0, t1].
-  status = internal_time_step::CheckStep(method, t0, step, u, options,
+  // every stage time lies in [t0, t1].
+  status = internal_time_step::CheckStep(method, t0, step, t1, u, options,
                                          workspace, work);
   if (!status.ok()) {
     return status;
@@ -306,12 +306,15 @@ struct LocalStepReport {
 /**
  * @brief Integrates with Heun-Euler 2(1) under local step control from
  *   @f$t_0@f$ to @f$t_1@f$ (see the file description).
- * Each attempt from @f$t@f$ uses @f$\min(\Delta t,@f$
- * LargestStableExplicitStep()@f$)@f$ and ends at @f$t + \Delta t@f$; when
- * that is not below @f$t_1@f$ (also by rounding) the attempt is the last
- * one: its step is @f$\min(t_1 - t,@f$ LargestStableExplicitStep()@f$)@f$
- * and its second stage and new state are at @f$t_1@f$ exactly, so the last
- * accepted step ends exactly at @f$t_1@f$.
+ * Each attempt from @f$t@f$ tries @f$\Delta t@f$ (at most
+ * LargestStableExplicitStep()). When @f$\Delta t \ge t_1 - t@f$ the attempt
+ * is the last one: its step is @f$t_1 - t@f$ and its second stage and new
+ * state are at @f$t_1@f$ exactly, so the last accepted step ends exactly
+ * at @f$t_1@f$. Otherwise it ends at @f$t + \Delta t@f$; when that rounds
+ * to @f$t_1@f$ or beyond, it ends instead at the largest double below
+ * @f$t_1@f$, with step that time minus @f$t@f$, so that every attempt but
+ * the last ends inside the interval and a rejected attempt is retried with
+ * a shorter step.
  * @param[in] rhs The right-hand side @f$f@f$.
  * @param[in] t0 @f$t_0@f$, finite.
  * @param[in] t1 @f$t_1 > t_0@f$, finite, with @f$t_1 - t_0@f$ finite.
@@ -370,7 +373,8 @@ template <OdeRightHandSide Rhs>
                   "a field of the local step control is outside its domain");
   }
   report = LocalStepReport();
-  const auto no_jacobian = [](double, const VectorView&, const MatrixView&) {
+  const auto no_jacobian = [](double, const VectorView&,
+                              const MatrixView&) noexcept {
     return Status(ErrorCode::kInternal, "Heun-Euler has no implicit stage");
   };
   const double largest_stable =
@@ -380,15 +384,24 @@ template <OdeRightHandSide Rhs>
   double t = t0;
   double step = std::min(control.initial_step, largest_stable);
   for (std::int64_t attempt = 0; attempt < control.max_attempts; ++attempt) {
-    // The last attempt: t + dt reaches t1, also by rounding.
-    const bool last = !(t + step < t1);
+    // The last attempt covers what remains; any other ends inside the
+    // interval, at the largest double below t1 if t + dt rounds to t1.
+    const double remaining = t1 - t;
+    const bool last = !(step < remaining);
+    double t_next = t1;
     if (last) {
-      step = std::min(t1 - t, largest_stable);
-    } else if (!(t + step > t)) {
-      return Status(ErrorCode::kNumerical,
-                    "the step became too small to advance t");
+      step = std::min(remaining, largest_stable);
+    } else {
+      t_next = t + step;
+      if (!(t_next < t1)) {
+        t_next = std::nextafter(t1, t);
+        step = t_next - t;
+      }
+      if (!(t_next > t) || !(step > 0.0)) {
+        return Status(ErrorCode::kNumerical,
+                      "the step became too small to advance t");
+      }
     }
-    const double t_next = last ? t1 : t + step;
     double indicator = 0.0;
     status = internal_time_step::ComputeTrial(
         OdeMethod::kHeunEuler21, rhs, no_jacobian, t, step, t_next, state,

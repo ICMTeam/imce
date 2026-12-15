@@ -71,16 +71,18 @@ struct ProblemA {
     return std::cos(t) + std::exp(-t / eps);
   }
   [[nodiscard]] auto Rhs() const {
-    return [eps = eps](double t, const VectorView& u, const VectorView& f) {
+    return [eps = eps](double t, const VectorView& u,
+                       const VectorView& f) noexcept {
       f(0) = (-(u(0) - std::cos(t)) / eps) - std::sin(t);
       return Status::Ok();
     };
   }
   [[nodiscard]] auto Jacobian() const {
-    return [eps = eps](double, const VectorView&, const MatrixView& j) {
-      j(0, 0) = -1.0 / eps;
-      return Status::Ok();
-    };
+    return
+        [eps = eps](double, const VectorView&, const MatrixView& j) noexcept {
+          j(0, 0) = -1.0 / eps;
+          return Status::Ok();
+        };
   }
 };
 
@@ -89,22 +91,24 @@ struct Relaxation {
   double eps = 1.0;
 
   [[nodiscard]] auto Rhs() const {
-    return [eps = eps](double, const VectorView& u, const VectorView& f) {
-      for (index_t i = 0; i < u.size(); ++i) {
-        f(i) = -u(i) / eps;
-      }
-      return Status::Ok();
-    };
+    return
+        [eps = eps](double, const VectorView& u, const VectorView& f) noexcept {
+          for (index_t i = 0; i < u.size(); ++i) {
+            f(i) = -u(i) / eps;
+          }
+          return Status::Ok();
+        };
   }
   [[nodiscard]] auto Jacobian() const {
-    return [eps = eps](double, const VectorView& u, const MatrixView& j) {
-      for (index_t c = 0; c < u.size(); ++c) {
-        for (index_t r = 0; r < u.size(); ++r) {
-          j(r, c) = r == c ? -1.0 / eps : 0.0;
-        }
-      }
-      return Status::Ok();
-    };
+    return
+        [eps = eps](double, const VectorView& u, const MatrixView& j) noexcept {
+          for (index_t c = 0; c < u.size(); ++c) {
+            for (index_t r = 0; r < u.size(); ++r) {
+              j(r, c) = r == c ? -1.0 / eps : 0.0;
+            }
+          }
+          return Status::Ok();
+        };
   }
 };
 
@@ -147,6 +151,29 @@ inline bool ExpectedStable(OdeMethod method, double step, double eps) {
   return method == OdeMethod::kBackwardEuler || step < 2.0 * eps;
 }
 
+// A record of fixed capacity that a noexcept callback can append to
+// without allocating; Items() gives what was added.
+template <typename T>
+struct Record {
+  std::vector<T> items;
+  std::size_t count = 0;
+  bool overflowed = false;
+
+  explicit Record(std::size_t capacity) : items(capacity) {}
+  void Add(const T& item) noexcept {
+    if (count < items.size()) {
+      items[count] = item;
+      ++count;
+    } else {
+      overflowed = true;
+    }
+  }
+  [[nodiscard]] std::vector<T> Items() const {
+    EXPECT_FALSE(overflowed);
+    return {items.begin(), items.begin() + static_cast<std::ptrdiff_t>(count)};
+  }
+};
+
 // A value of OdeMethod that names no method, as a caller could pass.
 inline OdeMethod NoMethod() {
   // Out of range on purpose: the refusal of such a value is under test.
@@ -156,7 +183,7 @@ inline OdeMethod NoMethod() {
 
 // A Jacobian that must not be called (explicit methods).
 inline auto NoJacobian() {
-  return [](double, const VectorView&, const MatrixView&) {
+  return [](double, const VectorView&, const MatrixView&) noexcept {
     ADD_FAILURE() << "an explicit method called the Jacobian";
     return Status(ErrorCode::kInternal, "no Jacobian");
   };

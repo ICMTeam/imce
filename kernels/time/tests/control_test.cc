@@ -30,6 +30,7 @@
 #include "imce/foundation/linalg/blas1.h"
 #include "imce/foundation/runtime/buffer.h"
 #include "imce/foundation/runtime/memory_space.h"
+#include "imce/kernels/algebra/work.h"
 #include "imce/kernels/time/integrate.h"
 #include "imce/kernels/time/step.h"
 #include "time_test_support.h"
@@ -128,13 +129,23 @@ Replay ReplayControl(const F& f, double t0, double t1, double u0,
   double u = u0;
   double step = std::min(initial_step, largest);
   for (int attempt = 0; attempt < 100000; ++attempt) {
-    const bool last = !(t + step < t1);
+    // The last attempt covers what remains; any other ends inside the
+    // interval (at the largest double below t1 when t + dt rounds to t1).
+    const double remaining = t1 - t;
+    const bool last = !(step < remaining);
+    double t_next = t1;
     if (last) {
-      step = std::min(t1 - t, largest);
-    } else if (!(t + step > t)) {
-      return replay;
+      step = std::min(remaining, largest);
+    } else {
+      t_next = t + step;
+      if (!(t_next < t1)) {
+        t_next = std::nextafter(t1, t);
+        step = t_next - t;
+      }
+      if (!(t_next > t) || !(step > 0.0)) {
+        return replay;
+      }
     }
-    const double t_next = last ? t1 : t + step;
     const double k1 = f(t, u);
     replay.calls.push_back({t, u});
     const double predictor = u + (step * k1);
@@ -185,8 +196,10 @@ ControlRun RunControl(const F& f, double t0, double t1, double u0,
   EXPECT_TRUE(workspace.ok());
   const time_test::HostVector u = MakeVector({u0});
   ControlRun run;
-  const auto rhs = [&](double t, const VectorView& v, const VectorView& out) {
-    run.calls.push_back({t, v(0)});
+  time_test::Record<Call> calls(std::size_t{1} << 18U);
+  const auto rhs = [&](double t, const VectorView& v,
+                       const VectorView& out) noexcept {
+    calls.Add({t, v(0)});
     out(0) = f(t, v(0));
     return Status::Ok();
   };
@@ -194,6 +207,7 @@ ControlRun RunControl(const F& f, double t0, double t1, double u0,
       IntegrateHeunEulerLocal(rhs, t0, t1, u.view(), control, Options(eps),
                               *workspace, run.report, run.work);
   run.u = u.view()(0);
+  run.calls = calls.Items();
   return run;
 }
 
@@ -216,11 +230,20 @@ void ExpectSame(const ControlRun& run, const Replay& replay, const char* what) {
   EXPECT_EQ(run.work.rhs_evaluations, 2 * (replay.accepted + replay.rejected))
       << what;
   EXPECT_EQ(run.work.jacobian_evaluations, 0) << what;
+  // Heun-Euler has no implicit stage: no algebra work at all.
+  const AlgebraWork& a = run.work.algebra;
+  EXPECT_EQ(a.residual_evaluations, 0) << what;
+  EXPECT_EQ(a.jacobian_evaluations, 0) << what;
+  EXPECT_EQ(a.linear_solves, 0) << what;
+  EXPECT_EQ(a.linear_unknowns, 0) << what;
+  EXPECT_EQ(a.newton_iterations, 0) << what;
+  EXPECT_EQ(a.nonlinear_solves, 0) << what;
+  EXPECT_EQ(a.failed_nonlinear_solves, 0) << what;
 }
 
 // Problem A's right-hand side on a scalar, as time_test_support.h writes it.
 auto ScalarA(double eps) {
-  return [eps](double t, double u) {
+  return [eps](double t, double u) noexcept {
     return (-(u - std::cos(t)) / eps) - std::sin(t);
   };
 }
@@ -249,7 +272,7 @@ TEST(IntegrateHeunEulerLocal, StepsStayStableAndEndAtT1) {
   const double eps = 1.0e-3;
   const double t0 = 0.25;
   const double t1 = 1.0;
-  const auto relaxation = [eps](double, double u) { return -u / eps; };
+  const auto relaxation = [eps](double, double u) noexcept { return -u / eps; };
   const ControlRun run =
       RunControl(relaxation, t0, t1, 1.0, Control(1.0e300, 10.0), eps);
   const Replay replay =
@@ -276,19 +299,41 @@ TEST(IntegrateHeunEulerLocal, StepsStayStableAndEndAtT1) {
 }
 
 TEST(IntegrateHeunEulerLocal, ArrivesAtT1WhenTheStepOnlyRoundsToIt) {
-  const auto zero = [](double, double) { return 0.0; };
-  // 0.5 + nextafter(0.5, 0) rounds to 1 = t1: that attempt is the last.
+  const auto zero = [](double, double) noexcept { return 0.0; };
+  // 0.5 + nextafter(0.5, 0) rounds to 1 = t1 although the step is shorter
+  // than what remains: the attempt ends at the largest double below 1, and
+  // the next, the last, at 1.
   {
     const double step = std::nextafter(0.5, 0.0);
     ASSERT_EQ(0.5 + step, 1.0);
     const ControlRun run =
         RunControl(zero, 0.5, 1.0, 1.0, Control(1.0, step), kInf);
     ASSERT_TRUE(run.status.ok()) << run.status.message();
-    EXPECT_EQ(run.report.accepted_steps, 1);
-    ASSERT_EQ(run.calls.size(), 2U);
-    EXPECT_EQ(run.calls[1].t, 1.0);
+    EXPECT_EQ(run.report.accepted_steps, 2);
+    ASSERT_EQ(run.calls.size(), 4U);
+    EXPECT_EQ(run.calls[1].t, std::nextafter(1.0, 0.0));
+    EXPECT_EQ(run.calls[3].t, 1.0);
     ExpectSame(run, ReplayControl(zero, 0.5, 1.0, 1.0, 1.0, step, kInf),
                "rounds to t1");
+  }
+  // A rejected attempt whose shorter retry still rounds to t1 (2^52 +
+  // 1.559 rounds to 2^52 + 2): the retry ends at 2^52 + 1 instead of being
+  // restored to the full step, so the integration progresses and arrives.
+  {
+    const double t0 = std::ldexp(1.0, 52);
+    const double t1 = t0 + 2.0;
+    const auto growth = [](double, double u) noexcept { return u; };
+    const ControlRun run =
+        RunControl(growth, t0, t1, 1.0, Control(1.5, 2.0), kInf);
+    const Replay replay = ReplayControl(growth, t0, t1, 1.0, 1.5, 2.0, kInf);
+    ExpectSame(run, replay, "retry rounds to t1");
+    EXPECT_GE(run.report.rejected_steps, 1);
+    EXPECT_EQ(run.calls.back().t, t1);
+    bool interior = false;
+    for (const Call& call : run.calls) {
+      interior = interior || call.t == t0 + 1.0;
+    }
+    EXPECT_TRUE(interior);
   }
   // t + (t1 - t) rounds below t1 (1 + fl(2^53 + 1) = 2^53): the last stage
   // is still at t1.
@@ -312,7 +357,7 @@ TEST(IntegrateHeunEulerLocal, TheIndicatorIsNotTheGlobalError) {
   // at most the tolerance (checked on the replay, which makes the same
   // steps), yet the global error, propagated and grown by the problem,
   // ends far above it.
-  const auto growth = [](double, double u) { return u; };
+  const auto growth = [](double, double u) noexcept { return u; };
   for (const double tolerance : {1.0e-4, 1.0e-6}) {
     const ControlRun run =
         RunControl(growth, 0.0, 5.0, 1.0, Control(tolerance, 0.01), kInf);
@@ -331,11 +376,43 @@ TEST(IntegrateHeunEulerLocal, TheIndicatorIsNotTheGlobalError) {
   }
 }
 
+// A report with every field set, and whether a report still holds it.
+LocalStepReport MarkedReport() {
+  LocalStepReport report;
+  report.accepted_steps = 17;
+  report.rejected_steps = 23;
+  report.last_step = 0.125;
+  return report;
+}
+
+bool IsMarked(const LocalStepReport& report) {
+  return report.accepted_steps == 17 && report.rejected_steps == 23 &&
+         report.last_step == 0.125;
+}
+
+// Every counter of the work, the algebra's included, is zero.
+bool NoWork(const TimeWork& work) {
+  const AlgebraWork& a = work.algebra;
+  return work.rhs_evaluations == 0 && work.jacobian_evaluations == 0 &&
+         work.steps == 0 && work.rejected_steps == 0 &&
+         work.failed_steps == 0 && a.residual_evaluations == 0 &&
+         a.jacobian_evaluations == 0 && a.linear_solves == 0 &&
+         a.linear_unknowns == 0 && a.newton_iterations == 0 &&
+         a.nonlinear_solves == 0 && a.failed_nonlinear_solves == 0;
+}
+
 TEST(IntegrateHeunEulerLocal, RefusesAndFailsAtomically) {
   TimeWorkspace workspace = Workspace(1);
   const Relaxation relaxation{1.0};
+  int counted = 0;
+  const auto counting = [&](double, const VectorView& v,
+                            const VectorView& f) noexcept {
+    ++counted;
+    f(0) = -v(0);
+    return Status::Ok();
+  };
   const LocalStepControl good = Control(1.0e-6, 0.1);
-  std::vector<LocalStepControl> bad(10, good);
+  std::vector<LocalStepControl> bad(14, good);
   bad[0].tolerance = 0.0;
   bad[1].tolerance = kNan;
   bad[2].tolerance = kInf;
@@ -346,33 +423,39 @@ TEST(IntegrateHeunEulerLocal, RefusesAndFailsAtomically) {
   bad[7].min_factor = 1.5;
   bad[8].max_factor = 0.5;
   bad[9].max_attempts = 0;
+  bad[10].tolerance = -1.0;
+  bad[11].initial_step = kNan;
+  bad[12].safety = 0.0;
+  bad[13].max_factor = kInf;
   for (std::size_t i = 0; i < bad.size(); ++i) {
     time_test::HostVector u = MakeVector({3.0});
-    LocalStepReport report;
-    report.accepted_steps = 17;
+    LocalStepReport report = MarkedReport();
     TimeWork work;
-    EXPECT_EQ(
-        IntegrateHeunEulerLocal(relaxation.Rhs(), 0.0, 1.0, u.view(), bad[i],
-                                Options(1.0), workspace, report, work)
-            .code(),
-        ErrorCode::kInvalidArgument)
+    EXPECT_EQ(IntegrateHeunEulerLocal(counting, 0.0, 1.0, u.view(), bad[i],
+                                      Options(1.0), workspace, report, work)
+                  .code(),
+              ErrorCode::kInvalidArgument)
         << i;
     EXPECT_EQ(u.view()(0), 3.0) << i;
-    EXPECT_EQ(report.accepted_steps, 17) << i;
-    EXPECT_EQ(work.rhs_evaluations, 0) << i;
+    EXPECT_TRUE(IsMarked(report)) << i;
+    EXPECT_TRUE(NoWork(work)) << i;
+    EXPECT_EQ(counted, 0) << i;
   }
   time_test::HostVector u = MakeVector({3.0});
-  LocalStepReport report;
+  LocalStepReport report = MarkedReport();
   TimeWork work;
-  EXPECT_EQ(IntegrateHeunEulerLocal(relaxation.Rhs(), 1.0, 1.0, u.view(), good,
+  EXPECT_EQ(IntegrateHeunEulerLocal(counting, 1.0, 1.0, u.view(), good,
                                     Options(1.0), workspace, report, work)
                 .code(),
             ErrorCode::kInvalidArgument);
-  EXPECT_EQ(IntegrateHeunEulerLocal(relaxation.Rhs(), 0.0, 1.0, u.view(), good,
+  EXPECT_EQ(IntegrateHeunEulerLocal(counting, 0.0, 1.0, u.view(), good,
                                     Options(kNan), workspace, report, work)
                 .code(),
             ErrorCode::kInvalidArgument);
-  EXPECT_EQ(work.rhs_evaluations, 0);
+  EXPECT_EQ(u.view()(0), 3.0);
+  EXPECT_TRUE(IsMarked(report));
+  EXPECT_TRUE(NoWork(work));
+  EXPECT_EQ(counted, 0);
   // Attempts run out before t1: kNumerical, u unchanged.
   LocalStepControl few = good;
   few.max_attempts = 3;
@@ -385,7 +468,8 @@ TEST(IntegrateHeunEulerLocal, RefusesAndFailsAtomically) {
   EXPECT_EQ(work.rhs_evaluations, 6);
   // A refused evaluation: its status, u unchanged, the step counted failed.
   int calls = 0;
-  const auto failing = [&](double, const VectorView& v, const VectorView& f) {
+  const auto failing = [&](double, const VectorView& v,
+                           const VectorView& f) noexcept {
     if (++calls == 5) {
       return Status(ErrorCode::kNumerical, "scripted failure");
     }
@@ -411,19 +495,18 @@ TEST(IntegrateHeunEulerLocal, RefusesAndFailsAtomically) {
     EXPECT_TRUE(view.ok());
     return *view;
   };
-  report = LocalStepReport();
-  report.accepted_steps = 17;
-  work = TimeWork();
   calls = 0;
-  for (const VectorView& inside : {over(&report), over(&work)}) {
+  for (int which = 0; which < 2; ++which) {
+    report = MarkedReport();
+    work = TimeWork();
+    const VectorView inside = which == 0 ? over(&report) : over(&work);
     EXPECT_EQ(IntegrateHeunEulerLocal(failing, 0.0, 1.0, inside, good,
                                       Options(1.0), workspace, report, work)
                   .code(),
               ErrorCode::kInvalidArgument);
-    EXPECT_EQ(report.accepted_steps, 17);
-    EXPECT_EQ(work.rhs_evaluations, 0);
-    EXPECT_EQ(work.failed_steps, 0);
-    EXPECT_EQ(calls, 0);
+    EXPECT_TRUE(IsMarked(report)) << which;
+    EXPECT_TRUE(NoWork(work)) << which;
+    EXPECT_EQ(calls, 0) << which;
   }
 }
 

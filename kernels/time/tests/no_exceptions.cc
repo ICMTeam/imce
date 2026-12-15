@@ -21,11 +21,13 @@ namespace {
   if (!workspace.ok()) {
     return workspace.status();
   }
-  const auto rhs = [](double, const VectorView& v, const VectorView& f) {
+  const auto rhs = [](double, const VectorView& v,
+                      const VectorView& f) noexcept {
     f(0) = -v(0);
     return Status::Ok();
   };
-  const auto jacobian = [](double, const VectorView&, const MatrixView& j) {
+  const auto jacobian = [](double, const VectorView&,
+                           const MatrixView& j) noexcept {
     j(0, 0) = -1.0;
     return Status::Ok();
   };
