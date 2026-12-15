@@ -1,0 +1,34 @@
+kind: Evidence
+id: EVD-TIME-REVIEW-2
+type: review
+by: codex
+verdict: fail
+commit: 611118bef67cf9e142943c3b252940e4cce8244f
+command: 'imce-os review CTX-K-TIME-ODE: second code review of 611118b'
+recorded_at: '2026-12-15T12:22:30+00:00'
+sources:
+- path: research/evidence/files/CTX-K-TIME-ODE/review-611118b.md
+  sha256: 1c6b94b3615a08271999e2692e68bebbcf0a04c260fb2cdf6e1b8e152ff3672a
+tested_inputs:
+  kernels: dc45b9974b3df3ddb96899b666c878c606677b156cb528ce6b734548d6508958
+  kernels/time: e164854565802a513b779796743afe8c5789b978d31bfb30f6159d0e50163788
+  research/interfaces/time-ode.json: 0537ef76a180722d7457f91128e4bedd1a5ad38a2082768a4f307ff0ac6b2ea4
+supports:
+- CLM-TIME-ORDERS
+- CLM-TIME-STABILITY
+- CLM-TIME-CONTROL
+- CLM-TIME-INTERFACE
+claim_specs:
+  CLM-TIME-ORDERS: 0ceea1af9b6ea859b33bdd1341ffb4748c73968eaf927b47d1b181a82338fbc9
+  CLM-TIME-STABILITY: ab4a02e9b4e63237685bf7a10fe4ca91a710096c492f3da95237aeb78b9bb84d
+  CLM-TIME-CONTROL: 7d8bcd5e511c62dcae605c72db40dd00ea6820861fcacbd61ee17bc5545cccdb
+  CLM-TIME-INTERFACE: 2d404814c82bc867b300f4523f10c0617249f68c8e415b940babb53a209162ee
+context_inputs:
+  CTX-K-ALGEBRA: 8a32f4aa593b8e746e897c7c8bb2e366c0b27a0ab0d325c86560572b9816be42
+  CTX-REF-A: 5137f70cf24a21e90688115dff941934d4a1d4a4ff1aec30c0a3ce1f62d3c278
+subject: d0eda8fa706d7a8be14630a574eb3726a8bb3c48dc76533db4d1800e27ed7661
+note: 'Returned: a rejected step whose end rounds to t1 is restored to the full
+  remaining step on every retry; uniform integration checks t0 + dt instead of its
+  last stage time; the no-throw callback contract relies on std::terminate; refusal
+  tests skip workspace-backed and u-sharing levels; the control replay and refusals
+  do not compare every counter and field.'
