@@ -1,0 +1,15 @@
+kind: Claim
+id: CLM-RECORDS-INTERFACE
+context: CTX-F-RECORDS
+acceptance: A2
+statement: research/interfaces/records.json lists every contract version foundation.records
+  implements (contract_versions ["0.1.0"]) and the schema digest of each version (schema_sha256
+  by version, 70031ae0e8004d6bbbae041a7ade3bca87af6ab7504d4058188a41bb9f1aa37f for 0.1.0).
+  imce.foundation.records.contracts_test checks that the versions equal ContractVersions(),
+  that each digest equals SchemaDigest() computed from the schema files built into the library,
+  and that the 0.1.0 digest and version agree with research/interfaces/contracts.json.
+status: proposed
+inputs:
+- foundation/records
+- research/interfaces/records.json
+evidence: []

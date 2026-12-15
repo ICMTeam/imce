@@ -1,0 +1,30 @@
+{
+  "module": "foundation.records",
+  "context": "CTX-F-RECORDS",
+  "implements": "docs/decisions/0005-contracts.md",
+  "contract_versions": [
+    "0.1.0"
+  ],
+  "newest_version": "0.1.0",
+  "schema_sha256": {
+    "0.1.0": "70031ae0e8004d6bbbae041a7ade3bca87af6ab7504d4058188a41bb9f1aa37f"
+  },
+  "schema_sha256_rule": "SHA-256 of the sorted lines '<repository path>\\0<SHA-256 of the file>\\n' of the files of contracts/schemas/<version>/ (ADR 0005, Versioning item 4), computed by imce::SchemaDigest from the schema files built into the library",
+  "schema_directories": {
+    "0.1.0": "contracts/schemas/0.1.0"
+  },
+  "contracts": [
+    "problem_specification",
+    "method_card",
+    "run_record"
+  ],
+  "headers": [
+    "imce/foundation/records/value.h",
+    "imce/foundation/records/schema.h",
+    "imce/foundation/records/contracts.h"
+  ],
+  "reader": "imce::ReadRecordText: the strict JSON of contracts/validator.py, numbers kept as their text and compared by exact decimal value (at most 100 characters, exponent at most 9999 in magnitude); refuses also invalid UTF-8, unpaired surrogate escapes and nesting deeper than 256",
+  "validation": "imce::SchemaRegistry: the JSON Schema 2020-12 profile of ADR 0005, with the same violations (JSON Pointer and keyword) as contracts/validator.py; imce::ContractSchemas holds the schemas of every version in contract_versions; dispatch by contract and version",
+  "writer": "imce::WriteContractDocument: valid documents of newest_version only, as canonical text (no white space, members in byte order of key, numbers as their text)",
+  "errors": "imce::Status and imce::Result<T> (foundation.core): kEncoding for unreadable text, kVersion for a version not implemented, kInvalidArgument for an invalid document (with the violations), kAllocation"
+}
