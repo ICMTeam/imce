@@ -1,0 +1,447 @@
+// SPDX-License-Identifier: Apache-2.0
+// kernels.estimate step doubling on observations given by the test: the
+// estimate from the stated formula (written here), the pointwise
+// difference, applicability and assessment_unavailable with no number
+// (E1, A3), refusals before any observation, failing observations, and the
+// work charged.
+#include "imce/kernels/estimate/step_doubling.h"
+
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <limits>
+#include <optional>
+#include <utility>
+#include <vector>
+
+#include "gtest/gtest.h"
+#include "imce/foundation/core/result.h"
+#include "imce/foundation/core/status.h"
+#include "imce/foundation/core/types.h"
+#include "imce/kernels/estimate/work.h"
+
+namespace imce {
+namespace {
+
+constexpr double kInf = std::numeric_limits<double>::infinity();
+constexpr double kNan = std::numeric_limits<double>::quiet_NaN();
+constexpr std::uint64_t kMaxCount = std::numeric_limits<std::uint64_t>::max();
+
+EstimateWorkspace Workspace(extent_t values) {
+  Result<EstimateWorkspace> made = CreateEstimateWorkspace(values);
+  EXPECT_TRUE(made.ok());
+  return std::move(made).value();
+}
+
+// An observation operator returning `coarse` for the first call and `fine`
+// for the second, recording the steps asked for. A call past `fail_from`
+// (counting from 1) returns kNumerical instead.
+struct Scripted {
+  std::vector<double> coarse;
+  std::vector<double> fine;
+  std::vector<std::int64_t>* steps = nullptr;
+  int fail_from = 0;
+
+  Status operator()(std::int64_t n, const ObservationView& out) noexcept {
+    steps->push_back(n);
+    if (fail_from != 0 && static_cast<int>(steps->size()) >= fail_from) {
+      return Status(ErrorCode::kNumerical, "the solve failed");
+    }
+    const std::vector<double>& values = (steps->size() == 1) ? coarse : fine;
+    for (extent_t i = 0; i < out.size(); ++i) {
+      out(i) = values[static_cast<std::size_t>(i)];
+    }
+    return Status::Ok();
+  }
+};
+
+StepDoublingRequest Applicable(int order, std::int64_t n, double safety) {
+  StepDoublingRequest request;
+  request.order = order;
+  request.coarse_steps = n;
+  request.coarse_stable = true;
+  request.fine_stable = true;
+  request.safety = safety;
+  return request;
+}
+
+bool SameWork(const EstimateWork& a, const EstimateWork& b) {
+  return a.observations == b.observations &&
+         a.observed_values == b.observed_values &&
+         a.assessments == b.assessments && a.unavailable == b.unavailable;
+}
+
+TEST(EstimateStepDoubling, EstimatesFromTheStatedFormula) {
+  // Values with exact differences: d = max |c - f| = 0.75 (third value).
+  const std::vector<double> coarse = {1.0, -0.5, 2.0, 0.25};
+  const std::vector<double> fine = {1.25, -0.25, 1.25, 0.25};
+  EstimateWorkspace workspace = Workspace(4);
+  struct Case {
+    int order;
+    double safety;
+    double estimate;  // s d / (2^p - 1), worked by hand
+  };
+  const Case cases[] = {{1, 1.0, 0.75},
+                        {2, 1.0, 0.25},
+                        {3, 1.0, 0.75 / 7.0},
+                        {2, 1.5, 0.375},
+                        {52, 1.0, 0.75 / (std::ldexp(1.0, 52) - 1.0)}};
+  for (const Case& c : cases) {
+    std::vector<std::int64_t> steps;
+    Scripted observe{coarse, fine, &steps};
+    ErrorAssessment assessment;
+    EstimateWork work;
+    ASSERT_TRUE(EstimateStepDoubling(Applicable(c.order, 12, c.safety), observe,
+                                     workspace, assessment, work)
+                    .ok());
+    ASSERT_TRUE(assessment.available()) << c.order;
+    EXPECT_EQ(assessment.reason(), UnavailableReason::kNone);
+    EXPECT_EQ(assessment.difference(), std::optional<double>(0.75));
+    EXPECT_EQ(assessment.estimate(), std::optional<double>(c.estimate))
+        << c.order << " " << c.safety;
+    EXPECT_EQ(steps, (std::vector<std::int64_t>{12, 24}));
+    EXPECT_EQ(work.observations, 2U);
+    EXPECT_EQ(work.observed_values, 8U);
+    EXPECT_EQ(work.assessments, 1U);
+    EXPECT_EQ(work.unavailable, 0U);
+    // The observations stay in the workspace as observed.
+    for (extent_t i = 0; i < 4; ++i) {
+      EXPECT_EQ(workspace.coarse()(i), coarse[static_cast<std::size_t>(i)]);
+      EXPECT_EQ(workspace.fine()(i), fine[static_cast<std::size_t>(i)]);
+    }
+  }
+}
+
+TEST(EstimateStepDoubling, ComparesPointwiseNotThePeaks) {
+  // Equal peaks (2) and so a zero difference of the maxima, but the values
+  // differ by 1.5 at the second time: the estimate is not zero (A1).
+  const std::vector<double> coarse = {2.0, 0.25, 0.5};
+  const std::vector<double> fine = {1.0, 1.75, 2.0};
+  EstimateWorkspace workspace = Workspace(3);
+  std::vector<std::int64_t> steps;
+  Scripted observe{coarse, fine, &steps};
+  ErrorAssessment assessment;
+  EstimateWork work;
+  ASSERT_TRUE(EstimateStepDoubling(Applicable(1, 10, 1.0), observe, workspace,
+                                   assessment, work)
+                  .ok());
+  EXPECT_EQ(assessment.difference(), std::optional<double>(1.5));
+  EXPECT_EQ(assessment.estimate(), std::optional<double>(1.5));
+}
+
+TEST(EstimateStepDoubling, AnInapplicableEstimatorGivesNoNumber) {
+  EstimateWorkspace workspace = Workspace(2);
+  struct Case {
+    int order;
+    bool coarse_stable;
+    bool fine_stable;
+    UnavailableReason reason;
+  };
+  // In the stated order: no order before the coarse and the fine step.
+  const Case cases[] = {
+      {0, true, true, UnavailableReason::kNoOrder},
+      {-3, false, false, UnavailableReason::kNoOrder},
+      {std::numeric_limits<int>::min(), true, true,
+       UnavailableReason::kNoOrder},
+      {1, false, true, UnavailableReason::kCoarseUnstable},
+      {2, false, false, UnavailableReason::kCoarseUnstable},
+      {1, true, false, UnavailableReason::kFineUnstable},
+  };
+  for (const Case& c : cases) {
+    std::vector<std::int64_t> steps;
+    Scripted observe{{1.0, 2.0}, {1.5, 2.0}, &steps};
+    StepDoublingRequest request = Applicable(c.order, 10, 1.0);
+    request.coarse_stable = c.coarse_stable;
+    request.fine_stable = c.fine_stable;
+    ErrorAssessment assessment = ErrorAssessment::Available(7.0, 8.0);
+    EstimateWork work;
+    ASSERT_TRUE(
+        EstimateStepDoubling(request, observe, workspace, assessment, work)
+            .ok());
+    EXPECT_FALSE(assessment.available());
+    EXPECT_EQ(assessment.reason(), c.reason);
+    EXPECT_EQ(assessment.estimate(), std::nullopt);
+    EXPECT_EQ(assessment.difference(), std::nullopt);
+    EXPECT_TRUE(steps.empty()) << "observed although inapplicable";
+    EXPECT_EQ(work.observations, 0U);
+    EXPECT_EQ(work.observed_values, 0U);
+    EXPECT_EQ(work.assessments, 0U);
+    EXPECT_EQ(work.unavailable, 1U);
+  }
+}
+
+TEST(EstimateStepDoubling, NonFiniteValuesGiveNoNumber) {
+  EstimateWorkspace workspace = Workspace(2);
+  const double big = std::numeric_limits<double>::max();
+  struct Case {
+    std::vector<double> coarse;
+    std::vector<double> fine;
+    double safety;
+    UnavailableReason reason;
+  };
+  const Case cases[] = {
+      {{kNan, 1.0}, {1.0, 1.0}, 1.0, UnavailableReason::kNonFiniteObservation},
+      {{1.0, 1.0}, {1.0, kInf}, 1.0, UnavailableReason::kNonFiniteObservation},
+      {{1.0, -kInf},
+       {1.0, -kInf},
+       1.0,
+       UnavailableReason::kNonFiniteObservation},
+      // Finite values whose difference overflows.
+      {{big, 0.0}, {-big, 0.0}, 1.0, UnavailableReason::kNonFiniteEstimate},
+      // A finite difference whose estimate overflows.
+      {{big, 0.0}, {0.0, 0.0}, 4.0, UnavailableReason::kNonFiniteEstimate},
+  };
+  for (const Case& c : cases) {
+    std::vector<std::int64_t> steps;
+    Scripted observe{c.coarse, c.fine, &steps};
+    ErrorAssessment assessment;
+    EstimateWork work;
+    ASSERT_TRUE(EstimateStepDoubling(Applicable(1, 10, c.safety), observe,
+                                     workspace, assessment, work)
+                    .ok());
+    EXPECT_FALSE(assessment.available());
+    EXPECT_EQ(assessment.reason(), c.reason);
+    EXPECT_EQ(assessment.estimate(), std::nullopt);
+    EXPECT_EQ(steps.size(), 2U);
+    EXPECT_EQ(work.observations, 2U);
+    EXPECT_EQ(work.observed_values, 4U);
+    EXPECT_EQ(work.assessments, 0U);
+    EXPECT_EQ(work.unavailable, 1U);
+  }
+}
+
+TEST(EstimateStepDoubling, RefusesBeforeAnyObservation) {
+  EstimateWorkspace workspace = Workspace(3);
+  const EstimateWorkspace empty;
+  EstimateWorkspace moved = Workspace(3);
+  EstimateWorkspace target = std::move(moved);
+  struct Case {
+    const char* what;
+    StepDoublingRequest request;
+    const EstimateWorkspace* space;
+    EstimateWork work;
+    ErrorCode code;
+  };
+  const auto with = [](auto change) {
+    StepDoublingRequest request = Applicable(1, 10, 1.0);
+    change(request);
+    return request;
+  };
+  const auto full = [](auto change) {
+    EstimateWork work;
+    change(work);
+    return work;
+  };
+  const StepDoublingRequest good = Applicable(1, 10, 1.0);
+  const std::int64_t largest = std::numeric_limits<std::int64_t>::max() / 2;
+  const Case cases[] = {
+      {"no memory", good, &empty, {}, ErrorCode::kInvalidArgument},
+      // NOLINTNEXTLINE(bugprone-use-after-move)
+      {"moved from", good, &moved, {}, ErrorCode::kInvalidArgument},
+      {"zero steps",
+       with([](auto& r) { r.coarse_steps = 0; }),
+       &workspace,
+       {},
+       ErrorCode::kInvalidArgument},
+      {"negative steps",
+       with([](auto& r) { r.coarse_steps = -4; }),
+       &workspace,
+       {},
+       ErrorCode::kInvalidArgument},
+      {"steps whose double overflows",
+       with([&](auto& r) { r.coarse_steps = largest + 1; }),
+       &workspace,
+       {},
+       ErrorCode::kInvalidArgument},
+      {"order 53",
+       with([](auto& r) { r.order = 53; }),
+       &workspace,
+       {},
+       ErrorCode::kInvalidArgument},
+      // A refusal comes before applicability: no order and bad steps.
+      {"no order, zero steps",
+       with([](auto& r) {
+         r.order = 0;
+         r.coarse_steps = 0;
+       }),
+       &workspace,
+       {},
+       ErrorCode::kInvalidArgument},
+      {"zero safety",
+       with([](auto& r) { r.safety = 0.0; }),
+       &workspace,
+       {},
+       ErrorCode::kInvalidArgument},
+      {"negative safety",
+       with([](auto& r) { r.safety = -1.0; }),
+       &workspace,
+       {},
+       ErrorCode::kInvalidArgument},
+      {"NaN safety",
+       with([](auto& r) { r.safety = kNan; }),
+       &workspace,
+       {},
+       ErrorCode::kInvalidArgument},
+      {"infinite safety",
+       with([](auto& r) { r.safety = kInf; }),
+       &workspace,
+       {},
+       ErrorCode::kInvalidArgument},
+      {"observations full", good, &workspace,
+       full([](auto& w) { w.observations = kMaxCount - 1; }),
+       ErrorCode::kOverflow},
+      {"observed values full", good, &workspace,
+       full([](auto& w) { w.observed_values = kMaxCount - 5; }),
+       ErrorCode::kOverflow},
+      {"assessments full", good, &workspace,
+       full([](auto& w) { w.assessments = kMaxCount; }), ErrorCode::kOverflow},
+      {"unavailable full", good, &workspace,
+       full([](auto& w) { w.unavailable = kMaxCount; }), ErrorCode::kOverflow},
+  };
+  for (const Case& c : cases) {
+    std::vector<std::int64_t> steps;
+    Scripted observe{{1.0, 2.0, 3.0}, {1.0, 2.0, 3.0}, &steps};
+    ErrorAssessment assessment = ErrorAssessment::Available(7.0, 8.0);
+    EstimateWork work = c.work;
+    EXPECT_EQ(
+        EstimateStepDoubling(c.request, observe, *c.space, assessment, work)
+            .code(),
+        c.code)
+        << c.what;
+    EXPECT_TRUE(steps.empty()) << c.what;
+    EXPECT_EQ(assessment.difference(), std::optional<double>(7.0)) << c.what;
+    EXPECT_EQ(assessment.estimate(), std::optional<double>(8.0)) << c.what;
+    EXPECT_TRUE(SameWork(work, c.work)) << c.what;
+  }
+  // The largest steps whose double does not overflow are accepted.
+  std::vector<std::int64_t> steps;
+  Scripted observe{{1.0, 2.0, 3.0}, {1.0, 2.0, 3.0}, &steps};
+  ErrorAssessment assessment;
+  EstimateWork work;
+  StepDoublingRequest request = good;
+  request.coarse_steps = largest;
+  ASSERT_TRUE(
+      EstimateStepDoubling(request, observe, workspace, assessment, work).ok());
+  EXPECT_EQ(steps, (std::vector<std::int64_t>{largest, 2 * largest}));
+  EXPECT_EQ(assessment.estimate(), std::optional<double>(0.0));
+}
+
+TEST(EstimateStepDoubling, AFailingObservationIsReturned) {
+  EstimateWorkspace workspace = Workspace(2);
+  for (const int fail_from : {1, 2}) {
+    std::vector<std::int64_t> steps;
+    Scripted observe{{1.0, 2.0}, {1.5, 2.0}, &steps, fail_from};
+    ErrorAssessment assessment = ErrorAssessment::Available(7.0, 8.0);
+    EstimateWork work;
+    EXPECT_EQ(EstimateStepDoubling(Applicable(1, 10, 1.0), observe, workspace,
+                                   assessment, work)
+                  .code(),
+              ErrorCode::kNumerical);
+    EXPECT_EQ(static_cast<int>(steps.size()), fail_from);
+    EXPECT_EQ(assessment.estimate(), std::optional<double>(8.0));
+    EXPECT_EQ(work.observations, static_cast<std::uint64_t>(fail_from));
+    EXPECT_EQ(work.observed_values,
+              static_cast<std::uint64_t>(2 * (fail_from - 1)));
+    EXPECT_EQ(work.assessments, 0U);
+    EXPECT_EQ(work.unavailable, 0U);
+  }
+}
+
+TEST(EstimateStepDoubling, AddsToTheWork) {
+  EstimateWorkspace workspace = Workspace(2);
+  EstimateWork work;
+  work.observations = 5;
+  work.observed_values = 7;
+  work.assessments = 3;
+  work.unavailable = 2;
+  std::vector<std::int64_t> steps;
+  Scripted observe{{1.0, 2.0}, {1.5, 2.0}, &steps};
+  ErrorAssessment assessment;
+  ASSERT_TRUE(EstimateStepDoubling(Applicable(1, 10, 1.0), observe, workspace,
+                                   assessment, work)
+                  .ok());
+  EXPECT_EQ(work.observations, 7U);
+  EXPECT_EQ(work.observed_values, 11U);
+  EXPECT_EQ(work.assessments, 4U);
+  EXPECT_EQ(work.unavailable, 2U);
+  // The counts at the edge of room still succeed.
+  work = EstimateWork();
+  work.observations = kMaxCount - 2;
+  work.observed_values = kMaxCount - 4;
+  work.assessments = kMaxCount - 1;
+  work.unavailable = kMaxCount - 1;
+  steps.clear();
+  ASSERT_TRUE(EstimateStepDoubling(Applicable(1, 10, 1.0), observe, workspace,
+                                   assessment, work)
+                  .ok());
+  EXPECT_EQ(work.observations, kMaxCount);
+  EXPECT_EQ(work.observed_values, kMaxCount);
+  EXPECT_EQ(work.assessments, kMaxCount);
+}
+
+TEST(ErrorAssessment, CarriesANumberOnlyWhenAvailable) {
+  const ErrorAssessment none;
+  EXPECT_FALSE(none.available());
+  EXPECT_EQ(none.reason(), UnavailableReason::kNotAssessed);
+  EXPECT_EQ(none.estimate(), std::nullopt);
+  EXPECT_EQ(none.difference(), std::nullopt);
+  // kNone is no reason for an unavailable assessment.
+  EXPECT_EQ(ErrorAssessment::Unavailable(UnavailableReason::kNone).reason(),
+            UnavailableReason::kNotAssessed);
+  EXPECT_FALSE(ErrorAssessment::Unavailable(UnavailableReason::kFineUnstable)
+                   .estimate()
+                   .has_value());
+  const ErrorAssessment some = ErrorAssessment::Available(0.5, 0.25);
+  EXPECT_TRUE(some.available());
+  EXPECT_EQ(some.difference(), std::optional<double>(0.5));
+  EXPECT_EQ(some.estimate(), std::optional<double>(0.25));
+}
+
+TEST(CreateEstimateWorkspace, HoldsTwoObservations) {
+  for (const extent_t m : {extent_t{0}, extent_t{-1}}) {
+    EXPECT_EQ(CreateEstimateWorkspace(m).status().code(), ErrorCode::kShape)
+        << m;
+  }
+  const EstimateWorkspace workspace = Workspace(5);
+  EXPECT_TRUE(workspace.holds_memory());
+  EXPECT_EQ(workspace.values(), 5);
+  EXPECT_EQ(workspace.coarse().size(), 5);
+  EXPECT_EQ(workspace.fine().size(), 5);
+  EXPECT_NE(workspace.coarse().data(), workspace.fine().data());
+  const EstimateWorkspace empty;
+  EXPECT_FALSE(empty.holds_memory());
+  EXPECT_EQ(empty.values(), 0);
+}
+
+// The observation operator must be nothrow-invocable with a prvalue
+// std::int64_t and a const lvalue view, and return a Status.
+struct MayThrow {
+  Status operator()(std::int64_t /*steps*/, const ObservationView& /*out*/) {
+    return Status::Ok();
+  }
+};
+struct NoThrow {
+  Status operator()(std::int64_t /*steps*/,
+                    const ObservationView& /*out*/) noexcept {
+    return Status::Ok();
+  }
+};
+struct ReturnsBool {
+  bool operator()(std::int64_t /*steps*/,
+                  const ObservationView& /*out*/) noexcept {
+    return true;
+  }
+};
+struct TakesAReference {
+  Status operator()(std::int64_t& /*steps*/,
+                    const ObservationView& /*out*/) noexcept {
+    return Status::Ok();
+  }
+};
+static_assert(ObservationOperator<NoThrow>);
+static_assert(!ObservationOperator<MayThrow>);
+static_assert(!ObservationOperator<ReturnsBool>);
+static_assert(!ObservationOperator<TakesAReference>);
+
+}  // namespace
+}  // namespace imce

@@ -1,0 +1,24 @@
+kind: Claim
+id: CLM-ESTIMATE-APPLICABILITY
+context: CTX-K-ESTIMATE-ODE
+acceptance: A3
+statement: 'An inapplicable estimator returns assessment_unavailable with no number (E1): EstimateStepDoubling gives an
+  ErrorAssessment whose estimate() and difference() are empty, with its reason, when the method card states no order
+  (order below 1: kNoOrder), when the stability predicate fails at the coarse step (kCoarseUnstable) or at the fine step
+  (kFineUnstable), checked in that order before any observation, or when an observed value (kNonFiniteObservation) or the
+  difference or estimate (kNonFiniteEstimate) is not finite. imce.kernels.estimate.step_doubling_test checks every reason,
+  that the inapplicable ones call no observation and that a default-constructed assessment is unavailable (kNotAssessed);
+  that invalid requests (no workspace memory, steps below 1 or whose double overflows, order above 52, safety not finite
+  and positive, work counts without room) are refused before any observation with the assessment and work unchanged; that
+  a failing observation''s Status is returned with the assessment unchanged; and that the work counts the observations
+  made, the values compared, and one assessment or one unavailable per result. imce.kernels.estimate.reference_test, with
+  stability from the methods'' predicates, finds exactly the 36 frozen cases marked unstable unavailable (kCoarseUnstable,
+  no number, no observation) and the other 300 available. The tests run in cpu-debug and cpu-release with g++-15 and
+  clang++-21; the public headers compile with exceptions disabled (imce.kernels.estimate.no_exceptions), Doxygen reports
+  no warning for them (imce.kernels.estimate.docs), and the module passes the repository''s clang-format, clang-tidy and
+  SPDX checks. The work is on the host only.'
+status: proposed
+inputs:
+- kernels/estimate
+- research/interfaces/estimate.json
+evidence: []
