@@ -1,0 +1,24 @@
+kind: Evidence
+id: EVD-GATE-M0-3
+type: test
+by: ci
+verdict: pass
+commit: f2ac97e063be2a8a668e052ba00a07d663dbe30c
+command: 'whole-tree run of gate M0: imce-os validate, tools/*.sh syntax, tests/os,
+  overlap, claim stale; cpu-debug and cpu-release with g++-15 and clang++-21 (Doxygen
+  required, full ctest); CUDA 13.3 debug and release (full ctest, RTX 3060); ADR
+  0012 prototypes CUDA; secret scan of every tracked file'
+recorded_at: '2026-12-15T22:26:56+00:00'
+sources:
+- path: research/evidence/files/gates/M0-3.log
+  sha256: 08c8cc82f206ac3438223b2788fb9d36b8639005adeb44e8928ea1a574be973d
+tested_inputs: {}
+supports: []
+claim_specs: {}
+gate: M0
+tree_digest: d087e7522ded1554de7919352f47637471286ddc07978cb088f404d430357e74
+note: 'Gate M0 whole-tree result after the merge of CTX-K-TIME-ODE (#38), which
+  made the earlier result stale. An earlier attempt on the same tree was stopped
+  unrecorded after its cpu-debug g++-15 configure failed downloading a dependency
+  (SSL connect error, a network failure); its other completed steps had passed.
+  This run: 7 full ctest runs passed of 7; verdict pass.'
