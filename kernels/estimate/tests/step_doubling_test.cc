@@ -132,6 +132,16 @@ TEST(EstimateStepDoubling, NoIntermediateUnderflowOrOverflow) {
       // A large difference and a small factor: DBL_MAX / 2.
       {big, 0.0, 1, 0.5, 0.5 * big},
       {0.0, 0.0, 3, 1.0e300, 0.0},
+      // 3d (7/6 rounded) / 7: the significand product rounds to 7/16, a
+      // tie at d/2, but the exact value is above it, so d, not 0.
+      {3.0 * d, 0.0, 3, 7.0 / 6.0, d},
+      // Exactly d/2 is a tie: to the even 0. Below it: 0.
+      {d, 0.0, 1, 0.5, 0.0},
+      {d, 0.0, 1, 0.25, 0.0},
+      // Just above d/2 by the factor (1 + 2^-52): d.
+      {d, 0.0, 1, 0.5 + std::ldexp(1.0, -53), d},
+      // Just below 3d/2 by the factor (1 - 2^-53): d, not the even 2d.
+      {3.0 * d, 0.0, 1, 0.5 - std::ldexp(1.0, -54), d},
   };
   for (const Case& c : cases) {
     std::vector<std::int64_t> steps;

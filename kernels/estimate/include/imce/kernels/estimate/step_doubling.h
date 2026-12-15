@@ -303,12 +303,18 @@ inline constexpr int kLargestOrder = 52;
 /**
  * @brief @f$s\,d / (2^p - 1)@f$ without premature underflow or overflow.
  * The significands of @f$s@f$ and @f$d@f$ (std::frexp, in
- * @f$[1/2, 1)@f$) are multiplied and divided by @f$2^p - 1@f$ (exact for
- * @f$p \le 52@f$) in the normal range, two roundings, and the exponents
- * are applied last (std::ldexp, one more rounding only where the result is
- * subnormal; infinite where it overflows). So the estimate is zero only
- * when @f$d@f$ is, and a representable estimate is not lost to an
- * intermediate result.
+ * @f$[1/2, 1)@f$) are multiplied, with the exact error of the product
+ * (std::fma), and divided by @f$2^p - 1@f$ (exact for @f$p \le 52@f$), with
+ * the exact remainder of the quotient (std::fma), all in the normal range;
+ * the exponents are applied last (std::ldexp, exact where the result is
+ * normal, infinite where it overflows). Where the result is subnormal,
+ * std::ldexp rounds a second time; where the rounded quotient lies half
+ * way between two subnormal results and the exact value does not, the
+ * result moves to the side of the exact value (the sign of the product's
+ * error plus the quotient's remainder). So a subnormal result is the
+ * exact value rounded to nearest, and the estimate is zero only where
+ * @f$d@f$ is zero or the exact @f$s\,d / (2^p - 1)@f$ is at most half the
+ * least subnormal.
  * @param[in] safety @f$s@f$, finite and positive.
  * @param[in] difference @f$d@f$, finite and not negative.
  * @param[in] order @f$1 \le p \le 52@f$.
@@ -325,8 +331,29 @@ inline constexpr int kLargestOrder = 52;
   const double difference_fraction =
       std::frexp(difference, &difference_exponent);
   const double divisor = std::ldexp(1.0, order) - 1.0;
-  return std::ldexp((safety_fraction * difference_fraction) / divisor,
-                    safety_exponent + difference_exponent);
+  // In [1/4, 1): the product, its exact error, the quotient and its exact
+  // remainder (hi - quotient * divisor).
+  const double product = safety_fraction * difference_fraction;
+  const double product_error =
+      std::fma(safety_fraction, difference_fraction, -product);
+  const double quotient = product / divisor;
+  const double remainder = std::fma(-quotient, divisor, product);
+  // The sign of (exact value - quotient) times the divisor.
+  const double error = remainder + product_error;
+  const int exponent = safety_exponent + difference_exponent;
+  double result = std::ldexp(quotient, exponent);
+  const double back = std::ldexp(result, -exponent);
+  const double gap = quotient - back;
+  if (error != 0.0 && gap != 0.0 && std::isfinite(gap)) {
+    const double half_spacing =
+        std::ldexp(std::numeric_limits<double>::denorm_min(), -exponent - 1);
+    if (std::fabs(gap) == half_spacing && (gap > 0.0) == (error > 0.0)) {
+      result = std::nextafter(
+          result, (gap > 0.0) ? std::numeric_limits<double>::infinity()
+                              : -std::numeric_limits<double>::infinity());
+    }
+  }
+  return result;
 }
 
 /**
@@ -450,7 +477,8 @@ template <typename Observe>
  *    (kNonFiniteObservation); a non-finite @f$d@f$ or @f$\eta@f$ gives
  *    kNonFiniteEstimate. Otherwise the assessment carries @f$d@f$ and
  *    @f$\eta = s\,d / (2^p - 1)@f$, computed without premature underflow
- *    or overflow (internal_estimate_step_doubling::ScaledEstimate()).
+ *    or overflow (internal_estimate_step_doubling::ScaledEstimate(): zero
+ *    only where the exact value is at most half the least subnormal).
  *
  * The request is copied on entry, so a callback that changes the caller's
  * request does not change this estimate. The callback must not move,
@@ -515,9 +543,13 @@ template <typename Observe>
   for (extent_t i = 0; i < coarse.size(); ++i) {
     difference = std::fmax(difference, std::fabs(coarse(i) - fine(i)));
   }
+  if (!std::isfinite(difference)) {
+    return internal::Unavailable(UnavailableReason::kNonFiniteEstimate,
+                                 assessment, work);
+  }
   const double estimate =
       internal::ScaledEstimate(request.safety, difference, request.order);
-  if (!std::isfinite(difference) || !std::isfinite(estimate)) {
+  if (!std::isfinite(estimate)) {
     return internal::Unavailable(UnavailableReason::kNonFiniteEstimate,
                                  assessment, work);
   }

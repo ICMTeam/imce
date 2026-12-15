@@ -16,11 +16,12 @@ statement: 'On the frozen problem-A step-doubling cases (benchmarks/references/A
   reference script''s frozen numbers within 1e-6 relative, and those frozen values round to the figures stated here. Over
   the 12 test requests (each epsilon with endpoint, sampled- maximum and joint tolerances) and every test pair of the
   three methods at the request''s epsilon, deciding by the calibrated estimates against the true errors gives 222
-  decisions, 30 pairs without a decision (estimator unavailable), 0 false successes (estimate within tolerance, true error
-  not) and 2 false failures (both at epsilon 1, endpoint and joint requests), counted separately per request and equal,
-  request by request, to the counts from the frozen numbers. These are effectivities of these cases, not a proof of
-  reliability, and the near-one regime''s least calibrated effectivity is below 1. The tests run in cpu- debug and cpu-
-  release with g++-15 and clang++-21; the public headers compile with exceptions disabled
+  decisions, 30 pairs without a decision (estimator unavailable; per request 21/0, 21/0, 17/4 and 15/6 decided/unavailable
+  at epsilon 1, 0.1, 0.01 and 0.001, equal to the pairs the reference script marks stable), 0 false successes (estimate
+  within tolerance, true error not) and 2 false failures (both at epsilon 1, endpoint and joint requests), counted
+  separately per request and equal, request by request, to the counts from the frozen numbers. These are effectivities of
+  these cases, not a proof of reliability, and the near-one regime''s least calibrated effectivity is below 1. The tests
+  run in cpu- debug and cpu- release with g++-15 and clang++-21; the public headers compile with exceptions disabled
   (imce.kernels.estimate.no_exceptions), Doxygen reports no warning for them (imce.kernels.estimate.docs), and the module
   passes the repository''s clang-format, clang-tidy and SPDX checks. The work is on the host only.'
 status: proposed

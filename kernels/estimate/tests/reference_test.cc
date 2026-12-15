@@ -235,6 +235,18 @@ struct Precomputed {
   }
 };
 
+// The relative part of the agreement with the reference script: its
+// numbers are printed with 17 significant digits and computed in another
+// order of operations; 1e-9 is far above that and far below every
+// difference tested.
+constexpr double kRelativeAgreement = 1.0e-9;
+// The rounding filter's margin over the rounding budget (see
+// ClearOfRounding()).
+constexpr double kClearMargin = 100.0;
+// The agreement of a statistic computed here with the same statistic of
+// the frozen numbers (see ExpectClose()).
+constexpr double kStatisticAgreement = 1.0e-6;
+
 // The rounding budget of N steps: one rounding unit of a state of size
 // about 1 per step.
 double RoundingBudget(std::int64_t n) {
@@ -251,6 +263,8 @@ struct Estimated {
   std::int64_t n = 0;
   bool endpoint = false;
   bool available = false;
+  // The reference script's stability flag (explicit_stable).
+  bool frozen_stable = false;
   int order = 0;
   // From EstimateStepDoubling with s = 1.
   double estimate = 0.0;
@@ -270,7 +284,8 @@ struct Estimated {
 // rounding noise. Applied to the numbers computed here and, separately, to
 // the frozen ones.
 bool ClearOfRounding(double difference, double true_error, std::int64_t n) {
-  return std::fmin(difference, true_error) > 100.0 * RoundingBudget(2 * n);
+  return std::fmin(difference, true_error) >
+         kClearMargin * RoundingBudget(2 * n);
 }
 
 double Median(std::vector<double> values) {
@@ -300,7 +315,8 @@ Summary Summarize(const std::vector<double>& values) {
 // checks below bound it by N 2^-52 per solution), far below 1e-6 relative
 // for the cases clear of rounding.
 void ExpectClose(double imce, double frozen, const std::string& what) {
-  EXPECT_LE(std::fabs(imce - frozen), 1.0e-6 * std::fabs(frozen)) << what;
+  EXPECT_LE(std::fabs(imce - frozen), kStatisticAgreement * std::fabs(frozen))
+      << what;
 }
 
 // The frozen files and the solutions computed so far, each (method, eps,
@@ -358,6 +374,7 @@ Estimated ReadCase(const Json& entry,
   e.n = Integer(entry, "N_coarse");
   e.endpoint = Text(entry, "observation") == "endpoint";
   e.order = orders.at(e.method);
+  e.frozen_stable = Boolean(entry, "explicit_stable");
   EXPECT_EQ(Integer(entry, "order"), e.order) << e.id;
   EXPECT_EQ(Integer(entry, "N_fine"), 2 * e.n) << e.id;
   return e;
@@ -459,10 +476,10 @@ void CheckAvailable(
   // difference of two observations within twice that.
   const double budget = RoundingBudget(2 * e.n);
   EXPECT_LE(std::fabs(e.difference - e.frozen_difference),
-            (2.0 * budget) + (1.0e-9 * e.difference))
+            (2.0 * budget) + (kRelativeAgreement * e.difference))
       << e.id;
   EXPECT_LE(std::fabs(e.true_error - e.frozen_true_error),
-            budget + (1.0e-9 * e.true_error))
+            budget + (kRelativeAgreement * e.true_error))
       << e.id;
   if (e.id == "A-EST-backward_euler-0p001-10-sampled_max") {
     CheckCounterexample(e, coarse, fine);
@@ -480,7 +497,7 @@ Estimated EstimateCase(const Json& entry,
   e.available = run.assessment.available();
   // A3: exactly the frozen unstable cases are unavailable, with no number
   // and no observation.
-  EXPECT_EQ(e.available, Boolean(entry, "explicit_stable")) << e.id;
+  EXPECT_EQ(e.available, e.frozen_stable) << e.id;
   if (!e.available) {
     EXPECT_EQ(run.assessment.reason(), UnavailableReason::kCoarseUnstable)
         << e.id;
@@ -713,23 +730,29 @@ std::pair<Decisions, Decisions> Decide(
     sampled_id.replace(sampled_id.rfind("endpoint"), 8, "sampled_max");
     const Estimated& s = *by_id.at(sampled_id);
     EXPECT_EQ(s.available, e.available) << e.id;
-    if (!e.available) {
+    EXPECT_EQ(s.frozen_stable, e.frozen_stable) << e.id;
+    // Computed here: decided where the estimator gave numbers.
+    if (e.available && s.available) {
+      ++mine.decided;
+      const bool claimed = meets(calibrated.at(e.id), calibrated.at(s.id));
+      const bool met = meets(e.true_error, s.true_error);
+      mine.false_success += static_cast<int>(claimed && !met);
+      mine.false_failure += static_cast<int>(!claimed && met);
+    } else {
       ++mine.unavailable;
-      ++theirs.unavailable;
-      continue;
     }
-    ++mine.decided;
-    ++theirs.decided;
-    const bool claimed = meets(calibrated.at(e.id), calibrated.at(s.id));
-    const bool met = meets(e.true_error, s.true_error);
-    const double f = frozen_safety.at(e.regime);
-    const bool frozen_claimed =
-        meets(f * e.frozen_estimate, f * s.frozen_estimate);
-    const bool frozen_met = meets(e.frozen_true_error, s.frozen_true_error);
-    mine.false_success += static_cast<int>(claimed && !met);
-    mine.false_failure += static_cast<int>(!claimed && met);
-    theirs.false_success += static_cast<int>(frozen_claimed && !frozen_met);
-    theirs.false_failure += static_cast<int>(!frozen_claimed && frozen_met);
+    // From the frozen numbers: decided where the reference script marks
+    // the pair stable.
+    if (e.frozen_stable && s.frozen_stable) {
+      ++theirs.decided;
+      const double f = frozen_safety.at(e.regime);
+      const bool claimed = meets(f * e.frozen_estimate, f * s.frozen_estimate);
+      const bool met = meets(e.frozen_true_error, s.frozen_true_error);
+      theirs.false_success += static_cast<int>(claimed && !met);
+      theirs.false_failure += static_cast<int>(!claimed && met);
+    } else {
+      ++theirs.unavailable;
+    }
   }
   return {mine, theirs};
 }
@@ -763,6 +786,17 @@ TEST(FrozenReferencesA, EffectivityAndDecisionsOnTheTestSplit) {
     const auto [mine, theirs] =
         Decide(request, estimated, by_id, calibrated, frozen_safety);
     EXPECT_EQ(mine.decided, theirs.decided) << id;
+    EXPECT_EQ(mine.unavailable, theirs.unavailable) << id;
+    // The pairs per request, worked from the frozen stability flags:
+    // decided / unavailable by eps.
+    const std::map<std::string, std::pair<int, int>> pairs = {
+        {"1", {21, 0}},
+        {"0.1", {21, 0}},
+        {"0.01", {17, 4}},
+        {"0.001", {15, 6}}};
+    const std::pair<int, int>& stated = pairs.at(Text(request, "epsilon"));
+    EXPECT_EQ(theirs.decided, stated.first) << id;
+    EXPECT_EQ(theirs.unavailable, stated.second) << id;
     EXPECT_EQ(mine.false_success, theirs.false_success) << id;
     EXPECT_EQ(mine.false_failure, theirs.false_failure) << id;
     EXPECT_EQ(theirs.false_success, 0) << id;
