@@ -15,8 +15,9 @@
  * - Heun-Euler 2(1): @f$k_1 = f(t, u_n)@f$, the predictor
  *   @f$\tilde u = u_n + \Delta t\, k_1@f$ (the embedded order-1 solution),
  *   @f$k_2 = f(t + \Delta t, \tilde u)@f$ and @f$u_{n+1} = u_n +
- *   (\Delta t/2)(k_1 + k_2)@f$ (computed as @f$\Delta t@f$ times the
- *   midpoint of @f$k_1@f$ and @f$k_2@f$); its local error indicator is
+ *   (\Delta t/2)(k_1 + k_2)@f$ (the increment rounded once, as
+ *   internal_time_step::HalfStepTimesSum() states); its local error indicator
+ * is
  *   @f$\max_i |u_{n+1,i} - \tilde u_i|@f$, an estimate of the local error
  *   of the embedded solution for step control only: it is not the error of
  *   @f$u_{n+1}@f$ and not a global error (E5).
@@ -41,7 +42,6 @@
 #include <cstdint>
 #include <cstdlib>
 #include <limits>
-#include <numeric>
 #include <type_traits>
 #include <utility>
 
@@ -364,6 +364,62 @@ namespace internal_time_step {
 }
 
 /**
+ * @brief Heun's increment @f$\Delta t\,(a + b)/2@f$, rounded once.
+ *
+ * The sum @f$s = a + b@f$ is rounded first (if it overflows while a and b
+ * are finite, @f$s = a/2 + b/2@f$, exact halves rounded once, and no halving
+ * follows). Then @f$\Delta t\,s/2@f$ is rounded once to the nearest double,
+ * ties to even, also where it is subnormal: the step is not halved and the
+ * slopes are not averaged first, either of which could underflow early.
+ * The significands are multiplied in the normal range; where the result is
+ * subnormal the second rounding is corrected with the exact error of the
+ * first (std::fma). A zero or non-finite factor gives @f$\Delta t\,s/2@f$
+ * as plain arithmetic does.
+ * @param[in] step @f$\Delta t@f$.
+ * @param[in] a The first slope.
+ * @param[in] b The second slope.
+ * @return The increment.
+ */
+[[nodiscard]] inline double HalfStepTimesSum(double step, double a,
+                                             double b) noexcept {
+  double sum = a + b;
+  int halve = -1;
+  if (std::isinf(sum) && std::isfinite(a) && std::isfinite(b)) {
+    // |a + b| > DBL_MAX makes |a|, |b| >= 2^970: the halves are exact.
+    sum = (0.5 * a) + (0.5 * b);
+    halve = 0;
+  }
+  if (!std::isfinite(step) || !std::isfinite(sum) || step == 0.0 ||
+      sum == 0.0) {
+    return std::ldexp(step * sum, halve);
+  }
+  int step_exponent = 0;
+  int sum_exponent = 0;
+  const double step_fraction = std::frexp(step, &step_exponent);
+  const double sum_fraction = std::frexp(sum, &sum_exponent);
+  const int exponent = step_exponent + sum_exponent + halve;
+  // In [1/4, 1): one rounding in the normal range, its error exact.
+  const double product = step_fraction * sum_fraction;
+  const double error = std::fma(step_fraction, sum_fraction, -product);
+  double result = std::ldexp(product, exponent);
+  // Below the normal range ldexp rounds again. Where the rounded product
+  // lies half way between two results the exact one does not, unless its
+  // error is zero: move to the result on the side of the error.
+  const double back = std::ldexp(result, -exponent);
+  const double gap = product - back;
+  if (error != 0.0 && gap != 0.0 && std::isfinite(gap)) {
+    const double half_spacing =
+        std::ldexp(std::numeric_limits<double>::denorm_min(), -exponent - 1);
+    if (std::fabs(gap) == half_spacing && (gap > 0.0) == (error > 0.0)) {
+      result = std::nextafter(
+          result, (gap > 0.0) ? std::numeric_limits<double>::infinity()
+                              : -std::numeric_limits<double>::infinity());
+    }
+  }
+  return result;
+}
+
+/**
  * @brief Copies one host vector into another of the same size.
  * @param[in] from The source.
  * @param[in] to The destination.
@@ -513,9 +569,7 @@ template <typename Rhs>
   double largest = 0.0;
   for (index_t i = 0; i < u.size(); ++i) {
     const double predictor = trial(i);
-    // dt (k1 + k2)/2 as dt times the midpoint of the slopes: no halving of
-    // the step, which could underflow for a subnormal step.
-    trial(i) = u(i) + (step * std::midpoint(k1(i), k2(i)));
+    trial(i) = u(i) + HalfStepTimesSum(step, k1(i), k2(i));
     largest = std::fmax(largest, std::fabs(trial(i) - predictor));
     if (std::isnan(trial(i) - predictor)) {
       largest = std::numeric_limits<double>::quiet_NaN();

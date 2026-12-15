@@ -12,6 +12,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <limits>
+#include <random>
 #include <utility>
 #include <vector>
 
@@ -403,6 +404,87 @@ TEST(StepOde, CallsTheCallbackWithAPrvalueTime) {
                                Options(1.0), workspace, nullptr, work)
                   .ok());
   EXPECT_EQ(calls, 1 + 2 + 8);
+}
+
+// One Heun step from t = 0, u = 0 with the slope a at t = 0 and b after:
+// the predictor is dt a, and u becomes the increment dt (a + b)/2.
+double HeunIncrement(double dt, double a, double b, double* indicator) {
+  TimeWorkspace workspace = Workspace(1);
+  time_test::HostVector u = MakeVector({0.0});
+  TimeWork work;
+  const auto slopes = [a, b](double t, const VectorView&,
+                             const VectorView& out) noexcept {
+    out(0) = (t == 0.0) ? a : b;
+    return Status::Ok();
+  };
+  EXPECT_TRUE(StepOde(OdeMethod::kHeunEuler21, slopes, NoJacobian(), 0.0, dt,
+                      u.view(), Options(kInf), workspace, indicator, work)
+                  .ok());
+  return u.view()(0);
+}
+
+TEST(StepOde, HeunRoundsItsIncrementOnce) {
+  const double d = std::numeric_limits<double>::denorm_min();
+  const double big = std::numeric_limits<double>::max();
+  struct Case {
+    double dt;
+    double a;
+    double b;
+    double increment;  // dt (a + b)/2 rounded once, worked by hand
+    const char* what;
+  };
+  const Case cases[] = {
+      // Slopes 0 and d: their midpoint underflows, the increment does not.
+      {std::ldexp(1.0, 1023), 0.0, d, std::ldexp(1.0, -52), "tiny slopes"},
+      // A subnormal step: half of it underflows, the increment does not.
+      {d, std::ldexp(1.0, 1021), std::ldexp(1.0, 1021), std::ldexp(1.0, -53),
+       "subnormal step"},
+      // (1 + 2^-52) 2^-500 (1 - 2^-53) 2^-574 / 2 = (1 + 2^-53 - 2^-105) d/2:
+      // just above d/2, so d, though the rounded product is d/2 exactly.
+      {std::ldexp(1.0 + std::ldexp(1.0, -52), -500), 0.0,
+       std::ldexp(1.0 - std::ldexp(1.0, -53), -574), d, "above a tie"},
+      {std::ldexp(1.0 + std::ldexp(1.0, -52), -500), 0.0,
+       -std::ldexp(1.0 - std::ldexp(1.0, -53), -574), -d, "below a tie"},
+      // Exactly d/2: the tie goes to the even 0.
+      {std::ldexp(1.0, -500), 0.0, std::ldexp(1.0, -574), 0.0, "a tie"},
+      // a + b overflows; dt (a/2 + b/2) does not.
+      {0.5, big, big, 0.5 * big, "the sum overflows"},
+      {0.25, 1.0, 3.0, 0.5, "plain"},
+  };
+  for (const Case& c : cases) {
+    EXPECT_EQ(time_test::ExactHalfProduct(c.dt, c.a, c.b), c.increment)
+        << c.what;
+    double indicator = -1.0;
+    const double increment = HeunIncrement(c.dt, c.a, c.b, &indicator);
+    EXPECT_EQ(increment, c.increment) << c.what;
+    EXPECT_EQ(std::signbit(increment), std::signbit(c.increment)) << c.what;
+    EXPECT_EQ(indicator, std::fabs(c.increment - (c.dt * c.a))) << c.what;
+  }
+  // Against the integer product for steps and slopes over the whole range,
+  // results subnormal and normal.
+  std::mt19937_64 random(20261215);
+  std::uniform_real_distribution<double> fraction(1.0, 2.0);
+  std::uniform_int_distribution<int> exponent(-1074, 1000);
+  std::uniform_int_distribution<int> sign(0, 1);
+  int subnormal = 0;
+  for (int i = 0; i < 20000; ++i) {
+    const double dt = std::ldexp(fraction(random), exponent(random) / 2);
+    const double a =
+        (sign(random) != 0 ? -1.0 : 1.0) *
+        std::ldexp(fraction(random), exponent(random) - 1000 + 500);
+    const double b =
+        (sign(random) != 0 ? -1.0 : 1.0) *
+        std::ldexp(fraction(random), exponent(random) - 1000 + 500);
+    if (!std::isfinite(dt * a) || !(dt > 0.0)) {
+      continue;
+    }
+    const double expected = time_test::ExactHalfProduct(dt, a, b);
+    subnormal += static_cast<int>(std::fpclassify(expected) == FP_SUBNORMAL);
+    double indicator = -1.0;
+    ASSERT_EQ(HeunIncrement(dt, a, b, &indicator), expected)
+        << dt << " " << a << " " << b;
+  }
+  EXPECT_GT(subnormal, 100);
 }
 
 TEST(StepOde, AFailedStepLeavesTheStateUnchanged) {

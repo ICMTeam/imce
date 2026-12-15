@@ -19,7 +19,6 @@
 #include <cstdio>
 #include <cstring>
 #include <limits>
-#include <numeric>
 #include <type_traits>
 #include <utility>
 #include <vector>
@@ -207,7 +206,7 @@ Replay ReplayControl(const F& f, double t0, double t1, double u0,
     const double predictor = u + (step * k1);
     const double k2 = f(t_next, predictor);
     replay.calls.push_back({t_next, predictor});
-    const double heun = u + (step * std::midpoint(k1, k2));
+    const double heun = u + time_test::ExactHalfProduct(step, k1, k2);
     const double indicator = std::fabs(heun - predictor);
     if (indicator <= tolerance) {
       ++replay.accepted;

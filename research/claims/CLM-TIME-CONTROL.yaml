@@ -25,8 +25,8 @@ statement: 'Heun-Euler 2(1) under local step control (IntegrateHeunEulerLocal) a
   of 1.5 takes steps of 1 (ending at 2^52 + 1) and gives u(t1) = 2 exactly; all as the replay does; a first step of 0.75 there,
   below the spacing of the doubles, fails (kNumerical) with u unchanged and no evaluation. Where no step is acceptable (on
   [2, 3], f jumping after t = 2, tolerance 1e-300, factors that never shrink the proposal) every retry ends strictly earlier
-  with a strictly shorter step and the 50 attempts run out (kNumerical) with u unchanged. Heun''s update is dt times the midpoint of
-  its two slopes, so a subnormal step is not halved away: u'' = 2^1021 from -2^-1021 to 2 times the least subnormal, first
+  with a strictly shorter step and the 50 attempts run out (kNumerical) with u unchanged. Heun''s increment is rounded once (CLM-TIME-ORDERS),
+  so a subnormal step is not halved away: u'' = 2^1021 from -2^-1021 to 2 times the least subnormal, first
   step 2^-1021, tolerance 2^-54, takes a subnormal last step with no rejection, as the replay does. The indicator is used for these
   local decisions only (E5): LocalStepReport holds the accepted and rejected counts and the last step and no error field,
   and on u'' = u over [0, 5], where the replay makes the same steps and every accepted indicator is at most the tolerance

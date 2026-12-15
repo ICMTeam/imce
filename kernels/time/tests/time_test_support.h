@@ -7,8 +7,10 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
 #include <utility>
 #include <vector>
 
@@ -186,6 +188,50 @@ struct Record {
     return {items.begin(), items.begin() + static_cast<std::ptrdiff_t>(count)};
   }
 };
+
+// dt (a + b)/2 to the nearest double, ties to even, written apart from
+// kernels.time: the sum a + b rounded (a/2 + b/2 if it overflows, with no
+// halving after), then the exact product of the integer significands of dt
+// and the sum (at most 106 bits) rounded once. Zero and non-finite factors
+// give the plain product.
+inline double ExactHalfProduct(double dt, double a, double b) {
+  __extension__ using Wide = unsigned __int128;
+  double sum = a + b;
+  int halve = 1;
+  if (std::isinf(sum) && std::isfinite(a) && std::isfinite(b)) {
+    sum = (a / 2.0) + (b / 2.0);
+    halve = 0;
+  }
+  if (!std::isfinite(dt) || !std::isfinite(sum) || dt == 0.0 || sum == 0.0) {
+    return std::ldexp(dt * sum, -halve);
+  }
+  const bool negative = (dt < 0.0) != (sum < 0.0);
+  int dt_exponent = 0;
+  int sum_exponent = 0;
+  // Integer significands in [2^52, 2^53).
+  const auto dt_bits = static_cast<std::uint64_t>(
+      std::ldexp(std::frexp(std::fabs(dt), &dt_exponent), 53));
+  const auto sum_bits = static_cast<std::uint64_t>(
+      std::ldexp(std::frexp(std::fabs(sum), &sum_exponent), 53));
+  const Wide exact = static_cast<Wide>(dt_bits) * sum_bits;
+  // The value is exact * 2^scale with exact in [2^104, 2^106).
+  const int scale = dt_exponent + sum_exponent - 106 - halve;
+  const int bits = (exact >> 105) != 0 ? 106 : 105;
+  // The result is kept * 2^quantum: 53 bits, or fewer when subnormal.
+  const int quantum = std::max(scale + bits - 53, -1074);
+  const int shift = quantum - scale;
+  if (shift >= 107) {
+    return negative ? -0.0 : 0.0;
+  }
+  Wide kept = exact >> shift;
+  const Wide rest = exact - (kept << shift);
+  const Wide half = static_cast<Wide>(1) << (shift - 1);
+  if (rest > half || (rest == half && (kept & 1U) != 0)) {
+    ++kept;
+  }
+  const double magnitude = std::ldexp(static_cast<double>(kept), quantum);
+  return negative ? -magnitude : magnitude;
+}
 
 // A value of OdeMethod that names no method, as a caller could pass.
 inline OdeMethod NoMethod() {
