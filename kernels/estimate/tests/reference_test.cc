@@ -251,15 +251,27 @@ struct Estimated {
   std::int64_t n = 0;
   bool endpoint = false;
   bool available = false;
-  // Clear of rounding: difference and true error each above 100 times the
-  // rounding budget of the fine solution.
-  bool clear = false;
   int order = 0;
-  double estimate = 0.0;  // s = 1
+  // From EstimateStepDoubling with s = 1.
+  double estimate = 0.0;
+  // The difference and the true error of the fine solution, computed here
+  // from the observations and the exact solution.
+  double difference = 0.0;
   double true_error = 0.0;
+  // The reference script's numbers.
+  double frozen_difference = 0.0;
   double frozen_estimate = 0.0;
   double frozen_true_error = 0.0;
 };
+
+// The rounding filter: a case counts in the effectivity statistics only
+// if its difference and its true error each exceed 100 times the rounding
+// budget of the fine solution, so that no effectivity is a ratio of
+// rounding noise. Applied to the numbers computed here and, separately, to
+// the frozen ones.
+bool ClearOfRounding(double difference, double true_error, std::int64_t n) {
+  return std::fmin(difference, true_error) > 100.0 * RoundingBudget(2 * n);
+}
 
 double Median(std::vector<double> values) {
   std::sort(values.begin(), values.end());
@@ -283,6 +295,10 @@ Summary Summarize(const std::vector<double>& values) {
           Median(values), *std::max_element(values.begin(), values.end())};
 }
 
+// The values computed here against the same computation on the frozen
+// numbers: those differ by the rounding of the two codes (the agreement
+// checks below bound it by N 2^-52 per solution), far below 1e-6 relative
+// for the cases clear of rounding.
 void ExpectClose(double imce, double frozen, const std::string& what) {
   EXPECT_LE(std::fabs(imce - frozen), 1.0e-6 * std::fabs(frozen)) << what;
 }
@@ -325,6 +341,11 @@ struct Frozen {
   }
 };
 
+Frozen& FrozenData() {
+  static Frozen frozen;
+  return frozen;
+}
+
 // The identity of a frozen case.
 Estimated ReadCase(const Json& entry,
                    const std::map<std::string, int>& orders) {
@@ -342,59 +363,33 @@ Estimated ReadCase(const Json& entry,
   return e;
 }
 
-// A1: the counterexample is estimated pointwise, not as the zero
-// difference of the peaks.
-void CheckCounterexample(const Estimated& e, const std::vector<double>& coarse,
-                         const std::vector<double>& fine, double difference) {
-  const double peak_coarse = *std::max_element(coarse.begin(), coarse.end());
-  const double peak_fine = *std::max_element(fine.begin(), fine.end());
-  EXPECT_EQ(peak_coarse, 2.0);
-  EXPECT_EQ(peak_fine, 2.0);
-  EXPECT_EQ(std::round(difference * 1.0e6), 484094.0);
-  EXPECT_EQ(std::round(e.true_error * 1.0e6), 903174.0);
-  EXPECT_GT(e.estimate, 0.48);
-  std::printf(
-      "counterexample: peaks %.17g and %.17g, estimate %.9f, true error "
-      "%.9f\n",
-      peak_coarse, peak_fine, e.estimate, e.true_error);
-}
-
-// An available case: the true error from the exact solution, and the
-// comparison with the reference script's numbers.
-void CheckAvailable(Estimated& e, const Json& entry, double difference,
-                    const std::map<std::int64_t, std::vector<double>>& observed,
-                    const ObservationSet& set) {
-  const double eps = std::stod(e.eps);
-  const std::vector<double>& fine = observed.at(2 * e.n);
-  for (std::size_t i = 0; i < fine.size(); ++i) {
-    const double t = e.endpoint ? 1.0 : set.t[i];
-    e.true_error = std::fmax(e.true_error, std::fabs(fine[i] - Exact(t, eps)));
-  }
-  e.frozen_estimate = Number(entry, "estimate");
-  e.frozen_true_error = Number(entry, "true_error_fine");
-  // The C++ and Python solutions round differently: each observation is
-  // within one rounding unit per step (N 2^-52) plus 1e-9 relative.
-  const double budget = RoundingBudget(2 * e.n);
-  EXPECT_LE(std::fabs(difference - Number(entry, "difference")),
-            (2.0 * budget) + (1.0e-9 * difference))
-      << e.id;
-  EXPECT_EQ(e.estimate, difference / (std::ldexp(1.0, e.order) - 1.0)) << e.id;
-  EXPECT_LE(std::fabs(e.true_error - e.frozen_true_error),
-            budget + (1.0e-9 * e.true_error))
-      << e.id;
-  e.clear = std::fmin(difference, e.true_error) > 100.0 * budget;
-  if (e.id == "A-EST-backward_euler-0p001-10-sampled_max") {
-    CheckCounterexample(e, observed.at(e.n), fine, difference);
-  }
-}
-
-// One frozen case estimated with s = 1 on observations of kernels.time
-// solutions.
-Estimated EstimateCase(const Json& entry,
-                       const std::map<std::string, int>& orders,
-                       Frozen& frozen) {
-  Estimated e = ReadCase(entry, orders);
+// The observations of a case's stable resolutions (the observation
+// operator of the test), keyed by steps.
+std::map<std::int64_t, std::vector<double>> Observations(const Estimated& e,
+                                                         Frozen& frozen) {
   const ObservationSet& set = frozen.Set(e.eps);
+  const double eps = std::stod(e.eps);
+  const OdeMethod method = MethodNamed(e.method);
+  std::map<std::int64_t, std::vector<double>> observed;
+  for (const std::int64_t n : {e.n, 2 * e.n}) {
+    if (IsStableStep(method, 1.0 / static_cast<double>(n), eps)) {
+      observed[n] = Observe(frozen.Levels(e.method, e.eps, n), e.endpoint, set);
+    }
+  }
+  return observed;
+}
+
+// EstimateStepDoubling() on a case with safety factor s, its stability
+// from the method's predicate.
+struct Run {
+  Status status;
+  ErrorAssessment assessment;
+  EstimateWork work;
+  extent_t values = 0;
+};
+
+Run EstimateWith(const Estimated& e, double safety,
+                 const std::map<std::int64_t, std::vector<double>>& observed) {
   const double eps = std::stod(e.eps);
   const OdeMethod method = MethodNamed(e.method);
   StepDoublingRequest request;
@@ -404,57 +399,119 @@ Estimated EstimateCase(const Json& entry,
       IsStableStep(method, 1.0 / static_cast<double>(e.n), eps);
   request.fine_stable =
       IsStableStep(method, 1.0 / static_cast<double>(2 * e.n), eps);
-  // The observations of the stable resolutions only.
-  std::map<std::int64_t, std::vector<double>> observed;
-  for (const std::int64_t n : {e.n, 2 * e.n}) {
-    if (IsStableStep(method, 1.0 / static_cast<double>(n), eps)) {
-      observed[n] = Observe(frozen.Levels(e.method, e.eps, n), e.endpoint, set);
-    }
-  }
+  request.safety = safety;
   Precomputed observe{&observed};
-  Result<EstimateWorkspace> workspace = CreateEstimateWorkspace(
-      e.endpoint ? 1 : static_cast<extent_t>(set.t.size()));
+  const extent_t values =
+      e.endpoint ? 1 : static_cast<extent_t>(FrozenData().Set(e.eps).t.size());
+  Result<EstimateWorkspace> workspace = CreateEstimateWorkspace(values);
   EXPECT_TRUE(workspace.ok());
-  ErrorAssessment assessment;
-  EstimateWork work;
-  const Status status =
-      EstimateStepDoubling(request, observe, *workspace, assessment, work);
-  EXPECT_TRUE(status.ok()) << e.id << ": " << status.message();
-  e.available = assessment.available();
+  Run run;
+  run.values = values;
+  run.status = EstimateStepDoubling(request, observe, *workspace,
+                                    run.assessment, run.work);
+  return run;
+}
+
+// A1: the counterexample is estimated pointwise, not as the zero
+// difference of the peaks.
+void CheckCounterexample(const Estimated& e, const std::vector<double>& coarse,
+                         const std::vector<double>& fine) {
+  const double peak_coarse = *std::max_element(coarse.begin(), coarse.end());
+  const double peak_fine = *std::max_element(fine.begin(), fine.end());
+  EXPECT_EQ(peak_coarse, 2.0);
+  EXPECT_EQ(peak_fine, 2.0);
+  EXPECT_EQ(std::round(e.difference * 1.0e6), 484094.0);
+  EXPECT_EQ(std::round(e.true_error * 1.0e6), 903174.0);
+  EXPECT_EQ(e.estimate, e.difference);  // p = 1, s = 1
+  EXPECT_GT(e.estimate, 0.48);
+  std::printf(
+      "counterexample: peaks %.17g and %.17g, estimate %.9f, true error "
+      "%.9f\n",
+      peak_coarse, peak_fine, e.estimate, e.true_error);
+}
+
+// An available case: the difference and the true error computed here, the
+// estimate against them, and the agreement with the reference script.
+void CheckAvailable(
+    Estimated& e, const Json& entry, const Run& run,
+    const std::map<std::int64_t, std::vector<double>>& observed) {
+  const ObservationSet& set = FrozenData().Set(e.eps);
+  const double eps = std::stod(e.eps);
+  const std::vector<double>& coarse = observed.at(e.n);
+  const std::vector<double>& fine = observed.at(2 * e.n);
+  for (std::size_t i = 0; i < fine.size(); ++i) {
+    const double t = e.endpoint ? 1.0 : set.t[i];
+    e.difference = std::fmax(e.difference, std::fabs(coarse[i] - fine[i]));
+    e.true_error = std::fmax(e.true_error, std::fabs(fine[i] - Exact(t, eps)));
+  }
+  EXPECT_EQ(run.assessment.difference(), std::optional<double>(e.difference))
+      << e.id;
+  // s = 1: d / (2^p - 1), one rounding (the difference is far from the
+  // subnormal range).
+  EXPECT_EQ(e.estimate, e.difference / (std::ldexp(1.0, e.order) - 1.0))
+      << e.id;
+  e.frozen_difference = Number(entry, "difference");
+  e.frozen_estimate = Number(entry, "estimate");
+  e.frozen_true_error = Number(entry, "true_error_fine");
+  // The C++ and Python solutions round differently (as in kernels.time's
+  // reference test): each observed value is within one rounding unit of a
+  // value of size about 1 per step, N 2^-52, plus 1e-9 relative; a
+  // difference of two observations within twice that.
+  const double budget = RoundingBudget(2 * e.n);
+  EXPECT_LE(std::fabs(e.difference - e.frozen_difference),
+            (2.0 * budget) + (1.0e-9 * e.difference))
+      << e.id;
+  EXPECT_LE(std::fabs(e.true_error - e.frozen_true_error),
+            budget + (1.0e-9 * e.true_error))
+      << e.id;
+  if (e.id == "A-EST-backward_euler-0p001-10-sampled_max") {
+    CheckCounterexample(e, coarse, fine);
+  }
+}
+
+// One frozen case estimated with s = 1 on observations of kernels.time
+// solutions.
+Estimated EstimateCase(const Json& entry,
+                       const std::map<std::string, int>& orders) {
+  Estimated e = ReadCase(entry, orders);
+  const auto observed = Observations(e, FrozenData());
+  const Run run = EstimateWith(e, 1.0, observed);
+  EXPECT_TRUE(run.status.ok()) << e.id << ": " << run.status.message();
+  e.available = run.assessment.available();
   // A3: exactly the frozen unstable cases are unavailable, with no number
   // and no observation.
   EXPECT_EQ(e.available, Boolean(entry, "explicit_stable")) << e.id;
   if (!e.available) {
-    EXPECT_EQ(assessment.reason(), UnavailableReason::kCoarseUnstable) << e.id;
-    EXPECT_EQ(assessment.estimate(), std::nullopt) << e.id;
-    EXPECT_EQ(work.observations, 0U) << e.id;
-    EXPECT_EQ(work.unavailable, 1U) << e.id;
+    EXPECT_EQ(run.assessment.reason(), UnavailableReason::kCoarseUnstable)
+        << e.id;
+    EXPECT_EQ(run.assessment.estimate(), std::nullopt) << e.id;
+    EXPECT_EQ(run.assessment.difference(), std::nullopt) << e.id;
+    EXPECT_EQ(run.work.observations, 0U) << e.id;
+    EXPECT_EQ(run.work.unavailable, 1U) << e.id;
     return e;
   }
-  EXPECT_EQ(work.observations, 2U) << e.id;
-  EXPECT_EQ(work.observed_values,
-            2U * static_cast<std::uint64_t>(workspace->values()))
+  EXPECT_EQ(run.work.observations, 2U) << e.id;
+  EXPECT_EQ(run.work.observed_values,
+            2U * static_cast<std::uint64_t>(run.values))
       << e.id;
-  EXPECT_EQ(work.assessments, 1U) << e.id;
-  const std::optional<double> estimate = assessment.estimate();
-  const std::optional<double> difference = assessment.difference();
-  if (!estimate.has_value() || !difference.has_value()) {
+  EXPECT_EQ(run.work.assessments, 1U) << e.id;
+  const std::optional<double> estimate = run.assessment.estimate();
+  if (!estimate.has_value()) {
     ADD_FAILURE() << e.id << ": available without a number";
     return e;
   }
   e.estimate = *estimate;
-  CheckAvailable(e, entry, *difference, observed, set);
+  CheckAvailable(e, entry, run, observed);
   return e;
 }
 
 std::vector<Estimated> EstimateEveryFrozenCase() {
-  Frozen frozen;
-  const std::map<std::string, int> orders = frozen.Orders();
-  const Json& cases = Member(frozen.expected, "estimator_cases");
+  const std::map<std::string, int> orders = FrozenData().Orders();
+  const Json& cases = Member(FrozenData().expected, "estimator_cases");
   std::vector<Estimated> out;
   out.reserve(cases.size());
   for (std::size_t row = 0; row < cases.size(); ++row) {
-    out.push_back(EstimateCase(**cases.At(row), orders, frozen));
+    out.push_back(EstimateCase(**cases.At(row), orders));
   }
   return out;
 }
@@ -472,83 +529,142 @@ TEST(FrozenReferencesA, StepDoublingOnEveryFrozenCase) {
   int clear = 0;
   for (const Estimated& e : estimated) {
     available += static_cast<int>(e.available);
-    clear += static_cast<int>(e.clear);
+    if (!e.available) {
+      continue;
+    }
+    // The rounding filter selects the same cases on either side.
+    const bool mine = ClearOfRounding(e.difference, e.true_error, e.n);
+    EXPECT_EQ(mine,
+              ClearOfRounding(e.frozen_difference, e.frozen_true_error, e.n))
+        << e.id;
+    clear += static_cast<int>(mine);
   }
   std::printf(
-      "frozen estimator cases: %zu, %d available, %d unavailable, "
-      "%d clear of rounding\n",
+      "frozen estimator cases: %zu, %d available, %d unavailable, %d clear "
+      "of rounding\n",
       estimated.size(), available,
       static_cast<int>(estimated.size()) - available, clear);
   EXPECT_EQ(available, 300);
+  EXPECT_EQ(clear, 277);
 }
 
-// E3 and E4: safety factors per regime set on the calibration split; the
-// effectivity per regime and the decisions on the test split.
-TEST(FrozenReferencesA, EffectivityAndDecisionsOnTheTestSplit) {
-  const std::vector<Estimated>& estimated = AllEstimated();
-  const std::vector<std::string> regimes = {"non_stiff", "near_one", "stiff"};
-  // s_regime = max(1, 1 / min effectivity) over the calibration cases of the
-  // regime clear of rounding; the same from the frozen numbers.
+const std::vector<std::string>& Regimes() {
+  static const std::vector<std::string> regimes = {"non_stiff", "near_one",
+                                                   "stiff"};
+  return regimes;
+}
+
+// E3: s_regime = max(1, 1 / min effectivity) over the calibration cases of
+// the regime clear of rounding, from the numbers computed here (first) and
+// from the frozen ones (second).
+std::pair<std::map<std::string, double>, std::map<std::string, double>>
+Calibrate(const std::vector<Estimated>& estimated) {
+  // The values the claim states, worked from the frozen numbers.
+  const std::map<std::string, std::pair<int, double>> stated = {
+      {"non_stiff", {107, 1.0309}},
+      {"near_one", {26, 1.1071}},
+      {"stiff", {6, 2.1979}}};
   std::map<std::string, double> safety;
   std::map<std::string, double> frozen_safety;
-  for (const std::string& regime : regimes) {
-    double least = 0.0;
-    double frozen_least = 0.0;
-    int count = 0;
+  for (const std::string& regime : Regimes()) {
+    std::vector<double> mine;
+    std::vector<double> theirs;
     for (const Estimated& e : estimated) {
-      if (e.split != "calibration" || e.regime != regime || !e.clear) {
+      if (e.split != "calibration" || e.regime != regime || !e.available) {
         continue;
       }
-      const double effectivity = e.estimate / e.true_error;
-      const double frozen = e.frozen_estimate / e.frozen_true_error;
-      least = (count == 0) ? effectivity : std::fmin(least, effectivity);
-      frozen_least = (count == 0) ? frozen : std::fmin(frozen_least, frozen);
-      ++count;
+      if (ClearOfRounding(e.difference, e.true_error, e.n)) {
+        mine.push_back(e.estimate / e.true_error);
+      }
+      if (ClearOfRounding(e.frozen_difference, e.frozen_true_error, e.n)) {
+        theirs.push_back(e.frozen_estimate / e.frozen_true_error);
+      }
     }
-    ASSERT_GT(count, 0) << regime;
-    safety[regime] = std::fmax(1.0, 1.0 / least);
-    frozen_safety[regime] = std::fmax(1.0, 1.0 / frozen_least);
+    EXPECT_EQ(static_cast<int>(mine.size()), stated.at(regime).first) << regime;
+    EXPECT_EQ(theirs.size(), mine.size()) << regime;
+    if (mine.empty() || theirs.empty()) {
+      ADD_FAILURE() << regime << ": no calibration case";
+      continue;
+    }
+    safety[regime] =
+        std::fmax(1.0, 1.0 / *std::min_element(mine.begin(), mine.end()));
+    frozen_safety[regime] =
+        std::fmax(1.0, 1.0 / *std::min_element(theirs.begin(), theirs.end()));
     ExpectClose(safety[regime], frozen_safety[regime], regime);
-    std::printf("calibration %s: %d cases, safety %.6f\n", regime.c_str(),
-                count, safety[regime]);
+    EXPECT_EQ(std::round(frozen_safety[regime] * 1.0e4),
+              std::round(stated.at(regime).second * 1.0e4))
+        << regime;
+    std::printf("calibration %s: %zu cases, safety %.6f\n", regime.c_str(),
+                mine.size(), safety[regime]);
   }
-  // The test split, calibrated: each applicable case estimated again with
-  // its regime's safety factor.
-  std::map<std::string, double> calibrated;  // id -> s eta
+  return {safety, frozen_safety};
+}
+
+// The calibrated estimate of every available test case, from
+// EstimateStepDoubling() with its regime's safety factor.
+std::map<std::string, double> EstimateCalibrated(
+    const std::vector<Estimated>& estimated,
+    const std::map<std::string, double>& safety) {
+  std::map<std::string, double> calibrated;
   for (const Estimated& e : estimated) {
     if (e.split != "test" || !e.available) {
       continue;
     }
-    calibrated[e.id] = safety.at(e.regime) * e.estimate;
+    const Run run =
+        EstimateWith(e, safety.at(e.regime), Observations(e, FrozenData()));
+    EXPECT_TRUE(run.status.ok()) << e.id;
+    const std::optional<double> estimate = run.assessment.estimate();
+    EXPECT_TRUE(estimate.has_value()) << e.id;
+    calibrated[e.id] = estimate.value_or(std::nan(""));
   }
-  for (const std::string& regime : regimes) {
+  return calibrated;
+}
+
+// E3: the effectivity per regime on the test split, with s = 1 and
+// calibrated, against the same from the frozen numbers and the values the
+// claim states (min, median, max; to four decimals).
+void CheckEffectivity(const std::vector<Estimated>& estimated,
+                      const std::map<std::string, double>& calibrated,
+                      const std::map<std::string, double>& frozen_safety) {
+  const std::map<std::string, std::pair<std::size_t, std::vector<double>>>
+      stated = {
+          {"non_stiff", {98, {0.9748, 1.0002, 1.1717, 1.0050, 1.0311, 1.2079}}},
+          {"near_one", {32, {0.7190, 1.0188, 3.3963, 0.7960, 1.1279, 3.7600}}},
+          {"stiff", {8, {0.4857, 0.8961, 1.0492, 1.0675, 1.9696, 2.3060}}}};
+  for (const std::string& regime : Regimes()) {
     std::vector<double> raw;
     std::vector<double> scaled;
     std::vector<double> frozen_raw;
     std::vector<double> frozen_scaled;
     for (const Estimated& e : estimated) {
-      if (e.split != "test" || e.regime != regime || !e.clear) {
+      if (e.split != "test" || e.regime != regime || !e.available) {
         continue;
       }
-      raw.push_back(e.estimate / e.true_error);
-      scaled.push_back(calibrated.at(e.id) / e.true_error);
-      frozen_raw.push_back(e.frozen_estimate / e.frozen_true_error);
-      frozen_scaled.push_back(frozen_safety.at(regime) * e.frozen_estimate /
-                              e.frozen_true_error);
+      if (ClearOfRounding(e.difference, e.true_error, e.n)) {
+        raw.push_back(e.estimate / e.true_error);
+        scaled.push_back(calibrated.at(e.id) / e.true_error);
+      }
+      if (ClearOfRounding(e.frozen_difference, e.frozen_true_error, e.n)) {
+        frozen_raw.push_back(e.frozen_estimate / e.frozen_true_error);
+        frozen_scaled.push_back(frozen_safety.at(regime) * e.frozen_estimate /
+                                e.frozen_true_error);
+      }
     }
     const Summary r = Summarize(raw);
     const Summary s = Summarize(scaled);
     const Summary fr = Summarize(frozen_raw);
     const Summary fs = Summarize(frozen_scaled);
-    ASSERT_GT(r.count, 0U) << regime;
-    for (const auto& [mine, theirs, what] :
-         {std::make_tuple(r.min, fr.min, "raw min"),
-          std::make_tuple(r.median, fr.median, "raw median"),
-          std::make_tuple(r.max, fr.max, "raw max"),
-          std::make_tuple(s.min, fs.min, "calibrated min"),
-          std::make_tuple(s.median, fs.median, "calibrated median"),
-          std::make_tuple(s.max, fs.max, "calibrated max")}) {
-      ExpectClose(mine, theirs, regime + " " + what);
+    EXPECT_EQ(r.count, stated.at(regime).first) << regime;
+    EXPECT_EQ(fr.count, r.count) << regime;
+    const double mine[] = {r.min, r.median, r.max, s.min, s.median, s.max};
+    const double theirs[] = {fr.min, fr.median, fr.max,
+                             fs.min, fs.median, fs.max};
+    for (std::size_t k = 0; k < 6; ++k) {
+      ExpectClose(mine[k], theirs[k],
+                  regime + " statistic " + std::to_string(k));
+      EXPECT_EQ(std::round(theirs[k] * 1.0e4),
+                std::round(stated.at(regime).second[k] * 1.0e4))
+          << regime << " statistic " << k;
     }
     std::printf(
         "test %s: %zu cases; effectivity min/median/max %.4f/%.4f/%.4f "
@@ -556,85 +672,124 @@ TEST(FrozenReferencesA, EffectivityAndDecisionsOnTheTestSplit) {
         regime.c_str(), r.count, r.min, r.median, r.max, s.min, s.median,
         s.max);
   }
-  // E4: the decisions of the test requests over every test pair (method,
-  // N) at the request's eps, by calibrated estimates against the true
-  // errors; the same from the frozen numbers.
-  const Json cases = ReadJson("benchmarks/references/A/cases.json");
-  const Json& requests = Member(cases, "requests");
-  std::map<std::string, const Estimated*> by_id;
-  for (const Estimated& e : estimated) {
-    by_id[e.id] = &e;
-  }
+}
+
+// The decision counts of one test request.
+struct Decisions {
   int decided = 0;
   int unavailable = 0;
   int false_success = 0;
   int false_failure = 0;
-  int frozen_false_success = 0;
-  int frozen_false_failure = 0;
+};
+
+// E4: one test request decided over every test pair (method, N) at its
+// eps, by calibrated estimates against true errors: from the numbers
+// computed here (first) and from the frozen ones (second).
+std::pair<Decisions, Decisions> Decide(
+    const Json& request, const std::vector<Estimated>& estimated,
+    const std::map<std::string, const Estimated*>& by_id,
+    const std::map<std::string, double>& calibrated,
+    const std::map<std::string, double>& frozen_safety) {
+  const std::string eps = Text(request, "epsilon");
+  const std::string target = Text(request, "target");
+  const Json& tolerances = Member(request, "tolerances");
+  const bool wants_endpoint = target != "sampled_max";
+  const bool wants_sampled = target != "endpoint";
+  const double endpoint_tol =
+      wants_endpoint ? Number(tolerances, "endpoint_abs") : 0.0;
+  const double sampled_tol =
+      wants_sampled ? Number(tolerances, "sampled_max_abs") : 0.0;
+  const auto meets = [&](double endpoint, double sampled) {
+    return (!wants_endpoint || endpoint <= endpoint_tol) &&
+           (!wants_sampled || sampled <= sampled_tol);
+  };
+  Decisions mine;
+  Decisions theirs;
+  for (const Estimated& e : estimated) {
+    if (e.split != "test" || e.eps != eps || !e.endpoint) {
+      continue;
+    }
+    std::string sampled_id = e.id;
+    sampled_id.replace(sampled_id.rfind("endpoint"), 8, "sampled_max");
+    const Estimated& s = *by_id.at(sampled_id);
+    EXPECT_EQ(s.available, e.available) << e.id;
+    if (!e.available) {
+      ++mine.unavailable;
+      ++theirs.unavailable;
+      continue;
+    }
+    ++mine.decided;
+    ++theirs.decided;
+    const bool claimed = meets(calibrated.at(e.id), calibrated.at(s.id));
+    const bool met = meets(e.true_error, s.true_error);
+    const double f = frozen_safety.at(e.regime);
+    const bool frozen_claimed =
+        meets(f * e.frozen_estimate, f * s.frozen_estimate);
+    const bool frozen_met = meets(e.frozen_true_error, s.frozen_true_error);
+    mine.false_success += static_cast<int>(claimed && !met);
+    mine.false_failure += static_cast<int>(!claimed && met);
+    theirs.false_success += static_cast<int>(frozen_claimed && !frozen_met);
+    theirs.false_failure += static_cast<int>(!frozen_claimed && frozen_met);
+  }
+  return {mine, theirs};
+}
+
+// E3 and E4 on the test split, with safety factors set on the calibration
+// split only.
+TEST(FrozenReferencesA, EffectivityAndDecisionsOnTheTestSplit) {
+  const std::vector<Estimated>& estimated = AllEstimated();
+  const auto [safety, frozen_safety] = Calibrate(estimated);
+  ASSERT_EQ(safety.size(), 3U);
+  const std::map<std::string, double> calibrated =
+      EstimateCalibrated(estimated, safety);
+  CheckEffectivity(estimated, calibrated, frozen_safety);
+  std::map<std::string, const Estimated*> by_id;
+  for (const Estimated& e : estimated) {
+    by_id[e.id] = &e;
+  }
+  // The counts the claim states per request (false successes, false
+  // failures), worked from the frozen numbers: only A-TEST-01 and
+  // A-TEST-03 (eps 1, endpoint and joint) have a false failure.
+  const Json& requests = Member(FrozenData().cases, "requests");
+  Decisions total;
+  int test_requests = 0;
   for (std::size_t i = 0; i < requests.size(); ++i) {
     const Json& request = **requests.At(i);
     if (Text(request, "split") != "test") {
       continue;
     }
-    const std::string eps = Text(request, "epsilon");
-    const std::string target = Text(request, "target");
-    const Json& tolerances = Member(request, "tolerances");
-    const bool wants_endpoint = target != "sampled_max";
-    const bool wants_sampled = target != "endpoint";
-    const double endpoint_tol =
-        wants_endpoint ? Number(tolerances, "endpoint_abs") : 0.0;
-    const double sampled_tol =
-        wants_sampled ? Number(tolerances, "sampled_max_abs") : 0.0;
-    int request_fs = 0;
-    int request_ff = 0;
-    for (const Estimated& e : estimated) {
-      if (e.split != "test" || e.eps != eps || !e.endpoint) {
-        continue;
-      }
-      // The pair's sampled-maximum case.
-      std::string sampled_id = e.id;
-      sampled_id.replace(sampled_id.rfind("endpoint"), 8, "sampled_max");
-      const Estimated& s = *by_id.at(sampled_id);
-      if (!e.available) {
-        EXPECT_FALSE(s.available);
-        ++unavailable;
-        continue;
-      }
-      ++decided;
-      const double safety_e = safety.at(e.regime);
-      const double frozen_safety_e = frozen_safety.at(e.regime);
-      const bool claimed =
-          (!wants_endpoint || calibrated.at(e.id) <= endpoint_tol) &&
-          (!wants_sampled || calibrated.at(s.id) <= sampled_tol);
-      const bool met = (!wants_endpoint || e.true_error <= endpoint_tol) &&
-                       (!wants_sampled || s.true_error <= sampled_tol);
-      const bool frozen_claimed =
-          (!wants_endpoint ||
-           frozen_safety_e * e.frozen_estimate <= endpoint_tol) &&
-          (!wants_sampled ||
-           frozen_safety_e * s.frozen_estimate <= sampled_tol);
-      const bool frozen_met =
-          (!wants_endpoint || e.frozen_true_error <= endpoint_tol) &&
-          (!wants_sampled || s.frozen_true_error <= sampled_tol);
-      EXPECT_EQ(safety_e * e.estimate, calibrated.at(e.id));
-      request_fs += static_cast<int>(claimed && !met);
-      request_ff += static_cast<int>(!claimed && met);
-      frozen_false_success += static_cast<int>(frozen_claimed && !frozen_met);
-      frozen_false_failure += static_cast<int>(!frozen_claimed && frozen_met);
-    }
-    false_success += request_fs;
-    false_failure += request_ff;
-    std::printf("%s (eps %s, %s): %d false successes, %d false failures\n",
-                Text(request, "id").c_str(), eps.c_str(), target.c_str(),
-                request_fs, request_ff);
+    ++test_requests;
+    const std::string id = Text(request, "id");
+    const auto [mine, theirs] =
+        Decide(request, estimated, by_id, calibrated, frozen_safety);
+    EXPECT_EQ(mine.decided, theirs.decided) << id;
+    EXPECT_EQ(mine.false_success, theirs.false_success) << id;
+    EXPECT_EQ(mine.false_failure, theirs.false_failure) << id;
+    EXPECT_EQ(theirs.false_success, 0) << id;
+    EXPECT_EQ(theirs.false_failure,
+              (id == "A-TEST-01" || id == "A-TEST-03") ? 1 : 0)
+        << id;
+    total.decided += mine.decided;
+    total.unavailable += mine.unavailable;
+    total.false_success += mine.false_success;
+    total.false_failure += mine.false_failure;
+    std::printf(
+        "%s (eps %s, %s): %d decisions, %d false successes, %d false "
+        "failures\n",
+        id.c_str(), Text(request, "epsilon").c_str(),
+        Text(request, "target").c_str(), mine.decided, mine.false_success,
+        mine.false_failure);
   }
   std::printf(
       "test requests: %d decisions, %d pairs unavailable, %d false "
       "successes, %d false failures\n",
-      decided, unavailable, false_success, false_failure);
-  EXPECT_EQ(false_success, frozen_false_success);
-  EXPECT_EQ(false_failure, frozen_false_failure);
-  EXPECT_GT(decided, 0);
+      total.decided, total.unavailable, total.false_success,
+      total.false_failure);
+  EXPECT_EQ(test_requests, 12);
+  EXPECT_EQ(total.decided, 222);
+  EXPECT_EQ(total.unavailable, 30);
+  EXPECT_EQ(total.false_success, 0);
+  EXPECT_EQ(total.false_failure, 2);
 }
 
 }  // namespace

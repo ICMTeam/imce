@@ -10,13 +10,13 @@ statement: 'An inapplicable estimator returns assessment_unavailable with no num
   that the inapplicable ones call no observation and that a default-constructed assessment is unavailable (kNotAssessed);
   that invalid requests (no workspace memory, steps below 1 or whose double overflows, order above 52, safety not finite
   and positive, work counts without room) are refused before any observation with the assessment and work unchanged; that
-  a failing observation''s Status is returned with the assessment unchanged; and that the work counts the observations
-  made, the values compared, and one assessment or one unavailable per result. imce.kernels.estimate.reference_test, with
-  stability from the methods'' predicates, finds exactly the 36 frozen cases marked unstable unavailable (kCoarseUnstable,
-  no number, no observation) and the other 300 available. The tests run in cpu-debug and cpu-release with g++-15 and
-  clang++-21; the public headers compile with exceptions disabled (imce.kernels.estimate.no_exceptions), Doxygen reports
-  no warning for them (imce.kernels.estimate.docs), and the module passes the repository''s clang-format, clang-tidy and
-  SPDX checks. The work is on the host only.'
+  a failing observation''s Status (its code and message) is returned with the assessment, its number and reason,
+  unchanged; and that the work counts the observations made, the values compared, and one assessment or one unavailable
+  per result. imce.kernels.estimate.reference_test, with stability from the methods'' predicates, finds exactly the 36
+  frozen cases marked unstable unavailable (kCoarseUnstable, no number, no observation) and the other 300 available. The
+  tests run in cpu-debug and cpu-release with g++-15 and clang++-21; the public headers compile with exceptions disabled
+  (imce.kernels.estimate.no_exceptions), Doxygen reports no warning for them (imce.kernels.estimate.docs), and the module
+  passes the repository''s clang-format, clang-tidy and SPDX checks. The work is on the host only.'
 status: proposed
 inputs:
 - kernels/estimate

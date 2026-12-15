@@ -112,6 +112,63 @@ TEST(EstimateStepDoubling, EstimatesFromTheStatedFormula) {
   }
 }
 
+TEST(EstimateStepDoubling, NoIntermediateUnderflowOrOverflow) {
+  const double d = std::numeric_limits<double>::denorm_min();
+  const double big = std::numeric_limits<double>::max();
+  EstimateWorkspace workspace = Workspace(1);
+  struct Case {
+    double coarse;
+    double fine;
+    int order;
+    double safety;
+    double estimate;  // s d / (2^p - 1), worked by hand
+  };
+  const Case cases[] = {
+      // d / 3 underflows to zero; s d / 3 = 2^-1022.
+      {d, 0.0, 2, 3.0 * std::ldexp(1.0, 52), std::ldexp(1.0, -1022)},
+      // A subnormal estimate: 2^-1000 2^-60 / 1.
+      {std::ldexp(1.0, -1000), 0.0, 1, std::ldexp(1.0, -60),
+       std::ldexp(1.0, -1060)},
+      // A large difference and a small factor: DBL_MAX / 2.
+      {big, 0.0, 1, 0.5, 0.5 * big},
+      {0.0, 0.0, 3, 1.0e300, 0.0},
+  };
+  for (const Case& c : cases) {
+    std::vector<std::int64_t> steps;
+    Scripted observe{{c.coarse}, {c.fine}, &steps};
+    ErrorAssessment assessment;
+    EstimateWork work;
+    ASSERT_TRUE(EstimateStepDoubling(Applicable(c.order, 10, c.safety), observe,
+                                     workspace, assessment, work)
+                    .ok());
+    EXPECT_EQ(assessment.estimate(), std::optional<double>(c.estimate))
+        << c.coarse << " " << c.safety;
+  }
+}
+
+TEST(EstimateStepDoubling, UsesTheRequestAsGiven) {
+  // The callback changes the caller's request during the first
+  // observation; the estimate keeps the request it was given.
+  EstimateWorkspace workspace = Workspace(1);
+  StepDoublingRequest request = Applicable(1, 10, 1.0);
+  std::vector<std::int64_t> steps;
+  auto observe = [&request, &steps](std::int64_t n,
+                                    const ObservationView& out) noexcept {
+    steps.push_back(n);
+    request.coarse_steps = std::numeric_limits<std::int64_t>::max();
+    request.order = 0;
+    request.safety = kNan;
+    out(0) = (steps.size() == 1) ? 1.0 : 0.5;
+    return Status::Ok();
+  };
+  ErrorAssessment assessment;
+  EstimateWork work;
+  ASSERT_TRUE(
+      EstimateStepDoubling(request, observe, workspace, assessment, work).ok());
+  EXPECT_EQ(steps, (std::vector<std::int64_t>{10, 20}));
+  EXPECT_EQ(assessment.estimate(), std::optional<double>(0.5));
+}
+
 TEST(EstimateStepDoubling, ComparesPointwiseNotThePeaks) {
   // Equal peaks (2) and so a zero difference of the maxima, but the values
   // differ by 1.5 at the second time: the estimate is not zero (A1).
@@ -202,6 +259,7 @@ TEST(EstimateStepDoubling, NonFiniteValuesGiveNoNumber) {
     EXPECT_FALSE(assessment.available());
     EXPECT_EQ(assessment.reason(), c.reason);
     EXPECT_EQ(assessment.estimate(), std::nullopt);
+    EXPECT_EQ(assessment.difference(), std::nullopt);
     EXPECT_EQ(steps.size(), 2U);
     EXPECT_EQ(work.observations, 2U);
     EXPECT_EQ(work.observed_values, 4U);
@@ -213,8 +271,6 @@ TEST(EstimateStepDoubling, NonFiniteValuesGiveNoNumber) {
 TEST(EstimateStepDoubling, RefusesBeforeAnyObservation) {
   EstimateWorkspace workspace = Workspace(3);
   const EstimateWorkspace empty;
-  EstimateWorkspace moved = Workspace(3);
-  EstimateWorkspace target = std::move(moved);
   struct Case {
     const char* what;
     StepDoublingRequest request;
@@ -236,8 +292,6 @@ TEST(EstimateStepDoubling, RefusesBeforeAnyObservation) {
   const std::int64_t largest = std::numeric_limits<std::int64_t>::max() / 2;
   const Case cases[] = {
       {"no memory", good, &empty, {}, ErrorCode::kInvalidArgument},
-      // NOLINTNEXTLINE(bugprone-use-after-move)
-      {"moved from", good, &moved, {}, ErrorCode::kInvalidArgument},
       {"zero steps",
        with([](auto& r) { r.coarse_steps = 0; }),
        &workspace,
@@ -333,11 +387,15 @@ TEST(EstimateStepDoubling, AFailingObservationIsReturned) {
     Scripted observe{{1.0, 2.0}, {1.5, 2.0}, &steps, fail_from};
     ErrorAssessment assessment = ErrorAssessment::Available(7.0, 8.0);
     EstimateWork work;
-    EXPECT_EQ(EstimateStepDoubling(Applicable(1, 10, 1.0), observe, workspace,
-                                   assessment, work)
-                  .code(),
-              ErrorCode::kNumerical);
+    const Status status = EstimateStepDoubling(Applicable(1, 10, 1.0), observe,
+                                               workspace, assessment, work);
+    // The callback's own Status, message included.
+    EXPECT_EQ(status.code(), ErrorCode::kNumerical);
+    EXPECT_EQ(status.message(), "the solve failed");
     EXPECT_EQ(static_cast<int>(steps.size()), fail_from);
+    EXPECT_TRUE(assessment.available());
+    EXPECT_EQ(assessment.reason(), UnavailableReason::kNone);
+    EXPECT_EQ(assessment.difference(), std::optional<double>(7.0));
     EXPECT_EQ(assessment.estimate(), std::optional<double>(8.0));
     EXPECT_EQ(work.observations, static_cast<std::uint64_t>(fail_from));
     EXPECT_EQ(work.observed_values,
@@ -411,6 +469,14 @@ TEST(CreateEstimateWorkspace, HoldsTwoObservations) {
   const EstimateWorkspace empty;
   EXPECT_FALSE(empty.holds_memory());
   EXPECT_EQ(empty.values(), 0);
+  // A moved-from workspace holds no memory, like a default-constructed
+  // one, which the estimator refuses (RefusesBeforeAnyObservation).
+  EstimateWorkspace moved = Workspace(2);
+  const EstimateWorkspace target = std::move(moved);
+  EXPECT_TRUE(target.holds_memory());
+  // The moved-from state is what is under test.
+  // NOLINTNEXTLINE(bugprone-use-after-move,clang-analyzer-cplusplus.Move)
+  EXPECT_FALSE(moved.holds_memory());
 }
 
 // The observation operator must be nothrow-invocable with a prvalue

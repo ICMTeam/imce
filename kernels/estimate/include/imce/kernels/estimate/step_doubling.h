@@ -196,7 +196,9 @@ struct EstimateWorkspaceAccess;
  * @brief The memory of a step-doubling estimate for observations of
  *   @f$m@f$ values: the coarse and the fine observation, in host memory.
  * Move-only. Made by CreateEstimateWorkspace(). A default-constructed or
- * moved-from workspace holds no memory and the estimator refuses it.
+ * moved-from workspace holds no memory and the estimator refuses it. The
+ * views coarse() and fine() refer to its memory: they are valid while the
+ * workspace lives and is not moved from or assigned to.
  * @ingroup imce_kernels
  */
 class EstimateWorkspace {
@@ -296,6 +298,35 @@ inline constexpr int kLargestOrder = 52;
     assessment = ErrorAssessment::Unavailable(reason);
   }
   return status;
+}
+
+/**
+ * @brief @f$s\,d / (2^p - 1)@f$ without premature underflow or overflow.
+ * The significands of @f$s@f$ and @f$d@f$ (std::frexp, in
+ * @f$[1/2, 1)@f$) are multiplied and divided by @f$2^p - 1@f$ (exact for
+ * @f$p \le 52@f$) in the normal range, two roundings, and the exponents
+ * are applied last (std::ldexp, one more rounding only where the result is
+ * subnormal; infinite where it overflows). So the estimate is zero only
+ * when @f$d@f$ is, and a representable estimate is not lost to an
+ * intermediate result.
+ * @param[in] safety @f$s@f$, finite and positive.
+ * @param[in] difference @f$d@f$, finite and not negative.
+ * @param[in] order @f$1 \le p \le 52@f$.
+ * @return The estimate.
+ */
+[[nodiscard]] inline double ScaledEstimate(double safety, double difference,
+                                           int order) noexcept {
+  if (difference == 0.0) {
+    return 0.0;
+  }
+  int safety_exponent = 0;
+  int difference_exponent = 0;
+  const double safety_fraction = std::frexp(safety, &safety_exponent);
+  const double difference_fraction =
+      std::frexp(difference, &difference_exponent);
+  const double divisor = std::ldexp(1.0, order) - 1.0;
+  return std::ldexp((safety_fraction * difference_fraction) / divisor,
+                    safety_exponent + difference_exponent);
 }
 
 /**
@@ -418,12 +449,18 @@ template <typename Observe>
  * 4. A non-finite observed value gives assessment_unavailable
  *    (kNonFiniteObservation); a non-finite @f$d@f$ or @f$\eta@f$ gives
  *    kNonFiniteEstimate. Otherwise the assessment carries @f$d@f$ and
- *    @f$\eta = s\,(d / (2^p - 1))@f$.
+ *    @f$\eta = s\,d / (2^p - 1)@f$, computed without premature underflow
+ *    or overflow (internal_estimate_step_doubling::ScaledEstimate()).
+ *
+ * The request is copied on entry, so a callback that changes the caller's
+ * request does not change this estimate. The callback must not move,
+ * replace or destroy `workspace` (the observations are written through
+ * views of it); it may read the observation it has written.
  *
  * Work: one observation per call made, @f$m@f$ observed values per
  * successful call, and one assessment or one unavailable per result.
  * @tparam Observe An ObservationOperator.
- * @param[in] request The order, steps, stability and safety factor.
+ * @param[in] requested The order, steps, stability and safety factor.
  * @param[in] observe The observation operator.
  * @param[in] workspace Holds the two observations.
  * @param[out] assessment The result, when OK is returned.
@@ -435,12 +472,14 @@ template <typename Observe>
  */
 template <typename Observe>
   requires ObservationOperator<Observe>
-[[nodiscard]] Status EstimateStepDoubling(const StepDoublingRequest& request,
+[[nodiscard]] Status EstimateStepDoubling(const StepDoublingRequest& requested,
                                           Observe& observe,
                                           const EstimateWorkspace& workspace,
                                           ErrorAssessment& assessment,
                                           EstimateWork& work) noexcept {
   namespace internal = internal_estimate_step_doubling;
+  // A copy: the callback cannot change the request after the checks.
+  const StepDoublingRequest request = requested;
   Status status = internal::CheckRequest(request, workspace, work);
   if (!status.ok()) {
     return status;
@@ -476,8 +515,8 @@ template <typename Observe>
   for (extent_t i = 0; i < coarse.size(); ++i) {
     difference = std::fmax(difference, std::fabs(coarse(i) - fine(i)));
   }
-  const double divisor = std::ldexp(1.0, request.order) - 1.0;
-  const double estimate = request.safety * (difference / divisor);
+  const double estimate =
+      internal::ScaledEstimate(request.safety, difference, request.order);
   if (!std::isfinite(difference) || !std::isfinite(estimate)) {
     return internal::Unavailable(UnavailableReason::kNonFiniteEstimate,
                                  assessment, work);
