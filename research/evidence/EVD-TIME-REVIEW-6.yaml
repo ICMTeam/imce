@@ -1,0 +1,33 @@
+kind: Evidence
+id: EVD-TIME-REVIEW-6
+type: review
+by: codex
+verdict: fail
+commit: f48b19f5a5675038f65a1d4da246e228d974ceec
+command: tools/imce-os review CTX-K-TIME-ODE --prompt-file review-time6.txt --effort
+  high
+recorded_at: '2026-12-15T12:58:53+00:00'
+sources:
+- path: research/evidence/files/CTX-K-TIME-ODE/review-d663321.md
+  sha256: f8a8d88c3c5d64c6c674f95d29c8ca0e788ac62f167aa2d6d1f71c8d21d51082
+tested_inputs:
+  kernels: 07f525a70cf47f58b8e41bde0ac4ce68ce1eb5a0a3e741bc06774e9dd3fdd48a
+  kernels/time: 279ac375cca32f141490a1e55bfbb98b4e4ddb673ccb232761c6d67e7ce4c0e1
+  research/interfaces/time-ode.json: 0537ef76a180722d7457f91128e4bedd1a5ad38a2082768a4f307ff0ac6b2ea4
+supports:
+- CLM-TIME-ORDERS
+- CLM-TIME-STABILITY
+- CLM-TIME-CONTROL
+- CLM-TIME-INTERFACE
+claim_specs:
+  CLM-TIME-ORDERS: 111e4c7bc563a1c02e3d2af561c24fe208558f2f466721f8cf0c1b1fed59755f
+  CLM-TIME-STABILITY: ab4a02e9b4e63237685bf7a10fe4ca91a710096c492f3da95237aeb78b9bb84d
+  CLM-TIME-CONTROL: 9e03d906aae052965aab893f45b512053ce9b88dc2a932054abeab3d5dee97ca
+  CLM-TIME-INTERFACE: 2d404814c82bc867b300f4523f10c0617249f68c8e415b940babb53a209162ee
+context_inputs:
+  CTX-K-ALGEBRA: 8a32f4aa593b8e746e897c7c8bb2e366c0b27a0ab0d325c86560572b9816be42
+  CTX-REF-A: 5137f70cf24a21e90688115dff941934d4a1d4a4ff1aec30c0a3ce1f62d3c278
+subject: a199b3983daebc4bac1eb56bb0465eeb0c088240848b863a475ce62831b10550
+note: 'Review 6 of d663321 returned it: the midpoint of the slopes underflows for
+  tiny slopes (0 and the least subnormal with dt 2^1023), so a step to be rejected
+  is accepted. Fixed in f48b19f.'
