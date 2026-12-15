@@ -4,16 +4,19 @@ context: CTX-K-ESTIMATE-ODE
 acceptance: A1
 statement: 'kernels.estimate''s global step doubling (EstimateStepDoubling) acts on the observation operator of the quantity of
   interest (E2): the caller''s callback observe(steps, out) returns the observation vector of the solution with N and then
-  2N uniform steps (sampling and interpolation included), and the estimate is eta = s d / (2^p - 1), computed from the
-  significands and exponents of s and d so that no intermediate result underflows or overflows and a subnormal estimate is
-  the exact value rounded to nearest (zero only where d is zero or the exact value is at most half the least subnormal),
-  with the pointwise difference d = max_i |O_N_i - O_2N_i|, never the difference of the maxima.
-  imce.kernels.estimate.step_doubling_test checks the formula against values worked by hand (orders 1, 2, 3 and 52, safety
-  factors 1 and 1.5), that the callback is asked for N and then 2N steps (also when it changes the caller''s request
-  meanwhile: the request is copied on entry), that s d / 3 with d the least subnormal and s = 3 2^52 is 2^-1022 (d/3 alone
-  underflows), a subnormal estimate 2^-1060 and DBL_MAX/2 are exact, 3d (7/6) / 7 (whose rounded significand product lies
-  at the tie d/2 while the exact value is above it) gives d, exactly d/2 gives 0 (ties to even), d/4 gives 0, and values
-  just above d/2 and just below 3d/2 give d, and that observations with equal peaks (2) but values 1.5 apart give the
+  2N uniform steps (sampling and interpolation included), and the estimate is eta = s d / (2^p - 1), computed in exact
+  integer arithmetic from the significands and exponents of s and d and rounded once to the nearest double, ties to even
+  (so no intermediate result underflows or overflows, and the estimate is zero only where d is zero or the exact value is
+  at most half the least subnormal), with the pointwise difference d = max_i |O_N_i - O_2N_i|, never the difference of the
+  maxima. imce.kernels.estimate.step_doubling_test checks the formula against values worked by hand (orders 1, 2, 3 and
+  52, safety factors 1 and 1.5), that the callback is asked for N and then 2N steps (also when it changes the caller''s
+  request meanwhile: the request is copied on entry), that s d / 3 with d the least subnormal and s = 3 2^52 is 2^-1022
+  (d/3 alone underflows), a subnormal estimate 2^-1060 and DBL_MAX/2 are exact, 3d (7/6) / 7 (whose rounded significand
+  product lies at the tie d/2 while the exact value is above it) gives d, exactly d/2 gives 0 (ties to even), d/4 gives 0,
+  values just above d/2 and just below 3d/2 give d, the tie (3 2^49 + 1/2) d from d = (1.5 + 2^-51) 2^-1022, s = 0.75, p =
+  2 gives the even 3 2^49 d, d d / 3 gives 0 without raising an overflow, and 50000 random cases over the whole range
+  (more than 1000 subnormal results, a quarter with d a small multiple of the least subnormal) equal bit for bit a 128-bit
+  integer computation written in the test, and that observations with equal peaks (2) but values 1.5 apart give the
   estimate 1.5. imce.kernels.estimate.reference_test observes kernels.time solutions of problem A (the endpoint value, or
   linear interpolation at the frozen observation times, written in the test) and estimates the documented counterexample
   (backward Euler, epsilon 0.001, N = 10 and 20, sampled maximum): both observed peaks are 2, so their difference is 0,

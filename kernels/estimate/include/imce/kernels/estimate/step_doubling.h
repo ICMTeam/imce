@@ -41,6 +41,7 @@
 #ifndef IMCE_KERNELS_ESTIMATE_STEP_DOUBLING_H_
 #define IMCE_KERNELS_ESTIMATE_STEP_DOUBLING_H_
 
+#include <algorithm>
 #include <cmath>
 #include <concepts>
 #include <cstdint>
@@ -301,20 +302,118 @@ inline constexpr int kLargestOrder = 52;
 }
 
 /**
- * @brief @f$s\,d / (2^p - 1)@f$ without premature underflow or overflow.
- * The significands of @f$s@f$ and @f$d@f$ (std::frexp, in
- * @f$[1/2, 1)@f$) are multiplied, with the exact error of the product
- * (std::fma), and divided by @f$2^p - 1@f$ (exact for @f$p \le 52@f$), with
- * the exact remainder of the quotient (std::fma), all in the normal range;
- * the exponents are applied last (std::ldexp, exact where the result is
- * normal, infinite where it overflows). Where the result is subnormal,
- * std::ldexp rounds a second time; where the rounded quotient lies half
- * way between two subnormal results and the exact value does not, the
- * result moves to the side of the exact value (the sign of the product's
- * error plus the quotient's remainder). So a subnormal result is the
- * exact value rounded to nearest, and the estimate is zero only where
- * @f$d@f$ is zero or the exact @f$s\,d / (2^p - 1)@f$ is at most half the
- * least subnormal.
+ * @brief An unsigned 128-bit integer as two 64-bit words, for the exact
+ *   arithmetic of ScaledEstimate() (compiler extensions are off).
+ */
+struct Wide {
+  /// The high word.
+  std::uint64_t high = 0;
+  /// The low word.
+  std::uint64_t low = 0;
+};
+
+/**
+ * @brief The exact product of two integers below @f$2^{53}@f$.
+ * @param[in] a The first.
+ * @param[in] b The second.
+ * @return @f$a\,b < 2^{106}@f$.
+ */
+[[nodiscard]] constexpr Wide Multiply(std::uint64_t a,
+                                      std::uint64_t b) noexcept {
+  constexpr std::uint64_t kHalf = 0xFFFFFFFFU;
+  const std::uint64_t a0 = a & kHalf;
+  const std::uint64_t a1 = a >> 32U;
+  const std::uint64_t b0 = b & kHalf;
+  const std::uint64_t b1 = b >> 32U;
+  // a1, b1 < 2^21: the cross terms and their sum stay below 2^54.
+  const std::uint64_t low = a0 * b0;
+  const std::uint64_t cross = (a0 * b1) + (a1 * b0) + (low >> 32U);
+  return {(a1 * b1) + (cross >> 32U), (cross << 32U) | (low & kHalf)};
+}
+
+/**
+ * @brief A shifted left by a few bits.
+ * @param[in] value Below @f$2^{128 - bits}@f$.
+ * @param[in] bits In [1, 63].
+ * @return @f$value \cdot 2^{bits}@f$.
+ */
+[[nodiscard]] constexpr Wide ShiftLeft(const Wide& value,
+                                       unsigned bits) noexcept {
+  return {(value.high << bits) | (value.low >> (64U - bits)),
+          value.low << bits};
+}
+
+/**
+ * @brief The quotient and remainder of a division by a small divisor.
+ * @param[in] value The dividend.
+ * @param[in] divisor In @f$[1, 2^{52})@f$.
+ * @param[out] remainder @f$value \bmod divisor@f$.
+ * @return @f$\lfloor value / divisor \rfloor@f$.
+ */
+[[nodiscard]] constexpr Wide Divide(const Wide& value, std::uint64_t divisor,
+                                    std::uint64_t& remainder) noexcept {
+  // Long division by bytes: the partial remainder stays below 2^60.
+  Wide quotient;
+  std::uint64_t rest = 0;
+  for (int byte = 15; byte >= 0; --byte) {
+    const std::uint64_t word = (byte >= 8) ? value.high : value.low;
+    const auto shift = static_cast<unsigned>((byte % 8) * 8);
+    rest = (rest << 8U) | ((word >> shift) & 0xFFU);
+    const std::uint64_t digit = rest / divisor;
+    rest %= divisor;
+    quotient = ShiftLeft(quotient, 8);
+    quotient.low |= digit;
+  }
+  remainder = rest;
+  return quotient;
+}
+
+/**
+ * @brief The number of significant bits.
+ * @param[in] value Not zero.
+ * @return In [1, 128].
+ */
+[[nodiscard]] constexpr int BitLength(const Wide& value) noexcept {
+  int bits = (value.high != 0) ? 128 : 64;
+  std::uint64_t top = (value.high != 0) ? value.high : value.low;
+  while ((top & (std::uint64_t{1} << 63U)) == 0) {
+    top <<= 1U;
+    --bits;
+  }
+  return bits;
+}
+
+/**
+ * @brief Bits @f$[from, from + count)@f$ of a value.
+ * @param[in] value The value.
+ * @param[in] from In [0, 127].
+ * @param[in] count In [1, 64], with @f$from + count \le 128@f$.
+ * @return Those bits as an integer.
+ */
+[[nodiscard]] constexpr std::uint64_t Bits(const Wide& value, int from,
+                                           int count) noexcept {
+  std::uint64_t out = 0;
+  for (int k = count - 1; k >= 0; --k) {
+    const int bit = from + k;
+    const std::uint64_t word = (bit >= 64) ? value.high : value.low;
+    out = (out << 1U) | ((word >> static_cast<unsigned>(bit % 64)) & 1U);
+  }
+  return out;
+}
+
+/**
+ * @brief @f$s\,d / (2^p - 1)@f$ rounded once to the nearest double, ties
+ *   to even.
+ * Exact integer arithmetic: with @f$s = S\,2^{e_s}@f$ and
+ * @f$d = D\,2^{e_d}@f$ (@f$S, D@f$ the 53-bit integer significands), the
+ * value is @f$(S D 2^3 / (2^p - 1))\,2^{e_s + e_d - 3}@f$; the product and
+ * the quotient (at least 56 bits) with its remainder are exact, and the
+ * quotient is rounded once to 53 bits, or to the subnormal spacing, with
+ * the remainder deciding ties. So no intermediate result underflows or
+ * overflows, the estimate is zero only where @f$d@f$ is zero or the exact
+ * value is at most half the least subnormal (a tie at half goes to the
+ * even zero), and it is infinite only where the exact value rounds above
+ * the largest double.
  * @param[in] safety @f$s@f$, finite and positive.
  * @param[in] difference @f$d@f$, finite and not negative.
  * @param[in] order @f$1 \le p \le 52@f$.
@@ -327,33 +426,38 @@ inline constexpr int kLargestOrder = 52;
   }
   int safety_exponent = 0;
   int difference_exponent = 0;
-  const double safety_fraction = std::frexp(safety, &safety_exponent);
-  const double difference_fraction =
-      std::frexp(difference, &difference_exponent);
-  const double divisor = std::ldexp(1.0, order) - 1.0;
-  // In [1/4, 1): the product, its exact error, the quotient and its exact
-  // remainder (hi - quotient * divisor).
-  const double product = safety_fraction * difference_fraction;
-  const double product_error =
-      std::fma(safety_fraction, difference_fraction, -product);
-  const double quotient = product / divisor;
-  const double remainder = std::fma(-quotient, divisor, product);
-  // The sign of (exact value - quotient) times the divisor.
-  const double error = remainder + product_error;
-  const int exponent = safety_exponent + difference_exponent;
-  double result = std::ldexp(quotient, exponent);
-  const double back = std::ldexp(result, -exponent);
-  const double gap = quotient - back;
-  if (error != 0.0 && gap != 0.0 && std::isfinite(gap)) {
-    const double half_spacing =
-        std::ldexp(std::numeric_limits<double>::denorm_min(), -exponent - 1);
-    if (std::fabs(gap) == half_spacing && (gap > 0.0) == (error > 0.0)) {
-      result = std::nextafter(
-          result, (gap > 0.0) ? std::numeric_limits<double>::infinity()
-                              : -std::numeric_limits<double>::infinity());
-    }
+  // Integer significands in [2^52, 2^53).
+  const auto safety_bits = static_cast<std::uint64_t>(
+      std::ldexp(std::frexp(safety, &safety_exponent), 53));
+  const auto difference_bits = static_cast<std::uint64_t>(
+      std::ldexp(std::frexp(difference, &difference_exponent), 53));
+  const std::uint64_t divisor =
+      (std::uint64_t{1} << static_cast<unsigned>(order)) - 1U;
+  // value = quotient-with-remainder * 2^scale, the quotient >= 2^55.
+  std::uint64_t remainder = 0;
+  const Wide quotient = Divide(
+      ShiftLeft(Multiply(safety_bits, difference_bits), 3), divisor, remainder);
+  const int scale = safety_exponent + difference_exponent - 106 - 3;
+  const int bits = BitLength(quotient);
+  // The result is kept * 2^quantum: 53 bits, or fewer where subnormal.
+  const int quantum = std::max(scale + bits - 53, -1074);
+  const int shift = quantum - scale;  // at least 3
+  if (shift > bits) {
+    // Below half the least subnormal.
+    return 0.0;
   }
-  return result;
+  // kept = quotient >> shift (at most 53 bits); the dropped bits decide.
+  std::uint64_t kept =
+      (shift >= bits) ? 0 : Bits(quotient, shift, bits - shift);
+  const bool half = Bits(quotient, shift - 1, 1) != 0;
+  bool below_half_rest = remainder != 0;
+  for (int bit = 0; bit < shift - 1 && !below_half_rest; ++bit) {
+    below_half_rest = Bits(quotient, bit, 1) != 0;
+  }
+  if (half && (below_half_rest || (kept & 1U) != 0)) {
+    ++kept;
+  }
+  return std::ldexp(static_cast<double>(kept), quantum);
 }
 
 /**
@@ -477,8 +581,8 @@ template <typename Observe>
  *    (kNonFiniteObservation); a non-finite @f$d@f$ or @f$\eta@f$ gives
  *    kNonFiniteEstimate. Otherwise the assessment carries @f$d@f$ and
  *    @f$\eta = s\,d / (2^p - 1)@f$, computed without premature underflow
- *    or overflow (internal_estimate_step_doubling::ScaledEstimate(): zero
- *    only where the exact value is at most half the least subnormal).
+ *    or overflow, rounded once to nearest
+ *    (internal_estimate_step_doubling::ScaledEstimate()).
  *
  * The request is copied on entry, so a callback that changes the caller's
  * request does not change this estimate. The callback must not move,

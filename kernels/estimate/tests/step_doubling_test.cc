@@ -6,11 +6,15 @@
 // work charged.
 #include "imce/kernels/estimate/step_doubling.h"
 
+#include <algorithm>
+#include <bit>
+#include <cfenv>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <limits>
 #include <optional>
+#include <random>
 #include <utility>
 #include <vector>
 
@@ -154,6 +158,106 @@ TEST(EstimateStepDoubling, NoIntermediateUnderflowOrOverflow) {
     EXPECT_EQ(assessment.estimate(), std::optional<double>(c.estimate))
         << c.coarse << " " << c.safety;
   }
+}
+
+// s d / (2^p - 1) rounded once to nearest, ties to even, written apart
+// from kernels.estimate: the exact product of the integer significands
+// scaled up by 2^20, divided by 2^p - 1 in 128-bit integers, rounded with
+// the remainder as sticky bit.
+double ExactEstimate(double s, double d, int p) {
+  __extension__ using Wide128 = unsigned __int128;
+  if (d == 0.0) {
+    return 0.0;
+  }
+  int es = 0;
+  int ed = 0;
+  const auto sb =
+      static_cast<std::uint64_t>(std::ldexp(std::frexp(s, &es), 53));
+  const auto db =
+      static_cast<std::uint64_t>(std::ldexp(std::frexp(d, &ed), 53));
+  const Wide128 q = (Wide128{1} << static_cast<unsigned>(p)) - 1U;
+  const Wide128 dividend = (static_cast<Wide128>(sb) * db) << 20U;
+  const Wide128 quotient = dividend / q;
+  const bool sticky = (dividend % q) != 0;
+  const int scale = es + ed - 106 - 20;
+  int bits = 0;
+  for (Wide128 v = quotient; v != 0; v >>= 1U) {
+    ++bits;
+  }
+  const int quantum = std::max(scale + bits - 53, -1074);
+  const int shift = quantum - scale;
+  if (shift > bits) {
+    return 0.0;
+  }
+  // The quotient has at least 73 bits, so at least 20 are dropped.
+  if (shift < 1 || shift > 127) {
+    ADD_FAILURE() << "unexpected shift " << shift;
+    return std::nan("");
+  }
+  const Wide128 kept_wide = quotient >> static_cast<unsigned>(shift);
+  auto kept = static_cast<std::uint64_t>(kept_wide);
+  const Wide128 rest = quotient - (kept_wide << static_cast<unsigned>(shift));
+  const Wide128 half = Wide128{1} << static_cast<unsigned>(shift - 1);
+  if (rest > half || (rest == half && (sticky || (kept & 1U) != 0))) {
+    ++kept;
+  }
+  return std::ldexp(static_cast<double>(kept), quantum);
+}
+
+TEST(EstimateStepDoubling, RoundsTheEstimateOnce) {
+  const double d = std::numeric_limits<double>::denorm_min();
+  struct Case {
+    double difference;
+    int order;
+    double safety;
+    double estimate;  // worked by hand
+    const char* what;
+  };
+  const Case cases[] = {
+      // (1.5 + 2^-51) 2^-1022 0.75 / 3 = (3 2^49 + 1/2) d: a tie, to the
+      // even 3 2^49 d.
+      {std::ldexp(1.5 + std::ldexp(1.0, -51), -1022), 2, 0.75,
+       std::ldexp(3.0, 49) * d, "a displaced tie"},
+      // d d / 3: far below d/2, zero, with no overflow on the way.
+      {d, 2, d, 0.0, "far below the least subnormal"},
+      {3.0 * d, 3, 7.0 / 6.0, d, "above a tie at d/2"},
+  };
+  for (const Case& c : cases) {
+    std::feclearexcept(FE_ALL_EXCEPT);
+    const double estimate = internal_estimate_step_doubling::ScaledEstimate(
+        c.safety, c.difference, c.order);
+    EXPECT_EQ(std::fetestexcept(FE_OVERFLOW), 0) << c.what;
+    EXPECT_EQ(estimate, c.estimate) << c.what;
+    EXPECT_EQ(ExactEstimate(c.safety, c.difference, c.order), c.estimate)
+        << c.what;
+  }
+  // Against the 128-bit computation over the whole range, results
+  // subnormal, normal and overflowing included.
+  std::mt19937_64 random(20261216);
+  std::uniform_real_distribution<double> fraction(1.0, 2.0);
+  std::uniform_int_distribution<int> exponent(-1074, 1023);
+  std::uniform_int_distribution<int> order(1, 52);
+  int subnormal = 0;
+  int ties_or_near = 0;
+  for (int i = 0; i < 50000; ++i) {
+    const double safety = std::ldexp(fraction(random), exponent(random) / 2);
+    double difference = std::ldexp(fraction(random), exponent(random));
+    if (i % 4 == 0) {
+      // Small integers times the least subnormal: many exact ties.
+      difference = static_cast<double>(1 + (i % 97)) * d;
+    }
+    const int p = order(random);
+    const double expected = ExactEstimate(safety, difference, p);
+    subnormal += static_cast<int>(std::fpclassify(expected) == FP_SUBNORMAL);
+    ties_or_near += static_cast<int>(i % 4 == 0);
+    ASSERT_EQ(std::bit_cast<std::uint64_t>(
+                  internal_estimate_step_doubling::ScaledEstimate(
+                      safety, difference, p)),
+              std::bit_cast<std::uint64_t>(expected))
+        << safety << " " << difference << " " << p;
+  }
+  EXPECT_GT(subnormal, 1000);
+  EXPECT_GT(ties_or_near, 10000);
 }
 
 TEST(EstimateStepDoubling, UsesTheRequestAsGiven) {
