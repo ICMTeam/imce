@@ -383,6 +383,60 @@ class Parser {
   std::string refusal_;
 };
 
+// The number of instructions the Emitter emits for a tree, saturating at
+// kMaxProgram + 1; computed from the tree, without expanding it.
+constexpr std::uint64_t kTooLarge = std::uint64_t{kMaxProgram} + 1;
+
+std::uint64_t Saturate(std::uint64_t value) {
+  return value > kTooLarge ? kTooLarge : value;
+}
+
+std::uint64_t SizeOf(const Alternation& alternation);
+
+std::uint64_t SizeOnce(const Node& node) {
+  return node.kind == Node::Kind::kGroup ? SizeOf(node.group) : 1;
+}
+
+std::uint64_t SizeRepeated(const Node& node) {
+  const std::uint64_t once = SizeOnce(node);
+  if (once == 0) {
+    return 0;
+  }
+  const auto minimum = static_cast<std::uint64_t>(node.minimum);
+  if (node.maximum == kUnbounded) {
+    return Saturate(1 + once + (minimum * once));
+  }
+  const auto optional = static_cast<std::uint64_t>(node.maximum) - minimum;
+  // once <= kTooLarge and the counts are at most 1000: no overflow.
+  return Saturate((optional * (once + 1)) + (minimum * once));
+}
+
+std::uint64_t SizeOf(const Alternation& alternation) {
+  std::uint64_t size = alternation.size() - 1;  // the splits
+  for (const Sequence& sequence : alternation) {
+    for (const Node& node : sequence) {
+      size = Saturate(size + SizeRepeated(node));
+    }
+  }
+  return size;
+}
+
+// Drops the items that emit no instruction (groups that match only the
+// empty text, however repeated): they match the empty text only, so the
+// search is the same without them, and expanding them would cost work
+// without bound (`((((()){1000}){1000}){1000}){1000}`).
+void Prune(Alternation& alternation) {
+  for (Sequence& sequence : alternation) {
+    std::erase_if(sequence,
+                  [](const Node& node) { return SizeRepeated(node) == 0; });
+    for (Node& node : sequence) {
+      if (node.kind == Node::Kind::kGroup) {
+        Prune(node.group);
+      }
+    }
+  }
+}
+
 // Emits the program backwards: each Emit*() returns the entry of code that
 // continues at `next`.
 class Emitter {
@@ -620,6 +674,14 @@ Result<Pattern> CompilePattern(std::string_view pattern) noexcept {
     if (!parser.Parse(tree, refusal)) {
       return Status(ErrorCode::kInvalidArgument, refusal);
     }
+    // The match instruction is the one more.
+    if (SizeOf(tree) >= kMaxProgram) {
+      return Status(ErrorCode::kInvalidArgument,
+                    "the pattern's program would have more than 2^20 "
+                    "instructions");
+    }
+    Prune(tree);
+    compiled.program.reserve(SizeOf(tree) + 1);
     compiled.program.push_back({Op::kMatch, 0, 0, 0});
     Emitter emitter(compiled.program);
     if (!emitter.Alternative(tree, 0, &compiled.start)) {

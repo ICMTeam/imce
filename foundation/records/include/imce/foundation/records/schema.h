@@ -37,6 +37,7 @@
 #include <memory>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 #include "imce/foundation/core/result.h"
@@ -60,9 +61,33 @@ inline constexpr int kMaxSchemaNesting = 4096;
 
 /**
  * @brief One violated constraint of a document.
+ *
+ * Move-only, as an owning type (its moves do not throw).
  * @ingroup imce_foundation
  */
 struct RecordViolation {
+  /// An empty violation.
+  RecordViolation() noexcept = default;
+  /**
+   * @brief A violation with the given parts.
+   * @param pointer_in The instance location (moved from).
+   * @param keyword_in The failed keyword (moved from).
+   * @param message_in The explanation (moved from).
+   */
+  RecordViolation(std::string pointer_in, std::string keyword_in,
+                  std::string message_in) noexcept
+      : pointer(std::move(pointer_in)),
+        keyword(std::move(keyword_in)),
+        message(std::move(message_in)) {}
+  RecordViolation(const RecordViolation&) = delete;
+  RecordViolation& operator=(const RecordViolation&) = delete;
+  /// Moves the parts; the source is left with valid, unspecified strings.
+  RecordViolation(RecordViolation&&) noexcept = default;
+  /// Moves the parts; the source is left with valid, unspecified strings.
+  /// @return This violation.
+  RecordViolation& operator=(RecordViolation&&) noexcept = default;
+  ~RecordViolation() = default;
+
   /// The JSON Pointer (RFC 6901) of the instance location; empty for the
   /// whole document.
   std::string pointer;

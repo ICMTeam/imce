@@ -26,6 +26,10 @@ set(_schema_root "${PROJECT_SOURCE_DIR}/contracts/schemas")
 file(GLOB _schema_files LIST_DIRECTORIES false CONFIGURE_DEPENDS
      "${_schema_root}/*/*")
 list(SORT _schema_files)
+# The glob notices added and removed files; a changed file must reconfigure
+# too, since its bytes are embedded below.
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
+             ${_schema_files})
 set(_arrays "")
 set(_entries "")
 set(_count 0)

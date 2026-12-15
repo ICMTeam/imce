@@ -121,5 +121,34 @@ TEST(SchemaRegistry, RefusalsAndLimits) {
   EXPECT_EQ(ViolationsText(*document), "/contract\tcontract\n");
 }
 
+// Counted repetition is expanded, within a limit of this implementation
+// beyond ADR 0005: the program of a pattern has at most 2^20 instructions.
+// Items that match only the empty text are dropped before expansion, so
+// repeating them costs nothing (the reference itself does not finish the
+// first pattern below in reasonable time).
+TEST(SchemaRegistry, PatternProgramLimit) {
+  const auto search = [](std::string_view pattern, std::string_view text) {
+    const std::string schemas =
+        R"([{"$schema":"https://json-schema.org/draft/2020-12/schema",)"
+        R"("$id":"urn:t:p","pattern":")" +
+        std::string(pattern) + R"("}])";
+    Result<SchemaRegistry> registry = RegistryOf(schemas);
+    if (!registry.ok()) {
+      return registry.status().code() == ErrorCode::kInvalidArgument ? -1 : -2;
+    }
+    Result<RecordValue> instance = MakeRecordString(text);
+    const Result<std::vector<RecordViolation>> found =
+        registry->Validate(*instance, "urn:t:p");
+    return found.ok() && found->empty() ? 1 : 0;
+  };
+  EXPECT_EQ(search("((((()){1000}){1000}){1000}){1000}a", "xa"), 1);
+  EXPECT_EQ(search("((((()){1000}){1000}){1000}){1000}a", "b"), 0);
+  EXPECT_EQ(search("((((a{0}){1000}){1000}){1000})*b", "b"), 1);
+  // 500 * 2000 + 1 instructions fit; 1000 * 2000 + 1 do not.
+  EXPECT_EQ(search("(a{1000}b{1000}){500}", "ab"), 0);
+  EXPECT_EQ(search("(a{1000}b{1000}){1000}", "ab"), -1);
+  EXPECT_EQ(search("(()|a{1000}b{100}){1000}", "b"), -1);
+}
+
 }  // namespace
 }  // namespace imce

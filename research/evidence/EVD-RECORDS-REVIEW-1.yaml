@@ -1,0 +1,31 @@
+kind: Evidence
+id: EVD-RECORDS-REVIEW-1
+type: review
+by: codex
+verdict: fail
+commit: e93026a2dd7b33e22b9247b3e72936fdfe192147
+command: 'imce-os review CTX-F-RECORDS: first code review of e93026a'
+recorded_at: '2026-12-15T00:34:25+00:00'
+sources:
+- path: research/evidence/files/CTX-F-RECORDS/review-e93026a.md
+  sha256: f9278a32f94cceca6f3141d88dc2a06af006e4e8f2f5663635be61c922f2c098
+tested_inputs:
+  foundation: b5ceeab2f52634e34ec74e1a4ee571561205130109ae6aad7a3687c3e5170e78
+  foundation/records: 379dd3d96620a26cb63b4d23eed7a6a58eacbf24af7457d0acf60bad6969e6ee
+  research/interfaces/records.json: 623536d9103cb494371e87648a7584d6177989c4301f8c244749118829c07bf8
+supports:
+- CLM-RECORDS-AGREEMENT
+- CLM-RECORDS-INTERFACE
+claim_specs:
+  CLM-RECORDS-AGREEMENT: 2819d0c04205ebadfd566db3f02cd8673a2a0f44e56881fdccc360e4b89976cf
+  CLM-RECORDS-INTERFACE: 8f4df438aec4d86926ecb850b38d9faa537c636074c74469b31863d84f030dbf
+context_inputs:
+  CTX-F-IO: c365769d38ce9965dac7355456d052b6ae7728ac01a9d577c2116bd8c976a09e
+  CTX-CONTRACTS: b6113307078cd623aac1f8a90c5218330bca6226e4e1db5e6732a8b6844255af
+subject: f46aa992f79b0af144389f895d87adf72b8f5b2c48c637fab6ae6ab74278a9f2
+note: 'Returned: nested empty counted repetitions hang pattern compilation, the
+  instruction limit refuses patterns Python accepts, allocation failures reported
+  as kInvalidArgument, ReadContractDocument clears violations before reading a text
+  that may view them, schema edits not tracked by the build, dispatch-refused fixtures
+  not checked against their schema, the agreement claim too broad (unpaired surrogates),
+  RecordViolation copyable.'

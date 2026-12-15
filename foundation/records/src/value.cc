@@ -309,6 +309,8 @@ int CompareNumbers(const RecordValue& a, const RecordValue& b) noexcept {
   return x_sign > 0 ? magnitude : -magnitude;
 }
 
+bool IsUtf8(std::string_view text) noexcept { return IsValidUtf8(text); }
+
 std::size_t CodePointCount(std::string_view utf8) noexcept {
   std::size_t count = 0;
   for (const char c : utf8) {

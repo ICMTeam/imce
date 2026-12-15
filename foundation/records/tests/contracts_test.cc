@@ -122,10 +122,12 @@ TEST(Contracts, DocumentsAgreeWithTheReferenceValidator) {
   EXPECT_GT(mutations_invalid, 1500);
 }
 
-// The conformance set of ADR 0005: each invalid fixture is refused with
-// the pointer and keyword invalid/expectations.json states (by dispatch,
-// exactly the stated dispatch violation); each valid one is read, written
-// canonically and read back equal.
+// The conformance set of ADR 0005, as contracts/tests/test_contracts.py
+// checks it: the 0.1.0 schema of each invalid fixture's contract, applied
+// directly, reports the pointer and keyword invalid/expectations.json
+// states; reading the fixture refuses it with that violation too, or with
+// exactly the stated dispatch violation; each valid fixture is read,
+// written canonically and read back equal.
 TEST(Contracts, ConformanceSet) {
   const Result<RecordValue> expectations =
       RepositoryJson("contracts/fixtures/0.1.0/invalid/expectations.json");
@@ -137,21 +139,31 @@ TEST(Contracts, ConformanceSet) {
     const Result<std::string> text =
         RepositoryFile("contracts/fixtures/0.1.0/invalid/" + name);
     ASSERT_TRUE(text.ok()) << name;
+    const std::string line =
+        std::string(*(*expected.Find("pointer"))->AsString()) + "\t" +
+        std::string(*(*expected.Find("keyword"))->AsString()) + "\n";
+    const Result<RecordValue> value = ReadRecordText(*text);
+    ASSERT_TRUE(value.ok()) << name;
+    const std::string uri =
+        "urn:imce:contract:" + name.substr(0, name.find('/')) + ":0.1.0";
+    const Result<std::vector<RecordViolation>> direct =
+        (*ContractSchemas())->Validate(*value, uri);
+    ASSERT_TRUE(direct.ok()) << name;
+    EXPECT_NE(ViolationsText(*direct).find(line), std::string::npos)
+        << name << "\n"
+        << ViolationsText(*direct);
     std::vector<RecordViolation> violations;
     const Result<ContractDocument> document =
         ReadContractDocument(*text, &violations);
     ASSERT_FALSE(document.ok()) << name;
     const Result<const RecordValue*> dispatch = expected.Find("dispatch");
     if (dispatch.ok()) {
-      const std::string line =
+      const std::string dispatch_line =
           std::string(*(*(*dispatch)->Find("pointer"))->AsString()) + "\t" +
           std::string(*(*(*dispatch)->Find("keyword"))->AsString()) + "\n";
-      EXPECT_EQ(ViolationsText(violations), line) << name;
+      EXPECT_EQ(ViolationsText(violations), dispatch_line) << name;
       EXPECT_EQ(document.status().code(), ErrorCode::kVersion) << name;
     } else {
-      const std::string line =
-          std::string(*(*expected.Find("pointer"))->AsString()) + "\t" +
-          std::string(*(*expected.Find("keyword"))->AsString()) + "\n";
       EXPECT_NE(ViolationsText(violations).find(line), std::string::npos)
           << name << "\n"
           << ViolationsText(violations);
@@ -197,6 +209,14 @@ TEST(Contracts, ReadingAndWritingRefusals) {
             ErrorCode::kEncoding);
   EXPECT_TRUE(violations.empty());
   EXPECT_EQ(ReadContractDocument("[]", &violations).status().code(),
+            ErrorCode::kInvalidArgument);
+  EXPECT_EQ(ViolationsText(violations), "\ttype\n");
+  // The text may view a string of the output: it is read before the
+  // output is cleared (a long text, outside any small-string buffer).
+  violations.front().message = "[" + std::string(100, ' ') + "]";
+  EXPECT_EQ(ReadContractDocument(violations.front().message, &violations)
+                .status()
+                .code(),
             ErrorCode::kInvalidArgument);
   EXPECT_EQ(ViolationsText(violations), "\ttype\n");
   EXPECT_EQ(

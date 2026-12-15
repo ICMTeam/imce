@@ -148,9 +148,9 @@ class RecordValue {
   [[nodiscard]] Result<bool> IsInteger() const noexcept;
 
   /// @return The double nearest to a number, kInvalidState for another
-  ///   kind, or kOverflow when its magnitude is above the largest finite
-  ///   double or, for a number other than zero, below the smallest
-  ///   positive one.
+  ///   kind, or kOverflow when that nearest double would be infinite or,
+  ///   for a number other than zero, zero (the rounding decides:
+  ///   `4.9e-324` gives the smallest positive double).
   [[nodiscard]] Result<double> AsDouble() const noexcept;
 
   /// @return A number with a zero fractional part as an integer,

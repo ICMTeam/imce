@@ -210,10 +210,11 @@ Result<ContractDocument> ValidateContractDocument(
 
 Result<ContractDocument> ReadContractDocument(
     std::string_view text, std::vector<RecordViolation>* violations) noexcept {
+  // Read first: `text` may view a string of `*violations`.
+  Result<RecordValue> value = ReadRecordText(text);
   if (violations != nullptr) {
     violations->clear();
   }
-  Result<RecordValue> value = ReadRecordText(text);
   if (!value.ok()) {
     return value.status();
   }

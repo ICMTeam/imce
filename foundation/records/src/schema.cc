@@ -30,6 +30,7 @@ using internal_foundation_records_pattern::CompilePattern;
 using internal_foundation_records_pattern::Pattern;
 using internal_foundation_records_value::CodePointCount;
 using internal_foundation_records_value::CompareNumbers;
+using internal_foundation_records_value::IsUtf8;
 
 /// The state of a SchemaRegistry.
 struct Registry {
@@ -126,10 +127,15 @@ bool IsInteger(const RecordValue& value) {
   return IsNumber(value) && *value.IsInteger();
 }
 
-// Whether a number is >= 0.
+// Whether a number is >= 0: it has no minus sign, or its digits before
+// the exponent are all zero (-0 is 0).
 bool NonNegative(const RecordValue& number) {
-  const Result<RecordValue> zero = MakeRecordNumber("0");
-  return zero.ok() && CompareNumbers(number, *zero) >= 0;
+  const std::string_view text = *number.AsNumberText();
+  if (text.empty() || text.front() != '-') {
+    return true;
+  }
+  const std::string_view mantissa = text.substr(0, text.find_first_of("eE"));
+  return mantissa.find_first_of("123456789") == std::string_view::npos;
 }
 
 /// Checks one schema (_check_schema), collecting its locations, the
@@ -376,7 +382,7 @@ Result<Target> Resolve(const Registry& registry, std::string_view ref,
   }
   std::string pointer = PercentDecode(fragment);
   // The decoded bytes must be UTF-8, as Python's strict unquote() needs.
-  if (!MakeRecordString(pointer).ok()) {
+  if (!IsUtf8(pointer)) {
     return Status(ErrorCode::kInvalidArgument,
                   "malformed percent escape in $ref " + std::string(ref));
   }
@@ -436,8 +442,7 @@ class Validator {
   void Fail(const std::string& pointer, std::string_view keyword,
             std::string_view message) {
     if (out_ != nullptr) {
-      out_->push_back(
-          RecordViolation{pointer, std::string(keyword), std::string(message)});
+      out_->emplace_back(pointer, std::string(keyword), std::string(message));
     }
     ++failures_;
   }
@@ -822,7 +827,7 @@ Result<std::vector<RecordViolation>> SchemaRegistry::ValidateDocument(
   try {
     std::vector<RecordViolation> violations;
     if (document.kind() != RecordKind::kObject) {
-      violations.push_back({"", "type", "a contract document is an object"});
+      violations.emplace_back("", "type", "a contract document is an object");
       return violations;
     }
     const Result<const RecordValue*> contract = document.Find("contract");
@@ -838,14 +843,14 @@ Result<std::vector<RecordViolation>> SchemaRegistry::ValidateDocument(
       }
     }
     if (!known) {
-      violations.push_back({"/contract", "contract", "unknown contract"});
+      violations.emplace_back("/contract", "contract", "unknown contract");
       return violations;
     }
     if (!version.ok() || (*version)->kind() != RecordKind::kString ||
         !state_->schemas.contains(prefix +
                                   std::string(*(*version)->AsString()))) {
-      violations.push_back(
-          {"/version", "version", "unsupported version of the contract"});
+      violations.emplace_back("/version", "version",
+                              "unsupported version of the contract");
       return violations;
     }
     return internal_foundation_records_schema::RunValidation(
