@@ -1,0 +1,31 @@
+kind: Evidence
+id: EVD-TIME-REVIEW-5
+type: review
+by: codex
+verdict: fail
+commit: e69b2883cf96d2f9e12301ba969ed6b96e76f9f8
+command: 'imce-os review CTX-K-TIME-ODE: fifth code review of e69b288'
+recorded_at: '2026-12-15T12:45:06+00:00'
+sources:
+- path: research/evidence/files/CTX-K-TIME-ODE/review-e69b288.md
+  sha256: 0017b4fd800beca5149028610afccdc98e30388edbff99887423972dafb230f5
+tested_inputs:
+  kernels: cc9aa9264bbe80f1a511e0c958fdf5e20033e327f159c075c0c73d63d924e951
+  kernels/time: ca70789b27f293f4a9f560b934d2731b38a7a86d3ea71c9607d249edced31137
+  research/interfaces/time-ode.json: 0537ef76a180722d7457f91128e4bedd1a5ad38a2082768a4f307ff0ac6b2ea4
+supports:
+- CLM-TIME-ORDERS
+- CLM-TIME-STABILITY
+- CLM-TIME-CONTROL
+- CLM-TIME-INTERFACE
+claim_specs:
+  CLM-TIME-ORDERS: 08368d02070f35ca282ae4e8029f0ce3b5fac3f53cd6032a2eeef7520aa0e16e
+  CLM-TIME-STABILITY: ab4a02e9b4e63237685bf7a10fe4ca91a710096c492f3da95237aeb78b9bb84d
+  CLM-TIME-CONTROL: 49193a768b40edc4f3200b792e8754d9c40a03bf4a6d073e1993ab7052e29136
+  CLM-TIME-INTERFACE: 2d404814c82bc867b300f4523f10c0617249f68c8e415b940babb53a209162ee
+context_inputs:
+  CTX-K-ALGEBRA: 8a32f4aa593b8e746e897c7c8bb2e366c0b27a0ab0d325c86560572b9816be42
+  CTX-REF-A: 5137f70cf24a21e90688115dff941934d4a1d4a4ff1aec30c0a3ce1f62d3c278
+subject: a75ba07a11fd909b7d63b618e61190ba1889a20047f171a1c3ef94b3a8875f71
+note: 'Returned: Heun''s update halves the step before multiplying, which underflows
+  for a subnormal step and gives a spurious indicator on a constant right-hand side.'

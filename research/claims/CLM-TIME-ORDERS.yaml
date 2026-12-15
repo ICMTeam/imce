@@ -1,0 +1,66 @@
+kind: Claim
+id: CLM-TIME-ORDERS
+context: CTX-K-TIME-ODE
+acceptance: A1
+statement: 'kernels.time integrates u'' = f(t, u) with forward Euler, backward Euler
+  (Newton on v - u - dt f(t + dt, v) = 0, kernels.algebra SolveNewton) and Heun-Euler
+  2(1), one step (StepOde) or N uniform steps over [t0, t1] with t_i = t0 + (i/N)(t1
+  - t0), t_N = t1 exactly, and the states at every t_i kept (IntegrateUniform);
+  the callbacks must be nothrow-invocable with the argument types the steps pass,
+  the time as a prvalue double (the concepts OdeRightHandSide and OdeJacobian require
+  it, so a callback that may throw does not compile; checked by static assertions,
+  and a callback overloaded for an lvalue time is called through its prvalue overload
+  only). On benchmark A (u'' = -(u - cos t)/epsilon - sin t, u(0) = 2, epsilon 1,
+  0.1, 0.01, 0.001, N = 10 2^k, k = 0..14) imce.kernels.time.reference_test reproduces
+  all 180 frozen error rows of benchmarks/references/A/expected.json: the 162 stable
+  rows agree in the endpoint error and in the maximum error over the observation
+  set (linear interpolation between time levels, sampled at the exact rationals
+  of t_exact) within N 2^-52 + 1e-9 relative (largest difference about 1.3e-11),
+  and the 18 explicit rows with r = dt/epsilon >= 2 are refused. The observed orders
+  log2(e_N / e_2N) of the endpoint and of the sampled maximum, over every pair with
+  coarse r < 1/4 whose fine errors exceed ten times the rounding budget 2N 2^-52,
+  are within 0.1 of the orders cases.json freezes, 1 (forward and backward Euler)
+  and 2 (Heun), with at least two such pairs for each of the 12 (method, epsilon)
+  (102 pairs). imce.kernels.time.step_test checks, against closed forms written
+  in the tests (not taken from the code under test), one step of each method against
+  the amplification factors on u'' = -u/epsilon within 1e-15 |u_n|, the Heun indicator
+  against (r^2/2) max|u_n|, backward Euler on u'' = -u^2 against v = (-1 + sqrt(1
+  + 4 dt u))/(2 dt) to 1e-12, the evaluation times of a uniform integration bit
+  for bit (the last stage at t1 also where t0 + (t1 - t0) rounds below t1; an integration
+  whose stage times t0 and t1 are finite runs even where t0 + dt overflows), the
+  kept levels, and the work charged (forward Euler one evaluation per step, Heun
+  two, backward Euler its Newton evaluations counted both in TimeWork and in its
+  AlgebraWork). Heun''s increment dt (k1 + k2)/2 is rounded once to the nearest
+  double, ties to even (k1 + k2 rounded first, k1/2 + k2/2 if it overflows), subnormal
+  results included: it equals, bit for bit (the sign of a zero included), an integer-significand
+  product written in the test for hand-worked cases (slopes 0 and the least subnormal
+  with dt 2^1023, a subnormal step, a product just above, just below and exactly
+  at half the least subnormal, one just beyond minus half of it, an overflowing
+  sum) and for 20000 random steps and slopes with more than 100 subnormal results;
+  one Heun step from u = 0 gives the same increment. Every failure leaves u unchanged
+  and counts one failed step: a refused evaluation of f or of the Jacobian (its
+  Status returned), a non-finite new state (kNumerical), a Newton solve that does
+  not converge; a failed uniform integration leaves u unchanged and the levels past
+  the failure as they were. The orders are those of these cases, not a proof for
+  other problems. The tests run in cpu-debug and cpu-release with g++-15 and clang++-21;
+  the public headers compile with exceptions disabled (imce.kernels.time.no_exceptions),
+  Doxygen reports no warning for them (imce.kernels.time.docs), and the module passes
+  the repository''s clang-format, clang-tidy and SPDX checks. The work is on the
+  host only.'
+status: verified
+inputs:
+- kernels/time
+- research/interfaces/time-ode.json
+evidence:
+- EVD-TIME-DEBUG-GCC-1
+- EVD-TIME-DEBUG-CLANG-1
+- EVD-TIME-RELEASE-GCC-1
+- EVD-TIME-RELEASE-CLANG-1
+- EVD-TIME-REVIEW-9
+input_hashes:
+  claim: 59c62fbf7af48e6f5a28cfb69e8b7316e9eda80fc932296540d19c15baff9661
+  kernels: 4c2c511b4ba653fdde46c1bb1552418a6e4824e8d9ea264505ee424750ab57d4
+  kernels/time: 9b42e3dee9210575a904bb840b417d4cb6b201e361b4985b377554d2887f87af
+  research/interfaces/time-ode.json: 0537ef76a180722d7457f91128e4bedd1a5ad38a2082768a4f307ff0ac6b2ea4
+sealed_at: '2026-12-15T15:25:07+00:00'
+sealed_commit: 9bfcfd8308b2ac667e440b23baa109eba32260a2

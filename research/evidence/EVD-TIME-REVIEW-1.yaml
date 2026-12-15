@@ -1,0 +1,35 @@
+kind: Evidence
+id: EVD-TIME-REVIEW-1
+type: review
+by: codex
+verdict: fail
+commit: 9bd0d3605ca9f9d1f7b8908877ce4372949be81b
+command: 'imce-os review CTX-K-TIME-ODE: first code review of 9bd0d36'
+recorded_at: '2026-12-15T12:06:39+00:00'
+sources:
+- path: research/evidence/files/CTX-K-TIME-ODE/review-9bd0d36.md
+  sha256: b592579e56bdcdf2f62e993d521bc7fad21445c51d8b9acfab5f8cd1f0f77396
+tested_inputs:
+  kernels: 0a31e448b879e1e5df89f7b74453d0672b13b44d27f42c8f03b54557c451f5ba
+  kernels/time: 1e744d84f82e7718bb33e106edb6aaf1d483a47039d5b449497131128cb65a9f
+  research/interfaces/time-ode.json: 0537ef76a180722d7457f91128e4bedd1a5ad38a2082768a4f307ff0ac6b2ea4
+supports:
+- CLM-TIME-ORDERS
+- CLM-TIME-STABILITY
+- CLM-TIME-CONTROL
+- CLM-TIME-INTERFACE
+claim_specs:
+  CLM-TIME-ORDERS: af0155560f5505cc760449e8918daa08999bbc238700ba4ba6cd1c97bd7daed1
+  CLM-TIME-STABILITY: c519c1c95188011a1a455cdf4234c49ae1c42ef702caa01713c9954631718677
+  CLM-TIME-CONTROL: 49749b2abbab069bc6a97a176af49d5f30757feb722d2be0ffe824d62eae5a3b
+  CLM-TIME-INTERFACE: 2d404814c82bc867b300f4523f10c0617249f68c8e415b940babb53a209162ee
+context_inputs:
+  CTX-K-ALGEBRA: 8a32f4aa593b8e746e897c7c8bb2e366c0b27a0ab0d325c86560572b9816be42
+  CTX-REF-A: 5137f70cf24a21e90688115dff941934d4a1d4a4ff1aec30c0a3ce1f62d3c278
+subject: 0f8b47dd3b6c8d377683a066fce0989ee24635a837969c3da9d42766e0092cd5
+note: 'Returned: the A3 replay and other expected values come from the code under
+  test, the local control can stall when t + step rounds to t1 and does not evaluate
+  the last stage at t1 exactly, Newton tolerances unchecked before writes, output
+  aliasing (indicator, report) unchecked, throwing callbacks unconstrained, steps
+  + 1 can overflow, unknown OdeMethod values unrefused, refusal tests do not snapshot
+  every output.'

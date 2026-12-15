@@ -1,0 +1,74 @@
+kind: Claim
+id: CLM-TIME-CONTROL
+context: CTX-K-TIME-ODE
+acceptance: A3
+statement: 'Heun-Euler 2(1) under local step control (IntegrateHeunEulerLocal) accepts
+  a step when its indicator, the largest difference between the delivered and the
+  embedded Euler solution, is at most the tolerance (AcceptLocalStep; NaN rejected)
+  and next tries dt min(5, max(0.2, 0.9 (tol/eta)^(1/2))) (ProposeLocalStep; 5 for
+  eta = 0, 0.2 for NaN), capped by the largest stable step below 2 epsilon. Each
+  attempt ends at a double t'' > t and takes the step t'' - t, so time and state
+  advance together: when no attempt from t has been rejected and the proposal is
+  at least t1 - t, the attempt is the last, with t'' = t1 exactly; otherwise t''
+  is the largest double below the ceiling (t1, or the end of the attempt just rejected)
+  whose step is at most dt and the cap (the stability limit, and after a rejection
+  below the rejected step), so every retry ends strictly earlier with a strictly
+  shorter step than the attempt it replaces, whatever the factors and the rounding,
+  and the integration fails (kNumerical) when no step is left. imce.kernels.time.control_test
+  replays the control from this definition, written in the test without calling
+  kernels.time (Heun''s stages, the indicator, acceptance and the proposed step),
+  and for every integration of problem A (epsilon 1, 0.1, 0.01; tolerance 1e-3,
+  1e-6, 1e-9; first step 1, so at least one rejection) gets every evaluation of
+  f (its time and state), the accepts, rejects, last step, final state and every
+  counter of the work (no algebra work) bit for bit, with every accepted indicator
+  at most the tolerance, so the decisions follow from the indicator alone; with
+  a tolerance no indicator reaches, every step but the last ends at the largest
+  double whose step is within the largest double below 2 epsilon (the next double
+  would exceed it), the steps cover the interval and the last stage is evaluated
+  at t1; where t + dt only rounds to t1 (t = 0.5, dt = nextafter(0.5, 0)) the attempt
+  ends at the largest double below 1 and the next at 1; where t + (t1 - t) rounds
+  below t1 (t = 1, t1 = 2^53 + 2) the last stage is at t1; where a rejected attempt''s
+  shorter retry would round to t1 (u'' = u from 2^52 to 2^52 + 2, tolerance 1.5,
+  first step 2), also with a least factor of 1 that proposes the rejected step again,
+  the retry ends at 2^52 + 1 and the integration arrives at t1; u'' = t + 1 from
+  -1 to 0 with a least factor of 1 retries with a step below the rejected 1 and
+  arrives; u'' = 1 from 2^52 with a first step of 1.5 takes steps of 1 (ending at
+  2^52 + 1) and gives u(t1) = 2 exactly; all as the replay does; a first step of
+  0.75 there, below the spacing of the doubles, fails (kNumerical) with u unchanged
+  and no evaluation. Where no step is acceptable (on [2, 3], f jumping after t =
+  2, tolerance 1e-300, factors that never shrink the proposal) every retry ends
+  strictly earlier with a strictly shorter step and the 50 attempts run out (kNumerical)
+  with u unchanged. Heun''s increment is rounded once (CLM-TIME-ORDERS), so a subnormal
+  step is not halved away: u'' = 2^1021 from -2^-1021 to 2 times the least subnormal,
+  first step 2^-1021, tolerance 2^-54, takes a subnormal last step with no rejection,
+  as the replay does. The indicator is used for these local decisions only (E5):
+  LocalStepReport holds the accepted and rejected counts and the last step and no
+  error field, and on u'' = u over [0, 5], where the replay makes the same steps
+  and every accepted indicator is at most the tolerance (1e-4, 1e-6), the global
+  error ends more than ten times above the tolerance (about 40 times), so the indicator
+  is no error bound or estimate of the solution. Invalid control fields (14 cases),
+  an empty interval, an invalid relaxation time and u sharing memory with the report
+  or the work are refused before any evaluation of f, with u, every field of the
+  report and every counter of the work unchanged; running out of attempts (kNumerical)
+  or a refused evaluation leaves u unchanged. The tests run in cpu-debug and cpu-release
+  with g++-15 and clang++-21; the public headers compile with exceptions disabled
+  (imce.kernels.time.no_exceptions), Doxygen reports no warning for them (imce.kernels.time.docs),
+  and the module passes the repository''s clang-format, clang-tidy and SPDX checks.
+  The work is on the host only.'
+status: verified
+inputs:
+- kernels/time
+- research/interfaces/time-ode.json
+evidence:
+- EVD-TIME-DEBUG-GCC-1
+- EVD-TIME-DEBUG-CLANG-1
+- EVD-TIME-RELEASE-GCC-1
+- EVD-TIME-RELEASE-CLANG-1
+- EVD-TIME-REVIEW-9
+input_hashes:
+  claim: 72b3644dac351b8ef77224f750083a54cc730ea1d18573c330a776f98ddef092
+  kernels: 4c2c511b4ba653fdde46c1bb1552418a6e4824e8d9ea264505ee424750ab57d4
+  kernels/time: 9b42e3dee9210575a904bb840b417d4cb6b201e361b4985b377554d2887f87af
+  research/interfaces/time-ode.json: 0537ef76a180722d7457f91128e4bedd1a5ad38a2082768a4f307ff0ac6b2ea4
+sealed_at: '2026-12-15T15:25:13+00:00'
+sealed_commit: 9bfcfd8308b2ac667e440b23baa109eba32260a2

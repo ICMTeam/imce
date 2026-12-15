@@ -6,18 +6,18 @@ Updated 2026-12-15 · target IMCE v1.0 by 2027-03-07 (82 calendar days left)
 
 | Measure | Value |
 |---|---|
-| Work glued | 26.5 of 114.5 node-days (23 %) |
-| Nodes glued | 17 of 60 |
-| Remaining critical path | 32.5 node-days |
-| Remaining work over 3 parallel lanes | 29.3 days |
-| Forecast | on track (32.5 of 82 days, node-day estimates) |
+| Work glued | 29.5 of 114.5 node-days (26 %) |
+| Nodes glued | 18 of 60 |
+| Remaining critical path | 31.5 node-days |
+| Remaining work over 3 parallel lanes | 28.3 days |
+| Forecast | on track (31.5 of 82 days, node-day estimates) |
 
 ## Gates
 
 | Gate | Date | Cover | Nodes glued | Passed |
 |---|---|---|---|---|
-| M0 Foundation, contracts and trusted workflow | 2026-12-20 | COV-M0 | 15/15 | yes |
-| M1 Intelligent ODE solve (family A) | 2027-01-10 | COV-M1 | 2/14 | no |
+| M0 Foundation, contracts and trusted workflow | 2026-12-20 | COV-M0 | 15/15 | no |
+| M1 Intelligent ODE solve (family A) | 2027-01-10 | COV-M1 | 3/14 | no |
 | M2 Multiscale elliptic (family B), PC1 web and assistant | 2027-01-31 | COV-M2 | 0/10 | no |
 | M3 Space-time reaction-diffusion (family C), device path, PC2 | 2027-02-14 | COV-M3 | 0/9 | no |
 | M4 Kinetic transport and scattering (family D), PC3 | 2027-02-28 | COV-M4 | 0/7 | no |
@@ -49,7 +49,7 @@ Updated 2026-12-15 · target IMCE v1.0 by 2027-03-07 (82 calendar days left)
 | CTX-K-OBSERVE | M1 | 1.5 | · planned | kernels.observe |
 | CTX-REF-A | M0 | 1 | ✅ glued | Independent references for family A |
 | CTX-K-ESTIMATE-ODE | M1 | 2 | · planned | kernels.estimate: global step doubling |
-| CTX-K-TIME-ODE | M1 | 3 | · planned | kernels.time: FE, BE, Heun-Euler 2(1) |
+| CTX-K-TIME-ODE | M1 | 3 | ✅ glued | kernels.time: FE, BE, Heun-Euler 2(1) |
 | CTX-REF-B | M2 | 1 | · planned | Independent references for family B |
 | CTX-K-MULTISCALE | M2 | 1.5 | · planned | kernels.multiscale: 1D effective coefficient |
 | CTX-K-SPACE-ELLIPTIC | M2 | 3 | · planned | kernels.space: conservative 1D elliptic operator |
@@ -90,11 +90,11 @@ Updated 2026-12-15 · target IMCE v1.0 by 2027-03-07 (82 calendar days left)
 
 ## Critical path
 
-CTX-K-TIME-ODE → CTX-S-ODE → CTX-E-SELECT-ODE → CTX-E-RUN → CTX-E-RECORD → CTX-APP-CLI → CTX-GATE-M1 → CTX-WEB-ODE → CTX-GATE-M2 → CTX-WEB-ELLIPTIC → CTX-GATE-M3 → CTX-WEB-SPACETIME → CTX-GATE-M4 → CTX-H1-HELDOUT → CTX-H3-DOCS → CTX-H2-AUDIT → CTX-H4-RELEASE
+CTX-K-ESTIMATE-ODE → CTX-S-ODE → CTX-E-SELECT-ODE → CTX-E-RUN → CTX-E-RECORD → CTX-APP-CLI → CTX-GATE-M1 → CTX-WEB-ODE → CTX-GATE-M2 → CTX-WEB-ELLIPTIC → CTX-GATE-M3 → CTX-WEB-SPACETIME → CTX-GATE-M4 → CTX-H1-HELDOUT → CTX-H3-DOCS → CTX-H2-AUDIT → CTX-H4-RELEASE
 
 ## Next
 
-- start CTX-K-TIME-ODE (M1): kernels.time: FE, BE, Heun-Euler 2(1)
+- gate M0 (M0): Whole-tree result of gate M0
 - start CTX-K-ESTIMATE-ODE (M1): kernels.estimate: global step doubling
 - start CTX-K-OBSERVE (M1): kernels.observe
 - start CTX-E-REQUEST-CATALOG (M1): engine.request and engine.catalog
@@ -107,18 +107,18 @@ CTX-K-TIME-ODE → CTX-S-ODE → CTX-E-SELECT-ODE → CTX-E-RUN → CTX-E-RECORD
 
 | Time | Event | Node | Note |
 |---|---|---|---|
-| 2026-12-15T09:48:43+00:00 | evidence:pass |  | EVD-GATE-M0-1 test by ci |
-| 2026-12-15T03:07:56+00:00 | glue | CTX-F-RECORDS | 0da7babeffc1fbc23ebc2d61938fd221b63ceddc347ed227949973a62b6c9f2c |
-| 2026-12-15T03:07:47+00:00 | claim:seal | CTX-F-RECORDS | CLM-RECORDS-INTERFACE |
-| 2026-12-15T03:07:44+00:00 | claim:seal | CTX-F-RECORDS | CLM-RECORDS-AGREEMENT |
-| 2026-12-15T03:07:37+00:00 | evidence:pass |  | EVD-RECORDS-REVIEW-5 review by codex |
-| 2026-12-15T03:04:49+00:00 | evidence:pass |  | EVD-RECORDS-RELEASE-CLANG-1 test by claude |
-| 2026-12-15T02:35:06+00:00 | evidence:pass |  | EVD-RECORDS-RELEASE-GCC-1 test by claude |
-| 2026-12-15T02:03:45+00:00 | evidence:pass |  | EVD-RECORDS-DEBUG-CLANG-1 test by claude |
-| 2026-12-15T01:34:12+00:00 | evidence:pass |  | EVD-RECORDS-DEBUG-GCC-1 test by claude |
-| 2026-12-15T01:01:05+00:00 | evidence:pass |  | EVD-RECORDS-REVIEW-4 review by codex |
-| 2026-12-15T00:57:29+00:00 | evidence:pass |  | EVD-RECORDS-REVIEW-3 review by codex |
-| 2026-12-15T00:47:30+00:00 | evidence:fail |  | EVD-RECORDS-REVIEW-2 review by codex |
-| 2026-12-15T00:34:25+00:00 | evidence:fail |  | EVD-RECORDS-REVIEW-1 review by codex |
-| 2026-12-14T23:39:20+00:00 | status:active | CTX-F-RECORDS |  |
-| 2026-12-14T23:12:27+00:00 | glue | CTX-F-METERING | 895c9037c681939d5fdd2ae0fb2382a12f7245d24f8bf8eb9287fb2966172924 |
+| 2026-12-15T15:25:31+00:00 | glue | CTX-K-TIME-ODE | cffb15c2bd1f0ff29c3e3ef6b38b11c21038b2d82b4b85ae05772ab0fc1ea79f |
+| 2026-12-15T15:25:16+00:00 | claim:seal | CTX-K-TIME-ODE | CLM-TIME-INTERFACE |
+| 2026-12-15T15:25:13+00:00 | claim:seal | CTX-K-TIME-ODE | CLM-TIME-CONTROL |
+| 2026-12-15T15:25:10+00:00 | claim:seal | CTX-K-TIME-ODE | CLM-TIME-STABILITY |
+| 2026-12-15T15:25:07+00:00 | claim:seal | CTX-K-TIME-ODE | CLM-TIME-ORDERS |
+| 2026-12-15T15:25:04+00:00 | evidence:pass |  | EVD-TIME-REVIEW-9 review by codex |
+| 2026-12-15T15:21:56+00:00 | evidence:pass |  | EVD-TIME-RELEASE-CLANG-1 test by claude |
+| 2026-12-15T14:49:22+00:00 | evidence:pass |  | EVD-TIME-RELEASE-GCC-1 test by claude |
+| 2026-12-15T14:15:36+00:00 | evidence:pass |  | EVD-TIME-DEBUG-CLANG-1 test by claude |
+| 2026-12-15T13:42:07+00:00 | evidence:pass |  | EVD-TIME-DEBUG-GCC-1 test by claude |
+| 2026-12-15T13:04:22+00:00 | evidence:pass |  | EVD-TIME-REVIEW-8 review by codex |
+| 2026-12-15T13:02:20+00:00 | evidence:fail |  | EVD-TIME-REVIEW-7 review by codex |
+| 2026-12-15T12:58:53+00:00 | evidence:fail |  | EVD-TIME-REVIEW-6 review by codex |
+| 2026-12-15T12:45:06+00:00 | evidence:fail |  | EVD-TIME-REVIEW-5 review by codex |
+| 2026-12-15T12:38:33+00:00 | evidence:fail |  | EVD-TIME-REVIEW-4 review by codex |

@@ -1,0 +1,33 @@
+kind: Evidence
+id: EVD-TIME-REVIEW-7
+type: review
+by: codex
+verdict: fail
+commit: ead6b48136b06106af68fc395b7f9b91840dbc73
+command: tools/imce-os review CTX-K-TIME-ODE --prompt-file review-time7.txt --effort
+  high
+recorded_at: '2026-12-15T13:02:19+00:00'
+sources:
+- path: research/evidence/files/CTX-K-TIME-ODE/review-1a450c9.md
+  sha256: 62f32f2f37b5b6818152be1097ebb26e9c7b68df5538d289c63a9dbabe144fe4
+tested_inputs:
+  kernels: 4c2c511b4ba653fdde46c1bb1552418a6e4824e8d9ea264505ee424750ab57d4
+  kernels/time: 9b42e3dee9210575a904bb840b417d4cb6b201e361b4985b377554d2887f87af
+  research/interfaces/time-ode.json: 0537ef76a180722d7457f91128e4bedd1a5ad38a2082768a4f307ff0ac6b2ea4
+supports:
+- CLM-TIME-ORDERS
+- CLM-TIME-STABILITY
+- CLM-TIME-CONTROL
+- CLM-TIME-INTERFACE
+claim_specs:
+  CLM-TIME-ORDERS: 4969c10cc348aea0c3d6fc4cb7cb5234bbf6304c2bc0d8f47b43140806761aec
+  CLM-TIME-STABILITY: ab4a02e9b4e63237685bf7a10fe4ca91a710096c492f3da95237aeb78b9bb84d
+  CLM-TIME-CONTROL: 9e03d906aae052965aab893f45b512053ce9b88dc2a932054abeab3d5dee97ca
+  CLM-TIME-INTERFACE: 2d404814c82bc867b300f4523f10c0617249f68c8e415b940babb53a209162ee
+context_inputs:
+  CTX-K-ALGEBRA: 8a32f4aa593b8e746e897c7c8bb2e366c0b27a0ab0d325c86560572b9816be42
+  CTX-REF-A: 5137f70cf24a21e90688115dff941934d4a1d4a4ff1aec30c0a3ce1f62d3c278
+subject: 60b6dfcd9250399da817e143672ee70693979520acfac66e389378696b75191b
+note: 'Review 7 of 1a450c9 returned it: no case just below the positive subnormal
+  tie, and the random comparison equated signed zeros. Review 6''s underflow judged
+  fixed. Fixed in the next commit.'

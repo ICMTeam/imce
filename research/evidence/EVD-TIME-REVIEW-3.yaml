@@ -1,0 +1,33 @@
+kind: Evidence
+id: EVD-TIME-REVIEW-3
+type: review
+by: codex
+verdict: fail
+commit: 3216db8fb22bb97f58f597b6a0927b9ffa3366ea
+command: 'imce-os review CTX-K-TIME-ODE: third code review of 3216db8'
+recorded_at: '2026-12-15T12:30:31+00:00'
+sources:
+- path: research/evidence/files/CTX-K-TIME-ODE/review-3216db8.md
+  sha256: 53cb90833b55e2f1e50de72191ffdbf6f498cdfeefd0f5e2e4ec20dd8c3d549b
+tested_inputs:
+  kernels: 41487ddf817f672112fec7f08af475bb45eeda527e42e13faf2f6c70ed45fb74
+  kernels/time: 3ab512b80670b89963673995b1c0f9d9d5165b8aa010ff876e3a596896c701ca
+  research/interfaces/time-ode.json: 0537ef76a180722d7457f91128e4bedd1a5ad38a2082768a4f307ff0ac6b2ea4
+supports:
+- CLM-TIME-ORDERS
+- CLM-TIME-STABILITY
+- CLM-TIME-CONTROL
+- CLM-TIME-INTERFACE
+claim_specs:
+  CLM-TIME-ORDERS: 71e01b6d8118981bdf8970f74922d138a2445a10d9550d4ddc604ecb8e1741a5
+  CLM-TIME-STABILITY: ab4a02e9b4e63237685bf7a10fe4ca91a710096c492f3da95237aeb78b9bb84d
+  CLM-TIME-CONTROL: 917dcbddc3edd9359aee5e7a4c37041b741c796daef7de96d7918358cab6db76
+  CLM-TIME-INTERFACE: 2d404814c82bc867b300f4523f10c0617249f68c8e415b940babb53a209162ee
+context_inputs:
+  CTX-K-ALGEBRA: 8a32f4aa593b8e746e897c7c8bb2e366c0b27a0ab0d325c86560572b9816be42
+  CTX-REF-A: 5137f70cf24a21e90688115dff941934d4a1d4a4ff1aec30c0a3ce1f62d3c278
+subject: 1a31998bb4555812aedf3d836cfcee957ffcf2a48327c4b4a4a5c5969334205f
+note: 'Returned: the callback concepts check a prvalue time while the steps pass
+  an lvalue; a rejected step is not always retried shorter (min_factor 1, rounding);
+  interior rounding advances time farther than the state; one landing case not replayed;
+  the unstable-integration refusal checks only some counters.'

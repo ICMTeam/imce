@@ -1,0 +1,33 @@
+kind: Evidence
+id: EVD-TIME-REVIEW-4
+type: review
+by: codex
+verdict: fail
+commit: dcb1884edd058d0493bfd0b8f685fdbeef5d787a
+command: 'imce-os review CTX-K-TIME-ODE: fourth code review of dcb1884'
+recorded_at: '2026-12-15T12:38:33+00:00'
+sources:
+- path: research/evidence/files/CTX-K-TIME-ODE/review-dcb1884.md
+  sha256: 61561eecdfa5e433a2793482b19e5398620d46b9f2b0e516a3c35af041603962
+tested_inputs:
+  kernels: 3833ee948c4a7120c1822b2c0285c6cd3ea9e7aa5288fdefe03eeab6e1d7520d
+  kernels/time: ef0b602cf3595cdb00c1fb335591b1c43c0206aa6f541c9913499adf43ab7d9a
+  research/interfaces/time-ode.json: 0537ef76a180722d7457f91128e4bedd1a5ad38a2082768a4f307ff0ac6b2ea4
+supports:
+- CLM-TIME-ORDERS
+- CLM-TIME-STABILITY
+- CLM-TIME-CONTROL
+- CLM-TIME-INTERFACE
+claim_specs:
+  CLM-TIME-ORDERS: 08368d02070f35ca282ae4e8029f0ce3b5fac3f53cd6032a2eeef7520aa0e16e
+  CLM-TIME-STABILITY: ab4a02e9b4e63237685bf7a10fe4ca91a710096c492f3da95237aeb78b9bb84d
+  CLM-TIME-CONTROL: 096641a60d193fbdf4531a273e96c5094874fb3a042f15227cd72f68097e46f2
+  CLM-TIME-INTERFACE: 2d404814c82bc867b300f4523f10c0617249f68c8e415b940babb53a209162ee
+context_inputs:
+  CTX-K-ALGEBRA: 8a32f4aa593b8e746e897c7c8bb2e366c0b27a0ab0d325c86560572b9816be42
+  CTX-REF-A: 5137f70cf24a21e90688115dff941934d4a1d4a4ff1aec30c0a3ce1f62d3c278
+subject: 7fb0734238ee5501c225aa1e48d2188be55af7c80a9442a0fbc2a8553487b3d2
+note: 'Returned: a retry can end earlier while its computed step does not shrink
+  (t near 0 from -1), the stability-limit test was loosened to a tolerance, and
+  the claimed unsatisfiable problem admits a step that rounds to an indicator of
+  zero.'
