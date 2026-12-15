@@ -125,7 +125,9 @@ TEST(SchemaRegistry, RefusalsAndLimits) {
 // beyond ADR 0005: the program of a pattern has at most 2^20 instructions.
 // Items that match only the empty text are dropped before expansion, so
 // repeating them costs nothing (the reference itself does not finish the
-// first pattern below in reasonable time).
+// first pattern below in reasonable time). The helper gives 1 for a match,
+// 0 for no match, -1 for a schema refused as invalid and -2 or -3 for any
+// other failure.
 TEST(SchemaRegistry, PatternProgramLimit) {
   const auto search = [](std::string_view pattern, std::string_view text) {
     const std::string schemas =
@@ -137,9 +139,15 @@ TEST(SchemaRegistry, PatternProgramLimit) {
       return registry.status().code() == ErrorCode::kInvalidArgument ? -1 : -2;
     }
     Result<RecordValue> instance = MakeRecordString(text);
+    if (!instance.ok()) {
+      return -3;
+    }
     const Result<std::vector<RecordViolation>> found =
         registry->Validate(*instance, "urn:t:p");
-    return found.ok() && found->empty() ? 1 : 0;
+    if (!found.ok()) {
+      return -3;
+    }
+    return found->empty() ? 1 : 0;
   };
   EXPECT_EQ(search("((((()){1000}){1000}){1000}){1000}a", "xa"), 1);
   EXPECT_EQ(search("((((()){1000}){1000}){1000}){1000}a", "b"), 0);

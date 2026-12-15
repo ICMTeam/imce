@@ -11,6 +11,7 @@
 // digest of research/interfaces/contracts.json.
 #include "imce/foundation/records/contracts.h"
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdio>
 #include <functional>
@@ -139,9 +140,14 @@ TEST(Contracts, ConformanceSet) {
     const Result<std::string> text =
         RepositoryFile("contracts/fixtures/0.1.0/invalid/" + name);
     ASSERT_TRUE(text.ok()) << name;
-    const std::string line =
-        std::string(*(*expected.Find("pointer"))->AsString()) + "\t" +
-        std::string(*(*expected.Find("keyword"))->AsString()) + "\n";
+    const std::string_view pointer = *(*expected.Find("pointer"))->AsString();
+    const std::string_view keyword = *(*expected.Find("keyword"))->AsString();
+    // Whether the exact (pointer, keyword) pair is among the violations.
+    const auto has_expected = [&](const std::vector<RecordViolation>& found) {
+      return std::ranges::any_of(found, [&](const RecordViolation& v) {
+        return v.pointer == pointer && v.keyword == keyword;
+      });
+    };
     const Result<RecordValue> value = ReadRecordText(*text);
     ASSERT_TRUE(value.ok()) << name;
     const std::string uri =
@@ -149,9 +155,8 @@ TEST(Contracts, ConformanceSet) {
     const Result<std::vector<RecordViolation>> direct =
         (*ContractSchemas())->Validate(*value, uri);
     ASSERT_TRUE(direct.ok()) << name;
-    EXPECT_NE(ViolationsText(*direct).find(line), std::string::npos)
-        << name << "\n"
-        << ViolationsText(*direct);
+    EXPECT_TRUE(has_expected(*direct)) << name << "\n"
+                                       << ViolationsText(*direct);
     std::vector<RecordViolation> violations;
     const Result<ContractDocument> document =
         ReadContractDocument(*text, &violations);
@@ -164,9 +169,8 @@ TEST(Contracts, ConformanceSet) {
       EXPECT_EQ(ViolationsText(violations), dispatch_line) << name;
       EXPECT_EQ(document.status().code(), ErrorCode::kVersion) << name;
     } else {
-      EXPECT_NE(ViolationsText(violations).find(line), std::string::npos)
-          << name << "\n"
-          << ViolationsText(violations);
+      EXPECT_TRUE(has_expected(violations)) << name << "\n"
+                                            << ViolationsText(violations);
       EXPECT_EQ(document.status().code(), ErrorCode::kInvalidArgument) << name;
     }
   }

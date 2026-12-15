@@ -59,6 +59,22 @@ TEST(RecordText, AgreesWithTheReferenceReader) {
   EXPECT_EQ(refused_on_purpose, 7);
 }
 
+// A refusal names the byte offset where the text stops being acceptable,
+// also for text that is not valid UTF-8 (counted in bytes, not code points).
+TEST(RecordText, RefusalsNameTheByteOffset) {
+  const auto message = [](std::string_view text) {
+    const Result<RecordValue> value = ReadRecordText(text);
+    EXPECT_EQ(value.status().code(), ErrorCode::kEncoding) << text;
+    return std::string(value.status().message());
+  };
+  EXPECT_NE(message("[1,\xFF]").find("not valid UTF-8 at byte 3"),
+            std::string::npos);
+  EXPECT_NE(message("[\"\xC3\xA9\",\"\xED\xA0\x80\"]")
+                .find("not valid UTF-8 at byte 7"),
+            std::string::npos);
+  EXPECT_NE(message("[1,]").find("at byte 3"), std::string::npos);
+}
+
 TEST(RecordText, CanonicalWriting) {
   const Result<RecordValue> value = Read(
       " {\"b\" : [1.50, -0, 1E+3, true, null], \"a\": \"q\\\"\\\\\\/\\u0001\\b"

@@ -140,15 +140,21 @@ bool DecodeUtf8(std::string_view text, std::size_t* index,
   return true;
 }
 
-bool IsValidUtf8(std::string_view text) {
+// The byte offset of the first sequence of `text` that is not valid UTF-8,
+// or npos.
+std::size_t InvalidUtf8Offset(std::string_view text) {
   std::size_t index = 0;
   std::uint32_t code_point = 0;
   while (index < text.size()) {
     if (!DecodeUtf8(text, &index, &code_point)) {
-      return false;
+      return index;
     }
   }
-  return true;
+  return std::string_view::npos;
+}
+
+bool IsValidUtf8(std::string_view text) {
+  return InvalidUtf8Offset(text) == std::string_view::npos;
 }
 
 void AppendUtf8(std::uint32_t code_point, std::string& out) {
@@ -329,8 +335,10 @@ class Reader {
   explicit Reader(std::string_view text) : text_(text) {}
 
   Result<RecordValue> Read() {
-    if (!IsValidUtf8(text_)) {
-      return Status(ErrorCode::kEncoding, "the text is not valid UTF-8");
+    const std::size_t invalid = InvalidUtf8Offset(text_);
+    if (invalid != std::string_view::npos) {
+      index_ = invalid;
+      return Fail("the text is not valid UTF-8");
     }
     if (text_.starts_with("\xEF\xBB\xBF")) {
       return Fail("a byte order mark is not JSON");

@@ -24,7 +24,7 @@
     "imce/foundation/records/contracts.h"
   ],
   "reader": "imce::ReadRecordText: the strict JSON of contracts/validator.py, numbers kept as their text and compared by exact decimal value (at most 100 characters, exponent at most 9999 in magnitude); refuses also invalid UTF-8, unpaired surrogate escapes and nesting deeper than 256",
-  "validation": "imce::SchemaRegistry: the JSON Schema 2020-12 profile of ADR 0005, with the same violations (JSON Pointer and keyword) as contracts/validator.py; imce::ContractSchemas holds the schemas of every version in contract_versions; dispatch by contract and version",
+  "validation": "imce::SchemaRegistry: the JSON Schema 2020-12 profile of ADR 0005, with the same violations (JSON Pointer and keyword) as contracts/validator.py; imce::ContractSchemas holds the schemas of every version in contract_versions; dispatch by contract and version; beyond the reference, MakeSchemaRegistry refuses (kInvalidArgument) a pattern within the ADR 0005 grammar whose expanded program would have more than 2^20 instructions",
   "writer": "imce::WriteContractDocument: valid documents of newest_version only, as canonical text (no white space, members in byte order of key, numbers as their text)",
   "errors": "imce::Status and imce::Result<T> (foundation.core): kEncoding for unreadable text, kVersion for a version not implemented, kInvalidArgument for an invalid document (with the violations), kAllocation"
 }

@@ -1,0 +1,28 @@
+kind: Evidence
+id: EVD-RECORDS-REVIEW-2
+type: review
+by: codex
+verdict: fail
+commit: fe8f09236d854df4b8a3fa1d23b6bf888c198001
+command: 'imce-os review CTX-F-RECORDS: second code review of fe8f092'
+recorded_at: '2026-12-15T00:47:30+00:00'
+sources:
+- path: research/evidence/files/CTX-F-RECORDS/review-fe8f092.md
+  sha256: e29efa634d2d755b5fd3b514c56c13526a4eb855db5d6ea188984bd45d24ddaf
+tested_inputs:
+  foundation: f6c331db6d6a7121b74b8cb1cb06db6b0c0470bf991c71fe0d395bfd475e27da
+  foundation/records: 70195f469f82d5ccf24046cca3c69a15e43e306d4ff92a99c5c2695bf105c43c
+  research/interfaces/records.json: 623536d9103cb494371e87648a7584d6177989c4301f8c244749118829c07bf8
+supports:
+- CLM-RECORDS-AGREEMENT
+- CLM-RECORDS-INTERFACE
+claim_specs:
+  CLM-RECORDS-AGREEMENT: dee587cdc71bc54bb4374b6a5cd4ba5c01ece6e5751113ca5a7984d3aa7c1c49
+  CLM-RECORDS-INTERFACE: 8f4df438aec4d86926ecb850b38d9faa537c636074c74469b31863d84f030dbf
+context_inputs:
+  CTX-F-IO: c365769d38ce9965dac7355456d052b6ae7728ac01a9d577c2116bd8c976a09e
+  CTX-CONTRACTS: b6113307078cd623aac1f8a90c5218330bca6226e4e1db5e6732a8b6844255af
+subject: cdad103826660efa1ec06ebb234851beb2a04ec701a51c96e5f8fc1bc17fafe4
+note: 'Returned: the public profile documentation and records.json do not state
+  the pattern instruction limit, the conformance test matches violations by substring,
+  invalid UTF-8 is reported without its byte offset.'

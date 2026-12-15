@@ -17,7 +17,11 @@
  * keyword, a malformed keyword value, a `pattern` outside the portable
  * grammar, an embedded resource, another dialect, or a `$ref`, used or
  * not, that does not resolve to a checked schema location, so no
- * constraint is silently ignored.
+ * constraint is silently ignored. One limit goes beyond the reference:
+ * counted repetition is expanded, and a `pattern` whose expanded program
+ * would have more than 2^20 instructions is refused (kInvalidArgument),
+ * although it is in the grammar; `(a{1000}b{1000}){1000}` is one. The
+ * schemas of the contracts need a few hundred.
  *
  * Validation reports every violated constraint as a JSON Pointer of the
  * instance location and the keyword that failed, as the reference

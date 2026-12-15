@@ -56,15 +56,23 @@ V = load_validator()
 
 
 def cxx_string(data):
-    """A C++ string literal of the bytes `data` (octal escapes)."""
+    """A C++ string literal of the bytes `data`. Printable ASCII text with
+    a quote, backslash or question mark is a raw string literal (as
+    modernize-raw-string-literal asks); any other text writes printable
+    ASCII as itself and every other byte as an octal escape."""
     if isinstance(data, str):
         data = data.encode("utf-8")
+    printable = all(0x20 <= byte < 0x7F for byte in data)
+    if printable and any(chr(byte) in '"\\?' for byte in data):
+        text = data.decode("ascii")
+        delimiter = "imce"
+        while ")" + delimiter + '"' in text:
+            delimiter += "_"
+        return f'R"{delimiter}({text}){delimiter}"sv'
     out = ['"']
     for byte in data:
         char = chr(byte)
-        if char in '"\\':
-            out.append("\\" + char)
-        elif 0x20 <= byte < 0x7F and char != "?":
+        if 0x20 <= byte < 0x7F and char not in '?"\\':
             out.append(char)
         else:
             out.append("\\%03o" % byte)
@@ -500,10 +508,6 @@ def render():
         "",
         "using std::string_view_literals::operator\"\"sv;",
         "",
-        "// Generated text: every byte is escaped the same way so the data",
-        "// round-trips exactly, which raw string literals cannot promise.",
-        "// NOLINTBEGIN(modernize-raw-string-literal)",
-        "",
         "// A text; whether the reference reader reads it; whether the C++",
         "// reader refuses it on purpose although the reference reads it.",
         "struct ReadCase {",
@@ -554,8 +558,7 @@ def render():
     lines += ["};", "", "inline constexpr DocumentCase kDocumentCases[] = {"]
     for fixture, patch, violations in documents:
         lines.append(f"    {{{cxx_string(fixture)}, {cxx_string(patch)}, {cxx_string(violations)}}},")
-    lines += ["};", "", "// NOLINTEND(modernize-raw-string-literal)", "",
-              "}  // namespace imce::records_reference", "",
+    lines += ["};", "", "}  // namespace imce::records_reference", "",
               "#endif  // IMCE_FOUNDATION_RECORDS_TESTS_RECORDS_REFERENCE_H_",
               "// clang-format on", ""]
     summary = {
