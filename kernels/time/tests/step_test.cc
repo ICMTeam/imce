@@ -38,6 +38,7 @@ using time_test::MakeMatrix;
 using time_test::MakeVector;
 using time_test::NoJacobian;
 using time_test::NoMethod;
+using time_test::NoWork;
 using time_test::ProblemA;
 using time_test::Relaxation;
 
@@ -61,17 +62,6 @@ OdeStepOptions Tolerances(double absolute, double relative) {
   options.newton.absolute_tolerance = absolute;
   options.newton.relative_tolerance = relative;
   return options;
-}
-
-// Every counter of the work, the algebra's included, is zero.
-bool NoWork(const TimeWork& work) {
-  const AlgebraWork& a = work.algebra;
-  return work.rhs_evaluations == 0 && work.jacobian_evaluations == 0 &&
-         work.steps == 0 && work.rejected_steps == 0 &&
-         work.failed_steps == 0 && a.residual_evaluations == 0 &&
-         a.jacobian_evaluations == 0 && a.linear_solves == 0 &&
-         a.linear_unknowns == 0 && a.newton_iterations == 0 &&
-         a.nonlinear_solves == 0 && a.failed_nonlinear_solves == 0;
 }
 
 // The address of a double inside an object, for the aliasing refusals: it
@@ -372,6 +362,48 @@ static_assert(!OdeJacobian<MayThrowJacobian>);
 static_assert(OdeJacobian<NoThrowJacobian>);
 static_assert(OdeRightHandSide<Scripted>);
 static_assert(!OdeRightHandSide<int>);
+
+// The concepts check the argument types the steps pass: the time as a
+// prvalue double. A callback whose prvalue overload is noexcept is
+// accepted, and the steps call that overload, never one for an lvalue
+// time (which here may throw, and would report a failure).
+struct Overloaded {
+  int* prvalue_calls = nullptr;
+  Status operator()(double&& /*t*/, const VectorView& u,
+                    const VectorView& f) const noexcept {
+    ++*prvalue_calls;
+    for (index_t i = 0; i < u.size(); ++i) {
+      f(i) = -u(i);
+    }
+    return Status::Ok();
+  }
+  // NOLINTNEXTLINE(readability-convert-member-functions-to-static)
+  Status operator()(double& /*t*/, const VectorView& /*u*/,
+                    const VectorView& /*f*/) const {
+    return Status(ErrorCode::kInternal, "the lvalue overload was called");
+  }
+};
+static_assert(OdeRightHandSide<Overloaded>);
+
+TEST(StepOde, CallsTheCallbackWithAPrvalueTime) {
+  TimeWorkspace workspace = Workspace(1);
+  int calls = 0;
+  for (const OdeMethod method :
+       {OdeMethod::kForwardEuler, OdeMethod::kHeunEuler21}) {
+    time_test::HostVector u = MakeVector({1.0});
+    TimeWork work;
+    EXPECT_TRUE(StepOde(method, Overloaded{&calls}, NoJacobian(), 0.0, 0.1,
+                        u.view(), Options(1.0), workspace, nullptr, work)
+                    .ok());
+  }
+  time_test::HostVector u = MakeVector({1.0});
+  TimeWork work;
+  EXPECT_TRUE(IntegrateUniform(OdeMethod::kHeunEuler21, Overloaded{&calls},
+                               NoJacobian(), 0.0, 1.0, 4, u.view(),
+                               Options(1.0), workspace, nullptr, work)
+                  .ok());
+  EXPECT_EQ(calls, 1 + 2 + 8);
+}
 
 TEST(StepOde, AFailedStepLeavesTheStateUnchanged) {
   TimeWorkspace workspace = Workspace(2);

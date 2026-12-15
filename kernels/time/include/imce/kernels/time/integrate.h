@@ -97,6 +97,51 @@ namespace internal_time_integrate {
   return Status::Ok();
 }
 
+/**
+ * @brief One attempt of local step control: where it ends and its step.
+ */
+struct Attempt {
+  /// @f$t'@f$, the time of its new state.
+  double end = 0.0;
+  /// @f$t' - t@f$, the step it takes.
+  double step = 0.0;
+  /// Whether it is the last attempt (@f$t' = t_1@f$).
+  bool last = false;
+  /// Whether @f$t' > t@f$ with a positive step.
+  bool advances = false;
+};
+
+/**
+ * @brief Plans an attempt of IntegrateHeunEulerLocal() (see its
+ *   description).
+ * @param[in] t The current time.
+ * @param[in] proposed The proposed step, at most `largest_stable`.
+ * @param[in] t1 The end of the interval.
+ * @param[in] ceiling @f$t_1@f$, or the end of the attempt just rejected.
+ * @param[in] may_end Whether no attempt from @f$t@f$ was rejected.
+ * @param[in] largest_stable LargestStableExplicitStep().
+ * @return The attempt.
+ */
+[[nodiscard]] inline Attempt PlanAttempt(double t, double proposed, double t1,
+                                         double ceiling, bool may_end,
+                                         double largest_stable) noexcept {
+  Attempt attempt;
+  attempt.last = may_end && !(proposed < t1 - t);
+  if (attempt.last) {
+    attempt.end = t1;
+    attempt.step = t1 - t;
+  } else {
+    double end = std::fmin(t + proposed, std::nextafter(ceiling, t));
+    while (end > t && end - t > largest_stable) {
+      end = std::nextafter(end, t);
+    }
+    attempt.end = end;
+    attempt.step = end - t;
+  }
+  attempt.advances = attempt.end > t && attempt.step > 0.0;
+  return attempt;
+}
+
 }  // namespace internal_time_integrate
 
 /**
@@ -306,15 +351,19 @@ struct LocalStepReport {
 /**
  * @brief Integrates with Heun-Euler 2(1) under local step control from
  *   @f$t_0@f$ to @f$t_1@f$ (see the file description).
- * Each attempt from @f$t@f$ tries @f$\Delta t@f$ (at most
- * LargestStableExplicitStep()). When @f$\Delta t \ge t_1 - t@f$ the attempt
- * is the last one: its step is @f$t_1 - t@f$ and its second stage and new
- * state are at @f$t_1@f$ exactly, so the last accepted step ends exactly
- * at @f$t_1@f$. Otherwise it ends at @f$t + \Delta t@f$; when that rounds
- * to @f$t_1@f$ or beyond, it ends instead at the largest double below
- * @f$t_1@f$, with step that time minus @f$t@f$, so that every attempt but
- * the last ends inside the interval and a rejected attempt is retried with
- * a shorter step.
+ * Each attempt from @f$t@f$ tries the proposed @f$\Delta t@f$ (at most
+ * LargestStableExplicitStep()) and ends at a double @f$t' > t@f$; the step
+ * it takes is @f$t' - t@f$ (as computed), so time and state advance
+ * together. When no attempt from @f$t@f$ has been rejected yet and
+ * @f$\Delta t \ge t_1 - t@f$, the attempt is the last one: @f$t' = t_1@f$
+ * exactly, so the last accepted step ends exactly at @f$t_1@f$. Otherwise
+ * @f$t'@f$ is @f$t + \Delta t@f$ rounded, lowered (one double at a time)
+ * until it is below the ceiling and its step is stable; the ceiling is
+ * @f$t_1@f$, or after a rejection the end of the rejected attempt. So
+ * every attempt but the last ends inside the interval, and each retry ends
+ * strictly before the attempt it replaces, whatever the control's factors
+ * and the rounding; when no double is left between @f$t@f$ and the ceiling
+ * the integration fails (kNumerical).
  * @param[in] rhs The right-hand side @f$f@f$.
  * @param[in] t0 @f$t_0@f$, finite.
  * @param[in] t1 @f$t_1 > t_0@f$, finite, with @f$t_1 - t_0@f$ finite.
@@ -383,25 +432,21 @@ template <OdeRightHandSide Rhs>
   internal_time_step::CopyElements(u, state);
   double t = t0;
   double step = std::min(control.initial_step, largest_stable);
+  // The end of every attempt but the last is below the ceiling: t1, or the
+  // end of the attempt just rejected.
+  double ceiling = t1;
+  bool may_end = true;
   for (std::int64_t attempt = 0; attempt < control.max_attempts; ++attempt) {
-    // The last attempt covers what remains; any other ends inside the
-    // interval, at the largest double below t1 if t + dt rounds to t1.
-    const double remaining = t1 - t;
-    const bool last = !(step < remaining);
-    double t_next = t1;
-    if (last) {
-      step = std::min(remaining, largest_stable);
-    } else {
-      t_next = t + step;
-      if (!(t_next < t1)) {
-        t_next = std::nextafter(t1, t);
-        step = t_next - t;
-      }
-      if (!(t_next > t) || !(step > 0.0)) {
-        return Status(ErrorCode::kNumerical,
-                      "the step became too small to advance t");
-      }
+    const internal_time_integrate::Attempt planned =
+        internal_time_integrate::PlanAttempt(t, step, t1, ceiling, may_end,
+                                             largest_stable);
+    if (!planned.advances) {
+      return Status(ErrorCode::kNumerical,
+                    "the step became too small to advance t");
     }
+    const bool last = planned.last;
+    const double t_next = planned.end;
+    step = planned.step;
     double indicator = 0.0;
     status = internal_time_step::ComputeTrial(
         OdeMethod::kHeunEuler21, rhs, no_jacobian, t, step, t_next, state,
@@ -415,14 +460,18 @@ template <OdeRightHandSide Rhs>
       ++work.steps;
       ++report.accepted_steps;
       report.last_step = step;
-      t = t_next;
       if (last) {
         internal_time_step::CopyElements(state, u);
         return Status::Ok();
       }
+      t = t_next;
+      ceiling = t1;
+      may_end = true;
     } else {
       ++work.rejected_steps;
       ++report.rejected_steps;
+      ceiling = t_next;
+      may_end = false;
     }
     step = std::min(ProposeLocalStep(step, indicator, control), largest_stable);
   }

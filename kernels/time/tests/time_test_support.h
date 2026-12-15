@@ -22,7 +22,9 @@
 #include "imce/foundation/linalg/blas1.h"
 #include "imce/foundation/runtime/buffer.h"
 #include "imce/foundation/runtime/memory_space.h"
+#include "imce/kernels/algebra/work.h"
 #include "imce/kernels/time/method.h"
+#include "imce/kernels/time/step.h"
 
 namespace imce::time_test {
 
@@ -149,6 +151,17 @@ inline double ExpectedFactor(OdeMethod method, double r) {
 // dt < 2 eps, backward Euler takes every dt > 0.
 inline bool ExpectedStable(OdeMethod method, double step, double eps) {
   return method == OdeMethod::kBackwardEuler || step < 2.0 * eps;
+}
+
+// Every counter of the work, the algebra's included, is zero.
+inline bool NoWork(const TimeWork& work) {
+  const AlgebraWork& a = work.algebra;
+  return work.rhs_evaluations == 0 && work.jacobian_evaluations == 0 &&
+         work.steps == 0 && work.rejected_steps == 0 &&
+         work.failed_steps == 0 && a.residual_evaluations == 0 &&
+         a.jacobian_evaluations == 0 && a.linear_solves == 0 &&
+         a.linear_unknowns == 0 && a.newton_iterations == 0 &&
+         a.nonlinear_solves == 0 && a.failed_nonlinear_solves == 0;
 }
 
 // A record of fixed capacity that a noexcept callback can append to

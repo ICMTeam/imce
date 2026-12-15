@@ -5,16 +5,17 @@ acceptance: A1
 statement: 'kernels.time integrates u'' = f(t, u) with forward Euler, backward Euler (Newton on v - u - dt f(t + dt, v) =
   0, kernels.algebra SolveNewton) and Heun-Euler 2(1), one step (StepOde) or N uniform steps over [t0, t1] with t_i = t0 +
   (i/N)(t1 - t0), t_N = t1 exactly, and the states at every t_i kept (IntegrateUniform); the callbacks must be nothrow-invocable
-  (the concepts OdeRightHandSide and OdeJacobian require it, so a callback that may throw does not compile; checked by static
-  assertions). On benchmark A (u'' = -(u - cos t)/epsilon - sin t, u(0) = 2, epsilon 1, 0.1, 0.01, 0.001, N = 10 2^k, k =
-  0..14) imce.kernels.time.reference_test reproduces all 180 frozen error rows of benchmarks/references/A/expected.json: the
-  162 stable rows agree in the endpoint error and in the maximum error over the observation set (linear interpolation between
-  time levels, sampled at the exact rationals of t_exact) within N 2^-52 + 1e-9 relative (largest difference about 1.3e-11),
-  and the 18 explicit rows with r = dt/epsilon >= 2 are refused. The observed orders log2(e_N / e_2N) of the endpoint and
-  of the sampled maximum, over every pair with coarse r < 1/4 whose fine errors exceed ten times the rounding budget 2N 2^-52,
-  are within 0.1 of the orders cases.json freezes, 1 (forward and backward Euler) and 2 (Heun), with at least two such pairs
-  for each of the 12 (method, epsilon) (102 pairs). imce.kernels.time.step_test checks, against closed forms written in the
-  tests (not taken from the code under test), one step of each method against the amplification factors on u'' = -u/epsilon
+  with the argument types the steps pass, the time as a prvalue double (the concepts OdeRightHandSide and OdeJacobian require
+  it, so a callback that may throw does not compile; checked by static assertions, and a callback overloaded for an lvalue
+  time is called through its prvalue overload only). On benchmark A (u'' = -(u - cos t)/epsilon - sin t, u(0) = 2, epsilon
+  1, 0.1, 0.01, 0.001, N = 10 2^k, k = 0..14) imce.kernels.time.reference_test reproduces all 180 frozen error rows of benchmarks/references/A/expected.json:
+  the 162 stable rows agree in the endpoint error and in the maximum error over the observation set (linear interpolation
+  between time levels, sampled at the exact rationals of t_exact) within N 2^-52 + 1e-9 relative (largest difference about
+  1.3e-11), and the 18 explicit rows with r = dt/epsilon >= 2 are refused. The observed orders log2(e_N / e_2N) of the endpoint
+  and of the sampled maximum, over every pair with coarse r < 1/4 whose fine errors exceed ten times the rounding budget 2N
+  2^-52, are within 0.1 of the orders cases.json freezes, 1 (forward and backward Euler) and 2 (Heun), with at least two such
+  pairs for each of the 12 (method, epsilon) (102 pairs). imce.kernels.time.step_test checks, against closed forms written
+  in the tests (not taken from the code under test), one step of each method against the amplification factors on u'' = -u/epsilon
   within 1e-15 |u_n|, the Heun indicator against (r^2/2) max|u_n|, backward Euler on u'' = -u^2 against v = (-1 + sqrt(1 +
   4 dt u))/(2 dt) to 1e-12, the evaluation times of a uniform integration bit for bit (the last stage at t1 also where t0
   + (t1 - t0) rounds below t1; an integration whose stage times t0 and t1 are finite runs even where t0 + dt overflows), the

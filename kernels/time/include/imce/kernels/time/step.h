@@ -25,8 +25,10 @@
  *
  * The callbacks (the right-hand side and its Jacobian) report failure by
  * their Status and do not throw: the concepts OdeRightHandSide and
- * OdeJacobian require them to be nothrow-invocable (declared `noexcept`),
- * so no exception reaches the steps (docs/CODING_STANDARD.md section 3.8).
+ * OdeJacobian require them to be nothrow-invocable (declared `noexcept`)
+ * with exactly the argument types the steps pass (the time as a prvalue
+ * double, the vectors and matrix as const lvalue views), so no exception
+ * reaches the steps (docs/CODING_STANDARD.md section 3.8).
  * @ingroup imce_kernels
  */
 #ifndef IMCE_KERNELS_TIME_STEP_H_
@@ -318,6 +320,14 @@ namespace internal_time_step {
 }
 
 /**
+ * @brief A time as the callbacks receive it: a prvalue double, the type the
+ *   concepts OdeRightHandSide and OdeJacobian check.
+ * @param[in] t The time.
+ * @return A copy of it.
+ */
+[[nodiscard]] constexpr double Prvalue(double t) noexcept { return t; }
+
+/**
  * @brief Whether a Newton tolerance is valid.
  * @param[in] value The tolerance.
  * @return Whether it is finite and not negative.
@@ -455,7 +465,7 @@ template <typename Rhs>
   const VectorView k1 = workspace.stage1();
   const VectorView trial = workspace.trial();
   ++work.rhs_evaluations;
-  Status status = rhs(t, std::as_const(u), std::as_const(k1));
+  Status status = rhs(Prvalue(t), std::as_const(u), std::as_const(k1));
   if (!status.ok()) {
     return status;
   }
@@ -494,7 +504,7 @@ template <typename Rhs>
     return status;
   }
   ++work.rhs_evaluations;
-  status = rhs(t_next, std::as_const(trial), std::as_const(k2));
+  status = rhs(Prvalue(t_next), std::as_const(trial), std::as_const(k2));
   if (!status.ok()) {
     return status;
   }
@@ -537,7 +547,7 @@ template <typename Rhs, typename Jacobian>
   auto residual = [&](const VectorView& v,
                       const VectorView& g) noexcept -> Status {
     ++work.rhs_evaluations;
-    Status status = rhs(t_next, v, g);
+    Status status = rhs(Prvalue(t_next), v, g);
     if (!status.ok()) {
       return status;
     }
@@ -550,7 +560,7 @@ template <typename Rhs, typename Jacobian>
   auto derivative = [&](const VectorView& v,
                         const MatrixView& j) noexcept -> Status {
     ++work.jacobian_evaluations;
-    Status status = jacobian(t_next, v, j);
+    Status status = jacobian(Prvalue(t_next), v, j);
     if (!status.ok()) {
       return status;
     }

@@ -39,6 +39,7 @@ namespace imce {
 namespace {
 
 using time_test::MakeVector;
+using time_test::NoWork;
 using time_test::Relaxation;
 
 constexpr double kInf = std::numeric_limits<double>::infinity();
@@ -119,29 +120,33 @@ double StableLimit(double eps) {
 }
 
 // Local control of Heun-Euler 2(1) on a scalar u' = f(t, u), from its
-// documented definition, with the default safety 0.9 and factors 0.2, 5.
+// documented definition, with safety 0.9, the largest factor 5 and the
+// least `min_factor`.
 template <typename F>
 Replay ReplayControl(const F& f, double t0, double t1, double u0,
-                     double tolerance, double initial_step, double eps) {
+                     double tolerance, double initial_step, double eps,
+                     double min_factor = 0.2, int max_attempts = 100000) {
   Replay replay;
   const double largest = StableLimit(eps);
   double t = t0;
   double u = u0;
   double step = std::min(initial_step, largest);
-  for (int attempt = 0; attempt < 100000; ++attempt) {
-    // The last attempt covers what remains; any other ends inside the
-    // interval (at the largest double below t1 when t + dt rounds to t1).
-    const double remaining = t1 - t;
-    const bool last = !(step < remaining);
+  double ceiling = t1;
+  bool may_end = true;
+  for (int attempt = 0; attempt < max_attempts; ++attempt) {
+    // The last attempt ends at t1; any other at t + dt rounded, lowered
+    // below the ceiling (t1, or the end of the attempt just rejected) and
+    // into the stability limit; its step is its end minus t.
+    const bool last = may_end && !(step < t1 - t);
     double t_next = t1;
     if (last) {
-      step = std::min(remaining, largest);
+      step = t1 - t;
     } else {
-      t_next = t + step;
-      if (!(t_next < t1)) {
-        t_next = std::nextafter(t1, t);
-        step = t_next - t;
+      t_next = std::fmin(t + step, std::nextafter(ceiling, t));
+      while (t_next > t && t_next - t > largest) {
+        t_next = std::nextafter(t_next, t);
       }
+      step = t_next - t;
       if (!(t_next > t) || !(step > 0.0)) {
         return replay;
       }
@@ -160,20 +165,25 @@ Replay ReplayControl(const F& f, double t0, double t1, double u0,
       replay.last_step = step;
       replay.accepted_steps.push_back(step);
       u = heun;
-      t = t_next;
       if (last) {
         replay.reached = true;
         replay.u = u;
         return replay;
       }
+      t = t_next;
+      ceiling = t1;
+      may_end = true;
     } else {
       ++replay.rejected;
+      ceiling = t_next;
+      may_end = false;
     }
-    double factor = 0.2;
+    double factor = min_factor;
     if (indicator == 0.0) {
       factor = 5.0;
     } else if (indicator > 0.0) {
-      factor = std::clamp(0.9 * std::sqrt(tolerance / indicator), 0.2, 5.0);
+      factor =
+          std::clamp(0.9 * std::sqrt(tolerance / indicator), min_factor, 5.0);
     }
     step = std::min(step * factor, largest);
   }
@@ -281,8 +291,12 @@ TEST(IntegrateHeunEulerLocal, StepsStayStableAndEndAtT1) {
   // The largest double below 2 eps = 0.002.
   const double largest = std::nextafter(0.002, 0.0);
   ASSERT_FALSE(replay.accepted_steps.empty());
+  // Each step is its end minus its start, the end being t + largest
+  // rounded (times near 1 are 2^-53 apart): within a few such units of the
+  // limit, and never above it.
   for (std::size_t i = 0; i + 1 < replay.accepted_steps.size(); ++i) {
-    EXPECT_EQ(replay.accepted_steps[i], largest) << i;
+    EXPECT_LE(replay.accepted_steps[i], largest) << i;
+    EXPECT_GE(replay.accepted_steps[i], largest - 1.0e-15) << i;
   }
   EXPECT_LE(replay.accepted_steps.back(), largest);
   EXPECT_EQ(replay.rejected, 0);
@@ -347,6 +361,62 @@ TEST(IntegrateHeunEulerLocal, ArrivesAtT1WhenTheStepOnlyRoundsToIt) {
     ASSERT_EQ(run.calls.size(), 2U);
     EXPECT_EQ(run.calls[0].t, 1.0);
     EXPECT_EQ(run.calls[1].t, t1);
+    ExpectSame(run, ReplayControl(zero, 1.0, t1, 1.0, 1.0, 1.0e300, kInf),
+               "t + (t1 - t) below t1");
+  }
+}
+
+TEST(IntegrateHeunEulerLocal, TimeAndStateAdvanceTogether) {
+  // u' = 1 from 2^52: a step of 0.75 ends at 2^52 + 1 (rounded), so the
+  // step taken is 1; u ends at exactly t1 - t0 = 2.
+  const double t0 = std::ldexp(1.0, 52);
+  const double t1 = t0 + 2.0;
+  ASSERT_EQ(t0 + 0.75, t0 + 1.0);
+  const auto one = [](double, double) noexcept { return 1.0; };
+  const ControlRun run = RunControl(one, t0, t1, 0.0, Control(1.0, 0.75), kInf);
+  ExpectSame(run, ReplayControl(one, t0, t1, 0.0, 1.0, 0.75, kInf),
+             "constant f");
+  EXPECT_EQ(run.u, 2.0);
+  EXPECT_EQ(run.calls.front().t, t0);
+  EXPECT_EQ(run.calls[1].t, t0 + 1.0);
+}
+
+TEST(IntegrateHeunEulerLocal, ARetryEndsStrictlyBeforeTheRejectedAttempt) {
+  const double t0 = std::ldexp(1.0, 52);
+  const double t1 = t0 + 2.0;
+  const auto growth = [](double, double u) noexcept { return u; };
+  // A least factor of 1: the proposal after a rejection is the rejected
+  // step itself; the retry still ends before the rejected end (2^52 + 1
+  // instead of t1) and the integration arrives.
+  LocalStepControl control = Control(1.5, 2.0);
+  control.min_factor = 1.0;
+  const ControlRun run = RunControl(growth, t0, t1, 1.0, control, kInf);
+  ExpectSame(run, ReplayControl(growth, t0, t1, 1.0, 1.5, 2.0, kInf, 1.0),
+             "least factor 1");
+  EXPECT_EQ(run.report.rejected_steps, 1);
+  ASSERT_EQ(run.calls.size(), 6U);
+  EXPECT_EQ(run.calls[1].t, t1);
+  EXPECT_EQ(run.calls[3].t, t0 + 1.0);
+  EXPECT_EQ(run.calls[5].t, t1);
+  // A problem no step satisfies on [0, 1] (f jumps after t = 0, so the
+  // indicator is half the step, far above the tolerance): with factors that
+  // never shrink the proposal, every retry still ends one double earlier, so
+  // the attempts run out (kNumerical) with u unchanged rather than repeating
+  // forever.
+  const auto jump = [](double t, double) noexcept {
+    return t > 0.0 ? 1.0 : 0.0;
+  };
+  LocalStepControl stubborn = Control(1.0e-300, 2.0);
+  stubborn.min_factor = 1.0;
+  stubborn.safety = 1.0;
+  stubborn.max_attempts = 50;
+  const ControlRun failed = RunControl(jump, 0.0, 1.0, 1.0, stubborn, kInf);
+  EXPECT_EQ(failed.status.code(), ErrorCode::kNumerical);
+  EXPECT_EQ(failed.u, 1.0);
+  EXPECT_EQ(failed.report.rejected_steps, 50);
+  // Every attempt ended strictly before the one before it.
+  for (std::size_t i = 3; i < failed.calls.size(); i += 2) {
+    EXPECT_LT(failed.calls[i].t, failed.calls[i - 2].t) << i;
   }
 }
 
@@ -388,17 +458,6 @@ LocalStepReport MarkedReport() {
 bool IsMarked(const LocalStepReport& report) {
   return report.accepted_steps == 17 && report.rejected_steps == 23 &&
          report.last_step == 0.125;
-}
-
-// Every counter of the work, the algebra's included, is zero.
-bool NoWork(const TimeWork& work) {
-  const AlgebraWork& a = work.algebra;
-  return work.rhs_evaluations == 0 && work.jacobian_evaluations == 0 &&
-         work.steps == 0 && work.rejected_steps == 0 &&
-         work.failed_steps == 0 && a.residual_evaluations == 0 &&
-         a.jacobian_evaluations == 0 && a.linear_solves == 0 &&
-         a.linear_unknowns == 0 && a.newton_iterations == 0 &&
-         a.nonlinear_solves == 0 && a.failed_nonlinear_solves == 0;
 }
 
 TEST(IntegrateHeunEulerLocal, RefusesAndFailsAtomically) {

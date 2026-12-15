@@ -189,9 +189,7 @@ TEST(OdeMethod, ExplicitStepsAreRefusedOutsideThePredicate) {
         EXPECT_EQ(integrated.code(), ErrorCode::kInvalidArgument);
         EXPECT_EQ(calls, 0);
         EXPECT_EQ(u.view()(0), 2.0);
-        EXPECT_EQ(work.rhs_evaluations, 0);
-        EXPECT_EQ(work.steps, 0);
-        EXPECT_EQ(work.failed_steps, 0);
+        EXPECT_TRUE(time_test::NoWork(work));
       }
       const time_test::HostVector u = MakeVector({2.0});
       TimeWork work;
