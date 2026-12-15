@@ -6,17 +6,17 @@ Updated 2026-12-15 · target IMCE v1.0 by 2027-03-07 (82 calendar days left)
 
 | Measure | Value |
 |---|---|
-| Work glued | 24.5 of 114.5 node-days (21 %) |
-| Nodes glued | 16 of 60 |
+| Work glued | 26.5 of 114.5 node-days (23 %) |
+| Nodes glued | 17 of 60 |
 | Remaining critical path | 32.5 node-days |
-| Remaining work over 3 parallel lanes | 30.0 days |
+| Remaining work over 3 parallel lanes | 29.3 days |
 | Forecast | on track (32.5 of 82 days, node-day estimates) |
 
 ## Gates
 
 | Gate | Date | Cover | Nodes glued | Passed |
 |---|---|---|---|---|
-| M0 Foundation, contracts and trusted workflow | 2026-12-20 | COV-M0 | 14/15 | no |
+| M0 Foundation, contracts and trusted workflow | 2026-12-20 | COV-M0 | 15/15 | no |
 | M1 Intelligent ODE solve (family A) | 2027-01-10 | COV-M1 | 2/14 | no |
 | M2 Multiscale elliptic (family B), PC1 web and assistant | 2027-01-31 | COV-M2 | 0/10 | no |
 | M3 Space-time reaction-diffusion (family C), device path, PC2 | 2027-02-14 | COV-M3 | 0/9 | no |
@@ -35,7 +35,7 @@ Updated 2026-12-15 · target IMCE v1.0 by 2027-03-07 (82 calendar days left)
 | CTX-DEPS | M0 | 1 | ✅ glued | Third-party libraries (ADR 0003) |
 | CTX-F-CORE | M0 | 1 | ✅ glued | foundation.core |
 | CTX-F-IO | M0 | 1.5 | ✅ glued | foundation.io |
-| CTX-F-RECORDS | M0 | 2 | · planned | foundation.records |
+| CTX-F-RECORDS | M0 | 2 | ✅ glued | foundation.records |
 | CTX-E-ASSESS | M1 | 1 | · planned | engine.assess |
 | CTX-E-REQUEST-CATALOG | M1 | 2 | · planned | engine.request and engine.catalog |
 | CTX-F-RUNTIME | M0 | 2.5 | ✅ glued | foundation.runtime |
@@ -94,30 +94,31 @@ CTX-K-TIME-ODE → CTX-S-ODE → CTX-E-SELECT-ODE → CTX-E-RUN → CTX-E-RECORD
 
 ## Next
 
+- gate M0 (M0): Whole-tree result of gate M0
 - start CTX-K-TIME-ODE (M1): kernels.time: FE, BE, Heun-Euler 2(1)
 - start CTX-K-ESTIMATE-ODE (M1): kernels.estimate: global step doubling
-- start CTX-F-RECORDS (M0): foundation.records
 - start CTX-K-OBSERVE (M1): kernels.observe
+- start CTX-E-REQUEST-CATALOG (M1): engine.request and engine.catalog
+- start CTX-E-ASSESS (M1): engine.assess
 - start CTX-REF-B (M2): Independent references for family B
 - start CTX-CUDA-PROTO (M1): CPU/CUDA conformance prototypes
-- start CTX-REF-D (M4): Independent references for D1 and D2
 
 ## Recent events
 
 | Time | Event | Node | Note |
 |---|---|---|---|
+| 2026-12-15T03:07:56+00:00 | glue | CTX-F-RECORDS | 0da7babeffc1fbc23ebc2d61938fd221b63ceddc347ed227949973a62b6c9f2c |
+| 2026-12-15T03:07:47+00:00 | claim:seal | CTX-F-RECORDS | CLM-RECORDS-INTERFACE |
+| 2026-12-15T03:07:44+00:00 | claim:seal | CTX-F-RECORDS | CLM-RECORDS-AGREEMENT |
+| 2026-12-15T03:07:37+00:00 | evidence:pass |  | EVD-RECORDS-REVIEW-5 review by codex |
+| 2026-12-15T03:04:49+00:00 | evidence:pass |  | EVD-RECORDS-RELEASE-CLANG-1 test by claude |
+| 2026-12-15T02:35:06+00:00 | evidence:pass |  | EVD-RECORDS-RELEASE-GCC-1 test by claude |
+| 2026-12-15T02:03:45+00:00 | evidence:pass |  | EVD-RECORDS-DEBUG-CLANG-1 test by claude |
+| 2026-12-15T01:34:12+00:00 | evidence:pass |  | EVD-RECORDS-DEBUG-GCC-1 test by claude |
+| 2026-12-15T01:01:05+00:00 | evidence:pass |  | EVD-RECORDS-REVIEW-4 review by codex |
+| 2026-12-15T00:57:29+00:00 | evidence:pass |  | EVD-RECORDS-REVIEW-3 review by codex |
+| 2026-12-15T00:47:30+00:00 | evidence:fail |  | EVD-RECORDS-REVIEW-2 review by codex |
+| 2026-12-15T00:34:25+00:00 | evidence:fail |  | EVD-RECORDS-REVIEW-1 review by codex |
+| 2026-12-14T23:39:20+00:00 | status:active | CTX-F-RECORDS |  |
 | 2026-12-14T23:12:27+00:00 | glue | CTX-F-METERING | 895c9037c681939d5fdd2ae0fb2382a12f7245d24f8bf8eb9287fb2966172924 |
 | 2026-12-14T23:12:16+00:00 | claim:seal | CTX-F-METERING | CLM-METERING-RESOURCES |
-| 2026-12-14T23:12:13+00:00 | claim:seal | CTX-F-METERING | CLM-METERING-CLOCK |
-| 2026-12-14T23:12:10+00:00 | evidence:pass |  | EVD-METERING-REVIEW-5 review by codex |
-| 2026-12-14T23:10:07+00:00 | evidence:pass |  | EVD-METERING-DEVICE-2 device by claude |
-| 2026-12-14T23:02:24+00:00 | evidence:fail |  | EVD-METERING-REVIEW-4 review by codex |
-| 2026-12-14T23:00:11+00:00 | evidence:pass |  | EVD-METERING-DEVICE-1 device by claude |
-| 2026-12-14T22:51:55+00:00 | evidence:pass |  | EVD-METERING-RELEASE-CLANG-1 test by claude |
-| 2026-12-14T22:26:15+00:00 | evidence:pass |  | EVD-METERING-RELEASE-GCC-1 test by claude |
-| 2026-12-14T21:57:08+00:00 | evidence:pass |  | EVD-METERING-DEBUG-CLANG-1 test by claude |
-| 2026-12-14T21:26:59+00:00 | evidence:pass |  | EVD-METERING-DEBUG-GCC-1 test by claude |
-| 2026-12-14T20:56:15+00:00 | evidence:pass |  | EVD-METERING-REVIEW-3 review by codex |
-| 2026-12-14T20:52:55+00:00 | evidence:fail |  | EVD-METERING-REVIEW-2 review by codex |
-| 2026-12-14T20:46:42+00:00 | evidence:fail |  | EVD-METERING-REVIEW-1 review by codex |
-| 2026-12-14T20:07:35+00:00 | status:active | CTX-F-METERING |  |

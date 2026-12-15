@@ -1,0 +1,46 @@
+kind: Claim
+id: CLM-RECORDS-AGREEMENT
+context: CTX-F-RECORDS
+acceptance: A1
+statement: 'On the conformance corpus of contracts/fixtures/0.1.0 and seeded mutations
+  of it, foundation.records validates contract documents exactly as contracts/validator.py
+  does. imce.foundation.records.contracts_test checks that each of the 14 valid
+  and 50 invalid fixtures is valid in C++ exactly when it is valid in Python, with
+  the same violations (pointer and keyword); that, as contracts/tests/test_contracts.py
+  checks, the 0.1.0 schema of each invalid fixture applied directly reports the
+  pointer and keyword of invalid/expectations.json and reading the fixture refuses
+  it with that violation or with exactly the stated dispatch violation; and that
+  2240 seeded mutations of the valid fixtures (381 valid, 1859 invalid) give the
+  violations the Python validator reports. imce.foundation.records.schema_test checks
+  497 schema sets (69 refused as by the reference) and 4156 instances (1755 invalid)
+  covering every keyword of the profile, exact number comparison and the pattern
+  grammar, with 300 random patterns. imce.foundation.records.value_test checks the
+  exact reader on 91 texts: it agrees with the reference reader on 84; it also checks
+  that numbers keep their text and compare by exact value and that canonical writing
+  reads back as an equal value. All cases come from tests/records_reference.h, generated
+  by tests/references/records_reference.py from contracts/validator.py (seed 20261215),
+  and imce.foundation.records.reference checks that the header is current. Outside
+  this corpus the agreement has two stated limits. The C++ reader refuses (kEncoding)
+  7 texts of the read cases that the reference reads, unpaired surrogate escapes
+  such as "\ud800" and nesting deeper than 256, so a document holding one is refused
+  in C++ even where Python accepts it. And a schema pattern within the ADR 0005
+  grammar whose expanded program would have more than 2^20 instructions is refused
+  in C++ (schema_test PatternProgramLimit); the schemas of the contracts need fewer
+  than 600.'
+status: verified
+inputs:
+- foundation/records
+evidence:
+- EVD-RECORDS-DEBUG-GCC-1
+- EVD-RECORDS-DEBUG-CLANG-1
+- EVD-RECORDS-RELEASE-GCC-1
+- EVD-RECORDS-RELEASE-CLANG-1
+- EVD-RECORDS-REVIEW-4
+- EVD-RECORDS-REVIEW-5
+input_hashes:
+  claim: 4de8f2a19c3775eca6bfced9bdcc9645fd11e742c67102776926cc504ce033a0
+  foundation: 0a8ebf982351562a4648450a75d21bcffcba560cb62ff9613c475f626cc37a54
+  foundation/records: 22e32c5bb11831427b7036fc93f707317ae347725b84f9bced88e261b64a864c
+  research/interfaces/records.json: b28663ed88833a04e6ca040e5adb9540e2e17ce4b4811e3cf080052cb5dd8f57
+sealed_at: '2026-12-15T03:07:44+00:00'
+sealed_commit: 496fcd73e37bd3a0088eea28f9b3e390276b1604

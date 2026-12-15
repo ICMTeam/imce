@@ -1,0 +1,28 @@
+kind: Evidence
+id: EVD-RECORDS-DEBUG-CLANG-1
+type: test
+by: claude
+verdict: pass
+commit: ccc7a3619a39ae33ebe38280b10e89596df75fc9
+command: rm -rf build/cpu-debug && export CXX=clang++-21 && cmake --preset cpu-debug
+  -DIMCE_REQUIRE_DOXYGEN=ON && cmake --build --preset cpu-debug && ctest --preset
+  cpu-debug && ctest --preset cpu-debug -R '^imce[.]foundation[.]records[.]' -V
+recorded_at: '2026-12-15T02:03:45+00:00'
+sources:
+- path: research/evidence/files/CTX-F-RECORDS/debug-clang-21-1.log
+  sha256: 8d736d932f81d52add56c8c84f9eb3c46dd9a82bc42d2dc76d72f91bc15a6207
+tested_inputs:
+  foundation: 0a8ebf982351562a4648450a75d21bcffcba560cb62ff9613c475f626cc37a54
+  foundation/records: 22e32c5bb11831427b7036fc93f707317ae347725b84f9bced88e261b64a864c
+  research/interfaces/records.json: b28663ed88833a04e6ca040e5adb9540e2e17ce4b4811e3cf080052cb5dd8f57
+supports:
+- CLM-RECORDS-AGREEMENT
+- CLM-RECORDS-INTERFACE
+claim_specs:
+  CLM-RECORDS-AGREEMENT: dee587cdc71bc54bb4374b6a5cd4ba5c01ece6e5751113ca5a7984d3aa7c1c49
+  CLM-RECORDS-INTERFACE: 8f4df438aec4d86926ecb850b38d9faa537c636074c74469b31863d84f030dbf
+config: clang-21
+context_inputs:
+  CTX-F-IO: c365769d38ce9965dac7355456d052b6ae7728ac01a9d577c2116bd8c976a09e
+  CTX-CONTRACTS: b6113307078cd623aac1f8a90c5218330bca6226e4e1db5e6732a8b6844255af
+subject: 0b7969fa064abc1f842865886f434295125b909de14362fbb0e22c236cdd4a8e

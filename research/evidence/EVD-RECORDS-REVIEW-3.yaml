@@ -1,0 +1,27 @@
+kind: Evidence
+id: EVD-RECORDS-REVIEW-3
+type: review
+by: codex
+verdict: pass
+commit: 116beae1aa7d481492b60840997288bcab34ab6e
+command: 'imce-os review CTX-F-RECORDS: third code review of 116beae'
+recorded_at: '2026-12-15T00:57:29+00:00'
+sources:
+- path: research/evidence/files/CTX-F-RECORDS/review-116beae.md
+  sha256: a59dfaea1de9acfc7a2a2baef1d4d3d37ccf9f5e662d245189375b5db4418fdb
+tested_inputs:
+  foundation: e8f90c0eb4c116264587db44babc08d9bee7e623cc036e410711993cdbe8322d
+  foundation/records: a331ae3676ac6f1fd9f45ec7c1f8e10c7a5c4f3cb9f23113498b743bbcbacb4c
+  research/interfaces/records.json: b28663ed88833a04e6ca040e5adb9540e2e17ce4b4811e3cf080052cb5dd8f57
+supports:
+- CLM-RECORDS-AGREEMENT
+- CLM-RECORDS-INTERFACE
+claim_specs:
+  CLM-RECORDS-AGREEMENT: dee587cdc71bc54bb4374b6a5cd4ba5c01ece6e5751113ca5a7984d3aa7c1c49
+  CLM-RECORDS-INTERFACE: 8f4df438aec4d86926ecb850b38d9faa537c636074c74469b31863d84f030dbf
+context_inputs:
+  CTX-F-IO: c365769d38ce9965dac7355456d052b6ae7728ac01a9d577c2116bd8c976a09e
+  CTX-CONTRACTS: b6113307078cd623aac1f8a90c5218330bca6226e4e1db5e6732a8b6844255af
+subject: b2b6c37e58d54ea63382ce40448b3e158eff94e28d62dee5f6767caf37d59a43
+note: 'Accepted: the findings of the second review are resolved; non-blocking notes
+  on fixture selection in the generator, the oneOf count type and suppression justifications.'
