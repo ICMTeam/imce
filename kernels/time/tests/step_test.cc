@@ -8,6 +8,7 @@
 // contract that callbacks do not throw.
 #include "imce/kernels/time/step.h"
 
+#include <bit>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -406,6 +407,8 @@ TEST(StepOde, CallsTheCallbackWithAPrvalueTime) {
   EXPECT_EQ(calls, 1 + 2 + 8);
 }
 
+std::uint64_t Bits(double x) { return std::bit_cast<std::uint64_t>(x); }
+
 // One Heun step from t = 0, u = 0 with the slope a at t = 0 and b after:
 // the predictor is dt a, and u becomes the increment dt (a + b)/2.
 double HeunIncrement(double dt, double a, double b, double* indicator) {
@@ -444,7 +447,11 @@ TEST(StepOde, HeunRoundsItsIncrementOnce) {
       {std::ldexp(1.0 + std::ldexp(1.0, -52), -500), 0.0,
        std::ldexp(1.0 - std::ldexp(1.0, -53), -574), d, "above a tie"},
       {std::ldexp(1.0 + std::ldexp(1.0, -52), -500), 0.0,
-       -std::ldexp(1.0 - std::ldexp(1.0, -53), -574), -d, "below a tie"},
+       -std::ldexp(1.0 - std::ldexp(1.0, -53), -574), -d,
+       "beyond a negative tie"},
+      // (1 + 2^-52)(1 - 2^-52) d/2 = (1 - 2^-104) d/2: just below d/2, so 0.
+      {std::ldexp(1.0 + std::ldexp(1.0, -52), -500), 0.0,
+       std::ldexp(1.0 - std::ldexp(1.0, -52), -574), 0.0, "below a tie"},
       // Exactly d/2: the tie goes to the even 0.
       {std::ldexp(1.0, -500), 0.0, std::ldexp(1.0, -574), 0.0, "a tie"},
       // a + b overflows; dt (a/2 + b/2) does not.
@@ -452,7 +459,11 @@ TEST(StepOde, HeunRoundsItsIncrementOnce) {
       {0.25, 1.0, 3.0, 0.5, "plain"},
   };
   for (const Case& c : cases) {
-    EXPECT_EQ(time_test::ExactHalfProduct(c.dt, c.a, c.b), c.increment)
+    EXPECT_EQ(Bits(time_test::ExactHalfProduct(c.dt, c.a, c.b)),
+              Bits(c.increment))
+        << c.what;
+    EXPECT_EQ(Bits(internal_time_step::HalfStepTimesSum(c.dt, c.a, c.b)),
+              Bits(c.increment))
         << c.what;
     double indicator = -1.0;
     const double increment = HeunIncrement(c.dt, c.a, c.b, &indicator);
@@ -480,6 +491,10 @@ TEST(StepOde, HeunRoundsItsIncrementOnce) {
     }
     const double expected = time_test::ExactHalfProduct(dt, a, b);
     subnormal += static_cast<int>(std::fpclassify(expected) == FP_SUBNORMAL);
+    // Bit for bit, the sign of a zero included.
+    ASSERT_EQ(Bits(internal_time_step::HalfStepTimesSum(dt, a, b)),
+              Bits(expected))
+        << dt << " " << a << " " << b;
     double indicator = -1.0;
     ASSERT_EQ(HeunIncrement(dt, a, b, &indicator), expected)
         << dt << " " << a << " " << b;

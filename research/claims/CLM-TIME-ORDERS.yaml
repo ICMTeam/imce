@@ -22,9 +22,10 @@ statement: 'kernels.time integrates u'' = f(t, u) with forward Euler, backward E
   kept levels, and the work charged (forward Euler one evaluation per step, Heun two, backward Euler its Newton evaluations
   counted both in TimeWork and in its AlgebraWork). Heun''s increment dt (k1 + k2)/2 is rounded once to the nearest
   double, ties to even (k1 + k2 rounded first, k1/2 + k2/2 if it overflows), subnormal results included: it equals, bit for
-  bit, an integer-significand product written in the test for hand-worked cases (slopes 0 and the least subnormal with dt
-  2^1023, a subnormal step, a product just above, just below and exactly at half the least subnormal, an overflowing sum)
-  and for 20000 random steps and slopes with more than 100 subnormal results. Every failure leaves u unchanged and counts one failed step: a refused
+  bit (the sign of a zero included), an integer-significand product written in the test for hand-worked cases (slopes 0
+  and the least subnormal with dt 2^1023, a subnormal step, a product just above, just below and exactly at half the least
+  subnormal, one just beyond minus half of it, an overflowing sum) and for 20000 random steps and slopes with more than 100
+  subnormal results; one Heun step from u = 0 gives the same increment. Every failure leaves u unchanged and counts one failed step: a refused
   evaluation of f or of the Jacobian (its Status returned), a non-finite new state (kNumerical), a Newton solve that does
   not converge; a failed uniform integration leaves u unchanged and the levels past the failure as they were. The orders are
   those of these cases, not a proof for other problems. The tests run in cpu-debug and cpu-release with g++-15 and clang++-21;
