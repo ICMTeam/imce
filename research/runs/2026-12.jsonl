@@ -1506,3 +1506,4 @@
 {"commit": "9bfcfd8308b2ac667e440b23baa109eba32260a2", "context": "CTX-K-TIME-ODE", "event": "claim:seal", "note": "CLM-TIME-CONTROL", "time": "2026-12-15T15:25:13+00:00"}
 {"commit": "9bfcfd8308b2ac667e440b23baa109eba32260a2", "context": "CTX-K-TIME-ODE", "event": "claim:seal", "note": "CLM-TIME-INTERFACE", "time": "2026-12-15T15:25:16+00:00"}
 {"commit": "9bfcfd8308b2ac667e440b23baa109eba32260a2", "context": "CTX-K-TIME-ODE", "event": "glue", "manifest_hash": "cffb15c2bd1f0ff29c3e3ef6b38b11c21038b2d82b4b85ae05772ab0fc1ea79f", "time": "2026-12-15T15:25:31+00:00"}
+{"commit": "f2ac97e063be2a8a668e052ba00a07d663dbe30c", "context": null, "event": "evidence:pass", "note": "EVD-GATE-M0-3 test by ci", "time": "2026-12-15T22:26:56+00:00"}
