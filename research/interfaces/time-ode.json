@@ -1,0 +1,49 @@
+{
+  "module": "kernels.time",
+  "context": "CTX-K-TIME-ODE",
+  "reference_path": "benchmarks/references/A",
+  "reference_sha256": "e9305ffed11c8ef4d9accde2893ac81f1f20a24c4470dd8eb6dd9721bd88844f",
+  "reference_files": {
+    "cases.json": "5814a1b9d4619e8c6d4896cdce69ac483c164f646721adfd7a391f6ae37b36cf",
+    "expected.json": "5b970cc7491c9582b2dfc94420e47c52146f4cabb1285b9a6eb3149576f1aa0e"
+  },
+  "reference_rule": "reference_sha256 is the directory digest of benchmarks/references/A stated by research/interfaces/ref-A.json (OVL-REFA-TIME); imce.kernels.time.reference_test checks the SHA-256 of each file in reference_files against ref-A.json before testing against it",
+  "methods": [
+    {
+      "id": "forward_euler",
+      "order": 1,
+      "explicit": true,
+      "stability": "r = dt/epsilon < 2"
+    },
+    {
+      "id": "backward_euler",
+      "order": 1,
+      "explicit": false,
+      "stability": "unconditional"
+    },
+    {
+      "id": "heun_euler_21",
+      "order": 2,
+      "explicit": true,
+      "stability": "r = dt/epsilon < 2",
+      "embedded_order": 1,
+      "embedded_use": "local step control only (E5)"
+    }
+  ],
+  "order_test": {
+    "regime": "non-stiff, r = dt/epsilon < 1/4 for the coarse step of each pair (N, 2N)",
+    "rounding_filter": "a pair counts only if both errors of the fine solution exceed 10 N_fine 2^-52, ten times the rounding budget of N_fine steps",
+    "observations": [
+      "endpoint",
+      "sampled_max"
+    ],
+    "rule": "|log2(e_N / e_2N) - order| <= 0.1 for every counted pair, and at least two counted pairs for every (method, epsilon)"
+  },
+  "stability_predicate": "explicit methods: dt < 2 epsilon (r < 2), refused otherwise; backward Euler: every dt > 0",
+  "headers": [
+    "imce/kernels/time/method.h",
+    "imce/kernels/time/step.h",
+    "imce/kernels/time/integrate.h"
+  ],
+  "agreement_rule": "the endpoint and sampled-maximum errors of every stable (method, epsilon, N) agree with expected.json within N 2^-52 + 1e-9 relative; explicit cases with r >= 2 are refused"
+}

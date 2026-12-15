@@ -1,0 +1,18 @@
+kind: Claim
+id: CLM-TIME-INTERFACE
+context: CTX-K-TIME-ODE
+acceptance: A4
+statement: 'research/interfaces/time-ode.json states the interface of kernels.time: the methods with their order, explicitness,
+  stability predicate and embedded order (equal to benchmarks/references/A/cases.json and to DescribeOdeMethod), the order
+  and agreement rules of the reference test, the headers, and the frozen reference it was tested against: reference_sha256
+  equals the directory digest e9305ffe... of research/interfaces/ref-A.json (OVL-REFA-TIME), and reference_files gives the
+  SHA-256 of cases.json and expected.json. imce.kernels.time.reference_test checks these digests against ref-A.json and against
+  the bytes of the files it reads, and the methods against cases.json and DescribeOdeMethod, before it tests against the reference.
+  The tests run in cpu-debug and cpu-release with g++-15 and clang++-21; the public headers compile with exceptions disabled
+  (imce.kernels.time.no_exceptions), Doxygen reports no warning for them (imce.kernels.time.docs), and the module passes the
+  repository''s clang-format, clang-tidy and SPDX checks. The work is on the host only.'
+status: proposed
+inputs:
+- kernels/time
+- research/interfaces/time-ode.json
+evidence: []

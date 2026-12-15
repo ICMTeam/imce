@@ -1,0 +1,615 @@
+// SPDX-License-Identifier: Apache-2.0
+/**
+ * @file
+ * @brief One step of forward Euler, backward Euler or Heun-Euler 2(1) for
+ *   @f$u' = f(t, u)@f$ with @f$n@f$ unknowns in host memory, with the
+ *   stability predicate enforced and every evaluation charged.
+ * Written from the mathematics (method.h). From @f$u_n@f$ at @f$t@f$ with
+ * step @f$\Delta t@f$:
+ * - forward Euler: @f$u_{n+1} = u_n + \Delta t\, f(t, u_n)@f$;
+ * - backward Euler: @f$u_{n+1}@f$ solves
+ *   @f$G(v) = v - u_n - \Delta t\, f(t + \Delta t, v) = 0@f$ by SolveNewton()
+ *   from @f$v_0 = u_n@f$, with @f$G'(v) = I - \Delta t\, J_f(t + \Delta t,
+ *   v)@f$ (the implicit stage is supplied with the residual @f$f@f$ and its
+ *   Jacobian @f$J_f@f$, and its solves are charged);
+ * - Heun-Euler 2(1): @f$k_1 = f(t, u_n)@f$, the predictor
+ *   @f$\tilde u = u_n + \Delta t\, k_1@f$ (the embedded order-1 solution),
+ *   @f$k_2 = f(t + \Delta t, \tilde u)@f$ and @f$u_{n+1} = u_n +
+ *   (\Delta t/2)(k_1 + k_2)@f$; its local error indicator is
+ *   @f$\max_i |u_{n+1,i} - \tilde u_i|@f$, an estimate of the local error
+ *   of the embedded solution for step control only: it is not the error of
+ *   @f$u_{n+1}@f$ and not a global error (E5).
+ *
+ * The state is advanced in place and written once, on success: a step
+ * that fails leaves it unchanged.
+ * @ingroup imce_kernels
+ */
+#ifndef IMCE_KERNELS_TIME_STEP_H_
+#define IMCE_KERNELS_TIME_STEP_H_
+
+#include <cmath>
+#include <concepts>
+#include <cstdint>
+#include <cstdlib>
+#include <limits>
+#include <utility>
+
+#include "imce/foundation/array/array.h"
+#include "imce/foundation/array/array_view.h"
+#include "imce/foundation/array/extents.h"
+#include "imce/foundation/core/result.h"
+#include "imce/foundation/core/status.h"
+#include "imce/foundation/core/types.h"
+#include "imce/foundation/linalg/blas1.h"
+#include "imce/foundation/runtime/memory_space.h"
+#include "imce/kernels/algebra/newton.h"
+#include "imce/kernels/algebra/work.h"
+#include "imce/kernels/time/method.h"
+
+namespace imce {
+
+/**
+ * @brief A right-hand side @f$f@f$: called as `rhs(t, u, f)`, it writes
+ *   @f$f(t, u)@f$ into `f` (both of @f$n@f$ elements in host memory) and
+ *   returns a Status; a failed Status ends the step and is returned by
+ *   it.
+ * @ingroup imce_kernels
+ */
+template <typename F>
+concept OdeRightHandSide =
+    std::invocable<F&, double, const VectorView&, const VectorView&> &&
+    std::same_as<
+        std::invoke_result_t<F&, double, const VectorView&, const VectorView&>,
+        Status>;
+
+/**
+ * @brief The Jacobian @f$J_f = \partial f/\partial u@f$: called as
+ *   `jacobian(t, u, j)`, it writes @f$J_f(t, u)@f$ into the @f$n \times
+ *   n@f$ matrix `j` (in host memory, @f$j(r, c) = \partial f_r/\partial
+ *   u_c@f$; every entry must be written) and returns a Status; a failed
+ *   Status ends the step and is returned by it. Only backward Euler calls
+ *   it.
+ * @ingroup imce_kernels
+ */
+template <typename F>
+concept OdeJacobian =
+    std::invocable<F&, double, const VectorView&, const MatrixView&> &&
+    std::same_as<
+        std::invoke_result_t<F&, double, const VectorView&, const MatrixView&>,
+        Status>;
+
+/**
+ * @brief The work of kernels.time, raw counts for the work model; work
+ *   done is charged also when the call then fails, and a call refused by
+ *   its checks charges nothing.
+ * @ingroup imce_kernels
+ */
+struct TimeWork {
+  /// Evaluations of the right-hand side @f$f@f$ (those inside the Newton
+  /// iterations of backward Euler included).
+  std::int64_t rhs_evaluations = 0;
+  /// Evaluations of the Jacobian @f$J_f@f$.
+  std::int64_t jacobian_evaluations = 0;
+  /// Steps taken: steps that completed and advanced the state.
+  std::int64_t steps = 0;
+  /// Steps computed and then rejected by local step control
+  /// (integrate.h).
+  std::int64_t rejected_steps = 0;
+  /// Steps that started (passed their checks) and failed.
+  std::int64_t failed_steps = 0;
+  /// The work of the implicit stages: the residual @f$G@f$ and Jacobian
+  /// @f$G'@f$ evaluations, linear solves and Newton iterations.
+  AlgebraWork algebra;
+};
+
+/**
+ * @brief The options of one step.
+ * @ingroup imce_kernels
+ */
+struct OdeStepOptions {
+  /// @f$\varepsilon > 0@f$, the problem's relaxation time (its fastest
+  /// decay time; @f$+\infty@f$ for none), on which the stability predicate
+  /// is evaluated (IsStableStep()). There is no default: NaN is refused.
+  double relaxation_time = std::numeric_limits<double>::quiet_NaN();
+  /// The convergence control of the implicit stage (backward Euler).
+  NewtonOptions newton;
+};
+
+class TimeWorkspace;
+
+namespace internal_time_step {
+struct TimeWorkspaceAccess;
+}  // namespace internal_time_step
+
+/**
+ * @brief The memory of the steps and integrations of kernels.time for
+ *   @f$n@f$ unknowns: two stage vectors, a trial state, a state, and the
+ *   NewtonWorkspace of the implicit stage, all in host memory.
+ * Move-only. Made by CreateTimeWorkspace(). A default-constructed or
+ * moved-from workspace holds no memory and the steps refuse it.
+ * @ingroup imce_kernels
+ */
+class TimeWorkspace {
+ public:
+  TimeWorkspace() noexcept = default;
+
+  /// @brief @f$n@f$. @return The number of unknowns.
+  [[nodiscard]] extent_t unknowns() const noexcept { return trial_.size(); }
+  /// @brief Whether it holds memory. @return False when default-constructed
+  ///   or moved from.
+  [[nodiscard]] bool holds_memory() const noexcept {
+    return newton_.residual_norms().size() > 0;
+  }
+  /// @brief The first stage vector. @return A view of @f$n@f$ elements.
+  [[nodiscard]] VectorView stage1() const noexcept { return stage1_.view(); }
+  /// @brief The second stage vector. @return A view of @f$n@f$ elements.
+  [[nodiscard]] VectorView stage2() const noexcept { return stage2_.view(); }
+  /// @brief The trial state of a step. @return A view of @f$n@f$ elements.
+  [[nodiscard]] VectorView trial() const noexcept { return trial_.view(); }
+  /// @brief The state of an integration (integrate.h). @return A view of
+  ///   @f$n@f$ elements.
+  [[nodiscard]] VectorView state() const noexcept { return state_.view(); }
+  /// @brief The workspace of the implicit stage. @return It.
+  [[nodiscard]] const NewtonWorkspace& newton() const noexcept {
+    return newton_;
+  }
+
+ private:
+  friend struct internal_time_step::TimeWorkspaceAccess;
+
+  Array<double, 1> stage1_;
+  Array<double, 1> stage2_;
+  Array<double, 1> trial_;
+  Array<double, 1> state_;
+  NewtonWorkspace newton_;
+};
+
+namespace internal_time_step {
+
+/**
+ * @brief Allocates the members of a TimeWorkspace for
+ *   CreateTimeWorkspace().
+ * @ingroup imce_kernels
+ */
+struct TimeWorkspaceAccess {
+  /**
+   * @brief Allocates every member of `made` in host memory.
+   * @param[out] made A default-constructed workspace.
+   * @param[in] vector The extents of the vectors, @f$n@f$.
+   * @param[in] newton The workspace of the implicit stage.
+   * @return OK, or the failure of an allocation.
+   */
+  static Status Allocate(TimeWorkspace& made, const Extents<1>& vector,
+                         NewtonWorkspace&& newton) noexcept {
+    Array<double, 1>* const members[] = {&made.stage1_, &made.stage2_,
+                                         &made.trial_, &made.state_};
+    for (Array<double, 1>* member : members) {
+      Result<Array<double, 1>> array =
+          CreateArray<double>(MemorySpace::kHost, vector);
+      if (!array.ok()) {
+        return array.status();
+      }
+      *member = std::move(array).value();
+    }
+    made.newton_ = std::move(newton);
+    return Status::Ok();
+  }
+};
+
+}  // namespace internal_time_step
+
+/**
+ * @brief Allocates a TimeWorkspace.
+ * @param[in] unknowns @f$n \ge 0@f$.
+ * @param[in] newton_capacity The most Newton iterations of an implicit
+ *   stage, @f$\ge 1@f$ (OdeStepOptions::newton.max_iterations may not
+ *   exceed it).
+ * @return The workspace.
+ * @retval ErrorCode::kShape `unknowns` is negative.
+ * @retval ErrorCode::kInvalidArgument `newton_capacity` is below 1.
+ * @retval ErrorCode::kOverflow As CreateNewtonWorkspace().
+ * @retval ErrorCode::kAllocation memory could not be allocated.
+ * @note Thread-safe; runs on the host only.
+ * @ingroup imce_kernels
+ */
+[[nodiscard]] inline Result<TimeWorkspace> CreateTimeWorkspace(
+    extent_t unknowns, std::int64_t newton_capacity) noexcept {
+  if (unknowns < 0) {
+    return Status(ErrorCode::kShape, "the unknowns must not be negative");
+  }
+  if (newton_capacity < 1) {
+    return Status(ErrorCode::kInvalidArgument,
+                  "the Newton capacity must be at least 1");
+  }
+  const Result<Extents<1>> vector = MakeExtents(unknowns);
+  if (!vector.ok()) {
+    return vector.status();
+  }
+  Result<NewtonWorkspace> newton =
+      CreateNewtonWorkspace(unknowns, newton_capacity);
+  if (!newton.ok()) {
+    return newton.status();
+  }
+  TimeWorkspace made;
+  const Status status = internal_time_step::TimeWorkspaceAccess::Allocate(
+      made, *vector, std::move(newton).value());
+  if (!status.ok()) {
+    return status;
+  }
+  return made;
+}
+
+namespace internal_time_step {
+
+/**
+ * @brief Whether two ranges of doubles share memory.
+ * @param[in] a The first range's start.
+ * @param[in] a_count Its elements.
+ * @param[in] b The second range's start.
+ * @param[in] b_count Its elements.
+ * @return Whether they intersect (empty ranges never do).
+ */
+[[nodiscard]] inline bool Intersect(const double* a, extent_t a_count,
+                                    const double* b,
+                                    extent_t b_count) noexcept {
+  if (a_count == 0 || b_count == 0 || a == nullptr || b == nullptr) {
+    return false;
+  }
+  const auto a_begin = reinterpret_cast<std::uintptr_t>(a);
+  const auto b_begin = reinterpret_cast<std::uintptr_t>(b);
+  const auto a_end =
+      a_begin + (static_cast<std::uintptr_t>(a_count) * sizeof(double));
+  const auto b_end =
+      b_begin + (static_cast<std::uintptr_t>(b_count) * sizeof(double));
+  return a_begin < b_end && b_begin < a_end;
+}
+
+/**
+ * @brief Whether a vector shares memory with a TimeWorkspace.
+ * @param[in] u The vector.
+ * @param[in] workspace The workspace.
+ * @return Whether `u` intersects any of the workspace's memory.
+ */
+[[nodiscard]] inline bool SharesWorkspace(
+    const VectorView& u, const TimeWorkspace& workspace) noexcept {
+  const extent_t span = u.layout().required_span();
+  const NewtonWorkspace& newton = workspace.newton();
+  const VectorView vectors[] = {workspace.stage1(), workspace.stage2(),
+                                workspace.trial(),  workspace.state(),
+                                newton.iterate(),   newton.residual(),
+                                newton.step(),      newton.residual_norms()};
+  for (const VectorView& v : vectors) {
+    if (Intersect(u.data(), span, v.data(), v.layout().required_span())) {
+      return true;
+    }
+  }
+  const MatrixView j = newton.jacobian();
+  return Intersect(u.data(), span, j.data(), j.layout().required_span());
+}
+
+/**
+ * @brief Whether every element of a host vector is finite.
+ * @param[in] v The vector.
+ * @return Whether no element is infinite or NaN.
+ */
+[[nodiscard]] inline bool AllFinite(const VectorView& v) noexcept {
+  for (index_t i = 0; i < v.size(); ++i) {
+    if (!std::isfinite(v(i))) {
+      return false;
+    }
+  }
+  return true;
+}
+
+/**
+ * @brief Copies one host vector into another of the same size.
+ * @param[in] from The source.
+ * @param[in] to The destination.
+ */
+inline void CopyElements(const VectorView& from,
+                         const VectorView& to) noexcept {
+  for (index_t i = 0; i < from.size(); ++i) {
+    to(i) = from(i);
+  }
+}
+
+/**
+ * @brief The checks of a step before any work.
+ * @param[in] method The method.
+ * @param[in] t The time.
+ * @param[in] step The step.
+ * @param[in] u The state.
+ * @param[in] options The options.
+ * @param[in] workspace The workspace.
+ * @return OK, or the refusal StepOde() documents.
+ */
+[[nodiscard]] inline Status CheckStep(OdeMethod method, double t, double step,
+                                      const VectorView& u,
+                                      const OdeStepOptions& options,
+                                      const TimeWorkspace& workspace) noexcept {
+  if (!workspace.holds_memory()) {
+    return Status(ErrorCode::kInvalidArgument,
+                  "the workspace holds no memory (default-constructed or "
+                  "moved from); make it with CreateTimeWorkspace");
+  }
+  if (u.size() != workspace.unknowns()) {
+    return Status(ErrorCode::kShape,
+                  "u must have as many elements as the workspace has "
+                  "unknowns");
+  }
+  if (u.space() != MemorySpace::kHost) {
+    return Status(ErrorCode::kMemoryAccess,
+                  "kernels.time steps in host memory; copy u to the host");
+  }
+  if (SharesWorkspace(u, workspace)) {
+    return Status(ErrorCode::kInvalidArgument,
+                  "u shares memory with the workspace");
+  }
+  if (!std::isfinite(t) || !(step > 0.0) || !std::isfinite(step) ||
+      !std::isfinite(t + step)) {
+    return Status(ErrorCode::kInvalidArgument,
+                  "t, the step and t + step must be finite and the step "
+                  "positive");
+  }
+  if (!IsRelaxationTime(options.relaxation_time)) {
+    return Status(ErrorCode::kInvalidArgument,
+                  "the relaxation time must be positive (+inf for none)");
+  }
+  if (!IsStableStep(method, step, options.relaxation_time)) {
+    return Status(ErrorCode::kInvalidArgument,
+                  "the step is outside the method's stability predicate "
+                  "r = dt/epsilon < 2");
+  }
+  if (method == OdeMethod::kBackwardEuler &&
+      (options.newton.max_iterations < 0 ||
+       options.newton.max_iterations > workspace.newton().capacity())) {
+    return Status(ErrorCode::kInvalidArgument,
+                  "newton.max_iterations must be between 0 and the "
+                  "workspace's Newton capacity");
+  }
+  return Status::Ok();
+}
+
+/**
+ * @brief Forward Euler into the trial state, after the checks.
+ * @param[in] rhs As in StepOde().
+ * @param[in] t As in StepOde().
+ * @param[in] step As in StepOde().
+ * @param[in] u As in StepOde(); read only.
+ * @param[in] workspace As in StepOde().
+ * @param[in,out] work As in StepOde().
+ * @return OK with @f$u_{n+1}@f$ in `workspace.trial()`, or the failure.
+ */
+template <typename Rhs>
+[[nodiscard]] Status ForwardEulerTrial(Rhs& rhs, double t, double step,
+                                       const VectorView& u,
+                                       const TimeWorkspace& workspace,
+                                       TimeWork& work) noexcept {
+  const VectorView k1 = workspace.stage1();
+  const VectorView trial = workspace.trial();
+  ++work.rhs_evaluations;
+  Status status = rhs(t, std::as_const(u), std::as_const(k1));
+  if (!status.ok()) {
+    return status;
+  }
+  for (index_t i = 0; i < u.size(); ++i) {
+    trial(i) = u(i) + (step * k1(i));
+  }
+  return Status::Ok();
+}
+
+/**
+ * @brief Heun-Euler 2(1) into the trial state, after the checks.
+ * @param[in] rhs As in StepOde().
+ * @param[in] t As in StepOde().
+ * @param[in] step As in StepOde().
+ * @param[in] u As in StepOde(); read only.
+ * @param[in] workspace As in StepOde().
+ * @param[out] indicator The local error indicator.
+ * @param[in,out] work As in StepOde().
+ * @return OK with @f$u_{n+1}@f$ in `workspace.trial()`, or the failure.
+ */
+template <typename Rhs>
+[[nodiscard]] Status HeunEulerTrial(Rhs& rhs, double t, double step,
+                                    const VectorView& u,
+                                    const TimeWorkspace& workspace,
+                                    double& indicator,
+                                    TimeWork& work) noexcept {
+  const VectorView k1 = workspace.stage1();
+  const VectorView k2 = workspace.stage2();
+  const VectorView trial = workspace.trial();
+  // The predictor (the embedded order-1 solution) goes into the trial
+  // state, k2 = f(t + dt, predictor), then the trial state becomes Heun's.
+  Status status = ForwardEulerTrial(rhs, t, step, u, workspace, work);
+  if (!status.ok()) {
+    return status;
+  }
+  ++work.rhs_evaluations;
+  status = rhs(t + step, std::as_const(trial), std::as_const(k2));
+  if (!status.ok()) {
+    return status;
+  }
+  double largest = 0.0;
+  for (index_t i = 0; i < u.size(); ++i) {
+    const double predictor = trial(i);
+    trial(i) = u(i) + ((0.5 * step) * (k1(i) + k2(i)));
+    largest = std::fmax(largest, std::fabs(trial(i) - predictor));
+    if (std::isnan(trial(i) - predictor)) {
+      largest = std::numeric_limits<double>::quiet_NaN();
+    }
+  }
+  indicator = largest;
+  return Status::Ok();
+}
+
+/**
+ * @brief Backward Euler into the trial state, after the checks.
+ * @param[in] rhs As in StepOde().
+ * @param[in] jacobian As in StepOde().
+ * @param[in] t As in StepOde().
+ * @param[in] step As in StepOde().
+ * @param[in] u As in StepOde(); read only.
+ * @param[in] options As in StepOde().
+ * @param[in] workspace As in StepOde().
+ * @param[in,out] work As in StepOde().
+ * @return OK with @f$u_{n+1}@f$ in `workspace.trial()`, or the failure.
+ */
+template <typename Rhs, typename Jacobian>
+[[nodiscard]] Status BackwardEulerTrial(Rhs& rhs, Jacobian& jacobian, double t,
+                                        double step, const VectorView& u,
+                                        const OdeStepOptions& options,
+                                        const TimeWorkspace& workspace,
+                                        TimeWork& work) noexcept {
+  const double t_next = t + step;
+  const VectorView trial = workspace.trial();
+  CopyElements(u, trial);
+  // G(v) = v - u - dt f(t + dt, v).
+  auto residual = [&](const VectorView& v, const VectorView& g) -> Status {
+    ++work.rhs_evaluations;
+    Status status = rhs(t_next, v, g);
+    if (!status.ok()) {
+      return status;
+    }
+    for (index_t i = 0; i < v.size(); ++i) {
+      g(i) = v(i) - u(i) - (step * g(i));
+    }
+    return Status::Ok();
+  };
+  // G'(v) = I - dt J_f(t + dt, v).
+  auto derivative = [&](const VectorView& v, const MatrixView& j) -> Status {
+    ++work.jacobian_evaluations;
+    Status status = jacobian(t_next, v, j);
+    if (!status.ok()) {
+      return status;
+    }
+    for (index_t c = 0; c < v.size(); ++c) {
+      for (index_t r = 0; r < v.size(); ++r) {
+        j(r, c) = (r == c ? 1.0 : 0.0) - (step * j(r, c));
+      }
+    }
+    return Status::Ok();
+  };
+  NewtonReport report;
+  return SolveNewton(residual, derivative, trial, options.newton,
+                     workspace.newton(), report, work.algebra);
+}
+
+/**
+ * @brief One step of `method` into the trial state, after the checks:
+ *   everything StepOde() does except writing @f$u@f$ and counting the step.
+ * @param[in] method As in StepOde().
+ * @param[in] rhs As in StepOde().
+ * @param[in] jacobian As in StepOde().
+ * @param[in] t As in StepOde().
+ * @param[in] step As in StepOde().
+ * @param[in] u The state @f$u_n@f$; read only (it may be the workspace's
+ *   state()).
+ * @param[in] options As in StepOde().
+ * @param[in] workspace As in StepOde().
+ * @param[out] indicator The local error indicator of Heun-Euler 2(1),
+ *   NaN for the other methods.
+ * @param[in,out] work As in StepOde(), without the step.
+ * @return OK with a finite @f$u_{n+1}@f$ in `workspace.trial()`, or the
+ *   failure StepOde() documents after its checks.
+ */
+template <typename Rhs, typename Jacobian>
+[[nodiscard]] Status ComputeTrial(OdeMethod method, Rhs& rhs,
+                                  Jacobian& jacobian, double t, double step,
+                                  const VectorView& u,
+                                  const OdeStepOptions& options,
+                                  const TimeWorkspace& workspace,
+                                  double& indicator, TimeWork& work) noexcept {
+  indicator = std::numeric_limits<double>::quiet_NaN();
+  Status status = Status::Ok();
+  switch (method) {
+    case OdeMethod::kForwardEuler:
+      status = ForwardEulerTrial(rhs, t, step, u, workspace, work);
+      break;
+    case OdeMethod::kBackwardEuler:
+      status = BackwardEulerTrial(rhs, jacobian, t, step, u, options, workspace,
+                                  work);
+      break;
+    case OdeMethod::kHeunEuler21:
+      status = HeunEulerTrial(rhs, t, step, u, workspace, indicator, work);
+      break;
+  }
+  if (status.ok() && !AllFinite(workspace.trial())) {
+    status = Status(ErrorCode::kNumerical,
+                    "the new state has an element that is not finite");
+  }
+  return status;
+}
+
+}  // namespace internal_time_step
+
+/**
+ * @brief Advances @f$u@f$ by one step of `method` from @f$t@f$ to
+ *   @f$t + \Delta t@f$ (see the file description).
+ * @param[in] method The method.
+ * @param[in] rhs The right-hand side @f$f@f$.
+ * @param[in] jacobian Its Jacobian @f$J_f@f$; called by backward Euler
+ *   only.
+ * @param[in] t @f$t@f$, finite.
+ * @param[in] step @f$\Delta t > 0@f$, finite, with @f$t + \Delta t@f$
+ *   finite, inside the method's stability predicate on
+ *   `options.relaxation_time` (IsStableStep()).
+ * @param[in,out] u @f$u_n@f$ on entry, @f$u_{n+1}@f$ on success; unchanged
+ *   on failure. @f$n@f$ elements in host memory, sharing none with the
+ *   workspace.
+ * @param[in] options The relaxation time and the Newton control.
+ * @param[in,out] workspace The memory of the step; overwritten.
+ * @param[out] local_error_indicator If not null, set on success: for
+ *   Heun-Euler 2(1) to @f$\max_i |u_{n+1,i} - \tilde u_i|@f$, the
+ *   difference of the delivered and the embedded solution, for local step
+ *   control only (E5); for the other methods to NaN (they have none).
+ * @param[in,out] work Gains each evaluation of @f$f@f$ and @f$J_f@f$, the
+ *   work of the implicit stage, and one step on success (one failed step
+ *   when it fails after its checks).
+ * @retval ErrorCode::kOk the step was taken.
+ * @retval ErrorCode::kShape `u` does not have the workspace's @f$n@f$
+ *   elements.
+ * @retval ErrorCode::kMemoryAccess `u` is not in host memory.
+ * @retval ErrorCode::kInvalidArgument the workspace holds no memory,
+ *   `u` shares memory with it, @f$t@f$, @f$\Delta t@f$ or
+ *   @f$t + \Delta t@f$ is not finite or @f$\Delta t \le 0@f$, the
+ *   relaxation time is not positive, the step is outside the stability
+ *   predicate (an explicit method with @f$\Delta t \ge 2\varepsilon@f$), or
+ *   `options.newton.max_iterations` (backward Euler) is negative or above
+ *   the workspace's Newton capacity. Nothing is evaluated or charged.
+ * @retval ErrorCode::kNumerical the new state has an element that is not
+ *   finite, or the implicit stage failed (SolveNewton()'s kNumerical).
+ * @return Otherwise the failed Status of `rhs` or `jacobian`.
+ * @note Not thread-safe for the same workspace or arguments; runs on the
+ *   host only.
+ * @ingroup imce_kernels
+ */
+template <OdeRightHandSide Rhs, OdeJacobian Jacobian>
+[[nodiscard]] Status StepOde(OdeMethod method, Rhs&& rhs, Jacobian&& jacobian,
+                             double t, double step, const VectorView& u,
+                             const OdeStepOptions& options,
+                             const TimeWorkspace& workspace,
+                             double* local_error_indicator,
+                             TimeWork& work) noexcept {
+  Status status =
+      internal_time_step::CheckStep(method, t, step, u, options, workspace);
+  if (!status.ok()) {
+    return status;
+  }
+  double indicator = std::numeric_limits<double>::quiet_NaN();
+  status = internal_time_step::ComputeTrial(
+      method, rhs, jacobian, t, step, u, options, workspace, indicator, work);
+  if (!status.ok()) {
+    ++work.failed_steps;
+    return status;
+  }
+  internal_time_step::CopyElements(workspace.trial(), u);
+  ++work.steps;
+  if (local_error_indicator != nullptr) {
+    *local_error_indicator = indicator;
+  }
+  return Status::Ok();
+}
+
+}  // namespace imce
+
+#endif  // IMCE_KERNELS_TIME_STEP_H_
