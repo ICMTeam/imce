@@ -16,7 +16,7 @@ Updated 2026-12-15 · target IMCE v1.0 by 2027-03-07 (82 calendar days left)
 
 | Gate | Date | Cover | Nodes glued | Passed |
 |---|---|---|---|---|
-| M0 Foundation, contracts and trusted workflow | 2026-12-20 | COV-M0 | 15/15 | no |
+| M0 Foundation, contracts and trusted workflow | 2026-12-20 | COV-M0 | 15/15 | yes |
 | M1 Intelligent ODE solve (family A) | 2027-01-10 | COV-M1 | 2/14 | no |
 | M2 Multiscale elliptic (family B), PC1 web and assistant | 2027-01-31 | COV-M2 | 0/10 | no |
 | M3 Space-time reaction-diffusion (family C), device path, PC2 | 2027-02-14 | COV-M3 | 0/9 | no |
@@ -94,7 +94,6 @@ CTX-K-TIME-ODE → CTX-S-ODE → CTX-E-SELECT-ODE → CTX-E-RUN → CTX-E-RECORD
 
 ## Next
 
-- gate M0 (M0): Whole-tree result of gate M0
 - start CTX-K-TIME-ODE (M1): kernels.time: FE, BE, Heun-Euler 2(1)
 - start CTX-K-ESTIMATE-ODE (M1): kernels.estimate: global step doubling
 - start CTX-K-OBSERVE (M1): kernels.observe
@@ -102,11 +101,13 @@ CTX-K-TIME-ODE → CTX-S-ODE → CTX-E-SELECT-ODE → CTX-E-RUN → CTX-E-RECORD
 - start CTX-E-ASSESS (M1): engine.assess
 - start CTX-REF-B (M2): Independent references for family B
 - start CTX-CUDA-PROTO (M1): CPU/CUDA conformance prototypes
+- start CTX-REF-D (M4): Independent references for D1 and D2
 
 ## Recent events
 
 | Time | Event | Node | Note |
 |---|---|---|---|
+| 2026-12-15T09:48:43+00:00 | evidence:pass |  | EVD-GATE-M0-1 test by ci |
 | 2026-12-15T03:07:56+00:00 | glue | CTX-F-RECORDS | 0da7babeffc1fbc23ebc2d61938fd221b63ceddc347ed227949973a62b6c9f2c |
 | 2026-12-15T03:07:47+00:00 | claim:seal | CTX-F-RECORDS | CLM-RECORDS-INTERFACE |
 | 2026-12-15T03:07:44+00:00 | claim:seal | CTX-F-RECORDS | CLM-RECORDS-AGREEMENT |
@@ -121,4 +122,3 @@ CTX-K-TIME-ODE → CTX-S-ODE → CTX-E-SELECT-ODE → CTX-E-RUN → CTX-E-RECORD
 | 2026-12-15T00:34:25+00:00 | evidence:fail |  | EVD-RECORDS-REVIEW-1 review by codex |
 | 2026-12-14T23:39:20+00:00 | status:active | CTX-F-RECORDS |  |
 | 2026-12-14T23:12:27+00:00 | glue | CTX-F-METERING | 895c9037c681939d5fdd2ae0fb2382a12f7245d24f8bf8eb9287fb2966172924 |
-| 2026-12-14T23:12:16+00:00 | claim:seal | CTX-F-METERING | CLM-METERING-RESOURCES |
