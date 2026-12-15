@@ -49,6 +49,7 @@ struct RecordStorage {
 };
 
 void RecordStorageDeleter::operator()(RecordStorage* storage) const noexcept {
+  // The deleter of the unique_ptr that owns the storage.
   // NOLINTNEXTLINE(cppcoreguidelines-owning-memory)
   delete storage;
 }
@@ -63,6 +64,8 @@ struct RecordAccess {
   }
   static Result<RecordValue> Make(RecordKind kind) noexcept {
     RecordValue value;
+    // nothrow new: a failed allocation is a status, not an exception; the
+    // unique_ptr of the value owns the storage at once.
     // NOLINTNEXTLINE(cppcoreguidelines-owning-memory)
     auto* storage = new (std::nothrow) RecordStorage();
     if (storage == nullptr) {

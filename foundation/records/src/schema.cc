@@ -56,6 +56,7 @@ struct RegistryAccess {
 };
 
 void RegistryDeleter::operator()(Registry* registry) const noexcept {
+  // The deleter of the unique_ptr that owns the registry state.
   // NOLINTNEXTLINE(cppcoreguidelines-owning-memory)
   delete registry;
 }
@@ -637,13 +638,13 @@ class Validator {
       }
     }
     if (const RecordValue* one_of = get("oneOf")) {
-      int matches = 0;
+      std::size_t matches = 0;
       for (std::size_t k = 0; k < one_of->size(); ++k) {
         const Result<bool> valid = Valid(instance, **one_of->At(k), base);
         if (!valid.ok()) {
           return valid.status();
         }
-        matches += *valid ? 1 : 0;
+        matches += *valid ? 1U : 0U;
       }
       if (matches != 1) {
         Fail(pointer, "oneOf", "not exactly one alternative matches");
@@ -867,6 +868,7 @@ Result<SchemaRegistry> MakeSchemaRegistry(
         internal_foundation_records_schema::RegistryAccess::Make();
     internal_foundation_records_schema::RegistryAccess::Reset(
         result,
+        // Owned at once by the registry's unique_ptr (Reset).
         // NOLINTNEXTLINE(cppcoreguidelines-owning-memory)
         new Registry());
     Registry& registry =

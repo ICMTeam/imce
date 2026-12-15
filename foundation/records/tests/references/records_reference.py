@@ -457,7 +457,8 @@ def document_cases(rng):
         errors = registry.validate_document(document)
         cases.append((relative, "[]", violations_text(errors)))
     for path in fixtures:
-        if "/valid/" not in path.as_posix():
+        # contracts/fixtures/<version>/valid/<contract>/<name>.json
+        if path.relative_to(ROOT / "contracts" / "fixtures").parts[1] != "valid":
             continue
         relative = path.relative_to(ROOT).as_posix()
         document = V.load_json(path)
