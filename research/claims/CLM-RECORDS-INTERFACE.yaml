@@ -3,11 +3,12 @@ id: CLM-RECORDS-INTERFACE
 context: CTX-F-RECORDS
 acceptance: A2
 statement: research/interfaces/records.json lists every contract version foundation.records
-  implements (contract_versions ["0.1.0"]) and the schema digest of each version (schema_sha256
-  by version, 70031ae0e8004d6bbbae041a7ade3bca87af6ab7504d4058188a41bb9f1aa37f for 0.1.0).
-  imce.foundation.records.contracts_test checks that the versions equal ContractVersions(),
-  that each digest equals SchemaDigest() computed from the schema files built into the library,
-  and that the 0.1.0 digest and version agree with research/interfaces/contracts.json.
+  implements (contract_versions ["0.1.0"]) and the schema digest of each version
+  (schema_sha256 by version, 70031ae0e8004d6bbbae041a7ade3bca87af6ab7504d4058188a41bb9f1aa37f
+  for 0.1.0). imce.foundation.records.contracts_test checks that the versions equal
+  ContractVersions(), that each digest equals SchemaDigest() computed from the schema
+  files built into the library, and that the 0.1.0 digest and version agree with
+  research/interfaces/contracts.json.
 status: verified
 inputs:
 - foundation/records
@@ -19,3 +20,10 @@ evidence:
 - EVD-RECORDS-RELEASE-CLANG-1
 - EVD-RECORDS-REVIEW-4
 - EVD-RECORDS-REVIEW-5
+input_hashes:
+  claim: 2c998ae2a68b8562460e3924e9b2435dcf5293e7737f44ff07e358a06d0fa071
+  foundation: 0a8ebf982351562a4648450a75d21bcffcba560cb62ff9613c475f626cc37a54
+  foundation/records: 22e32c5bb11831427b7036fc93f707317ae347725b84f9bced88e261b64a864c
+  research/interfaces/records.json: b28663ed88833a04e6ca040e5adb9540e2e17ce4b4811e3cf080052cb5dd8f57
+sealed_at: '2026-12-15T03:07:47+00:00'
+sealed_commit: 496fcd73e37bd3a0088eea28f9b3e390276b1604
