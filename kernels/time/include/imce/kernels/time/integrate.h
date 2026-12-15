@@ -29,6 +29,7 @@
 #define IMCE_KERNELS_TIME_INTEGRATE_H_
 
 #include <algorithm>
+#include <bit>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -112,28 +113,68 @@ struct Attempt {
 };
 
 /**
+ * @brief A key that orders the doubles as their values (-0 and +0 alike).
+ * @param[in] x A double, not NaN.
+ * @return Its key.
+ */
+[[nodiscard]] inline std::int64_t OrderKey(double x) noexcept {
+  const auto bits = std::bit_cast<std::int64_t>(x);
+  return bits >= 0 ? bits : std::numeric_limits<std::int64_t>::min() - bits;
+}
+
+/**
+ * @brief The double of a key (OrderKey()).
+ * @param[in] key The key.
+ * @return The double.
+ */
+[[nodiscard]] inline double FromOrderKey(std::int64_t key) noexcept {
+  return std::bit_cast<double>(
+      key >= 0 ? key : std::numeric_limits<std::int64_t>::min() - key);
+}
+
+/**
  * @brief Plans an attempt of IntegrateHeunEulerLocal() (see its
  *   description).
  * @param[in] t The current time.
- * @param[in] proposed The proposed step, at most `largest_stable`.
+ * @param[in] proposed The proposed step.
  * @param[in] t1 The end of the interval.
  * @param[in] ceiling @f$t_1@f$, or the end of the attempt just rejected.
  * @param[in] may_end Whether no attempt from @f$t@f$ was rejected.
- * @param[in] largest_stable LargestStableExplicitStep().
+ * @param[in] step_cap The largest step allowed: the stability limit, and
+ *   after a rejection the largest double below the rejected step.
  * @return The attempt.
  */
 [[nodiscard]] inline Attempt PlanAttempt(double t, double proposed, double t1,
                                          double ceiling, bool may_end,
-                                         double largest_stable) noexcept {
+                                         double step_cap) noexcept {
   Attempt attempt;
-  attempt.last = may_end && !(proposed < t1 - t);
+  attempt.last = may_end && !(proposed < t1 - t) && !(t1 - t > step_cap);
   if (attempt.last) {
     attempt.end = t1;
     attempt.step = t1 - t;
   } else {
-    double end = std::fmin(t + proposed, std::nextafter(ceiling, t));
-    while (end > t && end - t > largest_stable) {
-      end = std::nextafter(end, t);
+    // The largest end e below the ceiling whose step e - t (as computed,
+    // non-decreasing in e) is at most min(dt, cap), by bisection over the
+    // ordered doubles between t and the ceiling.
+    const double target = std::fmin(proposed, step_cap);
+    double end = std::nextafter(ceiling, t);
+    if (!(end - t <= target)) {
+      std::int64_t low = OrderKey(t);
+      std::int64_t high = OrderKey(end);
+      while (static_cast<std::uint64_t>(high) -
+                 static_cast<std::uint64_t>(low) >
+             1U) {
+        const std::int64_t middle =
+            low + static_cast<std::int64_t>((static_cast<std::uint64_t>(high) -
+                                             static_cast<std::uint64_t>(low)) /
+                                            2U);
+        if (FromOrderKey(middle) - t <= target) {
+          low = middle;
+        } else {
+          high = middle;
+        }
+      }
+      end = FromOrderKey(low);
     }
     attempt.end = end;
     attempt.step = end - t;
@@ -351,19 +392,20 @@ struct LocalStepReport {
 /**
  * @brief Integrates with Heun-Euler 2(1) under local step control from
  *   @f$t_0@f$ to @f$t_1@f$ (see the file description).
- * Each attempt from @f$t@f$ tries the proposed @f$\Delta t@f$ (at most
- * LargestStableExplicitStep()) and ends at a double @f$t' > t@f$; the step
- * it takes is @f$t' - t@f$ (as computed), so time and state advance
- * together. When no attempt from @f$t@f$ has been rejected yet and
- * @f$\Delta t \ge t_1 - t@f$, the attempt is the last one: @f$t' = t_1@f$
- * exactly, so the last accepted step ends exactly at @f$t_1@f$. Otherwise
- * @f$t'@f$ is @f$t + \Delta t@f$ rounded, lowered (one double at a time)
- * until it is below the ceiling and its step is stable; the ceiling is
- * @f$t_1@f$, or after a rejection the end of the rejected attempt. So
- * every attempt but the last ends inside the interval, and each retry ends
- * strictly before the attempt it replaces, whatever the control's factors
- * and the rounding; when no double is left between @f$t@f$ and the ceiling
- * the integration fails (kNumerical).
+ * Each attempt from @f$t@f$ tries the proposed @f$\Delta t@f$ and ends at
+ * a double @f$t' > t@f$; the step it takes is @f$t' - t@f$ (as computed),
+ * so time and state advance together. Its step is at most the cap: the
+ * stability limit LargestStableExplicitStep(), and after a rejection also
+ * below the rejected step. When no attempt from @f$t@f$ has been rejected
+ * and @f$\Delta t \ge t_1 - t@f$ (within the cap), the attempt is the last
+ * one: @f$t' = t_1@f$ exactly, so the last accepted step ends exactly at
+ * @f$t_1@f$. Otherwise @f$t'@f$ is the largest double below the ceiling
+ * whose step is at most @f$\Delta t@f$ and the cap; the ceiling is
+ * @f$t_1@f$, or after a rejection the end of the rejected attempt. So every
+ * attempt but the last ends inside the interval, and each retry ends strictly
+ * earlier with a strictly shorter step than the attempt it replaces, whatever
+ * the control's factors and the rounding; when no step is left the integration
+ * fails (kNumerical).
  * @param[in] rhs The right-hand side @f$f@f$.
  * @param[in] t0 @f$t_0@f$, finite.
  * @param[in] t1 @f$t_1 > t_0@f$, finite, with @f$t_1 - t_0@f$ finite.
@@ -436,10 +478,11 @@ template <OdeRightHandSide Rhs>
   // end of the attempt just rejected.
   double ceiling = t1;
   bool may_end = true;
+  double step_cap = largest_stable;
   for (std::int64_t attempt = 0; attempt < control.max_attempts; ++attempt) {
     const internal_time_integrate::Attempt planned =
         internal_time_integrate::PlanAttempt(t, step, t1, ceiling, may_end,
-                                             largest_stable);
+                                             step_cap);
     if (!planned.advances) {
       return Status(ErrorCode::kNumerical,
                     "the step became too small to advance t");
@@ -467,11 +510,13 @@ template <OdeRightHandSide Rhs>
       t = t_next;
       ceiling = t1;
       may_end = true;
+      step_cap = largest_stable;
     } else {
       ++work.rejected_steps;
       ++report.rejected_steps;
       ceiling = t_next;
       may_end = false;
+      step_cap = std::fmin(largest_stable, std::nextafter(step, 0.0));
     }
     step = std::min(ProposeLocalStep(step, indicator, control), largest_stable);
   }

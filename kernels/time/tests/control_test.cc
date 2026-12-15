@@ -17,6 +17,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
+#include <cstring>
 #include <limits>
 #include <type_traits>
 #include <utility>
@@ -110,8 +111,58 @@ struct Replay {
   double u = kNan;
   double largest_accepted_indicator = 0.0;
   std::vector<double> accepted_steps;
+  // The start and end time of each accepted step.
+  std::vector<std::pair<double, double>> accepted_spans;
   std::vector<Call> calls;
 };
+
+// The doubles in order, through their bit patterns (written here): the
+// doubles of one sign are ordered as their magnitudes' patterns, which a
+// long double of 64 digits holds exactly.
+static_assert(std::numeric_limits<long double>::digits >= 64);
+
+std::uint64_t Bits(double x) {
+  std::uint64_t bits = 0;
+  std::memcpy(&bits, &x, sizeof(bits));
+  return bits;
+}
+
+double FromBits(std::uint64_t bits) {
+  double x = 0.0;
+  std::memcpy(&x, &bits, sizeof(x));
+  return x;
+}
+
+// A position on the line of doubles: negative ones below zero, in order.
+long double Position(double x) {
+  const std::uint64_t magnitude = Bits(x) & ~(std::uint64_t{1} << 63U);
+  return x < 0.0 ? -static_cast<long double>(magnitude)
+                 : static_cast<long double>(magnitude);
+}
+
+double AtPosition(long double position) {
+  const std::uint64_t magnitude =
+      static_cast<std::uint64_t>(position < 0 ? -position : position);
+  const double x = FromBits(magnitude);
+  return position < 0 ? -x : x;
+}
+
+// The largest double e below `ceiling` with e - t (computed) at most
+// `target`: by bisection over positions, e - t being non-decreasing in e.
+double LargestEnd(double t, double ceiling, double target) {
+  long double low = Position(t);
+  long double high = Position(ceiling);
+  // high itself is excluded (the end is below the ceiling).
+  while (high - low > 1) {
+    const long double middle = std::floor((low + high) / 2);
+    if (AtPosition(middle) - t <= target) {
+      low = middle;
+    } else {
+      high = middle;
+    }
+  }
+  return AtPosition(low);
+}
 
 // The largest step below 2 eps, written here: the stability limit.
 double StableLimit(double eps) {
@@ -133,19 +184,18 @@ Replay ReplayControl(const F& f, double t0, double t1, double u0,
   double step = std::min(initial_step, largest);
   double ceiling = t1;
   bool may_end = true;
+  double cap = largest;
   for (int attempt = 0; attempt < max_attempts; ++attempt) {
-    // The last attempt ends at t1; any other at t + dt rounded, lowered
-    // below the ceiling (t1, or the end of the attempt just rejected) and
-    // into the stability limit; its step is its end minus t.
-    const bool last = may_end && !(step < t1 - t);
+    // The last attempt ends at t1; any other at the largest double below
+    // the ceiling (t1, or the end of the attempt just rejected) whose step
+    // (its end minus t) is at most dt and the cap (the stability limit,
+    // and after a rejection below the rejected step).
+    const bool last = may_end && !(step < t1 - t) && !(t1 - t > cap);
     double t_next = t1;
     if (last) {
       step = t1 - t;
     } else {
-      t_next = std::fmin(t + step, std::nextafter(ceiling, t));
-      while (t_next > t && t_next - t > largest) {
-        t_next = std::nextafter(t_next, t);
-      }
+      t_next = LargestEnd(t, ceiling, std::fmin(step, cap));
       step = t_next - t;
       if (!(t_next > t) || !(step > 0.0)) {
         return replay;
@@ -164,6 +214,7 @@ Replay ReplayControl(const F& f, double t0, double t1, double u0,
           std::fmax(replay.largest_accepted_indicator, indicator);
       replay.last_step = step;
       replay.accepted_steps.push_back(step);
+      replay.accepted_spans.emplace_back(t, t_next);
       u = heun;
       if (last) {
         replay.reached = true;
@@ -173,10 +224,12 @@ Replay ReplayControl(const F& f, double t0, double t1, double u0,
       t = t_next;
       ceiling = t1;
       may_end = true;
+      cap = largest;
     } else {
       ++replay.rejected;
       ceiling = t_next;
       may_end = false;
+      cap = std::fmin(largest, std::nextafter(step, 0.0));
     }
     double factor = min_factor;
     if (indicator == 0.0) {
@@ -290,13 +343,15 @@ TEST(IntegrateHeunEulerLocal, StepsStayStableAndEndAtT1) {
   ExpectSame(run, replay, "relaxation");
   // The largest double below 2 eps = 0.002.
   const double largest = std::nextafter(0.002, 0.0);
-  ASSERT_FALSE(replay.accepted_steps.empty());
-  // Each step is its end minus its start, the end being t + largest
-  // rounded (times near 1 are 2^-53 apart): within a few such units of the
-  // limit, and never above it.
-  for (std::size_t i = 0; i + 1 < replay.accepted_steps.size(); ++i) {
-    EXPECT_LE(replay.accepted_steps[i], largest) << i;
-    EXPECT_GE(replay.accepted_steps[i], largest - 1.0e-15) << i;
+  ASSERT_FALSE(replay.accepted_spans.empty());
+  // Each step but the last is the longest stable one: its end is the
+  // largest double whose step (end - start) is within the limit, as the
+  // next double would exceed it or reach t1.
+  for (std::size_t i = 0; i + 1 < replay.accepted_spans.size(); ++i) {
+    const auto [start, end] = replay.accepted_spans[i];
+    EXPECT_LE(end - start, largest) << i;
+    const double next = std::nextafter(end, kInf);
+    EXPECT_TRUE(!(next < t1) || next - start > largest) << i;
   }
   EXPECT_LE(replay.accepted_steps.back(), largest);
   EXPECT_EQ(replay.rejected, 0);
@@ -367,18 +422,46 @@ TEST(IntegrateHeunEulerLocal, ArrivesAtT1WhenTheStepOnlyRoundsToIt) {
 }
 
 TEST(IntegrateHeunEulerLocal, TimeAndStateAdvanceTogether) {
-  // u' = 1 from 2^52: a step of 0.75 ends at 2^52 + 1 (rounded), so the
-  // step taken is 1; u ends at exactly t1 - t0 = 2.
+  // u' = 1 from 2^52, where the doubles are 1 apart: a proposed step of 1.5
+  // ends at 2^52 + 1, the largest end whose step is at most 1.5, and the
+  // step taken is that 1; u ends at exactly t1 - t0 = 2.
   const double t0 = std::ldexp(1.0, 52);
   const double t1 = t0 + 2.0;
-  ASSERT_EQ(t0 + 0.75, t0 + 1.0);
   const auto one = [](double, double) noexcept { return 1.0; };
-  const ControlRun run = RunControl(one, t0, t1, 0.0, Control(1.0, 0.75), kInf);
-  ExpectSame(run, ReplayControl(one, t0, t1, 0.0, 1.0, 0.75, kInf),
+  const ControlRun run = RunControl(one, t0, t1, 0.0, Control(1.0, 1.5), kInf);
+  ExpectSame(run, ReplayControl(one, t0, t1, 0.0, 1.0, 1.5, kInf),
              "constant f");
   EXPECT_EQ(run.u, 2.0);
-  EXPECT_EQ(run.calls.front().t, t0);
+  ASSERT_EQ(run.calls.size(), 4U);
   EXPECT_EQ(run.calls[1].t, t0 + 1.0);
+  EXPECT_EQ(run.calls[3].t, t1);
+  // A proposed step of 0.75 is below the spacing of the doubles at t: no
+  // end advances t with a step at most 0.75, so the integration fails
+  // (kNumerical) with u unchanged, rather than advancing time by 1 and the
+  // state by 0.75.
+  const ControlRun small =
+      RunControl(one, t0, t1, 0.0, Control(1.0, 0.75), kInf);
+  EXPECT_EQ(small.status.code(), ErrorCode::kNumerical);
+  EXPECT_EQ(small.u, 0.0);
+  EXPECT_TRUE(small.calls.empty());
+}
+
+TEST(IntegrateHeunEulerLocal, ARetryTakesAStrictlyShorterStep) {
+  // From t = -1 to 0, where the doubles crowd near 0: an end below 0 can
+  // still give a computed step of 1. With a least factor of 1 the
+  // proposal after the rejection is the rejected step 1 again; the retry
+  // takes the largest step below it, is accepted, and the integration
+  // arrives.
+  const auto f = [](double t, double) noexcept { return t + 1.0; };
+  LocalStepControl control = Control(std::nextafter(0.5, 0.0), 1.0);
+  control.min_factor = 1.0;
+  const ControlRun run = RunControl(f, -1.0, 0.0, 0.0, control, kInf);
+  ExpectSame(
+      run, ReplayControl(f, -1.0, 0.0, 0.0, control.tolerance, 1.0, kInf, 1.0),
+      "crowded doubles");
+  EXPECT_EQ(run.report.rejected_steps, 1);
+  ASSERT_GE(run.calls.size(), 4U);
+  EXPECT_LT(run.calls[3].t - run.calls[2].t, 1.0);
 }
 
 TEST(IntegrateHeunEulerLocal, ARetryEndsStrictlyBeforeTheRejectedAttempt) {
@@ -398,25 +481,31 @@ TEST(IntegrateHeunEulerLocal, ARetryEndsStrictlyBeforeTheRejectedAttempt) {
   EXPECT_EQ(run.calls[1].t, t1);
   EXPECT_EQ(run.calls[3].t, t0 + 1.0);
   EXPECT_EQ(run.calls[5].t, t1);
-  // A problem no step satisfies on [0, 1] (f jumps after t = 0, so the
-  // indicator is half the step, far above the tolerance): with factors that
+  // A problem no step satisfies on [2, 3]: f jumps after t = 2, so the
+  // indicator is half the step times the jump, and even the smallest
+  // advance (2^-51) moves u = 1 by a representable 2^-52, far above the
+  // tolerance: with factors that
   // never shrink the proposal, every retry still ends one double earlier, so
   // the attempts run out (kNumerical) with u unchanged rather than repeating
   // forever.
   const auto jump = [](double t, double) noexcept {
-    return t > 0.0 ? 1.0 : 0.0;
+    return t > 2.0 ? 1.0 : 0.0;
   };
   LocalStepControl stubborn = Control(1.0e-300, 2.0);
   stubborn.min_factor = 1.0;
   stubborn.safety = 1.0;
   stubborn.max_attempts = 50;
-  const ControlRun failed = RunControl(jump, 0.0, 1.0, 1.0, stubborn, kInf);
+  const ControlRun failed = RunControl(jump, 2.0, 3.0, 1.0, stubborn, kInf);
   EXPECT_EQ(failed.status.code(), ErrorCode::kNumerical);
   EXPECT_EQ(failed.u, 1.0);
   EXPECT_EQ(failed.report.rejected_steps, 50);
-  // Every attempt ended strictly before the one before it.
+  // Every attempt ended strictly before, with a strictly shorter step
+  // than, the one before it.
   for (std::size_t i = 3; i < failed.calls.size(); i += 2) {
     EXPECT_LT(failed.calls[i].t, failed.calls[i - 2].t) << i;
+    EXPECT_LT(failed.calls[i].t - failed.calls[i - 1].t,
+              failed.calls[i - 2].t - failed.calls[i - 3].t)
+        << i;
   }
 }
 
