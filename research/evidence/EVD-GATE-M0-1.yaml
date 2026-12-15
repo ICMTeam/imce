@@ -1,0 +1,24 @@
+kind: Evidence
+id: EVD-GATE-M0-1
+type: test
+by: ci
+verdict: pass
+commit: 3d352430e4afdec7c9eaf8fbc1bfb3a1a54256e3
+command: 'whole-tree run of gate M0: imce-os validate, tools/*.sh syntax, tests/os,
+  overlap, claim stale; cpu-debug and cpu-release with g++-15 and clang++-21 (Doxygen
+  required, full ctest); CUDA 13.3 debug and release (full ctest, RTX 3060); ADR
+  0012 prototypes CUDA; secret scan of every tracked file'
+recorded_at: '2026-12-15T09:48:42+00:00'
+sources:
+- path: research/evidence/files/gates/M0-1.log
+  sha256: fa6ac12178427dace4f05cb457bd89fa891cdbbfb7a1780c63a7b0d32f911ac5
+tested_inputs: {}
+supports: []
+claim_specs: {}
+gate: M0
+tree_digest: f99f34b07c30559c7d91fc7fd78aa21310f65980f9f8cac0412b35dfea01f2d9
+note: 'Gate M0 whole-tree result: 7 full ctest runs passed of 7; verdict pass. An
+  earlier unrecorded attempt on the same tree failed imce.build.tidy in both CUDA
+  builds because its CUDA configure commands lacked CMAKE_EXPORT_COMPILE_COMMANDS=ON
+  (no compile database); its log printed the secret-scan rules, which the record
+  step refused. The commands were corrected for this run.'
