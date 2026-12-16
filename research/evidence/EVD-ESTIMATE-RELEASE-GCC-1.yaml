@@ -1,0 +1,30 @@
+kind: Evidence
+id: EVD-ESTIMATE-RELEASE-GCC-1
+type: test
+by: claude
+verdict: pass
+commit: 24a379f4928c76c6948141f8e26f687daa91344a
+command: rm -rf build/cpu-release && export CXX=g++-15 && cmake --preset cpu-release
+  -DIMCE_REQUIRE_DOXYGEN=ON && cmake --build --preset cpu-release && ctest --preset
+  cpu-release && ctest --preset cpu-release -R '^imce[.]kernels[.]estimate[.]' -V
+recorded_at: '2026-12-16T02:42:08+00:00'
+sources:
+- path: research/evidence/files/CTX-K-ESTIMATE-ODE/release-gcc-15-1.log
+  sha256: e9dcaf93a3cb93a2155060c81423165cbdef14c61693646c77eec6444bd4037f
+tested_inputs:
+  kernels: 9c049cdd6d364a2980252d83dcdab9a6e447584114efa61e70ce054adff23827
+  kernels/estimate: b3d3a96d19d8b4aea968fa5a86168d49eee99b5da8332b68f76ed409b20cfefe
+  research/interfaces/estimate.json: 1f08306aeb77b457829aa086867c20c99659cda063cc9bf447a82418c219d1ba
+supports:
+- CLM-ESTIMATE-OBSERVATION
+- CLM-ESTIMATE-EFFECTIVITY
+- CLM-ESTIMATE-APPLICABILITY
+claim_specs:
+  CLM-ESTIMATE-OBSERVATION: 7ae16c4f93b322565f7240ae5f29c3ffa6b889c07d4af1e9977fe1b6c49fe01e
+  CLM-ESTIMATE-EFFECTIVITY: 711de9d6593ce1bd7bd94ec4a7ed94577be1efbbea96b7baa455c10521229de1
+  CLM-ESTIMATE-APPLICABILITY: 9847596f3287df4217ecfaa5fc69ae43345714fa2b0251eacefe35c9cf489643
+config: gcc-15
+context_inputs:
+  CTX-F-METERING: 895c9037c681939d5fdd2ae0fb2382a12f7245d24f8bf8eb9287fb2966172924
+  CTX-REF-A: 5137f70cf24a21e90688115dff941934d4a1d4a4ff1aec30c0a3ce1f62d3c278
+subject: 87bda01a756c1e48c93ac4403987856032e37f93fd1d46c9cee7495e7e0c6c92
