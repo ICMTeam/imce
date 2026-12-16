@@ -1,0 +1,42 @@
+kind: Claim
+id: CLM-ODE-SOLVE
+context: CTX-S-ODE
+acceptance: A1
+statement: 'solvers/ode/relaxation.h gives Solve(model, strategy, context, solution)
+  for the relaxation model u'' = -(u - cos t)/epsilon - sin t on [t0, t1] with u(t0)
+  = u0 (RelaxationModel): N uniform steps of dt = (t1 - t0)/N of a kernels.time method
+  (OdeStrategy), step i a StepOde() of dt from t_i = t0 + (i/N)(t1 - t0) (t_N = t1),
+  the endpoint u_N, and samples by kernels.observe SampleLinear() between the levels
+  at the observation times of the context. It is a header of the solvers layer and
+  is called without the engine: imce.solvers.ode.consumer_test includes the solvers
+  umbrella header (and the method header of kernels.time), links IMCE::solvers (and GoogleTest) and solves a model, and imce.solvers.ode.consumer_links
+  checks at test time that the link closure of that test, walked at configure time
+  through LINK_LIBRARIES and INTERFACE_LINK_LIBRARIES, holds IMCE::solvers and no
+  target whose name contains "engine". imce.solvers.ode.relaxation_test solves every
+  one of the 180 frozen cases of benchmark A (benchmarks/references/A/expected.json:
+  three methods, four epsilon, N = 10 2^k, k = 0..14) with the frozen observation
+  times: the 162 cases with r = dt/epsilon < 2 or backward Euler give endpoint and
+  sampled maximum errors against cos t + exp(-t/epsilon) within N 2^-52 + 1e-9 relative
+  of the frozen ones (largest difference 1.3e-11), and the 18 explicit cases with
+  r >= 2 are refused with kInvalidArgument, nothing written or charged. A model,
+  strategy or context outside its domain (epsilon not positive and finite, an initial
+  value or interval not finite or not ordered, a method that names none, N outside
+  1..2^40, an unstable step, an observation time outside [t0, t1] or NaN, for backward Euler a negative
+  Newton iteration limit or a tolerance negative or not finite: kInvalidArgument;
+  samples not one per time: kShape; device memory: kMemoryAccess) is refused before
+  any work, nothing written, charged or observed (the step observer is not called).
+  N steps charge N right-hand sides (forward
+  Euler), 2N (Heun-Euler) or N nonlinear solves with one right-hand side and one
+  Jacobian per Newton residual and Jacobian (backward Euler), and sampling one call
+  of kernels.observe; samples at the level times are the levels, the last the endpoint;
+  without observation times the endpoint is the same bit for bit; backward Euler on
+  [1, 3] from u0 = -1 converges at first order to cos t + (u0 - cos t0) e^(-(t - t0)/epsilon).
+  The step uses t_i + dt as the end of its stages, where kernels.time IntegrateUniform()
+  uses t_(i+1): the two may differ by rounding, within the comparison above. The tests
+  run in cpu-debug and cpu-release with g++-15 and clang++-21, with imce.solvers.ode.no_exceptions
+  (the public headers compile without exceptions) and imce.solvers.ode.docs. The
+  work is on the host only.'
+status: proposed
+inputs:
+- solvers/ode
+evidence: []

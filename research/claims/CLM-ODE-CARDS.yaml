@@ -1,0 +1,26 @@
+kind: Claim
+id: CLM-ODE-CARDS
+context: CTX-S-ODE
+acceptance: A2
+statement: 'catalog/methods/ode holds the method cards of forward Euler, backward
+  Euler and Heun-Euler 2(1) (forward_euler.json, backward_euler.json, heun_euler_21.json),
+  method_card 0.1.0 documents. imce.solvers.ode.catalog_test reads each with ReadContractDocument(),
+  which validates it against the contract schema with no violation, and checks its
+  facts against kernels.time and Solve(): the id ode.<DescribeOdeMethod() id>, the
+  scheme and order; the stability (explicit methods conditional with max_step_over_scale
+  2, where IsStableStep() refuses r = 2 and accepts the double below; backward Euler
+  unconditional); the embedded order of Heun-Euler''s step control; the work per
+  step (forward Euler 1 right-hand side, Heun-Euler 2, none of them a Jacobian or
+  nonlinear solve, as Solve() charges over 64 steps; backward Euler one nonlinear
+  solve per step, with one right-hand side and one Jacobian per Newton iteration
+  counted at run time); one estimator, global step doubling on the observation operator,
+  applicable with two coarse steps and, for the explicit methods, a stable coarse
+  step r < 2 (relation lt, strict as IsStableStep(); the contract fixtures say le),
+  with safety factor 2.198, the largest per-regime factor of CLM-ESTIMATE-EFFECTIVITY
+  (2.1979, stiff regime) rounded up, whose text the test reads from the claim. The
+  tests run in cpu-debug and cpu-release with g++-15 and clang++-21.'
+status: proposed
+inputs:
+- solvers/ode
+- catalog/methods/ode
+evidence: []

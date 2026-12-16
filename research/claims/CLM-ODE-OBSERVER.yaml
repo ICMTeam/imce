@@ -1,0 +1,22 @@
+kind: Claim
+id: CLM-ODE-OBSERVER
+context: CTX-S-ODE
+acceptance: A3
+statement: 'Solve() of solvers/ode/relaxation.h takes an optional step observer
+  (ADR 0013) in its context: a function pointer and its data, called with the level
+  number i, the time t_i and a read-only one-element span over a copy of u_i, for
+  i = 0..N in order, after the step that reaches the level; nothing it does is read
+  back, so the solve cannot depend on it (R11). imce.solvers.ode.observer_test solves
+  each of the three methods for the four epsilon of benchmark A and N = 10 2^k, k
+  = 0..10, with the frozen observation times, without observer, with an observer
+  that records the events and with one that writes to its own data: the status,
+  the endpoint, every sample (as bits) and the work of kernels.time and kernels.observe
+  (as bytes) are equal; refused cases call no observer; a solve calls it N + 1 times
+  with levels 0..N, times t_i bit for bit, the initial value first and the endpoint
+  last; without observation times it still sees every level, and the level at t_8
+  = 1/2 of N = 16 is the sample there. The tests run in cpu-debug and cpu-release
+  with g++-15 and clang++-21.'
+status: proposed
+inputs:
+- solvers/ode
+evidence: []
