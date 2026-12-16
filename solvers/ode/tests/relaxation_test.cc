@@ -672,9 +672,10 @@ TEST(SolveRelaxation, RefusesSamplesSharingMemory) {
     context.observer = OdeStepObserver{&CountCalls, &notified};
     OdeSolution solution;
     solution.samples = times.view();
+    const OdeSolution before = solution;
     EXPECT_EQ(Solve(model, strategy, context, solution).code(),
               ErrorCode::kInvalidArgument);
-    EXPECT_EQ(solution.time_work.rhs_evaluations, 0);
+    ExpectUnchanged(before, solution, "samples over the times");
     EXPECT_EQ(times.values()[0], 0.25);
     EXPECT_EQ(times.values()[1], 0.5);
   }
@@ -687,10 +688,11 @@ TEST(SolveRelaxation, RefusesSamplesSharingMemory) {
     solution.samples =
         *MakeArrayView(View<double>(&solution.endpoint, 1, MemorySpace::kHost),
                        *MakeLayout(*MakeExtents(extent_t{1}), LayoutLeft{}));
+    const OdeSolution before = solution;
     EXPECT_EQ(Solve(model, strategy, context, solution).code(),
               ErrorCode::kInvalidArgument);
+    ExpectUnchanged(before, solution, "samples over the endpoint");
     EXPECT_TRUE(std::isnan(solution.endpoint));
-    EXPECT_EQ(solution.time_work.rhs_evaluations, 0);
   }
   EXPECT_EQ(notified, 0);
 }
