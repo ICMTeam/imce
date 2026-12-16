@@ -1,0 +1,26 @@
+kind: Evidence
+id: EVD-OBSERVE-DEBUG-CLANG-1
+type: test
+by: claude
+verdict: pass
+commit: 10c13b699c407a2b5647325963881981c49ff692
+command: rm -rf build/cpu-debug && export CXX=clang++-21 && cmake --preset cpu-debug
+  -DIMCE_REQUIRE_DOXYGEN=ON && cmake --build --preset cpu-debug && ctest --preset
+  cpu-debug && ctest --preset cpu-debug -R '^imce[.]kernels[.]observe[.]' -V
+recorded_at: '2026-12-16T14:02:18+00:00'
+sources:
+- path: research/evidence/files/CTX-K-OBSERVE/debug-clang-21-1.log
+  sha256: 06b875b72fb543842948b6a0a14ffcdb43d257b4352101db0df74d1b79b19383
+tested_inputs:
+  kernels: 57591b09097bb6a1c5b6b30e57e7b8c933504bb964cc220e9b89b48b424610b9
+  kernels/observe: 636141782af42fd6c590e468c25f68821a843cec9f0e3321e118ea48d2a631fb
+supports:
+- CLM-OBSERVE-INTERPOLATION
+- CLM-OBSERVE-NORMS
+claim_specs:
+  CLM-OBSERVE-INTERPOLATION: a17e921bdb91e48aaf4e03ca128fb68220a29485fb21c32ae7e9cbc7d7a41a42
+  CLM-OBSERVE-NORMS: 7571fc647bf8f285c03094162d09af5253c2f097e97bf3606bfa8cd2ec8cc92b
+config: clang-21
+context_inputs:
+  CTX-K-MESH-QUAD: efb6938992abac97801636af9ec994031da4239355412234aa6f5b6e2b72f08d
+subject: 5a4a8db57bd1d592e29ba25bc00851b4ac35475159c98bdb7d35cabf70d6d17d
