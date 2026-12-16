@@ -2,40 +2,55 @@ kind: Claim
 id: CLM-OBSERVE-NORMS
 context: CTX-K-OBSERVE
 acceptance: A1
-statement: 'kernels/observe/norm.h gives the maximum, one- and two-norms of a vector (VectorNorm),
-  the distance of two observations as the norm of their pointwise difference, never the difference
-  of their peaks (DistanceNorm), the mesh norms max |v_i|, h sum |v_i| and (h sum v_i^2)^(1/2)
-  of values on the N cells of a uniform mesh of kernels.mesh with its rounded width h (MeshNorm),
-  and the integral h sum v_i (MeshIntegral, the midpoint rule for centre values). Sums are
-  formed from the values scaled by the power of two that brings the largest magnitude into
-  [1/2, 1), the width split into fraction and exponent and the exponents applied once at the
-  end, so no intermediate overflows or underflows; a result that does not fit a double is
-  kNumerical, not infinity. The maximum norm is exact; the one- and two-norms are within (n
-  + 2) 2^-53 (vectors), (n + 3) 2^-53 (distances) and (N + 3) 2^-53 (mesh norms) of the exact
-  values, relatively, for results of at least 2^-1022; the integral is summed with Sum2 of
-  Ogita, Rump and Oishi and is within 2^-52 |I| + N^2 2^-105 h sum |v_i|. imce.kernels.observe.norm_test
-  checks against references independent of the code: (3, -4) has norms 4, 7 and 5 exactly,
-  empty and zero vectors 0, the least subnormal itself; 200 random vectors of 1, 2, 10 and
-  1000 values (magnitudes 2^-540 to 2^500) are within the stated bound of sums computed in
-  the test in extended precision; (DBL_MAX/2, DBL_MAX/2) has one-norm DBL_MAX and two-norm
-  DBL_MAX/sqrt 2 within the bound, (3, -4) 2^-1000 has two-norm 5 2^-1000 exactly, and (DBL_MAX,
-  DBL_MAX) fails with kNumerical; the observations (2, 1.5, 0.25) and (2, 0.5, 1), which both
-  peak at 2, are at distance 1, 1.75 and 1.25 exactly, 100 random pairs are within the stated
-  bound, and a difference that overflows or a value that is not finite fails with kNumerical;
-  the centre values of sin(2 pi x) on the periodic [0, 1] in N = 4, 8, 64 and 1000 cells have
-  mesh norms 2 / (N sin(pi/N)), 1/sqrt 2 and cos(pi/N) within the bound plus 16 2^-53 for
-  the rounding of the centres and sines; 1024 cells of 2^1023 with h = 2^-1000 have one-norm
-  and integral 2^33 and two-norm 2^528 exactly; the integral of the squared centres on [0,
-  1] equals the midpoint value 1/3 - h^2/12 to 8 2^-53 relative for N = 1, 3, 10 and 1000;
-  (1e16, 1, -1e16) on three cells integrates to the width exactly, and 100 sets of 1000 values
-  k 2^s (|k| <= 2^20, |s| <= 40) are within the stated bound of their exact sums formed as
-  128-bit integers. Refusals (a kind that names no norm: kInvalidArgument; lengths that do
-  not match: kShape; device memory: kMemoryAccess; counts that would overflow: kOverflow)
-  read nothing, write nothing and charge nothing; a value that is not finite ends with kNumerical,
-  result unchanged, the values read and one failed call charged; a completed call charges
-  the n (2n for a distance) values read and one call. The tests run in cpu-debug and cpu-release
-  with g++-15 and clang++-21, with the checks of the module stated in CLM-OBSERVE-INTERPOLATION.
-  The work is on the host only.'
+statement: 'kernels/observe/norm.h gives the maximum, one- and two-norms of a vector
+  (VectorNorm), the distance of two observations as the norm of their pointwise
+  difference, never the difference of their peaks (DistanceNorm), the mesh norms max
+  |v_i|, h sum |v_i| and (h sum v_i^2)^(1/2) of values on the N cells of a uniform
+  mesh of kernels.mesh with its rounded width h (MeshNorm), and the integral h sum v_i
+  (MeshIntegral, the midpoint rule for centre values). The norms are formed from the
+  values scaled by the power of two that brings the largest magnitude into [1/2, 1),
+  so no partial sum overflows (a scaled value or square that underflows changes a norm
+  by less than its bound); the integral is summed from the values scaled only as far
+  as needed to keep every partial sum finite (not at all when 4 N max |v_i| fits a
+  double), so a small residual of cancelling values is kept; the width is split into
+  fraction and exponent and the exponents applied once at the end. A computed result
+  that is not finite is kNumerical, not infinity; an exact result just above the
+  largest double may instead be returned as a finite value within its bound. The
+  maximum norm is exact; the one- and two-norms are within (n + 2) 2^-53 (vectors), (n
+  + 3) 2^-53 (distances) and (N + 3) 2^-53 (mesh norms) of the exact values,
+  relatively, for results of at least 2^-1022; the integral is summed with Sum2 of
+  Ogita, Rump and Oishi and is within 2^-52 |I| + N^2 2^-105 h sum |v_i| + 2^-1075 of
+  the exact I = h sum v_i with the rounded width, for any result.
+  imce.kernels.observe.norm_test checks against references independent of the code:
+  (3, -4) has norms 4, 7 and 5 exactly, empty and zero vectors 0, the least subnormal
+  itself; 200 random vectors of 1, 2, 10 and 1000 values (below 2^(b - s) in
+  magnitude, b drawn from -500 to 500 and s from 0 to 40) are within the stated bound
+  of sums computed in the test in extended precision; (DBL_MAX/2, DBL_MAX/2) has
+  one-norm DBL_MAX and two-norm DBL_MAX/sqrt 2 within the bound, (3, -4) 2^-1000 has
+  two-norm 5 2^-1000 exactly, (DBL_MAX, DBL_MAX) fails with kNumerical, and DBL_MAX
+  with four values 2^969, whose exact one-norm is 2^1024, gives DBL_MAX, within the
+  bound; the observations (2, 1.5, 0.25) and (2, 0.5, 1), which both peak at 2, are at
+  distance 1, 1.75 and 1.25 exactly, 100 random pairs are within the stated bound, and
+  a difference that overflows or a value that is not finite fails with kNumerical; the
+  centre values of sin(2 pi x) on the periodic [0, 1] in N = 4, 8, 64 and 1000 cells
+  have mesh norms 2 / (N sin(pi/N)), 1/sqrt 2 and cos(pi/N) within the bound plus 16
+  2^-53 for the rounding of the centres and sines; 1024 cells of 2^1023 with h =
+  2^-1000 have one-norm and integral 2^33 and two-norm 2^528 exactly; the integral of
+  the squared centres on [0, 1] equals the midpoint value 1/3 - h^2/12 to 8 2^-53
+  relative for N = 1, 3, 10 and 1000; (1e16, 1, -1e16) on three cells integrates to
+  the width exactly; with h = 1, (2^1023, -2^1023, 2^-51) integrates to 2^-51 exactly
+  and (2^1023, 2^-1074, -2^1023) to within the bound of 2^-1074; one cell of width
+  0.75 holding the least subnormal integrates to within the bound; and 100 sets of
+  1000 values k 2^s (|k| <= 2^20, |s| <= 40) are within the stated bound plus 2^-62
+  relative (the rounding of the reference) of their exact sums, formed in the test in
+  three 64-bit integer digits of base 2^32. Refusals (a kind that names no norm:
+  kInvalidArgument; lengths that do not match: kShape; device memory: kMemoryAccess;
+  counts that would overflow: kOverflow) read nothing, write nothing and charge
+  nothing; a value that is not finite ends with kNumerical, result unchanged, the
+  values read and one failed call charged; a completed call charges the n (2n for a
+  distance) values read and one call. The tests run in cpu-debug and cpu-release with
+  g++-15 and clang++-21, with the checks of the module stated in
+  CLM-OBSERVE-INTERPOLATION. The work is on the host only.'
 status: proposed
 inputs:
 - kernels/observe

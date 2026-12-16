@@ -19,18 +19,26 @@
  * integral of the piecewise-constant function of cell averages), with
  * @f$h@f$ the mesh's rounded `width()`.
  *
- * Every sum is formed from the values scaled by the power of two
+ * The norms are formed from the values scaled by the power of two
  * @f$2^{-e}@f$ that brings the largest magnitude into @f$[\tfrac12, 1)@f$,
- * and the width is split into fraction and exponent, so no intermediate
- * result overflows and a result is not lost to underflow of an
- * intermediate; the exponents are applied once, at the end. A result that
- * does not fit a double is a failure (ErrorCode::kNumerical), not
- * infinity.
+ * so no partial sum overflows; a scaled value or square that underflows
+ * changes a norm by less than its stated bound, since the largest scaled
+ * term is at least @f$\tfrac14@f$. The integral is summed with
+ * compensation from the values scaled only as far as needed to keep every
+ * partial sum finite (not at all when @f$4 N \max_i |v_i|@f$ fits a
+ * double), so a small residual of cancelling values is kept. The width is
+ * split into fraction and exponent and the exponents are applied once, at
+ * the end. A result whose computed value is not finite is a failure
+ * (ErrorCode::kNumerical), not infinity; an exact result just above the
+ * largest double may instead be returned as a finite value within its
+ * stated bound (the largest double, for example).
  * @ingroup imce_kernels
  */
 #ifndef IMCE_KERNELS_OBSERVE_NORM_H_
 #define IMCE_KERNELS_OBSERVE_NORM_H_
 
+#include <algorithm>
+#include <bit>
 #include <cmath>
 #include <cstdint>
 
@@ -53,7 +61,7 @@ enum class NormKind : std::uint8_t {
   kTwo,  ///< The two-norm, @f$(\sum_i x_i^2)^{1/2}@f$ (with @f$h@f$ inside).
 };
 
-namespace internal_kernels_observe {
+namespace internal_kernels_observe_norm {
 
 /**
  * @brief What a reduction computes.
@@ -142,8 +150,7 @@ struct TwoSumResult {
  *   @f$2^{e}@f$ (see the file description).
  * @param[in] reduction What to compute (not kMax).
  * @param[in] operands The operands, all finite with finite differences.
- * @param[in] exponent @f$e@f$, with every operand below @f$2^{e}@f$ in
- *   magnitude.
+ * @param[in] exponent @f$e@f$, the scaling exponent (see Reduce()).
  * @return @f$S@f$: @f$\sum |y_i|@f$, @f$\sum y_i^2@f$ or the compensated
  *   @f$\sum y_i@f$ (Ogita, Rump and Oishi's Sum2) of
  *   @f$y_i = 2^{-e} x_i@f$.
@@ -183,7 +190,7 @@ struct TwoSumResult {
  * @param[in] width @f$h > 0@f$, finite; 1 for a vector norm.
  * @param[out] result The result; written only on success.
  * @return OK, or kNumerical when an operand value or difference is not
- *   finite or the result does not fit a double.
+ *   finite or the computed result is not.
  */
 [[nodiscard]] inline Status Reduce(Reduction reduction,
                                    const Operands& operands, double width,
@@ -203,7 +210,7 @@ struct TwoSumResult {
     return Status(ErrorCode::kNumerical, "a value is not finite");
   }
   if (!std::isfinite(largest)) {
-    return Status(ErrorCode::kNumerical, "the norm does not fit a double");
+    return Status(ErrorCode::kNumerical, "a difference is not finite");
   }
   if (reduction == Reduction::kMax || largest == 0.0) {
     result = largest;
@@ -211,6 +218,13 @@ struct TwoSumResult {
   }
   int exponent = 0;
   static_cast<void>(std::frexp(largest, &exponent));
+  if (reduction == Reduction::kSum) {
+    // Every partial sum and TwoSum intermediate is at most 4 N max |v| in
+    // magnitude, below 2^(exponent + bit_width(N) + 2) after the scaling.
+    const int bits =
+        std::bit_width(static_cast<std::uint64_t>(operands.size()));
+    exponent = std::max(0, exponent + bits + 2 - 1024);
+  }
   const double sum = ScaledSum(reduction, operands, exponent);
   int width_exponent = 0;
   double fraction = std::frexp(width, &width_exponent);
@@ -252,13 +266,13 @@ struct TwoSumResult {
     return Status(ErrorCode::kMemoryAccess,
                   "the values must be in host memory");
   }
-  if (!HasRoom(work, operands.values(), 0)) {
+  if (!internal_kernels_observe_work::HasRoom(work, operands.values(), 0)) {
     return Status(ErrorCode::kOverflow, "the work counts would overflow");
   }
   double value = 0.0;
   Status status = Reduce(reduction, operands, width, value);
   if (!status.ok()) {
-    ChargeFailure(operands.values(), work);
+    internal_kernels_observe_work::ChargeFailure(operands.values(), work);
     return status;
   }
   result = value;
@@ -267,7 +281,7 @@ struct TwoSumResult {
   return Status::Ok();
 }
 
-}  // namespace internal_kernels_observe
+}  // namespace internal_kernels_observe_norm
 
 /**
  * @brief The norm @f$\|x\|@f$ of a vector (see the file description).
@@ -285,8 +299,8 @@ struct TwoSumResult {
  * @retval ErrorCode::kInvalidArgument `kind` names no norm.
  * @retval ErrorCode::kMemoryAccess `x` is not in host memory.
  * @retval ErrorCode::kOverflow a count of `work` would overflow.
- * @retval ErrorCode::kNumerical a value is not finite, or the norm does not
- *   fit a double.
+ * @retval ErrorCode::kNumerical a value is not finite, or the computed
+ *   norm is not (see the file description).
  * Each refusal (not kNumerical) reads nothing and charges nothing.
  * @note Runs on the host only.
  * @ingroup imce_kernels
@@ -295,12 +309,12 @@ struct TwoSumResult {
                                        const ArrayView<double, 1>& x,
                                        double& norm,
                                        ObserveWork& work) noexcept {
-  if (!internal_kernels_observe::IsNorm(kind)) {
+  if (!internal_kernels_observe_norm::IsNorm(kind)) {
     return Status(ErrorCode::kInvalidArgument, "the kind names no norm");
   }
-  return internal_kernels_observe::ReduceCharged(
-      internal_kernels_observe::ReductionOf(kind), {x, {}, false}, 1.0, norm,
-      work);
+  return internal_kernels_observe_norm::ReduceCharged(
+      internal_kernels_observe_norm::ReductionOf(kind), {x, {}, false}, 1.0,
+      norm, work);
 }
 
 /**
@@ -323,8 +337,8 @@ struct TwoSumResult {
  * @retval ErrorCode::kShape `a` and `b` differ in length.
  * @retval ErrorCode::kMemoryAccess `a` or `b` is not in host memory.
  * @retval ErrorCode::kOverflow a count of `work` would overflow.
- * @retval ErrorCode::kNumerical a value is not finite, or a difference or
- *   the distance does not fit a double.
+ * @retval ErrorCode::kNumerical a value or a computed difference is not
+ *   finite, or the computed distance is not (see the file description).
  * Each refusal (not kNumerical) reads nothing and charges nothing.
  * @note Runs on the host only.
  * @ingroup imce_kernels
@@ -334,15 +348,15 @@ struct TwoSumResult {
                                          const ArrayView<double, 1>& b,
                                          double& distance,
                                          ObserveWork& work) noexcept {
-  if (!internal_kernels_observe::IsNorm(kind)) {
+  if (!internal_kernels_observe_norm::IsNorm(kind)) {
     return Status(ErrorCode::kInvalidArgument, "the kind names no norm");
   }
   if (a.size() != b.size()) {
     return Status(ErrorCode::kShape, "the observations differ in length");
   }
-  return internal_kernels_observe::ReduceCharged(
-      internal_kernels_observe::ReductionOf(kind), {a, b, true}, 1.0, distance,
-      work);
+  return internal_kernels_observe_norm::ReduceCharged(
+      internal_kernels_observe_norm::ReductionOf(kind), {a, b, true}, 1.0,
+      distance, work);
 }
 
 /**
@@ -363,8 +377,8 @@ struct TwoSumResult {
  * @retval ErrorCode::kShape `values` has not one element per cell.
  * @retval ErrorCode::kMemoryAccess `values` is not in host memory.
  * @retval ErrorCode::kOverflow a count of `work` would overflow.
- * @retval ErrorCode::kNumerical a value is not finite, or the norm does not
- *   fit a double.
+ * @retval ErrorCode::kNumerical a value is not finite, or the computed
+ *   norm is not (see the file description).
  * Each refusal (not kNumerical) reads nothing and charges nothing.
  * @note Runs on the host only.
  * @ingroup imce_kernels
@@ -372,14 +386,14 @@ struct TwoSumResult {
 [[nodiscard]] inline Status MeshNorm(NormKind kind, const UniformMesh& mesh,
                                      const ArrayView<double, 1>& values,
                                      double& norm, ObserveWork& work) noexcept {
-  if (!internal_kernels_observe::IsNorm(kind)) {
+  if (!internal_kernels_observe_norm::IsNorm(kind)) {
     return Status(ErrorCode::kInvalidArgument, "the kind names no norm");
   }
   if (values.size() != mesh.cells()) {
     return Status(ErrorCode::kShape, "there is one value per cell");
   }
-  return internal_kernels_observe::ReduceCharged(
-      internal_kernels_observe::ReductionOf(kind), {values, {}, false},
+  return internal_kernels_observe_norm::ReduceCharged(
+      internal_kernels_observe_norm::ReductionOf(kind), {values, {}, false},
       mesh.width(), norm, work);
 }
 
@@ -388,9 +402,9 @@ struct TwoSumResult {
  *   uniform mesh (see the file description).
  *
  * The scaled values are summed with compensation (Sum2 of Ogita, Rump and
- * Oishi), so, for a result of at least @f$2^{-1022}@f$, the error is at
- * most @f$2^{-52}@f$ of the exact @f$I = h \sum_i v_i@f$ with the rounded
- * width plus @f$N^2\,2^{-105}\,h \sum_i |v_i|@f$.
+ * Oishi), so the error is at most @f$2^{-52} |I| + N^2\,2^{-105}\,h
+ * \sum_i |v_i| + 2^{-1075}@f$, for @f$I = h \sum_i v_i@f$ exactly with the
+ * rounded width (the last term for a subnormal result).
  * @param[in] mesh The mesh.
  * @param[in] values One value per cell, in host memory.
  * @param[out] integral The integral; written only on success.
@@ -400,8 +414,8 @@ struct TwoSumResult {
  * @retval ErrorCode::kShape `values` has not one element per cell.
  * @retval ErrorCode::kMemoryAccess `values` is not in host memory.
  * @retval ErrorCode::kOverflow a count of `work` would overflow.
- * @retval ErrorCode::kNumerical a value is not finite, or the integral does
- *   not fit a double.
+ * @retval ErrorCode::kNumerical a value is not finite, or the computed
+ *   integral is not (see the file description).
  * Each refusal (not kNumerical) reads nothing and charges nothing.
  * @note Runs on the host only.
  * @ingroup imce_kernels
@@ -413,8 +427,8 @@ struct TwoSumResult {
   if (values.size() != mesh.cells()) {
     return Status(ErrorCode::kShape, "there is one value per cell");
   }
-  return internal_kernels_observe::ReduceCharged(
-      internal_kernels_observe::Reduction::kSum, {values, {}, false},
+  return internal_kernels_observe_norm::ReduceCharged(
+      internal_kernels_observe_norm::Reduction::kSum, {values, {}, false},
       mesh.width(), integral, work);
 }
 

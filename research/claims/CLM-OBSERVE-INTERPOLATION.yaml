@@ -2,35 +2,43 @@ kind: Claim
 id: CLM-OBSERVE-INTERPOLATION
 context: CTX-K-OBSERVE
 acceptance: A1
-statement: 'SampleLinear (kernels/observe/sample.h) samples one component of a solution kept
-  at accepted time levels t_0 < ... < t_K (rows of a levels matrix, as kept by kernels.time)
-  at given observation times in [t_0, t_K] by linear interpolation: u_k exactly at a level
-  time, otherwise fma(w, u_{k+1} - u_k, u_k) with w = (s - t_k) / (t_{k+1} - t_k) rounded
-  from the rounded differences (or (1 - w) u_k + w u_{k+1} when the difference of the values
-  overflows), limited to the closed interval between u_k and u_{k+1}; so it reproduces linear
-  data exactly where every intermediate result is representable, and in general is within
-  12 2^-53 max(|u_k|, |u_{k+1}|) of the exact interpolant of the stored data. imce.kernels.observe.sample_test
-  checks: data u = 3 - 5t on the non-uniform levels 0, 0.25, 0.5, 1, 2, 4, 4.5, 5, 7 (power-of-two
-  intervals) sampled at k/64, k = 0 to 448, equal 3 - 5s bit for bit, reading only the observed
-  column of a three-column matrix whose other columns are not a number; every level time returns
-  its level value bit for bit (41 random levels, sampled in reverse order), and a single level
-  returns its value; in 20000 samples of 200 random level sets (half of them linear data,
-  magnitudes 2^-300 to 2^300) every sample is within the stated bound of the interpolant computed
-  in the test in extended precision (64-bit significand) and between its neighbours'' values;
-  between -DBL_MAX and DBL_MAX the samples are finite, within the bound of -DBL_MAX, -DBL_MAX/2,
-  0, DBL_MAX/2, DBL_MAX, and exact at the ends and the middle; where w rounds to 1 (s = 1
-  - 2^-53 between -1 and 1, values 1 and 2^-60) the sample is limited to 2^-60. Refusals read
-  no level value, write nothing and charge nothing: no level, a row count or output length
-  that does not match (kShape), a component outside the columns (kIndex), an array in device
-  memory (kMemoryAccess), times not finite or not increasing, a span that overflows, a sample
-  time outside [t_0, t_K] or not a number, an output sharing memory with an input (kInvalidArgument),
-  and counts that would overflow (kOverflow); a level value of the observed column that is
-  not finite ends with kNumerical, output unchanged, the K + 1 values read and one failed
-  call charged. A completed call charges the K + 1 level values read, the samples written
-  and one call (ObserveWork). The tests run in cpu-debug and cpu-release with g++-15 and clang++-21;
-  the public headers compile with exceptions disabled (imce.kernels.observe.no_exceptions),
-  Doxygen reports no warning for them (imce.kernels.observe.docs), and the module passes the
-  repository''s clang-format, clang-tidy and SPDX checks. The work is on the host only.'
+statement: 'SampleLinear (kernels/observe/sample.h) samples one component of a solution kept at
+  accepted time levels t_0 < ... < t_K (rows of a levels matrix, as kept by
+  kernels.time) at given observation times in [t_0, t_K] by linear interpolation: u_k
+  exactly at a level time, otherwise fma(w, u_{k+1} - u_k, u_k) with w = (s - t_k) /
+  (t_{k+1} - t_k) rounded from the rounded differences (or (1 - w) u_k + w u_{k+1}
+  when the difference of the values overflows), limited to the closed interval between
+  u_k and u_{k+1}; so it reproduces linear data exactly where every intermediate
+  result is representable, and in general is within 12 2^-53 max(|u_k|, |u_{k+1}|) +
+  2^-1073 of the exact interpolant of the stored data (the last term for roundings to
+  subnormal numbers). imce.kernels.observe.sample_test checks: data u = 3 - 5t on the
+  non-uniform levels 0, 0.25, 0.5, 1, 2, 4, 4.5, 5, 7 (power-of-two intervals) sampled
+  at k/64, k = 0 to 448, equal 3 - 5s bit for bit, reading only the observed column of
+  a three-column matrix whose other columns are not a number; every level time returns
+  its level value bit for bit (41 random levels, sampled in reverse order), and a
+  single level returns its value; in 20000 samples of 200 random level sets (half of
+  them linear data; values below 2^e in magnitude for exponents e drawn from -300 to
+  300) every sample is within the stated bound of the interpolant computed in the test
+  in extended precision (64-bit significand) and between its neighbours'' values;
+  between -DBL_MAX and DBL_MAX the samples are finite, within the bound of -DBL_MAX,
+  -DBL_MAX/2, 0, DBL_MAX/2, DBL_MAX, and exact at the ends and the middle; where w
+  rounds to 1 (s = 1 - 2^-53 between -1 and 1, values 1 and 2^-60) the sample is
+  limited to 2^-60; halfway between 0 and the least subnormal the sample is 0, and at
+  a quarter and three quarters it is within the bound and between the two values.
+  Refusals read no level value, write nothing and charge nothing: no level, a row
+  count or output length that does not match (kShape), a component outside the columns
+  (kIndex), an array in device memory (kMemoryAccess), times not finite or not
+  increasing, a span that overflows, a sample time outside [t_0, t_K] or not a number,
+  an output sharing memory with an input (kInvalidArgument), and counts that would
+  overflow (kOverflow); a level value of the observed column that is not finite
+  (first, middle or last) ends with kNumerical after the whole column is read, output
+  unchanged, the K + 1 values read and one failed call charged. A completed call
+  charges the K + 1 level values read, the samples written and one call (ObserveWork).
+  The tests run in cpu-debug and cpu-release with g++-15 and clang++-21; the public
+  headers compile with exceptions disabled (imce.kernels.observe.no_exceptions),
+  Doxygen reports no warning for them (imce.kernels.observe.docs), and the module
+  passes the repository''s clang-format, clang-tidy and SPDX checks. The work is on
+  the host only.'
 status: proposed
 inputs:
 - kernels/observe

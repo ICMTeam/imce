@@ -41,7 +41,7 @@ struct ObserveWork {
   std::uint64_t failed_calls = 0;
 };
 
-namespace internal_kernels_observe {
+namespace internal_kernels_observe_work {
 
 /**
  * @brief The bytes a view's layout spans, from its first element.
@@ -115,7 +115,7 @@ inline void ChargeFailure(std::uint64_t read, ObserveWork& work) noexcept {
   ++work.failed_calls;
 }
 
-}  // namespace internal_kernels_observe
+}  // namespace internal_kernels_observe_work
 
 }  // namespace imce
 

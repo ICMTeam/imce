@@ -38,6 +38,14 @@ constexpr std::uint64_t kMaxCount = std::numeric_limits<std::uint64_t>::max();
 // The extended-precision reference needs more digits than a double.
 static_assert(std::numeric_limits<long double>::digits >= 64);
 
+// The stated bound of a sample (sample.h): 12 2^-53 max(|u_k|, |u_{k+1}|)
+// plus 2^-1073 for roundings to subnormal numbers.
+double SampleBound(double left, double right) {
+  return (12.0 *
+          std::ldexp(std::fmax(std::fabs(left), std::fabs(right)), -53)) +
+         std::ldexp(1.0, -1073);
+}
+
 ArrayView<double, 1> Vector(std::vector<double>& memory,
                             MemorySpace space = MemorySpace::kHost) {
   const auto size = static_cast<extent_t>(memory.size());
@@ -190,8 +198,7 @@ TEST(SampleLinear, IsWithinTheStatedBoundAndBetweenNeighbours) {
       const long double exact = Reference(times, values, at[i], k);
       const double left = values[k];
       const double right = values[std::min(k + 1, values.size() - 1)];
-      const double bound =
-          12.0 * std::ldexp(std::fmax(std::fabs(left), std::fabs(right)), -53);
+      const double bound = SampleBound(left, right);
       EXPECT_LE(std::fabs(static_cast<long double>(sampled.out[i]) - exact),
                 static_cast<long double>(bound));
       EXPECT_GE(sampled.out[i], std::fmin(left, right));
@@ -207,7 +214,7 @@ TEST(SampleLinear, DoesNotOverflowBetweenExtremeValues) {
   const Sampled sampled =
       Sample({0.0, 1.0}, {-kMax, kMax}, {0.0, 0.25, 0.5, 0.75, 1.0});
   ASSERT_TRUE(sampled.status.ok());
-  const double bound = 12.0 * std::ldexp(kMax, -53);
+  const double bound = SampleBound(-kMax, kMax);
   const std::vector<double> exact = {-kMax, -0.5 * kMax, 0.0, 0.5 * kMax, kMax};
   for (std::size_t i = 0; i < exact.size(); ++i) {
     EXPECT_TRUE(std::isfinite(sampled.out[i]));
@@ -216,6 +223,22 @@ TEST(SampleLinear, DoesNotOverflowBetweenExtremeValues) {
   EXPECT_EQ(sampled.out[0], -kMax);
   EXPECT_EQ(sampled.out[2], 0.0);
   EXPECT_EQ(sampled.out[4], kMax);
+}
+
+TEST(SampleLinear, IsWithinTheBoundForSubnormalValues) {
+  // Halfway between 0 and the least subnormal the exact value 2^-1075 is
+  // not a double: the sample is 0 (ties to even), within the absolute term.
+  const double least = std::ldexp(1.0, -1074);
+  const Sampled sampled = Sample({0.0, 1.0}, {0.0, least}, {0.5, 0.25, 0.75});
+  ASSERT_TRUE(sampled.status.ok());
+  EXPECT_EQ(sampled.out[0], 0.0);
+  const std::vector<double> exact = {0.5, 0.25, 0.75};
+  for (std::size_t i = 0; i < exact.size(); ++i) {
+    EXPECT_LE(std::fabs(sampled.out[i] - (exact[i] * least)),
+              SampleBound(0.0, least));
+    EXPECT_GE(sampled.out[i], 0.0);
+    EXPECT_LE(sampled.out[i], least);
+  }
 }
 
 TEST(SampleLinear, StaysBetweenNeighboursWhenTheWeightRoundsToOne) {
@@ -246,8 +269,12 @@ TEST(SampleLinear, ChargesTheWork) {
 }
 
 TEST(SampleLinear, ANonFiniteLevelValueFailsWithoutWriting) {
-  for (const double bad : {kNan, kInf, -kInf}) {
-    const Sampled sampled = Sample({0.0, 1.0, 2.0}, {1.0, bad, 0.0}, {0.5});
+  // The whole column is read wherever the bad value is: 3 values charged.
+  for (const std::vector<double>& values :
+       {std::vector<double>{kNan, 1.0, 0.0},
+        std::vector<double>{1.0, kInf, 0.0},
+        std::vector<double>{1.0, 0.0, -kInf}}) {
+    const Sampled sampled = Sample({0.0, 1.0, 2.0}, values, {0.5});
     EXPECT_EQ(sampled.status.code(), ErrorCode::kNumerical);
     EXPECT_EQ(sampled.out, (std::vector<double>{-7.0}));
     EXPECT_EQ(sampled.work.values_read, 3U);

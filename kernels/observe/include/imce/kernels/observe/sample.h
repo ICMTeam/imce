@@ -32,7 +32,7 @@
 
 namespace imce {
 
-namespace internal_kernels_observe {
+namespace internal_kernels_observe_sample {
 
 /**
  * @brief The interpolant between @f$(t_k, u_k)@f$ and
@@ -99,8 +99,12 @@ namespace internal_kernels_observe {
     return Status(ErrorCode::kMemoryAccess,
                   "the arrays must be in host memory");
   }
-  if (Shares(out, times) || Shares(out, levels) || Shares(out, at) ||
-      IntersectBytes(out.data(), SpanBytes(out), &work, sizeof(work))) {
+  if (internal_kernels_observe_work::Shares(out, times) ||
+      internal_kernels_observe_work::Shares(out, levels) ||
+      internal_kernels_observe_work::Shares(out, at) ||
+      internal_kernels_observe_work::IntersectBytes(
+          out.data(), internal_kernels_observe_work::SpanBytes(out), &work,
+          sizeof(work))) {
     return Status(ErrorCode::kInvalidArgument,
                   "out shares memory with an input or the work");
   }
@@ -124,13 +128,13 @@ namespace internal_kernels_observe {
   }
   const auto read = static_cast<std::uint64_t>(times.size());
   const auto written = static_cast<std::uint64_t>(at.size());
-  if (!HasRoom(work, read, written)) {
+  if (!internal_kernels_observe_work::HasRoom(work, read, written)) {
     return Status(ErrorCode::kOverflow, "the work counts would overflow");
   }
   return Status::Ok();
 }
 
-}  // namespace internal_kernels_observe
+}  // namespace internal_kernels_observe_sample
 
 /**
  * @brief Samples one component of a solution kept at accepted time levels
@@ -148,10 +152,11 @@ namespace internal_kernels_observe {
  * times, the values and every intermediate result are exactly
  * representable (for example dyadic data linear in @f$t@f$) the sample is
  * the exact interpolant. In general a sample is within
- * @f$12 \cdot 2^{-53} \max(|u_k|, |u_{k+1}|)@f$ of the exact interpolant
- * of the stored times and values (three roundings in @f$w@f$, one in the
- * difference, one in the fused multiply-add; limiting to the interval
- * only brings it closer).
+ * @f$12 \cdot 2^{-53} \max(|u_k|, |u_{k+1}|) + 2^{-1073}@f$ of the exact
+ * interpolant of the stored times and values (three roundings in @f$w@f$,
+ * one in the difference, one in the fused multiply-add, each relative,
+ * and an absolute @f$2^{-1075}@f$ for each rounding of a product or sum
+ * to a subnormal number; limiting to the interval only brings it closer).
  * @param[in] times The accepted times @f$t_0 < \dots < t_K@f$, @f$K \ge 0@f$:
  *   finite, increasing, with @f$t_K - t_0@f$ finite.
  * @param[in] levels The accepted levels, a @f$(K + 1) \times n@f$ matrix;
@@ -184,18 +189,22 @@ namespace internal_kernels_observe {
                                          const ArrayView<double, 1>& at,
                                          const ArrayView<double, 1>& out,
                                          ObserveWork& work) noexcept {
-  Status status = internal_kernels_observe::CheckSample(
+  Status status = internal_kernels_observe_sample::CheckSample(
       times, levels, component, at, out, work);
   if (!status.ok()) {
     return status;
   }
   const index_t count = times.size();
   const auto read = static_cast<std::uint64_t>(count);
+  // Every value of the column is read before the outcome is known, so the
+  // K + 1 values are charged either way.
+  bool finite = true;
   for (index_t k = 0; k < count; ++k) {
-    if (!std::isfinite(levels(k, component))) {
-      internal_kernels_observe::ChargeFailure(read, work);
-      return Status(ErrorCode::kNumerical, "a level value is not finite");
-    }
+    finite = std::isfinite(levels(k, component)) && finite;
+  }
+  if (!finite) {
+    internal_kernels_observe_work::ChargeFailure(read, work);
+    return Status(ErrorCode::kNumerical, "a level value is not finite");
   }
   for (index_t i = 0; i < at.size(); ++i) {
     const double s = at(i);
@@ -213,7 +222,7 @@ namespace internal_kernels_observe {
     if (times(lower) == s) {
       out(i) = levels(lower, component);
     } else {
-      out(i) = internal_kernels_observe::Interpolate(
+      out(i) = internal_kernels_observe_sample::Interpolate(
           times(lower), times(lower + 1), s, levels(lower, component),
           levels(lower + 1, component));
     }
