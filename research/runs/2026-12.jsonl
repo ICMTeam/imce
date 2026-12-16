@@ -1542,3 +1542,5 @@
 {"commit": "5367c371950e5f43d4cbcb3ee09761d7d65805f9", "context": null, "event": "evidence:fail", "note": "EVD-ODE-REVIEW-3 review by codex", "time": "2026-12-16T20:18:43+00:00"}
 {"commit": "23633201045f0f90d687ee03211e33cf64677255", "context": null, "event": "evidence:fail", "note": "EVD-ODE-REVIEW-4 review by codex", "time": "2026-12-16T20:23:08+00:00"}
 {"commit": "9044b0257a2370fcbd97e676eeb7eb7be5df86ae", "context": null, "event": "evidence:pass", "note": "EVD-ODE-REVIEW-5 review by codex", "time": "2026-12-16T20:26:46+00:00"}
+{"commit": "eb5c25d7137144c13d028456cf49d4022cad3164", "context": null, "event": "evidence:pass", "note": "EVD-ODE-DEBUG-GCC-1 test by claude", "time": "2026-12-16T21:05:28+00:00"}
+{"commit": "eb5c25d7137144c13d028456cf49d4022cad3164", "context": null, "event": "evidence:pass", "note": "EVD-ODE-DEBUG-CLANG-1 test by claude", "time": "2026-12-16T21:42:36+00:00"}
