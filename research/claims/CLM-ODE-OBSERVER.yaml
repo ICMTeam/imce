@@ -23,7 +23,11 @@ statement: 'Solve() of solvers/ode/relaxation.h takes an optional step observer
   bitwise equal to those without observer; without observation times it still sees every level, and the level at t_8
   = 1/2 of N = 16 is the sample there. The tests run in cpu-debug and cpu-release
   with g++-15 and clang++-21.'
-status: proposed
+status: verified
 inputs:
 - solvers/ode
-evidence: []
+evidence:
+- EVD-ODE-DEBUG-GCC-1
+- EVD-ODE-DEBUG-CLANG-1
+- EVD-ODE-RELEASE-GCC-1
+- EVD-ODE-RELEASE-CLANG-1

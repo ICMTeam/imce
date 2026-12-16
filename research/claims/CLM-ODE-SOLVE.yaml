@@ -57,7 +57,11 @@ statement: 'solvers/ode/relaxation.h gives Solve(model, strategy, context, solut
   run in cpu-debug and cpu-release with g++-15 and clang++-21, with imce.solvers.ode.no_exceptions
   (the public headers compile without exceptions) and imce.solvers.ode.docs. The
   work is on the host only.'
-status: proposed
+status: verified
 inputs:
 - solvers/ode
-evidence: []
+evidence:
+- EVD-ODE-DEBUG-GCC-1
+- EVD-ODE-DEBUG-CLANG-1
+- EVD-ODE-RELEASE-GCC-1
+- EVD-ODE-RELEASE-CLANG-1

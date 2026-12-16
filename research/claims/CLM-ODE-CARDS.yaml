@@ -21,8 +21,12 @@ statement: 'catalog/methods/ode holds the method cards of forward Euler, backwar
   with safety factor 2.198, the largest per-regime factor of CLM-ESTIMATE-EFFECTIVITY
   (2.1979, stiff regime) rounded up, whose text the test reads from the claim. The
   tests run in cpu-debug and cpu-release with g++-15 and clang++-21.'
-status: proposed
+status: verified
 inputs:
 - solvers/ode
 - catalog/methods/ode
-evidence: []
+evidence:
+- EVD-ODE-DEBUG-GCC-1
+- EVD-ODE-DEBUG-CLANG-1
+- EVD-ODE-RELEASE-GCC-1
+- EVD-ODE-RELEASE-CLANG-1
