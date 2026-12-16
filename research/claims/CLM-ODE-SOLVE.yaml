@@ -18,19 +18,34 @@ statement: 'solvers/ode/relaxation.h gives Solve(model, strategy, context, solut
   times: the 162 cases with r = dt/epsilon < 2 or backward Euler give endpoint and
   sampled maximum errors against cos t + exp(-t/epsilon) within N 2^-52 + 1e-9 relative
   of the frozen ones (largest difference 1.3e-11), and the 18 explicit cases with
-  r >= 2 are refused with kInvalidArgument, nothing written or charged. A model,
-  strategy or context outside its domain (epsilon not positive and finite, an initial
-  value or interval not finite or not ordered, a method that names none, N outside
-  1..2^40, an unstable step, an observation time outside [t0, t1] or NaN, for backward Euler a negative
-  Newton iteration limit or a tolerance negative or not finite: kInvalidArgument;
-  samples not one per time: kShape; device memory: kMemoryAccess) is refused before
-  any work, nothing written, charged or observed (the step observer is not called).
-  N steps charge N right-hand sides (forward
-  Euler), 2N (Heun-Euler) or N nonlinear solves with one right-hand side and one
-  Jacobian per Newton residual and Jacobian (backward Euler), and sampling one call
-  of kernels.observe; samples at the level times are the levels, the last the endpoint;
-  without observation times the endpoint is the same bit for bit; backward Euler on
-  [1, 3] from u0 = -1 converges at first order to cos t + (u0 - cos t0) e^(-(t - t0)/epsilon).
+  r >= 2 (the stability frozen in cases.json) are refused with kInvalidArgument,
+  nothing written or charged; the test requires exactly 162 and 18. A model, strategy,
+  context or solution outside its domain is refused before any work, nothing written,
+  charged or observed (the step observer is not called): epsilon not positive and
+  finite, an initial value or interval not finite or not ordered, a method that names
+  none, N outside 1..2^40, an unstable step, for backward Euler a negative Newton
+  iteration limit or a tolerance negative or not finite, samples sharing memory with
+  the observation times or with the solution (its endpoint), an observation time
+  outside [t0, t1] or NaN, a stage time t_i + dt that overflows (t0 = 1.5 2^971, t1
+  = DBL_MAX, N = 1), or with observation times two level times that round to the
+  same value (2^53 + 1/2 on [2^53, 2^53 + 2], N = 4; without observation times that
+  solve runs): kInvalidArgument; samples not one per time: kShape; device memory:
+  kMemoryAccess; work that could overflow a counter of the solution, bounded by N
+  B per TimeWork counter (B = 2 for an explicit method, m + 1 for backward Euler with
+  m Newton iterations) and N + 1 values read, one sample per time and one call of
+  ObserveWork: kOverflow, checked at both sides of each boundary for right-hand sides,
+  steps, Newton iterations, values read, samples and calls. An explicit method ignores
+  the Newton control (an iteration limit of 2^63 - 1 does not stop forward Euler).
+  N steps charge exactly N right-hand sides (forward Euler), 2N (Heun-Euler), or
+  N nonlinear solves whose k Newton iterations take N + k right-hand sides and k
+  Jacobians (backward Euler), and sampling one call reading N + 1 values; samples
+  at the level times 0, 1/8, .., 1 of backward Euler (epsilon = 0.01) are within i
+  (1e-12 + 2^-50) of levels computed in the test from the closed form of the implicit
+  stage, the first is u0 and the last the endpoint, and halfway between the first
+  two the sample is their mean within 1e-12 + 16 2^-53 u0; without observation times
+  the endpoint is the same bit for bit; backward Euler on [1, 3] from u0 = -1 has
+  finite positive endpoint errors for N = 200 and 400 whose ratio gives order 1 within
+  0.05 against cos t + (u0 - cos t0) e^(-(t - t0)/epsilon).
   The step uses t_i + dt as the end of its stages, where kernels.time IntegrateUniform()
   uses t_(i+1): the two may differ by rounding, within the comparison above. The tests
   run in cpu-debug and cpu-release with g++-15 and clang++-21, with imce.solvers.ode.no_exceptions

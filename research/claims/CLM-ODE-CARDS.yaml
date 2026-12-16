@@ -10,12 +10,14 @@ statement: 'catalog/methods/ode holds the method cards of forward Euler, backwar
   scheme and order; the stability (explicit methods conditional with max_step_over_scale
   2, where IsStableStep() refuses r = 2 and accepts the double below; backward Euler
   unconditional); the embedded order of Heun-Euler''s step control; the work per
-  step (forward Euler 1 right-hand side, Heun-Euler 2, none of them a Jacobian or
-  nonlinear solve, as Solve() charges over 64 steps; backward Euler one nonlinear
-  solve per step, with one right-hand side and one Jacobian per Newton iteration
-  counted at run time); one estimator, global step doubling on the observation operator,
-  applicable with two coarse steps and, for the explicit methods, a stable coarse
-  step r < 2 (relation lt, strict as IsStableStep(); the contract fixtures say le),
+  step, exactly as Solve() charges it over 64 steps: N times the card''s counts plus,
+  for the implicit stage, one right-hand side and one Jacobian per Newton iteration
+  counted at run time (forward Euler 1 right-hand side, Heun-Euler 2, backward Euler
+  1 right-hand side, no Jacobian beyond the iterations'' and one nonlinear solve; the
+  contract fixture says one Jacobian for backward Euler, which Solve() does not charge
+  outside the iterations); one estimator, global step doubling on the observation operator,
+  applicable with exactly two coarse steps (steps ge 2) and, for the explicit methods,
+  a stable coarse step r < 2, and no other condition (relation lt, strict as IsStableStep(); the contract fixtures say le),
   with safety factor 2.198, the largest per-regime factor of CLM-ESTIMATE-EFFECTIVITY
   (2.1979, stiff regime) rounded up, whose text the test reads from the claim. The
   tests run in cpu-debug and cpu-release with g++-15 and clang++-21.'

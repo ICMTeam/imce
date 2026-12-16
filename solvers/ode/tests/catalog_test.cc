@@ -54,9 +54,9 @@ std::int64_t IntegerOf(const RecordValue& object, std::string_view key) {
   return number.ok() ? *number : -1;
 }
 
-// The work of one step of `method`, from Solve() on 64 steps.
-TimeWork WorkOfOneStep(OdeMethod method) {
-  constexpr std::int64_t kSteps = 64;
+// The work of 64 steps of `method`, charged by Solve().
+constexpr std::int64_t kSteps = 64;
+TimeWork WorkOfSteps(OdeMethod method) {
   RelaxationModel model;
   model.epsilon = 1.0;
   OdeStrategy strategy;
@@ -64,15 +64,8 @@ TimeWork WorkOfOneStep(OdeMethod method) {
   strategy.steps = kSteps;
   OdeSolution solution;
   EXPECT_TRUE(Solve(model, strategy, OdeContext{}, solution).ok());
-  const TimeWork& work = solution.time_work;
-  EXPECT_EQ(work.steps, kSteps);
-  TimeWork one;
-  one.rhs_evaluations = work.rhs_evaluations / kSteps;
-  one.jacobian_evaluations = work.jacobian_evaluations / kSteps;
-  one.algebra.nonlinear_solves = work.algebra.nonlinear_solves / kSteps;
-  one.algebra.newton_iterations = work.algebra.newton_iterations;
-  EXPECT_EQ(work.algebra.nonlinear_solves % kSteps, 0);
-  return one;
+  EXPECT_EQ(solution.time_work.steps, kSteps);
+  return solution.time_work;
 }
 
 TEST(MethodCards, ValidateAndStateTheFactsOfKernelsTime) {
@@ -115,22 +108,23 @@ TEST(MethodCards, ValidateAndStateTheFactsOfKernelsTime) {
     const Result<const RecordValue*> control = value.Find("step_control");
     EXPECT_EQ(control.ok() ? IntegerOf(**control, "embedded_order") : 0,
               traits.embedded_order);
-    // The deterministic work of one step, as Solve() charges it: right-hand
-    // sides and Jacobians of the explicit stages; for the implicit stage,
-    // one nonlinear solve whose Newton iterations are counted at run time,
-    // each with one right-hand side and one Jacobian.
+    // The deterministic work of one step, as Solve() charges it, exactly:
+    // N times the card's counts, plus, for the implicit stage, one
+    // right-hand side and one Jacobian per Newton iteration (counted at
+    // run time).
     const RecordValue& work = Field(value, "work_per_step");
-    const TimeWork measured = WorkOfOneStep(method);
-    EXPECT_EQ(IntegerOf(work, "nonlinear_solves"),
-              measured.algebra.nonlinear_solves);
-    if (traits.is_explicit) {
-      EXPECT_EQ(IntegerOf(work, "rhs_evaluations"), measured.rhs_evaluations);
-      EXPECT_EQ(IntegerOf(work, "jacobian_evaluations"),
-                measured.jacobian_evaluations);
-    } else {
-      EXPECT_EQ(IntegerOf(work, "rhs_evaluations"), 1);
-      EXPECT_EQ(IntegerOf(work, "jacobian_evaluations"), 1);
-    }
+    const TimeWork measured = WorkOfSteps(method);
+    const std::int64_t iterations = measured.algebra.newton_iterations;
+    EXPECT_EQ(iterations > 0, !traits.is_explicit) << path;
+    EXPECT_EQ(measured.rhs_evaluations,
+              (kSteps * IntegerOf(work, "rhs_evaluations")) + iterations)
+        << path;
+    EXPECT_EQ(measured.jacobian_evaluations,
+              (kSteps * IntegerOf(work, "jacobian_evaluations")) + iterations)
+        << path;
+    EXPECT_EQ(measured.algebra.nonlinear_solves,
+              kSteps * IntegerOf(work, "nonlinear_solves"))
+        << path;
     // The estimator: global step doubling with the calibrated factor;
     // explicit methods apply only to a stable coarse step.
     const RecordValue& estimators = Field(value, "estimators");
@@ -138,17 +132,31 @@ TEST(MethodCards, ValidateAndStateTheFactsOfKernelsTime) {
     const RecordValue& estimator = **estimators.At(0);
     EXPECT_EQ(TextOf(estimator, "id"), "global_step_doubling");
     EXPECT_EQ(NumberOf(estimator, "safety_factor"), kSafetyFactor);
+    EXPECT_EQ(TextOf(estimator, "acts_on"), "observation_operator");
+    // Applicable with two coarse steps and, for an explicit method, a
+    // stable coarse step r < 2; no other condition.
     const RecordValue& applicability = Field(estimator, "applicability");
+    ASSERT_EQ(applicability.size(), traits.is_explicit ? 2U : 1U) << path;
     bool stable_condition = false;
+    bool two_steps = false;
     for (std::size_t i = 0; i < applicability.size(); ++i) {
       const RecordValue& condition = **applicability.At(i);
-      if (TextOf(condition, "id") == "coarse_step_stable") {
+      const std::string id = TextOf(condition, "id");
+      if (id == "coarse_step_stable") {
         stable_condition = true;
+        EXPECT_EQ(TextOf(condition, "quantity"), "step_over_scale");
         EXPECT_EQ(TextOf(condition, "relation"), "lt");
         EXPECT_EQ(NumberOf(condition, "value"),
                   NumberOf(stability, "max_step_over_scale"));
+      } else {
+        EXPECT_EQ(id, "two_coarse_steps") << path;
+        two_steps = true;
+        EXPECT_EQ(TextOf(condition, "quantity"), "steps");
+        EXPECT_EQ(TextOf(condition, "relation"), "ge");
+        EXPECT_EQ(IntegerOf(condition, "value"), 2);
       }
     }
+    EXPECT_TRUE(two_steps) << path;
     EXPECT_EQ(stable_condition, traits.is_explicit) << path;
   }
   EXPECT_EQ(cards, 3);

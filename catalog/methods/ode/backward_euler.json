@@ -14,7 +14,7 @@
   },
   "work_per_step": {
     "rhs_evaluations": 1,
-    "jacobian_evaluations": 1,
+    "jacobian_evaluations": 0,
     "nonlinear_solves": 1
   },
   "estimators": [

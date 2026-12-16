@@ -10,8 +10,14 @@
 #include <vector>
 
 #include "gtest/gtest.h"
+#include "imce/foundation/array/array_view.h"
+#include "imce/foundation/array/extents.h"
+#include "imce/foundation/array/layout.h"
 #include "imce/foundation/core/status.h"
+#include "imce/foundation/core/types.h"
 #include "imce/foundation/io/json.h"
+#include "imce/foundation/runtime/buffer.h"
+#include "imce/foundation/runtime/memory_space.h"
 #include "imce/kernels/observe/work.h"
 #include "imce/kernels/time/method.h"
 #include "imce/kernels/time/step.h"
@@ -151,6 +157,64 @@ TEST(StepObserver, SeesTheLevelsWithoutObservationTimes) {
   // A level in the middle is the level the samples interpolate: at
   // t_8 = 1/2 the sample is that level.
   EXPECT_EQ(Bits(events[8].state), Bits(off.samples[0]));
+}
+
+// The caller's inputs, which a hostile observer changes through its data.
+struct Inputs {
+  RelaxationModel model;
+  OdeStrategy strategy;
+  OdeContext context;
+  std::vector<double> times;
+};
+
+// Changes the caller's model, strategy, context and observation times at
+// every level: Solve() reads its own copies, so nothing changes.
+void Tamper(void* data, std::int64_t /*level*/, double /*time*/,
+            std::span<const double> /*state*/) noexcept {
+  auto* const inputs = static_cast<Inputs*>(data);
+  inputs->model.epsilon = 1.0e-9;
+  inputs->model.end = 7.0;
+  inputs->strategy.method = OdeMethod::kForwardEuler;
+  inputs->strategy.steps = 3;
+  inputs->context.observer = OdeStepObserver{};
+  for (double& t : inputs->times) {
+    t = 0.0;
+  }
+}
+
+TEST(StepObserver, ChangingTheCallersInputsChangesNothing) {
+  const std::vector<double> times = {0.0, 0.3, 0.75, 1.0};
+  for (const OdeMethod method :
+       {OdeMethod::kForwardEuler, OdeMethod::kBackwardEuler,
+        OdeMethod::kHeunEuler21}) {
+    const Solved off = SolveWith(method, 0.1, 64, times, OdeStepObserver{});
+    ASSERT_TRUE(off.status.ok());
+    Inputs inputs;
+    inputs.model.epsilon = 0.1;
+    inputs.strategy.method = method;
+    inputs.strategy.steps = 64;
+    inputs.times = times;
+    HostVector samples(times.size(), 0.0);
+    inputs.context.sample_times = *MakeArrayView(
+        View<double>(inputs.times.data(),
+                     static_cast<index_t>(inputs.times.size()),
+                     MemorySpace::kHost),
+        *MakeLayout(*MakeExtents(static_cast<extent_t>(inputs.times.size())),
+                    LayoutLeft{}));
+    inputs.context.observer = OdeStepObserver{&Tamper, &inputs};
+    OdeSolution solution;
+    solution.samples = samples.view();
+    Solved on{Solve(inputs.model, inputs.strategy, inputs.context, solution),
+              {},
+              solution.endpoint,
+              solution.time_work,
+              solution.observe_work};
+    on.samples = samples.values();
+    ExpectBitwiseEqual(off, on);
+    // The observer did run and change them.
+    EXPECT_EQ(inputs.strategy.steps, 3);
+    EXPECT_EQ(inputs.times[1], 0.0);
+  }
 }
 
 }  // namespace

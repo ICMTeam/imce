@@ -9,6 +9,7 @@
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
+#include <cstring>
 #include <limits>
 #include <map>
 #include <span>
@@ -16,8 +17,14 @@
 #include <vector>
 
 #include "gtest/gtest.h"
+#include "imce/foundation/array/array_view.h"
+#include "imce/foundation/array/extents.h"
+#include "imce/foundation/array/layout.h"
+#include "imce/foundation/core/result.h"
 #include "imce/foundation/core/status.h"
+#include "imce/foundation/core/types.h"
 #include "imce/foundation/io/json.h"
+#include "imce/foundation/runtime/buffer.h"
 #include "imce/foundation/runtime/memory_space.h"
 #include "imce/kernels/algebra/work.h"
 #include "imce/kernels/observe/work.h"
@@ -79,13 +86,31 @@ Solved SolveA(OdeMethod method, double eps, std::int64_t n,
   return solved;
 }
 
+// Whether a frozen method is explicit, as cases.json says (not as the
+// code under test says).
+std::map<std::string, bool> FrozenExplicit() {
+  const Json cases = ode_test::ReadJson("benchmarks/references/A/cases.json");
+  const Json& methods = Member(cases, "methods");
+  std::map<std::string, bool> out;
+  for (std::size_t i = 0; i < methods.size(); ++i) {
+    const Json& method = **methods.At(i);
+    const Result<bool> is_explicit = Member(method, "explicit").AsBool();
+    EXPECT_TRUE(is_explicit.ok());
+    out[Text(method, "id")] = is_explicit.ok() && *is_explicit;
+  }
+  EXPECT_EQ(out.size(), 3U);
+  return out;
+}
+
 // Every frozen error: the stable cases within the rounding budget plus
-// 1e-9 relative of the frozen error, the unstable ones refused.
+// 1e-9 relative of the frozen error, the unstable ones (explicit with
+// r = 1/(N eps) >= 2, the stability frozen in cases.json) refused.
 TEST(SolveRelaxation, ReproducesEveryFrozenErrorOfBenchmarkA) {
   const Json expected =
       ode_test::ReadJson("benchmarks/references/A/expected.json");
   const Json& errors = Member(expected, "errors");
   ASSERT_EQ(errors.size(), 180U);
+  const std::map<std::string, bool> frozen_explicit = FrozenExplicit();
   std::map<std::string, std::vector<double>> sets;
   int compared = 0;
   int refused = 0;
@@ -103,7 +128,7 @@ TEST(SolveRelaxation, ReproducesEveryFrozenErrorOfBenchmarkA) {
     const std::vector<double>& times = sets.at(eps_text);
     const Solved solved = SolveA(method, eps, n, times);
     const double r = 1.0 / (static_cast<double>(n) * eps);
-    if (DescribeOdeMethod(method).is_explicit && !(r < 2.0)) {
+    if (frozen_explicit.at(method_id) && !(r < 2.0)) {
       EXPECT_EQ(solved.status.code(), ErrorCode::kInvalidArgument)
           << method_id << " eps=" << eps_text << " N=" << n;
       EXPECT_EQ(solved.time_work.steps, 0);
@@ -143,17 +168,17 @@ TEST(SolveRelaxation, ReproducesEveryFrozenErrorOfBenchmarkA) {
       "frozen errors: %d compared, %d refused as unstable; largest "
       "difference %.3g\n",
       compared, refused, largest);
-  EXPECT_EQ(compared + refused, 180);
-  // 3 methods x 4 eps x 15 N; forward Euler and Heun-Euler refuse the
-  // same (eps, N) pairs, those with N eps <= 1/2.
-  EXPECT_EQ(refused % 2, 0);
-  EXPECT_GT(refused, 0);
+  // 3 methods x 4 eps x 15 N; the explicit two refuse the (eps, N) with
+  // N eps <= 1/2: eps = 0.01 with N = 10, 20, 40 and eps = 0.001 with
+  // N = 10 .. 320 (6), 9 pairs for each.
+  EXPECT_EQ(compared, 162);
+  EXPECT_EQ(refused, 18);
 }
 
 // The work of N steps: one right-hand side per forward Euler step, two
-// per Heun-Euler step, one nonlinear solve per backward Euler step with
-// one right-hand side and one Jacobian per residual and Jacobian of the
-// Newton iteration; one sampling call when there are observation times.
+// per Heun-Euler step; per backward Euler step one nonlinear solve whose
+// k Newton iterations take k + 1 right-hand sides (residuals) and k
+// Jacobians; one sampling call when there are observation times.
 TEST(SolveRelaxation, ChargesTheWorkOfEachStepAndTheSampling) {
   const std::vector<double> times = {0.0, 0.25, 1.0};
   constexpr std::int64_t kSteps = 40;
@@ -166,19 +191,24 @@ TEST(SolveRelaxation, ChargesTheWorkOfEachStepAndTheSampling) {
   ASSERT_TRUE(he.status.ok());
   EXPECT_EQ(he.time_work.rhs_evaluations, 2 * kSteps);
   EXPECT_EQ(he.time_work.jacobian_evaluations, 0);
+  EXPECT_EQ(he.time_work.algebra.nonlinear_solves, 0);
   const Solved be = SolveA(OdeMethod::kBackwardEuler, 0.1, kSteps, times);
   ASSERT_TRUE(be.status.ok());
-  EXPECT_EQ(be.time_work.algebra.nonlinear_solves, kSteps);
-  EXPECT_EQ(be.time_work.algebra.failed_nonlinear_solves, 0);
-  EXPECT_EQ(be.time_work.rhs_evaluations,
-            be.time_work.algebra.residual_evaluations);
-  EXPECT_EQ(be.time_work.jacobian_evaluations,
-            be.time_work.algebra.jacobian_evaluations);
-  EXPECT_GE(be.time_work.algebra.newton_iterations, kSteps);
+  const AlgebraWork& algebra = be.time_work.algebra;
+  EXPECT_EQ(algebra.nonlinear_solves, kSteps);
+  EXPECT_EQ(algebra.failed_nonlinear_solves, 0);
+  EXPECT_GE(algebra.newton_iterations, kSteps);
+  EXPECT_EQ(be.time_work.rhs_evaluations, algebra.newton_iterations + kSteps);
+  EXPECT_EQ(be.time_work.jacobian_evaluations, algebra.newton_iterations);
+  EXPECT_EQ(algebra.residual_evaluations, be.time_work.rhs_evaluations);
+  EXPECT_EQ(algebra.jacobian_evaluations, be.time_work.jacobian_evaluations);
   for (const Solved* solved : {&fe, &he, &be}) {
     EXPECT_EQ(solved->time_work.steps, kSteps);
+    EXPECT_EQ(solved->time_work.failed_steps, 0);
+    EXPECT_EQ(solved->time_work.rejected_steps, 0);
     EXPECT_EQ(solved->observe_work.calls, 1);
-    EXPECT_EQ(solved->observe_work.samples, 3);
+    EXPECT_EQ(solved->observe_work.samples, 3U);
+    EXPECT_EQ(solved->observe_work.values_read, kSteps + 1U);
   }
   // Endpoint only: no sampling, the same endpoint bit for bit.
   const Solved endpoint_only = SolveA(OdeMethod::kHeunEuler21, 0.1, kSteps, {});
@@ -188,25 +218,55 @@ TEST(SolveRelaxation, ChargesTheWorkOfEachStepAndTheSampling) {
   EXPECT_EQ(endpoint_only.time_work.rhs_evaluations, 2 * kSteps);
 }
 
-// At the level times t_i = i/N the samples are the levels; the last is
-// the endpoint.
+// The backward Euler levels of the model, computed here from the closed
+// form of the implicit stage (the model is linear in u):
+// u_{i+1} = (u_i + dt (cos t_{i+1} / eps - sin t_{i+1})) / (1 + dt/eps),
+// t_{i+1} = t_i + dt, as Solve() evaluates the stage.
+std::vector<double> BackwardEulerLevels(double eps, std::int64_t n) {
+  const double dt = 1.0 / static_cast<double>(n);
+  std::vector<double> levels = {2.0};
+  for (std::int64_t i = 0; i < n; ++i) {
+    const double t = (static_cast<double>(i) / static_cast<double>(n)) + dt;
+    levels.push_back(
+        (levels.back() + (dt * ((std::cos(t) / eps) - std::sin(t)))) /
+        (1.0 + (dt / eps)));
+  }
+  return levels;
+}
+
+// Newton stops at |G| <= 1e-12 (NewtonOptions' default absolute tolerance)
+// on G(v) = v - u - dt f(t, v), whose derivative is 1 + dt/eps >= 1: each
+// level is within 1e-12 of the closed form from the same previous level,
+// and earlier differences are damped by 1/(1 + dt/eps) < 1; plus rounding.
+constexpr double kNewtonLevel = 1.0e-12;
+// SampleLinear()'s bound, 12 2^-53 of the larger level, rounded up.
+constexpr double kSampleBound = 16.0 * 0x1p-53;
+
+// At the level times t_i = i/N the samples are the levels, the first u0
+// and the last the endpoint; halfway between two levels, their mean.
 TEST(SolveRelaxation, SamplesAtLevelTimesAreTheLevels) {
   constexpr std::int64_t kSteps = 8;
+  constexpr double kEps = 0.01;
   std::vector<double> times;
   for (std::int64_t i = 0; i <= kSteps; ++i) {
     times.push_back(static_cast<double>(i) / static_cast<double>(kSteps));
   }
-  const Solved solved = SolveA(OdeMethod::kBackwardEuler, 0.01, kSteps, times);
+  const std::vector<double> levels = BackwardEulerLevels(kEps, kSteps);
+  const Solved solved = SolveA(OdeMethod::kBackwardEuler, kEps, kSteps, times);
   ASSERT_TRUE(solved.status.ok());
   EXPECT_EQ(solved.samples.front(), 2.0);
   EXPECT_EQ(Bits(solved.samples.back()), Bits(solved.endpoint));
-  // Halfway between two levels: their mean, within the SampleLinear()
-  // bound (a few units of the larger level).
+  for (std::size_t i = 0; i < levels.size(); ++i) {
+    const double tolerance = (static_cast<double>(i) * kNewtonLevel) +
+                             (static_cast<double>(i) * 0x1p-50);
+    EXPECT_NEAR(solved.samples[i], levels[i], tolerance) << i;
+  }
   const Solved halfway =
-      SolveA(OdeMethod::kBackwardEuler, 0.01, kSteps, {0.0625});
+      SolveA(OdeMethod::kBackwardEuler, kEps, kSteps, {1.0 / (2.0 * kSteps)});
   ASSERT_TRUE(halfway.status.ok());
-  const double mean = 0.5 * (solved.samples[0] + solved.samples[1]);
-  EXPECT_NEAR(halfway.samples[0], mean, 16.0 * std::ldexp(mean, -52));
+  const double mean = 0.5 * (levels[0] + levels[1]);
+  EXPECT_NEAR(halfway.samples[0], mean,
+              kNewtonLevel + (kSampleBound * levels[0]));
 }
 
 // A step observer that counts its calls.
@@ -379,6 +439,30 @@ TEST(SolveRelaxation, RefusesArgumentsOutsideTheirDomain) {
        1,
        MemorySpace::kHost,
        ErrorCode::kInvalidArgument},
+      // On [2^53, 2^53 + 2] with N = 4 the level 2^53 + 1/2 rounds to 2^53:
+      // with observation times the levels must increase.
+      {"levels coincide",
+       with_model([](RelaxationModel& m) {
+         m.start = 0x1p53;
+         m.end = 0x1p53 + 2.0;
+       }),
+       with_steps(4, OdeMethod::kBackwardEuler),
+       {0x1p53},
+       1,
+       MemorySpace::kHost,
+       ErrorCode::kInvalidArgument},
+      // t0 + (t1 - t0) rounds above the largest double.
+      {"stage time overflows",
+       with_model([](RelaxationModel& m) {
+         m.start = 0x1.8p971;
+         m.end = std::numeric_limits<double>::max();
+         m.epsilon = 1.0;
+       }),
+       with_steps(1, OdeMethod::kBackwardEuler),
+       {},
+       0,
+       MemorySpace::kHost,
+       ErrorCode::kInvalidArgument},
       {"time NaN",
        good,
        be,
@@ -445,6 +529,10 @@ TEST(SolveRelaxation, RefusesArgumentsOutsideTheirDomain) {
   }
 }
 
+// The order observed between two step counts (2 for a halving), within
+// the departure from the asymptotic regime at N = 200.
+constexpr double kOrderTolerance = 0.05;
+
 // The interval and initial value are the model's: on [1, 3] from
 // u0 = -1, backward Euler converges at first order to the exact endpoint.
 TEST(SolveRelaxation, SolvesOnTheModelInterval) {
@@ -457,19 +545,168 @@ TEST(SolveRelaxation, SolvesOnTheModelInterval) {
   // u' = -sin t - (u - cos t)/eps.
   const double exact =
       std::cos(3.0) + ((-1.0 - std::cos(1.0)) * std::exp(-2.0 / 0.5));
-  double previous = 0.0;
+  std::vector<double> errors;
   for (const std::int64_t n : {200, 400}) {
     OdeStrategy strategy;
     strategy.method = OdeMethod::kBackwardEuler;
     strategy.steps = n;
     OdeSolution solution;
     ASSERT_TRUE(Solve(model, strategy, OdeContext{}, solution).ok());
-    const double error = std::fabs(solution.endpoint - exact);
-    if (previous > 0.0) {
-      EXPECT_NEAR(std::log2(previous / error), 1.0, 0.05);
-    }
-    previous = error;
+    errors.push_back(std::fabs(solution.endpoint - exact));
   }
+  ASSERT_TRUE(std::isfinite(errors[0]) && errors[0] > 0.0);
+  ASSERT_TRUE(std::isfinite(errors[1]) && errors[1] > 0.0);
+  EXPECT_NEAR(std::log2(errors[0] / errors[1]), 1.0, kOrderTolerance);
+}
+
+// Without observation times the levels need not be distinct: the solve of
+// "levels coincide" above runs.
+TEST(SolveRelaxation, CoincidingLevelsWithoutObservationTimesRun) {
+  RelaxationModel model;
+  model.epsilon = 1.0;
+  model.start = 0x1p53;
+  model.end = 0x1p53 + 2.0;
+  OdeStrategy strategy;
+  strategy.method = OdeMethod::kBackwardEuler;
+  strategy.steps = 4;
+  OdeSolution solution;
+  ASSERT_TRUE(Solve(model, strategy, OdeContext{}, solution).ok());
+  EXPECT_TRUE(std::isfinite(solution.endpoint));
+  EXPECT_EQ(solution.time_work.steps, 4);
+}
+
+// An explicit method ignores the Newton control: an iteration limit the
+// Newton workspace could not hold does not stop it.
+TEST(SolveRelaxation, ExplicitMethodsIgnoreTheNewtonControl) {
+  RelaxationModel model;
+  model.epsilon = 1.0;
+  OdeStrategy strategy;
+  strategy.method = OdeMethod::kForwardEuler;
+  strategy.steps = 10;
+  strategy.newton.max_iterations = std::numeric_limits<std::int64_t>::max();
+  OdeSolution solution;
+  ASSERT_TRUE(Solve(model, strategy, OdeContext{}, solution).ok());
+  EXPECT_EQ(solution.time_work.rhs_evaluations, 10);
+}
+
+// Samples over the observation times or over the solution itself are
+// refused before any work.
+TEST(SolveRelaxation, RefusesSamplesSharingMemory) {
+  RelaxationModel model;
+  model.epsilon = 0.1;
+  OdeStrategy strategy;
+  strategy.method = OdeMethod::kBackwardEuler;
+  strategy.steps = 10;
+  std::int64_t notified = 0;
+  {
+    HostVector times(std::vector<double>{0.25, 0.5});
+    OdeContext context;
+    context.sample_times = times.view();
+    context.observer = OdeStepObserver{&CountCalls, &notified};
+    OdeSolution solution;
+    solution.samples = times.view();
+    EXPECT_EQ(Solve(model, strategy, context, solution).code(),
+              ErrorCode::kInvalidArgument);
+    EXPECT_EQ(solution.time_work.rhs_evaluations, 0);
+    EXPECT_EQ(times.values()[0], 0.25);
+    EXPECT_EQ(times.values()[1], 0.5);
+  }
+  {
+    HostVector times(std::vector<double>{0.5});
+    OdeContext context;
+    context.sample_times = times.view();
+    context.observer = OdeStepObserver{&CountCalls, &notified};
+    OdeSolution solution;
+    solution.samples =
+        *MakeArrayView(View<double>(&solution.endpoint, 1, MemorySpace::kHost),
+                       *MakeLayout(*MakeExtents(extent_t{1}), LayoutLeft{}));
+    EXPECT_EQ(Solve(model, strategy, context, solution).code(),
+              ErrorCode::kInvalidArgument);
+    EXPECT_TRUE(std::isnan(solution.endpoint));
+    EXPECT_EQ(solution.time_work.rhs_evaluations, 0);
+  }
+  EXPECT_EQ(notified, 0);
+}
+
+// Work that could overflow a counter of the solution is refused before
+// any work: N B against each TimeWork counter (B = 2 explicit, m + 1 for
+// backward Euler), N + 1 reads and the samples against ObserveWork.
+TEST(SolveRelaxation, RefusesWorkThatCouldOverflow) {
+  constexpr std::int64_t kMax = std::numeric_limits<std::int64_t>::max();
+  constexpr std::uint64_t kMaxCount = std::numeric_limits<std::uint64_t>::max();
+  RelaxationModel model;
+  model.epsilon = 1.0;
+  HostVector times(std::vector<double>{0.5});
+  OdeContext context;
+  context.sample_times = times.view();
+  std::int64_t notified = 0;
+  context.observer = OdeStepObserver{&CountCalls, &notified};
+  const auto solve = [&](OdeMethod method, std::int64_t steps,
+                         std::int64_t iterations, auto preload) {
+    OdeStrategy strategy;
+    strategy.method = method;
+    strategy.steps = steps;
+    strategy.newton.max_iterations = iterations;
+    HostVector samples(1, -7.0);
+    OdeSolution solution;
+    solution.samples = samples.view();
+    preload(solution);
+    const OdeSolution before = solution;
+    const Status status = Solve(model, strategy, context, solution);
+    if (status.code() == ErrorCode::kOverflow) {
+      EXPECT_EQ(
+          std::memcmp(&before.time_work, &solution.time_work, sizeof(TimeWork)),
+          0);
+      EXPECT_EQ(std::memcmp(&before.observe_work, &solution.observe_work,
+                            sizeof(ObserveWork)),
+                0);
+      EXPECT_EQ(samples.values()[0], -7.0);
+    }
+    return status.code();
+  };
+  // Heun-Euler: 2 N right-hand sides.
+  EXPECT_EQ(
+      solve(OdeMethod::kHeunEuler21, 10, 50,
+            [](OdeSolution& s) { s.time_work.rhs_evaluations = kMax - 19; }),
+      ErrorCode::kOverflow);
+  EXPECT_EQ(
+      solve(OdeMethod::kHeunEuler21, 10, 50,
+            [](OdeSolution& s) { s.time_work.rhs_evaluations = kMax - 20; }),
+      ErrorCode::kOk);
+  // Backward Euler with m = 50: 51 N.
+  EXPECT_EQ(solve(OdeMethod::kBackwardEuler, 10, 50,
+                  [](OdeSolution& s) { s.time_work.steps = kMax - 509; }),
+            ErrorCode::kOverflow);
+  EXPECT_EQ(solve(OdeMethod::kBackwardEuler, 10, 50,
+                  [](OdeSolution& s) {
+                    s.time_work.algebra.newton_iterations = kMax - 509;
+                  }),
+            ErrorCode::kOverflow);
+  EXPECT_EQ(solve(OdeMethod::kBackwardEuler, 10, 50,
+                  [](OdeSolution& s) { s.time_work.steps = kMax - 510; }),
+            ErrorCode::kOk);
+  // N (m + 1) itself overflows.
+  EXPECT_EQ(solve(OdeMethod::kBackwardEuler, 4, kMax / 2, [](OdeSolution&) {}),
+            ErrorCode::kOverflow);
+  // The sampling: N + 1 = 11 values read, one sample, one call.
+  EXPECT_EQ(solve(OdeMethod::kBackwardEuler, 10, 50,
+                  [](OdeSolution& s) {
+                    s.observe_work.values_read = kMaxCount - 10;
+                  }),
+            ErrorCode::kOverflow);
+  EXPECT_EQ(solve(OdeMethod::kBackwardEuler, 10, 50,
+                  [](OdeSolution& s) { s.observe_work.samples = kMaxCount; }),
+            ErrorCode::kOverflow);
+  EXPECT_EQ(solve(OdeMethod::kBackwardEuler, 10, 50,
+                  [](OdeSolution& s) { s.observe_work.calls = kMaxCount; }),
+            ErrorCode::kOverflow);
+  EXPECT_EQ(solve(OdeMethod::kBackwardEuler, 10, 50,
+                  [](OdeSolution& s) {
+                    s.observe_work.values_read = kMaxCount - 11;
+                  }),
+            ErrorCode::kOk);
+  // The three solves that ran observed 11 levels each; the refusals none.
+  EXPECT_EQ(notified, 3 * 11);
 }
 
 }  // namespace
