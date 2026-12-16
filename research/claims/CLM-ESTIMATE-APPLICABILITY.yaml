@@ -2,21 +2,28 @@ kind: Claim
 id: CLM-ESTIMATE-APPLICABILITY
 context: CTX-K-ESTIMATE-ODE
 acceptance: A3
-statement: 'An inapplicable estimator returns assessment_unavailable with no number (E1): EstimateStepDoubling gives an
-  ErrorAssessment whose estimate() and difference() are empty, with its reason, when the method card states no order
-  (order below 1: kNoOrder), when the stability predicate fails at the coarse step (kCoarseUnstable) or at the fine step
-  (kFineUnstable), checked in that order before any observation, or when an observed value (kNonFiniteObservation) or the
-  difference or estimate (kNonFiniteEstimate) is not finite. imce.kernels.estimate.step_doubling_test checks every reason,
-  that the inapplicable ones call no observation and that a default-constructed assessment is unavailable (kNotAssessed);
-  that invalid requests (no workspace memory, steps below 1 or whose double overflows, order above 52, safety not finite
-  and positive, work counts without room) are refused before any observation with the assessment and work unchanged; that
-  a failing observation''s Status (its code and message) is returned with the assessment, its number and reason,
-  unchanged; and that the work counts the observations made, the values compared, and one assessment or one unavailable
-  per result. imce.kernels.estimate.reference_test, with stability from the methods'' predicates, finds exactly the 36
-  frozen cases marked unstable unavailable (kCoarseUnstable, no number, no observation) and the other 300 available. The
-  tests run in cpu-debug and cpu-release with g++-15 and clang++-21; the public headers compile with exceptions disabled
-  (imce.kernels.estimate.no_exceptions), Doxygen reports no warning for them (imce.kernels.estimate.docs), and the module
-  passes the repository''s clang-format, clang-tidy and SPDX checks. The work is on the host only.'
+statement: 'An inapplicable estimator returns assessment_unavailable with no number
+  (E1): EstimateStepDoubling gives an ErrorAssessment whose estimate() and difference()
+  are empty, with its reason, when the method card states no order (order below
+  1: kNoOrder), when the stability predicate fails at the coarse step (kCoarseUnstable)
+  or at the fine step (kFineUnstable), checked in that order before any observation,
+  or when an observed value (kNonFiniteObservation) or the difference or estimate
+  (kNonFiniteEstimate) is not finite. imce.kernels.estimate.step_doubling_test checks
+  every reason, that the inapplicable ones call no observation and that a default-constructed
+  assessment is unavailable (kNotAssessed); that invalid requests (no workspace
+  memory, steps below 1 or whose double overflows, order above 52, safety not finite
+  and positive, work counts without room) are refused before any observation with
+  the assessment and work unchanged; that a failing observation''s Status (its code
+  and message) is returned with the assessment, its number and reason, unchanged;
+  and that the work counts the observations made, the values compared, and one assessment
+  or one unavailable per result. imce.kernels.estimate.reference_test, with stability
+  from the methods'' predicates, finds exactly the 36 frozen cases marked unstable
+  unavailable (kCoarseUnstable, no number, no observation) and the other 300 available.
+  The tests run in cpu-debug and cpu-release with g++-15 and clang++-21; the public
+  headers compile with exceptions disabled (imce.kernels.estimate.no_exceptions),
+  Doxygen reports no warning for them (imce.kernels.estimate.docs), and the module
+  passes the repository''s clang-format, clang-tidy and SPDX checks. The work is
+  on the host only.'
 status: verified
 inputs:
 - kernels/estimate
@@ -26,3 +33,11 @@ evidence:
 - EVD-ESTIMATE-DEBUG-CLANG-1
 - EVD-ESTIMATE-RELEASE-GCC-1
 - EVD-ESTIMATE-RELEASE-CLANG-1
+- EVD-ESTIMATE-REVIEW-5
+input_hashes:
+  claim: 2d409e19bdf2d833f2d58ac65acde1b7e0bd41a95deeb6ead8b81c86635b3a98
+  kernels: 9c049cdd6d364a2980252d83dcdab9a6e447584114efa61e70ce054adff23827
+  kernels/estimate: b3d3a96d19d8b4aea968fa5a86168d49eee99b5da8332b68f76ed409b20cfefe
+  research/interfaces/estimate.json: 1f08306aeb77b457829aa086867c20c99659cda063cc9bf447a82418c219d1ba
+sealed_at: '2026-12-16T04:28:50+00:00'
+sealed_commit: 8ffeffa950d7079b1991f5f9b708e53c4dc1d748

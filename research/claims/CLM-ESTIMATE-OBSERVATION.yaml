@@ -2,33 +2,46 @@ kind: Claim
 id: CLM-ESTIMATE-OBSERVATION
 context: CTX-K-ESTIMATE-ODE
 acceptance: A1
-statement: 'kernels.estimate''s global step doubling (EstimateStepDoubling) acts on the observation operator of the quantity of
-  interest (E2): the caller''s callback observe(steps, out) returns the observation vector of the solution with N and then
-  2N uniform steps (sampling and interpolation included), and the estimate is eta = s d / (2^p - 1), computed in exact
-  integer arithmetic from the significands and exponents of s and d and rounded once to the nearest double, ties to even
-  (so no intermediate result underflows or overflows, and the estimate is zero only where d is zero or the exact value is
-  at most half the least subnormal), with the pointwise difference d = max_i |O_N_i - O_2N_i|, never the difference of the
-  maxima. imce.kernels.estimate.step_doubling_test checks the formula against values worked by hand (orders 1, 2, 3 and
-  52, safety factors 1 and 1.5), that the callback is asked for N and then 2N steps (also when it changes the caller''s
-  request meanwhile: the request is copied on entry), that s d / 3 with d the least subnormal and s = 3 2^52 is 2^-1022
-  (d/3 alone underflows), a subnormal estimate 2^-1060 and DBL_MAX/2 are exact, 3d (7/6) / 7 (whose rounded significand
-  product lies at the tie d/2 while the exact value is above it) gives d, exactly d/2 gives 0 (ties to even), d/4 gives 0,
-  values just above d/2 and just below 3d/2 give d, the tie (3 2^49 + 1/2) d from d = (1.5 + 2^-51) 2^-1022, s = 0.75, p =
-  2 gives the even 3 2^49 d, d d / 3 gives 0 without raising an overflow, and 50000 random cases over the whole range
-  (more than 1000 subnormal results, a quarter with d a small multiple of the least subnormal) equal bit for bit a 128-bit
-  integer computation written in the test, and that observations with equal peaks (2) but values 1.5 apart give the
-  estimate 1.5. imce.kernels.estimate.reference_test observes kernels.time solutions of problem A (the endpoint value, or
-  linear interpolation at the frozen observation times, written in the test) and estimates the documented counterexample
-  (backward Euler, epsilon 0.001, N = 10 and 20, sampled maximum): both observed peaks are 2, so their difference is 0,
-  while the estimate is 0.484094 (to six decimals) and the true sampled-maximum error of the fine solution, from the exact
-  solution, is 0.903174; on every one of the 300 frozen cases where the estimator applies, d equals the pointwise
-  difference the test computes from its observations and agrees with the reference script''s difference within twice the
-  rounding budget N_fine 2^-52 plus 1e-9 relative, eta equals that difference divided by 2^p - 1 for s = 1, and the true
-  error agrees with the frozen one within N_fine 2^-52 plus 1e-9 relative; research/interfaces/estimate.json states the
-  estimator, its formula and the frozen reference digests, which the test checks against ref-A.json and the files. The
-  tests run in cpu-debug and cpu-release with g++-15 and clang++-21; the public headers compile with exceptions disabled
-  (imce.kernels.estimate.no_exceptions), Doxygen reports no warning for them (imce.kernels.estimate.docs), and the module
-  passes the repository''s clang-format, clang-tidy and SPDX checks. The work is on the host only.'
+statement: 'kernels.estimate''s global step doubling (EstimateStepDoubling) acts
+  on the observation operator of the quantity of interest (E2): the caller''s callback
+  observe(steps, out) returns the observation vector of the solution with N and
+  then 2N uniform steps (sampling and interpolation included), and the estimate
+  is eta = s d / (2^p - 1), computed in exact integer arithmetic from the significands
+  and exponents of s and d and rounded once to the nearest double, ties to even
+  (so no intermediate result underflows or overflows, and the estimate is zero only
+  where d is zero or the exact value is at most half the least subnormal), with
+  the pointwise difference d = max_i |O_N_i - O_2N_i|, never the difference of the
+  maxima. imce.kernels.estimate.step_doubling_test checks the formula against values
+  worked by hand (orders 1, 2, 3 and 52, safety factors 1 and 1.5), that the callback
+  is asked for N and then 2N steps (also when it changes the caller''s request meanwhile:
+  the request is copied on entry), that s d / 3 with d the least subnormal and s
+  = 3 2^52 is 2^-1022 (d/3 alone underflows), a subnormal estimate 2^-1060 and DBL_MAX/2
+  are exact, 3d (7/6) / 7 (whose rounded significand product lies at the tie d/2
+  while the exact value is above it) gives d, exactly d/2 gives 0 (ties to even),
+  d/4 gives 0, values just above d/2 and just below 3d/2 give d, the tie (3 2^49
+  + 1/2) d from d = (1.5 + 2^-51) 2^-1022, s = 0.75, p = 2 gives the even 3 2^49
+  d, d d / 3 gives 0 without raising an overflow, and 50000 random cases over the
+  whole range (more than 1000 subnormal results, a quarter with d a small multiple
+  of the least subnormal) equal bit for bit a 128-bit integer computation written
+  in the test, and that observations with equal peaks (2) but values 1.5 apart give
+  the estimate 1.5. imce.kernels.estimate.reference_test observes kernels.time solutions
+  of problem A (the endpoint value, or linear interpolation at the frozen observation
+  times, written in the test) and estimates the documented counterexample (backward
+  Euler, epsilon 0.001, N = 10 and 20, sampled maximum): both observed peaks are
+  2, so their difference is 0, while the estimate is 0.484094 (to six decimals)
+  and the true sampled-maximum error of the fine solution, from the exact solution,
+  is 0.903174; on every one of the 300 frozen cases where the estimator applies,
+  d equals the pointwise difference the test computes from its observations and
+  agrees with the reference script''s difference within twice the rounding budget
+  N_fine 2^-52 plus 1e-9 relative, eta equals that difference divided by 2^p - 1
+  for s = 1, and the true error agrees with the frozen one within N_fine 2^-52 plus
+  1e-9 relative; research/interfaces/estimate.json states the estimator, its formula
+  and the frozen reference digests, which the test checks against ref-A.json and
+  the files. The tests run in cpu-debug and cpu-release with g++-15 and clang++-21;
+  the public headers compile with exceptions disabled (imce.kernels.estimate.no_exceptions),
+  Doxygen reports no warning for them (imce.kernels.estimate.docs), and the module
+  passes the repository''s clang-format, clang-tidy and SPDX checks. The work is
+  on the host only.'
 status: verified
 inputs:
 - kernels/estimate
@@ -38,3 +51,11 @@ evidence:
 - EVD-ESTIMATE-DEBUG-CLANG-1
 - EVD-ESTIMATE-RELEASE-GCC-1
 - EVD-ESTIMATE-RELEASE-CLANG-1
+- EVD-ESTIMATE-REVIEW-5
+input_hashes:
+  claim: a2bb58b1fe4fe001fc52221be716a780ab3849312fc6eb23694713a7e7e14710
+  kernels: 9c049cdd6d364a2980252d83dcdab9a6e447584114efa61e70ce054adff23827
+  kernels/estimate: b3d3a96d19d8b4aea968fa5a86168d49eee99b5da8332b68f76ed409b20cfefe
+  research/interfaces/estimate.json: 1f08306aeb77b457829aa086867c20c99659cda063cc9bf447a82418c219d1ba
+sealed_at: '2026-12-16T04:28:44+00:00'
+sealed_commit: 8ffeffa950d7079b1991f5f9b708e53c4dc1d748

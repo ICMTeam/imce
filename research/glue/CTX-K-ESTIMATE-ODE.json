@@ -1,0 +1,123 @@
+{
+  "claims": {
+    "CLM-ESTIMATE-APPLICABILITY": {
+      "acceptance": "A3",
+      "input_hashes": {
+        "claim": "2d409e19bdf2d833f2d58ac65acde1b7e0bd41a95deeb6ead8b81c86635b3a98",
+        "kernels": "9c049cdd6d364a2980252d83dcdab9a6e447584114efa61e70ce054adff23827",
+        "kernels/estimate": "b3d3a96d19d8b4aea968fa5a86168d49eee99b5da8332b68f76ed409b20cfefe",
+        "research/interfaces/estimate.json": "1f08306aeb77b457829aa086867c20c99659cda063cc9bf447a82418c219d1ba"
+      },
+      "statement": "An inapplicable estimator returns assessment_unavailable with no number (E1): EstimateStepDoubling gives an ErrorAssessment whose estimate() and difference() are empty, with its reason, when the method card states no order (order below 1: kNoOrder), when the stability predicate fails at the coarse step (kCoarseUnstable) or at the fine step (kFineUnstable), checked in that order before any observation, or when an observed value (kNonFiniteObservation) or the difference or estimate (kNonFiniteEstimate) is not finite. imce.kernels.estimate.step_doubling_test checks every reason, that the inapplicable ones call no observation and that a default-constructed assessment is unavailable (kNotAssessed); that invalid requests (no workspace memory, steps below 1 or whose double overflows, order above 52, safety not finite and positive, work counts without room) are refused before any observation with the assessment and work unchanged; that a failing observation's Status (its code and message) is returned with the assessment, its number and reason, unchanged; and that the work counts the observations made, the values compared, and one assessment or one unavailable per result. imce.kernels.estimate.reference_test, with stability from the methods' predicates, finds exactly the 36 frozen cases marked unstable unavailable (kCoarseUnstable, no number, no observation) and the other 300 available. The tests run in cpu-debug and cpu-release with g++-15 and clang++-21; the public headers compile with exceptions disabled (imce.kernels.estimate.no_exceptions), Doxygen reports no warning for them (imce.kernels.estimate.docs), and the module passes the repository's clang-format, clang-tidy and SPDX checks. The work is on the host only.",
+      "status": "verified"
+    },
+    "CLM-ESTIMATE-EFFECTIVITY": {
+      "acceptance": "A2",
+      "input_hashes": {
+        "claim": "cbcb43bc1fe97d532b9c71c9f21ae19b06466f36dd77f8dffd1e2a6f79523e98",
+        "kernels": "9c049cdd6d364a2980252d83dcdab9a6e447584114efa61e70ce054adff23827",
+        "kernels/estimate": "b3d3a96d19d8b4aea968fa5a86168d49eee99b5da8332b68f76ed409b20cfefe",
+        "research/interfaces/estimate.json": "1f08306aeb77b457829aa086867c20c99659cda063cc9bf447a82418c219d1ba"
+      },
+      "statement": "On the frozen problem-A step-doubling cases (benchmarks/references/A, OVL-REFA-ESTIMATE), with estimates from EstimateStepDoubling on kernels.time solutions and true errors from the exact solution, imce.kernels.estimate.reference_test sets one safety factor per regime (r = dt/epsilon of the coarse step: non-stiff r < 1/4, near one, stiff r > 4) on the calibration split only (pairs N = 10 2^k with k odd), as s = max(1, 1/min effectivity) over its cases clear of rounding (difference and true error each above 100 N_fine 2^-52): 1.0309 (non- stiff, 107 cases), 1.1071 (near one, 26) and 2.1979 (stiff, 6). The cases clear of rounding are selected from the numbers computed here and, separately, from the reference script's (the same 277 cases). On the disjoint test split (k even), estimated again by EstimateStepDoubling with these factors, the effectivity (estimate / true error) min/median/max per regime over the cases clear of rounding is 1.0050/1.0311/1.2079 (non-stiff, 98 cases), 0.7960/1.1279/3.7600 (near one, 32) and 1.0675/1.9696/2.3060 (stiff, 8); with s = 1 it is 0.9748/1.0002/1.1717, 0.7190/1.0188/3.3963 and 0.4857/0.8961/1.0492. Each of these, and each safety factor, equals the value computed from the reference script's frozen numbers within 1e-6 relative, and those frozen values round to the figures stated here. Over the 12 test requests (each epsilon with endpoint, sampled- maximum and joint tolerances) and every test pair of the three methods at the request's epsilon, deciding by the calibrated estimates against the true errors gives 222 decisions, 30 pairs without a decision (estimator unavailable; per request 21/0, 21/0, 17/4 and 15/6 decided/unavailable at epsilon 1, 0.1, 0.01 and 0.001, equal to the pairs the reference script marks stable), 0 false successes (estimate within tolerance, true error not) and 2 false failures (both at epsilon 1, endpoint and joint requests), counted separately per request and equal, request by request, to the counts from the frozen numbers. These are effectivities of these cases, not a proof of reliability, and the near-one regime's least calibrated effectivity is below 1. The tests run in cpu- debug and cpu- release with g++-15 and clang++-21; the public headers compile with exceptions disabled (imce.kernels.estimate.no_exceptions), Doxygen reports no warning for them (imce.kernels.estimate.docs), and the module passes the repository's clang-format, clang-tidy and SPDX checks. The work is on the host only.",
+      "status": "verified"
+    },
+    "CLM-ESTIMATE-OBSERVATION": {
+      "acceptance": "A1",
+      "input_hashes": {
+        "claim": "a2bb58b1fe4fe001fc52221be716a780ab3849312fc6eb23694713a7e7e14710",
+        "kernels": "9c049cdd6d364a2980252d83dcdab9a6e447584114efa61e70ce054adff23827",
+        "kernels/estimate": "b3d3a96d19d8b4aea968fa5a86168d49eee99b5da8332b68f76ed409b20cfefe",
+        "research/interfaces/estimate.json": "1f08306aeb77b457829aa086867c20c99659cda063cc9bf447a82418c219d1ba"
+      },
+      "statement": "kernels.estimate's global step doubling (EstimateStepDoubling) acts on the observation operator of the quantity of interest (E2): the caller's callback observe(steps, out) returns the observation vector of the solution with N and then 2N uniform steps (sampling and interpolation included), and the estimate is eta = s d / (2^p - 1), computed in exact integer arithmetic from the significands and exponents of s and d and rounded once to the nearest double, ties to even (so no intermediate result underflows or overflows, and the estimate is zero only where d is zero or the exact value is at most half the least subnormal), with the pointwise difference d = max_i |O_N_i - O_2N_i|, never the difference of the maxima. imce.kernels.estimate.step_doubling_test checks the formula against values worked by hand (orders 1, 2, 3 and 52, safety factors 1 and 1.5), that the callback is asked for N and then 2N steps (also when it changes the caller's request meanwhile: the request is copied on entry), that s d / 3 with d the least subnormal and s = 3 2^52 is 2^-1022 (d/3 alone underflows), a subnormal estimate 2^-1060 and DBL_MAX/2 are exact, 3d (7/6) / 7 (whose rounded significand product lies at the tie d/2 while the exact value is above it) gives d, exactly d/2 gives 0 (ties to even), d/4 gives 0, values just above d/2 and just below 3d/2 give d, the tie (3 2^49 + 1/2) d from d = (1.5 + 2^-51) 2^-1022, s = 0.75, p = 2 gives the even 3 2^49 d, d d / 3 gives 0 without raising an overflow, and 50000 random cases over the whole range (more than 1000 subnormal results, a quarter with d a small multiple of the least subnormal) equal bit for bit a 128-bit integer computation written in the test, and that observations with equal peaks (2) but values 1.5 apart give the estimate 1.5. imce.kernels.estimate.reference_test observes kernels.time solutions of problem A (the endpoint value, or linear interpolation at the frozen observation times, written in the test) and estimates the documented counterexample (backward Euler, epsilon 0.001, N = 10 and 20, sampled maximum): both observed peaks are 2, so their difference is 0, while the estimate is 0.484094 (to six decimals) and the true sampled-maximum error of the fine solution, from the exact solution, is 0.903174; on every one of the 300 frozen cases where the estimator applies, d equals the pointwise difference the test computes from its observations and agrees with the reference script's difference within twice the rounding budget N_fine 2^-52 plus 1e-9 relative, eta equals that difference divided by 2^p - 1 for s = 1, and the true error agrees with the frozen one within N_fine 2^-52 plus 1e-9 relative; research/interfaces/estimate.json states the estimator, its formula and the frozen reference digests, which the test checks against ref-A.json and the files. The tests run in cpu-debug and cpu-release with g++-15 and clang++-21; the public headers compile with exceptions disabled (imce.kernels.estimate.no_exceptions), Doxygen reports no warning for them (imce.kernels.estimate.docs), and the module passes the repository's clang-format, clang-tidy and SPDX checks. The work is on the host only.",
+      "status": "verified"
+    }
+  },
+  "commit": "8ffeffa950d7079b1991f5f9b708e53c4dc1d748",
+  "context": "CTX-K-ESTIMATE-ODE",
+  "context_hash": "c82060e1af074a0c86a2960f6ad204e0677f18511c2f79928e1a7edad027e664",
+  "evidence": {
+    "EVD-ESTIMATE-DEBUG-CLANG-1": {
+      "by": "claude",
+      "sources": [
+        "50e3c033d9a4f651fa6d09d7f115dfcd4f30177ac6ecaf135d261a1ea6db1e9f"
+      ],
+      "tested_inputs": {
+        "kernels": "9c049cdd6d364a2980252d83dcdab9a6e447584114efa61e70ce054adff23827",
+        "kernels/estimate": "b3d3a96d19d8b4aea968fa5a86168d49eee99b5da8332b68f76ed409b20cfefe",
+        "research/interfaces/estimate.json": "1f08306aeb77b457829aa086867c20c99659cda063cc9bf447a82418c219d1ba"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-ESTIMATE-DEBUG-GCC-1": {
+      "by": "claude",
+      "sources": [
+        "9513f707ed03e769d210bb50f743251888a435a919a542ea75e0f6994115af0a"
+      ],
+      "tested_inputs": {
+        "kernels": "9c049cdd6d364a2980252d83dcdab9a6e447584114efa61e70ce054adff23827",
+        "kernels/estimate": "b3d3a96d19d8b4aea968fa5a86168d49eee99b5da8332b68f76ed409b20cfefe",
+        "research/interfaces/estimate.json": "1f08306aeb77b457829aa086867c20c99659cda063cc9bf447a82418c219d1ba"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-ESTIMATE-RELEASE-CLANG-1": {
+      "by": "claude",
+      "sources": [
+        "76f084b0b052fe21ff45e28ae92cbd10e980ee577c728355b2150539e6d204c5"
+      ],
+      "tested_inputs": {
+        "kernels": "9c049cdd6d364a2980252d83dcdab9a6e447584114efa61e70ce054adff23827",
+        "kernels/estimate": "b3d3a96d19d8b4aea968fa5a86168d49eee99b5da8332b68f76ed409b20cfefe",
+        "research/interfaces/estimate.json": "1f08306aeb77b457829aa086867c20c99659cda063cc9bf447a82418c219d1ba"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-ESTIMATE-RELEASE-GCC-1": {
+      "by": "claude",
+      "sources": [
+        "e9dcaf93a3cb93a2155060c81423165cbdef14c61693646c77eec6444bd4037f"
+      ],
+      "tested_inputs": {
+        "kernels": "9c049cdd6d364a2980252d83dcdab9a6e447584114efa61e70ce054adff23827",
+        "kernels/estimate": "b3d3a96d19d8b4aea968fa5a86168d49eee99b5da8332b68f76ed409b20cfefe",
+        "research/interfaces/estimate.json": "1f08306aeb77b457829aa086867c20c99659cda063cc9bf447a82418c219d1ba"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-ESTIMATE-REVIEW-5": {
+      "by": "codex",
+      "sources": [
+        "ad30b752642596541fb4a49d520c276f5952d0f84836f0bfea364e14ba406651"
+      ],
+      "tested_inputs": {
+        "kernels": "9c049cdd6d364a2980252d83dcdab9a6e447584114efa61e70ce054adff23827",
+        "kernels/estimate": "b3d3a96d19d8b4aea968fa5a86168d49eee99b5da8332b68f76ed409b20cfefe",
+        "research/interfaces/estimate.json": "1f08306aeb77b457829aa086867c20c99659cda063cc9bf447a82418c219d1ba"
+      },
+      "type": "review",
+      "verdict": "pass"
+    }
+  },
+  "gate": "M1",
+  "glued_at": "2026-12-16T04:29:01+00:00",
+  "implementer": "claude",
+  "inputs": {
+    "CTX-F-METERING": "895c9037c681939d5fdd2ae0fb2382a12f7245d24f8bf8eb9287fb2966172924",
+    "CTX-REF-A": "5137f70cf24a21e90688115dff941934d4a1d4a4ff1aec30c0a3ce1f62d3c278"
+  },
+  "manifest_hash": "198f7aa5331a87480db7e11cf016bf2f5f1eac920368c0f483cbf863674acded",
+  "outputs": {
+    "kernels/estimate": "b3d3a96d19d8b4aea968fa5a86168d49eee99b5da8332b68f76ed409b20cfefe",
+    "research/interfaces/estimate.json": "1f08306aeb77b457829aa086867c20c99659cda063cc9bf447a82418c219d1ba"
+  },
+  "overlaps": {
+    "OVL-ESTIMATE-SELECT": "pending",
+    "OVL-REFA-ESTIMATE": "pass"
+  }
+}
