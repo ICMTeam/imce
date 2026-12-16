@@ -1,0 +1,27 @@
+kind: Evidence
+id: EVD-OBSERVE-REVIEW-5
+type: review
+by: codex
+verdict: pass
+commit: 24864f5106e432d332441befa36ccab55bf28705
+command: tools/imce-os review CTX-K-OBSERVE --prompt-file review-observe5.txt --effort
+  high
+recorded_at: '2026-12-16T15:21:16+00:00'
+sources:
+- path: research/evidence/files/CTX-K-OBSERVE/review-24864f5.md
+  sha256: 17eaf65edc6854419b0e425957db8add8234896d1158e0066c44bf85617a2c28
+tested_inputs:
+  kernels: 57591b09097bb6a1c5b6b30e57e7b8c933504bb964cc220e9b89b48b424610b9
+  kernels/observe: 636141782af42fd6c590e468c25f68821a843cec9f0e3321e118ea48d2a631fb
+supports:
+- CLM-OBSERVE-INTERPOLATION
+- CLM-OBSERVE-NORMS
+claim_specs:
+  CLM-OBSERVE-INTERPOLATION: a17e921bdb91e48aaf4e03ca128fb68220a29485fb21c32ae7e9cbc7d7a41a42
+  CLM-OBSERVE-NORMS: 7571fc647bf8f285c03094162d09af5253c2f097e97bf3606bfa8cd2ec8cc92b
+context_inputs:
+  CTX-K-MESH-QUAD: efb6938992abac97801636af9ec994031da4239355412234aa6f5b6e2b72f08d
+subject: 6e43bb433d3f82e303b6e3962db834380046aa0a9f180201bda22425c55355b0
+note: 'Final records review of 24864f5 accepted it: only records changed since the
+  code review 4 tree; the four logs show 287/287 and all 14 norm and 10 sampling
+  cases passing; the records match the claims.'
