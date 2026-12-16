@@ -1,0 +1,27 @@
+kind: Evidence
+id: EVD-OBSERVE-REVIEW-3
+type: review
+by: codex
+verdict: fail
+commit: a34d29b3e02a7009600698f19c4d2c2489e2f279
+command: tools/imce-os review CTX-K-OBSERVE --prompt-file review-observe3.txt --effort
+  high
+recorded_at: '2026-12-16T12:44:59+00:00'
+sources:
+- path: research/evidence/files/CTX-K-OBSERVE/review-a34d29b.md
+  sha256: 107c98b61d2e4a5795d7f0a289daf78d6b1930b8ed0dde316b5bd7231a4e4cc2
+tested_inputs:
+  kernels: c42bbc6eaead39b7d62a8a5b234cacc5641b4769f539658991b9f75b75cc1192
+  kernels/observe: 09b93cb1be792057f402ee6929ce60f47ff70a53f7ba05396c1d539cc7d7bb84
+supports:
+- CLM-OBSERVE-INTERPOLATION
+- CLM-OBSERVE-NORMS
+claim_specs:
+  CLM-OBSERVE-INTERPOLATION: a17e921bdb91e48aaf4e03ca128fb68220a29485fb21c32ae7e9cbc7d7a41a42
+  CLM-OBSERVE-NORMS: a1b309aa34125a6a769833417ba7b8e14aebf74aacd8c082bae4b9859faec26a
+context_inputs:
+  CTX-K-MESH-QUAD: efb6938992abac97801636af9ec994031da4239355412234aa6f5b6e2b72f08d
+subject: ff5bed5672d29abd7137886ae872374930b68c7f74c0e5afe0e91df036f08770
+note: 'Review 3 of a34d29b returned it: the wording that a residual of cancelling
+  values is kept is too strong, since the compensated sum itself may round one away
+  (within its bound). Review 2''s findings judged fixed.'
