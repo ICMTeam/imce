@@ -1,0 +1,33 @@
+kind: Evidence
+id: EVD-ESTIMATE-REVIEW-2
+type: review
+by: codex
+verdict: fail
+commit: b67eca8df52e167b3679ee43e34db958022c9a84
+command: tools/imce-os review CTX-K-ESTIMATE-ODE --prompt-file review-estimate2.txt
+  --effort high
+recorded_at: '2026-12-15T23:27:38+00:00'
+sources:
+- path: research/evidence/files/CTX-K-ESTIMATE-ODE/review-b67eca8.md
+  sha256: 66da8f176e58d23445f561a8b6527e5a715c3fd5da11157af8696934d109e801
+tested_inputs:
+  kernels: d917b92edea43c34c1aaa755a3b137d2b3778aa6103f227d98dcf82b92147d0b
+  kernels/estimate: 5140af935df259ca23e8d7667b4bbec2c345f33fccdc3287e51a7d0aeddf0c2a
+  research/interfaces/estimate.json: 1f08306aeb77b457829aa086867c20c99659cda063cc9bf447a82418c219d1ba
+supports:
+- CLM-ESTIMATE-OBSERVATION
+- CLM-ESTIMATE-EFFECTIVITY
+- CLM-ESTIMATE-APPLICABILITY
+claim_specs:
+  CLM-ESTIMATE-OBSERVATION: 6c548193f8951886581b0bbd9001ebb697124414dc48e19ffc64bdc4d9ac432f
+  CLM-ESTIMATE-EFFECTIVITY: 0a0e613455f75c6c801b2f7546be5d3add5eb05a44e0b6a81c3c248fb1f2c601
+  CLM-ESTIMATE-APPLICABILITY: 9847596f3287df4217ecfaa5fc69ae43345714fa2b0251eacefe35c9cf489643
+context_inputs:
+  CTX-F-METERING: 895c9037c681939d5fdd2ae0fb2382a12f7245d24f8bf8eb9287fb2966172924
+  CTX-REF-A: 5137f70cf24a21e90688115dff941934d4a1d4a4ff1aec30c0a3ce1f62d3c278
+subject: a764262c82174399e49e37626631ddc3ab3716146b2acd315f08f89fb2b80424
+note: 'Review 2 of b67eca8 returned it: double rounding at the subnormal boundary
+  can give a false zero; an overflowing difference reaches frexp; the decision counts
+  compared were tautological. Review 1''s findings judged fixed. (EVD-ESTIMATE-REVIEW-1
+  was recorded at 438888f, after the fix, for the review of 2b6f11c; this one is
+  recorded on the reviewed tree.)'

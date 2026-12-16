@@ -1,0 +1,52 @@
+kind: Claim
+id: CLM-ESTIMATE-EFFECTIVITY
+context: CTX-K-ESTIMATE-ODE
+acceptance: A2
+statement: 'On the frozen problem-A step-doubling cases (benchmarks/references/A,
+  OVL-REFA-ESTIMATE), with estimates from EstimateStepDoubling on kernels.time solutions
+  and true errors from the exact solution, imce.kernels.estimate.reference_test
+  sets one safety factor per regime (r = dt/epsilon of the coarse step: non-stiff
+  r < 1/4, near one, stiff r > 4) on the calibration split only (pairs N = 10 2^k
+  with k odd), as s = max(1, 1/min effectivity) over its cases clear of rounding
+  (difference and true error each above 100 N_fine 2^-52): 1.0309 (non- stiff, 107
+  cases), 1.1071 (near one, 26) and 2.1979 (stiff, 6). The cases clear of rounding
+  are selected from the numbers computed here and, separately, from the reference
+  script''s (the same 277 cases). On the disjoint test split (k even), estimated
+  again by EstimateStepDoubling with these factors, the effectivity (estimate /
+  true error) min/median/max per regime over the cases clear of rounding is 1.0050/1.0311/1.2079
+  (non-stiff, 98 cases), 0.7960/1.1279/3.7600 (near one, 32) and 1.0675/1.9696/2.3060
+  (stiff, 8); with s = 1 it is 0.9748/1.0002/1.1717, 0.7190/1.0188/3.3963 and 0.4857/0.8961/1.0492.
+  Each of these, and each safety factor, equals the value computed from the reference
+  script''s frozen numbers within 1e-6 relative, and those frozen values round to
+  the figures stated here. Over the 12 test requests (each epsilon with endpoint,
+  sampled- maximum and joint tolerances) and every test pair of the three methods
+  at the request''s epsilon, deciding by the calibrated estimates against the true
+  errors gives 222 decisions, 30 pairs without a decision (estimator unavailable;
+  per request 21/0, 21/0, 17/4 and 15/6 decided/unavailable at epsilon 1, 0.1, 0.01
+  and 0.001, equal to the pairs the reference script marks stable), 0 false successes
+  (estimate within tolerance, true error not) and 2 false failures (both at epsilon
+  1, endpoint and joint requests), counted separately per request and equal, request
+  by request, to the counts from the frozen numbers. These are effectivities of
+  these cases, not a proof of reliability, and the near-one regime''s least calibrated
+  effectivity is below 1. The tests run in cpu- debug and cpu- release with g++-15
+  and clang++-21; the public headers compile with exceptions disabled (imce.kernels.estimate.no_exceptions),
+  Doxygen reports no warning for them (imce.kernels.estimate.docs), and the module
+  passes the repository''s clang-format, clang-tidy and SPDX checks. The work is
+  on the host only.'
+status: verified
+inputs:
+- kernels/estimate
+- research/interfaces/estimate.json
+evidence:
+- EVD-ESTIMATE-DEBUG-GCC-1
+- EVD-ESTIMATE-DEBUG-CLANG-1
+- EVD-ESTIMATE-RELEASE-GCC-1
+- EVD-ESTIMATE-RELEASE-CLANG-1
+- EVD-ESTIMATE-REVIEW-5
+input_hashes:
+  claim: cbcb43bc1fe97d532b9c71c9f21ae19b06466f36dd77f8dffd1e2a6f79523e98
+  kernels: 9c049cdd6d364a2980252d83dcdab9a6e447584114efa61e70ce054adff23827
+  kernels/estimate: b3d3a96d19d8b4aea968fa5a86168d49eee99b5da8332b68f76ed409b20cfefe
+  research/interfaces/estimate.json: 1f08306aeb77b457829aa086867c20c99659cda063cc9bf447a82418c219d1ba
+sealed_at: '2026-12-16T04:28:47+00:00'
+sealed_commit: 8ffeffa950d7079b1991f5f9b708e53c4dc1d748

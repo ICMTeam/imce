@@ -1,0 +1,35 @@
+{
+  "module": "kernels.estimate",
+  "context": "CTX-K-ESTIMATE-ODE",
+  "estimators": [
+    "step_doubling"
+  ],
+  "step_doubling": {
+    "entry": "EstimateStepDoubling (imce/kernels/estimate/step_doubling.h)",
+    "acts_on": "the observation operator O of the quantity of interest (sampling and interpolation included), given as a callback observe(steps, out); never on step nodes (E2)",
+    "difference": "d = max_i |O_N(u)_i - O_2N(u)_i|, pointwise; never the difference of the maxima",
+    "estimate": "eta = s (d / (2^p - 1)), an estimate of max_i |O_2N(u)_i - O(u_exact)_i|, the error of the finer solution",
+    "safety": "s finite and positive, set on a calibration set disjoint from the cases it is used on (E3)",
+    "applicability": "the method card's order p >= 1 and its stability predicate at the coarse step dt = 1/N and the fine step 1/(2N), as the caller states them; otherwise assessment_unavailable (E1)",
+    "assessment_unavailable": [
+      "no_order",
+      "coarse_unstable",
+      "fine_unstable",
+      "non_finite_observation",
+      "non_finite_estimate"
+    ],
+    "work": [
+      "observations",
+      "observed_values",
+      "assessments",
+      "unavailable"
+    ]
+  },
+  "reference_path": "benchmarks/references/A",
+  "reference_sha256": "e9305ffed11c8ef4d9accde2893ac81f1f20a24c4470dd8eb6dd9721bd88844f",
+  "reference_files": {
+    "cases.json": "5814a1b9d4619e8c6d4896cdce69ac483c164f646721adfd7a391f6ae37b36cf",
+    "expected.json": "5b970cc7491c9582b2dfc94420e47c52146f4cabb1285b9a6eb3149576f1aa0e"
+  },
+  "reference_rule": "reference_sha256 is the directory digest of benchmarks/references/A stated by research/interfaces/ref-A.json (OVL-REFA-ESTIMATE); imce.kernels.estimate.reference_test checks the SHA-256 of each file in reference_files against ref-A.json before testing against it"
+}

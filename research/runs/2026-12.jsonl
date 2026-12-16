@@ -1507,3 +1507,18 @@
 {"commit": "9bfcfd8308b2ac667e440b23baa109eba32260a2", "context": "CTX-K-TIME-ODE", "event": "claim:seal", "note": "CLM-TIME-INTERFACE", "time": "2026-12-15T15:25:16+00:00"}
 {"commit": "9bfcfd8308b2ac667e440b23baa109eba32260a2", "context": "CTX-K-TIME-ODE", "event": "glue", "manifest_hash": "cffb15c2bd1f0ff29c3e3ef6b38b11c21038b2d82b4b85ae05772ab0fc1ea79f", "time": "2026-12-15T15:25:31+00:00"}
 {"commit": "f2ac97e063be2a8a668e052ba00a07d663dbe30c", "context": null, "event": "evidence:pass", "note": "EVD-GATE-M0-3 test by ci", "time": "2026-12-15T22:26:56+00:00"}
+{"commit": "dea6a34ad5792f548256f209d82ed447cc7b32c8", "context": "CTX-K-ESTIMATE-ODE", "event": "status:active", "implementer": "claude", "time": "2026-12-15T23:05:41+00:00"}
+{"commit": "438888ff70423f819ed4c11b446848f6ad8bd7ee", "context": null, "event": "evidence:fail", "note": "EVD-ESTIMATE-REVIEW-1 review by codex", "time": "2026-12-15T23:24:35+00:00"}
+{"commit": "b67eca8df52e167b3679ee43e34db958022c9a84", "context": null, "event": "evidence:fail", "note": "EVD-ESTIMATE-REVIEW-2 review by codex", "time": "2026-12-15T23:27:38+00:00"}
+{"commit": "4e1886897a1e2035a07fcab91f19bbffeebd5413", "context": null, "event": "evidence:fail", "note": "EVD-ESTIMATE-REVIEW-3 review by codex", "time": "2026-12-15T23:36:31+00:00"}
+{"commit": "e673443e0eb0edd6af5d59df460950f390586d44", "context": null, "event": "evidence:pass", "note": "EVD-ESTIMATE-REVIEW-4 review by codex", "time": "2026-12-15T23:39:48+00:00"}
+{"commit": "73fc5a8bb7c21af26f4835a9918d0fcb655cbe39", "context": null, "event": "evidence:pass", "note": "EVD-ESTIMATE-DEBUG-GCC-1 test by claude", "time": "2026-12-16T00:14:34+00:00"}
+{"commit": "73fc5a8bb7c21af26f4835a9918d0fcb655cbe39", "context": null, "event": "evidence:pass", "note": "EVD-ESTIMATE-DEBUG-CLANG-1 test by claude", "time": "2026-12-16T01:48:14+00:00"}
+{"commit": "24a379f4928c76c6948141f8e26f687daa91344a", "context": null, "event": "evidence:pass", "note": "EVD-ESTIMATE-RELEASE-GCC-1 test by claude", "time": "2026-12-16T02:42:08+00:00"}
+{"commit": "24a379f4928c76c6948141f8e26f687daa91344a", "context": null, "event": "evidence:pass", "note": "EVD-ESTIMATE-RELEASE-CLANG-1 test by claude", "time": "2026-12-16T04:25:56+00:00"}
+{"commit": "8ffeffa950d7079b1991f5f9b708e53c4dc1d748", "context": null, "event": "evidence:pass", "note": "EVD-ESTIMATE-REVIEW-5 review by codex", "time": "2026-12-16T04:28:41+00:00"}
+{"commit": "8ffeffa950d7079b1991f5f9b708e53c4dc1d748", "context": "CTX-K-ESTIMATE-ODE", "event": "claim:seal", "note": "CLM-ESTIMATE-OBSERVATION", "time": "2026-12-16T04:28:44+00:00"}
+{"commit": "8ffeffa950d7079b1991f5f9b708e53c4dc1d748", "context": "CTX-K-ESTIMATE-ODE", "event": "claim:seal", "note": "CLM-ESTIMATE-EFFECTIVITY", "time": "2026-12-16T04:28:47+00:00"}
+{"commit": "8ffeffa950d7079b1991f5f9b708e53c4dc1d748", "context": "CTX-K-ESTIMATE-ODE", "event": "claim:seal", "note": "CLM-ESTIMATE-APPLICABILITY", "time": "2026-12-16T04:28:50+00:00"}
+{"commit": "8ffeffa950d7079b1991f5f9b708e53c4dc1d748", "context": "CTX-K-ESTIMATE-ODE", "event": "glue", "manifest_hash": "198f7aa5331a87480db7e11cf016bf2f5f1eac920368c0f483cbf863674acded", "time": "2026-12-16T04:29:01+00:00"}
+{"commit": "751190c4ecde7dec30fb093f6e4062169c2c8f31", "context": null, "event": "evidence:pass", "note": "EVD-GATE-M0-4 test by ci", "time": "2026-12-16T11:35:01+00:00"}
