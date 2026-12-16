@@ -1,0 +1,28 @@
+kind: Evidence
+id: EVD-OBSERVE-REVIEW-2
+type: review
+by: codex
+verdict: fail
+commit: c7fbc9a73f7eb57342530bb6452631305a1d4da0
+command: tools/imce-os review CTX-K-OBSERVE --prompt-file review-observe2.txt --effort
+  high
+recorded_at: '2026-12-16T12:41:14+00:00'
+sources:
+- path: research/evidence/files/CTX-K-OBSERVE/review-c7fbc9a.md
+  sha256: 15c61310f8056be143f370937f02126e3404f172501e2238a73bab3bff032749
+tested_inputs:
+  kernels: 611b2fd415203db9b5fb06ef98620c361a3b357d33a52a3497af88b01cbc5d0f
+  kernels/observe: 3186ee97de358321af57fa9dd3282059948db6e7d60313be0868d3595cf71bdd
+supports:
+- CLM-OBSERVE-INTERPOLATION
+- CLM-OBSERVE-NORMS
+claim_specs:
+  CLM-OBSERVE-INTERPOLATION: 03768303cc9377e396d2cc7e86b62576e4940a78595d927e78b0b94606f017a6
+  CLM-OBSERVE-NORMS: 559eab7545d92c9ebfa2720c1ecfd4114c48ae664f88b01a9dfd5f2ce3da0700
+context_inputs:
+  CTX-K-MESH-QUAD: efb6938992abac97801636af9ec994031da4239355412234aa6f5b6e2b72f08d
+subject: f7a9b7d5529f0fcfcf4aad788cd35b53acf8e8a0640f3fe4a9d81af77a4e5d20
+note: 'Review 2 of c7fbc9a returned it: the product of the width fraction and a
+  tiny compensated sum underflows before the exponents are applied; the stated no-scaling
+  condition is not the implemented one; the sample claim''s magnitude wording does
+  not cover the linear trials. Review 1''s findings judged fixed.'
