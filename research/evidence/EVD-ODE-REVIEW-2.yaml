@@ -1,0 +1,35 @@
+kind: Evidence
+id: EVD-ODE-REVIEW-2
+type: review
+by: codex
+verdict: fail
+commit: 0ac811f6fd31cfd02882ec997d43ef3c3caa3d04
+command: tools/imce-os review CTX-S-ODE --prompt-file review-sode2.txt --effort
+  high
+recorded_at: '2026-12-16T20:14:07+00:00'
+sources:
+- path: research/evidence/files/CTX-S-ODE/review-0ac811f.md
+  sha256: db70d1d60588467fe4a4533173bbb286bb7b4d9fdad6bcc29be4e419ce6cd353
+tested_inputs:
+  solvers: 67c4a635b4d20583c320cb508f0eb3757d286b7da3d6afaa409eccf85454c767
+  solvers/ode: f8856e4f717b3e9b0616d0996c52e79d5dad29fe3cebc2a5dcce4dc01fd59278
+  catalog/methods/ode: 7472214256e0fc15129a0411be39e60feaadf16fb84a3a4f2edc2ead4633a86c
+supports:
+- CLM-ODE-SOLVE
+- CLM-ODE-CARDS
+- CLM-ODE-OBSERVER
+claim_specs:
+  CLM-ODE-SOLVE: 005b2b3c7cc93702e155f946667bf95128d8373b92a08e8ddbf93037c779855a
+  CLM-ODE-CARDS: 4c81d9803c6695245ec64890594efcac0d85ee425eea554f450df46cbde9276e
+  CLM-ODE-OBSERVER: 5dd64eda9277b9125521ad30e084ffab73203f1c58dcbd7247ec22e50a9da37d
+context_inputs:
+  CTX-K-TIME-ODE: cffb15c2bd1f0ff29c3e3ef6b38b11c21038b2d82b4b85ae05772ab0fc1ea79f
+  CTX-K-ESTIMATE-ODE: 198f7aa5331a87480db7e11cf016bf2f5f1eac920368c0f483cbf863674acded
+  CTX-K-OBSERVE: 638b738010e22103fc5aebafe46a6ccbaa87457dc719b1b189b01015698b34d9
+  CTX-CONTRACTS: b6113307078cd623aac1f8a90c5218330bca6226e4e1db5e6732a8b6844255af
+subject: 0a8f39e906792c1b0e68028fb991b771636ac27036304f77b1cd1451a4793601
+note: 'Review 2 of 0ac811f returned it: the production fixes of review 1 are sound;
+  the overflow test lacks the passing side for Newton iterations, samples and calls;
+  the tampering observer clears itself without a count of its calls; the midpoint
+  check lost rounding precision; the cards claim says exactly two coarse steps for
+  steps ge 2.'
