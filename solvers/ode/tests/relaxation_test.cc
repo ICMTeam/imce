@@ -149,6 +149,8 @@ TEST(SolveRelaxation, ReproducesEveryFrozenErrorOfBenchmarkA) {
     const double endpoint_error = std::fabs(solved.endpoint - Exact(1.0, eps));
     double sampled_max = 0.0;
     for (std::size_t k = 0; k < times.size(); ++k) {
+      // fmax() would drop a NaN.
+      ASSERT_TRUE(std::isfinite(solved.samples[k])) << k;
       sampled_max = std::fmax(
           sampled_max, std::fabs(solved.samples[k] - Exact(times[k], eps)));
     }
@@ -242,14 +244,28 @@ constexpr double kNewtonLevel = 1.0e-12;
 // SampleLinear()'s bound, 12 2^-53 of the larger level, rounded up.
 constexpr double kSampleBound = 16.0 * 0x1p-53;
 
-// At the level times t_i = i/N the samples are the levels, the first u0
-// and the last the endpoint; halfway between two levels, their mean.
+// Records the levels a solve reports to its step observer.
+void RecordLevels(void* data, std::int64_t /*level*/, double /*time*/,
+                  std::span<const double> state) noexcept {
+  static_cast<std::vector<double>*>(data)->push_back(state[0]);
+}
+
+// At the level times t_i = i/N the samples are the levels, within the
+// Newton tolerance of levels computed in the test, the first u0 and the
+// last the endpoint; halfway between two levels (dyadic times, weight
+// exactly 1/2), their mean within SampleLinear()'s rounding bound, the
+// levels being those the step observer reports.
 TEST(SolveRelaxation, SamplesAtLevelTimesAreTheLevels) {
   constexpr std::int64_t kSteps = 8;
   constexpr double kEps = 0.01;
   std::vector<double> times;
+  std::vector<double> halfway_times;
   for (std::int64_t i = 0; i <= kSteps; ++i) {
     times.push_back(static_cast<double>(i) / static_cast<double>(kSteps));
+    if (i < kSteps) {
+      halfway_times.push_back((static_cast<double>(i) + 0.5) /
+                              static_cast<double>(kSteps));
+    }
   }
   const std::vector<double> levels = BackwardEulerLevels(kEps, kSteps);
   const Solved solved = SolveA(OdeMethod::kBackwardEuler, kEps, kSteps, times);
@@ -261,12 +277,29 @@ TEST(SolveRelaxation, SamplesAtLevelTimesAreTheLevels) {
                              (static_cast<double>(i) * 0x1p-50);
     EXPECT_NEAR(solved.samples[i], levels[i], tolerance) << i;
   }
-  const Solved halfway =
-      SolveA(OdeMethod::kBackwardEuler, kEps, kSteps, {1.0 / (2.0 * kSteps)});
-  ASSERT_TRUE(halfway.status.ok());
-  const double mean = 0.5 * (levels[0] + levels[1]);
-  EXPECT_NEAR(halfway.samples[0], mean,
-              kNewtonLevel + (kSampleBound * levels[0]));
+  RelaxationModel model;
+  model.epsilon = kEps;
+  OdeStrategy strategy;
+  strategy.method = OdeMethod::kBackwardEuler;
+  strategy.steps = kSteps;
+  HostVector at(halfway_times);
+  HostVector samples(halfway_times.size(), 0.0);
+  std::vector<double> observed;
+  OdeContext context;
+  context.sample_times = at.view();
+  context.observer = OdeStepObserver{&RecordLevels, &observed};
+  OdeSolution solution;
+  solution.samples = samples.view();
+  ASSERT_TRUE(Solve(model, strategy, context, solution).ok());
+  ASSERT_EQ(observed.size(), levels.size());
+  for (std::size_t i = 0; i < halfway_times.size(); ++i) {
+    // The reported levels are the levels checked above.
+    EXPECT_EQ(Bits(observed[i]), Bits(solved.samples[i])) << i;
+    const double mean = 0.5 * (observed[i] + observed[i + 1]);
+    const double larger =
+        std::fmax(std::fabs(observed[i]), std::fabs(observed[i + 1]));
+    EXPECT_NEAR(samples.values()[i], mean, kSampleBound * larger) << i;
+  }
 }
 
 // A step observer that counts its calls.
@@ -685,6 +718,11 @@ TEST(SolveRelaxation, RefusesWorkThatCouldOverflow) {
   EXPECT_EQ(solve(OdeMethod::kBackwardEuler, 10, 50,
                   [](OdeSolution& s) { s.time_work.steps = kMax - 510; }),
             ErrorCode::kOk);
+  EXPECT_EQ(solve(OdeMethod::kBackwardEuler, 10, 50,
+                  [](OdeSolution& s) {
+                    s.time_work.algebra.newton_iterations = kMax - 510;
+                  }),
+            ErrorCode::kOk);
   // N (m + 1) itself overflows.
   EXPECT_EQ(solve(OdeMethod::kBackwardEuler, 4, kMax / 2, [](OdeSolution&) {}),
             ErrorCode::kOverflow);
@@ -705,8 +743,15 @@ TEST(SolveRelaxation, RefusesWorkThatCouldOverflow) {
                     s.observe_work.values_read = kMaxCount - 11;
                   }),
             ErrorCode::kOk);
-  // The three solves that ran observed 11 levels each; the refusals none.
-  EXPECT_EQ(notified, 3 * 11);
+  EXPECT_EQ(
+      solve(OdeMethod::kBackwardEuler, 10, 50,
+            [](OdeSolution& s) { s.observe_work.samples = kMaxCount - 1; }),
+      ErrorCode::kOk);
+  EXPECT_EQ(solve(OdeMethod::kBackwardEuler, 10, 50,
+                  [](OdeSolution& s) { s.observe_work.calls = kMaxCount - 1; }),
+            ErrorCode::kOk);
+  // The six solves that ran observed 11 levels each; the refusals none.
+  EXPECT_EQ(notified, 6 * 11);
 }
 
 }  // namespace

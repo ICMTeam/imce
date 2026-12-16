@@ -16,7 +16,7 @@ statement: 'catalog/methods/ode holds the method cards of forward Euler, backwar
   1 right-hand side, no Jacobian beyond the iterations'' and one nonlinear solve; the
   contract fixture says one Jacobian for backward Euler, which Solve() does not charge
   outside the iterations); one estimator, global step doubling on the observation operator,
-  applicable with exactly two coarse steps (steps ge 2) and, for the explicit methods,
+  applicable with at least two coarse steps (steps ge 2) and, for the explicit methods,
   a stable coarse step r < 2, and no other condition (relation lt, strict as IsStableStep(); the contract fixtures say le),
   with safety factor 2.198, the largest per-regime factor of CLM-ESTIMATE-EFFECTIVITY
   (2.1979, stiff regime) rounded up, whose text the test reads from the claim. The

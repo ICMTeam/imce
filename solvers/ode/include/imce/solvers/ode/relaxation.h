@@ -86,8 +86,8 @@ struct OdeStrategy {
 /**
  * @brief The function of a step observer: called with its data, the
  *   level number @f$i@f$, the time @f$t_i@f$ and a read-only copy of the
- *   state @f$u_i@f$. It cannot change the solve: the state it sees is a
- *   copy, and nothing it does is read back (R11).
+ *   state @f$u_i@f$, valid only until the call returns. It cannot change the
+ * solve: the state it sees is a copy, and nothing it does is read back (R11).
  * @ingroup imce_solvers
  */
 using OdeStepObserverFunction =

@@ -165,6 +165,7 @@ struct Inputs {
   OdeStrategy strategy;
   OdeContext context;
   std::vector<double> times;
+  std::int64_t calls = 0;  // Calls of Tamper().
 };
 
 // Changes the caller's model, strategy, context and observation times at
@@ -172,6 +173,7 @@ struct Inputs {
 void Tamper(void* data, std::int64_t /*level*/, double /*time*/,
             std::span<const double> /*state*/) noexcept {
   auto* const inputs = static_cast<Inputs*>(data);
+  ++inputs->calls;
   inputs->model.epsilon = 1.0e-9;
   inputs->model.end = 7.0;
   inputs->strategy.method = OdeMethod::kForwardEuler;
@@ -211,7 +213,9 @@ TEST(StepObserver, ChangingTheCallersInputsChangesNothing) {
               solution.observe_work};
     on.samples = samples.values();
     ExpectBitwiseEqual(off, on);
-    // The observer did run and change them.
+    // The observer ran at every level, 0..64, though it cleared the
+    // caller's observer at the first, and changed the inputs.
+    EXPECT_EQ(inputs.calls, 65);
     EXPECT_EQ(inputs.strategy.steps, 3);
     EXPECT_EQ(inputs.times[1], 0.0);
   }

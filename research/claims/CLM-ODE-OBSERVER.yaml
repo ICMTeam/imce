@@ -4,7 +4,7 @@ context: CTX-S-ODE
 acceptance: A3
 statement: 'Solve() of solvers/ode/relaxation.h takes an optional step observer
   (ADR 0013) in its context: a function pointer and its data, called with the level
-  number i, the time t_i and a read-only one-element span over a copy of u_i, for
+  number i, the time t_i and a read-only one-element span over a copy of u_i (valid until the call returns), for
   i = 0..N in order, after the step that reaches the level. Before the first call,
   Solve() copies the model, the strategy, the context and the observation times and
   reads only those copies and its own memory, so the observer cannot change the solve
@@ -18,7 +18,8 @@ statement: 'Solve() of solvers/ode/relaxation.h takes an optional step observer
   (as bytes) are equal; refused cases call no observer; a solve calls it N + 1 times
   with levels 0..N, times t_i bit for bit, the initial value first and the endpoint
   last; an observer whose data is the caller''s model, strategy, context and times,
-  and which changes all of them at every level, leaves the results of the three methods
+  and which changes all of them (its own entry included) at every level, is called
+  at all 65 levels of N = 64 and leaves the results of the three methods
   bitwise equal to those without observer; without observation times it still sees every level, and the level at t_8
   = 1/2 of N = 16 is the sample there. The tests run in cpu-debug and cpu-release
   with g++-15 and clang++-21.'
