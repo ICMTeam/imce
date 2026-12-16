@@ -56,6 +56,20 @@ double RoundingBudget(std::int64_t n) {
 // kernels/time/tests/reference_test.cc.
 constexpr double kRelative = 1.0e-9;
 
+// Whether a refused solve left the solution as it was: endpoint and every
+// work counter (compared as bytes).
+void ExpectUnchanged(const OdeSolution& before, const OdeSolution& after,
+                     const char* what) {
+  EXPECT_EQ(Bits(before.endpoint), Bits(after.endpoint)) << what;
+  EXPECT_EQ(std::memcmp(&before.time_work, &after.time_work, sizeof(TimeWork)),
+            0)
+      << what;
+  EXPECT_EQ(std::memcmp(&before.observe_work, &after.observe_work,
+                        sizeof(ObserveWork)),
+            0)
+      << what;
+}
+
 struct Solved {
   Status status;
   double endpoint = 0.0;
@@ -131,9 +145,11 @@ TEST(SolveRelaxation, ReproducesEveryFrozenErrorOfBenchmarkA) {
     if (frozen_explicit.at(method_id) && !(r < 2.0)) {
       EXPECT_EQ(solved.status.code(), ErrorCode::kInvalidArgument)
           << method_id << " eps=" << eps_text << " N=" << n;
-      EXPECT_EQ(solved.time_work.steps, 0);
-      EXPECT_EQ(solved.time_work.rhs_evaluations, 0);
-      EXPECT_EQ(solved.observe_work.calls, 0);
+      OdeSolution untouched;
+      untouched.time_work = solved.time_work;
+      untouched.observe_work = solved.observe_work;
+      untouched.endpoint = solved.endpoint;
+      ExpectUnchanged(OdeSolution{}, untouched, method_id.c_str());
       for (const double sample : solved.samples) {
         EXPECT_EQ(sample, -7.0);
       }
@@ -292,13 +308,35 @@ TEST(SolveRelaxation, SamplesAtLevelTimesAreTheLevels) {
   solution.samples = samples.view();
   ASSERT_TRUE(Solve(model, strategy, context, solution).ok());
   ASSERT_EQ(observed.size(), levels.size());
-  for (std::size_t i = 0; i < halfway_times.size(); ++i) {
-    // The reported levels are the levels checked above.
+  // The reported levels are the level samples checked above, all nine.
+  for (std::size_t i = 0; i < observed.size(); ++i) {
     EXPECT_EQ(Bits(observed[i]), Bits(solved.samples[i])) << i;
+  }
+  for (std::size_t i = 0; i < halfway_times.size(); ++i) {
+    // Against the closed-form levels, within their Newton tolerance.
+    const double tolerance = (static_cast<double>(i + 1) * kNewtonLevel) +
+                             (static_cast<double>(i + 1) * 0x1p-50);
+    EXPECT_NEAR(samples.values()[i], 0.5 * (levels[i] + levels[i + 1]),
+                tolerance)
+        << i;
     const double mean = 0.5 * (observed[i] + observed[i + 1]);
     const double larger =
         std::fmax(std::fabs(observed[i]), std::fabs(observed[i + 1]));
     EXPECT_NEAR(samples.values()[i], mean, kSampleBound * larger) << i;
+  }
+}
+
+// Exact levels: forward Euler with eps = 1, N = 1 and u0 = 2 on [0, 1]
+// gives u1 = 2 + (-(2 - cos 0) - sin 0) = 1 exactly, and the samples at
+// 1/4, 1/2 and 3/4 are 1.75, 1.5 and 1.25 exactly.
+TEST(SolveRelaxation, SamplesBetweenExactLevelsAreExact) {
+  const Solved solved =
+      SolveA(OdeMethod::kForwardEuler, 1.0, 1, {0.0, 0.25, 0.5, 0.75, 1.0});
+  ASSERT_TRUE(solved.status.ok());
+  EXPECT_EQ(solved.endpoint, 1.0);
+  const std::vector<double> expected = {2.0, 1.75, 1.5, 1.25, 1.0};
+  for (std::size_t k = 0; k < expected.size(); ++k) {
+    EXPECT_EQ(solved.samples[k], expected[k]) << k;
   }
 }
 
@@ -550,11 +588,7 @@ TEST(SolveRelaxation, RefusesArgumentsOutsideTheirDomain) {
     solution.samples = samples.view();
     const Status status = Solve(c.model, c.strategy, context, solution);
     EXPECT_EQ(status.code(), c.code) << c.what << ": " << status.message();
-    EXPECT_TRUE(std::isnan(solution.endpoint)) << c.what;
-    EXPECT_EQ(solution.time_work.steps, 0) << c.what;
-    EXPECT_EQ(solution.time_work.rhs_evaluations, 0) << c.what;
-    EXPECT_EQ(solution.time_work.failed_steps, 0) << c.what;
-    EXPECT_EQ(solution.observe_work.calls, 0) << c.what;
+    ExpectUnchanged(OdeSolution{}, solution, c.what);
     EXPECT_EQ(notified, 0) << c.what;
     for (const double sample : samples.values()) {
       EXPECT_EQ(sample, -7.0) << c.what;
@@ -687,12 +721,7 @@ TEST(SolveRelaxation, RefusesWorkThatCouldOverflow) {
     const OdeSolution before = solution;
     const Status status = Solve(model, strategy, context, solution);
     if (status.code() == ErrorCode::kOverflow) {
-      EXPECT_EQ(
-          std::memcmp(&before.time_work, &solution.time_work, sizeof(TimeWork)),
-          0);
-      EXPECT_EQ(std::memcmp(&before.observe_work, &solution.observe_work,
-                            sizeof(ObserveWork)),
-                0);
+      ExpectUnchanged(before, solution, "overflow");
       EXPECT_EQ(samples.values()[0], -7.0);
     }
     return status.code();

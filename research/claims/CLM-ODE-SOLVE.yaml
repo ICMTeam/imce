@@ -19,9 +19,11 @@ statement: 'solvers/ode/relaxation.h gives Solve(model, strategy, context, solut
   sampled maximum errors against cos t + exp(-t/epsilon) within N 2^-52 + 1e-9 relative
   of the frozen ones (largest difference 1.3e-11), and the 18 explicit cases with
   r >= 2 (the stability frozen in cases.json) are refused with kInvalidArgument,
-  nothing written or charged; the test requires exactly 162 and 18. A model, strategy,
+  nothing written or charged (endpoint, samples and every work counter compared);
+  the test requires exactly 162 and 18. A model, strategy,
   context or solution outside its domain is refused before any work, nothing written,
-  charged or observed (the step observer is not called): epsilon not positive and
+  charged or observed (endpoint, samples and every counter of TimeWork and ObserveWork
+  compared with their values before the call; the step observer is not called): epsilon not positive and
   finite, an initial value or interval not finite or not ordered, a method that names
   none, N outside 1..2^40, an unstable step, for backward Euler a negative Newton
   iteration limit or a tolerance negative or not finite, samples sharing memory with
@@ -41,9 +43,12 @@ statement: 'solvers/ode/relaxation.h gives Solve(model, strategy, context, solut
   Jacobians (backward Euler), and sampling one call reading N + 1 values; samples
   at the level times 0, 1/8, .., 1 of backward Euler (epsilon = 0.01) are within i
   (1e-12 + 2^-50) of levels computed in the test from the closed form of the implicit
-  stage, the first is u0 and the last the endpoint, and at the eight midpoints (i +
-  1/2)/8 the samples are the means of the two levels the step observer reports (the
-  same levels, bit for bit) within 16 2^-53 of the larger; without observation times
+  stage, the first is u0 and the last the endpoint; the step observer reports these
+  nine levels bit for bit, and at the eight midpoints (i + 1/2)/8 the samples are
+  within (i + 1)(1e-12 + 2^-50) of the mean of the closed-form levels and equal to
+  the mean of the two observed levels within 16 2^-53 times the larger of them; forward Euler with epsilon
+  = 1, N = 1 and u0 = 2 has the exact levels 2 and 1 and gives the samples 2, 1.75,
+  1.5, 1.25 and 1 exactly at 0, 1/4, 1/2, 3/4 and 1; without observation times
   the endpoint is the same bit for bit; backward Euler on [1, 3] from u0 = -1 has
   finite positive endpoint errors for N = 200 and 400 whose ratio gives order 1 within
   0.05 against cos t + (u0 - cos t0) e^(-(t - t0)/epsilon).
