@@ -1529,3 +1529,5 @@
 {"commit": "a995d0d05913a0f74722edb77c0c1bbf59d431ff", "context": null, "event": "evidence:pass", "note": "EVD-OBSERVE-REVIEW-4 review by codex", "time": "2026-12-16T12:47:32+00:00"}
 {"commit": "10c13b699c407a2b5647325963881981c49ff692", "context": null, "event": "evidence:pass", "note": "EVD-OBSERVE-DEBUG-GCC-1 test by claude", "time": "2026-12-16T13:24:00+00:00"}
 {"commit": "10c13b699c407a2b5647325963881981c49ff692", "context": null, "event": "evidence:pass", "note": "EVD-OBSERVE-DEBUG-CLANG-1 test by claude", "time": "2026-12-16T14:02:18+00:00"}
+{"commit": "765d003a60d9abe4bfed8213572cebce5326e8b8", "context": null, "event": "evidence:pass", "note": "EVD-OBSERVE-RELEASE-GCC-1 test by claude", "time": "2026-12-16T14:40:31+00:00"}
+{"commit": "765d003a60d9abe4bfed8213572cebce5326e8b8", "context": null, "event": "evidence:pass", "note": "EVD-OBSERVE-RELEASE-CLANG-1 test by claude", "time": "2026-12-16T15:19:05+00:00"}
