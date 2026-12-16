@@ -161,7 +161,7 @@ TEST(VectorNorm, NoIntermediateOverflowsOrUnderflows) {
       std::numbers::sqrt2_v<long double> * static_cast<long double>(0.5 * kMax);
   EXPECT_LE(
       std::fabs(Ok(Norm(NormKind::kTwo, {0.5 * kMax, 0.5 * kMax})) - halfroot2),
-      halfroot2 * std::ldexp(4.0L, -53));
+      VectorBound(2) * halfroot2);
   // ... and underflow to zero here.
   EXPECT_EQ(Ok(Norm(NormKind::kTwo,
                     {std::ldexp(3.0, -1000), std::ldexp(-4.0, -1000)})),
@@ -397,6 +397,16 @@ TEST(MeshIntegral, KeepsAResidualOfCancellingExtremes) {
   EXPECT_LE(std::fabs(Ok(Integral(mesh, {big, std::ldexp(1.0, -1074), -big})) -
                       residual),
             IntegralBound(3, residual, 2.0L * big));
+  // A tiny sum and a huge width: h = 2^1023 (one cell of [0, 2^1023]) and
+  // the least subnormal integrate to 2^-51 exactly.
+  const UniformMesh huge = Mesh(0.0, std::ldexp(1.0, 1023), 1);
+  EXPECT_EQ(Ok(Integral(huge, {std::ldexp(1.0, -1074)})), std::ldexp(1.0, -51));
+  // No scaling below the stated threshold: N = 4 (b = 3) and values below
+  // 2^1019 keep a residual of 2^-1074 exactly.
+  const UniformMesh four = Mesh(0.0, 4.0, 4);
+  const double below = std::nextafter(std::ldexp(1.0, 1019), 0.0);
+  EXPECT_EQ(Ok(Integral(four, {below, std::ldexp(1.0, -1074), -below, 0.0})),
+            std::ldexp(1.0, -1074));
   // A subnormal result: 0.75 times the least subnormal, within the
   // absolute term of the bound.
   const UniformMesh one = Mesh(0.0, 0.75, 1);

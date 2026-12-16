@@ -227,15 +227,19 @@ TEST(SampleLinear, DoesNotOverflowBetweenExtremeValues) {
 
 TEST(SampleLinear, IsWithinTheBoundForSubnormalValues) {
   // Halfway between 0 and the least subnormal the exact value 2^-1075 is
-  // not a double: the sample is 0 (ties to even), within the absolute term.
+  // not a double: the sample is 0 (ties to even), 2^-1075 away, beyond a
+  // relative bound and within the absolute term.
   const double least = std::ldexp(1.0, -1074);
   const Sampled sampled = Sample({0.0, 1.0}, {0.0, least}, {0.5, 0.25, 0.75});
   ASSERT_TRUE(sampled.status.ok());
   EXPECT_EQ(sampled.out[0], 0.0);
   const std::vector<double> exact = {0.5, 0.25, 0.75};
   for (std::size_t i = 0; i < exact.size(); ++i) {
-    EXPECT_LE(std::fabs(sampled.out[i] - (exact[i] * least)),
-              SampleBound(0.0, least));
+    // In long double, where 2^-1075 and its multiples are exact.
+    const long double reference =
+        static_cast<long double>(exact[i]) * static_cast<long double>(least);
+    EXPECT_LE(std::fabs(static_cast<long double>(sampled.out[i]) - reference),
+              static_cast<long double>(SampleBound(0.0, least)));
     EXPECT_GE(sampled.out[i], 0.0);
     EXPECT_LE(sampled.out[i], least);
   }

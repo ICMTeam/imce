@@ -24,11 +24,15 @@
  * so no partial sum overflows; a scaled value or square that underflows
  * changes a norm by less than its stated bound, since the largest scaled
  * term is at least @f$\tfrac14@f$. The integral is summed with
- * compensation from the values scaled only as far as needed to keep every
- * partial sum finite (not at all when @f$4 N \max_i |v_i|@f$ fits a
- * double), so a small residual of cancelling values is kept. The width is
- * split into fraction and exponent and the exponents are applied once, at
- * the end. A result whose computed value is not finite is a failure
+ * compensation from the values scaled by @f$2^{-k}@f$ with
+ * @f$k = \max(0, e + b + 2 - 1024)@f$, where @f$2^{e-1} \le \max_i |v_i| <
+ * 2^e@f$ and @f$2^{b-1} \le N < 2^b@f$: enough to keep every partial sum
+ * below @f$2^{1024}@f$, and no scaling at all when
+ * @f$\max_i |v_i| < 2^{1022 - b}@f$, so a small residual of cancelling
+ * values is kept; with @f$k > 0@f$ a value's bits below @f$2^{k-1074}@f$
+ * may be lost, which is within the second term of the integral's bound. The
+ * width is split into fraction and exponent and the exponents are applied once,
+ * at the end. A result whose computed value is not finite is a failure
  * (ErrorCode::kNumerical), not infinity; an exact result just above the
  * largest double may instead be returned as a finite value within its
  * stated bound (the largest double, for example).
@@ -238,7 +242,13 @@ struct TwoSumResult {
     value =
         std::ldexp(std::sqrt(fraction * sum), exponent + (width_exponent / 2));
   } else {
-    value = std::ldexp(fraction * sum, exponent + width_exponent);
+    // The sum (subnormal, perhaps, for an integral) split into fraction and
+    // exponent as well: the product of the fractions is at least 1/4 in
+    // magnitude, so only the final scaling can round.
+    int sum_exponent = 0;
+    const double sum_fraction = std::frexp(sum, &sum_exponent);
+    value = std::ldexp(fraction * sum_fraction,
+                       exponent + width_exponent + sum_exponent);
   }
   if (!std::isfinite(value)) {
     return Status(ErrorCode::kNumerical, "the result does not fit a double");

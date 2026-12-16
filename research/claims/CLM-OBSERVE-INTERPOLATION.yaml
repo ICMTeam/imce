@@ -17,28 +17,29 @@ statement: 'SampleLinear (kernels/observe/sample.h) samples one component of a s
   a three-column matrix whose other columns are not a number; every level time returns
   its level value bit for bit (41 random levels, sampled in reverse order), and a
   single level returns its value; in 20000 samples of 200 random level sets (half of
-  them linear data; values below 2^e in magnitude for exponents e drawn from -300 to
-  300) every sample is within the stated bound of the interpolant computed in the test
-  in extended precision (64-bit significand) and between its neighbours'' values;
-  between -DBL_MAX and DBL_MAX the samples are finite, within the bound of -DBL_MAX,
-  -DBL_MAX/2, 0, DBL_MAX/2, DBL_MAX, and exact at the ends and the middle; where w
-  rounds to 1 (s = 1 - 2^-53 between -1 and 1, values 1 and 2^-60) the sample is
-  limited to 2^-60; halfway between 0 and the least subnormal the sample is 0, and at
-  a quarter and three quarters it is within the bound and between the two values.
-  Refusals read no level value, write nothing and charge nothing: no level, a row
-  count or output length that does not match (kShape), a component outside the columns
-  (kIndex), an array in device memory (kMemoryAccess), times not finite or not
-  increasing, a span that overflows, a sample time outside [t_0, t_K] or not a number,
-  an output sharing memory with an input (kInvalidArgument), and counts that would
-  overflow (kOverflow); a level value of the observed column that is not finite
-  (first, middle or last) ends with kNumerical after the whole column is read, output
-  unchanged, the K + 1 values read and one failed call charged. A completed call
-  charges the K + 1 level values read, the samples written and one call (ObserveWork).
-  The tests run in cpu-debug and cpu-release with g++-15 and clang++-21; the public
-  headers compile with exceptions disabled (imce.kernels.observe.no_exceptions),
-  Doxygen reports no warning for them (imce.kernels.observe.docs), and the module
-  passes the repository''s clang-format, clang-tidy and SPDX checks. The work is on
-  the host only.'
+  them linear data u = a + b t with a and b below 2^e in magnitude, the others values
+  below 2^e in magnitude, for exponents e drawn from -300 to 300) every sample is
+  within the stated bound of the interpolant computed in the test in extended
+  precision (64-bit significand) and between its neighbours'' values; between -DBL_MAX
+  and DBL_MAX the samples are finite, within the bound of -DBL_MAX, -DBL_MAX/2, 0,
+  DBL_MAX/2, DBL_MAX, and exact at the ends and the middle; where w rounds to 1 (s = 1
+  - 2^-53 between -1 and 1, values 1 and 2^-60) the sample is limited to 2^-60;
+  halfway between 0 and the least subnormal the sample is 0, 2^-1075 from the exact
+  value (compared in extended precision), and at a quarter and three quarters it is
+  within the bound and between the two values. Refusals read no level value, write
+  nothing and charge nothing: no level, a row count or output length that does not
+  match (kShape), a component outside the columns (kIndex), an array in device memory
+  (kMemoryAccess), times not finite or not increasing, a span that overflows, a sample
+  time outside [t_0, t_K] or not a number, an output sharing memory with an input
+  (kInvalidArgument), and counts that would overflow (kOverflow); a level value of the
+  observed column that is not finite (first, middle or last) ends with kNumerical
+  after the whole column is read, output unchanged, the K + 1 values read and one
+  failed call charged. A completed call charges the K + 1 level values read, the
+  samples written and one call (ObserveWork). The tests run in cpu-debug and
+  cpu-release with g++-15 and clang++-21; the public headers compile with exceptions
+  disabled (imce.kernels.observe.no_exceptions), Doxygen reports no warning for them
+  (imce.kernels.observe.docs), and the module passes the repository''s clang-format,
+  clang-tidy and SPDX checks. The work is on the host only.'
 status: proposed
 inputs:
 - kernels/observe
