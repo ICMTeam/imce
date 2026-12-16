@@ -4,25 +4,25 @@ context: CTX-S-ODE
 acceptance: A3
 statement: 'Solve() of solvers/ode/relaxation.h takes an optional step observer
   (ADR 0013) in its context: a function pointer and its data, called with the level
-  number i, the time t_i and a read-only one-element span over a copy of u_i (valid until the call returns), for
-  i = 0..N in order, after the step that reaches the level. Before the first call,
-  Solve() copies the model, the strategy, the context and the observation times and
-  reads only those copies and its own memory, so the observer cannot change the solve
-  through them; the documented conditions are that it does not write to the solution,
-  change the floating-point environment or call Solve() with the same solution (R11).
-  imce.solvers.ode.observer_test solves
-  each of the three methods for the four epsilon of benchmark A and N = 10 2^k, k
-  = 0..10, with the frozen observation times, without observer, with an observer
-  that records the events and with one that writes to its own data: the status,
-  the endpoint, every sample (as bits) and the work of kernels.time and kernels.observe
-  (as bytes) are equal; refused cases call no observer; a solve calls it N + 1 times
-  with levels 0..N, times t_i bit for bit, the initial value first and the endpoint
-  last; an observer whose data is the caller''s model, strategy, context and times,
-  and which changes all of them (its own entry included) at every level, is called
-  at all 65 levels of N = 64 and leaves the results of the three methods
-  bitwise equal to those without observer; without observation times it still sees every level, and the level at t_8
-  = 1/2 of N = 16 is the sample there. The tests run in cpu-debug and cpu-release
-  with g++-15 and clang++-21.'
+  number i, the time t_i and a read-only one-element span over a copy of u_i (valid
+  until the call returns), for i = 0..N in order, after the step that reaches the
+  level. Before the first call, Solve() copies the model, the strategy, the context
+  and the observation times and reads only those copies and its own memory, so the
+  observer cannot change the solve through them; the documented conditions are that
+  it does not write to the solution, change the floating-point environment or call
+  Solve() with the same solution (R11). imce.solvers.ode.observer_test solves each
+  of the three methods for the four epsilon of benchmark A and N = 10 2^k, k = 0..10,
+  with the frozen observation times, without observer, with an observer that records
+  the events and with one that writes to its own data: the status, the endpoint,
+  every sample (as bits) and the work of kernels.time and kernels.observe (as bytes)
+  are equal; refused cases call no observer; a solve calls it N + 1 times with levels
+  0..N, times t_i bit for bit, the initial value first and the endpoint last; an
+  observer whose data is the caller''s model, strategy, context and times, and which
+  changes all of them (its own entry included) at every level, is called at all
+  65 levels of N = 64 and leaves the results of the three methods bitwise equal
+  to those without observer; without observation times it still sees every level,
+  and the level at t_8 = 1/2 of N = 16 is the sample there. The tests run in cpu-debug
+  and cpu-release with g++-15 and clang++-21.'
 status: verified
 inputs:
 - solvers/ode
@@ -31,3 +31,11 @@ evidence:
 - EVD-ODE-DEBUG-CLANG-1
 - EVD-ODE-RELEASE-GCC-1
 - EVD-ODE-RELEASE-CLANG-1
+- EVD-ODE-REVIEW-6
+input_hashes:
+  claim: d7f086bba8c15d9eee429be165be0df869575dcad1d31115256ad5c4cf317720
+  catalog/methods/ode: 7472214256e0fc15129a0411be39e60feaadf16fb84a3a4f2edc2ead4633a86c
+  solvers: 76a4a24155a76cf09ca728ab376b606bf682c1cd0dea838e04ecad01828c3c96
+  solvers/ode: a0f32fab543ea6f430b6ef1ca71e854fea43428cded91ce6420e4a47e788fec6
+sealed_at: '2026-12-16T23:03:32+00:00'
+sealed_commit: 02aab8f38baa21eb374b7a52b9a45557a505a189
