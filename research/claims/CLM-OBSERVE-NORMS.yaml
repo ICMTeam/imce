@@ -13,11 +13,12 @@ statement: 'kernels/observe/norm.h gives the maximum, one- and two-norms of a ve
   by less than its bound); the integral is summed from the values scaled by 2^-k, k =
   max(0, e + b + 2 - 1024) for max |v_i| in [2^(e-1), 2^e) and N in [2^(b-1), 2^b),
   which keeps every partial sum finite and is no scaling at all when max |v_i| <
-  2^(1022 - b), so a small residual of cancelling values is kept (with k > 0, bits
-  below 2^(k-1074) may be lost, within the bound); the width and the sum are split
-  into fraction and exponent and the exponents applied once at the end. A computed
-  result that is not finite is kNumerical, not infinity; an exact result just above
-  the largest double may instead be returned as a finite value within its bound. The
+  2^(1022 - b), when the scaling loses no bit of any value (the compensated sum itself
+  may still round a small residual away, within its bound; with k > 0, bits below
+  2^(k-1074) may be lost, within the bound); the width and the sum are split into
+  fraction and exponent and the exponents applied once at the end. A computed result
+  that is not finite is kNumerical, not infinity; an exact result just above the
+  largest double may instead be returned as a finite value within its bound. The
   maximum norm is exact; the one- and two-norms are within (n + 2) 2^-53 (vectors), (n
   + 3) 2^-53 (distances) and (N + 3) 2^-53 (mesh norms) of the exact values,
   relatively, for results of at least 2^-1022; the integral is summed with Sum2 of

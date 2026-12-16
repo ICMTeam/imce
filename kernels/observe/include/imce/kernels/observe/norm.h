@@ -28,14 +28,16 @@
  * @f$k = \max(0, e + b + 2 - 1024)@f$, where @f$2^{e-1} \le \max_i |v_i| <
  * 2^e@f$ and @f$2^{b-1} \le N < 2^b@f$: enough to keep every partial sum
  * below @f$2^{1024}@f$, and no scaling at all when
- * @f$\max_i |v_i| < 2^{1022 - b}@f$, so a small residual of cancelling
- * values is kept; with @f$k > 0@f$ a value's bits below @f$2^{k-1074}@f$
- * may be lost, which is within the second term of the integral's bound. The
- * width is split into fraction and exponent and the exponents are applied once,
- * at the end. A result whose computed value is not finite is a failure
- * (ErrorCode::kNumerical), not infinity; an exact result just above the
- * largest double may instead be returned as a finite value within its
- * stated bound (the largest double, for example).
+ * @f$\max_i |v_i| < 2^{1022 - b}@f$, when the scaling loses no bit of any
+ * value (the compensated sum itself may still round a small residual
+ * away, within its bound); with @f$k > 0@f$ a value's bits below
+ * @f$2^{k-1074}@f$ may be lost, which is within the second term of the
+ * integral's bound. The width and the sum are split into fraction and
+ * exponent and the exponents are applied once, at the end. A result whose
+ * computed value is not finite is a failure (ErrorCode::kNumerical), not
+ * infinity; an exact result just above the largest double may instead be
+ * returned as a finite value within its stated bound (the largest double, for
+ * example).
  * @ingroup imce_kernels
  */
 #ifndef IMCE_KERNELS_OBSERVE_NORM_H_
@@ -244,7 +246,7 @@ struct TwoSumResult {
   } else {
     // The sum (subnormal, perhaps, for an integral) split into fraction and
     // exponent as well: the product of the fractions is at least 1/4 in
-    // magnitude, so only the final scaling can round.
+    // magnitude, so it rounds once, relatively, and cannot underflow.
     int sum_exponent = 0;
     const double sum_fraction = std::frexp(sum, &sum_exponent);
     value = std::ldexp(fraction * sum_fraction,
