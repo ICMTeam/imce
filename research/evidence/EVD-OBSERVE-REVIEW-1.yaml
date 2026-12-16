@@ -1,0 +1,29 @@
+kind: Evidence
+id: EVD-OBSERVE-REVIEW-1
+type: review
+by: codex
+verdict: fail
+commit: a4b79faeff0aabd585b5d5e820827372b876739d
+command: tools/imce-os review CTX-K-OBSERVE --prompt-file review-observe1.txt --effort
+  high
+recorded_at: '2026-12-16T12:32:22+00:00'
+sources:
+- path: research/evidence/files/CTX-K-OBSERVE/review-a4b79fa.md
+  sha256: 02f4622f9e15c6dbb663776572152e88a1dfa06e54f5ab3efeff48582bef5d1c
+tested_inputs:
+  kernels: 7de372f4b5d42103c019297743866376cba72bad83ac4988750f4cca1d213b1a
+  kernels/observe: fb668a2ced61381c859b2d472e83c83b4044ba605b41edc70d429fe7366906ae
+supports:
+- CLM-OBSERVE-INTERPOLATION
+- CLM-OBSERVE-NORMS
+claim_specs:
+  CLM-OBSERVE-INTERPOLATION: 3dc15c5ee17e99f820dda6efb6262a9fba1708f57d24598d687f1e082d54e54e
+  CLM-OBSERVE-NORMS: 56d26236d54d5f376433aedb90c24776dc963cfa38b6f482b7d937843879bb43
+context_inputs:
+  CTX-K-MESH-QUAD: efb6938992abac97801636af9ec994031da4239355412234aa6f5b6e2b72f08d
+subject: 191c6ea386d412384b4e8b668b8a5907b1bd6f570708a7bdd814cf227141d9dc
+note: 'Review 1 of a4b79fa returned it: the sample bound fails for subnormal results;
+  a failed sample call overcharges reads; scaling can lose a representable integral;
+  overflow detection misses a sum that rounds to DBL_MAX; the integral claim omits
+  the normal-result restriction; a shared internal namespace and __int128 in a test
+  break the coding standard.'

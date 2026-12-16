@@ -1,0 +1,26 @@
+kind: Evidence
+id: EVD-OBSERVE-RELEASE-GCC-1
+type: test
+by: claude
+verdict: pass
+commit: 765d003a60d9abe4bfed8213572cebce5326e8b8
+command: rm -rf build/cpu-release && export CXX=g++-15 && cmake --preset cpu-release
+  -DIMCE_REQUIRE_DOXYGEN=ON && cmake --build --preset cpu-release && ctest --preset
+  cpu-release && ctest --preset cpu-release -R '^imce[.]kernels[.]observe[.]' -V
+recorded_at: '2026-12-16T14:40:31+00:00'
+sources:
+- path: research/evidence/files/CTX-K-OBSERVE/release-gcc-15-1.log
+  sha256: 12b507ce6990c83751f7af1111c5440cd867012f6358c741e07462a36ce5ee23
+tested_inputs:
+  kernels: 57591b09097bb6a1c5b6b30e57e7b8c933504bb964cc220e9b89b48b424610b9
+  kernels/observe: 636141782af42fd6c590e468c25f68821a843cec9f0e3321e118ea48d2a631fb
+supports:
+- CLM-OBSERVE-INTERPOLATION
+- CLM-OBSERVE-NORMS
+claim_specs:
+  CLM-OBSERVE-INTERPOLATION: a17e921bdb91e48aaf4e03ca128fb68220a29485fb21c32ae7e9cbc7d7a41a42
+  CLM-OBSERVE-NORMS: 7571fc647bf8f285c03094162d09af5253c2f097e97bf3606bfa8cd2ec8cc92b
+config: gcc-15
+context_inputs:
+  CTX-K-MESH-QUAD: efb6938992abac97801636af9ec994031da4239355412234aa6f5b6e2b72f08d
+subject: eea31415351231237b75526d9d249cd688c3d298b11ad06091e535b94d10a1ec
