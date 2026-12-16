@@ -1,0 +1,36 @@
+kind: Evidence
+id: EVD-ODE-REVIEW-1
+type: review
+by: codex
+verdict: fail
+commit: 77f23f57e395ddb5d160ed25ad6644a1a65d7779
+command: tools/imce-os review CTX-S-ODE --prompt-file review-sode1.txt --effort
+  high
+recorded_at: '2026-12-16T19:53:41+00:00'
+sources:
+- path: research/evidence/files/CTX-S-ODE/review-77f23f5.md
+  sha256: bab9fe92b12f0084be23407eb9d08836acacedbc918f3505908941cafbe087aa
+tested_inputs:
+  solvers: 5e8ee3d8696d8586fc30906ae76515809fbb88c1a0ec7a5384ce9e8178c6c514
+  solvers/ode: e6455347bea75375fd209cca7a2f80b712db88a112fce03f73c2d420f1bbbf1f
+  catalog/methods/ode: cda03ad74d0353861cece4eaec2d337900691c94a6d50ee33f2a2e8e78beec1e
+supports:
+- CLM-ODE-SOLVE
+- CLM-ODE-CARDS
+- CLM-ODE-OBSERVER
+claim_specs:
+  CLM-ODE-SOLVE: 93191ed481e87a760069b2db59c1abc0d61294e3cd689e55c5196bf3d468d109
+  CLM-ODE-CARDS: 6bb32afc7ca43e74fc7b7e73e65903102dfc66314c4131162117376d03842ce1
+  CLM-ODE-OBSERVER: 38882cf2f2ab1e7df22f60d922fad7524962f7040f5509c41554bf30c33d6390
+context_inputs:
+  CTX-K-TIME-ODE: cffb15c2bd1f0ff29c3e3ef6b38b11c21038b2d82b4b85ae05772ab0fc1ea79f
+  CTX-K-ESTIMATE-ODE: 198f7aa5331a87480db7e11cf016bf2f5f1eac920368c0f483cbf863674acded
+  CTX-K-OBSERVE: 638b738010e22103fc5aebafe46a6ccbaa87457dc719b1b189b01015698b34d9
+  CTX-CONTRACTS: b6113307078cd623aac1f8a90c5218330bca6226e4e1db5e6732a8b6844255af
+subject: dc13308ce226db28158a7122ed2db04a02c9bf21e628d23d17363552f74bafb0
+note: 'Review 1 of 77f23f5 returned it: samples aliasing the endpoint or times are
+  not refused before work; generated level times can coincide or overflow after
+  notification; explicit methods size Newton history from an irrelevant limit; work
+  counters can overflow; observer data can reach the caller''s strategy; the backward
+  Euler work claim and card test are wrong; refusal and level expectations come
+  from production code.'
