@@ -56,7 +56,11 @@ statement: 'kernels/observe/norm.h gives the maximum, one- and two-norms of a ve
   charges the n (2n for a distance) values read and one call. The tests run in
   cpu-debug and cpu-release with g++-15 and clang++-21, with the checks of the module
   stated in CLM-OBSERVE-INTERPOLATION. The work is on the host only.'
-status: proposed
+status: verified
 inputs:
 - kernels/observe
-evidence: []
+evidence:
+- EVD-OBSERVE-DEBUG-GCC-1
+- EVD-OBSERVE-DEBUG-CLANG-1
+- EVD-OBSERVE-RELEASE-GCC-1
+- EVD-OBSERVE-RELEASE-CLANG-1

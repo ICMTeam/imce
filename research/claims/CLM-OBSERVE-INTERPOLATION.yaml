@@ -40,7 +40,11 @@ statement: 'SampleLinear (kernels/observe/sample.h) samples one component of a s
   disabled (imce.kernels.observe.no_exceptions), Doxygen reports no warning for them
   (imce.kernels.observe.docs), and the module passes the repository''s clang-format,
   clang-tidy and SPDX checks. The work is on the host only.'
-status: proposed
+status: verified
 inputs:
 - kernels/observe
-evidence: []
+evidence:
+- EVD-OBSERVE-DEBUG-GCC-1
+- EVD-OBSERVE-DEBUG-CLANG-1
+- EVD-OBSERVE-RELEASE-GCC-1
+- EVD-OBSERVE-RELEASE-CLANG-1
