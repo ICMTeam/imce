@@ -17,8 +17,12 @@ statement: 'An inapplicable estimator returns assessment_unavailable with no num
   tests run in cpu-debug and cpu-release with g++-15 and clang++-21; the public headers compile with exceptions disabled
   (imce.kernels.estimate.no_exceptions), Doxygen reports no warning for them (imce.kernels.estimate.docs), and the module
   passes the repository''s clang-format, clang-tidy and SPDX checks. The work is on the host only.'
-status: proposed
+status: verified
 inputs:
 - kernels/estimate
 - research/interfaces/estimate.json
-evidence: []
+evidence:
+- EVD-ESTIMATE-DEBUG-GCC-1
+- EVD-ESTIMATE-DEBUG-CLANG-1
+- EVD-ESTIMATE-RELEASE-GCC-1
+- EVD-ESTIMATE-RELEASE-CLANG-1
