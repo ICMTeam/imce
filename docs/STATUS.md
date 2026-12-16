@@ -46,7 +46,7 @@ Updated 2026-12-16 · target IMCE v1.0 by 2027-03-07 (81 calendar days left)
 | CTX-F-LINALG | M0 | 1.5 | ✅ glued | foundation.linalg |
 | CTX-K-ALGEBRA | M1 | 2 | ✅ glued | kernels.algebra |
 | CTX-K-MESH-QUAD | M1 | 2 | ✅ glued | kernels.mesh and kernels.quadrature |
-| CTX-K-OBSERVE | M1 | 1.5 | · planned | kernels.observe |
+| CTX-K-OBSERVE | M1 | 1.5 | 🔨 active | kernels.observe |
 | CTX-REF-A | M0 | 1 | ✅ glued | Independent references for family A |
 | CTX-K-ESTIMATE-ODE | M1 | 2 | ✅ glued | kernels.estimate: global step doubling |
 | CTX-K-TIME-ODE | M1 | 3 | ✅ glued | kernels.time: FE, BE, Heun-Euler 2(1) |
@@ -94,8 +94,7 @@ CTX-K-OBSERVE → CTX-S-ODE → CTX-E-SELECT-ODE → CTX-E-RUN → CTX-E-RECORD 
 
 ## Next
 
-- gate M0 (M0): Whole-tree result of gate M0
-- start CTX-K-OBSERVE (M1): kernels.observe
+- resume CTX-K-OBSERVE (M1): kernels.observe
 - start CTX-E-REQUEST-CATALOG (M1): engine.request and engine.catalog
 - start CTX-E-ASSESS (M1): engine.assess
 - start CTX-REF-B (M2): Independent references for family B
@@ -106,6 +105,8 @@ CTX-K-OBSERVE → CTX-S-ODE → CTX-E-SELECT-ODE → CTX-E-RUN → CTX-E-RECORD 
 
 | Time | Event | Node | Note |
 |---|---|---|---|
+| 2026-12-16T12:12:42+00:00 | status:active | CTX-K-OBSERVE |  |
+| 2026-12-16T11:35:01+00:00 | evidence:pass |  | EVD-GATE-M0-4 test by ci |
 | 2026-12-16T04:29:01+00:00 | glue | CTX-K-ESTIMATE-ODE | 198f7aa5331a87480db7e11cf016bf2f5f1eac920368c0f483cbf863674acded |
 | 2026-12-16T04:28:50+00:00 | claim:seal | CTX-K-ESTIMATE-ODE | CLM-ESTIMATE-APPLICABILITY |
 | 2026-12-16T04:28:47+00:00 | claim:seal | CTX-K-ESTIMATE-ODE | CLM-ESTIMATE-EFFECTIVITY |
@@ -119,5 +120,3 @@ CTX-K-OBSERVE → CTX-S-ODE → CTX-E-SELECT-ODE → CTX-E-RUN → CTX-E-RECORD 
 | 2026-12-15T23:36:31+00:00 | evidence:fail |  | EVD-ESTIMATE-REVIEW-3 review by codex |
 | 2026-12-15T23:27:38+00:00 | evidence:fail |  | EVD-ESTIMATE-REVIEW-2 review by codex |
 | 2026-12-15T23:24:35+00:00 | evidence:fail |  | EVD-ESTIMATE-REVIEW-1 review by codex |
-| 2026-12-15T23:05:41+00:00 | status:active | CTX-K-ESTIMATE-ODE |  |
-| 2026-12-15T22:26:56+00:00 | evidence:pass |  | EVD-GATE-M0-3 test by ci |
