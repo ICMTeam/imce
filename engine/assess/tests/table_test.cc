@@ -364,28 +364,67 @@ std::vector<Row> Table() {
   return rows;
 }
 
+// Inputs equal field by field.
+void ExpectSameInput(const AssessmentInput& input, const Row& row) {
+  EXPECT_EQ(input.mode, row.mode);
+  EXPECT_EQ(input.state, row.state);
+  EXPECT_EQ(input.measured.wall_time_seconds, row.measured.wall_time_seconds);
+  EXPECT_EQ(input.measured.peak_memory_bytes, row.measured.peak_memory_bytes);
+  EXPECT_EQ(input.budget.wall_time_seconds, kBudget.wall_time_seconds);
+  EXPECT_EQ(input.budget.memory_bytes, kBudget.memory_bytes);
+  ASSERT_EQ(input.qois.size(), row.qois.size());
+  for (std::size_t i = 0; i < row.qois.size(); ++i) {
+    EXPECT_EQ(input.qois[i].tolerance, row.qois[i].tolerance);
+    EXPECT_EQ(input.qois[i].evidence_class, row.qois[i].evidence_class);
+    EXPECT_EQ(input.qois[i].applicable, row.qois[i].applicable);
+    EXPECT_EQ(input.qois[i].estimate, row.qois[i].estimate);
+  }
+}
+
+// Assesses a row into outputs filled with the given sentinels and checks
+// every output field against the row's specified verdict, and that the
+// input is unchanged (the row's QoIs are copied, so the copy is compared
+// with the row).
+void CheckRow(const Row& row, QoiVerdict qoi_sentinel, Verdict sentinel) {
+  ASSERT_EQ(row.qois.size(), row.expected.size());
+  const std::vector<QoiEvidence> evidence = row.qois;
+  AssessmentInput input;
+  input.mode = row.mode;
+  input.state = row.state;
+  input.budget = kBudget;
+  input.measured = row.measured;
+  input.qois = evidence;
+  std::vector<QoiVerdict> qois(row.qois.size(), qoi_sentinel);
+  Verdict verdict = sentinel;
+  ASSERT_TRUE(Assess(input, qois, verdict).ok());
+  EXPECT_EQ(verdict.outcome, row.outcome);
+  EXPECT_EQ(verdict.reason, row.reason);
+  for (std::size_t i = 0; i < qois.size(); ++i) {
+    SCOPED_TRACE(i);
+    EXPECT_EQ(qois[i].finding, row.expected[i].finding);
+    EXPECT_EQ(qois[i].met, row.expected[i].met);
+  }
+  ExpectSameInput(input, row);
+}
+
+// Two sets of output sentinels: no row specifies both the finding and met
+// of either QoI sentinel, nor the outcome and reason of either verdict
+// sentinel, so an output left unwritten fails one of the two passes.
+constexpr QoiVerdict kQoiSentinels[] = {{QoiFinding::kMetByBound, true},
+                                        {QoiFinding::kErrorExceeds, false}};
+constexpr Verdict kSentinels[] = {
+    {Outcome::kInfeasible, FailureReason::kSolverFailure},
+    {Outcome::kTargetMet, FailureReason::kCancelled}};
+
 TEST(AssessTable, EveryRowGivesItsSpecifiedVerdict) {
   std::set<Outcome> seen;
   for (const Row& row : Table()) {
     SCOPED_TRACE(row.name);
-    ASSERT_EQ(row.qois.size(), row.expected.size());
-    AssessmentInput input;
-    input.mode = row.mode;
-    input.state = row.state;
-    input.budget = kBudget;
-    input.measured = row.measured;
-    input.qois = row.qois;
-    std::vector<QoiVerdict> qois(row.qois.size());
-    Verdict verdict;
-    ASSERT_TRUE(Assess(input, qois, verdict).ok());
-    EXPECT_EQ(verdict.outcome, row.outcome);
-    EXPECT_EQ(verdict.reason, row.reason);
-    for (std::size_t i = 0; i < qois.size(); ++i) {
-      SCOPED_TRACE(i);
-      EXPECT_EQ(qois[i].finding, row.expected[i].finding);
-      EXPECT_EQ(qois[i].met, row.expected[i].met);
+    for (int pass = 0; pass < 2; ++pass) {
+      SCOPED_TRACE(pass);
+      CheckRow(row, kQoiSentinels[pass], kSentinels[pass]);
     }
-    seen.insert(verdict.outcome);
+    seen.insert(row.outcome);
   }
   const std::set<Outcome> all{Outcome::kTargetMet,
                               Outcome::kTargetMissed,
@@ -436,47 +475,43 @@ TEST(AssessTable, EstimateExceedsIsNotTrueErrorExceeds) {
   }
 }
 
-// A pure function: the same arguments give the same verdict, the input is
-// not changed, and the verdict does not depend on earlier calls.
+// A pure function: the rows assessed again, forwards and backwards and
+// interleaved, give their specified verdicts with every output field and
+// leave the input unchanged, so no verdict depends on an earlier call.
 TEST(AssessTable, VerdictIsAFunctionOfItsArguments) {
-  const QoiEvidence a[] = {Number(kPe, 2e-3, 1e-3)};
-  const QoiEvidence b[] = {Number(kPe, 1e-4, 1e-3)};
-  AssessmentInput input;
-  input.budget = kBudget;
-  input.measured = kWithin;
+  const std::vector<Row> rows = Table();
   for (int round = 0; round < 3; ++round) {
-    for (const auto* evidence : {&a, &b}) {
-      input.qois = *evidence;
-      QoiVerdict qoi;
-      Verdict verdict;
-      ASSERT_TRUE(Assess(input, std::span<QoiVerdict>(&qoi, 1), verdict).ok());
-      const bool missed = evidence == &a;
-      EXPECT_EQ(verdict.outcome,
-                missed ? Outcome::kTargetMissed : Outcome::kTargetMet);
-      EXPECT_EQ(qoi.met, !missed);
-      EXPECT_EQ((*evidence)[0].estimate, missed ? 2e-3 : 1e-4);
+    SCOPED_TRACE(round);
+    for (std::size_t k = 0; k < rows.size(); ++k) {
+      const std::size_t i = round == 1 ? rows.size() - 1 - k : k;
+      SCOPED_TRACE(rows[i].name);
+      CheckRow(rows[i], kQoiSentinels[(round + k) % 2],
+               kSentinels[(round + k + 1) % 2]);
     }
   }
 }
 
-// Invalid input is refused with kInvalidArgument and leaves every output
-// as it was.
-TEST(AssessTable, RefusesInvalidInputWithoutChangingOutputs) {
-  const double inf = std::numeric_limits<double>::infinity();
-  const double nan = std::numeric_limits<double>::quiet_NaN();
-  struct Case {
-    std::string name;
-    RequestMode mode;
-    RunState state;
-    AssessBudget budget;
-    AssessMeasuredCost measured;
-    std::vector<QoiEvidence> qois;
-    std::size_t outputs;
-  };
+// An invalid input: the arguments of Assess() and the size of its QoI
+// output.
+struct Refusal {
+  std::string name;
+  RequestMode mode;
+  RunState state;
+  AssessBudget budget;
+  AssessMeasuredCost measured;
+  std::vector<QoiEvidence> qois;
+  std::size_t outputs;
+};
+
+constexpr double kInf = std::numeric_limits<double>::infinity();
+constexpr double kNan = std::numeric_limits<double>::quiet_NaN();
+
+// Invalid targets, references and output sizes.
+std::vector<Refusal> QoiRefusals() {
   const RequestMode n = RequestMode::kNormal;
   const RunState done = RunState::kCompleted;
   const QoiEvidence ok = Number(kPe, 1e-4, 1e-3);
-  const std::vector<Case> cases = {
+  return {
       {"reference error in normal mode",
        n,
        done,
@@ -506,9 +541,18 @@ TEST(AssessTable, RefusesInvalidInputWithoutChangingOutputs) {
        done,
        kBudget,
        kWithin,
-       {Number(kPe, 0, inf)},
+       {Number(kPe, 0, kInf)},
        1},
-      {"NaN tolerance", n, done, kBudget, kWithin, {Number(kPe, 0, nan)}, 1},
+      {"NaN tolerance", n, done, kBudget, kWithin, {Number(kPe, 0, kNan)}, 1},
+  };
+}
+
+// Invalid estimates and evidence classes.
+std::vector<Refusal> EstimateRefusals() {
+  const RequestMode n = RequestMode::kNormal;
+  const RunState done = RunState::kCompleted;
+  const QoiEvidence ok = Number(kPe, 1e-4, 1e-3);
+  return {
       {"negative estimate",
        n,
        done,
@@ -516,13 +560,13 @@ TEST(AssessTable, RefusesInvalidInputWithoutChangingOutputs) {
        kWithin,
        {Number(kPe, -1e-9, 1e-3)},
        1},
-      {"NaN estimate", n, done, kBudget, kWithin, {Number(kPe, nan, 1e-3)}, 1},
+      {"NaN estimate", n, done, kBudget, kWithin, {Number(kPe, kNan, 1e-3)}, 1},
       {"infinite estimate",
        n,
        done,
        kBudget,
        kWithin,
-       {Number(kPe, inf, 1e-3)},
+       {Number(kPe, kInf, 1e-3)},
        1},
       {"applicable without estimate",
        n,
@@ -545,12 +589,28 @@ TEST(AssessTable, RefusesInvalidInputWithoutChangingOutputs) {
        kWithin,
        {QoiEvidence{1e-3, OutOfRange<EvidenceClass>(5), true, 1e-4}},
        1},
+      {"valid first QoI, invalid second",
+       n,
+       done,
+       kBudget,
+       kWithin,
+       {ok, Number(kPe, -1.0, 1e-3)},
+       2},
+  };
+}
+
+// Invalid run, mode, budget or measured cost.
+std::vector<Refusal> RunRefusals() {
+  const RequestMode n = RequestMode::kNormal;
+  const RunState done = RunState::kCompleted;
+  const QoiEvidence ok = Number(kPe, 1e-4, 1e-3);
+  return {
       {"invalid QoI of a failed run",
        n,
        RunState::kSolverFailure,
        kBudget,
        kWithin,
-       {Number(kPe, nan, 1e-3)},
+       {Number(kPe, kNan, 1e-3)},
        1},
       {"mode out of range",
        OutOfRange<RequestMode>(2),
@@ -567,14 +627,25 @@ TEST(AssessTable, RefusesInvalidInputWithoutChangingOutputs) {
        {ok},
        1},
       {"zero wall-time budget", n, done, {0.0, 1}, kWithin, {ok}, 1},
-      {"NaN wall-time budget", n, done, {nan, 1}, kWithin, {ok}, 1},
-      {"infinite wall-time budget", n, done, {inf, 1}, kWithin, {ok}, 1},
+      {"NaN wall-time budget", n, done, {kNan, 1}, kWithin, {ok}, 1},
+      {"infinite wall-time budget", n, done, {kInf, 1}, kWithin, {ok}, 1},
       {"zero memory budget", n, done, {10.0, 0}, kWithin, {ok}, 1},
       {"negative measured time", n, done, kBudget, {-1.0, 0}, {ok}, 1},
-      {"NaN measured time", n, done, kBudget, {nan, 0}, {ok}, 1},
-      {"infinite measured time", n, done, kBudget, {inf, 0}, {ok}, 1},
+      {"NaN measured time", n, done, kBudget, {kNan, 0}, {ok}, 1},
+      {"infinite measured time", n, done, kBudget, {kInf, 0}, {ok}, 1},
   };
-  for (const Case& c : cases) {
+}
+
+// Invalid input is refused with kInvalidArgument and leaves every output
+// as it was.
+TEST(AssessTable, RefusesInvalidInputWithoutChangingOutputs) {
+  std::vector<Refusal> cases = QoiRefusals();
+  for (std::vector<Refusal> (*part)() : {EstimateRefusals, RunRefusals}) {
+    const std::vector<Refusal> more = part();
+    cases.insert(cases.end(), more.begin(), more.end());
+  }
+  EXPECT_EQ(cases.size(), 25U);
+  for (const Refusal& c : cases) {
     SCOPED_TRACE(c.name);
     AssessmentInput input;
     input.mode = c.mode;

@@ -83,6 +83,7 @@ inline std::vector<std::string> Strings(const Json& array) {
 // about.
 template <typename Enum>
 Enum OutOfRange(int value) {
+  // A value outside the enumeration is what the refusal tests are about.
   // NOLINTNEXTLINE(clang-analyzer-optin.core.EnumCastOutOfRange)
   return static_cast<Enum>(value);
 }

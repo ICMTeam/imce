@@ -1553,3 +1553,4 @@
 {"commit": "02aab8f38baa21eb374b7a52b9a45557a505a189", "context": "CTX-S-ODE", "event": "glue", "manifest_hash": "b2d8f4fe88da8a35619b2b00e3966a26ffba67b2d2de94c15f39411ab7cbb83e", "time": "2026-12-16T23:03:56+00:00"}
 {"commit": "d374f17f1da99d055c099d2f07f9ffd71c6a897e", "context": null, "event": "evidence:pass", "note": "EVD-GATE-M0-6 test by ci", "time": "2026-12-17T02:25:06+00:00"}
 {"commit": "56718f213d05df44a81b09523eab7abacd106838", "context": "CTX-E-ASSESS", "event": "status:active", "implementer": "claude", "time": "2026-12-17T17:19:31+00:00"}
+{"commit": "41ef2821bb8f0de781c0e50a44469541d5e9e151", "context": null, "event": "evidence:fail", "note": "EVD-ASSESS-REVIEW-1 review by codex", "time": "2026-12-17T17:47:04+00:00"}

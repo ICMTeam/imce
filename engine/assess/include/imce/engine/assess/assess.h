@@ -7,13 +7,14 @@
  *
  * The six outcomes are those of docs/mathematics/error-and-cost.md
  * section 2 and of the run record contract 0.1.0. Assess() reads nothing
- * but its arguments: no reference, no clock, no global state. It never
- * sees the true error, so a target is judged only on the evidence given:
- * an estimate that exceeds the tolerance gives target_missed with the
- * finding QoiFinding::kEstimateExceeds, which says that the estimate
- * exceeds the tolerance, not that the true error does; only a reference
- * error, admitted in benchmark mode alone (R9), gives
- * QoiFinding::kErrorExceeds.
+ * but its arguments: no clock, no file, no global state, and no reference
+ * beyond a reference error the caller passes in benchmark mode (R9). A
+ * target is judged only on the evidence given: an estimate that exceeds
+ * the tolerance gives the finding QoiFinding::kEstimateExceeds, which says
+ * that the estimate exceeds the tolerance, not that the true error does;
+ * only a reference error, admitted in benchmark mode alone, gives
+ * QoiFinding::kErrorExceeds. A failure, infeasibility or an exceeded budget
+ * decides the outcome before the targets do (see Assess()).
  * @ingroup imce_engine
  */
 #ifndef IMCE_ENGINE_ASSESS_ASSESS_H_
@@ -54,7 +55,7 @@ enum class Outcome : std::uint8_t {
 
 /**
  * @brief The contract name of an outcome, for example `target_met`.
- * @param outcome An outcome.
+ * @param[in] outcome An outcome.
  * @return The name; empty for a value outside the enumeration.
  * @note Thread-safe; runs on the host only.
  * @ingroup imce_engine
@@ -75,7 +76,7 @@ enum class FailureReason : std::uint8_t {
 
 /**
  * @brief The contract name of a failure reason, for example `cancelled`.
- * @param reason A failure reason.
+ * @param[in] reason A failure reason.
  * @return The name; empty for FailureReason::kNone and for a value outside
  *   the enumeration.
  * @note Thread-safe; runs on the host only.
@@ -100,7 +101,7 @@ enum class EvidenceClass : std::uint8_t {
 /**
  * @brief The contract name of an evidence class, for example
  *   `Posterior estimate`.
- * @param evidence_class An evidence class.
+ * @param[in] evidence_class An evidence class.
  * @return The name; empty for a value outside the enumeration.
  * @note Thread-safe; runs on the host only.
  * @ingroup imce_engine
@@ -253,10 +254,10 @@ struct Verdict {
  * 5. `assessment_unavailable` if a quantity of interest has no `met`;
  * 6. `target_met` (every quantity of interest has `met` true).
  *
- * @param input The run, the evidence, the targets and the budget.
- * @param qoi_verdicts Receives the judgement of `input.qois[i]` in element
+ * @param[in] input The run, the evidence, the targets and the budget.
+ * @param[out] qoi_verdicts Receives the judgement of `input.qois[i]` in element
  *   `i`; its size must equal `input.qois.size()`.
- * @param verdict Receives the verdict.
+ * @param[out] verdict Receives the verdict.
  * @return Ok; kInvalidArgument, with no output changed, if
  *   `qoi_verdicts` has another size, the mode or the state is outside its
  *   enumeration,

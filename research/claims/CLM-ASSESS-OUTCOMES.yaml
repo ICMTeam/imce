@@ -18,12 +18,15 @@ statement: 'Assess (engine/assess/include/imce/engine/assess/assess.h) returns t
   reach all six outcomes and each failure reason, the precedence above and the boundary
   estimate = tolerance; the same error number 2e-3 against tolerance 1e-3 under each
   evidence class (estimate exceeds, bound exceeds, true error exceeds, cannot establish
-  twice); that repeated calls give the same verdict without changing the input;
-  and that 24 invalid inputs (among them a reference error in normal mode, a completed
+  twice); each row is assessed into outputs pre-filled with two different sets of
+  sentinels and every output field (outcome, reason, and finding and met of each
+  QoI) is compared with the row, and the input is checked unchanged; the rows assessed
+  again three times, forwards, backwards and interleaved, give the same verdicts;
+  and 25 invalid inputs (among them a reference error in normal mode, a completed
   run without QoI, non-finite or non-positive tolerances and budgets, negative or
   non-finite estimates and measured time, an estimate where not applicable, values
-  outside the enumerations and an output of another size) are refused with kInvalidArgument
-  and no output changed. imce.engine.assess.fixtures checks that for each of the
+  outside the enumerations, an output of another size and a valid first QoI with
+  an invalid second) are refused with kInvalidArgument and no output changed. imce.engine.assess.fixtures checks that for each of the
   seven valid run record fixtures of contracts/fixtures/0.1.0 the verdict computed
   from the fixture''s inputs has the outcome, reason code and per-QoI met the fixture
   records. The tests run in cpu-debug and cpu-release with g++-15 and clang++-21
