@@ -1,0 +1,33 @@
+kind: Evidence
+id: EVD-ODE-REVIEW-5
+type: review
+by: codex
+verdict: pass
+commit: 9044b0257a2370fcbd97e676eeb7eb7be5df86ae
+command: tools/imce-os review CTX-S-ODE --prompt-file review-sode5.txt --effort
+  high
+recorded_at: '2026-12-16T20:26:45+00:00'
+sources:
+- path: research/evidence/files/CTX-S-ODE/review-9044b02.md
+  sha256: 78e5a796268f966ffd023a978f907c20329a1fbf068d49f02d50989a4342f066
+tested_inputs:
+  solvers: 76a4a24155a76cf09ca728ab376b606bf682c1cd0dea838e04ecad01828c3c96
+  solvers/ode: a0f32fab543ea6f430b6ef1ca71e854fea43428cded91ce6420e4a47e788fec6
+  catalog/methods/ode: 7472214256e0fc15129a0411be39e60feaadf16fb84a3a4f2edc2ead4633a86c
+supports:
+- CLM-ODE-SOLVE
+- CLM-ODE-CARDS
+- CLM-ODE-OBSERVER
+claim_specs:
+  CLM-ODE-SOLVE: 8f9e8295e0e58e51600d730f6b4e04a16b0b50395900ee96f69c7e5e0ab1b65d
+  CLM-ODE-CARDS: 7675a62e4303d781eaf0e2609ef2ed7d3c0aa8cd06b7ce656e25b1aaeef461f8
+  CLM-ODE-OBSERVER: 8a93343671a8867e97114112f4af231491eb84ea201162336daf6bcf43d89ca4
+context_inputs:
+  CTX-K-TIME-ODE: cffb15c2bd1f0ff29c3e3ef6b38b11c21038b2d82b4b85ae05772ab0fc1ea79f
+  CTX-K-ESTIMATE-ODE: 198f7aa5331a87480db7e11cf016bf2f5f1eac920368c0f483cbf863674acded
+  CTX-K-OBSERVE: 638b738010e22103fc5aebafe46a6ccbaa87457dc719b1b189b01015698b34d9
+  CTX-CONTRACTS: b6113307078cd623aac1f8a90c5218330bca6226e4e1db5e6732a8b6844255af
+subject: 130ef8c696c6b235028837db58b8a622d4ddde1b1292986dfacbbff8068362e5
+note: 'Review 5 of 9044b02 accepted it: review 4''s finding is fixed, all earlier
+  findings remain resolved, A1-A3 hold on inspection; test evidence in four configurations
+  pending.'

@@ -1,0 +1,33 @@
+kind: Evidence
+id: EVD-ODE-REVIEW-4
+type: review
+by: codex
+verdict: fail
+commit: 23633201045f0f90d687ee03211e33cf64677255
+command: tools/imce-os review CTX-S-ODE --prompt-file review-sode4.txt --effort
+  high
+recorded_at: '2026-12-16T20:23:08+00:00'
+sources:
+- path: research/evidence/files/CTX-S-ODE/review-2363320.md
+  sha256: 1ea5dbd919fa96076d86b9d1b4068dac868abb1de7ddcc2fcf444c2c957b8400
+tested_inputs:
+  solvers: 21ce170e2ffc40a0f15f1b812ff2021537ab3fdcf65a1486ef80b908b6c3c9fa
+  solvers/ode: 0eda6692d7b7424cd47275fc3275e8d0a573e630a90b828b1d924e90b9f10918
+  catalog/methods/ode: 7472214256e0fc15129a0411be39e60feaadf16fb84a3a4f2edc2ead4633a86c
+supports:
+- CLM-ODE-SOLVE
+- CLM-ODE-CARDS
+- CLM-ODE-OBSERVER
+claim_specs:
+  CLM-ODE-SOLVE: 8f9e8295e0e58e51600d730f6b4e04a16b0b50395900ee96f69c7e5e0ab1b65d
+  CLM-ODE-CARDS: 7675a62e4303d781eaf0e2609ef2ed7d3c0aa8cd06b7ce656e25b1aaeef461f8
+  CLM-ODE-OBSERVER: 8a93343671a8867e97114112f4af231491eb84ea201162336daf6bcf43d89ca4
+context_inputs:
+  CTX-K-TIME-ODE: cffb15c2bd1f0ff29c3e3ef6b38b11c21038b2d82b4b85ae05772ab0fc1ea79f
+  CTX-K-ESTIMATE-ODE: 198f7aa5331a87480db7e11cf016bf2f5f1eac920368c0f483cbf863674acded
+  CTX-K-OBSERVE: 638b738010e22103fc5aebafe46a6ccbaa87457dc719b1b189b01015698b34d9
+  CTX-CONTRACTS: b6113307078cd623aac1f8a90c5218330bca6226e4e1db5e6732a8b6844255af
+subject: b50f1be910e7b0f93cfedcc0fcadf3a8616fa4757f0ff6c2d745fe0562a0b39e
+note: 'Review 4 of 2363320 returned it: review 3 findings 1 and 2 are fixed; the
+  two aliasing refusals still check only the right-hand sides among the work counters
+  and the first not the endpoint.'

@@ -1,0 +1,41 @@
+kind: Claim
+id: CLM-ODE-CARDS
+context: CTX-S-ODE
+acceptance: A2
+statement: 'catalog/methods/ode holds the method cards of forward Euler, backward
+  Euler and Heun-Euler 2(1) (forward_euler.json, backward_euler.json, heun_euler_21.json),
+  method_card 0.1.0 documents. imce.solvers.ode.catalog_test reads each with ReadContractDocument(),
+  which validates it against the contract schema with no violation, and checks its
+  facts against kernels.time and Solve(): the id ode.<DescribeOdeMethod() id>, the
+  scheme and order; the stability (explicit methods conditional with max_step_over_scale
+  2, where IsStableStep() refuses r = 2 and accepts the double below; backward Euler
+  unconditional); the embedded order of Heun-Euler''s step control; the work per
+  step, exactly as Solve() charges it over 64 steps: N times the card''s counts
+  plus, for the implicit stage, one right-hand side and one Jacobian per Newton
+  iteration counted at run time (forward Euler 1 right-hand side, Heun-Euler 2,
+  backward Euler 1 right-hand side, no Jacobian beyond the iterations'' and one
+  nonlinear solve; the contract fixture says one Jacobian for backward Euler, which
+  Solve() does not charge outside the iterations); one estimator, global step doubling
+  on the observation operator, applicable with at least two coarse steps (steps
+  ge 2) and, for the explicit methods, a stable coarse step r < 2, and no other
+  condition (relation lt, strict as IsStableStep(); the contract fixtures say le),
+  with safety factor 2.198, the largest per-regime factor of CLM-ESTIMATE-EFFECTIVITY
+  (2.1979, stiff regime) rounded up, whose text the test reads from the claim. The
+  tests run in cpu-debug and cpu-release with g++-15 and clang++-21.'
+status: verified
+inputs:
+- solvers/ode
+- catalog/methods/ode
+evidence:
+- EVD-ODE-DEBUG-GCC-1
+- EVD-ODE-DEBUG-CLANG-1
+- EVD-ODE-RELEASE-GCC-1
+- EVD-ODE-RELEASE-CLANG-1
+- EVD-ODE-REVIEW-6
+input_hashes:
+  claim: 0a5469da2483450cad964a1317b14297aad48c5d1b3cc29fa67bee35bf066125
+  catalog/methods/ode: 7472214256e0fc15129a0411be39e60feaadf16fb84a3a4f2edc2ead4633a86c
+  solvers: 76a4a24155a76cf09ca728ab376b606bf682c1cd0dea838e04ecad01828c3c96
+  solvers/ode: a0f32fab543ea6f430b6ef1ca71e854fea43428cded91ce6420e4a47e788fec6
+sealed_at: '2026-12-16T23:03:28+00:00'
+sealed_commit: 02aab8f38baa21eb374b7a52b9a45557a505a189

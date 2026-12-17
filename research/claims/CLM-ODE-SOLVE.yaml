@@ -1,0 +1,76 @@
+kind: Claim
+id: CLM-ODE-SOLVE
+context: CTX-S-ODE
+acceptance: A1
+statement: 'solvers/ode/relaxation.h gives Solve(model, strategy, context, solution)
+  for the relaxation model u'' = -(u - cos t)/epsilon - sin t on [t0, t1] with u(t0)
+  = u0 (RelaxationModel): N uniform steps of dt = (t1 - t0)/N of a kernels.time
+  method (OdeStrategy), step i a StepOde() of dt from t_i = t0 + (i/N)(t1 - t0)
+  (t_N = t1), the endpoint u_N, and samples by kernels.observe SampleLinear() between
+  the levels at the observation times of the context. It is a header of the solvers
+  layer and is called without the engine: imce.solvers.ode.consumer_test includes
+  the solvers umbrella header (and the method header of kernels.time), links IMCE::solvers
+  (and GoogleTest) and solves a model, and imce.solvers.ode.consumer_links checks
+  at test time that the link closure of that test, walked at configure time through
+  LINK_LIBRARIES and INTERFACE_LINK_LIBRARIES, holds IMCE::solvers and no target
+  whose name contains "engine". imce.solvers.ode.relaxation_test solves every one
+  of the 180 frozen cases of benchmark A (benchmarks/references/A/expected.json:
+  three methods, four epsilon, N = 10 2^k, k = 0..14) with the frozen observation
+  times: the 162 cases with r = dt/epsilon < 2 or backward Euler give endpoint and
+  sampled maximum errors against cos t + exp(-t/epsilon) within N 2^-52 + 1e-9 relative
+  of the frozen ones (largest difference 1.3e-11), and the 18 explicit cases with
+  r >= 2 (the stability frozen in cases.json) are refused with kInvalidArgument,
+  nothing written or charged (endpoint, samples and every work counter compared);
+  the test requires exactly 162 and 18. A model, strategy, context or solution outside
+  its domain is refused before any work, nothing written, charged or observed (endpoint,
+  samples and every counter of TimeWork and ObserveWork compared with their values
+  before the call; the step observer is not called): epsilon not positive and finite,
+  an initial value or interval not finite or not ordered, a method that names none,
+  N outside 1..2^40, an unstable step, for backward Euler a negative Newton iteration
+  limit or a tolerance negative or not finite, samples sharing memory with the observation
+  times or with the solution (its endpoint), an observation time outside [t0, t1]
+  or NaN, a stage time t_i + dt that overflows (t0 = 1.5 2^971, t1 = DBL_MAX, N
+  = 1), or with observation times two level times that round to the same value (2^53
+  + 1/2 on [2^53, 2^53 + 2], N = 4; without observation times that solve runs):
+  kInvalidArgument; samples not one per time: kShape; device memory: kMemoryAccess;
+  work that could overflow a counter of the solution, bounded by N B per TimeWork
+  counter (B = 2 for an explicit method, m + 1 for backward Euler with m Newton
+  iterations) and N + 1 values read, one sample per time and one call of ObserveWork:
+  kOverflow, checked at both sides of each boundary for right-hand sides, steps,
+  Newton iterations, values read, samples and calls. An explicit method ignores
+  the Newton control (an iteration limit of 2^63 - 1 does not stop forward Euler).
+  N steps charge exactly N right-hand sides (forward Euler), 2N (Heun-Euler), or
+  N nonlinear solves whose k Newton iterations take N + k right-hand sides and k
+  Jacobians (backward Euler), and sampling one call reading N + 1 values; samples
+  at the level times 0, 1/8, .., 1 of backward Euler (epsilon = 0.01) are within
+  i (1e-12 + 2^-50) of levels computed in the test from the closed form of the implicit
+  stage, the first is u0 and the last the endpoint; the step observer reports these
+  nine levels bit for bit, and at the eight midpoints (i + 1/2)/8 the samples are
+  within (i + 1)(1e-12 + 2^-50) of the mean of the closed-form levels and equal
+  to the mean of the two observed levels within 16 2^-53 times the larger of them;
+  forward Euler with epsilon = 1, N = 1 and u0 = 2 has the exact levels 2 and 1
+  and gives the samples 2, 1.75, 1.5, 1.25 and 1 exactly at 0, 1/4, 1/2, 3/4 and
+  1; without observation times the endpoint is the same bit for bit; backward Euler
+  on [1, 3] from u0 = -1 has finite positive endpoint errors for N = 200 and 400
+  whose ratio gives order 1 within 0.05 against cos t + (u0 - cos t0) e^(-(t - t0)/epsilon).
+  The step uses t_i + dt as the end of its stages, where kernels.time IntegrateUniform()
+  uses t_(i+1): the two may differ by rounding, within the comparison above. The
+  tests run in cpu-debug and cpu-release with g++-15 and clang++-21, with imce.solvers.ode.no_exceptions
+  (the public headers compile without exceptions) and imce.solvers.ode.docs. The
+  work is on the host only.'
+status: verified
+inputs:
+- solvers/ode
+evidence:
+- EVD-ODE-DEBUG-GCC-1
+- EVD-ODE-DEBUG-CLANG-1
+- EVD-ODE-RELEASE-GCC-1
+- EVD-ODE-RELEASE-CLANG-1
+- EVD-ODE-REVIEW-6
+input_hashes:
+  claim: 2b9cc54592decdea591dcce347abcb3f89753aca0f1844cc5de50a89cc737b8f
+  catalog/methods/ode: 7472214256e0fc15129a0411be39e60feaadf16fb84a3a4f2edc2ead4633a86c
+  solvers: 76a4a24155a76cf09ca728ab376b606bf682c1cd0dea838e04ecad01828c3c96
+  solvers/ode: a0f32fab543ea6f430b6ef1ca71e854fea43428cded91ce6420e4a47e788fec6
+sealed_at: '2026-12-16T23:03:25+00:00'
+sealed_commit: 02aab8f38baa21eb374b7a52b9a45557a505a189

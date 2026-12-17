@@ -1,0 +1,33 @@
+kind: Evidence
+id: EVD-ODE-REVIEW-6
+type: review
+by: codex
+verdict: pass
+commit: 02aab8f38baa21eb374b7a52b9a45557a505a189
+command: tools/imce-os review CTX-S-ODE --prompt-file review-sode6.txt --effort
+  high
+recorded_at: '2026-12-16T23:03:22+00:00'
+sources:
+- path: research/evidence/files/CTX-S-ODE/review-02aab8f.md
+  sha256: 3c0672a7bea94dcdcc4ad942198ab153a343f1017ce2a237511874d3267362cd
+tested_inputs:
+  solvers: 76a4a24155a76cf09ca728ab376b606bf682c1cd0dea838e04ecad01828c3c96
+  solvers/ode: a0f32fab543ea6f430b6ef1ca71e854fea43428cded91ce6420e4a47e788fec6
+  catalog/methods/ode: 7472214256e0fc15129a0411be39e60feaadf16fb84a3a4f2edc2ead4633a86c
+supports:
+- CLM-ODE-SOLVE
+- CLM-ODE-CARDS
+- CLM-ODE-OBSERVER
+claim_specs:
+  CLM-ODE-SOLVE: 8f9e8295e0e58e51600d730f6b4e04a16b0b50395900ee96f69c7e5e0ab1b65d
+  CLM-ODE-CARDS: 7675a62e4303d781eaf0e2609ef2ed7d3c0aa8cd06b7ce656e25b1aaeef461f8
+  CLM-ODE-OBSERVER: 8a93343671a8867e97114112f4af231491eb84ea201162336daf6bcf43d89ca4
+context_inputs:
+  CTX-K-TIME-ODE: cffb15c2bd1f0ff29c3e3ef6b38b11c21038b2d82b4b85ae05772ab0fc1ea79f
+  CTX-K-ESTIMATE-ODE: 198f7aa5331a87480db7e11cf016bf2f5f1eac920368c0f483cbf863674acded
+  CTX-K-OBSERVE: 638b738010e22103fc5aebafe46a6ccbaa87457dc719b1b189b01015698b34d9
+  CTX-CONTRACTS: b6113307078cd623aac1f8a90c5218330bca6226e4e1db5e6732a8b6844255af
+subject: abea7bc9e51e6253e7b39ec4e6c9cafaaff789cc7440479577e3b5d55a794142
+note: 'Final review of records at 02aab8f accepted: only records changed since 9044b02;
+  the four logs show 294/294 tests and every claimed case in each configuration;
+  records sound; A1-A3 supported.'
