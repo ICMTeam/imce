@@ -15,4 +15,8 @@ status: proposed
 inputs:
 - engine/assess
 - research/interfaces/assess.json
-evidence: []
+evidence:
+- EVD-ASSESS-DEBUG-GCC-1
+- EVD-ASSESS-DEBUG-CLANG-1
+- EVD-ASSESS-RELEASE-GCC-1
+- EVD-ASSESS-RELEASE-CLANG-1

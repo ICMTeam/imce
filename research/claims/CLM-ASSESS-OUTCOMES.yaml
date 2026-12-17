@@ -39,4 +39,8 @@ statement: 'Assess (engine/assess/include/imce/engine/assess/assess.h) returns t
 status: proposed
 inputs:
 - engine/assess
-evidence: []
+evidence:
+- EVD-ASSESS-DEBUG-GCC-1
+- EVD-ASSESS-DEBUG-CLANG-1
+- EVD-ASSESS-RELEASE-GCC-1
+- EVD-ASSESS-RELEASE-CLANG-1
