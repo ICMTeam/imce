@@ -1,0 +1,110 @@
+{
+  "claims": {
+    "CLM-ASSESS-INTERFACE": {
+      "acceptance": "A2",
+      "input_hashes": {
+        "claim": "a7ce9d546bcf4b7617f0ba56dfd30c90d8c408397f7db88d5424b2c12417c23f",
+        "engine": "37d011958af0db3184a397539a178945cf6db6d29dc680c60f3687db3b36790b",
+        "engine/assess": "a27030eefb979b02c30ccc3ba66a77d2a18acda46964c24b10b283f9e28c951f",
+        "research/interfaces/assess.json": "ed99458a9654dadb8c747dcf57c2d4493f18589dd104fe975da3b619f66a13f5"
+      },
+      "statement": "research/interfaces/assess.json lists the outcomes Assess can return (outcomes: target_met, target_missed, budget_exceeded, infeasible, assessment_unavailable, failed), with its failure reason codes and evidence classes. imce.engine.assess.interface checks that its outcomes equal, in order, the names of AssessOutcomes(), which holds six distinct outcomes each reached by an input of the test, that no other value of Outcome below 256 has a name, and that its outcomes, failed_reason_codes and evidence_classes equal, in order, the enumerations outcome, reason_code and evidence_class of contracts/schemas/0.1.0/run_record.schema.json and the names the code writes. The tests run in cpu-debug and cpu-release with g++-15 and clang++-21.",
+      "status": "verified"
+    },
+    "CLM-ASSESS-OUTCOMES": {
+      "acceptance": "A1",
+      "input_hashes": {
+        "claim": "5c7116e2419dc75b22ab80988072fc790ea37e74aa1c44e428e542196497df00",
+        "engine": "37d011958af0db3184a397539a178945cf6db6d29dc680c60f3687db3b36790b",
+        "engine/assess": "a27030eefb979b02c30ccc3ba66a77d2a18acda46964c24b10b283f9e28c951f",
+        "research/interfaces/assess.json": "ed99458a9654dadb8c747dcf57c2d4493f18589dd104fe975da3b619f66a13f5"
+      },
+      "statement": "Assess (engine/assess/include/imce/engine/assess/assess.h) returns the verdict of a request from its arguments alone (mode, run state, budget, measured cost, and the tolerance and error evidence of each QoI): a prediction or an indicator never judges a target (R8), a failed applicability predicate gives no number and no met (E1), otherwise met is estimate <= tolerance with a finding that names the evidence class, so a posterior estimate or certified bound above the tolerance is reported as the estimate or bound exceeding it and only a reference error, admitted in benchmark mode alone (R9), as the true error exceeding it; the outcome is the first of failed (cancelled, invalid_request, solver_failure, internal_error), infeasible, budget_exceeded (stopped by the budget, or a completed run whose measured wall time or peak memory exceeds the budget), target_missed, assessment_unavailable and target_met that applies. imce.engine.assess.table checks 30 hand-written rows from error-and-cost.md sections 1 and 2 and the run record contract 0.1.0 that reach all six outcomes and each failure reason, the precedence above and the boundary estimate = tolerance; the same error number 2e-3 against tolerance 1e-3 under each evidence class (estimate exceeds, bound exceeds, true error exceeds, cannot establish twice); each row is assessed into outputs pre-filled with two different sets of sentinels and every output field (outcome, reason, and finding and met of each QoI) is compared with the row, and the input is checked unchanged; the rows assessed again three times (forwards, backwards, and interleaved from both ends: 0, 29, 1, 28, ...) give the same verdicts; and 25 invalid inputs (among them a reference error in normal mode, a completed run without QoI, non-finite or non-positive tolerances and budgets, negative or non-finite estimates and measured time, an estimate where not applicable, values outside the enumerations, an output of another size and a valid first QoI with an invalid second) are refused with kInvalidArgument and no output changed. imce.engine.assess.fixtures checks that for each of the seven valid run record fixtures of contracts/fixtures/0.1.0 the verdict computed from the fixture's inputs has the outcome, reason code and per-QoI met the fixture records. The tests run in cpu-debug and cpu-release with g++-15 and clang++-21 with the full ctest of each build; the public header compiles with exceptions disabled (imce.engine.assess.no_exceptions), Doxygen reports no warning for it (imce.engine.assess.docs), and the module passes the repository's clang-format, clang-tidy and SPDX checks. This is what the tests show, not a proof over all inputs.",
+      "status": "verified"
+    }
+  },
+  "commit": "e6b9421d89ef5266b83901279865eb1b5c7028ce",
+  "context": "CTX-E-ASSESS",
+  "context_hash": "6b0d6912752d8913ec5e09bd32fda0c5937fc0260e0b7c9b715a38790162b042",
+  "evidence": {
+    "EVD-ASSESS-DEBUG-CLANG-1": {
+      "by": "claude",
+      "sources": [
+        "6e1dfa94861c24c59f03499b373a253a9e536ad44bf1d67644bffa8b5d68eafd"
+      ],
+      "tested_inputs": {
+        "engine": "37d011958af0db3184a397539a178945cf6db6d29dc680c60f3687db3b36790b",
+        "engine/assess": "a27030eefb979b02c30ccc3ba66a77d2a18acda46964c24b10b283f9e28c951f",
+        "research/interfaces/assess.json": "ed99458a9654dadb8c747dcf57c2d4493f18589dd104fe975da3b619f66a13f5"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-ASSESS-DEBUG-GCC-1": {
+      "by": "claude",
+      "sources": [
+        "4a38401a757079ba8eb9720510521d5b845eb8ec0d2505749db182ee4023916e"
+      ],
+      "tested_inputs": {
+        "engine": "37d011958af0db3184a397539a178945cf6db6d29dc680c60f3687db3b36790b",
+        "engine/assess": "a27030eefb979b02c30ccc3ba66a77d2a18acda46964c24b10b283f9e28c951f",
+        "research/interfaces/assess.json": "ed99458a9654dadb8c747dcf57c2d4493f18589dd104fe975da3b619f66a13f5"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-ASSESS-RELEASE-CLANG-1": {
+      "by": "claude",
+      "sources": [
+        "7063c4840d8ca2674f79b8f43438198094ae847b1bb0f8b6ad07b1a710d71c56"
+      ],
+      "tested_inputs": {
+        "engine": "37d011958af0db3184a397539a178945cf6db6d29dc680c60f3687db3b36790b",
+        "engine/assess": "a27030eefb979b02c30ccc3ba66a77d2a18acda46964c24b10b283f9e28c951f",
+        "research/interfaces/assess.json": "ed99458a9654dadb8c747dcf57c2d4493f18589dd104fe975da3b619f66a13f5"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-ASSESS-RELEASE-GCC-1": {
+      "by": "claude",
+      "sources": [
+        "26e0540f3f3c2cfd944fc90672010e77aa4ecae1c099958340bac1ab891eea3b"
+      ],
+      "tested_inputs": {
+        "engine": "37d011958af0db3184a397539a178945cf6db6d29dc680c60f3687db3b36790b",
+        "engine/assess": "a27030eefb979b02c30ccc3ba66a77d2a18acda46964c24b10b283f9e28c951f",
+        "research/interfaces/assess.json": "ed99458a9654dadb8c747dcf57c2d4493f18589dd104fe975da3b619f66a13f5"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-ASSESS-REVIEW-4": {
+      "by": "codex",
+      "sources": [
+        "309c7448e9e3f75b09e02c645938eba68d4f5b5410c74d946518510c735b30c4"
+      ],
+      "tested_inputs": {
+        "engine": "37d011958af0db3184a397539a178945cf6db6d29dc680c60f3687db3b36790b",
+        "engine/assess": "a27030eefb979b02c30ccc3ba66a77d2a18acda46964c24b10b283f9e28c951f",
+        "research/interfaces/assess.json": "ed99458a9654dadb8c747dcf57c2d4493f18589dd104fe975da3b619f66a13f5"
+      },
+      "type": "review",
+      "verdict": "pass"
+    }
+  },
+  "gate": "M1",
+  "glued_at": "2026-12-17T21:17:50+00:00",
+  "implementer": "claude",
+  "inputs": {
+    "CTX-F-RECORDS": "0da7babeffc1fbc23ebc2d61938fd221b63ceddc347ed227949973a62b6c9f2c"
+  },
+  "manifest_hash": "70c69d7b9c291254b806bc73f6ae2352c0c0d639bbc08919a5ff9b2ca569a296",
+  "outputs": {
+    "engine/assess": "a27030eefb979b02c30ccc3ba66a77d2a18acda46964c24b10b283f9e28c951f",
+    "research/interfaces/assess.json": "ed99458a9654dadb8c747dcf57c2d4493f18589dd104fe975da3b619f66a13f5"
+  },
+  "overlaps": {
+    "OVL-CONTRACTS-ASSESS": "pass"
+  }
+}
