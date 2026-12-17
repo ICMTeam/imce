@@ -407,9 +407,10 @@ void CheckRow(const Row& row, QoiVerdict qoi_sentinel, Verdict sentinel) {
   ExpectSameInput(input, row);
 }
 
-// Two sets of output sentinels: no row specifies both the finding and met
-// of either QoI sentinel, nor the outcome and reason of either verdict
-// sentinel, so an output left unwritten fails one of the two passes.
+// Two sets of output sentinels that differ in every field (finding, met,
+// outcome and reason): a row's specified value can equal a field of one
+// set, but not of both, so an output field left unwritten fails one of the
+// two passes.
 constexpr QoiVerdict kQoiSentinels[] = {{QoiFinding::kMetByBound, true},
                                         {QoiFinding::kErrorExceeds, false}};
 constexpr Verdict kSentinels[] = {
@@ -483,7 +484,14 @@ TEST(AssessTable, VerdictIsAFunctionOfItsArguments) {
   for (int round = 0; round < 3; ++round) {
     SCOPED_TRACE(round);
     for (std::size_t k = 0; k < rows.size(); ++k) {
-      const std::size_t i = round == 1 ? rows.size() - 1 - k : k;
+      // Round 0 forwards, round 1 backwards, round 2 interleaved from the
+      // two ends: 0, n - 1, 1, n - 2, ...
+      std::size_t i = k;
+      if (round == 1) {
+        i = rows.size() - 1 - k;
+      } else if (round == 2) {
+        i = k % 2 == 0 ? k / 2 : rows.size() - 1 - (k / 2);
+      }
       SCOPED_TRACE(rows[i].name);
       CheckRow(rows[i], kQoiSentinels[(round + k) % 2],
                kSentinels[(round + k + 1) % 2]);
