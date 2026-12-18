@@ -1,0 +1,26 @@
+{
+  "module": "engine.assess",
+  "header": "engine/assess/include/imce/engine/assess/assess.h",
+  "contract_version": "0.1.0",
+  "outcomes": [
+    "target_met",
+    "target_missed",
+    "budget_exceeded",
+    "infeasible",
+    "assessment_unavailable",
+    "failed"
+  ],
+  "failed_reason_codes": [
+    "cancelled",
+    "invalid_request",
+    "solver_failure",
+    "internal_error"
+  ],
+  "evidence_classes": [
+    "Prediction",
+    "Indicator",
+    "Posterior estimate",
+    "Certified bound",
+    "Reference error"
+  ]
+}

@@ -1,0 +1,27 @@
+kind: Evidence
+id: EVD-ASSESS-RELEASE-GCC-1
+type: test
+by: claude
+verdict: pass
+commit: 484f141c86d38614f47b9bd1656995a16b968380
+command: rm -rf build/cpu-release && export CXX=g++-15 && cmake --preset cpu-release
+  -DIMCE_REQUIRE_DOXYGEN=ON && cmake --build --preset cpu-release && ctest --preset
+  cpu-release && ctest --preset cpu-release -R '^imce[.]engine[.]assess[.]' -V
+recorded_at: '2026-12-17T20:34:46+00:00'
+sources:
+- path: research/evidence/files/CTX-E-ASSESS/release-gcc-15-1.log
+  sha256: 26e0540f3f3c2cfd944fc90672010e77aa4ecae1c099958340bac1ab891eea3b
+tested_inputs:
+  engine: 37d011958af0db3184a397539a178945cf6db6d29dc680c60f3687db3b36790b
+  engine/assess: a27030eefb979b02c30ccc3ba66a77d2a18acda46964c24b10b283f9e28c951f
+  research/interfaces/assess.json: ed99458a9654dadb8c747dcf57c2d4493f18589dd104fe975da3b619f66a13f5
+supports:
+- CLM-ASSESS-OUTCOMES
+- CLM-ASSESS-INTERFACE
+claim_specs:
+  CLM-ASSESS-OUTCOMES: 35315d11cbce9591e10e2dfd52fd3cd8d8d1e813e79c031f3182b03246bd3950
+  CLM-ASSESS-INTERFACE: 527a65de29f0547d1fc9348624862d980c0435521f5952d236d09c6a2e2531c8
+config: gcc-15
+context_inputs:
+  CTX-F-RECORDS: 0da7babeffc1fbc23ebc2d61938fd221b63ceddc347ed227949973a62b6c9f2c
+subject: 53a5845dbc78587da4d33d68887b74f50449271cbe89f760220bd9cdf4642be9

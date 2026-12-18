@@ -1,0 +1,27 @@
+kind: Evidence
+id: EVD-ASSESS-RELEASE-CLANG-1
+type: test
+by: claude
+verdict: pass
+commit: 484f141c86d38614f47b9bd1656995a16b968380
+command: rm -rf build/cpu-release && export CXX=clang++-21 && cmake --preset cpu-release
+  -DIMCE_REQUIRE_DOXYGEN=ON && cmake --build --preset cpu-release && ctest --preset
+  cpu-release && ctest --preset cpu-release -R '^imce[.]engine[.]assess[.]' -V
+recorded_at: '2026-12-17T21:15:27+00:00'
+sources:
+- path: research/evidence/files/CTX-E-ASSESS/release-clang-21-1.log
+  sha256: 7063c4840d8ca2674f79b8f43438198094ae847b1bb0f8b6ad07b1a710d71c56
+tested_inputs:
+  engine: 37d011958af0db3184a397539a178945cf6db6d29dc680c60f3687db3b36790b
+  engine/assess: a27030eefb979b02c30ccc3ba66a77d2a18acda46964c24b10b283f9e28c951f
+  research/interfaces/assess.json: ed99458a9654dadb8c747dcf57c2d4493f18589dd104fe975da3b619f66a13f5
+supports:
+- CLM-ASSESS-OUTCOMES
+- CLM-ASSESS-INTERFACE
+claim_specs:
+  CLM-ASSESS-OUTCOMES: 35315d11cbce9591e10e2dfd52fd3cd8d8d1e813e79c031f3182b03246bd3950
+  CLM-ASSESS-INTERFACE: 527a65de29f0547d1fc9348624862d980c0435521f5952d236d09c6a2e2531c8
+config: clang-21
+context_inputs:
+  CTX-F-RECORDS: 0da7babeffc1fbc23ebc2d61938fd221b63ceddc347ed227949973a62b6c9f2c
+subject: bd9b79c2d52a63339e7a7e20018e12ced675ab3a4cea65f274102458a609703d

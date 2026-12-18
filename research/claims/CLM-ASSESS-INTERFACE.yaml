@@ -1,0 +1,30 @@
+kind: Claim
+id: CLM-ASSESS-INTERFACE
+context: CTX-E-ASSESS
+acceptance: A2
+statement: 'research/interfaces/assess.json lists the outcomes Assess can return
+  (outcomes: target_met, target_missed, budget_exceeded, infeasible, assessment_unavailable,
+  failed), with its failure reason codes and evidence classes. imce.engine.assess.interface
+  checks that its outcomes equal, in order, the names of AssessOutcomes(), which
+  holds six distinct outcomes each reached by an input of the test, that no other
+  value of Outcome below 256 has a name, and that its outcomes, failed_reason_codes
+  and evidence_classes equal, in order, the enumerations outcome, reason_code and
+  evidence_class of contracts/schemas/0.1.0/run_record.schema.json and the names
+  the code writes. The tests run in cpu-debug and cpu-release with g++-15 and clang++-21.'
+status: verified
+inputs:
+- engine/assess
+- research/interfaces/assess.json
+evidence:
+- EVD-ASSESS-DEBUG-GCC-1
+- EVD-ASSESS-DEBUG-CLANG-1
+- EVD-ASSESS-RELEASE-GCC-1
+- EVD-ASSESS-RELEASE-CLANG-1
+- EVD-ASSESS-REVIEW-4
+input_hashes:
+  claim: a7ce9d546bcf4b7617f0ba56dfd30c90d8c408397f7db88d5424b2c12417c23f
+  engine: 37d011958af0db3184a397539a178945cf6db6d29dc680c60f3687db3b36790b
+  engine/assess: a27030eefb979b02c30ccc3ba66a77d2a18acda46964c24b10b283f9e28c951f
+  research/interfaces/assess.json: ed99458a9654dadb8c747dcf57c2d4493f18589dd104fe975da3b619f66a13f5
+sealed_at: '2026-12-17T21:17:41+00:00'
+sealed_commit: e6b9421d89ef5266b83901279865eb1b5c7028ce

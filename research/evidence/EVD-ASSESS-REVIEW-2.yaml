@@ -1,0 +1,25 @@
+kind: Evidence
+id: EVD-ASSESS-REVIEW-2
+type: review
+by: codex
+verdict: fail
+commit: c4b4a5978e8ed10f3928ee3b53b418abe6fc4ec2
+command: tools/imce-os review CTX-E-ASSESS --prompt-file review-assess2.txt --effort
+  high
+recorded_at: '2026-12-17T17:51:25+00:00'
+sources:
+- path: research/evidence/files/CTX-E-ASSESS/review-c4b4a59.md
+  sha256: 904a7ad42c6920712a5eb68931e9c72cb30e8a336ad0641905811404f2783789
+tested_inputs:
+  engine: 525ecbc62d581df9532a71184140083583af98f7bdca2e04885b6a4c8bcaf410
+  engine/assess: 1ae454be41da49f4d128b4e49aa9e3af2030156ff25e4a1ba6a6c08870e476d8
+  research/interfaces/assess.json: ed99458a9654dadb8c747dcf57c2d4493f18589dd104fe975da3b619f66a13f5
+supports:
+- CLM-ASSESS-OUTCOMES
+- CLM-ASSESS-INTERFACE
+claim_specs:
+  CLM-ASSESS-OUTCOMES: 3804d15925161a6c7d6ca064449fdfffbf16cd6dd8e0dd83e58977294f68a98b
+  CLM-ASSESS-INTERFACE: 527a65de29f0547d1fc9348624862d980c0435521f5952d236d09c6a2e2531c8
+context_inputs:
+  CTX-F-RECORDS: 0da7babeffc1fbc23ebc2d61938fd221b63ceddc347ed227949973a62b6c9f2c
+subject: 5af1f581a0175df0729e8f4682e06219be227f2a9a1987a037d6130b429bcac7

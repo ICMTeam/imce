@@ -1,0 +1,54 @@
+kind: Claim
+id: CLM-ASSESS-OUTCOMES
+context: CTX-E-ASSESS
+acceptance: A1
+statement: 'Assess (engine/assess/include/imce/engine/assess/assess.h) returns the
+  verdict of a request from its arguments alone (mode, run state, budget, measured
+  cost, and the tolerance and error evidence of each QoI): a prediction or an indicator
+  never judges a target (R8), a failed applicability predicate gives no number and
+  no met (E1), otherwise met is estimate <= tolerance with a finding that names
+  the evidence class, so a posterior estimate or certified bound above the tolerance
+  is reported as the estimate or bound exceeding it and only a reference error,
+  admitted in benchmark mode alone (R9), as the true error exceeding it; the outcome
+  is the first of failed (cancelled, invalid_request, solver_failure, internal_error),
+  infeasible, budget_exceeded (stopped by the budget, or a completed run whose measured
+  wall time or peak memory exceeds the budget), target_missed, assessment_unavailable
+  and target_met that applies. imce.engine.assess.table checks 30 hand-written rows
+  from error-and-cost.md sections 1 and 2 and the run record contract 0.1.0 that
+  reach all six outcomes and each failure reason, the precedence above and the boundary
+  estimate = tolerance; the same error number 2e-3 against tolerance 1e-3 under
+  each evidence class (estimate exceeds, bound exceeds, true error exceeds, cannot
+  establish twice); each row is assessed into outputs pre-filled with two different
+  sets of sentinels and every output field (outcome, reason, and finding and met
+  of each QoI) is compared with the row, and the input is checked unchanged; the
+  rows assessed again three times (forwards, backwards, and interleaved from both
+  ends: 0, 29, 1, 28, ...) give the same verdicts; and 25 invalid inputs (among
+  them a reference error in normal mode, a completed run without QoI, non-finite
+  or non-positive tolerances and budgets, negative or non-finite estimates and measured
+  time, an estimate where not applicable, values outside the enumerations, an output
+  of another size and a valid first QoI with an invalid second) are refused with
+  kInvalidArgument and no output changed. imce.engine.assess.fixtures checks that
+  for each of the seven valid run record fixtures of contracts/fixtures/0.1.0 the
+  verdict computed from the fixture''s inputs has the outcome, reason code and per-QoI
+  met the fixture records. The tests run in cpu-debug and cpu-release with g++-15
+  and clang++-21 with the full ctest of each build; the public header compiles with
+  exceptions disabled (imce.engine.assess.no_exceptions), Doxygen reports no warning
+  for it (imce.engine.assess.docs), and the module passes the repository''s clang-format,
+  clang-tidy and SPDX checks. This is what the tests show, not a proof over all
+  inputs.'
+status: verified
+inputs:
+- engine/assess
+evidence:
+- EVD-ASSESS-DEBUG-GCC-1
+- EVD-ASSESS-DEBUG-CLANG-1
+- EVD-ASSESS-RELEASE-GCC-1
+- EVD-ASSESS-RELEASE-CLANG-1
+- EVD-ASSESS-REVIEW-4
+input_hashes:
+  claim: 5c7116e2419dc75b22ab80988072fc790ea37e74aa1c44e428e542196497df00
+  engine: 37d011958af0db3184a397539a178945cf6db6d29dc680c60f3687db3b36790b
+  engine/assess: a27030eefb979b02c30ccc3ba66a77d2a18acda46964c24b10b283f9e28c951f
+  research/interfaces/assess.json: ed99458a9654dadb8c747dcf57c2d4493f18589dd104fe975da3b619f66a13f5
+sealed_at: '2026-12-17T21:17:38+00:00'
+sealed_commit: e6b9421d89ef5266b83901279865eb1b5c7028ce
