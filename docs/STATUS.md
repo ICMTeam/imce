@@ -16,7 +16,7 @@ Updated 2026-12-18 · target IMCE v1.0 by 2027-03-07 (79 calendar days left)
 
 | Gate | Date | Cover | Nodes glued | Passed |
 |---|---|---|---|---|
-| M0 Foundation, contracts and trusted workflow | 2026-12-20 | COV-M0 | 15/15 | no |
+| M0 Foundation, contracts and trusted workflow | 2026-12-20 | COV-M0 | 15/15 | yes |
 | M1 Intelligent ODE solve (family A) | 2027-01-10 | COV-M1 | 7/14 | no |
 | M2 Multiscale elliptic (family B), PC1 web and assistant | 2027-01-31 | COV-M2 | 0/10 | no |
 | M3 Space-time reaction-diffusion (family C), device path, PC2 | 2027-02-14 | COV-M3 | 0/9 | no |
@@ -94,7 +94,6 @@ CTX-E-REQUEST-CATALOG → CTX-E-SELECT-ODE → CTX-E-RUN → CTX-E-RECORD → CT
 
 ## Next
 
-- gate M0 (M0): Whole-tree result of gate M0
 - start CTX-E-REQUEST-CATALOG (M1): engine.request and engine.catalog
 - start CTX-REF-B (M2): Independent references for family B
 - start CTX-CUDA-PROTO (M1): CPU/CUDA conformance prototypes
@@ -104,6 +103,8 @@ CTX-E-REQUEST-CATALOG → CTX-E-SELECT-ODE → CTX-E-RUN → CTX-E-RECORD → CT
 
 | Time | Event | Node | Note |
 |---|---|---|---|
+| 2026-12-18T04:35:18+00:00 | evidence:pass |  | EVD-GATE-M0-8 test by ci |
+| 2026-12-18T00:57:05+00:00 | evidence:fail |  | EVD-GATE-M0-7 test by ci |
 | 2026-12-17T21:17:50+00:00 | glue | CTX-E-ASSESS | 70c69d7b9c291254b806bc73f6ae2352c0c0d639bbc08919a5ff9b2ca569a296 |
 | 2026-12-17T21:17:41+00:00 | claim:seal | CTX-E-ASSESS | CLM-ASSESS-INTERFACE |
 | 2026-12-17T21:17:38+00:00 | claim:seal | CTX-E-ASSESS | CLM-ASSESS-OUTCOMES |
@@ -117,5 +118,3 @@ CTX-E-REQUEST-CATALOG → CTX-E-SELECT-ODE → CTX-E-RUN → CTX-E-RECORD → CT
 | 2026-12-17T17:47:04+00:00 | evidence:fail |  | EVD-ASSESS-REVIEW-1 review by codex |
 | 2026-12-17T17:19:31+00:00 | status:active | CTX-E-ASSESS |  |
 | 2026-12-17T02:25:06+00:00 | evidence:pass |  | EVD-GATE-M0-6 test by ci |
-| 2026-12-16T23:03:56+00:00 | glue | CTX-S-ODE | b2d8f4fe88da8a35619b2b00e3966a26ffba67b2d2de94c15f39411ab7cbb83e |
-| 2026-12-16T23:03:32+00:00 | claim:seal | CTX-S-ODE | CLM-ODE-OBSERVER |
