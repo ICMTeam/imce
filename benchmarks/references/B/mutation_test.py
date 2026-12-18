@@ -5,8 +5,8 @@ Every case copies this directory and the interface file
 research/interfaces/ref-B.json to a temporary directory, applies one defect
 (a wrong coefficient, flux constant, flux integrand, effective solution,
 mean, period set, phase count, quadrature, a tampered stored value, a stale
-checksum, a stored value moved by 2e-14 with refreshed checksums, or a
-wrong interface field), regenerates the frozen files where the
+checksum, stored values moved by 2e-14, 5e-15 or 5e-18 with every checksum
+refreshed, or a wrong interface field), regenerates the frozen files where the
 defect is in the generator or in cases.json (so the checksums agree with the
 defect), and runs the check with ``--interface``. The test passes only when
 the unmodified copy passes and every mutated copy fails with each check it
@@ -54,19 +54,25 @@ def edit_json(name: str, edit: Callable[[dict], None]) -> Callable[[Path], None]
 
 
 def refresh_sums(root: Path) -> None:
-    """Rewrites SHA256SUMS for the current bytes of the four pinned files."""
+    """Rewrites SHA256SUMS and the interface's file hashes for the current
+    bytes of the four pinned files, so only the tampered value is wrong."""
     names = ("cases.json", "expected.json", "mutation_test.py", "reference_b.py")
+    sums = {n: hashlib.sha256((root / "B" / n).read_bytes()).hexdigest() for n in names}
     (root / "B" / "SHA256SUMS").write_text(
-        "".join(f"{hashlib.sha256((root / 'B' / n).read_bytes()).hexdigest()}  {n}\n"
-                for n in names), encoding="utf-8")
+        "".join(f"{sums[n]}  {n}\n" for n in names), encoding="utf-8")
+    sums["SHA256SUMS"] = hashlib.sha256((root / "B" / "SHA256SUMS").read_bytes()).hexdigest()
+    edit_json("ref-B.json", lambda d: d["files"].update(sums))(root)
 
 
-def small_tamper(root: Path) -> None:
-    """Adds 2e-14 to the stored u_eps(1/2) at eps = 1/4 (within the
-    recomputation tolerance) and refreshes the checksums."""
-    edit_json("expected.json", lambda d: d["periods"][0]["observation"]["u_eps"].__setitem__(
-        32, d["periods"][0]["observation"]["u_eps"][32] + 2e-14))(root)
-    refresh_sums(root)
+def tamper(index: int, delta: float, key: str = "u_eps") -> Callable[[Path], None]:
+    """Adds delta to the stored observation[key][index] at eps = 1/4 and
+    refreshes every checksum."""
+    def apply(root: Path) -> None:
+        def edit(data: dict) -> None:
+            data["periods"][0]["observation"][key][index] += delta
+        edit_json("expected.json", edit)(root)
+        refresh_sums(root)
+    return apply
 
 
 def set_u(data: dict) -> None:
@@ -111,7 +117,12 @@ CASES: list[tuple[str, Callable[[Path], None], bool, list[str]]] = [
      ["cases-spec", "A1-allowance-1/4"]),
     ("tampered stored value", edit_json("expected.json", set_u), False,
      ["recompute", "frozen-sums"]),
-    ("small tamper, checksums refreshed", small_tamper, False, ["A1-allowance-1/4"]),
+    ("u_eps + 2e-14, checksums refreshed", tamper(32, 2e-14), False, ["A1-allowance-1/4"]),
+    ("u_eps + 5e-15, checksums refreshed", tamper(33, 5e-15), False, ["A1-allowance-1/4"]),
+    ("u_0(0) = 5e-18, checksums refreshed", tamper(0, 5e-18, "u_0"), False,
+     ["A2-effective-1/4"]),
+    ("u_0'(1/2) = 5e-18, checksums refreshed", tamper(32, 5e-18, "du_0"), False,
+     ["A2-effective-1/4"]),
     ("stale checksum", replace("cases.json", "section B (spatial", "section B  (spatial"),
      False, ["frozen-sums"]),
     ("wrong interface field", edit_json("ref-B.json", set_iface), False, ["interface"]),

@@ -409,7 +409,7 @@ def check(cases: dict[str, Any], interface: Path | None = None) -> list[dict[str
         }
         record(f"A1-allowance-{p}", "A1",
                all(v <= ALLOWANCE_TOL for v in allowance.values())
-               and all(v <= ALLOWANCE_TOL for v in c["allowance"].values()), allowance)
+               and c["allowance"] == allowance, allowance)
         # Observation points: every phase of every period.
         phases = {}
         for x in xs[:-1]:
@@ -421,11 +421,12 @@ def check(cases: dict[str, Any], interface: Path | None = None) -> list[dict[str
                and len(want) >= SPEC_MIN_PHASES and xs == sorted(set(xs)),
                {"periods": len(phases), "phases per period": sorted({len(s) for s in phases.values()})})
         # Stored arrays against the formulas of benchmarks.md, written out
-        # here apart from effective(), at the stored points.
+        # here apart from effective(), at the stored points; the same
+        # floating-point expressions, so equality is exact.
         s3 = math.sqrt(3.0)
         record(f"A2-effective-{p}", "A2",
-               all(abs(u0 - float(x) * (1 - float(x)) / (2 * s3)) <= 1e-17
-                   and abs(d0 - (0.5 - float(x)) / s3) <= 1e-16
+               all(u0 == float(x) * (1.0 - float(x)) / (2 * s3)
+                   and d0 == (1.0 - 2 * float(x)) / (2 * s3)
                    and q0 == 0.5 - float(x)
                    for u0, d0, q0, x in zip(obs["u_0"], obs["du_0"], obs["q_0"], xs))
                and obs["du_eps"] == [prob.flux_integrand(float(x)) for x in xs],

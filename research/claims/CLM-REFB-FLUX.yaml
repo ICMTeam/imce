@@ -13,23 +13,22 @@ statement: The standard-library Python script benchmarks/references/B/reference_
   point, with slope -1 within 1e-9 between neighbouring points; that C, ∫1/a, the
   mean and every stored u_ε, read from expected.json, differ from a fresh run with
   half the sub-intervals per period (16) by at most 1e-14, and that the stored reference
-  error allowance is that difference and at most 1e-14; that expected.json equals
-  a fresh computation (each number within relative 1e-13 or absolute 1e-17), SHA256SUMS
-  pins the four files, and research/interfaces/ref-B.json equals exactly the fields
-  the script exports (context, path, digest rule, the SHA-256 of each pinned file,
-  check and mutation commands, independence, problem, coefficient, periods, flux constant,
+  error allowance equals that difference exactly; that expected.json equals a fresh
+  computation (each number within relative 1e-13 or absolute 1e-17), SHA256SUMS pins
+  the four files, and research/interfaces/ref-B.json equals exactly the fields the
+  script exports (context, path, digest rule, the SHA-256 of each pinned file, check
+  and mutation commands, independence, problem, coefficient, periods, flux constant,
   observation points, quadrature, model error orders and error allowance), with its
   directory sha256 checked by the script only for form and against the directory by
   the digest_of overlaps OVL-REFB-SPACE and OVL-REFB-ESTIMATE. benchmarks/references/B/mutation_test.py
-  shows that each of 13 listed defects (among them a wrong coefficient amplitude,
+  shows that each of 16 listed defects (among them a wrong coefficient amplitude,
   a flux constant off by 2e-15, a wrong flux integrand, another period set, a coarser
-  quadrature, a tampered stored value, a stored u_ε changed by 2e-14 with refreshed
-  checksums, a stale checksum and a wrong interface field) makes the check fail with
-  the checks it names. This is what the checks show on the recorded host, not a proof.
+  quadrature, a tampered stored value, a stored u_ε changed by 2e-14 or 5e-15 with
+  every checksum refreshed, a stale checksum and a wrong interface field) makes the
+  check fail with the checks it names. This is what the checks show on the recorded
+  host, not a proof.
 status: proposed
 inputs:
 - benchmarks/references/B
 - research/interfaces/ref-B.json
-evidence:
-- EVD-REFB-CHECK-1
-- EVD-REFB-MUTATION-1
+evidence: []
