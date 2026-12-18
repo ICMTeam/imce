@@ -1,0 +1,22 @@
+{
+  "source": "docs/mathematics/benchmarks.md, section B (spatial heterogeneity at M2)",
+  "problem": {
+    "equation": "-(a_eps u_eps')' = 1 on [0, 1], u_eps(0) = u_eps(1) = 0",
+    "flux_convention": "q = a_eps u_eps' = C - x (positive gradient flux)",
+    "flux_constant": "C = int_0^1 y/a_eps(y) dy / int_0^1 1/a_eps(y) dy",
+    "solution": "u_eps(x) = int_0^x (C - y)/a_eps(y) dy",
+    "effective_solution": "u_0 = x (1 - x) / (2 sqrt 3), u_0' = (1 - 2x) / (2 sqrt 3), q_0 = 1/2 - x (harmonic mean sqrt 3)",
+    "mean": "int_0^1 u_eps = int_0^1 (1 - y)(C - y)/a_eps(y) dy; int_0^1 u_0 = 1/(12 sqrt 3); relative error |mean_eps - mean_0| / |mean_eps|"
+  },
+  "periods": ["1/4", "1/16", "1/64"],
+  "coefficient": "a(x) = 2 + sin(2 pi x / epsilon)",
+  "observation": {
+    "phases_per_period": 16,
+    "rule": "x = j epsilon / phases_per_period, j = 0 .. phases_per_period / epsilon"
+  },
+  "quadrature": {
+    "nodes": 20,
+    "subintervals_per_period": 32,
+    "coarse_subintervals_per_period": 16
+  }
+}
