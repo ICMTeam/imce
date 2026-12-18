@@ -1,0 +1,25 @@
+kind: Evidence
+id: EVD-GATE-M0-7
+type: test
+by: ci
+verdict: fail
+commit: 289a0ea059b1e8e5a04ad10837fa0b5201f3edfb
+command: 'whole-tree run of gate M0: imce-os validate, tools/*.sh syntax, tests/os,
+  overlap, claim stale; cpu-debug and cpu-release with g++-15 and clang++-21 (Doxygen
+  required, full ctest); CUDA 13.3 debug and release (full ctest, RTX 3060); ADR
+  0012 prototypes CUDA; secret scan of every tracked file'
+recorded_at: '2026-12-18T00:57:04+00:00'
+sources:
+- path: research/evidence/files/gates/M0-7.log
+  sha256: dbc502a48e09c237217568534aa4d6357324134aad2100dc094eafad400d867b
+tested_inputs: {}
+supports: []
+claim_specs: {}
+gate: M0
+tree_digest: bb19ff7a79c38a9b13ec0d7772777a357698ed02c3136f3fd4a98c9c3ed70014
+note: 'Gate M0 whole-tree result on the CTX-E-ASSESS branch after its node was glued.
+  Failed: cuda-debug ctest 308/309, imce.build.tidy timed out at the 1500 s default
+  TimeOut that ctest --test-dir reads from DartConfiguration (the CPU steps run
+  ctest --preset, which applies no default timeout; tidy took 1802-1870 s there
+  and passed). The run was stopped after this failure; cuda-release, adr0012-cuda
+  and the secret scan were not reached. Verdict fail.'
