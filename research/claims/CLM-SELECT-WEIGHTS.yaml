@@ -23,7 +23,7 @@ statement: 'The work weights of engine.select (engine/select/include/imce/engine
   calls): Solve() refuses exactly the 32 explicit solves with r = (1/n)/eps >= 2, which charge
   nothing; the predicted raw work (steps, right-hand sides, Jacobians, nonlinear solves, Newton
   iterations, linear solves) equals the realised work of each of the 304 accepted solves;
-  and for every candidate whose two solves are accepted, its predicted raw work equals their
+  and for every candidate whose two solves are accepted (150 of the 168 options of the four scales; 450 comparisons over the 12 requests), its predicted raw work equals their
   realised work summed, counter by counter, and its weighted work the weighted sum computed
   in the test from the frozen weights, so the weighted work ranks what the solves charge.
   The tests run in cpu-debug and cpu-release with g++-15 and clang++-21; the public header
