@@ -1,0 +1,52 @@
+kind: Claim
+id: CLM-REQUEST-FIELDS
+context: CTX-E-REQUEST-CATALOG
+acceptance: A1
+statement: 'ReadProblemRequest and NormaliseProblemRequest (engine/request/include/imce/engine/request/request.h)
+  accept a request only when it is valid against its problem specification schema
+  (foundation.records) and meets the semantic rules of the header, which compare
+  values exactly by the numbers as written (ADR 0005) and also require usable doubles
+  (numbers that are finite doubles not rounding to zero and a memory size of at
+  most 2^64 - 1, an ordered interval whose length as doubles is finite and positive,
+  unique QoI ids, observation times within the interval, unique declared scales
+  that are scales of the model and equal to it); every other request is refused
+  with field-level reasons, each the JSON Pointer of the field, the keyword of the
+  rule and a message: every schema violation, or, for a schema-valid request, every
+  semantic violation. imce.engine.request.fixtures checks that the 4 valid problem
+  specification fixtures of contracts/fixtures/0.1.0 are accepted with the fields
+  read from the files by foundation.io''s reader, that each of the 15 invalid ones
+  is refused with the pointer and keyword stated in invalid/expectations.json (the
+  dispatch reason, with kVersion, where one is stated), and that a method card is
+  refused at /contract. imce.engine.request.semantic checks 28 hand-written schema-valid
+  requests derived from the rules of ADR 0005: 23 refused, each with exactly its
+  set of pointer and keyword pairs (one with four violations at once, and five where
+  the exact values decide although the doubles are equal: times just outside either
+  end, an end just below the start, an ordered interval of zero length as doubles,
+  a declared epsilon that differs from the model''s); 5 accepted (the base request,
+  times at both ends of the interval, a time equal to the end in another spelling,
+  a declared epsilon in another spelling, and a memory size of 2^64 - 1); it also
+  checks that a request breaking its schema twice and repeating a QoI id is refused
+  with exactly its two schema violations and no semantic one, unreadable text refused
+  with the keyword readable and the normalisation (declared scales only, devices
+  in the order cpu, cuda, times in the given order). The tests run in cpu-debug
+  and cpu-release with g++-15 and clang++-21 with the full ctest of each build;
+  the public header compiles with exceptions disabled (imce.engine.request.no_exceptions),
+  Doxygen reports no warning for it (imce.engine.request.docs), and the module passes
+  the repository''s clang-format, clang-tidy and SPDX checks. This is what the tests
+  show, not a proof over all inputs.'
+status: verified
+inputs:
+- engine/request
+evidence:
+- EVD-REQCAT-DEBUG-GCC-1
+- EVD-REQCAT-DEBUG-CLANG-1
+- EVD-REQCAT-RELEASE-GCC-1
+- EVD-REQCAT-RELEASE-CLANG-1
+- EVD-REQCAT-REVIEW-4
+input_hashes:
+  claim: 67311bf2222a9f047a0b27c15a82f90d912166c7a5d05c304ebf842c82195651
+  engine: 72088b92a8d9d329f8a936696ffd5df8cbba57e801a21e762601403f9bb9dfa9
+  engine/catalog: 5f1094199ceb0f5c63c45a9ceb16d1cb3777b0968b9f790fc56e54a346b7a4ef
+  engine/request: 6f41909525913c28459c70d9166661d18fa6c8ab88ed2a0ea0cf7f1ede5fc383
+sealed_at: '2026-12-18T16:31:30+00:00'
+sealed_commit: d842a609825f25b7f79adb62a01559b945ba4d70

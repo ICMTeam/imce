@@ -1,0 +1,25 @@
+kind: Evidence
+id: EVD-REQCAT-REVIEW-4
+type: review
+by: codex
+verdict: pass
+commit: d842a609825f25b7f79adb62a01559b945ba4d70
+command: tools/imce-os review CTX-E-REQUEST-CATALOG --prompt-file review-reqcat4.txt
+  --effort high
+recorded_at: '2026-12-18T16:31:22+00:00'
+sources:
+- path: research/evidence/files/CTX-E-REQUEST-CATALOG/review-d842a60.md
+  sha256: cf5c192b57b910bac2c873d7bba2921e5a4f0c91a496cb55616bbe50703fae23
+tested_inputs:
+  engine: 72088b92a8d9d329f8a936696ffd5df8cbba57e801a21e762601403f9bb9dfa9
+  engine/request: 6f41909525913c28459c70d9166661d18fa6c8ab88ed2a0ea0cf7f1ede5fc383
+  engine/catalog: 5f1094199ceb0f5c63c45a9ceb16d1cb3777b0968b9f790fc56e54a346b7a4ef
+supports:
+- CLM-REQUEST-FIELDS
+- CLM-CATALOG-FILTER
+claim_specs:
+  CLM-REQUEST-FIELDS: 50b958951b8b13f2d63be08bdb8c82d0d6fd8dc271fa5101c1679901b0e4afea
+  CLM-CATALOG-FILTER: 47b0191699feec22e09ac5d7cbaa0e9fc23a297999674d0f83ded61130563c53
+context_inputs:
+  CTX-F-RECORDS: 0da7babeffc1fbc23ebc2d61938fd221b63ceddc347ed227949973a62b6c9f2c
+subject: 6dcce8f04e11a5b301ee08618430813ca460f969748d185f3e3255d0f48c14d9
