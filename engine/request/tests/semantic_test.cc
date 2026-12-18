@@ -213,6 +213,24 @@ TEST(RequestSemantics, AcceptsWithoutAViolationsOutput) {
   EXPECT_EQ(refused.status().code(), ErrorCode::kInvalidArgument);
 }
 
+// Staged validation: a request that breaks its schema is refused with
+// every schema violation (here two, each the exclusiveMinimum 0 of the
+// schema's `positive`), and the semantic rules (here a repeated QoI id) are
+// not applied to it.
+TEST(RequestSemantics, SchemaViolationsAreAllReportedBeforeSemantics) {
+  std::string text(kBase);
+  text = Replace(text, R"("epsilon": 0.25,)", R"("epsilon": 0,)");
+  text = Replace(text, R"("tolerance": 0.001)", R"("tolerance": 0)");
+  text = Replace(text, R"("id": "sampled")", R"("id": "end")");
+  std::vector<RecordViolation> violations;
+  const Result<ProblemRequest> request = ReadProblemRequest(text, &violations);
+  ASSERT_FALSE(request.ok());
+  EXPECT_EQ(request.status().code(), ErrorCode::kInvalidArgument);
+  EXPECT_EQ(ReasonsOf(violations),
+            (Reasons{{"/model/epsilon", "exclusiveMinimum"},
+                     {"/qois/0/tolerance", "exclusiveMinimum"}}));
+}
+
 TEST(RequestSemantics, UnreadableTextIsRefusedAsUnreadable) {
   for (const std::string_view text :
        {std::string_view("{"), std::string_view(""),

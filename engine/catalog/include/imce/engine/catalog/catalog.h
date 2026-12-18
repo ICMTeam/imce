@@ -240,9 +240,10 @@ struct CatalogViolation {
  * @param[in] directory The catalog directory.
  * @param[out] violations If not null, set to every reason the catalog is
  *   refused for (empty when it is accepted).
- * @return The cards sorted by id; kIo if the directory or a file cannot be
- *   read or a file is larger than kMaxMethodCardBytes (with a violation of
- *   the keyword `readable` for that file); kVersion if a card names a
+ * @return The cards sorted by id; kIo if the directory cannot be read, or
+ *   if the type of a `.json` entry or a file cannot be read or a file is
+ *   larger than kMaxMethodCardBytes (with a violation of the keyword
+ *   `readable` for that file); kVersion if a card names a
  *   version this build does not implement and no card is refused for
  *   another reason; kInvalidArgument for any other refusal; or
  *   kAllocation.

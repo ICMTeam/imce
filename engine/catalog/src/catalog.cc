@@ -550,7 +550,8 @@ CardDecision Decide(const MethodCard& card, const CardQuery& query) {
 // The regular `.json` files directly in a directory, in increasing byte
 // order of their names.
 Result<std::vector<std::filesystem::path>> ListCardFiles(
-    const std::filesystem::path& directory) {
+    const std::filesystem::path& directory,
+    std::vector<CatalogViolation>& found) {
   std::error_code error;
   std::filesystem::directory_iterator it(directory, error);
   if (error) {
@@ -564,9 +565,12 @@ Result<std::vector<std::filesystem::path>> ListCardFiles(
       std::error_code kind;
       const bool regular = entry.is_regular_file(kind);
       if (kind) {
+        const std::string name = entry.path().filename().string();
+        found.push_back({name, RecordViolation(std::string(), "readable",
+                                               "its type cannot be read: " +
+                                                   kind.message())});
         return Status(ErrorCode::kIo,
-                      entry.path().filename().string() +
-                          ": its type cannot be read: " + kind.message());
+                      name + ": its type cannot be read: " + kind.message());
       }
       if (regular) {
         files.push_back(entry.path());
@@ -589,7 +593,8 @@ Result<std::vector<std::filesystem::path>> ListCardFiles(
 
 Result<std::vector<MethodCard>> Load(const std::filesystem::path& directory,
                                      std::vector<CatalogViolation>& found) {
-  Result<std::vector<std::filesystem::path>> listed = ListCardFiles(directory);
+  Result<std::vector<std::filesystem::path>> listed =
+      ListCardFiles(directory, found);
   if (!listed.ok()) {
     return listed.status();
   }

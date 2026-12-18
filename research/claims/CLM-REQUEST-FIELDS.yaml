@@ -24,7 +24,9 @@ statement: 'ReadProblemRequest and NormaliseProblemRequest (engine/request/inclu
   interval of zero length as doubles, a declared epsilon that differs from the model''s);
   5 accepted (the base request, times at both ends of the interval, a time equal
   to the end in another spelling, a declared epsilon in another spelling, and a memory
-  size of 2^64 - 1); it also checks unreadable text refused with the keyword readable
+  size of 2^64 - 1); it also checks that a request breaking its schema twice and
+  repeating a QoI id is refused with exactly its two schema violations and no semantic
+  one, unreadable text refused with the keyword readable
   and the normalisation (declared scales only, devices in the order cpu, cuda, times
   in the given order). The tests run in cpu-debug and cpu-release with g++-15 and
   clang++-21 with the full ctest of each build; the public header compiles with exceptions

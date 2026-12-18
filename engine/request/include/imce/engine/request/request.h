@@ -24,8 +24,9 @@
  *   a number other than zero, not zero; at `/budget/memory_bytes`: the
  *   integer is at most @f$2^{64}-1@f$;
  * - `interval_order` at `/model/interval/end`: `start < end`;
- * - `representable` at `/model/interval`: the difference of the doubles
- *   of `end` and `start` is finite and positive;
+ * - `representable` at `/model/interval`: for an interval with
+ *   `start < end`, the difference of the doubles of `end` and `start` is
+ *   finite and positive;
  * - `unique` at `/qois/<k>/id`: no earlier QoI has the same id;
  * - `within_interval` at `/qois/<k>/times/<j>`:
  *   `start <= time <= end`;

@@ -438,7 +438,7 @@ TEST(CatalogFilter, PredicateRelationsAtTheirBoundary) {
   EXPECT_TRUE(holds(kN, kLe, 3.0, 3, 100.0));
   EXPECT_TRUE(holds(kN, kGe, 3.0, 3, 0.0));
   EXPECT_FALSE(holds(kN, kGt, 3.0, 3, 0.0));
-  // A rounded value: 2^53 + 1 stored as 2^53 rounded up.
+  // A rounded value: 2^53 + 1, which rounds down to 2^53 (rounding 1).
   const CardPredicate above{"p", kN, kGe, 9007199254740992.0, 1};
   EXPECT_FALSE(PredicateHolds(above, std::uint64_t{1} << 53U, 0.0));
   const CardPredicate below{"p", kR, kLe, 2.0, -1};
