@@ -16,8 +16,8 @@ This script uses only the Python standard library and no IMCE code. From
   recovered from the quadrature-built ``u_eps`` by a local central
   difference;
 * the effective solution ``u_0 = x (1 - x) / (2 sqrt 3)``, ``q_0 = 1/2 - x``,
-  and the model errors: the mean ``int u_eps - int u_0`` (order eps^2,
-  0.66 % relative to the finite-scale mean at eps = 1/4), the pointwise
+  and the model errors: the mean ``|int u_eps - int u_0|`` (order eps^2,
+  0.66 % of the finite-scale mean at eps = 1/4), the pointwise
   maximum ``|u_eps - u_0|`` (order eps), the gradient maximum
   ``|u_eps' - u_0'|`` (order 1) and the flux ``q_eps - q_0 = C - 1/2``
   (order eps), with the agreement ``u_eps = u_0`` at period boundaries;
@@ -103,10 +103,12 @@ FLUX_SLOPE_TOL = 1e-9
 ORDER_BOUNDS = {"mean": (1.9, 2.1), "pointwise": (0.75, 1.25),
                 "gradient": (-0.25, 0.25), "flux": (0.999, 1.001)}
 GRADIENT_FLOOR = 0.1
-# Relative agreement between a recomputation and expected.json: the values
-# are deterministic IEEE computations; the slack absorbs last-digit
-# differences of the platform's sin.
-RECOMPUTE_RTOL = 1e-12
+# Agreement between a recomputation and expected.json, relative 1e-13 or
+# absolute 1e-17 (for values near zero): the values are deterministic IEEE
+# computations; the slack absorbs last-digit differences of the platform's
+# sin. The checks of the stated tolerances below read the stored arrays and
+# a fresh coarse computation, not the stored summaries.
+RECOMPUTE_RTOL = 1e-13
 RECOMPUTE_ATOL = 1e-17
 
 
@@ -395,8 +397,19 @@ def check(cases: dict[str, Any], interface: Path | None = None) -> list[dict[str
                flux_err <= FLUX_RECOVERY_TOL and slope_err <= FLUX_SLOPE_TOL
                and all(q == c["flux_constant"] - float(x) for q, x in zip(obs["q_eps"], xs)),
                {"max |q - (C - x)|": flux_err, "max |q' + 1|": slope_err})
+        # The allowance from the stored values and a fresh computation with
+        # half the sub-intervals per period.
+        coarse = Problem(eps, cases["quadrature"]["coarse_subintervals_per_period"],
+                         cases["quadrature"]["nodes"])
+        allowance = {
+            "flux_constant": abs(c["flux_constant"] - coarse.c),
+            "inverse_mean": abs(c["inverse_mean"] - coarse.inverse_mean),
+            "mean": abs(c["mean"]["u_eps"] - coarse.mean()),
+            "solution": max(abs(s - q) for s, q in zip(obs["u_eps"], coarse.solution(xs))),
+        }
         record(f"A1-allowance-{p}", "A1",
-               all(v <= ALLOWANCE_TOL for v in c["allowance"].values()), c["allowance"])
+               all(v <= ALLOWANCE_TOL for v in allowance.values())
+               and all(v <= ALLOWANCE_TOL for v in c["allowance"].values()), allowance)
         # Observation points: every phase of every period.
         phases = {}
         for x in xs[:-1]:
@@ -417,9 +430,13 @@ def check(cases: dict[str, Any], interface: Path | None = None) -> list[dict[str
                    for u0, d0, q0, x in zip(obs["u_0"], obs["du_0"], obs["q_0"], xs))
                and obs["du_eps"] == [prob.flux_integrand(float(x)) for x in xs],
                "u_0, u_0', q_0 and u_eps' equal the formulas at the stored points")
+        at_boundaries = [abs(obs["u_eps"][j] - obs["u_0"][j])
+                         for j, x in enumerate(xs) if (x / eps).denominator == 1]
         record(f"A2-period-boundaries-{p}", "A2",
-               c["period_boundary_difference"] <= PERIOD_BOUNDARY_TOL,
-               c["period_boundary_difference"])
+               len(at_boundaries) == int(1 / eps) + 1
+               and max(at_boundaries) <= PERIOD_BOUNDARY_TOL
+               and c["period_boundary_difference"] == max(at_boundaries),
+               max(at_boundaries))
         me = c["model_error"]
         record(f"A2-model-errors-{p}", "A2",
                me["pointwise"] == max(abs(a - b) for a, b in zip(obs["u_eps"], obs["u_0"]))

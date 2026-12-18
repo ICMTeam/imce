@@ -5,7 +5,8 @@ Every case copies this directory and the interface file
 research/interfaces/ref-B.json to a temporary directory, applies one defect
 (a wrong coefficient, flux constant, flux integrand, effective solution,
 mean, period set, phase count, quadrature, a tampered stored value, a stale
-checksum or a wrong interface field), regenerates the frozen files where the
+checksum, a stored value moved by 2e-14 with refreshed checksums, or a
+wrong interface field), regenerates the frozen files where the
 defect is in the generator or in cases.json (so the checksums agree with the
 defect), and runs the check with ``--interface``. The test passes only when
 the unmodified copy passes and every mutated copy fails with each check it
@@ -18,6 +19,7 @@ Usage::
 
 from __future__ import annotations
 
+import hashlib
 import json
 import shutil
 import subprocess
@@ -49,6 +51,22 @@ def edit_json(name: str, edit: Callable[[dict], None]) -> Callable[[Path], None]
         edit(data)
         path.write_text(json.dumps(data, indent=1) + "\n", encoding="utf-8")
     return apply
+
+
+def refresh_sums(root: Path) -> None:
+    """Rewrites SHA256SUMS for the current bytes of the four pinned files."""
+    names = ("cases.json", "expected.json", "mutation_test.py", "reference_b.py")
+    (root / "B" / "SHA256SUMS").write_text(
+        "".join(f"{hashlib.sha256((root / 'B' / n).read_bytes()).hexdigest()}  {n}\n"
+                for n in names), encoding="utf-8")
+
+
+def small_tamper(root: Path) -> None:
+    """Adds 2e-14 to the stored u_eps(1/2) at eps = 1/4 (within the
+    recomputation tolerance) and refreshes the checksums."""
+    edit_json("expected.json", lambda d: d["periods"][0]["observation"]["u_eps"].__setitem__(
+        32, d["periods"][0]["observation"]["u_eps"][32] + 2e-14))(root)
+    refresh_sums(root)
 
 
 def set_u(data: dict) -> None:
@@ -93,6 +111,7 @@ CASES: list[tuple[str, Callable[[Path], None], bool, list[str]]] = [
      ["cases-spec", "A1-allowance-1/4"]),
     ("tampered stored value", edit_json("expected.json", set_u), False,
      ["recompute", "frozen-sums"]),
+    ("small tamper, checksums refreshed", small_tamper, False, ["A1-allowance-1/4"]),
     ("stale checksum", replace("cases.json", "section B (spatial", "section B  (spatial"),
      False, ["frozen-sums"]),
     ("wrong interface field", edit_json("ref-B.json", set_iface), False, ["interface"]),
