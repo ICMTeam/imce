@@ -24,8 +24,9 @@ statement: The standard-library Python script benchmarks/references/B/reference_
   shows that each of 16 listed defects (among them a wrong coefficient amplitude,
   a flux constant off by 2e-15, a wrong flux integrand, another period set, a coarser
   quadrature, a tampered stored value, a stored u_ε changed by 2e-14 or 5e-15 with
-  every checksum refreshed, a stale checksum and a wrong interface field) makes the
-  check fail with the checks it names. This is what the checks show on the recorded
+  every file checksum refreshed (SHA256SUMS and the interface's per-file hashes; the
+  directory digest is left as is), a stale checksum and a wrong interface field) makes
+  the check fail with the checks it names. This is what the checks show on the recorded
   host, not a proof.
 status: proposed
 inputs:

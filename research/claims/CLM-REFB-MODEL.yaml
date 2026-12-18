@@ -16,8 +16,9 @@ statement: 'benchmarks/references/B/reference_b.py stores, at ε=1/4, 1/16, 1/64
   least 0.1 with observed orders in [-0.25, 0.25] (order 1); the flux error C-1/2
   has orders in [0.999, 1.001]. The mutation test shows that a wrong effective solution
   or mean, a mean without its weight 1-y, fewer phases per period, or a stored u_0
-  or u_0'' moved by 5e-18 with every checksum refreshed makes the check fail with
-  the checks it names. This is what the checks show on the recorded host, not a proof.'
+  or u_0'' moved by 5e-18 with every file checksum refreshed (SHA256SUMS and the interface''s
+  per-file hashes; the directory digest is left as is) makes the check fail with the
+  checks it names. This is what the checks show on the recorded host, not a proof.'
 status: proposed
 inputs:
 - benchmarks/references/B

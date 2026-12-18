@@ -1,13 +1,13 @@
 {
   "context": "CTX-REF-B",
   "path": "benchmarks/references/B",
-  "sha256": "f91398ed8754e7d9f7affd91bef237d0f56e0a48dd8568b798140dbbe5024f5c",
+  "sha256": "beb954a660d3d08e5ad5f12b32d62dd12460b1f2701c3334e7551f6406d76c0b",
   "digest_rule": "tools/imce-os directory hash of benchmarks/references/B (OVL-REFB-SPACE, OVL-REFB-ESTIMATE check it with digest_of)",
   "files": {
-    "SHA256SUMS": "b63862155e64d0682879320127d5ef1410d68b0df7da03a0d04a03d8581a629a",
+    "SHA256SUMS": "997408b5087a4d41a4b327d129322db446d89d913e67f212f40814645db57124",
     "cases.json": "4c8d972284fa1e666ee6c6dd0fde1ddb4e2c4525deb32db87b339a247a2f31b2",
     "expected.json": "d3064e00c22715dcfb2e80f70a18221c13905af5c36d780b8f31dab98c3757a1",
-    "mutation_test.py": "2a233ea74ac003b8532345b37a4352c7770463bf8a1c73e249670789a3e3e549",
+    "mutation_test.py": "307fa812ed850b40f41addf588fabded3f7c9a274ad2adbb291ec71c035c6382",
     "reference_b.py": "21a2129c4194adc01278498a7a3981f94f12a2a4a372bfdfcbcb64e25c8d18f9"
   },
   "check_command": "python3 -I -B benchmarks/references/B/reference_b.py --interface research/interfaces/ref-B.json",

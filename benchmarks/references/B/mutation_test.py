@@ -5,7 +5,7 @@ Every case copies this directory and the interface file
 research/interfaces/ref-B.json to a temporary directory, applies one defect
 (a wrong coefficient, flux constant, flux integrand, effective solution,
 mean, period set, phase count, quadrature, a tampered stored value, a stale
-checksum, stored values moved by 2e-14, 5e-15 or 5e-18 with every checksum
+checksum, stored values moved by 2e-14, 5e-15 or 5e-18 with every file checksum
 refreshed, or a wrong interface field), regenerates the frozen files where the
 defect is in the generator or in cases.json (so the checksums agree with the
 defect), and runs the check with ``--interface``. The test passes only when
@@ -66,7 +66,7 @@ def refresh_sums(root: Path) -> None:
 
 def tamper(index: int, delta: float, key: str = "u_eps") -> Callable[[Path], None]:
     """Adds delta to the stored observation[key][index] at eps = 1/4 and
-    refreshes every checksum."""
+    refreshes every file checksum (not the directory digest)."""
     def apply(root: Path) -> None:
         def edit(data: dict) -> None:
             data["periods"][0]["observation"][key][index] += delta
@@ -117,11 +117,11 @@ CASES: list[tuple[str, Callable[[Path], None], bool, list[str]]] = [
      ["cases-spec", "A1-allowance-1/4"]),
     ("tampered stored value", edit_json("expected.json", set_u), False,
      ["recompute", "frozen-sums"]),
-    ("u_eps + 2e-14, checksums refreshed", tamper(32, 2e-14), False, ["A1-allowance-1/4"]),
-    ("u_eps + 5e-15, checksums refreshed", tamper(33, 5e-15), False, ["A1-allowance-1/4"]),
-    ("u_0(0) = 5e-18, checksums refreshed", tamper(0, 5e-18, "u_0"), False,
+    ("u_eps + 2e-14, file checksums refreshed", tamper(32, 2e-14), False, ["A1-allowance-1/4"]),
+    ("u_eps + 5e-15, file checksums refreshed", tamper(33, 5e-15), False, ["A1-allowance-1/4"]),
+    ("u_0(0) = 5e-18, file checksums refreshed", tamper(0, 5e-18, "u_0"), False,
      ["A2-effective-1/4"]),
-    ("u_0'(1/2) = 5e-18, checksums refreshed", tamper(32, 5e-18, "du_0"), False,
+    ("u_0'(1/2) = 5e-18, file checksums refreshed", tamper(32, 5e-18, "du_0"), False,
      ["A2-effective-1/4"]),
     ("stale checksum", replace("cases.json", "section B (spatial", "section B  (spatial"),
      False, ["frozen-sums"]),
