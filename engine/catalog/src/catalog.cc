@@ -4,6 +4,8 @@
 #include "imce/engine/catalog/catalog.h"
 
 #include <algorithm>
+#include <array>
+#include <charconv>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -39,6 +41,114 @@ Status OutOfMemory() {
 
 std::string At(std::string_view prefix, std::size_t index) {
   return std::string(prefix) + "/" + std::to_string(index);
+}
+
+// A JSON number token as sign, significant digits and the decimal
+// exponent of the first digit: the value is 0.d1d2... * 10^point.
+struct Decimal {
+  bool negative = false;
+  std::string digits;  // No leading or trailing zero; empty for zero.
+  std::int64_t point = 0;
+};
+
+// Splits a number token of the JSON grammar (RFC 8259), which
+// ReadRecordText() has checked, or the scientific text std::to_chars()
+// writes, exactly. The exponent of a record number
+// has at most kMaxRecordExponent in magnitude.
+Decimal ParseDecimal(std::string_view text) {
+  Decimal out;
+  std::size_t i = 0;
+  if (i < text.size() && text[i] == '-') {
+    out.negative = true;
+    ++i;
+  }
+  std::string all;
+  std::int64_t integer_digits = 0;
+  bool fraction = false;
+  for (; i < text.size(); ++i) {
+    const char c = text[i];
+    if (c == '.') {
+      fraction = true;
+    } else if (c >= '0' && c <= '9') {
+      all.push_back(c);
+      integer_digits += fraction ? 0 : 1;
+    } else {
+      break;  // The exponent.
+    }
+  }
+  std::int64_t exponent = 0;
+  if (i < text.size()) {
+    ++i;  // 'e' or 'E'.
+    bool minus = false;
+    if (i < text.size() && (text[i] == '+' || text[i] == '-')) {
+      minus = text[i] == '-';
+      ++i;
+    }
+    for (; i < text.size(); ++i) {
+      exponent = std::min<std::int64_t>((exponent * 10) + (text[i] - '0'),
+                                        std::int64_t{1} << 40U);
+    }
+    exponent = minus ? -exponent : exponent;
+  }
+  const std::size_t first = all.find_first_not_of('0');
+  if (first == std::string::npos) {
+    out.negative = false;  // -0 is 0.
+    return out;
+  }
+  const std::size_t last = all.find_last_not_of('0');
+  out.digits = all.substr(first, last - first + 1);
+  out.point = integer_digits - static_cast<std::int64_t>(first) + exponent;
+  return out;
+}
+
+// The order of two magnitudes: -1, 0 or 1.
+int CompareMagnitude(const Decimal& a, const Decimal& b) {
+  if (a.digits.empty() || b.digits.empty()) {
+    return (a.digits.empty() ? 0 : 1) - (b.digits.empty() ? 0 : 1);
+  }
+  if (a.point != b.point) {
+    return a.point < b.point ? -1 : 1;
+  }
+  const int order = a.digits.compare(b.digits);
+  if (order == 0) {
+    return 0;
+  }
+  return order < 0 ? -1 : 1;
+}
+
+// The sign of a number: -1, 0 or 1.
+int Sign(const Decimal& value) {
+  if (value.digits.empty()) {
+    return 0;
+  }
+  return value.negative ? -1 : 1;
+}
+
+// The exact order of two numbers by their mathematical values (ADR 0005:
+// a reader decides from the number's text where a double would change the
+// decision): -1, 0 or 1. The same as in engine.request, which this module
+// does not depend on (docs/architecture/modules.csv).
+int CompareExact(std::string_view a_text, std::string_view b_text) {
+  const Decimal a = ParseDecimal(a_text);
+  const Decimal b = ParseDecimal(b_text);
+  const int sign_a = Sign(a);
+  const int sign_b = Sign(b);
+  if (sign_a != sign_b) {
+    return sign_a < sign_b ? -1 : 1;
+  }
+  const int magnitude = CompareMagnitude(a, b);
+  return sign_a < 0 ? -magnitude : magnitude;
+}
+
+// The exact decimal text of a finite double: every double is a dyadic
+// rational with at most 767 significant decimal digits, so std::to_chars()
+// with 800 digits after the point writes it exactly.
+std::string ExactText(double value) {
+  std::array<char, 832> buffer{};
+  const std::to_chars_result written =
+      std::to_chars(buffer.data(), buffer.data() + buffer.size(), value,
+                    std::chars_format::scientific, 800);
+  return {buffer.data(), written.ptr};
 }
 
 // Reads the fields of a schema-valid method card and collects the semantic
@@ -164,8 +274,13 @@ CardEstimator ReadEstimator(Reader& reader, const RecordValue& json,
             : PredicateQuantity::kStepOverScale;
     predicate.relation =
         RelationOf(reader.Text(reader.Child(condition, "relation")));
-    predicate.value =
-        reader.Real(reader.Child(condition, "value"), at + "/value");
+    const RecordValue& value = reader.Child(condition, "value");
+    predicate.value = reader.Real(value, at + "/value");
+    const Result<std::string_view> text = value.AsNumberText();
+    if (text.ok() && std::isfinite(predicate.value)) {
+      predicate.rounding = static_cast<std::int8_t>(
+          CompareExact(*text, ExactText(predicate.value)));
+    }
     estimator.applicability.push_back(std::move(predicate));
   }
   return estimator;
@@ -445,9 +560,17 @@ Result<std::vector<std::filesystem::path>> ListCardFiles(
   std::vector<std::filesystem::path> files;
   for (; it != std::filesystem::directory_iterator(); it.increment(error)) {
     const std::filesystem::directory_entry& entry = *it;
-    std::error_code kind;
-    if (entry.path().extension() == ".json" && entry.is_regular_file(kind)) {
-      files.push_back(entry.path());
+    if (entry.path().extension() == ".json") {
+      std::error_code kind;
+      const bool regular = entry.is_regular_file(kind);
+      if (kind) {
+        return Status(ErrorCode::kIo,
+                      entry.path().filename().string() +
+                          ": its type cannot be read: " + kind.message());
+      }
+      if (regular) {
+        files.push_back(entry.path());
+      }
     }
     if (error) {
       break;
@@ -621,15 +744,29 @@ bool PredicateHolds(const CardPredicate& predicate, std::uint64_t steps,
   } else {
     return false;
   }
+  if (predicate.rounding < -1 || predicate.rounding > 1 ||
+      std::isnan(quantity)) {
+    return false;
+  }
+  // The order of the quantity and the exact value v. The exact value lies
+  // within half a unit in the last place of its nearest double `value`, so
+  // a double other than `value` compares with v as with `value`; `value`
+  // itself compares with v by the sign of the rounding.
+  int order = 0;  // The sign of quantity - v.
+  if (quantity != predicate.value) {
+    order = quantity < predicate.value ? -1 : 1;
+  } else {
+    order = -predicate.rounding;
+  }
   switch (predicate.relation) {
     case PredicateRelation::kLt:
-      return quantity < predicate.value;
+      return order < 0;
     case PredicateRelation::kLe:
-      return quantity <= predicate.value;
+      return order <= 0;
     case PredicateRelation::kGe:
-      return quantity >= predicate.value;
+      return order >= 0;
     case PredicateRelation::kGt:
-      return quantity > predicate.value;
+      return order > 0;
   }
   return false;
 }

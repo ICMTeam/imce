@@ -10,17 +10,22 @@
  * rules the schema cannot express (ADR 0005, "semantic validation"). Each
  * rule broken is reported as a field-level reason: a RecordViolation whose
  * `pointer` is the JSON Pointer of the offending field, whose `keyword`
- * names the rule, and whose `message` explains it. Every violation is
- * reported, not only the first.
+ * names the rule, and whose `message` explains it. Validation is staged:
+ * a document that breaks its schema is refused with every schema
+ * violation; a schema-valid document is refused with every semantic
+ * violation (the semantic rules need the structure the schema ensures).
  *
- * The semantic rules are checked on the nearest doubles of the numbers,
- * the values the engine computes with:
+ * The semantic rules. Values are compared exactly, by the mathematical
+ * value of the numbers as written (ADR 0005: a reader decides from the
+ * number's text where a double would change the decision); a request is
+ * also refused when the doubles the engine computes with are unusable:
  *
  * - `representable` at the number: its nearest double is finite and, for
  *   a number other than zero, not zero; at `/budget/memory_bytes`: the
  *   integer is at most @f$2^{64}-1@f$;
  * - `interval_order` at `/model/interval/end`: `start < end`;
- * - `representable` at `/model/interval`: `end - start` is finite;
+ * - `representable` at `/model/interval`: the difference of the doubles
+ *   of `end` and `start` is finite and positive;
  * - `unique` at `/qois/<k>/id`: no earlier QoI has the same id;
  * - `within_interval` at `/qois/<k>/times/<j>`:
  *   `start <= time <= end`;
@@ -34,7 +39,8 @@
  * The rules that relate fields (`interval_order`, `within_interval`,
  * `agrees_with_model` and the interval length) are checked only when the
  * fields they relate are representable, and `within_interval` only when
- * the interval is ordered and its length finite. A declared scale with a
+ * the interval is ordered with a finite positive length. A declared scale
+ * with a
  * repeated name is reported as `unique` only.
  *
  * Normalisation: the scales the user declares, and only those (the engine
@@ -42,6 +48,9 @@
  * without repetition in the order cpu, cuda; the observation times of each
  * QoI in the order given. The metric (`max_abs`) and the interpolation
  * (`linear`) are fixed by contract 0.1.0 and not stored.
+ *
+ * The request structures are values: copying one copies every field
+ * (CODING_STANDARD 3.9).
  *
  * No function throws. A failed allocation is reported as
  * ErrorCode::kAllocation.

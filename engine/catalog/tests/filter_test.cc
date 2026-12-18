@@ -4,9 +4,9 @@
 // estimator that can establish a target, no applicable estimator, or
 // admitted) and, for an admitted card, the smallest uniform number of
 // steps at which an estimator applies. The queries use powers of two, so
-// the step over the scale (L / n) / epsilon is exact and each threshold
-// follows from the arithmetic: with L = 1 and epsilon = 2^-10 the step
-// over the scale is 1024 / n, so `step_over_scale le 2` first holds at
+// each threshold follows from the arithmetic (the step over the scale
+// (L / n) / epsilon is exact at the thresholds): with L = 1 and epsilon = 2^-10
+// the step over the scale is 1024 / n, so `step_over_scale le 2` first holds at
 // n = 512 and `lt 2` at n = 513.
 #include <cstdint>
 #include <limits>
@@ -233,6 +233,36 @@ std::vector<Row> PredicateRows() {
   };
 }
 
+std::vector<Row> ExactThresholdRows() {
+  const std::string models = R"(["relaxation"])";
+  const std::string cpu = R"(["cpu"])";
+  return {
+      // Exact thresholds: each row's decision differs from the one the
+      // nearest double of the threshold would give (ADR 0005).
+      {"steps ge 2^53 + 1, which rounds to 2^53, is beyond the range",
+       Card(models, cpu, One(kPosterior, "steps", "ge", "9007199254740993")),
+       "relaxation", kEpsilon, 1.0, kCpu,
+       CardFilterReason::kNoApplicableEstimator, std::nullopt},
+      {"steps lt 2.00000000000000001 holds at n = 2",
+       Card(models, cpu,
+            "[" +
+                Estimator(
+                    kPosterior,
+                    "[" + Condition("a", "steps", "ge", "2") + "," +
+                        Condition("b", "steps", "lt", "2.00000000000000001") +
+                        "]") +
+                "]"),
+       "relaxation", kEpsilon, 1.0, kCpu, CardFilterReason::kAdmitted, 2},
+      {"steps gt 2.99999999999999999: n = 3",
+       Card(models, cpu, One(kPosterior, "steps", "gt", "2.99999999999999999")),
+       "relaxation", kEpsilon, 1.0, kCpu, CardFilterReason::kAdmitted, 3},
+      {"step over scale le 1.99999999999999999: n = 513",
+       Card(models, cpu,
+            One(kPosterior, "step_over_scale", "le", "1.99999999999999999")),
+       "relaxation", kEpsilon, 1.0, kCpu, CardFilterReason::kAdmitted, 513},
+  };
+}
+
 std::vector<Row> SeveralEstimatorRows() {
   return {
       // Contract 0.1.0 has one estimator id, so cards with several
@@ -260,8 +290,9 @@ std::vector<Row> SeveralEstimatorRows() {
 
 std::vector<Row> Rows() {
   std::vector<Row> rows;
-  for (std::vector<Row> (*group)() : {M1Rows, ModelDeviceRows, EvidenceRows,
-                                      PredicateRows, SeveralEstimatorRows}) {
+  for (std::vector<Row> (*group)() :
+       {M1Rows, ModelDeviceRows, EvidenceRows, PredicateRows,
+        ExactThresholdRows, SeveralEstimatorRows}) {
     for (Row& row : group()) {
       rows.push_back(std::move(row));
     }
@@ -359,6 +390,36 @@ TEST(CatalogFilter, RefusesAnInvalidQuery) {
   }
 }
 
+// The rounding of a condition's value is the sign of the exact value minus
+// its nearest double: 2.00000000000000001 and 1.99999999999999999 round to
+// 2, 2^53 + 1 rounds to 2^53 (ties to even), and the double nearest 0.1 is
+// 0.1000000000000000055511151231257827..., above 0.1; 1e-320 rounds down to
+// the subnormal 2024 * 2^-1074 (1e-320 / 2^-1074 = 2024.02...).
+TEST(CatalogFilter, ConditionsKeepTheRoundingOfTheirValue) {
+  const std::vector<std::pair<std::string_view, int>> cases = {
+      {"2", 0},
+      {"2.0", 0},
+      {"2.00000000000000001", 1},
+      {"1.99999999999999999", -1},
+      {"9007199254740993", 1},
+      {"9007199254740992", 0},
+      {"0.1", -1},
+      {"-0.1", 1},
+      {"0.5", 0},
+      {"-0", 0},
+      {"1e-320", 1},
+  };
+  for (const auto& [text, rounding] : cases) {
+    SCOPED_TRACE(std::string(text));
+    const MethodCard card =
+        Card(R"(["relaxation"])", R"(["cpu"])",
+             One(kPosterior, "step_over_scale", "le", text));
+    ASSERT_EQ(card.estimators.size(), 1U);
+    ASSERT_EQ(card.estimators[0].applicability.size(), 1U);
+    EXPECT_EQ(card.estimators[0].applicability[0].rounding, rounding);
+  }
+}
+
 TEST(CatalogFilter, PredicateRelationsAtTheirBoundary) {
   const auto holds = [](PredicateQuantity quantity, PredicateRelation relation,
                         double value, std::uint64_t steps, double ratio) {
@@ -377,6 +438,14 @@ TEST(CatalogFilter, PredicateRelationsAtTheirBoundary) {
   EXPECT_TRUE(holds(kN, kLe, 3.0, 3, 100.0));
   EXPECT_TRUE(holds(kN, kGe, 3.0, 3, 0.0));
   EXPECT_FALSE(holds(kN, kGt, 3.0, 3, 0.0));
+  // A rounded value: 2^53 + 1 stored as 2^53 rounded up.
+  const CardPredicate above{"p", kN, kGe, 9007199254740992.0, 1};
+  EXPECT_FALSE(PredicateHolds(above, std::uint64_t{1} << 53U, 0.0));
+  const CardPredicate below{"p", kR, kLe, 2.0, -1};
+  EXPECT_FALSE(PredicateHolds(below, 1, 2.0));
+  EXPECT_TRUE(PredicateHolds(below, 1, 1.9999999999999998));
+  const CardPredicate invalid{"p", kR, kLe, 2.0, 2};
+  EXPECT_FALSE(PredicateHolds(invalid, 1, 1.0));
   // StepOverScale: (L / n) / epsilon.
   EXPECT_EQ(StepOverScale(1.0, 0.25, 2), 2.0);
   EXPECT_EQ(StepOverScale(1.0, kEpsilon, 512), 2.0);

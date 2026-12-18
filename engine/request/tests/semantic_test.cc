@@ -11,6 +11,7 @@
 #include <cstdint>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 #include "gtest/gtest.h"
@@ -66,7 +67,8 @@ std::string Apply(const std::vector<Edit>& edits) {
   return text;
 }
 
-std::vector<Row> Rows() {
+// Rows on single numbers and on the interval.
+std::vector<Row> NumberRows() {
   return {
       {"base", {}, {}},
       {"end equals start",
@@ -103,6 +105,12 @@ std::vector<Row> Rows() {
       {"declared scale value underflows",
        {{R"("value": 0.25)", R"("value": 1e-400)"}},
        {{"/declared_scales/0/value", "representable"}}},
+  };
+}
+
+// Rows on the relations between fields.
+std::vector<Row> RelationRows() {
+  return {
       {"duplicate QoI id",
        {{R"("id": "sampled")", R"("id": "end")"}},
        {{"/qois/1/id", "unique"}}},
@@ -132,6 +140,31 @@ std::vector<Row> Rows() {
       {"declared epsilon with another spelling is accepted",
        {{R"("value": 0.25)", R"("value": 25e-2)"}},
        {}},
+      // Exact values where the doubles agree (ADR 0005: decide from the
+      // number's text where a double would change the decision).
+      {"time just after the end, equal as doubles",
+       {{"[0.5, 0.25]", "[0.5, 1.00000000000000001]"}},
+       {{"/qois/1/times/1", "within_interval"}}},
+      {"time just before the start, equal as doubles",
+       {{R"("start": 0.0)", R"("start": 0.5)"},
+        {"[0.5, 0.25]", "[0.49999999999999999]"}},
+       {{"/qois/1/times/0", "within_interval"}}},
+      {"time equal to the end in another spelling is accepted",
+       {{"[0.5, 0.25]", "[100e-2, 0e5]"}},
+       {}},
+      {"end just below the start, equal as doubles",
+       {{R"("start": 0.0)", R"("start": 1.00000000000000001)"},
+        {R"("end": 1.0)", R"("end": 1)"},
+        {"[0.5, 0.25]", "[1]"}},
+       {{"/model/interval/end", "interval_order"}}},
+      {"ordered interval of zero length as doubles",
+       {{R"("start": 0.0)", R"("start": 1)"},
+        {R"("end": 1.0)", R"("end": 1.00000000000000001)"},
+        {"[0.5, 0.25]", "[1]"}},
+       {{"/model/interval", "representable"}}},
+      {"declared epsilon differs, equal as doubles",
+       {{R"("value": 0.25)", R"("value": 0.25000000000000001)"}},
+       {{"/declared_scales/0/value", "agrees_with_model"}}},
       {"every violation is reported",
        {{R"("end": 1.0)", R"("end": -1.0)"},
         {R"("id": "sampled")", R"("id": "end")"},
@@ -142,6 +175,14 @@ std::vector<Row> Rows() {
         {"/declared_scales/0/name", "known_scale"},
         {"/budget/wall_time_seconds", "representable"}}},
   };
+}
+
+std::vector<Row> Rows() {
+  std::vector<Row> rows = NumberRows();
+  for (Row& row : RelationRows()) {
+    rows.push_back(std::move(row));
+  }
+  return rows;
 }
 
 TEST(RequestSemantics, EachRowIsRefusedWithExactlyItsReasons) {

@@ -36,9 +36,18 @@
  *    steps n in @f$[1, 2^{53}]@f$ on the query's interval, where the step
  *    over the scale is StepOverScale().
  *
+ * Each condition compares its quantity with the exact value of the
+ * condition as written, not with its nearest double (ADR 0005: a reader
+ * decides from the number's text where a double would change the
+ * decision).
+ *
  * Stability is not a filter: the step over the scale of a conditionally
  * stable method falls below its limit for enough steps, and the choice of
  * the steps belongs to engine.select.
+ *
+ * The card structures are values: copying one copies every field
+ * (CODING_STANDARD 3.9); CatalogViolation is move-only, as RecordViolation
+ * is.
  *
  * No function throws. A failed allocation is reported as
  * ErrorCode::kAllocation.
@@ -107,8 +116,12 @@ struct CardPredicate {
   PredicateQuantity quantity = PredicateQuantity::kSteps;
   /// The relation.
   PredicateRelation relation = PredicateRelation::kGe;
-  /// The value: finite.
+  /// The value as the nearest double: finite.
   double value = 0.0;
+  /// The sign of the exact value as written minus `value`: -1, 0 or 1;
+  /// 0 when `value` is exact. PredicateHolds() uses it to compare with
+  /// the exact value.
+  std::int8_t rounding = 0;
 };
 
 /**
@@ -257,12 +270,15 @@ struct CatalogViolation {
                                    std::uint64_t steps) noexcept;
 
 /**
- * @brief Whether one condition holds.
+ * @brief Whether one condition holds, comparing the quantity, a double,
+ *   with the exact value of the condition (`value` and `rounding`), so a
+ *   value that rounds to a double is not mistaken for it (ADR 0005).
  * @param[in] predicate The condition.
- * @param[in] steps The number of steps, compared as a double.
+ * @param[in] steps The number of steps, compared as a double (exact up to
+ *   @f$2^{53}@f$).
  * @param[in] step_over_scale The step over the scale.
- * @return Whether `quantity relation value` holds; false for a quantity
- *   or relation outside its enumeration.
+ * @return Whether `quantity relation value` holds; false for a quantity,
+ *   relation or rounding outside its range.
  * @note Thread-safe; runs on the host only.
  * @ingroup imce_engine
  */

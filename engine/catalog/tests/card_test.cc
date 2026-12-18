@@ -5,6 +5,8 @@
 // hand, each row with the exact set of field-level reasons; and loading a
 // catalog directory (file selection and order, duplicate ids, a refused
 // card, an empty or missing directory).
+#include <chrono>
+#include <cstddef>
 #include <cstdint>
 #include <filesystem>
 #include <string>
@@ -163,8 +165,12 @@ class CatalogDirectory : public ::testing::Test {
   void SetUp() override {
     const ::testing::TestInfo* info =
         ::testing::UnitTest::GetInstance()->current_test_info();
-    directory_ = std::filesystem::temp_directory_path() /
-                 (std::string("imce-catalog-") + info->name());
+    // Unique per run: concurrent test runs do not share it.
+    directory_ =
+        std::filesystem::temp_directory_path() /
+        (std::string("imce-catalog-") + info->name() + "-" +
+         std::to_string(
+             std::chrono::steady_clock::now().time_since_epoch().count()));
     std::error_code error;
     std::filesystem::remove_all(directory_, error);
     ASSERT_TRUE(std::filesystem::create_directories(directory_, error))
@@ -267,7 +273,18 @@ TEST_F(CatalogDirectory, RefusesAMissingDirectoryAndAnOversizedFile) {
   ASSERT_FALSE(missing.ok());
   EXPECT_EQ(missing.status().code(), ErrorCode::kIo);
 
-  Write("big.json", std::string(kMaxMethodCardBytes + 1, ' '));
+  // 1 MiB is read (and refused as unreadable JSON); one byte more is not.
+  constexpr std::size_t kMiB = 1048576;
+  Write("big.json", std::string(kMiB, ' '));
+  std::vector<CatalogViolation> at_limit;
+  const Result<std::vector<MethodCard>> limit =
+      LoadMethodCatalog(directory_, &at_limit);
+  ASSERT_FALSE(limit.ok());
+  EXPECT_EQ(limit.status().code(), ErrorCode::kInvalidArgument);
+  ASSERT_EQ(at_limit.size(), 1U);
+  EXPECT_EQ(at_limit[0].violation.keyword, "readable");
+
+  Write("big.json", std::string(kMiB + 1, ' '));
   std::vector<CatalogViolation> violations;
   const Result<std::vector<MethodCard>> big =
       LoadMethodCatalog(directory_, &violations);

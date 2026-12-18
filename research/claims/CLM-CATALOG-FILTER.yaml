@@ -8,22 +8,26 @@ statement: 'FilterMethodCards (engine/catalog/include/imce/engine/catalog/catalo
   first that holds of: the card does not list the query''s model; none of its devices
   is in the budget; none of its estimators is a posterior estimate or certified
   bound (R8, R9); no such estimator''s applicability predicate (E1) holds for any
-  uniform number of steps from 1 to 2^53 on the query''s interval and scale; for
-  an admitted card it gives the smallest such number of steps. Method cards are
-  loaded (ReadMethodCard, LoadMethodCatalog) only when valid against the schema
-  of an implemented version and the semantic rules of the header. imce.engine.catalog.filter
-  checks 28 rows whose decisions are derived by hand from the M1 cards and hand-written
-  cards on queries with power-of-two scales (2 filtered for the model, 2 for the
-  device, 3 for the evidence class, 8 for no applicable estimator, 13 admitted with
-  their smallest number of steps, among them the boundaries le versus lt at 512 and
-  513 steps and 2^53 steps), the order of decisions, the explanations and the refusal
-  of 7 invalid queries. imce.engine.catalog.fixtures checks that the 3 valid method
-  card fixtures of contracts/fixtures/0.1.0 are accepted with their fields, that each
-  of the 10 invalid ones is refused with the pointer and keyword of invalid/expectations.json,
-  and that a request or an unknown version is refused. imce.engine.catalog.card checks
-  9 cards refused with exactly their semantic reasons and the loading of a catalog
-  directory (selection and order of files, a repeated id, a refused card, an unknown
-  version, an empty or missing directory, an oversized file). The tests run in cpu-debug
+  uniform number of steps from 1 to 2^53 on the query''s interval and scale, each
+  condition compared with its value exactly as written (ADR 0005); for an admitted
+  card it gives the smallest such number of steps. Method cards are loaded (ReadMethodCard,
+  LoadMethodCatalog) only when valid against the schema of an implemented version
+  and the semantic rules of the header. imce.engine.catalog.filter checks 32 rows
+  whose decisions are derived by hand from the M1 cards and hand-written cards on
+  queries with power-of-two scales (2 filtered for the model, 2 for the device, 3
+  for the evidence class, 9 for no applicable estimator, 16 admitted with their smallest
+  number of steps), among them the boundaries le versus lt at 512 and 513 steps,
+  2^53 steps, and four rows whose thresholds round to a double that would decide
+  otherwise (2^53 + 1, 2.00000000000000001, 2.99999999999999999, 1.99999999999999999);
+  it also checks the rounding recorded for 11 condition values, the order of decisions,
+  the explanations and the refusal of 7 invalid queries. imce.engine.catalog.fixtures
+  checks that the 3 valid method card fixtures of contracts/fixtures/0.1.0 are accepted
+  with their fields, that each of the 10 invalid ones is refused with the pointer
+  and keyword of invalid/expectations.json, and that a request or an unknown version
+  is refused. imce.engine.catalog.card checks 9 cards refused with exactly their
+  semantic reasons and the loading of a catalog directory (selection and order of
+  files, a repeated id, a refused card, an unknown version, an empty or missing directory,
+  a file of 1 MiB read and one of 1 MiB + 1 byte refused). The tests run in cpu-debug
   and cpu-release with g++-15 and clang++-21 with the full ctest of each build; the
   public header compiles with exceptions disabled (imce.engine.catalog.no_exceptions),
   Doxygen reports no warning for it (imce.engine.catalog.docs), and the module passes

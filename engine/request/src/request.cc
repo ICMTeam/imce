@@ -71,6 +71,16 @@ class Reader {
     return std::string(*text);
   }
 
+  // The text of a number, exactly as written.
+  std::string NumberText(const RecordValue& value) {
+    const Result<std::string_view> text = value.AsNumberText();
+    if (!text.ok()) {
+      broken_ = true;
+      return {};
+    }
+    return std::string(*text);
+  }
+
   // The nearest double of a number, or nothing (with a `representable`
   // violation) when it is infinite or a non-zero number rounds to zero.
   std::optional<double> Real(const RecordValue& value,
@@ -98,32 +108,144 @@ std::string At(std::string_view prefix, std::size_t index) {
   return std::string(prefix) + "/" + std::to_string(index);
 }
 
+// A JSON number token as sign, significant digits and the decimal
+// exponent of the first digit: the value is 0.d1d2... * 10^point.
+struct Decimal {
+  bool negative = false;
+  std::string digits;  // No leading or trailing zero; empty for zero.
+  std::int64_t point = 0;
+};
+
+// Splits a number token of the JSON grammar (RFC 8259), which
+// ReadRecordText() has checked, exactly. The exponent of a record number
+// has at most kMaxRecordExponent in magnitude.
+Decimal ParseDecimal(std::string_view text) {
+  Decimal out;
+  std::size_t i = 0;
+  if (i < text.size() && text[i] == '-') {
+    out.negative = true;
+    ++i;
+  }
+  std::string all;
+  std::int64_t integer_digits = 0;
+  bool fraction = false;
+  for (; i < text.size(); ++i) {
+    const char c = text[i];
+    if (c == '.') {
+      fraction = true;
+    } else if (c >= '0' && c <= '9') {
+      all.push_back(c);
+      integer_digits += fraction ? 0 : 1;
+    } else {
+      break;  // The exponent.
+    }
+  }
+  std::int64_t exponent = 0;
+  if (i < text.size()) {
+    ++i;  // 'e' or 'E'.
+    bool minus = false;
+    if (i < text.size() && (text[i] == '+' || text[i] == '-')) {
+      minus = text[i] == '-';
+      ++i;
+    }
+    for (; i < text.size(); ++i) {
+      exponent = std::min<std::int64_t>((exponent * 10) + (text[i] - '0'),
+                                        std::int64_t{1} << 40U);
+    }
+    exponent = minus ? -exponent : exponent;
+  }
+  const std::size_t first = all.find_first_not_of('0');
+  if (first == std::string::npos) {
+    out.negative = false;  // -0 is 0.
+    return out;
+  }
+  const std::size_t last = all.find_last_not_of('0');
+  out.digits = all.substr(first, last - first + 1);
+  out.point = integer_digits - static_cast<std::int64_t>(first) + exponent;
+  return out;
+}
+
+// The order of two magnitudes: -1, 0 or 1.
+int CompareMagnitude(const Decimal& a, const Decimal& b) {
+  if (a.digits.empty() || b.digits.empty()) {
+    return (a.digits.empty() ? 0 : 1) - (b.digits.empty() ? 0 : 1);
+  }
+  if (a.point != b.point) {
+    return a.point < b.point ? -1 : 1;
+  }
+  const int order = a.digits.compare(b.digits);
+  if (order == 0) {
+    return 0;
+  }
+  return order < 0 ? -1 : 1;
+}
+
+// The sign of a number: -1, 0 or 1.
+int Sign(const Decimal& value) {
+  if (value.digits.empty()) {
+    return 0;
+  }
+  return value.negative ? -1 : 1;
+}
+
+// The exact order of two numbers by their mathematical values (ADR 0005:
+// a reader decides from the number's text where a double would change the
+// decision): -1, 0 or 1.
+int CompareExact(std::string_view a_text, std::string_view b_text) {
+  const Decimal a = ParseDecimal(a_text);
+  const Decimal b = ParseDecimal(b_text);
+  const int sign_a = Sign(a);
+  const int sign_b = Sign(b);
+  if (sign_a != sign_b) {
+    return sign_a < sign_b ? -1 : 1;
+  }
+  const int magnitude = CompareMagnitude(a, b);
+  return sign_a < 0 ? -magnitude : magnitude;
+}
+
+// The facts about the model that other fields are checked against: the
+// texts of representable numbers (empty otherwise).
+struct ModelFacts {
+  const RecordValue* epsilon = nullptr;
+  std::string start;
+  std::string end;
+  bool interval_ok = false;
+};
+
 RequestModel ReadModel(Reader& reader, const RecordValue& document,
-                       bool& interval_ok, std::optional<double>& epsilon) {
+                       ModelFacts& facts) {
   RequestModel model;
   const RecordValue& json = reader.Child(document, "model");
-  epsilon = reader.Real(reader.Child(json, "epsilon"), "/model/epsilon");
+  const RecordValue& epsilon_json = reader.Child(json, "epsilon");
+  const std::optional<double> epsilon =
+      reader.Real(epsilon_json, "/model/epsilon");
   const std::optional<double> initial =
       reader.Real(reader.Child(json, "initial_value"), "/model/initial_value");
   const RecordValue& interval = reader.Child(json, "interval");
+  const RecordValue& start_json = reader.Child(interval, "start");
+  const RecordValue& end_json = reader.Child(interval, "end");
   const std::optional<double> start =
-      reader.Real(reader.Child(interval, "start"), "/model/interval/start");
+      reader.Real(start_json, "/model/interval/start");
   const std::optional<double> end =
-      reader.Real(reader.Child(interval, "end"), "/model/interval/end");
+      reader.Real(end_json, "/model/interval/end");
   model.epsilon = epsilon.value_or(0.0);
   model.initial_value = initial.value_or(0.0);
   model.start = start.value_or(0.0);
   model.end = end.value_or(0.0);
-  interval_ok = false;
+  facts.epsilon = epsilon ? &epsilon_json : nullptr;
+  facts.interval_ok = false;
   if (start && end) {
-    if (!(*start < *end)) {
+    facts.start = reader.NumberText(start_json);
+    facts.end = reader.NumberText(end_json);
+    if (CompareExact(facts.start, facts.end) >= 0) {
       reader.Add("/model/interval/end", "interval_order",
                  "the end of the interval is not after its start");
-    } else if (!std::isfinite(*end - *start)) {
+    } else if (!std::isfinite(*end - *start) || *end - *start <= 0.0) {
       reader.Add("/model/interval", "representable",
-                 "the length of the interval is not a finite double");
+                 "the length of the interval is not a finite positive "
+                 "double");
     } else {
-      interval_ok = true;
+      facts.interval_ok = true;
     }
   }
   return model;
@@ -131,7 +253,7 @@ RequestModel ReadModel(Reader& reader, const RecordValue& document,
 
 std::vector<RequestScale> ReadScales(Reader& reader,
                                      const RecordValue& document,
-                                     const std::optional<double>& epsilon) {
+                                     const ModelFacts& facts) {
   std::vector<RequestScale> scales;
   const Result<const RecordValue*> declared = document.Find("declared_scales");
   if (!declared.ok()) {
@@ -143,8 +265,9 @@ std::vector<RequestScale> ReadScales(Reader& reader,
     const RecordValue& json = reader.Element(**declared, k);
     RequestScale scale;
     scale.name = reader.Text(reader.Child(json, "name"));
+    const RecordValue& value_json = reader.Child(json, "value");
     const std::optional<double> value =
-        reader.Real(reader.Child(json, "value"), pointer + "/value");
+        reader.Real(value_json, pointer + "/value");
     scale.value = value.value_or(0.0);
     if (std::find(seen.begin(), seen.end(), scale.name) != seen.end()) {
       reader.Add(pointer + "/name", "unique",
@@ -158,7 +281,9 @@ std::vector<RequestScale> ReadScales(Reader& reader,
                  "is epsilon");
       continue;
     }
-    if (value && epsilon && *value != *epsilon) {
+    // Exact equality of the values, not of their doubles.
+    if (value && facts.epsilon != nullptr &&
+        !value_json.Equals(*facts.epsilon)) {
       reader.Add(pointer + "/value", "agrees_with_model",
                  "the declared epsilon differs from /model/epsilon");
       continue;
@@ -173,7 +298,7 @@ std::vector<RequestScale> ReadScales(Reader& reader,
 }
 
 std::vector<RequestQoi> ReadQois(Reader& reader, const RecordValue& document,
-                                 const RequestModel& model, bool interval_ok) {
+                                 const ModelFacts& facts) {
   std::vector<RequestQoi> qois;
   const RecordValue& list = reader.Child(document, "qois");
   for (std::size_t k = 0; k < list.size(); ++k) {
@@ -200,11 +325,15 @@ std::vector<RequestQoi> ReadQois(Reader& reader, const RecordValue& document,
       qoi.times.reserve(times.size());
       for (std::size_t j = 0; j < times.size(); ++j) {
         const std::string at = At(pointer + "/times", j);
-        const std::optional<double> time =
-            reader.Real(reader.Element(times, j), at);
-        if (time && interval_ok && (*time < model.start || *time > model.end)) {
-          reader.Add(at, "within_interval",
-                     "the observation time is outside the interval");
+        const RecordValue& time_json = reader.Element(times, j);
+        const std::optional<double> time = reader.Real(time_json, at);
+        if (time && facts.interval_ok) {
+          const std::string text = reader.NumberText(time_json);
+          if (CompareExact(text, facts.start) < 0 ||
+              CompareExact(text, facts.end) > 0) {
+            reader.Add(at, "within_interval",
+                       "the observation time is outside the interval");
+          }
         }
         qoi.times.push_back(time.value_or(0.0));
       }
@@ -285,11 +414,10 @@ Result<ProblemRequest> Normalise(const RecordValue& document,
   request.mode = reader.Text(reader.Child(document, "mode")) == "benchmark"
                      ? ProblemMode::kBenchmark
                      : ProblemMode::kNormal;
-  bool interval_ok = false;
-  std::optional<double> epsilon;
-  request.model = ReadModel(reader, document, interval_ok, epsilon);
-  request.scales = ReadScales(reader, document, epsilon);
-  request.qois = ReadQois(reader, document, request.model, interval_ok);
+  ModelFacts facts;
+  request.model = ReadModel(reader, document, facts);
+  request.scales = ReadScales(reader, document, facts);
+  request.qois = ReadQois(reader, document, facts);
   request.budget = ReadBudget(reader, document);
   if (reader.broken()) {
     found.clear();
