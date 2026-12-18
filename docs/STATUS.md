@@ -16,7 +16,7 @@ Updated 2026-12-18 · target IMCE v1.0 by 2027-03-07 (79 calendar days left)
 
 | Gate | Date | Cover | Nodes glued | Passed |
 |---|---|---|---|---|
-| M0 Foundation, contracts and trusted workflow | 2026-12-20 | COV-M0 | 15/15 | no |
+| M0 Foundation, contracts and trusted workflow | 2026-12-20 | COV-M0 | 15/15 | yes |
 | M1 Intelligent ODE solve (family A) | 2027-01-10 | COV-M1 | 7/14 | no |
 | M2 Multiscale elliptic (family B), PC1 web and assistant | 2027-01-31 | COV-M2 | 1/10 | no |
 | M3 Space-time reaction-diffusion (family C), device path, PC2 | 2027-02-14 | COV-M3 | 0/9 | no |
@@ -94,7 +94,6 @@ CTX-E-REQUEST-CATALOG → CTX-E-SELECT-ODE → CTX-E-RUN → CTX-E-RECORD → CT
 
 ## Next
 
-- gate M0 (M0): Whole-tree result of gate M0
 - start CTX-E-REQUEST-CATALOG (M1): engine.request and engine.catalog
 - start CTX-K-SPACE-ELLIPTIC (M2): kernels.space: conservative 1D elliptic operator
 - start CTX-K-MULTISCALE (M2): kernels.multiscale: 1D effective coefficient
@@ -106,6 +105,7 @@ CTX-E-REQUEST-CATALOG → CTX-E-SELECT-ODE → CTX-E-RUN → CTX-E-RECORD → CT
 
 | Time | Event | Node | Note |
 |---|---|---|---|
+| 2026-12-18T11:42:10+00:00 | evidence:pass |  | EVD-GATE-M0-9 test by ci |
 | 2026-12-18T06:59:23+00:00 | glue | CTX-REF-B | 4d4353a08282b3acbf5794c650d398393a27a61605a7614170cba7c138362736 |
 | 2026-12-18T06:59:16+00:00 | claim:seal | CTX-REF-B | CLM-REFB-MODEL |
 | 2026-12-18T06:59:13+00:00 | claim:seal | CTX-REF-B | CLM-REFB-FLUX |
@@ -120,4 +120,3 @@ CTX-E-REQUEST-CATALOG → CTX-E-SELECT-ODE → CTX-E-RUN → CTX-E-RECORD → CT
 | 2026-12-18T06:20:47+00:00 | evidence:pass |  | EVD-REFB-MUTATION-1 test by claude |
 | 2026-12-18T06:08:47+00:00 | evidence:pass |  | EVD-REFB-CHECK-1 test by claude |
 | 2026-12-18T06:00:16+00:00 | evidence:fail |  | EVD-REFB-REVIEW-1 review by codex |
-| 2026-12-18T05:52:38+00:00 | status:active | CTX-REF-B |  |
