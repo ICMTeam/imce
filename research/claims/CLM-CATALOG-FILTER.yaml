@@ -36,4 +36,8 @@ statement: 'FilterMethodCards (engine/catalog/include/imce/engine/catalog/catalo
 status: proposed
 inputs:
 - engine/catalog
-evidence: []
+evidence:
+- EVD-REQCAT-DEBUG-GCC-1
+- EVD-REQCAT-DEBUG-CLANG-1
+- EVD-REQCAT-RELEASE-GCC-1
+- EVD-REQCAT-RELEASE-CLANG-1

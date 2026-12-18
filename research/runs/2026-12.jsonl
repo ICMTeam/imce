@@ -1586,3 +1586,7 @@
 {"commit": "c06d3b1e53a17855988bd1ca526b17d0aacdf02e", "context": null, "event": "evidence:fail", "note": "EVD-REQCAT-REVIEW-1 review by codex", "time": "2026-12-18T13:02:25+00:00"}
 {"commit": "3dee6b0a80c563f959151eb01eb587663b0fdc9f", "context": null, "event": "evidence:fail", "note": "EVD-REQCAT-REVIEW-2 review by codex", "time": "2026-12-18T13:11:10+00:00"}
 {"commit": "3b436bfac7eb6adcff7026aacb6378a61ccc3053", "context": null, "event": "evidence:pass", "note": "EVD-REQCAT-REVIEW-3 review by codex", "time": "2026-12-18T13:15:01+00:00"}
+{"commit": "a0e8b467a1548369298d834b59b3bbebf53d0493", "context": null, "event": "evidence:pass", "note": "EVD-REQCAT-DEBUG-GCC-1 test by claude", "time": "2026-12-18T14:03:25+00:00"}
+{"commit": "a0e8b467a1548369298d834b59b3bbebf53d0493", "context": null, "event": "evidence:pass", "note": "EVD-REQCAT-DEBUG-CLANG-1 test by claude", "time": "2026-12-18T14:50:04+00:00"}
+{"commit": "a0e8b467a1548369298d834b59b3bbebf53d0493", "context": null, "event": "evidence:pass", "note": "EVD-REQCAT-RELEASE-GCC-1 test by claude", "time": "2026-12-18T15:38:04+00:00"}
+{"commit": "a0e8b467a1548369298d834b59b3bbebf53d0493", "context": null, "event": "evidence:pass", "note": "EVD-REQCAT-RELEASE-CLANG-1 test by claude", "time": "2026-12-18T16:25:18+00:00"}

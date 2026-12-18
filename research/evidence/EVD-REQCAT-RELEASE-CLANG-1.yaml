@@ -1,0 +1,28 @@
+kind: Evidence
+id: EVD-REQCAT-RELEASE-CLANG-1
+type: test
+by: claude
+verdict: pass
+commit: a0e8b467a1548369298d834b59b3bbebf53d0493
+command: rm -rf build/cpu-release && export CXX=clang++-21 && cmake --preset cpu-release
+  -DIMCE_REQUIRE_DOXYGEN=ON && cmake --build --preset cpu-release && ctest --preset
+  cpu-release && ctest --preset cpu-release -R '^imce[.]engine[.](request|catalog)[.]'
+  -V
+recorded_at: '2026-12-18T16:25:17+00:00'
+sources:
+- path: research/evidence/files/CTX-E-REQUEST-CATALOG/release-clang-21-1.log
+  sha256: 33224e545afd91693b48582c4fd0c96e2f3c2c64c064dce0508942aae30cd9b6
+tested_inputs:
+  engine: 72088b92a8d9d329f8a936696ffd5df8cbba57e801a21e762601403f9bb9dfa9
+  engine/request: 6f41909525913c28459c70d9166661d18fa6c8ab88ed2a0ea0cf7f1ede5fc383
+  engine/catalog: 5f1094199ceb0f5c63c45a9ceb16d1cb3777b0968b9f790fc56e54a346b7a4ef
+supports:
+- CLM-REQUEST-FIELDS
+- CLM-CATALOG-FILTER
+claim_specs:
+  CLM-REQUEST-FIELDS: 50b958951b8b13f2d63be08bdb8c82d0d6fd8dc271fa5101c1679901b0e4afea
+  CLM-CATALOG-FILTER: 47b0191699feec22e09ac5d7cbaa0e9fc23a297999674d0f83ded61130563c53
+config: clang-21
+context_inputs:
+  CTX-F-RECORDS: 0da7babeffc1fbc23ebc2d61938fd221b63ceddc347ed227949973a62b6c9f2c
+subject: 756fc027562b15edabde721b8654aa4d746eb2b97116a35c5045b6fbb1750b96

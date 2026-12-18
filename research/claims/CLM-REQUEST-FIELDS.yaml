@@ -36,4 +36,8 @@ statement: 'ReadProblemRequest and NormaliseProblemRequest (engine/request/inclu
 status: proposed
 inputs:
 - engine/request
-evidence: []
+evidence:
+- EVD-REQCAT-DEBUG-GCC-1
+- EVD-REQCAT-DEBUG-CLANG-1
+- EVD-REQCAT-RELEASE-GCC-1
+- EVD-REQCAT-RELEASE-CLANG-1
