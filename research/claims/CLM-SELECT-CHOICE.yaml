@@ -1,0 +1,33 @@
+kind: Claim
+id: CLM-SELECT-CHOICE
+context: CTX-E-SELECT-ODE
+acceptance: A2
+statement: 'SelectOde() (engine/select/include/imce/engine/select/select.h) chooses,
+  among the candidates (an admitted method card with a global step doubling estimator
+  and N coarse steps of the ladder, standing for the solves with N and 2N steps)
+  that are stable, whose estimator applies and whose predicted estimate meets every
+  target, the one of least predicted weighted work (ties: card order, then fewer
+  steps), and none if there is none; it forces no method switch. imce.engine.select.trials
+  compares the choice, on each of the 12 frozen test requests of benchmark A (cases.json,
+  split test: four scales, endpoint, sampled maximum and joint targets), with every
+  option of the ladder tried by Solve() of solvers.ode on the frozen observation
+  set (3 cards, 14 N, each with N and 2N steps): an option is feasible when both
+  solves are accepted, the estimator applies and, for every target, the step-doubling
+  estimate s max|O_N - O_2N| / (2^p - 1) and the true error of the finer solution
+  against cos t + exp(-t/eps) are both within the tolerance. On every request the
+  choice is feasible and its realised weighted work is at most twice the least work
+  of a feasible option; it is that option on 11 of the 12 and twice it on A-TEST-04
+  (Heun-Euler N = 80 instead of 40); the choices use all three methods (forward Euler,
+  backward Euler, Heun-Euler) and the test requires none. imce.engine.select.select
+  checks hand-derived cases: the predicted estimate at a calibrated scale and at
+  the log-midpoint of two, the regime bounds, each exclusion (unstable, not applicable,
+  outside the calibration for another interval, initial value, scale, card id, order
+  or an uncalibrated regime, predicted miss), the choice of least work with its work,
+  ties, no choice, the recorded filter, the predicted work of each card and its overflow,
+  and the refusal of 19 invalid queries. The tests run in cpu-debug and cpu-release
+  with g++-15 and clang++-21. The comparison holds on these 12 requests; it is not
+  a proof for other requests.'
+status: proposed
+inputs:
+- engine/select
+evidence: []
