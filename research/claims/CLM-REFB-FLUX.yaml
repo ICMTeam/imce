@@ -30,4 +30,6 @@ status: proposed
 inputs:
 - benchmarks/references/B
 - research/interfaces/ref-B.json
-evidence: []
+evidence:
+- EVD-REFB-CHECK-1
+- EVD-REFB-MUTATION-1

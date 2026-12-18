@@ -1,0 +1,23 @@
+kind: Evidence
+id: EVD-REFB-CHECK-1
+type: test
+by: claude
+verdict: pass
+commit: 9e1a3711c0afbe93c178a0355f6a962e50eb596f
+command: python3 -I -B benchmarks/references/B/reference_b.py --interface research/interfaces/ref-B.json
+recorded_at: '2026-12-18T06:08:47+00:00'
+sources:
+- path: research/evidence/files/CTX-REF-B/check-9e1a371.json
+  sha256: a1ce1a07309fd78b2ab673d777dab15776454e31ed0f109473a476c573fb49d5
+tested_inputs:
+  benchmarks/references/B: 0b90538046815e1ea9377e72bdbb097e446cff10d59104920d6d21112ade6ab4
+  research/interfaces/ref-B.json: 1a30eb21e64b2b3fd2c992e86322c1b75327a9f892996ce0aa502d4ae6f91fcf
+supports:
+- CLM-REFB-FLUX
+- CLM-REFB-MODEL
+claim_specs:
+  CLM-REFB-FLUX: 54bae587fc8fd97fbe5bd2f8d5cfc0a06f47ac0fc0871e747becce68ca27cbe6
+  CLM-REFB-MODEL: 52a954bf49d0f19d8589e18968f0aa4807b4ba10612f8d46fb245f93ae667799
+context_inputs:
+  CTX-OS: 8b2c2e6fecae3dab003c6c4041767b5a480d6772f9566fd8eb37a58c8bc25a77
+subject: 9bfcd19693c52d371a9b0ed12ad190ffd96aae19647cf79b12784c236d927b1d
