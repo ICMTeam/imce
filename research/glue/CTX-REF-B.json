@@ -1,0 +1,93 @@
+{
+  "claims": {
+    "CLM-REFB-FLUX": {
+      "acceptance": "A1",
+      "input_hashes": {
+        "benchmarks/references/B": "beb954a660d3d08e5ad5f12b32d62dd12460b1f2701c3334e7551f6406d76c0b",
+        "claim": "6eb412bc5137e60f154e8273a7183045fb1c4e79c38d5c337956a27197242940",
+        "research/interfaces/ref-B.json": "77bbd6091708810a115979a45aaa824bc5d468ae3821b4cadf43afe42233bf29"
+      },
+      "statement": "The standard-library Python script benchmarks/references/B/reference_b.py, which uses no IMCE code, computes for -(a u')'=1 on [0,1], u(0)=u(1)=0, a(x)=2+sin(2πx/ε) at ε=1/4, 1/16, 1/64 (exactly these three, as cases.json must transcribe them) the flux constant C=∫y/a/∫1/a by period-split Gauss-Legendre quadrature (32 equal sub-intervals per period, 20 nodes each) and checks that |C-(1/2+ε/12)|<=1e-15 and |∫1/a-1/√3|<=4e-16 at each period; that the stored u_ε(x)=∫_0^x(C-y)/a dy has u(0)=0 and |u(1)|<=1e-15; that the flux a u_ε' recovered from the quadrature-built u_ε by a Richardson-extrapolated central difference (h=ε/4096) equals C-x within 1e-12 at every interior observation point, with slope -1 within 1e-9 between neighbouring points; that C, ∫1/a, the mean and every stored u_ε, read from expected.json, differ from a fresh run with half the sub-intervals per period (16) by at most 1e-14, and that the stored reference error allowance equals that difference exactly; that expected.json equals a fresh computation (each number within relative 1e-13 or absolute 1e-17), SHA256SUMS pins the four files, and research/interfaces/ref-B.json equals exactly the fields the script exports (context, path, digest rule, the SHA-256 of each pinned file, check and mutation commands, independence, problem, coefficient, periods, flux constant, observation points, quadrature, model error orders and error allowance), with its directory sha256 checked by the script only for form and against the directory by the digest_of overlaps OVL-REFB-SPACE and OVL-REFB-ESTIMATE. benchmarks/references/B/mutation_test.py shows that each of 16 listed defects (among them a wrong coefficient amplitude, a flux constant off by 2e-15, a wrong flux integrand, another period set, a coarser quadrature, a tampered stored value, a stored u_ε changed by 2e-14 or 5e-15 with every file checksum refreshed (SHA256SUMS and the interface's per-file hashes; the directory digest is left as is), a stale checksum and a wrong interface field) makes the check fail with the checks it names. This is what the checks show on the recorded host, not a proof.",
+      "status": "verified"
+    },
+    "CLM-REFB-MODEL": {
+      "acceptance": "A2",
+      "input_hashes": {
+        "benchmarks/references/B": "beb954a660d3d08e5ad5f12b32d62dd12460b1f2701c3334e7551f6406d76c0b",
+        "claim": "d25a265c33c6b31c9227fb0d909640b2074bae56af9d753d7cc3cdb57145afb3",
+        "research/interfaces/ref-B.json": "77bbd6091708810a115979a45aaa824bc5d468ae3821b4cadf43afe42233bf29"
+      },
+      "statement": "benchmarks/references/B/reference_b.py stores, at ε=1/4, 1/16, 1/64, u_ε, u_ε', the effective u_0=x(1-x)/(2√3), u_0'=(1-2x)/(2√3), q_ε=C-x and q_0=1/2-x on the observation points x=jε/16, j=0..16/ε (65, 257 and 1025 points), and checks that they cover all 16 phases k/16 of every period; that u_0, u_0' and q_0 equal exactly the formulas written out in the check (the same floating-point expressions); that the stored u_ε and u_0 agree within 1e-15 at every period boundary (1/ε+1 points); and the model errors: the mean error |∫u_ε-∫u_0| (∫u_ε=∫(1-y)(C-y)/a dy, ∫u_0=1/(12√3)) is 0.66 % of ∫u_ε at ε=1/4 (rounded to two decimals) with observed orders between consecutive periods in [1.9, 2.1] (order ε²); the pointwise maximum |u_ε-u_0| on the observation points has observed orders in [0.75, 1.25] (order ε; 0.86 and 0.97 observed, pre-asymptotic at ε=1/4); the gradient maximum |u_ε'-u_0'| stays at least 0.1 with observed orders in [-0.25, 0.25] (order 1); the flux error C-1/2 has orders in [0.999, 1.001]. The mutation test shows that a wrong effective solution or mean, a mean without its weight 1-y, fewer phases per period, or a stored u_0 or u_0' moved by 5e-18 with every file checksum refreshed (SHA256SUMS and the interface's per-file hashes; the directory digest is left as is) makes the check fail with the checks it names. This is what the checks show on the recorded host, not a proof.",
+      "status": "verified"
+    }
+  },
+  "commit": "409bc4412906e49b47ea791940760a67f99f147b",
+  "context": "CTX-REF-B",
+  "context_hash": "88bf4a7b0d83126ff8101ab978879a6dbaa5817ab877bab94a9407b1bcbeee44",
+  "evidence": {
+    "EVD-REFB-CHECK-3": {
+      "by": "claude",
+      "sources": [
+        "a1ce1a07309fd78b2ab673d777dab15776454e31ed0f109473a476c573fb49d5"
+      ],
+      "tested_inputs": {
+        "benchmarks/references/B": "beb954a660d3d08e5ad5f12b32d62dd12460b1f2701c3334e7551f6406d76c0b",
+        "research/interfaces/ref-B.json": "77bbd6091708810a115979a45aaa824bc5d468ae3821b4cadf43afe42233bf29"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-REFB-MUTATION-3": {
+      "by": "claude",
+      "sources": [
+        "127310018e472144be7b3a905cbcb8f69a7dae0cf547f7e34645305ebc454188"
+      ],
+      "tested_inputs": {
+        "benchmarks/references/B": "beb954a660d3d08e5ad5f12b32d62dd12460b1f2701c3334e7551f6406d76c0b",
+        "research/interfaces/ref-B.json": "77bbd6091708810a115979a45aaa824bc5d468ae3821b4cadf43afe42233bf29"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-REFB-REVIEW-4": {
+      "by": "codex",
+      "sources": [
+        "19b54458cca7448b0b7225680ae893490d2aea0f540f44a7fec26f92263c3ae4"
+      ],
+      "tested_inputs": {
+        "benchmarks/references/B": "beb954a660d3d08e5ad5f12b32d62dd12460b1f2701c3334e7551f6406d76c0b",
+        "research/interfaces/ref-B.json": "77bbd6091708810a115979a45aaa824bc5d468ae3821b4cadf43afe42233bf29"
+      },
+      "type": "review",
+      "verdict": "pass"
+    },
+    "EVD-REFB-REVIEW-5": {
+      "by": "codex",
+      "sources": [
+        "1696fd1e885638d36d9760499ce2f94983e18ef22bcb0dbebcdedf0ffdacc394"
+      ],
+      "tested_inputs": {
+        "benchmarks/references/B": "beb954a660d3d08e5ad5f12b32d62dd12460b1f2701c3334e7551f6406d76c0b",
+        "research/interfaces/ref-B.json": "77bbd6091708810a115979a45aaa824bc5d468ae3821b4cadf43afe42233bf29"
+      },
+      "type": "review",
+      "verdict": "pass"
+    }
+  },
+  "gate": "M2",
+  "glued_at": "2026-12-18T06:59:23+00:00",
+  "implementer": "claude",
+  "inputs": {
+    "CTX-OS": "8b2c2e6fecae3dab003c6c4041767b5a480d6772f9566fd8eb37a58c8bc25a77"
+  },
+  "manifest_hash": "4d4353a08282b3acbf5794c650d398393a27a61605a7614170cba7c138362736",
+  "outputs": {
+    "benchmarks/references/B": "beb954a660d3d08e5ad5f12b32d62dd12460b1f2701c3334e7551f6406d76c0b",
+    "research/interfaces/ref-B.json": "77bbd6091708810a115979a45aaa824bc5d468ae3821b4cadf43afe42233bf29"
+  },
+  "overlaps": {
+    "OVL-REFB-ESTIMATE": "pending",
+    "OVL-REFB-REFC": "pending",
+    "OVL-REFB-SPACE": "pending"
+  }
+}

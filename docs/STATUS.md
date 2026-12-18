@@ -6,19 +6,19 @@ Updated 2026-12-18 · target IMCE v1.0 by 2027-03-07 (79 calendar days left)
 
 | Measure | Value |
 |---|---|
-| Work glued | 36.5 of 114.5 node-days (32 %) |
-| Nodes glued | 22 of 60 |
+| Work glued | 37.5 of 114.5 node-days (33 %) |
+| Nodes glued | 23 of 60 |
 | Remaining critical path | 29 node-days |
-| Remaining work over 3 parallel lanes | 26.0 days |
+| Remaining work over 3 parallel lanes | 25.7 days |
 | Forecast | on track (29.0 of 79 days, node-day estimates) |
 
 ## Gates
 
 | Gate | Date | Cover | Nodes glued | Passed |
 |---|---|---|---|---|
-| M0 Foundation, contracts and trusted workflow | 2026-12-20 | COV-M0 | 15/15 | yes |
+| M0 Foundation, contracts and trusted workflow | 2026-12-20 | COV-M0 | 15/15 | no |
 | M1 Intelligent ODE solve (family A) | 2027-01-10 | COV-M1 | 7/14 | no |
-| M2 Multiscale elliptic (family B), PC1 web and assistant | 2027-01-31 | COV-M2 | 0/10 | no |
+| M2 Multiscale elliptic (family B), PC1 web and assistant | 2027-01-31 | COV-M2 | 1/10 | no |
 | M3 Space-time reaction-diffusion (family C), device path, PC2 | 2027-02-14 | COV-M3 | 0/9 | no |
 | M4 Kinetic transport and scattering (family D), PC3 | 2027-02-28 | COV-M4 | 0/7 | no |
 | M5 Held-out evaluation, PC4-PC5 and the v1.0 release | 2027-03-07 | COV-M5 | 0/5 | no |
@@ -50,7 +50,7 @@ Updated 2026-12-18 · target IMCE v1.0 by 2027-03-07 (79 calendar days left)
 | CTX-REF-A | M0 | 1 | ✅ glued | Independent references for family A |
 | CTX-K-ESTIMATE-ODE | M1 | 2 | ✅ glued | kernels.estimate: global step doubling |
 | CTX-K-TIME-ODE | M1 | 3 | ✅ glued | kernels.time: FE, BE, Heun-Euler 2(1) |
-| CTX-REF-B | M2 | 1 | · planned | Independent references for family B |
+| CTX-REF-B | M2 | 1 | ✅ glued | Independent references for family B |
 | CTX-K-MULTISCALE | M2 | 1.5 | · planned | kernels.multiscale: 1D effective coefficient |
 | CTX-K-SPACE-ELLIPTIC | M2 | 3 | · planned | kernels.space: conservative 1D elliptic operator |
 | CTX-K-ESTIMATE-SPACE | M2 | 2.5 | · planned | kernels.estimate: spatial, algebraic and model error |
@@ -94,8 +94,11 @@ CTX-E-REQUEST-CATALOG → CTX-E-SELECT-ODE → CTX-E-RUN → CTX-E-RECORD → CT
 
 ## Next
 
+- gate M0 (M0): Whole-tree result of gate M0
 - start CTX-E-REQUEST-CATALOG (M1): engine.request and engine.catalog
-- start CTX-REF-B (M2): Independent references for family B
+- start CTX-K-SPACE-ELLIPTIC (M2): kernels.space: conservative 1D elliptic operator
+- start CTX-K-MULTISCALE (M2): kernels.multiscale: 1D effective coefficient
+- start CTX-REF-C (M3): Independent references for family C
 - start CTX-CUDA-PROTO (M1): CPU/CUDA conformance prototypes
 - start CTX-REF-D (M4): Independent references for D1 and D2
 
@@ -103,18 +106,18 @@ CTX-E-REQUEST-CATALOG → CTX-E-SELECT-ODE → CTX-E-RUN → CTX-E-RECORD → CT
 
 | Time | Event | Node | Note |
 |---|---|---|---|
-| 2026-12-18T04:35:18+00:00 | evidence:pass |  | EVD-GATE-M0-8 test by ci |
-| 2026-12-18T00:57:05+00:00 | evidence:fail |  | EVD-GATE-M0-7 test by ci |
-| 2026-12-17T21:17:50+00:00 | glue | CTX-E-ASSESS | 70c69d7b9c291254b806bc73f6ae2352c0c0d639bbc08919a5ff9b2ca569a296 |
-| 2026-12-17T21:17:41+00:00 | claim:seal | CTX-E-ASSESS | CLM-ASSESS-INTERFACE |
-| 2026-12-17T21:17:38+00:00 | claim:seal | CTX-E-ASSESS | CLM-ASSESS-OUTCOMES |
-| 2026-12-17T21:17:35+00:00 | evidence:pass |  | EVD-ASSESS-REVIEW-4 review by codex |
-| 2026-12-17T21:15:27+00:00 | evidence:pass |  | EVD-ASSESS-RELEASE-CLANG-1 test by claude |
-| 2026-12-17T20:34:47+00:00 | evidence:pass |  | EVD-ASSESS-RELEASE-GCC-1 test by claude |
-| 2026-12-17T19:17:34+00:00 | evidence:pass |  | EVD-ASSESS-DEBUG-CLANG-1 test by claude |
-| 2026-12-17T18:35:49+00:00 | evidence:pass |  | EVD-ASSESS-DEBUG-GCC-1 test by claude |
-| 2026-12-17T17:54:11+00:00 | evidence:pass |  | EVD-ASSESS-REVIEW-3 review by codex |
-| 2026-12-17T17:51:25+00:00 | evidence:fail |  | EVD-ASSESS-REVIEW-2 review by codex |
-| 2026-12-17T17:47:04+00:00 | evidence:fail |  | EVD-ASSESS-REVIEW-1 review by codex |
-| 2026-12-17T17:19:31+00:00 | status:active | CTX-E-ASSESS |  |
-| 2026-12-17T02:25:06+00:00 | evidence:pass |  | EVD-GATE-M0-6 test by ci |
+| 2026-12-18T06:59:23+00:00 | glue | CTX-REF-B | 4d4353a08282b3acbf5794c650d398393a27a61605a7614170cba7c138362736 |
+| 2026-12-18T06:59:16+00:00 | claim:seal | CTX-REF-B | CLM-REFB-MODEL |
+| 2026-12-18T06:59:13+00:00 | claim:seal | CTX-REF-B | CLM-REFB-FLUX |
+| 2026-12-18T06:59:06+00:00 | evidence:pass |  | EVD-REFB-REVIEW-5 review by codex |
+| 2026-12-18T06:57:12+00:00 | evidence:pass |  | EVD-REFB-REVIEW-4 review by codex |
+| 2026-12-18T06:56:49+00:00 | evidence:pass |  | EVD-REFB-MUTATION-3 test by claude |
+| 2026-12-18T06:50:49+00:00 | evidence:pass |  | EVD-REFB-CHECK-3 test by claude |
+| 2026-12-18T06:44:25+00:00 | evidence:fail |  | EVD-REFB-REVIEW-3 review by codex |
+| 2026-12-18T06:42:03+00:00 | evidence:pass |  | EVD-REFB-MUTATION-2 test by claude |
+| 2026-12-18T06:35:59+00:00 | evidence:pass |  | EVD-REFB-CHECK-2 test by claude |
+| 2026-12-18T06:28:47+00:00 | evidence:fail |  | EVD-REFB-REVIEW-2 review by codex |
+| 2026-12-18T06:20:47+00:00 | evidence:pass |  | EVD-REFB-MUTATION-1 test by claude |
+| 2026-12-18T06:08:47+00:00 | evidence:pass |  | EVD-REFB-CHECK-1 test by claude |
+| 2026-12-18T06:00:16+00:00 | evidence:fail |  | EVD-REFB-REVIEW-1 review by codex |
+| 2026-12-18T05:52:38+00:00 | status:active | CTX-REF-B |  |
