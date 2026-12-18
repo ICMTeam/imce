@@ -14,11 +14,11 @@ statement: 'FilterMethodCards (engine/catalog/include/imce/engine/catalog/catalo
   LoadMethodCatalog) only when valid against the schema of an implemented version
   and the semantic rules of the header. imce.engine.catalog.filter checks 32 rows
   whose decisions are derived by hand from the M1 cards and hand-written cards on
-  queries with power-of-two scales (2 filtered for the model, 2 for the device, 3
-  for the evidence class, 9 for no applicable estimator, 16 admitted with their smallest
-  number of steps), among them the boundaries le versus lt at 512 and 513 steps,
-  2^53 steps, and four rows whose thresholds round to a double that would decide
-  otherwise (2^53 + 1, 2.00000000000000001, 2.99999999999999999, 1.99999999999999999);
+  queries with power-of-two scales (2 filtered for the model, 2 for the device,
+  3 for the evidence class, 9 for no applicable estimator, 16 admitted with their
+  smallest number of steps), among them the boundaries le versus lt at 512 and 513
+  steps, 2^53 steps, and four rows whose thresholds round to a double that would
+  decide otherwise (2^53 + 1, 2.00000000000000001, 2.99999999999999999, 1.99999999999999999);
   it also checks the rounding recorded for 11 condition values, the order of decisions,
   the explanations and the refusal of 7 invalid queries. imce.engine.catalog.fixtures
   checks that the 3 valid method card fixtures of contracts/fixtures/0.1.0 are accepted
@@ -26,14 +26,14 @@ statement: 'FilterMethodCards (engine/catalog/include/imce/engine/catalog/catalo
   and keyword of invalid/expectations.json, and that a request or an unknown version
   is refused. imce.engine.catalog.card checks 9 cards refused with exactly their
   semantic reasons and the loading of a catalog directory (selection and order of
-  files, a repeated id, a refused card, an unknown version, an empty or missing directory,
-  a file of 1 MiB read and one of 1 MiB + 1 byte refused). The tests run in cpu-debug
-  and cpu-release with g++-15 and clang++-21 with the full ctest of each build; the
-  public header compiles with exceptions disabled (imce.engine.catalog.no_exceptions),
+  files, a repeated id, a refused card, an unknown version, an empty or missing
+  directory, a file of 1 MiB read and one of 1 MiB + 1 byte refused). The tests
+  run in cpu-debug and cpu-release with g++-15 and clang++-21 with the full ctest
+  of each build; the public header compiles with exceptions disabled (imce.engine.catalog.no_exceptions),
   Doxygen reports no warning for it (imce.engine.catalog.docs), and the module passes
   the repository''s clang-format, clang-tidy and SPDX checks. This is what the tests
   show, not a proof over all inputs.'
-status: proposed
+status: verified
 inputs:
 - engine/catalog
 evidence:
@@ -41,3 +41,11 @@ evidence:
 - EVD-REQCAT-DEBUG-CLANG-1
 - EVD-REQCAT-RELEASE-GCC-1
 - EVD-REQCAT-RELEASE-CLANG-1
+- EVD-REQCAT-REVIEW-4
+input_hashes:
+  claim: 3a04e6ae2690a17b9e58f8adc6eedbfbeaa9ab4e9c8a0fbaf3109ac92e86ebce
+  engine: 72088b92a8d9d329f8a936696ffd5df8cbba57e801a21e762601403f9bb9dfa9
+  engine/catalog: 5f1094199ceb0f5c63c45a9ceb16d1cb3777b0968b9f790fc56e54a346b7a4ef
+  engine/request: 6f41909525913c28459c70d9166661d18fa6c8ab88ed2a0ea0cf7f1ede5fc383
+sealed_at: '2026-12-18T16:31:33+00:00'
+sealed_commit: d842a609825f25b7f79adb62a01559b945ba4d70

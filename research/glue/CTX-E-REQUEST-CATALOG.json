@@ -1,0 +1,108 @@
+{
+  "claims": {
+    "CLM-CATALOG-FILTER": {
+      "acceptance": "A2",
+      "input_hashes": {
+        "claim": "3a04e6ae2690a17b9e58f8adc6eedbfbeaa9ab4e9c8a0fbaf3109ac92e86ebce",
+        "engine": "72088b92a8d9d329f8a936696ffd5df8cbba57e801a21e762601403f9bb9dfa9",
+        "engine/catalog": "5f1094199ceb0f5c63c45a9ceb16d1cb3777b0968b9f790fc56e54a346b7a4ef",
+        "engine/request": "6f41909525913c28459c70d9166661d18fa6c8ab88ed2a0ea0cf7f1ede5fc383"
+      },
+      "statement": "FilterMethodCards (engine/catalog/include/imce/engine/catalog/catalog.h) returns one decision per card, in order, that admits it or filters it out with a recorded reason, a CardFilterReason and an explanation naming what failed, the first that holds of: the card does not list the query's model; none of its devices is in the budget; none of its estimators is a posterior estimate or certified bound (R8, R9); no such estimator's applicability predicate (E1) holds for any uniform number of steps from 1 to 2^53 on the query's interval and scale, each condition compared with its value exactly as written (ADR 0005); for an admitted card it gives the smallest such number of steps. Method cards are loaded (ReadMethodCard, LoadMethodCatalog) only when valid against the schema of an implemented version and the semantic rules of the header. imce.engine.catalog.filter checks 32 rows whose decisions are derived by hand from the M1 cards and hand-written cards on queries with power-of-two scales (2 filtered for the model, 2 for the device, 3 for the evidence class, 9 for no applicable estimator, 16 admitted with their smallest number of steps), among them the boundaries le versus lt at 512 and 513 steps, 2^53 steps, and four rows whose thresholds round to a double that would decide otherwise (2^53 + 1, 2.00000000000000001, 2.99999999999999999, 1.99999999999999999); it also checks the rounding recorded for 11 condition values, the order of decisions, the explanations and the refusal of 7 invalid queries. imce.engine.catalog.fixtures checks that the 3 valid method card fixtures of contracts/fixtures/0.1.0 are accepted with their fields, that each of the 10 invalid ones is refused with the pointer and keyword of invalid/expectations.json, and that a request or an unknown version is refused. imce.engine.catalog.card checks 9 cards refused with exactly their semantic reasons and the loading of a catalog directory (selection and order of files, a repeated id, a refused card, an unknown version, an empty or missing directory, a file of 1 MiB read and one of 1 MiB + 1 byte refused). The tests run in cpu-debug and cpu-release with g++-15 and clang++-21 with the full ctest of each build; the public header compiles with exceptions disabled (imce.engine.catalog.no_exceptions), Doxygen reports no warning for it (imce.engine.catalog.docs), and the module passes the repository's clang-format, clang-tidy and SPDX checks. This is what the tests show, not a proof over all inputs.",
+      "status": "verified"
+    },
+    "CLM-REQUEST-FIELDS": {
+      "acceptance": "A1",
+      "input_hashes": {
+        "claim": "67311bf2222a9f047a0b27c15a82f90d912166c7a5d05c304ebf842c82195651",
+        "engine": "72088b92a8d9d329f8a936696ffd5df8cbba57e801a21e762601403f9bb9dfa9",
+        "engine/catalog": "5f1094199ceb0f5c63c45a9ceb16d1cb3777b0968b9f790fc56e54a346b7a4ef",
+        "engine/request": "6f41909525913c28459c70d9166661d18fa6c8ab88ed2a0ea0cf7f1ede5fc383"
+      },
+      "statement": "ReadProblemRequest and NormaliseProblemRequest (engine/request/include/imce/engine/request/request.h) accept a request only when it is valid against its problem specification schema (foundation.records) and meets the semantic rules of the header, which compare values exactly by the numbers as written (ADR 0005) and also require usable doubles (numbers that are finite doubles not rounding to zero and a memory size of at most 2^64 - 1, an ordered interval whose length as doubles is finite and positive, unique QoI ids, observation times within the interval, unique declared scales that are scales of the model and equal to it); every other request is refused with field-level reasons, each the JSON Pointer of the field, the keyword of the rule and a message: every schema violation, or, for a schema-valid request, every semantic violation. imce.engine.request.fixtures checks that the 4 valid problem specification fixtures of contracts/fixtures/0.1.0 are accepted with the fields read from the files by foundation.io's reader, that each of the 15 invalid ones is refused with the pointer and keyword stated in invalid/expectations.json (the dispatch reason, with kVersion, where one is stated), and that a method card is refused at /contract. imce.engine.request.semantic checks 28 hand-written schema-valid requests derived from the rules of ADR 0005: 23 refused, each with exactly its set of pointer and keyword pairs (one with four violations at once, and five where the exact values decide although the doubles are equal: times just outside either end, an end just below the start, an ordered interval of zero length as doubles, a declared epsilon that differs from the model's); 5 accepted (the base request, times at both ends of the interval, a time equal to the end in another spelling, a declared epsilon in another spelling, and a memory size of 2^64 - 1); it also checks that a request breaking its schema twice and repeating a QoI id is refused with exactly its two schema violations and no semantic one, unreadable text refused with the keyword readable and the normalisation (declared scales only, devices in the order cpu, cuda, times in the given order). The tests run in cpu-debug and cpu-release with g++-15 and clang++-21 with the full ctest of each build; the public header compiles with exceptions disabled (imce.engine.request.no_exceptions), Doxygen reports no warning for it (imce.engine.request.docs), and the module passes the repository's clang-format, clang-tidy and SPDX checks. This is what the tests show, not a proof over all inputs.",
+      "status": "verified"
+    }
+  },
+  "commit": "d842a609825f25b7f79adb62a01559b945ba4d70",
+  "context": "CTX-E-REQUEST-CATALOG",
+  "context_hash": "c1433b07efdfa11bce3d7c136ee948d1ed890e2cf078f31d6c160f3b0b11610e",
+  "evidence": {
+    "EVD-REQCAT-DEBUG-CLANG-1": {
+      "by": "claude",
+      "sources": [
+        "a698cb9de0aeff28655368f5e7c31d1abe230a1f64b370528302c45d7089bec0"
+      ],
+      "tested_inputs": {
+        "engine": "72088b92a8d9d329f8a936696ffd5df8cbba57e801a21e762601403f9bb9dfa9",
+        "engine/catalog": "5f1094199ceb0f5c63c45a9ceb16d1cb3777b0968b9f790fc56e54a346b7a4ef",
+        "engine/request": "6f41909525913c28459c70d9166661d18fa6c8ab88ed2a0ea0cf7f1ede5fc383"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-REQCAT-DEBUG-GCC-1": {
+      "by": "claude",
+      "sources": [
+        "bea2ad88cd2068465a87d8905a322243c9f966995e83b121c94ba914aec0bbb8"
+      ],
+      "tested_inputs": {
+        "engine": "72088b92a8d9d329f8a936696ffd5df8cbba57e801a21e762601403f9bb9dfa9",
+        "engine/catalog": "5f1094199ceb0f5c63c45a9ceb16d1cb3777b0968b9f790fc56e54a346b7a4ef",
+        "engine/request": "6f41909525913c28459c70d9166661d18fa6c8ab88ed2a0ea0cf7f1ede5fc383"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-REQCAT-RELEASE-CLANG-1": {
+      "by": "claude",
+      "sources": [
+        "33224e545afd91693b48582c4fd0c96e2f3c2c64c064dce0508942aae30cd9b6"
+      ],
+      "tested_inputs": {
+        "engine": "72088b92a8d9d329f8a936696ffd5df8cbba57e801a21e762601403f9bb9dfa9",
+        "engine/catalog": "5f1094199ceb0f5c63c45a9ceb16d1cb3777b0968b9f790fc56e54a346b7a4ef",
+        "engine/request": "6f41909525913c28459c70d9166661d18fa6c8ab88ed2a0ea0cf7f1ede5fc383"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-REQCAT-RELEASE-GCC-1": {
+      "by": "claude",
+      "sources": [
+        "db2e56640efad1ef3c60ecd66958d8f45112973f309c641af6a6194057596fb4"
+      ],
+      "tested_inputs": {
+        "engine": "72088b92a8d9d329f8a936696ffd5df8cbba57e801a21e762601403f9bb9dfa9",
+        "engine/catalog": "5f1094199ceb0f5c63c45a9ceb16d1cb3777b0968b9f790fc56e54a346b7a4ef",
+        "engine/request": "6f41909525913c28459c70d9166661d18fa6c8ab88ed2a0ea0cf7f1ede5fc383"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-REQCAT-REVIEW-4": {
+      "by": "codex",
+      "sources": [
+        "cf5c192b57b910bac2c873d7bba2921e5a4f0c91a496cb55616bbe50703fae23"
+      ],
+      "tested_inputs": {
+        "engine": "72088b92a8d9d329f8a936696ffd5df8cbba57e801a21e762601403f9bb9dfa9",
+        "engine/catalog": "5f1094199ceb0f5c63c45a9ceb16d1cb3777b0968b9f790fc56e54a346b7a4ef",
+        "engine/request": "6f41909525913c28459c70d9166661d18fa6c8ab88ed2a0ea0cf7f1ede5fc383"
+      },
+      "type": "review",
+      "verdict": "pass"
+    }
+  },
+  "gate": "M1",
+  "glued_at": "2026-12-18T16:31:42+00:00",
+  "implementer": "claude",
+  "inputs": {
+    "CTX-F-RECORDS": "0da7babeffc1fbc23ebc2d61938fd221b63ceddc347ed227949973a62b6c9f2c"
+  },
+  "manifest_hash": "04e0674e6a6f8f0afe6a898fbd83e1f6f4a5dd4657aa9e61828557aa2b25e054",
+  "outputs": {
+    "engine/catalog": "5f1094199ceb0f5c63c45a9ceb16d1cb3777b0968b9f790fc56e54a346b7a4ef",
+    "engine/request": "6f41909525913c28459c70d9166661d18fa6c8ab88ed2a0ea0cf7f1ede5fc383"
+  },
+  "overlaps": {}
+}
