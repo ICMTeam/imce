@@ -43,8 +43,9 @@
  * The weights and constants are compiled in from
  * engine/select/calibration/ode_rule.json, written by fit_ode_rule.py from
  * the calibration split of benchmark A only, before any selection trial;
- * no function takes weights or constants as arguments. The selection never
- * reads a reference (R9).
+ * SelectOde() takes no weights or constants as arguments (WeightedWork()
+ * takes weights only to evaluate a sum). The selection never reads a
+ * reference (R9).
  *
  * No function throws. A failed allocation is reported as
  * ErrorCode::kAllocation.
@@ -378,8 +379,9 @@ struct OdeSelection {
  *   epsilon is not finite and positive, the start, end or initial value is
  *   not finite, the end is not above the start or the length is not
  *   finite, there is no device or no target, a tolerance is not finite
- *   and positive, a QoI is repeated or outside its enumeration; or
- *   kAllocation.
+ *   and positive, a QoI is repeated or outside its enumeration;
+ *   kOverflow if the predicted work of a candidate overflows a count
+ *   (PredictOdeWork()); or kAllocation.
  * @note Thread-safe; runs on the host only.
  * @ingroup imce_engine
  */

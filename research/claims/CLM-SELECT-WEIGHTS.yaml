@@ -3,30 +3,34 @@ id: CLM-SELECT-WEIGHTS
 context: CTX-E-SELECT-ODE
 acceptance: A1
 statement: 'The work weights of engine.select (engine/select/include/imce/engine/select/select.h)
-  are frozen in engine/select/calibration/ode_rule.json with their source: one per
-  right-hand side, Jacobian and linear solve, fixed in advance and not fitted, with
-  the reason in words; the same file freezes the error rule (one Newton iteration
-  per nonlinear solve, the ladder N = 10 2^k, k = 0..13, the domain of benchmark A
-  and, per card and QoI, A(eps) at eps = 0.001, 0.01, 0.1, 1 and a factor per regime),
-  written by engine/select/calibration/fit_ode_rule.py from the step-doubling estimates
-  of the calibration split of benchmark A only, and names that file by its SHA-256
-  and the split. The selection takes no weight or constant as an argument; the weights
-  and constants are compiled in from src/ode_rule.inc, which the script writes with
-  the JSON. imce.engine.select.calibration runs fit_ode_rule.py --check: refitting
-  the calibration split reproduces ode_rule.json and ode_rule.inc byte for byte.
-  imce.engine.select.rule checks that the compiled weights, their source text, the
-  Newton iterations, the ladder and every constant equal ode_rule.json bit for bit,
-  that the weights are non-negative, that the stated SHA-256 is that of expected.json
-  in research/interfaces/ref-A.json, and that every selection records the weights,
-  their source and, per candidate, the raw counts and their weighted sum. imce.engine.select.trials
-  checks that the predicted raw work equals the realised work of Solve() for each
-  card and each N and 2N of the ladder at the four scales of benchmark A, so the
-  weighted work ranks what the solves charge. The tests run in cpu-debug and cpu-release
-  with g++-15 and clang++-21; the public header compiles with exceptions disabled
-  (imce.engine.select.no_exceptions) and Doxygen reports no warning for it (imce.engine.select.docs).
-  That the weights were fixed before the trials rests on the history: they and the
-  constants are unchanged since the commit that added them, before the recorded trial
-  runs. This is what the tests show, not a proof over all inputs.'
+  are frozen in engine/select/calibration/ode_rule.json with their source: one per right-hand
+  side, Jacobian and linear solve, fixed in advance and not fitted, with the reason in words;
+  the same file freezes the error rule (one Newton iteration per nonlinear solve, the ladder
+  N = 10 2^k, k = 0..13, the domain of benchmark A and, per card and QoI, A(eps) at eps =
+  0.001, 0.01, 0.1, 1 and a factor per regime), written by engine/select/calibration/fit_ode_rule.py
+  from the step-doubling estimates of the calibration split of benchmark A only, and names
+  that file by its SHA-256 and the split. The selection takes no weight or constant as an
+  argument; the weights and constants are compiled in from src/ode_rule.inc, which the script
+  writes with the JSON. imce.engine.select.calibration runs fit_ode_rule.py --check: refitting
+  the calibration split reproduces ode_rule.json and ode_rule.inc byte for byte. imce.engine.select.rule
+  checks that the compiled weights, their source text, the Newton iterations, the ladder and
+  every constant equal ode_rule.json bit for bit, that the weights are non-negative, that
+  the stated SHA-256 is that of expected.json in research/interfaces/ref-A.json, and that
+  every selection records the weights, their source and, per candidate, the raw counts and
+  their weighted sum. imce.engine.select.rule also checks each candidate''s weighted work
+  against the weighted sum computed in the test from the weights of ode_rule.json. imce.engine.select.trials
+  solves each card with each N and 2N of the ladder at the four scales of benchmark A (336
+  calls): Solve() refuses exactly the 32 explicit solves with r = (1/n)/eps >= 2, which charge
+  nothing; the predicted raw work (steps, right-hand sides, Jacobians, nonlinear solves, Newton
+  iterations, linear solves) equals the realised work of each of the 304 accepted solves;
+  and for every candidate whose two solves are accepted, its predicted raw work equals their
+  realised work summed, counter by counter, and its weighted work the weighted sum computed
+  in the test from the frozen weights, so the weighted work ranks what the solves charge.
+  The tests run in cpu-debug and cpu-release with g++-15 and clang++-21; the public header
+  compiles with exceptions disabled (imce.engine.select.no_exceptions) and Doxygen reports
+  no warning for it (imce.engine.select.docs). That the weights were fixed before the trials
+  rests on the history: they and the constants are unchanged since the commit that added them,
+  before the recorded trial runs. This is what the tests show, not a proof over all inputs.'
 status: proposed
 inputs:
 - engine/select

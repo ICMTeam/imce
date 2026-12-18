@@ -135,9 +135,21 @@ TEST(SelectRule, EverySelectionRecordsTheWeightsAndTheirSource) {
   EXPECT_EQ(Bits(selection->weights.linear_solves),
             Bits(OdeWorkWeights().linear_solves));
   EXPECT_EQ(selection->weights_source, OdeWorkWeightsSource());
+  // The weighted work of each candidate, computed here from the weights of
+  // ode_rule.json and the counts (each a whole number of evaluations).
+  const Json rule = ReadJson(kRule);
+  const Json& weights = Member(rule, "weights");
+  const double w_rhs = Number(Member(weights, "rhs_evaluations"));
+  const double w_jac = Number(Member(weights, "jacobian_evaluations"));
+  const double w_lin = Number(Member(weights, "linear_solves"));
+  ASSERT_EQ(selection->candidates.size(), 3 * (OdeRuleLadder().k_max + 1));
   for (const OdeCandidate& candidate : selection->candidates) {
+    const OdeWorkCounts& work = candidate.predicted_work;
     EXPECT_EQ(Bits(candidate.weighted_work),
-              Bits(WeightedWork(candidate.predicted_work, OdeWorkWeights())));
+              Bits((w_rhs * static_cast<double>(work.rhs_evaluations)) +
+                   (w_jac * static_cast<double>(work.jacobian_evaluations)) +
+                   (w_lin * static_cast<double>(work.linear_solves))));
+    EXPECT_GT(work.steps, 0U);
   }
 }
 

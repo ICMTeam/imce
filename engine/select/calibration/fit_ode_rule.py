@@ -99,7 +99,7 @@ DOMAIN = {
 REGIME_BOUNDS = {"non_stiff_below": 0.25, "stiff_above": 4}
 
 
-def regime(r):
+def regime(r: float) -> str:
     """The regime of benchmark A of a coarse step over the scale."""
     if r < REGIME_BOUNDS["non_stiff_below"]:
         return "non_stiff"
@@ -108,7 +108,7 @@ def regime(r):
     return "stiff"
 
 
-def fit(expected):
+def fit(expected: dict) -> list:
     """The constants of the rule, from the calibration split only."""
     calibration = [c for c in expected["estimator_cases"]
                    if c["split"] == "calibration"]
@@ -155,7 +155,7 @@ def fit(expected):
     return constants
 
 
-def rule(root):
+def rule(root: pathlib.Path) -> dict:
     """The frozen rule document."""
     raw = (root / EXPECTED).read_bytes()
     expected = json.loads(raw)
@@ -198,12 +198,12 @@ def rule(root):
     }
 
 
-def hexfloat(value):
+def hexfloat(value: float) -> str:
     """A C++ hexadecimal floating literal equal to value."""
     return float(value).hex()
 
 
-def table(document):
+def table(document: dict) -> str:
     """The C++ initialisers of the rule."""
     lines = [
         "// SPDX-License-Identifier: Apache-2.0",
@@ -246,7 +246,7 @@ def table(document):
     return "\n".join(lines) + "\n"
 
 
-def main():
+def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--check", action="store_true",
                         help="compare with the frozen files; write nothing")

@@ -13,7 +13,11 @@
 // SelectOde() chooses a feasible option whose work is at most twice the
 // least work of a feasible option, and prints the comparison; it does not
 // require any method or any switch between methods. It also checks that
-// PredictOdeWork() equals the realised raw work of every solve.
+// Solve() refuses exactly the solves the stability rule refuses (explicit,
+// r >= 2), that those charge nothing, that PredictOdeWork() equals the
+// realised raw work of every accepted solve, and that every candidate's
+// predicted raw work and weighted work equal the realised work of its two
+// solves, weighted here from the frozen weights of ode_rule.json.
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
@@ -138,7 +142,30 @@ struct Option {
   double estimate[2] = {0.0, 0.0};
   double error[2] = {0.0, 0.0};
   double work = 0.0;
+  OdeWorkCounts both;  // realised, both solves summed (when both accepted)
 };
+
+// The solves tried, accepted and refused (all four scales).
+struct Calls {
+  int accepted = 0;
+  int refused = 0;
+};
+
+// The weighted work computed here from the frozen weights, independently
+// of WeightedWork().
+double Weighted(const OdeWorkCounts& counts, const WorkWeights& weights) {
+  return (weights.rhs_evaluations *
+          static_cast<double>(counts.rhs_evaluations)) +
+         (weights.jacobian_evaluations *
+          static_cast<double>(counts.jacobian_evaluations)) +
+         (weights.linear_solves * static_cast<double>(counts.linear_solves));
+}
+
+// Whether Solve() must refuse n steps of a card at eps: an explicit method
+// with r = (1/n)/eps not below 2 (CLM-ODE-SOLVE, written here).
+bool MustRefuse(const MethodCard& card, std::uint64_t n, double eps) {
+  return !card.implicit && !((1.0 / static_cast<double>(n)) / eps < 2.0);
+}
 
 // The frozen weights, read from ode_rule.json (not from the code).
 WorkWeights FrozenWeights() {
@@ -152,7 +179,7 @@ WorkWeights FrozenWeights() {
 // Every option of the ladder for one eps.
 std::vector<Option> TryAll(const std::vector<MethodCard>& cards, double eps,
                            std::vector<double>& times,
-                           const WorkWeights& weights) {
+                           const WorkWeights& weights, Calls& calls) {
   std::vector<Option> options;
   for (std::size_t c = 0; c < cards.size(); ++c) {
     const MethodCard& card = cards[c];
@@ -172,11 +199,21 @@ std::vector<Option> TryAll(const std::vector<MethodCard>& cards, double eps,
         applies = applies && PredicateHolds(condition, option.steps, r);
       }
       option.admissible = coarse.ok && fine.ok && applies;
-      if (coarse.ok) {
-        ExpectSameWork(*PredictOdeWork(card, option.steps), coarse.work);
-      }
-      if (fine.ok) {
-        ExpectSameWork(*PredictOdeWork(card, 2 * option.steps), fine.work);
+      // An accepted solve charges exactly the predicted work; a refused one
+      // (only those the stability rule refuses) charges nothing.
+      for (const auto& [run, n] : {std::pair{&coarse, option.steps},
+                                   std::pair{&fine, 2 * option.steps}}) {
+        EXPECT_EQ(run->ok, !MustRefuse(card, n, eps)) << card.id << " " << n;
+        if (run->ok) {
+          ++calls.accepted;
+          const Result<OdeWorkCounts> predicted = PredictOdeWork(card, n);
+          EXPECT_TRUE(predicted.ok());
+          ExpectSameWork(predicted.ok() ? *predicted : OdeWorkCounts(),
+                         run->work);
+        } else {
+          ++calls.refused;
+          ExpectSameWork(OdeWorkCounts(), run->work);
+        }
       }
       if (option.admissible) {
         double d_max = 0.0;
@@ -193,11 +230,19 @@ std::vector<Option> TryAll(const std::vector<MethodCard>& cards, double eps,
         option.error[0] = std::abs(fine.endpoint - Exact(1.0, eps));
         option.estimate[1] = estimator.safety_factor * d_max / denominator;
         option.error[1] = e_max;
-        OdeWorkCounts both = coarse.work;
-        both.rhs_evaluations += fine.work.rhs_evaluations;
-        both.jacobian_evaluations += fine.work.jacobian_evaluations;
-        both.linear_solves += fine.work.linear_solves;
-        option.work = WeightedWork(both, weights);
+        OdeWorkCounts& both = option.both;
+        both.steps = coarse.work.steps + fine.work.steps;
+        both.rhs_evaluations =
+            coarse.work.rhs_evaluations + fine.work.rhs_evaluations;
+        both.jacobian_evaluations =
+            coarse.work.jacobian_evaluations + fine.work.jacobian_evaluations;
+        both.nonlinear_solves =
+            coarse.work.nonlinear_solves + fine.work.nonlinear_solves;
+        both.newton_iterations =
+            coarse.work.newton_iterations + fine.work.newton_iterations;
+        both.linear_solves =
+            coarse.work.linear_solves + fine.work.linear_solves;
+        option.work = Weighted(both, weights);
       }
       options.push_back(std::move(option));
     }
@@ -224,6 +269,7 @@ TEST(SelectTrials, ChoiceAgainstTheLowestWorkFeasibleTestedOption) {
   const WorkWeights weights = FrozenWeights();
   const std::string_view devices[] = {"cpu"};
   std::map<std::string, std::vector<Option>> tried;
+  Calls calls;
   const Json& requests = Member(cases, "requests");
   int tested = 0;
   int optimal = 0;
@@ -261,7 +307,7 @@ TEST(SelectTrials, ChoiceAgainstTheLowestWorkFeasibleTestedOption) {
       }
       EXPECT_EQ(static_cast<std::int64_t>(times.size()),
                 Integer(Member(set, "count")));
-      tried[eps_text] = TryAll(cards, eps, times, weights);
+      tried[eps_text] = TryAll(cards, eps, times, weights, calls);
     }
     const std::vector<Option>& options = tried[eps_text];
     const Option* best = nullptr;
@@ -281,6 +327,20 @@ TEST(SelectTrials, ChoiceAgainstTheLowestWorkFeasibleTestedOption) {
     const Result<OdeSelection> selection = SelectOde(cards, query);
     ASSERT_TRUE(selection.ok()) << selection.status().message();
     ASSERT_TRUE(selection->chosen.has_value()) << "no choice";
+    // Every candidate whose solves were both accepted: its predicted raw
+    // work is the realised work of both solves, counter by counter, and its
+    // weighted work the weighted sum computed here.
+    ASSERT_EQ(selection->candidates.size(), options.size());
+    for (std::size_t c = 0; c < options.size(); ++c) {
+      const OdeCandidate& candidate = selection->candidates[c];
+      const Option& option = options[c];
+      ASSERT_EQ(candidate.card, option.card);
+      ASSERT_EQ(candidate.coarse_steps, option.steps);
+      if (option.admissible) {
+        ExpectSameWork(candidate.predicted_work, option.both);
+        EXPECT_EQ(candidate.weighted_work, option.work);
+      }
+    }
     const OdeCandidate& choice =
         selection->candidates.at(selection->chosen.value_or(0));
     const Option* chosen = nullptr;
@@ -313,10 +373,16 @@ TEST(SelectTrials, ChoiceAgainstTheLowestWorkFeasibleTestedOption) {
         best->work, ratio);
   }
   EXPECT_EQ(tested, 12);
+  // 4 scales, 3 cards, 14 N, 2 solves: 336 calls. Refused (r >= 2, explicit
+  // only): at eps = 0.01, n = 10, 20, 40 (coarse) and 20, 40 (fine) for each
+  // of the two explicit methods (10); at eps = 0.001, n = 10, .., 320
+  // (coarse, 6) and 20, .., 320 (fine, 5), times two (22).
+  EXPECT_EQ(calls.accepted, 304);
+  EXPECT_EQ(calls.refused, 32);
   std::printf(
       "test requests %d, choice = lowest-work feasible option in %d, "
-      "largest work ratio %.17g\n",
-      tested, optimal, worst_ratio);
+      "largest work ratio %.17g; solves accepted %d, refused %d\n",
+      tested, optimal, worst_ratio, calls.accepted, calls.refused);
 }
 
 }  // namespace

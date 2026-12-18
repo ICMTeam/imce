@@ -38,6 +38,13 @@ using internal_engine_select_test::Text;
 
 constexpr double kSafety = 2.198;  // the cards' safety factor
 
+// The prediction multiplies four or five doubles (a few roundings of
+// 2^-53 each): a relative 1e-15 bounds that. Between calibrated scales the
+// log and exp of the interpolation add a few more roundings, amplified by
+// the log of the constants (below 25): a relative 1e-12 bounds that.
+constexpr double kProductTolerance = 1e-15;
+constexpr double kInterpolationTolerance = 1e-12;
+
 constexpr std::string_view kCpu[] = {"cpu"};
 
 // A(eps) of ode_rule.json at a calibrated eps, and F of a regime.
@@ -136,8 +143,9 @@ TEST(SelectOde, PredictsAtACalibratedScale) {
   const double sampled =
       kSafety * Constant("ode.forward_euler", "sampled_max", 0.1) *
       Factor("ode.forward_euler", "sampled_max", "near_one") / 20.0;
-  EXPECT_NEAR(fe->predicted_estimates[0], endpoint, 1e-15 * endpoint);
-  EXPECT_NEAR(fe->predicted_estimates[1], sampled, 1e-15 * sampled);
+  EXPECT_NEAR(fe->predicted_estimates[0], endpoint,
+              kProductTolerance * endpoint);
+  EXPECT_NEAR(fe->predicted_estimates[1], sampled, kProductTolerance * sampled);
   // Heun-Euler, order 2, N = 640 at eps = 0.1: r = 1/64, non-stiff, F = 1;
   // eta = s A (1/1280)^2.
   const OdeCandidate* heun = Find(selection, "ode.heun_euler_21", 640);
@@ -147,7 +155,7 @@ TEST(SelectOde, PredictsAtACalibratedScale) {
                                Constant("ode.heun_euler_21", "endpoint", 0.1) /
                                1280.0 / 1280.0;
   EXPECT_NEAR(heun->predicted_estimates[0], heun_endpoint,
-              1e-15 * heun_endpoint);
+              kProductTolerance * heun_endpoint);
 }
 
 TEST(SelectOde, InterpolatesLogLinearlyBetweenCalibratedScales) {
@@ -166,7 +174,8 @@ TEST(SelectOde, InterpolatesLogLinearlyBetweenCalibratedScales) {
                 Constant("ode.backward_euler", "sampled_max", 0.01));
   const double expected = kSafety * mean / 163840.0;
   ASSERT_EQ(be->predicted_estimates.size(), 1U);
-  EXPECT_NEAR(be->predicted_estimates[0], expected, 1e-12 * expected);
+  EXPECT_NEAR(be->predicted_estimates[0], expected,
+              kInterpolationTolerance * expected);
 }
 
 TEST(SelectOde, RegimeBounds) {
@@ -313,12 +322,27 @@ TEST(SelectOde, ChoosesTheLeastPredictedWork) {
 }
 
 TEST(SelectOde, TiesGoToTheFirstCardThenTheFewestSteps) {
+  // Two copies of forward Euler that charge nothing per step: every
+  // candidate has weighted work 0, so every candidate predicted to meet the
+  // target ties. At eps = 1, endpoint within 1e-3, those are N >= 80 (see
+  // ChoosesTheLeastPredictedWork), 11 per card: the first card's N = 80 wins.
   std::vector<MethodCard> cards;
   const std::vector<MethodCard> ode = OdeCards();
-  cards.push_back(Card(ode, "ode.forward_euler"));
-  cards.push_back(Card(ode, "ode.forward_euler"));
+  MethodCard free_card = Card(ode, "ode.forward_euler");
+  free_card.work_per_step = {};
+  cards.push_back(free_card);
+  cards.push_back(free_card);
   const SelectTarget targets[] = {{SelectQoi::kEndpoint, 1e-3}};
   const OdeSelection selection = Select(cards, Query(1.0, targets));
+  int tied = 0;
+  for (const OdeCandidate& candidate : selection.candidates) {
+    EXPECT_EQ(candidate.weighted_work, 0.0);
+    if (candidate.exclusion == SelectExclusion::kNone) {
+      ++tied;
+      EXPECT_GE(candidate.coarse_steps, 80U);
+    }
+  }
+  EXPECT_EQ(tied, 22);
   ASSERT_TRUE(selection.chosen.has_value());
   EXPECT_EQ(Chosen(selection).card_index, 0U);
   EXPECT_EQ(Chosen(selection).coarse_steps, 80U);
