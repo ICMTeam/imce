@@ -1,0 +1,46 @@
+kind: Claim
+id: CLM-REFB-FLUX
+context: CTX-REF-B
+acceptance: A1
+statement: The standard-library Python script benchmarks/references/B/reference_b.py,
+  which uses no IMCE code, computes for -(a u')'=1 on [0,1], u(0)=u(1)=0, a(x)=2+sin(2πx/ε)
+  at ε=1/4, 1/16, 1/64 (exactly these three, as cases.json must transcribe them)
+  the flux constant C=∫y/a/∫1/a by period-split Gauss-Legendre quadrature (32 equal
+  sub-intervals per period, 20 nodes each) and checks that |C-(1/2+ε/12)|<=1e-15
+  and |∫1/a-1/√3|<=4e-16 at each period; that the stored u_ε(x)=∫_0^x(C-y)/a dy
+  has u(0)=0 and |u(1)|<=1e-15; that the flux a u_ε' recovered from the quadrature-built
+  u_ε by a Richardson-extrapolated central difference (h=ε/4096) equals C-x within
+  1e-12 at every interior observation point, with slope -1 within 1e-9 between neighbouring
+  points; that C, ∫1/a, the mean and every stored u_ε, read from expected.json,
+  differ from a fresh run with half the sub-intervals per period (16) by at most
+  1e-14, and that the stored reference error allowance equals that difference exactly;
+  that expected.json equals a fresh computation (each number within relative 1e-13
+  or absolute 1e-17), SHA256SUMS pins the four files, and research/interfaces/ref-B.json
+  equals exactly the fields the script exports (context, path, digest rule, the
+  SHA-256 of each pinned file, check and mutation commands, independence, problem,
+  coefficient, periods, flux constant, observation points, quadrature, model error
+  orders and error allowance), with its directory sha256 checked by the script only
+  for form and against the directory by the digest_of overlaps OVL-REFB-SPACE and
+  OVL-REFB-ESTIMATE. benchmarks/references/B/mutation_test.py shows that each of
+  16 listed defects (among them a wrong coefficient amplitude, a flux constant off
+  by 2e-15, a wrong flux integrand, another period set, a coarser quadrature, a
+  tampered stored value, a stored u_ε changed by 2e-14 or 5e-15 with every file
+  checksum refreshed (SHA256SUMS and the interface's per-file hashes; the directory
+  digest is left as is), a stale checksum and a wrong interface field) makes the
+  check fail with the checks it names. This is what the checks show on the recorded
+  host, not a proof.
+status: verified
+inputs:
+- benchmarks/references/B
+- research/interfaces/ref-B.json
+evidence:
+- EVD-REFB-CHECK-3
+- EVD-REFB-MUTATION-3
+- EVD-REFB-REVIEW-4
+- EVD-REFB-REVIEW-5
+input_hashes:
+  claim: 6eb412bc5137e60f154e8273a7183045fb1c4e79c38d5c337956a27197242940
+  benchmarks/references/B: beb954a660d3d08e5ad5f12b32d62dd12460b1f2701c3334e7551f6406d76c0b
+  research/interfaces/ref-B.json: 77bbd6091708810a115979a45aaa824bc5d468ae3821b4cadf43afe42233bf29
+sealed_at: '2026-12-18T06:59:13+00:00'
+sealed_commit: 409bc4412906e49b47ea791940760a67f99f147b

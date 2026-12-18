@@ -1,0 +1,23 @@
+kind: Evidence
+id: EVD-REFB-MUTATION-2
+type: test
+by: claude
+verdict: pass
+commit: bcce8862b94688759c60657134710676397b290d
+command: python3 -I -B benchmarks/references/B/mutation_test.py
+recorded_at: '2026-12-18T06:42:03+00:00'
+sources:
+- path: research/evidence/files/CTX-REF-B/mutation-bcce886.json
+  sha256: 7af43a97255a784b8a85579d480d0cc4720f2e82fdc565f3b62d241fe486b3ec
+tested_inputs:
+  benchmarks/references/B: f91398ed8754e7d9f7affd91bef237d0f56e0a48dd8568b798140dbbe5024f5c
+  research/interfaces/ref-B.json: c3d301c70277f31daf00ed2e60c6fac7e1b4285ba34f1eb82fa2d5cfe563fafd
+supports:
+- CLM-REFB-FLUX
+- CLM-REFB-MODEL
+claim_specs:
+  CLM-REFB-FLUX: 9c127aad743820f5786281a23a4edba8ef908596b0aa01e2adcc7776f270d798
+  CLM-REFB-MODEL: 6bfdfad259a91f39fa95b4e92d695b8e55df33870bc64e0d7e7006833e04eeff
+context_inputs:
+  CTX-OS: 8b2c2e6fecae3dab003c6c4041767b5a480d6772f9566fd8eb37a58c8bc25a77
+subject: 4b08d5abf4c99428a340e26ae645dc2ed7a16ca7b6a89ad8d6535d4bcb50e35e

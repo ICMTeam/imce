@@ -1,0 +1,56 @@
+{
+  "context": "CTX-REF-B",
+  "path": "benchmarks/references/B",
+  "sha256": "beb954a660d3d08e5ad5f12b32d62dd12460b1f2701c3334e7551f6406d76c0b",
+  "digest_rule": "tools/imce-os directory hash of benchmarks/references/B (OVL-REFB-SPACE, OVL-REFB-ESTIMATE check it with digest_of)",
+  "files": {
+    "SHA256SUMS": "997408b5087a4d41a4b327d129322db446d89d913e67f212f40814645db57124",
+    "cases.json": "4c8d972284fa1e666ee6c6dd0fde1ddb4e2c4525deb32db87b339a247a2f31b2",
+    "expected.json": "d3064e00c22715dcfb2e80f70a18221c13905af5c36d780b8f31dab98c3757a1",
+    "mutation_test.py": "307fa812ed850b40f41addf588fabded3f7c9a274ad2adbb291ec71c035c6382",
+    "reference_b.py": "21a2129c4194adc01278498a7a3981f94f12a2a4a372bfdfcbcb64e25c8d18f9"
+  },
+  "check_command": "python3 -I -B benchmarks/references/B/reference_b.py --interface research/interfaces/ref-B.json",
+  "mutation_test_command": "python3 -I -B benchmarks/references/B/mutation_test.py",
+  "independent_of": "IMCE C++ code; Python standard library only",
+  "problem": {
+    "equation": "-(a_eps u_eps')' = 1 on [0, 1], u_eps(0) = u_eps(1) = 0",
+    "flux_convention": "q = a_eps u_eps' = C - x (positive gradient flux)",
+    "flux_constant": "C = int_0^1 y/a_eps(y) dy / int_0^1 1/a_eps(y) dy",
+    "solution": "u_eps(x) = int_0^x (C - y)/a_eps(y) dy",
+    "effective_solution": "u_0 = x (1 - x) / (2 sqrt 3), u_0' = (1 - 2x) / (2 sqrt 3), q_0 = 1/2 - x (harmonic mean sqrt 3)",
+    "mean": "int_0^1 u_eps = int_0^1 (1 - y)(C - y)/a_eps(y) dy; int_0^1 u_0 = 1/(12 sqrt 3); relative error |mean_eps - mean_0| / |mean_eps|"
+  },
+  "coefficient": "a(x) = 2 + sin(2 pi x / epsilon)",
+  "periods": [
+    "1/4",
+    "1/16",
+    "1/64"
+  ],
+  "flux_constant": {
+    "1/4": 0.5208333333333333,
+    "1/16": 0.5052083333333333,
+    "1/64": 0.5013020833333334
+  },
+  "observation": {
+    "phases_per_period": 16,
+    "rule": "x = j epsilon / phases_per_period, j = 0 .. phases_per_period / epsilon",
+    "counts": {
+      "1/4": 65,
+      "1/16": 257,
+      "1/64": 1025
+    }
+  },
+  "quadrature": {
+    "nodes": 20,
+    "subintervals_per_period": 32,
+    "coarse_subintervals_per_period": 16
+  },
+  "model_error_orders": {
+    "mean": 2,
+    "pointwise": 1,
+    "gradient": 0,
+    "flux": 1
+  },
+  "reference_error_allowance": 1.3877787807814457e-17
+}

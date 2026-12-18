@@ -1,0 +1,37 @@
+kind: Claim
+id: CLM-REFB-MODEL
+context: CTX-REF-B
+acceptance: A2
+statement: 'benchmarks/references/B/reference_b.py stores, at ε=1/4, 1/16, 1/64,
+  u_ε, u_ε'', the effective u_0=x(1-x)/(2√3), u_0''=(1-2x)/(2√3), q_ε=C-x and q_0=1/2-x
+  on the observation points x=jε/16, j=0..16/ε (65, 257 and 1025 points), and checks
+  that they cover all 16 phases k/16 of every period; that u_0, u_0'' and q_0 equal
+  exactly the formulas written out in the check (the same floating-point expressions);
+  that the stored u_ε and u_0 agree within 1e-15 at every period boundary (1/ε+1
+  points); and the model errors: the mean error |∫u_ε-∫u_0| (∫u_ε=∫(1-y)(C-y)/a
+  dy, ∫u_0=1/(12√3)) is 0.66 % of ∫u_ε at ε=1/4 (rounded to two decimals) with observed
+  orders between consecutive periods in [1.9, 2.1] (order ε²); the pointwise maximum
+  |u_ε-u_0| on the observation points has observed orders in [0.75, 1.25] (order
+  ε; 0.86 and 0.97 observed, pre-asymptotic at ε=1/4); the gradient maximum |u_ε''-u_0''|
+  stays at least 0.1 with observed orders in [-0.25, 0.25] (order 1); the flux error
+  C-1/2 has orders in [0.999, 1.001]. The mutation test shows that a wrong effective
+  solution or mean, a mean without its weight 1-y, fewer phases per period, or a
+  stored u_0 or u_0'' moved by 5e-18 with every file checksum refreshed (SHA256SUMS
+  and the interface''s per-file hashes; the directory digest is left as is) makes
+  the check fail with the checks it names. This is what the checks show on the recorded
+  host, not a proof.'
+status: verified
+inputs:
+- benchmarks/references/B
+- research/interfaces/ref-B.json
+evidence:
+- EVD-REFB-CHECK-3
+- EVD-REFB-MUTATION-3
+- EVD-REFB-REVIEW-4
+- EVD-REFB-REVIEW-5
+input_hashes:
+  claim: d25a265c33c6b31c9227fb0d909640b2074bae56af9d753d7cc3cdb57145afb3
+  benchmarks/references/B: beb954a660d3d08e5ad5f12b32d62dd12460b1f2701c3334e7551f6406d76c0b
+  research/interfaces/ref-B.json: 77bbd6091708810a115979a45aaa824bc5d468ae3821b4cadf43afe42233bf29
+sealed_at: '2026-12-18T06:59:16+00:00'
+sealed_commit: 409bc4412906e49b47ea791940760a67f99f147b

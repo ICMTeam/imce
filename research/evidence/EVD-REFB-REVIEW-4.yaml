@@ -1,0 +1,23 @@
+kind: Evidence
+id: EVD-REFB-REVIEW-4
+type: review
+by: codex
+verdict: pass
+commit: 80bc64c345b6ae65deec316d41a04575758f3a40
+command: tools/imce-os review CTX-REF-B --prompt-file review4.txt
+recorded_at: '2026-12-18T06:57:11+00:00'
+sources:
+- path: research/evidence/files/CTX-REF-B/review-80bc64c.md
+  sha256: 19b54458cca7448b0b7225680ae893490d2aea0f540f44a7fec26f92263c3ae4
+tested_inputs:
+  benchmarks/references/B: beb954a660d3d08e5ad5f12b32d62dd12460b1f2701c3334e7551f6406d76c0b
+  research/interfaces/ref-B.json: 77bbd6091708810a115979a45aaa824bc5d468ae3821b4cadf43afe42233bf29
+supports:
+- CLM-REFB-FLUX
+- CLM-REFB-MODEL
+claim_specs:
+  CLM-REFB-FLUX: 5181c9fdfa425356062c03ab37c324b8adbc0fb4ececb4e1fab4df0a6ce615cf
+  CLM-REFB-MODEL: 20ebf6ea4792c3e6c961993e857985f9c0a8ba361c592abbb60fc724933d2e70
+context_inputs:
+  CTX-OS: 8b2c2e6fecae3dab003c6c4041767b5a480d6772f9566fd8eb37a58c8bc25a77
+subject: 52fd67974d065f64b5be7665284f5309c16f8843432aa4eeaee3e45c0d853c83
