@@ -1,0 +1,31 @@
+kind: Claim
+id: CLM-REQUEST-FIELDS
+context: CTX-E-REQUEST-CATALOG
+acceptance: A1
+statement: 'ReadProblemRequest and NormaliseProblemRequest (engine/request/include/imce/engine/request/request.h)
+  accept a request only when it is valid against its problem specification schema
+  (foundation.records) and meets the semantic rules of the header (numbers usable
+  as finite doubles and the memory size at most 2^64 - 1, an ordered interval of
+  finite length, unique QoI ids, observation times within the interval, unique
+  declared scales that are scales of the model and agree with it), and refuse every
+  other request with every violation as a field-level reason: the JSON Pointer of
+  the field, the keyword of the rule and a message. imce.engine.request.fixtures
+  checks that the 4 valid problem specification fixtures of contracts/fixtures/0.1.0
+  are accepted with the fields read from the files by foundation.io''s reader, that
+  each of the 15 invalid ones is refused with the pointer and keyword stated in
+  invalid/expectations.json (the dispatch reason, with kVersion, where one is stated),
+  and that a method card is refused at /contract. imce.engine.request.semantic checks
+  22 hand-written requests derived from the rules of ADR 0005 (18 refused, each with
+  exactly its set of pointer and keyword pairs, one with four violations at once;
+  4 boundary requests accepted, among them times at both ends of the interval and
+  a memory size of 2^64 - 1), unreadable text refused with the keyword readable,
+  and the normalisation (declared scales only, devices in the order cpu, cuda, times
+  in the given order). The tests run in cpu-debug and cpu-release with g++-15 and
+  clang++-21 with the full ctest of each build; the public header compiles with exceptions
+  disabled (imce.engine.request.no_exceptions), Doxygen reports no warning for it
+  (imce.engine.request.docs), and the module passes the repository''s clang-format,
+  clang-tidy and SPDX checks. This is what the tests show, not a proof over all inputs.'
+status: proposed
+inputs:
+- engine/request
+evidence: []
