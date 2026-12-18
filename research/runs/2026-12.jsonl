@@ -1594,3 +1594,4 @@
 {"commit": "d842a609825f25b7f79adb62a01559b945ba4d70", "context": "CTX-E-REQUEST-CATALOG", "event": "claim:seal", "note": "CLM-REQUEST-FIELDS", "time": "2026-12-18T16:31:30+00:00"}
 {"commit": "d842a609825f25b7f79adb62a01559b945ba4d70", "context": "CTX-E-REQUEST-CATALOG", "event": "claim:seal", "note": "CLM-CATALOG-FILTER", "time": "2026-12-18T16:31:33+00:00"}
 {"commit": "d842a609825f25b7f79adb62a01559b945ba4d70", "context": "CTX-E-REQUEST-CATALOG", "event": "glue", "manifest_hash": "04e0674e6a6f8f0afe6a898fbd83e1f6f4a5dd4657aa9e61828557aa2b25e054", "time": "2026-12-18T16:31:42+00:00"}
+{"commit": "2088e1042b084d5606c5d4eb5119945f104be6b6", "context": null, "event": "evidence:pass", "note": "EVD-GATE-M0-10 test by ci", "time": "2026-12-18T21:37:33+00:00"}
