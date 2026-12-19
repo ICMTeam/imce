@@ -241,7 +241,7 @@ Errors Measure(const Period& period, extent_t cells) {
   return e;
 }
 
-TEST(BenchmarkB, ShowsOrderTwoInTheSolutionAndRoundingInGradientAndFlux) {
+TEST(BenchmarkB, ShowsOrderTwoInTheSolutionAndBoundsGradientAndFlux) {
   const std::vector<Period> periods = ReadPeriods();
   ASSERT_EQ(periods.size(), 3U);
   EXPECT_EQ(periods[0].name, "1/4");

@@ -30,10 +30,12 @@
  *   finite is reported.
  * - **Flux recovery** at a point @f$x@f$ of cell @f$c@f$ (the cell
  *   UniformMesh::Locate() gives):
- *   @f$q_h(x) = q_c - \int_{m_c}^{x} f\,dy@f$, the integral with the same
- *   rule mapped onto @f$[m_c, x]@f$; @f$q_h' = -f@f$ holds inside every
- *   cell up to the quadrature error of that integral (exactly for a
- *   polynomial @f$f@f$ of degree below twice the number of points).
+ *   @f$q_h(x) = q_c - Q_c(x)@f$, with @f$Q_c(x)@f$ the same rule mapped
+ *   onto @f$[m_c, x]@f$ applied to @f$f@f$. With the quadrature error
+ *   @f$E_c(x) = \int_{m_c}^{x} f\,dy - Q_c(x)@f$, inside every cell
+ *   @f$q_h' = -f + E_c'@f$; so @f$q_h' = -f@f$ exactly when the rule
+ *   integrates @f$f@f$ exactly on every such interval (a polynomial
+ *   @f$f@f$ of degree below twice the number of points).
  * - **Gradient recovery**: @f$u_h'(x) = q_h(x) / a(x)@f$.
  * - **Solution recovery**: linear interpolation of the node values on the
  *   cell, exact at the nodes.

@@ -14,6 +14,7 @@
 
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
 #include <numbers>
 #include <utility>
 #include <vector>
@@ -230,8 +231,19 @@ TEST(SolveElliptic, IsExactAtTheNodesWithoutASource) {
   }
 }
 
+// The seven counts of a SpaceWork, each stated by the test.
+struct Counts {
+  std::int64_t coefficient_evaluations;
+  std::int64_t source_evaluations;
+  std::int64_t cells_assembled;
+  std::int64_t linear_solves;
+  std::int64_t linear_unknowns;
+  std::int64_t elliptic_solves;
+  std::int64_t failed_elliptic_solves;
+};
+
 // Every count of `work` equals that of `expected`.
-void ExpectWork(const SpaceWork& work, const SpaceWork& expected) {
+void ExpectWork(const SpaceWork& work, const Counts& expected) {
   EXPECT_EQ(work.coefficient_evaluations, expected.coefficient_evaluations);
   EXPECT_EQ(work.source_evaluations, expected.source_evaluations);
   EXPECT_EQ(work.cells_assembled, expected.cells_assembled);
@@ -286,8 +298,13 @@ TEST(SolveElliptic, ChargesItsWork) {
                   s.mesh, ViewOf(s.flux), [](double&) { return 2.0; },
                   [](double&) { return 1.0; }, {}, 0.12, q, recovered)
                   .ok());
-  ExpectWork(recovered,
-             {.coefficient_evaluations = 1, .source_evaluations = 8});
+  ExpectWork(recovered, {.coefficient_evaluations = 1,
+                         .source_evaluations = 8,
+                         .cells_assembled = 0,
+                         .linear_solves = 0,
+                         .linear_unknowns = 0,
+                         .elliptic_solves = 0,
+                         .failed_elliptic_solves = 0});
   // One cell: no interior unknown, the flux k_0 (u_1 - u_0) = a (3 - 1).
   Solved one = Solve(
       1, [](double&) { return 2.0; }, [](double&) { return 1.0; }, 1.0, 3.0);
@@ -295,9 +312,12 @@ TEST(SolveElliptic, ChargesItsWork) {
   EXPECT_EQ(one.solution, (std::vector<double>{1.0, 3.0}));
   EXPECT_DOUBLE_EQ(one.flux[0], 4.0);
   ExpectWork(one.work, {.coefficient_evaluations = 4,
+                        .source_evaluations = 0,
                         .cells_assembled = 1,
                         .linear_solves = 1,
-                        .elliptic_solves = 1});
+                        .linear_unknowns = 0,
+                        .elliptic_solves = 1,
+                        .failed_elliptic_solves = 0});
 }
 
 // A call refused by its checks: the status, and nothing changed.
@@ -306,7 +326,13 @@ void ExpectRefused(const Status& status, ErrorCode code,
                    const std::vector<double>& after, const SpaceWork& work) {
   EXPECT_EQ(status.code(), code) << status.message();
   EXPECT_EQ(before, after);
-  ExpectWork(work, SpaceWork{});
+  ExpectWork(work, {.coefficient_evaluations = 0,
+                    .source_evaluations = 0,
+                    .cells_assembled = 0,
+                    .linear_solves = 0,
+                    .linear_unknowns = 0,
+                    .elliptic_solves = 0,
+                    .failed_elliptic_solves = 0});
 }
 
 TEST(SolveElliptic, RefusesInvalidArgumentsWithoutChangingAnything) {
@@ -376,6 +402,8 @@ TEST(SolveElliptic, ReportsACoefficientOrSourceThatIsNotUsable) {
     ExpectWork(s.work, {.coefficient_evaluations = 12,
                         .source_evaluations = 12,
                         .cells_assembled = 3,
+                        .linear_solves = 0,
+                        .linear_unknowns = 0,
                         .elliptic_solves = 1,
                         .failed_elliptic_solves = 1});
   }
@@ -386,6 +414,8 @@ TEST(SolveElliptic, ReportsACoefficientOrSourceThatIsNotUsable) {
   ExpectWork(s.work, {.coefficient_evaluations = 8,
                       .source_evaluations = 8,
                       .cells_assembled = 2,
+                      .linear_solves = 0,
+                      .linear_unknowns = 0,
                       .elliptic_solves = 1,
                       .failed_elliptic_solves = 1});
   // Node values that overflow in the elimination: a = 1e307, u(1) = 1e308.
