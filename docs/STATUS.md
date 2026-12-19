@@ -6,18 +6,18 @@ Updated 2026-12-19 · target IMCE v1.0 by 2027-03-07 (78 calendar days left)
 
 | Measure | Value |
 |---|---|
-| Work glued | 39.5 of 114.5 node-days (34 %) |
-| Nodes glued | 24 of 60 |
-| Remaining critical path | 27 node-days |
-| Remaining work over 3 parallel lanes | 25.0 days |
-| Forecast | on track (27.0 of 78 days, node-day estimates) |
+| Work glued | 42 of 114.5 node-days (37 %) |
+| Nodes glued | 25 of 60 |
+| Remaining critical path | 24.5 node-days |
+| Remaining work over 3 parallel lanes | 24.2 days |
+| Forecast | on track (24.5 of 78 days, node-day estimates) |
 
 ## Gates
 
 | Gate | Date | Cover | Nodes glued | Passed |
 |---|---|---|---|---|
-| M0 Foundation, contracts and trusted workflow | 2026-12-20 | COV-M0 | 15/15 | yes |
-| M1 Intelligent ODE solve (family A) | 2027-01-10 | COV-M1 | 8/14 | no |
+| M0 Foundation, contracts and trusted workflow | 2026-12-20 | COV-M0 | 15/15 | no |
+| M1 Intelligent ODE solve (family A) | 2027-01-10 | COV-M1 | 9/14 | no |
 | M2 Multiscale elliptic (family B), PC1 web and assistant | 2027-01-31 | COV-M2 | 1/10 | no |
 | M3 Space-time reaction-diffusion (family C), device path, PC2 | 2027-02-14 | COV-M3 | 0/9 | no |
 | M4 Kinetic transport and scattering (family D), PC3 | 2027-02-28 | COV-M4 | 0/7 | no |
@@ -64,7 +64,7 @@ Updated 2026-12-19 · target IMCE v1.0 by 2027-03-07 (78 calendar days left)
 | CTX-S-EVOLUTION | M3 | 3 | · planned | solvers.evolution: reaction-diffusion with a device-resident path |
 | CTX-S-KINETIC | M4 | 3 | · planned | solvers.kinetic: free transport and grey scattering |
 | CTX-S-ODE | M1 | 2.5 | ✅ glued | solvers.ode: relaxation |
-| CTX-E-SELECT-ODE | M1 | 2.5 | · planned | engine.select: rule-based ODE selection |
+| CTX-E-SELECT-ODE | M1 | 2.5 | ✅ glued | engine.select: rule-based ODE selection |
 | CTX-E-RUN | M1 | 2.5 | · planned | engine.run |
 | CTX-E-RECORD | M1 | 1.5 | · planned | engine.record |
 | CTX-APP-CLI | M1 | 1.5 | · planned | CLI |
@@ -90,11 +90,12 @@ Updated 2026-12-19 · target IMCE v1.0 by 2027-03-07 (78 calendar days left)
 
 ## Critical path
 
-CTX-E-SELECT-ODE → CTX-E-RUN → CTX-E-RECORD → CTX-APP-CLI → CTX-GATE-M1 → CTX-WEB-ODE → CTX-GATE-M2 → CTX-WEB-ELLIPTIC → CTX-GATE-M3 → CTX-WEB-SPACETIME → CTX-GATE-M4 → CTX-H1-HELDOUT → CTX-H3-DOCS → CTX-H2-AUDIT → CTX-H4-RELEASE
+CTX-E-RUN → CTX-E-RECORD → CTX-APP-CLI → CTX-GATE-M1 → CTX-WEB-ODE → CTX-GATE-M2 → CTX-WEB-ELLIPTIC → CTX-GATE-M3 → CTX-WEB-SPACETIME → CTX-GATE-M4 → CTX-H1-HELDOUT → CTX-H3-DOCS → CTX-H2-AUDIT → CTX-H4-RELEASE
 
 ## Next
 
-- start CTX-E-SELECT-ODE (M1): engine.select: rule-based ODE selection
+- gate M0 (M0): Whole-tree result of gate M0
+- start CTX-E-RUN (M1): engine.run
 - start CTX-K-SPACE-ELLIPTIC (M2): kernels.space: conservative 1D elliptic operator
 - start CTX-K-MULTISCALE (M2): kernels.multiscale: 1D effective coefficient
 - start CTX-REF-C (M3): Independent references for family C
@@ -105,18 +106,18 @@ CTX-E-SELECT-ODE → CTX-E-RUN → CTX-E-RECORD → CTX-APP-CLI → CTX-GATE-M1 
 
 | Time | Event | Node | Note |
 |---|---|---|---|
+| 2026-12-19T02:55:25+00:00 | glue | CTX-E-SELECT-ODE | 6dd4acb95e12571d3817db3accd6655a488cc0ac30d91b82ddcefb7434ba3129 |
+| 2026-12-19T02:55:06+00:00 | claim:seal | CTX-E-SELECT-ODE | CLM-SELECT-ESTIMATORS |
+| 2026-12-19T02:55:03+00:00 | claim:seal | CTX-E-SELECT-ODE | CLM-SELECT-CHOICE |
+| 2026-12-19T02:55:00+00:00 | claim:seal | CTX-E-SELECT-ODE | CLM-SELECT-WEIGHTS |
+| 2026-12-19T02:54:52+00:00 | evidence:pass |  | EVD-SELECT-REVIEW-4 review by codex |
+| 2026-12-19T02:52:18+00:00 | evidence:pass |  | EVD-SELECT-RELEASE-CLANG-1 test by claude |
+| 2026-12-19T02:03:20+00:00 | evidence:pass |  | EVD-SELECT-RELEASE-GCC-1 test by claude |
+| 2026-12-19T01:11:09+00:00 | evidence:pass |  | EVD-SELECT-DEBUG-CLANG-1 test by claude |
+| 2026-12-19T00:22:02+00:00 | evidence:pass |  | EVD-SELECT-DEBUG-GCC-1 test by claude |
+| 2026-12-18T23:34:16+00:00 | evidence:pass |  | EVD-SELECT-REVIEW-3 review by codex |
+| 2026-12-18T23:31:42+00:00 | evidence:fail |  | EVD-SELECT-REVIEW-2 review by codex |
+| 2026-12-18T23:23:01+00:00 | evidence:fail |  | EVD-SELECT-REVIEW-1 review by codex |
+| 2026-12-18T22:52:13+00:00 | status:active | CTX-E-SELECT-ODE |  |
 | 2026-12-18T21:37:33+00:00 | evidence:pass |  | EVD-GATE-M0-10 test by ci |
 | 2026-12-18T16:31:42+00:00 | glue | CTX-E-REQUEST-CATALOG | 04e0674e6a6f8f0afe6a898fbd83e1f6f4a5dd4657aa9e61828557aa2b25e054 |
-| 2026-12-18T16:31:33+00:00 | claim:seal | CTX-E-REQUEST-CATALOG | CLM-CATALOG-FILTER |
-| 2026-12-18T16:31:30+00:00 | claim:seal | CTX-E-REQUEST-CATALOG | CLM-REQUEST-FIELDS |
-| 2026-12-18T16:31:23+00:00 | evidence:pass |  | EVD-REQCAT-REVIEW-4 review by codex |
-| 2026-12-18T16:25:18+00:00 | evidence:pass |  | EVD-REQCAT-RELEASE-CLANG-1 test by claude |
-| 2026-12-18T15:38:04+00:00 | evidence:pass |  | EVD-REQCAT-RELEASE-GCC-1 test by claude |
-| 2026-12-18T14:50:04+00:00 | evidence:pass |  | EVD-REQCAT-DEBUG-CLANG-1 test by claude |
-| 2026-12-18T14:03:25+00:00 | evidence:pass |  | EVD-REQCAT-DEBUG-GCC-1 test by claude |
-| 2026-12-18T13:15:01+00:00 | evidence:pass |  | EVD-REQCAT-REVIEW-3 review by codex |
-| 2026-12-18T13:11:10+00:00 | evidence:fail |  | EVD-REQCAT-REVIEW-2 review by codex |
-| 2026-12-18T13:02:25+00:00 | evidence:fail |  | EVD-REQCAT-REVIEW-1 review by codex |
-| 2026-12-18T12:37:36+00:00 | status:active | CTX-E-REQUEST-CATALOG |  |
-| 2026-12-18T11:42:10+00:00 | evidence:pass |  | EVD-GATE-M0-9 test by ci |
-| 2026-12-18T06:59:23+00:00 | glue | CTX-REF-B | 4d4353a08282b3acbf5794c650d398393a27a61605a7614170cba7c138362736 |

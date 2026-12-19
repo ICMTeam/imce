@@ -1,0 +1,28 @@
+kind: Evidence
+id: EVD-SELECT-REVIEW-2
+type: review
+by: codex
+verdict: fail
+commit: 09f5ad9c98c6d2c1139a5a08d8c28f61d64c7655
+command: tools/imce-os review CTX-E-SELECT-ODE --prompt-file review-select2.txt
+  --effort high
+recorded_at: '2026-12-18T23:31:42+00:00'
+sources:
+- path: research/evidence/files/CTX-E-SELECT-ODE/review-09f5ad9.md
+  sha256: 6b56ba07e826c02c89b6a5c21e440b0be26b73c58fb434804e87f6f35152d6cb
+tested_inputs:
+  engine: b6b25086dc71aa471558ed5d40b1507d23fdc3fefa5b6bbf4d1330da8f19e1de
+  engine/select: 8319e95238b2d479a1025d91865b68ea8db9c1e5c3bf1a297b427e6517adfc5c
+  research/interfaces/select.json: fa5891b87d5cb50d562bdf4c90937fd8d2721c78221d7183139c3acda52d47bd
+supports:
+- CLM-SELECT-WEIGHTS
+- CLM-SELECT-CHOICE
+- CLM-SELECT-ESTIMATORS
+claim_specs:
+  CLM-SELECT-WEIGHTS: 46a5f29d5ffc43e9afa0b81db1d77088d9c6018516b2d9b3fe98a083573952af
+  CLM-SELECT-CHOICE: 5e32372dfd4a474549b8fffb1fae6fb200b54dd69997cca5fc8d1a3f69a54458
+  CLM-SELECT-ESTIMATORS: fb443eaca76f76fb9328de2bc891dcc950b7ea755db55a9cb902e1b392d25b3a
+context_inputs:
+  CTX-E-REQUEST-CATALOG: 04e0674e6a6f8f0afe6a898fbd83e1f6f4a5dd4657aa9e61828557aa2b25e054
+  CTX-S-ODE: b2d8f4fe88da8a35619b2b00e3966a26ffba67b2d2de94c15f39411ab7cbb83e
+subject: 66c77445b8a5c293488f913afae591988b72e6a0d7cfd11bb08debc8a946138c

@@ -1,0 +1,31 @@
+kind: Claim
+id: CLM-SELECT-ESTIMATORS
+context: CTX-E-SELECT-ODE
+acceptance: A3
+statement: 'research/interfaces/select.json lists the estimators selection relies
+  on: exactly step_doubling, the name in research/interfaces/estimate.json of kernels.estimate''s
+  global step doubling. imce.engine.select.interface checks that the list equals
+  SelectionEstimators(); that every candidate of a selection over the cards of catalog/methods/ode
+  relies on a listed estimator and together they use all of them; that the card
+  estimator id global_step_doubling, the only one on those cards, maps to step_doubling
+  and other ids to none; that a card whose estimators map to none gets no candidate;
+  and that the weights and exclusions the file states are those of the code. The
+  tests run in cpu-debug and cpu-release with g++-15 and clang++-21. This is what
+  the tests show, not a proof over all inputs.'
+status: verified
+inputs:
+- engine/select
+- research/interfaces/select.json
+evidence:
+- EVD-SELECT-DEBUG-GCC-1
+- EVD-SELECT-DEBUG-CLANG-1
+- EVD-SELECT-RELEASE-GCC-1
+- EVD-SELECT-RELEASE-CLANG-1
+- EVD-SELECT-REVIEW-4
+input_hashes:
+  claim: c70cebb3e677b10db5dee553eef75de13a035e8459394bd6d38157bcb31f40dd
+  engine: 1fce862acccf78061e9989e81a2b9d1c67f16f426a643e42ce0908f7193595de
+  engine/select: 2173d50c5da3cf452e2f470dbb12051a1c6c0d013e688c3f030d5608b9d7a887
+  research/interfaces/select.json: fa5891b87d5cb50d562bdf4c90937fd8d2721c78221d7183139c3acda52d47bd
+sealed_at: '2026-12-19T02:55:06+00:00'
+sealed_commit: 66b615b71ac570dd1a1cc0a82a69479bc24fa913

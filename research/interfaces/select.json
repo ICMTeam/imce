@@ -1,0 +1,23 @@
+{
+  "module": "engine.select",
+  "context": "CTX-E-SELECT-ODE",
+  "header": "engine/select/include/imce/engine/select/select.h",
+  "estimators": [
+    "step_doubling"
+  ],
+  "estimator_rule": "SelectOde() forms candidates only from a card estimator of class Posterior estimate or Certified bound that SelectionEstimatorOf() maps to a name listed here: the card estimator global_step_doubling is kernels.estimate's step_doubling (research/interfaces/estimate.json), applied to the observation operator of each target with the card's safety factor",
+  "rule": "engine/select/calibration/ode_rule.json",
+  "rule_generator": "engine/select/calibration/fit_ode_rule.py",
+  "work_weights": {
+    "rhs_evaluations": 1,
+    "jacobian_evaluations": 1,
+    "linear_solves": 1
+  },
+  "work": "the predicted raw work of the solves with N and 2N steps (the estimator's cost counts, R10) and its weighted sum",
+  "exclusions": [
+    "not_applicable",
+    "unstable",
+    "outside_calibration",
+    "predicted_miss"
+  ]
+}
