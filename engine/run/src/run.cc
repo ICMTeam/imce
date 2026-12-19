@@ -212,7 +212,7 @@ class Runner {
         sink_(control.sink),
         step_observer_(control.step_observer),
         result_(result),
-        limit_(Ceil(request.budget.wall_time_seconds * 1e9)) {}
+        limit_seconds_(request.budget.wall_time_seconds) {}
 
   Status Run();
 
@@ -229,6 +229,11 @@ class Runner {
   // At a safe point: what stops the request, if anything; `next` is the
   // predicted time of the solves to come, if there is a measured rate.
   [[nodiscard]] Stop Check(std::optional<Nanoseconds> next) const;
+  // Whether `more` after the last reading fits the budget, compared in
+  // seconds as Assess() compares the measured wall time.
+  [[nodiscard]] bool Fits(Nanoseconds more) const;
+  // Measures peak host memory into the charges; false if it cannot.
+  bool MeasureMemory();
   // The predicted time of a solve with `steps` steps of `card`, from the
   // measured rate; none before the first solve is measured.
   [[nodiscard]] std::optional<Nanoseconds> Predict(const MethodCard& card,
@@ -266,7 +271,7 @@ class Runner {
   RunEventSink sink_;
   OdeStepObserver step_observer_;
   OdeRunResult& result_;
-  Nanoseconds limit_;
+  double limit_seconds_;
   // The copies of the inputs.
   std::vector<MethodCard> cards_;
   std::vector<std::string> device_names_;
@@ -409,17 +414,33 @@ std::optional<Nanoseconds> Runner::PredictPair(
   return *coarse + *fine;
 }
 
+bool Runner::Fits(Nanoseconds more) const {
+  if (more > Nanoseconds(kMaxNs) - last_) {
+    return false;
+  }
+  return Seconds(last_ + more) <= limit_seconds_;
+}
+
 Stop Runner::Check(std::optional<Nanoseconds> next) const {
   if (cancellation_ != nullptr && cancellation_->requested()) {
     return Stop::kCancelled;
   }
-  if (last_ >= limit_) {
+  if (Seconds(last_) >= limit_seconds_) {
     return Stop::kBudget;
   }
-  if (next.has_value() && *next > limit_ - last_) {
+  if (next.has_value() && !Fits(*next)) {
     return Stop::kBudget;
   }
   return Stop::kNone;
+}
+
+bool Runner::MeasureMemory() {
+  const Result<ByteAmount> peak = PeakHostMemory();
+  if (!peak.ok()) {
+    return false;
+  }
+  result_.charges.peak_memory = *peak;
+  return true;
 }
 
 Status Runner::Assess(RunState state, Verdict& verdict,
@@ -468,10 +489,7 @@ Status Runner::Assess(RunState state, Verdict& verdict,
 
 Status Runner::Finish(RunState state) {
   result_.state = state;
-  const Result<ByteAmount> peak = PeakHostMemory();
-  if (peak.ok()) {
-    result_.charges.peak_memory = *peak;
-  } else {
+  if (!MeasureMemory()) {
     result_.state = RunState::kInternalError;
   }
   // The reading of `assessed` ends the wall time the verdict judges.
@@ -799,7 +817,11 @@ Status Runner::Select(bool& go_on) {
 }
 
 Status Runner::RetryOrFinish() {
-  // The first attempt is assessed on the cost so far.
+  // The first attempt is assessed on the cost so far, its peak memory
+  // included: a budget exceeded there allows no retry.
+  if (!MeasureMemory()) {
+    return Finish(RunState::kInternalError);
+  }
   Verdict first;
   std::vector<QoiEvidence> evidence;
   std::vector<QoiVerdict> verdicts;
@@ -827,7 +849,7 @@ Status Runner::RetryOrFinish() {
       PredictPair(cards_[retry.card_index], retry.coarse_steps)
           .value_or(Nanoseconds(kMaxNs));
   result_.retry_predicted_time = predicted;
-  if (last_ >= limit_ || predicted > limit_ - last_) {
+  if (Seconds(last_) >= limit_seconds_ || !Fits(predicted)) {
     result_.retry = RetryDecision::kOverBudget;
     return Finish(RunState::kCompleted);
   }

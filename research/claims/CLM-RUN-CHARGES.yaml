@@ -14,25 +14,33 @@ statement: 'RunOde() (engine/run/include/imce/engine/run/run.h) charges the whol
   attempt, which is a trial of the chosen candidate, are charged.
   imce.engine.run.charges checks, with a clock that advances one tick per reading,
   on a retrying request (benchmark A, eps = 1, endpoint target, forward Euler N =
-  10 then N'' = 20) the 12 events, their kinds, steps and elapsed times, one clock
-  reading per event, the phase times 1, 4, 2, 3, 1 ticks summing to the wall time
-  of 11 ticks, every work counter equal to the sum over the four solves made in
-  the test with Solve() of solvers.ode, the weighted work equal to the sum
-  weighted in the test with the weights read from ode_rule.json, the estimate work
-  and a measured peak memory; the same on a joint endpoint and sampled_max request
-  without retry (7 events and readings, each solve made once); that an infeasible
-  request runs no solve; that a sink and a step observer that change the caller''s
-  targets, observation times, cards and devices at every call change no number
+  10 then N'' = 20) the 12 events, their kinds, steps (written in the test) and
+  elapsed times, one clock reading per event, the phase times 1, 4, 2, 3, 1 ticks
+  summing to the wall time of 11 ticks, every work counter equal to the sum over
+  the four solves made in the test with Solve() of solvers.ode, the weighted work
+  equal to the sum weighted in the test with the weights read from ode_rule.json,
+  the estimate work and a measured peak memory; the same on a joint endpoint and
+  sampled_max request without retry (7 events and readings, the steps of the
+  choice engine.select makes for it, each solve made once, peak memory); that an
+  infeasible request runs no solve; that a sink and a step observer that change
+  the caller''s targets, observation times, cards and devices at every call change
+  no number, sample, estimate or work count of a retrying sampled_max request
   (R11); and refusals of invalid budgets and inputs. On a clock that advances one
   microsecond per step of every solve and nothing else, with 11 budgets from 5 to
   200 us around the boundaries of the first solve (10 us), the second (30 us) and
-  the retry (90 us), it checks that the events, verdict and wall time are those
-  derived in the test from the documented rules (a later solve starts only if its
-  time predicted from the measured rate fits the remaining budget; the retry only
-  if both its solves fit), that a request stopped by the budget is
-  budget_exceeded, that the wall time stays within every budget of at least 10 us,
-  while below that only the first solve, which has no measured rate, passes it,
-  and that the work charged equals the solves made. The tests run in cpu-debug and
+  the retry (90 us), it checks that the events, the solves (in the events and in
+  the charges), the verdict and the wall time are those derived in the test from
+  the documented rules (a later solve starts only if its time predicted from the
+  measured rate fits the remaining budget; the retry only if both its solves fit),
+  that a request stopped by the budget is budget_exceeded, that the wall time
+  stays within every budget of at least 10 us, while below that only the first
+  solve, which has no measured rate, passes it, and that the work charged equals
+  the solves made. On the ticking clock, where events cost time, it checks with
+  budgets of 5.5, 10 and 13 ticks that the verdict judges the wall time up to the
+  assessment (5.5: no retry, assessed at 6 ticks, budget_exceeded), that a
+  scheduled retry whose solves no longer fit at its attempt_started (10) stops
+  before them, and that one that fits runs (13). Times are compared with the
+  budget in seconds, as Assess() compares them. The tests run in cpu-debug and
   cpu-release with g++-15 and clang++-21. This is what the tests show, not a proof
   over all inputs.'
 status: proposed

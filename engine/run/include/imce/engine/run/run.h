@@ -21,7 +21,9 @@
  * 3. **Retry.** After the first attempt the run is assessed (Assess() of
  *    engine.assess, on the cost measured so far). If the outcome is
  *    `target_missed` or `assessment_unavailable`, one retry may follow, with
- *    the same card and N' coarse steps: the smallest number of the ladder
+ *    the same card and N' coarse steps (that assessment includes the peak
+ *    memory measured then, so an exceeded memory budget allows no retry):
+ *    the smallest number of the ladder
  *    (OdeRuleLadder()) above N for which every target's estimate scaled by
  *    @f$(N/N')^p@f$ is within its tolerance, or 2N if an estimate is
  *    unavailable. It must be a candidate of the selection that is neither
@@ -60,8 +62,10 @@
  * solve and is assessed as usual, so the result is a complete record
  * (`failed`/`cancelled` or `budget_exceeded`).
  *
- * **Budget.** At a safe point the request goes on only if the elapsed time
- * is below the budget and, once a solve of the request has been measured,
+ * **Budget.** Times are compared with the budget in seconds, as Assess()
+ * compares the measured wall time. At a safe point the request goes on only
+ * if the elapsed time is below the budget and, once a solve of the request
+ * has been measured,
  * the solves still to come in the attempt fit the remaining time: their
  * predicted time is their predicted weighted work (PredictOdeWork(),
  * OdeWorkWeights()) times the measured rate, the measured time of the
@@ -78,8 +82,10 @@
  * changes the caller's cards, request or observation times changes nothing.
  * The sink receives a copy of each event and nothing it does is read back;
  * the step observer is that of Solve() (ADR 0013) and sees a copy of each
- * level. Neither may modify the clock; a cancellation they request is seen
- * at the next safe point.
+ * level. Neither may modify the clock, except a test clock whose advance
+ * stands for the passage of time (for example a step observer that advances
+ * a ManualClock with the work); a cancellation they request is seen at the
+ * next safe point.
  *
  * No function throws. A failed allocation is reported as
  * ErrorCode::kAllocation.

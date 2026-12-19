@@ -280,14 +280,33 @@ TEST(Retry, OverBudget) {
       Scaled(decision, Weighted(c20.work, weights), done) +
       Scaled(decision, Weighted(c40.work, weights), done);
   EXPECT_EQ(predicted, 60 * kPerStep);
-  for (const bool fits : {false, true}) {
-    SCOPED_TRACE(fits ? "fits" : "does not fit");
-    const Nanoseconds limit =
-        decision + predicted - (fits ? Nanoseconds(0) : Nanoseconds(1));
+  // The budget is compared in seconds, as Assess() compares the wall time:
+  // the time of a completed retry in seconds fits; the next smaller double,
+  // half a nanosecond less and one nanosecond less do not.
+  const double boundary =
+      static_cast<double>((decision + predicted).count()) / 1e9;
+  struct Budget {
+    const char* what;
+    double seconds;
+    bool fits;
+  };
+  const Budget budgets[] = {
+      {"exactly the retry's end", boundary, true},
+      {"the next smaller double", std::nextafter(boundary, 0.0), false},
+      {"0.5 ns less",
+       (static_cast<double>((decision + predicted).count()) - 0.5) / 1e9,
+       false},
+      {"1 ns less",
+       static_cast<double>((decision + predicted - Nanoseconds(1)).count()) /
+           1e9,
+       false},
+  };
+  for (const Budget& budget : budgets) {
+    SCOPED_TRACE(budget.what);
+    const bool fits = budget.fits;
     WorkClock clock(kPerStep);
     const Result<OdeRunResult> result =
-        RunOde(cards, RequestOf(c, static_cast<double>(limit.count()) / 1e9),
-               clock.control());
+        RunOde(cards, RequestOf(c, budget.seconds), clock.control());
     ASSERT_TRUE(result.ok());
     ASSERT_EQ(result->retry_predicted_time, predicted);
     ASSERT_FALSE(result->attempts.empty());
@@ -309,8 +328,32 @@ TEST(Retry, OverBudget) {
                     K::kRequestStarted, K::kSelected, K::kAttemptStarted,
                     K::kSolved, K::kSolved, K::kEstimated, K::kAssessed}));
     }
-    EXPECT_LE(result->charges.wall_time, limit);
+    EXPECT_LE(static_cast<double>(result->charges.wall_time.count()) / 1e9,
+              budget.seconds);
   }
+}
+
+TEST(Retry, ExceededMemoryAllowsNoRetry) {
+  // A memory budget of one byte is exceeded by any measured peak: the first
+  // attempt is assessed budget_exceeded, so no retry is scheduled.
+  const std::vector<MethodCard> cards = OdeCards();
+  const Case c = RetryCase(cards);
+  OdeRunRequest request = RequestOf(c);
+  request.budget.memory_bytes = 1;
+  TickingClock clock(kTick);
+  RunControl control;
+  control.clock = &clock;
+  const Result<OdeRunResult> result = RunOde(cards, request, control);
+  ASSERT_TRUE(result.ok());
+  EXPECT_EQ(result->retry, RetryDecision::kNotNeeded);
+  EXPECT_EQ(result->attempts.size(), 1U);
+  EXPECT_FALSE(result->first_verdict.has_value());
+  EXPECT_EQ(result->verdict.outcome, Outcome::kBudgetExceeded);
+  EXPECT_GT(result->charges.peak_memory.bytes(), 1U);
+  EXPECT_EQ(KindsOf(result->events),
+            (std::vector<RunEventKind>{
+                K::kRequestStarted, K::kSelected, K::kAttemptStarted,
+                K::kSolved, K::kSolved, K::kEstimated, K::kAssessed}));
 }
 
 TEST(Retry, CancelAtEveryEvent) {

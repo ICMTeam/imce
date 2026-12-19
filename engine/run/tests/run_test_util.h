@@ -418,10 +418,11 @@ inline bool SameEvent(const RunEvent& a, const RunEvent& b) {
          a.reason == b.reason;
 }
 
-// The fixed request of the fixtures: eps = 1, an endpoint target whose
-// tolerance is the predicted estimate of forward Euler with N = 10 times
-// (1 + 1e-9), so that SelectOde() chooses that candidate; its realised
-// estimate exceeds the tolerance, so the run retries (checked by the tests).
+// The fixed request of the fixtures: eps = 1, one target (endpoint by
+// default, or sampled_max) whose tolerance is the predicted estimate of
+// forward Euler with N = 10 times (1 + 1e-9), so that SelectOde() chooses
+// that candidate; its realised estimate exceeds the tolerance, so the run
+// retries with N' = 20 (checked by the tests).
 struct Case {
   double eps = 1.0;
   std::vector<double> times;
@@ -429,10 +430,11 @@ struct Case {
   std::vector<std::string_view> devices{"cpu"};
 };
 
-inline Case RetryCase(const std::vector<MethodCard>& cards) {
+inline Case RetryCase(const std::vector<MethodCard>& cards,
+                      SelectQoi qoi = SelectQoi::kEndpoint) {
   Case made;
   made.times = ObservationSet("1");
-  const SelectTarget probe[] = {{SelectQoi::kEndpoint, 1.0}};
+  const SelectTarget probe[] = {{qoi, 1.0}};
   OdeSelectQuery query;
   query.model = "relaxation";
   query.epsilon = made.eps;
@@ -445,8 +447,7 @@ inline Case RetryCase(const std::vector<MethodCard>& cards) {
       if (candidate.card == "ode.forward_euler" &&
           candidate.coarse_steps == 10) {
         made.targets.push_back(
-            {SelectQoi::kEndpoint,
-             candidate.predicted_estimates.at(0) * (1.0 + 1e-9)});
+            {qoi, candidate.predicted_estimates.at(0) * (1.0 + 1e-9)});
       }
     }
   }
