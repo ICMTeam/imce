@@ -1,0 +1,54 @@
+kind: Claim
+id: CLM-RUN-RETRY
+context: CTX-E-RUN
+acceptance: A2
+statement: 'RunOde() retries at most once: after the first attempt it assesses the
+  run with Assess() of engine.assess and, on target_missed or assessment_unavailable
+  (that assessment includes the peak memory measured then, so an exceeded memory
+  budget allows no retry), schedules one retry with the same card and N'' coarse
+  steps (the smallest number of the ladder above N whose estimate scaled by (N/N'')^p
+  is within every tolerance, or 2N when an estimate is unavailable) only if the
+  predicted time of its two solves, from the measured time of the solves so far
+  over their weighted work, fits the remaining budget, and the retry''s solves start
+  only if they still fit at its attempt_started; a cancellation seen at a safe point
+  (request_started, selected, attempt_started, solved with N steps, retry_scheduled)
+  stops the request with failed/cancelled and a complete record (events, selection,
+  attempts, charges and verdict). imce.engine.run.retry checks, on 300 requests
+  (each candidate with a prediction of a selection at the four scales of benchmark
+  A, for an endpoint and for a sampled_max target, with the tolerance at its predicted
+  estimate times 1 + 1e-9), the estimates of each attempt against step doubling
+  computed in the test from solves made with Solve() of solvers.ode and the card''s
+  safety factor and order, the work of each solve, that a first attempt whose estimate
+  computed in the test is within the tolerance does not retry, and that each of
+  the 10 that miss retries exactly once, with the N'' computed in the test from
+  that estimate and the ladder of ode_rule.json, the predicted time computed in
+  the test from the work weighted with the frozen weights, the 12 events and the
+  verdict of the retry''s evidence (target_met in all 10); on a clock proportional
+  to the work, that the retry runs when the budget in seconds equals the time of
+  its end and not when it is the next smaller double, 0.5 ns or 1 ns less (target_missed,
+  one attempt, within the budget); that with a memory budget of one byte the first
+  attempt is budget_exceeded and no retry is scheduled; that a cancellation requested
+  at each of the 12 events of a retrying run, written in the test, stops it at the
+  next safe point (9 of them; none is left after the second attempt''s solve with
+  N steps) with failed/cancelled, the stopped and assessed events, the attempts
+  started and the work of the solves made; that a cancellation seen at selected
+  wins over an infeasible selection; and that a cancellation before the start stops
+  before selection. The assessment_unavailable branch is not reached by these requests.
+  The tests run in cpu-debug and cpu-release with g++-15 and clang++-21. This is
+  what the tests show, not a proof over all inputs.'
+status: verified
+inputs:
+- engine/run
+evidence:
+- EVD-RUN-DEBUG-GCC-4
+- EVD-RUN-DEBUG-CLANG-4
+- EVD-RUN-RELEASE-GCC-4
+- EVD-RUN-RELEASE-CLANG-4
+- EVD-RUN-REVIEW-5
+input_hashes:
+  claim: 66caa2e5df63c37ced2767bb4632ef3a78cc9ec5bd384ce48cf10a5f0beb6026
+  engine: 6affcddb85afdda4568b80b7cf3712c42fd63ed2c03fabf3767a7fc082bc94c2
+  engine/run: c0e8965f357818c993f9a6ebec771155138d2b2978ac36a1efd351a278d63591
+  research/interfaces/events.json: 3555fbf43b52c807adeb55e2fb790c1b09091a6c676ff924b1f575316ea89b4b
+sealed_at: '2026-12-19T13:58:06+00:00'
+sealed_commit: 11152e959712cfda7775831fbfc0dda71db9098d

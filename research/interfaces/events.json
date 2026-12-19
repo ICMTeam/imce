@@ -1,0 +1,41 @@
+{
+  "module": "engine.run",
+  "context": "CTX-E-RUN",
+  "header": "engine/run/include/imce/engine/run/run.h",
+  "version": "0.1.0",
+  "kinds": [
+    "request_started",
+    "selected",
+    "attempt_started",
+    "solved",
+    "estimated",
+    "retry_scheduled",
+    "stopped",
+    "assessed"
+  ],
+  "fields": [
+    "sequence",
+    "kind",
+    "attempt",
+    "elapsed_ns",
+    "steps",
+    "state",
+    "outcome",
+    "reason"
+  ],
+  "phases": [
+    "selection",
+    "estimation",
+    "solve",
+    "control",
+    "assessment"
+  ],
+  "rule": "RunOde() publishes the events of a request in order, each with the clock read once; the interval between two consecutive events is charged to the phase the later event names, so the phase times add up to the wall time of the request. A consumer that writes events (the CLI, OVL-RUN-CLI) states this version as its event_schema_version; a change of the kinds, fields or their meaning changes the version.",
+  "safe_points": [
+    "request_started",
+    "selected",
+    "attempt_started",
+    "solved with N steps",
+    "retry_scheduled"
+  ]
+}

@@ -1,0 +1,981 @@
+commit: 465e6806c1d26383551145fddb47dc3688c04583
+command: rm -rf build/cpu-release && export CXX=g++-15 && cmake --preset cpu-release -DIMCE_REQUIRE_DOXYGEN=ON && cmake --build --preset cpu-release && ctest --preset cpu-release && ctest --preset cpu-release -R '^imce[.]engine[.]run[.]' -V
+g++-15 (Ubuntu 15.2.0-16ubuntu1) 15.2.0
+cmake version 4.4.4
+1.15.0
+-- The CXX compiler identification is GNU 15.2.0
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /usr/bin/g++-15 - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- IMCE dependency GoogleTest 1.18.0: cached archive, SHA-256 6e3191c1455468b3fc35a417fb565c1c5071aee1b7e7f85e30cf48a98d37d8b5
+-- The C compiler identification is GNU 15.2.0
+-- Detecting C compiler ABI info
+-- Detecting C compiler ABI info - done
+-- Check for working C compiler: /usr/bin/cc - skipped
+-- Detecting C compile features
+-- Detecting C compile features - done
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD - Success
+-- Found Threads: TRUE
+-- IMCE dependency nlohmann_json 3.12.0: cached archive, SHA-256 42f6e95cad6ec532fd372391373363b62a14af6d771056dbfc86160e6dfff7aa
+-- Using the multi-header code from <repo>/build/cpu-release/_deps/nlohmann_json-src/include/
+-- Found Python3: /usr/bin/python3.14 (found suitable version "3.14.4", minimum required is "3.10") found components: Interpreter
+-- Configuring done (4.2s)
+-- Generating done (0.1s)
+-- Build files have been written to: <repo>/build/cpu-release
+[0/2] Re-checking globbed directories...
+[1/2] Re-running CMake...
+-- IMCE dependency GoogleTest 1.18.0: cached archive, SHA-256 6e3191c1455468b3fc35a417fb565c1c5071aee1b7e7f85e30cf48a98d37d8b5
+-- IMCE dependency nlohmann_json 3.12.0: cached archive, SHA-256 42f6e95cad6ec532fd372391373363b62a14af6d771056dbfc86160e6dfff7aa
+-- Using the multi-header code from <repo>/build/cpu-release/_deps/nlohmann_json-src/include/
+-- Configuring done (0.5s)
+-- Generating done (0.1s)
+-- Build files have been written to: <repo>/build/cpu-release
+[0/4] Re-checking globbed directories...
+[1/159] Building CXX object foundation/CMakeFiles/imce_foundation.dir/src/layer.cc.o
+[2/159] Building CXX object solvers/CMakeFiles/imce_solvers.dir/src/layer.cc.o
+[3/159] Building CXX object kernels/CMakeFiles/imce_kernels.dir/src/layer.cc.o
+[4/159] Building CXX object engine/CMakeFiles/imce_engine.dir/src/layer.cc.o
+[5/159] Building CXX object foundation/CMakeFiles/imce_foundation.dir/records/generated/schema_files.cc.o
+[6/159] Building CXX object foundation/CMakeFiles/imce_foundation.dir/core/src/assert.cc.o
+[7/159] Building CXX object foundation/CMakeFiles/imce_foundation.dir/runtime/src/runtime.cc.o
+[8/159] Building CXX object engine/CMakeFiles/imce_engine.dir/assess/src/assess.cc.o
+[9/159] Building CXX object foundation/CMakeFiles/imce_foundation.dir/metering/src/resources.cc.o
+[10/159] Building CXX object foundation/CMakeFiles/imce_foundation.dir/io/src/sha256.cc.o
+[11/159] Building CXX object _deps/googletest-build/googletest/CMakeFiles/gtest_main.dir/src/gtest_main.cc.o
+[12/159] Building CXX object foundation/CMakeFiles/imce_foundation.dir/core/src/status.cc.o
+[13/159] Building CXX object foundation/CMakeFiles/imce_foundation.dir/metering/src/timer.cc.o
+[14/159] Building CXX object foundation/CMakeFiles/imce_foundation.dir/metering/src/clock.cc.o
+[15/159] Building CXX object foundation/CMakeFiles/imce_foundation.dir/io/src/file.cc.o
+[16/159] Building CXX object CMakeFiles/imce_kernels_link.dir/imce_umbrella/kernels_link.cc.o
+[17/159] Building CXX object CMakeFiles/imce_solvers_link.dir/imce_umbrella/solvers_link.cc.o
+[18/159] Building CXX object foundation/CMakeFiles/imce_foundation.dir/records/src/pattern.cc.o
+[19/159] Building CXX object engine/CMakeFiles/imce_engine.dir/select/src/select.cc.o
+[20/159] Building CXX object CMakeFiles/imce_foundation_link.dir/imce_umbrella/foundation_link.cc.o
+[21/159] Building CXX object foundation/CMakeFiles/imce_foundation.dir/records/src/contracts.cc.o
+[22/159] Building CXX object CMakeFiles/imce_engine_link.dir/imce_umbrella/engine_link.cc.o
+[23/159] Building CXX object foundation/core/CMakeFiles/imce.foundation.core.allocation_test.dir/tests/allocation_test.cc.o
+[24/159] Building CXX object foundation/core/CMakeFiles/imce.foundation.core.assert_test.dir/tests/assert_test.cc.o
+[25/159] Building CXX object foundation/CMakeFiles/imce_foundation.dir/records/src/value.cc.o
+[26/159] Building CXX object foundation/core/CMakeFiles/imce_foundation_core_no_exceptions.dir/tests/no_exceptions.cc.o
+[27/159] Building CXX object engine/CMakeFiles/imce_engine.dir/request/src/request.cc.o
+[28/159] Building CXX object foundation/array/CMakeFiles/imce.foundation.array.layout_test.dir/tests/layout_test.cc.o
+[29/159] Building CXX object foundation/CMakeFiles/imce_foundation.dir/records/src/schema.cc.o
+[30/159] Building CXX object foundation/core/CMakeFiles/imce.foundation.core.types_test.dir/tests/types_test.cc.o
+[31/159] Building CXX object foundation/prototypes/adr0012/CMakeFiles/imce_adr0012_prototypes.dir/src/exec.cc.o
+[32/159] Building CXX object foundation/prototypes/adr0012/CMakeFiles/imce_adr0012_prototypes.dir/upper/forward_difference.cc.o
+[33/159] Building CXX object engine/CMakeFiles/imce_engine.dir/catalog/src/catalog.cc.o
+[34/159] Building CXX object foundation/prototypes/adr0012/CMakeFiles/imce_adr0012_prototypes.dir/upper/gather.cc.o
+[35/159] Building CXX object foundation/core/CMakeFiles/imce.foundation.core.status_test.dir/tests/status_test.cc.o
+[36/159] Building CXX object foundation/CMakeFiles/imce_foundation.dir/io/src/json.cc.o
+[37/159] Linking CXX static library foundation/libimce_foundation.a
+[38/159] Linking CXX static library kernels/libimce_kernels.a
+[39/159] Linking CXX static library solvers/libimce_solvers.a
+[40/159] Building CXX object foundation/core/CMakeFiles/imce.foundation.core.result_test.dir/tests/result_test.cc.o
+[41/159] Building CXX object foundation/io/CMakeFiles/imce.foundation.io.sha256_test.dir/tests/sha256_test.cc.o
+[42/159] Building CXX object foundation/prototypes/adr0012/CMakeFiles/imce_adr0012_prototypes.dir/tests/prototypes_test.cc.o
+[43/159] Building CXX object engine/CMakeFiles/imce_engine.dir/run/src/run.cc.o
+[44/159] Building CXX object foundation/array/CMakeFiles/imce.foundation.array.array_test.dir/tests/array_test.cc.o
+[45/159] Building CXX object foundation/metering/CMakeFiles/imce.foundation.metering.resources_test.dir/tests/resources_test.cc.o
+[46/159] Building CXX object foundation/runtime/CMakeFiles/imce.foundation.runtime.device_test.dir/tests/device_test.cc.o
+[47/159] Building CXX object foundation/runtime/CMakeFiles/imce.foundation.runtime.memory_space_test.dir/tests/memory_space_test.cc.o
+[48/159] Building CXX object foundation/io/CMakeFiles/imce.foundation.io.file_test.dir/tests/file_test.cc.o
+[49/159] Building CXX object foundation/array/CMakeFiles/imce.foundation.array.element_wise_test.dir/tests/element_wise_test.cc.o
+[50/159] Building CXX object foundation/metering/CMakeFiles/imce.foundation.metering.clock_test.dir/tests/clock_test.cc.o
+[51/159] Building CXX object foundation/metering/CMakeFiles/imce.foundation.metering.timer_test.dir/tests/timer_test.cc.o
+[52/159] Building CXX object foundation/records/CMakeFiles/imce.foundation.records.schema_test.dir/tests/schema_test.cc.o
+[53/159] Building CXX object foundation/linalg/CMakeFiles/imce.foundation.linalg.tridiagonal_test.dir/tests/tridiagonal_test.cc.o
+[54/159] Building CXX object foundation/linalg/CMakeFiles/imce.foundation.linalg.blas1_test.dir/tests/blas1_test.cc.o
+[55/159] Building CXX object foundation/io/CMakeFiles/imce.foundation.io.json_test.dir/tests/json_test.cc.o
+[56/159] Building CXX object foundation/runtime/CMakeFiles/imce.foundation.runtime.buffer_test.dir/tests/buffer_test.cc.o
+[57/159] Building CXX object foundation/runtime/CMakeFiles/imce.foundation.runtime.parallel_test.dir/tests/parallel_test.cc.o
+[58/159] Building CXX object foundation/records/CMakeFiles/imce.foundation.records.value_test.dir/tests/value_test.cc.o
+[59/159] Building CXX object kernels/mesh/CMakeFiles/imce.kernels.mesh.uniform_mesh_test.dir/tests/uniform_mesh_test.cc.o
+[60/159] Building CXX object foundation/records/CMakeFiles/imce.foundation.records.contracts_test.dir/tests/contracts_test.cc.o
+[61/159] Linking CXX static library engine/libimce_engine.a
+[62/159] Building CXX object kernels/algebra/CMakeFiles/imce.kernels.algebra.dense_test.dir/tests/dense_test.cc.o
+[63/159] Building CXX object kernels/estimate/CMakeFiles/imce.kernels.estimate.step_doubling_test.dir/tests/step_doubling_test.cc.o
+[64/159] Building CXX object kernels/quadrature/CMakeFiles/imce.kernels.quadrature.rule_test.dir/tests/rule_test.cc.o
+[65/159] Building CXX object _deps/googletest-build/googletest/CMakeFiles/gtest.dir/src/gtest-all.cc.o
+[66/159] Linking CXX static library lib/libgtest.a
+[67/159] Linking CXX static library lib/libgtest_main.a
+[68/159] Building CXX object kernels/observe/CMakeFiles/imce.kernels.observe.norm_test.dir/tests/norm_test.cc.o
+[69/159] Building CXX object kernels/observe/CMakeFiles/imce.kernels.observe.sample_test.dir/tests/sample_test.cc.o
+[70/159] Building CXX object kernels/quadrature/CMakeFiles/imce.kernels.quadrature.integrate_test.dir/tests/integrate_test.cc.o
+[71/159] Building CXX object solvers/ode/CMakeFiles/imce.solvers.ode.consumer_test.dir/tests/consumer_test.cc.o
+[72/159] Building CXX object solvers/ode/CMakeFiles/imce.solvers.ode.observer_test.dir/tests/observer_test.cc.o
+[73/159] Building CXX object engine/assess/CMakeFiles/imce.engine.assess.fixtures_test.dir/tests/fixtures_test.cc.o
+[74/159] Building CXX object engine/assess/CMakeFiles/imce.engine.assess.interface_test.dir/tests/interface_test.cc.o
+[75/159] Building CXX object solvers/ode/CMakeFiles/imce.solvers.ode.catalog_test.dir/tests/catalog_test.cc.o
+[76/159] Building CXX object kernels/time/CMakeFiles/imce.kernels.time.stability_test.dir/tests/stability_test.cc.o
+[77/159] Building CXX object kernels/time/CMakeFiles/imce.kernels.time.reference_test.dir/tests/reference_test.cc.o
+[78/159] Building CXX object kernels/algebra/CMakeFiles/imce.kernels.algebra.newton_test.dir/tests/newton_test.cc.o
+[79/159] Linking CXX executable imce_foundation_link
+[80/159] Building CXX object engine/assess/CMakeFiles/imce.engine.assess.table_test.dir/tests/table_test.cc.o
+[81/159] Linking CXX executable imce_kernels_link
+[82/159] Linking CXX executable imce_solvers_link
+[83/159] Building CXX object kernels/estimate/CMakeFiles/imce.kernels.estimate.reference_test.dir/tests/reference_test.cc.o
+[84/159] Linking CXX executable imce_engine_link
+[85/159] Linking CXX executable foundation/array/imce.foundation.array.array_test
+[86/159] Linking CXX executable foundation/array/imce.foundation.array.element_wise_test
+[87/159] Linking CXX executable foundation/array/imce.foundation.array.layout_test
+[88/159] Linking CXX executable foundation/core/imce.foundation.core.allocation_test
+[89/159] Linking CXX executable foundation/core/imce.foundation.core.assert_test
+[90/159] Linking CXX executable foundation/core/imce.foundation.core.result_test
+[91/159] Linking CXX executable foundation/core/imce.foundation.core.status_test
+[92/159] Linking CXX static library foundation/core/libimce_foundation_core_no_exceptions.a
+[93/159] Building CXX object engine/request/CMakeFiles/imce.engine.request.fixtures_test.dir/tests/fixtures_test.cc.o
+[94/159] Linking CXX executable foundation/core/imce.foundation.core.types_test
+[95/159] Linking CXX executable foundation/io/imce.foundation.io.json_test
+[96/159] Linking CXX executable foundation/io/imce.foundation.io.file_test
+[97/159] Building CXX object engine/catalog/CMakeFiles/imce.engine.catalog.fixtures_test.dir/tests/fixtures_test.cc.o
+[98/159] Linking CXX executable foundation/io/imce.foundation.io.sha256_test
+[99/159] Linking CXX executable foundation/linalg/imce.foundation.linalg.blas1_test
+[100/159] Building CXX object engine/catalog/CMakeFiles/imce.engine.catalog.card_test.dir/tests/card_test.cc.o
+[101/159] Building CXX object engine/catalog/CMakeFiles/imce.engine.catalog.filter_test.dir/tests/filter_test.cc.o
+[102/159] Building CXX object engine/request/CMakeFiles/imce.engine.request.semantic_test.dir/tests/semantic_test.cc.o
+[103/159] Linking CXX executable foundation/linalg/imce.foundation.linalg.tridiagonal_test
+[104/159] Linking CXX executable foundation/metering/imce.foundation.metering.clock_test
+[105/159] Linking CXX executable foundation/metering/imce.foundation.metering.resources_test
+[106/159] Linking CXX executable foundation/prototypes/adr0012/imce_adr0012_prototypes
+[107/159] Linking CXX executable foundation/records/imce.foundation.records.contracts_test
+[108/159] Linking CXX executable foundation/metering/imce.foundation.metering.timer_test
+[109/159] Linking CXX executable foundation/records/imce.foundation.records.value_test
+[110/159] Linking CXX executable foundation/records/imce.foundation.records.schema_test
+[111/159] Linking CXX executable foundation/runtime/imce.foundation.runtime.buffer_test
+[112/159] Linking CXX executable foundation/runtime/imce.foundation.runtime.device_test
+[113/159] Linking CXX executable kernels/algebra/imce.kernels.algebra.dense_test
+[114/159] Linking CXX executable foundation/runtime/imce.foundation.runtime.memory_space_test
+[115/159] Linking CXX executable foundation/runtime/imce.foundation.runtime.parallel_test
+[116/159] Linking CXX executable kernels/algebra/imce.kernels.algebra.newton_test
+[117/159] Linking CXX executable kernels/estimate/imce.kernels.estimate.reference_test
+[118/159] Linking CXX executable kernels/mesh/imce.kernels.mesh.uniform_mesh_test
+[119/159] Building CXX object solvers/ode/CMakeFiles/imce.solvers.ode.relaxation_test.dir/tests/relaxation_test.cc.o
+[120/159] Linking CXX executable kernels/observe/imce.kernels.observe.norm_test
+[121/159] Linking CXX executable kernels/observe/imce.kernels.observe.sample_test
+[122/159] Linking CXX executable kernels/estimate/imce.kernels.estimate.step_doubling_test
+[123/159] Linking CXX executable kernels/quadrature/imce.kernels.quadrature.rule_test
+[124/159] Linking CXX executable kernels/quadrature/imce.kernels.quadrature.integrate_test
+[125/159] Linking CXX executable kernels/time/imce.kernels.time.reference_test
+[126/159] Linking CXX executable kernels/time/imce.kernels.time.stability_test
+[127/159] Linking CXX executable solvers/ode/imce.solvers.ode.catalog_test
+[128/159] Linking CXX executable solvers/ode/imce.solvers.ode.consumer_test
+[129/159] Linking CXX executable solvers/ode/imce.solvers.ode.observer_test
+[130/159] Linking CXX executable solvers/ode/imce.solvers.ode.relaxation_test
+[131/159] Linking CXX executable engine/assess/imce.engine.assess.fixtures_test
+[132/159] Linking CXX executable engine/assess/imce.engine.assess.table_test
+[133/159] Linking CXX executable engine/assess/imce.engine.assess.interface_test
+[134/159] Linking CXX executable engine/catalog/imce.engine.catalog.card_test
+[135/159] Linking CXX executable engine/catalog/imce.engine.catalog.filter_test
+[136/159] Building CXX object kernels/time/CMakeFiles/imce.kernels.time.control_test.dir/tests/control_test.cc.o
+[137/159] Linking CXX executable engine/catalog/imce.engine.catalog.fixtures_test
+[138/159] Linking CXX executable engine/request/imce.engine.request.semantic_test
+[139/159] Linking CXX executable engine/request/imce.engine.request.fixtures_test
+[140/159] Linking CXX executable kernels/time/imce.kernels.time.control_test
+[141/159] Building CXX object engine/select/CMakeFiles/imce.engine.select.rule_test.dir/tests/rule_test.cc.o
+[142/159] Building CXX object engine/select/CMakeFiles/imce.engine.select.interface_test.dir/tests/interface_test.cc.o
+[143/159] Linking CXX executable engine/select/imce.engine.select.rule_test
+[144/159] Linking CXX executable engine/select/imce.engine.select.interface_test
+[145/159] Building CXX object kernels/time/CMakeFiles/imce.kernels.time.step_test.dir/tests/step_test.cc.o
+[146/159] Linking CXX executable kernels/time/imce.kernels.time.step_test
+[147/159] Building CXX object engine/select/CMakeFiles/imce.engine.select.select_test.dir/tests/select_test.cc.o
+[148/159] Linking CXX executable engine/select/imce.engine.select.select_test
+[149/159] Building CXX object engine/select/CMakeFiles/imce.engine.select.trials_test.dir/tests/trials_test.cc.o
+[150/159] Linking CXX executable engine/select/imce.engine.select.trials_test
+[151/159] Building CXX object engine/run/CMakeFiles/imce.engine.run.interface_test.dir/tests/interface_test.cc.o
+[152/159] Building CXX object engine/run/CMakeFiles/imce.engine.run.charges_test.dir/tests/charges_test.cc.o
+[153/159] Linking CXX executable engine/run/imce.engine.run.interface_test
+[154/159] Building CXX object engine/run/CMakeFiles/imce.engine.run.retry_test.dir/tests/retry_test.cc.o
+[155/159] Linking CXX executable engine/run/imce.engine.run.charges_test
+[156/159] Linking CXX executable engine/run/imce.engine.run.retry_test
+Test project <repo>/build/cpu-release
+        Start   1: imce.foundation.link
+  1/320 Test   #1: imce.foundation.link ...........................................................   Passed    0.00 sec
+        Start   2: imce.kernels.link
+  2/320 Test   #2: imce.kernels.link ..............................................................   Passed    0.00 sec
+        Start   3: imce.solvers.link
+  3/320 Test   #3: imce.solvers.link ..............................................................   Passed    0.00 sec
+        Start   4: imce.engine.link
+  4/320 Test   #4: imce.engine.link ...............................................................   Passed    0.00 sec
+        Start   5: imce.build.layering
+  5/320 Test   #5: imce.build.layering ............................................................   Passed    0.74 sec
+        Start   6: imce.foundation.array.array
+  6/320 Test   #6: imce.foundation.array.array ....................................................   Passed    0.00 sec
+        Start   7: imce.foundation.array.element_wise
+  7/320 Test   #7: imce.foundation.array.element_wise .............................................   Passed    0.00 sec
+        Start   8: imce.foundation.array.layout
+  8/320 Test   #8: imce.foundation.array.layout ...................................................   Passed    0.00 sec
+        Start   9: imce.foundation.array.no_exceptions
+  9/320 Test   #9: imce.foundation.array.no_exceptions ............................................   Passed    1.14 sec
+        Start  10: imce.foundation.array.interface
+ 10/320 Test  #10: imce.foundation.array.interface ................................................   Passed    0.38 sec
+        Start  11: imce.foundation.array.interface_mutant_none
+ 11/320 Test  #11: imce.foundation.array.interface_mutant_none ....................................   Passed    0.43 sec
+        Start  12: imce.foundation.array.interface_mutant_extra_space
+ 12/320 Test  #12: imce.foundation.array.interface_mutant_extra_space .............................   Passed    0.45 sec
+        Start  13: imce.foundation.array.interface_mutant_missing_space
+ 13/320 Test  #13: imce.foundation.array.interface_mutant_missing_space ...........................   Passed    0.45 sec
+        Start  14: imce.foundation.array.interface_mutant_repeated_space
+ 14/320 Test  #14: imce.foundation.array.interface_mutant_repeated_space ..........................   Passed    0.02 sec
+        Start  15: imce.foundation.array.interface_mutant_unknown_layout
+ 15/320 Test  #15: imce.foundation.array.interface_mutant_unknown_layout ..........................   Passed    0.42 sec
+        Start  16: imce.foundation.array.interface_mutant_unknown_operation
+ 16/320 Test  #16: imce.foundation.array.interface_mutant_unknown_operation .......................   Passed    0.45 sec
+        Start  17: imce.foundation.array.interface_mutant_missing_header
+ 17/320 Test  #17: imce.foundation.array.interface_mutant_missing_header ..........................   Passed    0.09 sec
+        Start  18: imce.foundation.array.interface_mutant_runtime_differs
+ 18/320 Test  #18: imce.foundation.array.interface_mutant_runtime_differs .........................   Passed    0.39 sec
+        Start  19: imce.foundation.array.docs
+ 19/320 Test  #19: imce.foundation.array.docs .....................................................   Passed    0.06 sec
+        Start  20: imce.foundation.core.allocation
+ 20/320 Test  #20: imce.foundation.core.allocation ................................................   Passed    0.00 sec
+        Start  21: imce.foundation.core.assert
+ 21/320 Test  #21: imce.foundation.core.assert ....................................................   Passed    0.00 sec
+        Start  22: imce.foundation.core.result
+ 22/320 Test  #22: imce.foundation.core.result ....................................................   Passed    0.01 sec
+        Start  23: imce.foundation.core.status
+ 23/320 Test  #23: imce.foundation.core.status ....................................................   Passed    0.00 sec
+        Start  24: imce.foundation.core.types
+ 24/320 Test  #24: imce.foundation.core.types .....................................................   Passed    0.00 sec
+        Start  25: imce.foundation.core.no_exceptions
+ 25/320 Test  #25: imce.foundation.core.no_exceptions .............................................   Passed    0.03 sec
+        Start  26: imce.foundation.core.docs
+ 26/320 Test  #26: imce.foundation.core.docs ......................................................   Passed    0.05 sec
+        Start  27: imce.foundation.core.docs_mutant
+ 27/320 Test  #27: imce.foundation.core.docs_mutant ...............................................   Passed    0.03 sec
+        Start  28: imce.foundation.io.file
+ 28/320 Test  #28: imce.foundation.io.file ........................................................   Passed    0.00 sec
+        Start  31: imce.foundation.io.locales
+ 29/320 Test  #31: imce.foundation.io.locales .....................................................   Passed    2.16 sec
+        Start  29: imce.foundation.io.json
+ 30/320 Test  #29: imce.foundation.io.json ........................................................   Passed    0.43 sec
+        Start  30: imce.foundation.io.sha256
+ 31/320 Test  #30: imce.foundation.io.sha256 ......................................................   Passed    0.07 sec
+        Start  32: imce.foundation.io.no_exceptions
+ 32/320 Test  #32: imce.foundation.io.no_exceptions ...............................................   Passed    1.15 sec
+        Start  33: imce.foundation.io.docs
+ 33/320 Test  #33: imce.foundation.io.docs ........................................................   Passed    0.05 sec
+        Start  34: imce.foundation.linalg.blas1
+ 34/320 Test  #34: imce.foundation.linalg.blas1 ...................................................   Passed    0.00 sec
+        Start  35: imce.foundation.linalg.tridiagonal
+ 35/320 Test  #35: imce.foundation.linalg.tridiagonal .............................................   Passed    0.00 sec
+        Start  36: imce.foundation.linalg.no_exceptions
+ 36/320 Test  #36: imce.foundation.linalg.no_exceptions ...........................................   Passed    1.06 sec
+        Start  37: imce.foundation.linalg.docs
+ 37/320 Test  #37: imce.foundation.linalg.docs ....................................................   Passed    0.04 sec
+        Start  38: imce.foundation.metering.clock
+ 38/320 Test  #38: imce.foundation.metering.clock .................................................   Passed    0.00 sec
+        Start  39: imce.foundation.metering.resources
+ 39/320 Test  #39: imce.foundation.metering.resources .............................................   Passed    0.03 sec
+        Start  40: imce.foundation.metering.timer
+ 40/320 Test  #40: imce.foundation.metering.timer .................................................   Passed    0.00 sec
+        Start  41: imce.foundation.metering.no_exceptions
+ 41/320 Test  #41: imce.foundation.metering.no_exceptions .........................................   Passed    1.12 sec
+        Start  42: imce.foundation.metering.docs
+ 42/320 Test  #42: imce.foundation.metering.docs ..................................................   Passed    0.04 sec
+        Start  43: imce.foundation.prototypes.adr0012
+ 43/320 Test  #43: imce.foundation.prototypes.adr0012 .............................................   Passed    0.00 sec
+        Start  44: imce.foundation.prototypes.adr0012.upper_is_vendor_free
+ 44/320 Test  #44: imce.foundation.prototypes.adr0012.upper_is_vendor_free ........................   Passed    0.01 sec
+        Start  45: imce.foundation.prototypes.adr0012.interface_matches
+ 45/320 Test  #45: imce.foundation.prototypes.adr0012.interface_matches ...........................   Passed    0.31 sec
+        Start  46: imce.foundation.prototypes.adr0012.interface_mutant_none
+ 46/320 Test  #46: imce.foundation.prototypes.adr0012.interface_mutant_none .......................   Passed    0.32 sec
+        Start  47: imce.foundation.prototypes.adr0012.interface_mutant_detail_primitive
+ 47/320 Test  #47: imce.foundation.prototypes.adr0012.interface_mutant_detail_primitive ...........   Passed    0.39 sec
+        Start  48: imce.foundation.prototypes.adr0012.interface_mutant_nested_primitive
+ 48/320 Test  #48: imce.foundation.prototypes.adr0012.interface_mutant_nested_primitive ...........   Passed    0.35 sec
+        Start  49: imce.foundation.prototypes.adr0012.interface_mutant_type_primitive
+ 49/320 Test  #49: imce.foundation.prototypes.adr0012.interface_mutant_type_primitive .............   Passed    0.37 sec
+        Start  50: imce.foundation.prototypes.adr0012.interface_mutant_object_primitive
+ 50/320 Test  #50: imce.foundation.prototypes.adr0012.interface_mutant_object_primitive ...........   Passed    0.36 sec
+        Start  51: imce.foundation.prototypes.adr0012.interface_mutant_type_template_primitive
+ 51/320 Test  #51: imce.foundation.prototypes.adr0012.interface_mutant_type_template_primitive ....   Passed    0.37 sec
+        Start  52: imce.foundation.prototypes.adr0012.interface_mutant_value_template_primitive
+ 52/320 Test  #52: imce.foundation.prototypes.adr0012.interface_mutant_value_template_primitive ...   Passed    0.37 sec
+        Start  53: imce.foundation.prototypes.adr0012.interface_mutant_object_list
+ 53/320 Test  #53: imce.foundation.prototypes.adr0012.interface_mutant_object_list ................   Passed    0.05 sec
+        Start  54: imce.foundation.prototypes.adr0012.interface_mutant_empty_space
+ 54/320 Test  #54: imce.foundation.prototypes.adr0012.interface_mutant_empty_space ................   Passed    0.35 sec
+        Start  55: imce.foundation.prototypes.adr0012.interface_mutant_empty_primitive
+ 55/320 Test  #55: imce.foundation.prototypes.adr0012.interface_mutant_empty_primitive ............   Passed    0.05 sec
+        Start  56: imce.foundation.prototypes.adr0012.interface_mutant_empty_annotation
+ 56/320 Test  #56: imce.foundation.prototypes.adr0012.interface_mutant_empty_annotation ...........   Passed    0.35 sec
+        Start  57: imce.foundation.prototypes.adr0012.interface_mutant_comment_annotation
+ 57/320 Test  #57: imce.foundation.prototypes.adr0012.interface_mutant_comment_annotation .........   Passed    0.30 sec
+        Start  58: imce.foundation.prototypes.adr0012.interface_mutant_disabled_annotation
+ 58/320 Test  #58: imce.foundation.prototypes.adr0012.interface_mutant_disabled_annotation ........   Passed    0.33 sec
+        Start  59: imce.foundation.prototypes.adr0012.interface_mutant_typo_annotation
+ 59/320 Test  #59: imce.foundation.prototypes.adr0012.interface_mutant_typo_annotation ............   Passed    0.32 sec
+        Start  60: imce.foundation.prototypes.adr0012.interface_mutant_decision_history
+ 60/320 Test  #60: imce.foundation.prototypes.adr0012.interface_mutant_decision_history ...........   Passed    0.34 sec
+        Start  61: imce.foundation.prototypes.adr0012.interface_mutant_fenced_history
+ 61/320 Test  #61: imce.foundation.prototypes.adr0012.interface_mutant_fenced_history .............   Passed    0.35 sec
+        Start  62: imce.foundation.prototypes.adr0012.interface_mutant_tilde_history
+ 62/320 Test  #62: imce.foundation.prototypes.adr0012.interface_mutant_tilde_history ..............   Passed    0.34 sec
+        Start  63: imce.foundation.prototypes.adr0012.interface_mutant_indented_history
+ 63/320 Test  #63: imce.foundation.prototypes.adr0012.interface_mutant_indented_history ...........   Passed    0.36 sec
+        Start  64: imce.foundation.prototypes.adr0012.interface_mutant_spaced_heading
+ 64/320 Test  #64: imce.foundation.prototypes.adr0012.interface_mutant_spaced_heading .............   Passed    0.31 sec
+        Start  65: imce.foundation.prototypes.adr0012.interface_mutant_semicolon_heading
+ 65/320 Test  #65: imce.foundation.prototypes.adr0012.interface_mutant_semicolon_heading ..........   Passed    0.65 sec
+        Start  66: imce.foundation.prototypes.adr0012.interface_mutant_eof_heading
+ 66/320 Test  #66: imce.foundation.prototypes.adr0012.interface_mutant_eof_heading ................   Passed    0.34 sec
+        Start  67: imce.foundation.prototypes.adr0012.upper_check_refuses_vendor_header
+ 67/320 Test  #67: imce.foundation.prototypes.adr0012.upper_check_refuses_vendor_header ...........   Passed    0.01 sec
+        Start  68: imce.foundation.prototypes.adr0012.upper_check_refuses_toolkit_header
+ 68/320 Test  #68: imce.foundation.prototypes.adr0012.upper_check_refuses_toolkit_header ..........   Passed    0.01 sec
+        Start  69: imce.foundation.prototypes.adr0012.upper_check_refuses_nv_header
+ 69/320 Test  #69: imce.foundation.prototypes.adr0012.upper_check_refuses_nv_header ...............   Passed    0.02 sec
+        Start  70: imce.foundation.prototypes.adr0012.upper_check_refuses_quoted_header
+ 70/320 Test  #70: imce.foundation.prototypes.adr0012.upper_check_refuses_quoted_header ...........   Passed    0.01 sec
+        Start  71: imce.foundation.prototypes.adr0012.upper_check_refuses_comment_include
+ 71/320 Test  #71: imce.foundation.prototypes.adr0012.upper_check_refuses_comment_include .........   Passed    0.02 sec
+        Start  72: imce.foundation.prototypes.adr0012.upper_check_refuses_range_comment
+ 72/320 Test  #72: imce.foundation.prototypes.adr0012.upper_check_refuses_range_comment ...........   Passed    0.01 sec
+        Start  73: imce.foundation.prototypes.adr0012.upper_check_refuses_block_comment_end
+ 73/320 Test  #73: imce.foundation.prototypes.adr0012.upper_check_refuses_block_comment_end .......   Passed    0.01 sec
+        Start  74: imce.foundation.prototypes.adr0012.upper_check_refuses_string_literal
+ 74/320 Test  #74: imce.foundation.prototypes.adr0012.upper_check_refuses_string_literal ..........   Passed    0.01 sec
+        Start  75: imce.foundation.prototypes.adr0012.upper_check_refuses_raw_string
+ 75/320 Test  #75: imce.foundation.prototypes.adr0012.upper_check_refuses_raw_string ..............   Passed    0.01 sec
+        Start  76: imce.foundation.prototypes.adr0012.upper_check_refuses_digit_separator
+ 76/320 Test  #76: imce.foundation.prototypes.adr0012.upper_check_refuses_digit_separator .........   Passed    0.01 sec
+        Start  77: imce.foundation.prototypes.adr0012.upper_check_refuses_runtime_call
+ 77/320 Test  #77: imce.foundation.prototypes.adr0012.upper_check_refuses_runtime_call ............   Passed    0.01 sec
+        Start  78: imce.foundation.prototypes.adr0012.upper_check_refuses_runtime_call_2d
+ 78/320 Test  #78: imce.foundation.prototypes.adr0012.upper_check_refuses_runtime_call_2d .........   Passed    0.01 sec
+        Start  79: imce.foundation.prototypes.adr0012.upper_check_refuses_profiler_call
+ 79/320 Test  #79: imce.foundation.prototypes.adr0012.upper_check_refuses_profiler_call ...........   Passed    0.01 sec
+        Start  80: imce.foundation.prototypes.adr0012.upper_check_refuses_launch
+ 80/320 Test  #80: imce.foundation.prototypes.adr0012.upper_check_refuses_launch ..................   Passed    0.01 sec
+        Start  81: imce.foundation.prototypes.adr0012.upper_check_refuses_annotation
+ 81/320 Test  #81: imce.foundation.prototypes.adr0012.upper_check_refuses_annotation ..............   Passed    0.01 sec
+        Start  82: imce.foundation.prototypes.adr0012.upper_check_refuses_grid_constant
+ 82/320 Test  #82: imce.foundation.prototypes.adr0012.upper_check_refuses_grid_constant ...........   Passed    0.01 sec
+        Start  83: imce.foundation.records.contracts
+ 83/320 Test  #83: imce.foundation.records.contracts ..............................................   Passed    0.31 sec
+        Start  84: imce.foundation.records.schema
+ 84/320 Test  #84: imce.foundation.records.schema .................................................   Passed    0.02 sec
+        Start  85: imce.foundation.records.value
+ 85/320 Test  #85: imce.foundation.records.value ..................................................   Passed    0.00 sec
+        Start  86: imce.foundation.records.reference
+ 86/320 Test  #86: imce.foundation.records.reference ..............................................   Passed    1.54 sec
+        Start  87: imce.foundation.records.no_exceptions
+ 87/320 Test  #87: imce.foundation.records.no_exceptions ..........................................   Passed    1.08 sec
+        Start  88: imce.foundation.records.docs
+ 88/320 Test  #88: imce.foundation.records.docs ...................................................   Passed    0.05 sec
+        Start  89: imce.foundation.runtime.buffer
+ 89/320 Test  #89: imce.foundation.runtime.buffer .................................................   Passed    0.00 sec
+        Start  90: imce.foundation.runtime.device
+ 90/320 Test  #90: imce.foundation.runtime.device .................................................   Passed    0.00 sec
+        Start  91: imce.foundation.runtime.memory_space
+ 91/320 Test  #91: imce.foundation.runtime.memory_space ...........................................   Passed    0.00 sec
+        Start  92: imce.foundation.runtime.parallel
+ 92/320 Test  #92: imce.foundation.runtime.parallel ...............................................   Passed    0.00 sec
+        Start  93: imce.foundation.runtime.no_exceptions
+ 93/320 Test  #93: imce.foundation.runtime.no_exceptions ..........................................   Passed    1.17 sec
+        Start  94: imce.foundation.runtime.interface
+ 94/320 Test  #94: imce.foundation.runtime.interface ..............................................   Passed    1.09 sec
+        Start  95: imce.foundation.runtime.interface_mutant_none
+ 95/320 Test  #95: imce.foundation.runtime.interface_mutant_none ..................................   Passed    1.01 sec
+        Start  96: imce.foundation.runtime.interface_mutant_extra_space
+ 96/320 Test  #96: imce.foundation.runtime.interface_mutant_extra_space ...........................   Passed    0.94 sec
+        Start  97: imce.foundation.runtime.interface_mutant_missing_space
+ 97/320 Test  #97: imce.foundation.runtime.interface_mutant_missing_space .........................   Passed    0.97 sec
+        Start  98: imce.foundation.runtime.interface_mutant_repeated_space
+ 98/320 Test  #98: imce.foundation.runtime.interface_mutant_repeated_space ........................   Passed    0.01 sec
+        Start  99: imce.foundation.runtime.interface_mutant_unknown_primitive
+ 99/320 Test  #99: imce.foundation.runtime.interface_mutant_unknown_primitive .....................   Passed    0.95 sec
+        Start 100: imce.foundation.runtime.interface_mutant_missing_annotation
+100/320 Test #100: imce.foundation.runtime.interface_mutant_missing_annotation ....................   Passed    0.99 sec
+        Start 101: imce.foundation.runtime.docs
+101/320 Test #101: imce.foundation.runtime.docs ...................................................   Passed    0.06 sec
+        Start 102: imce.kernels.algebra.dense
+102/320 Test #102: imce.kernels.algebra.dense .....................................................   Passed    0.00 sec
+        Start 103: imce.kernels.algebra.newton
+103/320 Test #103: imce.kernels.algebra.newton ....................................................   Passed    0.00 sec
+        Start 104: imce.kernels.algebra.no_exceptions
+104/320 Test #104: imce.kernels.algebra.no_exceptions .............................................   Passed    1.15 sec
+        Start 105: imce.kernels.algebra.docs
+105/320 Test #105: imce.kernels.algebra.docs ......................................................   Passed    0.05 sec
+        Start 106: imce.kernels.estimate.reference
+106/320 Test #106: imce.kernels.estimate.reference ................................................   Passed    0.30 sec
+        Start 107: imce.kernels.estimate.step_doubling
+107/320 Test #107: imce.kernels.estimate.step_doubling ............................................   Passed    0.02 sec
+        Start 108: imce.kernels.estimate.no_exceptions
+108/320 Test #108: imce.kernels.estimate.no_exceptions ............................................   Passed    1.16 sec
+        Start 109: imce.kernels.estimate.docs
+109/320 Test #109: imce.kernels.estimate.docs .....................................................   Passed    0.04 sec
+        Start 110: imce.kernels.mesh.uniform_mesh
+110/320 Test #110: imce.kernels.mesh.uniform_mesh .................................................   Passed    0.00 sec
+        Start 111: imce.kernels.mesh.no_exceptions
+111/320 Test #111: imce.kernels.mesh.no_exceptions ................................................   Passed    1.17 sec
+        Start 112: imce.kernels.mesh.docs
+112/320 Test #112: imce.kernels.mesh.docs .........................................................   Passed    0.04 sec
+        Start 113: imce.kernels.observe.norm
+113/320 Test #113: imce.kernels.observe.norm ......................................................   Passed    0.01 sec
+        Start 114: imce.kernels.observe.sample
+114/320 Test #114: imce.kernels.observe.sample ....................................................   Passed    0.00 sec
+        Start 115: imce.kernels.observe.no_exceptions
+115/320 Test #115: imce.kernels.observe.no_exceptions .............................................   Passed    1.17 sec
+        Start 116: imce.kernels.observe.docs
+116/320 Test #116: imce.kernels.observe.docs ......................................................   Passed    0.05 sec
+        Start 117: imce.kernels.quadrature.integrate
+117/320 Test #117: imce.kernels.quadrature.integrate ..............................................   Passed    0.00 sec
+        Start 118: imce.kernels.quadrature.rule
+118/320 Test #118: imce.kernels.quadrature.rule ...................................................   Passed    0.01 sec
+        Start 119: imce.kernels.quadrature.no_exceptions
+119/320 Test #119: imce.kernels.quadrature.no_exceptions ..........................................   Passed    1.15 sec
+        Start 120: imce.kernels.quadrature.docs
+120/320 Test #120: imce.kernels.quadrature.docs ...................................................   Passed    0.04 sec
+        Start 121: imce.kernels.time.control
+121/320 Test #121: imce.kernels.time.control ......................................................   Passed    0.17 sec
+        Start 122: imce.kernels.time.reference
+122/320 Test #122: imce.kernels.time.reference ....................................................   Passed    0.31 sec
+        Start 123: imce.kernels.time.stability
+123/320 Test #123: imce.kernels.time.stability ....................................................   Passed    0.00 sec
+        Start 124: imce.kernels.time.step
+124/320 Test #124: imce.kernels.time.step .........................................................   Passed    0.03 sec
+        Start 125: imce.kernels.time.no_exceptions
+125/320 Test #125: imce.kernels.time.no_exceptions ................................................   Passed    1.18 sec
+        Start 126: imce.kernels.time.docs
+126/320 Test #126: imce.kernels.time.docs .........................................................   Passed    0.06 sec
+        Start 127: imce.solvers.ode.catalog
+127/320 Test #127: imce.solvers.ode.catalog .......................................................   Passed    0.00 sec
+        Start 128: imce.solvers.ode.consumer
+128/320 Test #128: imce.solvers.ode.consumer ......................................................   Passed    0.00 sec
+        Start 129: imce.solvers.ode.observer
+129/320 Test #129: imce.solvers.ode.observer ......................................................   Passed    0.22 sec
+        Start 130: imce.solvers.ode.relaxation
+130/320 Test #130: imce.solvers.ode.relaxation ....................................................   Passed    1.15 sec
+        Start 131: imce.solvers.ode.consumer_links
+131/320 Test #131: imce.solvers.ode.consumer_links ................................................   Passed    0.01 sec
+        Start 132: imce.solvers.ode.no_exceptions
+132/320 Test #132: imce.solvers.ode.no_exceptions .................................................   Passed    1.21 sec
+        Start 133: imce.solvers.ode.docs
+133/320 Test #133: imce.solvers.ode.docs ..........................................................   Passed    0.04 sec
+        Start 134: imce.engine.assess.fixtures
+134/320 Test #134: imce.engine.assess.fixtures ....................................................   Passed    0.00 sec
+        Start 135: imce.engine.assess.interface
+135/320 Test #135: imce.engine.assess.interface ...................................................   Passed    0.00 sec
+        Start 136: imce.engine.assess.table
+136/320 Test #136: imce.engine.assess.table .......................................................   Passed    0.00 sec
+        Start 137: imce.engine.assess.no_exceptions
+137/320 Test #137: imce.engine.assess.no_exceptions ...............................................   Passed    1.19 sec
+        Start 138: imce.engine.assess.docs
+138/320 Test #138: imce.engine.assess.docs ........................................................   Passed    0.04 sec
+        Start 139: imce.engine.catalog.card
+139/320 Test #139: imce.engine.catalog.card .......................................................   Passed    0.01 sec
+        Start 140: imce.engine.catalog.filter
+140/320 Test #140: imce.engine.catalog.filter .....................................................   Passed    0.00 sec
+        Start 141: imce.engine.catalog.fixtures
+141/320 Test #141: imce.engine.catalog.fixtures ...................................................   Passed    0.00 sec
+        Start 142: imce.engine.catalog.no_exceptions
+142/320 Test #142: imce.engine.catalog.no_exceptions ..............................................   Passed    1.35 sec
+        Start 143: imce.engine.catalog.docs
+143/320 Test #143: imce.engine.catalog.docs .......................................................   Passed    0.05 sec
+        Start 144: imce.engine.request.fixtures
+144/320 Test #144: imce.engine.request.fixtures ...................................................   Passed    0.00 sec
+        Start 145: imce.engine.request.semantic
+145/320 Test #145: imce.engine.request.semantic ...................................................   Passed    0.00 sec
+        Start 146: imce.engine.request.no_exceptions
+146/320 Test #146: imce.engine.request.no_exceptions ..............................................   Passed    1.45 sec
+        Start 147: imce.engine.request.docs
+147/320 Test #147: imce.engine.request.docs .......................................................   Passed    0.04 sec
+        Start 148: imce.engine.run.charges
+148/320 Test #148: imce.engine.run.charges ........................................................   Passed    0.04 sec
+        Start 149: imce.engine.run.interface
+149/320 Test #149: imce.engine.run.interface ......................................................   Passed    0.01 sec
+        Start 150: imce.engine.run.retry
+150/320 Test #150: imce.engine.run.retry ..........................................................   Passed    2.69 sec
+        Start 151: imce.engine.run.no_exceptions
+151/320 Test #151: imce.engine.run.no_exceptions ..................................................   Passed    1.24 sec
+        Start 152: imce.engine.run.docs
+152/320 Test #152: imce.engine.run.docs ...........................................................   Passed    0.04 sec
+        Start 153: imce.engine.select.interface
+153/320 Test #153: imce.engine.select.interface ...................................................   Passed    0.00 sec
+        Start 154: imce.engine.select.rule
+154/320 Test #154: imce.engine.select.rule ........................................................   Passed    0.00 sec
+        Start 155: imce.engine.select.select
+155/320 Test #155: imce.engine.select.select ......................................................   Passed    0.00 sec
+        Start 156: imce.engine.select.trials
+156/320 Test #156: imce.engine.select.trials ......................................................   Passed    1.79 sec
+        Start 157: imce.engine.select.calibration
+157/320 Test #157: imce.engine.select.calibration .................................................   Passed    0.05 sec
+        Start 158: imce.engine.select.no_exceptions
+158/320 Test #158: imce.engine.select.no_exceptions ...............................................   Passed    1.32 sec
+        Start 159: imce.engine.select.docs
+159/320 Test #159: imce.engine.select.docs ........................................................   Passed    0.05 sec
+        Start 160: imce.build.format
+160/320 Test #160: imce.build.format ..............................................................   Passed    1.83 sec
+        Start 161: imce.build.tidy
+161/320 Test #161: imce.build.tidy ................................................................   Passed  2421.77 sec
+        Start 162: imce.build.spdx
+162/320 Test #162: imce.build.spdx ................................................................   Passed    0.06 sec
+        Start 163: imce.build.vendored
+163/320 Test #163: imce.build.vendored ............................................................   Passed    0.01 sec
+        Start 164: imce.build.format.fixture_fails
+164/320 Test #164: imce.build.format.fixture_fails ................................................   Passed    0.04 sec
+        Start 165: imce.build.format.fixture_passes
+165/320 Test #165: imce.build.format.fixture_passes ...............................................   Passed    0.04 sec
+        Start 166: imce.build.tidy.fixture_fails
+166/320 Test #166: imce.build.tidy.fixture_fails ..................................................   Passed    0.06 sec
+        Start 167: imce.build.tidy.fixture_fails.header
+167/320 Test #167: imce.build.tidy.fixture_fails.header ...........................................   Passed    0.06 sec
+        Start 168: imce.build.tidy.fixture_passes
+168/320 Test #168: imce.build.tidy.fixture_passes .................................................   Passed    0.06 sec
+        Start 169: imce.build.spdx.fixture_fails.bad.cc
+169/320 Test #169: imce.build.spdx.fixture_fails.bad.cc ...........................................   Passed    0.01 sec
+        Start 170: imce.build.spdx.fixture_fails.bad_licence.py
+170/320 Test #170: imce.build.spdx.fixture_fails.bad_licence.py ...................................   Passed    0.01 sec
+        Start 171: imce.build.spdx.fixture_fails.bad_prefix.cc
+171/320 Test #171: imce.build.spdx.fixture_fails.bad_prefix.cc ....................................   Passed    0.01 sec
+        Start 172: imce.build.spdx.fixture_passes.good.cc
+172/320 Test #172: imce.build.spdx.fixture_passes.good.cc .........................................   Passed    0.01 sec
+        Start 173: imce.build.spdx.fixture_passes.good.cmake
+173/320 Test #173: imce.build.spdx.fixture_passes.good.cmake ......................................   Passed    0.01 sec
+        Start 174: imce.build.spdx.fixture_passes.good.m
+174/320 Test #174: imce.build.spdx.fixture_passes.good.m ..........................................   Passed    0.01 sec
+        Start 175: imce.build.spdx.fixture_passes.good_script
+175/320 Test #175: imce.build.spdx.fixture_passes.good_script .....................................   Passed    0.01 sec
+        Start 176: imce.build.werror.fixture_fails
+176/320 Test #176: imce.build.werror.fixture_fails ................................................   Passed    2.62 sec
+        Start 177: imce.build.werror.fixture_control
+177/320 Test #177: imce.build.werror.fixture_control ..............................................   Passed    2.86 sec
+        Start 178: imce.build.fixture_passes
+178/320 Test #178: imce.build.fixture_passes ......................................................   Passed    2.84 sec
+        Start 179: imce.build.test_names
+179/320 Test #179: imce.build.test_names ..........................................................   Passed    2.75 sec
+        Start 180: imce.build.late_module
+180/320 Test #180: imce.build.late_module .........................................................   Passed    3.92 sec
+        Start 181: imce.build.layering.fixture_fails.direct
+181/320 Test #181: imce.build.layering.fixture_fails.direct .......................................   Passed    2.72 sec
+        Start 182: imce.build.layering.fixture_fails.genex
+182/320 Test #182: imce.build.layering.fixture_fails.genex ........................................   Passed    2.71 sec
+        Start 183: imce.build.layering.fixture_fails.indirect
+183/320 Test #183: imce.build.layering.fixture_fails.indirect .....................................   Passed    2.74 sec
+        Start 184: imce.build.layering.fixture_fails.property
+184/320 Test #184: imce.build.layering.fixture_fails.property .....................................   Passed    2.74 sec
+        Start 185: imce.build.layering.fixture_fails.install
+185/320 Test #185: imce.build.layering.fixture_fails.install ......................................   Passed    2.73 sec
+        Start 186: imce.build.layering.fixture_fails.local_imported
+186/320 Test #186: imce.build.layering.fixture_fails.local_imported ...............................   Passed    2.73 sec
+        Start 187: imce.build.layering.fixture_fails.link_direct
+187/320 Test #187: imce.build.layering.fixture_fails.link_direct ..................................   Passed    2.71 sec
+        Start 188: imce.build.layering.fixture_fails.interface
+188/320 Test #188: imce.build.layering.fixture_fails.interface ....................................   Passed    3.19 sec
+        Start 189: imce.build.layering.fixture_fails.subdir
+189/320 Test #189: imce.build.layering.fixture_fails.subdir .......................................   Passed    3.04 sec
+        Start 190: imce.build.layering.fixture_fails.consumer_static_library
+190/320 Test #190: imce.build.layering.fixture_fails.consumer_static_library ......................   Passed    2.53 sec
+        Start 191: imce.build.layering.fixture_fails.consumer_shared_library
+191/320 Test #191: imce.build.layering.fixture_fails.consumer_shared_library ......................   Passed    2.55 sec
+        Start 192: imce.build.layering.fixture_fails.consumer_module_library
+192/320 Test #192: imce.build.layering.fixture_fails.consumer_module_library ......................   Passed    2.56 sec
+        Start 193: imce.build.layering.fixture_fails.consumer_object_library
+193/320 Test #193: imce.build.layering.fixture_fails.consumer_object_library ......................   Passed    2.55 sec
+        Start 194: imce.build.layering.fixture_fails.root_include
+194/320 Test #194: imce.build.layering.fixture_fails.root_include .................................   Passed    3.08 sec
+        Start 195: imce.build.layering.fixture_fails.rawinclude
+195/320 Test #195: imce.build.layering.fixture_fails.rawinclude ...................................   Passed    2.64 sec
+        Start 196: imce.build.layering.fixture_fails.rawinclude_relative
+196/320 Test #196: imce.build.layering.fixture_fails.rawinclude_relative ..........................   Passed    2.60 sec
+        Start 197: imce.build.layering.fixture_fails.rawinclude_symlink
+197/320 Test #197: imce.build.layering.fixture_fails.rawinclude_symlink ...........................   Passed    2.57 sec
+        Start 198: imce.build.layering.fixture_fails.rawinclude_root
+198/320 Test #198: imce.build.layering.fixture_fails.rawinclude_root ..............................   Passed    2.58 sec
+        Start 199: imce.build.layering.fixture_fails.rawself
+199/320 Test #199: imce.build.layering.fixture_fails.rawself ......................................   Passed    2.48 sec
+        Start 200: imce.build.layering.fixture_fails.iprefix
+200/320 Test #200: imce.build.layering.fixture_fails.iprefix ......................................   Passed    2.55 sec
+        Start 201: imce.build.layering.fixture_fails.rsp_include
+201/320 Test #201: imce.build.layering.fixture_fails.rsp_include ..................................   Passed    2.50 sec
+        Start 202: imce.build.layering.fixture_fails.rawlink
+202/320 Test #202: imce.build.layering.fixture_fails.rawlink ......................................   Passed    2.56 sec
+        Start 203: imce.build.layering.fixture_fails.rawlink_relative
+203/320 Test #203: imce.build.layering.fixture_fails.rawlink_relative .............................   Passed    2.49 sec
+        Start 204: imce.build.layering.fixture_fails.rawlink_rsp
+204/320 Test #204: imce.build.layering.fixture_fails.rawlink_rsp ..................................   Passed    2.54 sec
+        Start 205: imce.build.layering.fixture_fails.script_text
+205/320 Test #205: imce.build.layering.fixture_fails.script_text ..................................   Passed    2.48 sec
+        Start 206: imce.build.layering.fixture_fails.artifact_path
+206/320 Test #206: imce.build.layering.fixture_fails.artifact_path ................................   Passed    2.50 sec
+        Start 207: imce.build.layering.fixture_fails.archive_object
+207/320 Test #207: imce.build.layering.fixture_fails.archive_object ...............................   Passed    2.51 sec
+        Start 208: imce.build.layering.fixture_fails.bridge
+208/320 Test #208: imce.build.layering.fixture_fails.bridge .......................................   Passed    2.50 sec
+        Start 209: imce.build.layering.fixture_fails.foreign_source
+209/320 Test #209: imce.build.layering.fixture_fails.foreign_source ...............................   Passed    2.47 sec
+        Start 210: imce.build.layering.fixture_fails.pch
+210/320 Test #210: imce.build.layering.fixture_fails.pch ..........................................   Passed    2.56 sec
+        Start 211: imce.build.layering.fixture_fails.symlink_below
+211/320 Test #211: imce.build.layering.fixture_fails.symlink_below ................................   Passed    2.51 sec
+        Start 212: imce.build.layering.fixture_fails.symlink_chain
+212/320 Test #212: imce.build.layering.fixture_fails.symlink_chain ................................   Passed    2.63 sec
+        Start 213: imce.build.layering.fixture_fails.rpath_comma
+213/320 Test #213: imce.build.layering.fixture_fails.rpath_comma ..................................   Passed    2.51 sec
+        Start 214: imce.build.layering.fixture_fails.symlink_bracket
+214/320 Test #214: imce.build.layering.fixture_fails.symlink_bracket ..............................   Passed    2.52 sec
+        Start 215: imce.build.layering.fixture_fails.symlink_semicolon
+215/320 Test #215: imce.build.layering.fixture_fails.symlink_semicolon ............................   Passed    2.50 sec
+        Start 216: imce.build.layering.fixture_fails.bracket_argument
+216/320 Test #216: imce.build.layering.fixture_fails.bracket_argument .............................   Passed    2.55 sec
+        Start 217: imce.build.layering.fixture_fails.notfound_closure
+217/320 Test #217: imce.build.layering.fixture_fails.notfound_closure .............................   Passed    2.63 sec
+        Start 218: imce.build.layering.fixture_fails.notfound_link
+218/320 Test #218: imce.build.layering.fixture_fails.notfound_link ................................   Passed    2.83 sec
+        Start 219: imce.build.layering.fixture_fails.backslash_link
+219/320 Test #219: imce.build.layering.fixture_fails.backslash_link ...............................   Passed    2.58 sec
+        Start 220: imce.build.layering.fixture_fails.backslash_library
+220/320 Test #220: imce.build.layering.fixture_fails.backslash_library ............................   Passed    2.51 sec
+        Start 221: imce.build.layering.fixture_fails.unreadable_directory
+221/320 Test #221: imce.build.layering.fixture_fails.unreadable_directory .........................   Passed    2.52 sec
+        Start 222: imce.build.layering.fixture_fails.glob_system_include
+222/320 Test #222: imce.build.layering.fixture_fails.glob_system_include ..........................   Passed    2.54 sec
+        Start 223: imce.build.layering.fixture_fails.glob_library
+223/320 Test #223: imce.build.layering.fixture_fails.glob_library .................................   Passed    2.78 sec
+        Start 224: imce.build.layering.fixture_fails.backquote_library
+224/320 Test #224: imce.build.layering.fixture_fails.backquote_library ............................   Passed    2.51 sec
+        Start 225: imce.build.layering.fixture_fails.sysroot
+225/320 Test #225: imce.build.layering.fixture_fails.sysroot ......................................   Passed    2.57 sec
+        Start 226: imce.build.layering.fixture_fails.vanished_include
+226/320 Test #226: imce.build.layering.fixture_fails.vanished_include .............................   Passed    2.62 sec
+        Start 227: imce.build.layering.fixture_fails.rpath_upward
+227/320 Test #227: imce.build.layering.fixture_fails.rpath_upward .................................   Passed    2.53 sec
+        Start 228: imce.build.layering.fixture_fails.origin_upward
+228/320 Test #228: imce.build.layering.fixture_fails.origin_upward ................................   Passed    2.59 sec
+        Start 229: imce.build.layering.fixture_fails.missing_library
+229/320 Test #229: imce.build.layering.fixture_fails.missing_library ..............................   Passed    2.63 sec
+        Start 230: imce.build.layering.fixture_fails.probe_dependency
+230/320 Test #230: imce.build.layering.fixture_fails.probe_dependency .............................   Passed    2.54 sec
+        Start 231: imce.build.layering.fixture_fails.object_source
+231/320 Test #231: imce.build.layering.fixture_fails.object_source ................................   Passed    2.47 sec
+        Start 232: imce.build.layering.fixture_fails.static_object_source
+232/320 Test #232: imce.build.layering.fixture_fails.static_object_source .........................   Passed    2.48 sec
+        Start 233: imce.build.layering.fixture_fails.loose_object_source
+233/320 Test #233: imce.build.layering.fixture_fails.loose_object_source ..........................   Passed    2.52 sec
+        Start 234: imce.build.layering.fixture_fails.spoofed_object_directory
+234/320 Test #234: imce.build.layering.fixture_fails.spoofed_object_directory .....................   Passed    2.45 sec
+        Start 235: imce.build.layering.fixture_fails.nested_object_directory
+235/320 Test #235: imce.build.layering.fixture_fails.nested_object_directory ......................   Passed    2.47 sec
+        Start 236: imce.build.layering.fixture_fails.reverse_nested_object_directory
+236/320 Test #236: imce.build.layering.fixture_fails.reverse_nested_object_directory ..............   Passed    2.48 sec
+        Start 237: imce.build.layering.fixture_fails.linked_object_directory
+237/320 Test #237: imce.build.layering.fixture_fails.linked_object_directory ......................   Passed    2.54 sec
+        Start 238: imce.build.layering.fixture_fails.symlinked_artifact
+238/320 Test #238: imce.build.layering.fixture_fails.symlinked_artifact ...........................   Passed    2.52 sec
+        Start 239: imce.build.layering.fixture_fails.aliased_library
+239/320 Test #239: imce.build.layering.fixture_fails.aliased_library ..............................   Passed    2.46 sec
+        Start 240: imce.build.layering.fixture_fails.reversed_alias
+240/320 Test #240: imce.build.layering.fixture_fails.reversed_alias ...............................   Passed    2.49 sec
+        Start 241: imce.build.layering.fixture_fails.fake_cache
+241/320 Test #241: imce.build.layering.fixture_fails.fake_cache ...................................   Passed    2.51 sec
+        Start 242: imce.build.layering.fixture_fails.fixture_directory
+242/320 Test #242: imce.build.layering.fixture_fails.fixture_directory ............................   Passed    2.55 sec
+        Start 243: imce.build.layering.fixture_fails.fixture_artifact
+243/320 Test #243: imce.build.layering.fixture_fails.fixture_artifact .............................   Passed    2.63 sec
+        Start 244: imce.build.layering.fixture_fails.name_link_to_artifact
+244/320 Test #244: imce.build.layering.fixture_fails.name_link_to_artifact ........................   Passed    2.58 sec
+        Start 245: imce.build.layering.fixture_fails.archive_version_link
+245/320 Test #245: imce.build.layering.fixture_fails.archive_version_link .........................   Passed    2.62 sec
+        Start 246: imce.build.layering.fixture_fails.foreign_versioned_file
+246/320 Test #246: imce.build.layering.fixture_fails.foreign_versioned_file .......................   Passed    2.57 sec
+        Start 247: imce.build.layering.fixture_fails.linked_root.fake_cache
+247/320 Test #247: imce.build.layering.fixture_fails.linked_root.fake_cache .......................   Passed    2.54 sec
+        Start 248: imce.build.layering.fixture_fails.linked_root.real_spelling
+248/320 Test #248: imce.build.layering.fixture_fails.linked_root.real_spelling ....................   Passed    2.55 sec
+        Start 249: imce.build.layering.fixture_fails.linked_root.versioned_spelling
+249/320 Test #249: imce.build.layering.fixture_fails.linked_root.versioned_spelling ...............   Passed    2.62 sec
+        Start 250: imce.build.layering.fixture_fails.skipped_regeneration
+250/320 Test #250: imce.build.layering.fixture_fails.skipped_regeneration .........................   Passed    2.84 sec
+        Start 251: imce.build.layering.fixture_fails.unreadable_directory.cleanup
+251/320 Test #251: imce.build.layering.fixture_fails.unreadable_directory.cleanup .................   Passed    0.00 sec
+        Start 252: imce.build.layering.fixture_passes.allowed_flags
+252/320 Test #252: imce.build.layering.fixture_passes.allowed_flags ...............................   Passed    2.75 sec
+        Start 253: imce.build.layering.fixture_passes.ipo
+253/320 Test #253: imce.build.layering.fixture_passes.ipo .........................................   Passed    2.53 sec
+        Start 254: imce.build.layering.fixture_passes.shared_output_directory
+254/320 Test #254: imce.build.layering.fixture_passes.shared_output_directory .....................   Passed    2.59 sec
+        Start 255: imce.build.layering.fixture_passes.generated_link_flags
+255/320 Test #255: imce.build.layering.fixture_passes.generated_link_flags ........................   Passed    2.93 sec
+        Start 256: imce.build.layering.fixture_passes.linked_root
+256/320 Test #256: imce.build.layering.fixture_passes.linked_root .................................   Passed    3.44 sec
+        Start 257: imce.build.layering.fixture_fails.missing_layer
+257/320 Test #257: imce.build.layering.fixture_fails.missing_layer ................................   Passed    2.62 sec
+        Start 258: imce.build.spdx.subdirectory_refused
+258/320 Test #258: imce.build.spdx.subdirectory_refused ...........................................   Passed    0.02 sec
+        Start 259: imce.build.spdx.listing.semicolon
+259/320 Test #259: imce.build.spdx.listing.semicolon ..............................................   Passed    0.05 sec
+        Start 260: imce.build.spdx.listing.backslash
+260/320 Test #260: imce.build.spdx.listing.backslash ..............................................   Passed    0.05 sec
+        Start 261: imce.build.spdx.listing.bracket
+261/320 Test #261: imce.build.spdx.listing.bracket ................................................   Passed    0.05 sec
+        Start 262: imce.build.spdx.listing.quoted
+262/320 Test #262: imce.build.spdx.listing.quoted .................................................   Passed    0.06 sec
+        Start 263: imce.build.spdx.listing.cr_name
+263/320 Test #263: imce.build.spdx.listing.cr_name ................................................   Passed    0.05 sec
+        Start 264: imce.build.spdx.listing.bookkeeping
+264/320 Test #264: imce.build.spdx.listing.bookkeeping ............................................   Passed    0.06 sec
+        Start 265: imce.build.spdx.listing.bookkeeping_slash
+265/320 Test #265: imce.build.spdx.listing.bookkeeping_slash ......................................   Passed    0.06 sec
+        Start 266: imce.build.spdx.listing.bookkeeping_linked
+266/320 Test #266: imce.build.spdx.listing.bookkeeping_linked .....................................   Passed    0.06 sec
+        Start 267: imce.build.spdx.listing.bookkeeping_dotdot
+267/320 Test #267: imce.build.spdx.listing.bookkeeping_dotdot .....................................   Passed    0.06 sec
+        Start 268: imce.build.spdx.listing.trailing_space
+268/320 Test #268: imce.build.spdx.listing.trailing_space .........................................   Passed    0.06 sec
+        Start 269: imce.build.spdx.listing.cdpath
+269/320 Test #269: imce.build.spdx.listing.cdpath .................................................   Passed    0.05 sec
+        Start 270: imce.build.spdx.listing.dash
+270/320 Test #270: imce.build.spdx.listing.dash ...................................................   Passed    0.05 sec
+        Start 271: imce.build.spdx.listing.tmpdir_in_tree
+271/320 Test #271: imce.build.spdx.listing.tmpdir_in_tree .........................................   Passed    0.05 sec
+        Start 272: imce.build.spdx.listing.bookkeeping_unlicensed
+272/320 Test #272: imce.build.spdx.listing.bookkeeping_unlicensed .................................   Passed    0.05 sec
+        Start 273: imce.build.spdx.listing.bookkeeping_slash_unlicensed
+273/320 Test #273: imce.build.spdx.listing.bookkeeping_slash_unlicensed ...........................   Passed    0.05 sec
+        Start 274: imce.build.spdx.listing.bookkeeping_linked_unlicensed
+274/320 Test #274: imce.build.spdx.listing.bookkeeping_linked_unlicensed ..........................   Passed    0.05 sec
+        Start 275: imce.build.spdx.listing.bookkeeping_dotdot_unlicensed
+275/320 Test #275: imce.build.spdx.listing.bookkeeping_dotdot_unlicensed ..........................   Passed    0.05 sec
+        Start 276: imce.build.spdx.listing.bookkeeping_literal_unlicensed
+276/320 Test #276: imce.build.spdx.listing.bookkeeping_literal_unlicensed .........................   Passed    0.05 sec
+        Start 277: imce.build.spdx.listing.bookkeeping_index_only
+277/320 Test #277: imce.build.spdx.listing.bookkeeping_index_only .................................   Passed    0.06 sec
+        Start 278: imce.build.spdx.listing.quoted_index_only
+278/320 Test #278: imce.build.spdx.listing.quoted_index_only ......................................   Passed    0.05 sec
+        Start 279: imce.build.spdx.listing.dir_replaced
+279/320 Test #279: imce.build.spdx.listing.dir_replaced ...........................................   Passed    0.06 sec
+        Start 280: imce.build.spdx.listing.bookkeeping_status_lookalike
+280/320 Test #280: imce.build.spdx.listing.bookkeeping_status_lookalike ...........................   Passed    0.06 sec
+        Start 281: imce.build.spdx.listing.build_file
+281/320 Test #281: imce.build.spdx.listing.build_file .............................................   Passed    0.05 sec
+        Start 282: imce.build.spdx.listing.dotdot_build
+282/320 Test #282: imce.build.spdx.listing.dotdot_build ...........................................   Passed    0.05 sec
+        Start 283: imce.build.spdx.listing.dotdot_build_git_dir
+283/320 Test #283: imce.build.spdx.listing.dotdot_build_git_dir ...................................   Passed    0.06 sec
+        Start 284: imce.build.spdx.listing.unreadable
+284/320 Test #284: imce.build.spdx.listing.unreadable .............................................   Passed    0.06 sec
+        Start 285: imce.build.spdx.listing.unreadable_dir
+285/320 Test #285: imce.build.spdx.listing.unreadable_dir .........................................   Passed    0.06 sec
+        Start 286: imce.build.spdx.listing.unsearchable_parent
+286/320 Test #286: imce.build.spdx.listing.unsearchable_parent ....................................   Passed    0.07 sec
+        Start 287: imce.build.spdx.listing.unsearchable_link
+287/320 Test #287: imce.build.spdx.listing.unsearchable_link ......................................   Passed    0.07 sec
+        Start 288: imce.build.spdx.listing.unreadable_gitdir
+288/320 Test #288: imce.build.spdx.listing.unreadable_gitdir ......................................   Passed    0.06 sec
+        Start 289: imce.build.spdx.listing.silent
+289/320 Test #289: imce.build.spdx.listing.silent .................................................   Passed    0.05 sec
+        Start 290: imce.build.spdx.listing.not_git
+290/320 Test #290: imce.build.spdx.listing.not_git ................................................   Passed    0.04 sec
+        Start 291: imce.build.spdx.listing.neighbours_kept.not_git
+291/320 Test #291: imce.build.spdx.listing.neighbours_kept.not_git ................................   Passed    0.05 sec
+        Start 292: imce.build.spdx.listing.neighbours_kept.semicolon
+292/320 Test #292: imce.build.spdx.listing.neighbours_kept.semicolon ..............................   Passed    0.06 sec
+        Start 293: imce.build.spdx.listing.neighbours_kept.bookkeeping_linked
+293/320 Test #293: imce.build.spdx.listing.neighbours_kept.bookkeeping_linked .....................   Passed    0.07 sec
+        Start 294: imce.build.spdx.listing.bracket_root
+294/320 Test #294: imce.build.spdx.listing.bracket_root ...........................................   Passed    0.05 sec
+        Start 295: imce.build.spdx.listing.trailing_newline
+295/320 Test #295: imce.build.spdx.listing.trailing_newline .......................................   Passed    0.04 sec
+        Start 296: imce.architecture.includes
+296/320 Test #296: imce.architecture.includes .....................................................   Passed    0.46 sec
+        Start 297: imce.architecture.upward.angle
+297/320 Test #297: imce.architecture.upward.angle .................................................   Passed    0.05 sec
+        Start 298: imce.architecture.upward.umbrella
+298/320 Test #298: imce.architecture.upward.umbrella ..............................................   Passed    0.05 sec
+        Start 299: imce.architecture.upward.relative
+299/320 Test #299: imce.architecture.upward.relative ..............................................   Passed    0.05 sec
+        Start 300: imce.architecture.upward.layer_test
+300/320 Test #300: imce.architecture.upward.layer_test ............................................   Passed    0.05 sec
+        Start 301: imce.architecture.upward.spliced
+301/320 Test #301: imce.architecture.upward.spliced ...............................................   Passed    0.04 sec
+        Start 302: imce.architecture.upward.digraph
+302/320 Test #302: imce.architecture.upward.digraph ...............................................   Passed    0.05 sec
+        Start 303: imce.architecture.upward.after_comment
+303/320 Test #303: imce.architecture.upward.after_comment .........................................   Passed    0.05 sec
+        Start 304: imce.architecture.upward.digit_separator
+304/320 Test #304: imce.architecture.upward.digit_separator .......................................   Passed    0.05 sec
+        Start 305: imce.architecture.upward.if0_import
+305/320 Test #305: imce.architecture.upward.if0_import ............................................   Passed    0.05 sec
+        Start 306: imce.architecture.write_fixtures
+306/320 Test #306: imce.architecture.write_fixtures ...............................................   Passed    0.02 sec
+        Start 307: imce.architecture.upward.cr_only
+307/320 Test #307: imce.architecture.upward.cr_only ...............................................   Passed    0.04 sec
+        Start 308: imce.architecture.upward.bom
+308/320 Test #308: imce.architecture.upward.bom ...................................................   Passed    0.04 sec
+        Start 309: imce.architecture.upward.computed
+309/320 Test #309: imce.architecture.upward.computed ..............................................   Passed    0.04 sec
+        Start 310: imce.architecture.control
+310/320 Test #310: imce.architecture.control ......................................................   Passed    0.05 sec
+        Start 311: imce.architecture.consumer.foundation
+311/320 Test #311: imce.architecture.consumer.foundation ..........................................   Passed    7.56 sec
+        Start 312: imce.architecture.consumer.kernels
+312/320 Test #312: imce.architecture.consumer.kernels .............................................   Passed    7.49 sec
+        Start 313: imce.architecture.consumer.solvers
+313/320 Test #313: imce.architecture.consumer.solvers .............................................   Passed    7.92 sec
+        Start 314: imce.architecture.consumer.engine
+314/320 Test #314: imce.architecture.consumer.engine ..............................................   Passed    9.68 sec
+        Start 315: imce.architecture.judge_parsing
+315/320 Test #315: imce.architecture.judge_parsing ................................................   Passed    0.29 sec
+        Start 316: imce.architecture.consumer_mutant.link_above
+316/320 Test #316: imce.architecture.consumer_mutant.link_above ...................................   Passed    7.92 sec
+        Start 317: imce.architecture.consumer_mutant.include_above
+317/320 Test #317: imce.architecture.consumer_mutant.include_above ................................   Passed    7.89 sec
+        Start 318: imce.architecture.consumer_mutant.include_above_root_spelling
+318/320 Test #318: imce.architecture.consumer_mutant.include_above_root_spelling ..................   Passed    7.93 sec
+        Start 319: imce.architecture.consumer_mutant.wp_include_above
+319/320 Test #319: imce.architecture.consumer_mutant.wp_include_above .............................   Passed    7.90 sec
+        Start 320: imce.architecture.consumer_mutant.wl_libdir_above
+320/320 Test #320: imce.architecture.consumer_mutant.wl_libdir_above ..............................   Passed    7.70 sec
+
+100% tests passed out of 320
+
+Label Time Summary:
+architecture    =  74.11 sec*proc (30 tests)
+build           = 2640.25 sec*proc (136 tests)
+docs            =   0.90 sec*proc (20 tests)
+engine          =  11.40 sec*proc (27 tests)
+foundation      =  20.80 sec*proc (57 tests)
+kernels         =   8.11 sec*proc (26 tests)
+policy          = 2640.25 sec*proc (136 tests)
+solvers         =   2.64 sec*proc (8 tests)
+
+Total Test time (real) = 2764.19 sec
+UpdateCTestConfiguration  from :<repo>/DartConfiguration.tcl
+Test project <repo>/build/cpu-release
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 148
+    Start 148: imce.engine.run.charges
+
+148: Test command: <repo>/build/cpu-release/engine/run/imce.engine.run.charges_test
+148: Working Directory: <repo>/build/cpu-release/engine/run
+148: Test timeout computed to be: 60
+148: Running main() from <repo>/build/cpu-release/_deps/googletest-src/googletest/src/gtest_main.cc
+148: [==========] Running 7 tests from 1 test suite.
+148: [----------] Global test environment set-up.
+148: [----------] 7 tests from Charges
+148: [ RUN      ] Charges.EveryPhaseOfARetryingRequest
+148: [       OK ] Charges.EveryPhaseOfARetryingRequest (3 ms)
+148: [ RUN      ] Charges.EveryPhaseOfAJointRequestWithoutRetry
+148: [       OK ] Charges.EveryPhaseOfAJointRequestWithoutRetry (3 ms)
+148: [ RUN      ] Charges.BindingClockStopsWithinBudget
+148: [       OK ] Charges.BindingClockStopsWithinBudget (4 ms)
+148: [ RUN      ] Charges.TickingBudgetJudgesTheWholeRequest
+148: [       OK ] Charges.TickingBudgetJudgesTheWholeRequest (3 ms)
+148: [ RUN      ] Charges.CallbacksChangeNoNumber
+148: [       OK ] Charges.CallbacksChangeNoNumber (5 ms)
+148: [ RUN      ] Charges.InfeasibleRunsNoSolve
+148: [       OK ] Charges.InfeasibleRunsNoSolve (2 ms)
+148: [ RUN      ] Charges.Refusals
+148: [       OK ] Charges.Refusals (2 ms)
+148: [----------] 7 tests from Charges (25 ms total)
+148: 
+148: [----------] Global test environment tear-down
+148: [==========] 7 tests from 1 test suite ran. (25 ms total)
+148: [  PASSED  ] 7 tests.
+1/5 Test #148: imce.engine.run.charges ..........   Passed    0.03 sec
+test 149
+    Start 149: imce.engine.run.interface
+
+149: Test command: <repo>/build/cpu-release/engine/run/imce.engine.run.interface_test
+149: Working Directory: <repo>/build/cpu-release/engine/run
+149: Test timeout computed to be: 60
+149: Running main() from <repo>/build/cpu-release/_deps/googletest-src/googletest/src/gtest_main.cc
+149: [==========] Running 3 tests from 1 test suite.
+149: [----------] Global test environment set-up.
+149: [----------] 3 tests from Interface
+149: [ RUN      ] Interface.VersionIsFixed
+149: [       OK ] Interface.VersionIsFixed (0 ms)
+149: [ RUN      ] Interface.KindsFieldsAndPhasesAreTheCode
+149: [       OK ] Interface.KindsFieldsAndPhasesAreTheCode (0 ms)
+149: [ RUN      ] Interface.EveryEventOfARunIsListed
+149: [       OK ] Interface.EveryEventOfARunIsListed (4 ms)
+149: [----------] 3 tests from Interface (4 ms total)
+149: 
+149: [----------] Global test environment tear-down
+149: [==========] 3 tests from 1 test suite ran. (4 ms total)
+149: [  PASSED  ] 3 tests.
+2/5 Test #149: imce.engine.run.interface ........   Passed    0.01 sec
+test 150
+    Start 150: imce.engine.run.retry
+
+150: Test command: <repo>/build/cpu-release/engine/run/imce.engine.run.retry_test
+150: Working Directory: <repo>/build/cpu-release/engine/run
+150: Test timeout computed to be: 60
+150: Running main() from <repo>/build/cpu-release/_deps/googletest-src/googletest/src/gtest_main.cc
+150: [==========] Running 6 tests from 1 test suite.
+150: [----------] Global test environment set-up.
+150: [----------] 6 tests from Retry
+150: [ RUN      ] Retry.AtMostOneOnEveryCandidate
+150: retried: 1 endpoint ode.forward_euler N=10 N'=20
+150: retried: 1 endpoint ode.heun_euler_21 N=10 N'=20
+150: retried: 1 sampled_max ode.forward_euler N=10 N'=20
+150: retried: 1 sampled_max ode.heun_euler_21 N=10 N'=20
+150: retried: 0.01 endpoint ode.backward_euler N=10 N'=20
+150: retried: 0.01 endpoint ode.heun_euler_21 N=640 N'=1280
+150: retried: 0.01 sampled_max ode.forward_euler N=640 N'=1280
+150: retried: 0.01 sampled_max ode.heun_euler_21 N=640 N'=1280
+150: retried: 0.001 endpoint ode.backward_euler N=10 N'=20
+150: retried: 0.001 sampled_max ode.heun_euler_21 N=640 N'=1280
+150: runs 300, retried 10, target met after the retry 10
+150: [       OK ] Retry.AtMostOneOnEveryCandidate (2613 ms)
+150: [ RUN      ] Retry.OverBudget
+150: [       OK ] Retry.OverBudget (2 ms)
+150: [ RUN      ] Retry.ExceededMemoryAllowsNoRetry
+150: [       OK ] Retry.ExceededMemoryAllowsNoRetry (2 ms)
+150: [ RUN      ] Retry.CancelAtEveryEvent
+150: [       OK ] Retry.CancelAtEveryEvent (3 ms)
+150: [ RUN      ] Retry.CancelledBeforeTheStart
+150: [       OK ] Retry.CancelledBeforeTheStart (2 ms)
+150: [ RUN      ] Retry.CancelledAtSelectedBeforeInfeasible
+150: [       OK ] Retry.CancelledAtSelectedBeforeInfeasible (2 ms)
+150: [----------] 6 tests from Retry (2626 ms total)
+150: 
+150: [----------] Global test environment tear-down
+150: [==========] 6 tests from 1 test suite ran. (2626 ms total)
+150: [  PASSED  ] 6 tests.
+3/5 Test #150: imce.engine.run.retry ............   Passed    2.63 sec
+test 151
+    Start 151: imce.engine.run.no_exceptions
+
+151: Test command: /usr/bin/cmake "--build" "<repo>/build/cpu-release" "--target" "imce_engine_run_no_exceptions"
+151: Working Directory: <repo>/build/cpu-release/engine/run
+151: Test timeout computed to be: 10000000
+151: [0/2] Re-checking globbed directories...
+151: ninja: no work to do.
+4/5 Test #151: imce.engine.run.no_exceptions ....   Passed    0.03 sec
+test 152
+    Start 152: imce.engine.run.docs
+
+152: Test command: /usr/bin/cmake "-DDOXYGEN=/usr/bin/doxygen" "-DINPUT=<repo>/engine/run/include" "-DSTRIP=<repo>" "-DBUILD=<repo>/build/cpu-release" "-DWORK=<repo>/build/cpu-release/engine/run/docs" "-P" "<repo>/engine/run/cmake/check_docs.cmake"
+152: Working Directory: <repo>/build/cpu-release/engine/run
+152: Test timeout computed to be: 10000000
+152: doxygen exit: 0
+152: 
+152: check_docs: no warning and no machine path in the XML
+5/5 Test #152: imce.engine.run.docs .............   Passed    0.05 sec
+
+The following tests passed:
+	imce.engine.run.charges
+	imce.engine.run.interface
+	imce.engine.run.retry
+	imce.engine.run.no_exceptions
+	imce.engine.run.docs
+
+100% tests passed out of 5
+
+Label Time Summary:
+docs      =   0.05 sec*proc (1 test)
+engine    =   2.74 sec*proc (5 tests)
+
+Total Test time (real) =   2.75 sec
+exit: 0

@@ -1,0 +1,30 @@
+kind: Claim
+id: CLM-RUN-EVENTS
+context: CTX-E-RUN
+acceptance: A3
+statement: research/interfaces/events.json fixes the event schema of engine.run
+  at version 0.1.0 with its event kinds (request_started, selected, attempt_started,
+  solved, estimated, retry_scheduled, stopped, assessed), fields and phases. imce.engine.run.interface
+  checks that its version equals RunEventSchemaVersion() and has the form major.minor.patch,
+  that its kinds, fields and phases equal, in order, the names the code publishes
+  (RunEventKinds(), RunEventFields(), RunPhases()), that no other value of the kind
+  or phase enumerations below 256 has a name, and that every event of a retrying
+  run has a listed kind. The tests run in cpu-debug and cpu-release with g++-15
+  and clang++-21.
+status: verified
+inputs:
+- engine/run
+- research/interfaces/events.json
+evidence:
+- EVD-RUN-DEBUG-GCC-4
+- EVD-RUN-DEBUG-CLANG-4
+- EVD-RUN-RELEASE-GCC-4
+- EVD-RUN-RELEASE-CLANG-4
+- EVD-RUN-REVIEW-5
+input_hashes:
+  claim: 618b63cd4619261fcb16591bcf07d2a51107031e6529adb145168bcade55b7ad
+  engine: 6affcddb85afdda4568b80b7cf3712c42fd63ed2c03fabf3767a7fc082bc94c2
+  engine/run: c0e8965f357818c993f9a6ebec771155138d2b2978ac36a1efd351a278d63591
+  research/interfaces/events.json: 3555fbf43b52c807adeb55e2fb790c1b09091a6c676ff924b1f575316ea89b4b
+sealed_at: '2026-12-19T13:58:09+00:00'
+sealed_commit: 11152e959712cfda7775831fbfc0dda71db9098d
