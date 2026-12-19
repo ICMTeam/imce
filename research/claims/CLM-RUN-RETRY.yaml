@@ -40,4 +40,8 @@ statement: 'RunOde() retries at most once: after the first attempt it assesses t
 status: proposed
 inputs:
 - engine/run
-evidence: []
+evidence:
+- EVD-RUN-DEBUG-GCC-4
+- EVD-RUN-DEBUG-CLANG-4
+- EVD-RUN-RELEASE-GCC-4
+- EVD-RUN-RELEASE-CLANG-4

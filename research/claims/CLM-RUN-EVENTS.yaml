@@ -15,4 +15,8 @@ status: proposed
 inputs:
 - engine/run
 - research/interfaces/events.json
-evidence: []
+evidence:
+- EVD-RUN-DEBUG-GCC-4
+- EVD-RUN-DEBUG-CLANG-4
+- EVD-RUN-RELEASE-GCC-4
+- EVD-RUN-RELEASE-CLANG-4
