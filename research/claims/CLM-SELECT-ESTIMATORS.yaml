@@ -16,4 +16,8 @@ status: proposed
 inputs:
 - engine/select
 - research/interfaces/select.json
-evidence: []
+evidence:
+- EVD-SELECT-DEBUG-GCC-1
+- EVD-SELECT-DEBUG-CLANG-1
+- EVD-SELECT-RELEASE-GCC-1
+- EVD-SELECT-RELEASE-CLANG-1

@@ -34,4 +34,8 @@ statement: 'The work weights of engine.select (engine/select/include/imce/engine
 status: proposed
 inputs:
 - engine/select
-evidence: []
+evidence:
+- EVD-SELECT-DEBUG-GCC-1
+- EVD-SELECT-DEBUG-CLANG-1
+- EVD-SELECT-RELEASE-GCC-1
+- EVD-SELECT-RELEASE-CLANG-1
