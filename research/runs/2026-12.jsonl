@@ -1618,3 +1618,8 @@
 {"commit": "465e6806c1d26383551145fddb47dc3688c04583", "context": null, "event": "evidence:pass", "note": "EVD-RUN-DEBUG-CLANG-4 test by claude", "time": "2026-12-19T12:02:36+00:00"}
 {"commit": "465e6806c1d26383551145fddb47dc3688c04583", "context": null, "event": "evidence:pass", "note": "EVD-RUN-RELEASE-GCC-4 test by claude", "time": "2026-12-19T12:57:10+00:00"}
 {"commit": "465e6806c1d26383551145fddb47dc3688c04583", "context": null, "event": "evidence:pass", "note": "EVD-RUN-RELEASE-CLANG-4 test by claude", "time": "2026-12-19T13:50:37+00:00"}
+{"commit": "11152e959712cfda7775831fbfc0dda71db9098d", "context": null, "event": "evidence:pass", "note": "EVD-RUN-REVIEW-5 review by codex", "time": "2026-12-19T13:57:50+00:00"}
+{"commit": "11152e959712cfda7775831fbfc0dda71db9098d", "context": "CTX-E-RUN", "event": "claim:seal", "note": "CLM-RUN-CHARGES", "time": "2026-12-19T13:58:03+00:00"}
+{"commit": "11152e959712cfda7775831fbfc0dda71db9098d", "context": "CTX-E-RUN", "event": "claim:seal", "note": "CLM-RUN-RETRY", "time": "2026-12-19T13:58:06+00:00"}
+{"commit": "11152e959712cfda7775831fbfc0dda71db9098d", "context": "CTX-E-RUN", "event": "claim:seal", "note": "CLM-RUN-EVENTS", "time": "2026-12-19T13:58:09+00:00"}
+{"commit": "11152e959712cfda7775831fbfc0dda71db9098d", "context": "CTX-E-RUN", "event": "glue", "manifest_hash": "cca0c9ca8fb5287c13701a71798c082b5d2c8da7b4fd43822d8def28276701f7", "time": "2026-12-19T13:58:35+00:00"}

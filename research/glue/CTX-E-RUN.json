@@ -1,0 +1,122 @@
+{
+  "claims": {
+    "CLM-RUN-CHARGES": {
+      "acceptance": "A1",
+      "input_hashes": {
+        "claim": "bdc20d548940f86f70ae91453826df0c6c69dadf7f31bf215efc4169a1783542",
+        "engine": "6affcddb85afdda4568b80b7cf3712c42fd63ed2c03fabf3767a7fc082bc94c2",
+        "engine/run": "c0e8965f357818c993f9a6ebec771155138d2b2978ac36a1efd351a278d63591",
+        "research/interfaces/events.json": "3555fbf43b52c807adeb55e2fb790c1b09091a6c676ff924b1f575316ea89b4b"
+      },
+      "statement": "RunOde() (engine/run/include/imce/engine/run/run.h) charges the whole request (R10): it reads its clock once per event and charges each interval between consecutive events to the phase the later event names (selection, estimation, solve, control, assessment), so the phase times add up exactly to the wall time, which ends at the reading of assessed that the verdict judges; it adds every kernels.time and kernels.observe counter of every solve of every attempt, the retry included, and the work of every estimate, weights the solve work with the frozen weights and measures peak host memory. Selection is charged as time only: rule-based selection runs no trial solve, and the solves of each attempt, which is a trial of the chosen candidate, are charged. imce.engine.run.charges checks, with a clock that advances one tick per reading, on a retrying request (benchmark A, eps = 1, endpoint target, forward Euler N = 10 then N' = 20) the 12 events, their kinds, steps (written in the test) and elapsed times, one clock reading per event, the phase times 1, 4, 2, 3, 1 ticks summing to the wall time of 11 ticks, every work counter equal to the sum over the four solves made in the test with Solve() of solvers.ode, the weighted work equal to the sum weighted in the test with the weights read from ode_rule.json, the estimate work and a measured peak memory; the same on a joint endpoint and sampled_max request without retry (7 events and readings, the steps of the choice engine.select makes for it, each solve made once, peak memory); that an infeasible request runs no solve; that a sink and a step observer that change the caller's targets, observation times, cards and devices at every call change no number, sample, estimate or work count of a retrying sampled_max request (R11); and refusals of invalid budgets and inputs. On a clock that advances one microsecond per step of every solve and nothing else, with 11 budgets from 5 to 200 us around the boundaries of the first solve (10 us), the second (30 us) and the retry (90 us), it checks that the events, the solves (in the events and in the charges), the verdict and the wall time are those derived in the test from the documented rules (a later solve starts only if its time predicted from the measured rate fits the remaining budget; the retry only if both its solves fit), that a request stopped by the budget is budget_exceeded, that the wall time stays within every budget of at least 10 us, while below that only the first solve, which has no measured rate, passes it, and that the work charged equals the solves made. On the ticking clock, where events cost time, it checks with budgets of 5.5, 10 and 13 ticks that the verdict judges the wall time up to the assessment (5.5: no retry, assessed at 6 ticks, budget_exceeded), that a scheduled retry whose solves no longer fit at its attempt_started (10) stops before them, and that one that fits runs (13). Times are compared with the budget in seconds, as Assess() compares them. The tests run in cpu-debug and cpu-release with g++-15 and clang++-21. This is what the tests show, not a proof over all inputs.",
+      "status": "verified"
+    },
+    "CLM-RUN-EVENTS": {
+      "acceptance": "A3",
+      "input_hashes": {
+        "claim": "618b63cd4619261fcb16591bcf07d2a51107031e6529adb145168bcade55b7ad",
+        "engine": "6affcddb85afdda4568b80b7cf3712c42fd63ed2c03fabf3767a7fc082bc94c2",
+        "engine/run": "c0e8965f357818c993f9a6ebec771155138d2b2978ac36a1efd351a278d63591",
+        "research/interfaces/events.json": "3555fbf43b52c807adeb55e2fb790c1b09091a6c676ff924b1f575316ea89b4b"
+      },
+      "statement": "research/interfaces/events.json fixes the event schema of engine.run at version 0.1.0 with its event kinds (request_started, selected, attempt_started, solved, estimated, retry_scheduled, stopped, assessed), fields and phases. imce.engine.run.interface checks that its version equals RunEventSchemaVersion() and has the form major.minor.patch, that its kinds, fields and phases equal, in order, the names the code publishes (RunEventKinds(), RunEventFields(), RunPhases()), that no other value of the kind or phase enumerations below 256 has a name, and that every event of a retrying run has a listed kind. The tests run in cpu-debug and cpu-release with g++-15 and clang++-21.",
+      "status": "verified"
+    },
+    "CLM-RUN-RETRY": {
+      "acceptance": "A2",
+      "input_hashes": {
+        "claim": "66caa2e5df63c37ced2767bb4632ef3a78cc9ec5bd384ce48cf10a5f0beb6026",
+        "engine": "6affcddb85afdda4568b80b7cf3712c42fd63ed2c03fabf3767a7fc082bc94c2",
+        "engine/run": "c0e8965f357818c993f9a6ebec771155138d2b2978ac36a1efd351a278d63591",
+        "research/interfaces/events.json": "3555fbf43b52c807adeb55e2fb790c1b09091a6c676ff924b1f575316ea89b4b"
+      },
+      "statement": "RunOde() retries at most once: after the first attempt it assesses the run with Assess() of engine.assess and, on target_missed or assessment_unavailable (that assessment includes the peak memory measured then, so an exceeded memory budget allows no retry), schedules one retry with the same card and N' coarse steps (the smallest number of the ladder above N whose estimate scaled by (N/N')^p is within every tolerance, or 2N when an estimate is unavailable) only if the predicted time of its two solves, from the measured time of the solves so far over their weighted work, fits the remaining budget, and the retry's solves start only if they still fit at its attempt_started; a cancellation seen at a safe point (request_started, selected, attempt_started, solved with N steps, retry_scheduled) stops the request with failed/cancelled and a complete record (events, selection, attempts, charges and verdict). imce.engine.run.retry checks, on 300 requests (each candidate with a prediction of a selection at the four scales of benchmark A, for an endpoint and for a sampled_max target, with the tolerance at its predicted estimate times 1 + 1e-9), the estimates of each attempt against step doubling computed in the test from solves made with Solve() of solvers.ode and the card's safety factor and order, the work of each solve, that a first attempt whose estimate computed in the test is within the tolerance does not retry, and that each of the 10 that miss retries exactly once, with the N' computed in the test from that estimate and the ladder of ode_rule.json, the predicted time computed in the test from the work weighted with the frozen weights, the 12 events and the verdict of the retry's evidence (target_met in all 10); on a clock proportional to the work, that the retry runs when the budget in seconds equals the time of its end and not when it is the next smaller double, 0.5 ns or 1 ns less (target_missed, one attempt, within the budget); that with a memory budget of one byte the first attempt is budget_exceeded and no retry is scheduled; that a cancellation requested at each of the 12 events of a retrying run, written in the test, stops it at the next safe point (9 of them; none is left after the second attempt's solve with N steps) with failed/cancelled, the stopped and assessed events, the attempts started and the work of the solves made; that a cancellation seen at selected wins over an infeasible selection; and that a cancellation before the start stops before selection. The assessment_unavailable branch is not reached by these requests. The tests run in cpu-debug and cpu-release with g++-15 and clang++-21. This is what the tests show, not a proof over all inputs.",
+      "status": "verified"
+    }
+  },
+  "commit": "11152e959712cfda7775831fbfc0dda71db9098d",
+  "context": "CTX-E-RUN",
+  "context_hash": "18e843d76ef828bed18c4793b195a105a0dfc8720d2594745348c48ff56fc367",
+  "evidence": {
+    "EVD-RUN-DEBUG-CLANG-4": {
+      "by": "claude",
+      "sources": [
+        "06fc67eec2d029da1935a0af401d7cba68691c25d0ab4ab0ddd97f938a9a99da"
+      ],
+      "tested_inputs": {
+        "engine": "6affcddb85afdda4568b80b7cf3712c42fd63ed2c03fabf3767a7fc082bc94c2",
+        "engine/run": "c0e8965f357818c993f9a6ebec771155138d2b2978ac36a1efd351a278d63591",
+        "research/interfaces/events.json": "3555fbf43b52c807adeb55e2fb790c1b09091a6c676ff924b1f575316ea89b4b"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-RUN-DEBUG-GCC-4": {
+      "by": "claude",
+      "sources": [
+        "557a4ad813ffd60e8702223efc68ecd11d4cebfff19992b7d15c56b07a808846"
+      ],
+      "tested_inputs": {
+        "engine": "6affcddb85afdda4568b80b7cf3712c42fd63ed2c03fabf3767a7fc082bc94c2",
+        "engine/run": "c0e8965f357818c993f9a6ebec771155138d2b2978ac36a1efd351a278d63591",
+        "research/interfaces/events.json": "3555fbf43b52c807adeb55e2fb790c1b09091a6c676ff924b1f575316ea89b4b"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-RUN-RELEASE-CLANG-4": {
+      "by": "claude",
+      "sources": [
+        "d512aae9e553755637a6b8311dfa89644966d266fbb617f2b40fbc1a28fcfd8c"
+      ],
+      "tested_inputs": {
+        "engine": "6affcddb85afdda4568b80b7cf3712c42fd63ed2c03fabf3767a7fc082bc94c2",
+        "engine/run": "c0e8965f357818c993f9a6ebec771155138d2b2978ac36a1efd351a278d63591",
+        "research/interfaces/events.json": "3555fbf43b52c807adeb55e2fb790c1b09091a6c676ff924b1f575316ea89b4b"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-RUN-RELEASE-GCC-4": {
+      "by": "claude",
+      "sources": [
+        "d0a0251be603779224afcb48ff1e5873b3809788814627229a996c054688e9f9"
+      ],
+      "tested_inputs": {
+        "engine": "6affcddb85afdda4568b80b7cf3712c42fd63ed2c03fabf3767a7fc082bc94c2",
+        "engine/run": "c0e8965f357818c993f9a6ebec771155138d2b2978ac36a1efd351a278d63591",
+        "research/interfaces/events.json": "3555fbf43b52c807adeb55e2fb790c1b09091a6c676ff924b1f575316ea89b4b"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-RUN-REVIEW-5": {
+      "by": "codex",
+      "sources": [
+        "17cfd33aa3cbf9c05ee3aac58c0ca7d8e3e42b95b5e7380e9cab528fe9ebd529"
+      ],
+      "tested_inputs": {
+        "engine/run": "c0e8965f357818c993f9a6ebec771155138d2b2978ac36a1efd351a278d63591",
+        "research/interfaces/events.json": "3555fbf43b52c807adeb55e2fb790c1b09091a6c676ff924b1f575316ea89b4b"
+      },
+      "type": "review",
+      "verdict": "pass"
+    }
+  },
+  "gate": "M1",
+  "glued_at": "2026-12-19T13:58:35+00:00",
+  "implementer": "claude",
+  "inputs": {
+    "CTX-E-ASSESS": "70c69d7b9c291254b806bc73f6ae2352c0c0d639bbc08919a5ff9b2ca569a296",
+    "CTX-E-SELECT-ODE": "6dd4acb95e12571d3817db3accd6655a488cc0ac30d91b82ddcefb7434ba3129",
+    "CTX-F-METERING": "895c9037c681939d5fdd2ae0fb2382a12f7245d24f8bf8eb9287fb2966172924"
+  },
+  "manifest_hash": "cca0c9ca8fb5287c13701a71798c082b5d2c8da7b4fd43822d8def28276701f7",
+  "outputs": {
+    "engine/run": "c0e8965f357818c993f9a6ebec771155138d2b2978ac36a1efd351a278d63591",
+    "research/interfaces/events.json": "3555fbf43b52c807adeb55e2fb790c1b09091a6c676ff924b1f575316ea89b4b"
+  },
+  "overlaps": {
+    "OVL-RUN-CLI": "pending"
+  }
+}
