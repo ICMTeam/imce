@@ -3,18 +3,19 @@
 // attempt (the retry's included), the estimates and the assessment are
 // charged, and a binding clock stops the request within its budget.
 //
-// The clock is a TickingClock (run_test_util.h): each reading advances it by
-// one tick, and engine.run reads it once per event, so the times and the
-// budget decisions are exact. The work charged is compared with solves made
-// here with Solve() of solvers.ode and weighted here with the frozen weights
-// read from ode_rule.json. The expected events of a binding budget are
-// derived here from the rules of run.h: the budget is checked at the safe
-// points (request_started, selected, attempt_started, solved with N steps,
-// retry_scheduled), and the retry starts only if its predicted time fits.
+// The accounting tests use a TickingClock (run_test_util.h): each reading
+// advances it by one tick and engine.run reads it once per event, so the
+// phase times are exact. The binding budget uses a WorkClock: one
+// microsecond per step of every solve and nothing else, so the time of each
+// solve is known here. The work charged is compared with solves made here
+// with Solve() of solvers.ode and weighted here with the frozen weights read
+// from ode_rule.json; the events and verdicts expected under each budget are
+// derived here from the rules of run.h.
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <limits>
+#include <span>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -28,15 +29,21 @@
 #include "imce/foundation/core/result.h"
 #include "imce/foundation/core/status.h"
 #include "imce/foundation/metering/clock.h"
+#include "imce/kernels/observe/work.h"
+#include "imce/kernels/time/step.h"
 #include "run_test_util.h"
 
 namespace imce {
 namespace {
 
 using internal_engine_run_test::Case;
+using internal_engine_run_test::Direct;
+using internal_engine_run_test::ExpectSameObserveWork;
+using internal_engine_run_test::ExpectSameTimeWork;
 using internal_engine_run_test::ExpectSameWork;
 using internal_engine_run_test::FrozenWeights;
 using internal_engine_run_test::KindsOf;
+using internal_engine_run_test::kPerStep;
 using internal_engine_run_test::kTick;
 using internal_engine_run_test::ObservationSet;
 using internal_engine_run_test::OdeCards;
@@ -44,10 +51,14 @@ using internal_engine_run_test::Recorder;
 using internal_engine_run_test::RequestOf;
 using internal_engine_run_test::RetryCase;
 using internal_engine_run_test::SameEvent;
+using internal_engine_run_test::Scaled;
 using internal_engine_run_test::SolveHere;
 using internal_engine_run_test::Sum;
+using internal_engine_run_test::SumObserve;
+using internal_engine_run_test::SumTime;
 using internal_engine_run_test::TickingClock;
 using internal_engine_run_test::Weighted;
+using internal_engine_run_test::WorkClock;
 
 using K = RunEventKind;
 
@@ -63,18 +74,38 @@ Nanoseconds PhaseSum(const OdeRunResult& result) {
   return sum;
 }
 
-// The solves of the record's events, made here and summed.
-OdeWorkCounts SolvedHere(const OdeRunResult& result, const Case& c) {
-  OdeWorkCounts sum;
-  for (const RunEvent& event : result.events) {
-    if (event.kind == K::kSolved) {
-      const auto made = SolveHere(result.attempts.at(event.attempt).card, c.eps,
-                                  event.steps, c.times);
-      EXPECT_TRUE(made.ok);
-      sum = Sum(sum, made.work);
-    }
+// The solves a run made, made here.
+std::vector<Direct> Solves(const Case& c, std::string_view card,
+                           std::span<const std::uint64_t> steps) {
+  // engine.run samples only for a sampled_max target.
+  bool sampled = false;
+  for (const SelectTarget& target : c.targets) {
+    sampled = sampled || target.qoi == SelectQoi::kSampledMax;
   }
-  return sum;
+  const std::vector<double> times = sampled ? c.times : std::vector<double>();
+  std::vector<Direct> made;
+  for (const std::uint64_t n : steps) {
+    made.push_back(SolveHere(card, c.eps, n, times));
+    EXPECT_TRUE(made.back().ok);
+  }
+  return made;
+}
+
+// The record charges exactly the work of the solves made here.
+void ExpectCharged(const OdeRunResult& result,
+                   const std::vector<Direct>& solves) {
+  OdeWorkCounts counts;
+  TimeWork time;
+  ObserveWork observe;
+  for (const Direct& solve : solves) {
+    counts = Sum(counts, solve.work);
+    time = SumTime(time, solve.time_work);
+    observe = SumObserve(observe, solve.observe_work);
+  }
+  ExpectSameWork(result.charges.solve_work, counts);
+  ExpectSameTimeWork(result.charges.time_work, time);
+  ExpectSameObserveWork(result.charges.observe_work, observe);
+  EXPECT_EQ(result.charges.weighted_work, Weighted(counts, FrozenWeights()));
 }
 
 TEST(Charges, EveryPhaseOfARetryingRequest) {
@@ -85,26 +116,25 @@ TEST(Charges, EveryPhaseOfARetryingRequest) {
   control.clock = &clock;
   const Result<OdeRunResult> result = RunOde(cards, RequestOf(c), control);
   ASSERT_TRUE(result.ok()) << result.status().message();
-  ASSERT_EQ(result->retry, RetryDecision::kRetried);
-  ASSERT_EQ(result->attempts.size(), 2U);
+  // Forward Euler, N = 10, then the retry with N' = 20 (the first estimate
+  // misses; Retry.AtMostOneOnEveryCandidate derives N').
   const std::vector<RunEventKind> kinds{
       K::kRequestStarted, K::kSelected,  K::kAttemptStarted, K::kSolved,
       K::kSolved,         K::kEstimated, K::kRetryScheduled, K::kAttemptStarted,
       K::kSolved,         K::kSolved,    K::kEstimated,      K::kAssessed};
+  const std::vector<std::uint64_t> steps{0,  0,  10, 10, 20, 0,
+                                         20, 20, 20, 40, 0,  0};
   ASSERT_EQ(KindsOf(result->events), kinds);
-  for (std::size_t i = 0; i < result->events.size(); ++i) {
+  for (std::size_t i = 0; i < kinds.size(); ++i) {
     EXPECT_EQ(result->events[i].sequence, i);
     EXPECT_EQ(result->events[i].elapsed, static_cast<std::int64_t>(i) * kTick);
     EXPECT_EQ(result->events[i].attempt, i < 6 ? 0U : 1U);
+    EXPECT_EQ(result->events[i].steps, steps[i]);
   }
   // One reading per event and no other.
   EXPECT_EQ(clock.readings(), 12);
-  const std::uint64_t n0 = result->attempts[0].coarse_steps;
-  const std::uint64_t n1 = result->attempts[1].coarse_steps;
-  EXPECT_EQ(result->events[3].steps, n0);
-  EXPECT_EQ(result->events[4].steps, 2 * n0);
-  EXPECT_EQ(result->events[8].steps, n1);
-  EXPECT_EQ(result->events[9].steps, 2 * n1);
+  ASSERT_EQ(result->attempts.size(), 2U);
+  EXPECT_EQ(result->retry, RetryDecision::kScheduled);
   // Each interval is charged to the phase of the later event: selection 1,
   // estimation 4 (two solves with N steps, two estimates), the delivered
   // solves 2, control 3 (two attempt starts and the retry), assessment 1.
@@ -117,17 +147,9 @@ TEST(Charges, EveryPhaseOfARetryingRequest) {
   EXPECT_EQ(PhaseSum(*result), result->charges.wall_time);
   EXPECT_EQ(result->attempts[0].time, 3 * kTick);
   EXPECT_EQ(result->attempts[1].time, 3 * kTick);
-  // The work: all four solves (the retry's included), equal to the solves
-  // made here, and its weight with the frozen weights.
-  const OdeWorkCounts here = SolvedHere(*result, c);
-  ExpectSameWork(result->charges.solve_work, here);
-  ExpectSameWork(
-      result->charges.solve_work,
-      Sum(Sum(result->attempts[0].coarse_work.value_or(OdeWorkCounts{}),
-              result->attempts[0].fine_work.value_or(OdeWorkCounts{})),
-          Sum(result->attempts[1].coarse_work.value_or(OdeWorkCounts{}),
-              result->attempts[1].fine_work.value_or(OdeWorkCounts{}))));
-  EXPECT_EQ(result->charges.weighted_work, Weighted(here, FrozenWeights()));
+  // The work: all four solves (the retry's included), every counter.
+  const std::uint64_t solved[] = {10, 20, 20, 40};
+  ExpectCharged(*result, Solves(c, "ode.forward_euler", solved));
   // The estimates: two observations and one assessment per target and
   // attempt, one value per endpoint observation.
   EXPECT_EQ(result->charges.estimate_work.observations, 4U);
@@ -152,10 +174,14 @@ TEST(Charges, EveryPhaseOfAJointRequestWithoutRetry) {
   control.clock = &clock;
   const Result<OdeRunResult> result = RunOde(cards, RequestOf(c), control);
   ASSERT_TRUE(result.ok()) << result.status().message();
-  ASSERT_EQ(KindsOf(result->events),
-            (std::vector<RunEventKind>{
-                K::kRequestStarted, K::kSelected, K::kAttemptStarted,
-                K::kSolved, K::kSolved, K::kEstimated, K::kAssessed}));
+  const std::vector<RunEventKind> kinds{
+      K::kRequestStarted, K::kSelected,  K::kAttemptStarted, K::kSolved,
+      K::kSolved,         K::kEstimated, K::kAssessed};
+  ASSERT_EQ(KindsOf(result->events), kinds);
+  for (std::size_t i = 0; i < kinds.size(); ++i) {
+    EXPECT_EQ(result->events[i].elapsed, static_cast<std::int64_t>(i) * kTick);
+  }
+  EXPECT_EQ(clock.readings(), 7);
   EXPECT_EQ(result->retry, RetryDecision::kNotNeeded);
   EXPECT_EQ(Phase(*result, RunPhase::kSelection), 1 * kTick);
   EXPECT_EQ(Phase(*result, RunPhase::kEstimation), 2 * kTick);
@@ -164,143 +190,239 @@ TEST(Charges, EveryPhaseOfAJointRequestWithoutRetry) {
   EXPECT_EQ(Phase(*result, RunPhase::kAssessment), 1 * kTick);
   EXPECT_EQ(result->charges.wall_time, 6 * kTick);
   EXPECT_EQ(PhaseSum(*result), result->charges.wall_time);
-  // Two targets estimated from one pair of solves: each solve once.
-  const OdeWorkCounts here = SolvedHere(*result, c);
-  ExpectSameWork(result->charges.solve_work, here);
-  EXPECT_EQ(result->charges.weighted_work, Weighted(here, FrozenWeights()));
+  // Two targets estimated from one pair of solves: each solve made once.
+  ASSERT_EQ(result->attempts.size(), 1U);
+  const std::uint64_t n = result->attempts[0].coarse_steps;
+  const std::uint64_t solved[] = {n, 2 * n};
+  ExpectCharged(*result, Solves(c, result->attempts[0].card, solved));
   EXPECT_EQ(result->charges.estimate_work.observations, 4U);
   EXPECT_EQ(result->charges.estimate_work.observed_values,
             2U * (1U + c.times.size()));
   EXPECT_EQ(result->charges.estimate_work.assessments, 2U);
+  EXPECT_TRUE(result->charges.peak_memory.measured());
+  EXPECT_GT(result->charges.peak_memory.bytes(), 0U);
   EXPECT_EQ(result->verdict.outcome, Outcome::kTargetMet);
 }
 
-// The events a binding budget of `limit` gives, derived here from run.h for
-// the retrying request: `full` is its run with an ample budget and
-// `predicted` the retry's predicted time.
-std::vector<RunEventKind> ExpectedUnder(const std::vector<RunEvent>& full,
-                                        Nanoseconds limit,
-                                        Nanoseconds predicted, bool& stopped) {
-  const std::uint64_t n0 = full[2].steps;
-  const std::uint64_t n1 = full[7].steps;
+// What a budget gives on the WorkClock for the retrying request (forward
+// Euler: N = 10, then N' = 20), derived here from run.h: the first solve
+// starts while the elapsed time is below the budget; every later solve
+// starts only if its predicted time (the measured time of the solves so
+// far over their weighted work, times its weighted work, rounded up) fits
+// the remaining time; the retry is scheduled only if both its solves fit.
+struct Expected {
   std::vector<RunEventKind> kinds;
-  stopped = false;
-  for (std::size_t i = 0; i + 1 < full.size(); ++i) {
-    const RunEvent& event = full[i];
-    if (event.kind == K::kRetryScheduled && !(5 * kTick + predicted <= limit)) {
-      break;  // the retry does not fit: assessed next
-    }
-    kinds.push_back(event.kind);
-    const bool safe =
-        event.kind == K::kRequestStarted || event.kind == K::kSelected ||
-        event.kind == K::kAttemptStarted || event.kind == K::kRetryScheduled ||
-        (event.kind == K::kSolved &&
-         event.steps == (event.attempt == 0 ? n0 : n1));
-    if (safe && event.elapsed >= limit) {
-      kinds.push_back(K::kStopped);
-      stopped = true;
-      break;
-    }
+  Outcome outcome = Outcome::kFailed;
+  Nanoseconds wall{0};
+};
+
+Expected Derive(Nanoseconds limit, const Case& c, double first_estimate,
+                double retry_estimate) {
+  const WorkWeights weights = FrozenWeights();
+  const std::uint64_t solves[] = {10, 20, 20, 40};
+  double weight[4] = {};
+  for (std::size_t i = 0; i < 4; ++i) {
+    weight[i] =
+        Weighted(SolveHere("ode.forward_euler", c.eps, solves[i], c.times).work,
+                 weights);
   }
-  kinds.push_back(K::kAssessed);
-  return kinds;
+  Expected e;
+  Nanoseconds t{0};
+  Nanoseconds done_time{0};
+  double done_weight = 0.0;
+  const auto solve = [&](std::size_t i) {
+    t += static_cast<std::int64_t>(solves[i]) * kPerStep;
+    done_time += static_cast<std::int64_t>(solves[i]) * kPerStep;
+    done_weight += weight[i];
+    e.kinds.push_back(K::kSolved);
+  };
+  const auto fits = [&](Nanoseconds predicted) {
+    return t < limit && predicted <= limit - t;
+  };
+  const auto stop = [&]() {
+    e.kinds.push_back(K::kStopped);
+    e.kinds.push_back(K::kAssessed);
+    e.outcome = Outcome::kBudgetExceeded;
+    e.wall = t;
+    return e;
+  };
+  const auto end = [&](double estimate) {
+    e.kinds.push_back(K::kAssessed);
+    e.wall = t;
+    if (t > limit) {
+      e.outcome = Outcome::kBudgetExceeded;
+    } else if (estimate <= c.targets[0].tolerance) {
+      e.outcome = Outcome::kTargetMet;
+    } else {
+      e.outcome = Outcome::kTargetMissed;
+    }
+    return e;
+  };
+  e.kinds = {K::kRequestStarted, K::kSelected, K::kAttemptStarted};
+  solve(0);
+  if (!fits(Scaled(done_time, weight[1], done_weight))) {
+    return stop();
+  }
+  solve(1);
+  e.kinds.push_back(K::kEstimated);
+  if (first_estimate <= c.targets[0].tolerance || t > limit) {
+    return end(first_estimate);
+  }
+  const Nanoseconds retry = Scaled(done_time, weight[2], done_weight) +
+                            Scaled(done_time, weight[3], done_weight);
+  if (!fits(retry)) {
+    return end(first_estimate);
+  }
+  e.kinds.push_back(K::kRetryScheduled);
+  e.kinds.push_back(K::kAttemptStarted);
+  solve(2);
+  if (!fits(Scaled(done_time, weight[3], done_weight))) {
+    return stop();
+  }
+  solve(3);
+  e.kinds.push_back(K::kEstimated);
+  return end(retry_estimate);
 }
 
 TEST(Charges, BindingClockStopsWithinBudget) {
   const std::vector<MethodCard> cards = OdeCards();
   const Case c = RetryCase(cards);
-  std::vector<RunEvent> full;
-  Nanoseconds predicted{0};
-  {
-    TickingClock clock(kTick);
-    RunControl control;
-    control.clock = &clock;
-    const Result<OdeRunResult> ample = RunOde(cards, RequestOf(c), control);
-    ASSERT_TRUE(ample.ok());
-    ASSERT_EQ(ample->retry, RetryDecision::kRetried);
-    full = ample->events;
-    predicted = ample->retry_predicted_time.value_or(Nanoseconds(-1));
-  }
-  int stops = 0;
-  // Budgets of 0.5 to 12.5 ticks in half ticks.
-  for (int half = 1; half <= 25; ++half) {
-    const Nanoseconds limit = half * kTick / 2;
-    SCOPED_TRACE("budget " + std::to_string(limit.count()) + " ns");
-    bool stopped = false;
-    const std::vector<RunEventKind> expected =
-        ExpectedUnder(full, limit, predicted, stopped);
-    TickingClock clock(kTick);
-    RunControl control;
-    control.clock = &clock;
+  // The estimates of both attempts, from solves made here (forward Euler,
+  // order 1).
+  const MethodCard& card =
+      internal_engine_run_test::CardOf(cards, "ode.forward_euler");
+  const auto estimate = [&](std::uint64_t n) {
+    return internal_engine_run_test::EstimateHere(
+        card, SelectQoi::kEndpoint, SolveHere(card.id, c.eps, n, c.times),
+        SolveHere(card.id, c.eps, 2 * n, c.times));
+  };
+  const double first = estimate(10);
+  const double retry = estimate(20);
+  ASSERT_GT(first, c.targets[0].tolerance);
+  // Budgets around each boundary: the first solve (10 steps), the second
+  // (30), the retry (90).
+  const std::int64_t budgets_ns[] = {5000,  9999,  10000, 10001, 29999, 30000,
+                                     30001, 89999, 90000, 90001, 200000};
+  int stopped = 0;
+  int over_first_solve = 0;
+  for (const std::int64_t ns : budgets_ns) {
+    const Nanoseconds limit(ns);
+    SCOPED_TRACE("budget " + std::to_string(ns) + " ns");
+    const Expected expected = Derive(limit, c, first, retry);
+    WorkClock clock(kPerStep);
     const Result<OdeRunResult> result = RunOde(
-        cards, RequestOf(c, static_cast<double>(limit.count()) / 1e9), control);
+        cards, RequestOf(c, static_cast<double>(ns) / 1e9), clock.control());
     ASSERT_TRUE(result.ok()) << result.status().message();
-    EXPECT_EQ(KindsOf(result->events), expected);
-    // No solve starts at a safe point at or past the budget: every solve
-    // with N steps follows an attempt_started before the budget, and every
-    // solve with 2N steps a solve with N steps before it.
-    for (std::size_t i = 1; i < result->events.size(); ++i) {
-      if (result->events[i].kind == K::kSolved) {
-        EXPECT_LT(result->events[i - 1].elapsed, limit);
+    EXPECT_EQ(KindsOf(result->events), expected.kinds);
+    EXPECT_EQ(result->verdict.outcome, expected.outcome);
+    EXPECT_EQ(result->charges.wall_time, expected.wall);
+    EXPECT_EQ(PhaseSum(*result), result->charges.wall_time);
+    if (result->state == RunState::kStoppedByBudget) {
+      ++stopped;
+      EXPECT_EQ(result->verdict.outcome, Outcome::kBudgetExceeded);
+    }
+    // Within the budget whenever the first solve fits it: only the first
+    // solve, which has no measured rate, can pass it.
+    if (limit >= 10 * kPerStep) {
+      EXPECT_LE(result->charges.wall_time, limit);
+    } else {
+      ++over_first_solve;
+      EXPECT_EQ(result->charges.wall_time, 10 * kPerStep);
+    }
+    // The work charged is that of the solves made.
+    std::vector<std::uint64_t> made;
+    for (const RunEvent& event : result->events) {
+      if (event.kind == K::kSolved) {
+        made.push_back(event.steps);
       }
     }
-    EXPECT_EQ(PhaseSum(*result), result->charges.wall_time);
-    // The measured time at the start of the assessment.
-    const Nanoseconds measured =
-        result->events[result->events.size() - 2].elapsed;
-    if (stopped) {
-      ++stops;
-      EXPECT_EQ(result->state, RunState::kStoppedByBudget);
-      EXPECT_EQ(result->verdict.outcome, Outcome::kBudgetExceeded);
-      // The stop comes at the first safe point at or past the budget: the
-      // event before `stopped` is at most one tick past it, or two after a
-      // solve with 2N steps and the estimate, which are not safe points.
-      EXPECT_LE(result->events[result->events.size() - 3].elapsed,
-                limit + 2 * kTick);
-    } else if (measured > limit) {
-      EXPECT_EQ(result->verdict.outcome, Outcome::kBudgetExceeded);
-    } else {
-      EXPECT_NE(result->verdict.outcome, Outcome::kBudgetExceeded);
-    }
-    ExpectSameWork(result->charges.solve_work, SolvedHere(*result, c));
+    ExpectCharged(*result, Solves(c, "ode.forward_euler", made));
   }
-  EXPECT_GT(stops, 0);
+  // Stopped: below 30 us (5 budgets); past the budget: 5 and 9.999 us.
+  EXPECT_EQ(stopped, 5);
+  EXPECT_EQ(over_first_solve, 2);
 }
 
-TEST(Charges, TheSinkChangesNoNumber) {
-  const std::vector<MethodCard> cards = OdeCards();
-  const Case c = RetryCase(cards);
-  Recorder recorder;
-  OdeRunResult with;
-  OdeRunResult without;
-  for (const bool sink : {true, false}) {
+// A sink and a step observer that change every input of the caller they can
+// reach, at every call.
+struct Mutator {
+  std::vector<SelectTarget>* targets = nullptr;
+  std::vector<double>* times = nullptr;
+  std::vector<MethodCard>* cards = nullptr;
+  std::vector<std::string_view>* devices = nullptr;
+  int calls = 0;
+
+  void Mutate() {
+    ++calls;
+    for (SelectTarget& target : *targets) {
+      target.tolerance *= 1000.0;
+    }
+    for (double& t : *times) {
+      t = 0.5;
+    }
+    for (MethodCard& card : *cards) {
+      card.order += 1;
+      for (CardEstimator& estimator : card.estimators) {
+        estimator.safety_factor *= 10.0;
+      }
+    }
+    for (std::string_view& device : *devices) {
+      device = "none";
+    }
+  }
+  static void Notify(void* data, const RunEvent& event) noexcept {
+    static_cast<void>(event);
+    static_cast<Mutator*>(data)->Mutate();
+  }
+  static void Step(void* data, std::int64_t level, double time,
+                   std::span<const double> state) noexcept {
+    static_cast<void>(level);
+    static_cast<void>(time);
+    static_cast<void>(state);
+    static_cast<Mutator*>(data)->Mutate();
+  }
+};
+
+TEST(Charges, CallbacksChangeNoNumber) {
+  std::vector<OdeRunResult> results;
+  for (const bool mutate : {false, true}) {
+    std::vector<MethodCard> cards = OdeCards();
+    Case c = RetryCase(cards);
+    const OdeRunRequest request = RequestOf(c);
+    Mutator mutator{&c.targets, &c.times, &cards, &c.devices};
     TickingClock clock(kTick);
     RunControl control;
     control.clock = &clock;
-    if (sink) {
-      control.sink = recorder.sink();
+    if (mutate) {
+      control.sink = {&Mutator::Notify, &mutator};
+      control.step_observer = {&Mutator::Step, &mutator};
     }
-    Result<OdeRunResult> result = RunOde(cards, RequestOf(c), control);
-    ASSERT_TRUE(result.ok());
-    (sink ? with : without) = std::move(result).value();
+    Result<OdeRunResult> result = RunOde(cards, request, control);
+    ASSERT_TRUE(result.ok()) << result.status().message();
+    if (mutate) {
+      EXPECT_GT(mutator.calls, 12);
+    }
+    results.push_back(std::move(result).value());
   }
-  ASSERT_EQ(with.events.size(), without.events.size());
-  ASSERT_EQ(recorder.events.size(), with.events.size());
-  for (std::size_t i = 0; i < with.events.size(); ++i) {
-    EXPECT_TRUE(SameEvent(with.events[i], without.events[i]));
-    EXPECT_TRUE(SameEvent(recorder.events[i], with.events[i]));
+  const OdeRunResult& plain = results[0];
+  const OdeRunResult& mutated = results[1];
+  ASSERT_EQ(plain.events.size(), mutated.events.size());
+  for (std::size_t i = 0; i < plain.events.size(); ++i) {
+    EXPECT_TRUE(SameEvent(plain.events[i], mutated.events[i]));
   }
-  ASSERT_EQ(with.attempts.size(), without.attempts.size());
-  for (std::size_t a = 0; a < with.attempts.size(); ++a) {
-    EXPECT_EQ(with.attempts[a].coarse_steps, without.attempts[a].coarse_steps);
-    EXPECT_EQ(with.attempts[a].endpoint, without.attempts[a].endpoint);
-    EXPECT_EQ(with.attempts[a].estimates.front().assessment.estimate(),
-              without.attempts[a].estimates.front().assessment.estimate());
+  ASSERT_EQ(plain.attempts.size(), mutated.attempts.size());
+  ASSERT_EQ(plain.attempts.size(), 2U);
+  for (std::size_t a = 0; a < plain.attempts.size(); ++a) {
+    EXPECT_EQ(plain.attempts[a].coarse_steps, mutated.attempts[a].coarse_steps);
+    EXPECT_EQ(plain.attempts[a].endpoint, mutated.attempts[a].endpoint);
+    EXPECT_EQ(plain.attempts[a].estimates.front().assessment.estimate(),
+              mutated.attempts[a].estimates.front().assessment.estimate());
   }
-  EXPECT_EQ(with.verdict.outcome, without.verdict.outcome);
-  EXPECT_EQ(with.charges.phase_time, without.charges.phase_time);
-  ExpectSameWork(with.charges.solve_work, without.charges.solve_work);
-  EXPECT_EQ(with.charges.weighted_work, without.charges.weighted_work);
+  EXPECT_EQ(plain.verdict.outcome, mutated.verdict.outcome);
+  EXPECT_EQ(plain.retry_predicted_time, mutated.retry_predicted_time);
+  EXPECT_EQ(plain.charges.phase_time, mutated.charges.phase_time);
+  ExpectSameWork(plain.charges.solve_work, mutated.charges.solve_work);
+  EXPECT_EQ(plain.charges.weighted_work, mutated.charges.weighted_work);
 }
 
 TEST(Charges, InfeasibleRunsNoSolve) {
@@ -332,16 +454,14 @@ TEST(Charges, Refusals) {
     double seconds;
     std::uint64_t memory;
     bool no_times;
-    bool no_devices;
   };
   const Bad bad[] = {
-      {"zero time", 0.0, 1, false, false},
-      {"negative time", -1.0, 1, false, false},
-      {"NaN time", std::nan(""), 1, false, false},
-      {"infinite time", std::numeric_limits<double>::infinity(), 1, false,
-       false},
-      {"zero memory", 1.0, 0, false, false},
-      {"sampled_max without times", 1.0, 1, true, false},
+      {"zero time", 0.0, 1, false},
+      {"negative time", -1.0, 1, false},
+      {"NaN time", std::nan(""), 1, false},
+      {"infinite time", std::numeric_limits<double>::infinity(), 1, false},
+      {"zero memory", 1.0, 0, false},
+      {"sampled_max without times", 1.0, 1, true},
   };
   for (const Bad& b : bad) {
     SCOPED_TRACE(b.what);

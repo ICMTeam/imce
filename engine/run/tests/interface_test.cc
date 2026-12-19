@@ -78,6 +78,9 @@ TEST(Interface, EveryEventOfARunIsListed) {
   ASSERT_TRUE(result.ok());
   const std::vector<std::string> listed =
       Strings(Member(ReadJson(kFile), "kinds"));
+  // The run retries: every kind but `stopped` occurs.
+  ASSERT_EQ(result->retry, RetryDecision::kScheduled);
+  ASSERT_EQ(result->events.size(), 12U);
   for (const RunEvent& event : result->events) {
     const std::string name(RunEventKindName(event.kind));
     EXPECT_NE(std::find(listed.begin(), listed.end(), name), listed.end())

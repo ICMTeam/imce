@@ -26,13 +26,14 @@
  *    @f$(N/N')^p@f$ is within its tolerance, or 2N if an estimate is
  *    unavailable. It must be a candidate of the selection that is neither
  *    unstable nor outside its estimator's applicability, and its predicted
- *    time, the measured time of the first attempt times the ratio of the
- *    predicted weighted work of the two candidates, must fit the remaining
- *    budget. There is never a second retry (RetryDecision).
+ *    time (see "Budget") must fit the remaining budget. There is never a
+ *    second retry (RetryDecision).
  * 4. **Assessment.** The verdict is Assess() of the last attempt's evidence
  *    (class of the card's estimator; the estimate, or not applicable when
- *    the estimate is unavailable), the budget and the cost measured when
- *    the assessment starts. The normal path never reads a reference (R9).
+ *    the estimate is unavailable), the budget and the cost of the whole
+ *    request: the wall time up to the reading of `assessed`, taken after
+ *    peak memory is measured and before Assess(), a pure function of it,
+ *    runs. The normal path never reads a reference (R9).
  *
  * **Events and time.** Each step above publishes events (RunEventKind) to
  * the caller's sink, in order, and keeps them in the result. Every event
@@ -43,22 +44,42 @@
  * wall time of the request, exactly: selection, the estimation (the solve
  * with N steps, which only the estimate needs, and the estimate itself),
  * the delivered solve, control (starting an attempt, scheduling a retry,
- * stopping) and the assessment. The solves of the retry are charged like
- * those of the first attempt, and every work count of every solve and
- * every estimate is added to the request (RunCharges). A sink cannot
- * change the numbers (R11): it receives a copy, nothing it does is read
- * back, and the run does not depend on whether there is one.
+ * stopping) and the assessment. Copying the request's inputs counts as
+ * selection. The solves of the retry are charged like those of the first
+ * attempt, and every work count of every solve (a failed one included:
+ * kernels.time and kernels.observe counters) and of every estimate is added
+ * to the request (RunCharges).
  *
  * **Safe points.** The cancellation flag and the time budget are checked
  * at the events that precede work: `request_started` (before selection),
- * `selected` and `attempt_started` (before the solve with N steps),
- * `solved` with N steps (before the solve with 2N) and `retry_scheduled`.
- * A cancellation seen there gives RunState::kCancelled; an elapsed time
- * that has reached the budget gives RunState::kStoppedByBudget. Either
- * publishes `stopped`, starts no further solve and is assessed as usual, so
- * the result is a complete record (`failed`/`cancelled` or
- * `budget_exceeded`). A solve is not interrupted: the budget can be passed
- * by at most the work between two safe points.
+ * `selected` (before the choice is acted on), `attempt_started` (before the
+ * solve with N steps), `solved` with N steps (before the solve with 2N) and
+ * `retry_scheduled`. A cancellation seen there gives RunState::kCancelled;
+ * a budget that does not admit the next step gives
+ * RunState::kStoppedByBudget. Either publishes `stopped`, starts no further
+ * solve and is assessed as usual, so the result is a complete record
+ * (`failed`/`cancelled` or `budget_exceeded`).
+ *
+ * **Budget.** At a safe point the request goes on only if the elapsed time
+ * is below the budget and, once a solve of the request has been measured,
+ * the solves still to come in the attempt fit the remaining time: their
+ * predicted time is their predicted weighted work (PredictOdeWork(),
+ * OdeWorkWeights()) times the measured rate, the measured time of the
+ * solves so far (each from the event before it to its `solved`) over their
+ * realised weighted work, rounded up to a nanosecond. At `attempt_started`
+ * these are the solves with N and 2N steps, at `solved` with N steps the
+ * solve with 2N; the retry is scheduled only if both its solves fit at
+ * `estimated`. The first solve of a request has no measured rate: it starts
+ * if the elapsed time is below the budget, and only it can take the wall
+ * time past the budget when the rate holds (a solve is not interrupted).
+ *
+ * **Inputs and callbacks (R11).** RunOde() copies the cards and the request
+ * when it starts, before the first event is published, so a callback that
+ * changes the caller's cards, request or observation times changes nothing.
+ * The sink receives a copy of each event and nothing it does is read back;
+ * the step observer is that of Solve() (ADR 0013) and sees a copy of each
+ * level. Neither may modify the clock; a cancellation they request is seen
+ * at the next safe point.
  *
  * No function throws. A failed allocation is reported as
  * ErrorCode::kAllocation.
@@ -86,6 +107,8 @@
 #include "imce/foundation/metering/resources.h"
 #include "imce/kernels/estimate/step_doubling.h"
 #include "imce/kernels/estimate/work.h"
+#include "imce/kernels/observe/work.h"
+#include "imce/kernels/time/step.h"
 #include "imce/solvers/ode/relaxation.h"
 
 namespace imce {
@@ -284,6 +307,10 @@ struct RunControl {
   const RunCancellation* cancellation = nullptr;
   /// The event sink.
   RunEventSink sink;
+  /// The step observer of every solve (OdeContext::observer of solvers.ode):
+  /// called for each level of each solve, in order, on the thread of
+  /// RunOde(); none when its `notify` is null.
+  OdeStepObserver step_observer;
 };
 
 /**
@@ -307,10 +334,15 @@ struct OdeAttempt {
   std::string card;
   /// N: the coarse steps (the finer solve has 2N).
   std::uint64_t coarse_steps = 0;
-  /// The realised work of the solve with N steps, if it was run.
+  /// The realised work of the solve with N steps, if it was accepted.
   std::optional<OdeWorkCounts> coarse_work;
-  /// The realised work of the solve with 2N steps, if it was run.
+  /// The realised work of the solve with 2N steps, if it was accepted.
   std::optional<OdeWorkCounts> fine_work;
+  /// The kernels.time work of every solve of the attempt, a failed one
+  /// included.
+  TimeWork time_work;
+  /// The kernels.observe work of every solve of the attempt.
+  ObserveWork observe_work;
   /// The work of the estimator (every target).
   EstimateWork estimate_work;
   /// The estimate of each target, in target order; empty unless the
@@ -334,7 +366,8 @@ struct OdeAttempt {
 enum class RetryDecision : std::uint8_t {
   kNotNeeded,    ///< The first attempt ended otherwise than `target_missed`
                  ///< or `assessment_unavailable`, or none ran to its end.
-  kRetried,      ///< One retry was started.
+  kScheduled,    ///< One retry was scheduled (`retry_scheduled`); it ran
+                 ///< if a second attempt with solves is recorded.
   kNoCandidate,  ///< No admissible N' on the ladder.
   kOverBudget,   ///< The retry's predicted time does not fit the budget.
 };
@@ -349,7 +382,12 @@ struct RunCharges {
   /// The wall time: the `elapsed` of the last event, the sum of
   /// `phase_time`.
   Nanoseconds wall_time{0};
-  /// The work of every solve of every attempt, summed.
+  /// The kernels.time work of every solve of every attempt, a failed one
+  /// included, summed.
+  TimeWork time_work;
+  /// The kernels.observe work of every solve of every attempt, summed.
+  ObserveWork observe_work;
+  /// The raw counts of `time_work` that the work weights apply to.
   OdeWorkCounts solve_work;
   /// The work of every estimate of every attempt, summed.
   EstimateWork estimate_work;
@@ -370,7 +408,8 @@ struct OdeRunResult {
   std::vector<OdeAttempt> attempts;
   /// The retry decision.
   RetryDecision retry = RetryDecision::kNotNeeded;
-  /// The predicted time of the retry, when one was considered.
+  /// The predicted time of the retry's two solves, when one was
+  /// considered.
   std::optional<Nanoseconds> retry_predicted_time;
   /// The verdict of the first attempt, when a retry was considered.
   std::optional<Verdict> first_verdict;
@@ -399,7 +438,8 @@ struct OdeRunResult {
  *   SelectOde() (see there), after `request_started`; kOverflow if a work
  *   count or a time would overflow; kAllocation; or kInternal if the clock
  *   goes backwards.
- * @note Not thread-safe for one sink; runs on the host only.
+ * @note Not thread-safe for one sink or step observer; runs on the host
+ *   only.
  * @ingroup imce_engine
  */
 [[nodiscard]] Result<OdeRunResult> RunOde(std::span<const MethodCard> cards,

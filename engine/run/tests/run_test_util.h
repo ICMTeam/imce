@@ -11,6 +11,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
+#include <span>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -30,6 +31,7 @@
 #include "imce/foundation/metering/clock.h"
 #include "imce/foundation/runtime/buffer.h"
 #include "imce/foundation/runtime/memory_space.h"
+#include "imce/kernels/observe/work.h"
 #include "imce/kernels/time/method.h"
 #include "imce/kernels/time/step.h"
 #include "imce/solvers/ode/relaxation.h"
@@ -213,6 +215,8 @@ struct Direct {
   double endpoint = 0.0;
   std::vector<double> samples;
   OdeWorkCounts work;
+  TimeWork time_work;
+  ObserveWork observe_work;
 };
 
 inline Direct SolveHere(std::string_view card, double eps, std::uint64_t steps,
@@ -243,7 +247,95 @@ inline Direct SolveHere(std::string_view card, double eps, std::uint64_t steps,
       static_cast<std::uint64_t>(time.algebra.newton_iterations);
   run.work.linear_solves =
       static_cast<std::uint64_t>(time.algebra.linear_solves);
+  run.time_work = solution.time_work;
+  run.observe_work = solution.observe_work;
   return run;
+}
+
+// Every counter of kernels.time and kernels.observe, summed here.
+inline TimeWork SumTime(const TimeWork& a, const TimeWork& b) {
+  TimeWork s;
+  s.rhs_evaluations = a.rhs_evaluations + b.rhs_evaluations;
+  s.jacobian_evaluations = a.jacobian_evaluations + b.jacobian_evaluations;
+  s.steps = a.steps + b.steps;
+  s.rejected_steps = a.rejected_steps + b.rejected_steps;
+  s.failed_steps = a.failed_steps + b.failed_steps;
+  s.algebra.residual_evaluations =
+      a.algebra.residual_evaluations + b.algebra.residual_evaluations;
+  s.algebra.jacobian_evaluations =
+      a.algebra.jacobian_evaluations + b.algebra.jacobian_evaluations;
+  s.algebra.linear_solves = a.algebra.linear_solves + b.algebra.linear_solves;
+  s.algebra.linear_unknowns =
+      a.algebra.linear_unknowns + b.algebra.linear_unknowns;
+  s.algebra.newton_iterations =
+      a.algebra.newton_iterations + b.algebra.newton_iterations;
+  s.algebra.nonlinear_solves =
+      a.algebra.nonlinear_solves + b.algebra.nonlinear_solves;
+  s.algebra.failed_nonlinear_solves =
+      a.algebra.failed_nonlinear_solves + b.algebra.failed_nonlinear_solves;
+  return s;
+}
+
+inline ObserveWork SumObserve(const ObserveWork& a, const ObserveWork& b) {
+  return {a.values_read + b.values_read, a.samples + b.samples,
+          a.calls + b.calls, a.failed_calls + b.failed_calls};
+}
+
+inline void ExpectSameTimeWork(const TimeWork& a, const TimeWork& b) {
+  EXPECT_EQ(a.rhs_evaluations, b.rhs_evaluations);
+  EXPECT_EQ(a.jacobian_evaluations, b.jacobian_evaluations);
+  EXPECT_EQ(a.steps, b.steps);
+  EXPECT_EQ(a.rejected_steps, b.rejected_steps);
+  EXPECT_EQ(a.failed_steps, b.failed_steps);
+  EXPECT_EQ(a.algebra.residual_evaluations, b.algebra.residual_evaluations);
+  EXPECT_EQ(a.algebra.jacobian_evaluations, b.algebra.jacobian_evaluations);
+  EXPECT_EQ(a.algebra.linear_solves, b.algebra.linear_solves);
+  EXPECT_EQ(a.algebra.linear_unknowns, b.algebra.linear_unknowns);
+  EXPECT_EQ(a.algebra.newton_iterations, b.algebra.newton_iterations);
+  EXPECT_EQ(a.algebra.nonlinear_solves, b.algebra.nonlinear_solves);
+  EXPECT_EQ(a.algebra.failed_nonlinear_solves,
+            b.algebra.failed_nonlinear_solves);
+}
+
+inline void ExpectSameObserveWork(const ObserveWork& a, const ObserveWork& b) {
+  EXPECT_EQ(a.values_read, b.values_read);
+  EXPECT_EQ(a.samples, b.samples);
+  EXPECT_EQ(a.calls, b.calls);
+  EXPECT_EQ(a.failed_calls, b.failed_calls);
+}
+
+// A clock whose time is proportional to the work: a ManualClock that a step
+// observer advances by `per_step` at every accepted step of every solve.
+// Reading it does not advance it, so events take no time and a solve with n
+// steps takes n per_step.
+struct WorkClock {
+  explicit WorkClock(Nanoseconds step) : per_step(step) {}
+  ManualClock clock;
+  Nanoseconds per_step;
+
+  static void Notify(void* data, std::int64_t level, double time,
+                     std::span<const double> state) noexcept {
+    static_cast<void>(time);
+    static_cast<void>(state);
+    auto* self = static_cast<WorkClock*>(data);
+    if (level > 0) {
+      static_cast<void>(self->clock.Advance(self->per_step));
+    }
+  }
+  RunControl control() {
+    RunControl made;
+    made.clock = &clock;
+    made.step_observer = {&WorkClock::Notify, this};
+    return made;
+  }
+};
+
+inline constexpr Nanoseconds kPerStep{1000};  // 1 us per step
+
+// ceil(time * weight / done), as a time.
+inline Nanoseconds Scaled(Nanoseconds time, double weight, double done) {
+  return Nanoseconds(static_cast<std::int64_t>(
+      std::ceil(static_cast<double>(time.count()) * weight / done)));
 }
 
 inline OdeWorkCounts Sum(const OdeWorkCounts& a, const OdeWorkCounts& b) {

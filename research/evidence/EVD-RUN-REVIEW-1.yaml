@@ -1,0 +1,27 @@
+kind: Evidence
+id: EVD-RUN-REVIEW-1
+type: review
+by: codex
+verdict: fail
+commit: 041eb9691f8879240600e8e8dee35f71125046d0
+command: tools/imce-os review CTX-E-RUN --prompt-file review-run1.txt --effort high
+recorded_at: '2026-12-19T09:34:43+00:00'
+sources:
+- path: research/evidence/files/CTX-E-RUN/review-041eb96.md
+  sha256: 0f9062656f8876c36830bd0a3f08c4cc36910ba326fe11dd09d391fe2182afce
+tested_inputs:
+  engine/run: ffa0efd2595a8e056b5425ceda69763e2053fd53b2c31f612805e4eefb46d04e
+  research/interfaces/events.json: 3555fbf43b52c807adeb55e2fb790c1b09091a6c676ff924b1f575316ea89b4b
+supports:
+- CLM-RUN-CHARGES
+- CLM-RUN-RETRY
+- CLM-RUN-EVENTS
+claim_specs:
+  CLM-RUN-CHARGES: 799cf7ac035a6016f56a611600909efefd39e8ad2ff860bf12c8719e9900aeb2
+  CLM-RUN-RETRY: 2f3aaada6b8e8fdd21636299e6964c87305c598bf9d385a417cf578a664ae296
+  CLM-RUN-EVENTS: 990706af7883b666825276f2fc6b034b1594d02936a03523e371e79728374828
+context_inputs:
+  CTX-E-SELECT-ODE: 6dd4acb95e12571d3817db3accd6655a488cc0ac30d91b82ddcefb7434ba3129
+  CTX-E-ASSESS: 70c69d7b9c291254b806bc73f6ae2352c0c0d639bbc08919a5ff9b2ca569a296
+  CTX-F-METERING: 895c9037c681939d5fdd2ae0fb2382a12f7245d24f8bf8eb9287fb2966172924
+subject: cba770eab30b1d0e4834b0777d7178f4d771d9379b01b27d850e397985227408
