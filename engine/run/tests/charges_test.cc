@@ -29,6 +29,7 @@
 #include "imce/foundation/core/result.h"
 #include "imce/foundation/core/status.h"
 #include "imce/foundation/metering/clock.h"
+#include "imce/kernels/estimate/work.h"
 #include "imce/kernels/observe/work.h"
 #include "imce/kernels/time/step.h"
 #include "run_test_util.h"
@@ -404,7 +405,8 @@ TEST(Charges, TickingBudgetJudgesTheWholeRequest) {
         K::kStopped, K::kAssessed},
        Outcome::kBudgetExceeded,
        RetryDecision::kScheduled},
-      // 7 + 4 <= 11: the retry runs; its solve with 40 steps is predicted
+      // 7 + 4 (and 1 ns) <= 13: the retry runs; its solve with 40 steps is
+      // predicted
       // at solved (8 ticks) from three ticks over the weight of 10 + 20 + 20
       // steps, which fits only from 8 + that prediction on.
       {13.0,
@@ -414,7 +416,9 @@ TEST(Charges, TickingBudgetJudgesTheWholeRequest) {
        Outcome::kTargetMet,
        RetryDecision::kScheduled},
   };
-  // The prediction of the solve with 40 steps at 8 ticks fits 13 ticks.
+  // At the retry's attempt_started, 7 ticks plus 4 ticks and 1 ns fits 13
+  // ticks; at its solved (8 ticks), so does the prediction of the solve with
+  // 40 steps.
   ASSERT_LE(8 * kTick + Scaled(3 * kTick, weight(40), done + weight(20)),
             13 * kTick);
   for (const Budget& b : budgets) {
@@ -433,6 +437,13 @@ TEST(Charges, TickingBudgetJudgesTheWholeRequest) {
     EXPECT_EQ(result->charges.wall_time,
               static_cast<std::int64_t>(b.kinds.size() - 1) * kTick);
   }
+}
+
+void ExpectSameEstimateWork(const EstimateWork& a, const EstimateWork& b) {
+  EXPECT_EQ(a.observations, b.observations);
+  EXPECT_EQ(a.observed_values, b.observed_values);
+  EXPECT_EQ(a.assessments, b.assessments);
+  EXPECT_EQ(a.unavailable, b.unavailable);
 }
 
 // A sink and a step observer that change every input of the caller they can
@@ -510,6 +521,17 @@ TEST(Charges, CallbacksChangeNoNumber) {
     EXPECT_EQ(plain.attempts[a].endpoint, mutated.attempts[a].endpoint);
     EXPECT_EQ(plain.attempts[a].samples, mutated.attempts[a].samples);
     EXPECT_FALSE(plain.attempts[a].samples.empty());
+    ExpectSameWork(plain.attempts[a].coarse_work.value_or(OdeWorkCounts{}),
+                   mutated.attempts[a].coarse_work.value_or(OdeWorkCounts{}));
+    ExpectSameWork(plain.attempts[a].fine_work.value_or(OdeWorkCounts{}),
+                   mutated.attempts[a].fine_work.value_or(OdeWorkCounts{}));
+    ExpectSameTimeWork(plain.attempts[a].time_work,
+                       mutated.attempts[a].time_work);
+    ExpectSameObserveWork(plain.attempts[a].observe_work,
+                          mutated.attempts[a].observe_work);
+    ExpectSameEstimateWork(plain.attempts[a].estimate_work,
+                           mutated.attempts[a].estimate_work);
+    EXPECT_EQ(plain.attempts[a].time, mutated.attempts[a].time);
     EXPECT_EQ(plain.attempts[a].estimates.front().assessment.estimate(),
               mutated.attempts[a].estimates.front().assessment.estimate());
   }
@@ -519,6 +541,10 @@ TEST(Charges, CallbacksChangeNoNumber) {
   ExpectSameWork(plain.charges.solve_work, mutated.charges.solve_work);
   ExpectSameObserveWork(plain.charges.observe_work,
                         mutated.charges.observe_work);
+  ExpectSameTimeWork(plain.charges.time_work, mutated.charges.time_work);
+  ExpectSameEstimateWork(plain.charges.estimate_work,
+                         mutated.charges.estimate_work);
+  EXPECT_EQ(plain.charges.wall_time, mutated.charges.wall_time);
   EXPECT_GT(plain.charges.observe_work.samples, 0U);
   EXPECT_EQ(plain.charges.weighted_work, mutated.charges.weighted_work);
 }
