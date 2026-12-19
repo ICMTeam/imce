@@ -1,0 +1,122 @@
+{
+  "claims": {
+    "CLM-SELECT-CHOICE": {
+      "acceptance": "A2",
+      "input_hashes": {
+        "claim": "0ab12217a54805033737317f4fdd8aca0c0823e031ea36977ba0a9a8bc5bc69a",
+        "engine": "1fce862acccf78061e9989e81a2b9d1c67f16f426a643e42ce0908f7193595de",
+        "engine/select": "2173d50c5da3cf452e2f470dbb12051a1c6c0d013e688c3f030d5608b9d7a887",
+        "research/interfaces/select.json": "fa5891b87d5cb50d562bdf4c90937fd8d2721c78221d7183139c3acda52d47bd"
+      },
+      "statement": "SelectOde() (engine/select/include/imce/engine/select/select.h) chooses, among the candidates (an admitted method card with a global step doubling estimator and N coarse steps of the ladder, standing for the solves with N and 2N steps) that are stable, whose estimator applies and whose predicted estimate meets every target, the one of least predicted weighted work (ties: card order, then fewer steps), and none if there is none; it forces no method switch. imce.engine.select.trials compares the choice, on each of the 12 frozen test requests of benchmark A (cases.json, split test: four scales, endpoint, sampled maximum and joint targets), with every option of the ladder tried by Solve() of solvers.ode on the frozen observation set (3 cards, 14 N, each with N and 2N steps): an option is feasible when both solves are accepted, the estimator applies and, for every target, the step-doubling estimate s max|O_N - O_2N| / (2^p - 1) and the true error of the finer solution against cos t + exp(-t/eps) are both within the tolerance. On every request the choice is feasible and its realised weighted work is at most twice the least work of a feasible option; it is that option on 11 of the 12 and twice it on A-TEST-04 (Heun-Euler N = 80 instead of 40); the choices use all three methods (forward Euler, backward Euler, Heun-Euler) and the test requires none. imce.engine.select.select checks hand-derived cases: the predicted estimate at a calibrated scale and at the log-midpoint of two, the regime bounds, each exclusion (unstable, not applicable, outside the calibration for another interval, initial value, scale, card id, order or an uncalibrated regime, predicted miss), the choice of least work with its work, ties, no choice, the recorded filter, the predicted work of each card and its overflow, and the refusal of 19 invalid queries. The tests run in cpu-debug and cpu-release with g++-15 and clang++-21. The comparison holds on these 12 requests; it is not a proof for other requests.",
+      "status": "verified"
+    },
+    "CLM-SELECT-ESTIMATORS": {
+      "acceptance": "A3",
+      "input_hashes": {
+        "claim": "c70cebb3e677b10db5dee553eef75de13a035e8459394bd6d38157bcb31f40dd",
+        "engine": "1fce862acccf78061e9989e81a2b9d1c67f16f426a643e42ce0908f7193595de",
+        "engine/select": "2173d50c5da3cf452e2f470dbb12051a1c6c0d013e688c3f030d5608b9d7a887",
+        "research/interfaces/select.json": "fa5891b87d5cb50d562bdf4c90937fd8d2721c78221d7183139c3acda52d47bd"
+      },
+      "statement": "research/interfaces/select.json lists the estimators selection relies on: exactly step_doubling, the name in research/interfaces/estimate.json of kernels.estimate's global step doubling. imce.engine.select.interface checks that the list equals SelectionEstimators(); that every candidate of a selection over the cards of catalog/methods/ode relies on a listed estimator and together they use all of them; that the card estimator id global_step_doubling, the only one on those cards, maps to step_doubling and other ids to none; that a card whose estimators map to none gets no candidate; and that the weights and exclusions the file states are those of the code. The tests run in cpu-debug and cpu-release with g++-15 and clang++-21. This is what the tests show, not a proof over all inputs.",
+      "status": "verified"
+    },
+    "CLM-SELECT-WEIGHTS": {
+      "acceptance": "A1",
+      "input_hashes": {
+        "claim": "127e4c97891ac6676f64d1ba2d7dc059bb0591b4a27e9d09561a89c8020ea1c3",
+        "engine": "1fce862acccf78061e9989e81a2b9d1c67f16f426a643e42ce0908f7193595de",
+        "engine/select": "2173d50c5da3cf452e2f470dbb12051a1c6c0d013e688c3f030d5608b9d7a887",
+        "research/interfaces/select.json": "fa5891b87d5cb50d562bdf4c90937fd8d2721c78221d7183139c3acda52d47bd"
+      },
+      "statement": "The work weights of engine.select (engine/select/include/imce/engine/select/select.h) are frozen in engine/select/calibration/ode_rule.json with their source: one per right-hand side, Jacobian and linear solve, fixed in advance and not fitted, with the reason in words; the same file freezes the error rule (one Newton iteration per nonlinear solve, the ladder N = 10 2^k, k = 0..13, the domain of benchmark A and, per card and QoI, A(eps) at eps = 0.001, 0.01, 0.1, 1 and a factor per regime), written by engine/select/calibration/fit_ode_rule.py from the step-doubling estimates of the calibration split of benchmark A only, and names that file by its SHA-256 and the split. The selection takes no weight or constant as an argument; the weights and constants are compiled in from src/ode_rule.inc, which the script writes with the JSON. imce.engine.select.calibration runs fit_ode_rule.py --check: refitting the calibration split reproduces ode_rule.json and ode_rule.inc byte for byte. imce.engine.select.rule checks that the compiled weights, their source text, the Newton iterations, the ladder and every constant equal ode_rule.json bit for bit, that the weights are non-negative, that the stated SHA-256 is that of expected.json in research/interfaces/ref-A.json, and that every selection records the weights, their source and, per candidate, the raw counts and their weighted sum. imce.engine.select.rule also checks each candidate's weighted work against the weighted sum computed in the test from the weights of ode_rule.json. imce.engine.select.trials solves each card with each N and 2N of the ladder at the four scales of benchmark A (336 calls): Solve() refuses exactly the 32 explicit solves with r = (1/n)/eps >= 2, which charge nothing; the predicted raw work (steps, right-hand sides, Jacobians, nonlinear solves, Newton iterations, linear solves) equals the realised work of each of the 304 accepted solves; and for every candidate whose two solves are accepted (150 of the 168 options of the four scales; 450 comparisons over the 12 requests), its predicted raw work equals their realised work summed, counter by counter, and its weighted work the weighted sum computed in the test from the frozen weights, so the weighted work ranks what the solves charge. The tests run in cpu-debug and cpu-release with g++-15 and clang++-21; the public header compiles with exceptions disabled (imce.engine.select.no_exceptions) and Doxygen reports no warning for it (imce.engine.select.docs). That the weights were fixed before the trials rests on the history: they and the constants are unchanged since the commit that added them, before the recorded trial runs. This is what the tests show, not a proof over all inputs.",
+      "status": "verified"
+    }
+  },
+  "commit": "66b615b71ac570dd1a1cc0a82a69479bc24fa913",
+  "context": "CTX-E-SELECT-ODE",
+  "context_hash": "8322d3203e697852fe6d06a5a27ad5bd16006be781adf8ebcc8acb7462f27882",
+  "evidence": {
+    "EVD-SELECT-DEBUG-CLANG-1": {
+      "by": "claude",
+      "sources": [
+        "c8df2275aace8a276979a1576c399c32bec674a808d2d1176aa84e796ecfccc6"
+      ],
+      "tested_inputs": {
+        "engine": "1fce862acccf78061e9989e81a2b9d1c67f16f426a643e42ce0908f7193595de",
+        "engine/select": "2173d50c5da3cf452e2f470dbb12051a1c6c0d013e688c3f030d5608b9d7a887",
+        "research/interfaces/select.json": "fa5891b87d5cb50d562bdf4c90937fd8d2721c78221d7183139c3acda52d47bd"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-SELECT-DEBUG-GCC-1": {
+      "by": "claude",
+      "sources": [
+        "bfbbf6f2dc7687800ae2e29f2e2acd2c2fee4f6ca59a6c4f6901f9b1336e875b"
+      ],
+      "tested_inputs": {
+        "engine": "1fce862acccf78061e9989e81a2b9d1c67f16f426a643e42ce0908f7193595de",
+        "engine/select": "2173d50c5da3cf452e2f470dbb12051a1c6c0d013e688c3f030d5608b9d7a887",
+        "research/interfaces/select.json": "fa5891b87d5cb50d562bdf4c90937fd8d2721c78221d7183139c3acda52d47bd"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-SELECT-RELEASE-CLANG-1": {
+      "by": "claude",
+      "sources": [
+        "93c673dd835ce184a430cd7fbc8aa6d1206a4b8a4d293ddf825155386c8e965a"
+      ],
+      "tested_inputs": {
+        "engine": "1fce862acccf78061e9989e81a2b9d1c67f16f426a643e42ce0908f7193595de",
+        "engine/select": "2173d50c5da3cf452e2f470dbb12051a1c6c0d013e688c3f030d5608b9d7a887",
+        "research/interfaces/select.json": "fa5891b87d5cb50d562bdf4c90937fd8d2721c78221d7183139c3acda52d47bd"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-SELECT-RELEASE-GCC-1": {
+      "by": "claude",
+      "sources": [
+        "afd1701bf1c386c58d4e9d46a5c137acbcfbc1cce84aa7fdf50d3eecd3ccb8ac"
+      ],
+      "tested_inputs": {
+        "engine": "1fce862acccf78061e9989e81a2b9d1c67f16f426a643e42ce0908f7193595de",
+        "engine/select": "2173d50c5da3cf452e2f470dbb12051a1c6c0d013e688c3f030d5608b9d7a887",
+        "research/interfaces/select.json": "fa5891b87d5cb50d562bdf4c90937fd8d2721c78221d7183139c3acda52d47bd"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-SELECT-REVIEW-4": {
+      "by": "codex",
+      "sources": [
+        "4163b471703663822f4a0e58697a6680ab850e16dc1d8169a946c15300fa84d1"
+      ],
+      "tested_inputs": {
+        "engine": "1fce862acccf78061e9989e81a2b9d1c67f16f426a643e42ce0908f7193595de",
+        "engine/select": "2173d50c5da3cf452e2f470dbb12051a1c6c0d013e688c3f030d5608b9d7a887",
+        "research/interfaces/select.json": "fa5891b87d5cb50d562bdf4c90937fd8d2721c78221d7183139c3acda52d47bd"
+      },
+      "type": "review",
+      "verdict": "pass"
+    }
+  },
+  "gate": "M1",
+  "glued_at": "2026-12-19T02:55:25+00:00",
+  "implementer": "claude",
+  "inputs": {
+    "CTX-E-REQUEST-CATALOG": "04e0674e6a6f8f0afe6a898fbd83e1f6f4a5dd4657aa9e61828557aa2b25e054",
+    "CTX-S-ODE": "b2d8f4fe88da8a35619b2b00e3966a26ffba67b2d2de94c15f39411ab7cbb83e"
+  },
+  "manifest_hash": "6dd4acb95e12571d3817db3accd6655a488cc0ac30d91b82ddcefb7434ba3129",
+  "outputs": {
+    "engine/select": "2173d50c5da3cf452e2f470dbb12051a1c6c0d013e688c3f030d5608b9d7a887",
+    "research/interfaces/select.json": "fa5891b87d5cb50d562bdf4c90937fd8d2721c78221d7183139c3acda52d47bd"
+  },
+  "overlaps": {
+    "OVL-ESTIMATE-SELECT": "pass"
+  }
+}

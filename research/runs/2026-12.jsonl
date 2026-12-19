@@ -1603,3 +1603,8 @@
 {"commit": "f0365a77d6daa7aaa70894467f2f1a882e4947fc", "context": null, "event": "evidence:pass", "note": "EVD-SELECT-DEBUG-CLANG-1 test by claude", "time": "2026-12-19T01:11:09+00:00"}
 {"commit": "f0365a77d6daa7aaa70894467f2f1a882e4947fc", "context": null, "event": "evidence:pass", "note": "EVD-SELECT-RELEASE-GCC-1 test by claude", "time": "2026-12-19T02:03:20+00:00"}
 {"commit": "f0365a77d6daa7aaa70894467f2f1a882e4947fc", "context": null, "event": "evidence:pass", "note": "EVD-SELECT-RELEASE-CLANG-1 test by claude", "time": "2026-12-19T02:52:18+00:00"}
+{"commit": "66b615b71ac570dd1a1cc0a82a69479bc24fa913", "context": null, "event": "evidence:pass", "note": "EVD-SELECT-REVIEW-4 review by codex", "time": "2026-12-19T02:54:52+00:00"}
+{"commit": "66b615b71ac570dd1a1cc0a82a69479bc24fa913", "context": "CTX-E-SELECT-ODE", "event": "claim:seal", "note": "CLM-SELECT-WEIGHTS", "time": "2026-12-19T02:55:00+00:00"}
+{"commit": "66b615b71ac570dd1a1cc0a82a69479bc24fa913", "context": "CTX-E-SELECT-ODE", "event": "claim:seal", "note": "CLM-SELECT-CHOICE", "time": "2026-12-19T02:55:03+00:00"}
+{"commit": "66b615b71ac570dd1a1cc0a82a69479bc24fa913", "context": "CTX-E-SELECT-ODE", "event": "claim:seal", "note": "CLM-SELECT-ESTIMATORS", "time": "2026-12-19T02:55:06+00:00"}
+{"commit": "66b615b71ac570dd1a1cc0a82a69479bc24fa913", "context": "CTX-E-SELECT-ODE", "event": "glue", "manifest_hash": "6dd4acb95e12571d3817db3accd6655a488cc0ac30d91b82ddcefb7434ba3129", "time": "2026-12-19T02:55:25+00:00"}
