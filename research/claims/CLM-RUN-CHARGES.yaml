@@ -1,0 +1,34 @@
+kind: Claim
+id: CLM-RUN-CHARGES
+context: CTX-E-RUN
+acceptance: A1
+statement: 'RunOde() (engine/run/include/imce/engine/run/run.h) charges the whole
+  request (R10): it reads its clock once per event and charges each interval between
+  consecutive events to the phase the later event names (selection, estimation,
+  solve, control, assessment), so the phase times add up exactly to the wall time;
+  it adds the work of every solve of every attempt, the retry included, and of
+  every estimate, weights the solve work with the frozen weights and measures peak
+  host memory. Selection is charged as time only: rule-based selection runs no
+  trial solve, and the solves of each attempt, which is a trial of the chosen candidate,
+  are charged. imce.engine.run.charges checks, with a clock that advances one tick
+  per reading, on a retrying request (benchmark A, eps = 1, endpoint target) the
+  12 events, their elapsed times, one clock reading per event, the phase times 1,
+  4, 2, 3, 1 ticks summing to the wall time of 11 ticks, the solve work equal counter
+  by counter to the four solves made in the test with Solve() of solvers.ode, the
+  weighted work equal to the sum weighted in the test with the weights read from
+  ode_rule.json, the estimate work and a measured peak memory; the same on a joint
+  endpoint and sampled_max request without retry (each solve made once); that an
+  infeasible request runs no solve; that the sink changes no number (R11); and refusals
+  of invalid budgets and inputs. With a binding budget of 0.5 to 12.5 ticks in half
+  ticks it checks that the events are those derived in the test from the documented
+  rules (the budget checked at the safe points request_started, selected, attempt_started,
+  solved with N steps and retry_scheduled; the retry started only if its predicted
+  time fits), that no solve starts at a safe point at or past the budget, that a
+  stopped request is budget_exceeded, and that the work charged equals the solves
+  made. A solve is not interrupted, so the budget can be passed by the work between
+  two safe points. The tests run in cpu-debug and cpu-release with g++-15 and clang++-21.
+  This is what the tests show, not a proof over all inputs.'
+status: proposed
+inputs:
+- engine/run
+evidence: []

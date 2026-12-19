@@ -1,0 +1,18 @@
+kind: Claim
+id: CLM-RUN-EVENTS
+context: CTX-E-RUN
+acceptance: A3
+statement: 'research/interfaces/events.json fixes the event schema of engine.run
+  at version 0.1.0 with its event kinds (request_started, selected, attempt_started,
+  solved, estimated, retry_scheduled, stopped, assessed), fields and phases. imce.engine.run.interface
+  checks that its version equals RunEventSchemaVersion() and has the form major.minor.patch,
+  that its kinds, fields and phases equal, in order, the names the code publishes
+  (RunEventKinds(), RunEventFields(), RunPhases()), that no other value of the
+  kind or phase enumerations below 256 has a name, and that every event of a retrying
+  run has a listed kind. The tests run in cpu-debug and cpu-release with g++-15
+  and clang++-21.'
+status: proposed
+inputs:
+- engine/run
+- research/interfaces/events.json
+evidence: []
