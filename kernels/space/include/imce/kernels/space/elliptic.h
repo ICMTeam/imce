@@ -31,7 +31,9 @@
  * - **Flux recovery** at a point @f$x@f$ of cell @f$c@f$ (the cell
  *   UniformMesh::Locate() gives):
  *   @f$q_h(x) = q_c - \int_{m_c}^{x} f\,dy@f$, the integral with the same
- *   rule, which keeps @f$q_h' = -f@f$ inside every cell.
+ *   rule mapped onto @f$[m_c, x]@f$; @f$q_h' = -f@f$ holds inside every
+ *   cell up to the quadrature error of that integral (exactly for a
+ *   polynomial @f$f@f$ of degree below twice the number of points).
  * - **Gradient recovery**: @f$u_h'(x) = q_h(x) / a(x)@f$.
  * - **Solution recovery**: linear interpolation of the node values on the
  *   cell, exact at the nodes.
@@ -470,7 +472,7 @@ template <Integrand A, Integrand F>
  * @brief The recovered solution at `x`: the linear interpolant
  *   @f$u_c + \frac{x - x_c}{x_{c+1} - x_c} (u_{c+1} - u_c)@f$ of the node
  *   values on the cell @f$c@f$ UniformMesh::Locate() gives; the node value
- *   itself at a node.
+ *   itself, exactly, at a node (the upper end included).
  * @param[in] mesh The bounded mesh of the solve.
  * @param[in] solution The @f$N + 1@f$ node values, in host memory.
  * @param[in] x The point, in @f$[a, b]@f$.
@@ -500,7 +502,10 @@ template <Integrand A, Integrand F>
   const index_t c = *cell;
   const double left = mesh.Node(c);
   double recovered = solution(c);
-  if (x != left) {
+  if (x == mesh.Node(c + 1)) {
+    // Only the upper end: Locate() gives cell N - 1 for it.
+    recovered = solution(c + 1);
+  } else if (x != left) {
     const double fraction = (x - left) / (mesh.Node(c + 1) - left);
     recovered += fraction * (solution(c + 1) - solution(c));
   }

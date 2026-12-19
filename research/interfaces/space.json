@@ -20,7 +20,7 @@
   "flux_convention": "positive gradient flux q = a u' (q' = -f); cell flux q_i = k_i (u_{i+1} - u_i) approximates q at the cell centre m_i",
   "flux_recovery": "q_h(x) = q_c - int_{m_c}^{x} f dy, c the cell UniformMesh::Locate gives (Node(c) <= x < Node(c + 1), the last cell at the upper end)",
   "gradient_recovery": "u_h'(x) = q_h(x) / a(x)",
-  "solution_recovery": "linear interpolation of the node values on cell c",
+  "solution_recovery": "linear interpolation of the node values on cell c; the node value itself, exactly, at a node (the upper end included)",
   "work": [
     "coefficient_evaluations",
     "source_evaluations",
@@ -31,7 +31,7 @@
     "failed_elliptic_solves"
   ],
   "order_test": {
-    "benchmark_B": "each frozen period eps in {1/4, 1/16, 1/64}, f = 1, a = 2 + sin(2 pi x / eps), N = (16 / eps) 2^k cells, k = 0..3, errors in the maximum over the frozen observation points x = j eps / 16 (nodes of every mesh): the solution's observed order log2(e_N / e_2N) within 0.05 of 2 for every pair, its error above 1e3 times the reference allowance and above 1e-10; gradient and flux errors at most 1e-10 on every mesh (the discrete flux of a constant source is C_h - x, and C_h agrees with C to rounding, so their order is not measurable on B)",
+    "benchmark_B": "each frozen period eps in {1/4, 1/16, 1/64}, f = 1, a = 2 + sin(2 pi x / eps), N = (16 / eps) 2^k cells, k = 0..3, errors in the maximum over the frozen observation points x = j eps / 16 (nodes of every mesh): the solution's observed order log2(e_N / e_2N) within 0.05 of 2 for every pair, its error above 1e3 times the reference allowance and above 1e-10; gradient and flux errors at most 1e-10 on every mesh (for a constant source the cell fluxes are C_h - m_i, and C_h differs from C only by the quadrature error of the conductances and rounding, so no second-order regime of the gradient and flux is measurable on B)",
     "manufactured": "a = 2 + sin(2 pi x / 0.3), u = sin(pi x), f = -(a u')', N = 40 2^k cells, k = 0..5, at the nodes j / 40 and at the inner points (3 j + 1) / 120: the observed orders of solution, gradient and flux within 0.05 of 2 for every pair (N, 2N) with N >= 80, and the solution and flux errors above 1e-8"
   },
   "headers": [

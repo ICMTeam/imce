@@ -12,11 +12,13 @@
 // observation point the node value with u_eps, the recovered gradient
 // q_h / a with u_eps' and the recovered flux q_h with q_eps = C - x. The
 // solution error must show order 2 (each observed order within 0.05 of
-// 2) while standing far above the reference error allowance; the gradient
-// and flux errors are at rounding level (at most 1e-10) on every mesh,
-// because for a constant source the discrete fluxes are C_h - x exactly
-// and C_h agrees with C to rounding here, so their order is not
-// measurable on B (elliptic_test.cc shows it on a manufactured solution).
+// 2) while standing far above the reference error allowance. The gradient
+// and flux errors must be at most 1e-10 on every mesh: for a constant
+// source the discrete fluxes are C_h - m_i, and C_h differs from C only by
+// the quadrature error of the cell conductances (about 2e-13 at eps = 1/4,
+// N = 64) and rounding, so no second-order regime of the gradient and flux
+// is measurable on B (elliptic_test.cc shows their order on a manufactured
+// solution).
 // Also, on every mesh: both boundary values are exactly 0, the discrete
 // flux constant q_0 + m_0 agrees with the frozen C to 1e-10, and the
 // recovered flux falls between neighbouring observation points by their
@@ -50,6 +52,18 @@ using space_test::Order;
 using space_test::Solve;
 using space_test::Solved;
 using space_test::ViewOf;
+
+// The observed solution orders must be within this of the design order 2:
+// the deviation measured on these meshes is below 0.01.
+constexpr double kOrderTolerance = 0.05;
+// Bound of the gradient, flux, flux-constant and flux-slope errors on B:
+// the quadrature error of the conductances (below 1e-12) plus the rounding
+// of up to 8192 eliminations (1e-11 measured), with a margin of ten.
+constexpr double kFluxBound = 1e-10;
+// The solution error stays above this, and above kAllowanceFactor times the
+// reference error allowance (1.4e-17), so the order is the scheme's.
+constexpr double kSolutionFloor = 1e-10;
+constexpr double kAllowanceFactor = 1e3;
 
 // The largest file read (expected.json has about 0.2 MB).
 constexpr std::size_t kMaxBytes = std::size_t{64} << 20U;
@@ -213,6 +227,8 @@ Errors Measure(const Period& period, extent_t cells) {
     EXPECT_TRUE(
         RecoverGradient(s.mesh, ViewOf(s.flux), a, f, {}, x, g, s.work).ok());
     EXPECT_TRUE(RecoverFlux(s.mesh, ViewOf(s.flux), f, {}, x, q, s.work).ok());
+    // std::fmax would drop a NaN.
+    EXPECT_TRUE(std::isfinite(u) && std::isfinite(g) && std::isfinite(q)) << x;
     e.solution = std::fmax(e.solution, std::fabs(u - period.u[j]));
     e.gradient = std::fmax(e.gradient, std::fabs(g - period.du[j]));
     e.flux = std::fmax(e.flux, std::fabs(q - period.q[j]));
@@ -244,19 +260,20 @@ TEST(BenchmarkB, ShowsOrderTwoInTheSolutionAndRoundingInGradientAndFlux) {
           "C %.3e slope %.3e\n",
           period.name.c_str(), static_cast<long long>(cells), e.solution,
           e.gradient, e.flux, e.flux_constant, e.slope);
-      EXPECT_LE(e.gradient, 1e-10) << where;
-      EXPECT_LE(e.flux, 1e-10) << where;
-      EXPECT_LE(e.flux_constant, 1e-10) << where;
-      EXPECT_LE(e.slope, 1e-10) << where;
+      EXPECT_LE(e.gradient, kFluxBound) << where;
+      EXPECT_LE(e.flux, kFluxBound) << where;
+      EXPECT_LE(e.flux_constant, kFluxBound) << where;
+      EXPECT_LE(e.slope, kFluxBound) << where;
       // Far above the reference error allowance, so the order is the
       // scheme's, not the reference's.
-      EXPECT_GT(e.solution, 1e3 * period.solution_allowance) << where;
-      EXPECT_GT(e.solution, 1e-10) << where;
+      EXPECT_GT(e.solution, kAllowanceFactor * period.solution_allowance)
+          << where;
+      EXPECT_GT(e.solution, kSolutionFloor) << where;
       if (k > 0) {
         const double order = Order(coarse, e.solution);
         std::printf("B eps=%s N=%lld solution order %.4f\n",
                     period.name.c_str(), static_cast<long long>(cells), order);
-        EXPECT_NEAR(order, 2.0, 0.05) << where;
+        EXPECT_NEAR(order, 2.0, kOrderTolerance) << where;
       }
       coarse = e.solution;
     }

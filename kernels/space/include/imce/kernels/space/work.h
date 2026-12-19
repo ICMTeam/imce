@@ -36,7 +36,8 @@ struct SpaceWork {
   std::int64_t coefficient_evaluations = 0;
   /// Evaluations of the source @f$f(x)@f$.
   std::int64_t source_evaluations = 0;
-  /// Cells whose conductance and load share were computed.
+  /// Cell assemblies started (the conductance of the cell, then its share
+  /// of the loads), whether or not they then succeeded.
   std::int64_t cells_assembled = 0;
   /// Tridiagonal linear solves started (one per SolveElliptic() call that
   /// assembled its system), successful or not.
