@@ -1,0 +1,69 @@
+{
+  "claims": {
+    "CLM-REFC-SOURCE": {
+      "acceptance": "A1",
+      "input_hashes": {
+        "benchmarks/references/C": "5f442ae150bed5c11787bba0e11960a49e5665202c3055ac2874d1820dc9b4da",
+        "claim": "f17df55178f0da89217adbf940f219afe25255ff6d293aad5abcb2390a356b40",
+        "research/interfaces/ref-C.json": "dc03e4f118899c3857648434ac908d2b137343953e9ee5cde604a10dd12dc0c0"
+      },
+      "statement": "The standard-library Python script benchmarks/references/C/reference_c.py, which uses no IMCE code, checks for benchmark C (u_t-(a u_x)_x=-u/δ+f on [0,1]x[0,1], a(x)=2+sin(2πx/ε), g=sin(πx)+ε sin(2πx/ε), b=1+exp(-t/δ)) by exact polynomial algebra with rational coefficients in π, ε^±1, δ^±1 and the atoms sin(πx), cos(πx), sin(2πx/ε), cos(2πx/ε), exp(-t/δ), for every ε and δ, that the residual u_t-(a u_x)_x+u/δ-f of u=bg with f=b'g-b(a'g'+ag'')+bg/δ (benchmarks.md) is the zero polynomial, that this f equals the hand-expanded form g/δ-(1+exp(-t/δ))(a'g'+ag'') with a', g', g'' written out, that u(0,x)=2g and that u vanishes at x=0 and, with 1/ε an integer, at x=1; that expected.json tabulates u, u_x and f in double precision for exactly the pairs (ε,δ) of {1/4,1/16}x{1/10,1/100} (as cases.json must transcribe them) at x=j/128 (j=0..128) and t=sδ (s=0,1/8,1/4,1/2,1,2,4) and t=1/4,1/2,1; that every stored value differs from a 60-digit decimal evaluation of the expanded form (own π, sin, cos, exp) by at most 2e-14 (u), 1e-12 (u_x) and 3e-10 (f), and the stored reference error allowance equals the largest of these differences per quantity; that the source from 60-digit central differences of u (step 1e-20) matches the expanded f within 1e-15 at every tabulated point; that at 60 digits |u|<=1e-50 at x=0 and x=1 and |u(0,x)-2g(x)|<=1e-50; that expected.json equals a fresh computation (relative 1e-13 or absolute 1e-15), SHA256SUMS pins the four files, and research/interfaces/ref-C.json equals exactly the fields the script exports (context, path, the SHA-256 of each file, check and mutation commands, independence, problem, coefficient (the string of ref-B.json, checked by OVL-REFB-REFC), periods, δ values, observation rules, quantities, symbolic identities and allowance). benchmarks/references/C/mutation_test.py shows that each of 16 listed defects (among them a wrong sign in the source, a source expansion without a'g', a wrong chain-rule factor, which the residual alone does not detect, a wrong coefficient, source or gradient in the doubles, a wrong 60-digit source, another δ set, fewer initial-layer times, a non-integer 1/ε, fewer space points, a stored f moved by 1e-9 or u by 1e-14 with every file checksum refreshed, a stale checksum and a wrong interface field) makes the check fail with the checks it names. This is what the checks show on the recorded host, not a proof.",
+      "status": "verified"
+    }
+  },
+  "commit": "03b0725fe7505cf7142f00e5957c7df6082d714e",
+  "context": "CTX-REF-C",
+  "context_hash": "8a5f642815807c610db42c737a745f003c47e7bf6c8818deaa23535fbd0b26cc",
+  "evidence": {
+    "EVD-REFC-CHECK-1": {
+      "by": "claude",
+      "sources": [
+        "3d1ddd5b3a5752edf90125555dc32a6c1792216550f7b9111cced7142bcaa2c2"
+      ],
+      "tested_inputs": {
+        "benchmarks/references/C": "5f442ae150bed5c11787bba0e11960a49e5665202c3055ac2874d1820dc9b4da",
+        "research/interfaces/ref-C.json": "dc03e4f118899c3857648434ac908d2b137343953e9ee5cde604a10dd12dc0c0"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-REFC-MUTATION-1": {
+      "by": "claude",
+      "sources": [
+        "b05b6deb74f0dc08d790268b827b2a9fd1fb1f27a4a70c4c29184829509df827"
+      ],
+      "tested_inputs": {
+        "benchmarks/references/C": "5f442ae150bed5c11787bba0e11960a49e5665202c3055ac2874d1820dc9b4da",
+        "research/interfaces/ref-C.json": "dc03e4f118899c3857648434ac908d2b137343953e9ee5cde604a10dd12dc0c0"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-REFC-REVIEW-1": {
+      "by": "codex",
+      "sources": [
+        "5b1f1a4b02a29b0332ffb72bc4cb3d91fdbf8e6a32dbdb0dac85edaaeca84328"
+      ],
+      "tested_inputs": {
+        "benchmarks/references/C": "5f442ae150bed5c11787bba0e11960a49e5665202c3055ac2874d1820dc9b4da",
+        "research/interfaces/ref-C.json": "dc03e4f118899c3857648434ac908d2b137343953e9ee5cde604a10dd12dc0c0"
+      },
+      "type": "review",
+      "verdict": "pass"
+    }
+  },
+  "gate": "M3",
+  "glued_at": "2026-12-20T17:26:09+00:00",
+  "implementer": "claude",
+  "inputs": {
+    "CTX-REF-B": "4d4353a08282b3acbf5794c650d398393a27a61605a7614170cba7c138362736"
+  },
+  "manifest_hash": "1f7e3f696a4fd090972a0035e0da15a3172f9dfecb813966c16bb3231596280b",
+  "outputs": {
+    "benchmarks/references/C": "5f442ae150bed5c11787bba0e11960a49e5665202c3055ac2874d1820dc9b4da",
+    "research/interfaces/ref-C.json": "dc03e4f118899c3857648434ac908d2b137343953e9ee5cde604a10dd12dc0c0"
+  },
+  "overlaps": {
+    "OVL-REFB-REFC": "pass"
+  }
+}
