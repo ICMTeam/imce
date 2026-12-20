@@ -42,4 +42,9 @@ statement: 'kernels.multiscale (effective.h, work.h) computes the effective (hom
 status: proposed
 inputs:
 - kernels/multiscale
-evidence: []
+evidence:
+- EVD-MULTISCALE-DEBUG-GCC-1
+- EVD-MULTISCALE-DEBUG-CLANG-1
+- EVD-MULTISCALE-RELEASE-GCC-1
+- EVD-MULTISCALE-RELEASE-CLANG-1
+- EVD-MULTISCALE-REVIEW-2
