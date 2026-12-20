@@ -1,0 +1,21 @@
+kind: Evidence
+id: EVD-REFC-CHECK-1
+type: test
+by: claude
+verdict: pass
+commit: 4631f53608366ef2f3edf6b1c7cf7d8ed8d421ec
+command: python3 -I -B benchmarks/references/C/reference_c.py --interface research/interfaces/ref-C.json
+recorded_at: '2026-12-20T17:01:03+00:00'
+sources:
+- path: research/evidence/files/CTX-REF-C/check-4631f53.json
+  sha256: 3d1ddd5b3a5752edf90125555dc32a6c1792216550f7b9111cced7142bcaa2c2
+tested_inputs:
+  benchmarks/references/C: 5f442ae150bed5c11787bba0e11960a49e5665202c3055ac2874d1820dc9b4da
+  research/interfaces/ref-C.json: dc03e4f118899c3857648434ac908d2b137343953e9ee5cde604a10dd12dc0c0
+supports:
+- CLM-REFC-SOURCE
+claim_specs:
+  CLM-REFC-SOURCE: 7fb31109c25c307dcb49fc9d6b3fbb7cc9319ff9c11868af8a9b9ecdf56908fc
+context_inputs:
+  CTX-REF-B: 4d4353a08282b3acbf5794c650d398393a27a61605a7614170cba7c138362736
+subject: f7cac26b2f64b39ff9a0a9c155b728eaf821d9d97b75c4ad604c29903382ef0a
