@@ -54,4 +54,8 @@ status: proposed
 inputs:
 - kernels/space
 - research/interfaces/space.json
-evidence: []
+evidence:
+- EVD-SPACE-DEBUG-GCC-1
+- EVD-SPACE-DEBUG-CLANG-1
+- EVD-SPACE-RELEASE-GCC-1
+- EVD-SPACE-RELEASE-CLANG-1

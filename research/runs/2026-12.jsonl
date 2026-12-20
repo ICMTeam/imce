@@ -1628,3 +1628,7 @@
 {"commit": "a56d3459bc29875ab05632411ece1ed718b8e5c5", "context": null, "event": "evidence:fail", "note": "EVD-SPACE-REVIEW-1 review by codex", "time": "2026-12-19T20:47:08+00:00"}
 {"commit": "ace4b2e45048bd0901af79313aa78d53cbfc37c7", "context": null, "event": "evidence:fail", "note": "EVD-SPACE-REVIEW-2 review by codex", "time": "2026-12-19T20:51:43+00:00"}
 {"commit": "5260a83927e4c9ebdaec97f64df9d998350b2582", "context": null, "event": "evidence:pass", "note": "EVD-SPACE-REVIEW-3 review by codex", "time": "2026-12-19T20:54:41+00:00"}
+{"commit": "775a414a39df3b89f57f742a73fe3c1855bb8605", "context": null, "event": "evidence:pass", "note": "EVD-SPACE-DEBUG-GCC-1 test by claude", "time": "2026-12-19T21:48:29+00:00"}
+{"commit": "775a414a39df3b89f57f742a73fe3c1855bb8605", "context": null, "event": "evidence:pass", "note": "EVD-SPACE-DEBUG-CLANG-1 test by claude", "time": "2026-12-19T22:41:25+00:00"}
+{"commit": "775a414a39df3b89f57f742a73fe3c1855bb8605", "context": null, "event": "evidence:pass", "note": "EVD-SPACE-RELEASE-GCC-1 test by claude", "time": "2026-12-19T23:36:16+00:00"}
+{"commit": "775a414a39df3b89f57f742a73fe3c1855bb8605", "context": null, "event": "evidence:pass", "note": "EVD-SPACE-RELEASE-CLANG-1 test by claude", "time": "2026-12-20T00:30:14+00:00"}
