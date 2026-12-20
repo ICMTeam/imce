@@ -1,0 +1,23 @@
+kind: Evidence
+id: EVD-GATE-M0-13
+type: test
+by: ci
+verdict: pass
+commit: a01636fa8cb7d3e2d7cd20ddc106b1d0ff6f7c91
+command: 'whole-tree run of gate M0: imce-os validate, tools/*.sh syntax, tests/os,
+  overlap, claim stale; cpu-debug and cpu-release with g++-15 and clang++-21 (Doxygen
+  required, full ctest); CUDA 13.3 debug and release (full ctest with --timeout
+  7200 as the CPU presets apply no 1500 s default, RTX 3060); ADR 0012 prototypes
+  CUDA; secret scan of every tracked file'
+recorded_at: '2026-12-20T06:41:38+00:00'
+sources:
+- path: research/evidence/files/gates/M0-13.log
+  sha256: f228de451b0eb377002bed571b375a41039d5ac508c313ac97564d284ea7ab95
+tested_inputs: {}
+supports: []
+claim_specs: {}
+gate: M0
+tree_digest: efea8478558567972ce694709fe2e5779d5b44f9ff8250284f34a164c581a515
+note: 'Gate M0 whole-tree result on origin/main after the merge of CTX-K-SPACE-ELLIPTIC
+  (PR 52), which made run 12 stale. This run: 7 full ctest runs passed of 7; verdict
+  pass.'

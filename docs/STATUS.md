@@ -16,7 +16,7 @@ Updated 2026-12-20 · target IMCE v1.0 by 2027-03-07 (77 calendar days left)
 
 | Gate | Date | Cover | Nodes glued | Passed |
 |---|---|---|---|---|
-| M0 Foundation, contracts and trusted workflow | 2026-12-20 | COV-M0 | 15/15 | no |
+| M0 Foundation, contracts and trusted workflow | 2026-12-20 | COV-M0 | 15/15 | yes |
 | M1 Intelligent ODE solve (family A) | 2027-01-10 | COV-M1 | 10/14 | no |
 | M2 Multiscale elliptic (family B), PC1 web and assistant | 2027-01-31 | COV-M2 | 2/10 | no |
 | M3 Space-time reaction-diffusion (family C), device path, PC2 | 2027-02-14 | COV-M3 | 0/9 | no |
@@ -94,7 +94,6 @@ CTX-K-MULTISCALE → CTX-K-ESTIMATE-SPACE → CTX-S-ELLIPTIC → CTX-E-SELECT-QO
 
 ## Next
 
-- gate M0 (M0): Whole-tree result of gate M0
 - start CTX-K-MULTISCALE (M2): kernels.multiscale: 1D effective coefficient
 - start CTX-E-RECORD (M1): engine.record
 - start CTX-REF-C (M3): Independent references for family C
@@ -105,6 +104,7 @@ CTX-K-MULTISCALE → CTX-K-ESTIMATE-SPACE → CTX-S-ELLIPTIC → CTX-E-SELECT-QO
 
 | Time | Event | Node | Note |
 |---|---|---|---|
+| 2026-12-20T06:41:38+00:00 | evidence:pass |  | EVD-GATE-M0-13 test by ci |
 | 2026-12-20T00:35:02+00:00 | glue | CTX-K-SPACE-ELLIPTIC | 6c937973b16dfa419a28d22b079d4dcbd8036ed90cb7e16a27ac1a328450ec7d |
 | 2026-12-20T00:34:46+00:00 | claim:seal | CTX-K-SPACE-ELLIPTIC | CLM-SPACE-ELLIPTIC-ORDERS |
 | 2026-12-20T00:34:43+00:00 | evidence:pass |  | EVD-SPACE-REVIEW-4 review by codex |
@@ -119,4 +119,3 @@ CTX-K-MULTISCALE → CTX-K-ESTIMATE-SPACE → CTX-S-ELLIPTIC → CTX-E-SELECT-QO
 | 2026-12-19T19:24:24+00:00 | evidence:pass |  | EVD-GATE-M0-12 test by ci |
 | 2026-12-19T13:58:35+00:00 | glue | CTX-E-RUN | cca0c9ca8fb5287c13701a71798c082b5d2c8da7b4fd43822d8def28276701f7 |
 | 2026-12-19T13:58:09+00:00 | claim:seal | CTX-E-RUN | CLM-RUN-EVENTS |
-| 2026-12-19T13:58:06+00:00 | claim:seal | CTX-E-RUN | CLM-RUN-RETRY |
