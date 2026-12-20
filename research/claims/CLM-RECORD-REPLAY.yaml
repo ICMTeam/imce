@@ -18,23 +18,34 @@ statement: A record of engine.record (engine/record/include/imce/engine/record/r
   advanced by a step observer the replay does not have, 3 time budgets on the ticking
   clock, a memory budget of one byte, and three requests refused as invalid), that
   the record written as text reads back as the same document and the same text; that
-  the run record is present exactly when the run has a selection with a candidate,
-  is then a valid contract document whose outcome, reason, chosen candidate, attempts,
-  work and wall time are those of the result, and is otherwise absent with its gap
-  stated (at least 25 of the 34 have one); that the replay reports every group identical
+  the run record is present exactly when the run has a selection with a candidate
+  and was not cancelled after an attempt that ended, is then a valid contract document
+  whose outcome, reason, chosen candidate, attempts (candidate, status, accepted
+  and rejected steps, work), QoI assessments (one per target, with estimate and
+  judgement, only when the request completed and its last attempt was estimated,
+  else none), total work, weighted work and wall time in seconds (as std::chrono
+  converts nanoseconds) are those of the result, and is otherwise absent with its
+  gap stated (at least 25 of the 34 have one); that the replay reports every group identical
   and that the replayed OdeRunResult equals the original in every field and counter,
   doubles by their bits (selection with filter decisions, candidates, weights and
   source; attempts with their solves' work, estimates and differences, statuses,
   endpoints, samples and times; events; retry decision and predicted time; verdict
   with the evidence and judgement of each target; charges); that a refused request
-  is replayed as the same refusal, code and message; that the fixtures reach target_met
+  is replayed as the same refusal, code and message; that each cancellation stops the request as failed/cancelled at the first
+  safe point of the uncancelled run from the event it is requested at, or does
+  not stop it when no safe point follows (at least 10 do); that the fixtures reach
+  target_met
   with and without retry, target_missed, infeasible, failed/cancelled, budget_exceeded
   with and without a stop, and a stop in the retry; that changing the verdict, the
   retry decision, the steps of an event, an event time, the charged work or the
   work of the run record in a stored record is reported in the documented groups,
   and peak memory alone is not; and the refusals of other cards, another record
-  or contract version, malformed records (format, member, enumeration name, integer
-  range, kind, contract violation, attempt without candidate, text not JSON), a bad
+  or contract version, malformed records, one change each (format, member renamed or missing, enumeration
+  name, error code, integer range, kind, per-target arrays of another length, another
+  contract as run record, an integer of the record or of its run record that is
+  not an integer as written, contract violation, attempt without candidate, text
+  not JSON); that an integer written with a zero fraction is read and replayed,
+  differing only in the steps group, which holds the events, a bad
   id or provenance, and a refusal that is not of the request. The tests run in cpu-debug
   and cpu-release with g++-15 and clang++-21. This is what the tests show, not a
   proof over all inputs.

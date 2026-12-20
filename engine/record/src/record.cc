@@ -593,14 +593,24 @@ Json ContractSelectionJson(Builder& b, const OdeSelection& selection) {
   return made;
 }
 
+// Whether the request stopped inside its last attempt: cancelled or
+// stopped by the budget at `attempt_started` or at `solved` with N steps,
+// before the attempt was estimated. A stop at `retry_scheduled` follows a
+// finished attempt.
+bool StoppedInLastAttempt(const OdeRunResult& result) {
+  const bool stopped = result.state == RunState::kCancelled ||
+                       result.state == RunState::kStoppedByBudget;
+  return stopped && !result.attempts.empty() &&
+         result.attempts.back().solve_status.ok() &&
+         result.attempts.back().estimates.empty();
+}
+
 std::string_view AttemptStatus(const OdeRunResult& result, std::size_t i) {
   const OdeAttempt& attempt = result.attempts[i];
   const bool last = i + 1 == result.attempts.size();
-  if (last && result.state == RunState::kCancelled) {
-    return "cancelled";
-  }
-  if (last && result.state == RunState::kStoppedByBudget) {
-    return "stopped_by_budget";
+  if (last && StoppedInLastAttempt(result)) {
+    return result.state == RunState::kCancelled ? "cancelled"
+                                                : "stopped_by_budget";
   }
   if (!attempt.solve_status.ok() || !attempt.fine_work.has_value()) {
     return "failed";
@@ -664,8 +674,14 @@ std::string_view AssessedEstimator(const OdeRunResult& result,
 Json ContractAssessmentJson(Builder& b, const OdeRunResult& result,
                             const OdeSelection& selection) {
   const std::string_view estimator = AssessedEstimator(result, selection);
+  // RunOde() judges the estimates of the last attempt only when the request
+  // completed and that attempt was estimated; otherwise the evidence is a
+  // placeholder, no QoI was assessed and the contract lists none.
+  const bool assessed =
+      result.state == RunState::kCompleted && !result.attempts.empty() &&
+      result.attempts.back().estimates.size() == result.evidence.size();
   Json qois = b.Array();
-  for (std::size_t t = 0; t < result.evidence.size(); ++t) {
+  for (std::size_t t = 0; assessed && t < result.evidence.size(); ++t) {
     const QoiEvidence& evidence = result.evidence[t];
     const std::optional<bool> met = t < result.qoi_verdicts.size()
                                         ? result.qoi_verdicts[t].met
@@ -714,6 +730,11 @@ std::string_view ContractPhase(const OdeRunResult& result,
   return "initialisation";
 }
 
+// Seconds as RunOde() and Assess() compare them.
+double Seconds(Nanoseconds time) {
+  return static_cast<double>(time.count()) / 1e9;
+}
+
 Json ContractMeasuredJson(Builder& b, const OdeRunResult& result) {
   constexpr std::array<std::string_view, 6> kPhases = {
       "initialisation", "selection", "trials",
@@ -730,11 +751,10 @@ Json ContractMeasuredJson(Builder& b, const OdeRunResult& result) {
   }
   Json phases = b.Object();
   for (std::size_t p = 0; p < kPhases.size(); ++p) {
-    b.Set(phases, kPhases[p], b.Number(static_cast<double>(ns[p]) * 1e-9));
+    b.Set(phases, kPhases[p], b.Number(Seconds(Nanoseconds(ns[p]))));
   }
   Json made = b.Object();
-  b.Set(made, "wall_time_seconds",
-        b.Number(static_cast<double>(result.charges.wall_time.count()) * 1e-9));
+  b.Set(made, "wall_time_seconds", b.Number(Seconds(result.charges.wall_time)));
   b.Set(made, "peak_memory_bytes",
         Json::Unsigned(result.charges.peak_memory.bytes()));
   b.Set(made, "phases", std::move(phases));
@@ -782,7 +802,9 @@ Result<std::string> ContractViolation(const Json& document) {
   const Result<ContractDocument> valid =
       ValidateContractDocument(std::move(value).value(), &violations);
   if (valid.ok()) {
-    return std::string();
+    return valid->kind == ContractKind::kRunRecord
+               ? std::string()
+               : std::string("/contract: const");
   }
   if (valid.status().code() == ErrorCode::kVersion || violations.empty()) {
     return valid.status();
@@ -807,6 +829,11 @@ void SetContractRecord(Builder& b, Json& record, std::string_view id,
         "before selection";
   } else if (selection->candidates.empty()) {
     gap = "run_record 0.1.0 requires a candidate: the selection has none";
+  } else if (result->state == RunState::kCancelled &&
+             !result->attempts.empty() && !StoppedInLastAttempt(*result)) {
+    gap =
+        "run_record 0.1.0 has failed/cancelled only with a cancelled "
+        "attempt or none: the request was cancelled between attempts";
   }
   if (result != nullptr && selection != nullptr && gap.empty() && b.ok()) {
     Json document =
@@ -911,7 +938,30 @@ std::optional<double> NumberOf(const Json* value) {
   return number.ok() ? std::optional<double>(*number) : std::nullopt;
 }
 
+// A number with a zero fractional part, as the schema's `integer` admits
+// (`1.0`, `1e3`), when it lies in [lower, upper).
+std::optional<double> IntegralOf(const Json* value, double lower,
+                                 double upper) {
+  if (!IsKind(value, JsonKind::kNumber)) {
+    return std::nullopt;
+  }
+  const Result<double> number = value->AsNumber();
+  if (!number.ok() || std::trunc(*number) != *number || *number < lower ||
+      *number >= upper) {
+    return std::nullopt;
+  }
+  return *number;
+}
+
+// 2^63 and 2^64, exact as doubles.
+constexpr double kTwo63 = 9223372036854775808.0;
+constexpr double kTwo64 = 18446744073709551616.0;
+
 std::optional<std::uint64_t> UnsignedOf(const Json* value) {
+  if (const std::optional<double> integral = IntegralOf(value, 0.0, kTwo64);
+      integral.has_value()) {
+    return static_cast<std::uint64_t>(*integral);
+  }
   if (!IsKind(value, JsonKind::kInteger)) {
     return std::nullopt;
   }
@@ -920,6 +970,10 @@ std::optional<std::uint64_t> UnsignedOf(const Json* value) {
 }
 
 std::optional<std::int64_t> IntegerOf(const Json* value) {
+  if (const std::optional<double> integral = IntegralOf(value, -kTwo63, kTwo63);
+      integral.has_value()) {
+    return static_cast<std::int64_t>(*integral);
+  }
   if (!IsKind(value, JsonKind::kInteger)) {
     return std::nullopt;
   }
@@ -1116,6 +1170,28 @@ Status CheckSchema(const Json& record) {
   return Status::Ok();
 }
 
+// The per-target arrays of a run have one element per target: the evidence
+// and the judgements always, the estimates of an attempt once it was
+// estimated.
+Status CheckTargets(const Json& record) {
+  const std::size_t targets =
+      Member(*Member(record, "request"), "targets")->size();
+  const Json& run = *Member(record, "run");
+  bool aligned = Member(run, "evidence")->size() == targets &&
+                 Member(run, "qoi_verdicts")->size() == targets;
+  const Json& attempts = *Member(run, "attempts");
+  for (std::size_t i = 0; aligned && i < attempts.size(); ++i) {
+    const Json* attempt = ElementOf(attempts, i);
+    const std::size_t estimates =
+        attempt != nullptr ? Member(*attempt, "estimates")->size() : 0;
+    aligned = estimates == 0 || estimates == targets;
+  }
+  return aligned ? Status::Ok()
+                 : Malformed(
+                       "engine.record: a per-target array has another "
+                       "length than the targets");
+}
+
 // Every attempt's candidate is a candidate of the selection.
 Status CheckCandidates(const Json& run) {
   const Json& attempts = *Member(run, "attempts");
@@ -1131,6 +1207,44 @@ Status CheckCandidates(const Json& run) {
     if (!index.has_value() || *index >= candidates) {
       return Malformed("engine.record: an attempt names no candidate");
     }
+  }
+  return Status::Ok();
+}
+
+// Validates the text of a record as written, before any number is rounded
+// to a double (ADR 0005: `1.00000000000000001` is not an integer): the
+// record schema and, when present, the run_record contract.
+Status CheckText(std::string_view text) {
+  Result<RecordValue> value = ReadRecordText(text);
+  if (!value.ok()) {
+    return value.status().code() == ErrorCode::kAllocation
+               ? value.status()
+               : Malformed("engine.record: the text is not a record");
+  }
+  const Result<SchemaRegistry>& registry = RecordSchemas();
+  if (!registry.ok()) {
+    return registry.status();
+  }
+  Result<std::vector<RecordViolation>> violations =
+      registry->Validate(*value, kRecordSchemaId);
+  if (!violations.ok()) {
+    return violations.status();
+  }
+  const Result<const RecordValue*> contract = value->Find("run_record");
+  if (violations->empty() && contract.ok() &&
+      (*contract)->kind() == RecordKind::kObject) {
+    const Result<const SchemaRegistry*> contracts = ContractSchemas();
+    if (!contracts.ok()) {
+      return contracts.status();
+    }
+    violations = (*contracts)->ValidateDocument(**contract);
+    if (!violations.ok()) {
+      return violations.status();
+    }
+  }
+  if (!violations->empty()) {
+    return Malformed("engine.record: " + violations->front().pointer + ": " +
+                     violations->front().keyword);
   }
   return Status::Ok();
 }
@@ -1170,7 +1284,13 @@ Status CheckRecord(const Json& record) {
       return Malformed("engine.record: run_record" + *violation);
     }
   }
-  return refused ? Status::Ok() : CheckCandidates(run);
+  if (refused) {
+    return Status::Ok();
+  }
+  if (Status status = CheckTargets(record); !status.ok()) {
+    return status;
+  }
+  return CheckCandidates(run);
 }
 
 // ---------------------------------------------------------------- replay
@@ -1846,6 +1966,17 @@ Status Check(const Json& record) {
   }
 }
 
+Status CheckRead(const Json& record, std::string_view text) {
+  try {
+    if (Status status = CheckRecord(record); !status.ok()) {
+      return status;
+    }
+    return CheckText(text);
+  } catch (const std::bad_alloc&) {
+    return OutOfMemory();
+  }
+}
+
 }  // namespace internal_engine_record
 
 std::string_view RunRecordFormat() noexcept {
@@ -1895,7 +2026,8 @@ Result<Json> ReadRunRecord(std::string_view text) noexcept {
   if (!record.ok()) {
     return record;
   }
-  if (Status status = internal_engine_record::Check(*record); !status.ok()) {
+  if (Status status = internal_engine_record::CheckRead(*record, text);
+      !status.ok()) {
     return status;
   }
   return record;

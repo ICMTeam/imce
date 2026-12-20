@@ -33,7 +33,10 @@
  *   its schema, or null; `run_record_gap`: null, or, when `run_record` is
  *   null, why contract 0.1.0 cannot represent the request: a refusal or a
  *   request stopped before selection (0.1.0 requires a selection with a
- *   candidate), or the first schema violation of the document built.
+ *   candidate), a request cancelled at `retry_scheduled`, after an attempt
+ *   that ended (0.1.0 has `failed`/`cancelled` only with a cancelled
+ *   attempt or none), or the first schema violation of the document
+ *   built.
  *
  * The record keeps the run record of the contract, which ADR 0005 makes the
  * stored record of a request, and next to it what 0.1.0 does not hold and
@@ -46,13 +49,17 @@
  * for candidate i, its card as `method`, N as `steps`, device `cpu`,
  * admissible when not excluded, the exclusion as `reason`, its weighted
  * work as `predicted_work`), the attempts (status `cancelled` or
- * `stopped_by_budget` for the last attempt of a cancelled or stopped
- * request, `failed` for a failed or unfinished solve, else `completed`;
+ * `stopped_by_budget` for a last attempt the request stopped inside, at
+ * `attempt_started` or at `solved` with N steps, `failed` for a failed or
+ * unfinished solve, else `completed`;
  * steps and work of kernels.time, `unknowns_times_steps` the steps of the
  * scalar model), the results of the last attempt's delivered solution, the
- * assessment (the estimator of the last attempt's candidate, else of the
- * chosen or first candidate) and the cost: the work, the weighted work,
- * the wall time, the peak memory and the phases, each interval between
+ * assessment (the outcome and its reason; a QoI assessment per target only
+ * when RunOde() judged estimates, that is when the request completed and
+ * its last attempt was estimated, with the estimator of that attempt's
+ * candidate) and the cost: the work, the weighted work, the wall time, the
+ * peak memory and the phases (seconds are nanoseconds / 1e9, as RunOde()
+ * and Assess() compute them), each interval between
  * events charged as engine.run charges it and mapped to the contract's
  * phases: `selection` to `selection`; in the first attempt, the estimation
  * to `estimation`, the delivered solve to `trials` (an attempt is the
@@ -239,8 +246,15 @@ struct RecordProvenance {
  * type; time in nanoseconds and work counts of kernels.time not negative),
  * exactly one of `refusal` and `run` is null, exactly one of `run_record`
  * and `run_record_gap` is null, a `run_record` is a valid contract
- * document of contract `run_record` (foundation.records), and every
- * attempt's `candidate` names a candidate of the selection.
+ * document of contract `run_record` (foundation.records), `evidence` and
+ * `qoi_verdicts` have one element per target and each attempt's
+ * `estimates` none or one per target, and every attempt's `candidate`
+ * names a candidate of the selection. The schemas are checked on the text
+ * as written, with every number exact (ReadRecordText() of
+ * foundation.records: `1.00000000000000001` is not an integer), and again
+ * on the JSON value read. A schema `integer` written with a fraction or
+ * exponent (`1.0`, `1e3`) is valid and read as that integer; the replay
+ * compares JSON values, so it differs from the integer the engine writes.
  * @param[in] text JSON text.
  * @return The record; kEncoding for text that is not JSON (ParseJson()),
  *   or a document that is not a valid record (the message names the first

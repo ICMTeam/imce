@@ -56,7 +56,11 @@ using internal_engine_record_test::OdeCards;
 using internal_engine_record_test::RetryTolerance;
 using internal_engine_record_test::TestProvenance;
 using internal_engine_record_test::TickingClock;
+using internal_engine_record_test::ValueEnd;
+using internal_engine_record_test::ValueText;
 using internal_engine_record_test::Weighted;
+using internal_engine_record_test::Without;
+using internal_engine_record_test::WithValue;
 using internal_engine_record_test::WorkClock;
 
 constexpr Nanoseconds kTick{1000000};  // 1 ms per reading
@@ -427,23 +431,42 @@ TEST(Export, Refusals) {
   records.push_back(std::move(not_record).value());
   EXPECT_EQ(ExportCalibrationRows(records).status().code(),
             ErrorCode::kEncoding);
-  // A member a row reads that is missing or of the wrong kind.
-  for (const auto& [from, to] :
-       {std::pair<std::string_view, std::string_view>{R"("wall_time_ns":)",
-                                                      R"("wall_time":)"},
-        {R"("weighted_work":)", R"("weighted_work":"x","x":)"},
-        {R"("estimates":[)", R"("estimates":[1,)"}}) {
-    std::string changed = s.text;
-    const std::size_t where = changed.find(from);
-    ASSERT_NE(where, std::string::npos) << from;
-    changed.replace(where, from.size(), to);
-    Result<Json> bad = ParseJson(changed);
-    ASSERT_TRUE(bad.ok()) << from;
+  // Each change alone, in a completed joint run (two targets): a member a
+  // row reads missing or of the wrong kind, and per-target arrays of
+  // another length than the targets.
+  const Stored joint = RunAndStore(
+      cards,
+      MakeCase("joint",
+               {{SelectQoi::kEndpoint, 1e-3}, {SelectQoi::kSampledMax, 1e-2}}),
+      Drive::kSteady);
+  ASSERT_TRUE(joint.result.ok());
+  ASSERT_EQ(joint.result->state, RunState::kCompleted);
+  const std::string& text = joint.text;
+  // The first element of an array member, alone.
+  auto first_only = [&text](std::string_view anchor, std::string_view key) {
+    const std::string array = ValueText(text, anchor, key);
+    return "[" + array.substr(1, ValueEnd(array, 1) - 1) + "]";
+  };
+  const std::string changed[] = {
+      Without(text, R"("charges":)", "wall_time_ns"),
+      WithValue(text, R"("attempts":[{)", "weighted_work", R"("x")"),
+      WithValue(text, R"("attempts":[{)", "estimates", "[1,1]"),
+      WithValue(text, R"("run":)", "qoi_verdicts",
+                first_only(R"("run":)", "qoi_verdicts")),
+      WithValue(text, R"("run":)", "evidence",
+                first_only(R"("run":)", "evidence")),
+      WithValue(text, R"("attempts":[{)", "estimates",
+                first_only(R"("attempts":[{)", "estimates")),
+  };
+  for (const std::string& bad_text : changed) {
+    EXPECT_NE(bad_text, text);
+    Result<Json> bad = ParseJson(bad_text);
+    ASSERT_TRUE(bad.ok()) << bad_text.substr(0, 80);
     records.clear();
     records.push_back(std::move(bad).value());
     EXPECT_EQ(ExportCalibrationRows(records).status().code(),
               ErrorCode::kEncoding)
-        << from;
+        << bad_text.substr(0, 80);
   }
 }
 

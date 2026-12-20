@@ -218,6 +218,96 @@ inline std::uint64_t Bits(double value) {
   return std::bit_cast<std::uint64_t>(value);
 }
 
+// The end of the JSON value that starts at `at` in canonical text.
+inline std::size_t ValueEnd(std::string_view text, std::size_t at) {
+  int depth = 0;
+  bool quoted = false;
+  for (std::size_t i = at; i < text.size(); ++i) {
+    const char c = text[i];
+    if (quoted) {
+      if (c == '\\') {
+        ++i;
+      } else if (c == '"') {
+        quoted = false;
+        if (depth == 0) {
+          return i + 1;
+        }
+      }
+      continue;
+    }
+    if (c == '"') {
+      quoted = true;
+    } else if (c == '[' || c == '{') {
+      ++depth;
+    } else if (c == ']' || c == '}') {
+      if (depth == 0) {
+        return i;
+      }
+      if (--depth == 0) {
+        return i + 1;
+      }
+    } else if (c == ',' && depth == 0) {
+      return i;
+    }
+  }
+  return text.size();
+}
+
+// Where the first member `key` after `anchor` starts in `text` (its
+// quotation mark), or npos.
+inline std::size_t MemberAt(std::string_view text, std::string_view anchor,
+                            std::string_view key) {
+  const std::size_t at = text.find(anchor);
+  EXPECT_NE(at, std::string_view::npos) << anchor;
+  const std::string member = "\"" + std::string(key) + "\":";
+  const std::size_t where = at == std::string_view::npos
+                                ? std::string_view::npos
+                                : text.find(member, at);
+  EXPECT_NE(where, std::string_view::npos) << key;
+  return where;
+}
+
+// `text` with the value of the first member `key` after `anchor` replaced
+// by `value` (only that value changes).
+inline std::string WithValue(std::string text, std::string_view anchor,
+                             std::string_view key, std::string_view value) {
+  const std::size_t where = MemberAt(text, anchor, key);
+  if (where != std::string::npos) {
+    const std::size_t begin = where + key.size() + 3;
+    text.replace(begin, ValueEnd(text, begin) - begin, value);
+  }
+  return text;
+}
+
+// The value text of the first member `key` after `anchor`.
+inline std::string ValueText(std::string_view text, std::string_view anchor,
+                             std::string_view key) {
+  const std::size_t where = MemberAt(text, anchor, key);
+  if (where == std::string_view::npos) {
+    return {};
+  }
+  const std::size_t begin = where + key.size() + 3;
+  return std::string(text.substr(begin, ValueEnd(text, begin) - begin));
+}
+
+// `text` without the first member `key` after `anchor` (only that member
+// goes).
+inline std::string Without(std::string text, std::string_view anchor,
+                           std::string_view key) {
+  std::size_t begin = MemberAt(text, anchor, key);
+  if (begin == std::string::npos) {
+    return text;
+  }
+  std::size_t end = ValueEnd(text, begin + key.size() + 3);
+  if (end < text.size() && text[end] == ',') {
+    ++end;
+  } else if (begin > 0 && text[begin - 1] == ',') {
+    --begin;
+  }
+  text.erase(begin, end - begin);
+  return text;
+}
+
 }  // namespace imce::internal_engine_record_test
 
 #endif  // IMCE_ENGINE_RECORD_TESTS_RECORD_TEST_UTIL_H_

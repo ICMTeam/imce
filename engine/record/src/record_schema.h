@@ -551,7 +551,32 @@ inline constexpr std::string_view kRecordSchema = R"json(
    "type": "object",
    "additionalProperties": false,
    "required": ["code", "message"],
-   "properties": {"code": {"type": "string", "minLength": 1}, "message": {"type": "string"}}
+   "properties": {
+    "code": {
+     "enum": [
+      "ok",
+      "invalid-argument",
+      "shape",
+      "index",
+      "overflow",
+      "invalid-state",
+      "allocation",
+      "memory-access",
+      "memory-transfer",
+      "unsupported",
+      "unavailable",
+      "provider",
+      "numerical",
+      "configuration",
+      "io",
+      "end-of-file",
+      "encoding",
+      "version",
+      "internal"
+     ]
+    },
+    "message": {"type": "string"}
+   }
   },
   "verdict": {
    "type": "object",

@@ -30,8 +30,10 @@
 // record at a time and checks that the replay reports the difference in
 // its group, and that peak memory alone is not one. Replay.Refusals checks
 // the refusals of the record functions and of malformed records.
+#include <chrono>
 #include <cstddef>
 #include <cstdint>
+#include <map>
 #include <optional>
 #include <set>
 #include <span>
@@ -69,9 +71,13 @@ using internal_engine_record_test::Member;
 using internal_engine_record_test::Number;
 using internal_engine_record_test::ObservationSet;
 using internal_engine_record_test::OdeCards;
+using internal_engine_record_test::ReadJson;
 using internal_engine_record_test::RetryTolerance;
 using internal_engine_record_test::TestProvenance;
 using internal_engine_record_test::TickingClock;
+using internal_engine_record_test::ValueText;
+using internal_engine_record_test::Without;
+using internal_engine_record_test::WithValue;
 using internal_engine_record_test::WorkClock;
 
 constexpr Nanoseconds kTick{1000000};  // 1 ms per reading
@@ -360,15 +366,121 @@ const Json& Element(const Json& array, std::size_t index) {
   return found.ok() ? **found : null_json;
 }
 
-// The run record of the contract: present exactly when the run has a
-// selection with a candidate, valid, and agreeing with the result.
+// The contract counts of kernels.time work (ADR 0005), the scalar model
+// having one unknown.
+void ExpectContractWork(const Json& work, const TimeWork& w) {
+  EXPECT_EQ(Number(Member(work, "rhs_evaluations")),
+            static_cast<double>(w.rhs_evaluations));
+  EXPECT_EQ(Number(Member(work, "jacobian_evaluations")),
+            static_cast<double>(w.jacobian_evaluations));
+  EXPECT_EQ(Number(Member(work, "nonlinear_solves")),
+            static_cast<double>(w.algebra.nonlinear_solves));
+  EXPECT_EQ(Number(Member(work, "nonlinear_iterations")),
+            static_cast<double>(w.algebra.newton_iterations));
+  EXPECT_EQ(Number(Member(work, "linear_solves")),
+            static_cast<double>(w.algebra.linear_solves));
+  EXPECT_EQ(Number(Member(work, "unknowns_times_steps")),
+            static_cast<double>(w.steps));
+}
+
+// The status of attempt i: cancelled or stopped by the budget when the
+// request stopped inside it (before it was estimated), failed when a solve
+// failed or did not finish, else completed.
+std::string ExpectedStatus(const OdeRunResult& r, std::size_t i) {
+  const OdeAttempt& a = r.attempts[i];
+  const bool inside =
+      i + 1 == r.attempts.size() && a.solve_status.ok() && a.estimates.empty();
+  if (inside && r.state == RunState::kCancelled) {
+    return "cancelled";
+  }
+  if (inside && r.state == RunState::kStoppedByBudget) {
+    return "stopped_by_budget";
+  }
+  if (!a.solve_status.ok() || !a.fine_work.has_value()) {
+    return "failed";
+  }
+  return "completed";
+}
+
+// Whether contract 0.1.0 represents the run: a selection with a candidate,
+// and no cancellation after an attempt that ended (at retry_scheduled).
+bool Representable(const Ran& ran) {
+  if (!ran.result.ok() || !ran.result->selection.has_value() ||
+      ran.result->selection->candidates.empty()) {
+    return false;
+  }
+  const OdeRunResult& r = *ran.result;
+  return r.state != RunState::kCancelled || r.attempts.empty() ||
+         r.attempts.back().estimates.empty();
+}
+
+void ExpectContractAttempts(const Json& attempts, const OdeRunResult& r) {
+  ASSERT_EQ(attempts.size(), r.attempts.size());
+  for (std::size_t i = 0; i < r.attempts.size(); ++i) {
+    const Json& attempt = Element(attempts, i);
+    const OdeAttempt& a = r.attempts[i];
+    EXPECT_EQ(Text(Member(attempt, "candidate")),
+              "c" + std::to_string(a.candidate));
+    EXPECT_EQ(Text(Member(attempt, "status")), ExpectedStatus(r, i));
+    EXPECT_EQ(Number(Member(attempt, "accepted_steps")),
+              static_cast<double>(a.time_work.steps));
+    EXPECT_EQ(Number(Member(attempt, "rejected_steps")),
+              static_cast<double>(a.time_work.rejected_steps));
+    ExpectContractWork(Member(attempt, "work"), a.time_work);
+  }
+}
+
+// One QoI assessment per target when RunOde() judged estimates (the
+// request completed and its last attempt was estimated), else none.
+void ExpectContractAssessment(const Json& assessment, const OdeRunResult& r) {
+  EXPECT_EQ(Text(Member(assessment, "outcome")),
+            OutcomeText(r.verdict.outcome));
+  if (r.verdict.outcome == Outcome::kFailed) {
+    EXPECT_EQ(Text(Member(assessment, "reason_code")),
+              ReasonText(r.verdict.reason));
+  }
+  const bool assessed = r.state == RunState::kCompleted &&
+                        !r.attempts.empty() &&
+                        r.attempts.back().estimates.size() == r.evidence.size();
+  const Json& qois = Member(assessment, "qois");
+  ASSERT_EQ(qois.size(), assessed ? r.evidence.size() : 0U);
+  for (std::size_t t = 0; t < qois.size(); ++t) {
+    const Json& qoi = Element(qois, t);
+    EXPECT_EQ(Text(Member(qoi, "qoi")), "q" + std::to_string(t));
+    const std::optional<double>& estimate = r.evidence[t].estimate;
+    if (estimate.has_value()) {
+      EXPECT_EQ(Bits(Number(Member(qoi, "estimate"))), Bits(*estimate));
+    } else {
+      EXPECT_EQ(Member(qoi, "estimate").kind(), JsonKind::kNull);
+    }
+    const std::optional<bool>& met = r.qoi_verdicts[t].met;
+    if (met.has_value()) {
+      const Result<bool> stored = Member(qoi, "met").AsBool();
+      ASSERT_TRUE(stored.ok());
+      EXPECT_EQ(*stored, *met);
+    } else {
+      EXPECT_EQ(Member(qoi, "met").kind(), JsonKind::kNull);
+    }
+  }
+}
+
+void ExpectContractCost(const Json& cost, const OdeRunResult& r) {
+  ExpectContractWork(Member(cost, "work"), r.charges.time_work);
+  EXPECT_EQ(Bits(Number(Member(cost, "weighted_work"))),
+            Bits(r.charges.weighted_work));
+  // Seconds as std::chrono converts nanoseconds.
+  const double seconds =
+      std::chrono::duration<double>(r.charges.wall_time).count();
+  EXPECT_EQ(Bits(Number(Member(Member(cost, "measured"), "wall_time_seconds"))),
+            Bits(seconds));
+}
+
+// The run record of the contract: present exactly when contract 0.1.0
+// represents the run, valid, and agreeing with the result.
 void ExpectContractRecord(const Ran& ran) {
   const Json& document = Member(ran.record, "run_record");
   const Json& gap = Member(ran.record, "run_record_gap");
-  const bool representable = ran.result.ok() &&
-                             ran.result->selection.has_value() &&
-                             !ran.result->selection->candidates.empty();
-  if (!representable || !ran.result.ok()) {
+  if (!Representable(ran)) {
     EXPECT_EQ(document.kind(), JsonKind::kNull);
     EXPECT_FALSE(Text(gap).empty());
     return;
@@ -381,33 +493,52 @@ void ExpectContractRecord(const Ran& ran) {
   ASSERT_TRUE(valid.ok()) << valid.status().message();
   EXPECT_EQ(valid->kind, ContractKind::kRunRecord);
   const OdeRunResult& r = *ran.result;
-  const Json& assessment = Member(document, "assessment");
-  EXPECT_EQ(Text(Member(assessment, "outcome")),
-            OutcomeText(r.verdict.outcome));
-  if (r.verdict.outcome == Outcome::kFailed) {
-    EXPECT_EQ(Text(Member(assessment, "reason_code")),
-              ReasonText(r.verdict.reason));
-  }
+  ExpectContractAssessment(Member(document, "assessment"), r);
   const Json& chosen = Member(Member(document, "selection"), "chosen");
   if (r.selection.has_value() && r.selection->chosen.has_value()) {
     EXPECT_EQ(Text(chosen), "c" + std::to_string(*r.selection->chosen));
   } else {
     EXPECT_EQ(chosen.kind(), JsonKind::kNull);
   }
-  const Json& attempts = Member(document, "attempts");
-  ASSERT_EQ(attempts.size(), r.attempts.size());
-  for (std::size_t i = 0; i < r.attempts.size(); ++i) {
-    const Json& attempt = Element(attempts, i);
-    EXPECT_EQ(Text(Member(attempt, "candidate")),
-              "c" + std::to_string(r.attempts[i].candidate));
-    EXPECT_EQ(Number(Member(attempt, "accepted_steps")),
-              static_cast<double>(r.attempts[i].time_work.steps));
+  ExpectContractAttempts(Member(document, "attempts"), r);
+  ExpectContractCost(Member(document, "cost"), r);
+}
+
+// The event at which a cancellation requested at event k is seen: the
+// first safe point of the uncancelled run from k on (`request_started`,
+// `selected`, `attempt_started`, `solved` with N steps, `retry_scheduled`),
+// if any.
+std::optional<RunEvent> SeenAt(const OdeRunResult& reference, std::uint64_t k) {
+  for (const RunEvent& e : reference.events) {
+    const bool coarse = e.kind == RunEventKind::kSolved &&
+                        e.attempt < reference.attempts.size() &&
+                        e.steps == reference.attempts[e.attempt].coarse_steps;
+    const bool safe = e.kind == RunEventKind::kRequestStarted ||
+                      e.kind == RunEventKind::kSelected ||
+                      e.kind == RunEventKind::kAttemptStarted || coarse ||
+                      e.kind == RunEventKind::kRetryScheduled;
+    if (e.sequence >= k && safe) {
+      return e;
+    }
   }
-  const Json& cost = Member(document, "cost");
-  EXPECT_EQ(Number(Member(Member(cost, "work"), "rhs_evaluations")),
-            static_cast<double>(r.charges.time_work.rhs_evaluations));
-  EXPECT_EQ(Bits(Number(Member(Member(cost, "measured"), "wall_time_seconds"))),
-            Bits(static_cast<double>(r.charges.wall_time.count()) * 1e-9));
+  return std::nullopt;
+}
+
+// A cancellation stops the request at the safe point that sees it, as
+// failed/cancelled; one requested after the last safe point does not.
+void ExpectCancellation(const OdeRunResult& reference, std::uint64_t k,
+                        const OdeRunResult& r) {
+  const std::optional<RunEvent> seen = SeenAt(reference, k);
+  if (!seen.has_value()) {
+    EXPECT_NE(r.state, RunState::kCancelled);
+    return;
+  }
+  EXPECT_EQ(r.state, RunState::kCancelled);
+  EXPECT_EQ(r.verdict.outcome, Outcome::kFailed);
+  EXPECT_EQ(r.verdict.reason, FailureReason::kCancelled);
+  ASSERT_GT(r.events.size(), seen->sequence + 1);
+  EXPECT_EQ(r.events[seen->sequence].kind, seen->kind);
+  EXPECT_EQ(r.events[seen->sequence + 1].kind, RunEventKind::kStopped);
 }
 
 // The fixtures, each with what it is written to reach.
@@ -513,6 +644,9 @@ TEST(Replay, EveryFixture) {
   std::set<std::string> reached;
   std::size_t refused = 0;
   std::size_t contract_records = 0;
+  std::size_t cancelled = 0;
+  // The uncancelled runs the cancellations are requested in.
+  std::map<Drive, OdeRunResult> references;
   for (const Fixture& f : Fixtures(cards)) {
     SCOPED_TRACE(f.c.name);
     const Ran ran = RunAndRecord(cards, f);
@@ -524,10 +658,14 @@ TEST(Replay, EveryFixture) {
     if (!ran.result.ok()) {
       EXPECT_EQ(ran.result.status().code(), ErrorCode::kInvalidArgument);
     }
-    if (f.cancel_at.has_value() && ran.result.ok() &&
-        ran.result->state == RunState::kCancelled) {
-      EXPECT_EQ(ran.result->verdict.outcome, Outcome::kFailed);
-      EXPECT_EQ(ran.result->verdict.reason, FailureReason::kCancelled);
+    if (f.c.name.starts_with("retry.endpoint.") && ran.result.ok()) {
+      references[f.drive] = *ran.result;
+    }
+    if (f.cancel_at.has_value()) {
+      ASSERT_TRUE(ran.result.ok());
+      ASSERT_EQ(references.count(f.drive), 1U);
+      ExpectCancellation(references[f.drive], *f.cancel_at, *ran.result);
+      cancelled += ran.result->state == RunState::kCancelled ? 1 : 0;
     }
     ExpectContractRecord(ran);
     contract_records +=
@@ -565,6 +703,7 @@ TEST(Replay, EveryFixture) {
   }
   // The fixtures reach what they are written for.
   EXPECT_EQ(refused, 3U);
+  EXPECT_GE(cancelled, 10U);
   EXPECT_GE(contract_records, 25U);
   for (const std::string expected :
        {"target_met", "target_met/retried", "target_missed", "infeasible",
@@ -702,10 +841,17 @@ TEST(Replay, Refusals) {
       R"("retry_predicted_time_ns":)" +
       std::to_string(
           ran.result->retry_predicted_time.value_or(Nanoseconds(0)).count());
-  // Malformed records: another format, a member renamed, a name outside
-  // its enumeration, an integer out of its range, a wrong kind, a run
-  // record that breaks its contract, an attempt without its candidate, and
-  // text that is not JSON.
+  // A valid method card in place of the run record.
+  const Result<std::string> card = WriteJson(ReadJson(
+      "contracts/fixtures/0.1.0/valid/method_card/forward_euler.json"));
+  ASSERT_TRUE(card.ok());
+  // Malformed records, each one change: another format, a member renamed,
+  // names outside their enumerations, an integer out of its range, a wrong
+  // kind, a missing member, an unknown error code, per-target arrays of
+  // another length, another contract as run record, integers of the record
+  // and of the run record that are not integers as written (ADR 0005), a
+  // run record that breaks its contract, an attempt without its candidate,
+  // and text that is not JSON.
   const std::string malformed[] = {
       Changed(ran.text, R"("format":)", "imce.engine", "imce.other"),
       Changed(ran.text, R"("run":)", R"("retry":)", R"("retries":)"),
@@ -717,8 +863,19 @@ TEST(Replay, Refusals) {
               R"("retry_predicted_time_ns":9223372036854775808)"),
       Changed(ran.text, R"("charges":)", R"("wall_time_ns":)",
               R"("wall_time_ns":-)"),
-      Changed(ran.text, R"("attempts":[{)", R"("weighted_work":)",
-              R"("weighted_work":"x","x":)"),
+      WithValue(ran.text, R"("attempts":[{)", "weighted_work", R"("x")"),
+      Without(ran.text, R"("charges":)", "wall_time_ns"),
+      Changed(ran.text, R"("solve_status":)", R"("code":"ok")",
+              R"("code":"bogus")"),
+      WithValue(ran.text, R"("run":)", "qoi_verdicts", "[]"),
+      WithValue(ran.text, R"("run":)", "evidence", "[]"),
+      WithValue(ran.text, R"("run_record":)", "run_record", *card),
+      WithValue(ran.text, R"("attempts":[{)", "coarse_steps",
+                ValueText(ran.text, R"("attempts":[{)", "coarse_steps") +
+                    ".00000000000000001"),
+      WithValue(ran.text, R"("run_record":)", "accepted_steps",
+                ValueText(ran.text, R"("run_record":)", "accepted_steps") +
+                    ".00000000000000001"),
       Changed(ran.text, R"("run_record":)", R"("outcome":"target_met")",
               R"("outcome":"bogus")"),
       Changed(ran.text, R"("attempts":[{)", R"("candidate":)",
@@ -726,9 +883,27 @@ TEST(Replay, Refusals) {
       "{",
   };
   for (const std::string& text : malformed) {
+    EXPECT_NE(text, ran.text);
     EXPECT_EQ(ReadRunRecord(text).status().code(), ErrorCode::kEncoding)
         << text.substr(0, 80);
   }
+  // An integer written with a zero fraction is that integer: the record is
+  // read and replayed, and only the comparison of the written values sees
+  // it.
+  const std::string fraction =
+      WithValue(ran.text, R"("events":[)", "elapsed_ns",
+                ValueText(ran.text, R"("events":[)", "elapsed_ns") + ".0");
+  const Result<Json> read = ReadRunRecord(fraction);
+  ASSERT_TRUE(read.ok()) << read.status().message();
+  const Result<ReplayReport> replayed = ReplayRunRecord(cards, *read);
+  ASSERT_TRUE(replayed.ok()) << replayed.status().message();
+  // The events, which hold the times, are of the steps group.
+  EXPECT_TRUE(replayed->strategy_identical);
+  EXPECT_FALSE(replayed->steps_identical);
+  EXPECT_TRUE(replayed->verdict_identical);
+  EXPECT_TRUE(replayed->cost_identical);
+  EXPECT_TRUE(replayed->contract_identical);
+  EXPECT_EQ(replayed->differences, std::vector<std::string>{"events"});
   // The record functions: a bad id, a bad provenance, a refusal that is
   // not one of the request.
   Fixture f;
