@@ -1,0 +1,22 @@
+kind: Evidence
+id: EVD-REFC-REVIEW-1
+type: review
+by: codex
+verdict: pass
+commit: 03b0725fe7505cf7142f00e5957c7df6082d714e
+command: tools/imce-os review CTX-REF-C --prompt-file review-refc1.txt --effort
+  high
+recorded_at: '2026-12-20T17:26:00+00:00'
+sources:
+- path: research/evidence/files/CTX-REF-C/review-03b0725.md
+  sha256: 5b1f1a4b02a29b0332ffb72bc4cb3d91fdbf8e6a32dbdb0dac85edaaeca84328
+tested_inputs:
+  benchmarks/references/C: 5f442ae150bed5c11787bba0e11960a49e5665202c3055ac2874d1820dc9b4da
+  research/interfaces/ref-C.json: dc03e4f118899c3857648434ac908d2b137343953e9ee5cde604a10dd12dc0c0
+supports:
+- CLM-REFC-SOURCE
+claim_specs:
+  CLM-REFC-SOURCE: 7fb31109c25c307dcb49fc9d6b3fbb7cc9319ff9c11868af8a9b9ecdf56908fc
+context_inputs:
+  CTX-REF-B: 4d4353a08282b3acbf5794c650d398393a27a61605a7614170cba7c138362736
+subject: d5620c56842383eb738d09c31b63152069f80440fcaaa0bb89a8a2803fc5cdcb
