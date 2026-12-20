@@ -1632,3 +1632,6 @@
 {"commit": "775a414a39df3b89f57f742a73fe3c1855bb8605", "context": null, "event": "evidence:pass", "note": "EVD-SPACE-DEBUG-CLANG-1 test by claude", "time": "2026-12-19T22:41:25+00:00"}
 {"commit": "775a414a39df3b89f57f742a73fe3c1855bb8605", "context": null, "event": "evidence:pass", "note": "EVD-SPACE-RELEASE-GCC-1 test by claude", "time": "2026-12-19T23:36:16+00:00"}
 {"commit": "775a414a39df3b89f57f742a73fe3c1855bb8605", "context": null, "event": "evidence:pass", "note": "EVD-SPACE-RELEASE-CLANG-1 test by claude", "time": "2026-12-20T00:30:14+00:00"}
+{"commit": "cc37b9cc34627d20b40ec0a5e3d7677d3a0e93dd", "context": null, "event": "evidence:pass", "note": "EVD-SPACE-REVIEW-4 review by codex", "time": "2026-12-20T00:34:43+00:00"}
+{"commit": "cc37b9cc34627d20b40ec0a5e3d7677d3a0e93dd", "context": "CTX-K-SPACE-ELLIPTIC", "event": "claim:seal", "note": "CLM-SPACE-ELLIPTIC-ORDERS", "time": "2026-12-20T00:34:46+00:00"}
+{"commit": "cc37b9cc34627d20b40ec0a5e3d7677d3a0e93dd", "context": "CTX-K-SPACE-ELLIPTIC", "event": "glue", "manifest_hash": "6c937973b16dfa419a28d22b079d4dcbd8036ed90cb7e16a27ac1a328450ec7d", "time": "2026-12-20T00:35:02+00:00"}

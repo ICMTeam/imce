@@ -6,19 +6,19 @@ Updated 2026-12-20 · target IMCE v1.0 by 2027-03-07 (77 calendar days left)
 
 | Measure | Value |
 |---|---|
-| Work glued | 44.5 of 114.5 node-days (39 %) |
-| Nodes glued | 26 of 60 |
-| Remaining critical path | 24.5 node-days |
-| Remaining work over 3 parallel lanes | 23.3 days |
-| Forecast | on track (24.5 of 77 days, node-day estimates) |
+| Work glued | 47.5 of 114.5 node-days (41 %) |
+| Nodes glued | 27 of 60 |
+| Remaining critical path | 23 node-days |
+| Remaining work over 3 parallel lanes | 22.3 days |
+| Forecast | on track (23.0 of 77 days, node-day estimates) |
 
 ## Gates
 
 | Gate | Date | Cover | Nodes glued | Passed |
 |---|---|---|---|---|
-| M0 Foundation, contracts and trusted workflow | 2026-12-20 | COV-M0 | 15/15 | yes |
+| M0 Foundation, contracts and trusted workflow | 2026-12-20 | COV-M0 | 15/15 | no |
 | M1 Intelligent ODE solve (family A) | 2027-01-10 | COV-M1 | 10/14 | no |
-| M2 Multiscale elliptic (family B), PC1 web and assistant | 2027-01-31 | COV-M2 | 1/10 | no |
+| M2 Multiscale elliptic (family B), PC1 web and assistant | 2027-01-31 | COV-M2 | 2/10 | no |
 | M3 Space-time reaction-diffusion (family C), device path, PC2 | 2027-02-14 | COV-M3 | 0/9 | no |
 | M4 Kinetic transport and scattering (family D), PC3 | 2027-02-28 | COV-M4 | 0/7 | no |
 | M5 Held-out evaluation, PC4-PC5 and the v1.0 release | 2027-03-07 | COV-M5 | 0/5 | no |
@@ -52,7 +52,7 @@ Updated 2026-12-20 · target IMCE v1.0 by 2027-03-07 (77 calendar days left)
 | CTX-K-TIME-ODE | M1 | 3 | ✅ glued | kernels.time: FE, BE, Heun-Euler 2(1) |
 | CTX-REF-B | M2 | 1 | ✅ glued | Independent references for family B |
 | CTX-K-MULTISCALE | M2 | 1.5 | · planned | kernels.multiscale: 1D effective coefficient |
-| CTX-K-SPACE-ELLIPTIC | M2 | 3 | · planned | kernels.space: conservative 1D elliptic operator |
+| CTX-K-SPACE-ELLIPTIC | M2 | 3 | ✅ glued | kernels.space: conservative 1D elliptic operator |
 | CTX-K-ESTIMATE-SPACE | M2 | 2.5 | · planned | kernels.estimate: spatial, algebraic and model error |
 | CTX-REF-C | M3 | 1 | · planned | Independent references for family C |
 | CTX-K-SEMIDISCRETE | M3 | 2.5 | · planned | Semidiscrete steppers and IMEX |
@@ -90,11 +90,11 @@ Updated 2026-12-20 · target IMCE v1.0 by 2027-03-07 (77 calendar days left)
 
 ## Critical path
 
-CTX-K-SPACE-ELLIPTIC → CTX-K-ESTIMATE-SPACE → CTX-S-ELLIPTIC → CTX-E-SELECT-QOI → CTX-GATE-M2 → CTX-WEB-ELLIPTIC → CTX-GATE-M3 → CTX-WEB-SPACETIME → CTX-GATE-M4 → CTX-H1-HELDOUT → CTX-H3-DOCS → CTX-H2-AUDIT → CTX-H4-RELEASE
+CTX-K-MULTISCALE → CTX-K-ESTIMATE-SPACE → CTX-S-ELLIPTIC → CTX-E-SELECT-QOI → CTX-GATE-M2 → CTX-WEB-ELLIPTIC → CTX-GATE-M3 → CTX-WEB-SPACETIME → CTX-GATE-M4 → CTX-H1-HELDOUT → CTX-H3-DOCS → CTX-H2-AUDIT → CTX-H4-RELEASE
 
 ## Next
 
-- start CTX-K-SPACE-ELLIPTIC (M2): kernels.space: conservative 1D elliptic operator
+- gate M0 (M0): Whole-tree result of gate M0
 - start CTX-K-MULTISCALE (M2): kernels.multiscale: 1D effective coefficient
 - start CTX-E-RECORD (M1): engine.record
 - start CTX-REF-C (M3): Independent references for family C
@@ -105,18 +105,18 @@ CTX-K-SPACE-ELLIPTIC → CTX-K-ESTIMATE-SPACE → CTX-S-ELLIPTIC → CTX-E-SELEC
 
 | Time | Event | Node | Note |
 |---|---|---|---|
+| 2026-12-20T00:35:02+00:00 | glue | CTX-K-SPACE-ELLIPTIC | 6c937973b16dfa419a28d22b079d4dcbd8036ed90cb7e16a27ac1a328450ec7d |
+| 2026-12-20T00:34:46+00:00 | claim:seal | CTX-K-SPACE-ELLIPTIC | CLM-SPACE-ELLIPTIC-ORDERS |
+| 2026-12-20T00:34:43+00:00 | evidence:pass |  | EVD-SPACE-REVIEW-4 review by codex |
+| 2026-12-20T00:30:14+00:00 | evidence:pass |  | EVD-SPACE-RELEASE-CLANG-1 test by claude |
+| 2026-12-19T23:36:16+00:00 | evidence:pass |  | EVD-SPACE-RELEASE-GCC-1 test by claude |
+| 2026-12-19T22:41:25+00:00 | evidence:pass |  | EVD-SPACE-DEBUG-CLANG-1 test by claude |
+| 2026-12-19T21:48:29+00:00 | evidence:pass |  | EVD-SPACE-DEBUG-GCC-1 test by claude |
+| 2026-12-19T20:54:41+00:00 | evidence:pass |  | EVD-SPACE-REVIEW-3 review by codex |
+| 2026-12-19T20:51:43+00:00 | evidence:fail |  | EVD-SPACE-REVIEW-2 review by codex |
+| 2026-12-19T20:47:08+00:00 | evidence:fail |  | EVD-SPACE-REVIEW-1 review by codex |
+| 2026-12-19T20:30:10+00:00 | status:active | CTX-K-SPACE-ELLIPTIC |  |
 | 2026-12-19T19:24:24+00:00 | evidence:pass |  | EVD-GATE-M0-12 test by ci |
 | 2026-12-19T13:58:35+00:00 | glue | CTX-E-RUN | cca0c9ca8fb5287c13701a71798c082b5d2c8da7b4fd43822d8def28276701f7 |
 | 2026-12-19T13:58:09+00:00 | claim:seal | CTX-E-RUN | CLM-RUN-EVENTS |
 | 2026-12-19T13:58:06+00:00 | claim:seal | CTX-E-RUN | CLM-RUN-RETRY |
-| 2026-12-19T13:58:03+00:00 | claim:seal | CTX-E-RUN | CLM-RUN-CHARGES |
-| 2026-12-19T13:57:50+00:00 | evidence:pass |  | EVD-RUN-REVIEW-5 review by codex |
-| 2026-12-19T13:50:37+00:00 | evidence:pass |  | EVD-RUN-RELEASE-CLANG-4 test by claude |
-| 2026-12-19T12:57:10+00:00 | evidence:pass |  | EVD-RUN-RELEASE-GCC-4 test by claude |
-| 2026-12-19T12:02:36+00:00 | evidence:pass |  | EVD-RUN-DEBUG-CLANG-4 test by claude |
-| 2026-12-19T11:09:57+00:00 | evidence:pass |  | EVD-RUN-DEBUG-GCC-4 test by claude |
-| 2026-12-19T10:20:49+00:00 | evidence:pass |  | EVD-RUN-REVIEW-4 review by codex |
-| 2026-12-19T10:13:02+00:00 | evidence:fail |  | EVD-RUN-REVIEW-3 review by codex |
-| 2026-12-19T10:01:18+00:00 | evidence:fail |  | EVD-RUN-REVIEW-2 review by codex |
-| 2026-12-19T09:34:44+00:00 | evidence:fail |  | EVD-RUN-REVIEW-1 review by codex |
-| 2026-12-19T09:03:04+00:00 | status:active | CTX-E-RUN |  |
