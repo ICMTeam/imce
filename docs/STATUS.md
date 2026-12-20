@@ -105,6 +105,7 @@ CTX-E-RECORD → CTX-APP-CLI → CTX-GATE-M1 → CTX-WEB-ODE → CTX-GATE-M2 →
 
 | Time | Event | Node | Note |
 |---|---|---|---|
+| 2026-12-20T12:49:33+00:00 | awaiting-merge | CTX-K-MULTISCALE | PR #54: all 4 cpu CI jobs passed Configure and Build but were cancelled in Test  |
 | 2026-12-20T12:00:33+00:00 | glue | CTX-K-MULTISCALE | f598a5fd846c4fe27a8e3b125b022d032607a122ea4cbb3fde50c44057352726 |
 | 2026-12-20T12:00:22+00:00 | claim:seal | CTX-K-MULTISCALE | CLM-MULTISCALE-EFFECTIVE |
 | 2026-12-20T12:00:18+00:00 | evidence:pass |  | EVD-MULTISCALE-REVIEW-3 review by codex |
@@ -119,4 +120,3 @@ CTX-E-RECORD → CTX-APP-CLI → CTX-GATE-M1 → CTX-WEB-ODE → CTX-GATE-M2 →
 | 2026-12-20T00:35:02+00:00 | glue | CTX-K-SPACE-ELLIPTIC | 6c937973b16dfa419a28d22b079d4dcbd8036ed90cb7e16a27ac1a328450ec7d |
 | 2026-12-20T00:34:46+00:00 | claim:seal | CTX-K-SPACE-ELLIPTIC | CLM-SPACE-ELLIPTIC-ORDERS |
 | 2026-12-20T00:34:43+00:00 | evidence:pass |  | EVD-SPACE-REVIEW-4 review by codex |
-| 2026-12-20T00:30:14+00:00 | evidence:pass |  | EVD-SPACE-RELEASE-CLANG-1 test by claude |

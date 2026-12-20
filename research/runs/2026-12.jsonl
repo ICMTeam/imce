@@ -1646,3 +1646,4 @@
 {"commit": "e1751aa191f8b58fbaea43c3139d9be86462f436", "context": null, "event": "evidence:pass", "note": "EVD-MULTISCALE-REVIEW-3 review by codex", "time": "2026-12-20T12:00:18+00:00"}
 {"commit": "e1751aa191f8b58fbaea43c3139d9be86462f436", "context": "CTX-K-MULTISCALE", "event": "claim:seal", "note": "CLM-MULTISCALE-EFFECTIVE", "time": "2026-12-20T12:00:22+00:00"}
 {"commit": "e1751aa191f8b58fbaea43c3139d9be86462f436", "context": "CTX-K-MULTISCALE", "event": "glue", "manifest_hash": "f598a5fd846c4fe27a8e3b125b022d032607a122ea4cbb3fde50c44057352726", "time": "2026-12-20T12:00:33+00:00"}
+{"commit": "1e426c1cd6f3dabd9b914d5322870fb78a3c8b20", "context": "CTX-K-MULTISCALE", "event": "awaiting-merge", "note": "PR #54: all 4 cpu CI jobs passed Configure and Build but were cancelled in Test at the 30-min job cap (known CTX-BUILD tidy timeout; local 4-config round 328/328 passed); squash-merge needs lead approval", "time": "2026-12-20T12:49:33+00:00"}
