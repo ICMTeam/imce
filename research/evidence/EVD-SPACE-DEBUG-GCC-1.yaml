@@ -1,0 +1,27 @@
+kind: Evidence
+id: EVD-SPACE-DEBUG-GCC-1
+type: test
+by: claude
+verdict: pass
+commit: 775a414a39df3b89f57f742a73fe3c1855bb8605
+command: rm -rf build/cpu-debug && export CXX=g++-15 && cmake --preset cpu-debug
+  -DIMCE_REQUIRE_DOXYGEN=ON && cmake --build --preset cpu-debug && ctest --preset
+  cpu-debug && ctest --preset cpu-debug -R '^imce[.]kernels[.]space[.]' -V
+recorded_at: '2026-12-19T21:48:29+00:00'
+sources:
+- path: research/evidence/files/CTX-K-SPACE-ELLIPTIC/debug-gcc-15-1.log
+  sha256: fde7e9e19bb9259e9c0f573fb4d2d3d79bf9c60acfad6e030c532c10fed751f2
+tested_inputs:
+  kernels: f9de6d9b5d00e7126d7ab74133fa2af0aeb4e160a414da82117212a6f6f36dd7
+  kernels/space: e266fa188786ae5fc67cada7a86c37ae052cc5069775bcd7894d1655efc6760d
+  research/interfaces/space.json: 74cb968a6284a5468250ae32d7f03d4632fa6fbd2ec796fa10961ad9b9b1d3ba
+supports:
+- CLM-SPACE-ELLIPTIC-ORDERS
+claim_specs:
+  CLM-SPACE-ELLIPTIC-ORDERS: 7e8bbe55672e145438aef13b4a20cf95f2989978be9f62aa9e78e84cb25aa342
+config: gcc-15
+context_inputs:
+  CTX-K-MESH-QUAD: efb6938992abac97801636af9ec994031da4239355412234aa6f5b6e2b72f08d
+  CTX-K-ALGEBRA: 8a32f4aa593b8e746e897c7c8bb2e366c0b27a0ab0d325c86560572b9816be42
+  CTX-REF-B: 4d4353a08282b3acbf5794c650d398393a27a61605a7614170cba7c138362736
+subject: 78975f711269f8766f9eae609d7685bafe743669ba52fa718f0c1c23b7c3a9d6

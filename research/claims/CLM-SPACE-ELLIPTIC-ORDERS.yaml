@@ -1,0 +1,76 @@
+kind: Claim
+id: CLM-SPACE-ELLIPTIC-ORDERS
+context: CTX-K-SPACE-ELLIPTIC
+acceptance: A1
+statement: 'kernels.space (elliptic.h, work.h) solves -(a u'')'' = f on a bounded
+  uniform mesh with Dirichlet values by a conservative scheme declared in elliptic.h
+  and research/interfaces/space.json: node unknowns; cell conductance k_i = 1 /
+  int_cell 1/a (Gauss-Legendre, 4 points by default); cell flux q_i = k_i (u_{i+1}
+  - u_i) in the positive gradient flux convention q = a u''; balance q_i - q_{i-1}
+  = -int_{m_{i-1}}^{m_i} f at each interior node; a tridiagonal elimination; flux
+  recovery q_h(x) = q_c - int_{m_c}^x f, gradient recovery u_h'' = q_h / a, solution
+  recovery by linear interpolation of node values. Against the frozen B references
+  (benchmarks/references/B/expected.json, whose file digests imce.kernels.space.reference
+  checks against research/interfaces/ref-B.json and space.json, whose reference_sha256
+  equals the ref-B directory digest), for f = 1, a = 2 + sin(2 pi x / eps), eps
+  = 1/4, 1/16, 1/64, on N = (16 / eps) 2^k cells, k = 0..3, the maximum error of
+  the node values over the frozen observation points x = j eps / 16 (all nodes)
+  has observed orders log2(e_N / e_2N) within 0.05 of 2 for every pair and stays
+  above 1e-10 and above 1e3 times the reference allowance; the recovered gradient
+  and flux errors are at most 1e-10 on every mesh, the boundary values exactly 0,
+  the discrete flux constant q_0 + m_0 within 1e-10 of the frozen C, and the recovered
+  flux falls between neighbouring observation points by their distance to 1e-10:
+  for a constant source the cell fluxes are C_h - m_i, and C_h differs from C only
+  by the quadrature error of the conductances and rounding, so no second-order regime
+  of the gradient and flux is measurable on B. imce.kernels.space.elliptic shows
+  the design order 2 of solution, recovered gradient and recovered flux against
+  the exact manufactured solution u = sin(pi x), a = 2 + sin(2 pi x / 0.3) (a period
+  that does not divide [0, 1]), f = -(a u'')'', on N = 40 2^k cells, k = 0..5: at
+  the nodes j / 40 and at the inner points (3 j + 1) / 120 every observed order
+  of the pairs (N, 2N), N >= 80, is within 0.05 of 2 with solution and flux errors
+  above 1e-8; that the fluxes conserve the exact control-volume load (q_i - q_{i-1}
+  equals q(m_i) - q(m_{i-1}) of the exact flux to 1e-12); that the effective medium
+  a = sqrt 3, f = 1 gives u_0 = x (1 - x) / (2 sqrt 3) at the nodes to 1e-15 and
+  q_0 = 1/2 - x at the centres to 1e-14 on 1, 2, 8 and 64 cells; that without a
+  source (a = 1 + x, u(0) = 1, u(1) = 3) the node values equal 1 + 2 ln(1 + x) /
+  ln 2 to 1e-13 and the flux 2 / ln 2 to 1e-12, and with a = 1 the recovered solution
+  is 1 + 2 x at points between nodes to 1e-15; the recovered solution returns both
+  end values exactly (u(0) = 2^54, u(1) = 1 on one cell); that the work is charged
+  in a SpaceWork, all seven counts checked (10 cells, 4 points: 40 coefficient and
+  72 source evaluations, 10 cells assembled, one linear solve of 9 unknowns, one
+  elliptic solve, no failure; recovery 4 source evaluations off a cell centre, none
+  at it, one coefficient evaluation for a gradient; one cell: 4 coefficient evaluations,
+  no source evaluation, one linear solve of 0 unknowns); that a periodic mesh, 0,
+  -1 or 65 quadrature points, a Dirichlet value that is NaN or infinite, a vector
+  of the wrong size, a device-labelled vector or vectors sharing memory are refused
+  (kInvalidArgument, kShape, kMemoryAccess) with the vectors unchanged and all seven
+  counts zero; that a coefficient that is 0, negative, NaN or infinite on one cell,
+  a NaN source, or node values that overflow give kNumerical, charging the work
+  done and one failed solve, all seven counts checked (the bad cell: 12 coefficient
+  and 12 source evaluations, 3 cells, no linear solve; the NaN source: 8, 8 and
+  2 cells; the overflow: 16, 24, 4 cells and one linear solve of 3 unknowns); and
+  that the recovery functions refuse points outside the mesh (kIndex), a NaN point,
+  a wrong size, device memory, 0 points or a periodic mesh without changing the
+  value, and give kNumerical for a coefficient that is not positive at the point.
+  The public headers compile with exceptions disabled (imce.kernels.space.no_exceptions),
+  Doxygen reports no warning for them (imce.kernels.space.docs), and the module
+  passes the repository''s clang-format, clang-tidy and SPDX checks. The work is
+  on the host only. The tests are what these cases show; they are not a proof of
+  convergence for other coefficients.'
+status: verified
+inputs:
+- kernels/space
+- research/interfaces/space.json
+evidence:
+- EVD-SPACE-DEBUG-GCC-1
+- EVD-SPACE-DEBUG-CLANG-1
+- EVD-SPACE-RELEASE-GCC-1
+- EVD-SPACE-RELEASE-CLANG-1
+- EVD-SPACE-REVIEW-4
+input_hashes:
+  claim: 8eec818ef16ba36dab05e654484699998d2b3ef5c6904f7612cb43f20aa76195
+  kernels: f9de6d9b5d00e7126d7ab74133fa2af0aeb4e160a414da82117212a6f6f36dd7
+  kernels/space: e266fa188786ae5fc67cada7a86c37ae052cc5069775bcd7894d1655efc6760d
+  research/interfaces/space.json: 74cb968a6284a5468250ae32d7f03d4632fa6fbd2ec796fa10961ad9b9b1d3ba
+sealed_at: '2026-12-20T00:34:46+00:00'
+sealed_commit: cc37b9cc34627d20b40ec0a5e3d7677d3a0e93dd

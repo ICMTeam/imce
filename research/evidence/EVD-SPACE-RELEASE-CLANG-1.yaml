@@ -1,0 +1,27 @@
+kind: Evidence
+id: EVD-SPACE-RELEASE-CLANG-1
+type: test
+by: claude
+verdict: pass
+commit: 775a414a39df3b89f57f742a73fe3c1855bb8605
+command: rm -rf build/cpu-release && export CXX=clang++-21 && cmake --preset cpu-release
+  -DIMCE_REQUIRE_DOXYGEN=ON && cmake --build --preset cpu-release && ctest --preset
+  cpu-release && ctest --preset cpu-release -R '^imce[.]kernels[.]space[.]' -V
+recorded_at: '2026-12-20T00:30:13+00:00'
+sources:
+- path: research/evidence/files/CTX-K-SPACE-ELLIPTIC/release-clang-21-1.log
+  sha256: 6b3d20bdfc0ea259a5d583570d76295dd3dc39dbe3e8d7e569e39db10b82450e
+tested_inputs:
+  kernels: f9de6d9b5d00e7126d7ab74133fa2af0aeb4e160a414da82117212a6f6f36dd7
+  kernels/space: e266fa188786ae5fc67cada7a86c37ae052cc5069775bcd7894d1655efc6760d
+  research/interfaces/space.json: 74cb968a6284a5468250ae32d7f03d4632fa6fbd2ec796fa10961ad9b9b1d3ba
+supports:
+- CLM-SPACE-ELLIPTIC-ORDERS
+claim_specs:
+  CLM-SPACE-ELLIPTIC-ORDERS: 7e8bbe55672e145438aef13b4a20cf95f2989978be9f62aa9e78e84cb25aa342
+config: clang-21
+context_inputs:
+  CTX-K-MESH-QUAD: efb6938992abac97801636af9ec994031da4239355412234aa6f5b6e2b72f08d
+  CTX-K-ALGEBRA: 8a32f4aa593b8e746e897c7c8bb2e366c0b27a0ab0d325c86560572b9816be42
+  CTX-REF-B: 4d4353a08282b3acbf5794c650d398393a27a61605a7614170cba7c138362736
+subject: 6c68a9eae10e34a30420eb883f9a0389f3a3d28fe86a075f55017908a9839602
