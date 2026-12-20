@@ -1,0 +1,38 @@
+kind: Claim
+id: CLM-REFC-SOURCE
+context: CTX-REF-C
+acceptance: A1
+statement: The standard-library Python script benchmarks/references/C/reference_c.py,
+  which uses no IMCE code, checks for benchmark C (u_t-(a u_x)_x=-u/δ+f on [0,1]x[0,1],
+  a(x)=2+sin(2πx/ε), g=sin(πx)+ε sin(2πx/ε), b=1+exp(-t/δ)) by exact polynomial
+  algebra with rational coefficients in π, ε^±1, δ^±1 and the atoms sin(πx), cos(πx),
+  sin(2πx/ε), cos(2πx/ε), exp(-t/δ), for every ε and δ, that the residual u_t-(a u_x)_x+u/δ-f
+  of u=bg with f=b'g-b(a'g'+ag'')+bg/δ (benchmarks.md) is the zero polynomial, that
+  this f equals the hand-expanded form g/δ-(1+exp(-t/δ))(a'g'+ag'') with a', g',
+  g'' written out, that u(0,x)=2g and that u vanishes at x=0 and, with 1/ε an integer,
+  at x=1; that expected.json tabulates u, u_x and f in double precision for exactly
+  the pairs (ε,δ) of {1/4,1/16}x{1/10,1/100} (as cases.json must transcribe them)
+  at x=j/128 (j=0..128) and t=sδ (s=0,1/8,1/4,1/2,1,2,4) and t=1/4,1/2,1; that every
+  stored value differs from a 60-digit decimal evaluation of the expanded form (own
+  π, sin, cos, exp) by at most 2e-14 (u), 1e-12 (u_x) and 3e-10 (f), and the stored
+  reference error allowance equals the largest of these differences per quantity;
+  that the source from 60-digit central differences of u (step 1e-20) matches the
+  expanded f within 1e-15 at every tabulated point; that at 60 digits |u|<=1e-50
+  at x=0 and x=1 and |u(0,x)-2g(x)|<=1e-50; that expected.json equals a fresh computation
+  (relative 1e-13 or absolute 1e-15), SHA256SUMS pins the four files, and research/interfaces/ref-C.json
+  equals exactly the fields the script exports (context, path, the SHA-256 of each
+  file, check and mutation commands, independence, problem, coefficient (the string
+  of ref-B.json, checked by OVL-REFB-REFC), periods, δ values, observation rules,
+  quantities, symbolic identities and allowance). benchmarks/references/C/mutation_test.py
+  shows that each of 16 listed defects (among them a wrong sign in the source, a source
+  expansion without a'g', a wrong chain-rule factor, which the residual alone does
+  not detect, a wrong coefficient, source or gradient in the doubles, a wrong 60-digit
+  source, another δ set, fewer initial-layer times, a non-integer 1/ε, fewer space
+  points, a stored f moved by 1e-9 or u by 1e-14 with every file checksum refreshed,
+  a stale checksum and a wrong interface field) makes the check fail with the checks
+  it names. This is what the checks show on the recorded host, not a proof.
+status: proposed
+inputs:
+- benchmarks/references/C
+- research/interfaces/ref-C.json
+evidence: []
