@@ -21,6 +21,7 @@
 #include "gtest/gtest.h"
 #include "imce/engine/assess/assess.h"
 #include "imce/engine/catalog/catalog.h"
+#include "imce/engine/record/record.h"
 #include "imce/engine/run/run.h"
 #include "imce/engine/select/select.h"
 #include "imce/foundation/core/result.h"
@@ -205,6 +206,11 @@ inline double RetryTolerance(const std::vector<MethodCard>& cards,
   }
   ADD_FAILURE() << "no forward Euler candidate with N = 10";
   return 1.0;
+}
+
+// The provenance of the records of the tests.
+inline RecordProvenance TestProvenance() {
+  return {"imce-test", "0123456789abcdef0123456789abcdef01234567"};
 }
 
 // The bits of a double, so that equal means bit-identical.

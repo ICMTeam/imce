@@ -5,22 +5,31 @@
 // Replay.EveryFixture runs requests written here with RunOde() of
 // engine.run, on the steady clock, on a clock that ticks once per reading
 // and on a clock that advances with the work (driven by a step observer
-// that the replay does not have): a run that retries, one met at the first
+// that the replay does not have): runs that retry, one met at the first
 // attempt, an infeasible one, runs cancelled at each event of a retrying
-// run, runs stopped by time budgets around its solves, one over a memory
-// budget of one byte, and two refused requests. For each it makes the
-// record, writes it, reads the text back (the same document, the same
-// text), replays it with the same cards and checks that the report finds
-// every group identical and, field by field and bit by bit (doubles
-// compared by their bits), that the replayed OdeRunResult equals the
-// original: the selection and every candidate, the attempts with their
-// solves, estimates and results, the events, the retry decision, the
-// verdict with the judgement of each target, and the charges (peak memory
-// excepted, which the record documents as a measurement of the process).
-// It also checks that the fixtures reach every outcome they are written
-// for. Replay.DetectsChanges changes one member of a stored record at a
-// time and checks that the replay reports the difference in its group (and
-// that peak memory alone is not one).
+// run, runs stopped or not by time budgets around its solves, one over a
+// memory budget of one byte, and three requests refused as invalid. For
+// each it makes the record, writes it, reads the text back (the same
+// document, the same text), and checks the run record of the contract:
+// present exactly when the run has a selection with a candidate, then a
+// valid contract document (foundation.records) whose outcome, reason,
+// chosen candidate, attempts, work and wall time are those of the result
+// (names and ids written here), otherwise absent with its gap stated. It
+// replays the record with the same cards and checks that the report finds
+// every group identical and that the replayed OdeRunResult equals the
+// original, every field and every counter compared here, doubles by their
+// bits: the selection (filter decisions, every candidate, the weights and
+// their source), the attempts (their solves' work, estimates with their
+// differences, statuses, endpoints and samples, times), the events, the
+// retry decision and predicted time, the verdict with the judgement and
+// evidence of each target, and the charges (peak memory excepted, which the
+// record documents as a measurement of the process); and that a refusal is
+// replayed as the same refusal, code and message. It also checks that the
+// fixtures reach every outcome they are written for, a cancellation as
+// failed/cancelled. Replay.DetectsChanges changes one member of a stored
+// record at a time and checks that the replay reports the difference in
+// its group, and that peak memory alone is not one. Replay.Refusals checks
+// the refusals of the record functions and of malformed records.
 #include <cstddef>
 #include <cstdint>
 #include <optional>
@@ -41,6 +50,12 @@
 #include "imce/foundation/core/status.h"
 #include "imce/foundation/io/json.h"
 #include "imce/foundation/metering/clock.h"
+#include "imce/foundation/records/contracts.h"
+#include "imce/kernels/algebra/work.h"
+#include "imce/kernels/estimate/step_doubling.h"
+#include "imce/kernels/estimate/work.h"
+#include "imce/kernels/observe/work.h"
+#include "imce/kernels/time/step.h"
 #include "record_test_util.h"
 
 namespace imce {
@@ -50,9 +65,12 @@ using internal_engine_record_test::Bits;
 using internal_engine_record_test::Canceller;
 using internal_engine_record_test::Case;
 using internal_engine_record_test::Drive;
+using internal_engine_record_test::Member;
+using internal_engine_record_test::Number;
 using internal_engine_record_test::ObservationSet;
 using internal_engine_record_test::OdeCards;
 using internal_engine_record_test::RetryTolerance;
+using internal_engine_record_test::TestProvenance;
 using internal_engine_record_test::TickingClock;
 using internal_engine_record_test::WorkClock;
 
@@ -90,9 +108,10 @@ Ran RunAndRecord(const std::vector<MethodCard>& cards, const Fixture& f) {
   Ran ran;
   ran.result = RunOde(cards, request, control);
   Result<Json> record =
-      ran.result.ok()
-          ? MakeRunRecord(f.c.name, cards, request, *ran.result)
-          : MakeRefusedRecord(f.c.name, cards, request, ran.result.status());
+      ran.result.ok() ? MakeRunRecord(f.c.name, TestProvenance(), cards,
+                                      request, *ran.result)
+                      : MakeRefusedRecord(f.c.name, TestProvenance(), cards,
+                                          request, ran.result.status());
   EXPECT_TRUE(record.ok()) << f.c.name << ": " << record.status().message();
   if (!record.ok()) {
     return ran;
@@ -102,21 +121,6 @@ Ran RunAndRecord(const std::vector<MethodCard>& cards, const Fixture& f) {
   EXPECT_TRUE(text.ok()) << f.c.name;
   ran.text = text.ok() ? *text : std::string();
   return ran;
-}
-
-void ExpectSameEvents(const std::vector<RunEvent>& a,
-                      const std::vector<RunEvent>& b) {
-  ASSERT_EQ(a.size(), b.size());
-  for (std::size_t i = 0; i < a.size(); ++i) {
-    EXPECT_EQ(a[i].sequence, b[i].sequence) << i;
-    EXPECT_EQ(a[i].kind, b[i].kind) << i;
-    EXPECT_EQ(a[i].attempt, b[i].attempt) << i;
-    EXPECT_EQ(a[i].elapsed, b[i].elapsed) << i;
-    EXPECT_EQ(a[i].steps, b[i].steps) << i;
-    EXPECT_EQ(a[i].state, b[i].state) << i;
-    EXPECT_EQ(a[i].outcome, b[i].outcome) << i;
-    EXPECT_EQ(a[i].reason, b[i].reason) << i;
-  }
 }
 
 void ExpectSameDoubles(const std::vector<double>& a,
@@ -135,39 +139,133 @@ void ExpectSameOptional(const std::optional<double>& a,
   }
 }
 
+void ExpectSameCounts(const OdeWorkCounts& a, const OdeWorkCounts& b) {
+  EXPECT_EQ(a.steps, b.steps);
+  EXPECT_EQ(a.rhs_evaluations, b.rhs_evaluations);
+  EXPECT_EQ(a.jacobian_evaluations, b.jacobian_evaluations);
+  EXPECT_EQ(a.nonlinear_solves, b.nonlinear_solves);
+  EXPECT_EQ(a.newton_iterations, b.newton_iterations);
+  EXPECT_EQ(a.linear_solves, b.linear_solves);
+}
+
 void ExpectSameCounts(const std::optional<OdeWorkCounts>& a,
                       const std::optional<OdeWorkCounts>& b) {
   ASSERT_EQ(a.has_value(), b.has_value());
   if (a.has_value() && b.has_value()) {
-    EXPECT_EQ(a->steps, b->steps);
-    EXPECT_EQ(a->rhs_evaluations, b->rhs_evaluations);
-    EXPECT_EQ(a->jacobian_evaluations, b->jacobian_evaluations);
-    EXPECT_EQ(a->nonlinear_solves, b->nonlinear_solves);
-    EXPECT_EQ(a->newton_iterations, b->newton_iterations);
-    EXPECT_EQ(a->linear_solves, b->linear_solves);
+    ExpectSameCounts(*a, *b);
   }
 }
 
-// The strategy: the selection with every candidate, and the retry.
+void ExpectSameTimeWork(const TimeWork& a, const TimeWork& b) {
+  EXPECT_EQ(a.rhs_evaluations, b.rhs_evaluations);
+  EXPECT_EQ(a.jacobian_evaluations, b.jacobian_evaluations);
+  EXPECT_EQ(a.steps, b.steps);
+  EXPECT_EQ(a.rejected_steps, b.rejected_steps);
+  EXPECT_EQ(a.failed_steps, b.failed_steps);
+  EXPECT_EQ(a.algebra.residual_evaluations, b.algebra.residual_evaluations);
+  EXPECT_EQ(a.algebra.jacobian_evaluations, b.algebra.jacobian_evaluations);
+  EXPECT_EQ(a.algebra.linear_solves, b.algebra.linear_solves);
+  EXPECT_EQ(a.algebra.linear_unknowns, b.algebra.linear_unknowns);
+  EXPECT_EQ(a.algebra.newton_iterations, b.algebra.newton_iterations);
+  EXPECT_EQ(a.algebra.nonlinear_solves, b.algebra.nonlinear_solves);
+  EXPECT_EQ(a.algebra.failed_nonlinear_solves,
+            b.algebra.failed_nonlinear_solves);
+}
+
+void ExpectSameObserveWork(const ObserveWork& a, const ObserveWork& b) {
+  EXPECT_EQ(a.values_read, b.values_read);
+  EXPECT_EQ(a.samples, b.samples);
+  EXPECT_EQ(a.calls, b.calls);
+  EXPECT_EQ(a.failed_calls, b.failed_calls);
+}
+
+void ExpectSameEstimateWork(const EstimateWork& a, const EstimateWork& b) {
+  EXPECT_EQ(a.observations, b.observations);
+  EXPECT_EQ(a.observed_values, b.observed_values);
+  EXPECT_EQ(a.assessments, b.assessments);
+  EXPECT_EQ(a.unavailable, b.unavailable);
+}
+
+void ExpectSameCandidate(const OdeCandidate& x, const OdeCandidate& y) {
+  EXPECT_EQ(x.card, y.card);
+  EXPECT_EQ(x.card_index, y.card_index);
+  EXPECT_EQ(x.estimator, y.estimator);
+  EXPECT_EQ(x.coarse_steps, y.coarse_steps);
+  EXPECT_EQ(Bits(x.step_over_scale), Bits(y.step_over_scale));
+  EXPECT_EQ(x.regime, y.regime);
+  ExpectSameDoubles(x.predicted_estimates, y.predicted_estimates);
+  ExpectSameCounts(x.predicted_work, y.predicted_work);
+  EXPECT_EQ(Bits(x.weighted_work), Bits(y.weighted_work));
+  EXPECT_EQ(x.exclusion, y.exclusion);
+}
+
+// The strategy: the selection with every decision and candidate, and the
+// retry.
 void ExpectSameStrategy(const OdeRunResult& a, const OdeRunResult& b) {
   ASSERT_EQ(a.selection.has_value(), b.selection.has_value());
   if (a.selection.has_value() && b.selection.has_value()) {
-    EXPECT_EQ(a.selection->chosen, b.selection->chosen);
-    ASSERT_EQ(a.selection->candidates.size(), b.selection->candidates.size());
-    for (std::size_t i = 0; i < a.selection->candidates.size(); ++i) {
-      const OdeCandidate& x = a.selection->candidates[i];
-      const OdeCandidate& y = b.selection->candidates[i];
-      EXPECT_EQ(x.card, y.card);
-      EXPECT_EQ(x.coarse_steps, y.coarse_steps);
-      EXPECT_EQ(x.estimator, y.estimator);
-      EXPECT_EQ(x.exclusion, y.exclusion);
-      EXPECT_EQ(Bits(x.weighted_work), Bits(y.weighted_work));
-      EXPECT_EQ(Bits(x.step_over_scale), Bits(y.step_over_scale));
-      ExpectSameDoubles(x.predicted_estimates, y.predicted_estimates);
+    const OdeSelection& x = *a.selection;
+    const OdeSelection& y = *b.selection;
+    ASSERT_EQ(x.filter.size(), y.filter.size());
+    for (std::size_t i = 0; i < x.filter.size(); ++i) {
+      EXPECT_EQ(x.filter[i].card, y.filter[i].card);
+      EXPECT_EQ(x.filter[i].reason, y.filter[i].reason);
+      EXPECT_EQ(x.filter[i].explanation, y.filter[i].explanation);
+      EXPECT_EQ(x.filter[i].first_applicable_steps,
+                y.filter[i].first_applicable_steps);
     }
+    ASSERT_EQ(x.candidates.size(), y.candidates.size());
+    for (std::size_t i = 0; i < x.candidates.size(); ++i) {
+      ExpectSameCandidate(x.candidates[i], y.candidates[i]);
+    }
+    EXPECT_EQ(x.chosen, y.chosen);
+    EXPECT_EQ(Bits(x.weights.rhs_evaluations), Bits(y.weights.rhs_evaluations));
+    EXPECT_EQ(Bits(x.weights.jacobian_evaluations),
+              Bits(y.weights.jacobian_evaluations));
+    EXPECT_EQ(Bits(x.weights.linear_solves), Bits(y.weights.linear_solves));
+    EXPECT_EQ(x.weights_source, y.weights_source);
   }
   EXPECT_EQ(a.retry, b.retry);
   EXPECT_EQ(a.retry_predicted_time, b.retry_predicted_time);
+}
+
+void ExpectSameEvents(const std::vector<RunEvent>& a,
+                      const std::vector<RunEvent>& b) {
+  ASSERT_EQ(a.size(), b.size());
+  for (std::size_t i = 0; i < a.size(); ++i) {
+    EXPECT_EQ(a[i].sequence, b[i].sequence) << i;
+    EXPECT_EQ(a[i].kind, b[i].kind) << i;
+    EXPECT_EQ(a[i].attempt, b[i].attempt) << i;
+    EXPECT_EQ(a[i].elapsed, b[i].elapsed) << i;
+    EXPECT_EQ(a[i].steps, b[i].steps) << i;
+    EXPECT_EQ(a[i].state, b[i].state) << i;
+    EXPECT_EQ(a[i].outcome, b[i].outcome) << i;
+    EXPECT_EQ(a[i].reason, b[i].reason) << i;
+  }
+}
+
+void ExpectSameAttempt(const OdeAttempt& x, const OdeAttempt& y) {
+  EXPECT_EQ(x.candidate, y.candidate);
+  EXPECT_EQ(x.card, y.card);
+  EXPECT_EQ(x.coarse_steps, y.coarse_steps);
+  ExpectSameCounts(x.coarse_work, y.coarse_work);
+  ExpectSameCounts(x.fine_work, y.fine_work);
+  ExpectSameTimeWork(x.time_work, y.time_work);
+  ExpectSameObserveWork(x.observe_work, y.observe_work);
+  ExpectSameEstimateWork(x.estimate_work, y.estimate_work);
+  ASSERT_EQ(x.estimates.size(), y.estimates.size());
+  for (std::size_t t = 0; t < x.estimates.size(); ++t) {
+    const ErrorAssessment& ex = x.estimates[t].assessment;
+    const ErrorAssessment& ey = y.estimates[t].assessment;
+    EXPECT_EQ(ex.reason(), ey.reason());
+    ExpectSameOptional(ex.estimate(), ey.estimate());
+    ExpectSameOptional(ex.difference(), ey.difference());
+  }
+  EXPECT_EQ(x.solve_status.code(), y.solve_status.code());
+  EXPECT_EQ(x.solve_status.message(), y.solve_status.message());
+  ExpectSameOptional(x.endpoint, y.endpoint);
+  ExpectSameDoubles(x.samples, y.samples);
+  EXPECT_EQ(x.time, y.time);
 }
 
 // The steps: the events and every attempt with its solves.
@@ -175,28 +273,7 @@ void ExpectSameSteps(const OdeRunResult& a, const OdeRunResult& b) {
   ExpectSameEvents(a.events, b.events);
   ASSERT_EQ(a.attempts.size(), b.attempts.size());
   for (std::size_t i = 0; i < a.attempts.size(); ++i) {
-    const OdeAttempt& x = a.attempts[i];
-    const OdeAttempt& y = b.attempts[i];
-    EXPECT_EQ(x.candidate, y.candidate);
-    EXPECT_EQ(x.card, y.card);
-    EXPECT_EQ(x.coarse_steps, y.coarse_steps);
-    ExpectSameCounts(x.coarse_work, y.coarse_work);
-    ExpectSameCounts(x.fine_work, y.fine_work);
-    EXPECT_EQ(x.time_work.steps, y.time_work.steps);
-    EXPECT_EQ(x.time_work.rhs_evaluations, y.time_work.rhs_evaluations);
-    EXPECT_EQ(x.observe_work.values_read, y.observe_work.values_read);
-    EXPECT_EQ(x.estimate_work.observations, y.estimate_work.observations);
-    EXPECT_EQ(x.solve_status.code(), y.solve_status.code());
-    ExpectSameOptional(x.endpoint, y.endpoint);
-    ExpectSameDoubles(x.samples, y.samples);
-    EXPECT_EQ(x.time, y.time);
-    ASSERT_EQ(x.estimates.size(), y.estimates.size());
-    for (std::size_t t = 0; t < x.estimates.size(); ++t) {
-      EXPECT_EQ(x.estimates[t].assessment.reason(),
-                y.estimates[t].assessment.reason());
-      ExpectSameOptional(x.estimates[t].assessment.estimate(),
-                         y.estimates[t].assessment.estimate());
-    }
+    ExpectSameAttempt(a.attempts[i], b.attempts[i]);
   }
 }
 
@@ -228,9 +305,109 @@ void ExpectSameCost(const RunCharges& a, const RunCharges& b) {
     EXPECT_EQ(a.phase_time[p], b.phase_time[p]) << p;
   }
   EXPECT_EQ(a.wall_time, b.wall_time);
-  EXPECT_EQ(Bits(a.weighted_work), Bits(b.weighted_work));
+  ExpectSameTimeWork(a.time_work, b.time_work);
+  ExpectSameObserveWork(a.observe_work, b.observe_work);
   ExpectSameCounts(a.solve_work, b.solve_work);
-  EXPECT_EQ(a.estimate_work.assessments, b.estimate_work.assessments);
+  ExpectSameEstimateWork(a.estimate_work, b.estimate_work);
+  EXPECT_EQ(Bits(a.weighted_work), Bits(b.weighted_work));
+}
+
+// Names written here (error-and-cost.md, ADR 0005).
+std::string OutcomeText(Outcome outcome) {
+  switch (outcome) {
+    case Outcome::kTargetMet:
+      return "target_met";
+    case Outcome::kTargetMissed:
+      return "target_missed";
+    case Outcome::kBudgetExceeded:
+      return "budget_exceeded";
+    case Outcome::kInfeasible:
+      return "infeasible";
+    case Outcome::kAssessmentUnavailable:
+      return "assessment_unavailable";
+    case Outcome::kFailed:
+      return "failed";
+  }
+  return "?";
+}
+
+std::string ReasonText(FailureReason reason) {
+  switch (reason) {
+    case FailureReason::kNone:
+      return "none";
+    case FailureReason::kCancelled:
+      return "cancelled";
+    case FailureReason::kInvalidRequest:
+      return "invalid_request";
+    case FailureReason::kSolverFailure:
+      return "solver_failure";
+    case FailureReason::kInternalError:
+      return "internal_error";
+  }
+  return "?";
+}
+
+std::string Text(const Json& value) {
+  const Result<std::string_view> text = value.AsString();
+  EXPECT_TRUE(text.ok());
+  return text.ok() ? std::string(*text) : std::string();
+}
+
+const Json& Element(const Json& array, std::size_t index) {
+  const Result<const Json*> found = array.At(index);
+  EXPECT_TRUE(found.ok()) << index;
+  static const Json null_json;
+  return found.ok() ? **found : null_json;
+}
+
+// The run record of the contract: present exactly when the run has a
+// selection with a candidate, valid, and agreeing with the result.
+void ExpectContractRecord(const Ran& ran) {
+  const Json& document = Member(ran.record, "run_record");
+  const Json& gap = Member(ran.record, "run_record_gap");
+  const bool representable = ran.result.ok() &&
+                             ran.result->selection.has_value() &&
+                             !ran.result->selection->candidates.empty();
+  if (!representable || !ran.result.ok()) {
+    EXPECT_EQ(document.kind(), JsonKind::kNull);
+    EXPECT_FALSE(Text(gap).empty());
+    return;
+  }
+  ASSERT_EQ(document.kind(), JsonKind::kObject) << Text(gap);
+  EXPECT_EQ(gap.kind(), JsonKind::kNull);
+  const Result<std::string> text = WriteJson(document);
+  ASSERT_TRUE(text.ok());
+  const Result<ContractDocument> valid = ReadContractDocument(*text);
+  ASSERT_TRUE(valid.ok()) << valid.status().message();
+  EXPECT_EQ(valid->kind, ContractKind::kRunRecord);
+  const OdeRunResult& r = *ran.result;
+  const Json& assessment = Member(document, "assessment");
+  EXPECT_EQ(Text(Member(assessment, "outcome")),
+            OutcomeText(r.verdict.outcome));
+  if (r.verdict.outcome == Outcome::kFailed) {
+    EXPECT_EQ(Text(Member(assessment, "reason_code")),
+              ReasonText(r.verdict.reason));
+  }
+  const Json& chosen = Member(Member(document, "selection"), "chosen");
+  if (r.selection.has_value() && r.selection->chosen.has_value()) {
+    EXPECT_EQ(Text(chosen), "c" + std::to_string(*r.selection->chosen));
+  } else {
+    EXPECT_EQ(chosen.kind(), JsonKind::kNull);
+  }
+  const Json& attempts = Member(document, "attempts");
+  ASSERT_EQ(attempts.size(), r.attempts.size());
+  for (std::size_t i = 0; i < r.attempts.size(); ++i) {
+    const Json& attempt = Element(attempts, i);
+    EXPECT_EQ(Text(Member(attempt, "candidate")),
+              "c" + std::to_string(r.attempts[i].candidate));
+    EXPECT_EQ(Number(Member(attempt, "accepted_steps")),
+              static_cast<double>(r.attempts[i].time_work.steps));
+  }
+  const Json& cost = Member(document, "cost");
+  EXPECT_EQ(Number(Member(Member(cost, "work"), "rhs_evaluations")),
+            static_cast<double>(r.charges.time_work.rhs_evaluations));
+  EXPECT_EQ(Bits(Number(Member(Member(cost, "measured"), "wall_time_seconds"))),
+            Bits(static_cast<double>(r.charges.wall_time.count()) * 1e-9));
 }
 
 // The fixtures, each with what it is written to reach.
@@ -291,15 +468,24 @@ std::vector<Fixture> Fixtures(const std::vector<MethodCard>& cards) {
       .c.budget_seconds = 0.0;
   add("refused.devices", {{SelectQoi::kEndpoint, endpoint}}, Drive::kSteady)
       .c.devices.clear();
+  // A request that is a valid problem specification (two QoIs with
+  // distinct ids) and that engine.run refuses (each QoI at most once).
+  add("refused.duplicate",
+      {{SelectQoi::kEndpoint, 1e-3}, {SelectQoi::kEndpoint, 1e-2}},
+      Drive::kSteady);
   return made;
 }
 
-// What the fixture reached: the outcome's name, or `refused`.
+// What the fixture reached: the outcome's name (with the reason of a
+// failure), or `refused`.
 std::string Reached(const Ran& ran) {
   if (!ran.result.ok()) {
     return "refused";
   }
-  std::string reached(OutcomeName(ran.result->verdict.outcome));
+  std::string reached = OutcomeText(ran.result->verdict.outcome);
+  if (ran.result->verdict.outcome == Outcome::kFailed) {
+    reached += "/" + ReasonText(ran.result->verdict.reason);
+  }
   if (ran.result->state == RunState::kStoppedByBudget) {
     reached += "/stopped";
   }
@@ -309,17 +495,43 @@ std::string Reached(const Ran& ran) {
   return reached;
 }
 
+// The replay of a refused request is the same refusal.
+void ExpectSameRefusal(const Ran& ran, const ReplayReport& report) {
+  EXPECT_FALSE(report.result.has_value());
+  const Json& refusal = Member(report.replayed, "refusal");
+  ASSERT_EQ(refusal.kind(), JsonKind::kObject);
+  EXPECT_EQ(Text(Member(refusal, "code")),
+            std::string(ErrorCodeName(ran.result.status().code())));
+  EXPECT_EQ(Text(Member(refusal, "message")),
+            std::string(ran.result.status().message()));
+  EXPECT_EQ(Member(report.replayed, "run").kind(), JsonKind::kNull);
+}
+
 TEST(Replay, EveryFixture) {
   const std::vector<MethodCard> cards = OdeCards();
   ASSERT_FALSE(cards.empty());
   std::set<std::string> reached;
   std::size_t refused = 0;
+  std::size_t contract_records = 0;
   for (const Fixture& f : Fixtures(cards)) {
     SCOPED_TRACE(f.c.name);
     const Ran ran = RunAndRecord(cards, f);
     ASSERT_FALSE(ran.text.empty());
     reached.insert(Reached(ran));
     refused += ran.result.ok() ? 0 : 1;
+    // The refused fixtures are refused as invalid, the others run.
+    EXPECT_EQ(ran.result.ok(), f.c.name.rfind("refused.", 0) != 0);
+    if (!ran.result.ok()) {
+      EXPECT_EQ(ran.result.status().code(), ErrorCode::kInvalidArgument);
+    }
+    if (f.cancel_at.has_value() && ran.result.ok() &&
+        ran.result->state == RunState::kCancelled) {
+      EXPECT_EQ(ran.result->verdict.outcome, Outcome::kFailed);
+      EXPECT_EQ(ran.result->verdict.reason, FailureReason::kCancelled);
+    }
+    ExpectContractRecord(ran);
+    contract_records +=
+        Member(ran.record, "run_record").kind() == JsonKind::kObject ? 1 : 0;
     // Persistence: the text reads back as the same document and text.
     const Result<Json> read = ReadRunRecord(ran.text);
     ASSERT_TRUE(read.ok()) << read.status().message();
@@ -334,14 +546,12 @@ TEST(Replay, EveryFixture) {
     EXPECT_TRUE(report->steps_identical);
     EXPECT_TRUE(report->verdict_identical);
     EXPECT_TRUE(report->cost_identical);
+    EXPECT_TRUE(report->contract_identical);
+    EXPECT_TRUE(report->identical());
     EXPECT_TRUE(report->differences.empty()) << report->differences.front();
     ASSERT_EQ(report->result.has_value(), ran.result.ok());
     if (!ran.result.ok()) {
-      // A refusal is replayed as the same refusal.
-      const Result<OdeRunResult> direct =
-          RunOde(cards, f.c.Request(), RunControl{});
-      ASSERT_FALSE(direct.ok());
-      EXPECT_EQ(direct.status().code(), ran.result.status().code());
+      ExpectSameRefusal(ran, *report);
       continue;
     }
     if (!report->result.has_value()) {
@@ -354,13 +564,27 @@ TEST(Replay, EveryFixture) {
     ExpectSameCost(ran.result->charges, replayed.charges);
   }
   // The fixtures reach what they are written for.
-  EXPECT_EQ(refused, 2U);
+  EXPECT_EQ(refused, 3U);
+  EXPECT_GE(contract_records, 25U);
   for (const std::string expected :
        {"target_met", "target_met/retried", "target_missed", "infeasible",
-        "failed", "budget_exceeded", "budget_exceeded/stopped",
+        "failed/cancelled", "budget_exceeded", "budget_exceeded/stopped",
         "budget_exceeded/stopped/retried"}) {
     EXPECT_TRUE(reached.count(expected) == 1) << expected;
   }
+}
+
+// Replaces the last occurrence of `from` before `anchor` in `text`.
+std::string ChangedBefore(std::string text, std::string_view anchor,
+                          std::string_view from, std::string_view to) {
+  const std::size_t at = text.find(anchor);
+  EXPECT_NE(at, std::string::npos) << anchor;
+  const std::size_t where = text.rfind(from, at);
+  EXPECT_NE(where, std::string::npos) << from;
+  if (where != std::string::npos) {
+    text.replace(where, from.size(), to);
+  }
+  return text;
 }
 
 // Replaces the first occurrence of `from` after `anchor` in `text`.
@@ -376,15 +600,19 @@ std::string Changed(std::string text, std::string_view anchor,
   return text;
 }
 
-TEST(Replay, DetectsChanges) {
-  const std::vector<MethodCard> cards = OdeCards();
+Ran RetryingRun(const std::vector<MethodCard>& cards) {
   Fixture f;
   f.c.name = "retry.endpoint.ticking";
   f.c.times = ObservationSet();
   f.c.targets = {
       {SelectQoi::kEndpoint, RetryTolerance(cards, SelectQoi::kEndpoint)}};
   f.drive = Drive::kTicking;
-  const Ran ran = RunAndRecord(cards, f);
+  return RunAndRecord(cards, f);
+}
+
+TEST(Replay, DetectsChanges) {
+  const std::vector<MethodCard> cards = OdeCards();
+  const Ran ran = RetryingRun(cards);
   ASSERT_TRUE(ran.result.ok());
   ASSERT_EQ(ran.result->attempts.size(), 2U);
   ASSERT_EQ(ran.result->verdict.outcome, Outcome::kTargetMet);
@@ -393,85 +621,140 @@ TEST(Replay, DetectsChanges) {
   struct Change {
     std::string what;
     std::string text;
-    bool strategy, steps, verdict, cost;
+    bool strategy, steps, verdict, cost, contract;
   };
   const Change changes[] = {
       {"the verdict",
        Changed(ran.text, R"("first_verdict":)", R"("outcome":"target_met")",
                R"("outcome":"target_missed")"),
-       true, true, false, true},
+       true, true, false, true, true},
       {"the retry decision",
        Changed(ran.text, R"("retry":)", R"("scheduled")", R"("no_candidate")"),
-       false, true, true, true},
+       false, true, true, true, true},
       {"the steps of the retry",
        Changed(ran.text, R"("kind":"retry_scheduled")", R"("steps":)" + n_text,
                R"("steps":)" + n_text + "1"),
-       true, false, true, true},
+       true, false, true, true, true},
       // The time of an event: the replay's clock returns it, so the
       // replayed event has it too, and the time charged to the phases no
-      // longer agrees with the stored charges.
+      // longer agrees with the stored charges and run record.
       {"the time of an event",
        Changed(ran.text, R"("events":[)", R"("elapsed_ns":1000000,)",
                R"("elapsed_ns":1000001,)"),
-       true, true, true, false},
+       true, true, true, false, false},
       {"the charged work",
        Changed(ran.text, R"("charges":)", R"("weighted_work":)",
                R"("weighted_work":1)"),
-       true, true, true, false},
-      // Peak memory is not compared.
+       true, true, true, false, true},
+      {"the work of the run record",
+       Changed(ran.text, R"("run_record":)", R"("weighted_work":)",
+               R"("weighted_work":1)"),
+       true, true, true, true, false},
+      // Peak memory is not compared, in the charges or the run record.
       {"peak memory",
-       Changed(ran.text, R"("peak_memory_bytes":)", R"("peak_memory_bytes":)",
+       Changed(ran.text, R"("charges":)", R"("peak_memory_bytes":)",
                R"("peak_memory_bytes":1)"),
-       true, true, true, true},
+       true, true, true, true, true},
+      {"peak memory of the run record",
+       Changed(ran.text, R"("measured":)", R"("peak_memory_bytes":)",
+               R"("peak_memory_bytes":1)"),
+       true, true, true, true, true},
   };
   for (const Change& change : changes) {
-    ASSERT_NE(change.text, ran.text);
+    ASSERT_NE(change.text, ran.text) << change.what;
     const Result<Json> read = ReadRunRecord(change.text);
-    ASSERT_TRUE(read.ok()) << read.status().message();
+    ASSERT_TRUE(read.ok()) << change.what << ": " << read.status().message();
     const Result<ReplayReport> report = ReplayRunRecord(cards, *read);
     ASSERT_TRUE(report.ok()) << report.status().message();
     EXPECT_EQ(report->strategy_identical, change.strategy) << change.what;
     EXPECT_EQ(report->steps_identical, change.steps) << change.what;
     EXPECT_EQ(report->verdict_identical, change.verdict) << change.what;
     EXPECT_EQ(report->cost_identical, change.cost) << change.what;
-    EXPECT_EQ(report->identical(),
-              change.strategy && change.steps && change.verdict && change.cost);
+    EXPECT_EQ(report->contract_identical, change.contract) << change.what;
+    EXPECT_EQ(report->identical(), change.strategy && change.steps &&
+                                       change.verdict && change.cost &&
+                                       change.contract);
   }
 }
 
 TEST(Replay, Refusals) {
   const std::vector<MethodCard> cards = OdeCards();
-  Fixture f;
-  f.c.name = "met";
-  f.c.targets = {{SelectQoi::kEndpoint, 1e-3}};
-  const Ran ran = RunAndRecord(cards, f);
+  const Ran ran = RetryingRun(cards);
   ASSERT_TRUE(ran.result.ok());
   // Other cards than the record's.
   const std::span<const MethodCard> fewer(cards.data(), cards.size() - 1);
   EXPECT_EQ(ReplayRunRecord(fewer, ran.record).status().code(),
             ErrorCode::kInvalidArgument);
-  // Another version, another format, a missing member, a bad id.
-  EXPECT_EQ(ReadRunRecord(Changed(ran.text, R"("version":)", "0.1.0", "0.2.0"))
+  // Another version: of the record and of its run record.
+  std::string other_version = ran.text;
+  const std::size_t last = other_version.rfind(R"("version":"0.1.0")");
+  ASSERT_NE(last, std::string::npos);
+  other_version.replace(last, 17, R"("version":"0.2.0")");
+  EXPECT_EQ(ReadRunRecord(other_version).status().code(), ErrorCode::kVersion);
+  EXPECT_EQ(ReadRunRecord(ChangedBefore(ran.text, R"("run_record_gap":)",
+                                        R"("version":"0.1.0")",
+                                        R"("version":"0.2.0")"))
                 .status()
                 .code(),
             ErrorCode::kVersion);
-  EXPECT_EQ(ReadRunRecord(
-                Changed(ran.text, R"("format":)", "imce.engine", "imce.other"))
+  ASSERT_TRUE(ran.result->retry_predicted_time.has_value());
+  const std::string predicted =
+      R"("retry_predicted_time_ns":)" +
+      std::to_string(
+          ran.result->retry_predicted_time.value_or(Nanoseconds(0)).count());
+  // Malformed records: another format, a member renamed, a name outside
+  // its enumeration, an integer out of its range, a wrong kind, a run
+  // record that breaks its contract, an attempt without its candidate, and
+  // text that is not JSON.
+  const std::string malformed[] = {
+      Changed(ran.text, R"("format":)", "imce.engine", "imce.other"),
+      Changed(ran.text, R"("run":)", R"("retry":)", R"("retries":)"),
+      Changed(ran.text, R"("run":)", R"("retry":"scheduled")",
+              R"("retry":"bogus")"),
+      Changed(ran.text, R"("first_verdict":)", R"("outcome":"target_met")",
+              R"("outcome":"bogus")"),
+      Changed(ran.text, R"("run":)", predicted,
+              R"("retry_predicted_time_ns":9223372036854775808)"),
+      Changed(ran.text, R"("charges":)", R"("wall_time_ns":)",
+              R"("wall_time_ns":-)"),
+      Changed(ran.text, R"("attempts":[{)", R"("weighted_work":)",
+              R"("weighted_work":"x","x":)"),
+      Changed(ran.text, R"("run_record":)", R"("outcome":"target_met")",
+              R"("outcome":"bogus")"),
+      Changed(ran.text, R"("attempts":[{)", R"("candidate":)",
+              R"("candidate":9999)"),
+      "{",
+  };
+  for (const std::string& text : malformed) {
+    EXPECT_EQ(ReadRunRecord(text).status().code(), ErrorCode::kEncoding)
+        << text.substr(0, 80);
+  }
+  // The record functions: a bad id, a bad provenance, a refusal that is
+  // not one of the request.
+  Fixture f;
+  f.c.name = "x";
+  f.c.targets = {{SelectQoi::kEndpoint, 1e-3}};
+  const OdeRunRequest valid = f.c.Request();
+  EXPECT_EQ(MakeRunRecord("a b", TestProvenance(), cards, valid, *ran.result)
                 .status()
                 .code(),
-            ErrorCode::kEncoding);
-  EXPECT_EQ(ReadRunRecord(
-                Changed(ran.text, R"("run":)", R"("retry":)", R"("retries":)"))
-                .status()
-                .code(),
-            ErrorCode::kEncoding);
-  EXPECT_EQ(ReadRunRecord("{").status().code(), ErrorCode::kEncoding);
-  const OdeRunRequest request = f.c.Request();
-  EXPECT_EQ(MakeRunRecord("a b", cards, request, *ran.result).status().code(),
             ErrorCode::kInvalidArgument);
-  EXPECT_EQ(
-      MakeRefusedRecord("a", cards, request, Status::Ok()).status().code(),
-      ErrorCode::kInvalidArgument);
+  EXPECT_EQ(MakeRunRecord("a", {"v", "not-a-commit"}, cards, valid, *ran.result)
+                .status()
+                .code(),
+            ErrorCode::kInvalidArgument);
+  for (const ErrorCode code :
+       {ErrorCode::kOverflow, ErrorCode::kInternal, ErrorCode::kAllocation}) {
+    EXPECT_EQ(MakeRefusedRecord("a", TestProvenance(), cards, valid,
+                                Status(code, "x"))
+                  .status()
+                  .code(),
+              ErrorCode::kInvalidArgument);
+  }
+  EXPECT_EQ(MakeRefusedRecord("a", TestProvenance(), cards, valid, Status::Ok())
+                .status()
+                .code(),
+            ErrorCode::kInvalidArgument);
 }
 
 }  // namespace

@@ -2,32 +2,42 @@ kind: Claim
 id: CLM-RECORD-REPLAY
 context: CTX-E-RECORD
 acceptance: A1
-statement: ReplayRunRecord() (engine/record/include/imce/engine/record/record.h)
-  runs the request of a record again with RunOde() and the same cards, on a clock
-  that returns at its k-th reading the recorded elapsed time of the k-th event,
-  requesting a recorded cancellation at the safe point before its stopped event,
-  and compares the replay's record with the stored one bit by bit in four groups
-  (strategy, steps, verdict, cost; peak memory, a measurement of the process,
-  is kept and not compared). imce.engine.record.replay_test checks, on 33 requests
-  written in the test (retrying runs on the steady clock and on a clock that ticks
-  once per reading, a joint request met at the first attempt, an infeasible one,
-  cancellations at each of the 12 events of a retrying run and at two events on
-  the steady clock, 8 time budgets on a clock advanced by a step observer the
-  replay does not have, 3 time budgets on the ticking clock, a memory budget of
-  one byte, and two refused requests), that the record written as text reads back
-  as the same document and the same text, that its replay reports every group
-  identical, and that the replayed OdeRunResult equals the original field by field,
-  doubles by their bits (selection and every candidate, attempts with their solves,
-  estimates, endpoints and samples, events, retry decision and predicted time,
-  verdict and the judgement of each target, charges); that the fixtures reach
-  target_met with and without retry, target_missed, infeasible, failed/cancelled,
-  budget_exceeded with and without a stop, and a stop in the retry; that a refused
-  request is replayed as the same refusal; that changing the verdict, the retry
-  decision, the steps of an event, an event time or the charged work of a stored
-  record is reported in the documented groups, and peak memory alone is not; and
-  refusals of other cards, another version or format, a malformed record, a bad
-  id and an Ok refusal. The tests run in cpu-debug and cpu-release with g++-15 and
-  clang++-21. This is what the tests show, not a proof over all inputs.
+statement: A record of engine.record (engine/record/include/imce/engine/record/record.h)
+  holds the request, the event times and the whole OdeRunResult of a RunOde() request,
+  and the ADR 0005 run record (contract run_record 0.1.0) whenever that contract
+  can represent the run, with the reason when it cannot; ReplayRunRecord() runs
+  the request again with the same cards on a clock that returns at its k-th reading
+  the recorded elapsed time of the k-th event, requesting a recorded cancellation
+  at the safe point before its stopped event, and compares the replay's record
+  with the stored one bit by bit in five groups (strategy, steps, verdict, cost,
+  run record; peak memory, a measurement of the process, is kept and not compared).
+  imce.engine.record.replay_test checks, on 34 requests written in the test (retrying
+  runs on the steady clock and on a clock that ticks once per reading, a joint request
+  met at the first attempt, an infeasible one, cancellations at each of the 12 events
+  of a retrying run and at two events on the steady clock, 8 time budgets on a clock
+  advanced by a step observer the replay does not have, 3 time budgets on the ticking
+  clock, a memory budget of one byte, and three requests refused as invalid), that
+  the record written as text reads back as the same document and the same text; that
+  the run record is present exactly when the run has a selection with a candidate,
+  is then a valid contract document whose outcome, reason, chosen candidate, attempts,
+  work and wall time are those of the result, and is otherwise absent with its gap
+  stated (at least 25 of the 34 have one); that the replay reports every group identical
+  and that the replayed OdeRunResult equals the original in every field and counter,
+  doubles by their bits (selection with filter decisions, candidates, weights and
+  source; attempts with their solves' work, estimates and differences, statuses,
+  endpoints, samples and times; events; retry decision and predicted time; verdict
+  with the evidence and judgement of each target; charges); that a refused request
+  is replayed as the same refusal, code and message; that the fixtures reach target_met
+  with and without retry, target_missed, infeasible, failed/cancelled, budget_exceeded
+  with and without a stop, and a stop in the retry; that changing the verdict, the
+  retry decision, the steps of an event, an event time, the charged work or the
+  work of the run record in a stored record is reported in the documented groups,
+  and peak memory alone is not; and the refusals of other cards, another record
+  or contract version, malformed records (format, member, enumeration name, integer
+  range, kind, contract violation, attempt without candidate, text not JSON), a bad
+  id or provenance, and a refusal that is not of the request. The tests run in cpu-debug
+  and cpu-release with g++-15 and clang++-21. This is what the tests show, not a
+  proof over all inputs.
 status: proposed
 inputs:
 - engine/record

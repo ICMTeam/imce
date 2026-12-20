@@ -25,20 +25,26 @@
 #include "imce/foundation/core/status.h"
 #include "imce/foundation/io/json.h"
 #include "imce/foundation/metering/clock.h"
+#include "imce/foundation/records/contracts.h"
+#include "imce/foundation/records/schema.h"
+#include "imce/foundation/records/value.h"
 #include "imce/kernels/algebra/work.h"
 #include "imce/kernels/estimate/step_doubling.h"
 #include "imce/kernels/estimate/work.h"
 #include "imce/kernels/observe/work.h"
 #include "imce/kernels/time/step.h"
+#include "record_schema.h"
 
 namespace imce {
 namespace internal_engine_record {
 namespace {
 
+using internal_engine_record_schema::kRecordSchema;
+using internal_engine_record_schema::kRecordSchemaId;
+
 constexpr std::string_view kFormat = "imce.engine.record";
 constexpr std::string_view kVersion = "0.1.0";
 constexpr std::string_view kRowsVersion = "0.1.0";
-constexpr std::size_t kMaxIdLength = 128;
 
 Status OutOfMemory() {
   return Status(ErrorCode::kAllocation, "engine.record: out of memory");
@@ -486,24 +492,348 @@ Json RunJson(Builder& b, const OdeRunResult& result) {
   return run;
 }
 
-bool IsIdentifier(std::string_view id) {
-  if (id.empty() || id.size() > kMaxIdLength) {
-    return false;
-  }
-  return std::ranges::all_of(id, [](char c) {
-    const bool alnum = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
-                       (c >= '0' && c <= '9');
-    return alnum || c == '.' || c == '_' || c == '-';
-  });
+Status CheckRecord(const Json& record);
+
+// ------------------------------------------------------ contract record
+
+std::string QoiId(std::size_t target) { return "q" + std::to_string(target); }
+
+std::string CandidateId(std::size_t index) {
+  return "c" + std::to_string(index);
 }
 
-Result<Json> MakeRecord(std::string_view id, std::span<const MethodCard> cards,
+Json ProblemJson(Builder& b, std::string_view id,
+                 const OdeRunRequest& request) {
+  Json interval = b.Object();
+  b.Set(interval, "start", b.Number(request.model.start));
+  b.Set(interval, "end", b.Number(request.model.end));
+  Json model = b.Object();
+  b.Set(model, "name", b.String("relaxation"));
+  b.Set(model, "epsilon", b.Number(request.model.epsilon));
+  b.Set(model, "initial_value", b.Number(request.model.initial_value));
+  b.Set(model, "interval", std::move(interval));
+  Json qois = b.Array();
+  for (std::size_t t = 0; t < request.targets.size(); ++t) {
+    const SelectTarget& target = request.targets[t];
+    const bool samples = target.qoi == SelectQoi::kSampledMax;
+    Json qoi = b.Object();
+    b.Set(qoi, "id", b.String(QoiId(t)));
+    b.Set(qoi, "observation", b.String(samples ? "samples" : "endpoint"));
+    b.Set(qoi, "metric", b.String("max_abs"));
+    b.Set(qoi, "tolerance", b.Number(target.tolerance));
+    if (samples) {
+      b.Set(qoi, "times", Numbers(b, request.sample_times));
+      b.Set(qoi, "interpolation", b.String("linear"));
+    }
+    b.Append(qois, std::move(qoi));
+  }
+  Json budget = b.Object();
+  b.Set(budget, "wall_time_seconds",
+        b.Number(request.budget.wall_time_seconds));
+  b.Set(budget, "memory_bytes", Json::Unsigned(request.budget.memory_bytes));
+  b.Set(budget, "devices", Strings(b, request.devices));
+  Json made = b.Object();
+  b.Set(made, "contract", b.String("problem_specification"));
+  b.Set(made, "version", b.String(kNewestContractVersion));
+  b.Set(made, "id", b.String(id));
+  b.Set(made, "mode", b.Name(NameIn(kModeNames, request.mode)));
+  b.Set(made, "model", std::move(model));
+  b.Set(made, "qois", std::move(qois));
+  b.Set(made, "budget", std::move(budget));
+  return made;
+}
+
+// The six raw counts of the contract from the work of kernels.time (the
+// scalar model has one unknown, so unknowns times steps are the steps).
+Json ContractWorkJson(Builder& b, const TimeWork& work) {
+  Json made = b.Object();
+  b.Set(made, "rhs_evaluations", Json::Integer(work.rhs_evaluations));
+  b.Set(made, "jacobian_evaluations", Json::Integer(work.jacobian_evaluations));
+  b.Set(made, "nonlinear_solves", Json::Integer(work.algebra.nonlinear_solves));
+  b.Set(made, "nonlinear_iterations",
+        Json::Integer(work.algebra.newton_iterations));
+  b.Set(made, "linear_solves", Json::Integer(work.algebra.linear_solves));
+  b.Set(made, "unknowns_times_steps", Json::Integer(work.steps));
+  return made;
+}
+
+Json ContractSelectionJson(Builder& b, const OdeSelection& selection) {
+  Json weights = b.Object();
+  b.Set(weights, "rhs_evaluations",
+        b.Number(selection.weights.rhs_evaluations));
+  b.Set(weights, "jacobian_evaluations",
+        b.Number(selection.weights.jacobian_evaluations));
+  b.Set(weights, "nonlinear_solves", b.Number(0.0));
+  b.Set(weights, "nonlinear_iterations", b.Number(0.0));
+  b.Set(weights, "linear_solves", b.Number(selection.weights.linear_solves));
+  b.Set(weights, "unknowns_times_steps", b.Number(0.0));
+  Json candidates = b.Array();
+  for (std::size_t i = 0; i < selection.candidates.size(); ++i) {
+    const OdeCandidate& candidate = selection.candidates[i];
+    const bool admissible = candidate.exclusion == SelectExclusion::kNone;
+    Json item = b.Object();
+    b.Set(item, "id", b.String(CandidateId(i)));
+    b.Set(item, "method", b.String(candidate.card));
+    b.Set(item, "steps", Json::Unsigned(candidate.coarse_steps));
+    b.Set(item, "device", b.String("cpu"));
+    b.Set(item, "admissible", Json::Bool(admissible));
+    if (!admissible) {
+      b.Set(item, "reason", b.Name(SelectExclusionName(candidate.exclusion)));
+    }
+    b.Set(item, "predicted_work", b.Number(candidate.weighted_work));
+    b.Append(candidates, std::move(item));
+  }
+  Json made = b.Object();
+  b.Set(made, "work_weights", std::move(weights));
+  b.Set(made, "weights_source", b.String(selection.weights_source));
+  b.Set(made, "candidates", std::move(candidates));
+  b.Set(made, "chosen",
+        selection.chosen.has_value() ? b.String(CandidateId(*selection.chosen))
+                                     : Json::Null());
+  return made;
+}
+
+std::string_view AttemptStatus(const OdeRunResult& result, std::size_t i) {
+  const OdeAttempt& attempt = result.attempts[i];
+  const bool last = i + 1 == result.attempts.size();
+  if (last && result.state == RunState::kCancelled) {
+    return "cancelled";
+  }
+  if (last && result.state == RunState::kStoppedByBudget) {
+    return "stopped_by_budget";
+  }
+  if (!attempt.solve_status.ok() || !attempt.fine_work.has_value()) {
+    return "failed";
+  }
+  return "completed";
+}
+
+Json ContractAttemptsJson(Builder& b, const OdeRunResult& result) {
+  Json made = b.Array();
+  for (std::size_t i = 0; i < result.attempts.size(); ++i) {
+    const OdeAttempt& attempt = result.attempts[i];
+    Json item = b.Object();
+    b.Set(item, "candidate", b.String(CandidateId(attempt.candidate)));
+    b.Set(item, "status", b.String(AttemptStatus(result, i)));
+    b.Set(item, "accepted_steps", Json::Integer(attempt.time_work.steps));
+    b.Set(item, "rejected_steps",
+          Json::Integer(attempt.time_work.rejected_steps));
+    b.Set(item, "work", ContractWorkJson(b, attempt.time_work));
+    b.Append(made, std::move(item));
+  }
+  return made;
+}
+
+// The computed QoIs: those of the last attempt's delivered solution.
+Json ContractResultsJson(Builder& b, const OdeRunRequest& request,
+                         const OdeRunResult& result) {
+  Json made = b.Array();
+  if (result.attempts.empty() || !result.attempts.back().endpoint.has_value()) {
+    return made;
+  }
+  const OdeAttempt& last = result.attempts.back();
+  for (std::size_t t = 0; t < request.targets.size(); ++t) {
+    const bool samples = request.targets[t].qoi == SelectQoi::kSampledMax;
+    if (samples && last.samples.empty()) {
+      continue;
+    }
+    Json item = b.Object();
+    b.Set(item, "qoi", b.String(QoiId(t)));
+    b.Set(item, "value",
+          samples ? Numbers(b, last.samples) : b.Number(*last.endpoint));
+    b.Append(made, std::move(item));
+  }
+  return made;
+}
+
+// The estimator of the assessment: that of the last attempt's candidate,
+// else of the chosen or the first candidate.
+std::string_view AssessedEstimator(const OdeRunResult& result,
+                                   const OdeSelection& selection) {
+  std::size_t index = 0;
+  if (!result.attempts.empty()) {
+    index = result.attempts.back().candidate;
+  } else if (selection.chosen.has_value()) {
+    index = *selection.chosen;
+  }
+  return index < selection.candidates.size()
+             ? std::string_view(selection.candidates[index].estimator)
+             : std::string_view();
+}
+
+Json ContractAssessmentJson(Builder& b, const OdeRunResult& result,
+                            const OdeSelection& selection) {
+  const std::string_view estimator = AssessedEstimator(result, selection);
+  Json qois = b.Array();
+  for (std::size_t t = 0; t < result.evidence.size(); ++t) {
+    const QoiEvidence& evidence = result.evidence[t];
+    const std::optional<bool> met = t < result.qoi_verdicts.size()
+                                        ? result.qoi_verdicts[t].met
+                                        : std::nullopt;
+    Json item = b.Object();
+    b.Set(item, "qoi", b.String(QoiId(t)));
+    b.Set(item, "tolerance", b.Number(evidence.tolerance));
+    b.Set(item, "evidence_class",
+          b.Name(EvidenceClassName(evidence.evidence_class)));
+    b.Set(item, "estimator", b.Name(estimator));
+    b.Set(item, "applicable", Json::Bool(evidence.applicable));
+    b.Set(item, "estimate", b.OptionalNumber(evidence.estimate));
+    b.Set(item, "met", met.has_value() ? Json::Bool(*met) : Json::Null());
+    b.Append(qois, std::move(item));
+  }
+  Json made = b.Object();
+  b.Set(made, "outcome", b.Name(OutcomeName(result.verdict.outcome)));
+  if (result.verdict.outcome == Outcome::kFailed) {
+    b.Set(made, "reason_code",
+          b.Name(FailureReasonName(result.verdict.reason)));
+  }
+  b.Set(made, "qois", std::move(qois));
+  return made;
+}
+
+// The contract phase of the interval that ends at `event`.
+std::string_view ContractPhase(const OdeRunResult& result,
+                               const RunEvent& event) {
+  if (event.kind == RunEventKind::kAssessed) {
+    return "assessment";
+  }
+  if (event.kind == RunEventKind::kSelected) {
+    return "selection";
+  }
+  if (event.attempt > 0) {
+    return "retries";
+  }
+  if (event.kind == RunEventKind::kEstimated) {
+    return "estimation";
+  }
+  if (event.kind == RunEventKind::kSolved) {
+    const bool coarse = !result.attempts.empty() &&
+                        event.steps == result.attempts.front().coarse_steps;
+    return coarse ? "estimation" : "trials";
+  }
+  return "initialisation";
+}
+
+Json ContractMeasuredJson(Builder& b, const OdeRunResult& result) {
+  constexpr std::array<std::string_view, 6> kPhases = {
+      "initialisation", "selection", "trials",
+      "estimation",     "retries",   "assessment"};
+  std::array<std::int64_t, kPhases.size()> ns{};
+  for (std::size_t k = 1; k < result.events.size(); ++k) {
+    const std::string_view phase = ContractPhase(result, result.events[k]);
+    for (std::size_t p = 0; p < kPhases.size(); ++p) {
+      if (kPhases[p] == phase) {
+        ns[p] +=
+            (result.events[k].elapsed - result.events[k - 1].elapsed).count();
+      }
+    }
+  }
+  Json phases = b.Object();
+  for (std::size_t p = 0; p < kPhases.size(); ++p) {
+    b.Set(phases, kPhases[p], b.Number(static_cast<double>(ns[p]) * 1e-9));
+  }
+  Json made = b.Object();
+  b.Set(made, "wall_time_seconds",
+        b.Number(static_cast<double>(result.charges.wall_time.count()) * 1e-9));
+  b.Set(made, "peak_memory_bytes",
+        Json::Unsigned(result.charges.peak_memory.bytes()));
+  b.Set(made, "phases", std::move(phases));
+  return made;
+}
+
+Json ProvenanceJson(Builder& b, const RecordProvenance& provenance) {
+  Json made = b.Object();
+  b.Set(made, "engine_version", b.String(provenance.engine_version));
+  b.Set(made, "commit", b.String(provenance.commit));
+  return made;
+}
+
+Json ContractRunRecordJson(Builder& b, std::string_view id,
+                           const RecordProvenance& provenance,
+                           const OdeRunRequest& request,
+                           const OdeRunResult& result,
+                           const OdeSelection& selection) {
+  Json cost = b.Object();
+  b.Set(cost, "work", ContractWorkJson(b, result.charges.time_work));
+  b.Set(cost, "weighted_work", b.Number(result.charges.weighted_work));
+  b.Set(cost, "measured", ContractMeasuredJson(b, result));
+  Json made = b.Object();
+  b.Set(made, "contract", b.String("run_record"));
+  b.Set(made, "version", b.String(kNewestContractVersion));
+  b.Set(made, "id", b.String(id));
+  b.Set(made, "problem", ProblemJson(b, id, request));
+  b.Set(made, "provenance", ProvenanceJson(b, provenance));
+  b.Set(made, "selection", ContractSelectionJson(b, selection));
+  b.Set(made, "attempts", ContractAttemptsJson(b, result));
+  b.Set(made, "results", ContractResultsJson(b, request, result));
+  b.Set(made, "assessment", ContractAssessmentJson(b, result, selection));
+  b.Set(made, "cost", std::move(cost));
+  return made;
+}
+
+// The first violation of a contract document, as `<pointer>: <keyword>`;
+// empty when it is valid.
+Result<std::string> ContractViolation(const Json& document) {
+  Result<RecordValue> value = RecordValueFromJson(document);
+  if (!value.ok()) {
+    return value.status();
+  }
+  std::vector<RecordViolation> violations;
+  const Result<ContractDocument> valid =
+      ValidateContractDocument(std::move(value).value(), &violations);
+  if (valid.ok()) {
+    return std::string();
+  }
+  if (valid.status().code() == ErrorCode::kVersion || violations.empty()) {
+    return valid.status();
+  }
+  return violations.front().pointer + ": " + violations.front().keyword;
+}
+
+// Sets `run_record` and `run_record_gap` of a record.
+void SetContractRecord(Builder& b, Json& record, std::string_view id,
+                       const RecordProvenance& provenance,
+                       const OdeRunRequest& request,
+                       const OdeRunResult* result) {
+  const OdeSelection* selection =
+      result != nullptr && result->selection.has_value() ? &*result->selection
+                                                         : nullptr;
+  std::string gap;
+  if (result == nullptr) {
+    gap = "run_record 0.1.0 requires a selection: the request was refused";
+  } else if (selection == nullptr) {
+    gap =
+        "run_record 0.1.0 requires a selection: the request stopped "
+        "before selection";
+  } else if (selection->candidates.empty()) {
+    gap = "run_record 0.1.0 requires a candidate: the selection has none";
+  }
+  if (result != nullptr && selection != nullptr && gap.empty() && b.ok()) {
+    Json document =
+        ContractRunRecordJson(b, id, provenance, request, *result, *selection);
+    if (!b.ok()) {
+      return;
+    }
+    Result<std::string> violation = ContractViolation(document);
+    if (!violation.ok()) {
+      b.Fail(violation.status());
+      return;
+    }
+    if (violation->empty()) {
+      b.Set(record, "run_record", std::move(document));
+      b.Set(record, "run_record_gap", Json::Null());
+      return;
+    }
+    gap = "run_record 0.1.0 cannot represent the run: " + *violation;
+  }
+  b.Set(record, "run_record", Json::Null());
+  b.Set(record, "run_record_gap", b.String(gap));
+}
+
+Result<Json> MakeRecord(std::string_view id, const RecordProvenance& provenance,
+                        std::span<const MethodCard> cards,
                         const OdeRunRequest& request,
                         const OdeRunResult* result, const Status* refusal) {
-  if (!IsIdentifier(id)) {
-    return Status(ErrorCode::kInvalidArgument,
-                  "engine.record: the id is not an identifier");
-  }
   Builder b;
   Json ids = b.Array();
   for (const MethodCard& card : cards) {
@@ -513,13 +843,21 @@ Result<Json> MakeRecord(std::string_view id, std::span<const MethodCard> cards,
   b.Set(record, "format", b.String(kFormat));
   b.Set(record, "version", b.String(kVersion));
   b.Set(record, "id", b.String(id));
+  b.Set(record, "provenance", ProvenanceJson(b, provenance));
   b.Set(record, "cards", std::move(ids));
   b.Set(record, "request", RequestJson(b, request));
   b.Set(record, "refusal",
         refusal != nullptr ? StatusJson(b, *refusal) : Json::Null());
   b.Set(record, "run", result != nullptr ? RunJson(b, *result) : Json::Null());
+  SetContractRecord(b, record, id, provenance, request, result);
   if (!b.ok()) {
     return b.TakeStatus();
+  }
+  if (Status status = CheckRecord(record); !status.ok()) {
+    if (status.code() == ErrorCode::kAllocation) {
+      return status;
+    }
+    return Status(ErrorCode::kInvalidArgument, status.message());
   }
   return record;
 }
@@ -546,11 +884,6 @@ bool IsKind(const Json* value, JsonKind kind) {
   return value != nullptr && value->kind() == kind;
 }
 
-bool IsKindOrNull(const Json* value, JsonKind kind) {
-  return value != nullptr &&
-         (value->kind() == kind || value->kind() == JsonKind::kNull);
-}
-
 std::optional<std::string_view> StringOf(const Json* value) {
   if (!IsKind(value, JsonKind::kString)) {
     return std::nullopt;
@@ -559,7 +892,18 @@ std::optional<std::string_view> StringOf(const Json* value) {
   return text.ok() ? std::optional<std::string_view>(*text) : std::nullopt;
 }
 
+// A number; an integer (a JSON number written without fraction or
+// exponent, as the schema admits for `number`) is converted.
 std::optional<double> NumberOf(const Json* value) {
+  if (IsKind(value, JsonKind::kInteger)) {
+    const Result<std::int64_t> integer = value->AsInt64();
+    if (integer.ok()) {
+      return static_cast<double>(*integer);
+    }
+    const Result<std::uint64_t> large = value->AsUint64();
+    return large.ok() ? std::optional<double>(static_cast<double>(*large))
+                      : std::nullopt;
+  }
   if (!IsKind(value, JsonKind::kNumber)) {
     return std::nullopt;
   }
@@ -731,85 +1075,102 @@ Result<StoredRequest> ReadRequest(const Json* request) {
   return out;
 }
 
-Status CheckRun(const Json& run) {
-  if (!HasExactly(run,
-                  {"selection", "attempts", "retry", "retry_predicted_time_ns",
-                   "first_verdict", "events", "state", "outcome", "reason",
-                   "evidence", "qoi_verdicts", "charges"})) {
-    return Malformed("engine.record: run has other members");
-  }
-  const bool kinds =
-      IsKindOrNull(Member(run, "selection"), JsonKind::kObject) &&
-      IsKind(Member(run, "attempts"), JsonKind::kArray) &&
-      IsKind(Member(run, "retry"), JsonKind::kString) &&
-      IsKindOrNull(Member(run, "retry_predicted_time_ns"),
-                   JsonKind::kInteger) &&
-      IsKindOrNull(Member(run, "first_verdict"), JsonKind::kObject) &&
-      IsKind(Member(run, "events"), JsonKind::kArray) &&
-      IsKind(Member(run, "state"), JsonKind::kString) &&
-      IsKind(Member(run, "outcome"), JsonKind::kString) &&
-      IsKind(Member(run, "reason"), JsonKind::kString) &&
-      IsKind(Member(run, "evidence"), JsonKind::kArray) &&
-      IsKind(Member(run, "qoi_verdicts"), JsonKind::kArray) &&
-      IsKind(Member(run, "charges"), JsonKind::kObject);
-  return kinds ? Status::Ok()
-               : Malformed("engine.record: a member of run has the wrong kind");
+// The registry of the record's schema, made once.
+const Result<SchemaRegistry>& RecordSchemas() {
+  static const Result<SchemaRegistry> registry =
+      []() -> Result<SchemaRegistry> {
+    Result<RecordValue> schema = ReadRecordText(kRecordSchema);
+    if (!schema.ok()) {
+      return schema.status();
+    }
+    std::vector<RecordValue> schemas;
+    try {
+      schemas.push_back(std::move(schema).value());
+    } catch (const std::bad_alloc&) {
+      return OutOfMemory();
+    }
+    return MakeSchemaRegistry(std::move(schemas));
+  }();
+  return registry;
 }
 
-Status CheckCards(const Json* cards) {
-  if (!IsKind(cards, JsonKind::kArray)) {
-    return Malformed("engine.record: cards is malformed");
+// Validates a record against the schema.
+Status CheckSchema(const Json& record) {
+  const Result<SchemaRegistry>& registry = RecordSchemas();
+  if (!registry.ok()) {
+    return registry.status();
   }
-  for (std::size_t i = 0; i < cards->size(); ++i) {
-    if (!StringOf(ElementOf(*cards, i)).has_value()) {
-      return Malformed("engine.record: cards is malformed");
+  Result<RecordValue> value = RecordValueFromJson(record);
+  if (!value.ok()) {
+    return value.status();
+  }
+  const Result<std::vector<RecordViolation>> violations =
+      registry->Validate(*value, kRecordSchemaId);
+  if (!violations.ok()) {
+    return violations.status();
+  }
+  if (!violations->empty()) {
+    return Malformed("engine.record: " + violations->front().pointer + ": " +
+                     violations->front().keyword);
+  }
+  return Status::Ok();
+}
+
+// Every attempt's candidate is a candidate of the selection.
+Status CheckCandidates(const Json& run) {
+  const Json& attempts = *Member(run, "attempts");
+  const Json& selection = *Member(run, "selection");
+  const std::size_t candidates = selection.kind() == JsonKind::kObject
+                                     ? Member(selection, "candidates")->size()
+                                     : 0;
+  for (std::size_t i = 0; i < attempts.size(); ++i) {
+    const Json* attempt = ElementOf(attempts, i);
+    const std::optional<std::uint64_t> index =
+        attempt != nullptr ? UnsignedOf(Member(*attempt, "candidate"))
+                           : std::nullopt;
+    if (!index.has_value() || *index >= candidates) {
+      return Malformed("engine.record: an attempt names no candidate");
     }
   }
   return Status::Ok();
 }
 
-Status CheckRefusal(const Json& refusal) {
-  if (!HasExactly(refusal, {"code", "message"}) ||
-      !StringOf(Member(refusal, "code")).has_value() ||
-      !StringOf(Member(refusal, "message")).has_value()) {
-    return Malformed("engine.record: refusal is malformed");
-  }
-  return Status::Ok();
-}
-
 Status CheckRecord(const Json& record) {
-  if (!HasExactly(record, {"format", "version", "id", "cards", "request",
-                           "refusal", "run"}) ||
+  if (record.kind() != JsonKind::kObject ||
       StringOf(Member(record, "format")) != std::optional(kFormat)) {
     return Malformed("engine.record: not a record");
   }
   const std::optional<std::string_view> version =
       StringOf(Member(record, "version"));
-  if (!version.has_value()) {
-    return Malformed("engine.record: version is malformed");
-  }
-  if (*version != kVersion) {
+  if (version.has_value() && *version != kVersion) {
     return Status(ErrorCode::kVersion,
                   "engine.record: the record has another version");
   }
-  const std::optional<std::string_view> id = StringOf(Member(record, "id"));
-  if (!id.has_value() || !IsIdentifier(*id)) {
-    return Malformed("engine.record: id is malformed");
-  }
-  if (Status status = CheckCards(Member(record, "cards")); !status.ok()) {
+  if (Status status = CheckSchema(record); !status.ok()) {
     return status;
   }
-  if (Result<StoredRequest> request = ReadRequest(Member(record, "request"));
-      !request.ok()) {
-    return request.status();
-  }
-  const Json& refusal = *Member(record, "refusal");
+  const bool refused = Member(record, "refusal")->kind() != JsonKind::kNull;
   const Json& run = *Member(record, "run");
-  const bool refused = refusal.kind() != JsonKind::kNull;
   if (refused == (run.kind() != JsonKind::kNull)) {
     return Malformed("engine.record: exactly one of refusal and run is null");
   }
-  return refused ? CheckRefusal(refusal) : CheckRun(run);
+  const Json& contract = *Member(record, "run_record");
+  const bool has_contract = contract.kind() != JsonKind::kNull;
+  if (has_contract ==
+      (Member(record, "run_record_gap")->kind() != JsonKind::kNull)) {
+    return Malformed(
+        "engine.record: exactly one of run_record and run_record_gap is null");
+  }
+  if (has_contract) {
+    const Result<std::string> violation = ContractViolation(contract);
+    if (!violation.ok()) {
+      return violation.status();
+    }
+    if (!violation->empty()) {
+      return Malformed("engine.record: run_record" + *violation);
+    }
+  }
+  return refused ? Status::Ok() : CheckCandidates(run);
 }
 
 // ---------------------------------------------------------------- replay
@@ -930,7 +1291,66 @@ Result<Json> Without(const Json& object, std::string_view skip) {
   return made;
 }
 
-enum class Group : std::uint8_t { kStrategy, kSteps, kVerdict, kCost };
+// A copy of `object` without the member `skip` of the object at `path`
+// below it (`object` itself for an empty path); a missing member or one
+// that is not an object is copied as it is.
+Result<Json> WithoutAt(const Json& object,
+                       std::span<const std::string_view> path,
+                       std::string_view skip) {
+  if (object.kind() != JsonKind::kObject) {
+    return CloneJson(object);
+  }
+  if (path.empty()) {
+    return Without(object, skip);
+  }
+  Result<Json> made = MakeJsonObject();
+  if (!made.ok()) {
+    return made;
+  }
+  for (std::size_t i = 0; i < object.size(); ++i) {
+    const Result<std::string_view> key = object.KeyAt(i);
+    const Result<const Json*> value = object.At(i);
+    if (!key.ok() || !value.ok()) {
+      return Status(ErrorCode::kInternal, "engine.record: bad member");
+    }
+    Result<Json> copy = *key == path.front()
+                            ? WithoutAt(**value, path.subspan(1), skip)
+                            : CloneJson(**value);
+    if (!copy.ok()) {
+      return copy.status();
+    }
+    if (Status status = made->Set(*key, std::move(copy).value());
+        !status.ok()) {
+      return status;
+    }
+  }
+  return made;
+}
+
+// Whether the run records of two records are the same, but for the peak
+// memory.
+Result<bool> SameContract(const Json& stored, const Json& replayed) {
+  constexpr std::array<std::string_view, 2> kMeasured = {"cost", "measured"};
+  Result<Json> left =
+      WithoutAt(*Member(stored, "run_record"), kMeasured, "peak_memory_bytes");
+  Result<Json> right = WithoutAt(*Member(replayed, "run_record"), kMeasured,
+                                 "peak_memory_bytes");
+  if (!left.ok()) {
+    return left.status();
+  }
+  if (!right.ok()) {
+    return right.status();
+  }
+  return left->Equals(*right);
+}
+
+enum class Group : std::uint8_t {
+  kStrategy,
+  kSteps,
+  kVerdict,
+  kCost,
+  kContract
+};
 
 // The group of a member of `run`.
 Group GroupOf(std::string_view key) {
@@ -1013,6 +1433,9 @@ Status Differ(ReplayReport& report, Group group, std::string_view key) {
     case Group::kCost:
       report.cost_identical = false;
       break;
+    case Group::kContract:
+      report.contract_identical = false;
+      break;
   }
   try {
     report.differences.emplace_back(key);
@@ -1067,6 +1490,24 @@ Status Compare(const Json& stored, const Json& replayed, ReplayReport& report) {
   report.steps_identical = true;
   report.verdict_identical = true;
   report.cost_identical = true;
+  report.contract_identical = true;
+  const Result<bool> same_contract = SameContract(stored, replayed);
+  if (!same_contract.ok()) {
+    return same_contract.status();
+  }
+  if (!*same_contract) {
+    if (Status status = Differ(report, Group::kContract, "run_record");
+        !status.ok()) {
+      return status;
+    }
+  }
+  if (!Member(stored, "run_record_gap")
+           ->Equals(*Member(replayed, "run_record_gap"))) {
+    if (Status status = Differ(report, Group::kContract, "run_record_gap");
+        !status.ok()) {
+      return status;
+    }
+  }
   const Json& stored_refusal = *Member(stored, "refusal");
   const Json& replayed_refusal = *Member(replayed, "refusal");
   if (!stored_refusal.Equals(replayed_refusal)) {
@@ -1234,13 +1675,10 @@ Row RecordRow(const Json& record) {
   row[kColumnRecordId] = ScalarText(Member(record, "id"));
   const Json& run = *Member(record, "run");
   if (run.kind() == JsonKind::kNull) {
-    const std::string code =
-        ScalarText(Path(Member(record, "refusal"), {"code"}));
-    const bool invalid = code == ErrorCodeName(ErrorCode::kInvalidArgument);
-    row[kColumnRefusal] = code;
-    row[kColumnState] = invalid ? "invalid_request" : "internal_error";
+    row[kColumnRefusal] = ScalarText(Path(Member(record, "refusal"), {"code"}));
+    row[kColumnState] = "invalid_request";
     row[kColumnOutcome] = std::string(OutcomeName(Outcome::kFailed));
-    row[kColumnReason] = invalid ? "invalid_request" : "internal_error";
+    row[kColumnReason] = "invalid_request";
     return row;
   }
   row[kColumnWallTime] = ScalarText(Path(&run, {"charges", "wall_time_ns"}));
@@ -1340,12 +1778,22 @@ Result<ReplayReport> Replay(std::span<const MethodCard> cards,
   control.sink = {&CancelAt::Notify, &cancel};
   const OdeRunRequest request = stored->View();
   Result<OdeRunResult> result = RunOde(cards, request, control);
-  // CheckRecord() found the id a string.
+  if (!result.ok() && result.status().code() != ErrorCode::kInvalidArgument) {
+    return result.status();
+  }
+  // CheckRecord() found the id and the provenance strings.
   const std::string_view id =
       StringOf(Member(record, "id")).value_or(std::string_view());
+  const Json* provenance_json = Member(record, "provenance");
+  RecordProvenance provenance;
+  provenance.engine_version = std::string(
+      StringOf(Member(*provenance_json, "engine_version")).value_or(""));
+  provenance.commit =
+      std::string(StringOf(Member(*provenance_json, "commit")).value_or(""));
   Result<Json> replayed =
-      result.ok() ? MakeRunRecord(id, cards, request, *result)
-                  : MakeRefusedRecord(id, cards, request, result.status());
+      result.ok()
+          ? MakeRunRecord(id, provenance, cards, request, *result)
+          : MakeRefusedRecord(id, provenance, cards, request, result.status());
   if (!replayed.ok()) {
     return replayed.status();
   }
@@ -1379,11 +1827,12 @@ Result<std::string> Export(std::span<const Json> records) {
   return text;
 }
 
-Result<Json> Make(std::string_view id, std::span<const MethodCard> cards,
+Result<Json> Make(std::string_view id, const RecordProvenance& provenance,
+                  std::span<const MethodCard> cards,
                   const OdeRunRequest& request, const OdeRunResult* result,
                   const Status* refusal) {
   try {
-    return MakeRecord(id, cards, request, result, refusal);
+    return MakeRecord(id, provenance, cards, request, result, refusal);
   } catch (const std::bad_alloc&) {
     return OutOfMemory();
   }
@@ -1412,21 +1861,26 @@ std::string_view CalibrationRowsVersion() noexcept {
 }
 
 Result<Json> MakeRunRecord(std::string_view id,
+                           const RecordProvenance& provenance,
                            std::span<const MethodCard> cards,
                            const OdeRunRequest& request,
                            const OdeRunResult& result) noexcept {
-  return internal_engine_record::Make(id, cards, request, &result, nullptr);
+  return internal_engine_record::Make(id, provenance, cards, request, &result,
+                                      nullptr);
 }
 
 Result<Json> MakeRefusedRecord(std::string_view id,
+                               const RecordProvenance& provenance,
                                std::span<const MethodCard> cards,
                                const OdeRunRequest& request,
                                const Status& refusal) noexcept {
-  if (refusal.ok()) {
+  if (refusal.code() != ErrorCode::kInvalidArgument) {
     return Status(ErrorCode::kInvalidArgument,
-                  "engine.record: a refusal must not be Ok");
+                  "engine.record: only a refusal of the request "
+                  "(invalid-argument) is recorded");
   }
-  return internal_engine_record::Make(id, cards, request, nullptr, &refusal);
+  return internal_engine_record::Make(id, provenance, cards, request, nullptr,
+                                      &refusal);
 }
 
 Result<std::string> WriteRunRecord(const Json& record) noexcept {

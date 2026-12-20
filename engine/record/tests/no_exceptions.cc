@@ -22,11 +22,13 @@ namespace {
   request.targets = targets;
   request.budget.wall_time_seconds = 1.0;
   request.budget.memory_bytes = 1;
+  const RecordProvenance provenance{"v",
+                                    "0123456789abcdef0123456789abcdef01234567"};
   const Result<Json> refused =
-      MakeRefusedRecord("r", std::span<const MethodCard>(), request,
+      MakeRefusedRecord("r", provenance, std::span<const MethodCard>(), request,
                         Status(ErrorCode::kInvalidArgument, "x"));
-  const Result<Json> made = MakeRunRecord("r", std::span<const MethodCard>(),
-                                          request, OdeRunResult{});
+  const Result<Json> made = MakeRunRecord(
+      "r", provenance, std::span<const MethodCard>(), request, OdeRunResult{});
   if (!refused.ok() || !made.ok()) {
     return Status(ErrorCode::kInternal, "unexpected");
   }

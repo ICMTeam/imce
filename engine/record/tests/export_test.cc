@@ -54,6 +54,7 @@ using internal_engine_record_test::FrozenWeights;
 using internal_engine_record_test::ObservationSet;
 using internal_engine_record_test::OdeCards;
 using internal_engine_record_test::RetryTolerance;
+using internal_engine_record_test::TestProvenance;
 using internal_engine_record_test::TickingClock;
 using internal_engine_record_test::Weighted;
 using internal_engine_record_test::WorkClock;
@@ -190,8 +191,9 @@ Stored RunAndStore(const std::vector<MethodCard>& cards, Case c, Drive drive,
   stored.result = RunOde(cards, request, control);
   const Result<Json> record =
       stored.result.ok()
-          ? MakeRunRecord(stored.c.name, cards, request, *stored.result)
-          : MakeRefusedRecord(stored.c.name, cards, request,
+          ? MakeRunRecord(stored.c.name, TestProvenance(), cards, request,
+                          *stored.result)
+          : MakeRefusedRecord(stored.c.name, TestProvenance(), cards, request,
                               stored.result.status());
   EXPECT_TRUE(record.ok()) << stored.c.name;
   if (record.ok()) {
@@ -409,7 +411,8 @@ TEST(Export, Refusals) {
       cards, MakeCase("met", {{SelectQoi::kEndpoint, 1e-3}}), Drive::kSteady);
   ASSERT_FALSE(s.text.empty());
   std::string other = s.text;
-  const std::size_t at = other.find(R"("version":"0.1.0")");
+  // The record's own version is its last member.
+  const std::size_t at = other.rfind(R"("version":"0.1.0")");
   ASSERT_NE(at, std::string::npos);
   other.replace(at, 17, R"("version":"0.2.0")");
   Result<Json> parsed = ParseJson(other);
@@ -424,6 +427,24 @@ TEST(Export, Refusals) {
   records.push_back(std::move(not_record).value());
   EXPECT_EQ(ExportCalibrationRows(records).status().code(),
             ErrorCode::kEncoding);
+  // A member a row reads that is missing or of the wrong kind.
+  for (const auto& [from, to] :
+       {std::pair<std::string_view, std::string_view>{R"("wall_time_ns":)",
+                                                      R"("wall_time":)"},
+        {R"("weighted_work":)", R"("weighted_work":"x","x":)"},
+        {R"("estimates":[)", R"("estimates":[1,)"}}) {
+    std::string changed = s.text;
+    const std::size_t where = changed.find(from);
+    ASSERT_NE(where, std::string::npos) << from;
+    changed.replace(where, from.size(), to);
+    Result<Json> bad = ParseJson(changed);
+    ASSERT_TRUE(bad.ok()) << from;
+    records.clear();
+    records.push_back(std::move(bad).value());
+    EXPECT_EQ(ExportCalibrationRows(records).status().code(),
+              ErrorCode::kEncoding)
+        << from;
+  }
 }
 
 }  // namespace
