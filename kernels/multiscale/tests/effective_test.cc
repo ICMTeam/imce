@@ -139,7 +139,9 @@ TEST(EffectiveCoefficient, EqualsTheExactNodeMeanForFewNodes) {
     ExpectRelative(Effective(a, Period(0.0, 1.0, nodes)), expected,
                    kExactTolerance);
     // The series is the exact N-node value, so it must also tend to
-    // sqrt 3 geometrically: the deviation is at most 3 (2 - sqrt 3)^N.
+    // sqrt 3 geometrically: its deviation relative to sqrt 3 is at most
+    // 3 (2 - sqrt 3)^N (the bound of effective.h), checked here with an
+    // allowance of kExactTolerance for the rounding of the series.
     EXPECT_LE(std::fabs(expected - std::numbers::sqrt3),
               std::numbers::sqrt3 *
                   ((3.0 * std::pow(2.0 - std::numbers::sqrt3, nodes)) +
@@ -255,36 +257,58 @@ TEST(EffectiveCoefficient, FailsOnACoefficientThatIsNotPositiveAndFinite) {
 }
 
 TEST(EffectiveCoefficient, FailsWhenTheSumOrTheResultOverflows) {
-  // 1 / 1e-308 = 1e308: the second reciprocal makes the sum overflow.
+  // 1 / 1e-308 = 1e308: the second reciprocal makes the sum overflow, and
+  // the computation stops there, having made and charged two calls.
   {
-    const auto a = [](double&) { return 1e-308; };
+    int calls = 0;
+    const auto a = [&calls](double&) {
+      ++calls;
+      return 1e-308;
+    };
     MultiscaleWork work;
     double effective = -1.0;
     EXPECT_EQ(
         EffectiveCoefficient(a, Period(0.0, 1.0, 4), effective, work).code(),
         ErrorCode::kNumerical);
     EXPECT_EQ(effective, -1.0);
+    EXPECT_EQ(calls, 2);
     ExpectWork(work, 2, 1, 1);
   }
-  // 1 / DBL_MAX is subnormal and rounds below it, so N / S overflows.
+  // 1 / DBL_MAX is subnormal and rounds below it, so N / S overflows after
+  // all N calls.
   for (const extent_t nodes : {1, 2}) {
-    const auto a = [](double&) { return std::numeric_limits<double>::max(); };
+    int calls = 0;
+    const auto a = [&calls](double&) {
+      ++calls;
+      return std::numeric_limits<double>::max();
+    };
     MultiscaleWork work;
     double effective = -1.0;
     EXPECT_EQ(EffectiveCoefficient(a, Period(0.0, 1.0, nodes), effective, work)
                   .code(),
               ErrorCode::kNumerical);
     EXPECT_EQ(effective, -1.0);
+    EXPECT_EQ(calls, nodes);
     ExpectWork(work, nodes, 1, 1);
   }
-  // A failure is charged on top of earlier work.
+  // A failure is charged on top of earlier work: 3 calls that succeed, then
+  // 1 that fails.
   MultiscaleWork work;
-  const auto good = [](double&) { return 2.0; };
+  int calls = 0;
+  const auto good = [&calls](double&) {
+    ++calls;
+    return 2.0;
+  };
   static_cast<void>(Effective(good, Period(0.0, 1.0, 3), work));
-  const auto bad = [](double&) { return -2.0; };
+  const auto bad = [&calls](double&) {
+    ++calls;
+    return -2.0;
+  };
   double effective = -1.0;
-  EXPECT_FALSE(
-      EffectiveCoefficient(bad, Period(0.0, 1.0, 3), effective, work).ok());
+  EXPECT_EQ(
+      EffectiveCoefficient(bad, Period(0.0, 1.0, 3), effective, work).code(),
+      ErrorCode::kNumerical);
+  EXPECT_EQ(calls, 4);
   ExpectWork(work, 4, 2, 1);
 }
 

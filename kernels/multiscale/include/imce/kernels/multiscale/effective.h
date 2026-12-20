@@ -36,9 +36,12 @@
  * @f$1 / a^*_N = \tfrac{1}{\sqrt3} \big(1 + 2 \sum_{m \ge 1}
  * (\sqrt3 - 2)^{mN} \cos(m N \pi / 2)\big)@f$, a relative error below
  * @f$3 (2 - \sqrt3)^N@f$ (below @f$10^{-17}@f$ for @f$N \ge 32@f$).
- * The rounding of @f$S@f$ adds at most about @f$N u@f$ relative to
- * @f$a^*_N@f$ (@f$u = 2^{-53}@f$), plus the error of the coefficient
- * values themselves. The number of nodes is the caller's choice; the
+ * While every reciprocal @f$1/a(x_i)@f$ is a normal double, the rounding
+ * of the reciprocals and of @f$S@f$ adds at most about @f$(N + 1) u@f$
+ * relative to @f$a^*_N@f$ (@f$u = 2^{-53}@f$), plus the error of the
+ * coefficient values themselves; a reciprocal below the normal range
+ * (@f$a > 2^{1022}@f$) is rounded to an absolute @f$2^{-1075}@f$, a larger
+ * relative error. The number of nodes is the caller's choice; the
  * function does not estimate its error.
  *
  * The coefficient is called on the calling thread, once per node in index
