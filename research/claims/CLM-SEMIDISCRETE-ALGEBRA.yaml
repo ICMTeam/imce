@@ -2,55 +2,62 @@ kind: Claim
 id: CLM-SEMIDISCRETE-ALGEBRA
 context: CTX-K-SEMIDISCRETE
 acceptance: A2
-statement: 'IntegrateImex (kernels/time/semidiscrete, imex.h) records, for every completed
-  implicit stage solve, the Euclidean norm of the residual b - (I + cA) x recomputed from
-  the solution x (scaled by its largest element, so no square underflows to a false zero),
-  in ImexWork (residual_sum, residual_max, with the stage solves, their unknowns and the conjugate-gradient
-  iterations counted); conjugate gradients iterate, at least once per start or restart, until
-  that recomputed residual is at most the tolerance, and a stage whose recomputed residual
-  exceeds a positive tolerance, that reaches the iteration limit, or whose conjugate-gradient
-  r . r at a start or restart is not a normal positive double, fails (kNumerical) with the
-  state at t0. imex.h states that without an explicit term a stage residual r moves the end
-  state by at most ||r||_2 (||(I + cA)^{-1}||_2 <= 1; for ARS(2,2,2) the eigenvalue factors
-  |1 - (1 - 2 gamma) z|/(1 + gamma z)^2 <= 1 and (1 - gamma) z/(1 + gamma z)^2 < 1), so two
-  integrations of the same problem (the same A, g, u(t0), method, interval and number of steps,
-  no explicit term) differ at the end by at most the sum of their residual sums apart from
-  rounding, a bound of the algebraic effect on any target Q that is 1-Lipschitz in the Euclidean
-  norm (|Q(x) - Q(y)| <= ||x - y||_2, as a node value or the largest error over a set of nodes).
-  On benchmark C, imce.kernels.time.semidiscrete.c_algebra takes as target the largest error
-  |u_h - u| over the interior observation points x = j/128 at t = 1 against benchmarks/references/C/expected.json,
-  on N = 512 cells (operator and source as in CLM-SEMIDISCRETE-ORDERS) with M = 256 (IMEX
-  Euler) or 64 (ARS(2,2,2)) steps, for every (eps, delta) in {1/4, 1/16} x {1/10, 1/100},
-  with the reaction in A and no explicit term: with the budget B = 0.01 times the target error
-  of the integration by elimination and the stage tolerance tau = B / (number of stage solves),
-  the conjugate-gradient integration records every residual at most tau and their sum at most
-  B (to a relative 1e-12 for rounding), counts every stage solve and its 511 unknowns and
-  at least one iteration, the Euclidean norm of the difference of the two end states is at
-  most the sum of both recorded residual sums plus 1e-11, and the target moves by at most
-  B plus the residual sum of the elimination plus 1e-11; with the tolerance 1000 tau the end
-  states differ by at most the sum of both residual sums plus 1e-11; with the reaction explicit
-  (E = -u/delta) every recorded residual is at most tau (the effect is printed; no bound is
-  claimed). imce.kernels.time.semidiscrete.imex shows the same bound within 1e-12 for three
-  random weakly diagonally dominant systems of 50 unknowns with a time-dependent source, both
-  methods, 20 steps and tolerances 1e-3, 1e-6, 1e-10, every recorded residual at most the
-  tolerance and their sum at most the number of stage solves times it, elimination residuals
-  at most 1e-13; the recorded aggregates against residuals computed by hand (conjugate gradients
-  with the tolerance 1e300 take no iteration on a 3x3 system with a constant source, so every
-  stage residual is dt ||g - A u0|| for IMEX Euler, gamma dt ||g - A u0|| and dt ||g - A u0||
-  for the two ARS(2,2,2) stages; sum and maximum within 1e-14 relative; and on 5 unknowns
-  with A = 0 and the source g_j(t) = (j + 1)(2 - t), where the largest stage residual is in
-  the first step, the sum and maximum of the hand-computed stage residuals within 1e-14 relative),
-  residuals of 0.25e-200 recorded as themselves, and conjugate gradients iterating and solving
-  where the recomputed norm exceeds the tolerance sqrt(18) while sqrt(r . r) rounds to it;
-  and that one allowed iteration, an elimination residual above the tolerance 1e-300, and
-  conjugate gradients on a residual of 1e-200 (whose square underflows) each fail with kNumerical,
-  the state at t0 and one failed step. The tests run in cpu-debug and cpu-release with g++-15
-  and clang++-21; the public headers compile with exceptions disabled (imce.kernels.time.semidiscrete.no_exceptions,
-  imce.kernels.space.semidiscrete.no_exceptions), Doxygen reports no warning for them (imce.kernels.time.semidiscrete.docs,
-  imce.kernels.space.semidiscrete.docs), and the modules pass the repository''s clang-format,
-  clang-tidy and SPDX checks. The work is on the host only. The tests are what these cases
-  show; they are not a proof for other problems.'
-status: proposed
+statement: 'IntegrateImex (kernels/time/semidiscrete, imex.h) records, for every
+  completed implicit stage solve, the Euclidean norm of the residual b - (I + cA)
+  x recomputed from the solution x (scaled by its largest element, so no square
+  underflows to a false zero), in ImexWork (residual_sum, residual_max, with the
+  stage solves, their unknowns and the conjugate-gradient iterations counted); conjugate
+  gradients iterate, at least once per start or restart, until that recomputed residual
+  is at most the tolerance, and a stage whose recomputed residual exceeds a positive
+  tolerance, that reaches the iteration limit, or whose conjugate-gradient r . r
+  at a start or restart is not a normal positive double, fails (kNumerical) with
+  the state at t0. imex.h states that without an explicit term a stage residual
+  r moves the end state by at most ||r||_2 (||(I + cA)^{-1}||_2 <= 1; for ARS(2,2,2)
+  the eigenvalue factors |1 - (1 - 2 gamma) z|/(1 + gamma z)^2 <= 1 and (1 - gamma)
+  z/(1 + gamma z)^2 < 1), so two integrations of the same problem (the same A, g,
+  u(t0), method, interval and number of steps, no explicit term) differ at the end
+  by at most the sum of their residual sums apart from rounding, a bound of the
+  algebraic effect on any target Q that is 1-Lipschitz in the Euclidean norm (|Q(x)
+  - Q(y)| <= ||x - y||_2, as a node value or the largest error over a set of nodes).
+  On benchmark C, imce.kernels.time.semidiscrete.c_algebra takes as target the largest
+  error |u_h - u| over the interior observation points x = j/128 at t = 1 against
+  benchmarks/references/C/expected.json, on N = 512 cells (operator and source as
+  in CLM-SEMIDISCRETE-ORDERS) with M = 256 (IMEX Euler) or 64 (ARS(2,2,2)) steps,
+  for every (eps, delta) in {1/4, 1/16} x {1/10, 1/100}, with the reaction in A
+  and no explicit term: with the budget B = 0.01 times the target error of the integration
+  by elimination and the stage tolerance tau = B / (number of stage solves), the
+  conjugate-gradient integration records every residual at most tau and their sum
+  at most B (to a relative 1e-12 for rounding), counts every stage solve and its
+  511 unknowns and at least one iteration, the Euclidean norm of the difference
+  of the two end states is at most the sum of both recorded residual sums plus 1e-11,
+  and the target moves by at most B plus the residual sum of the elimination plus
+  1e-11; with the tolerance 1000 tau the end states differ by at most the sum of
+  both residual sums plus 1e-11; with the reaction explicit (E = -u/delta) every
+  recorded residual is at most tau (the effect is printed; no bound is claimed).
+  imce.kernels.time.semidiscrete.imex shows the same bound within 1e-12 for three
+  random weakly diagonally dominant systems of 50 unknowns with a time-dependent
+  source, both methods, 20 steps and tolerances 1e-3, 1e-6, 1e-10, every recorded
+  residual at most the tolerance and their sum at most the number of stage solves
+  times it, elimination residuals at most 1e-13; the recorded aggregates against
+  residuals computed by hand (conjugate gradients with the tolerance 1e300 take
+  no iteration on a 3x3 system with a constant source, so every stage residual is
+  dt ||g - A u0|| for IMEX Euler, gamma dt ||g - A u0|| and dt ||g - A u0|| for
+  the two ARS(2,2,2) stages; sum and maximum within 1e-14 relative; and on 5 unknowns
+  with A = 0 and the source g_j(t) = (j + 1)(2 - t), where the largest stage residual
+  is in the first step, the sum and maximum of the hand-computed stage residuals
+  within 1e-14 relative), residuals of 0.25e-200 recorded as themselves, and conjugate
+  gradients iterating and solving where the recomputed norm exceeds the tolerance
+  sqrt(18) while sqrt(r . r) rounds to it; and that one allowed iteration, an elimination
+  residual above the tolerance 1e-300, and conjugate gradients on a residual of
+  1e-200 (whose square underflows) each fail with kNumerical, the state at t0 and
+  one failed step. The tests run in cpu-debug and cpu-release with g++-15 and clang++-21;
+  the public headers compile with exceptions disabled (imce.kernels.time.semidiscrete.no_exceptions,
+  imce.kernels.space.semidiscrete.no_exceptions), Doxygen reports no warning for
+  them (imce.kernels.time.semidiscrete.docs, imce.kernels.space.semidiscrete.docs),
+  and the modules pass the repository''s clang-format, clang-tidy and SPDX checks.
+  The work is on the host only. The tests are what these cases show; they are not
+  a proof for other problems.'
+status: verified
 inputs:
 - kernels/space/semidiscrete
 - kernels/time/semidiscrete
@@ -59,3 +66,13 @@ evidence:
 - EVD-SEMIDISCRETE-DEBUG-CLANG-1
 - EVD-SEMIDISCRETE-RELEASE-GCC-1
 - EVD-SEMIDISCRETE-RELEASE-CLANG-1
+- EVD-SEMIDISCRETE-REVIEW-4
+input_hashes:
+  claim: 92f11399065ef86c19be83d68781966aed0700c0ac87910bbeff92d549021682
+  kernels: d9d8b9f2ee78e4e57bfe1e9fca3b24dee6c2242908bd6ef1eace055498438b9a
+  kernels/space: db67921982ed250ee8df22380157603de30ce1df7475934d2e41f7dec6850462
+  kernels/space/semidiscrete: 83a529a5ebc5cd79fa968b30d94e6301dc0c2c8dee6a95b10238d2bbe3896716
+  kernels/time: f0a7b235618201f87cc6047eac41cba475f88c97455ba55cf67bd48e7f20eee5
+  kernels/time/semidiscrete: 9c0fedb4e1d1191090333e25290ece6d392ced6ac08f4e6bdc4e51e03f3d46c0
+sealed_at: '2026-12-21T17:41:25+00:00'
+sealed_commit: 9eaede5e64f07cbb1895c7143b11ba71f83d59b4
