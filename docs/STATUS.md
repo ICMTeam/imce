@@ -6,18 +6,18 @@ Updated 2026-12-21 · target IMCE v1.0 by 2027-03-07 (76 calendar days left)
 
 | Measure | Value |
 |---|---|
-| Work glued | 48.5 of 114.5 node-days (42 %) |
-| Nodes glued | 28 of 60 |
+| Work glued | 50.5 of 114.5 node-days (44 %) |
+| Nodes glued | 29 of 60 |
 | Remaining critical path | 23 node-days |
-| Remaining work over 3 parallel lanes | 22.0 days |
+| Remaining work over 3 parallel lanes | 21.3 days |
 | Forecast | on track (23.0 of 76 days, node-day estimates) |
 
 ## Gates
 
 | Gate | Date | Cover | Nodes glued | Passed |
 |---|---|---|---|---|
-| M0 Foundation, contracts and trusted workflow | 2026-12-20 | COV-M0 | 15/15 | yes |
-| M1 Intelligent ODE solve (family A) | 2027-01-10 | COV-M1 | 10/14 | no |
+| M0 Foundation, contracts and trusted workflow | 2026-12-20 | COV-M0 | 15/15 | no |
+| M1 Intelligent ODE solve (family A) | 2027-01-10 | COV-M1 | 11/14 | no |
 | M2 Multiscale elliptic (family B), PC1 web and assistant | 2027-01-31 | COV-M2 | 2/10 | no |
 | M3 Space-time reaction-diffusion (family C), device path, PC2 | 2027-02-14 | COV-M3 | 1/9 | no |
 | M4 Kinetic transport and scattering (family D), PC3 | 2027-02-28 | COV-M4 | 0/7 | no |
@@ -42,7 +42,7 @@ Updated 2026-12-21 · target IMCE v1.0 by 2027-03-07 (76 calendar days left)
 | CTX-F-METERING | M0 | 1 | ✅ glued | foundation.metering |
 | CTX-PORTMAP | M0 | 1 | ✅ glued | Port map and provenance |
 | CTX-F-ARRAY | M0 | 2 | ✅ glued | foundation.array |
-| CTX-CUDA-PROTO | M1 | 2 | · planned | CPU/CUDA conformance prototypes |
+| CTX-CUDA-PROTO | M1 | 2 | ✅ glued | CPU/CUDA conformance prototypes |
 | CTX-F-LINALG | M0 | 1.5 | ✅ glued | foundation.linalg |
 | CTX-K-ALGEBRA | M1 | 2 | ✅ glued | kernels.algebra |
 | CTX-K-MESH-QUAD | M1 | 2 | ✅ glued | kernels.mesh and kernels.quadrature |
@@ -98,8 +98,8 @@ CTX-K-MULTISCALE → CTX-K-ESTIMATE-SPACE → CTX-S-ELLIPTIC → CTX-E-SELECT-QO
 
 ## Next
 
+- gate M0 (M0): Whole-tree result of gate M0
 - start CTX-K-MULTISCALE (M2): kernels.multiscale: 1D effective coefficient
-- start CTX-CUDA-PROTO (M1): CPU/CUDA conformance prototypes
 - start CTX-K-SEMIDISCRETE (M3): Semidiscrete steppers and IMEX
 - start CTX-REF-D (M4): Independent references for D1 and D2
 
@@ -107,18 +107,18 @@ CTX-K-MULTISCALE → CTX-K-ESTIMATE-SPACE → CTX-S-ELLIPTIC → CTX-E-SELECT-QO
 
 | Time | Event | Node | Note |
 |---|---|---|---|
+| 2026-12-21T05:18:29+00:00 | glue | CTX-CUDA-PROTO | e0a47871c3a606de8140d34bcba59bb03ccbefe6f3c2cb46c73d38291c91f5a2 |
+| 2026-12-21T05:18:09+00:00 | claim:seal | CTX-CUDA-PROTO | CLM-CUDA-PROTO-PARITY |
+| 2026-12-21T05:18:05+00:00 | evidence:pass |  | EVD-CUDA-PROTO-REVIEW-3 review by codex |
+| 2026-12-21T05:14:58+00:00 | evidence:pass |  | EVD-CUDA-PROTO-DEVICE-1 device by claude |
+| 2026-12-21T04:59:38+00:00 | evidence:pass |  | EVD-CUDA-PROTO-RELEASE-CLANG-1 test by claude |
+| 2026-12-21T03:45:50+00:00 | evidence:pass |  | EVD-CUDA-PROTO-RELEASE-GCC-1 test by claude |
+| 2026-12-21T02:43:06+00:00 | evidence:pass |  | EVD-CUDA-PROTO-DEBUG-CLANG-1 test by claude |
+| 2026-12-21T01:47:39+00:00 | evidence:pass |  | EVD-CUDA-PROTO-DEBUG-GCC-1 test by claude |
+| 2026-12-21T00:51:01+00:00 | evidence:pass |  | EVD-CUDA-PROTO-REVIEW-2 review by codex |
+| 2026-12-21T00:47:43+00:00 | evidence:fail |  | EVD-CUDA-PROTO-REVIEW-1 review by codex |
+| 2026-12-21T00:32:13+00:00 | status:active | CTX-CUDA-PROTO |  |
 | 2026-12-20T23:41:32+00:00 | evidence:pass |  | EVD-GATE-M0-14 test by ci |
 | 2026-12-20T17:26:09+00:00 | glue | CTX-REF-C | 1f7e3f696a4fd090972a0035e0da15a3172f9dfecb813966c16bb3231596280b |
 | 2026-12-20T17:26:05+00:00 | claim:seal | CTX-REF-C | CLM-REFC-SOURCE |
 | 2026-12-20T17:26:00+00:00 | evidence:pass |  | EVD-REFC-REVIEW-1 review by codex |
-| 2026-12-20T17:23:41+00:00 | evidence:pass |  | EVD-REFC-MUTATION-1 test by claude |
-| 2026-12-20T17:01:03+00:00 | evidence:pass |  | EVD-REFC-CHECK-1 test by claude |
-| 2026-12-20T16:41:42+00:00 | status:active | CTX-REF-C |  |
-| 2026-12-20T16:27:33+00:00 | status:blocked | CTX-E-RECORD | Lead decision needed: Codex returned the same two findings three times (EVD-RECO |
-| 2026-12-20T06:41:38+00:00 | evidence:pass |  | EVD-GATE-M0-13 test by ci |
-| 2026-12-20T00:35:02+00:00 | glue | CTX-K-SPACE-ELLIPTIC | 6c937973b16dfa419a28d22b079d4dcbd8036ed90cb7e16a27ac1a328450ec7d |
-| 2026-12-20T00:34:46+00:00 | claim:seal | CTX-K-SPACE-ELLIPTIC | CLM-SPACE-ELLIPTIC-ORDERS |
-| 2026-12-20T00:34:43+00:00 | evidence:pass |  | EVD-SPACE-REVIEW-4 review by codex |
-| 2026-12-20T00:30:14+00:00 | evidence:pass |  | EVD-SPACE-RELEASE-CLANG-1 test by claude |
-| 2026-12-19T23:36:16+00:00 | evidence:pass |  | EVD-SPACE-RELEASE-GCC-1 test by claude |
-| 2026-12-19T22:41:25+00:00 | evidence:pass |  | EVD-SPACE-DEBUG-CLANG-1 test by claude |

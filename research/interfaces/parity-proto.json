@@ -1,0 +1,38 @@
+{
+  "adr": "docs/decisions/0012-hybrid-execution.md",
+  "adr_item": 7,
+  "module": "foundation/prototypes/conformance",
+  "prototypes": [
+    {
+      "id": "A",
+      "content": "forward difference through the fixed primitive LinearCombination",
+      "input": "u = [1, 2, 4, 8], h = 0.5",
+      "oracle": [2, 4, 8]
+    },
+    {
+      "id": "B",
+      "content": "periodic linear gather at per-point departure points through ParallelFor",
+      "input": "x = 0, 1, 2, 3 (period 4), u = [0, 2, 4, 6], shifts = [0.25, 0.5, 1.25, 2.0]",
+      "oracle": [1.5, 1.0, 1.5, 2.0]
+    }
+  ],
+  "memory_spaces": [
+    "host",
+    "device"
+  ],
+  "tolerance": {
+    "absolute": 0.0,
+    "meaning": "each result differs from its oracle by at most this much in every memory space; the host and device results also agree bit for bit (all data are exactly representable in binary)"
+  },
+  "within_tolerance": true,
+  "tests": [
+    "imce.foundation.prototypes.conformance.parity",
+    "imce.foundation.prototypes.conformance.parity.cuda"
+  ],
+  "toolchain": {
+    "cuda": "13.3",
+    "host_compiler": "g++-15",
+    "architecture": "sm_86",
+    "device": "NVIDIA GeForce RTX 3060 Laptop GPU"
+  }
+}
