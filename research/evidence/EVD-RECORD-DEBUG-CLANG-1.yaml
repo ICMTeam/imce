@@ -1,0 +1,26 @@
+kind: Evidence
+id: EVD-RECORD-DEBUG-CLANG-1
+type: test
+by: claude
+verdict: pass
+commit: 6277a567330df9f12fe0e4ae70de4f9f5a1baeee
+command: rm -rf build/cpu-debug && export CXX=clang++-21 && cmake --preset cpu-debug
+  -DIMCE_REQUIRE_DOXYGEN=ON && cmake --build --preset cpu-debug && ctest --preset
+  cpu-debug && ctest --preset cpu-debug -R '^imce[.]engine[.]record[.]' -V
+recorded_at: '2026-12-21T18:41:17+00:00'
+sources:
+- path: research/evidence/files/CTX-E-RECORD/debug-clang-21-1.log
+  sha256: bdb6ca41ec944e7b053c5f193bf60aaea0c70d661a53118cf0ecfe703c994983
+tested_inputs:
+  engine: 31759f92571e303db123c1b71030835cf802f3835864eabd24ba2e90e9a43d27
+  engine/record: ae068740cc76a50bc78bd6e40b8e8f9cfecf587269c6921b98cee865d1ed5f80
+supports:
+- CLM-RECORD-REPLAY
+- CLM-RECORD-EXPORT
+claim_specs:
+  CLM-RECORD-REPLAY: cd07694974b28f5465cbd2815ceb1f7b09c23e558e80e475f853c3e9f1e0f291
+  CLM-RECORD-EXPORT: 17c97e5b19cdaf5f5669ce8fec36ec25ecddead2696382573bdb9d4171d3d5a3
+config: clang-21
+context_inputs:
+  CTX-E-RUN: cca0c9ca8fb5287c13701a71798c082b5d2c8da7b4fd43822d8def28276701f7
+subject: b471650c1c25267d2b83ce59b8ec0366b0fe5c4962ac23d83f0c70ea90c4c320

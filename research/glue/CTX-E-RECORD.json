@@ -1,0 +1,99 @@
+{
+  "claims": {
+    "CLM-RECORD-EXPORT": {
+      "acceptance": "A2",
+      "input_hashes": {
+        "claim": "518cbba0ea815f05d2e8e97eb28afd90e3219d3c53c349b26b80082c8e1129cc",
+        "engine": "31759f92571e303db123c1b71030835cf802f3835864eabd24ba2e90e9a43d27",
+        "engine/record": "ae068740cc76a50bc78bd6e40b8e8f9cfecf587269c6921b98cee865d1ed5f80"
+      },
+      "statement": "ExportCalibrationRows() (engine/record/include/imce/engine/record/record.h) writes CSV with a header and, for each record in order, one row per attempt and target (one per target without attempts, one without targets), every row carrying rows_version and record_version 0.1.0, whatever the outcome of the request. imce.engine.record.export_test checks, on 10 records written as text and read back (a joint request met at the first attempt, a retrying run, an infeasible request, cancellations before and during the first attempt, a run stopped by the budget, one over a memory budget of one byte, one that misses its target and is not retried, a refused budget and a refused request without targets), that the header equals the columns of the specification and that every row, in order, equals what the test writes from the request and the OdeRunResult themselves (names written in the test, numbers compared by their bits after strtod, the weighted work of each attempt computed in the test from its solves and the weights of ode_rule.json), that the rows include target_met, target_missed, infeasible, budget_exceeded, failed/cancelled and refused (failed/invalid_request with the error code) requests; that no record gives the header alone; and that a record of another version, a document that is not a record, and records changed in one member each (a member a row reads missing or of the wrong kind, per-target arrays of another length than the targets (the evidence, the judgements, an attempt's estimates truncated or of the wrong kind, the estimated attempt without estimates, estimates without an estimated event, and the predictions of each candidate predicting both targets truncated to one and extended to three)) are refused; the tests include a case refusing each of these. The tests run in cpu-debug and cpu-release with g++-15 and clang++-21. This is what the tests show, not a proof over all inputs.",
+      "status": "verified"
+    },
+    "CLM-RECORD-REPLAY": {
+      "acceptance": "A1",
+      "input_hashes": {
+        "claim": "92ff63b4fd753cd477f6853f6e072cc75b9c11ed2253ba4ddddd2849f8747b44",
+        "engine": "31759f92571e303db123c1b71030835cf802f3835864eabd24ba2e90e9a43d27",
+        "engine/record": "ae068740cc76a50bc78bd6e40b8e8f9cfecf587269c6921b98cee865d1ed5f80"
+      },
+      "statement": "A record of engine.record (engine/record/include/imce/engine/record/record.h) holds the request, the event times and the whole OdeRunResult of a RunOde() request, and the ADR 0005 run record (contract run_record 0.1.0) whenever that contract can represent the run, with the reason when it cannot; ReplayRunRecord() runs the request again with the same cards on a clock that returns at its k-th reading the recorded elapsed time of the k-th event, requesting a recorded cancellation at the safe point before its stopped event, and compares the replay's record with the stored one bit by bit in five groups (strategy, steps, verdict, cost, run record; peak memory, a measurement of the process, is kept and not compared). imce.engine.record.replay_test checks, on 34 requests written in the test (retrying runs on the steady clock and on a clock that ticks once per reading, a joint request met at the first attempt, an infeasible one, cancellations at each of the 12 events of a retrying run and at two events on the steady clock, 8 time budgets on a clock advanced by a step observer the replay does not have, 3 time budgets on the ticking clock, a memory budget of one byte, and three requests refused as invalid), that the record written as text reads back as the same document and the same text; that the run record is present exactly when the run has a selection with a candidate and was not cancelled after an attempt that ended, is then a valid contract document whose outcome, reason, chosen candidate, attempts (candidate, status, accepted and rejected steps, work), QoI assessments (one per target, with estimate and judgement, only when the request completed and its last attempt was estimated, else none), total work, weighted work and wall time in seconds (as std::chrono converts nanoseconds) are those of the result, and is otherwise absent with its gap stated (at least 25 of the 34 have one); that the replay reports every group identical and that the replayed OdeRunResult equals the original in every field and counter, doubles by their bits (selection with filter decisions, candidates, weights and source; attempts with their solves' work, estimates and differences, statuses, endpoints, samples and times; events; retry decision and predicted time; verdict with the evidence and judgement of each target; charges); that a refused request is replayed as the same refusal, code and message; that each cancellation stops the request as failed/cancelled at the first safe point of the uncancelled run from the event it is requested at, or does not stop it when no safe point follows (at least 10 do); that the fixtures reach target_met with and without retry, target_missed, infeasible, failed/cancelled, budget_exceeded with and without a stop, and a stop in the retry; that changing the verdict, the retry decision, the steps of an event, an event time, the charged work or the work of the run record in a stored record is reported in the documented groups, and peak memory alone is not; and the tests include a case refusing each of other cards, another record or contract version, and malformed records, one change each (format, member renamed or missing, enumeration name, error code, integer range, kind, an evidence or judgement array of another length than the targets, another contract as run record, an integer of the record or of its run record whose exact value is not an integer, contract violation, attempt without candidate, text not JSON), with the per-target lengths of the lead decision of 2026-12-22 (an attempt with an estimated event and no estimates, an attempt with estimates and no estimated event, a candidate with two predictions for one target, each refused naming a per-target array), and integers written with a fraction or exponent where the schema of the record or of contract run_record wants an integer, which ReadRunRecord() accepts only as JSON integer literals (a fraction on an event time, on the coarse steps and on the candidate of an attempt, on the accepted steps of the run record; an exponent on the coarse steps, on the steps of a run record candidate and on the wall time at the int64 bound 9223372036854775807; memory_bytes as 9007199254740993.0, beyond 2^53, and as 18446744073709551615.0, the uint64 bound; each refused with a message naming its JSON pointer and \"integer literal\"), while the literal 9007199254740993 is read exactly and a number member written with an exponent is read; and a bad id or provenance and a refusal that is not of the request. The tests run in cpu-debug and cpu-release with g++-15 and clang++-21. This is what the tests show, not a proof over all inputs.",
+      "status": "verified"
+    }
+  },
+  "commit": "e3e024f994b1614a093a58fe6ae7c3840e062ae8",
+  "context": "CTX-E-RECORD",
+  "context_hash": "1d3ec4ce26462251f7e7e78bda4c724bf2c28735631ef6a9b2483574b67d58a0",
+  "evidence": {
+    "EVD-RECORD-DEBUG-CLANG-1": {
+      "by": "claude",
+      "sources": [
+        "bdb6ca41ec944e7b053c5f193bf60aaea0c70d661a53118cf0ecfe703c994983"
+      ],
+      "tested_inputs": {
+        "engine": "31759f92571e303db123c1b71030835cf802f3835864eabd24ba2e90e9a43d27",
+        "engine/record": "ae068740cc76a50bc78bd6e40b8e8f9cfecf587269c6921b98cee865d1ed5f80"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-RECORD-DEBUG-GCC-1": {
+      "by": "claude",
+      "sources": [
+        "adee6753d1a7e73fb3df948767ffe3c7cb2be0bc5352308f2c470a710e4033d0"
+      ],
+      "tested_inputs": {
+        "engine": "31759f92571e303db123c1b71030835cf802f3835864eabd24ba2e90e9a43d27",
+        "engine/record": "ae068740cc76a50bc78bd6e40b8e8f9cfecf587269c6921b98cee865d1ed5f80"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-RECORD-RELEASE-CLANG-1": {
+      "by": "claude",
+      "sources": [
+        "9f82062aae27e20154194a2597225d32fb6108dee170bb0787611f03f8cfb8a4"
+      ],
+      "tested_inputs": {
+        "engine": "31759f92571e303db123c1b71030835cf802f3835864eabd24ba2e90e9a43d27",
+        "engine/record": "ae068740cc76a50bc78bd6e40b8e8f9cfecf587269c6921b98cee865d1ed5f80"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-RECORD-RELEASE-GCC-1": {
+      "by": "claude",
+      "sources": [
+        "49674dd38dfab4fbea62fdeb29d8d786d65afc939e88a97a7c645abe0c159b68"
+      ],
+      "tested_inputs": {
+        "engine": "31759f92571e303db123c1b71030835cf802f3835864eabd24ba2e90e9a43d27",
+        "engine/record": "ae068740cc76a50bc78bd6e40b8e8f9cfecf587269c6921b98cee865d1ed5f80"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-RECORD-REVIEW-6": {
+      "by": "codex",
+      "sources": [
+        "c4569fef6d63df20f275e0c4cc3e86d36f12f70d5c03d00539a753b4f0930bbd"
+      ],
+      "tested_inputs": {
+        "engine/record": "ae068740cc76a50bc78bd6e40b8e8f9cfecf587269c6921b98cee865d1ed5f80"
+      },
+      "type": "review",
+      "verdict": "pass"
+    }
+  },
+  "gate": "M1",
+  "glued_at": "2026-12-21T20:51:59+00:00",
+  "implementer": "claude",
+  "inputs": {
+    "CTX-E-RUN": "cca0c9ca8fb5287c13701a71798c082b5d2c8da7b4fd43822d8def28276701f7"
+  },
+  "manifest_hash": "1d317f97f7fe8b1a5cbf5e38eb021d2775fd6b588f9c61c0b44614b075aa5f5f",
+  "outputs": {
+    "engine/record": "ae068740cc76a50bc78bd6e40b8e8f9cfecf587269c6921b98cee865d1ed5f80"
+  },
+  "overlaps": {}
+}
