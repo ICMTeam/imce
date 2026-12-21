@@ -1,0 +1,21 @@
+kind: Evidence
+id: EVD-MULTISCALE-REVIEW-2
+type: review
+by: codex
+verdict: pass
+commit: ae56001604838194bdca1618c9e289f4c3530cd5
+command: 'imce-os review CTX-K-MULTISCALE: incremental code review of ae56001'
+recorded_at: '2026-12-20T08:08:22+00:00'
+sources:
+- path: research/evidence/files/CTX-K-MULTISCALE/review-ae56001.md
+  sha256: 6e023f5862878e0a475b9d6a050d64322a1f320850e767621ce3477b4a708938
+tested_inputs:
+  kernels/multiscale: 2868cf912648e53d6cfe7aae6547e01566d7c98fb4535eb5d58612e8797d0652
+supports:
+- CLM-MULTISCALE-EFFECTIVE
+claim_specs:
+  CLM-MULTISCALE-EFFECTIVE: 02ae6f12f14b723f942a88e852acfeb97a8af0fabfc117448d157ada19d0c656
+context_inputs:
+  CTX-K-MESH-QUAD: efb6938992abac97801636af9ec994031da4239355412234aa6f5b6e2b72f08d
+  CTX-REF-B: 4d4353a08282b3acbf5794c650d398393a27a61605a7614170cba7c138362736
+subject: 60d280d8b52dcdca448bb6e6cc3229ddd3c034be44c5406df4c6d930c74f1504

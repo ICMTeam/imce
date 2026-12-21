@@ -1,0 +1,26 @@
+kind: Evidence
+id: EVD-SEMIDISCRETE-REVIEW-2
+type: review
+by: codex
+verdict: fail
+commit: b7955a34632e2e760ec0cf0c4e439a82565e5890
+command: tools/imce-os review CTX-K-SEMIDISCRETE --prompt-file review2.txt --effort
+  high
+recorded_at: '2026-12-21T12:39:22+00:00'
+sources:
+- path: research/evidence/files/CTX-K-SEMIDISCRETE/review-b7955a3.md
+  sha256: 1871be027be740185772ff946bd3f73c170cb905ee3a99c0f13f7a0dfc3ebe91
+tested_inputs:
+  kernels/time/semidiscrete: 93da3ce37a238f15ffbdd4bfc68d42fa6dd870dba8c72c6d716784ac4aa28df1
+  kernels/space/semidiscrete: 83a529a5ebc5cd79fa968b30d94e6301dc0c2c8dee6a95b10238d2bbe3896716
+supports:
+- CLM-SEMIDISCRETE-ORDERS
+- CLM-SEMIDISCRETE-ALGEBRA
+claim_specs:
+  CLM-SEMIDISCRETE-ORDERS: 6a565cdcc78cef3918ff716d1bd338fc4975d6176983d47da7657421e4fa4828
+  CLM-SEMIDISCRETE-ALGEBRA: cace37ea4bbc9ac08b6f6fa5fc4069e244de4ecaf3223c011a8df0e1f4d9dc71
+context_inputs:
+  CTX-K-TIME-ODE: cffb15c2bd1f0ff29c3e3ef6b38b11c21038b2d82b4b85ae05772ab0fc1ea79f
+  CTX-K-SPACE-ELLIPTIC: 6c937973b16dfa419a28d22b079d4dcbd8036ed90cb7e16a27ac1a328450ec7d
+  CTX-REF-C: 1f7e3f696a4fd090972a0035e0da15a3172f9dfecb813966c16bb3231596280b
+subject: 15fd09dcb2cdf164e6be8875907fd079949d85827d486ecbc0c26e88df3ffc0c

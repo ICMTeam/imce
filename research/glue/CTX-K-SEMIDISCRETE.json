@@ -1,0 +1,121 @@
+{
+  "claims": {
+    "CLM-SEMIDISCRETE-ALGEBRA": {
+      "acceptance": "A2",
+      "input_hashes": {
+        "claim": "92f11399065ef86c19be83d68781966aed0700c0ac87910bbeff92d549021682",
+        "kernels": "d9d8b9f2ee78e4e57bfe1e9fca3b24dee6c2242908bd6ef1eace055498438b9a",
+        "kernels/space": "db67921982ed250ee8df22380157603de30ce1df7475934d2e41f7dec6850462",
+        "kernels/space/semidiscrete": "83a529a5ebc5cd79fa968b30d94e6301dc0c2c8dee6a95b10238d2bbe3896716",
+        "kernels/time": "f0a7b235618201f87cc6047eac41cba475f88c97455ba55cf67bd48e7f20eee5",
+        "kernels/time/semidiscrete": "9c0fedb4e1d1191090333e25290ece6d392ced6ac08f4e6bdc4e51e03f3d46c0"
+      },
+      "statement": "IntegrateImex (kernels/time/semidiscrete, imex.h) records, for every completed implicit stage solve, the Euclidean norm of the residual b - (I + cA) x recomputed from the solution x (scaled by its largest element, so no square underflows to a false zero), in ImexWork (residual_sum, residual_max, with the stage solves, their unknowns and the conjugate-gradient iterations counted); conjugate gradients iterate, at least once per start or restart, until that recomputed residual is at most the tolerance, and a stage whose recomputed residual exceeds a positive tolerance, that reaches the iteration limit, or whose conjugate-gradient r . r at a start or restart is not a normal positive double, fails (kNumerical) with the state at t0. imex.h states that without an explicit term a stage residual r moves the end state by at most ||r||_2 (||(I + cA)^{-1}||_2 <= 1; for ARS(2,2,2) the eigenvalue factors |1 - (1 - 2 gamma) z|/(1 + gamma z)^2 <= 1 and (1 - gamma) z/(1 + gamma z)^2 < 1), so two integrations of the same problem (the same A, g, u(t0), method, interval and number of steps, no explicit term) differ at the end by at most the sum of their residual sums apart from rounding, a bound of the algebraic effect on any target Q that is 1-Lipschitz in the Euclidean norm (|Q(x) - Q(y)| <= ||x - y||_2, as a node value or the largest error over a set of nodes). On benchmark C, imce.kernels.time.semidiscrete.c_algebra takes as target the largest error |u_h - u| over the interior observation points x = j/128 at t = 1 against benchmarks/references/C/expected.json, on N = 512 cells (operator and source as in CLM-SEMIDISCRETE-ORDERS) with M = 256 (IMEX Euler) or 64 (ARS(2,2,2)) steps, for every (eps, delta) in {1/4, 1/16} x {1/10, 1/100}, with the reaction in A and no explicit term: with the budget B = 0.01 times the target error of the integration by elimination and the stage tolerance tau = B / (number of stage solves), the conjugate-gradient integration records every residual at most tau and their sum at most B (to a relative 1e-12 for rounding), counts every stage solve and its 511 unknowns and at least one iteration, the Euclidean norm of the difference of the two end states is at most the sum of both recorded residual sums plus 1e-11, and the target moves by at most B plus the residual sum of the elimination plus 1e-11; with the tolerance 1000 tau the end states differ by at most the sum of both residual sums plus 1e-11; with the reaction explicit (E = -u/delta) every recorded residual is at most tau (the effect is printed; no bound is claimed). imce.kernels.time.semidiscrete.imex shows the same bound within 1e-12 for three random weakly diagonally dominant systems of 50 unknowns with a time-dependent source, both methods, 20 steps and tolerances 1e-3, 1e-6, 1e-10, every recorded residual at most the tolerance and their sum at most the number of stage solves times it, elimination residuals at most 1e-13; the recorded aggregates against residuals computed by hand (conjugate gradients with the tolerance 1e300 take no iteration on a 3x3 system with a constant source, so every stage residual is dt ||g - A u0|| for IMEX Euler, gamma dt ||g - A u0|| and dt ||g - A u0|| for the two ARS(2,2,2) stages; sum and maximum within 1e-14 relative; and on 5 unknowns with A = 0 and the source g_j(t) = (j + 1)(2 - t), where the largest stage residual is in the first step, the sum and maximum of the hand-computed stage residuals within 1e-14 relative), residuals of 0.25e-200 recorded as themselves, and conjugate gradients iterating and solving where the recomputed norm exceeds the tolerance sqrt(18) while sqrt(r . r) rounds to it; and that one allowed iteration, an elimination residual above the tolerance 1e-300, and conjugate gradients on a residual of 1e-200 (whose square underflows) each fail with kNumerical, the state at t0 and one failed step. The tests run in cpu-debug and cpu-release with g++-15 and clang++-21; the public headers compile with exceptions disabled (imce.kernels.time.semidiscrete.no_exceptions, imce.kernels.space.semidiscrete.no_exceptions), Doxygen reports no warning for them (imce.kernels.time.semidiscrete.docs, imce.kernels.space.semidiscrete.docs), and the modules pass the repository's clang-format, clang-tidy and SPDX checks. The work is on the host only. The tests are what these cases show; they are not a proof for other problems.",
+      "status": "verified"
+    },
+    "CLM-SEMIDISCRETE-ORDERS": {
+      "acceptance": "A1",
+      "input_hashes": {
+        "claim": "69815a47d06e62e72d24b730d2fb1f342f04f4cc368925852c2726a957b97a5e",
+        "kernels": "d9d8b9f2ee78e4e57bfe1e9fca3b24dee6c2242908bd6ef1eace055498438b9a",
+        "kernels/space": "db67921982ed250ee8df22380157603de30ce1df7475934d2e41f7dec6850462",
+        "kernels/space/semidiscrete": "83a529a5ebc5cd79fa968b30d94e6301dc0c2c8dee6a95b10238d2bbe3896716",
+        "kernels/time": "f0a7b235618201f87cc6047eac41cba475f88c97455ba55cf67bd48e7f20eee5",
+        "kernels/time/semidiscrete": "9c0fedb4e1d1191090333e25290ece6d392ced6ac08f4e6bdc4e51e03f3d46c0"
+      },
+      "statement": "kernels.time.semidiscrete (imex.h) integrates u' = -A u + g(t) + E(t, u), A symmetric tridiagonal, finite, each diagonal entry at least the sum of the magnitudes of the off-diagonal entries of its row compared exactly (so A is positive semidefinite), with IMEX Euler (order 1; backward Euler without an explicit term) and ARS(2,2,2) (Ascher, Ruuth and Spiteri 1997; gamma = 1 - 1/sqrt 2, delta = -1/sqrt 2; order 2) in N uniform steps t_k = t0 + (k/N)(t1 - t0), t_N = t1 exactly, each step from t_k to t_{k+1} with its last stage at t_{k+1} itself, each implicit stage (I + cA) x = b solved by elimination or by conjugate gradients; kernels.space.semidiscrete (semidiscrete.h) gives the semidiscrete form of the conservative scheme of kernels.space on the N - 1 interior nodes of a bounded uniform mesh with zero Dirichlet values: A u with entries -k_{j+1}/h off the diagonal (rounded quotients) and on it the smallest double at least the exact sum k_j/h + k_{j+1}/h of the rounded quotients (k_i the cell conductances 1 / int_cell 1/a, 4-point Gauss-Legendre by default) and the control-volume averages (1/h) int_{m_j}^{m_{j+1}} s of a source. On benchmark C, against the frozen references benchmarks/references/C/expected.json (imce.kernels.time.semidiscrete.c_orders first checks the SHA-256 of cases.json and expected.json against research/interfaces/ref-C.json), with u(0) = 2g at the nodes and g(t) = G0/delta - (1 + exp(-t/delta)) G1 (G0, G1 the control-volume averages of g and of a'g' + a g''), for every (eps, delta) in {1/4, 1/16} x {1/10, 1/100}, both methods and both splittings (the reaction 1/delta added to the diagonal of A, or E = -u/delta explicit), with the error the largest |u_h - u| over the interior observation points x = j/128: in space, at t = 1 with M = 2048 (IMEX Euler) or 256 (ARS(2,2,2)) steps on N = 128, 256, 512, 1024, 2048 cells, every observed order log2(e_N / e_2N) is within 0.1 of 2 and doubling M changes the observed values on 2N cells by at most 0.05 e_2N; in time, at t = delta on N = 32768 cells with M = 8, 16, 32, 64, 128 (IMEX Euler) or 8, 16, 32 (ARS(2,2,2)) steps, every observed order log2(e_M / e_2M) is within 0.1 of 1 (IMEX Euler) or 2 (ARS(2,2,2)) and halving N changes the observed values at 2M steps by at most 0.05 e_2M; every error is above 1e3 times the reference allowance of u. imce.kernels.time.semidiscrete.imex checks, against closed forms written in the test (not taken from the code under test): the amplification factors 1/(1 + z) and (1 - (1 - 2 gamma) z)/(1 + gamma z)^2 for z = 0.1, 1, 10, 1000 with both solvers, one step with an explicit term and a constant source, each within 1e-14 relative; the times at which the source is evaluated, bit for bit (t_{k+1}; t_k + gamma dt and t_{k+1}), the last at t1, also from t0 = -1 to t1 = 2^-54 in one step where t0 + (t1 - t0) rounds to 0; one IMEX Euler step of a 3x3 system against Cramer's rule within 1e-14 with both solvers; observed orders within 0.1 of 1 and 2 (constants of the test) on u' = -10 (u - cos t) - sin t, u(0) = 2, against cos t + exp(-10 t), fully implicit and split; and the work counted per method (steps, source and explicit evaluations, operator applications, stage solves and their unknowns, no iterations for elimination). The tests include a case refusing each of: a value naming no method or solver, an empty state, a vector of the wrong size (kShape) or in device memory (kMemoryAccess), vectors sharing memory, a matrix that is not finite or not weakly diagonally dominant with a nonnegative diagonal (also diagonal 2^54, 2^54, 1 with off-diagonal -2^54, -1, dominant only after rounding; equality, and a diagonal equal to a rounded sum above the exact one, are accepted), an interval that is not finite and non-empty, a number of steps outside 1 to 2^53, a step of zero length (from 1 to 1 + 2^-52 in 4 steps, from 2^52 to 2^52 + 2 in 3), a residual tolerance that is negative, NaN or infinite, conjugate gradients without a positive tolerance and no iterations allowed; each leaves the state and every work count unchanged and calls neither g nor E; a failing evaluation of g or E returns its status and a stage value that is not finite gives kNumerical, each with the state at t0 and one failed step. imce.kernels.space.semidiscrete.semidiscrete checks the operator against c/h^2 and 2c/h^2 for a constant coefficient and against the conductances 1/ln((1 + x_{i+1})/(1 + x_i)) for a = 1 + x within 1e-10 relative, that each interior diagonal is the smallest double at least the exact sum of its row's off-diagonal magnitudes (checked in long double) and each boundary diagonal exceeds its one magnitude, the averages of a cubic within 1e-13 relative, that A u equals the averages for the interior node values of SolveElliptic within 1e-10 relative, the coefficient and source evaluations and assembled cells charged, the refusal of a periodic mesh, one cell, 0 or 65 quadrature points, a wrong size, device memory and vectors sharing memory with the outputs and the work unchanged, and kNumerical for a coefficient that is 0, negative, NaN or infinite on one cell or a NaN source, with the work done charged. The tests run in cpu-debug and cpu-release with g++-15 and clang++-21; the public headers compile with exceptions disabled (imce.kernels.time.semidiscrete.no_exceptions, imce.kernels.space.semidiscrete.no_exceptions), Doxygen reports no warning for them (imce.kernels.time.semidiscrete.docs, imce.kernels.space.semidiscrete.docs), and the modules pass the repository's clang-format, clang-tidy and SPDX checks. The work is on the host only. The tests are what these cases show; they are not a proof for other problems.",
+      "status": "verified"
+    }
+  },
+  "commit": "9eaede5e64f07cbb1895c7143b11ba71f83d59b4",
+  "context": "CTX-K-SEMIDISCRETE",
+  "context_hash": "c7b54d9fddca85ac6f0dda111055b49be851283ab9c28b43ea561ec5c097ec5c",
+  "evidence": {
+    "EVD-SEMIDISCRETE-DEBUG-CLANG-1": {
+      "by": "claude",
+      "sources": [
+        "2f4abc78d1edd6e420fd65983026bc983f945bedc4d94818cf808874d60c220c"
+      ],
+      "tested_inputs": {
+        "kernels": "d9d8b9f2ee78e4e57bfe1e9fca3b24dee6c2242908bd6ef1eace055498438b9a",
+        "kernels/space": "db67921982ed250ee8df22380157603de30ce1df7475934d2e41f7dec6850462",
+        "kernels/space/semidiscrete": "83a529a5ebc5cd79fa968b30d94e6301dc0c2c8dee6a95b10238d2bbe3896716",
+        "kernels/time": "f0a7b235618201f87cc6047eac41cba475f88c97455ba55cf67bd48e7f20eee5",
+        "kernels/time/semidiscrete": "9c0fedb4e1d1191090333e25290ece6d392ced6ac08f4e6bdc4e51e03f3d46c0"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-SEMIDISCRETE-DEBUG-GCC-1": {
+      "by": "claude",
+      "sources": [
+        "dfc42626829f5d8411e050b28a862a00a629af06a2d4f2143b6dfd9c3828028f"
+      ],
+      "tested_inputs": {
+        "kernels": "d9d8b9f2ee78e4e57bfe1e9fca3b24dee6c2242908bd6ef1eace055498438b9a",
+        "kernels/space": "db67921982ed250ee8df22380157603de30ce1df7475934d2e41f7dec6850462",
+        "kernels/space/semidiscrete": "83a529a5ebc5cd79fa968b30d94e6301dc0c2c8dee6a95b10238d2bbe3896716",
+        "kernels/time": "f0a7b235618201f87cc6047eac41cba475f88c97455ba55cf67bd48e7f20eee5",
+        "kernels/time/semidiscrete": "9c0fedb4e1d1191090333e25290ece6d392ced6ac08f4e6bdc4e51e03f3d46c0"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-SEMIDISCRETE-RELEASE-CLANG-1": {
+      "by": "claude",
+      "sources": [
+        "d2e9e2f6e354ccbafdaf0e82a60e0a1123a83f4efa8a6450a98d30deed925dbb"
+      ],
+      "tested_inputs": {
+        "kernels": "d9d8b9f2ee78e4e57bfe1e9fca3b24dee6c2242908bd6ef1eace055498438b9a",
+        "kernels/space": "db67921982ed250ee8df22380157603de30ce1df7475934d2e41f7dec6850462",
+        "kernels/space/semidiscrete": "83a529a5ebc5cd79fa968b30d94e6301dc0c2c8dee6a95b10238d2bbe3896716",
+        "kernels/time": "f0a7b235618201f87cc6047eac41cba475f88c97455ba55cf67bd48e7f20eee5",
+        "kernels/time/semidiscrete": "9c0fedb4e1d1191090333e25290ece6d392ced6ac08f4e6bdc4e51e03f3d46c0"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-SEMIDISCRETE-RELEASE-GCC-1": {
+      "by": "claude",
+      "sources": [
+        "b41a5c17071a5a6890c72d68aea626e7a915b3d9d47fc874068f4add50cb8374"
+      ],
+      "tested_inputs": {
+        "kernels": "d9d8b9f2ee78e4e57bfe1e9fca3b24dee6c2242908bd6ef1eace055498438b9a",
+        "kernels/space": "db67921982ed250ee8df22380157603de30ce1df7475934d2e41f7dec6850462",
+        "kernels/space/semidiscrete": "83a529a5ebc5cd79fa968b30d94e6301dc0c2c8dee6a95b10238d2bbe3896716",
+        "kernels/time": "f0a7b235618201f87cc6047eac41cba475f88c97455ba55cf67bd48e7f20eee5",
+        "kernels/time/semidiscrete": "9c0fedb4e1d1191090333e25290ece6d392ced6ac08f4e6bdc4e51e03f3d46c0"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-SEMIDISCRETE-REVIEW-4": {
+      "by": "codex",
+      "sources": [
+        "2de4ec6b925a0b59815a30db4b64177d1eaff6b20c6fa99c04511da64b2ea869"
+      ],
+      "tested_inputs": {
+        "kernels/space/semidiscrete": "83a529a5ebc5cd79fa968b30d94e6301dc0c2c8dee6a95b10238d2bbe3896716",
+        "kernels/time/semidiscrete": "9c0fedb4e1d1191090333e25290ece6d392ced6ac08f4e6bdc4e51e03f3d46c0"
+      },
+      "type": "review",
+      "verdict": "pass"
+    }
+  },
+  "gate": "M3",
+  "glued_at": "2026-12-21T17:41:48+00:00",
+  "implementer": "claude",
+  "inputs": {
+    "CTX-K-SPACE-ELLIPTIC": "6c937973b16dfa419a28d22b079d4dcbd8036ed90cb7e16a27ac1a328450ec7d",
+    "CTX-K-TIME-ODE": "cffb15c2bd1f0ff29c3e3ef6b38b11c21038b2d82b4b85ae05772ab0fc1ea79f",
+    "CTX-REF-C": "1f7e3f696a4fd090972a0035e0da15a3172f9dfecb813966c16bb3231596280b"
+  },
+  "manifest_hash": "c0231cfe4b23c87689c8ae5715dbe15a5f6d34b2fdcdf8c1952840c38facfdab",
+  "outputs": {
+    "kernels/space/semidiscrete": "83a529a5ebc5cd79fa968b30d94e6301dc0c2c8dee6a95b10238d2bbe3896716",
+    "kernels/time/semidiscrete": "9c0fedb4e1d1191090333e25290ece6d392ced6ac08f4e6bdc4e51e03f3d46c0"
+  },
+  "overlaps": {}
+}
