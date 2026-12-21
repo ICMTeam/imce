@@ -1,0 +1,29 @@
+kind: Claim
+id: CLM-RECORD-EXPORT
+context: CTX-E-RECORD
+acceptance: A2
+statement: ExportCalibrationRows() (engine/record/include/imce/engine/record/record.h)
+  writes CSV with a header and, for each record in order, one row per attempt and
+  target (one per target without attempts, one without targets), every row carrying
+  rows_version and record_version 0.1.0, whatever the outcome of the request.
+  imce.engine.record.export_test checks, on 10 records written as text and read
+  back (a joint request met at the first attempt, a retrying run, an infeasible
+  request, cancellations before and during the first attempt, a run stopped by the
+  budget, one over a memory budget of one byte, one that misses its target and is
+  not retried, a refused budget and a refused request without targets), that the
+  header equals the columns of the specification and that every row, in order,
+  equals what the test writes from the request and the OdeRunResult themselves
+  (names written in the test, numbers compared by their bits after strtod, the
+  weighted work of each attempt computed in the test from its solves and the weights
+  of ode_rule.json), that the rows include target_met, target_missed, infeasible,
+  budget_exceeded, failed/cancelled and refused (failed/invalid_request with the
+  error code) requests; that no record gives the header alone; and that a record of
+  another version, a document that is not a record, and records changed in one member
+  each (a member a row reads missing or of the wrong kind, per-target arrays of
+  another length than the targets) are refused. The tests run in
+  cpu-debug and cpu-release with g++-15 and clang++-21. This is what the tests show,
+  not a proof over all inputs.
+status: proposed
+inputs:
+- engine/record
+evidence: []
