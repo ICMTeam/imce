@@ -16,7 +16,7 @@ Updated 2026-12-21 · target IMCE v1.0 by 2027-03-07 (76 calendar days left)
 
 | Gate | Date | Cover | Nodes glued | Passed |
 |---|---|---|---|---|
-| M0 Foundation, contracts and trusted workflow | 2026-12-20 | COV-M0 | 15/15 | no |
+| M0 Foundation, contracts and trusted workflow | 2026-12-20 | COV-M0 | 15/15 | yes |
 | M1 Intelligent ODE solve (family A) | 2027-01-10 | COV-M1 | 10/14 | no |
 | M2 Multiscale elliptic (family B), PC1 web and assistant | 2027-01-31 | COV-M2 | 2/10 | no |
 | M3 Space-time reaction-diffusion (family C), device path, PC2 | 2027-02-14 | COV-M3 | 1/9 | no |
@@ -66,7 +66,7 @@ Updated 2026-12-21 · target IMCE v1.0 by 2027-03-07 (76 calendar days left)
 | CTX-S-ODE | M1 | 2.5 | ✅ glued | solvers.ode: relaxation |
 | CTX-E-SELECT-ODE | M1 | 2.5 | ✅ glued | engine.select: rule-based ODE selection |
 | CTX-E-RUN | M1 | 2.5 | ✅ glued | engine.run |
-| CTX-E-RECORD | M1 | 1.5 | · planned | engine.record |
+| CTX-E-RECORD | M1 | 1.5 | ⛔ blocked | engine.record |
 | CTX-APP-CLI | M1 | 1.5 | · planned | CLI |
 | CTX-GATE-M1 | M1 | 1.5 | · planned | Gate M1 campaign and report |
 | CTX-AI-ASSIST | M2 | 2.5 | · planned | PC1: constrained AI assistant |
@@ -88,15 +88,17 @@ Updated 2026-12-21 · target IMCE v1.0 by 2027-03-07 (76 calendar days left)
 | CTX-H2-AUDIT | M5 | 1 | · planned | H2: installation, robustness and licence audit |
 | CTX-H4-RELEASE | M5 | 0.5 | · planned | H4: v1.0 release |
 
+## Blocked
+
+- **CTX-E-RECORD**: Lead decision needed: Codex returned the same two findings three times (EVD-RECORD-REVIEW-1..3): exact decoding of schema integers beyond 2^53 written with a fraction (e.g. 9007199254740993.0) in ReadRunRecord, and length checks of per-target arrays (attempt estimates after an estimated event, predicted_estimates). Decide whether to keep fixing these edge cases or narrow the claims (e.g. refuse integers not written as integer literals). Work and reviews: branch blocked/CTX-E-RECORD (621d306), last report research/evidence/files/CTX-E-RECORD/review-06fecf0.md.
+
 ## Critical path
 
 CTX-K-MULTISCALE → CTX-K-ESTIMATE-SPACE → CTX-S-ELLIPTIC → CTX-E-SELECT-QOI → CTX-GATE-M2 → CTX-WEB-ELLIPTIC → CTX-GATE-M3 → CTX-WEB-SPACETIME → CTX-GATE-M4 → CTX-H1-HELDOUT → CTX-H3-DOCS → CTX-H2-AUDIT → CTX-H4-RELEASE
 
 ## Next
 
-- gate M0 (M0): Whole-tree result of gate M0
 - start CTX-K-MULTISCALE (M2): kernels.multiscale: 1D effective coefficient
-- start CTX-E-RECORD (M1): engine.record
 - start CTX-CUDA-PROTO (M1): CPU/CUDA conformance prototypes
 - start CTX-K-SEMIDISCRETE (M3): Semidiscrete steppers and IMEX
 - start CTX-REF-D (M4): Independent references for D1 and D2
@@ -105,12 +107,14 @@ CTX-K-MULTISCALE → CTX-K-ESTIMATE-SPACE → CTX-S-ELLIPTIC → CTX-E-SELECT-QO
 
 | Time | Event | Node | Note |
 |---|---|---|---|
+| 2026-12-20T23:41:32+00:00 | evidence:pass |  | EVD-GATE-M0-14 test by ci |
 | 2026-12-20T17:26:09+00:00 | glue | CTX-REF-C | 1f7e3f696a4fd090972a0035e0da15a3172f9dfecb813966c16bb3231596280b |
 | 2026-12-20T17:26:05+00:00 | claim:seal | CTX-REF-C | CLM-REFC-SOURCE |
 | 2026-12-20T17:26:00+00:00 | evidence:pass |  | EVD-REFC-REVIEW-1 review by codex |
 | 2026-12-20T17:23:41+00:00 | evidence:pass |  | EVD-REFC-MUTATION-1 test by claude |
 | 2026-12-20T17:01:03+00:00 | evidence:pass |  | EVD-REFC-CHECK-1 test by claude |
 | 2026-12-20T16:41:42+00:00 | status:active | CTX-REF-C |  |
+| 2026-12-20T16:27:33+00:00 | status:blocked | CTX-E-RECORD | Lead decision needed: Codex returned the same two findings three times (EVD-RECO |
 | 2026-12-20T06:41:38+00:00 | evidence:pass |  | EVD-GATE-M0-13 test by ci |
 | 2026-12-20T00:35:02+00:00 | glue | CTX-K-SPACE-ELLIPTIC | 6c937973b16dfa419a28d22b079d4dcbd8036ed90cb7e16a27ac1a328450ec7d |
 | 2026-12-20T00:34:46+00:00 | claim:seal | CTX-K-SPACE-ELLIPTIC | CLM-SPACE-ELLIPTIC-ORDERS |
@@ -118,5 +122,3 @@ CTX-K-MULTISCALE → CTX-K-ESTIMATE-SPACE → CTX-S-ELLIPTIC → CTX-E-SELECT-QO
 | 2026-12-20T00:30:14+00:00 | evidence:pass |  | EVD-SPACE-RELEASE-CLANG-1 test by claude |
 | 2026-12-19T23:36:16+00:00 | evidence:pass |  | EVD-SPACE-RELEASE-GCC-1 test by claude |
 | 2026-12-19T22:41:25+00:00 | evidence:pass |  | EVD-SPACE-DEBUG-CLANG-1 test by claude |
-| 2026-12-19T21:48:29+00:00 | evidence:pass |  | EVD-SPACE-DEBUG-GCC-1 test by claude |
-| 2026-12-19T20:54:41+00:00 | evidence:pass |  | EVD-SPACE-REVIEW-3 review by codex |
