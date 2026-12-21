@@ -22,6 +22,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>
+#include <iterator>
 #include <optional>
 #include <set>
 #include <span>
@@ -447,6 +448,13 @@ TEST(Export, Refusals) {
     const std::string array = ValueText(text, anchor, key);
     return "[" + array.substr(1, ValueEnd(array, 1) - 1) + "]";
   };
+  // The `estimated` event of the first attempt (the first of its kind)
+  // made a `solved` event.
+  const std::string estimated = R"("kind":"estimated")";
+  std::string not_estimated = text;
+  const std::size_t event = not_estimated.find(estimated);
+  ASSERT_NE(event, std::string::npos);
+  not_estimated.replace(event, estimated.size(), R"("kind":"solved")");
   const std::string changed[] = {
       Without(text, R"("charges":)", "wall_time_ns"),
       WithValue(text, R"("attempts":[{)", "weighted_work", R"("x")"),
@@ -457,8 +465,32 @@ TEST(Export, Refusals) {
                 first_only(R"("run":)", "evidence")),
       WithValue(text, R"("attempts":[{)", "estimates",
                 first_only(R"("attempts":[{)", "estimates")),
+      // The estimated attempt without estimates; estimates without an
+      // `estimated` event.
+      WithValue(text, R"("attempts":[{)", "estimates", "[]"),
+      not_estimated,
   };
-  for (const std::string& bad_text : changed) {
+  // The predictions of each candidate that predicts both targets,
+  // truncated to the first and extended by a third.
+  std::vector<std::string> mutations(std::begin(changed), std::end(changed));
+  const std::string key = R"("predicted_estimates":)";
+  for (std::size_t at = text.find(key); at != std::string::npos;
+       at = text.find(key, at + 1)) {
+    const std::size_t open = at + key.size();
+    const std::size_t close = ValueEnd(text, open);
+    const std::string array = text.substr(open, close - open);
+    const std::size_t comma = ValueEnd(array, 1);
+    if (array == "[]" || array[comma] != ',') {
+      continue;
+    }
+    mutations.push_back(text.substr(0, open) + array.substr(0, comma) + "]" +
+                        text.substr(close));
+    mutations.push_back(text.substr(0, open) +
+                        array.substr(0, array.size() - 1) + ",1.0]" +
+                        text.substr(close));
+  }
+  ASSERT_GT(mutations.size(), std::size(changed));
+  for (const std::string& bad_text : mutations) {
     EXPECT_NE(bad_text, text);
     Result<Json> bad = ParseJson(bad_text);
     ASSERT_TRUE(bad.ok()) << bad_text.substr(0, 80);

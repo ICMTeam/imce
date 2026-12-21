@@ -39,14 +39,26 @@ statement: A record of engine.record (engine/record/include/imce/engine/record/r
   with and without a stop, and a stop in the retry; that changing the verdict, the
   retry decision, the steps of an event, an event time, the charged work or the
   work of the run record in a stored record is reported in the documented groups,
-  and peak memory alone is not; and the refusals of other cards, another record
-  or contract version, malformed records, one change each (format, member renamed or missing, enumeration
-  name, error code, integer range, kind, per-target arrays of another length, another
-  contract as run record, an integer of the record or of its run record that is
-  not an integer as written, contract violation, attempt without candidate, text
-  not JSON); that an integer written with a zero fraction is read and replayed,
-  differing only in the steps group, which holds the events, a bad
-  id or provenance, and a refusal that is not of the request. The tests run in cpu-debug
+  and peak memory alone is not; and the tests include a case refusing each of other cards, another record
+  or contract version, and malformed records, one change each (format, member
+  renamed or missing, enumeration name, error code, integer range, kind, an
+  evidence or judgement array of another length than the targets, another
+  contract as run record, an integer of the record or of its run record whose
+  exact value is not an integer, contract violation, attempt without candidate,
+  text not JSON), with the per-target lengths of the lead decision of 2026-12-22
+  (an attempt with an estimated event and no estimates, an attempt with estimates
+  and no estimated event, a candidate with two predictions for one target, each
+  refused naming a per-target array), and integers written with a fraction or
+  exponent where the schema of the record or of contract run_record wants an
+  integer, which ReadRunRecord() accepts only as JSON integer literals (a fraction
+  on an event time, on the coarse steps and on the candidate of an attempt, on
+  the accepted steps of the run record; an exponent on the coarse steps, on the
+  steps of a run record candidate and on the wall time at the int64 bound
+  9223372036854775807; memory_bytes as 9007199254740993.0, beyond 2^53, and as
+  18446744073709551615.0, the uint64 bound; each refused with a message naming
+  its JSON pointer and "integer literal"), while the literal 9007199254740993
+  is read exactly and a number member written with an exponent is read; and a
+  bad id or provenance and a refusal that is not of the request. The tests run in cpu-debug
   and cpu-release with g++-15 and clang++-21. This is what the tests show, not a
   proof over all inputs.
 status: proposed

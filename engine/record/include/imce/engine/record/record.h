@@ -247,14 +247,19 @@ struct RecordProvenance {
  * exactly one of `refusal` and `run` is null, exactly one of `run_record`
  * and `run_record_gap` is null, a `run_record` is a valid contract
  * document of contract `run_record` (foundation.records), `evidence` and
- * `qoi_verdicts` have one element per target and each attempt's
- * `estimates` none or one per target, and every attempt's `candidate`
- * names a candidate of the selection. The schemas are checked on the text
- * as written, with every number exact (ReadRecordText() of
- * foundation.records: `1.00000000000000001` is not an integer), and again
- * on the JSON value read. A schema `integer` written with a fraction or
- * exponent (`1.0`, `1e3`) is valid and read as that integer; the replay
- * compares JSON values, so it differs from the integer the engine writes.
+ * `qoi_verdicts` have one element per target, each attempt's `estimates`
+ * one per target when an `estimated` event names the attempt and none
+ * otherwise, each candidate's `predicted_estimates` none or one per
+ * target, and every attempt's `candidate` names a candidate of the
+ * selection. The schemas are checked on the text as written, with every
+ * number exact (ReadRecordText() of foundation.records:
+ * `1.00000000000000001` is not an integer), and again on the JSON value
+ * read. An integer of the record schema or of the `run_record` contract
+ * is accepted only when written as a JSON integer literal (no fraction, no
+ * exponent; ParseJson() reads those in @f$[-2^{63}, 2^{64} - 1]@f$ and the
+ * schema bounds each member further): a number such as `3.0`, `3e0` or
+ * `9007199254740993.0` where the schema wants an integer is refused, the
+ * message naming its pointer and `integer literal`.
  * @param[in] text JSON text.
  * @return The record; kEncoding for text that is not JSON (ParseJson()),
  *   or a document that is not a valid record (the message names the first

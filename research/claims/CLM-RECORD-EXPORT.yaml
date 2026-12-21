@@ -20,7 +20,11 @@ statement: ExportCalibrationRows() (engine/record/include/imce/engine/record/rec
   error code) requests; that no record gives the header alone; and that a record of
   another version, a document that is not a record, and records changed in one member
   each (a member a row reads missing or of the wrong kind, per-target arrays of
-  another length than the targets) are refused. The tests run in
+  another length than the targets (the evidence, the judgements, an attempt's
+  estimates truncated or of the wrong kind, the estimated attempt without
+  estimates, estimates without an estimated event, and the predictions of each
+  candidate predicting both targets truncated to one and extended to three)) are
+  refused; the tests include a case refusing each of these. The tests run in
   cpu-debug and cpu-release with g++-15 and clang++-21. This is what the tests show,
   not a proof over all inputs.
 status: proposed

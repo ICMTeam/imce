@@ -791,6 +791,144 @@ Json ContractRunRecordJson(Builder& b, std::string_view id,
   return made;
 }
 
+// ---------------------------------------------------------------- integers
+
+// Whether a number is an integer written with a fraction or an exponent
+// (`3.0`, `3e0`).
+bool IntegralNotLiteral(const RecordValue& value) {
+  if (value.kind() != RecordKind::kNumber) {
+    return false;
+  }
+  const Result<std::string_view> text = value.AsNumberText();
+  const Result<bool> integer = value.IsInteger();
+  return text.ok() && integer.ok() && *integer &&
+         text->find_first_of(".eE") != std::string_view::npos;
+}
+
+// What LiteralProbe() replaces: every number IntegralNotLiteral() (`only`
+// npos) or only the `only`-th in document order; `seen` counts them and
+// `pointers` receives the JSON pointer of each.
+struct LiteralProbing {
+  std::size_t only = static_cast<std::size_t>(-1);
+  std::size_t seen = 0;
+  std::vector<std::string>* pointers = nullptr;
+};
+
+// The JSON pointer token of a key (RFC 6901).
+std::string PointerToken(std::string_view key) {
+  std::string token;
+  for (const char c : key) {
+    if (c == '~') {
+      token += "~0";
+    } else if (c == '/') {
+      token += "~1";
+    } else {
+      token.push_back(c);
+    }
+  }
+  return token;
+}
+
+// A copy of `value`, at `pointer`, with the numbers LiteralProbing selects
+// replaced by 0.5.
+Result<RecordValue> LiteralProbe(const RecordValue& value,
+                                 LiteralProbing& probing,
+                                 const std::string& pointer) {
+  if (IntegralNotLiteral(value)) {
+    const std::size_t index = probing.seen++;
+    if (probing.pointers != nullptr) {
+      probing.pointers->push_back(pointer);
+    }
+    return probing.only == static_cast<std::size_t>(-1) ||
+                   probing.only == index
+               ? MakeRecordNumber("0.5")
+               : CloneRecordValue(value);
+  }
+  const bool array = value.kind() == RecordKind::kArray;
+  if (!array && value.kind() != RecordKind::kObject) {
+    return CloneRecordValue(value);
+  }
+  Result<RecordValue> copy = array ? MakeRecordArray() : MakeRecordObject();
+  if (!copy.ok()) {
+    return copy;
+  }
+  for (std::size_t i = 0; i < value.size(); ++i) {
+    const Result<const RecordValue*> element = value.At(i);
+    if (!element.ok()) {
+      return element.status();
+    }
+    std::string_view key;
+    if (!array) {
+      const Result<std::string_view> found = value.KeyAt(i);
+      if (!found.ok()) {
+        return found.status();
+      }
+      key = *found;
+    }
+    Result<RecordValue> probe = LiteralProbe(
+        **element, probing,
+        pointer + "/" + (array ? std::to_string(i) : PointerToken(key)));
+    if (!probe.ok()) {
+      return probe;
+    }
+    const Status added = array ? copy->Append(std::move(probe).value())
+                               : copy->Set(key, std::move(probe).value());
+    if (!added.ok()) {
+      return added;
+    }
+  }
+  return copy;
+}
+
+// The first place of a valid `value` where an integer of the schema is not
+// written as an integer literal (lead decision 2026-12-22: such a number is
+// refused, not read), as `<pointer>: integer literal`; empty if none.
+// Every number written with a fraction or exponent whose value is an
+// integer is replaced by 0.5 and the copy validated again with `validate`.
+// Every place of the record schema and of contract run_record 0.1.0 that
+// admits a number admits 0.5 (their only bounds on numbers are `minimum` 0
+// and `exclusiveMinimum` 0, and no condition reads a number), so the copy
+// is invalid where such a number stands for an integer. The place named is
+// the first such number whose replacement alone makes the copy invalid.
+template <typename Validate>
+Result<std::string> IntegerNotLiteral(const RecordValue& value,
+                                      Validate validate) {
+  std::vector<std::string> pointers;
+  LiteralProbing all;
+  all.pointers = &pointers;
+  Result<RecordValue> probe = LiteralProbe(value, all, std::string());
+  if (!probe.ok()) {
+    return probe.status();
+  }
+  if (pointers.empty()) {
+    return std::string();
+  }
+  Result<std::vector<RecordViolation>> violations = validate(*probe);
+  if (!violations.ok()) {
+    return violations.status();
+  }
+  if (violations->empty()) {
+    return std::string();
+  }
+  const std::string first = violations->front().pointer;
+  for (std::size_t k = 0; k < pointers.size(); ++k) {
+    LiteralProbing one;
+    one.only = k;
+    probe = LiteralProbe(value, one, std::string());
+    if (!probe.ok()) {
+      return probe.status();
+    }
+    violations = validate(*probe);
+    if (!violations.ok()) {
+      return violations.status();
+    }
+    if (!violations->empty()) {
+      return pointers[k] + ": integer literal";
+    }
+  }
+  return first + ": integer literal";
+}
+
 // The first violation of a contract document, as `<pointer>: <keyword>`;
 // empty when it is valid.
 Result<std::string> ContractViolation(const Json& document) {
@@ -802,9 +940,17 @@ Result<std::string> ContractViolation(const Json& document) {
   const Result<ContractDocument> valid =
       ValidateContractDocument(std::move(value).value(), &violations);
   if (valid.ok()) {
-    return valid->kind == ContractKind::kRunRecord
-               ? std::string()
-               : std::string("/contract: const");
+    if (valid->kind != ContractKind::kRunRecord) {
+      return std::string("/contract: const");
+    }
+    const Result<const SchemaRegistry*> contracts = ContractSchemas();
+    if (!contracts.ok()) {
+      return contracts.status();
+    }
+    return IntegerNotLiteral(
+        valid->value, [&contracts](const RecordValue& probe) {
+          return (*contracts)->ValidateDocument(probe);
+        });
   }
   if (valid.status().code() == ErrorCode::kVersion || violations.empty()) {
     return valid.status();
@@ -938,30 +1084,10 @@ std::optional<double> NumberOf(const Json* value) {
   return number.ok() ? std::optional<double>(*number) : std::nullopt;
 }
 
-// A number with a zero fractional part, as the schema's `integer` admits
-// (`1.0`, `1e3`), when it lies in [lower, upper).
-std::optional<double> IntegralOf(const Json* value, double lower,
-                                 double upper) {
-  if (!IsKind(value, JsonKind::kNumber)) {
-    return std::nullopt;
-  }
-  const Result<double> number = value->AsNumber();
-  if (!number.ok() || std::trunc(*number) != *number || *number < lower ||
-      *number >= upper) {
-    return std::nullopt;
-  }
-  return *number;
-}
-
-// 2^63 and 2^64, exact as doubles.
-constexpr double kTwo63 = 9223372036854775808.0;
-constexpr double kTwo64 = 18446744073709551616.0;
-
+// An integer of the schema: ReadRunRecord() and CheckRecord() refuse one
+// not written as an integer literal (CheckIntegerLiterals()), so only an
+// integer of the Json is read.
 std::optional<std::uint64_t> UnsignedOf(const Json* value) {
-  if (const std::optional<double> integral = IntegralOf(value, 0.0, kTwo64);
-      integral.has_value()) {
-    return static_cast<std::uint64_t>(*integral);
-  }
   if (!IsKind(value, JsonKind::kInteger)) {
     return std::nullopt;
   }
@@ -970,10 +1096,6 @@ std::optional<std::uint64_t> UnsignedOf(const Json* value) {
 }
 
 std::optional<std::int64_t> IntegerOf(const Json* value) {
-  if (const std::optional<double> integral = IntegralOf(value, -kTwo63, kTwo63);
-      integral.has_value()) {
-    return static_cast<std::int64_t>(*integral);
-  }
   if (!IsKind(value, JsonKind::kInteger)) {
     return std::nullopt;
   }
@@ -1167,24 +1289,57 @@ Status CheckSchema(const Json& record) {
     return Malformed("engine.record: " + violations->front().pointer + ": " +
                      violations->front().keyword);
   }
+  const Result<std::string> literal =
+      IntegerNotLiteral(*value, [&registry](const RecordValue& probe) {
+        return registry->Validate(probe, kRecordSchemaId);
+      });
+  if (!literal.ok()) {
+    return literal.status();
+  }
+  if (!literal->empty()) {
+    return Malformed("engine.record: " + *literal);
+  }
   return Status::Ok();
 }
 
-// The per-target arrays of a run have one element per target: the evidence
-// and the judgements always, the estimates of an attempt once it was
-// estimated.
+// The per-target arrays of a run have the length of the targets: the
+// evidence and the judgements always; the estimates of an attempt when an
+// `estimated` event names the attempt, else none; each candidate's
+// predictions all targets or none.
 Status CheckTargets(const Json& record) {
   const std::size_t targets =
       Member(*Member(record, "request"), "targets")->size();
   const Json& run = *Member(record, "run");
   bool aligned = Member(run, "evidence")->size() == targets &&
                  Member(run, "qoi_verdicts")->size() == targets;
+  const Json& events = *Member(run, "events");
   const Json& attempts = *Member(run, "attempts");
   for (std::size_t i = 0; aligned && i < attempts.size(); ++i) {
+    bool estimated = false;
+    for (std::size_t e = 0; e < events.size(); ++e) {
+      const Json* event = ElementOf(events, e);
+      estimated = estimated ||
+                  (event != nullptr &&
+                   StringOf(Member(*event, "kind")) ==
+                       std::optional<std::string_view>("estimated") &&
+                   UnsignedOf(Member(*event, "attempt")) ==
+                       std::optional<std::uint64_t>(i));
+    }
     const Json* attempt = ElementOf(attempts, i);
-    const std::size_t estimates =
-        attempt != nullptr ? Member(*attempt, "estimates")->size() : 0;
-    aligned = estimates == 0 || estimates == targets;
+    aligned = attempt != nullptr && Member(*attempt, "estimates")->size() ==
+                                        (estimated ? targets : 0);
+  }
+  const Json& selection = *Member(run, "selection");
+  const Json* candidates = selection.kind() == JsonKind::kObject
+                               ? Member(selection, "candidates")
+                               : nullptr;
+  for (std::size_t i = 0;
+       aligned && candidates != nullptr && i < candidates->size(); ++i) {
+    const Json* candidate = ElementOf(*candidates, i);
+    const std::size_t predictions =
+        candidate != nullptr ? Member(*candidate, "predicted_estimates")->size()
+                             : 0;
+    aligned = predictions == 0 || predictions == targets;
   }
   return aligned ? Status::Ok()
                  : Malformed(
@@ -1247,6 +1402,61 @@ Status CheckText(std::string_view text) {
                      violations->front().keyword);
   }
   return Status::Ok();
+}
+
+// The integer of the schemas the text writes, with every number exact, not
+// as an integer literal (IntegerNotLiteral()), as `<pointer>: integer
+// literal`; empty if there is none or the exact document is not valid, which
+// CheckRecord() and CheckText() report. On the exact value the bounds of
+// the schemas (`9223372036854775807.0`) are not rounded past.
+Result<std::string> TextIntegerNotLiteral(std::string_view text) {
+  Result<RecordValue> value = ReadRecordText(text);
+  if (!value.ok()) {
+    return value.status().code() == ErrorCode::kAllocation
+               ? Result<std::string>(value.status())
+               : Result<std::string>(std::string());
+  }
+  const Result<SchemaRegistry>& registry = RecordSchemas();
+  if (!registry.ok()) {
+    return registry.status();
+  }
+  auto record = [&registry](const RecordValue& probe) {
+    return registry->Validate(probe, kRecordSchemaId);
+  };
+  const Result<std::vector<RecordViolation>> violations = record(*value);
+  if (!violations.ok()) {
+    return violations.status();
+  }
+  if (!violations->empty()) {
+    return std::string();
+  }
+  Result<std::string> literal = IntegerNotLiteral(*value, record);
+  if (!literal.ok() || !literal->empty()) {
+    return literal;
+  }
+  const Result<const RecordValue*> contract = value->Find("run_record");
+  if (!contract.ok() || (*contract)->kind() != RecordKind::kObject) {
+    return std::string();
+  }
+  const Result<const SchemaRegistry*> contracts = ContractSchemas();
+  if (!contracts.ok()) {
+    return contracts.status();
+  }
+  auto document = [&contracts](const RecordValue& probe) {
+    return (*contracts)->ValidateDocument(probe);
+  };
+  const Result<std::vector<RecordViolation>> broken = document(**contract);
+  if (!broken.ok()) {
+    return broken.status();
+  }
+  if (!broken->empty()) {
+    return std::string();
+  }
+  literal = IntegerNotLiteral(**contract, document);
+  if (!literal.ok() || literal->empty()) {
+    return literal;
+  }
+  return "run_record" + *literal;
 }
 
 Status CheckRecord(const Json& record) {
@@ -1968,6 +2178,16 @@ Status Check(const Json& record) {
 
 Status CheckRead(const Json& record, std::string_view text) {
   try {
+    // An integer not written as a literal is named first: read as a
+    // double, a bound such as 9223372036854775807.0 rounds past the
+    // schema's maximum.
+    const Result<std::string> literal = TextIntegerNotLiteral(text);
+    if (!literal.ok()) {
+      return literal.status();
+    }
+    if (!literal->empty()) {
+      return Malformed("engine.record: " + *literal);
+    }
     if (Status status = CheckRecord(record); !status.ok()) {
       return status;
     }

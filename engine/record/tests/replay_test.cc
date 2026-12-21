@@ -887,23 +887,89 @@ TEST(Replay, Refusals) {
     EXPECT_EQ(ReadRunRecord(text).status().code(), ErrorCode::kEncoding)
         << text.substr(0, 80);
   }
-  // An integer written with a zero fraction is that integer: the record is
-  // read and replayed, and only the comparison of the written values sees
-  // it.
-  const std::string fraction =
-      WithValue(ran.text, R"("events":[)", "elapsed_ns",
-                ValueText(ran.text, R"("events":[)", "elapsed_ns") + ".0");
-  const Result<Json> read = ReadRunRecord(fraction);
-  ASSERT_TRUE(read.ok()) << read.status().message();
-  const Result<ReplayReport> replayed = ReplayRunRecord(cards, *read);
-  ASSERT_TRUE(replayed.ok()) << replayed.status().message();
-  // The events, which hold the times, are of the steps group.
-  EXPECT_TRUE(replayed->strategy_identical);
-  EXPECT_FALSE(replayed->steps_identical);
-  EXPECT_TRUE(replayed->verdict_identical);
-  EXPECT_TRUE(replayed->cost_identical);
-  EXPECT_TRUE(replayed->contract_identical);
-  EXPECT_EQ(replayed->differences, std::vector<std::string>{"events"});
+  // Per-target arrays of another length than the targets, each alone: an
+  // attempt with an `estimated` event without its estimates, an attempt
+  // with estimates but no `estimated` event, and a candidate predicting
+  // two estimates for one target.
+  ASSERT_EQ(ran.result->attempts[0].estimates.size(), 1U);
+  const std::string lengths[] = {
+      WithValue(ran.text, R"("attempts":[{)", "estimates", "[]"),
+      Changed(ran.text, R"("events":[)", R"("kind":"estimated")",
+              R"("kind":"solved")"),
+      WithValue(ran.text, R"("candidates":[{)", "predicted_estimates",
+                "[1.0,1.0]"),
+  };
+  for (const std::string& text : lengths) {
+    EXPECT_NE(text, ran.text);
+    const Result<Json> read = ReadRunRecord(text);
+    EXPECT_EQ(read.status().code(), ErrorCode::kEncoding);
+    EXPECT_NE(read.status().message().find("per-target array"),
+              std::string_view::npos)
+        << read.status().message();
+  }
+  // Integers of the record and of its run record not written as integer
+  // literals (lead decision 2026-12-22), each alone: a fraction or an
+  // exponent where the schema wants an integer is refused, the message
+  // naming its pointer, also beyond 2^53 and at the int64 and uint64
+  // bounds the schema names.
+  struct Literal {
+    std::string text;
+    std::string where;
+  };
+  const Literal literals[] = {
+      {WithValue(ran.text, R"("events":[)", "elapsed_ns",
+                 ValueText(ran.text, R"("events":[)", "elapsed_ns") + ".0"),
+       "/run/events/0/elapsed_ns"},
+      {WithValue(ran.text, R"("attempts":[{)", "coarse_steps",
+                 ValueText(ran.text, R"("attempts":[{)", "coarse_steps") +
+                     "e0"),
+       "/run/attempts/0/coarse_steps"},
+      {WithValue(ran.text, R"("attempts":[{)", "candidate",
+                 ValueText(ran.text, R"("attempts":[{)", "candidate") + ".0"),
+       "/run/attempts/0/candidate"},
+      {WithValue(ran.text, R"("budget":)", "memory_bytes",
+                 "9007199254740993.0"),
+       "/request/budget/memory_bytes"},
+      {WithValue(ran.text, R"("budget":)", "memory_bytes",
+                 "18446744073709551615.0"),
+       "/request/budget/memory_bytes"},
+      {WithValue(ran.text, R"("charges":)", "wall_time_ns",
+                 "9223372036854775807E0"),
+       "/run/charges/wall_time_ns"},
+      {WithValue(ran.text, R"("run_record":)", "accepted_steps",
+                 ValueText(ran.text, R"("run_record":)", "accepted_steps") +
+                     ".0"),
+       "run_record/attempts/0/accepted_steps"},
+      {WithValue(ran.text, R"("run_record":)", "steps",
+                 ValueText(ran.text, R"("run_record":)", "steps") + "e0"),
+       "run_record/selection/candidates/0/steps"},
+  };
+  for (const Literal& literal : literals) {
+    EXPECT_NE(literal.text, ran.text) << literal.where;
+    const Result<Json> read = ReadRunRecord(literal.text);
+    EXPECT_EQ(read.status().code(), ErrorCode::kEncoding) << literal.where;
+    EXPECT_NE(read.status().message().find(literal.where + ": integer literal"),
+              std::string_view::npos)
+        << literal.where << " / " << read.status().message();
+  }
+  // Written as integer literals, the same values are read exactly.
+  const Result<Json> large = ReadRunRecord(
+      WithValue(ran.text, R"("budget":)", "memory_bytes", "9007199254740993"));
+  ASSERT_TRUE(large.ok()) << large.status().message();
+  const Result<const Json*> request = large->Find("request");
+  ASSERT_TRUE(request.ok());
+  const Result<const Json*> budget = (*request)->Find("budget");
+  ASSERT_TRUE(budget.ok());
+  const Result<const Json*> memory = (*budget)->Find("memory_bytes");
+  ASSERT_TRUE(memory.ok());
+  const Result<std::uint64_t> exact = (*memory)->AsUint64();
+  ASSERT_TRUE(exact.ok());
+  EXPECT_EQ(*exact, 9007199254740993ULL);
+  // A number the schema wants as a number may have a fraction or an
+  // exponent.
+  const Result<Json> number = ReadRunRecord(
+      WithValue(ran.text, R"("charges":)", "weighted_work", "1.0e0"));
+  EXPECT_TRUE(number.ok()) << number.status().message();
   // The record functions: a bad id, a bad provenance, a refusal that is
   // not one of the request.
   Fixture f;
