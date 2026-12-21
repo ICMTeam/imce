@@ -30,4 +30,8 @@ statement: ExportCalibrationRows() (engine/record/include/imce/engine/record/rec
 status: proposed
 inputs:
 - engine/record
-evidence: []
+evidence:
+- EVD-RECORD-DEBUG-GCC-1
+- EVD-RECORD-DEBUG-CLANG-1
+- EVD-RECORD-RELEASE-GCC-1
+- EVD-RECORD-RELEASE-CLANG-1
