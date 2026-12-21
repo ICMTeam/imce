@@ -235,13 +235,18 @@ TEST_P(InSpace, PrototypeBWrapsBeyondOnePeriod) {
   EXPECT_EQ(run.values, (std::vector<double>{1.0, 4.0, 2.5, 2.5}));
 }
 
+// The contents of the output memory of the refusal tests: distinct nonzero
+// values, which a refused call must leave unchanged.
+std::vector<double> Sentinel() { return {-1.0, -2.0, -3.0, -4.0}; }
+
 // A view of the other space is refused before any work (host memory
-// labelled with the spaces, so this runs in every build).
+// labelled with the spaces, so this runs in every build); the output is
+// checked unchanged after each call.
 TEST_P(InSpace, AViewOfAnotherSpaceIsRefused) {
   const MemorySpace space = GetParam();
   std::vector<double> u_data = {1, 2, 4, 8};
   std::vector<double> s_data = {0.25, 0.5, 1.25, 2.0};
-  std::vector<double> out_data = {0, 0, 0, 0};
+  std::vector<double> out_data = Sentinel();
   const View<double> u_other(u_data.data(), 4, Other(space));
   const View<double> u_here(u_data.data(), 4, space);
   const View<double> s_other(s_data.data(), 4, Other(space));
@@ -249,40 +254,45 @@ TEST_P(InSpace, AViewOfAnotherSpaceIsRefused) {
   const View<double> out4_here(out_data.data(), 4, space);
   EXPECT_EQ(imce::conformance::ForwardDifference(u_other, 0.5, out_here).code(),
             ErrorCode::kMemoryAccess);
+  EXPECT_EQ(out_data, Sentinel());
   EXPECT_EQ(imce::conformance::PeriodicGather(space, u_here, s_other, out4_here)
                 .code(),
             ErrorCode::kMemoryAccess);
+  EXPECT_EQ(out_data, Sentinel());
   EXPECT_EQ(imce::conformance::PeriodicGather(Other(space), u_here, s_other,
                                               out4_here)
                 .code(),
             ErrorCode::kMemoryAccess);
-  EXPECT_EQ(out_data, (std::vector<double>{0, 0, 0, 0}));
+  EXPECT_EQ(out_data, Sentinel());
 }
 
 // Sizes that do not fit and a step that is zero or not finite are refused
-// before any work.
+// before any work; the output is checked unchanged after each call.
 TEST_P(InSpace, MalformedArgumentsAreRefused) {
   const MemorySpace space = GetParam();
   std::vector<double> data = {1, 2, 4, 8};
-  std::vector<double> out_data = {0, 0, 0, 0};
+  std::vector<double> out_data = Sentinel();
   const View<double> u(data.data(), 4, space);
   const View<double> out3(out_data.data(), 3, space);
   const View<double> out4(out_data.data(), 4, space);
   EXPECT_EQ(imce::conformance::ForwardDifference(u, 0.5, out4).code(),
             ErrorCode::kShape);
+  EXPECT_EQ(out_data, Sentinel());
   constexpr double kInfinity = std::numeric_limits<double>::infinity();
   for (const double h : {0.0, -0.0, kInfinity, -kInfinity,
                          std::numeric_limits<double>::quiet_NaN()}) {
     EXPECT_EQ(imce::conformance::ForwardDifference(u, h, out3).code(),
               ErrorCode::kInvalidArgument)
         << h;
+    EXPECT_EQ(out_data, Sentinel()) << h;
   }
   EXPECT_EQ(
       imce::conformance::PeriodicGather(space, u, u.Sub(0, 3), out4).code(),
       ErrorCode::kShape);
+  EXPECT_EQ(out_data, Sentinel());
   EXPECT_EQ(imce::conformance::PeriodicGather(space, u, u, out3).code(),
             ErrorCode::kShape);
-  EXPECT_EQ(out_data, (std::vector<double>{0, 0, 0, 0}));
+  EXPECT_EQ(out_data, Sentinel());
 }
 
 INSTANTIATE_TEST_SUITE_P(
@@ -291,9 +301,11 @@ INSTANTIATE_TEST_SUITE_P(
       return std::string(imce::MemorySpaceName(info.param));
     });
 
-// In a build without the device, both prototypes refuse device work as
-// unavailable: through their device buffers, and on host memory labelled
-// device.
+// In a build without the device, a device run of either prototype stops at
+// its first device buffer, which CreateBuffer refuses as unavailable (the
+// prototype is not called); and each prototype itself refuses device work on
+// host memory labelled device as unavailable, its output checked unchanged
+// after each call.
 TEST(Parity, DeviceWorkIsRefusedWithoutTheDevice) {
   if (kDeviceBuild) {
     return;  // HostAndDeviceAgreeBitForBit
@@ -301,16 +313,17 @@ TEST(Parity, DeviceWorkIsRefusedWithoutTheDevice) {
   EXPECT_EQ(RunA(MemorySpace::kDevice).status.code(), ErrorCode::kUnavailable);
   EXPECT_EQ(RunB(MemorySpace::kDevice).status.code(), ErrorCode::kUnavailable);
   std::vector<double> data = {0, 2, 4, 6};
-  std::vector<double> out_data = {0, 0, 0, 0};
+  std::vector<double> out_data = Sentinel();
   const View<double> u(data.data(), 4, MemorySpace::kDevice);
   const View<double> out3(out_data.data(), 3, MemorySpace::kDevice);
   const View<double> out4(out_data.data(), 4, MemorySpace::kDevice);
   EXPECT_EQ(imce::conformance::ForwardDifference(u, 0.5, out3).code(),
             ErrorCode::kUnavailable);
+  EXPECT_EQ(out_data, Sentinel());
   EXPECT_EQ(imce::conformance::PeriodicGather(MemorySpace::kDevice, u, u, out4)
                 .code(),
             ErrorCode::kUnavailable);
-  EXPECT_EQ(out_data, (std::vector<double>{0, 0, 0, 0}));
+  EXPECT_EQ(out_data, Sentinel());
 }
 
 // In the CUDA build both prototypes give the same bits on the host and on the

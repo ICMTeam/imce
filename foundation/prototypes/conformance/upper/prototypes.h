@@ -52,8 +52,9 @@ inline Launched ForwardDifference(View<double> u, double h,
 // ErrorCode::kUnavailable for the device without one). An accepted device
 // call may return before the work has completed: Fence before reading or
 // releasing the views.
-// Precondition (not checked: the shifts may be in device memory): every
-// shift is finite and |x_i - shifts_i| < 2^62.
+// Preconditions (not checked: the views may be in device memory): `out`
+// shares no memory with `u` or `shifts` (each point reads values that
+// another may write), and every shift is finite with |x_i - shifts_i| < 2^62.
 inline Launched PeriodicGather(MemorySpace space, View<double> u,
                                View<double> shifts, View<double> out) noexcept {
   if (shifts.size() != u.size() || out.size() != u.size()) {

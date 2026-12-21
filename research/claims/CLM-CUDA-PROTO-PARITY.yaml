@@ -26,9 +26,12 @@ statement: 'The two conformance prototypes of ADR 0012 item 7, written in founda
   gives exactly [1, 4, 2.5, 2.5] (departure points beyond one period, stated by hand);
   for each space, in every build, a view of the other space is refused with kMemoryAccess
   (A, and B with either space), sizes that do not fit with kShape and a step h that
-  is zero, infinite or NaN with kInvalidArgument, the output memory left unchanged;
-  in the CPU-only builds both prototypes refuse device work with kUnavailable (through
-  device buffers, and on host memory labelled device); and in the CUDA build the
+  is zero, infinite or NaN with kInvalidArgument, the output memory (distinct nonzero
+  values) checked unchanged after each refused call; in the CPU-only builds a device
+  run of either prototype stops at its first device buffer, which CreateBuffer refuses
+  with kUnavailable (the prototype is not called), and each prototype refuses device
+  work on host memory labelled device with kUnavailable, its output checked unchanged
+  after each call; and in the CUDA build the
   host and device results of A and B agree bit for bit, the device results are within
   the declared tolerance of the oracles and within_tolerance is declared true. The
   device run records the commit, the toolchain, the GPU (nvidia-smi) and the command.
