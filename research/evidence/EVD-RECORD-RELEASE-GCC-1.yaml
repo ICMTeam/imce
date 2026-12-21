@@ -1,0 +1,26 @@
+kind: Evidence
+id: EVD-RECORD-RELEASE-GCC-1
+type: test
+by: claude
+verdict: pass
+commit: 6277a567330df9f12fe0e4ae70de4f9f5a1baeee
+command: rm -rf build/cpu-release && export CXX=g++-15 && cmake --preset cpu-release
+  -DIMCE_REQUIRE_DOXYGEN=ON && cmake --build --preset cpu-release && ctest --preset
+  cpu-release && ctest --preset cpu-release -R '^imce[.]engine[.]record[.]' -V
+recorded_at: '2026-12-21T19:43:36+00:00'
+sources:
+- path: research/evidence/files/CTX-E-RECORD/release-gcc-15-1.log
+  sha256: 49674dd38dfab4fbea62fdeb29d8d786d65afc939e88a97a7c645abe0c159b68
+tested_inputs:
+  engine: 31759f92571e303db123c1b71030835cf802f3835864eabd24ba2e90e9a43d27
+  engine/record: ae068740cc76a50bc78bd6e40b8e8f9cfecf587269c6921b98cee865d1ed5f80
+supports:
+- CLM-RECORD-REPLAY
+- CLM-RECORD-EXPORT
+claim_specs:
+  CLM-RECORD-REPLAY: cd07694974b28f5465cbd2815ceb1f7b09c23e558e80e475f853c3e9f1e0f291
+  CLM-RECORD-EXPORT: 17c97e5b19cdaf5f5669ce8fec36ec25ecddead2696382573bdb9d4171d3d5a3
+config: gcc-15
+context_inputs:
+  CTX-E-RUN: cca0c9ca8fb5287c13701a71798c082b5d2c8da7b4fd43822d8def28276701f7
+subject: b1fb8aa3bd125fcbadceb8f9b329560c2b691eee5f26e21f4f04acfa142588f8
