@@ -920,9 +920,9 @@ TEST(Replay, Refusals) {
       {WithValue(ran.text, R"("events":[)", "elapsed_ns",
                  ValueText(ran.text, R"("events":[)", "elapsed_ns") + ".0"),
        "/run/events/0/elapsed_ns"},
-      {WithValue(ran.text, R"("attempts":[{)", "coarse_steps",
-                 ValueText(ran.text, R"("attempts":[{)", "coarse_steps") +
-                     "e0"),
+      {WithValue(
+           ran.text, R"("attempts":[{)", "coarse_steps",
+           ValueText(ran.text, R"("attempts":[{)", "coarse_steps") + "e0"),
        "/run/attempts/0/coarse_steps"},
       {WithValue(ran.text, R"("attempts":[{)", "candidate",
                  ValueText(ran.text, R"("attempts":[{)", "candidate") + ".0"),
@@ -936,9 +936,9 @@ TEST(Replay, Refusals) {
       {WithValue(ran.text, R"("charges":)", "wall_time_ns",
                  "9223372036854775807E0"),
        "/run/charges/wall_time_ns"},
-      {WithValue(ran.text, R"("run_record":)", "accepted_steps",
-                 ValueText(ran.text, R"("run_record":)", "accepted_steps") +
-                     ".0"),
+      {WithValue(
+           ran.text, R"("run_record":)", "accepted_steps",
+           ValueText(ran.text, R"("run_record":)", "accepted_steps") + ".0"),
        "run_record/attempts/0/accepted_steps"},
       {WithValue(ran.text, R"("run_record":)", "steps",
                  ValueText(ran.text, R"("run_record":)", "steps") + "e0"),

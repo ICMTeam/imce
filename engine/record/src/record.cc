@@ -839,8 +839,7 @@ Result<RecordValue> LiteralProbe(const RecordValue& value,
     if (probing.pointers != nullptr) {
       probing.pointers->push_back(pointer);
     }
-    return probing.only == static_cast<std::size_t>(-1) ||
-                   probing.only == index
+    return probing.only == static_cast<std::size_t>(-1) || probing.only == index
                ? MakeRecordNumber("0.5")
                : CloneRecordValue(value);
   }
@@ -947,10 +946,10 @@ Result<std::string> ContractViolation(const Json& document) {
     if (!contracts.ok()) {
       return contracts.status();
     }
-    return IntegerNotLiteral(
-        valid->value, [&contracts](const RecordValue& probe) {
-          return (*contracts)->ValidateDocument(probe);
-        });
+    return IntegerNotLiteral(valid->value,
+                             [&contracts](const RecordValue& probe) {
+                               return (*contracts)->ValidateDocument(probe);
+                             });
   }
   if (valid.status().code() == ErrorCode::kVersion || violations.empty()) {
     return valid.status();
@@ -1318,12 +1317,12 @@ Status CheckTargets(const Json& record) {
     bool estimated = false;
     for (std::size_t e = 0; e < events.size(); ++e) {
       const Json* event = ElementOf(events, e);
-      estimated = estimated ||
-                  (event != nullptr &&
-                   StringOf(Member(*event, "kind")) ==
-                       std::optional<std::string_view>("estimated") &&
-                   UnsignedOf(Member(*event, "attempt")) ==
-                       std::optional<std::uint64_t>(i));
+      estimated =
+          estimated || (event != nullptr &&
+                        StringOf(Member(*event, "kind")) ==
+                            std::optional<std::string_view>("estimated") &&
+                        UnsignedOf(Member(*event, "attempt")) ==
+                            std::optional<std::uint64_t>(i));
     }
     const Json* attempt = ElementOf(attempts, i);
     aligned = attempt != nullptr && Member(*attempt, "estimates")->size() ==
