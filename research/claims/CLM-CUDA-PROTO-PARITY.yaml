@@ -8,36 +8,36 @@ statement: 'The two conformance prototypes of ADR 0012 item 7, written in founda
   at per-point departure points through ParallelFor with an IMCE_HOST_DEVICE lambda),
   pass the same test source, imce.foundation.prototypes.conformance.parity (tests/parity_test.cc,
   parameterised by the space), in cpu-debug and cpu-release with g++-15 and with
-  clang++-21 (CPU-only builds without a CUDA toolkit) and in the CUDA debug and release
-  builds (-DIMCE_RUNTIME_CUDA=ON, CUDA 13.3, host compiler g++-15, sm_86) on the RTX
-  3060, where the target is built from tests/cuda/parity_test.cu, which includes
-  the same parity_test.cc, compiled by nvcc, and is registered as .parity and .parity.cuda,
-  both labelled gpu. The tests read the memory spaces, the oracles, the absolute
-  tolerance and within_tolerance of research/interfaces/parity-proto.json through
-  a header the configuration generates from it (a missing entry or one of the wrong
-  JSON type stops the configuration). They show: the declared spaces are the runtime''s
-  (host, device, in enumerator order) and the declared oracles equal those of ADR
-  0012 ([2, 4, 8]; [1.5, 1.0, 1.5, 2.0]) with a finite non-negative tolerance (declared
-  0); in each space where work runs (the host in every build, the device in the CUDA
-  build), with the inputs placed in the space through Copy, the work followed by
-  Fence and the results copied back to the host through Copy, A on [1, 2, 4, 8] with
-  h = 0.5 and B on u = [0, 2, 4, 6] with shifts [0.25, 0.5, 1.25, 2.0] are within
-  the declared tolerance of their oracles, and B with shifts [-0.5, 3.0, 4.75, -2.25]
-  gives exactly [1, 4, 2.5, 2.5] (departure points beyond one period, stated by hand);
-  for each space, in every build, a view of the other space is refused with kMemoryAccess
-  (A, and B with either space), sizes that do not fit with kShape and a step h that
-  is zero, infinite or NaN with kInvalidArgument, the output memory (distinct nonzero
-  values) checked unchanged after each refused call; in the CPU-only builds a device
-  run of either prototype stops at its first device buffer, which CreateBuffer refuses
-  with kUnavailable (the prototype is not called), and each prototype refuses device
-  work on host memory labelled device with kUnavailable, its output checked unchanged
-  after each call; and in the CUDA build the
-  host and device results of A and B agree bit for bit, the device results are within
-  the declared tolerance of the oracles and within_tolerance is declared true. The
-  device run records the commit, the toolchain, the GPU (nvidia-smi) and the command.
-  The tests are what these cases show; they are not a proof of the absence of other
-  defects.'
-status: proposed
+  clang++-21 (CPU-only builds without a CUDA toolkit) and in the CUDA debug and
+  release builds (-DIMCE_RUNTIME_CUDA=ON, CUDA 13.3, host compiler g++-15, sm_86)
+  on the RTX 3060, where the target is built from tests/cuda/parity_test.cu, which
+  includes the same parity_test.cc, compiled by nvcc, and is registered as .parity
+  and .parity.cuda, both labelled gpu. The tests read the memory spaces, the oracles,
+  the absolute tolerance and within_tolerance of research/interfaces/parity-proto.json
+  through a header the configuration generates from it (a missing entry or one of
+  the wrong JSON type stops the configuration). They show: the declared spaces are
+  the runtime''s (host, device, in enumerator order) and the declared oracles equal
+  those of ADR 0012 ([2, 4, 8]; [1.5, 1.0, 1.5, 2.0]) with a finite non-negative
+  tolerance (declared 0); in each space where work runs (the host in every build,
+  the device in the CUDA build), with the inputs placed in the space through Copy,
+  the work followed by Fence and the results copied back to the host through Copy,
+  A on [1, 2, 4, 8] with h = 0.5 and B on u = [0, 2, 4, 6] with shifts [0.25, 0.5,
+  1.25, 2.0] are within the declared tolerance of their oracles, and B with shifts
+  [-0.5, 3.0, 4.75, -2.25] gives exactly [1, 4, 2.5, 2.5] (departure points beyond
+  one period, stated by hand); for each space, in every build, a view of the other
+  space is refused with kMemoryAccess (A, and B with either space), sizes that do
+  not fit with kShape and a step h that is zero, infinite or NaN with kInvalidArgument,
+  the output memory (distinct nonzero values) checked unchanged after each refused
+  call; in the CPU-only builds a device run of either prototype stops at its first
+  device buffer, which CreateBuffer refuses with kUnavailable (the prototype is
+  not called), and each prototype refuses device work on host memory labelled device
+  with kUnavailable, its output checked unchanged after each call; and in the CUDA
+  build the host and device results of A and B agree bit for bit, the device results
+  are within the declared tolerance of the oracles and within_tolerance is declared
+  true. The device run records the commit, the toolchain, the GPU (nvidia-smi) and
+  the command. The tests are what these cases show; they are not a proof of the
+  absence of other defects.'
+status: verified
 inputs:
 - foundation/prototypes/conformance
 - research/interfaces/parity-proto.json
@@ -47,3 +47,11 @@ evidence:
 - EVD-CUDA-PROTO-RELEASE-GCC-1
 - EVD-CUDA-PROTO-RELEASE-CLANG-1
 - EVD-CUDA-PROTO-DEVICE-1
+- EVD-CUDA-PROTO-REVIEW-3
+input_hashes:
+  claim: 98fe382d939beb1c4761136ae38d4b336fb39b970424321641c0520cdb8e792f
+  foundation: 917cb529d329051afea057dfb33299758f258d7bd1d9c869f2ffc0d271230e5b
+  foundation/prototypes/conformance: 674c8bfeff22969a6e7994f3bcd89841ba39d9409896faa28f7669d4e8b7a493
+  research/interfaces/parity-proto.json: 8d52f6e38c1f7567653e305bb7d9be98dccfa72776ca48ab6e0d9e24f2ef9d73
+sealed_at: '2026-12-21T05:18:09+00:00'
+sealed_commit: d94877ce052a737e6ff3e2a5ab1801d5d8cf05e9
