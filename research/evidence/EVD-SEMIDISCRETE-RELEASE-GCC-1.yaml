@@ -1,0 +1,32 @@
+kind: Evidence
+id: EVD-SEMIDISCRETE-RELEASE-GCC-1
+type: test
+by: claude
+verdict: pass
+commit: efcd72d6caf9b1b2d2e8a60cc5246be978e1de05
+command: rm -rf build/cpu-release && export CXX=g++-15 && cmake --preset cpu-release
+  -DIMCE_REQUIRE_DOXYGEN=ON && cmake --build --preset cpu-release && ctest --preset
+  cpu-release --timeout 7200 && ctest --preset cpu-release -R '^imce[.]kernels[.](time|space)[.]semidiscrete[.]'
+  -V
+recorded_at: '2026-12-21T16:18:44+00:00'
+sources:
+- path: research/evidence/files/CTX-K-SEMIDISCRETE/release-gcc-15-1.log
+  sha256: b41a5c17071a5a6890c72d68aea626e7a915b3d9d47fc874068f4add50cb8374
+tested_inputs:
+  kernels: d9d8b9f2ee78e4e57bfe1e9fca3b24dee6c2242908bd6ef1eace055498438b9a
+  kernels/time: f0a7b235618201f87cc6047eac41cba475f88c97455ba55cf67bd48e7f20eee5
+  kernels/space: db67921982ed250ee8df22380157603de30ce1df7475934d2e41f7dec6850462
+  kernels/time/semidiscrete: 9c0fedb4e1d1191090333e25290ece6d392ced6ac08f4e6bdc4e51e03f3d46c0
+  kernels/space/semidiscrete: 83a529a5ebc5cd79fa968b30d94e6301dc0c2c8dee6a95b10238d2bbe3896716
+supports:
+- CLM-SEMIDISCRETE-ORDERS
+- CLM-SEMIDISCRETE-ALGEBRA
+claim_specs:
+  CLM-SEMIDISCRETE-ORDERS: 6a565cdcc78cef3918ff716d1bd338fc4975d6176983d47da7657421e4fa4828
+  CLM-SEMIDISCRETE-ALGEBRA: 53d1db643c3f966d7d66b2865a8cdd928f9ec36d638f7122eb694081bc6da93e
+config: gcc-15
+context_inputs:
+  CTX-K-TIME-ODE: cffb15c2bd1f0ff29c3e3ef6b38b11c21038b2d82b4b85ae05772ab0fc1ea79f
+  CTX-K-SPACE-ELLIPTIC: 6c937973b16dfa419a28d22b079d4dcbd8036ed90cb7e16a27ac1a328450ec7d
+  CTX-REF-C: 1f7e3f696a4fd090972a0035e0da15a3172f9dfecb813966c16bb3231596280b
+subject: 52973484420d65f32513248c9e9a18447b6458d93d4e399a0076112580e70bd3

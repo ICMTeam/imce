@@ -1667,3 +1667,15 @@
 {"commit": "e1751aa191f8b58fbaea43c3139d9be86462f436", "context": "CTX-K-MULTISCALE", "event": "claim:seal", "note": "CLM-MULTISCALE-EFFECTIVE", "time": "2026-12-20T12:00:22+00:00"}
 {"commit": "e1751aa191f8b58fbaea43c3139d9be86462f436", "context": "CTX-K-MULTISCALE", "event": "glue", "manifest_hash": "f598a5fd846c4fe27a8e3b125b022d032607a122ea4cbb3fde50c44057352726", "time": "2026-12-20T12:00:33+00:00"}
 {"commit": "1e426c1cd6f3dabd9b914d5322870fb78a3c8b20", "context": "CTX-K-MULTISCALE", "event": "awaiting-merge", "note": "PR #54: all 4 cpu CI jobs passed Configure and Build but were cancelled in Test at the 30-min job cap (known CTX-BUILD tidy timeout; local 4-config round 328/328 passed); squash-merge needs lead approval", "time": "2026-12-20T12:49:33+00:00"}
+{"commit": "3c7d17a0d170c5348818dfdcd4d68f857fb1bea3", "context": "CTX-K-SEMIDISCRETE", "event": "status:active", "implementer": "claude", "time": "2026-12-21T11:42:49+00:00"}
+{"commit": "932222c88986adc5f6a71c516f47239912871280", "context": null, "event": "evidence:fail", "note": "EVD-SEMIDISCRETE-REVIEW-1 review by codex", "time": "2026-12-21T12:25:19+00:00"}
+{"commit": "b7955a34632e2e760ec0cf0c4e439a82565e5890", "context": null, "event": "evidence:fail", "note": "EVD-SEMIDISCRETE-REVIEW-2 review by codex", "time": "2026-12-21T12:39:22+00:00"}
+{"commit": "3667ce7bd7d40ce4a8b748653dcfba73c9781720", "context": null, "event": "evidence:pass", "note": "EVD-SEMIDISCRETE-REVIEW-3 review by codex", "time": "2026-12-21T12:48:33+00:00"}
+{"commit": "efcd72d6caf9b1b2d2e8a60cc5246be978e1de05", "context": null, "event": "evidence:pass", "note": "EVD-SEMIDISCRETE-DEBUG-GCC-1 test by claude", "time": "2026-12-21T13:56:23+00:00"}
+{"commit": "efcd72d6caf9b1b2d2e8a60cc5246be978e1de05", "context": null, "event": "evidence:pass", "note": "EVD-SEMIDISCRETE-DEBUG-CLANG-1 test by claude", "time": "2026-12-21T15:06:58+00:00"}
+{"commit": "efcd72d6caf9b1b2d2e8a60cc5246be978e1de05", "context": null, "event": "evidence:pass", "note": "EVD-SEMIDISCRETE-RELEASE-GCC-1 test by claude", "time": "2026-12-21T16:18:44+00:00"}
+{"commit": "efcd72d6caf9b1b2d2e8a60cc5246be978e1de05", "context": null, "event": "evidence:pass", "note": "EVD-SEMIDISCRETE-RELEASE-CLANG-1 test by claude", "time": "2026-12-21T17:32:14+00:00"}
+{"commit": "9eaede5e64f07cbb1895c7143b11ba71f83d59b4", "context": null, "event": "evidence:pass", "note": "EVD-SEMIDISCRETE-REVIEW-4 review by codex", "time": "2026-12-21T17:41:13+00:00"}
+{"commit": "9eaede5e64f07cbb1895c7143b11ba71f83d59b4", "context": "CTX-K-SEMIDISCRETE", "event": "claim:seal", "note": "CLM-SEMIDISCRETE-ORDERS", "time": "2026-12-21T17:41:20+00:00"}
+{"commit": "9eaede5e64f07cbb1895c7143b11ba71f83d59b4", "context": "CTX-K-SEMIDISCRETE", "event": "claim:seal", "note": "CLM-SEMIDISCRETE-ALGEBRA", "time": "2026-12-21T17:41:25+00:00"}
+{"commit": "9eaede5e64f07cbb1895c7143b11ba71f83d59b4", "context": "CTX-K-SEMIDISCRETE", "event": "glue", "manifest_hash": "c0231cfe4b23c87689c8ae5715dbe15a5f6d34b2fdcdf8c1952840c38facfdab", "time": "2026-12-21T17:41:48+00:00"}
