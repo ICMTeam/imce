@@ -1,0 +1,22 @@
+kind: Evidence
+id: EVD-RECORD-REVIEW-5
+type: review
+by: codex
+verdict: pass
+commit: 272e82b3cd392aab7edac4fe5aebc3e38c983da9
+command: tools/imce-os review CTX-E-RECORD --prompt-file review5.txt --effort high
+recorded_at: '2026-12-21T16:27:55+00:00'
+sources:
+- path: research/evidence/files/CTX-E-RECORD/review-272e82b.md
+  sha256: 299a0081cfc1fcb7c17032f8f756f07d5ccc40b492234b805afe6dc1345d6c99
+tested_inputs:
+  engine/record: ae068740cc76a50bc78bd6e40b8e8f9cfecf587269c6921b98cee865d1ed5f80
+supports:
+- CLM-RECORD-REPLAY
+- CLM-RECORD-EXPORT
+claim_specs:
+  CLM-RECORD-REPLAY: cd07694974b28f5465cbd2815ceb1f7b09c23e558e80e475f853c3e9f1e0f291
+  CLM-RECORD-EXPORT: 17c97e5b19cdaf5f5669ce8fec36ec25ecddead2696382573bdb9d4171d3d5a3
+context_inputs:
+  CTX-E-RUN: cca0c9ca8fb5287c13701a71798c082b5d2c8da7b4fd43822d8def28276701f7
+subject: 90be494dc194a6df1cdd895dea5b1466681616e899974fd1e2f6cff09647fc5c
