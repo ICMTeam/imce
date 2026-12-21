@@ -1,0 +1,65 @@
+kind: Claim
+id: CLM-SEMIDISCRETE-ORDERS
+context: CTX-K-SEMIDISCRETE
+acceptance: A1
+statement: 'kernels.time.semidiscrete (imex.h) integrates u'' = -A u + g(t) + E(t, u), A symmetric
+  tridiagonal, finite, each diagonal entry at least the sum of the magnitudes of the off-diagonal
+  entries of its row, with IMEX Euler (order 1; backward Euler without an explicit term) and
+  ARS(2,2,2) (Ascher, Ruuth and Spiteri 1997; gamma = 1 - 1/sqrt 2, delta = -1/sqrt 2; order
+  2) in N uniform steps t_k = t0 + (k/N)(t1 - t0), t_N = t1 exactly, each implicit stage (I
+  + cA) x = b solved by elimination or by conjugate gradients; kernels.space.semidiscrete
+  (semidiscrete.h) gives the semidiscrete form of the conservative scheme of kernels.space
+  on the N - 1 interior nodes of a bounded uniform mesh with zero Dirichlet values: A u with
+  entries -k_{j+1}/h off the diagonal and k_j/h + k_{j+1}/h on it (k_i the cell conductances
+  1 / int_cell 1/a, 4-point Gauss-Legendre by default) and the control-volume averages (1/h)
+  int_{m_j}^{m_{j+1}} s of a source. On benchmark C, against the frozen references benchmarks/references/C/expected.json
+  (imce.kernels.time.semidiscrete.c_orders first checks the SHA-256 of cases.json and expected.json
+  against research/interfaces/ref-C.json), with u(0) = 2g at the nodes and g(t) = G0/delta
+  - (1 + exp(-t/delta)) G1 (G0, G1 the control-volume averages of g and of a''g'' + a g''''),
+  for every (eps, delta) in {1/4, 1/16} x {1/10, 1/100}, both methods and both splittings
+  (the reaction 1/delta added to the diagonal of A, or E = -u/delta explicit), with the error
+  the largest |u_h - u| over the interior observation points x = j/128: in space, at t = 1
+  with M = 2048 (IMEX Euler) or 256 (ARS(2,2,2)) steps on N = 128, 256, 512, 1024, 2048 cells,
+  every observed order log2(e_N / e_2N) is within 0.1 of 2 and doubling M changes the observed
+  values on 2N cells by at most 0.05 e_2N; in time, at t = delta on N = 32768 cells with M
+  = 8, 16, 32, 64, 128 (IMEX Euler) or 8, 16, 32 (ARS(2,2,2)) steps, every observed order
+  log2(e_M / e_2M) is within 0.1 of 1 (IMEX Euler) or 2 (ARS(2,2,2)) and halving N changes
+  the observed values at 2M steps by at most 0.05 e_2M; every error is above 1e3 times the
+  reference allowance of u. imce.kernels.time.semidiscrete.imex checks, against closed forms
+  written in the test (not taken from the code under test): the amplification factors 1/(1
+  + z) and (1 - (1 - 2 gamma) z)/(1 + gamma z)^2 for z = 0.1, 1, 10, 1000 with both solvers,
+  one step with an explicit term and a constant source, each within 1e-14 relative; the times
+  at which the source is evaluated, bit for bit (t_{k+1}; t_k + gamma dt and t_{k+1}), the
+  last at t1; one IMEX Euler step of a 3x3 system against Cramer''s rule within 1e-14 with
+  both solvers; observed orders within 0.1 of 1 and 2 on u'' = -10 (u - cos t) - sin t, u(0)
+  = 2, against cos t + exp(-10 t), fully implicit and split; and the work counted per method
+  (steps, source and explicit evaluations, operator applications, stage solves and their unknowns,
+  no iterations for elimination). The tests include a case refusing each of: a value naming
+  no method or solver, an empty state, a vector of the wrong size (kShape) or in device memory
+  (kMemoryAccess), vectors sharing memory, a matrix that is not finite or not weakly diagonally
+  dominant with a nonnegative diagonal, an interval that is not finite and non-empty, a number
+  of steps outside 1 to 2^53, a step that underflows, a residual tolerance that is negative,
+  NaN or infinite, conjugate gradients without a positive tolerance and no iterations allowed;
+  each leaves the state and every work count unchanged and calls neither g nor E; a failing
+  evaluation of g or E returns its status and a stage value that is not finite gives kNumerical,
+  each with the state at t0 and one failed step. imce.kernels.space.semidiscrete.semidiscrete
+  checks the operator against c/h^2 and 2c/h^2 for a constant coefficient and against the
+  conductances 1/ln((1 + x_{i+1})/(1 + x_i)) for a = 1 + x within 1e-10 relative, that each
+  interior diagonal equals the floating-point sum of its row''s off-diagonal magnitudes and
+  each boundary diagonal exceeds it, the averages of a cubic within 1e-13, that A u equals
+  the averages for the interior node values of SolveElliptic within 1e-10, the coefficient
+  and source evaluations and assembled cells charged, the refusal of a periodic mesh, one
+  cell, 0 or 65 quadrature points, a wrong size, device memory and vectors sharing memory
+  with the outputs and the work unchanged, and kNumerical for a coefficient that is 0, negative,
+  NaN or infinite on one cell or a NaN source, with the work done charged. The tests run in
+  cpu-debug and cpu-release with g++-15 and clang++-21; the public headers compile with exceptions
+  disabled (imce.kernels.time.semidiscrete.no_exceptions, imce.kernels.space.semidiscrete.no_exceptions),
+  Doxygen reports no warning for them (imce.kernels.time.semidiscrete.docs, imce.kernels.space.semidiscrete.docs),
+  and the modules pass the repository''s clang-format, clang-tidy and SPDX checks. The work
+  is on the host only. The tests are what these cases show; they are not a proof for other
+  problems.'
+status: proposed
+inputs:
+- kernels/space/semidiscrete
+- kernels/time/semidiscrete
+evidence: []
