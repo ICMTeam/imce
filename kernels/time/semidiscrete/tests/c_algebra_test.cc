@@ -88,7 +88,7 @@ TEST(AlgebraicResidualC, ControlledAndRecorded) {
            {ImexMethod::kImexEuler, ImexMethod::kImexArs222}) {
         const std::int64_t steps = method == ImexMethod::kImexEuler ? 256 : 64;
         const std::int64_t solves =
-            steps * DescribeImexMethod(method).implicit_stages;
+            steps * (method == ImexMethod::kImexEuler ? 1 : 2);
         const Integration direct =
             Integrate(p, method, Split::kImplicit, 1.0, steps);
         const double target = ObservedError(direct.u, kCells, ref);

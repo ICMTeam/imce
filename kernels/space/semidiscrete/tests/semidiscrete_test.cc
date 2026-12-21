@@ -4,11 +4,12 @@
 // from the code under test: the entries for a constant coefficient
 // (c / h^2 and 2 c / h^2) and for a = 1 + x, where the cell conductance is
 // 1 / ln((1 + x_{i+1}) / (1 + x_i)); the exact weak diagonal dominance of
-// the interior rows; control-volume averages of polynomials the 4-point
-// rule integrates exactly; the agreement of the operator with the
-// conservative scheme of kernels.space (A u = s-bar for the node values of
-// SolveElliptic); the work charged; and every refusal, with the outputs and
-// the work unchanged.
+// the interior rows (the diagonal the smallest double at least the exact
+// sum of the off-diagonal magnitudes); control-volume averages of a cubic,
+// which the 4-point rule integrates exactly; the agreement of the operator
+// with the conservative scheme of kernels.space (A u = s-bar for the node
+// values of SolveElliptic); the work charged; and every refusal, with the
+// outputs and the work unchanged.
 #include "imce/kernels/space/semidiscrete.h"
 
 #include <gtest/gtest.h>
@@ -124,10 +125,18 @@ TEST(SemidiscreteOperator, LinearCoefficientAndDominance) {
       EXPECT_NEAR(o[j], -k[j + 1] / h, kEntryTolerance * k[j + 1] / h) << j;
     }
   }
-  // Interior rows: the diagonal equals the floating-point sum of the
-  // off-diagonal magnitudes; boundary rows exceed it.
+  // Interior rows: the diagonal is the smallest double at least the exact
+  // sum of the off-diagonal magnitudes (exact in long double, whose 64-bit
+  // significand holds the sum of two doubles of the same binade); boundary
+  // rows exceed their one magnitude.
   for (std::size_t j = 1; j + 1 < d.size(); ++j) {
-    EXPECT_EQ(d[j], std::abs(o[j - 1]) + std::abs(o[j])) << j;
+    const long double exact = static_cast<long double>(std::abs(o[j - 1])) +
+                              static_cast<long double>(std::abs(o[j]));
+    EXPECT_GE(static_cast<long double>(d[j]), exact) << j;
+    EXPECT_LT(static_cast<long double>(std::nextafter(
+                  d[j], -std::numeric_limits<double>::infinity())),
+              exact)
+        << j;
   }
   EXPECT_GT(d.front(), std::abs(o.front()));
   EXPECT_GT(d.back(), std::abs(o.back()));

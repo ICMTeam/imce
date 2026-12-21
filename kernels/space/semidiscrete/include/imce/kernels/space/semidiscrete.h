@@ -32,6 +32,7 @@
 #ifndef IMCE_KERNELS_SPACE_SEMIDISCRETE_H_
 #define IMCE_KERNELS_SPACE_SEMIDISCRETE_H_
 
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <limits>
@@ -110,6 +111,28 @@ namespace internal_kernels_space_semidiscrete {
 }
 
 /**
+ * @brief The smallest double at least @f$a + b@f$ (exact sum), for finite
+ *   positive @f$a@f$ and @f$b@f$: the rounded sum @f$s@f$, or the next
+ *   double above it when the exact error @f$(a + b) - s@f$ (Fast2Sum) is
+ *   positive.
+ * @param[in] a One term.
+ * @param[in] b The other.
+ * @return The sum rounded upwards; infinite when it overflows.
+ */
+[[nodiscard]] inline double SumRoundedUp(double a, double b) noexcept {
+  const double large = std::max(a, b);
+  const double small = std::min(a, b);
+  const double sum = large + small;
+  if (!std::isfinite(sum)) {
+    return sum;
+  }
+  const double error = small - (sum - large);
+  return error > 0.0
+             ? std::nextafter(sum, std::numeric_limits<double>::infinity())
+             : sum;
+}
+
+/**
  * @brief The integral of `f` over [`from`, `to`] by `rule` mapped onto
  *   that interval, @f$\frac{t - s}{2} \sum_j w_j f(\cdot)@f$ (the rule of
  *   elliptic.h).
@@ -143,10 +166,13 @@ template <Integrand F>
  *
  * Runs on the calling thread. `diagonal` has @f$n@f$ elements and
  * `off_diagonal` @f$n - 1@f$, both in host memory, not sharing memory:
- * `off_diagonal(j)` @f$= -k_{j+1}/h@f$ couples unknowns @f$j@f$ and
- * @f$j + 1@f$, and `diagonal(j)` @f$= k_j/h + k_{j+1}/h@f$ (each quotient
- * rounded, then the sum, so that for an interior row the diagonal equals
- * @f$|A_{j,j-1}| + |A_{j,j+1}|@f$ as a floating-point sum in that order).
+ * `off_diagonal(j)` @f$= -k_{j+1}/h@f$ (the quotient rounded) couples
+ * unknowns @f$j@f$ and @f$j + 1@f$, and `diagonal(j)` is the smallest
+ * double at least the exact sum of the rounded quotients @f$k_j/h@f$ and
+ * @f$k_{j+1}/h@f$ (the rounded sum, or the next double above it when
+ * rounding went down), so that every diagonal entry is at least the sum of
+ * the magnitudes of its row's off-diagonal entries in exact arithmetic, as
+ * IntegrateImex() requires.
  * On ErrorCode::kNumerical the vectors are unspecified; on the checks
  * before it they are unchanged and `work` is not updated.
  * @param[in] mesh A bounded mesh of at least 2 cells.
@@ -212,7 +238,7 @@ template <Integrand A>
                     "coefficient is not positive and finite there)");
     }
     if (i > 0) {
-      const double sum = left_entry + entry;
+      const double sum = internal::SumRoundedUp(left_entry, entry);
       if (!std::isfinite(sum)) {
         return Status(ErrorCode::kNumerical, "a diagonal entry is not finite");
       }

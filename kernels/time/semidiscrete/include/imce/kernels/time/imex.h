@@ -42,13 +42,16 @@
  * the step by at most @f$\|r\|_2@f$ (for ARS(2,2,2): the factors are
  * @f$|1 - (1 - 2\gamma) z| / (1 + \gamma z)^2 \le 1@f$ and
  * @f$(1 - \gamma) z / (1 + \gamma z)^2 \le (1 - \gamma)/(4\gamma) < 1@f$
- * for each eigenvalue @f$z \ge 0@f$ of @f$\Delta t A@f$). So, in exact
- * arithmetic apart from the solves, two integrations of the same problem
- * differ at the end by at most the sum of the two residual sums;
- * ImexWork::residual_sum is that computable bound of the algebraic effect
- * on any target bounded by the Euclidean norm (a node value, the maximum
- * over nodes). With an explicit term the residuals are recorded but this
- * bound is not claimed.
+ * for each eigenvalue @f$z \ge 0@f$ of @f$\Delta t A@f$). So two
+ * integrations of the same problem (the same @f$A@f$, @f$g@f$, @f$u(t_0)@f$,
+ * method, interval and number of steps), each with its own stage solves,
+ * differ at the end, in exact arithmetic apart from the solves, by at most
+ * the sum of their two ImexWork::residual_sum. A target @f$Q@f$ that is
+ * 1-Lipschitz in the Euclidean norm, @f$|Q(x) - Q(y)| \le \|x - y\|_2@f$
+ * (a node value, or the largest error over a set of nodes), moves by at
+ * most the same amount: the residual sums are a computable bound of the
+ * algebraic effect on it. With an explicit term the residuals are recorded
+ * but this bound is not claimed.
  *
  * No stability check is made for the explicit term: the caller chooses the
  * step. The work is on the host only.
@@ -154,7 +157,7 @@ struct StageSolveOptions {
   /// limit for StageSolver::kDirect.
   double residual_tolerance = 0.0;
   /// The most conjugate-gradient iterations of one stage solve, at least
-  /// 1.
+  /// 1; a stage solve that has not converged when they are used up fails.
   std::int64_t max_iterations = 100000;
 };
 
@@ -350,9 +353,37 @@ struct Vectors {
 }
 
 /**
+ * @brief Whether @f$d \ge a + b@f$ in exact arithmetic, for finite
+ *   @f$a, b \ge 0@f$ and finite @f$d@f$.
+ *
+ * With @f$s@f$ the rounded sum and @f$e = (a + b) - s@f$ its exact error
+ * (Fast2Sum, @f$a \ge b@f$): @f$d > s@f$ implies @f$d \ge a + b@f$, since
+ * the next double above @f$s@f$ exceeds it by more than @f$|e|@f$;
+ * @f$d < s@f$ implies @f$d < a + b@f$, since rounding to nearest skips no
+ * double; and for @f$d = s@f$ the condition is @f$e \le 0@f$.
+ * @param[in] d The diagonal entry.
+ * @param[in] a One magnitude.
+ * @param[in] b The other.
+ * @return The exact comparison; false when the sum overflows.
+ */
+[[nodiscard]] inline bool AtLeastSum(double d, double a, double b) noexcept {
+  const double large = std::max(a, b);
+  const double small = std::min(a, b);
+  const double sum = large + small;
+  if (!std::isfinite(sum)) {
+    return false;
+  }
+  if (d != sum) {
+    return d > sum;
+  }
+  const double error = small - (sum - large);
+  return error <= 0.0;
+}
+
+/**
  * @brief Checks that the matrix is finite, with a diagonal at least the
- *   sum of the magnitudes of the off-diagonal entries of its row (so it is
- *   positive semidefinite).
+ *   sum of the magnitudes of the off-diagonal entries of its row, compared
+ *   exactly (so it is positive semidefinite).
  * @param[in] op The matrix, of checked sizes.
  * @return OK or kInvalidArgument.
  */
@@ -364,7 +395,7 @@ struct Vectors {
     const double right = j + 1 < n ? std::abs(op.off_diagonal(j)) : 0.0;
     const double diagonal = op.diagonal(j);
     if (!std::isfinite(left) || !std::isfinite(right) ||
-        !std::isfinite(diagonal) || !(diagonal >= left + right)) {
+        !std::isfinite(diagonal) || !AtLeastSum(diagonal, left, right)) {
       return Status(ErrorCode::kInvalidArgument,
                     "the matrix is not finite and weakly diagonally dominant "
                     "with a nonnegative diagonal");
@@ -374,7 +405,23 @@ struct Vectors {
 }
 
 /**
- * @brief Checks the interval, the number of steps and the solve options.
+ * @brief The end @f$t_k = t_0 + (k/N)(t_1 - t_0)@f$ of step @f$k@f$, and
+ *   @f$t_1@f$ exactly for @f$k = N@f$.
+ * @param[in] t0 The start.
+ * @param[in] t1 The end.
+ * @param[in] k The step, 1 to @f$N@f$.
+ * @param[in] steps @f$N@f$.
+ * @param[in] count @f$N@f$ as a double.
+ * @return @f$t_k@f$.
+ */
+[[nodiscard]] inline double StepEnd(double t0, double t1, std::int64_t k,
+                                    std::int64_t steps, double count) noexcept {
+  return k == steps ? t1 : t0 + ((static_cast<double>(k) / count) * (t1 - t0));
+}
+
+/**
+ * @brief Checks the interval, the number of steps (every step of positive
+ *   length) and the solve options.
  * @param[in] t0 The start.
  * @param[in] t1 The end.
  * @param[in] steps The number of steps.
@@ -394,9 +441,14 @@ struct Vectors {
     return Status(ErrorCode::kInvalidArgument,
                   "the number of steps is not between 1 and 2^53");
   }
-  const double step = (t1 - t0) / static_cast<double>(steps);
-  if (!(step > 0.0) || !(t0 + step > t0)) {
-    return Status(ErrorCode::kInvalidArgument, "the step underflows");
+  const auto count = static_cast<double>(steps);
+  double previous = t0;
+  for (std::int64_t k = 1; k <= steps; ++k) {
+    const double next = StepEnd(t0, t1, k, steps, count);
+    if (!(next > previous)) {
+      return Status(ErrorCode::kInvalidArgument, "a step has zero length");
+    }
+    previous = next;
   }
   const bool iterative = solve.solver == StageSolver::kConjugateGradient;
   if ((solve.solver != StageSolver::kDirect && !iterative) ||
@@ -435,7 +487,9 @@ inline void Multiply(const SymmetricTridiagonalView& op, double c,
 
 /**
  * @brief The Euclidean norm of @f$r = b - (I + cA)x@f$, with @f$r@f$
- *   written into `residual`.
+ *   written into `residual`; computed as @f$m \sqrt{\sum_j (r_j/m)^2}@f$
+ *   with @f$m = \max_j |r_j|@f$, so that no square underflows to a false
+ *   zero or overflows.
  * @param[in] op The matrix.
  * @param[in] c The factor.
  * @param[in] b The right-hand side.
@@ -448,12 +502,23 @@ inline void Multiply(const SymmetricTridiagonalView& op, double c,
     const ArrayView<double, 1>& x,
     const ArrayView<double, 1>& residual) noexcept {
   Multiply(op, c, x, residual);
-  double sum = 0.0;
+  double largest = 0.0;
   for (index_t j = 0; j < x.size(); ++j) {
     residual(j) = b(j) - residual(j);
-    sum += residual(j) * residual(j);
+    largest = std::max(largest, std::abs(residual(j)));
+    if (!std::isfinite(residual(j))) {
+      return std::numeric_limits<double>::quiet_NaN();
+    }
   }
-  return std::sqrt(sum);
+  if (largest == 0.0) {
+    return 0.0;
+  }
+  double sum = 0.0;
+  for (index_t j = 0; j < x.size(); ++j) {
+    const double scaled = residual(j) / largest;
+    sum += scaled * scaled;
+  }
+  return largest * std::sqrt(sum);
 }
 
 /**
@@ -515,7 +580,9 @@ inline void Multiply(const SymmetricTridiagonalView& op, double c,
  * @brief Conjugate gradients for @f$(I + cA) x = b@f$ from the given
  *   @f$x@f$ until the recomputed residual has norm at most the tolerance;
  *   when the recursive residual meets it but the recomputed one does not,
- *   the iteration restarts from the recomputed residual.
+ *   the iteration restarts from the recomputed residual. A (re)start whose
+ *   @f$r \cdot r@f$ is not a normal positive double (it would underflow or
+ *   overflow) fails, as does reaching the iteration limit.
  * @param[in] op The matrix.
  * @param[in] c The factor.
  * @param[in] b The right-hand side.
@@ -523,8 +590,8 @@ inline void Multiply(const SymmetricTridiagonalView& op, double c,
  * @param[in] v The scratch vectors.
  * @param[in] solve The tolerance and the iteration limit.
  * @param[in,out] work Gains the iterations.
- * @return OK, or kNumerical when the limit is reached or a value is not
- *   finite.
+ * @return OK, or kNumerical when the limit is reached, a value is not
+ *   finite or @f$r \cdot r@f$ is not representable.
  */
 [[nodiscard]] inline Status SolveIterative(
     const SymmetricTridiagonalView& op, double c, const ArrayView<double, 1>& b,
@@ -536,7 +603,12 @@ inline void Multiply(const SymmetricTridiagonalView& op, double c,
   double norm = Residual(op, c, b, x, v.residual);
   while (std::isfinite(norm) && norm > tolerance) {
     // A (re)start from the recomputed residual.
-    double rr = norm * norm;
+    double rr = InnerProduct(v.residual, v.residual);
+    if (!(rr >= std::numeric_limits<double>::min()) || !std::isfinite(rr)) {
+      return Status(ErrorCode::kNumerical,
+                    "the conjugate-gradient iteration cannot represent its "
+                    "residual");
+    }
     for (index_t j = 0; j < n; ++j) {
       v.direction(j) = v.residual(j);
     }
@@ -651,12 +723,12 @@ template <ImexSource G>
 }
 
 /**
- * @brief One IMEX Euler step of `u` from `t` to `t + dt`.
+ * @brief One IMEX Euler step of `u` from `t` to `next`.
  * @param[in] op The matrix.
  * @param[in,out] g The source.
  * @param[in,out] e The explicit term.
  * @param[in] t The time.
- * @param[in] dt The step.
+ * @param[in] next The end of the step, @f$t + \Delta t@f$.
  * @param[in] solve The stage solve options.
  * @param[in,out] u The state.
  * @param[in] v The scratch vectors.
@@ -665,14 +737,15 @@ template <ImexSource G>
  */
 template <ImexSource G, ImexExplicitTerm E>
 [[nodiscard]] Status StepEuler(const SymmetricTridiagonalView& op, G& g, E& e,
-                               double t, double dt,
+                               double t, double next,
                                const StageSolveOptions& solve,
                                const ArrayView<double, 1>& u, const Vectors& v,
                                ImexWork& work) noexcept {
+  const double dt = next - t;
   if (Status s = Explicit(e, t, u, v.explicit_first, work); !s.ok()) {
     return s;
   }
-  if (Status s = Source(g, t + dt, v.source, work); !s.ok()) {
+  if (Status s = Source(g, next, v.source, work); !s.ok()) {
     return s;
   }
   for (index_t j = 0; j < u.size(); ++j) {
@@ -682,12 +755,12 @@ template <ImexSource G, ImexExplicitTerm E>
 }
 
 /**
- * @brief One ARS(2,2,2) step of `u` from `t` to `t + dt`.
+ * @brief One ARS(2,2,2) step of `u` from `t` to `next`.
  * @param[in] op The matrix.
  * @param[in,out] g The source.
  * @param[in,out] e The explicit term.
  * @param[in] t The time.
- * @param[in] dt The step.
+ * @param[in] next The end of the step, @f$t + \Delta t@f$.
  * @param[in] solve The stage solve options.
  * @param[in,out] u The state.
  * @param[in] v The scratch vectors.
@@ -696,13 +769,14 @@ template <ImexSource G, ImexExplicitTerm E>
  */
 template <ImexSource G, ImexExplicitTerm E>
 [[nodiscard]] Status StepArs222(const SymmetricTridiagonalView& op, G& g, E& e,
-                                double t, double dt,
+                                double t, double next,
                                 const StageSolveOptions& solve,
                                 const ArrayView<double, 1>& u, const Vectors& v,
                                 ImexWork& work) noexcept {
   constexpr double kGamma = 1.0 - (1.0 / std::numbers::sqrt2);
   constexpr double kDelta = -1.0 / std::numbers::sqrt2;
   const extent_t n = u.size();
+  const double dt = next - t;
   const double stage_time = t + (kGamma * dt);
   if (Status s = Explicit(e, t, u, v.explicit_first, work); !s.ok()) {
     return s;
@@ -728,7 +802,7 @@ template <ImexSource G, ImexExplicitTerm E>
       !s.ok()) {
     return s;
   }
-  if (Status s = Source(g, t + dt, v.source, work); !s.ok()) {
+  if (Status s = Source(g, next, v.source, work); !s.ok()) {
     return s;
   }
   for (index_t j = 0; j < n; ++j) {
@@ -775,14 +849,14 @@ template <ImexSource G, ImexExplicitTerm E>
  * with no other vector.
  * @param[in] method The method.
  * @param[in] op @f$A@f$: finite, each diagonal entry at least the sum of
- *   the magnitudes of the off-diagonal entries of its row (so @f$A@f$ is
- *   positive semidefinite).
+ *   the magnitudes of the off-diagonal entries of its row, compared exactly
+ *   (so @f$A@f$ is positive semidefinite).
  * @param[in,out] source @f$g@f$, an ImexSource.
  * @param[in,out] explicit_term @f$E@f$, an ImexExplicitTerm.
  * @param[in] t0 @f$t_0@f$.
  * @param[in] t1 @f$t_1 > t_0@f$, with @f$t_1 - t_0@f$ finite.
- * @param[in] steps @f$N@f$, 1 to @f$2^{53}@f$, with
- *   @f$t_0 + (t_1 - t_0)/N > t_0@f$.
+ * @param[in] steps @f$N@f$, 1 to @f$2^{53}@f$, with every step of positive
+ *   length (@f$t_k > t_{k-1}@f$ as rounded).
  * @param[in] solve The stage solve options.
  * @param[in,out] u The state, @f$n \ge 1@f$ elements.
  * @param[out] scratch Working memory.
@@ -791,12 +865,13 @@ template <ImexSource G, ImexExplicitTerm E>
  *   checks refuse the call.
  * @retval ErrorCode::kOk `u` holds @f$u(t_1)@f$.
  * @retval ErrorCode::kInvalidArgument An invalid method, matrix, interval,
- *   number of steps or solve options, an empty state, or vectors that
- *   share memory.
+ *   number of steps (or a step of zero length) or solve options, an empty
+ *   state, or vectors that share memory.
  * @retval ErrorCode::kShape A vector of the wrong size.
  * @retval ErrorCode::kMemoryAccess A vector not in host memory.
  * @retval ErrorCode::kNumerical A stage solve that fails (a pivot or value
- *   that is not finite, the iteration limit) or whose recomputed residual
+ *   that is not finite, the iteration limit, a conjugate-gradient
+ *   @f$r \cdot r@f$ that is not representable) or whose recomputed residual
  *   exceeds a positive tolerance.
  * @return Otherwise the status a failed evaluation of @f$g@f$ or @f$E@f$
  *   returned.
@@ -826,18 +901,16 @@ template <ImexSource G, ImexExplicitTerm E>
   for (index_t j = 0; j < u.size(); ++j) {
     v.start(j) = u(j);
   }
-  const double span = t1 - t0;
   const auto count = static_cast<double>(steps);
   double t = t0;
   for (std::int64_t k = 1; k <= steps; ++k) {
-    const double next =
-        k == steps ? t1 : t0 + ((static_cast<double>(k) / count) * span);
+    const double next = internal::StepEnd(t0, t1, k, steps, count);
     const Status status =
         method == ImexMethod::kImexEuler
-            ? internal::StepEuler(op, source, explicit_term, t, next - t, solve,
-                                  u, v, work)
-            : internal::StepArs222(op, source, explicit_term, t, next - t,
-                                   solve, u, v, work);
+            ? internal::StepEuler(op, source, explicit_term, t, next, solve, u,
+                                  v, work)
+            : internal::StepArs222(op, source, explicit_term, t, next, solve, u,
+                                   v, work);
     if (!status.ok()) {
       ++work.failed_steps;
       for (index_t j = 0; j < u.size(); ++j) {

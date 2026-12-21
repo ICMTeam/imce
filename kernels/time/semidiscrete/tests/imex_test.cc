@@ -226,6 +226,70 @@ TEST(ImexStep, StageTimesOfTheSource) {
   }
 }
 
+// The last evaluation of the source is at t1 itself, also where t + dt
+// would round elsewhere: from -1 to 2^-54 in one step, -1 + (2^-54 + 1)
+// rounds to 0.
+TEST(ImexStep, LastStageAtT1) {
+  constexpr double kT1 = 5.551115123125783e-17;  // 2^-54
+  for (const ImexMethod method :
+       {ImexMethod::kImexEuler, ImexMethod::kImexArs222}) {
+    std::vector<double> times;
+    const auto source = [&times](double t,
+                                 const ArrayView<double, 1>& g) noexcept {
+      times.push_back(t);
+      g(0) = 0.0;
+      return Status::Ok();
+    };
+    System s({1.0}, {}, {1.0});
+    ASSERT_TRUE(s.Run(method, source, NoExplicitTerm{}, -1.0, kT1, 1).ok());
+    ASSERT_FALSE(times.empty());
+    EXPECT_EQ(times.back(), kT1);
+  }
+}
+
+// Recorded residuals computed by hand: conjugate gradients with a
+// tolerance no initial residual reaches take no iteration, so every stage
+// keeps the state u0 and its residual is known: dt ||g - A u0|| for IMEX
+// Euler; gamma dt ||g - A u0|| and dt ||g - A u0|| for the two stages of
+// ARS(2,2,2). Also residuals of 0.25e-200, whose squares underflow, are
+// recorded as themselves.
+TEST(ImexResiduals, ComputedByHand) {
+  // A u0 = (1, 9, -7), so g - A u0 = (-0.5, -10, 9).
+  const std::vector<double> u0{1.0, 2.0, -1.0};
+  const double norm = std::sqrt(0.25 + 100.0 + 81.0);
+  constexpr double kDt = 0.25;
+  const auto source = [](double, const ArrayView<double, 1>& g) noexcept {
+    g(0) = 0.5;
+    g(1) = -1.0;
+    g(2) = 2.0;
+    return Status::Ok();
+  };
+  for (const ImexMethod method :
+       {ImexMethod::kImexEuler, ImexMethod::kImexArs222}) {
+    System s({3.0, 4.0, 3.0}, {-1.0, -2.0}, u0);
+    ASSERT_TRUE(
+        s.Run(method, source, NoExplicitTerm{}, 0.0, 1.0, 4, Iterative(1e300))
+            .ok());
+    EXPECT_EQ(s.u, u0);
+    EXPECT_EQ(s.work.solver_iterations, 0);
+    const bool euler = method == ImexMethod::kImexEuler;
+    const double sum = 4.0 * (euler ? 1.0 : 1.0 + kGamma) * kDt * norm;
+    EXPECT_NEAR(s.work.residual_sum, sum, kStepTolerance * sum);
+    EXPECT_NEAR(s.work.residual_max, kDt * norm, kStepTolerance * norm);
+    EXPECT_EQ(s.work.stage_solves, euler ? 4 : 8);
+  }
+  const auto tiny = [](double, const ArrayView<double, 1>& g) noexcept {
+    g(0) = 1e-200;
+    return Status::Ok();
+  };
+  System s({0.0}, {}, {0.0});
+  ASSERT_TRUE(s.Run(ImexMethod::kImexEuler, tiny, NoExplicitTerm{}, 0.0, 1.0, 4,
+                    Iterative(1e300))
+                  .ok());
+  EXPECT_EQ(s.work.residual_sum, 1e-200);  // 4 x 0.25e-200, exact
+  EXPECT_EQ(s.work.residual_max, 0.25 * 1e-200);
+}
+
 TEST(ImexStep, ThreeByThreeAgainstCramer) {
   const std::array<double, 3> d{2.0, 3.0, 2.5};
   const std::array<double, 2> o{-1.0, -0.5};
@@ -302,7 +366,7 @@ TEST(ImexOrders, Relaxation) {
         ASSERT_TRUE(status.ok());
         errors.push_back(std::abs(s.u[0] - exact(1.0)));
       }
-      const double design = DescribeImexMethod(method).order;
+      const double design = method == ImexMethod::kImexEuler ? 1.0 : 2.0;
       for (std::size_t k = 1; k + 1 < errors.size(); ++k) {
         EXPECT_NEAR(std::log2(errors[k] / errors[k + 1]), design,
                     kOrderTolerance)
@@ -326,7 +390,11 @@ System RandomSystem(std::mt19937& random) {
   for (std::size_t j = 0; j < kN; ++j) {
     const double left = j > 0 ? std::abs(o[j - 1]) : 0.0;
     const double right = j + 1 < kN ? std::abs(o[j]) : 0.0;
-    d[j] = left + right + (j % 3 == 0 ? 0.0 : 2.0 * (unit(random) + 1.0));
+    // (left + right)(1 + 2^-50) is above the exact sum by several units in
+    // the last place, so every row is dominant in exact arithmetic; every
+    // third row has no further margin.
+    d[j] = ((left + right) * (1.0 + 0x1p-50)) +
+           (j % 3 == 0 ? 0.0 : 2.0 * (unit(random) + 1.0));
     u[j] = 3.0 * unit(random);
   }
   return {d, o, u};
@@ -352,7 +420,7 @@ TEST(ImexResiduals, RecordedAndBoundingTheEffect) {
     for (const ImexMethod method :
          {ImexMethod::kImexEuler, ImexMethod::kImexArs222}) {
       const std::int64_t solves =
-          kSteps * DescribeImexMethod(method).implicit_stages;
+          kSteps * (method == ImexMethod::kImexEuler ? 1 : 2);
       System direct = base;
       ASSERT_TRUE(
           direct.Run(method, source, NoExplicitTerm{}, 0.0, 2.0, kSteps).ok());
@@ -449,7 +517,7 @@ TEST(ImexRefusals, ChecksBeforeWork) {
     StageSolveOptions solve{};
     ErrorCode code = ErrorCode::kInvalidArgument;
   };
-  std::vector<Case> cases(25);
+  std::vector<Case> cases(27);
   cases[0].name = "method";
   cases[0].method = NoMethod();
   cases[1].name = "empty state";
@@ -498,7 +566,7 @@ TEST(ImexRefusals, ChecksBeforeWork) {
   cases[16].steps = 0;
   cases[17].name = "too many steps";
   cases[17].steps = (std::int64_t{1} << 53) + 1;
-  cases[18].name = "step underflows";
+  cases[18].name = "steps of zero length near 1";
   cases[18].t0 = 1.0;
   cases[18].t1 = 1.0 + std::numeric_limits<double>::epsilon();
   cases[18].steps = 4;
@@ -514,6 +582,14 @@ TEST(ImexRefusals, ChecksBeforeWork) {
   cases[23].solve.solver = StageSolver::kConjugateGradient;
   cases[24].name = "no iterations";
   cases[24].solve.max_iterations = 0;
+  cases[25].name = "steps of zero length near 2^52";
+  cases[25].t0 = 4503599627370496.0;  // 2^52
+  cases[25].t1 = 4503599627370498.0;  // 2^52 + 2
+  cases[25].steps = 3;
+  // Dominant only after rounding: the all-ones vector gives x^T A x = -1.
+  cases[26].name = "indefinite, dominant only after rounding";
+  cases[26].d = {18014398509481984.0, 18014398509481984.0, 1.0};  // 2^54
+  cases[26].o = {-18014398509481984.0, -1.0};
   for (Case& c : cases) {
     std::vector<double> u(c.u_size, 1.5);
     std::vector<double> scratch(c.scratch_size, 4.0);
@@ -537,41 +613,81 @@ TEST(ImexRefusals, ChecksBeforeWork) {
   }
 }
 
+// Vectors sharing memory are refused, each with an otherwise valid
+// matrix: the memory, the state and the work unchanged and no call.
 TEST(ImexRefusals, SharedMemory) {
-  std::vector<double> memory(64, 0.0);
-  std::vector<double> d{2.0, 2.0, 2.0};
-  std::vector<double> o{-1.0, -1.0};
-  const auto run = [&](const ArrayView<double, 1>& u,
+  int calls = 0;
+  const auto source = [&calls](double, const ArrayView<double, 1>&) noexcept {
+    ++calls;
+    return Status::Ok();
+  };
+  const auto run = [&](std::vector<double>& memory,
+                       const ArrayView<double, 1>& u,
                        const ArrayView<double, 1>& diagonal,
                        const ArrayView<double, 1>& off,
                        const ArrayView<double, 1>& scratch) {
+    const std::vector<double> before(memory.begin(), memory.end());
     ImexWork work;
     const Status status = IntegrateImex(
-        ImexMethod::kImexEuler, SymmetricTridiagonalView{diagonal, off},
-        ZeroSource, NoExplicitTerm{}, 0.0, 1.0, 2, StageSolveOptions{}, u,
-        scratch, work);
+        ImexMethod::kImexEuler, SymmetricTridiagonalView{diagonal, off}, source,
+        NoExplicitTerm{}, 0.0, 1.0, 2, StageSolveOptions{}, u, scratch, work);
     if (!status.ok()) {
       EXPECT_TRUE(AllZero(work));
+      EXPECT_EQ(memory, before);
+      EXPECT_EQ(calls, 0);
     }
     return status.code();
   };
+  // Memory whose every element is 2: a diagonal taken from it is valid with
+  // the off-diagonal -1, -1, and an off-diagonal taken from it with the
+  // diagonal 4, 4, 4.
+  std::vector<double> memory(64, 2.0);
   double* m = memory.data();
-  // u inside the scratch, u on the diagonal, the scratch on the
-  // off-diagonal.
-  EXPECT_EQ(run(ViewOf(m + 5, 3), ViewOf(d), ViewOf(o), ViewOf(m, 30)),
+  std::vector<double> d{2.0, 2.0, 2.0};
+  std::vector<double> o{-1.0, -1.0};
+  // u inside the scratch.
+  EXPECT_EQ(run(memory, ViewOf(m + 5, 3), ViewOf(d), ViewOf(o), ViewOf(m, 30)),
             ErrorCode::kInvalidArgument);
-  EXPECT_EQ(run(ViewOf(m, 3), ViewOf(m + 2, 3), ViewOf(o), ViewOf(m + 30, 30)),
+  // u on the diagonal (the diagonal 2, 2, 2 in memory is valid).
+  EXPECT_EQ(run(memory, ViewOf(m, 3), ViewOf(m + 2, 3), ViewOf(o),
+                ViewOf(m + 30, 30)),
             ErrorCode::kInvalidArgument);
-  memory.assign(64, 0.0);
-  m[0] = -1.0;
-  m[1] = -1.0;
-  std::vector<double> u{1.0, 1.0, 1.0};
-  EXPECT_EQ(run(ViewOf(u), ViewOf(d), ViewOf(m, 2), ViewOf(m + 1, 30)),
+  // u on the off-diagonal (d = 4, 4, 4 dominates the off-diagonal 2, 2).
+  std::vector<double> wide{4.0, 4.0, 4.0};
+  EXPECT_EQ(run(memory, ViewOf(m, 3), ViewOf(wide), ViewOf(m + 1, 2),
+                ViewOf(m + 30, 30)),
             ErrorCode::kInvalidArgument);
-  EXPECT_EQ(u, (std::vector<double>{1.0, 1.0, 1.0}));
+  // The scratch on the diagonal and on the off-diagonal.
+  EXPECT_EQ(run(memory, ViewOf(m + 40, 3), ViewOf(m + 2, 3), ViewOf(o),
+                ViewOf(m, 30)),
+            ErrorCode::kInvalidArgument);
+  EXPECT_EQ(run(memory, ViewOf(m + 40, 3), ViewOf(wide), ViewOf(m + 29, 2),
+                ViewOf(m, 30)),
+            ErrorCode::kInvalidArgument);
   // Adjacent, not shared: accepted.
-  EXPECT_EQ(run(ViewOf(u), ViewOf(d), ViewOf(m, 2), ViewOf(m + 2, 30)),
+  EXPECT_EQ(run(memory, ViewOf(m + 30, 3), ViewOf(wide), ViewOf(m + 33, 2),
+                ViewOf(m, 30)),
             ErrorCode::kOk);
+}
+
+// Exact dominance: equality is accepted, and a diagonal equal to the
+// rounded sum is accepted when the exact sum is below it.
+TEST(ImexMatrix, ExactDominanceAccepted) {
+  const auto run = [](std::vector<double> d, std::vector<double> o) {
+    System s(std::move(d), std::move(o), {1.0, 1.0, 1.0});
+    return s
+        .Run(ImexMethod::kImexEuler, ZeroSource, NoExplicitTerm{}, 0.0, 1.0, 2)
+        .code();
+  };
+  EXPECT_EQ(run({1.0, 2.0, 1.0}, {-1.0, -1.0}), ErrorCode::kOk);
+  // 2^53 + 1.5 rounds to 2^53 + 2, above the exact sum.
+  EXPECT_EQ(run({9007199254740992.0, 9007199254740994.0, 1.5},
+                {-9007199254740992.0, -1.5}),
+            ErrorCode::kOk);
+  // 2^53 + 1 rounds to 2^53, below the exact sum.
+  EXPECT_EQ(run({9007199254740992.0, 9007199254740992.0, 1.0},
+                {-9007199254740992.0, -1.0}),
+            ErrorCode::kInvalidArgument);
 }
 
 TEST(ImexFailures, StateRestored) {
@@ -590,6 +706,22 @@ TEST(ImexFailures, StateRestored) {
     EXPECT_EQ(s.work.steps, 0);
     EXPECT_EQ(s.work.stage_solves, 1);
     EXPECT_EQ(s.work.solver_iterations, 1);
+  }
+  // A residual whose square underflows: conjugate gradients cannot
+  // represent r . r and fail rather than record a false zero.
+  {
+    const auto tiny = [](double, const ArrayView<double, 1>& g) noexcept {
+      g(0) = 1e-200;
+      return Status::Ok();
+    };
+    System s({0.0}, {}, {0.0});
+    EXPECT_EQ(s.Run(ImexMethod::kImexEuler, tiny, NoExplicitTerm{}, 0.0, 1.0, 1,
+                    Iterative(1e-250))
+                  .code(),
+              ErrorCode::kNumerical);
+    EXPECT_EQ(s.u, std::vector<double>{0.0});
+    EXPECT_EQ(s.work.failed_steps, 1);
+    EXPECT_EQ(s.work.residual_sum, 0.0);
   }
   // A direct solve whose residual exceeds a positive tolerance.
   {

@@ -1657,3 +1657,4 @@
 {"commit": "d94877ce052a737e6ff3e2a5ab1801d5d8cf05e9", "context": "CTX-CUDA-PROTO", "event": "glue", "manifest_hash": "e0a47871c3a606de8140d34bcba59bb03ccbefe6f3c2cb46c73d38291c91f5a2", "time": "2026-12-21T05:18:29+00:00"}
 {"commit": "bee4a9ff359efdd43440b64b0dc9e19503620cb8", "context": null, "event": "evidence:pass", "note": "EVD-GATE-M0-15 test by ci", "time": "2026-12-21T10:51:46+00:00"}
 {"commit": "3c7d17a0d170c5348818dfdcd4d68f857fb1bea3", "context": "CTX-K-SEMIDISCRETE", "event": "status:active", "implementer": "claude", "time": "2026-12-21T11:42:49+00:00"}
+{"commit": "932222c88986adc5f6a71c516f47239912871280", "context": null, "event": "evidence:fail", "note": "EVD-SEMIDISCRETE-REVIEW-1 review by codex", "time": "2026-12-21T12:25:19+00:00"}
