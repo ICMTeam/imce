@@ -1,0 +1,25 @@
+// SPDX-License-Identifier: Apache-2.0
+// Generated from research/interfaces/parity-proto.json by
+// foundation/prototypes/conformance/CMakeLists.txt; do not edit.
+#ifndef IMCE_FOUNDATION_PROTOTYPES_CONFORMANCE_PARITY_DECLARED_H_
+#define IMCE_FOUNDATION_PROTOTYPES_CONFORMANCE_PARITY_DECLARED_H_
+
+#include <array>
+#include <string_view>
+
+namespace imce::conformance::declared {
+
+// /memory_spaces
+inline constexpr auto kMemorySpaces =
+    std::to_array<std::string_view>({@IMCE_PARITY_SPACES@});
+// /tolerance/absolute
+inline constexpr double kAbsoluteTolerance = @IMCE_PARITY_TOLERANCE@;
+// /within_tolerance
+inline constexpr bool kWithinTolerance = @IMCE_PARITY_WITHIN@;
+// /prototypes/0/oracle and /prototypes/1/oracle
+inline constexpr auto kOracleA = std::to_array<double>({@IMCE_PARITY_ORACLE_A@});
+inline constexpr auto kOracleB = std::to_array<double>({@IMCE_PARITY_ORACLE_B@});
+
+}  // namespace imce::conformance::declared
+
+#endif  // IMCE_FOUNDATION_PROTOTYPES_CONFORMANCE_PARITY_DECLARED_H_
