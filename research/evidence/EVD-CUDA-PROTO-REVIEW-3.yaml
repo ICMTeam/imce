@@ -1,0 +1,23 @@
+kind: Evidence
+id: EVD-CUDA-PROTO-REVIEW-3
+type: review
+by: codex
+verdict: pass
+commit: d94877ce052a737e6ff3e2a5ab1801d5d8cf05e9
+command: tools/imce-os review CTX-CUDA-PROTO --prompt-file review3.txt --effort
+  high
+recorded_at: '2026-12-21T05:18:05+00:00'
+sources:
+- path: research/evidence/files/CTX-CUDA-PROTO/review-d94877c.md
+  sha256: ef35d7b152e68b3b135779212cc09642bf34ece8028222bcb3c0b9eae7c96f68
+tested_inputs:
+  foundation/prototypes/conformance: 674c8bfeff22969a6e7994f3bcd89841ba39d9409896faa28f7669d4e8b7a493
+  research/interfaces/parity-proto.json: 8d52f6e38c1f7567653e305bb7d9be98dccfa72776ca48ab6e0d9e24f2ef9d73
+supports:
+- CLM-CUDA-PROTO-PARITY
+claim_specs:
+  CLM-CUDA-PROTO-PARITY: a0fa4ebe33590e26c2cf9f351d6a774ffcf043f92cdf07f14ba3a0abcc623896
+context_inputs:
+  CTX-F-RUNTIME: 5f5333f6f1b10c80631eb3519cbe8f2460f7e3e93857934b2a45a45770a1b181
+  CTX-F-ARRAY: f0994a0a165021d9001303dfbba5abf259737bf2c266c39150aacfb06ca1237f
+subject: 396df5ce8c5a2880b683c5afdc09bf88802bd1fca6c4787c494e6978d66fccf3

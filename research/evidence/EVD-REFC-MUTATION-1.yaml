@@ -1,0 +1,21 @@
+kind: Evidence
+id: EVD-REFC-MUTATION-1
+type: test
+by: claude
+verdict: pass
+commit: 4631f53608366ef2f3edf6b1c7cf7d8ed8d421ec
+command: python3 -I -B benchmarks/references/C/mutation_test.py
+recorded_at: '2026-12-20T17:23:40+00:00'
+sources:
+- path: research/evidence/files/CTX-REF-C/mutation-4631f53.json
+  sha256: b05b6deb74f0dc08d790268b827b2a9fd1fb1f27a4a70c4c29184829509df827
+tested_inputs:
+  benchmarks/references/C: 5f442ae150bed5c11787bba0e11960a49e5665202c3055ac2874d1820dc9b4da
+  research/interfaces/ref-C.json: dc03e4f118899c3857648434ac908d2b137343953e9ee5cde604a10dd12dc0c0
+supports:
+- CLM-REFC-SOURCE
+claim_specs:
+  CLM-REFC-SOURCE: 7fb31109c25c307dcb49fc9d6b3fbb7cc9319ff9c11868af8a9b9ecdf56908fc
+context_inputs:
+  CTX-REF-B: 4d4353a08282b3acbf5794c650d398393a27a61605a7614170cba7c138362736
+subject: ac7fce6d6727790dbccfc0462c755f8f09c311a8435f6a7909a5f1e3ef859ab4

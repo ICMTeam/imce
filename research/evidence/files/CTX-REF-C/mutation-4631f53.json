@@ -1,0 +1,188 @@
+{
+ "script": "benchmarks/references/C/mutation_test.py",
+ "cases": [
+  {
+   "case": "unmodified",
+   "pass": true,
+   "failed": []
+  },
+  {
+   "case": "source of benchmarks.md with -b g/delta",
+   "pass": true,
+   "failed": [
+    "frozen-sums",
+    "symbolic: residual of u = b g is zero",
+    "symbolic: source of benchmarks.md equals the expanded source",
+    "interface"
+   ],
+   "missing": []
+  },
+  {
+   "case": "expanded source without a' g'",
+   "pass": true,
+   "failed": [
+    "frozen-sums",
+    "symbolic: source of benchmarks.md equals the expanded source",
+    "interface"
+   ],
+   "missing": []
+  },
+  {
+   "case": "chain rule without the factor 2",
+   "pass": true,
+   "failed": [
+    "frozen-sums",
+    "symbolic: source of benchmarks.md equals the expanded source",
+    "interface"
+   ],
+   "missing": []
+  },
+  {
+   "case": "coefficient amplitude in the doubles",
+   "pass": true,
+   "failed": [
+    "values-1/4,1/10",
+    "values-1/4,1/100",
+    "values-1/16,1/10",
+    "values-1/16,1/100",
+    "interface"
+   ],
+   "missing": []
+  },
+  {
+   "case": "double source off by 1e-12 relative",
+   "pass": true,
+   "failed": [
+    "values-1/4,1/10",
+    "values-1/4,1/100",
+    "values-1/16,1/10",
+    "values-1/16,1/100",
+    "interface"
+   ],
+   "missing": []
+  },
+  {
+   "case": "gradient without b",
+   "pass": true,
+   "failed": [
+    "values-1/4,1/10",
+    "values-1/4,1/100",
+    "values-1/16,1/10",
+    "values-1/16,1/100",
+    "interface"
+   ],
+   "missing": []
+  },
+  {
+   "case": "60-digit source off by 1e-6 relative",
+   "pass": true,
+   "failed": [
+    "values-1/4,1/10",
+    "differences-1/4,1/10",
+    "values-1/4,1/100",
+    "differences-1/4,1/100",
+    "values-1/16,1/10",
+    "differences-1/16,1/10",
+    "values-1/16,1/100",
+    "differences-1/16,1/100",
+    "interface"
+   ],
+   "missing": []
+  },
+  {
+   "case": "another delta set",
+   "pass": true,
+   "failed": [
+    "cases-spec",
+    "pairs",
+    "interface"
+   ],
+   "missing": []
+  },
+  {
+   "case": "fewer initial-layer times",
+   "pass": true,
+   "failed": [
+    "cases-spec",
+    "times-1/4,1/10",
+    "times-1/4,1/100",
+    "times-1/16,1/10",
+    "times-1/16,1/100",
+    "interface"
+   ],
+   "missing": []
+  },
+  {
+   "case": "non-integer 1/eps",
+   "pass": true,
+   "failed": [
+    "cases-spec",
+    "integer-periods",
+    "pairs",
+    "boundary-initial-3/10,1/10",
+    "boundary-initial-3/10,1/100",
+    "interface"
+   ],
+   "missing": []
+  },
+  {
+   "case": "fewer space points",
+   "pass": true,
+   "failed": [
+    "cases-spec",
+    "space-points",
+    "interface"
+   ],
+   "missing": []
+  },
+  {
+   "case": "tampered stored value",
+   "pass": true,
+   "failed": [
+    "frozen-sums",
+    "recompute",
+    "values-1/16,1/100",
+    "allowance",
+    "interface"
+   ],
+   "missing": []
+  },
+  {
+   "case": "f + 1e-9, file checksums refreshed",
+   "pass": true,
+   "failed": [
+    "recompute",
+    "values-1/16,1/100",
+    "allowance"
+   ],
+   "missing": []
+  },
+  {
+   "case": "u + 1e-14, file checksums refreshed",
+   "pass": true,
+   "failed": [
+    "allowance"
+   ],
+   "missing": []
+  },
+  {
+   "case": "stale checksum",
+   "pass": true,
+   "failed": [
+    "frozen-sums",
+    "interface"
+   ],
+   "missing": []
+  },
+  {
+   "case": "wrong interface field",
+   "pass": true,
+   "failed": [
+    "interface"
+   ],
+   "missing": []
+  }
+ ],
+ "failed": [],
+ "verdict": "pass"
+}

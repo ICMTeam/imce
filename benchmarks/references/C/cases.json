@@ -1,0 +1,23 @@
+{
+  "source": "docs/mathematics/benchmarks.md, section C (a coupled evolution problem at M3)",
+  "problem": {
+    "equation": "u_t - (a_eps u_x)_x = -u/delta + f on x in [0, 1], t in [0, 1]; u(t, 0) = u(t, 1) = 0; u(0, x) = 2 g(x)",
+    "coefficient": "a_eps(x) = 2 + sin(2 pi x / eps), the coefficient of benchmark B",
+    "g": "g(x) = sin(pi x) + eps sin(2 pi x / eps), 1/eps an integer",
+    "b": "b(t) = 1 + exp(-t/delta)",
+    "source": "f = b' g - b (a_eps' g' + a_eps g'') + b g / delta = g / delta - (1 + exp(-t/delta)) (a_eps' g' + a_eps g'')",
+    "solution": "u = b g, u_x = b g'"
+  },
+  "epsilons": ["1/4", "1/16"],
+  "deltas": ["1/10", "1/100"],
+  "coefficient": "a(x) = 2 + sin(2 pi x / epsilon)",
+  "observation": {
+    "space_intervals": 128,
+    "space_rule": "x = j / space_intervals, j = 0 .. space_intervals",
+    "initial_layer": ["0", "1/8", "1/4", "1/2", "1", "2", "4"],
+    "initial_layer_rule": "t = s delta for s in initial_layer",
+    "fixed_times": ["1/4", "1/2", "1"]
+  },
+  "quantities": ["u", "du_dx", "f"],
+  "digits": 60
+}

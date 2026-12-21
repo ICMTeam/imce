@@ -1,0 +1,27 @@
+kind: Evidence
+id: EVD-CUDA-PROTO-RELEASE-GCC-1
+type: test
+by: claude
+verdict: pass
+commit: af9aa8dab17e80e0e2537d3e0c16f057be30a383
+command: rm -rf build/cpu-release && export CXX=g++-15 && cmake --preset cpu-release
+  -DIMCE_REQUIRE_DOXYGEN=ON && cmake --build --preset cpu-release && ctest --preset
+  cpu-release && ctest --preset cpu-release -R '^imce[.]foundation[.]prototypes[.]conformance[.]'
+  -V
+recorded_at: '2026-12-21T03:45:50+00:00'
+sources:
+- path: research/evidence/files/CTX-CUDA-PROTO/release-gcc-15-1.log
+  sha256: 5edbe56b56db10a22690a2a4c0438063ba6ab808587b176b33b3f30e63591290
+tested_inputs:
+  foundation: 917cb529d329051afea057dfb33299758f258d7bd1d9c869f2ffc0d271230e5b
+  foundation/prototypes/conformance: 674c8bfeff22969a6e7994f3bcd89841ba39d9409896faa28f7669d4e8b7a493
+  research/interfaces/parity-proto.json: 8d52f6e38c1f7567653e305bb7d9be98dccfa72776ca48ab6e0d9e24f2ef9d73
+supports:
+- CLM-CUDA-PROTO-PARITY
+claim_specs:
+  CLM-CUDA-PROTO-PARITY: a0fa4ebe33590e26c2cf9f351d6a774ffcf043f92cdf07f14ba3a0abcc623896
+config: gcc-15
+context_inputs:
+  CTX-F-RUNTIME: 5f5333f6f1b10c80631eb3519cbe8f2460f7e3e93857934b2a45a45770a1b181
+  CTX-F-ARRAY: f0994a0a165021d9001303dfbba5abf259737bf2c266c39150aacfb06ca1237f
+subject: 5c14180a027345c82eae64e05e20c03d1c0f1e9de88ae871a62abad7d90f8424

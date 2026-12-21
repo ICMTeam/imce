@@ -1,0 +1,67 @@
+{
+  "context": "CTX-REF-C",
+  "path": "benchmarks/references/C",
+  "files": {
+    "SHA256SUMS": "9326d6beed1a5ac9e89db294784e93762ca20cd1a16c50b86fc7bd60194bd284",
+    "cases.json": "74f9e7b15b9dba04598d2268a4ee93cbeded5fadb66f838a3e4effe2ace5a650",
+    "expected.json": "c382910f42a05ec3b33c6583f71523c3ab12e9735e1bbb0555480160b21c13a7",
+    "mutation_test.py": "5f52fa26ace76bafeb35ab9830c009e741275a048b839e90085668a45792b308",
+    "reference_c.py": "e37098f9cf41f5e8be6218d1930f1afe50601073a6df28533571583484cf355a"
+  },
+  "check_command": "python3 -I -B benchmarks/references/C/reference_c.py --interface research/interfaces/ref-C.json",
+  "mutation_test_command": "python3 -I -B benchmarks/references/C/mutation_test.py",
+  "independent_of": "IMCE C++ code; Python standard library only",
+  "problem": {
+    "equation": "u_t - (a_eps u_x)_x = -u/delta + f on x in [0, 1], t in [0, 1]; u(t, 0) = u(t, 1) = 0; u(0, x) = 2 g(x)",
+    "coefficient": "a_eps(x) = 2 + sin(2 pi x / eps), the coefficient of benchmark B",
+    "g": "g(x) = sin(pi x) + eps sin(2 pi x / eps), 1/eps an integer",
+    "b": "b(t) = 1 + exp(-t/delta)",
+    "source": "f = b' g - b (a_eps' g' + a_eps g'') + b g / delta = g / delta - (1 + exp(-t/delta)) (a_eps' g' + a_eps g'')",
+    "solution": "u = b g, u_x = b g'"
+  },
+  "coefficient": "a(x) = 2 + sin(2 pi x / epsilon)",
+  "epsilons": [
+    "1/4",
+    "1/16"
+  ],
+  "deltas": [
+    "1/10",
+    "1/100"
+  ],
+  "observation": {
+    "space_intervals": 128,
+    "space_rule": "x = j / space_intervals, j = 0 .. space_intervals",
+    "initial_layer": [
+      "0",
+      "1/8",
+      "1/4",
+      "1/2",
+      "1",
+      "2",
+      "4"
+    ],
+    "initial_layer_rule": "t = s delta for s in initial_layer",
+    "fixed_times": [
+      "1/4",
+      "1/2",
+      "1"
+    ]
+  },
+  "quantities": [
+    "u",
+    "du_dx",
+    "f"
+  ],
+  "symbolic_identities": [
+    "residual of u = b g is zero",
+    "source of benchmarks.md equals the expanded source",
+    "u(0, x) = 2 g(x)",
+    "u(t, 0) = 0",
+    "u(t, 1) = 0 for 1/eps an integer"
+  ],
+  "reference_error_allowance": {
+    "u": 1.5778824425432868e-15,
+    "du_dx": 1.1204628850794573e-13,
+    "f": 2.72579741035068e-11
+  }
+}
