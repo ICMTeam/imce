@@ -54,4 +54,8 @@ status: proposed
 inputs:
 - kernels/space/semidiscrete
 - kernels/time/semidiscrete
-evidence: []
+evidence:
+- EVD-SEMIDISCRETE-DEBUG-GCC-1
+- EVD-SEMIDISCRETE-DEBUG-CLANG-1
+- EVD-SEMIDISCRETE-RELEASE-GCC-1
+- EVD-SEMIDISCRETE-RELEASE-CLANG-1

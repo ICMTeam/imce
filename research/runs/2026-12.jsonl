@@ -1660,3 +1660,7 @@
 {"commit": "932222c88986adc5f6a71c516f47239912871280", "context": null, "event": "evidence:fail", "note": "EVD-SEMIDISCRETE-REVIEW-1 review by codex", "time": "2026-12-21T12:25:19+00:00"}
 {"commit": "b7955a34632e2e760ec0cf0c4e439a82565e5890", "context": null, "event": "evidence:fail", "note": "EVD-SEMIDISCRETE-REVIEW-2 review by codex", "time": "2026-12-21T12:39:22+00:00"}
 {"commit": "3667ce7bd7d40ce4a8b748653dcfba73c9781720", "context": null, "event": "evidence:pass", "note": "EVD-SEMIDISCRETE-REVIEW-3 review by codex", "time": "2026-12-21T12:48:33+00:00"}
+{"commit": "efcd72d6caf9b1b2d2e8a60cc5246be978e1de05", "context": null, "event": "evidence:pass", "note": "EVD-SEMIDISCRETE-DEBUG-GCC-1 test by claude", "time": "2026-12-21T13:56:23+00:00"}
+{"commit": "efcd72d6caf9b1b2d2e8a60cc5246be978e1de05", "context": null, "event": "evidence:pass", "note": "EVD-SEMIDISCRETE-DEBUG-CLANG-1 test by claude", "time": "2026-12-21T15:06:58+00:00"}
+{"commit": "efcd72d6caf9b1b2d2e8a60cc5246be978e1de05", "context": null, "event": "evidence:pass", "note": "EVD-SEMIDISCRETE-RELEASE-GCC-1 test by claude", "time": "2026-12-21T16:18:44+00:00"}
+{"commit": "efcd72d6caf9b1b2d2e8a60cc5246be978e1de05", "context": null, "event": "evidence:pass", "note": "EVD-SEMIDISCRETE-RELEASE-CLANG-1 test by claude", "time": "2026-12-21T17:32:14+00:00"}
