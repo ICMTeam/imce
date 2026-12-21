@@ -922,6 +922,10 @@ TEST(Replay, Refusals) {
        "/run/events/0/elapsed_ns"},
       {WithValue(
            ran.text, R"("attempts":[{)", "coarse_steps",
+           ValueText(ran.text, R"("attempts":[{)", "coarse_steps") + ".0"),
+       "/run/attempts/0/coarse_steps"},
+      {WithValue(
+           ran.text, R"("attempts":[{)", "coarse_steps",
            ValueText(ran.text, R"("attempts":[{)", "coarse_steps") + "e0"),
        "/run/attempts/0/coarse_steps"},
       {WithValue(ran.text, R"("attempts":[{)", "candidate",
