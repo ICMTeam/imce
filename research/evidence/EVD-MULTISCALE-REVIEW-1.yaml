@@ -1,0 +1,21 @@
+kind: Evidence
+id: EVD-MULTISCALE-REVIEW-1
+type: review
+by: codex
+verdict: fail
+commit: 122b3ddfe19cb682c8494cc3e342dba65b7a6b14
+command: 'imce-os review CTX-K-MULTISCALE: first code review of 122b3dd'
+recorded_at: '2026-12-20T08:05:31+00:00'
+sources:
+- path: research/evidence/files/CTX-K-MULTISCALE/review-122b3dd.md
+  sha256: 70c5187e68d66d0f47c9ef164b34a9ba193d763849a1467d28b9ff7e6b862446
+tested_inputs:
+  kernels/multiscale: 1602589e859b93547e75626a9b523211bc9d189aee6cab22e43a6fbb913566bc
+supports:
+- CLM-MULTISCALE-EFFECTIVE
+claim_specs:
+  CLM-MULTISCALE-EFFECTIVE: d097a42e0890c27dbb4c765269f3f35fa661d3ea3287e1eb072910b44b4fe971
+context_inputs:
+  CTX-K-MESH-QUAD: efb6938992abac97801636af9ec994031da4239355412234aa6f5b6e2b72f08d
+  CTX-REF-B: 4d4353a08282b3acbf5794c650d398393a27a61605a7614170cba7c138362736
+subject: c841afa0058d0157b5babb139059d205af5cdb2c55038d466b436dc4c68220cc

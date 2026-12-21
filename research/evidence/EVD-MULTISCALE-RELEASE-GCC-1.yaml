@@ -1,0 +1,26 @@
+kind: Evidence
+id: EVD-MULTISCALE-RELEASE-GCC-1
+type: test
+by: claude
+verdict: pass
+commit: 12ef03a64f51f44eec0c76eaef236c9015bd7836
+command: rm -rf build/cpu-release && export CXX=g++-15 && cmake --preset cpu-release
+  -DIMCE_REQUIRE_DOXYGEN=ON && cmake --build --preset cpu-release && ctest --preset
+  cpu-release && ctest --preset cpu-release -R '^imce[.]kernels[.]multiscale[.]'
+  -V
+recorded_at: '2026-12-20T10:58:59+00:00'
+sources:
+- path: research/evidence/files/CTX-K-MULTISCALE/release-gcc-15-1.log
+  sha256: 2bc9f879acc79ed9e10c02ab40fbcd13a8e01f6a444a3956dec70290df042685
+tested_inputs:
+  kernels: 4ec3259f469e07bd2c0d98f7b0ed07fc48fc068e0c3d235777f8fee62a9d459f
+  kernels/multiscale: 2868cf912648e53d6cfe7aae6547e01566d7c98fb4535eb5d58612e8797d0652
+supports:
+- CLM-MULTISCALE-EFFECTIVE
+claim_specs:
+  CLM-MULTISCALE-EFFECTIVE: 02ae6f12f14b723f942a88e852acfeb97a8af0fabfc117448d157ada19d0c656
+config: gcc-15
+context_inputs:
+  CTX-K-MESH-QUAD: efb6938992abac97801636af9ec994031da4239355412234aa6f5b6e2b72f08d
+  CTX-REF-B: 4d4353a08282b3acbf5794c650d398393a27a61605a7614170cba7c138362736
+subject: 9c5d03d0733d8179f1c5206ff5b806b80b2a510a08052a31c3c11309ef6ddcce
