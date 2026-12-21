@@ -1,8 +1,2 @@
-status: blocked
-blocked_reason: 'Lead decision needed: Codex returned the same two findings three
-  times (EVD-RECORD-REVIEW-1..3): exact decoding of schema integers beyond 2^53
-  written with a fraction (e.g. 9007199254740993.0) in ReadRunRecord, and length
-  checks of per-target arrays (attempt estimates after an estimated event, predicted_estimates).
-  Decide whether to keep fixing these edge cases or narrow the claims (e.g. refuse
-  integers not written as integer literals). Work and reviews: branch blocked/CTX-E-RECORD
-  (621d306), last report research/evidence/files/CTX-E-RECORD/review-06fecf0.md.'
+status: active
+implementer: claude
