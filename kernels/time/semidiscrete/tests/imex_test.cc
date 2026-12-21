@@ -14,6 +14,7 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstddef>
@@ -275,7 +276,7 @@ TEST(ImexResiduals, ComputedByHand) {
     const bool euler = method == ImexMethod::kImexEuler;
     const double sum = 4.0 * (euler ? 1.0 : 1.0 + kGamma) * kDt * norm;
     EXPECT_NEAR(s.work.residual_sum, sum, kStepTolerance * sum);
-    EXPECT_NEAR(s.work.residual_max, kDt * norm, kStepTolerance * norm);
+    EXPECT_NEAR(s.work.residual_max, kDt * norm, kStepTolerance * kDt * norm);
     EXPECT_EQ(s.work.stage_solves, euler ? 4 : 8);
   }
   const auto tiny = [](double, const ArrayView<double, 1>& g) noexcept {
@@ -288,6 +289,80 @@ TEST(ImexResiduals, ComputedByHand) {
                   .ok());
   EXPECT_EQ(s.work.residual_sum, 1e-200);  // 4 x 0.25e-200, exact
   EXPECT_EQ(s.work.residual_max, 0.25 * 1e-200);
+}
+
+// Recorded residuals of a time-dependent source, computed by hand: A = 0
+// on 5 unknowns, g_j(t) = (j + 1)(2 - t), conjugate gradients with the
+// tolerance 1e300 (no iteration, u stays 0): the stage residuals are
+// dt ||g(t_{k+1})|| (IMEX Euler), gamma dt ||g(t_k + gamma dt)|| and
+// dt ||(1 - gamma) g(t_k + gamma dt) + gamma g(t_{k+1})|| (ARS(2,2,2)),
+// so the largest is in the first step, not the last.
+TEST(ImexResiduals, EarlierMaximumByHand) {
+  constexpr std::int64_t kSteps = 4;
+  constexpr double kDt = 0.25;
+  const double weight = std::sqrt(1.0 + 4.0 + 9.0 + 16.0 + 25.0);
+  const auto source = [](double t, const ArrayView<double, 1>& g) noexcept {
+    for (index_t j = 0; j < g.size(); ++j) {
+      g(j) = static_cast<double>(j + 1) * (2.0 - t);
+    }
+    return Status::Ok();
+  };
+  for (const ImexMethod method :
+       {ImexMethod::kImexEuler, ImexMethod::kImexArs222}) {
+    System s(std::vector<double>(5, 0.0), std::vector<double>(4, 0.0),
+             std::vector<double>(5, 0.0));
+    ASSERT_TRUE(s.Run(method, source, NoExplicitTerm{}, 0.0, 1.0, kSteps,
+                      Iterative(1e300))
+                    .ok());
+    EXPECT_EQ(s.u, std::vector<double>(5, 0.0));
+    double sum = 0.0;
+    double largest = 0.0;
+    for (std::int64_t k = 0; k < kSteps; ++k) {
+      const double t = static_cast<double>(k) * kDt;
+      std::vector<double> residuals;
+      if (method == ImexMethod::kImexEuler) {
+        residuals.push_back(kDt * (2.0 - (t + kDt)) * weight);
+      } else {
+        const double stage = 2.0 - (t + (kGamma * kDt));
+        residuals.push_back(kGamma * kDt * stage * weight);
+        residuals.push_back(
+            kDt * (((1.0 - kGamma) * stage) + (kGamma * (2.0 - (t + kDt)))) *
+            weight);
+      }
+      for (const double r : residuals) {
+        sum += r;
+        largest = std::max(largest, r);
+      }
+    }
+    EXPECT_NEAR(s.work.residual_sum, sum, kStepTolerance * sum);
+    EXPECT_NEAR(s.work.residual_max, largest, kStepTolerance * largest);
+    // The largest residual is that of the first step.
+    const double first = method == ImexMethod::kImexEuler
+                             ? kDt * 1.75 * weight
+                             : kDt *
+                                   (((1.0 - kGamma) * (2.0 - (kGamma * kDt))) +
+                                    (kGamma * 1.75)) *
+                                   weight;
+    EXPECT_NEAR(largest, first, kStepTolerance * first);
+  }
+}
+
+// A recomputed residual norm above the tolerance while sqrt(r . r) rounds
+// to it: conjugate gradients still iterate (A = 0, g = (3, 3), tolerance
+// sqrt(18)) and solve.
+TEST(ImexResiduals, IteratesWhenTheRoundedNormDisagrees) {
+  const auto source = [](double, const ArrayView<double, 1>& g) noexcept {
+    g(0) = 3.0;
+    g(1) = 3.0;
+    return Status::Ok();
+  };
+  System s({0.0, 0.0}, {0.0}, {0.0, 0.0});
+  ASSERT_TRUE(s.Run(ImexMethod::kImexEuler, source, NoExplicitTerm{}, 0.0, 1.0,
+                    1, Iterative(std::sqrt(18.0)))
+                  .ok());
+  EXPECT_EQ(s.u, (std::vector<double>{3.0, 3.0}));
+  EXPECT_EQ(s.work.solver_iterations, 1);
+  EXPECT_EQ(s.work.residual_max, 0.0);
 }
 
 TEST(ImexStep, ThreeByThreeAgainstCramer) {
@@ -621,22 +696,39 @@ TEST(ImexRefusals, SharedMemory) {
     ++calls;
     return Status::Ok();
   };
+  const auto term = [&calls](double, const ArrayView<double, 1>&,
+                             const ArrayView<double, 1>&) noexcept {
+    ++calls;
+    return Status::Ok();
+  };
+  // Runs with no explicit term and with a counting one; both must agree.
   const auto run = [&](std::vector<double>& memory,
                        const ArrayView<double, 1>& u,
                        const ArrayView<double, 1>& diagonal,
                        const ArrayView<double, 1>& off,
                        const ArrayView<double, 1>& scratch) {
-    const std::vector<double> before(memory.begin(), memory.end());
-    ImexWork work;
-    const Status status = IntegrateImex(
-        ImexMethod::kImexEuler, SymmetricTridiagonalView{diagonal, off}, source,
-        NoExplicitTerm{}, 0.0, 1.0, 2, StageSolveOptions{}, u, scratch, work);
-    if (!status.ok()) {
-      EXPECT_TRUE(AllZero(work));
-      EXPECT_EQ(memory, before);
-      EXPECT_EQ(calls, 0);
+    const SymmetricTridiagonalView op{diagonal, off};
+    ErrorCode codes[2] = {ErrorCode::kOk, ErrorCode::kOk};
+    for (int with_term = 0; with_term < 2; ++with_term) {
+      const std::vector<double> before(memory.begin(), memory.end());
+      ImexWork work;
+      calls = 0;
+      const Status status =
+          with_term == 1
+              ? IntegrateImex(ImexMethod::kImexArs222, op, source, term, 0.0,
+                              1.0, 2, StageSolveOptions{}, u, scratch, work)
+              : IntegrateImex(ImexMethod::kImexEuler, op, source,
+                              NoExplicitTerm{}, 0.0, 1.0, 2,
+                              StageSolveOptions{}, u, scratch, work);
+      if (!status.ok()) {
+        EXPECT_TRUE(AllZero(work));
+        EXPECT_EQ(memory, before);
+        EXPECT_EQ(calls, 0);
+      }
+      codes[with_term] = status.code();
     }
-    return status.code();
+    EXPECT_EQ(codes[0], codes[1]);
+    return codes[0];
   };
   // Memory whose every element is 2: a diagonal taken from it is valid with
   // the off-diagonal -1, -1, and an off-diagonal taken from it with the

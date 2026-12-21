@@ -580,7 +580,8 @@ inline void Multiply(const SymmetricTridiagonalView& op, double c,
  * @brief Conjugate gradients for @f$(I + cA) x = b@f$ from the given
  *   @f$x@f$ until the recomputed residual has norm at most the tolerance;
  *   when the recursive residual meets it but the recomputed one does not,
- *   the iteration restarts from the recomputed residual. A (re)start whose
+ *   the iteration restarts from the recomputed residual. Every (re)start
+ *   takes at least one iteration. A (re)start whose
  *   @f$r \cdot r@f$ is not a normal positive double (it would underflow or
  *   overflow) fails, as does reaching the iteration limit.
  * @param[in] op The matrix.
@@ -612,7 +613,9 @@ inline void Multiply(const SymmetricTridiagonalView& op, double c,
     for (index_t j = 0; j < n; ++j) {
       v.direction(j) = v.residual(j);
     }
-    while (std::sqrt(rr) > tolerance) {
+    // At least one iteration per (re)start: the recomputed norm exceeds the
+    // tolerance, even where sqrt(r . r) rounds to or below it.
+    do {
       if (iterations == solve.max_iterations) {
         return Status(ErrorCode::kNumerical,
                       "the stage solve reached its iteration limit");
@@ -634,7 +637,7 @@ inline void Multiply(const SymmetricTridiagonalView& op, double c,
         v.direction(j) = v.residual(j) + (beta * v.direction(j));
       }
       rr = next;
-    }
+    } while (std::sqrt(rr) > tolerance);
     norm = Residual(op, c, b, x, v.residual);
   }
   if (!std::isfinite(norm)) {
