@@ -1,0 +1,2730 @@
+commit: af9aa8dab17e80e0e2537d3e0c16f057be30a383
+tree-clean: 0 changed paths
+Mon Dec 21 13:03:51 2026       
++-----------------------------------------------------------------------------------------+
+| NVIDIA-SMI 615.78.05              KMD Version: 617.42        CUDA UMD Version: 13.4     |
++-----------------------------------------+------------------------+----------------------+
+| GPU  Name                 Persistence-M | Bus-Id          Disp.A | Volatile Uncorr. ECC |
+| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |
+|                                         |                        |               MIG M. |
+|=========================================+========================+======================|
+|   0  NVIDIA GeForce RTX 3060 ...    On  |   00000000:01:00.0 Off |                  N/A |
+| N/A   64C    P0             19W /   60W |       0MiB /   6144MiB |      0%      Default |
+|                                         |                        |                  N/A |
++-----------------------------------------+------------------------+----------------------+
+
++-----------------------------------------------------------------------------------------+
+| Processes:                                                                              |
+|  GPU   GI   CI              PID   Type   Process name                        GPU Memory |
+|        ID   ID                                                               Usage      |
+|=========================================================================================|
+|  No running processes found                                                             |
++-----------------------------------------------------------------------------------------+
+name, driver_version, memory.total [MiB], compute_cap
+NVIDIA GeForce RTX 3060 Laptop GPU, 617.42, 6144 MiB, 8.6
+1.15.0
+nvcc: NVIDIA (R) Cuda compiler driver
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Tue_Jun_09_02:43:40_PM_PDT_2026
+Cuda compilation tools, release 13.3, V13.3.73
+Build cuda_13.3.r13.3/compiler.38244171_0
+g++-15 (Ubuntu 15.2.0-16ubuntu1) 15.2.0
+cmake version 4.4.4
+command: rm -rf build/proto-cuda-debug && CXX=g++-15 cmake -S . -B build/proto-cuda-debug -G Ninja -DCMAKE_BUILD_TYPE=Debug -DIMCE_WARNINGS_AS_ERRORS=ON -DIMCE_RUNTIME_CUDA=ON -DIMCE_REQUIRE_DOXYGEN=ON -DCMAKE_CUDA_COMPILER=/usr/local/cuda-13.3/bin/nvcc -DCMAKE_CUDA_HOST_COMPILER=g++-15 && cmake --build build/proto-cuda-debug && ctest --test-dir build/proto-cuda-debug -R '^imce[.]foundation[.](prototypes[.]conformance|runtime|array)[.]' -V && rm -rf build/proto-cuda-release && CXX=g++-15 cmake -S . -B build/proto-cuda-release -G Ninja -DCMAKE_BUILD_TYPE=Release -DIMCE_WARNINGS_AS_ERRORS=ON -DIMCE_RUNTIME_CUDA=ON -DIMCE_REQUIRE_DOXYGEN=ON -DCMAKE_CUDA_COMPILER=/usr/local/cuda-13.3/bin/nvcc -DCMAKE_CUDA_HOST_COMPILER=g++-15 && cmake --build build/proto-cuda-release && ctest --test-dir build/proto-cuda-release -R '^imce[.]foundation[.](prototypes[.]conformance|runtime|array)[.]' -V
+-- The CXX compiler identification is GNU 15.2.0
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /usr/bin/g++-15 - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- The CUDA compiler identification is NVIDIA 13.3.73 with host compiler GNU 15.2.0
+-- Detecting CUDA compiler ABI info
+-- Detecting CUDA compiler ABI info - done
+-- Check for working CUDA compiler: /usr/local/cuda-13.3/bin/nvcc - skipped
+-- Detecting CUDA compile features
+-- Detecting CUDA compile features - done
+-- IMCE dependency GoogleTest 1.18.0: cached archive, SHA-256 6e3191c1455468b3fc35a417fb565c1c5071aee1b7e7f85e30cf48a98d37d8b5
+-- The C compiler identification is GNU 15.2.0
+-- Detecting C compiler ABI info
+-- Detecting C compiler ABI info - done
+-- Check for working C compiler: /usr/bin/cc - skipped
+-- Detecting C compile features
+-- Detecting C compile features - done
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD - Success
+-- Found Threads: TRUE
+-- IMCE dependency nlohmann_json 3.12.0: cached archive, SHA-256 42f6e95cad6ec532fd372391373363b62a14af6d771056dbfc86160e6dfff7aa
+-- Using the multi-header code from <repo>/build/proto-cuda-debug/_deps/nlohmann_json-src/include/
+-- Found Python3: /usr/bin/python3.14 (found suitable version "3.14.4", minimum required is "3.10") found components: Interpreter
+-- Found CUDAToolkit: /usr/local/cuda-13.3/targets/x86_64-linux/include;/usr/local/cuda-13.3/targets/x86_64-linux/include/cccl (found version "13.3.73")
+-- Configuring done (20.8s)
+-- Generating done (0.1s)
+-- Build files have been written to: <repo>/build/proto-cuda-debug
+[0/2] Re-checking globbed directories...
+[1/2] Re-running CMake...
+-- IMCE dependency GoogleTest 1.18.0: cached archive, SHA-256 6e3191c1455468b3fc35a417fb565c1c5071aee1b7e7f85e30cf48a98d37d8b5
+-- IMCE dependency nlohmann_json 3.12.0: cached archive, SHA-256 42f6e95cad6ec532fd372391373363b62a14af6d771056dbfc86160e6dfff7aa
+-- Using the multi-header code from <repo>/build/proto-cuda-debug/_deps/nlohmann_json-src/include/
+-- Configuring done (10.2s)
+-- Generating done (0.1s)
+-- Build files have been written to: <repo>/build/proto-cuda-debug
+[0/4] Re-checking globbed directories...
+[1/167] Building CXX object foundation/CMakeFiles/imce_foundation.dir/src/layer.cc.o
+[2/167] Building CXX object solvers/CMakeFiles/imce_solvers.dir/src/layer.cc.o
+[3/167] Building CXX object kernels/CMakeFiles/imce_kernels.dir/src/layer.cc.o
+[4/167] Building CXX object engine/CMakeFiles/imce_engine.dir/src/layer.cc.o
+[5/167] Building CXX object foundation/CMakeFiles/imce_foundation.dir/records/generated/schema_files.cc.o
+[6/167] Building CXX object foundation/CMakeFiles/imce_foundation.dir/core/src/assert.cc.o
+[7/167] Building CXX object foundation/CMakeFiles/imce_foundation.dir/metering/src/resources.cc.o
+[8/167] Building CXX object foundation/CMakeFiles/imce_foundation.dir/core/src/status.cc.o
+[9/167] Building CXX object engine/CMakeFiles/imce_engine.dir/assess/src/assess.cc.o
+[10/167] Building CXX object foundation/CMakeFiles/imce_foundation.dir/runtime/src/runtime.cc.o
+[11/167] Building CXX object foundation/CMakeFiles/imce_foundation.dir/io/src/sha256.cc.o
+[12/167] Building CXX object foundation/CMakeFiles/imce_foundation.dir/io/src/file.cc.o
+[13/167] Building CXX object _deps/googletest-build/googletest/CMakeFiles/gtest_main.dir/src/gtest_main.cc.o
+[14/167] Building CXX object foundation/CMakeFiles/imce_foundation.dir/records/src/pattern.cc.o
+[15/167] Building CXX object foundation/CMakeFiles/imce_foundation.dir/metering/src/timer.cc.o
+[16/167] Building CXX object foundation/CMakeFiles/imce_foundation.dir/records/src/contracts.cc.o
+[17/167] Building CXX object foundation/CMakeFiles/imce_foundation.dir/metering/src/clock.cc.o
+[18/167] Building CXX object CMakeFiles/imce_solvers_link.dir/imce_umbrella/solvers_link.cc.o
+[19/167] Building CXX object foundation/CMakeFiles/imce_foundation.dir/records/src/value.cc.o
+[20/167] Building CXX object CMakeFiles/imce_kernels_link.dir/imce_umbrella/kernels_link.cc.o
+[21/167] Building CXX object engine/CMakeFiles/imce_engine.dir/catalog/src/catalog.cc.o
+[22/167] Building CXX object engine/CMakeFiles/imce_engine.dir/request/src/request.cc.o
+[23/167] Building CXX object engine/CMakeFiles/imce_engine.dir/select/src/select.cc.o
+[24/167] Building CXX object CMakeFiles/imce_foundation_link.dir/imce_umbrella/foundation_link.cc.o
+[25/167] Building CXX object foundation/CMakeFiles/imce_foundation.dir/records/src/schema.cc.o
+[26/167] Building CXX object foundation/core/CMakeFiles/imce.foundation.core.allocation_test.dir/tests/allocation_test.cc.o
+[27/167] Building CXX object foundation/core/CMakeFiles/imce.foundation.core.assert_test.dir/tests/assert_test.cc.o
+[28/167] Building CXX object CMakeFiles/imce_engine_link.dir/imce_umbrella/engine_link.cc.o
+[29/167] Building CXX object foundation/core/CMakeFiles/imce.foundation.core.status_test.dir/tests/status_test.cc.o
+[30/167] Building CXX object foundation/core/CMakeFiles/imce.foundation.core.result_test.dir/tests/result_test.cc.o
+[31/167] Building CXX object foundation/core/CMakeFiles/imce.foundation.core.types_test.dir/tests/types_test.cc.o
+[32/167] Building CXX object foundation/CMakeFiles/imce_foundation.dir/io/src/json.cc.o
+[33/167] Building CXX object foundation/prototypes/adr0012/CMakeFiles/imce_adr0012_prototypes.dir/upper/forward_difference.cc.o
+[34/167] Building CXX object foundation/prototypes/adr0012/CMakeFiles/imce_adr0012_prototypes.dir/src/exec.cc.o
+[35/167] Building CXX object foundation/core/CMakeFiles/imce_foundation_core_no_exceptions.dir/tests/no_exceptions.cc.o
+[36/167] Building CXX object foundation/prototypes/adr0012/CMakeFiles/imce_adr0012_prototypes.dir/upper/gather.cc.o
+[37/167] Linking CXX static library foundation/libimce_foundation.a
+[38/167] Linking CXX static library kernels/libimce_kernels.a
+[39/167] Linking CXX static library solvers/libimce_solvers.a
+[40/167] Building CXX object engine/CMakeFiles/imce_engine.dir/run/src/run.cc.o
+[41/167] Building CXX object foundation/prototypes/adr0012/CMakeFiles/imce_adr0012_prototypes.dir/tests/prototypes_test.cc.o
+[42/167] Building CXX object foundation/io/CMakeFiles/imce.foundation.io.sha256_test.dir/tests/sha256_test.cc.o
+[43/167] Building CXX object foundation/metering/CMakeFiles/imce.foundation.metering.resources_test.dir/tests/resources_test.cc.o
+[44/167] Building CXX object _deps/googletest-build/googletest/CMakeFiles/gtest.dir/src/gtest-all.cc.o
+[45/167] Building CXX object foundation/io/CMakeFiles/imce.foundation.io.file_test.dir/tests/file_test.cc.o
+[46/167] Linking CXX static library lib/libgtest.a
+[47/167] Linking CXX static library lib/libgtest_main.a
+[48/167] Building CXX object foundation/io/CMakeFiles/imce.foundation.io.json_test.dir/tests/json_test.cc.o
+[49/167] Building CXX object foundation/metering/CMakeFiles/imce.foundation.metering.clock_test.dir/tests/clock_test.cc.o
+[50/167] Building CXX object foundation/records/CMakeFiles/imce.foundation.records.value_test.dir/tests/value_test.cc.o
+[51/167] Building CXX object foundation/records/CMakeFiles/imce.foundation.records.schema_test.dir/tests/schema_test.cc.o
+[52/167] Building CXX object foundation/records/CMakeFiles/imce.foundation.records.contracts_test.dir/tests/contracts_test.cc.o
+[53/167] Building CXX object foundation/metering/CMakeFiles/imce.foundation.metering.timer_test.dir/tests/timer_test.cc.o
+[54/167] Building CXX object kernels/algebra/CMakeFiles/imce.kernels.algebra.dense_test.dir/tests/dense_test.cc.o
+[55/167] Building CUDA object foundation/array/CMakeFiles/imce.foundation.array.layout_test.dir/tests/cuda/layout_test.cu.o
+[56/167] Building CXX object kernels/algebra/CMakeFiles/imce.kernels.algebra.newton_test.dir/tests/newton_test.cc.o
+[57/167] Building CXX object kernels/mesh/CMakeFiles/imce.kernels.mesh.uniform_mesh_test.dir/tests/uniform_mesh_test.cc.o
+[58/167] Building CXX object kernels/observe/CMakeFiles/imce.kernels.observe.sample_test.dir/tests/sample_test.cc.o
+[59/167] Building CXX object kernels/estimate/CMakeFiles/imce.kernels.estimate.step_doubling_test.dir/tests/step_doubling_test.cc.o
+[60/167] Building CXX object kernels/observe/CMakeFiles/imce.kernels.observe.norm_test.dir/tests/norm_test.cc.o
+[61/167] Building CUDA object foundation/array/CMakeFiles/imce.foundation.array.array_test.dir/tests/cuda/array_test.cu.o
+[62/167] Building CUDA object foundation/runtime/CMakeFiles/imce.foundation.runtime.device_test.dir/tests/cuda/device_test.cu.o
+[63/167] Building CUDA object foundation/runtime/CMakeFiles/imce.foundation.runtime.memory_space_test.dir/tests/cuda/memory_space_test.cu.o
+[64/167] Building CXX object kernels/quadrature/CMakeFiles/imce.kernels.quadrature.rule_test.dir/tests/rule_test.cc.o
+[65/167] Building CXX object kernels/quadrature/CMakeFiles/imce.kernels.quadrature.integrate_test.dir/tests/integrate_test.cc.o
+[66/167] Building CXX object kernels/estimate/CMakeFiles/imce.kernels.estimate.reference_test.dir/tests/reference_test.cc.o
+[67/167] Linking CXX static library engine/libimce_engine.a
+[68/167] Building CUDA object foundation/array/CMakeFiles/imce.foundation.array.element_wise_test.dir/tests/cuda/element_wise_test.cu.o
+[69/167] Building CXX object kernels/space/CMakeFiles/imce.kernels.space.elliptic_test.dir/tests/elliptic_test.cc.o
+[70/167] Building CUDA object foundation/linalg/CMakeFiles/imce.foundation.linalg.blas1_test.dir/tests/cuda/blas1_test.cu.o
+[71/167] Building CUDA object foundation/runtime/CMakeFiles/imce.foundation.runtime.buffer_test.dir/tests/cuda/buffer_test.cu.o
+[72/167] Building CUDA object foundation/linalg/CMakeFiles/imce.foundation.linalg.tridiagonal_test.dir/tests/cuda/tridiagonal_test.cu.o
+[73/167] Building CXX object kernels/space/CMakeFiles/imce.kernels.space.reference_test.dir/tests/reference_test.cc.o
+[74/167] Building CUDA object foundation/runtime/CMakeFiles/imce_foundation_runtime_cuda_consumer.dir/tests/cuda/consumer.cu.o
+[75/167] Building CXX object kernels/time/CMakeFiles/imce.kernels.time.stability_test.dir/tests/stability_test.cc.o
+[76/167] Building CUDA object foundation/prototypes/conformance/CMakeFiles/imce.foundation.prototypes.conformance.parity_test.dir/tests/cuda/parity_test.cu.o
+[77/167] Building CXX object solvers/ode/CMakeFiles/imce.solvers.ode.consumer_test.dir/tests/consumer_test.cc.o
+[78/167] Building CXX object solvers/ode/CMakeFiles/imce.solvers.ode.catalog_test.dir/tests/catalog_test.cc.o
+[79/167] Building CXX object engine/assess/CMakeFiles/imce.engine.assess.interface_test.dir/tests/interface_test.cc.o
+[80/167] Building CXX object engine/assess/CMakeFiles/imce.engine.assess.fixtures_test.dir/tests/fixtures_test.cc.o
+[81/167] Building CXX object solvers/ode/CMakeFiles/imce.solvers.ode.observer_test.dir/tests/observer_test.cc.o
+[82/167] Building CXX object kernels/time/CMakeFiles/imce.kernels.time.reference_test.dir/tests/reference_test.cc.o
+[83/167] Building CXX object kernels/time/CMakeFiles/imce.kernels.time.control_test.dir/tests/control_test.cc.o
+[84/167] Linking CXX executable imce_foundation_link
+[85/167] Building CXX object kernels/time/CMakeFiles/imce.kernels.time.step_test.dir/tests/step_test.cc.o
+[86/167] Linking CXX executable imce_kernels_link
+[87/167] Linking CXX executable imce_solvers_link
+[88/167] Linking CXX executable imce_engine_link
+[89/167] Building CXX object solvers/ode/CMakeFiles/imce.solvers.ode.relaxation_test.dir/tests/relaxation_test.cc.o
+[90/167] Building CXX object engine/catalog/CMakeFiles/imce.engine.catalog.fixtures_test.dir/tests/fixtures_test.cc.o
+[91/167] Linking CXX executable foundation/array/imce.foundation.array.array_test
+[92/167] Linking CXX executable foundation/array/imce.foundation.array.layout_test
+[93/167] Building CXX object engine/catalog/CMakeFiles/imce.engine.catalog.filter_test.dir/tests/filter_test.cc.o
+[94/167] Linking CXX executable foundation/core/imce.foundation.core.allocation_test
+[95/167] Building CXX object engine/request/CMakeFiles/imce.engine.request.semantic_test.dir/tests/semantic_test.cc.o
+[96/167] Building CXX object engine/assess/CMakeFiles/imce.engine.assess.table_test.dir/tests/table_test.cc.o
+[97/167] Linking CXX executable foundation/array/imce.foundation.array.element_wise_test
+[98/167] Linking CXX static library foundation/core/libimce_foundation_core_no_exceptions.a
+[99/167] Linking CXX executable foundation/core/imce.foundation.core.assert_test
+[100/167] Linking CXX executable foundation/core/imce.foundation.core.result_test
+[101/167] Building CXX object engine/request/CMakeFiles/imce.engine.request.fixtures_test.dir/tests/fixtures_test.cc.o
+[102/167] Linking CXX executable foundation/core/imce.foundation.core.status_test
+[103/167] Linking CXX executable foundation/io/imce.foundation.io.sha256_test
+[104/167] Linking CXX executable foundation/io/imce.foundation.io.json_test
+[105/167] Linking CXX executable foundation/io/imce.foundation.io.file_test
+[106/167] Linking CXX executable foundation/core/imce.foundation.core.types_test
+[107/167] Linking CXX executable foundation/linalg/imce.foundation.linalg.blas1_test
+[108/167] Linking CXX executable foundation/prototypes/adr0012/imce_adr0012_prototypes
+[109/167] Linking CXX executable foundation/metering/imce.foundation.metering.clock_test
+[110/167] Linking CXX executable foundation/metering/imce.foundation.metering.timer_test
+[111/167] Linking CXX executable foundation/metering/imce.foundation.metering.resources_test
+[112/167] Linking CXX executable foundation/prototypes/conformance/imce.foundation.prototypes.conformance.parity_test
+[113/167] Linking CXX executable foundation/records/imce.foundation.records.contracts_test
+[114/167] Linking CXX executable foundation/linalg/imce.foundation.linalg.tridiagonal_test
+[115/167] Linking CXX executable foundation/records/imce.foundation.records.schema_test
+[116/167] Building CUDA object foundation/runtime/CMakeFiles/imce.foundation.runtime.parallel_test.dir/tests/cuda/parallel_test.cu.o
+[117/167] Building CXX object engine/catalog/CMakeFiles/imce.engine.catalog.card_test.dir/tests/card_test.cc.o
+[118/167] Linking CXX executable foundation/records/imce.foundation.records.value_test
+[119/167] Linking CXX executable foundation/runtime/imce_foundation_runtime_cuda_consumer
+[120/167] Building CXX object engine/select/CMakeFiles/imce.engine.select.interface_test.dir/tests/interface_test.cc.o
+[121/167] Linking CXX executable foundation/runtime/imce.foundation.runtime.device_test
+[122/167] Linking CXX executable foundation/runtime/imce.foundation.runtime.memory_space_test
+[123/167] Linking CXX executable kernels/algebra/imce.kernels.algebra.newton_test
+[124/167] Linking CXX executable foundation/runtime/imce.foundation.runtime.buffer_test
+[125/167] Linking CXX executable kernels/algebra/imce.kernels.algebra.dense_test
+[126/167] Linking CXX executable kernels/estimate/imce.kernels.estimate.reference_test
+[127/167] Linking CXX executable kernels/estimate/imce.kernels.estimate.step_doubling_test
+[128/167] Linking CXX executable foundation/runtime/imce.foundation.runtime.parallel_test
+[129/167] Building CXX object engine/select/CMakeFiles/imce.engine.select.rule_test.dir/tests/rule_test.cc.o
+[130/167] Linking CXX executable kernels/mesh/imce.kernels.mesh.uniform_mesh_test
+[131/167] Linking CXX executable kernels/observe/imce.kernels.observe.norm_test
+[132/167] Linking CXX executable kernels/quadrature/imce.kernels.quadrature.integrate_test
+[133/167] Linking CXX executable kernels/observe/imce.kernels.observe.sample_test
+[134/167] Linking CXX executable kernels/quadrature/imce.kernels.quadrature.rule_test
+[135/167] Linking CXX executable kernels/space/imce.kernels.space.elliptic_test
+[136/167] Linking CXX executable kernels/space/imce.kernels.space.reference_test
+[137/167] Linking CXX executable kernels/time/imce.kernels.time.stability_test
+[138/167] Linking CXX executable kernels/time/imce.kernels.time.step_test
+[139/167] Linking CXX executable kernels/time/imce.kernels.time.control_test
+[140/167] Linking CXX executable kernels/time/imce.kernels.time.reference_test
+[141/167] Linking CXX executable solvers/ode/imce.solvers.ode.consumer_test
+[142/167] Linking CXX executable solvers/ode/imce.solvers.ode.catalog_test
+[143/167] Linking CXX executable solvers/ode/imce.solvers.ode.observer_test
+[144/167] Linking CXX executable solvers/ode/imce.solvers.ode.relaxation_test
+[145/167] Linking CXX executable engine/assess/imce.engine.assess.interface_test
+[146/167] Linking CXX executable engine/assess/imce.engine.assess.table_test
+[147/167] Linking CXX executable engine/assess/imce.engine.assess.fixtures_test
+[148/167] Linking CXX executable engine/catalog/imce.engine.catalog.card_test
+[149/167] Linking CXX executable engine/catalog/imce.engine.catalog.filter_test
+[150/167] Linking CXX executable engine/catalog/imce.engine.catalog.fixtures_test
+[151/167] Linking CXX executable engine/request/imce.engine.request.fixtures_test
+[152/167] Linking CXX executable engine/request/imce.engine.request.semantic_test
+[153/167] Linking CXX executable engine/select/imce.engine.select.interface_test
+[154/167] Linking CXX executable engine/select/imce.engine.select.rule_test
+[155/167] Building CXX object engine/select/CMakeFiles/imce.engine.select.select_test.dir/tests/select_test.cc.o
+[156/167] Building CXX object engine/select/CMakeFiles/imce.engine.select.trials_test.dir/tests/trials_test.cc.o
+[157/167] Linking CXX executable engine/select/imce.engine.select.select_test
+[158/167] Linking CXX executable engine/select/imce.engine.select.trials_test
+[159/167] Building CXX object engine/run/CMakeFiles/imce.engine.run.charges_test.dir/tests/charges_test.cc.o
+[160/167] Building CXX object engine/run/CMakeFiles/imce.engine.run.retry_test.dir/tests/retry_test.cc.o
+[161/167] Linking CXX executable engine/run/imce.engine.run.charges_test
+[162/167] Building CXX object engine/run/CMakeFiles/imce.engine.run.interface_test.dir/tests/interface_test.cc.o
+[163/167] Linking CXX executable engine/run/imce.engine.run.retry_test
+[164/167] Linking CXX executable engine/run/imce.engine.run.interface_test
+UpdateCTestConfiguration  from :<repo>/build/proto-cuda-debug/DartConfiguration.tcl
+Parse Config file:<repo>/build/proto-cuda-debug/DartConfiguration.tcl
+Test project <repo>/build/proto-cuda-debug
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 6
+      Start   6: imce.foundation.array.array
+
+6: Test command: <repo>/build/proto-cuda-debug/foundation/array/imce.foundation.array.array_test
+6: Working Directory: <repo>/build/proto-cuda-debug/foundation/array
+6: Test timeout computed to be: 60
+6: Running main() from <repo>/build/proto-cuda-debug/_deps/googletest-src/googletest/src/gtest_main.cc
+6: [==========] Running 24 tests from 3 test suites.
+6: [----------] Global test environment set-up.
+6: [----------] 3 tests from ArrayViewDeathTest
+6: [ RUN      ] ArrayViewDeathTest.HostAccessToDeviceMemoryAborts
+6: [       OK ] ArrayViewDeathTest.HostAccessToDeviceMemoryAborts (2 ms)
+6: [ RUN      ] ArrayViewDeathTest.ASubscriptOfAnEmptyLayoutAborts
+6: [       OK ] ArrayViewDeathTest.ASubscriptOfAnEmptyLayoutAborts (0 ms)
+6: [ RUN      ] ArrayViewDeathTest.ACoordinateOutsideItsExtentAborts
+6: [       OK ] ArrayViewDeathTest.ACoordinateOutsideItsExtentAborts (0 ms)
+6: [----------] 3 tests from ArrayViewDeathTest (3 ms total)
+6: 
+6: [----------] 1 test from Array
+6: [ RUN      ] Array.MovingLeavesTheSourceEmpty
+6: [       OK ] Array.MovingLeavesTheSourceEmpty (0 ms)
+6: [----------] 1 test from Array (0 ms total)
+6: 
+6: [----------] 20 tests from Spaces/InSpace
+6: [ RUN      ] Spaces/InSpace.DeviceArraysAreRefusedWithoutTheDevice/host
+6: [       OK ] Spaces/InSpace.DeviceArraysAreRefusedWithoutTheDevice/host (0 ms)
+6: [ RUN      ] Spaces/InSpace.DeviceArraysAreRefusedWithoutTheDevice/device
+6: [       OK ] Spaces/InSpace.DeviceArraysAreRefusedWithoutTheDevice/device (2119 ms)
+6: [ RUN      ] Spaces/InSpace.ANewArrayIsZeroInItsLayout/host
+6: [       OK ] Spaces/InSpace.ANewArrayIsZeroInItsLayout/host (0 ms)
+6: [ RUN      ] Spaces/InSpace.ANewArrayIsZeroInItsLayout/device
+6: [       OK ] Spaces/InSpace.ANewArrayIsZeroInItsLayout/device (1 ms)
+6: [ RUN      ] Spaces/InSpace.ACopyToTheSpaceAndBackKeepsTheElements/host
+6: [       OK ] Spaces/InSpace.ACopyToTheSpaceAndBackKeepsTheElements/host (0 ms)
+6: [ RUN      ] Spaces/InSpace.ACopyToTheSpaceAndBackKeepsTheElements/device
+6: [       OK ] Spaces/InSpace.ACopyToTheSpaceAndBackKeepsTheElements/device (0 ms)
+6: [ RUN      ] Spaces/InSpace.ACopyBetweenDifferentExtentsIsAShapeError/host
+6: [       OK ] Spaces/InSpace.ACopyBetweenDifferentExtentsIsAShapeError/host (0 ms)
+6: [ RUN      ] Spaces/InSpace.ACopyBetweenDifferentExtentsIsAShapeError/device
+6: [       OK ] Spaces/InSpace.ACopyBetweenDifferentExtentsIsAShapeError/device (0 ms)
+6: [ RUN      ] Spaces/InSpace.ACopyBetweenDifferentLayoutsIsRefused/host
+6: [       OK ] Spaces/InSpace.ACopyBetweenDifferentLayoutsIsRefused/host (0 ms)
+6: [ RUN      ] Spaces/InSpace.ACopyBetweenDifferentLayoutsIsRefused/device
+6: [       OK ] Spaces/InSpace.ACopyBetweenDifferentLayoutsIsRefused/device (0 ms)
+6: [ RUN      ] Spaces/InSpace.HostViewRefusesDeviceMemory/host
+6: [       OK ] Spaces/InSpace.HostViewRefusesDeviceMemory/host (0 ms)
+6: [ RUN      ] Spaces/InSpace.HostViewRefusesDeviceMemory/device
+6: [       OK ] Spaces/InSpace.HostViewRefusesDeviceMemory/device (0 ms)
+6: [ RUN      ] Spaces/InSpace.ASubviewReachesItsPartOfTheArray/host
+6: [       OK ] Spaces/InSpace.ASubviewReachesItsPartOfTheArray/host (0 ms)
+6: [ RUN      ] Spaces/InSpace.ASubviewReachesItsPartOfTheArray/device
+6: [       OK ] Spaces/InSpace.ASubviewReachesItsPartOfTheArray/device (0 ms)
+6: [ RUN      ] Spaces/InSpace.ViewsRefuseWhatTheirLayoutCannotReach/host
+6: [       OK ] Spaces/InSpace.ViewsRefuseWhatTheirLayoutCannotReach/host (0 ms)
+6: [ RUN      ] Spaces/InSpace.ViewsRefuseWhatTheirLayoutCannotReach/device
+6: [       OK ] Spaces/InSpace.ViewsRefuseWhatTheirLayoutCannotReach/device (0 ms)
+6: [ RUN      ] Spaces/InSpace.SubscriptsFollowTheLayout/host
+6: [       OK ] Spaces/InSpace.SubscriptsFollowTheLayout/host (0 ms)
+6: [ RUN      ] Spaces/InSpace.SubscriptsFollowTheLayout/device
+6: [       OK ] Spaces/InSpace.SubscriptsFollowTheLayout/device (0 ms)
+6: [ RUN      ] Spaces/InSpace.ABufferBeyondTheByteRangeIsAnOverflow/host
+6: [       OK ] Spaces/InSpace.ABufferBeyondTheByteRangeIsAnOverflow/host (0 ms)
+6: [ RUN      ] Spaces/InSpace.ABufferBeyondTheByteRangeIsAnOverflow/device
+6: [       OK ] Spaces/InSpace.ABufferBeyondTheByteRangeIsAnOverflow/device (0 ms)
+6: [----------] 20 tests from Spaces/InSpace (2123 ms total)
+6: 
+6: [----------] Global test environment tear-down
+6: [==========] 24 tests from 3 test suites ran. (2127 ms total)
+6: [  PASSED  ] 24 tests.
+ 1/37 Test   #6: imce.foundation.array.array ...................................   Passed    2.19 sec
+test 7
+      Start   7: imce.foundation.array.element_wise
+
+7: Test command: <repo>/build/proto-cuda-debug/foundation/array/imce.foundation.array.element_wise_test
+7: Working Directory: <repo>/build/proto-cuda-debug/foundation/array
+7: Test timeout computed to be: 60
+7: Running main() from <repo>/build/proto-cuda-debug/_deps/googletest-src/googletest/src/gtest_main.cc
+7: [==========] Running 25 tests from 2 test suites.
+7: [----------] Global test environment set-up.
+7: [----------] 1 test from Assign
+7: [ RUN      ] Assign.CopiesAnUnmovableType
+7: [       OK ] Assign.CopiesAnUnmovableType (0 ms)
+7: [----------] 1 test from Assign (0 ms total)
+7: 
+7: [----------] 24 tests from Spaces/InSpace
+7: [ RUN      ] Spaces/InSpace.DeviceWorkIsRefusedWithoutTheDevice/host
+7: [       OK ] Spaces/InSpace.DeviceWorkIsRefusedWithoutTheDevice/host (0 ms)
+7: [ RUN      ] Spaces/InSpace.DeviceWorkIsRefusedWithoutTheDevice/device
+7: [       OK ] Spaces/InSpace.DeviceWorkIsRefusedWithoutTheDevice/device (0 ms)
+7: [ RUN      ] Spaces/InSpace.FillSetsEveryElement/host
+7: [       OK ] Spaces/InSpace.FillSetsEveryElement/host (0 ms)
+7: [ RUN      ] Spaces/InSpace.FillSetsEveryElement/device
+7: [       OK ] Spaces/InSpace.FillSetsEveryElement/device (198 ms)
+7: [ RUN      ] Spaces/InSpace.TransformCombinesOperandsOfDifferentLayouts/host
+7: [       OK ] Spaces/InSpace.TransformCombinesOperandsOfDifferentLayouts/host (0 ms)
+7: [ RUN      ] Spaces/InSpace.TransformCombinesOperandsOfDifferentLayouts/device
+7: [       OK ] Spaces/InSpace.TransformCombinesOperandsOfDifferentLayouts/device (0 ms)
+7: [ RUN      ] Spaces/InSpace.TransformUpdatesItsOutputInPlace/host
+7: [       OK ] Spaces/InSpace.TransformUpdatesItsOutputInPlace/host (0 ms)
+7: [ RUN      ] Spaces/InSpace.TransformUpdatesItsOutputInPlace/device
+7: [       OK ] Spaces/InSpace.TransformUpdatesItsOutputInPlace/device (0 ms)
+7: [ RUN      ] Spaces/InSpace.AssignCopiesBetweenLayouts/host
+7: [       OK ] Spaces/InSpace.AssignCopiesBetweenLayouts/host (0 ms)
+7: [ RUN      ] Spaces/InSpace.AssignCopiesBetweenLayouts/device
+7: [       OK ] Spaces/InSpace.AssignCopiesBetweenLayouts/device (0 ms)
+7: [ RUN      ] Spaces/InSpace.AssignConvertsTheElementType/host
+7: [       OK ] Spaces/InSpace.AssignConvertsTheElementType/host (0 ms)
+7: [ RUN      ] Spaces/InSpace.AssignConvertsTheElementType/device
+7: [       OK ] Spaces/InSpace.AssignConvertsTheElementType/device (0 ms)
+7: [ RUN      ] Spaces/InSpace.AStridedViewReachesEveryOtherElement/host
+7: [       OK ] Spaces/InSpace.AStridedViewReachesEveryOtherElement/host (0 ms)
+7: [ RUN      ] Spaces/InSpace.AStridedViewReachesEveryOtherElement/device
+7: [       OK ] Spaces/InSpace.AStridedViewReachesEveryOtherElement/device (0 ms)
+7: [ RUN      ] Spaces/InSpace.TransformReduceSumsOverEveryCoordinate/host
+7: [       OK ] Spaces/InSpace.TransformReduceSumsOverEveryCoordinate/host (0 ms)
+7: [ RUN      ] Spaces/InSpace.TransformReduceSumsOverEveryCoordinate/device
+7: [       OK ] Spaces/InSpace.TransformReduceSumsOverEveryCoordinate/device (0 ms)
+7: [ RUN      ] Spaces/InSpace.OperationsOnNoElementsSucceed/host
+7: [       OK ] Spaces/InSpace.OperationsOnNoElementsSucceed/host (0 ms)
+7: [ RUN      ] Spaces/InSpace.OperationsOnNoElementsSucceed/device
+7: [       OK ] Spaces/InSpace.OperationsOnNoElementsSucceed/device (0 ms)
+7: [ RUN      ] Spaces/InSpace.OperandsOfOtherExtentsAreAShapeError/host
+7: [       OK ] Spaces/InSpace.OperandsOfOtherExtentsAreAShapeError/host (0 ms)
+7: [ RUN      ] Spaces/InSpace.OperandsOfOtherExtentsAreAShapeError/device
+7: [       OK ] Spaces/InSpace.OperandsOfOtherExtentsAreAShapeError/device (0 ms)
+7: [ RUN      ] Spaces/InSpace.AnOperandOverlappingTheOutputOtherwiseIsRefused/host
+7: [       OK ] Spaces/InSpace.AnOperandOverlappingTheOutputOtherwiseIsRefused/host (0 ms)
+7: [ RUN      ] Spaces/InSpace.AnOperandOverlappingTheOutputOtherwiseIsRefused/device
+7: [       OK ] Spaces/InSpace.AnOperandOverlappingTheOutputOtherwiseIsRefused/device (0 ms)
+7: [ RUN      ] Spaces/InSpace.AnOperandInAnotherSpaceIsRefused/host
+7: [       OK ] Spaces/InSpace.AnOperandInAnotherSpaceIsRefused/host (0 ms)
+7: [ RUN      ] Spaces/InSpace.AnOperandInAnotherSpaceIsRefused/device
+7: [       OK ] Spaces/InSpace.AnOperandInAnotherSpaceIsRefused/device (0 ms)
+7: [----------] 24 tests from Spaces/InSpace (200 ms total)
+7: 
+7: [----------] Global test environment tear-down
+7: [==========] 25 tests from 2 test suites ran. (200 ms total)
+7: [  PASSED  ] 25 tests.
+ 2/37 Test   #7: imce.foundation.array.element_wise ............................   Passed    0.25 sec
+test 8
+      Start   8: imce.foundation.array.layout
+
+8: Test command: <repo>/build/proto-cuda-debug/foundation/array/imce.foundation.array.layout_test
+8: Working Directory: <repo>/build/proto-cuda-debug/foundation/array
+8: Test timeout computed to be: 60
+8: Running main() from <repo>/build/proto-cuda-debug/_deps/googletest-src/googletest/src/gtest_main.cc
+8: [==========] Running 14 tests from 2 test suites.
+8: [----------] Global test environment set-up.
+8: [----------] 5 tests from Extents
+8: [ RUN      ] Extents.HoldTheExtentsAndTheirProduct
+8: [       OK ] Extents.HoldTheExtentsAndTheirProduct (0 ms)
+8: [ RUN      ] Extents.TheRankOfASpanIsDeduced
+8: [       OK ] Extents.TheRankOfASpanIsDeduced (0 ms)
+8: [ RUN      ] Extents.ANegativeExtentIsAShapeError
+8: [       OK ] Extents.ANegativeExtentIsAShapeError (0 ms)
+8: [ RUN      ] Extents.AProductBeyondTheIndexRangeIsAnOverflow
+8: [       OK ] Extents.AProductBeyondTheIndexRangeIsAnOverflow (0 ms)
+8: [ RUN      ] Extents.CompareEqualExactlyWhenEveryExtentIs
+8: [       OK ] Extents.CompareEqualExactlyWhenEveryExtentIs (0 ms)
+8: [----------] 5 tests from Extents (0 ms total)
+8: 
+8: [----------] 9 tests from Layout
+8: [ RUN      ] Layout.LeftStridesGrowFromTheFirstDimension
+8: [       OK ] Layout.LeftStridesGrowFromTheFirstDimension (0 ms)
+8: [ RUN      ] Layout.RightStridesGrowFromTheLastDimension
+8: [       OK ] Layout.RightStridesGrowFromTheLastDimension (0 ms)
+8: [ RUN      ] Layout.OffsetsFollowTheStrides
+8: [       OK ] Layout.OffsetsFollowTheStrides (0 ms)
+8: [ RUN      ] Layout.ACoordinateOutsideItsExtentIsAnIndexError
+8: [       OK ] Layout.ACoordinateOutsideItsExtentIsAnIndexError (0 ms)
+8: [ RUN      ] Layout.GivenStridesSpanTheLargestOffset
+8: [       OK ] Layout.GivenStridesSpanTheLargestOffset (0 ms)
+8: [ RUN      ] Layout.ANegativeStrideIsAnInvalidArgument
+8: [       OK ] Layout.ANegativeStrideIsAnInvalidArgument (0 ms)
+8: [ RUN      ] Layout.ALayoutMappingTwoCoordinatesToOneElementIsRefused
+8: [       OK ] Layout.ALayoutMappingTwoCoordinatesToOneElementIsRefused (0 ms)
+8: [ RUN      ] Layout.ASpanBeyondTheIndexRangeIsAnOverflow
+8: [       OK ] Layout.ASpanBeyondTheIndexRangeIsAnOverflow (0 ms)
+8: [ RUN      ] Layout.SameMappingComparesTheStridesThatAreUsed
+8: [       OK ] Layout.SameMappingComparesTheStridesThatAreUsed (0 ms)
+8: [----------] 9 tests from Layout (0 ms total)
+8: 
+8: [----------] Global test environment tear-down
+8: [==========] 14 tests from 2 test suites ran. (0 ms total)
+8: [  PASSED  ] 14 tests.
+ 3/37 Test   #8: imce.foundation.array.layout ..................................   Passed    0.00 sec
+test 9
+      Start   9: imce.foundation.array.array.cuda
+
+9: Test command: <repo>/build/proto-cuda-debug/foundation/array/imce.foundation.array.array_test
+9: Working Directory: <repo>/build/proto-cuda-debug/foundation/array
+9: Test timeout computed to be: 1500
+9: Running main() from <repo>/build/proto-cuda-debug/_deps/googletest-src/googletest/src/gtest_main.cc
+9: [==========] Running 24 tests from 3 test suites.
+9: [----------] Global test environment set-up.
+9: [----------] 3 tests from ArrayViewDeathTest
+9: [ RUN      ] ArrayViewDeathTest.HostAccessToDeviceMemoryAborts
+9: [       OK ] ArrayViewDeathTest.HostAccessToDeviceMemoryAborts (0 ms)
+9: [ RUN      ] ArrayViewDeathTest.ASubscriptOfAnEmptyLayoutAborts
+9: [       OK ] ArrayViewDeathTest.ASubscriptOfAnEmptyLayoutAborts (0 ms)
+9: [ RUN      ] ArrayViewDeathTest.ACoordinateOutsideItsExtentAborts
+9: [       OK ] ArrayViewDeathTest.ACoordinateOutsideItsExtentAborts (0 ms)
+9: [----------] 3 tests from ArrayViewDeathTest (2 ms total)
+9: 
+9: [----------] 1 test from Array
+9: [ RUN      ] Array.MovingLeavesTheSourceEmpty
+9: [       OK ] Array.MovingLeavesTheSourceEmpty (0 ms)
+9: [----------] 1 test from Array (0 ms total)
+9: 
+9: [----------] 20 tests from Spaces/InSpace
+9: [ RUN      ] Spaces/InSpace.DeviceArraysAreRefusedWithoutTheDevice/host
+9: [       OK ] Spaces/InSpace.DeviceArraysAreRefusedWithoutTheDevice/host (0 ms)
+9: [ RUN      ] Spaces/InSpace.DeviceArraysAreRefusedWithoutTheDevice/device
+9: [       OK ] Spaces/InSpace.DeviceArraysAreRefusedWithoutTheDevice/device (208 ms)
+9: [ RUN      ] Spaces/InSpace.ANewArrayIsZeroInItsLayout/host
+9: [       OK ] Spaces/InSpace.ANewArrayIsZeroInItsLayout/host (0 ms)
+9: [ RUN      ] Spaces/InSpace.ANewArrayIsZeroInItsLayout/device
+9: [       OK ] Spaces/InSpace.ANewArrayIsZeroInItsLayout/device (1 ms)
+9: [ RUN      ] Spaces/InSpace.ACopyToTheSpaceAndBackKeepsTheElements/host
+9: [       OK ] Spaces/InSpace.ACopyToTheSpaceAndBackKeepsTheElements/host (0 ms)
+9: [ RUN      ] Spaces/InSpace.ACopyToTheSpaceAndBackKeepsTheElements/device
+9: [       OK ] Spaces/InSpace.ACopyToTheSpaceAndBackKeepsTheElements/device (0 ms)
+9: [ RUN      ] Spaces/InSpace.ACopyBetweenDifferentExtentsIsAShapeError/host
+9: [       OK ] Spaces/InSpace.ACopyBetweenDifferentExtentsIsAShapeError/host (0 ms)
+9: [ RUN      ] Spaces/InSpace.ACopyBetweenDifferentExtentsIsAShapeError/device
+9: [       OK ] Spaces/InSpace.ACopyBetweenDifferentExtentsIsAShapeError/device (0 ms)
+9: [ RUN      ] Spaces/InSpace.ACopyBetweenDifferentLayoutsIsRefused/host
+9: [       OK ] Spaces/InSpace.ACopyBetweenDifferentLayoutsIsRefused/host (0 ms)
+9: [ RUN      ] Spaces/InSpace.ACopyBetweenDifferentLayoutsIsRefused/device
+9: [       OK ] Spaces/InSpace.ACopyBetweenDifferentLayoutsIsRefused/device (0 ms)
+9: [ RUN      ] Spaces/InSpace.HostViewRefusesDeviceMemory/host
+9: [       OK ] Spaces/InSpace.HostViewRefusesDeviceMemory/host (0 ms)
+9: [ RUN      ] Spaces/InSpace.HostViewRefusesDeviceMemory/device
+9: [       OK ] Spaces/InSpace.HostViewRefusesDeviceMemory/device (0 ms)
+9: [ RUN      ] Spaces/InSpace.ASubviewReachesItsPartOfTheArray/host
+9: [       OK ] Spaces/InSpace.ASubviewReachesItsPartOfTheArray/host (0 ms)
+9: [ RUN      ] Spaces/InSpace.ASubviewReachesItsPartOfTheArray/device
+9: [       OK ] Spaces/InSpace.ASubviewReachesItsPartOfTheArray/device (0 ms)
+9: [ RUN      ] Spaces/InSpace.ViewsRefuseWhatTheirLayoutCannotReach/host
+9: [       OK ] Spaces/InSpace.ViewsRefuseWhatTheirLayoutCannotReach/host (0 ms)
+9: [ RUN      ] Spaces/InSpace.ViewsRefuseWhatTheirLayoutCannotReach/device
+9: [       OK ] Spaces/InSpace.ViewsRefuseWhatTheirLayoutCannotReach/device (0 ms)
+9: [ RUN      ] Spaces/InSpace.SubscriptsFollowTheLayout/host
+9: [       OK ] Spaces/InSpace.SubscriptsFollowTheLayout/host (0 ms)
+9: [ RUN      ] Spaces/InSpace.SubscriptsFollowTheLayout/device
+9: [       OK ] Spaces/InSpace.SubscriptsFollowTheLayout/device (0 ms)
+9: [ RUN      ] Spaces/InSpace.ABufferBeyondTheByteRangeIsAnOverflow/host
+9: [       OK ] Spaces/InSpace.ABufferBeyondTheByteRangeIsAnOverflow/host (0 ms)
+9: [ RUN      ] Spaces/InSpace.ABufferBeyondTheByteRangeIsAnOverflow/device
+9: [       OK ] Spaces/InSpace.ABufferBeyondTheByteRangeIsAnOverflow/device (0 ms)
+9: [----------] 20 tests from Spaces/InSpace (211 ms total)
+9: 
+9: [----------] Global test environment tear-down
+9: [==========] 24 tests from 3 test suites ran. (214 ms total)
+9: [  PASSED  ] 24 tests.
+ 4/37 Test   #9: imce.foundation.array.array.cuda ..............................   Passed    0.26 sec
+test 10
+      Start  10: imce.foundation.array.element_wise.cuda
+
+10: Test command: <repo>/build/proto-cuda-debug/foundation/array/imce.foundation.array.element_wise_test
+10: Working Directory: <repo>/build/proto-cuda-debug/foundation/array
+10: Test timeout computed to be: 1500
+10: Running main() from <repo>/build/proto-cuda-debug/_deps/googletest-src/googletest/src/gtest_main.cc
+10: [==========] Running 25 tests from 2 test suites.
+10: [----------] Global test environment set-up.
+10: [----------] 1 test from Assign
+10: [ RUN      ] Assign.CopiesAnUnmovableType
+10: [       OK ] Assign.CopiesAnUnmovableType (0 ms)
+10: [----------] 1 test from Assign (0 ms total)
+10: 
+10: [----------] 24 tests from Spaces/InSpace
+10: [ RUN      ] Spaces/InSpace.DeviceWorkIsRefusedWithoutTheDevice/host
+10: [       OK ] Spaces/InSpace.DeviceWorkIsRefusedWithoutTheDevice/host (0 ms)
+10: [ RUN      ] Spaces/InSpace.DeviceWorkIsRefusedWithoutTheDevice/device
+10: [       OK ] Spaces/InSpace.DeviceWorkIsRefusedWithoutTheDevice/device (0 ms)
+10: [ RUN      ] Spaces/InSpace.FillSetsEveryElement/host
+10: [       OK ] Spaces/InSpace.FillSetsEveryElement/host (0 ms)
+10: [ RUN      ] Spaces/InSpace.FillSetsEveryElement/device
+10: [       OK ] Spaces/InSpace.FillSetsEveryElement/device (310 ms)
+10: [ RUN      ] Spaces/InSpace.TransformCombinesOperandsOfDifferentLayouts/host
+10: [       OK ] Spaces/InSpace.TransformCombinesOperandsOfDifferentLayouts/host (0 ms)
+10: [ RUN      ] Spaces/InSpace.TransformCombinesOperandsOfDifferentLayouts/device
+10: [       OK ] Spaces/InSpace.TransformCombinesOperandsOfDifferentLayouts/device (0 ms)
+10: [ RUN      ] Spaces/InSpace.TransformUpdatesItsOutputInPlace/host
+10: [       OK ] Spaces/InSpace.TransformUpdatesItsOutputInPlace/host (0 ms)
+10: [ RUN      ] Spaces/InSpace.TransformUpdatesItsOutputInPlace/device
+10: [       OK ] Spaces/InSpace.TransformUpdatesItsOutputInPlace/device (0 ms)
+10: [ RUN      ] Spaces/InSpace.AssignCopiesBetweenLayouts/host
+10: [       OK ] Spaces/InSpace.AssignCopiesBetweenLayouts/host (0 ms)
+10: [ RUN      ] Spaces/InSpace.AssignCopiesBetweenLayouts/device
+10: [       OK ] Spaces/InSpace.AssignCopiesBetweenLayouts/device (0 ms)
+10: [ RUN      ] Spaces/InSpace.AssignConvertsTheElementType/host
+10: [       OK ] Spaces/InSpace.AssignConvertsTheElementType/host (0 ms)
+10: [ RUN      ] Spaces/InSpace.AssignConvertsTheElementType/device
+10: [       OK ] Spaces/InSpace.AssignConvertsTheElementType/device (0 ms)
+10: [ RUN      ] Spaces/InSpace.AStridedViewReachesEveryOtherElement/host
+10: [       OK ] Spaces/InSpace.AStridedViewReachesEveryOtherElement/host (0 ms)
+10: [ RUN      ] Spaces/InSpace.AStridedViewReachesEveryOtherElement/device
+10: [       OK ] Spaces/InSpace.AStridedViewReachesEveryOtherElement/device (0 ms)
+10: [ RUN      ] Spaces/InSpace.TransformReduceSumsOverEveryCoordinate/host
+10: [       OK ] Spaces/InSpace.TransformReduceSumsOverEveryCoordinate/host (0 ms)
+10: [ RUN      ] Spaces/InSpace.TransformReduceSumsOverEveryCoordinate/device
+10: [       OK ] Spaces/InSpace.TransformReduceSumsOverEveryCoordinate/device (0 ms)
+10: [ RUN      ] Spaces/InSpace.OperationsOnNoElementsSucceed/host
+10: [       OK ] Spaces/InSpace.OperationsOnNoElementsSucceed/host (0 ms)
+10: [ RUN      ] Spaces/InSpace.OperationsOnNoElementsSucceed/device
+10: [       OK ] Spaces/InSpace.OperationsOnNoElementsSucceed/device (0 ms)
+10: [ RUN      ] Spaces/InSpace.OperandsOfOtherExtentsAreAShapeError/host
+10: [       OK ] Spaces/InSpace.OperandsOfOtherExtentsAreAShapeError/host (0 ms)
+10: [ RUN      ] Spaces/InSpace.OperandsOfOtherExtentsAreAShapeError/device
+10: [       OK ] Spaces/InSpace.OperandsOfOtherExtentsAreAShapeError/device (0 ms)
+10: [ RUN      ] Spaces/InSpace.AnOperandOverlappingTheOutputOtherwiseIsRefused/host
+10: [       OK ] Spaces/InSpace.AnOperandOverlappingTheOutputOtherwiseIsRefused/host (0 ms)
+10: [ RUN      ] Spaces/InSpace.AnOperandOverlappingTheOutputOtherwiseIsRefused/device
+10: [       OK ] Spaces/InSpace.AnOperandOverlappingTheOutputOtherwiseIsRefused/device (0 ms)
+10: [ RUN      ] Spaces/InSpace.AnOperandInAnotherSpaceIsRefused/host
+10: [       OK ] Spaces/InSpace.AnOperandInAnotherSpaceIsRefused/host (0 ms)
+10: [ RUN      ] Spaces/InSpace.AnOperandInAnotherSpaceIsRefused/device
+10: [       OK ] Spaces/InSpace.AnOperandInAnotherSpaceIsRefused/device (0 ms)
+10: [----------] 24 tests from Spaces/InSpace (314 ms total)
+10: 
+10: [----------] Global test environment tear-down
+10: [==========] 25 tests from 2 test suites ran. (314 ms total)
+10: [  PASSED  ] 25 tests.
+ 5/37 Test  #10: imce.foundation.array.element_wise.cuda .......................   Passed    0.37 sec
+test 11
+      Start  11: imce.foundation.array.layout.cuda
+
+11: Test command: <repo>/build/proto-cuda-debug/foundation/array/imce.foundation.array.layout_test
+11: Working Directory: <repo>/build/proto-cuda-debug/foundation/array
+11: Test timeout computed to be: 1500
+11: Running main() from <repo>/build/proto-cuda-debug/_deps/googletest-src/googletest/src/gtest_main.cc
+11: [==========] Running 14 tests from 2 test suites.
+11: [----------] Global test environment set-up.
+11: [----------] 5 tests from Extents
+11: [ RUN      ] Extents.HoldTheExtentsAndTheirProduct
+11: [       OK ] Extents.HoldTheExtentsAndTheirProduct (0 ms)
+11: [ RUN      ] Extents.TheRankOfASpanIsDeduced
+11: [       OK ] Extents.TheRankOfASpanIsDeduced (0 ms)
+11: [ RUN      ] Extents.ANegativeExtentIsAShapeError
+11: [       OK ] Extents.ANegativeExtentIsAShapeError (0 ms)
+11: [ RUN      ] Extents.AProductBeyondTheIndexRangeIsAnOverflow
+11: [       OK ] Extents.AProductBeyondTheIndexRangeIsAnOverflow (0 ms)
+11: [ RUN      ] Extents.CompareEqualExactlyWhenEveryExtentIs
+11: [       OK ] Extents.CompareEqualExactlyWhenEveryExtentIs (0 ms)
+11: [----------] 5 tests from Extents (0 ms total)
+11: 
+11: [----------] 9 tests from Layout
+11: [ RUN      ] Layout.LeftStridesGrowFromTheFirstDimension
+11: [       OK ] Layout.LeftStridesGrowFromTheFirstDimension (0 ms)
+11: [ RUN      ] Layout.RightStridesGrowFromTheLastDimension
+11: [       OK ] Layout.RightStridesGrowFromTheLastDimension (0 ms)
+11: [ RUN      ] Layout.OffsetsFollowTheStrides
+11: [       OK ] Layout.OffsetsFollowTheStrides (0 ms)
+11: [ RUN      ] Layout.ACoordinateOutsideItsExtentIsAnIndexError
+11: [       OK ] Layout.ACoordinateOutsideItsExtentIsAnIndexError (0 ms)
+11: [ RUN      ] Layout.GivenStridesSpanTheLargestOffset
+11: [       OK ] Layout.GivenStridesSpanTheLargestOffset (0 ms)
+11: [ RUN      ] Layout.ANegativeStrideIsAnInvalidArgument
+11: [       OK ] Layout.ANegativeStrideIsAnInvalidArgument (0 ms)
+11: [ RUN      ] Layout.ALayoutMappingTwoCoordinatesToOneElementIsRefused
+11: [       OK ] Layout.ALayoutMappingTwoCoordinatesToOneElementIsRefused (0 ms)
+11: [ RUN      ] Layout.ASpanBeyondTheIndexRangeIsAnOverflow
+11: [       OK ] Layout.ASpanBeyondTheIndexRangeIsAnOverflow (0 ms)
+11: [ RUN      ] Layout.SameMappingComparesTheStridesThatAreUsed
+11: [       OK ] Layout.SameMappingComparesTheStridesThatAreUsed (0 ms)
+11: [----------] 9 tests from Layout (0 ms total)
+11: 
+11: [----------] Global test environment tear-down
+11: [==========] 14 tests from 2 test suites ran. (0 ms total)
+11: [  PASSED  ] 14 tests.
+ 6/37 Test  #11: imce.foundation.array.layout.cuda .............................   Passed    0.00 sec
+test 12
+      Start  12: imce.foundation.array.no_exceptions
+
+12: Test command: /usr/bin/cmake "--build" "<repo>/build/proto-cuda-debug" "--target" "imce_foundation_array_no_exceptions"
+12: Working Directory: <repo>/build/proto-cuda-debug/foundation/array
+12: Test timeout computed to be: 1500
+12: [0/2] Re-checking globbed directories...
+12: [1/3] Building CXX object foundation/array/CMakeFiles/imce_foundation_array_no_exceptions.dir/tests/no_exceptions.cc.o
+12: [2/3] Linking CXX static library foundation/array/libimce_foundation_array_no_exceptions.a
+ 7/37 Test  #12: imce.foundation.array.no_exceptions ...........................   Passed    2.12 sec
+test 13
+      Start  13: imce.foundation.array.interface
+
+13: Test command: /usr/bin/cmake "-DJSON=<repo>/research/interfaces/array.json" "-DRUNTIME=<repo>/research/interfaces/runtime.json" "-DINCLUDES=<repo>/build/proto-cuda-debug/imce_umbrella/foundation|<repo>/foundation/include|<repo>/foundation/array/include|<repo>/foundation/core/include|<repo>/foundation/io/include|<repo>/foundation/linalg/include|<repo>/foundation/metering/include|<repo>/foundation/records/include|<repo>/foundation/runtime/include|/usr/local/cuda-13.3/targets/x86_64-linux/include|/usr/local/cuda-13.3/targets/x86_64-linux/include/cccl" "-DCXX=/usr/bin/g++-15" "-DWORK=<repo>/build/proto-cuda-debug/foundation/array/interface" "-P" "<repo>/foundation/array/cmake/check_interface.cmake"
+13: Working Directory: <repo>/build/proto-cuda-debug/foundation/array
+13: Test timeout computed to be: 1500
+13: check_interface: 2 memory spaces (host;device), layouts LayoutLeft;LayoutRight;LayoutStride, operations Fill;Transform;Assign;TransformReduce;Sum;Copy, headers imce/foundation/array/extents.h;imce/foundation/array/layout.h;imce/foundation/array/array_view.h;imce/foundation/array/array.h;imce/foundation/array/element_wise.h
+ 8/37 Test  #13: imce.foundation.array.interface ...............................   Passed    0.55 sec
+test 14
+      Start  14: imce.foundation.array.interface_mutant_none
+
+14: Test command: /usr/bin/cmake "-DJSON=<repo>/research/interfaces/array.json" "-DRUNTIME=<repo>/research/interfaces/runtime.json" "-DINCLUDES=<repo>/build/proto-cuda-debug/imce_umbrella/foundation|<repo>/foundation/include|<repo>/foundation/array/include|<repo>/foundation/core/include|<repo>/foundation/io/include|<repo>/foundation/linalg/include|<repo>/foundation/metering/include|<repo>/foundation/records/include|<repo>/foundation/runtime/include|/usr/local/cuda-13.3/targets/x86_64-linux/include|/usr/local/cuda-13.3/targets/x86_64-linux/include/cccl" "-DCXX=/usr/bin/g++-15" "-DWORK=<repo>/build/proto-cuda-debug/foundation/array/interface_none" "-DMUTANT=none" "-DEXPECT=" "-P" "<repo>/foundation/array/cmake/check_interface_mutant.cmake"
+14: Working Directory: <repo>/build/proto-cuda-debug/foundation/array
+14: Test timeout computed to be: 1500
+14: check_interface: 2 memory spaces (host;device), layouts LayoutLeft;LayoutRight;LayoutStride, operations Fill;Transform;Assign;TransformReduce;Sum;Copy, headers imce/foundation/array/extents.h;imce/foundation/array/layout.h;imce/foundation/array/array_view.h;imce/foundation/array/array.h;imce/foundation/array/element_wise.h
+14: 
+ 9/37 Test  #14: imce.foundation.array.interface_mutant_none ...................   Passed    0.47 sec
+test 15
+      Start  15: imce.foundation.array.interface_mutant_extra_space
+
+15: Test command: /usr/bin/cmake "-DJSON=<repo>/research/interfaces/array.json" "-DRUNTIME=<repo>/research/interfaces/runtime.json" "-DINCLUDES=<repo>/build/proto-cuda-debug/imce_umbrella/foundation|<repo>/foundation/include|<repo>/foundation/array/include|<repo>/foundation/core/include|<repo>/foundation/io/include|<repo>/foundation/linalg/include|<repo>/foundation/metering/include|<repo>/foundation/records/include|<repo>/foundation/runtime/include|/usr/local/cuda-13.3/targets/x86_64-linux/include|/usr/local/cuda-13.3/targets/x86_64-linux/include/cccl" "-DCXX=/usr/bin/g++-15" "-DWORK=<repo>/build/proto-cuda-debug/foundation/array/interface_extra_space" "-DMUTANT=extra_space" "-DEXPECT=headers do not match&number of memory spaces" "-P" "<repo>/foundation/array/cmake/check_interface_mutant.cmake"
+15: Working Directory: <repo>/build/proto-cuda-debug/foundation/array
+15: Test timeout computed to be: 1500
+15: CMake Error at <repo>/foundation/array/cmake/check_interface.cmake:90 (message):
+15:   check_interface: the headers do not match array.json:
+15: 
+15:   
+15:   <repo>/build/proto-cuda-debug/foundation/array/interface_extra_space/check/probe.cc:7:39:
+15:   error: static assertion failed: array.json lists a different number of
+15:   memory spaces
+15: 
+15:       7 | static_assert(imce::kMemorySpaceCount == 3,
+15:         |               ~~~~~~~~~~~~~~~~~~~~~~~~^~~~
+15: 
+15:   
+15:   <repo>/build/proto-cuda-debug/foundation/array/interface_extra_space/check/probe.cc:7:39:
+15:   note: the comparison reduces to ‘(2 == 3)’
+15: 
+15:   
+15:   <repo>/build/proto-cuda-debug/foundation/array/interface_extra_space/check/probe.cc:14:24:
+15:   error: ‘kManaged’ is not a member of ‘imce::MemorySpace’
+15: 
+15:      14 |     imce::MemorySpace::kManaged) == "managed");
+15:         |                        ^~~~~~~~
+15: 
+15: 
+15: 
+15: 
+10/37 Test  #15: imce.foundation.array.interface_mutant_extra_space ............   Passed    0.45 sec
+test 16
+      Start  16: imce.foundation.array.interface_mutant_missing_space
+
+16: Test command: /usr/bin/cmake "-DJSON=<repo>/research/interfaces/array.json" "-DRUNTIME=<repo>/research/interfaces/runtime.json" "-DINCLUDES=<repo>/build/proto-cuda-debug/imce_umbrella/foundation|<repo>/foundation/include|<repo>/foundation/array/include|<repo>/foundation/core/include|<repo>/foundation/io/include|<repo>/foundation/linalg/include|<repo>/foundation/metering/include|<repo>/foundation/records/include|<repo>/foundation/runtime/include|/usr/local/cuda-13.3/targets/x86_64-linux/include|/usr/local/cuda-13.3/targets/x86_64-linux/include/cccl" "-DCXX=/usr/bin/g++-15" "-DWORK=<repo>/build/proto-cuda-debug/foundation/array/interface_missing_space" "-DMUTANT=missing_space" "-DEXPECT=headers do not match&number of memory spaces" "-P" "<repo>/foundation/array/cmake/check_interface_mutant.cmake"
+16: Working Directory: <repo>/build/proto-cuda-debug/foundation/array
+16: Test timeout computed to be: 1500
+16: CMake Error at <repo>/foundation/array/cmake/check_interface.cmake:90 (message):
+16:   check_interface: the headers do not match array.json:
+16: 
+16:   
+16:   <repo>/build/proto-cuda-debug/foundation/array/interface_missing_space/check/probe.cc:7:39:
+16:   error: static assertion failed: array.json lists a different number of
+16:   memory spaces
+16: 
+16:       7 | static_assert(imce::kMemorySpaceCount == 1,
+16:         |               ~~~~~~~~~~~~~~~~~~~~~~~~^~~~
+16: 
+16:   
+16:   <repo>/build/proto-cuda-debug/foundation/array/interface_missing_space/check/probe.cc:7:39:
+16:   note: the comparison reduces to ‘(2 == 1)’
+16: 
+16: 
+16: 
+16: 
+11/37 Test  #16: imce.foundation.array.interface_mutant_missing_space ..........   Passed    0.44 sec
+test 17
+      Start  17: imce.foundation.array.interface_mutant_repeated_space
+
+17: Test command: /usr/bin/cmake "-DJSON=<repo>/research/interfaces/array.json" "-DRUNTIME=<repo>/research/interfaces/runtime.json" "-DINCLUDES=<repo>/build/proto-cuda-debug/imce_umbrella/foundation|<repo>/foundation/include|<repo>/foundation/array/include|<repo>/foundation/core/include|<repo>/foundation/io/include|<repo>/foundation/linalg/include|<repo>/foundation/metering/include|<repo>/foundation/records/include|<repo>/foundation/runtime/include|/usr/local/cuda-13.3/targets/x86_64-linux/include|/usr/local/cuda-13.3/targets/x86_64-linux/include/cccl" "-DCXX=/usr/bin/g++-15" "-DWORK=<repo>/build/proto-cuda-debug/foundation/array/interface_repeated_space" "-DMUTANT=repeated_space" "-DEXPECT=repeats 'host'" "-P" "<repo>/foundation/array/cmake/check_interface_mutant.cmake"
+17: Working Directory: <repo>/build/proto-cuda-debug/foundation/array
+17: Test timeout computed to be: 1500
+17: CMake Error at <repo>/foundation/array/cmake/check_interface.cmake:43 (message):
+17:   check_interface: memory_spaces repeats 'host'
+17: Call Stack (most recent call first):
+17:   <repo>/foundation/array/cmake/check_interface.cmake:52 (imce_read_interface_names)
+17: 
+17: 
+17: 
+12/37 Test  #17: imce.foundation.array.interface_mutant_repeated_space .........   Passed    0.01 sec
+test 18
+      Start  18: imce.foundation.array.interface_mutant_unknown_layout
+
+18: Test command: /usr/bin/cmake "-DJSON=<repo>/research/interfaces/array.json" "-DRUNTIME=<repo>/research/interfaces/runtime.json" "-DINCLUDES=<repo>/build/proto-cuda-debug/imce_umbrella/foundation|<repo>/foundation/include|<repo>/foundation/array/include|<repo>/foundation/core/include|<repo>/foundation/io/include|<repo>/foundation/linalg/include|<repo>/foundation/metering/include|<repo>/foundation/records/include|<repo>/foundation/runtime/include|/usr/local/cuda-13.3/targets/x86_64-linux/include|/usr/local/cuda-13.3/targets/x86_64-linux/include/cccl" "-DCXX=/usr/bin/g++-15" "-DWORK=<repo>/build/proto-cuda-debug/foundation/array/interface_unknown_layout" "-DMUTANT=unknown_layout" "-DEXPECT=headers do not match&LayoutDiagonal" "-P" "<repo>/foundation/array/cmake/check_interface_mutant.cmake"
+18: Working Directory: <repo>/build/proto-cuda-debug/foundation/array
+18: Test timeout computed to be: 1500
+18: CMake Error at <repo>/foundation/array/cmake/check_interface.cmake:90 (message):
+18:   check_interface: the headers do not match array.json:
+18: 
+18:   
+18:   <repo>/build/proto-cuda-debug/foundation/array/interface_unknown_layout/check/probe.cc:23:13:
+18:   error: ‘LayoutDiagonal’ has not been declared in ‘imce’
+18: 
+18:      23 | using imce::LayoutDiagonal;
+18:         |             ^~~~~~~~~~~~~~
+18: 
+18: 
+18: 
+18: 
+13/37 Test  #18: imce.foundation.array.interface_mutant_unknown_layout .........   Passed    0.49 sec
+test 19
+      Start  19: imce.foundation.array.interface_mutant_unknown_operation
+
+19: Test command: /usr/bin/cmake "-DJSON=<repo>/research/interfaces/array.json" "-DRUNTIME=<repo>/research/interfaces/runtime.json" "-DINCLUDES=<repo>/build/proto-cuda-debug/imce_umbrella/foundation|<repo>/foundation/include|<repo>/foundation/array/include|<repo>/foundation/core/include|<repo>/foundation/io/include|<repo>/foundation/linalg/include|<repo>/foundation/metering/include|<repo>/foundation/records/include|<repo>/foundation/runtime/include|/usr/local/cuda-13.3/targets/x86_64-linux/include|/usr/local/cuda-13.3/targets/x86_64-linux/include/cccl" "-DCXX=/usr/bin/g++-15" "-DWORK=<repo>/build/proto-cuda-debug/foundation/array/interface_unknown_operation" "-DMUTANT=unknown_operation" "-DEXPECT=headers do not match&Scatter" "-P" "<repo>/foundation/array/cmake/check_interface_mutant.cmake"
+19: Working Directory: <repo>/build/proto-cuda-debug/foundation/array
+19: Test timeout computed to be: 1500
+19: CMake Error at <repo>/foundation/array/cmake/check_interface.cmake:90 (message):
+19:   check_interface: the headers do not match array.json:
+19: 
+19:   
+19:   <repo>/build/proto-cuda-debug/foundation/array/interface_unknown_operation/check/probe.cc:41:13:
+19:   error: ‘Scatter’ has not been declared in ‘imce’
+19: 
+19:      41 | using imce::Scatter;
+19:         |             ^~~~~~~
+19: 
+19: 
+19: 
+19: 
+14/37 Test  #19: imce.foundation.array.interface_mutant_unknown_operation ......   Passed    0.49 sec
+test 20
+      Start  20: imce.foundation.array.interface_mutant_missing_header
+
+20: Test command: /usr/bin/cmake "-DJSON=<repo>/research/interfaces/array.json" "-DRUNTIME=<repo>/research/interfaces/runtime.json" "-DINCLUDES=<repo>/build/proto-cuda-debug/imce_umbrella/foundation|<repo>/foundation/include|<repo>/foundation/array/include|<repo>/foundation/core/include|<repo>/foundation/io/include|<repo>/foundation/linalg/include|<repo>/foundation/metering/include|<repo>/foundation/records/include|<repo>/foundation/runtime/include|/usr/local/cuda-13.3/targets/x86_64-linux/include|/usr/local/cuda-13.3/targets/x86_64-linux/include/cccl" "-DCXX=/usr/bin/g++-15" "-DWORK=<repo>/build/proto-cuda-debug/foundation/array/interface_missing_header" "-DMUTANT=missing_header" "-DEXPECT=headers do not match&imce/foundation/array/missing.h" "-P" "<repo>/foundation/array/cmake/check_interface_mutant.cmake"
+20: Working Directory: <repo>/build/proto-cuda-debug/foundation/array
+20: Test timeout computed to be: 1500
+20: CMake Error at <repo>/foundation/array/cmake/check_interface.cmake:90 (message):
+20:   check_interface: the headers do not match array.json:
+20: 
+20:   
+20:   <repo>/build/proto-cuda-debug/foundation/array/interface_missing_header/check/probe.cc:6:10:
+20:   fatal error: imce/foundation/array/missing.h: No such file or directory
+20: 
+20:       6 | #include "imce/foundation/array/missing.h"
+20:         |          ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+20: 
+20:   compilation terminated.
+20: 
+20: 
+20: 
+20: 
+15/37 Test  #20: imce.foundation.array.interface_mutant_missing_header .........   Passed    0.10 sec
+test 21
+      Start  21: imce.foundation.array.interface_mutant_runtime_differs
+
+21: Test command: /usr/bin/cmake "-DJSON=<repo>/research/interfaces/array.json" "-DRUNTIME=<repo>/research/interfaces/runtime.json" "-DINCLUDES=<repo>/build/proto-cuda-debug/imce_umbrella/foundation|<repo>/foundation/include|<repo>/foundation/array/include|<repo>/foundation/core/include|<repo>/foundation/io/include|<repo>/foundation/linalg/include|<repo>/foundation/metering/include|<repo>/foundation/records/include|<repo>/foundation/runtime/include|/usr/local/cuda-13.3/targets/x86_64-linux/include|/usr/local/cuda-13.3/targets/x86_64-linux/include/cccl" "-DCXX=/usr/bin/g++-15" "-DWORK=<repo>/build/proto-cuda-debug/foundation/array/interface_runtime_differs" "-DMUTANT=runtime_differs" "-DEXPECT=memory_spaces of array.json (device, host) differ from runtime.json (device, host, managed)" "-P" "<repo>/foundation/array/cmake/check_interface_mutant.cmake"
+21: Working Directory: <repo>/build/proto-cuda-debug/foundation/array
+21: Test timeout computed to be: 1500
+21: CMake Error at <repo>/foundation/array/cmake/check_interface.cmake:102 (message):
+21:   check_interface: memory_spaces of array.json (device, host) differ from
+21:   runtime.json (device, host, managed)
+21: 
+21: 
+21: 
+16/37 Test  #21: imce.foundation.array.interface_mutant_runtime_differs ........   Passed    0.47 sec
+test 22
+      Start  22: imce.foundation.array.docs
+
+22: Test command: /usr/bin/cmake "-DDOXYGEN=/usr/bin/doxygen" "-DINPUT=<repo>/foundation/array/include" "-DSTRIP=<repo>" "-DBUILD=<repo>/build/proto-cuda-debug" "-DWORK=<repo>/build/proto-cuda-debug/foundation/array/docs" "-DEXPECT=pass" "-P" "<repo>/foundation/core/cmake/check_docs.cmake"
+22: Working Directory: <repo>/build/proto-cuda-debug/foundation/array
+22: Test timeout computed to be: 1500
+22: doxygen exit: 0
+22: 
+22: check_docs: no warning and no machine path in the XML
+17/37 Test  #22: imce.foundation.array.docs ....................................   Passed    0.08 sec
+test 88
+      Start  88: imce.foundation.prototypes.conformance.parity
+
+88: Test command: <repo>/build/proto-cuda-debug/foundation/prototypes/conformance/imce.foundation.prototypes.conformance.parity_test
+88: Working Directory: <repo>/build/proto-cuda-debug/foundation/prototypes/conformance
+88: Test timeout computed to be: 60
+88: Running main() from <repo>/build/proto-cuda-debug/_deps/googletest-src/googletest/src/gtest_main.cc
+88: [==========] Running 14 tests from 3 test suites.
+88: [----------] Global test environment set-up.
+88: [----------] 2 tests from Declared
+88: [ RUN      ] Declared.SpacesAreTheRuntimeSpaces
+88: [       OK ] Declared.SpacesAreTheRuntimeSpaces (0 ms)
+88: [ RUN      ] Declared.OraclesAndToleranceAreThoseOfTheAdr
+88: [       OK ] Declared.OraclesAndToleranceAreThoseOfTheAdr (0 ms)
+88: [----------] 2 tests from Declared (0 ms total)
+88: 
+88: [----------] 2 tests from Parity
+88: [ RUN      ] Parity.DeviceWorkIsRefusedWithoutTheDevice
+88: [       OK ] Parity.DeviceWorkIsRefusedWithoutTheDevice (0 ms)
+88: [ RUN      ] Parity.HostAndDeviceAgreeBitForBit
+88: [       OK ] Parity.HostAndDeviceAgreeBitForBit (879 ms)
+88: [----------] 2 tests from Parity (879 ms total)
+88: 
+88: [----------] 10 tests from Spaces/InSpace
+88: [ RUN      ] Spaces/InSpace.PrototypeAMeetsItsOracle/host
+88: [       OK ] Spaces/InSpace.PrototypeAMeetsItsOracle/host (0 ms)
+88: [ RUN      ] Spaces/InSpace.PrototypeAMeetsItsOracle/device
+88: [       OK ] Spaces/InSpace.PrototypeAMeetsItsOracle/device (0 ms)
+88: [ RUN      ] Spaces/InSpace.PrototypeBMeetsItsOracle/host
+88: [       OK ] Spaces/InSpace.PrototypeBMeetsItsOracle/host (0 ms)
+88: [ RUN      ] Spaces/InSpace.PrototypeBMeetsItsOracle/device
+88: [       OK ] Spaces/InSpace.PrototypeBMeetsItsOracle/device (0 ms)
+88: [ RUN      ] Spaces/InSpace.PrototypeBWrapsBeyondOnePeriod/host
+88: [       OK ] Spaces/InSpace.PrototypeBWrapsBeyondOnePeriod/host (0 ms)
+88: [ RUN      ] Spaces/InSpace.PrototypeBWrapsBeyondOnePeriod/device
+88: [       OK ] Spaces/InSpace.PrototypeBWrapsBeyondOnePeriod/device (0 ms)
+88: [ RUN      ] Spaces/InSpace.AViewOfAnotherSpaceIsRefused/host
+88: [       OK ] Spaces/InSpace.AViewOfAnotherSpaceIsRefused/host (0 ms)
+88: [ RUN      ] Spaces/InSpace.AViewOfAnotherSpaceIsRefused/device
+88: [       OK ] Spaces/InSpace.AViewOfAnotherSpaceIsRefused/device (0 ms)
+88: [ RUN      ] Spaces/InSpace.MalformedArgumentsAreRefused/host
+88: [       OK ] Spaces/InSpace.MalformedArgumentsAreRefused/host (0 ms)
+88: [ RUN      ] Spaces/InSpace.MalformedArgumentsAreRefused/device
+88: [       OK ] Spaces/InSpace.MalformedArgumentsAreRefused/device (0 ms)
+88: [----------] 10 tests from Spaces/InSpace (0 ms total)
+88: 
+88: [----------] Global test environment tear-down
+88: [==========] 14 tests from 3 test suites ran. (880 ms total)
+88: [  PASSED  ] 14 tests.
+18/37 Test  #88: imce.foundation.prototypes.conformance.parity .................   Passed    0.93 sec
+test 89
+      Start  89: imce.foundation.prototypes.conformance.parity.cuda
+
+89: Test command: <repo>/build/proto-cuda-debug/foundation/prototypes/conformance/imce.foundation.prototypes.conformance.parity_test
+89: Working Directory: <repo>/build/proto-cuda-debug/foundation/prototypes/conformance
+89: Test timeout computed to be: 1500
+89: Running main() from <repo>/build/proto-cuda-debug/_deps/googletest-src/googletest/src/gtest_main.cc
+89: [==========] Running 14 tests from 3 test suites.
+89: [----------] Global test environment set-up.
+89: [----------] 2 tests from Declared
+89: [ RUN      ] Declared.SpacesAreTheRuntimeSpaces
+89: [       OK ] Declared.SpacesAreTheRuntimeSpaces (0 ms)
+89: [ RUN      ] Declared.OraclesAndToleranceAreThoseOfTheAdr
+89: [       OK ] Declared.OraclesAndToleranceAreThoseOfTheAdr (0 ms)
+89: [----------] 2 tests from Declared (0 ms total)
+89: 
+89: [----------] 2 tests from Parity
+89: [ RUN      ] Parity.DeviceWorkIsRefusedWithoutTheDevice
+89: [       OK ] Parity.DeviceWorkIsRefusedWithoutTheDevice (0 ms)
+89: [ RUN      ] Parity.HostAndDeviceAgreeBitForBit
+89: [       OK ] Parity.HostAndDeviceAgreeBitForBit (218 ms)
+89: [----------] 2 tests from Parity (218 ms total)
+89: 
+89: [----------] 10 tests from Spaces/InSpace
+89: [ RUN      ] Spaces/InSpace.PrototypeAMeetsItsOracle/host
+89: [       OK ] Spaces/InSpace.PrototypeAMeetsItsOracle/host (0 ms)
+89: [ RUN      ] Spaces/InSpace.PrototypeAMeetsItsOracle/device
+89: [       OK ] Spaces/InSpace.PrototypeAMeetsItsOracle/device (0 ms)
+89: [ RUN      ] Spaces/InSpace.PrototypeBMeetsItsOracle/host
+89: [       OK ] Spaces/InSpace.PrototypeBMeetsItsOracle/host (0 ms)
+89: [ RUN      ] Spaces/InSpace.PrototypeBMeetsItsOracle/device
+89: [       OK ] Spaces/InSpace.PrototypeBMeetsItsOracle/device (0 ms)
+89: [ RUN      ] Spaces/InSpace.PrototypeBWrapsBeyondOnePeriod/host
+89: [       OK ] Spaces/InSpace.PrototypeBWrapsBeyondOnePeriod/host (0 ms)
+89: [ RUN      ] Spaces/InSpace.PrototypeBWrapsBeyondOnePeriod/device
+89: [       OK ] Spaces/InSpace.PrototypeBWrapsBeyondOnePeriod/device (0 ms)
+89: [ RUN      ] Spaces/InSpace.AViewOfAnotherSpaceIsRefused/host
+89: [       OK ] Spaces/InSpace.AViewOfAnotherSpaceIsRefused/host (0 ms)
+89: [ RUN      ] Spaces/InSpace.AViewOfAnotherSpaceIsRefused/device
+89: [       OK ] Spaces/InSpace.AViewOfAnotherSpaceIsRefused/device (0 ms)
+89: [ RUN      ] Spaces/InSpace.MalformedArgumentsAreRefused/host
+89: [       OK ] Spaces/InSpace.MalformedArgumentsAreRefused/host (0 ms)
+89: [ RUN      ] Spaces/InSpace.MalformedArgumentsAreRefused/device
+89: [       OK ] Spaces/InSpace.MalformedArgumentsAreRefused/device (0 ms)
+89: [----------] 10 tests from Spaces/InSpace (0 ms total)
+89: 
+89: [----------] Global test environment tear-down
+89: [==========] 14 tests from 3 test suites ran. (219 ms total)
+89: [  PASSED  ] 14 tests.
+19/37 Test  #89: imce.foundation.prototypes.conformance.parity.cuda ............   Passed    0.26 sec
+test 96
+      Start  96: imce.foundation.runtime.buffer
+
+96: Test command: <repo>/build/proto-cuda-debug/foundation/runtime/imce.foundation.runtime.buffer_test
+96: Working Directory: <repo>/build/proto-cuda-debug/foundation/runtime
+96: Test timeout computed to be: 60
+96: Running main() from <repo>/build/proto-cuda-debug/_deps/googletest-src/googletest/src/gtest_main.cc
+96: [==========] Running 15 tests from 4 test suites.
+96: [----------] Global test environment set-up.
+96: [----------] 2 tests from ViewDeathTest
+96: [ RUN      ] ViewDeathTest.HostAccessToDeviceMemoryAborts
+96: [       OK ] ViewDeathTest.HostAccessToDeviceMemoryAborts (0 ms)
+96: [ RUN      ] ViewDeathTest.IndexOutsideTheViewAborts
+96: [       OK ] ViewDeathTest.IndexOutsideTheViewAborts (0 ms)
+96: [----------] 2 tests from ViewDeathTest (1 ms total)
+96: 
+96: [----------] 4 tests from Buffer
+96: [ RUN      ] Buffer.DeviceAvailabilityMatchesTheBuild
+96: [       OK ] Buffer.DeviceAvailabilityMatchesTheBuild (82 ms)
+96: [ RUN      ] Buffer.InvalidSizesAreRefused
+96: [       OK ] Buffer.InvalidSizesAreRefused (0 ms)
+96: [ RUN      ] Buffer.EmptyBuffersAndViews
+96: [       OK ] Buffer.EmptyBuffersAndViews (0 ms)
+96: [ RUN      ] Buffer.MoveLeavesTheSourceEmpty
+96: [       OK ] Buffer.MoveLeavesTheSourceEmpty (0 ms)
+96: [----------] 4 tests from Buffer (82 ms total)
+96: 
+96: [----------] 1 test from View
+96: [ RUN      ] View.SubviewsShareTheElements
+96: [       OK ] View.SubviewsShareTheElements (0 ms)
+96: [----------] 1 test from View (0 ms total)
+96: 
+96: [----------] 8 tests from Spaces/BufferInSpace
+96: [ RUN      ] Spaces/BufferInSpace.CreateGivesZeroedElements/host
+96: [       OK ] Spaces/BufferInSpace.CreateGivesZeroedElements/host (0 ms)
+96: [ RUN      ] Spaces/BufferInSpace.CreateGivesZeroedElements/device
+96: [       OK ] Spaces/BufferInSpace.CreateGivesZeroedElements/device (128 ms)
+96: [ RUN      ] Spaces/BufferInSpace.CopyThereAndBackKeepsTheData/host
+96: [       OK ] Spaces/BufferInSpace.CopyThereAndBackKeepsTheData/host (0 ms)
+96: [ RUN      ] Spaces/BufferInSpace.CopyThereAndBackKeepsTheData/device
+96: [       OK ] Spaces/BufferInSpace.CopyThereAndBackKeepsTheData/device (0 ms)
+96: [ RUN      ] Spaces/BufferInSpace.CopyOfUnequalSizesIsRefused/host
+96: [       OK ] Spaces/BufferInSpace.CopyOfUnequalSizesIsRefused/host (0 ms)
+96: [ RUN      ] Spaces/BufferInSpace.CopyOfUnequalSizesIsRefused/device
+96: [       OK ] Spaces/BufferInSpace.CopyOfUnequalSizesIsRefused/device (0 ms)
+96: [ RUN      ] Spaces/BufferInSpace.HostViewOfDeviceMemoryIsRefused/host
+96: [       OK ] Spaces/BufferInSpace.HostViewOfDeviceMemoryIsRefused/host (0 ms)
+96: [ RUN      ] Spaces/BufferInSpace.HostViewOfDeviceMemoryIsRefused/device
+96: [       OK ] Spaces/BufferInSpace.HostViewOfDeviceMemoryIsRefused/device (0 ms)
+96: [----------] 8 tests from Spaces/BufferInSpace (129 ms total)
+96: 
+96: [----------] Global test environment tear-down
+96: [==========] 15 tests from 4 test suites ran. (213 ms total)
+96: [  PASSED  ] 15 tests.
+20/37 Test  #96: imce.foundation.runtime.buffer ................................   Passed    0.26 sec
+test 97
+      Start  97: imce.foundation.runtime.device
+
+97: Test command: <repo>/build/proto-cuda-debug/foundation/runtime/imce.foundation.runtime.device_test
+97: Working Directory: <repo>/build/proto-cuda-debug/foundation/runtime
+97: Test timeout computed to be: 60
+97: Running main() from <repo>/build/proto-cuda-debug/_deps/googletest-src/googletest/src/gtest_main.cc
+97: [==========] Running 1 test from 1 test suite.
+97: [----------] Global test environment set-up.
+97: [----------] 1 test from Device
+97: [ RUN      ] Device.CurrentDeviceIsTheRtx3060OrUnavailable
+97: [       OK ] Device.CurrentDeviceIsTheRtx3060OrUnavailable (81 ms)
+97: [----------] 1 test from Device (81 ms total)
+97: 
+97: [----------] Global test environment tear-down
+97: [==========] 1 test from 1 test suite ran. (81 ms total)
+97: [  PASSED  ] 1 test.
+21/37 Test  #97: imce.foundation.runtime.device ................................   Passed    0.09 sec
+test 98
+      Start  98: imce.foundation.runtime.memory_space
+
+98: Test command: <repo>/build/proto-cuda-debug/foundation/runtime/imce.foundation.runtime.memory_space_test
+98: Working Directory: <repo>/build/proto-cuda-debug/foundation/runtime
+98: Test timeout computed to be: 60
+98: Running main() from <repo>/build/proto-cuda-debug/_deps/googletest-src/googletest/src/gtest_main.cc
+98: [==========] Running 1 test from 1 test suite.
+98: [----------] Global test environment set-up.
+98: [----------] 1 test from MemorySpace
+98: [ RUN      ] MemorySpace.NamesAreThoseOfTheInterface
+98: [       OK ] MemorySpace.NamesAreThoseOfTheInterface (0 ms)
+98: [----------] 1 test from MemorySpace (0 ms total)
+98: 
+98: [----------] Global test environment tear-down
+98: [==========] 1 test from 1 test suite ran. (0 ms total)
+98: [  PASSED  ] 1 test.
+22/37 Test  #98: imce.foundation.runtime.memory_space ..........................   Passed    0.00 sec
+test 99
+      Start  99: imce.foundation.runtime.parallel
+
+99: Test command: <repo>/build/proto-cuda-debug/foundation/runtime/imce.foundation.runtime.parallel_test
+99: Working Directory: <repo>/build/proto-cuda-debug/foundation/runtime
+99: Test timeout computed to be: 60
+99: Running main() from <repo>/build/proto-cuda-debug/_deps/googletest-src/googletest/src/gtest_main.cc
+99: [==========] Running 19 tests from 3 test suites.
+99: [----------] Global test environment set-up.
+99: [----------] 1 test from FenceDeathTest
+99: [ RUN      ] FenceDeathTest.AnErrorOfTheWorkIsReportedByFence
+99: [       OK ] FenceDeathTest.AnErrorOfTheWorkIsReportedByFence (1215 ms)
+99: [----------] 1 test from FenceDeathTest (1215 ms total)
+99: 
+99: [----------] 2 tests from Device
+99: [ RUN      ] Device.OnlyFenceWaitsForTheWork
+99: [       OK ] Device.OnlyFenceWaitsForTheWork (1158 ms)
+99: [ RUN      ] Device.AFailedAllocationIsNotReportedAgain
+99: [       OK ] Device.AFailedAllocationIsNotReportedAgain (1 ms)
+99: [----------] 2 tests from Device (1161 ms total)
+99: 
+99: [----------] 16 tests from Spaces/InSpace
+99: [ RUN      ] Spaces/InSpace.DeviceWorkIsRefusedWithoutTheDevice/host
+99: [       OK ] Spaces/InSpace.DeviceWorkIsRefusedWithoutTheDevice/host (0 ms)
+99: [ RUN      ] Spaces/InSpace.DeviceWorkIsRefusedWithoutTheDevice/device
+99: [       OK ] Spaces/InSpace.DeviceWorkIsRefusedWithoutTheDevice/device (0 ms)
+99: [ RUN      ] Spaces/InSpace.ParallelForVisitsEveryIndexOnce/host
+99: [       OK ] Spaces/InSpace.ParallelForVisitsEveryIndexOnce/host (0 ms)
+99: [ RUN      ] Spaces/InSpace.ParallelForVisitsEveryIndexOnce/device
+99: [       OK ] Spaces/InSpace.ParallelForVisitsEveryIndexOnce/device (1 ms)
+99: [ RUN      ] Spaces/InSpace.PrototypeAForwardDifference/host
+99: [       OK ] Spaces/InSpace.PrototypeAForwardDifference/host (0 ms)
+99: [ RUN      ] Spaces/InSpace.PrototypeAForwardDifference/device
+99: [       OK ] Spaces/InSpace.PrototypeAForwardDifference/device (0 ms)
+99: [ RUN      ] Spaces/InSpace.PrototypeBPeriodicGather/host
+99: [       OK ] Spaces/InSpace.PrototypeBPeriodicGather/host (0 ms)
+99: [ RUN      ] Spaces/InSpace.PrototypeBPeriodicGather/device
+99: [       OK ] Spaces/InSpace.PrototypeBPeriodicGather/device (0 ms)
+99: [ RUN      ] Spaces/InSpace.ParallelReduceSumsExactly/host
+99: [       OK ] Spaces/InSpace.ParallelReduceSumsExactly/host (6 ms)
+99: [ RUN      ] Spaces/InSpace.ParallelReduceSumsExactly/device
+99: [       OK ] Spaces/InSpace.ParallelReduceSumsExactly/device (5 ms)
+99: [ RUN      ] Spaces/InSpace.ViewsFromAnotherSpaceAreRefused/host
+99: [       OK ] Spaces/InSpace.ViewsFromAnotherSpaceAreRefused/host (0 ms)
+99: [ RUN      ] Spaces/InSpace.ViewsFromAnotherSpaceAreRefused/device
+99: [       OK ] Spaces/InSpace.ViewsFromAnotherSpaceAreRefused/device (0 ms)
+99: [ RUN      ] Spaces/InSpace.InvalidLengthsAreRefused/host
+99: [       OK ] Spaces/InSpace.InvalidLengthsAreRefused/host (0 ms)
+99: [ RUN      ] Spaces/InSpace.InvalidLengthsAreRefused/device
+99: [       OK ] Spaces/InSpace.InvalidLengthsAreRefused/device (0 ms)
+99: [ RUN      ] Spaces/InSpace.PartialOverlapOfOutputAndOperandIsRefused/host
+99: [       OK ] Spaces/InSpace.PartialOverlapOfOutputAndOperandIsRefused/host (0 ms)
+99: [ RUN      ] Spaces/InSpace.PartialOverlapOfOutputAndOperandIsRefused/device
+99: [       OK ] Spaces/InSpace.PartialOverlapOfOutputAndOperandIsRefused/device (0 ms)
+99: [----------] 16 tests from Spaces/InSpace (15 ms total)
+99: 
+99: [----------] Global test environment tear-down
+99: [==========] 19 tests from 3 test suites ran. (2392 ms total)
+99: [  PASSED  ] 19 tests.
+23/37 Test  #99: imce.foundation.runtime.parallel ..............................   Passed    2.43 sec
+test 100
+      Start 100: imce.foundation.runtime.buffer.cuda
+
+100: Test command: <repo>/build/proto-cuda-debug/foundation/runtime/imce.foundation.runtime.buffer_test
+100: Working Directory: <repo>/build/proto-cuda-debug/foundation/runtime
+100: Test timeout computed to be: 1500
+100: Running main() from <repo>/build/proto-cuda-debug/_deps/googletest-src/googletest/src/gtest_main.cc
+100: [==========] Running 15 tests from 4 test suites.
+100: [----------] Global test environment set-up.
+100: [----------] 2 tests from ViewDeathTest
+100: [ RUN      ] ViewDeathTest.HostAccessToDeviceMemoryAborts
+100: [       OK ] ViewDeathTest.HostAccessToDeviceMemoryAborts (0 ms)
+100: [ RUN      ] ViewDeathTest.IndexOutsideTheViewAborts
+100: [       OK ] ViewDeathTest.IndexOutsideTheViewAborts (0 ms)
+100: [----------] 2 tests from ViewDeathTest (1 ms total)
+100: 
+100: [----------] 4 tests from Buffer
+100: [ RUN      ] Buffer.DeviceAvailabilityMatchesTheBuild
+100: [       OK ] Buffer.DeviceAvailabilityMatchesTheBuild (80 ms)
+100: [ RUN      ] Buffer.InvalidSizesAreRefused
+100: [       OK ] Buffer.InvalidSizesAreRefused (0 ms)
+100: [ RUN      ] Buffer.EmptyBuffersAndViews
+100: [       OK ] Buffer.EmptyBuffersAndViews (0 ms)
+100: [ RUN      ] Buffer.MoveLeavesTheSourceEmpty
+100: [       OK ] Buffer.MoveLeavesTheSourceEmpty (0 ms)
+100: [----------] 4 tests from Buffer (80 ms total)
+100: 
+100: [----------] 1 test from View
+100: [ RUN      ] View.SubviewsShareTheElements
+100: [       OK ] View.SubviewsShareTheElements (0 ms)
+100: [----------] 1 test from View (0 ms total)
+100: 
+100: [----------] 8 tests from Spaces/BufferInSpace
+100: [ RUN      ] Spaces/BufferInSpace.CreateGivesZeroedElements/host
+100: [       OK ] Spaces/BufferInSpace.CreateGivesZeroedElements/host (0 ms)
+100: [ RUN      ] Spaces/BufferInSpace.CreateGivesZeroedElements/device
+100: [       OK ] Spaces/BufferInSpace.CreateGivesZeroedElements/device (95 ms)
+100: [ RUN      ] Spaces/BufferInSpace.CopyThereAndBackKeepsTheData/host
+100: [       OK ] Spaces/BufferInSpace.CopyThereAndBackKeepsTheData/host (0 ms)
+100: [ RUN      ] Spaces/BufferInSpace.CopyThereAndBackKeepsTheData/device
+100: [       OK ] Spaces/BufferInSpace.CopyThereAndBackKeepsTheData/device (0 ms)
+100: [ RUN      ] Spaces/BufferInSpace.CopyOfUnequalSizesIsRefused/host
+100: [       OK ] Spaces/BufferInSpace.CopyOfUnequalSizesIsRefused/host (0 ms)
+100: [ RUN      ] Spaces/BufferInSpace.CopyOfUnequalSizesIsRefused/device
+100: [       OK ] Spaces/BufferInSpace.CopyOfUnequalSizesIsRefused/device (0 ms)
+100: [ RUN      ] Spaces/BufferInSpace.HostViewOfDeviceMemoryIsRefused/host
+100: [       OK ] Spaces/BufferInSpace.HostViewOfDeviceMemoryIsRefused/host (0 ms)
+100: [ RUN      ] Spaces/BufferInSpace.HostViewOfDeviceMemoryIsRefused/device
+100: [       OK ] Spaces/BufferInSpace.HostViewOfDeviceMemoryIsRefused/device (0 ms)
+100: [----------] 8 tests from Spaces/BufferInSpace (96 ms total)
+100: 
+100: [----------] Global test environment tear-down
+100: [==========] 15 tests from 4 test suites ran. (177 ms total)
+100: [  PASSED  ] 15 tests.
+24/37 Test #100: imce.foundation.runtime.buffer.cuda ...........................   Passed    0.21 sec
+test 101
+      Start 101: imce.foundation.runtime.device.cuda
+
+101: Test command: <repo>/build/proto-cuda-debug/foundation/runtime/imce.foundation.runtime.device_test
+101: Working Directory: <repo>/build/proto-cuda-debug/foundation/runtime
+101: Test timeout computed to be: 1500
+101: Running main() from <repo>/build/proto-cuda-debug/_deps/googletest-src/googletest/src/gtest_main.cc
+101: [==========] Running 1 test from 1 test suite.
+101: [----------] Global test environment set-up.
+101: [----------] 1 test from Device
+101: [ RUN      ] Device.CurrentDeviceIsTheRtx3060OrUnavailable
+101: [       OK ] Device.CurrentDeviceIsTheRtx3060OrUnavailable (71 ms)
+101: [----------] 1 test from Device (71 ms total)
+101: 
+101: [----------] Global test environment tear-down
+101: [==========] 1 test from 1 test suite ran. (72 ms total)
+101: [  PASSED  ] 1 test.
+25/37 Test #101: imce.foundation.runtime.device.cuda ...........................   Passed    0.08 sec
+test 102
+      Start 102: imce.foundation.runtime.memory_space.cuda
+
+102: Test command: <repo>/build/proto-cuda-debug/foundation/runtime/imce.foundation.runtime.memory_space_test
+102: Working Directory: <repo>/build/proto-cuda-debug/foundation/runtime
+102: Test timeout computed to be: 1500
+102: Running main() from <repo>/build/proto-cuda-debug/_deps/googletest-src/googletest/src/gtest_main.cc
+102: [==========] Running 1 test from 1 test suite.
+102: [----------] Global test environment set-up.
+102: [----------] 1 test from MemorySpace
+102: [ RUN      ] MemorySpace.NamesAreThoseOfTheInterface
+102: [       OK ] MemorySpace.NamesAreThoseOfTheInterface (0 ms)
+102: [----------] 1 test from MemorySpace (0 ms total)
+102: 
+102: [----------] Global test environment tear-down
+102: [==========] 1 test from 1 test suite ran. (0 ms total)
+102: [  PASSED  ] 1 test.
+26/37 Test #102: imce.foundation.runtime.memory_space.cuda .....................   Passed    0.00 sec
+test 103
+      Start 103: imce.foundation.runtime.parallel.cuda
+
+103: Test command: <repo>/build/proto-cuda-debug/foundation/runtime/imce.foundation.runtime.parallel_test
+103: Working Directory: <repo>/build/proto-cuda-debug/foundation/runtime
+103: Test timeout computed to be: 1500
+103: Running main() from <repo>/build/proto-cuda-debug/_deps/googletest-src/googletest/src/gtest_main.cc
+103: [==========] Running 19 tests from 3 test suites.
+103: [----------] Global test environment set-up.
+103: [----------] 1 test from FenceDeathTest
+103: [ RUN      ] FenceDeathTest.AnErrorOfTheWorkIsReportedByFence
+103: [       OK ] FenceDeathTest.AnErrorOfTheWorkIsReportedByFence (1205 ms)
+103: [----------] 1 test from FenceDeathTest (1205 ms total)
+103: 
+103: [----------] 2 tests from Device
+103: [ RUN      ] Device.OnlyFenceWaitsForTheWork
+103: [       OK ] Device.OnlyFenceWaitsForTheWork (1174 ms)
+103: [ RUN      ] Device.AFailedAllocationIsNotReportedAgain
+103: [       OK ] Device.AFailedAllocationIsNotReportedAgain (1 ms)
+103: [----------] 2 tests from Device (1176 ms total)
+103: 
+103: [----------] 16 tests from Spaces/InSpace
+103: [ RUN      ] Spaces/InSpace.DeviceWorkIsRefusedWithoutTheDevice/host
+103: [       OK ] Spaces/InSpace.DeviceWorkIsRefusedWithoutTheDevice/host (0 ms)
+103: [ RUN      ] Spaces/InSpace.DeviceWorkIsRefusedWithoutTheDevice/device
+103: [       OK ] Spaces/InSpace.DeviceWorkIsRefusedWithoutTheDevice/device (0 ms)
+103: [ RUN      ] Spaces/InSpace.ParallelForVisitsEveryIndexOnce/host
+103: [       OK ] Spaces/InSpace.ParallelForVisitsEveryIndexOnce/host (0 ms)
+103: [ RUN      ] Spaces/InSpace.ParallelForVisitsEveryIndexOnce/device
+103: [       OK ] Spaces/InSpace.ParallelForVisitsEveryIndexOnce/device (1 ms)
+103: [ RUN      ] Spaces/InSpace.PrototypeAForwardDifference/host
+103: [       OK ] Spaces/InSpace.PrototypeAForwardDifference/host (0 ms)
+103: [ RUN      ] Spaces/InSpace.PrototypeAForwardDifference/device
+103: [       OK ] Spaces/InSpace.PrototypeAForwardDifference/device (0 ms)
+103: [ RUN      ] Spaces/InSpace.PrototypeBPeriodicGather/host
+103: [       OK ] Spaces/InSpace.PrototypeBPeriodicGather/host (0 ms)
+103: [ RUN      ] Spaces/InSpace.PrototypeBPeriodicGather/device
+103: [       OK ] Spaces/InSpace.PrototypeBPeriodicGather/device (0 ms)
+103: [ RUN      ] Spaces/InSpace.ParallelReduceSumsExactly/host
+103: [       OK ] Spaces/InSpace.ParallelReduceSumsExactly/host (5 ms)
+103: [ RUN      ] Spaces/InSpace.ParallelReduceSumsExactly/device
+103: [       OK ] Spaces/InSpace.ParallelReduceSumsExactly/device (4 ms)
+103: [ RUN      ] Spaces/InSpace.ViewsFromAnotherSpaceAreRefused/host
+103: [       OK ] Spaces/InSpace.ViewsFromAnotherSpaceAreRefused/host (0 ms)
+103: [ RUN      ] Spaces/InSpace.ViewsFromAnotherSpaceAreRefused/device
+103: [       OK ] Spaces/InSpace.ViewsFromAnotherSpaceAreRefused/device (0 ms)
+103: [ RUN      ] Spaces/InSpace.InvalidLengthsAreRefused/host
+103: [       OK ] Spaces/InSpace.InvalidLengthsAreRefused/host (0 ms)
+103: [ RUN      ] Spaces/InSpace.InvalidLengthsAreRefused/device
+103: [       OK ] Spaces/InSpace.InvalidLengthsAreRefused/device (0 ms)
+103: [ RUN      ] Spaces/InSpace.PartialOverlapOfOutputAndOperandIsRefused/host
+103: [       OK ] Spaces/InSpace.PartialOverlapOfOutputAndOperandIsRefused/host (0 ms)
+103: [ RUN      ] Spaces/InSpace.PartialOverlapOfOutputAndOperandIsRefused/device
+103: [       OK ] Spaces/InSpace.PartialOverlapOfOutputAndOperandIsRefused/device (0 ms)
+103: [----------] 16 tests from Spaces/InSpace (13 ms total)
+103: 
+103: [----------] Global test environment tear-down
+103: [==========] 19 tests from 3 test suites ran. (2395 ms total)
+103: [  PASSED  ] 19 tests.
+27/37 Test #103: imce.foundation.runtime.parallel.cuda .........................   Passed    2.43 sec
+test 104
+      Start 104: imce.foundation.runtime.consumer.cuda
+
+104: Test command: <repo>/build/proto-cuda-debug/foundation/runtime/imce_foundation_runtime_cuda_consumer
+104: Working Directory: <repo>/build/proto-cuda-debug/foundation/runtime
+104: Test timeout computed to be: 1500
+28/37 Test #104: imce.foundation.runtime.consumer.cuda .........................   Passed    0.20 sec
+test 105
+      Start 105: imce.foundation.runtime.no_exceptions
+
+105: Test command: /usr/bin/cmake "--build" "<repo>/build/proto-cuda-debug" "--target" "imce_foundation_runtime_no_exceptions"
+105: Working Directory: <repo>/build/proto-cuda-debug/foundation/runtime
+105: Test timeout computed to be: 1500
+105: [0/2] Re-checking globbed directories...
+105: [1/3] Building CXX object foundation/runtime/CMakeFiles/imce_foundation_runtime_no_exceptions.dir/tests/no_exceptions.cc.o
+105: [2/3] Linking CXX static library foundation/runtime/libimce_foundation_runtime_no_exceptions.a
+29/37 Test #105: imce.foundation.runtime.no_exceptions .........................   Passed    1.36 sec
+test 106
+      Start 106: imce.foundation.runtime.interface
+
+106: Test command: /usr/bin/cmake "-DJSON=<repo>/research/interfaces/runtime.json" "-DEXECUTION=<repo>/research/interfaces/execution.json" "-DINCLUDES=<repo>/build/proto-cuda-debug/imce_umbrella/foundation|<repo>/foundation/include|<repo>/foundation/array/include|<repo>/foundation/core/include|<repo>/foundation/io/include|<repo>/foundation/linalg/include|<repo>/foundation/metering/include|<repo>/foundation/records/include|<repo>/foundation/runtime/include|/usr/local/cuda-13.3/targets/x86_64-linux/include|/usr/local/cuda-13.3/targets/x86_64-linux/include/cccl" "-DCXX=/usr/bin/g++-15" "-DWORK=<repo>/build/proto-cuda-debug/foundation/runtime/interface" "-P" "<repo>/foundation/runtime/cmake/check_interface.cmake"
+106: Working Directory: <repo>/build/proto-cuda-debug/foundation/runtime
+106: Test timeout computed to be: 1500
+106: check_interface: 2 memory spaces (host;device), primitives ParallelFor;ParallelReduce;LinearCombination;Copy;Fence, annotations IMCE_HOST_DEVICE
+30/37 Test #106: imce.foundation.runtime.interface .............................   Passed    1.07 sec
+test 107
+      Start 107: imce.foundation.runtime.interface_mutant_none
+
+107: Test command: /usr/bin/cmake "-DJSON=<repo>/research/interfaces/runtime.json" "-DEXECUTION=<repo>/research/interfaces/execution.json" "-DINCLUDES=<repo>/build/proto-cuda-debug/imce_umbrella/foundation|<repo>/foundation/include|<repo>/foundation/array/include|<repo>/foundation/core/include|<repo>/foundation/io/include|<repo>/foundation/linalg/include|<repo>/foundation/metering/include|<repo>/foundation/records/include|<repo>/foundation/runtime/include|/usr/local/cuda-13.3/targets/x86_64-linux/include|/usr/local/cuda-13.3/targets/x86_64-linux/include/cccl" "-DCXX=/usr/bin/g++-15" "-DWORK=<repo>/build/proto-cuda-debug/foundation/runtime/interface_none" "-DMUTANT=none" "-DEXPECT=" "-P" "<repo>/foundation/runtime/cmake/check_interface_mutant.cmake"
+107: Working Directory: <repo>/build/proto-cuda-debug/foundation/runtime
+107: Test timeout computed to be: 1500
+107: check_interface: 2 memory spaces (host;device), primitives ParallelFor;ParallelReduce;LinearCombination;Copy;Fence, annotations IMCE_HOST_DEVICE
+107: 
+31/37 Test #107: imce.foundation.runtime.interface_mutant_none .................   Passed    1.17 sec
+test 108
+      Start 108: imce.foundation.runtime.interface_mutant_extra_space
+
+108: Test command: /usr/bin/cmake "-DJSON=<repo>/research/interfaces/runtime.json" "-DEXECUTION=<repo>/research/interfaces/execution.json" "-DINCLUDES=<repo>/build/proto-cuda-debug/imce_umbrella/foundation|<repo>/foundation/include|<repo>/foundation/array/include|<repo>/foundation/core/include|<repo>/foundation/io/include|<repo>/foundation/linalg/include|<repo>/foundation/metering/include|<repo>/foundation/records/include|<repo>/foundation/runtime/include|/usr/local/cuda-13.3/targets/x86_64-linux/include|/usr/local/cuda-13.3/targets/x86_64-linux/include/cccl" "-DCXX=/usr/bin/g++-15" "-DWORK=<repo>/build/proto-cuda-debug/foundation/runtime/interface_extra_space" "-DMUTANT=extra_space" "-DEXPECT=headers do not match&number of memory spaces" "-P" "<repo>/foundation/runtime/cmake/check_interface_mutant.cmake"
+108: Working Directory: <repo>/build/proto-cuda-debug/foundation/runtime
+108: Test timeout computed to be: 1500
+108: CMake Error at <repo>/foundation/runtime/cmake/check_interface.cmake:86 (message):
+108:   check_interface: the headers do not match runtime.json:
+108: 
+108:   
+108:   <repo>/build/proto-cuda-debug/foundation/runtime/interface_extra_space/check/probe.cc:2:39:
+108:   error: static assertion failed: runtime.json lists a different number of
+108:   memory spaces
+108: 
+108:       2 | static_assert(imce::kMemorySpaceCount == 3,
+108:         |               ~~~~~~~~~~~~~~~~~~~~~~~~^~~~
+108: 
+108:   
+108:   <repo>/build/proto-cuda-debug/foundation/runtime/interface_extra_space/check/probe.cc:2:39:
+108:   note: the comparison reduces to ‘(2 == 3)’
+108: 
+108:   
+108:   <repo>/build/proto-cuda-debug/foundation/runtime/interface_extra_space/check/probe.cc:9:24:
+108:   error: ‘kManaged’ is not a member of ‘imce::MemorySpace’
+108: 
+108:       9 |     imce::MemorySpace::kManaged) == "managed");
+108:         |                        ^~~~~~~~
+108: 
+108: 
+108: 
+108: 
+32/37 Test #108: imce.foundation.runtime.interface_mutant_extra_space ..........   Passed    1.10 sec
+test 109
+      Start 109: imce.foundation.runtime.interface_mutant_missing_space
+
+109: Test command: /usr/bin/cmake "-DJSON=<repo>/research/interfaces/runtime.json" "-DEXECUTION=<repo>/research/interfaces/execution.json" "-DINCLUDES=<repo>/build/proto-cuda-debug/imce_umbrella/foundation|<repo>/foundation/include|<repo>/foundation/array/include|<repo>/foundation/core/include|<repo>/foundation/io/include|<repo>/foundation/linalg/include|<repo>/foundation/metering/include|<repo>/foundation/records/include|<repo>/foundation/runtime/include|/usr/local/cuda-13.3/targets/x86_64-linux/include|/usr/local/cuda-13.3/targets/x86_64-linux/include/cccl" "-DCXX=/usr/bin/g++-15" "-DWORK=<repo>/build/proto-cuda-debug/foundation/runtime/interface_missing_space" "-DMUTANT=missing_space" "-DEXPECT=headers do not match&number of memory spaces" "-P" "<repo>/foundation/runtime/cmake/check_interface_mutant.cmake"
+109: Working Directory: <repo>/build/proto-cuda-debug/foundation/runtime
+109: Test timeout computed to be: 1500
+109: CMake Error at <repo>/foundation/runtime/cmake/check_interface.cmake:86 (message):
+109:   check_interface: the headers do not match runtime.json:
+109: 
+109:   
+109:   <repo>/build/proto-cuda-debug/foundation/runtime/interface_missing_space/check/probe.cc:2:39:
+109:   error: static assertion failed: runtime.json lists a different number of
+109:   memory spaces
+109: 
+109:       2 | static_assert(imce::kMemorySpaceCount == 1,
+109:         |               ~~~~~~~~~~~~~~~~~~~~~~~~^~~~
+109: 
+109:   
+109:   <repo>/build/proto-cuda-debug/foundation/runtime/interface_missing_space/check/probe.cc:2:39:
+109:   note: the comparison reduces to ‘(2 == 1)’
+109: 
+109: 
+109: 
+109: 
+33/37 Test #109: imce.foundation.runtime.interface_mutant_missing_space ........   Passed    1.07 sec
+test 110
+      Start 110: imce.foundation.runtime.interface_mutant_repeated_space
+
+110: Test command: /usr/bin/cmake "-DJSON=<repo>/research/interfaces/runtime.json" "-DEXECUTION=<repo>/research/interfaces/execution.json" "-DINCLUDES=<repo>/build/proto-cuda-debug/imce_umbrella/foundation|<repo>/foundation/include|<repo>/foundation/array/include|<repo>/foundation/core/include|<repo>/foundation/io/include|<repo>/foundation/linalg/include|<repo>/foundation/metering/include|<repo>/foundation/records/include|<repo>/foundation/runtime/include|/usr/local/cuda-13.3/targets/x86_64-linux/include|/usr/local/cuda-13.3/targets/x86_64-linux/include/cccl" "-DCXX=/usr/bin/g++-15" "-DWORK=<repo>/build/proto-cuda-debug/foundation/runtime/interface_repeated_space" "-DMUTANT=repeated_space" "-DEXPECT=repeats 'host'" "-P" "<repo>/foundation/runtime/cmake/check_interface_mutant.cmake"
+110: Working Directory: <repo>/build/proto-cuda-debug/foundation/runtime
+110: Test timeout computed to be: 1500
+110: CMake Error at <repo>/foundation/runtime/cmake/check_interface.cmake:41 (message):
+110:   check_interface: memory_spaces repeats 'host'
+110: Call Stack (most recent call first):
+110:   <repo>/foundation/runtime/cmake/check_interface.cmake:49 (imce_read_interface_names)
+110: 
+110: 
+110: 
+34/37 Test #110: imce.foundation.runtime.interface_mutant_repeated_space .......   Passed    0.02 sec
+test 111
+      Start 111: imce.foundation.runtime.interface_mutant_unknown_primitive
+
+111: Test command: /usr/bin/cmake "-DJSON=<repo>/research/interfaces/runtime.json" "-DEXECUTION=<repo>/research/interfaces/execution.json" "-DINCLUDES=<repo>/build/proto-cuda-debug/imce_umbrella/foundation|<repo>/foundation/include|<repo>/foundation/array/include|<repo>/foundation/core/include|<repo>/foundation/io/include|<repo>/foundation/linalg/include|<repo>/foundation/metering/include|<repo>/foundation/records/include|<repo>/foundation/runtime/include|/usr/local/cuda-13.3/targets/x86_64-linux/include|/usr/local/cuda-13.3/targets/x86_64-linux/include/cccl" "-DCXX=/usr/bin/g++-15" "-DWORK=<repo>/build/proto-cuda-debug/foundation/runtime/interface_unknown_primitive" "-DMUTANT=unknown_primitive" "-DEXPECT=headers do not match&Launch" "-P" "<repo>/foundation/runtime/cmake/check_interface_mutant.cmake"
+111: Working Directory: <repo>/build/proto-cuda-debug/foundation/runtime
+111: Test timeout computed to be: 1500
+111: CMake Error at <repo>/foundation/runtime/cmake/check_interface.cmake:86 (message):
+111:   check_interface: the headers do not match runtime.json:
+111: 
+111:   
+111:   <repo>/build/proto-cuda-debug/foundation/runtime/interface_unknown_primitive/check/probe.cc:24:13:
+111:   error: ‘Launch’ has not been declared in ‘imce’
+111: 
+111:      24 | using imce::Launch;
+111:         |             ^~~~~~
+111: 
+111: 
+111: 
+111: 
+35/37 Test #111: imce.foundation.runtime.interface_mutant_unknown_primitive ....   Passed    1.11 sec
+test 112
+      Start 112: imce.foundation.runtime.interface_mutant_missing_annotation
+
+112: Test command: /usr/bin/cmake "-DJSON=<repo>/research/interfaces/runtime.json" "-DEXECUTION=<repo>/research/interfaces/execution.json" "-DINCLUDES=<repo>/build/proto-cuda-debug/imce_umbrella/foundation|<repo>/foundation/include|<repo>/foundation/array/include|<repo>/foundation/core/include|<repo>/foundation/io/include|<repo>/foundation/linalg/include|<repo>/foundation/metering/include|<repo>/foundation/records/include|<repo>/foundation/runtime/include|/usr/local/cuda-13.3/targets/x86_64-linux/include|/usr/local/cuda-13.3/targets/x86_64-linux/include/cccl" "-DCXX=/usr/bin/g++-15" "-DWORK=<repo>/build/proto-cuda-debug/foundation/runtime/interface_missing_annotation" "-DMUTANT=missing_annotation" "-DEXPECT=annotations of runtime.json () differ from execution.json" "-P" "<repo>/foundation/runtime/cmake/check_interface_mutant.cmake"
+112: Working Directory: <repo>/build/proto-cuda-debug/foundation/runtime
+112: Test timeout computed to be: 1500
+112: CMake Error at <repo>/foundation/runtime/cmake/check_interface.cmake:102 (message):
+112:   check_interface: annotations of runtime.json () differ from execution.json
+112:   (IMCE_HOST_DEVICE)
+112: 
+112: 
+112: 
+36/37 Test #112: imce.foundation.runtime.interface_mutant_missing_annotation ...   Passed    1.28 sec
+test 113
+      Start 113: imce.foundation.runtime.docs
+
+113: Test command: /usr/bin/cmake "-DDOXYGEN=/usr/bin/doxygen" "-DINPUT=<repo>/foundation/runtime/include" "-DSTRIP=<repo>" "-DBUILD=<repo>/build/proto-cuda-debug" "-DWORK=<repo>/build/proto-cuda-debug/foundation/runtime/docs" "-DEXPECT=pass" "-P" "<repo>/foundation/core/cmake/check_docs.cmake"
+113: Working Directory: <repo>/build/proto-cuda-debug/foundation/runtime
+113: Test timeout computed to be: 1500
+113: doxygen exit: 0
+113: 
+113: check_docs: no warning and no machine path in the XML
+37/37 Test #113: imce.foundation.runtime.docs ..................................   Passed    0.07 sec
+
+The following tests passed:
+	imce.foundation.array.array
+	imce.foundation.array.element_wise
+	imce.foundation.array.layout
+	imce.foundation.array.array.cuda
+	imce.foundation.array.element_wise.cuda
+	imce.foundation.array.layout.cuda
+	imce.foundation.array.no_exceptions
+	imce.foundation.array.interface
+	imce.foundation.array.interface_mutant_none
+	imce.foundation.array.interface_mutant_extra_space
+	imce.foundation.array.interface_mutant_missing_space
+	imce.foundation.array.interface_mutant_repeated_space
+	imce.foundation.array.interface_mutant_unknown_layout
+	imce.foundation.array.interface_mutant_unknown_operation
+	imce.foundation.array.interface_mutant_missing_header
+	imce.foundation.array.interface_mutant_runtime_differs
+	imce.foundation.array.docs
+	imce.foundation.prototypes.conformance.parity
+	imce.foundation.prototypes.conformance.parity.cuda
+	imce.foundation.runtime.buffer
+	imce.foundation.runtime.device
+	imce.foundation.runtime.memory_space
+	imce.foundation.runtime.parallel
+	imce.foundation.runtime.buffer.cuda
+	imce.foundation.runtime.device.cuda
+	imce.foundation.runtime.memory_space.cuda
+	imce.foundation.runtime.parallel.cuda
+	imce.foundation.runtime.consumer.cuda
+	imce.foundation.runtime.no_exceptions
+	imce.foundation.runtime.interface
+	imce.foundation.runtime.interface_mutant_none
+	imce.foundation.runtime.interface_mutant_extra_space
+	imce.foundation.runtime.interface_mutant_missing_space
+	imce.foundation.runtime.interface_mutant_repeated_space
+	imce.foundation.runtime.interface_mutant_unknown_primitive
+	imce.foundation.runtime.interface_mutant_missing_annotation
+	imce.foundation.runtime.docs
+
+100% tests passed out of 37
+
+Label Time Summary:
+docs          =   0.15 sec*proc (2 tests)
+foundation    =  23.89 sec*proc (37 tests)
+gpu           =   9.97 sec*proc (17 tests)
+
+Total Test time (real) =  23.91 sec
+-- The CXX compiler identification is GNU 15.2.0
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /usr/bin/g++-15 - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- The CUDA compiler identification is NVIDIA 13.3.73 with host compiler GNU 15.2.0
+-- Detecting CUDA compiler ABI info
+-- Detecting CUDA compiler ABI info - done
+-- Check for working CUDA compiler: /usr/local/cuda-13.3/bin/nvcc - skipped
+-- Detecting CUDA compile features
+-- Detecting CUDA compile features - done
+-- IMCE dependency GoogleTest 1.18.0: cached archive, SHA-256 6e3191c1455468b3fc35a417fb565c1c5071aee1b7e7f85e30cf48a98d37d8b5
+-- The C compiler identification is GNU 15.2.0
+-- Detecting C compiler ABI info
+-- Detecting C compiler ABI info - done
+-- Check for working C compiler: /usr/bin/cc - skipped
+-- Detecting C compile features
+-- Detecting C compile features - done
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD - Success
+-- Found Threads: TRUE
+-- IMCE dependency nlohmann_json 3.12.0: cached archive, SHA-256 42f6e95cad6ec532fd372391373363b62a14af6d771056dbfc86160e6dfff7aa
+-- Using the multi-header code from <repo>/build/proto-cuda-release/_deps/nlohmann_json-src/include/
+-- Found Python3: /usr/bin/python3.14 (found suitable version "3.14.4", minimum required is "3.10") found components: Interpreter
+-- Found CUDAToolkit: /usr/local/cuda-13.3/targets/x86_64-linux/include;/usr/local/cuda-13.3/targets/x86_64-linux/include/cccl (found version "13.3.73")
+-- Configuring done (24.1s)
+-- Generating done (0.2s)
+-- Build files have been written to: <repo>/build/proto-cuda-release
+[0/2] Re-checking globbed directories...
+[1/2] Re-running CMake...
+-- IMCE dependency GoogleTest 1.18.0: cached archive, SHA-256 6e3191c1455468b3fc35a417fb565c1c5071aee1b7e7f85e30cf48a98d37d8b5
+-- IMCE dependency nlohmann_json 3.12.0: cached archive, SHA-256 42f6e95cad6ec532fd372391373363b62a14af6d771056dbfc86160e6dfff7aa
+-- Using the multi-header code from <repo>/build/proto-cuda-release/_deps/nlohmann_json-src/include/
+-- Configuring done (10.9s)
+-- Generating done (0.1s)
+-- Build files have been written to: <repo>/build/proto-cuda-release
+[0/4] Re-checking globbed directories...
+[1/167] Building CXX object foundation/CMakeFiles/imce_foundation.dir/src/layer.cc.o
+[2/167] Building CXX object kernels/CMakeFiles/imce_kernels.dir/src/layer.cc.o
+[3/167] Building CXX object engine/CMakeFiles/imce_engine.dir/src/layer.cc.o
+[4/167] Building CXX object solvers/CMakeFiles/imce_solvers.dir/src/layer.cc.o
+[5/167] Building CXX object foundation/CMakeFiles/imce_foundation.dir/records/generated/schema_files.cc.o
+[6/167] Building CXX object foundation/CMakeFiles/imce_foundation.dir/core/src/assert.cc.o
+[7/167] Building CXX object engine/CMakeFiles/imce_engine.dir/assess/src/assess.cc.o
+[8/167] Building CXX object foundation/CMakeFiles/imce_foundation.dir/metering/src/resources.cc.o
+[9/167] Building CXX object foundation/CMakeFiles/imce_foundation.dir/core/src/status.cc.o
+[10/167] Building CXX object _deps/googletest-build/googletest/CMakeFiles/gtest_main.dir/src/gtest_main.cc.o
+[11/167] Building CXX object foundation/CMakeFiles/imce_foundation.dir/runtime/src/runtime.cc.o
+[12/167] Building CXX object foundation/CMakeFiles/imce_foundation.dir/io/src/sha256.cc.o
+[13/167] Building CXX object foundation/CMakeFiles/imce_foundation.dir/io/src/file.cc.o
+[14/167] Building CXX object foundation/CMakeFiles/imce_foundation.dir/metering/src/clock.cc.o
+[15/167] Building CXX object foundation/CMakeFiles/imce_foundation.dir/metering/src/timer.cc.o
+[16/167] Building CXX object CMakeFiles/imce_kernels_link.dir/imce_umbrella/kernels_link.cc.o
+[17/167] Building CXX object CMakeFiles/imce_solvers_link.dir/imce_umbrella/solvers_link.cc.o
+[18/167] Building CXX object engine/CMakeFiles/imce_engine.dir/select/src/select.cc.o
+[19/167] Building CXX object CMakeFiles/imce_foundation_link.dir/imce_umbrella/foundation_link.cc.o
+[20/167] Building CXX object foundation/CMakeFiles/imce_foundation.dir/records/src/pattern.cc.o
+[21/167] Building CXX object foundation/CMakeFiles/imce_foundation.dir/records/src/contracts.cc.o
+[22/167] Building CXX object CMakeFiles/imce_engine_link.dir/imce_umbrella/engine_link.cc.o
+[23/167] Building CXX object foundation/CMakeFiles/imce_foundation.dir/records/src/value.cc.o
+[24/167] Building CXX object foundation/core/CMakeFiles/imce.foundation.core.allocation_test.dir/tests/allocation_test.cc.o
+[25/167] Building CXX object foundation/core/CMakeFiles/imce.foundation.core.assert_test.dir/tests/assert_test.cc.o
+[26/167] Building CXX object engine/CMakeFiles/imce_engine.dir/request/src/request.cc.o
+[27/167] Building CXX object foundation/core/CMakeFiles/imce_foundation_core_no_exceptions.dir/tests/no_exceptions.cc.o
+[28/167] Building CXX object foundation/core/CMakeFiles/imce.foundation.core.types_test.dir/tests/types_test.cc.o
+[29/167] Building CXX object engine/CMakeFiles/imce_engine.dir/catalog/src/catalog.cc.o
+[30/167] Building CXX object foundation/CMakeFiles/imce_foundation.dir/records/src/schema.cc.o
+[31/167] Building CXX object foundation/prototypes/adr0012/CMakeFiles/imce_adr0012_prototypes.dir/upper/forward_difference.cc.o
+[32/167] Building CXX object foundation/prototypes/adr0012/CMakeFiles/imce_adr0012_prototypes.dir/src/exec.cc.o
+[33/167] Building CXX object foundation/prototypes/adr0012/CMakeFiles/imce_adr0012_prototypes.dir/upper/gather.cc.o
+[34/167] Building CXX object foundation/core/CMakeFiles/imce.foundation.core.status_test.dir/tests/status_test.cc.o
+[35/167] Building CXX object foundation/io/CMakeFiles/imce.foundation.io.sha256_test.dir/tests/sha256_test.cc.o
+[36/167] Building CXX object foundation/prototypes/adr0012/CMakeFiles/imce_adr0012_prototypes.dir/tests/prototypes_test.cc.o
+[37/167] Building CXX object foundation/CMakeFiles/imce_foundation.dir/io/src/json.cc.o
+[38/167] Linking CXX static library foundation/libimce_foundation.a
+[39/167] Linking CXX static library kernels/libimce_kernels.a
+[40/167] Linking CXX static library solvers/libimce_solvers.a
+[41/167] Building CXX object engine/CMakeFiles/imce_engine.dir/run/src/run.cc.o
+[42/167] Building CXX object foundation/core/CMakeFiles/imce.foundation.core.result_test.dir/tests/result_test.cc.o
+[43/167] Building CXX object foundation/io/CMakeFiles/imce.foundation.io.file_test.dir/tests/file_test.cc.o
+[44/167] Building CXX object foundation/metering/CMakeFiles/imce.foundation.metering.resources_test.dir/tests/resources_test.cc.o
+[45/167] Building CXX object foundation/metering/CMakeFiles/imce.foundation.metering.clock_test.dir/tests/clock_test.cc.o
+[46/167] Building CXX object foundation/metering/CMakeFiles/imce.foundation.metering.timer_test.dir/tests/timer_test.cc.o
+[47/167] Building CUDA object foundation/array/CMakeFiles/imce.foundation.array.layout_test.dir/tests/cuda/layout_test.cu.o
+[48/167] Building CXX object foundation/io/CMakeFiles/imce.foundation.io.json_test.dir/tests/json_test.cc.o
+[49/167] Building CXX object foundation/records/CMakeFiles/imce.foundation.records.schema_test.dir/tests/schema_test.cc.o
+[50/167] Building CXX object foundation/records/CMakeFiles/imce.foundation.records.value_test.dir/tests/value_test.cc.o
+[51/167] Building CXX object foundation/records/CMakeFiles/imce.foundation.records.contracts_test.dir/tests/contracts_test.cc.o
+[52/167] Building CUDA object foundation/runtime/CMakeFiles/imce.foundation.runtime.memory_space_test.dir/tests/cuda/memory_space_test.cu.o
+[53/167] Building CUDA object foundation/array/CMakeFiles/imce.foundation.array.array_test.dir/tests/cuda/array_test.cu.o
+[54/167] Building CXX object _deps/googletest-build/googletest/CMakeFiles/gtest.dir/src/gtest-all.cc.o
+[55/167] Linking CXX static library lib/libgtest.a
+[56/167] Linking CXX static library lib/libgtest_main.a
+[57/167] Building CXX object kernels/algebra/CMakeFiles/imce.kernels.algebra.dense_test.dir/tests/dense_test.cc.o
+[58/167] Building CUDA object foundation/prototypes/conformance/CMakeFiles/imce.foundation.prototypes.conformance.parity_test.dir/tests/cuda/parity_test.cu.o
+[59/167] Building CUDA object foundation/runtime/CMakeFiles/imce.foundation.runtime.device_test.dir/tests/cuda/device_test.cu.o
+[60/167] Building CXX object kernels/mesh/CMakeFiles/imce.kernels.mesh.uniform_mesh_test.dir/tests/uniform_mesh_test.cc.o
+[61/167] Building CUDA object foundation/runtime/CMakeFiles/imce_foundation_runtime_cuda_consumer.dir/tests/cuda/consumer.cu.o
+[62/167] Building CUDA object foundation/array/CMakeFiles/imce.foundation.array.element_wise_test.dir/tests/cuda/element_wise_test.cu.o
+[63/167] Building CXX object kernels/observe/CMakeFiles/imce.kernels.observe.norm_test.dir/tests/norm_test.cc.o
+[64/167] Building CXX object kernels/estimate/CMakeFiles/imce.kernels.estimate.step_doubling_test.dir/tests/step_doubling_test.cc.o
+[65/167] Building CUDA object foundation/runtime/CMakeFiles/imce.foundation.runtime.buffer_test.dir/tests/cuda/buffer_test.cu.o
+[66/167] Building CUDA object foundation/linalg/CMakeFiles/imce.foundation.linalg.tridiagonal_test.dir/tests/cuda/tridiagonal_test.cu.o
+[67/167] Linking CXX static library engine/libimce_engine.a
+[68/167] Building CXX object kernels/quadrature/CMakeFiles/imce.kernels.quadrature.rule_test.dir/tests/rule_test.cc.o
+[69/167] Building CXX object kernels/observe/CMakeFiles/imce.kernels.observe.sample_test.dir/tests/sample_test.cc.o
+[70/167] Building CUDA object foundation/linalg/CMakeFiles/imce.foundation.linalg.blas1_test.dir/tests/cuda/blas1_test.cu.o
+[71/167] Building CXX object kernels/space/CMakeFiles/imce.kernels.space.reference_test.dir/tests/reference_test.cc.o
+[72/167] Building CXX object kernels/algebra/CMakeFiles/imce.kernels.algebra.newton_test.dir/tests/newton_test.cc.o
+[73/167] Building CXX object kernels/quadrature/CMakeFiles/imce.kernels.quadrature.integrate_test.dir/tests/integrate_test.cc.o
+[74/167] Building CXX object kernels/space/CMakeFiles/imce.kernels.space.elliptic_test.dir/tests/elliptic_test.cc.o
+[75/167] Building CXX object kernels/estimate/CMakeFiles/imce.kernels.estimate.reference_test.dir/tests/reference_test.cc.o
+[76/167] Building CXX object kernels/time/CMakeFiles/imce.kernels.time.stability_test.dir/tests/stability_test.cc.o
+[77/167] Building CXX object solvers/ode/CMakeFiles/imce.solvers.ode.consumer_test.dir/tests/consumer_test.cc.o
+[78/167] Building CXX object engine/assess/CMakeFiles/imce.engine.assess.interface_test.dir/tests/interface_test.cc.o
+[79/167] Building CXX object engine/assess/CMakeFiles/imce.engine.assess.fixtures_test.dir/tests/fixtures_test.cc.o
+[80/167] Building CUDA object foundation/runtime/CMakeFiles/imce.foundation.runtime.parallel_test.dir/tests/cuda/parallel_test.cu.o
+[81/167] Building CXX object engine/assess/CMakeFiles/imce.engine.assess.table_test.dir/tests/table_test.cc.o
+[82/167] Building CXX object kernels/time/CMakeFiles/imce.kernels.time.reference_test.dir/tests/reference_test.cc.o
+[83/167] Building CXX object solvers/ode/CMakeFiles/imce.solvers.ode.observer_test.dir/tests/observer_test.cc.o
+[84/167] Linking CXX executable imce_foundation_link
+[85/167] Linking CXX executable imce_kernels_link
+[86/167] Linking CXX executable imce_solvers_link
+[87/167] Linking CXX executable imce_engine_link
+[88/167] Linking CXX executable foundation/array/imce.foundation.array.element_wise_test
+[89/167] Linking CXX executable foundation/array/imce.foundation.array.array_test
+[90/167] Building CXX object solvers/ode/CMakeFiles/imce.solvers.ode.catalog_test.dir/tests/catalog_test.cc.o
+[91/167] Linking CXX executable foundation/array/imce.foundation.array.layout_test
+[92/167] Linking CXX executable foundation/core/imce.foundation.core.allocation_test
+[93/167] Linking CXX executable foundation/core/imce.foundation.core.assert_test
+[94/167] Linking CXX executable foundation/core/imce.foundation.core.status_test
+[95/167] Linking CXX executable foundation/core/imce.foundation.core.types_test
+[96/167] Linking CXX static library foundation/core/libimce_foundation_core_no_exceptions.a
+[97/167] Linking CXX executable foundation/core/imce.foundation.core.result_test
+[98/167] Linking CXX executable foundation/io/imce.foundation.io.file_test
+[99/167] Linking CXX executable foundation/io/imce.foundation.io.sha256_test
+[100/167] Linking CXX executable foundation/io/imce.foundation.io.json_test
+[101/167] Linking CXX executable foundation/linalg/imce.foundation.linalg.blas1_test
+[102/167] Linking CXX executable foundation/metering/imce.foundation.metering.clock_test
+[103/167] Linking CXX executable foundation/linalg/imce.foundation.linalg.tridiagonal_test
+[104/167] Linking CXX executable foundation/metering/imce.foundation.metering.resources_test
+[105/167] Building CXX object engine/request/CMakeFiles/imce.engine.request.fixtures_test.dir/tests/fixtures_test.cc.o
+[106/167] Building CXX object engine/catalog/CMakeFiles/imce.engine.catalog.card_test.dir/tests/card_test.cc.o
+[107/167] Linking CXX executable foundation/prototypes/adr0012/imce_adr0012_prototypes
+[108/167] Linking CXX executable foundation/metering/imce.foundation.metering.timer_test
+[109/167] Building CXX object engine/catalog/CMakeFiles/imce.engine.catalog.filter_test.dir/tests/filter_test.cc.o
+[110/167] Building CXX object engine/catalog/CMakeFiles/imce.engine.catalog.fixtures_test.dir/tests/fixtures_test.cc.o
+[111/167] Linking CXX executable foundation/prototypes/conformance/imce.foundation.prototypes.conformance.parity_test
+[112/167] Linking CXX executable foundation/records/imce.foundation.records.contracts_test
+[113/167] Linking CXX executable foundation/records/imce.foundation.records.schema_test
+[114/167] Linking CXX executable foundation/runtime/imce.foundation.runtime.buffer_test
+[115/167] Linking CXX executable foundation/runtime/imce.foundation.runtime.device_test
+[116/167] Linking CXX executable foundation/records/imce.foundation.records.value_test
+[117/167] Linking CXX executable foundation/runtime/imce.foundation.runtime.parallel_test
+[118/167] Linking CXX executable foundation/runtime/imce.foundation.runtime.memory_space_test
+[119/167] Linking CXX executable foundation/runtime/imce_foundation_runtime_cuda_consumer
+[120/167] Building CXX object engine/request/CMakeFiles/imce.engine.request.semantic_test.dir/tests/semantic_test.cc.o
+[121/167] Linking CXX executable kernels/algebra/imce.kernels.algebra.dense_test
+[122/167] Linking CXX executable kernels/estimate/imce.kernels.estimate.reference_test
+[123/167] Linking CXX executable kernels/algebra/imce.kernels.algebra.newton_test
+[124/167] Linking CXX executable kernels/estimate/imce.kernels.estimate.step_doubling_test
+[125/167] Building CXX object solvers/ode/CMakeFiles/imce.solvers.ode.relaxation_test.dir/tests/relaxation_test.cc.o
+[126/167] Building CXX object kernels/time/CMakeFiles/imce.kernels.time.control_test.dir/tests/control_test.cc.o
+[127/167] Linking CXX executable kernels/mesh/imce.kernels.mesh.uniform_mesh_test
+[128/167] Linking CXX executable kernels/observe/imce.kernels.observe.norm_test
+[129/167] Linking CXX executable kernels/observe/imce.kernels.observe.sample_test
+[130/167] Linking CXX executable kernels/quadrature/imce.kernels.quadrature.rule_test
+[131/167] Building CXX object engine/select/CMakeFiles/imce.engine.select.rule_test.dir/tests/rule_test.cc.o
+[132/167] Linking CXX executable kernels/quadrature/imce.kernels.quadrature.integrate_test
+[133/167] Linking CXX executable kernels/space/imce.kernels.space.reference_test
+[134/167] Linking CXX executable kernels/time/imce.kernels.time.reference_test
+[135/167] Linking CXX executable kernels/space/imce.kernels.space.elliptic_test
+[136/167] Linking CXX executable kernels/time/imce.kernels.time.stability_test
+[137/167] Linking CXX executable kernels/time/imce.kernels.time.control_test
+[138/167] Linking CXX executable solvers/ode/imce.solvers.ode.consumer_test
+[139/167] Linking CXX executable solvers/ode/imce.solvers.ode.catalog_test
+[140/167] Building CXX object engine/select/CMakeFiles/imce.engine.select.interface_test.dir/tests/interface_test.cc.o
+[141/167] Linking CXX executable engine/assess/imce.engine.assess.interface_test
+[142/167] Linking CXX executable engine/assess/imce.engine.assess.fixtures_test
+[143/167] Linking CXX executable solvers/ode/imce.solvers.ode.observer_test
+[144/167] Linking CXX executable engine/assess/imce.engine.assess.table_test
+[145/167] Linking CXX executable solvers/ode/imce.solvers.ode.relaxation_test
+[146/167] Linking CXX executable engine/catalog/imce.engine.catalog.card_test
+[147/167] Linking CXX executable engine/catalog/imce.engine.catalog.filter_test
+[148/167] Linking CXX executable engine/catalog/imce.engine.catalog.fixtures_test
+[149/167] Linking CXX executable engine/request/imce.engine.request.fixtures_test
+[150/167] Linking CXX executable engine/request/imce.engine.request.semantic_test
+[151/167] Linking CXX executable engine/select/imce.engine.select.rule_test
+[152/167] Linking CXX executable engine/select/imce.engine.select.interface_test
+[153/167] Building CXX object kernels/time/CMakeFiles/imce.kernels.time.step_test.dir/tests/step_test.cc.o
+[154/167] Linking CXX executable kernels/time/imce.kernels.time.step_test
+[155/167] Building CXX object engine/select/CMakeFiles/imce.engine.select.select_test.dir/tests/select_test.cc.o
+[156/167] Linking CXX executable engine/select/imce.engine.select.select_test
+[157/167] Building CXX object engine/select/CMakeFiles/imce.engine.select.trials_test.dir/tests/trials_test.cc.o
+[158/167] Linking CXX executable engine/select/imce.engine.select.trials_test
+[159/167] Building CXX object engine/run/CMakeFiles/imce.engine.run.interface_test.dir/tests/interface_test.cc.o
+[160/167] Linking CXX executable engine/run/imce.engine.run.interface_test
+[161/167] Building CXX object engine/run/CMakeFiles/imce.engine.run.charges_test.dir/tests/charges_test.cc.o
+[162/167] Building CXX object engine/run/CMakeFiles/imce.engine.run.retry_test.dir/tests/retry_test.cc.o
+[163/167] Linking CXX executable engine/run/imce.engine.run.charges_test
+[164/167] Linking CXX executable engine/run/imce.engine.run.retry_test
+UpdateCTestConfiguration  from :<repo>/build/proto-cuda-release/DartConfiguration.tcl
+Parse Config file:<repo>/build/proto-cuda-release/DartConfiguration.tcl
+Test project <repo>/build/proto-cuda-release
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 6
+      Start   6: imce.foundation.array.array
+
+6: Test command: <repo>/build/proto-cuda-release/foundation/array/imce.foundation.array.array_test
+6: Working Directory: <repo>/build/proto-cuda-release/foundation/array
+6: Test timeout computed to be: 60
+6: Running main() from <repo>/build/proto-cuda-release/_deps/googletest-src/googletest/src/gtest_main.cc
+6: [==========] Running 21 tests from 2 test suites.
+6: [----------] Global test environment set-up.
+6: [----------] 1 test from Array
+6: [ RUN      ] Array.MovingLeavesTheSourceEmpty
+6: [       OK ] Array.MovingLeavesTheSourceEmpty (0 ms)
+6: [----------] 1 test from Array (0 ms total)
+6: 
+6: [----------] 20 tests from Spaces/InSpace
+6: [ RUN      ] Spaces/InSpace.DeviceArraysAreRefusedWithoutTheDevice/host
+6: [       OK ] Spaces/InSpace.DeviceArraysAreRefusedWithoutTheDevice/host (0 ms)
+6: [ RUN      ] Spaces/InSpace.DeviceArraysAreRefusedWithoutTheDevice/device
+6: [       OK ] Spaces/InSpace.DeviceArraysAreRefusedWithoutTheDevice/device (1567 ms)
+6: [ RUN      ] Spaces/InSpace.ANewArrayIsZeroInItsLayout/host
+6: [       OK ] Spaces/InSpace.ANewArrayIsZeroInItsLayout/host (0 ms)
+6: [ RUN      ] Spaces/InSpace.ANewArrayIsZeroInItsLayout/device
+6: [       OK ] Spaces/InSpace.ANewArrayIsZeroInItsLayout/device (1 ms)
+6: [ RUN      ] Spaces/InSpace.ACopyToTheSpaceAndBackKeepsTheElements/host
+6: [       OK ] Spaces/InSpace.ACopyToTheSpaceAndBackKeepsTheElements/host (0 ms)
+6: [ RUN      ] Spaces/InSpace.ACopyToTheSpaceAndBackKeepsTheElements/device
+6: [       OK ] Spaces/InSpace.ACopyToTheSpaceAndBackKeepsTheElements/device (0 ms)
+6: [ RUN      ] Spaces/InSpace.ACopyBetweenDifferentExtentsIsAShapeError/host
+6: [       OK ] Spaces/InSpace.ACopyBetweenDifferentExtentsIsAShapeError/host (0 ms)
+6: [ RUN      ] Spaces/InSpace.ACopyBetweenDifferentExtentsIsAShapeError/device
+6: [       OK ] Spaces/InSpace.ACopyBetweenDifferentExtentsIsAShapeError/device (0 ms)
+6: [ RUN      ] Spaces/InSpace.ACopyBetweenDifferentLayoutsIsRefused/host
+6: [       OK ] Spaces/InSpace.ACopyBetweenDifferentLayoutsIsRefused/host (0 ms)
+6: [ RUN      ] Spaces/InSpace.ACopyBetweenDifferentLayoutsIsRefused/device
+6: [       OK ] Spaces/InSpace.ACopyBetweenDifferentLayoutsIsRefused/device (0 ms)
+6: [ RUN      ] Spaces/InSpace.HostViewRefusesDeviceMemory/host
+6: [       OK ] Spaces/InSpace.HostViewRefusesDeviceMemory/host (0 ms)
+6: [ RUN      ] Spaces/InSpace.HostViewRefusesDeviceMemory/device
+6: [       OK ] Spaces/InSpace.HostViewRefusesDeviceMemory/device (0 ms)
+6: [ RUN      ] Spaces/InSpace.ASubviewReachesItsPartOfTheArray/host
+6: [       OK ] Spaces/InSpace.ASubviewReachesItsPartOfTheArray/host (0 ms)
+6: [ RUN      ] Spaces/InSpace.ASubviewReachesItsPartOfTheArray/device
+6: [       OK ] Spaces/InSpace.ASubviewReachesItsPartOfTheArray/device (0 ms)
+6: [ RUN      ] Spaces/InSpace.ViewsRefuseWhatTheirLayoutCannotReach/host
+6: [       OK ] Spaces/InSpace.ViewsRefuseWhatTheirLayoutCannotReach/host (0 ms)
+6: [ RUN      ] Spaces/InSpace.ViewsRefuseWhatTheirLayoutCannotReach/device
+6: [       OK ] Spaces/InSpace.ViewsRefuseWhatTheirLayoutCannotReach/device (0 ms)
+6: [ RUN      ] Spaces/InSpace.SubscriptsFollowTheLayout/host
+6: [       OK ] Spaces/InSpace.SubscriptsFollowTheLayout/host (0 ms)
+6: [ RUN      ] Spaces/InSpace.SubscriptsFollowTheLayout/device
+6: [       OK ] Spaces/InSpace.SubscriptsFollowTheLayout/device (0 ms)
+6: [ RUN      ] Spaces/InSpace.ABufferBeyondTheByteRangeIsAnOverflow/host
+6: [       OK ] Spaces/InSpace.ABufferBeyondTheByteRangeIsAnOverflow/host (0 ms)
+6: [ RUN      ] Spaces/InSpace.ABufferBeyondTheByteRangeIsAnOverflow/device
+6: [       OK ] Spaces/InSpace.ABufferBeyondTheByteRangeIsAnOverflow/device (0 ms)
+6: [----------] 20 tests from Spaces/InSpace (1570 ms total)
+6: 
+6: [----------] Global test environment tear-down
+6: [==========] 21 tests from 2 test suites ran. (1570 ms total)
+6: [  PASSED  ] 21 tests.
+ 1/37 Test   #6: imce.foundation.array.array ...................................   Passed    1.62 sec
+test 7
+      Start   7: imce.foundation.array.element_wise
+
+7: Test command: <repo>/build/proto-cuda-release/foundation/array/imce.foundation.array.element_wise_test
+7: Working Directory: <repo>/build/proto-cuda-release/foundation/array
+7: Test timeout computed to be: 60
+7: Running main() from <repo>/build/proto-cuda-release/_deps/googletest-src/googletest/src/gtest_main.cc
+7: [==========] Running 25 tests from 2 test suites.
+7: [----------] Global test environment set-up.
+7: [----------] 1 test from Assign
+7: [ RUN      ] Assign.CopiesAnUnmovableType
+7: [       OK ] Assign.CopiesAnUnmovableType (0 ms)
+7: [----------] 1 test from Assign (0 ms total)
+7: 
+7: [----------] 24 tests from Spaces/InSpace
+7: [ RUN      ] Spaces/InSpace.DeviceWorkIsRefusedWithoutTheDevice/host
+7: [       OK ] Spaces/InSpace.DeviceWorkIsRefusedWithoutTheDevice/host (0 ms)
+7: [ RUN      ] Spaces/InSpace.DeviceWorkIsRefusedWithoutTheDevice/device
+7: [       OK ] Spaces/InSpace.DeviceWorkIsRefusedWithoutTheDevice/device (0 ms)
+7: [ RUN      ] Spaces/InSpace.FillSetsEveryElement/host
+7: [       OK ] Spaces/InSpace.FillSetsEveryElement/host (0 ms)
+7: [ RUN      ] Spaces/InSpace.FillSetsEveryElement/device
+7: [       OK ] Spaces/InSpace.FillSetsEveryElement/device (189 ms)
+7: [ RUN      ] Spaces/InSpace.TransformCombinesOperandsOfDifferentLayouts/host
+7: [       OK ] Spaces/InSpace.TransformCombinesOperandsOfDifferentLayouts/host (0 ms)
+7: [ RUN      ] Spaces/InSpace.TransformCombinesOperandsOfDifferentLayouts/device
+7: [       OK ] Spaces/InSpace.TransformCombinesOperandsOfDifferentLayouts/device (0 ms)
+7: [ RUN      ] Spaces/InSpace.TransformUpdatesItsOutputInPlace/host
+7: [       OK ] Spaces/InSpace.TransformUpdatesItsOutputInPlace/host (0 ms)
+7: [ RUN      ] Spaces/InSpace.TransformUpdatesItsOutputInPlace/device
+7: [       OK ] Spaces/InSpace.TransformUpdatesItsOutputInPlace/device (0 ms)
+7: [ RUN      ] Spaces/InSpace.AssignCopiesBetweenLayouts/host
+7: [       OK ] Spaces/InSpace.AssignCopiesBetweenLayouts/host (0 ms)
+7: [ RUN      ] Spaces/InSpace.AssignCopiesBetweenLayouts/device
+7: [       OK ] Spaces/InSpace.AssignCopiesBetweenLayouts/device (0 ms)
+7: [ RUN      ] Spaces/InSpace.AssignConvertsTheElementType/host
+7: [       OK ] Spaces/InSpace.AssignConvertsTheElementType/host (0 ms)
+7: [ RUN      ] Spaces/InSpace.AssignConvertsTheElementType/device
+7: [       OK ] Spaces/InSpace.AssignConvertsTheElementType/device (0 ms)
+7: [ RUN      ] Spaces/InSpace.AStridedViewReachesEveryOtherElement/host
+7: [       OK ] Spaces/InSpace.AStridedViewReachesEveryOtherElement/host (0 ms)
+7: [ RUN      ] Spaces/InSpace.AStridedViewReachesEveryOtherElement/device
+7: [       OK ] Spaces/InSpace.AStridedViewReachesEveryOtherElement/device (0 ms)
+7: [ RUN      ] Spaces/InSpace.TransformReduceSumsOverEveryCoordinate/host
+7: [       OK ] Spaces/InSpace.TransformReduceSumsOverEveryCoordinate/host (0 ms)
+7: [ RUN      ] Spaces/InSpace.TransformReduceSumsOverEveryCoordinate/device
+7: [       OK ] Spaces/InSpace.TransformReduceSumsOverEveryCoordinate/device (0 ms)
+7: [ RUN      ] Spaces/InSpace.OperationsOnNoElementsSucceed/host
+7: [       OK ] Spaces/InSpace.OperationsOnNoElementsSucceed/host (0 ms)
+7: [ RUN      ] Spaces/InSpace.OperationsOnNoElementsSucceed/device
+7: [       OK ] Spaces/InSpace.OperationsOnNoElementsSucceed/device (0 ms)
+7: [ RUN      ] Spaces/InSpace.OperandsOfOtherExtentsAreAShapeError/host
+7: [       OK ] Spaces/InSpace.OperandsOfOtherExtentsAreAShapeError/host (0 ms)
+7: [ RUN      ] Spaces/InSpace.OperandsOfOtherExtentsAreAShapeError/device
+7: [       OK ] Spaces/InSpace.OperandsOfOtherExtentsAreAShapeError/device (0 ms)
+7: [ RUN      ] Spaces/InSpace.AnOperandOverlappingTheOutputOtherwiseIsRefused/host
+7: [       OK ] Spaces/InSpace.AnOperandOverlappingTheOutputOtherwiseIsRefused/host (0 ms)
+7: [ RUN      ] Spaces/InSpace.AnOperandOverlappingTheOutputOtherwiseIsRefused/device
+7: [       OK ] Spaces/InSpace.AnOperandOverlappingTheOutputOtherwiseIsRefused/device (0 ms)
+7: [ RUN      ] Spaces/InSpace.AnOperandInAnotherSpaceIsRefused/host
+7: [       OK ] Spaces/InSpace.AnOperandInAnotherSpaceIsRefused/host (0 ms)
+7: [ RUN      ] Spaces/InSpace.AnOperandInAnotherSpaceIsRefused/device
+7: [       OK ] Spaces/InSpace.AnOperandInAnotherSpaceIsRefused/device (0 ms)
+7: [----------] 24 tests from Spaces/InSpace (191 ms total)
+7: 
+7: [----------] Global test environment tear-down
+7: [==========] 25 tests from 2 test suites ran. (191 ms total)
+7: [  PASSED  ] 25 tests.
+ 2/37 Test   #7: imce.foundation.array.element_wise ............................   Passed    0.24 sec
+test 8
+      Start   8: imce.foundation.array.layout
+
+8: Test command: <repo>/build/proto-cuda-release/foundation/array/imce.foundation.array.layout_test
+8: Working Directory: <repo>/build/proto-cuda-release/foundation/array
+8: Test timeout computed to be: 60
+8: Running main() from <repo>/build/proto-cuda-release/_deps/googletest-src/googletest/src/gtest_main.cc
+8: [==========] Running 14 tests from 2 test suites.
+8: [----------] Global test environment set-up.
+8: [----------] 5 tests from Extents
+8: [ RUN      ] Extents.HoldTheExtentsAndTheirProduct
+8: [       OK ] Extents.HoldTheExtentsAndTheirProduct (0 ms)
+8: [ RUN      ] Extents.TheRankOfASpanIsDeduced
+8: [       OK ] Extents.TheRankOfASpanIsDeduced (0 ms)
+8: [ RUN      ] Extents.ANegativeExtentIsAShapeError
+8: [       OK ] Extents.ANegativeExtentIsAShapeError (0 ms)
+8: [ RUN      ] Extents.AProductBeyondTheIndexRangeIsAnOverflow
+8: [       OK ] Extents.AProductBeyondTheIndexRangeIsAnOverflow (0 ms)
+8: [ RUN      ] Extents.CompareEqualExactlyWhenEveryExtentIs
+8: [       OK ] Extents.CompareEqualExactlyWhenEveryExtentIs (0 ms)
+8: [----------] 5 tests from Extents (0 ms total)
+8: 
+8: [----------] 9 tests from Layout
+8: [ RUN      ] Layout.LeftStridesGrowFromTheFirstDimension
+8: [       OK ] Layout.LeftStridesGrowFromTheFirstDimension (0 ms)
+8: [ RUN      ] Layout.RightStridesGrowFromTheLastDimension
+8: [       OK ] Layout.RightStridesGrowFromTheLastDimension (0 ms)
+8: [ RUN      ] Layout.OffsetsFollowTheStrides
+8: [       OK ] Layout.OffsetsFollowTheStrides (0 ms)
+8: [ RUN      ] Layout.ACoordinateOutsideItsExtentIsAnIndexError
+8: [       OK ] Layout.ACoordinateOutsideItsExtentIsAnIndexError (0 ms)
+8: [ RUN      ] Layout.GivenStridesSpanTheLargestOffset
+8: [       OK ] Layout.GivenStridesSpanTheLargestOffset (0 ms)
+8: [ RUN      ] Layout.ANegativeStrideIsAnInvalidArgument
+8: [       OK ] Layout.ANegativeStrideIsAnInvalidArgument (0 ms)
+8: [ RUN      ] Layout.ALayoutMappingTwoCoordinatesToOneElementIsRefused
+8: [       OK ] Layout.ALayoutMappingTwoCoordinatesToOneElementIsRefused (0 ms)
+8: [ RUN      ] Layout.ASpanBeyondTheIndexRangeIsAnOverflow
+8: [       OK ] Layout.ASpanBeyondTheIndexRangeIsAnOverflow (0 ms)
+8: [ RUN      ] Layout.SameMappingComparesTheStridesThatAreUsed
+8: [       OK ] Layout.SameMappingComparesTheStridesThatAreUsed (0 ms)
+8: [----------] 9 tests from Layout (0 ms total)
+8: 
+8: [----------] Global test environment tear-down
+8: [==========] 14 tests from 2 test suites ran. (0 ms total)
+8: [  PASSED  ] 14 tests.
+ 3/37 Test   #8: imce.foundation.array.layout ..................................   Passed    0.00 sec
+test 9
+      Start   9: imce.foundation.array.array.cuda
+
+9: Test command: <repo>/build/proto-cuda-release/foundation/array/imce.foundation.array.array_test
+9: Working Directory: <repo>/build/proto-cuda-release/foundation/array
+9: Test timeout computed to be: 1500
+9: Running main() from <repo>/build/proto-cuda-release/_deps/googletest-src/googletest/src/gtest_main.cc
+9: [==========] Running 21 tests from 2 test suites.
+9: [----------] Global test environment set-up.
+9: [----------] 1 test from Array
+9: [ RUN      ] Array.MovingLeavesTheSourceEmpty
+9: [       OK ] Array.MovingLeavesTheSourceEmpty (0 ms)
+9: [----------] 1 test from Array (0 ms total)
+9: 
+9: [----------] 20 tests from Spaces/InSpace
+9: [ RUN      ] Spaces/InSpace.DeviceArraysAreRefusedWithoutTheDevice/host
+9: [       OK ] Spaces/InSpace.DeviceArraysAreRefusedWithoutTheDevice/host (0 ms)
+9: [ RUN      ] Spaces/InSpace.DeviceArraysAreRefusedWithoutTheDevice/device
+9: [       OK ] Spaces/InSpace.DeviceArraysAreRefusedWithoutTheDevice/device (210 ms)
+9: [ RUN      ] Spaces/InSpace.ANewArrayIsZeroInItsLayout/host
+9: [       OK ] Spaces/InSpace.ANewArrayIsZeroInItsLayout/host (0 ms)
+9: [ RUN      ] Spaces/InSpace.ANewArrayIsZeroInItsLayout/device
+9: [       OK ] Spaces/InSpace.ANewArrayIsZeroInItsLayout/device (1 ms)
+9: [ RUN      ] Spaces/InSpace.ACopyToTheSpaceAndBackKeepsTheElements/host
+9: [       OK ] Spaces/InSpace.ACopyToTheSpaceAndBackKeepsTheElements/host (0 ms)
+9: [ RUN      ] Spaces/InSpace.ACopyToTheSpaceAndBackKeepsTheElements/device
+9: [       OK ] Spaces/InSpace.ACopyToTheSpaceAndBackKeepsTheElements/device (0 ms)
+9: [ RUN      ] Spaces/InSpace.ACopyBetweenDifferentExtentsIsAShapeError/host
+9: [       OK ] Spaces/InSpace.ACopyBetweenDifferentExtentsIsAShapeError/host (0 ms)
+9: [ RUN      ] Spaces/InSpace.ACopyBetweenDifferentExtentsIsAShapeError/device
+9: [       OK ] Spaces/InSpace.ACopyBetweenDifferentExtentsIsAShapeError/device (0 ms)
+9: [ RUN      ] Spaces/InSpace.ACopyBetweenDifferentLayoutsIsRefused/host
+9: [       OK ] Spaces/InSpace.ACopyBetweenDifferentLayoutsIsRefused/host (0 ms)
+9: [ RUN      ] Spaces/InSpace.ACopyBetweenDifferentLayoutsIsRefused/device
+9: [       OK ] Spaces/InSpace.ACopyBetweenDifferentLayoutsIsRefused/device (0 ms)
+9: [ RUN      ] Spaces/InSpace.HostViewRefusesDeviceMemory/host
+9: [       OK ] Spaces/InSpace.HostViewRefusesDeviceMemory/host (0 ms)
+9: [ RUN      ] Spaces/InSpace.HostViewRefusesDeviceMemory/device
+9: [       OK ] Spaces/InSpace.HostViewRefusesDeviceMemory/device (0 ms)
+9: [ RUN      ] Spaces/InSpace.ASubviewReachesItsPartOfTheArray/host
+9: [       OK ] Spaces/InSpace.ASubviewReachesItsPartOfTheArray/host (0 ms)
+9: [ RUN      ] Spaces/InSpace.ASubviewReachesItsPartOfTheArray/device
+9: [       OK ] Spaces/InSpace.ASubviewReachesItsPartOfTheArray/device (0 ms)
+9: [ RUN      ] Spaces/InSpace.ViewsRefuseWhatTheirLayoutCannotReach/host
+9: [       OK ] Spaces/InSpace.ViewsRefuseWhatTheirLayoutCannotReach/host (0 ms)
+9: [ RUN      ] Spaces/InSpace.ViewsRefuseWhatTheirLayoutCannotReach/device
+9: [       OK ] Spaces/InSpace.ViewsRefuseWhatTheirLayoutCannotReach/device (0 ms)
+9: [ RUN      ] Spaces/InSpace.SubscriptsFollowTheLayout/host
+9: [       OK ] Spaces/InSpace.SubscriptsFollowTheLayout/host (0 ms)
+9: [ RUN      ] Spaces/InSpace.SubscriptsFollowTheLayout/device
+9: [       OK ] Spaces/InSpace.SubscriptsFollowTheLayout/device (0 ms)
+9: [ RUN      ] Spaces/InSpace.ABufferBeyondTheByteRangeIsAnOverflow/host
+9: [       OK ] Spaces/InSpace.ABufferBeyondTheByteRangeIsAnOverflow/host (0 ms)
+9: [ RUN      ] Spaces/InSpace.ABufferBeyondTheByteRangeIsAnOverflow/device
+9: [       OK ] Spaces/InSpace.ABufferBeyondTheByteRangeIsAnOverflow/device (0 ms)
+9: [----------] 20 tests from Spaces/InSpace (213 ms total)
+9: 
+9: [----------] Global test environment tear-down
+9: [==========] 21 tests from 2 test suites ran. (213 ms total)
+9: [  PASSED  ] 21 tests.
+ 4/37 Test   #9: imce.foundation.array.array.cuda ..............................   Passed    0.26 sec
+test 10
+      Start  10: imce.foundation.array.element_wise.cuda
+
+10: Test command: <repo>/build/proto-cuda-release/foundation/array/imce.foundation.array.element_wise_test
+10: Working Directory: <repo>/build/proto-cuda-release/foundation/array
+10: Test timeout computed to be: 1500
+10: Running main() from <repo>/build/proto-cuda-release/_deps/googletest-src/googletest/src/gtest_main.cc
+10: [==========] Running 25 tests from 2 test suites.
+10: [----------] Global test environment set-up.
+10: [----------] 1 test from Assign
+10: [ RUN      ] Assign.CopiesAnUnmovableType
+10: [       OK ] Assign.CopiesAnUnmovableType (0 ms)
+10: [----------] 1 test from Assign (0 ms total)
+10: 
+10: [----------] 24 tests from Spaces/InSpace
+10: [ RUN      ] Spaces/InSpace.DeviceWorkIsRefusedWithoutTheDevice/host
+10: [       OK ] Spaces/InSpace.DeviceWorkIsRefusedWithoutTheDevice/host (0 ms)
+10: [ RUN      ] Spaces/InSpace.DeviceWorkIsRefusedWithoutTheDevice/device
+10: [       OK ] Spaces/InSpace.DeviceWorkIsRefusedWithoutTheDevice/device (0 ms)
+10: [ RUN      ] Spaces/InSpace.FillSetsEveryElement/host
+10: [       OK ] Spaces/InSpace.FillSetsEveryElement/host (0 ms)
+10: [ RUN      ] Spaces/InSpace.FillSetsEveryElement/device
+10: [       OK ] Spaces/InSpace.FillSetsEveryElement/device (220 ms)
+10: [ RUN      ] Spaces/InSpace.TransformCombinesOperandsOfDifferentLayouts/host
+10: [       OK ] Spaces/InSpace.TransformCombinesOperandsOfDifferentLayouts/host (0 ms)
+10: [ RUN      ] Spaces/InSpace.TransformCombinesOperandsOfDifferentLayouts/device
+10: [       OK ] Spaces/InSpace.TransformCombinesOperandsOfDifferentLayouts/device (0 ms)
+10: [ RUN      ] Spaces/InSpace.TransformUpdatesItsOutputInPlace/host
+10: [       OK ] Spaces/InSpace.TransformUpdatesItsOutputInPlace/host (0 ms)
+10: [ RUN      ] Spaces/InSpace.TransformUpdatesItsOutputInPlace/device
+10: [       OK ] Spaces/InSpace.TransformUpdatesItsOutputInPlace/device (0 ms)
+10: [ RUN      ] Spaces/InSpace.AssignCopiesBetweenLayouts/host
+10: [       OK ] Spaces/InSpace.AssignCopiesBetweenLayouts/host (0 ms)
+10: [ RUN      ] Spaces/InSpace.AssignCopiesBetweenLayouts/device
+10: [       OK ] Spaces/InSpace.AssignCopiesBetweenLayouts/device (0 ms)
+10: [ RUN      ] Spaces/InSpace.AssignConvertsTheElementType/host
+10: [       OK ] Spaces/InSpace.AssignConvertsTheElementType/host (0 ms)
+10: [ RUN      ] Spaces/InSpace.AssignConvertsTheElementType/device
+10: [       OK ] Spaces/InSpace.AssignConvertsTheElementType/device (0 ms)
+10: [ RUN      ] Spaces/InSpace.AStridedViewReachesEveryOtherElement/host
+10: [       OK ] Spaces/InSpace.AStridedViewReachesEveryOtherElement/host (0 ms)
+10: [ RUN      ] Spaces/InSpace.AStridedViewReachesEveryOtherElement/device
+10: [       OK ] Spaces/InSpace.AStridedViewReachesEveryOtherElement/device (0 ms)
+10: [ RUN      ] Spaces/InSpace.TransformReduceSumsOverEveryCoordinate/host
+10: [       OK ] Spaces/InSpace.TransformReduceSumsOverEveryCoordinate/host (0 ms)
+10: [ RUN      ] Spaces/InSpace.TransformReduceSumsOverEveryCoordinate/device
+10: [       OK ] Spaces/InSpace.TransformReduceSumsOverEveryCoordinate/device (0 ms)
+10: [ RUN      ] Spaces/InSpace.OperationsOnNoElementsSucceed/host
+10: [       OK ] Spaces/InSpace.OperationsOnNoElementsSucceed/host (0 ms)
+10: [ RUN      ] Spaces/InSpace.OperationsOnNoElementsSucceed/device
+10: [       OK ] Spaces/InSpace.OperationsOnNoElementsSucceed/device (0 ms)
+10: [ RUN      ] Spaces/InSpace.OperandsOfOtherExtentsAreAShapeError/host
+10: [       OK ] Spaces/InSpace.OperandsOfOtherExtentsAreAShapeError/host (0 ms)
+10: [ RUN      ] Spaces/InSpace.OperandsOfOtherExtentsAreAShapeError/device
+10: [       OK ] Spaces/InSpace.OperandsOfOtherExtentsAreAShapeError/device (0 ms)
+10: [ RUN      ] Spaces/InSpace.AnOperandOverlappingTheOutputOtherwiseIsRefused/host
+10: [       OK ] Spaces/InSpace.AnOperandOverlappingTheOutputOtherwiseIsRefused/host (0 ms)
+10: [ RUN      ] Spaces/InSpace.AnOperandOverlappingTheOutputOtherwiseIsRefused/device
+10: [       OK ] Spaces/InSpace.AnOperandOverlappingTheOutputOtherwiseIsRefused/device (0 ms)
+10: [ RUN      ] Spaces/InSpace.AnOperandInAnotherSpaceIsRefused/host
+10: [       OK ] Spaces/InSpace.AnOperandInAnotherSpaceIsRefused/host (0 ms)
+10: [ RUN      ] Spaces/InSpace.AnOperandInAnotherSpaceIsRefused/device
+10: [       OK ] Spaces/InSpace.AnOperandInAnotherSpaceIsRefused/device (0 ms)
+10: [----------] 24 tests from Spaces/InSpace (222 ms total)
+10: 
+10: [----------] Global test environment tear-down
+10: [==========] 25 tests from 2 test suites ran. (222 ms total)
+10: [  PASSED  ] 25 tests.
+ 5/37 Test  #10: imce.foundation.array.element_wise.cuda .......................   Passed    0.30 sec
+test 11
+      Start  11: imce.foundation.array.layout.cuda
+
+11: Test command: <repo>/build/proto-cuda-release/foundation/array/imce.foundation.array.layout_test
+11: Working Directory: <repo>/build/proto-cuda-release/foundation/array
+11: Test timeout computed to be: 1500
+11: Running main() from <repo>/build/proto-cuda-release/_deps/googletest-src/googletest/src/gtest_main.cc
+11: [==========] Running 14 tests from 2 test suites.
+11: [----------] Global test environment set-up.
+11: [----------] 5 tests from Extents
+11: [ RUN      ] Extents.HoldTheExtentsAndTheirProduct
+11: [       OK ] Extents.HoldTheExtentsAndTheirProduct (0 ms)
+11: [ RUN      ] Extents.TheRankOfASpanIsDeduced
+11: [       OK ] Extents.TheRankOfASpanIsDeduced (0 ms)
+11: [ RUN      ] Extents.ANegativeExtentIsAShapeError
+11: [       OK ] Extents.ANegativeExtentIsAShapeError (0 ms)
+11: [ RUN      ] Extents.AProductBeyondTheIndexRangeIsAnOverflow
+11: [       OK ] Extents.AProductBeyondTheIndexRangeIsAnOverflow (0 ms)
+11: [ RUN      ] Extents.CompareEqualExactlyWhenEveryExtentIs
+11: [       OK ] Extents.CompareEqualExactlyWhenEveryExtentIs (0 ms)
+11: [----------] 5 tests from Extents (0 ms total)
+11: 
+11: [----------] 9 tests from Layout
+11: [ RUN      ] Layout.LeftStridesGrowFromTheFirstDimension
+11: [       OK ] Layout.LeftStridesGrowFromTheFirstDimension (0 ms)
+11: [ RUN      ] Layout.RightStridesGrowFromTheLastDimension
+11: [       OK ] Layout.RightStridesGrowFromTheLastDimension (0 ms)
+11: [ RUN      ] Layout.OffsetsFollowTheStrides
+11: [       OK ] Layout.OffsetsFollowTheStrides (0 ms)
+11: [ RUN      ] Layout.ACoordinateOutsideItsExtentIsAnIndexError
+11: [       OK ] Layout.ACoordinateOutsideItsExtentIsAnIndexError (0 ms)
+11: [ RUN      ] Layout.GivenStridesSpanTheLargestOffset
+11: [       OK ] Layout.GivenStridesSpanTheLargestOffset (0 ms)
+11: [ RUN      ] Layout.ANegativeStrideIsAnInvalidArgument
+11: [       OK ] Layout.ANegativeStrideIsAnInvalidArgument (0 ms)
+11: [ RUN      ] Layout.ALayoutMappingTwoCoordinatesToOneElementIsRefused
+11: [       OK ] Layout.ALayoutMappingTwoCoordinatesToOneElementIsRefused (0 ms)
+11: [ RUN      ] Layout.ASpanBeyondTheIndexRangeIsAnOverflow
+11: [       OK ] Layout.ASpanBeyondTheIndexRangeIsAnOverflow (0 ms)
+11: [ RUN      ] Layout.SameMappingComparesTheStridesThatAreUsed
+11: [       OK ] Layout.SameMappingComparesTheStridesThatAreUsed (0 ms)
+11: [----------] 9 tests from Layout (0 ms total)
+11: 
+11: [----------] Global test environment tear-down
+11: [==========] 14 tests from 2 test suites ran. (0 ms total)
+11: [  PASSED  ] 14 tests.
+ 6/37 Test  #11: imce.foundation.array.layout.cuda .............................   Passed    0.01 sec
+test 12
+      Start  12: imce.foundation.array.no_exceptions
+
+12: Test command: /usr/bin/cmake "--build" "<repo>/build/proto-cuda-release" "--target" "imce_foundation_array_no_exceptions"
+12: Working Directory: <repo>/build/proto-cuda-release/foundation/array
+12: Test timeout computed to be: 1500
+12: [0/2] Re-checking globbed directories...
+12: [1/3] Building CXX object foundation/array/CMakeFiles/imce_foundation_array_no_exceptions.dir/tests/no_exceptions.cc.o
+12: [2/3] Linking CXX static library foundation/array/libimce_foundation_array_no_exceptions.a
+ 7/37 Test  #12: imce.foundation.array.no_exceptions ...........................   Passed    1.74 sec
+test 13
+      Start  13: imce.foundation.array.interface
+
+13: Test command: /usr/bin/cmake "-DJSON=<repo>/research/interfaces/array.json" "-DRUNTIME=<repo>/research/interfaces/runtime.json" "-DINCLUDES=<repo>/build/proto-cuda-release/imce_umbrella/foundation|<repo>/foundation/include|<repo>/foundation/array/include|<repo>/foundation/core/include|<repo>/foundation/io/include|<repo>/foundation/linalg/include|<repo>/foundation/metering/include|<repo>/foundation/records/include|<repo>/foundation/runtime/include|/usr/local/cuda-13.3/targets/x86_64-linux/include|/usr/local/cuda-13.3/targets/x86_64-linux/include/cccl" "-DCXX=/usr/bin/g++-15" "-DWORK=<repo>/build/proto-cuda-release/foundation/array/interface" "-P" "<repo>/foundation/array/cmake/check_interface.cmake"
+13: Working Directory: <repo>/build/proto-cuda-release/foundation/array
+13: Test timeout computed to be: 1500
+13: check_interface: 2 memory spaces (host;device), layouts LayoutLeft;LayoutRight;LayoutStride, operations Fill;Transform;Assign;TransformReduce;Sum;Copy, headers imce/foundation/array/extents.h;imce/foundation/array/layout.h;imce/foundation/array/array_view.h;imce/foundation/array/array.h;imce/foundation/array/element_wise.h
+ 8/37 Test  #13: imce.foundation.array.interface ...............................   Passed    0.60 sec
+test 14
+      Start  14: imce.foundation.array.interface_mutant_none
+
+14: Test command: /usr/bin/cmake "-DJSON=<repo>/research/interfaces/array.json" "-DRUNTIME=<repo>/research/interfaces/runtime.json" "-DINCLUDES=<repo>/build/proto-cuda-release/imce_umbrella/foundation|<repo>/foundation/include|<repo>/foundation/array/include|<repo>/foundation/core/include|<repo>/foundation/io/include|<repo>/foundation/linalg/include|<repo>/foundation/metering/include|<repo>/foundation/records/include|<repo>/foundation/runtime/include|/usr/local/cuda-13.3/targets/x86_64-linux/include|/usr/local/cuda-13.3/targets/x86_64-linux/include/cccl" "-DCXX=/usr/bin/g++-15" "-DWORK=<repo>/build/proto-cuda-release/foundation/array/interface_none" "-DMUTANT=none" "-DEXPECT=" "-P" "<repo>/foundation/array/cmake/check_interface_mutant.cmake"
+14: Working Directory: <repo>/build/proto-cuda-release/foundation/array
+14: Test timeout computed to be: 1500
+14: check_interface: 2 memory spaces (host;device), layouts LayoutLeft;LayoutRight;LayoutStride, operations Fill;Transform;Assign;TransformReduce;Sum;Copy, headers imce/foundation/array/extents.h;imce/foundation/array/layout.h;imce/foundation/array/array_view.h;imce/foundation/array/array.h;imce/foundation/array/element_wise.h
+14: 
+ 9/37 Test  #14: imce.foundation.array.interface_mutant_none ...................   Passed    0.57 sec
+test 15
+      Start  15: imce.foundation.array.interface_mutant_extra_space
+
+15: Test command: /usr/bin/cmake "-DJSON=<repo>/research/interfaces/array.json" "-DRUNTIME=<repo>/research/interfaces/runtime.json" "-DINCLUDES=<repo>/build/proto-cuda-release/imce_umbrella/foundation|<repo>/foundation/include|<repo>/foundation/array/include|<repo>/foundation/core/include|<repo>/foundation/io/include|<repo>/foundation/linalg/include|<repo>/foundation/metering/include|<repo>/foundation/records/include|<repo>/foundation/runtime/include|/usr/local/cuda-13.3/targets/x86_64-linux/include|/usr/local/cuda-13.3/targets/x86_64-linux/include/cccl" "-DCXX=/usr/bin/g++-15" "-DWORK=<repo>/build/proto-cuda-release/foundation/array/interface_extra_space" "-DMUTANT=extra_space" "-DEXPECT=headers do not match&number of memory spaces" "-P" "<repo>/foundation/array/cmake/check_interface_mutant.cmake"
+15: Working Directory: <repo>/build/proto-cuda-release/foundation/array
+15: Test timeout computed to be: 1500
+15: CMake Error at <repo>/foundation/array/cmake/check_interface.cmake:90 (message):
+15:   check_interface: the headers do not match array.json:
+15: 
+15:   
+15:   <repo>/build/proto-cuda-release/foundation/array/interface_extra_space/check/probe.cc:7:39:
+15:   error: static assertion failed: array.json lists a different number of
+15:   memory spaces
+15: 
+15:       7 | static_assert(imce::kMemorySpaceCount == 3,
+15:         |               ~~~~~~~~~~~~~~~~~~~~~~~~^~~~
+15: 
+15:   
+15:   <repo>/build/proto-cuda-release/foundation/array/interface_extra_space/check/probe.cc:7:39:
+15:   note: the comparison reduces to ‘(2 == 3)’
+15: 
+15:   
+15:   <repo>/build/proto-cuda-release/foundation/array/interface_extra_space/check/probe.cc:14:24:
+15:   error: ‘kManaged’ is not a member of ‘imce::MemorySpace’
+15: 
+15:      14 |     imce::MemorySpace::kManaged) == "managed");
+15:         |                        ^~~~~~~~
+15: 
+15: 
+15: 
+15: 
+10/37 Test  #15: imce.foundation.array.interface_mutant_extra_space ............   Passed    0.48 sec
+test 16
+      Start  16: imce.foundation.array.interface_mutant_missing_space
+
+16: Test command: /usr/bin/cmake "-DJSON=<repo>/research/interfaces/array.json" "-DRUNTIME=<repo>/research/interfaces/runtime.json" "-DINCLUDES=<repo>/build/proto-cuda-release/imce_umbrella/foundation|<repo>/foundation/include|<repo>/foundation/array/include|<repo>/foundation/core/include|<repo>/foundation/io/include|<repo>/foundation/linalg/include|<repo>/foundation/metering/include|<repo>/foundation/records/include|<repo>/foundation/runtime/include|/usr/local/cuda-13.3/targets/x86_64-linux/include|/usr/local/cuda-13.3/targets/x86_64-linux/include/cccl" "-DCXX=/usr/bin/g++-15" "-DWORK=<repo>/build/proto-cuda-release/foundation/array/interface_missing_space" "-DMUTANT=missing_space" "-DEXPECT=headers do not match&number of memory spaces" "-P" "<repo>/foundation/array/cmake/check_interface_mutant.cmake"
+16: Working Directory: <repo>/build/proto-cuda-release/foundation/array
+16: Test timeout computed to be: 1500
+16: CMake Error at <repo>/foundation/array/cmake/check_interface.cmake:90 (message):
+16:   check_interface: the headers do not match array.json:
+16: 
+16:   
+16:   <repo>/build/proto-cuda-release/foundation/array/interface_missing_space/check/probe.cc:7:39:
+16:   error: static assertion failed: array.json lists a different number of
+16:   memory spaces
+16: 
+16:       7 | static_assert(imce::kMemorySpaceCount == 1,
+16:         |               ~~~~~~~~~~~~~~~~~~~~~~~~^~~~
+16: 
+16:   
+16:   <repo>/build/proto-cuda-release/foundation/array/interface_missing_space/check/probe.cc:7:39:
+16:   note: the comparison reduces to ‘(2 == 1)’
+16: 
+16: 
+16: 
+16: 
+11/37 Test  #16: imce.foundation.array.interface_mutant_missing_space ..........   Passed    0.59 sec
+test 17
+      Start  17: imce.foundation.array.interface_mutant_repeated_space
+
+17: Test command: /usr/bin/cmake "-DJSON=<repo>/research/interfaces/array.json" "-DRUNTIME=<repo>/research/interfaces/runtime.json" "-DINCLUDES=<repo>/build/proto-cuda-release/imce_umbrella/foundation|<repo>/foundation/include|<repo>/foundation/array/include|<repo>/foundation/core/include|<repo>/foundation/io/include|<repo>/foundation/linalg/include|<repo>/foundation/metering/include|<repo>/foundation/records/include|<repo>/foundation/runtime/include|/usr/local/cuda-13.3/targets/x86_64-linux/include|/usr/local/cuda-13.3/targets/x86_64-linux/include/cccl" "-DCXX=/usr/bin/g++-15" "-DWORK=<repo>/build/proto-cuda-release/foundation/array/interface_repeated_space" "-DMUTANT=repeated_space" "-DEXPECT=repeats 'host'" "-P" "<repo>/foundation/array/cmake/check_interface_mutant.cmake"
+17: Working Directory: <repo>/build/proto-cuda-release/foundation/array
+17: Test timeout computed to be: 1500
+17: CMake Error at <repo>/foundation/array/cmake/check_interface.cmake:43 (message):
+17:   check_interface: memory_spaces repeats 'host'
+17: Call Stack (most recent call first):
+17:   <repo>/foundation/array/cmake/check_interface.cmake:52 (imce_read_interface_names)
+17: 
+17: 
+17: 
+12/37 Test  #17: imce.foundation.array.interface_mutant_repeated_space .........   Passed    0.02 sec
+test 18
+      Start  18: imce.foundation.array.interface_mutant_unknown_layout
+
+18: Test command: /usr/bin/cmake "-DJSON=<repo>/research/interfaces/array.json" "-DRUNTIME=<repo>/research/interfaces/runtime.json" "-DINCLUDES=<repo>/build/proto-cuda-release/imce_umbrella/foundation|<repo>/foundation/include|<repo>/foundation/array/include|<repo>/foundation/core/include|<repo>/foundation/io/include|<repo>/foundation/linalg/include|<repo>/foundation/metering/include|<repo>/foundation/records/include|<repo>/foundation/runtime/include|/usr/local/cuda-13.3/targets/x86_64-linux/include|/usr/local/cuda-13.3/targets/x86_64-linux/include/cccl" "-DCXX=/usr/bin/g++-15" "-DWORK=<repo>/build/proto-cuda-release/foundation/array/interface_unknown_layout" "-DMUTANT=unknown_layout" "-DEXPECT=headers do not match&LayoutDiagonal" "-P" "<repo>/foundation/array/cmake/check_interface_mutant.cmake"
+18: Working Directory: <repo>/build/proto-cuda-release/foundation/array
+18: Test timeout computed to be: 1500
+18: CMake Error at <repo>/foundation/array/cmake/check_interface.cmake:90 (message):
+18:   check_interface: the headers do not match array.json:
+18: 
+18:   
+18:   <repo>/build/proto-cuda-release/foundation/array/interface_unknown_layout/check/probe.cc:23:13:
+18:   error: ‘LayoutDiagonal’ has not been declared in ‘imce’
+18: 
+18:      23 | using imce::LayoutDiagonal;
+18:         |             ^~~~~~~~~~~~~~
+18: 
+18: 
+18: 
+18: 
+13/37 Test  #18: imce.foundation.array.interface_mutant_unknown_layout .........   Passed    0.51 sec
+test 19
+      Start  19: imce.foundation.array.interface_mutant_unknown_operation
+
+19: Test command: /usr/bin/cmake "-DJSON=<repo>/research/interfaces/array.json" "-DRUNTIME=<repo>/research/interfaces/runtime.json" "-DINCLUDES=<repo>/build/proto-cuda-release/imce_umbrella/foundation|<repo>/foundation/include|<repo>/foundation/array/include|<repo>/foundation/core/include|<repo>/foundation/io/include|<repo>/foundation/linalg/include|<repo>/foundation/metering/include|<repo>/foundation/records/include|<repo>/foundation/runtime/include|/usr/local/cuda-13.3/targets/x86_64-linux/include|/usr/local/cuda-13.3/targets/x86_64-linux/include/cccl" "-DCXX=/usr/bin/g++-15" "-DWORK=<repo>/build/proto-cuda-release/foundation/array/interface_unknown_operation" "-DMUTANT=unknown_operation" "-DEXPECT=headers do not match&Scatter" "-P" "<repo>/foundation/array/cmake/check_interface_mutant.cmake"
+19: Working Directory: <repo>/build/proto-cuda-release/foundation/array
+19: Test timeout computed to be: 1500
+19: CMake Error at <repo>/foundation/array/cmake/check_interface.cmake:90 (message):
+19:   check_interface: the headers do not match array.json:
+19: 
+19:   
+19:   <repo>/build/proto-cuda-release/foundation/array/interface_unknown_operation/check/probe.cc:41:13:
+19:   error: ‘Scatter’ has not been declared in ‘imce’
+19: 
+19:      41 | using imce::Scatter;
+19:         |             ^~~~~~~
+19: 
+19: 
+19: 
+19: 
+14/37 Test  #19: imce.foundation.array.interface_mutant_unknown_operation ......   Passed    0.56 sec
+test 20
+      Start  20: imce.foundation.array.interface_mutant_missing_header
+
+20: Test command: /usr/bin/cmake "-DJSON=<repo>/research/interfaces/array.json" "-DRUNTIME=<repo>/research/interfaces/runtime.json" "-DINCLUDES=<repo>/build/proto-cuda-release/imce_umbrella/foundation|<repo>/foundation/include|<repo>/foundation/array/include|<repo>/foundation/core/include|<repo>/foundation/io/include|<repo>/foundation/linalg/include|<repo>/foundation/metering/include|<repo>/foundation/records/include|<repo>/foundation/runtime/include|/usr/local/cuda-13.3/targets/x86_64-linux/include|/usr/local/cuda-13.3/targets/x86_64-linux/include/cccl" "-DCXX=/usr/bin/g++-15" "-DWORK=<repo>/build/proto-cuda-release/foundation/array/interface_missing_header" "-DMUTANT=missing_header" "-DEXPECT=headers do not match&imce/foundation/array/missing.h" "-P" "<repo>/foundation/array/cmake/check_interface_mutant.cmake"
+20: Working Directory: <repo>/build/proto-cuda-release/foundation/array
+20: Test timeout computed to be: 1500
+20: CMake Error at <repo>/foundation/array/cmake/check_interface.cmake:90 (message):
+20:   check_interface: the headers do not match array.json:
+20: 
+20:   
+20:   <repo>/build/proto-cuda-release/foundation/array/interface_missing_header/check/probe.cc:6:10:
+20:   fatal error: imce/foundation/array/missing.h: No such file or directory
+20: 
+20:       6 | #include "imce/foundation/array/missing.h"
+20:         |          ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+20: 
+20:   compilation terminated.
+20: 
+20: 
+20: 
+20: 
+15/37 Test  #20: imce.foundation.array.interface_mutant_missing_header .........   Passed    0.12 sec
+test 21
+      Start  21: imce.foundation.array.interface_mutant_runtime_differs
+
+21: Test command: /usr/bin/cmake "-DJSON=<repo>/research/interfaces/array.json" "-DRUNTIME=<repo>/research/interfaces/runtime.json" "-DINCLUDES=<repo>/build/proto-cuda-release/imce_umbrella/foundation|<repo>/foundation/include|<repo>/foundation/array/include|<repo>/foundation/core/include|<repo>/foundation/io/include|<repo>/foundation/linalg/include|<repo>/foundation/metering/include|<repo>/foundation/records/include|<repo>/foundation/runtime/include|/usr/local/cuda-13.3/targets/x86_64-linux/include|/usr/local/cuda-13.3/targets/x86_64-linux/include/cccl" "-DCXX=/usr/bin/g++-15" "-DWORK=<repo>/build/proto-cuda-release/foundation/array/interface_runtime_differs" "-DMUTANT=runtime_differs" "-DEXPECT=memory_spaces of array.json (device, host) differ from runtime.json (device, host, managed)" "-P" "<repo>/foundation/array/cmake/check_interface_mutant.cmake"
+21: Working Directory: <repo>/build/proto-cuda-release/foundation/array
+21: Test timeout computed to be: 1500
+21: CMake Error at <repo>/foundation/array/cmake/check_interface.cmake:102 (message):
+21:   check_interface: memory_spaces of array.json (device, host) differ from
+21:   runtime.json (device, host, managed)
+21: 
+21: 
+21: 
+16/37 Test  #21: imce.foundation.array.interface_mutant_runtime_differs ........   Passed    0.52 sec
+test 22
+      Start  22: imce.foundation.array.docs
+
+22: Test command: /usr/bin/cmake "-DDOXYGEN=/usr/bin/doxygen" "-DINPUT=<repo>/foundation/array/include" "-DSTRIP=<repo>" "-DBUILD=<repo>/build/proto-cuda-release" "-DWORK=<repo>/build/proto-cuda-release/foundation/array/docs" "-DEXPECT=pass" "-P" "<repo>/foundation/core/cmake/check_docs.cmake"
+22: Working Directory: <repo>/build/proto-cuda-release/foundation/array
+22: Test timeout computed to be: 1500
+22: doxygen exit: 0
+22: 
+22: check_docs: no warning and no machine path in the XML
+17/37 Test  #22: imce.foundation.array.docs ....................................   Passed    0.09 sec
+test 88
+      Start  88: imce.foundation.prototypes.conformance.parity
+
+88: Test command: <repo>/build/proto-cuda-release/foundation/prototypes/conformance/imce.foundation.prototypes.conformance.parity_test
+88: Working Directory: <repo>/build/proto-cuda-release/foundation/prototypes/conformance
+88: Test timeout computed to be: 60
+88: Running main() from <repo>/build/proto-cuda-release/_deps/googletest-src/googletest/src/gtest_main.cc
+88: [==========] Running 14 tests from 3 test suites.
+88: [----------] Global test environment set-up.
+88: [----------] 2 tests from Declared
+88: [ RUN      ] Declared.SpacesAreTheRuntimeSpaces
+88: [       OK ] Declared.SpacesAreTheRuntimeSpaces (0 ms)
+88: [ RUN      ] Declared.OraclesAndToleranceAreThoseOfTheAdr
+88: [       OK ] Declared.OraclesAndToleranceAreThoseOfTheAdr (0 ms)
+88: [----------] 2 tests from Declared (0 ms total)
+88: 
+88: [----------] 2 tests from Parity
+88: [ RUN      ] Parity.DeviceWorkIsRefusedWithoutTheDevice
+88: [       OK ] Parity.DeviceWorkIsRefusedWithoutTheDevice (0 ms)
+88: [ RUN      ] Parity.HostAndDeviceAgreeBitForBit
+88: [       OK ] Parity.HostAndDeviceAgreeBitForBit (883 ms)
+88: [----------] 2 tests from Parity (883 ms total)
+88: 
+88: [----------] 10 tests from Spaces/InSpace
+88: [ RUN      ] Spaces/InSpace.PrototypeAMeetsItsOracle/host
+88: [       OK ] Spaces/InSpace.PrototypeAMeetsItsOracle/host (0 ms)
+88: [ RUN      ] Spaces/InSpace.PrototypeAMeetsItsOracle/device
+88: [       OK ] Spaces/InSpace.PrototypeAMeetsItsOracle/device (0 ms)
+88: [ RUN      ] Spaces/InSpace.PrototypeBMeetsItsOracle/host
+88: [       OK ] Spaces/InSpace.PrototypeBMeetsItsOracle/host (0 ms)
+88: [ RUN      ] Spaces/InSpace.PrototypeBMeetsItsOracle/device
+88: [       OK ] Spaces/InSpace.PrototypeBMeetsItsOracle/device (0 ms)
+88: [ RUN      ] Spaces/InSpace.PrototypeBWrapsBeyondOnePeriod/host
+88: [       OK ] Spaces/InSpace.PrototypeBWrapsBeyondOnePeriod/host (0 ms)
+88: [ RUN      ] Spaces/InSpace.PrototypeBWrapsBeyondOnePeriod/device
+88: [       OK ] Spaces/InSpace.PrototypeBWrapsBeyondOnePeriod/device (0 ms)
+88: [ RUN      ] Spaces/InSpace.AViewOfAnotherSpaceIsRefused/host
+88: [       OK ] Spaces/InSpace.AViewOfAnotherSpaceIsRefused/host (0 ms)
+88: [ RUN      ] Spaces/InSpace.AViewOfAnotherSpaceIsRefused/device
+88: [       OK ] Spaces/InSpace.AViewOfAnotherSpaceIsRefused/device (0 ms)
+88: [ RUN      ] Spaces/InSpace.MalformedArgumentsAreRefused/host
+88: [       OK ] Spaces/InSpace.MalformedArgumentsAreRefused/host (0 ms)
+88: [ RUN      ] Spaces/InSpace.MalformedArgumentsAreRefused/device
+88: [       OK ] Spaces/InSpace.MalformedArgumentsAreRefused/device (0 ms)
+88: [----------] 10 tests from Spaces/InSpace (0 ms total)
+88: 
+88: [----------] Global test environment tear-down
+88: [==========] 14 tests from 3 test suites ran. (884 ms total)
+88: [  PASSED  ] 14 tests.
+18/37 Test  #88: imce.foundation.prototypes.conformance.parity .................   Passed    0.93 sec
+test 89
+      Start  89: imce.foundation.prototypes.conformance.parity.cuda
+
+89: Test command: <repo>/build/proto-cuda-release/foundation/prototypes/conformance/imce.foundation.prototypes.conformance.parity_test
+89: Working Directory: <repo>/build/proto-cuda-release/foundation/prototypes/conformance
+89: Test timeout computed to be: 1500
+89: Running main() from <repo>/build/proto-cuda-release/_deps/googletest-src/googletest/src/gtest_main.cc
+89: [==========] Running 14 tests from 3 test suites.
+89: [----------] Global test environment set-up.
+89: [----------] 2 tests from Declared
+89: [ RUN      ] Declared.SpacesAreTheRuntimeSpaces
+89: [       OK ] Declared.SpacesAreTheRuntimeSpaces (0 ms)
+89: [ RUN      ] Declared.OraclesAndToleranceAreThoseOfTheAdr
+89: [       OK ] Declared.OraclesAndToleranceAreThoseOfTheAdr (0 ms)
+89: [----------] 2 tests from Declared (0 ms total)
+89: 
+89: [----------] 2 tests from Parity
+89: [ RUN      ] Parity.DeviceWorkIsRefusedWithoutTheDevice
+89: [       OK ] Parity.DeviceWorkIsRefusedWithoutTheDevice (0 ms)
+89: [ RUN      ] Parity.HostAndDeviceAgreeBitForBit
+89: [       OK ] Parity.HostAndDeviceAgreeBitForBit (223 ms)
+89: [----------] 2 tests from Parity (223 ms total)
+89: 
+89: [----------] 10 tests from Spaces/InSpace
+89: [ RUN      ] Spaces/InSpace.PrototypeAMeetsItsOracle/host
+89: [       OK ] Spaces/InSpace.PrototypeAMeetsItsOracle/host (0 ms)
+89: [ RUN      ] Spaces/InSpace.PrototypeAMeetsItsOracle/device
+89: [       OK ] Spaces/InSpace.PrototypeAMeetsItsOracle/device (0 ms)
+89: [ RUN      ] Spaces/InSpace.PrototypeBMeetsItsOracle/host
+89: [       OK ] Spaces/InSpace.PrototypeBMeetsItsOracle/host (0 ms)
+89: [ RUN      ] Spaces/InSpace.PrototypeBMeetsItsOracle/device
+89: [       OK ] Spaces/InSpace.PrototypeBMeetsItsOracle/device (0 ms)
+89: [ RUN      ] Spaces/InSpace.PrototypeBWrapsBeyondOnePeriod/host
+89: [       OK ] Spaces/InSpace.PrototypeBWrapsBeyondOnePeriod/host (0 ms)
+89: [ RUN      ] Spaces/InSpace.PrototypeBWrapsBeyondOnePeriod/device
+89: [       OK ] Spaces/InSpace.PrototypeBWrapsBeyondOnePeriod/device (0 ms)
+89: [ RUN      ] Spaces/InSpace.AViewOfAnotherSpaceIsRefused/host
+89: [       OK ] Spaces/InSpace.AViewOfAnotherSpaceIsRefused/host (0 ms)
+89: [ RUN      ] Spaces/InSpace.AViewOfAnotherSpaceIsRefused/device
+89: [       OK ] Spaces/InSpace.AViewOfAnotherSpaceIsRefused/device (0 ms)
+89: [ RUN      ] Spaces/InSpace.MalformedArgumentsAreRefused/host
+89: [       OK ] Spaces/InSpace.MalformedArgumentsAreRefused/host (0 ms)
+89: [ RUN      ] Spaces/InSpace.MalformedArgumentsAreRefused/device
+89: [       OK ] Spaces/InSpace.MalformedArgumentsAreRefused/device (0 ms)
+89: [----------] 10 tests from Spaces/InSpace (0 ms total)
+89: 
+89: [----------] Global test environment tear-down
+89: [==========] 14 tests from 3 test suites ran. (223 ms total)
+89: [  PASSED  ] 14 tests.
+19/37 Test  #89: imce.foundation.prototypes.conformance.parity.cuda ............   Passed    0.27 sec
+test 96
+      Start  96: imce.foundation.runtime.buffer
+
+96: Test command: <repo>/build/proto-cuda-release/foundation/runtime/imce.foundation.runtime.buffer_test
+96: Working Directory: <repo>/build/proto-cuda-release/foundation/runtime
+96: Test timeout computed to be: 60
+96: Running main() from <repo>/build/proto-cuda-release/_deps/googletest-src/googletest/src/gtest_main.cc
+96: [==========] Running 13 tests from 3 test suites.
+96: [----------] Global test environment set-up.
+96: [----------] 4 tests from Buffer
+96: [ RUN      ] Buffer.DeviceAvailabilityMatchesTheBuild
+96: [       OK ] Buffer.DeviceAvailabilityMatchesTheBuild (97 ms)
+96: [ RUN      ] Buffer.InvalidSizesAreRefused
+96: [       OK ] Buffer.InvalidSizesAreRefused (0 ms)
+96: [ RUN      ] Buffer.EmptyBuffersAndViews
+96: [       OK ] Buffer.EmptyBuffersAndViews (0 ms)
+96: [ RUN      ] Buffer.MoveLeavesTheSourceEmpty
+96: [       OK ] Buffer.MoveLeavesTheSourceEmpty (0 ms)
+96: [----------] 4 tests from Buffer (97 ms total)
+96: 
+96: [----------] 1 test from View
+96: [ RUN      ] View.SubviewsShareTheElements
+96: [       OK ] View.SubviewsShareTheElements (0 ms)
+96: [----------] 1 test from View (0 ms total)
+96: 
+96: [----------] 8 tests from Spaces/BufferInSpace
+96: [ RUN      ] Spaces/BufferInSpace.CreateGivesZeroedElements/host
+96: [       OK ] Spaces/BufferInSpace.CreateGivesZeroedElements/host (0 ms)
+96: [ RUN      ] Spaces/BufferInSpace.CreateGivesZeroedElements/device
+96: [       OK ] Spaces/BufferInSpace.CreateGivesZeroedElements/device (124 ms)
+96: [ RUN      ] Spaces/BufferInSpace.CopyThereAndBackKeepsTheData/host
+96: [       OK ] Spaces/BufferInSpace.CopyThereAndBackKeepsTheData/host (0 ms)
+96: [ RUN      ] Spaces/BufferInSpace.CopyThereAndBackKeepsTheData/device
+96: [       OK ] Spaces/BufferInSpace.CopyThereAndBackKeepsTheData/device (0 ms)
+96: [ RUN      ] Spaces/BufferInSpace.CopyOfUnequalSizesIsRefused/host
+96: [       OK ] Spaces/BufferInSpace.CopyOfUnequalSizesIsRefused/host (0 ms)
+96: [ RUN      ] Spaces/BufferInSpace.CopyOfUnequalSizesIsRefused/device
+96: [       OK ] Spaces/BufferInSpace.CopyOfUnequalSizesIsRefused/device (0 ms)
+96: [ RUN      ] Spaces/BufferInSpace.HostViewOfDeviceMemoryIsRefused/host
+96: [       OK ] Spaces/BufferInSpace.HostViewOfDeviceMemoryIsRefused/host (0 ms)
+96: [ RUN      ] Spaces/BufferInSpace.HostViewOfDeviceMemoryIsRefused/device
+96: [       OK ] Spaces/BufferInSpace.HostViewOfDeviceMemoryIsRefused/device (0 ms)
+96: [----------] 8 tests from Spaces/BufferInSpace (125 ms total)
+96: 
+96: [----------] Global test environment tear-down
+96: [==========] 13 tests from 3 test suites ran. (222 ms total)
+96: [  PASSED  ] 13 tests.
+20/37 Test  #96: imce.foundation.runtime.buffer ................................   Passed    0.27 sec
+test 97
+      Start  97: imce.foundation.runtime.device
+
+97: Test command: <repo>/build/proto-cuda-release/foundation/runtime/imce.foundation.runtime.device_test
+97: Working Directory: <repo>/build/proto-cuda-release/foundation/runtime
+97: Test timeout computed to be: 60
+97: Running main() from <repo>/build/proto-cuda-release/_deps/googletest-src/googletest/src/gtest_main.cc
+97: [==========] Running 1 test from 1 test suite.
+97: [----------] Global test environment set-up.
+97: [----------] 1 test from Device
+97: [ RUN      ] Device.CurrentDeviceIsTheRtx3060OrUnavailable
+97: [       OK ] Device.CurrentDeviceIsTheRtx3060OrUnavailable (87 ms)
+97: [----------] 1 test from Device (87 ms total)
+97: 
+97: [----------] Global test environment tear-down
+97: [==========] 1 test from 1 test suite ran. (87 ms total)
+97: [  PASSED  ] 1 test.
+21/37 Test  #97: imce.foundation.runtime.device ................................   Passed    0.10 sec
+test 98
+      Start  98: imce.foundation.runtime.memory_space
+
+98: Test command: <repo>/build/proto-cuda-release/foundation/runtime/imce.foundation.runtime.memory_space_test
+98: Working Directory: <repo>/build/proto-cuda-release/foundation/runtime
+98: Test timeout computed to be: 60
+98: Running main() from <repo>/build/proto-cuda-release/_deps/googletest-src/googletest/src/gtest_main.cc
+98: [==========] Running 1 test from 1 test suite.
+98: [----------] Global test environment set-up.
+98: [----------] 1 test from MemorySpace
+98: [ RUN      ] MemorySpace.NamesAreThoseOfTheInterface
+98: [       OK ] MemorySpace.NamesAreThoseOfTheInterface (0 ms)
+98: [----------] 1 test from MemorySpace (0 ms total)
+98: 
+98: [----------] Global test environment tear-down
+98: [==========] 1 test from 1 test suite ran. (0 ms total)
+98: [  PASSED  ] 1 test.
+22/37 Test  #98: imce.foundation.runtime.memory_space ..........................   Passed    0.00 sec
+test 99
+      Start  99: imce.foundation.runtime.parallel
+
+99: Test command: <repo>/build/proto-cuda-release/foundation/runtime/imce.foundation.runtime.parallel_test
+99: Working Directory: <repo>/build/proto-cuda-release/foundation/runtime
+99: Test timeout computed to be: 60
+99: Running main() from <repo>/build/proto-cuda-release/_deps/googletest-src/googletest/src/gtest_main.cc
+99: [==========] Running 19 tests from 3 test suites.
+99: [----------] Global test environment set-up.
+99: [----------] 1 test from FenceDeathTest
+99: [ RUN      ] FenceDeathTest.AnErrorOfTheWorkIsReportedByFence
+99: [       OK ] FenceDeathTest.AnErrorOfTheWorkIsReportedByFence (1259 ms)
+99: [----------] 1 test from FenceDeathTest (1259 ms total)
+99: 
+99: [----------] 2 tests from Device
+99: [ RUN      ] Device.OnlyFenceWaitsForTheWork
+99: [       OK ] Device.OnlyFenceWaitsForTheWork (1198 ms)
+99: [ RUN      ] Device.AFailedAllocationIsNotReportedAgain
+99: [       OK ] Device.AFailedAllocationIsNotReportedAgain (1 ms)
+99: [----------] 2 tests from Device (1200 ms total)
+99: 
+99: [----------] 16 tests from Spaces/InSpace
+99: [ RUN      ] Spaces/InSpace.DeviceWorkIsRefusedWithoutTheDevice/host
+99: [       OK ] Spaces/InSpace.DeviceWorkIsRefusedWithoutTheDevice/host (0 ms)
+99: [ RUN      ] Spaces/InSpace.DeviceWorkIsRefusedWithoutTheDevice/device
+99: [       OK ] Spaces/InSpace.DeviceWorkIsRefusedWithoutTheDevice/device (0 ms)
+99: [ RUN      ] Spaces/InSpace.ParallelForVisitsEveryIndexOnce/host
+99: [       OK ] Spaces/InSpace.ParallelForVisitsEveryIndexOnce/host (0 ms)
+99: [ RUN      ] Spaces/InSpace.ParallelForVisitsEveryIndexOnce/device
+99: [       OK ] Spaces/InSpace.ParallelForVisitsEveryIndexOnce/device (1 ms)
+99: [ RUN      ] Spaces/InSpace.PrototypeAForwardDifference/host
+99: [       OK ] Spaces/InSpace.PrototypeAForwardDifference/host (0 ms)
+99: [ RUN      ] Spaces/InSpace.PrototypeAForwardDifference/device
+99: [       OK ] Spaces/InSpace.PrototypeAForwardDifference/device (0 ms)
+99: [ RUN      ] Spaces/InSpace.PrototypeBPeriodicGather/host
+99: [       OK ] Spaces/InSpace.PrototypeBPeriodicGather/host (0 ms)
+99: [ RUN      ] Spaces/InSpace.PrototypeBPeriodicGather/device
+99: [       OK ] Spaces/InSpace.PrototypeBPeriodicGather/device (0 ms)
+99: [ RUN      ] Spaces/InSpace.ParallelReduceSumsExactly/host
+99: [       OK ] Spaces/InSpace.ParallelReduceSumsExactly/host (1 ms)
+99: [ RUN      ] Spaces/InSpace.ParallelReduceSumsExactly/device
+99: [       OK ] Spaces/InSpace.ParallelReduceSumsExactly/device (1 ms)
+99: [ RUN      ] Spaces/InSpace.ViewsFromAnotherSpaceAreRefused/host
+99: [       OK ] Spaces/InSpace.ViewsFromAnotherSpaceAreRefused/host (0 ms)
+99: [ RUN      ] Spaces/InSpace.ViewsFromAnotherSpaceAreRefused/device
+99: [       OK ] Spaces/InSpace.ViewsFromAnotherSpaceAreRefused/device (0 ms)
+99: [ RUN      ] Spaces/InSpace.InvalidLengthsAreRefused/host
+99: [       OK ] Spaces/InSpace.InvalidLengthsAreRefused/host (0 ms)
+99: [ RUN      ] Spaces/InSpace.InvalidLengthsAreRefused/device
+99: [       OK ] Spaces/InSpace.InvalidLengthsAreRefused/device (0 ms)
+99: [ RUN      ] Spaces/InSpace.PartialOverlapOfOutputAndOperandIsRefused/host
+99: [       OK ] Spaces/InSpace.PartialOverlapOfOutputAndOperandIsRefused/host (0 ms)
+99: [ RUN      ] Spaces/InSpace.PartialOverlapOfOutputAndOperandIsRefused/device
+99: [       OK ] Spaces/InSpace.PartialOverlapOfOutputAndOperandIsRefused/device (0 ms)
+99: [----------] 16 tests from Spaces/InSpace (6 ms total)
+99: 
+99: [----------] Global test environment tear-down
+99: [==========] 19 tests from 3 test suites ran. (2466 ms total)
+99: [  PASSED  ] 19 tests.
+23/37 Test  #99: imce.foundation.runtime.parallel ..............................   Passed    2.51 sec
+test 100
+      Start 100: imce.foundation.runtime.buffer.cuda
+
+100: Test command: <repo>/build/proto-cuda-release/foundation/runtime/imce.foundation.runtime.buffer_test
+100: Working Directory: <repo>/build/proto-cuda-release/foundation/runtime
+100: Test timeout computed to be: 1500
+100: Running main() from <repo>/build/proto-cuda-release/_deps/googletest-src/googletest/src/gtest_main.cc
+100: [==========] Running 13 tests from 3 test suites.
+100: [----------] Global test environment set-up.
+100: [----------] 4 tests from Buffer
+100: [ RUN      ] Buffer.DeviceAvailabilityMatchesTheBuild
+100: [       OK ] Buffer.DeviceAvailabilityMatchesTheBuild (81 ms)
+100: [ RUN      ] Buffer.InvalidSizesAreRefused
+100: [       OK ] Buffer.InvalidSizesAreRefused (0 ms)
+100: [ RUN      ] Buffer.EmptyBuffersAndViews
+100: [       OK ] Buffer.EmptyBuffersAndViews (0 ms)
+100: [ RUN      ] Buffer.MoveLeavesTheSourceEmpty
+100: [       OK ] Buffer.MoveLeavesTheSourceEmpty (0 ms)
+100: [----------] 4 tests from Buffer (81 ms total)
+100: 
+100: [----------] 1 test from View
+100: [ RUN      ] View.SubviewsShareTheElements
+100: [       OK ] View.SubviewsShareTheElements (0 ms)
+100: [----------] 1 test from View (0 ms total)
+100: 
+100: [----------] 8 tests from Spaces/BufferInSpace
+100: [ RUN      ] Spaces/BufferInSpace.CreateGivesZeroedElements/host
+100: [       OK ] Spaces/BufferInSpace.CreateGivesZeroedElements/host (0 ms)
+100: [ RUN      ] Spaces/BufferInSpace.CreateGivesZeroedElements/device
+100: [       OK ] Spaces/BufferInSpace.CreateGivesZeroedElements/device (119 ms)
+100: [ RUN      ] Spaces/BufferInSpace.CopyThereAndBackKeepsTheData/host
+100: [       OK ] Spaces/BufferInSpace.CopyThereAndBackKeepsTheData/host (0 ms)
+100: [ RUN      ] Spaces/BufferInSpace.CopyThereAndBackKeepsTheData/device
+100: [       OK ] Spaces/BufferInSpace.CopyThereAndBackKeepsTheData/device (0 ms)
+100: [ RUN      ] Spaces/BufferInSpace.CopyOfUnequalSizesIsRefused/host
+100: [       OK ] Spaces/BufferInSpace.CopyOfUnequalSizesIsRefused/host (0 ms)
+100: [ RUN      ] Spaces/BufferInSpace.CopyOfUnequalSizesIsRefused/device
+100: [       OK ] Spaces/BufferInSpace.CopyOfUnequalSizesIsRefused/device (0 ms)
+100: [ RUN      ] Spaces/BufferInSpace.HostViewOfDeviceMemoryIsRefused/host
+100: [       OK ] Spaces/BufferInSpace.HostViewOfDeviceMemoryIsRefused/host (0 ms)
+100: [ RUN      ] Spaces/BufferInSpace.HostViewOfDeviceMemoryIsRefused/device
+100: [       OK ] Spaces/BufferInSpace.HostViewOfDeviceMemoryIsRefused/device (0 ms)
+100: [----------] 8 tests from Spaces/BufferInSpace (120 ms total)
+100: 
+100: [----------] Global test environment tear-down
+100: [==========] 13 tests from 3 test suites ran. (201 ms total)
+100: [  PASSED  ] 13 tests.
+24/37 Test #100: imce.foundation.runtime.buffer.cuda ...........................   Passed    0.25 sec
+test 101
+      Start 101: imce.foundation.runtime.device.cuda
+
+101: Test command: <repo>/build/proto-cuda-release/foundation/runtime/imce.foundation.runtime.device_test
+101: Working Directory: <repo>/build/proto-cuda-release/foundation/runtime
+101: Test timeout computed to be: 1500
+101: Running main() from <repo>/build/proto-cuda-release/_deps/googletest-src/googletest/src/gtest_main.cc
+101: [==========] Running 1 test from 1 test suite.
+101: [----------] Global test environment set-up.
+101: [----------] 1 test from Device
+101: [ RUN      ] Device.CurrentDeviceIsTheRtx3060OrUnavailable
+101: [       OK ] Device.CurrentDeviceIsTheRtx3060OrUnavailable (85 ms)
+101: [----------] 1 test from Device (85 ms total)
+101: 
+101: [----------] Global test environment tear-down
+101: [==========] 1 test from 1 test suite ran. (86 ms total)
+101: [  PASSED  ] 1 test.
+25/37 Test #101: imce.foundation.runtime.device.cuda ...........................   Passed    0.09 sec
+test 102
+      Start 102: imce.foundation.runtime.memory_space.cuda
+
+102: Test command: <repo>/build/proto-cuda-release/foundation/runtime/imce.foundation.runtime.memory_space_test
+102: Working Directory: <repo>/build/proto-cuda-release/foundation/runtime
+102: Test timeout computed to be: 1500
+102: Running main() from <repo>/build/proto-cuda-release/_deps/googletest-src/googletest/src/gtest_main.cc
+102: [==========] Running 1 test from 1 test suite.
+102: [----------] Global test environment set-up.
+102: [----------] 1 test from MemorySpace
+102: [ RUN      ] MemorySpace.NamesAreThoseOfTheInterface
+102: [       OK ] MemorySpace.NamesAreThoseOfTheInterface (0 ms)
+102: [----------] 1 test from MemorySpace (0 ms total)
+102: 
+102: [----------] Global test environment tear-down
+102: [==========] 1 test from 1 test suite ran. (0 ms total)
+102: [  PASSED  ] 1 test.
+26/37 Test #102: imce.foundation.runtime.memory_space.cuda .....................   Passed    0.00 sec
+test 103
+      Start 103: imce.foundation.runtime.parallel.cuda
+
+103: Test command: <repo>/build/proto-cuda-release/foundation/runtime/imce.foundation.runtime.parallel_test
+103: Working Directory: <repo>/build/proto-cuda-release/foundation/runtime
+103: Test timeout computed to be: 1500
+103: Running main() from <repo>/build/proto-cuda-release/_deps/googletest-src/googletest/src/gtest_main.cc
+103: [==========] Running 19 tests from 3 test suites.
+103: [----------] Global test environment set-up.
+103: [----------] 1 test from FenceDeathTest
+103: [ RUN      ] FenceDeathTest.AnErrorOfTheWorkIsReportedByFence
+103: [       OK ] FenceDeathTest.AnErrorOfTheWorkIsReportedByFence (1221 ms)
+103: [----------] 1 test from FenceDeathTest (1221 ms total)
+103: 
+103: [----------] 2 tests from Device
+103: [ RUN      ] Device.OnlyFenceWaitsForTheWork
+103: [       OK ] Device.OnlyFenceWaitsForTheWork (1187 ms)
+103: [ RUN      ] Device.AFailedAllocationIsNotReportedAgain
+103: [       OK ] Device.AFailedAllocationIsNotReportedAgain (2 ms)
+103: [----------] 2 tests from Device (1189 ms total)
+103: 
+103: [----------] 16 tests from Spaces/InSpace
+103: [ RUN      ] Spaces/InSpace.DeviceWorkIsRefusedWithoutTheDevice/host
+103: [       OK ] Spaces/InSpace.DeviceWorkIsRefusedWithoutTheDevice/host (0 ms)
+103: [ RUN      ] Spaces/InSpace.DeviceWorkIsRefusedWithoutTheDevice/device
+103: [       OK ] Spaces/InSpace.DeviceWorkIsRefusedWithoutTheDevice/device (0 ms)
+103: [ RUN      ] Spaces/InSpace.ParallelForVisitsEveryIndexOnce/host
+103: [       OK ] Spaces/InSpace.ParallelForVisitsEveryIndexOnce/host (0 ms)
+103: [ RUN      ] Spaces/InSpace.ParallelForVisitsEveryIndexOnce/device
+103: [       OK ] Spaces/InSpace.ParallelForVisitsEveryIndexOnce/device (2 ms)
+103: [ RUN      ] Spaces/InSpace.PrototypeAForwardDifference/host
+103: [       OK ] Spaces/InSpace.PrototypeAForwardDifference/host (0 ms)
+103: [ RUN      ] Spaces/InSpace.PrototypeAForwardDifference/device
+103: [       OK ] Spaces/InSpace.PrototypeAForwardDifference/device (0 ms)
+103: [ RUN      ] Spaces/InSpace.PrototypeBPeriodicGather/host
+103: [       OK ] Spaces/InSpace.PrototypeBPeriodicGather/host (0 ms)
+103: [ RUN      ] Spaces/InSpace.PrototypeBPeriodicGather/device
+103: [       OK ] Spaces/InSpace.PrototypeBPeriodicGather/device (0 ms)
+103: [ RUN      ] Spaces/InSpace.ParallelReduceSumsExactly/host
+103: [       OK ] Spaces/InSpace.ParallelReduceSumsExactly/host (2 ms)
+103: [ RUN      ] Spaces/InSpace.ParallelReduceSumsExactly/device
+103: [       OK ] Spaces/InSpace.ParallelReduceSumsExactly/device (1 ms)
+103: [ RUN      ] Spaces/InSpace.ViewsFromAnotherSpaceAreRefused/host
+103: [       OK ] Spaces/InSpace.ViewsFromAnotherSpaceAreRefused/host (0 ms)
+103: [ RUN      ] Spaces/InSpace.ViewsFromAnotherSpaceAreRefused/device
+103: [       OK ] Spaces/InSpace.ViewsFromAnotherSpaceAreRefused/device (0 ms)
+103: [ RUN      ] Spaces/InSpace.InvalidLengthsAreRefused/host
+103: [       OK ] Spaces/InSpace.InvalidLengthsAreRefused/host (0 ms)
+103: [ RUN      ] Spaces/InSpace.InvalidLengthsAreRefused/device
+103: [       OK ] Spaces/InSpace.InvalidLengthsAreRefused/device (0 ms)
+103: [ RUN      ] Spaces/InSpace.PartialOverlapOfOutputAndOperandIsRefused/host
+103: [       OK ] Spaces/InSpace.PartialOverlapOfOutputAndOperandIsRefused/host (0 ms)
+103: [ RUN      ] Spaces/InSpace.PartialOverlapOfOutputAndOperandIsRefused/device
+103: [       OK ] Spaces/InSpace.PartialOverlapOfOutputAndOperandIsRefused/device (0 ms)
+103: [----------] 16 tests from Spaces/InSpace (9 ms total)
+103: 
+103: [----------] Global test environment tear-down
+103: [==========] 19 tests from 3 test suites ran. (2420 ms total)
+103: [  PASSED  ] 19 tests.
+27/37 Test #103: imce.foundation.runtime.parallel.cuda .........................   Passed    2.49 sec
+test 104
+      Start 104: imce.foundation.runtime.consumer.cuda
+
+104: Test command: <repo>/build/proto-cuda-release/foundation/runtime/imce_foundation_runtime_cuda_consumer
+104: Working Directory: <repo>/build/proto-cuda-release/foundation/runtime
+104: Test timeout computed to be: 1500
+28/37 Test #104: imce.foundation.runtime.consumer.cuda .........................   Passed    0.31 sec
+test 105
+      Start 105: imce.foundation.runtime.no_exceptions
+
+105: Test command: /usr/bin/cmake "--build" "<repo>/build/proto-cuda-release" "--target" "imce_foundation_runtime_no_exceptions"
+105: Working Directory: <repo>/build/proto-cuda-release/foundation/runtime
+105: Test timeout computed to be: 1500
+105: [0/2] Re-checking globbed directories...
+105: [1/3] Building CXX object foundation/runtime/CMakeFiles/imce_foundation_runtime_no_exceptions.dir/tests/no_exceptions.cc.o
+105: [2/3] Linking CXX static library foundation/runtime/libimce_foundation_runtime_no_exceptions.a
+29/37 Test #105: imce.foundation.runtime.no_exceptions .........................   Passed    1.66 sec
+test 106
+      Start 106: imce.foundation.runtime.interface
+
+106: Test command: /usr/bin/cmake "-DJSON=<repo>/research/interfaces/runtime.json" "-DEXECUTION=<repo>/research/interfaces/execution.json" "-DINCLUDES=<repo>/build/proto-cuda-release/imce_umbrella/foundation|<repo>/foundation/include|<repo>/foundation/array/include|<repo>/foundation/core/include|<repo>/foundation/io/include|<repo>/foundation/linalg/include|<repo>/foundation/metering/include|<repo>/foundation/records/include|<repo>/foundation/runtime/include|/usr/local/cuda-13.3/targets/x86_64-linux/include|/usr/local/cuda-13.3/targets/x86_64-linux/include/cccl" "-DCXX=/usr/bin/g++-15" "-DWORK=<repo>/build/proto-cuda-release/foundation/runtime/interface" "-P" "<repo>/foundation/runtime/cmake/check_interface.cmake"
+106: Working Directory: <repo>/build/proto-cuda-release/foundation/runtime
+106: Test timeout computed to be: 1500
+106: check_interface: 2 memory spaces (host;device), primitives ParallelFor;ParallelReduce;LinearCombination;Copy;Fence, annotations IMCE_HOST_DEVICE
+30/37 Test #106: imce.foundation.runtime.interface .............................   Passed    1.36 sec
+test 107
+      Start 107: imce.foundation.runtime.interface_mutant_none
+
+107: Test command: /usr/bin/cmake "-DJSON=<repo>/research/interfaces/runtime.json" "-DEXECUTION=<repo>/research/interfaces/execution.json" "-DINCLUDES=<repo>/build/proto-cuda-release/imce_umbrella/foundation|<repo>/foundation/include|<repo>/foundation/array/include|<repo>/foundation/core/include|<repo>/foundation/io/include|<repo>/foundation/linalg/include|<repo>/foundation/metering/include|<repo>/foundation/records/include|<repo>/foundation/runtime/include|/usr/local/cuda-13.3/targets/x86_64-linux/include|/usr/local/cuda-13.3/targets/x86_64-linux/include/cccl" "-DCXX=/usr/bin/g++-15" "-DWORK=<repo>/build/proto-cuda-release/foundation/runtime/interface_none" "-DMUTANT=none" "-DEXPECT=" "-P" "<repo>/foundation/runtime/cmake/check_interface_mutant.cmake"
+107: Working Directory: <repo>/build/proto-cuda-release/foundation/runtime
+107: Test timeout computed to be: 1500
+107: check_interface: 2 memory spaces (host;device), primitives ParallelFor;ParallelReduce;LinearCombination;Copy;Fence, annotations IMCE_HOST_DEVICE
+107: 
+31/37 Test #107: imce.foundation.runtime.interface_mutant_none .................   Passed    1.26 sec
+test 108
+      Start 108: imce.foundation.runtime.interface_mutant_extra_space
+
+108: Test command: /usr/bin/cmake "-DJSON=<repo>/research/interfaces/runtime.json" "-DEXECUTION=<repo>/research/interfaces/execution.json" "-DINCLUDES=<repo>/build/proto-cuda-release/imce_umbrella/foundation|<repo>/foundation/include|<repo>/foundation/array/include|<repo>/foundation/core/include|<repo>/foundation/io/include|<repo>/foundation/linalg/include|<repo>/foundation/metering/include|<repo>/foundation/records/include|<repo>/foundation/runtime/include|/usr/local/cuda-13.3/targets/x86_64-linux/include|/usr/local/cuda-13.3/targets/x86_64-linux/include/cccl" "-DCXX=/usr/bin/g++-15" "-DWORK=<repo>/build/proto-cuda-release/foundation/runtime/interface_extra_space" "-DMUTANT=extra_space" "-DEXPECT=headers do not match&number of memory spaces" "-P" "<repo>/foundation/runtime/cmake/check_interface_mutant.cmake"
+108: Working Directory: <repo>/build/proto-cuda-release/foundation/runtime
+108: Test timeout computed to be: 1500
+108: CMake Error at <repo>/foundation/runtime/cmake/check_interface.cmake:86 (message):
+108:   check_interface: the headers do not match runtime.json:
+108: 
+108:   
+108:   <repo>/build/proto-cuda-release/foundation/runtime/interface_extra_space/check/probe.cc:2:39:
+108:   error: static assertion failed: runtime.json lists a different number of
+108:   memory spaces
+108: 
+108:       2 | static_assert(imce::kMemorySpaceCount == 3,
+108:         |               ~~~~~~~~~~~~~~~~~~~~~~~~^~~~
+108: 
+108:   
+108:   <repo>/build/proto-cuda-release/foundation/runtime/interface_extra_space/check/probe.cc:2:39:
+108:   note: the comparison reduces to ‘(2 == 3)’
+108: 
+108:   
+108:   <repo>/build/proto-cuda-release/foundation/runtime/interface_extra_space/check/probe.cc:9:24:
+108:   error: ‘kManaged’ is not a member of ‘imce::MemorySpace’
+108: 
+108:       9 |     imce::MemorySpace::kManaged) == "managed");
+108:         |                        ^~~~~~~~
+108: 
+108: 
+108: 
+108: 
+32/37 Test #108: imce.foundation.runtime.interface_mutant_extra_space ..........   Passed    1.19 sec
+test 109
+      Start 109: imce.foundation.runtime.interface_mutant_missing_space
+
+109: Test command: /usr/bin/cmake "-DJSON=<repo>/research/interfaces/runtime.json" "-DEXECUTION=<repo>/research/interfaces/execution.json" "-DINCLUDES=<repo>/build/proto-cuda-release/imce_umbrella/foundation|<repo>/foundation/include|<repo>/foundation/array/include|<repo>/foundation/core/include|<repo>/foundation/io/include|<repo>/foundation/linalg/include|<repo>/foundation/metering/include|<repo>/foundation/records/include|<repo>/foundation/runtime/include|/usr/local/cuda-13.3/targets/x86_64-linux/include|/usr/local/cuda-13.3/targets/x86_64-linux/include/cccl" "-DCXX=/usr/bin/g++-15" "-DWORK=<repo>/build/proto-cuda-release/foundation/runtime/interface_missing_space" "-DMUTANT=missing_space" "-DEXPECT=headers do not match&number of memory spaces" "-P" "<repo>/foundation/runtime/cmake/check_interface_mutant.cmake"
+109: Working Directory: <repo>/build/proto-cuda-release/foundation/runtime
+109: Test timeout computed to be: 1500
+109: CMake Error at <repo>/foundation/runtime/cmake/check_interface.cmake:86 (message):
+109:   check_interface: the headers do not match runtime.json:
+109: 
+109:   
+109:   <repo>/build/proto-cuda-release/foundation/runtime/interface_missing_space/check/probe.cc:2:39:
+109:   error: static assertion failed: runtime.json lists a different number of
+109:   memory spaces
+109: 
+109:       2 | static_assert(imce::kMemorySpaceCount == 1,
+109:         |               ~~~~~~~~~~~~~~~~~~~~~~~~^~~~
+109: 
+109:   
+109:   <repo>/build/proto-cuda-release/foundation/runtime/interface_missing_space/check/probe.cc:2:39:
+109:   note: the comparison reduces to ‘(2 == 1)’
+109: 
+109: 
+109: 
+109: 
+33/37 Test #109: imce.foundation.runtime.interface_mutant_missing_space ........   Passed    1.27 sec
+test 110
+      Start 110: imce.foundation.runtime.interface_mutant_repeated_space
+
+110: Test command: /usr/bin/cmake "-DJSON=<repo>/research/interfaces/runtime.json" "-DEXECUTION=<repo>/research/interfaces/execution.json" "-DINCLUDES=<repo>/build/proto-cuda-release/imce_umbrella/foundation|<repo>/foundation/include|<repo>/foundation/array/include|<repo>/foundation/core/include|<repo>/foundation/io/include|<repo>/foundation/linalg/include|<repo>/foundation/metering/include|<repo>/foundation/records/include|<repo>/foundation/runtime/include|/usr/local/cuda-13.3/targets/x86_64-linux/include|/usr/local/cuda-13.3/targets/x86_64-linux/include/cccl" "-DCXX=/usr/bin/g++-15" "-DWORK=<repo>/build/proto-cuda-release/foundation/runtime/interface_repeated_space" "-DMUTANT=repeated_space" "-DEXPECT=repeats 'host'" "-P" "<repo>/foundation/runtime/cmake/check_interface_mutant.cmake"
+110: Working Directory: <repo>/build/proto-cuda-release/foundation/runtime
+110: Test timeout computed to be: 1500
+110: CMake Error at <repo>/foundation/runtime/cmake/check_interface.cmake:41 (message):
+110:   check_interface: memory_spaces repeats 'host'
+110: Call Stack (most recent call first):
+110:   <repo>/foundation/runtime/cmake/check_interface.cmake:49 (imce_read_interface_names)
+110: 
+110: 
+110: 
+34/37 Test #110: imce.foundation.runtime.interface_mutant_repeated_space .......   Passed    0.02 sec
+test 111
+      Start 111: imce.foundation.runtime.interface_mutant_unknown_primitive
+
+111: Test command: /usr/bin/cmake "-DJSON=<repo>/research/interfaces/runtime.json" "-DEXECUTION=<repo>/research/interfaces/execution.json" "-DINCLUDES=<repo>/build/proto-cuda-release/imce_umbrella/foundation|<repo>/foundation/include|<repo>/foundation/array/include|<repo>/foundation/core/include|<repo>/foundation/io/include|<repo>/foundation/linalg/include|<repo>/foundation/metering/include|<repo>/foundation/records/include|<repo>/foundation/runtime/include|/usr/local/cuda-13.3/targets/x86_64-linux/include|/usr/local/cuda-13.3/targets/x86_64-linux/include/cccl" "-DCXX=/usr/bin/g++-15" "-DWORK=<repo>/build/proto-cuda-release/foundation/runtime/interface_unknown_primitive" "-DMUTANT=unknown_primitive" "-DEXPECT=headers do not match&Launch" "-P" "<repo>/foundation/runtime/cmake/check_interface_mutant.cmake"
+111: Working Directory: <repo>/build/proto-cuda-release/foundation/runtime
+111: Test timeout computed to be: 1500
+111: CMake Error at <repo>/foundation/runtime/cmake/check_interface.cmake:86 (message):
+111:   check_interface: the headers do not match runtime.json:
+111: 
+111:   
+111:   <repo>/build/proto-cuda-release/foundation/runtime/interface_unknown_primitive/check/probe.cc:24:13:
+111:   error: ‘Launch’ has not been declared in ‘imce’
+111: 
+111:      24 | using imce::Launch;
+111:         |             ^~~~~~
+111: 
+111: 
+111: 
+111: 
+35/37 Test #111: imce.foundation.runtime.interface_mutant_unknown_primitive ....   Passed    1.24 sec
+test 112
+      Start 112: imce.foundation.runtime.interface_mutant_missing_annotation
+
+112: Test command: /usr/bin/cmake "-DJSON=<repo>/research/interfaces/runtime.json" "-DEXECUTION=<repo>/research/interfaces/execution.json" "-DINCLUDES=<repo>/build/proto-cuda-release/imce_umbrella/foundation|<repo>/foundation/include|<repo>/foundation/array/include|<repo>/foundation/core/include|<repo>/foundation/io/include|<repo>/foundation/linalg/include|<repo>/foundation/metering/include|<repo>/foundation/records/include|<repo>/foundation/runtime/include|/usr/local/cuda-13.3/targets/x86_64-linux/include|/usr/local/cuda-13.3/targets/x86_64-linux/include/cccl" "-DCXX=/usr/bin/g++-15" "-DWORK=<repo>/build/proto-cuda-release/foundation/runtime/interface_missing_annotation" "-DMUTANT=missing_annotation" "-DEXPECT=annotations of runtime.json () differ from execution.json" "-P" "<repo>/foundation/runtime/cmake/check_interface_mutant.cmake"
+112: Working Directory: <repo>/build/proto-cuda-release/foundation/runtime
+112: Test timeout computed to be: 1500
+112: CMake Error at <repo>/foundation/runtime/cmake/check_interface.cmake:102 (message):
+112:   check_interface: annotations of runtime.json () differ from execution.json
+112:   (IMCE_HOST_DEVICE)
+112: 
+112: 
+112: 
+36/37 Test #112: imce.foundation.runtime.interface_mutant_missing_annotation ...   Passed    1.23 sec
+test 113
+      Start 113: imce.foundation.runtime.docs
+
+113: Test command: /usr/bin/cmake "-DDOXYGEN=/usr/bin/doxygen" "-DINPUT=<repo>/foundation/runtime/include" "-DSTRIP=<repo>" "-DBUILD=<repo>/build/proto-cuda-release" "-DWORK=<repo>/build/proto-cuda-release/foundation/runtime/docs" "-DEXPECT=pass" "-P" "<repo>/foundation/core/cmake/check_docs.cmake"
+113: Working Directory: <repo>/build/proto-cuda-release/foundation/runtime
+113: Test timeout computed to be: 1500
+113: doxygen exit: 0
+113: 
+113: check_docs: no warning and no machine path in the XML
+37/37 Test #113: imce.foundation.runtime.docs ..................................   Passed    0.07 sec
+
+The following tests passed:
+	imce.foundation.array.array
+	imce.foundation.array.element_wise
+	imce.foundation.array.layout
+	imce.foundation.array.array.cuda
+	imce.foundation.array.element_wise.cuda
+	imce.foundation.array.layout.cuda
+	imce.foundation.array.no_exceptions
+	imce.foundation.array.interface
+	imce.foundation.array.interface_mutant_none
+	imce.foundation.array.interface_mutant_extra_space
+	imce.foundation.array.interface_mutant_missing_space
+	imce.foundation.array.interface_mutant_repeated_space
+	imce.foundation.array.interface_mutant_unknown_layout
+	imce.foundation.array.interface_mutant_unknown_operation
+	imce.foundation.array.interface_mutant_missing_header
+	imce.foundation.array.interface_mutant_runtime_differs
+	imce.foundation.array.docs
+	imce.foundation.prototypes.conformance.parity
+	imce.foundation.prototypes.conformance.parity.cuda
+	imce.foundation.runtime.buffer
+	imce.foundation.runtime.device
+	imce.foundation.runtime.memory_space
+	imce.foundation.runtime.parallel
+	imce.foundation.runtime.buffer.cuda
+	imce.foundation.runtime.device.cuda
+	imce.foundation.runtime.memory_space.cuda
+	imce.foundation.runtime.parallel.cuda
+	imce.foundation.runtime.consumer.cuda
+	imce.foundation.runtime.no_exceptions
+	imce.foundation.runtime.interface
+	imce.foundation.runtime.interface_mutant_none
+	imce.foundation.runtime.interface_mutant_extra_space
+	imce.foundation.runtime.interface_mutant_missing_space
+	imce.foundation.runtime.interface_mutant_repeated_space
+	imce.foundation.runtime.interface_mutant_unknown_primitive
+	imce.foundation.runtime.interface_mutant_missing_annotation
+	imce.foundation.runtime.docs
+
+100% tests passed out of 37
+
+Label Time Summary:
+docs          =   0.16 sec*proc (2 tests)
+foundation    =  24.78 sec*proc (37 tests)
+gpu           =   9.64 sec*proc (17 tests)
+
+Total Test time (real) =  24.80 sec
+exit: 0

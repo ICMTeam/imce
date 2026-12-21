@@ -41,4 +41,9 @@ status: proposed
 inputs:
 - foundation/prototypes/conformance
 - research/interfaces/parity-proto.json
-evidence: []
+evidence:
+- EVD-CUDA-PROTO-DEBUG-GCC-1
+- EVD-CUDA-PROTO-DEBUG-CLANG-1
+- EVD-CUDA-PROTO-RELEASE-GCC-1
+- EVD-CUDA-PROTO-RELEASE-CLANG-1
+- EVD-CUDA-PROTO-DEVICE-1
