@@ -16,7 +16,7 @@ Updated 2026-12-21 · target IMCE v1.0 by 2027-03-07 (76 calendar days left)
 
 | Gate | Date | Cover | Nodes glued | Passed |
 |---|---|---|---|---|
-| M0 Foundation, contracts and trusted workflow | 2026-12-20 | COV-M0 | 15/15 | no |
+| M0 Foundation, contracts and trusted workflow | 2026-12-20 | COV-M0 | 15/15 | yes |
 | M1 Intelligent ODE solve (family A) | 2027-01-10 | COV-M1 | 11/14 | no |
 | M2 Multiscale elliptic (family B), PC1 web and assistant | 2027-01-31 | COV-M2 | 2/10 | no |
 | M3 Space-time reaction-diffusion (family C), device path, PC2 | 2027-02-14 | COV-M3 | 1/9 | no |
@@ -98,7 +98,6 @@ CTX-K-MULTISCALE → CTX-K-ESTIMATE-SPACE → CTX-S-ELLIPTIC → CTX-E-SELECT-QO
 
 ## Next
 
-- gate M0 (M0): Whole-tree result of gate M0
 - start CTX-K-MULTISCALE (M2): kernels.multiscale: 1D effective coefficient
 - start CTX-K-SEMIDISCRETE (M3): Semidiscrete steppers and IMEX
 - start CTX-REF-D (M4): Independent references for D1 and D2
@@ -107,6 +106,7 @@ CTX-K-MULTISCALE → CTX-K-ESTIMATE-SPACE → CTX-S-ELLIPTIC → CTX-E-SELECT-QO
 
 | Time | Event | Node | Note |
 |---|---|---|---|
+| 2026-12-21T10:51:46+00:00 | evidence:pass |  | EVD-GATE-M0-15 test by ci |
 | 2026-12-21T05:18:29+00:00 | glue | CTX-CUDA-PROTO | e0a47871c3a606de8140d34bcba59bb03ccbefe6f3c2cb46c73d38291c91f5a2 |
 | 2026-12-21T05:18:09+00:00 | claim:seal | CTX-CUDA-PROTO | CLM-CUDA-PROTO-PARITY |
 | 2026-12-21T05:18:05+00:00 | evidence:pass |  | EVD-CUDA-PROTO-REVIEW-3 review by codex |
@@ -121,4 +121,3 @@ CTX-K-MULTISCALE → CTX-K-ESTIMATE-SPACE → CTX-S-ELLIPTIC → CTX-E-SELECT-QO
 | 2026-12-20T23:41:32+00:00 | evidence:pass |  | EVD-GATE-M0-14 test by ci |
 | 2026-12-20T17:26:09+00:00 | glue | CTX-REF-C | 1f7e3f696a4fd090972a0035e0da15a3172f9dfecb813966c16bb3231596280b |
 | 2026-12-20T17:26:05+00:00 | claim:seal | CTX-REF-C | CLM-REFC-SOURCE |
-| 2026-12-20T17:26:00+00:00 | evidence:pass |  | EVD-REFC-REVIEW-1 review by codex |
