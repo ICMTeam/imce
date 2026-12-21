@@ -1,0 +1,90 @@
+{
+  "claims": {
+    "CLM-MULTISCALE-EFFECTIVE": {
+      "acceptance": "A1",
+      "input_hashes": {
+        "claim": "cf761987d94bc88c53071f515bdbad206a161511351e78c521d749e2d9f66675",
+        "kernels": "4ec3259f469e07bd2c0d98f7b0ed07fc48fc068e0c3d235777f8fee62a9d459f",
+        "kernels/multiscale": "2868cf912648e53d6cfe7aae6547e01566d7c98fb4535eb5d58612e8797d0652"
+      },
+      "statement": "kernels.multiscale (effective.h, work.h) computes the effective (homogenised) coefficient of a periodic 1D coefficient a over one period given as a periodic UniformMesh of N cells as a*_N = N / S, S = sum_{i<N} 1 / a(x_i) summed in index order over the distinct nodes x_i = Node(i) (L over the periodic trapezoidal rule of 1 / a), and charges its work in a MultiscaleWork: one coefficient evaluation per call of the coefficient, one effective coefficient per call that passed its checks, one failed effective coefficient per failure. imce.kernels.multiscale.effective checks, against values independent of the code: a = 2 + sin(2 pi y / eps) gives sqrt 3 to 1e-14 relative on the periods [c, c + eps] for (eps, c) = (1, 0), (1/4, 0), (1/16, 0), (1/64, 0), (1/4, 3/4), (1/64, 3/64), (0.3, 0) and (0.3, -0.7), each with 32, 33 and 64 nodes; on [0, 1] with N = 1 to 40 nodes the result equals, to 1e-15 relative, the exact N-node value 1 / a_N = (1 + 2 sum_m (sqrt 3 - 2)^{m N} cos(m N pi / 2)) / sqrt 3 from the Fourier series of 1 / (2 + cos) (and is exactly 2 for N = 1 and 2, 26/15 and 12/7 for N = 3 and 4 to 1e-15), whose deviation from sqrt 3 relative to sqrt 3 is at most 3 (2 - sqrt 3)^N (checked with an allowance of 1e-15 for rounding); exp(cos 2 pi y) gives 1 / I_0(1) to 1e-14 relative; a = 1 / (1 + cos(2 pi y) / 2) gives 2/3 with one node and 1 with 2, 3, 5 and 8; the laminate 1 on [0, 1/2), 4 on [1/2, 1) gives its harmonic mean 8/5 (not the arithmetic 5/2) with 2, 4 and 64 nodes; constants 3, 1e-300, 1e300 and 1e308 are returned to 1e-14 relative with 1, 7 and 64 nodes on [0, 1] and [-2, 5]; a counting coefficient is called exactly at Node(0) to Node(N - 1) in order, N times, with the counts (64, 1, 0), accumulating to (69, 2, 0) over a second call; a bounded mesh is refused with kInvalidArgument without a call, the result unchanged and every count zero; a third value 0, -0, -1, NaN, +inf, -inf or 1e-310 (whose reciprocal overflows) gives kNumerical after exactly three calls, the result unchanged and the counts (3, 1, 1); a sum of reciprocals that overflows (a = 1e-308) gives kNumerical after exactly two calls, counts (2, 1, 1); a = DBL_MAX with 1 and 2 nodes, whose result N / S overflows, gives kNumerical after exactly N calls with counts (N, 1, 1); and a failure after three successful calls is added to the earlier counts (4, 2, 1). imce.kernels.multiscale.reference checks that benchmarks/references/B/expected.json has the SHA-256 and the periods (1/4, 1/16, 1/64) that research/interfaces/ref-B.json records, that its frozen mean inverse coefficient over [0, 1] is within 4e-16 of 1 / sqrt 3 for each period, and that the effective coefficient of a = 2 + sin(2 pi x / eps) over [0, 1] (64 / eps nodes) and over [0, eps] (64 nodes) equals the reciprocal of the frozen mean and sqrt 3 to 1e-13 relative, charging one evaluation per node. The public headers compile with exceptions disabled (imce.kernels.multiscale.no_exceptions), Doxygen reports no warning for them (imce.kernels.multiscale.docs), and the module passes the repository's clang-format, clang-tidy and SPDX checks in the full build of the kernels layer. The work is on the host only. The tests are what these cases show; the number of nodes is the caller's choice and its truncation error is not estimated by the function.",
+      "status": "verified"
+    }
+  },
+  "commit": "e1751aa191f8b58fbaea43c3139d9be86462f436",
+  "context": "CTX-K-MULTISCALE",
+  "context_hash": "86fbbe075dd174df8da4bb0dfd45e65972d4fc4ea9501e618601216de032ae00",
+  "evidence": {
+    "EVD-MULTISCALE-DEBUG-CLANG-1": {
+      "by": "claude",
+      "sources": [
+        "c876f864598ad3c89c0f8bfeeee9e5b1a6c7a429695551725177115ebae62f7d"
+      ],
+      "tested_inputs": {
+        "kernels": "4ec3259f469e07bd2c0d98f7b0ed07fc48fc068e0c3d235777f8fee62a9d459f",
+        "kernels/multiscale": "2868cf912648e53d6cfe7aae6547e01566d7c98fb4535eb5d58612e8797d0652"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-MULTISCALE-DEBUG-GCC-1": {
+      "by": "claude",
+      "sources": [
+        "e39c42ecd62d80e46c3741cf5b43288eea54e18d330ad987c2b7b19a267351a7"
+      ],
+      "tested_inputs": {
+        "kernels": "4ec3259f469e07bd2c0d98f7b0ed07fc48fc068e0c3d235777f8fee62a9d459f",
+        "kernels/multiscale": "2868cf912648e53d6cfe7aae6547e01566d7c98fb4535eb5d58612e8797d0652"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-MULTISCALE-RELEASE-CLANG-1": {
+      "by": "claude",
+      "sources": [
+        "fc00f7978b0449626ca74bf06aaf2d76ebe2b40c10764c0aa323e75c37bd1d8d"
+      ],
+      "tested_inputs": {
+        "kernels": "4ec3259f469e07bd2c0d98f7b0ed07fc48fc068e0c3d235777f8fee62a9d459f",
+        "kernels/multiscale": "2868cf912648e53d6cfe7aae6547e01566d7c98fb4535eb5d58612e8797d0652"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-MULTISCALE-RELEASE-GCC-1": {
+      "by": "claude",
+      "sources": [
+        "2bc9f879acc79ed9e10c02ab40fbcd13a8e01f6a444a3956dec70290df042685"
+      ],
+      "tested_inputs": {
+        "kernels": "4ec3259f469e07bd2c0d98f7b0ed07fc48fc068e0c3d235777f8fee62a9d459f",
+        "kernels/multiscale": "2868cf912648e53d6cfe7aae6547e01566d7c98fb4535eb5d58612e8797d0652"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-MULTISCALE-REVIEW-3": {
+      "by": "codex",
+      "sources": [
+        "39ae616bd57d34c940d397016f29d5bf5b3862f44ef5681cb86cf90124007229"
+      ],
+      "tested_inputs": {
+        "kernels/multiscale": "2868cf912648e53d6cfe7aae6547e01566d7c98fb4535eb5d58612e8797d0652"
+      },
+      "type": "review",
+      "verdict": "pass"
+    }
+  },
+  "gate": "M2",
+  "glued_at": "2026-12-20T12:00:33+00:00",
+  "implementer": "claude",
+  "inputs": {
+    "CTX-K-MESH-QUAD": "efb6938992abac97801636af9ec994031da4239355412234aa6f5b6e2b72f08d",
+    "CTX-REF-B": "4d4353a08282b3acbf5794c650d398393a27a61605a7614170cba7c138362736"
+  },
+  "manifest_hash": "f598a5fd846c4fe27a8e3b125b022d032607a122ea4cbb3fde50c44057352726",
+  "outputs": {
+    "kernels/multiscale": "2868cf912648e53d6cfe7aae6547e01566d7c98fb4535eb5d58612e8797d0652"
+  },
+  "overlaps": {}
+}
