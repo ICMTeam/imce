@@ -8,10 +8,13 @@ set(_imce_check_dir "${PROJECT_SOURCE_DIR}/cmake")
 set(_imce_fixtures "${PROJECT_SOURCE_DIR}/cmake/fixtures")
 set(_imce_expect "${_imce_check_dir}/ImceExpect.cmake")
 
-# imce_add_expect_test(NAME <name> EXPECT pass|fail [REGEX <regex>]
+# imce_add_expect_test(NAME <name> EXPECT pass|fail [ONCE] [REGEX <regex>]
 #                      [REQUIRE <file>...] COMMAND <command>...)
+# ONCE adds the label once: the test does not depend on the compiler or the
+# build type, so a whole-tree run runs it in one configuration only (the
+# test preset once) and the per-configuration test presets leave it out.
 function(imce_add_expect_test)
-  cmake_parse_arguments(PARSE_ARGV 0 ARG "" "NAME;EXPECT;REGEX"
+  cmake_parse_arguments(PARSE_ARGV 0 ARG "ONCE" "NAME;EXPECT;REGEX"
                         "REQUIRE;COMMAND")
   string(REPLACE ";" "|" _command "${ARG_COMMAND}")
   string(REPLACE ";" "|" _require "${ARG_REQUIRE}")
@@ -21,7 +24,11 @@ function(imce_add_expect_test)
             "-DREQUIRE=${_require}" "-DCOMMAND=${_command}"
             -P "${_imce_expect}"
   )
-  set_tests_properties("${ARG_NAME}" PROPERTIES LABELS "build;policy")
+  if(ARG_ONCE)
+    set_tests_properties("${ARG_NAME}" PROPERTIES LABELS "build;policy;once")
+  else()
+    set_tests_properties("${ARG_NAME}" PROPERTIES LABELS "build;policy")
+  endif()
 endfunction()
 
 # The root is passed as "<source>/.": cmake -D drops trailing spaces from a
@@ -30,59 +37,84 @@ set(_format "${CMAKE_COMMAND}" "-DCLANG_FORMAT=${IMCE_CLANG_FORMAT}"
             "-DROOT=${PROJECT_SOURCE_DIR}/.")
 set(_tidy "${CMAKE_COMMAND}" "-DCLANG_TIDY=${IMCE_CLANG_TIDY}"
           "-DROOT=${PROJECT_SOURCE_DIR}/.")
+# The repository's tidy run analyses its files in parallel (P10), by
+# default with one process per logical core.
+cmake_host_system_information(RESULT _imce_cores QUERY NUMBER_OF_LOGICAL_CORES)
+set(IMCE_TIDY_JOBS "${_imce_cores}" CACHE STRING
+    "Parallel clang-tidy processes of imce.build.tidy")
 set(_spdx "${CMAKE_COMMAND}" "-DROOT=${PROJECT_SOURCE_DIR}/.")
 
 # The repository itself: formatted, analysed, licensed, and the vendored
 # policy unchanged (A4).
-imce_add_expect_test(NAME imce.build.format EXPECT pass COMMAND
+imce_add_expect_test(NAME imce.build.format EXPECT pass ONCE COMMAND
   ${_format} -P "${_imce_check_dir}/ImceCheckFormat.cmake")
-imce_add_expect_test(NAME imce.build.tidy EXPECT pass
+imce_add_expect_test(NAME imce.build.tidy EXPECT pass ONCE
   REGEX "checks .*imce_umbrella/engine_link\\.cc" COMMAND
-  ${_tidy} "-DBUILD=${PROJECT_BINARY_DIR}"
-  -P "${_imce_check_dir}/ImceCheckTidy.cmake")
-imce_add_expect_test(NAME imce.build.spdx EXPECT pass COMMAND
+  ${_tidy} "-DBUILD=${PROJECT_BINARY_DIR}" "-DNINJA=${CMAKE_MAKE_PROGRAM}"
+  "-DJOBS=${IMCE_TIDY_JOBS}" -P "${_imce_check_dir}/ImceCheckTidy.cmake")
+set_tests_properties(imce.build.tidy PROPERTIES PROCESSORS "${IMCE_TIDY_JOBS}")
+imce_add_expect_test(NAME imce.build.spdx EXPECT pass ONCE COMMAND
   ${_spdx} -P "${_imce_check_dir}/ImceCheckSpdx.cmake")
-imce_add_expect_test(NAME imce.build.vendored EXPECT pass COMMAND
+imce_add_expect_test(NAME imce.build.vendored EXPECT pass ONCE COMMAND
   ${_spdx} -P "${_imce_check_dir}/ImceCheckVendored.cmake")
 
 # clang-format: a misformatted file fails the check, a formatted one passes.
 set(_bad "${_imce_fixtures}/format/bad.cc")
-imce_add_expect_test(NAME imce.build.format.fixture_fails EXPECT fail
+imce_add_expect_test(NAME imce.build.format.fixture_fails EXPECT fail ONCE
   REGEX "files are not formatted:.*format/bad\\.cc:[0-9]+:[0-9]+: error"
   REQUIRE "${_bad}" COMMAND
   ${_format} "-DFILES=${_bad}" -P "${_imce_check_dir}/ImceCheckFormat.cmake")
-imce_add_expect_test(NAME imce.build.format.fixture_passes EXPECT pass
+imce_add_expect_test(NAME imce.build.format.fixture_passes EXPECT pass ONCE
   COMMAND ${_format} "-DFILES=${_imce_fixtures}/format/good.cc"
   -P "${_imce_check_dir}/ImceCheckFormat.cmake")
 
 # clang-tidy: an implicit integer-to-bool conversion fails the check.
 set(_bad "${_imce_fixtures}/tidy/bad.cc")
-imce_add_expect_test(NAME imce.build.tidy.fixture_fails EXPECT fail
+imce_add_expect_test(NAME imce.build.tidy.fixture_fails EXPECT fail ONCE
   REGEX "tidy/bad\\.cc:[0-9]+:[0-9]+: error.*readability-implicit-bool-conversion"
   REQUIRE "${_bad}" COMMAND
   ${_tidy} "-DFILES=${_bad}" -P "${_imce_check_dir}/ImceCheckTidy.cmake")
 # A violation in a header reached only through an include fails as well.
 set(_bad "${_imce_fixtures}/tidy/header_consumer.cc")
-imce_add_expect_test(NAME imce.build.tidy.fixture_fails.header EXPECT fail
+imce_add_expect_test(NAME imce.build.tidy.fixture_fails.header EXPECT fail ONCE
   REGEX "foundation/bad\\.h:[0-9]+:[0-9]+: error.*readability-implicit-bool-conversion"
   REQUIRE "${_bad}" "${_imce_fixtures}/tidy/foundation/bad.h" COMMAND
   ${_tidy} "-DFILES=${_bad}" -P "${_imce_check_dir}/ImceCheckTidy.cmake")
-imce_add_expect_test(NAME imce.build.tidy.fixture_passes EXPECT pass
+imce_add_expect_test(NAME imce.build.tidy.fixture_passes EXPECT pass ONCE
   COMMAND ${_tidy} "-DFILES=${_imce_fixtures}/tidy/good.cc"
   -P "${_imce_check_dir}/ImceCheckTidy.cmake")
+# The tidy cache reuses a pass only for the same file, headers and compile
+# command, and never for a header its recorded list may miss (P10).
+imce_add_expect_test(NAME imce.build.tidy.cache EXPECT pass ONCE
+  REGEX "the cache reuses only identical inputs" COMMAND
+  "${CMAKE_COMMAND}" "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/tidy-cache"
+  "-DCHECK=${_imce_check_dir}/ImceCheckTidy.cmake"
+  "-DCLANG_TIDY=${IMCE_CLANG_TIDY}" "-DCONFIG=${PROJECT_SOURCE_DIR}/.clang-tidy"
+  "-DCXX=${CMAKE_CXX_COMPILER}" "-DNINJA=${CMAKE_MAKE_PROGRAM}"
+  -P "${CMAKE_CURRENT_SOURCE_DIR}/ImceTidyCache.cmake")
+
+# The Ninja wrapper of the presets: builds of one tree run one at a time,
+# and Ninja's own nested calls do not wait for themselves (P10).
+find_program(IMCE_REAL_NINJA NAMES ninja REQUIRED)
+imce_add_expect_test(NAME imce.build.ninja_lock EXPECT pass ONCE
+  REGEX "builds of one tree run one at a time" COMMAND
+  "${CMAKE_COMMAND}" "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/ninja-lock"
+  "-DWRAPPER=${PROJECT_SOURCE_DIR}/cmake/imce-ninja"
+  "-DNINJA=${IMCE_REAL_NINJA}"
+  -P "${CMAKE_CURRENT_SOURCE_DIR}/ImceNinjaLock.cmake")
 
 # SPDX: a missing line, another licence and the wrong comment form each fail;
 # the four accepted forms pass.
 foreach(_case IN ITEMS bad.cc bad_licence.py bad_prefix.cc)
   set(_bad "${_imce_fixtures}/spdx/${_case}")
   string(REPLACE "." "\\." _escaped "${_case}")
-  imce_add_expect_test(NAME "imce.build.spdx.fixture_fails.${_case}"
+  imce_add_expect_test(NAME "imce.build.spdx.fixture_fails.${_case}" ONCE
     EXPECT fail REGEX "no SPDX licence line in:[^:]*spdx/${_escaped}"
     REQUIRE "${_bad}" COMMAND
     ${_spdx} "-DFILES=${_bad}" -P "${_imce_check_dir}/ImceCheckSpdx.cmake")
 endforeach()
 foreach(_case IN ITEMS good.cc good.cmake good.m good_script)
-  imce_add_expect_test(NAME "imce.build.spdx.fixture_passes.${_case}"
+  imce_add_expect_test(NAME "imce.build.spdx.fixture_passes.${_case}" ONCE
     EXPECT pass REGEX "1 files have their SPDX line" COMMAND
     ${_spdx} "-DFILES=${_imce_fixtures}/spdx/${_case}"
     -P "${_imce_check_dir}/ImceCheckSpdx.cmake")
@@ -349,7 +381,7 @@ imce_add_expect_test(NAME imce.build.layering.fixture_fails.missing_layer
 # The file listing (cmake/ImceSourceFiles.cmake) works in a Git work tree
 # only: a subdirectory of one (this fixture tree, inside the repository)
 # is refused; the listing.not_git case covers a tree outside any.
-imce_add_expect_test(NAME imce.build.spdx.subdirectory_refused EXPECT fail
+imce_add_expect_test(NAME imce.build.spdx.subdirectory_refused EXPECT fail ONCE
   REGEX "no Git work tree at"
   REQUIRE "${_imce_fixtures}/tree/src/a.cc" COMMAND
   ${CMAKE_COMMAND} "-DROOT=${_imce_fixtures}/tree/."
@@ -361,7 +393,7 @@ imce_add_expect_test(NAME imce.build.spdx.subdirectory_refused EXPECT fail
 # expected failure.
 function(_imce_listing_test case expect regex)
   set(_also "${ARGV3}")
-  imce_add_expect_test(NAME "imce.build.spdx.listing.${case}"
+  imce_add_expect_test(NAME "imce.build.spdx.listing.${case}" ONCE
     EXPECT pass REGEX "ImceUnsafeNameTree: as expected"
     COMMAND
     ${CMAKE_COMMAND} "-DDIR=${CMAKE_CURRENT_BINARY_DIR}/listing-${case}"
@@ -420,7 +452,7 @@ foreach(_spec IN ITEMS "not_git|fail|${_not_git}|"
   list(GET _spec 1 _expect)
   list(GET _spec 2 _regex)
   list(GET _spec 3 _own)
-  imce_add_expect_test(NAME "imce.build.spdx.listing.neighbours_kept.${_case}"
+  imce_add_expect_test(NAME "imce.build.spdx.listing.neighbours_kept.${_case}" ONCE
     EXPECT pass REGEX "ImceListingNeighbours: neighbours kept"
     COMMAND
     ${CMAKE_COMMAND} "-DPARENT=${CMAKE_CURRENT_BINARY_DIR}" "-DCASE=${_case}"

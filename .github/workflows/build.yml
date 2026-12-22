@@ -1,8 +1,11 @@
 # SPDX-License-Identifier: Apache-2.0
-# C++ build and test of IMCE (CTX-BUILD): every CPU preset with both
-# compilers of ADR 0002, selected through CXX exactly as a developer does.
-# The tests include the clang-format, clang-tidy, SPDX, -Werror, layering and
-# vendored-copy checks and their deliberately failing fixtures, so a
+# C++ build and test of IMCE (CTX-BUILD): every CPU preset, named by
+# compiler and build type (gcc-debug, gcc-release, clang-debug,
+# clang-release), runs the tests that depend on compiler or build type; the
+# job once runs the rest (labels once, architecture, docs: clang-format,
+# clang-tidy, SPDX, the vendored copy, the architecture and Doxygen tests and
+# their deliberately failing fixtures) on the gcc-debug tree. The -Werror and
+# layering checks and their fixtures run in every configuration, so a
 # violation fails the job. Like ci, it runs only at milestones (docs/OS.md
 # section 3): pull requests that are not drafts, pushes to main and manual
 # runs.
@@ -32,21 +35,21 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        preset: [cpu-debug, cpu-release]
-        cxx: [g++-15, clang++-21]
-    env:
-      CXX: ${{ matrix.cxx }}
+        preset: [gcc-debug, gcc-release, clang-debug, clang-release]
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
           persist-credentials: false
+      - name: Doxygen
+        run: sudo apt-get update -q && sudo apt-get install -y -q doxygen
       - name: Toolchain
         run: |
           g++-15 --version
           clang++-21 --version
           clang-format-21 --version
           clang-tidy-21 --version
+          doxygen --version
           cmake --version
           ninja --version
       - name: Configure
@@ -54,4 +57,39 @@ jobs:
       - name: Build
         run: cmake --build --preset "${{ matrix.preset }}"
       - name: Test
-        run: ctest --preset "${{ matrix.preset }}"
+        run: ctest --preset "${{ matrix.preset }}" -j "$(nproc)"
+
+  once:
+    if: ${{ !github.event.pull_request.draft }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Doxygen
+        run: sudo apt-get update -q && sudo apt-get install -y -q doxygen
+      - name: Toolchain
+        run: |
+          g++-15 --version
+          clang-format-21 --version
+          clang-tidy-21 --version
+          doxygen --version
+          cmake --version
+          ninja --version
+      # clang-tidy passes are content-addressed (cmake/ImceCheckTidy.cmake):
+      # a restored entry counts only for a file whose compile command, file
+      # and headers have exactly the recorded content.
+      - name: clang-tidy cache
+        uses: actions/cache@v4
+        with:
+          path: build/gcc-debug/imce_tidy_cache/pass
+          key: imce-tidy-${{ github.sha }}
+          restore-keys: imce-tidy-
+      - name: Configure
+        run: cmake --preset gcc-debug -DIMCE_TIDY_JOBS="$(nproc)"
+      - name: Build
+        run: cmake --build --preset gcc-debug
+      - name: Test
+        run: ctest --preset once -j "$(nproc)"
