@@ -3,24 +3,32 @@ id: CLM-BUILD-FAST
 context: CTX-BUILD
 acceptance: A5
 statement: 'On the 16-core development machine each of the presets gcc-debug, gcc-release,
-  clang-debug and clang-release configured, built and ran its per-configuration tests
-  (ctest --preset P -j 16) in at most 15 minutes, and ctest --preset once -j 16 on the
-  gcc-debug tree took at most 15 minutes with an empty clang-tidy cache (the recorded
-  runs give the times). imce.build.tidy runs one clang-tidy process per file through Ninja
-  (IMCE_TIDY_JOBS, default the logical cores) and imce.build.tidy.cache shows that a pass
-  is reused only for the same file, headers and compile command: a header change is analysed
-  again, a header newly included without a rebuild is never covered by a stale key, a
-  failure is not cached and other compile flags are analysed again. The per-configuration
-  test presets leave out the labels once, architecture and docs, and the test preset once
-  runs exactly those. The presets set cmake/imce-ninja as the make program, which runs
-  Ninja under an exclusive lock per build directory and lets Ninja''s own nested calls
-  through (imce.build.ninja_lock), so the recorded runs pass under ctest -j 16. The presets
-  are named gcc-, clang- and cuda-gcc- with debug or release, each in build/<preset> (cpu-debug
-  and cpu-release, which take CXX, in build/<preset>-<CXX>), and set IMCE_DEPENDENCY_CACHE
-  to $HOME/.cache/imce/dependencies and IMCE_REQUIRE_DOXYGEN to ON; ccache or sccache
-  launches the compilers when installed. The CI workflow installs Doxygen, and its jobs
-  finished within their time limits in the recorded run. The claim is what the recorded
-  runs show; it is not a bound for other machines or loads.'
+  clang-debug and clang-release configured, built and ran its per-configuration tests (ctest
+  --preset P -j 16) in at most 15 minutes, and ctest --preset once -j 16 on the gcc-debug
+  tree took at most 15 minutes with an empty clang-tidy cache (the recorded runs give the
+  times). imce.build.tidy runs one clang-tidy process per file through Ninja (IMCE_TIDY_JOBS,
+  default the logical cores) and keys a cached pass on the clang-tidy version, .clang-tidy,
+  the file''s compile entries and the path and content of every file they read as Clang''s
+  preprocessor finds them at the time of the check (clang-scan-deps of clang-tidy''s LLVM
+  release; without it every file is analysed). imce.build.tidy.cache shows a pass reused only
+  for identical inputs: a change to the source or to an included header, a header newly included,
+  a header shadowing another, a header found by __has_include, a header included only for
+  Clang in a GCC tree and one of two headers whose names a lossy identifier would merge are
+  each analysed again, a failure is analysed again with the same inputs, and other compile
+  flags are analysed again. The per-configuration test presets leave out the labels once and
+  docs, and the test preset once runs exactly those; the layering check, the link probes and
+  the architecture tests run in every configuration. CTX-BUILD''s tests that do not depend
+  on compiler or build type carry the label once; tests of other nodes keep their labels.
+  The presets set cmake/imce-ninja as the make program, which runs Ninja under an exclusive
+  lock per build directory and lets Ninja''s own nested calls through (imce.build.ninja_lock),
+  and the trees CTX-BUILD''s tests make at run time lie below <build>/cmake/tests/fixtures,
+  which the layering check does not search, so the recorded runs pass under ctest -j 16. The
+  presets are named gcc-, clang- and cuda-gcc- with debug or release, each in build/<preset>
+  (cpu-debug and cpu-release, which take CXX, in build/<preset>-<CXX>), and set IMCE_DEPENDENCY_CACHE
+  to $HOME/.cache/imce/dependencies and IMCE_REQUIRE_DOXYGEN to ON; ccache or sccache launches
+  the compilers when installed. The CI workflow installs Doxygen, and its jobs finished within
+  their time limits in the recorded run. The claim is what the recorded runs show; it is not
+  a bound for other machines or loads.'
 status: proposed
 inputs:
 - CMakeLists.txt

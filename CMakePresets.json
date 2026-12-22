@@ -128,7 +128,7 @@
       "inherits": "base",
       "filter": {
         "exclude": {
-          "label": "^(once|architecture|docs)$"
+          "label": "^(once|docs)$"
         }
       }
     },
@@ -140,12 +140,12 @@
     {"name": "cuda-gcc-release", "inherits": "per-configuration", "configurePreset": "cuda-gcc-release"},
     {
       "name": "once",
-      "displayName": "Tests that do not depend on compiler or build type (labels once, architecture, docs), on the gcc-debug tree",
+      "displayName": "Tests that do not depend on compiler or build type (labels once and docs), on the gcc-debug tree",
       "inherits": "base",
       "configurePreset": "gcc-debug",
       "filter": {
         "include": {
-          "label": "^(once|architecture|docs)$"
+          "label": "^(once|docs)$"
         }
       }
     },

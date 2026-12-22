@@ -7,17 +7,25 @@
 #         -DCLANG_TIDY=<clang-tidy-21> -DCONFIG=<.clang-tidy> -DCXX=<compiler>
 #         -DNINJA=<ninja> -P ImceTidyCache.cmake
 #
-# In a Git work tree at WORK it builds a one-file project whose source
-# includes foundation/a.h, then runs the check:
-#   1. a clean header: analysed, passes;            2. again: from the cache;
-#   3. the header made faulty and rebuilt: fails (the header is in the key);
-#   4. the clean header restored and rebuilt: from the cache;
-#   5. the header changed, without rebuilding, to include a new clean
-#      foundation/b.h: analysed (the object is older than the header, so its
-#      recorded headers may be incomplete), passes;
-#   6. b.h made faulty, still without rebuilding: nothing is reused (b.h is
-#      in no recorded header list, so a key could not cover it), it fails;
-#   7. the clean header, rebuilt, other compile flags: analysed, passes.
+# In a Git work tree at WORK it builds a one-file project, src/a.cc, which
+# includes foundation/a.h, foundation/x-y.h and foundation/x_y.h (names one
+# lossy identifier would merge), foundation/c.h if __has_include finds it,
+# and foundation/d.h only #ifdef __clang__ (CXX may be GCC, whose dependency
+# records never list d.h). Each step runs the check and expects a pass or
+# the faulty file's diagnostic, with a given count of cached files:
+#    1. clean: analysed;                    2. again: cached;
+#    3. a.h faulty: fails;                  4. the same again: fails, uncached;
+#    5. a.h clean: cached;                  6. src/a.cc faulty: fails;
+#    7. src/a.cc clean: cached;             8. a.h includes a new clean b.h:
+#                                              analysed;
+#    9. b.h faulty: fails;                 10. a.h clean, a faulty
+#                                              src/foundation/a.h shadows it: fails;
+#   11. the shadow removed: cached;        12. a faulty c.h appears: fails;
+#   13. c.h removed: cached;               14. d.h faulty and the project
+#                                              rebuilt: fails;
+#   15. d.h clean: cached;                 16. x_y.h faulty: fails;
+#   17. x_y.h clean: cached;               18. other compile flags, rebuilt:
+#                                              analysed.
 
 cmake_minimum_required(VERSION 3.25)
 
@@ -28,28 +36,53 @@ foreach(_var IN ITEMS WORK CHECK CLANG_TIDY CONFIG CXX NINJA)
 endforeach()
 
 file(REMOVE_RECURSE "${WORK}")
-file(MAKE_DIRECTORY "${WORK}/foundation")
+file(MAKE_DIRECTORY "${WORK}/foundation" "${WORK}/src")
 file(COPY_FILE "${CONFIG}" "${WORK}/.clang-tidy")
 file(WRITE "${WORK}/CMakeLists.txt"
   "cmake_minimum_required(VERSION 3.25)\n"
   "project(TidyCache LANGUAGES CXX)\n"
-  "add_library(a STATIC a.cc)\n"
+  "add_library(a STATIC src/a.cc)\n"
   "target_include_directories(a PRIVATE \${CMAKE_CURRENT_SOURCE_DIR})\n")
-file(WRITE "${WORK}/a.cc"
-  "// SPDX-License-Identifier: Apache-2.0\n"
-  "#include \"foundation/a.h\"\n\n"
-  "int Use() { return IsSet(0) ? 1 : 0; }\n")
-string(CONCAT _good
-  "// SPDX-License-Identifier: Apache-2.0\n#ifndef IMCE_TIDY_CACHE_A_H_\n"
-  "#define IMCE_TIDY_CACHE_A_H_\n\n"
-  "inline bool IsSet(int flags) { return flags != 0; }\n\n"
-  "#endif  // IMCE_TIDY_CACHE_A_H_\n")
-string(CONCAT _bad
-  "// SPDX-License-Identifier: Apache-2.0\n#ifndef IMCE_TIDY_CACHE_A_H_\n"
-  "#define IMCE_TIDY_CACHE_A_H_\n\n"
-  "inline bool IsSet(int flags) { return flags; }\n\n"
-  "#endif  // IMCE_TIDY_CACHE_A_H_\n")
-file(WRITE "${WORK}/foundation/a.h" "${_good}")
+# A header <name>.h defining the function <function>, clean or faulty (an
+# implicit integer-to-bool conversion).
+function(_header path guard function kind)
+  if(kind STREQUAL "good")
+    set(_body "inline bool ${function}(int flags) { return flags != 0; }")
+  else()
+    set(_body "inline bool ${function}(int flags) { return flags; }")
+  endif()
+  set(_include "")
+  if(ARGC GREATER 4)
+    set(_include "#include \"${ARGV4}\"\n")
+  endif()
+  string(CONCAT _text
+    "// SPDX-License-Identifier: Apache-2.0\n#ifndef ${guard}\n"
+    "#define ${guard}\n${_include}\n${_body}\n\n#endif  // ${guard}\n")
+  file(WRITE "${WORK}/${path}" "${_text}")
+endfunction()
+function(_source kind)
+  if(kind STREQUAL "good")
+    set(_own "int Own(int flags) { return flags != 0 ? 1 : 0; }")
+  else()
+    set(_own "bool Own(int flags) { return flags; }")
+  endif()
+  string(CONCAT _text
+    "// SPDX-License-Identifier: Apache-2.0\n"
+    "#include \"foundation/a.h\"\n#include \"foundation/x-y.h\"\n"
+    "#include \"foundation/x_y.h\"\n\n"
+    "int Use() { return IsSet(0) || XDashY(0) || XUnderY(0) ? 1 : 0; }\n"
+    "${_own}\n\n"
+    "#if __has_include(\"foundation/c.h\")\n#include \"foundation/c.h\"\n"
+    "int UseC() { return IsC(0) ? 1 : 0; }\n#endif\n\n"
+    "#ifdef __clang__\n#include \"foundation/d.h\"\n"
+    "int UseD() { return IsD(0) ? 1 : 0; }\n#endif\n")
+  file(WRITE "${WORK}/src/a.cc" "${_text}")
+endfunction()
+_source(good)
+_header(foundation/a.h IMCE_TIDY_CACHE_A_H_ IsSet good)
+_header(foundation/x-y.h IMCE_TIDY_CACHE_X_DASH_Y_H_ XDashY good)
+_header(foundation/x_y.h IMCE_TIDY_CACHE_X_UNDER_Y_H_ XUnderY good)
+_header(foundation/d.h IMCE_TIDY_CACHE_D_H_ IsD good)
 
 function(_run what)
   execute_process(COMMAND ${ARGN} WORKING_DIRECTORY "${WORK}"
@@ -70,7 +103,8 @@ endfunction()
 function(_build)
   _run("building" "${CMAKE_COMMAND}" --build "${_build}")
 endfunction()
-# Each step: the expected outcome and the expected count of cached files.
+# Each step: the expected outcome, the expected count of cached files and,
+# for a failure, the file whose diagnostic is expected (a path suffix).
 function(_check step expect cached)
   execute_process(
     COMMAND "${CMAKE_COMMAND}" "-DCLANG_TIDY=${CLANG_TIDY}" "-DROOT=${WORK}/."
@@ -83,43 +117,55 @@ function(_check step expect cached)
                           "${cached} cached, got:\n${_out}")
     endif()
   else()
+    string(REPLACE "." "\\." _file "${ARGV3}")
     if(_rc EQUAL 0 OR NOT _out MATCHES
-       "foundation/${_header}\\.h:[0-9]+:[0-9]+: error.*readability-implicit-bool-conversion"
+       "/${_file}:[0-9]+:[0-9]+: error.*readability-implicit-bool-conversion"
        OR NOT _out MATCHES "${cached} passed before with the same inputs")
-      message(FATAL_ERROR "ImceTidyCache: step ${step}: expected the header's "
-                          "diagnostic with ${cached} cached, got:\n${_out}")
+      message(FATAL_ERROR "ImceTidyCache: step ${step}: expected the "
+                          "diagnostic of ${ARGV3} with ${cached} cached, got:\n${_out}")
     endif()
   endif()
   message(STATUS "ImceTidyCache: step ${step} as expected (${expect}, "
                  "${cached} cached)")
 endfunction()
 
-set(_header "a")
 _configure("")
 _build()
 _check(1 pass 0)
 _check(2 pass 1)
-file(WRITE "${WORK}/foundation/a.h" "${_bad}")
+_header(foundation/a.h IMCE_TIDY_CACHE_A_H_ IsSet bad)
+_check(3 fail 0 foundation/a.h)
+_check(4 fail 0 foundation/a.h)
+_header(foundation/a.h IMCE_TIDY_CACHE_A_H_ IsSet good)
+_check(5 pass 1)
+_source(bad)
+_check(6 fail 0 src/a.cc)
+_source(good)
+_check(7 pass 1)
+_header(foundation/b.h IMCE_TIDY_CACHE_B_H_ IsOn good)
+_header(foundation/a.h IMCE_TIDY_CACHE_A_H_ IsSet good foundation/b.h)
+_check(8 pass 0)
+_header(foundation/b.h IMCE_TIDY_CACHE_B_H_ IsOn bad)
+_check(9 fail 0 foundation/b.h)
+_header(foundation/a.h IMCE_TIDY_CACHE_A_H_ IsSet good)
+_header(src/foundation/a.h IMCE_TIDY_CACHE_A_H_ IsSet bad)
+_check(10 fail 0 src/foundation/a.h)
+file(REMOVE_RECURSE "${WORK}/src/foundation")
+_check(11 pass 1)
+_header(foundation/c.h IMCE_TIDY_CACHE_C_H_ IsC bad)
+_check(12 fail 0 foundation/c.h)
+file(REMOVE "${WORK}/foundation/c.h")
+_check(13 pass 1)
+_header(foundation/d.h IMCE_TIDY_CACHE_D_H_ IsD bad)
 _build()
-_check(3 fail 0)
-file(WRITE "${WORK}/foundation/a.h" "${_good}")
-_build()
-_check(4 pass 1)
-string(REPLACE "#define IMCE_TIDY_CACHE_A_H_\n"
-       "#define IMCE_TIDY_CACHE_A_H_\n#include \"foundation/b.h\"\n" _including "${_good}")
-string(REPLACE "IMCE_TIDY_CACHE_A_H_" "IMCE_TIDY_CACHE_B_H_" _b_good "${_good}")
-string(REPLACE "IsSet" "IsOn" _b_good "${_b_good}")
-string(REPLACE "IMCE_TIDY_CACHE_A_H_" "IMCE_TIDY_CACHE_B_H_" _b_bad "${_bad}")
-string(REPLACE "IsSet" "IsOn" _b_bad "${_b_bad}")
-file(WRITE "${WORK}/foundation/b.h" "${_b_good}")
-file(WRITE "${WORK}/foundation/a.h" "${_including}")
-_check(5 pass 0)
-file(WRITE "${WORK}/foundation/b.h" "${_b_bad}")
-set(_header "b")
-_check(6 fail 0)
-set(_header "a")
-file(WRITE "${WORK}/foundation/a.h" "${_good}")
+_check(14 fail 0 foundation/d.h)
+_header(foundation/d.h IMCE_TIDY_CACHE_D_H_ IsD good)
+_check(15 pass 1)
+_header(foundation/x_y.h IMCE_TIDY_CACHE_X_UNDER_Y_H_ XUnderY bad)
+_check(16 fail 0 foundation/x_y.h)
+_header(foundation/x_y.h IMCE_TIDY_CACHE_X_UNDER_Y_H_ XUnderY good)
+_check(17 pass 1)
 _configure("-DIMCE_TIDY_CACHE_FLAG=1")
 _build()
-_check(7 pass 0)
+_check(18 pass 0)
 message(STATUS "ImceTidyCache: the cache reuses only identical inputs")

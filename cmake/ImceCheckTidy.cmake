@@ -17,12 +17,15 @@
 # is analysed through them. Each file is analysed by its own clang-tidy
 # process; NINJA runs them in parallel (JOBS, default: the logical cores).
 # A pass is cached in TIDY_CACHE (default <BUILD>/imce_tidy_cache) under a key
-# made of the clang-tidy version, the .clang-tidy file, the file's compile
-# command and directory, and the path and SHA-256 of the file and of every
-# header Ninja recorded for its object. The cache is used for a file only
-# when its object is newer than compile_commands.json and than every one of
-# those files (so the recorded headers are the ones it includes); otherwise
-# the file is analysed. A failure is never cached.
+# made of the clang-tidy version, the .clang-tidy file, every compile command
+# and directory of the file, the file's path and SHA-256, and the path and
+# SHA-256 of every file its compile entries read as Clang's preprocessor
+# finds them at the time of the run (clang-scan-deps of the same LLVM
+# installation and release as clang-tidy, run on each check, so the build's
+# own dependency records are not used). Without that tool, when a scan
+# fails, or when a scanned path cannot be read back exactly, every file is
+# analysed. A pass is stored only if a scan after the analysis gives the same
+# key, and a failure is never stored.
 # With FILES it checks those files as C++20 without a database, in one
 # process and without a cache.
 
@@ -95,19 +98,14 @@ if(_entries GREATER 0)
     file(REAL_PATH "${_file}" _file)
     list(APPEND _compiled "${_file}")
     # Every entry of each compiled file (clang-tidy analyses each one).
-    string(MAKE_C_IDENTIFIER "${_file}" _file_id)
+    string(SHA1 _file_id "${_file}")
     list(APPEND _file_entries_${_file_id} ${_i})
     string(JSON _dir GET "${_json}" ${_i} directory)
-    string(JSON _out ERROR_VARIABLE _err GET "${_json}" ${_i} output)
-    if(_err)
-      set(_out "")
-    endif()
     string(JSON _cmd ERROR_VARIABLE _err GET "${_json}" ${_i} command)
     if(_err)
       string(JSON _cmd GET "${_json}" ${_i} arguments)
     endif()
     set(_entry_dir_${_i} "${_dir}")
-    set(_entry_out_${_i} "${_out}")
     set(_entry_cmd_${_i} "${_cmd}")
   endforeach()
 endif()
@@ -118,7 +116,7 @@ set(FILES "")
 set(_ids "")
 foreach(_source IN LISTS _sources)
   file(REAL_PATH "${_source}" _real)
-  string(MAKE_C_IDENTIFIER "${_real}" _file_id)
+  string(SHA1 _file_id "${_real}")
   if(DEFINED _file_entries_${_file_id})
     list(APPEND FILES "${_source}")
     list(APPEND _ids ${_file_id})
@@ -131,153 +129,133 @@ endif()
 list(JOIN FILES " " _listed)
 message(STATUS "ImceCheckTidy: checks ${_listed}")
 
-# The headers Ninja recorded for each object.
-set(_objects "")
+# The files each compile entry reads, as Clang's preprocessor finds them now:
+# clang-scan-deps of the clang-tidy installation over a database of the
+# entries of FILES (its version must be clang-tidy's). Without it, or when a
+# scan fails or a path cannot be read back exactly, nothing is taken from the
+# cache.
+file(MAKE_DIRECTORY "${TIDY_CACHE}")
+string(REGEX MATCH "version [0-9]+\\.[0-9]+\\.[0-9]+" _tidy_release "${_version}")
+file(REAL_PATH "${CLANG_TIDY}" _tidy_real)
+get_filename_component(_tidy_dir "${_tidy_real}" DIRECTORY)
+set(_scan_deps "${_tidy_dir}/clang-scan-deps")
+set(_scan_ok FALSE)
+if(_tidy_release AND EXISTS "${_scan_deps}")
+  execute_process(COMMAND "${_scan_deps}" --version OUTPUT_VARIABLE _scan_version
+                  RESULT_VARIABLE _rc ERROR_QUIET)
+  string(REGEX MATCH "version [0-9]+\\.[0-9]+\\.[0-9]+" _scan_release "${_scan_version}")
+  if(_rc EQUAL 0 AND _scan_release STREQUAL _tidy_release)
+    set(_scan_ok TRUE)
+  endif()
+endif()
+if(NOT _scan_ok)
+  message(STATUS "ImceCheckTidy: no clang-scan-deps of clang-tidy's release "
+                 "beside it; every file is analysed")
+endif()
 set(_indices "")
 foreach(_file_id IN LISTS _ids)
   list(APPEND _indices ${_file_entries_${_file_id}})
 endforeach()
+list(LENGTH _indices _scan_count)
+set(_scan_db "[")
+set(_sep "")
 foreach(_i IN LISTS _indices)
-  if(_entry_out_${_i})
-    if(IS_ABSOLUTE "${_entry_out_${_i}}")
-      set(_object "${_entry_out_${_i}}")
-    else()
-      set(_object "${_entry_dir_${_i}}/${_entry_out_${_i}}")
-    endif()
-    file(RELATIVE_PATH _object_rel "${BUILD}" "${_object}")
-    set(_object_${_i} "${_object}")
-    list(APPEND _objects "${_object_rel}")
-  endif()
+  string(JSON _entry GET "${_json}" ${_i})
+  string(APPEND _scan_db "${_sep}${_entry}")
+  set(_sep ",")
 endforeach()
-set(_deps_file "${TIDY_CACHE}/deps.txt")
-file(MAKE_DIRECTORY "${TIDY_CACHE}")
-set(_deps_ok FALSE)
-if(_objects)
-  execute_process(
-    COMMAND "${NINJA}" -C "${BUILD}" -t deps ${_objects}
-    OUTPUT_FILE "${_deps_file}"
-    RESULT_VARIABLE _rc
-    ERROR_QUIET
-  )
-  if(_rc EQUAL 0)
-    set(_deps_ok TRUE)
-  endif()
-endif()
-if(_deps_ok)
-  file(STRINGS "${_deps_file}" _lines)
-  set(_current "")
-  foreach(_line IN LISTS _lines)
-    if(_line MATCHES "^([^ ].*): #deps [0-9]+, deps mtime [0-9]+ \\((VALID|STALE)\\)$")
-      string(MAKE_C_IDENTIFIER "${CMAKE_MATCH_1}" _current)
-      set(_valid_${_current} "${CMAKE_MATCH_2}")
-      set(_deps_${_current} "")
-    elseif(_line MATCHES "^    (.+)$" AND _current)
-      list(APPEND _deps_${_current} "${CMAKE_MATCH_1}")
-    endif()
-  endforeach()
-endif()
-
-# Modification times with nanoseconds (GNU stat), as <seconds>.<9 digits>,
-# compared with VERSION_GREATER (component by component, as integers).
-set(_stat_list "${_database}")
-foreach(_i IN LISTS _indices)
-  if(DEFINED _object_${_i})
-    list(APPEND _stat_list "${_object_${_i}}")
-    file(RELATIVE_PATH _object_rel "${BUILD}" "${_object_${_i}}")
-    string(MAKE_C_IDENTIFIER "${_object_rel}" _id)
-    foreach(_dep IN LISTS _deps_${_id})
-      if(NOT IS_ABSOLUTE "${_dep}")
-        set(_dep "${BUILD}/${_dep}")
-      endif()
-      list(APPEND _stat_list "${_dep}")
-    endforeach()
-  endif()
-endforeach()
-list(REMOVE_DUPLICATES _stat_list)
-list(JOIN _stat_list "\n" _stat_text)
-file(WRITE "${TIDY_CACHE}/stat-input.txt" "${_stat_text}\n")
-execute_process(
-  COMMAND xargs -d "\n" stat -c "%.9Y %n"
-  INPUT_FILE "${TIDY_CACHE}/stat-input.txt"
-  OUTPUT_FILE "${TIDY_CACHE}/stat.txt"
-  ERROR_QUIET
-)
-file(STRINGS "${TIDY_CACHE}/stat.txt" _stats)
-foreach(_line IN LISTS _stats)
-  if(_line MATCHES "^([0-9]+\\.[0-9]+) (.+)$")
-    string(MAKE_C_IDENTIFIER "${CMAKE_MATCH_2}" _stat_id)
-    set(_mtime_${_stat_id} "${CMAKE_MATCH_1}")
-  endif()
-endforeach()
-function(_imce_mtime out path)
-  string(MAKE_C_IDENTIFIER "${path}" _stat_id)
-  set(${out} "${_mtime_${_stat_id}}" PARENT_SCOPE)
-endfunction()
-_imce_mtime(_database_time "${_database}")
+string(APPEND _scan_db "]")
+file(MAKE_DIRECTORY "${TIDY_CACHE}/scan")
+file(WRITE "${TIDY_CACHE}/scan/compile_commands.json" "${_scan_db}")
 
 execute_process(COMMAND "${CMAKE_COMMAND}" -E sha256sum "${ROOT}/.clang-tidy"
                 OUTPUT_VARIABLE _config_hash)
 string(REGEX REPLACE " .*" "" _config_hash "${_config_hash}")
 string(STRIP "${_version}" _version_line)
 
-# One key per file, or none (analysed without the cache): every compile
-# entry of the file must have a built, up-to-date object with recorded headers.
-set(_n 0)
-foreach(_source _file_id IN ZIP_LISTS FILES _ids)
-  set(_key_${_n} "")
-  set(_fresh TRUE)
-  set(_material "tidy ${_version_line}\nconfig ${_config_hash}\n")
-  foreach(_i IN LISTS _file_entries_${_file_id})
-    if(NOT DEFINED _object_${_i} OR NOT EXISTS "${_object_${_i}}")
-      set(_fresh FALSE)
-      break()
+# Sets <prefix><n> to the key of the n-th file of FILES, or to "" (analysed
+# without the cache). Map names are SHA-1 digests of the exact paths.
+function(_imce_tidy_keys prefix)
+  set(_n 0)
+  foreach(_source IN LISTS FILES)
+    set(${prefix}${_n} "" PARENT_SCOPE)
+    math(EXPR _n "${_n} + 1")
+  endforeach()
+  if(NOT _scan_ok)
+    return()
+  endif()
+  execute_process(
+    COMMAND "${_scan_deps}" "-compilation-database=${TIDY_CACHE}/scan/compile_commands.json"
+            -format=make -j "${JOBS}"
+    OUTPUT_FILE "${TIDY_CACHE}/scan/deps.txt"
+    ERROR_FILE "${TIDY_CACHE}/scan/errors.txt"
+    RESULT_VARIABLE _rc
+  )
+  if(NOT _rc EQUAL 0)
+    message(STATUS "ImceCheckTidy: clang-scan-deps failed; every file is analysed")
+    return()
+  endif()
+  file(READ "${TIDY_CACHE}/scan/deps.txt" _text)
+  # Make syntax escapes '$', '#', spaces and some backslashes; a path that
+  # needs it, or that CMake cannot carry in a list, is not read back.
+  if(_text MATCHES "[$#;]|\\[|\\]|\\\\[^\n]")
+    message(STATUS "ImceCheckTidy: a scanned path cannot be read exactly; "
+                   "every file is analysed")
+    return()
+  endif()
+  string(REPLACE "\\\n" " " _text "${_text}")
+  string(REPLACE "\n" ";" _rules "${_text}")
+  set(_rule_count 0)
+  foreach(_rule IN LISTS _rules)
+    if(NOT _rule MATCHES "^[^ :]+: +(.+)$")
+      continue()
     endif()
-    file(RELATIVE_PATH _object_rel "${BUILD}" "${_object_${_i}}")
-    string(MAKE_C_IDENTIFIER "${_object_rel}" _id)
-    if(NOT _valid_${_id} STREQUAL "VALID" OR NOT _deps_${_id})
+    string(REGEX REPLACE " +" ";" _deps "${CMAKE_MATCH_1}")
+    list(GET _deps 0 _main)
+    file(REAL_PATH "${_main}" _main)
+    string(SHA1 _main_id "${_main}")
+    list(APPEND _scanned_${_main_id} ${_deps})
+    math(EXPR _rule_count "${_rule_count} + 1")
+  endforeach()
+  if(NOT _rule_count EQUAL _scan_count)
+    message(STATUS "ImceCheckTidy: clang-scan-deps gave ${_rule_count} of "
+                   "${_scan_count} entries; every file is analysed")
+    return()
+  endif()
+  set(_n 0)
+  foreach(_source _file_id IN ZIP_LISTS FILES _ids)
+    file(REAL_PATH "${_source}" _real)
+    string(SHA1 _main_id "${_real}")
+    set(_material "tidy ${_version_line}\nconfig ${_config_hash}\n")
+    foreach(_i IN LISTS _file_entries_${_file_id})
+      string(APPEND _material "directory ${_entry_dir_${_i}}\n"
+                              "command ${_entry_cmd_${_i}}\n")
+    endforeach()
+    set(_fresh TRUE)
+    if(NOT _scanned_${_main_id})
       set(_fresh FALSE)
-      break()
     endif()
-    _imce_mtime(_object_time "${_object_${_i}}")
-    if(NOT _object_time OR NOT _database_time OR
-       NOT _object_time VERSION_GREATER _database_time)
-      set(_fresh FALSE)
-      break()
-    endif()
-    string(APPEND _material "directory ${_entry_dir_${_i}}\n"
-                            "command ${_entry_cmd_${_i}}\n")
-    foreach(_dep IN LISTS _deps_${_id})
-      if(NOT IS_ABSOLUTE "${_dep}")
-        set(_dep "${BUILD}/${_dep}")
-      endif()
-      if(NOT EXISTS "${_dep}")
+    foreach(_dep IN LISTS _scanned_${_main_id})
+      if(NOT IS_ABSOLUTE "${_dep}" OR NOT EXISTS "${_dep}" OR IS_DIRECTORY "${_dep}")
         set(_fresh FALSE)
         break()
       endif()
-      _imce_mtime(_dep_time "${_dep}")
-      if(NOT _dep_time OR NOT _object_time VERSION_GREATER _dep_time)
-        set(_fresh FALSE)
-        break()
-      endif()
-      string(MAKE_C_IDENTIFIER "${_dep}" _dep_id)
+      string(SHA1 _dep_id "${_dep}")
       if(NOT DEFINED _sha_${_dep_id})
         file(SHA256 "${_dep}" _sha_${_dep_id})
       endif()
       string(APPEND _material "file ${_dep} ${_sha_${_dep_id}}\n")
     endforeach()
-    if(NOT _fresh)
-      break()
+    if(_fresh)
+      file(SHA256 "${_source}" _source_sha)
+      string(APPEND _material "source ${_source} ${_source_sha}\n")
+      string(SHA256 _key "${_material}")
+      set(${prefix}${_n} "${_key}" PARENT_SCOPE)
     endif()
+    math(EXPR _n "${_n} + 1")
   endforeach()
-  if(_fresh)
-    # The analysed file itself is part of the key even if Ninja did not
-    # list it.
-    file(SHA256 "${_source}" _source_sha)
-    string(APPEND _material "source ${_source} ${_source_sha}\n")
-    string(SHA256 _key_${_n} "${_material}")
-  endif()
-  math(EXPR _n "${_n} + 1")
-endforeach()
+endfunction()
+_imce_tidy_keys(_key_)
 
 # A Ninja file with one edge per file: a cached pass has no edge.
 set(_run "${TIDY_CACHE}/run")
@@ -302,16 +280,13 @@ set(_n 0)
 set(_cached 0)
 set(_analysed 0)
 foreach(_source IN LISTS FILES)
-  if(_key_${_n})
-    set(_stamp_${_n} "${TIDY_CACHE}/pass/${_key_${_n}}")
-  else()
-    set(_stamp_${_n} "${_run}/uncached-${_n}")
-  endif()
-  if(EXISTS "${_stamp_${_n}}")
+  set(_ok_${_n} "${_run}/ok-${_n}")
+  if(_key_${_n} AND EXISTS "${TIDY_CACHE}/pass/${_key_${_n}}")
     math(EXPR _cached "${_cached} + 1")
+    file(TOUCH "${_ok_${_n}}")
   else()
     math(EXPR _analysed "${_analysed} + 1")
-    _imce_ninja_path(_out "${_stamp_${_n}}")
+    _imce_ninja_path(_out "${_ok_${_n}}")
     string(REPLACE "$" "$$" _q_file "${_source}")
     string(REPLACE "$" "$$" _q_log "${_run}/log-${_n}.txt")
     string(APPEND _ninja "build ${_out}: tidy\n  file = ${_q_file}\n  log = ${_q_log}\n")
@@ -330,11 +305,20 @@ if(_analysed GREATER 0)
     ERROR_VARIABLE _ninja_output
   )
 endif()
+# A pass is kept only under a key that a second scan, after the analysis,
+# gives again (no input changed while clang-tidy ran).
+if(_analysed GREATER 0)
+  _imce_tidy_keys(_after_)
+endif()
 set(_failed "")
 set(_output "")
 set(_n 0)
 foreach(_source IN LISTS FILES)
-  if(NOT EXISTS "${_stamp_${_n}}")
+  if(EXISTS "${_ok_${_n}}" AND _key_${_n} AND _after_${_n} STREQUAL _key_${_n}
+     AND NOT EXISTS "${TIDY_CACHE}/pass/${_key_${_n}}")
+    file(TOUCH "${TIDY_CACHE}/pass/${_key_${_n}}")
+  endif()
+  if(NOT EXISTS "${_ok_${_n}}")
     list(APPEND _failed "${_source}")
     if(EXISTS "${_run}/log-${_n}.txt")
       file(READ "${_run}/log-${_n}.txt" _log)
