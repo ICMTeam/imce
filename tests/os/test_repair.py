@@ -540,12 +540,12 @@ class P4EarlierRecordsStayValid(FixtureCase):
         self.assertFalse(any("no independent accepting review" in p for p in
                              ops.acceptance_problems(self.fx.state(), "CTX-CORE")))
 
-    def rerun(self, when: str | None, replace: bool) -> list[str]:
+    def rerun(self, when: str | None, replace: bool, extra: bool = True) -> list[str]:
         """CTX-CORE reviewed in the earlier format with a result that also
         tested docs/OS.md; then an equivalent passing rerun on unchanged
         content that tests only core is cited (appended, or in place of the
         reviewed result)."""
-        self.make_legacy_core(tested=["core", "docs/OS.md"])
+        self.make_legacy_core(tested=["core", "docs/OS.md"] if extra else None)
         files = "research/evidence/files/CTX-CORE/"
         write(self.fx.root, files + "rerun.json", '{"passed": 3}')
         begin = ops.inputs_digest(self.fx.state(), ["core"])
@@ -565,6 +565,13 @@ class P4EarlierRecordsStayValid(FixtureCase):
     def test_a_rerun_in_the_same_second_as_the_review_needs_a_new_review(self) -> None:
         # The one-second record time cannot order them: it counts as reviewed.
         self.assertTrue(self.rerun(None, replace=False))
+
+    def test_replacing_the_reviewed_result_with_one_testing_the_same_paths_keeps_it(
+            self) -> None:
+        # The reconstructed material and the result records (all kept) are
+        # those the review saw, on unchanged content.
+        self.assertEqual(self.rerun("2099-01-01T00:00:00+00:00", replace=True, extra=False),
+                         [])
 
     def test_replacing_the_reviewed_result_needs_a_new_review(self) -> None:
         # docs/OS.md, tested only by the replaced result, drops out of the
@@ -739,6 +746,14 @@ class P6TrackedTreeDigest(FixtureCase):
         self.assertEqual(ops.gate_tree_digest(self.fx.state()), before)  # intermediate
         (self.fx.root / "via").unlink()
         (self.fx.root / "data/b.txt").unlink()
+        self.assertEqual(ops.gate_tree_digest(self.fx.state()), before)  # removal
+        (self.fx.root / "three").symlink_to("into")  # dangling when committed
+        commit_all(self.fx.root, "three")
+        before = ops.gate_tree_digest(self.fx.state())
+        write(self.fx.root, "docs/STATUS.md", "# Status\n")  # excluded from the digest
+        (self.fx.root / "into").symlink_to("docs/STATUS.md")  # untracked, into an exclusion
+        self.assertEqual(ops.gate_tree_digest(self.fx.state()), before)  # creation
+        (self.fx.root / "into").unlink()
         self.assertEqual(ops.gate_tree_digest(self.fx.state()), before)  # removal
         write(self.fx.root, "data/b.txt", "tracked now\n")
         commit_all(self.fx.root, "b tracked")

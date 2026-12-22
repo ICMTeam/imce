@@ -306,7 +306,9 @@ def accepted_subjects(state: State, ctx_id: str, until: str | None = None,
     reviewed content equals the current content. The one exception (P2): a
     material path another node exports from may instead be hashed as it
     was committed at the review's commit, when it exports there exactly
-    what it exports now (all such paths at once, never a mixture)."""
+    what it exports now: one further candidate takes every such page whose
+    committed version qualifies at the commit and leaves the others as
+    they are now (no search over combinations)."""
     found = {review_subject(state, ctx_id)}
     for structure in legacy_structures(state, ctx_id):
         found.update(_legacy_subject(state, ctx_id, structure))

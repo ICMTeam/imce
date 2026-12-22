@@ -10,8 +10,8 @@ statement: 'The OS tests pass, and for each of the following they include a case
   own configuration, extensions without a fresh cited integration result or one cited
   by a proposed or stale claim, gates without a whole-tree pass that latched them (a pass
   recorded for a cover without a current member, while a member was not glued and sound,
-  or before the repair, which recorded no membership, does not; for the last gate, a
-  pass not on the current whole tree and history), whole-tree runs on a tree with untracked
+  or before the repair, which recorded no membership, does not; for the last gate, a pass
+  not on the current whole tree and history), whole-tree runs on a tree with untracked
   files, incompatible, undefined or loosely typed overlaps, stale claims, re-sealing after
   a change, changes after gluing (executable bits, links and nested build or fixture directories
   included), unordered or containing outputs, exports outside a node''s outputs, same-node
@@ -28,12 +28,12 @@ statement: 'The OS tests pass, and for each of the following they include a case
   (found in the history of HEAD); an untracked file, including one behind a tracked link
   (created, changed or removed), leaves the whole-tree digest unchanged; a rerun on unchanged
   content appended after an earlier review needs no new review, while one recorded in
-  the same second, or replacing the results the review saw, does; an earlier review of
-  a page another node exports from counts with the page as committed at the review''s
-  commit when its exported sections are unchanged; run-log events go to one file per node
-  or gate; and validate, status and next finish within 60 seconds on this repository.
-  The claim is what these tests show; it is not a proof that no other state escapes the
-  checks.'
+  the same second, or a replacement of the cited results that drops a path only they tested,
+  does (one testing the same paths does not); an earlier review of a page another node
+  exports from counts with the page as committed at the review''s commit when its exported
+  sections are unchanged; run-log events go to one file per node or gate; and validate,
+  status and next finish within 60 seconds on this repository. The claim is what these
+  tests show; it is not a proof that no other state escapes the checks.'
 status: proposed
 inputs:
 - tools/imce_os

@@ -1968,6 +1968,16 @@ class RoundThirtyTwoTests(FixtureCase):
         self.assertIsNone(ops.gate_integration(self.fx.state(), "M0"))
         self.assertIsNone(ops.gate_integration(self.fx.state(), "M1"))
 
+    def test_a_latching_earlier_gate_pass_does_not_clear_a_release_failure(self) -> None:
+        self.fx.deliver("CTX-CORE", "core", "double", "claude", "codex")
+        ops.glue(self.fx.state(), "CTX-CORE")
+        self.commit_fixture()
+        self.fx.gate_result("M1", "fail")  # the release history scan failed
+        self.fx.stamp(self.fx.gate_ids("M1")[0], "2026-01-01T00:00:00+00:00")
+        self.fx.gate_result("M0")          # later pass with every M0 member sound
+        self.assertIsNotNone(ops.gate_integration(self.fx.state(), "M0"))  # it latches M0
+        self.assertIsNone(ops.gate_integration(self.fx.state(), "M1"))
+
     def test_an_earlier_gate_pass_does_not_open_the_release(self) -> None:
         self.commit_fixture()
         self.fx.gate_result("M0")

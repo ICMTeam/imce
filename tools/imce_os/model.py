@@ -397,6 +397,11 @@ def _link_digest(base: Path, item: Path, raw: bool,
     a change); an excluded or bookkeeping target contributes the text only,
     and a route that cannot be traversed is marked ``untraversable``."""
     text = f"link:{os.readlink(item)}"
+    # Whole-tree digests resolve through tracked files only, before any
+    # other look at the route: an untracked component is absent (ENOENT).
+    routed = _tracked_route(base, item) if tracked_only and _is_checkout_root(base) else None
+    if isinstance(routed, str):
+        return text + f"\0untraversable:{routed}"
     if exclude and _route_enters(base, item, exclude):
         return text  # a route through another node's output counts by its text only
     try:
@@ -408,9 +413,6 @@ def _link_digest(base: Path, item: Path, raw: bool,
             or (not (raw if bookkeeping is None else bookkeeping)
                 and _bookkeeping(loose.relative_to(base).as_posix()))):
         return text  # an excluded or bookkeeping target counts by the link text only
-    routed = _tracked_route(base, item) if tracked_only and _is_checkout_root(base) else None
-    if isinstance(routed, str):
-        return text + f"\0untraversable:{routed}"
     try:
         # The kernel walks the link text as written: ``v1/..`` fails when
         # ``v1`` is missing or not a directory, although it normalizes away.
