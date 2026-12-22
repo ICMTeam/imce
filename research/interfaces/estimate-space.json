@@ -1,0 +1,67 @@
+{
+  "module": "kernels.estimate",
+  "context": "CTX-K-ESTIMATE-SPACE",
+  "estimators": [
+    "mesh_doubling",
+    "tridiagonal_algebraic_bound",
+    "periodic_model_error_bound"
+  ],
+  "mesh_doubling": {
+    "entry": "EstimateMeshDoubling and ControlMeshDoubling (imce/kernels/estimate/mesh_doubling.h)",
+    "acts_on": "the observation operator O of the quantity of interest on N, 2N and 4N uniform cells, given as a callback observe(cells, out, algebraic) that also bounds the algebraic error of its observation (E2)",
+    "differences": "d1 = max_i |O_N_i - O_2N_i|, d2 = max_i |O_2N_i - O_4N_i|, pointwise",
+    "observed_order": "log2(d1) - log2(d2)",
+    "estimate": "eta_h = s (d2 + alpha_2N + alpha_4N) / (2^p - 1), eta = eta_h + alpha_4N, each operation rounded upward; an estimate of max_i |O_4N_i - O(u_exact)_i|",
+    "safety": "s finite and positive, set on a calibration set disjoint from the cases it is used on (E3)",
+    "applicability": "order p >= 1, coarse cells >= the caller's resolved cells, finite observations, finite non-negative algebraic bounds, d1 and d2 positive, d2 above the caller's floor of noise, |observed order - p| <= the caller's tolerance; otherwise assessment_unavailable (E1)",
+    "assessment_unavailable": [
+      "no_order",
+      "unresolved",
+      "non_finite_observation",
+      "invalid_algebraic_bound",
+      "not_asymptotic",
+      "below_floor",
+      "non_finite_estimate"
+    ],
+    "control": "refine by doubling from the first resolved coarse mesh, observing one new mesh per level, until an available eta is at most the tolerance (met) or the budget of cells ends (not met with an available estimate, unavailable without)"
+  },
+  "tridiagonal_algebraic_bound": {
+    "entry": "BoundTridiagonalAlgebraicError (imce/kernels/estimate/algebraic.h)",
+    "system": "two-point flux system: cell conductances k_i > 0, fluxes q_i = k_i (u_{i+1} - u_i), balance q_i - q_{i-1} = -F_i at interior nodes, Dirichlet end values (the scheme of kernels.space)",
+    "bound": "max_i |u*_i - u_i| <= R/4 sum_j |r_j| (R = sum 1/k_i, discrete Green's function at most R/4), max_i |q*_i - q_i| <= 2 max k_i times that; the residual's rounding covered by 8 2^-53 (|F_j| + |q_j| + |q_{j-1}|) plus four least subnormals per node, further operations rounded upward"
+  },
+  "periodic_model_error_bound": {
+    "entry": "BoundPeriodicModelError, DecideTarget, DecideCoarseTarget (imce/kernels/estimate/model_error.h)",
+    "model": "-(a u')' = f with a periodic of period eps against the coarse model -(a* u0')' = f, same Dirichlet values",
+    "hypotheses": "0 < a_min <= a <= a_max, a* in [a_min, a_max], |mean_period(1/a) - 1/a*| <= delta*, |f| <= F, |q0| <= Q, optionally a whole number of periods",
+    "quantities": [
+      "solution",
+      "mean",
+      "gradient",
+      "flux"
+    ],
+    "decision": "a coarse solution meets a target only with model-error evidence and an available discretisation estimate whose sum, rounded upward, is at most the tolerance; without model-error evidence it cannot be marked as meeting a target"
+  },
+  "work": [
+    "observations",
+    "observed_values",
+    "assessments",
+    "unavailable",
+    "residuals",
+    "algebraic_bounds",
+    "model_error_bounds"
+  ],
+  "reference_path": "benchmarks/references/B",
+  "reference_sha256": "beb954a660d3d08e5ad5f12b32d62dd12460b1f2701c3334e7551f6406d76c0b",
+  "reference_files": {
+    "cases.json": "4c8d972284fa1e666ee6c6dd0fde1ddb4e2c4525deb32db87b339a247a2f31b2",
+    "expected.json": "d3064e00c22715dcfb2e80f70a18221c13905af5c36d780b8f31dab98c3757a1"
+  },
+  "reference_rule": "reference_sha256 is the directory digest of benchmarks/references/B stated by research/interfaces/ref-B.json (OVL-REFB-ESTIMATE); imce.kernels.estimate.space.reference checks the SHA-256 of each file in reference_files against ref-B.json before testing against it",
+  "headers": [
+    "imce/kernels/estimate/spatial_work.h",
+    "imce/kernels/estimate/mesh_doubling.h",
+    "imce/kernels/estimate/algebraic.h",
+    "imce/kernels/estimate/model_error.h"
+  ]
+}
