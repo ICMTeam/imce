@@ -50,3 +50,38 @@ jobs:
           python tools/imce-os claim stale || rc=$?
           if [ "$rc" -eq 3 ]; then echo "::warning::stale claims present"; exit 0; fi
           exit "$rc"
+
+  # docs/STATUS.md is regenerated on main after a merge instead of being
+  # committed on node branches, so bookkeeping never conflicts (lead
+  # decision of 2026-12-23, P9). The commit changes only the status page,
+  # which no result and no whole-tree digest covers; a push with the
+  # workflow token starts no further workflow run.
+  status-page:
+    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+    needs: research-state
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install the pinned tooling dependency
+        run: python -m pip install "PyYAML==6.0.3"
+      - name: Regenerate and commit docs/STATUS.md
+        run: |
+          git config user.name "imce-status"
+          git config user.email "imce-status@users.noreply.github.com"
+          for attempt in 1 2 3; do
+            git fetch -q origin main && git reset -q --hard origin/main
+            python tools/imce-os status --write
+            if git diff --quiet -- docs/STATUS.md; then exit 0; fi
+            git add docs/STATUS.md
+            git commit -qm "docs/STATUS.md: regenerated after $(git rev-parse --short HEAD)"
+            if git push -q origin HEAD:main; then exit 0; fi
+          done
+          exit 1
