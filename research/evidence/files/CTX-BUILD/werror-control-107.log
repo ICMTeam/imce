@@ -1,0 +1,98 @@
+# cmake --preset gcc-debug -B <scratch>/werror-off --fresh -DIMCE_WARNINGS_AS_ERRORS=OFF && ctest --test-dir <scratch>/werror-off -R '^imce[.]build[.]werror[.]fixture_fails$' (must fail: the fixture detects that warnings no longer fail the build)
+-- The CXX compiler identification is GNU 15.2.0
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /usr/bin/g++-15 - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- IMCE dependency GoogleTest 1.18.0: cached archive, SHA-256 6e3191c1455468b3fc35a417fb565c1c5071aee1b7e7f85e30cf48a98d37d8b5
+-- The C compiler identification is GNU 15.2.0
+-- Detecting C compiler ABI info
+-- Detecting C compiler ABI info - done
+-- Check for working C compiler: /usr/bin/cc - skipped
+-- Detecting C compile features
+-- Detecting C compile features - done
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD - Success
+-- Found Threads: TRUE
+-- IMCE dependency nlohmann_json 3.12.0: cached archive, SHA-256 42f6e95cad6ec532fd372391373363b62a14af6d771056dbfc86160e6dfff7aa
+-- Using the multi-header code from <scratch>/p10/werror-off/_deps/nlohmann_json-src/include/
+-- Found Python3: /usr/bin/python3.14 (found suitable version "3.14.4", minimum required is "3.10") found components: Interpreter
+-- Configuring done (5.3s)
+-- Generating done (0.2s)
+-- Build files have been written to: <scratch>/p10/werror-off
+configure_exit: 0
+UpdateCTestConfiguration  from :<scratch>/p10/werror-off/DartConfiguration.tcl
+Parse Config file:<scratch>/p10/werror-off/DartConfiguration.tcl
+Test project <scratch>/p10/werror-off
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 205
+    Start 205: imce.build.werror.fixture_fails
+
+205: Test command: /usr/bin/cmake "-DEXPECT=fail" "-DREGEX=Werror[=,](-W)?unused-variable" "-DREQUIRE=<repo>/cmake/fixtures/project/foundation/warning/warning.cc" "-DCOMMAND=/usr/bin/cmake|-DSOURCE=<repo>/cmake/fixtures/project|-DIMCE_CMAKE_DIR=<repo>/cmake|-DCXX=/usr/bin/g++-15|-DGENERATOR=Ninja|-DMAKE=<repo>/cmake/imce-ninja|-DWARNINGS_AS_ERRORS=OFF|-DBUILD_TYPE=Debug|-DCXX_FLAGS=|-DCXX_FLAGS_CONFIG=-g|-DBINARY=<scratch>/p10/werror-off/cmake/tests/fixtures/warning|-DOPTIONS=-DIMCE_FIXTURE_WARNING=ON|-P|<repo>/cmake/ImceBuildFixture.cmake" "-P" "<repo>/cmake/ImceExpect.cmake"
+205: Working Directory: <scratch>/p10/werror-off/cmake/tests
+205: Test timeout computed to be: 1500
+205: -- The CXX compiler identification is GNU 15.2.0
+205: -- Detecting CXX compiler ABI info
+205: -- Detecting CXX compiler ABI info - done
+205: -- Check for working CXX compiler: /usr/bin/g++-15 - skipped
+205: -- Detecting CXX compile features
+205: -- Detecting CXX compile features - done
+205: -- Configuring done (2.6s)
+205: -- Generating done (0.0s)
+205: -- Build files have been written to: <scratch>/p10/werror-off/cmake/tests/fixtures/warning
+205: 
+205: [0/2] Re-checking globbed directories...
+205: [1/2] Re-running CMake...
+205: -- Configuring done (0.0s)
+205: -- Generating done (0.0s)
+205: -- Build files have been written to: <scratch>/p10/werror-off/cmake/tests/fixtures/warning
+205: [0/4] Re-checking globbed directories...
+205: [1/18] Building CXX object foundation/CMakeFiles/imce_foundation.dir/src/foundation.cc.o
+205: [2/18] Building CXX object foundation/CMakeFiles/imce_foundation.dir/group/nested/src/nested.cc.o
+205: [3/18] Building CXX object CMakeFiles/imce_kernels_link.dir/imce_umbrella/kernels_link.cc.o
+205: [4/18] Building CXX object kernels/CMakeFiles/imce_kernels.dir/src/kernels.cc.o
+205: [5/18] Building CXX object foundation/CMakeFiles/imce_foundation.dir/probe/src/probe.cc.o
+205: [6/18] Building CXX object foundation/CMakeFiles/imce_foundation.dir/warning/warning.cc.o
+205: <repo>/cmake/fixtures/project/foundation/warning/warning.cc: In function ‘int FixtureWarning()’:
+205: <repo>/cmake/fixtures/project/foundation/warning/warning.cc:4:7: warning: unused variable ‘unused_value’ [-Wunused-variable]
+205:     4 |   int unused_value = 42;
+205:       |       ^~~~~~~~~~~~
+205: [7/18] Building CXX object CMakeFiles/imce_foundation_link.dir/imce_umbrella/foundation_link.cc.o
+205: [8/18] Building CXX object foundation/group/nested/CMakeFiles/imce.foundation.group.nested.nested_test.dir/tests/nested_test.cc.o
+205: [9/18] Building CXX object foundation/probe/CMakeFiles/imce.foundation.probe.probe_test.dir/tests/probe_test.cc.o
+205: [10/18] Linking CXX static library foundation/libimce_foundation.a
+205: [11/18] Linking CXX static library kernels/libimce_kernels.a
+205: [12/18] Linking CXX executable imce_foundation_link
+205: [13/18] Linking CXX executable foundation/probe/imce.foundation.probe.probe_test
+205: [14/18] Linking CXX executable foundation/group/nested/imce.foundation.group.nested.nested_test
+205: [15/18] Linking CXX executable imce_kernels_link
+205: 
+205: 
+205: CMake Error at <repo>/cmake/ImceExpect.cmake:34 (message):
+205:   ImceExpect: expected a failure, the command succeeded
+205: 
+205: 
+1/1 Test #205: imce.build.werror.fixture_fails ...***Failed    2.94 sec
+
+0% tests passed, 1 tests failed out of 1
+
+Label Time Summary:
+build     =   2.94 sec*proc (1 test)
+policy    =   2.94 sec*proc (1 test)
+
+Total Test time (real) =   2.95 sec
+
+The following tests FAILED:
+	205 - imce.build.werror.fixture_fails (Failed)          build policy
+Errors while running CTest
+Output from these tests are in: <scratch>/p10/werror-off/Testing/Temporary/LastTest.log
+Use "--rerun-failed --output-on-failure" to re-run the failed cases verbosely.
+ctest_exit: 8
+fixture_detected_disabled_werror: True
+# exit 0, wall time 8 s on 16 logical cores

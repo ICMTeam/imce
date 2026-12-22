@@ -6,3 +6,9 @@
 {"commit": "16923c579980981759c7280ea04acb17f500397f", "context": "CTX-BUILD", "event": "evidence:fail", "note": "EVD-BUILD-REVIEW-87 review by codex", "time": "2026-12-22T20:19:31+00:00"}
 {"commit": "16923c579980981759c7280ea04acb17f500397f", "context": "CTX-BUILD", "event": "narrowed", "note": "EVD-BUILD-REVIEW-87 F10 (second return on the same finding): CLM-BUILD-FAST now speaks of the fixture projects and listing work trees CTX-BUILD's tests make inside the build tree, and names the tidy cache directory <build>/imce_tidy_cache and the /tmp listing cases as the other run-time trees.", "time": "2026-12-22T20:19:47+00:00"}
 {"commit": "43189186b9781a74c37f9e2294c7fa155d710a04", "context": "CTX-BUILD", "event": "evidence:pass", "note": "EVD-BUILD-REVIEW-88 review by codex", "time": "2026-12-22T20:24:15+00:00"}
+{"commit": "639ac7b7eb8029b97bcdb4f24b1832d1a4a9ca4a", "context": "CTX-BUILD", "event": "evidence:pass", "note": "EVD-BUILD-A1-GCC-107 test by claude", "time": "2026-12-22T20:28:16+00:00"}
+{"commit": "639ac7b7eb8029b97bcdb4f24b1832d1a4a9ca4a", "context": "CTX-BUILD", "event": "evidence:pass", "note": "EVD-BUILD-ONCE-107 test by claude", "time": "2026-12-22T20:37:50+00:00"}
+{"commit": "639ac7b7eb8029b97bcdb4f24b1832d1a4a9ca4a", "context": "CTX-BUILD", "event": "evidence:pass", "note": "EVD-BUILD-RELEASE-GCC-107 test by claude", "time": "2026-12-22T20:40:47+00:00"}
+{"commit": "639ac7b7eb8029b97bcdb4f24b1832d1a4a9ca4a", "context": "CTX-BUILD", "event": "evidence:pass", "note": "EVD-BUILD-A1-CLANG-107 test by claude", "time": "2026-12-22T20:44:39+00:00"}
+{"commit": "639ac7b7eb8029b97bcdb4f24b1832d1a4a9ca4a", "context": "CTX-BUILD", "event": "evidence:pass", "note": "EVD-BUILD-RELEASE-CLANG-107 test by claude", "time": "2026-12-22T20:47:01+00:00"}
+{"commit": "639ac7b7eb8029b97bcdb4f24b1832d1a4a9ca4a", "context": "CTX-BUILD", "event": "evidence:pass", "note": "EVD-BUILD-WERROR-CONTROL-107 test by claude", "time": "2026-12-22T20:47:15+00:00"}
