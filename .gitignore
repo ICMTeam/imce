@@ -28,3 +28,4 @@ __pycache__/
 .ai/
 .imce-stop
 .imce-autodev/
+/.agents/

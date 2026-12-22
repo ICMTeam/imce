@@ -4,8 +4,6 @@
   "permissions": {
     "allow": [
       "Bash(python3 tools/*)",
-      "Bash(tools/task.sh *)",
-      "Bash(tools/ci.sh *)",
       "Bash(tools/fetch-refs.sh *)",
       "Bash(cmake --preset *)",
       "Bash(cmake --build *)",
