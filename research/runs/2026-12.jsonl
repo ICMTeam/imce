@@ -1695,3 +1695,5 @@
 {"commit": "e3e024f994b1614a093a58fe6ae7c3840e062ae8", "context": "CTX-E-RECORD", "event": "claim:seal", "note": "CLM-RECORD-REPLAY", "time": "2026-12-21T20:51:44+00:00"}
 {"commit": "e3e024f994b1614a093a58fe6ae7c3840e062ae8", "context": "CTX-E-RECORD", "event": "claim:seal", "note": "CLM-RECORD-EXPORT", "time": "2026-12-21T20:51:47+00:00"}
 {"commit": "e3e024f994b1614a093a58fe6ae7c3840e062ae8", "context": "CTX-E-RECORD", "event": "glue", "manifest_hash": "1d317f97f7fe8b1a5cbf5e38eb021d2775fd6b588f9c61c0b44614b075aa5f5f", "time": "2026-12-21T20:51:59+00:00"}
+{"commit": "319a57a15b2d269871d4987c00a52af8a0fbc212", "context": null, "event": "evidence:pass", "note": "EVD-GATE-M0-16 test by ci", "time": "2026-12-22T00:22:44+00:00"}
+{"commit": "ec05dccfe64691fcde30d8211fe0db43cc54e838", "context": null, "event": "evidence:pass", "note": "EVD-GATE-M0-17 test by ci", "time": "2026-12-22T05:52:47+00:00"}
