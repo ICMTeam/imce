@@ -16,7 +16,7 @@ Updated 2026-12-22 · target IMCE v1.0 by 2027-03-07 (75 calendar days left)
 
 | Gate | Date | Cover | Nodes glued | Passed |
 |---|---|---|---|---|
-| M0 Foundation, contracts and trusted workflow | 2026-12-20 | COV-M0 | 15/15 | no |
+| M0 Foundation, contracts and trusted workflow | 2026-12-20 | COV-M0 | 15/15 | yes |
 | M1 Intelligent ODE solve (family A) | 2027-01-10 | COV-M1 | 11/14 | no |
 | M2 Multiscale elliptic (family B), PC1 web and assistant | 2027-01-31 | COV-M2 | 3/10 | no |
 | M3 Space-time reaction-diffusion (family C), device path, PC2 | 2027-02-14 | COV-M3 | 2/9 | no |
@@ -98,7 +98,6 @@ CTX-E-RECORD → CTX-APP-CLI → CTX-GATE-M1 → CTX-WEB-ODE → CTX-GATE-M2 →
 
 ## Next
 
-- gate M0 (M0): Whole-tree result of gate M0
 - start CTX-K-ESTIMATE-SPACE (M2): kernels.estimate: spatial, algebraic and model error
 - start CTX-REF-D (M4): Independent references for D1 and D2
 
@@ -106,6 +105,7 @@ CTX-E-RECORD → CTX-APP-CLI → CTX-GATE-M1 → CTX-WEB-ODE → CTX-GATE-M2 →
 
 | Time | Event | Node | Note |
 |---|---|---|---|
+| 2026-12-22T00:22:44+00:00 | evidence:pass |  | EVD-GATE-M0-16 test by ci |
 | 2026-12-21T17:41:48+00:00 | glue | CTX-K-SEMIDISCRETE | c0231cfe4b23c87689c8ae5715dbe15a5f6d34b2fdcdf8c1952840c38facfdab |
 | 2026-12-21T17:41:25+00:00 | claim:seal | CTX-K-SEMIDISCRETE | CLM-SEMIDISCRETE-ALGEBRA |
 | 2026-12-21T17:41:20+00:00 | claim:seal | CTX-K-SEMIDISCRETE | CLM-SEMIDISCRETE-ORDERS |
@@ -120,4 +120,3 @@ CTX-E-RECORD → CTX-APP-CLI → CTX-GATE-M1 → CTX-WEB-ODE → CTX-GATE-M2 →
 | 2026-12-21T11:42:49+00:00 | status:active | CTX-K-SEMIDISCRETE |  |
 | 2026-12-20T12:49:33+00:00 | awaiting-merge | CTX-K-MULTISCALE | PR #54: all 4 cpu CI jobs passed Configure and Build but were cancelled in Test  |
 | 2026-12-20T12:00:33+00:00 | glue | CTX-K-MULTISCALE | f598a5fd846c4fe27a8e3b125b022d032607a122ea4cbb3fde50c44057352726 |
-| 2026-12-20T12:00:22+00:00 | claim:seal | CTX-K-MULTISCALE | CLM-MULTISCALE-EFFECTIVE |

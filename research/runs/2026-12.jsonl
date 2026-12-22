@@ -1679,3 +1679,4 @@
 {"commit": "9eaede5e64f07cbb1895c7143b11ba71f83d59b4", "context": "CTX-K-SEMIDISCRETE", "event": "claim:seal", "note": "CLM-SEMIDISCRETE-ORDERS", "time": "2026-12-21T17:41:20+00:00"}
 {"commit": "9eaede5e64f07cbb1895c7143b11ba71f83d59b4", "context": "CTX-K-SEMIDISCRETE", "event": "claim:seal", "note": "CLM-SEMIDISCRETE-ALGEBRA", "time": "2026-12-21T17:41:25+00:00"}
 {"commit": "9eaede5e64f07cbb1895c7143b11ba71f83d59b4", "context": "CTX-K-SEMIDISCRETE", "event": "glue", "manifest_hash": "c0231cfe4b23c87689c8ae5715dbe15a5f6d34b2fdcdf8c1952840c38facfdab", "time": "2026-12-21T17:41:48+00:00"}
+{"commit": "319a57a15b2d269871d4987c00a52af8a0fbc212", "context": null, "event": "evidence:pass", "note": "EVD-GATE-M0-16 test by ci", "time": "2026-12-22T00:22:44+00:00"}
