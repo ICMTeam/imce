@@ -80,6 +80,10 @@ jobs:
             git fetch -q origin main && git reset -q --hard origin/main
             python tools/imce-os status --write
             if git diff --quiet -- docs/STATUS.md; then exit 0; fi
+            # The staged change is secret-scanned last (docs/OS.md, "Gate result").
+            if grep -nE '(ghp_|github_pat_|gho_|AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY|xox[baprs]-)' docs/STATUS.md; then
+              echo "::error::possible secret in docs/STATUS.md"; exit 1
+            fi
             git add docs/STATUS.md
             git commit -qm "docs/STATUS.md: regenerated after $(git rev-parse --short HEAD)"
             if git push -q origin HEAD:main; then exit 0; fi

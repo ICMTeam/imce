@@ -8,10 +8,11 @@ statement: 'The OS tests pass, and for each of the following they include a case
   sections included) or to unsound prerequisites or claim dependencies, results
   without claims, reused review reports or reports naming no single subject, failures
   not resolved by a current pass in their own configuration, extensions without
-  a fresh cited integration result, gates without a whole-tree pass that latched
-  them (a pass recorded for a cover without a current member does not; for the last
-  gate, a pass not on the current whole tree and history), whole-tree runs on a
-  tree with untracked files, incompatible, undefined or loosely typed overlaps,
+  a fresh cited integration result or one cited by a proposed or stale claim, gates
+  without a whole-tree pass that latched them (a pass recorded for a cover without
+  a current member, or while a member was not glued and sound, does not; for the
+  last gate, a pass not on the current whole tree and history), whole-tree runs
+  on a tree with untracked files, incompatible, undefined or loosely typed overlaps,
   stale claims, re-sealing after a change, changes after gluing (executable bits,
   links and nested build or fixture directories included), unordered or containing
   outputs, exports outside a node''s outputs, same-node claim dependencies, incomplete
@@ -21,12 +22,13 @@ statement: 'The OS tests pass, and for each of the following they include a case
   and, for the repair of 2026-12-23: re-gluing an input with unchanged exports leaves
   its consumers sound while a changed export reopens them; a declared export binds
   only its paths or section; changing a context''s gate, days or title reopens nothing
-  while a content change does; records made before the repair count only when the
-  content they bound is unchanged (found in the history of HEAD); an untracked file
-  leaves the whole-tree digest unchanged; a rerun on unchanged content needs no
-  new review; run-log events go to one file per node or gate; and validate, status
-  and next finish within 60 seconds on this repository. The claim is what these
-  tests show; it is not a proof that no other state escapes the checks.'
+  (a result that names the manifest or its directory still binds its bytes) while
+  a content change does; records made before the repair count only when the content
+  they bound is unchanged (found in the history of HEAD); an untracked file leaves
+  the whole-tree digest unchanged; a rerun on unchanged content needs no new review;
+  run-log events go to one file per node or gate; and validate, status and next
+  finish within 60 seconds on this repository. The claim is what these tests show;
+  it is not a proof that no other state escapes the checks.'
 status: proposed
 inputs:
 - tools/imce_os

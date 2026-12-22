@@ -259,8 +259,9 @@ unavailable, start a fresh Agent subagent with only the brief, the diff and
 
 When `next` offers repairs (`reverify`), take them in the order given: it
 lists upstream nodes first and only nodes whose own inputs are sound. A
-re-glued node invalidates the results of the nodes that consume it, which
-then appear as repairs in turn.
+node re-glued with changed exports invalidates the results of the nodes
+that consume it, which then appear as repairs in turn; a re-glue with the
+same exports invalidates nothing.
 
 If `glue` refuses because an overlap does not pass against an already
 glued partner, the change spans both nodes: reopen the partner on this

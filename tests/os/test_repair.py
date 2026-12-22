@@ -66,6 +66,60 @@ def to_legacy_manifest(root: Path, ctx_id: str, state) -> str:
     return rewrite_manifest(root, ctx_id, change)
 
 
+def legacy_hash(value) -> str:
+    """The tool's canonical hash, written out independently for these tests:
+    SHA-256 of compact, key-sorted UTF-8 JSON."""
+    import hashlib
+    text = json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False,
+                      default=str)
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def legacy_structure(ctx: dict) -> dict:
+    """A context as records before 2026-12-23 hashed it: lifecycle fields
+    dropped, scheduling kept."""
+    return {k: v for k, v in ctx.items() if k not in ("status", "blocked_reason", "implementer")}
+
+
+def legacy_fingerprint(state, claim_id: str) -> str:
+    """The seal fingerprint of a claim as the tool recorded it before
+    2026-12-23 (written out independently)."""
+    claim = {k: v for k, v in state.claims[claim_id].items()
+             if k not in ("input_hashes", "sealed_at", "sealed_commit", "status")}
+    ctx = state.contexts[claim["context"]]
+    return legacy_hash({"claim": claim, "context": legacy_structure(ctx),
+                        "evidence": {e: state.evidence.get(e) for e in claim.get("evidence", [])}})
+
+
+def legacy_review_subject(state, ctx_id: str) -> str:
+    """The review subject as the tool recorded it before 2026-12-23, written
+    out independently: the structural context, claim specifications, owned
+    output hashes, owned hashes of the claims' result material (declared
+    inputs, and the sources and tested paths of cited non-review results,
+    bookkeeping left out) and every non-review result about the claims."""
+    ctx = state.contexts[ctx_id]
+    claims = sorted(c for c, v in state.claims.items() if v.get("context") == ctx_id)
+    material = set()
+    for c in claims:
+        material |= set(state.claims[c].get("inputs") or [])
+        for e in state.claims[c].get("evidence") or []:
+            evd = state.evidence.get(e) or {}
+            if evd.get("type") != "review":
+                material |= {x["path"] for x in evd.get("sources") or []}
+                material |= set(evd.get("tested_inputs") or {})
+    material = sorted(p for p in material if not p.startswith("research/evidence"))
+    results = {e: {"verdict": v["verdict"], "supports": sorted(v.get("supports") or []),
+                   "sources": [x["sha256"] for x in v.get("sources") or []]}
+               for e, v in state.evidence.items()
+               if v.get("type") != "review" and set(v.get("supports") or []) & set(claims)}
+    return legacy_hash({"context": legacy_structure(ctx),
+                        "claims": {c: ops.claim_spec(state, c) for c in claims},
+                        "outputs": {p: ops.owned_hash(state, ctx_id, p)
+                                    for p in ctx["outputs"]["paths"]},
+                        "material": {p: ops.owned_hash(state, ctx_id, p) for p in material},
+                        "results": results})
+
+
 def edit_yaml(path: Path, change) -> None:
     data = yaml.safe_load(path.read_text())
     change(data)
@@ -76,15 +130,32 @@ class P8FastBookkeeping(unittest.TestCase):
     """`status` and `validate` finish in under 60 seconds on this repository,
     with hashes equal to the uncached ones."""
 
-    def test_status_and_validate_under_a_minute_on_the_repository(self) -> None:
-        for args in (["validate"], ["status"], ["next", "--json"]):
-            started = time.monotonic()
-            done = subprocess.run([sys.executable, str(ROOT / "tools" / "imce-os"), "--root",
-                                   str(ROOT), *args], capture_output=True, timeout=60)
-            seconds = time.monotonic() - started
-            # validate may fail on a branch in progress; the time is the point.
-            self.assertIn(done.returncode, (0, 1), done.stderr.decode()[-500:])
-            self.assertLess(seconds, 60, f"{args} took {seconds:.0f} s")
+    def run_tool(self, root: Path, *args: str) -> str:
+        started = time.monotonic()
+        done = subprocess.run([sys.executable, str(ROOT / "tools" / "imce-os"), "--root",
+                               str(root), *args], capture_output=True, text=True, timeout=60)
+        seconds = time.monotonic() - started
+        self.assertEqual(done.returncode, 0, f"{args}: {done.stderr[-800:]}")
+        self.assertLess(seconds, 60, f"{args} took {seconds:.0f} s")
+        return done.stdout
+
+    def test_status_validate_and_next_under_a_minute_on_the_repository(self) -> None:
+        self.assertTrue(self.run_tool(ROOT, "validate").startswith("OK "))
+        self.assertIsInstance(json.loads(self.run_tool(ROOT, "next", "--json")), list)
+        self.assertTrue(self.run_tool(ROOT, "status").startswith("# IMCE progress\n"))
+
+    def test_status_write_under_a_minute_in_a_checkout_of_head(self) -> None:
+        holder = self.enterContext(__import__("tempfile").TemporaryDirectory())
+        tree = Path(holder) / "head"
+        subprocess.run(["git", "-C", str(ROOT), "worktree", "add", "-q", "--detach", str(tree),
+                        "HEAD"], check=True, capture_output=True)
+        try:
+            self.assertEqual(self.run_tool(tree, "status", "--write").strip(),
+                             "wrote docs/STATUS.md")
+            self.assertTrue((tree / "docs/STATUS.md").read_text().startswith("# IMCE progress"))
+        finally:
+            subprocess.run(["git", "-C", str(ROOT), "worktree", "remove", "--force", str(tree)],
+                           check=True, capture_output=True)
 
     def test_cached_hashes_equal_fresh_hashes(self) -> None:
         fx = Fixture()
@@ -201,6 +272,45 @@ class P2NarrowExports(FixtureCase):
         self.assertTrue(any("core#bad slug" in p for p in problems), problems)
         self.assertIn("context CTX-CORE: exports are listed twice", problems)
 
+    def export_rules(self) -> None:
+        commit_all(self.fx.root, "fixture")  # a checkout from the start
+        path = self.fx.root / "research/contexts/CTX-CORE.yaml"
+        path.write_text(path.read_text().replace("paths: [core]", "paths: [core, docs/OS.md]")
+                        + "exports: [docs/OS.md#binding-rules]\n")
+        write(self.fx.root, "docs/OS.md", "# OS\n\nPreface.\n\n## Binding rules\n\n- One.\n")
+        self.fx.deliver("CTX-CORE", "core", "double", "claude", "codex",
+                        reviewed=["core", "docs/OS.md"])
+        ops.glue(self.fx.state(), "CTX-CORE")
+
+    def test_a_result_testing_an_exporting_file_survives_a_change_outside_the_exports(
+            self) -> None:
+        self.export_rules()
+        self.fx.deliver("CTX-TIME", "time", "double", "claude", "codex",
+                        tested=["time", "docs/OS.md"])
+        ops.glue(self.fx.state(), "CTX-TIME")
+        commit_all(self.fx.root, "glued")
+        write(self.fx.root, "docs/OS.md", "# OS\n\nNew preface.\n\n## Binding rules\n\n- One.\n")
+        ops.set_status(self.fx.state(), "CTX-CORE", "active")
+        self.fx.deliver("CTX-CORE", "core", "double", "claude", "codex", tag="2",
+                        reviewed=["core", "docs/OS.md"])
+        ops.glue(self.fx.state(), "CTX-CORE")
+        self.assertEqual(ops.context_health(self.fx.state(), "CTX-TIME"), [])
+        write(self.fx.root, "docs/OS.md", "# OS\n\nNew preface.\n\n## Binding rules\n\n- Two.\n")
+        self.assertTrue(ops.context_health(self.fx.state(), "CTX-TIME"))
+
+    def test_an_earlier_review_subject_survives_a_change_outside_the_exports(self) -> None:
+        self.export_rules()
+        self.fx.deliver("CTX-TIME", "time", "double", "claude", "codex",
+                        tested=["time", "docs/OS.md"])
+        commit_all(self.fx.root, "reviewed")
+        earlier = legacy_review_subject(self.fx.state(), "CTX-TIME")  # material has OS.md
+        self.assertIn(earlier, ops.accepted_subjects(self.fx.state(), "CTX-TIME"))
+        write(self.fx.root, "docs/OS.md", "# OS\n\nNew preface.\n\n## Binding rules\n\n- One.\n")
+        self.assertNotEqual(legacy_review_subject(self.fx.state(), "CTX-TIME"), earlier)
+        self.assertIn(earlier, ops.accepted_subjects(self.fx.state(), "CTX-TIME"))
+        write(self.fx.root, "docs/OS.md", "# OS\n\nNew preface.\n\n## Binding rules\n\n- Two.\n")
+        self.assertNotIn(earlier, ops.accepted_subjects(self.fx.state(), "CTX-TIME"))
+
     def test_ctx_os_exports_only_its_binding_rules_and_the_coding_standard(self) -> None:
         ctx = yaml.safe_load((ROOT / "research/contexts/CTX-OS.yaml").read_text())
         self.assertEqual(ctx["exports"], ["docs/OS.md#binding-rules", "docs/CODING_STANDARD.md"])
@@ -293,38 +403,130 @@ class P4EarlierRecordsStayValid(FixtureCase):
                                                  "exports: [core/api.json]"))
         self.assertIsNone(ops._legacy_export_digest(self.fx.state(), "CTX-CORE", old))
 
-    def test_an_earlier_context_hash_seal_and_subject_survive_rescheduling(self) -> None:
+    def make_legacy_core(self) -> None:
+        """CTX-CORE glued with records as the tool wrote them before
+        2026-12-23, digests computed independently, and committed."""
         self.fx.deliver("CTX-CORE", "core", "double", "claude", "codex")
         ops.glue(self.fx.state(), "CTX-CORE")
         state = self.fx.state()
-        structure = structural_context(state.contexts["CTX-CORE"])
-        to_legacy_manifest(self.fx.root, "CTX-CORE", state)
-        legacy_subject = ops._legacy_subject(self.fx.state(), "CTX-CORE", structure)
+        subject = legacy_review_subject(state, "CTX-CORE")
         report = "research/evidence/files/CTX-CORE/review-1.md"
-        write(self.fx.root, report, f"Old.\n\nSUBJECT: {legacy_subject}\n\nVERDICT: accept\n")
+        write(self.fx.root, report, f"Old.\n\nSUBJECT: {subject}\n\nVERDICT: accept\n")
         digest = model.sha256_bytes((self.fx.root / report).read_bytes())
+        for evd in ("EVD-CORE-TEST-1", "EVD-CORE-REVIEW-1"):
+            edit_yaml(self.fx.root / f"research/evidence/{evd}.yaml",
+                      lambda d: (d.pop("input_exports"), d.update(context_inputs={})))
         edit_yaml(self.fx.root / "research/evidence/EVD-CORE-REVIEW-1.yaml",
-                  lambda d: d.update(subject=legacy_subject,
-                                     sources=[{"path": report, "sha256": digest}]))
-        legacy_print = ops.claim_fingerprint(self.fx.state(), "CLM-CORE", structure)
+                  lambda d: d.update(subject=subject, sources=[{"path": report,
+                                                                "sha256": digest}]))
+        fingerprint = legacy_fingerprint(self.fx.state(), "CLM-CORE")
         edit_yaml(self.fx.root / "research/claims/CLM-CORE.yaml",
-                  lambda d: d["input_hashes"].update(claim=legacy_print))
+                  lambda d: d["input_hashes"].update(claim=fingerprint))
+        ctx = self.fx.state().contexts["CTX-CORE"]
+        claim = yaml.safe_load((self.fx.root / "research/claims/CLM-CORE.yaml").read_text())
+        records = {e: yaml.safe_load((self.fx.root / f"research/evidence/{e}.yaml").read_text())
+                   for e in ("EVD-CORE-TEST-1", "EVD-CORE-REVIEW-1")}
 
-        def resnap(data):  # the glue snapshot of the claim as it now reads
-            data["claims"]["CLM-CORE"]["input_hashes"]["claim"] = legacy_print
-            data["evidence"]["EVD-CORE-REVIEW-1"]["sources"] = [digest]
-        rewrite_manifest(self.fx.root, "CTX-CORE", resnap)
+        def change(data):
+            data.pop("exports")
+            data.pop("input_exports")
+            data["inputs"] = {}
+            data["context_hash"] = legacy_hash(legacy_structure(ctx))
+            data["claims"]["CLM-CORE"]["input_hashes"] = claim["input_hashes"]
+            for e, rec in records.items():
+                data["evidence"][e]["sources"] = [x["sha256"] for x in rec["sources"]]
+        rewrite_manifest(self.fx.root, "CTX-CORE", change)
         commit_all(self.fx.root, "records of the earlier format")
         self.assertEqual(ops.context_health(self.fx.state(), "CTX-CORE"), [])
+
+    def test_an_earlier_context_hash_seal_and_subject_survive_rescheduling(self) -> None:
+        self.make_legacy_core()
         edit_yaml(self.fx.root / "research/contexts/CTX-CORE.yaml",
                   lambda d: d.update(title="Moved", days=3))
         self.assertEqual(ops.context_health(self.fx.state(), "CTX-CORE"), [])
+
+    def test_each_earlier_digest_is_refused_after_a_content_change(self) -> None:
+        self.make_legacy_core()
         edit_yaml(self.fx.root / "research/contexts/CTX-CORE.yaml",
                   lambda d: d.update(question="Changed?"))
         health = ops.context_health(self.fx.state(), "CTX-CORE")
-        self.assertIn("CTX-CORE: context definition changed since gluing", health)
+        self.assertIn("CTX-CORE: context definition changed since gluing", health)  # glue hash
         self.assertIn("CTX-CORE: claim CLM-CORE is stale: claim, context or evidence "
-                      "definition", health)
+                      "definition", health)  # seal
+        self.assertTrue(any("no independent accepting review" in h for h in health),
+                        health)  # review subject
+
+    def test_an_earlier_review_survives_a_rerun_on_unchanged_content(self) -> None:
+        self.make_legacy_core()
+        files = "research/evidence/files/CTX-CORE/"
+        write(self.fx.root, files + "rerun.json", '{"passed": 3}')
+        begin = ops.inputs_digest(self.fx.state(), ["core"])
+        ops.add_evidence(self.fx.state(), "EVD-CORE-RERUN", "test", "ci", "pass", "ctest",
+                         [files + "rerun.json"], ["core"], ["CLM-CORE"], begin=begin)
+        self.fx.stamp("EVD-CORE-RERUN", "2099-01-01T00:00:00+00:00")  # after the review
+        edit_yaml(self.fx.root / "research/claims/CLM-CORE.yaml",
+                  lambda d: d["evidence"].append("EVD-CORE-RERUN"))
+        self.assertFalse(any("no independent accepting review" in p for p in
+                             ops.acceptance_problems(self.fx.state(), "CTX-CORE")))
+
+    def test_an_earlier_context_matching_only_by_python_equality_does_not_count(self) -> None:
+        path = self.fx.root / "research/contexts/CTX-CORE.yaml"
+        path.write_text(path.read_text() + "excluded: [1]\n")
+        self.fx.deliver("CTX-CORE", "core", "double", "claude", "codex")
+        ops.glue(self.fx.state(), "CTX-CORE")
+        ctx = self.fx.state().contexts["CTX-CORE"]
+        rewrite_manifest(self.fx.root, "CTX-CORE", lambda d: d.update(
+            context_hash=legacy_hash(legacy_structure(ctx))))
+        commit_all(self.fx.root, "excluded: [1]")
+        self.assertEqual(ops.context_health(self.fx.state(), "CTX-CORE"), [])
+        path.write_text(path.read_text().replace("excluded: [1]", "excluded: [true]")
+                        .replace("days: 2", "days: 3"))
+        self.assertIn("CTX-CORE: context definition changed since gluing",
+                      ops.context_health(self.fx.state(), "CTX-CORE"))
+
+    def test_an_altered_committed_manifest_explains_no_binding(self) -> None:
+        self.fx.deliver("CTX-CORE", "core", "double", "claude", "codex")
+        ops.glue(self.fx.state(), "CTX-CORE")
+        old = to_legacy_manifest(self.fx.root, "CTX-CORE", self.fx.state())
+        self.fx.deliver("CTX-TIME", "time", "double", "claude", "codex")
+        record = self.fx.root / "research/evidence/EVD-TIME-TEST-1.yaml"
+        edit_yaml(record, lambda d: (d.pop("input_exports"),
+                                     d.update(context_inputs={"CTX-CORE": old})))
+        commit_all(self.fx.root, "valid earlier manifest")
+        write(self.fx.root, "core/more.h", "// new\n")
+        new_core = ops.owned_hash(self.fx.state(), "CTX-CORE", "core")
+        path = self.fx.root / "research/glue/CTX-CORE.json"
+        data = json.loads(path.read_text())
+        data["outputs"] = {"core": new_core}  # altered, keeping the old manifest_hash
+        path.write_text(json.dumps(data, indent=2, sort_keys=True) + "\n")
+        commit_all(self.fx.root, "altered manifest")
+        ops.set_status(self.fx.state(), "CTX-CORE", "active")
+        self.fx.deliver("CTX-CORE", "core", "double", "claude", "codex", tag="2")
+        ops.glue(self.fx.state(), "CTX-CORE")
+        commit_all(self.fx.root, "valid re-glue")
+        evd = self.fx.state().evidence["EVD-TIME-TEST-1"]
+        self.assertFalse(ops.inputs_current(self.fx.state(), "CTX-TIME", evd))
+
+    def test_an_unchanged_directory_export_keeps_an_earlier_binding(self) -> None:
+        path = self.fx.root / "research/contexts/CTX-CORE.yaml"
+        self.fx.deliver("CTX-CORE", "core", "double", "claude", "codex")
+        ops.glue(self.fx.state(), "CTX-CORE")
+        old = to_legacy_manifest(self.fx.root, "CTX-CORE", self.fx.state())
+        commit_all(self.fx.root, "earlier manifest")
+        path.write_text(path.read_text() + "exports: [core]\n")
+        ops.set_status(self.fx.state(), "CTX-CORE", "active")
+        self.fx.deliver("CTX-CORE", "core", "double", "claude", "codex", tag="2")
+        ops.glue(self.fx.state(), "CTX-CORE")
+        state = self.fx.state()
+        self.assertEqual(ops._legacy_export_digest(state, "CTX-CORE", old),
+                         ops.exports_digest(state, "CTX-CORE"))
+        write(self.fx.root, "core/more.h", "// new\n")
+        ops.set_status(self.fx.state(), "CTX-CORE", "active")
+        self.fx.deliver("CTX-CORE", "core", "double", "claude", "codex", tag="3")
+        ops.glue(self.fx.state(), "CTX-CORE")
+        state = self.fx.state()
+        self.assertNotEqual(ops._legacy_export_digest(state, "CTX-CORE", old),
+                            ops.exports_digest(state, "CTX-CORE"))
 
     def test_an_earlier_context_hash_no_committed_version_explains_does_not_count(self) -> None:
         self.fx.deliver("CTX-CORE", "core", "double", "claude", "codex")
@@ -369,6 +571,38 @@ class P5GatesLatch(FixtureCase):
                                                "{core: [CTX-CORE], time: [CTX-TIME]}"))
         self.assertIsNone(ops.gate_latch(self.fx.state(), "M0"))
 
+    def test_a_member_delivered_after_the_run_is_not_latched(self) -> None:
+        self.fx.gate_result("M0")  # CTX-CORE is still planned, with no output
+        self.fx.deliver("CTX-CORE", "core", "double", "claude", "codex")
+        ops.glue(self.fx.state(), "CTX-CORE")
+        self.assertIsNone(ops.gate_latch(self.fx.state(), "M0"))
+
+    def test_an_earlier_record_reads_the_gate_cover_from_the_project_at_its_commit(self):
+        commit_all(self.fx.root, "fixture")
+        self.fx.deliver("CTX-CORE", "core", "double", "claude", "codex")
+        ops.glue(self.fx.state(), "CTX-CORE")
+        self.fx.deliver("CTX-TIME", "time", "double", "claude", "codex")
+        ops.glue(self.fx.state(), "CTX-TIME")
+        # At this commit COV-NEW exists but belongs to M1 and holds both nodes.
+        write(self.fx.root, "research/covers/COV-NEW.yaml", """
+            kind: Cover
+            id: COV-NEW
+            gate: M1
+            target: Both
+            requirements: {core: [CTX-CORE], time: [CTX-TIME]}
+            """)
+        commit_all(self.fx.root, "glued")
+        self.fx.gate_result("M0")
+        evd_id = self.fx.gate_ids("M0")[0]
+        edit_yaml(self.fx.root / f"research/evidence/{evd_id}.yaml",
+                  lambda d: d.pop("cover_members"))  # as recorded before 2026-12-23
+        self.assertEqual(ops.gate_latch(self.fx.state(), "M0"), evd_id)
+        # Now M0 uses COV-NEW (both nodes); the run covered COV-M0 (CTX-CORE).
+        edit_yaml(self.fx.root / "research/covers/COV-NEW.yaml", lambda d: d.update(gate="M0"))
+        edit_yaml(self.fx.root / "research/project.yaml",
+                  lambda d: d["gates"][0].update(cover="COV-NEW"))
+        self.assertIsNone(ops.gate_latch(self.fx.state(), "M0"))
+
     def test_next_offers_only_the_earliest_unlatched_gate_once_its_members_are_sound(self):
         self.fx.deliver("CTX-CORE", "core", "double", "claude", "codex")
         ops.glue(self.fx.state(), "CTX-CORE")
@@ -393,6 +627,21 @@ class P6TrackedTreeDigest(FixtureCase):
         self.assertEqual(ops.gate_tree_digest(self.fx.state()), before)
         with self.assertRaises(model.StateError):  # but a run still refuses them
             ops.gate_begin(self.fx.state())
+
+    def test_untracked_content_behind_a_tracked_link_does_not_count(self) -> None:
+        write(self.fx.root, "data/a.txt", "a\n")
+        write(self.fx.root, "data/b.txt", "b\n")
+        (self.fx.root / "alias").symlink_to("data")
+        (self.fx.root / "one").symlink_to("data/b.txt")
+        commit_all(self.fx.root, "fixture")
+        git(self.fx.root, "rm", "-q", "--cached", "data/b.txt")
+        git(self.fx.root, "commit", "-qm", "b untracked")
+        before = ops.gate_tree_digest(self.fx.state())
+        write(self.fx.root, "data/new.txt", "untracked\n")
+        write(self.fx.root, "data/b.txt", "changed, untracked\n")
+        self.assertEqual(ops.gate_tree_digest(self.fx.state()), before)
+        write(self.fx.root, "data/a.txt", "tracked change\n")
+        self.assertNotEqual(ops.gate_tree_digest(self.fx.state()), before)
 
     def test_agents_directory_is_ignored(self) -> None:
         self.assertIn("/.agents/", (ROOT / ".gitignore").read_text().splitlines())
@@ -429,6 +678,55 @@ class P7ReviewsJudgeContent(FixtureCase):
         self.assertIn("Blocking bar.", prompt)
         lines = prompt.splitlines()
         self.assertFalse(any(l.startswith(("SUBJECT", "VERDICT")) for l in lines))
+
+
+class P7IntegrationResultsAreFresh(FixtureCase):
+    """With results out of the review subject, the integration requirement
+    counts only results that verified, fresh claims cite for their current
+    specification and input exports."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        path = self.fx.root / "research/contexts/CTX-TIME.yaml"
+        path.write_text(path.read_text().replace("paths: [time]", "paths: [core/time]"))
+        ovl = self.fx.root / "research/overlaps/OVL-CORE-TIME.yaml"
+        ovl.write_text(ovl.read_text().replace("file: time/api.json", "file: core/time/api.json"))
+        self.fx.deliver("CTX-CORE", "core", "double", "claude", "codex")
+        ops.glue(self.fx.state(), "CTX-CORE")
+        self.blocker = ("output core/time extends core of CTX-CORE: cite a fresh passing "
+                        "integration result with --tested core")
+
+    def aggregate(self, claim: str) -> None:
+        files = "research/evidence/files/CTX-TIME/"
+        write(self.fx.root, files + f"aggregate-{claim}.json", '{"passed": 9}')
+        ops.add_evidence(self.fx.state(), f"EVD-AGG-{claim[4:]}", "test", "ci", "pass",
+                         "ctest --preset all", [files + f"aggregate-{claim}.json"],
+                         ["core", "core/time"], [claim])
+
+    def test_a_proposed_claim_citing_an_obsolete_aggregate_does_not_count(self) -> None:
+        self.fx.deliver("CTX-TIME", "core/time", "double", "claude", "codex")
+        write(self.fx.root, "research/claims/CLM-TIME-AGG.yaml", """
+            kind: Claim
+            id: CLM-TIME-AGG
+            context: CTX-TIME
+            acceptance: A1
+            statement: The aggregate builds.
+            status: proposed
+            inputs: [core/time]
+            evidence: [EVD-AGG-TIME-AGG]
+            """)
+        self.aggregate("CLM-TIME-AGG")
+        edit_yaml(self.fx.root / "research/claims/CLM-TIME-AGG.yaml",
+                  lambda d: d.update(statement="Reworded."))  # the result is obsolete
+        self.assertIn(self.blocker, ops.glue_blockers(self.fx.state(), "CTX-TIME"))
+
+    def test_an_aggregate_on_stale_input_exports_does_not_count(self) -> None:
+        self.fx.deliver("CTX-TIME", "core/time", "double", "claude", "codex",
+                        tested=["core", "core/time"], reviewed=["core", "core/time"])
+        self.assertNotIn(self.blocker, ops.glue_blockers(self.fx.state(), "CTX-TIME"))
+        edit_yaml(self.fx.root / "research/evidence/EVD-TIME-TEST-1.yaml",
+                  lambda d: d.update(input_exports={"CTX-CORE": "0" * 64}))
+        self.assertIn(self.blocker, ops.glue_blockers(self.fx.state(), "CTX-TIME"))
 
 
 class P9NoBookkeepingConflicts(FixtureCase):

@@ -43,7 +43,9 @@ def previous_review(state, ctx_id: str) -> dict | None:
                if e.get("type") == "review" and claims & set(e.get("supports") or [])]
     if not reviews:
         return None
-    return max(reviews, key=lambda e: (str(e.get("recorded_at", "")), e["id"]))
+    # A return recorded at the same time as an accept wins, as in glue.
+    return max(reviews, key=lambda e: (str(e.get("recorded_at", "")), e.get("verdict") == "fail",
+                                       e["id"]))
 
 
 def build_prompt(state, ctx_id: str, subject: str, head: str, notes: str = "",

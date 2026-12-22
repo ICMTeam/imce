@@ -391,7 +391,7 @@ def _route_enters(base: Path, item: Path, exclude: list[str] | tuple[str, ...]) 
 
 def _link_digest(base: Path, item: Path, raw: bool,
                  exclude: list[str] | tuple[str, ...] = (),
-                 bookkeeping: bool | None = None) -> str:
+                 bookkeeping: bool | None = None, tracked_only: bool = False) -> str:
     """A link's target text and, for a target inside the repository, the
     resolved route and the target's content (so a change behind the link is
     a change); an excluded or bookkeeping target contributes the text only,
@@ -421,11 +421,15 @@ def _link_digest(base: Path, item: Path, raw: bool,
     if inside:
         # The resolved route: retargeting an intermediate link is a change.
         text += f"\0to:{target.relative_to(base).as_posix() or '.'}"
+    if inside and tracked_only and target.is_file() and _is_checkout_root(base) \
+            and target.relative_to(base).as_posix() not in _checkout_entries(
+                base, target.relative_to(base).as_posix(), True):
+        return text + "\0untracked"  # content outside the commit does not count
     if inside and target.exists() and target not in _FOLLOWING:
         _FOLLOWING.add(target)
         try:
             inner = hash_path(base, target.relative_to(base).as_posix(), exclude, raw=raw,
-                              bookkeeping=bookkeeping)
+                              bookkeeping=bookkeeping, tracked_only=tracked_only)
         finally:
             _FOLLOWING.discard(target)
         text += f":{inner}"
@@ -434,11 +438,12 @@ def _link_digest(base: Path, item: Path, raw: bool,
 
 def _entry_line(base: Path, item: Path, raw: bool,
                 exclude: list[str] | tuple[str, ...] = (),
-                bookkeeping: bool | None = None) -> str | None:
+                bookkeeping: bool | None = None, tracked_only: bool = False) -> str | None:
     item_rel = item.relative_to(base).as_posix()
     if item.is_symlink():
         # A link is content: its target text and in-repository target.
-        return f"{item_rel}\0{_link_digest(base, item, raw, exclude, bookkeeping)}\n"
+        return (f"{item_rel}\0"
+                f"{_link_digest(base, item, raw, exclude, bookkeeping, tracked_only)}\n")
     if item.is_file():
         return f"{item_rel}\0{_file_digest(base, item, raw)}\n"
     return None
@@ -491,8 +496,8 @@ def _hash_path_now(root: Path, rel: str, exclude: list[str] | tuple[str, ...],
         except (OSError, RuntimeError, ValueError):
             parent_real = "untraversable"
         route = "" if parent_real == parent_rel else f"parent\0{parent_rel}\0{parent_real}\n"
-        return sha256_bytes((route + _link_digest(base, named, raw, exclude, bookkeeping))
-                            .encode("utf-8"))
+        return sha256_bytes((route + _link_digest(base, named, raw, exclude, bookkeeping,
+                                                  tracked_only)).encode("utf-8"))
     try:
         os.stat(named)  # traversable as the kernel walks it
         path = named.resolve(strict=True)
@@ -528,7 +533,7 @@ def _hash_path_now(root: Path, rel: str, exclude: list[str] | tuple[str, ...],
             if pin is not None:
                 lines.append(f"{item_rel}\0{pin}\n")  # refused at load; never reached
             elif (line := _entry_line(base, base / item_rel, raw, exclude,
-                                      bookkeeping)) is not None:
+                                      bookkeeping, tracked_only)) is not None:
                 lines.append(line)
     else:
         for item in sorted(_walk(path), key=lambda p: p.relative_to(base).as_posix()):

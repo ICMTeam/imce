@@ -66,6 +66,19 @@ def file_at(root: Path, commit: str, rel: str) -> tuple[bytes, bool] | None:
         return None
 
 
+def files_at(root: Path, commit: str, rels: list[str]) -> dict[str, bytes]:
+    """The bytes of each of ``rels`` at ``commit`` that exists there (one
+    Git call for all)."""
+    base = root.resolve()
+    if not model._is_checkout_root(base) or not rels:
+        return {}
+    try:
+        found = _read_blobs(base, [f"{commit}:{rel}" for rel in rels])
+    except (OSError, subprocess.CalledProcessError):
+        return {}
+    return {key.split(":", 1)[1]: data for key, data in found.items()}
+
+
 def _read_blobs(base: Path, blobs: list[str]) -> dict[str, bytes]:
     if not blobs:
         return {}

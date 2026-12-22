@@ -1933,7 +1933,8 @@ class RoundThirtyOneTests(FixtureCase):
         self.assertIsNotNone(ops.gate_integration(self.fx.state(), "M1"))
         self.git("commit", "-q", "--allow-empty", "-m", "same tree, new history")
         self.assertIsNone(ops.gate_integration(self.fx.state(), "M1"))
-        self.assertIsNotNone(ops.gate_integration(self.fx.state(), "M0"))  # tree-only gate
+        # No member of M0 was glued during the run: it latches nothing (P5).
+        self.assertIsNone(ops.gate_integration(self.fx.state(), "M0"))
 
     def test_an_off_pin_submodule_differs_from_an_empty_one(self) -> None:
         # Superseded in round 36: a repository with submodules is refused when
@@ -1962,7 +1963,8 @@ class RoundThirtyTwoTests(FixtureCase):
         self.fx.gate_result("M1", "fail")  # the release history scan failed
         self.fx.stamp(self.fx.gate_ids("M1")[0], "2026-01-01T00:00:00+00:00")
         self.fx.gate_result("M0")          # later honest pass of the earlier gate
-        self.assertIsNotNone(ops.gate_integration(self.fx.state(), "M0"))
+        # CTX-CORE was not glued during that run, so it latches nothing (P5).
+        self.assertIsNone(ops.gate_integration(self.fx.state(), "M0"))
         self.assertIsNone(ops.gate_integration(self.fx.state(), "M1"))
 
     def test_an_earlier_gate_pass_does_not_open_the_release(self) -> None:
