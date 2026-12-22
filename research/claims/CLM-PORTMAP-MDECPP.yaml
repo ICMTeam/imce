@@ -34,7 +34,7 @@ statement: 'MdeCpp''s Apache-2.0 status is recorded with its evidence. EVD-PORTM
   CMake and make files, generated text included, are not compared); and no file
   outside research/ and Markdown contains an MDECPP_ or mdecpp:: identifier. The
   scan can miss shorter, filtered or adapted copies.'
-status: verified
+status: proposed
 inputs:
 - docs/port-map.md
 - docs/references.lock

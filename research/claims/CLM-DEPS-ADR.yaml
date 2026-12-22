@@ -12,7 +12,7 @@ statement: 'ADR 0003 is Accepted. Its Decision table lists GoogleTest 1.18.0 (BS
   the check refuses each of the 13 altered copies listed in check_manifest.py and
   accepts the unaltered one. The check guards against drift between the two files;
   it does not judge the comparison itself.'
-status: verified
+status: proposed
 inputs:
 - docs/decisions/0003-third-party-libraries.md
 - docs/dependencies.json

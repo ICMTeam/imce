@@ -28,7 +28,7 @@ statement: 'NOTICE, from its first byte through the "Carried-over code" heading,
   1024 bytes, and otherwise only Zone.Identifier files beside those PDFs. That the
   other third_party components have their own licences and that the PDFs are published
   papers and books is reviewed, not checked.'
-status: verified
+status: proposed
 inputs:
 - NOTICE
 - docs/port-map.md
