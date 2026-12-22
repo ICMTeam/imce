@@ -1,0 +1,21 @@
+kind: Context
+id: CTX-F-FFT
+title: 'foundation.fft: discrete Fourier, cosine and sine transforms'
+gate: M0
+days: 2.5
+modules:
+- foundation.fft
+inputs:
+- CTX-F-SCALARS
+- CTX-F-EXEC-2
+question: Are fast transforms available for spectral methods and Poisson solves?
+outputs:
+  paths:
+  - foundation/fft
+acceptance:
+- id: A1
+  text: Complex and real FFT in 1D to 3D for any length, DCT and DST; optional FFTW
+    and cuFFT providers; round-trip and known-transform tests.
+references:
+- docs/PLAN.md#33-capability-scope
+excluded: []

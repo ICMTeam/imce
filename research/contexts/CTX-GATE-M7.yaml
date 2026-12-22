@@ -1,0 +1,38 @@
+kind: Context
+id: CTX-GATE-M7
+title: Gate M7 campaign and report
+gate: M7
+days: 2
+modules: []
+inputs:
+- CTX-WEB-KINETIC
+- CTX-L2
+- CTX-WEB-SPACETIME
+- CTX-L1
+- CTX-APP-CLI
+- CTX-WEB-ELLIPTIC
+- CTX-WEB-ODE
+- CTX-AI-ASSIST
+- CTX-APP-PYTHON
+- CTX-APP-STUDY
+- CTX-APP-CLI-2
+- CTX-WEB-2
+- CTX-AI-ASSIST-2
+- CTX-L3
+- CTX-GATE-M6
+question: Is every capability reachable from the CLI, Python, the web platform and
+  the assistant?
+outputs:
+  paths:
+  - benchmarks/campaigns/M7
+  - docs/gates/M7.md
+acceptance:
+- id: A1
+  text: Product checkpoints PC1 to PC4 shown, and repeated on one problem of every
+    class through each application.
+references:
+- docs/PLAN.md#33-capability-scope
+excluded: []
+required_evidence:
+- benchmark
+- review

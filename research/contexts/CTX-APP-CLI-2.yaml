@@ -1,0 +1,22 @@
+kind: Context
+id: CTX-APP-CLI-2
+title: CLI for every capability
+gate: M7
+days: 2
+modules: []
+inputs:
+- CTX-E-RUN-2
+- CTX-F-CONFIG
+- CTX-APP-STUDY
+- CTX-APP-CLI
+question: Does the CLI expose every problem class, study and restart?
+outputs:
+  paths:
+  - apps/cli/general
+acceptance:
+- id: A1
+  text: Commands for solve, study, restart, replay, catalogue queries and capability
+    listing, with configuration files.
+references:
+- docs/PLAN.md#33-capability-scope
+excluded: []

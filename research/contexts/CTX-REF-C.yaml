@@ -1,7 +1,7 @@
 kind: Context
 id: CTX-REF-C
 title: Independent references for family C
-gate: M3
+gate: M0
 days: 1
 modules: []
 inputs:

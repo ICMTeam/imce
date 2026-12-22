@@ -1,0 +1,23 @@
+kind: Context
+id: CTX-K-ASYMPTOTIC
+title: 'kernels.multiscale: asymptotic-preserving and micro-macro machinery'
+gate: M4
+days: 3
+modules:
+- kernels.multiscale
+inputs:
+- CTX-K-AP-COMPOSITIONS
+- CTX-K-PHASE-SPACE-2
+- CTX-K-MULTISCALE
+question: Is the asymptotic limit of a scheme a tested property?
+outputs:
+  paths:
+  - kernels/multiscale/asymptotic
+acceptance:
+- id: A1
+  text: Micro-macro decomposition, penalisation and relaxation transformations as
+    reusable operators; checks of the discrete limit and uniform accuracy in the
+    scale parameter; model-error indicators for the limit model.
+references:
+- docs/PLAN.md#33-capability-scope
+excluded: []

@@ -1,0 +1,29 @@
+kind: Context
+id: CTX-K-TIME-MULTIRATE
+title: 'Temporal multiscale: multirate, averaging and parallel-in-time methods'
+gate: M3
+days: 4
+modules:
+- kernels.time
+- kernels.multiscale
+inputs:
+- CTX-K-TIME-IMEX
+- CTX-K-TIME-EXP
+- CTX-K-TIME-ODE
+- CTX-K-MULTISCALE
+question: Are fast-slow systems advanced at the cost of the slow scale?
+outputs:
+  paths:
+  - kernels/time/multirate
+  - kernels/multiscale/time
+acceptance:
+- id: A1
+  text: Multirate infinitesimal and multirate Runge-Kutta methods; heterogeneous
+    multiscale method for ODEs, projective and telescopic projective integration,
+    FLAVORS, stroboscopic averaging; parareal.
+- id: A2
+  text: On fast-slow, relaxation and highly oscillatory references the slow QoI
+    error and the cost follow the stated estimates.
+references:
+- docs/PLAN.md#33-capability-scope
+excluded: []

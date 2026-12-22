@@ -2,7 +2,7 @@ kind: Project
 id: IMCE
 title: IMCE v1.0
 start: '2026-12-07'
-end: '2027-03-07'
+end: '2027-07-11'
 parallel_lanes: 3
 default_required_evidence:
 - test
@@ -17,26 +17,38 @@ shared_paths:
 - .gitignore
 gates:
 - id: M0
-  date: '2026-12-20'
-  title: Foundation, contracts and trusted workflow
+  date: '2027-01-17'
+  title: Foundation layer, contracts, references and trusted workflow
   cover: COV-M0
 - id: M1
-  date: '2027-01-10'
-  title: Intelligent ODE solve (family A)
+  date: '2027-02-14'
+  title: 'Kernels I: meshes, quadrature, algebra and optimisation'
   cover: COV-M1
 - id: M2
-  date: '2027-01-31'
-  title: Multiscale elliptic (family B), PC1 web and assistant
+  date: '2027-03-14'
+  title: 'Kernels II: bases and spatial discretisations in 1D to 3D'
   cover: COV-M2
 - id: M3
-  date: '2027-02-14'
-  title: Space-time reaction-diffusion (family C), device path, PC2
+  date: '2027-03-28'
+  title: 'Kernels III: time integration and device-resident kernels'
   cover: COV-M3
 - id: M4
-  date: '2027-02-28'
-  title: Kinetic transport and scattering (family D), PC3
+  date: '2027-04-25'
+  title: 'Kernels IV: estimation, adaptivity, multiscale, reduction and uncertainty'
   cover: COV-M4
 - id: M5
-  date: '2027-03-07'
-  title: Held-out evaluation, PC4-PC5 and the v1.0 release
+  date: '2027-05-23'
+  title: Solver layer
   cover: COV-M5
+- id: M6
+  date: '2027-06-13'
+  title: Engine layer
+  cover: COV-M6
+- id: M7
+  date: '2027-07-04'
+  title: Applications and learning
+  cover: COV-M7
+- id: M8
+  date: '2027-07-11'
+  title: Held-out evaluation, audit, documentation and the v1.0 release
+  cover: COV-M8

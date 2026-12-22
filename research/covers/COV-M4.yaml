@@ -1,24 +1,34 @@
 kind: Cover
 id: COV-M4
 gate: M4
-target: Kinetic transport and scattering (family D), PC3
+target: 'Kernels IV: estimation, adaptivity, multiscale, reduction and uncertainty'
 requirements:
-  references_D:
-  - CTX-REF-D
-  phase_space_transport:
-  - CTX-K-PHASE-SPACE
-  kinetic_compositions:
-  - CTX-K-AP-COMPOSITIONS
-  kinetic_solver:
-  - CTX-S-KINETIC
-  kinetic_selection_and_replay:
-  - CTX-E-KINETIC
-  pc3:
-  - CTX-WEB-SPACETIME
+  k_estimate_space:
+  - CTX-K-ESTIMATE-SPACE
+  k_estimate_spacetime:
+  - CTX-K-ESTIMATE-SPACETIME
+  k_estimate_ode:
+  - CTX-K-ESTIMATE-ODE
+  k_homog:
+  - CTX-K-HOMOG
+  k_msfem:
+  - CTX-K-MSFEM
+  k_estimate_2:
+  - CTX-K-ESTIMATE-2
+  k_adapt:
+  - CTX-K-ADAPT
+  k_asymptotic:
+  - CTX-K-ASYMPTOTIC
+  k_uq:
+  - CTX-K-UQ
+  k_adjoint:
+  - CTX-K-ADJOINT
+  k_rom:
+  - CTX-K-ROM
+  k_lowrank:
+  - CTX-K-LOWRANK
   gate_evidence:
   - CTX-GATE-M4
 required_overlaps:
-- OVL-REFD-TRANSPORT
-- OVL-EXEC-TRANSPORT
-- OVL-EXEC-KINETIC
-- OVL-REFD-KINETIC
+- OVL-REFA-ESTIMATE
+- OVL-REFB-ESTIMATE

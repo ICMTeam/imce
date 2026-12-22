@@ -1,7 +1,7 @@
 kind: Context
 id: CTX-H3-DOCS
 title: 'H3 and PC5: examples, method cards, benchmark report and demonstration'
-gate: M5
+gate: M8
 days: 1.5
 modules: []
 inputs:

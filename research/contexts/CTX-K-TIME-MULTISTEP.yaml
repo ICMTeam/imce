@@ -1,0 +1,21 @@
+kind: Context
+id: CTX-K-TIME-MULTISTEP
+title: 'kernels.time: BDF and Adams methods'
+gate: M3
+days: 3
+modules:
+- kernels.time
+inputs:
+- CTX-K-TIME-RK
+- CTX-K-TIME-ODE
+question: Are variable-step, variable-order multistep methods available?
+outputs:
+  paths:
+  - kernels/time/multistep
+acceptance:
+- id: A1
+  text: BDF1 to 5 and Adams-Bashforth-Moulton with variable step and order, start-up
+    and error control; orders verified.
+references:
+- docs/PLAN.md#33-capability-scope
+excluded: []

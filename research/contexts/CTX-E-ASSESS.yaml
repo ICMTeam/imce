@@ -1,7 +1,7 @@
 kind: Context
 id: CTX-E-ASSESS
 title: engine.assess
-gate: M1
+gate: M6
 days: 1
 modules:
 - engine.assess

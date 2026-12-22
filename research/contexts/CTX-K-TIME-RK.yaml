@@ -1,0 +1,29 @@
+kind: Context
+id: CTX-K-TIME-RK
+title: 'kernels.time: tableau-driven explicit and implicit Runge-Kutta'
+gate: M3
+days: 4
+modules:
+- kernels.time
+inputs:
+- CTX-K-TIME-ODE
+- CTX-K-NONLINEAR
+question: Is every one-step method an entry in a table?
+outputs:
+  paths:
+  - kernels/time/rk
+  - research/interfaces/time-rk.json
+acceptance:
+- id: A1
+  text: 'Explicit: forward Euler, midpoint, Heun, Ralston, SSPRK2, SSPRK3, SSPRK(5,4),
+    RK4, Bogacki-Shampine 3(2), Dormand-Prince 5(4), Verner 6(5). Implicit: backward
+    Euler, implicit midpoint, SDIRK2 to 4, ESDIRK3 to 5, Radau IIA, Gauss; nonlinear
+    stages; mass matrices; user tableaux.'
+- id: A2
+  text: Step control with rejection (I and PI controllers, relative and absolute
+    tolerances), dense output and event location; observed orders match on nonstiff
+    and stiff references; one workspace serves explicit methods without Jacobian
+    storage.
+references:
+- docs/PLAN.md#33-capability-scope
+excluded: []

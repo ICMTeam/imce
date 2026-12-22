@@ -1,0 +1,22 @@
+kind: Context
+id: CTX-K-TIME-IMEX
+title: 'kernels.time: additive Runge-Kutta and IMEX multistep'
+gate: M3
+days: 2.5
+modules:
+- kernels.time
+inputs:
+- CTX-K-TIME-RK
+- CTX-K-SEMIDISCRETE
+- CTX-K-TIME-ODE
+question: Is there one IMEX framework for every splitting of the right-hand side?
+outputs:
+  paths:
+  - kernels/time/imexrk
+acceptance:
+- id: A1
+  text: ARS(1,1,1), ARS(2,2,2), ARS(4,4,3), ARK3(2)4 and ARK4(3)6 pairs with error
+    control, IMEX-BDF and CNAB; the existing IMEX stepper is expressed in this framework.
+references:
+- docs/PLAN.md#33-capability-scope
+excluded: []

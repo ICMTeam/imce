@@ -5,25 +5,31 @@ gate: M4
 days: 2
 modules: []
 inputs:
-- CTX-E-KINETIC
-- CTX-WEB-SPACETIME
-question: Does the engine meet M4 and PC3?
+- CTX-K-ESTIMATE-SPACE
+- CTX-K-ESTIMATE-SPACETIME
+- CTX-K-ESTIMATE-ODE
+- CTX-K-HOMOG
+- CTX-K-MSFEM
+- CTX-K-ESTIMATE-2
+- CTX-K-ADAPT
+- CTX-K-ASYMPTOTIC
+- CTX-K-UQ
+- CTX-K-ADJOINT
+- CTX-K-ROM
+- CTX-K-LOWRANK
+- CTX-GATE-M3
+question: Is the estimation, multiscale and statistical machinery effective?
 outputs:
   paths:
   - benchmarks/campaigns/M4
   - docs/gates/M4.md
 acceptance:
 - id: A1
-  text: At every frozen scale of the D sweep the engine makes an assessed, verified
-    feasible choice, explained by the accuracy/cost trade-off or admissibility;
-    an unresolved crossover or missing reference keeps the gate open.
-- id: A2
-  text: All outcomes, CPU/CUDA parity evidence and costs relative to the cheapest
-    tested feasible strategy are reported.
+  text: Effectivity indices, fine-scale-independent errors, estimator convergence
+    and verified gradients.
 references:
-- docs/mathematics/benchmarks.md#d2-scattering-across-kinetic-regimes-at-m4
+- docs/PLAN.md#33-capability-scope
 excluded: []
 required_evidence:
 - benchmark
 - review
-- device

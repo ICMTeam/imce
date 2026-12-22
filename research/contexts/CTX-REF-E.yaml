@@ -1,0 +1,21 @@
+kind: Context
+id: CTX-REF-E
+title: References for the extended solver families
+gate: M0
+days: 3.5
+modules: []
+inputs:
+- CTX-REF-D
+question: Is there an independent reference for every new problem class?
+outputs:
+  paths:
+  - benchmarks/references/extended
+  - research/interfaces/ref-E.json
+acceptance:
+- id: A1
+  text: 'Exact, manufactured or independently computed references with stated accuracy
+    for the problems of PLAN section 3.3: stiff, oscillatory and stochastic ODEs,
+    elliptic, parabolic and hyperbolic problems, radiation, gas kinetics and plasma.'
+references:
+- docs/PLAN.md#33-capability-scope
+excluded: []

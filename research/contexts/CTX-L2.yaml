@@ -1,12 +1,12 @@
 kind: Context
 id: CTX-L2
 title: 'Learning L2: training and held-out evaluation'
-gate: M3
+gate: M7
 days: 3
 modules: []
 inputs:
 - CTX-L1
-- CTX-GATE-M2
+- CTX-GATE-M6
 question: Does a learned predictor beat the rule baseline without more false successes?
 outputs:
   paths:

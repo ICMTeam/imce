@@ -1,0 +1,23 @@
+kind: Context
+id: CTX-K-ROM
+title: 'kernels.multiscale: projection-based model reduction'
+gate: M4
+days: 3.5
+modules:
+- kernels.multiscale
+inputs:
+- CTX-K-EIGEN
+- CTX-F-FACTOR
+- CTX-K-FEM
+- CTX-K-MULTISCALE
+question: Can a parametrised model be reduced with an error bound?
+outputs:
+  paths:
+  - kernels/multiscale/reduction
+acceptance:
+- id: A1
+  text: Proper orthogonal decomposition, reduced-basis greedy with residual error
+    estimates, empirical interpolation and dynamic mode decomposition.
+references:
+- docs/PLAN.md#33-capability-scope
+excluded: []

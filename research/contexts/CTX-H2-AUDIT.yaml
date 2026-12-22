@@ -1,11 +1,11 @@
 kind: Context
 id: CTX-H2-AUDIT
 title: 'H2: installation, robustness and licence audit'
-gate: M5
+gate: M8
 days: 1
 modules: []
 inputs:
-- CTX-GATE-M4
+- CTX-GATE-M7
 - CTX-H3-DOCS
 question: Does a clean install of the final release candidate work, and is every
   notice and provenance correct?

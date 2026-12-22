@@ -1,11 +1,11 @@
 kind: Context
 id: CTX-AI-ASSIST
 title: 'PC1: constrained AI assistant'
-gate: M2
+gate: M7
 days: 2.5
 modules: []
 inputs:
-- CTX-GATE-M1
+- CTX-GATE-M6
 question: Can the assistant draft a specification and explain a record using only
   read-only tools, and can it be switched off (R12)?
 outputs:

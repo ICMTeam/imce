@@ -1,0 +1,27 @@
+kind: Context
+id: CTX-E-ADAPTER
+title: 'engine: solver family adapter and registry'
+gate: M6
+days: 2.5
+modules:
+- engine.run
+inputs:
+- CTX-E-API
+- CTX-S-ODE
+- CTX-E-RUN
+question: Can a new solver family be added without editing select, run or record?
+outputs:
+  paths:
+  - engine/run/adapter
+  - research/interfaces/adapter.json
+acceptance:
+- id: A1
+  text: The engine drives a family through four operations (candidates, solve at
+    a refinement level, estimate, refine) and one work-count type; the ODE family
+    is registered through it with unchanged results.
+- id: A2
+  text: Selection without a prediction falls back to bounded a posteriori refinement
+    and reports "no prediction" separately from "infeasible".
+references:
+- docs/PLAN.md#33-capability-scope
+excluded: []

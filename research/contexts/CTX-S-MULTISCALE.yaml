@@ -1,0 +1,34 @@
+kind: Context
+id: CTX-S-MULTISCALE
+title: Multiscale strategies in every solver family
+gate: M5
+days: 3.5
+modules:
+- solvers.elliptic
+- solvers.evolution
+- solvers.ode
+inputs:
+- CTX-K-MSFEM
+- CTX-K-ASYMPTOTIC
+- CTX-K-ADAPT
+- CTX-S-ELLIPTIC-2
+- CTX-S-PARABOLIC
+- CTX-S-ODE-2
+- CTX-S-ELLIPTIC
+- CTX-S-EVOLUTION
+- CTX-S-ODE
+question: Does each family offer resolved, effective-model and numerical multiscale
+  strategies with evidence?
+outputs:
+  paths:
+  - solvers/elliptic/multiscale
+  - solvers/evolution/multiscale
+  - solvers/ode/multiscale
+acceptance:
+- id: A1
+  text: Heterogeneous diffusion in 2D and 3D, multiscale parabolic and wave problems
+    and fast-slow systems each solved by a resolved, an effective-model and a numerical
+    multiscale strategy with model-error evidence.
+references:
+- docs/PLAN.md#33-capability-scope
+excluded: []

@@ -84,7 +84,7 @@ first approved unit. CLI, web, assistant and training tools are not
 counted.
 
 <!-- BEGIN MODULE TABLES (kept equal to modules.csv) -->
-### Foundation (7)
+### Foundation (10)
 
 | Module | Tier | Depends on | Responsibility |
 |---|---|---|---|
@@ -95,8 +95,11 @@ counted.
 | `foundation.io` | baseline | `foundation.core` | JSON, data reading and writing, digests, provenance |
 | `foundation.metering` | baseline | `foundation.core`, `foundation.runtime` | Monotonic clocks, work-count helpers, host and device resource measurement |
 | `foundation.records` | baseline | `foundation.core`, `foundation.io` | Representation, versions, structural validation and serialisation of the three contracts |
+| `foundation.sparse` | baseline | `foundation.array`, `foundation.runtime` | Sparse formats, conversions and Sparse BLAS on host and device |
+| `foundation.random` | baseline | `foundation.array`, `foundation.runtime` | Random engines, distributions and low-discrepancy sequences |
+| `foundation.fft` | baseline | `foundation.array`, `foundation.runtime` | Discrete Fourier, cosine and sine transforms |
 
-### Kernels (9)
+### Kernels (11)
 
 | Module | Tier | Depends on | Responsibility |
 |---|---|---|---|
@@ -109,8 +112,10 @@ counted.
 | `kernels.observe` | baseline | `kernels.mesh`, `kernels.quadrature`, `kernels.phase_space` | Interpolation, sampling, norms, integrals, QoIs and structural diagnostics |
 | `kernels.estimate` | baseline | `foundation.array`, `foundation.metering` | A posteriori indicators, estimators and certified-bound machinery through callbacks; error-related work counts |
 | `kernels.multiscale` | baseline | `kernels.mesh`, `kernels.quadrature` | Reusable approximations, model transformations or couplings owned by no single discretiser; v1.0: 1D effective coefficient |
+| `kernels.stochastic` | baseline | `foundation.random`, `kernels.quadrature` | Sampling estimators, polynomial chaos, random fields and sensitivity indices |
+| `kernels.optimize` | baseline | `kernels.algebra` | Optimisation methods, operator calculus, adjoints and sensitivities |
 
-### Solvers (5)
+### Solvers (6)
 
 | Module | Tier | Depends on | Responsibility |
 |---|---|---|---|
@@ -119,6 +124,7 @@ counted.
 | `solvers.elliptic` | baseline | `solvers.common`, `kernels.space`, `kernels.algebra`, `kernels.multiscale`, `kernels.observe`, `kernels.estimate` | Poisson, diffusion, heterogeneous media; first: heterogeneous diffusion (M2) |
 | `solvers.evolution` | baseline | `solvers.common`, `kernels.time`, `kernels.space`, `kernels.observe`, `kernels.estimate` | Evolution of physical-space fields: parabolic, hyperbolic, reaction–diffusion; first: 1D reaction–diffusion (M3) |
 | `solvers.kinetic` | baseline | `solvers.common`, `kernels.phase_space`, `kernels.time`, `kernels.observe`, `kernels.estimate` | Phase-space distribution models: transport, radiation, plasma, gas; first: free streaming and grey scattering (M4) |
+| `solvers.inverse` | baseline | `solvers.common`, `kernels.optimize`, `kernels.stochastic`, `solvers.ode`, `solvers.elliptic`, `solvers.evolution` | Parameter identification, optimal control, Bayesian inversion and data assimilation |
 
 ### Engine (6)
 

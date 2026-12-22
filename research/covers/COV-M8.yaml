@@ -1,0 +1,18 @@
+kind: Cover
+id: COV-M8
+gate: M8
+target: Held-out evaluation, audit, documentation and the v1.0 release
+requirements:
+  h1_heldout:
+  - CTX-H1-HELDOUT
+  h3_docs:
+  - CTX-H3-DOCS
+  h4_release:
+  - CTX-H4-RELEASE
+  h2_audit:
+  - CTX-H2-AUDIT
+  h5_docs:
+  - CTX-H5-DOCS
+required_overlaps:
+- OVL-AUDIT-RELEASE
+- OVL-L2-H1

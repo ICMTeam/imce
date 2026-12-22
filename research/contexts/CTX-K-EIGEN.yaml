@@ -1,0 +1,22 @@
+kind: Context
+id: CTX-K-EIGEN
+title: 'kernels.algebra: large eigenproblems'
+gate: M1
+days: 3
+modules:
+- kernels.algebra
+inputs:
+- CTX-K-KRYLOV
+- CTX-F-FACTOR
+- CTX-K-ALGEBRA
+question: Can a few eigenpairs of a large operator be computed?
+outputs:
+  paths:
+  - kernels/algebra/eigen
+acceptance:
+- id: A1
+  text: Power and inverse iteration, Lanczos, implicitly restarted Arnoldi and LOBPCG
+    for standard and generalised problems; residual-based acceptance.
+references:
+- docs/PLAN.md#33-capability-scope
+excluded: []

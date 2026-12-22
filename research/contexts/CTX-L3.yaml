@@ -1,0 +1,23 @@
+kind: Context
+id: CTX-L3
+title: Learning evaluation across all families
+gate: M7
+days: 3.5
+modules: []
+inputs:
+- CTX-L2
+- CTX-E-SELECT-2
+- CTX-L1
+question: Does a learned predictor beat the rules on held-out problems of every
+  family?
+outputs:
+  paths:
+  - python/learning/l3
+  - docs/learning/L3.md
+acceptance:
+- id: A1
+  text: A pre-registered held-out evaluation over all families; the result may be
+    negative and is reported either way.
+references:
+- docs/PLAN.md#33-capability-scope
+excluded: []

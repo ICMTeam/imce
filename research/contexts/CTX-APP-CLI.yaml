@@ -1,11 +1,12 @@
 kind: Context
 id: CTX-APP-CLI
 title: CLI
-gate: M1
+gate: M7
 days: 1.5
 modules: []
 inputs:
 - CTX-E-RECORD
+- CTX-E-API
 question: validate, solve and replay with --job-dir events and records.
 outputs:
   paths:

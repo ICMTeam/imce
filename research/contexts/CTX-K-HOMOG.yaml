@@ -1,0 +1,23 @@
+kind: Context
+id: CTX-K-HOMOG
+title: 'kernels.multiscale: homogenisation in any dimension'
+gate: M4
+days: 3.5
+modules:
+- kernels.multiscale
+inputs:
+- CTX-K-MULTISCALE
+- CTX-K-FEM
+- CTX-K-MULTIGRID
+question: Are effective coefficients computed for periodic and random media?
+outputs:
+  paths:
+  - kernels/multiscale/homogenisation
+acceptance:
+- id: A1
+  text: Periodic cell problems and effective tensors in 2D and 3D, correctors, representative-volume
+    estimates for random media with their statistical error; the 1D effective coefficient
+    is the same interface.
+references:
+- docs/PLAN.md#33-capability-scope
+excluded: []

@@ -1,0 +1,25 @@
+kind: Context
+id: CTX-K-KRYLOV
+title: 'kernels.algebra: Krylov solvers'
+gate: M1
+days: 3.5
+modules:
+- kernels.algebra
+inputs:
+- CTX-K-LINOP
+- CTX-K-ALGEBRA
+question: Are the standard Krylov methods available with true-residual acceptance?
+outputs:
+  paths:
+  - kernels/algebra/krylov
+acceptance:
+- id: A1
+  text: PCG, MINRES, SYMMLQ, GMRES(m), flexible GMRES, BiCGSTAB, BiCGSTAB(l), CGS
+    and TFQMR with left and right preconditioning, relative and absolute criteria
+    and breakdown reporting; the existing CG is the same code.
+- id: A2
+  text: Device-resident PCG, GMRES and BiCGSTAB agree with the host within the stated
+    bound.
+references:
+- docs/PLAN.md#33-capability-scope
+excluded: []

@@ -1,0 +1,22 @@
+kind: Context
+id: CTX-K-SLDG
+title: 'kernels.space: semi-Lagrangian transfer'
+gate: M2
+days: 3
+modules:
+- kernels.space
+inputs:
+- CTX-K-DG
+- CTX-K-SPACE-ELLIPTIC
+question: Can transport be advanced without a CFL limit and with exact conservation?
+outputs:
+  paths:
+  - kernels/space/sldg
+acceptance:
+- id: A1
+  text: Conservative semi-Lagrangian DG and finite-volume transfer by upstream cell
+    intersection on uniform and non-uniform grids and simplices, constant and variable
+    velocity, periodic and inflow boundaries.
+references:
+- docs/PLAN.md#33-capability-scope
+excluded: []

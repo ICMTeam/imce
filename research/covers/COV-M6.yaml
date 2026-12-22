@@ -1,0 +1,43 @@
+kind: Cover
+id: COV-M6
+gate: M6
+target: Engine layer
+requirements:
+  e_run:
+  - CTX-E-RUN
+  e_assess:
+  - CTX-E-ASSESS
+  e_kinetic:
+  - CTX-E-KINETIC
+  e_select_ode:
+  - CTX-E-SELECT-ODE
+  e_record:
+  - CTX-E-RECORD
+  e_request_catalog:
+  - CTX-E-REQUEST-CATALOG
+  e_select_joint:
+  - CTX-E-SELECT-JOINT
+  e_select_qoi:
+  - CTX-E-SELECT-QOI
+  e_api:
+  - CTX-E-API
+  e_adapter:
+  - CTX-E-ADAPTER
+  e_learned:
+  - CTX-E-LEARNED
+  contracts_2:
+  - CTX-CONTRACTS-2
+  e_language:
+  - CTX-E-LANGUAGE
+  e_catalog_2:
+  - CTX-E-CATALOG-2
+  e_select_2:
+  - CTX-E-SELECT-2
+  e_run_2:
+  - CTX-E-RUN-2
+  gate_evidence:
+  - CTX-GATE-M6
+required_overlaps:
+- OVL-CONTRACTS-ASSESS
+- OVL-ESTIMATE-SELECT
+- OVL-RECORDS-QOI

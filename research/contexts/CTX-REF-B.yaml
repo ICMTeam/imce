@@ -1,7 +1,7 @@
 kind: Context
 id: CTX-REF-B
 title: Independent references for family B
-gate: M2
+gate: M0
 days: 1
 modules: []
 inputs:

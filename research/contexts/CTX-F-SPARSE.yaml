@@ -1,0 +1,26 @@
+kind: Context
+id: CTX-F-SPARSE
+title: 'foundation.sparse: formats and Sparse BLAS on host and cuSPARSE'
+gate: M0
+days: 5
+modules:
+- foundation.sparse
+inputs:
+- CTX-F-SCALARS
+- CTX-F-EXEC-2
+question: Are sparse matrices and their products available on both memory spaces?
+outputs:
+  paths:
+  - foundation/sparse
+  - research/interfaces/sparse.json
+acceptance:
+- id: A1
+  text: COO, CSR and CSC with validated structure, all conversions, duplicate and
+    explicit-zero policies; SpMV, SpMM, triangular solve, sparse addition and sparse
+    product, transpose.
+- id: A2
+  text: CSR SpMV, SpMM and triangular solve on the device agree with the host within
+    the stated bound.
+references:
+- docs/PLAN.md#33-capability-scope
+excluded: []

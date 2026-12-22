@@ -1,0 +1,22 @@
+kind: Context
+id: CTX-APP-PYTHON
+title: Python package
+gate: M7
+days: 3.5
+modules: []
+inputs:
+- CTX-E-RUN-2
+- CTX-F-PACKAGE
+question: Can the engine and the library be used from Python?
+outputs:
+  paths:
+  - bindings/python
+  - research/interfaces/python.json
+acceptance:
+- id: A1
+  text: A Python package exposing Solve, the records and the library kernels on
+    NumPy and device arrays without copies, built as wheels and tested against the
+    C++ results.
+references:
+- docs/PLAN.md#33-capability-scope
+excluded: []

@@ -1,7 +1,7 @@
 kind: Context
 id: CTX-E-SELECT-JOINT
 title: Joint (h, Δt) selection on measured time
-gate: M3
+gate: M6
 days: 2.5
 modules:
 - engine.select

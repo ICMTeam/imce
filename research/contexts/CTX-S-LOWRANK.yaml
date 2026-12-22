@@ -1,0 +1,22 @@
+kind: Context
+id: CTX-S-LOWRANK
+title: 'solvers.kinetic: low-rank transport and Vlasov solvers'
+gate: M5
+days: 2
+modules:
+- solvers.kinetic
+inputs:
+- CTX-S-RADIATION
+- CTX-K-LOWRANK
+- CTX-S-KINETIC
+question: Can high-dimensional kinetic solutions be advanced in low-rank form?
+outputs:
+  paths:
+  - solvers/kinetic/lowrank
+acceptance:
+- id: A1
+  text: Transport and Vlasov problems advanced in low-rank form with rank and time
+    errors separated and conservation checked.
+references:
+- docs/PLAN.md#33-capability-scope
+excluded: []

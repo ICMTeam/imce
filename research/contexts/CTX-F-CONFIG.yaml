@@ -1,0 +1,20 @@
+kind: Context
+id: CTX-F-CONFIG
+title: 'foundation.io: configuration schema and command-line parsing'
+gate: M0
+days: 1.5
+modules:
+- foundation.io
+inputs:
+- CTX-F-IO
+question: Can applications declare, validate and trace their options?
+outputs:
+  paths:
+  - foundation/io/config
+acceptance:
+- id: A1
+  text: Schema with defaults, bounds, deprecated and sensitive keys; transactional
+    validation with origins; command-line parser; redacted rendering.
+references:
+- docs/PLAN.md#33-capability-scope
+excluded: []

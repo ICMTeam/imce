@@ -1,0 +1,22 @@
+kind: Context
+id: CTX-K-LOWRANK
+title: 'kernels.multiscale: dynamical low-rank approximation'
+gate: M4
+days: 3
+modules:
+- kernels.multiscale
+inputs:
+- CTX-K-PHASE-SPACE-2
+- CTX-F-FACTOR
+- CTX-K-MULTISCALE
+question: Can high-dimensional states be advanced in low-rank form?
+outputs:
+  paths:
+  - kernels/multiscale/lowrank
+acceptance:
+- id: A1
+  text: Matrix and tensor-train factors with compression; projector-splitting and
+    rank-adaptive basis-update integrators with conservation corrections.
+references:
+- docs/PLAN.md#33-capability-scope
+excluded: []

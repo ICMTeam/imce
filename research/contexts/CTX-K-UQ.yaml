@@ -1,0 +1,23 @@
+kind: Context
+id: CTX-K-UQ
+title: 'kernels.stochastic: uncertainty quantification'
+gate: M4
+days: 4
+modules:
+- kernels.stochastic
+inputs:
+- CTX-F-RANDOM
+- CTX-K-QUAD-2
+- CTX-K-BASIS
+question: Can input uncertainty be propagated to a QoI with an error estimate?
+outputs:
+  paths:
+  - kernels/stochastic
+acceptance:
+- id: A1
+  text: Monte Carlo, quasi-Monte Carlo, multilevel and multifidelity Monte Carlo;
+    polynomial chaos by stochastic collocation on sparse grids and by stochastic
+    Galerkin; Karhunen-Loeve random fields; Sobol sensitivity indices.
+references:
+- docs/PLAN.md#33-capability-scope
+excluded: []

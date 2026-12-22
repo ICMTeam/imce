@@ -1,7 +1,7 @@
 kind: Context
 id: CTX-E-RECORD
 title: engine.record
-gate: M1
+gate: M6
 days: 1.5
 modules:
 - engine.record

@@ -1,7 +1,7 @@
 kind: Context
 id: CTX-S-ODE
 title: 'solvers.ode: relaxation'
-gate: M1
+gate: M5
 days: 2.5
 modules:
 - solvers.ode

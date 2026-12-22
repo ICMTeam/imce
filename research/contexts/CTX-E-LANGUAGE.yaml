@@ -1,0 +1,22 @@
+kind: Context
+id: CTX-E-LANGUAGE
+title: 'engine.request: mathematical problem language'
+gate: M6
+days: 4
+modules:
+- engine.request
+inputs:
+- CTX-CONTRACTS-2
+- CTX-E-REQUEST-CATALOG
+question: Can a user state a differential equation as mathematics?
+outputs:
+  paths:
+  - engine/request/language
+acceptance:
+- id: A1
+  text: A parsed expression language for ODE, PDE and kinetic models with units
+    and declared scales; classification into type, stiffness, linearity and scale
+    structure; rejection with a reason of what no solver covers.
+references:
+- docs/PLAN.md#33-capability-scope
+excluded: []

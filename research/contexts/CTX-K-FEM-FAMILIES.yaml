@@ -1,0 +1,23 @@
+kind: Context
+id: CTX-K-FEM-FAMILIES
+title: 'kernels.space: nonconforming, H2, H(div) and H(curl) element families'
+gate: M2
+days: 4.5
+modules:
+- kernels.space
+inputs:
+- CTX-K-FEM
+- CTX-K-SPACE-ELLIPTIC
+question: Are the element families of MdeMat available with their conformity verified?
+outputs:
+  paths:
+  - kernels/space/fem/families
+acceptance:
+- id: A1
+  text: Crouzeix-Raviart, Hermite, Bogner-Fox-Schmit, Morley, Bell, Argyris, Raviart-Thomas,
+    BDM and Nedelec elements of both kinds with Piola maps; Hessian, divergence
+    and curl-curl forms; trace constraints; commuting interpolation; optimal orders
+    shown for each family.
+references:
+- docs/PLAN.md#33-capability-scope
+excluded: []

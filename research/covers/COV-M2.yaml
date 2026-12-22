@@ -1,29 +1,37 @@
 kind: Cover
 id: COV-M2
 gate: M2
-target: Multiscale elliptic (family B), PC1 web and assistant
+target: 'Kernels II: bases and spatial discretisations in 1D to 3D'
 requirements:
-  references_B:
-  - CTX-REF-B
-  spatial_methods:
+  k_space_elliptic:
   - CTX-K-SPACE-ELLIPTIC
+  k_multiscale:
   - CTX-K-MULTISCALE
-  spatial_and_model_error:
-  - CTX-K-ESTIMATE-SPACE
-  elliptic_solver:
-  - CTX-S-ELLIPTIC
-  qoi_selection:
-  - CTX-E-SELECT-QOI
-  learning_preregistration:
-  - CTX-L1
-  pc1_web:
-  - CTX-WEB-ODE
-  pc1_assistant:
-  - CTX-AI-ASSIST
+  k_phase_space:
+  - CTX-K-PHASE-SPACE
+  k_basis:
+  - CTX-K-BASIS
+  k_interp:
+  - CTX-K-INTERP
+  k_fdm:
+  - CTX-K-FDM
+  k_fvm:
+  - CTX-K-FVM
+  k_fem:
+  - CTX-K-FEM
+  k_fem_families:
+  - CTX-K-FEM-FAMILIES
+  k_dg:
+  - CTX-K-DG
+  k_sldg:
+  - CTX-K-SLDG
+  k_spectral:
+  - CTX-K-SPECTRAL
+  k_phase_space_2:
+  - CTX-K-PHASE-SPACE-2
   gate_evidence:
   - CTX-GATE-M2
 required_overlaps:
-- OVL-CLI-WEB
+- OVL-EXEC-TRANSPORT
 - OVL-REFB-SPACE
-- OVL-REFB-ESTIMATE
-- OVL-RECORDS-QOI
+- OVL-REFD-TRANSPORT

@@ -1,0 +1,23 @@
+kind: Context
+id: CTX-K-SPECTRAL
+title: 'kernels.space: spectral and pseudo-spectral methods'
+gate: M2
+days: 3
+modules:
+- kernels.space
+inputs:
+- CTX-K-BASIS
+- CTX-K-MESH-GRID
+- CTX-K-SPACE-ELLIPTIC
+question: Are spectral discretisations available in physical space?
+outputs:
+  paths:
+  - kernels/space/spectral
+acceptance:
+- id: A1
+  text: Fourier pseudo-spectral operators with dealiasing; Chebyshev and Legendre
+    collocation and Galerkin operators with boundary conditions; spectral element
+    assembly; spectral accuracy shown.
+references:
+- docs/PLAN.md#33-capability-scope
+excluded: []

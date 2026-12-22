@@ -1,0 +1,31 @@
+kind: Context
+id: CTX-CONTRACTS-2
+title: 'Contracts 1.0: general problems, every outcome, migration'
+gate: M6
+days: 3.5
+modules:
+- foundation.records
+inputs:
+- CTX-E-SELECT-QOI
+- CTX-SCOPE-2
+- CTX-CONTRACTS
+- CTX-F-RECORDS
+question: Can every problem class and every outcome be written in the contracts?
+outputs:
+  paths:
+  - contracts/schemas/1.0.0
+  - contracts/migrations
+  - foundation/records/v1
+  - research/interfaces/contracts-v1.json
+acceptance:
+- id: A1
+  text: Problem specifications for systems in 1D to 3D with operators, coefficients,
+    boundary and initial conditions, uncertain inputs and objectives; run records
+    for every outcome, refusal and cancellation included; the stored envelope is
+    part of the contract.
+- id: A2
+  text: Every 0.x document migrates and validates; one validator implementation
+    is authoritative and the others are tested against it.
+references:
+- docs/PLAN.md#33-capability-scope
+excluded: []

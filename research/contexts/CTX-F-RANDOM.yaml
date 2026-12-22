@@ -1,0 +1,26 @@
+kind: Context
+id: CTX-F-RANDOM
+title: 'foundation.random: generators, distributions and low-discrepancy sequences'
+gate: M0
+days: 3.5
+modules:
+- foundation.random
+inputs:
+- CTX-F-SCALARS
+- CTX-SCOPE-2
+question: Are reproducible random and quasi-random numbers available on host and
+  device?
+outputs:
+  paths:
+  - foundation/random
+acceptance:
+- id: A1
+  text: Philox4x32-10, PCG32, SplitMix64 and xoroshiro with known-answer tests and
+    saved state; uniform, normal, exponential, gamma and Poisson; multivariate normal;
+    uniform on spheres.
+- id: A2
+  text: Sobol, Halton, Hammersley and Latin hypercube sequences; device Philox fills
+    are bit-identical to the host.
+references:
+- docs/PLAN.md#33-capability-scope
+excluded: []

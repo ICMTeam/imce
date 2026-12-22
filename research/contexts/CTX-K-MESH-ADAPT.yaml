@@ -1,0 +1,22 @@
+kind: Context
+id: CTX-K-MESH-ADAPT
+title: 'kernels.mesh: adaptive refinement and coarsening'
+gate: M1
+days: 4
+modules:
+- kernels.mesh
+inputs:
+- CTX-K-MESH-SIMPLEX
+- CTX-K-MESH-QUAD
+question: Can a mesh be refined locally and coarsened again?
+outputs:
+  paths:
+  - kernels/mesh/adapt
+acceptance:
+- id: A1
+  text: Quadtree and octree refinement with hanging-node constraints, newest-vertex
+    bisection and red-green refinement on simplices, coarsening, 2:1 balance and
+    solution transfer.
+references:
+- docs/PLAN.md#33-capability-scope
+excluded: []

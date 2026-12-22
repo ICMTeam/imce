@@ -1,0 +1,23 @@
+kind: Context
+id: CTX-AI-ASSIST-2
+title: AI assistant over the whole catalogue
+gate: M7
+days: 3
+modules: []
+inputs:
+- CTX-AI-ASSIST
+- CTX-E-LANGUAGE
+- CTX-E-CATALOG-2
+question: Does the assistant help state problems and explain choices without authority
+  over them?
+outputs:
+  paths:
+  - apps/assistant/general
+acceptance:
+- id: A1
+  text: Drafts problem specifications from text, explains selections and evidence
+    from the record and catalogue only, and never overrides admissibility or assessment;
+    evaluated on a fixed question set.
+references:
+- docs/PLAN.md#33-capability-scope
+excluded: []

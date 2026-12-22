@@ -1,0 +1,22 @@
+kind: Context
+id: CTX-F-BLAS23
+title: 'foundation.linalg: BLAS levels 2 and 3 on host and cuBLAS'
+gate: M0
+days: 4
+modules:
+- foundation.linalg
+inputs:
+- CTX-F-LINALG
+- CTX-F-SCALARS
+question: Is the dense BLAS of asc-cpp available on both memory spaces?
+outputs:
+  paths:
+  - foundation/linalg/blas23
+acceptance:
+- id: A1
+  text: Every level 2 and level 3 routine of the asc-cpp coverage contract for S,
+    D, C and Z, on host and through cuBLAS, checked against independent reference
+    values.
+references:
+- docs/PLAN.md#33-capability-scope
+excluded: []

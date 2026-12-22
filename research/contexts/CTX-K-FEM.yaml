@@ -1,0 +1,29 @@
+kind: Context
+id: CTX-K-FEM
+title: 'kernels.space: finite-element spaces, forms and constraints'
+gate: M2
+days: 4.5
+modules:
+- kernels.space
+inputs:
+- CTX-K-MESH-SIMPLEX
+- CTX-K-BASIS
+- CTX-K-LINOP
+- CTX-K-SPACE-ELLIPTIC
+question: Is there one assembly path for conforming and discontinuous elements?
+outputs:
+  paths:
+  - kernels/space/fem
+  - research/interfaces/fem.json
+acceptance:
+- id: A1
+  text: Lagrange P and Q elements of degree 1 to 4 and discontinuous elements of
+    degree 0 to 4 on intervals, triangles, tetrahedra, quadrilaterals and hexahedra;
+    isoparametric maps; dof maps and spaces.
+- id: A2
+  text: Mass, stiffness, convection, boundary and load forms as assembled sparse
+    matrices and matrix-free actions with adjoints; Dirichlet, periodic and hanging-node
+    constraints; field evaluation and projection.
+references:
+- docs/PLAN.md#33-capability-scope
+excluded: []

@@ -1,13 +1,13 @@
 kind: Context
 id: CTX-WEB-ELLIPTIC
 title: 'PC2: elliptic views and assistant extension'
-gate: M3
+gate: M7
 days: 2
 modules: []
 inputs:
 - CTX-WEB-ODE
 - CTX-AI-ASSIST
-- CTX-GATE-M2
+- CTX-GATE-M6
 question: Can the user compare fine and coarse strategies per QoI in the browser?
 outputs:
   paths:

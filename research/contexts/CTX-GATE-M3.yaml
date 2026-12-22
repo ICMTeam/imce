@@ -2,23 +2,33 @@ kind: Context
 id: CTX-GATE-M3
 title: Gate M3 campaign and report
 gate: M3
-days: 1.5
+days: 2
 modules: []
 inputs:
-- CTX-E-SELECT-JOINT
-- CTX-S-COMMON
-- CTX-WEB-ELLIPTIC
-question: Does the engine meet M3 and PC2?
+- CTX-K-TIME-ODE
+- CTX-K-AP-COMPOSITIONS
+- CTX-K-SEMIDISCRETE
+- CTX-K-TIME-RK
+- CTX-K-TIME-MULTISTEP
+- CTX-K-TIME-IMEX
+- CTX-K-TIME-EXP
+- CTX-K-TIME-STRUCT
+- CTX-K-TIME-MULTIRATE
+- CTX-K-SDE
+- CTX-K-DEVICE-OPS
+- CTX-GATE-M2
+question: Does every time method reach its order, and do device kernels agree with
+  the host?
 outputs:
   paths:
   - benchmarks/campaigns/M3
   - docs/gates/M3.md
 acceptance:
 - id: A1
-  text: 'C campaign: observed orders, joint choice, device path evidence, replay
-    of A-C.'
+  text: Order tables for every time method on nonstiff, stiff and multiscale references;
+    host and device parity and speed-ups.
 references:
-- docs/mathematics/benchmarks.md#c-a-coupled-evolution-problem-at-m3
+- docs/PLAN.md#33-capability-scope
 excluded: []
 required_evidence:
 - benchmark

@@ -1,0 +1,21 @@
+kind: Context
+id: CTX-K-OPTIMIZE
+title: 'kernels.optimize: optimisation'
+gate: M1
+days: 3.5
+modules:
+- kernels.optimize
+inputs:
+- CTX-K-NONLINEAR
+question: Are smooth optimisation problems solved with verified optimality?
+outputs:
+  paths:
+  - kernels/optimize
+acceptance:
+- id: A1
+  text: Gradient, nonlinear conjugate gradient, L-BFGS, Newton and trust-region
+    methods; Gauss-Newton and Levenberg-Marquardt; bound and equality constraints
+    by projection, augmented Lagrangian and SQP; derivative-free Nelder-Mead.
+references:
+- docs/PLAN.md#33-capability-scope
+excluded: []

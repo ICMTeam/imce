@@ -1,0 +1,24 @@
+kind: Context
+id: CTX-K-PHASE-SPACE-2
+title: 'kernels.phase_space: phase space in any dimension'
+gate: M2
+days: 3.5
+modules:
+- kernels.phase_space
+inputs:
+- CTX-K-PHASE-SPACE
+- CTX-K-DG
+- CTX-K-BASIS
+question: Can distributions over 1D to 3D space and velocity or angle be represented
+  and transported?
+outputs:
+  paths:
+  - kernels/phase_space/general
+acceptance:
+- id: A1
+  text: Discrete ordinates on intervals, circles and spheres, spherical-harmonic
+    and Hermite velocity bases, discrete velocity sets with reflection partners;
+    moments, macro-micro decomposition and remapping.
+references:
+- docs/PLAN.md#33-capability-scope
+excluded: []

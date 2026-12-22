@@ -1,0 +1,23 @@
+kind: Context
+id: CTX-K-LINOP
+title: 'kernels.algebra: linear operator interface'
+gate: M1
+days: 2
+modules:
+- kernels.algebra
+inputs:
+- CTX-K-ALGEBRA
+- CTX-F-SPARSE
+question: Do solvers see dense, sparse, banded and matrix-free operators through
+  one interface?
+outputs:
+  paths:
+  - kernels/algebra/operator
+  - research/interfaces/operator.json
+acceptance:
+- id: A1
+  text: Apply, transpose apply and diagonal for dense, banded, sparse and callback
+    operators; sums, products, shifts and block operators; host and device.
+references:
+- docs/PLAN.md#33-capability-scope
+excluded: []

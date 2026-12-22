@@ -32,7 +32,7 @@ lanes. Use the local branch tip or the fetched remote tip as `ref`.
   Inspect just the added JSON lines with
   `git diff -U0 "$(git merge-base origin/main "$ref")" "$ref" -- 'research/runs/*.jsonl'`.
   For example, `ctx/repair-2026-12-09` reopened `CTX-OS`.
-- Gate branches carry their gate ID, for example `M5`. For an older
+- Gate branches carry their gate ID, for example `M8`. For an older
   `ctx/gate-repair-<date>`, use the gate in the branch's repair log, or
   inspect `tools/imce-os next --json` in a detached worktree at the
   original reservation commit. The `gate-repair` item's `context` is the
@@ -70,7 +70,7 @@ those nodes and any node whose outputs overlap theirs. Take the first item.
 - `resume`: continue the node from its recorded state.
 - `gate`: every member of the gate is glued. On resuming, check the
   receipt for this attempt and `tools/imce-os cover <gate>`. If its passing receipt
-  covers this candidate (including history at M5), finish integrating it.
+  covers this candidate (including history at M8), finish integrating it.
   Integrate a failure from this attempt and continue with `gate-repair`.
   If the run was interrupted before recording, move
   any partial, unpinned output from that attempt outside the evidence
@@ -117,7 +117,7 @@ those nodes and any node whose outputs overlap theirs. Take the first item.
   Once evidence shows the repair was re-glued and the owner is sound,
   continue the `gate` procedure on this same branch. Integrate the new
   whole-tree result before releasing
-  the reservation. For M5, repeat the history check on the merged tip as
+  the reservation. For M8, repeat the history check on the merged tip as
   described above.
 - `start`: run `git switch -c ctx/<lower-case id> origin/main` and
   `tools/imce-os context active <CTX> --implementer claude`. Commit and

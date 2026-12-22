@@ -1,0 +1,22 @@
+kind: Context
+id: CTX-K-MSFEM
+title: 'kernels.multiscale: numerical multiscale methods in space'
+gate: M4
+days: 4.5
+modules:
+- kernels.multiscale
+inputs:
+- CTX-K-HOMOG
+- CTX-K-MULTISCALE
+question: Are unresolved coefficients handled without scale separation?
+outputs:
+  paths:
+  - kernels/multiscale/numerical
+acceptance:
+- id: A1
+  text: Multiscale finite elements with oversampling, generalised multiscale finite
+    elements, localised orthogonal decomposition and the heterogeneous multiscale
+    method, with errors independent of the fine scale shown.
+references:
+- docs/PLAN.md#33-capability-scope
+excluded: []

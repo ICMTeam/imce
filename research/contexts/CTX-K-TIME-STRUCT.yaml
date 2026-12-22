@@ -1,0 +1,21 @@
+kind: Context
+id: CTX-K-TIME-STRUCT
+title: 'kernels.time: structure-preserving integrators'
+gate: M3
+days: 2
+modules:
+- kernels.time
+inputs:
+- CTX-K-TIME-RK
+- CTX-K-TIME-ODE
+question: Are invariants preserved where the model has them?
+outputs:
+  paths:
+  - kernels/time/structure
+acceptance:
+- id: A1
+  text: Stormer-Verlet, symplectic Euler, Gauss collocation and discrete-gradient
+    methods; energy, symplecticity and positivity checks reported as diagnostics.
+references:
+- docs/PLAN.md#33-capability-scope
+excluded: []

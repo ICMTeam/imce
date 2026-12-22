@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Runs the IMCE autonomous development loop (docs/OS.md section 4).
 #
-#   tools/autodev.sh            run until gate M5 passes or .imce-stop exists
+#   tools/autodev.sh            run until gate M8 passes or .imce-stop exists
 #   IMCE_LANES=3 tools/autodev.sh   three parallel lanes, one worktree each
 #
 # Environment: IMCE_LANES (1), IMCE_MODEL (claude-opus-5-5),
@@ -18,7 +18,7 @@ pause="${IMCE_PAUSE:-20}"
 logs="$root/.imce-autodev"
 mkdir -p "$logs"
 
-# Whether gate M5 passes on origin/main, evaluated by the tool itself on a
+# Whether gate M8 passes on origin/main, evaluated by the tool itself on a
 # fresh export (never on a saved status page or a lane's working tree).
 m5_passed() {
   # A complete checkout (a release export omits research/), detached and
@@ -27,7 +27,7 @@ m5_passed() {
   snap=$(mktemp -d) || return 1
   rmdir "$snap"
   if (cd "$dir" && git fetch -q origin main && git worktree add -q --detach "$snap" origin/main); then
-    python3 "$snap/tools/imce-os" --root "$snap" cover M5 >/dev/null 2>&1; rc=$?
+    python3 "$snap/tools/imce-os" --root "$snap" cover M8 >/dev/null 2>&1; rc=$?
     (cd "$dir" && git worktree remove --force "$snap")  # always, once created
   else
     rc=1
@@ -69,7 +69,7 @@ run_lane() {
     fi
     tail -n 6 "$log" | sed "s/^/  lane $n | /" | tee -a "$logs/autodev.log"
     if m5_passed "$dir"; then
-      echo "lane $n: gate M5 passed; stopping" | tee -a "$logs/autodev.log"
+      echo "lane $n: gate M8 passed; stopping" | tee -a "$logs/autodev.log"
       return 0
     fi
     # Back off after consecutive failures (rate limits, outages), up to 15 min.

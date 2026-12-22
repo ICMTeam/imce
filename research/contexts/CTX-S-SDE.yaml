@@ -1,0 +1,22 @@
+kind: Context
+id: CTX-S-SDE
+title: 'solvers.ode: stochastic dynamical systems'
+gate: M5
+days: 2
+modules:
+- solvers.ode
+inputs:
+- CTX-K-SDE
+- CTX-REF-E
+- CTX-S-ODE
+question: Can statistics of an SDE solution be computed with an error estimate?
+outputs:
+  paths:
+  - solvers/ode/stochastic
+acceptance:
+- id: A1
+  text: Path simulation and Monte Carlo estimators of QoI statistics with confidence
+    intervals for the sampling error and a bias estimate.
+references:
+- docs/PLAN.md#33-capability-scope
+excluded: []

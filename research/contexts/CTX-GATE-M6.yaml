@@ -1,0 +1,42 @@
+kind: Context
+id: CTX-GATE-M6
+title: Gate M6 campaign and report
+gate: M6
+days: 2
+modules: []
+inputs:
+- CTX-E-RUN
+- CTX-E-ASSESS
+- CTX-E-KINETIC
+- CTX-E-SELECT-ODE
+- CTX-E-RECORD
+- CTX-E-REQUEST-CATALOG
+- CTX-E-SELECT-JOINT
+- CTX-E-SELECT-QOI
+- CTX-E-API
+- CTX-E-ADAPTER
+- CTX-E-LEARNED
+- CTX-CONTRACTS-2
+- CTX-E-LANGUAGE
+- CTX-E-CATALOG-2
+- CTX-E-SELECT-2
+- CTX-E-RUN-2
+- CTX-GATE-M5
+question: Does the engine select, run and assess across every problem class?
+outputs:
+  paths:
+  - benchmarks/campaigns/M6
+  - docs/gates/M6.md
+acceptance:
+- id: A1
+  text: Campaigns for families A to D (rule-based, QoI-driven, joint and kinetic
+    selection with model-error evidence and costs) and for every problem class of
+    PLAN section 3.3, from specification to assessed record on CPU and, where a
+    device path exists, CUDA, with selection quality against exhaustive search over
+    the engine-tier strategies.
+references:
+- docs/PLAN.md#33-capability-scope
+excluded: []
+required_evidence:
+- benchmark
+- review

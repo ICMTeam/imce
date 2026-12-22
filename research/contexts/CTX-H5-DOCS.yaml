@@ -1,0 +1,24 @@
+kind: Context
+id: CTX-H5-DOCS
+title: Theory manual, reference and example gallery
+gate: M8
+days: 4
+modules: []
+inputs:
+- CTX-GATE-M7
+- CTX-H3-DOCS
+question: Can a user find the mathematics, the interface and an example for every
+  capability?
+outputs:
+  paths:
+  - docs/theory
+  - docs/user/reference
+  - examples/gallery
+acceptance:
+- id: A1
+  text: A theory manual with numbered equations mapped to code for every method,
+    generated interface reference, and a tested example for every capability of
+    docs/capabilities.yaml.
+references:
+- docs/PLAN.md#33-capability-scope
+excluded: []

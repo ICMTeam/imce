@@ -1,0 +1,22 @@
+kind: Context
+id: CTX-K-GEOMETRY
+title: 'kernels.mesh: geometric shapes and intersections'
+gate: M1
+days: 2
+modules:
+- kernels.mesh
+inputs:
+- CTX-K-MESH-QUAD
+question: Are the shapes and predicates meshes and transfers need available in any
+  dimension?
+outputs:
+  paths:
+  - kernels/mesh/geometry
+acceptance:
+- id: A1
+  text: Orthotope, simplex, polytope, ball and sphere with measure, normals, coordinate
+    maps and point classification; segment-plane, segment-segment and convex-cell
+    intersection.
+references:
+- docs/PLAN.md#33-capability-scope
+excluded: []

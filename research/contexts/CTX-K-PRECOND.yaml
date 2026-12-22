@@ -1,0 +1,21 @@
+kind: Context
+id: CTX-K-PRECOND
+title: 'kernels.algebra: preconditioners'
+gate: M1
+days: 3
+modules:
+- kernels.algebra
+inputs:
+- CTX-K-KRYLOV
+- CTX-K-ALGEBRA
+question: Are general-purpose preconditioners available?
+outputs:
+  paths:
+  - kernels/algebra/precondition
+acceptance:
+- id: A1
+  text: Jacobi, block Jacobi, SSOR, ILU(0), ILUT, IC(0), Chebyshev polynomial and
+    sparse approximate inverse; iteration counts on reference problems recorded.
+references:
+- docs/PLAN.md#33-capability-scope
+excluded: []

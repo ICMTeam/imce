@@ -1,0 +1,33 @@
+kind: Context
+id: CTX-SCOPE-2
+title: Capability manifest, second port map and provider decision
+gate: M0
+days: 1.5
+modules: []
+inputs:
+- CTX-PORTMAP
+- CTX-DEPS
+question: Is every capability of the full scope listed with its source, tier, dimensions
+  and backends?
+outputs:
+  paths:
+  - docs/capabilities.yaml
+  - docs/port-map-2.md
+  - docs/decisions/0016-numerical-providers.md
+  - tests/capabilities
+acceptance:
+- id: A1
+  text: docs/capabilities.yaml lists every capability of PLAN section 3.3 with tier
+    (library or engine), dimensions, scalar types, backends and owning node; a test
+    fails when a listed capability has no test or an implemented one is unlisted.
+- id: A2
+  text: 'The second port map gives rewrite or drop for every asc-cpp, MdeCpp and
+    MdeMat path not decided in docs/port-map.md (lead, 23 December 2026: new work
+    copies no reference code; references are read for behaviour, published coefficients
+    and test design), with the licence findings for data such as direction numbers;
+    ADR 0016 decides the optional LAPACK, cuSOLVER, cuSPARSE, cuBLAS, FFT, HDF5
+    and OpenMP providers, each behind an IMCE implementation that builds without
+    it.'
+references:
+- docs/PLAN.md#33-capability-scope
+excluded: []

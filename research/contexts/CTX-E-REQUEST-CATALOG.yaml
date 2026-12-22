@@ -1,7 +1,7 @@
 kind: Context
 id: CTX-E-REQUEST-CATALOG
 title: engine.request and engine.catalog
-gate: M1
+gate: M6
 days: 2
 modules:
 - engine.request

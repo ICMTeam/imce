@@ -1,0 +1,27 @@
+kind: Context
+id: CTX-E-RUN-2
+title: 'engine.run and engine.record: long, adaptive and restartable runs'
+gate: M6
+days: 4
+modules:
+- engine.run
+- engine.record
+inputs:
+- CTX-E-SELECT-2
+- CTX-F-DATAIO
+- CTX-F-PERF
+- CTX-E-RUN
+- CTX-E-RECORD
+question: Are large runs controllable, restartable and fully accounted?
+outputs:
+  paths:
+  - engine/run/general
+  - engine/record/general
+acceptance:
+- id: A1
+  text: Cancellation and budget checks inside a solve, checkpoint and restart, adaptive
+    loops with bounded retries, concurrent requests with per-request memory accounting,
+    field outputs referenced from the record, replay by content digest.
+references:
+- docs/PLAN.md#33-capability-scope
+excluded: []

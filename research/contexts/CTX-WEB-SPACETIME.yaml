@@ -1,12 +1,12 @@
 kind: Context
 id: CTX-WEB-SPACETIME
 title: 'PC3: space-time views, playback and binary frames'
-gate: M4
+gate: M7
 days: 2.5
 modules: []
 inputs:
 - CTX-WEB-ELLIPTIC
-- CTX-GATE-M3
+- CTX-GATE-M6
 question: Can the user watch and replay u(t,x) with measured, charged streaming
   cost?
 outputs:

@@ -1,0 +1,26 @@
+kind: Context
+id: CTX-F-PACKAGE
+title: Installation, export, components and hardening presets
+gate: M0
+days: 2.5
+modules: []
+inputs:
+- CTX-BUILD
+- CTX-ARCH-TESTS
+question: Can another project install IMCE and link a component?
+outputs:
+  paths:
+  - cmake/package
+  - tests/package
+  - research/interfaces/package.json
+acceptance:
+- id: A1
+  text: Install and export of IMCE::foundation, kernels, solvers and engine with
+    optional CUDA components; find_package and add_subdirectory consumers build
+    and run from a clean prefix.
+- id: A2
+  text: Presets for address, undefined, thread and leak sanitizers, coverage, OpenMP
+    and CUDA; a public-header and symbol baseline test.
+references:
+- docs/PLAN.md#33-capability-scope
+excluded: []

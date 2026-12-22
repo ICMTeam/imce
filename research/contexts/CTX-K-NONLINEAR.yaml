@@ -1,0 +1,27 @@
+kind: Context
+id: CTX-K-NONLINEAR
+title: 'kernels.algebra: nonlinear solvers'
+gate: M1
+days: 3.5
+modules:
+- kernels.algebra
+inputs:
+- CTX-K-KRYLOV
+- CTX-K-DIRECT
+- CTX-K-ALGEBRA
+question: Are nonlinear systems solved robustly at every scale of the unknown?
+outputs:
+  paths:
+  - kernels/algebra/nonlinear
+acceptance:
+- id: A1
+  text: Fixed point with relaxation and Anderson acceleration; Newton with line
+    search and trust region, analytic or finite-difference Jacobian; Newton-Krylov
+    with matrix-free products and forcing terms, preconditioned; relative and absolute
+    criteria.
+- id: A2
+  text: Scalar bracketing root finders; the existing dense Newton is the same code
+    with the relative criterion.
+references:
+- docs/PLAN.md#33-capability-scope
+excluded: []

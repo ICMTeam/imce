@@ -1,0 +1,27 @@
+kind: Context
+id: CTX-E-SELECT-2
+title: 'engine.select: selection over the whole catalogue'
+gate: M6
+days: 4
+modules:
+- engine.select
+inputs:
+- CTX-E-CATALOG-2
+- CTX-E-LANGUAGE
+- CTX-E-KINETIC
+- CTX-K-ESTIMATE-2
+- CTX-E-SELECT-ODE
+question: Does the engine choose discretisation, solver, time method, resolution
+  and device for any covered problem?
+outputs:
+  paths:
+  - engine/select/general
+acceptance:
+- id: A1
+  text: Candidate generation and constrained selection over the engine-tier strategies
+    of each problem class, with resolution, time method, solver and device, within
+    budget; deterministic, every exclusion recorded; an explicitly named library
+    method bypasses selection but not assessment.
+references:
+- docs/PLAN.md#33-capability-scope
+excluded: []

@@ -1,0 +1,28 @@
+kind: Context
+id: CTX-K-ESTIMATE-2
+title: 'kernels.estimate: a posteriori estimation for every discretisation'
+gate: M4
+days: 4.5
+modules:
+- kernels.estimate
+inputs:
+- CTX-K-ESTIMATE-SPACETIME
+- CTX-K-FEM-FAMILIES
+- CTX-K-DG
+- CTX-K-FVM
+- CTX-K-ESTIMATE-ODE
+question: Does every discretisation carry computable error evidence per QoI?
+outputs:
+  paths:
+  - kernels/estimate/general
+  - research/interfaces/estimate-general.json
+acceptance:
+- id: A1
+  text: Residual, recovery and equilibrated-flux estimators and dual-weighted residual
+    goal estimates for finite differences, finite elements, DG and finite volumes
+    in 1D to 3D; embedded-pair, defect and adjoint estimates in time; algebraic,
+    quadrature, model, truncation (angular, velocity, rank) and sampling error terms;
+    effectivity reported.
+references:
+- docs/PLAN.md#33-capability-scope
+excluded: []

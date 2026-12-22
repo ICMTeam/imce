@@ -1,0 +1,25 @@
+kind: Context
+id: CTX-E-API
+title: 'engine: public Solve entry'
+gate: M6
+days: 2
+modules:
+- engine.run
+inputs:
+- CTX-E-RECORD
+question: Does one call take a problem specification document to a run record?
+outputs:
+  paths:
+  - engine/solve
+  - research/interfaces/solve.json
+acceptance:
+- id: A1
+  text: Solve(specification text, options) parses, validates, selects, runs, assesses
+    and returns the record; every cost from parsing on is charged (R10).
+- id: A2
+  text: An end-to-end test runs family A from a specification JSON file to a stored,
+    replayable record; refusals and cancellations end the event stream with a terminal
+    event.
+references:
+- docs/PLAN.md#33-capability-scope
+excluded: []

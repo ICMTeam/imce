@@ -1,0 +1,24 @@
+kind: Context
+id: CTX-S-GAS
+title: 'solvers.kinetic: BGK-type gas models'
+gate: M5
+days: 3
+modules:
+- solvers.kinetic
+inputs:
+- CTX-S-KINETIC
+- CTX-K-PHASE-SPACE-2
+- CTX-REF-E
+question: Are collisional gas models solved uniformly in the Knudsen number?
+outputs:
+  paths:
+  - solvers/kinetic/gas
+  - catalog/methods/gas
+acceptance:
+- id: A1
+  text: BGK, ES-BGK and Shakhov models in 1D to 3D space with discrete velocities
+    and Hermite bases, asymptotic-preserving IMEX schemes and the Euler and Navier-Stokes
+    limits shown.
+references:
+- docs/PLAN.md#33-capability-scope
+excluded: []

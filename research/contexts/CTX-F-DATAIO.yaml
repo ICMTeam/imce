@@ -1,0 +1,24 @@
+kind: Context
+id: CTX-F-DATAIO
+title: 'foundation.io: array, field, mesh and checkpoint files'
+gate: M0
+days: 3
+modules:
+- foundation.io
+inputs:
+- CTX-F-IO
+- CTX-F-SCALARS
+question: Can results be saved, restarted from and opened in standard tools?
+outputs:
+  paths:
+  - foundation/io/data
+acceptance:
+- id: A1
+  text: Versioned binary array and sparse-matrix files, CSV tables, Matrix Market,
+    VTK (structured and unstructured) and optional HDF5; atomic writes and append
+    streams.
+- id: A2
+  text: A checkpoint written at a completed step restarts to a bit-identical continuation.
+references:
+- docs/PLAN.md#33-capability-scope
+excluded: []
