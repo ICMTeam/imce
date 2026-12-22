@@ -57,11 +57,11 @@ statement: 'kernels.estimate.space (mesh_doubling.h, algebraic.h, spatial_work.h
   ends at the budget (20480 cells) with a true error below 1e-8, and is not met or unavailable,
   which of the two depending on the rounding of the machine (the test checks each of them
   for exactly that). These are effectivities and outcomes of these cases, not a proof of reliability.
-  The tests run in the debug and release presets with g++-15 and clang++-21 (gcc-debug, clang-debug,
-  gcc-release, clang-release); the public headers compile with exceptions disabled (imce.kernels.estimate.space.no_exceptions),
-  Doxygen reports no warning for them (imce.kernels.estimate.space.docs), and the module passes
-  the repository''s clang-format, clang-tidy and SPDX checks in the full build of the kernels
-  layer. The work is on the host only.'
+  The tests run in cpu-debug and cpu-release with g++-15 and clang++-21; the public headers
+  compile with exceptions disabled (imce.kernels.estimate.space.no_exceptions), Doxygen reports
+  no warning for them (imce.kernels.estimate.space.docs), and the module passes the repository''s
+  clang-format, clang-tidy and SPDX checks in the full build of the kernels layer. The work
+  is on the host only.'
 status: proposed
 inputs:
 - kernels/estimate/space

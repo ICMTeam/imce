@@ -28,19 +28,20 @@ statement: 'NOTICE, from its first byte through the "Carried-over code" heading,
   1024 bytes, and otherwise only Zone.Identifier files beside those PDFs. That the
   other third_party components have their own licences and that the PDFs are published
   papers and books is reviewed, not checked.'
-status: proposed
+status: verified
 inputs:
 - NOTICE
 - docs/port-map.md
 - docs/references.lock
 evidence:
 - EVD-PORTMAP-CHECK-12
+- EVD-PORTMAP-REVIEW-12
 input_hashes:
-  claim: c4aa01d5df31836c00c09b7593fa582ae0ab2c8c1a3c4a4136013348e05d75c5
+  claim: f864590a8a6489582cd8beec5ad6f6b4329bb83e3b46b3c0b6fa96b361f2bf6a
   NOTICE: 74873677b03b7d1e6bc38d6b2f272aaf5f9e7e47f96adbdada268421a6796dff
-  docs/architecture/modules.csv: e3d3c0cf13e8fb332005aee01c48607ea3f69a9441dcd6bb7ee5602eba2b3f90
+  docs/architecture/modules.csv: 3856a1c8c380080b5be588aae6de5269dff92ccdd68cd73866d0b0b63507b2f2
   docs/decisions/0001-founding-decisions.md: d9fb589a25e50c23b4e278be0c8314c38a20e74ed3f8b7dfe06124aa410ac2c7
-  docs/port-map.md: d0309108d14af5dffdc65e1d2867f85135ed428168a1dfbbc2959c528b5c3feb
+  docs/port-map.md: e38985b409707e8aa7a346e47548cc777535268b5f4ae3bad3d2e43971527697
   docs/references.lock: 56b7c79a42cb1d9420a6e3175a2416ac64585058294d60e94834d0febd2a1ae7
-sealed_at: '2026-12-12T14:26:03+00:00'
-sealed_commit: 1863ef77f716cf87c6275341fa11535176929ed7
+sealed_at: '2026-12-22T23:00:28+00:00'
+sealed_commit: 9c9aeaa93afa828f702406c9124936316edd0d2d

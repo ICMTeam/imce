@@ -34,19 +34,20 @@ statement: 'MdeCpp''s Apache-2.0 status is recorded with its evidence. EVD-PORTM
   CMake and make files, generated text included, are not compared); and no file
   outside research/ and Markdown contains an MDECPP_ or mdecpp:: identifier. The
   scan can miss shorter, filtered or adapted copies.'
-status: proposed
+status: verified
 inputs:
 - docs/port-map.md
 - docs/references.lock
 - docs/decisions/0001-founding-decisions.md
 evidence:
 - EVD-PORTMAP-CHECK-12
+- EVD-PORTMAP-REVIEW-12
 input_hashes:
-  claim: b3c0dba90cbc97bdcd95ec2784fc9cd468ea744c1f52bd2fc22b13bda6a00dde
+  claim: 5832b1aae7a0024b8b64e3b042c32d4771041b80337dd8d5edbee34e424fdf05
   NOTICE: 74873677b03b7d1e6bc38d6b2f272aaf5f9e7e47f96adbdada268421a6796dff
-  docs/architecture/modules.csv: e3d3c0cf13e8fb332005aee01c48607ea3f69a9441dcd6bb7ee5602eba2b3f90
+  docs/architecture/modules.csv: 3856a1c8c380080b5be588aae6de5269dff92ccdd68cd73866d0b0b63507b2f2
   docs/decisions/0001-founding-decisions.md: d9fb589a25e50c23b4e278be0c8314c38a20e74ed3f8b7dfe06124aa410ac2c7
-  docs/port-map.md: d0309108d14af5dffdc65e1d2867f85135ed428168a1dfbbc2959c528b5c3feb
+  docs/port-map.md: e38985b409707e8aa7a346e47548cc777535268b5f4ae3bad3d2e43971527697
   docs/references.lock: 56b7c79a42cb1d9420a6e3175a2416ac64585058294d60e94834d0febd2a1ae7
-sealed_at: '2026-12-12T14:26:00+00:00'
-sealed_commit: 1863ef77f716cf87c6275341fa11535176929ed7
+sealed_at: '2026-12-22T23:00:27+00:00'
+sealed_commit: 9c9aeaa93afa828f702406c9124936316edd0d2d

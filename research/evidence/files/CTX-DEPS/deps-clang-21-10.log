@@ -1,0 +1,23 @@
+commit: 6a3e272ac5a46d82654a8d9bedd5f658faeccf2f
+command: rm -rf build/deps-clang-21 build/deps-cache-clang-21 && cmake -S cmake/dependencies/tests -B build/deps-clang-21 -G Ninja -DCMAKE_CXX_COMPILER=clang++-21 -DIMCE_DEPENDENCY_CACHE=build/deps-cache-clang-21 && cmake --build build/deps-clang-21 && ctest --test-dir build/deps-clang-21 -V
+cmake version 4.4.4
+g++-15 (Ubuntu 15.2.0-16ubuntu1) 15.2.0
+Ubuntu clang version 21.1.8 (6ubuntu1)
+-- The CXX compiler identification is Clang 21.1.8
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /usr/bin/clang++-21 - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- IMCE dependency GoogleTest 1.18.0: downloading https://github.com/google/googletest/releases/download/v1.18.0/googletest-1.18.0.tar.gz
+CMake Error at <repo>/cmake/dependencies/ImceDependencies.cmake:134 (message):
+  imce_dependency: downloading GoogleTest 1.18.0 from
+  https://github.com/google/googletest/releases/download/v1.18.0/googletest-1.18.0.tar.gz
+  failed: "SSL connect error"
+Call Stack (most recent call first):
+  <repo>/cmake/dependencies/ImceDependencies.cmake:170 (_imce_dependency_archive)
+  CMakeLists.txt:41 (imce_dependency)
+
+
+-- Configuring incomplete, errors occurred!
+exit: 1
