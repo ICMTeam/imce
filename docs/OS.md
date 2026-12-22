@@ -42,7 +42,11 @@ are the only paths the node creates or changes, apart from its own
 specification. `required_evidence` defaults to `test` and `review`.
 `exports` optionally narrows what the node exports to the nodes that take
 it as an input: its own output paths, or `path#section` for one Markdown
-section of an output file (default: every output). `gate`, `days` and
+section of an output file (default: every output). Another node's result
+or review that names a path inside such a node's output binds only the
+exports at or under it, unless the path is missing, has no export at or
+under it, or holds another node's output: then it binds the path as
+named. `gate`, `days` and
 `title` are scheduling: they are left out of the context's content hash,
 its claims' fingerprints and its review subject, so moving a node to
 another gate reopens nothing.
@@ -105,7 +109,10 @@ hashes (scheduling included); each counts exactly when the content it
 bound is unchanged: the exports at the bound manifest (found in the
 history of HEAD) equal the input's exports now, and the bound context is
 a committed version that differs from the current one only in
-scheduling. A passing result cannot be recorded while the node's
+scheduling. An earlier review counts while the current claims and the
+results recorded up to it reconstruct its subject; a page another node
+exports from may be taken as committed at the review's commit when its
+exported sections are unchanged. A passing result cannot be recorded while the node's
 inputs, or the claims its claims depend on, are not sound, or while its
 outputs hold content in a planned later node's subdirectory. Result files
 live under `research/evidence/files/`, and every record names the claims
@@ -237,7 +244,8 @@ begin M…` before the first check and must still hold when the result is
 recorded. A passing result records the membership of its gate's cover and
 of every earlier gate's, and latches each gate whose current members it
 covered: a gate that passed stays passed, whatever changes later or
-fails later, until a node is added to its cover. A later regression is
+fails later, until a node is added to its cover. A result recorded
+before 2026-12-23 recorded no membership and latches nothing. A later regression is
 found by the next gate's whole-tree run and repaired through
 `gate-repair`. The digest covers every
 file Git tracks, names included (an earlier suite may read what a
@@ -247,7 +255,8 @@ manifests, the run log, `docs/STATUS.md` and the root caches and build
 output: one fixed input set for every run, so runs are always comparable.
 Take it on a clean checkout. Lifecycle files count here, and a regular
 file is never skipped for its name. A link counts by its target text and, inside the repository, by its
-target's content. A claim's specification includes the text of the
+target's content, resolved through tracked files only (an untracked
+target or route component counts as absent). A claim's specification includes the text of the
 context's reference sections (parsed by CommonMark's rules for line
 endings, fences and ATX headings, so a `#` comment in a code block does
 not end a section), so changing a referenced table needs

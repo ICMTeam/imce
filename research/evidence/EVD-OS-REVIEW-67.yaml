@@ -1,0 +1,42 @@
+kind: Evidence
+id: EVD-OS-REVIEW-67
+type: review
+by: codex
+verdict: fail
+commit: 39a708edb2ffb6e1e2bc16bf62ab652aa0617cdd
+command: tools/imce-os review CTX-OS --since a275b20 --notes notes2.md
+recorded_at: '2026-12-22T17:50:21+00:00'
+sources:
+- path: research/evidence/files/CTX-OS/review-39a708e.md
+  sha256: 31932f4a2e28f0bd52e79d6326c212eddcdf6b357769f18a8f5e598e18127ee7
+tested_inputs:
+  tools/imce_os: b9feb0a816382a0db33ff79b653ecd6fb3c55121baf1167c2f81c38583f008c7
+  tools/imce-os: db3ddf9fdca51d8a615611da9d1b0dd3a3366524ebbf758bfd54fb23a7e041df
+  tools/autodev.sh: 7d6b1ca475f7f1be72645eae95b27d0a1ad09b2781cda74524f438c1a80b52ce
+  tests/os: cb8dad3effd6bace75df90f4f4e2644a91c49f761274a97040e68cea01ad2933
+  docs/OS.md: dab984072f92a248c054ce70210f0f1b00ab1dd1be39bf9029fb32c1b162c5e4
+  docs/PLAN.md: 76e81ab63eb0b16b31bc630de09cc3d73c2890321b3ed4d7b59fc872b6efde2e
+  docs/CODING_STANDARD.md: 7d76b3fcb4b9d741de777355892f32a5cdfaf43ca9957b3aa573f10d433c1362
+  research/project.yaml: a97f56a8698a4c4e5448cd3b0864ec952103050807ef3aa5e25ae1712e81da04
+  .claude/skills/imce-dev: c38c0697721ff7e5b689df315afbc6dcd346174a70783ced3f284096ee32be3a
+  CLAUDE.md: 48070ce4dc18c6fc297a6b586ee11916d0668f848568f9f351590043d7ff9c19
+  AGENTS.md: 8c43046d1521c7cfad353da05759ae7374faa4e33995b9b99da4b31c306d4088
+  README.md: 1dcbee28b886fbbafcdd64a64fb99d2fe7c4aaf9c742490b232f1e6cf6367ff5
+  docs/decisions/README.md: 06ab654c19c4d23867dd30e7332b26e00a0ac7d56a356bda55fa1413db02763e
+  research/history: 7ac314f2ccb00b3e7929d3820315824c943f0f8e1b218b3bc5f1903105587469
+  research/evidence/.gitattributes: 60966ee83fcc3fa00c30538f3e33069a7ae2ebc26b25d830b38f423dc84dfa63
+  research/contexts: 165479eb5eb052a1cbe2f0eb34556870080256aa060d6eee76b8c85025977c2e
+  research/covers: 3a79c83e705c8a4c049e4dc700fcd39a8cc2d8209ed5ac9c80eae51c349c5d26
+  research/overlaps: 1f0f3cc425d3225277fa82a5b28c91f4bac740c5f03a0e6b7c9852a3d7068939
+  docs/architecture/modules.csv: 3856a1c8c380080b5be588aae6de5269dff92ccdd68cd73866d0b0b63507b2f2
+  .github/workflows/ci.yml: 95056cbffdf4326a75312166c1332465a204079a7f6ef07da4bc90f136b71751
+supports:
+- CLM-OS-VALID
+- CLM-OS-REFUSALS
+- CLM-OS-CI
+claim_specs:
+  CLM-OS-VALID: 43506ce4df21c556f1f327c5894e809cdf38c5dfa762ded66c7502de5fdc916d
+  CLM-OS-REFUSALS: 88132a86f54d47733ea8a02eac8bb8e041f04e8eaa19a9f320b185d6983c122c
+  CLM-OS-CI: faafb00ab5cc53ab785be5b1e9d03bb8840ae6fbc2c643167d2eac93fc7ca788
+input_exports: {}
+subject: 13887f5a6f4d6e9c1ec09b729b2b82c253232ef6db64cb26ce9054783d7c664d

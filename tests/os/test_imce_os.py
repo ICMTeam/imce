@@ -181,9 +181,10 @@ class Fixture:
 
     def deliver(self, ctx: str, folder: str, precision: str, implementer: str,
                 reviewer: str, tag: str = "1", reviewed: list[str] | None = None,
-                tested: list[str] | None = None) -> None:
+                tested: list[str] | None = None, inputs: list[str] | None = None) -> None:
         """Writes outputs, runs 'tests', records test and review evidence
-        through the tool, writes a claim and seals it."""
+        through the tool, writes a claim (declared ``inputs``, default the
+        folder) and seals it."""
         short = ctx[4:]
         write(self.root, f"{folder}/api.json", json.dumps({"precision": precision}))
         ops.set_status(self.state(), ctx, "active", implementer=implementer)
@@ -195,7 +196,7 @@ class Fixture:
             acceptance: A1
             statement: {ctx} works.
             status: proposed
-            inputs: [{folder}]
+            inputs: [{", ".join(inputs or [folder])}]
             evidence: [EVD-{short}-TEST-{tag}, EVD-{short}-REVIEW-{tag}]
             """)
         write(self.root, f"research/evidence/files/{ctx}/tests-{tag}.json", '{"passed": 3}')

@@ -408,11 +408,14 @@ def _link_digest(base: Path, item: Path, raw: bool,
             or (not (raw if bookkeeping is None else bookkeeping)
                 and _bookkeeping(loose.relative_to(base).as_posix()))):
         return text  # an excluded or bookkeeping target counts by the link text only
+    routed = _tracked_route(base, item) if tracked_only and _is_checkout_root(base) else None
+    if isinstance(routed, str):
+        return text + f"\0untraversable:{routed}"
     try:
         # The kernel walks the link text as written: ``v1/..`` fails when
         # ``v1`` is missing or not a directory, although it normalizes away.
         os.stat(item)
-        target = item.resolve(strict=True)
+        target = item.resolve(strict=True) if routed is None else routed
     except OSError as error:
         return text + f"\0untraversable:{errno.errorcode.get(error.errno, error.errno)}"
     except RuntimeError:
@@ -421,10 +424,6 @@ def _link_digest(base: Path, item: Path, raw: bool,
     if inside:
         # The resolved route: retargeting an intermediate link is a change.
         text += f"\0to:{target.relative_to(base).as_posix() or '.'}"
-    if inside and tracked_only and target.is_file() and _is_checkout_root(base) \
-            and target.relative_to(base).as_posix() not in _checkout_entries(
-                base, target.relative_to(base).as_posix(), True):
-        return text + "\0untracked"  # content outside the commit does not count
     if inside and target.exists() and target not in _FOLLOWING:
         _FOLLOWING.add(target)
         try:
@@ -434,6 +433,61 @@ def _link_digest(base: Path, item: Path, raw: bool,
             _FOLLOWING.discard(target)
         text += f":{inner}"
     return text
+
+
+def _tracked_route(base: Path, item: Path) -> Path | str | None:
+    """Resolves the link ``item`` as if only the files Git tracks existed
+    (whole-tree digests): an untracked target or route component acts as
+    absent (``ENOENT``), so creating, changing or removing it changes
+    nothing. Returns the target, the error name, or None when the route
+    leaves the checkout (then the ordinary resolution applies)."""
+    tracked = _checkout_entries(base, ".", True)
+    names = sorted(tracked)
+
+    def kind(rel: str) -> str | None:
+        path = base / rel
+        if rel in tracked:
+            if path.is_symlink():
+                return "link"
+            return "file" if path.is_file() else None
+        start = bisect.bisect_left(names, rel + "/")
+        return "dir" if path.is_dir() and not path.is_symlink() and start < len(names) \
+            and names[start].startswith(rel + "/") else None
+
+    budget = [40]
+
+    def walk(cur: Path, text: str) -> Path | str | None:
+        if text.startswith("/"):
+            lexical = Path(os.path.normpath(text))
+            if lexical != base and base not in lexical.parents:
+                return None
+            cur, text = base, lexical.relative_to(base).as_posix()
+        parts = [x for x in text.split("/") if x not in ("", ".")]
+        for i, part in enumerate(parts):
+            if part == "..":
+                if cur == base:
+                    return None
+                cur = cur.parent
+                continue
+            nxt = cur / part
+            found = kind(nxt.relative_to(base).as_posix())
+            if found is None:
+                return "ENOENT"
+            if found == "link":
+                budget[0] -= 1
+                if budget[0] < 0:
+                    return "ELOOP"
+                got = walk(cur, os.readlink(nxt))
+                if not isinstance(got, Path):
+                    return got
+                nxt = got
+                found = "file" if got.is_file() else "dir"
+            if found == "file" and i < len(parts) - 1:
+                return "ENOTDIR"
+            cur = nxt
+        return cur
+
+    return walk(item.parent, os.readlink(item))
 
 
 def _entry_line(base: Path, item: Path, raw: bool,

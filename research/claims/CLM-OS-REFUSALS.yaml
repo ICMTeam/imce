@@ -2,33 +2,38 @@ kind: Claim
 id: CLM-OS-REFUSALS
 context: CTX-OS
 acceptance: A2
-statement: 'The OS tests pass, and for each of the following they include a case
-  in which the tool refuses it: invalid state, sparse checkouts, non-independent,
-  outdated or unattached reviews, evidence bound to another specification (reference
-  sections included) or to unsound prerequisites or claim dependencies, results
-  without claims, reused review reports or reports naming no single subject, failures
-  not resolved by a current pass in their own configuration, extensions without
-  a fresh cited integration result or one cited by a proposed or stale claim, gates
-  without a whole-tree pass that latched them (a pass recorded for a cover without
-  a current member, or while a member was not glued and sound, does not; for the
-  last gate, a pass not on the current whole tree and history), whole-tree runs
-  on a tree with untracked files, incompatible, undefined or loosely typed overlaps,
-  stale claims, re-sealing after a change, changes after gluing (executable bits,
-  links and nested build or fixture directories included), unordered or containing
-  outputs, exports outside a node''s outputs, same-node claim dependencies, incomplete
-  covers, failing earlier gates, oversized briefs, allow rules naming no tool and
-  decision indexes that differ from the records. They also include cases showing
-  that a result binds a shared path only when it names it (or a path inside it),
-  and, for the repair of 2026-12-23: re-gluing an input with unchanged exports leaves
-  its consumers sound while a changed export reopens them; a declared export binds
-  only its paths or section; changing a context''s gate, days or title reopens nothing
-  (a result that names the manifest or its directory still binds its bytes) while
-  a content change does; records made before the repair count only when the content
-  they bound is unchanged (found in the history of HEAD); an untracked file leaves
-  the whole-tree digest unchanged; a rerun on unchanged content needs no new review;
-  run-log events go to one file per node or gate; and validate, status and next
-  finish within 60 seconds on this repository. The claim is what these tests show;
-  it is not a proof that no other state escapes the checks.'
+statement: 'The OS tests pass, and for each of the following they include a case in which
+  the tool refuses it: invalid state, sparse checkouts, non-independent, outdated or unattached
+  reviews, evidence bound to another specification (reference sections included) or to
+  unsound prerequisites or claim dependencies, results without claims, reused review reports
+  or reports naming no single subject, failures not resolved by a current pass in their
+  own configuration, extensions without a fresh cited integration result or one cited
+  by a proposed or stale claim, gates without a whole-tree pass that latched them (a pass
+  recorded for a cover without a current member, while a member was not glued and sound,
+  or before the repair, which recorded no membership, does not; for the last gate, a
+  pass not on the current whole tree and history), whole-tree runs on a tree with untracked
+  files, incompatible, undefined or loosely typed overlaps, stale claims, re-sealing after
+  a change, changes after gluing (executable bits, links and nested build or fixture directories
+  included), unordered or containing outputs, exports outside a node''s outputs, same-node
+  claim dependencies, incomplete covers, failing earlier gates, oversized briefs, allow
+  rules naming no tool and decision indexes that differ from the records. They also include
+  cases showing that a result binds a shared path only when it names it (or a path inside
+  it), and, for the repair of 2026-12-23: re-gluing an input with unchanged exports leaves
+  its consumers sound while a changed export reopens them; a declared export binds only
+  its paths or section, for another node''s results and reviews too, except that a missing
+  path, a path with no export at or under it, or a path holding another node''s output
+  is hashed as named; changing a context''s gate, days or title reopens nothing (a result
+  that names the manifest or its directory still binds its bytes) while a content change
+  does; records made before the repair count only when the content they bound is unchanged
+  (found in the history of HEAD); an untracked file, including one behind a tracked link
+  (created, changed or removed), leaves the whole-tree digest unchanged; a rerun on unchanged
+  content appended after an earlier review needs no new review, while one recorded in
+  the same second, or replacing the results the review saw, does; an earlier review of
+  a page another node exports from counts with the page as committed at the review''s
+  commit when its exported sections are unchanged; run-log events go to one file per node
+  or gate; and validate, status and next finish within 60 seconds on this repository.
+  The claim is what these tests show; it is not a proof that no other state escapes the
+  checks.'
 status: proposed
 inputs:
 - tools/imce_os
