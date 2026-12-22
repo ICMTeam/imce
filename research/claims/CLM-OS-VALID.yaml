@@ -13,8 +13,8 @@ inputs:
 - docs/architecture/README.md
 - tools/imce_os
 evidence:
-- EVD-OS-VALIDATE-64
-- EVD-OS-REVIEW-65
+- EVD-OS-VALIDATE-68
+- EVD-OS-REVIEW-70
 input_hashes:
   claim: b25df825784b9fd72a56e56865c9e3bedad091451b1afd4553cb0870f7b9e66c
   .claude/skills/imce-dev: b2e96c798a4c65e6dc4d15b363c660871547d27a07075dd71fd7aadaf0d41cba
