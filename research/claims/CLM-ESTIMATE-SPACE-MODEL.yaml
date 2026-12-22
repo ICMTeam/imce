@@ -53,7 +53,7 @@ statement: 'kernels.estimate.space (model_error.h) gives the coarse (homogenised
   Doxygen reports no warning for them (imce.kernels.estimate.space.docs), and the
   module passes the repository''s clang-format, clang-tidy and SPDX checks in the
   full build of the kernels layer. The work is on the host only.'
-status: verified
+status: proposed
 inputs:
 - kernels/estimate/space
 - research/interfaces/estimate-space.json
