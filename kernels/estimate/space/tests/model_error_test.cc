@@ -44,6 +44,10 @@ constexpr double kPi = std::numbers::pi;
 // I_0(1), the modified Bessel function (Abramowitz and Stegun 9.8.1;
 // sum_k 1 / (4^k k!^2)): the mean of exp(-cos) over a period.
 constexpr double kBesselI0At1 = 1.2660658777520083356;
+// Agreement of the period-split quadrature with a closed-form flux
+// constant: 20-point Gauss-Legendre on 8 sub-intervals per smooth piece is
+// exact to rounding for these integrands (about 1e-16 measured).
+constexpr double kQuadratureTolerance = 1e-13;
 
 PeriodicModelHypotheses BLike(double period, bool whole) {
   PeriodicModelHypotheses h;
@@ -142,6 +146,11 @@ struct Medium {
   double effective;
   double inverse_mean_error;
   std::vector<double> jumps;  // fractions of the period
+  // The flux constant C in closed form for a whole number of periods on
+  // [0, 1] (NaN otherwise): 1/2 + eps/12 for 2 + sin (benchmarks.md,
+  // section B), 1/2 for exp(cos) (a(eps - t) = a(t)), and 1/2 - 3 eps/20
+  // for the laminate (per period int t/a = 7 eps^2/32, int 1/a = 5 eps/8).
+  double flux_constant = std::numeric_limits<double>::quiet_NaN();
 };
 
 // Composite 20-point Gauss-Legendre over [from, to], split into `pieces`.
@@ -172,21 +181,21 @@ long double Integrate(const std::function<long double(double)>& f, double from,
   return sum;
 }
 
-// The integral of f over [from, to], split at the period boundaries and
-// jumps of `medium` (each smooth piece with 8 sub-intervals).
+// The integral of f over [from, to], split at every period boundary and
+// every jump of `medium` inside it (each smooth piece with 8
+// sub-intervals): period-split quadrature.
 long double IntegrateMedium(const Medium& medium,
                             const std::function<long double(double)>& f,
                             double from, double to) {
   std::vector<double> cuts{from, to};
   const double first = std::floor(from / medium.period);
   for (double k = first; k * medium.period < to; k += 1.0) {
+    cuts.push_back(k * medium.period);
     for (const double fraction : medium.jumps) {
-      const double x = (k + fraction) * medium.period;
-      if (x > from && x < to) {
-        cuts.push_back(x);
-      }
+      cuts.push_back((k + fraction) * medium.period);
     }
   }
+  std::erase_if(cuts, [from, to](double x) { return x < from || x > to; });
   std::sort(cuts.begin(), cuts.end());
   long double sum = 0.0L;
   for (std::size_t i = 0; i + 1 < cuts.size(); ++i) {
@@ -198,6 +207,7 @@ long double IntegrateMedium(const Medium& medium,
 }
 
 struct TrueModelErrors {
+  long double flux_constant = 0.0L;
   long double solution = 0.0L;
   long double mean = 0.0L;
   long double gradient = 0.0L;
@@ -213,6 +223,7 @@ TrueModelErrors ComputeTrueModelErrors(const Medium& m) {
           0.0, 1.0) /
       resistance;
   TrueModelErrors errors;
+  errors.flux_constant = c;
   errors.flux = std::fabs(c - 0.5L);
   const long double mean_eps = IntegrateMedium(
       m, [&](double y) { return (1.0L - y) * (c - y) / m.a(y); }, 0.0, 1.0);
@@ -242,39 +253,50 @@ std::vector<Medium> Media() {
   std::vector<Medium> media;
   for (const double eps :
        {0.25, 1.0 / 16.0, 1.0 / 64.0, 1.0 / 3.0, 0.3, 0.07}) {
-    media.push_back(
-        {"2+sin eps=" + std::to_string(eps),
-         [eps](double x) { return 2.0 + std::sin(2.0 * kPi * x / eps); },
-         eps,
-         1.0,
-         3.0,
-         std::numbers::sqrt3,
-         1e-15,
-         {}});
+    Medium m{"2+sin eps=" + std::to_string(eps),
+             [eps](double x) { return 2.0 + std::sin(2.0 * kPi * x / eps); },
+             eps,
+             1.0,
+             3.0,
+             std::numbers::sqrt3,
+             1e-15,
+             {}};
+    if (eps != 0.3 && eps != 0.07) {
+      m.flux_constant = 0.5 + (eps / 12.0);
+    }
+    media.push_back(m);
   }
   for (const double eps : {0.125, 0.11}) {
-    media.push_back(
-        {"exp(cos) eps=" + std::to_string(eps),
-         [eps](double x) { return std::exp(std::cos(2.0 * kPi * x / eps)); },
-         eps,
-         1.0 / std::numbers::e,
-         std::numbers::e,
-         1.0 / kBesselI0At1,
-         1e-15,
-         {}});
+    Medium m{
+        "exp(cos) eps=" + std::to_string(eps),
+        [eps](double x) { return std::exp(std::cos(2.0 * kPi * x / eps)); },
+        eps,
+        1.0 / std::numbers::e,
+        std::numbers::e,
+        1.0 / kBesselI0At1,
+        1e-15,
+        {}};
+    if (eps == 0.125) {
+      m.flux_constant = 0.5;
+    }
+    media.push_back(m);
   }
   for (const double eps : {0.1, 0.15}) {
-    media.push_back({"laminate eps=" + std::to_string(eps),
-                     [eps](double x) {
-                       const double phase = (x / eps) - std::floor(x / eps);
-                       return phase < 0.5 ? 1.0 : 4.0;
-                     },
-                     eps,
-                     1.0,
-                     4.0,
-                     1.6,
-                     1e-15,
-                     {0.5}});
+    Medium m{"laminate eps=" + std::to_string(eps),
+             [eps](double x) {
+               const double phase = (x / eps) - std::floor(x / eps);
+               return phase < 0.5 ? 1.0 : 4.0;
+             },
+             eps,
+             1.0,
+             4.0,
+             1.6,
+             1e-15,
+             {0.5}};
+    if (eps == 0.1) {
+      m.flux_constant = 0.5 - (3.0 * eps / 20.0);
+    }
+    media.push_back(m);
   }
   return media;
 }
@@ -303,6 +325,14 @@ TEST(BoundPeriodicModelError, BoundsTheTrueModelErrors) {
     ASSERT_TRUE(out.status.ok()) << m.name;
     const std::vector<double> bounds = Bounds(out.assessment);
     const TrueModelErrors errors = ComputeTrueModelErrors(m);
+    // The quadrature reproduces the closed-form flux constant where one is
+    // known (a whole number of periods).
+    EXPECT_EQ(std::isnan(m.flux_constant), !h.whole_periods) << m.name;
+    if (!std::isnan(m.flux_constant)) {
+      EXPECT_NEAR(static_cast<double>(errors.flux_constant), m.flux_constant,
+                  kQuadratureTolerance)
+          << m.name;
+    }
     EXPECT_GE(bounds[0], errors.solution) << m.name;
     EXPECT_GE(bounds[1], errors.mean) << m.name;
     EXPECT_GE(bounds[2], errors.gradient) << m.name;
@@ -424,19 +454,31 @@ TEST(DecideTarget, MeetsOnlyWithAnAvailableEstimate) {
   }
 }
 
-// The sum 0.5 + 0.25 = 0.75 is exact and then rounded upward, so 0.75 is
-// exceeded and the next double above it is met.
+// Distinct bounds 0.5, 1, 2 and 4 per quantity with the estimate 0.25:
+// each sum (0.75, 1.25, 2.25, 4.25) is exact and then rounded upward, so
+// the sum itself is exceeded and the next double above it is met, and the
+// tolerance just above another quantity's sum decides by that quantity's
+// own bound.
 TEST(DecideCoarseTarget, NeedsModelErrorEvidence) {
   const ModelErrorAssessment model =
-      ModelErrorAssessment::Available(0.5, 0.5, 0.5, 0.5);
-  for (const ModelQuantity quantity :
-       {ModelQuantity::kSolution, ModelQuantity::kMean,
-        ModelQuantity::kGradient, ModelQuantity::kFlux}) {
+      ModelErrorAssessment::Available(0.5, 1.0, 2.0, 4.0);
+  const ModelQuantity quantities[] = {
+      ModelQuantity::kSolution, ModelQuantity::kMean, ModelQuantity::kGradient,
+      ModelQuantity::kFlux};
+  const double sums[] = {0.75, 1.25, 2.25, 4.25};
+  for (std::size_t i = 0; i < 4; ++i) {
+    const ModelQuantity quantity = quantities[i];
     EXPECT_EQ(*DecideCoarseTarget(model, quantity, Estimated(0.25),
-                                  std::nextafter(0.75, 1.0)),
+                                  std::nextafter(sums[i], 8.0)),
               TargetDecision::kMet);
-    EXPECT_EQ(*DecideCoarseTarget(model, quantity, Estimated(0.25), 0.75),
+    EXPECT_EQ(*DecideCoarseTarget(model, quantity, Estimated(0.25), sums[i]),
               TargetDecision::kExceeded);
+    for (std::size_t j = 0; j < 4; ++j) {
+      EXPECT_EQ(*DecideCoarseTarget(model, quantity, Estimated(0.25),
+                                    std::nextafter(sums[j], 8.0)),
+                j >= i ? TargetDecision::kMet : TargetDecision::kExceeded)
+          << i << " " << j;
+    }
     // Without model-error evidence: never met, even with a zero estimate
     // and a large tolerance.
     EXPECT_EQ(*DecideCoarseTarget(ModelErrorAssessment(), quantity,

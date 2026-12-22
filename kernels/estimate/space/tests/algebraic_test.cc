@@ -17,6 +17,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <cstdio>
 #include <limits>
 #include <numbers>
 #include <random>
@@ -184,8 +185,10 @@ TEST(BoundTridiagonalAlgebraicError, BoundsTheTrueErrorOfRandomSystems) {
 // whose interior values are then shifted by delta sin(pi x_i), as an
 // iterative solver stopped early would leave an error of that size: the
 // bound, on the system assembled here from the scheme's formulas, is at
-// least delta max sin(pi x_i) minus the solve's own algebraic error
-// (below 1e-13 here), and the unperturbed solve gets a bound below 1e-12.
+// least delta max sin(pi x_i) (the true error differs from the
+// perturbation only by the solve's own algebraic error, below 1e-12, and
+// the bound is several times the true error), and the unperturbed solve
+// gets a bound below 1e-12.
 TEST(BoundTridiagonalAlgebraicError, CatchesAPerturbedSolveOfKernelsSpace) {
   constexpr extent_t kCells = 200;
   const auto a = [](double x) {
@@ -217,7 +220,9 @@ TEST(BoundTridiagonalAlgebraicError, CatchesAPerturbedSolveOfKernelsSpace) {
     }
     const Bounded out = Bound(system.conductances, system.loads, perturbed);
     ASSERT_TRUE(out.status.ok());
-    EXPECT_GE(out.bound.solution, largest - 1e-13) << delta;
+    EXPECT_GE(out.bound.solution, largest) << delta;
+    std::printf("perturbation %.0e: bound / perturbation %.3f\n", delta,
+                out.bound.solution / largest);
   }
 }
 
@@ -277,8 +282,9 @@ TEST(BoundTridiagonalAlgebraicError, RefusesInvalidInputsUnchanged) {
   }
 }
 
-// Conductances 1e-308 give R = 2e308, which overflows: kNumerical. A work
-// count without room gives kOverflow. Both leave the outputs unchanged.
+// Conductances 1e-308 give R = 2e308, which overflows: kNumerical, with
+// the one residual computed charged (R10). A work count without room gives
+// kOverflow. Both leave the bound unchanged.
 TEST(BoundTridiagonalAlgebraicError, RefusesAnInfiniteBoundOrAFullCount) {
   TridiagonalAlgebraicBound bound{7.0, 8.0};
   SpatialEstimateWork work;
@@ -290,6 +296,7 @@ TEST(BoundTridiagonalAlgebraicError, RefusesAnInfiniteBoundOrAFullCount) {
                 .code(),
             ErrorCode::kNumerical);
   EXPECT_EQ(bound.solution, 7.0);
+  EXPECT_EQ(work.residuals, 1U);
   EXPECT_EQ(work.algebraic_bounds, 0U);
   k = {1.0, 1.0};
   for (const bool residuals : {true, false}) {

@@ -161,8 +161,9 @@ namespace internal_estimate_algebraic {
  * @param[in] solution The approximate node values, finite.
  * @param[out] bound @f$\beta@f$ and the flux bound; changed only on
  *   success.
- * @param[in,out] work Gains @f$N - 1@f$ residuals and one algebraic bound
- *   on success; nothing otherwise.
+ * @param[in,out] work Gains @f$N - 1@f$ residuals once the checks pass
+ *   (also when the bound is then not finite) and one algebraic bound on
+ *   success; nothing when a check refuses the call.
  * @retval ErrorCode::kOk the bounds are written.
  * @retval ErrorCode::kShape no cell, or a vector of the wrong size.
  * @retval ErrorCode::kMemoryAccess a vector not in host memory.
@@ -213,10 +214,12 @@ namespace internal_estimate_algebraic {
       (cells == 1) ? 0.0 : Up(Up(resistance * 0.25) * residuals);
   const double flux_bound =
       (cells == 1) ? 0.0 : Up(Up(2.0 * largest) * solution_bound);
+  // The residuals were computed: they are charged also when the bound is
+  // then refused (R10).
+  work.residuals += interior;
   if (!std::isfinite(solution_bound) || !std::isfinite(flux_bound)) {
     return Status(ErrorCode::kNumerical, "the algebraic bound is not finite");
   }
-  work.residuals += interior;
   ++work.algebraic_bounds;
   bound = TridiagonalAlgebraicBound{solution_bound, flux_bound};
   return Status::Ok();

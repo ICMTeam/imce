@@ -91,6 +91,10 @@ constexpr std::size_t kMaxBytes = std::size_t{64} << 20U;
 // Noise floor of a difference on a mesh of 4N cells: this many times
 // 4N 2^-52 (the data are of order 1).
 constexpr double kFloorFactor = 64.0;
+// Tolerance on the observed order: a quarter of the order 2, wide enough
+// for the pre-asymptotic drift of the resolved cases, narrow enough to
+// reject a halved order.
+constexpr double kOrderTolerance = 0.25;
 
 std::filesystem::path Repository(std::string_view relative) {
   return std::filesystem::path(IMCE_ESTIMATE_SPACE_REPOSITORY) / relative;
@@ -365,7 +369,7 @@ MeshDoublingRequest EstimateRequest(const Problem& p, std::int64_t coarse,
   request.order = 2;
   request.coarse_cells = coarse;
   request.resolved_cells = p.resolved;
-  request.order_tolerance = 0.25;
+  request.order_tolerance = kOrderTolerance;
   request.difference_floor =
       kFloorFactor * static_cast<double>(4 * coarse) * 0x1p-52;
   request.safety = safety;
@@ -386,18 +390,41 @@ SpatialAssessment Assess(const Problem& p, Qoi qoi, std::int64_t coarse,
   return assessment;
 }
 
+// One assessed test case: its problem, coarse cells, reason (kNone when
+// available) and, when available, the effectivity, the algebraic part
+// and the true error of the finest observation.
+struct Case {
+  const Problem* problem = nullptr;
+  std::int64_t coarse = 0;
+  SpatialUnavailableReason reason = SpatialUnavailableReason::kNotAssessed;
+  double effectivity = 0.0;
+  double algebraic = 0.0;
+  double error = 0.0;
+};
+
 struct Summary {
   double min = 0.0;
   double median = 0.0;
   double max = 0.0;
   int available = 0;
   int unavailable = 0;
+  const Case* largest = nullptr;
 };
 
-Summary Summarise(std::vector<double> values, int unavailable) {
+Summary Summarise(const std::vector<Case>& cases) {
   Summary s;
+  std::vector<double> values;
+  for (const Case& c : cases) {
+    if (c.reason != SpatialUnavailableReason::kNone) {
+      ++s.unavailable;
+      continue;
+    }
+    values.push_back(c.effectivity);
+    if (s.largest == nullptr || c.effectivity > s.largest->effectivity) {
+      s.largest = &c;
+    }
+  }
   s.available = static_cast<int>(values.size());
-  s.unavailable = unavailable;
   if (values.empty()) {
     return s;
   }
@@ -410,34 +437,44 @@ Summary Summarise(std::vector<double> values, int unavailable) {
   return s;
 }
 
-Summary Effectivities(const std::vector<const Problem*>& problems,
-                      const std::vector<std::int64_t>& multipliers, Qoi qoi,
-                      double safety) {
-  std::vector<double> values;
-  int unavailable = 0;
+std::vector<Case> Effectivities(const std::vector<const Problem*>& problems,
+                                const std::vector<std::int64_t>& multipliers,
+                                Qoi qoi, double safety) {
+  std::vector<Case> cases;
   for (const Problem* p : problems) {
     for (const std::int64_t k : multipliers) {
-      const std::int64_t coarse = p->resolved * k;
-      const SpatialAssessment a = Assess(*p, qoi, coarse, safety);
+      Case c;
+      c.problem = p;
+      c.coarse = p->resolved * k;
+      const SpatialAssessment a = Assess(*p, qoi, c.coarse, safety);
+      c.reason = a.reason();
       if (!a.available()) {
-        ++unavailable;
         std::printf("  %s %s N=%lld unavailable reason %d\n", Name(qoi),
-                    p->name.c_str(), static_cast<long long>(coarse),
-                    static_cast<int>(a.reason()));
+                    p->name.c_str(), static_cast<long long>(c.coarse),
+                    static_cast<int>(c.reason));
+        cases.push_back(c);
         continue;
       }
-      const double error = TrueError(*p, qoi, a.cells());
-      values.push_back(Value(a.estimate()) / error);
+      c.error = TrueError(*p, qoi, a.cells());
+      c.algebraic = Value(a.algebraic());
+      c.effectivity = Value(a.estimate()) / c.error;
       std::printf(
           "  %s %s N=%lld order %.3f eta %.3e alg %.2e error %.3e "
           "eff %.4f\n",
-          Name(qoi), p->name.c_str(), static_cast<long long>(coarse),
-          Value(a.observed_order()), Value(a.estimate()), Value(a.algebraic()),
-          error, Value(a.estimate()) / error);
+          Name(qoi), p->name.c_str(), static_cast<long long>(c.coarse),
+          Value(a.observed_order()), Value(a.estimate()), c.algebraic, c.error,
+          c.effectivity);
+      cases.push_back(c);
     }
   }
-  return Summarise(values, unavailable);
+  return cases;
 }
+
+// Largest accepted test effectivity of the solution and the mean, and of
+// the gradient and the flux: the observed maxima (about 7 and 1.03) with
+// room for the platform's rounding, so a larger value fails.
+constexpr double kMaxNodalEffectivity = 10.0;
+constexpr double kMaxDerivativeEffectivity = 1.1;
 
 TEST(SpatialEstimate, EffectivityPerQoi) {
   const std::vector<Problem> b = FrozenB();
@@ -450,22 +487,30 @@ TEST(SpatialEstimate, EffectivityPerQoi) {
   for (const Problem& p : b) {
     test.push_back(&p);
   }
-  // Per QoI: available and unavailable test cases, and the largest
-  // accepted test effectivity. The solution and mean reach 7 on B at
-  // eps = 1/64 on 16384 cells, where the algebraic bound (R/4 times the
-  // summed residual allowance, 5e-10) exceeds the discretisation error.
-  struct Expected {
-    int available;
-    int unavailable;
-    double max;
-  };
-  const Expected expected[] = {
-      {15, 0, 10.0}, {15, 0, 10.0}, {3, 12, 1.1}, {3, 12, 1.1}};
+  using R = SpatialUnavailableReason;
+  // Per QoI and test problem (lambda = 0.23, 0.13, B at eps = 1/4, 1/16,
+  // 1/64), the outcome of all three coarse meshes. The solution and the
+  // mean are always available; the gradient and the flux are not
+  // asymptotic at lambda = 0.13 (about 5 cells per period at N = 40) and below
+  // the floor on B, whose recovered gradient and flux change between meshes
+  // only at the level of rounding.
+  const R expected_reason[4][5] = {
+      {R::kNone, R::kNone, R::kNone, R::kNone, R::kNone},
+      {R::kNone, R::kNone, R::kNone, R::kNone, R::kNone},
+      {R::kNone, R::kNotAsymptotic, R::kBelowFloor, R::kBelowFloor,
+       R::kBelowFloor},
+      {R::kNone, R::kNotAsymptotic, R::kBelowFloor, R::kBelowFloor,
+       R::kBelowFloor}};
+  const std::vector<std::int64_t> multipliers{1, 2, 4};
   for (const Qoi qoi : kQois) {
-    const Summary raw = Effectivities(calibration, {1, 2, 4}, qoi, 1.0);
+    const std::vector<Case> calibrated =
+        Effectivities(calibration, multipliers, qoi, 1.0);
+    const Summary raw = Summarise(calibrated);
     EXPECT_EQ(raw.available, 6) << Name(qoi);
     const double safety = std::max(1.0, 1.0 / raw.min);
-    const Summary tested = Effectivities(test, {1, 2, 4}, qoi, safety);
+    const std::vector<Case> cases =
+        Effectivities(test, multipliers, qoi, safety);
+    const Summary tested = Summarise(cases);
     std::printf(
         "%s: calibration min %.4f (%d cases) safety %.4f; test "
         "min/median/max %.4f/%.4f/%.4f (%d available, %d not)\n",
@@ -476,11 +521,28 @@ TEST(SpatialEstimate, EffectivityPerQoi) {
     RecordProperty(key + "_test_min", std::to_string(tested.min));
     RecordProperty(key + "_test_median", std::to_string(tested.median));
     RecordProperty(key + "_test_max", std::to_string(tested.max));
-    const Expected& e = expected[static_cast<int>(qoi)];
-    EXPECT_EQ(tested.available, e.available) << key;
-    EXPECT_EQ(tested.unavailable, e.unavailable) << key;
-    EXPECT_GE(tested.min, 1.0) << key;
-    EXPECT_LE(tested.max, e.max) << key;
+    ASSERT_EQ(cases.size(), test.size() * multipliers.size());
+    for (std::size_t i = 0; i < cases.size(); ++i) {
+      const Case& c = cases[i];
+      EXPECT_EQ(c.reason,
+                expected_reason[static_cast<int>(qoi)][i / multipliers.size()])
+          << key << " " << c.problem->name << " N=" << c.coarse;
+      if (c.reason == R::kNone) {
+        EXPECT_GE(c.effectivity, 1.0) << key << " " << c.problem->name;
+      }
+    }
+    ASSERT_NE(tested.largest, nullptr) << key;
+    const bool nodal = qoi == Qoi::kSolution || qoi == Qoi::kMean;
+    if (nodal) {
+      // The largest is on B at eps = 1/64 with coarse N = 4096 (finest
+      // 16384), where the algebraic bound exceeds the true error.
+      EXPECT_EQ(tested.largest->problem, test.back()) << key;
+      EXPECT_EQ(tested.largest->coarse, 4 * test.back()->resolved) << key;
+      EXPECT_GT(tested.largest->algebraic, tested.largest->error) << key;
+    }
+    EXPECT_LE(tested.max,
+              nodal ? kMaxNodalEffectivity : kMaxDerivativeEffectivity)
+        << key;
   }
 }
 
@@ -503,6 +565,8 @@ void Control(const Problem& p, Qoi qoi, double safety, double tolerance,
   ASSERT_TRUE(workspace.ok());
   Observer observer{&p, qoi, {}, {}};
   MeshControlRequest request;
+  // The floor of noise is that of the initial mesh (resolved cells) on
+  // every level of the control, not 64 (4N) 2^-52 of the level assessed.
   request.estimate = EstimateRequest(p, p.resolved, safety);
   request.tolerance = tolerance;
   request.max_cells = std::int64_t{1} << 15;
@@ -595,6 +659,16 @@ Problem CoarseB(const Problem& fine, const Json& period, double eps,
   return p;
 }
 
+// The coarse estimate of the solution and the mean against its true
+// error: at least 0.99 times it (the mean of the quadratic u_0 converges
+// exactly at order 2, so its estimate equals its error up to rounding) and
+// at most 1.5 times it.
+constexpr double kCoarseEffectivityMin = 0.99;
+constexpr double kCoarseEffectivityMax = 1.5;
+// The model-error bound of the gradient is of order 1 at every period
+// (its term Q D does not decrease with eps); it stays above this.
+constexpr double kGradientBoundMin = 0.21;
+
 TEST(CoarseModel, CarriesModelErrorEvidenceOnB) {
   const std::vector<Problem> b = FrozenB();
   const Json expected = ReadJson("benchmarks/references/B/expected.json");
@@ -604,6 +678,8 @@ TEST(CoarseModel, CarriesModelErrorEvidenceOnB) {
       ModelQuantity::kFlux};
   const char* frozen_keys[] = {"pointwise", "mean", "gradient", "flux"};
   int met[4] = {0, 0, 0, 0};
+  int false_successes[4] = {0, 0, 0, 0};
+  int false_failures[4] = {0, 0, 0, 0};
   for (std::size_t i = 0; i < b.size(); ++i) {
     const Json& period = **periods.At(i);
     const double eps =
@@ -630,6 +706,9 @@ TEST(CoarseModel, CarriesModelErrorEvidenceOnB) {
           Number(Member(Member(period, "model_error"), frozen_keys[k]));
       const double bound = Value(model.bound(quantities[k]));
       EXPECT_GE(bound, frozen) << b[i].name << " " << Name(qoi);
+      if (qoi == Qoi::kGradient) {
+        EXPECT_GT(bound, kGradientBoundMin) << b[i].name;
+      }
       const SpatialAssessment disc = Assess(coarse, qoi, 8, 1.0);
       const double disc_error = TrueError(coarse, qoi, 32);
       // The coarse solution is exact up to rounding in gradient and flux
@@ -637,10 +716,8 @@ TEST(CoarseModel, CarriesModelErrorEvidenceOnB) {
       const bool smooth = qoi == Qoi::kSolution || qoi == Qoi::kMean;
       EXPECT_EQ(disc.available(), smooth) << b[i].name << " " << Name(qoi);
       if (smooth) {
-        // The mean of the quadratic u_0 converges exactly at order 2, so
-        // its estimate equals its error up to rounding: 0.99 allows that.
-        EXPECT_GE(Value(disc.estimate()), 0.99 * disc_error);
-        EXPECT_LE(Value(disc.estimate()), 1.5 * disc_error);
+        EXPECT_GE(Value(disc.estimate()), kCoarseEffectivityMin * disc_error);
+        EXPECT_LE(Value(disc.estimate()), kCoarseEffectivityMax * disc_error);
       }
       std::printf(
           "  coarse %s %s: model bound %.4e frozen %.4e (x%.1f); "
@@ -666,6 +743,9 @@ TEST(CoarseModel, CarriesModelErrorEvidenceOnB) {
         if (decision == TargetDecision::kMet) {
           EXPECT_LE(total, tolerance) << b[i].name << " " << Name(qoi);
           ++met[k];
+          false_successes[k] += total > tolerance ? 1 : 0;
+        } else {
+          false_failures[k] += total <= tolerance ? 1 : 0;
         }
       }
     }
@@ -673,10 +753,20 @@ TEST(CoarseModel, CarriesModelErrorEvidenceOnB) {
   // Solution and mean: 0.25 at every period, 0.05 and 0.02 at eps = 1/64
   // (bounds 0.211, 0.053 and 0.013 plus the coarse estimate 1e-4);
   // gradient and flux: none (no coarse estimate).
-  EXPECT_EQ(met[0], 5);
-  EXPECT_EQ(met[1], 5);
-  EXPECT_EQ(met[2], 0);
-  EXPECT_EQ(met[3], 0);
+  // False failures (not met, true total error within the tolerance) per
+  // QoI out of 12 decisions; no false success.
+  const int expected_met[4] = {5, 5, 0, 0};
+  const int expected_false_failures[4] = {6, 7, 3, 9};
+  for (std::size_t k = 0; k < 4; ++k) {
+    const char* name = Name(kQois[k]);
+    std::printf("  coarse %s: met %d, false successes %d, false failures %d\n",
+                name, met[k], false_successes[k], false_failures[k]);
+    RecordProperty(std::string("coarse_") + name + "_false_failures",
+                   false_failures[k]);
+    EXPECT_EQ(met[k], expected_met[k]) << name;
+    EXPECT_EQ(false_successes[k], 0) << name;
+    EXPECT_EQ(false_failures[k], expected_false_failures[k]) << name;
+  }
 }
 
 }  // namespace

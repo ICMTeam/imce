@@ -315,6 +315,8 @@ enum class ControlOutcome : std::uint8_t {
  */
 struct MeshControlRequest {
   /// The estimate on each level; `coarse_cells` is the first coarse mesh.
+  /// Every other member, `difference_floor` included, is used unchanged
+  /// on every level.
   MeshDoublingRequest estimate;
   /// The tolerance of the estimate @f$\eta@f$, finite and positive.
   double tolerance = 0.0;

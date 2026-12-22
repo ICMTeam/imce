@@ -52,10 +52,12 @@
  * - gradient, @f$u_\varepsilon' - u_0' = q_0 g + c/a@f$:
  *   @f$Q D + \gamma / a_{\min}@f$.
  *
- * The flux, solution and mean bounds are of order @f$\varepsilon@f$ (the
- * flux of order @f$\varepsilon^2@f$ for a whole number of periods); the
- * gradient bound is of order 1, so the coarse model cannot meet a small
- * gradient target. These bound the error of the exact coarse solution
+ * The flux, solution and mean bounds are of order
+ * @f$\varepsilon + \delta^*@f$ (a whole number of periods, which the
+ * caller asserts, removes the partial pieces from @f$J_L@f$ and sharpens
+ * @f$r_\pm@f$, not the order); the gradient bound is of order 1, so the coarse
+ * model cannot meet a small gradient target. These bound the error of the exact
+ * coarse solution
  * @f$u_0@f$; the discretisation error of a computed coarse solution is
  * added by DecideCoarseTarget(). Every operation is rounded outward
  * (quantities that are subtracted are rounded down), so a bound is never
