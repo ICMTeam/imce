@@ -1,2 +1,3 @@
 {"commit": "a275b20e694c7b8ff0e71b5e0a5d348b5c210290", "context": "CTX-PORTMAP", "event": "reopen-reason", "note": "Reopened by this branch, not by the OS repair: plan v3.0 (commit 212dab5) changed docs/architecture/modules.csv, which every CLM-PORTMAP-* result tested by name; its results must be produced again on the new module registry.", "time": "2026-12-22T17:19:41+00:00"}
 {"commit": "b2302151bd5ca5dcbad738cc3dbe54132ed2fbeb", "context": "CTX-PORTMAP", "event": "status:active", "implementer": "claude", "time": "2026-12-22T22:39:09+00:00"}
+{"commit": "271b5fc128c8d6a665ba4896dfcfe3497d52bc65", "context": "CTX-PORTMAP", "event": "evidence:pass", "note": "EVD-PORTMAP-CHECK-11 test by claude", "time": "2026-12-22T22:50:29+00:00"}

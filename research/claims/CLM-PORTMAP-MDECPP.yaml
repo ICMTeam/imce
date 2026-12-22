@@ -40,8 +40,7 @@ inputs:
 - docs/references.lock
 - docs/decisions/0001-founding-decisions.md
 evidence:
-- EVD-PORTMAP-CHECK-10
-- EVD-PORTMAP-REVIEW-10
+- EVD-PORTMAP-CHECK-11
 input_hashes:
   claim: b3c0dba90cbc97bdcd95ec2784fc9cd468ea744c1f52bd2fc22b13bda6a00dde
   NOTICE: 74873677b03b7d1e6bc38d6b2f272aaf5f9e7e47f96adbdada268421a6796dff

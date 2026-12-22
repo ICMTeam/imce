@@ -21,8 +21,7 @@ inputs:
 - docs/architecture/modules.csv
 - docs/references.lock
 evidence:
-- EVD-PORTMAP-CHECK-10
-- EVD-PORTMAP-REVIEW-10
+- EVD-PORTMAP-CHECK-11
 input_hashes:
   claim: 834b58348a5b5c034f5d71c5e5e8e4facffbf2db3ba71151045c0867e9d27b16
   NOTICE: 74873677b03b7d1e6bc38d6b2f272aaf5f9e7e47f96adbdada268421a6796dff
