@@ -2779,8 +2779,12 @@ class WorkflowTriggerTests(unittest.TestCase):
                          "${{ github.event.pull_request.number || github.run_id }}",
                 "cancel-in-progress": True}, name)
             for job_id, job in flow["jobs"].items():
-                self.assertEqual(job.get("if"), "${{ !github.event.pull_request.draft }}",
-                                 f"{name}/{job_id}")
+                expected = "${{ !github.event.pull_request.draft }}"
+                if (name, job_id) == ("ci", "status-page"):
+                    # P9: the status page is regenerated on main after a merge.
+                    expected = ("${{ github.event_name == 'push' && "
+                                "github.ref == 'refs/heads/main' }}")
+                self.assertEqual(job.get("if"), expected, f"{name}/{job_id}")
 
 
 if __name__ == "__main__":

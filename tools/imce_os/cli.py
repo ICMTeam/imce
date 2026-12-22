@@ -153,7 +153,9 @@ def cmd_evidence(args: argparse.Namespace) -> int:
     problems = [p for p in validate(state) if args.id in p]
     for problem in problems:
         print(f"ERROR {problem}", file=sys.stderr)
-    ops.log_event(state, f"evidence:{args.verdict}", None, note=f"{args.id} {args.type} by {args.by}")
+    owners = {state.claims[c].get("context") for c in args.supports or [] if c in state.claims}
+    ops.log_event(state, f"evidence:{args.verdict}", next(iter(owners), None),
+                  note=f"{args.id} {args.type} by {args.by}", gate=args.gate)
     print(path.relative_to(state.root))
     return 1 if problems else 0
 
@@ -202,10 +204,20 @@ def cmd_review(args: argparse.Namespace) -> int:
     state = _state(args)
     if args.id not in state.contexts:
         raise StateError(f"unknown context {args.id}")
+    head = ops.git_head(state.root)
     out = Path(args.out) if args.out else review.free_report_path(
-        state.root / "research/evidence/files" / args.id, f"review-{ops.git_head(state.root)[:7]}")
-    prompt = Path(args.prompt_file).read_text(encoding="utf-8")
-    verdict, seconds = review.run_review(state.root, prompt, out.resolve(), effort=args.effort)
+        state.root / "research/evidence/files" / args.id, f"review-{head[:7]}")
+    if args.prompt_file:
+        prompt = Path(args.prompt_file).read_text(encoding="utf-8")
+    else:
+        notes = Path(args.notes).read_text(encoding="utf-8") if args.notes else ""
+        prompt = review.build_prompt(state, args.id, ops.review_subject(state, args.id), head,
+                                     notes, args.since)
+    if args.print_prompt:
+        print(prompt, end="")
+        return 0
+    effort = args.effort or review.default_effort(state, args.id)
+    verdict, seconds = review.run_review(state.root, prompt, out.resolve(), effort=effort)
     print(f"{verdict} in {seconds}s -> {out}")
     return 0
 
@@ -282,8 +294,15 @@ def main(argv: list[str] | None = None) -> int:
     p.set_defaults(func=cmd_gate)
     p = sub.add_parser("review", help="run a Codex review of a node with a watchdog")
     p.add_argument("id")
-    p.add_argument("--prompt-file", required=True, help="the review prompt")
-    p.add_argument("--effort", default="high", help="Codex reasoning effort")
+    p.add_argument("--prompt-file", help="a prompt of your own (default: the tool's "
+                                         "template with the brief, the previous findings "
+                                         "and the diff since the reviewed commit)")
+    p.add_argument("--notes", help="file saying what changed, added to the template")
+    p.add_argument("--since", help="reviewed commit to diff from (default: the previous "
+                                   "review's commit)")
+    p.add_argument("--print-prompt", action="store_true", help="print the prompt and stop")
+    p.add_argument("--effort", help="Codex reasoning effort (default: medium for an "
+                                    "incremental round, high for a first review)")
     p.add_argument("--out", help="report path, which must not exist (default: a free "
                                  "research/evidence/files/<CTX>/review-<short HEAD>[-N].md)")
     p.set_defaults(func=cmd_review)

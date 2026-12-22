@@ -1637,12 +1637,27 @@ def build_context(state: State, ctx_id: str, limit: int = 60000) -> tuple[str, d
 
 # ----------------------------------------------------------------- events
 
+def run_log_path(state: State, ctx_id: str | None, gate: str | None = None) -> Path:
+    """The run-log file of an event (P9): one per node
+    (``research/runs/<CTX>.jsonl``), one per gate (``gate-<M>.jsonl``) and
+    one for events about neither (``other.jsonl``), so branches working on
+    different nodes never append to the same file. Files of the earlier
+    monthly layout (``<YYYY-MM>.jsonl``) are kept and read."""
+    if ctx_id is not None and ID_PATTERN["Context"].fullmatch(str(ctx_id)):
+        name = f"{ctx_id}.jsonl"
+    elif gate is not None and re.fullmatch(r"[A-Z0-9][A-Z0-9-]*", str(gate)):
+        name = f"gate-{gate}.jsonl"
+    else:
+        name = "other.jsonl"
+    return state.root / "research" / "runs" / name
+
+
 def log_event(state: State, event: str, ctx_id: str | None = None, **fields: Any) -> None:
-    """Appends one lifecycle event to ``research/runs/<YYYY-MM>.jsonl``."""
+    """Appends one lifecycle event to the run log (``run_log_path``)."""
     record = {"time": now(), "event": event, "context": ctx_id,
               "commit": git_head(state.root),
               **{k: v for k, v in fields.items() if v is not None}}
-    path = state.root / "research" / "runs" / f"{record['time'][:7]}.jsonl"
+    path = run_log_path(state, ctx_id, fields.get("gate"))
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("a", encoding="utf-8") as handle:
         handle.write(json.dumps(record, sort_keys=True, ensure_ascii=False) + "\n")
@@ -1655,6 +1670,8 @@ def recent_events(state: State, count: int = 15) -> list[dict[str, Any]]:
         for line in path.read_text(encoding="utf-8").splitlines():
             if line.strip():
                 events.append(json.loads(line))
+    # Several files: order by time (stable, so file order breaks ties).
+    events.sort(key=lambda e: str(e.get("time", "")))
     return list(reversed(events[-count:]))
 
 

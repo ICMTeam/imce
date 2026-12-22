@@ -40,6 +40,12 @@ Two consequences matter in practice:
 are the only paths the node creates or changes, apart from its own
 `research/` records and `docs/STATUS.md`. `acceptance` items are the
 specification. `required_evidence` defaults to `test` and `review`.
+`exports` optionally narrows what the node exports to the nodes that take
+it as an input: its own output paths, or `path#section` for one Markdown
+section of an output file (default: every output). `gate`, `days` and
+`title` are scheduling: they are left out of the context's content hash,
+its claims' fingerprints and its review subject, so moving a node to
+another gate reopens nothing.
 
 **Claim.** `context`, the `acceptance` item it discharges, a one-sentence
 `statement`, `status` (`proposed`, `verified`, `refuted`), `inputs` (the
@@ -89,10 +95,17 @@ node that tested the directory around it.
 **What evidence is bound to.** When a result is recorded the tool stores,
 next to the source and tested-input hashes, the specification of each
 claim it supports (statement, acceptance item and its text, inputs,
-claim dependencies) and the manifest hashes of the node's inputs. A
-result stops counting when any of these changes: a new acceptance text,
-a changed claim or a re-glued prerequisite all require the result to be
-produced again. A passing result cannot be recorded while the node's
+claim dependencies) and the export digests of the node's inputs (what
+each input's glue manifest records it exports). A result stops counting
+when any of these changes: a new acceptance text, a changed claim or a
+prerequisite whose exports changed all require the result to be produced
+again; re-gluing a prerequisite with the same exports does not. Records
+made before 2026-12-23 bound glue manifest hashes and structural context
+hashes (scheduling included); each counts exactly when the content it
+bound is unchanged: the exports at the bound manifest (found in the
+history of HEAD) equal the input's exports now, and the bound context is
+a committed version that differs from the current one only in
+scheduling. A passing result cannot be recorded while the node's
 inputs, or the claims its claims depend on, are not sound, or while its
 outputs hold content in a planned later node's subdirectory. Result files
 live under `research/evidence/files/`, and every record names the claims
@@ -134,7 +147,7 @@ is gone), so a blocked or returned extension cannot ride on its parent's
 gate, and `next` does not offer such a gate. `run begin` hashes raw bytes
 but skips bookkeeping, so saving a result file does not change it; it
 also binds every claim's specification (its owner and its inputs as
-written included) and every node's prerequisites (IDs, glue manifests and
+written included) and every node's prerequisites (IDs, export digests and
 health: every result file about their claims intact), so a result is
 recorded against them as they were when it ran. Tested paths and claim
 inputs are repository paths in normal form. A claim input is not a link,
@@ -190,10 +203,13 @@ ignored); a sparse checkout is refused. The decisive review is the latest one: a
 someone other than the implementer, support every claim of the node and
 name, in its report and its record, the node's current review subject
 (`tools/imce-os context subject CTX-…`, also printed in the brief): a
-digest of the context with its acceptance items, every claim
-specification, the content of every output and of every claim input, and
-every result recorded for the claims. Its `--tested` must cover every
-output. Every review, including a return, names the claims it judges. A
+digest of the context with its acceptance items (scheduling left out),
+every claim specification, and the content of every output and of every
+declared claim input. Results are not part of it: the tool checks
+mechanically that every cited result is on the current content and
+specification, so recording the test round of an accepted review, or
+re-running a test on unchanged content, needs no new review. Its
+`--tested` must cover every output. Every review, including a return, names the claims it judges. A
 review report is recorded once and never cited as a test result.
 
 **Ownership of outputs.** Two nodes may declare nested output paths only
@@ -214,12 +230,17 @@ inside it count only when named themselves (see "Shared paths"). Any other edit 
 unsound until it is re-verified with new results and a new review. Paths
 are written in normal form (no `./`, no trailing `/`).
 
-**Gate result.** A gate passes only when its latest whole-tree result on
-the current tree passed: the full suite run on the merged tree, recorded
-with `evidence add --gate M… --begin <digest>`, where the digest is taken
-with `tools/imce-os gate begin M…` before the first check and must still
-hold when the result is recorded. The digest covers every
-file of the repository, names included (an earlier suite may read what a
+**Gate result.** A gate passes once a whole-tree result latched it: the
+full suite run on the merged tree, recorded with `evidence add --gate M…
+--begin <digest>`, where the digest is taken with `tools/imce-os gate
+begin M…` before the first check and must still hold when the result is
+recorded. A passing result records the membership of its gate's cover and
+of every earlier gate's, and latches each gate whose current members it
+covered: a gate that passed stays passed, whatever changes later or
+fails later, until a node is added to its cover. A later regression is
+found by the next gate's whole-tree run and repaired through
+`gate-repair`. The digest covers every
+file Git tracks, names included (an earlier suite may read what a
 later node adds, and the release ships files no node owns), without the
 whole-tree receipts under `research/evidence/files/gates/`, glue
 manifests, the run log, `docs/STATUS.md` and the root caches and build
@@ -230,22 +251,25 @@ target's content. A claim's specification includes the text of the
 context's reference sections (parsed by CommonMark's rules for line
 endings, fences and ATX headings, so a `#` comment in a code block does
 not end a section), so changing a referenced table needs
-new evidence. The digest uses Git's file list (tracked and new files, ignored
-ones skipped, Git's own entry never counted), so it is the same in every
-worktree. The staged change, after every generated file, is secret-scanned
+new evidence. The digest uses Git's list of tracked files (untracked and
+ignored ones skipped, Git's own entry never counted), so it is the same in
+every worktree and an untracked file does not change it; `gate begin`
+still refuses untracked files that are not ignored, so a suite never runs
+on content outside the commit. The staged change, after every generated file, is secret-scanned
 last before any commit to be integrated; a hit replaces the receipt with a
 redacted failing run. The history scan is repeated on the merged release
 commit before the tag. It is content-addressed, so for every gate but the last a run on a branch
 rebased on `origin/main` (the merge candidate) counts after the merge as
 long as nothing else changed; the last gate also needs its own run on the
-current history (see above). Every whole-tree run is the full suite, so the
-latest one on the current tree decides every gate before the last, and the
-latest release run decides the last.  A later failing run (a failure wins a tie) closes the
-gates; `next` then offers `gate-repair`. The release archive excludes
+current history (see above). The latest release run on the current tree
+decides the last gate (a failure wins a tie). A failing run on the
+current tree for the earliest gate without a latch makes `next` offer
+`gate-repair`. The release archive excludes
 `research/` (export-ignore), so recording evidence never changes it. This checks
 what node-level results cannot: siblings developed in parallel, merges,
 and the exact payload a release ships. `next` offers the run (`gate`)
-once every member is glued.
+only for the earliest gate without a latched pass, once every member of
+its cover is glued and sound.
 
 **Migration.** A node's optional `migration` list names paths it edits or
 removes once, outside its outputs (for example the retired plan files
@@ -261,8 +285,11 @@ hash of a path), `content_hash_equal`, `file_exists`, `claim_verified` and
 `context_glued`. A missing operand is `pending`; a gate needs every check
 to `pass`.
 
-**Run log.** `research/runs/<YYYY-MM>.jsonl`: every start, status change,
-seal and glue, appended by the tool.
+**Run log.** `research/runs/<CTX>.jsonl` (one file per node),
+`gate-<M>.jsonl` for whole-tree runs and `other.jsonl`: every start,
+status change, result, seal and glue, appended by the tool, so branches
+working on different nodes never append to the same file. The monthly
+files of the earlier layout are kept and read.
 
 ## 3. Life of a node
 
@@ -303,8 +330,9 @@ seal and glue, appended by the tool.
    that does not pass against an already glued partner (a partner not yet
    glued meets the overlap at its own glue, and covers require every
    overlap to pass). Fix the blockers. Never edit the checks to pass them.
-9. **Integrate.** Regenerate `docs/STATUS.md`, commit, push, open the pull
-   request and merge it once CI passes. Delete the branch.
+9. **Integrate.** Commit, push, open the pull request and merge it once CI
+   passes. Delete the branch. CI regenerates `docs/STATUS.md` on `main`
+   after the merge; a node branch never commits it.
 
 CI runs only at milestones, which keeps its cost down: on pull requests
 that are not drafts, on pushes to `main`, and when started by hand
@@ -395,7 +423,8 @@ These rules are compiled into every brief. Do not work around them.
 |---|---|
 | `tools/imce-os validate` | Structural check of the whole state (CI) |
 | `tools/imce-os next` | Work to take next |
-| `tools/imce-os status --write` | Regenerate `docs/STATUS.md` |
+| `tools/imce-os status --write` | Regenerate `docs/STATUS.md` (CI does it on `main` after a merge) |
+| `tools/imce-os review CTX-… [--notes F] [--since C]` | Independent Codex review from the tool's prompt template |
 | `tools/imce-os context build\|blockers\|active\|review\|blocked\|planned CTX-…` | Restrict, inspect or change a node |
 | `tools/imce-os claim seal CLM-…` / `claim stale` | Seal a claim / list stale claims |
 | `tools/imce-os overlap [OVL-…]` | Run overlap checks |

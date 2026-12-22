@@ -837,7 +837,40 @@ def validate(state: State) -> list[str]:
     _validate_claims_and_evidence(state, problems)
     _validate_overlaps(state, problems)
     _validate_covers(state, problems)
+    _validate_repository_files(state, problems)
     return problems
+
+
+_ALLOW_RULE = re.compile(r"^Bash\((?:python3 )?(tools/[^ )]*)")
+_DECISION_FILE = re.compile(r"^\d{4}-[a-z0-9-]+\.md$")
+_DECISION_LINK = re.compile(r"\]\((\d{4}-[a-z0-9-]+\.md)\)")
+
+
+def _validate_repository_files(state: State, problems: list[str]) -> None:
+    """Stale files (lead decision of 2026-12-23, P12): every allow rule of
+    ``.claude/settings.json`` that names a script under ``tools/`` names one
+    that exists (a pattern matches at least one), and the decision index
+    ``docs/decisions/README.md`` links exactly the decision records present."""
+    settings = state.root / ".claude" / "settings.json"
+    if settings.is_file():
+        try:
+            rules = (json.loads(settings.read_text(encoding="utf-8")).get("permissions")
+                     or {}).get("allow") or []
+        except (ValueError, AttributeError):
+            rules = None
+            problems.append(".claude/settings.json: not a JSON settings object")
+        for rule in rules or []:
+            match = _ALLOW_RULE.match(str(rule))
+            if match and not list(state.root.glob(match.group(1))):
+                problems.append(f".claude/settings.json: allow rule {rule} names no file")
+    index = state.root / "docs" / "decisions" / "README.md"
+    if index.is_file():
+        linked = set(_DECISION_LINK.findall(index.read_text(encoding="utf-8")))
+        present = {p.name for p in index.parent.iterdir() if _DECISION_FILE.match(p.name)}
+        for name in sorted(linked - present):
+            problems.append(f"docs/decisions/README.md: links {name}, which does not exist")
+        for name in sorted(present - linked):
+            problems.append(f"docs/decisions/README.md: does not list the record {name}")
 
 
 def unpinned_result_files(state: State) -> list[str]:
