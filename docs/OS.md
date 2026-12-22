@@ -129,7 +129,9 @@ no longer exists), the claim's `retired_failures` names the failure, a
 passing successor of the same type about the claim that meets every
 condition but the command and `--config`, and the reason; the review
 subject holds this list, so the independent review judges each
-successor, and a glued manifest binds it. Tested
+successor (a review under an earlier subject formula does not count for
+such a node), and a glued manifest binds it. A named failure is resolved
+only by its named successor, even when an ordinary rerun exists. Tested
 content is judged as the node hashes it (see "Ownership of outputs"): a
 later node's output below a tested path does not reopen the failure, even
 when the pass ran with it present. A change of that output makes the

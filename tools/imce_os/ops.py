@@ -316,6 +316,11 @@ def accepted_subjects(state: State, ctx_id: str, until: str | None = None,
     committed version qualifies at the commit and leaves the others as
     they are now (no search over combinations)."""
     found = {review_subject(state, ctx_id)}
+    if any(v.get("retired_failures") for v in state.claims.values()
+           if v.get("context") == ctx_id):
+        # Only a subject that binds the retirements counts: no earlier
+        # formula held them, so no earlier review judged a successor.
+        return found
     for structure in legacy_structures(state, ctx_id):
         found.update(_legacy_subject(state, ctx_id, structure))
         if until is not None:
@@ -1152,14 +1157,17 @@ def unresolved_failures(state: State, claim_id: str) -> list[str]:
                 and current(e))
 
     def resolved(fail: dict[str, Any]) -> bool:
-        if any(e.get("command") == fail.get("command") and e.get("config") == fail.get("config")
-               and covers(fail, e) for e in results):
-            return True
-        # A command the node replaced: the successor the claim names (judged
-        # by the independent review, whose subject holds the naming).
-        successor = state.evidence.get(successors.get(fail["id"], ""))
-        return successor is not None and claim_id in (successor.get("supports") or []) \
-            and covers(fail, successor)
+        if fail["id"] in successors:
+            # A command the node replaced: only the successor the claim names
+            # resolves it (judged by the independent review, whose subject
+            # holds the naming), so a named successor that does not qualify
+            # leaves the failure open even when an ordinary rerun exists.
+            successor = state.evidence.get(successors[fail["id"]])
+            return successor is not None and claim_id in (successor.get("supports") or []) \
+                and covers(fail, successor)
+        return any(e.get("command") == fail.get("command")
+                   and e.get("config") == fail.get("config")
+                   and covers(fail, e) for e in results)
     return [e["id"] for e in results if e.get("verdict") == "fail" and not resolved(e)]
 
 
