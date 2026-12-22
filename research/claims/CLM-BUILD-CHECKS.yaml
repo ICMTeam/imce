@@ -32,6 +32,14 @@ inputs:
 - CMakeLists.txt
 - CMakePresets.json
 - cmake
+retired_failures:
+- failure: EVD-BUILD-CI-6
+  successor: EVD-BUILD-CI-58
+  reason: EVD-BUILD-CI-6 ran the build workflow's cpu jobs over the cpu-debug and cpu-release
+    presets (push and pull_request events), which P10 replaced by the compiler-named presets
+    (jobs gcc-debug, clang-debug, clang-release and once); the command can no longer run.
+    EVD-BUILD-CI-58 records the replacement workflow on the same claim, including the tidy
+    fixture imce.build.tidy.fixture_fails.header that failed in EVD-BUILD-CI-6.
 evidence:
 - EVD-BUILD-A1-GCC-107
 - EVD-BUILD-A1-CLANG-107
