@@ -38,9 +38,10 @@ acceptance:
     that do not depend on compiler or build type (test preset once). clang-tidy analyses
     each file in its own process, in parallel, and reuses a pass only for the same file,
     headers (as Clang finds them) and compile commands; CTX-BUILD''s tests that do not
-    depend on compiler or build type carry the label once and run, with the Doxygen
-    tests (label docs), only in the test preset once, while configuration-dependent
-    tests (layering, link probes, architecture) run in every configuration; ctest -j
+    depend on compiler or build type carry the label once, and the test presets named
+    by compiler leave them and the Doxygen tests (label docs) to the test preset once,
+    while configuration-dependent tests (layering, link probes, architecture) run in
+    every configuration (cpu-debug and cpu-release, which take CXX, run every test); ctest -j
     is safe; presets are named by compiler and build type, with CUDA presets and one
     binary directory per preset and compiler; the dependency cache is shared between
     worktrees; a compiler cache is used when present; the Doxygen tests run in CI.'

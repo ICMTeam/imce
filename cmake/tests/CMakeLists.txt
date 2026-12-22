@@ -90,7 +90,8 @@ imce_add_expect_test(NAME imce.build.tidy.fixture_passes EXPECT pass ONCE
   COMMAND ${_tidy} "-DFILES=${_imce_fixtures}/tidy/good.cc"
   -P "${_imce_check_dir}/ImceCheckTidy.cmake")
 # The tidy cache reuses a pass only for the same file, headers and compile
-# command, as Clang finds the headers at the time of the check (P10).
+# command, as Clang finds the headers at the time of the check, analysing
+# copies of the inputs of the key (P10).
 imce_add_expect_test(NAME imce.build.tidy.cache EXPECT pass ONCE
   REGEX "the cache reuses only identical inputs" COMMAND
   "${CMAKE_COMMAND}" "-DWORK=${_imce_fixture_builds}/tidy-cache"

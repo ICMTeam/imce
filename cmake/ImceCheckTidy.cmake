@@ -22,7 +22,8 @@
 # SHA-256 of every file its compile entries read as Clang's preprocessor
 # finds them at the time of the run (clang-scan-deps of the same LLVM
 # installation and release as clang-tidy, run on each check, so the build's
-# own dependency records are not used). Without that tool, when a scan
+# own dependency records are not used). clang-tidy analyses copies of
+# .clang-tidy and of the file's database entries taken for the key. Without that tool, when a scan
 # fails, or when a scanned path cannot be read back exactly, every file is
 # analysed. A pass is stored only if a scan after the analysis gives the same
 # key, and a failure is never stored.
@@ -165,10 +166,15 @@ foreach(_i IN LISTS _indices)
   set(_sep ",")
 endforeach()
 string(APPEND _scan_db "]")
+# clang-tidy analyses these copies, from which the keys are made, and not
+# the live .clang-tidy and database, which may change while it runs.
 file(MAKE_DIRECTORY "${TIDY_CACHE}/scan")
 file(WRITE "${TIDY_CACHE}/scan/compile_commands.json" "${_scan_db}")
+file(COPY_FILE "${ROOT}/.clang-tidy" "${TIDY_CACHE}/scan/clang-tidy.yaml")
+set(_config "--config-file=${TIDY_CACHE}/scan/clang-tidy.yaml")
 
-execute_process(COMMAND "${CMAKE_COMMAND}" -E sha256sum "${ROOT}/.clang-tidy"
+execute_process(COMMAND "${CMAKE_COMMAND}" -E sha256sum
+                        "${TIDY_CACHE}/scan/clang-tidy.yaml"
                 OUTPUT_VARIABLE _config_hash)
 string(REGEX REPLACE " .*" "" _config_hash "${_config_hash}")
 string(STRIP "${_version}" _version_line)
@@ -274,7 +280,7 @@ foreach(_path IN ITEMS "${CLANG_TIDY}" "${ROOT}" "${BUILD}" "${TIDY_CACHE}" ${FI
 endforeach()
 string(REPLACE "$" "$$" _q_tidy "${CLANG_TIDY}")
 string(REPLACE "$" "$$" _q_config "${_config}")
-string(REPLACE "$" "$$" _q_build "${BUILD}")
+string(REPLACE "$" "$$" _q_build "${TIDY_CACHE}/scan")
 set(_ninja "rule tidy\n  command = '${_q_tidy}' --quiet '${_q_config}' -p '${_q_build}' '$file' > '$log' 2>&1 && touch '$out'\n  description = clang-tidy $file\n")
 set(_n 0)
 set(_cached 0)

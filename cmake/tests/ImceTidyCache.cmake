@@ -26,6 +26,14 @@
 #   15. d.h clean: cached;                 16. x_y.h faulty: fails;
 #   17. x_y.h clean: cached;               18. other compile flags, rebuilt:
 #                                              analysed.
+# Steps 19-22 run clang-tidy through a wrapper (with clang-scan-deps beside
+# it) that changes the live inputs just before it analyses, as an edit
+# during the check would; the analysis must use the inputs of the key:
+#   19. a.h faulty, the wrapper empties .clang-tidy's checks: fails;
+#   20. .clang-tidy restored, no wrapper: fails, uncached;
+#   21. a.h faulty unless IMCE_TIDY_HIDE, the wrapper adds -DIMCE_TIDY_HIDE
+#       to compile_commands.json: fails;
+#   22. the database restored, no wrapper: fails, uncached.
 
 cmake_minimum_required(VERSION 3.25)
 
@@ -105,9 +113,10 @@ function(_build)
 endfunction()
 # Each step: the expected outcome, the expected count of cached files and,
 # for a failure, the file whose diagnostic is expected (a path suffix).
+set(_tidy "${CLANG_TIDY}")
 function(_check step expect cached)
   execute_process(
-    COMMAND "${CMAKE_COMMAND}" "-DCLANG_TIDY=${CLANG_TIDY}" "-DROOT=${WORK}/."
+    COMMAND "${CMAKE_COMMAND}" "-DCLANG_TIDY=${_tidy}" "-DROOT=${WORK}/."
             "-DBUILD=${_build}" "-DNINJA=${NINJA}" -DJOBS=2 -P "${CHECK}"
     RESULT_VARIABLE _rc OUTPUT_VARIABLE _out ERROR_VARIABLE _out)
   if(expect STREQUAL "pass")
@@ -168,4 +177,56 @@ _check(17 pass 1)
 _configure("-DIMCE_TIDY_CACHE_FLAG=1")
 _build()
 _check(18 pass 0)
+
+# The wrapper: --version goes to clang-tidy; an analysis first applies the
+# change named in <WORK>/mode (once), then runs clang-tidy.
+file(REAL_PATH "${CLANG_TIDY}" _real_tidy)
+get_filename_component(_llvm_bin "${_real_tidy}" DIRECTORY)
+set(_wrap "${WORK}/wrap")
+file(MAKE_DIRECTORY "${_wrap}")
+file(CREATE_LINK "${_llvm_bin}/clang-scan-deps" "${_wrap}/clang-scan-deps" SYMBOLIC)
+string(CONCAT _script
+  "#!/bin/sh\n"
+  "if [ \"$1\" != --version ] && [ -f '${WORK}/mode' ]; then\n"
+  "  mode=$(cat '${WORK}/mode'); rm -f '${WORK}/mode'\n"
+  "  case $mode in\n"
+  "    config) printf 'Checks: \"-*,misc-misplaced-const\"\\n' > '${WORK}/.clang-tidy' ;;\n"
+  "    database) sed -i 's/ -o / -DIMCE_TIDY_HIDE -o /' '${_build}/compile_commands.json' ;;\n"
+  "  esac\n"
+  "fi\n"
+  "exec '${_real_tidy}' \"$@\"\n")
+file(WRITE "${_wrap}/clang-tidy" "${_script}")
+file(CHMOD "${_wrap}/clang-tidy" PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE)
+file(READ "${WORK}/.clang-tidy" _config_text)
+file(READ "${_build}/compile_commands.json" _database_text)
+if(NOT _database_text MATCHES " -o ")
+  message(FATAL_ERROR "ImceTidyCache: no ' -o ' in the database to change")
+endif()
+
+_header(foundation/a.h IMCE_TIDY_CACHE_A_H_ IsSet bad)
+file(WRITE "${WORK}/mode" "config")
+set(_tidy "${_wrap}/clang-tidy")
+_check(19 fail 0 foundation/a.h)
+if(EXISTS "${WORK}/mode")
+  message(FATAL_ERROR "ImceTidyCache: step 19: the wrapper did not run")
+endif()
+file(WRITE "${WORK}/.clang-tidy" "${_config_text}")
+set(_tidy "${CLANG_TIDY}")
+_check(20 fail 0 foundation/a.h)
+string(CONCAT _hidden
+  "// SPDX-License-Identifier: Apache-2.0\n#ifndef IMCE_TIDY_CACHE_A_H_\n"
+  "#define IMCE_TIDY_CACHE_A_H_\n\n#ifdef IMCE_TIDY_HIDE\n"
+  "inline bool IsSet(int flags) { return flags != 0; }\n#else\n"
+  "inline bool IsSet(int flags) { return flags; }\n#endif\n\n"
+  "#endif  // IMCE_TIDY_CACHE_A_H_\n")
+file(WRITE "${WORK}/foundation/a.h" "${_hidden}")
+file(WRITE "${WORK}/mode" "database")
+set(_tidy "${_wrap}/clang-tidy")
+_check(21 fail 0 foundation/a.h)
+if(EXISTS "${WORK}/mode")
+  message(FATAL_ERROR "ImceTidyCache: step 21: the wrapper did not run")
+endif()
+file(WRITE "${_build}/compile_commands.json" "${_database_text}")
+set(_tidy "${CLANG_TIDY}")
+_check(22 fail 0 foundation/a.h)
 message(STATUS "ImceTidyCache: the cache reuses only identical inputs")
