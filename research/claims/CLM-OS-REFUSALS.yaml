@@ -47,8 +47,9 @@ inputs:
 evidence:
 - EVD-OS-TESTS-72
 - EVD-OS-REVIEW-70
+- EVD-OS-REVIEW-71
 input_hashes:
-  claim: 6d3e10dacfd8c320e2f65e2920d332eaf551658502277bc100130293b4a97c40
+  claim: e8fbb25a39a32d8de8534522a702e8e695375da34c3de589e2a92e8dc726b674
   .claude/settings.json: 99bd893de721037b07038f6d9072085c0c3ef3bd6cad056b047237840615d422
   .claude/skills/imce-dev: c38c0697721ff7e5b689df315afbc6dcd346174a70783ced3f284096ee32be3a
   .github/workflows/build.yml: 058a6e7f5b92167619e1967c1dbb4089a08e1fdfb39744b7aef69bb21c7c2cf6
@@ -81,5 +82,5 @@ input_hashes:
   tools/autodev.sh: 7d6b1ca475f7f1be72645eae95b27d0a1ad09b2781cda74524f438c1a80b52ce
   tools/imce-os: db3ddf9fdca51d8a615611da9d1b0dd3a3366524ebbf758bfd54fb23a7e041df
   tools/imce_os: d78ae1e108ae4bfab465d68976d60f75150fd03d8eb53dd0370f373f077a2a73
-sealed_at: '2026-12-22T18:26:54+00:00'
-sealed_commit: 50ebae29df534ef0b6cf7b07349514a15cfcd695
+sealed_at: '2026-12-22T18:29:15+00:00'
+sealed_commit: bc1a9e15e5f82b1233ef2b0a12f8cfe9d0f1ffa9
