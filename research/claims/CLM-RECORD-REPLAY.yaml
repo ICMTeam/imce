@@ -1,0 +1,77 @@
+kind: Claim
+id: CLM-RECORD-REPLAY
+context: CTX-E-RECORD
+acceptance: A1
+statement: A record of engine.record (engine/record/include/imce/engine/record/record.h)
+  holds the request, the event times and the whole OdeRunResult of a RunOde() request,
+  and the ADR 0005 run record (contract run_record 0.1.0) whenever that contract
+  can represent the run, with the reason when it cannot; ReplayRunRecord() runs
+  the request again with the same cards on a clock that returns at its k-th reading
+  the recorded elapsed time of the k-th event, requesting a recorded cancellation
+  at the safe point before its stopped event, and compares the replay's record with
+  the stored one bit by bit in five groups (strategy, steps, verdict, cost, run
+  record; peak memory, a measurement of the process, is kept and not compared).
+  imce.engine.record.replay_test checks, on 34 requests written in the test (retrying
+  runs on the steady clock and on a clock that ticks once per reading, a joint request
+  met at the first attempt, an infeasible one, cancellations at each of the 12 events
+  of a retrying run and at two events on the steady clock, 8 time budgets on a clock
+  advanced by a step observer the replay does not have, 3 time budgets on the ticking
+  clock, a memory budget of one byte, and three requests refused as invalid), that
+  the record written as text reads back as the same document and the same text;
+  that the run record is present exactly when the run has a selection with a candidate
+  and was not cancelled after an attempt that ended, is then a valid contract document
+  whose outcome, reason, chosen candidate, attempts (candidate, status, accepted
+  and rejected steps, work), QoI assessments (one per target, with estimate and
+  judgement, only when the request completed and its last attempt was estimated,
+  else none), total work, weighted work and wall time in seconds (as std::chrono
+  converts nanoseconds) are those of the result, and is otherwise absent with its
+  gap stated (at least 25 of the 34 have one); that the replay reports every group
+  identical and that the replayed OdeRunResult equals the original in every field
+  and counter, doubles by their bits (selection with filter decisions, candidates,
+  weights and source; attempts with their solves' work, estimates and differences,
+  statuses, endpoints, samples and times; events; retry decision and predicted time;
+  verdict with the evidence and judgement of each target; charges); that a refused
+  request is replayed as the same refusal, code and message; that each cancellation
+  stops the request as failed/cancelled at the first safe point of the uncancelled
+  run from the event it is requested at, or does not stop it when no safe point
+  follows (at least 10 do); that the fixtures reach target_met with and without
+  retry, target_missed, infeasible, failed/cancelled, budget_exceeded with and without
+  a stop, and a stop in the retry; that changing the verdict, the retry decision,
+  the steps of an event, an event time, the charged work or the work of the run
+  record in a stored record is reported in the documented groups, and peak memory
+  alone is not; and the tests include a case refusing each of other cards, another
+  record or contract version, and malformed records, one change each (format, member
+  renamed or missing, enumeration name, error code, integer range, kind, an evidence
+  or judgement array of another length than the targets, another contract as run
+  record, an integer of the record or of its run record whose exact value is not
+  an integer, contract violation, attempt without candidate, text not JSON), with
+  the per-target lengths of the lead decision of 2026-12-22 (an attempt with an
+  estimated event and no estimates, an attempt with estimates and no estimated event,
+  a candidate with two predictions for one target, each refused naming a per-target
+  array), and integers written with a fraction or exponent where the schema of the
+  record or of contract run_record wants an integer, which ReadRunRecord() accepts
+  only as JSON integer literals (a fraction on an event time, on the coarse steps
+  and on the candidate of an attempt, on the accepted steps of the run record; an
+  exponent on the coarse steps, on the steps of a run record candidate and on the
+  wall time at the int64 bound 9223372036854775807; memory_bytes as 9007199254740993.0,
+  beyond 2^53, and as 18446744073709551615.0, the uint64 bound; each refused with
+  a message naming its JSON pointer and "integer literal"), while the literal 9007199254740993
+  is read exactly and a number member written with an exponent is read; and a bad
+  id or provenance and a refusal that is not of the request. The tests run in cpu-debug
+  and cpu-release with g++-15 and clang++-21. This is what the tests show, not a
+  proof over all inputs.
+status: verified
+inputs:
+- engine/record
+evidence:
+- EVD-RECORD-DEBUG-GCC-1
+- EVD-RECORD-DEBUG-CLANG-1
+- EVD-RECORD-RELEASE-GCC-1
+- EVD-RECORD-RELEASE-CLANG-1
+- EVD-RECORD-REVIEW-6
+input_hashes:
+  claim: 92ff63b4fd753cd477f6853f6e072cc75b9c11ed2253ba4ddddd2849f8747b44
+  engine: 31759f92571e303db123c1b71030835cf802f3835864eabd24ba2e90e9a43d27
+  engine/record: ae068740cc76a50bc78bd6e40b8e8f9cfecf587269c6921b98cee865d1ed5f80
+sealed_at: '2026-12-21T20:51:44+00:00'
+sealed_commit: e3e024f994b1614a093a58fe6ae7c3840e062ae8

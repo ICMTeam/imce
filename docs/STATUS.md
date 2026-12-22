@@ -6,18 +6,18 @@ Updated 2026-12-22 · target IMCE v1.0 by 2027-03-07 (75 calendar days left)
 
 | Measure | Value |
 |---|---|
-| Work glued | 54.5 of 114.5 node-days (48 %) |
-| Nodes glued | 31 of 60 |
-| Remaining critical path | 22 node-days |
-| Remaining work over 3 parallel lanes | 20.0 days |
-| Forecast | on track (22.0 of 75 days, node-day estimates) |
+| Work glued | 56 of 114.5 node-days (49 %) |
+| Nodes glued | 32 of 60 |
+| Remaining critical path | 21.5 node-days |
+| Remaining work over 3 parallel lanes | 19.5 days |
+| Forecast | on track (21.5 of 75 days, node-day estimates) |
 
 ## Gates
 
 | Gate | Date | Cover | Nodes glued | Passed |
 |---|---|---|---|---|
-| M0 Foundation, contracts and trusted workflow | 2026-12-20 | COV-M0 | 15/15 | yes |
-| M1 Intelligent ODE solve (family A) | 2027-01-10 | COV-M1 | 11/14 | no |
+| M0 Foundation, contracts and trusted workflow | 2026-12-20 | COV-M0 | 15/15 | no |
+| M1 Intelligent ODE solve (family A) | 2027-01-10 | COV-M1 | 12/14 | no |
 | M2 Multiscale elliptic (family B), PC1 web and assistant | 2027-01-31 | COV-M2 | 3/10 | no |
 | M3 Space-time reaction-diffusion (family C), device path, PC2 | 2027-02-14 | COV-M3 | 2/9 | no |
 | M4 Kinetic transport and scattering (family D), PC3 | 2027-02-28 | COV-M4 | 0/7 | no |
@@ -66,7 +66,7 @@ Updated 2026-12-22 · target IMCE v1.0 by 2027-03-07 (75 calendar days left)
 | CTX-S-ODE | M1 | 2.5 | ✅ glued | solvers.ode: relaxation |
 | CTX-E-SELECT-ODE | M1 | 2.5 | ✅ glued | engine.select: rule-based ODE selection |
 | CTX-E-RUN | M1 | 2.5 | ✅ glued | engine.run |
-| CTX-E-RECORD | M1 | 1.5 | ⛔ blocked | engine.record |
+| CTX-E-RECORD | M1 | 1.5 | ✅ glued | engine.record |
 | CTX-APP-CLI | M1 | 1.5 | · planned | CLI |
 | CTX-GATE-M1 | M1 | 1.5 | · planned | Gate M1 campaign and report |
 | CTX-AI-ASSIST | M2 | 2.5 | · planned | PC1: constrained AI assistant |
@@ -88,35 +88,33 @@ Updated 2026-12-22 · target IMCE v1.0 by 2027-03-07 (75 calendar days left)
 | CTX-H2-AUDIT | M5 | 1 | · planned | H2: installation, robustness and licence audit |
 | CTX-H4-RELEASE | M5 | 0.5 | · planned | H4: v1.0 release |
 
-## Blocked
-
-- **CTX-E-RECORD**: Lead decision needed: Codex returned the same two findings three times (EVD-RECORD-REVIEW-1..3): exact decoding of schema integers beyond 2^53 written with a fraction (e.g. 9007199254740993.0) in ReadRunRecord, and length checks of per-target arrays (attempt estimates after an estimated event, predicted_estimates). Decide whether to keep fixing these edge cases or narrow the claims (e.g. refuse integers not written as integer literals). Work and reviews: branch blocked/CTX-E-RECORD (621d306), last report research/evidence/files/CTX-E-RECORD/review-06fecf0.md.
-
 ## Critical path
 
-CTX-E-RECORD → CTX-APP-CLI → CTX-GATE-M1 → CTX-WEB-ODE → CTX-GATE-M2 → CTX-WEB-ELLIPTIC → CTX-GATE-M3 → CTX-WEB-SPACETIME → CTX-GATE-M4 → CTX-H1-HELDOUT → CTX-H3-DOCS → CTX-H2-AUDIT → CTX-H4-RELEASE
+CTX-K-ESTIMATE-SPACE → CTX-S-ELLIPTIC → CTX-E-SELECT-QOI → CTX-GATE-M2 → CTX-WEB-ELLIPTIC → CTX-GATE-M3 → CTX-WEB-SPACETIME → CTX-GATE-M4 → CTX-H1-HELDOUT → CTX-H3-DOCS → CTX-H2-AUDIT → CTX-H4-RELEASE
 
 ## Next
 
+- gate M0 (M0): Whole-tree result of gate M0
 - start CTX-K-ESTIMATE-SPACE (M2): kernels.estimate: spatial, algebraic and model error
+- start CTX-APP-CLI (M1): CLI
 - start CTX-REF-D (M4): Independent references for D1 and D2
 
 ## Recent events
 
 | Time | Event | Node | Note |
 |---|---|---|---|
-| 2026-12-22T00:22:44+00:00 | evidence:pass |  | EVD-GATE-M0-16 test by ci |
+| 2026-12-21T20:51:59+00:00 | glue | CTX-E-RECORD | 1d317f97f7fe8b1a5cbf5e38eb021d2775fd6b588f9c61c0b44614b075aa5f5f |
+| 2026-12-21T20:51:47+00:00 | claim:seal | CTX-E-RECORD | CLM-RECORD-EXPORT |
+| 2026-12-21T20:51:44+00:00 | claim:seal | CTX-E-RECORD | CLM-RECORD-REPLAY |
+| 2026-12-21T20:51:40+00:00 | evidence:pass |  | EVD-RECORD-REVIEW-6 review by codex |
+| 2026-12-21T20:48:13+00:00 | evidence:pass |  | EVD-RECORD-RELEASE-CLANG-1 test by claude |
+| 2026-12-21T19:43:36+00:00 | evidence:pass |  | EVD-RECORD-RELEASE-GCC-1 test by claude |
+| 2026-12-21T18:41:17+00:00 | evidence:pass |  | EVD-RECORD-DEBUG-CLANG-1 test by claude |
+| 2026-12-21T17:39:53+00:00 | evidence:pass |  | EVD-RECORD-DEBUG-GCC-1 test by claude |
+| 2026-12-21T16:27:55+00:00 | evidence:pass |  | EVD-RECORD-REVIEW-5 review by codex |
+| 2026-12-21T16:25:15+00:00 | evidence:fail |  | EVD-RECORD-REVIEW-4 review by codex |
+| 2026-12-21T16:04:37+00:00 | decision | CTX-E-RECORD | Lead decision 2026-12-22 resolving the CTX-E-RECORD block: narrow the claims ins |
+| 2026-12-21T16:04:33+00:00 | status:active | CTX-E-RECORD |  |
 | 2026-12-21T17:41:48+00:00 | glue | CTX-K-SEMIDISCRETE | c0231cfe4b23c87689c8ae5715dbe15a5f6d34b2fdcdf8c1952840c38facfdab |
 | 2026-12-21T17:41:25+00:00 | claim:seal | CTX-K-SEMIDISCRETE | CLM-SEMIDISCRETE-ALGEBRA |
 | 2026-12-21T17:41:20+00:00 | claim:seal | CTX-K-SEMIDISCRETE | CLM-SEMIDISCRETE-ORDERS |
-| 2026-12-21T17:41:13+00:00 | evidence:pass |  | EVD-SEMIDISCRETE-REVIEW-4 review by codex |
-| 2026-12-21T17:32:14+00:00 | evidence:pass |  | EVD-SEMIDISCRETE-RELEASE-CLANG-1 test by claude |
-| 2026-12-21T16:18:44+00:00 | evidence:pass |  | EVD-SEMIDISCRETE-RELEASE-GCC-1 test by claude |
-| 2026-12-21T15:06:58+00:00 | evidence:pass |  | EVD-SEMIDISCRETE-DEBUG-CLANG-1 test by claude |
-| 2026-12-21T13:56:23+00:00 | evidence:pass |  | EVD-SEMIDISCRETE-DEBUG-GCC-1 test by claude |
-| 2026-12-21T12:48:33+00:00 | evidence:pass |  | EVD-SEMIDISCRETE-REVIEW-3 review by codex |
-| 2026-12-21T12:39:22+00:00 | evidence:fail |  | EVD-SEMIDISCRETE-REVIEW-2 review by codex |
-| 2026-12-21T12:25:19+00:00 | evidence:fail |  | EVD-SEMIDISCRETE-REVIEW-1 review by codex |
-| 2026-12-21T11:42:49+00:00 | status:active | CTX-K-SEMIDISCRETE |  |
-| 2026-12-20T12:49:33+00:00 | awaiting-merge | CTX-K-MULTISCALE | PR #54: all 4 cpu CI jobs passed Configure and Build but were cancelled in Test  |
-| 2026-12-20T12:00:33+00:00 | glue | CTX-K-MULTISCALE | f598a5fd846c4fe27a8e3b125b022d032607a122ea4cbb3fde50c44057352726 |
