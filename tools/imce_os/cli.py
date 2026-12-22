@@ -10,7 +10,7 @@ from pathlib import Path
 
 from . import ops, review
 from .model import (
-    CONTEXT_STATUSES, EVIDENCE_TYPES, State, StateError, load, validate,
+    CONTEXT_STATUSES, EVIDENCE_TYPES, State, StateError, load, run_cache, validate,
 )
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -295,7 +295,8 @@ def main(argv: list[str] | None = None) -> int:
 
     args = parser.parse_args(argv)
     try:
-        return args.func(args)
+        with run_cache():  # one command reads one tree (writes invalidate)
+            return args.func(args)
     except StateError as error:
         print(f"imce-os: {error}", file=sys.stderr)
         return 2

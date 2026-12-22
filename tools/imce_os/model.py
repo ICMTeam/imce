@@ -9,6 +9,8 @@ It never executes text found in a manifest.
 
 from __future__ import annotations
 
+import bisect
+import contextlib
 import csv
 import datetime as dt
 import hashlib
@@ -23,6 +25,41 @@ from pathlib import Path
 from typing import Any
 
 import yaml
+
+# The C loader parses the research files exactly as the pure-Python one
+# (tests/os checks it on the repository) and is about ten times faster.
+SAFE_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+
+
+def safe_load(text: Any) -> Any:
+    """``yaml.safe_load`` with the C loader when it is present."""
+    return yaml.load(text, Loader=SAFE_LOADER)
+
+
+# Content hashes memoised for one command (``run_cache``): a command reads a
+# tree that does not change under it, except through the tool's own writes,
+# which call ``invalidate``. Library calls outside a run hash afresh.
+_RUN: dict[Any, Any] | None = None
+
+
+@contextlib.contextmanager
+def run_cache():
+    """Memoises file listings and content hashes until the block ends."""
+    global _RUN
+    outer = _RUN
+    if outer is None:
+        _RUN = {}
+    try:
+        yield
+    finally:
+        _RUN = outer
+
+
+def invalidate() -> None:
+    """Forgets memoised hashes after the tool wrote a file."""
+    if _RUN is not None:
+        _RUN.clear()
+
 
 KINDS = {
     "contexts": "Context",
@@ -123,6 +160,20 @@ def _bookkeeping(rel: str) -> bool:
     return rel not in BOOKKEEPING_RULES and any(is_under(rel, x) for x in BOOKKEEPING)
 
 
+def _under_any(rel: str, parents: list[str] | tuple[str, ...]) -> bool:
+    """``is_under(rel, p)`` for some ``p``, for a ``rel`` in normal form and
+    parents already in normal form (the hot loop of directory hashes)."""
+    for parent in parents:
+        if rel == parent or rel.startswith(parent + "/"):
+            return True
+    return False
+
+
+def _bookkeeping_fast(rel: str) -> bool:
+    """``_bookkeeping`` for a path in normal form."""
+    return rel not in BOOKKEEPING_RULES and _under_any(rel, BOOKKEEPING)
+
+
 def _resolved(root: Path, rel: str) -> str | None:
     """``rel`` with its links resolved, relative to ``root``; None when it
     leaves the repository or cannot be resolved (a link loop)."""
@@ -169,6 +220,15 @@ def _linked(root: Path, rel: str) -> bool:
 
 
 def _file_digest(root: Path, path: Path, raw: bool = False) -> str:
+    if _RUN is not None:
+        key = ("file", str(path), raw)
+        if key not in _RUN:
+            _RUN[key] = _file_digest_now(root, path, raw)
+        return _RUN[key]
+    return _file_digest_now(root, path, raw)
+
+
+def _file_digest_now(root: Path, path: Path, raw: bool = False) -> str:
     rel = path.relative_to(root).as_posix()
     if not raw and rel.startswith("research/claims/") and path.suffix == ".yaml":
         # A claim's bookkeeping (its cited evidence, status and seal) is
@@ -176,7 +236,7 @@ def _file_digest(root: Path, path: Path, raw: bool = False) -> str:
         # citing a result must not outdate that result. Sealing rewrites the
         # file, so it carries no comments.
         try:
-            data = yaml.safe_load(path.read_text(encoding="utf-8"))
+            data = safe_load(path.read_text(encoding="utf-8"))
         except yaml.YAMLError:
             data = None
         if isinstance(data, dict):
@@ -231,17 +291,42 @@ def _is_checkout_root(base: Path) -> bool:
     return _CHECKOUT_ROOTS[base]
 
 
-def _checkout_entries(base: Path, rel: str) -> dict[str, str | None]:
+def _checkout_entries(base: Path, rel: str,
+                      tracked_only: bool = False) -> dict[str, str | None]:
     """Files Git lists below ``rel``: tracked ones (a submodule maps to
-    ``gitlink:<pinned commit>``) and untracked ones that are not ignored
-    (mapped to None: hash what is on disk). Sparse checkouts are refused
-    when the state is loaded."""
+    ``gitlink:<pinned commit>``) and, unless ``tracked_only``, untracked
+    ones that are not ignored (mapped to None: hash what is on disk).
+    Sparse checkouts are refused when the state is loaded. Within a run the
+    whole checkout is listed once and filtered."""
+    if _RUN is not None:
+        key = ("ls", base, tracked_only)
+        if key not in _RUN:
+            listing = _checkout_entries_now(base, ".", tracked_only)
+            _RUN[key] = (sorted(listing), listing)
+        names, listing = _RUN[key]
+        rel = norm_path(rel)
+        if rel in ("", "."):
+            return dict(listing)
+        out = {rel: listing[rel]} if rel in listing else {}
+        start = bisect.bisect_left(names, rel + "/")
+        for name in names[start:]:
+            if not name.startswith(rel + "/"):
+                break
+            out[name] = listing[name]
+        return out
+    return _checkout_entries_now(base, rel, tracked_only)
+
+
+def _checkout_entries_now(base: Path, rel: str,
+                          tracked_only: bool = False) -> dict[str, str | None]:
     entries: dict[str, str | None] = {}
     for line in _git(base, "ls-files", "-s", "-z", "--", rel).decode("utf-8").split("\0"):
         if line:
             meta, path = line.split("\t", 1)
             mode, obj = meta.split()[:2]
             entries[path] = f"gitlink:{obj}" if mode == "160000" else None
+    if tracked_only:
+        return entries
     for path in _git(base, "ls-files", "-o", "--exclude-standard", "-z", "--",
                      rel).decode("utf-8").split("\0"):
         if path:
@@ -347,7 +432,8 @@ def _entry_line(base: Path, item: Path, raw: bool,
 
 
 def hash_path(root: Path, rel: str, exclude: list[str] | tuple[str, ...] = (),
-              raw: bool = False, bookkeeping: bool | None = None) -> str | None:
+              raw: bool = False, bookkeeping: bool | None = None,
+              tracked_only: bool = False) -> str | None:
     """Hashes a file or a directory tree below ``root``.
 
     A file hashes to the SHA-256 of its raw bytes (equal to ``sha256sum``),
@@ -361,10 +447,24 @@ def hash_path(root: Path, rel: str, exclude: list[str] | tuple[str, ...] = (),
     skipped for its name). With ``raw`` a context manifest hashes to its
     bytes like any file. Bookkeeping (lifecycle, evidence, glue, run log,
     status page) is skipped unless ``bookkeeping`` is true; it defaults to
-    ``raw``. A missing path returns ``None``.
+    ``raw``. With ``tracked_only`` (whole-tree digests) a directory in a
+    checkout lists only the files Git tracks, so untracked files in a
+    worktree do not change it. A missing path returns ``None``.
     """
     if bookkeeping is None:
         bookkeeping = raw
+    if _RUN is not None and not _FOLLOWING:
+        # Memoised only outside a link's recursion, whose cycle guard makes
+        # an inner result depend on the route that reached it.
+        key = ("hash", str(root), rel, tuple(exclude), raw, bookkeeping, tracked_only)
+        if key not in _RUN:
+            _RUN[key] = _hash_path_now(root, rel, exclude, raw, bookkeeping, tracked_only)
+        return _RUN[key]
+    return _hash_path_now(root, rel, exclude, raw, bookkeeping, tracked_only)
+
+
+def _hash_path_now(root: Path, rel: str, exclude: list[str] | tuple[str, ...],
+                   raw: bool, bookkeeping: bool, tracked_only: bool) -> str | None:
     base = root.resolve()
     named = base / rel
     if named.is_symlink():
@@ -406,10 +506,11 @@ def hash_path(root: Path, rel: str, exclude: list[str] | tuple[str, ...] = (),
         if not lines:
             return digest  # a plain file: equal to `sha256sum` (claims aside)
         return sha256_bytes(("".join(lines) + f"file\0{digest}\n").encode("utf-8"))
+    excluded = [norm_path(x) for x in exclude]
     if checkout:
-        for item_rel, pin in sorted(_checkout_entries(base, real).items()):
-            if any(is_under(item_rel, x) for x in exclude) or (
-                    not bookkeeping and _bookkeeping(item_rel)):
+        for item_rel, pin in sorted(_checkout_entries(base, real, tracked_only).items()):
+            if _under_any(item_rel, excluded) or (
+                    not bookkeeping and _bookkeeping_fast(item_rel)):
                 continue
             if pin is not None:
                 lines.append(f"{item_rel}\0{pin}\n")  # refused at load; never reached
@@ -493,7 +594,7 @@ class State:
 
 def _load_yaml(path: Path) -> Any:
     with path.open(encoding="utf-8") as handle:
-        return yaml.safe_load(handle)
+        return safe_load(handle)
 
 
 def load(root: Path) -> State:

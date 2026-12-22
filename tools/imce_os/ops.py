@@ -49,7 +49,10 @@ def nested_outputs(state: State, ctx_id: str, rel: str) -> list[tuple[str, str]]
 
 
 def _earlier(state: State, ctx_id: str) -> set[str]:
-    return {c for c in state.contexts if ctx_id in _later(state, c)}
+    cache = state.__dict__.setdefault("_earlier", {})
+    if ctx_id not in cache:
+        cache[ctx_id] = {c for c in state.contexts if ctx_id in _later(state, c)}
+    return cache[ctx_id]
 
 
 def owned_hash(state: State, ctx_id: str | None, rel: str) -> str | None:
@@ -70,6 +73,13 @@ def _not_owned(state: State, ctx_id: str | None, rel: str) -> list[str]:
     ``ctx_id``."""
     if ctx_id is None or ctx_id not in state.contexts:
         return []
+    cache = state.__dict__.setdefault("_not_owned", {})
+    if (ctx_id, rel) not in cache:
+        cache[(ctx_id, rel)] = _not_owned_now(state, ctx_id, rel)
+    return cache[(ctx_id, rel)]
+
+
+def _not_owned_now(state: State, ctx_id: str, rel: str) -> list[str]:
     keep = _earlier(state, ctx_id) | {ctx_id}
     inside = [norm_path(out) for other, ctx in state.contexts.items() if other not in keep
               for out in _outputs(ctx)]
@@ -221,6 +231,7 @@ def now() -> str:
 
 
 def _dump(path: Path, data: dict[str, Any]) -> None:
+    model.invalidate()
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(yaml.safe_dump(data, sort_keys=False, allow_unicode=True,
                                    width=78), encoding="utf-8")
@@ -587,7 +598,7 @@ def seal_claim(state: State, claim_id: str) -> dict[str, str]:
             if tested_hash(state, ctx_id, rel) != digest:
                 raise StateError(f"{claim_id}: {rel} changed since {evd_id}; re-run it")
     path = state.files[claim_id]
-    data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    data = model.safe_load(path.read_text(encoding="utf-8"))
     data["input_hashes"] = {"claim": claim_fingerprint(state, claim_id), **current}
     data["sealed_at"] = now()
     data["sealed_commit"] = git_head(state.root)
@@ -763,6 +774,9 @@ def _report_subject(state: State, evd: dict[str, Any]) -> str | None:
 def context_health(state: State, ctx_id: str, _memo: dict[str, list[str]] | None = None) -> list[str]:
     """Problems of a glued context. Empty when the context is glued and its
     manifest, outputs, claims, evidence and (recursively) inputs still hold."""
+    if _memo is None and model._RUN is not None:
+        # One memo per run (cleared by the tool's writes).
+        _memo = model._RUN.setdefault(("health", id(state)), {})
     memo = {} if _memo is None else _memo
     if ctx_id in memo:
         return memo[ctx_id]
@@ -919,6 +933,7 @@ def glue(state: State, ctx_id: str) -> Path:
     }
     manifest["manifest_hash"] = canonical_hash(manifest)
     out = state.glue_manifest(ctx_id)
+    model.invalidate()
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(manifest, indent=2, sort_keys=True, ensure_ascii=False) + "\n",
                    encoding="utf-8")
