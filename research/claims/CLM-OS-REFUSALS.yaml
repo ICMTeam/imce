@@ -7,7 +7,11 @@ statement: 'The OS tests pass, and for each of the following they include a case
   outdated or unattached reviews, evidence bound to another specification (reference
   sections included) or to unsound prerequisites or claim dependencies, results
   without claims, reused review reports or reports naming no single subject, failures
-  not resolved by a current pass in their own configuration, extensions without
+  not resolved by a current pass in their own configuration (or, for a replaced
+  command, by a successor the claim names in retired_failures) that tests each
+  path the failure tested inside the claim''s declared inputs and the node''s outputs,
+  retired failures named malformed or with a successor that is not a later passing
+  result of the same type about the claim, extensions without
   a fresh cited integration result or one cited by a proposed or stale claim, gates
   without a whole-tree pass that latched them (a pass recorded for a cover without
   a current member, while a member was not glued and sound, or before the repair,
@@ -40,12 +44,12 @@ statement: 'The OS tests pass, and for each of the following they include a case
   gate; and validate, status and next finish within 60 seconds on this repository.
   The claim is what these tests show; it is not a proof that no other state escapes
   the checks.'
-status: verified
+status: proposed
 inputs:
 - tools/imce_os
 - tests/os
 evidence:
-- EVD-OS-TESTS-73
+- EVD-OS-TESTS-74
 - EVD-OS-REVIEW-72
 input_hashes:
   claim: 75d5958c4b9689c97ad052a4bd1d2bbf86d9127bbd52a9909f33a5c2e049a75f

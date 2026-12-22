@@ -1106,6 +1106,36 @@ def _gate_index(state: State, ctx: dict[str, Any]) -> int:
     return order.index(ctx["gate"]) if ctx.get("gate") in order else -1
 
 
+def _retired_failure_problems(state: State, claim_id: str, claim: dict[str, Any]) -> list[str]:
+    """``retired_failures`` names, for a failing result whose command the node
+    replaced, a passing successor of the same type about the same claim and
+    the reason, each failure once."""
+    entries = claim.get("retired_failures")
+    if entries is None:
+        return []
+    if not isinstance(entries, list) or not entries:
+        return ["retired_failures must be a non-empty list"]
+    problems, seen = [], set()
+    for entry in entries:
+        if not (isinstance(entry, dict) and set(entry) == {"failure", "successor", "reason"}
+                and all(isinstance(entry[k], str) and entry[k].strip() for k in entry)):
+            problems.append("each retired failure needs exactly failure, successor and reason")
+            continue
+        fail, succ = state.evidence.get(entry["failure"]), state.evidence.get(entry["successor"])
+        if entry["failure"] in seen:
+            problems.append(f"retired failure {entry['failure']} is named twice")
+        seen.add(entry["failure"])
+        if fail is None or fail.get("verdict") != "fail" or fail.get("type") == "review" \
+                or claim_id not in (fail.get("supports") or []):
+            problems.append(f"retired failure {entry['failure']} is not a failing result "
+                            "about this claim")
+        if succ is None or succ.get("verdict") != "pass" or claim_id not in (
+                succ.get("supports") or []) or (fail and succ.get("type") != fail.get("type")):
+            problems.append(f"successor {entry['successor']} is not a passing result of the "
+                            "same type about this claim")
+    return problems
+
+
 def _validate_claims_and_evidence(state: State, problems: list[str]) -> None:
     for claim_id, claim in state.claims.items():
         where = f"claim {claim_id}"
@@ -1125,6 +1155,7 @@ def _validate_claims_and_evidence(state: State, problems: list[str]) -> None:
                 problems.append(f"{where}: unknown evidence {evd}")
             elif claim_id not in (state.evidence[evd].get("supports") or []):
                 problems.append(f"{where}: evidence {evd} does not support this claim")
+        problems += [f"{where}: {p}" for p in _retired_failure_problems(state, claim_id, claim)]
         hashes = claim.get("input_hashes")
         if hashes is not None and not (isinstance(hashes, dict) and all(
                 isinstance(k, str) and isinstance(v, str) and SHA256.fullmatch(v)

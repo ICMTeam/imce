@@ -980,5 +980,119 @@ class P12StaleFiles(FixtureCase):
                       problems)
 
 
+class P2FailureRetestScope(FixtureCase):
+    """A failure is re-tested on what its claim is about: the paths it tested
+    inside the claim's declared inputs and the node's outputs. A command the
+    node replaced is resolved only by a successor the claim names, which the
+    review subject holds (CTX-BUILD's F11, 2026-12-23)."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.fx.deliver("CTX-CORE", "core", "double", "claude", "codex")
+        write(self.fx.root, "tools/run.py", "print(1)\n")
+
+    def record(self, evd_id: str, verdict: str, tested: list[str], stamp: str,
+               command: str = "check", config: str | None = None, kind: str = "test") -> None:
+        name = f"research/evidence/files/CTX-CORE/{evd_id}.json"
+        write(self.fx.root, name, "{}")
+        ops.add_evidence(self.fx.state(), evd_id, kind, "ci", verdict, command, [name],
+                         tested, ["CLM-CORE"], config=config)
+        self.fx.stamp(evd_id, stamp)
+
+    def retire(self, entries: object) -> None:
+        edit_yaml(self.fx.root / "research/claims/CLM-CORE.yaml",
+                  lambda d: d.__setitem__("retired_failures", entries))
+
+    def test_a_path_outside_the_claim_is_not_re_tested(self) -> None:
+        self.record("EVD-CORE-F", "fail", ["core", "tools"], "2026-01-01T00:00:01+00:00")
+        self.record("EVD-CORE-P", "pass", ["core"], "2026-01-01T00:00:02+00:00")
+        self.assertEqual(ops.unresolved_failures(self.fx.state(), "CLM-CORE"), [])
+        write(self.fx.root, "tools/run.py", "print(2)\n")
+        self.assertEqual(ops.unresolved_failures(self.fx.state(), "CLM-CORE"), [])
+
+    def test_every_tested_path_in_the_scope_is_still_re_tested(self) -> None:
+        write(self.fx.root, "core/a.json", "1")
+        self.record("EVD-CORE-F", "fail", ["core/a.json", "core/api.json", "tools"],
+                    "2026-01-01T00:00:01+00:00")
+        self.record("EVD-CORE-P", "pass", ["core/a.json"], "2026-01-01T00:00:02+00:00")
+        self.assertEqual(ops.unresolved_failures(self.fx.state(), "CLM-CORE"), ["EVD-CORE-F"])
+
+    def test_a_scope_path_inside_a_tested_directory_is_re_tested_by_name(self) -> None:
+        write(self.fx.root, "docs/OS.md", "# OS\n")
+        edit_yaml(self.fx.root / "research/claims/CLM-CORE.yaml",
+                  lambda d: d.__setitem__("inputs", ["core", "docs/OS.md"]))
+        self.record("EVD-CORE-F", "fail", ["core", "docs"], "2026-01-01T00:00:01+00:00")
+        self.record("EVD-CORE-P", "pass", ["core"], "2026-01-01T00:00:02+00:00")
+        self.assertEqual(ops.unresolved_failures(self.fx.state(), "CLM-CORE"), ["EVD-CORE-F"])
+        self.record("EVD-CORE-P2", "pass", ["core", "docs/OS.md"], "2026-01-01T00:00:03+00:00")
+        self.assertEqual(ops.unresolved_failures(self.fx.state(), "CLM-CORE"), [])
+
+    def test_another_command_resolves_only_as_a_named_successor(self) -> None:
+        self.record("EVD-CORE-F", "fail", ["core", "tools"], "2026-01-01T00:00:01+00:00",
+                    command="old workflow", config="cpu")
+        self.record("EVD-CORE-P", "pass", ["core"], "2026-01-01T00:00:02+00:00",
+                    command="new workflow", config="gcc")
+        self.assertEqual(ops.unresolved_failures(self.fx.state(), "CLM-CORE"), ["EVD-CORE-F"])
+        subject = ops.review_subject(self.fx.state(), "CTX-CORE")
+        self.retire([{"failure": "EVD-CORE-F", "successor": "EVD-CORE-P",
+                      "reason": "the node replaced the old workflow"}])
+        self.assertEqual(model.validate(self.fx.state()), [])
+        self.assertEqual(ops.unresolved_failures(self.fx.state(), "CLM-CORE"), [])
+        # The review judges the naming, and a glued manifest binds it.
+        self.assertNotEqual(ops.review_subject(self.fx.state(), "CTX-CORE"), subject)
+        write(self.fx.root, "core/api.json", '{"precision": "quad"}')  # successor outdated
+        self.assertEqual(ops.unresolved_failures(self.fx.state(), "CLM-CORE"), ["EVD-CORE-F"])
+
+    def test_a_successor_must_be_a_later_pass_of_the_same_type_covering_the_scope(self) -> None:
+        write(self.fx.root, "core/a.json", "1")
+        self.record("EVD-CORE-F", "fail", ["core/a.json"], "2026-01-01T00:00:02+00:00",
+                    command="old")
+        self.record("EVD-CORE-EARLY", "pass", ["core/a.json"], "2026-01-01T00:00:01+00:00",
+                    command="new")
+        self.record("EVD-CORE-NARROW", "pass", ["core/api.json"], "2026-01-01T00:00:03+00:00",
+                    command="new")
+        self.record("EVD-CORE-BUILD", "pass", ["core/a.json"], "2026-01-01T00:00:04+00:00",
+                    command="new", kind="build")
+        for successor in ("EVD-CORE-EARLY", "EVD-CORE-NARROW"):
+            self.retire([{"failure": "EVD-CORE-F", "successor": successor, "reason": "replaced"}])
+            self.assertEqual(ops.unresolved_failures(self.fx.state(), "CLM-CORE"),
+                             ["EVD-CORE-F"], successor)
+        self.retire([{"failure": "EVD-CORE-F", "successor": "EVD-CORE-BUILD", "reason": "r"}])
+        self.assertIn("claim CLM-CORE: successor EVD-CORE-BUILD is not a passing result of "
+                      "the same type about this claim", model.validate(self.fx.state()))
+        self.assertEqual(ops.unresolved_failures(self.fx.state(), "CLM-CORE"), ["EVD-CORE-F"])
+
+    def test_malformed_retirements_are_refused(self) -> None:
+        self.record("EVD-CORE-F", "fail", ["core"], "2026-01-01T00:00:01+00:00")
+        self.record("EVD-CORE-P", "pass", ["core"], "2026-01-01T00:00:02+00:00")
+        cases = {
+            "[]": "claim CLM-CORE: retired_failures must be a non-empty list",
+            "[{failure: EVD-CORE-F, successor: EVD-CORE-P}]":
+                "claim CLM-CORE: each retired failure needs exactly failure, successor and reason",
+            "[{failure: EVD-CORE-P, successor: EVD-CORE-P, reason: r}]":
+                "claim CLM-CORE: retired failure EVD-CORE-P is not a failing result about this "
+                "claim",
+            "[{failure: EVD-CORE-F, successor: EVD-CORE-F, reason: r}]":
+                "claim CLM-CORE: successor EVD-CORE-F is not a passing result of the same type "
+                "about this claim",
+            "[{failure: EVD-CORE-F, successor: EVD-CORE-P, reason: r},"
+            " {failure: EVD-CORE-F, successor: EVD-CORE-P, reason: s}]":
+                "claim CLM-CORE: retired failure EVD-CORE-F is named twice",
+        }
+        for text, problem in cases.items():
+            self.retire(yaml.safe_load(text))
+            self.assertIn(problem, model.validate(self.fx.state()), text)
+
+    def test_a_retirement_added_after_gluing_makes_the_node_unsound(self) -> None:
+        ops.glue(self.fx.state(), "CTX-CORE")
+        self.record("EVD-CORE-F", "fail", ["core"], "2026-01-01T00:00:01+00:00", command="old")
+        self.record("EVD-CORE-P", "pass", ["core"], "2026-01-01T00:00:02+00:00", command="new")
+        self.assertTrue(ops.context_health(self.fx.state(), "CTX-CORE"))  # unresolved
+        self.retire([{"failure": "EVD-CORE-F", "successor": "EVD-CORE-P", "reason": "r"}])
+        self.assertEqual(ops.unresolved_failures(self.fx.state(), "CLM-CORE"), [])
+        self.assertIn("CTX-CORE: claim CLM-CORE changed since gluing",
+                      ops.context_health(self.fx.state(), "CTX-CORE"))
+
+
 if __name__ == "__main__":
     unittest.main()

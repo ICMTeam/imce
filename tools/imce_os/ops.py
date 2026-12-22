@@ -280,10 +280,15 @@ def review_subject(state: State, ctx_id: str) -> str:
     claims = sorted(c for c, v in state.claims.items() if v.get("context") == ctx_id)
     material = sorted({p for c in claims for p in _declared_inputs(state.claims[c])
                        if not _bookkeeping(p)})
-    return canonical_hash({"subject": 2, "context": content_context(ctx),
-                           "claims": {c: claim_spec(state, c) for c in claims},
-                           "outputs": {p: owned_hash(state, ctx_id, p) for p in _outputs(ctx)},
-                           "material": {p: tested_hash(state, ctx_id, p) for p in material}})
+    subject = {"subject": 2, "context": content_context(ctx),
+               "claims": {c: claim_spec(state, c) for c in claims},
+               "outputs": {p: owned_hash(state, ctx_id, p) for p in _outputs(ctx)},
+               "material": {p: tested_hash(state, ctx_id, p) for p in material}}
+    retired = {c: state.claims[c]["retired_failures"] for c in claims
+               if state.claims[c].get("retired_failures")}
+    if retired:  # the reviewer judges each named successor
+        subject["retired_failures"] = retired
+    return canonical_hash(subject)
 
 
 def _declared_inputs(claim: dict[str, Any]) -> list[str]:
@@ -1136,16 +1141,48 @@ def unresolved_failures(state: State, claim_id: str) -> list[str]:
             tested_matches(state, ctx_id, rel, digest)
             for rel, digest in (evd.get("tested_inputs") or {}).items())
 
+    claim = state.claims[claim_id]
+    scope = set(_declared_inputs(claim)) | set(_outputs(state.contexts.get(ctx_id) or {}))
+    successors = retired_failures(claim)
+
+    def covers(fail: dict[str, Any], e: dict[str, Any]) -> bool:
+        return (e.get("verdict") == "pass" and e.get("type") == fail.get("type")
+                and str(e.get("recorded_at", "")) > str(fail.get("recorded_at", ""))
+                and required_retest(fail, scope) <= set(e.get("tested_inputs") or {})
+                and current(e))
+
     def resolved(fail: dict[str, Any]) -> bool:
-        return any(e.get("verdict") == "pass" and e.get("type") == fail.get("type")
-                   and e.get("command") == fail.get("command")
-                   and e.get("config") == fail.get("config")
-                   and str(e.get("recorded_at", "")) > str(fail.get("recorded_at", ""))
-                   and set(fail.get("tested_inputs") or {}) <= set(e.get("tested_inputs") or {})
-                   # every path the failure tested, by name
-                   and current(e)
-                   for e in results)
+        if any(e.get("command") == fail.get("command") and e.get("config") == fail.get("config")
+               and covers(fail, e) for e in results):
+            return True
+        # A command the node replaced: the successor the claim names (judged
+        # by the independent review, whose subject holds the naming).
+        successor = state.evidence.get(successors.get(fail["id"], ""))
+        return successor is not None and claim_id in (successor.get("supports") or []) \
+            and covers(fail, successor)
     return [e["id"] for e in results if e.get("verdict") == "fail" and not resolved(e)]
+
+
+def required_retest(fail: dict[str, Any], scope: set[str]) -> set[str]:
+    """Paths a pass must test, each by name, to resolve ``fail``: every path
+    the failure tested that lies in the claim's scope (its declared inputs
+    and the node's outputs), and every scope path inside a directory the
+    failure tested. A path outside the scope is not what the claim is about
+    (P2 of the 2026-12-23 decision), so its change does not reopen the claim."""
+    tested = set(fail.get("tested_inputs") or {})
+    return ({p for p in tested if any(is_under(p, s) for s in scope)}
+            | {s for s in scope if any(is_under(s, p) for p in tested)})
+
+
+def retired_failures(claim: dict[str, Any]) -> dict[str, str]:
+    """The claim's ``retired_failures``: failing result -> passing successor
+    for a failure whose command the node replaced (validated by the model)."""
+    entries = claim.get("retired_failures")
+    if not isinstance(entries, list):
+        return {}
+    return {e["failure"]: e["successor"] for e in entries
+            if isinstance(e, dict) and isinstance(e.get("failure"), str)
+            and isinstance(e.get("successor"), str)}
 
 
 def _report_subject(state: State, evd: dict[str, Any]) -> str | None:
@@ -1277,8 +1314,11 @@ def set_status(state: State, ctx_id: str, status: str, reason: str | None = None
 
 
 def _claim_snapshot(claim: dict[str, Any]) -> dict[str, Any]:
-    return {"acceptance": claim.get("acceptance"), "status": claim.get("status"),
+    snap = {"acceptance": claim.get("acceptance"), "status": claim.get("status"),
             "statement": claim.get("statement"), "input_hashes": claim.get("input_hashes")}
+    if claim.get("retired_failures"):
+        snap["retired_failures"] = claim["retired_failures"]
+    return snap
 
 
 def _evidence_snapshot(evd: dict[str, Any]) -> dict[str, Any]:

@@ -4,7 +4,7 @@ context: CTX-OS
 acceptance: A1
 statement: The repository research state validates, and every baseline module in
   modules.csv is built by some context.
-status: verified
+status: proposed
 inputs:
 - research/contexts
 - research/covers
@@ -13,7 +13,7 @@ inputs:
 - docs/architecture/README.md
 - tools/imce_os
 evidence:
-- EVD-OS-VALIDATE-69
+- EVD-OS-VALIDATE-70
 - EVD-OS-REVIEW-72
 input_hashes:
   claim: 573a217a4acf3c46b4459b84f04eb75c5781e458ccde089091f6aa706753cbba

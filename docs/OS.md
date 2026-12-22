@@ -120,7 +120,16 @@ it is about. A failing result is an unresolved counterexample until a
 later passing result of the same type, command and `--config` (for
 example `gcc-15`, `clang-21`, `cuda-sm86`), on the current claim
 specification, prerequisite manifests and tested content, and tested on
-at least every path the failure was, each by name, is recorded. Tested
+at least every path the failure was inside the claim's scope (its
+declared inputs and the node's outputs), each by name, and every scope
+path inside a directory the failure tested, is recorded. A path outside
+the scope is not what the claim is about, so the pass need not test it.
+When the node replaced the failure's command (a workflow or preset that
+no longer exists), the claim's `retired_failures` names the failure, a
+passing successor of the same type about the claim that meets every
+condition but the command and `--config`, and the reason; the review
+subject holds this list, so the independent review judges each
+successor, and a glued manifest binds it. Tested
 content is judged as the node hashes it (see "Ownership of outputs"): a
 later node's output below a tested path does not reopen the failure, even
 when the pass ran with it present. A change of that output makes the
