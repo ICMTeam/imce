@@ -10,4 +10,6 @@ inputs:
 - cmake/asc
 - cmake/asc.sha256
 - cmake/ImceCheckVendored.cmake
-evidence: []
+evidence:
+- EVD-BUILD-ONCE-107
+- EVD-BUILD-REVIEW-88

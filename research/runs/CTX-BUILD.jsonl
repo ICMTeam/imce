@@ -12,3 +12,6 @@
 {"commit": "639ac7b7eb8029b97bcdb4f24b1832d1a4a9ca4a", "context": "CTX-BUILD", "event": "evidence:pass", "note": "EVD-BUILD-A1-CLANG-107 test by claude", "time": "2026-12-22T20:44:39+00:00"}
 {"commit": "639ac7b7eb8029b97bcdb4f24b1832d1a4a9ca4a", "context": "CTX-BUILD", "event": "evidence:pass", "note": "EVD-BUILD-RELEASE-CLANG-107 test by claude", "time": "2026-12-22T20:47:01+00:00"}
 {"commit": "639ac7b7eb8029b97bcdb4f24b1832d1a4a9ca4a", "context": "CTX-BUILD", "event": "evidence:pass", "note": "EVD-BUILD-WERROR-CONTROL-107 test by claude", "time": "2026-12-22T20:47:15+00:00"}
+{"commit": "ef034b009fdc2f5a6b8902cea4408f9db405f7d5", "context": "CTX-BUILD", "event": "evidence:pass", "note": "EVD-BUILD-CI-57 test by ci", "time": "2026-12-22T20:54:16+00:00"}
+{"commit": "ef034b009fdc2f5a6b8902cea4408f9db405f7d5", "context": "CTX-BUILD", "event": "evidence:pass", "note": "EVD-BUILD-CI-58 test by ci", "time": "2026-12-22T20:54:53+00:00"}
+{"commit": "ef034b009fdc2f5a6b8902cea4408f9db405f7d5", "context": "CTX-BUILD", "event": "note", "note": "EVD-BUILD-CI-57 records build run 51161125917 with sources that are GitHub 404 bodies (a shell word-splitting error left the job IDs out of the log requests); it is cited by no claim. EVD-BUILD-CI-58 records the same run with the five job logs.", "time": "2026-12-22T20:55:05+00:00"}
