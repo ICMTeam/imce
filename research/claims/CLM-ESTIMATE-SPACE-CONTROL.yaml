@@ -1,0 +1,86 @@
+kind: Claim
+id: CLM-ESTIMATE-SPACE-CONTROL
+context: CTX-K-ESTIMATE-SPACE
+acceptance: A1
+statement: 'kernels.estimate.space (mesh_doubling.h, algebraic.h, spatial_work.h)
+  estimates and controls the spatial discretisation and algebraic error of a quantity
+  of interest (QoI). EstimateMeshDoubling observes the QoI''s observation operator
+  on N, 2N and 4N uniform cells, each observation with the caller''s bound alpha
+  of its algebraic error (E2), and from the pointwise differences d1 = max |O_N
+  - O_2N|, d2 = max |O_2N - O_4N| and the observed order log2 d1 - log2 d2 gives
+  eta_h = s (d2 + alpha_2N + alpha_4N) / (2^p - 1) and eta = eta_h + alpha_4N, each
+  operation rounded upward, or assessment_unavailable with its reason and no number
+  (E1): no order p >= 1, coarse cells below the caller''s resolved cells, a non-finite
+  observation, a negative or non-finite algebraic bound, a non-finite difference
+  or estimate, a zero difference, d2 at most the caller''s floor of noise, or an
+  observed order more than the caller''s tolerance from p. ControlMeshDoubling refines
+  by doubling from the first resolved coarse mesh, observing one new mesh per level,
+  until an available eta is at most the tolerance (met) or the budget of cells ends
+  (not met, or unavailable without an available estimate), with the request''s floor
+  of noise and other members unchanged on every level. BoundTridiagonalAlgebraicError
+  bounds the algebraic error of an approximate solution of the two-point flux system
+  (conductances k_i > 0, Dirichlet ends) by R/4 times the summed absolute residuals
+  (R = sum 1/k_i) for the node values and 2 max k_i times that for the fluxes, with
+  a documented allowance for the rounding of the residual. imce.kernels.estimate.space.mesh_doubling
+  checks, on observations known in closed form, the estimate formula (at least the
+  exact value and at most 32 2^-52 relative above it) with safety 1.5 and algebraic
+  bounds, orders 1, 2 and 3, the inclusive order tolerance, every reason of assessment_unavailable,
+  every refusal (nothing observed, every field of the outputs and every work counter
+  unchanged from non-default values), the work counts, that the request is copied
+  on entry, and the control''s refinement (unresolved meshes skipped without observing),
+  budget, unavailable outcomes and that an algebraic bound of 2^-12 on every observation
+  keeps a target of 2^-13 from being met. imce.kernels.estimate.space.algebraic
+  checks that the bounds are at least the true node and flux errors of 400 random
+  systems (N from 2 to 500) whose exact solution and loads are exact in double,
+  perturbed by 1e-3 to 1e-12 or not, that the node bound is attained (to the allowance)
+  at the middle of a uniform chain, that it equals the documented allowance where
+  the residual is exactly zero, that it is at least a perturbation delta sin(pi
+  x) (delta = 1e-4, 1e-8) of a kernels.space solve, every refusal, and that the
+  residuals computed before a kNumerical refusal are counted in the work. imce.kernels.estimate.space.reference,
+  with true errors from the frozen B references (benchmarks/references/B, its digests
+  checked against research/interfaces/ref-B.json and estimate-space.json) and from
+  the exact manufactured solution u = sin(pi x), a = 2 + sin(2 pi x / lambda), for
+  four QoIs (the solution at the observation points, its mean, the recovered gradient
+  and the recovered flux at the points), order 2, order tolerance 0.25 and floor
+  64 (4N) 2^-52: sets per QoI the safety factor max(1, 1 / least effectivity) on
+  calibration cases (lambda = 0.3 and 0.17, N = 40, 80, 160; 6 available per QoI)
+  and reports the effectivity (estimate / true error of the finest observation)
+  per QoI as minimum, median and maximum on the disjoint test cases (lambda = 0.23
+  and 0.13 with N = 40, 80, 160, and B at eps = 1/4, 1/16, 1/64 with N = (16 / eps)
+  k, k = 1, 2, 4; 15 per QoI), checking the outcome of each case: for the solution
+  and the mean all 15 are available and between 1 and 10, the largest on B at eps
+  = 1/64 with coarse N = 4096 (finest 16384), where the algebraic bound exceeds
+  the true error; for the gradient and the flux lambda = 0.23''s 3 are available
+  and between 1 and 1.1, lambda = 0.13''s 3 are not asymptotic and B''s 9 are below
+  the floor (its recovered gradient and flux change between meshes only at the level
+  of rounding); and with s = 1, from the resolved mesh (its floor kept on every
+  level) with at most 2^15 cells and tolerances 1e-3, 1e-5, 1e-7 and 1e-9 on these
+  five test problems, the control has no false success (met, true error of the assessed
+  observation above the tolerance) in 80 controls, with met / not met / unavailable
+  / false failures 18/2/0/0 for the solution and for the mean, 4/2/14/15 for the
+  gradient and 4/2/14/14 for the flux. These are effectivities and outcomes of these
+  cases, not a proof of reliability. The tests run in cpu-debug and cpu-release
+  with g++-15 and clang++-21; the public headers compile with exceptions disabled
+  (imce.kernels.estimate.space.no_exceptions), Doxygen reports no warning for them
+  (imce.kernels.estimate.space.docs), and the module passes the repository''s clang-format,
+  clang-tidy and SPDX checks in the full build of the kernels layer. The work is
+  on the host only.'
+status: verified
+inputs:
+- kernels/estimate/space
+- research/interfaces/estimate-space.json
+evidence:
+- EVD-ESTIMATE-SPACE-DEBUG-GCC-1
+- EVD-ESTIMATE-SPACE-DEBUG-CLANG-1
+- EVD-ESTIMATE-SPACE-RELEASE-GCC-1
+- EVD-ESTIMATE-SPACE-RELEASE-CLANG-1
+- EVD-ESTIMATE-SPACE-REVIEW-3
+- EVD-ESTIMATE-SPACE-REVIEW-4
+input_hashes:
+  claim: 25dd4178e9c128381d884d0a67dcdd6a85cd8d5c564acc3a43c9d8f4358d6a0b
+  kernels: 46ca76d0a60b63c3126dd7fe6717e98d223445c6d77fc440729551f460a3238a
+  kernels/estimate: f877dd0a489ac3d0753571c1656d6014694b3d7455c26b046f088c5ab15bda2b
+  kernels/estimate/space: c1e51fdf7bd0a13299f6b09924f5cd3fc4b9c9929f35d4bbcfef255ed03b1813
+  research/interfaces/estimate-space.json: ddc8eeb07a167a27c5461d80679d8afe99c287fa44aff3b4f42f2b0e6754b8a7
+sealed_at: '2026-12-22T13:34:06+00:00'
+sealed_commit: 6d25eac5f3e9f5b5015487e9cfead07eb2888b02
