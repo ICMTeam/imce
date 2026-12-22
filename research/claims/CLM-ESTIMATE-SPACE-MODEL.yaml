@@ -2,48 +2,58 @@ kind: Claim
 id: CLM-ESTIMATE-SPACE-MODEL
 context: CTX-K-ESTIMATE-SPACE
 acceptance: A2
-statement: 'kernels.estimate.space (model_error.h) gives the coarse (homogenised) model of a 1D periodic
-  diffusion problem -(a u'')'' = f computable, QoI-related model-error evidence: BoundPeriodicModelError,
-  under hypotheses the caller states (period eps, optionally a whole number of periods on the domain,
-  0 < a_min <= a <= a_max, a* in [a_min, a_max], the mean of 1/a over a period within delta* of 1/a*,
-  |f| <= F, |q_0| <= Q for the flux of the exact coarse solution), returns bounds of the difference between
-  the finite-scale and the exact coarse solution at any point, of its mean, of the gradient and of the
-  flux, by the formulas documented in model_error.h with every operation rounded outward, and refuses
-  inconsistent hypotheses (kInvalidArgument) or a bound that is not finite or whose denominator L r_-
-  rounds down to zero (kNumerical); DecideCoarseTarget meets a target only when the model-error bound
-  of the QoI plus an available mesh-doubling estimate of the coarse discretisation, rounded upward, is
-  at most the tolerance, and is unavailable when either is missing, so without model-error evidence the
-  coarse model cannot be marked as meeting a target; DecideTarget decides from the estimate alone for
-  the finite-scale model. imce.kernels.estimate.space.model_error checks the bounds against the documented
-  formulas evaluated in long double (periods 1/4, 1/16, 1/64 and 0.3, whole number of periods or not)
-  and against values worked by hand for B at eps = 1/4, that they are at least the true model errors computed
-  by independent Gauss-Legendre quadrature split at every period boundary and every jump of a, for f =
-  1 and zero end values, (the solution and the gradient sampled at 64 points per period) for 10 media:
-  a = 2 + sin(2 pi x / eps) with eps = 1/4, 1/16, 1/64, 1/3 (whole numbers of periods), 0.3 and 0.07 (not),
-  a = exp(cos(2 pi x / eps)) with eps = 1/8 and 0.11 (a* = 1 / I_0(1)), and a laminate of 1 and 4 with
-  eps = 0.1 and 0.15 (a* = 8/5), each with a gradient error above 0.05, the quadrature''s flux constant
-  matching its closed form to 1e-13 for three media (1/2 + eps/12, 1/2 and 1/2 - 3 eps/20); every refusal
-  (40 inconsistent hypotheses, kNumerical for an overflowing bound and for an underflowing denominator,
-  and kOverflow) with every bound of non-default evidence and every work counter unchanged; and the decisions
-  for available and missing evidence and at the upward-rounded boundary, with a distinct bound per QoI
-  so that each decision uses the bound of its own QoI. imce.kernels.estimate.space.reference, on B at
-  the three frozen periods (benchmarks/references/B, digests checked) with a* from kernels.multiscale
-  (64 nodes of one period) and the hypotheses of B (whole number of periods, 1 <= a <= 3, delta* = 1e-14,
-  F = 1, Q = 1/2 since q_0 = 1/2 - x), checks that the bounds are at least the frozen model errors of
-  all four QoIs at every period (the gradient bound of order 1, above 0.21); that the coarse solve on
-  8, 16 and 32 cells has an available estimate for the solution and the mean, between 0.99 and 1.5 times
-  its error against the frozen u_0, and none for the gradient and the flux (exact up to rounding); and
-  that of the decisions at tolerances 0.25, 0.05, 0.02 and 0.005 exactly 5 are met for the solution and
-  5 for the mean and none for the gradient and the flux, that no decision is a false success (met, true
-  total error of the coarse solution on 32 cells against the frozen u_eps above its tolerance) and that
-  the false failures (not met, true total error within it) are 6, 7, 3 and 9 of the 12 decisions per QoI,
-  and that without model-error evidence no decision is met. The bounds hold under the stated hypotheses;
-  their sharpness on these cases is what the test output reports. The tests run in cpu-debug and cpu-release
-  with g++-15 and clang++-21; the public headers compile with exceptions disabled (imce.kernels.estimate.space.no_exceptions),
-  Doxygen reports no warning for them (imce.kernels.estimate.space.docs), and the module passes the repository''s
-  clang-format, clang-tidy and SPDX checks in the full build of the kernels layer. The work is on the
-  host only.'
-status: proposed
+statement: 'kernels.estimate.space (model_error.h) gives the coarse (homogenised)
+  model of a 1D periodic diffusion problem -(a u'')'' = f computable, QoI-related
+  model-error evidence: BoundPeriodicModelError, under hypotheses the caller states
+  (period eps, optionally a whole number of periods on the domain, 0 < a_min <=
+  a <= a_max, a* in [a_min, a_max], the mean of 1/a over a period within delta*
+  of 1/a*, |f| <= F, |q_0| <= Q for the flux of the exact coarse solution), returns
+  bounds of the difference between the finite-scale and the exact coarse solution
+  at any point, of its mean, of the gradient and of the flux, by the formulas documented
+  in model_error.h with every operation rounded outward, and refuses inconsistent
+  hypotheses (kInvalidArgument) or a bound that is not finite or whose denominator
+  L r_- rounds down to zero (kNumerical); DecideCoarseTarget meets a target only
+  when the model-error bound of the QoI plus an available mesh-doubling estimate
+  of the coarse discretisation, rounded upward, is at most the tolerance, and is
+  unavailable when either is missing, so without model-error evidence the coarse
+  model cannot be marked as meeting a target; DecideTarget decides from the estimate
+  alone for the finite-scale model. imce.kernels.estimate.space.model_error checks
+  the bounds against the documented formulas evaluated in long double (periods 1/4,
+  1/16, 1/64 and 0.3, whole number of periods or not) and against values worked
+  by hand for B at eps = 1/4, that they are at least the true model errors computed
+  by independent Gauss-Legendre quadrature split at every period boundary and every
+  jump of a, for f = 1 and zero end values, (the solution and the gradient sampled
+  at 64 points per period) for 10 media: a = 2 + sin(2 pi x / eps) with eps = 1/4,
+  1/16, 1/64, 1/3 (whole numbers of periods), 0.3 and 0.07 (not), a = exp(cos(2
+  pi x / eps)) with eps = 1/8 and 0.11 (a* = 1 / I_0(1)), and a laminate of 1 and
+  4 with eps = 0.1 and 0.15 (a* = 8/5), each with a gradient error above 0.05, the
+  quadrature''s flux constant matching its closed form to 1e-13 for three media
+  (1/2 + eps/12, 1/2 and 1/2 - 3 eps/20); every refusal (40 inconsistent hypotheses,
+  kNumerical for an overflowing bound and for an underflowing denominator, and kOverflow)
+  with every bound of non-default evidence and every work counter unchanged; and
+  the decisions for available and missing evidence and at the upward-rounded boundary,
+  with a distinct bound per QoI so that each decision uses the bound of its own
+  QoI. imce.kernels.estimate.space.reference, on B at the three frozen periods (benchmarks/references/B,
+  digests checked) with a* from kernels.multiscale (64 nodes of one period) and
+  the hypotheses of B (whole number of periods, 1 <= a <= 3, delta* = 1e-14, F =
+  1, Q = 1/2 since q_0 = 1/2 - x), checks that the bounds are at least the frozen
+  model errors of all four QoIs at every period (the gradient bound of order 1,
+  above 0.21); that the coarse solve on 8, 16 and 32 cells has an available estimate
+  for the solution and the mean, between 0.99 and 1.5 times its error against the
+  frozen u_0, and none for the gradient and the flux (exact up to rounding); and
+  that of the decisions at tolerances 0.25, 0.05, 0.02 and 0.005 exactly 5 are met
+  for the solution and 5 for the mean and none for the gradient and the flux, that
+  no decision is a false success (met, true total error of the coarse solution on
+  32 cells against the frozen u_eps above its tolerance) and that the false failures
+  (not met, true total error within it) are 6, 7, 3 and 9 of the 12 decisions per
+  QoI, and that without model-error evidence no decision is met. The bounds hold
+  under the stated hypotheses; their sharpness on these cases is what the test output
+  reports. The tests run in cpu-debug and cpu-release with g++-15 and clang++-21;
+  the public headers compile with exceptions disabled (imce.kernels.estimate.space.no_exceptions),
+  Doxygen reports no warning for them (imce.kernels.estimate.space.docs), and the
+  module passes the repository''s clang-format, clang-tidy and SPDX checks in the
+  full build of the kernels layer. The work is on the host only.'
+status: verified
 inputs:
 - kernels/estimate/space
 - research/interfaces/estimate-space.json
@@ -53,3 +63,12 @@ evidence:
 - EVD-ESTIMATE-SPACE-RELEASE-GCC-1
 - EVD-ESTIMATE-SPACE-RELEASE-CLANG-1
 - EVD-ESTIMATE-SPACE-REVIEW-3
+- EVD-ESTIMATE-SPACE-REVIEW-4
+input_hashes:
+  claim: e56821cb69726de60bb4cfdb68ea0587d55b341cdf9be2c2f5d71fb35c3ca8e9
+  kernels: 46ca76d0a60b63c3126dd7fe6717e98d223445c6d77fc440729551f460a3238a
+  kernels/estimate: f877dd0a489ac3d0753571c1656d6014694b3d7455c26b046f088c5ab15bda2b
+  kernels/estimate/space: c1e51fdf7bd0a13299f6b09924f5cd3fc4b9c9929f35d4bbcfef255ed03b1813
+  research/interfaces/estimate-space.json: ddc8eeb07a167a27c5461d80679d8afe99c287fa44aff3b4f42f2b0e6754b8a7
+sealed_at: '2026-12-22T13:34:11+00:00'
+sealed_commit: 6d25eac5f3e9f5b5015487e9cfead07eb2888b02
