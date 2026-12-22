@@ -2,63 +2,67 @@ kind: Claim
 id: CLM-BUILD-LAYERS
 context: CTX-BUILD
 acceptance: A2
-statement: 'The targets imce_foundation, imce_kernels, imce_solvers and imce_engine exist
-  in this order. ctest imce.build.layering reads CMake''s resolved target graph (file-API
-  codemodel) for each layer, its link probe, its static, shared, module and object consumer
-  probes and every helper target their dependencies reach, and fails on a dependency on
-  a target of a higher layer (its consumer probes included), an include directory or source
-  file in a higher layer''s directories, a source the target links but does not compile
-  that is named as an object file or library, unless it is an artifact the codemodel lists
-  (such as the objects of an OBJECT library) of a target in the layer''s closure or of
-  a lower layer, named by its own path with no symbolic link on its way (above the build
-  root aside; where CMake puts other object files is not relied on), an include directory
-  from which symbolic links lead into them, a link library that is a higher layer''s artifact
-  or an artifact reached through a symbolic link (a link of the version-link shape described
-  below aside), a link library named as an artifact''s versioned file (libx.so.N for the
-  artifact libx.so) that is not the very file the artifact''s own link chain ends at (a
-  missing one only while the artifact is not built either), a run-path directory (-rpath,
-  -rpath-link, $ORIGIN resolved against the target''s artifact) inside a higher layer''s
-  directories, or inside the project without an artifact of the layer''s closure or a
-  lower layer, any raw compile, link or archive argument outside a flag allowlist that
-  cannot name a file, directory or library, or a missing layer. It checks what the target
-  graph records, not what the toolchain executes: #include directives, compiler and linker
-  launchers, rule variables (CMAKE_<LANG>_COMPILE_OBJECT and similar), the inputs of custom
-  commands and of configure-time copies (configure_file), and the changes custom commands
-  or build steps make to the filesystem, the contents of link libraries outside the project
-  (which may be linker scripts), the contents of a source a target links without compiling
-  whose name is not that of an object file or library (such as a linker script marked
-  EXTERNAL_OBJECT), which file the dynamic loader picks for a needed library name at run
-  time (other libraries in a run-path directory, glibc-hwcaps) and usage requirements
-  that depend on the consumer (evaluated for the probes only) are not inspected; precompiled
-  headers, any name, path or argument the check inspects that holds ''['', '']'' or '';'',
-  any path that holds ''\'', any path or raw argument that holds a character the shell
-  may expand (* ? ` $ ~ { } quotes ! # & | < > ( ), apart from CMake''s own $ORIGIN run
-  path), any directory below an include directory that the check cannot list, a sysroot,
-  and an include directory outside the directories of the layer and those below it, or
-  a link library outside the project, that does not exist when the check runs are refused.
-  For every target of the project, inspected or not, a build directory outside the build
-  tree and an artifact written through a symbolic link are refused, and so is any symbolic
-  link in the build tree, except links of the shape CMake gives version links on a shared
-  library or an executable the codemodel lists (libx.so[.N...] -> libx.so.N... for a shared
-  library, x -> x-N... for an executable), to a file beside them that is no target''s
-  artifact (the codemodel does not record VERSION or SOVERSION, so whether CMake itself
-  made such a link is not checked; the file it leads to, being no target''s artifact,
+statement: 'The targets imce_foundation, imce_kernels, imce_solvers and imce_engine
+  exist in this order. ctest imce.build.layering reads CMake''s resolved target
+  graph (file-API codemodel) for each layer, its link probe, its static, shared,
+  module and object consumer probes and every helper target their dependencies reach,
+  and fails on a dependency on a target of a higher layer (its consumer probes included),
+  an include directory or source file in a higher layer''s directories, a source
+  the target links but does not compile that is named as an object file or library,
+  unless it is an artifact the codemodel lists (such as the objects of an OBJECT
+  library) of a target in the layer''s closure or of a lower layer, named by its
+  own path with no symbolic link on its way (above the build root aside; where CMake
+  puts other object files is not relied on), an include directory from which symbolic
+  links lead into them, a link library that is a higher layer''s artifact or an
+  artifact reached through a symbolic link (a link of the version-link shape described
+  below aside), a link library named as an artifact''s versioned file (libx.so.N
+  for the artifact libx.so) that is not the very file the artifact''s own link chain
+  ends at (a missing one only while the artifact is not built either), a run-path
+  directory (-rpath, -rpath-link, $ORIGIN resolved against the target''s artifact)
+  inside a higher layer''s directories, or inside the project without an artifact
+  of the layer''s closure or a lower layer, any raw compile, link or archive argument
+  outside a flag allowlist that cannot name a file, directory or library, or a missing
+  layer. It checks what the target graph records, not what the toolchain executes:
+  #include directives, compiler and linker launchers, rule variables (CMAKE_<LANG>_COMPILE_OBJECT
+  and similar), the inputs of custom commands and of configure-time copies (configure_file),
+  and the changes custom commands or build steps make to the filesystem, the contents
+  of link libraries outside the project (which may be linker scripts), the contents
+  of a source a target links without compiling whose name is not that of an object
+  file or library (such as a linker script marked EXTERNAL_OBJECT), which file the
+  dynamic loader picks for a needed library name at run time (other libraries in
+  a run-path directory, glibc-hwcaps) and usage requirements that depend on the
+  consumer (evaluated for the probes only) are not inspected; precompiled headers,
+  any name, path or argument the check inspects that holds ''['', '']'' or '';'',
+  any path that holds ''\'', any path or raw argument that holds a character the
+  shell may expand (* ? ` $ ~ { } quotes ! # & | < > ( ), apart from CMake''s own
+  $ORIGIN run path), any directory below an include directory that the check cannot
+  list, a sysroot, and an include directory outside the directories of the layer
+  and those below it, or a link library outside the project, that does not exist
+  when the check runs are refused. For every target of the project, inspected or
+  not, a build directory outside the build tree and an artifact written through
+  a symbolic link are refused, and so is any symbolic link in the build tree, except
+  links of the shape CMake gives version links on a shared library or an executable
+  the codemodel lists (libx.so[.N...] -> libx.so.N... for a shared library, x ->
+  x-N... for an executable), to a file beside them that is no target''s artifact
+  (the codemodel does not record VERSION or SOVERSION, so whether CMake itself made
+  such a link is not checked; the file it leads to, being no target''s artifact,
   is only written by a custom command or build step, whose contents are not inspected);
-  only the directory where the project''s own tests build their fixture projects (cmake/tests/fixtures
-  below the build root) is not searched, and a target of the project built inside it or
-  writing its artifact there is refused; a CMakeCache.txt elsewhere hides nothing. Two
-  targets whose artifacts are one file (the same real directory and name, or the same
-  file once every link is followed) are refused. These rules hold as well when the build
-  root is reached through a symbolic link: the tree is searched from its real path, and
-  artifacts are matched by their real directories as well as by the spelling the codemodel
-  gives. Each layer adds modules at any depth by their CMakeLists.txt, also on an incremental
-  build, with test names qualified by module path, and reaches their headers through a
-  generated umbrella, without edits to CTX-BUILD files. The codemodel judged is the one
-  the build used: the first build of a tree configures once more before it compiles, so
-  the tree is built from a configuration that wrote the codemodel; a built tree without
-  one (the check then has to configure after the build) and a codemodel reply older than
-  build.ninja are refused.'
-status: proposed
+  only the directory where the project''s own tests build their fixture projects
+  (cmake/tests/fixtures below the build root) is not searched, and a target of the
+  project built inside it or writing its artifact there is refused; a CMakeCache.txt
+  elsewhere hides nothing. Two targets whose artifacts are one file (the same real
+  directory and name, or the same file once every link is followed) are refused.
+  These rules hold as well when the build root is reached through a symbolic link:
+  the tree is searched from its real path, and artifacts are matched by their real
+  directories as well as by the spelling the codemodel gives. Each layer adds modules
+  at any depth by their CMakeLists.txt, also on an incremental build, with test
+  names qualified by module path, and reaches their headers through a generated
+  umbrella, without edits to CTX-BUILD files. The codemodel judged is the one the
+  build used: the first build of a tree configures once more before it compiles,
+  so the tree is built from a configuration that wrote the codemodel; a built tree
+  without one (the check then has to configure after the build) and a codemodel
+  reply older than build.ninja are refused.'
+status: verified
 inputs:
 - CMakeLists.txt
 - cmake
@@ -72,4 +76,23 @@ evidence:
 - EVD-BUILD-A1-CLANG-107
 - EVD-BUILD-RELEASE-GCC-107
 - EVD-BUILD-RELEASE-CLANG-107
-- EVD-BUILD-REVIEW-88
+- EVD-BUILD-REVIEW-90
+input_hashes:
+  claim: b4081f5f66fdce18708eb03ddf04cdaadcdcf424b0f6f5c11a3f36b1d59ce80f
+  .clang-format: ab3c954ad2b8ed54d5ad930a63b9a3e50f6981864c4c4c9e43a98e0379c2a605
+  .clang-tidy: 223c7047b8749bec69d3be924fd936903883c4971fd0b817f0c68896d5a97735
+  .github/workflows/build.yml: a514953e341783d901cdce547279f0417b6f74663b447009f23a3f7097ac5664
+  CMakeLists.txt: 2d0ed271edd1bf7b077c1e8601d646a719e9ded7f5f0c91fc5e0249112b9dbcd
+  CMakePresets.json: 521d73cf3a86228d5db23bbd8944fc537a4fa26c0be00648a66531de2467c6d5
+  NOTICE: 74873677b03b7d1e6bc38d6b2f272aaf5f9e7e47f96adbdada268421a6796dff
+  cmake: 7785a511c8f40c6be7fddc42174b88d01c59498b9d0f04b2ac5adb04a02d8c98
+  cmake/ImceCheckVendored.cmake: 7068ffcef40089f8bca5263a77e1b6a7a8ab07f9fc2af71b7a102c3a471254bd
+  cmake/asc: d3b052b418a2a326dcaa99376d19cffab2e2896f33e004ed131d9b1c4076d301
+  cmake/asc.sha256: 8bde9e94c3baf060af629ec60e8f6403c0d331edab46e4c0bc5bfe87dc5c3223
+  engine: b39adb0bb31a899e95e226ca56ac04c4c12cc909b626c620c616acb7fd976082
+  foundation: 56cfa54a177af2cbab8f50e1530131c2e636477cd96365f073ea854adcdbdcc0
+  kernels: 236df05e08ed72324bd6caf5ab77b21c8c5b857b061a6ca7aa181c1c797bc7ac
+  research/interfaces/build.json: 25b38f94db6ed79b9b32847d353c3fe3765614dc1f83e2e4eecc59f7ecb6ca10
+  solvers: 56e04709e559e2a7c2ba991bdb0425fdf3cc4c5f47304a8696b011360b111e26
+sealed_at: '2026-12-22T22:25:52+00:00'
+sealed_commit: d9bce79e760b20e24ee3f6fdb3f8b51f0bafbb07
