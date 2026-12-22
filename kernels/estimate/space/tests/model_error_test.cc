@@ -37,6 +37,8 @@ namespace imce {
 namespace {
 
 using estimate_space_test::ExpectRoundedUp;
+using estimate_space_test::ExpectSameWork;
+using estimate_space_test::SeededWork;
 
 constexpr double kNan = std::numeric_limits<double>::quiet_NaN();
 constexpr double kInf = std::numeric_limits<double>::infinity();
@@ -62,6 +64,12 @@ PeriodicModelHypotheses BLike(double period, bool whole) {
   h.source_max = 1.0;
   h.flux_max = 0.5;
   return h;
+}
+
+// Evidence that no refusal can produce, for checking that a refusal
+// leaves it unchanged.
+ModelErrorAssessment Seeded() {
+  return ModelErrorAssessment::Available(1.0, 2.0, 3.0, 4.0);
 }
 
 // The bounds of model_error.h in long double: solution, mean, gradient,
@@ -387,35 +395,49 @@ TEST(BoundPeriodicModelError, RefusesInconsistentHypothesesUnchanged) {
   with([](PeriodicModelHypotheses& h) { h.source_max = -1.0; });
   with([](PeriodicModelHypotheses& h) { h.flux_max = -1.0; });
   for (const PeriodicModelHypotheses& h : invalid) {
-    ModelErrorAssessment assessment;
-    SpatialEstimateWork work;
+    ModelErrorAssessment assessment = Seeded();
+    SpatialEstimateWork work = SeededWork();
     EXPECT_EQ(BoundPeriodicModelError(h, assessment, work).code(),
               ErrorCode::kInvalidArgument);
-    EXPECT_FALSE(assessment.available());
-    EXPECT_EQ(work.model_error_bounds, 0U);
+    EXPECT_EQ(Bounds(assessment), Bounds(Seeded()));
+    ExpectSameWork(work, SeededWork());
   }
   EXPECT_EQ(invalid.size(), 40U);
 }
 
 // a_min = 1e-300 gives D = 1e300 - 1, and Q D with Q = 1e10 overflows:
-// kNumerical; a full count gives kOverflow; both leave the evidence
-// unchanged.
+// kNumerical. L = eps = 2^-600 with a = 2^500 everywhere makes L r_- =
+// 2^-1100 underflow to zero: kNumerical, not a negative bound. A full
+// count gives kOverflow. Each leaves the evidence and the work unchanged.
 TEST(BoundPeriodicModelError, RefusesAnInfiniteBoundOrAFullCount) {
   PeriodicModelHypotheses h = BLike(0.25, true);
   h.coefficient_min = 1e-300;
   h.effective = 1.0;
   h.flux_max = 1e10;
-  ModelErrorAssessment assessment =
-      ModelErrorAssessment::Available(1.0, 2.0, 3.0, 4.0);
-  SpatialEstimateWork work;
-  EXPECT_EQ(BoundPeriodicModelError(h, assessment, work).code(),
-            ErrorCode::kNumerical);
-  EXPECT_EQ(assessment.bound(ModelQuantity::kFlux), 4.0);
-  EXPECT_EQ(work.model_error_bounds, 0U);
+  PeriodicModelHypotheses tiny;
+  tiny.lower = 0.0;
+  tiny.upper = 0x1p-600;
+  tiny.period = 0x1p-600;
+  tiny.whole_periods = true;
+  tiny.coefficient_min = 0x1p500;
+  tiny.coefficient_max = 0x1p500;
+  tiny.effective = 0x1p500;
+  for (const PeriodicModelHypotheses& numerical : {h, tiny}) {
+    ModelErrorAssessment assessment = Seeded();
+    SpatialEstimateWork work = SeededWork();
+    EXPECT_EQ(BoundPeriodicModelError(numerical, assessment, work).code(),
+              ErrorCode::kNumerical);
+    EXPECT_EQ(Bounds(assessment), Bounds(Seeded()));
+    ExpectSameWork(work, SeededWork());
+  }
+  ModelErrorAssessment assessment = Seeded();
+  SpatialEstimateWork work = SeededWork();
   work.model_error_bounds = std::numeric_limits<std::uint64_t>::max();
+  const SpatialEstimateWork before = work;
   EXPECT_EQ(BoundPeriodicModelError(BLike(0.25, true), assessment, work).code(),
             ErrorCode::kOverflow);
-  EXPECT_EQ(assessment.bound(ModelQuantity::kSolution), 1.0);
+  EXPECT_EQ(Bounds(assessment), Bounds(Seeded()));
+  ExpectSameWork(work, before);
 }
 
 TEST(ModelErrorAssessment, DefaultCarriesNoEvidence) {

@@ -34,6 +34,8 @@ namespace imce {
 namespace {
 
 using estimate_space_test::ExpectRoundedUp;
+using estimate_space_test::ExpectSameWork;
+using estimate_space_test::SeededWork;
 using estimate_space_test::Value;
 using Reason = SpatialUnavailableReason;
 
@@ -119,6 +121,23 @@ void ExpectWork(const SpatialEstimateWork& work, std::uint64_t observations,
   EXPECT_EQ(work.residuals, 0U);
   EXPECT_EQ(work.algebraic_bounds, 0U);
   EXPECT_EQ(work.model_error_bounds, 0U);
+}
+
+// An available assessment that no refusal can produce, and the check that
+// a refusal left it unchanged.
+SpatialAssessment Seeded() {
+  return SpatialAssessment::Available(7, 2.5, 0.25, 0.125, 0.0625, 0.1875);
+}
+
+void ExpectSeeded(const SpatialAssessment& assessment) {
+  const SpatialAssessment seeded = Seeded();
+  EXPECT_EQ(assessment.reason(), seeded.reason());
+  EXPECT_EQ(assessment.cells(), seeded.cells());
+  EXPECT_EQ(assessment.observed_order(), seeded.observed_order());
+  EXPECT_EQ(assessment.difference(), seeded.difference());
+  EXPECT_EQ(assessment.discretisation(), seeded.discretisation());
+  EXPECT_EQ(assessment.algebraic(), seeded.algebraic());
+  EXPECT_EQ(assessment.estimate(), seeded.estimate());
 }
 
 void ExpectUnavailable(const EstimateRun& run, Reason reason,
@@ -360,38 +379,36 @@ TEST(EstimateMeshDoubling, RefusesInvalidRequestsBeforeObserving) {
     invalid.push_back(Request());
     invalid.back().safety = value;
   }
-  const SpatialAssessment before =
-      SpatialAssessment::Unavailable(Reason::kUnresolved, 7);
   for (const MeshDoublingRequest& request : invalid) {
     Synthetic observe;
-    SpatialAssessment assessment = before;
-    SpatialEstimateWork work;
+    SpatialAssessment assessment = Seeded();
+    SpatialEstimateWork work = SeededWork();
     const Status status =
         EstimateMeshDoubling(request, observe, Workspace(), assessment, work);
     EXPECT_EQ(status.code(), ErrorCode::kInvalidArgument);
     EXPECT_TRUE(observe.calls.empty());
-    EXPECT_EQ(assessment.reason(), Reason::kUnresolved);
-    EXPECT_EQ(assessment.cells(), 7);
-    ExpectWork(work, 0, 0, 0, 0);
+    ExpectSeeded(assessment);
+    ExpectSameWork(work, SeededWork());
   }
   // A workspace without memory.
   Synthetic observe;
-  SpatialAssessment assessment = before;
-  SpatialEstimateWork work;
+  SpatialAssessment assessment = Seeded();
+  SpatialEstimateWork work = SeededWork();
   EXPECT_EQ(EstimateMeshDoubling(Request(), observe, MeshDoublingWorkspace(),
                                  assessment, work)
                 .code(),
             ErrorCode::kInvalidArgument);
   EXPECT_TRUE(observe.calls.empty());
-  EXPECT_EQ(assessment.cells(), 7);
+  ExpectSeeded(assessment);
+  ExpectSameWork(work, SeededWork());
 }
 
 TEST(EstimateMeshDoubling, RefusesCountsWithoutRoom) {
   constexpr std::uint64_t kMax = std::numeric_limits<std::uint64_t>::max();
   for (int field = 0; field < 4; ++field) {
     Synthetic observe;
-    SpatialAssessment assessment;
-    SpatialEstimateWork work;
+    SpatialAssessment assessment = Seeded();
+    SpatialEstimateWork work = SeededWork();
     std::uint64_t* const counts[] = {&work.observations, &work.observed_values,
                                      &work.assessments, &work.unavailable};
     *counts[field] = (field < 2) ? kMax - 2 : kMax;
@@ -402,10 +419,8 @@ TEST(EstimateMeshDoubling, RefusesCountsWithoutRoom) {
         ErrorCode::kOverflow)
         << field;
     EXPECT_TRUE(observe.calls.empty());
-    EXPECT_EQ(work.observations, before.observations);
-    EXPECT_EQ(work.observed_values, before.observed_values);
-    EXPECT_FALSE(assessment.available());
-    EXPECT_EQ(assessment.reason(), Reason::kNotAssessed);
+    ExpectSameWork(work, before);
+    ExpectSeeded(assessment);
   }
 }
 
@@ -559,24 +574,32 @@ TEST(ControlMeshDoubling, RefusesAnInvalidToleranceOrBudget) {
     Synthetic observe;
     MeshControlResult result;
     result.outcome = ControlOutcome::kMet;
-    SpatialEstimateWork work;
+    result.assessment = Seeded();
+    SpatialEstimateWork work = SeededWork();
     EXPECT_EQ(ControlMeshDoubling(Control(tolerance, max_cells), observe,
                                   workspace, result, work)
                   .code(),
               ErrorCode::kInvalidArgument);
     EXPECT_TRUE(observe.calls.empty());
     EXPECT_EQ(result.outcome, ControlOutcome::kMet);
-    ExpectWork(work, 0, 0, 0, 0);
+    ExpectSeeded(result.assessment);
+    ExpectSameWork(work, SeededWork());
   }
   // The estimate's own refusals apply.
   Synthetic observe;
   MeshControlRequest request = Control(1.0, 1024);
   request.estimate.safety = 0.0;
   MeshControlResult result;
-  SpatialEstimateWork work;
+  result.outcome = ControlOutcome::kMet;
+  result.assessment = Seeded();
+  SpatialEstimateWork work = SeededWork();
   EXPECT_EQ(
       ControlMeshDoubling(request, observe, workspace, result, work).code(),
       ErrorCode::kInvalidArgument);
+  EXPECT_TRUE(observe.calls.empty());
+  EXPECT_EQ(result.outcome, ControlOutcome::kMet);
+  ExpectSeeded(result.assessment);
+  ExpectSameWork(work, SeededWork());
 }
 
 TEST(ControlMeshDoubling, ReturnsAFailingObservation) {

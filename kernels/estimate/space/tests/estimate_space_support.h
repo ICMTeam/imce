@@ -8,6 +8,7 @@
 
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
 #include <optional>
 #include <vector>
 
@@ -18,6 +19,7 @@
 #include "imce/foundation/core/types.h"
 #include "imce/foundation/runtime/buffer.h"
 #include "imce/foundation/runtime/memory_space.h"
+#include "imce/kernels/estimate/spatial_work.h"
 #include "imce/kernels/quadrature/rule.h"
 
 namespace imce::estimate_space_test {
@@ -93,6 +95,32 @@ TwoPointSystem AssembleTwoPoint(extent_t cells, const A& coefficient,
                       integrate(source, node, node + (0.5 * h));
   }
   return system;
+}
+
+// Work counters that are all non-zero and distinct, for checking that a
+// refusal leaves every counter unchanged.
+inline SpatialEstimateWork SeededWork() {
+  SpatialEstimateWork work;
+  work.observations = 11;
+  work.observed_values = 12;
+  work.assessments = 13;
+  work.unavailable = 14;
+  work.residuals = 15;
+  work.algebraic_bounds = 16;
+  work.model_error_bounds = 17;
+  return work;
+}
+
+// Expects every counter of `work` equal to that of `before`.
+inline void ExpectSameWork(const SpatialEstimateWork& work,
+                           const SpatialEstimateWork& before) {
+  EXPECT_EQ(work.observations, before.observations);
+  EXPECT_EQ(work.observed_values, before.observed_values);
+  EXPECT_EQ(work.assessments, before.assessments);
+  EXPECT_EQ(work.unavailable, before.unavailable);
+  EXPECT_EQ(work.residuals, before.residuals);
+  EXPECT_EQ(work.algebraic_bounds, before.algebraic_bounds);
+  EXPECT_EQ(work.model_error_bounds, before.model_error_bounds);
 }
 
 }  // namespace imce::estimate_space_test

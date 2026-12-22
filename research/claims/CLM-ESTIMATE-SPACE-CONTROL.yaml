@@ -20,38 +20,38 @@ statement: 'kernels.estimate.space (mesh_doubling.h, algebraic.h, spatial_work.h
   a documented allowance for the rounding of the residual. imce.kernels.estimate.space.mesh_doubling checks,
   on observations known in closed form, the estimate formula (at least the exact value and at most 32
   2^-52 relative above it) with safety 1.5 and algebraic bounds, orders 1, 2 and 3, the inclusive order
-  tolerance, every reason of assessment_unavailable, every refusal (nothing observed, outputs and work
-  unchanged), the work counts, that the request is copied on entry, and the control''s refinement (unresolved
-  meshes skipped without observing), budget, unavailable outcomes and that an algebraic bound of 2^-12
-  on every observation keeps a target of 2^-13 from being met. imce.kernels.estimate.space.algebraic checks
-  that the bounds are at least the true node and flux errors of 400 random systems (N from 2 to 500) whose
-  exact solution and loads are exact in double, perturbed by 1e-3 to 1e-12 or not, that the node bound
-  is attained (to the allowance) at the middle of a uniform chain, that it equals the documented allowance
-  where the residual is exactly zero, that it is at least a perturbation delta sin(pi x) (delta = 1e-4,
-  1e-8) of a kernels.space solve, every refusal, and that the residuals computed before a kNumerical refusal
-  are counted in the work. imce.kernels.estimate.space.reference, with true errors from the frozen B references
-  (benchmarks/references/B, its digests checked against research/interfaces/ref-B.json and estimate-space.json)
-  and from the exact manufactured solution u = sin(pi x), a = 2 + sin(2 pi x / lambda), for four QoIs
-  (the solution at the observation points, its mean, the recovered gradient and the recovered flux at
-  the points), order 2, order tolerance 0.25 and floor 64 (4N) 2^-52: sets per QoI the safety factor max(1,
-  1 / least effectivity) on calibration cases (lambda = 0.3 and 0.17, N = 40, 80, 160; 6 available per
-  QoI) and reports the effectivity (estimate / true error of the finest observation) per QoI as minimum,
-  median and maximum on the disjoint test cases (lambda = 0.23 and 0.13 with N = 40, 80, 160, and B at
-  eps = 1/4, 1/16, 1/64 with N = (16 / eps) k, k = 1, 2, 4; 15 per QoI), checking the outcome of each
-  case: for the solution and the mean all 15 are available and between 1 and 10, the largest (about 7)
-  on B at eps = 1/64 with coarse N = 4096 (finest 16384), where the algebraic bound exceeds the true error;
-  for the gradient and the flux lambda = 0.23''s 3 are available and between 1 and 1.1, lambda = 0.13''s
-  3 are not asymptotic and B''s 9 are below the floor (its recovered gradient and flux change between
-  meshes only at the level of rounding); and with s = 1, from the resolved mesh (its floor kept on every
-  level) with at most 2^15 cells and tolerances 1e-3, 1e-5, 1e-7 and 1e-9 on these five test problems,
-  the control has no false success (met, true error of the assessed observation above the tolerance) in
-  80 controls, with met / not met / unavailable / false failures 18/2/0/0 for the solution and for the
-  mean, 4/2/14/15 for the gradient and 4/2/14/14 for the flux. These are effectivities and outcomes of
-  these cases, not a proof of reliability. The tests run in cpu-debug and cpu-release with g++-15 and
-  clang++-21; the public headers compile with exceptions disabled (imce.kernels.estimate.space.no_exceptions),
-  Doxygen reports no warning for them (imce.kernels.estimate.space.docs), and the module passes the repository''s
-  clang-format, clang-tidy and SPDX checks in the full build of the kernels layer. The work is on the
-  host only.'
+  tolerance, every reason of assessment_unavailable, every refusal (nothing observed, every field of the
+  outputs and every work counter unchanged from non-default values), the work counts, that the request
+  is copied on entry, and the control''s refinement (unresolved meshes skipped without observing), budget,
+  unavailable outcomes and that an algebraic bound of 2^-12 on every observation keeps a target of 2^-13
+  from being met. imce.kernels.estimate.space.algebraic checks that the bounds are at least the true node
+  and flux errors of 400 random systems (N from 2 to 500) whose exact solution and loads are exact in
+  double, perturbed by 1e-3 to 1e-12 or not, that the node bound is attained (to the allowance) at the
+  middle of a uniform chain, that it equals the documented allowance where the residual is exactly zero,
+  that it is at least a perturbation delta sin(pi x) (delta = 1e-4, 1e-8) of a kernels.space solve, every
+  refusal, and that the residuals computed before a kNumerical refusal are counted in the work. imce.kernels.estimate.space.reference,
+  with true errors from the frozen B references (benchmarks/references/B, its digests checked against
+  research/interfaces/ref-B.json and estimate-space.json) and from the exact manufactured solution u =
+  sin(pi x), a = 2 + sin(2 pi x / lambda), for four QoIs (the solution at the observation points, its
+  mean, the recovered gradient and the recovered flux at the points), order 2, order tolerance 0.25 and
+  floor 64 (4N) 2^-52: sets per QoI the safety factor max(1, 1 / least effectivity) on calibration cases
+  (lambda = 0.3 and 0.17, N = 40, 80, 160; 6 available per QoI) and reports the effectivity (estimate
+  / true error of the finest observation) per QoI as minimum, median and maximum on the disjoint test
+  cases (lambda = 0.23 and 0.13 with N = 40, 80, 160, and B at eps = 1/4, 1/16, 1/64 with N = (16 / eps)
+  k, k = 1, 2, 4; 15 per QoI), checking the outcome of each case: for the solution and the mean all 15
+  are available and between 1 and 10, the largest on B at eps = 1/64 with coarse N = 4096 (finest 16384),
+  where the algebraic bound exceeds the true error; for the gradient and the flux lambda = 0.23''s 3 are
+  available and between 1 and 1.1, lambda = 0.13''s 3 are not asymptotic and B''s 9 are below the floor
+  (its recovered gradient and flux change between meshes only at the level of rounding); and with s =
+  1, from the resolved mesh (its floor kept on every level) with at most 2^15 cells and tolerances 1e-3,
+  1e-5, 1e-7 and 1e-9 on these five test problems, the control has no false success (met, true error of
+  the assessed observation above the tolerance) in 80 controls, with met / not met / unavailable / false
+  failures 18/2/0/0 for the solution and for the mean, 4/2/14/15 for the gradient and 4/2/14/14 for the
+  flux. These are effectivities and outcomes of these cases, not a proof of reliability. The tests run
+  in cpu-debug and cpu-release with g++-15 and clang++-21; the public headers compile with exceptions
+  disabled (imce.kernels.estimate.space.no_exceptions), Doxygen reports no warning for them (imce.kernels.estimate.space.docs),
+  and the module passes the repository''s clang-format, clang-tidy and SPDX checks in the full build of
+  the kernels layer. The work is on the host only.'
 status: proposed
 inputs:
 - kernels/estimate/space

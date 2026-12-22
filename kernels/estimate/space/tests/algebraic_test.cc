@@ -38,6 +38,8 @@ namespace imce {
 namespace {
 
 using estimate_space_test::AssembleTwoPoint;
+using estimate_space_test::ExpectSameWork;
+using estimate_space_test::SeededWork;
 using estimate_space_test::TwoPointSystem;
 using estimate_space_test::ViewOf;
 
@@ -253,15 +255,14 @@ TEST(BoundTridiagonalAlgebraicError, RefusesInvalidInputsUnchanged) {
   }
   for (Case& c : cases) {
     TridiagonalAlgebraicBound bound{7.0, 8.0};
-    SpatialEstimateWork work;
+    SpatialEstimateWork work = SeededWork();
     EXPECT_EQ(BoundTridiagonalAlgebraicError(ViewOf(c.k), ViewOf(c.f),
                                              ViewOf(c.u), bound, work)
                   .code(),
               c.code);
     EXPECT_EQ(bound.solution, 7.0);
     EXPECT_EQ(bound.flux, 8.0);
-    EXPECT_EQ(work.residuals, 0U);
-    EXPECT_EQ(work.algebraic_bounds, 0U);
+    ExpectSameWork(work, SeededWork());
   }
   // Memory labelled as the device's, for each vector.
   for (int which = 0; which < 3; ++which) {
@@ -269,7 +270,7 @@ TEST(BoundTridiagonalAlgebraicError, RefusesInvalidInputsUnchanged) {
     std::vector<double> f = f3;
     std::vector<double> u = u3;
     TridiagonalAlgebraicBound bound{7.0, 8.0};
-    SpatialEstimateWork work;
+    SpatialEstimateWork work = SeededWork();
     EXPECT_EQ(
         BoundTridiagonalAlgebraicError(
             ViewOf(k, which == 0 ? MemorySpace::kDevice : MemorySpace::kHost),
@@ -279,6 +280,8 @@ TEST(BoundTridiagonalAlgebraicError, RefusesInvalidInputsUnchanged) {
             .code(),
         ErrorCode::kMemoryAccess);
     EXPECT_EQ(bound.solution, 7.0);
+    EXPECT_EQ(bound.flux, 8.0);
+    ExpectSameWork(work, SeededWork());
   }
 }
 
@@ -287,7 +290,7 @@ TEST(BoundTridiagonalAlgebraicError, RefusesInvalidInputsUnchanged) {
 // kOverflow. Both leave the bound unchanged.
 TEST(BoundTridiagonalAlgebraicError, RefusesAnInfiniteBoundOrAFullCount) {
   TridiagonalAlgebraicBound bound{7.0, 8.0};
-  SpatialEstimateWork work;
+  SpatialEstimateWork work = SeededWork();
   std::vector<double> k{1e-308, 1e-308};
   std::vector<double> f{0.0, 1.0, 0.0};
   std::vector<double> u{0.0, 0.0, 0.0};
@@ -296,18 +299,23 @@ TEST(BoundTridiagonalAlgebraicError, RefusesAnInfiniteBoundOrAFullCount) {
                 .code(),
             ErrorCode::kNumerical);
   EXPECT_EQ(bound.solution, 7.0);
-  EXPECT_EQ(work.residuals, 1U);
-  EXPECT_EQ(work.algebraic_bounds, 0U);
+  EXPECT_EQ(bound.flux, 8.0);
+  SpatialEstimateWork charged = SeededWork();
+  ++charged.residuals;
+  ExpectSameWork(work, charged);
   k = {1.0, 1.0};
   for (const bool residuals : {true, false}) {
-    SpatialEstimateWork full;
+    SpatialEstimateWork full = SeededWork();
     (residuals ? full.residuals : full.algebraic_bounds) =
         std::numeric_limits<std::uint64_t>::max();
+    const SpatialEstimateWork before = full;
     EXPECT_EQ(BoundTridiagonalAlgebraicError(ViewOf(k), ViewOf(f), ViewOf(u),
                                              bound, full)
                   .code(),
               ErrorCode::kOverflow);
     EXPECT_EQ(bound.solution, 7.0);
+    EXPECT_EQ(bound.flux, 8.0);
+    ExpectSameWork(full, before);
   }
 }
 

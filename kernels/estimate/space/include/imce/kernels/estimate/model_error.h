@@ -277,7 +277,13 @@ namespace internal_estimate_model_error {
     r_low = std::fmax(r_low, Down(inv_eff_low - h.inverse_mean_error));
     r_high = std::fmin(r_high, Up(inv_eff + h.inverse_mean_error));
   }
-  const double gamma = Up(end_i / Down(length_low * r_low));
+  // L r_- rounded down; zero or below (underflow) has no bound.
+  const double denominator = Down(length_low * r_low);
+  if (!(denominator > 0.0)) {
+    constexpr double kNone = std::numeric_limits<double>::quiet_NaN();
+    return {kNone, kNone, kNone, kNone};
+  }
+  const double gamma = Up(end_i / denominator);
   const double solution = Up(sup_i + Up(Up(gamma * length) * r_high));
   const double gradient = Up(Up(q * d) + Up(gamma * inv_min));
   return {solution, solution, gradient, gamma};
@@ -298,7 +304,8 @@ namespace internal_estimate_model_error {
  *   domain without positive length, a period that is not positive, bounds
  *   that do not satisfy @f$0 < a_{\min} \le a^* \le a_{\max}@f$, or a
  *   negative @f$\delta^*@f$, @f$F@f$ or @f$Q@f$.
- * @retval ErrorCode::kNumerical a bound that is not finite.
+ * @retval ErrorCode::kNumerical a bound that is not finite, or
+ *   @f$L\,r_-@f$ that rounds down to zero or below (underflow).
  * @retval ErrorCode::kOverflow the work count would overflow.
  * @note Thread-safe for distinct outputs; runs on the host only.
  * @ingroup imce_kernels
