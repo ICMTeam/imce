@@ -25,15 +25,18 @@ statement: 'The OS tests pass, and for each of the following they include a case
   is hashed as named; changing a context''s gate, days or title reopens nothing (a result
   that names the manifest or its directory still binds its bytes) while a content change
   does; records made before the repair count only when the content they bound is unchanged
-  (found in the history of HEAD); an untracked file, including one behind a tracked link
-  (created, changed or removed), leaves the whole-tree digest unchanged; a rerun on unchanged
-  content appended after an earlier review needs no new review, while one recorded in
-  the same second, or a replacement of the cited results that drops a path only they tested,
-  does (one testing the same paths does not); an earlier review of a page another node
-  exports from counts with the page as committed at the review''s commit when its exported
-  sections are unchanged; run-log events go to one file per node or gate; and validate,
-  status and next finish within 60 seconds on this repository. The claim is what these
-  tests show; it is not a proof that no other state escapes the checks.'
+  (found in the history of HEAD); an untracked file, including one behind or on the route
+  of a tracked link (created, changed or removed), leaves the whole-tree digest unchanged,
+  in which a link counts by its target text alone; a rerun on unchanged content appended
+  after an earlier review needs no new review, while one recorded in the same second does,
+  and an earlier review counts only while the declared inputs and the results the claims
+  cite that were recorded up to it reconstruct the material it saw (replacing a cited
+  result that tested other paths needs a new review, even by an equivalent rerun); an
+  earlier review of a page another node exports from counts with the page as committed
+  at the review''s commit when its exported sections are unchanged; run-log events go
+  to one file per node or gate; and validate, status and next finish within 60 seconds
+  on this repository. The claim is what these tests show; it is not a proof that no other
+  state escapes the checks.'
 status: proposed
 inputs:
 - tools/imce_os

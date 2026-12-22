@@ -397,11 +397,11 @@ def _link_digest(base: Path, item: Path, raw: bool,
     a change); an excluded or bookkeeping target contributes the text only,
     and a route that cannot be traversed is marked ``untraversable``."""
     text = f"link:{os.readlink(item)}"
-    # Whole-tree digests resolve through tracked files only, before any
-    # other look at the route: an untracked component is absent (ENOENT).
-    routed = _tracked_route(base, item) if tracked_only and _is_checkout_root(base) else None
-    if isinstance(routed, str):
-        return text + f"\0untraversable:{routed}"
+    if tracked_only:
+        # A whole-tree digest hashes every tracked file itself, links and
+        # their tracked targets alike: a link counts by its target text
+        # alone, so nothing untracked or excluded behind it is looked at.
+        return text
     if exclude and _route_enters(base, item, exclude):
         return text  # a route through another node's output counts by its text only
     try:
@@ -417,7 +417,7 @@ def _link_digest(base: Path, item: Path, raw: bool,
         # The kernel walks the link text as written: ``v1/..`` fails when
         # ``v1`` is missing or not a directory, although it normalizes away.
         os.stat(item)
-        target = item.resolve(strict=True) if routed is None else routed
+        target = item.resolve(strict=True)
     except OSError as error:
         return text + f"\0untraversable:{errno.errorcode.get(error.errno, error.errno)}"
     except RuntimeError:
@@ -435,61 +435,6 @@ def _link_digest(base: Path, item: Path, raw: bool,
             _FOLLOWING.discard(target)
         text += f":{inner}"
     return text
-
-
-def _tracked_route(base: Path, item: Path) -> Path | str | None:
-    """Resolves the link ``item`` as if only the files Git tracks existed
-    (whole-tree digests): an untracked target or route component acts as
-    absent (``ENOENT``), so creating, changing or removing it changes
-    nothing. Returns the target, the error name, or None when the route
-    leaves the checkout (then the ordinary resolution applies)."""
-    tracked = _checkout_entries(base, ".", True)
-    names = sorted(tracked)
-
-    def kind(rel: str) -> str | None:
-        path = base / rel
-        if rel in tracked:
-            if path.is_symlink():
-                return "link"
-            return "file" if path.is_file() else None
-        start = bisect.bisect_left(names, rel + "/")
-        return "dir" if path.is_dir() and not path.is_symlink() and start < len(names) \
-            and names[start].startswith(rel + "/") else None
-
-    budget = [40]
-
-    def walk(cur: Path, text: str) -> Path | str | None:
-        if text.startswith("/"):
-            lexical = Path(os.path.normpath(text))
-            if lexical != base and base not in lexical.parents:
-                return None
-            cur, text = base, lexical.relative_to(base).as_posix()
-        parts = [x for x in text.split("/") if x not in ("", ".")]
-        for i, part in enumerate(parts):
-            if part == "..":
-                if cur == base:
-                    return None
-                cur = cur.parent
-                continue
-            nxt = cur / part
-            found = kind(nxt.relative_to(base).as_posix())
-            if found is None:
-                return "ENOENT"
-            if found == "link":
-                budget[0] -= 1
-                if budget[0] < 0:
-                    return "ELOOP"
-                got = walk(cur, os.readlink(nxt))
-                if not isinstance(got, Path):
-                    return got
-                nxt = got
-                found = "file" if got.is_file() else "dir"
-            if found == "file" and i < len(parts) - 1:
-                return "ENOTDIR"
-            cur = nxt
-        return cur
-
-    return walk(item.parent, os.readlink(item))
 
 
 def _entry_line(base: Path, item: Path, raw: bool,
@@ -523,7 +468,9 @@ def hash_path(root: Path, rel: str, exclude: list[str] | tuple[str, ...] = (),
     status page) is skipped unless ``bookkeeping`` is true; it defaults to
     ``raw``. With ``tracked_only`` (whole-tree digests) a directory in a
     checkout lists only the files Git tracks, so untracked files in a
-    worktree do not change it. A missing path returns ``None``.
+    worktree do not change it, and a link in it counts by its target text
+    alone (its tracked target is hashed as itself). A missing path returns
+    ``None``.
     """
     if bookkeeping is None:
         bookkeeping = raw

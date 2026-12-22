@@ -540,7 +540,8 @@ class P4EarlierRecordsStayValid(FixtureCase):
         self.assertFalse(any("no independent accepting review" in p for p in
                              ops.acceptance_problems(self.fx.state(), "CTX-CORE")))
 
-    def rerun(self, when: str | None, replace: bool, extra: bool = True) -> list[str]:
+    def rerun(self, when: str | None, replace: bool, extra: bool = True,
+              again: tuple[str, ...] = ("core",)) -> list[str]:
         """CTX-CORE reviewed in the earlier format with a result that also
         tested docs/OS.md; then an equivalent passing rerun on unchanged
         content that tests only core is cited (appended, or in place of the
@@ -548,9 +549,9 @@ class P4EarlierRecordsStayValid(FixtureCase):
         self.make_legacy_core(tested=["core", "docs/OS.md"] if extra else None)
         files = "research/evidence/files/CTX-CORE/"
         write(self.fx.root, files + "rerun.json", '{"passed": 3}')
-        begin = ops.inputs_digest(self.fx.state(), ["core"])
+        begin = ops.inputs_digest(self.fx.state(), list(again))
         ops.add_evidence(self.fx.state(), "EVD-CORE-RERUN", "test", "ci", "pass", "ctest",
-                         [files + "rerun.json"], ["core"], ["CLM-CORE"], begin=begin)
+                         [files + "rerun.json"], list(again), ["CLM-CORE"], begin=begin)
         review = self.fx.state().evidence["EVD-CORE-REVIEW-1"]["recorded_at"]
         self.fx.stamp("EVD-CORE-RERUN", when or review)
         edit_yaml(self.fx.root / "research/claims/CLM-CORE.yaml", lambda d: d.update(
@@ -566,12 +567,20 @@ class P4EarlierRecordsStayValid(FixtureCase):
         # The one-second record time cannot order them: it counts as reviewed.
         self.assertTrue(self.rerun(None, replace=False))
 
-    def test_replacing_the_reviewed_result_with_one_testing_the_same_paths_keeps_it(
+    def test_replacing_a_reviewed_result_that_tested_only_declared_inputs_keeps_it(
             self) -> None:
-        # The reconstructed material and the result records (all kept) are
-        # those the review saw, on unchanged content.
+        # The declared inputs alone reconstruct the material, and the result
+        # records (all kept) are those the review saw, on unchanged content.
         self.assertEqual(self.rerun("2099-01-01T00:00:00+00:00", replace=True, extra=False),
                          [])
+
+    def test_replacing_a_result_that_tested_more_needs_a_new_review_even_if_equivalent(
+            self) -> None:
+        # Narrowed (lead decision 2026-12-22): the material is reconstructed
+        # only from citations recorded up to the review, so even a rerun that
+        # tests the same extra path does not restore it.
+        self.assertTrue(self.rerun("2099-01-01T00:00:00+00:00", replace=True,
+                                   again=("core", "docs/OS.md")))
 
     def test_replacing_the_reviewed_result_needs_a_new_review(self) -> None:
         # docs/OS.md, tested only by the replaced result, drops out of the
@@ -758,6 +767,24 @@ class P6TrackedTreeDigest(FixtureCase):
         write(self.fx.root, "data/b.txt", "tracked now\n")
         commit_all(self.fx.root, "b tracked")
         self.assertNotEqual(ops.gate_tree_digest(self.fx.state()), before)
+
+    def test_a_link_counts_by_its_text_alone_in_the_whole_tree_digest(self) -> None:
+        write(self.fx.root, "AGENTS.md", "agents\n")
+        (self.fx.root / "abs").symlink_to(f"{self.fx.root}/scratch/../AGENTS.md")
+        (self.fx.root / "receipt").symlink_to("research/evidence/files/gates/future.json")
+        commit_all(self.fx.root, "fixture")
+        before = ops.gate_tree_digest(self.fx.state())
+        write(self.fx.root, "scratch", "an untracked file on the route\n")
+        self.assertEqual(ops.gate_tree_digest(self.fx.state()), before)  # creation
+        (self.fx.root / "scratch").unlink()
+        self.assertEqual(ops.gate_tree_digest(self.fx.state()), before)  # removal
+        write(self.fx.root, "research/evidence/files/gates/future.json", "{}")
+        commit_all(self.fx.root, "an excluded target, now tracked")
+        self.assertEqual(ops.gate_tree_digest(self.fx.state()), before)
+        (self.fx.root / "receipt").unlink()
+        (self.fx.root / "receipt").symlink_to("AGENTS.md")
+        commit_all(self.fx.root, "retargeted")
+        self.assertNotEqual(ops.gate_tree_digest(self.fx.state()), before)  # the text counts
 
     def test_agents_directory_is_ignored(self) -> None:
         self.assertIn("/.agents/", (ROOT / ".gitignore").read_text().splitlines())

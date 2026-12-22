@@ -255,8 +255,9 @@ manifests, the run log, `docs/STATUS.md` and the root caches and build
 output: one fixed input set for every run, so runs are always comparable.
 Take it on a clean checkout. Lifecycle files count here, and a regular
 file is never skipped for its name. A link counts by its target text and, inside the repository, by its
-target's content, resolved through tracked files only (an untracked
-target or route component counts as absent). A claim's specification includes the text of the
+target's content; in this digest, which hashes every tracked file
+itself, a link counts by its target text alone, so nothing untracked or
+excluded behind it counts. A claim's specification includes the text of the
 context's reference sections (parsed by CommonMark's rules for line
 endings, fences and ATX headings, so a `#` comment in a code block does
 not end a section), so changing a referenced table needs

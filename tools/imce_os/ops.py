@@ -300,8 +300,9 @@ def accepted_subjects(state: State, ctx_id: str, until: str | None = None,
     the current content under any committed version of the manifest that
     differs only in scheduling, with all results, or only those recorded up
     to the review (an appended rerun recorded in a later second does not
-    count against it; replacing the claims' cited results, or a rerun in the
-    same second, needs a new review). Each candidate hashes the current
+    count against it; a rerun in the same second, or a replacement of a
+    cited result that tested paths beyond the declared inputs, even by an
+    equivalent rerun, needs a new review). Each candidate hashes the current
     content of every output and material path, so a match means the
     reviewed content equals the current content. The one exception (P2): a
     material path another node exports from may instead be hashed as it
