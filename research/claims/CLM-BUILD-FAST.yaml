@@ -23,9 +23,11 @@ statement: 'On the 16-core development machine each of the presets gcc-debug, gc
   that do not depend on compiler or build type carry the label once; tests of other nodes
   keep their labels. The presets set cmake/imce-ninja as the make program, which runs Ninja
   under an exclusive lock per build directory and lets Ninja''s own nested calls through (imce.build.ninja_lock),
-  and the trees CTX-BUILD''s tests make at run time inside the build tree lie below <build>/cmake/tests/fixtures,
-  which the layering check does not search (the listing cases that need a tree outside any
-  Git work tree make it under /tmp), so the recorded runs pass under ctest -j 16. The presets
+  and the fixture projects and listing work trees CTX-BUILD''s tests make at run time inside
+  the build tree lie below <build>/cmake/tests/fixtures, which the layering check does not
+  search (the listing cases that need a tree outside any Git work tree make it under /tmp;
+  imce.build.tidy keeps its cache, analysis database and generated Ninja file in <build>/imce_tidy_cache,
+  which holds no symbolic link), so the recorded runs pass under ctest -j 16. The presets
   are named gcc-, clang- and cuda-gcc- with debug or release, each in build/<preset> (cpu-debug
   and cpu-release, which take CXX, in build/<preset>-<CXX>), and set IMCE_DEPENDENCY_CACHE
   to $HOME/.cache/imce/dependencies and IMCE_REQUIRE_DOXYGEN to ON; ccache or sccache launches
