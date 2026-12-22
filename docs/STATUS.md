@@ -16,7 +16,7 @@ Updated 2026-12-22 · target IMCE v1.0 by 2027-03-07 (75 calendar days left)
 
 | Gate | Date | Cover | Nodes glued | Passed |
 |---|---|---|---|---|
-| M0 Foundation, contracts and trusted workflow | 2026-12-20 | COV-M0 | 15/15 | no |
+| M0 Foundation, contracts and trusted workflow | 2026-12-20 | COV-M0 | 15/15 | yes |
 | M1 Intelligent ODE solve (family A) | 2027-01-10 | COV-M1 | 12/14 | no |
 | M2 Multiscale elliptic (family B), PC1 web and assistant | 2027-01-31 | COV-M2 | 3/10 | no |
 | M3 Space-time reaction-diffusion (family C), device path, PC2 | 2027-02-14 | COV-M3 | 2/9 | no |
@@ -94,7 +94,6 @@ CTX-K-ESTIMATE-SPACE → CTX-S-ELLIPTIC → CTX-E-SELECT-QOI → CTX-GATE-M2 →
 
 ## Next
 
-- gate M0 (M0): Whole-tree result of gate M0
 - start CTX-K-ESTIMATE-SPACE (M2): kernels.estimate: spatial, algebraic and model error
 - start CTX-APP-CLI (M1): CLI
 - start CTX-REF-D (M4): Independent references for D1 and D2
@@ -103,6 +102,8 @@ CTX-K-ESTIMATE-SPACE → CTX-S-ELLIPTIC → CTX-E-SELECT-QOI → CTX-GATE-M2 →
 
 | Time | Event | Node | Note |
 |---|---|---|---|
+| 2026-12-22T05:52:47+00:00 | evidence:pass |  | EVD-GATE-M0-17 test by ci |
+| 2026-12-22T00:22:44+00:00 | evidence:pass |  | EVD-GATE-M0-16 test by ci |
 | 2026-12-21T20:51:59+00:00 | glue | CTX-E-RECORD | 1d317f97f7fe8b1a5cbf5e38eb021d2775fd6b588f9c61c0b44614b075aa5f5f |
 | 2026-12-21T20:51:47+00:00 | claim:seal | CTX-E-RECORD | CLM-RECORD-EXPORT |
 | 2026-12-21T20:51:44+00:00 | claim:seal | CTX-E-RECORD | CLM-RECORD-REPLAY |
@@ -116,5 +117,3 @@ CTX-K-ESTIMATE-SPACE → CTX-S-ELLIPTIC → CTX-E-SELECT-QOI → CTX-GATE-M2 →
 | 2026-12-21T16:04:37+00:00 | decision | CTX-E-RECORD | Lead decision 2026-12-22 resolving the CTX-E-RECORD block: narrow the claims ins |
 | 2026-12-21T16:04:33+00:00 | status:active | CTX-E-RECORD |  |
 | 2026-12-21T17:41:48+00:00 | glue | CTX-K-SEMIDISCRETE | c0231cfe4b23c87689c8ae5715dbe15a5f6d34b2fdcdf8c1952840c38facfdab |
-| 2026-12-21T17:41:25+00:00 | claim:seal | CTX-K-SEMIDISCRETE | CLM-SEMIDISCRETE-ALGEBRA |
-| 2026-12-21T17:41:20+00:00 | claim:seal | CTX-K-SEMIDISCRETE | CLM-SEMIDISCRETE-ORDERS |
