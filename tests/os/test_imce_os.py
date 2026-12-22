@@ -206,7 +206,7 @@ class Fixture:
         # The reviewer quotes the subject printed in the node's brief.
         subject = ops.review_subject(self.state(), ctx)
         write(self.root, f"research/evidence/files/{ctx}/review-{tag}.md",
-              f"Findings: none.\n\nSUBJECT: {subject}\n\nVERDICT: accept\n")
+              f"Findings: none (round {tag}).\n\nSUBJECT: {subject}\n\nVERDICT: accept\n")
         ops.add_evidence(state, f"EVD-{short}-REVIEW-{tag}", "review", reviewer, "pass",
                          "codex exec", [f"research/evidence/files/{ctx}/review-{tag}.md"],
                          reviewed or [folder], [f"CLM-{short}"])
@@ -638,11 +638,13 @@ class RoundThreeTests(FixtureCase):
         self.fx.deliver("CTX-CORE", "core", "double", "claude", "codex", tag="2")
         ops.glue(self.fx.state(), "CTX-CORE")
         state = self.fx.state()
-        self.assertIn("CTX-TIME: input CTX-CORE was re-glued or lost its manifest",
-                      ops.context_health(state, "CTX-TIME"))
+        # The re-glue changed what CTX-CORE exports (core/more.h), so its
+        # consumer must produce its results again (P1 keeps this).
+        self.assertIn("CTX-TIME: an input's exports changed since gluing (or it lost its "
+                      "manifest)", ops.context_health(state, "CTX-TIME"))
         ops.set_status(state, "CTX-TIME", "active")
         blockers = ops.glue_blockers(self.fx.state(), "CTX-TIME")
-        self.assertTrue(any("other input manifests" in b for b in blockers), blockers)
+        self.assertTrue(any("other input exports" in b for b in blockers), blockers)
 
     def test_cover_needs_every_member_of_its_gate(self) -> None:
         self.fx.deliver("CTX-CORE", "core", "double", "claude", "codex")
@@ -859,11 +861,16 @@ class RoundFiveTests(FixtureCase):
                              ["research/evidence/files/r.md"], ["core"], [])
         self.assertIn("must name the claims", str(caught.exception))
 
-    def test_new_result_after_review_needs_a_new_review(self) -> None:
+    def test_new_result_needs_a_new_review_only_when_the_content_changed(self) -> None:
+        # P7 (lead decision of 2026-12-23): reviews judge content, not reruns.
         self.fx.deliver("CTX-CORE", "core", "double", "claude", "codex")
         write(self.fx.root, "research/evidence/files/CTX-CORE/extra.json", '{"passed": 9}')
         ops.add_evidence(self.fx.state(), "EVD-CORE-EXTRA", "test", "ci", "pass", "ctest",
                          ["research/evidence/files/CTX-CORE/extra.json"], ["core"], ["CLM-CORE"])
+        blockers = ops.glue_blockers(self.fx.state(), "CTX-CORE")
+        self.assertFalse(any(b.startswith("no independent accepting review") for b in blockers),
+                         blockers)
+        write(self.fx.root, "core/more.h", "// new\n")
         blockers = ops.glue_blockers(self.fx.state(), "CTX-CORE")
         self.assertTrue(any(b.startswith("no independent accepting review") for b in blockers))
 
@@ -1083,7 +1090,7 @@ class IntegrationTests(FixtureCase):
 class RoundEightTests(FixtureCase):
     """Regressions for the eighth independent review of CTX-OS."""
 
-    def test_gate_needs_a_whole_tree_result_on_the_current_tree(self) -> None:
+    def test_gate_latches_on_a_whole_tree_pass(self) -> None:
         self.fx.deliver("CTX-CORE", "core", "double", "claude", "codex")
         ops.glue(self.fx.state(), "CTX-CORE")
         self.fx.gate_result("M0", verdict="fail")
@@ -1091,12 +1098,15 @@ class RoundEightTests(FixtureCase):
         self.assertFalse(ops.cover_report(self.fx.state(), "COV-M0")["passed"])
         self.fx.gate_result("M0")
         self.assertTrue(ops.cover_report(self.fx.state(), "COV-M0")["passed"])
-        # Any later change to the combined tree, here an extension that
-        # merges in, makes the whole-tree result outdated.
+        # Since the repair of 2026-12-23 (P5) the pass latches M0: a later
+        # change to the combined tree, here an extension that merges in,
+        # leaves it passed; the next gate's whole-tree run, on the changed
+        # tree, finds any regression.
+        latch = ops.cover_report(self.fx.state(), "COV-M0")["integration"]
         write(self.fx.root, "core/ext/added.h", "// merged from a parallel branch\n")
         report = ops.cover_report(self.fx.state(), "COV-M0")
-        self.assertIsNone(report["integration"])
-        self.assertFalse(report["passed"])
+        self.assertEqual(report["integration"], latch)
+        self.assertEqual(ops.gate_results(self.fx.state(), "M0"), [])  # none on this tree
 
     def test_scheduler_offers_the_gate_run_once_all_members_are_glued(self) -> None:
         self.fx.deliver("CTX-CORE", "core", "double", "claude", "codex")
@@ -1158,28 +1168,33 @@ class RoundNineTests(FixtureCase):
         self.fx.deliver("CTX-CORE", "core", "double", "claude", "codex")
         ops.glue(self.fx.state(), "CTX-CORE")
 
-    def test_a_later_failure_closes_the_gate(self) -> None:
+    def test_a_later_failure_does_not_reopen_a_latched_gate(self) -> None:
+        # P5: a gate that passed stays passed; the next gate's run finds a
+        # regression and `gate-repair` mends it there.
         self.fx.gate_result("M0")
         self.fx.stamp(self.fx.gate_ids("M0")[0], "2026-01-01T00:00:00+00:00")
         self.assertTrue(ops.cover_report(self.fx.state(), "COV-M0")["passed"])
         self.fx.gate_result("M0", verdict="fail")
-        self.assertFalse(ops.cover_report(self.fx.state(), "COV-M0")["passed"])
+        self.assertTrue(ops.cover_report(self.fx.state(), "COV-M0")["passed"])
+        self.assertNotIn("M0", [w["context"] for w in ops.ready_contexts(self.fx.state())])
+        self.fx.gate_result("M1", verdict="fail")
         work = ops.ready_contexts(self.fx.state())
-        self.assertEqual((work[0]["action"], work[0]["context"]), ("gate-repair", "M0"))
+        self.assertEqual((work[0]["action"], work[0]["context"]), ("gate-repair", "M1"))
 
     def test_a_same_second_failure_wins(self) -> None:
-        self.fx.gate_result("M0")
-        self.fx.gate_result("M0", verdict="fail")
-        for evd_id in self.fx.gate_ids("M0"):
+        # The last gate (the release) keeps the rule of the latest run.
+        self.fx.gate_result("M1")
+        self.fx.gate_result("M1", verdict="fail")
+        for evd_id in self.fx.gate_ids("M1"):
             self.fx.stamp(evd_id, "2026-01-01T00:00:00+00:00")
-        self.assertIsNone(ops.gate_integration(self.fx.state(), "M0"))
+        self.assertIsNone(ops.gate_integration(self.fx.state(), "M1"))
 
     def test_shared_packaging_inputs_belong_to_the_gate_tree(self) -> None:
         write(self.fx.root, "NOTICE", "v1\n")
-        self.fx.gate_result("M0")
-        self.assertTrue(ops.cover_report(self.fx.state(), "COV-M0")["passed"])
+        self.fx.gate_result("M1")
+        self.assertIsNotNone(ops.gate_integration(self.fx.state(), "M1"))
         write(self.fx.root, "NOTICE", "v2\n")
-        self.assertFalse(ops.cover_report(self.fx.state(), "COV-M0")["passed"])
+        self.assertIsNone(ops.gate_integration(self.fx.state(), "M1"))
 
     def test_the_tree_must_not_change_during_the_run(self) -> None:
         begin = ops.gate_begin(self.fx.state())
@@ -1200,13 +1215,17 @@ class RoundNineTests(FixtureCase):
 class RoundTenTests(FixtureCase):
     """Regressions for the tenth independent review of CTX-OS."""
 
-    def test_a_later_node_change_outdates_an_earlier_gate(self) -> None:
+    def test_a_later_node_change_is_in_the_next_run_and_keeps_the_latch(self) -> None:
         self.fx.deliver("CTX-CORE", "core", "double", "claude", "codex")
         ops.glue(self.fx.state(), "CTX-CORE")
         self.fx.gate_result("M0")
         self.assertTrue(ops.cover_report(self.fx.state(), "COV-M0")["passed"])
+        before = ops.gate_tree_digest(self.fx.state())
         write(self.fx.root, "time/catalog.json", '{"ids": ["direct"]}')  # read by M0's suite
-        self.assertFalse(ops.cover_report(self.fx.state(), "COV-M0")["passed"])
+        # The change is in the whole tree the next gate's run tests; M0 stays
+        # latched (P5).
+        self.assertNotEqual(ops.gate_tree_digest(self.fx.state()), before)
+        self.assertTrue(ops.cover_report(self.fx.state(), "COV-M0")["passed"])
 
     def test_one_whole_tree_run_speaks_for_every_gate(self) -> None:
         self.fx.deliver("CTX-CORE", "core", "double", "claude", "codex")
@@ -1264,10 +1283,10 @@ class RoundFourteenTests(FixtureCase):
     def test_any_shipped_file_belongs_to_the_tree(self) -> None:
         self.fx.deliver("CTX-CORE", "core", "double", "claude", "codex")
         ops.glue(self.fx.state(), "CTX-CORE")
-        self.fx.gate_result("M0")
-        self.assertTrue(ops.cover_report(self.fx.state(), "COV-M0")["passed"])
+        self.fx.gate_result("M1")
+        self.assertIsNotNone(ops.gate_integration(self.fx.state(), "M1"))  # the release
         write(self.fx.root, "docs/decisions/0099-new.md", "# New\n")  # owned by no node
-        self.assertFalse(ops.cover_report(self.fx.state(), "COV-M0")["passed"])
+        self.assertIsNone(ops.gate_integration(self.fx.state(), "M1"))
 
     def test_status_page_does_not_outdate_the_run(self) -> None:
         before = ops.gate_tree_digest(self.fx.state())
@@ -1529,7 +1548,7 @@ class RoundTwentyOneTests(FixtureCase):
         # The same pass, merged from a branch that ran on another prerequisite.
         path = self.fx.root / "research/evidence/EVD-TIME-HELD-P.yaml"
         data = yaml.safe_load(path.read_text())
-        data["context_inputs"] = {"CTX-CORE": "0" * 64}
+        data["input_exports"] = {"CTX-CORE": "0" * 64}
         path.write_text(yaml.safe_dump(data))
         self.assertEqual(ops.unresolved_failures(self.fx.state(), "CLM-TIME"),
                          ["EVD-TIME-HELD-F"])

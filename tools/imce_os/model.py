@@ -125,6 +125,19 @@ def structural_context(data: dict[str, Any]) -> dict[str, Any]:
     return {k: v for k, v in data.items() if k not in VOLATILE_CONTEXT_KEYS}
 
 
+# Scheduling metadata: where and when a node is planned, not what it is.
+# Moving a node to another gate, re-estimating it or retitling it reopens
+# nothing (lead decision of 2026-12-23, P3).
+SCHEDULING_CONTEXT_KEYS = ("gate", "days", "title")
+
+
+def content_context(data: dict[str, Any]) -> dict[str, Any]:
+    """A context manifest without lifecycle and scheduling fields: what its
+    content hash, claim fingerprints and review subject bind."""
+    return {k: v for k, v in structural_context(data).items()
+            if k not in SCHEDULING_CONTEXT_KEYS}
+
+
 ABSENT = hashlib.sha256(b"imce-os: verified absent").hexdigest()
 
 
@@ -983,6 +996,7 @@ def _validate_contexts(state: State, problems: list[str]) -> None:
                 problems.append(f"{where}: output {rel} overlaps a shared path")
         if not isinstance(ctx.get("migration", []) or [], list):
             problems.append(f"{where}: migration must be a list of paths")
+        problems.extend(f"{where}: {p}" for p in exports_problems(ctx))
         acceptance = ctx.get("acceptance") or []
         ids = [a.get("id") for a in acceptance if isinstance(a, dict) and a.get("text")]
         if len(ids) != len(acceptance) or not all(ids):
@@ -1019,6 +1033,31 @@ def _validate_contexts(state: State, problems: list[str]) -> None:
             if is_under(p_early, p_late):
                 problems.append(f"context {late}: output {p_late} contains output {p_early} "
                                 f"of the earlier node {early}; extend it in a subdirectory")
+
+
+def exports_problems(ctx: dict[str, Any]) -> list[str]:
+    """Problems with a context's ``exports``: when given, a non-empty list
+    of its own output paths (or paths inside them), each optionally with a
+    ``#section`` slug naming one Markdown section of a file."""
+    if "exports" not in ctx:
+        return []
+    declared = ctx["exports"]
+    if not isinstance(declared, list) or not declared or not all(
+            isinstance(e, str) for e in declared):
+        return ["exports must be a non-empty list of output paths or path#section entries"]
+    outputs = [p for p in (ctx.get("outputs") or {}).get("paths", []) or []
+               if isinstance(p, str)]
+    problems = []
+    for entry in declared:
+        rel, _, anchor = entry.partition("#")
+        if _bad_path(rel) or ("#" in entry and not re.fullmatch(r"[\w-]+", anchor)):
+            problems.append(f"export {entry!r} must be a path in normal form, optionally "
+                            "with a #section slug")
+        elif not any(is_under(rel, out) for out in outputs):
+            problems.append(f"export {entry} is not inside an output of the node")
+    if len(set(declared)) != len(declared):
+        problems.append("exports are listed twice")
+    return problems
 
 
 def _gate_index(state: State, ctx: dict[str, Any]) -> int:
