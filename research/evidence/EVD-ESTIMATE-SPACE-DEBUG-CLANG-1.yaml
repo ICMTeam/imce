@@ -1,0 +1,31 @@
+kind: Evidence
+id: EVD-ESTIMATE-SPACE-DEBUG-CLANG-1
+type: test
+by: claude
+verdict: pass
+commit: 9bf697444923e83945b9f1be4a1c4daeef31916a
+command: rm -rf build/cpu-debug && export CXX=clang++-21 && cmake --preset cpu-debug
+  -DIMCE_REQUIRE_DOXYGEN=ON && cmake --build --preset cpu-debug && ctest --preset
+  cpu-debug --timeout 7200 && ctest --preset cpu-debug -R '^imce[.]kernels[.]estimate[.]space[.]'
+  -V
+recorded_at: '2026-12-22T10:48:00+00:00'
+sources:
+- path: research/evidence/files/CTX-K-ESTIMATE-SPACE/debug-clang-21-1.log
+  sha256: a575e9ca9a987bce32b760c1934782c0cc897e9d1d4044184b7218ab95115d3b
+tested_inputs:
+  kernels: 46ca76d0a60b63c3126dd7fe6717e98d223445c6d77fc440729551f460a3238a
+  kernels/estimate: f877dd0a489ac3d0753571c1656d6014694b3d7455c26b046f088c5ab15bda2b
+  kernels/estimate/space: c1e51fdf7bd0a13299f6b09924f5cd3fc4b9c9929f35d4bbcfef255ed03b1813
+  research/interfaces/estimate-space.json: ddc8eeb07a167a27c5461d80679d8afe99c287fa44aff3b4f42f2b0e6754b8a7
+supports:
+- CLM-ESTIMATE-SPACE-CONTROL
+- CLM-ESTIMATE-SPACE-MODEL
+claim_specs:
+  CLM-ESTIMATE-SPACE-CONTROL: 023c3d49f3fab227b725e64f7d4b6cc07a7c5572b591db3f608f1e4a8a0e4749
+  CLM-ESTIMATE-SPACE-MODEL: 43994fe9a0b654c057cfe80e27a4aa4b9cb3bd84bfcfc4a52fe3f3f794dfdec4
+config: clang-21
+context_inputs:
+  CTX-K-SPACE-ELLIPTIC: 6c937973b16dfa419a28d22b079d4dcbd8036ed90cb7e16a27ac1a328450ec7d
+  CTX-K-MULTISCALE: f598a5fd846c4fe27a8e3b125b022d032607a122ea4cbb3fde50c44057352726
+  CTX-K-ESTIMATE-ODE: 198f7aa5331a87480db7e11cf016bf2f5f1eac920368c0f483cbf863674acded
+subject: 598292bbe1f90254feddaa856920d9315592947da234b6ddcbeffe95309d1b89

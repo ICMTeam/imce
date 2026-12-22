@@ -56,4 +56,9 @@ status: proposed
 inputs:
 - kernels/estimate/space
 - research/interfaces/estimate-space.json
-evidence: []
+evidence:
+- EVD-ESTIMATE-SPACE-DEBUG-GCC-1
+- EVD-ESTIMATE-SPACE-DEBUG-CLANG-1
+- EVD-ESTIMATE-SPACE-RELEASE-GCC-1
+- EVD-ESTIMATE-SPACE-RELEASE-CLANG-1
+- EVD-ESTIMATE-SPACE-REVIEW-3
