@@ -22,7 +22,7 @@ statement: research/interfaces/array.json lists the memory spaces the arrays cov
   Separately, the overlap OVL-RUNTIME-ARRAY of tools/imce-os compares the memory
   spaces of the two files. The check is a guard against drift, not a proof that
   no other mismatch escapes it.
-status: verified
+status: proposed
 inputs:
 - foundation/array
 - research/interfaces/array.json

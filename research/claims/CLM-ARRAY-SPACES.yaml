@@ -55,7 +55,7 @@ statement: 'foundation.array provides Extents, Layout (left, right and given non
   and SPDX checks in the CPU runs. The device runs record the commit, the toolchain,
   the GPU (nvidia-smi) and the command. The tests are what these cases show; they
   are not a proof of the absence of other defects.'
-status: verified
+status: proposed
 inputs:
 - foundation/array
 - research/interfaces/array.json
