@@ -83,3 +83,8 @@
 {"commit": "569d3f1530e06700653dd95642220fc472160e3a", "context": "CTX-OS", "event": "evidence:fail", "note": "EVD-OS-REVIEW-96 review by codex", "time": "2026-12-23T15:37:49+00:00"}
 {"commit": "71daa36cce463cbff6c7476ac85740c936b94fd2", "context": "CTX-OS", "event": "evidence:pass", "note": "EVD-OS-VALIDATE-97 test by claude", "time": "2026-12-23T15:42:04+00:00"}
 {"commit": "71daa36cce463cbff6c7476ac85740c936b94fd2", "context": "CTX-OS", "event": "evidence:pass", "note": "EVD-OS-TESTS-98 test by claude", "time": "2026-12-23T15:44:14+00:00"}
+{"commit": "b3c3818b484c966c5b93b3626483d2b744c58627", "context": "CTX-OS", "event": "evidence:pass", "note": "EVD-OS-REVIEW-99 review by codex", "time": "2026-12-23T15:45:31+00:00"}
+{"commit": "b3c3818b484c966c5b93b3626483d2b744c58627", "context": "CTX-OS", "event": "claim:seal", "note": "CLM-OS-VALID", "time": "2026-12-23T15:45:35+00:00"}
+{"commit": "b3c3818b484c966c5b93b3626483d2b744c58627", "context": "CTX-OS", "event": "claim:seal", "note": "CLM-OS-REFUSALS", "time": "2026-12-23T15:45:35+00:00"}
+{"commit": "b3c3818b484c966c5b93b3626483d2b744c58627", "context": "CTX-OS", "event": "claim:seal", "note": "CLM-OS-CI", "time": "2026-12-23T15:45:36+00:00"}
+{"commit": "b3c3818b484c966c5b93b3626483d2b744c58627", "context": "CTX-OS", "event": "glue", "manifest_hash": "4eda4b9d591815afa1803c47028214f568591c244adc2df161fa74ec2da3540f", "time": "2026-12-23T15:45:42+00:00"}
