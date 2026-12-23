@@ -3,3 +3,8 @@
 {"commit": "f7937f272f1407ba8d6eea1f7707ffa5f046c425", "context": "CTX-ARCH-TESTS", "event": "evidence:pass", "note": "EVD-ARCH-TESTS-GCC-13 test by claude", "time": "2026-12-23T04:05:49+00:00"}
 {"commit": "f7937f272f1407ba8d6eea1f7707ffa5f046c425", "context": "CTX-ARCH-TESTS", "event": "evidence:pass", "note": "EVD-ARCH-TESTS-CI-14 test by ci", "time": "2026-12-23T04:06:03+00:00"}
 {"commit": "3336473c9cbaef6298db6750776a626981309ba4", "context": "CTX-ARCH-TESTS", "event": "evidence:fail", "note": "EVD-ARCH-TESTS-REVIEW-18 review by codex", "time": "2026-12-23T04:08:32+00:00"}
+{"commit": "ae68d0f65d1c68f0eb040ae4430150ca99ac90e0", "context": "CTX-ARCH-TESTS", "event": "evidence:pass", "note": "EVD-ARCH-TESTS-REVIEW-19 review by codex", "time": "2026-12-23T04:10:31+00:00"}
+{"commit": "ae68d0f65d1c68f0eb040ae4430150ca99ac90e0", "context": "CTX-ARCH-TESTS", "event": "claim:seal", "note": "CLM-ARCH-CI", "time": "2026-12-23T04:10:32+00:00"}
+{"commit": "ae68d0f65d1c68f0eb040ae4430150ca99ac90e0", "context": "CTX-ARCH-TESTS", "event": "claim:seal", "note": "CLM-ARCH-INCLUDES", "time": "2026-12-23T04:10:32+00:00"}
+{"commit": "ae68d0f65d1c68f0eb040ae4430150ca99ac90e0", "context": "CTX-ARCH-TESTS", "event": "claim:seal", "note": "CLM-ARCH-CONSUMERS", "time": "2026-12-23T04:10:33+00:00"}
+{"commit": "ae68d0f65d1c68f0eb040ae4430150ca99ac90e0", "context": "CTX-ARCH-TESTS", "event": "glue", "manifest_hash": "c3f511f8f648c1be536283689bbcb5b0977208fdd34f240689897820d9a2deb6", "time": "2026-12-23T04:10:34+00:00"}

@@ -80,7 +80,7 @@ statement: 'For each of foundation, kernels, solvers and engine, the CTest test
   It judges what the codemodel and Ninja''s graph and commands record, not what
   the toolchain reads at run time; the scan of command text does not read scripts
   or files, or decode option forms outside that list.'
-status: proposed
+status: verified
 inputs:
 - tests/architecture
 - CMakeLists.txt
@@ -97,21 +97,23 @@ retired_failures:
     P10 (process repair of 2026-12-23) replaced them by the compiler-named presets
     (jobs gcc-debug, gcc-release, clang-debug, clang-release and once), so its command
     can no longer run as recorded. EVD-ARCH-TESTS-CI-14 records a manually dispatched
-    run of the replacement workflow on this node's branch on the same claim, in which
-    all 25 imce.architecture.* tests ran and passed in each of the four cpu jobs.
+    run of the replacement workflow on this node's branch on the same claim, in
+    which all 25 imce.architecture.* tests ran and passed in each of the four cpu
+    jobs.
 evidence:
 - EVD-ARCH-TESTS-GCC-13
 - EVD-ARCH-TESTS-CI-14
+- EVD-ARCH-TESTS-REVIEW-19
 input_hashes:
-  claim: eacfbd593d952b1483660176e823d686aa2d4d8fb8b798a0be120c41fca1f6ab
-  .github/workflows/build.yml: 058a6e7f5b92167619e1967c1dbb4089a08e1fdfb39744b7aef69bb21c7c2cf6
-  CMakeLists.txt: 89d80d622febc1af217cc450245ee043eeac517e939070c4b09d6aed63665b4c
-  CMakePresets.json: 5f5fbd7754fd4adae62b943d260dff74a81bd1516a03583941b2a7a01b101e4e
-  cmake: 64dcc204ca6b2242722d1e6d3f0dfffee8a85c07844de273b8660d0b477c41b3
+  claim: 226282055eadfdf119156db2d112c6b6728b42535db31b89dab192d21f5cdeff
+  .github/workflows/build.yml: a514953e341783d901cdce547279f0417b6f74663b447009f23a3f7097ac5664
+  CMakeLists.txt: 2d0ed271edd1bf7b077c1e8601d646a719e9ded7f5f0c91fc5e0249112b9dbcd
+  CMakePresets.json: 521d73cf3a86228d5db23bbd8944fc537a4fa26c0be00648a66531de2467c6d5
+  cmake: 7785a511c8f40c6be7fddc42174b88d01c59498b9d0f04b2ac5adb04a02d8c98
   engine: b39adb0bb31a899e95e226ca56ac04c4c12cc909b626c620c616acb7fd976082
   foundation: 56cfa54a177af2cbab8f50e1530131c2e636477cd96365f073ea854adcdbdcc0
   kernels: 236df05e08ed72324bd6caf5ab77b21c8c5b857b061a6ca7aa181c1c797bc7ac
   solvers: 56e04709e559e2a7c2ba991bdb0425fdf3cc4c5f47304a8696b011360b111e26
   tests/architecture: f01a40ceab828ea7aa8ae867be9af083b2c9b4ba7c78cd8ff6c88408dd0a7461
-sealed_at: '2026-12-14T08:36:28+00:00'
-sealed_commit: 43263112a9694a13a8bd6a6b05fa9d9e0ce58351
+sealed_at: '2026-12-23T04:10:33+00:00'
+sealed_commit: ae68d0f65d1c68f0eb040ae4430150ca99ac90e0
