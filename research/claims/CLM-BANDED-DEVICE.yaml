@@ -1,0 +1,28 @@
+kind: Claim
+id: CLM-BANDED-DEVICE
+context: CTX-F-BANDED
+acceptance: A1
+statement: 'The solves of foundation/linalg/banded run in the space of their
+  vectors through ParallelReduce of foundation.runtime: SolveBanded,
+  SolveBlockTridiagonal and SolveCyclicTridiagonal as one sequential work item,
+  and SolveTridiagonalBatched as one work item per system, so that on the device
+  the systems of a batch are solved concurrently. In the CUDA builds of the
+  cuda-gcc-debug and cuda-gcc-release presets (CUDA 13.3, host compiler g++-15,
+  sm_86) on the RTX 3060, each test target of the module is built from
+  tests/cuda/<name>_test.cu, which includes the same <name>_test.cc, compiled by
+  nvcc and registered as imce.foundation.linalg.banded.<name>.cuda (both labelled
+  gpu); there every InSpace case of CLM-BANDED-SOLVES passes on device vectors
+  against the exact solutions to 1e-13 relative, including the batch of 6400
+  systems and the batch whose singular system leaves the others solved, and
+  HostAndDevice.SolutionsAgree solves every reference case in both spaces in one
+  process and finds the device solutions within 1e-13 relative of the host
+  solutions, the device reporting kNumerical for a singular system. In the
+  CPU-only builds (g++-15 and clang++-21, debug and release) device vectors are
+  refused with kUnavailable by every solve (InSpace.DeviceWorkIsRefusedWithoutTheDevice)
+  and HostAndDevice returns. The device runs record the commit, the toolchain,
+  the GPU (nvidia-smi) and the command. Agreement is shown for these cases; it
+  is not bitwise (the device may fuse multiply-adds).'
+status: proposed
+inputs:
+- foundation/linalg/banded
+evidence: []

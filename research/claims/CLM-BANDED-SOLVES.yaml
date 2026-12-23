@@ -1,0 +1,65 @@
+kind: Claim
+id: CLM-BANDED-SOLVES
+context: CTX-F-BANDED
+acceptance: A1
+statement: 'foundation/linalg/banded solves, on vectors of double of any layout
+  with a workspace the caller provides: banded systems by LU factorisation with
+  partial pivoting (SolveBanded; LAPACK''s band storage, kl and ku at most n - 1,
+  band positions outside the matrix not read), block-tridiagonal systems by block
+  elimination with partial pivoting inside each Schur complement and none between
+  block rows (SolveBlockTridiagonal; blocks stored row by row), cyclic (periodic)
+  tridiagonal systems by eliminating the last unknown (SolveCyclicTridiagonal;
+  corner coefficients lower[0] and upper[n-1], coefficients of one unknown added
+  for n = 1 and 2) and batches of tridiagonal systems of one size by the Thomas
+  algorithm (SolveTridiagonalBatched; one work item per system), each solve but
+  the batch as one sequential work item. imce.foundation.linalg.banded.banded,
+  .block_tridiagonal, .cyclic_tridiagonal and .batched_tridiagonal compare, on
+  host vectors contiguous and of stride 3 (the elements between unchanged) and
+  with workspaces of exactly the needed size and two elements more, 11 banded
+  systems (0 to 40 rows, kl and ku 0 to 4, two with zeros on the diagonal that
+  need row interchanges), 6 block-tridiagonal systems (block sizes 1 to 4, 1 to
+  5 block rows, one needing interchanges), 7 cyclic systems (1, 2, 3, 5, 10 and
+  50 rows diagonally dominant, and 4 rows not) and 5 batches (1 to 64 systems of
+  1 to 33 rows), and a batch of 6400 systems, with the exact solutions in
+  tests/structured_reference.h to 1e-13 relative (the largest difference over
+  the largest magnitude of the solution, per system for the batches; a pair that
+  differs with either not finite fails). That header is written by
+  tests/references/structured_reference.py with Python''s standard library only:
+  inputs drawn once with seed 20261223, each system assembled as a dense matrix
+  and solved by Gaussian elimination in rational arithmetic, rounded to the
+  nearest double; the script requires every matrix to have an infinity-norm
+  condition number of at most 100 (its inverse taken exactly), and its --check
+  mode regenerates the header equal to the checked-in one; no build or test
+  command runs it. Cases written by hand with exact solutions show row
+  interchanges with fill-in two places above the diagonal of U, NaN in band
+  positions outside the matrix left unread, interchanges within a block, the
+  corner coupling for 1, 2 and 3 rows, and a batch whose singular second system
+  leaves the first and third solved. Each solve refuses before any work, leaving
+  every vector unchanged: sizes other than its documented ones (also a bandwidth
+  above n - 1 and a diagonal not a multiple of the block or batch size) with
+  kShape; a negative bandwidth or number of systems, or a block size below 1,
+  with kInvalidArgument; a banded system of 2^32 rows with kl = ku = 2^32 - 1
+  and a block size of 2^32, whose storage does not fit extent_t, with kOverflow;
+  a right-hand side or workspace that shares memory with another argument (each
+  case sharing with one argument only) with kInvalidArgument; a vector in
+  another space with kMemoryAccess. Each reports kNumerical for a pivot (or, for
+  the cyclic solve, its final denominator) that is zero or not finite (singular
+  matrices, infinite or NaN entries) and for a computed solution with an element
+  that is not finite (1e-10 x = 1e308, an infinite or NaN right-hand side); the
+  band, blocks and coefficients are never written (compared bitwise after each
+  solve), and the lower and upper blocks or entries may be one vector (tested
+  for the block-tridiagonal, cyclic and batched solves). The
+  batched solve keeps the overflow guard of SolveTridiagonal: [[1, 0], [-1, 2]]
+  x = [1e308, 1e308] gives x = [1e308, 1e308] exactly. No other scaling is done,
+  and the methods without pivoting between rows (block, cyclic, batched) stop at
+  a zero pivot of a regular matrix, as the headers state. These pass in
+  cpu-debug and cpu-release with g++-15 and with clang++-21, in the full build
+  and full ctest of the repository; there the public headers compile with
+  exceptions disabled (imce.foundation.linalg.banded.no_exceptions), Doxygen
+  reports no warning for them (imce.foundation.linalg.banded.docs) and the module
+  passes the repository''s clang-format, clang-tidy and SPDX checks. The tests
+  show these cases; they are not a proof that no other input is mishandled.'
+status: proposed
+inputs:
+- foundation/linalg/banded
+evidence: []
