@@ -999,6 +999,16 @@ def _validate_modules(state: State, problems: list[str]) -> None:
         problems.append("docs/architecture/README.md: module tables differ from modules.csv")
 
 
+def _reference_section(path: Path, anchor: str) -> str | None:
+    """The section ``anchor`` of the Markdown file ``path``, read as the brief
+    reads it, or ``None`` when the path is not a regular file or has no such
+    section."""
+    if not path.is_file() or path.is_symlink():
+        return None
+    from .ops import _section  # ops imports this module
+    return _section(path, anchor)
+
+
 def _validate_contexts(state: State, problems: list[str]) -> None:
     gates = state.gates()
     for ctx_id, ctx in state.contexts.items():
@@ -1051,8 +1061,13 @@ def _validate_contexts(state: State, problems: list[str]) -> None:
         if status == "glued":
             problems.extend(f"{where}: {p}" for p in manifest_problems(state, ctx_id))
         for ref in ctx.get("references", []) or []:
-            if not (state.root / ref.split("#", 1)[0]).exists():
+            rel, _, anchor = str(ref).partition("#")
+            if not (state.root / rel).exists():
                 problems.append(f"{where}: missing reference {ref}")
+            elif anchor and _reference_section(state.root / rel, anchor) is None:
+                # The brief and every claim specification read this section:
+                # a node whose section is missing could not be briefed.
+                problems.append(f"{where}: missing reference section {ref}")
     _, cyclic = topological_order(
         {k: context_inputs(v) for k, v in state.contexts.items()})
     if cyclic:
