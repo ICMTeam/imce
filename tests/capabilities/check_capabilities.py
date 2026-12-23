@@ -39,8 +39,9 @@ libraries as providers to decide, not as targets.
 A test source is a file named `test_*.py`, `*_test.py`, `*_test.cc`,
 `*_test.cpp`, `*_test.cu`, `*.test.js`, `*.test.ts` or `*.test.mjs`, or a
 `CMakeLists.txt` inside a directory named `tests` that invokes the command
-`add_test` at its top level, read by the tokenizer `cmake_commands` (not in a
-comment, a string or another command's arguments); paths with a `fixtures` segment are data of a test,
+`add_test` at its top level, read by `cmake_commands` (not in a comment, a
+string or another command's arguments); such a file using CMake outside the
+subset that function reads exactly fails the check; paths with a `fixtures` segment are data of a test,
 not tests. A file belongs to the context with the longest output path that
 equals it or contains it (docs/OS.md, "Ownership of outputs"). Which
 assertions of a test source exercise which capability is not judged: the
@@ -120,65 +121,80 @@ def list_files(root: Path, files_from: str | None) -> list[str]:
     return sorted({p for p in out.decode("utf-8").split("\0") if p and (root / p).is_file()})
 
 
-def cmake_commands(text: str) -> list[str]:
-    """Names of the command invocations of a CMake file, in source order.
+class CMakeUnsupported(ValueError):
+    """A CMake construct outside the subset that cmake_commands reads."""
 
-    A tokenizer after the grammar of cmake-language(7): at the top level a
-    file holds spaces, line endings, comments and invocations ``identifier
-    space* (``. Inside the parentheses it skips arguments, nested parentheses,
-    escape sequences (backslash and the next character), quoted arguments
-    (a quote opens one also inside a legacy unquoted argument), bracket
-    arguments (only at the start of an argument) and comments: a '#' outside a
-    quoted or bracket argument opens a bracket comment when '[' '='* '['
-    follows, closed by ']' with the same '=' and ']', otherwise a line comment.
-    So a name inside a string, a comment or another command's arguments is not
-    an invocation.
+
+def cmake_commands(text: str) -> list[str]:
+    """Names of the top-level command invocations of a CMake file, in order.
+
+    Reads a subset of cmake-language(7) exactly and refuses (CMakeUnsupported)
+    everything else, so a file is either read as CMake reads it or fails the
+    check. The subset: characters tab, line feed and printable ASCII (a CR only
+    before LF, removed); at the top level spaces, tabs, line endings, line
+    comments and invocations ``identifier [ \t]* (``; inside the parentheses
+    separators, nested parentheses, escape sequences (backslash and the next
+    character), quoted arguments with escapes, line comments and other
+    characters of unquoted arguments. Refused: bracket comments, bracket
+    arguments and any '[' '='* '[' outside a quoted argument or line comment,
+    make-style references '$(' outside a quoted argument, an unterminated
+    quoted argument or invocation, and anything else at the top level. So a
+    name inside a comment, a string or another command's arguments is not an
+    invocation.
     """
+    if "\r" in text.replace("\r\n", ""):
+        raise CMakeUnsupported("a carriage return not followed by a line feed")
+    text = text.replace("\r\n", "\n")
+    bad = next((c for c in text if c not in "\t\n" and not " " <= c <= "~"), None)
+    if bad is not None:
+        raise CMakeUnsupported(f"character U+{ord(bad):04X} outside tab, line feed and printable ASCII")
     commands: list[str] = []
     i, n = 0, len(text)
 
-    def skip_comment(i: int) -> int:  # text[i] == '#'
-        m = CMAKE_BRACKET_OPEN.match(text, i + 1)
-        if m:
-            end = text.find("]" + m.group(1) + "]", m.end())
-            return n if end < 0 else end + len(m.group(1)) + 2
+    def comment(i: int) -> int:  # text[i] == '#'; returns the index of the line end
+        if CMAKE_BRACKET_OPEN.match(text, i + 1):
+            raise CMakeUnsupported("a bracket comment")
         end = text.find("\n", i)
         return n if end < 0 else end
 
     while i < n:
         c = text[i]
-        if c.isspace():
+        if c in " \t\n":
             i += 1
         elif c == "#":
-            i = skip_comment(i)
+            i = comment(i)
         elif m := CMAKE_INVOCATION.match(text, i):
             commands.append(m.group(1))
-            i, depth, arg_start = m.end(), 1, True
-            while i < n and depth:
+            i, depth = m.end(), 1
+            while depth:
+                if i >= n:
+                    raise CMakeUnsupported(f"an unterminated invocation of {m.group(1)}")
                 c = text[i]
-                if c.isspace():
-                    i, arg_start = i + 1, True
-                elif c == "(":
-                    i, depth, arg_start = i + 1, depth + 1, True
+                if c == "(":
+                    i, depth = i + 1, depth + 1
                 elif c == ")":
-                    i, depth, arg_start = i + 1, depth - 1, True
+                    i, depth = i + 1, depth - 1
                 elif c == "#":
-                    i, arg_start = skip_comment(i), True
+                    i = comment(i)
                 elif c == "\\":
-                    i, arg_start = i + 2, False
+                    i += 2
                 elif c == '"':
                     i += 1
                     while i < n and text[i] != '"':
                         i += 2 if text[i] == "\\" else 1
-                    i, arg_start = i + 1, False
-                elif c == "[" and arg_start and (m := CMAKE_BRACKET_OPEN.match(text, i)):
-                    end = text.find("]" + m.group(1) + "]", m.end())
-                    i, arg_start = (n if end < 0 else end + len(m.group(1)) + 2), False
+                    if i >= n:
+                        raise CMakeUnsupported("an unterminated quoted argument")
+                    i += 1
+                elif c == "[" and CMAKE_BRACKET_OPEN.match(text, i):
+                    raise CMakeUnsupported("a bracket argument or '[' '='* '[' in an argument")
+                elif c == "$" and text.startswith("$(", i):
+                    raise CMakeUnsupported("a make-style reference '$('")
                 else:
-                    i, arg_start = i + 1, False
+                    i += 1
         else:
-            i += 1  # not valid CMake at the top level; skipped
+            raise CMakeUnsupported(f"{c!r} at the top level")
     return commands
+
 
 def is_test_source(root: Path, path: str) -> bool:
     parts = path.split("/")
@@ -190,7 +206,8 @@ def is_test_source(root: Path, path: str) -> bool:
         f = root / path
         if not f.is_file():
             return False
-        text = f.read_text(encoding="utf-8", errors="replace")
+        with f.open(encoding="utf-8", errors="replace", newline="") as fh:
+            text = fh.read()
         return any(c.lower() == "add_test" for c in cmake_commands(text))
     return False
 
@@ -348,7 +365,11 @@ def check(root: Path, files: list[str]) -> tuple[list[str], dict[str, int]]:
     present_dirs = {"/".join(f.split("/")[:i]) for f in files for i in range(1, f.count("/") + 1)}
     sources: dict[str, list[str]] = {}
     for path in files:
-        if not is_test_source(root, path):
+        try:
+            if not is_test_source(root, path):
+                continue
+        except CMakeUnsupported as exc:
+            failures.append(f"{path}: {exc}, outside the subset of CMake the check reads")
             continue
         owner = owner_of(path, outputs)
         if owner is None:

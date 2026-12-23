@@ -271,35 +271,43 @@ class CapabilityCheckTests(unittest.TestCase):
         cm = self.fx.root / "kernels/mesh/tests/CMakeLists.txt"
         cm.parent.mkdir(parents=True)
         for text in ("add_subdirectory(x)\n", "# add_test(NAME m COMMAND m)\n",
-                     "#[[\nadd_test(NAME m COMMAND m)\n]]\n", "my_add_test(NAME m)\n",
-                     "set(x add_test)\n",
-                     # Review 13: '#[[' inside a line comment opens nothing, so the
-                     # bracket comment opened by '#[=[' still hides the call.
-                     "# Example of the opener #[[\n#[=[\n]]\nadd_test(NAME m COMMAND m)\n]=]\n",
-                     "#[==[\n]=]\nadd_test(NAME m COMMAND m)\n]==]\n",
-                     # Review 14: an escaped quote opens no quoted argument.
-                     'set(x \\")\n#[[\nadd_test(NAME m COMMAND m)\n]]\n',
+                     "my_add_test(NAME m)\n", "set(x add_test)\n",
+                     # Review 17: an escaped quote opens no quoted argument.
+                     'set(x \\")\n# add_test(NAME m COMMAND m)\n',
                      # A name in a string or in another command's arguments.
                      'set(x "\nadd_test(NAME m COMMAND m)\n")\n',
-                     "set(x [[\nadd_test(NAME m COMMAND m)\n]])\n",
                      "foo(\nadd_test(NAME m COMMAND m)\n)\n"):
             with self.subTest(text=text):
                 cm.write_text(text)
                 self.assertFails("capability kernels.mesh: CTX-MESH is glued but no test source")
-        for text in ("  add_test(NAME m COMMAND m)  # registered\n",
-                     # Bracket-like text in a line comment leaves the next line visible.
-                     "# see #[[ above\nadd_test(NAME m COMMAND m)\n",
-                     # A '#' inside a quoted or bracket argument starts no comment.
-                     'set(x "#[[")\nadd_test(NAME m COMMAND m)\n',
-                     "set(x [=[#[[]=])\nadd_test(NAME m COMMAND m)\n",
-                     "#[[\nx\n]]\nadd_test(NAME m COMMAND m)\n",
-                     # Review 14: an escaped '#' opens no comment; '[[' inside an
-                     # unquoted argument opens no bracket argument.
-                     "set(x \\#[[)\nadd_test(NAME m COMMAND m)\n",
-                     "set(x a[[)\nadd_test(NAME m COMMAND m)\n",
-                     "if(X)\n  ADD_TEST (NAME m COMMAND m)\nendif()\n"):
+        # Constructs outside the subset the check reads are refused, whatever follows
+        # (reviews 13, 17 and 18).
+        refused = {
+            "#[[\nadd_test(NAME m COMMAND m)\n]]\n": "a bracket comment",
+            "# Example of the opener #[[\n#[=[\n]]\nadd_test(NAME m COMMAND m)\n]=]\n":
+                "a bracket comment",
+            "set(x [[\nadd_test(NAME m COMMAND m)\n]])\n": "a bracket argument",
+            "set(x a[[)\nadd_test(NAME m COMMAND m)\n": "a bracket argument",
+            "set(x a$(v)[[)\n#[=[\n]])\nadd_test(NAME m COMMAND m)\n]=]\n":
+                "a make-style reference",
+            "set(x a\u00a0b)\nadd_test(NAME m COMMAND m)\n": "character U+00A0",
+            "# ignored\radd_test(NAME m COMMAND m)\n": "a carriage return not followed",
+            'set(x "y)\nadd_test(NAME m COMMAND m)\n': "an unterminated quoted argument",
+            "add_test(NAME m COMMAND m\n": "an unterminated invocation of add_test",
+            "x add_test(NAME m COMMAND m)\n": "'x' at the top level",
+        }
+        for text, why in refused.items():
             with self.subTest(text=text):
-                cm.write_text(text)
+                cm.write_bytes(text.encode("utf-8"))
+                self.assertFails(f"kernels/mesh/tests/CMakeLists.txt: {why}")
+        for text in ("  add_test(NAME m COMMAND m)  # registered\n",
+                     "# see #[[ above\nadd_test(NAME m COMMAND m)\n",
+                     'set(x "#[[ $(v)")\nadd_test(NAME m COMMAND m)\n',
+                     # Review 17: an escaped '#' opens no comment.
+                     "set(x \\#)\nadd_test(NAME m COMMAND m)\n",
+                     "if(X)\r\n  ADD_TEST (NAME m COMMAND m)\r\nendif()\r\n"):
+            with self.subTest(text=text):
+                cm.write_bytes(text.encode("utf-8"))
                 self.assertEqual(self.fx.run(), [])
 
     def test_git_inventory_omits_unstaged_deletions(self) -> None:
