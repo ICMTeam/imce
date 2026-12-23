@@ -625,8 +625,11 @@ TEST(Sphere, AreaElementAtExtremeScales) {
   const Sphere<4> sphere = *MakeSphere<4>({0, 0, 0, 0}, 0x1p300);
   EXPECT_NEAR(sphere.AreaElement({0x1p-400, 0x1p-400, 0.0}) / 0x1p-300, 1.0,
               kTight);
-  // At a pole the element is 0.
+  // At a pole the element is 0, also when the radius factors alone would
+  // exceed every double: radius 2^500 in ten dimensions, (2^500)^9.
   EXPECT_EQ(sphere.AreaElement({0.0, 1.0, 0.0}), 0.0);
+  const Sphere<10> big = *MakeSphere<10>(GeometryPoint<10>{}, 0x1p500);
+  EXPECT_EQ(big.AreaElement(Sphere<10>::Angles{}), 0.0);
 }
 
 TEST(Sphere, NormalAndClassification) {

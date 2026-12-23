@@ -24,8 +24,10 @@
  * an uncertainty, initially @f$2^{-48} (|c_i| + |n_i \cdot z|)@f$, carried
  * through each restriction. Two normals are parallel when they agree, or
  * are opposite, to @f$\epsilon = 2^{-40}@f$ in every component. At each
- * level of the recursion the half-spaces with parallel, same-direction
- * normals are merged into the one with the smallest offset; an opposite
+ * level of the recursion the half-spaces are grouped by the connected
+ * components of that relation (same direction) and each group is replaced
+ * by its member with the smallest offset, so that a chain of @f$m@f$
+ * normals, each within @f$2^{-40}@f$ of the next, counts as one; an opposite
  * pair with @f$c_i + c_j@f$ within their uncertainties makes the set flat
  * or empty (measure 0), and a half-space parallel to a facet is dropped on
  * it, or empties it when it is violated there by more than its
@@ -40,6 +42,7 @@
 #ifndef IMCE_KERNELS_MESH_POLYTOPE_H_
 #define IMCE_KERNELS_MESH_POLYTOPE_H_
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstddef>
@@ -374,32 +377,51 @@ template <std::size_t Dim>
 }
 
 /**
- * @brief Merges parallel constraints: in order, a constraint whose normal
- *   is Aligned (same direction) with a kept one replaces it when its
- *   offset is smaller and is dropped otherwise, so that the kept
- *   constraints are pairwise not Aligned and each keeps the tightest
- *   offset of its group.
+ * @brief Merges parallel constraints: the constraints are grouped by the
+ *   connected components of the relation Aligned (same direction), which
+ *   is not transitive, and each group is replaced by its member with the
+ *   smallest offset (the first of equal ones), at the place of the
+ *   group's first member. The kept constraints are pairwise not Aligned;
+ *   the normals within a group differ by at most @f$(m - 1)\, 2^{-40}@f$
+ *   in each component for @f$m@f$ members.
  * @param[in] list The constraints.
  * @return The merged constraints.
  */
 template <std::size_t Dim>
 [[nodiscard]] ConstraintList<Dim> Merge(
     const ConstraintList<Dim>& list) noexcept {
-  ConstraintList<Dim> kept;
+  // group[i]: the first member of i's component (labels propagated until
+  // stable: at most count passes).
+  std::array<std::size_t, kPolytopeMaxFacets> group{};
   for (std::size_t i = 0; i < list.count; ++i) {
-    const Constraint<Dim>& c = list.items[i];
-    bool merged = false;
-    for (std::size_t k = 0; k < kept.count && !merged; ++k) {
-      if (Aligned(c.normal, kept.items[k].normal, 1.0)) {
-        if (c.offset < kept.items[k].offset) {
-          kept.items[k] = c;
+    group[i] = i;
+  }
+  for (bool changed = true; changed;) {
+    changed = false;
+    for (std::size_t i = 0; i < list.count; ++i) {
+      for (std::size_t j = i + 1; j < list.count; ++j) {
+        if (group[i] != group[j] &&
+            Aligned(list.items[i].normal, list.items[j].normal, 1.0)) {
+          const std::size_t low = std::min(group[i], group[j]);
+          group[i] = low;
+          group[j] = low;
+          changed = true;
         }
-        merged = true;
       }
     }
-    if (!merged) {
-      kept.items[kept.count++] = c;
+  }
+  ConstraintList<Dim> kept;
+  for (std::size_t i = 0; i < list.count; ++i) {
+    if (group[i] != i) {
+      continue;
     }
+    std::size_t best = i;
+    for (std::size_t j = i + 1; j < list.count; ++j) {
+      if (group[j] == i && list.items[j].offset < list.items[best].offset) {
+        best = j;
+      }
+    }
+    kept.items[kept.count++] = list.items[best];
   }
   return kept;
 }
@@ -510,25 +532,34 @@ template <std::size_t Dim>
 }
 
 /**
- * @brief A point inside or near the polytope: the mean of its vertices,
- *   found by solving every set of Dim facet hyperplanes whose normals are
- *   independent (an LU pivot product above @f$2^{-40}@f$ in magnitude) and
- *   keeping the solutions that violate no facet by more than
- *   @f$2^{-40} (|c_i| + \sqrt{D} \max_k |v_k|)@f$. The cost grows as the
- *   number of such sets, @f$\binom{m}{D}@f$.
+ * @brief A point inside or near the polytope: the mean of its vertices.
+ *   Every set of Dim facet half-spaces whose
+ *   normals are independent (an LU pivot product above @f$2^{-40}@f$ in
+ *   magnitude) is solved, and a solution @f$v@f$ is kept when it violates
+ *   no half-space by more than @f$2^{-40} (|c_i| + \sum_k |n_{ik} v_k|)@f$,
+ *   the size of the terms of that half-space's evaluation. The cost grows
+ *   as the number of such sets, @f$\binom{m}{D}@f$.
  * @param[in] polytope The polytope.
  * @param[out] vertices The number of vertices found.
- * @return The mean, or the origin when no vertex is found.
+ * @return The mean (a running mean, without overflow), or the origin when
+ *   no vertex is found.
  */
 template <std::size_t Dim>
 [[nodiscard]] GeometryPoint<Dim> NearPoint(const Polytope<Dim>& polytope,
                                            std::size_t& vertices) noexcept {
   namespace sh = internal_kernels_shapes;
-  const std::size_t m = polytope.facet_count();
+  ConstraintList<Dim> list;
+  for (std::size_t i = 0; i < polytope.facet_count(); ++i) {
+    const Halfspace<Dim> h = *polytope.Facet(i);
+    list.items[i].normal = h.normal;
+    list.items[i].offset = h.offset;
+  }
+  list.count = polytope.facet_count();
+  const std::size_t m = list.count;
   vertices = 0;
-  GeometryPoint<Dim> sum{};
+  GeometryPoint<Dim> mean{};
   if (m < Dim) {
-    return sum;
+    return mean;
   }
   std::array<std::size_t, Dim> pick{};
   for (std::size_t k = 0; k < Dim; ++k) {
@@ -538,25 +569,26 @@ template <std::size_t Dim>
     sh::Square<Dim> rows{};
     GeometryPoint<Dim> offsets{};
     for (std::size_t k = 0; k < Dim; ++k) {
-      const Halfspace<Dim> h = *polytope.Facet(pick[k]);
-      rows[k] = h.normal;
-      offsets[k] = h.offset;
+      rows[k] = list.items[pick[k]].normal;
+      offsets[k] = list.items[pick[k]].offset;
     }
     const sh::Lu<Dim> lu = sh::Factorise(rows);
     if (lu.determinant.mantissa != 0.0 && lu.determinant.Log2() > -40.0) {
       const GeometryPoint<Dim> v = sh::Solve(lu, offsets);
-      const double size = std::sqrt(static_cast<double>(Dim)) * sh::MaxAbs(v);
       bool feasible = sh::Finite(v);
       for (std::size_t i = 0; i < m && feasible; ++i) {
-        const Halfspace<Dim> h = *polytope.Facet(i);
-        feasible = sh::Dot(h.normal, v) - h.offset <=
-                   kRelative * (std::fabs(h.offset) + size);
+        const Constraint<Dim>& h = list.items[i];
+        double terms = std::fabs(h.offset);
+        for (std::size_t k = 0; k < Dim; ++k) {
+          terms += std::fabs(h.normal[k] * v[k]);
+        }
+        feasible = sh::Dot(h.normal, v) - h.offset <= kRelative * terms;
       }
       if (feasible) {
-        for (std::size_t k = 0; k < Dim; ++k) {
-          sum[k] += v[k];
-        }
         ++vertices;
+        for (std::size_t k = 0; k < Dim; ++k) {
+          mean[k] += (v[k] - mean[k]) / static_cast<double>(vertices);
+        }
       }
     }
     // The next set in lexicographic order.
@@ -572,12 +604,7 @@ template <std::size_t Dim>
       pick[j] = pick[j - 1] + 1;
     }
   }
-  if (vertices > 0) {
-    for (double& c : sum) {
-      c /= static_cast<double>(vertices);
-    }
-  }
-  return sum;
+  return mean;
 }
 
 /**
@@ -683,11 +710,13 @@ class PolytopeMap {
    */
   [[nodiscard]] GeometryPoint<Dim> Map(
       const GeometryPoint<Dim>& y) const noexcept {
-    const double length = internal_kernels_shapes::Norm(y);
-    if (length == 0.0) {
+    if (internal_kernels_shapes::MaxAbs(y) == 0.0) {
       return centre_;
     }
-    const double factor = length / Gauge(y);
+    // |y| / g(y) is homogeneous of degree 0: evaluate it on y scaled by a
+    // power of two, so that the gauge neither underflows nor overflows.
+    const GeometryPoint<Dim> unit = Scaled(y);
+    const double factor = internal_kernels_shapes::Norm(unit) / Gauge(unit);
     GeometryPoint<Dim> x{};
     for (std::size_t k = 0; k < Dim; ++k) {
       x[k] = centre_[k] + (factor * y[k]);
@@ -703,12 +732,12 @@ class PolytopeMap {
   [[nodiscard]] GeometryPoint<Dim> Inverse(
       const GeometryPoint<Dim>& x) const noexcept {
     const GeometryPoint<Dim> v = internal_kernels_shapes::Subtract(x, centre_);
-    const double length = internal_kernels_shapes::Norm(v);
     GeometryPoint<Dim> y{};
-    if (length == 0.0) {
+    if (internal_kernels_shapes::MaxAbs(v) == 0.0) {
       return y;
     }
-    const double factor = Gauge(v) / length;
+    const GeometryPoint<Dim> unit = Scaled(v);  // as in Map()
+    const double factor = Gauge(unit) / internal_kernels_shapes::Norm(unit);
     for (std::size_t k = 0; k < Dim; ++k) {
       y[k] = factor * v[k];
     }
@@ -729,6 +758,19 @@ class PolytopeMap {
       distances_[i] =
           h.offset - internal_kernels_shapes::Dot(h.normal, centre_);
     }
+  }
+
+  // v times the power of two that brings its largest component into
+  // [1/2, 1) (exact).
+  [[nodiscard]] static GeometryPoint<Dim> Scaled(
+      const GeometryPoint<Dim>& v) noexcept {
+    int e = 0;
+    static_cast<void>(std::frexp(internal_kernels_shapes::MaxAbs(v), &e));
+    GeometryPoint<Dim> w{};
+    for (std::size_t k = 0; k < Dim; ++k) {
+      w[k] = std::ldexp(v[k], -e);
+    }
+    return w;
   }
 
   // The gauge g(v) of the class description.
@@ -752,18 +794,20 @@ class PolytopeMap {
  *   inside it.
  * @param[in] polytope The polytope.
  * @param[in] centre The centre @f$p@f$, with Level() below 0.
- * @return The map, or kInvalidArgument for a centre that is not finite or
- *   not strictly inside, a polytope that PolytopeMeasure() refuses
- *   (unbounded) or measures as 0 (flat), or one whose normals do not bound
- *   every direction (the polar set of the normals is unbounded).
+ * @return The map, or kInvalidArgument for a centre that is not finite,
+ *   beyond kGeometryMaxMagnitude in magnitude or not strictly inside, a
+ * polytope that PolytopeMeasure() refuses (unbounded) or measures as 0 (flat),
+ * or one whose normals do not bound every direction (the polar set of the
+ * normals is unbounded).
  * @ingroup imce_kernels
  */
 template <std::size_t Dim>
   requires(Dim >= 1)
 [[nodiscard]] Result<PolytopeMap<Dim>> MakePolytopeMap(
     const Polytope<Dim>& polytope, const GeometryPoint<Dim>& centre) noexcept {
-  if (!internal_kernels_shapes::Finite(centre)) {
-    return Status(ErrorCode::kInvalidArgument, "the centre is not finite");
+  if (!internal_kernels_shapes::InRange(centre)) {
+    return Status(ErrorCode::kInvalidArgument,
+                  "the centre is not finite or beyond kGeometryMaxMagnitude");
   }
   if (!(polytope.Level(centre) < 0.0)) {
     return Status(ErrorCode::kInvalidArgument,

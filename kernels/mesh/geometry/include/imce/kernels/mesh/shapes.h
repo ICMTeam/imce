@@ -123,7 +123,10 @@ template <std::size_t Dim>
 
 /**
  * @brief Divides a vector and an offset by the norm of the vector, scaling
- *   by the largest component first so that no intermediate overflows.
+ *   both exactly by the power of two @f$2^{-e}@f$ of the largest component
+ *   first (std::ldexp), so that the only roundings are those of the scaled
+ *   offset (correctly rounded) and of the division by the scaled norm in
+ *   @f$[1/2, \sqrt{D})@f$.
  * @param[in] v The vector, finite.
  * @param[in] offset The offset, finite.
  * @param[out] unit @f$v / |v|@f$; unchanged on failure.
@@ -139,16 +142,14 @@ template <std::size_t Dim>
   if (scale == 0.0) {
     return false;
   }
+  int e = 0;
+  static_cast<void>(std::frexp(scale, &e));
   GeometryPoint<Dim> w{};
   for (std::size_t k = 0; k < Dim; ++k) {
-    w[k] = v[k] / scale;
+    w[k] = std::ldexp(v[k], -e);  // exact: the largest is in [1/2, 1)
   }
-  const double norm = Norm(w);  // in [1, sqrt(Dim)]
-  // offset / (scale * norm) without an intermediate beyond the quotient:
-  // dividing by scale >= 1 first cannot overflow, and for scale < 1 the
-  // product scale * norm lies in [scale, sqrt(Dim)].
-  const double quotient =
-      (scale >= 1.0) ? (offset / scale) / norm : offset / (scale * norm);
+  const double norm = Norm(w);  // in [1/2, sqrt(Dim))
+  const double quotient = std::ldexp(offset, -e) / norm;
   if (!std::isfinite(quotient)) {
     return false;
   }
@@ -179,8 +180,12 @@ struct ScaledProduct {
     exponent += factor_exponent + product_exponent;
   }
 
-  /// @return the product as a double (infinity or 0 when out of range).
+  /// @return the product as a double (infinity or 0 when out of range; 0
+  /// whenever a factor was 0).
   [[nodiscard]] double Value() const noexcept {
+    if (mantissa == 0.0) {
+      return mantissa;
+    }
     if (exponent > 4096) {
       return std::copysign(std::numeric_limits<double>::infinity(), mantissa);
     }

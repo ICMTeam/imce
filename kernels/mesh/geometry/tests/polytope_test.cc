@@ -12,6 +12,8 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstddef>
 #include <limits>
@@ -121,6 +123,12 @@ TEST(Polytope, NormalisesExtremeNormalsWithoutOverflow) {
   EXPECT_NEAR(p.Facet(0)->normal[0], h, kTight);
   EXPECT_NEAR(p.Facet(0)->normal[1], h, kTight);
   EXPECT_NEAR(p.Facet(0)->offset, h, kTight);
+  // Normal (m, m) and offset m with m the smallest subnormal: the plane
+  // x + y = 1, offset 1 / sqrt 2, through (1, 0).
+  constexpr double kM = std::numeric_limits<double>::denorm_min();
+  const Polytope<2> tiny = Make<2>({{{kM, kM}, kM}});
+  EXPECT_NEAR(tiny.Facet(0)->offset, h, kTight);
+  EXPECT_NEAR(tiny.Level({1.0, 0.0}), 0.0, kTight);
   // A tiny normal with a large offset: the normalised offset overflows.
   const std::vector<Halfspace<2>> bad{{{1e-300, 0.0}, 1e300}};
   EXPECT_EQ(MakePolytope<2>(std::span<const Halfspace<2>>(bad)).status().code(),
@@ -435,6 +443,69 @@ TEST(Polytope, BoundednessOfTheNormalsIsIndependentOfTheVolume) {
   EXPECT_FALSE(in::NormalsBound(Make<3>({{{0, 0, 1}, 1}, {{0, 0, -1}, 0}})));
 }
 
+TEST(Polytope, MergeKeepsTheTightestOfEachGroup) {
+  // The three bounds of ThreeNearlyCoincidentBoundsKeepTheTightest, as
+  // constraints: one is kept, with offset exactly 1, in every order.
+  namespace in = internal_kernels_polytope;
+  constexpr double kD = 3.0 * 0x1p-49;
+  const std::array<double, 3> offsets{1.0 + (2.0 * kD), 1.0 + kD, 1.0};
+  std::array<std::size_t, 3> order{0, 1, 2};
+  do {
+    in::ConstraintList<2> list;
+    for (const std::size_t i : order) {
+      list.items[list.count++] = {{1.0, 0.0}, offsets[i], 0.0};
+    }
+    const in::ConstraintList<2> kept = in::Merge(list);
+    ASSERT_EQ(kept.count, 1U);
+    EXPECT_EQ(kept.items[0].offset, 1.0);
+  } while (std::ranges::next_permutation(order).found);
+}
+
+TEST(Polytope, MergeGroupsChainsOfAlignedNormals) {
+  // x >= 0, -1/2 <= y <= 1/2 and x + a y <= 1 + 2^-38, x - a y <= 1,
+  // x <= 1 with a = 3 2^-42: the first two normals are not aligned, the
+  // third is aligned with both, so the three are one group, in every
+  // order. The area is 1 - a/8; keeping any one of the three bounds
+  // changes it by at most 2^-38 (about 3.6e-12), keeping two would add
+  // about 1/6.
+  namespace in = internal_kernels_polytope;
+  constexpr double kA = 3.0 * 0x1p-42;
+  const std::array<Halfspace<2>, 3> bounds{
+      {{{1.0, kA}, 1.0 + 0x1p-38}, {{1.0, -kA}, 1.0}, {{1.0, 0.0}, 1.0}}};
+  std::array<std::size_t, 3> order{0, 1, 2};
+  do {
+    std::vector<Halfspace<2>> h{{{-1, 0}, 0}, {{0, -1}, 0.5}, {{0, 1}, 0.5}};
+    for (const std::size_t i : order) {
+      h.push_back(bounds[i]);
+    }
+    const Polytope<2> p = Make<2>(h);
+    EXPECT_NEAR(Measure(p), 1.0 - (kA / 8.0), 1e-11);
+    in::ConstraintList<2> list;
+    for (std::size_t i = 0; i < p.facet_count(); ++i) {
+      list.items[list.count++] = {p.Facet(i)->normal, p.Facet(i)->offset, 0.0};
+    }
+    EXPECT_EQ(in::Merge(list).count, 4U);
+  } while (std::ranges::next_permutation(order).found);
+}
+
+TEST(Polytope, FarRectangleWithARedundantBound) {
+  // 0 <= x <= 1, 2^100 <= y <= 2^101: area 2^100, also with the redundant
+  // bound x <= 2^60.
+  const std::vector<Halfspace<2>> rectangle{
+      {{-1, 0}, 0}, {{1, 0}, 1}, {{0, -1}, -0x1p100}, {{0, 1}, 0x1p101}};
+  EXPECT_NEAR(Measure(Make<2>(rectangle)) / 0x1p100, 1.0, kVolume);
+  std::vector<Halfspace<2>> redundant = rectangle;
+  redundant.push_back({{1, 0}, 0x1p60});
+  EXPECT_NEAR(Measure(Make<2>(redundant)) / 0x1p100, 1.0, kVolume);
+  // A redundant bound x + 2^-30 y <= 2^71 + 2^60 that is not parallel to
+  // x <= 1: it meets y = 2^101 at x = 2^60, which violates x <= 1 by 2^60,
+  // far beyond the rounding of that evaluation (about 2^-40 2^60), so it
+  // is not a vertex.
+  std::vector<Halfspace<2>> slanted = rectangle;
+  slanted.push_back({{1, 0x1p-30}, 0x1p71 + 0x1p60});
+  EXPECT_NEAR(Measure(Make<2>(slanted)) / 0x1p100, 1.0, kVolume);
+}
+
 TEST(Polytope, IntersectionRefusesTooManyFacets) {
   std::vector<Halfspace<2>> h(40, Halfspace<2>{{1.0, 0.0}, 1.0});
   const Polytope<2> p = Make<2>(h);
@@ -474,6 +545,32 @@ TEST(PolytopeMap, RefusesBadCentresAndUnboundedPolytopes) {
                 .status()
                 .code(),
             ErrorCode::kInvalidArgument);
+}
+
+TEST(PolytopeMap, RefusesCentresBeyondTheRange) {
+  // The diamond |x| + |y| <= 1.25 2^500 (normalised offsets about
+  // 0.884 2^500) contains (1.125 2^500, 0), which is beyond the limit.
+  constexpr double kM = 0x1p500;
+  std::vector<Halfspace<2>> h;
+  for (const double a : {1.0, -1.0}) {
+    for (const double b : {1.0, -1.0}) {
+      h.push_back({{a, b}, 1.25 * kM});
+    }
+  }
+  const Polytope<2> diamond = Make<2>(h);
+  EXPECT_EQ(MakePolytopeMap<2>(diamond, {1.125 * kM, 0.0}).status().code(),
+            ErrorCode::kInvalidArgument);
+  EXPECT_TRUE(MakePolytopeMap<2>(diamond, {0.5 * kM, 0.0}).ok());
+}
+
+TEST(PolytopeMap, SmallReferenceCoordinatesOfALargeCell) {
+  // [-2^500, 2^500] about 0: y = 2^-600 maps to 2^-100 and back (the gauge
+  // 2^-1100 of y itself is below every double).
+  const PolytopeMap<1> map = *MakePolytopeMap<1>(
+      Make<1>({{{1.0}, 0x1p500}, {{-1.0}, 0x1p500}}), {0.0});
+  EXPECT_EQ(map.Map({0x1p-600})[0], 0x1p-100);
+  EXPECT_EQ(map.Inverse({0x1p-100})[0], 0x1p-600);
+  EXPECT_EQ(map.Map({-0x1p-600})[0], -0x1p-100);
 }
 
 TEST(PolytopeMap, MapsAxesAndDiagonalsOfASquare) {

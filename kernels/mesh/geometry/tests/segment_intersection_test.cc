@@ -11,6 +11,7 @@
 #include <cmath>
 #include <cstddef>
 #include <limits>
+#include <numbers>
 
 #include "imce/foundation/core/result.h"
 #include "imce/foundation/core/status.h"
@@ -48,6 +49,18 @@ void ExpectSegment(const SegmentIntersection<Dim>& r, double begin, double end,
     EXPECT_NEAR(r.begin_point[k], p[k] + (begin * (q[k] - p[k])), kTight);
     EXPECT_NEAR(r.end_point[k], p[k] + (end * (q[k] - p[k])), kTight);
   }
+}
+
+TEST(Hyperplane, NormalisesSubnormalData) {
+  // Normal (m, m) and offset m with m the smallest subnormal: the plane
+  // x + y = 1, unit normal (1, 1) / sqrt 2 and offset 1 / sqrt 2.
+  constexpr double kM = std::numeric_limits<double>::denorm_min();
+  const Hyperplane<2> plane = *MakeHyperplane<2>({kM, kM}, kM);
+  const double h = std::numbers::sqrt2 / 2.0;
+  EXPECT_NEAR(plane.normal()[0], h, kTight);
+  EXPECT_NEAR(plane.normal()[1], h, kTight);
+  EXPECT_NEAR(plane.offset(), h, kTight);
+  EXPECT_NEAR(plane.SignedDistance({1.0, 0.0}), 0.0, kTight);
 }
 
 TEST(Hyperplane, NormalisesAndRefuses) {
@@ -197,7 +210,7 @@ TEST(Segments, SkewInThreeDimensions) {
 TEST(Rounding, IncidencesOfExactDataAtZeroTolerance) {
   // 3x + 4y = 9 through (3, 0): the stored unit normal (0.6, 0.8) and
   // offset 1.8 are rounded, so 0.6 * 3 - 1.8 is not exactly 0; the end lies
-  // within the rounding allowance 2^-40 * 9.
+  // within the rounding allowance 2^-40 * 3 (the largest coordinate).
   ExpectPoint<2>(*IntersectSegmentPlane<2>({3, 0}, {0, 0},
                                            *MakeHyperplane<2>({3, 4}, 9), 0.0),
                  0.0, {3, 0});
@@ -222,6 +235,31 @@ TEST(Rounding, SmallAnglesAndExtremeScales) {
   ExpectPoint<2>(
       *IntersectSegments<2>({1, 0}, {0, 0}, {0, -0x1p-30}, {1, 0x1p-30}, 1e-12),
       0.5, {0.5, 0.0});
+  // A crossing at (1/2, 1/2) of directions (1, 1) and (1, 1 + 2d) with
+  // d = 2^-30, nearly opposite as given: both parameters are 1/2, with
+  // either segment reversed and with the segments exchanged.
+  constexpr double kD = 0x1p-30;
+  const GeometryPoint<2> a0{0, 0};
+  const GeometryPoint<2> a1{1, 1};
+  const GeometryPoint<2> b0{1, 1 + kD};
+  const GeometryPoint<2> b1{0, -kD};
+  const GeometryPoint<2> half{0.5, 0.5};
+  ExpectPoint<2>(*IntersectSegments<2>(a0, a1, b0, b1, 1e-12), 0.5, half);
+  ExpectPoint<2>(*IntersectSegments<2>(a1, a0, b0, b1, 1e-12), 0.5, half);
+  ExpectPoint<2>(*IntersectSegments<2>(a0, a1, b1, b0, 1e-12), 0.5, half);
+  ExpectPoint<2>(*IntersectSegments<2>(b0, b1, a0, a1, 1e-12), 0.5, half);
+  ExpectPoint<2>(*IntersectSegments<2>(b1, b0, a1, a0, 1e-12), 0.5, half);
+  // The same with direction (0.3, 0.7), whose products round: the
+  // segments (0, 0)-(0.3, 0.7) and (0.3, b)-(0, 0.7 - b) with
+  // b = 0.7 + 2^-30 (0.7 - b is exact) both have (0.15, 0.35) at 1/2.
+  const double b = 0.7 + kD;
+  const GeometryPoint<2> mid{0.15, 0.35};
+  ExpectPoint<2>(
+      *IntersectSegments<2>({0, 0}, {0.3, 0.7}, {0.3, b}, {0, 0.7 - b}, 1e-12),
+      0.5, mid);
+  ExpectPoint<2>(
+      *IntersectSegments<2>({0.3, b}, {0, 0.7 - b}, {0.3, 0.7}, {0, 0}, 1e-12),
+      0.5, mid);
   // Perpendicular segments through the origin at scales 2^300 and 2^-300,
   // and a pair at distance L, far beyond the allowance 2^-40 * 2L.
   for (const double l : {0x1p300, 0x1p-300}) {

@@ -13,8 +13,10 @@
  * Distances are compared with the caller's tolerance @f$\tau@f$ plus a
  * rounding allowance @f$\delta = 2^{-40} S@f$, with @f$S@f$ the largest
  * absolute coordinate of the segment ends (and the absolute offset of a
- * hyperplane): @f$\tau' = \tau + \delta@f$. Directions are used as unit
- * vectors and parameters are computed in length units. Ends and
+ * hyperplane): @f$\tau' = \tau + \delta@f$. The parallel test and the
+ * parallel case use unit directions and length parameters; the general
+ * case uses the differences of the ends, each scaled by a power of two,
+ * and 2x2 determinants with a fused multiply-add (see Skew()). Ends and
  * normalised offsets are limited to kGeometryMaxMagnitude (see shapes.h),
  * so that no intermediate value overflows.
  * @ingroup imce_kernels
@@ -269,14 +271,52 @@ struct SegmentPair {
   GeometryPoint<Dim> u2{};  ///< Unit direction of the second.
   GeometryPoint<Dim> r{};   ///< @f$p_0 - q_0@f$.
   double length1 = 0.0;     ///< Length of the first.
-  double length2 = 0.0;     ///< Length of the second.
   double allowed = 0.0;     ///< @f$\tau'@f$.
 };
 
 /**
+ * @brief The determinant @f$a d - c b@f$ of the columns @f$(a, b)@f$ and
+ *   @f$(c, d)@f$ with a fused multiply-add for the rounding error of one
+ *   product (Kahan's algorithm): within a few units in the last place of
+ *   the exact value.
+ * @param[in] a Top left.
+ * @param[in] b Bottom left.
+ * @param[in] c Top right.
+ * @param[in] d Bottom right.
+ * @return The determinant.
+ */
+[[nodiscard]] inline double Determinant(double a, double b, double c,
+                                        double d) noexcept {
+  const double cb = c * b;
+  const double error = std::fma(-c, b, cb);  // cb - c b exactly
+  return std::fma(a, d, -cb) + error;
+}
+
+/**
+ * @brief A vector times a power of two that brings its largest component
+ *   into @f$[1/2, 1)@f$ (exact).
+ * @param[in] v The vector.
+ * @param[out] e The exponent: the result is @f$2^{-e} v@f$ (0 for a zero
+ *   vector).
+ * @return The scaled vector.
+ */
+template <std::size_t Dim>
+[[nodiscard]] inline GeometryPoint<Dim> ScaledByPowerOfTwo(
+    const GeometryPoint<Dim>& v, int& e) noexcept {
+  e = 0;
+  static_cast<void>(std::frexp(internal_kernels_shapes::MaxAbs(v), &e));
+  GeometryPoint<Dim> w{};
+  for (std::size_t k = 0; k < Dim; ++k) {
+    w[k] = std::ldexp(v[k], -e);
+  }
+  return w;
+}
+
+/**
  * @brief The inner product @f$\langle a \wedge b, c \wedge d \rangle =
  *   \sum_{i<j} (a_i b_j - a_j b_i)(c_i d_j - c_j d_i)@f$ of two wedge
- *   products, from their components (no cancellation of dot products).
+ *   products, from their components, each by Determinant() (no
+ *   cancellation of dot products or of the products in a component).
  * @param[in] a The first factor of the first product.
  * @param[in] b The second factor of the first product.
  * @param[in] c The first factor of the second product.
@@ -291,7 +331,8 @@ template <std::size_t Dim>
   double sum = 0.0;
   for (std::size_t i = 0; i < Dim; ++i) {
     for (std::size_t j = i + 1; j < Dim; ++j) {
-      sum += ((a[i] * b[j]) - (a[j] * b[i])) * ((c[i] * d[j]) - (c[j] * d[i]));
+      sum += Determinant(a[i], b[i], a[j], b[j]) *
+             Determinant(c[i], d[i], c[j], d[j]);
     }
   }
   return sum;
@@ -355,48 +396,53 @@ template <std::size_t Dim>
 }
 
 /**
- * @brief The general case: the nearest pair of points. The lines' nearest
- *   pair has length parameters @f$s = \langle w \wedge u_2, u_1 \wedge u_2
- *   \rangle / \sin^2@f$ and @f$t = \langle w \wedge u_1, u_1 \wedge u_2
- *   \rangle / \sin^2@f$ with @f$w = q_0 - p_0@f$, computed from wedge
- *   components so that nearly opposite directions do not cancel. When it
- *   lies outside the parameter box, the nearest pair is the nearest of the
- *   four edge minimisers (one parameter at an end, the other clamped), the
- *   distance being convex. The segments meet in its point of the first
- *   segment when the pair is within @f$\tau'@f$.
+ * @brief The general case: the nearest pair of points. With
+ *   @f$d_1 = p_1 - p_0@f$, @f$d_2 = q_1 - q_0@f$ and @f$w = q_0 - p_0@f$,
+ *   each scaled by its own power of two, the lines' nearest pair has unit
+ *   parameters @f$\sigma = \langle w \wedge d_2, d_1 \wedge d_2 \rangle /
+ *   |d_1 \wedge d_2|^2@f$ and @f$\tau = \langle w \wedge d_1, d_1 \wedge
+ *   d_2 \rangle / |d_1 \wedge d_2|^2@f$, from wedge components computed by
+ *   Determinant(), so that neither nearly opposite nor nearly equal
+ *   directions cancel. When it lies outside @f$[0, 1]^2@f$, the nearest
+ *   pair is the nearest of the four edge minimisers (one parameter at an
+ *   end, the other the clamped projection), the distance being convex. The
+ *   segments meet in its point of the first segment when the pair is
+ *   within @f$\tau'@f$.
  * @param[in] g The segments.
- * @param[in] sine2 The squared sine of their angle, positive.
  * @return The intersection.
  */
 template <std::size_t Dim>
-[[nodiscard]] SegmentIntersection<Dim> Skew(const SegmentPair<Dim>& g,
-                                            double sine2) noexcept {
+[[nodiscard]] SegmentIntersection<Dim> Skew(
+    const SegmentPair<Dim>& g) noexcept {
   namespace sh = internal_kernels_shapes;
-  GeometryPoint<Dim> w{};
-  for (std::size_t k = 0; k < Dim; ++k) {
-    w[k] = -g.r[k];
-  }
-  const double s_line = WedgeDot(w, g.u2, g.u1, g.u2) / sine2;
-  const double t_line = WedgeDot(w, g.u1, g.u1, g.u2) / sine2;
-  const auto distance = [&g](double s, double t) {
-    return sh::Norm(sh::Subtract(At(g.p0, g.p1, s / g.length1),
-                                 At(g.q0, g.q1, t / g.length2)));
+  int ew = 0;
+  int e1 = 0;
+  int e2 = 0;
+  const GeometryPoint<Dim> w = ScaledByPowerOfTwo(sh::Subtract(g.q0, g.p0), ew);
+  const GeometryPoint<Dim> d1 =
+      ScaledByPowerOfTwo(sh::Subtract(g.p1, g.p0), e1);
+  const GeometryPoint<Dim> d2 =
+      ScaledByPowerOfTwo(sh::Subtract(g.q1, g.q0), e2);
+  const double area2 = WedgeDot(d1, d2, d1, d2);
+  double s = std::ldexp(WedgeDot(w, d2, d1, d2) / area2, ew - e1);
+  double t = std::ldexp(WedgeDot(w, d1, d1, d2) / area2, ew - e2);
+  const auto distance = [&g](double sigma, double tau) {
+    return sh::Norm(sh::Subtract(At(g.p0, g.p1, sigma), At(g.q0, g.q1, tau)));
   };
-  double s = s_line;
-  double t = t_line;
-  if (!(s >= 0.0 && s <= g.length1 && t >= 0.0 && t <= g.length2)) {
-    const double b = sh::Dot(g.u1, g.u2);
-    const double c = sh::Dot(g.u1, g.r);  // -(w . u1)
-    const double f = sh::Dot(g.u2, g.r);  // -(w . u2)
-    const auto clamp = [](double x, double high) {
-      return std::fmin(std::fmax(x, 0.0), high);
+  const bool inside = s >= 0.0 && s <= 1.0 && t >= 0.0 && t <= 1.0;
+  if (!inside) {
+    // The clamped unit parameter of the projection of x onto a direction
+    // d = 2^e d_scaled: (x . d) / |d|^2.
+    const auto project = [](const GeometryPoint<Dim>& x,
+                            const GeometryPoint<Dim>& d, int e) {
+      const double p = std::ldexp(sh::Dot(x, d) / sh::Dot(d, d), -e);
+      return std::fmin(std::fmax(p, 0.0), 1.0);
     };
-    // (s, t) on each edge of the box, the other parameter minimising.
     const std::array<std::array<double, 2>, 4> candidates{{
-        {0.0, clamp(f, g.length2)},
-        {g.length1, clamp((b * g.length1) + f, g.length2)},
-        {clamp(-c, g.length1), 0.0},
-        {clamp((b * g.length2) - c, g.length1), g.length2},
+        {0.0, project(sh::Subtract(g.p0, g.q0), d2, e2)},
+        {1.0, project(sh::Subtract(g.p1, g.q0), d2, e2)},
+        {project(sh::Subtract(g.q0, g.p0), d1, e1), 0.0},
+        {project(sh::Subtract(g.q1, g.p0), d1, e1), 1.0},
     }};
     double best = std::numeric_limits<double>::infinity();
     for (const auto& candidate : candidates) {
@@ -411,8 +457,7 @@ template <std::size_t Dim>
   if (distance(s, t) > g.allowed) {
     return SegmentIntersection<Dim>{};
   }
-  const double s_unit = s / g.length1;
-  return Common(g.p0, g.p1, s_unit, s_unit);
+  return Common(g.p0, g.p1, s, s);
 }
 
 }  // namespace internal_kernels_segment_intersection
@@ -463,7 +508,6 @@ template <std::size_t Dim>
   static_cast<void>(sh::Normalise(d1, 0.0, g.u1, unused));
   static_cast<void>(sh::Normalise(d2, 0.0, g.u2, unused));
   g.length1 = sh::Norm(d1);
-  g.length2 = sh::Norm(d2);
   const double scale = std::fmax(std::fmax(sh::MaxAbs(p0), sh::MaxAbs(p1)),
                                  std::fmax(sh::MaxAbs(q0), sh::MaxAbs(q1)));
   g.allowed = tolerance + (in::kAllowance * scale);
@@ -471,7 +515,7 @@ template <std::size_t Dim>
   if (sine2 <= 0x1p-80) {
     return in::Parallel(g);
   }
-  return in::Skew(g, sine2);
+  return in::Skew(g);
 }
 
 }  // namespace imce
