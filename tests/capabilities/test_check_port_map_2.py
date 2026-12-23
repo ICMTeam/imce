@@ -197,6 +197,13 @@ class PortMap2CheckTests(unittest.TestCase):
         self.edit("| MdeMat | `tools/basis-provenance.json` | record | MIT | finding |\n", "")
         self.assertFails("MdeMat: tools/basis-provenance.json lies in no licence finding")
 
+    def test_needs_finding(self) -> None:
+        for path, expected in (("LICENSE", False), ("a/LICENSE", True), ("a/NOTICE.md", True),
+                               ("provenance.json", True), ("a/basis-provenance.json", True),
+                               ("a/provenance/x.md", True), ("a/x.md", False)):
+            with self.subTest(path=path):
+                self.assertEqual(pm.needs_finding(path), expected)
+
     def test_finding_path_must_exist(self) -> None:
         self.edit("| MdeMat | `third_party/lib` |", "| MdeMat | `third_party/gone` |")
         self.assertFails("MdeMat: licence finding path 'third_party/gone' missing")

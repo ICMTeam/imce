@@ -12,7 +12,8 @@ The manifest lists every capability of the table in docs/PLAN.md section
   gate's row, a tier other than library or engine, dimensions other than a
   sorted subset of 1 to 3, unknown scalar types, backends without `cpu`,
   providers outside ADR 0016 or a device provider without the `cuda`
-  backend, an owner that is no context;
+  backend, an owner that is no context; backends other than the rule
+  below;
 - a `tests` path is not canonical, does not lie in its owner's outputs, or
   lies in a later node's output nested inside them; two entries of one
   owner name overlapping `tests` paths; `tests` is empty although the
@@ -24,17 +25,26 @@ The manifest lists every capability of the table in docs/PLAN.md section
   entry;
 - a test source of a context lies in no `tests` path of an entry that the
   context owns: an implemented capability is unlisted;
-- an entry whose owner's lifecycle status is `glued` names `tests` paths
-  but no test source of that owner lies inside them: a listed capability
-  has no test.
+- an entry whose owner's lifecycle status is `glued` names a `tests` path
+  that does not exist or a file that is not a test source of that owner,
+  or its `tests` paths hold no test source of that owner: a listed
+  capability has no test.
+
+Backends: `cuda` is listed exactly when the owner's acceptance names a
+device, CUDA, a GPU, a memory space or a CUDA library (cuBLAS, cuSOLVER,
+cuSPARSE, cuFFT), and `openmp` exactly when it names OpenMP. The entry of
+the capability manifest itself is exempt: its acceptance names those
+libraries as providers to decide, not as targets.
 
 A test source is a file named `test_*.py`, `*_test.py`, `*_test.cc`,
 `*_test.cpp`, `*_test.cu`, `*.test.js`, `*.test.ts` or `*.test.mjs`, or a
-`CMakeLists.txt` inside a directory named `tests` whose text registers
-tests (`add_test`); paths with a `fixtures` segment are data of a test,
+`CMakeLists.txt` inside a directory named `tests` in which a line, once
+CMake comments are removed, starts with a call `add_test(`; paths with a `fixtures` segment are data of a test,
 not tests. A file belongs to the context with the longest output path that
 equals it or contains it (docs/OS.md, "Ownership of outputs"). Which
-assertions of a test source exercise which capability is not judged.
+assertions of a test source exercise which capability is not judged: the
+manifest's assignment of test paths to capabilities is the inventory, and
+the check holds the tree to it.
 
 An entry may have empty `tests` only when its owner's outputs name files
 alone (every existing output path is a file and every other one has a
@@ -64,6 +74,12 @@ BACKENDS = ["cpu", "openmp", "cuda"]
 PROVIDERS = {"lapack": False, "fftw": False, "hdf5": False,
              "cublas": True, "cusolver": True, "cusparse": True, "cufft": True}
 CONNECTIVES = {"and", "then"}
+DEVICE = re.compile(r"\b(device|devices|CUDA|GPU|cuBLAS|cuSOLVER|cuSPARSE|cuFFT)\b|memory space",
+                    re.IGNORECASE)
+OPENMP = re.compile(r"\bOpenMP\b")
+BACKEND_EXEMPT = {"process.capability-manifest"}
+CMAKE_BRACKET_COMMENT = re.compile(r"#\[(=*)\[.*?\]\1\]", re.DOTALL)
+ADD_TEST = re.compile(r"^\s*add_test\s*\(", re.MULTILINE | re.IGNORECASE)
 TEST_NAME = re.compile(r"(^test_.*\.py$)|(_test\.(py|cc|cpp|cu)$)|(\.test\.(js|ts|mjs)$)")
 
 
@@ -109,7 +125,11 @@ def is_test_source(root: Path, path: str) -> bool:
         return True
     if parts[-1] == "CMakeLists.txt" and "tests" in parts[:-1]:
         f = root / path
-        return f.is_file() and "add_test" in f.read_text(encoding="utf-8", errors="replace")
+        if not f.is_file():
+            return False
+        text = CMAKE_BRACKET_COMMENT.sub("", f.read_text(encoding="utf-8", errors="replace"))
+        text = "\n".join(line.split("#", 1)[0] for line in text.splitlines())
+        return bool(ADD_TEST.search(text))
     return False
 
 
@@ -221,6 +241,12 @@ def check(root: Path, files: list[str]) -> tuple[list[str], dict[str, int]]:
             failures.append(f"{where}: owner {owner} is not a context")
             continue
         owners.add(owner)
+        if isinstance(be, list) and cid not in BACKEND_EXEMPT:
+            text = " ".join(str(a.get("text", "")) for a in contexts[owner].get("acceptance") or [])
+            for name, pattern in (("cuda", DEVICE), ("openmp", OPENMP)):
+                if bool(pattern.search(text)) != (name in be):
+                    failures.append(f"{where}: backend {name} must be listed exactly when "
+                                    f"{owner}'s acceptance names it")
         tests = e["tests"]
         if not isinstance(tests, list) or any(not canonical(t) for t in tests) \
                 or len(set(map(str, tests))) != len(tests):
@@ -256,6 +282,8 @@ def check(root: Path, files: list[str]) -> tuple[list[str], dict[str, int]]:
                             failures.append(f"capabilities {a['id']} and {b['id']}: tests paths "
                                             f"{p} and {q} overlap")
 
+    present_files = set(files)
+    present_dirs = {"/".join(f.split("/")[:i]) for f in files for i in range(1, f.count("/") + 1)}
     sources: dict[str, list[str]] = {}
     for path in files:
         if not is_test_source(root, path):
@@ -272,7 +300,17 @@ def check(root: Path, files: list[str]) -> tuple[list[str], dict[str, int]]:
     for e in valid:
         mine = [p for p in sources.get(e["owner"], []) if any(inside(p, t) for t in e["tests"])]
         tested[e["id"]] = len(mine)
-        if status.get(e["owner"]) == "glued" and e["tests"] and not mine:
+        if status.get(e["owner"]) != "glued":
+            continue
+        for t in e["tests"]:
+            if t in present_files:
+                if t not in mine:
+                    failures.append(f"capability {e['id']}: tests file {t} is not a test source "
+                                    f"of {e['owner']}")
+            elif t not in present_dirs:
+                failures.append(f"capability {e['id']}: {e['owner']} is glued but its tests path "
+                                f"{t} does not exist")
+        if e["tests"] and not mine:
             failures.append(f"capability {e['id']}: {e['owner']} is glued but no test source "
                             "lies in its tests paths")
     return failures, tested

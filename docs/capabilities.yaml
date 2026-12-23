@@ -10,9 +10,10 @@
 #   backends    cpu (always: the CPU-only build is required), openmp, cuda
 #   providers   optional vendor providers of ADR 0016, never required
 #   owner       the context that builds and tests it
-#   tests       paths in the owner's own outputs holding its test sources;
-#               exact files where one owner has several capabilities, empty
-#               only for an owner whose outputs are documents
+#   tests       files or directories in the owner's own outputs holding the
+#               capability's test sources, disjoint between the capabilities
+#               of one owner; empty only for an owner whose outputs are files
+#               alone (documents and records)
 #
 # tests/capabilities/check_capabilities.py keeps this list equal to the plan
 # and to the tree. Dimensions, scalars and backends are the targets of the
@@ -393,7 +394,16 @@ capabilities:
   scalars: [double]
   backends: [cpu]
   owner: CTX-K-ALGEBRA
-  tests: [kernels/algebra/tests]
+  tests: [kernels/algebra/tests/newton_test.cc]
+- id: kernels.newton-dense-solve
+  gate: M1
+  item: "Newton"
+  tier: library
+  dimensions: []
+  scalars: [double]
+  backends: [cpu]
+  owner: CTX-K-ALGEBRA
+  tests: [kernels/algebra/tests/dense_test.cc]
 - id: kernels.cg-tridiagonal
   gate: M1
   item: "CG and tridiagonal algebra"
@@ -418,7 +428,7 @@ capabilities:
   tier: library
   dimensions: []
   scalars: [double, float, complex-double]
-  backends: [cpu]
+  backends: [cpu, cuda]
   owner: CTX-K-KRYLOV
   tests: [kernels/algebra/krylov]
 - id: kernels.preconditioners

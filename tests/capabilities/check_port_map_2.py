@@ -25,13 +25,13 @@ LICENCE_FILE = re.compile(
 
 def needs_finding(path: str) -> bool:
     """A licence, notice, copying, copyright or third-party file below the
-    root, or a provenance record (a name containing "provenance" or a file in
+    root (one at the root is the reference's own, in NOTICE), or a
+    provenance record anywhere (a name containing "provenance" or a file in
     a directory named `provenance`)."""
     parts = path.split("/")
-    if len(parts) < 2:
-        return False
-    return bool(LICENCE_FILE.match(parts[-1])) or "provenance" in parts[-1].lower() \
-        or any(p.lower() == "provenance" for p in parts[:-1])
+    if "provenance" in parts[-1].lower() or any(p.lower() == "provenance" for p in parts[:-1]):
+        return True
+    return len(parts) > 1 and bool(LICENCE_FILE.match(parts[-1]))
 CTX = re.compile(r"CTX-[A-Z0-9-]+")
 
 

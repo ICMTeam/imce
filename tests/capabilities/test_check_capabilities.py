@@ -39,10 +39,12 @@ Rules.
 
 CONTEXTS = {
     "CTX-CORE": {"modules": ["foundation.core"], "outputs": ["foundation/core"]},
-    "CTX-BLAS": {"modules": ["foundation.linalg"], "outputs": ["foundation/linalg/blas"]},
+    "CTX-BLAS": {"modules": ["foundation.linalg"], "outputs": ["foundation/linalg/blas"],
+                 "acceptance": "Levels 2 and 3 on host and through cuBLAS."},
     "CTX-LINALG": {"modules": ["foundation.linalg"], "outputs": ["foundation/linalg"]},
     "CTX-MESH": {"modules": ["kernels.mesh"], "outputs": ["kernels/mesh"]},
-    "CTX-GEO": {"modules": ["kernels.mesh"], "outputs": ["kernels/mesh/geometry"]},
+    "CTX-GEO": {"modules": ["kernels.mesh"], "outputs": ["kernels/mesh/geometry"],
+                "acceptance": "Queries on host threads through OpenMP."},
     "CTX-DOC": {"modules": [], "outputs": ["docs/doc"]},
     "CTX-NOTES": {"modules": [], "outputs": ["docs/notes.md", "research/interfaces/notes.json"]},
 }
@@ -77,7 +79,7 @@ FILES = [
     "foundation/linalg/tests/status_test.cc",
     "foundation/linalg/tests/support.h",
     "kernels/mesh/tests/mesh_test.cc",
-    "kernels/mesh/tests/fixtures/data.txt",
+    "kernels/mesh/tests/fixtures/data_test.cc",
     "kernels/mesh/geometry/geometry.cc",
     "docs/doc/doc.md",
 ]
@@ -102,7 +104,8 @@ class Fixture:
                 f.unlink()
         for cid, c in self.contexts.items():
             data = {"kind": "Context", "id": cid, "modules": c["modules"],
-                    "outputs": {"paths": c["outputs"]}}
+                    "outputs": {"paths": c["outputs"]},
+                    "acceptance": [{"id": "A1", "text": c.get("acceptance", "Text.")}]}
             (self.root / f"research/contexts/{cid}.yaml").write_text(yaml.safe_dump(data))
         for cid, st in self.status.items():
             (self.root / f"research/lifecycle/{cid}.yaml").write_text(
@@ -216,7 +219,38 @@ class CapabilityCheckTests(unittest.TestCase):
 
     def test_glued_owner_without_test(self) -> None:
         self.fx.files.remove("kernels/mesh/tests/mesh_test.cc")
+        # kernels/mesh/tests still exists (its fixture), but holds no test source.
         self.assertFails("capability kernels.mesh: CTX-MESH is glued but no test source")
+
+    def test_a_listed_test_file_must_stay(self) -> None:
+        # Review 9, finding 1: removing a capability's own test fails even when
+        # another test source of the owner remains.
+        self.fx.files.remove("foundation/linalg/tests/status_test.cc")
+        self.fx.files.append("foundation/linalg/tests/other_test.cc")
+        self.entry("foundation.blas1")["tests"].append("foundation/linalg/tests/other_test.cc")
+        self.assertFails("capability foundation.status: CTX-LINALG is glued but its tests path "
+                         "foundation/linalg/tests/status_test.cc does not exist")
+
+    def test_a_listed_file_must_be_a_test_source(self) -> None:
+        self.entry("foundation.blas1")["tests"].append("foundation/linalg/tests/support.h")
+        self.assertFails("capability foundation.blas1: tests file "
+                         "foundation/linalg/tests/support.h is not a test source")
+
+    def test_cuda_backend_follows_the_acceptance(self) -> None:
+        # Review 9, finding 3: a device requirement in the acceptance needs cuda.
+        self.entry("foundation.blas")["backends"] = ["cpu"]
+        self.entry("foundation.blas")["providers"] = []
+        self.assertFails("capability foundation.blas: backend cuda must be listed exactly when")
+        self.fx.entries = copy.deepcopy(ENTRIES)
+        self.entry("kernels.mesh")["backends"] = ["cpu", "cuda"]
+        self.assertFails("capability kernels.mesh: backend cuda must be listed exactly when")
+
+    def test_openmp_backend_follows_the_acceptance(self) -> None:
+        self.entry("kernels.geometry")["backends"] = ["cpu"]
+        self.assertFails("capability kernels.geometry: backend openmp must be listed exactly when")
+        self.fx.entries = copy.deepcopy(ENTRIES)
+        self.entry("kernels.mesh")["backends"] = ["cpu", "openmp"]
+        self.assertFails("capability kernels.mesh: backend openmp must be listed exactly when")
 
     def test_each_capability_of_an_owner_needs_its_own_test(self) -> None:
         # Review finding F1: another capability's test does not count.
@@ -233,9 +267,13 @@ class CapabilityCheckTests(unittest.TestCase):
         self.fx.files.append("kernels/mesh/tests/CMakeLists.txt")
         cm = self.fx.root / "kernels/mesh/tests/CMakeLists.txt"
         cm.parent.mkdir(parents=True)
-        cm.write_text("add_subdirectory(x)\n")
-        self.assertFails("capability kernels.mesh: CTX-MESH is glued but no test source")
-        cm.write_text("add_test(NAME m COMMAND m)\n")
+        for text in ("add_subdirectory(x)\n", "# add_test(NAME m COMMAND m)\n",
+                     "#[[\nadd_test(NAME m COMMAND m)\n]]\n", "my_add_test(NAME m)\n",
+                     "set(x add_test)\n"):
+            with self.subTest(text=text):
+                cm.write_text(text)
+                self.assertFails("capability kernels.mesh: CTX-MESH is glued but no test source")
+        cm.write_text("  add_test(NAME m COMMAND m)  # registered\n")
         self.assertEqual(self.fx.run(), [])
 
     def test_tests_path_must_be_the_owners(self) -> None:
@@ -275,7 +313,7 @@ class CapabilityCheckTests(unittest.TestCase):
 
     def test_fixture_data_is_not_a_test(self) -> None:
         self.fx.files.remove("kernels/mesh/tests/mesh_test.cc")
-        self.assertIn("kernels/mesh/tests/fixtures/data.txt", self.fx.files)
+        self.assertIn("kernels/mesh/tests/fixtures/data_test.cc", self.fx.files)
         self.assertFails("capability kernels.mesh: CTX-MESH is glued but no test source")
 
     def test_deepest_output_owns_a_test(self) -> None:

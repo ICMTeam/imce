@@ -47,8 +47,8 @@ it.
 | Source | Path | Material | Licence found | Finding for IMCE |
 |---|---|---|---|---|
 | asc-cpp | `data/random` | Sobol direction numbers `new-joe-kuo-6.21201` by Frances Y. Kuo and Stephen Joe | BSD-3-Clause-style licence in `data/random/LICENSE.joe-kuo`: source must retain the notice, binaries must reproduce it, no endorsement | Direction numbers are published data. CTX-F-RANDOM takes them from the upstream file published by Joe and Kuo, not from asc-cpp, writes the Joe–Kuo notice to `notices/CTX-F-RANDOM.txt`, and the release reproduces it (H2). asc-cpp's copy and its generated table stay dropped ([port-map.md](port-map.md) section 6). |
-| asc-cpp | `docs/architecture/decisions/0017-third-party-provenance.md` | asc-cpp's ADR 0017 (Proposed): clean-room use of MdeCpp, per-import provenance, Sobol and Lebedev data blocked | asc-cpp's Apache-2.0 | asc-cpp's own policy, written when MdeCpp had no licence file; it treated MdeCpp conservatively as GPL-3.0-only. For IMCE, MdeCpp's status is that of [port-map.md](port-map.md) section 3 (Apache-2.0 at the pin, the lead's record). Its block on Sobol and Lebedev data agrees with the rows here: IMCE copies neither. |
-| asc-cpp | `docs/provenance` | asc-cpp's review and disposition ledger of MdeCpp at MdeCpp commit `f6294e9079262682ce63ae7ff2d8a643e658bf5d` | asc-cpp's Apache-2.0 | Records of asc-cpp's own restart, read for the behavioural catalogue of MdeCpp; superseded for IMCE by [port-map.md](port-map.md) section 3 as above. |
+| asc-cpp | `docs/architecture/decisions/0017-third-party-provenance.md` | asc-cpp's ADR 0017 (Proposed): clean-room use of MdeCpp, per-import provenance, Sobol and Lebedev data blocked | asc-cpp's Apache-2.0 | asc-cpp's own policy, written for MdeCpp's earlier revision `f6294e9079262682ce63ae7ff2d8a643e658bf5d`, whose root `LICENSE` was the GNU GPL version 3; it treated MdeCpp conservatively as GPL-3.0-only. For IMCE, MdeCpp's status is that of [port-map.md](port-map.md) section 3 (Apache-2.0 at the pin, the lead's record). Its block on Sobol and Lebedev data agrees with the rows here: IMCE copies neither. |
+| asc-cpp | `docs/provenance` | asc-cpp's review and disposition ledger of MdeCpp at MdeCpp commit `f6294e9079262682ce63ae7ff2d8a643e658bf5d`, which record that revision's GPL-3.0 `LICENSE` | asc-cpp's Apache-2.0 | Records of asc-cpp's own restart, read for the behavioural catalogue of MdeCpp. For IMCE, MdeCpp is the later revision pinned in [references.lock](references.lock), Apache-2.0 with the lead's record ([port-map.md](port-map.md) section 3). |
 | MdeCpp | `random` | Direction numbers in `random/data/sobol.txt` and `random/data/sobol.bin`, and generator classes credited to Vigna, to Blackman and Vigna, and to O'Neill | Third-party material, excluded from copying in [port-map.md](port-map.md) section 3, item 5 | The direction numbers are not the Joe–Kuo set: `sobol.txt` assigns `v[2][1] = 1`, while `new-joe-kuo-6.21201` gives dimension 3 the initial values `1 3`. MdeCpp does not state where they come from, so their provenance is unresolved; they stay excluded and unused. CTX-F-RANDOM uses only the Joe–Kuo data of the row above, and writes the generators from the published algorithms. |
 | MdeMat | `third_party/lebedev` | `sphere_lebedev_rule` MATLAB code and tables, attributed to Dmitri Laikov and John Burkardt | GNU LGPL, version not named upstream; LGPL 3 texts supplied (`COPYING`, `COPYING.LESSER`, `NOTICE`) | Not copied: LGPL code cannot enter the Apache-2.0 tree under ADR 0001. CTX-K-QUAD-2 takes the rules from Lebedev and Laikov, Doklady Mathematics 59(3), 1999, 477–481, or computes them, and checks them by exact integration of spherical harmonics. The runtime copy under `toolbox/+mdemat/+common/+integrate/private` is dropped. |
 | MdeMat | `third_party/distmesh` | DistMesh by Per-Olof Persson | MIT (`LICENSE`, `NOTICE`, `provenance.json`) | MIT would allow copying with the notice, but the lead's rule copies nothing new: CTX-K-MESH-SIMPLEX writes its generator from Persson and Strang, SIAM Review 46(2), 2004. |
@@ -182,9 +182,10 @@ by `tools/fetch-refs.sh`) and fails unless
   page or a path [port-map.md](port-map.md) decides (sections 4 and 6);
 - every file at each pin lies inside a path decided here or there;
 - every licence, notice, copying, copyright or third-party file below a
-  reference's root, and every file whose name contains "provenance" or
-  that lies in a directory named `provenance`, lies inside a path of
-  section 2, and every path of section 2 exists at its pin.
+  reference's root, and every file (at the root as well) whose name
+  contains "provenance" or that lies in a directory named `provenance`,
+  lies inside a path of section 2, and every path of section 2 exists at
+  its pin.
 
 The check reads paths and decisions; whether a decision is the best one,
 and whether the findings of section 2 are right, is reviewed, not checked.
