@@ -1,0 +1,26 @@
+kind: Evidence
+id: EVD-DEPS-REVIEW-7
+type: review
+by: codex
+verdict: fail
+commit: 2cdceb88d12ff4a318475948e80dca64d99e78a6
+command: 'imce-os review CTX-DEPS: reverify after CTX-BUILD tidy-jobs repair at
+  2cdceb8'
+recorded_at: '2026-12-23T19:42:48+00:00'
+sources:
+- path: research/evidence/files/CTX-DEPS/review-2cdceb8.md
+  sha256: dd6fb5361efdc722ba141862f6e3fdf72bc6a1d7527225fde43130c8bf08acaf
+tested_inputs:
+  docs/decisions/0003-third-party-libraries.md: 9ef8ea23d497aa98a376180a59ba5f6b832020a22e514ab8117ab04a3dfa02c8
+  cmake/dependencies: 25d75bc1f349a302b040bd8c1112f7c780b817f04633f3b9537aece8e0b0eb56
+  docs/dependencies.json: bee4b2ed4f54c8f60ba5b73b05f7dc76d9e530f6c44415e9aec274027339e414
+  cmake: 873319ece1d4f180e7908ac88836a50951f5f4f3e5e8c16053a53625e4aef803
+supports:
+- CLM-DEPS-ADR
+- CLM-DEPS-FETCH
+claim_specs:
+  CLM-DEPS-ADR: 2ecae9e05a7cefcd207163294087cfbe8978320ad116601d026b0cd5a35bd9af
+  CLM-DEPS-FETCH: 25f1003da6203ff61a690c9bfaa00a0876f914debd72e3aa5ea476717ec6e720
+input_exports:
+  CTX-EXEC-MODEL: e061112e6edf8e9e2d9bd94cedf3aa837774ca30b828aebc01928435cf751e01
+subject: 9e42133a7281fc5d1cca53eafc3fd6b369b4f5e3acfb7b347fd69812742596b3
