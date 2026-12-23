@@ -99,7 +99,7 @@ the fields a current consumer needs: v0 at M0 (ODE), v0.2 at M2 (spatial),
 then the space–time and phase-space increments. ADR 0005 fixes versioning
 and migration.
 
-### 3.3 Capability scope by layer
+### 3.3 Capability scope
 
 Every capability has two tiers. **Library**: the kernel or solver is
 callable, with order or convergence tests against independent references
