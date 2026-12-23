@@ -1,0 +1,33 @@
+kind: Evidence
+id: EVD-ARCH-TESTS-REVIEW-23
+type: review
+by: codex
+verdict: pass
+commit: 71cb01e7ba8d94de02b043a640c6fe3eae153223
+command: 'imce-os review CTX-ARCH-TESTS: follow-up of REVIEW-20 (CI-22 successor
+  of CI-12) at 71cb01e'
+recorded_at: '2026-12-23T19:35:35+00:00'
+sources:
+- path: research/evidence/files/CTX-ARCH-TESTS/review-71cb01e.md
+  sha256: 0ecc082c416656f746e851471efe060e06ce50f37097b7868d52c4c6567a4037
+tested_inputs:
+  tests/architecture: f01a40ceab828ea7aa8ae867be9af083b2c9b4ba7c78cd8ff6c88408dd0a7461
+  .github/workflows/build.yml: a514953e341783d901cdce547279f0417b6f74663b447009f23a3f7097ac5664
+  CMakeLists.txt: 9de383214dcfa52f4dce597ed7c696c3ba0ecfdff7675efd7f2204a872af811e
+  CMakePresets.json: 521d73cf3a86228d5db23bbd8944fc537a4fa26c0be00648a66531de2467c6d5
+  cmake: 266f9e062887e45af91c345912d42a99af82aa14fc7854b4d356d27ce5cb56f4
+  foundation: 56cfa54a177af2cbab8f50e1530131c2e636477cd96365f073ea854adcdbdcc0
+  kernels: 236df05e08ed72324bd6caf5ab77b21c8c5b857b061a6ca7aa181c1c797bc7ac
+  solvers: 56e04709e559e2a7c2ba991bdb0425fdf3cc4c5f47304a8696b011360b111e26
+  engine: b39adb0bb31a899e95e226ca56ac04c4c12cc909b626c620c616acb7fd976082
+supports:
+- CLM-ARCH-INCLUDES
+- CLM-ARCH-CONSUMERS
+- CLM-ARCH-CI
+claim_specs:
+  CLM-ARCH-INCLUDES: f9a27cc946ee494d378bac1d5985e31625152e83509df53af2224162f0b07906
+  CLM-ARCH-CONSUMERS: 97d89952d1df5d59b053b4424ee859228f2b3438ecdfbf661b2bd4326907d9d3
+  CLM-ARCH-CI: 79acf2a1beaeb37d8de4bd2fa24e1c2ab71b2dd9c91b17fdbf6b56991f02521c
+input_exports:
+  CTX-BUILD: 8bccac551d38214507160387acc6765929b5f4ad0c6c3836bab080cb8748d304
+subject: a961eb727c5e44e58bbaaf399b5063d7bd57eb8b406e4f9435bd4fd0b84d3774
