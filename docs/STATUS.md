@@ -6,17 +6,17 @@ Updated 2026-12-23 · target IMCE v1.0 by 2027-07-11 (200 calendar days left)
 
 | Measure | Value |
 |---|---|
-| Work glued | 11 of 393 node-days (3 %) |
-| Nodes glued | 8 of 145 |
+| Work glued | 12 of 393 node-days (3 %) |
+| Nodes glued | 9 of 145 |
 | Remaining critical path | 72 node-days |
-| Remaining work over 3 parallel lanes | 127.3 days |
-| Forecast | on track (127.3 of 200 days, node-day estimates) |
+| Remaining work over 3 parallel lanes | 127.0 days |
+| Forecast | on track (127.0 of 200 days, node-day estimates) |
 
 ## Gates
 
 | Gate | Date | Cover | Nodes glued | Passed |
 |---|---|---|---|---|
-| M0 Foundation layer, contracts, references and trusted workflow | 2027-01-17 | COV-M0 | 8/33 | no |
+| M0 Foundation layer, contracts, references and trusted workflow | 2027-01-17 | COV-M0 | 9/33 | no |
 | M1 Kernels I: meshes, quadrature, algebra and optimisation | 2027-02-14 | COV-M1 | 0/18 | no |
 | M2 Kernels II: bases and spatial discretisations in 1D to 3D | 2027-03-14 | COV-M2 | 0/14 | no |
 | M3 Kernels III: time integration and device-resident kernels | 2027-03-28 | COV-M3 | 0/12 | no |
@@ -32,7 +32,7 @@ Updated 2026-12-23 · target IMCE v1.0 by 2027-07-11 (200 calendar days left)
 |---|---|---|---|---|
 | CTX-OS | M0 | 1 | ✅ glued | Development operating system |
 | CTX-BUILD | M0 | 2 | ✅ glued | Build policy and layer skeleton |
-| CTX-ARCH-TESTS | M0 | 1 | ⚠️ glued, needs re-verification | Architecture tests |
+| CTX-ARCH-TESTS | M0 | 1 | ✅ glued | Architecture tests |
 | CTX-CONTRACTS | M0 | 2 | ✅ glued | Contracts v0 and ADR 0005 |
 | CTX-EXEC-MODEL | M0 | 2 | ✅ glued | Decide the hybrid execution model (ADR 0012) |
 | CTX-DEPS | M0 | 1 | ⚠️ glued, needs re-verification | Third-party libraries (ADR 0003) |
@@ -178,9 +178,6 @@ Updated 2026-12-23 · target IMCE v1.0 by 2027-07-11 (200 calendar days left)
 
 ## Stale claims
 
-- CLM-ARCH-CI: CMakeLists.txt, cmake
-- CLM-ARCH-CONSUMERS: CMakeLists.txt, cmake
-- CLM-ARCH-INCLUDES: CMakeLists.txt, cmake
 - CLM-DEPS-ADR: cmake
 - CLM-DEPS-FETCH: cmake
 
@@ -190,26 +187,26 @@ CTX-F-SPARSE → CTX-K-LINOP → CTX-K-KRYLOV → CTX-K-NONLINEAR → CTX-K-TIME
 
 ## Next
 
-- reverify CTX-ARCH-TESTS (M0): Architecture tests
 - reverify CTX-DEPS (M0): Third-party libraries (ADR 0003)
 - start CTX-REF-D (M0): Independent references for D1 and D2
+- start CTX-F-PACKAGE (M0): Installation, export, components and hardening presets
 
 ## Recent events
 
 | Time | Event | Node | Note |
 |---|---|---|---|
+| 2026-12-23T19:35:38+00:00 | glue | CTX-ARCH-TESTS | 3d744511500a825dc6ef09b19ffcd8fa4256f9244b5522ac732fa9089cdd6535 |
+| 2026-12-23T19:35:37+00:00 | claim:seal | CTX-ARCH-TESTS | CLM-ARCH-CI |
+| 2026-12-23T19:35:37+00:00 | claim:seal | CTX-ARCH-TESTS | CLM-ARCH-CONSUMERS |
+| 2026-12-23T19:35:36+00:00 | claim:seal | CTX-ARCH-TESTS | CLM-ARCH-INCLUDES |
+| 2026-12-23T19:35:36+00:00 | evidence:pass | CTX-ARCH-TESTS | EVD-ARCH-TESTS-REVIEW-23 review by codex |
+| 2026-12-23T19:31:02+00:00 | evidence:pass | CTX-ARCH-TESTS | EVD-ARCH-TESTS-CI-22 test by ci |
+| 2026-12-23T19:10:59+00:00 | evidence:pass | CTX-ARCH-TESTS | EVD-ARCH-TESTS-GCC-21 test by claude |
+| 2026-12-23T19:05:05+00:00 | evidence:fail | CTX-ARCH-TESTS | EVD-ARCH-TESTS-REVIEW-20 review by codex |
+| 2026-12-23T18:55:44+00:00 | status:active | CTX-ARCH-TESTS |  |
 | 2026-12-23T18:44:11+00:00 | note | CTX-BUILD | Re-glued with exports unchanged (foundation, kernels, solvers, engine). The deci |
 | 2026-12-23T18:41:30+00:00 | glue | CTX-BUILD | 1487eb4ae1bfb8b03437f565b37f0cecb864ea4189d6a04c7ebc2c1526635d12 |
 | 2026-12-23T18:41:29+00:00 | claim:seal | CTX-BUILD | CLM-BUILD-PRESETS |
 | 2026-12-23T18:41:29+00:00 | claim:seal | CTX-BUILD | CLM-BUILD-NOTICE |
 | 2026-12-23T18:41:28+00:00 | claim:seal | CTX-BUILD | CLM-BUILD-LAYERS |
 | 2026-12-23T18:41:28+00:00 | claim:seal | CTX-BUILD | CLM-BUILD-FAST |
-| 2026-12-23T18:41:27+00:00 | claim:seal | CTX-BUILD | CLM-BUILD-CHECKS |
-| 2026-12-23T18:41:20+00:00 | evidence:pass | CTX-BUILD | EVD-BUILD-REVIEW-92 review by codex |
-| 2026-12-23T18:41:12+00:00 | evidence:pass | CTX-BUILD | EVD-BUILD-CI-109 test by ci |
-| 2026-12-23T18:39:05+00:00 | evidence:pass | CTX-BUILD | EVD-BUILD-LEGACY-RELEASE-CLANG-109 test by claude |
-| 2026-12-23T18:12:26+00:00 | evidence:pass | CTX-BUILD | EVD-BUILD-LEGACY-A1-CLANG-109 test by claude |
-| 2026-12-23T17:42:01+00:00 | evidence:pass | CTX-BUILD | EVD-BUILD-LEGACY-A1-GCC-109 test by claude |
-| 2026-12-23T17:03:15+00:00 | evidence:pass | CTX-BUILD | EVD-BUILD-LEGACY-CMAKE325-109 test by claude |
-| 2026-12-23T16:59:10+00:00 | evidence:pass | CTX-BUILD | EVD-BUILD-LEGACY-WERROR-CONTROL-109 test by claude |
-| 2026-12-23T16:58:55+00:00 | evidence:pass | CTX-BUILD | EVD-BUILD-WERROR-CONTROL-109 test by claude |
