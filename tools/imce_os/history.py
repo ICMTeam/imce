@@ -7,16 +7,61 @@ glue manifest's hash). The compatibility rules find the exact earlier
 content behind such a digest in the history of HEAD and compare what
 matters now. Nothing here is permissive: a digest that no version in the
 history explains does not count.
+
+Every answer depends only on the checked-out tree and on history reachable
+from HEAD (lead decision of 23 December 2026, history repair): a commit
+outside that history (a squash-merged and deleted branch) is answered by no
+object, even where this clone still holds it. The few file digests the
+compatibility rules need at such commits are kept in the tracked ledger
+``research/history/unreachable-digests.json``, written by ``record`` from
+the objects while they exist and recomputed by ``check``.
 """
 
 from __future__ import annotations
 
+import json
+import re
 import subprocess
 from pathlib import Path
+from typing import Any
 
 from . import model
 
+LEDGER = "research/history/unreachable-digests.json"
+LEDGER_ABOUT = ("SHA-256 digests (an executable file folded as in hash_path) of files at "
+                "commits outside the history of HEAD, which the compatibility rules for "
+                "records made before 2026-12-23 read. Written by `tools/imce-os history "
+                "record` from the Git objects; `tools/imce-os history check` recomputes "
+                "every entry from them. A missing entry means unknown.")
+_OBJECT_ID = re.compile(r"^[0-9a-f]{40}$")
+_DIGEST = re.compile(r"^[0-9a-f]{64}$")
+
 _CACHE: dict[tuple[str, str, str], list[tuple[str, bytes]]] = {}
+_REACHABLE: dict[tuple[str, str, str], bool] = {}
+# While ``record`` runs: the digests read from objects outside the history
+# of HEAD, keyed by (commit, path). None otherwise.
+RECORDING: dict[tuple[str, str], str] | None = None
+UNRECOVERABLE: set[tuple[str, str]] = set()  # asked while recording, no regular file here
+
+
+def reachable(root: Path, commit: Any) -> bool:
+    """Whether ``commit`` is a full object ID of a commit in the history of
+    HEAD (HEAD included). Anything else, a name or an abbreviation included,
+    is not: names and the set of loose objects differ between clones."""
+    base = root.resolve()
+    if not isinstance(commit, str) or not _OBJECT_ID.match(commit) or \
+            not model._is_checkout_root(base):
+        return False
+    try:
+        head = model._git(base, "rev-parse", "HEAD").decode().strip()
+    except (OSError, subprocess.CalledProcessError):
+        return False
+    key = (str(base), head, commit)
+    if key not in _REACHABLE:
+        done = subprocess.run(["git", "-C", str(base), "merge-base", "--is-ancestor",
+                               commit, head], capture_output=True)
+        _REACHABLE[key] = done.returncode == 0
+    return _REACHABLE[key]
 
 
 def versions(root: Path, rel: str) -> list[tuple[str, bytes]]:
@@ -54,7 +99,16 @@ def versions(root: Path, rel: str) -> list[tuple[str, bytes]]:
 
 def file_at(root: Path, commit: str, rel: str) -> tuple[bytes, bool] | None:
     """The bytes of the regular file ``rel`` at ``commit`` and whether Git
-    recorded it as executable, or None (missing, a link or a directory)."""
+    recorded it as executable, or None (missing, a link, a directory, or a
+    commit outside the history of HEAD)."""
+    if not reachable(root, commit):
+        return None
+    return _object_file(root, commit, rel)
+
+
+def _object_file(root: Path, commit: str, rel: str) -> tuple[bytes, bool] | None:
+    """``file_at`` from whatever objects this clone holds (``record`` and
+    ``check`` only)."""
     base = root.resolve()
     try:
         entry = model._git(base, "ls-tree", "-z", commit, "--", rel).decode("utf-8")
@@ -68,9 +122,9 @@ def file_at(root: Path, commit: str, rel: str) -> tuple[bytes, bool] | None:
 
 def files_at(root: Path, commit: str, rels: list[str]) -> dict[str, bytes]:
     """The bytes of each of ``rels`` at ``commit`` that exists there (one
-    Git call for all)."""
+    Git call for all); empty for a commit outside the history of HEAD."""
     base = root.resolve()
-    if not model._is_checkout_root(base) or not rels:
+    if not model._is_checkout_root(base) or not rels or not reachable(root, commit):
         return {}
     try:
         found = _read_blobs(base, [f"{commit}:{rel}" for rel in rels])
@@ -97,3 +151,117 @@ def _read_blobs(base: Path, blobs: list[str]) -> dict[str, bytes]:
         out[blob] = done[at:at + size]
         at += size + 1
     return out
+
+
+def _digest(found: tuple[bytes, bool]) -> str:
+    data, executable = found
+    digest = model.sha256_bytes(data)
+    if executable:  # as ``hash_path`` hashes an executable file
+        digest = model.sha256_bytes(f"{digest}\0executable".encode("utf-8"))
+    return digest
+
+
+def digest_at(root: Path, commit: Any, rel: str) -> str | None:
+    """The digest of the regular file ``rel`` at ``commit``: from the Git
+    objects for a commit in the history of HEAD, otherwise from the ledger.
+    None when neither establishes it."""
+    rel = model.norm_path(rel)
+    if reachable(root, commit):
+        found = _object_file(root, commit, rel)
+        return None if found is None else _digest(found)
+    if RECORDING is not None and isinstance(commit, str) and _OBJECT_ID.match(commit):
+        found = _object_file(root, commit, rel)
+        if found is not None:
+            RECORDING[(commit, rel)] = _digest(found)
+            return RECORDING[(commit, rel)]
+        UNRECOVERABLE.add((commit, rel))
+        return None
+    return ledger(root).get((commit, rel)) if isinstance(commit, str) else None
+
+
+def _ledger_data(root: Path) -> Any:
+    path = root / LEDGER
+    if not path.is_file() or path.is_symlink():
+        return None
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError, UnicodeDecodeError):
+        return {"malformed": True}
+
+
+def ledger(root: Path) -> dict[tuple[str, str], str]:
+    """The ledger's entries as {(commit, path): digest}; empty when it is
+    missing or malformed (``ledger_problems`` reports the latter)."""
+    data = _ledger_data(root)
+    if data is None or ledger_problems(root, data):
+        return {}
+    return {(e["commit"], e["path"]): e["sha256"] for e in data["entries"]}
+
+
+def ledger_problems(root: Path, data: Any = ...) -> list[str]:
+    """Format problems of the ledger (none when it is absent): an object with
+    exactly ``about`` (the fixed text) and ``entries``, each entry exactly a
+    full commit ID, a normal repository-relative path and a SHA-256, sorted by
+    (commit, path) without repeats, and no commit in the history of HEAD
+    (Git answers for those)."""
+    if data is ...:
+        data = _ledger_data(root)
+    if data is None:
+        return []
+    where = LEDGER
+    if not isinstance(data, dict) or set(data) != {"about", "entries"}:
+        return [f"{where}: must be a JSON object with exactly 'about' and 'entries'"]
+    problems = []
+    if data["about"] != LEDGER_ABOUT:
+        problems.append(f"{where}: 'about' must be the text the tool writes")
+    entries = data["entries"]
+    if not isinstance(entries, list):
+        return problems + [f"{where}: 'entries' must be a list"]
+    keys = []
+    for i, entry in enumerate(entries):
+        if not isinstance(entry, dict) or set(entry) != {"commit", "path", "sha256"}:
+            problems.append(f"{where}: entry {i} must have exactly commit, path and sha256")
+            continue
+        commit, rel, digest = entry["commit"], entry["path"], entry["sha256"]
+        if not isinstance(commit, str) or not _OBJECT_ID.match(commit):
+            problems.append(f"{where}: entry {i}: commit must be a full object ID")
+        elif reachable(root, commit):
+            problems.append(f"{where}: entry {i}: {commit} is in the history of HEAD; "
+                            "Git answers for it, remove the entry")
+        if not isinstance(rel, str) or not rel or rel != model.norm_path(rel) or \
+                rel.startswith("../") or rel == ".." or rel.startswith("/"):
+            problems.append(f"{where}: entry {i}: path must be a normal repository path")
+        if not isinstance(digest, str) or not _DIGEST.match(digest):
+            problems.append(f"{where}: entry {i}: sha256 must be 64 lower-case hex digits")
+        keys.append((str(commit), str(rel)))
+    if keys != sorted(keys) or len(set(keys)) != len(keys):
+        problems.append(f"{where}: entries must be sorted by commit and path, without repeats")
+    return problems
+
+
+def write_ledger(root: Path, entries: dict[tuple[str, str], str]) -> None:
+    data = {"about": LEDGER_ABOUT,
+            "entries": [{"commit": c, "path": p, "sha256": d}
+                        for (c, p), d in sorted(entries.items())]}
+    path = root / LEDGER
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data, indent=1) + "\n", encoding="utf-8")
+    model.invalidate()
+
+
+def check_ledger(root: Path) -> tuple[list[str], list[str]]:
+    """Recomputes every ledger entry from the Git objects this clone holds:
+    (entries whose digest differs or whose file is not a regular file there,
+    entries whose commit object is missing here)."""
+    wrong, missing = [], []
+    for (commit, rel), digest in sorted(ledger(root).items()):
+        present = subprocess.run(["git", "-C", str(root.resolve()), "cat-file", "-e",
+                                  f"{commit}^{{commit}}"], capture_output=True).returncode == 0
+        if not present:
+            missing.append(f"{commit} {rel}: commit object not in this clone")
+            continue
+        found = _object_file(root, commit, rel)
+        if found is None or _digest(found) != digest:
+            wrong.append(f"{commit} {rel}: recorded {digest[:12]}, objects give "
+                         f"{'no regular file' if found is None else _digest(found)[:12]}")
+    return wrong, missing

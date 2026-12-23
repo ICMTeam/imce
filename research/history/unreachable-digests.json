@@ -1,0 +1,10 @@
+{
+ "about": "SHA-256 digests (an executable file folded as in hash_path) of files at commits outside the history of HEAD, which the compatibility rules for records made before 2026-12-23 read. Written by `tools/imce-os history record` from the Git objects; `tools/imce-os history check` recomputes every entry from them. A missing entry means unknown.",
+ "entries": [
+  {
+   "commit": "56171562274e76519930be6c0fb5b8a4a3ad3879",
+   "path": "docs/OS.md",
+   "sha256": "98c7764cc886e2afa24f6e0b0d41c05011e76ce1713fda2a5a189ce43095ccf3"
+  }
+ ]
+}

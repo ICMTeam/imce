@@ -846,6 +846,8 @@ def validate(state: State) -> list[str]:
     _validate_overlaps(state, problems)
     _validate_covers(state, problems)
     _validate_repository_files(state, problems)
+    from . import history  # history imports this module
+    problems.extend(history.ledger_problems(state.root))
     return problems
 
 

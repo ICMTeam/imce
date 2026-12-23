@@ -222,6 +222,48 @@ def cmd_review(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_history(args: argparse.Namespace) -> int:
+    """Writes or checks the ledger of digests at commits outside the history
+    of HEAD (``research/history/unreachable-digests.json``)."""
+    from . import history
+    if args.action == "check":
+        problems = history.ledger_problems(Path(args.root).resolve())
+        wrong, missing = history.check_ledger(Path(args.root).resolve())
+        for line in problems + wrong + missing:
+            print(f"ERROR {line}", file=sys.stderr)
+        if problems or wrong or missing:
+            return 1
+        print(f"OK {len(history.ledger(Path(args.root).resolve()))} entries recomputed "
+              "from the Git objects")
+        return 0
+    # record: evaluate every node as status does, reading the digests the
+    # compatibility rules need at unreachable commits from this clone's objects.
+    root = Path(args.root).resolve()
+    kept = history.ledger(root)
+    history.RECORDING, history.UNRECOVERABLE = {}, set()
+    try:
+        state = _state(args)
+        memo: dict[str, list[str]] = {}
+        for ctx_id in sorted(state.contexts):
+            ops.context_health(state, ctx_id, memo)
+            ops.glue_blockers(state, ctx_id)
+        ops.status_markdown(state)
+        ops.ready_contexts(state, [])
+        found = dict(history.RECORDING)
+    finally:
+        history.RECORDING = None
+    clash = sorted(k for k in found if k in kept and kept[k] != found[k])
+    if clash:
+        raise StateError("the objects disagree with ledger entries: "
+                         + ", ".join(f"{c} {p}" for c, p in clash))
+    history.write_ledger(root, {**kept, **found})
+    for commit, rel in sorted(history.UNRECOVERABLE):
+        print(f"left out {commit} {rel}: no regular file in this clone's objects")
+    print(f"wrote {history.LEDGER}: {len({**kept, **found})} entries "
+          f"({len(set(found) - set(kept))} new)")
+    return 0
+
+
 def cmd_log(args: argparse.Namespace) -> int:
     """Appends a lifecycle event."""
     state = _state(args)
@@ -306,6 +348,9 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--out", help="report path, which must not exist (default: a free "
                                  "research/evidence/files/<CTX>/review-<short HEAD>[-N].md)")
     p.set_defaults(func=cmd_review)
+    p = sub.add_parser("history", help="ledger of digests at unreachable commits")
+    p.add_argument("action", choices=["record", "check"])
+    p.set_defaults(func=cmd_history)
     p = sub.add_parser("log", help="append a lifecycle event")
     p.add_argument("event")
     p.add_argument("--context")
