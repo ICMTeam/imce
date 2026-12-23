@@ -2,37 +2,50 @@ kind: Claim
 id: CLM-SCOPE2-PORTMAP
 context: CTX-SCOPE-2
 acceptance: A2
-statement: docs/port-map-2.md decides rewrite or drop, naming the reading contexts of
-  each rewrite row, for the paths of asc-cpp, MdeCpp and MdeMat at the docs/references.lock
+statement: docs/port-map-2.md decides rewrite or drop, naming the reading contexts
+  of each rewrite row, for the paths of asc-cpp, MdeCpp and MdeMat at the docs/references.lock
   pins that docs/port-map.md does not decide. tests/capabilities/check_port_map_2.py,
   run on clones at the pins, finds every file of the three references inside a path
-  decided by one of the two pages, and every path of the second page canonical, existing
-  at its pin and neither equal to, containing nor inside another path of either page
-  (files that docs/port-map.md itself places under two of its rows are not resolved);
-  and it finds every licence, notice, copying, copyright or third-party file below a
-  reference's root, and every file anywhere whose name contains "provenance" or that
-  lies in a directory named provenance, inside a path of section 2, whose findings cover
-  the Joe-Kuo direction numbers, MdeCpp's direction numbers of unresolved provenance
-  (not the Joe-Kuo set), asc-cpp's ADR 0017 and provenance records (written for MdeCpp's
-  earlier GPL-3.0 revision), the LGPL Lebedev code, DistMesh, htucker, TT-Toolbox, the
-  unlicensed Ganapol studies, the published papers, and MdeMat's record fixtures and
-  basis provenance. ADR 0016 is Accepted and decides LAPACK, cuBLAS, cuSOLVER, cuSPARSE,
-  FFTW, cuFFT, HDF5 and OpenMP as optional providers, each with the option IMCE_WITH_<NAME>
-  defaulting to OFF and an IMCE implementation in named foundation modules, owned by
-  a context that builds those modules and has an output under foundation/ (its other
-  outputs being interface files), and states that IMCE's release artifacts are built
-  with FFTW OFF. ctest imce.capabilities.providers checks this and that docs/capabilities.yaml
-  names exactly these providers other than OpenMP, each only on capabilities of its
-  owning context; ctest imce.capabilities.mutants shows that both checks refuse each
-  of their altered fixtures and accept the unaltered ones. Whether each decision and
-  finding is right is reviewed, not checked; that each provider builds and agrees with
-  its IMCE implementation is for its owning context to show.
-status: proposed
+  decided by one of the two pages, and every path of the second page canonical,
+  existing at its pin and neither equal to, containing nor inside another path of
+  either page (files that docs/port-map.md itself places under two of its rows are
+  not resolved); and it finds every licence, notice, copying, copyright or third-party
+  file below a reference's root, and every file anywhere whose name contains "provenance"
+  or that lies in a directory named provenance, inside a path of section 2, whose
+  findings cover the Joe-Kuo direction numbers, MdeCpp's direction numbers of unresolved
+  provenance (not the Joe-Kuo set), asc-cpp's ADR 0017 and provenance records (written
+  for MdeCpp's earlier GPL-3.0 revision), the LGPL Lebedev code, DistMesh, htucker,
+  TT-Toolbox, the unlicensed Ganapol studies, the published papers, and MdeMat's
+  record fixtures and basis provenance. ADR 0016 is Accepted and decides LAPACK,
+  cuBLAS, cuSOLVER, cuSPARSE, FFTW, cuFFT, HDF5 and OpenMP as optional providers,
+  each with the option IMCE_WITH_<NAME> defaulting to OFF and an IMCE implementation
+  in named foundation modules, owned by a context that builds those modules and
+  has an output under foundation/ (its other outputs being interface files), and
+  states that IMCE's release artifacts are built with FFTW OFF. ctest imce.capabilities.providers
+  checks this and that docs/capabilities.yaml names exactly these providers other
+  than OpenMP, each only on capabilities of its owning context; ctest imce.capabilities.mutants
+  shows that both checks refuse each of their altered fixtures and accept the unaltered
+  ones. Whether each decision and finding is right is reviewed, not checked; that
+  each provider builds and agrees with its IMCE implementation is for its owning
+  context to show.
+status: verified
 inputs:
 - docs/port-map-2.md
 - docs/decisions/0016-numerical-providers.md
 - tests/capabilities
 evidence:
 - EVD-SCOPE2-CTEST-22
-- EVD-SCOPE2-PORTMAP-23
-- EVD-SCOPE2-MUTANTS-24
+- EVD-SCOPE2-PORTMAP-26
+- EVD-SCOPE2-REVIEW-25
+input_hashes:
+  claim: 64da35eb2e58c5fc12da2cfd4d0eb3dceeb987ee7d73299a1853ede43e8a8344
+  docs/PLAN.md: c3f2ade86ddd8d7848659fb98131ed575b57e0cbaefe2a200cbc6dd2dfe4e7b1
+  docs/architecture/modules.csv: 3856a1c8c380080b5be588aae6de5269dff92ccdd68cd73866d0b0b63507b2f2
+  docs/capabilities.yaml: f88a4375493e73bd188e4b96dc317dabada9e385bc6c9b2733bf547e3ba8ddfe
+  docs/decisions/0016-numerical-providers.md: 5e8c77c2b39b59f57ffa121c4212332e0c595d5ba841e5451d779faf913ba082
+  docs/port-map-2.md: eadb571d8b12f16012676893ae710a4a424fadac0d0f62d764e1f30aae27a192
+  docs/port-map.md: e38985b409707e8aa7a346e47548cc777535268b5f4ae3bad3d2e43971527697
+  docs/references.lock: 56b7c79a42cb1d9420a6e3175a2416ac64585058294d60e94834d0febd2a1ae7
+  tests/capabilities: 6c394a64e4b1968272de88bbd3cb72742b8505698d9c0f44ef943c000df40511
+sealed_at: '2026-12-23T05:10:26+00:00'
+sealed_commit: 64a6ce9e66745c56e710e9665a49881a3f9b7192

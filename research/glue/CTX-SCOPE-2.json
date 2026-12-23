@@ -1,0 +1,121 @@
+{
+  "claims": {
+    "CLM-SCOPE2-MANIFEST": {
+      "acceptance": "A1",
+      "input_hashes": {
+        "claim": "4a0880b5152c5d3002804a39dfe61b5d3cedd2b876f4f0a7899b5d8ab3293031",
+        "docs/PLAN.md": "c3f2ade86ddd8d7848659fb98131ed575b57e0cbaefe2a200cbc6dd2dfe4e7b1",
+        "docs/architecture/modules.csv": "3856a1c8c380080b5be588aae6de5269dff92ccdd68cd73866d0b0b63507b2f2",
+        "docs/capabilities.yaml": "f88a4375493e73bd188e4b96dc317dabada9e385bc6c9b2733bf547e3ba8ddfe",
+        "docs/decisions/0016-numerical-providers.md": "5e8c77c2b39b59f57ffa121c4212332e0c595d5ba841e5451d779faf913ba082",
+        "docs/port-map-2.md": "eadb571d8b12f16012676893ae710a4a424fadac0d0f62d764e1f30aae27a192",
+        "tests/capabilities": "6c394a64e4b1968272de88bbd3cb72742b8505698d9c0f44ef943c000df40511"
+      },
+      "statement": "docs/capabilities.yaml lists 141 capabilities, each with a gate, an item quoted verbatim from that gate's row of the table in docs/PLAN.md section 3.3, a tier (library or engine), dimensions (a sorted subset of 1 to 3, empty when the capability has none), scalar types, backends, optional providers, an owning context and tests paths (files or directories in that owner's own outputs, disjoint between the capabilities of one owner). The manifest is the inventory of capabilities and of which test paths belong to each; ctest imce.capabilities.manifest runs tests/capabilities/check_capabilities.py on the repository and passes, holding the plan and the tree to it: every word of the table's rows other than \"and\" and \"then\" lies inside one occurrence of a single entry's item; every context that builds a module owns an entry; backends include cpu, list cuda exactly when the owner's acceptance names a device, CUDA, a GPU, a memory space or a CUDA library, and openmp exactly when it names OpenMP (the manifest's own entry exempt); every test source lies in a tests path of a capability its owner owns, so an implemented capability cannot be unlisted; and for each capability of a glued owner every tests path exists, a listed file is itself a test source, and the paths hold a test source of that owner, so a listed implemented capability cannot lack its test, and removing a listed test file fails. tests may be empty only when the owner's outputs are files alone (release.audit and release.v1, established by their owners' evidence). A test source is a file named as a test (test_*.py, *_test.py|cc|cpp|cu, *.test.js|ts|mjs) or a CMakeLists.txt in a tests directory that invokes add_test at its top level, read by a tokenizer exact on a subset of cmake-language(7) (line comments, quoted arguments, escape sequences and nested arguments are not invocations); a tests CMakeLists.txt outside that subset (bracket comments or arguments, make-style references, characters other than tab, line feed and printable ASCII, a lone carriage return, unterminated arguments) fails the check, outside fixtures, and belongs to the context with the longest output path containing it. ctest imce.capabilities.mutants shows that the check refuses each altered fixture of test_check_capabilities.py, including the review cases (a capability without its own test, a removed listed test file, a header or a commented-out, quoted or nested add_test taken for a test, a word split across two items, a device requirement without cuda), and accepts the unaltered one. Whether each test path is assigned to the right capability, and whether its assertions exercise it, is reviewed, not checked; dimensions and scalars are targets that each owner's own results must establish.",
+      "status": "verified"
+    },
+    "CLM-SCOPE2-PORTMAP": {
+      "acceptance": "A2",
+      "input_hashes": {
+        "claim": "64da35eb2e58c5fc12da2cfd4d0eb3dceeb987ee7d73299a1853ede43e8a8344",
+        "docs/PLAN.md": "c3f2ade86ddd8d7848659fb98131ed575b57e0cbaefe2a200cbc6dd2dfe4e7b1",
+        "docs/architecture/modules.csv": "3856a1c8c380080b5be588aae6de5269dff92ccdd68cd73866d0b0b63507b2f2",
+        "docs/capabilities.yaml": "f88a4375493e73bd188e4b96dc317dabada9e385bc6c9b2733bf547e3ba8ddfe",
+        "docs/decisions/0016-numerical-providers.md": "5e8c77c2b39b59f57ffa121c4212332e0c595d5ba841e5451d779faf913ba082",
+        "docs/port-map-2.md": "eadb571d8b12f16012676893ae710a4a424fadac0d0f62d764e1f30aae27a192",
+        "docs/port-map.md": "e38985b409707e8aa7a346e47548cc777535268b5f4ae3bad3d2e43971527697",
+        "docs/references.lock": "56b7c79a42cb1d9420a6e3175a2416ac64585058294d60e94834d0febd2a1ae7",
+        "tests/capabilities": "6c394a64e4b1968272de88bbd3cb72742b8505698d9c0f44ef943c000df40511"
+      },
+      "statement": "docs/port-map-2.md decides rewrite or drop, naming the reading contexts of each rewrite row, for the paths of asc-cpp, MdeCpp and MdeMat at the docs/references.lock pins that docs/port-map.md does not decide. tests/capabilities/check_port_map_2.py, run on clones at the pins, finds every file of the three references inside a path decided by one of the two pages, and every path of the second page canonical, existing at its pin and neither equal to, containing nor inside another path of either page (files that docs/port-map.md itself places under two of its rows are not resolved); and it finds every licence, notice, copying, copyright or third-party file below a reference's root, and every file anywhere whose name contains \"provenance\" or that lies in a directory named provenance, inside a path of section 2, whose findings cover the Joe-Kuo direction numbers, MdeCpp's direction numbers of unresolved provenance (not the Joe-Kuo set), asc-cpp's ADR 0017 and provenance records (written for MdeCpp's earlier GPL-3.0 revision), the LGPL Lebedev code, DistMesh, htucker, TT-Toolbox, the unlicensed Ganapol studies, the published papers, and MdeMat's record fixtures and basis provenance. ADR 0016 is Accepted and decides LAPACK, cuBLAS, cuSOLVER, cuSPARSE, FFTW, cuFFT, HDF5 and OpenMP as optional providers, each with the option IMCE_WITH_<NAME> defaulting to OFF and an IMCE implementation in named foundation modules, owned by a context that builds those modules and has an output under foundation/ (its other outputs being interface files), and states that IMCE's release artifacts are built with FFTW OFF. ctest imce.capabilities.providers checks this and that docs/capabilities.yaml names exactly these providers other than OpenMP, each only on capabilities of its owning context; ctest imce.capabilities.mutants shows that both checks refuse each of their altered fixtures and accept the unaltered ones. Whether each decision and finding is right is reviewed, not checked; that each provider builds and agrees with its IMCE implementation is for its owning context to show.",
+      "status": "verified"
+    }
+  },
+  "commit": "64a6ce9e66745c56e710e9665a49881a3f9b7192",
+  "context": "CTX-SCOPE-2",
+  "context_hash": "b2133d6270b7957a1ab48dc278fc5884a7b7cfb9b7762e03be12b7d4c6765ee7",
+  "evidence": {
+    "EVD-SCOPE2-CTEST-22": {
+      "by": "claude",
+      "sources": [
+        "a81b19c1e85eee1b6dcd184da63dc6553ff1097954f8c424cf7f1d84a544d274",
+        "8202f06c53278864113760e97867ffb8524812faf10b403d19cf6cbdd6267cc2"
+      ],
+      "tested_inputs": {
+        "docs/PLAN.md": "c3f2ade86ddd8d7848659fb98131ed575b57e0cbaefe2a200cbc6dd2dfe4e7b1",
+        "docs/capabilities.yaml": "f88a4375493e73bd188e4b96dc317dabada9e385bc6c9b2733bf547e3ba8ddfe",
+        "docs/decisions/0016-numerical-providers.md": "5e8c77c2b39b59f57ffa121c4212332e0c595d5ba841e5451d779faf913ba082",
+        "docs/port-map-2.md": "eadb571d8b12f16012676893ae710a4a424fadac0d0f62d764e1f30aae27a192",
+        "tests/capabilities": "6c394a64e4b1968272de88bbd3cb72742b8505698d9c0f44ef943c000df40511"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-SCOPE2-MUTANTS-24": {
+      "by": "claude",
+      "sources": [
+        "8494e77a898ca7357278513bc505fa0ee4a9b611cb41f6fa26f34757d01ffca3"
+      ],
+      "tested_inputs": {
+        "docs/architecture/modules.csv": "3856a1c8c380080b5be588aae6de5269dff92ccdd68cd73866d0b0b63507b2f2",
+        "docs/capabilities.yaml": "f88a4375493e73bd188e4b96dc317dabada9e385bc6c9b2733bf547e3ba8ddfe",
+        "docs/decisions/0016-numerical-providers.md": "5e8c77c2b39b59f57ffa121c4212332e0c595d5ba841e5451d779faf913ba082",
+        "tests/capabilities": "6c394a64e4b1968272de88bbd3cb72742b8505698d9c0f44ef943c000df40511"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-SCOPE2-PORTMAP-26": {
+      "by": "claude",
+      "sources": [
+        "2a9d9daf4c2925557d09161a74816336a7bf9e25b90228ee5194a145eb6c088f"
+      ],
+      "tested_inputs": {
+        "docs/architecture/modules.csv": "3856a1c8c380080b5be588aae6de5269dff92ccdd68cd73866d0b0b63507b2f2",
+        "docs/capabilities.yaml": "f88a4375493e73bd188e4b96dc317dabada9e385bc6c9b2733bf547e3ba8ddfe",
+        "docs/decisions/0016-numerical-providers.md": "5e8c77c2b39b59f57ffa121c4212332e0c595d5ba841e5451d779faf913ba082",
+        "docs/port-map-2.md": "eadb571d8b12f16012676893ae710a4a424fadac0d0f62d764e1f30aae27a192",
+        "docs/port-map.md": "e38985b409707e8aa7a346e47548cc777535268b5f4ae3bad3d2e43971527697",
+        "docs/references.lock": "56b7c79a42cb1d9420a6e3175a2416ac64585058294d60e94834d0febd2a1ae7",
+        "tests/capabilities": "6c394a64e4b1968272de88bbd3cb72742b8505698d9c0f44ef943c000df40511"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-SCOPE2-REVIEW-25": {
+      "by": "codex",
+      "sources": [
+        "1760e4fa61b6f5c23eae8f4827ab6dd2fd1c4fa81da6ac3dc2a959083fd0ac5f"
+      ],
+      "tested_inputs": {
+        "docs/capabilities.yaml": "f88a4375493e73bd188e4b96dc317dabada9e385bc6c9b2733bf547e3ba8ddfe",
+        "docs/decisions/0016-numerical-providers.md": "5e8c77c2b39b59f57ffa121c4212332e0c595d5ba841e5451d779faf913ba082",
+        "docs/port-map-2.md": "eadb571d8b12f16012676893ae710a4a424fadac0d0f62d764e1f30aae27a192",
+        "tests/capabilities": "6c394a64e4b1968272de88bbd3cb72742b8505698d9c0f44ef943c000df40511"
+      },
+      "type": "review",
+      "verdict": "pass"
+    }
+  },
+  "exports": {
+    "docs/capabilities.yaml": "f88a4375493e73bd188e4b96dc317dabada9e385bc6c9b2733bf547e3ba8ddfe",
+    "docs/decisions/0016-numerical-providers.md": "5e8c77c2b39b59f57ffa121c4212332e0c595d5ba841e5451d779faf913ba082",
+    "docs/port-map-2.md": "eadb571d8b12f16012676893ae710a4a424fadac0d0f62d764e1f30aae27a192",
+    "tests/capabilities": "6c394a64e4b1968272de88bbd3cb72742b8505698d9c0f44ef943c000df40511"
+  },
+  "gate": "M0",
+  "glued_at": "2026-12-23T05:10:28+00:00",
+  "implementer": "claude",
+  "input_exports": {
+    "CTX-DEPS": "6752d4b84c8c5789fa38daa944b123f878306dd23c81d3d7a166d500d53c1b8d",
+    "CTX-PORTMAP": "b00100e1a9d6d88e9c38931f984d3517f882df52d0a750bf10e8ef2ea7eea4fd"
+  },
+  "manifest_hash": "ed376b1fd9c87ff32b69c4384f526d9b2a3410120f00dcc23c87f65b7cb53442",
+  "outputs": {
+    "docs/capabilities.yaml": "f88a4375493e73bd188e4b96dc317dabada9e385bc6c9b2733bf547e3ba8ddfe",
+    "docs/decisions/0016-numerical-providers.md": "5e8c77c2b39b59f57ffa121c4212332e0c595d5ba841e5451d779faf913ba082",
+    "docs/port-map-2.md": "eadb571d8b12f16012676893ae710a4a424fadac0d0f62d764e1f30aae27a192",
+    "tests/capabilities": "6c394a64e4b1968272de88bbd3cb72742b8505698d9c0f44ef943c000df40511"
+  },
+  "overlaps": {}
+}
