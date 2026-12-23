@@ -1,0 +1,233 @@
+# SPDX-License-Identifier: Apache-2.0
+"""Mutants of a small fixture that check_capabilities.py must refuse.
+
+Each case alters one fact of a fixture that passes and expects the
+failure message that names it. The expected outcomes are written from the
+rules in the checker's docstring, not from its output.
+"""
+
+from __future__ import annotations
+
+import copy
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+import yaml
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import check_capabilities as cc  # noqa: E402
+
+PLAN = """# Plan
+
+### 3.3 Capability scope
+
+Text.
+
+| Gate | Layer | Capabilities |
+|---|---|---|
+| M0 | Foundation | Types and status; BLAS 1 to 3 with cuBLAS |
+| M1 | Kernels I | 1D meshes, then geometry |
+
+Rules.
+
+## 4. Gates
+
+| M0 | x | y |
+"""
+
+CONTEXTS = {
+    "CTX-CORE": {"modules": ["foundation.core"], "outputs": ["foundation/core"]},
+    "CTX-BLAS": {"modules": ["foundation.linalg"], "outputs": ["foundation/linalg/blas"]},
+    "CTX-LINALG": {"modules": ["foundation.linalg"], "outputs": ["foundation/linalg"]},
+    "CTX-MESH": {"modules": ["kernels.mesh"], "outputs": ["kernels/mesh"]},
+    "CTX-GEO": {"modules": ["kernels.mesh"], "outputs": ["kernels/mesh/geometry"]},
+    "CTX-DOC": {"modules": [], "outputs": ["docs/doc"]},
+}
+STATUS = {"CTX-CORE": "glued", "CTX-LINALG": "glued", "CTX-MESH": "glued"}
+
+ENTRIES = [
+    {"id": "foundation.core", "gate": "M0", "item": "Types and status", "tier": "library",
+     "dimensions": [], "scalars": ["double", "integer"], "backends": ["cpu"], "owner": "CTX-CORE"},
+    {"id": "foundation.blas", "gate": "M0", "item": "BLAS 1 to 3 with cuBLAS", "tier": "library",
+     "dimensions": [], "scalars": ["double", "float"], "backends": ["cpu", "cuda"],
+     "providers": ["cublas"], "owner": "CTX-BLAS"},
+    {"id": "foundation.blas1", "gate": "M0", "item": "BLAS 1", "tier": "library",
+     "dimensions": [], "scalars": ["double"], "backends": ["cpu"], "owner": "CTX-LINALG"},
+    {"id": "kernels.mesh", "gate": "M1", "item": "1D meshes", "tier": "library",
+     "dimensions": [1], "scalars": ["double"], "backends": ["cpu"], "owner": "CTX-MESH"},
+    {"id": "kernels.geometry", "gate": "M1", "item": "geometry", "tier": "library",
+     "dimensions": [1, 2, 3], "scalars": ["double"], "backends": ["cpu", "openmp"],
+     "owner": "CTX-GEO"},
+]
+
+FILES = [
+    "foundation/core/tests/core_test.cc",
+    "foundation/linalg/tests/blas1_test.cc",
+    "kernels/mesh/tests/mesh_test.cc",
+    "kernels/mesh/tests/fixtures/data.txt",
+    "kernels/mesh/geometry/geometry.cc",
+    "docs/doc/doc.md",
+]
+
+
+class Fixture:
+    def __init__(self) -> None:
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+        self.plan = PLAN
+        self.contexts = copy.deepcopy(CONTEXTS)
+        self.status = dict(STATUS)
+        self.entries = copy.deepcopy(ENTRIES)
+        self.files = list(FILES)
+
+    def run(self) -> list[str]:
+        (self.root / "docs").mkdir(exist_ok=True)
+        (self.root / "docs/PLAN.md").write_text(self.plan, encoding="utf-8")
+        for d in ("research/contexts", "research/lifecycle"):
+            (self.root / d).mkdir(parents=True, exist_ok=True)
+            for f in (self.root / d).glob("*.yaml"):
+                f.unlink()
+        for cid, c in self.contexts.items():
+            data = {"kind": "Context", "id": cid, "modules": c["modules"],
+                    "outputs": {"paths": c["outputs"]}}
+            (self.root / f"research/contexts/{cid}.yaml").write_text(yaml.safe_dump(data))
+        for cid, st in self.status.items():
+            (self.root / f"research/lifecycle/{cid}.yaml").write_text(
+                yaml.safe_dump({"status": st, "implementer": "claude"}))
+        (self.root / "docs/capabilities.yaml").write_text(yaml.safe_dump(
+            {"plan": cc.PLAN_ANCHOR, "capabilities": self.entries}, sort_keys=False))
+        failures, _ = cc.check(self.root, self.files)
+        return failures
+
+
+class CapabilityCheckTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.fx = Fixture()
+        self.addCleanup(self.fx.tmp.cleanup)
+
+    def assertFails(self, needle: str) -> None:
+        failures = self.fx.run()
+        self.assertTrue(any(needle in f for f in failures), f"{needle!r} not in {failures}")
+
+    def entry(self, cid: str) -> dict:
+        return next(e for e in self.fx.entries if e["id"] == cid)
+
+    def test_fixture_passes(self) -> None:
+        self.assertEqual(self.fx.run(), [])
+
+    def test_plan_section_is_read_only_up_to_the_next_heading(self) -> None:
+        # The "| M0 | x | y |" row under section 4 is not part of 3.3.
+        self.assertEqual(cc.plan_rows(PLAN)["M0"], "Types and status; BLAS 1 to 3 with cuBLAS")
+
+    def test_unlisted_plan_capability(self) -> None:
+        self.fx.entries = [e for e in self.fx.entries if e["id"] != "kernels.geometry"]
+        self.fx.contexts["CTX-GEO"]["modules"] = []
+        self.assertFails("PLAN M1: 'geometry'")
+
+    def test_connectives_need_no_entry_but_words_do(self) -> None:
+        self.entry("foundation.core")["item"] = "Types"
+        self.assertFails("PLAN M0: 'status'")
+
+    def test_item_must_be_verbatim(self) -> None:
+        self.entry("kernels.mesh")["item"] = "1D Meshes"
+        self.assertFails("capability kernels.mesh: item is not verbatim")
+
+    def test_item_of_another_gate(self) -> None:
+        self.entry("kernels.mesh")["gate"] = "M0"
+        self.assertFails("capability kernels.mesh: item is not verbatim text of the M0 row")
+
+    def test_unknown_gate(self) -> None:
+        self.entry("kernels.mesh")["gate"] = "M9"
+        self.assertFails("gate M9 is not a row")
+
+    def test_tier(self) -> None:
+        self.entry("kernels.mesh")["tier"] = "kernel"
+        self.assertFails("capability kernels.mesh: tier")
+
+    def test_dimensions(self) -> None:
+        for bad in ([4], [2, 1], [1, 1], ["1"], "1"):
+            with self.subTest(bad=bad):
+                self.entry("kernels.mesh")["dimensions"] = bad
+                self.assertFails("capability kernels.mesh: dimensions")
+
+    def test_scalars(self) -> None:
+        for bad in (["real"], ["float", "double"], "double"):
+            with self.subTest(bad=bad):
+                self.entry("kernels.mesh")["scalars"] = bad
+                self.assertFails("capability kernels.mesh: scalars")
+
+    def test_backends_need_cpu(self) -> None:
+        for bad in (["cuda"], ["cuda", "cpu"], ["cpu", "hip"], []):
+            with self.subTest(bad=bad):
+                self.entry("kernels.mesh")["backends"] = bad
+                self.assertFails("capability kernels.mesh: backends")
+
+    def test_providers(self) -> None:
+        self.entry("foundation.blas")["providers"] = ["mkl"]
+        self.assertFails("capability foundation.blas: providers")
+        self.entry("foundation.blas")["providers"] = ["cublas"]
+        self.entry("foundation.blas")["backends"] = ["cpu"]
+        self.assertFails("capability foundation.blas: a device provider needs the cuda backend")
+
+    def test_unknown_owner(self) -> None:
+        self.entry("kernels.mesh")["owner"] = "CTX-NONE"
+        self.assertFails("owner CTX-NONE is not a context")
+
+    def test_duplicate_id_and_keys(self) -> None:
+        self.entry("kernels.geometry")["id"] = "kernels.mesh"
+        self.assertFails("capability kernels.mesh: duplicate id")
+        self.fx.entries = copy.deepcopy(ENTRIES)
+        self.entry("kernels.mesh")["tests"] = ["x"]
+        self.assertFails("capability kernels.mesh: keys")
+        self.fx.entries = copy.deepcopy(ENTRIES)
+        del self.entry("kernels.mesh")["owner"]
+        self.assertFails("capability kernels.mesh: keys")
+
+    def test_module_builder_without_capability(self) -> None:
+        self.fx.entries = [e for e in self.fx.entries if e["id"] != "foundation.blas1"]
+        self.assertFails("CTX-LINALG: builds foundation.linalg but owns no capability")
+
+    def test_implemented_but_unlisted(self) -> None:
+        self.fx.files.append("docs/doc/test_doc.py")  # a test file of CTX-DOC
+        self.assertFails("docs/doc/test_doc.py: test of CTX-DOC, which owns no capability")
+
+    def test_test_file_outside_outputs(self) -> None:
+        self.fx.files.append("tools/tests/x.py")
+        self.assertFails("tools/tests/x.py: test file outside every context's outputs")
+
+    def test_glued_owner_without_test(self) -> None:
+        self.fx.files.remove("kernels/mesh/tests/mesh_test.cc")
+        self.assertFails("CTX-MESH: glued and owns capabilities but has no test file")
+
+    def test_planned_owner_needs_no_test_yet(self) -> None:
+        self.assertNotIn("CTX-GEO", self.fx.status)
+        self.assertEqual(self.fx.run(), [])
+        self.fx.status["CTX-GEO"] = "glued"
+        self.assertFails("CTX-GEO: glued and owns capabilities but has no test file")
+        self.fx.files.append("kernels/mesh/geometry/tests/geometry_test.cc")
+        self.assertEqual(self.fx.run(), [])
+
+    def test_fixture_data_is_not_a_test(self) -> None:
+        self.fx.files.remove("kernels/mesh/tests/mesh_test.cc")
+        self.assertIn("kernels/mesh/tests/fixtures/data.txt", self.fx.files)
+        self.assertFails("CTX-MESH: glued and owns capabilities but has no test file")
+
+    def test_deepest_output_owns_a_test(self) -> None:
+        # A test under foundation/linalg/blas belongs to CTX-BLAS, not CTX-LINALG.
+        self.fx.files.remove("foundation/linalg/tests/blas1_test.cc")
+        self.fx.files.append("foundation/linalg/blas/tests/blas_test.cc")
+        self.assertFails("CTX-LINALG: glued and owns capabilities but has no test file")
+
+    def test_test_file_names(self) -> None:
+        for name, expected in (("a/test_x.py", True), ("a/x_test.py", True), ("a/x_test.cc", True),
+                               ("a/x_test.cu", True), ("a/x.test.ts", True), ("a/tests/x.h", True),
+                               ("a/x.py", False), ("a/testing.cc", False),
+                               ("a/tests/fixtures/x.py", False), ("a/fixtures/test_x.py", False)):
+            with self.subTest(name=name):
+                self.assertEqual(cc.is_test_file(name), expected)
+
+
+if __name__ == "__main__":
+    unittest.main()

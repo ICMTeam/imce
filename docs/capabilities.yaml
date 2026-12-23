@@ -1,0 +1,1136 @@
+# SPDX-License-Identifier: Apache-2.0
+# Capability manifest (CTX-SCOPE-2): every capability of docs/PLAN.md
+# section 3.3, one entry per owning node.
+#
+#   item        verbatim text of the gate's row in section 3.3
+#   tier        library: callable with order or convergence tests (M0-M5);
+#               engine: also a method card, selectable and assessed (M6)
+#   dimensions  spatial dimensions, [] when the capability has none
+#   scalars     double, float, complex-double, complex-float, integer
+#   backends    cpu (always: the CPU-only build is required), openmp, cuda
+#   providers   optional vendor providers of ADR 0016, never required
+#   owner       the context that builds and tests it
+#
+# tests/capabilities/check_capabilities.py keeps this list equal to the plan
+# and to the tree. Dimensions, scalars and backends are the targets of the
+# owner's acceptance; the owner's results establish them.
+plan: docs/PLAN.md#33-capability-scope
+capabilities:
+- id: process.os
+  gate: M0
+  item: "Development OS"
+  tier: library
+  dimensions: []
+  scalars: []
+  backends: [cpu]
+  owner: CTX-OS
+- id: process.capability-manifest
+  gate: M0
+  item: "Development OS"
+  tier: library
+  dimensions: []
+  scalars: []
+  backends: [cpu]
+  owner: CTX-SCOPE-2
+- id: process.build
+  gate: M0
+  item: "build"
+  tier: library
+  dimensions: []
+  scalars: []
+  backends: [cpu, cuda]
+  owner: CTX-BUILD
+- id: process.dependencies
+  gate: M0
+  item: "build"
+  tier: library
+  dimensions: []
+  scalars: []
+  backends: [cpu, cuda]
+  owner: CTX-DEPS
+- id: process.architecture-tests
+  gate: M0
+  item: "architecture tests"
+  tier: library
+  dimensions: []
+  scalars: []
+  backends: [cpu]
+  owner: CTX-ARCH-TESTS
+- id: foundation.contracts-v0
+  gate: M0
+  item: "contracts v0"
+  tier: library
+  dimensions: []
+  scalars: []
+  backends: [cpu]
+  owner: CTX-CONTRACTS
+- id: references.family-a
+  gate: M0
+  item: "references A to E"
+  tier: library
+  dimensions: []
+  scalars: [double]
+  backends: [cpu]
+  owner: CTX-REF-A
+- id: references.family-b
+  gate: M0
+  item: "references A to E"
+  tier: library
+  dimensions: [1]
+  scalars: [double]
+  backends: [cpu]
+  owner: CTX-REF-B
+- id: references.family-c
+  gate: M0
+  item: "references A to E"
+  tier: library
+  dimensions: [1]
+  scalars: [double]
+  backends: [cpu]
+  owner: CTX-REF-C
+- id: references.family-d
+  gate: M0
+  item: "references A to E"
+  tier: library
+  dimensions: [1]
+  scalars: [double]
+  backends: [cpu]
+  owner: CTX-REF-D
+- id: references.extended
+  gate: M0
+  item: "references A to E"
+  tier: library
+  dimensions: [1, 2, 3]
+  scalars: [double]
+  backends: [cpu]
+  owner: CTX-REF-E
+- id: foundation.types-status
+  gate: M0
+  item: "Types and status"
+  tier: library
+  dimensions: []
+  scalars: [double, float, integer]
+  backends: [cpu]
+  owner: CTX-F-CORE
+- id: foundation.execution-model
+  gate: M0
+  item: "memory spaces and the execution model (ADR 0012)"
+  tier: library
+  dimensions: [1]
+  scalars: [double]
+  backends: [cpu, cuda]
+  owner: CTX-F-RUNTIME
+- id: foundation.execution-decision
+  gate: M0
+  item: "memory spaces and the execution model (ADR 0012)"
+  tier: library
+  dimensions: [1]
+  scalars: [double]
+  backends: [cpu, cuda]
+  owner: CTX-EXEC-MODEL
+- id: foundation.execution-conformance
+  gate: M0
+  item: "memory spaces and the execution model (ADR 0012)"
+  tier: library
+  dimensions: [1]
+  scalars: [double]
+  backends: [cpu, cuda]
+  owner: CTX-CUDA-PROTO
+- id: foundation.execution-model-2
+  gate: M0
+  item: "execution model 2 (reducers, 1D to 3D ranges, contexts, OpenMP, deterministic device sums)"
+  tier: library
+  dimensions: [1, 2, 3]
+  scalars: [double, float, integer]
+  backends: [cpu, openmp, cuda]
+  owner: CTX-F-EXEC-2
+- id: foundation.arrays
+  gate: M0
+  item: "arrays and views"
+  tier: library
+  dimensions: [1, 2, 3]
+  scalars: [double]
+  backends: [cpu, cuda]
+  owner: CTX-F-ARRAY
+- id: foundation.array-scalars
+  gate: M0
+  item: "with float and complex scalars, read-only views, slices and padding"
+  tier: library
+  dimensions: [1, 2, 3]
+  scalars: [double, float, complex-double, complex-float]
+  backends: [cpu, cuda]
+  owner: CTX-F-SCALARS
+- id: foundation.blas1
+  gate: M0
+  item: "BLAS 1"
+  tier: library
+  dimensions: []
+  scalars: [double]
+  backends: [cpu]
+  owner: CTX-F-LINALG
+- id: foundation.blas23
+  gate: M0
+  item: "BLAS 1 to 3 with cuBLAS"
+  tier: library
+  dimensions: []
+  scalars: [double, float, complex-double, complex-float]
+  backends: [cpu, openmp, cuda]
+  providers: [cublas]
+  owner: CTX-F-BLAS23
+- id: foundation.tridiagonal
+  gate: M0
+  item: "tridiagonal"
+  tier: library
+  dimensions: []
+  scalars: [double]
+  backends: [cpu]
+  owner: CTX-F-LINALG
+- id: foundation.banded-cyclic
+  gate: M0
+  item: "banded and cyclic solves"
+  tier: library
+  dimensions: []
+  scalars: [double, float, complex-double]
+  backends: [cpu]
+  owner: CTX-F-BANDED
+- id: foundation.dense-factorisations
+  gate: M0
+  item: "dense factorisations, least squares, SVD and eigenvalues with optional LAPACK and cuSOLVER"
+  tier: library
+  dimensions: []
+  scalars: [double, float, complex-double, complex-float]
+  backends: [cpu, openmp, cuda]
+  providers: [lapack, cusolver]
+  owner: CTX-F-FACTOR
+- id: foundation.sparse
+  gate: M0
+  item: "sparse formats and Sparse BLAS with cuSPARSE"
+  tier: library
+  dimensions: []
+  scalars: [double, float, complex-double, complex-float]
+  backends: [cpu, openmp, cuda]
+  providers: [cusparse]
+  owner: CTX-F-SPARSE
+- id: foundation.random
+  gate: M0
+  item: "random engines, distributions and low-discrepancy sequences"
+  tier: library
+  dimensions: []
+  scalars: [double, float, integer]
+  backends: [cpu, cuda]
+  owner: CTX-F-RANDOM
+- id: foundation.fft
+  gate: M0
+  item: "FFT"
+  tier: library
+  dimensions: [1, 2, 3]
+  scalars: [double, float, complex-double, complex-float]
+  backends: [cpu, cuda]
+  providers: [fftw, cufft]
+  owner: CTX-F-FFT
+- id: foundation.json
+  gate: M0
+  item: "JSON"
+  tier: library
+  dimensions: []
+  scalars: []
+  backends: [cpu]
+  owner: CTX-F-IO
+- id: foundation.configuration
+  gate: M0
+  item: "configuration and command line"
+  tier: library
+  dimensions: []
+  scalars: []
+  backends: [cpu]
+  owner: CTX-F-CONFIG
+- id: foundation.data-files
+  gate: M0
+  item: "array, mesh, VTK, HDF5 and checkpoint files"
+  tier: library
+  dimensions: [1, 2, 3]
+  scalars: [double, float, complex-double, integer]
+  backends: [cpu]
+  providers: [hdf5]
+  owner: CTX-F-DATAIO
+- id: foundation.metering
+  gate: M0
+  item: "metering"
+  tier: library
+  dimensions: []
+  scalars: []
+  backends: [cpu, cuda]
+  owner: CTX-F-METERING
+- id: foundation.profiling
+  gate: M0
+  item: "profiling"
+  tier: library
+  dimensions: []
+  scalars: []
+  backends: [cpu, cuda]
+  owner: CTX-F-PERF
+- id: foundation.records
+  gate: M0
+  item: "records"
+  tier: library
+  dimensions: []
+  scalars: []
+  backends: [cpu]
+  owner: CTX-F-RECORDS
+- id: process.package
+  gate: M0
+  item: "installation, components, sanitizers"
+  tier: library
+  dimensions: []
+  scalars: []
+  backends: [cpu, cuda]
+  owner: CTX-F-PACKAGE
+- id: kernels.mesh-1d-quadrature
+  gate: M1
+  item: "1D meshes and quadrature"
+  tier: library
+  dimensions: [1]
+  scalars: [double]
+  backends: [cpu]
+  owner: CTX-K-MESH-QUAD
+- id: kernels.geometry
+  gate: M1
+  item: "geometry"
+  tier: library
+  dimensions: [1, 2, 3]
+  scalars: [double]
+  backends: [cpu]
+  owner: CTX-K-GEOMETRY
+- id: kernels.tensor-grids
+  gate: M1
+  item: "tensor grids in 1D to 3D with every boundary type"
+  tier: library
+  dimensions: [1, 2, 3]
+  scalars: [double]
+  backends: [cpu, openmp]
+  owner: CTX-K-MESH-GRID
+- id: kernels.unstructured-meshes
+  gate: M1
+  item: "simplicial and unstructured meshes with import"
+  tier: library
+  dimensions: [1, 2, 3]
+  scalars: [double]
+  backends: [cpu]
+  owner: CTX-K-MESH-SIMPLEX
+- id: kernels.mesh-adaptation
+  gate: M1
+  item: "adaptive refinement"
+  tier: library
+  dimensions: [1, 2, 3]
+  scalars: [double]
+  backends: [cpu]
+  owner: CTX-K-MESH-ADAPT
+- id: kernels.quadrature-rules
+  gate: M1
+  item: "the full quadrature set"
+  tier: library
+  dimensions: [1, 2, 3]
+  scalars: [double]
+  backends: [cpu]
+  owner: CTX-K-QUAD-2
+- id: kernels.observation
+  gate: M1
+  item: "observation"
+  tier: library
+  dimensions: [1]
+  scalars: [double]
+  backends: [cpu]
+  owner: CTX-K-OBSERVE
+- id: kernels.basic-algebra
+  gate: M1
+  item: "Newton, CG and tridiagonal algebra"
+  tier: library
+  dimensions: []
+  scalars: [double]
+  backends: [cpu]
+  owner: CTX-K-ALGEBRA
+- id: kernels.linear-operator
+  gate: M1
+  item: "the operator interface"
+  tier: library
+  dimensions: []
+  scalars: [double, float, complex-double]
+  backends: [cpu, cuda]
+  owner: CTX-K-LINOP
+- id: kernels.krylov
+  gate: M1
+  item: "Krylov solvers"
+  tier: library
+  dimensions: []
+  scalars: [double, float, complex-double]
+  backends: [cpu, openmp, cuda]
+  owner: CTX-K-KRYLOV
+- id: kernels.preconditioners
+  gate: M1
+  item: "preconditioners"
+  tier: library
+  dimensions: []
+  scalars: [double]
+  backends: [cpu, openmp]
+  owner: CTX-K-PRECOND
+- id: kernels.multigrid
+  gate: M1
+  item: "geometric and algebraic multigrid"
+  tier: library
+  dimensions: [1, 2, 3]
+  scalars: [double]
+  backends: [cpu, openmp, cuda]
+  owner: CTX-K-MULTIGRID
+- id: kernels.direct-solves
+  gate: M1
+  item: "direct solves with automatic choice"
+  tier: library
+  dimensions: []
+  scalars: [double, complex-double]
+  backends: [cpu, cuda]
+  providers: [lapack, cusolver]
+  owner: CTX-K-DIRECT
+- id: kernels.nonlinear
+  gate: M1
+  item: "fixed point, Newton and Newton–Krylov"
+  tier: library
+  dimensions: []
+  scalars: [double]
+  backends: [cpu]
+  owner: CTX-K-NONLINEAR
+- id: kernels.eigenproblems
+  gate: M1
+  item: "large eigenproblems"
+  tier: library
+  dimensions: []
+  scalars: [double, complex-double]
+  backends: [cpu]
+  owner: CTX-K-EIGEN
+- id: kernels.domain-decomposition
+  gate: M1
+  item: "domain decomposition"
+  tier: library
+  dimensions: [1, 2, 3]
+  scalars: [double]
+  backends: [cpu, openmp]
+  owner: CTX-K-DD
+- id: kernels.optimisation
+  gate: M1
+  item: "optimisation"
+  tier: library
+  dimensions: []
+  scalars: [double]
+  backends: [cpu]
+  owner: CTX-K-OPTIMIZE
+- id: kernels.elliptic-1d
+  gate: M2
+  item: "1D conservative elliptic operator"
+  tier: library
+  dimensions: [1]
+  scalars: [double]
+  backends: [cpu]
+  owner: CTX-K-SPACE-ELLIPTIC
+- id: kernels.effective-coefficient-1d
+  gate: M2
+  item: "effective coefficient"
+  tier: library
+  dimensions: [1]
+  scalars: [double]
+  backends: [cpu]
+  owner: CTX-K-MULTISCALE
+- id: kernels.bases
+  gate: M2
+  item: "modal and nodal bases, projection and filters"
+  tier: library
+  dimensions: [1, 2, 3]
+  scalars: [double]
+  backends: [cpu]
+  owner: CTX-K-BASIS
+- id: kernels.interpolation-norms
+  gate: M2
+  item: "interpolation, norms and diagnostics in any dimension"
+  tier: library
+  dimensions: [1, 2, 3]
+  scalars: [double]
+  backends: [cpu]
+  owner: CTX-K-INTERP
+- id: kernels.finite-differences
+  gate: M2
+  item: "finite differences"
+  tier: library
+  dimensions: [1, 2, 3]
+  scalars: [double]
+  backends: [cpu, openmp]
+  owner: CTX-K-FDM
+- id: kernels.finite-volumes
+  gate: M2
+  item: "finite volumes with reconstruction, limiters and Riemann fluxes"
+  tier: library
+  dimensions: [1, 2, 3]
+  scalars: [double]
+  backends: [cpu, openmp]
+  owner: CTX-K-FVM
+- id: kernels.finite-elements
+  gate: M2
+  item: "finite elements (Lagrange, discontinuous"
+  tier: library
+  dimensions: [1, 2, 3]
+  scalars: [double]
+  backends: [cpu, openmp]
+  owner: CTX-K-FEM
+- id: kernels.element-families
+  gate: M2
+  item: "nonconforming, H2, H(div), H(curl))"
+  tier: library
+  dimensions: [1, 2, 3]
+  scalars: [double]
+  backends: [cpu]
+  owner: CTX-K-FEM-FAMILIES
+- id: kernels.dg
+  gate: M2
+  item: "DG"
+  tier: library
+  dimensions: [1, 2, 3]
+  scalars: [double]
+  backends: [cpu, openmp]
+  owner: CTX-K-DG
+- id: kernels.semi-lagrangian
+  gate: M2
+  item: "semi-Lagrangian transfer"
+  tier: library
+  dimensions: [1, 2, 3]
+  scalars: [double]
+  backends: [cpu]
+  owner: CTX-K-SLDG
+- id: kernels.spectral
+  gate: M2
+  item: "spectral methods"
+  tier: library
+  dimensions: [1, 2, 3]
+  scalars: [double, complex-double]
+  backends: [cpu]
+  owner: CTX-K-SPECTRAL
+- id: kernels.phase-space-1d
+  gate: M2
+  item: "phase space in 1D"
+  tier: library
+  dimensions: [1]
+  scalars: [double]
+  backends: [cpu, cuda]
+  owner: CTX-K-PHASE-SPACE
+- id: kernels.phase-space
+  gate: M2
+  item: "phase space in 1D and in any dimension"
+  tier: library
+  dimensions: [1, 2, 3]
+  scalars: [double]
+  backends: [cpu, cuda]
+  owner: CTX-K-PHASE-SPACE-2
+- id: kernels.euler-heun
+  gate: M3
+  item: "Forward and backward Euler, Heun–Euler 2(1)"
+  tier: library
+  dimensions: []
+  scalars: [double]
+  backends: [cpu]
+  owner: CTX-K-TIME-ODE
+- id: kernels.semidiscrete-imex
+  gate: M3
+  item: "the semidiscrete IMEX stepper"
+  tier: library
+  dimensions: [1]
+  scalars: [double]
+  backends: [cpu]
+  owner: CTX-K-SEMIDISCRETE
+- id: kernels.runge-kutta
+  gate: M3
+  item: "tableau-driven explicit and implicit Runge–Kutta with step control, dense output and events"
+  tier: library
+  dimensions: []
+  scalars: [double]
+  backends: [cpu]
+  owner: CTX-K-TIME-RK
+- id: kernels.bdf-adams
+  gate: M3
+  item: "BDF and Adams"
+  tier: library
+  dimensions: []
+  scalars: [double]
+  backends: [cpu]
+  owner: CTX-K-TIME-MULTISTEP
+- id: kernels.additive-imex
+  gate: M3
+  item: "additive Runge–Kutta and IMEX multistep"
+  tier: library
+  dimensions: []
+  scalars: [double]
+  backends: [cpu]
+  owner: CTX-K-TIME-IMEX
+- id: kernels.splitting-exponential
+  gate: M3
+  item: "splitting, exponential and Rosenbrock methods"
+  tier: library
+  dimensions: []
+  scalars: [double, complex-double]
+  backends: [cpu]
+  owner: CTX-K-TIME-EXP
+- id: kernels.structure-preserving
+  gate: M3
+  item: "structure-preserving integrators"
+  tier: library
+  dimensions: []
+  scalars: [double]
+  backends: [cpu]
+  owner: CTX-K-TIME-STRUCT
+- id: kernels.temporal-multiscale
+  gate: M3
+  item: "multirate, averaging, projective and parallel-in-time methods"
+  tier: library
+  dimensions: []
+  scalars: [double]
+  backends: [cpu, openmp]
+  owner: CTX-K-TIME-MULTIRATE
+- id: kernels.sde
+  gate: M3
+  item: "SDEs"
+  tier: library
+  dimensions: []
+  scalars: [double]
+  backends: [cpu]
+  owner: CTX-K-SDE
+- id: kernels.ap-compositions
+  gate: M3
+  item: "explicit, IMEX and AP compositions"
+  tier: library
+  dimensions: [1]
+  scalars: [double]
+  backends: [cpu]
+  owner: CTX-K-AP-COMPOSITIONS
+- id: kernels.device-resident
+  gate: M3
+  item: "device-resident kernels"
+  tier: library
+  dimensions: [1]
+  scalars: [double]
+  backends: [cpu, cuda]
+  owner: CTX-K-DEVICE-OPS
+- id: kernels.step-doubling
+  gate: M4
+  item: "Step-doubling"
+  tier: library
+  dimensions: []
+  scalars: [double]
+  backends: [cpu]
+  owner: CTX-K-ESTIMATE-ODE
+- id: kernels.space-algebra-model-estimates
+  gate: M4
+  item: "spatial, algebraic, model"
+  tier: library
+  dimensions: [1]
+  scalars: [double]
+  backends: [cpu]
+  owner: CTX-K-ESTIMATE-SPACE
+- id: kernels.space-time-estimates
+  gate: M4
+  item: "space–time estimates"
+  tier: library
+  dimensions: [1]
+  scalars: [double]
+  backends: [cpu]
+  owner: CTX-K-ESTIMATE-SPACETIME
+- id: kernels.a-posteriori
+  gate: M4
+  item: "a posteriori estimation for every discretisation (residual, recovery, equilibrated, goal-oriented; truncation and sampling terms)"
+  tier: library
+  dimensions: [1, 2, 3]
+  scalars: [double]
+  backends: [cpu]
+  owner: CTX-K-ESTIMATE-2
+- id: kernels.adaptivity
+  gate: M4
+  item: "h, p, hp and space–time adaptivity"
+  tier: library
+  dimensions: [1, 2, 3]
+  scalars: [double]
+  backends: [cpu]
+  owner: CTX-K-ADAPT
+- id: kernels.homogenisation
+  gate: M4
+  item: "homogenisation in any dimension"
+  tier: library
+  dimensions: [1, 2, 3]
+  scalars: [double]
+  backends: [cpu]
+  owner: CTX-K-HOMOG
+- id: kernels.numerical-multiscale
+  gate: M4
+  item: "MsFEM, GMsFEM, LOD and HMM"
+  tier: library
+  dimensions: [1, 2, 3]
+  scalars: [double]
+  backends: [cpu, openmp]
+  owner: CTX-K-MSFEM
+- id: kernels.asymptotic-preserving
+  gate: M4
+  item: "asymptotic-preserving and micro–macro machinery"
+  tier: library
+  dimensions: [1, 2, 3]
+  scalars: [double]
+  backends: [cpu]
+  owner: CTX-K-ASYMPTOTIC
+- id: kernels.dynamical-low-rank
+  gate: M4
+  item: "dynamical low rank"
+  tier: library
+  dimensions: [1, 2, 3]
+  scalars: [double]
+  backends: [cpu]
+  owner: CTX-K-LOWRANK
+- id: kernels.model-reduction
+  gate: M4
+  item: "model reduction"
+  tier: library
+  dimensions: [1, 2, 3]
+  scalars: [double]
+  backends: [cpu]
+  owner: CTX-K-ROM
+- id: kernels.uncertainty
+  gate: M4
+  item: "uncertainty quantification"
+  tier: library
+  dimensions: [1, 2, 3]
+  scalars: [double]
+  backends: [cpu, openmp]
+  owner: CTX-K-UQ
+- id: kernels.adjoints
+  gate: M4
+  item: "operator calculus, adjoints and sensitivities"
+  tier: library
+  dimensions: [1, 2, 3]
+  scalars: [double]
+  backends: [cpu]
+  owner: CTX-K-ADJOINT
+- id: solvers.relaxation-ode
+  gate: M5
+  item: "Families A to D (relaxation ODE"
+  tier: engine
+  dimensions: []
+  scalars: [double]
+  backends: [cpu]
+  owner: CTX-S-ODE
+- id: solvers.heterogeneous-diffusion
+  gate: M5
+  item: "heterogeneous diffusion"
+  tier: engine
+  dimensions: [1]
+  scalars: [double]
+  backends: [cpu]
+  owner: CTX-S-ELLIPTIC
+- id: solvers.reaction-diffusion
+  gate: M5
+  item: "reaction–diffusion"
+  tier: library
+  dimensions: [1]
+  scalars: [double]
+  backends: [cpu, cuda]
+  owner: CTX-S-EVOLUTION
+- id: solvers.transport-grey-scattering
+  gate: M5
+  item: "transport and grey scattering)"
+  tier: library
+  dimensions: [1]
+  scalars: [double]
+  backends: [cpu, cuda]
+  owner: CTX-S-KINETIC
+- id: solvers.common
+  gate: M5
+  item: "`solvers.common`"
+  tier: library
+  dimensions: [1]
+  scalars: [double]
+  backends: [cpu]
+  owner: CTX-S-COMMON
+- id: solvers.general-ode
+  gate: M5
+  item: "general ODE systems"
+  tier: engine
+  dimensions: []
+  scalars: [double]
+  backends: [cpu]
+  owner: CTX-S-ODE-2
+- id: solvers.sde
+  gate: M5
+  item: "SDEs"
+  tier: library
+  dimensions: []
+  scalars: [double]
+  backends: [cpu]
+  owner: CTX-S-SDE
+- id: solvers.general-elliptic
+  gate: M5
+  item: "general elliptic problems"
+  tier: engine
+  dimensions: [1, 2, 3]
+  scalars: [double]
+  backends: [cpu, openmp]
+  owner: CTX-S-ELLIPTIC-2
+- id: solvers.elliptic-systems
+  gate: M5
+  item: "nonlinear, fourth-order, curl-curl and eigenvalue problems"
+  tier: library
+  dimensions: [1, 2, 3]
+  scalars: [double]
+  backends: [cpu]
+  owner: CTX-S-ELLIPTIC-SYS
+- id: solvers.parabolic
+  gate: M5
+  item: "parabolic problems"
+  tier: engine
+  dimensions: [1, 2, 3]
+  scalars: [double]
+  backends: [cpu, openmp, cuda]
+  owner: CTX-S-PARABOLIC
+- id: solvers.hyperbolic
+  gate: M5
+  item: "hyperbolic problems and conservation laws"
+  tier: engine
+  dimensions: [1, 2, 3]
+  scalars: [double]
+  backends: [cpu, openmp, cuda]
+  owner: CTX-S-HYPERBOLIC
+- id: solvers.radiation
+  gate: M5
+  item: "radiation and neutral-particle transport"
+  tier: engine
+  dimensions: [1, 2, 3]
+  scalars: [double]
+  backends: [cpu, openmp, cuda]
+  owner: CTX-S-RADIATION
+- id: solvers.bgk-gas
+  gate: M5
+  item: "BGK-type gas models"
+  tier: engine
+  dimensions: [1, 2, 3]
+  scalars: [double]
+  backends: [cpu, cuda]
+  owner: CTX-S-GAS
+- id: solvers.plasma
+  gate: M5
+  item: "plasma (Vlasov–Poisson, Fokker–Planck)"
+  tier: engine
+  dimensions: [1, 2, 3]
+  scalars: [double]
+  backends: [cpu, cuda]
+  owner: CTX-S-PLASMA
+- id: solvers.low-rank-kinetic
+  gate: M5
+  item: "low-rank kinetic solvers"
+  tier: library
+  dimensions: [1, 2, 3]
+  scalars: [double]
+  backends: [cpu]
+  owner: CTX-S-LOWRANK
+- id: solvers.multiscale
+  gate: M5
+  item: "multiscale strategies in every family"
+  tier: library
+  dimensions: [1, 2, 3]
+  scalars: [double]
+  backends: [cpu]
+  owner: CTX-S-MULTISCALE
+- id: solvers.inverse
+  gate: M5
+  item: "inverse problems, control and data assimilation"
+  tier: library
+  dimensions: [1, 2, 3]
+  scalars: [double]
+  backends: [cpu]
+  owner: CTX-S-INVERSE
+- id: engine.request-catalog
+  gate: M6
+  item: "Request, catalogue"
+  tier: engine
+  dimensions: [1]
+  scalars: []
+  backends: [cpu]
+  owner: CTX-E-REQUEST-CATALOG
+- id: engine.assessment
+  gate: M6
+  item: "assessment"
+  tier: engine
+  dimensions: [1]
+  scalars: [double]
+  backends: [cpu]
+  owner: CTX-E-ASSESS
+- id: engine.run
+  gate: M6
+  item: "run"
+  tier: engine
+  dimensions: [1]
+  scalars: [double]
+  backends: [cpu]
+  owner: CTX-E-RUN
+- id: engine.record-replay
+  gate: M6
+  item: "record and replay"
+  tier: engine
+  dimensions: [1]
+  scalars: [double]
+  backends: [cpu]
+  owner: CTX-E-RECORD
+- id: engine.solve-entry
+  gate: M6
+  item: "the public Solve entry"
+  tier: engine
+  dimensions: [1, 2, 3]
+  scalars: [double]
+  backends: [cpu, cuda]
+  owner: CTX-E-API
+- id: engine.family-adapter
+  gate: M6
+  item: "the solver-family adapter"
+  tier: engine
+  dimensions: [1, 2, 3]
+  scalars: [double]
+  backends: [cpu]
+  owner: CTX-E-ADAPTER
+- id: engine.rule-based-selection
+  gate: M6
+  item: "rule-based"
+  tier: engine
+  dimensions: []
+  scalars: [double]
+  backends: [cpu]
+  owner: CTX-E-SELECT-ODE
+- id: engine.qoi-selection
+  gate: M6
+  item: "QoI-driven"
+  tier: engine
+  dimensions: [1]
+  scalars: [double]
+  backends: [cpu]
+  owner: CTX-E-SELECT-QOI
+- id: engine.joint-selection
+  gate: M6
+  item: "joint"
+  tier: engine
+  dimensions: [1]
+  scalars: [double]
+  backends: [cpu]
+  owner: CTX-E-SELECT-JOINT
+- id: engine.kinetic-selection
+  gate: M6
+  item: "kinetic selection"
+  tier: engine
+  dimensions: [1]
+  scalars: [double]
+  backends: [cpu, cuda]
+  owner: CTX-E-KINETIC
+- id: engine.contracts-0-2
+  gate: M6
+  item: "contracts v0.2"
+  tier: engine
+  dimensions: []
+  scalars: []
+  backends: [cpu]
+  owner: CTX-E-SELECT-QOI
+- id: engine.contracts-1-0
+  gate: M6
+  item: "1.0 with migration"
+  tier: engine
+  dimensions: []
+  scalars: []
+  backends: [cpu]
+  owner: CTX-CONTRACTS-2
+- id: engine.problem-language
+  gate: M6
+  item: "a mathematical problem language"
+  tier: engine
+  dimensions: [1, 2, 3]
+  scalars: []
+  backends: [cpu]
+  owner: CTX-E-LANGUAGE
+- id: engine.method-cards
+  gate: M6
+  item: "method cards for two or three strategies of every problem class, every other method usable by name and assessed alike"
+  tier: engine
+  dimensions: [1, 2, 3]
+  scalars: [double]
+  backends: [cpu]
+  owner: CTX-E-CATALOG-2
+- id: engine.general-selection
+  gate: M6
+  item: "selection over discretisation, solver, time method, resolution and device"
+  tier: engine
+  dimensions: [1, 2, 3]
+  scalars: [double]
+  backends: [cpu, cuda]
+  owner: CTX-E-SELECT-2
+- id: engine.general-runs
+  gate: M6
+  item: "restartable, adaptive, concurrent runs"
+  tier: engine
+  dimensions: [1, 2, 3]
+  scalars: [double]
+  backends: [cpu, cuda]
+  owner: CTX-E-RUN-2
+- id: engine.learned-predictors
+  gate: M6
+  item: "learned predictors in production"
+  tier: engine
+  dimensions: [1, 2, 3]
+  scalars: []
+  backends: [cpu]
+  owner: CTX-E-LEARNED
+- id: applications.cli
+  gate: M7
+  item: "CLI"
+  tier: engine
+  dimensions: [1]
+  scalars: []
+  backends: [cpu]
+  owner: CTX-APP-CLI
+- id: applications.web-ode
+  gate: M7
+  item: "web platform with closed loop and replay (PC1 to PC4)"
+  tier: engine
+  dimensions: []
+  scalars: []
+  backends: [cpu]
+  owner: CTX-WEB-ODE
+- id: applications.web-elliptic
+  gate: M7
+  item: "web platform with closed loop and replay (PC1 to PC4)"
+  tier: engine
+  dimensions: [1]
+  scalars: []
+  backends: [cpu]
+  owner: CTX-WEB-ELLIPTIC
+- id: applications.web-spacetime
+  gate: M7
+  item: "web platform with closed loop and replay (PC1 to PC4)"
+  tier: engine
+  dimensions: [1]
+  scalars: []
+  backends: [cpu]
+  owner: CTX-WEB-SPACETIME
+- id: applications.web-kinetic
+  gate: M7
+  item: "web platform with closed loop and replay (PC1 to PC4)"
+  tier: engine
+  dimensions: [1]
+  scalars: []
+  backends: [cpu, cuda]
+  owner: CTX-WEB-KINETIC
+- id: applications.assistant
+  gate: M7
+  item: "constrained AI assistant"
+  tier: engine
+  dimensions: []
+  scalars: []
+  backends: [cpu]
+  owner: CTX-AI-ASSIST
+- id: applications.learning-l1
+  gate: M7
+  item: "learning pre-registration and evaluation (L1 to L3)"
+  tier: engine
+  dimensions: []
+  scalars: []
+  backends: [cpu]
+  owner: CTX-L1
+- id: applications.learning-l2
+  gate: M7
+  item: "learning pre-registration and evaluation (L1 to L3)"
+  tier: engine
+  dimensions: []
+  scalars: []
+  backends: [cpu]
+  owner: CTX-L2
+- id: applications.learning-l3
+  gate: M7
+  item: "learning pre-registration and evaluation (L1 to L3)"
+  tier: engine
+  dimensions: [1, 2, 3]
+  scalars: []
+  backends: [cpu]
+  owner: CTX-L3
+- id: applications.python
+  gate: M7
+  item: "Python package"
+  tier: engine
+  dimensions: [1, 2, 3]
+  scalars: [double]
+  backends: [cpu]
+  owner: CTX-APP-PYTHON
+- id: applications.study-tools
+  gate: M7
+  item: "study tools"
+  tier: engine
+  dimensions: [1, 2, 3]
+  scalars: []
+  backends: [cpu]
+  owner: CTX-APP-STUDY
+- id: applications.cli-general
+  gate: M7
+  item: "CLI, web and assistant over every capability"
+  tier: engine
+  dimensions: [1, 2, 3]
+  scalars: []
+  backends: [cpu]
+  owner: CTX-APP-CLI-2
+- id: applications.web-general
+  gate: M7
+  item: "CLI, web and assistant over every capability"
+  tier: engine
+  dimensions: [1, 2, 3]
+  scalars: []
+  backends: [cpu, cuda]
+  owner: CTX-WEB-2
+- id: applications.assistant-general
+  gate: M7
+  item: "CLI, web and assistant over every capability"
+  tier: engine
+  dimensions: [1, 2, 3]
+  scalars: []
+  backends: [cpu]
+  owner: CTX-AI-ASSIST-2
+- id: release.held-out
+  gate: M8
+  item: "Held-out evaluation H1"
+  tier: engine
+  dimensions: [1, 2, 3]
+  scalars: []
+  backends: [cpu]
+  owner: CTX-H1-HELDOUT
+- id: release.audit
+  gate: M8
+  item: "audit H2"
+  tier: engine
+  dimensions: []
+  scalars: []
+  backends: [cpu, cuda]
+  owner: CTX-H2-AUDIT
+- id: release.documentation
+  gate: M8
+  item: "documentation and PC5 H3"
+  tier: engine
+  dimensions: [1, 2, 3]
+  scalars: []
+  backends: [cpu]
+  owner: CTX-H3-DOCS
+- id: release.theory-gallery
+  gate: M8
+  item: "theory manual and gallery H5"
+  tier: engine
+  dimensions: [1, 2, 3]
+  scalars: []
+  backends: [cpu]
+  owner: CTX-H5-DOCS
+- id: release.v1
+  gate: M8
+  item: "release H4"
+  tier: engine
+  dimensions: [1, 2, 3]
+  scalars: []
+  backends: [cpu, cuda]
+  owner: CTX-H4-RELEASE
