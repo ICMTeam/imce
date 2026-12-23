@@ -47,13 +47,16 @@ class QueueCase(FixtureCase):
         self.qdir = self.home / ".cache" / "imce-queue"
         self.out = Path(self.qtmp.name) / "out"  # outside every tested path
         self.out.mkdir()
-        patch = mock.patch.dict(os.environ, {"HOME": str(self.home)})
+        self.locks = Path(self.qtmp.name) / "locks"
+        patch = mock.patch.dict(os.environ, {"HOME": str(self.home),
+                                             "IMCE_QUEUE_LOCKS": str(self.locks)})
         patch.start()
         self.addCleanup(patch.stop)
 
-    def cli(self, *args: str, wait: bool = True, root: Path | None = None):
+    def cli(self, *args: str, wait: bool = True, root: Path | None = None,
+            home: Path | None = None):
         argv = [sys.executable, str(TOOL), "--root", str(root or self.fx.root), "queue", *args]
-        env = {**os.environ, "HOME": str(self.home)}
+        env = {**os.environ, "HOME": str(home or self.home), "IMCE_QUEUE_LOCKS": str(self.locks)}
         if not wait:
             return subprocess.Popen(argv, env=env, stdout=subprocess.PIPE,
                                     stderr=subprocess.STDOUT, text=True)
@@ -160,6 +163,20 @@ class Order(QueueCase):
         self.assertEqual(log.read_text().split(), ["a1", "b1", "a2"])
         self.assertEqual([r["verdict"] for r in queue.status(other.root)], ["pass"] * 3)
 
+    def test_a_runner_under_another_home_is_refused(self) -> None:
+        other_home = Path(self.qtmp.name) / "home2"
+        other_home.mkdir()
+        self.submit(f"sleep 1; echo a >> {self.out}/log")
+        first = self.cli("run", "--once", wait=False)
+        self.wait_for(self.qdir / "results" / "000001" / "running.json")
+        second = self.cli("run", "--once", home=other_home)
+        self.assertEqual(second.returncode, 2, second.stdout + second.stderr)
+        self.assertIn("already running on this machine", second.stderr)
+        first.communicate(timeout=60)
+        self.assertEqual(queue.lock_dir(), self.locks.resolve())
+        with mock.patch.dict(os.environ, {"IMCE_QUEUE_LOCKS": ""}):
+            self.assertEqual(queue.runner_lock(), Path("/tmp/imce-queue-locks/runner.lock"))
+
 
 class Interruption(QueueCase):
     def test_a_cut_off_request_is_run_again_from_the_start(self) -> None:
@@ -206,6 +223,55 @@ class AbruptInterruption(QueueCase):
         self.assertIsNotNone(second)
         self.assertNotEqual(first, second)
         self.assertIn(f"end-{second}", lines)
+
+
+class EscapingWorker(QueueCase):
+    def test_a_retry_waits_for_a_worker_in_its_own_session_without_descriptors(self) -> None:
+        # The first attempt's driver starts a worker in a new session with
+        # the descriptors closed (Python's default), which keeps printing to
+        # the attempt's output; the runner is then killed.
+        o = self.out
+        (o / "worker.py").write_text(
+            "import os, sys, time\n"
+            f"open('{o}/worker.pid', 'w').write(str(os.getpid()))\n"
+            "while True:\n"
+            f"    open('{o}/ticks', 'a').write('tick\\n')\n"
+            "    print('first-attempt-output', flush=True)\n"
+            "    time.sleep(0.02)\n")
+        (o / "driver.py").write_text(
+            "import subprocess, sys\n"
+            f"subprocess.Popen([sys.executable, '{o}/worker.py'], start_new_session=True,"
+            " close_fds=True).wait()\n")
+        req = self.submit(f"if [ -e {o}/attempt1 ]; then ! kill -0 $(cat {o}/worker.pid) "
+                          f"2>/dev/null && echo retry-found-no-worker; else touch {o}/attempt1; "
+                          f"{sys.executable} {o}/driver.py; fi")
+        runner = self.cli("run", "--poll", "0.1", wait=False)
+        self.wait_for(o / "ticks")
+        runner.send_signal(signal.SIGKILL)
+        runner.communicate(timeout=60)
+        pid = int((o / "worker.pid").read_text())
+        os.kill(pid, 0)  # the worker survived its runner
+        self.assertEqual(queue.run(self.fx.root, once=True), 1)
+        res = queue.wait(self.fx.root, req, timeout=1)
+        self.assertEqual((res["verdict"], res["attempt"]), ("pass", 2), res)
+        output = (self.qdir / "results" / req / "output.log").read_text()
+        self.assertIn("retry-found-no-worker", output)
+        self.assertRegex(output, r"ended [1-9][0-9]* process\(es\) left by an earlier attempt")
+        self.assertNotIn("first-attempt-output", output)
+        self.assertEqual(model.sha256_bytes(output.encode()), res["output_sha256"])
+        with self.assertRaises(ProcessLookupError):
+            os.kill(pid, 0)
+        size = (o / "ticks").stat().st_size
+        time.sleep(0.3)
+        self.assertEqual((o / "ticks").stat().st_size, size)
+
+    def test_a_finished_command_leaves_no_process_behind(self) -> None:
+        o = self.out
+        req = self.submit(f"(setsid sleep 30 & echo $! > {o}/bg.pid); true")
+        queue.run(self.fx.root, once=True)
+        self.assertEqual(queue.wait(self.fx.root, req, timeout=1)["verdict"], "pass")
+        with self.assertRaises(ProcessLookupError):
+            os.kill(int((o / "bg.pid").read_text()), 0)
 
 
 class Binding(QueueCase):
@@ -302,7 +368,8 @@ class Loop(QueueCase):
         (root / ".imce-stop").write_text("")  # every lane returns at once
         done = subprocess.run(["bash", "tools/autodev.sh"], cwd=root, capture_output=True,
                               text=True, timeout=120,
-                              env={**os.environ, "HOME": str(self.home), "IMCE_LANES": "1"})
+                              env={**os.environ, "HOME": str(self.home), "IMCE_LANES": "1",
+                                   "IMCE_QUEUE_LOCKS": str(self.locks)})
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         self.assertIn("stop requested", done.stdout)
         # The runner it started ran the pending request and was stopped with

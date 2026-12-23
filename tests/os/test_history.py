@@ -220,6 +220,9 @@ class SquashMergedReview(FixtureCase):
                                "entries": [{**good, "sha256": "a" * 64 + "\n"}]},
             "commit newline": {"about": history.LEDGER_ABOUT,
                                "entries": [{**good, "commit": self.review_commit + "\n"}]},
+            "dot path": {"about": history.LEDGER_ABOUT, "entries": [{**good, "path": "."}]},
+            "nul path": {"about": history.LEDGER_ABOUT,
+                         "entries": [{**good, "path": "docs/\u0000OS.md"}]},
         }
         for name, data in cases.items():
             with self.subTest(name):
@@ -228,6 +231,9 @@ class SquashMergedReview(FixtureCase):
                 problems = model.validate(model.load(root))
                 self.assertTrue(any(history.LEDGER in p for p in problems), problems)
                 self.assertEqual(history.ledger(root), {})
+                code, out = run_cli("--root", str(root), "history", "check")
+                self.assertEqual(code, 1, out)  # a format error, not a crash
+                self.assertIn(history.LEDGER, out)
         write(root, history.LEDGER, "{")
         self.assertTrue(any(history.LEDGER in p for p in model.validate(model.load(root))))
         write(root, history.LEDGER, json.dumps({"about": history.LEDGER_ABOUT,
@@ -254,6 +260,19 @@ class ReleaseHistory(SquashMergedReview):
                 for name in ("HEAD", "local-only", head[:12], parent[:12], "main",
                              self.review_commit):
                     self.assertFalse(ops.history_covered(state, name), name)
+        # The full ID of a tag object whose reference was deleted: Git would
+        # peel it to HEAD here, but it is no commit, and a clone lacks it.
+        git(root, "tag", "-a", "-m", "release", "gone", "HEAD")
+        tag = git(root, "rev-parse", "gone").strip()
+        git(root, "tag", "-d", "gone")
+        self.assertNotEqual(tag, head)
+        history._REACHABLE.clear()
+        for repo in (root, clone):
+            model.invalidate()
+            self.assertFalse(history.reachable(repo, tag))
+            self.assertFalse(ops.history_covered(model.load(repo), tag))
+            self.assertIsNone(history.file_at(repo, tag, "docs/OS.md"))
+            self.assertTrue(ops.history_covered(model.load(repo), head))
         # The full ID of an ancestor is judged by its later commits (the
         # squash commit changes more than receipts), in both alike.
         self.assertEqual(ops.history_covered(model.load(root), parent),

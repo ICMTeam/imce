@@ -15,27 +15,30 @@ recorded as the result's command (joined with `` && ``). Before them the
 runner takes the same digest ``run begin`` takes (``ops.inputs_digest``)
 and after them checks that the run left it unchanged.
 
-Every command process inherits an execution lock, so a request cut off with
-its runner (killed, or the machine restarted) is run again from the start
-only once every process of the earlier attempt has ended: a new runner
-stops the process groups recorded for a cut-off attempt and then waits for
-the lock.
+Every process a request starts inherits an environment variable that marks
+it (``marker()``). Before an attempt, and after its shell has exited, the
+runner ends every process that carries the mark and waits until none is
+left, so a request cut off with its runner (killed, or the machine
+restarted) runs again from the start only once no process of the earlier
+attempt runs, even one that closed its descriptors or started its own
+session. A process that replaces its whole environment escapes the mark.
+Each attempt writes a new output file, published as ``output.log`` only
+after its processes have ended.
 
 The lane that submitted records the result with ``evidence add --begin``
 and that digest: the record is refused when the tested content, claim
 specifications or prerequisites in the lane's tree differ from what the
 runner ran. The verdict is the commands' own outcome (all exited 0).
 
-Everything lives outside the tracked tree, under ``~/.cache``::
+Everything lives outside the tracked tree::
 
-    imce-queue-runner.lock     one runner per machine (per user's home)
-    imce-queue-exec.lock       held by every process of the running request
-    imce-queue/submit.lock
-    imce-queue/requests/<id>.json         the request, written once
-    imce-queue/results/<id>/running.json  a run started (cut off when no runner holds the lock)
-    imce-queue/results/<id>/output.log    its output, rewritten by every attempt
-    imce-queue/results/<id>/result.json   the finished result
-    imce-queue/worktrees/<repository key>/
+    /tmp/imce-queue-locks/runner.lock          one runner per machine
+    ~/.cache/imce-queue/submit.lock
+    ~/.cache/imce-queue/requests/<id>.json     the request, written once
+    ~/.cache/imce-queue/results/<id>/running.json  a run started (cut off when no runner holds the lock)
+    ~/.cache/imce-queue/results/<id>/output.log    the finished attempt's output
+    ~/.cache/imce-queue/results/<id>/result.json   the finished result
+    ~/.cache/imce-queue/worktrees/<repository key>/
 """
 
 from __future__ import annotations
@@ -74,14 +77,61 @@ def _cache() -> Path:
     return (Path.home() / ".cache").resolve()
 
 
+def lock_dir() -> Path:
+    """The machine's lock directory, the same for every session, home and
+    repository (``/tmp/imce-queue-locks``). ``IMCE_QUEUE_LOCKS`` replaces it
+    only to isolate the queue's own tests from a runner on the machine;
+    sessions never set it."""
+    return Path(os.environ.get("IMCE_QUEUE_LOCKS") or "/tmp/imce-queue-locks").resolve()
+
+
 def runner_lock() -> Path:
-    """The machine's runner lock: one path for every repository and checkout."""
-    return _cache() / "imce-queue-runner.lock"
+    """The machine's runner lock."""
+    return lock_dir() / "runner.lock"
 
 
-def exec_lock() -> Path:
-    """Held through inherited descriptors by every process of a running request."""
-    return _cache() / "imce-queue-exec.lock"
+def marker() -> str:
+    """The environment variable every process of a running request inherits
+    (one name per lock directory)."""
+    key = hashlib.sha256(str(lock_dir()).encode("utf-8")).hexdigest()[:12]
+    return f"IMCE_QUEUE_RUN_{key}"
+
+
+def _marked(name: str) -> list[int]:
+    """Processes (other than this one) whose environment carries ``name``."""
+    key, me, found = b"\0" + name.encode("utf-8") + b"=", os.getpid(), []
+    for entry in os.scandir("/proc"):
+        if not entry.name.isdigit() or int(entry.name) == me:
+            continue
+        try:
+            data = Path("/proc", entry.name, "environ").read_bytes()
+        except OSError:
+            continue
+        if key in b"\0" + data:
+            found.append(int(entry.name))
+    return found
+
+
+def _end_marked(name: str, grace: float = 20.0) -> int:
+    """Ends every process carrying ``name`` (TERM, then KILL after
+    ``grace``) and returns once none is left; returns how many there were."""
+    first = _marked(name)
+    for pid in first:
+        try:
+            os.kill(pid, signal.SIGTERM)
+        except (ProcessLookupError, PermissionError):
+            pass
+    end = time.monotonic() + grace
+    while _marked(name) and time.monotonic() < end:
+        time.sleep(0.1)
+    while left := _marked(name):
+        for pid in left:
+            try:
+                os.kill(pid, signal.SIGKILL)
+            except (ProcessLookupError, PermissionError):
+                pass
+        time.sleep(0.1)
+    return len(first)
 
 
 def queue_dir(root: Path) -> Path:
@@ -293,90 +343,50 @@ def _priority() -> list[str]:
 _CHILD: list[subprocess.Popen] = []
 
 
-def _kill_group(pgid: int, grace: float = 20.0) -> None:
-    """Stops every process of a group: TERM, then KILL after ``grace``."""
-    try:
-        os.killpg(pgid, signal.SIGTERM)
-    except (ProcessLookupError, PermissionError):
-        return
-    end = time.monotonic() + grace
-    while time.monotonic() < end:
-        try:
-            os.killpg(pgid, 0)
-        except (ProcessLookupError, PermissionError):
-            return
-        time.sleep(0.1)
-    try:
-        os.killpg(pgid, signal.SIGKILL)
-    except (ProcessLookupError, PermissionError):
-        pass
-
-
 def _stop_child() -> None:
+    """Ends the running request's processes, wherever they went."""
     for child in _CHILD:
         if child.poll() is None:
-            _kill_group(child.pid)
             try:
-                child.wait(timeout=5)
-            except subprocess.TimeoutExpired:
+                os.killpg(child.pid, signal.SIGTERM)
+            except (ProcessLookupError, PermissionError):
                 pass
     _CHILD.clear()
-
-
-def _take_exec_lock(qdir: Path, note) -> int:
-    """Opens and takes the execution lock. When processes of a cut-off
-    attempt still hold it, stops their recorded process groups and waits
-    until every holder has ended."""
-    path = exec_lock()
-    path.parent.mkdir(parents=True, exist_ok=True)
-    fd = os.open(path, os.O_RDWR | os.O_CREAT, 0o600)
-    try:
-        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        return fd
-    except BlockingIOError:
-        pass
-    note("# processes of a cut-off attempt are still running; stopping them\n")
-    for marker in sorted((qdir / "results").glob("*/running.json")):
-        try:
-            data = _read_json(marker)
-            groups = {int(data.get("pgid") or 0), int(data.get("previous_pgid") or 0)}
-        except (OSError, ValueError):
-            continue
-        for pgid in groups - {0, 1}:
-            _kill_group(pgid)
-    fcntl.flock(fd, fcntl.LOCK_EX)  # every holder has ended
-    note("# they have ended\n")
-    return fd
+    _end_marked(marker())
 
 
 def _execute(root: Path, qdir: Path, req: dict[str, Any]) -> dict[str, Any]:
     from . import ops  # ops imports this package's model; keep the import local
     folder = qdir / "results" / req["id"]
     folder.mkdir(parents=True, exist_ok=True)
-    attempt, previous = 1, 0
+    attempt = 1
     if (folder / "running.json").is_file():  # cut off: start again from the start
-        marker = _read_json(folder / "running.json")
-        attempt = int(marker.get("attempt", 1)) + 1
-        previous = int(marker.get("pgid") or marker.get("previous_pgid") or 0)
+        attempt = int(_read_json(folder / "running.json").get("attempt", 1)) + 1
+    # Own the execution before anything else: no process of an earlier
+    # attempt (of any request) may still run, or write, when this one starts.
+    name = marker()
+    leftover = _end_marked(name)
+    for old in folder.glob("output*.log"):
+        old.unlink()
     started = _now()
     _write_json(folder / "running.json", {"attempt": attempt, "started_at": started,
-                                          "pid": os.getpid(), "previous_pgid": previous})
-    out_path = folder / "output.log"
+                                          "pid": os.getpid()})
+    out_path = folder / f"output-{attempt}.log"  # a new file for every attempt
     exit_status, problem, begin = 0, None, None
     toolchain = _toolchain()
     command = " && ".join(req["commands"])
-    exec_fd = -1
-    with open(out_path, "wb") as out:
+    with open(out_path, "xb") as out:
         def note(text: str) -> None:
             out.write(text.encode("utf-8"))
             out.flush()
         note(f"# imce-os queue request {req['id']} attempt {attempt}\n"
              f"# commit {req['commit']}\n# config {req['config']}\n"
              f"# IMCE_TIDY_JOBS={os.environ.get('IMCE_TIDY_JOBS', '')}\n")
-        for name, line in toolchain.items():
-            note(f"# {name}: {line}\n")
+        if leftover:
+            note(f"# ended {leftover} process(es) left by an earlier attempt\n")
+        for tool, line in toolchain.items():
+            note(f"# {tool}: {line}\n")
         try:
-            exec_fd = _take_exec_lock(qdir, note)
             wt = _prepare_worktree(Path(req["repository"]), qdir, req["commit"])
             _seed_cache(Path(req.get("submitted_from") or req["repository"]), wt)
             model.invalidate()
@@ -384,34 +394,31 @@ def _execute(root: Path, qdir: Path, req: dict[str, Any]) -> dict[str, Any]:
         except (StateError, subprocess.CalledProcessError, OSError) as exc:
             exit_status, problem = 1, f"setup failed: {exc}"
             note(f"# {problem}\n")
-        try:
-            if problem is None:
-                note(f"$ {command}\n")
-                child = subprocess.Popen([*_priority(), "bash", "-c", command], cwd=wt,
-                                         stdout=out, stderr=subprocess.STDOUT,
-                                         start_new_session=True, pass_fds=(exec_fd,))
-                _CHILD.append(child)
-                _write_json(folder / "running.json", {
-                    "attempt": attempt, "started_at": started, "pid": os.getpid(),
-                    "pgid": child.pid})
-                exit_status = child.wait()
-                _stop_child()  # what the shell left behind in its group
-                if exit_status != 0:
-                    note(f"# exit status {exit_status}\n")
-                model.invalidate()
-                try:
-                    after = ops.inputs_digest(model.load(wt), req["tested"])
-                except StateError as exc:
-                    after = f"unreadable: {exc}"
-                if after != begin:
-                    problem = ("the run changed its own inputs (tested paths, claims or "
-                               "prerequisites)")
-                    note(f"# {problem}\n")
-                    begin = None
-        finally:
-            if exec_fd >= 0:
-                os.close(exec_fd)
-    data = out_path.read_bytes()
+        if problem is None:
+            note(f"$ {command}\n")
+            child = subprocess.Popen([*_priority(), "bash", "-c", command], cwd=wt,
+                                     stdout=out, stderr=subprocess.STDOUT,
+                                     start_new_session=True,
+                                     env={**os.environ, name: f"{req['id']}-{attempt}"})
+            _CHILD.append(child)
+            exit_status = child.wait()
+            _CHILD.clear()
+            _end_marked(name)  # whatever the command left running
+            if exit_status != 0:
+                note(f"# exit status {exit_status}\n")
+            model.invalidate()
+            try:
+                after = ops.inputs_digest(model.load(wt), req["tested"])
+            except StateError as exc:
+                after = f"unreadable: {exc}"
+            if after != begin:
+                problem = ("the run changed its own inputs (tested paths, claims or "
+                           "prerequisites)")
+                note(f"# {problem}\n")
+                begin = None
+    # Published only now, when no process of the attempt can write to it.
+    os.replace(out_path, folder / "output.log")
+    data = (folder / "output.log").read_bytes()
     res = {"id": req["id"], "commit": req["commit"], "config": req["config"],
            "commands": req["commands"], "command": command, "tested": req["tested"],
            "exit_status": exit_status, "verdict": "pass" if exit_status == 0 else "fail",
@@ -435,6 +442,9 @@ def run(root: Path, once: bool = False, poll: float = 5.0) -> int:
     until stopped. Returns the number of requests it ran."""
     qdir = queue_dir(root)
     qdir.mkdir(parents=True, exist_ok=True)
+    if not Path("/proc/self/environ").is_file():
+        raise StateError("the runner needs Linux /proc to supervise the processes it starts")
+    runner_lock().parent.mkdir(parents=True, exist_ok=True)
     lock = open(runner_lock(), "a")
     try:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)

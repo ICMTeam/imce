@@ -38,16 +38,33 @@ _DIGEST = re.compile(r"[0-9a-f]{64}")
 
 _CACHE: dict[tuple[str, str, str], list[tuple[str, bytes]]] = {}
 _REACHABLE: dict[tuple[str, str, str], bool] = {}
+_COMMIT_OBJECT: dict[tuple[str, str], bool] = {}
 # While ``record`` runs: the digests read from objects outside the history
 # of HEAD, keyed by (commit, path). None otherwise.
 RECORDING: dict[tuple[str, str], str] | None = None
 UNRECOVERABLE: set[tuple[str, str]] = set()  # asked while recording, no regular file here
 
 
+def commit_object(root: Path, oid: Any) -> bool:
+    """Whether ``oid`` is the full ID of an object of type commit that this
+    clone holds (a tag object that Git would peel to a commit is not)."""
+    if not isinstance(oid, str) or not _OBJECT_ID.fullmatch(oid):
+        return False
+    key = (str(root.resolve()), oid)
+    if key not in _COMMIT_OBJECT:  # an object's type never changes
+        done = subprocess.run(["git", "-C", key[0], "cat-file", "-t", oid],
+                              capture_output=True, text=True)
+        if done.returncode != 0:
+            return False  # not here (yet): not cached
+        _COMMIT_OBJECT[key] = done.stdout.strip() == "commit"
+    return _COMMIT_OBJECT[key]
+
+
 def reachable(root: Path, commit: Any) -> bool:
-    """Whether ``commit`` is a full object ID of a commit in the history of
-    HEAD (HEAD included). Anything else, a name or an abbreviation included,
-    is not: names and the set of loose objects differ between clones."""
+    """Whether ``commit`` is the full object ID of a commit object in the
+    history of HEAD (HEAD included). Anything else, a name, an abbreviation
+    or the ID of a tag object included, is not: names and the set of loose
+    objects differ between clones."""
     base = root.resolve()
     if not isinstance(commit, str) or not _OBJECT_ID.fullmatch(commit) or \
             not model._is_checkout_root(base):
@@ -60,7 +77,7 @@ def reachable(root: Path, commit: Any) -> bool:
     if key not in _REACHABLE:
         done = subprocess.run(["git", "-C", str(base), "merge-base", "--is-ancestor",
                                commit, head], capture_output=True)
-        _REACHABLE[key] = done.returncode == 0
+        _REACHABLE[key] = done.returncode == 0 and commit_object(base, commit)
     return _REACHABLE[key]
 
 
@@ -110,13 +127,15 @@ def _object_file(root: Path, commit: str, rel: str) -> tuple[bytes, bool] | None
     """``file_at`` from whatever objects this clone holds (``record`` and
     ``check`` only)."""
     base = root.resolve()
+    if model._bad_path(rel) or not commit_object(base, commit):
+        return None
     try:
         entry = model._git(base, "ls-tree", "-z", commit, "--", rel).decode("utf-8")
         mode = entry.split(" ", 1)[0] if entry else ""
         if mode not in ("100644", "100755"):
             return None
         return model._git(base, "cat-file", "blob", f"{commit}:{rel}"), mode == "100755"
-    except (OSError, subprocess.CalledProcessError):
+    except (OSError, ValueError, subprocess.CalledProcessError):
         return None
 
 
@@ -233,8 +252,7 @@ def ledger_problems(root: Path, data: Any = ...) -> list[str]:
         elif reachable(root, commit):
             problems.append(f"{where}: entry {i}: {commit} is in the history of HEAD; "
                             "Git answers for it, remove the entry")
-        if not isinstance(rel, str) or not rel or rel != model.norm_path(rel) or \
-                rel.startswith("../") or rel == ".." or rel.startswith("/"):
+        if model._bad_path(rel):
             problems.append(f"{where}: entry {i}: path must be a normal repository path")
         if not isinstance(digest, str) or not _DIGEST.fullmatch(digest):
             problems.append(f"{where}: entry {i}: sha256 must be 64 lower-case hex digits")
@@ -260,10 +278,13 @@ def check_ledger(root: Path) -> tuple[list[str], list[str]]:
     entries whose commit object is missing here)."""
     wrong, missing = [], []
     for (commit, rel), digest in sorted(ledger(root).items()):
-        present = subprocess.run(["git", "-C", str(root.resolve()), "cat-file", "-e",
-                                  f"{commit}^{{commit}}"], capture_output=True).returncode == 0
+        present = subprocess.run(["git", "-C", str(root.resolve()), "cat-file", "-e", commit],
+                                 capture_output=True).returncode == 0
         if not present:
             missing.append(f"{commit} {rel}: commit object not in this clone")
+            continue
+        if not commit_object(root, commit):
+            wrong.append(f"{commit} {rel}: not a commit object")
             continue
         found = _object_file(root, commit, rel)
         if found is None or _digest(found) != digest:
