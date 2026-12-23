@@ -1,0 +1,28 @@
+kind: Evidence
+id: EVD-BANDED-DEBUG-CLANG-3
+type: test
+by: claude
+verdict: pass
+commit: f844e6bc977ea590c786bd973a74c48d35e45964
+command: rm -rf build/cpu-debug && export CXX=clang++-21 && cmake --preset cpu-debug
+  -DIMCE_REQUIRE_DOXYGEN=ON && cmake --build --preset cpu-debug && ctest --preset
+  cpu-debug --timeout 7200 && ctest --preset cpu-debug -R '^imce[.]foundation[.]linalg[.]'
+  -V
+recorded_at: '2026-12-23T08:55:28+00:00'
+sources:
+- path: research/evidence/files/CTX-F-BANDED/debug-clang-21-3.log
+  sha256: 9d456f709d2e3326072ea816cf23f9180a372e9946b8c70cd039fadd0ee2b6b8
+tested_inputs:
+  foundation: bc1432aa328cdf59be634b6539e12dea9d9e22b2da6d9effe76747bf498a7ff5
+  foundation/linalg: 78d0edbdd5a5946292a33d974fb1035f35a6dc07afbeeca7efe723bf6ef69c6f
+  foundation/linalg/banded: 9d76d92e9ad972256c3a98117d82af6f0f6dbabf5140675530a6aeeaec0f81be
+supports:
+- CLM-BANDED-SOLVES
+- CLM-BANDED-DEVICE
+claim_specs:
+  CLM-BANDED-SOLVES: e93a3e22ed1d701cc75d9b3958471fea21517c962d2f36a296431b9e247fe16e
+  CLM-BANDED-DEVICE: 53f8984419ae87e9fb9bd237ec0f5f175356937e15d3564ef2d97d10b24ef8c0
+config: clang-21
+input_exports:
+  CTX-F-LINALG: 7f44fa4b49742778fd238ef1e704056fe8937e5deb1cd2c57ccb32679a100a78
+subject: b400e9944b478620b47a06f2aa1dfdb706e0505478fa978046a14c1f4f48219e

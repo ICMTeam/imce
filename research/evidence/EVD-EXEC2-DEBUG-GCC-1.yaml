@@ -1,0 +1,32 @@
+kind: Evidence
+id: EVD-EXEC2-DEBUG-GCC-1
+type: test
+by: claude
+verdict: fail
+commit: d1d3ba090f9f5fea8326a998cc488f2850beff2a
+command: rm -rf build/cpu-debug-g++-15 && export CXX=g++-15 && cmake --preset cpu-debug
+  -DIMCE_REQUIRE_DOXYGEN=ON && cmake --build --preset cpu-debug && ctest --preset
+  cpu-debug && ctest --preset cpu-debug -R '^imce[.]foundation[.]runtime[.]exec2[.]'
+  -V
+recorded_at: '2026-12-23T10:33:39+00:00'
+sources:
+- path: research/evidence/files/CTX-F-EXEC-2/debug-gcc-15-1.log
+  sha256: 17c7b4975aea05338d6a6dbd459e4ced55c02301033a0fff89d38603c836d771
+tested_inputs:
+  foundation: 1c23ec48c1a0c1f3959aa8f785cc5560e6a53eb78a7d9fa9a4096a14495736ae
+  foundation/runtime: ce0408e91c2a22a8d8e828dc6b9ce678ceb2920264e861fc99c8f61faa5171c5
+  foundation/runtime/exec2: b19537b165fbb0f4748f71b01b6a239040d4409d915c78acba29f9ce62ca1161
+  research/interfaces/execution-2.json: 21859290945f2aac8a90fbb320e1bae392e8730b4d27d54fa103e75db1908364
+supports:
+- CLM-EXEC2-PRIMITIVES
+- CLM-EXEC2-REPRODUCIBLE
+- CLM-EXEC2-EXTENSIBLE
+claim_specs:
+  CLM-EXEC2-PRIMITIVES: 0864227c917b9d96c9346c5b7d08beaad0d787b340020915301660eb494dbf38
+  CLM-EXEC2-REPRODUCIBLE: 428f56be3897f8b72562c5600a490e69526258caf7b5132d8e329931e4885211
+  CLM-EXEC2-EXTENSIBLE: 172e56d279eb1df51bb3936131b4c0d8c3b3b8fe5a6d4bad296e728334f67e7a
+config: gcc-15
+input_exports:
+  CTX-F-RUNTIME: 724d141459816ca9422c7d28b0ca1bf51b8d7bb4a96a63ca98bd572cde9e6860
+  CTX-SCOPE-2: 33278ea087e726699dbfb49f7b3cf09555bb7e26ae81262d1588c0ebeea94ab0
+subject: 7e213a88906fe8f395f73b91e4cf44c3f5116544335b942c1faa47862c8f50e3

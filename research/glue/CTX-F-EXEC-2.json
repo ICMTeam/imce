@@ -1,0 +1,156 @@
+{
+  "claims": {
+    "CLM-EXEC2-EXTENSIBLE": {
+      "acceptance": "A3",
+      "input_hashes": {
+        "claim": "f1dc689c4901a1c1e8835c7f085f20e7b915f60df9b4f3c88231c91a60d196d5",
+        "foundation": "3bed8f93b611208a70085d0032d5748e70044bf316dd9d8ac272cbc988c7f1f9",
+        "foundation/runtime": "36cf9b6e96dcf82c53da808c0e8a5c57a98c803686924023ec4e72c826bca807",
+        "foundation/runtime/exec2": "0d973464dd968ef5b3c8ff5d4ee60a3219dc653b0c690e6040579be7d8a0afd5",
+        "research/interfaces/execution-2.json": "21859290945f2aac8a90fbb320e1bae392e8730b4d27d54fa103e75db1908364"
+      },
+      "statement": "Every ParallelFor, ParallelReduce and Fence of execution model 2 takes an ExecutionContext, which carries the device ordinal and the process group as values rather than assuming them, as research/interfaces/execution-2.json states (devices, processes). ExecutionContext::Device(n) keeps n, and ParallelFor, ParallelReduce, Fence and CreateStream refuse an ordinal other than 0 with kUnavailable (a negative one with kInvalidArgument) instead of running on device 0; ProcessGroup::Self(), of size 1 and rank 0, is the only group, and ParallelReduce is documented as the reduction over the context's group. imce.foundation.runtime.exec2.context and .execute show these refusals and accessors in cpu-debug and cpu-release with g++-15 and clang++-21, in a g++-15 release build with IMCE_WITH_OPENMP=ON and in the CUDA debug and release builds on the RTX 3060, and imce.foundation.runtime.exec2.interface compiles a probe in which each primitive is called with an ExecutionContext and each listed context field, device included, is an accessor of it (CLM-EXEC2-PRIMITIVES). That callers need not change when devices or processes are added after v1.0 is a property of the design judged by the independent review, not something a test establishes.",
+      "status": "verified"
+    },
+    "CLM-EXEC2-PRIMITIVES": {
+      "acceptance": "A1",
+      "input_hashes": {
+        "claim": "8195647921b80d57cde6e1a8db1e5f59c9a9cdd1161f2fb5b13b2a9b4db8fda6",
+        "foundation": "3bed8f93b611208a70085d0032d5748e70044bf316dd9d8ac272cbc988c7f1f9",
+        "foundation/runtime": "36cf9b6e96dcf82c53da808c0e8a5c57a98c803686924023ec4e72c826bca807",
+        "foundation/runtime/exec2": "0d973464dd968ef5b3c8ff5d4ee60a3219dc653b0c690e6040579be7d8a0afd5",
+        "research/interfaces/execution-2.json": "21859290945f2aac8a90fbb320e1bae392e8730b4d27d54fa103e75db1908364"
+      },
+      "statement": "foundation/runtime/exec2 provides in namespace imce the reducers SumReducer, MinReducer, MaxReducer, ArgMinReducer and ArgMaxReducer for floating-point and integer scalars and JoinReducer, made by MakeJoin from a user identity and join; Range of rank 1, 2 and 3 with row-major positions; an ExecutionContext that carries the memory space, the device ordinal, the stream (a Stream of its own or the default stream), the determinism, the host backend and thread count, and the process group; ParallelFor, ParallelReduce and Fence over a context; and host threads through OpenMP, an optional provider (IMCE_WITH_OPENMP, default OFF, ADR 0016) linked from find_package(OpenMP). The tests imce.foundation.runtime.exec2.range, .context, .execute and .openmp pass in cpu-debug and cpu-release with g++-15 and clang++-21 (serial host contexts run; OpenMP and device contexts are refused with kUnavailable), in a g++-15 release build with IMCE_WITH_OPENMP=ON (OpenMP contexts with 1 and 3 threads and OpenMP's default run), and in the CUDA debug and release builds on the RTX 3060 (device contexts on the default stream and on a Stream of their own run). In every context that runs there, they show that ParallelFor visits each multi-index of [-3, 1000), [0, 37) x [0, 41) and [2, 7) x [-1, 4) x [3, 9) exactly once with its own indices (only the first visitor writes, so a repeated visit shows in the count without a race) and none of an empty range, also of 2^40 x 2^40 x 0 with the zero extent in each dimension, whose Size() is 0; that an integer sum over a rank-3 range equals its closed form and double and float sums of integers are exact; that these empty ranges give the identity of every reducer (Sum, Min, Max, ArgMin and ArgMax at position -1, integer Min and Max, and a user join with identity all ones); that MinReducer, MaxReducer, ArgMinReducer and ArgMaxReducer find planted extrema, the smallest position among equal values, also as row-major positions of a rank-2 range (ArgMin and ArgMax), and also for ties at positions 1 and 256, which the reproducible order joins with the larger position on the left; that -0 comes before +0 in MinReducer and after it in MaxReducer (also with -0 at position 0) and a NaN term makes each of the four NaN, located at the first NaN; that two user joins (an interval hull and a bitwise or) give the expected values; and that a reversed range is refused with kInvalidArgument, an overflowing one with kOverflow, a view of another space with kMemoryAccess and a negative thread count with kInvalidArgument. In the OpenMP build, with OpenMP's dynamic team sizes off and reductions of 8 chunks, imce.foundation.runtime.exec2.openmp observes inside the loop body of ParallelFor and of a reproducible and an unordered ParallelReduce that a context with 1, 2, 3, 4 or 7 threads runs on a team of exactly that size in which exactly threads 0 to n - 1 take part, that OpenMP's default and the automatic backend run on omp_get_max_threads() threads, and that in a serial context every call of the body is on the calling thread (std::thread::id) in a team of one; elsewhere it shows OpenMP contexts refused with kUnavailable. In the CUDA builds, context's FenceOfAStreamWaitsForTheWorkOnIt shows that busy device work launched through ParallelFor on a Stream of its own is outstanding on that stream (cudaStreamQuery) within 0.5 s of the launch and complete right after Fence of the context, before any other synchronisation. imce.foundation.runtime.exec2.interface checks that research/interfaces/execution-2.json lists exactly these six reducers, ranks 1 to 3 and the primitives ParallelFor, ParallelReduce and Fence, and the context fields device, native_stream and determinism among others, and compiles a probe in which each listed reducer satisfies imce::Reducer, each rank satisfies imce::RangeRank (and 0 and 4 do not), each enumerator exists, each context field is a nonstatic member function called with no argument, each primitive is called with an ExecutionContext and the chunk constants equal the listed ones; its memory spaces equal runtime.json's. The interface_mutant_* tests show that the check refuses each of eleven altered copies (a missing or unknown reducer, a missing or repeated rank, a wrong chunk size, a chunk size given as the string \"04000\", an unknown context field, a static factory listed as a field, an unknown host backend, no device field, an extra memory space) with its own message and passes the unchanged copy. The public headers compile with exceptions disabled (imce.foundation.runtime.exec2.no_exceptions), Doxygen reports no warning for them (imce.foundation.runtime.exec2.docs), and the module passes the repository's clang-format, clang-tidy and SPDX checks in the CPU runs. The tests are what these cases show; they are not a proof of the absence of other defects.",
+      "status": "verified"
+    },
+    "CLM-EXEC2-REPRODUCIBLE": {
+      "acceptance": "A2",
+      "input_hashes": {
+        "claim": "5d714b5a7f5d2630224576c3dc9b8e635ee172f090c16be6100c0582d0eac816",
+        "foundation": "3bed8f93b611208a70085d0032d5748e70044bf316dd9d8ac272cbc988c7f1f9",
+        "foundation/runtime": "36cf9b6e96dcf82c53da808c0e8a5c57a98c803686924023ec4e72c826bca807",
+        "foundation/runtime/exec2": "0d973464dd968ef5b3c8ff5d4ee60a3219dc653b0c690e6040579be7d8a0afd5",
+        "research/interfaces/execution-2.json": "21859290945f2aac8a90fbb320e1bae392e8730b4d27d54fa103e75db1908364"
+      },
+      "statement": "With Determinism::kReproducible, the default, ParallelReduce joins the terms in the fixed order described in execute.h (chunks of 2048 positions, 256 lanes each joining every 256th term of its chunk in order, lanes joined by halving, chunk results by pairing), on the host serially and on OpenMP threads and on the device, and execute.h states the bound between contexts, for n finite terms with (n - 1) u < 1 and no overflow, of gamma_{n-1} sum |x_i| from the exact sum for any floating-point SumReducer (Higham, section 4.2), so twice that between two contexts, and none for more terms; and equality for MinReducer, MaxReducer, ArgMinReducer, ArgMaxReducer, integer sums without overflow and exact user joins. imce.foundation.runtime.exec2.reproducible passes in cpu-debug and cpu-release with g++-15 and clang++-21, in a g++-15 release build with IMCE_WITH_OPENMP=ON and in the CUDA debug and release builds on the RTX 3060. Its terms are 1024 x 1031 pseudo-random doubles m 2^e (|m| < 2^30, e in [-20, 20]) and floats (|m| < 2^20, e in [-10, 10]), whose left-to-right sum has other bits than the documented order (checked). In every context that runs in the build (serial and automatic; OpenMP with 1, 2, 3, 4 and 7 threads and its default in the OpenMP build; the device's default stream and a Stream of its own in the CUDA builds), every reproducible SumReducer over ranges of rank 1 (1055744), 2 (1024 x 1031) and 3 (32 x 32 x 1031) of the same terms has exactly the bits of an implementation of the documented order written in the test, on each of 3 runs per host context and 20 per device context; every sum, reproducible and unordered, is within gamma_{n-1} sum |x_i| of the exact sum, accumulated in a 128-bit integer; MinReducer, MaxReducer, ArgMinReducer, ArgMaxReducer, an interval JoinReducer and an integer SumReducer equal sequential scans of the same terms exactly in both determinisms; a serial unordered sum has the bits of the left-to-right sum; and at the edge of the bound's domain for float (n = 2^24 terms, 1 followed by 2^-24's, exact sum 2 - 2^-24) every sum is within the bound and every reproducible one has the bits of the documented order. The OpenMP thread counts are observed by imce.foundation.runtime.exec2.openmp (CLM-EXEC2-PRIMITIVES). Terms that themselves differ between host and device code (for example by contraction of the loop body into fused multiply-adds) are outside the statement. The tests are what these cases show; they are not a proof of the absence of other defects.",
+      "status": "verified"
+    }
+  },
+  "commit": "7abf13d32016488bb8d28587c91d440e687e1706",
+  "context": "CTX-F-EXEC-2",
+  "context_hash": "79a71391d786d5328bce01d3e6e03e56c122131ede8fc1b80a51a5360e3fd49e",
+  "evidence": {
+    "EVD-EXEC2-DEBUG-CLANG-2": {
+      "by": "claude",
+      "sources": [
+        "d0ab4c94d04acedf36065f836bccb916188666b7e2312242d7e36b3c3eeef6fe"
+      ],
+      "tested_inputs": {
+        "foundation": "3bed8f93b611208a70085d0032d5748e70044bf316dd9d8ac272cbc988c7f1f9",
+        "foundation/runtime": "36cf9b6e96dcf82c53da808c0e8a5c57a98c803686924023ec4e72c826bca807",
+        "foundation/runtime/exec2": "0d973464dd968ef5b3c8ff5d4ee60a3219dc653b0c690e6040579be7d8a0afd5",
+        "research/interfaces/execution-2.json": "21859290945f2aac8a90fbb320e1bae392e8730b4d27d54fa103e75db1908364"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-EXEC2-DEBUG-GCC-2": {
+      "by": "claude",
+      "sources": [
+        "923468618a85de39857b339c8141e75a456fe495ea197fbb5836536a038a26ac"
+      ],
+      "tested_inputs": {
+        "foundation": "3bed8f93b611208a70085d0032d5748e70044bf316dd9d8ac272cbc988c7f1f9",
+        "foundation/runtime": "36cf9b6e96dcf82c53da808c0e8a5c57a98c803686924023ec4e72c826bca807",
+        "foundation/runtime/exec2": "0d973464dd968ef5b3c8ff5d4ee60a3219dc653b0c690e6040579be7d8a0afd5",
+        "research/interfaces/execution-2.json": "21859290945f2aac8a90fbb320e1bae392e8730b4d27d54fa103e75db1908364"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-EXEC2-DEVICE-2": {
+      "by": "claude",
+      "sources": [
+        "367eeedfea674fe9b5dc86ee2e59e5fb93002ba337a83d59b97a534ebf522d87"
+      ],
+      "tested_inputs": {
+        "foundation/runtime": "36cf9b6e96dcf82c53da808c0e8a5c57a98c803686924023ec4e72c826bca807",
+        "foundation/runtime/exec2": "0d973464dd968ef5b3c8ff5d4ee60a3219dc653b0c690e6040579be7d8a0afd5",
+        "research/interfaces/execution-2.json": "21859290945f2aac8a90fbb320e1bae392e8730b4d27d54fa103e75db1908364"
+      },
+      "type": "device",
+      "verdict": "pass"
+    },
+    "EVD-EXEC2-OPENMP-2": {
+      "by": "claude",
+      "sources": [
+        "0b35b2ec5eb368a96b9059da21ae9f963b3d0a4a52f382e5cdda63783db32469"
+      ],
+      "tested_inputs": {
+        "foundation/runtime": "36cf9b6e96dcf82c53da808c0e8a5c57a98c803686924023ec4e72c826bca807",
+        "foundation/runtime/exec2": "0d973464dd968ef5b3c8ff5d4ee60a3219dc653b0c690e6040579be7d8a0afd5",
+        "research/interfaces/execution-2.json": "21859290945f2aac8a90fbb320e1bae392e8730b4d27d54fa103e75db1908364"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-EXEC2-RELEASE-CLANG-2": {
+      "by": "claude",
+      "sources": [
+        "c196c76be29daa33c7f90f2dd07a1504db41227a4259f586a0aba40ae29c33bd"
+      ],
+      "tested_inputs": {
+        "foundation": "3bed8f93b611208a70085d0032d5748e70044bf316dd9d8ac272cbc988c7f1f9",
+        "foundation/runtime": "36cf9b6e96dcf82c53da808c0e8a5c57a98c803686924023ec4e72c826bca807",
+        "foundation/runtime/exec2": "0d973464dd968ef5b3c8ff5d4ee60a3219dc653b0c690e6040579be7d8a0afd5",
+        "research/interfaces/execution-2.json": "21859290945f2aac8a90fbb320e1bae392e8730b4d27d54fa103e75db1908364"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-EXEC2-RELEASE-GCC-2": {
+      "by": "claude",
+      "sources": [
+        "1503d2451e0ec515457f7c884d151a29301aabcf3e4c4af22996a4f9f5cf538b"
+      ],
+      "tested_inputs": {
+        "foundation": "3bed8f93b611208a70085d0032d5748e70044bf316dd9d8ac272cbc988c7f1f9",
+        "foundation/runtime": "36cf9b6e96dcf82c53da808c0e8a5c57a98c803686924023ec4e72c826bca807",
+        "foundation/runtime/exec2": "0d973464dd968ef5b3c8ff5d4ee60a3219dc653b0c690e6040579be7d8a0afd5",
+        "research/interfaces/execution-2.json": "21859290945f2aac8a90fbb320e1bae392e8730b4d27d54fa103e75db1908364"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-EXEC2-REVIEW-4": {
+      "by": "codex",
+      "sources": [
+        "6c36163d2fe83dbdaf099309a07a03ccdb236bdaccaaa200097404d18e8488b1"
+      ],
+      "tested_inputs": {
+        "foundation/runtime/exec2": "0d973464dd968ef5b3c8ff5d4ee60a3219dc653b0c690e6040579be7d8a0afd5",
+        "research/interfaces/execution-2.json": "21859290945f2aac8a90fbb320e1bae392e8730b4d27d54fa103e75db1908364"
+      },
+      "type": "review",
+      "verdict": "pass"
+    }
+  },
+  "exports": {
+    "foundation/runtime/exec2": "0d973464dd968ef5b3c8ff5d4ee60a3219dc653b0c690e6040579be7d8a0afd5",
+    "research/interfaces/execution-2.json": "21859290945f2aac8a90fbb320e1bae392e8730b4d27d54fa103e75db1908364"
+  },
+  "gate": "M0",
+  "glued_at": "2026-12-23T12:14:26+00:00",
+  "implementer": "claude",
+  "input_exports": {
+    "CTX-F-RUNTIME": "724d141459816ca9422c7d28b0ca1bf51b8d7bb4a96a63ca98bd572cde9e6860",
+    "CTX-SCOPE-2": "33278ea087e726699dbfb49f7b3cf09555bb7e26ae81262d1588c0ebeea94ab0"
+  },
+  "manifest_hash": "e68c19b7b52145e9135aeba37ca89f08ebfc8fb80792f86f69e9783c3b18cdd2",
+  "outputs": {
+    "foundation/runtime/exec2": "0d973464dd968ef5b3c8ff5d4ee60a3219dc653b0c690e6040579be7d8a0afd5",
+    "research/interfaces/execution-2.json": "21859290945f2aac8a90fbb320e1bae392e8730b4d27d54fa103e75db1908364"
+  },
+  "overlaps": {}
+}

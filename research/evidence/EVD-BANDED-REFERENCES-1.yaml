@@ -1,0 +1,21 @@
+kind: Evidence
+id: EVD-BANDED-REFERENCES-1
+type: test
+by: claude
+verdict: pass
+commit: 125391e85e47ca52248af9cda854fb1bc19390fa
+command: python3 -I foundation/linalg/banded/tests/references/structured_reference.py
+  --check
+recorded_at: '2026-12-23T04:49:20+00:00'
+sources:
+- path: research/evidence/files/CTX-F-BANDED/references-1.log
+  sha256: c118f60d1bb0f746eb8250b10fb48efbce44d0c7dfdc0e52e99feb8c476b7990
+tested_inputs:
+  foundation/linalg/banded: 81e58fa81824c8e4ca78d07f06cab453d78d26403f546b33cf640d9e9d6e3cd1
+supports:
+- CLM-BANDED-SOLVES
+claim_specs:
+  CLM-BANDED-SOLVES: 36709425874ac22141b055fbb4eb53407a2a4da7163213d1d7d48e1475289c63
+input_exports:
+  CTX-F-LINALG: 7f44fa4b49742778fd238ef1e704056fe8937e5deb1cd2c57ccb32679a100a78
+subject: fae2a1a12adc79b6164ec9684d19652c1dee6aa329a4e91dc8fa82ccc66ef284
