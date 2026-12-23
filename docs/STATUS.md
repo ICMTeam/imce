@@ -49,7 +49,7 @@ Updated 2026-12-23 · target IMCE v1.0 by 2027-07-11 (200 calendar days left)
 | CTX-F-ARRAY | M0 | 2 | ⚠️ glued, needs re-verification | foundation.array |
 | CTX-CUDA-PROTO | M0 | 2 | ⚠️ glued, needs re-verification | CPU/CUDA conformance prototypes |
 | CTX-F-LINALG | M0 | 1.5 | ⚠️ glued, needs re-verification | foundation.linalg |
-| CTX-F-BANDED | M0 | 1.5 | · planned | foundation.linalg: banded, block-tridiagonal and cyclic solves |
+| CTX-F-BANDED | M0 | 1.5 | ⚠️ glued, needs re-verification | foundation.linalg: banded, block-tridiagonal and cyclic solves |
 | CTX-K-ALGEBRA | M1 | 2 | ⚠️ glued, needs re-verification | kernels.algebra |
 | CTX-K-MESH-QUAD | M1 | 2 | ⚠️ glued, needs re-verification | kernels.mesh and kernels.quadrature |
 | CTX-K-GEOMETRY | M1 | 2 | · planned | kernels.mesh: geometric shapes and intersections |
@@ -194,18 +194,18 @@ CTX-F-EXEC-2 → CTX-F-SPARSE → CTX-K-LINOP → CTX-K-KRYLOV → CTX-K-NONLINE
 
 | Time | Event | Node | Note |
 |---|---|---|---|
+| 2026-12-23T09:39:28+00:00 | glue | CTX-F-BANDED | d91e44e43129a0bb6490cd3f6c00a741eda80e4ed15c82fd4e0cd1196a6b5811 |
+| 2026-12-23T09:39:25+00:00 | claim:seal | CTX-F-BANDED | CLM-BANDED-DEVICE |
+| 2026-12-23T09:39:24+00:00 | claim:seal | CTX-F-BANDED | CLM-BANDED-SOLVES |
+| 2026-12-23T09:39:16+00:00 | evidence:pass | CTX-F-BANDED | EVD-BANDED-DEVICE-3 device by claude |
+| 2026-12-23T09:34:34+00:00 | evidence:pass | CTX-F-BANDED | EVD-BANDED-RELEASE-CLANG-3 test by claude |
+| 2026-12-23T09:13:49+00:00 | evidence:pass | CTX-F-BANDED | EVD-BANDED-RELEASE-GCC-3 test by claude |
+| 2026-12-23T08:55:28+00:00 | evidence:pass | CTX-F-BANDED | EVD-BANDED-DEBUG-CLANG-3 test by claude |
 | 2026-12-23T07:28:45+00:00 | lead-decision | CTX-K-GEOMETRY | Numeric contract set as acceptance A2 (domain 2^-500..2^500 or zero, refuse outs |
 | 2026-12-23T07:28:31+00:00 | status:planned | CTX-K-GEOMETRY |  |
+| 2026-12-23T06:48:48+00:00 | evidence:fail | CTX-F-BANDED | EVD-BANDED-DEBUG-CLANG-2 test by claude |
+| 2026-12-23T05:44:57+00:00 | evidence:pass | CTX-F-BANDED | EVD-BANDED-DEBUG-GCC-2 test by claude |
 | 2026-12-23T05:38:49+00:00 | status:blocked | CTX-K-GEOMETRY | A1 numeric domain: Codex reviews 1-5 (EVD-GEOMETRY-REVIEW-1..5) each return new  |
+| 2026-12-23T05:19:41+00:00 | evidence:pass | CTX-F-BANDED | EVD-BANDED-REVIEW-2 review by codex |
 | 2026-12-23T05:10:28+00:00 | glue | CTX-SCOPE-2 | ed376b1fd9c87ff32b69c4384f526d9b2a3410120f00dcc23c87f65b7cb53442 |
 | 2026-12-23T05:10:26+00:00 | claim:seal | CTX-SCOPE-2 | CLM-SCOPE2-PORTMAP |
-| 2026-12-23T05:10:20+00:00 | evidence:pass | CTX-SCOPE-2 | EVD-SCOPE2-PORTMAP-26 test by claude |
-| 2026-12-23T05:09:42+00:00 | claim:seal | CTX-SCOPE-2 | CLM-SCOPE2-MANIFEST |
-| 2026-12-23T05:09:39+00:00 | evidence:pass | CTX-SCOPE-2 | EVD-SCOPE2-REVIEW-25 review by codex |
-| 2026-12-23T05:07:50+00:00 | evidence:pass | CTX-SCOPE-2 | EVD-SCOPE2-MUTANTS-24 test by claude |
-| 2026-12-23T05:07:29+00:00 | evidence:pass | CTX-SCOPE-2 | EVD-SCOPE2-PORTMAP-23 test by claude |
-| 2026-12-23T05:07:22+00:00 | evidence:pass | CTX-SCOPE-2 | EVD-SCOPE2-CTEST-22 test by claude |
-| 2026-12-23T05:07:06+00:00 | problem | CTX-SCOPE-2 | EVD-SCOPE2-REVIEW-17 (fail, report review-047b171.md, subject 92414eab) was reco |
-| 2026-12-23T05:06:57+00:00 | evidence:fail | CTX-SCOPE-2 | EVD-SCOPE2-REVIEW-21 review by codex |
-| 2026-12-23T05:03:36+00:00 | evidence:pass | CTX-SCOPE-2 | EVD-SCOPE2-MUTANTS-20 test by claude |
-| 2026-12-23T05:03:23+00:00 | evidence:pass | CTX-SCOPE-2 | EVD-SCOPE2-PORTMAP-19 test by claude |
