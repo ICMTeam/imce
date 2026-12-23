@@ -1,0 +1,33 @@
+kind: Evidence
+id: EVD-ARCH-TESTS-REVIEW-18
+type: review
+by: codex
+verdict: fail
+commit: 3336473c9cbaef6298db6750776a626981309ba4
+command: 'imce-os review CTX-ARCH-TESTS: reverification after P10 (GCC-13, CI-14)
+  at 3336473'
+recorded_at: '2026-12-23T04:08:32+00:00'
+sources:
+- path: research/evidence/files/CTX-ARCH-TESTS/review-3336473.md
+  sha256: 3c3c443adc183a6b5acd9fe4e4ff48d9c5d35488fcf7edc8310d5995bbfd7911
+tested_inputs:
+  .github/workflows/build.yml: a514953e341783d901cdce547279f0417b6f74663b447009f23a3f7097ac5664
+  CMakeLists.txt: 2d0ed271edd1bf7b077c1e8601d646a719e9ded7f5f0c91fc5e0249112b9dbcd
+  CMakePresets.json: 521d73cf3a86228d5db23bbd8944fc537a4fa26c0be00648a66531de2467c6d5
+  cmake: 7785a511c8f40c6be7fddc42174b88d01c59498b9d0f04b2ac5adb04a02d8c98
+  engine: b39adb0bb31a899e95e226ca56ac04c4c12cc909b626c620c616acb7fd976082
+  foundation: 56cfa54a177af2cbab8f50e1530131c2e636477cd96365f073ea854adcdbdcc0
+  kernels: 236df05e08ed72324bd6caf5ab77b21c8c5b857b061a6ca7aa181c1c797bc7ac
+  solvers: 56e04709e559e2a7c2ba991bdb0425fdf3cc4c5f47304a8696b011360b111e26
+  tests/architecture: f01a40ceab828ea7aa8ae867be9af083b2c9b4ba7c78cd8ff6c88408dd0a7461
+supports:
+- CLM-ARCH-CI
+- CLM-ARCH-CONSUMERS
+- CLM-ARCH-INCLUDES
+claim_specs:
+  CLM-ARCH-CI: 79acf2a1beaeb37d8de4bd2fa24e1c2ab71b2dd9c91b17fdbf6b56991f02521c
+  CLM-ARCH-CONSUMERS: 97d89952d1df5d59b053b4424ee859228f2b3438ecdfbf661b2bd4326907d9d3
+  CLM-ARCH-INCLUDES: f9a27cc946ee494d378bac1d5985e31625152e83509df53af2224162f0b07906
+input_exports:
+  CTX-BUILD: 8bccac551d38214507160387acc6765929b5f4ad0c6c3836bab080cb8748d304
+subject: 285fa50334ef8b94058a85afcfb3b63711bf810a750f5ccb930e9edfea11ab4a
