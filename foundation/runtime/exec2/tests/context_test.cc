@@ -26,6 +26,14 @@
 #include "imce/foundation/runtime/memory_space.h"
 #include "imce/foundation/runtime/parallel.h"
 
+#ifdef IMCE_EXEC2_REQUIRE_DEVICE
+#include <cuda_runtime_api.h>
+#include <driver_types.h>
+
+#include <chrono>
+#include <vector>
+#endif
+
 namespace {
 
 using imce::Determinism;
@@ -175,7 +183,7 @@ TEST(Stream, AStreamIsCreatedOnTheDeviceAndMoved) {
   EXPECT_NE(taken.native(), nullptr);
 }
 
-TEST(Stream, WorkOnAStreamCompletesByItsFence) {
+TEST(Stream, AStreamRunsParallelForAndParallelReduce) {
   if (!kDeviceBuild) {
     return;
   }
@@ -190,5 +198,67 @@ TEST(Stream, WorkOnAStreamCompletesByItsFence) {
   // 2 (0 + 1 + ... + 4095) = 4095 * 4096.
   EXPECT_EQ(*sum, 4095.0 * 4096.0);
 }
+
+#ifdef IMCE_EXEC2_REQUIRE_DEVICE
+// Observes the device directly, in the CUDA build only.
+
+// Device code that keeps the device busy for 1 s of the device's global
+// timer, so that the host can observe the work outstanding; the test checks
+// that its own host steps took less than kHostSteps, half the busy time.
+constexpr unsigned long long kBusyNanoseconds = 1000000000ULL;
+constexpr double kHostSteps = 0.5;  // seconds, half the busy time
+
+IMCE_HOST_DEVICE void Busy() {
+#ifdef __CUDA_ARCH__
+  unsigned long long start = 0;
+  asm volatile("mov.u64 %0, %%globaltimer;" : "=l"(start));
+  unsigned long long now = start;
+  while (now - start < kBusyNanoseconds) {
+    asm volatile("mov.u64 %0, %%globaltimer;" : "=l"(now));
+  }
+#endif
+}
+
+// Seconds since `start`.
+double Since(std::chrono::steady_clock::time_point start) {
+  return std::chrono::duration<double>(std::chrono::steady_clock::now() - start)
+      .count();
+}
+
+// On a Stream of its own, after a first, successful Fence of the context
+// (before the timing): launches busy work through ParallelFor and returns
+// whether the launch was accepted and the stream then had work outstanding
+// (cudaStreamQuery of that stream is cudaErrorNotReady, so the work went to
+// it; the query does not wait); whether these host steps took less than
+// kHostSteps; and whether, right after Fence of the context and before any
+// other synchronisation, the stream had completed its work (cudaSuccess).
+std::vector<bool> FenceAroundBusyWorkOnAStream() {
+  Result<Stream> created = imce::CreateStream();
+  if (!created.ok()) {
+    return {};
+  }
+  const ExecutionContext context = ExecutionContext::Device(*created);
+  auto* const native = static_cast<cudaStream_t>(created->native());
+  std::vector<bool> seen;
+  seen.push_back(imce::Fence(context).ok());
+  const auto start = std::chrono::steady_clock::now();
+  const bool launched =
+      imce::ParallelFor(context, Range<1>(1), {}, [] IMCE_HOST_DEVICE(index_t) {
+        Busy();
+      }).ok();
+  seen.push_back(launched && cudaStreamQuery(native) == cudaErrorNotReady);
+  seen.push_back(Since(start) < kHostSteps);
+  seen.push_back(imce::Fence(context).ok() &&
+                 cudaStreamQuery(native) == cudaSuccess);
+  return seen;
+}
+
+// ParallelFor puts the work on the context's stream and returns with it
+// outstanding; Fence of the context waits for it.
+TEST(Stream, FenceOfAStreamWaitsForTheWorkOnIt) {
+  EXPECT_EQ(FenceAroundBusyWorkOnAStream(),
+            (std::vector<bool>{true, true, true, true}));
+}
+#endif
 
 }  // namespace

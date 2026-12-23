@@ -2,46 +2,63 @@ kind: Claim
 id: CLM-EXEC2-PRIMITIVES
 context: CTX-F-EXEC-2
 acceptance: A1
-statement: foundation/runtime/exec2 provides in namespace imce the reducers SumReducer,
-  MinReducer, MaxReducer, ArgMinReducer and ArgMaxReducer for floating-point and integer
-  scalars and JoinReducer, made by MakeJoin from a user identity and join; Range of
-  rank 1, 2 and 3 with row-major positions; an ExecutionContext that carries the memory
-  space, the device ordinal, the stream (a Stream of its own or the default stream),
-  the determinism, the host backend and thread count, and the process group; ParallelFor,
+statement: foundation/runtime/exec2 provides in namespace imce the reducers SumReducer, MinReducer,
+  MaxReducer, ArgMinReducer and ArgMaxReducer for floating-point and integer scalars and
+  JoinReducer, made by MakeJoin from a user identity and join; Range of rank 1, 2 and 3
+  with row-major positions; an ExecutionContext that carries the memory space, the
+  device ordinal, the stream (a Stream of its own or the default stream), the
+  determinism, the host backend and thread count, and the process group; ParallelFor,
   ParallelReduce and Fence over a context; and host threads through OpenMP, an optional
   provider (IMCE_WITH_OPENMP, default OFF, ADR 0016) linked from find_package(OpenMP).
-  The tests imce.foundation.runtime.exec2.range, .context and .execute pass in cpu-debug
-  and cpu-release with g++-15 and clang++-21 (serial host contexts run; OpenMP and
-  device contexts are refused with kUnavailable), in a g++-15 release build with IMCE_WITH_OPENMP=ON
-  (OpenMP contexts with 1 and 3 threads and OpenMP's default run), and in the CUDA
-  debug and release builds on the RTX 3060 (device contexts on the default stream
-  and on a Stream of their own run). In every context that runs there, they show
-  that ParallelFor visits each multi-index of [-3, 1000), [0, 37) x [0, 41) and [2,
-  7) x [-1, 4) x [3, 9) exactly once with its own indices and none of an empty range;
-  that an integer sum over a rank-3 range equals its closed form and double and float
-  sums of integers are exact; that empty ranges give each reducer's identity (ArgMax
-  at position -1); that MinReducer, MaxReducer, ArgMinReducer and ArgMaxReducer find
-  planted extrema, the smallest position among equal values, also as row-major positions
-  of a rank-2 range; that -0 comes before +0 in MinReducer and after it in MaxReducer
-  and a NaN term makes each of the four NaN, located at the first NaN; that two user
-  joins (an interval hull and a bitwise or) give the expected values; and that a reversed
-  range is refused with kInvalidArgument, an overflowing one with kOverflow, a view
-  of another space with kMemoryAccess and a negative thread count with kInvalidArgument.
-  imce.foundation.runtime.exec2.interface checks that research/interfaces/execution-2.json
-  lists exactly these six reducers, ranks 1 to 3 and the primitives ParallelFor, ParallelReduce
-  and Fence, and the context fields device, native_stream and determinism among others,
-  and compiles a probe in which each listed reducer satisfies imce::Reducer, each
-  rank satisfies imce::RangeRank (and 0 and 4 do not), each enumerator and context
-  accessor exists, each primitive is called with an ExecutionContext and the chunk
-  constants equal the listed ones; its memory spaces equal runtime.json's. The interface_mutant_*
-  tests show that the check refuses each of nine altered copies (a missing or unknown
-  reducer, a missing or repeated rank, a wrong chunk size, an unknown context field
-  or host backend, no device field, an extra memory space) with its own message and
-  passes the unchanged copy. The public headers compile with exceptions disabled (imce.foundation.runtime.exec2.no_exceptions),
-  Doxygen reports no warning for them (imce.foundation.runtime.exec2.docs), and the
-  module passes the repository's clang-format, clang-tidy and SPDX checks in the CPU
-  runs. The tests are what these cases show; they are not a proof of the absence of
-  other defects.
+  The tests imce.foundation.runtime.exec2.range, .context, .execute and .openmp pass in
+  cpu-debug and cpu-release with g++-15 and clang++-21 (serial host contexts run; OpenMP
+  and device contexts are refused with kUnavailable), in a g++-15 release build with
+  IMCE_WITH_OPENMP=ON (OpenMP contexts with 1 and 3 threads and OpenMP's default run),
+  and in the CUDA debug and release builds on the RTX 3060 (device contexts on the
+  default stream and on a Stream of their own run). In every context that runs there,
+  they show that ParallelFor visits each multi-index of [-3, 1000), [0, 37) x [0, 41)
+  and [2, 7) x [-1, 4) x [3, 9) exactly once with its own indices (only the first
+  visitor writes, so a repeated visit shows in the count without a race) and none of an
+  empty range, also of 2^40 x 2^40 x 0 with the zero extent in each dimension, whose
+  Size() is 0; that an integer sum over a rank-3 range equals its closed form and double
+  and float sums of integers are exact; that these empty ranges give the identity of
+  every reducer (Sum, Min, Max, ArgMin and ArgMax at position -1, integer Min and Max,
+  and a user join with identity all ones); that MinReducer, MaxReducer, ArgMinReducer
+  and ArgMaxReducer find planted extrema, the smallest position among equal values, also
+  as row-major positions of a rank-2 range (ArgMin and ArgMax), and also for ties at
+  positions 1 and 256, which the reproducible order joins with the larger position on
+  the left; that -0 comes before +0 in MinReducer and after it in MaxReducer (also with
+  -0 at position 0) and a NaN term makes each of the four NaN, located at the first NaN;
+  that two user joins (an interval hull and a bitwise or) give the expected values; and
+  that a reversed range is refused with kInvalidArgument, an overflowing one with
+  kOverflow, a view of another space with kMemoryAccess and a negative thread count with
+  kInvalidArgument. In the OpenMP build, with OpenMP's dynamic team sizes off,
+  imce.foundation.runtime.exec2.openmp observes inside the loop body of ParallelFor and
+  of a reproducible and an unordered ParallelReduce that a context with 1 or 3 threads
+  runs on a team of exactly that size in which exactly threads 0 to n - 1 take part,
+  that OpenMP's default and the automatic backend run on omp_get_max_threads() threads,
+  and that a serial context runs on the calling thread alone; elsewhere it shows OpenMP
+  contexts refused with kUnavailable. In the CUDA builds, context's
+  FenceOfAStreamWaitsForTheWorkOnIt shows that busy device work launched through
+  ParallelFor on a Stream of its own is outstanding on that stream (cudaStreamQuery)
+  within 0.5 s of the launch and complete right after Fence of the context, before any
+  other synchronisation. imce.foundation.runtime.exec2.interface checks that
+  research/interfaces/execution-2.json lists exactly these six reducers, ranks 1 to 3
+  and the primitives ParallelFor, ParallelReduce and Fence, and the context fields
+  device, native_stream and determinism among others, and compiles a probe in which each
+  listed reducer satisfies imce::Reducer, each rank satisfies imce::RangeRank (and 0 and
+  4 do not), each enumerator exists, each context field is a nonstatic member function
+  called with no argument, each primitive is called with an ExecutionContext and the
+  chunk constants equal the listed ones; its memory spaces equal runtime.json's. The
+  interface_mutant_* tests show that the check refuses each of eleven altered copies (a
+  missing or unknown reducer, a missing or repeated rank, a wrong chunk size, a chunk
+  size given as the string "04000", an unknown context field, a static factory listed as
+  a field, an unknown host backend, no device field, an extra memory space) with its own
+  message and passes the unchanged copy. The public headers compile with exceptions
+  disabled (imce.foundation.runtime.exec2.no_exceptions), Doxygen reports no warning for
+  them (imce.foundation.runtime.exec2.docs), and the module passes the repository's
+  clang-format, clang-tidy and SPDX checks in the CPU runs. The tests are what these
+  cases show; they are not a proof of the absence of other defects.
 status: proposed
 inputs:
 - foundation/runtime/exec2

@@ -30,14 +30,16 @@
  * everywhere for the same terms (terms computed by different compilers
  * can differ, for example by contraction into fused multiply-adds).
  *
- * **Bound.** A floating-point SumReducer of terms @f$x_i@f$ in any order, so in
- * any context, is within @f$\gamma_{n-1} \sum_i |x_i|@f$ of the exact sum,
- * where @f$\gamma_k = k u / (1 - k u)@f$ and @f$u@f$ is the unit roundoff
- * of the type (Higham, Accuracy and Stability of Numerical Algorithms,
- * 2nd ed., section 4.2), barring overflow; two contexts therefore agree
- * within twice that. MinReducer, MaxReducer, ArgMinReducer, ArgMaxReducer,
- * integer sums without overflow and exact user joins give the same result in
- * every context.
+ * **Bound.** For a floating-point SumReducer of @f$n@f$ finite terms
+ * @f$x_i@f$ with @f$(n - 1) u < 1@f$, where @f$u@f$ is the unit roundoff of
+ * the type (@f$n \le 2^{53}@f$ for double, @f$n \le 2^{24}@f$ for float),
+ * and no overflow in any partial sum, the result in any order, so in any
+ * context, is within @f$\gamma_{n-1} \sum_i |x_i|@f$ of the exact sum,
+ * where @f$\gamma_k = k u / (1 - k u)@f$ (Higham, Accuracy and Stability
+ * of Numerical Algorithms, 2nd ed., section 4.2); two contexts therefore
+ * agree within twice that. No bound is stated for more terms. MinReducer,
+ * MaxReducer, ArgMinReducer, ArgMaxReducer, integer sums without overflow
+ * and exact user joins give the same result in every context.
  * @ingroup imce_foundation
  */
 #ifndef IMCE_FOUNDATION_RUNTIME_EXEC2_EXECUTE_H_

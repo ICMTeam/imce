@@ -46,6 +46,21 @@ TEST(Range, ReversedAndOverflowingRangesAreRefused) {
   EXPECT_EQ(*widest.Size(), kMax);
   const Range<3> product(index_t{1} << 21, index_t{1} << 21, index_t{1} << 21);
   EXPECT_EQ(product.Size().status().code(), ErrorCode::kOverflow);
+  // A zero extent makes the box empty whatever the others are, also when
+  // their product overflows.
+  const index_t big = index_t{1} << 40;
+  EXPECT_EQ(*Range<3>(0, big, big).Size(), 0);
+  EXPECT_EQ(*Range<3>(big, 0, big).Size(), 0);
+  EXPECT_EQ(*Range<3>(big, big, 0).Size(), 0);
+  EXPECT_EQ(Range<3>(big, big, 1).Size().status().code(), ErrorCode::kOverflow);
+  // A reversed or unrepresentable extent is refused even beside a zero one.
+  const Range<2> reversed_beside_zero(MultiIndex<2>{{0, 5}},
+                                      MultiIndex<2>{{0, 4}});
+  EXPECT_EQ(reversed_beside_zero.Size().status().code(),
+            ErrorCode::kInvalidArgument);
+  const Range<2> wide_beside_zero(MultiIndex<2>{{0, -2}},
+                                  MultiIndex<2>{{0, kMax}});
+  EXPECT_EQ(wide_beside_zero.Size().status().code(), ErrorCode::kOverflow);
 }
 
 TEST(Range, PositionsAreRowMajor) {

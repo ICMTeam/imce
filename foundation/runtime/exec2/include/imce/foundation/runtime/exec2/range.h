@@ -123,13 +123,16 @@ class Range {
 
   /**
    * @brief The number of multi-indices in the box.
-   * @return The product of the extents @f$u_d - l_d@f$ (0 when one of
-   *   them is 0); ErrorCode::kInvalidArgument when an upper bound is below
-   *   its lower bound; ErrorCode::kOverflow when an extent or the product
-   *   is not representable in index_t.
+   * @return The product of the extents @f$u_d - l_d@f$, 0 when one of
+   *   them is 0 (whatever the others are); ErrorCode::kInvalidArgument when
+   *   an upper bound is below its lower bound; ErrorCode::kOverflow when an
+   *   extent, or the product of extents none of which is 0, is not
+   *   representable in index_t.
    */
   [[nodiscard]] Result<index_t> Size() const noexcept {
-    index_t size = 1;
+    // Every extent is checked first, so that an empty box is empty whatever
+    // its other extents are.
+    bool empty = false;
     for (int d = 0; d < Rank; ++d) {
       if (upper_[d] < lower_[d]) {
         return Status(ErrorCode::kInvalidArgument,
@@ -141,6 +144,13 @@ class Range {
         return Status(ErrorCode::kOverflow,
                       "a range's extent is not representable in index_t");
       }
+      empty = empty || upper_[d] == lower_[d];
+    }
+    if (empty) {
+      return index_t{0};
+    }
+    index_t size = 1;
+    for (int d = 0; d < Rank; ++d) {
       const Result<index_t> product =
           CheckedMultiply(size, upper_[d] - lower_[d]);
       if (!product.ok()) {

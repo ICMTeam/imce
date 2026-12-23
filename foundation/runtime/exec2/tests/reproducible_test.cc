@@ -417,4 +417,42 @@ void CheckOtherReducers() {
 
 TEST(Exact, OtherReducersEqualTheScansInEveryContext) { CheckOtherReducers(); }
 
+// At the edge of the bound's domain for float, n = 2^24 ((n - 1) u < 1):
+// 1 followed by 2^24 - 1 terms 2^-24, whose exact sum 2 - 2^-24 is computed
+// by hand. Every sum in every context, reproducible and unordered, is within
+// gamma_{n-1} sum |x_i| of it, and every reproducible one has the bits of
+// ReferencePattern() (8192 chunks).
+void CheckEdgeOfTheDomain() {
+  constexpr index_t kEdge = index_t{1} << 24;
+  std::vector<float> values(static_cast<std::size_t>(kEdge),
+                            std::ldexp(1.0F, -24));
+  values[0] = 1.0F;
+  const long double exact = 2.0L - std::ldexp(1.0L, -24);
+  const long double u = std::numeric_limits<float>::epsilon() / 2.0L;
+  const auto k = static_cast<long double>(kEdge - 1);
+  ASSERT_LT(k * u, 1.0L);
+  const long double bound = ((k * u) / (1.0L - (k * u))) * exact;
+  const float reference = ReferencePattern(values);
+  const Contexts contexts;
+  for (const Named& named : contexts.list()) {
+    SCOPED_TRACE(named.name);
+    Buffer<float> data = Filled(named.context.space(), values);
+    const View<float> x = data.view();
+    for (const Determinism determinism :
+         {Determinism::kReproducible, Determinism::kUnordered}) {
+      const Result<float> sum = imce::ParallelReduce(
+          named.context.WithDeterminism(determinism), Range<1>(kEdge), {x},
+          SumReducer<float>{},
+          [=] IMCE_HOST_DEVICE(index_t i) { return x[i]; });
+      ASSERT_TRUE(sum.ok());
+      EXPECT_LE(std::fabs(static_cast<long double>(*sum) - exact), bound);
+      if (determinism == Determinism::kReproducible) {
+        EXPECT_TRUE(SameBits(*sum, reference)) << *sum << " != " << reference;
+      }
+    }
+  }
+}
+
+TEST(Bound, HoldsAtTheEdgeOfItsDomainForFloat) { CheckEdgeOfTheDomain(); }
+
 }  // namespace

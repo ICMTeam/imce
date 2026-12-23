@@ -12,6 +12,8 @@
 #   unknown_backend   host_backends gains kThreads
 #   missing_device    context_fields loses device (the second entry)
 #   runtime_differs   memory_spaces gains managed
+#   static_field      context_fields gains Host (a static factory)
+#   string_chunk      reduce_chunk is the string "04000"
 #
 #   cmake -DJSON=<execution-2.json> -DRUNTIME=<runtime.json>
 #         -DINCLUDES=<dir|dir> -DCXX=<compiler>
@@ -47,6 +49,11 @@ elseif(MUTANT STREQUAL "missing_device")
 elseif(MUTANT STREQUAL "runtime_differs")
   string(JSON _count LENGTH "${_json}" memory_spaces)
   string(JSON _json SET "${_json}" memory_spaces ${_count} "\"managed\"")
+elseif(MUTANT STREQUAL "static_field")
+  string(JSON _count LENGTH "${_json}" context_fields)
+  string(JSON _json SET "${_json}" context_fields ${_count} "\"Host\"")
+elseif(MUTANT STREQUAL "string_chunk")
+  string(JSON _json SET "${_json}" reduce_chunk "\"04000\"")
 elseif(NOT MUTANT STREQUAL "none")
   message(FATAL_ERROR "check_interface_mutant: unknown mutant ${MUTANT}")
 endif()

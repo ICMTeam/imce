@@ -147,7 +147,9 @@ foreach(_mutant IN ITEMS
         "unknown_field|headers do not match&communicator"
         "unknown_backend|headers do not match&kThreads"
         "missing_device|context_fields of execution-2.json lacks 'device'"
-        "runtime_differs|memory_spaces of execution-2.json (device, host, managed) differ from runtime.json (device, host)")
+        "runtime_differs|memory_spaces of execution-2.json (device, host, managed) differ from runtime.json (device, host)"
+        "static_field|headers do not match&ExecutionContext::Host"
+        "string_chunk|reduce_chunk is not a count")
   string(REPLACE "|" ";" _parts "${_mutant}")
   list(GET _parts 0 _name)
   list(GET _parts 1 _expect)
