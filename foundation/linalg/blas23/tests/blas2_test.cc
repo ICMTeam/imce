@@ -62,6 +62,7 @@ using imce::internal_blas23_test::PackedImage;
 using imce::internal_blas23_test::Path;
 using imce::internal_blas23_test::Paths;
 using imce::internal_blas23_test::Place;
+using imce::internal_blas23_test::Poisoned;
 using imce::internal_blas23_test::RankUpdate;
 using imce::internal_blas23_test::ScalarCases;
 using imce::internal_blas23_test::Scalars;
@@ -144,9 +145,10 @@ void CheckGeneral(const Path& path, Transpose trans, index_t m, index_t n,
   std::vector<Exact> y = DrawVector<T>(draw, plain ? m : n);
   const Factors f = s.Flags();
   const VectorImage<T> before = OutputVector<T>(y, inc, f);
-  const auto a_image =
-      band ? GeneralBandImage<T>(a, kl, ku, 1, 2) : MatrixOfValues<T>(a, 2);
-  const auto x_image = VectorOfValues<T>(x, inc);
+  const auto a_image = Poisoned(
+      band ? GeneralBandImage<T>(a, kl, ku, 1, 2) : MatrixOfValues<T>(a, 2),
+      f.alpha_zero);
+  const auto x_image = Poisoned(VectorOfValues<T>(x, inc), f.alpha_zero);
   const auto pa = a_image.Put(path.space);
   const auto px = x_image.Put(path.space);
   const auto py = before.Put(path.space);
@@ -166,10 +168,10 @@ void CheckGeneral(const Path& path, Transpose trans, index_t m, index_t n,
 
 TYPED_TEST(Level2, GemvMatchesTheDefinition) {
   using T = TypeParam;
-  Draw draw(11);
   const std::vector<std::vector<index_t>> shapes{{0, 3}, {3, 0}, {1, 1},
                                                  {4, 7}, {7, 4}, {33, 17}};
   for (const Path& path : Paths()) {
+    Draw draw(11);  // the same inputs on every path
     for (const Transpose trans : AllTransposes()) {
       for (const auto& shape : shapes) {
         for (const index_t inc : {1, 3}) {
@@ -185,13 +187,13 @@ TYPED_TEST(Level2, GemvMatchesTheDefinition) {
 
 TYPED_TEST(Level2, GbmvMatchesTheDefinition) {
   using T = TypeParam;
-  Draw draw(12);
   // m, n, kl, ku: empty, a single element, square, wide and tall bands, a
   // band wider than the matrix.
   const std::vector<std::vector<index_t>> shapes{
       {0, 3, 1, 1}, {3, 0, 0, 2}, {1, 1, 0, 0},   {5, 5, 1, 2},
       {7, 4, 3, 0}, {4, 7, 2, 5}, {33, 17, 4, 3}, {6, 6, 8, 8}};
   for (const Path& path : Paths()) {
+    Draw draw(12);  // the same inputs on every path
     for (const Transpose trans : AllTransposes()) {
       for (const auto& shape : shapes) {
         for (const index_t inc : {1, 2}) {
@@ -265,11 +267,14 @@ void CheckSymmetricMv(const Path& path, Storage storage, Triangle triangle,
   std::vector<Exact> y = DrawVector<T>(draw, n);
   const Factors f = s.Flags();
   const VectorImage<T> before = OutputVector<T>(y, inc, f);
-  const auto a_image = storage == Storage::kBand
-                           ? BandTriangleImage<T>(a, upper, k, hermitian, 1, 2)
-                           : TriangleImage<T>(a, upper, hermitian, 2);
-  const std::vector<T> p_image = PackedImage<T>(a, upper, hermitian);
-  const auto x_image = VectorOfValues<T>(x, inc);
+  const auto a_image =
+      Poisoned(storage == Storage::kBand
+                   ? BandTriangleImage<T>(a, upper, k, hermitian, 1, 2)
+                   : TriangleImage<T>(a, upper, hermitian, 2),
+               f.alpha_zero);
+  const std::vector<T> p_image =
+      Poisoned(PackedImage<T>(a, upper, hermitian), f.alpha_zero);
+  const auto x_image = Poisoned(VectorOfValues<T>(x, inc), f.alpha_zero);
   const auto pa = a_image.Put(path.space);
   const auto pp = Place<T, 1>(path.space, p_image,
                               *imce::MakeExtents(n * (n + 1) / 2), {1});
@@ -284,12 +289,13 @@ void CheckSymmetricMv(const Path& path, Storage storage, Triangle triangle,
   ExpectSame(Stored(py), ExpectedOutput(before, wrote, y), "y");
   ExpectSame(Stored(pa), a_image.image, "A unchanged");
   ExpectSame(Stored(pp), p_image, "AP unchanged");
+  ExpectSame(Stored(px), x_image.image, "x unchanged");
 }
 
 TYPED_TEST(Level2, SymmetricAndHermitianProductsMatchTheDefinition) {
   using T = TypeParam;
-  Draw draw(13);
   for (const Path& path : Paths()) {
+    Draw draw(13);  // the same inputs on every path
     for (const Storage storage :
          {Storage::kFull, Storage::kBand, Storage::kPacked}) {
       for (const Triangle triangle : {Triangle::kUpper, Triangle::kLower}) {
@@ -426,8 +432,8 @@ void CheckTriangular(const Path& path, const TriangleCase& c, index_t n,
 
 TYPED_TEST(Level2, TriangularProductsAndSolvesMatchTheDefinition) {
   using T = TypeParam;
-  Draw draw(14);
   for (const Path& path : Paths()) {
+    Draw draw(14);  // the same inputs on every path
     for (const Storage storage :
          {Storage::kFull, Storage::kBand, Storage::kPacked}) {
       for (const Triangle triangle : {Triangle::kUpper, Triangle::kLower}) {
@@ -466,9 +472,10 @@ void CheckGeneralRank1(const Path& path, bool conjugate, index_t m, index_t n,
   Dense<Exact> a = DrawDense<T>(draw, m, n);
   const std::vector<Exact> x = DrawVector<T>(draw, m);
   const std::vector<Exact> y = DrawVector<T>(draw, n);
+  const bool unread = alpha == Exact{};
   const auto a_image = MatrixOfValues<T>(a, 2);
-  const auto x_image = VectorOfValues<T>(x, inc);
-  const auto y_image = VectorOfValues<T>(y, inc + 1);
+  const auto x_image = Poisoned(VectorOfValues<T>(x, inc), unread);
+  const auto y_image = Poisoned(VectorOfValues<T>(y, inc + 1), unread);
   const auto pa = a_image.Put(path.space);
   const auto px = x_image.Put(path.space);
   const auto py = y_image.Put(path.space);
@@ -493,10 +500,10 @@ void CheckGeneralRank1(const Path& path, bool conjugate, index_t m, index_t n,
 
 TYPED_TEST(Level2, GeneralRankOneUpdatesMatchTheDefinition) {
   using T = TypeParam;
-  Draw draw(15);
   const std::vector<std::vector<index_t>> shapes{
       {0, 3}, {3, 0}, {1, 1}, {4, 7}, {33, 17}};
   for (const Path& path : Paths()) {
+    Draw draw(15);  // the same inputs on every path
     for (const bool conjugate : {false, true}) {
       if (conjugate && !ComplexBlasScalar<T>) {
         continue;
@@ -553,10 +560,11 @@ void CheckSymmetricUpdate(const Path& path, bool two, bool packed,
   Dense<Exact> a = DrawSymmetric<T>(draw, n, n, hermitian);
   const std::vector<Exact> x = DrawVector<T>(draw, n);
   const std::vector<Exact> y = DrawVector<T>(draw, n);
+  const bool unread = alpha == Exact{};
   const auto a_image = TriangleImage<T>(a, upper, hermitian, 2);
   const std::vector<T> p_image = PackedImage<T>(a, upper, hermitian);
-  const auto x_image = VectorOfValues<T>(x, inc);
-  const auto y_image = VectorOfValues<T>(y, inc + 1);
+  const auto x_image = Poisoned(VectorOfValues<T>(x, inc), unread);
+  const auto y_image = Poisoned(VectorOfValues<T>(y, inc + 1), unread);
   const auto pa = a_image.Put(path.space);
   const auto pp = Place<T, 1>(path.space, p_image,
                               *imce::MakeExtents(n * (n + 1) / 2), {1});
@@ -594,8 +602,8 @@ void CheckSymmetricUpdate(const Path& path, bool two, bool packed,
 
 TYPED_TEST(Level2, SymmetricAndHermitianUpdatesMatchTheDefinition) {
   using T = TypeParam;
-  Draw draw(16);
   for (const Path& path : Paths()) {
+    Draw draw(16);  // the same inputs on every path
     for (const bool two : {false, true}) {
       for (const bool packed : {false, true}) {
         for (const Triangle triangle : {Triangle::kUpper, Triangle::kLower}) {

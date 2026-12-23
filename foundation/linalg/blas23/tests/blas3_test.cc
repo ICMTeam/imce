@@ -53,6 +53,7 @@ using imce::internal_blas23_test::NotANumber;
 using imce::internal_blas23_test::Op;
 using imce::internal_blas23_test::Path;
 using imce::internal_blas23_test::Paths;
+using imce::internal_blas23_test::Poisoned;
 using imce::internal_blas23_test::RankK;
 using imce::internal_blas23_test::ScalarCases;
 using imce::internal_blas23_test::Scalars;
@@ -127,8 +128,8 @@ void CheckGemm(const Path& path, Transpose ta, Transpose tb,
   Dense<Exact> c = DrawDense<T>(draw, m, n);
   const Factors f = s.Flags();
   const MatrixImage<T> before = OutputMatrix<T>(c, f, kEverywhere);
-  const auto a_image = MatrixOfValues<T>(a, 2);
-  const auto b_image = MatrixOfValues<T>(b, 1);
+  const auto a_image = Poisoned(MatrixOfValues<T>(a, 2), f.alpha_zero);
+  const auto b_image = Poisoned(MatrixOfValues<T>(b, 1), f.alpha_zero);
   const auto pa = a_image.Put(path.space);
   const auto pb = b_image.Put(path.space);
   const auto pc = before.Put(path.space);
@@ -144,10 +145,10 @@ void CheckGemm(const Path& path, Transpose ta, Transpose tb,
 
 TYPED_TEST(Level3, GemmMatchesTheDefinition) {
   using T = TypeParam;
-  Draw draw(21);
   const std::vector<std::vector<index_t>> shapes{
       {0, 3, 2}, {3, 0, 2}, {3, 2, 0}, {1, 1, 1}, {4, 7, 5}, {33, 17, 9}};
   for (const Path& path : Paths()) {
+    Draw draw(21);  // the same inputs on every path
     for (const Transpose ta : AllTransposes()) {
       for (const Transpose tb : AllTransposes()) {
         for (const auto& shape : shapes) {
@@ -177,8 +178,9 @@ void CheckSymm(const Path& path, bool hermitian, Side side, Triangle triangle,
   Dense<Exact> c = DrawDense<T>(draw, m, n);
   const Factors f = s.Flags();
   const MatrixImage<T> before = OutputMatrix<T>(c, f, kEverywhere);
-  const auto a_image = TriangleImage<T>(a, upper, hermitian, 2);
-  const auto b_image = MatrixOfValues<T>(b, 1);
+  const auto a_image =
+      Poisoned(TriangleImage<T>(a, upper, hermitian, 2), f.alpha_zero);
+  const auto b_image = Poisoned(MatrixOfValues<T>(b, 1), f.alpha_zero);
   const auto pa = a_image.Put(path.space);
   const auto pb = b_image.Put(path.space);
   const auto pc = before.Put(path.space);
@@ -205,10 +207,10 @@ void CheckSymm(const Path& path, bool hermitian, Side side, Triangle triangle,
 
 TYPED_TEST(Level3, SymmAndHemmMatchTheDefinition) {
   using T = TypeParam;
-  Draw draw(22);
   const std::vector<std::vector<index_t>> shapes{{0, 3}, {3, 0}, {1, 1},
                                                  {4, 7}, {7, 4}, {33, 9}};
   for (const Path& path : Paths()) {
+    Draw draw(22);  // the same inputs on every path
     for (const bool hermitian : {false, true}) {
       if (hermitian && !ComplexBlasScalar<T>) {
         continue;
@@ -279,8 +281,8 @@ void CheckRank(const Path& path, const RankCase& c, index_t n, index_t k,
     c_values(i, i).im = 7;
     before(i, i) = FromExact<T>(c_values(i, i));
   }
-  const auto a_image = MatrixOfValues<T>(a, 2);
-  const auto b_image = MatrixOfValues<T>(b, 1);
+  const auto a_image = Poisoned(MatrixOfValues<T>(a, 2), f.alpha_zero);
+  const auto b_image = Poisoned(MatrixOfValues<T>(b, 1), f.alpha_zero);
   const auto pa = a_image.Put(path.space);
   const auto pb = b_image.Put(path.space);
   const auto pc = before.Put(path.space);
@@ -321,10 +323,10 @@ std::vector<Transpose> RankTransposes(bool hermitian) {
 
 TYPED_TEST(Level3, RankKUpdatesMatchTheDefinition) {
   using T = TypeParam;
-  Draw draw(23);
   const std::vector<std::vector<index_t>> shapes{{0, 3}, {3, 0}, {1, 1},
                                                  {5, 3}, {4, 9}, {33, 7}};
   for (const Path& path : Paths()) {
+    Draw draw(23);  // the same inputs on every path
     for (const bool two : {false, true}) {
       for (const bool hermitian : {false, true}) {
         if (hermitian && !ComplexBlasScalar<T>) {
@@ -349,8 +351,8 @@ TYPED_TEST(Level3, RankKUpdatesMatchTheDefinition) {
 TYPED_TEST(Level3, Her2kTakesAComplexAlpha) {
   using T = TypeParam;
   if constexpr (ComplexBlasScalar<T>) {
-    Draw draw(24);
     for (const Path& path : Paths()) {
+      Draw draw(24);  // the same inputs on every path
       for (const Triangle triangle : {Triangle::kUpper, Triangle::kLower}) {
         for (const Transpose trans :
              {Transpose::kNo, Transpose::kConjugateTranspose}) {
@@ -454,11 +456,13 @@ void CheckTriangularMm(const Path& path, const TriangleCase& c, index_t m,
   if (alpha == Exact{}) {
     result = Dense<Exact>(m, n);  // B becomes 0 without being read
   }
-  auto a_image = TriangleImage<T>(a, c.triangle == Triangle::kUpper, false, 2);
+  const bool unread = alpha == Exact{};  // then neither A nor B is read
+  auto a_image = Poisoned(
+      TriangleImage<T>(a, c.triangle == Triangle::kUpper, false, 2), unread);
   for (index_t i = 0; i < order && c.diagonal == Diagonal::kUnit; ++i) {
     a_image(i, i) = NotANumber<T>();  // the unit diagonal is not read
   }
-  const MatrixImage<T> before = MatrixOfValues<T>(given, 1);
+  const MatrixImage<T> before = Poisoned(MatrixOfValues<T>(given, 1), unread);
   const auto pa = a_image.Put(path.space);
   const auto pb = before.Put(path.space);
   Select(path);
@@ -475,7 +479,6 @@ void CheckTriangularMm(const Path& path, const TriangleCase& c, index_t m,
 
 TYPED_TEST(Level3, TrmmAndTrsmMatchTheDefinition) {
   using T = TypeParam;
-  Draw draw(25);
   const std::vector<std::vector<index_t>> shapes{{0, 3}, {3, 0}, {1, 1},
                                                  {4, 7}, {7, 4}, {33, 9}};
   std::vector<Exact> factors{{1, 0}, {-1, 0}, {2, 0}, {0, 0}};
@@ -483,6 +486,7 @@ TYPED_TEST(Level3, TrmmAndTrsmMatchTheDefinition) {
     factors.push_back({0, 1});
   }
   for (const Path& path : Paths()) {
+    Draw draw(25);  // the same inputs on every path
     for (const bool solve : {false, true}) {
       for (const Side side : {Side::kLeft, Side::kRight}) {
         for (const Triangle triangle : {Triangle::kUpper, Triangle::kLower}) {

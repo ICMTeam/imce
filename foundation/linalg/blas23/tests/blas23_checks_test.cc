@@ -9,12 +9,14 @@
 #include <array>
 #include <cstddef>
 #include <functional>
+#include <limits>
 #include <string>
 #include <tuple>
 #include <utility>
 #include <vector>
 
 #include "blas23_test_support.h"
+#include "imce/foundation/array/array.h"
 #include "imce/foundation/array/array_view.h"
 #include "imce/foundation/array/extents.h"
 #include "imce/foundation/array/layout.h"
@@ -23,6 +25,7 @@
 #include "imce/foundation/core/status.h"
 #include "imce/foundation/core/types.h"
 #include "imce/foundation/linalg/blas2.h"
+#include "imce/foundation/linalg/blas23_internal.h"
 #include "imce/foundation/linalg/blas3.h"
 #include "imce/foundation/linalg/blas_options.h"
 #include "imce/foundation/runtime/buffer.h"
@@ -126,14 +129,14 @@ using Call = std::pair<std::string, std::function<Launched()>>;
 // Every routine, on the operands of `r` (real, double) and `z` (complex,
 // Complex<float>), with arguments that agree.
 std::vector<Call> EveryRoutine(Operands<double>& r, Operands<C>& z) {
-  const C one(1.0F);
+  static constexpr C kOne(1.0F);  // outlives the calls
   return {
       {"Gemv", [&] { return imce::Gemv(kN, 1.0, r.a, r.x, 1.0, r.y); }},
       {"Gbmv",
        [&] { return imce::Gbmv(kN, 3, 1, 1, 1.0, r.a, r.x, 1.0, r.y); }},
-      {"Hemv", [&] { return imce::Hemv(kU, one, z.a, z.x, one, z.y); }},
-      {"Hbmv", [&] { return imce::Hbmv(kU, 2, one, z.a, z.x, one, z.y); }},
-      {"Hpmv", [&] { return imce::Hpmv(kU, one, z.ap, z.x, one, z.y); }},
+      {"Hemv", [&] { return imce::Hemv(kU, kOne, z.a, z.x, kOne, z.y); }},
+      {"Hbmv", [&] { return imce::Hbmv(kU, 2, kOne, z.a, z.x, kOne, z.y); }},
+      {"Hpmv", [&] { return imce::Hpmv(kU, kOne, z.ap, z.x, kOne, z.y); }},
       {"Symv", [&] { return imce::Symv(kU, 1.0, r.a, r.x, 1.0, r.y); }},
       {"Sbmv", [&] { return imce::Sbmv(kU, 2, 1.0, r.a, r.x, 1.0, r.y); }},
       {"Spmv", [&] { return imce::Spmv(kU, 1.0, r.ap, r.x, 1.0, r.y); }},
@@ -144,25 +147,25 @@ std::vector<Call> EveryRoutine(Operands<double>& r, Operands<C>& z) {
       {"Tbsv", [&] { return imce::Tbsv(kU, kN, kD, 2, z.a, z.x); }},
       {"Tpsv", [&] { return imce::Tpsv(kU, kN, kD, z.ap, z.x); }},
       {"Ger", [&] { return imce::Ger(1.0, r.x, r.y, r.a); }},
-      {"Geru", [&] { return imce::Geru(one, z.x, z.y, z.a); }},
-      {"Gerc", [&] { return imce::Gerc(one, z.x, z.y, z.a); }},
+      {"Geru", [&] { return imce::Geru(kOne, z.x, z.y, z.a); }},
+      {"Gerc", [&] { return imce::Gerc(kOne, z.x, z.y, z.a); }},
       {"Her", [&] { return imce::Her(kU, 1.0F, z.x, z.a); }},
       {"Hpr", [&] { return imce::Hpr(kU, 1.0F, z.x, z.ap); }},
-      {"Her2", [&] { return imce::Her2(kU, one, z.x, z.y, z.a); }},
-      {"Hpr2", [&] { return imce::Hpr2(kU, one, z.x, z.y, z.ap); }},
+      {"Her2", [&] { return imce::Her2(kU, kOne, z.x, z.y, z.a); }},
+      {"Hpr2", [&] { return imce::Hpr2(kU, kOne, z.x, z.y, z.ap); }},
       {"Syr", [&] { return imce::Syr(kU, 1.0, r.x, r.a); }},
       {"Spr", [&] { return imce::Spr(kU, 1.0, r.x, r.ap); }},
       {"Syr2", [&] { return imce::Syr2(kU, 1.0, r.x, r.y, r.a); }},
       {"Spr2", [&] { return imce::Spr2(kU, 1.0, r.x, r.y, r.ap); }},
       {"Gemm", [&] { return imce::Gemm(kN, kN, 1.0, r.a, r.b, 1.0, r.c); }},
-      {"Symm", [&] { return imce::Symm(kL, kU, one, z.a, z.b, one, z.c); }},
-      {"Hemm", [&] { return imce::Hemm(kL, kU, one, z.a, z.b, one, z.c); }},
+      {"Symm", [&] { return imce::Symm(kL, kU, kOne, z.a, z.b, kOne, z.c); }},
+      {"Hemm", [&] { return imce::Hemm(kL, kU, kOne, z.a, z.b, kOne, z.c); }},
       {"Syrk", [&] { return imce::Syrk(kU, kN, 1.0, r.a, 1.0, r.c); }},
       {"Herk", [&] { return imce::Herk(kU, kN, 1.0F, z.a, 1.0F, z.c); }},
       {"Syr2k", [&] { return imce::Syr2k(kU, kT, 1.0, r.a, r.b, 1.0, r.c); }},
-      {"Her2k", [&] { return imce::Her2k(kU, kC, one, z.a, z.b, 1.0F, z.c); }},
+      {"Her2k", [&] { return imce::Her2k(kU, kC, kOne, z.a, z.b, 1.0F, z.c); }},
       {"Trmm", [&] { return imce::Trmm(kL, kU, kN, kD, 1.0, r.a, r.b); }},
-      {"Trsm", [&] { return imce::Trsm(kL, kU, kN, kD, one, z.a, z.b); }},
+      {"Trsm", [&] { return imce::Trsm(kL, kU, kN, kD, kOne, z.a, z.b); }},
   };
 }
 
@@ -347,6 +350,10 @@ TEST(Shapes, ExtentsThatDoNotAgreeAreRefused) {
       wide_r.View<2>(*imce::MakeExtents(2, 4), {1, 2}, MemorySpace::kHost);
   const auto wz =
       wide_z.View<2>(*imce::MakeExtents(4, 2), {1, 4}, MemorySpace::kHost);
+  // A 2 x 3 matrix: as B of Gemm with a 3 x 3 A, only the inner
+  // dimension disagrees.
+  const auto w23 =
+      wide_r.View<2>(*imce::MakeExtents(2, 3), {1, 2}, MemorySpace::kHost);
   Memory<double> short_r(2);
   Memory<C> short_z(2);
   const auto s =
@@ -356,7 +363,7 @@ TEST(Shapes, ExtentsThatDoNotAgreeAreRefused) {
   const C one(1.0F);
   const std::vector<Call> calls{
       {"Gemv x", [&] { return imce::Gemv(kN, 1.0, r.a, s, 1.0, r.y); }},
-      {"Gemv y", [&] { return imce::Gemv(kT, 1.0, w, r.x, 1.0, r.y); }},
+      {"Gemv y", [&] { return imce::Gemv(kT, 1.0, w, s, 1.0, r.y); }},
       {"Gbmv rows",
        [&] { return imce::Gbmv(kN, 3, 2, 1, 1.0, r.a, r.x, 1.0, r.y); }},
       {"Hemv A", [&] { return imce::Hemv(kU, one, wz, z.x, one, z.y); }},
@@ -371,7 +378,7 @@ TEST(Shapes, ExtentsThatDoNotAgreeAreRefused) {
       {"Her A", [&] { return imce::Her(kU, 1.0F, z.x, wz); }},
       {"Her2 y", [&] { return imce::Her2(kU, one, z.x, sz, z.a); }},
       {"Spr AP", [&] { return imce::Spr(kU, 1.0, r.x, s); }},
-      {"Gemm k", [&] { return imce::Gemm(kN, kN, 1.0, r.a, w, 1.0, r.c); }},
+      {"Gemm k", [&] { return imce::Gemm(kN, kN, 1.0, r.a, w23, 1.0, r.c); }},
       {"Gemm C", [&] { return imce::Gemm(kN, kN, 1.0, r.a, r.b, 1.0, w); }},
       {"Symm A",
        [&] { return imce::Symm(Side::kRight, kU, one, wz, z.b, one, z.c); }},
@@ -388,6 +395,87 @@ TEST(Shapes, ExtentsThatDoNotAgreeAreRefused) {
     ExpectRefused(call.first, ErrorCode::kShape, call.second, r, z, wide_r,
                   wide_z, short_r, short_z);
   }
+}
+
+// Empty matrices as CreateArray() lays them out (a 0 x 3 matrix has the
+// strides (1, 0)) are accepted on every path: xGEMV takes its early return
+// and xGEMM with k = 0 scales C.
+TEST(Shapes, EmptyMatricesOfTheDefaultLayoutAreAccepted) {
+  using imce::internal_blas23_test::Path;
+  using imce::internal_blas23_test::Paths;
+  using imce::internal_blas23_test::Place;
+  using imce::internal_blas23_test::Select;
+  using imce::internal_blas23_test::Stored;
+  for (const Path& path : Paths()) {
+    SCOPED_TRACE(path.Name());
+    imce::Result<imce::Array<double, 2>> wide =
+        imce::CreateArray<double>(path.space, *imce::MakeExtents(0, 3));
+    imce::Result<imce::Array<double, 2>> tall =
+        imce::CreateArray<double>(path.space, *imce::MakeExtents(3, 0));
+    ASSERT_TRUE(wide.ok() && tall.ok());
+    const auto x = Place<double, 1>(path.space, {1.0, 2.0, 3.0},
+                                    *imce::MakeExtents(3), {1});
+    const auto empty =
+        Place<double, 1>(path.space, {5.0}, *imce::MakeExtents(0), {1});
+    const auto y = Place<double, 1>(path.space, {4.0, 5.0, 6.0},
+                                    *imce::MakeExtents(3), {1});
+    Select(path);
+    EXPECT_TRUE(
+        imce::Gemv(kN, 1.0, wide->view(), x.view, 2.0, empty.view).ok());
+    EXPECT_TRUE(
+        imce::Gemv(kT, 1.0, wide->view(), empty.view, 2.0, y.view).ok());
+    EXPECT_EQ(Stored(y), (std::vector<double>{4.0, 5.0, 6.0}));
+    const auto c = Place<double, 2>(path.space, {1.0, 2.0, 3.0, 4.0, 5.0, 6.0},
+                                    *imce::MakeExtents(3, 2), {1, 3});
+    imce::Result<imce::Array<double, 2>> inner =
+        imce::CreateArray<double>(path.space, *imce::MakeExtents(0, 2));
+    ASSERT_TRUE(inner.ok());
+    EXPECT_TRUE(
+        imce::Gemm(kN, kN, 1.0, tall->view(), inner->view(), 2.0, c.view).ok());
+    EXPECT_EQ(Stored(c), (std::vector<double>{2.0, 4.0, 6.0, 8.0, 10.0, 12.0}));
+  }  // Back to the default provider.
+  ASSERT_TRUE(imce::SelectBlasProvider(kCublasBuild ? BlasProvider::kCublas
+                                                    : BlasProvider::kImce)
+                  .ok());
+}
+
+TEST(Shapes, BandCountsBeyondTheStorageAreRefusedWithoutOverflow) {
+  Operands<double> r(MemorySpace::kHost);
+  Operands<C> z(MemorySpace::kHost);
+  constexpr index_t kHuge = std::numeric_limits<index_t>::max();
+  const C one(1.0F);
+  const std::vector<Call> calls{
+      {"Gbmv kl",
+       [&] { return imce::Gbmv(kN, 3, kHuge, 1, 1.0, r.a, r.x, 1.0, r.y); }},
+      {"Gbmv ku",
+       [&] { return imce::Gbmv(kN, 3, 1, kHuge, 1.0, r.a, r.x, 1.0, r.y); }},
+      {"Hbmv", [&] { return imce::Hbmv(kU, kHuge, one, z.a, z.x, one, z.y); }},
+      {"Sbmv", [&] { return imce::Sbmv(kU, kHuge, 1.0, r.a, r.x, 1.0, r.y); }},
+      {"Tbmv", [&] { return imce::Tbmv(kU, kN, kD, kHuge, r.a, r.x); }},
+      {"Tbsv", [&] { return imce::Tbsv(kU, kN, kD, kHuge, z.a, z.x); }},
+  };
+  for (const Call& call : calls) {
+    ExpectRefused(call.first, ErrorCode::kShape, call.second, r, z);
+  }
+}
+
+TEST(Shapes, PackedSizesAreComparedWithoutOverflow) {
+  using imce::internal_blas::PackedSizeIs;
+  EXPECT_TRUE(PackedSizeIs(0, 0));
+  EXPECT_TRUE(PackedSizeIs(1, 1));
+  EXPECT_TRUE(PackedSizeIs(4, 10));
+  EXPECT_TRUE(PackedSizeIs(5, 15));
+  EXPECT_FALSE(PackedSizeIs(5, 14));
+  EXPECT_FALSE(PackedSizeIs(0, 1));
+  // n (n + 1) overflows for n = 3037000500, n (n + 1) / 2 does not.
+  EXPECT_TRUE(
+      PackedSizeIs(3037000500, index_t{1518500250} * index_t{3037000501}));
+  EXPECT_FALSE(PackedSizeIs(3037000500, 1));
+  // n (n + 1) / 2 overflows: no size matches.
+  constexpr index_t kHuge = std::numeric_limits<index_t>::max();
+  EXPECT_FALSE(PackedSizeIs(kHuge, kHuge));
+  EXPECT_FALSE(PackedSizeIs(kHuge - 1, kHuge));
+  EXPECT_FALSE(PackedSizeIs(4294967296, 0));
 }
 
 TEST(Overlaps, AWrittenOperandSharingMemoryIsRefused) {

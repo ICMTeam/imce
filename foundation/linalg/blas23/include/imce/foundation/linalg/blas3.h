@@ -179,7 +179,7 @@ Launched GemmImpl(Transpose trans_a, Transpose trans_b, T alpha,
       ((alpha == T{} || k == 0) && beta == T(1))) {
     return Launched(status);
   }
-  if (internal_blas::UseCublas(c.space())) {
+  if (alpha != T{} && internal_blas::UseCublas(c.space())) {
     return Launched(internal_blas::CublasGemm(trans_a, trans_b, k, alpha, *ma,
                                               *mb, beta, *mc));
   }
@@ -246,7 +246,7 @@ Launched SymmImpl(bool hermitian, Side side, Triangle triangle, T alpha,
   if (!status.ok() || m == 0 || n == 0 || (alpha == T{} && beta == T(1))) {
     return Launched(status);
   }
-  if (internal_blas::UseCublas(c.space())) {
+  if (alpha != T{} && internal_blas::UseCublas(c.space())) {
     return Launched(internal_blas::CublasSymm(hermitian, side, triangle, alpha,
                                               *ma, *mb, beta, *mc));
   }
@@ -332,7 +332,13 @@ IMCE_HOST_DEVICE void RankElement(RankOptions o, index_t k, T alpha,
   }
   T& cij = c(i, j);
   if (o.hermitian && i == j) {
-    cij = RealPart(term) + (beta == T{} ? T{} : beta * RealPart(cij));
+    // In the real type, as the Reference BLAS does: a complex product of 0
+    // and an infinite real part would give the diagonal a NaN imaginary part.
+    using R = BlasReal<T>;
+    const R scaled = beta == T{} ? R{}
+                                 : internal_blas::RealValue(beta) *
+                                       internal_blas::RealValue(cij);
+    cij = T(internal_blas::RealValue(term) + scaled);
   } else {
     cij = beta == T{} ? term : term + (beta * cij);
   }
@@ -436,7 +442,7 @@ Launched RankImpl(RankOptions o, Triangle triangle, Transpose trans, T alpha,
   if (!status.ok() || n == 0 || ((alpha == T{} || k == 0) && beta == T(1))) {
     return Launched(status);
   }
-  if (internal_blas::UseCublas(c.space())) {
+  if (alpha != T{} && internal_blas::UseCublas(c.space())) {
     return Launched(
         RankCublas(o, triangle, trans, k, alpha, *ma, *mb, beta, *mc));
   }
@@ -501,7 +507,7 @@ Launched TriangularMm(bool solve, Side side, Triangle triangle, Transpose trans,
   if (!status.ok() || m == 0 || n == 0) {
     return Launched(status);
   }
-  if (internal_blas::UseCublas(b.space())) {
+  if (alpha != T{} && internal_blas::UseCublas(b.space())) {
     return Launched(internal_blas::CublasTrmm(solve, side, triangle, trans,
                                               diagonal, alpha, *ma, *mb));
   }

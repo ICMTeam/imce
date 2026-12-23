@@ -19,6 +19,7 @@
 #include <cstddef>
 #include <functional>
 #include <initializer_list>
+#include <limits>
 #include <type_traits>
 #include <utility>
 
@@ -147,12 +148,15 @@ template <class View>
   using Element = std::remove_reference_t<decltype(*view.data())>;
   const index_t rows = view.extent(0);
   const index_t cols = view.extent(1);
+  const index_t least = rows > 1 ? rows : 1;
+  if (rows == 0 || cols == 0) {  // no element: any layout will do
+    return Matrix<Element>{view.data(), rows, cols, least};
+  }
   if (rows > 1 && view.layout().stride(0) != 1) {
     return Status(ErrorCode::kInvalidArgument,
                   "a matrix must be stored by columns (stride 1 down a "
                   "column)");
   }
-  const index_t least = rows > 1 ? rows : 1;
   const index_t ld = cols > 1 ? view.layout().stride(1) : least;
   if (ld < least) {
     return Status(ErrorCode::kInvalidArgument,
@@ -176,6 +180,24 @@ template <class View>
 }
 
 /**
+ * @brief Whether @f$n(n+1)/2 = size@f$, decided without overflow.
+ * @param[in] n The order, at least 0.
+ * @param[in] size The number of elements, at least 0.
+ * @return `true` when they agree.
+ * @ingroup imce_foundation
+ */
+[[nodiscard]] inline bool PackedSizeIs(index_t n, index_t size) noexcept {
+  // n(n+1)/2 = half * other with the even factor halved first.
+  const bool even = n % 2 == 0;
+  const index_t half = even ? n / 2 : (n / 2) + 1;
+  const index_t other = even ? n + 1 : n;
+  if (half != 0 && other > std::numeric_limits<index_t>::max() / half) {
+    return false;  // larger than any size
+  }
+  return size == half * other;
+}
+
+/**
  * @brief Checks a packed triangle of order @f$n@f$.
  * @tparam View An ArrayView or ReadOnlyArrayView of rank 1.
  * @param[in] view The packed triangle.
@@ -190,11 +212,10 @@ template <class View>
     return Status(ErrorCode::kInvalidArgument,
                   "a packed triangle must be contiguous");
   }
-  if (view.size() != n * (n + 1) / 2) {
-    return Status(ErrorCode::kShape,
-                  "a packed triangle of order n needs n(n+1)/2 elements");
-  }
-  return Status::Ok();
+  return PackedSizeIs(n, view.size())
+             ? Status::Ok()
+             : Status(ErrorCode::kShape,
+                      "a packed triangle of order n needs n(n+1)/2 elements");
 }
 
 /**
@@ -403,11 +424,12 @@ struct FullAt {
    * @brief Element @f$(i, j)@f$.
    * @param[in] i The row.
    * @param[in] j The column.
-   * @return The element.
+   * @return The element, by reference (so that the real part of a
+   *   Hermitian diagonal is read alone).
    * @ingroup imce_foundation
    */
-  [[nodiscard]] IMCE_HOST_DEVICE T operator()(index_t i,
-                                              index_t j) const noexcept {
+  [[nodiscard]] IMCE_HOST_DEVICE const T& operator()(index_t i,
+                                                     index_t j) const noexcept {
     return a(i, j);
   }
 };
@@ -427,11 +449,12 @@ struct BandAt {
    * @brief Element @f$(i, j)@f$, inside the band.
    * @param[in] i The row.
    * @param[in] j The column.
-   * @return The element.
+   * @return The element, by reference (so that the real part of a
+   *   Hermitian diagonal is read alone).
    * @ingroup imce_foundation
    */
-  [[nodiscard]] IMCE_HOST_DEVICE T operator()(index_t i,
-                                              index_t j) const noexcept {
+  [[nodiscard]] IMCE_HOST_DEVICE const T& operator()(index_t i,
+                                                     index_t j) const noexcept {
     return a(diagonal_row + i - j, j);
   }
 };
@@ -466,11 +489,12 @@ struct PackedAt {
    * @brief Element @f$(i, j)@f$, inside the triangle.
    * @param[in] i The row.
    * @param[in] j The column.
-   * @return The element.
+   * @return The element, by reference (so that the real part of a
+   *   Hermitian diagonal is read alone).
    * @ingroup imce_foundation
    */
-  [[nodiscard]] IMCE_HOST_DEVICE T operator()(index_t i,
-                                              index_t j) const noexcept {
+  [[nodiscard]] IMCE_HOST_DEVICE const T& operator()(index_t i,
+                                                     index_t j) const noexcept {
     return ap[PackedOffset(upper, n, i, j)];
   }
 };
@@ -605,7 +629,11 @@ IMCE_HOST_DEVICE void TriangularSolve(TriangleOptions o, index_t k,
 
 /**
  * @brief Whether device calls go to the cuBLAS provider: it is built in
- *   and selected (SelectBlasProvider()).
+ *   and selected (SelectBlasProvider()). The routines with a factor
+ *   @f$\alpha@f$ also require @f$\alpha \ne 0@f$: cuBLAS may read the
+ *   operands that the Reference BLAS leaves unread for @f$\alpha = 0@f$
+ *   (and propagate a NaN from them), so those calls run the IMCE
+ *   implementation.
  * @param[in] space The space of the call.
  * @return `true` for the device when cuBLAS is built in and selected.
  * @ingroup imce_foundation

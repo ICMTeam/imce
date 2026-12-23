@@ -167,8 +167,9 @@ Launched GeneralMv(bool band, Transpose trans, index_t m, index_t kl,
   }
   const index_t n = a.extent(1);
   const bool plain = trans == Transpose::kNo;
-  if ((band && a.extent(0) < kl + ku + 1) || x.size() != (plain ? n : m) ||
-      y.size() != (plain ? m : n)) {
+  // kl + ku + 1 rows, compared without forming the sum (no overflow).
+  if ((band && (kl >= a.extent(0) || ku > a.extent(0) - 1 - kl)) ||
+      x.size() != (plain ? n : m) || y.size() != (plain ? m : n)) {
     return Launched(BadShape());
   }
   Status status = CheckWritten(SpanOf(y), {SpanOf(a), SpanOf(x)});
@@ -178,7 +179,7 @@ Launched GeneralMv(bool band, Transpose trans, index_t m, index_t kl,
   if (!status.ok() || m == 0 || n == 0 || (alpha == T{} && beta == T(1))) {
     return Launched(status);
   }
-  if (internal_blas::UseCublas(y.space())) {
+  if (alpha != T{} && internal_blas::UseCublas(y.space())) {
     return Launched(
         band ? internal_blas::CublasGbmv(trans, m, kl, ku, *matrix, VectorOf(x),
                                          alpha, beta, VectorOf(y))
@@ -232,7 +233,7 @@ Status CheckStored(Storage storage, index_t n, index_t k,
   }
   const bool fits = storage == Storage::kFull
                         ? a.extent(0) == n && a.extent(1) == n
-                        : a.extent(0) >= k + 1 && a.extent(1) == n;
+                        : k < a.extent(0) && a.extent(1) == n;
   return fits ? Status::Ok() : BadShape();
 }
 
@@ -347,7 +348,7 @@ Launched SymmetricMv(bool hermitian, Storage storage, Triangle triangle,
   if (!status.ok() || n == 0 || (alpha == T{} && beta == T(1))) {
     return Launched(status);
   }
-  if (internal_blas::UseCublas(y.space())) {
+  if (alpha != T{} && internal_blas::UseCublas(y.space())) {
     switch (storage) {
       case Storage::kFull:
         return Launched(internal_blas::CublasSymv(

@@ -230,21 +230,19 @@ void ExpectNear(const T& got, const L& exact, M size, index_t terms,
 }
 
 // Expects the stored matrix `got` (leading dimension ld) near `exact` in
-// `region` and the rest of its image unchanged (NaN).
+// `region` and the rest of its image, padding rows included, unchanged
+// (NaN).
 template <class T>
 void ExpectMatrixNear(const std::vector<T>& got, index_t ld,
                       const Dense<L>& exact, const Dense<M>& size,
                       index_t terms, bool all, bool upper) {
-  int reported = 0;
   for (index_t j = 0; j < exact.cols; ++j) {
-    for (index_t i = 0; i < exact.rows && reported < 5; ++i) {
+    for (index_t i = 0; i < ld; ++i) {  // the padding rows included
       const T& value = got[static_cast<std::size_t>(i + (j * ld))];
       const std::string label =
           "(" + std::to_string(i) + ", " + std::to_string(j) + ")";
-      if (all || InTriangle(upper, exact.rows, i, j)) {
-        const bool before = ::testing::Test::HasFailure();
+      if (i < exact.rows && (all || InTriangle(upper, exact.rows, i, j))) {
         ExpectNear(value, exact(i, j), size(i, j), terms, label);
-        reported += !before && ::testing::Test::HasFailure() ? 1 : 0;
       } else {
         EXPECT_TRUE(std::isnan(std::abs(Wide(value)))) << label << " written";
       }
@@ -292,8 +290,8 @@ constexpr Factors kGeneral{};  // alpha != 0, beta not 0 or 1
 
 TYPED_TEST(Parity, GemvAndTrmvMeetTheErrorBound) {
   using T = TypeParam;
-  Draw draw(101);
   for (const Path& path : Paths()) {
+    Draw draw(101);  // the same inputs on every path
     for (const Transpose trans : AllTransposes()) {
       SCOPED_TRACE(path.Name() + " gemv " + Name(trans));
       const index_t m = 37;
@@ -354,11 +352,11 @@ TYPED_TEST(Parity, GemvAndTrmvMeetTheErrorBound) {
 
 TYPED_TEST(Parity, GemmMeetsTheErrorBound) {
   using T = TypeParam;
-  Draw draw(102);
   const index_t m = 19;
   const index_t n = 13;
   const index_t k = 211;
   for (const Path& path : Paths()) {
+    Draw draw(102);  // the same inputs on every path
     for (const Transpose ta : AllTransposes()) {
       for (const Transpose tb : AllTransposes()) {
         SCOPED_TRACE(path.Name() + " gemm " + Name(ta) + Name(tb));
@@ -435,8 +433,8 @@ void CheckSymm(const Path& path, bool hermitian, Side side, bool upper,
 
 TYPED_TEST(Parity, SymmAndHemmMeetTheErrorBound) {
   using T = TypeParam;
-  Draw draw(103);
   for (const Path& path : Paths()) {
+    Draw draw(103);  // the same inputs on every path
     for (const bool hermitian : {false, true}) {
       if (hermitian && !ComplexBlasScalar<T>) {
         continue;
@@ -521,8 +519,8 @@ void CheckRankK(const Path& path, bool two, bool hermitian, Transpose trans,
 
 TYPED_TEST(Parity, RankKUpdatesMeetTheErrorBound) {
   using T = TypeParam;
-  Draw draw(104);
   for (const Path& path : Paths()) {
+    Draw draw(104);  // the same inputs on every path
     for (const bool two : {false, true}) {
       for (const bool upper : {true, false}) {
         CheckRankK<T>(path, two, false, Transpose::kNo, upper, draw);
@@ -579,8 +577,8 @@ void CheckTrmm(const Path& path, Side side, bool upper, Transpose trans,
 
 TYPED_TEST(Parity, TrmmMeetsTheErrorBound) {
   using T = TypeParam;
-  Draw draw(105);
   for (const Path& path : Paths()) {
+    Draw draw(105);  // the same inputs on every path
     for (const Side side : {Side::kLeft, Side::kRight}) {
       for (const bool upper : {true, false}) {
         for (const Transpose trans : AllTransposes()) {

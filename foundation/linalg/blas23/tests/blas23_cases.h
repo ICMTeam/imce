@@ -7,8 +7,10 @@
 #ifndef IMCE_FOUNDATION_LINALG_BLAS23_TESTS_BLAS23_CASES_H_
 #define IMCE_FOUNDATION_LINALG_BLAS23_TESTS_BLAS23_CASES_H_
 
+#include <algorithm>
 #include <cstddef>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "blas23_reference.h"
@@ -128,6 +130,26 @@ T StoredElement(const Dense<Exact>& a, bool hermitian, index_t i, index_t j) {
     v.im = 7;
   }
   return FromExact<T>(v);
+}
+
+// The image of an operand that the call must not read when `unread`
+// holds (alpha = 0): then NaN throughout, so that reading it shows.
+template <class T>
+std::vector<T> Poisoned(std::vector<T> image, bool unread) {
+  if (unread) {
+    std::fill(image.begin(), image.end(), NotANumber<T>());
+  }
+  return image;
+}
+template <class T>
+MatrixImage<T> Poisoned(MatrixImage<T> image, bool unread) {
+  image.image = Poisoned(std::move(image.image), unread);
+  return image;
+}
+template <class T>
+VectorImage<T> Poisoned(VectorImage<T> image, bool unread) {
+  image.image = Poisoned(std::move(image.image), unread);
+  return image;
 }
 
 // The triangle of `a` in full storage (the other triangle NaN).
