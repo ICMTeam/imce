@@ -1,0 +1,64 @@
+kind: Claim
+id: CLM-SCALARS-TYPES-VIEWS
+context: CTX-F-SCALARS
+acceptance: A1
+statement: 'foundation/array/scalars gives arrays the scalar types float, double,
+  Complex<float> and Complex<double>, read-only views distinct from writable ones,
+  rank-reducing slices, permutation and reshape of views, and the wrap, edge, reflect
+  and symmetric padding maps, and its host tests show them. Complex<T> (T float or
+  double) is a BufferElement stored as its real then imaginary part (size and alignment
+  twice those of T; std::bit_cast to std::complex<T> gives the same number), converts
+  implicitly from T and explicitly from the other precision and from std::complex<T>,
+  and its +, -, *, /, negation, ==, Conj and Norm give the exact results of the textbook
+  formulas on parts exact in binary, its products and quotients agree with std::complex<T>
+  within four units in the last place of the stated scale over a grid of 7^4 operand
+  pairs, and its division (Smith''s algorithm) gives 1 and 1/2 exactly where the
+  divisor''s squared magnitude overflows. Arrays of the four types are zero when
+  created and pass Fill, Transform, Copy and Sum (the sum of a complex view is a
+  Complex<double>, its parts summed as double by TransformReduce), and Assign converts
+  float to double, double to Complex<double> and Complex<double> to Complex<float>,
+  with the values stated by hand or, for a complex expression, given by std::complex.
+  ReadOnlyArrayView<T, Rank> is made implicitly from an ArrayView and never converts
+  back; its element access gives const T&, data() a const T* and At() a Result<const
+  T*>, and Fill, Transform (as output) and Assign (as output) are ill-formed for it
+  while Sum accepts it (static assertions); it reads the elements of its writable
+  view, sees writes made through it, refuses At() outside the extents with kIndex
+  and for memory labelled device with kMemoryAccess, and its Subview refuses as that
+  of ArrayView. Slice(view, d, i) of a rank-R view (R at least 2) is the rank R-1
+  view of the elements with coordinate i in dimension d, shown for each dimension
+  of a 2 x 3 x 4 array in the left and the right layout, repeated down to rank 1,
+  with writes and Fill through a slice landing exactly on its elements; it refuses
+  a dimension that does not exist with kInvalidArgument and an index outside the
+  extent with kIndex. Permute(view, order) gives the view whose dimension d is dimension
+  order[d] of view (transpose for rank 2), and refuses an order that is not a permutation
+  with kInvalidArgument. Reshape(view, extents) keeps the numbering of the elements
+  with the first index fastest and Reshape(view, extents, LayoutRight) that with the
+  last index fastest; each refuses another number of elements with kShape and a view
+  that does not map coordinates as the left (respectively right) layout of its extents
+  with kInvalidArgument (a permuted view, a subview, the other order), and accepts
+  a contiguous slice, a view whose dimension of extent 1 has any stride and a view
+  without elements. Slice, Permute and Reshape of a read-only view give read-only
+  views with the same elements and refusals. FoldIndex(padding, i, n) maps any index_t
+  coordinate i to [0, n) as numpy.pad''s modes of the same names: it matches the
+  examples of numpy.pad''s documentation for [1, 2, 3, 4, 5] padded by (2, 3), MdeCpp''s
+  indexing test for n = 3, the periodic definitions for n from 1 to 7 and i from
+  -60 to 60, and values computed with unbounded integers at the lowest and highest
+  index_t for n = 1, 2, 3 and 7; PadIndex refuses n < 1 with kShape and a value outside
+  the enumerators with kInvalidArgument. PaddedView reads a view at any coordinates
+  through the padding of each dimension (const access), and MakePaddedView refuses
+  a view without elements with kShape and an unknown padding with kInvalidArgument.
+  The public headers compile with exceptions disabled (imce.foundation.array.scalars.no_exceptions)
+  and Doxygen reports no warning for them (imce.foundation.array.scalars.docs, Doxygen
+  required). These pass in the full build and ctest of cpu-debug and cpu-release
+  with g++-15 and with clang++-21, which include the repository''s clang-format,
+  clang-tidy and SPDX checks and every test of foundation and foundation.array, and
+  the CUDA builds (cuda-gcc-debug and cuda-gcc-release, CUDA 13.3 on the RTX 3060),
+  in which nvcc compiles the headers through the layer''s umbrella header, pass the
+  tests of foundation.runtime, foundation.array and this module. The module''s tests
+  run on the host only: device use of Complex, ReadOnlyArrayView, PaddedView and
+  FoldIndex, though annotated, is not shown. The tests are what these cases show;
+  they are not a proof of the absence of other defects.'
+status: proposed
+inputs:
+- foundation/array/scalars
+evidence: []
