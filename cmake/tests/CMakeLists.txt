@@ -43,11 +43,11 @@ set(_format "${CMAKE_COMMAND}" "-DCLANG_FORMAT=${IMCE_CLANG_FORMAT}"
             "-DROOT=${PROJECT_SOURCE_DIR}/.")
 set(_tidy "${CMAKE_COMMAND}" "-DCLANG_TIDY=${IMCE_CLANG_TIDY}"
           "-DROOT=${PROJECT_SOURCE_DIR}/.")
-# The repository's tidy run analyses its files in parallel (P10), by
-# default with one process per logical core.
-cmake_host_system_information(RESULT _imce_cores QUERY NUMBER_OF_LOGICAL_CORES)
-set(IMCE_TIDY_JOBS "${_imce_cores}" CACHE STRING
-    "Parallel clang-tidy processes of imce.build.tidy")
+# The repository's tidy run analyses its files in parallel (P10) with
+# IMCE_TIDY_JOBS processes: by default $ENV{IMCE_TIDY_JOBS} when set, else
+# one per logical core (cmake/ImceTidyJobs.cmake).
+include("${_imce_check_dir}/ImceTidyJobs.cmake")
+imce_tidy_jobs()
 set(_spdx "${CMAKE_COMMAND}" "-DROOT=${PROJECT_SOURCE_DIR}/.")
 
 # The repository itself: formatted, analysed, licensed, and the vendored
@@ -89,6 +89,19 @@ imce_add_expect_test(NAME imce.build.tidy.fixture_fails.header EXPECT fail ONCE
 imce_add_expect_test(NAME imce.build.tidy.fixture_passes EXPECT pass ONCE
   COMMAND ${_tidy} "-DFILES=${_imce_fixtures}/tidy/good.cc"
   -P "${_imce_check_dir}/ImceCheckTidy.cmake")
+# The job limit: IMCE_TIDY_JOBS from the environment or the logical cores,
+# anything else refused; the limit bounds the clang-tidy processes running
+# at once, the result does not depend on it, and this tree's imce.build.tidy
+# runs with the cached value.
+imce_add_expect_test(NAME imce.build.tidy.jobs EXPECT pass ONCE
+  REGEX "the job limit holds" COMMAND
+  "${CMAKE_COMMAND}" "-DWORK=${_imce_fixture_builds}/tidy-jobs"
+  "-DCMAKE_DIR=${_imce_check_dir}"
+  "-DCLANG_TIDY=${IMCE_CLANG_TIDY}" "-DCONFIG=${PROJECT_SOURCE_DIR}/.clang-tidy"
+  "-DCXX=${CMAKE_CXX_COMPILER}" "-DNINJA=${CMAKE_MAKE_PROGRAM}"
+  "-DTREE=${PROJECT_BINARY_DIR}"
+  "-DCTEST=${CMAKE_CTEST_COMMAND}"
+  -P "${CMAKE_CURRENT_SOURCE_DIR}/ImceTidyJobs.cmake")
 # The tidy cache reuses a pass only for the same file, headers and compile
 # command, as Clang finds the headers at the time of the check, analysing
 # copies of the inputs of the key (P10).

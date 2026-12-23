@@ -32,6 +32,14 @@ if(DEFINED ENV{CXX} AND NOT "$ENV{CXX}" STREQUAL "" AND NOT IMCE_PRESET_COMPILER
                         "${CMAKE_CXX_COMPILER}; configure with --fresh")
   endif()
 endif()
+# The tidy check (ctest imce.build.tidy) runs IMCE_TIDY_JOBS clang-tidy
+# processes at once. A new build tree takes its default from the
+# environment variable IMCE_TIDY_JOBS (a whole number from 1 to 9999;
+# anything else stops the configuration), else from the logical cores, so
+# one setting limits every worktree on a machine:
+#   IMCE_TIDY_JOBS=4 cmake --preset gcc-debug
+# An existing tree keeps its value: change it with -DIMCE_TIDY_JOBS=<n> or
+# --fresh (cmake/ImceTidyJobs.cmake). The result does not depend on it.
 if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
   set(_imce_min_major 15)
 elseif(CMAKE_CXX_COMPILER_ID STREQUAL "Clang")

@@ -37,38 +37,39 @@ inputs:
 - cmake
 retired_failures:
 - failure: EVD-BUILD-CI-6
-  successor: EVD-BUILD-CI-58
+  successor: EVD-BUILD-CI-109
   reason: EVD-BUILD-CI-6 ran the build workflow's cpu jobs over the cpu-debug and
     cpu-release presets (push and pull_request events), which P10 replaced by the
-    compiler-named presets (jobs gcc-debug, clang-debug, clang-release and once);
-    the command can no longer run. EVD-BUILD-CI-58 records the replacement workflow
-    on the same claim, including the tidy fixture imce.build.tidy.fixture_fails.header
-    that failed in EVD-BUILD-CI-6.
+    compiler-named presets (jobs gcc-debug, gcc-release, clang-debug, clang-release
+    and once); the command can no longer run. EVD-BUILD-CI-109 records the replacement
+    workflow on the content of the 2026-12-23 tidy-jobs repair, on the same claim,
+    including the tidy fixture imce.build.tidy.fixture_fails.header that failed
+    in EVD-BUILD-CI-6 (EVD-BUILD-CI-58 recorded it on the content before that repair).
 evidence:
-- EVD-BUILD-A1-GCC-107
-- EVD-BUILD-A1-CLANG-107
-- EVD-BUILD-RELEASE-GCC-107
-- EVD-BUILD-RELEASE-CLANG-107
-- EVD-BUILD-ONCE-107
-- EVD-BUILD-WERROR-CONTROL-107
-- EVD-BUILD-CI-58
-- EVD-BUILD-REVIEW-90
+- EVD-BUILD-A1-GCC-109
+- EVD-BUILD-A1-CLANG-109
+- EVD-BUILD-RELEASE-GCC-109
+- EVD-BUILD-RELEASE-CLANG-109
+- EVD-BUILD-ONCE-109
+- EVD-BUILD-WERROR-CONTROL-109
+- EVD-BUILD-CI-109
+- EVD-BUILD-REVIEW-92
 input_hashes:
-  claim: c49f229c9d38cf1f2615bc3a1f2210eb1a00e81e590465d1bd6dcba02fbc215c
+  claim: 6813776db81875716fc5d9f63a6f3a995a0ab7a7b91965807f6b16f9bf1843c5
   .clang-format: ab3c954ad2b8ed54d5ad930a63b9a3e50f6981864c4c4c9e43a98e0379c2a605
   .clang-tidy: 223c7047b8749bec69d3be924fd936903883c4971fd0b817f0c68896d5a97735
   .github/workflows/build.yml: a514953e341783d901cdce547279f0417b6f74663b447009f23a3f7097ac5664
-  CMakeLists.txt: 2d0ed271edd1bf7b077c1e8601d646a719e9ded7f5f0c91fc5e0249112b9dbcd
+  CMakeLists.txt: 9de383214dcfa52f4dce597ed7c696c3ba0ecfdff7675efd7f2204a872af811e
   CMakePresets.json: 521d73cf3a86228d5db23bbd8944fc537a4fa26c0be00648a66531de2467c6d5
   NOTICE: 74873677b03b7d1e6bc38d6b2f272aaf5f9e7e47f96adbdada268421a6796dff
-  cmake: 7785a511c8f40c6be7fddc42174b88d01c59498b9d0f04b2ac5adb04a02d8c98
+  cmake: 266f9e062887e45af91c345912d42a99af82aa14fc7854b4d356d27ce5cb56f4
   cmake/ImceCheckVendored.cmake: 7068ffcef40089f8bca5263a77e1b6a7a8ab07f9fc2af71b7a102c3a471254bd
   cmake/asc: d3b052b418a2a326dcaa99376d19cffab2e2896f33e004ed131d9b1c4076d301
   cmake/asc.sha256: 8bde9e94c3baf060af629ec60e8f6403c0d331edab46e4c0bc5bfe87dc5c3223
   engine: b39adb0bb31a899e95e226ca56ac04c4c12cc909b626c620c616acb7fd976082
   foundation: 56cfa54a177af2cbab8f50e1530131c2e636477cd96365f073ea854adcdbdcc0
   kernels: 236df05e08ed72324bd6caf5ab77b21c8c5b857b061a6ca7aa181c1c797bc7ac
-  research/interfaces/build.json: 25b38f94db6ed79b9b32847d353c3fe3765614dc1f83e2e4eecc59f7ecb6ca10
+  research/interfaces/build.json: 4d23f6cd60a6c6a417ef8f97da866a085d73c61419dc68223752c314ec2f7517
   solvers: 56e04709e559e2a7c2ba991bdb0425fdf3cc4c5f47304a8696b011360b111e26
-sealed_at: '2026-12-22T22:25:51+00:00'
-sealed_commit: d9bce79e760b20e24ee3f6fdb3f8b51f0bafbb07
+sealed_at: '2026-12-23T18:41:27+00:00'
+sealed_commit: 920b4fbab3eba1404bc221c54440fbea38d6fa2e

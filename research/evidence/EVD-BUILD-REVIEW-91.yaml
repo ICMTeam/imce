@@ -1,0 +1,42 @@
+kind: Evidence
+id: EVD-BUILD-REVIEW-91
+type: review
+by: codex
+verdict: fail
+commit: 80827129679c427413f48c67c634de7e90fb7ee5
+command: tools/imce-os review CTX-BUILD --notes <notes> (codex exec, medium)
+recorded_at: '2026-12-23T08:18:01+00:00'
+sources:
+- path: research/evidence/files/CTX-BUILD/review-8082712.md
+  sha256: d941ff1c4d0403293152849764f17eb261cbc1f3c6b805a51936d4e35b2620e4
+tested_inputs:
+  CMakeLists.txt: 9de383214dcfa52f4dce597ed7c696c3ba0ecfdff7675efd7f2204a872af811e
+  CMakePresets.json: 521d73cf3a86228d5db23bbd8944fc537a4fa26c0be00648a66531de2467c6d5
+  cmake: 82b794b7835fedb6949bd28dc96b3a3bf52411bd0d18d0b03b11032f690836b0
+  foundation: 56cfa54a177af2cbab8f50e1530131c2e636477cd96365f073ea854adcdbdcc0
+  kernels: 236df05e08ed72324bd6caf5ab77b21c8c5b857b061a6ca7aa181c1c797bc7ac
+  solvers: 56e04709e559e2a7c2ba991bdb0425fdf3cc4c5f47304a8696b011360b111e26
+  engine: b39adb0bb31a899e95e226ca56ac04c4c12cc909b626c620c616acb7fd976082
+  research/interfaces/build.json: 4d23f6cd60a6c6a417ef8f97da866a085d73c61419dc68223752c314ec2f7517
+  .clang-format: ab3c954ad2b8ed54d5ad930a63b9a3e50f6981864c4c4c9e43a98e0379c2a605
+  .clang-tidy: 223c7047b8749bec69d3be924fd936903883c4971fd0b817f0c68896d5a97735
+  .github/workflows/build.yml: a514953e341783d901cdce547279f0417b6f74663b447009f23a3f7097ac5664
+  NOTICE: 74873677b03b7d1e6bc38d6b2f272aaf5f9e7e47f96adbdada268421a6796dff
+  cmake/asc: d3b052b418a2a326dcaa99376d19cffab2e2896f33e004ed131d9b1c4076d301
+  cmake/asc.sha256: 8bde9e94c3baf060af629ec60e8f6403c0d331edab46e4c0bc5bfe87dc5c3223
+  cmake/ImceCheckVendored.cmake: 7068ffcef40089f8bca5263a77e1b6a7a8ab07f9fc2af71b7a102c3a471254bd
+supports:
+- CLM-BUILD-CHECKS
+- CLM-BUILD-FAST
+- CLM-BUILD-LAYERS
+- CLM-BUILD-NOTICE
+- CLM-BUILD-PRESETS
+claim_specs:
+  CLM-BUILD-CHECKS: a53398a7340bdfc54a1b8e92163c4a2f6e02d68dc3bab6384d58c4b10d62d8c2
+  CLM-BUILD-FAST: a2d6f841b1cf41d5d29bb0df3658fdc7424476596af9b837c34aff2d9f89168c
+  CLM-BUILD-LAYERS: b6a0db556892878114451ea882fc9fedabfc4c2fb6331bd534f717b623f447b3
+  CLM-BUILD-NOTICE: bc3c17a888afd052996c86919b7a25a89cc6f014b9227f3f384ff69561992170
+  CLM-BUILD-PRESETS: 29d6ad9d48f2a9385834e456946d4e327ffa520b000ce37ca8dec01fd37ca855
+input_exports:
+  CTX-OS: 584005c1617e4817c8646978efac1a605c736d3b27f09ecef49a1d9786846724
+subject: d106c8a30e5a9f42b4683c16576b280b7e2973098bf74a8ee1a233e7be86fddb

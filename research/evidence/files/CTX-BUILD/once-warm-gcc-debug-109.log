@@ -1,0 +1,189 @@
+# ctest --preset once -j 16 (on the built gcc-debug tree, with the clang-tidy cache of the empty-cache run EVD-BUILD-ONCE-109)
+Test project <repo>/build/gcc-debug
+      Start 221: imce.build.tidy
+      Start 229: imce.build.tidy.jobs
+      Start 230: imce.build.tidy.cache
+      Start 220: imce.build.format
+      Start 231: imce.build.ninja_lock
+      Start 356: imce.build.spdx.listing.neighbours_kept.bookkeeping_linked
+      Start 222: imce.build.spdx
+      Start 349: imce.build.spdx.listing.unsearchable_parent
+      Start 355: imce.build.spdx.listing.neighbours_kept.semicolon
+      Start 350: imce.build.spdx.listing.unsearchable_link
+      Start 351: imce.build.spdx.listing.unreadable_gitdir
+      Start 149: imce.kernels.estimate.space.docs
+      Start 135: imce.foundation.runtime.exec2.docs
+ 1/86 Test #351: imce.build.spdx.listing.unreadable_gitdir ....................   Passed    0.13 sec
+      Start  19: imce.foundation.array.docs
+ 2/86 Test #355: imce.build.spdx.listing.neighbours_kept.semicolon ............   Passed    0.14 sec
+      Start  26: imce.foundation.array.scalars.docs
+ 3/86 Test #356: imce.build.spdx.listing.neighbours_kept.bookkeeping_linked ...   Passed    0.16 sec
+      Start  40: imce.foundation.io.docs
+ 4/86 Test #349: imce.build.spdx.listing.unsearchable_parent ..................   Passed    0.16 sec
+      Start 357: imce.build.spdx.listing.bracket_root
+ 5/86 Test #350: imce.build.spdx.listing.unsearchable_link ....................   Passed    0.17 sec
+      Start 347: imce.build.spdx.listing.unreadable
+ 6/86 Test #149: imce.kernels.estimate.space.docs .............................   Passed    0.17 sec
+      Start 346: imce.build.spdx.listing.dotdot_build_git_dir
+ 7/86 Test #135: imce.foundation.runtime.exec2.docs ...........................   Passed    0.18 sec
+      Start 352: imce.build.spdx.listing.silent
+ 8/86 Test #222: imce.build.spdx ..............................................   Passed    0.22 sec
+      Start 345: imce.build.spdx.listing.dotdot_build
+ 9/86 Test  #40: imce.foundation.io.docs ......................................   Passed    0.14 sec
+      Start 102: imce.foundation.records.docs
+10/86 Test #357: imce.build.spdx.listing.bracket_root .........................   Passed    0.15 sec
+      Start  50: imce.foundation.linalg.banded.docs
+11/86 Test  #19: imce.foundation.array.docs ...................................   Passed    0.20 sec
+      Start 325: imce.build.spdx.listing.quoted
+12/86 Test #346: imce.build.spdx.listing.dotdot_build_git_dir .................   Passed    0.15 sec
+13/86 Test #352: imce.build.spdx.listing.silent ...............................   Passed    0.15 sec
+      Start 354: imce.build.spdx.listing.neighbours_kept.not_git
+      Start 139: imce.kernels.algebra.docs
+14/86 Test  #26: imce.foundation.array.scalars.docs ...........................   Passed    0.19 sec
+      Start 340: imce.build.spdx.listing.bookkeeping_index_only
+15/86 Test #347: imce.build.spdx.listing.unreadable ...........................   Passed    0.18 sec
+      Start 348: imce.build.spdx.listing.unreadable_dir
+16/86 Test #345: imce.build.spdx.listing.dotdot_build .........................   Passed    0.16 sec
+      Start 177: imce.kernels.time.docs
+17/86 Test #102: imce.foundation.records.docs .................................   Passed    0.14 sec
+      Start 115: imce.foundation.runtime.docs
+18/86 Test  #50: imce.foundation.linalg.banded.docs ...........................   Passed    0.14 sec
+      Start 331: imce.build.spdx.listing.trailing_space
+19/86 Test #354: imce.build.spdx.listing.neighbours_kept.not_git ..............   Passed    0.14 sec
+      Start 326: imce.build.spdx.listing.cr_name
+20/86 Test #325: imce.build.spdx.listing.quoted ...............................   Passed    0.15 sec
+      Start 344: imce.build.spdx.listing.build_file
+21/86 Test #139: imce.kernels.algebra.docs ....................................   Passed    0.15 sec
+      Start 327: imce.build.spdx.listing.bookkeeping
+22/86 Test #340: imce.build.spdx.listing.bookkeeping_index_only ...............   Passed    0.16 sec
+      Start 329: imce.build.spdx.listing.bookkeeping_linked
+23/86 Test #348: imce.build.spdx.listing.unreadable_dir .......................   Passed    0.17 sec
+      Start 324: imce.build.spdx.listing.bracket
+24/86 Test #177: imce.kernels.time.docs .......................................   Passed    0.18 sec
+      Start 143: imce.kernels.estimate.docs
+25/86 Test #115: imce.foundation.runtime.docs .................................   Passed    0.16 sec
+      Start 343: imce.build.spdx.listing.bookkeeping_status_lookalike
+26/86 Test #326: imce.build.spdx.listing.cr_name ..............................   Passed    0.14 sec
+      Start 322: imce.build.spdx.listing.semicolon
+27/86 Test #344: imce.build.spdx.listing.build_file ...........................   Passed    0.14 sec
+      Start 341: imce.build.spdx.listing.quoted_index_only
+28/86 Test #331: imce.build.spdx.listing.trailing_space .......................   Passed    0.16 sec
+      Start 339: imce.build.spdx.listing.bookkeeping_literal_unlicensed
+29/86 Test #327: imce.build.spdx.listing.bookkeeping ..........................   Passed    0.15 sec
+      Start 323: imce.build.spdx.listing.backslash
+30/86 Test #329: imce.build.spdx.listing.bookkeeping_linked ...................   Passed    0.16 sec
+      Start  33: imce.foundation.core.docs
+31/86 Test #324: imce.build.spdx.listing.bracket ..............................   Passed    0.16 sec
+      Start 337: imce.build.spdx.listing.bookkeeping_linked_unlicensed
+32/86 Test #143: imce.kernels.estimate.docs ...................................   Passed    0.14 sec
+      Start 330: imce.build.spdx.listing.bookkeeping_dotdot
+33/86 Test #322: imce.build.spdx.listing.semicolon ............................   Passed    0.17 sec
+      Start 336: imce.build.spdx.listing.bookkeeping_slash_unlicensed
+34/86 Test #343: imce.build.spdx.listing.bookkeeping_status_lookalike .........   Passed    0.20 sec
+      Start 328: imce.build.spdx.listing.bookkeeping_slash
+35/86 Test #339: imce.build.spdx.listing.bookkeeping_literal_unlicensed .......   Passed    0.20 sec
+      Start 338: imce.build.spdx.listing.bookkeeping_dotdot_unlicensed
+36/86 Test #323: imce.build.spdx.listing.backslash ............................   Passed    0.19 sec
+      Start 358: imce.build.spdx.listing.trailing_newline
+37/86 Test #341: imce.build.spdx.listing.quoted_index_only ....................   Passed    0.21 sec
+      Start 160: imce.kernels.observe.docs
+38/86 Test  #33: imce.foundation.core.docs ....................................   Passed    0.18 sec
+      Start 335: imce.build.spdx.listing.bookkeeping_unlicensed
+39/86 Test #337: imce.build.spdx.listing.bookkeeping_linked_unlicensed ........   Passed    0.23 sec
+      Start 228: imce.build.tidy.fixture_passes
+40/86 Test #330: imce.build.spdx.listing.bookkeeping_dotdot ...................   Passed    0.22 sec
+      Start  44: imce.foundation.linalg.docs
+41/86 Test #358: imce.build.spdx.listing.trailing_newline .....................   Passed    0.15 sec
+      Start 353: imce.build.spdx.listing.not_git
+42/86 Test #160: imce.kernels.observe.docs ....................................   Passed    0.19 sec
+      Start 342: imce.build.spdx.listing.dir_replaced
+43/86 Test #336: imce.build.spdx.listing.bookkeeping_slash_unlicensed .........   Passed    0.24 sec
+44/86 Test #328: imce.build.spdx.listing.bookkeeping_slash ....................   Passed    0.23 sec
+      Start 334: imce.build.spdx.listing.tmpdir_in_tree
+      Start 226: imce.build.tidy.fixture_fails
+45/86 Test #338: imce.build.spdx.listing.bookkeeping_dotdot_unlicensed ........   Passed    0.23 sec
+      Start 332: imce.build.spdx.listing.cdpath
+46/86 Test #335: imce.build.spdx.listing.bookkeeping_unlicensed ...............   Passed    0.24 sec
+      Start  55: imce.foundation.metering.docs
+47/86 Test  #44: imce.foundation.linalg.docs ..................................   Passed    0.16 sec
+      Start 333: imce.build.spdx.listing.dash
+48/86 Test #228: imce.build.tidy.fixture_passes ...............................   Passed    0.23 sec
+      Start 152: imce.kernels.mesh.docs
+49/86 Test #353: imce.build.spdx.listing.not_git ..............................   Passed    0.19 sec
+      Start 227: imce.build.tidy.fixture_fails.header
+50/86 Test #334: imce.build.spdx.listing.tmpdir_in_tree .......................   Passed    0.21 sec
+      Start 182: imce.kernels.time.semidiscrete.docs
+51/86 Test  #55: imce.foundation.metering.docs ................................   Passed    0.17 sec
+      Start 219: imce.engine.select.docs
+52/86 Test #226: imce.build.tidy.fixture_fails ................................   Passed    0.21 sec
+      Start 224: imce.build.format.fixture_fails
+53/86 Test #332: imce.build.spdx.listing.cdpath ...............................   Passed    0.22 sec
+      Start 164: imce.kernels.quadrature.docs
+54/86 Test #342: imce.build.spdx.listing.dir_replaced .........................   Passed    0.26 sec
+      Start 212: imce.engine.run.docs
+55/86 Test #152: imce.kernels.mesh.docs .......................................   Passed    0.15 sec
+      Start  34: imce.foundation.core.docs_mutant
+56/86 Test #333: imce.build.spdx.listing.dash .................................   Passed    0.21 sec
+      Start 194: imce.engine.assess.docs
+57/86 Test  #34: imce.foundation.core.docs_mutant .............................   Passed    0.10 sec
+      Start 156: imce.kernels.multiscale.docs
+58/86 Test #227: imce.build.tidy.fixture_fails.header .........................   Passed    0.22 sec
+      Start 168: imce.kernels.space.docs
+59/86 Test #219: imce.engine.select.docs ......................................   Passed    0.15 sec
+60/86 Test #224: imce.build.format.fixture_fails ..............................   Passed    0.15 sec
+      Start 199: imce.engine.catalog.docs
+      Start 171: imce.kernels.space.semidiscrete.docs
+61/86 Test #164: imce.kernels.quadrature.docs .................................   Passed    0.15 sec
+      Start 203: imce.engine.record.docs
+62/86 Test #182: imce.kernels.time.semidiscrete.docs ..........................   Passed    0.19 sec
+      Start 189: imce.solvers.ode.docs
+63/86 Test #194: imce.engine.assess.docs ......................................   Passed    0.14 sec
+      Start 207: imce.engine.request.docs
+64/86 Test #212: imce.engine.run.docs .........................................   Passed    0.17 sec
+      Start 225: imce.build.format.fixture_passes
+65/86 Test #156: imce.kernels.multiscale.docs .................................   Passed    0.12 sec
+      Start 321: imce.build.spdx.subdirectory_refused
+66/86 Test #171: imce.kernels.space.semidiscrete.docs .........................   Passed    0.14 sec
+      Start 223: imce.build.vendored
+67/86 Test #199: imce.engine.catalog.docs .....................................   Passed    0.16 sec
+      Start 233: imce.build.spdx.fixture_fails.bad_licence.py
+68/86 Test #168: imce.kernels.space.docs ......................................   Passed    0.17 sec
+      Start 232: imce.build.spdx.fixture_fails.bad.cc
+69/86 Test #203: imce.engine.record.docs ......................................   Passed    0.14 sec
+      Start 235: imce.build.spdx.fixture_passes.good.cc
+70/86 Test #207: imce.engine.request.docs .....................................   Passed    0.14 sec
+      Start 234: imce.build.spdx.fixture_fails.bad_prefix.cc
+71/86 Test #189: imce.solvers.ode.docs ........................................   Passed    0.16 sec
+      Start 237: imce.build.spdx.fixture_passes.good.m
+72/86 Test #321: imce.build.spdx.subdirectory_refused .........................   Passed    0.08 sec
+73/86 Test #223: imce.build.vendored ..........................................   Passed    0.05 sec
+      Start 236: imce.build.spdx.fixture_passes.good.cmake
+      Start 238: imce.build.spdx.fixture_passes.good_script
+74/86 Test #225: imce.build.format.fixture_passes .............................   Passed    0.14 sec
+75/86 Test #233: imce.build.spdx.fixture_fails.bad_licence.py .................   Passed    0.04 sec
+76/86 Test #232: imce.build.spdx.fixture_fails.bad.cc .........................   Passed    0.05 sec
+77/86 Test #235: imce.build.spdx.fixture_passes.good.cc .......................   Passed    0.04 sec
+78/86 Test #234: imce.build.spdx.fixture_fails.bad_prefix.cc ..................   Passed    0.04 sec
+79/86 Test #237: imce.build.spdx.fixture_passes.good.m ........................   Passed    0.04 sec
+80/86 Test #236: imce.build.spdx.fixture_passes.good.cmake ....................   Passed    0.04 sec
+81/86 Test #238: imce.build.spdx.fixture_passes.good_script ...................   Passed    0.05 sec
+82/86 Test #231: imce.build.ninja_lock ........................................   Passed    2.09 sec
+83/86 Test #220: imce.build.format ............................................   Passed    6.27 sec
+84/86 Test #221: imce.build.tidy ..............................................   Passed    6.56 sec
+85/86 Test #230: imce.build.tidy.cache ........................................   Passed    9.39 sec
+86/86 Test #229: imce.build.tidy.jobs .........................................   Passed   26.29 sec
+
+100% tests passed out of 86
+
+Label Time Summary:
+build         =  78.59 sec*proc (57 tests)
+docs          =   4.55 sec*proc (29 tests)
+engine        =   0.90 sec*proc (6 tests)
+foundation    =   1.75 sec*proc (11 tests)
+kernels       =   1.74 sec*proc (11 tests)
+once          =  78.59 sec*proc (57 tests)
+policy        =  78.59 sec*proc (57 tests)
+solvers       =   0.16 sec*proc (1 test)
+
+Total Test time (real) =  26.31 sec
+# exit 0, wall time 27 s on 16 logical cores; IMCE_TIDY_JOBS=4, CMAKE_BUILD_PARALLEL_LEVEL=8
