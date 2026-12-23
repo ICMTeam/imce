@@ -1,0 +1,48 @@
+kind: Claim
+id: CLM-GEOMETRY-SHAPES
+context: CTX-K-GEOMETRY
+acceptance: A1
+statement: 'kernels.mesh.geometry (shapes.h, polytope.h, segment_intersection.h)
+  gives, for a dimension template parameter Dim (Sphere: Dim >= 2), orthotopes,
+  simplices, convex polytopes (at most 64 facet half-spaces), balls and spheres
+  with measure, outward unit normals (facet normals for orthotopes, simplices and
+  polytopes; the radial normal for balls and spheres), coordinate maps with their
+  inverses (affine from [0, 1]^Dim, the reference simplex and the unit ball; hyperspherical
+  angles with their area element; a radial map from the unit ball about an interior
+  point for polytopes) and point classification by a level function and a tolerance;
+  and the intersection of a segment with a hyperplane, of two segments (point,
+  collinear overlap or none, within a distance tolerance) and of two convex cells
+  (PolytopeMeasure measures it by Lasserre''s recursion). The tests imce.kernels.mesh.geometry.shapes,
+  .polytope and .segment_intersection check, against values independent of the
+  code (products of dyadic sides, the shoelace and triple-product formulas, a 4D
+  diagonal simplex and its image under an integer shear of determinant 1, closed-form
+  ball volumes for Dim 1 to 5 and sphere areas for Dim 2 to 5, cross products, finite-difference
+  tangents, Gauss-Legendre quadrature of the area element for Dim 2 to 4, cross-polytope
+  volumes 2^Dim / Dim! for Dim 2 to 4, the Irwin-Hall volume of a unit cube below
+  sum x = s for Dim 2 to 4, the octagon 2 sqrt 2 - 2 and the hexagon sqrt 3 / 2,
+  and hand-derived intersection parameters in 1D to 4D), in Dim 1 to 5 as listed
+  in each test, with tolerances of 1e-14 to 1e-12 (1e-7 relative for the finite-difference
+  check), the cases in the tests: measures, normals and offsets, exact corner and
+  vertex maps, map-inverse round trips, barycentric coordinates, classification
+  inside, on and outside with and without tolerance; repeated, rescaled and redundant
+  facets (including ones touching only along an edge or at a vertex) counted once;
+  empty, touching and flat polytopes of measure 0; the radial map taking the unit
+  sphere onto the boundary and linear on each ray; crossings, T junctions, shared
+  ends, collinear overlaps, touching and disjoint collinear segments, parallel and
+  skew segments within and beyond the tolerance and nearest pairs at either end
+  of the second segment. They also check each refusal with its code: non-finite
+  data, empty or reversed box sides, overflowing sides or edges, zero edges and
+  collinear or coplanar simplices, non-positive radii, zero normals, more than 64
+  facets (kShape), facet indices out of range (kIndex), unbounded polytopes (the
+  plane, a half-plane, a strip, a cone, a half-strip, a 3D slab, a 1D half-line),
+  map centres not strictly inside, the normal and angles at the centre, zero-length
+  segments and invalid tolerances. imce.kernels.mesh.geometry.no_exceptions compiles
+  every public template in 2D and 3D with exceptions disabled and .docs finds
+  no Doxygen warning. The tests show these cases; they are not a proof for every
+  input (in particular the rounding tolerances of 2^-40 in the measure and the
+  parallel test are not shown to be optimal).'
+status: proposed
+inputs:
+- kernels/mesh/geometry
+- research/interfaces/geometry.json
+evidence: []
