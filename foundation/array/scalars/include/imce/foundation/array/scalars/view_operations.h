@@ -128,8 +128,13 @@ template <BufferElement T, rank_t Rank>
   if (!layout.ok()) {
     return layout.status();
   }
-  // `index` is a coordinate inside `view`, so the product is part of an
-  // offset of its layout and fits.
+  if (layout->required_span() == 0) {
+    // No elements (another extent is 0): no offset is formed, since the
+    // product below need not fit for a layout without elements.
+    return internal_view_operations::Over(view, 0, *layout);
+  }
+  // The slice has elements, so `view` has: `index` is then a coordinate
+  // inside it, and the product is part of an offset of its layout and fits.
   return internal_view_operations::Over(
       view, index * view.layout().stride(dimension), *layout);
 }

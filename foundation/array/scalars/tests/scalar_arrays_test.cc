@@ -17,6 +17,7 @@
 #include "imce/foundation/array/extents.h"
 #include "imce/foundation/array/layout.h"
 #include "imce/foundation/array/scalars/complex.h"
+#include "imce/foundation/array/scalars/read_only_view.h"
 #include "imce/foundation/array/scalars/sums.h"
 #include "imce/foundation/core/result.h"
 #include "imce/foundation/core/types.h"
@@ -149,6 +150,21 @@ TYPED_TEST(ScalarArrays, SumAddsEveryElement) {
   EXPECT_EQ(*none, std::remove_cvref_t<decltype(*none)>{});
 }
 
+TEST(ComplexSum, AccumulatesInDouble) {
+  // 2^24 + 1 is not a float: a float accumulator would give 2^24 in each
+  // part, the double sum gives 16777217 exactly.
+  const Array<Complex<float>, 2> a = Create<Complex<float>>(1, 2);
+  (*a.HostView())(0, 0) = Complex<float>(16777216.0F, 16777216.0F);
+  (*a.HostView())(0, 1) = Complex<float>(1.0F, 1.0F);
+  const imce::Result<Complex<double>> sum = imce::Sum(*a.HostView());
+  ASSERT_TRUE(sum.ok());
+  EXPECT_EQ(*sum, Complex<double>(16777217.0, 16777217.0));
+  const imce::Result<Complex<double>> read_sum =
+      imce::Sum(imce::AsReadOnly(*a.HostView()));
+  ASSERT_TRUE(read_sum.ok());
+  EXPECT_EQ(*read_sum, Complex<double>(16777217.0, 16777217.0));
+}
+
 TEST(ScalarConversions, AssignConvertsBetweenTheScalarTypes) {
   const Array<float, 2> f = Create<float>(2, 3);
   SetValues(*f.HostView());
@@ -186,11 +202,15 @@ TEST(ComplexExpressions, TransformEvaluatesComplexExpressionsAsStdComplex) {
                   .ok());
   for (index_t i = 0; i < 2; ++i) {
     for (index_t j = 0; j < 3; ++j) {
-      // v conj(v) + 1 = |v|^2 + 1, real, exact for these parts.
-      const std::complex<double> v = Value<Complex<double>>(i, j).ToStd();
-      const std::complex<double> expected = v * std::conj(v) + 1.0;
-      EXPECT_EQ((*out.HostView())(i, j).ToStd(), expected);
-      EXPECT_EQ((*out.HostView())(i, j).imag(), 0.0);
+      // v conj(v) + 1 = |v|^2 + 1, real, exact for these parts; the
+      // reference is built from the coordinates, not from Complex.
+      const std::complex<double> v(
+          static_cast<double>(i) + (0.5 * static_cast<double>(j)),
+          static_cast<double>(i - j));
+      const std::complex<double> expected = (v * std::conj(v)) + 1.0;
+      EXPECT_EQ((*out.HostView())(i, j).real(), expected.real());
+      EXPECT_EQ((*out.HostView())(i, j).imag(), expected.imag());
+      EXPECT_EQ(expected.imag(), 0.0);
     }
   }
 }

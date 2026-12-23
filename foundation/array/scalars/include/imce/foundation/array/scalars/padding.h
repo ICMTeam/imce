@@ -129,12 +129,14 @@ class PaddedView {
  public:
   /**
    * @brief The element the coordinates map to.
-   * @tparam Indices Integer types convertible to index_t, one per dimension.
-   * @param[in] indices The coordinates, any values.
+   * @tparam Indices Integer types, one per dimension.
+   * @param[in] indices The coordinates, any values representable in
+   *   index_t (each is converted to index_t first).
    * @return A `const` reference to the element at
    *   `FoldIndex(padding(d), indices[d], extent(d))` per dimension.
-   * @pre On the host, the view is in host memory (checked in debug builds
-   *   by ArrayView).
+   * @pre Each coordinate is representable in index_t (an unsigned value
+   *   above its largest would wrap); on the host, the view is in host
+   *   memory (checked in debug builds by ArrayView).
    * @ingroup imce_foundation
    */
   template <std::integral... Indices>

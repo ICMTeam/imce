@@ -9,11 +9,15 @@ statement: 'foundation/array/scalars gives arrays the scalar types float, double
   double) is a BufferElement stored as its real then imaginary part (size and alignment
   twice those of T; std::bit_cast to std::complex<T> gives the same number), converts
   implicitly from T and explicitly from the other precision and from std::complex<T>,
-  and its +, -, *, /, negation, ==, Conj and Norm give the exact results of the textbook
-  formulas on parts exact in binary, its products and quotients agree with std::complex<T>
-  within four units in the last place of the stated scale over a grid of 7^4 operand
-  pairs, and its division (Smith''s algorithm) gives 1 and 1/2 exactly where the
-  divisor''s squared magnitude overflows. Arrays of the four types are zero when
+  and its +, -, *, negation, ==, Conj and Norm give the exact results of the textbook
+  formulas on the small-integer parts of the tests, its division (Smith''s algorithm,
+  which rounds a scaled ratio and so is not exact in general) gives the exact quotients
+  (11+2i)/(3-4i), (11+2i)/(1+2i) and (8+4i)/(2+i) of the tests, its products and quotients
+  agree with std::complex<T> within four units in the last place (four times the spacing
+  of T just above the scale, |ac|+|bd| or |ad|+|bc| for a product and |x/y| for a quotient)
+  over a grid of 7^4 operand pairs, and for c the largest finite value over 2 it gives
+  (c+ic)/(c+ic) = 1 and (c/2+ic/2)/(c+ic) = 1/2 exactly, where the divisor''s squared
+  magnitude overflows (larger parts can overflow in the scaled sums). Arrays of the four types are zero when
   created and pass Fill, Transform, Copy and Sum (the sum of a complex view is a
   Complex<double>, its parts summed as double by TransformReduce), and Assign converts
   float to double, double to Complex<double> and Complex<double> to Complex<float>,

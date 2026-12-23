@@ -10,6 +10,7 @@
 
 #include <array>
 #include <cstddef>
+#include <limits>
 #include <utility>
 
 #include "imce/foundation/array/array.h"
@@ -110,7 +111,9 @@ TYPED_TEST(EachLayout, ASliceFixesOneDimension) {
       for (index_t k = 0; k < 4; ++k) {
         if (j == 2) {
           EXPECT_EQ(view(i, j, k), 7.0);
-        } else if (i != 1 || j != 0 || k != 2) {
+        } else if (i == 1 && j == 0 && k == 2) {
+          EXPECT_EQ(view(i, j, k), -5.0);  // the write through `line`
+        } else {
           EXPECT_EQ(view(i, j, k), V(i, j, k));
         }
       }
@@ -136,6 +139,29 @@ TEST(Slice, RefusesADimensionOrIndexOutside) {
   ASSERT_TRUE(none.ok());
   EXPECT_EQ(none->size(), 0);
   EXPECT_EQ(none->data(), nullptr);
+}
+
+TEST(Slice, OfAViewWithoutElementsFormsNoOffset) {
+  // A layout without elements accepts any non-negative strides, so index
+  // times stride (2 x the largest stride) would not fit (signed overflow):
+  // the slice must be empty without forming it.
+  constexpr imce::stride_t kLargest =
+      std::numeric_limits<imce::stride_t>::max();
+  const Result<ArrayView<double, 2>> empty = imce::MakeArrayView(
+      imce::View<double>(nullptr, 0, MemorySpace::kHost),
+      *imce::MakeLayout(*imce::MakeExtents(0, 3),
+                        imce::LayoutStride<2>{{0, kLargest}}));
+  ASSERT_TRUE(empty.ok());
+  const Result<ArrayView<double, 1>> slice = imce::Slice(*empty, 1, 2);
+  ASSERT_TRUE(slice.ok());
+  EXPECT_EQ(slice->size(), 0);
+  EXPECT_EQ(slice->data(), nullptr);
+  const ReadOnlyArrayView<double, 2> read = *empty;
+  const Result<ReadOnlyArrayView<double, 1>> read_slice =
+      imce::Slice(read, 1, 2);
+  ASSERT_TRUE(read_slice.ok());
+  EXPECT_EQ(read_slice->size(), 0);
+  EXPECT_EQ(read_slice->data(), nullptr);
 }
 
 TYPED_TEST(EachLayout, PermuteReordersTheDimensions) {
@@ -295,6 +321,79 @@ TEST(Reshape, AcceptsAContiguousSliceAndEmptyViews) {
   EXPECT_EQ(swapped->size(), 0);
 }
 
+TEST(Reshape, RightRefusesAndAcceptsAsLeftDoes) {
+  const Array<double, 3> right = Cube<LayoutRight>();
+  const ArrayView<double, 3> view = *right.HostView();
+  EXPECT_EQ(imce::Reshape(view, *imce::MakeExtents(5, 5), LayoutRight{})
+                .status()
+                .code(),
+            ErrorCode::kShape);
+  // A permuted view and a subview do not number their elements
+  // contiguously with the last index fastest.
+  const ArrayView<double, 3> permuted =
+      *imce::Permute(view, std::array<rank_t, 3>{1, 0, 2});
+  EXPECT_EQ(imce::Reshape(permuted, *imce::MakeExtents(24), LayoutRight{})
+                .status()
+                .code(),
+            ErrorCode::kInvalidArgument);
+  const std::array<index_t, 3> origin = {0, 0, 0};
+  const ArrayView<double, 3> part =
+      *imce::Subview(view, origin, *imce::MakeExtents(2, 3, 2));
+  EXPECT_EQ(imce::Reshape(part, *imce::MakeExtents(12), LayoutRight{})
+                .status()
+                .code(),
+            ErrorCode::kInvalidArgument);
+  // The slice of the first dimension of a right array is the right 3 x 4
+  // array at offset 12i: b = 4j + k.
+  const ArrayView<double, 2> slice = *imce::Slice(view, 0, 1);
+  const Result<ArrayView<double, 1>> flat =
+      imce::Reshape(slice, *imce::MakeExtents(12), LayoutRight{});
+  ASSERT_TRUE(flat.ok());
+  for (index_t b = 0; b < 12; ++b) {
+    EXPECT_EQ((*flat)(b), V(1, b / 4, b % 4));
+  }
+  // Extents {4, 1, 3} with strides {3, 100, 1} map coordinates as the
+  // right layout {3, 3, 1}: the stride of the extent-1 dimension is free.
+  std::array<double, 12> memory{};
+  for (index_t n = 0; n < 12; ++n) {
+    memory[static_cast<std::size_t>(n)] = static_cast<double>(n);
+  }
+  const ArrayView<double, 3> spaced = *imce::MakeArrayView(
+      imce::View<double>(memory.data(), 12, MemorySpace::kHost),
+      *imce::MakeLayout(*imce::MakeExtents(4, 1, 3),
+                        imce::LayoutStride<3>{{3, 100, 1}}));
+  const Result<ArrayView<double, 2>> spaced_flat =
+      imce::Reshape(spaced, *imce::MakeExtents(2, 6), LayoutRight{});
+  ASSERT_TRUE(spaced_flat.ok());
+  for (index_t a = 0; a < 2; ++a) {
+    for (index_t b = 0; b < 6; ++b) {
+      EXPECT_EQ((*spaced_flat)(a, b), static_cast<double>((6 * a) + b));
+    }
+  }
+  // A view without elements.
+  const Array<double, 2> empty = *imce::CreateArray<double>(
+      MemorySpace::kHost, *imce::MakeExtents(0, 3), LayoutRight{});
+  const Result<ArrayView<double, 2>> swapped =
+      imce::Reshape(*empty.HostView(), *imce::MakeExtents(3, 0), LayoutRight{});
+  ASSERT_TRUE(swapped.ok());
+  EXPECT_EQ(swapped->size(), 0);
+  // Read-only: the same elements and refusals.
+  const ReadOnlyArrayView<double, 3> read = view;
+  const Result<ReadOnlyArrayView<double, 2>> read_r =
+      imce::Reshape(read, *imce::MakeExtents(2, 12), LayoutRight{});
+  ASSERT_TRUE(read_r.ok());
+  EXPECT_EQ((*read_r)(1, (4 * 2) + 3), V(1, 2, 3));
+  EXPECT_EQ(imce::Reshape(read, *imce::MakeExtents(5, 5), LayoutRight{})
+                .status()
+                .code(),
+            ErrorCode::kShape);
+  EXPECT_EQ(imce::Reshape(imce::AsReadOnly(permuted), *imce::MakeExtents(24),
+                          LayoutRight{})
+                .status()
+                .code(),
+            ErrorCode::kInvalidArgument);
+}
+
 TEST(ReadOnlyViewOperations, GiveReadOnlyViewsOfTheSameElements) {
   const Array<double, 3> cube = Cube<LayoutLeft>();
   const ReadOnlyArrayView<double, 3> read = *cube.HostView();
@@ -317,6 +416,8 @@ TEST(ReadOnlyViewOperations, GiveReadOnlyViewsOfTheSameElements) {
                 .status()
                 .code(),
             ErrorCode::kInvalidArgument);
+  EXPECT_EQ(imce::Reshape(read, *imce::MakeExtents(5, 5)).status().code(),
+            ErrorCode::kShape);
 }
 
 }  // namespace

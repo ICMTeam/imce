@@ -130,13 +130,20 @@ TYPED_TEST(ComplexTest, EqualityComparesBothParts) {
   EXPECT_FALSE(Complex<T>(nan, T(0)) == Complex<T>(nan, T(0)));
 }
 
+// Four units in the last place of `scale`: four times the spacing of T
+// just above it. Each part of a product is two products and a sum (three
+// roundings, each within half a unit of the scale |ac| + |bd| or
+// |ad| + |bc|), and Smith's quotient and std::complex's (which scales by a
+// power of two) round differently, each within a few units of |x / y|.
+template <class T>
+T FourUlps(T scale) {
+  constexpr int kUlps = 4;
+  return T(kUlps) *
+         (std::nextafter(scale, std::numeric_limits<T>::infinity()) - scale);
+}
+
 TYPED_TEST(ComplexTest, ProductsAndQuotientsAgreeWithStdComplex) {
   using T = TypeParam;
-  // Four units in the last place of the larger part: each part of a
-  // product is two products and a sum (at most two roundings each), and
-  // Smith's quotient and std::complex's (which scales by a power of two)
-  // round differently, each within a few ulps of the exact quotient.
-  constexpr T kUlps = T(4) * std::numeric_limits<T>::epsilon();
   const std::array<T, 7> values = {T(-3.5), T(-1),   T(-0.1), T(0.3),
                                    T(1),    T(2.75), T(1e3)};
   for (const T a : values) {
@@ -154,15 +161,15 @@ TYPED_TEST(ComplexTest, ProductsAndQuotientsAgreeWithStdComplex) {
           const T product_scale = std::max(std::abs(a * c) + std::abs(b * d),
                                            std::abs(a * d) + std::abs(b * c));
           EXPECT_NEAR(ours_product.real(), product.real(),
-                      kUlps * product_scale);
+                      FourUlps(product_scale));
           EXPECT_NEAR(ours_product.imag(), product.imag(),
-                      kUlps * product_scale);
+                      FourUlps(product_scale));
           const T quotient_scale = std::abs(quotient);
           EXPECT_NEAR(ours_quotient.real(), quotient.real(),
-                      kUlps * quotient_scale)
+                      FourUlps(quotient_scale))
               << a << " " << b << " " << c << " " << d;
           EXPECT_NEAR(ours_quotient.imag(), quotient.imag(),
-                      kUlps * quotient_scale)
+                      FourUlps(quotient_scale))
               << a << " " << b << " " << c << " " << d;
         }
       }

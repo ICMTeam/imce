@@ -160,7 +160,9 @@ class alignas(2 * sizeof(T)) Complex {
    * @brief Divides by `other` with Smith's algorithm: the smaller part of
    *   the divisor is scaled by the larger, so the divisor's squared
    *   magnitude, which can overflow when the quotient does not, is never
-   *   formed.
+   *   formed. The scaled ratio rounds, so a quotient exact in the textbook
+   *   formula need not be exact here, and parts within a factor of 2 of
+   *   the largest finite value can still overflow in the scaled sums.
    * @param[in] other The divisor.
    * @return This number; an infinite or NaN part when `other` is 0.
    * @ingroup imce_foundation
