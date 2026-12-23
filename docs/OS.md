@@ -112,7 +112,18 @@ a committed version that differs from the current one only in
 scheduling. An earlier review counts while the current claims and the
 results recorded up to it reconstruct its subject; a page another node
 exports from may be taken as committed at the review's commit when its
-exported sections are unchanged. A passing result cannot be recorded while the node's
+exported sections are unchanged. What `validate`, `status`, `next`,
+`cover`, `glue`, `claim seal` and `evidence add` decide depends only on the
+checked-out tree and on history reachable from `HEAD`, so a single-branch
+clone answers as the development machine does: a commit outside that
+history (a squash-merged and deleted branch) is read from no Git object,
+even where this clone still holds it, and a name or an abbreviated object
+ID never counts as a commit. The file digests the rules above need at such
+commits are kept in `research/history/unreachable-digests.json`, written by
+`tools/imce-os history record` from the objects while they exist; `tools/imce-os
+history check` recomputes every entry from them, and `validate` checks the
+file's format. An entry that cannot be recomputed is left out, and a record
+that needs it does not count. A passing result cannot be recorded while the node's
 inputs, or the claims its claims depend on, are not sound, or while its
 outputs hold content in a planned later node's subdirectory. Result files
 live under `research/evidence/files/`, and every record names the claims
@@ -355,6 +366,29 @@ files of the earlier layout are kept and read.
    passes. Delete the branch. CI regenerates `docs/STATUS.md` on `main`
    after the merge; a node branch never commits it.
 
+**Builds and tests run one at a time** on the machine. Sessions may write
+code in parallel, but with more than one lane a session does not run a
+build or a test round itself: it commits, submits it to the serial queue
+(`tools/imce-os queue submit --config <name> --tested <path>… --cmd
+<configure> --cmd <build> --cmd <test>`) and meanwhile does work that needs
+no build (the review of the same commit, records, writing). One runner per
+machine (`tools/imce-os queue run`, started and stopped by
+`tools/autodev.sh`) takes the requests in submission order, at low CPU and
+I/O priority, in its own clean worktree at exactly the requested commit,
+keeping its `build/` and `.imce/` between requests and passing
+`IMCE_TIDY_JOBS` on; a request cut off by a restart runs again from the
+start. Before the commands it takes the digest `run begin` takes, and it
+saves the output, the exit status, the commit and the toolchain. The lane
+copies the output into its evidence with `tools/imce-os queue result <id>
+--save research/evidence/files/<CTX>/<name>` and records it with `evidence
+add --begin <the runner's digest>`, which refuses it when the tested
+content, the claims or the prerequisites in the lane's tree differ from
+what the runner ran; a run that changed its own inputs gives nothing to
+record. The verdict is the commands' own outcome. The queue keeps its files
+outside the checkout (`$IMCE_QUEUE_DIR`, default `~/.cache/imce-queue/`).
+With one lane a session may run its builds and tests directly. Codex only
+reviews; it never runs a build or a test.
+
 CI runs only at milestones, which keeps its cost down: on pull requests
 that are not drafts, on pushes to `main`, and when started by hand
 (`gh workflow run <workflow> --ref <branch>`), for example for the CI
@@ -374,7 +408,8 @@ The development loop runs without a person in it. The lead watches
   history.
 - **Parallel.** Up to `parallel_lanes` nodes may be active at once, each
   on its own branch and worktree, when their output paths do not
-  overlap.
+  overlap. Their builds and tests go through the serial queue
+  (section 3).
 - **Never idle.** If a node cannot proceed, mark it blocked
   (`tools/imce-os context blocked CTX-… --reason "…"`) with the exact
   missing input, then take the next ready item. Block only for something
@@ -454,7 +489,9 @@ These rules are compiled into every brief. Do not work around them.
 | `tools/imce-os gate begin M1` | Digest of the gate tree, taken before a whole-tree run |
 | `tools/imce-os run begin --tested core` | Digest of a node run's inputs, taken before the command; `evidence add` of a node result requires it as `--begin` and refuses it if the inputs changed |
 | `tools/imce-os evidence add EVD-… --type … --by … --verdict … --cmd … --source … --tested … --supports …` | Record a result (`--dry-run` prints the exact record without keeping it, for the secret scan) |
-| `tools/autodev.sh` | Run the autonomous loop |
+| `tools/imce-os queue submit\|status\|wait\|run\|result` | The serial build and test queue (section 3) |
+| `tools/imce-os history record\|check` | Write or recompute the ledger of digests at commits outside the history of `HEAD` |
+| `tools/autodev.sh` | Run the autonomous loop and the queue's runner |
 
 Exit codes: 0 success, 1 a check failed (invalid state, failed overlap or
 gate), 2 refused or malformed input, 3 stale claims present (`claim stale`

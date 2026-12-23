@@ -1,0 +1,212 @@
+# SPDX-License-Identifier: Apache-2.0
+"""Tests of the history repair of 23 December 2026
+(research/history/2026-12-23-lead-decision-history.md, items 2 and 3).
+
+What the tool decides depends only on the checked-out tree and on history
+reachable from HEAD. A commit of a squash-merged and deleted branch is not
+read from objects, even where this clone still holds it; the digests the
+compatibility rules need at such commits come from the tracked ledger
+``research/history/unreachable-digests.json``. Expected outcomes follow from
+the lead's instruction: a single-branch clone answers as the original does.
+"""
+
+from __future__ import annotations
+
+import contextlib
+import io
+import json
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tools"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from imce_os import cli, history, model, ops  # noqa: E402
+from test_imce_os import FixtureCase, write  # noqa: E402
+from test_repair import commit_all, edit_yaml, git, legacy_review_subject  # noqa: E402
+
+PAGE = "# OS\n\nPreface.\n\n## Binding rules\n\n- One.\n"
+PREFACE = "# OS\n\nNew preface.\n\n## Binding rules\n\n- One.\n"
+REVIEW = "no independent accepting review"
+
+
+def answers(root: Path) -> dict:
+    """Everything status and next decide, as plain data."""
+    model.invalidate()
+    state = model.load(root)
+    memo: dict[str, list[str]] = {}
+    return {"health": {c: ops.context_health(state, c, memo) for c in sorted(state.contexts)},
+            "next": ops.ready_contexts(state, []),
+            "validate": model.validate(state)}
+
+
+def run_cli(*argv: str) -> tuple[int, str]:
+    out, err = io.StringIO(), io.StringIO()
+    with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+        code = cli.main(list(argv))
+    model.invalidate()
+    return code, out.getvalue() + err.getvalue()
+
+
+class SquashMergedReview(FixtureCase):
+    """CTX-TIME was reviewed (in the format before the process repair) on a
+    node branch at commit C, while the page CTX-CORE exports from read as at
+    C; the branch then changed the page outside its exported section, was
+    squash-merged and deleted. The review counts only through the P2 rule
+    (the page as committed at C), and C is no longer in the history of
+    main."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        root = self.fx.root
+        commit_all(root, "fixture")
+        git(root, "branch", "-M", "main")
+        ctx = root / "research/contexts/CTX-CORE.yaml"
+        ctx.write_text(ctx.read_text().replace("paths: [core]", "paths: [core, docs/OS.md]")
+                       + "exports: [docs/OS.md#binding-rules]\n")
+        write(root, "docs/OS.md", PAGE)
+        self.fx.deliver("CTX-CORE", "core", "double", "claude", "codex",
+                        reviewed=["core", "docs/OS.md"])
+        ops.glue(self.fx.state(), "CTX-CORE")
+        commit_all(root, "core glued")
+        git(root, "switch", "-q", "-c", "ctx/ctx-time")
+        self.fx.deliver("CTX-TIME", "time", "double", "claude", "codex",
+                        tested=["time", "docs/OS.md"], inputs=["time", "docs/OS.md"],
+                        reviewed=["time", "docs/OS.md"])
+        commit_all(root, "time delivered")
+        self.review_commit = git(root, "rev-parse", "HEAD").strip()
+        subject = legacy_review_subject(self.fx.state(), "CTX-TIME")
+        report = "research/evidence/files/CTX-TIME/review-1.md"
+        write(root, report, f"Old.\n\nSUBJECT: {subject}\n\nVERDICT: accept\n")
+        digest = model.sha256_bytes((root / report).read_bytes())
+        edit_yaml(root / "research/evidence/EVD-TIME-REVIEW-1.yaml", lambda d: d.update(
+            subject=subject, commit=self.review_commit,
+            sources=[{"path": report, "sha256": digest}]))
+        commit_all(root, "review in the earlier format")
+        write(root, "docs/OS.md", PREFACE)  # outside the exported section
+        commit_all(root, "preface")
+        self.assertFalse(self.review_problems(root), "on the branch the review counts")
+        git(root, "switch", "-q", "main")
+        git(root, "merge", "-q", "--squash", "ctx/ctx-time")
+        commit_all(root, "ctx/ctx-time (#1)")
+        git(root, "branch", "-q", "-D", "ctx/ctx-time")
+        model.invalidate()
+
+    def review_problems(self, root: Path) -> list[str]:
+        model.invalidate()
+        return [p for p in ops.acceptance_problems(model.load(root), "CTX-TIME") if REVIEW in p]
+
+    def clone(self) -> Path:
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        target = Path(tmp.name) / "clone"
+        git(Path(tmp.name), "clone", "-q", "--no-local", "--single-branch", "-b", "main",
+            str(self.fx.root), str(target))
+        return target
+
+    def test_a_commit_outside_the_history_of_head_is_not_read_from_objects(self) -> None:
+        root, commit = self.fx.root, self.review_commit
+        self.assertIsNotNone(history._object_file(root, commit, "docs/OS.md"),
+                             "the object is still here")
+        self.assertFalse(history.reachable(root, commit))
+        self.assertIsNone(history.file_at(root, commit, "docs/OS.md"))
+        self.assertEqual(history.files_at(root, commit, ["docs/OS.md"]), {})
+        self.assertIsNone(history.digest_at(root, commit, "docs/OS.md"))
+        head = git(root, "rev-parse", "HEAD").strip()
+        self.assertTrue(history.reachable(root, head))
+        for name in ("HEAD", head[:12], "main"):  # names and abbreviations vary by clone
+            self.assertFalse(history.reachable(root, name), name)
+
+    def test_a_single_branch_clone_gives_the_same_answers(self) -> None:
+        self.assertTrue(self.review_problems(self.fx.root),
+                        "without the ledger the unreachable commit explains nothing")
+        clone = self.clone()
+        self.assertEqual(answers(clone), answers(self.fx.root))
+
+    def test_the_recorded_ledger_keeps_the_review_exactly_in_every_clone(self) -> None:
+        root = self.fx.root
+        code, out = run_cli("--root", str(root), "history", "record")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(history.ledger(root), {
+            (self.review_commit, "docs/OS.md"): model.sha256_bytes(PAGE.encode())})
+        self.assertEqual(run_cli("--root", str(root), "history", "check")[0], 0)
+        commit_all(root, "ledger")
+        self.assertEqual(self.review_problems(root), [])
+        clone = self.clone()
+        self.assertEqual(self.review_problems(clone), [])
+        self.assertEqual(answers(clone), answers(root))
+        # The check recomputes from objects: a clone without them cannot
+        # confirm the entries, and says so.
+        code, out = run_cli("--root", str(clone), "history", "check")
+        self.assertEqual(code, 1)
+        self.assertIn("commit object not in this clone", out)
+        # Recording again changes nothing.
+        before = (root / history.LEDGER).read_bytes()
+        self.assertEqual(run_cli("--root", str(root), "history", "record")[0], 0)
+        self.assertEqual((root / history.LEDGER).read_bytes(), before)
+
+    def test_a_wrong_ledger_digest_counts_for_nothing_and_the_check_finds_it(self) -> None:
+        root = self.fx.root
+        self.assertEqual(run_cli("--root", str(root), "history", "record")[0], 0)
+        path = root / history.LEDGER
+        data = json.loads(path.read_text())
+        data["entries"][0]["sha256"] = model.sha256_bytes(PREFACE.encode())
+        path.write_text(json.dumps(data, indent=1) + "\n")
+        model.invalidate()
+        self.assertTrue(self.review_problems(root))
+        code, out = run_cli("--root", str(root), "history", "check")
+        self.assertEqual(code, 1)
+        self.assertIn("recorded", out)
+        # And a record that disagrees with the objects is refused.
+        code, out = run_cli("--root", str(root), "history", "record")
+        self.assertEqual(code, 2, out)
+        self.assertIn("disagree", out)
+
+    def test_the_ledger_format_is_checked_by_validate(self) -> None:
+        root = self.fx.root
+        head = git(root, "rev-parse", "HEAD").strip()
+        good = {"commit": self.review_commit, "path": "docs/OS.md", "sha256": "a" * 64}
+        cases = {
+            "not an object": [],
+            "extra key": {"about": history.LEDGER_ABOUT, "entries": [], "x": 1},
+            "about": {"about": "other", "entries": []},
+            "entry keys": {"about": history.LEDGER_ABOUT, "entries": [{**good, "x": 1}]},
+            "short commit": {"about": history.LEDGER_ABOUT,
+                             "entries": [{**good, "commit": self.review_commit[:12]}]},
+            "reachable": {"about": history.LEDGER_ABOUT, "entries": [{**good, "commit": head}]},
+            "path": {"about": history.LEDGER_ABOUT,
+                     "entries": [{**good, "path": "../docs/OS.md"}]},
+            "digest": {"about": history.LEDGER_ABOUT,
+                       "entries": [{**good, "sha256": "A" * 64}]},
+            "repeat": {"about": history.LEDGER_ABOUT, "entries": [good, good]},
+        }
+        for name, data in cases.items():
+            with self.subTest(name):
+                write(root, history.LEDGER, json.dumps(data))
+                model.invalidate()
+                problems = model.validate(model.load(root))
+                self.assertTrue(any(history.LEDGER in p for p in problems), problems)
+                self.assertEqual(history.ledger(root), {})
+        write(root, history.LEDGER, "{")
+        self.assertTrue(any(history.LEDGER in p for p in model.validate(model.load(root))))
+        write(root, history.LEDGER, json.dumps({"about": history.LEDGER_ABOUT,
+                                                "entries": [good]}))
+        model.invalidate()
+        self.assertFalse([p for p in model.validate(model.load(root)) if history.LEDGER in p])
+
+
+class RepositoryLedger(unittest.TestCase):
+    """The ledger committed on this branch has the format the tool writes."""
+
+    def test_the_committed_ledger_is_well_formed(self) -> None:
+        self.assertEqual(history.ledger_problems(ROOT), [])
+        data = json.loads((ROOT / history.LEDGER).read_text())
+        rewritten = json.dumps(data, indent=1) + "\n"
+        self.assertEqual((ROOT / history.LEDGER).read_text(), rewritten)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -264,6 +264,42 @@ def cmd_history(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_queue(args: argparse.Namespace) -> int:
+    """The serial test queue: submit, status, wait, run, result."""
+    from . import queue
+    root = Path(args.root).resolve()
+    if args.action == "submit":
+        print(queue.submit(root, args.cmd or [], args.tested or [], args.config or "",
+                           args.commit))
+        return 0
+    if args.action == "status":
+        rows = queue.status(root)
+        if args.json:
+            print(json.dumps(rows, indent=2))
+        for row in [] if args.json else rows:
+            extra = f" {row['verdict']} (exit {row['exit_status']})" if row["state"] == "done" else ""
+            print(f"{row['id']} {row['state']:<11} {row['config']:<16} {row['commit'][:12]}{extra}")
+        return 0
+    if args.action == "run":
+        ran = queue.run(root, once=args.once, poll=args.poll)
+        print(f"ran {ran} request(s)")
+        return 0
+    if not args.id:
+        raise StateError(f"queue {args.action} needs a request ID")
+    if args.action == "wait":
+        try:
+            res = queue.wait(root, args.id, args.timeout, poll=args.poll)
+        except TimeoutError as error:
+            print(f"ERROR {error}", file=sys.stderr)
+            return 1
+        print(json.dumps(res, indent=2, sort_keys=True))
+        return 0
+    if not args.save:
+        raise StateError("queue result needs --save research/evidence/files/<CTX>/<name>")
+    print(json.dumps(queue.result(root, args.id, args.save), indent=2, sort_keys=True))
+    return 0
+
+
 def cmd_log(args: argparse.Namespace) -> int:
     """Appends a lifecycle event."""
     state = _state(args)
@@ -351,6 +387,19 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("history", help="ledger of digests at unreachable commits")
     p.add_argument("action", choices=["record", "check"])
     p.set_defaults(func=cmd_history)
+    p = sub.add_parser("queue", help="serial build and test queue (one runner per machine)")
+    p.add_argument("action", choices=["submit", "status", "wait", "run", "result"])
+    p.add_argument("id", nargs="?", help="request ID (wait, result)")
+    p.add_argument("--cmd", action="append", help="command of the configuration (repeat, in order)")
+    p.add_argument("--tested", action="append", help="path the run tests (repeat)")
+    p.add_argument("--config", help="configuration name, as for evidence add --config")
+    p.add_argument("--commit", default="HEAD", help="commit to run at (default HEAD)")
+    p.add_argument("--json", action="store_true")
+    p.add_argument("--once", action="store_true", help="run: stop when nothing is pending")
+    p.add_argument("--poll", type=float, default=5.0, help="seconds between checks")
+    p.add_argument("--timeout", type=float, help="wait: give up after this many seconds")
+    p.add_argument("--save", help="result: copy the output to this new evidence file")
+    p.set_defaults(func=cmd_queue)
     p = sub.add_parser("log", help="append a lifecycle event")
     p.add_argument("event")
     p.add_argument("--context")
