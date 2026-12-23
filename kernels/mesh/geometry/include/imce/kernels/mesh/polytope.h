@@ -1,0 +1,588 @@
+// SPDX-License-Identifier: Apache-2.0
+/**
+ * @file
+ * @brief Convex polytopes in any dimension, given by their facet
+ *   half-spaces: measure, normals, a radial coordinate map, point
+ *   classification and the intersection of convex cells.
+ *
+ * Written from the definitions. A Polytope is the intersection of at most
+ * kPolytopeMaxFacets half-spaces @f$n_i \cdot x \le c_i@f$ with unit
+ * normals @f$n_i@f$ (MakePolytope() normalises them). Its level function is
+ * @f$s(x) = \max_i (n_i \cdot x - c_i)@f$, the largest signed distance to a
+ * facet hyperplane (see shapes.h for the classification).
+ *
+ * PolytopeMeasure() computes the volume by Lasserre's recursion
+ * (J. B. Lasserre, J. Optim. Theory Appl. 39 (1983) 363--377):
+ * @f$\mathrm{vol}_D(P) = \frac{1}{D} \sum_i c_i\, \mathrm{vol}_{D-1}(P \cap
+ * \{n_i \cdot x = c_i\})@f$ for a bounded @f$P@f$, each facet being
+ * written in the @f$D - 1@f$ coordinates left after eliminating the
+ * coordinate @f$k@f$ of largest @f$|n_{ik}|@f$ (area factor
+ * @f$1 / |n_{ik}|@f$), down to intervals in one dimension. Rounding is
+ * handled by one relative tolerance @f$\epsilon = 2^{-40}@f$: two
+ * hyperplanes whose unit normals differ by at most @f$\epsilon@f$ in every
+ * component and whose offsets differ by at most @f$\epsilon S@f$, with
+ * @f$S@f$ the largest @f$|c_i|@f$, are the same hyperplane (only the first
+ * counts); a pair with opposite normals in that sense and
+ * @f$c_i + c_j \le \epsilon S@f$ makes the set flat or empty (measure 0);
+ * and a constraint whose normal is parallel to the facet in that sense is
+ * dropped on the facet, or empties it when it is violated there by more
+ * than @f$\epsilon S@f$. An unbounded set gives a recursion that is not
+ * finite and is refused.
+ * @ingroup imce_kernels
+ */
+#ifndef IMCE_KERNELS_MESH_POLYTOPE_H_
+#define IMCE_KERNELS_MESH_POLYTOPE_H_
+
+#include <array>
+#include <cmath>
+#include <cstddef>
+#include <limits>
+#include <span>
+
+#include "imce/foundation/core/result.h"
+#include "imce/foundation/core/status.h"
+#include "imce/kernels/mesh/shapes.h"
+
+namespace imce {
+
+/**
+ * @brief The largest number of facets a Polytope holds.
+ * @ingroup imce_kernels
+ */
+inline constexpr std::size_t kPolytopeMaxFacets = 64;
+
+/**
+ * @brief The half-space @f$\{x : n \cdot x \le c\}@f$.
+ * @tparam Dim The dimension.
+ * @ingroup imce_kernels
+ */
+template <std::size_t Dim>
+struct Halfspace {
+  GeometryPoint<Dim> normal{};  ///< The outward normal @f$n@f$.
+  double offset = 0.0;          ///< The offset @f$c@f$.
+};
+
+/**
+ * @brief A convex polytope, the intersection of its facet half-spaces with
+ *   unit normals; made by MakePolytope(), ToPolytope() or
+ *   IntersectPolytopes().
+ *
+ * The facets are stored as given, redundant ones included; the set may be
+ * empty or unbounded (PolytopeMeasure() refuses an unbounded one).
+ * @tparam Dim The dimension, at least 1.
+ * @ingroup imce_kernels
+ */
+template <std::size_t Dim>
+  requires(Dim >= 1)
+class Polytope {
+ public:
+  /// @return the number of facet half-spaces.
+  [[nodiscard]] std::size_t facet_count() const noexcept { return count_; }
+
+  /**
+   * @brief A facet half-space, with its unit outward normal.
+   * @param[in] facet The facet, @f$0 \le i <@f$ facet_count() (checked).
+   * @return The half-space, or kIndex.
+   */
+  [[nodiscard]] Result<Halfspace<Dim>> Facet(std::size_t facet) const noexcept {
+    if (facet >= count_) {
+      return Status(ErrorCode::kIndex,
+                    "the facet index is outside the polytope");
+    }
+    return facets_[facet];
+  }
+
+  /**
+   * @brief The level function @f$\max_i (n_i \cdot x - c_i)@f$ (minus
+   *   infinity without facets).
+   * @param[in] x A point.
+   * @return @f$s(x)@f$.
+   */
+  [[nodiscard]] double Level(const GeometryPoint<Dim>& x) const noexcept {
+    double level = -std::numeric_limits<double>::infinity();
+    for (std::size_t i = 0; i < count_; ++i) {
+      level = std::fmax(level,
+                        internal_kernels_shapes::Dot(facets_[i].normal, x) -
+                            facets_[i].offset);
+    }
+    return level;
+  }
+
+  /**
+   * @brief Classifies a point by Level() and a tolerance.
+   * @param[in] x The point.
+   * @param[in] tolerance The tolerance @f$\tau \ge 0@f$.
+   * @return The location, or kInvalidArgument for a point that is not
+   *   finite or a tolerance that is negative or not finite.
+   */
+  [[nodiscard]] Result<PointLocation> Classify(const GeometryPoint<Dim>& x,
+                                               double tolerance) const noexcept {
+    if (Status s = internal_kernels_shapes::CheckClassify(x, tolerance);
+        !s.ok()) {
+      return s;
+    }
+    return internal_kernels_shapes::FromLevel(Level(x), tolerance);
+  }
+
+ private:
+  template <std::size_t D>
+    requires(D >= 1)
+  friend Result<Polytope<D>> MakePolytope(
+      std::span<const Halfspace<D>> halfspaces) noexcept;
+
+  Polytope() noexcept = default;
+
+  std::array<Halfspace<Dim>, kPolytopeMaxFacets> facets_{};
+  std::size_t count_ = 0;
+};
+
+/**
+ * @brief The polytope of the given half-spaces, with each normal and offset
+ *   divided by the norm of the normal.
+ * @param[in] halfspaces At most kPolytopeMaxFacets half-spaces (none gives
+ *   the whole space).
+ * @return The polytope, kShape for more than kPolytopeMaxFacets half-spaces
+ *   or kInvalidArgument for a normal or offset that is not finite or a zero
+ *   normal.
+ * @ingroup imce_kernels
+ */
+template <std::size_t Dim>
+  requires(Dim >= 1)
+[[nodiscard]] Result<Polytope<Dim>> MakePolytope(
+    std::span<const Halfspace<Dim>> halfspaces) noexcept {
+  if (halfspaces.size() > kPolytopeMaxFacets) {
+    return Status(ErrorCode::kShape, "too many half-spaces");
+  }
+  Polytope<Dim> polytope;
+  for (const Halfspace<Dim>& h : halfspaces) {
+    if (!internal_kernels_shapes::Finite(h.normal) ||
+        !std::isfinite(h.offset)) {
+      return Status(ErrorCode::kInvalidArgument,
+                    "a half-space is not finite");
+    }
+    const double norm = internal_kernels_shapes::Norm(h.normal);
+    if (norm == 0.0) {
+      return Status(ErrorCode::kInvalidArgument, "a normal is zero");
+    }
+    Halfspace<Dim>& stored = polytope.facets_[polytope.count_];
+    for (std::size_t k = 0; k < Dim; ++k) {
+      stored.normal[k] = h.normal[k] / norm;
+    }
+    stored.offset = h.offset / norm;
+    ++polytope.count_;
+  }
+  return polytope;
+}
+
+/**
+ * @brief The orthotope as a polytope, with its facets in the orthotope's
+ *   order: @f$-x_k \le -\ell_k@f$ and @f$x_k \le u_k@f$.
+ * @param[in] box The orthotope.
+ * @return The polytope.
+ * @ingroup imce_kernels
+ */
+template <std::size_t Dim>
+  requires(Dim >= 1)
+[[nodiscard]] Polytope<Dim> ToPolytope(const Orthotope<Dim>& box) noexcept {
+  std::array<Halfspace<Dim>, 2 * Dim> facets{};
+  for (std::size_t k = 0; k < Dim; ++k) {
+    facets[2 * k].normal[k] = -1.0;
+    facets[2 * k].offset = -box.lower()[k];
+    facets[(2 * k) + 1].normal[k] = 1.0;
+    facets[(2 * k) + 1].offset = box.upper()[k];
+  }
+  // 2 Dim unit half-spaces with finite offsets are accepted while
+  // 2 Dim <= kPolytopeMaxFacets.
+  static_assert(2 * Dim <= kPolytopeMaxFacets, "the box has too many facets");
+  return *MakePolytope<Dim>(facets);
+}
+
+/**
+ * @brief The simplex as a polytope, facet @f$i@f$ opposite vertex
+ *   @f$v_i@f$ with the simplex's FacetNormal() and FacetOffset().
+ * @param[in] simplex The simplex.
+ * @return The polytope.
+ * @ingroup imce_kernels
+ */
+template <std::size_t Dim>
+  requires(Dim >= 1)
+[[nodiscard]] Polytope<Dim> ToPolytope(const Simplex<Dim>& simplex) noexcept {
+  static_assert(Dim + 1 <= kPolytopeMaxFacets,
+                "the simplex has too many facets");
+  std::array<Halfspace<Dim>, Dim + 1> facets{};
+  for (std::size_t i = 0; i <= Dim; ++i) {
+    facets[i].normal = *simplex.FacetNormal(i);
+    facets[i].offset = *simplex.FacetOffset(i);
+  }
+  return *MakePolytope<Dim>(facets);
+}
+
+/**
+ * @brief The intersection of two convex cells: the polytope of the facets
+ *   of `a` followed by those of `b`.
+ * @param[in] a The first polytope.
+ * @param[in] b The second polytope.
+ * @return The intersection (possibly empty), or kShape when it would have
+ *   more than kPolytopeMaxFacets facets.
+ * @ingroup imce_kernels
+ */
+template <std::size_t Dim>
+  requires(Dim >= 1)
+[[nodiscard]] Result<Polytope<Dim>> IntersectPolytopes(
+    const Polytope<Dim>& a, const Polytope<Dim>& b) noexcept {
+  if (a.facet_count() + b.facet_count() > kPolytopeMaxFacets) {
+    return Status(ErrorCode::kShape, "the intersection has too many facets");
+  }
+  std::array<Halfspace<Dim>, kPolytopeMaxFacets> facets{};
+  std::size_t count = 0;
+  for (std::size_t i = 0; i < a.facet_count(); ++i) {
+    facets[count++] = *a.Facet(i);
+  }
+  for (std::size_t i = 0; i < b.facet_count(); ++i) {
+    facets[count++] = *b.Facet(i);
+  }
+  return MakePolytope<Dim>(
+      std::span<const Halfspace<Dim>>(facets.data(), count));
+}
+
+namespace internal_kernels_polytope {
+
+/// The relative tolerance of the measure (see the file description).
+inline constexpr double kRelative = 0x1p-40;
+
+/// Half-spaces of one level of Lasserre's recursion.
+template <std::size_t Dim>
+struct HalfspaceList {
+  std::array<Halfspace<Dim>, kPolytopeMaxFacets> items{};  ///< Unit normals.
+  std::size_t count = 0;  ///< The number of half-spaces used.
+};
+
+/**
+ * @brief Whether two unit vectors agree, or are opposite, to the relative
+ *   tolerance in every component.
+ * @param[in] a The first vector.
+ * @param[in] b The second vector.
+ * @param[in] sign +1 to compare @f$a@f$ with @f$b@f$, -1 with @f$-b@f$.
+ * @return @f$\max_k |a_k - \mathrm{sign}\, b_k| \le \epsilon@f$.
+ */
+template <std::size_t Dim>
+[[nodiscard]] inline bool Aligned(const GeometryPoint<Dim>& a,
+                                  const GeometryPoint<Dim>& b,
+                                  double sign) noexcept {
+  for (std::size_t k = 0; k < Dim; ++k) {
+    if (!(std::fabs(a[k] - (sign * b[k])) <= kRelative)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+/**
+ * @brief The length of the interval cut by one-dimensional half-spaces.
+ * @param[in] list The half-spaces, with normals @f$\pm 1@f$.
+ * @return The length, 0 for an empty or one-point interval and infinity for
+ *   an unbounded one.
+ */
+[[nodiscard]] inline double IntervalLength(
+    const HalfspaceList<1>& list) noexcept {
+  double lower = -std::numeric_limits<double>::infinity();
+  double upper = std::numeric_limits<double>::infinity();
+  for (std::size_t i = 0; i < list.count; ++i) {
+    const Halfspace<1>& h = list.items[i];
+    if (h.normal[0] > 0.0) {
+      upper = std::fmin(upper, h.offset / h.normal[0]);
+    } else {
+      lower = std::fmax(lower, h.offset / h.normal[0]);
+    }
+  }
+  if (!(upper > lower)) {
+    return 0.0;
+  }
+  return upper - lower;
+}
+
+/**
+ * @brief Whether two of the half-spaces have opposite normals and
+ *   @f$c_i + c_j \le \epsilon S@f$, so that their set is flat or empty.
+ * @param[in] list The half-spaces.
+ * @param[in] slack @f$\epsilon S@f$.
+ * @return True for such a pair.
+ */
+template <std::size_t Dim>
+[[nodiscard]] inline bool FlatOrEmpty(const HalfspaceList<Dim>& list,
+                                      double slack) noexcept {
+  for (std::size_t i = 0; i < list.count; ++i) {
+    for (std::size_t j = i + 1; j < list.count; ++j) {
+      if (Aligned(list.items[i].normal, list.items[j].normal, -1.0) &&
+          list.items[i].offset + list.items[j].offset <= slack) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+/**
+ * @brief Whether half-space `i` repeats the hyperplane of an earlier one.
+ * @param[in] list The half-spaces.
+ * @param[in] i The half-space.
+ * @param[in] slack @f$\epsilon S@f$.
+ * @return True when some @f$j < i@f$ has the same hyperplane.
+ */
+template <std::size_t Dim>
+[[nodiscard]] inline bool Repeats(const HalfspaceList<Dim>& list,
+                                  std::size_t i, double slack) noexcept {
+  for (std::size_t j = 0; j < i; ++j) {
+    if (Aligned(list.items[i].normal, list.items[j].normal, 1.0) &&
+        std::fabs(list.items[i].offset - list.items[j].offset) <= slack) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * @brief The half-spaces on the hyperplane of half-space `i`, written in
+ *   the coordinates other than `pivot`.
+ * @param[in] list The half-spaces.
+ * @param[in] i The facet.
+ * @param[in] pivot The eliminated coordinate, where @f$|n_{ik}|@f$ is
+ *   largest.
+ * @param[in] slack @f$\epsilon S@f$.
+ * @param[out] facet The half-spaces of the facet, with unit normals.
+ * @return False when a parallel half-space empties the facet.
+ */
+template <std::size_t Dim>
+[[nodiscard]] inline bool Restrict(const HalfspaceList<Dim>& list,
+                                   std::size_t i, std::size_t pivot,
+                                   double slack,
+                                   HalfspaceList<Dim - 1>& facet) noexcept {
+  const Halfspace<Dim>& on = list.items[i];
+  facet.count = 0;
+  for (std::size_t j = 0; j < list.count; ++j) {
+    if (j == i) {
+      continue;
+    }
+    const Halfspace<Dim>& h = list.items[j];
+    const double ratio = h.normal[pivot] / on.normal[pivot];
+    GeometryPoint<Dim - 1> reduced{};
+    for (std::size_t k = 0, l = 0; k < Dim; ++k) {
+      if (k != pivot) {
+        reduced[l++] = h.normal[k] - (ratio * on.normal[k]);
+      }
+    }
+    const double offset = h.offset - (ratio * on.offset);
+    const double norm = internal_kernels_shapes::Norm(reduced);
+    if (!(norm > kRelative)) {
+      if (offset < -slack) {
+        return false;
+      }
+      continue;
+    }
+    Halfspace<Dim - 1>& stored = facet.items[facet.count++];
+    for (std::size_t l = 0; l + 1 < Dim; ++l) {
+      stored.normal[l] = reduced[l] / norm;
+    }
+    stored.offset = offset / norm;
+  }
+  return true;
+}
+
+/**
+ * @brief Lasserre's recursion (see the file description).
+ * @param[in] list The half-spaces, with unit normals.
+ * @param[in] slack @f$\epsilon S@f$.
+ * @return The volume, or a value that is not finite for an unbounded set.
+ */
+template <std::size_t Dim>
+[[nodiscard]] double Volume(const HalfspaceList<Dim>& list,
+                            double slack) noexcept {
+  if constexpr (Dim == 1) {
+    return IntervalLength(list);
+  } else {
+    if (FlatOrEmpty(list, slack)) {
+      return 0.0;
+    }
+    if (list.count == 0) {
+      return std::numeric_limits<double>::infinity();
+    }
+    double total = 0.0;
+    for (std::size_t i = 0; i < list.count; ++i) {
+      if (Repeats(list, i, slack)) {
+        continue;
+      }
+      const GeometryPoint<Dim>& n = list.items[i].normal;
+      std::size_t pivot = 0;
+      for (std::size_t k = 1; k < Dim; ++k) {
+        if (std::fabs(n[k]) > std::fabs(n[pivot])) {
+          pivot = k;
+        }
+      }
+      HalfspaceList<Dim - 1> facet;
+      if (!Restrict(list, i, pivot, slack, facet)) {
+        continue;
+      }
+      const double area = Volume<Dim - 1>(facet, slack);
+      if (area == 0.0) {
+        continue;
+      }
+      total += list.items[i].offset * area / std::fabs(n[pivot]);
+    }
+    return total / static_cast<double>(Dim);
+  }
+}
+
+}  // namespace internal_kernels_polytope
+
+/**
+ * @brief The volume of a polytope by Lasserre's recursion (see the file
+ *   description), at least 0.
+ *
+ * The cost grows as @f$m^D@f$ for @f$m@f$ facets.
+ * @param[in] polytope The polytope.
+ * @return The volume (0 for an empty or flat polytope), or kInvalidArgument
+ *   for an unbounded polytope (a recursion that is not finite).
+ * @ingroup imce_kernels
+ */
+template <std::size_t Dim>
+  requires(Dim >= 1)
+[[nodiscard]] Result<double> PolytopeMeasure(
+    const Polytope<Dim>& polytope) noexcept {
+  internal_kernels_polytope::HalfspaceList<Dim> list;
+  double scale = 0.0;
+  for (std::size_t i = 0; i < polytope.facet_count(); ++i) {
+    list.items[i] = *polytope.Facet(i);
+    scale = std::fmax(scale, std::fabs(list.items[i].offset));
+  }
+  list.count = polytope.facet_count();
+  const double volume = internal_kernels_polytope::Volume<Dim>(
+      list, internal_kernels_polytope::kRelative * scale);
+  if (!std::isfinite(volume)) {
+    return Status(ErrorCode::kInvalidArgument, "the polytope is unbounded");
+  }
+  return std::fmax(volume, 0.0);
+}
+
+/**
+ * @brief The radial coordinate map of a bounded polytope from the unit
+ *   ball, about an interior point @f$p@f$; made by MakePolytopeMap().
+ *
+ * With the gauge
+ * @f$g(v) = \max_i n_i \cdot v / (c_i - n_i \cdot p)@f$ (positive for
+ * @f$v \ne 0@f$ when the polytope is bounded), the map is
+ * @f$x = p + y\, |y| / g(y)@f$ (and @f$p@f$ for @f$y = 0@f$) and its
+ * inverse @f$y = (x - p)\, g(x - p) / |x - p|@f$: a homeomorphism of the
+ * unit ball onto the polytope that takes the unit sphere onto the boundary
+ * and is linear on each ray from @f$p@f$.
+ * @tparam Dim The dimension, at least 1.
+ * @ingroup imce_kernels
+ */
+template <std::size_t Dim>
+  requires(Dim >= 1)
+class PolytopeMap {
+ public:
+  /// @return the centre @f$p@f$.
+  [[nodiscard]] const GeometryPoint<Dim>& centre() const noexcept {
+    return centre_;
+  }
+
+  /**
+   * @brief The map from the unit ball.
+   * @param[in] y Reference coordinates, @f$|y| \le 1@f$ for the polytope.
+   * @return The point.
+   */
+  [[nodiscard]] GeometryPoint<Dim> Map(
+      const GeometryPoint<Dim>& y) const noexcept {
+    const double length = internal_kernels_shapes::Norm(y);
+    if (length == 0.0) {
+      return centre_;
+    }
+    const double factor = length / Gauge(y);
+    GeometryPoint<Dim> x{};
+    for (std::size_t k = 0; k < Dim; ++k) {
+      x[k] = centre_[k] + (factor * y[k]);
+    }
+    return x;
+  }
+
+  /**
+   * @brief The inverse map.
+   * @param[in] x A point.
+   * @return Its reference coordinates (norm at most 1 inside the polytope).
+   */
+  [[nodiscard]] GeometryPoint<Dim> Inverse(
+      const GeometryPoint<Dim>& x) const noexcept {
+    const GeometryPoint<Dim> v = internal_kernels_shapes::Subtract(x, centre_);
+    const double length = internal_kernels_shapes::Norm(v);
+    GeometryPoint<Dim> y{};
+    if (length == 0.0) {
+      return y;
+    }
+    const double factor = Gauge(v) / length;
+    for (std::size_t k = 0; k < Dim; ++k) {
+      y[k] = factor * v[k];
+    }
+    return y;
+  }
+
+ private:
+  template <std::size_t D>
+    requires(D >= 1)
+  friend Result<PolytopeMap<D>> MakePolytopeMap(
+      const Polytope<D>& polytope, const GeometryPoint<D>& centre) noexcept;
+
+  PolytopeMap(const Polytope<Dim>& polytope,
+              const GeometryPoint<Dim>& centre) noexcept
+      : polytope_(polytope), centre_(centre) {
+    for (std::size_t i = 0; i < polytope_.facet_count(); ++i) {
+      const Halfspace<Dim> h = *polytope_.Facet(i);
+      distances_[i] =
+          h.offset - internal_kernels_shapes::Dot(h.normal, centre_);
+    }
+  }
+
+  // The gauge g(v) of the class description.
+  [[nodiscard]] double Gauge(const GeometryPoint<Dim>& v) const noexcept {
+    double gauge = -std::numeric_limits<double>::infinity();
+    for (std::size_t i = 0; i < polytope_.facet_count(); ++i) {
+      gauge = std::fmax(gauge, internal_kernels_shapes::Dot(
+                                   polytope_.Facet(i)->normal, v) /
+                                   distances_[i]);
+    }
+    return gauge;
+  }
+
+  Polytope<Dim> polytope_;
+  GeometryPoint<Dim> centre_;
+  std::array<double, kPolytopeMaxFacets> distances_{};
+};
+
+/**
+ * @brief The radial map of a bounded polytope about a point strictly
+ *   inside it.
+ * @param[in] polytope The polytope.
+ * @param[in] centre The centre @f$p@f$, with Level() below 0.
+ * @return The map, or kInvalidArgument for a centre that is not finite or
+ *   not strictly inside, or an unbounded polytope (PolytopeMeasure()).
+ * @ingroup imce_kernels
+ */
+template <std::size_t Dim>
+  requires(Dim >= 1)
+[[nodiscard]] Result<PolytopeMap<Dim>> MakePolytopeMap(
+    const Polytope<Dim>& polytope, const GeometryPoint<Dim>& centre) noexcept {
+  if (!internal_kernels_shapes::Finite(centre)) {
+    return Status(ErrorCode::kInvalidArgument, "the centre is not finite");
+  }
+  if (!(polytope.Level(centre) < 0.0)) {
+    return Status(ErrorCode::kInvalidArgument,
+                  "the centre is not strictly inside the polytope");
+  }
+  if (Result<double> measure = PolytopeMeasure(polytope); !measure.ok()) {
+    return measure.status();
+  }
+  return PolytopeMap<Dim>(polytope, centre);
+}
+
+}  // namespace imce
+
+#endif  // IMCE_KERNELS_MESH_POLYTOPE_H_

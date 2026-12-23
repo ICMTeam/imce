@@ -1,0 +1,1032 @@
+// SPDX-License-Identifier: Apache-2.0
+/**
+ * @file
+ * @brief Geometric shapes in any dimension: orthotopes, simplices, balls and
+ *   spheres with their measure, normals, coordinate maps and point
+ *   classification.
+ *
+ * Written from the definitions. A shape of dimension @f$D \ge 1@f$ lives in
+ * @f$\mathbb{R}^D@f$; points are GeometryPoint values (host scalars). Each
+ * shape is a value type made by a factory that checks its data and returns
+ * kInvalidArgument for data that does not define the shape.
+ *
+ * Point classification compares a level function @f$s(x)@f$ of the shape,
+ * negative inside, zero on the boundary and positive outside, with a
+ * caller's tolerance @f$\tau \ge 0@f$: kInside for @f$s < -\tau@f$,
+ * kOutside for @f$s > \tau@f$ and kBoundary otherwise, all as computed
+ * (rounding of @f$s@f$ is not bounded, so a point within rounding of the
+ * boundary may be classified either side when @f$\tau = 0@f$). Each shape
+ * documents its @f$s@f$; for the polytopal shapes it is the largest signed
+ * distance to a facet hyperplane, for balls and spheres the distance to
+ * the centre minus the radius.
+ * @ingroup imce_kernels
+ */
+#ifndef IMCE_KERNELS_MESH_SHAPES_H_
+#define IMCE_KERNELS_MESH_SHAPES_H_
+
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <limits>
+#include <numbers>
+#include <utility>
+
+#include "imce/foundation/core/result.h"
+#include "imce/foundation/core/status.h"
+
+namespace imce {
+
+/**
+ * @brief A point (or vector) of @f$\mathbb{R}^{Dim}@f$.
+ * @tparam Dim The dimension, at least 1.
+ * @ingroup imce_kernels
+ */
+template <std::size_t Dim>
+using GeometryPoint = std::array<double, Dim>;
+
+/**
+ * @brief Where a point lies relative to a shape, as decided by the shape's
+ *   level function and a tolerance (see the file description).
+ * @ingroup imce_kernels
+ */
+enum class PointLocation : std::uint8_t {
+  kInside,    ///< The level function is below @f$-\tau@f$.
+  kBoundary,  ///< The level function is within @f$\tau@f$ of zero.
+  kOutside,   ///< The level function is above @f$\tau@f$.
+};
+
+namespace internal_kernels_shapes {
+
+/**
+ * @brief The dot product of two vectors, summed in index order.
+ * @param[in] a The first vector.
+ * @param[in] b The second vector.
+ * @return @f$\sum_k a_k b_k@f$.
+ */
+template <std::size_t Dim>
+[[nodiscard]] inline double Dot(const GeometryPoint<Dim>& a,
+                                const GeometryPoint<Dim>& b) noexcept {
+  double sum = 0.0;
+  for (std::size_t k = 0; k < Dim; ++k) {
+    sum += a[k] * b[k];
+  }
+  return sum;
+}
+
+/**
+ * @brief The Euclidean norm of a vector, scaled by its largest component so
+ *   that it neither overflows nor underflows to zero for a nonzero vector.
+ * @param[in] v The vector.
+ * @return @f$\|v\|_2@f$.
+ */
+template <std::size_t Dim>
+[[nodiscard]] inline double Norm(const GeometryPoint<Dim>& v) noexcept {
+  double scale = 0.0;
+  for (const double c : v) {
+    scale = std::fmax(scale, std::fabs(c));
+  }
+  if (scale == 0.0 || !std::isfinite(scale)) {
+    return scale;
+  }
+  double sum = 0.0;
+  for (const double c : v) {
+    const double r = c / scale;
+    sum += r * r;
+  }
+  return scale * std::sqrt(sum);
+}
+
+/**
+ * @brief The difference of two points.
+ * @param[in] a The first point.
+ * @param[in] b The second point.
+ * @return @f$a - b@f$.
+ */
+template <std::size_t Dim>
+[[nodiscard]] inline GeometryPoint<Dim> Subtract(
+    const GeometryPoint<Dim>& a, const GeometryPoint<Dim>& b) noexcept {
+  GeometryPoint<Dim> d{};
+  for (std::size_t k = 0; k < Dim; ++k) {
+    d[k] = a[k] - b[k];
+  }
+  return d;
+}
+
+/**
+ * @brief Whether every component of a point is finite.
+ * @param[in] p The point.
+ * @return True when no component is infinite or NaN.
+ */
+template <std::size_t Dim>
+[[nodiscard]] inline bool Finite(const GeometryPoint<Dim>& p) noexcept {
+  return std::ranges::all_of(p, [](double c) { return std::isfinite(c); });
+}
+
+/**
+ * @brief Classifies a level-function value with a tolerance.
+ * @param[in] level The level function at the point.
+ * @param[in] tolerance The tolerance @f$\tau \ge 0@f$.
+ * @return The location.
+ */
+[[nodiscard]] inline PointLocation FromLevel(double level,
+                                             double tolerance) noexcept {
+  if (level < -tolerance) {
+    return PointLocation::kInside;
+  }
+  if (level > tolerance) {
+    return PointLocation::kOutside;
+  }
+  return PointLocation::kBoundary;
+}
+
+/**
+ * @brief Checks the arguments of a classification.
+ * @param[in] x The point.
+ * @param[in] tolerance The tolerance.
+ * @return OK, or kInvalidArgument for a point that is not finite or a
+ *   tolerance that is negative or not finite.
+ */
+template <std::size_t Dim>
+[[nodiscard]] inline Status CheckClassify(const GeometryPoint<Dim>& x,
+                                          double tolerance) noexcept {
+  if (!Finite(x)) {
+    return Status(ErrorCode::kInvalidArgument, "the point is not finite");
+  }
+  if (!std::isfinite(tolerance) || tolerance < 0.0) {
+    return Status(ErrorCode::kInvalidArgument,
+                  "the tolerance is negative or not finite");
+  }
+  return Status::Ok();
+}
+
+/**
+ * @brief A square matrix of order Dim, stored by rows.
+ */
+template <std::size_t Dim>
+using Square = std::array<std::array<double, Dim>, Dim>;
+
+/**
+ * @brief The LU factorisation with partial pivoting of a square matrix:
+ *   @f$P M = L U@f$ with @f$L@f$ unit lower triangular, stored in place.
+ */
+template <std::size_t Dim>
+struct Lu {
+  Square<Dim> factors{};                ///< @f$L@f$ below, @f$U@f$ on and above.
+  std::array<std::size_t, Dim> row{};   ///< Row @f$i@f$ of @f$PM@f$ is row
+                                        ///< `row[i]` of @f$M@f$.
+  double determinant = 0.0;             ///< @f$\det M@f$, the signed product
+                                        ///< of the pivots.
+};
+
+/**
+ * @brief Factorises a square matrix by Gaussian elimination with partial
+ *   pivoting.
+ * @param[in] m The matrix.
+ * @return The factorisation; its determinant is 0 when a pivot is exactly
+ *   zero (the remaining columns are then not eliminated).
+ */
+template <std::size_t Dim>
+[[nodiscard]] inline Lu<Dim> Factorise(const Square<Dim>& m) noexcept {
+  Lu<Dim> lu;
+  lu.factors = m;
+  for (std::size_t i = 0; i < Dim; ++i) {
+    lu.row[i] = i;
+  }
+  double determinant = 1.0;
+  for (std::size_t c = 0; c < Dim; ++c) {
+    std::size_t pivot = c;
+    for (std::size_t r = c + 1; r < Dim; ++r) {
+      if (std::fabs(lu.factors[r][c]) > std::fabs(lu.factors[pivot][c])) {
+        pivot = r;
+      }
+    }
+    if (lu.factors[pivot][c] == 0.0) {
+      lu.determinant = 0.0;
+      return lu;
+    }
+    if (pivot != c) {
+      std::swap(lu.factors[pivot], lu.factors[c]);
+      std::swap(lu.row[pivot], lu.row[c]);
+      determinant = -determinant;
+    }
+    determinant *= lu.factors[c][c];
+    for (std::size_t r = c + 1; r < Dim; ++r) {
+      const double f = lu.factors[r][c] / lu.factors[c][c];
+      lu.factors[r][c] = f;
+      for (std::size_t k = c + 1; k < Dim; ++k) {
+        lu.factors[r][k] -= f * lu.factors[c][k];
+      }
+    }
+  }
+  lu.determinant = determinant;
+  return lu;
+}
+
+/**
+ * @brief Solves @f$M x = b@f$ with the factorisation of a nonsingular
+ *   @f$M@f$.
+ * @param[in] lu The factorisation; its determinant is nonzero.
+ * @param[in] b The right-hand side.
+ * @return @f$x@f$.
+ */
+template <std::size_t Dim>
+[[nodiscard]] inline GeometryPoint<Dim> Solve(
+    const Lu<Dim>& lu, const GeometryPoint<Dim>& b) noexcept {
+  GeometryPoint<Dim> x{};
+  for (std::size_t i = 0; i < Dim; ++i) {
+    double sum = b[lu.row[i]];
+    for (std::size_t k = 0; k < i; ++k) {
+      sum -= lu.factors[i][k] * x[k];
+    }
+    x[i] = sum;
+  }
+  for (std::size_t i = Dim; i-- > 0;) {
+    double sum = x[i];
+    for (std::size_t k = i + 1; k < Dim; ++k) {
+      sum -= lu.factors[i][k] * x[k];
+    }
+    x[i] = sum / lu.factors[i][i];
+  }
+  return x;
+}
+
+/**
+ * @brief @f$\pi^{n/2}@f$ for a non-negative integer @f$n@f$, by repeated
+ *   multiplication.
+ * @param[in] n The exponent's numerator.
+ * @return @f$\pi^{n/2}@f$.
+ */
+[[nodiscard]] inline double PiPowerHalf(std::size_t n) noexcept {
+  double value = (n % 2 == 1) ? std::sqrt(std::numbers::pi) : 1.0;
+  for (std::size_t k = 0; k < n / 2; ++k) {
+    value *= std::numbers::pi;
+  }
+  return value;
+}
+
+/**
+ * @brief @f$\Gamma(n/2 + 1)@f$ for a non-negative integer @f$n@f$, by the
+ *   recurrence @f$\Gamma(x + 1) = x \Gamma(x)@f$ from @f$\Gamma(1) = 1@f$
+ *   or @f$\Gamma(3/2) = \sqrt{\pi} / 2@f$.
+ * @param[in] n The argument's numerator.
+ * @return @f$\Gamma(n/2 + 1)@f$.
+ */
+[[nodiscard]] inline double GammaHalfPlusOne(std::size_t n) noexcept {
+  if (n % 2 == 0) {
+    double value = 1.0;
+    for (std::size_t k = 2; k <= n / 2; ++k) {
+      value *= static_cast<double>(k);
+    }
+    return value;
+  }
+  double value = std::sqrt(std::numbers::pi) / 2.0;
+  for (std::size_t k = 1; k <= (n - 1) / 2; ++k) {
+    value *= static_cast<double>(k) + 0.5;
+  }
+  return value;
+}
+
+}  // namespace internal_kernels_shapes
+
+/**
+ * @brief An orthotope (axis-aligned box)
+ *   @f$\prod_k [\ell_k, u_k]@f$ with @f$\ell_k < u_k@f$; made by
+ *   MakeOrthotope().
+ *
+ * Facet @f$2k@f$ is @f$x_k = \ell_k@f$ with outward normal @f$-e_k@f$ and
+ * facet @f$2k + 1@f$ is @f$x_k = u_k@f$ with normal @f$+e_k@f$. The
+ * coordinate map takes the reference cube @f$[0, 1]^D@f$ affinely onto the
+ * box. The level function is
+ * @f$s(x) = \max_k \max(\ell_k - x_k, x_k - u_k)@f$, the signed distance
+ * inside and the largest axis distance outside.
+ * @tparam Dim The dimension, at least 1.
+ * @ingroup imce_kernels
+ */
+template <std::size_t Dim>
+  requires(Dim >= 1)
+class Orthotope {
+ public:
+  /// @return the lower corner @f$\ell@f$.
+  [[nodiscard]] const GeometryPoint<Dim>& lower() const noexcept {
+    return lower_;
+  }
+  /// @return the upper corner @f$u@f$.
+  [[nodiscard]] const GeometryPoint<Dim>& upper() const noexcept {
+    return upper_;
+  }
+  /// @return the number of facets, @f$2D@f$.
+  [[nodiscard]] static constexpr std::size_t facet_count() noexcept {
+    return 2 * Dim;
+  }
+
+  /// @return the volume @f$\prod_k (u_k - \ell_k)@f$, rounded.
+  [[nodiscard]] double Measure() const noexcept {
+    double volume = 1.0;
+    for (std::size_t k = 0; k < Dim; ++k) {
+      volume *= upper_[k] - lower_[k];
+    }
+    return volume;
+  }
+
+  /**
+   * @brief The outward unit normal of a facet.
+   * @param[in] facet The facet, @f$0 \le f < 2D@f$ (checked: another value
+   *   is refused).
+   * @return @f$-e_k@f$ for @f$f = 2k@f$ and @f$+e_k@f$ for @f$f = 2k + 1@f$,
+   *   or kIndex.
+   */
+  [[nodiscard]] Result<GeometryPoint<Dim>> FacetNormal(
+      std::size_t facet) const noexcept {
+    if (facet >= facet_count()) {
+      return Status(ErrorCode::kIndex, "the facet index is outside the box");
+    }
+    GeometryPoint<Dim> n{};
+    n[facet / 2] = (facet % 2 == 0) ? -1.0 : 1.0;
+    return n;
+  }
+
+  /**
+   * @brief The coordinate map @f$x_k = (1 - \xi_k) \ell_k + \xi_k u_k@f$
+   *   from the reference cube; exact at the corners of the cube.
+   * @param[in] xi Reference coordinates (any values; the cube is
+   *   @f$[0, 1]^D@f$).
+   * @return The point @f$x@f$.
+   */
+  [[nodiscard]] GeometryPoint<Dim> Map(
+      const GeometryPoint<Dim>& xi) const noexcept {
+    GeometryPoint<Dim> x{};
+    for (std::size_t k = 0; k < Dim; ++k) {
+      x[k] = ((1.0 - xi[k]) * lower_[k]) + (xi[k] * upper_[k]);
+    }
+    return x;
+  }
+
+  /**
+   * @brief The inverse map @f$\xi_k = (x_k - \ell_k) / (u_k - \ell_k)@f$.
+   * @param[in] x A point.
+   * @return Its reference coordinates.
+   */
+  [[nodiscard]] GeometryPoint<Dim> Inverse(
+      const GeometryPoint<Dim>& x) const noexcept {
+    GeometryPoint<Dim> xi{};
+    for (std::size_t k = 0; k < Dim; ++k) {
+      xi[k] = (x[k] - lower_[k]) / (upper_[k] - lower_[k]);
+    }
+    return xi;
+  }
+
+  /**
+   * @brief The level function @f$s(x)@f$ (see the class description).
+   * @param[in] x A point.
+   * @return @f$s(x)@f$.
+   */
+  [[nodiscard]] double Level(const GeometryPoint<Dim>& x) const noexcept {
+    double level = -std::numeric_limits<double>::infinity();
+    for (std::size_t k = 0; k < Dim; ++k) {
+      level = std::fmax(level, std::fmax(lower_[k] - x[k], x[k] - upper_[k]));
+    }
+    return level;
+  }
+
+  /**
+   * @brief Classifies a point by Level() and a tolerance.
+   * @param[in] x The point.
+   * @param[in] tolerance The tolerance @f$\tau \ge 0@f$.
+   * @return The location, or kInvalidArgument for a point that is not
+   *   finite or a tolerance that is negative or not finite.
+   */
+  [[nodiscard]] Result<PointLocation> Classify(const GeometryPoint<Dim>& x,
+                                               double tolerance) const noexcept {
+    if (Status s = internal_kernels_shapes::CheckClassify(x, tolerance);
+        !s.ok()) {
+      return s;
+    }
+    return internal_kernels_shapes::FromLevel(Level(x), tolerance);
+  }
+
+ private:
+  template <std::size_t D>
+    requires(D >= 1)
+  friend Result<Orthotope<D>> MakeOrthotope(
+      const GeometryPoint<D>& lower, const GeometryPoint<D>& upper) noexcept;
+
+  Orthotope(const GeometryPoint<Dim>& lower,
+            const GeometryPoint<Dim>& upper) noexcept
+      : lower_(lower), upper_(upper) {}
+
+  GeometryPoint<Dim> lower_;
+  GeometryPoint<Dim> upper_;
+};
+
+/**
+ * @brief The orthotope @f$\prod_k [\ell_k, u_k]@f$.
+ * @param[in] lower The lower corner @f$\ell@f$.
+ * @param[in] upper The upper corner @f$u@f$.
+ * @return The orthotope, or kInvalidArgument for a corner that is not
+ *   finite, @f$u_k \le \ell_k@f$ for some @f$k@f$, or a side
+ *   @f$u_k - \ell_k@f$ that overflows.
+ * @ingroup imce_kernels
+ */
+template <std::size_t Dim>
+  requires(Dim >= 1)
+[[nodiscard]] Result<Orthotope<Dim>> MakeOrthotope(
+    const GeometryPoint<Dim>& lower, const GeometryPoint<Dim>& upper) noexcept {
+  if (!internal_kernels_shapes::Finite(lower) ||
+      !internal_kernels_shapes::Finite(upper)) {
+    return Status(ErrorCode::kInvalidArgument, "a corner is not finite");
+  }
+  for (std::size_t k = 0; k < Dim; ++k) {
+    if (!(lower[k] < upper[k])) {
+      return Status(ErrorCode::kInvalidArgument,
+                    "an upper bound is not above its lower bound");
+    }
+    if (!std::isfinite(upper[k] - lower[k])) {
+      return Status(ErrorCode::kInvalidArgument, "a side overflows");
+    }
+  }
+  return Orthotope<Dim>(lower, upper);
+}
+
+/**
+ * @brief A nondegenerate simplex with vertices @f$v_0, \dots, v_D@f$; made
+ *   by MakeSimplex().
+ *
+ * The coordinate map takes the reference simplex
+ * @f$\{\xi \ge 0, \sum_k \xi_k \le 1\}@f$ affinely onto it,
+ * @f$x = v_0 + J \xi@f$ with column @f$k@f$ of @f$J@f$ equal to
+ * @f$v_{k+1} - v_0@f$; the barycentric coordinates are
+ * @f$\lambda_0 = 1 - \sum_k \xi_k@f$ and @f$\lambda_{k+1} = \xi_k@f$.
+ * Facet @f$i@f$ is the facet opposite @f$v_i@f$ (where @f$\lambda_i = 0@f$);
+ * its outward unit normal is @f$n_i = -\nabla\lambda_i / |\nabla\lambda_i|@f$
+ * and its offset @f$c_i@f$ is the mean of @f$n_i \cdot v_j@f$ over its
+ * vertices @f$j \ne i@f$. The level function is
+ * @f$s(x) = \max_i (n_i \cdot x - c_i)@f$, the largest signed distance to a
+ * facet hyperplane. The map and its inverse are computed with the LU
+ * factorisation (partial pivoting) of @f$J@f$.
+ * @tparam Dim The dimension, at least 1.
+ * @ingroup imce_kernels
+ */
+template <std::size_t Dim>
+  requires(Dim >= 1)
+class Simplex {
+ public:
+  /// The vertices of a simplex.
+  using Vertices = std::array<GeometryPoint<Dim>, Dim + 1>;
+
+  /// @return the vertices @f$v_0, \dots, v_D@f$.
+  [[nodiscard]] const Vertices& vertices() const noexcept { return vertices_; }
+  /// @return the number of facets, @f$D + 1@f$.
+  [[nodiscard]] static constexpr std::size_t facet_count() noexcept {
+    return Dim + 1;
+  }
+  /// @return @f$\det J@f$, positive for a positively oriented simplex.
+  [[nodiscard]] double Determinant() const noexcept { return lu_.determinant; }
+
+  /// @return the volume @f$|\det J| / D!@f$, rounded.
+  [[nodiscard]] double Measure() const noexcept {
+    double volume = std::fabs(lu_.determinant);
+    for (std::size_t k = 2; k <= Dim; ++k) {
+      volume /= static_cast<double>(k);
+    }
+    return volume;
+  }
+
+  /**
+   * @brief The outward unit normal of a facet.
+   * @param[in] facet The facet @f$i@f$, opposite @f$v_i@f$,
+   *   @f$0 \le i \le D@f$ (checked).
+   * @return @f$n_i@f$, or kIndex.
+   */
+  [[nodiscard]] Result<GeometryPoint<Dim>> FacetNormal(
+      std::size_t facet) const noexcept {
+    if (facet >= facet_count()) {
+      return Status(ErrorCode::kIndex,
+                    "the facet index is outside the simplex");
+    }
+    return normals_[facet];
+  }
+
+  /**
+   * @brief The offset of a facet hyperplane @f$n_i \cdot x = c_i@f$.
+   * @param[in] facet The facet @f$0 \le i \le D@f$ (checked).
+   * @return @f$c_i@f$, or kIndex.
+   */
+  [[nodiscard]] Result<double> FacetOffset(std::size_t facet) const noexcept {
+    if (facet >= facet_count()) {
+      return Status(ErrorCode::kIndex,
+                    "the facet index is outside the simplex");
+    }
+    return offsets_[facet];
+  }
+
+  /**
+   * @brief The coordinate map @f$x = v_0 + J \xi@f$.
+   * @param[in] xi Reference coordinates.
+   * @return The point.
+   */
+  [[nodiscard]] GeometryPoint<Dim> Map(
+      const GeometryPoint<Dim>& xi) const noexcept {
+    GeometryPoint<Dim> x = vertices_[0];
+    for (std::size_t k = 0; k < Dim; ++k) {
+      for (std::size_t j = 0; j < Dim; ++j) {
+        x[k] += (vertices_[j + 1][k] - vertices_[0][k]) * xi[j];
+      }
+    }
+    return x;
+  }
+
+  /**
+   * @brief The inverse map @f$\xi = J^{-1} (x - v_0)@f$.
+   * @param[in] x A point.
+   * @return Its reference coordinates.
+   */
+  [[nodiscard]] GeometryPoint<Dim> Inverse(
+      const GeometryPoint<Dim>& x) const noexcept {
+    return internal_kernels_shapes::Solve(
+        lu_, internal_kernels_shapes::Subtract(x, vertices_[0]));
+  }
+
+  /**
+   * @brief The barycentric coordinates of a point.
+   * @param[in] x A point.
+   * @return @f$(\lambda_0, \dots, \lambda_D)@f$ from Inverse().
+   */
+  [[nodiscard]] std::array<double, Dim + 1> Barycentric(
+      const GeometryPoint<Dim>& x) const noexcept {
+    const GeometryPoint<Dim> xi = Inverse(x);
+    std::array<double, Dim + 1> lambda{};
+    double sum = 0.0;
+    for (std::size_t k = 0; k < Dim; ++k) {
+      lambda[k + 1] = xi[k];
+      sum += xi[k];
+    }
+    lambda[0] = 1.0 - sum;
+    return lambda;
+  }
+
+  /**
+   * @brief The level function @f$s(x)@f$ (see the class description).
+   * @param[in] x A point.
+   * @return @f$s(x)@f$.
+   */
+  [[nodiscard]] double Level(const GeometryPoint<Dim>& x) const noexcept {
+    double level = -std::numeric_limits<double>::infinity();
+    for (std::size_t i = 0; i <= Dim; ++i) {
+      level = std::fmax(
+          level, internal_kernels_shapes::Dot(normals_[i], x) - offsets_[i]);
+    }
+    return level;
+  }
+
+  /**
+   * @brief Classifies a point by Level() and a tolerance.
+   * @param[in] x The point.
+   * @param[in] tolerance The tolerance @f$\tau \ge 0@f$.
+   * @return The location, or kInvalidArgument for a point that is not
+   *   finite or a tolerance that is negative or not finite.
+   */
+  [[nodiscard]] Result<PointLocation> Classify(const GeometryPoint<Dim>& x,
+                                               double tolerance) const noexcept {
+    if (Status s = internal_kernels_shapes::CheckClassify(x, tolerance);
+        !s.ok()) {
+      return s;
+    }
+    return internal_kernels_shapes::FromLevel(Level(x), tolerance);
+  }
+
+ private:
+  template <std::size_t D>
+    requires(D >= 1)
+  friend Result<Simplex<D>> MakeSimplex(
+      const std::array<GeometryPoint<D>, D + 1>& vertices) noexcept;
+
+  Simplex(const Vertices& vertices,
+          const internal_kernels_shapes::Lu<Dim>& lu) noexcept
+      : vertices_(vertices), lu_(lu) {
+    // Row k of J^{-1} is the gradient of lambda_{k+1}: solve J^T g = e_k
+    // through the columns of J^{-1}, which are J^{-1} e_j.
+    internal_kernels_shapes::Square<Dim> inverse{};
+    for (std::size_t j = 0; j < Dim; ++j) {
+      GeometryPoint<Dim> e{};
+      e[j] = 1.0;
+      const GeometryPoint<Dim> column = internal_kernels_shapes::Solve(lu_, e);
+      for (std::size_t k = 0; k < Dim; ++k) {
+        inverse[k][j] = column[k];
+      }
+    }
+    GeometryPoint<Dim> gradient0{};
+    for (std::size_t k = 0; k < Dim; ++k) {
+      for (std::size_t j = 0; j < Dim; ++j) {
+        gradient0[j] -= inverse[k][j];
+      }
+      SetFacet(k + 1, inverse[k]);
+    }
+    SetFacet(0, gradient0);
+  }
+
+  // Sets facet i from the gradient of lambda_i.
+  void SetFacet(std::size_t i, const GeometryPoint<Dim>& gradient) noexcept {
+    const double norm = internal_kernels_shapes::Norm(gradient);
+    GeometryPoint<Dim> n{};
+    for (std::size_t k = 0; k < Dim; ++k) {
+      n[k] = -gradient[k] / norm;
+    }
+    double offset = 0.0;
+    for (std::size_t j = 0; j <= Dim; ++j) {
+      if (j != i) {
+        offset += internal_kernels_shapes::Dot(n, vertices_[j]);
+      }
+    }
+    normals_[i] = n;
+    offsets_[i] = offset / static_cast<double>(Dim);
+  }
+
+  Vertices vertices_;
+  internal_kernels_shapes::Lu<Dim> lu_;
+  std::array<GeometryPoint<Dim>, Dim + 1> normals_{};
+  std::array<double, Dim + 1> offsets_{};
+};
+
+/**
+ * @brief The simplex with the given vertices.
+ *
+ * The simplex is refused as degenerate when
+ * @f$|\det J| \le 2^{-40} \prod_k |v_{k+1} - v_0|@f$ (Hadamard's bound
+ * times @f$2^{-40}@f$: the vertices are affinely dependent to about
+ * @f$10^{-12}@f$ relative, or exactly).
+ * @param[in] vertices The vertices @f$v_0, \dots, v_D@f$.
+ * @return The simplex, or kInvalidArgument for a vertex that is not finite,
+ *   an edge @f$v_{k+1} - v_0@f$ that is zero or overflows, or a degenerate
+ *   simplex.
+ * @ingroup imce_kernels
+ */
+template <std::size_t Dim>
+  requires(Dim >= 1)
+[[nodiscard]] Result<Simplex<Dim>> MakeSimplex(
+    const std::array<GeometryPoint<Dim>, Dim + 1>& vertices) noexcept {
+  for (const GeometryPoint<Dim>& v : vertices) {
+    if (!internal_kernels_shapes::Finite(v)) {
+      return Status(ErrorCode::kInvalidArgument, "a vertex is not finite");
+    }
+  }
+  internal_kernels_shapes::Square<Dim> jacobian{};
+  double hadamard = 1.0;
+  for (std::size_t j = 0; j < Dim; ++j) {
+    const GeometryPoint<Dim> edge =
+        internal_kernels_shapes::Subtract(vertices[j + 1], vertices[0]);
+    const double length = internal_kernels_shapes::Norm(edge);
+    if (!std::isfinite(length) || length == 0.0) {
+      return Status(ErrorCode::kInvalidArgument,
+                    "an edge is zero or overflows");
+    }
+    hadamard *= length;
+    for (std::size_t k = 0; k < Dim; ++k) {
+      jacobian[k][j] = edge[k];
+    }
+  }
+  const internal_kernels_shapes::Lu<Dim> lu =
+      internal_kernels_shapes::Factorise(jacobian);
+  constexpr double kDegenerate = 0x1p-40;
+  if (!(std::fabs(lu.determinant) > kDegenerate * hadamard)) {
+    return Status(ErrorCode::kInvalidArgument, "the simplex is degenerate");
+  }
+  return Simplex<Dim>(vertices, lu);
+}
+
+/**
+ * @brief A closed ball @f$\{x : |x - c| \le r\}@f$ with @f$r > 0@f$; made by
+ *   MakeBall().
+ *
+ * The coordinate map takes the unit ball onto it, @f$x = c + r y@f$. The
+ * level function is @f$s(x) = |x - c| - r@f$.
+ * @tparam Dim The dimension, at least 1.
+ * @ingroup imce_kernels
+ */
+template <std::size_t Dim>
+  requires(Dim >= 1)
+class Ball {
+ public:
+  /// @return the centre @f$c@f$.
+  [[nodiscard]] const GeometryPoint<Dim>& centre() const noexcept {
+    return centre_;
+  }
+  /// @return the radius @f$r@f$.
+  [[nodiscard]] double radius() const noexcept { return radius_; }
+
+  /// @return the volume @f$\pi^{D/2} r^D / \Gamma(D/2 + 1)@f$, rounded.
+  [[nodiscard]] double Measure() const noexcept {
+    return internal_kernels_shapes::PiPowerHalf(Dim) *
+           std::pow(radius_, static_cast<double>(Dim)) /
+           internal_kernels_shapes::GammaHalfPlusOne(Dim);
+  }
+
+  /**
+   * @brief The outward unit normal of the sphere through a point,
+   *   @f$(x - c) / |x - c|@f$.
+   * @param[in] x A point other than the centre.
+   * @return The normal, or kInvalidArgument for the centre or a point that
+   *   is not finite.
+   */
+  [[nodiscard]] Result<GeometryPoint<Dim>> Normal(
+      const GeometryPoint<Dim>& x) const noexcept {
+    if (!internal_kernels_shapes::Finite(x)) {
+      return Status(ErrorCode::kInvalidArgument, "the point is not finite");
+    }
+    GeometryPoint<Dim> d = internal_kernels_shapes::Subtract(x, centre_);
+    const double norm = internal_kernels_shapes::Norm(d);
+    if (norm == 0.0) {
+      return Status(ErrorCode::kInvalidArgument,
+                    "the normal at the centre is not defined");
+    }
+    for (double& c : d) {
+      c /= norm;
+    }
+    return d;
+  }
+
+  /**
+   * @brief The coordinate map @f$x = c + r y@f$ from the unit ball.
+   * @param[in] y Reference coordinates.
+   * @return The point.
+   */
+  [[nodiscard]] GeometryPoint<Dim> Map(
+      const GeometryPoint<Dim>& y) const noexcept {
+    GeometryPoint<Dim> x{};
+    for (std::size_t k = 0; k < Dim; ++k) {
+      x[k] = centre_[k] + (radius_ * y[k]);
+    }
+    return x;
+  }
+
+  /**
+   * @brief The inverse map @f$y = (x - c) / r@f$.
+   * @param[in] x A point.
+   * @return Its reference coordinates.
+   */
+  [[nodiscard]] GeometryPoint<Dim> Inverse(
+      const GeometryPoint<Dim>& x) const noexcept {
+    GeometryPoint<Dim> y{};
+    for (std::size_t k = 0; k < Dim; ++k) {
+      y[k] = (x[k] - centre_[k]) / radius_;
+    }
+    return y;
+  }
+
+  /**
+   * @brief The level function @f$|x - c| - r@f$.
+   * @param[in] x A point.
+   * @return @f$s(x)@f$.
+   */
+  [[nodiscard]] double Level(const GeometryPoint<Dim>& x) const noexcept {
+    return internal_kernels_shapes::Norm(
+               internal_kernels_shapes::Subtract(x, centre_)) -
+           radius_;
+  }
+
+  /**
+   * @brief Classifies a point by Level() and a tolerance.
+   * @param[in] x The point.
+   * @param[in] tolerance The tolerance @f$\tau \ge 0@f$.
+   * @return The location, or kInvalidArgument for a point that is not
+   *   finite or a tolerance that is negative or not finite.
+   */
+  [[nodiscard]] Result<PointLocation> Classify(const GeometryPoint<Dim>& x,
+                                               double tolerance) const noexcept {
+    if (Status s = internal_kernels_shapes::CheckClassify(x, tolerance);
+        !s.ok()) {
+      return s;
+    }
+    return internal_kernels_shapes::FromLevel(Level(x), tolerance);
+  }
+
+ private:
+  template <std::size_t D>
+    requires(D >= 1)
+  friend Result<Ball<D>> MakeBall(const GeometryPoint<D>& centre,
+                                  double radius) noexcept;
+
+  Ball(const GeometryPoint<Dim>& centre, double radius) noexcept
+      : centre_(centre), radius_(radius) {}
+
+  GeometryPoint<Dim> centre_;
+  double radius_;
+};
+
+/**
+ * @brief The ball of centre `centre` and radius `radius`.
+ * @param[in] centre The centre @f$c@f$.
+ * @param[in] radius The radius @f$r@f$.
+ * @return The ball, or kInvalidArgument for a centre that is not finite or
+ *   a radius that is not finite and positive.
+ * @ingroup imce_kernels
+ */
+template <std::size_t Dim>
+  requires(Dim >= 1)
+[[nodiscard]] Result<Ball<Dim>> MakeBall(const GeometryPoint<Dim>& centre,
+                                         double radius) noexcept {
+  if (!internal_kernels_shapes::Finite(centre)) {
+    return Status(ErrorCode::kInvalidArgument, "the centre is not finite");
+  }
+  if (!std::isfinite(radius) || !(radius > 0.0)) {
+    return Status(ErrorCode::kInvalidArgument,
+                  "the radius is not finite and positive");
+  }
+  return Ball<Dim>(centre, radius);
+}
+
+/**
+ * @brief The sphere @f$\{x : |x - c| = r\}@f$, @f$r > 0@f$, of dimension
+ *   @f$D - 1@f$ in @f$\mathbb{R}^D@f$, @f$D \ge 2@f$; made by MakeSphere().
+ *
+ * Its coordinate map is given by the hyperspherical angles
+ * @f$\varphi_1, \dots, \varphi_{D-1}@f$, with
+ * @f$\varphi_1, \dots, \varphi_{D-2} \in [0, \pi]@f$ and
+ * @f$\varphi_{D-1} \in [0, 2\pi)@f$:
+ * @f$x_k = c_k + r \cos\varphi_k \prod_{j<k} \sin\varphi_j@f$ for
+ * @f$k < D@f$ and @f$x_D = c_D + r \prod_{j<D} \sin\varphi_j@f$
+ * (1-based). Its area element is
+ * @f$r^{D-1} \prod_{j=1}^{D-2} \sin^{D-1-j}\varphi_j@f$. The level function
+ * is @f$s(x) = |x - c| - r@f$, so kInside means inside the enclosed ball
+ * and kBoundary means on the sphere within the tolerance.
+ * @tparam Dim The dimension of the space, at least 2.
+ * @ingroup imce_kernels
+ */
+template <std::size_t Dim>
+  requires(Dim >= 2)
+class Sphere {
+ public:
+  /// Hyperspherical angles @f$\varphi_1, \dots, \varphi_{D-1}@f$.
+  using Angles = std::array<double, Dim - 1>;
+
+  /// @return the centre @f$c@f$.
+  [[nodiscard]] const GeometryPoint<Dim>& centre() const noexcept {
+    return centre_;
+  }
+  /// @return the radius @f$r@f$.
+  [[nodiscard]] double radius() const noexcept { return radius_; }
+
+  /// @return the area @f$2 \pi^{D/2} r^{D-1} / \Gamma(D/2)@f$, rounded.
+  [[nodiscard]] double Measure() const noexcept {
+    // Gamma(D/2) = Gamma((D - 2)/2 + 1).
+    return 2.0 * internal_kernels_shapes::PiPowerHalf(Dim) *
+           std::pow(radius_, static_cast<double>(Dim - 1)) /
+           internal_kernels_shapes::GammaHalfPlusOne(Dim - 2);
+  }
+
+  /**
+   * @brief The outward unit normal @f$(x - c) / |x - c|@f$.
+   * @param[in] x A point other than the centre.
+   * @return The normal, or kInvalidArgument for the centre or a point that
+   *   is not finite.
+   */
+  [[nodiscard]] Result<GeometryPoint<Dim>> Normal(
+      const GeometryPoint<Dim>& x) const noexcept {
+    if (!internal_kernels_shapes::Finite(x)) {
+      return Status(ErrorCode::kInvalidArgument, "the point is not finite");
+    }
+    GeometryPoint<Dim> d = internal_kernels_shapes::Subtract(x, centre_);
+    const double norm = internal_kernels_shapes::Norm(d);
+    if (norm == 0.0) {
+      return Status(ErrorCode::kInvalidArgument,
+                    "the normal at the centre is not defined");
+    }
+    for (double& c : d) {
+      c /= norm;
+    }
+    return d;
+  }
+
+  /**
+   * @brief The coordinate map from hyperspherical angles (see the class
+   *   description).
+   * @param[in] phi The angles.
+   * @return The point of the sphere.
+   */
+  [[nodiscard]] GeometryPoint<Dim> Map(const Angles& phi) const noexcept {
+    GeometryPoint<Dim> x{};
+    double product = radius_;
+    for (std::size_t k = 0; k + 1 < Dim; ++k) {
+      x[k] = centre_[k] + (product * std::cos(phi[k]));
+      product *= std::sin(phi[k]);
+    }
+    x[Dim - 1] = centre_[Dim - 1] + product;
+    return x;
+  }
+
+  /**
+   * @brief The angles of the radial projection of a point onto the sphere:
+   *   @f$\varphi_k = \operatorname{atan2}(\rho_{k+1}, x_k - c_k)@f$ with
+   *   @f$\rho_{k+1}@f$ the norm of the components after @f$k@f$, for
+   *   @f$k \le D - 2@f$, and
+   *   @f$\varphi_{D-1} = \operatorname{atan2}(x_D - c_D, x_{D-1} -
+   *   c_{D-1})@f$ taken in @f$[0, 2\pi)@f$.
+   * @param[in] x A point other than the centre.
+   * @return The angles, or kInvalidArgument for the centre or a point that
+   *   is not finite.
+   */
+  [[nodiscard]] Result<Angles> Inverse(
+      const GeometryPoint<Dim>& x) const noexcept {
+    if (!internal_kernels_shapes::Finite(x)) {
+      return Status(ErrorCode::kInvalidArgument, "the point is not finite");
+    }
+    const GeometryPoint<Dim> d = internal_kernels_shapes::Subtract(x, centre_);
+    if (internal_kernels_shapes::Norm(d) == 0.0) {
+      return Status(ErrorCode::kInvalidArgument,
+                    "the centre has no angles");
+    }
+    Angles phi{};
+    for (std::size_t k = 0; k + 2 < Dim; ++k) {
+      GeometryPoint<Dim> tail{};
+      for (std::size_t j = k + 1; j < Dim; ++j) {
+        tail[j] = d[j];
+      }
+      phi[k] = std::atan2(internal_kernels_shapes::Norm(tail), d[k]);
+    }
+    double last = std::atan2(d[Dim - 1], d[Dim - 2]);
+    if (last < 0.0) {
+      last += 2.0 * std::numbers::pi;
+    }
+    phi[Dim - 2] = last;
+    return phi;
+  }
+
+  /**
+   * @brief The area element of the coordinate map.
+   * @param[in] phi The angles.
+   * @return @f$r^{D-1} \prod_{j=1}^{D-2} \sin^{D-1-j}\varphi_j@f$.
+   */
+  [[nodiscard]] double AreaElement(const Angles& phi) const noexcept {
+    double element = std::pow(radius_, static_cast<double>(Dim - 1));
+    for (std::size_t j = 0; j + 2 < Dim; ++j) {
+      element *= std::pow(std::sin(phi[j]), static_cast<double>(Dim - 2 - j));
+    }
+    return element;
+  }
+
+  /**
+   * @brief The level function @f$|x - c| - r@f$.
+   * @param[in] x A point.
+   * @return @f$s(x)@f$.
+   */
+  [[nodiscard]] double Level(const GeometryPoint<Dim>& x) const noexcept {
+    return internal_kernels_shapes::Norm(
+               internal_kernels_shapes::Subtract(x, centre_)) -
+           radius_;
+  }
+
+  /**
+   * @brief Classifies a point by Level() and a tolerance.
+   * @param[in] x The point.
+   * @param[in] tolerance The tolerance @f$\tau \ge 0@f$.
+   * @return The location, or kInvalidArgument for a point that is not
+   *   finite or a tolerance that is negative or not finite.
+   */
+  [[nodiscard]] Result<PointLocation> Classify(const GeometryPoint<Dim>& x,
+                                               double tolerance) const noexcept {
+    if (Status s = internal_kernels_shapes::CheckClassify(x, tolerance);
+        !s.ok()) {
+      return s;
+    }
+    return internal_kernels_shapes::FromLevel(Level(x), tolerance);
+  }
+
+ private:
+  template <std::size_t D>
+    requires(D >= 2)
+  friend Result<Sphere<D>> MakeSphere(const GeometryPoint<D>& centre,
+                                      double radius) noexcept;
+
+  Sphere(const GeometryPoint<Dim>& centre, double radius) noexcept
+      : centre_(centre), radius_(radius) {}
+
+  GeometryPoint<Dim> centre_;
+  double radius_;
+};
+
+/**
+ * @brief The sphere of centre `centre` and radius `radius`.
+ * @param[in] centre The centre @f$c@f$.
+ * @param[in] radius The radius @f$r@f$.
+ * @return The sphere, or kInvalidArgument for a centre that is not finite
+ *   or a radius that is not finite and positive.
+ * @ingroup imce_kernels
+ */
+template <std::size_t Dim>
+  requires(Dim >= 2)
+[[nodiscard]] Result<Sphere<Dim>> MakeSphere(const GeometryPoint<Dim>& centre,
+                                             double radius) noexcept {
+  if (!internal_kernels_shapes::Finite(centre)) {
+    return Status(ErrorCode::kInvalidArgument, "the centre is not finite");
+  }
+  if (!std::isfinite(radius) || !(radius > 0.0)) {
+    return Status(ErrorCode::kInvalidArgument,
+                  "the radius is not finite and positive");
+  }
+  return Sphere<Dim>(centre, radius);
+}
+
+}  // namespace imce
+
+#endif  // IMCE_KERNELS_MESH_SHAPES_H_
