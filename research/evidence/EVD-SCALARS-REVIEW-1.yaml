@@ -1,0 +1,21 @@
+kind: Evidence
+id: EVD-SCALARS-REVIEW-1
+type: review
+by: codex
+verdict: fail
+commit: 0e3ce709118152a085e9a34647216cb0f6db627a
+command: tools/imce-os review CTX-F-SCALARS --notes notes1.md (codex exec, high)
+recorded_at: '2026-12-23T06:52:29+00:00'
+sources:
+- path: research/evidence/files/CTX-F-SCALARS/review-0e3ce70.md
+  sha256: caf62e0216b49931b14ebead67b69ca5516534b1f9dee7740b7c994a778808dc
+tested_inputs:
+  foundation/array/scalars: 7b56fc7df68fb5612e422c47d05681f8b225c19af448510c82f7db75cb1777c5
+supports:
+- CLM-SCALARS-TYPES-VIEWS
+claim_specs:
+  CLM-SCALARS-TYPES-VIEWS: 109da64a0f5a4fa14b51bbe520e447b8f64eec30e787e2cea98d67a167a8349c
+input_exports:
+  CTX-F-ARRAY: 6a17f0e750e01c230873878b941c8daee1f95518e09e6d2d70fbe669eefb8784
+  CTX-SCOPE-2: 33278ea087e726699dbfb49f7b3cf09555bb7e26ae81262d1588c0ebeea94ab0
+subject: d9cc823a5cfa8d63597736674390d310c82200c36121160996c8961b140e2126
