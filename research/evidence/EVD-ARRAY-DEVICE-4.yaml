@@ -1,0 +1,37 @@
+kind: Evidence
+id: EVD-ARRAY-DEVICE-4
+type: device
+by: claude
+verdict: pass
+commit: 1fd26923757e32c0ebb0b82b494b50fb274472f5
+command: rm -rf build/array-cuda-debug && CXX=g++-15 cmake -S . -B build/array-cuda-debug
+  -G Ninja -DCMAKE_BUILD_TYPE=Debug -DIMCE_WARNINGS_AS_ERRORS=ON -DIMCE_RUNTIME_CUDA=ON
+  -DIMCE_REQUIRE_DOXYGEN=ON -DCMAKE_CUDA_COMPILER=/usr/local/cuda-13.3/bin/nvcc
+  -DCMAKE_CUDA_HOST_COMPILER=g++-15 && cmake --build build/array-cuda-debug -v &&
+  ctest --test-dir build/array-cuda-debug -R '^imce[.]foundation[.](array|runtime)[.]'
+  -V && rm -rf build/array-cuda-release && CXX=g++-15 cmake -S . -B build/array-cuda-release
+  -G Ninja -DCMAKE_BUILD_TYPE=Release -DIMCE_WARNINGS_AS_ERRORS=ON -DIMCE_RUNTIME_CUDA=ON
+  -DIMCE_REQUIRE_DOXYGEN=ON -DCMAKE_CUDA_COMPILER=/usr/local/cuda-13.3/bin/nvcc
+  -DCMAKE_CUDA_HOST_COMPILER=g++-15 && cmake --build build/array-cuda-release -v
+  && ctest --test-dir build/array-cuda-release -R '^imce[.]foundation[.](array|runtime)[.]'
+  -V (RTX 3060, CUDA 13.3)
+recorded_at: '2026-12-23T01:17:14+00:00'
+sources:
+- path: research/evidence/files/CTX-F-ARRAY/device-cuda-sm86-4.log
+  sha256: 11104b340ee7b2a3b7d2f0ff5f42ca238808c8bee6b65fefe694a1c59ca6e751
+tested_inputs:
+  foundation: e55e1d74b795843ffcd7a84110dc8a538aa0bba917461069960815b32454294d
+  foundation/array: 987613eaa0740d086e49e22bad7f1d35ab3c1dc37192cecc16a1a6ba0bd060c6
+  research/interfaces/array.json: 8d864d20abace22437991173ee50e388a28f9a6c7ea880dd07048e0b15fc188c
+  notices/CTX-F-ARRAY.txt: 6596da05876c72a210c1a24f7b20786b433bed5e758041eace5d2a2ff330a110
+supports:
+- CLM-ARRAY-SPACES
+- CLM-ARRAY-REFUSALS
+claim_specs:
+  CLM-ARRAY-SPACES: fa060bbb159d0c5683e13d5c1dae2640d156de9a16c2eb0761b05aef6b448b2b
+  CLM-ARRAY-REFUSALS: f43902c5b66628d282a4999f7ab0b1ce402f7e75be8809863045cbbfcb2f7806
+config: cuda-sm86
+input_exports:
+  CTX-F-RUNTIME: 724d141459816ca9422c7d28b0ca1bf51b8d7bb4a96a63ca98bd572cde9e6860
+  CTX-PORTMAP: b00100e1a9d6d88e9c38931f984d3517f882df52d0a750bf10e8ef2ea7eea4fd
+subject: aaee23595d9eeaa882a69dc4986f0026174237ead14f79ecff0b9010719a2318

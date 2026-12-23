@@ -55,22 +55,22 @@ statement: 'foundation.array provides Extents, Layout (left, right and given non
   and SPDX checks in the CPU runs. The device runs record the commit, the toolchain,
   the GPU (nvidia-smi) and the command. The tests are what these cases show; they
   are not a proof of the absence of other defects.'
-status: proposed
+status: verified
 inputs:
 - foundation/array
 - research/interfaces/array.json
 evidence:
-- EVD-ARRAY-DEBUG-GCC-3
-- EVD-ARRAY-DEBUG-CLANG-3
-- EVD-ARRAY-RELEASE-GCC-3
-- EVD-ARRAY-RELEASE-CLANG-3
-- EVD-ARRAY-DEVICE-3
-- EVD-ARRAY-REVIEW-10
+- EVD-ARRAY-DEBUG-GCC-4
+- EVD-ARRAY-DEBUG-CLANG-4
+- EVD-ARRAY-RELEASE-GCC-4
+- EVD-ARRAY-RELEASE-CLANG-4
+- EVD-ARRAY-DEVICE-4
+- EVD-ARRAY-REVIEW-11
 input_hashes:
-  claim: 5b5f77407df61a325a8485d1ead414a7a2368608bed6eae019c24ed20dff65d7
+  claim: 4509b928c8a65255c3a93a52788d19941404dd4f639a38795b36ca4b187ff70e
   foundation: e55e1d74b795843ffcd7a84110dc8a538aa0bba917461069960815b32454294d
   foundation/array: 987613eaa0740d086e49e22bad7f1d35ab3c1dc37192cecc16a1a6ba0bd060c6
   notices/CTX-F-ARRAY.txt: 6596da05876c72a210c1a24f7b20786b433bed5e758041eace5d2a2ff330a110
   research/interfaces/array.json: 8d864d20abace22437991173ee50e388a28f9a6c7ea880dd07048e0b15fc188c
-sealed_at: '2026-12-14T09:26:06+00:00'
-sealed_commit: a98d2fcfd857fd43cab8f61c9f786b961c65513e
+sealed_at: '2026-12-23T01:21:42+00:00'
+sealed_commit: 1fd26923757e32c0ebb0b82b494b50fb274472f5

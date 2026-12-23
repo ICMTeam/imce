@@ -3,7 +3,7 @@
     "CLM-ARRAY-INTERFACE": {
       "acceptance": "A1",
       "input_hashes": {
-        "claim": "680ce5e19f48e4170d9707dc14b18b543c63d0a5f17eb852c2897e4a87be4fef",
+        "claim": "32cf9043a4e61c71137534b8320c8cdaf673f6e2d6718bfa200992f46c4b2294",
         "foundation": "e55e1d74b795843ffcd7a84110dc8a538aa0bba917461069960815b32454294d",
         "foundation/array": "987613eaa0740d086e49e22bad7f1d35ab3c1dc37192cecc16a1a6ba0bd060c6",
         "notices/CTX-F-ARRAY.txt": "6596da05876c72a210c1a24f7b20786b433bed5e758041eace5d2a2ff330a110",
@@ -15,7 +15,7 @@
     "CLM-ARRAY-REFUSALS": {
       "acceptance": "A2",
       "input_hashes": {
-        "claim": "e72bc50529e3a10a3fa17cf681083e2f9d45c64026cb1a8dce75e3df2100646a",
+        "claim": "4fb02f578501663847aedca9fefa2550e300c8aaabea4b07e4eeff4748d8bf72",
         "foundation": "e55e1d74b795843ffcd7a84110dc8a538aa0bba917461069960815b32454294d",
         "foundation/array": "987613eaa0740d086e49e22bad7f1d35ab3c1dc37192cecc16a1a6ba0bd060c6",
         "notices/CTX-F-ARRAY.txt": "6596da05876c72a210c1a24f7b20786b433bed5e758041eace5d2a2ff330a110",
@@ -27,7 +27,7 @@
     "CLM-ARRAY-SPACES": {
       "acceptance": "A1",
       "input_hashes": {
-        "claim": "5b5f77407df61a325a8485d1ead414a7a2368608bed6eae019c24ed20dff65d7",
+        "claim": "4509b928c8a65255c3a93a52788d19941404dd4f639a38795b36ca4b187ff70e",
         "foundation": "e55e1d74b795843ffcd7a84110dc8a538aa0bba917461069960815b32454294d",
         "foundation/array": "987613eaa0740d086e49e22bad7f1d35ab3c1dc37192cecc16a1a6ba0bd060c6",
         "notices/CTX-F-ARRAY.txt": "6596da05876c72a210c1a24f7b20786b433bed5e758041eace5d2a2ff330a110",
@@ -37,14 +37,14 @@
       "status": "verified"
     }
   },
-  "commit": "a98d2fcfd857fd43cab8f61c9f786b961c65513e",
+  "commit": "1fd26923757e32c0ebb0b82b494b50fb274472f5",
   "context": "CTX-F-ARRAY",
-  "context_hash": "fcfca51efc3e2ff9ded69659c83bbece384476c7196617464a67063c9469365f",
+  "context_hash": "789ce6b6c4b88b44392bcc616f654423f0489e93d809ddd340393e67cac397b5",
   "evidence": {
-    "EVD-ARRAY-DEBUG-CLANG-3": {
+    "EVD-ARRAY-DEBUG-CLANG-4": {
       "by": "claude",
       "sources": [
-        "40ffa8e9901bf207fdc5b66ae3baeff6319cde30b1a8a1697ed08c1ada3be5d4"
+        "482de8bc22575b712ffa1b5e385012010be54586b7d18a95caa9b895b572f225"
       ],
       "tested_inputs": {
         "foundation": "e55e1d74b795843ffcd7a84110dc8a538aa0bba917461069960815b32454294d",
@@ -55,10 +55,10 @@
       "type": "test",
       "verdict": "pass"
     },
-    "EVD-ARRAY-DEBUG-GCC-3": {
+    "EVD-ARRAY-DEBUG-GCC-4": {
       "by": "claude",
       "sources": [
-        "07e342c98d823f0e742c08f9e1886fd46d9dc8cbf5bbb888219f6f29d886848e"
+        "f9b9d2b9cc320a0810a4ce64142291c91dbfc79fdd65eca25f428954b9aaf114"
       ],
       "tested_inputs": {
         "foundation": "e55e1d74b795843ffcd7a84110dc8a538aa0bba917461069960815b32454294d",
@@ -69,10 +69,10 @@
       "type": "test",
       "verdict": "pass"
     },
-    "EVD-ARRAY-DEVICE-3": {
+    "EVD-ARRAY-DEVICE-4": {
       "by": "claude",
       "sources": [
-        "e915c86acfa8c26b33f8397e3984fb394102f878243d40dafe266aa8add271b5"
+        "11104b340ee7b2a3b7d2f0ff5f42ca238808c8bee6b65fefe694a1c59ca6e751"
       ],
       "tested_inputs": {
         "foundation": "e55e1d74b795843ffcd7a84110dc8a538aa0bba917461069960815b32454294d",
@@ -83,10 +83,10 @@
       "type": "device",
       "verdict": "pass"
     },
-    "EVD-ARRAY-RELEASE-CLANG-3": {
+    "EVD-ARRAY-RELEASE-CLANG-4": {
       "by": "claude",
       "sources": [
-        "23b870626b5d510bac3611bbd663c05d645990160895451a0e5056443ad5bc5a"
+        "2c70f5d2557dc40c51aa32cd68d1a58522afc3c442e4ed5aaa52f9e851d94f6d"
       ],
       "tested_inputs": {
         "foundation": "e55e1d74b795843ffcd7a84110dc8a538aa0bba917461069960815b32454294d",
@@ -97,10 +97,10 @@
       "type": "test",
       "verdict": "pass"
     },
-    "EVD-ARRAY-RELEASE-GCC-3": {
+    "EVD-ARRAY-RELEASE-GCC-4": {
       "by": "claude",
       "sources": [
-        "01128ff19789e7e45097d71289c8d1423a9b069e4965839527d63646f1816b2d"
+        "0d901f37b39d36728ea19eeae5240ce30172119e55f5d8c5f0949b1d2e4c44b8"
       ],
       "tested_inputs": {
         "foundation": "e55e1d74b795843ffcd7a84110dc8a538aa0bba917461069960815b32454294d",
@@ -111,10 +111,10 @@
       "type": "test",
       "verdict": "pass"
     },
-    "EVD-ARRAY-REVIEW-10": {
+    "EVD-ARRAY-REVIEW-11": {
       "by": "codex",
       "sources": [
-        "cb3b2e09e64659400d5f91d5f0da2b37a425656270c45a2f4b2243aa3b7dbc42"
+        "2dfabe2627176b66c1d79b075d48bfb468a73249f6caf29274c0d0bcf9e1a156"
       ],
       "tested_inputs": {
         "foundation": "e55e1d74b795843ffcd7a84110dc8a538aa0bba917461069960815b32454294d",
@@ -126,14 +126,18 @@
       "verdict": "pass"
     }
   },
-  "gate": "M0",
-  "glued_at": "2026-12-14T09:26:16+00:00",
-  "implementer": "claude",
-  "inputs": {
-    "CTX-F-RUNTIME": "5f5333f6f1b10c80631eb3519cbe8f2460f7e3e93857934b2a45a45770a1b181",
-    "CTX-PORTMAP": "447e56611cc7fca4ab645d0b4a232284aedc16ddaabc634195a42be526780c13"
+  "exports": {
+    "foundation/array": "987613eaa0740d086e49e22bad7f1d35ab3c1dc37192cecc16a1a6ba0bd060c6",
+    "research/interfaces/array.json": "8d864d20abace22437991173ee50e388a28f9a6c7ea880dd07048e0b15fc188c"
   },
-  "manifest_hash": "f0994a0a165021d9001303dfbba5abf259737bf2c266c39150aacfb06ca1237f",
+  "gate": "M0",
+  "glued_at": "2026-12-23T01:21:44+00:00",
+  "implementer": "claude",
+  "input_exports": {
+    "CTX-F-RUNTIME": "724d141459816ca9422c7d28b0ca1bf51b8d7bb4a96a63ca98bd572cde9e6860",
+    "CTX-PORTMAP": "b00100e1a9d6d88e9c38931f984d3517f882df52d0a750bf10e8ef2ea7eea4fd"
+  },
+  "manifest_hash": "a39f26b6f01a0877900c4bc44ee742447df73f04896e01f28650cbe16ea71520",
   "outputs": {
     "foundation/array": "987613eaa0740d086e49e22bad7f1d35ab3c1dc37192cecc16a1a6ba0bd060c6",
     "research/interfaces/array.json": "8d864d20abace22437991173ee50e388a28f9a6c7ea880dd07048e0b15fc188c"
