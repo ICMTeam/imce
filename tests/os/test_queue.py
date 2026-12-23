@@ -40,23 +40,23 @@ class QueueCase(FixtureCase):
         commit_all(self.fx.root, "fixture")
         self.qtmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.qtmp.cleanup)
-        # The queue and the machine's runner lock live under ~/.cache: a
-        # private home keeps the tests apart from a runner on this machine.
+        # The queue and the machine's runner lock live in one machine-wide
+        # root; a private one keeps the tests apart from a runner on this
+        # machine (which may be running these very tests).
         self.home = Path(self.qtmp.name) / "home"
         self.home.mkdir()
-        self.qdir = self.home / ".cache" / "imce-queue"
+        self.qdir = Path(self.qtmp.name) / "queue-root"
         self.out = Path(self.qtmp.name) / "out"  # outside every tested path
         self.out.mkdir()
-        self.locks = Path(self.qtmp.name) / "locks"
         patch = mock.patch.dict(os.environ, {"HOME": str(self.home),
-                                             "IMCE_QUEUE_LOCKS": str(self.locks)})
+                                             "IMCE_QUEUE_ROOT": str(self.qdir)})
         patch.start()
         self.addCleanup(patch.stop)
 
     def cli(self, *args: str, wait: bool = True, root: Path | None = None,
             home: Path | None = None):
         argv = [sys.executable, str(TOOL), "--root", str(root or self.fx.root), "queue", *args]
-        env = {**os.environ, "HOME": str(home or self.home), "IMCE_QUEUE_LOCKS": str(self.locks)}
+        env = {**os.environ, "HOME": str(home or self.home), "IMCE_QUEUE_ROOT": str(self.qdir)}
         if not wait:
             return subprocess.Popen(argv, env=env, stdout=subprocess.PIPE,
                                     stderr=subprocess.STDOUT, text=True)
@@ -163,19 +163,33 @@ class Order(QueueCase):
         self.assertEqual(log.read_text().split(), ["a1", "b1", "a2"])
         self.assertEqual([r["verdict"] for r in queue.status(other.root)], ["pass"] * 3)
 
-    def test_a_runner_under_another_home_is_refused(self) -> None:
+    def test_one_queue_and_runner_for_every_home_directory(self) -> None:
         other_home = Path(self.qtmp.name) / "home2"
         other_home.mkdir()
-        self.submit(f"sleep 1; echo a >> {self.out}/log")
+        log = self.out / "log"
+        ids = []
+        for n, home in enumerate((self.home, other_home, self.home, other_home)):
+            done = self.cli("submit", "--config", "gcc-15", "--tested", "core", "--cmd",
+                            f"echo {n} >> {log}; sleep 0.3", home=home)
+            self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+            ids.append(done.stdout.strip())
+        self.assertEqual(ids, ["000001", "000002", "000003", "000004"])
         first = self.cli("run", "--once", wait=False)
-        self.wait_for(self.qdir / "results" / "000001" / "running.json")
+        self.wait_for(self.qdir / "results" / ids[0] / "running.json")
         second = self.cli("run", "--once", home=other_home)
         self.assertEqual(second.returncode, 2, second.stdout + second.stderr)
         self.assertIn("already running on this machine", second.stderr)
-        first.communicate(timeout=60)
-        self.assertEqual(queue.lock_dir(), self.locks.resolve())
-        with mock.patch.dict(os.environ, {"IMCE_QUEUE_LOCKS": ""}):
-            self.assertEqual(queue.runner_lock(), Path("/tmp/imce-queue-locks/runner.lock"))
+        out, _ = first.communicate(timeout=120)
+        self.assertEqual(first.returncode, 0, out)
+        self.assertEqual(log.read_text().split(), ["0", "1", "2", "3"])
+        for n, req in enumerate(ids):  # each home finds every result
+            home = (self.home, other_home)[n % 2]
+            done = self.cli("wait", req, "--timeout", "5", home=home)
+            self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+            self.assertEqual(json.loads(done.stdout)["verdict"], "pass")
+        with mock.patch.dict(os.environ, {"IMCE_QUEUE_ROOT": ""}):
+            self.assertEqual(queue.runner_lock(), Path("/var/tmp/imce-queue/runner.lock"))
+            self.assertEqual(queue.queue_dir(self.fx.root), Path("/var/tmp/imce-queue"))
 
 
 class Interruption(QueueCase):
@@ -339,10 +353,9 @@ class Requests(QueueCase):
         self.assertEqual(queue.status(self.fx.root), [])
 
     def test_the_queue_lives_outside_the_checkout(self) -> None:
-        default = queue.queue_dir(self.fx.root)
-        self.assertEqual(default, (self.home / ".cache" / "imce-queue").resolve())
+        self.assertEqual(queue.queue_dir(self.fx.root), self.qdir.resolve())
         self.assertNotIn(self.fx.root.resolve(), queue.runner_lock().parents)
-        with mock.patch.dict(os.environ, {"HOME": str(self.fx.root)}):
+        with mock.patch.dict(os.environ, {"IMCE_QUEUE_ROOT": str(self.fx.root / "q")}):
             with self.assertRaises(StateError):
                 queue.queue_dir(self.fx.root)
 
@@ -369,7 +382,7 @@ class Loop(QueueCase):
         done = subprocess.run(["bash", "tools/autodev.sh"], cwd=root, capture_output=True,
                               text=True, timeout=120,
                               env={**os.environ, "HOME": str(self.home), "IMCE_LANES": "1",
-                                   "IMCE_QUEUE_LOCKS": str(self.locks)})
+                                   "IMCE_QUEUE_ROOT": str(self.qdir)})
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         self.assertIn("stop requested", done.stdout)
         # The runner it started ran the pending request and was stopped with

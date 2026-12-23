@@ -201,7 +201,9 @@ class SquashMergedReview(FixtureCase):
     def test_the_ledger_format_is_checked_by_validate(self) -> None:
         root = self.fx.root
         head = git(root, "rev-parse", "HEAD").strip()
-        good = {"commit": self.review_commit, "path": "docs/OS.md", "sha256": "a" * 64}
+        text = history.commit_text(root, self.review_commit)
+        good = {"commit": self.review_commit, "commit_object": text, "path": "docs/OS.md",
+                "sha256": "a" * 64}
         cases = {
             "not an object": [],
             "extra key": {"about": history.LEDGER_ABOUT, "entries": [], "x": 1},
@@ -209,7 +211,14 @@ class SquashMergedReview(FixtureCase):
             "entry keys": {"about": history.LEDGER_ABOUT, "entries": [{**good, "x": 1}]},
             "short commit": {"about": history.LEDGER_ABOUT,
                              "entries": [{**good, "commit": self.review_commit[:12]}]},
-            "reachable": {"about": history.LEDGER_ABOUT, "entries": [{**good, "commit": head}]},
+            "reachable": {"about": history.LEDGER_ABOUT,
+                          "entries": [{**good, "commit": head,
+                                       "commit_object": history.commit_text(root, head)}]},
+            "other commit object": {"about": history.LEDGER_ABOUT,
+                                    "entries": [{**good, "commit_object": text + "x"}]},
+            "no commit object": {"about": history.LEDGER_ABOUT,
+                                 "entries": [{k: v for k, v in good.items()
+                                              if k != "commit_object"}]},
             "path": {"about": history.LEDGER_ABOUT,
                      "entries": [{**good, "path": "../docs/OS.md"}]},
             "digest": {"about": history.LEDGER_ABOUT,
@@ -240,6 +249,42 @@ class SquashMergedReview(FixtureCase):
                                                 "entries": [good]}))
         model.invalidate()
         self.assertFalse([p for p in model.validate(model.load(root)) if history.LEDGER in p])
+
+
+class TagObjectInTheLedger(SquashMergedReview):
+    """A ledger entry keyed by an annotated tag's object ID (peeled by Git
+    to the reviewed commit) is no commit: it is refused and explains
+    nothing, in every clone, and recording drops it."""
+
+    def test_a_tag_keyed_entry_counts_for_nothing_and_is_dropped(self) -> None:
+        root = self.fx.root
+        git(root, "tag", "-a", "-m", "reviewed", "gone", self.review_commit)
+        tag = git(root, "rev-parse", "gone").strip()
+        git(root, "tag", "-d", "gone")
+        # The review names the tag's ID; the ledger has a matching digest
+        # for it, with the commit object of the commit the tag points to.
+        edit_yaml(root / "research/evidence/EVD-TIME-REVIEW-1.yaml",
+                  lambda d: d.update(commit=tag))
+        entry = {"commit": tag, "commit_object": history.commit_text(root, self.review_commit),
+                 "path": "docs/OS.md", "sha256": model.sha256_bytes(PAGE.encode())}
+        write(root, history.LEDGER, json.dumps({"about": history.LEDGER_ABOUT,
+                                                "entries": [entry]}, indent=1) + "\n")
+        commit_all(root, "tag-keyed ledger entry")
+        clone = self.clone()
+        for repo in (root, clone):
+            with self.subTest(repo=repo.name):
+                model.invalidate()
+                self.assertTrue(any(history.LEDGER in p
+                                    for p in model.validate(model.load(repo))))
+                self.assertIsNone(history.digest_at(repo, tag, "docs/OS.md"))
+                self.assertTrue(self.review_problems(repo))
+                self.assertIn("CTX-TIME", self.unsound(repo))
+        self.assertEqual(answers(clone), answers(root))
+        code, out = run_cli("--root", str(root), "history", "record")
+        self.assertEqual(code, 0, out)
+        self.assertIn(f"left out {tag} docs/OS.md", out)
+        self.assertEqual(history.ledger_problems(root), [])
+        self.assertEqual(history.ledger(root), {})  # the entry is gone
 
 
 class ReleaseHistory(SquashMergedReview):

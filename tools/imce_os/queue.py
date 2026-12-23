@@ -21,24 +21,27 @@ runner ends every process that carries the mark and waits until none is
 left, so a request cut off with its runner (killed, or the machine
 restarted) runs again from the start only once no process of the earlier
 attempt runs, even one that closed its descriptors or started its own
-session. A process that replaces its whole environment escapes the mark.
-Each attempt writes a new output file, published as ``output.log`` only
-after its processes have ended.
+session. A process that replaces its whole environment escapes the mark,
+and so does one that makes its environment unreadable
+(``prctl(PR_SET_DUMPABLE, 0)``): the runner cannot see either. Each
+attempt writes a new output file, published as ``output.log`` only after
+its processes have ended.
 
 The lane that submitted records the result with ``evidence add --begin``
 and that digest: the record is refused when the tested content, claim
 specifications or prerequisites in the lane's tree differ from what the
 runner ran. The verdict is the commands' own outcome (all exited 0).
 
-Everything lives outside the tracked tree::
+Everything lives outside the tracked tree, in one directory per machine
+(``/var/tmp/imce-queue``, kept across restarts)::
 
-    /tmp/imce-queue-locks/runner.lock          one runner per machine
-    ~/.cache/imce-queue/submit.lock
-    ~/.cache/imce-queue/requests/<id>.json     the request, written once
-    ~/.cache/imce-queue/results/<id>/running.json  a run started (cut off when no runner holds the lock)
-    ~/.cache/imce-queue/results/<id>/output.log    the finished attempt's output
-    ~/.cache/imce-queue/results/<id>/result.json   the finished result
-    ~/.cache/imce-queue/worktrees/<repository key>/
+    runner.lock                 one runner per machine
+    submit.lock
+    requests/<id>.json          the request, written once
+    results/<id>/running.json   a run started (cut off when no runner holds the lock)
+    results/<id>/output.log     the finished attempt's output
+    results/<id>/result.json    the finished result
+    worktrees/<repository key>/
 """
 
 from __future__ import annotations
@@ -73,21 +76,21 @@ def _git(cwd: Path, *args: str) -> str:
                           capture_output=True, text=True).stdout.strip()
 
 
-def _cache() -> Path:
-    return (Path.home() / ".cache").resolve()
+def queue_root() -> Path:
+    """The machine's queue root, the same for every session, home directory
+    and repository, and kept across restarts (``/var/tmp/imce-queue``).
+    ``IMCE_QUEUE_ROOT`` replaces it only to isolate the queue's own tests
+    from a runner on the machine; sessions never set it."""
+    return Path(os.environ.get("IMCE_QUEUE_ROOT") or "/var/tmp/imce-queue").resolve()
 
 
 def lock_dir() -> Path:
-    """The machine's lock directory, the same for every session, home and
-    repository (``/tmp/imce-queue-locks``). ``IMCE_QUEUE_LOCKS`` replaces it
-    only to isolate the queue's own tests from a runner on the machine;
-    sessions never set it."""
-    return Path(os.environ.get("IMCE_QUEUE_LOCKS") or "/tmp/imce-queue-locks").resolve()
+    return queue_root()
 
 
 def runner_lock() -> Path:
     """The machine's runner lock."""
-    return lock_dir() / "runner.lock"
+    return queue_root() / "runner.lock"
 
 
 def marker() -> str:
@@ -135,9 +138,9 @@ def _end_marked(name: str, grace: float = 20.0) -> int:
 
 
 def queue_dir(root: Path) -> Path:
-    """The machine's queue (``~/.cache/imce-queue``), shared by every
-    repository and worktree. Never inside the checkout."""
-    path = _cache() / "imce-queue"
+    """The machine's queue: requests, results and worktrees of every
+    repository and home directory. Never inside the checkout."""
+    path = queue_root()
     top = root.resolve()
     if path == top or top in path.parents:
         raise StateError(f"the queue directory {path} lies inside the checkout {top}")

@@ -239,7 +239,7 @@ def cmd_history(args: argparse.Namespace) -> int:
     # record: evaluate every node as status does, reading the digests the
     # compatibility rules need at unreachable commits from this clone's objects.
     root = Path(args.root).resolve()
-    kept = history.ledger(root)
+    kept = history.ledger_entries(root, valid_only=True)  # an invalid entry is dropped
     history.RECORDING, history.UNRECOVERABLE = {}, set()
     try:
         state = _state(args)
@@ -252,15 +252,22 @@ def cmd_history(args: argparse.Namespace) -> int:
         found = dict(history.RECORDING)
     finally:
         history.RECORDING = None
-    clash = sorted(k for k in found if k in kept and kept[k] != found[k])
+    new: dict = {}
+    for (commit, rel), digest in found.items():
+        text = history.commit_text(root, commit)
+        if text is None:
+            history.UNRECOVERABLE.add((commit, rel))
+            continue
+        new[(commit, rel)] = {"sha256": digest, "commit_object": text}
+    clash = sorted(k for k in new if k in kept and kept[k] != new[k])
     if clash:
         raise StateError("the objects disagree with ledger entries: "
                          + ", ".join(f"{c} {p}" for c, p in clash))
-    history.write_ledger(root, {**kept, **found})
+    history.write_ledger(root, {**kept, **new})
     for commit, rel in sorted(history.UNRECOVERABLE):
-        print(f"left out {commit} {rel}: no regular file in this clone's objects")
-    print(f"wrote {history.LEDGER}: {len({**kept, **found})} entries "
-          f"({len(set(found) - set(kept))} new)")
+        print(f"left out {commit} {rel}: no regular file at a commit object in this clone")
+    print(f"wrote {history.LEDGER}: {len({**kept, **new})} entries "
+          f"({len(set(new) - set(kept))} new)")
     return 0
 
 

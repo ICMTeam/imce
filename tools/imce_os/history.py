@@ -19,6 +19,7 @@ the objects while they exist and recomputed by ``check``.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 import subprocess
@@ -30,9 +31,11 @@ from . import model
 LEDGER = "research/history/unreachable-digests.json"
 LEDGER_ABOUT = ("SHA-256 digests (an executable file folded as in hash_path) of files at "
                 "commits outside the history of HEAD, which the compatibility rules for "
-                "records made before 2026-12-23 read. Written by `tools/imce-os history "
-                "record` from the Git objects; `tools/imce-os history check` recomputes "
-                "every entry from them. A missing entry means unknown.")
+                "records made before 2026-12-23 read. Each entry carries the raw commit "
+                "object, whose Git object ID is the entry's commit, so every clone can "
+                "check that it names a commit. Written by `tools/imce-os history record` "
+                "from the Git objects; `tools/imce-os history check` recomputes every "
+                "entry from them. A missing entry means unknown.")
 _OBJECT_ID = re.compile(r"[0-9a-f]{40}")  # used with fullmatch only
 _DIGEST = re.compile(r"[0-9a-f]{64}")
 
@@ -213,59 +216,104 @@ def _ledger_data(root: Path) -> Any:
         return {"malformed": True}
 
 
-def ledger(root: Path) -> dict[tuple[str, str], str]:
-    """The ledger's entries as {(commit, path): digest}; empty when it is
-    missing or malformed (``ledger_problems`` reports the latter)."""
+def commit_text(root: Path, commit: str) -> str | None:
+    """The raw commit object of ``commit`` as text, or None (not a commit
+    object here, or not UTF-8)."""
+    if not commit_object(root, commit):
+        return None
+    try:
+        return model._git(root.resolve(), "cat-file", "commit", commit).decode("utf-8")
+    except (OSError, UnicodeDecodeError, subprocess.CalledProcessError):
+        return None
+
+
+def _commit_id(text: str) -> str:
+    """The Git (SHA-1) object ID of a commit object with content ``text``."""
+    raw = text.encode("utf-8")
+    return hashlib.sha1(b"commit %d\0" % len(raw) + raw).hexdigest()
+
+
+def _entry_problems(root: Path, entry: Any, i: int) -> list[str]:
+    where = f"{LEDGER}: entry {i}"
+    keys = {"commit", "commit_object", "path", "sha256"}
+    if not isinstance(entry, dict) or set(entry) != keys:
+        return [f"{where} must have exactly commit, commit_object, path and sha256"]
+    commit, text = entry["commit"], entry["commit_object"]
+    rel, digest = entry["path"], entry["sha256"]
+    problems = []
+    if not isinstance(commit, str) or not _OBJECT_ID.fullmatch(commit):
+        problems.append(f"{where}: commit must be a full object ID")
+    elif not isinstance(text, str) or _commit_id(text) != commit:
+        problems.append(f"{where}: commit_object is not the commit object {commit}")
+    elif reachable(root, commit):
+        problems.append(f"{where}: {commit} is in the history of HEAD; Git answers for it, "
+                        "remove the entry")
+    if model._bad_path(rel):
+        problems.append(f"{where}: path must be a normal repository path")
+    if not isinstance(digest, str) or not _DIGEST.fullmatch(digest):
+        problems.append(f"{where}: sha256 must be 64 lower-case hex digits")
+    return problems
+
+
+def ledger_entries(root: Path, valid_only: bool = False) -> dict[tuple[str, str], dict]:
+    """The ledger's entries as {(commit, path): {sha256, commit_object}}:
+    empty when the ledger is missing or has any problem, or with
+    ``valid_only`` the entries without a problem of their own."""
     data = _ledger_data(root)
-    if data is _ABSENT or ledger_problems(root, data):
+    if data is _ABSENT:
         return {}
-    return {(e["commit"], e["path"]): e["sha256"] for e in data["entries"]}
+    if not valid_only:
+        if ledger_problems(root, data):
+            return {}
+        entries = data["entries"]
+    else:
+        entries = data.get("entries") if isinstance(data, dict) else None
+        entries = [e for i, e in enumerate(entries if isinstance(entries, list) else [])
+                   if not _entry_problems(root, e, i)]
+    return {(e["commit"], e["path"]): {"sha256": e["sha256"],
+                                        "commit_object": e["commit_object"]}
+            for e in entries}
+
+
+def ledger(root: Path) -> dict[tuple[str, str], str]:
+    """The ledger's digests as {(commit, path): digest}; empty when it is
+    missing or malformed (``ledger_problems`` reports the latter)."""
+    return {k: v["sha256"] for k, v in ledger_entries(root).items()}
 
 
 def ledger_problems(root: Path, data: Any = ...) -> list[str]:
     """Format problems of the ledger (none when it is absent): an object with
     exactly ``about`` (the fixed text) and ``entries``, each entry exactly a
-    full commit ID, a normal repository-relative path and a SHA-256, sorted by
-    (commit, path) without repeats, and no commit in the history of HEAD
-    (Git answers for those)."""
+    full commit ID, the raw commit object whose ID it is (so a tag or any
+    other object cannot be named), a normal repository path and a SHA-256,
+    sorted by (commit, path) without repeats, and no commit in the history
+    of HEAD (Git answers for those)."""
     if data is ...:
         data = _ledger_data(root)
     if data is _ABSENT:
         return []
-    where = LEDGER
     if not isinstance(data, dict) or set(data) != {"about", "entries"}:
-        return [f"{where}: must be a JSON object with exactly 'about' and 'entries'"]
+        return [f"{LEDGER}: must be a JSON object with exactly 'about' and 'entries'"]
     problems = []
     if data["about"] != LEDGER_ABOUT:
-        problems.append(f"{where}: 'about' must be the text the tool writes")
+        problems.append(f"{LEDGER}: 'about' must be the text the tool writes")
     entries = data["entries"]
     if not isinstance(entries, list):
-        return problems + [f"{where}: 'entries' must be a list"]
+        return problems + [f"{LEDGER}: 'entries' must be a list"]
     keys = []
     for i, entry in enumerate(entries):
-        if not isinstance(entry, dict) or set(entry) != {"commit", "path", "sha256"}:
-            problems.append(f"{where}: entry {i} must have exactly commit, path and sha256")
-            continue
-        commit, rel, digest = entry["commit"], entry["path"], entry["sha256"]
-        if not isinstance(commit, str) or not _OBJECT_ID.fullmatch(commit):
-            problems.append(f"{where}: entry {i}: commit must be a full object ID")
-        elif reachable(root, commit):
-            problems.append(f"{where}: entry {i}: {commit} is in the history of HEAD; "
-                            "Git answers for it, remove the entry")
-        if model._bad_path(rel):
-            problems.append(f"{where}: entry {i}: path must be a normal repository path")
-        if not isinstance(digest, str) or not _DIGEST.fullmatch(digest):
-            problems.append(f"{where}: entry {i}: sha256 must be 64 lower-case hex digits")
-        keys.append((str(commit), str(rel)))
+        problems += _entry_problems(root, entry, i)
+        if isinstance(entry, dict):
+            keys.append((str(entry.get("commit")), str(entry.get("path"))))
     if keys != sorted(keys) or len(set(keys)) != len(keys):
-        problems.append(f"{where}: entries must be sorted by commit and path, without repeats")
+        problems.append(f"{LEDGER}: entries must be sorted by commit and path, without repeats")
     return problems
 
 
-def write_ledger(root: Path, entries: dict[tuple[str, str], str]) -> None:
+def write_ledger(root: Path, entries: dict[tuple[str, str], dict]) -> None:
     data = {"about": LEDGER_ABOUT,
-            "entries": [{"commit": c, "path": p, "sha256": d}
-                        for (c, p), d in sorted(entries.items())]}
+            "entries": [{"commit": c, "commit_object": e["commit_object"], "path": p,
+                         "sha256": e["sha256"]} for (c, p), e in sorted(entries.items())]}
     path = root / LEDGER
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(data, indent=1) + "\n", encoding="utf-8")

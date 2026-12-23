@@ -120,9 +120,10 @@ history (a squash-merged and deleted branch) is read from no Git object,
 even where this clone still holds it, and a name, an abbreviated object
 ID or the ID of a tag object never counts as a commit. The file digests the rules above need at such
 commits are kept in `research/history/unreachable-digests.json`, written by
-`tools/imce-os history record` from the objects while they exist; `tools/imce-os
-history check` recomputes every entry from them, and `validate` checks the
-file's format. An entry that cannot be recomputed is left out, and a record
+`tools/imce-os history record` from the objects while they exist, each with
+the raw commit object whose ID it names, so every clone can check that the
+entry names a commit; `tools/imce-os history check` recomputes every entry
+from the objects, and `validate` checks the file's format. An entry that cannot be recomputed is left out, and a record
 that needs it does not count. A passing result cannot be recorded while the node's
 inputs, or the claims its claims depend on, are not sound, or while its
 outputs hold content in a planned later node's subdirectory. Result files
@@ -373,8 +374,8 @@ build or a test round itself: it commits, submits it to the serial queue
 <configure> --cmd <build> --cmd <test>`) and meanwhile does work that needs
 no build (the review of the same commit, records, writing). One runner per
 machine (`tools/imce-os queue run`, started and stopped by
-`tools/autodev.sh`; its lock, under `/tmp/imce-queue-locks`, depends on
-neither the repository nor the home directory) takes the
+`tools/autodev.sh`; its lock and its queue, under `/var/tmp/imce-queue`,
+depend on neither the repository nor the home directory) takes the
 requests of every repository on the machine in submission order, at low
 CPU and I/O priority, in its own clean worktree of the repository at
 exactly the requested commit, keeping its `build/` and `.imce/` between
@@ -384,7 +385,8 @@ records. Every process of a running request inherits an environment mark;
 the runner ends every marked process after the command and before any
 attempt, so a request cut off by a restart or a killed runner runs again
 from the start only after every process of the earlier attempt has ended
-(a process that replaces its whole environment escapes the mark). Each
+(a process that replaces its whole environment, or makes it unreadable,
+escapes the mark). Each
 attempt writes a new output file, published once its processes have
 ended. Before the
 commands the runner takes the digest `run begin` takes, and it saves the
@@ -395,8 +397,9 @@ research/evidence/files/<CTX>/<name>` and records it with `evidence add
 the claims or the prerequisites in the lane's tree differ from what the
 runner ran; a run that changed its own inputs gives nothing to record. The
 verdict is the commands' own outcome. The queue keeps its files outside the
-checkout, under `~/.cache/imce-queue`; `IMCE_QUEUE_LOCKS` moves the lock
-only to isolate the queue's own tests, and sessions never set it. With one lane a session may run its
+checkout, under `/var/tmp/imce-queue`, which a restart keeps;
+`IMCE_QUEUE_ROOT` moves it only to isolate the queue's own tests, and
+sessions never set it. With one lane a session may run its
 builds and tests directly. Codex only reviews; it never runs a build or a
 test.
 
