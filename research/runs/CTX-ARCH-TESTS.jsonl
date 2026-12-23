@@ -1,1 +1,2 @@
 {"commit": "fa2b97c4fdfd4bc7918eff9e85bd38fe687f4ceb", "context": "CTX-ARCH-TESTS", "event": "reopen-reason", "note": "P10 (CTX-BUILD, ctx/repair-2026-12-23) changes CMakeLists.txt, CMakePresets.json, cmake/ and .github/workflows/build.yml, which CTX-ARCH-TESTS's cited results test by name: its own tested content changed (allowed by the lead decision's P4).", "time": "2026-12-22T19:55:43+00:00"}
+{"commit": "e9805c195a8d73cbedae42c2a8bbc6024f0ffc39", "context": "CTX-ARCH-TESTS", "event": "status:active", "implementer": "claude", "time": "2026-12-23T03:38:22+00:00"}
