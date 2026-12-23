@@ -54,3 +54,52 @@ Do not weaken what makes the process trustworthy: evidence stays
 immutable and bound to the content it tested, and nothing is declared
 sound that was not shown sound. Three lanes are working on other nodes
 while this branch runs; do not touch their branches or worktrees.
+
+## Addition of 23 December 2026: serial test queue, single machine
+
+Approved by the lead the same day. It is part of this branch.
+
+### Finding
+
+Three to five sessions each ran builds, clang-tidy and test rounds at the
+same time. The machine has 15 GB; memory ran out (64 clang-tidy processes,
+13.7 GB), the desktop stalled and WSL restarted twice. The lead decided:
+sessions may write code in parallel, but builds and tests run strictly
+one at a time, through a queue run by a plain script. Codex keeps doing
+reviews only (read-only); it does not run tests.
+
+A stopgap is installed outside the repository: `~/.local/bin/ctest` and
+`~/.local/bin/cmake` take one machine-wide lock for `ctest` and
+`cmake --build`. It stays until the queue replaces it.
+
+### Required
+
+1. **Queue.** A command of `tools/imce-os` (for example `queue submit`,
+   `queue status`, `queue wait`, `queue run`) with requests kept on disk
+   outside the tracked tree. A request names the commit, the commands of
+   one configuration (configure, build, test) and the tested paths.
+2. **One runner.** One runner per machine, guarded by a lock. It takes
+   requests in submission order and runs one at a time, at low CPU and
+   I/O priority, in its own clean worktree at exactly the requested
+   commit. It keeps persistent build directories per preset so that the
+   dependency and tidy caches are reused, and passes `IMCE_TIDY_JOBS` on.
+   A request cut off by a restart is run again from the start.
+3. **Result.** The runner saves the output, the exit status, the commit
+   and the toolchain, and what `evidence add` needs to bind the result to
+   the tested content (the role the begin token has today). The lane that
+   submitted records the result; the record is refused when the tested
+   content at the lane's commit differs from what the runner ran. The
+   verdict is the command's own outcome, as now.
+4. **Lanes.** With more than one lane, a session does not run a build or
+   a test round itself: it submits, and meanwhile continues with work
+   that needs no build (the code review of the same commit, records,
+   writing). `docs/OS.md` and the `imce-dev` skill say so. With one lane
+   the direct way stays allowed.
+5. **Loop.** `tools/autodev.sh` starts the runner with the lanes and
+   stops it with them.
+6. **Tests** in `tests/os`: order, one at a time under concurrent
+   submissions, re-run after an interruption, refusal of a result whose
+   content does not match.
+7. Nothing here weakens the binding of evidence to tested content.
+
+Until this is merged, development runs with one session at a time.
