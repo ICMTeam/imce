@@ -5,15 +5,17 @@
 // switched off, the loop body records the team size (omp_get_num_threads)
 // and the thread numbers (omp_get_thread_num) it runs on, inside
 // ParallelFor, a reproducible and an unordered ParallelReduce: a context
-// with 1 or 3 threads runs on a team of exactly that size, every thread of
-// which takes part; one with OpenMP's default, and an automatic one, on
-// omp_get_max_threads() threads; a serial one on the calling thread alone.
+// with 1, 2, 3, 4 or 7 threads runs on a team of exactly that size, every
+// thread of which takes part; one with OpenMP's default, and an automatic
+// one, on omp_get_max_threads() threads; a serial one on the calling thread
+// alone (std::this_thread::get_id() of every call is the caller's).
 // The results are checked against closed forms. In any other build, OpenMP
 // contexts are refused with kUnavailable.
 #include <gtest/gtest.h>
 
 #include <atomic>
 #include <cstdint>
+#include <thread>
 #include <vector>
 
 #include "exec2_test_support.h"
@@ -48,10 +50,15 @@ using imce::SumReducer;
 struct Team {
   int size = 0;
   int overflow = 0;  // a thread number beyond the 256 recorded
+  int foreign = 0;   // a call on a thread other than the caller's
   std::vector<int> threads = std::vector<int>(256, 0);
+  std::thread::id caller = std::this_thread::get_id();
 
   // Called by the body on the thread that runs it.
   void See() {
+    if (std::this_thread::get_id() != caller) {
+      std::atomic_ref<int>(foreign).store(1);
+    }
     const int number = omp_get_thread_num();
     if (number < 0 || number >= static_cast<int>(threads.size())) {
       std::atomic_ref<int>(overflow).store(1);
@@ -98,11 +105,12 @@ Team ForTeam(const ExecutionContext& context) {
   return team;
 }
 
-// Sums 0, 1, ..., n - 1 (n = 6 chunks of 2048) in `context` with
+// Sums 0, 1, ..., n - 1 (n = 8 chunks of 2048, at least one per thread
+// of the explicit teams below) in `context` with
 // `determinism`, checks the closed form and returns what the body saw.
 Team ReduceTeam(const ExecutionContext& context, Determinism determinism) {
   Team team;
-  constexpr index_t kN = 6 * 2048;
+  constexpr index_t kN = 8 * 2048;
   const Result<std::int64_t> sum =
       imce::ParallelReduce(context.WithDeterminism(determinism), Range<1>(kN),
                            {}, SumReducer<std::int64_t>{}, [&team](index_t i) {
@@ -122,7 +130,7 @@ class OpenMP : public ::testing::Test {
 };
 
 TEST_F(OpenMP, AnExplicitThreadCountGivesATeamOfThatSize) {
-  for (const int threads : {1, 3}) {
+  for (const int threads : {1, 2, 3, 4, 7}) {
     SCOPED_TRACE(threads);
     const ExecutionContext context =
         ExecutionContext::Host(HostBackend::kOpenMP, threads);
@@ -145,8 +153,8 @@ TEST_F(OpenMP, TheDefaultTeamIsOpenMPsAndAutomaticUsesIt) {
           ReduceTeam(context, Determinism::kUnordered)}) {
       EXPECT_EQ(team.size, threads);
       // Every thread of the team takes part when there are at least as
-      // many chunks as threads; with more threads, at least 6 do.
-      EXPECT_GE(team.Distinct(), threads < 6 ? threads : 6);
+      // many chunks as threads; with more threads, at least 8 do.
+      EXPECT_GE(team.Distinct(), threads < 8 ? threads : 8);
     }
   }
 }
@@ -158,6 +166,7 @@ TEST_F(OpenMP, ASerialContextRunsOnTheCallingThreadAlone) {
         ReduceTeam(context, Determinism::kUnordered)}) {
     EXPECT_EQ(team.size, 1);
     EXPECT_TRUE(team.Exactly(1));
+    EXPECT_EQ(team.foreign, 0) << "the body ran on another thread";
   }
 }
 

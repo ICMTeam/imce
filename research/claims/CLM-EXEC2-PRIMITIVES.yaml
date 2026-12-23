@@ -32,13 +32,14 @@ statement: foundation/runtime/exec2 provides in namespace imce the reducers SumR
   that two user joins (an interval hull and a bitwise or) give the expected values; and
   that a reversed range is refused with kInvalidArgument, an overflowing one with
   kOverflow, a view of another space with kMemoryAccess and a negative thread count with
-  kInvalidArgument. In the OpenMP build, with OpenMP's dynamic team sizes off,
-  imce.foundation.runtime.exec2.openmp observes inside the loop body of ParallelFor and
-  of a reproducible and an unordered ParallelReduce that a context with 1 or 3 threads
-  runs on a team of exactly that size in which exactly threads 0 to n - 1 take part,
-  that OpenMP's default and the automatic backend run on omp_get_max_threads() threads,
-  and that a serial context runs on the calling thread alone; elsewhere it shows OpenMP
-  contexts refused with kUnavailable. In the CUDA builds, context's
+  kInvalidArgument. In the OpenMP build, with OpenMP's dynamic team sizes off and
+  reductions of 8 chunks, imce.foundation.runtime.exec2.openmp observes inside the loop
+  body of ParallelFor and of a reproducible and an unordered ParallelReduce that a
+  context with 1, 2, 3, 4 or 7 threads runs on a team of exactly that size in which
+  exactly threads 0 to n - 1 take part, that OpenMP's default and the automatic backend
+  run on omp_get_max_threads() threads, and that in a serial context every call of the
+  body is on the calling thread (std::thread::id) in a team of one; elsewhere it shows
+  OpenMP contexts refused with kUnavailable. In the CUDA builds, context's
   FenceOfAStreamWaitsForTheWorkOnIt shows that busy device work launched through
   ParallelFor on a Stream of its own is outstanding on that stream (cudaStreamQuery)
   within 0.5 s of the launch and complete right after Fence of the context, before any
