@@ -5,7 +5,8 @@
 Usage: check_port_map_2.py <imce-root> <refs-root>
 
 <refs-root> holds clones of the references named in docs/references.lock
-(tools/fetch-refs.sh). The rules are those of docs/port-map-2.md section 4.
+(tools/fetch-refs.sh). The rules are those of docs/port-map-2.md section 4. Files that
+docs/port-map.md itself places under two of its rows are not resolved.
 Paths are read from Git objects at the pins, never from working files.
 """
 
@@ -19,8 +20,18 @@ from pathlib import Path
 SOURCES = ("asc-cpp", "MdeCpp", "MdeMat")
 DECISIONS = {"rewrite", "drop"}
 LICENCE_FILE = re.compile(
-    r"^(LICEN[CS]E[^/]*|COPYING[^/]*|NOTICE[^/]*|THIRD_PARTY[^/]*|COPYRIGHT[^/]*|provenance\.json)$",
-    re.IGNORECASE)
+    r"^(LICEN[CS]E[^/]*|COPYING[^/]*|NOTICE[^/]*|THIRD_PARTY[^/]*|COPYRIGHT[^/]*)$", re.IGNORECASE)
+
+
+def needs_finding(path: str) -> bool:
+    """A licence, notice, copying, copyright or third-party file below the
+    root, or a provenance record (a name containing "provenance" or a file in
+    a directory named `provenance`)."""
+    parts = path.split("/")
+    if len(parts) < 2:
+        return False
+    return bool(LICENCE_FILE.match(parts[-1])) or "provenance" in parts[-1].lower() \
+        or any(p.lower() == "provenance" for p in parts[:-1])
 CTX = re.compile(r"CTX-[A-Z0-9-]+")
 
 
@@ -178,8 +189,7 @@ def check(root: Path, refs: Path) -> list[str]:
             if not p or not canonical(p) or p not in present:
                 failures.append(f"{source}: licence finding path {p!r} missing at {commit}")
         for f in files:
-            if "/" in f and LICENCE_FILE.match(f.rsplit("/", 1)[1]) \
-                    and not any(inside(f, p) for p in findings[source] if p):
+            if needs_finding(f) and not any(inside(f, p) for p in findings[source] if p):
                 failures.append(f"{source}: {f} lies in no licence finding of section 2")
     return failures
 
@@ -198,7 +208,9 @@ def main() -> int:
     heads, rows = parse_map((root / "docs/port-map-2.md").read_text(encoding="utf-8"))
     counts = ", ".join(f"{s}: {sum(len(r[0]) for r in rows[s])} paths in {len(rows[s])} rows"
                        for s in SOURCES)
-    print(f"OK: every file of {', '.join(SOURCES)} has one decision ({counts})")
+    print(f"OK: every file of {', '.join(SOURCES)} lies in a path decided by docs/port-map.md "
+          f"or docs/port-map-2.md, and no path of the second page overlaps another path of "
+          f"either page ({counts})")
     return 0
 
 

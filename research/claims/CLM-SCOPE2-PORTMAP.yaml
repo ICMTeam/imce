@@ -2,35 +2,37 @@ kind: Claim
 id: CLM-SCOPE2-PORTMAP
 context: CTX-SCOPE-2
 acceptance: A2
-statement: 'docs/port-map-2.md decides rewrite or drop, naming the reading
-  contexts of each rewrite row, for the paths of asc-cpp, MdeCpp and MdeMat at
-  the docs/references.lock pins that docs/port-map.md does not decide.
-  tests/capabilities/check_port_map_2.py, run on clones at the pins, finds every
-  file of the three references inside a path decided by one of the two pages;
-  every path of the second page canonical, existing at its pin and neither
-  equal to, containing nor inside another path of either page; and every
-  licence, notice, copying, copyright or provenance file below a reference''s
-  root inside a path of its section 2, whose findings cover the Joe-Kuo
-  direction numbers, the LGPL Lebedev code, DistMesh, htucker, TT-Toolbox, the
-  unlicensed Ganapol studies, the published papers and MdeMat''s record
-  fixtures. ADR 0016 is Accepted and decides LAPACK, cuBLAS, cuSOLVER,
-  cuSPARSE, FFTW, cuFFT, HDF5 and OpenMP as optional providers, each with the
-  option IMCE_WITH_<NAME> defaulting to OFF and an IMCE implementation in a
-  named foundation module, owned by a context whose outputs lie under
-  foundation/, with FFTW kept out of IMCE''s release builds. ctest
-  imce.capabilities.providers checks this and that docs/capabilities.yaml names
-  exactly these providers other than OpenMP, each only on capabilities of its
-  owning context; ctest imce.capabilities.mutants shows that both checks refuse
-  each of their altered fixtures and accept the unaltered ones. Whether each
-  decision and licence finding is right is reviewed, not checked; that each
-  provider builds and agrees with its IMCE implementation is for its owning
-  context to show.'
+statement: docs/port-map-2.md decides rewrite or drop, naming the reading contexts of
+  each rewrite row, for the paths of asc-cpp, MdeCpp and MdeMat at the docs/references.lock
+  pins that docs/port-map.md does not decide. tests/capabilities/check_port_map_2.py,
+  run on clones at the pins, finds every file of the three references inside a path
+  decided by one of the two pages, and every path of the second page canonical, existing
+  at its pin and neither equal to, containing nor inside another path of either page
+  (files that docs/port-map.md itself places under two of its rows are not resolved);
+  and it finds every licence, notice, copying, copyright or third-party file below a
+  reference's root, and every file whose name contains "provenance" or that lies in
+  a directory named provenance, inside a path of section 2, whose findings cover the
+  Joe-Kuo direction numbers, MdeCpp's direction numbers of unresolved provenance (not
+  the Joe-Kuo set), asc-cpp's ADR 0017 and provenance records, the LGPL Lebedev code,
+  DistMesh, htucker, TT-Toolbox, the unlicensed Ganapol studies, the published papers,
+  and MdeMat's record fixtures and basis provenance. ADR 0016 is Accepted and decides
+  LAPACK, cuBLAS, cuSOLVER, cuSPARSE, FFTW, cuFFT, HDF5 and OpenMP as optional providers,
+  each with the option IMCE_WITH_<NAME> defaulting to OFF and an IMCE implementation
+  in named foundation modules, owned by a context that builds those modules and has
+  an output under foundation/ (its other outputs being interface files), and states
+  that IMCE's release artifacts are built with FFTW OFF. ctest imce.capabilities.providers
+  checks this and that docs/capabilities.yaml names exactly these providers other than
+  OpenMP, each only on capabilities of its owning context; ctest imce.capabilities.mutants
+  shows that both checks refuse each of their altered fixtures and accept the unaltered
+  ones. Whether each decision and finding is right is reviewed, not checked; that each
+  provider builds and agrees with its IMCE implementation is for its owning context
+  to show.
 status: proposed
 inputs:
 - docs/port-map-2.md
 - docs/decisions/0016-numerical-providers.md
 - tests/capabilities
 evidence:
-- EVD-SCOPE2-CTEST-2
-- EVD-SCOPE2-PORTMAP-3
-- EVD-SCOPE2-MUTANTS-4
+- EVD-SCOPE2-CTEST-6
+- EVD-SCOPE2-PORTMAP-7
+- EVD-SCOPE2-MUTANTS-8

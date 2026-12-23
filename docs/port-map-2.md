@@ -9,9 +9,14 @@
 
 [port-map.md](port-map.md) decides the reference code of the 33 baseline
 modules. This page decides every other path of asc-cpp, MdeCpp and
-MdeMat at their pinned commits, so that together the two pages give each
-file of the three references exactly one decision. It also records the
-licence findings for the data and third-party material in them.
+MdeMat at their pinned commits: together the two pages decide every file
+of the three references, and no path of this page equals, contains or lies
+inside another path of either page. Where [port-map.md](port-map.md)
+itself names a file under two decisions (for example asc-cpp
+`src/sparse/reference_blas.cc`, dropped by one row and rewritten by
+another), that page's rows stand as written. This page also records the
+licence and provenance findings for the data and third-party material in
+the references.
 
 ## 1. Rule
 
@@ -34,22 +39,25 @@ never from these paths.
 
 ## 2. Licence findings
 
-The data and third-party material inside the references, as found at the
-pins. Reading is allowed for all of it. Carrying any of it into IMCE needs
+The data, third-party material and provenance records inside the
+references, as found at the pins. Reading is allowed for all of it. Carrying any of it into IMCE needs
 what the last column says, and the decision rows of section 3 carry none of
 it.
 
 | Source | Path | Material | Licence found | Finding for IMCE |
 |---|---|---|---|---|
 | asc-cpp | `data/random` | Sobol direction numbers `new-joe-kuo-6.21201` by Frances Y. Kuo and Stephen Joe | BSD-3-Clause-style licence in `data/random/LICENSE.joe-kuo`: source must retain the notice, binaries must reproduce it, no endorsement | Direction numbers are published data. CTX-F-RANDOM takes them from the upstream file published by Joe and Kuo, not from asc-cpp, writes the Joe–Kuo notice to `notices/CTX-F-RANDOM.txt`, and the release reproduces it (H2). asc-cpp's copy and its generated table stay dropped ([port-map.md](port-map.md) section 6). |
-| MdeCpp | `random` | The same direction numbers (`sobol.txt`, `sobol.bin`) and generator classes credited to Vigna, Blackman and Vigna, and O'Neill | Third-party material, excluded from copying in [port-map.md](port-map.md) section 3, item 5 | As for asc-cpp: the data come from Joe and Kuo's upstream file; the generators are written from the published algorithms. |
+| asc-cpp | `docs/architecture/decisions/0017-third-party-provenance.md` | asc-cpp's ADR 0017 (Proposed): clean-room use of MdeCpp, per-import provenance, Sobol and Lebedev data blocked | asc-cpp's Apache-2.0 | asc-cpp's own policy, written when MdeCpp had no licence file; it treated MdeCpp conservatively as GPL-3.0-only. For IMCE, MdeCpp's status is that of [port-map.md](port-map.md) section 3 (Apache-2.0 at the pin, the lead's record). Its block on Sobol and Lebedev data agrees with the rows here: IMCE copies neither. |
+| asc-cpp | `docs/provenance` | asc-cpp's review and disposition ledger of MdeCpp at MdeCpp commit `f6294e9079262682ce63ae7ff2d8a643e658bf5d` | asc-cpp's Apache-2.0 | Records of asc-cpp's own restart, read for the behavioural catalogue of MdeCpp; superseded for IMCE by [port-map.md](port-map.md) section 3 as above. |
+| MdeCpp | `random` | Direction numbers in `random/data/sobol.txt` and `random/data/sobol.bin`, and generator classes credited to Vigna, to Blackman and Vigna, and to O'Neill | Third-party material, excluded from copying in [port-map.md](port-map.md) section 3, item 5 | The direction numbers are not the Joe–Kuo set: `sobol.txt` assigns `v[2][1] = 1`, while `new-joe-kuo-6.21201` gives dimension 3 the initial values `1 3`. MdeCpp does not state where they come from, so their provenance is unresolved; they stay excluded and unused. CTX-F-RANDOM uses only the Joe–Kuo data of the row above, and writes the generators from the published algorithms. |
 | MdeMat | `third_party/lebedev` | `sphere_lebedev_rule` MATLAB code and tables, attributed to Dmitri Laikov and John Burkardt | GNU LGPL, version not named upstream; LGPL 3 texts supplied (`COPYING`, `COPYING.LESSER`, `NOTICE`) | Not copied: LGPL code cannot enter the Apache-2.0 tree under ADR 0001. CTX-K-QUAD-2 takes the rules from Lebedev and Laikov, Doklady Mathematics 59(3), 1999, 477–481, or computes them, and checks them by exact integration of spherical harmonics. The runtime copy under `toolbox/+mdemat/+common/+integrate/private` is dropped. |
 | MdeMat | `third_party/distmesh` | DistMesh by Per-Olof Persson | MIT (`LICENSE`, `NOTICE`, `provenance.json`) | MIT would allow copying with the notice, but the lead's rule copies nothing new: CTX-K-MESH-SIMPLEX writes its generator from Persson and Strang, SIAM Review 46(2), 2004. |
 | MdeMat | `third_party/htucker` | htucker 1.2 by Christine Tobler and Daniel Kressner | BSD-2-Clause (`LICENSE`, `src/COPYRIGHT.txt`, `provenance.json`) | Read for behaviour by CTX-K-LOWRANK; written from Kressner and Tobler, ACM TOMS 40(3), 2014 (Algorithm 941). |
 | MdeMat | `third_party/tt_toolbox` | Selected TT-Toolbox files by Oseledets and co-authors | MIT (`LICENSE`, `provenance.json`) | Read for behaviour by CTX-K-LOWRANK; written from Oseledets, SIAM J. Sci. Comput. 33(5), 2011. |
 | MdeMat | `third_party/ganapol` | Ganapol transport reference studies and `.mat` data | No licence file | Neither code nor data is copied. CTX-REF-E computes its references independently or cites the published benchmark tables (Ganapol, *Analytical Benchmarks for Nuclear Engineering Applications*, OECD/NEA, 2008). |
 | MdeMat | `docs/references` | Published papers (PDF) | Copyright of their publishers | Cited by reference, never redistributed. |
-| MdeMat | `tests/fixtures/records` | Numeric record fixtures of MdeMat's own tests | MdeMat's MIT licence | MdeMat's own data; read for test design with `tests`. |
+| MdeMat | `tests/fixtures/records` | Numeric record fixtures of MdeMat's own tests (`provenance.json`) | MdeMat's MIT licence | MdeMat's own data; read for test design with `tests`. |
+| MdeMat | `buildUtilities/symbolic/basis-provenance.json` | Provenance of MdeMat's generated basis tables: generator, symbolic expressions and source hashes | MdeMat's MIT licence | MdeMat's own generated data. CTX-K-BASIS regenerates IMCE's tables from the definitions of the bases and copies none. |
 
 Sources outside these rows are covered by their own licences as
 [NOTICE](../NOTICE) lists them (asc-cpp Apache-2.0, MdeCpp Apache-2.0,
@@ -173,9 +181,12 @@ by `tools/fetch-refs.sh`) and fails unless
 - no path of a source equals, contains or lies inside another path of this
   page or a path [port-map.md](port-map.md) decides (sections 4 and 6);
 - every file at each pin lies inside a path decided here or there;
-- every licence, notice, copying, copyright or provenance file below a
-  reference's root lies inside a path of section 2, and every path of
-  section 2 exists at its pin.
+- every licence, notice, copying, copyright or third-party file below a
+  reference's root, and every file whose name contains "provenance" or
+  that lies in a directory named `provenance`, lies inside a path of
+  section 2, and every path of section 2 exists at its pin.
 
 The check reads paths and decisions; whether a decision is the best one,
 and whether the findings of section 2 are right, is reviewed, not checked.
+It does not resolve files that [port-map.md](port-map.md) itself places
+under two of its rows.

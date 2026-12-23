@@ -7,12 +7,15 @@ Usage: check_providers.py --root <imce-root>
 Fails unless ADR 0016 is Accepted and its Decision table has exactly one
 row for each of LAPACK, cuBLAS, cuSOLVER, cuSPARSE, FFTW, cuFFT, HDF5 and
 OpenMP, each with the option IMCE_WITH_<NAME> defaulting to OFF, an IMCE
-implementation that names a foundation module of
-docs/architecture/modules.csv, and an owning context whose outputs all lie
-under foundation/; and unless the providers named by capabilities are
-exactly the ADR's providers other than OpenMP (a backend there), each named
-only by capabilities its ADR node owns. It checks the record's form and its
-agreement with the manifest, not that the providers are built.
+implementation that names foundation modules of
+docs/architecture/modules.csv, and an owning context that builds those
+modules (its `modules`) and has an output under foundation/, its other
+outputs being interface files under research/interfaces/; unless the record
+states that IMCE's release artifacts are built with FFTW OFF; and unless
+the providers named by capabilities are exactly the ADR's providers other
+than OpenMP (a backend there), each named only by capabilities its ADR
+node owns. It checks the record's form and its agreement with the
+contexts and the manifest, not that the providers are built.
 """
 
 from __future__ import annotations
@@ -27,6 +30,7 @@ import yaml
 
 ADR = "docs/decisions/0016-numerical-providers.md"
 PROVIDERS = ["LAPACK", "cuBLAS", "cuSOLVER", "cuSPARSE", "FFTW", "cuFFT", "HDF5", "OpenMP"]
+FFTW_RELEASE = "IMCE's release artifacts (H4) are built with FFTW OFF"
 COLUMNS = ["Provider", "Kind", "Licence", "CMake option", "Default",
            "IMCE implementation without it", "Node"]
 
@@ -63,12 +67,16 @@ def check(root: Path) -> list[str]:
     header, rows = decision_table(text)
     if header != COLUMNS:
         return failures + [f"{ADR}: Decision table columns must be {COLUMNS}"]
-    modules = {r["id"] for r in csv.DictReader(
-        (root / "docs/architecture/modules.csv").open(encoding="utf-8"))}
-    contexts = {}
+    if FFTW_RELEASE not in " ".join(text.split()):
+        failures.append(f"{ADR}: does not state that {FFTW_RELEASE}")
+    with (root / "docs/architecture/modules.csv").open(encoding="utf-8") as f:
+        modules = {r["id"] for r in csv.DictReader(f)}
+    contexts: dict[str, list[str]] = {}
+    builds: dict[str, list[str]] = {}
     for f in (root / "research/contexts").glob("CTX-*.yaml"):
         d = yaml.safe_load(f.read_text(encoding="utf-8"))
         contexts[d["id"]] = (d.get("outputs") or {}).get("paths", []) or []
+        builds[d["id"]] = d.get("modules") or []
     names = [r[0] for r in rows]
     if sorted(names) != sorted(PROVIDERS) or len(set(names)) != len(names):
         failures.append(f"{ADR}: providers {names}, expected one row each of {PROVIDERS}")
@@ -89,10 +97,16 @@ def check(root: Path) -> list[str]:
             failures.append(f"{ADR}: {name}: the IMCE implementation must name foundation modules")
         if node not in contexts:
             failures.append(f"{ADR}: {name}: node {node} is not a context")
-        elif not contexts[node] or any(not (p == "foundation" or p.startswith("foundation/"))
-                                       and not p.startswith("research/interfaces/")
-                                       for p in contexts[node]):
-            failures.append(f"{ADR}: {name}: node {node} has outputs outside foundation/")
+        else:
+            outs = contexts[node]
+            if not any(p.startswith("foundation/") for p in outs) or any(
+                    not p.startswith("foundation/") and not p.startswith("research/interfaces/")
+                    for p in outs):
+                failures.append(f"{ADR}: {name}: node {node} must have an output under "
+                                "foundation/ and no other outputs than interface files")
+            for m in named:
+                if m not in builds[node]:
+                    failures.append(f"{ADR}: {name}: node {node} does not build {m}")
         node_of[name.lower()] = node
     manifest = yaml.safe_load((root / "docs/capabilities.yaml").read_text(encoding="utf-8"))
     used: set[str] = set()

@@ -2,28 +2,33 @@ kind: Claim
 id: CLM-SCOPE2-MANIFEST
 context: CTX-SCOPE-2
 acceptance: A1
-statement: 'docs/capabilities.yaml lists 139 capabilities, each with a gate, an
-  item quoted verbatim from that gate''s row of the table in docs/PLAN.md section
-  3.3, a tier (library or engine), dimensions (a sorted subset of 1 to 3, empty
-  when the capability has none), scalar types, backends that always include cpu,
-  optional providers and an owning context; every word of the table''s rows other
-  than "and" and "then" lies in some entry''s item, and every context that builds
-  a module owns an entry. ctest imce.capabilities.manifest runs
-  tests/capabilities/check_capabilities.py on the repository and passes: no test
-  file lies in the outputs of a context that owns no entry (an implemented
-  capability would otherwise be unlisted), and every glued owner has a test file
-  in its outputs (otherwise a listed capability has no test). ctest
-  imce.capabilities.mutants shows that the check refuses each altered fixture of
-  test_check_capabilities.py and accepts the unaltered one. A test file is known
-  by its directory or name and belongs to the context with the longest output
-  path containing it; a capability counts as tested when its owner has a test
-  file, whichever capability that file covers. Dimensions, scalars and backends
-  are targets that each owner''s own results must establish; the check does not
-  verify them.'
+statement: 'docs/capabilities.yaml lists 140 capabilities, each with a gate, an item
+  quoted verbatim from that gate''s row of the table in docs/PLAN.md section 3.3, a
+  tier (library or engine), dimensions (a sorted subset of 1 to 3, empty when the capability
+  has none), scalar types, backends that always include cpu and otherwise follow the
+  owner''s acceptance (cuda where it names a device path, openmp where it names OpenMP),
+  optional providers, an owning context and tests paths in that owner''s own outputs
+  (exact files where one owner has several capabilities). Every word of the table''s
+  rows other than "and" and "then" lies inside one occurrence of a single entry''s item,
+  and every context that builds a module owns an entry. ctest imce.capabilities.manifest
+  runs tests/capabilities/check_capabilities.py on the repository and passes: every
+  test source lies in a tests path of a capability its owner owns, so an implemented
+  capability cannot be unlisted, and every capability whose owner is glued has a test
+  source of that owner in its tests paths, so a listed implemented capability cannot
+  lack a test; tests paths of one owner do not overlap and may be empty only when the
+  owner''s outputs are files alone (release.audit and release.v1, established by their
+  owners'' evidence). A test source is a file named as a test (test_*.py, *_test.py|cc|cpp|cu,
+  *.test.js|ts|mjs) or a CMakeLists.txt in a tests directory that calls add_test, outside
+  fixtures, and belongs to the context with the longest output path containing it. ctest
+  imce.capabilities.mutants shows that the check refuses each altered fixture of test_check_capabilities.py,
+  including the review cases of a capability without its own test, a header taken for
+  a test and a word split across two items, and accepts the unaltered one. Which assertions
+  in a test source exercise a capability is not judged, and dimensions, scalars and
+  backends are targets that each owner''s own results must establish.'
 status: proposed
 inputs:
 - docs/capabilities.yaml
 - tests/capabilities
 evidence:
-- EVD-SCOPE2-CTEST-2
-- EVD-SCOPE2-MUTANTS-4
+- EVD-SCOPE2-CTEST-6
+- EVD-SCOPE2-MUTANTS-8

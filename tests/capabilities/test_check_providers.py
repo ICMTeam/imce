@@ -79,7 +79,26 @@ class ProviderCheckTests(unittest.TestCase):
 
     def test_node_outside_foundation(self) -> None:
         self.edit(cp.ADR, "| CTX-F-DATAIO |", "| CTX-K-DIRECT |")
-        self.assertFails("HDF5: node CTX-K-DIRECT has outputs outside foundation/")
+        self.assertFails("HDF5: node CTX-K-DIRECT must have an output under foundation/")
+
+    def test_interface_only_node(self) -> None:
+        # Review finding F8: interface files alone are no implementation.
+        (self.root / "research/contexts/CTX-IFACE.yaml").write_text(
+            "id: CTX-IFACE\nmodules: [foundation.fft]\n"
+            "outputs:\n  paths: [research/interfaces/fft.json]\n", encoding="utf-8")
+        self.edit(cp.ADR, "| `foundation.fft` transforms on the host | CTX-F-FFT |",
+                  "| `foundation.fft` transforms on the host | CTX-IFACE |")
+        self.assertFails("FFTW: node CTX-IFACE must have an output under foundation/")
+
+    def test_node_must_build_the_named_module(self) -> None:
+        # Review finding F8: OpenMP owned by a node that does not build foundation.runtime.
+        self.edit(cp.ADR, "`ParallelReduce` | CTX-F-EXEC-2 |", "`ParallelReduce` | CTX-F-FFT |")
+        self.assertFails("OpenMP: node CTX-F-FFT does not build foundation.runtime")
+
+    def test_fftw_release_restriction(self) -> None:
+        # Review finding F8: the restriction is checked, not only reviewed.
+        self.edit(cp.ADR, "are built with FFTW OFF", "may be built with FFTW ON")
+        self.assertFails("does not state that IMCE's release artifacts (H4) are built with FFTW OFF")
 
     def test_unknown_node(self) -> None:
         self.edit(cp.ADR, "| CTX-F-SPARSE |", "| CTX-NONE |")
@@ -90,10 +109,9 @@ class ProviderCheckTests(unittest.TestCase):
         self.assertFails("Decision table columns")
 
     def test_manifest_provider_of_another_node(self) -> None:
-        self.edit("docs/capabilities.yaml",
-                  "  backends: [cpu, cuda]\n  owner: CTX-K-DIRECT",
-                  "  backends: [cpu, cuda]\n  providers: [cusolver]\n  owner: CTX-K-DIRECT")
-        self.assertFails("kernels.direct-solves: provider cusolver belongs to CTX-F-FACTOR")
+        self.edit("docs/capabilities.yaml", "  owner: CTX-K-DIRECT\n",
+                  "  providers: [lapack]\n  owner: CTX-K-DIRECT\n")
+        self.assertFails("kernels.direct-solves: provider lapack belongs to CTX-F-FACTOR")
 
     def test_manifest_must_name_every_provider(self) -> None:
         self.edit("docs/capabilities.yaml", "  providers: [hdf5]\n", "")

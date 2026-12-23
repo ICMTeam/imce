@@ -13,21 +13,33 @@ The manifest lists every capability of the table in docs/PLAN.md section
   sorted subset of 1 to 3, unknown scalar types, backends without `cpu`,
   providers outside ADR 0016 or a device provider without the `cuda`
   backend, an owner that is no context;
-- a word of a gate's row lies in no entry's `item` (the connectives "and"
-  and "then" excepted): a capability of the plan is unlisted;
+- a `tests` path is not canonical, does not lie in its owner's outputs, or
+  lies in a later node's output nested inside them; two entries of one
+  owner name overlapping `tests` paths; `tests` is empty although the
+  owner's outputs name a directory;
+- a word of a gate's row lies inside no single occurrence of one entry's
+  `item` (the connectives "and" and "then" excepted): a capability of the
+  plan is unlisted;
 - a context that builds a module (`modules` in its manifest) owns no
   entry;
-- a test file lies in the outputs of a context that owns no entry: an
-  implemented capability is unlisted;
-- a context whose lifecycle status is `glued` owns an entry but no test
-  file: a listed capability has no test.
+- a test source of a context lies in no `tests` path of an entry that the
+  context owns: an implemented capability is unlisted;
+- an entry whose owner's lifecycle status is `glued` names `tests` paths
+  but no test source of that owner lies inside them: a listed capability
+  has no test.
 
-A test file is a file inside a directory named `tests`, or one whose name
-is `test_*.py`, `*_test.py`, `*_test.cc`, `*_test.cpp`, `*_test.cu` or
-`*.test.js`/`*.test.ts`/`*.test.mjs`; paths with a `fixtures` segment are
-data of a test, not tests. A file belongs to the context with the longest
-output path that equals it or contains it (docs/OS.md, "Ownership of
-outputs"). Which test covers which capability of an owner is not judged.
+A test source is a file named `test_*.py`, `*_test.py`, `*_test.cc`,
+`*_test.cpp`, `*_test.cu`, `*.test.js`, `*.test.ts` or `*.test.mjs`, or a
+`CMakeLists.txt` inside a directory named `tests` whose text registers
+tests (`add_test`); paths with a `fixtures` segment are data of a test,
+not tests. A file belongs to the context with the longest output path that
+equals it or contains it (docs/OS.md, "Ownership of outputs"). Which
+assertions of a test source exercise which capability is not judged.
+
+An entry may have empty `tests` only when its owner's outputs name files
+alone (every existing output path is a file and every other one has a
+file extension): such a capability is a document or record, established by
+its owner's evidence rather than by a test source.
 
 The file list is Git's (tracked, and new files not ignored) unless
 --files-from names a file with one repository path per line.
@@ -44,7 +56,7 @@ from pathlib import Path
 import yaml
 
 PLAN_ANCHOR = "docs/PLAN.md#33-capability-scope"
-KEYS = {"id", "gate", "item", "tier", "dimensions", "scalars", "backends", "owner"}
+KEYS = {"id", "gate", "item", "tier", "dimensions", "scalars", "backends", "owner", "tests"}
 OPTIONAL = {"providers"}
 TIERS = {"library", "engine"}
 SCALARS = ["double", "float", "complex-double", "complex-float", "integer"]
@@ -89,19 +101,49 @@ def list_files(root: Path, files_from: str | None) -> list[str]:
     return sorted({p for p in out.decode("utf-8").split("\0") if p})
 
 
-def is_test_file(path: str) -> bool:
+def is_test_source(root: Path, path: str) -> bool:
     parts = path.split("/")
     if "fixtures" in parts[:-1]:
         return False
-    return "tests" in parts[:-1] or bool(TEST_NAME.search(parts[-1]))
+    if TEST_NAME.search(parts[-1]):
+        return True
+    if parts[-1] == "CMakeLists.txt" and "tests" in parts[:-1]:
+        f = root / path
+        return f.is_file() and "add_test" in f.read_text(encoding="utf-8", errors="replace")
+    return False
+
+
+def inside(path: str, outer: str) -> bool:
+    return path == outer or path.startswith(outer + "/")
+
+
+def canonical(path: object) -> bool:
+    return isinstance(path, str) and bool(path) and not path.startswith("/") \
+        and not path.endswith("/") and "//" not in path \
+        and all(seg not in (".", "..") for seg in path.split("/"))
 
 
 def owner_of(path: str, outputs: list[tuple[str, str]]) -> str | None:
     best, best_len = None, -1
     for out, ctx in outputs:
-        if (path == out or path.startswith(out + "/")) and len(out) > best_len:
+        if inside(path, out) and len(out) > best_len:
             best, best_len = ctx, len(out)
     return best
+
+
+def files_only(root: Path, paths: list[str]) -> bool:
+    """True when every output path is a file: existing ones are regular files,
+    missing ones have a file extension (or are dot files)."""
+    for p in paths:
+        f = root / p
+        if f.is_symlink():
+            return False
+        if f.exists():
+            if not f.is_file():
+                return False
+        elif "." not in p.rsplit("/", 1)[-1]:
+            return False
+    return True
 
 
 def check(root: Path, files: list[str]) -> tuple[list[str], dict[str, int]]:
@@ -116,6 +158,8 @@ def check(root: Path, files: list[str]) -> tuple[list[str], dict[str, int]]:
         lf = root / "research/lifecycle" / f"{c}.yaml"
         status[c] = (yaml.safe_load(lf.read_text(encoding="utf-8")) or {}).get("status", "planned") \
             if lf.is_file() else "planned"
+    out_paths = {c: (d.get("outputs") or {}).get("paths", []) or [] for c, d in contexts.items()}
+    outputs = [(p, c) for c, ps in out_paths.items() for p in ps]
     manifest = yaml.safe_load((root / "docs/capabilities.yaml").read_text(encoding="utf-8"))
     if not isinstance(manifest, dict) or set(manifest) != {"plan", "capabilities"}:
         return ["docs/capabilities.yaml: top level must have exactly 'plan' and 'capabilities'"], {}
@@ -127,7 +171,8 @@ def check(root: Path, files: list[str]) -> tuple[list[str], dict[str, int]]:
 
     seen: set[str] = set()
     owners: set[str] = set()
-    covered = {gate: [False] * len(cell) for gate, cell in rows.items()}
+    spans: dict[str, list[tuple[int, int]]] = {gate: [] for gate in rows}
+    valid: list[dict] = []
     for n, e in enumerate(entries):
         where = f"capability {n + 1}"
         if not isinstance(e, dict):
@@ -150,10 +195,7 @@ def check(root: Path, files: list[str]) -> tuple[list[str], dict[str, int]]:
         elif not isinstance(item, str) or not item.strip() or item not in rows[gate]:
             failures.append(f"{where}: item is not verbatim text of the {gate} row")
         else:
-            cell = rows[gate]
-            for m in re.finditer(re.escape(item), cell):
-                for i in range(m.start(), m.end()):
-                    covered[gate][i] = True
+            spans[gate] += [(m.start(), m.end()) for m in re.finditer(re.escape(item), rows[gate])]
         if e["tier"] not in TIERS:
             failures.append(f"{where}: tier must be library or engine")
         dims = e["dimensions"]
@@ -174,38 +216,65 @@ def check(root: Path, files: list[str]) -> tuple[list[str], dict[str, int]]:
             failures.append(f"{where}: providers must be distinct names of {sorted(PROVIDERS)}")
         elif any(PROVIDERS[p] for p in pv) and (not isinstance(be, list) or "cuda" not in be):
             failures.append(f"{where}: a device provider needs the cuda backend")
-        if e["owner"] not in contexts:
-            failures.append(f"{where}: owner {e['owner']} is not a context")
-        else:
-            owners.add(e["owner"])
+        owner = e["owner"]
+        if owner not in contexts:
+            failures.append(f"{where}: owner {owner} is not a context")
+            continue
+        owners.add(owner)
+        tests = e["tests"]
+        if not isinstance(tests, list) or any(not canonical(t) for t in tests) \
+                or len(set(map(str, tests))) != len(tests):
+            failures.append(f"{where}: tests must be distinct canonical repository paths")
+            continue
+        for t in tests:
+            if owner_of(t, outputs) != owner:
+                failures.append(f"{where}: tests path {t} is not in {owner}'s own outputs")
+        if not tests and not files_only(root, out_paths[owner]):
+            failures.append(f"{where}: tests is empty although {owner}'s outputs name a directory")
+        valid.append(e)
 
     for gate, cell in rows.items():
         for m in re.finditer(r"\w+", cell):
             if m.group(0).lower() in CONNECTIVES:
                 continue
-            if not all(covered[gate][m.start():m.end()]):
+            if not any(a <= m.start() and m.end() <= b for a, b in spans[gate]):
                 failures.append(f"PLAN {gate}: '{m.group(0)}' at {m.start()} is in no entry's item")
 
     for c, data in sorted(contexts.items()):
         if data.get("modules") and c not in owners:
             failures.append(f"{c}: builds {', '.join(data['modules'])} but owns no capability")
 
-    outputs = [(p, c) for c, d in contexts.items()
-               for p in (d.get("outputs") or {}).get("paths", []) or []]
-    tested: dict[str, int] = {}
+    by_owner: dict[str, list[dict]] = {}
+    for e in valid:
+        by_owner.setdefault(e["owner"], []).append(e)
+    for owner, es in by_owner.items():
+        for i, a in enumerate(es):
+            for b in es[i + 1:]:
+                for p in a["tests"]:
+                    for q in b["tests"]:
+                        if inside(p, q) or inside(q, p):
+                            failures.append(f"capabilities {a['id']} and {b['id']}: tests paths "
+                                            f"{p} and {q} overlap")
+
+    sources: dict[str, list[str]] = {}
     for path in files:
-        if not is_test_file(path):
+        if not is_test_source(root, path):
             continue
         owner = owner_of(path, outputs)
         if owner is None:
-            failures.append(f"{path}: test file outside every context's outputs")
-        elif owner not in owners:
-            failures.append(f"{path}: test of {owner}, which owns no capability (unlisted)")
-        else:
-            tested[owner] = tested.get(owner, 0) + 1
-    for c in sorted(owners):
-        if status.get(c) == "glued" and not tested.get(c):
-            failures.append(f"{c}: glued and owns capabilities but has no test file")
+            failures.append(f"{path}: test source outside every context's outputs")
+            continue
+        sources.setdefault(owner, []).append(path)
+        if not any(inside(path, t) for e in by_owner.get(owner, []) for t in e["tests"]):
+            failures.append(f"{path}: test of {owner} in no tests path of a capability it owns "
+                            "(unlisted)")
+    tested: dict[str, int] = {}
+    for e in valid:
+        mine = [p for p in sources.get(e["owner"], []) if any(inside(p, t) for t in e["tests"])]
+        tested[e["id"]] = len(mine)
+        if status.get(e["owner"]) == "glued" and e["tests"] and not mine:
+            failures.append(f"capability {e['id']}: {e['owner']} is glued but no test source "
+                            "lies in its tests paths")
     return failures, tested
 
 
@@ -224,8 +293,9 @@ def main() -> int:
     manifest = yaml.safe_load((root / "docs/capabilities.yaml").read_text(encoding="utf-8"))
     n = len(manifest["capabilities"])
     owners = {e["owner"] for e in manifest["capabilities"]}
-    print(f"OK: {n} capabilities, {len(owners)} owners, "
-          f"{sum(tested.values())} test files in {len(tested)} owners")
+    with_tests = sorted(c for c, k in tested.items() if k)
+    print(f"OK: {n} capabilities, {len(owners)} owners; {len(with_tests)} capabilities have "
+          f"{sum(tested.values())} test sources: {', '.join(with_tests)}")
     return 0
 
 

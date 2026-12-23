@@ -20,9 +20,10 @@ import check_port_map_2 as pm  # noqa: E402
 
 REPOS = {
     "asc-cpp": ["LICENSE", "src/core/a.cc", "src/core/b.cc", "src/sparse/s.cc",
-                "data/random/LICENSE.joe-kuo", "data/random/table"],
+                "data/random/LICENSE.joe-kuo", "data/random/table", "docs/provenance/review.md"],
     "MdeCpp": ["README.md", "mesh/grid.h", "mesh/indexer.cc"],
-    "MdeMat": ["LICENSE", "toolbox/x.m", "third_party/lib/LICENSE", "third_party/lib/src/f.m"],
+    "MdeMat": ["LICENSE", "toolbox/x.m", "third_party/lib/LICENSE", "third_party/lib/src/f.m",
+               "tools/basis-provenance.json"],
 }
 
 PORT_MAP = """# Port map
@@ -49,7 +50,9 @@ PORT_MAP_2 = """# Second port map
 | Source | Path | Material | Licence found | Finding for IMCE |
 |---|---|---|---|---|
 | asc-cpp | `data/random` | numbers | BSD | finding |
+| asc-cpp | `docs/provenance` | records | Apache-2.0 | finding |
 | MdeMat | `third_party/lib` | lib | MIT | finding |
+| MdeMat | `tools/basis-provenance.json` | record | MIT | finding |
 
 ## 3. Port map
 
@@ -57,7 +60,7 @@ PORT_MAP_2 = """# Second port map
 
 | Paths | Decision | Nodes | Notes |
 |---|---|---|---|
-| `LICENSE`, `src/core/b.cc` | drop | none | x |
+| `LICENSE`, `src/core/b.cc`, `docs` | drop | none | x |
 | `src/sparse` | rewrite | CTX-A, CTX-B | y |
 
 ### MdeCpp at `{m}`
@@ -71,7 +74,7 @@ PORT_MAP_2 = """# Second port map
 
 | Paths | Decision | Nodes | Notes |
 |---|---|---|---|
-| `LICENSE`, `toolbox` | drop | none | |
+| `LICENSE`, `toolbox`, `tools` | drop | none | |
 | `third_party/lib` | rewrite | CTX-B | |
 
 ## 4. Check
@@ -133,7 +136,7 @@ class PortMap2CheckTests(unittest.TestCase):
         self.assertEqual(self.fx.run(), [])
 
     def test_undecided_file(self) -> None:
-        self.edit("`LICENSE`, `src/core/b.cc`", "`LICENSE`")
+        self.edit("`LICENSE`, `src/core/b.cc`, `docs`", "`LICENSE`, `docs`")
         self.assertFails("asc-cpp: src/core/b.cc has no decision")
 
     def test_missing_path(self) -> None:
@@ -183,6 +186,16 @@ class PortMap2CheckTests(unittest.TestCase):
     def test_licence_file_without_finding(self) -> None:
         self.edit("| MdeMat | `third_party/lib` | lib | MIT | finding |\n", "")
         self.assertFails("MdeMat: third_party/lib/LICENSE lies in no licence finding")
+
+    def test_provenance_record_without_finding(self) -> None:
+        # Review finding F5: provenance records other than provenance.json.
+        self.edit("| asc-cpp | `docs/provenance` | records | Apache-2.0 | finding |\n", "")
+        self.assertFails("asc-cpp: docs/provenance/review.md lies in no licence finding")
+        self.fx.map2 = self.fx.map2.replace("| MdeMat | `third_party/lib` |",
+                                            "| asc-cpp | `docs/provenance` | records | A | f |\n"
+                                            "| MdeMat | `third_party/lib` |")
+        self.edit("| MdeMat | `tools/basis-provenance.json` | record | MIT | finding |\n", "")
+        self.assertFails("MdeMat: tools/basis-provenance.json lies in no licence finding")
 
     def test_finding_path_must_exist(self) -> None:
         self.edit("| MdeMat | `third_party/lib` |", "| MdeMat | `third_party/gone` |")

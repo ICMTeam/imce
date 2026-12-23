@@ -27,7 +27,7 @@ Text.
 
 | Gate | Layer | Capabilities |
 |---|---|---|
-| M0 | Foundation | Types and status; BLAS 1 to 3 with cuBLAS |
+| M0 | Foundation | Types and status; BLAS 1 to 3 with cuBLAS; status checks; release notes |
 | M1 | Kernels I | 1D meshes, then geometry |
 
 Rules.
@@ -44,27 +44,38 @@ CONTEXTS = {
     "CTX-MESH": {"modules": ["kernels.mesh"], "outputs": ["kernels/mesh"]},
     "CTX-GEO": {"modules": ["kernels.mesh"], "outputs": ["kernels/mesh/geometry"]},
     "CTX-DOC": {"modules": [], "outputs": ["docs/doc"]},
+    "CTX-NOTES": {"modules": [], "outputs": ["docs/notes.md", "research/interfaces/notes.json"]},
 }
 STATUS = {"CTX-CORE": "glued", "CTX-LINALG": "glued", "CTX-MESH": "glued"}
 
 ENTRIES = [
     {"id": "foundation.core", "gate": "M0", "item": "Types and status", "tier": "library",
-     "dimensions": [], "scalars": ["double", "integer"], "backends": ["cpu"], "owner": "CTX-CORE"},
+     "dimensions": [], "scalars": ["double", "integer"], "backends": ["cpu"], "owner": "CTX-CORE",
+     "tests": ["foundation/core/tests"]},
     {"id": "foundation.blas", "gate": "M0", "item": "BLAS 1 to 3 with cuBLAS", "tier": "library",
      "dimensions": [], "scalars": ["double", "float"], "backends": ["cpu", "cuda"],
-     "providers": ["cublas"], "owner": "CTX-BLAS"},
+     "providers": ["cublas"], "owner": "CTX-BLAS", "tests": ["foundation/linalg/blas"]},
     {"id": "foundation.blas1", "gate": "M0", "item": "BLAS 1", "tier": "library",
-     "dimensions": [], "scalars": ["double"], "backends": ["cpu"], "owner": "CTX-LINALG"},
+     "dimensions": [], "scalars": ["double"], "backends": ["cpu"], "owner": "CTX-LINALG",
+     "tests": ["foundation/linalg/tests/blas1_test.cc"]},
+    {"id": "foundation.status", "gate": "M0", "item": "status checks", "tier": "library",
+     "dimensions": [], "scalars": [], "backends": ["cpu"], "owner": "CTX-LINALG",
+     "tests": ["foundation/linalg/tests/status_test.cc"]},
     {"id": "kernels.mesh", "gate": "M1", "item": "1D meshes", "tier": "library",
-     "dimensions": [1], "scalars": ["double"], "backends": ["cpu"], "owner": "CTX-MESH"},
+     "dimensions": [1], "scalars": ["double"], "backends": ["cpu"], "owner": "CTX-MESH",
+     "tests": ["kernels/mesh/tests"]},
     {"id": "kernels.geometry", "gate": "M1", "item": "geometry", "tier": "library",
      "dimensions": [1, 2, 3], "scalars": ["double"], "backends": ["cpu", "openmp"],
-     "owner": "CTX-GEO"},
+     "owner": "CTX-GEO", "tests": ["kernels/mesh/geometry"]},
+    {"id": "release.notes", "gate": "M0", "item": "release notes", "tier": "engine",
+     "dimensions": [], "scalars": [], "backends": ["cpu"], "owner": "CTX-NOTES", "tests": []},
 ]
 
 FILES = [
     "foundation/core/tests/core_test.cc",
     "foundation/linalg/tests/blas1_test.cc",
+    "foundation/linalg/tests/status_test.cc",
+    "foundation/linalg/tests/support.h",
     "kernels/mesh/tests/mesh_test.cc",
     "kernels/mesh/tests/fixtures/data.txt",
     "kernels/mesh/geometry/geometry.cc",
@@ -119,7 +130,8 @@ class CapabilityCheckTests(unittest.TestCase):
 
     def test_plan_section_is_read_only_up_to_the_next_heading(self) -> None:
         # The "| M0 | x | y |" row under section 4 is not part of 3.3.
-        self.assertEqual(cc.plan_rows(PLAN)["M0"], "Types and status; BLAS 1 to 3 with cuBLAS")
+        self.assertEqual(cc.plan_rows(PLAN)["M0"],
+                         "Types and status; BLAS 1 to 3 with cuBLAS; status checks; release notes")
 
     def test_unlisted_plan_capability(self) -> None:
         self.fx.entries = [e for e in self.fx.entries if e["id"] != "kernels.geometry"]
@@ -179,54 +191,111 @@ class CapabilityCheckTests(unittest.TestCase):
         self.entry("kernels.geometry")["id"] = "kernels.mesh"
         self.assertFails("capability kernels.mesh: duplicate id")
         self.fx.entries = copy.deepcopy(ENTRIES)
-        self.entry("kernels.mesh")["tests"] = ["x"]
+        self.entry("kernels.mesh")["notes"] = ["x"]
         self.assertFails("capability kernels.mesh: keys")
         self.fx.entries = copy.deepcopy(ENTRIES)
         del self.entry("kernels.mesh")["owner"]
         self.assertFails("capability kernels.mesh: keys")
 
     def test_module_builder_without_capability(self) -> None:
-        self.fx.entries = [e for e in self.fx.entries if e["id"] != "foundation.blas1"]
+        self.fx.entries = [e for e in self.fx.entries if e["owner"] != "CTX-LINALG"]
         self.assertFails("CTX-LINALG: builds foundation.linalg but owns no capability")
 
     def test_implemented_but_unlisted(self) -> None:
-        self.fx.files.append("docs/doc/test_doc.py")  # a test file of CTX-DOC
-        self.assertFails("docs/doc/test_doc.py: test of CTX-DOC, which owns no capability")
+        self.fx.files.append("docs/doc/test_doc.py")  # a test source of CTX-DOC
+        self.assertFails("docs/doc/test_doc.py: test of CTX-DOC in no tests path")
+
+    def test_test_outside_every_tests_path_of_its_owner(self) -> None:
+        # CTX-LINALG owns entries, but this source lies in none of their paths.
+        self.fx.files.append("foundation/linalg/tests/solve_test.cc")
+        self.assertFails("foundation/linalg/tests/solve_test.cc: test of CTX-LINALG in no tests path")
 
     def test_test_file_outside_outputs(self) -> None:
-        self.fx.files.append("tools/tests/x.py")
-        self.assertFails("tools/tests/x.py: test file outside every context's outputs")
+        self.fx.files.append("tools/tests/x_test.py")
+        self.assertFails("tools/tests/x_test.py: test source outside every context's outputs")
 
     def test_glued_owner_without_test(self) -> None:
         self.fx.files.remove("kernels/mesh/tests/mesh_test.cc")
-        self.assertFails("CTX-MESH: glued and owns capabilities but has no test file")
+        self.assertFails("capability kernels.mesh: CTX-MESH is glued but no test source")
+
+    def test_each_capability_of_an_owner_needs_its_own_test(self) -> None:
+        # Review finding F1: another capability's test does not count.
+        self.fx.files.remove("foundation/linalg/tests/status_test.cc")
+        self.assertFails("capability foundation.status: CTX-LINALG is glued but no test source")
+
+    def test_a_header_is_not_a_test(self) -> None:
+        self.fx.files.remove("foundation/linalg/tests/blas1_test.cc")
+        self.entry("foundation.blas1")["tests"] = ["foundation/linalg/tests/support.h"]
+        self.assertFails("capability foundation.blas1: CTX-LINALG is glued but no test source")
+
+    def test_cmake_lists_counts_only_when_it_registers_tests(self) -> None:
+        self.fx.files.remove("kernels/mesh/tests/mesh_test.cc")
+        self.fx.files.append("kernels/mesh/tests/CMakeLists.txt")
+        cm = self.fx.root / "kernels/mesh/tests/CMakeLists.txt"
+        cm.parent.mkdir(parents=True)
+        cm.write_text("add_subdirectory(x)\n")
+        self.assertFails("capability kernels.mesh: CTX-MESH is glued but no test source")
+        cm.write_text("add_test(NAME m COMMAND m)\n")
+        self.assertEqual(self.fx.run(), [])
+
+    def test_tests_path_must_be_the_owners(self) -> None:
+        self.entry("kernels.mesh")["tests"] = ["foundation/core/tests"]
+        self.assertFails("capability kernels.mesh: tests path foundation/core/tests is not in CTX-MESH")
+        # Inside the owner's output but inside a later node's nested output.
+        self.entry("kernels.mesh")["tests"] = ["kernels/mesh/geometry/tests"]
+        self.assertFails("tests path kernels/mesh/geometry/tests is not in CTX-MESH's own outputs")
+
+    def test_tests_paths_must_be_canonical(self) -> None:
+        self.entry("kernels.mesh")["tests"] = ["kernels/mesh/tests/"]
+        self.assertFails("capability kernels.mesh: tests must be distinct canonical")
+
+    def test_tests_of_one_owner_must_not_overlap(self) -> None:
+        self.entry("foundation.status")["tests"] = ["foundation/linalg/tests"]
+        self.assertFails("tests paths foundation/linalg/tests/blas1_test.cc and foundation/linalg/tests overlap")
+
+    def test_empty_tests_only_for_document_owners(self) -> None:
+        self.assertEqual(self.entry("release.notes")["tests"], [])
+        self.assertEqual(self.fx.run(), [])
+        self.entry("kernels.geometry")["tests"] = []
+        self.assertFails("capability kernels.geometry: tests is empty although CTX-GEO's outputs")
+
+    def test_a_word_must_lie_in_one_item(self) -> None:
+        # Review finding F4: "BLAS" split across two items is not covered.
+        self.entry("foundation.blas")["item"] = "BL"
+        self.entry("foundation.blas1")["item"] = "AS 1 to 3 with cuBLAS"
+        self.assertFails("PLAN M0: 'BLAS'")
 
     def test_planned_owner_needs_no_test_yet(self) -> None:
         self.assertNotIn("CTX-GEO", self.fx.status)
         self.assertEqual(self.fx.run(), [])
         self.fx.status["CTX-GEO"] = "glued"
-        self.assertFails("CTX-GEO: glued and owns capabilities but has no test file")
+        self.assertFails("capability kernels.geometry: CTX-GEO is glued but no test source")
         self.fx.files.append("kernels/mesh/geometry/tests/geometry_test.cc")
         self.assertEqual(self.fx.run(), [])
 
     def test_fixture_data_is_not_a_test(self) -> None:
         self.fx.files.remove("kernels/mesh/tests/mesh_test.cc")
         self.assertIn("kernels/mesh/tests/fixtures/data.txt", self.fx.files)
-        self.assertFails("CTX-MESH: glued and owns capabilities but has no test file")
+        self.assertFails("capability kernels.mesh: CTX-MESH is glued but no test source")
 
     def test_deepest_output_owns_a_test(self) -> None:
-        # A test under foundation/linalg/blas belongs to CTX-BLAS, not CTX-LINALG.
+        # A test under foundation/linalg/blas belongs to CTX-BLAS, not CTX-LINALG,
+        # even if a CTX-LINALG entry names a path around it.
         self.fx.files.remove("foundation/linalg/tests/blas1_test.cc")
         self.fx.files.append("foundation/linalg/blas/tests/blas_test.cc")
-        self.assertFails("CTX-LINALG: glued and owns capabilities but has no test file")
+        self.entry("foundation.blas1")["tests"] = ["foundation/linalg/tests/blas1_test.cc",
+                                                    "foundation/linalg/blas/tests"]
+        self.assertFails("tests path foundation/linalg/blas/tests is not in CTX-LINALG's own outputs")
+        self.entry("foundation.blas1")["tests"] = ["foundation/linalg/tests/blas1_test.cc"]
+        self.assertFails("capability foundation.blas1: CTX-LINALG is glued but no test source")
 
     def test_test_file_names(self) -> None:
         for name, expected in (("a/test_x.py", True), ("a/x_test.py", True), ("a/x_test.cc", True),
-                               ("a/x_test.cu", True), ("a/x.test.ts", True), ("a/tests/x.h", True),
+                               ("a/x_test.cu", True), ("a/x.test.ts", True), ("a/tests/x.h", False),
                                ("a/x.py", False), ("a/testing.cc", False),
                                ("a/tests/fixtures/x.py", False), ("a/fixtures/test_x.py", False)):
             with self.subTest(name=name):
-                self.assertEqual(cc.is_test_file(name), expected)
+                self.assertEqual(cc.is_test_source(self.fx.root, name), expected)
 
 
 if __name__ == "__main__":
