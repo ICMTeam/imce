@@ -196,18 +196,18 @@ CTX-SCOPE-2 → CTX-F-EXEC-2 → CTX-F-SPARSE → CTX-K-LINOP → CTX-K-KRYLOV �
 
 | Time | Event | Node | Note |
 |---|---|---|---|
+| 2026-12-23T03:55:13+00:00 | glue | CTX-OS | 51f46b846d122c77b2ba7debe26b161e2c78038184d8a2f94237df9d586101bf |
+| 2026-12-23T03:55:10+00:00 | claim:seal | CTX-OS | CLM-OS-CI |
+| 2026-12-23T03:55:08+00:00 | claim:seal | CTX-OS | CLM-OS-REFUSALS |
+| 2026-12-23T03:55:05+00:00 | claim:seal | CTX-OS | CLM-OS-VALID |
+| 2026-12-23T03:55:03+00:00 | evidence:pass | CTX-OS | EVD-OS-REVIEW-78 review by codex |
+| 2026-12-23T03:47:15+00:00 | evidence:pass | CTX-OS | EVD-OS-VALIDATE-77 test by claude |
+| 2026-12-23T03:47:06+00:00 | evidence:pass | CTX-OS | EVD-OS-TESTS-76 test by claude |
+| 2026-12-23T03:45:23+00:00 | reservation | CTX-OS | ctx/repair-2026-12-23-refs: 88 contexts cite docs/PLAN.md#33-capability-scope, w |
+| 2026-12-23T03:45:23+00:00 | status:active | CTX-OS |  |
 | 2026-12-23T02:40:15+00:00 | note | CTX-OS | P4 on the merge candidate after the CTX-K-ESTIMATE-SPACE repair: next offers re- |
 | 2026-12-23T02:39:58+00:00 | glue | CTX-K-ESTIMATE-SPACE | cf56c83b35390db00fce59b5715cbf414926fef880d592f49594a792cbd9bdfc |
 | 2026-12-23T02:39:57+00:00 | claim:seal | CTX-K-ESTIMATE-SPACE | CLM-ESTIMATE-SPACE-MODEL |
 | 2026-12-23T02:39:56+00:00 | claim:seal | CTX-K-ESTIMATE-SPACE | CLM-ESTIMATE-SPACE-CONTROL |
 | 2026-12-23T02:39:45+00:00 | evidence:pass | CTX-K-ESTIMATE-SPACE | EVD-ESTIMATE-SPACE-RELEASE-CLANG-2 test by claude |
 | 2026-12-23T02:22:26+00:00 | evidence:pass | CTX-K-ESTIMATE-SPACE | EVD-ESTIMATE-SPACE-RELEASE-GCC-2 test by claude |
-| 2026-12-23T02:04:17+00:00 | evidence:pass | CTX-K-ESTIMATE-SPACE | EVD-ESTIMATE-SPACE-DEBUG-CLANG-2 test by claude |
-| 2026-12-23T01:43:09+00:00 | evidence:pass | CTX-K-ESTIMATE-SPACE | EVD-ESTIMATE-SPACE-DEBUG-GCC-2 test by claude |
-| 2026-12-23T01:21:58+00:00 | evidence:pass | CTX-K-ESTIMATE-SPACE | EVD-ESTIMATE-SPACE-REVIEW-5 review by codex |
-| 2026-12-23T01:21:44+00:00 | glue | CTX-F-ARRAY | a39f26b6f01a0877900c4bc44ee742447df73f04896e01f28650cbe16ea71520 |
-| 2026-12-23T01:21:43+00:00 | claim:seal | CTX-F-ARRAY | CLM-ARRAY-INTERFACE |
-| 2026-12-23T01:21:43+00:00 | claim:seal | CTX-F-ARRAY | CLM-ARRAY-REFUSALS |
-| 2026-12-23T01:21:42+00:00 | claim:seal | CTX-F-ARRAY | CLM-ARRAY-SPACES |
-| 2026-12-23T01:21:38+00:00 | evidence:pass | CTX-F-ARRAY | EVD-ARRAY-REVIEW-11 review by codex |
-| 2026-12-23T01:17:14+00:00 | evidence:pass | CTX-F-ARRAY | EVD-ARRAY-DEVICE-4 device by claude |
