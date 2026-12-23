@@ -1,0 +1,23 @@
+kind: Context
+id: CTX-K-SDE
+title: 'kernels.time: stochastic differential equations'
+gate: M3
+days: 2.5
+modules:
+- kernels.time
+inputs:
+- CTX-K-TIME-RK
+- CTX-F-RANDOM
+- CTX-K-TIME-ODE
+question: Can Ito and Stratonovich systems be integrated with verified strong and
+  weak order?
+outputs:
+  paths:
+  - kernels/time/stochastic
+acceptance:
+- id: A1
+  text: Brownian paths and bridges, Euler-Maruyama, Milstein, stochastic Heun and
+    a weak order 2 scheme; strong and weak orders measured.
+references:
+- docs/PLAN.md#33-capability-scope
+excluded: []

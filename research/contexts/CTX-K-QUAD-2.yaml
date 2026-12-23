@@ -1,0 +1,27 @@
+kind: Context
+id: CTX-K-QUAD-2
+title: 'kernels.quadrature: the full rule set'
+gate: M1
+days: 3
+modules:
+- kernels.quadrature
+inputs:
+- CTX-K-MESH-QUAD
+- CTX-K-GEOMETRY
+- CTX-F-RANDOM
+question: Is there a verified rule for every cell, weight and manifold used?
+outputs:
+  paths:
+  - kernels/quadrature/rules
+acceptance:
+- id: A1
+  text: Gauss-Lobatto, Radau, Jacobi, Hermite and Laguerre; Newton-Cotes, Clenshaw-Curtis
+    and Gauss-Kronrod with adaptive error control; tensor and sparse-grid rules;
+    simplex rules; Gauss-trapezoidal and Lebedev-type rules on spheres; Monte Carlo
+    and quasi-Monte Carlo; Richardson multilevel integration.
+- id: A2
+  text: Nodes and weights come from independent computation; exactness degrees are
+    tested.
+references:
+- docs/PLAN.md#33-capability-scope
+excluded: []

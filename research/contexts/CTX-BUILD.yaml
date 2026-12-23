@@ -20,8 +20,9 @@ outputs:
   - research/interfaces/build.json
 acceptance:
 - id: A1
-  text: '`cmake --preset cpu-debug && cmake --build --preset cpu-debug && ctest
-    --preset cpu-debug` passes with GCC 15 and with Clang 21.'
+  text: '`cmake --preset <p> && cmake --build --preset <p> && ctest --preset <p>`
+    passes for p = gcc-debug (GCC 15) and p = clang-debug (Clang 21), and `ctest
+    --preset once` passes on the gcc-debug tree.'
 - id: A2
   text: Four targets imce_foundation, imce_kernels, imce_solvers, imce_engine exist
     and link only downwards. Each layer discovers its module subdirectories automatically,
@@ -31,9 +32,27 @@ acceptance:
     fail the build when violated (shown by a deliberately failing fixture).
 - id: A4
   text: Build policy copied from asc-cmake keeps attribution in NOTICE.
+- id: A5
+  text: 'One CPU configuration (build and its per-configuration tests) takes at most
+    15 minutes on the 16-core development machine, and so does the run of the tests
+    that do not depend on compiler or build type (test preset once). clang-tidy analyses
+    each file in its own process, in parallel, and reuses a pass only for the same file,
+    headers (as Clang finds them) and compile commands; CTX-BUILD''s tests that do not
+    depend on compiler or build type carry the label once, and the test presets named
+    by compiler leave them and the Doxygen tests (label docs) to the test preset once,
+    while configuration-dependent tests (layering, link probes, architecture) run in
+    every configuration (cpu-debug and cpu-release, which take CXX, run every test); ctest -j
+    is safe; presets are named by compiler and build type, with CUDA presets and one
+    binary directory per preset and compiler; the dependency cache is shared between
+    worktrees; a compiler cache is used when present; the Doxygen tests run in CI.'
 references:
 - docs/decisions/0002-toolchain-platforms-conventions.md
 - docs/CODING_STANDARD.md
 excluded:
 - CUDA build
 - Third-party libraries
+exports:
+- foundation
+- kernels
+- solvers
+- engine

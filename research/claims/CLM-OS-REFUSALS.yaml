@@ -7,60 +7,84 @@ statement: 'The OS tests pass, and for each of the following they include a case
   outdated or unattached reviews, evidence bound to another specification (reference
   sections included) or to unsound prerequisites or claim dependencies, results
   without claims, reused review reports or reports naming no single subject, failures
-  not resolved by a current pass in their own configuration, extensions without
-  a fresh cited integration result, gates whose latest whole-tree result on the
-  current whole tree (every file Git lists in the checkout (a repository with submodules
-  is refused), except receipts, glue manifests, run log and status page, the same
-  in every worktree, one fixed input set taken before the run) did not pass, incompatible,
-  undefined or loosely typed overlaps, stale claims, re-sealing after a change,
-  changes after gluing (executable bits, links and nested build or fixture directories
-  included), unordered or containing outputs, same-node claim dependencies, incomplete
-  covers, failing earlier gates and oversized briefs. They also include cases showing
-  that a result binds a shared path only when it names it (or a path inside it):
-  a change of a shared path inside a tested directory leaves the result current,
-  a change of a named one does not. The claim is what these tests show; it is not
-  a proof that no other state escapes the checks.'
+  not resolved by a current pass in their own configuration (or, for a replaced
+  command, by a successor the claim names in retired_failures) that tests each path
+  the failure tested inside the claim''s declared inputs and the node''s outputs,
+  retired failures named malformed or with a successor that is not a later, current
+  passing result of the same type about the claim covering those paths (even when
+  an ordinary rerun exists), a retirement judged only by a review under an earlier
+  subject formula, extensions without a fresh cited integration result or one cited
+  by a proposed or stale claim, gates without a whole-tree pass that latched them
+  (a pass recorded for a cover without a current member, while a member was not
+  glued and sound, or before the repair, which recorded no membership, does not;
+  for the last gate, a pass not on the current whole tree and history), whole-tree
+  runs on a tree with untracked files, incompatible, undefined or loosely typed
+  overlaps, stale claims, re-sealing after a change, changes after gluing (executable
+  bits, links and nested build or fixture directories included), unordered or containing
+  outputs, exports outside a node''s outputs, same-node claim dependencies, incomplete
+  covers, failing earlier gates, oversized briefs, allow rules naming no tool and
+  decision indexes that differ from the records. They also include cases showing
+  that a result binds a shared path only when it names it (or a path inside it),
+  and, for the repair of 2026-12-23: re-gluing an input with unchanged exports leaves
+  its consumers sound while a changed export reopens them; a declared export binds
+  only its paths or section, for another node''s results and reviews too, except
+  that a missing path, a path with no export at or under it, or a path holding another
+  node''s output is hashed as named; changing a context''s gate, days or title reopens
+  nothing (a result that names the manifest or its directory still binds its bytes)
+  while a content change does; records made before the repair count only when the
+  content they bound is unchanged (found in the history of HEAD); an untracked file,
+  including one behind or on the route of a tracked link (created, changed or removed),
+  leaves the whole-tree digest unchanged, in which a link counts by its target text
+  alone; a rerun on unchanged content appended after an earlier review needs no
+  new review, while one recorded in the same second does, and an earlier review
+  counts only while the declared inputs and the results the claims cite that were
+  recorded up to it reconstruct the material it saw (replacing a cited result that
+  tested other paths needs a new review, even by an equivalent rerun); an earlier
+  review of a page another node exports from counts with the page as committed at
+  the review''s commit when its exported sections are unchanged; run-log events
+  go to one file per node or gate; and validate, status and next finish within 60
+  seconds on this repository. The claim is what these tests show; it is not a proof
+  that no other state escapes the checks.'
 status: verified
 inputs:
 - tools/imce_os
 - tests/os
 evidence:
-- EVD-OS-TESTS-68
-- EVD-OS-REVIEW-65
+- EVD-OS-TESTS-75
+- EVD-OS-REVIEW-74
 input_hashes:
-  claim: 4164305af390c056cbdbbcb6d8880e62014d47279a803871d82d0c3a2309580e
-  .claude/skills/imce-dev: b2e96c798a4c65e6dc4d15b363c660871547d27a07075dd71fd7aadaf0d41cba
-  .github/workflows/build.yml: 058a6e7f5b92167619e1967c1dbb4089a08e1fdfb39744b7aef69bb21c7c2cf6
-  .github/workflows/ci.yml: 10b48cd936eecbb44e099cf810fb15adb75d102f162c1a61671262af070089a5
+  claim: fe920037e39ea50c4dbc1777317fd82ea4002ef420183ac7efd2392a3549b013
+  .claude/settings.json: 99bd893de721037b07038f6d9072085c0c3ef3bd6cad056b047237840615d422
+  .claude/skills/imce-dev: c38c0697721ff7e5b689df315afbc6dcd346174a70783ced3f284096ee32be3a
+  .github/workflows/build.yml: a514953e341783d901cdce547279f0417b6f74663b447009f23a3f7097ac5664
+  .github/workflows/ci.yml: f0e4195aec2d9f19cd65acbaaa4f6523bba4403b1b8dfb3213dafde77611db48
+  .gitignore: 0e1b59400ce949cb16618d8650971df95229d706d0961a3eb4d1a479cbe15c6e
   AGENTS.md: 8c43046d1521c7cfad353da05759ae7374faa4e33995b9b99da4b31c306d4088
   CLAUDE.md: 48070ce4dc18c6fc297a6b586ee11916d0668f848568f9f351590043d7ff9c19
   README.md: 1dcbee28b886fbbafcdd64a64fb99d2fe7c4aaf9c742490b232f1e6cf6367ff5
   docs/CODING_STANDARD.md: 7d76b3fcb4b9d741de777355892f32a5cdfaf43ca9957b3aa573f10d433c1362
-  docs/OS.md: 98c7764cc886e2afa24f6e0b0d41c05011e76ce1713fda2a5a189ce43095ccf3
-  docs/PLAN.md: 30ad46bdd0fe2dd539044c9924e37868df447f6509776ab85346963a74fcf01c
-  docs/architecture/README.md: 59bd579a2deb195e550f8007dcf1f2fcdaf50cc0bc506509b2184458226b2dc4
+  docs/OS.md: 4400f498eba2834f65b5b0a52654bd88c7a3d4b604a401ff9598f145d0f4124e
+  docs/PLAN.md: 76e81ab63eb0b16b31bc630de09cc3d73c2890321b3ed4d7b59fc872b6efde2e
+  docs/architecture/README.md: 950945681c88714d92524f231ac6b157538887a336cd505a77ebd819a5030dab
   docs/architecture/applications.md: d79a6c4d59c3e887d4256a64d02c8b440458bd72663af563efc4eb8997415ce5
-  docs/architecture/modules.csv: e3d3c0cf13e8fb332005aee01c48607ea3f69a9441dcd6bb7ee5602eba2b3f90
-  docs/decisions/0001-founding-decisions.md: d9fb589a25e50c23b4e278be0c8314c38a20e74ed3f8b7dfe06124aa410ac2c7
-  docs/decisions/0002-toolchain-platforms-conventions.md: bcd5b59369e7b4891ecea189255cb1803e34f1273ce762c8504970ca8c55d3e8
-  docs/decisions/0009-vertical-integration.md: 88e627c1f4d183fa177598c58c8ac302d3239dd8511960ae720cc09c7cdd6513
-  docs/decisions/0012-hybrid-execution.md: 88da5c97e5163e46d8c78abc18e8d5e9a150bc4cf64147e3041d305fc3dc92cf
-  docs/decisions/README.md: 371406726ddba689cd85d5719d6039eea2e61d43a25b2a5aaa8219bc82a24307
+  docs/architecture/modules.csv: 3856a1c8c380080b5be588aae6de5269dff92ccdd68cd73866d0b0b63507b2f2
+  docs/decisions: 4dcd6639d502d8fbdce91843b5120fa7c331a0625eb2d7e959d0b3eba8140f35
+  docs/decisions/README.md: 06ab654c19c4d23867dd30e7332b26e00a0ac7d56a356bda55fa1413db02763e
   docs/environment/gpu-host.md: 02736224e0a9a0ff240cef53e074ecb38a6e2a9bfff4e37cd749d75c957e368c
   docs/mathematics/benchmarks.md: 3771ea5fe765b004b39d03ff29cb3a83f8c3578d69f8372f8c27e45a509ab388
   docs/mathematics/error-and-cost.md: 7adf63746784ca5745bbc8b55970edfdcbf11bfd10a6ae6f22fa556d2d0e39fe
   docs/mathematics/learning-experiment.md: 454fb0780cd032029aa1a2704e79b890baacdd40a90a3a9973fac00b08829b4d
   docs/references.lock: 56b7c79a42cb1d9420a6e3175a2416ac64585058294d60e94834d0febd2a1ae7
-  research/contexts: ff1e93a739c6d6161220348db4c9a51c3c98307db7146d51b2b84e59ab4762b9
-  research/covers: 55e525c4286edba95475f65da4886721d5b2f64a12dd1c279de9e517cf49ac60
+  research/contexts: 9a392bd9dccd2f7c1059fac030065ba34b7bf456cf94d33ab4134eeabfd623a7
+  research/covers: 3a79c83e705c8a4c049e4dc700fcd39a8cc2d8209ed5ac9c80eae51c349c5d26
   research/evidence/.gitattributes: 60966ee83fcc3fa00c30538f3e33069a7ae2ebc26b25d830b38f423dc84dfa63
-  research/history: 37a952c03854e2da28de711095ca359ef41ad27f1b04dd6e83745b553385b43f
+  research/history: 7ac314f2ccb00b3e7929d3820315824c943f0f8e1b218b3bc5f1903105587469
   research/interfaces: 3b863d616317850d4f085f7f5d135031e20aa1f8205d8cd008e969396a3027d6
   research/overlaps: 1f0f3cc425d3225277fa82a5b28c91f4bac740c5f03a0e6b7c9852a3d7068939
-  research/project.yaml: 3c877ed449323f9d972ff9f129cf376664fb49ef364315f9835dc73eaa71f424
-  tests/os: 29c006b07dd9db79cfdfeb246b72d09e1e0478281a0a9facd28fe095ae0e550f
-  tools/autodev.sh: 2257a0f39f2a3b01d9c306eb6c733bcd3aafcf2032b2e8f7f5ca9e44be2efedf
+  research/project.yaml: a97f56a8698a4c4e5448cd3b0864ec952103050807ef3aa5e25ae1712e81da04
+  tests/os: 48d9bbd4aa1464f6442e386bc58bd96a4cebdd7d91c73c575f2acde680ea5db2
+  tools/autodev.sh: 7d6b1ca475f7f1be72645eae95b27d0a1ad09b2781cda74524f438c1a80b52ce
   tools/imce-os: db3ddf9fdca51d8a615611da9d1b0dd3a3366524ebbf758bfd54fb23a7e041df
-  tools/imce_os: e6d811a2ea2aa26e1b56cc39a1005ed98e16de2be4ce93486151903c1b3e758c
-sealed_at: '2026-12-12T13:25:54+00:00'
-sealed_commit: 8fe859e7ab7cad3e35f4e8e54dfc16976fc0e438
+  tools/imce_os: f26d87babb4e7e085e74b46c81cca0d70a89ecbcee94dde3a65716ebde19a1c5
+sealed_at: '2026-12-22T21:18:49+00:00'
+sealed_commit: 545bf6a4360bc4c15c18a9c6970c500c0a0c5209

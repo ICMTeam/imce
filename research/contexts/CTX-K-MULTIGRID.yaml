@@ -1,0 +1,22 @@
+kind: Context
+id: CTX-K-MULTIGRID
+title: 'kernels.algebra: geometric and algebraic multigrid'
+gate: M1
+days: 4
+modules:
+- kernels.algebra
+inputs:
+- CTX-K-PRECOND
+- CTX-K-ALGEBRA
+question: Do elliptic solves cost O(n)?
+outputs:
+  paths:
+  - kernels/algebra/multigrid
+acceptance:
+- id: A1
+  text: Geometric V, W and full multigrid on tensor grids; smoothed-aggregation
+    and classical algebraic multigrid; mesh-independent iteration counts shown on
+    Poisson and heterogeneous diffusion in 1D to 3D.
+references:
+- docs/PLAN.md#33-capability-scope
+excluded: []

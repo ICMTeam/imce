@@ -9,11 +9,16 @@ if(PROJECT_SOURCE_DIR STREQUAL PROJECT_BINARY_DIR)
                       "cmake --preset cpu-debug")
 endif()
 
-# The compilers of ADR 0002. The presets take the compiler from CXX:
+# The compilers of ADR 0002. The presets gcc-* and clang-* name the
+# compiler (one build tree per preset and compiler):
+#   cmake --preset gcc-debug     cmake --preset clang-release
+# cpu-debug and cpu-release take it from CXX, in build/<preset>-<CXX>:
 #   CXX=g++-15 cmake --preset cpu-debug     CXX=clang++-21 cmake --preset cpu-debug
 # CMake reads CXX only when it first configures a build tree; a later CXX
-# would be ignored silently and the old compiler kept.
-if(DEFINED ENV{CXX} AND NOT "$ENV{CXX}" STREQUAL "")
+# would be ignored silently and the old compiler kept, so a tree configured
+# from CXX refuses a different CXX. A preset that names the compiler sets
+# CMAKE_CXX_COMPILER, which takes precedence over CXX, and no check applies.
+if(DEFINED ENV{CXX} AND NOT "$ENV{CXX}" STREQUAL "" AND NOT IMCE_PRESET_COMPILER)
   separate_arguments(_imce_env_cxx UNIX_COMMAND "$ENV{CXX}")
   list(GET _imce_env_cxx 0 _imce_env_cxx)
   find_program(_imce_env_cxx_path "${_imce_env_cxx}" NO_CACHE)
@@ -40,6 +45,17 @@ if(CMAKE_CXX_COMPILER_VERSION VERSION_LESS _imce_min_major)
                       "${_imce_min_major} or later, found "
                       "${CMAKE_CXX_COMPILER_VERSION}; set CXX=g++-15 or "
                       "CXX=clang++-21 and configure with --fresh")
+endif()
+
+# A compiler cache, when one is installed (P10). It only launches the
+# compiler: the command and its output are unchanged.
+option(IMCE_COMPILER_CACHE "Launch the compilers through ccache or sccache when present" ON)
+if(IMCE_COMPILER_CACHE AND NOT CMAKE_CXX_COMPILER_LAUNCHER)
+  find_program(IMCE_COMPILER_CACHE_PROGRAM NAMES ccache sccache)
+  if(IMCE_COMPILER_CACHE_PROGRAM)
+    set(CMAKE_CXX_COMPILER_LAUNCHER "${IMCE_COMPILER_CACHE_PROGRAM}")
+    set(CMAKE_CUDA_COMPILER_LAUNCHER "${IMCE_COMPILER_CACHE_PROGRAM}")
+  endif()
 endif()
 
 list(PREPEND CMAKE_MODULE_PATH "${PROJECT_SOURCE_DIR}/cmake")

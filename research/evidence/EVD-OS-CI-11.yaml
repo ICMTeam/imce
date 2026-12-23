@@ -1,0 +1,19 @@
+kind: Evidence
+id: EVD-OS-CI-11
+type: test
+by: ci
+verdict: pass
+commit: 8ad3cbb1abf53dd5e8d454a65a164598864d2c8f
+command: GitHub Actions ci / research-state (workflow_dispatch on ctx/repair-2026-12-23)
+recorded_at: '2026-12-22T18:12:49+00:00'
+sources:
+- path: research/evidence/files/CTX-OS/ci-actions-11.json
+  sha256: ebe7bdbd328d3085ef7da86a050c1e1d9f0b5fd59e0c96aa7bdb69512dc0db4b
+tested_inputs:
+  .github/workflows/ci.yml: f0e4195aec2d9f19cd65acbaaa4f6523bba4403b1b8dfb3213dafde77611db48
+supports:
+- CLM-OS-CI
+claim_specs:
+  CLM-OS-CI: faafb00ab5cc53ab785be5b1e9d03bb8840ae6fbc2c643167d2eac93fc7ca788
+input_exports: {}
+subject: 6babcb8aa89d2209c13fff7aa7702c96ebf41b5eb24c1da179c85f7c4dbc97ef

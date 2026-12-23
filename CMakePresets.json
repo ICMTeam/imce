@@ -13,35 +13,103 @@
       "binaryDir": "${sourceDir}/build/${presetName}",
       "cacheVariables": {
         "CMAKE_EXPORT_COMPILE_COMMANDS": "ON",
-        "IMCE_WARNINGS_AS_ERRORS": "ON"
+        "IMCE_WARNINGS_AS_ERRORS": "ON",
+        "IMCE_REQUIRE_DOXYGEN": "ON",
+        "IMCE_DEPENDENCY_CACHE": "$env{HOME}/.cache/imce/dependencies",
+        "CMAKE_MAKE_PROGRAM": "${sourceDir}/cmake/imce-ninja"
       }
     },
     {
-      "name": "cpu-debug",
-      "displayName": "CPU, Debug (compiler from CXX: g++-15 or clang++-21)",
-      "inherits": "base",
+      "name": "gcc",
+      "hidden": true,
+      "cacheVariables": {
+        "CMAKE_CXX_COMPILER": "g++-15",
+        "IMCE_PRESET_COMPILER": "ON"
+      }
+    },
+    {
+      "name": "clang",
+      "hidden": true,
+      "cacheVariables": {
+        "CMAKE_CXX_COMPILER": "clang++-21",
+        "IMCE_PRESET_COMPILER": "ON"
+      }
+    },
+    {
+      "name": "debug",
+      "hidden": true,
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Debug"
       }
     },
     {
-      "name": "cpu-release",
-      "displayName": "CPU, Release (compiler from CXX: g++-15 or clang++-21)",
-      "inherits": "base",
+      "name": "release",
+      "hidden": true,
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release"
       }
-    }
-  ],
-  "buildPresets": [
+    },
+    {
+      "name": "cuda",
+      "hidden": true,
+      "cacheVariables": {
+        "IMCE_RUNTIME_CUDA": "ON",
+        "CMAKE_CUDA_ARCHITECTURES": "86",
+        "CMAKE_CUDA_HOST_COMPILER": "g++-15"
+      }
+    },
+    {
+      "name": "gcc-debug",
+      "displayName": "CPU, GCC 15, Debug",
+      "inherits": ["base", "gcc", "debug"]
+    },
+    {
+      "name": "gcc-release",
+      "displayName": "CPU, GCC 15, Release",
+      "inherits": ["base", "gcc", "release"]
+    },
+    {
+      "name": "clang-debug",
+      "displayName": "CPU, Clang 21, Debug",
+      "inherits": ["base", "clang", "debug"]
+    },
+    {
+      "name": "clang-release",
+      "displayName": "CPU, Clang 21, Release",
+      "inherits": ["base", "clang", "release"]
+    },
+    {
+      "name": "cuda-gcc-debug",
+      "displayName": "CUDA (sm_86), GCC 15 host, Debug",
+      "inherits": ["base", "gcc", "debug", "cuda"]
+    },
+    {
+      "name": "cuda-gcc-release",
+      "displayName": "CUDA (sm_86), GCC 15 host, Release",
+      "inherits": ["base", "gcc", "release", "cuda"]
+    },
     {
       "name": "cpu-debug",
-      "configurePreset": "cpu-debug"
+      "displayName": "CPU, Debug (compiler from CXX: g++-15 or clang++-21)",
+      "inherits": ["base", "debug"],
+      "binaryDir": "${sourceDir}/build/${presetName}-$env{CXX}"
     },
     {
       "name": "cpu-release",
-      "configurePreset": "cpu-release"
+      "displayName": "CPU, Release (compiler from CXX: g++-15 or clang++-21)",
+      "inherits": ["base", "release"],
+      "binaryDir": "${sourceDir}/build/${presetName}-$env{CXX}"
     }
+  ],
+  "buildPresets": [
+    {"name": "gcc-debug", "configurePreset": "gcc-debug"},
+    {"name": "gcc-release", "configurePreset": "gcc-release"},
+    {"name": "clang-debug", "configurePreset": "clang-debug"},
+    {"name": "clang-release", "configurePreset": "clang-release"},
+    {"name": "cuda-gcc-debug", "configurePreset": "cuda-gcc-debug"},
+    {"name": "cuda-gcc-release", "configurePreset": "cuda-gcc-release"},
+    {"name": "cpu-debug", "configurePreset": "cpu-debug"},
+    {"name": "cpu-release", "configurePreset": "cpu-release"}
   ],
   "testPresets": [
     {
@@ -55,14 +123,33 @@
       }
     },
     {
-      "name": "cpu-debug",
+      "name": "per-configuration",
+      "hidden": true,
       "inherits": "base",
-      "configurePreset": "cpu-debug"
+      "filter": {
+        "exclude": {
+          "label": "^(once|docs)$"
+        }
+      }
     },
+    {"name": "gcc-debug", "inherits": "per-configuration", "configurePreset": "gcc-debug"},
+    {"name": "gcc-release", "inherits": "per-configuration", "configurePreset": "gcc-release"},
+    {"name": "clang-debug", "inherits": "per-configuration", "configurePreset": "clang-debug"},
+    {"name": "clang-release", "inherits": "per-configuration", "configurePreset": "clang-release"},
+    {"name": "cuda-gcc-debug", "inherits": "per-configuration", "configurePreset": "cuda-gcc-debug"},
+    {"name": "cuda-gcc-release", "inherits": "per-configuration", "configurePreset": "cuda-gcc-release"},
     {
-      "name": "cpu-release",
+      "name": "once",
+      "displayName": "Tests that do not depend on compiler or build type (labels once and docs), on the gcc-debug tree",
       "inherits": "base",
-      "configurePreset": "cpu-release"
-    }
+      "configurePreset": "gcc-debug",
+      "filter": {
+        "include": {
+          "label": "^(once|docs)$"
+        }
+      }
+    },
+    {"name": "cpu-debug", "inherits": "base", "configurePreset": "cpu-debug"},
+    {"name": "cpu-release", "inherits": "base", "configurePreset": "cpu-release"}
   ]
 }

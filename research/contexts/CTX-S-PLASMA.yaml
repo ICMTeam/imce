@@ -1,0 +1,26 @@
+kind: Context
+id: CTX-S-PLASMA
+title: 'solvers.kinetic: plasma models'
+gate: M5
+days: 4
+modules:
+- solvers.kinetic
+inputs:
+- CTX-S-KINETIC
+- CTX-K-PHASE-SPACE-2
+- CTX-K-SLDG
+- CTX-REF-E
+question: Are collisionless and collisional plasma models covered?
+outputs:
+  paths:
+  - solvers/kinetic/plasma
+  - catalog/methods/plasma
+acceptance:
+- id: A1
+  text: Vlasov-Poisson and Vlasov-Poisson-Fokker-Planck in 1D1V to 3D3V (3D3V in
+    low-rank or sparse form) by DG-Hermite, its asymptotic-preserving variant and
+    semi-Lagrangian methods; Landau damping, two-stream and bump-on-tail results
+    against theory.
+references:
+- docs/PLAN.md#33-capability-scope
+excluded: []

@@ -1,0 +1,27 @@
+kind: Context
+id: CTX-K-MESH-GRID
+title: 'kernels.mesh: tensor grids in 1D to 3D and the boundary-condition set'
+gate: M1
+days: 3.5
+modules:
+- kernels.mesh
+inputs:
+- CTX-K-GEOMETRY
+- CTX-K-MESH-QUAD
+question: Is there one dimension-independent mesh interface with every boundary
+  type?
+outputs:
+  paths:
+  - kernels/mesh/grid
+  - research/interfaces/mesh.json
+acceptance:
+- id: A1
+  text: Uniform and non-uniform tensor grids in 1D to 3D with node and cell sampling,
+    neighbours, faces, normals, refinement, graphs and point location; the 1D mesh
+    is the same interface.
+- id: A2
+  text: 'Boundary conditions as data: Dirichlet, Neumann, Robin, mixed, periodic,
+    inflow, outflow and reflecting, per boundary part and time dependent.'
+references:
+- docs/PLAN.md#33-capability-scope
+excluded: []

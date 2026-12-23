@@ -1,7 +1,7 @@
 kind: Context
 id: CTX-E-KINETIC
 title: Kinetic sweep, replay and frozen policy comparison
-gate: M4
+gate: M6
 days: 2
 modules:
 - engine.select

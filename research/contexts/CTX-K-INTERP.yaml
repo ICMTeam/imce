@@ -1,0 +1,24 @@
+kind: Context
+id: CTX-K-INTERP
+title: 'kernels.observe: interpolation, norms and diagnostics in any dimension'
+gate: M2
+days: 2
+modules:
+- kernels.observe
+inputs:
+- CTX-K-OBSERVE
+- CTX-K-MESH-SIMPLEX
+- CTX-K-BASIS
+question: Can any discrete field be sampled, compared and measured?
+outputs:
+  paths:
+  - kernels/observe/interpolate
+  - kernels/observe/norms
+acceptance:
+- id: A1
+  text: Barycentric, spline and scattered-data interpolation; transfer between non-nested
+    meshes; L1, L2, maximum, H1 and energy norms for node, cell and coefficient
+    fields from one implementation; mass, momentum, energy and positivity diagnostics.
+references:
+- docs/PLAN.md#33-capability-scope
+excluded: []

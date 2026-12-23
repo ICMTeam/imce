@@ -1,0 +1,28 @@
+kind: Context
+id: CTX-K-DG
+title: 'kernels.space: discontinuous Galerkin methods'
+gate: M2
+days: 4.5
+modules:
+- kernels.space
+inputs:
+- CTX-K-FEM
+- CTX-K-FVM
+- CTX-K-SPACE-ELLIPTIC
+question: Are DG discretisations available for advection, diffusion and conservation
+  laws?
+outputs:
+  paths:
+  - kernels/space/dg
+acceptance:
+- id: A1
+  text: Upwind DG advection; local DG, interior penalty and weighted local DG for
+    diffusion with tensor coefficients and every boundary type; conservation-law
+    assembly with numerical fluxes; doubly conservative local DG for degenerate
+    diffusion.
+- id: A2
+  text: Positivity, TVB and oscillation-eliminating limiters; CFL scales; orders
+    verified in 1D to 3D on tensor and simplicial meshes.
+references:
+- docs/PLAN.md#33-capability-scope
+excluded: []

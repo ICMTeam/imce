@@ -1,32 +1,77 @@
 kind: Cover
 id: COV-M0
 gate: M0
-target: Foundation, contracts and trusted workflow
+target: Foundation layer, contracts, references and trusted workflow
 requirements:
-  workflow:
-  - CTX-OS
-  build:
-  - CTX-BUILD
-  - CTX-ARCH-TESTS
-  execution_model:
-  - CTX-EXEC-MODEL
-  dependencies:
-  - CTX-DEPS
-  provenance:
-  - CTX-PORTMAP
   contracts:
   - CTX-CONTRACTS
-  references_A:
-  - CTX-REF-A
-  foundation:
-  - CTX-F-CORE
+  ref_d:
+  - CTX-REF-D
+  f_runtime:
   - CTX-F-RUNTIME
-  - CTX-F-ARRAY
+  f_io:
   - CTX-F-IO
-  - CTX-F-METERING
+  ref_a:
+  - CTX-REF-A
+  build:
+  - CTX-BUILD
+  f_array:
+  - CTX-F-ARRAY
+  portmap:
+  - CTX-PORTMAP
+  f_core:
+  - CTX-F-CORE
+  f_records:
   - CTX-F-RECORDS
+  arch_tests:
+  - CTX-ARCH-TESTS
+  os:
+  - CTX-OS
+  f_metering:
+  - CTX-F-METERING
+  cuda_proto:
+  - CTX-CUDA-PROTO
+  deps:
+  - CTX-DEPS
+  ref_b:
+  - CTX-REF-B
+  ref_c:
+  - CTX-REF-C
+  exec_model:
+  - CTX-EXEC-MODEL
+  f_linalg:
   - CTX-F-LINALG
+  scope_2:
+  - CTX-SCOPE-2
+  f_exec_2:
+  - CTX-F-EXEC-2
+  f_scalars:
+  - CTX-F-SCALARS
+  f_blas23:
+  - CTX-F-BLAS23
+  f_factor:
+  - CTX-F-FACTOR
+  f_banded:
+  - CTX-F-BANDED
+  f_sparse:
+  - CTX-F-SPARSE
+  f_random:
+  - CTX-F-RANDOM
+  f_fft:
+  - CTX-F-FFT
+  f_config:
+  - CTX-F-CONFIG
+  f_dataio:
+  - CTX-F-DATAIO
+  f_package:
+  - CTX-F-PACKAGE
+  ref_e:
+  - CTX-REF-E
+  f_perf:
+  - CTX-F-PERF
 required_overlaps:
-- OVL-EXEC-RUNTIME
-- OVL-RUNTIME-ARRAY
 - OVL-CONTRACTS-RECORDS
+- OVL-EXEC-PROTO
+- OVL-EXEC-RUNTIME
+- OVL-REFB-REFC
+- OVL-RUNTIME-ARRAY

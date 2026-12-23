@@ -1,7 +1,7 @@
 kind: Context
 id: CTX-S-ELLIPTIC
 title: 'solvers.elliptic: heterogeneous diffusion'
-gate: M2
+gate: M5
 days: 2.5
 modules:
 - solvers.elliptic

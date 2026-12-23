@@ -1,0 +1,23 @@
+kind: Context
+id: CTX-K-DIRECT
+title: 'kernels.algebra: direct solves with automatic method choice'
+gate: M1
+days: 3
+modules:
+- kernels.algebra
+inputs:
+- CTX-K-LINOP
+- CTX-F-FACTOR
+- CTX-F-BANDED
+- CTX-K-ALGEBRA
+question: Can a system be solved directly by the cheapest admissible factorisation?
+outputs:
+  paths:
+  - kernels/algebra/direct
+acceptance:
+- id: A1
+  text: Structure analysis chooses diagonal, triangular, banded, Cholesky, LDLT,
+    LU or QR; sparse Cholesky and LU with fill-reducing ordering; reusable factorisations.
+references:
+- docs/PLAN.md#33-capability-scope
+excluded: []

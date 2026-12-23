@@ -1,35 +1,42 @@
 kind: Cover
 id: COV-M1
 gate: M1
-target: Intelligent ODE solve (family A)
+target: 'Kernels I: meshes, quadrature, algebra and optimisation'
 requirements:
-  linear_algebra:
-  - CTX-K-ALGEBRA
-  discretisation_support:
+  k_mesh_quad:
   - CTX-K-MESH-QUAD
+  k_observe:
   - CTX-K-OBSERVE
-  temporal_methods:
-  - CTX-K-TIME-ODE
-  a_posteriori_error:
-  - CTX-K-ESTIMATE-ODE
-  ode_solver:
-  - CTX-S-ODE
-  engine:
-  - CTX-E-REQUEST-CATALOG
-  - CTX-E-SELECT-ODE
-  - CTX-E-ASSESS
-  - CTX-E-RUN
-  - CTX-E-RECORD
-  cli:
-  - CTX-APP-CLI
-  device_prototypes:
-  - CTX-CUDA-PROTO
+  k_algebra:
+  - CTX-K-ALGEBRA
+  k_linop:
+  - CTX-K-LINOP
+  k_krylov:
+  - CTX-K-KRYLOV
+  k_precond:
+  - CTX-K-PRECOND
+  k_multigrid:
+  - CTX-K-MULTIGRID
+  k_direct:
+  - CTX-K-DIRECT
+  k_nonlinear:
+  - CTX-K-NONLINEAR
+  k_eigen:
+  - CTX-K-EIGEN
+  k_geometry:
+  - CTX-K-GEOMETRY
+  k_mesh_grid:
+  - CTX-K-MESH-GRID
+  k_mesh_simplex:
+  - CTX-K-MESH-SIMPLEX
+  k_mesh_adapt:
+  - CTX-K-MESH-ADAPT
+  k_quad_2:
+  - CTX-K-QUAD-2
+  k_dd:
+  - CTX-K-DD
+  k_optimize:
+  - CTX-K-OPTIMIZE
   gate_evidence:
   - CTX-GATE-M1
-required_overlaps:
-- OVL-REFA-TIME
-- OVL-REFA-ESTIMATE
-- OVL-CONTRACTS-ASSESS
-- OVL-ESTIMATE-SELECT
-- OVL-RUN-CLI
-- OVL-EXEC-PROTO
+required_overlaps: []

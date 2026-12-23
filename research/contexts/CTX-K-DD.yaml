@@ -1,0 +1,22 @@
+kind: Context
+id: CTX-K-DD
+title: 'kernels.algebra: domain decomposition'
+gate: M1
+days: 3.5
+modules:
+- kernels.algebra
+inputs:
+- CTX-K-MULTIGRID
+- CTX-K-MESH-SIMPLEX
+- CTX-K-ALGEBRA
+question: Do solves scale by subdomains?
+outputs:
+  paths:
+  - kernels/algebra/decomposition
+acceptance:
+- id: A1
+  text: Additive and restricted additive Schwarz with coarse spaces, optimised Schwarz,
+    FETI and balancing preconditioners; subdomain-independent iteration counts shown.
+references:
+- docs/PLAN.md#33-capability-scope
+excluded: []

@@ -1,27 +1,31 @@
 kind: Cover
 id: COV-M3
 gate: M3
-target: Space-time reaction-diffusion (family C), device path, PC2
+target: 'Kernels III: time integration and device-resident kernels'
 requirements:
-  references_C:
-  - CTX-REF-C
-  semidiscrete_methods:
+  k_time_ode:
+  - CTX-K-TIME-ODE
+  k_ap_compositions:
+  - CTX-K-AP-COMPOSITIONS
+  k_semidiscrete:
   - CTX-K-SEMIDISCRETE
-  space_time_error:
-  - CTX-K-ESTIMATE-SPACETIME
-  evolution_solver_and_device_path:
-  - CTX-S-EVOLUTION
-  shared_solver_interfaces:
-  - CTX-S-COMMON
-  joint_selection:
-  - CTX-E-SELECT-JOINT
-  learning_evaluation:
-  - CTX-L2
-  pc2:
-  - CTX-WEB-ELLIPTIC
+  k_time_rk:
+  - CTX-K-TIME-RK
+  k_time_multistep:
+  - CTX-K-TIME-MULTISTEP
+  k_time_imex:
+  - CTX-K-TIME-IMEX
+  k_time_exp:
+  - CTX-K-TIME-EXP
+  k_time_struct:
+  - CTX-K-TIME-STRUCT
+  k_time_multirate:
+  - CTX-K-TIME-MULTIRATE
+  k_sde:
+  - CTX-K-SDE
+  k_device_ops:
+  - CTX-K-DEVICE-OPS
   gate_evidence:
   - CTX-GATE-M3
 required_overlaps:
-- OVL-REFB-REFC
-- OVL-PROTO-EVOLUTION
-- OVL-L1-L2
+- OVL-REFA-TIME

@@ -1,0 +1,26 @@
+kind: Context
+id: CTX-S-ODE-2
+title: 'solvers.ode: general dynamical systems'
+gate: M5
+days: 3
+modules:
+- solvers.ode
+inputs:
+- CTX-K-TIME-MULTISTEP
+- CTX-K-TIME-MULTIRATE
+- CTX-K-TIME-STRUCT
+- CTX-REF-E
+- CTX-S-ODE
+question: Can any ODE system given by its right-hand side be solved and assessed?
+outputs:
+  paths:
+  - solvers/ode/general
+  - catalog/methods/ode-general
+acceptance:
+- id: A1
+  text: Systems of any size from user callbacks or expressions; stiff, fast-slow,
+    oscillatory and Hamiltonian classes with stiffness detection; every time method
+    selectable; adaptive stepping on the delivered path.
+references:
+- docs/PLAN.md#33-capability-scope
+excluded: []

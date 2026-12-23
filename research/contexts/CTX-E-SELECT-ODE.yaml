@@ -1,7 +1,7 @@
 kind: Context
 id: CTX-E-SELECT-ODE
 title: 'engine.select: rule-based ODE selection'
-gate: M1
+gate: M6
 days: 2.5
 modules:
 - engine.select

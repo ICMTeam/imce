@@ -24,6 +24,9 @@ outputs:
   - docs/decisions/README.md
   - research/history
   - research/evidence/.gitattributes
+exports:
+- docs/OS.md#binding-rules
+- docs/CODING_STANDARD.md
 acceptance:
 - id: A1
   text: '`tools/imce-os validate` exits 0 on the repository and every baseline module

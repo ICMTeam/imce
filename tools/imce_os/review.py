@@ -28,6 +28,87 @@ from pathlib import Path
 from .model import StateError
 from .model import SUBJECT_LINE, review_report_problem
 
+BLOCKING_BAR = (
+    "Return only for: a claim or acceptance item that is false as stated; a check weaker "
+    "than its claim; a test that does not test what it claims; or an unsound record, in "
+    "the environment of the recorded runs. Everything else is non-blocking: list it "
+    "separately. A check that reads Markdown structure is judged on the documents as "
+    "committed; CommonMark constructs they do not use are non-blocking.")
+
+
+def previous_review(state, ctx_id: str) -> dict | None:
+    """The latest review recorded for one of the node's claims."""
+    claims = {c for c, v in state.claims.items() if v.get("context") == ctx_id}
+    reviews = [e for e in state.evidence.values()
+               if e.get("type") == "review" and claims & set(e.get("supports") or [])]
+    if not reviews:
+        return None
+    # A return recorded at the same time as an accept wins, as in glue.
+    return max(reviews, key=lambda e: (str(e.get("recorded_at", "")), e.get("verdict") == "fail",
+                                       e["id"]))
+
+
+def build_prompt(state, ctx_id: str, subject: str, head: str, notes: str = "",
+                 since: str | None = None) -> str:
+    """The review prompt from the tool's template (P7): the node and its
+    subject, the previous report as a findings ledger to update, the diff
+    since the commit it reviewed, the blocking bar and the report format.
+    ``since`` overrides the reviewed commit; ``notes`` says what changed."""
+    previous = previous_review(state, ctx_id)
+    lines = [
+        f"Independent review of node {ctx_id} of the IMCE repository. Read AGENTS.md first; "
+        f"you wrote none of this node.",
+        f"Run `tools/imce-os context build {ctx_id} --stdout` for the node's brief "
+        "(acceptance items, claims, rules). Do not build the project or run ctest; read "
+        "the code, tests and records.",
+        f"The review subject is SUBJECT: {subject} (HEAD {head[:12]}).",
+    ]
+    base = since
+    if previous is not None:
+        report = ""
+        sources = previous.get("sources") or []
+        if sources:
+            path = state.root / str(sources[0].get("path", ""))
+            if path.is_file():
+                report = path.read_text(encoding="utf-8", errors="replace")
+        base = base or str(previous.get("commit", "")) or None
+        lines += [
+            "",
+            f"This is an incremental round. The previous review {previous['id']} "
+            f"({previous.get('verdict')}, recorded at commit {str(previous.get('commit'))[:12]}) "
+            "is quoted below. Start your report with a findings ledger: one row per "
+            "previous finding with its state (fixed, open, or withdrawn with a reason), "
+            "then any new finding.",
+            "----- previous report (quoted) -----",
+            "\n".join("> " + line for line in report.strip().splitlines()),
+            "----- end of previous report -----",
+        ]
+    else:
+        lines += ["", "This is the first review of the node: judge it in full."]
+    if base:
+        lines += ["", f"Judge the change since the reviewed commit: `git diff {base[:12]}..{head[:12]}` "
+                      "(and `git log` for the messages). Check whether each previous finding "
+                      "is fixed and whether the change introduces a defect."]
+    if notes.strip():
+        lines += ["", "What the implementer says changed:", notes.strip()]
+    lines += [
+        "",
+        "Blocking bar. " + BLOCKING_BAR,
+        "Report every blocking defect in this one pass, each with file:line, a failing "
+        "scenario and the fix.",
+        "",
+        f"Format: the first line is exactly `SUBJECT: {subject}`; the last line is exactly "
+        "`VERDICT: accept` or `VERDICT: return`; no other line starts with SUBJECT or "
+        "VERDICT.",
+    ]
+    return "\n".join(lines) + "\n"
+
+
+def default_effort(state, ctx_id: str) -> str:
+    """``medium`` for an incremental round (a previous review exists),
+    ``high`` for a first review (P7)."""
+    return "medium" if previous_review(state, ctx_id) is not None else "high"
+
 
 @dataclass(frozen=True)
 class Watchdog:

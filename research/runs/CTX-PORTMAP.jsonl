@@ -1,0 +1,10 @@
+{"commit": "a275b20e694c7b8ff0e71b5e0a5d348b5c210290", "context": "CTX-PORTMAP", "event": "reopen-reason", "note": "Reopened by this branch, not by the OS repair: plan v3.0 (commit 212dab5) changed docs/architecture/modules.csv, which every CLM-PORTMAP-* result tested by name; its results must be produced again on the new module registry.", "time": "2026-12-22T17:19:41+00:00"}
+{"commit": "b2302151bd5ca5dcbad738cc3dbe54132ed2fbeb", "context": "CTX-PORTMAP", "event": "status:active", "implementer": "claude", "time": "2026-12-22T22:39:09+00:00"}
+{"commit": "271b5fc128c8d6a665ba4896dfcfe3497d52bc65", "context": "CTX-PORTMAP", "event": "evidence:pass", "note": "EVD-PORTMAP-CHECK-11 test by claude", "time": "2026-12-22T22:50:29+00:00"}
+{"commit": "a8d146479d55e04d60e2a6843da7d73fe6aad9a5", "context": "CTX-PORTMAP", "event": "evidence:pass", "note": "EVD-PORTMAP-REVIEW-11 review by codex", "time": "2026-12-22T22:56:22+00:00"}
+{"commit": "54dc7f436cca08585428247aeffb766982230da5", "context": "CTX-PORTMAP", "event": "evidence:pass", "note": "EVD-PORTMAP-CHECK-12 test by claude", "time": "2026-12-22T22:58:42+00:00"}
+{"commit": "9c9aeaa93afa828f702406c9124936316edd0d2d", "context": "CTX-PORTMAP", "event": "evidence:pass", "note": "EVD-PORTMAP-REVIEW-12 review by codex", "time": "2026-12-22T23:00:19+00:00"}
+{"commit": "9c9aeaa93afa828f702406c9124936316edd0d2d", "context": "CTX-PORTMAP", "event": "claim:seal", "note": "CLM-PORTMAP-MAP", "time": "2026-12-22T23:00:27+00:00"}
+{"commit": "9c9aeaa93afa828f702406c9124936316edd0d2d", "context": "CTX-PORTMAP", "event": "claim:seal", "note": "CLM-PORTMAP-MDECPP", "time": "2026-12-22T23:00:27+00:00"}
+{"commit": "9c9aeaa93afa828f702406c9124936316edd0d2d", "context": "CTX-PORTMAP", "event": "claim:seal", "note": "CLM-PORTMAP-NOTICE", "time": "2026-12-22T23:00:28+00:00"}
+{"commit": "9c9aeaa93afa828f702406c9124936316edd0d2d", "context": "CTX-PORTMAP", "event": "glue", "manifest_hash": "138d7d4c513209305b7451b247152b9f687ee4a37c98965ecfc3c526a20473ea", "time": "2026-12-22T23:55:08+00:00"}

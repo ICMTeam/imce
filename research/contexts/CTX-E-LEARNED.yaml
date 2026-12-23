@@ -1,0 +1,22 @@
+kind: Context
+id: CTX-E-LEARNED
+title: 'engine.select: learned strategy predictors in production'
+gate: M6
+days: 3
+modules:
+- engine.select
+inputs:
+- CTX-E-ADAPTER
+- CTX-E-SELECT-ODE
+question: Does a learned predictor reduce cost without weakening any guarantee?
+outputs:
+  paths:
+  - engine/select/learned
+acceptance:
+- id: A1
+  text: Predictors loaded from versioned files rank candidates for every family;
+    every choice stays subject to admissibility and realised assessment; fallback
+    to rules on out-of-distribution inputs. Their evaluation is CTX-L2 and CTX-L3.
+references:
+- docs/PLAN.md#33-capability-scope
+excluded: []

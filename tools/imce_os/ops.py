@@ -19,11 +19,11 @@ from typing import Any
 
 import yaml
 
-from . import model
+from . import history, model
 from .model import (
     ABSENT, ID_PATTERN, SHA256, SUBJECT_LINE, _bookkeeping, bookkeeping_route,
     claim_input_problems, context_inputs, review_report_problem, unpinned_result_files, State, StateError, canonical_hash, dependents, hash_path, is_under,
-    manifest_problems, norm_path, sha256_bytes, structural_context,
+    content_context, manifest_problems, norm_path, sha256_bytes, structural_context,
     topological_order, validate,
 )
 
@@ -49,7 +49,10 @@ def nested_outputs(state: State, ctx_id: str, rel: str) -> list[tuple[str, str]]
 
 
 def _earlier(state: State, ctx_id: str) -> set[str]:
-    return {c for c in state.contexts if ctx_id in _later(state, c)}
+    cache = state.__dict__.setdefault("_earlier", {})
+    if ctx_id not in cache:
+        cache[ctx_id] = {c for c in state.contexts if ctx_id in _later(state, c)}
+    return cache[ctx_id]
 
 
 def owned_hash(state: State, ctx_id: str | None, rel: str) -> str | None:
@@ -70,6 +73,13 @@ def _not_owned(state: State, ctx_id: str | None, rel: str) -> list[str]:
     ``ctx_id``."""
     if ctx_id is None or ctx_id not in state.contexts:
         return []
+    cache = state.__dict__.setdefault("_not_owned", {})
+    if (ctx_id, rel) not in cache:
+        cache[(ctx_id, rel)] = _not_owned_now(state, ctx_id, rel)
+    return cache[(ctx_id, rel)]
+
+
+def _not_owned_now(state: State, ctx_id: str, rel: str) -> list[str]:
     keep = _earlier(state, ctx_id) | {ctx_id}
     inside = [norm_path(out) for other, ctx in state.contexts.items() if other not in keep
               for out in _outputs(ctx)]
@@ -79,9 +89,86 @@ def _not_owned(state: State, ctx_id: str | None, rel: str) -> list[str]:
 
 def tested_hash(state: State, ctx_id: str | None, rel: str) -> str:
     """``owned_hash`` of a tested path, or ``ABSENT`` for a verified absence
-    (a result may prove that an obsolete path is gone)."""
+    (a result may prove that an obsolete path is gone). A path inside an
+    output of another node that declares ``exports`` binds only what that
+    node exports there (P2): another node's result that names
+    ``docs/OS.md`` binds the binding rules, not the rest of the page."""
+    owner = _exporting_owner(state, ctx_id, rel)
+    if owner is not None:
+        return _export_view(state, owner, rel)
     digest = owned_hash(state, ctx_id, rel)
     return ABSENT if digest is None else digest
+
+
+def _exporting_owner(state: State, ctx_id: str | None, rel: str) -> str | None:
+    """The node other than ``ctx_id`` whose exports narrow what a result of
+    ``ctx_id`` naming ``rel`` binds, if any: it declares ``exports``, an
+    output of it contains ``rel``, ``rel`` exists, at least one of its
+    export entries lies at or under ``rel``, and no other node has an output
+    at or under ``rel`` (an extension's own content is never narrowed away).
+    Otherwise the path is hashed whole."""
+    if ctx_id is None:
+        return None
+    for other, ctx in state.contexts.items():
+        if other == ctx_id or not isinstance(ctx.get("exports"), list) or not any(
+                is_under(rel, out) for out in _outputs(ctx)):
+            continue
+        if not (state.root / norm_path(rel)).exists() and \
+                not (state.root / norm_path(rel)).is_symlink():
+            return None
+        if not any(is_under(str(e).partition("#")[0], rel) for e in ctx["exports"]):
+            return None
+        if any(is_under(out, rel) for third, c in state.contexts.items() if third != other
+               for out in _outputs(c)):
+            return None
+        return other
+    return None
+
+
+def _export_view(state: State, owner: str, rel: str) -> str:
+    entries = {e: d for e, d in exports(state, owner).items()
+               if is_under(str(e).partition("#")[0], rel)}
+    return canonical_hash({"exports_of": owner, "path": norm_path(rel), "entries": entries})
+
+
+def tested_matches(state: State, ctx_id: str | None, rel: str, recorded: Any) -> bool:
+    """Whether a recorded hash of a tested path binds its current content.
+    For a path in an exporting node's output (``tested_hash``), a hash
+    recorded before 2026-12-23 is the plain content hash: it counts when it
+    equals the current one, or when it is the hash of a committed version of
+    the file (in the history of HEAD) that exports exactly what the file
+    exports now."""
+    if recorded == tested_hash(state, ctx_id, rel):
+        return True
+    owner = _exporting_owner(state, ctx_id, rel)
+    if owner is None or not isinstance(recorded, str):
+        return False
+    current = owned_hash(state, ctx_id, rel)
+    if recorded == (ABSENT if current is None else current):
+        return True
+    declared = [str(e) for e in state.contexts[owner].get("exports") or []
+                if str(e).partition("#")[0] == norm_path(rel)]
+    if not declared or any(str(e).partition("#")[0] != norm_path(rel) for e in declared) or \
+            any(is_under(str(e).partition("#")[0], rel) and str(e).partition("#")[0] != norm_path(rel)
+                for e in state.contexts[owner].get("exports") or []):
+        return False  # only a file whose exports are its own sections is reconstructed
+    now = exports(state, owner)
+    for _, blob in history.versions(state.root, norm_path(rel)):
+        digest = sha256_bytes(blob)
+        if recorded not in (digest, sha256_bytes(f"{digest}\0executable".encode("utf-8"))):
+            continue
+        text = blob.decode("utf-8", "replace")
+        then = {}
+        for entry in declared:
+            anchor = entry.partition("#")[2]
+            if not anchor:
+                then[entry] = recorded
+                continue
+            body = _section_text(text, anchor)
+            then[entry] = None if body is None else sha256_bytes(body.encode("utf-8"))
+        if all(then[e] == now.get(e) for e in declared):
+            return True
+    return False
 
 
 def integration_problems(state: State, ctx_id: str) -> list[str]:
@@ -90,12 +177,24 @@ def integration_problems(state: State, ctx_id: str) -> list[str]:
     whole, by name (the aggregate with this extension integrated). It is
     bound to both nodes' content, so a later change of the extension makes
     the extension, not the earlier node, prove the aggregate again."""
-    claims = {c for c, v in state.claims.items() if v.get("context") == ctx_id}
-    cited = {e for c in claims for e in state.claims[c].get("evidence", []) or []}
-    results = [e for e in state.evidence.values()
-               if e.get("type") != "review" and e.get("verdict") == "pass" and e["id"] in cited
-               and all(tested_hash(state, ctx_id, rel) == digest
-                       for rel, digest in (e.get("tested_inputs") or {}).items())]
+    # Only a result a verified, fresh claim cites, produced for that claim's
+    # current specification and the current exports of the node's inputs,
+    # on the current tested content: a proposed claim, or one citing an
+    # obsolete result, proves nothing.
+    results = []
+    for claim_id, claim in sorted(state.claims.items()):
+        if claim.get("context") != ctx_id or claim.get("status") != "verified" \
+                or claim_staleness(state, claim_id):
+            continue
+        spec = claim_spec(state, claim_id)
+        for evd_id in claim.get("evidence", []) or []:
+            e = state.evidence.get(evd_id) or {}
+            if e.get("type") != "review" and e.get("verdict") == "pass" \
+                    and (e.get("claim_specs") or {}).get(claim_id) == spec \
+                    and inputs_current(state, ctx_id, e) and all(
+                        tested_matches(state, ctx_id, rel, digest)
+                        for rel, digest in (e.get("tested_inputs") or {}).items()):
+                results.append(e)
     problems = []
     for out in _outputs(state.contexts[ctx_id]):
         for early in sorted(_earlier(state, ctx_id)):
@@ -169,24 +268,302 @@ def _as_written(inputs: Any) -> Any:
 
 
 def review_subject(state: State, ctx_id: str) -> str:
-    """Digest of what a review of ``ctx_id`` judges: the structural context
-    (acceptance items included), every claim specification, and the owned
-    content of every output. A review report must name it."""
+    """Digest of what a review of ``ctx_id`` judges: the context without
+    lifecycle and scheduling fields (acceptance items included), every claim
+    specification, the owned content of every output and of every declared
+    claim input. A review report must name it. Test results are not part of
+    it: the tool checks mechanically that each cited result is on the
+    current content and specification (seal, staleness, glue), so recording
+    the test round of an accepted review, or re-running a test on unchanged
+    content, needs no new review."""
     ctx = state.contexts[ctx_id]
     claims = sorted(c for c, v in state.claims.items() if v.get("context") == ctx_id)
+    material = sorted({p for c in claims for p in _declared_inputs(state.claims[c])
+                       if not _bookkeeping(p)})
+    subject = {"subject": 2, "context": content_context(ctx),
+               "claims": {c: claim_spec(state, c) for c in claims},
+               "outputs": {p: owned_hash(state, ctx_id, p) for p in _outputs(ctx)},
+               "material": {p: tested_hash(state, ctx_id, p) for p in material}}
+    retired = {c: state.claims[c]["retired_failures"] for c in claims
+               if state.claims[c].get("retired_failures")}
+    if retired:  # the reviewer judges each named successor
+        subject["retired_failures"] = retired
+    return canonical_hash(subject)
+
+
+def _declared_inputs(claim: dict[str, Any]) -> list[str]:
+    inputs = claim.get("inputs")
+    return [p for p in inputs if isinstance(p, str)] if isinstance(inputs, list) else []
+
+
+def accepted_subjects(state: State, ctx_id: str, until: str | None = None,
+                      commit: Any = None) -> set[str]:
+    """Subjects a review recorded at ``until`` (on ``commit``) may name to
+    count for the current content: the current subject and, for reviews
+    recorded before the repair of 2026-12-23, the subject the earlier
+    formula (context with scheduling fields, results included) gives for
+    the current content under any committed version of the manifest that
+    differs only in scheduling, with all results, or only those recorded up
+    to the review (an appended rerun recorded in a later second does not
+    count against it; a rerun in the same second, or a replacement of a
+    cited result that tested paths beyond the declared inputs, even by an
+    equivalent rerun, needs a new review). Each candidate hashes the current
+    content of every output and material path, so a match means the
+    reviewed content equals the current content. The one exception (P2): a
+    material path another node exports from may instead be hashed as it
+    was committed at the review's commit, when it exports there exactly
+    what it exports now: one further candidate takes every such page whose
+    committed version qualifies at the commit and leaves the others as
+    they are now (no search over combinations)."""
+    found = {review_subject(state, ctx_id)}
+    if any(v.get("retired_failures") for v in state.claims.values()
+           if v.get("context") == ctx_id):
+        # Only a subject that binds the retirements counts: no earlier
+        # formula held them, so no earlier review judged a successor.
+        return found
+    for structure in legacy_structures(state, ctx_id):
+        found.update(_legacy_subject(state, ctx_id, structure))
+        if until is not None:
+            found.update(_legacy_subject(state, ctx_id, structure, until, commit))
+    return found
+
+
+def _legacy_subject(state: State, ctx_id: str, structure: dict[str, Any],
+                    until: str | None = None, commit: Any = None) -> list[str]:
+    """The review subject as recorded before 2026-12-23, for ``structure``,
+    counting only results recorded at or before ``until`` when given; with
+    ``commit``, also the variant with exporting material read at it."""
+    ctx = state.contexts[ctx_id]
+    claims = sorted(c for c, v in state.claims.items() if v.get("context") == ctx_id)
+
+    def known(evd_id: str) -> bool:
+        return until is None or str((state.evidence.get(evd_id) or {}).get(
+            "recorded_at", "")) <= until
     # Result files are pinned by SHA-256 in their records (validate checks
     # them); they are bookkeeping, not material the review re-hashes.
-    material = sorted({p for c in claims for p in result_inputs(state, state.claims[c])
-                       if not _bookkeeping(p)})
+    material = sorted({p for c in claims for p in result_inputs(
+        state, dict(state.claims[c], evidence=[e for e in state.claims[c].get("evidence", [])
+                                               or [] if known(e)]))
+        if not _bookkeeping(p)})
     results = {e: {"verdict": v.get("verdict"), "supports": sorted(v.get("supports") or []),
                    "sources": [x.get("sha256") for x in v.get("sources", []) or []]}
                for e, v in state.evidence.items()
-               if v.get("type") != "review" and set(v.get("supports") or []) & set(claims)}
-    return canonical_hash({"context": structural_context(ctx),
-                           "claims": {c: claim_spec(state, c) for c in claims},
-                           "outputs": {p: owned_hash(state, ctx_id, p) for p in _outputs(ctx)},
-                           "material": {p: owned_hash(state, ctx_id, p) for p in material},
-                           "results": results})
+               if v.get("type") != "review" and set(v.get("supports") or []) & set(claims)
+               and known(e)}
+    base = {"context": structure, "claims": {c: claim_spec(state, c) for c in claims},
+            "outputs": {p: owned_hash(state, ctx_id, p) for p in _outputs(ctx)},
+            "results": results}
+    plain = {p: owned_hash(state, ctx_id, p) for p in material}
+    found = [canonical_hash(dict(base, material=plain))]
+    if isinstance(commit, str) and commit:
+        then = dict(plain)
+        for p in material:
+            if _exporting_owner(state, ctx_id, p) is None:
+                continue
+            got = history.file_at(state.root, commit, norm_path(p))
+            if got is None:
+                continue
+            digest = sha256_bytes(got[0])
+            if got[1]:
+                digest = sha256_bytes(f"{digest}\0executable".encode("utf-8"))
+            if tested_matches(state, ctx_id, p, digest):
+                then[p] = digest
+        if then != plain:
+            found.append(canonical_hash(dict(base, material=then)))
+    return found
+
+
+def legacy_structures(state: State, ctx_id: str) -> list[dict[str, Any]]:
+    """Structural forms (lifecycle fields dropped, scheduling kept) of every
+    committed version (in the history of HEAD) of the manifest whose content
+    (``content_context``, compared by canonical hash) equals the current
+    one: what records made before the repair of 2026-12-23 hashed. Exact: a
+    version with any other difference is not among them, and an uncommitted
+    manifest explains no earlier record."""
+    cache = state.__dict__.setdefault("_legacy_structures", {})
+    if ctx_id in cache:
+        return cache[ctx_id]
+    ctx = state.contexts[ctx_id]
+    # Canonical JSON, not Python equality: true, 1 and 1.0 differ here as
+    # they do in every hash the tool records.
+    now = canonical_hash(content_context(ctx))
+    found: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    rel = state.rel(ctx_id) if ctx_id in state.files else f"research/contexts/{ctx_id}.yaml"
+    for _, blob in history.versions(state.root, rel):  # committed versions only
+        try:
+            data = model.safe_load(blob.decode("utf-8"))
+        except (UnicodeDecodeError, yaml.YAMLError):
+            continue
+        if isinstance(data, dict) and canonical_hash(content_context(data)) == now:
+            structure = structural_context(data)
+            key = canonical_hash(structure)
+            if key not in seen:
+                seen.add(key)
+                found.append(structure)
+    cache[ctx_id] = found
+    return found
+
+
+def context_hash_matches(state: State, ctx_id: str, recorded: Any) -> bool:
+    """Whether a glue manifest's ``context_hash`` binds the current content:
+    the hash of ``content_context``, or (manifests made before 2026-12-23)
+    the structural hash of a version that differs only in scheduling."""
+    ctx = state.contexts[ctx_id]
+    if recorded == canonical_hash(content_context(ctx)):
+        return True
+    return any(recorded == canonical_hash(s) for s in legacy_structures(state, ctx_id))
+
+
+def exports(state: State, ctx_id: str) -> dict[str, str | None]:
+    """What a node exports to the nodes that take it as an input, as it is
+    now: by default the owned content of each output (interface files are
+    outputs); a context may narrow it with ``exports``, a list of its own
+    output paths or ``path#section`` entries (the text of one Markdown
+    section of an output file)."""
+    ctx = state.contexts[ctx_id]
+    declared = ctx.get("exports")
+    if declared is None:
+        return {p: owned_hash(state, ctx_id, p) for p in _outputs(ctx)}
+    found: dict[str, str | None] = {}
+    for entry in declared:
+        rel, _, anchor = str(entry).partition("#")
+        if anchor:
+            path = state.root / rel
+            body = _section(path, anchor) if path.is_file() and not path.is_symlink() else None
+            found[entry] = None if body is None else sha256_bytes(body.encode("utf-8"))
+        else:
+            found[entry] = owned_hash(state, ctx_id, rel)
+    return found
+
+
+def _manifest_exports(state: State, ctx_id: str, manifest: dict[str, Any],
+                      commit: str | None) -> dict[str, str | None] | None:
+    """What a glue manifest exported. A manifest made since 2026-12-23
+    records it. For an earlier one it is derived exactly from what the
+    manifest recorded: its outputs (default exports), or for a declared
+    export the file at the manifest's commit (``commit``, or the working
+    tree for the current manifest), counted only when its SHA-256 equals
+    the output hash the manifest recorded for it. None when that cannot be
+    established."""
+    if isinstance(manifest.get("exports"), dict):
+        return manifest["exports"]
+    outputs = manifest.get("outputs") or {}
+    ctx = state.contexts[ctx_id]
+    declared = ctx.get("exports")
+    if declared is None:
+        return dict(outputs) if sorted(outputs) == sorted(_outputs(ctx)) else None
+    found: dict[str, str | None] = {}
+    for entry in declared:
+        rel, _, anchor = str(entry).partition("#")
+        if rel not in outputs:
+            return None
+        if not anchor:
+            found[entry] = outputs[rel]  # the hash the manifest recorded
+            continue
+        if commit is None:
+            path = state.root / rel
+            found_file = (path.read_bytes(), bool(path.stat().st_mode & 0o100)) \
+                if path.is_file() and not path.is_symlink() else None
+        else:
+            found_file = history.file_at(state.root, commit, rel)
+        if found_file is None:
+            return None
+        data, executable = found_file
+        digest = sha256_bytes(data)
+        if executable:  # as ``hash_path`` hashes an executable file
+            digest = sha256_bytes(f"{digest}\0executable".encode("utf-8"))
+        if digest != outputs[rel]:
+            return None
+        body = _section_text(data.decode("utf-8", "replace"), anchor)
+        found[entry] = None if body is None else sha256_bytes(body.encode("utf-8"))
+    return found
+
+
+def _glue_data(state: State, ctx_id: str) -> dict[str, Any] | None:
+    path = state.glue_manifest(ctx_id)
+    try:
+        data = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else None
+    except ValueError as err:
+        raise StateError(f"{path}: not a glue manifest ({err})") from err
+    if data is not None and not isinstance(data, dict):
+        raise StateError(f"{path}: not a glue manifest")
+    return data
+
+
+def exports_digest(state: State, ctx_id: str) -> str | None:
+    """Digest of what a glued node exports now (None if it is not glued or
+    its exports cannot be established)."""
+    cache = state.__dict__.setdefault("_exports_digest", {})
+    if ctx_id not in cache:
+        manifest = _glue_data(state, ctx_id)
+        found = None if manifest is None else _manifest_exports(state, ctx_id, manifest, None)
+        cache[ctx_id] = None if found is None else canonical_hash(found)
+    return cache[ctx_id]
+
+
+def input_exports(state: State, ctx_id: str) -> dict[str, str | None]:
+    """Current export digests of a context's inputs (``None`` if unglued)."""
+    inputs = state.contexts[ctx_id].get("inputs", [])  # only an omitted field defaults
+    if not isinstance(inputs, list) or not all(isinstance(d, str) for d in inputs):
+        raise StateError(f"{ctx_id}: inputs must be a list of context IDs")
+    return {str(dep): exports_digest(state, dep) if dep in state.contexts else None
+            for dep in inputs}
+
+
+def _legacy_export_digest(state: State, dep: str, manifest_hash: Any) -> str | None:
+    """The export digest of the manifest of ``dep`` whose ``manifest_hash``
+    an earlier record bound: the current manifest, or a committed version of
+    it found in the history of HEAD. None when no version has that hash."""
+    if manifest_hash is None or dep not in state.contexts:
+        return None
+    cache = state.__dict__.setdefault("_legacy_export", {})
+    if (dep, manifest_hash) in cache:
+        return cache[(dep, manifest_hash)]
+    found = None
+    current = _glue_data(state, dep)
+    if current is not None and current.get("manifest_hash") == manifest_hash:
+        found = exports_digest(state, dep)
+    if found is None:
+        for commit, blob in history.versions(state.root, f"research/glue/{dep}.json"):
+            try:
+                data = json.loads(blob.decode("utf-8"))
+            except ValueError:
+                continue
+            if isinstance(data, dict) and data.get("manifest_hash") == manifest_hash \
+                    and _intact_manifest(data, dep):
+                exported = _manifest_exports(state, dep, data, commit)
+                if exported is not None:
+                    found = canonical_hash(exported)
+                    break
+    cache[(dep, manifest_hash)] = found
+    return found
+
+
+def _intact_manifest(data: dict[str, Any], ctx_id: str) -> bool:
+    """Whether a glue manifest names ``ctx_id`` and its ``manifest_hash`` is
+    the canonical hash of the rest (an altered committed version is not)."""
+    rest = {k: v for k, v in data.items() if k != "manifest_hash"}
+    return data.get("context") == ctx_id and canonical_hash(rest) == data.get("manifest_hash")
+
+
+def inputs_current(state: State, ctx_id: str, record: dict[str, Any]) -> bool:
+    """Whether a record (a result or a glue manifest) was made against the
+    current exports of the node's inputs. A record made since 2026-12-23
+    binds the export digests (``input_exports``); an earlier one bound glue
+    manifest hashes (``context_inputs`` in results, ``inputs`` in glue
+    manifests), and counts when the exports at each bound manifest equal
+    the input's exports now (P4: exact, not permissive)."""
+    now = input_exports(state, ctx_id)
+    if "input_exports" in record:
+        return record.get("input_exports") == now
+    old = record.get("context_inputs", record.get("inputs"))
+    if old is None:
+        old = {}
+    if not isinstance(old, dict) or sorted(old) != sorted(now):
+        return False
+    return all(now[dep] is not None and _legacy_export_digest(state, dep, digest) == now[dep]
+               for dep, digest in old.items())
 
 
 def input_manifests(state: State, ctx_id: str) -> dict[str, str | None]:
@@ -221,6 +598,7 @@ def now() -> str:
 
 
 def _dump(path: Path, data: dict[str, Any]) -> None:
+    model.invalidate()
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(yaml.safe_dump(data, sort_keys=False, allow_unicode=True,
                                    width=78), encoding="utf-8")
@@ -237,13 +615,13 @@ def inputs_digest(state: State, tested: list[str]) -> str:
     for rel in tested:
         if model._bad_path(rel):
             raise StateError(f"--tested {rel!r}: give a repository path in normal form")
-    deps = sorted({d for c in state.contexts for d in input_manifests(state, c)})
+    deps = sorted({d for c in state.contexts for d in input_exports(state, c)})
     # Raw bytes: a run that rewrites a context manifest changes its input.
     return canonical_hash({"tested": {rel: hash_path(state.root, rel, raw=True,
                                                      bookkeeping=False)
                                       for rel in sorted(set(tested))},
                            "claims": {c: claim_spec(state, c) for c in sorted(state.claims)},
-                           "contexts": {c: input_manifests(state, c)
+                           "contexts": {c: input_exports(state, c)
                                         for c in sorted(state.contexts)},
                            "health": {d: context_health(state, d) for d in deps
                                       if d in state.contexts}})
@@ -358,8 +736,18 @@ def add_evidence(state: State, evd_id: str, kind: str, by: str, verdict: str,
                              "check and run the suite again")
         data["gate"] = gate
         data["tree_digest"] = digest
+        # Every whole-tree run is the full suite: it records the cover
+        # membership of its gate and of every earlier gate whose members are
+        # all glued and sound now, each of which its pass latches (P5). A
+        # member delivered later is not in the run, so it is not latched.
+        order = list(state.gates())
+        data["cover_members"] = {
+            g: members for g in order[:order.index(gate) + 1]
+            if (members := cover_members(state, g))
+            and not any(context_health(state, m) for m in members if m in state.contexts)
+            and all(m in state.contexts for m in members)}
     if ctx_id is not None:
-        data["context_inputs"] = input_manifests(state, ctx_id)
+        data["input_exports"] = input_exports(state, ctx_id)
         data["subject"] = review_subject(state, ctx_id)
         if kind == "review":
             # The subject the reviewer judged, as the report names it.
@@ -529,15 +917,33 @@ def result_inputs(state: State, claim: dict[str, Any]) -> list[str]:
     return sorted(set(paths))
 
 
-def claim_fingerprint(state: State, claim_id: str) -> str:
+def claim_fingerprint(state: State, claim_id: str,
+                      structure: dict[str, Any] | None = None) -> str:
     """Hash of everything a claim asserts: its own fields (without seal and
-    status), its context definition and its evidence records."""
+    status), its context definition without lifecycle and scheduling fields
+    and its evidence records. With ``structure`` it is the fingerprint seals
+    made before 2026-12-23 recorded (that structural context in place of
+    the content)."""
     claim = {k: v for k, v in state.claims[claim_id].items()
              if k not in ("input_hashes", "sealed_at", "sealed_commit", "status")}
     ctx = state.contexts.get(claim.get("context"), {})
     evidence = {e: state.evidence.get(e) for e in claim.get("evidence", []) or []}
-    return canonical_hash({"claim": claim, "context": structural_context(ctx),
+    return canonical_hash({"claim": claim,
+                           "context": content_context(ctx) if structure is None else structure,
                            "evidence": evidence})
+
+
+def fingerprint_matches(state: State, claim_id: str, recorded: Any) -> bool:
+    """Whether a seal's fingerprint binds the claim as it is now: the
+    current fingerprint, or (seals made before 2026-12-23) the earlier
+    formula under a version of the context that differs only in scheduling."""
+    if recorded == claim_fingerprint(state, claim_id):
+        return True
+    ctx_id = state.claims[claim_id].get("context")
+    if ctx_id not in state.contexts:
+        return False
+    return any(recorded == claim_fingerprint(state, claim_id, s)
+               for s in legacy_structures(state, ctx_id))
 
 
 def seal_claim(state: State, claim_id: str) -> dict[str, str]:
@@ -584,10 +990,10 @@ def seal_claim(state: State, claim_id: str) -> dict[str, str]:
                 raise StateError(f"{claim_id}: {evd_id} did not test {rel} (give it as "
                                  "--tested by name)")
         for rel, digest in tested.items():
-            if tested_hash(state, ctx_id, rel) != digest:
+            if not tested_matches(state, ctx_id, rel, digest):
                 raise StateError(f"{claim_id}: {rel} changed since {evd_id}; re-run it")
     path = state.files[claim_id]
-    data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    data = model.safe_load(path.read_text(encoding="utf-8"))
     data["input_hashes"] = {"claim": claim_fingerprint(state, claim_id), **current}
     data["sealed_at"] = now()
     data["sealed_commit"] = git_head(state.root)
@@ -603,14 +1009,14 @@ def claim_staleness(state: State, claim_id: str, _seen: frozenset[str] = frozens
     if not recorded:
         return ["never sealed"]
     changed = []
-    if recorded.pop("claim", None) != claim_fingerprint(state, claim_id):
+    if not fingerprint_matches(state, claim_id, recorded.pop("claim", None)):
         changed.append("claim, context or evidence definition")
     current = claim_inputs(state, claim)
     if sorted(recorded) != current:
         changed.append("set of inputs")
     for rel in current:
-        if rel in recorded and not _same(recorded[rel],
-                                         tested_hash(state, claim.get("context"), rel)):
+        if rel in recorded and not tested_matches(state, claim.get("context"), rel,
+                                                  recorded[rel]):
             changed.append(rel)
     spec = claim_spec(state, claim_id)
     for evd_id in claim.get("evidence", []) or []:
@@ -688,10 +1094,9 @@ def acceptance_problems(state: State, ctx_id: str) -> list[str]:
         if evd.get("type") == "review" and evd.get("by") == implementer:
             reasons.append(f"review {evd['id']} is by the implementer {implementer}")
     reasons += integration_problems(state, ctx_id)
-    current_inputs = input_manifests(state, ctx_id)
     for evd in passing:
-        if evd.get("context_inputs", {}) != current_inputs:
-            reasons.append(f"{evd['id']} was produced against other input manifests; re-run it")
+        if not inputs_current(state, ctx_id, evd):
+            reasons.append(f"{evd['id']} was produced against other input exports; re-run it")
     claim_ids = {c["id"] for c in claims}
     reviews = [e for e in state.evidence.values()
                if e.get("type") == "review" and claim_ids & set(e.get("supports") or [])]
@@ -703,9 +1108,12 @@ def acceptance_problems(state: State, ctx_id: str) -> list[str]:
             reasons.append(f"the latest review {', '.join(sorted(returned))} returned the work")
         subject = review_subject(state, ctx_id)
         decisive = [e for e in last if e.get("verdict") == "pass"]
+        def subject_ok(e: dict[str, Any]) -> bool:
+            return e.get("subject") == subject or e.get("subject") in accepted_subjects(
+                state, ctx_id, str(e.get("recorded_at", "")), e.get("commit"))
         if not returned and not any(
                 e.get("by") != implementer and set(e.get("supports") or []) >= claim_ids
-                and e.get("subject") == subject and _report_subject(state, e) == subject
+                and subject_ok(e) and _report_subject(state, e) == e.get("subject")
                 and all(any(is_under(o, t) for t in e.get("tested_inputs") or {})
                         for o in _outputs(ctx))
                 for e in decisive):
@@ -725,7 +1133,7 @@ def unresolved_failures(state: State, claim_id: str) -> list[str]:
                      key=lambda e: (str(e.get("recorded_at", "")), e.get("verdict") == "fail"))
     ctx_id = state.claims[claim_id].get("context")
     spec = claim_spec(state, claim_id)
-    manifests = input_manifests(state, ctx_id) if ctx_id in state.contexts else None
+    known = ctx_id in state.contexts
 
     def current(evd: dict[str, Any]) -> bool:
         # Same specification, same prerequisites and same tested content as
@@ -734,20 +1142,55 @@ def unresolved_failures(state: State, claim_id: str) -> list[str]:
         # integration result (integration_problems), the gate with its
         # whole-tree result.
         return (evd.get("claim_specs") or {}).get(claim_id) == spec \
-            and evd.get("context_inputs") == manifests and all(
-            tested_hash(state, ctx_id, rel) == digest
+            and known and inputs_current(state, ctx_id, evd) and all(
+            tested_matches(state, ctx_id, rel, digest)
             for rel, digest in (evd.get("tested_inputs") or {}).items())
 
+    claim = state.claims[claim_id]
+    scope = set(_declared_inputs(claim)) | set(_outputs(state.contexts.get(ctx_id) or {}))
+    successors = retired_failures(claim)
+
+    def covers(fail: dict[str, Any], e: dict[str, Any]) -> bool:
+        return (e.get("verdict") == "pass" and e.get("type") == fail.get("type")
+                and str(e.get("recorded_at", "")) > str(fail.get("recorded_at", ""))
+                and required_retest(fail, scope) <= set(e.get("tested_inputs") or {})
+                and current(e))
+
     def resolved(fail: dict[str, Any]) -> bool:
-        return any(e.get("verdict") == "pass" and e.get("type") == fail.get("type")
-                   and e.get("command") == fail.get("command")
+        if fail["id"] in successors:
+            # A command the node replaced: only the successor the claim names
+            # resolves it (judged by the independent review, whose subject
+            # holds the naming), so a named successor that does not qualify
+            # leaves the failure open even when an ordinary rerun exists.
+            successor = state.evidence.get(successors[fail["id"]])
+            return successor is not None and claim_id in (successor.get("supports") or []) \
+                and covers(fail, successor)
+        return any(e.get("command") == fail.get("command")
                    and e.get("config") == fail.get("config")
-                   and str(e.get("recorded_at", "")) > str(fail.get("recorded_at", ""))
-                   and set(fail.get("tested_inputs") or {}) <= set(e.get("tested_inputs") or {})
-                   # every path the failure tested, by name
-                   and current(e)
-                   for e in results)
+                   and covers(fail, e) for e in results)
     return [e["id"] for e in results if e.get("verdict") == "fail" and not resolved(e)]
+
+
+def required_retest(fail: dict[str, Any], scope: set[str]) -> set[str]:
+    """Paths a pass must test, each by name, to resolve ``fail``: every path
+    the failure tested that lies in the claim's scope (its declared inputs
+    and the node's outputs), and every scope path inside a directory the
+    failure tested. A path outside the scope is not what the claim is about
+    (P2 of the 2026-12-23 decision), so its change does not reopen the claim."""
+    tested = set(fail.get("tested_inputs") or {})
+    return ({p for p in tested if any(is_under(p, s) for s in scope)}
+            | {s for s in scope if any(is_under(s, p) for p in tested)})
+
+
+def retired_failures(claim: dict[str, Any]) -> dict[str, str]:
+    """The claim's ``retired_failures``: failing result -> passing successor
+    for a failure whose command the node replaced (validated by the model)."""
+    entries = claim.get("retired_failures")
+    if not isinstance(entries, list):
+        return {}
+    return {e["failure"]: e["successor"] for e in entries
+            if isinstance(e, dict) and isinstance(e.get("failure"), str)
+            and isinstance(e.get("successor"), str)}
 
 
 def _report_subject(state: State, evd: dict[str, Any]) -> str | None:
@@ -763,6 +1206,9 @@ def _report_subject(state: State, evd: dict[str, Any]) -> str | None:
 def context_health(state: State, ctx_id: str, _memo: dict[str, list[str]] | None = None) -> list[str]:
     """Problems of a glued context. Empty when the context is glued and its
     manifest, outputs, claims, evidence and (recursively) inputs still hold."""
+    if _memo is None and model._RUN is not None:
+        # One memo per run (cleared by the tool's writes).
+        _memo = model._RUN.setdefault(("health", id(state)), {})
     memo = {} if _memo is None else _memo
     if ctx_id in memo:
         return memo[ctx_id]
@@ -780,8 +1226,10 @@ def context_health(state: State, ctx_id: str, _memo: dict[str, list[str]] | None
         for evd_id in manifest.get("evidence", {}):
             if evd_id not in state.evidence:
                 problems.append(f"evidence {evd_id} of the manifest is missing")
-        if manifest.get("context_hash") != canonical_hash(structural_context(ctx)):
+        if not context_hash_matches(state, ctx_id, manifest.get("context_hash")):
             problems.append("context definition changed since gluing")
+        if "exports" in manifest and manifest["exports"] != exports(state, ctx_id):
+            problems.append("exports changed since gluing")
         for rel, digest in (manifest.get("outputs") or {}).items():
             if not _same(digest, owned_hash(state, ctx_id, rel)):
                 problems.append(f"output {rel} changed since gluing")
@@ -801,12 +1249,8 @@ def context_health(state: State, ctx_id: str, _memo: dict[str, list[str]] | None
                 path = state.root / str(source.get("path", ""))
                 if not path.is_file() or sha256_bytes(path.read_bytes()) != source.get("sha256"):
                     problems.append(f"evidence {evd_id}: source {source.get('path')} changed")
-        for dep, digest in (manifest.get("inputs") or {}).items():
-            path = state.glue_manifest(dep)
-            current = json.loads(path.read_text(encoding="utf-8")).get("manifest_hash") \
-                if path.is_file() else None
-            if current != digest:
-                problems.append(f"input {dep} was re-glued or lost its manifest")
+        if not inputs_current(state, ctx_id, manifest):
+            problems.append("an input's exports changed since gluing (or it lost its manifest)")
     for dep in context_inputs(ctx):
         if context_health(state, dep, memo):
             problems.append(f"input {dep} is not sound")
@@ -878,8 +1322,11 @@ def set_status(state: State, ctx_id: str, status: str, reason: str | None = None
 
 
 def _claim_snapshot(claim: dict[str, Any]) -> dict[str, Any]:
-    return {"acceptance": claim.get("acceptance"), "status": claim.get("status"),
+    snap = {"acceptance": claim.get("acceptance"), "status": claim.get("status"),
             "statement": claim.get("statement"), "input_hashes": claim.get("input_hashes")}
+    if claim.get("retired_failures"):
+        snap["retired_failures"] = claim["retired_failures"]
+    return snap
 
 
 def _evidence_snapshot(evd: dict[str, Any]) -> dict[str, Any]:
@@ -909,16 +1356,19 @@ def glue(state: State, ctx_id: str) -> Path:
         "implementer": ctx.get("implementer"),
         "glued_at": now(),
         "commit": git_head(state.root),
-        "context_hash": canonical_hash(structural_context(ctx)),
-        "inputs": {d: json.loads(state.glue_manifest(d).read_text(encoding="utf-8"))
-                   ["manifest_hash"] for d in context_inputs(ctx)},
+        "context_hash": canonical_hash(content_context(ctx)),
+        "input_exports": input_exports(state, ctx_id),
         "outputs": {p: owned_hash(state, ctx_id, p) for p in _outputs(ctx)},
+        "exports": exports(state, ctx_id),
         "claims": {c["id"]: _claim_snapshot(c) for c in own},
         "evidence": {e: _evidence_snapshot(state.evidence[e]) for e in evidence},
         "overlaps": {o: check_overlap(state, o)[0] for o in overlaps_of(state, ctx_id)},
     }
     manifest["manifest_hash"] = canonical_hash(manifest)
     out = state.glue_manifest(ctx_id)
+    model.invalidate()
+    for cache in ("_exports_digest", "_legacy_export"):
+        state.__dict__.pop(cache, None)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(manifest, indent=2, sort_keys=True, ensure_ascii=False) + "\n",
                    encoding="utf-8")
@@ -940,7 +1390,12 @@ def gate_tree_digest(state: State, gate: str | None = None) -> str:
     digest does not depend on it."""
     cache = state.__dict__.setdefault("_tree_digest", {})
     if "value" not in cache:
-        cache["value"] = hash_path(state.root, ".", _gate_receipt_paths(state), raw=True)
+        # Tracked files only (P6): an untracked file in a worktree (an
+        # agent's scratch directory, say) does not change it. `gate begin`
+        # still refuses untracked files that are not ignored, so a suite
+        # never runs on content outside the commit.
+        cache["value"] = hash_path(state.root, ".", _gate_receipt_paths(state), raw=True,
+                                   tracked_only=True)
     return cache["value"]
 
 
@@ -1029,16 +1484,54 @@ def history_covered(state: State, commit: str) -> bool:
     return True
 
 
+def cover_members(state: State, gate: str) -> list[str]:
+    """The members of a gate's cover as it is now."""
+    cov = state.covers.get(state.gates().get(gate, {}).get("cover"), {})
+    return sorted({c for ids in (cov.get("requirements") or {}).values() for c in ids or []})
+
+
+def _recorded_members(state: State, evd: dict[str, Any], gate: str) -> set[str] | None:
+    """The membership of ``gate``'s cover a whole-tree result latched: its
+    ``cover_members``, recorded only for a gate whose members were all
+    glued and sound when it ran. A result recorded before 2026-12-23 has
+    none, and whether its members were sound then cannot be established
+    from the records, so it latches nothing (a new run latches the gate)."""
+    members = evd.get("cover_members")
+    found = members.get(gate) if isinstance(members, dict) else None
+    return set(found) if isinstance(found, list) and found else None
+
+
+def gate_latch(state: State, gate: str) -> str | None:
+    """The passing whole-tree result that latched ``gate`` (P5): the latest
+    pass (recorded for this gate or a later one) whose recorded membership
+    of this gate's cover included every current member. A gate that passed stays passed: a later change or a
+    later failing run does not reopen it; the next gate's whole-tree run
+    finds a regression and `gate-repair` mends it. A pass recorded for a
+    smaller cover (a node added to the gate later) does not latch it."""
+    members = set(cover_members(state, gate))
+    passes = sorted((e for e in state.evidence.values()
+                     if e.get("gate") and e.get("type") != "review"
+                     and e.get("verdict") == "pass"),
+                    key=lambda e: (str(e.get("recorded_at", "")), e["id"]))
+    for evd in reversed(passes):
+        recorded = _recorded_members(state, evd, gate)
+        if recorded is not None and members <= recorded:
+            return evd["id"]
+    return None
+
+
 def gate_integration(state: State, gate: str) -> str | None:
-    """The decisive whole-tree result of ``gate``: the latest on the current
-    combined tree, if it passed. A later failure closes the gate until a
-    later pass. Recorded with ``evidence add --gate``. For the last gate
-    (the release, whose checks scan history) a pass counts only when its run
-    saw the current history (``history_covered``)."""
+    """The decisive whole-tree result of ``gate``. For every gate but the
+    last it is the latch (``gate_latch``). For the last gate (the release,
+    whose checks scan history) it is the latest result on the current
+    combined tree, if it passed and its run saw the current history
+    (``history_covered``); a later failure closes it until a later pass.
+    Recorded with ``evidence add --gate``."""
+    if gate != list(state.gates())[-1]:
+        return gate_latch(state, gate)
     results = gate_results(state, gate)
-    if gate == list(state.gates())[-1]:
-        results = [r for r in results if r.get("verdict") != "pass"
-                   or history_covered(state, str(r.get("commit")))]
+    results = [r for r in results if r.get("verdict") != "pass"
+               or history_covered(state, str(r.get("commit")))]
     if not results or results[-1].get("verdict") != "pass":
         return None
     return results[-1]["id"]
@@ -1170,9 +1663,12 @@ def ready_contexts(state: State, taken: list[str] | None = None) -> list[dict[st
     memo: dict[str, Any] = {"health": {}, "covers": {}}
     for gate, spec in state.gates().items():
         if len(taken) >= lanes or spec.get("cover") not in state.covers:
-            continue
+            break
         if set(state.gates()) & set(taken):
             break  # one whole-tree run or repair at a time
+        if gate_integration(state, gate) is not None:
+            continue  # a latched gate stays passed (P5)
+        # Only the earliest gate without a latched pass is offered.
         report = cover_report(state, spec["cover"], memo)
         results = gate_results(state, gate)
         if results and results[-1].get("verdict") == "fail" and not report["passed"]:
@@ -1182,7 +1678,6 @@ def ready_contexts(state: State, taken: list[str] | None = None) -> list[dict[st
             break  # one whole-tree run speaks for every gate
         ready = (not report["passed"] and report["integration"] is None
                  and report["is_gate_cover"] and not report["missing_members"]
-                 and not report["earlier_gates_failing"]
                  and not report["unreviewed_extensions"]
                  and not report["unpinned_result_files"]
                  and report["glued"] == report["members"]
@@ -1191,7 +1686,7 @@ def ready_contexts(state: State, taken: list[str] | None = None) -> list[dict[st
             work.append({"action": "gate", "context": gate, "priority": 2e6,
                          "reason": "run the full suite on the merged tree and record it "
                                    f"with `evidence add --gate {gate}`"})
-            break  # one whole-tree run speaks for every gate
+        break  # only the earliest gate without a latched pass
     work.sort(key=lambda w: (-w["priority"], w["context"]))
     for item in work:
         if item["action"] in ("gate", "gate-repair"):
@@ -1207,8 +1702,13 @@ def ready_contexts(state: State, taken: list[str] | None = None) -> list[dict[st
 
 def _section(path: Path, anchor: str) -> str | None:
     """Extracts the Markdown section whose heading slug equals ``anchor``."""
+    return _section_text(path.read_text(encoding="utf-8"), anchor)
+
+
+def _section_text(text: str, anchor: str) -> str | None:
+    """The Markdown section of ``text`` whose heading slug equals ``anchor``."""
     # CommonMark line endings only (not U+2028 and the like).
-    lines = re.split(r"\r\n|\n|\r", path.read_text(encoding="utf-8"))
+    lines = re.split(r"\r\n|\n|\r", text)
     start, level, fence = None, 0, None
     for index, line in enumerate(lines):
         line = line.expandtabs(4)  # CommonMark tab stops: indentation in columns
@@ -1315,12 +1815,27 @@ def build_context(state: State, ctx_id: str, limit: int = 60000) -> tuple[str, d
 
 # ----------------------------------------------------------------- events
 
+def run_log_path(state: State, ctx_id: str | None, gate: str | None = None) -> Path:
+    """The run-log file of an event (P9): one per node
+    (``research/runs/<CTX>.jsonl``), one per gate (``gate-<M>.jsonl``) and
+    one for events about neither (``other.jsonl``), so branches working on
+    different nodes never append to the same file. Files of the earlier
+    monthly layout (``<YYYY-MM>.jsonl``) are kept and read."""
+    if ctx_id is not None and ID_PATTERN["Context"].fullmatch(str(ctx_id)):
+        name = f"{ctx_id}.jsonl"
+    elif gate is not None and re.fullmatch(r"[A-Z0-9][A-Z0-9-]*", str(gate)):
+        name = f"gate-{gate}.jsonl"
+    else:
+        name = "other.jsonl"
+    return state.root / "research" / "runs" / name
+
+
 def log_event(state: State, event: str, ctx_id: str | None = None, **fields: Any) -> None:
-    """Appends one lifecycle event to ``research/runs/<YYYY-MM>.jsonl``."""
+    """Appends one lifecycle event to the run log (``run_log_path``)."""
     record = {"time": now(), "event": event, "context": ctx_id,
               "commit": git_head(state.root),
               **{k: v for k, v in fields.items() if v is not None}}
-    path = state.root / "research" / "runs" / f"{record['time'][:7]}.jsonl"
+    path = run_log_path(state, ctx_id, fields.get("gate"))
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("a", encoding="utf-8") as handle:
         handle.write(json.dumps(record, sort_keys=True, ensure_ascii=False) + "\n")
@@ -1333,6 +1848,8 @@ def recent_events(state: State, count: int = 15) -> list[dict[str, Any]]:
         for line in path.read_text(encoding="utf-8").splitlines():
             if line.strip():
                 events.append(json.loads(line))
+    # Several files: order by time (stable, so file order breaks ties).
+    events.sort(key=lambda e: str(e.get("time", "")))
     return list(reversed(events[-count:]))
 
 

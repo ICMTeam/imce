@@ -1,0 +1,23 @@
+kind: Context
+id: CTX-S-INVERSE
+title: 'solvers.inverse: inverse problems, control and data assimilation'
+gate: M5
+days: 4
+modules:
+- solvers.inverse
+inputs:
+- CTX-K-ADJOINT
+- CTX-K-UQ
+- CTX-S-PARABOLIC
+question: Can parameters and controls be identified from data?
+outputs:
+  paths:
+  - solvers/inverse
+acceptance:
+- id: A1
+  text: Parameter identification and optimal control for ODE, elliptic and parabolic
+    models with regularisation; Bayesian inversion by Markov chain Monte Carlo;
+    ensemble Kalman filtering.
+references:
+- docs/PLAN.md#33-capability-scope
+excluded: []

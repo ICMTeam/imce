@@ -1,0 +1,39 @@
+#!/bin/sh
+# SPDX-License-Identifier: Apache-2.0
+# Ninja under an exclusive lock per build directory (P10): tests that build
+# targets of the tree they run in (cmake --build <tree> --target ...) may
+# run at the same time under ctest -j, and two Ninja processes in one
+# directory corrupt its .ninja_log and .ninja_deps. The presets set this as
+# CMAKE_MAKE_PROGRAM; it runs the first ninja on PATH (IMCE_NINJA overrides)
+# with the same arguments, in the directory given by -C or the current one.
+set -eu
+dir=.
+prev=
+for arg in "$@"; do
+  case $prev in
+    -C) dir=$arg ;;
+  esac
+  case $arg in
+    -C?*) dir=${arg#-C} ;;
+  esac
+  prev=$arg
+done
+ninja=${IMCE_NINJA:-$(command -v ninja)}
+if [ -z "$ninja" ]; then
+  echo "imce-ninja: no ninja on PATH" >&2
+  exit 127
+fi
+# Only a build directory is locked (ninja --version elsewhere touches none),
+# and only once: a command Ninja runs under the lock (CMake regenerating the
+# tree calls ninja --version and ninja -t ... there) inherits
+# IMCE_NINJA_LOCKED naming the directory and runs without waiting for it.
+if [ ! -f "$dir/build.ninja" ]; then
+  exec "$ninja" "$@"
+fi
+real=$(cd "$dir" && pwd -P)
+case ":${IMCE_NINJA_LOCKED:-}:" in
+  *":$real:"*) exec "$ninja" "$@" ;;
+esac
+IMCE_NINJA_LOCKED="${IMCE_NINJA_LOCKED:+$IMCE_NINJA_LOCKED:}$real"
+export IMCE_NINJA_LOCKED
+exec flock "$dir/.imce-ninja.lock" "$ninja" "$@"

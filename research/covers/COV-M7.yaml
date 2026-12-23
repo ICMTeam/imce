@@ -1,0 +1,39 @@
+kind: Cover
+id: COV-M7
+gate: M7
+target: Applications and learning
+requirements:
+  web_kinetic:
+  - CTX-WEB-KINETIC
+  l2:
+  - CTX-L2
+  web_spacetime:
+  - CTX-WEB-SPACETIME
+  l1:
+  - CTX-L1
+  app_cli:
+  - CTX-APP-CLI
+  web_elliptic:
+  - CTX-WEB-ELLIPTIC
+  web_ode:
+  - CTX-WEB-ODE
+  ai_assist:
+  - CTX-AI-ASSIST
+  app_python:
+  - CTX-APP-PYTHON
+  app_study:
+  - CTX-APP-STUDY
+  app_cli_2:
+  - CTX-APP-CLI-2
+  web_2:
+  - CTX-WEB-2
+  ai_assist_2:
+  - CTX-AI-ASSIST-2
+  l3:
+  - CTX-L3
+  gate_evidence:
+  - CTX-GATE-M7
+required_overlaps:
+- OVL-CLI-WEB
+- OVL-L1-L2
+- OVL-RUN-CLI

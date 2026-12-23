@@ -1,7 +1,7 @@
 kind: Context
 id: CTX-CUDA-PROTO
 title: CPU/CUDA conformance prototypes
-gate: M1
+gate: M0
 days: 2
 modules: []
 inputs:

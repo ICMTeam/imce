@@ -1,0 +1,20 @@
+kind: Context
+id: CTX-APP-STUDY
+title: Study and experiment tools
+gate: M7
+days: 3
+modules: []
+inputs:
+- CTX-E-RUN-2
+question: Can a convergence, parameter or comparison study be declared and reproduced?
+outputs:
+  paths:
+  - apps/study
+acceptance:
+- id: A1
+  text: Declarative studies (space, time, joint and parameter sweeps, method comparisons)
+    with order tables, restart and a result database; every installed example of
+    MdeMat has an equivalent study file.
+references:
+- docs/PLAN.md#33-capability-scope
+excluded: []

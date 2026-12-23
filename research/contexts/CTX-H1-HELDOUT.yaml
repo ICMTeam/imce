@@ -1,11 +1,11 @@
 kind: Context
 id: CTX-H1-HELDOUT
 title: 'H1: independent held-out evaluation'
-gate: M5
+gate: M8
 days: 2
 modules: []
 inputs:
-- CTX-GATE-M4
+- CTX-GATE-M7
 - CTX-L2
 question: On held-out problem groups, does the engine meet targets and budgets,
   fail honestly and reproduce?

@@ -156,6 +156,9 @@ means the reference has no code for the module.
 | `foundation.io` | port | port: `include/asc/core/io.h`, `src/core/io.cc`, `tests/core/io_test.cc`; drop: `include/asc/core/configuration.h`, `src/core/configuration.cc` | drop: `generic/utility/config.h`, `generic/utility/optparser.h`, `visualize` | JSON through nlohmann_json (ADR 0003); digests and provenance are written new |
 | `foundation.metering` | port | port: `include/asc/utilities/timer.h`, `src/utilities/timer.cc`, `src/utilities/timer_internal.h`, `tests/utilities/timer_test.cc`, `tests/utilities/test_support.h` | drop: `generic/utility/timer.h` | Monotonic clock from asc-cpp; work counts and device measurement are written new |
 | `foundation.records` | rewrite | none | none | The three contracts are IMCE's own (CTX-CONTRACTS, ADR 0005) |
+| `foundation.sparse` | rewrite | rewrite: `include/asc/sparse`, `src/sparse` | rewrite: `generic/array/spmarray.h`, `generic/array/spmarray_impl.h`, `generic/array/spmindex.h`, `generic/array/spmiterator.h`, `generic/array/spmlayout.h` | Lead decision of 2026-12-23: new work copies no reference code; asc-cpp's sparse formats and Sparse BLAS and MdeCpp's sparse arrays are read for behaviour and test design; cuSPARSE is an optional provider |
+| `foundation.random` | rewrite | rewrite: `include/asc/random`, `src/random` | drop: `random` | Engines, distributions and low-discrepancy sequences written new; asc-cpp is read for behaviour; MdeCpp's `random` is third-party material (section 3) |
+| `foundation.fft` | rewrite | none | none | No counterpart; written from the mathematics; FFTW and cuFFT are optional providers |
 | `kernels.mesh` | rewrite | none | rewrite: `mesh/grid.h`, `mesh/indexer.h`, `mesh/timeline.h`, `mesh/boundary_condition.h`; drop: `mesh/triangulation.h`, `mesh/graph.h`, `geometry` | 1D grids; triangulations and 2D geometry are outside v1.0 |
 | `kernels.quadrature` | rewrite | none | rewrite: `integrate/orthotope_rule.h`, `integrate/quadrature.h`, `integrate/integration_rule.h`; drop: `integrate/lebedev_rule.h`, `integrate/lebedev_tables.h`, `integrate/sphere_rule.h`, `integrate/monte_carlo_rule.h`, `integrate/multi_level_integrator.h` | Gauss–Legendre and periodic trapezoidal rules; nodes and weights checked against independent computation |
 | `kernels.algebra` | rewrite | none | rewrite: `algebra/decomp.h`, `odeint/implicit.h` | Newton iteration and convergence control are written from `docs/mathematics/` |
@@ -165,11 +168,14 @@ means the reference has no code for the module.
 | `kernels.observe` | rewrite | none | rewrite: `analyze/metric.h`, `analyze/metric.cc`; drop: `analyze/finite_element_metric.h` | Discrete norms and integrals |
 | `kernels.estimate` | rewrite | none | rewrite: `analyze/analyzer.h` | Observed-order computation only; the a posteriori estimators (E1–E5 of `docs/mathematics/error-and-cost.md`) have no counterpart |
 | `kernels.multiscale` | rewrite | none | none | The 1D effective coefficient is written from `docs/mathematics/` |
+| `kernels.stochastic` | rewrite | none | rewrite: `integrate/monte_carlo_rule.h` | Sampling estimators written new; MdeCpp's Monte Carlo rule is read for behaviour; polynomial chaos, random fields and sensitivity indices have no counterpart |
+| `kernels.optimize` | rewrite | none | none | No counterpart |
 | `solvers.common` | rewrite | none | none | Extracted from IMCE's own solvers at X1 |
 | `solvers.ode` | rewrite | none | rewrite: `tests/odeint` | Relaxation problems of `docs/mathematics/benchmarks.md` |
 | `solvers.elliptic` | rewrite | none | rewrite: `miniapps/poisson`, `miniapps/diffusion` | Heterogeneous diffusion |
 | `solvers.evolution` | rewrite | none | rewrite: `miniapps/diffusion`, `miniapps/advection`, `simulate/scheme.h` | 1D reaction–diffusion |
 | `solvers.kinetic` | rewrite | none | rewrite: `miniapps/radiation`, `simulate/kinetic.h`; drop: `miniapps/plasma`, `miniapps/vpfp` | Free transport and grey scattering; plasma and VPFP are extensions |
+| `solvers.inverse` | rewrite | none | none | No counterpart |
 | `engine.request` | rewrite | none | none | No counterpart |
 | `engine.catalog` | rewrite | none | none | No counterpart |
 | `engine.select` | rewrite | none | none | No counterpart |

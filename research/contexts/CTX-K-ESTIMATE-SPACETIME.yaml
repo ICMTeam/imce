@@ -1,7 +1,7 @@
 kind: Context
 id: CTX-K-ESTIMATE-SPACETIME
 title: Coupled space-time error estimate
-gate: M3
+gate: M4
 days: 2
 modules:
 - kernels.estimate

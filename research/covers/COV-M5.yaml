@@ -1,18 +1,45 @@
 kind: Cover
 id: COV-M5
 gate: M5
-target: Held-out evaluation, PC4-PC5 and the v1.0 release
+target: Solver layer
 requirements:
-  pc4:
-  - CTX-WEB-KINETIC
-  heldout_evaluation:
-  - CTX-H1-HELDOUT
-  audit:
-  - CTX-H2-AUDIT
-  documentation_and_pc5:
-  - CTX-H3-DOCS
-  release:
-  - CTX-H4-RELEASE
+  s_elliptic:
+  - CTX-S-ELLIPTIC
+  s_ode:
+  - CTX-S-ODE
+  s_kinetic:
+  - CTX-S-KINETIC
+  s_evolution:
+  - CTX-S-EVOLUTION
+  s_common:
+  - CTX-S-COMMON
+  s_ode_2:
+  - CTX-S-ODE-2
+  s_sde:
+  - CTX-S-SDE
+  s_elliptic_2:
+  - CTX-S-ELLIPTIC-2
+  s_elliptic_sys:
+  - CTX-S-ELLIPTIC-SYS
+  s_parabolic:
+  - CTX-S-PARABOLIC
+  s_hyperbolic:
+  - CTX-S-HYPERBOLIC
+  s_radiation:
+  - CTX-S-RADIATION
+  s_gas:
+  - CTX-S-GAS
+  s_plasma:
+  - CTX-S-PLASMA
+  s_lowrank:
+  - CTX-S-LOWRANK
+  s_multiscale:
+  - CTX-S-MULTISCALE
+  s_inverse:
+  - CTX-S-INVERSE
+  gate_evidence:
+  - CTX-GATE-M5
 required_overlaps:
-- OVL-L2-H1
-- OVL-AUDIT-RELEASE
+- OVL-EXEC-KINETIC
+- OVL-PROTO-EVOLUTION
+- OVL-REFD-KINETIC

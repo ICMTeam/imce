@@ -1,0 +1,33 @@
+kind: Context
+id: CTX-K-DEVICE-OPS
+title: Device-resident kernels
+gate: M3
+days: 4
+modules:
+- kernels.space
+- kernels.time
+inputs:
+- CTX-K-FDM
+- CTX-K-FVM
+- CTX-K-DG
+- CTX-K-TIME-RK
+- CTX-K-KRYLOV
+- CTX-K-SPACE-ELLIPTIC
+- CTX-K-TIME-ODE
+question: Do the spatial operators and time loops run on the device without host
+  round trips?
+outputs:
+  paths:
+  - kernels/space/device
+  - kernels/time/device
+  - research/interfaces/parity-kernels.json
+acceptance:
+- id: A1
+  text: 'The hot kernels stay in device memory: finite-difference, finite-volume
+    and DG operator application, explicit and IMEX time loops, Krylov solves and
+    phase-space transport; mesh generation, assembly, factorisations and adaptivity
+    stay on the host. Host and device parity within the stated bounds; measured
+    speed-ups recorded.'
+references:
+- docs/PLAN.md#33-capability-scope
+excluded: []

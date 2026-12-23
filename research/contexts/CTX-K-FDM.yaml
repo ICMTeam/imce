@@ -1,0 +1,25 @@
+kind: Context
+id: CTX-K-FDM
+title: 'kernels.space: finite differences in 1D to 3D'
+gate: M2
+days: 3.5
+modules:
+- kernels.space
+inputs:
+- CTX-K-MESH-GRID
+- CTX-K-LINOP
+- CTX-K-SPACE-ELLIPTIC
+question: Are finite-difference operators of any order available with every boundary
+  type?
+outputs:
+  paths:
+  - kernels/space/fdm
+acceptance:
+- id: A1
+  text: Fornberg weights on arbitrary nodes; mixed derivatives, gradient, divergence,
+    curl and Laplacian as sparse and matrix-free operators; ghost closures and Robin-form
+    boundary rows; compact schemes; a meshless generalised finite-difference Laplacian
+    on scattered points.
+references:
+- docs/PLAN.md#33-capability-scope
+excluded: []

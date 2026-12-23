@@ -1,0 +1,25 @@
+kind: Context
+id: CTX-K-TIME-EXP
+title: 'kernels.time: splitting, exponential and Rosenbrock methods'
+gate: M3
+days: 3.5
+modules:
+- kernels.time
+inputs:
+- CTX-K-TIME-RK
+- CTX-K-KRYLOV
+- CTX-K-TIME-ODE
+question: Are stiff linear parts and split dynamics integrated by dedicated methods?
+outputs:
+  paths:
+  - kernels/time/exponential
+  - kernels/time/splitting
+  - kernels/time/rosenbrock
+acceptance:
+- id: A1
+  text: Lie, Strang and higher-order compositions of arbitrary sub-flows; matrix
+    exponential, phi functions (dense and Krylov), exponential Euler, ETDRK2 and
+    ETDRK4, exponential Rosenbrock; Rosenbrock-W methods.
+references:
+- docs/PLAN.md#33-capability-scope
+excluded: []

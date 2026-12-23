@@ -1,0 +1,27 @@
+kind: Evidence
+id: EVD-ESTIMATE-SPACE-REVIEW-5
+type: review
+by: codex
+verdict: pass
+commit: 1fd26923757e32c0ebb0b82b494b50fb274472f5
+command: tools/imce-os review CTX-K-ESTIMATE-SPACE --notes <notes> --out <report>
+recorded_at: '2026-12-23T01:21:58+00:00'
+sources:
+- path: research/evidence/files/CTX-K-ESTIMATE-SPACE/review-1fd2692-repair.md
+  sha256: d7dfc11ad000bb6aaad59dc09cafda00cdecef68bbaae9a21b2a2098c7208d22
+tested_inputs:
+  kernels: b303f2feb91a7771bfd5d3b2fc7a911f7a265f047469427b6fba9d7d94e56d0e
+  kernels/estimate: 13e1f5137f6e641d9ba74ce008847c7c413d666aad0b5c975f480ee39a91f193
+  kernels/estimate/space: bd1db95a5cde79b19cb41c7e86b43e233124671cbbf60ee78053188541f20eab
+  research/interfaces/estimate-space.json: ddc8eeb07a167a27c5461d80679d8afe99c287fa44aff3b4f42f2b0e6754b8a7
+supports:
+- CLM-ESTIMATE-SPACE-CONTROL
+- CLM-ESTIMATE-SPACE-MODEL
+claim_specs:
+  CLM-ESTIMATE-SPACE-CONTROL: 2ea554ff98e314017166b8aebb1e13b6e6f9809f11a008211456b9ae4b1fec9e
+  CLM-ESTIMATE-SPACE-MODEL: 43994fe9a0b654c057cfe80e27a4aa4b9cb3bd84bfcfc4a52fe3f3f794dfdec4
+input_exports:
+  CTX-K-SPACE-ELLIPTIC: 41fa1aed4e6370fc35981229c0abce5a9c9b48d0c317c7dedb4b7a1f67701685
+  CTX-K-MULTISCALE: 15a350387edb4ce977550cacec94a0d1da65e8da4aa7293991eb48305b9bd787
+  CTX-K-ESTIMATE-ODE: 13b1ccc3acdcfb047d596bcd4bcface7cece5043ed0dfa1a9aa521818fa7c178
+subject: c9992880653b1b39caf3f97ee1d199eac84c40cba10ff35c493366b2767642a6

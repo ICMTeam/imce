@@ -1,0 +1,40 @@
+kind: Context
+id: CTX-GATE-M5
+title: Gate M5 campaign and report
+gate: M5
+days: 2
+modules: []
+inputs:
+- CTX-S-ELLIPTIC
+- CTX-S-ODE
+- CTX-S-KINETIC
+- CTX-S-EVOLUTION
+- CTX-S-COMMON
+- CTX-S-ODE-2
+- CTX-S-SDE
+- CTX-S-ELLIPTIC-2
+- CTX-S-ELLIPTIC-SYS
+- CTX-S-PARABOLIC
+- CTX-S-HYPERBOLIC
+- CTX-S-RADIATION
+- CTX-S-GAS
+- CTX-S-PLASMA
+- CTX-S-LOWRANK
+- CTX-S-MULTISCALE
+- CTX-S-INVERSE
+- CTX-GATE-M4
+question: Does every solver family reproduce its references?
+outputs:
+  paths:
+  - benchmarks/campaigns/M5
+  - docs/gates/M5.md
+acceptance:
+- id: A1
+  text: One campaign per problem class against the references A to E on CPU and,
+    where a device path exists, CUDA.
+references:
+- docs/PLAN.md#33-capability-scope
+excluded: []
+required_evidence:
+- benchmark
+- review

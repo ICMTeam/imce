@@ -1,0 +1,28 @@
+kind: Context
+id: CTX-E-CATALOG-2
+title: 'engine.catalog: method cards for the engine tier'
+gate: M6
+days: 3.5
+modules:
+- engine.catalog
+inputs:
+- CTX-CONTRACTS-2
+- CTX-GATE-M5
+- CTX-E-REQUEST-CATALOG
+question: Does every problem class have at least two selectable strategies with
+  cards?
+outputs:
+  paths:
+  - engine/catalog/general
+  - catalog/methods/general
+acceptance:
+- id: A1
+  text: For every problem class of PLAN section 3.3, two or three strategies have
+    method cards with applicability predicates, error model and work model (engine
+    tier); the capability test fails on a class with fewer than two.
+- id: A2
+  text: Every other library method can be named explicitly in a request and is run
+    and assessed in the same way, without being a candidate of automatic selection.
+references:
+- docs/PLAN.md#33-capability-scope
+excluded: []

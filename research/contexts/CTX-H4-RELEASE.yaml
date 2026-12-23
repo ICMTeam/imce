@@ -1,13 +1,14 @@
 kind: Context
 id: CTX-H4-RELEASE
 title: 'H4: v1.0 release'
-gate: M5
+gate: M8
 days: 0.5
 modules: []
 inputs:
 - CTX-H3-DOCS
 - CTX-H2-AUDIT
 - CTX-ARCH-TESTS
+- CTX-H5-DOCS
 question: Is every gate cover passed and the release reproducible?
 outputs:
   paths:
@@ -16,7 +17,7 @@ outputs:
 acceptance:
 - id: A1
   text: On this node's merge candidate (the branch rebased on origin/main) every
-    member of M0 to M5 other than this node is glued and sound and no claim is stale
+    member of M0 to M8 other than this node is glued and sound and no claim is stale
     (checked before review with `tools/imce-os cover` member reports); after this
     node's claims are sealed and it is glued on the candidate, a whole-tree run
     on that exact glued candidate passes and is recorded before the merge, so every

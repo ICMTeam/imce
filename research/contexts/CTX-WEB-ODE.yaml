@@ -1,11 +1,11 @@
 kind: Context
 id: CTX-WEB-ODE
 title: 'PC1: local web loop for ODEs'
-gate: M2
+gate: M7
 days: 3
 modules: []
 inputs:
-- CTX-GATE-M1
+- CTX-GATE-M6
 question: Can a user configure, run, watch and replay an A request in the browser
   with the same numbers as the CLI?
 outputs:

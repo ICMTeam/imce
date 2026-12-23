@@ -1,7 +1,7 @@
 kind: Context
 id: CTX-K-TIME-ODE
 title: 'kernels.time: FE, BE, Heun-Euler 2(1)'
-gate: M1
+gate: M3
 days: 3
 modules:
 - kernels.time

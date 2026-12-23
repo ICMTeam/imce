@@ -1,7 +1,7 @@
 kind: Context
 id: CTX-K-ESTIMATE-SPACE
 title: 'kernels.estimate: spatial, algebraic and model error'
-gate: M2
+gate: M4
 days: 2.5
 modules:
 - kernels.estimate

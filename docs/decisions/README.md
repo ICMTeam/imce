@@ -10,15 +10,16 @@ the lead are listed in [OS.md](../OS.md) section 4.
 |---|---|---|
 | [0001](0001-founding-decisions.md) Founding decisions | Accepted; superseded in part by 0011 and by PLAN v2.0 section 2 | — |
 | [0002](0002-toolchain-platforms-conventions.md) Toolchain, platforms, conventions | Accepted | — |
-| 0003 Third-party libraries | To be written | CTX-DEPS |
+| [0003](0003-third-party-libraries.md) Third-party libraries | Accepted | CTX-DEPS |
 | 0004 MdeCpp licence | Folded into the port map record | CTX-PORTMAP |
-| 0005 Contracts | To be written | CTX-CONTRACTS |
+| [0005](0005-contracts.md) Contracts | Accepted | CTX-CONTRACTS |
 | 0008, 0010, 0015 (workflow) | Withdrawn; replaced by [OS.md](../OS.md) | — |
-| [0009](0009-vertical-integration.md) Integrate the strategy loop first | Accepted | — |
+| [0009](0009-vertical-integration.md) Integrate the strategy loop first | Accepted; superseded for the order of work by PLAN v3.0 decision 6 (layer order) | — |
 | [0011](0011-multiscale-foundations.md) Multiscale foundations | Accepted | — |
-| [0012](0012-hybrid-execution.md) Hybrid execution | Proposed | CTX-EXEC-MODEL |
+| [0012](0012-hybrid-execution.md) Hybrid execution | Accepted | CTX-EXEC-MODEL |
 | [0013](0013-web-application.md) Web application | Proposed | CTX-WEB-ODE |
 | [0014](0014-ai-architecture.md) AI architecture | Proposed | CTX-AI-ASSIST |
+| 0016 Numerical providers | To be written | CTX-SCOPE-2 |
 
 The process references inside records 0001–0014 (units S0.x–S7.x, ADR
 0015, PLAN v1 sections) are historical. The deciding node for each open

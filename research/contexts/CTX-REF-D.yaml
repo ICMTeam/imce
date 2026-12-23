@@ -1,7 +1,7 @@
 kind: Context
 id: CTX-REF-D
 title: Independent references for D1 and D2
-gate: M4
+gate: M0
 days: 1.5
 modules: []
 inputs:

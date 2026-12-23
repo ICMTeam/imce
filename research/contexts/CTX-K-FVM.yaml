@@ -1,0 +1,24 @@
+kind: Context
+id: CTX-K-FVM
+title: 'kernels.space: finite volumes, reconstruction, limiters and Riemann fluxes'
+gate: M2
+days: 4
+modules:
+- kernels.space
+inputs:
+- CTX-K-MESH-SIMPLEX
+- CTX-K-LINOP
+- CTX-K-SPACE-ELLIPTIC
+question: Are conservative shock-capturing discretisations available?
+outputs:
+  paths:
+  - kernels/space/fvm
+acceptance:
+- id: A1
+  text: Cell-centred finite volumes on tensor and unstructured meshes; MUSCL, ENO
+    and WENO3, 5 and 7 reconstruction; minmod, van Leer, superbee and MC limiters;
+    Rusanov, HLL, HLLC, Roe and exact Riemann fluxes; two-point and multipoint flux
+    diffusion with tensor coefficients.
+references:
+- docs/PLAN.md#33-capability-scope
+excluded: []

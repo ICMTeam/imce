@@ -1,0 +1,26 @@
+kind: Context
+id: CTX-K-ADAPT
+title: Adaptive loops in space, order and time
+gate: M4
+days: 3.5
+modules:
+- kernels.space
+- kernels.time
+inputs:
+- CTX-K-ESTIMATE-2
+- CTX-K-MESH-ADAPT
+- CTX-K-SPACE-ELLIPTIC
+- CTX-K-TIME-ODE
+question: Is resolution placed where the QoI needs it?
+outputs:
+  paths:
+  - kernels/space/adapt
+  - kernels/time/adapt
+acceptance:
+- id: A1
+  text: Solve-estimate-mark-refine loops with Dorfler and maximum marking; h, p
+    and hp refinement; space-time adaptivity with local time stepping; optimal convergence
+    rates shown on singular solutions.
+references:
+- docs/PLAN.md#33-capability-scope
+excluded: []

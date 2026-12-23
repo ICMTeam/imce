@@ -1,0 +1,21 @@
+kind: Context
+id: CTX-F-BANDED
+title: 'foundation.linalg: banded, block-tridiagonal and cyclic solves'
+gate: M0
+days: 1.5
+modules:
+- foundation.linalg
+inputs:
+- CTX-F-LINALG
+question: Are the structured direct solves of 1D and tensor discretisations available
+  once?
+outputs:
+  paths:
+  - foundation/linalg/banded
+acceptance:
+- id: A1
+  text: Banded LU, block-tridiagonal and cyclic (periodic) tridiagonal solves with
+    workspace and failure checks; device path for batched tridiagonal systems.
+references:
+- docs/PLAN.md#33-capability-scope
+excluded: []

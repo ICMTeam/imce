@@ -1,7 +1,7 @@
 kind: Context
 id: CTX-K-PHASE-SPACE
 title: 'kernels.phase_space: layout, moments, transport'
-gate: M4
+gate: M2
 days: 3
 modules:
 - kernels.phase_space

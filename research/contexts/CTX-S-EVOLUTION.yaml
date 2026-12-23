@@ -1,7 +1,7 @@
 kind: Context
 id: CTX-S-EVOLUTION
 title: 'solvers.evolution: reaction-diffusion with a device-resident path'
-gate: M3
+gate: M5
 days: 3
 modules:
 - solvers.evolution

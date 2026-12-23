@@ -1,7 +1,7 @@
 kind: Context
 id: CTX-K-AP-COMPOSITIONS
 title: Explicit, IMEX and diffusion-AP compositions
-gate: M4
+gate: M3
 days: 3
 modules:
 - kernels.time

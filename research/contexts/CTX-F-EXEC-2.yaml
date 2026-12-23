@@ -1,0 +1,30 @@
+kind: Context
+id: CTX-F-EXEC-2
+title: 'foundation.runtime: execution model 2'
+gate: M0
+days: 3
+modules:
+- foundation.runtime
+inputs:
+- CTX-F-RUNTIME
+- CTX-SCOPE-2
+question: Can upper layers express their loops and reductions once for host threads
+  and devices?
+outputs:
+  paths:
+  - foundation/runtime/exec2
+  - research/interfaces/execution-2.json
+acceptance:
+- id: A1
+  text: Reducers for sum, min, max, argmin, argmax and user-defined joins; 1D to
+    3D index ranges; an execution context that carries device, stream and determinism;
+    host threads through OpenMP.
+- id: A2
+  text: A deterministic device sum reproduces bit for bit across runs; host and
+    device agree within the stated bound on every reducer.
+- id: A3
+  text: The interfaces do not assume one process or one device, so distributed memory
+    and several devices can be added after v1.0 without changing callers.
+references:
+- docs/PLAN.md#33-capability-scope
+excluded: []

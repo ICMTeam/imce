@@ -1,0 +1,23 @@
+kind: Context
+id: CTX-K-MESH-SIMPLEX
+title: 'kernels.mesh: simplicial and unstructured meshes'
+gate: M1
+days: 4
+modules:
+- kernels.mesh
+inputs:
+- CTX-K-MESH-GRID
+- CTX-K-MESH-QUAD
+question: Can general domains be meshed, read and refined?
+outputs:
+  paths:
+  - kernels/mesh/simplex
+acceptance:
+- id: A1
+  text: Interval, triangle and tetrahedron meshes and unstructured quadrilateral
+    and hexahedron meshes with full topology, orientation repair, periodic face
+    matching, uniform refinement and point location; Gmsh and VTK import; box meshes
+    and a distance-function generator.
+references:
+- docs/PLAN.md#33-capability-scope
+excluded: []

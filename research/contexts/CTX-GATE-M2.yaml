@@ -2,23 +2,34 @@ kind: Context
 id: CTX-GATE-M2
 title: Gate M2 campaign and report
 gate: M2
-days: 1.5
+days: 2
 modules: []
 inputs:
-- CTX-E-SELECT-QOI
-- CTX-WEB-ODE
-- CTX-AI-ASSIST
-question: Does the engine meet M2 and PC1?
+- CTX-K-SPACE-ELLIPTIC
+- CTX-K-MULTISCALE
+- CTX-K-PHASE-SPACE
+- CTX-K-BASIS
+- CTX-K-INTERP
+- CTX-K-FDM
+- CTX-K-FVM
+- CTX-K-FEM
+- CTX-K-FEM-FAMILIES
+- CTX-K-DG
+- CTX-K-SLDG
+- CTX-K-SPECTRAL
+- CTX-K-PHASE-SPACE-2
+- CTX-GATE-M1
+question: Does every discretisation reach its order in every supported dimension?
 outputs:
   paths:
   - benchmarks/campaigns/M2
   - docs/gates/M2.md
 acceptance:
 - id: A1
-  text: B campaign with QoI-driven selection, model-error evidence and costs; PC1
-    acceptance shown.
+  text: Convergence tables for every element family and scheme on manufactured solutions
+    in 1D to 3D.
 references:
-- docs/mathematics/benchmarks.md#b-spatial-heterogeneity-at-m2
+- docs/PLAN.md#33-capability-scope
 excluded: []
 required_evidence:
 - benchmark

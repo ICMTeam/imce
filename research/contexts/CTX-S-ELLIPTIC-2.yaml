@@ -1,0 +1,28 @@
+kind: Context
+id: CTX-S-ELLIPTIC-2
+title: 'solvers.elliptic: general second-order problems in 1D to 3D'
+gate: M5
+days: 4
+modules:
+- solvers.elliptic
+inputs:
+- CTX-S-ELLIPTIC
+- CTX-K-FDM
+- CTX-K-FEM-FAMILIES
+- CTX-K-DG
+- CTX-K-MULTIGRID
+- CTX-REF-E
+question: Is a general scalar elliptic problem solved by any of the discretisations?
+outputs:
+  paths:
+  - solvers/elliptic/general
+  - catalog/methods/elliptic-general
+acceptance:
+- id: A1
+  text: Poisson and -div(K grad u) + b.grad u + c u = f with tensor coefficients
+    and Dirichlet, Neumann, Robin, mixed and periodic boundaries, by finite differences,
+    conforming, nonconforming and mixed finite elements, DG and finite volumes;
+    null-space handling.
+references:
+- docs/PLAN.md#33-capability-scope
+excluded: []

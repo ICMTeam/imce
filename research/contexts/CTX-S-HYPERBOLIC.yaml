@@ -1,0 +1,27 @@
+kind: Context
+id: CTX-S-HYPERBOLIC
+title: 'solvers.evolution: hyperbolic problems and conservation laws'
+gate: M5
+days: 4
+modules:
+- solvers.evolution
+inputs:
+- CTX-S-EVOLUTION
+- CTX-K-FVM
+- CTX-K-DG
+- CTX-K-SLDG
+- CTX-REF-E
+question: Are transport-dominated problems with discontinuities covered?
+outputs:
+  paths:
+  - solvers/evolution/hyperbolic
+  - catalog/methods/hyperbolic
+acceptance:
+- id: A1
+  text: Linear advection, the wave equation, Burgers, shallow water, compressible
+    Euler and general balance-law systems in 1D to 3D by finite volumes, DG and
+    semi-Lagrangian methods with limiters; periodic, inflow, outflow, reflecting
+    and characteristic boundaries.
+references:
+- docs/PLAN.md#33-capability-scope
+excluded: []

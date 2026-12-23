@@ -550,16 +550,29 @@ TEST(SpatialEstimate, EffectivityPerQoi) {
 // with at most 2^15 cells; returns whether the decision was a false
 // success (met, true error above the tolerance) or a false failure (not
 // met or unavailable, true error of the last assessed mesh within it).
+//
+// A control marked `at_rounding` is one that ends at the budget with a
+// true error at the level of rounding: whether its last estimate is
+// available (not met) or not (unavailable) depends on the rounding of the
+// machine, not on the method (with g++-15 15.2 in release it is
+// unavailable on one x86-64 machine and not met on another). It is counted
+// apart (`at_rounding`) and checked on its own: not met or unavailable,
+// ended at the budget (20480 cells: the next doubling exceeds 2^15) and a
+// true error below kRoundingError.
 struct ControlCounts {
   int met = 0;
   int not_met = 0;
   int unavailable = 0;
+  int at_rounding = 0;
   int false_successes = 0;
   int false_failures = 0;
 };
 
+constexpr std::int64_t kBudgetEnd = 20480;
+constexpr double kRoundingError = 1e-8;
+
 void Control(const Problem& p, Qoi qoi, double safety, double tolerance,
-             ControlCounts& counts) {
+             bool at_rounding, ControlCounts& counts) {
   Result<MeshDoublingWorkspace> workspace =
       CreateMeshDoublingWorkspace(Values(p, qoi));
   ASSERT_TRUE(workspace.ok());
@@ -576,6 +589,26 @@ void Control(const Problem& p, Qoi qoi, double safety, double tolerance,
       ControlMeshDoubling(request, observer, *workspace, result, work).ok());
   const double error = TrueError(p, qoi, result.assessment.cells());
   const bool within = error <= tolerance;
+  std::printf("  control %s %s tol %.0e: outcome %d cells %lld error %.3e\n",
+              Name(qoi), p.name.c_str(), tolerance,
+              static_cast<int>(result.outcome),
+              static_cast<long long>(result.assessment.cells()), error);
+  if (at_rounding) {
+    EXPECT_NE(result.outcome, ControlOutcome::kMet)
+        << Name(qoi) << " " << p.name << " tol " << tolerance;
+    EXPECT_EQ(result.assessment.cells(), kBudgetEnd)
+        << Name(qoi) << " " << p.name << " tol " << tolerance;
+    EXPECT_LT(error, kRoundingError)
+        << Name(qoi) << " " << p.name << " tol " << tolerance;
+    if (result.outcome == ControlOutcome::kMet) {
+      ++counts.met;
+      counts.false_successes += within ? 0 : 1;
+    } else {
+      ++counts.at_rounding;
+      counts.false_failures += within ? 1 : 0;
+    }
+    return;
+  }
   switch (result.outcome) {
     case ControlOutcome::kMet:
       ++counts.met;
@@ -590,10 +623,6 @@ void Control(const Problem& p, Qoi qoi, double safety, double tolerance,
       counts.false_failures += within ? 1 : 0;
       break;
   }
-  std::printf("  control %s %s tol %.0e: outcome %d cells %lld error %.3e\n",
-              Name(qoi), p.name.c_str(), tolerance,
-              static_cast<int>(result.outcome),
-              static_cast<long long>(result.assessment.cells()), error);
 }
 
 TEST(SpatialEstimate, ControlHasNoFalseSuccess) {
@@ -604,22 +633,27 @@ TEST(SpatialEstimate, ControlHasNoFalseSuccess) {
   for (const Problem& p : b) {
     problems.push_back(&p);
   }
-  // Met, not met, unavailable and false failures per QoI (20 controls
-  // each); B's gradient and flux are never available.
-  const int expected[4][4] = {
-      {18, 2, 0, 0}, {18, 2, 0, 0}, {4, 2, 14, 15}, {4, 2, 14, 14}};
+  // Met, not met, unavailable, at the level of rounding and false failures
+  // per QoI (20 controls each); B's gradient and flux are never available.
+  // The controls at the level of rounding are those of the recovered
+  // gradient and flux of lambda = 0.13 at tolerances 1e-7 and 1e-9.
+  const int expected[4][5] = {
+      {18, 2, 0, 0, 0}, {18, 2, 0, 0, 0}, {4, 2, 12, 2, 15}, {4, 2, 12, 2, 14}};
   for (const Qoi qoi : kQois) {
     ControlCounts counts;
+    const bool derivative = qoi == Qoi::kGradient || qoi == Qoi::kFlux;
     for (const Problem* p : problems) {
       for (const double tolerance : {1e-3, 1e-5, 1e-7, 1e-9}) {
-        Control(*p, qoi, 1.0, tolerance, counts);
+        const bool at_rounding =
+            derivative && p == &manufactured[1] && tolerance <= 1e-7;
+        Control(*p, qoi, 1.0, tolerance, at_rounding, counts);
       }
     }
     std::printf(
-        "%s: met %d, not met %d, unavailable %d, false successes "
-        "%d, false failures %d\n",
+        "%s: met %d, not met %d, unavailable %d, at rounding %d, false "
+        "successes %d, false failures %d\n",
         Name(qoi), counts.met, counts.not_met, counts.unavailable,
-        counts.false_successes, counts.false_failures);
+        counts.at_rounding, counts.false_successes, counts.false_failures);
     const std::string key = Name(qoi);
     RecordProperty(key + "_false_successes", counts.false_successes);
     RecordProperty(key + "_false_failures", counts.false_failures);
@@ -628,7 +662,8 @@ TEST(SpatialEstimate, ControlHasNoFalseSuccess) {
     EXPECT_EQ(counts.met, e[0]) << key;
     EXPECT_EQ(counts.not_met, e[1]) << key;
     EXPECT_EQ(counts.unavailable, e[2]) << key;
-    EXPECT_EQ(counts.false_failures, e[3]) << key;
+    EXPECT_EQ(counts.at_rounding, e[3]) << key;
+    EXPECT_EQ(counts.false_failures, e[4]) << key;
   }
 }
 

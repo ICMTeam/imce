@@ -1,0 +1,26 @@
+kind: Context
+id: CTX-K-BASIS
+title: 'kernels.space: function bases, projection and filters'
+gate: M2
+days: 3.5
+modules:
+- kernels.space
+inputs:
+- CTX-K-QUAD-2
+- CTX-F-FFT
+- CTX-K-SPACE-ELLIPTIC
+question: Are the modal and nodal bases of the references available in every dimension?
+outputs:
+  paths:
+  - kernels/space/basis
+acceptance:
+- id: A1
+  text: Legendre, Chebyshev, Fourier, Hermite, Maxwell-Hermite, Laguerre, spherical
+    harmonics, radial basis functions and Lagrange bases on Gauss nodes; tensor-product
+    and total-degree sets; derivatives of any order.
+- id: A2
+  text: Projection, least-squares fit, interpolation and coefficient-space differentiation;
+    exponential, Hou-Li and time-consistent modal filters.
+references:
+- docs/PLAN.md#33-capability-scope
+excluded: []

@@ -1,0 +1,22 @@
+kind: Context
+id: CTX-F-SCALARS
+title: 'foundation.array: float, complex and read-only views; slices and padding'
+gate: M0
+days: 2
+modules:
+- foundation.array
+inputs:
+- CTX-F-ARRAY
+- CTX-SCOPE-2
+question: Do arrays cover the scalar types and view operations the references provide?
+outputs:
+  paths:
+  - foundation/array/scalars
+acceptance:
+- id: A1
+  text: float, double and their complex types; read-only views distinct from writable
+    ones; rank-reducing slices, permutation and reshape; wrap, edge, reflect and
+    symmetric padding maps.
+references:
+- docs/PLAN.md#33-capability-scope
+excluded: []

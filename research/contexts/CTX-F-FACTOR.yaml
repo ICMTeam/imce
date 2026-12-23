@@ -1,0 +1,26 @@
+kind: Context
+id: CTX-F-FACTOR
+title: 'foundation.linalg: dense factorisations, least squares, SVD and eigenvalues'
+gate: M0
+days: 3.5
+modules:
+- foundation.linalg
+inputs:
+- CTX-F-BLAS23
+- CTX-F-LINALG
+question: Can dense systems, least-squares problems and eigenproblems be solved
+  with checked failure?
+outputs:
+  paths:
+  - foundation/linalg/factor
+acceptance:
+- id: A1
+  text: LU with partial pivoting, Cholesky, LDLT, Householder and pivoted QR, least
+    squares, SVD, symmetric and general eigenvalues, determinant and inverse; singular
+    and indefinite inputs are reported, not returned.
+- id: A2
+  text: Optional LAPACK and cuSOLVER providers give the same results within the
+    stated bounds.
+references:
+- docs/PLAN.md#33-capability-scope
+excluded: []

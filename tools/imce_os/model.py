@@ -9,6 +9,8 @@ It never executes text found in a manifest.
 
 from __future__ import annotations
 
+import bisect
+import contextlib
 import csv
 import datetime as dt
 import hashlib
@@ -23,6 +25,41 @@ from pathlib import Path
 from typing import Any
 
 import yaml
+
+# The C loader parses the research files exactly as the pure-Python one
+# (tests/os checks it on the repository) and is about ten times faster.
+SAFE_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+
+
+def safe_load(text: Any) -> Any:
+    """``yaml.safe_load`` with the C loader when it is present."""
+    return yaml.load(text, Loader=SAFE_LOADER)
+
+
+# Content hashes memoised for one command (``run_cache``): a command reads a
+# tree that does not change under it, except through the tool's own writes,
+# which call ``invalidate``. Library calls outside a run hash afresh.
+_RUN: dict[Any, Any] | None = None
+
+
+@contextlib.contextmanager
+def run_cache():
+    """Memoises file listings and content hashes until the block ends."""
+    global _RUN
+    outer = _RUN
+    if outer is None:
+        _RUN = {}
+    try:
+        yield
+    finally:
+        _RUN = outer
+
+
+def invalidate() -> None:
+    """Forgets memoised hashes after the tool wrote a file."""
+    if _RUN is not None:
+        _RUN.clear()
+
 
 KINDS = {
     "contexts": "Context",
@@ -88,6 +125,19 @@ def structural_context(data: dict[str, Any]) -> dict[str, Any]:
     return {k: v for k, v in data.items() if k not in VOLATILE_CONTEXT_KEYS}
 
 
+# Scheduling metadata: where and when a node is planned, not what it is.
+# Moving a node to another gate, re-estimating it or retitling it reopens
+# nothing (lead decision of 2026-12-23, P3).
+SCHEDULING_CONTEXT_KEYS = ("gate", "days", "title")
+
+
+def content_context(data: dict[str, Any]) -> dict[str, Any]:
+    """A context manifest without lifecycle and scheduling fields: what its
+    content hash, claim fingerprints and review subject bind."""
+    return {k: v for k, v in structural_context(data).items()
+            if k not in SCHEDULING_CONTEXT_KEYS}
+
+
 ABSENT = hashlib.sha256(b"imce-os: verified absent").hexdigest()
 
 
@@ -121,6 +171,20 @@ def context_inputs(ctx: dict[str, Any]) -> list[str]:
 
 def _bookkeeping(rel: str) -> bool:
     return rel not in BOOKKEEPING_RULES and any(is_under(rel, x) for x in BOOKKEEPING)
+
+
+def _under_any(rel: str, parents: list[str] | tuple[str, ...]) -> bool:
+    """``is_under(rel, p)`` for some ``p``, for a ``rel`` in normal form and
+    parents already in normal form (the hot loop of directory hashes)."""
+    for parent in parents:
+        if rel == parent or rel.startswith(parent + "/"):
+            return True
+    return False
+
+
+def _bookkeeping_fast(rel: str) -> bool:
+    """``_bookkeeping`` for a path in normal form."""
+    return rel not in BOOKKEEPING_RULES and _under_any(rel, BOOKKEEPING)
 
 
 def _resolved(root: Path, rel: str) -> str | None:
@@ -169,6 +233,15 @@ def _linked(root: Path, rel: str) -> bool:
 
 
 def _file_digest(root: Path, path: Path, raw: bool = False) -> str:
+    if _RUN is not None:
+        key = ("file", str(path), raw)
+        if key not in _RUN:
+            _RUN[key] = _file_digest_now(root, path, raw)
+        return _RUN[key]
+    return _file_digest_now(root, path, raw)
+
+
+def _file_digest_now(root: Path, path: Path, raw: bool = False) -> str:
     rel = path.relative_to(root).as_posix()
     if not raw and rel.startswith("research/claims/") and path.suffix == ".yaml":
         # A claim's bookkeeping (its cited evidence, status and seal) is
@@ -176,7 +249,7 @@ def _file_digest(root: Path, path: Path, raw: bool = False) -> str:
         # citing a result must not outdate that result. Sealing rewrites the
         # file, so it carries no comments.
         try:
-            data = yaml.safe_load(path.read_text(encoding="utf-8"))
+            data = safe_load(path.read_text(encoding="utf-8"))
         except yaml.YAMLError:
             data = None
         if isinstance(data, dict):
@@ -231,17 +304,42 @@ def _is_checkout_root(base: Path) -> bool:
     return _CHECKOUT_ROOTS[base]
 
 
-def _checkout_entries(base: Path, rel: str) -> dict[str, str | None]:
+def _checkout_entries(base: Path, rel: str,
+                      tracked_only: bool = False) -> dict[str, str | None]:
     """Files Git lists below ``rel``: tracked ones (a submodule maps to
-    ``gitlink:<pinned commit>``) and untracked ones that are not ignored
-    (mapped to None: hash what is on disk). Sparse checkouts are refused
-    when the state is loaded."""
+    ``gitlink:<pinned commit>``) and, unless ``tracked_only``, untracked
+    ones that are not ignored (mapped to None: hash what is on disk).
+    Sparse checkouts are refused when the state is loaded. Within a run the
+    whole checkout is listed once and filtered."""
+    if _RUN is not None:
+        key = ("ls", base, tracked_only)
+        if key not in _RUN:
+            listing = _checkout_entries_now(base, ".", tracked_only)
+            _RUN[key] = (sorted(listing), listing)
+        names, listing = _RUN[key]
+        rel = norm_path(rel)
+        if rel in ("", "."):
+            return dict(listing)
+        out = {rel: listing[rel]} if rel in listing else {}
+        start = bisect.bisect_left(names, rel + "/")
+        for name in names[start:]:
+            if not name.startswith(rel + "/"):
+                break
+            out[name] = listing[name]
+        return out
+    return _checkout_entries_now(base, rel, tracked_only)
+
+
+def _checkout_entries_now(base: Path, rel: str,
+                          tracked_only: bool = False) -> dict[str, str | None]:
     entries: dict[str, str | None] = {}
     for line in _git(base, "ls-files", "-s", "-z", "--", rel).decode("utf-8").split("\0"):
         if line:
             meta, path = line.split("\t", 1)
             mode, obj = meta.split()[:2]
             entries[path] = f"gitlink:{obj}" if mode == "160000" else None
+    if tracked_only:
+        return entries
     for path in _git(base, "ls-files", "-o", "--exclude-standard", "-z", "--",
                      rel).decode("utf-8").split("\0"):
         if path:
@@ -293,12 +391,17 @@ def _route_enters(base: Path, item: Path, exclude: list[str] | tuple[str, ...]) 
 
 def _link_digest(base: Path, item: Path, raw: bool,
                  exclude: list[str] | tuple[str, ...] = (),
-                 bookkeeping: bool | None = None) -> str:
+                 bookkeeping: bool | None = None, tracked_only: bool = False) -> str:
     """A link's target text and, for a target inside the repository, the
     resolved route and the target's content (so a change behind the link is
     a change); an excluded or bookkeeping target contributes the text only,
     and a route that cannot be traversed is marked ``untraversable``."""
     text = f"link:{os.readlink(item)}"
+    if tracked_only:
+        # A whole-tree digest hashes every tracked file itself, links and
+        # their tracked targets alike: a link counts by its target text
+        # alone, so nothing untracked or excluded behind it is looked at.
+        return text
     if exclude and _route_enters(base, item, exclude):
         return text  # a route through another node's output counts by its text only
     try:
@@ -327,7 +430,7 @@ def _link_digest(base: Path, item: Path, raw: bool,
         _FOLLOWING.add(target)
         try:
             inner = hash_path(base, target.relative_to(base).as_posix(), exclude, raw=raw,
-                              bookkeeping=bookkeeping)
+                              bookkeeping=bookkeeping, tracked_only=tracked_only)
         finally:
             _FOLLOWING.discard(target)
         text += f":{inner}"
@@ -336,18 +439,20 @@ def _link_digest(base: Path, item: Path, raw: bool,
 
 def _entry_line(base: Path, item: Path, raw: bool,
                 exclude: list[str] | tuple[str, ...] = (),
-                bookkeeping: bool | None = None) -> str | None:
+                bookkeeping: bool | None = None, tracked_only: bool = False) -> str | None:
     item_rel = item.relative_to(base).as_posix()
     if item.is_symlink():
         # A link is content: its target text and in-repository target.
-        return f"{item_rel}\0{_link_digest(base, item, raw, exclude, bookkeeping)}\n"
+        return (f"{item_rel}\0"
+                f"{_link_digest(base, item, raw, exclude, bookkeeping, tracked_only)}\n")
     if item.is_file():
         return f"{item_rel}\0{_file_digest(base, item, raw)}\n"
     return None
 
 
 def hash_path(root: Path, rel: str, exclude: list[str] | tuple[str, ...] = (),
-              raw: bool = False, bookkeeping: bool | None = None) -> str | None:
+              raw: bool = False, bookkeeping: bool | None = None,
+              tracked_only: bool = False) -> str | None:
     """Hashes a file or a directory tree below ``root``.
 
     A file hashes to the SHA-256 of its raw bytes (equal to ``sha256sum``),
@@ -361,10 +466,26 @@ def hash_path(root: Path, rel: str, exclude: list[str] | tuple[str, ...] = (),
     skipped for its name). With ``raw`` a context manifest hashes to its
     bytes like any file. Bookkeeping (lifecycle, evidence, glue, run log,
     status page) is skipped unless ``bookkeeping`` is true; it defaults to
-    ``raw``. A missing path returns ``None``.
+    ``raw``. With ``tracked_only`` (whole-tree digests) a directory in a
+    checkout lists only the files Git tracks, so untracked files in a
+    worktree do not change it, and a link in it counts by its target text
+    alone (its tracked target is hashed as itself). A missing path returns
+    ``None``.
     """
     if bookkeeping is None:
         bookkeeping = raw
+    if _RUN is not None and not _FOLLOWING:
+        # Memoised only outside a link's recursion, whose cycle guard makes
+        # an inner result depend on the route that reached it.
+        key = ("hash", str(root), rel, tuple(exclude), raw, bookkeeping, tracked_only)
+        if key not in _RUN:
+            _RUN[key] = _hash_path_now(root, rel, exclude, raw, bookkeeping, tracked_only)
+        return _RUN[key]
+    return _hash_path_now(root, rel, exclude, raw, bookkeeping, tracked_only)
+
+
+def _hash_path_now(root: Path, rel: str, exclude: list[str] | tuple[str, ...],
+                   raw: bool, bookkeeping: bool, tracked_only: bool) -> str | None:
     base = root.resolve()
     named = base / rel
     if named.is_symlink():
@@ -378,8 +499,8 @@ def hash_path(root: Path, rel: str, exclude: list[str] | tuple[str, ...] = (),
         except (OSError, RuntimeError, ValueError):
             parent_real = "untraversable"
         route = "" if parent_real == parent_rel else f"parent\0{parent_rel}\0{parent_real}\n"
-        return sha256_bytes((route + _link_digest(base, named, raw, exclude, bookkeeping))
-                            .encode("utf-8"))
+        return sha256_bytes((route + _link_digest(base, named, raw, exclude, bookkeeping,
+                                                  tracked_only)).encode("utf-8"))
     try:
         os.stat(named)  # traversable as the kernel walks it
         path = named.resolve(strict=True)
@@ -406,15 +527,16 @@ def hash_path(root: Path, rel: str, exclude: list[str] | tuple[str, ...] = (),
         if not lines:
             return digest  # a plain file: equal to `sha256sum` (claims aside)
         return sha256_bytes(("".join(lines) + f"file\0{digest}\n").encode("utf-8"))
+    excluded = [norm_path(x) for x in exclude]
     if checkout:
-        for item_rel, pin in sorted(_checkout_entries(base, real).items()):
-            if any(is_under(item_rel, x) for x in exclude) or (
-                    not bookkeeping and _bookkeeping(item_rel)):
+        for item_rel, pin in sorted(_checkout_entries(base, real, tracked_only).items()):
+            if _under_any(item_rel, excluded) or (
+                    not bookkeeping and _bookkeeping_fast(item_rel)):
                 continue
             if pin is not None:
                 lines.append(f"{item_rel}\0{pin}\n")  # refused at load; never reached
             elif (line := _entry_line(base, base / item_rel, raw, exclude,
-                                      bookkeeping)) is not None:
+                                      bookkeeping, tracked_only)) is not None:
                 lines.append(line)
     else:
         for item in sorted(_walk(path), key=lambda p: p.relative_to(base).as_posix()):
@@ -493,7 +615,7 @@ class State:
 
 def _load_yaml(path: Path) -> Any:
     with path.open(encoding="utf-8") as handle:
-        return yaml.safe_load(handle)
+        return safe_load(handle)
 
 
 def load(root: Path) -> State:
@@ -723,7 +845,40 @@ def validate(state: State) -> list[str]:
     _validate_claims_and_evidence(state, problems)
     _validate_overlaps(state, problems)
     _validate_covers(state, problems)
+    _validate_repository_files(state, problems)
     return problems
+
+
+_ALLOW_RULE = re.compile(r"^Bash\((?:python3 )?(tools/[^ )]*)")
+_DECISION_FILE = re.compile(r"^\d{4}-[a-z0-9-]+\.md$")
+_DECISION_LINK = re.compile(r"\]\((\d{4}-[a-z0-9-]+\.md)\)")
+
+
+def _validate_repository_files(state: State, problems: list[str]) -> None:
+    """Stale files (lead decision of 2026-12-23, P12): every allow rule of
+    ``.claude/settings.json`` that names a script under ``tools/`` names one
+    that exists (a pattern matches at least one), and the decision index
+    ``docs/decisions/README.md`` links exactly the decision records present."""
+    settings = state.root / ".claude" / "settings.json"
+    if settings.is_file():
+        try:
+            rules = (json.loads(settings.read_text(encoding="utf-8")).get("permissions")
+                     or {}).get("allow") or []
+        except (ValueError, AttributeError):
+            rules = None
+            problems.append(".claude/settings.json: not a JSON settings object")
+        for rule in rules or []:
+            match = _ALLOW_RULE.match(str(rule))
+            if match and not list(state.root.glob(match.group(1))):
+                problems.append(f".claude/settings.json: allow rule {rule} names no file")
+    index = state.root / "docs" / "decisions" / "README.md"
+    if index.is_file():
+        linked = set(_DECISION_LINK.findall(index.read_text(encoding="utf-8")))
+        present = {p.name for p in index.parent.iterdir() if _DECISION_FILE.match(p.name)}
+        for name in sorted(linked - present):
+            problems.append(f"docs/decisions/README.md: links {name}, which does not exist")
+        for name in sorted(present - linked):
+            problems.append(f"docs/decisions/README.md: does not list the record {name}")
 
 
 def unpinned_result_files(state: State) -> list[str]:
@@ -882,6 +1037,7 @@ def _validate_contexts(state: State, problems: list[str]) -> None:
                 problems.append(f"{where}: output {rel} overlaps a shared path")
         if not isinstance(ctx.get("migration", []) or [], list):
             problems.append(f"{where}: migration must be a list of paths")
+        problems.extend(f"{where}: {p}" for p in exports_problems(ctx))
         acceptance = ctx.get("acceptance") or []
         ids = [a.get("id") for a in acceptance if isinstance(a, dict) and a.get("text")]
         if len(ids) != len(acceptance) or not all(ids):
@@ -920,9 +1076,64 @@ def _validate_contexts(state: State, problems: list[str]) -> None:
                                 f"of the earlier node {early}; extend it in a subdirectory")
 
 
+def exports_problems(ctx: dict[str, Any]) -> list[str]:
+    """Problems with a context's ``exports``: when given, a non-empty list
+    of its own output paths (or paths inside them), each optionally with a
+    ``#section`` slug naming one Markdown section of a file."""
+    if "exports" not in ctx:
+        return []
+    declared = ctx["exports"]
+    if not isinstance(declared, list) or not declared or not all(
+            isinstance(e, str) for e in declared):
+        return ["exports must be a non-empty list of output paths or path#section entries"]
+    outputs = [p for p in (ctx.get("outputs") or {}).get("paths", []) or []
+               if isinstance(p, str)]
+    problems = []
+    for entry in declared:
+        rel, _, anchor = entry.partition("#")
+        if _bad_path(rel) or ("#" in entry and not re.fullmatch(r"[\w-]+", anchor)):
+            problems.append(f"export {entry!r} must be a path in normal form, optionally "
+                            "with a #section slug")
+        elif not any(is_under(rel, out) for out in outputs):
+            problems.append(f"export {entry} is not inside an output of the node")
+    if len(set(declared)) != len(declared):
+        problems.append("exports are listed twice")
+    return problems
+
+
 def _gate_index(state: State, ctx: dict[str, Any]) -> int:
     order = list(state.gates())
     return order.index(ctx["gate"]) if ctx.get("gate") in order else -1
+
+
+def _retired_failure_problems(state: State, claim_id: str, claim: dict[str, Any]) -> list[str]:
+    """``retired_failures`` names, for a failing result whose command the node
+    replaced, a passing successor of the same type about the same claim and
+    the reason, each failure once."""
+    entries = claim.get("retired_failures")
+    if entries is None:
+        return []
+    if not isinstance(entries, list) or not entries:
+        return ["retired_failures must be a non-empty list"]
+    problems, seen = [], set()
+    for entry in entries:
+        if not (isinstance(entry, dict) and set(entry) == {"failure", "successor", "reason"}
+                and all(isinstance(entry[k], str) and entry[k].strip() for k in entry)):
+            problems.append("each retired failure needs exactly failure, successor and reason")
+            continue
+        fail, succ = state.evidence.get(entry["failure"]), state.evidence.get(entry["successor"])
+        if entry["failure"] in seen:
+            problems.append(f"retired failure {entry['failure']} is named twice")
+        seen.add(entry["failure"])
+        if fail is None or fail.get("verdict") != "fail" or fail.get("type") == "review" \
+                or claim_id not in (fail.get("supports") or []):
+            problems.append(f"retired failure {entry['failure']} is not a failing result "
+                            "about this claim")
+        if succ is None or succ.get("verdict") != "pass" or claim_id not in (
+                succ.get("supports") or []) or (fail and succ.get("type") != fail.get("type")):
+            problems.append(f"successor {entry['successor']} is not a passing result of the "
+                            "same type about this claim")
+    return problems
 
 
 def _validate_claims_and_evidence(state: State, problems: list[str]) -> None:
@@ -944,6 +1155,7 @@ def _validate_claims_and_evidence(state: State, problems: list[str]) -> None:
                 problems.append(f"{where}: unknown evidence {evd}")
             elif claim_id not in (state.evidence[evd].get("supports") or []):
                 problems.append(f"{where}: evidence {evd} does not support this claim")
+        problems += [f"{where}: {p}" for p in _retired_failure_problems(state, claim_id, claim)]
         hashes = claim.get("input_hashes")
         if hashes is not None and not (isinstance(hashes, dict) and all(
                 isinstance(k, str) and isinstance(v, str) and SHA256.fullmatch(v)

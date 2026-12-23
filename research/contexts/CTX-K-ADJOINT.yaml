@@ -1,0 +1,23 @@
+kind: Context
+id: CTX-K-ADJOINT
+title: 'Derivatives: operator calculus, adjoints and sensitivities'
+gate: M4
+days: 4
+modules:
+- kernels.optimize
+inputs:
+- CTX-K-OPTIMIZE
+- CTX-K-TIME-RK
+- CTX-K-FEM
+question: Are derivatives of a solve available and verified?
+outputs:
+  paths:
+  - kernels/optimize/adjoint
+acceptance:
+- id: A1
+  text: Composable operators with Jacobian, Jacobian-vector and transpose products;
+    forward-mode dual numbers; discrete adjoints of stationary solves and of time
+    integrators with checkpointing; gradients verified by finite differences.
+references:
+- docs/PLAN.md#33-capability-scope
+excluded: []

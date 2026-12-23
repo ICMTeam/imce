@@ -1,13 +1,13 @@
 kind: Context
 id: CTX-E-SELECT-QOI
 title: QoI-driven selection and contracts v0.2
-gate: M2
+gate: M6
 days: 2
 modules:
 - engine.select
 inputs:
 - CTX-S-ELLIPTIC
-- CTX-GATE-M1
+- CTX-E-ADAPTER
 question: Do different QoIs at the same period select different, admissible strategies?
 outputs:
   paths:

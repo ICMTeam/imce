@@ -1,0 +1,22 @@
+kind: Context
+id: CTX-F-PERF
+title: Profiling, tracing and performance benchmarks
+gate: M0
+days: 2.5
+modules:
+- foundation.metering
+inputs:
+- CTX-F-METERING
+- CTX-F-EXEC-2
+question: Is performance measured and regressions visible?
+outputs:
+  paths:
+  - foundation/metering/profile
+  - benchmarks/performance
+acceptance:
+- id: A1
+  text: Scoped timers and counters with host and device memory per request, trace
+    export, and a benchmark suite with recorded baselines for every kernel family.
+references:
+- docs/PLAN.md#33-capability-scope
+excluded: []

@@ -10,6 +10,27 @@ Work without asking questions. Never stop at a problem: record it and
 continue with the next possible step. Read `docs/OS.md` first; its binding
 rules override anything below.
 
+The plan is built in layer order (`docs/PLAN.md`): gate M0 foundation, M1
+to M4 kernels, M5 solvers, M6 engine, M7 applications, M8 release. A node
+takes inputs only from its own or an earlier gate, and `next` lists the
+work in that order. Rules that keep the loop cheap without costing trust
+(lead decision of 2026-12-23, `research/history/2026-12-23-lead-decision.md`):
+
+- A result binds what each input node exports (its outputs, or the
+  narrower `exports` its context declares), not the input's glue
+  manifest: re-gluing unchanged exports reopens no consumer. CTX-OS
+  exports only its binding rules and `docs/CODING_STANDARD.md`.
+- A context's `gate`, `days` and `title` are scheduling, not content:
+  moving a node reopens nothing.
+- A gate that passed stays passed (latched). `next` offers a whole-tree
+  run only for the earliest gate without a latched pass, once its members
+  are glued and sound; the last gate keeps its history rule.
+- Reviews judge content: recording the test round of an accepted review,
+  or re-running a test on unchanged content, needs no new review.
+- The run log is one file per node (`research/runs/<CTX>.jsonl`), and
+  `docs/STATUS.md` is regenerated on `main` by CI after a merge: never
+  commit it on a node branch.
+
 ## 1. Synchronise
 
 Read `git branch --show-current` and use the first matching shell pattern,
@@ -32,7 +53,7 @@ lanes. Use the local branch tip or the fetched remote tip as `ref`.
   Inspect just the added JSON lines with
   `git diff -U0 "$(git merge-base origin/main "$ref")" "$ref" -- 'research/runs/*.jsonl'`.
   For example, `ctx/repair-2026-12-09` reopened `CTX-OS`.
-- Gate branches carry their gate ID, for example `M5`. For an older
+- Gate branches carry their gate ID, for example `M8`. For an older
   `ctx/gate-repair-<date>`, use the gate in the branch's repair log, or
   inspect `tools/imce-os next --json` in a detached worktree at the
   original reservation commit. The `gate-repair` item's `context` is the
@@ -70,7 +91,7 @@ those nodes and any node whose outputs overlap theirs. Take the first item.
 - `resume`: continue the node from its recorded state.
 - `gate`: every member of the gate is glued. On resuming, check the
   receipt for this attempt and `tools/imce-os cover <gate>`. If its passing receipt
-  covers this candidate (including history at M5), finish integrating it.
+  covers this candidate (including history at M8), finish integrating it.
   Integrate a failure from this attempt and continue with `gate-repair`.
   If the run was interrupted before recording, move
   any partial, unpinned output from that attempt outside the evidence
@@ -98,15 +119,16 @@ those nodes and any node whose outputs overlap theirs. Take the first item.
   status page). Record a failing run as `--verdict fail`. The record is
   refused if the suite changed the tree. The last step before every
   commit that will be integrated, gate or node branch alike, after every
-  generated file (`status --write` included) and any redaction: `git add
+  generated file and any redaction: `git add
   -A`, then secret-scan every staged file that differs from `origin/main`
   (`git diff --cached --name-only origin/main`, the receipt, run log and
   status page included). On a hit remove the passing receipt, record a
   failing run whose command and note name only the scan rule (redacted),
   regenerate and stage again, and scan again. Integrate the
-  branch. Any
-  later change to the outputs or shared paths outdates it and `next`
-  offers the run again.
+  branch. A pass latches its gate and every earlier one: a later change
+  does not reopen them; the next gate's run finds a regression, which
+  `gate-repair` mends. Only the last gate's pass must be on the current
+  history.
 - `gate-repair`: for a new repair push `ctx/gate-repair-<gate>-<date>`
   first so other lanes can pass the gate ID in `--taken`. On this
   reservation identify the failing check and its owning node (the later
@@ -117,7 +139,7 @@ those nodes and any node whose outputs overlap theirs. Take the first item.
   Once evidence shows the repair was re-glued and the owner is sound,
   continue the `gate` procedure on this same branch. Integrate the new
   whole-tree result before releasing
-  the reservation. For M5, repeat the history check on the merged tip as
+  the reservation. For M8, repeat the history check on the merged tip as
   described above.
 - `start`: run `git switch -c ctx/<lower-case id> origin/main` and
   `tools/imce-os context active <CTX> --implementer claude`. Commit and
@@ -177,8 +199,14 @@ If a CTX-ID is given in the arguments, take that node instead.
 
 ## 5. Independent review
 
-Review with Codex through `tools/imce-os review <CTX> --prompt-file <file>
-[--effort high] [--out <report>]`. It runs `codex exec --sandbox
+Review with Codex through `tools/imce-os review <CTX> [--notes <file>]
+[--since <commit>] [--out <report>]`. The tool writes the prompt from its
+template (the node and its review subject, the previous report as a
+findings ledger to update, the diff since the commit it reviewed, the
+blocking bar and the report format); `--notes` adds what changed and
+`--print-prompt` shows it. An incremental round runs at medium effort, a
+first review at high (`--effort` overrides; `--prompt-file` replaces the
+template only when the template cannot say what is needed). It runs `codex exec --sandbox
 read-only --json` with a watchdog on its own event stream (a first complete
 JSON event within 2 minutes, then one at least every 10, at most 40
 minutes, two retries; a report with no event is not trusted), accepts only
@@ -193,13 +221,10 @@ Keep each review short and decisive:
   before asking for a review: only the unsealed claims and the latest
   review may remain. A claim cites only results on the current content:
   drop citations of superseded results (the records stay).
-- **Incremental prompt.** Read `AGENTS.md`; name the node; give the
-  previous report and its findings, the diff since the commit it reviewed
-  (`git diff <reviewed>..<sha>`) and what changed; for an earlier node
-  re-verified on this branch, its re-verification range. Ask whether the
-  findings are fixed and whether the change introduces a defect. Ask for
-  `tools/imce-os context build <CTX> --stdout`, its `SUBJECT` line first
-  and `VERDICT: accept` or `VERDICT: return` last.
+- **Incremental prompt.** The template already names the node, quotes
+  the previous report, asks for its findings' state and gives the diff
+  since the reviewed commit. Put what changed, and for an earlier node
+  re-verified on this branch its re-verification range, in `--notes`.
 - **Blocking bar.** Return only for a claim or acceptance item that is
   false as stated, a check weaker than its claim, a test that does not
   test what it claims, or an unsound record, in the environment of the
@@ -213,9 +238,11 @@ Keep each review short and decisive:
 - **One pass.** Report every blocking defect, each with file:line, a
   failing scenario and the fix.
 - **Pipeline.** Review the code as soon as a fix is committed, while its
-  test round runs (tell the reviewer not to build or run ctest). When the
-  round is recorded, a final review checks that nothing but records
-  changed since the accepted code review and that the records are sound.
+  test round runs (the template tells the reviewer not to build or run
+  ctest). The review subject holds the content, not the results, so once
+  the round is recorded on the reviewed content no further review is
+  needed: the tool checks mechanically that each cited result is on the
+  current content and specification (seal, staleness, glue).
 
 Record every report at once, a code pre-review included, so no report is
 left unpinned: `tools/imce-os evidence add` (`--type review`, `--by codex`
@@ -232,8 +259,9 @@ unavailable, start a fresh Agent subagent with only the brief, the diff and
 
 When `next` offers repairs (`reverify`), take them in the order given: it
 lists upstream nodes first and only nodes whose own inputs are sound. A
-re-glued node invalidates the results of the nodes that consume it, which
-then appear as repairs in turn.
+node re-glued with changed exports invalidates the results of the nodes
+that consume it, which then appear as repairs in turn; a re-glue with the
+same exports invalidates nothing.
 
 If `glue` refuses because an overlap does not pass against an already
 glued partner, the change spans both nodes: reopen the partner on this
@@ -244,13 +272,14 @@ interface file it must extend), that earlier node is no longer sound.
 Re-verify it on this branch before gluing yours: set it `active`, re-run
 its tests, record new evidence and a new independent review, re-seal its
 claims and run `tools/imce-os glue` on it. Then re-run your own results,
-which are bound to its new manifest.
+which are bound to its new exports.
 
 ## 6. Glue and integrate
 
 1. Run `tools/imce-os glue <CTX>`. If it refuses, fix each blocker it names
    and run it again. Never edit the checks.
-2. Run `tools/imce-os status --write`, commit and push.
+2. Commit and push. Do not regenerate or commit `docs/STATUS.md`: CI
+   regenerates it on `main` after the merge.
 3. Open the pull request with `gh pr create --fill`. Wait for CI with
    `gh pr checks --watch`, then merge with
    `gh pr merge --squash --delete-branch`.

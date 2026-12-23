@@ -1,7 +1,7 @@
 kind: Context
 id: CTX-K-ESTIMATE-ODE
 title: 'kernels.estimate: global step doubling'
-gate: M1
+gate: M4
 days: 2
 modules:
 - kernels.estimate

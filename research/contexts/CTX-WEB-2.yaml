@@ -1,0 +1,23 @@
+kind: Context
+id: CTX-WEB-2
+title: Web platform for every capability
+gate: M7
+days: 5
+modules: []
+inputs:
+- CTX-WEB-KINETIC
+- CTX-E-RUN-2
+- CTX-APP-STUDY
+- CTX-WEB-ODE
+question: Can any covered problem be posed, watched and inspected in the browser?
+outputs:
+  paths:
+  - apps/web/general
+acceptance:
+- id: A1
+  text: Problem editor for the mathematical language, 1D to 3D field and phase-space
+    visualisation, mesh and adaptivity views, live convergence and cost plots, study
+    workbench and comparison of runs.
+references:
+- docs/PLAN.md#33-capability-scope
+excluded: []
