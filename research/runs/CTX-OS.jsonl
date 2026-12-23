@@ -63,3 +63,5 @@
 {"commit": "c85236419ededd196ed66a7c36adeef134cbb379", "context": "CTX-OS", "event": "claim:seal", "note": "CLM-OS-REFUSALS", "time": "2026-12-23T04:26:28+00:00"}
 {"commit": "c85236419ededd196ed66a7c36adeef134cbb379", "context": "CTX-OS", "event": "claim:seal", "note": "CLM-OS-CI", "time": "2026-12-23T04:26:29+00:00"}
 {"commit": "c85236419ededd196ed66a7c36adeef134cbb379", "context": "CTX-OS", "event": "glue", "manifest_hash": "642c039c4d4ab1cd596256e1d4f9db76d890c3b06f3927fda71a28782fbfdd44", "time": "2026-12-23T04:26:29+00:00"}
+{"commit": "d18d238870fd6b6f6a7b7d2a265da5cbc4df2b6f", "context": "CTX-OS", "event": "status:active", "implementer": "claude", "time": "2026-12-23T07:29:32+00:00"}
+{"commit": "d18d238870fd6b6f6a7b7d2a265da5cbc4df2b6f", "context": "CTX-OS", "event": "reservation", "note": "ctx/repair-2026-12-23-history", "time": "2026-12-23T07:29:35+00:00"}
