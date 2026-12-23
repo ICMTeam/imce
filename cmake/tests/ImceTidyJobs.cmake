@@ -26,7 +26,9 @@
 #    refused.
 # 3. The tree. TREE's imce.build.tidy (ctest --show-only=json-v1) passes
 #    -DJOBS=<n> once (inside ImceExpect.cmake's -DCOMMAND) and reserves
-#    PROCESSORS n, n being TREE's cached IMCE_TIDY_JOBS.
+#    PROCESSORS n, n being TREE's cached IMCE_TIDY_JOBS. The same holds in a
+#    tree of TREE's source configured with -DIMCE_TIDY_JOBS=1, whose JSON
+#    leaves PROCESSORS out (CTest's default, 1).
 
 cmake_minimum_required(VERSION 3.25)
 
@@ -264,57 +266,87 @@ endif()
 message(STATUS "ImceTidyJobs: JOBS=0 and IMCE_TIDY_JOBS=x refused as expected")
 
 # ---- 3. The tree ------------------------------------------------------------
-load_cache("${TREE}" READ_WITH_PREFIX _tree_ IMCE_TIDY_JOBS)
-imce_tidy_jobs_check("the tree's IMCE_TIDY_JOBS" "${_tree_IMCE_TIDY_JOBS}")
-execute_process(COMMAND "${CTEST}" --test-dir "${TREE}" --show-only=json-v1
-                RESULT_VARIABLE _rc OUTPUT_VARIABLE _json ERROR_VARIABLE _err)
-if(NOT _rc EQUAL 0)
-  message(FATAL_ERROR "ImceTidyJobs: ctest --show-only failed:\n${_err}")
-endif()
-string(JSON _tests LENGTH "${_json}" tests)
-set(_found FALSE)
-math(EXPR _last "${_tests} - 1")
-foreach(_i RANGE ${_last})
-  string(JSON _name GET "${_json}" tests ${_i} name)
-  if(NOT _name STREQUAL "imce.build.tidy")
-    continue()
+# _tree(<tree> <expected>): the tree's cached IMCE_TIDY_JOBS is <expected>,
+# and its imce.build.tidy passes -DJOBS=<expected> once and reserves that
+# many PROCESSORS.
+function(_tree tree expected)
+  load_cache("${tree}" READ_WITH_PREFIX _tree_ IMCE_TIDY_JOBS)
+  imce_tidy_jobs_check("the tree's IMCE_TIDY_JOBS" "${_tree_IMCE_TIDY_JOBS}")
+  execute_process(COMMAND "${CTEST}" --test-dir "${tree}" --show-only=json-v1
+                  RESULT_VARIABLE _rc OUTPUT_VARIABLE _json ERROR_VARIABLE _err)
+  if(NOT _rc EQUAL 0)
+    message(FATAL_ERROR "ImceTidyJobs: ctest --show-only failed:\n${_err}")
   endif()
-  set(_found TRUE)
-  string(JSON _arguments LENGTH "${_json}" tests ${_i} command)
-  set(_jobs_arguments "")
-  math(EXPR _last_argument "${_arguments} - 1")
-  foreach(_a RANGE ${_last_argument})
-    # ImceExpect.cmake receives the check's command as -DCOMMAND=<a|b|...>.
-    string(JSON _argument GET "${_json}" tests ${_i} command ${_a})
-    if(_argument MATCHES "^-DCOMMAND=")
-      string(REGEX REPLACE "^-DCOMMAND=" "" _argument "${_argument}")
-      string(REPLACE "|" ";" _argument "${_argument}")
+  string(JSON _tests LENGTH "${_json}" tests)
+  set(_found FALSE)
+  math(EXPR _last "${_tests} - 1")
+  foreach(_i RANGE ${_last})
+    string(JSON _name GET "${_json}" tests ${_i} name)
+    if(NOT _name STREQUAL "imce.build.tidy")
+      continue()
     endif()
-    foreach(_part IN LISTS _argument)
-      if(_part MATCHES "^-DJOBS=")
-        list(APPEND _jobs_arguments "${_part}")
+    set(_found TRUE)
+    string(JSON _arguments LENGTH "${_json}" tests ${_i} command)
+    set(_jobs_arguments "")
+    math(EXPR _last_argument "${_arguments} - 1")
+    foreach(_a RANGE ${_last_argument})
+      # ImceExpect.cmake receives the check's command as -DCOMMAND=<a|b|...>.
+      string(JSON _argument GET "${_json}" tests ${_i} command ${_a})
+      if(_argument MATCHES "^-DCOMMAND=")
+        string(REGEX REPLACE "^-DCOMMAND=" "" _argument "${_argument}")
+        string(REPLACE "|" ";" _argument "${_argument}")
+      endif()
+      foreach(_part IN LISTS _argument)
+        if(_part MATCHES "^-DJOBS=")
+          list(APPEND _jobs_arguments "${_part}")
+        endif()
+      endforeach()
+    endforeach()
+    # CTest leaves PROCESSORS out of its JSON when it is 1, its default.
+    set(_processors 1)
+    string(JSON _properties LENGTH "${_json}" tests ${_i} properties)
+    math(EXPR _last_property "${_properties} - 1")
+    foreach(_p RANGE ${_last_property})
+      string(JSON _property GET "${_json}" tests ${_i} properties ${_p} name)
+      if(_property STREQUAL "PROCESSORS")
+        string(JSON _processors GET "${_json}" tests ${_i} properties ${_p} value)
       endif()
     endforeach()
-  endforeach()
-  set(_processors "")
-  string(JSON _properties LENGTH "${_json}" tests ${_i} properties)
-  math(EXPR _last_property "${_properties} - 1")
-  foreach(_p RANGE ${_last_property})
-    string(JSON _property GET "${_json}" tests ${_i} properties ${_p} name)
-    if(_property STREQUAL "PROCESSORS")
-      string(JSON _processors GET "${_json}" tests ${_i} properties ${_p} value)
+    if(NOT _jobs_arguments STREQUAL "-DJOBS=${_tree_IMCE_TIDY_JOBS}"
+       OR NOT _processors STREQUAL _tree_IMCE_TIDY_JOBS)
+      message(FATAL_ERROR "ImceTidyJobs: the tree's imce.build.tidy runs with "
+                          "'${_jobs_arguments}' and PROCESSORS '${_processors}', "
+                          "its IMCE_TIDY_JOBS is ${_tree_IMCE_TIDY_JOBS}")
     endif()
   endforeach()
-  if(NOT _jobs_arguments STREQUAL "-DJOBS=${_tree_IMCE_TIDY_JOBS}"
-     OR NOT _processors STREQUAL _tree_IMCE_TIDY_JOBS)
-    message(FATAL_ERROR "ImceTidyJobs: the tree's imce.build.tidy runs with "
-                        "'${_jobs_arguments}' and PROCESSORS '${_processors}', "
-                        "its IMCE_TIDY_JOBS is ${_tree_IMCE_TIDY_JOBS}")
+  if(NOT _found)
+    message(FATAL_ERROR "ImceTidyJobs: ${tree} has no imce.build.tidy")
   endif()
-endforeach()
-if(NOT _found)
-  message(FATAL_ERROR "ImceTidyJobs: ${TREE} has no imce.build.tidy")
+  message(STATUS "ImceTidyJobs: the tree's imce.build.tidy runs with "
+                 "${_tree_IMCE_TIDY_JOBS} jobs")
+  if(NOT _tree_IMCE_TIDY_JOBS STREQUAL expected)
+    message(FATAL_ERROR "ImceTidyJobs: ${tree} caches IMCE_TIDY_JOBS "
+                        "${_tree_IMCE_TIDY_JOBS}, expected ${expected}")
+  endif()
+endfunction()
+
+load_cache("${TREE}" READ_WITH_PREFIX _given_ IMCE_TIDY_JOBS)
+_tree("${TREE}" "${_given_IMCE_TIDY_JOBS}")
+# A tree of the same source configured with a limit of 1, the value CTest
+# leaves out of its JSON.
+load_cache("${TREE}" READ_WITH_PREFIX _given_ CMAKE_HOME_DIRECTORY
+           CMAKE_CXX_COMPILER IMCE_DEPENDENCY_CACHE)
+set(_one "${WORK}/tree-one")
+execute_process(
+  COMMAND env -u IMCE_TIDY_JOBS -u CXX "${CMAKE_COMMAND}"
+          -S "${_given_CMAKE_HOME_DIRECTORY}" -B "${_one}" -G Ninja
+          "-DCMAKE_MAKE_PROGRAM=${NINJA}"
+          "-DCMAKE_CXX_COMPILER=${_given_CMAKE_CXX_COMPILER}"
+          "-DIMCE_DEPENDENCY_CACHE=${_given_IMCE_DEPENDENCY_CACHE}"
+          -DIMCE_TIDY_JOBS=1
+  RESULT_VARIABLE _rc OUTPUT_VARIABLE _out ERROR_VARIABLE _out)
+if(NOT _rc EQUAL 0)
+  message(FATAL_ERROR "ImceTidyJobs: configuring ${_one} failed:\n${_out}")
 endif()
-message(STATUS "ImceTidyJobs: the tree's imce.build.tidy runs with "
-               "${_tree_IMCE_TIDY_JOBS} jobs")
+_tree("${_one}" 1)
 message(STATUS "ImceTidyJobs: the job limit holds")
