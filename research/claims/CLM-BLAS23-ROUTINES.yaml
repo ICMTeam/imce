@@ -1,0 +1,39 @@
+kind: Claim
+id: CLM-BLAS23-ROUTINES
+context: CTX-F-BLAS23
+acceptance: A1
+statement: 'foundation/linalg/blas23 provides every routine of BLAS levels 2 and 3
+  of the asc-cpp coverage contract (docs/blas-coverage.md of asc-cpp: 66 level-2
+  and 30 level-3 routines) as function templates over float, double, Complex<float>
+  and Complex<double>, with the type sets of the Reference BLAS: blas2.h Gemv, Gbmv,
+  Trmv, Tbmv, Tpmv, Trsv, Tbsv, Tpsv for the four types, Symv, Sbmv, Spmv, Ger, Syr,
+  Spr, Syr2, Spr2 for the real and Hemv, Hbmv, Hpmv, Geru, Gerc, Her, Hpr, Her2, Hpr2
+  for the complex types; blas3.h Gemm, Symm, Syrk, Syr2k, Trmm, Trsm for the four
+  and Hemm, Herk, Her2k for the complex types. Matrices are ArrayViews stored by
+  columns with any leading dimension, band matrices in the Reference BLAS band storage,
+  packed triangles contiguous, vectors of any stride; the semantics are those of
+  the Reference BLAS (Reference-LAPACK 3.12.1) as blas2.h and blas3.h state them:
+  the early returns, beta = 0 not reading the output, alpha = 0 not reading the inputs,
+  the imaginary part of a Hermitian diagonal neither read nor kept, a unit diagonal
+  not read, no test for singularity. The exact tests (blas2_test.cc, blas3_test.cc)
+  run every routine for every option (transpose, triangle, diagonal, side), on empty,
+  square and rectangular shapes with padded leading dimensions, strided vectors and
+  band widths from 0 past the order, and for scalar pairs that include alpha = 0
+  and beta = 0 and 1, on small-integer (Gaussian-integer) data for which every result
+  is exact in each type; they compare the whole memory of each operand exactly with
+  definitions written from the Reference BLAS on dense logical matrices (blas23_reference.h,
+  which shares no code with the module), NaN standing for every element a routine
+  must neither read nor write, and check the solves by solving for a chosen X. blas23_checks_test.cc
+  shows that the routines refuse, leaving every operand unchanged, options outside
+  their enumerators and the transposes a routine does not accept (kInvalidArgument),
+  negative counts (kInvalidArgument), matrices not stored by columns and strided
+  packed triangles (kInvalidArgument), extents that do not agree (kShape), a written
+  operand sharing memory with another operand (kInvalidArgument), operands in two
+  memory spaces (kMemoryAccess) and, in builds without the device, device operands
+  (kUnavailable). These tests pass in cpu-debug and cpu-release with g++-15 and clang++-21
+  and in the CUDA builds of CLM-BLAS23-DEVICE. The tests are what these cases show;
+  they are not a proof of the absence of other defects.'
+status: proposed
+inputs:
+- foundation/linalg/blas23
+evidence: []

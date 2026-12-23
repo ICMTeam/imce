@@ -7,5 +7,8 @@
   "engine": [
     {"name": "GoogleTest", "version": "1.18.0", "licence": "BSD-3-Clause", "consumer": "the C++ and CUDA tests of every layer", "use": "test framework; built for tests only, never linked into an IMCE library", "url": "https://github.com/google/googletest/releases/download/v1.18.0/googletest-1.18.0.tar.gz", "sha256": "6e3191c1455468b3fc35a417fb565c1c5071aee1b7e7f85e30cf48a98d37d8b5"},
     {"name": "nlohmann_json", "version": "3.12.0", "licence": "MIT", "consumer": "foundation.io", "use": "JSON reading and writing behind the foundation.io interface", "url": "https://github.com/nlohmann/json/releases/download/v3.12.0/json.tar.xz", "sha256": "42f6e95cad6ec532fd372391373363b62a14af6d771056dbfc86160e6dfff7aa"}
+  ],
+  "providers": [
+    {"name": "cuBLAS", "version": "12.0", "licence": "NVIDIA CUDA Toolkit EULA (redistributable runtime library)", "consumer": "foundation/linalg/blas23 (CTX-F-BLAS23), only with IMCE_WITH_CUBLAS=ON in a CUDA build", "use": "optional provider of BLAS levels 2 and 3 on the device (ADR 0016); the IMCE implementation is always built", "found": "find_package(CUDAToolkit 12.0) and the CUDA::cublas target of the CUDA Toolkit required by ADR 0012; linked dynamically, never fetched or vendored"}
   ]
 }
