@@ -1,0 +1,24 @@
+kind: Claim
+id: CLM-EXEC2-EXTENSIBLE
+context: CTX-F-EXEC-2
+acceptance: A3
+statement: Every ParallelFor, ParallelReduce and Fence of execution model 2 takes
+  an ExecutionContext, which carries the device ordinal and the process group as values
+  rather than assuming them, as research/interfaces/execution-2.json states (devices,
+  processes). ExecutionContext::Device(n) keeps n, and ParallelFor, ParallelReduce,
+  Fence and CreateStream refuse an ordinal other than 0 with kUnavailable (a negative
+  one with kInvalidArgument) instead of running on device 0; ProcessGroup::Self(),
+  of size 1 and rank 0, is the only group, and ParallelReduce is documented as the
+  reduction over the context's group. imce.foundation.runtime.exec2.context and .execute
+  show these refusals and accessors in cpu-debug and cpu-release with g++-15 and clang++-21,
+  in a g++-15 release build with IMCE_WITH_OPENMP=ON and in the CUDA debug and release
+  builds on the RTX 3060, and imce.foundation.runtime.exec2.interface compiles a probe
+  in which each primitive is called with an ExecutionContext and each listed context
+  field, device included, is an accessor of it (CLM-EXEC2-PRIMITIVES). That callers
+  need not change when devices or processes are added after v1.0 is a property of
+  the design judged by the independent review, not something a test establishes.
+status: proposed
+inputs:
+- foundation/runtime/exec2
+- research/interfaces/execution-2.json
+evidence: []

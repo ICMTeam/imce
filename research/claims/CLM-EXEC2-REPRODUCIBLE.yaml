@@ -1,0 +1,35 @@
+kind: Claim
+id: CLM-EXEC2-REPRODUCIBLE
+context: CTX-F-EXEC-2
+acceptance: A2
+statement: With Determinism::kReproducible, the default, ParallelReduce joins the
+  terms in the fixed order described in execute.h (chunks of 2048 positions, 256 lanes
+  each joining every 256th term of its chunk in order, lanes joined by halving, chunk
+  results by pairing), on the host serially and on OpenMP threads and on the device,
+  and execute.h states the bound between contexts, gamma_{n-1} sum |x_i| from the
+  exact sum for any floating-point SumReducer (Higham, section 4.2), so twice that
+  between two contexts, and equality for MinReducer, MaxReducer, ArgMinReducer, ArgMaxReducer,
+  integer sums without overflow and exact user joins. imce.foundation.runtime.exec2.reproducible
+  passes in cpu-debug and cpu-release with g++-15 and clang++-21, in a g++-15 release
+  build with IMCE_WITH_OPENMP=ON and in the CUDA debug and release builds on the RTX
+  3060. Its terms are 1024 x 1031 pseudo-random doubles m 2^e (|m| < 2^30, e in [-20,
+  20]) and floats (|m| < 2^20, e in [-10, 10]), whose left-to-right sum has other
+  bits than the documented order (checked). In every context that runs in the build
+  (serial and automatic; OpenMP with 1, 2, 3, 4 and 7 threads and its default in the
+  OpenMP build; the device's default stream and a Stream of its own in the CUDA builds),
+  every reproducible SumReducer over ranges of rank 1 (1055744), 2 (1024 x 1031) and
+  3 (32 x 32 x 1031) of the same terms has exactly the bits of an implementation of
+  the documented order written in the test, on each of 3 runs per host context and
+  20 per device context; every sum, reproducible and unordered, is within gamma_{n-1}
+  sum |x_i| of the exact sum, accumulated in a 128-bit integer; MinReducer, MaxReducer,
+  ArgMinReducer, ArgMaxReducer, an interval JoinReducer and an integer SumReducer equal
+  sequential scans of the same terms exactly in both determinisms; and a serial unordered
+  sum has the bits of the left-to-right sum. Terms that themselves differ between
+  host and device code (for example by contraction of the loop body into fused multiply-adds)
+  are outside the statement. The tests are what these cases show; they are not a proof
+  of the absence of other defects.
+status: proposed
+inputs:
+- foundation/runtime/exec2
+- research/interfaces/execution-2.json
+evidence: []
