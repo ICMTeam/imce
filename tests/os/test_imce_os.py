@@ -2616,6 +2616,22 @@ class RestrictionTests(FixtureCase):
         with self.assertRaises(StateError):
             ops.build_context(self.fx.state(), "CTX-TIME")
 
+    def test_validate_reports_a_missing_reference_section(self) -> None:
+        # Repair 2026-12-23-refs: 88 contexts cited a PLAN section by an
+        # anchor no heading had; validate saw only that the file existed.
+        path = self.fx.root / "research/contexts/CTX-TIME.yaml"
+        base = path.read_text()
+        path.write_text(base + "references: ['docs/OS.md#no-such-section']\n")
+        self.assertIn("context CTX-TIME: missing reference section docs/OS.md#no-such-section",
+                      validate(self.fx.state()))
+        path.write_text(base + "references: ['docs/OS.md#binding-rules']\n")
+        self.assertEqual(validate(self.fx.state()), [])
+        path.write_text(base + "references: ['docs/OS.md']\n")
+        self.assertEqual(validate(self.fx.state()), [])
+        path.write_text(base + "references: ['docs#binding-rules']\n")
+        self.assertTrue(any("missing reference section docs#binding-rules" in p
+                            for p in validate(self.fx.state())))
+
 
 class CommandLineTests(FixtureCase):
     def test_commands_exit_codes(self) -> None:
