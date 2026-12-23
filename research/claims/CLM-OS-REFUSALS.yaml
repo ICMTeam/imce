@@ -43,7 +43,20 @@ statement: 'The OS tests pass, and for each of the following they include a case
   review of a page another node exports from counts with the page as committed at
   the review''s commit when its exported sections are unchanged; run-log events
   go to one file per node or gate; and validate, status and next finish within 60
-  seconds on this repository. The claim is what these tests show; it is not a proof
+  seconds on this repository. For the history repair of 2026-12-23 they show that
+  a commit outside the history of HEAD (a squash-merged, deleted branch) is read
+  from no object, so a single-branch clone gives the same health, next items and
+  validation as the original; that the ledger of digests at such commits, written
+  by history record from the objects, keeps an earlier review exactly in every clone,
+  while a wrong entry counts for nothing and history check finds it; and that validate
+  refuses a malformed ledger. For the serial test queue they show that concurrent
+  submissions get unique IDs and run in submission order, one at a time, under
+  one runner (a second runner is refused); that each request runs in a clean worktree
+  at exactly its commit, keeping build directories; that a run cut off is run again
+  from the start; that the verdict is the commands'' own outcome; that a result whose
+  tested content or claim specifications differ in the lane''s tree is refused by
+  evidence add, and a run that changed its own inputs gives nothing to record; and
+  that autodev starts the runner with the lanes and stops it with them. The claim is what these tests show; it is not a proof
   that no other state escapes the checks.'
 status: verified
 inputs:
