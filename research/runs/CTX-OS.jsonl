@@ -48,3 +48,8 @@
 {"commit": "e9805c195a8d73cbedae42c2a8bbc6024f0ffc39", "context": "CTX-OS", "event": "status:active", "implementer": "claude", "time": "2026-12-23T03:44:10+00:00"}
 {"commit": "e9805c195a8d73cbedae42c2a8bbc6024f0ffc39", "context": "CTX-OS", "event": "reservation", "note": "ctx/repair-2026-12-23b", "time": "2026-12-23T03:44:11+00:00"}
 {"commit": "e9805c195a8d73cbedae42c2a8bbc6024f0ffc39", "context": "CTX-OS", "event": "problem", "note": "89 planned/active contexts reference docs/PLAN.md#33-capability-scope; the heading is '3.3 Capability scope by layer', so 'context build' refuses them (found starting CTX-K-GEOMETRY). Fix: rename the heading to '3.3 Capability scope' (docs/PLAN.md is outside CTX-OS exports, so no consumer reopens). Follow-up: validate does not detect a missing reference section.", "time": "2026-12-23T03:44:11+00:00"}
+{"commit": "8acbdc4bebc3758680ffdbfd34741f5a06572a76", "context": "CTX-OS", "event": "evidence:pass", "note": "EVD-OS-REVIEW-76 review by codex", "time": "2026-12-23T03:52:14+00:00"}
+{"commit": "8acbdc4bebc3758680ffdbfd34741f5a06572a76", "context": "CTX-OS", "event": "claim:seal", "note": "CLM-OS-VALID", "time": "2026-12-23T03:52:18+00:00"}
+{"commit": "8acbdc4bebc3758680ffdbfd34741f5a06572a76", "context": "CTX-OS", "event": "claim:seal", "note": "CLM-OS-REFUSALS", "time": "2026-12-23T03:52:20+00:00"}
+{"commit": "8acbdc4bebc3758680ffdbfd34741f5a06572a76", "context": "CTX-OS", "event": "claim:seal", "note": "CLM-OS-CI", "time": "2026-12-23T03:52:22+00:00"}
+{"commit": "8acbdc4bebc3758680ffdbfd34741f5a06572a76", "context": "CTX-OS", "event": "glue", "manifest_hash": "bd3b02127513b288d97136f083debbf2d10c28ad53889a46cdddf77be512ae9d", "time": "2026-12-23T03:52:24+00:00"}

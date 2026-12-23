@@ -8,10 +8,10 @@
         "AGENTS.md": "8c43046d1521c7cfad353da05759ae7374faa4e33995b9b99da4b31c306d4088",
         "CLAUDE.md": "48070ce4dc18c6fc297a6b586ee11916d0668f848568f9f351590043d7ff9c19",
         "README.md": "1dcbee28b886fbbafcdd64a64fb99d2fe7c4aaf9c742490b232f1e6cf6367ff5",
-        "claim": "9c5fd7a17b8e0701602947c81fd14fcc52af6b4813c3401d702b1d8559c77a5d",
+        "claim": "1199210d03ba0995acde33df673e90cd0f69d07fd93502bc38e62796403df6e7",
         "docs/CODING_STANDARD.md": "7d76b3fcb4b9d741de777355892f32a5cdfaf43ca9957b3aa573f10d433c1362",
         "docs/OS.md": "4400f498eba2834f65b5b0a52654bd88c7a3d4b604a401ff9598f145d0f4124e",
-        "docs/PLAN.md": "76e81ab63eb0b16b31bc630de09cc3d73c2890321b3ed4d7b59fc872b6efde2e",
+        "docs/PLAN.md": "c3f2ade86ddd8d7848659fb98131ed575b57e0cbaefe2a200cbc6dd2dfe4e7b1",
         "docs/architecture/README.md": "950945681c88714d92524f231ac6b157538887a336cd505a77ebd819a5030dab",
         "docs/architecture/modules.csv": "3856a1c8c380080b5be588aae6de5269dff92ccdd68cd73866d0b0b63507b2f2",
         "docs/decisions/README.md": "06ab654c19c4d23867dd30e7332b26e00a0ac7d56a356bda55fa1413db02763e",
@@ -40,10 +40,10 @@
         "AGENTS.md": "8c43046d1521c7cfad353da05759ae7374faa4e33995b9b99da4b31c306d4088",
         "CLAUDE.md": "48070ce4dc18c6fc297a6b586ee11916d0668f848568f9f351590043d7ff9c19",
         "README.md": "1dcbee28b886fbbafcdd64a64fb99d2fe7c4aaf9c742490b232f1e6cf6367ff5",
-        "claim": "fe920037e39ea50c4dbc1777317fd82ea4002ef420183ac7efd2392a3549b013",
+        "claim": "73a2b5ccd9b8102e97d983188f9599a79220c171f59e2cb6e38589bc02a56a36",
         "docs/CODING_STANDARD.md": "7d76b3fcb4b9d741de777355892f32a5cdfaf43ca9957b3aa573f10d433c1362",
         "docs/OS.md": "4400f498eba2834f65b5b0a52654bd88c7a3d4b604a401ff9598f145d0f4124e",
-        "docs/PLAN.md": "76e81ab63eb0b16b31bc630de09cc3d73c2890321b3ed4d7b59fc872b6efde2e",
+        "docs/PLAN.md": "c3f2ade86ddd8d7848659fb98131ed575b57e0cbaefe2a200cbc6dd2dfe4e7b1",
         "docs/architecture/README.md": "950945681c88714d92524f231ac6b157538887a336cd505a77ebd819a5030dab",
         "docs/architecture/applications.md": "d79a6c4d59c3e887d4256a64d02c8b440458bd72663af563efc4eb8997415ce5",
         "docs/architecture/modules.csv": "3856a1c8c380080b5be588aae6de5269dff92ccdd68cd73866d0b0b63507b2f2",
@@ -78,10 +78,10 @@
         "AGENTS.md": "8c43046d1521c7cfad353da05759ae7374faa4e33995b9b99da4b31c306d4088",
         "CLAUDE.md": "48070ce4dc18c6fc297a6b586ee11916d0668f848568f9f351590043d7ff9c19",
         "README.md": "1dcbee28b886fbbafcdd64a64fb99d2fe7c4aaf9c742490b232f1e6cf6367ff5",
-        "claim": "ae08d0aa30ea2205de867553c735c0be8cb8f784cf2915ca32ec6a0832fddf27",
+        "claim": "c02bd9ec6105c40111443fe3cbf0c4254213c4335f39992898c2be5e6151aa30",
         "docs/CODING_STANDARD.md": "7d76b3fcb4b9d741de777355892f32a5cdfaf43ca9957b3aa573f10d433c1362",
         "docs/OS.md": "4400f498eba2834f65b5b0a52654bd88c7a3d4b604a401ff9598f145d0f4124e",
-        "docs/PLAN.md": "76e81ab63eb0b16b31bc630de09cc3d73c2890321b3ed4d7b59fc872b6efde2e",
+        "docs/PLAN.md": "c3f2ade86ddd8d7848659fb98131ed575b57e0cbaefe2a200cbc6dd2dfe4e7b1",
         "docs/architecture/README.md": "950945681c88714d92524f231ac6b157538887a336cd505a77ebd819a5030dab",
         "docs/architecture/applications.md": "d79a6c4d59c3e887d4256a64d02c8b440458bd72663af563efc4eb8997415ce5",
         "docs/architecture/modules.csv": "3856a1c8c380080b5be588aae6de5269dff92ccdd68cd73866d0b0b63507b2f2",
@@ -108,7 +108,7 @@
       "status": "verified"
     }
   },
-  "commit": "545bf6a4360bc4c15c18a9c6970c500c0a0c5209",
+  "commit": "8acbdc4bebc3758680ffdbfd34741f5a06572a76",
   "context": "CTX-OS",
   "context_hash": "2dd1d279b5675e0c815637377968148faf63f433c52d2d94fc53dc2444d7c023",
   "evidence": {
@@ -123,10 +123,10 @@
       "type": "test",
       "verdict": "pass"
     },
-    "EVD-OS-REVIEW-74": {
+    "EVD-OS-REVIEW-76": {
       "by": "codex",
       "sources": [
-        "f4883f3edf88d661bb1a52cd4e9468f2be596b94a288282532144858a8c3f536"
+        "f295f7ac96506e2885639894da5674e8f41d964859eabc15b10b8f0073cc42e8"
       ],
       "tested_inputs": {
         ".claude/skills/imce-dev": "c38c0697721ff7e5b689df315afbc6dcd346174a70783ced3f284096ee32be3a",
@@ -136,7 +136,7 @@
         "README.md": "1dcbee28b886fbbafcdd64a64fb99d2fe7c4aaf9c742490b232f1e6cf6367ff5",
         "docs/CODING_STANDARD.md": "7d76b3fcb4b9d741de777355892f32a5cdfaf43ca9957b3aa573f10d433c1362",
         "docs/OS.md": "4400f498eba2834f65b5b0a52654bd88c7a3d4b604a401ff9598f145d0f4124e",
-        "docs/PLAN.md": "76e81ab63eb0b16b31bc630de09cc3d73c2890321b3ed4d7b59fc872b6efde2e",
+        "docs/PLAN.md": "c3f2ade86ddd8d7848659fb98131ed575b57e0cbaefe2a200cbc6dd2dfe4e7b1",
         "docs/architecture/README.md": "950945681c88714d92524f231ac6b157538887a336cd505a77ebd819a5030dab",
         "docs/architecture/modules.csv": "3856a1c8c380080b5be588aae6de5269dff92ccdd68cd73866d0b0b63507b2f2",
         "docs/decisions/README.md": "06ab654c19c4d23867dd30e7332b26e00a0ac7d56a356bda55fa1413db02763e",
@@ -227,10 +227,10 @@
     "docs/OS.md#binding-rules": "abd853e24b836c545ebec71069e85281bc09152fc34bcee871df2959297f8407"
   },
   "gate": "M0",
-  "glued_at": "2026-12-22T21:18:50+00:00",
+  "glued_at": "2026-12-23T03:52:24+00:00",
   "implementer": "claude",
   "input_exports": {},
-  "manifest_hash": "c2e319f6f74b3b80684c84b318c4653d275dfbbdc2091b9d417bb206b1117378",
+  "manifest_hash": "bd3b02127513b288d97136f083debbf2d10c28ad53889a46cdddf77be512ae9d",
   "outputs": {
     ".claude/skills/imce-dev": "c38c0697721ff7e5b689df315afbc6dcd346174a70783ced3f284096ee32be3a",
     "AGENTS.md": "8c43046d1521c7cfad353da05759ae7374faa4e33995b9b99da4b31c306d4088",
@@ -238,7 +238,7 @@
     "README.md": "1dcbee28b886fbbafcdd64a64fb99d2fe7c4aaf9c742490b232f1e6cf6367ff5",
     "docs/CODING_STANDARD.md": "7d76b3fcb4b9d741de777355892f32a5cdfaf43ca9957b3aa573f10d433c1362",
     "docs/OS.md": "4400f498eba2834f65b5b0a52654bd88c7a3d4b604a401ff9598f145d0f4124e",
-    "docs/PLAN.md": "76e81ab63eb0b16b31bc630de09cc3d73c2890321b3ed4d7b59fc872b6efde2e",
+    "docs/PLAN.md": "c3f2ade86ddd8d7848659fb98131ed575b57e0cbaefe2a200cbc6dd2dfe4e7b1",
     "docs/decisions/README.md": "06ab654c19c4d23867dd30e7332b26e00a0ac7d56a356bda55fa1413db02763e",
     "research/evidence/.gitattributes": "60966ee83fcc3fa00c30538f3e33069a7ae2ebc26b25d830b38f423dc84dfa63",
     "research/history": "7ac314f2ccb00b3e7929d3820315824c943f0f8e1b218b3bc5f1903105587469",
