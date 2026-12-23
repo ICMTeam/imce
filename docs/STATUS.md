@@ -6,17 +6,17 @@ Updated 2026-12-23 · target IMCE v1.0 by 2027-07-11 (200 calendar days left)
 
 | Measure | Value |
 |---|---|
-| Work glued | 9 of 393 node-days (2 %) |
-| Nodes glued | 7 of 145 |
+| Work glued | 10 of 393 node-days (3 %) |
+| Nodes glued | 8 of 145 |
 | Remaining critical path | 76.5 node-days |
-| Remaining work over 3 parallel lanes | 128.0 days |
-| Forecast | on track (128.0 of 200 days, node-day estimates) |
+| Remaining work over 3 parallel lanes | 127.7 days |
+| Forecast | on track (127.7 of 200 days, node-day estimates) |
 
 ## Gates
 
 | Gate | Date | Cover | Nodes glued | Passed |
 |---|---|---|---|---|
-| M0 Foundation layer, contracts, references and trusted workflow | 2027-01-17 | COV-M0 | 7/33 | no |
+| M0 Foundation layer, contracts, references and trusted workflow | 2027-01-17 | COV-M0 | 8/33 | no |
 | M1 Kernels I: meshes, quadrature, algebra and optimisation | 2027-02-14 | COV-M1 | 0/18 | no |
 | M2 Kernels II: bases and spatial discretisations in 1D to 3D | 2027-03-14 | COV-M2 | 0/14 | no |
 | M3 Kernels III: time integration and device-resident kernels | 2027-03-28 | COV-M3 | 0/12 | no |
@@ -32,7 +32,7 @@ Updated 2026-12-23 · target IMCE v1.0 by 2027-07-11 (200 calendar days left)
 |---|---|---|---|---|
 | CTX-OS | M0 | 1 | ✅ glued | Development operating system |
 | CTX-BUILD | M0 | 2 | ✅ glued | Build policy and layer skeleton |
-| CTX-ARCH-TESTS | M0 | 1 | ⚠️ glued, needs re-verification | Architecture tests |
+| CTX-ARCH-TESTS | M0 | 1 | ✅ glued | Architecture tests |
 | CTX-CONTRACTS | M0 | 2 | ✅ glued | Contracts v0 and ADR 0005 |
 | CTX-EXEC-MODEL | M0 | 2 | ⚠️ glued, needs re-verification | Decide the hybrid execution model (ADR 0012) |
 | CTX-DEPS | M0 | 1 | ⚠️ glued, needs re-verification | Third-party libraries (ADR 0003) |
@@ -176,26 +176,28 @@ Updated 2026-12-23 · target IMCE v1.0 by 2027-07-11 (200 calendar days left)
 | CTX-H5-DOCS | M8 | 4 | · planned | Theory manual, reference and example gallery |
 | CTX-H4-RELEASE | M8 | 0.5 | · planned | H4: v1.0 release |
 
-## Stale claims
-
-- CLM-ARCH-CI: .github/workflows/build.yml, CMakeLists.txt, CMakePresets.json, cmake
-- CLM-ARCH-CONSUMERS: .github/workflows/build.yml, CMakeLists.txt, CMakePresets.json, cmake
-- CLM-ARCH-INCLUDES: .github/workflows/build.yml, CMakeLists.txt, CMakePresets.json, cmake
-
 ## Critical path
 
 CTX-SCOPE-2 → CTX-F-EXEC-2 → CTX-F-SPARSE → CTX-K-LINOP → CTX-K-KRYLOV → CTX-K-NONLINEAR → CTX-K-TIME-RK → CTX-K-TIME-EXP → CTX-K-TIME-MULTIRATE → CTX-S-ODE-2 → CTX-S-MULTISCALE → CTX-GATE-M5 → CTX-E-CATALOG-2 → CTX-E-SELECT-2 → CTX-E-RUN-2 → CTX-GATE-M6 → CTX-WEB-ODE → CTX-WEB-ELLIPTIC → CTX-WEB-SPACETIME → CTX-WEB-KINETIC → CTX-WEB-2 → CTX-GATE-M7 → CTX-H1-HELDOUT → CTX-H3-DOCS → CTX-H5-DOCS → CTX-H4-RELEASE
 
 ## Next
 
-- reverify CTX-ARCH-TESTS (M0): Architecture tests
 - reverify CTX-EXEC-MODEL (M0): Decide the hybrid execution model (ADR 0012)
 - start CTX-REF-D (M0): Independent references for D1 and D2
+- start CTX-F-PACKAGE (M0): Installation, export, components and hardening presets
 
 ## Recent events
 
 | Time | Event | Node | Note |
 |---|---|---|---|
+| 2026-12-23T04:10:34+00:00 | glue | CTX-ARCH-TESTS | c3f511f8f648c1be536283689bbcb5b0977208fdd34f240689897820d9a2deb6 |
+| 2026-12-23T04:10:33+00:00 | claim:seal | CTX-ARCH-TESTS | CLM-ARCH-CONSUMERS |
+| 2026-12-23T04:10:32+00:00 | claim:seal | CTX-ARCH-TESTS | CLM-ARCH-INCLUDES |
+| 2026-12-23T04:10:32+00:00 | claim:seal | CTX-ARCH-TESTS | CLM-ARCH-CI |
+| 2026-12-23T04:10:31+00:00 | evidence:pass | CTX-ARCH-TESTS | EVD-ARCH-TESTS-REVIEW-19 review by codex |
+| 2026-12-23T04:08:32+00:00 | evidence:fail | CTX-ARCH-TESTS | EVD-ARCH-TESTS-REVIEW-18 review by codex |
+| 2026-12-23T04:06:03+00:00 | evidence:pass | CTX-ARCH-TESTS | EVD-ARCH-TESTS-CI-14 test by ci |
+| 2026-12-23T04:05:49+00:00 | evidence:pass | CTX-ARCH-TESTS | EVD-ARCH-TESTS-GCC-13 test by claude |
 | 2026-12-23T03:55:13+00:00 | glue | CTX-OS | 51f46b846d122c77b2ba7debe26b161e2c78038184d8a2f94237df9d586101bf |
 | 2026-12-23T03:55:10+00:00 | claim:seal | CTX-OS | CLM-OS-CI |
 | 2026-12-23T03:55:08+00:00 | claim:seal | CTX-OS | CLM-OS-REFUSALS |
@@ -203,11 +205,3 @@ CTX-SCOPE-2 → CTX-F-EXEC-2 → CTX-F-SPARSE → CTX-K-LINOP → CTX-K-KRYLOV �
 | 2026-12-23T03:55:03+00:00 | evidence:pass | CTX-OS | EVD-OS-REVIEW-78 review by codex |
 | 2026-12-23T03:47:15+00:00 | evidence:pass | CTX-OS | EVD-OS-VALIDATE-77 test by claude |
 | 2026-12-23T03:47:06+00:00 | evidence:pass | CTX-OS | EVD-OS-TESTS-76 test by claude |
-| 2026-12-23T03:45:23+00:00 | reservation | CTX-OS | ctx/repair-2026-12-23-refs: 88 contexts cite docs/PLAN.md#33-capability-scope, w |
-| 2026-12-23T03:45:23+00:00 | status:active | CTX-OS |  |
-| 2026-12-23T02:40:15+00:00 | note | CTX-OS | P4 on the merge candidate after the CTX-K-ESTIMATE-SPACE repair: next offers re- |
-| 2026-12-23T02:39:58+00:00 | glue | CTX-K-ESTIMATE-SPACE | cf56c83b35390db00fce59b5715cbf414926fef880d592f49594a792cbd9bdfc |
-| 2026-12-23T02:39:57+00:00 | claim:seal | CTX-K-ESTIMATE-SPACE | CLM-ESTIMATE-SPACE-MODEL |
-| 2026-12-23T02:39:56+00:00 | claim:seal | CTX-K-ESTIMATE-SPACE | CLM-ESTIMATE-SPACE-CONTROL |
-| 2026-12-23T02:39:45+00:00 | evidence:pass | CTX-K-ESTIMATE-SPACE | EVD-ESTIMATE-SPACE-RELEASE-CLANG-2 test by claude |
-| 2026-12-23T02:22:26+00:00 | evidence:pass | CTX-K-ESTIMATE-SPACE | EVD-ESTIMATE-SPACE-RELEASE-GCC-2 test by claude |

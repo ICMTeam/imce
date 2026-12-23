@@ -3,69 +3,90 @@
     "CLM-ARCH-CI": {
       "acceptance": "A3",
       "input_hashes": {
-        ".github/workflows/build.yml": "058a6e7f5b92167619e1967c1dbb4089a08e1fdfb39744b7aef69bb21c7c2cf6",
-        "CMakeLists.txt": "89d80d622febc1af217cc450245ee043eeac517e939070c4b09d6aed63665b4c",
-        "CMakePresets.json": "5f5fbd7754fd4adae62b943d260dff74a81bd1516a03583941b2a7a01b101e4e",
-        "claim": "0e21b040adf417dc07e7cfafc8cdba851515249cdef0c9f26e8ebbe3da4da2bc",
-        "cmake": "64dcc204ca6b2242722d1e6d3f0dfffee8a85c07844de273b8660d0b477c41b3",
+        ".github/workflows/build.yml": "a514953e341783d901cdce547279f0417b6f74663b447009f23a3f7097ac5664",
+        "CMakeLists.txt": "2d0ed271edd1bf7b077c1e8601d646a719e9ded7f5f0c91fc5e0249112b9dbcd",
+        "CMakePresets.json": "521d73cf3a86228d5db23bbd8944fc537a4fa26c0be00648a66531de2467c6d5",
+        "claim": "38cef9989dcbf4d9d0ad3b9ccf545ea8d300ddf23ffd9495dc8c03f70ad4d1d8",
+        "cmake": "7785a511c8f40c6be7fddc42174b88d01c59498b9d0f04b2ac5adb04a02d8c98",
         "engine": "b39adb0bb31a899e95e226ca56ac04c4c12cc909b626c620c616acb7fd976082",
         "foundation": "56cfa54a177af2cbab8f50e1530131c2e636477cd96365f073ea854adcdbdcc0",
         "kernels": "236df05e08ed72324bd6caf5ab77b21c8c5b857b061a6ca7aa181c1c797bc7ac",
         "solvers": "56e04709e559e2a7c2ba991bdb0425fdf3cc4c5f47304a8696b011360b111e26",
         "tests/architecture": "f01a40ceab828ea7aa8ae867be9af083b2c9b4ba7c78cd8ff6c88408dd0a7461"
       },
-      "statement": "The tests run in CI under the milestone policy of docs/OS.md section 3 (pull requests that are not drafts, pushes to main and manual runs): the root CMakeLists.txt adds tests/architecture as a test suite, so the Test step (ctest --preset <preset>) of the build workflow .github/workflows/build.yml, which runs on pushes to main, on pull requests that are not drafts (opened, reopened, marked ready or updated by a push) and on manual dispatch, runs every imce.architecture.* test in each of its four jobs (cpu-debug and cpu-release, each with g++-15 and clang++-21), and a manually dispatched run of that workflow on this node's branch passed with all of them run and passed in each job.",
+      "retired_failures": [
+        {
+          "failure": "EVD-ARCH-TESTS-CI-12",
+          "reason": "EVD-ARCH-TESTS-CI-12 was a manually dispatched run of the build workflow whose cpu jobs used the cpu-debug and cpu-release presets with g++-15 and clang++-21; P10 (process repair of 2026-12-23) replaced them by the compiler-named presets (jobs gcc-debug, gcc-release, clang-debug, clang-release and once), so its command can no longer run as recorded. EVD-ARCH-TESTS-CI-14 records a manually dispatched run of the replacement workflow on this node's branch on the same claim, in which all 25 imce.architecture.* tests ran and passed in each of the four cpu jobs.",
+          "successor": "EVD-ARCH-TESTS-CI-14"
+        }
+      ],
+      "statement": "The tests run in CI under the milestone policy of docs/OS.md section 3 (pull requests that are not drafts, pushes to main and manual runs): the root CMakeLists.txt adds tests/architecture as a test suite, so the Test step (ctest --preset <preset>) of the build workflow .github/workflows/build.yml, which runs on pushes to main, on pull requests that are not drafts (opened, reopened, marked ready or updated by a push) and on manual dispatch, runs every imce.architecture.* test in each of the four jobs of its cpu matrix (the presets gcc-debug, gcc-release, clang-debug and clang-release, built with g++-15 or clang++-21, whose test presets leave out only the tests labelled once or docs, which the architecture tests are not), and a manually dispatched run of that workflow on this node's branch passed with all of them run and passed in each of those four jobs.",
       "status": "verified"
     },
     "CLM-ARCH-CONSUMERS": {
       "acceptance": "A2",
       "input_hashes": {
-        ".github/workflows/build.yml": "058a6e7f5b92167619e1967c1dbb4089a08e1fdfb39744b7aef69bb21c7c2cf6",
-        "CMakeLists.txt": "89d80d622febc1af217cc450245ee043eeac517e939070c4b09d6aed63665b4c",
-        "CMakePresets.json": "5f5fbd7754fd4adae62b943d260dff74a81bd1516a03583941b2a7a01b101e4e",
-        "claim": "eacfbd593d952b1483660176e823d686aa2d4d8fb8b798a0be120c41fca1f6ab",
-        "cmake": "64dcc204ca6b2242722d1e6d3f0dfffee8a85c07844de273b8660d0b477c41b3",
+        ".github/workflows/build.yml": "a514953e341783d901cdce547279f0417b6f74663b447009f23a3f7097ac5664",
+        "CMakeLists.txt": "2d0ed271edd1bf7b077c1e8601d646a719e9ded7f5f0c91fc5e0249112b9dbcd",
+        "CMakePresets.json": "521d73cf3a86228d5db23bbd8944fc537a4fa26c0be00648a66531de2467c6d5",
+        "claim": "226282055eadfdf119156db2d112c6b6728b42535db31b89dab192d21f5cdeff",
+        "cmake": "7785a511c8f40c6be7fddc42174b88d01c59498b9d0f04b2ac5adb04a02d8c98",
         "engine": "b39adb0bb31a899e95e226ca56ac04c4c12cc909b626c620c616acb7fd976082",
         "foundation": "56cfa54a177af2cbab8f50e1530131c2e636477cd96365f073ea854adcdbdcc0",
         "kernels": "236df05e08ed72324bd6caf5ab77b21c8c5b857b061a6ca7aa181c1c797bc7ac",
         "solvers": "56e04709e559e2a7c2ba991bdb0425fdf3cc4c5f47304a8696b011360b111e26",
         "tests/architecture": "f01a40ceab828ea7aa8ae867be9af083b2c9b4ba7c78cd8ff6c88408dd0a7461"
       },
+      "retired_failures": [
+        {
+          "failure": "EVD-ARCH-TESTS-CI-12",
+          "reason": "EVD-ARCH-TESTS-CI-12 was a manually dispatched run of the build workflow whose cpu jobs used the cpu-debug and cpu-release presets with g++-15 and clang++-21; P10 (process repair of 2026-12-23) replaced them by the compiler-named presets (jobs gcc-debug, gcc-release, clang-debug, clang-release and once), so its command can no longer run as recorded. EVD-ARCH-TESTS-CI-14 records a manually dispatched run of the replacement workflow on this node's branch on the same claim, in which all 25 imce.architecture.* tests ran and passed in each of the four cpu jobs.",
+          "successor": "EVD-ARCH-TESTS-CI-14"
+        }
+      ],
       "statement": "For each of foundation, kernels, solvers and engine, the CTest test imce.architecture.consumer.<layer> configures the external project tests/architecture/consumer, which adds the IMCE source tree as an EXCLUDE_FROM_ALL subproject, links its executable only to IMCE::<layer> and includes only the umbrella imce/<layer>.h, builds only that executable with -Werror, and passes judge_consumer.py: the executable, the codemodel's artifact of the consumer target, exits 0, which it does only when the layer's index function returns the index 0, 1, 2 or 3 that docs/OS.md binding rule 6 gives the layer; every layer target is a static library; by the lead's ruling of 2026-12-13 the judge refuses, as a failure naming the command or node, any command of an edge that builds the consumer (read whole, edge by edge, with ninja -t commands -s, and refused unless their lines are those of ninja -t commands) that holds a character outside [A-Za-z0-9 &+,-./:=_], a newline included, any node of the Ninja graph whose name is not plain (outside [A-Za-z0-9_./+,=] then [A-Za-z0-9_./+,=-], so none begins with \"-\" or holds \"|\", \"^\", \":\", a blank or a newline; checked for every output from ninja -t targets all, every input of an output from ninja -t inputs and every node in the ninja -t query replies of all outputs, each reply read by the line grammar Ninja prints for plain names and refused otherwise, and every path of Ninja's deps log .ninja_deps, superseded records' included, read in its length-delimited, checksummed binary format), any validation in the graph (naming the node and the validation), in build.ninja and the files it includes or loads with subninja (each named plainly and each file, by its identity, loaded once, read by a strict line grammar of comments, keywords followed by a blank, file-scope bindings and bindings indented by two blanks) any other line, carriage return or \"$\" line continuation (naming the file and line), dyndep binding, depfile, deps or builddir binding at file scope, depfile or deps binding on a build statement, rule named phony or defined twice, and rule used by an edge that binds depfile without exactly \"deps = gcc\" or \"deps = msvc\", two names of one path in the normal absolute form (distinct Ninja nodes), and any dependency that the deps log records for the consumer, any input of it or another output of an edge producing one of them (same rule and inputs in ninja -t query) that is an output of the graph but not an input of the consumer, all compared in the normal absolute form, so it interprets no quoting, expansion, escape, comment, redirection, multi-line command, option-like or caret-suffixed name, validation, dyndep file or unlogged depfile; the dependencies the deps log records for the consumer and its inputs are judged with its inputs in the check of the layers above, and the layers it needs are judged on its inputs alone; for the layer and every layer below it, its archive, its object files (the explicit inputs of the archive in Ninja's graph) and its compiled sources are inputs of the consumer (ninja -t inputs) and the archive and object files are regular files; for every layer above it, its archive and object files do not exist, none of them or of its compiled sources is an input of the consumer, and no input of the consumer and no path in an argument of those commands (split at blanks with the operator characters & split off, decoded at \",\" and \"=\" and at the option prefixes listed in judge_consumer.py, among them -I, -L, -T and -o, repeatedly, and resolved against the build directory, every path and the repository root compared in one normal absolute form with a leading \"//\" read as \"/\") is or lies below its source directories <layer>/ and tests/<layer>/, its build directory, its generated umbrella, its archive, an object file or a compiled source of it. The mutation controls imce.architecture.consumer_mutant.{link_above,include_above,wp_include_above,wl_libdir_above} show that a foundation consumer that also links IMCE::kernels, or that also passes the kernels source directory itself as -I, -Wp,-I or -Wl,-L, is rejected, also when the repository is named to the judge as //<repository> (consumer_mutant.include_above_root_spelling), and imce.architecture.judge_parsing checks on cases stated by hand that the judge refuses a command with command substitution and quotes, a trailing backslash and other characters outside the set, multi-line commands, quoted and unquoted, as Ninja reads them, each named whole, a node named \"| extra.o\" in graphs Ninja reads, as a phony explicit input, as a validation only and as an input of an unrelated target, a validation with its own command, an input added by a dyndep file, a dyndep binding after an escaped \"$$\" on the same statement, a line continuation, the compact spellings include${f}, subninja${f} and build${o}:, a carriage return in a comment (naming its line), a rule named phony in a subninja, a file loaded twice and the same file under two spellings, a deps binding with a trailing blank, an unlogged depfile of a used rule (an unused one passes), depfile and deps bindings at file scope and on a build statement, outputs named \"-E\" and \"-h\", an output named \"foo^\", a name only in Ninja's deps log, deps logs written by hand whose names hold a newline, a forged record or \"|\" (naming the path) and whose checksum, path index, length or padding is damaged (naming the log file), a generated header found only through the deps log, also as the logged dependency of a prebuilt input and of the primary output of an edge whose secondary output the consumer uses, two spellings of one path (also a generated header logged under its absolute path, and a spelling only in a superseded deps-log record), and the consumer recorded as a dependency, each refused naming the node, binding, rule, line or validation, and that it counts an empty command as one empty command and takes the dependencies the deps log records as inputs (passing controls), and that it reads plain commands, -Wl,-T, -Wp,-I, -Wl,-L, --sysroot=, // roots, query replies with implicit and order-only markers and archives inside and outside the build root as written. It judges what the codemodel and Ninja's graph and commands record, not what the toolchain reads at run time; the scan of command text does not read scripts or files, or decode option forms outside that list.",
       "status": "verified"
     },
     "CLM-ARCH-INCLUDES": {
       "acceptance": "A1",
       "input_hashes": {
-        ".github/workflows/build.yml": "058a6e7f5b92167619e1967c1dbb4089a08e1fdfb39744b7aef69bb21c7c2cf6",
-        "CMakeLists.txt": "89d80d622febc1af217cc450245ee043eeac517e939070c4b09d6aed63665b4c",
-        "CMakePresets.json": "5f5fbd7754fd4adae62b943d260dff74a81bd1516a03583941b2a7a01b101e4e",
-        "claim": "1b1bc37a62ae7db47a5c1ca376ddbdcadb2c4b9234e8a2453d144268b058ce1f",
-        "cmake": "64dcc204ca6b2242722d1e6d3f0dfffee8a85c07844de273b8660d0b477c41b3",
+        ".github/workflows/build.yml": "a514953e341783d901cdce547279f0417b6f74663b447009f23a3f7097ac5664",
+        "CMakeLists.txt": "2d0ed271edd1bf7b077c1e8601d646a719e9ded7f5f0c91fc5e0249112b9dbcd",
+        "CMakePresets.json": "521d73cf3a86228d5db23bbd8944fc537a4fa26c0be00648a66531de2467c6d5",
+        "claim": "0cb205860d5bdb344e24588d07bd655aa9d50d939aee755eddaa82dcd69bc0be",
+        "cmake": "7785a511c8f40c6be7fddc42174b88d01c59498b9d0f04b2ac5adb04a02d8c98",
         "engine": "b39adb0bb31a899e95e226ca56ac04c4c12cc909b626c620c616acb7fd976082",
         "foundation": "56cfa54a177af2cbab8f50e1530131c2e636477cd96365f073ea854adcdbdcc0",
         "kernels": "236df05e08ed72324bd6caf5ab77b21c8c5b857b061a6ca7aa181c1c797bc7ac",
         "solvers": "56e04709e559e2a7c2ba991bdb0425fdf3cc4c5f47304a8696b011360b111e26",
         "tests/architecture": "f01a40ceab828ea7aa8ae867be9af083b2c9b4ba7c78cd8ff6c88408dd0a7461"
       },
+      "retired_failures": [
+        {
+          "failure": "EVD-ARCH-TESTS-CI-12",
+          "reason": "EVD-ARCH-TESTS-CI-12 was a manually dispatched run of the build workflow whose cpu jobs used the cpu-debug and cpu-release presets with g++-15 and clang++-21; P10 (process repair of 2026-12-23) replaced them by the compiler-named presets (jobs gcc-debug, gcc-release, clang-debug, clang-release and once), so its command can no longer run as recorded. EVD-ARCH-TESTS-CI-14 records a manually dispatched run of the replacement workflow on this node's branch on the same claim, in which all 25 imce.architecture.* tests ran and passed in each of the four cpu jobs.",
+          "successor": "EVD-ARCH-TESTS-CI-14"
+        }
+      ],
       "statement": "tests/architecture/check_includes.py, the architecture check of includes, fails with a diagnostic naming the file, line and both layers on each of eleven fixtures with one upward include (an angle-bracket public header, a higher layer's umbrella imce/<layer>.h, a quoted relative path into a higher layer's directory without imce/<layer> in it, an include in tests/<layer>, a directive with blanks and a line splice, the %: digraph with include_next, a directive after a block comment, a directive that a mislexed digit separator would hide in a comment, an #import under #if 0, a file whose lines end in a lone CR and a directive after a UTF-8 byte order mark, the last two written by write_fixtures.py at test time), refuses a computed include, and passes on a control fixture whose downward includes it counts and whose upward text in comments, a string and a raw string it does not take for directives; in the same CTest run, imce.architecture.includes passes on the repository's foundation, kernels, solvers and engine directories and on tests/<layer> where it exists (none does yet), judging at least one file per layer. The check reads #include, #include_next and #import directives in files with C, C++ or CUDA suffixes below <layer>/ and tests/<layer>/; it does not evaluate conditional compilation (a directive under #if 0 counts), its handling of symbolic links is not exercised by a fixture, and it is a lexical check, not a proof that no upward dependency can escape it.",
       "status": "verified"
     }
   },
-  "commit": "16a0e170d67ed43591422ebb04bcbab8611c376f",
+  "commit": "ae68d0f65d1c68f0eb040ae4430150ca99ac90e0",
   "context": "CTX-ARCH-TESTS",
-  "context_hash": "7bab8f703d63155b21ceb3a441680217550557acbb160ca7c9d02791b56d035e",
+  "context_hash": "0a4edc88ed7282942c7b45d1e84693b9f56e3ce44df4f740c7ce34ffe87fea06",
   "evidence": {
-    "EVD-ARCH-TESTS-CI-13": {
+    "EVD-ARCH-TESTS-CI-14": {
       "by": "ci",
       "sources": [
-        "ec7bdfab8a69594fcf25a8b223310605b45881799aac251d5874f9d73541a2be"
+        "572fd44918015cc4ca8c0f17760804ae3012611dac17209dd38f12bbe7f08d80"
       ],
       "tested_inputs": {
-        ".github/workflows/build.yml": "058a6e7f5b92167619e1967c1dbb4089a08e1fdfb39744b7aef69bb21c7c2cf6",
-        "CMakeLists.txt": "89d80d622febc1af217cc450245ee043eeac517e939070c4b09d6aed63665b4c",
-        "CMakePresets.json": "5f5fbd7754fd4adae62b943d260dff74a81bd1516a03583941b2a7a01b101e4e",
-        "cmake": "64dcc204ca6b2242722d1e6d3f0dfffee8a85c07844de273b8660d0b477c41b3",
+        ".github/workflows/build.yml": "a514953e341783d901cdce547279f0417b6f74663b447009f23a3f7097ac5664",
+        "CMakeLists.txt": "2d0ed271edd1bf7b077c1e8601d646a719e9ded7f5f0c91fc5e0249112b9dbcd",
+        "CMakePresets.json": "521d73cf3a86228d5db23bbd8944fc537a4fa26c0be00648a66531de2467c6d5",
+        "cmake": "7785a511c8f40c6be7fddc42174b88d01c59498b9d0f04b2ac5adb04a02d8c98",
         "engine": "b39adb0bb31a899e95e226ca56ac04c4c12cc909b626c620c616acb7fd976082",
         "foundation": "56cfa54a177af2cbab8f50e1530131c2e636477cd96365f073ea854adcdbdcc0",
         "kernels": "236df05e08ed72324bd6caf5ab77b21c8c5b857b061a6ca7aa181c1c797bc7ac",
@@ -75,15 +96,15 @@
       "type": "test",
       "verdict": "pass"
     },
-    "EVD-ARCH-TESTS-GCC-12": {
+    "EVD-ARCH-TESTS-GCC-13": {
       "by": "claude",
       "sources": [
-        "fee84364a07c41e15531826c36ee53fc6ee73d3e9c14e9c81a80d2c1aeddb5e4"
+        "350bf3df33c7bd5045a427ff4e86defe7678eb385053d70e925cbd2d4694f93f"
       ],
       "tested_inputs": {
-        "CMakeLists.txt": "89d80d622febc1af217cc450245ee043eeac517e939070c4b09d6aed63665b4c",
-        "CMakePresets.json": "5f5fbd7754fd4adae62b943d260dff74a81bd1516a03583941b2a7a01b101e4e",
-        "cmake": "64dcc204ca6b2242722d1e6d3f0dfffee8a85c07844de273b8660d0b477c41b3",
+        "CMakeLists.txt": "2d0ed271edd1bf7b077c1e8601d646a719e9ded7f5f0c91fc5e0249112b9dbcd",
+        "CMakePresets.json": "521d73cf3a86228d5db23bbd8944fc537a4fa26c0be00648a66531de2467c6d5",
+        "cmake": "7785a511c8f40c6be7fddc42174b88d01c59498b9d0f04b2ac5adb04a02d8c98",
         "engine": "b39adb0bb31a899e95e226ca56ac04c4c12cc909b626c620c616acb7fd976082",
         "foundation": "56cfa54a177af2cbab8f50e1530131c2e636477cd96365f073ea854adcdbdcc0",
         "kernels": "236df05e08ed72324bd6caf5ab77b21c8c5b857b061a6ca7aa181c1c797bc7ac",
@@ -93,16 +114,16 @@
       "type": "test",
       "verdict": "pass"
     },
-    "EVD-ARCH-TESTS-REVIEW-17": {
+    "EVD-ARCH-TESTS-REVIEW-19": {
       "by": "codex",
       "sources": [
-        "385ac81645c46704a0ba1e5b50ced644f07966fc04207ac88c233bab350d39c2"
+        "ec37e92ee1d473e61cee2e45ae747020a25b6e3c5e550ab824e768ed784672dc"
       ],
       "tested_inputs": {
-        ".github/workflows/build.yml": "058a6e7f5b92167619e1967c1dbb4089a08e1fdfb39744b7aef69bb21c7c2cf6",
-        "CMakeLists.txt": "89d80d622febc1af217cc450245ee043eeac517e939070c4b09d6aed63665b4c",
-        "CMakePresets.json": "5f5fbd7754fd4adae62b943d260dff74a81bd1516a03583941b2a7a01b101e4e",
-        "cmake": "64dcc204ca6b2242722d1e6d3f0dfffee8a85c07844de273b8660d0b477c41b3",
+        ".github/workflows/build.yml": "a514953e341783d901cdce547279f0417b6f74663b447009f23a3f7097ac5664",
+        "CMakeLists.txt": "2d0ed271edd1bf7b077c1e8601d646a719e9ded7f5f0c91fc5e0249112b9dbcd",
+        "CMakePresets.json": "521d73cf3a86228d5db23bbd8944fc537a4fa26c0be00648a66531de2467c6d5",
+        "cmake": "7785a511c8f40c6be7fddc42174b88d01c59498b9d0f04b2ac5adb04a02d8c98",
         "engine": "b39adb0bb31a899e95e226ca56ac04c4c12cc909b626c620c616acb7fd976082",
         "foundation": "56cfa54a177af2cbab8f50e1530131c2e636477cd96365f073ea854adcdbdcc0",
         "kernels": "236df05e08ed72324bd6caf5ab77b21c8c5b857b061a6ca7aa181c1c797bc7ac",
@@ -113,13 +134,16 @@
       "verdict": "pass"
     }
   },
-  "gate": "M0",
-  "glued_at": "2026-12-14T09:19:50+00:00",
-  "implementer": "claude",
-  "inputs": {
-    "CTX-BUILD": "2ee73e1f9b22d7f60ce7817a4d5c06aea3d7e8f107b893fad940f79a9cfd047a"
+  "exports": {
+    "tests/architecture": "f01a40ceab828ea7aa8ae867be9af083b2c9b4ba7c78cd8ff6c88408dd0a7461"
   },
-  "manifest_hash": "a84d3b9fc59af22a277c1d675bbc18a1cf5d229ec51a721a9d7c0ba54df0834a",
+  "gate": "M0",
+  "glued_at": "2026-12-23T04:10:34+00:00",
+  "implementer": "claude",
+  "input_exports": {
+    "CTX-BUILD": "8bccac551d38214507160387acc6765929b5f4ad0c6c3836bab080cb8748d304"
+  },
+  "manifest_hash": "c3f511f8f648c1be536283689bbcb5b0977208fdd34f240689897820d9a2deb6",
   "outputs": {
     "tests/architecture": "f01a40ceab828ea7aa8ae867be9af083b2c9b4ba7c78cd8ff6c88408dd0a7461"
   },
