@@ -8,7 +8,7 @@ Updated 2026-12-23 · target IMCE v1.0 by 2027-07-11 (200 calendar days left)
 |---|---|
 | Work glued | 0 of 393 node-days (0 %) |
 | Nodes glued | 0 of 145 |
-| Remaining critical path | 75 node-days |
+| Remaining critical path | 74 node-days |
 | Remaining work over 3 parallel lanes | 131.0 days |
 | Forecast | on track (131.0 of 200 days, node-day estimates) |
 
@@ -89,7 +89,7 @@ Updated 2026-12-23 · target IMCE v1.0 by 2027-07-11 (200 calendar days left)
 | CTX-SCOPE-2 | M0 | 1.5 | ⚠️ glued, needs re-verification | Capability manifest, second port map and provider decision |
 | CTX-CONTRACTS-2 | M6 | 3.5 | · planned | Contracts 1.0: general problems, every outcome, migration |
 | CTX-E-LANGUAGE | M6 | 4 | · planned | engine.request: mathematical problem language |
-| CTX-F-EXEC-2 | M0 | 3 | · planned | foundation.runtime: execution model 2 |
+| CTX-F-EXEC-2 | M0 | 3 | ⚠️ glued, needs re-verification | foundation.runtime: execution model 2 |
 | CTX-F-PERF | M0 | 2.5 | · planned | Profiling, tracing and performance benchmarks |
 | CTX-F-SCALARS | M0 | 2 | · planned | foundation.array: float, complex and read-only views; slices and padding |
 | CTX-F-BLAS23 | M0 | 4 | · planned | foundation.linalg: BLAS levels 2 and 3 on host and cuBLAS |
@@ -184,7 +184,7 @@ Updated 2026-12-23 · target IMCE v1.0 by 2027-07-11 (200 calendar days left)
 
 ## Critical path
 
-CTX-F-EXEC-2 → CTX-F-SPARSE → CTX-K-LINOP → CTX-K-KRYLOV → CTX-K-NONLINEAR → CTX-K-TIME-RK → CTX-K-TIME-EXP → CTX-K-TIME-MULTIRATE → CTX-S-ODE-2 → CTX-S-MULTISCALE → CTX-GATE-M5 → CTX-E-CATALOG-2 → CTX-E-SELECT-2 → CTX-E-RUN-2 → CTX-GATE-M6 → CTX-WEB-ODE → CTX-WEB-ELLIPTIC → CTX-WEB-SPACETIME → CTX-WEB-KINETIC → CTX-WEB-2 → CTX-GATE-M7 → CTX-H1-HELDOUT → CTX-H3-DOCS → CTX-H5-DOCS → CTX-H4-RELEASE
+CTX-F-SCALARS → CTX-F-BLAS23 → CTX-F-FACTOR → CTX-K-DIRECT → CTX-K-NONLINEAR → CTX-K-TIME-RK → CTX-K-TIME-EXP → CTX-K-TIME-MULTIRATE → CTX-S-ODE-2 → CTX-S-MULTISCALE → CTX-GATE-M5 → CTX-E-CATALOG-2 → CTX-E-SELECT-2 → CTX-E-RUN-2 → CTX-GATE-M6 → CTX-WEB-ODE → CTX-WEB-ELLIPTIC → CTX-WEB-SPACETIME → CTX-WEB-KINETIC → CTX-WEB-2 → CTX-GATE-M7 → CTX-H1-HELDOUT → CTX-H3-DOCS → CTX-H5-DOCS → CTX-H4-RELEASE
 
 ## Next
 
@@ -194,18 +194,18 @@ CTX-F-EXEC-2 → CTX-F-SPARSE → CTX-K-LINOP → CTX-K-KRYLOV → CTX-K-NONLINE
 
 | Time | Event | Node | Note |
 |---|---|---|---|
+| 2026-12-23T12:14:26+00:00 | glue | CTX-F-EXEC-2 | e68c19b7b52145e9135aeba37ca89f08ebfc8fb80792f86f69e9783c3b18cdd2 |
+| 2026-12-23T12:14:24+00:00 | claim:seal | CTX-F-EXEC-2 | CLM-EXEC2-EXTENSIBLE |
+| 2026-12-23T12:14:24+00:00 | claim:seal | CTX-F-EXEC-2 | CLM-EXEC2-REPRODUCIBLE |
+| 2026-12-23T12:14:23+00:00 | claim:seal | CTX-F-EXEC-2 | CLM-EXEC2-PRIMITIVES |
+| 2026-12-23T12:08:53+00:00 | evidence:pass | CTX-F-EXEC-2 | EVD-EXEC2-RELEASE-CLANG-2 test by claude |
+| 2026-12-23T11:47:41+00:00 | evidence:pass | CTX-F-EXEC-2 | EVD-EXEC2-RELEASE-GCC-2 test by claude |
+| 2026-12-23T11:30:41+00:00 | evidence:pass | CTX-F-EXEC-2 | EVD-EXEC2-DEBUG-CLANG-2 test by claude |
+| 2026-12-23T11:11:07+00:00 | evidence:pass | CTX-F-EXEC-2 | EVD-EXEC2-DEBUG-GCC-2 test by claude |
+| 2026-12-23T10:54:07+00:00 | evidence:pass | CTX-F-EXEC-2 | EVD-EXEC2-REVIEW-4 review by codex |
+| 2026-12-23T10:49:51+00:00 | evidence:pass | CTX-F-EXEC-2 | EVD-EXEC2-DEVICE-2 device by claude |
+| 2026-12-23T10:45:27+00:00 | evidence:pass | CTX-F-EXEC-2 | EVD-EXEC2-OPENMP-2 test by claude |
+| 2026-12-23T10:33:39+00:00 | evidence:fail | CTX-F-EXEC-2 | EVD-EXEC2-DEBUG-GCC-1 test by claude |
 | 2026-12-23T09:39:28+00:00 | glue | CTX-F-BANDED | d91e44e43129a0bb6490cd3f6c00a741eda80e4ed15c82fd4e0cd1196a6b5811 |
 | 2026-12-23T09:39:25+00:00 | claim:seal | CTX-F-BANDED | CLM-BANDED-DEVICE |
 | 2026-12-23T09:39:24+00:00 | claim:seal | CTX-F-BANDED | CLM-BANDED-SOLVES |
-| 2026-12-23T09:39:16+00:00 | evidence:pass | CTX-F-BANDED | EVD-BANDED-DEVICE-3 device by claude |
-| 2026-12-23T09:34:34+00:00 | evidence:pass | CTX-F-BANDED | EVD-BANDED-RELEASE-CLANG-3 test by claude |
-| 2026-12-23T09:13:49+00:00 | evidence:pass | CTX-F-BANDED | EVD-BANDED-RELEASE-GCC-3 test by claude |
-| 2026-12-23T08:55:28+00:00 | evidence:pass | CTX-F-BANDED | EVD-BANDED-DEBUG-CLANG-3 test by claude |
-| 2026-12-23T07:28:45+00:00 | lead-decision | CTX-K-GEOMETRY | Numeric contract set as acceptance A2 (domain 2^-500..2^500 or zero, refuse outs |
-| 2026-12-23T07:28:31+00:00 | status:planned | CTX-K-GEOMETRY |  |
-| 2026-12-23T06:48:48+00:00 | evidence:fail | CTX-F-BANDED | EVD-BANDED-DEBUG-CLANG-2 test by claude |
-| 2026-12-23T05:44:57+00:00 | evidence:pass | CTX-F-BANDED | EVD-BANDED-DEBUG-GCC-2 test by claude |
-| 2026-12-23T05:38:49+00:00 | status:blocked | CTX-K-GEOMETRY | A1 numeric domain: Codex reviews 1-5 (EVD-GEOMETRY-REVIEW-1..5) each return new  |
-| 2026-12-23T05:19:41+00:00 | evidence:pass | CTX-F-BANDED | EVD-BANDED-REVIEW-2 review by codex |
-| 2026-12-23T05:10:28+00:00 | glue | CTX-SCOPE-2 | ed376b1fd9c87ff32b69c4384f526d9b2a3410120f00dcc23c87f65b7cb53442 |
-| 2026-12-23T05:10:26+00:00 | claim:seal | CTX-SCOPE-2 | CLM-SCOPE2-PORTMAP |
