@@ -1,0 +1,30 @@
+kind: Evidence
+id: EVD-BANDED-DEVICE-3
+type: device
+by: claude
+verdict: pass
+commit: f844e6bc977ea590c786bd973a74c48d35e45964
+command: rm -rf build/cuda-gcc-debug && cmake --preset cuda-gcc-debug -DIMCE_REQUIRE_DOXYGEN=ON
+  && cmake --build --preset cuda-gcc-debug && ctest --test-dir build/cuda-gcc-debug
+  --timeout 7200 -R '^imce[.]foundation[.](runtime|array|linalg)[.]' -V && rm -rf
+  build/cuda-gcc-release && cmake --preset cuda-gcc-release -DIMCE_REQUIRE_DOXYGEN=ON
+  && cmake --build --preset cuda-gcc-release && ctest --test-dir build/cuda-gcc-release
+  --timeout 7200 -R '^imce[.]foundation[.](runtime|array|linalg)[.]' -V
+recorded_at: '2026-12-23T09:39:16+00:00'
+sources:
+- path: research/evidence/files/CTX-F-BANDED/device-3.log
+  sha256: d5d57182180459139dc379728df2c7ce33c8f40f636e5dc97c501331e5e331a5
+tested_inputs:
+  foundation: bc1432aa328cdf59be634b6539e12dea9d9e22b2da6d9effe76747bf498a7ff5
+  foundation/linalg: 78d0edbdd5a5946292a33d974fb1035f35a6dc07afbeeca7efe723bf6ef69c6f
+  foundation/linalg/banded: 9d76d92e9ad972256c3a98117d82af6f0f6dbabf5140675530a6aeeaec0f81be
+supports:
+- CLM-BANDED-SOLVES
+- CLM-BANDED-DEVICE
+claim_specs:
+  CLM-BANDED-SOLVES: e93a3e22ed1d701cc75d9b3958471fea21517c962d2f36a296431b9e247fe16e
+  CLM-BANDED-DEVICE: 53f8984419ae87e9fb9bd237ec0f5f175356937e15d3564ef2d97d10b24ef8c0
+config: cuda-sm86
+input_exports:
+  CTX-F-LINALG: 7f44fa4b49742778fd238ef1e704056fe8937e5deb1cd2c57ccb32679a100a78
+subject: b400e9944b478620b47a06f2aa1dfdb706e0505478fa978046a14c1f4f48219e
