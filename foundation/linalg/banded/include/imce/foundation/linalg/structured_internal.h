@@ -66,6 +66,46 @@ IMCE_HOST_DEVICE inline bool IsUsablePivot(double pivot) noexcept {
 }
 
 /**
+ * @brief @f$a + b@f$ and its rounding error: `sum` is the rounded sum and
+ *   `sum + error` equals @f$a + b@f$ exactly when nothing overflows
+ *   (Knuth's TwoSum, with additions only). Callable on the host and on the
+ *   device.
+ * @param[in] a A term.
+ * @param[in] b A term.
+ * @param[out] sum The rounded sum.
+ * @param[out] error The rounding error.
+ * @ingroup imce_foundation
+ */
+IMCE_HOST_DEVICE inline void TwoSum(double a, double b, double& sum,
+                                    double& error) noexcept {
+  sum = a + b;
+  const double b_part = sum - a;
+  const double a_part = sum - b_part;
+  error = (a - a_part) + (b - b_part);
+}
+
+/**
+ * @brief @f$a + b + c@f$ with the rounding errors of the two additions
+ *   added back (compensated summation): terms that cancel exactly give the
+ *   remaining term exactly, whatever their order.
+ * @param[in] a A term.
+ * @param[in] b A term.
+ * @param[in] c A term.
+ * @return The compensated sum.
+ * @ingroup imce_foundation
+ */
+IMCE_HOST_DEVICE inline double SumOfThree(double a, double b,
+                                          double c) noexcept {
+  double first = 0.0;
+  double first_error = 0.0;
+  TwoSum(a, b, first, first_error);
+  double second = 0.0;
+  double second_error = 0.0;
+  TwoSum(first, c, second, second_error);
+  return second + (first_error + second_error);
+}
+
+/**
  * @brief The outcome code of one sequential elimination, as a `double`
  *   summed by ParallelReduce: no failure.
  * @ingroup imce_foundation

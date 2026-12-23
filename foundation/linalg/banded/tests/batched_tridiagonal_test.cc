@@ -13,6 +13,7 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <cstddef>
 #include <limits>
 #include <string_view>
@@ -82,6 +83,26 @@ Solved Solve(MemorySpace space, extent_t systems,
   return solved;
 }
 
+// The largest relative error of the systems of `n` rows in `got` against
+// `reference` (each system judged on its own scale).
+double LargestSystemError(const std::vector<double>& got,
+                          const std::vector<double>& reference, std::size_t n) {
+  if (got.size() != reference.size()) {
+    return std::numeric_limits<double>::infinity();
+  }
+  double largest = 0.0;
+  for (std::size_t first = 0; first < got.size(); first += n) {
+    const auto begin = static_cast<std::ptrdiff_t>(first);
+    const auto end = static_cast<std::ptrdiff_t>(first + n);
+    largest = std::max(
+        largest, RelativeError(std::vector<double>(got.begin() + begin,
+                                                   got.begin() + end),
+                               std::vector<double>(reference.begin() + begin,
+                                                   reference.begin() + end)));
+  }
+  return largest;
+}
+
 // `values` repeated `times` times.
 std::vector<double> Repeated(const std::vector<double>& values,
                              std::size_t times) {
@@ -91,6 +112,23 @@ std::vector<double> Repeated(const std::vector<double>& values,
     repeated.insert(repeated.end(), values.begin(), values.end());
   }
   return repeated;
+}
+
+// The rows of each system of a case.
+std::size_t Rows(const BatchedCase& c) {
+  return static_cast<std::size_t>(static_cast<extent_t>(c.rhs.size()) /
+                                  c.systems);
+}
+
+// The reference case named `name`.
+BatchedCase Case(std::string_view name) {
+  for (const BatchedCase& c : BatchedCases()) {
+    if (std::string_view(c.name) == name) {
+      return c;
+    }
+  }
+  ADD_FAILURE() << "no case " << name;
+  return BatchedCases().front();
 }
 
 class InSpace : public testing::TestWithParam<MemorySpace> {};
@@ -127,19 +165,8 @@ TEST_P(InSpace, SolutionsMatchTheExactSolutions) {
                                     c.upper, c.rhs, stride, extra);
         ASSERT_TRUE(solved.status.ok()) << solved.status.message();
         // Each system against its own solution.
-        const auto n = static_cast<std::size_t>(
-            static_cast<extent_t>(c.rhs.size()) / c.systems);
-        for (std::size_t s = 0; s < static_cast<std::size_t>(c.systems); ++s) {
-          const auto first = static_cast<std::ptrdiff_t>(s * n);
-          const auto last = static_cast<std::ptrdiff_t>((s + 1) * n);
-          EXPECT_LE(
-              RelativeError(std::vector<double>(solved.x.begin() + first,
-                                                solved.x.begin() + last),
-                            std::vector<double>(c.solution.begin() + first,
-                                                c.solution.begin() + last)),
-              kTolerance)
-              << "system " << s;
-        }
+        EXPECT_LE(LargestSystemError(solved.x, c.solution, Rows(c)),
+                  kTolerance);
       }
     }
   }
@@ -151,31 +178,22 @@ TEST_P(InSpace, ALargeBatchIsSolved) {
     return;  // DeviceWorkIsRefusedWithoutTheDevice
   }
   // The 64 systems of s64_n8 repeated 100 times: 6400 systems.
-  for (const BatchedCase& c : BatchedCases()) {
-    if (std::string_view(c.name) != "s64_n8") {
-      continue;
+  constexpr std::size_t kTimes = 100;
+  const BatchedCase c = Case("s64_n8");
+  ASSERT_EQ(Rows(c), 8U);
+  const std::vector<double> expected = Repeated(c.solution, kTimes);
+  for (const extent_t stride : {1, 3}) {
+    for (const std::size_t extra : {0, 2}) {
+      SCOPED_TRACE(testing::Message()
+                   << "stride " << stride << " extra " << extra);
+      const Solved solved = Solve(
+          space, c.systems * static_cast<extent_t>(kTimes),
+          Repeated(c.lower, kTimes), Repeated(c.diagonal, kTimes),
+          Repeated(c.upper, kTimes), Repeated(c.rhs, kTimes), stride, extra);
+      ASSERT_TRUE(solved.status.ok()) << solved.status.message();
+      EXPECT_LE(LargestSystemError(solved.x, expected, Rows(c)), kTolerance);
     }
-    constexpr std::size_t kTimes = 100;
-    const Solved solved =
-        Solve(space, c.systems * static_cast<extent_t>(kTimes),
-              Repeated(c.lower, kTimes), Repeated(c.diagonal, kTimes),
-              Repeated(c.upper, kTimes), Repeated(c.rhs, kTimes));
-    ASSERT_TRUE(solved.status.ok()) << solved.status.message();
-    const std::vector<double> expected = Repeated(c.solution, kTimes);
-    ASSERT_EQ(solved.x.size(), expected.size());
-    for (std::size_t s = 0; s < expected.size() / 8; ++s) {
-      const auto first = static_cast<std::ptrdiff_t>(s * 8);
-      EXPECT_LE(
-          RelativeError(std::vector<double>(solved.x.begin() + first,
-                                            solved.x.begin() + first + 8),
-                        std::vector<double>(expected.begin() + first,
-                                            expected.begin() + first + 8)),
-          kTolerance)
-          << "system " << s;
-    }
-    return;
   }
-  FAIL() << "no case s64_n8";
 }
 
 TEST_P(InSpace, EmptyBatchesAreSolved) {
@@ -217,6 +235,9 @@ TEST_P(InSpace, AZeroOrNonFinitePivotIsANumericalError) {
   // Row 1 of the only system: [[1, 1], [1, 1]].
   EXPECT_EQ(Solve(space, 1, {1.0}, {1.0, 1.0}, {1.0}, {1.0, 2.0}).status.code(),
             ErrorCode::kNumerical);
+  // [[0, 1], [1, 0]] is regular, but b_0 = 0: no rows are interchanged.
+  EXPECT_EQ(Solve(space, 1, {1.0}, {0.0, 0.0}, {1.0}, {1.0, 2.0}).status.code(),
+            ErrorCode::kNumerical);
   EXPECT_EQ(Solve(space, 1, {}, {kInfinity}, {}, {1.0}).status.code(),
             ErrorCode::kNumerical);
   EXPECT_EQ(
@@ -233,6 +254,9 @@ TEST_P(InSpace, ASolutionThatIsNotFiniteIsANumericalError) {
             ErrorCode::kNumerical);
   EXPECT_EQ(
       Solve(space, 1, {1.0}, {4.0, 4.0}, {1.0}, {kInfinity, 1.0}).status.code(),
+      ErrorCode::kNumerical);
+  EXPECT_EQ(
+      Solve(space, 1, {1.0}, {4.0, 4.0}, {1.0}, {1.0, kNaN}).status.code(),
       ErrorCode::kNumerical);
 }
 
@@ -265,6 +289,8 @@ TEST_P(InSpace, CoefficientsMayShareMemory) {
                                             x.view, w.view)
                   .ok());
   EXPECT_EQ(Read(x), (std::vector<double>{1.0, 1.0, 1.0, 1.0}));
+  EXPECT_EQ(Read(off), (std::vector<double>{1.0, 1.0}));
+  EXPECT_EQ(Read(b), (std::vector<double>{2.0, 2.0, 2.0, 2.0}));
 }
 
 TEST_P(InSpace, SizesOtherThanTheSystemsAreRefused) {
@@ -286,6 +312,9 @@ TEST_P(InSpace, SizesOtherThanTheSystemsAreRefused) {
     return code;
   };
   EXPECT_EQ(solve(2, 4, 7, 4, 7, 4), ErrorCode::kShape);  // not a multiple
+  // 7 diagonal entries for 2 systems, the other sizes 7 - 2 = 5 as the
+  // checks after divisibility would accept: only the divisibility is wrong.
+  EXPECT_EQ(solve(2, 5, 7, 5, 7, 5), ErrorCode::kShape);
   EXPECT_EQ(solve(2, 3, 6, 4, 6, 4), ErrorCode::kShape);
   EXPECT_EQ(solve(2, 4, 6, 5, 6, 4), ErrorCode::kShape);
   EXPECT_EQ(solve(2, 4, 6, 4, 5, 4), ErrorCode::kShape);
@@ -340,6 +369,8 @@ TEST_P(InSpace, AVectorInAnotherSpaceIsRefused) {
                                           view(8, 1))
                 .code(),
             ErrorCode::kMemoryAccess);
+  EXPECT_EQ(memory, before);
+  EXPECT_EQ(elsewhere, elsewhere_before);
   EXPECT_EQ(imce::SolveTridiagonalBatched(1, view(0, 1), view(1, 2), view(3, 1),
                                           view(5, 2),
                                           Labelled(elsewhere, other, 0, 1))
@@ -367,7 +398,7 @@ TEST(HostAndDevice, SolutionsAgree) {
     const Solved device = Solve(MemorySpace::kDevice, c.systems, c.lower,
                                 c.diagonal, c.upper, c.rhs);
     ASSERT_TRUE(host.status.ok() && device.status.ok());
-    EXPECT_LE(RelativeError(device.x, host.x), kTolerance);
+    EXPECT_LE(LargestSystemError(device.x, host.x, Rows(c)), kTolerance);
   }
   EXPECT_EQ(Solve(MemorySpace::kDevice, 1, {1.0}, {1.0, 1.0}, {1.0}, {1.0, 2.0})
                 .status.code(),

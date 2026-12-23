@@ -13,10 +13,10 @@ statement: 'The solves of foundation/linalg/banded run in the space of their
   nvcc and registered as imce.foundation.linalg.banded.<name>.cuda (both labelled
   gpu); there every InSpace case of CLM-BANDED-SOLVES passes on device vectors
   against the exact solutions to 1e-13 relative, including the batch of 6400
-  systems and the batch whose singular system leaves the others solved, and
+  systems (contiguous and of stride 3) and the batch whose singular system leaves the others solved, and
   HostAndDevice.SolutionsAgree solves every reference case in both spaces in one
   process and finds the device solutions within 1e-13 relative of the host
-  solutions, the device reporting kNumerical for a singular system. In the
+  solutions (each system of a batch on its own), the device reporting kNumerical for a singular system. In the
   CPU-only builds (g++-15 and clang++-21, debug and release) device vectors are
   refused with kUnavailable by every solve (InSpace.DeviceWorkIsRefusedWithoutTheDevice)
   and HostAndDevice returns. The device runs record the commit, the toolchain,

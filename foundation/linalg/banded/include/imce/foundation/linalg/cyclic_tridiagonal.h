@@ -9,9 +9,11 @@
  * reads @f$\ell_i x_{i-1} + b_i x_i + u_i x_{i+1} = d_i@f$ with the indices
  * taken modulo @f$n@f$: @f$\ell_0@f$ couples row 0 to @f$x_{n-1}@f$ and
  * @f$u_{n-1}@f$ couples row @f$n-1@f$ to @f$x_0@f$. Coefficients that meet
- * the same unknown add (for @f$n = 2@f$, @f$a_{01} = \ell_0 + u_0@f$ and
- * @f$a_{10} = \ell_1 + u_1@f$; for @f$n = 1@f$,
- * @f$a_{00} = \ell_0 + b_0 + u_0@f$). For @f$n \ge 2@f$, with @f$k = n-1@f$
+ * the same unknown add, and are added before the elimination (for
+ * @f$n = 2@f$, @f$a_{01} = \ell_0 + u_0@f$ and @f$a_{10} = \ell_1 + u_1@f$,
+ * each rounded once; for @f$n = 1@f$, @f$a_{00} = \ell_0 + b_0 + u_0@f$ by
+ * compensated summation, so that coefficients that cancel exactly leave
+ * the remaining one exactly). For @f$n \ge 2@f$, with @f$k = n-1@f$
  * and @f$T@f$ the tridiagonal leading block of rows and columns 0 to
  * @f$k-1@f$, the first @f$k@f$ rows read
  * @f$T x' = d' - x_{n-1} v@f$ with
@@ -71,7 +73,8 @@ IMCE_HOST_DEVICE inline double EliminateCyclic(
     const VectorView& l, const VectorView& b, const VectorView& u,
     const VectorView& x, const VectorView& w, index_t n) noexcept {
   if (n == 1) {
-    const double a = l.AtLinear(0) + b.AtLinear(0) + u.AtLinear(0);
+    const double a = internal_linalg::SumOfThree(l.AtLinear(0), b.AtLinear(0),
+                                                 u.AtLinear(0));
     if (!IsUsablePivot(a)) {
       return kBadPivot;
     }
@@ -105,14 +108,18 @@ IMCE_HOST_DEVICE inline double EliminateCyclic(
     x.AtLinear(i) -= w.AtLinear(i) * x.AtLinear(i + 1);
     w.AtLinear(z + i) -= w.AtLinear(i) * w.AtLinear(z + i + 1);
   }
-  const double denominator = b.AtLinear(k) - (u.AtLinear(k) * w.AtLinear(z)) -
-                             (l.AtLinear(k) * w.AtLinear(z + k - 1));
+  // The last row's coefficients of x_0 and x_{k-1}: one coefficient,
+  // their sum, when k = 1.
+  const double first = k == 1 ? u.AtLinear(k) + l.AtLinear(k) : u.AtLinear(k);
+  const double before = k == 1 ? 0.0 : l.AtLinear(k);
+  const double denominator = b.AtLinear(k) - (first * w.AtLinear(z)) -
+                             (before * w.AtLinear(z + k - 1));
   if (!IsUsablePivot(denominator)) {
     return kBadPivot;
   }
-  const double last = (x.AtLinear(k) - (u.AtLinear(k) * x.AtLinear(0)) -
-                       (l.AtLinear(k) * x.AtLinear(k - 1))) /
-                      denominator;
+  const double last =
+      (x.AtLinear(k) - (first * x.AtLinear(0)) - (before * x.AtLinear(k - 1))) /
+      denominator;
   x.AtLinear(k) = last;
   bool finite = IsFinite(last);
   for (index_t i = 0; i < k; ++i) {
@@ -144,7 +151,8 @@ IMCE_HOST_DEVICE inline double EliminateCyclic(
  * @param[in] upper @f$u@f$, the coefficients of @f$x_{i+1}@f$ (read only).
  * @param[in,out] rhs @f$d@f$ on entry, @f$x@f$ on success.
  * @param[out] workspace At least @f$\max(2n-3, 0)@f$ elements.
- * @return Status::Ok(); ErrorCode::kShape when a size is not as above;
+ * @return Status::Ok(); ErrorCode::kOverflow when @f$2n - 3@f$ does not
+ *   fit `extent_t`; ErrorCode::kShape when a size is not as above;
  *   ErrorCode::kInvalidArgument when `rhs` or `workspace` shares memory
  *   with another argument; ErrorCode::kMemoryAccess when the vectors are
  *   not all in the space of `diagonal`; ErrorCode::kNumerical when a pivot
@@ -159,8 +167,11 @@ IMCE_HOST_DEVICE inline double EliminateCyclic(
     const VectorView& upper, const VectorView& rhs,
     const VectorView& workspace) noexcept {
   const extent_t n = diagonal.size();
-  // n is at most the largest extent_t; 2n - 3 is formed without overflow.
-  const extent_t needed = n < 2 ? 0 : (n - 2) + (n - 1);
+  extent_t needed = 0;  // max(2n - 3, 0)
+  if (n >= 2 && !internal_linalg::AddExtents(n - 2, n - 1, needed)) {
+    return Status(ErrorCode::kOverflow,
+                  "the workspace of the system does not fit extent_t");
+  }
   if (lower.size() != n || upper.size() != n || rhs.size() != n ||
       workspace.size() < needed) {
     return Status(ErrorCode::kShape,

@@ -1,0 +1,22 @@
+kind: Evidence
+id: EVD-BANDED-REVIEW-1
+type: review
+by: codex
+verdict: fail
+commit: 125391e85e47ca52248af9cda854fb1bc19390fa
+command: tools/imce-os review CTX-F-BANDED --notes notes1.md
+recorded_at: '2026-12-23T05:00:00+00:00'
+sources:
+- path: research/evidence/files/CTX-F-BANDED/review-125391e.md
+  sha256: 5793b1f1982eae17bd1ef320496450cb7562d1a10af453250c3b1e1f9a302df6
+tested_inputs:
+  foundation/linalg/banded: 81e58fa81824c8e4ca78d07f06cab453d78d26403f546b33cf640d9e9d6e3cd1
+supports:
+- CLM-BANDED-SOLVES
+- CLM-BANDED-DEVICE
+claim_specs:
+  CLM-BANDED-SOLVES: 36709425874ac22141b055fbb4eb53407a2a4da7163213d1d7d48e1475289c63
+  CLM-BANDED-DEVICE: 563393d4f8dec04d8146d2091df713d9b3e492818a4e2b43107711d608d2d4d8
+input_exports:
+  CTX-F-LINALG: 7f44fa4b49742778fd238ef1e704056fe8937e5deb1cd2c57ccb32679a100a78
+subject: fae2a1a12adc79b6164ec9684d19652c1dee6aa329a4e91dc8fa82ccc66ef284

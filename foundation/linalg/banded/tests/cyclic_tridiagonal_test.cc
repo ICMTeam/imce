@@ -149,6 +149,36 @@ TEST_P(InSpace, TheCornerCoefficientsCouple) {
   EXPECT_LE(RelativeError(two.x, {1.0, 2.0}), kTolerance);
 }
 
+TEST_P(InSpace, CoefficientsOfOneUnknownAreAddedFirst) {
+  const MemorySpace space = GetParam();
+  if (!Runs(space)) {
+    return;  // DeviceWorkIsRefusedWithoutTheDevice
+  }
+  // M = 2^55: M + 1 rounds to M, so a sum formed term by term would lose
+  // the 1 or make a pivot of 0.
+  constexpr double kM = 36028797018963968.0;
+  // One row, a_00 = l_0 + b_0 + u_0 = 1 for every order of M, 1 and -M.
+  const std::vector<std::vector<double>> orders = {
+      {kM, 1.0, -kM}, {kM, -kM, 1.0}, {1.0, kM, -kM},
+      {1.0, -kM, kM}, {-kM, kM, 1.0}, {-kM, 1.0, kM}};
+  for (const std::vector<double>& o : orders) {
+    SCOPED_TRACE(testing::Message() << o[0] << " " << o[1] << " " << o[2]);
+    const Solved one = Solve(space, {o[0]}, {o[1]}, {o[2]}, {3.0});
+    ASSERT_TRUE(one.status.ok()) << one.status.message();
+    EXPECT_EQ(one.x, (std::vector<double>{3.0}));
+  }
+  // Two rows of the identity: a_10 = l_1 + u_1 = -M + M = 0 and
+  // a_01 = l_0 + u_0 = 0, so x = d.
+  const Solved two =
+      Solve(space, {0.0, -kM}, {1.0, 1.0}, {0.0, kM}, {1.0, 1.0});
+  ASSERT_TRUE(two.status.ok()) << two.status.message();
+  EXPECT_EQ(two.x, (std::vector<double>{1.0, 1.0}));
+  const Solved swapped =
+      Solve(space, {kM, 0.0}, {1.0, 1.0}, {-kM, 0.0}, {2.0, 5.0});
+  ASSERT_TRUE(swapped.status.ok()) << swapped.status.message();
+  EXPECT_EQ(swapped.x, (std::vector<double>{2.0, 5.0}));
+}
+
 TEST_P(InSpace, AZeroOrNonFinitePivotIsANumericalError) {
   const MemorySpace space = GetParam();
   if (!Runs(space)) {
@@ -165,6 +195,11 @@ TEST_P(InSpace, AZeroOrNonFinitePivotIsANumericalError) {
   // Two rows, [[1, 1 + 1], [1 + 1, 4]], singular: T = [1] is regular,
   // z_0 = 2 and the final denominator 4 - 1 * 2 - 1 * 2 is exactly 0.
   EXPECT_EQ(Solve(space, {1.0, 1.0}, {1.0, 4.0}, {1.0, 1.0}, {1.0, 1.0})
+                .status.code(),
+            ErrorCode::kNumerical);
+  // Two rows with zero coupling: the pivot of T is 1, the final
+  // denominator b_1 is infinite.
+  EXPECT_EQ(Solve(space, {0.0, 0.0}, {1.0, kInfinity}, {0.0, 0.0}, {1.0, 1.0})
                 .status.code(),
             ErrorCode::kNumerical);
   // Not finite coefficients.
@@ -208,6 +243,8 @@ TEST_P(InSpace, CoefficientsMayShareMemory) {
       imce::SolveCyclicTridiagonal(off.view, b.view, off.view, x.view, w.view)
           .ok());
   EXPECT_LE(RelativeError(Read(x), {1.0, 1.0, 1.0}), kTolerance);
+  EXPECT_EQ(Read(off), (std::vector<double>{1.0, 1.0, 1.0}));
+  EXPECT_EQ(Read(b), (std::vector<double>{4.0, 4.0, 4.0}));
 }
 
 TEST_P(InSpace, SizesOtherThanTheSystemsAreAShapeError) {
@@ -232,6 +269,24 @@ TEST_P(InSpace, SizesOtherThanTheSystemsAreAShapeError) {
   EXPECT_EQ(solve(3, 3, 3, 3, 2), ErrorCode::kShape);
   EXPECT_EQ(solve(2, 2, 2, 2, 0), ErrorCode::kShape);  // workspace >= 1
   EXPECT_EQ(solve(0, 0, 0, 1, 0), ErrorCode::kShape);
+}
+
+TEST_P(InSpace, AWorkspaceThatDoesNotFitIsAnOverflow) {
+  const MemorySpace space = GetParam();
+  // n = 2^62 + 2 rows: 2n - 3 exceeds 2^63. The views are never read: the
+  // size is refused first.
+  std::vector<double> memory = Distinct(8);
+  const std::vector<double> before = memory;
+  constexpr extent_t kRows = (extent_t{1} << 62) + 2;
+  const auto view = [&](index_t offset, index_t n) {
+    return Labelled(memory, space, offset, n);
+  };
+  EXPECT_EQ(
+      imce::SolveCyclicTridiagonal(view(0, kRows), view(1, kRows),
+                                   view(2, kRows), view(3, kRows), view(4, 1))
+          .code(),
+      ErrorCode::kOverflow);
+  EXPECT_EQ(memory, before);
 }
 
 TEST_P(InSpace, ARightHandSideOrWorkspaceSharingMemoryIsRefused) {
@@ -279,6 +334,8 @@ TEST_P(InSpace, AVectorInAnotherSpaceIsRefused) {
                                    Labelled(elsewhere, other, 0, 2), view(8, 1))
           .code(),
       ErrorCode::kMemoryAccess);
+  EXPECT_EQ(memory, before);
+  EXPECT_EQ(elsewhere, elsewhere_before);
   EXPECT_EQ(imce::SolveCyclicTridiagonal(view(0, 2), view(2, 2),
                                          Labelled(elsewhere, other, 0, 2),
                                          view(6, 2), view(8, 1))

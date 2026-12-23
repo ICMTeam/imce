@@ -153,6 +153,10 @@ TEST_P(InSpace, AZeroOrNonFinitePivotIsANumericalError) {
   EXPECT_EQ(
       Solve(space, 2, {}, {1.0, 2.0, 2.0, 4.0}, {}, {1.0, 1.0}).status.code(),
       ErrorCode::kNumerical);
+  // [[0, 1], [1, 0]] with block size 1 is regular, but S_0 = 0: no rows
+  // are interchanged between blocks.
+  EXPECT_EQ(Solve(space, 1, {1.0}, {0.0, 0.0}, {1.0}, {1.0, 2.0}).status.code(),
+            ErrorCode::kNumerical);
   // Two block rows of size 1: S_1 = 1 - 1 * (1 / 1) = 0.
   EXPECT_EQ(Solve(space, 1, {1.0}, {1.0, 1.0}, {1.0}, {1.0, 2.0}).status.code(),
             ErrorCode::kNumerical);
@@ -194,6 +198,8 @@ TEST_P(InSpace, BlocksMayShareMemory) {
       imce::SolveBlockTridiagonal(1, off.view, b.view, off.view, x.view, w.view)
           .ok());
   EXPECT_EQ(Read(x), (std::vector<double>{1.0, 1.0}));
+  EXPECT_EQ(Read(off), (std::vector<double>{1.0}));
+  EXPECT_EQ(Read(b), (std::vector<double>{2.0, 2.0}));
 }
 
 TEST_P(InSpace, SizesOtherThanTheSystemsAreRefused) {
@@ -272,6 +278,8 @@ TEST_P(InSpace, AVectorInAnotherSpaceIsRefused) {
                                   Labelled(elsewhere, other, 0, 2), view(10, 4))
           .code(),
       ErrorCode::kMemoryAccess);
+  EXPECT_EQ(memory, before);
+  EXPECT_EQ(elsewhere, elsewhere_before);
   EXPECT_EQ(imce::SolveBlockTridiagonal(1, Labelled(elsewhere, other, 0, 1),
                                         view(1, 2), view(3, 1), view(5, 2),
                                         view(10, 4))

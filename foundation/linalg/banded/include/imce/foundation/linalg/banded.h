@@ -139,9 +139,9 @@ IMCE_HOST_DEVICE inline double EliminateBanded(const VectorView& band,
  * Completes before it returns. With @f$n@f$ = `rhs.size()`, @f$k_l@f$ and
  * @f$k_u@f$ are at most @f$\max(n-1, 0)@f$, `band` holds
  * @f$(k_l + k_u + 1) n@f$ elements in the band storage of the file
- * description and `workspace` at least @f$(2 k_l + k_u + 1) n@f$; the
- * first @f$(2 k_l + k_u + 1) n@f$ elements of `workspace` receive the
- * factor @f$U@f$ and the multipliers. `rhs` and `workspace` must share no
+ * description and `workspace` at least @f$(2 k_l + k_u + 1) n@f$, whose
+ * first @f$(2 k_l + k_u + 1) n@f$ elements are overwritten (their contents
+ * afterwards are unspecified). `rhs` and `workspace` must share no
  * memory with each other or with `band`. On ErrorCode::kNumerical the
  * contents of `rhs` and `workspace` are unspecified; on the checks before
  * it, they are unchanged. `band` is never written.

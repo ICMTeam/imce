@@ -124,13 +124,14 @@ TEST_P(InSpace, SolutionsMatchTheExactSolutions) {
   }
 }
 
-TEST_P(InSpace, PositionsOutsideTheMatrixAreNotRead) {
+TEST_P(InSpace, PositionsOutsideTheMatrixDoNotAffectTheSolution) {
   const MemorySpace space = GetParam();
   if (!Runs(space)) {
     return;  // DeviceWorkIsRefusedWithoutTheDevice
   }
   // [[4, 1, 0], [2, 5, 1], [0, 2, 6]] x = [5, 8, 8]: x = [1, 1, 1]. The
-  // band positions above row 0 and below row 2 hold NaN.
+  // band positions above row 0 and below row 2 hold NaN, which would make
+  // the solution NaN if it entered the arithmetic.
   const std::vector<double> band = {kNaN, 4.0, 2.0, 1.0, 5.0,
                                     2.0,  1.0, 6.0, kNaN};
   const Solved solved = Solve(space, 1, 1, band, {5.0, 8.0, 8.0});
@@ -148,12 +149,13 @@ TEST_P(InSpace, RowsAreInterchanged) {
       Solve(space, 1, 1, Band({0.0, 1.0, 1.0, 0.0}, 2, 1, 1), {2.0, 3.0});
   ASSERT_TRUE(swap.status.ok()) << swap.status.message();
   EXPECT_EQ(swap.x, (std::vector<double>{3.0, 2.0}));
-  // [[1, 1, 0], [2, 1, 1], [0, 4, 1]] (kl = ku = 1): the pivots are rows 1
-  // and 2, and U gains an entry two places above its diagonal (fill-in).
-  // x = [1, 2, 3] for d = [3, 7, 11].
+  // [[0, 1, 0], [2, 1, 1], [0, 4, 1]] (kl = ku = 1): a_00 = 0, so the
+  // elimination fails without interchanges; the pivots are rows 1 and 2,
+  // and U gains the entry 1 two places above its diagonal (fill-in), which
+  // the back substitution uses. x = [1, 2, 3] for d = [2, 7, 11].
   const Solved fill = Solve(
-      space, 1, 1, Band({1.0, 1.0, 0.0, 2.0, 1.0, 1.0, 0.0, 4.0, 1.0}, 3, 1, 1),
-      {3.0, 7.0, 11.0});
+      space, 1, 1, Band({0.0, 1.0, 0.0, 2.0, 1.0, 1.0, 0.0, 4.0, 1.0}, 3, 1, 1),
+      {2.0, 7.0, 11.0});
   ASSERT_TRUE(fill.status.ok()) << fill.status.message();
   EXPECT_EQ(fill.x, (std::vector<double>{1.0, 2.0, 3.0}));
 }
@@ -242,6 +244,15 @@ TEST_P(InSpace, AWorkspaceThatDoesNotFitIsAnOverflow) {
           .code(),
       ErrorCode::kOverflow);
   EXPECT_EQ(memory, before);
+  // n = 2^31 rows with kl = n - 1 and ku = 1: the band storage
+  // (2^31 + 1) n fits, the workspace (2^32) n = 2^63 does not.
+  constexpr extent_t kHalf = extent_t{1} << 31;
+  EXPECT_EQ(imce::SolveBanded(kHalf - 1, 1, Labelled(memory, space, 0, 1),
+                              Labelled(memory, space, 1, kHalf),
+                              Labelled(memory, space, 2, 1))
+                .code(),
+            ErrorCode::kOverflow);
+  EXPECT_EQ(memory, before);
 }
 
 TEST_P(InSpace, ARightHandSideOrWorkspaceSharingMemoryIsRefused) {
@@ -284,6 +295,8 @@ TEST_P(InSpace, AVectorInAnotherSpaceIsRefused) {
                               view(6, 2), view(8, 8))
                 .code(),
             ErrorCode::kMemoryAccess);
+  EXPECT_EQ(memory, before);
+  EXPECT_EQ(elsewhere, elsewhere_before);
   EXPECT_EQ(imce::SolveBanded(1, 1, view(0, 6), view(6, 2),
                               Labelled(elsewhere, other, 0, 8))
                 .code(),
