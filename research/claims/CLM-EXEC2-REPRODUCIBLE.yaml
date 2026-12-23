@@ -2,39 +2,54 @@ kind: Claim
 id: CLM-EXEC2-REPRODUCIBLE
 context: CTX-F-EXEC-2
 acceptance: A2
-statement: With Determinism::kReproducible, the default, ParallelReduce joins the terms in the
-  fixed order described in execute.h (chunks of 2048 positions, 256 lanes each joining
-  every 256th term of its chunk in order, lanes joined by halving, chunk results by
-  pairing), on the host serially and on OpenMP threads and on the device, and execute.h
-  states the bound between contexts, for n finite terms with (n - 1) u < 1 and no
-  overflow, of gamma_{n-1} sum |x_i| from the exact sum for any floating-point
-  SumReducer (Higham, section 4.2), so twice that between two contexts, and none for
-  more terms; and equality for MinReducer, MaxReducer, ArgMinReducer, ArgMaxReducer,
-  integer sums without overflow and exact user joins.
-  imce.foundation.runtime.exec2.reproducible passes in cpu-debug and cpu-release with
-  g++-15 and clang++-21, in a g++-15 release build with IMCE_WITH_OPENMP=ON and in the
-  CUDA debug and release builds on the RTX 3060. Its terms are 1024 x 1031 pseudo-random
-  doubles m 2^e (|m| < 2^30, e in [-20, 20]) and floats (|m| < 2^20, e in [-10, 10]),
-  whose left-to-right sum has other bits than the documented order (checked). In every
-  context that runs in the build (serial and automatic; OpenMP with 1, 2, 3, 4 and 7
-  threads and its default in the OpenMP build; the device's default stream and a Stream
-  of its own in the CUDA builds), every reproducible SumReducer over ranges of rank 1
-  (1055744), 2 (1024 x 1031) and 3 (32 x 32 x 1031) of the same terms has exactly the
-  bits of an implementation of the documented order written in the test, on each of 3
-  runs per host context and 20 per device context; every sum, reproducible and
-  unordered, is within gamma_{n-1} sum |x_i| of the exact sum, accumulated in a 128-bit
-  integer; MinReducer, MaxReducer, ArgMinReducer, ArgMaxReducer, an interval JoinReducer
-  and an integer SumReducer equal sequential scans of the same terms exactly in both
-  determinisms; a serial unordered sum has the bits of the left-to-right sum; and at the
-  edge of the bound's domain for float (n = 2^24 terms, 1 followed by 2^-24's, exact sum
-  2 - 2^-24) every sum is within the bound and every reproducible one has the bits of
-  the documented order. The OpenMP thread counts are observed by
-  imce.foundation.runtime.exec2.openmp (CLM-EXEC2-PRIMITIVES). Terms that themselves
-  differ between host and device code (for example by contraction of the loop body into
-  fused multiply-adds) are outside the statement. The tests are what these cases show;
-  they are not a proof of the absence of other defects.
-status: proposed
+statement: With Determinism::kReproducible, the default, ParallelReduce joins the
+  terms in the fixed order described in execute.h (chunks of 2048 positions, 256
+  lanes each joining every 256th term of its chunk in order, lanes joined by halving,
+  chunk results by pairing), on the host serially and on OpenMP threads and on the
+  device, and execute.h states the bound between contexts, for n finite terms with
+  (n - 1) u < 1 and no overflow, of gamma_{n-1} sum |x_i| from the exact sum for
+  any floating-point SumReducer (Higham, section 4.2), so twice that between two
+  contexts, and none for more terms; and equality for MinReducer, MaxReducer, ArgMinReducer,
+  ArgMaxReducer, integer sums without overflow and exact user joins. imce.foundation.runtime.exec2.reproducible
+  passes in cpu-debug and cpu-release with g++-15 and clang++-21, in a g++-15 release
+  build with IMCE_WITH_OPENMP=ON and in the CUDA debug and release builds on the
+  RTX 3060. Its terms are 1024 x 1031 pseudo-random doubles m 2^e (|m| < 2^30, e
+  in [-20, 20]) and floats (|m| < 2^20, e in [-10, 10]), whose left-to-right sum
+  has other bits than the documented order (checked). In every context that runs
+  in the build (serial and automatic; OpenMP with 1, 2, 3, 4 and 7 threads and its
+  default in the OpenMP build; the device's default stream and a Stream of its own
+  in the CUDA builds), every reproducible SumReducer over ranges of rank 1 (1055744),
+  2 (1024 x 1031) and 3 (32 x 32 x 1031) of the same terms has exactly the bits
+  of an implementation of the documented order written in the test, on each of 3
+  runs per host context and 20 per device context; every sum, reproducible and unordered,
+  is within gamma_{n-1} sum |x_i| of the exact sum, accumulated in a 128-bit integer;
+  MinReducer, MaxReducer, ArgMinReducer, ArgMaxReducer, an interval JoinReducer
+  and an integer SumReducer equal sequential scans of the same terms exactly in
+  both determinisms; a serial unordered sum has the bits of the left-to-right sum;
+  and at the edge of the bound's domain for float (n = 2^24 terms, 1 followed by
+  2^-24's, exact sum 2 - 2^-24) every sum is within the bound and every reproducible
+  one has the bits of the documented order. The OpenMP thread counts are observed
+  by imce.foundation.runtime.exec2.openmp (CLM-EXEC2-PRIMITIVES). Terms that themselves
+  differ between host and device code (for example by contraction of the loop body
+  into fused multiply-adds) are outside the statement. The tests are what these
+  cases show; they are not a proof of the absence of other defects.
+status: verified
 inputs:
 - foundation/runtime/exec2
 - research/interfaces/execution-2.json
-evidence: []
+evidence:
+- EVD-EXEC2-DEBUG-GCC-2
+- EVD-EXEC2-DEBUG-CLANG-2
+- EVD-EXEC2-RELEASE-GCC-2
+- EVD-EXEC2-RELEASE-CLANG-2
+- EVD-EXEC2-OPENMP-2
+- EVD-EXEC2-DEVICE-2
+- EVD-EXEC2-REVIEW-4
+input_hashes:
+  claim: 5d714b5a7f5d2630224576c3dc9b8e635ee172f090c16be6100c0582d0eac816
+  foundation: 3bed8f93b611208a70085d0032d5748e70044bf316dd9d8ac272cbc988c7f1f9
+  foundation/runtime: 36cf9b6e96dcf82c53da808c0e8a5c57a98c803686924023ec4e72c826bca807
+  foundation/runtime/exec2: 0d973464dd968ef5b3c8ff5d4ee60a3219dc653b0c690e6040579be7d8a0afd5
+  research/interfaces/execution-2.json: 21859290945f2aac8a90fbb320e1bae392e8730b4d27d54fa103e75db1908364
+sealed_at: '2026-12-23T12:14:24+00:00'
+sealed_commit: 7abf13d32016488bb8d28587c91d440e687e1706

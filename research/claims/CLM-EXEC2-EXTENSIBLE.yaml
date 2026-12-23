@@ -3,22 +3,38 @@ id: CLM-EXEC2-EXTENSIBLE
 context: CTX-F-EXEC-2
 acceptance: A3
 statement: Every ParallelFor, ParallelReduce and Fence of execution model 2 takes
-  an ExecutionContext, which carries the device ordinal and the process group as values
-  rather than assuming them, as research/interfaces/execution-2.json states (devices,
-  processes). ExecutionContext::Device(n) keeps n, and ParallelFor, ParallelReduce,
+  an ExecutionContext, which carries the device ordinal and the process group as
+  values rather than assuming them, as research/interfaces/execution-2.json states
+  (devices, processes). ExecutionContext::Device(n) keeps n, and ParallelFor, ParallelReduce,
   Fence and CreateStream refuse an ordinal other than 0 with kUnavailable (a negative
   one with kInvalidArgument) instead of running on device 0; ProcessGroup::Self(),
   of size 1 and rank 0, is the only group, and ParallelReduce is documented as the
-  reduction over the context's group. imce.foundation.runtime.exec2.context and .execute
-  show these refusals and accessors in cpu-debug and cpu-release with g++-15 and clang++-21,
-  in a g++-15 release build with IMCE_WITH_OPENMP=ON and in the CUDA debug and release
-  builds on the RTX 3060, and imce.foundation.runtime.exec2.interface compiles a probe
-  in which each primitive is called with an ExecutionContext and each listed context
-  field, device included, is an accessor of it (CLM-EXEC2-PRIMITIVES). That callers
-  need not change when devices or processes are added after v1.0 is a property of
-  the design judged by the independent review, not something a test establishes.
-status: proposed
+  reduction over the context's group. imce.foundation.runtime.exec2.context and
+  .execute show these refusals and accessors in cpu-debug and cpu-release with g++-15
+  and clang++-21, in a g++-15 release build with IMCE_WITH_OPENMP=ON and in the
+  CUDA debug and release builds on the RTX 3060, and imce.foundation.runtime.exec2.interface
+  compiles a probe in which each primitive is called with an ExecutionContext and
+  each listed context field, device included, is an accessor of it (CLM-EXEC2-PRIMITIVES).
+  That callers need not change when devices or processes are added after v1.0 is
+  a property of the design judged by the independent review, not something a test
+  establishes.
+status: verified
 inputs:
 - foundation/runtime/exec2
 - research/interfaces/execution-2.json
-evidence: []
+evidence:
+- EVD-EXEC2-DEBUG-GCC-2
+- EVD-EXEC2-DEBUG-CLANG-2
+- EVD-EXEC2-RELEASE-GCC-2
+- EVD-EXEC2-RELEASE-CLANG-2
+- EVD-EXEC2-OPENMP-2
+- EVD-EXEC2-DEVICE-2
+- EVD-EXEC2-REVIEW-4
+input_hashes:
+  claim: f1dc689c4901a1c1e8835c7f085f20e7b915f60df9b4f3c88231c91a60d196d5
+  foundation: 3bed8f93b611208a70085d0032d5748e70044bf316dd9d8ac272cbc988c7f1f9
+  foundation/runtime: 36cf9b6e96dcf82c53da808c0e8a5c57a98c803686924023ec4e72c826bca807
+  foundation/runtime/exec2: 0d973464dd968ef5b3c8ff5d4ee60a3219dc653b0c690e6040579be7d8a0afd5
+  research/interfaces/execution-2.json: 21859290945f2aac8a90fbb320e1bae392e8730b4d27d54fa103e75db1908364
+sealed_at: '2026-12-23T12:14:24+00:00'
+sealed_commit: 7abf13d32016488bb8d28587c91d440e687e1706

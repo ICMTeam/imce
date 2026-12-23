@@ -1,0 +1,1109 @@
+commit: 7abf13d32016488bb8d28587c91d440e687e1706
+command: rm -rf build/exec2-openmp-release && CXX=g++-15 cmake --preset cpu-release -B build/exec2-openmp-release -DIMCE_WITH_OPENMP=ON -DIMCE_REQUIRE_DOXYGEN=ON && cmake --build build/exec2-openmp-release && ctest --test-dir build/exec2-openmp-release -R '^imce[.]foundation[.]' && ctest --test-dir build/exec2-openmp-release -R '^imce[.]foundation[.]runtime[.]exec2[.]' -V
+g++-15 (Ubuntu 15.2.0-16ubuntu1) 15.2.0
+cmake version 4.4.4
+16
+-- The CXX compiler identification is GNU 15.2.0
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /usr/bin/g++-15 - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- IMCE dependency GoogleTest 1.18.0: cached archive, SHA-256 6e3191c1455468b3fc35a417fb565c1c5071aee1b7e7f85e30cf48a98d37d8b5
+-- The C compiler identification is GNU 15.2.0
+-- Detecting C compiler ABI info
+-- Detecting C compiler ABI info - done
+-- Check for working C compiler: /usr/bin/cc - skipped
+-- Detecting C compile features
+-- Detecting C compile features - done
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD - Success
+-- Found Threads: TRUE
+-- IMCE dependency nlohmann_json 3.12.0: cached archive, SHA-256 42f6e95cad6ec532fd372391373363b62a14af6d771056dbfc86160e6dfff7aa
+-- Using the multi-header code from <repo>/build/exec2-openmp-release/_deps/nlohmann_json-src/include/
+-- Found Python3: /usr/bin/python3.14 (found suitable version "3.14.4", minimum required is "3.10") found components: Interpreter
+-- Found OpenMP_CXX: -fopenmp (found version "4.5")
+-- Found OpenMP: TRUE (found version "4.5") found components: CXX
+-- Configuring done (4.9s)
+-- Generating done (0.1s)
+-- Build files have been written to: <repo>/build/exec2-openmp-release
+[0/2] Re-checking globbed directories...
+[1/2] Re-running CMake...
+-- IMCE dependency GoogleTest 1.18.0: cached archive, SHA-256 6e3191c1455468b3fc35a417fb565c1c5071aee1b7e7f85e30cf48a98d37d8b5
+-- IMCE dependency nlohmann_json 3.12.0: cached archive, SHA-256 42f6e95cad6ec532fd372391373363b62a14af6d771056dbfc86160e6dfff7aa
+-- Using the multi-header code from <repo>/build/exec2-openmp-release/_deps/nlohmann_json-src/include/
+-- Configuring done (1.0s)
+-- Generating done (0.2s)
+-- Build files have been written to: <repo>/build/exec2-openmp-release
+[0/4] Re-checking globbed directories...
+[1/201] Building CXX object foundation/CMakeFiles/imce_foundation.dir/src/layer.cc.o
+[2/201] Building CXX object solvers/CMakeFiles/imce_solvers.dir/src/layer.cc.o
+[3/201] Building CXX object kernels/CMakeFiles/imce_kernels.dir/src/layer.cc.o
+[4/201] Building CXX object engine/CMakeFiles/imce_engine.dir/src/layer.cc.o
+[5/201] Building CXX object foundation/CMakeFiles/imce_foundation.dir/core/src/assert.cc.o
+[6/201] Building CXX object foundation/CMakeFiles/imce_foundation.dir/records/generated/schema_files.cc.o
+[7/201] Building CXX object foundation/CMakeFiles/imce_foundation.dir/metering/src/resources.cc.o
+[8/201] Building CXX object foundation/CMakeFiles/imce_foundation.dir/runtime/exec2/src/exec2.cc.o
+[9/201] Building CXX object foundation/CMakeFiles/imce_foundation.dir/io/src/sha256.cc.o
+[10/201] Building CXX object foundation/CMakeFiles/imce_foundation.dir/runtime/src/runtime.cc.o
+[11/201] Building CXX object engine/CMakeFiles/imce_engine.dir/assess/src/assess.cc.o
+[12/201] Building CXX object _deps/googletest-build/googletest/CMakeFiles/gtest_main.dir/src/gtest_main.cc.o
+[13/201] Building CXX object foundation/CMakeFiles/imce_foundation.dir/core/src/status.cc.o
+[14/201] Building CXX object foundation/CMakeFiles/imce_foundation.dir/io/src/file.cc.o
+[15/201] Building CXX object foundation/CMakeFiles/imce_foundation.dir/metering/src/timer.cc.o
+[16/201] Building CXX object foundation/CMakeFiles/imce_foundation.dir/metering/src/clock.cc.o
+[17/201] Building CXX object CMakeFiles/imce_solvers_link.dir/imce_umbrella/solvers_link.cc.o
+[18/201] Building CXX object foundation/CMakeFiles/imce_foundation.dir/records/src/pattern.cc.o
+[19/201] Building CXX object engine/CMakeFiles/imce_engine.dir/select/src/select.cc.o
+[20/201] Building CXX object CMakeFiles/imce_kernels_link.dir/imce_umbrella/kernels_link.cc.o
+[21/201] Building CXX object foundation/CMakeFiles/imce_foundation.dir/records/src/contracts.cc.o
+[22/201] Building CXX object CMakeFiles/imce_foundation_link.dir/imce_umbrella/foundation_link.cc.o
+[23/201] Building CXX object CMakeFiles/imce_engine_link.dir/imce_umbrella/engine_link.cc.o
+[24/201] Building CXX object foundation/core/CMakeFiles/imce.foundation.core.allocation_test.dir/tests/allocation_test.cc.o
+[25/201] Building CXX object foundation/CMakeFiles/imce_foundation.dir/records/src/schema.cc.o
+[26/201] Building CXX object foundation/CMakeFiles/imce_foundation.dir/records/src/value.cc.o
+[27/201] Building CXX object foundation/core/CMakeFiles/imce.foundation.core.assert_test.dir/tests/assert_test.cc.o
+[28/201] Building CXX object foundation/core/CMakeFiles/imce_foundation_core_no_exceptions.dir/tests/no_exceptions.cc.o
+[29/201] Building CXX object engine/CMakeFiles/imce_engine.dir/catalog/src/catalog.cc.o
+[30/201] Building CXX object foundation/array/CMakeFiles/imce.foundation.array.layout_test.dir/tests/layout_test.cc.o
+[31/201] Building CXX object engine/CMakeFiles/imce_engine.dir/request/src/request.cc.o
+[32/201] Building CXX object foundation/core/CMakeFiles/imce.foundation.core.types_test.dir/tests/types_test.cc.o
+[33/201] Building CXX object foundation/prototypes/adr0012/CMakeFiles/imce_adr0012_prototypes.dir/upper/forward_difference.cc.o
+[34/201] Building CXX object foundation/prototypes/adr0012/CMakeFiles/imce_adr0012_prototypes.dir/src/exec.cc.o
+[35/201] Building CXX object foundation/prototypes/adr0012/CMakeFiles/imce_adr0012_prototypes.dir/upper/gather.cc.o
+[36/201] Building CXX object foundation/core/CMakeFiles/imce.foundation.core.status_test.dir/tests/status_test.cc.o
+[37/201] Building CXX object foundation/core/CMakeFiles/imce.foundation.core.result_test.dir/tests/result_test.cc.o
+[38/201] Building CXX object foundation/CMakeFiles/imce_foundation.dir/io/src/json.cc.o
+[39/201] Linking CXX static library foundation/libimce_foundation.a
+[40/201] Linking CXX static library kernels/libimce_kernels.a
+[41/201] Linking CXX static library solvers/libimce_solvers.a
+[42/201] Building CXX object engine/CMakeFiles/imce_engine.dir/run/src/run.cc.o
+[43/201] Building CXX object foundation/prototypes/adr0012/CMakeFiles/imce_adr0012_prototypes.dir/tests/prototypes_test.cc.o
+[44/201] Building CXX object foundation/io/CMakeFiles/imce.foundation.io.sha256_test.dir/tests/sha256_test.cc.o
+[45/201] Building CXX object foundation/array/CMakeFiles/imce.foundation.array.array_test.dir/tests/array_test.cc.o
+[46/201] Building CXX object foundation/io/CMakeFiles/imce.foundation.io.file_test.dir/tests/file_test.cc.o
+[47/201] Building CXX object foundation/array/CMakeFiles/imce.foundation.array.element_wise_test.dir/tests/element_wise_test.cc.o
+[48/201] Building CXX object foundation/metering/CMakeFiles/imce.foundation.metering.resources_test.dir/tests/resources_test.cc.o
+[49/201] Building CXX object engine/CMakeFiles/imce_engine.dir/record/src/record.cc.o
+[50/201] Building CXX object foundation/runtime/CMakeFiles/imce.foundation.runtime.memory_space_test.dir/tests/memory_space_test.cc.o
+[51/201] Building CXX object foundation/runtime/CMakeFiles/imce.foundation.runtime.device_test.dir/tests/device_test.cc.o
+[52/201] Building CXX object foundation/metering/CMakeFiles/imce.foundation.metering.clock_test.dir/tests/clock_test.cc.o
+[53/201] Building CXX object foundation/metering/CMakeFiles/imce.foundation.metering.timer_test.dir/tests/timer_test.cc.o
+[54/201] Building CXX object foundation/prototypes/conformance/CMakeFiles/imce.foundation.prototypes.conformance.parity_test.dir/tests/parity_test.cc.o
+[55/201] Building CXX object foundation/runtime/exec2/CMakeFiles/imce.foundation.runtime.exec2.openmp_test.dir/tests/openmp_test.cc.o
+[56/201] Building CXX object foundation/linalg/CMakeFiles/imce.foundation.linalg.tridiagonal_test.dir/tests/tridiagonal_test.cc.o
+[57/201] Building CXX object foundation/records/CMakeFiles/imce.foundation.records.schema_test.dir/tests/schema_test.cc.o
+[58/201] Building CXX object foundation/runtime/CMakeFiles/imce.foundation.runtime.buffer_test.dir/tests/buffer_test.cc.o
+[59/201] Building CXX object foundation/runtime/exec2/CMakeFiles/imce.foundation.runtime.exec2.context_test.dir/tests/context_test.cc.o
+[60/201] Building CXX object foundation/records/CMakeFiles/imce.foundation.records.value_test.dir/tests/value_test.cc.o
+[61/201] Building CXX object foundation/linalg/CMakeFiles/imce.foundation.linalg.blas1_test.dir/tests/blas1_test.cc.o
+[62/201] Building CXX object foundation/runtime/exec2/CMakeFiles/imce.foundation.runtime.exec2.range_test.dir/tests/range_test.cc.o
+[63/201] Building CXX object foundation/io/CMakeFiles/imce.foundation.io.json_test.dir/tests/json_test.cc.o
+[64/201] Building CXX object foundation/records/CMakeFiles/imce.foundation.records.contracts_test.dir/tests/contracts_test.cc.o
+[65/201] Building CXX object foundation/runtime/CMakeFiles/imce.foundation.runtime.parallel_test.dir/tests/parallel_test.cc.o
+[66/201] Building CXX object _deps/googletest-build/googletest/CMakeFiles/gtest.dir/src/gtest-all.cc.o
+[67/201] Linking CXX static library lib/libgtest.a
+[68/201] Linking CXX static library lib/libgtest_main.a
+[69/201] Building CXX object kernels/algebra/CMakeFiles/imce.kernels.algebra.dense_test.dir/tests/dense_test.cc.o
+[70/201] Building CXX object kernels/multiscale/CMakeFiles/imce.kernels.multiscale.reference_test.dir/tests/reference_test.cc.o
+[71/201] Building CXX object kernels/estimate/space/CMakeFiles/imce.kernels.estimate.space.algebraic_test.dir/tests/algebraic_test.cc.o
+[72/201] Building CXX object kernels/mesh/CMakeFiles/imce.kernels.mesh.uniform_mesh_test.dir/tests/uniform_mesh_test.cc.o
+[73/201] Building CXX object kernels/multiscale/CMakeFiles/imce.kernels.multiscale.effective_test.dir/tests/effective_test.cc.o
+[74/201] Building CXX object kernels/estimate/space/CMakeFiles/imce.kernels.estimate.space.model_error_test.dir/tests/model_error_test.cc.o
+[75/201] Building CXX object foundation/runtime/exec2/CMakeFiles/imce.foundation.runtime.exec2.reproducible_test.dir/tests/reproducible_test.cc.o
+[76/201] Building CXX object kernels/quadrature/CMakeFiles/imce.kernels.quadrature.rule_test.dir/tests/rule_test.cc.o
+[77/201] Building CXX object kernels/observe/CMakeFiles/imce.kernels.observe.sample_test.dir/tests/sample_test.cc.o
+[78/201] Building CXX object kernels/estimate/CMakeFiles/imce.kernels.estimate.step_doubling_test.dir/tests/step_doubling_test.cc.o
+[79/201] Building CXX object kernels/observe/CMakeFiles/imce.kernels.observe.norm_test.dir/tests/norm_test.cc.o
+[80/201] Building CXX object kernels/quadrature/CMakeFiles/imce.kernels.quadrature.integrate_test.dir/tests/integrate_test.cc.o
+[81/201] Building CXX object kernels/estimate/space/CMakeFiles/imce.kernels.estimate.space.mesh_doubling_test.dir/tests/mesh_doubling_test.cc.o
+[82/201] Building CXX object kernels/algebra/CMakeFiles/imce.kernels.algebra.newton_test.dir/tests/newton_test.cc.o
+[83/201] Linking CXX static library engine/libimce_engine.a
+[84/201] Building CXX object kernels/space/CMakeFiles/imce.kernels.space.reference_test.dir/tests/reference_test.cc.o
+[85/201] Building CXX object kernels/space/semidiscrete/CMakeFiles/imce.kernels.space.semidiscrete.semidiscrete_test.dir/tests/semidiscrete_test.cc.o
+[86/201] Building CXX object kernels/space/CMakeFiles/imce.kernels.space.elliptic_test.dir/tests/elliptic_test.cc.o
+[87/201] Building CXX object kernels/estimate/space/CMakeFiles/imce.kernels.estimate.space.reference_test.dir/tests/reference_test.cc.o
+[88/201] Building CXX object solvers/ode/CMakeFiles/imce.solvers.ode.consumer_test.dir/tests/consumer_test.cc.o
+[89/201] Building CXX object kernels/time/semidiscrete/CMakeFiles/imce.kernels.time.semidiscrete.c_algebra_test.dir/tests/c_algebra_test.cc.o
+[90/201] Building CXX object kernels/time/semidiscrete/CMakeFiles/imce.kernels.time.semidiscrete.c_orders_test.dir/tests/c_orders_test.cc.o
+[91/201] Building CXX object kernels/estimate/CMakeFiles/imce.kernels.estimate.reference_test.dir/tests/reference_test.cc.o
+[92/201] Building CXX object kernels/time/CMakeFiles/imce.kernels.time.stability_test.dir/tests/stability_test.cc.o
+[93/201] Building CXX object solvers/ode/CMakeFiles/imce.solvers.ode.catalog_test.dir/tests/catalog_test.cc.o
+[94/201] Building CXX object kernels/time/CMakeFiles/imce.kernels.time.reference_test.dir/tests/reference_test.cc.o
+[95/201] Building CXX object engine/assess/CMakeFiles/imce.engine.assess.fixtures_test.dir/tests/fixtures_test.cc.o
+[96/201] Building CXX object engine/assess/CMakeFiles/imce.engine.assess.interface_test.dir/tests/interface_test.cc.o
+[97/201] Building CXX object foundation/runtime/exec2/CMakeFiles/imce.foundation.runtime.exec2.execute_test.dir/tests/execute_test.cc.o
+[98/201] Building CXX object solvers/ode/CMakeFiles/imce.solvers.ode.observer_test.dir/tests/observer_test.cc.o
+[99/201] Building CXX object engine/assess/CMakeFiles/imce.engine.assess.table_test.dir/tests/table_test.cc.o
+[100/201] Building CXX object engine/catalog/CMakeFiles/imce.engine.catalog.filter_test.dir/tests/filter_test.cc.o
+[101/201] Building CXX object engine/catalog/CMakeFiles/imce.engine.catalog.fixtures_test.dir/tests/fixtures_test.cc.o
+[102/201] Building CXX object kernels/time/CMakeFiles/imce.kernels.time.step_test.dir/tests/step_test.cc.o
+[103/201] Linking CXX executable imce_foundation_link
+[104/201] Linking CXX executable imce_kernels_link
+[105/201] Linking CXX executable imce_solvers_link
+[106/201] Linking CXX executable imce_engine_link
+[107/201] Building CXX object engine/catalog/CMakeFiles/imce.engine.catalog.card_test.dir/tests/card_test.cc.o
+[108/201] Linking CXX executable foundation/array/imce.foundation.array.array_test
+[109/201] Linking CXX executable foundation/array/imce.foundation.array.element_wise_test
+[110/201] Linking CXX executable foundation/array/imce.foundation.array.layout_test
+[111/201] Linking CXX executable foundation/core/imce.foundation.core.allocation_test
+[112/201] Linking CXX executable foundation/core/imce.foundation.core.assert_test
+[113/201] Linking CXX executable foundation/core/imce.foundation.core.result_test
+[114/201] Linking CXX static library foundation/core/libimce_foundation_core_no_exceptions.a
+[115/201] Linking CXX executable foundation/core/imce.foundation.core.status_test
+[116/201] Building CXX object solvers/ode/CMakeFiles/imce.solvers.ode.relaxation_test.dir/tests/relaxation_test.cc.o
+[117/201] Linking CXX executable foundation/core/imce.foundation.core.types_test
+[118/201] Linking CXX executable foundation/io/imce.foundation.io.file_test
+[119/201] Linking CXX executable foundation/io/imce.foundation.io.json_test
+[120/201] Linking CXX executable foundation/io/imce.foundation.io.sha256_test
+[121/201] Building CXX object engine/request/CMakeFiles/imce.engine.request.semantic_test.dir/tests/semantic_test.cc.o
+[122/201] Linking CXX executable foundation/linalg/imce.foundation.linalg.blas1_test
+[123/201] Building CXX object engine/request/CMakeFiles/imce.engine.request.fixtures_test.dir/tests/fixtures_test.cc.o
+[124/201] Linking CXX executable foundation/linalg/imce.foundation.linalg.tridiagonal_test
+[125/201] Linking CXX executable foundation/metering/imce.foundation.metering.resources_test
+[126/201] Linking CXX executable foundation/metering/imce.foundation.metering.clock_test
+[127/201] Linking CXX executable foundation/prototypes/adr0012/imce_adr0012_prototypes
+[128/201] Linking CXX executable foundation/records/imce.foundation.records.schema_test
+[129/201] Linking CXX executable foundation/metering/imce.foundation.metering.timer_test
+[130/201] Linking CXX executable foundation/prototypes/conformance/imce.foundation.prototypes.conformance.parity_test
+[131/201] Linking CXX executable foundation/records/imce.foundation.records.contracts_test
+[132/201] Linking CXX executable foundation/runtime/imce.foundation.runtime.buffer_test
+[133/201] Linking CXX executable foundation/records/imce.foundation.records.value_test
+[134/201] Linking CXX executable foundation/runtime/imce.foundation.runtime.device_test
+[135/201] Linking CXX executable foundation/runtime/imce.foundation.runtime.memory_space_test
+[136/201] Linking CXX executable foundation/runtime/imce.foundation.runtime.parallel_test
+[137/201] Linking CXX executable foundation/runtime/exec2/imce.foundation.runtime.exec2.execute_test
+[138/201] Linking CXX executable foundation/runtime/exec2/imce.foundation.runtime.exec2.context_test
+[139/201] Linking CXX executable foundation/runtime/exec2/imce.foundation.runtime.exec2.range_test
+[140/201] Linking CXX executable foundation/runtime/exec2/imce.foundation.runtime.exec2.openmp_test
+[141/201] Building CXX object kernels/time/CMakeFiles/imce.kernels.time.control_test.dir/tests/control_test.cc.o
+[142/201] Linking CXX executable kernels/estimate/imce.kernels.estimate.reference_test
+[143/201] Linking CXX executable kernels/algebra/imce.kernels.algebra.newton_test
+[144/201] Linking CXX executable foundation/runtime/exec2/imce.foundation.runtime.exec2.reproducible_test
+[145/201] Linking CXX executable kernels/algebra/imce.kernels.algebra.dense_test
+[146/201] Linking CXX executable kernels/estimate/imce.kernels.estimate.step_doubling_test
+[147/201] Building CXX object engine/select/CMakeFiles/imce.engine.select.rule_test.dir/tests/rule_test.cc.o
+[148/201] Linking CXX executable kernels/estimate/space/imce.kernels.estimate.space.algebraic_test
+[149/201] Building CXX object engine/select/CMakeFiles/imce.engine.select.interface_test.dir/tests/interface_test.cc.o
+[150/201] Linking CXX executable kernels/estimate/space/imce.kernels.estimate.space.mesh_doubling_test
+[151/201] Linking CXX executable kernels/estimate/space/imce.kernels.estimate.space.reference_test
+[152/201] Linking CXX executable kernels/multiscale/imce.kernels.multiscale.effective_test
+[153/201] Linking CXX executable kernels/estimate/space/imce.kernels.estimate.space.model_error_test
+[154/201] Linking CXX executable kernels/mesh/imce.kernels.mesh.uniform_mesh_test
+[155/201] Linking CXX executable kernels/multiscale/imce.kernels.multiscale.reference_test
+[156/201] Linking CXX executable kernels/observe/imce.kernels.observe.norm_test
+[157/201] Linking CXX executable kernels/observe/imce.kernels.observe.sample_test
+[158/201] Linking CXX executable kernels/quadrature/imce.kernels.quadrature.integrate_test
+[159/201] Linking CXX executable kernels/quadrature/imce.kernels.quadrature.rule_test
+[160/201] Linking CXX executable kernels/space/semidiscrete/imce.kernels.space.semidiscrete.semidiscrete_test
+[161/201] Linking CXX executable kernels/space/imce.kernels.space.elliptic_test
+[162/201] Linking CXX executable kernels/space/imce.kernels.space.reference_test
+[163/201] Linking CXX executable kernels/time/imce.kernels.time.reference_test
+[164/201] Linking CXX executable kernels/time/imce.kernels.time.stability_test
+[165/201] Linking CXX executable kernels/time/imce.kernels.time.control_test
+[166/201] Linking CXX executable kernels/time/imce.kernels.time.step_test
+[167/201] Linking CXX executable kernels/time/semidiscrete/imce.kernels.time.semidiscrete.c_algebra_test
+[168/201] Linking CXX executable solvers/ode/imce.solvers.ode.catalog_test
+[169/201] Linking CXX executable kernels/time/semidiscrete/imce.kernels.time.semidiscrete.c_orders_test
+[170/201] Linking CXX executable solvers/ode/imce.solvers.ode.relaxation_test
+[171/201] Linking CXX executable solvers/ode/imce.solvers.ode.consumer_test
+[172/201] Linking CXX executable solvers/ode/imce.solvers.ode.observer_test
+[173/201] Linking CXX executable engine/catalog/imce.engine.catalog.card_test
+[174/201] Linking CXX executable engine/assess/imce.engine.assess.table_test
+[175/201] Linking CXX executable engine/assess/imce.engine.assess.fixtures_test
+[176/201] Linking CXX executable engine/assess/imce.engine.assess.interface_test
+[177/201] Linking CXX executable engine/catalog/imce.engine.catalog.filter_test
+[178/201] Linking CXX executable engine/request/imce.engine.request.fixtures_test
+[179/201] Linking CXX executable engine/catalog/imce.engine.catalog.fixtures_test
+[180/201] Linking CXX executable engine/select/imce.engine.select.interface_test
+[181/201] Linking CXX executable engine/select/imce.engine.select.rule_test
+[182/201] Linking CXX executable engine/request/imce.engine.request.semantic_test
+[183/201] Building CXX object engine/select/CMakeFiles/imce.engine.select.select_test.dir/tests/select_test.cc.o
+[184/201] Linking CXX executable engine/select/imce.engine.select.select_test
+[185/201] Building CXX object engine/record/CMakeFiles/imce.engine.record.export_test.dir/tests/export_test.cc.o
+[186/201] Building CXX object kernels/time/semidiscrete/CMakeFiles/imce.kernels.time.semidiscrete.imex_test.dir/tests/imex_test.cc.o
+[187/201] Linking CXX executable engine/record/imce.engine.record.export_test
+[188/201] Linking CXX executable kernels/time/semidiscrete/imce.kernels.time.semidiscrete.imex_test
+[189/201] Building CXX object engine/select/CMakeFiles/imce.engine.select.trials_test.dir/tests/trials_test.cc.o
+[190/201] Linking CXX executable engine/select/imce.engine.select.trials_test
+[191/201] Building CXX object engine/run/CMakeFiles/imce.engine.run.interface_test.dir/tests/interface_test.cc.o
+[192/201] Linking CXX executable engine/run/imce.engine.run.interface_test
+[193/201] Building CXX object engine/run/CMakeFiles/imce.engine.run.charges_test.dir/tests/charges_test.cc.o
+[194/201] Linking CXX executable engine/run/imce.engine.run.charges_test
+[195/201] Building CXX object engine/run/CMakeFiles/imce.engine.run.retry_test.dir/tests/retry_test.cc.o
+[196/201] Building CXX object engine/record/CMakeFiles/imce.engine.record.replay_test.dir/tests/replay_test.cc.o
+[197/201] Linking CXX executable engine/run/imce.engine.run.retry_test
+[198/201] Linking CXX executable engine/record/imce.engine.record.replay_test
+Test project <repo>/build/exec2-openmp-release
+        Start   1: imce.foundation.link
+  1/118 Test   #1: imce.foundation.link ...........................................................   Passed    0.00 sec
+        Start   6: imce.foundation.array.array
+  2/118 Test   #6: imce.foundation.array.array ....................................................   Passed    0.00 sec
+        Start   7: imce.foundation.array.element_wise
+  3/118 Test   #7: imce.foundation.array.element_wise .............................................   Passed    0.00 sec
+        Start   8: imce.foundation.array.layout
+  4/118 Test   #8: imce.foundation.array.layout ...................................................   Passed    0.00 sec
+        Start   9: imce.foundation.array.no_exceptions
+  5/118 Test   #9: imce.foundation.array.no_exceptions ............................................   Passed    1.11 sec
+        Start  10: imce.foundation.array.interface
+  6/118 Test  #10: imce.foundation.array.interface ................................................   Passed    0.42 sec
+        Start  11: imce.foundation.array.interface_mutant_none
+  7/118 Test  #11: imce.foundation.array.interface_mutant_none ....................................   Passed    0.59 sec
+        Start  12: imce.foundation.array.interface_mutant_extra_space
+  8/118 Test  #12: imce.foundation.array.interface_mutant_extra_space .............................   Passed    0.42 sec
+        Start  13: imce.foundation.array.interface_mutant_missing_space
+  9/118 Test  #13: imce.foundation.array.interface_mutant_missing_space ...........................   Passed    0.44 sec
+        Start  14: imce.foundation.array.interface_mutant_repeated_space
+ 10/118 Test  #14: imce.foundation.array.interface_mutant_repeated_space ..........................   Passed    0.01 sec
+        Start  15: imce.foundation.array.interface_mutant_unknown_layout
+ 11/118 Test  #15: imce.foundation.array.interface_mutant_unknown_layout ..........................   Passed    0.42 sec
+        Start  16: imce.foundation.array.interface_mutant_unknown_operation
+ 12/118 Test  #16: imce.foundation.array.interface_mutant_unknown_operation .......................   Passed    0.44 sec
+        Start  17: imce.foundation.array.interface_mutant_missing_header
+ 13/118 Test  #17: imce.foundation.array.interface_mutant_missing_header ..........................   Passed    0.08 sec
+        Start  18: imce.foundation.array.interface_mutant_runtime_differs
+ 14/118 Test  #18: imce.foundation.array.interface_mutant_runtime_differs .........................   Passed    0.38 sec
+        Start  19: imce.foundation.array.docs
+ 15/118 Test  #19: imce.foundation.array.docs .....................................................   Passed    0.06 sec
+        Start  20: imce.foundation.core.allocation
+ 16/118 Test  #20: imce.foundation.core.allocation ................................................   Passed    0.00 sec
+        Start  21: imce.foundation.core.assert
+ 17/118 Test  #21: imce.foundation.core.assert ....................................................   Passed    0.00 sec
+        Start  22: imce.foundation.core.result
+ 18/118 Test  #22: imce.foundation.core.result ....................................................   Passed    0.01 sec
+        Start  23: imce.foundation.core.status
+ 19/118 Test  #23: imce.foundation.core.status ....................................................   Passed    0.00 sec
+        Start  24: imce.foundation.core.types
+ 20/118 Test  #24: imce.foundation.core.types .....................................................   Passed    0.00 sec
+        Start  25: imce.foundation.core.no_exceptions
+ 21/118 Test  #25: imce.foundation.core.no_exceptions .............................................   Passed    0.03 sec
+        Start  26: imce.foundation.core.docs
+ 22/118 Test  #26: imce.foundation.core.docs ......................................................   Passed    0.05 sec
+        Start  27: imce.foundation.core.docs_mutant
+ 23/118 Test  #27: imce.foundation.core.docs_mutant ...............................................   Passed    0.02 sec
+        Start  28: imce.foundation.io.file
+ 24/118 Test  #28: imce.foundation.io.file ........................................................   Passed    0.00 sec
+        Start  31: imce.foundation.io.locales
+ 25/118 Test  #31: imce.foundation.io.locales .....................................................   Passed    2.14 sec
+        Start  29: imce.foundation.io.json
+ 26/118 Test  #29: imce.foundation.io.json ........................................................   Passed    0.51 sec
+        Start  30: imce.foundation.io.sha256
+ 27/118 Test  #30: imce.foundation.io.sha256 ......................................................   Passed    0.07 sec
+        Start  32: imce.foundation.io.no_exceptions
+ 28/118 Test  #32: imce.foundation.io.no_exceptions ...............................................   Passed    1.24 sec
+        Start  33: imce.foundation.io.docs
+ 29/118 Test  #33: imce.foundation.io.docs ........................................................   Passed    0.05 sec
+        Start  34: imce.foundation.linalg.blas1
+ 30/118 Test  #34: imce.foundation.linalg.blas1 ...................................................   Passed    0.00 sec
+        Start  35: imce.foundation.linalg.tridiagonal
+ 31/118 Test  #35: imce.foundation.linalg.tridiagonal .............................................   Passed    0.00 sec
+        Start  36: imce.foundation.linalg.no_exceptions
+ 32/118 Test  #36: imce.foundation.linalg.no_exceptions ...........................................   Passed    1.24 sec
+        Start  37: imce.foundation.linalg.docs
+ 33/118 Test  #37: imce.foundation.linalg.docs ....................................................   Passed    0.04 sec
+        Start  38: imce.foundation.metering.clock
+ 34/118 Test  #38: imce.foundation.metering.clock .................................................   Passed    0.00 sec
+        Start  39: imce.foundation.metering.resources
+ 35/118 Test  #39: imce.foundation.metering.resources .............................................   Passed    0.03 sec
+        Start  40: imce.foundation.metering.timer
+ 36/118 Test  #40: imce.foundation.metering.timer .................................................   Passed    0.00 sec
+        Start  41: imce.foundation.metering.no_exceptions
+ 37/118 Test  #41: imce.foundation.metering.no_exceptions .........................................   Passed    1.11 sec
+        Start  42: imce.foundation.metering.docs
+ 38/118 Test  #42: imce.foundation.metering.docs ..................................................   Passed    0.04 sec
+        Start  43: imce.foundation.prototypes.adr0012
+ 39/118 Test  #43: imce.foundation.prototypes.adr0012 .............................................   Passed    0.00 sec
+        Start  44: imce.foundation.prototypes.adr0012.upper_is_vendor_free
+ 40/118 Test  #44: imce.foundation.prototypes.adr0012.upper_is_vendor_free ........................   Passed    0.01 sec
+        Start  45: imce.foundation.prototypes.adr0012.interface_matches
+ 41/118 Test  #45: imce.foundation.prototypes.adr0012.interface_matches ...........................   Passed    0.37 sec
+        Start  46: imce.foundation.prototypes.adr0012.interface_mutant_none
+ 42/118 Test  #46: imce.foundation.prototypes.adr0012.interface_mutant_none .......................   Passed    0.34 sec
+        Start  47: imce.foundation.prototypes.adr0012.interface_mutant_detail_primitive
+ 43/118 Test  #47: imce.foundation.prototypes.adr0012.interface_mutant_detail_primitive ...........   Passed    0.35 sec
+        Start  48: imce.foundation.prototypes.adr0012.interface_mutant_nested_primitive
+ 44/118 Test  #48: imce.foundation.prototypes.adr0012.interface_mutant_nested_primitive ...........   Passed    0.30 sec
+        Start  49: imce.foundation.prototypes.adr0012.interface_mutant_type_primitive
+ 45/118 Test  #49: imce.foundation.prototypes.adr0012.interface_mutant_type_primitive .............   Passed    0.35 sec
+        Start  50: imce.foundation.prototypes.adr0012.interface_mutant_object_primitive
+ 46/118 Test  #50: imce.foundation.prototypes.adr0012.interface_mutant_object_primitive ...........   Passed    0.37 sec
+        Start  51: imce.foundation.prototypes.adr0012.interface_mutant_type_template_primitive
+ 47/118 Test  #51: imce.foundation.prototypes.adr0012.interface_mutant_type_template_primitive ....   Passed    0.38 sec
+        Start  52: imce.foundation.prototypes.adr0012.interface_mutant_value_template_primitive
+ 48/118 Test  #52: imce.foundation.prototypes.adr0012.interface_mutant_value_template_primitive ...   Passed    0.40 sec
+        Start  53: imce.foundation.prototypes.adr0012.interface_mutant_object_list
+ 49/118 Test  #53: imce.foundation.prototypes.adr0012.interface_mutant_object_list ................   Passed    0.06 sec
+        Start  54: imce.foundation.prototypes.adr0012.interface_mutant_empty_space
+ 50/118 Test  #54: imce.foundation.prototypes.adr0012.interface_mutant_empty_space ................   Passed    0.34 sec
+        Start  55: imce.foundation.prototypes.adr0012.interface_mutant_empty_primitive
+ 51/118 Test  #55: imce.foundation.prototypes.adr0012.interface_mutant_empty_primitive ............   Passed    0.04 sec
+        Start  56: imce.foundation.prototypes.adr0012.interface_mutant_empty_annotation
+ 52/118 Test  #56: imce.foundation.prototypes.adr0012.interface_mutant_empty_annotation ...........   Passed    0.29 sec
+        Start  57: imce.foundation.prototypes.adr0012.interface_mutant_comment_annotation
+ 53/118 Test  #57: imce.foundation.prototypes.adr0012.interface_mutant_comment_annotation .........   Passed    0.30 sec
+        Start  58: imce.foundation.prototypes.adr0012.interface_mutant_disabled_annotation
+ 54/118 Test  #58: imce.foundation.prototypes.adr0012.interface_mutant_disabled_annotation ........   Passed    0.32 sec
+        Start  59: imce.foundation.prototypes.adr0012.interface_mutant_typo_annotation
+ 55/118 Test  #59: imce.foundation.prototypes.adr0012.interface_mutant_typo_annotation ............   Passed    0.33 sec
+        Start  60: imce.foundation.prototypes.adr0012.interface_mutant_decision_history
+ 56/118 Test  #60: imce.foundation.prototypes.adr0012.interface_mutant_decision_history ...........   Passed    0.32 sec
+        Start  61: imce.foundation.prototypes.adr0012.interface_mutant_fenced_history
+ 57/118 Test  #61: imce.foundation.prototypes.adr0012.interface_mutant_fenced_history .............   Passed    0.29 sec
+        Start  62: imce.foundation.prototypes.adr0012.interface_mutant_tilde_history
+ 58/118 Test  #62: imce.foundation.prototypes.adr0012.interface_mutant_tilde_history ..............   Passed    0.30 sec
+        Start  63: imce.foundation.prototypes.adr0012.interface_mutant_indented_history
+ 59/118 Test  #63: imce.foundation.prototypes.adr0012.interface_mutant_indented_history ...........   Passed    0.30 sec
+        Start  64: imce.foundation.prototypes.adr0012.interface_mutant_spaced_heading
+ 60/118 Test  #64: imce.foundation.prototypes.adr0012.interface_mutant_spaced_heading .............   Passed    0.33 sec
+        Start  65: imce.foundation.prototypes.adr0012.interface_mutant_semicolon_heading
+ 61/118 Test  #65: imce.foundation.prototypes.adr0012.interface_mutant_semicolon_heading ..........   Passed    0.69 sec
+        Start  66: imce.foundation.prototypes.adr0012.interface_mutant_eof_heading
+ 62/118 Test  #66: imce.foundation.prototypes.adr0012.interface_mutant_eof_heading ................   Passed    0.29 sec
+        Start  67: imce.foundation.prototypes.adr0012.upper_check_refuses_vendor_header
+ 63/118 Test  #67: imce.foundation.prototypes.adr0012.upper_check_refuses_vendor_header ...........   Passed    0.01 sec
+        Start  68: imce.foundation.prototypes.adr0012.upper_check_refuses_toolkit_header
+ 64/118 Test  #68: imce.foundation.prototypes.adr0012.upper_check_refuses_toolkit_header ..........   Passed    0.01 sec
+        Start  69: imce.foundation.prototypes.adr0012.upper_check_refuses_nv_header
+ 65/118 Test  #69: imce.foundation.prototypes.adr0012.upper_check_refuses_nv_header ...............   Passed    0.01 sec
+        Start  70: imce.foundation.prototypes.adr0012.upper_check_refuses_quoted_header
+ 66/118 Test  #70: imce.foundation.prototypes.adr0012.upper_check_refuses_quoted_header ...........   Passed    0.01 sec
+        Start  71: imce.foundation.prototypes.adr0012.upper_check_refuses_comment_include
+ 67/118 Test  #71: imce.foundation.prototypes.adr0012.upper_check_refuses_comment_include .........   Passed    0.01 sec
+        Start  72: imce.foundation.prototypes.adr0012.upper_check_refuses_range_comment
+ 68/118 Test  #72: imce.foundation.prototypes.adr0012.upper_check_refuses_range_comment ...........   Passed    0.01 sec
+        Start  73: imce.foundation.prototypes.adr0012.upper_check_refuses_block_comment_end
+ 69/118 Test  #73: imce.foundation.prototypes.adr0012.upper_check_refuses_block_comment_end .......   Passed    0.01 sec
+        Start  74: imce.foundation.prototypes.adr0012.upper_check_refuses_string_literal
+ 70/118 Test  #74: imce.foundation.prototypes.adr0012.upper_check_refuses_string_literal ..........   Passed    0.01 sec
+        Start  75: imce.foundation.prototypes.adr0012.upper_check_refuses_raw_string
+ 71/118 Test  #75: imce.foundation.prototypes.adr0012.upper_check_refuses_raw_string ..............   Passed    0.01 sec
+        Start  76: imce.foundation.prototypes.adr0012.upper_check_refuses_digit_separator
+ 72/118 Test  #76: imce.foundation.prototypes.adr0012.upper_check_refuses_digit_separator .........   Passed    0.01 sec
+        Start  77: imce.foundation.prototypes.adr0012.upper_check_refuses_runtime_call
+ 73/118 Test  #77: imce.foundation.prototypes.adr0012.upper_check_refuses_runtime_call ............   Passed    0.01 sec
+        Start  78: imce.foundation.prototypes.adr0012.upper_check_refuses_runtime_call_2d
+ 74/118 Test  #78: imce.foundation.prototypes.adr0012.upper_check_refuses_runtime_call_2d .........   Passed    0.01 sec
+        Start  79: imce.foundation.prototypes.adr0012.upper_check_refuses_profiler_call
+ 75/118 Test  #79: imce.foundation.prototypes.adr0012.upper_check_refuses_profiler_call ...........   Passed    0.01 sec
+        Start  80: imce.foundation.prototypes.adr0012.upper_check_refuses_launch
+ 76/118 Test  #80: imce.foundation.prototypes.adr0012.upper_check_refuses_launch ..................   Passed    0.01 sec
+        Start  81: imce.foundation.prototypes.adr0012.upper_check_refuses_annotation
+ 77/118 Test  #81: imce.foundation.prototypes.adr0012.upper_check_refuses_annotation ..............   Passed    0.01 sec
+        Start  82: imce.foundation.prototypes.adr0012.upper_check_refuses_grid_constant
+ 78/118 Test  #82: imce.foundation.prototypes.adr0012.upper_check_refuses_grid_constant ...........   Passed    0.01 sec
+        Start  83: imce.foundation.prototypes.conformance.parity
+ 79/118 Test  #83: imce.foundation.prototypes.conformance.parity ..................................   Passed    0.00 sec
+        Start  84: imce.foundation.records.contracts
+ 80/118 Test  #84: imce.foundation.records.contracts ..............................................   Passed    0.32 sec
+        Start  85: imce.foundation.records.schema
+ 81/118 Test  #85: imce.foundation.records.schema .................................................   Passed    0.02 sec
+        Start  86: imce.foundation.records.value
+ 82/118 Test  #86: imce.foundation.records.value ..................................................   Passed    0.00 sec
+        Start  87: imce.foundation.records.reference
+ 83/118 Test  #87: imce.foundation.records.reference ..............................................   Passed    1.54 sec
+        Start  88: imce.foundation.records.no_exceptions
+ 84/118 Test  #88: imce.foundation.records.no_exceptions ..........................................   Passed    1.87 sec
+        Start  89: imce.foundation.records.docs
+ 85/118 Test  #89: imce.foundation.records.docs ...................................................   Passed    0.09 sec
+        Start  90: imce.foundation.runtime.buffer
+ 86/118 Test  #90: imce.foundation.runtime.buffer .................................................   Passed    0.00 sec
+        Start  91: imce.foundation.runtime.device
+ 87/118 Test  #91: imce.foundation.runtime.device .................................................   Passed    0.00 sec
+        Start  92: imce.foundation.runtime.memory_space
+ 88/118 Test  #92: imce.foundation.runtime.memory_space ...........................................   Passed    0.00 sec
+        Start  93: imce.foundation.runtime.parallel
+ 89/118 Test  #93: imce.foundation.runtime.parallel ...............................................   Passed    0.01 sec
+        Start  94: imce.foundation.runtime.no_exceptions
+ 90/118 Test  #94: imce.foundation.runtime.no_exceptions ..........................................   Passed    2.52 sec
+        Start  95: imce.foundation.runtime.interface
+ 91/118 Test  #95: imce.foundation.runtime.interface ..............................................   Passed    1.72 sec
+        Start  96: imce.foundation.runtime.interface_mutant_none
+ 92/118 Test  #96: imce.foundation.runtime.interface_mutant_none ..................................   Passed    1.50 sec
+        Start  97: imce.foundation.runtime.interface_mutant_extra_space
+ 93/118 Test  #97: imce.foundation.runtime.interface_mutant_extra_space ...........................   Passed    1.07 sec
+        Start  98: imce.foundation.runtime.interface_mutant_missing_space
+ 94/118 Test  #98: imce.foundation.runtime.interface_mutant_missing_space .........................   Passed    0.94 sec
+        Start  99: imce.foundation.runtime.interface_mutant_repeated_space
+ 95/118 Test  #99: imce.foundation.runtime.interface_mutant_repeated_space ........................   Passed    0.01 sec
+        Start 100: imce.foundation.runtime.interface_mutant_unknown_primitive
+ 96/118 Test #100: imce.foundation.runtime.interface_mutant_unknown_primitive .....................   Passed    1.01 sec
+        Start 101: imce.foundation.runtime.interface_mutant_missing_annotation
+ 97/118 Test #101: imce.foundation.runtime.interface_mutant_missing_annotation ....................   Passed    0.97 sec
+        Start 102: imce.foundation.runtime.docs
+ 98/118 Test #102: imce.foundation.runtime.docs ...................................................   Passed    0.05 sec
+        Start 103: imce.foundation.runtime.exec2.context
+ 99/118 Test #103: imce.foundation.runtime.exec2.context ..........................................   Passed    0.00 sec
+        Start 104: imce.foundation.runtime.exec2.execute
+100/118 Test #104: imce.foundation.runtime.exec2.execute ..........................................   Passed    0.08 sec
+        Start 105: imce.foundation.runtime.exec2.openmp
+101/118 Test #105: imce.foundation.runtime.exec2.openmp ...........................................   Passed    0.03 sec
+        Start 106: imce.foundation.runtime.exec2.range
+102/118 Test #106: imce.foundation.runtime.exec2.range ............................................   Passed    0.00 sec
+        Start 107: imce.foundation.runtime.exec2.reproducible
+103/118 Test #107: imce.foundation.runtime.exec2.reproducible .....................................   Passed    1.08 sec
+        Start 108: imce.foundation.runtime.exec2.no_exceptions
+104/118 Test #108: imce.foundation.runtime.exec2.no_exceptions ....................................   Passed    2.00 sec
+        Start 109: imce.foundation.runtime.exec2.interface
+105/118 Test #109: imce.foundation.runtime.exec2.interface ........................................   Passed    0.93 sec
+        Start 110: imce.foundation.runtime.exec2.interface_mutant_none
+106/118 Test #110: imce.foundation.runtime.exec2.interface_mutant_none ............................   Passed    0.92 sec
+        Start 111: imce.foundation.runtime.exec2.interface_mutant_missing_reducer
+107/118 Test #111: imce.foundation.runtime.exec2.interface_mutant_missing_reducer .................   Passed    0.01 sec
+        Start 112: imce.foundation.runtime.exec2.interface_mutant_unknown_reducer
+108/118 Test #112: imce.foundation.runtime.exec2.interface_mutant_unknown_reducer .................   Passed    0.01 sec
+        Start 113: imce.foundation.runtime.exec2.interface_mutant_missing_rank
+109/118 Test #113: imce.foundation.runtime.exec2.interface_mutant_missing_rank ....................   Passed    0.01 sec
+        Start 114: imce.foundation.runtime.exec2.interface_mutant_repeated_rank
+110/118 Test #114: imce.foundation.runtime.exec2.interface_mutant_repeated_rank ...................   Passed    0.01 sec
+        Start 115: imce.foundation.runtime.exec2.interface_mutant_wrong_chunk
+111/118 Test #115: imce.foundation.runtime.exec2.interface_mutant_wrong_chunk .....................   Passed    0.93 sec
+        Start 116: imce.foundation.runtime.exec2.interface_mutant_unknown_field
+112/118 Test #116: imce.foundation.runtime.exec2.interface_mutant_unknown_field ...................   Passed    0.94 sec
+        Start 117: imce.foundation.runtime.exec2.interface_mutant_unknown_backend
+113/118 Test #117: imce.foundation.runtime.exec2.interface_mutant_unknown_backend .................   Passed    0.97 sec
+        Start 118: imce.foundation.runtime.exec2.interface_mutant_missing_device
+114/118 Test #118: imce.foundation.runtime.exec2.interface_mutant_missing_device ..................   Passed    0.01 sec
+        Start 119: imce.foundation.runtime.exec2.interface_mutant_runtime_differs
+115/118 Test #119: imce.foundation.runtime.exec2.interface_mutant_runtime_differs .................   Passed    0.01 sec
+        Start 120: imce.foundation.runtime.exec2.interface_mutant_static_field
+116/118 Test #120: imce.foundation.runtime.exec2.interface_mutant_static_field ....................   Passed    0.91 sec
+        Start 121: imce.foundation.runtime.exec2.interface_mutant_string_chunk
+117/118 Test #121: imce.foundation.runtime.exec2.interface_mutant_string_chunk ....................   Passed    0.01 sec
+        Start 122: imce.foundation.runtime.exec2.docs
+118/118 Test #122: imce.foundation.runtime.exec2.docs .............................................   Passed    0.06 sec
+
+100% tests passed out of 118
+
+Label Time Summary:
+architecture    =   0.00 sec*proc (1 test)
+docs            =   0.48 sec*proc (9 tests)
+foundation      =  33.59 sec*proc (78 tests)
+
+Total Test time (real) =  40.85 sec
+UpdateCTestConfiguration  from :<repo>/build/exec2-openmp-release/DartConfiguration.tcl
+Parse Config file:<repo>/build/exec2-openmp-release/DartConfiguration.tcl
+Test project <repo>/build/exec2-openmp-release
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 103
+      Start 103: imce.foundation.runtime.exec2.context
+
+103: Test command: <repo>/build/exec2-openmp-release/foundation/runtime/exec2/imce.foundation.runtime.exec2.context_test
+103: Working Directory: <repo>/build/exec2-openmp-release/foundation/runtime/exec2
+103: Test timeout computed to be: 60
+103: Running main() from <repo>/build/exec2-openmp-release/_deps/googletest-src/googletest/src/gtest_main.cc
+103: [==========] Running 8 tests from 2 test suites.
+103: [----------] Global test environment set-up.
+103: [----------] 6 tests from Context
+103: [ RUN      ] Context.AHostContextCarriesItsSettings
+103: [       OK ] Context.AHostContextCarriesItsSettings (0 ms)
+103: [ RUN      ] Context.ADeviceContextCarriesItsDevice
+103: [       OK ] Context.ADeviceContextCarriesItsDevice (0 ms)
+103: [ RUN      ] Context.TheProcessGroupIsTheCallingProcessAlone
+103: [       OK ] Context.TheProcessGroupIsTheCallingProcessAlone (0 ms)
+103: [ RUN      ] Context.TheAutomaticBackendIsOpenMPWhereCompiledIn
+103: [       OK ] Context.TheAutomaticBackendIsOpenMPWhereCompiledIn (0 ms)
+103: [ RUN      ] Context.FenceOfTheHostReturnsAtOnce
+103: [       OK ] Context.FenceOfTheHostReturnsAtOnce (0 ms)
+103: [ RUN      ] Context.OnlyDeviceZeroIsAccepted
+103: [       OK ] Context.OnlyDeviceZeroIsAccepted (0 ms)
+103: [----------] 6 tests from Context (0 ms total)
+103: 
+103: [----------] 2 tests from Stream
+103: [ RUN      ] Stream.AStreamIsCreatedOnTheDeviceAndMoved
+103: [       OK ] Stream.AStreamIsCreatedOnTheDeviceAndMoved (0 ms)
+103: [ RUN      ] Stream.AStreamRunsParallelForAndParallelReduce
+103: [       OK ] Stream.AStreamRunsParallelForAndParallelReduce (0 ms)
+103: [----------] 2 tests from Stream (0 ms total)
+103: 
+103: [----------] Global test environment tear-down
+103: [==========] 8 tests from 2 test suites ran. (0 ms total)
+103: [  PASSED  ] 8 tests.
+ 1/20 Test #103: imce.foundation.runtime.exec2.context ............................   Passed    0.00 sec
+test 104
+      Start 104: imce.foundation.runtime.exec2.execute
+
+104: Test command: <repo>/build/exec2-openmp-release/foundation/runtime/exec2/imce.foundation.runtime.exec2.execute_test
+104: Working Directory: <repo>/build/exec2-openmp-release/foundation/runtime/exec2
+104: Test timeout computed to be: 60
+104: Running main() from <repo>/build/exec2-openmp-release/_deps/googletest-src/googletest/src/gtest_main.cc
+104: [==========] Running 100 tests from 2 test suites.
+104: [----------] Global test environment set-up.
+104: [----------] 2 tests from Contexts
+104: [ RUN      ] Contexts.NegativeThreadCountsAreRefused
+104: [       OK ] Contexts.NegativeThreadCountsAreRefused (0 ms)
+104: [ RUN      ] Contexts.DevicesOtherThanZeroAreRefused
+104: [       OK ] Contexts.DevicesOtherThanZeroAreRefused (0 ms)
+104: [----------] 2 tests from Contexts (0 ms total)
+104: 
+104: [----------] 98 tests from Contexts/InContext
+104: [ RUN      ] Contexts/InContext.WorkIsRefusedWhereTheContextDoesNotRun/serial
+104: [       OK ] Contexts/InContext.WorkIsRefusedWhereTheContextDoesNotRun/serial (0 ms)
+104: [ RUN      ] Contexts/InContext.WorkIsRefusedWhereTheContextDoesNotRun/automatic
+104: [       OK ] Contexts/InContext.WorkIsRefusedWhereTheContextDoesNotRun/automatic (0 ms)
+104: [ RUN      ] Contexts/InContext.WorkIsRefusedWhereTheContextDoesNotRun/openmp1
+104: [       OK ] Contexts/InContext.WorkIsRefusedWhereTheContextDoesNotRun/openmp1 (0 ms)
+104: [ RUN      ] Contexts/InContext.WorkIsRefusedWhereTheContextDoesNotRun/openmp3
+104: [       OK ] Contexts/InContext.WorkIsRefusedWhereTheContextDoesNotRun/openmp3 (0 ms)
+104: [ RUN      ] Contexts/InContext.WorkIsRefusedWhereTheContextDoesNotRun/openmp
+104: [       OK ] Contexts/InContext.WorkIsRefusedWhereTheContextDoesNotRun/openmp (0 ms)
+104: [ RUN      ] Contexts/InContext.WorkIsRefusedWhereTheContextDoesNotRun/device
+104: [       OK ] Contexts/InContext.WorkIsRefusedWhereTheContextDoesNotRun/device (0 ms)
+104: [ RUN      ] Contexts/InContext.WorkIsRefusedWhereTheContextDoesNotRun/stream
+104: [       OK ] Contexts/InContext.WorkIsRefusedWhereTheContextDoesNotRun/stream (0 ms)
+104: [ RUN      ] Contexts/InContext.ParallelForVisitsEveryIndexOfRankOneOnce/serial
+104: [       OK ] Contexts/InContext.ParallelForVisitsEveryIndexOfRankOneOnce/serial (0 ms)
+104: [ RUN      ] Contexts/InContext.ParallelForVisitsEveryIndexOfRankOneOnce/automatic
+104: [       OK ] Contexts/InContext.ParallelForVisitsEveryIndexOfRankOneOnce/automatic (0 ms)
+104: [ RUN      ] Contexts/InContext.ParallelForVisitsEveryIndexOfRankOneOnce/openmp1
+104: [       OK ] Contexts/InContext.ParallelForVisitsEveryIndexOfRankOneOnce/openmp1 (0 ms)
+104: [ RUN      ] Contexts/InContext.ParallelForVisitsEveryIndexOfRankOneOnce/openmp3
+104: [       OK ] Contexts/InContext.ParallelForVisitsEveryIndexOfRankOneOnce/openmp3 (0 ms)
+104: [ RUN      ] Contexts/InContext.ParallelForVisitsEveryIndexOfRankOneOnce/openmp
+104: [       OK ] Contexts/InContext.ParallelForVisitsEveryIndexOfRankOneOnce/openmp (12 ms)
+104: [ RUN      ] Contexts/InContext.ParallelForVisitsEveryIndexOfRankOneOnce/device
+104: [       OK ] Contexts/InContext.ParallelForVisitsEveryIndexOfRankOneOnce/device (0 ms)
+104: [ RUN      ] Contexts/InContext.ParallelForVisitsEveryIndexOfRankOneOnce/stream
+104: [       OK ] Contexts/InContext.ParallelForVisitsEveryIndexOfRankOneOnce/stream (0 ms)
+104: [ RUN      ] Contexts/InContext.ParallelForVisitsEveryIndexOfRankTwoOnce/serial
+104: [       OK ] Contexts/InContext.ParallelForVisitsEveryIndexOfRankTwoOnce/serial (0 ms)
+104: [ RUN      ] Contexts/InContext.ParallelForVisitsEveryIndexOfRankTwoOnce/automatic
+104: [       OK ] Contexts/InContext.ParallelForVisitsEveryIndexOfRankTwoOnce/automatic (6 ms)
+104: [ RUN      ] Contexts/InContext.ParallelForVisitsEveryIndexOfRankTwoOnce/openmp1
+104: [       OK ] Contexts/InContext.ParallelForVisitsEveryIndexOfRankTwoOnce/openmp1 (0 ms)
+104: [ RUN      ] Contexts/InContext.ParallelForVisitsEveryIndexOfRankTwoOnce/openmp3
+104: [       OK ] Contexts/InContext.ParallelForVisitsEveryIndexOfRankTwoOnce/openmp3 (5 ms)
+104: [ RUN      ] Contexts/InContext.ParallelForVisitsEveryIndexOfRankTwoOnce/openmp
+104: [       OK ] Contexts/InContext.ParallelForVisitsEveryIndexOfRankTwoOnce/openmp (1 ms)
+104: [ RUN      ] Contexts/InContext.ParallelForVisitsEveryIndexOfRankTwoOnce/device
+104: [       OK ] Contexts/InContext.ParallelForVisitsEveryIndexOfRankTwoOnce/device (0 ms)
+104: [ RUN      ] Contexts/InContext.ParallelForVisitsEveryIndexOfRankTwoOnce/stream
+104: [       OK ] Contexts/InContext.ParallelForVisitsEveryIndexOfRankTwoOnce/stream (0 ms)
+104: [ RUN      ] Contexts/InContext.ParallelForVisitsEveryIndexOfRankThreeOnce/serial
+104: [       OK ] Contexts/InContext.ParallelForVisitsEveryIndexOfRankThreeOnce/serial (0 ms)
+104: [ RUN      ] Contexts/InContext.ParallelForVisitsEveryIndexOfRankThreeOnce/automatic
+104: [       OK ] Contexts/InContext.ParallelForVisitsEveryIndexOfRankThreeOnce/automatic (0 ms)
+104: [ RUN      ] Contexts/InContext.ParallelForVisitsEveryIndexOfRankThreeOnce/openmp1
+104: [       OK ] Contexts/InContext.ParallelForVisitsEveryIndexOfRankThreeOnce/openmp1 (0 ms)
+104: [ RUN      ] Contexts/InContext.ParallelForVisitsEveryIndexOfRankThreeOnce/openmp3
+104: [       OK ] Contexts/InContext.ParallelForVisitsEveryIndexOfRankThreeOnce/openmp3 (0 ms)
+104: [ RUN      ] Contexts/InContext.ParallelForVisitsEveryIndexOfRankThreeOnce/openmp
+104: [       OK ] Contexts/InContext.ParallelForVisitsEveryIndexOfRankThreeOnce/openmp (0 ms)
+104: [ RUN      ] Contexts/InContext.ParallelForVisitsEveryIndexOfRankThreeOnce/device
+104: [       OK ] Contexts/InContext.ParallelForVisitsEveryIndexOfRankThreeOnce/device (0 ms)
+104: [ RUN      ] Contexts/InContext.ParallelForVisitsEveryIndexOfRankThreeOnce/stream
+104: [       OK ] Contexts/InContext.ParallelForVisitsEveryIndexOfRankThreeOnce/stream (0 ms)
+104: [ RUN      ] Contexts/InContext.AnEmptyRangeRunsNothing/serial
+104: [       OK ] Contexts/InContext.AnEmptyRangeRunsNothing/serial (0 ms)
+104: [ RUN      ] Contexts/InContext.AnEmptyRangeRunsNothing/automatic
+104: [       OK ] Contexts/InContext.AnEmptyRangeRunsNothing/automatic (0 ms)
+104: [ RUN      ] Contexts/InContext.AnEmptyRangeRunsNothing/openmp1
+104: [       OK ] Contexts/InContext.AnEmptyRangeRunsNothing/openmp1 (0 ms)
+104: [ RUN      ] Contexts/InContext.AnEmptyRangeRunsNothing/openmp3
+104: [       OK ] Contexts/InContext.AnEmptyRangeRunsNothing/openmp3 (0 ms)
+104: [ RUN      ] Contexts/InContext.AnEmptyRangeRunsNothing/openmp
+104: [       OK ] Contexts/InContext.AnEmptyRangeRunsNothing/openmp (1 ms)
+104: [ RUN      ] Contexts/InContext.AnEmptyRangeRunsNothing/device
+104: [       OK ] Contexts/InContext.AnEmptyRangeRunsNothing/device (0 ms)
+104: [ RUN      ] Contexts/InContext.AnEmptyRangeRunsNothing/stream
+104: [       OK ] Contexts/InContext.AnEmptyRangeRunsNothing/stream (0 ms)
+104: [ RUN      ] Contexts/InContext.EmptyRangesGiveTheIdentities/serial
+104: [       OK ] Contexts/InContext.EmptyRangesGiveTheIdentities/serial (0 ms)
+104: [ RUN      ] Contexts/InContext.EmptyRangesGiveTheIdentities/automatic
+104: [       OK ] Contexts/InContext.EmptyRangesGiveTheIdentities/automatic (0 ms)
+104: [ RUN      ] Contexts/InContext.EmptyRangesGiveTheIdentities/openmp1
+104: [       OK ] Contexts/InContext.EmptyRangesGiveTheIdentities/openmp1 (0 ms)
+104: [ RUN      ] Contexts/InContext.EmptyRangesGiveTheIdentities/openmp3
+104: [       OK ] Contexts/InContext.EmptyRangesGiveTheIdentities/openmp3 (0 ms)
+104: [ RUN      ] Contexts/InContext.EmptyRangesGiveTheIdentities/openmp
+104: [       OK ] Contexts/InContext.EmptyRangesGiveTheIdentities/openmp (0 ms)
+104: [ RUN      ] Contexts/InContext.EmptyRangesGiveTheIdentities/device
+104: [       OK ] Contexts/InContext.EmptyRangesGiveTheIdentities/device (0 ms)
+104: [ RUN      ] Contexts/InContext.EmptyRangesGiveTheIdentities/stream
+104: [       OK ] Contexts/InContext.EmptyRangesGiveTheIdentities/stream (0 ms)
+104: [ RUN      ] Contexts/InContext.IntegerSumOverRankThreeIsExact/serial
+104: [       OK ] Contexts/InContext.IntegerSumOverRankThreeIsExact/serial (0 ms)
+104: [ RUN      ] Contexts/InContext.IntegerSumOverRankThreeIsExact/automatic
+104: [       OK ] Contexts/InContext.IntegerSumOverRankThreeIsExact/automatic (0 ms)
+104: [ RUN      ] Contexts/InContext.IntegerSumOverRankThreeIsExact/openmp1
+104: [       OK ] Contexts/InContext.IntegerSumOverRankThreeIsExact/openmp1 (0 ms)
+104: [ RUN      ] Contexts/InContext.IntegerSumOverRankThreeIsExact/openmp3
+104: [       OK ] Contexts/InContext.IntegerSumOverRankThreeIsExact/openmp3 (0 ms)
+104: [ RUN      ] Contexts/InContext.IntegerSumOverRankThreeIsExact/openmp
+104: [       OK ] Contexts/InContext.IntegerSumOverRankThreeIsExact/openmp (0 ms)
+104: [ RUN      ] Contexts/InContext.IntegerSumOverRankThreeIsExact/device
+104: [       OK ] Contexts/InContext.IntegerSumOverRankThreeIsExact/device (0 ms)
+104: [ RUN      ] Contexts/InContext.IntegerSumOverRankThreeIsExact/stream
+104: [       OK ] Contexts/InContext.IntegerSumOverRankThreeIsExact/stream (0 ms)
+104: [ RUN      ] Contexts/InContext.DoubleAndFloatSumsOfIntegersAreExact/serial
+104: [       OK ] Contexts/InContext.DoubleAndFloatSumsOfIntegersAreExact/serial (1 ms)
+104: [ RUN      ] Contexts/InContext.DoubleAndFloatSumsOfIntegersAreExact/automatic
+104: [       OK ] Contexts/InContext.DoubleAndFloatSumsOfIntegersAreExact/automatic (0 ms)
+104: [ RUN      ] Contexts/InContext.DoubleAndFloatSumsOfIntegersAreExact/openmp1
+104: [       OK ] Contexts/InContext.DoubleAndFloatSumsOfIntegersAreExact/openmp1 (0 ms)
+104: [ RUN      ] Contexts/InContext.DoubleAndFloatSumsOfIntegersAreExact/openmp3
+104: [       OK ] Contexts/InContext.DoubleAndFloatSumsOfIntegersAreExact/openmp3 (0 ms)
+104: [ RUN      ] Contexts/InContext.DoubleAndFloatSumsOfIntegersAreExact/openmp
+104: [       OK ] Contexts/InContext.DoubleAndFloatSumsOfIntegersAreExact/openmp (1 ms)
+104: [ RUN      ] Contexts/InContext.DoubleAndFloatSumsOfIntegersAreExact/device
+104: [       OK ] Contexts/InContext.DoubleAndFloatSumsOfIntegersAreExact/device (0 ms)
+104: [ RUN      ] Contexts/InContext.DoubleAndFloatSumsOfIntegersAreExact/stream
+104: [       OK ] Contexts/InContext.DoubleAndFloatSumsOfIntegersAreExact/stream (0 ms)
+104: [ RUN      ] Contexts/InContext.MinMaxArgMinArgMaxFindThePlantedValues/serial
+104: [       OK ] Contexts/InContext.MinMaxArgMinArgMaxFindThePlantedValues/serial (0 ms)
+104: [ RUN      ] Contexts/InContext.MinMaxArgMinArgMaxFindThePlantedValues/automatic
+104: [       OK ] Contexts/InContext.MinMaxArgMinArgMaxFindThePlantedValues/automatic (0 ms)
+104: [ RUN      ] Contexts/InContext.MinMaxArgMinArgMaxFindThePlantedValues/openmp1
+104: [       OK ] Contexts/InContext.MinMaxArgMinArgMaxFindThePlantedValues/openmp1 (0 ms)
+104: [ RUN      ] Contexts/InContext.MinMaxArgMinArgMaxFindThePlantedValues/openmp3
+104: [       OK ] Contexts/InContext.MinMaxArgMinArgMaxFindThePlantedValues/openmp3 (0 ms)
+104: [ RUN      ] Contexts/InContext.MinMaxArgMinArgMaxFindThePlantedValues/openmp
+104: [       OK ] Contexts/InContext.MinMaxArgMinArgMaxFindThePlantedValues/openmp (1 ms)
+104: [ RUN      ] Contexts/InContext.MinMaxArgMinArgMaxFindThePlantedValues/device
+104: [       OK ] Contexts/InContext.MinMaxArgMinArgMaxFindThePlantedValues/device (0 ms)
+104: [ RUN      ] Contexts/InContext.MinMaxArgMinArgMaxFindThePlantedValues/stream
+104: [       OK ] Contexts/InContext.MinMaxArgMinArgMaxFindThePlantedValues/stream (0 ms)
+104: [ RUN      ] Contexts/InContext.TiesGoToTheSmallestPositionWhateverTheJoinOrder/serial
+104: [       OK ] Contexts/InContext.TiesGoToTheSmallestPositionWhateverTheJoinOrder/serial (0 ms)
+104: [ RUN      ] Contexts/InContext.TiesGoToTheSmallestPositionWhateverTheJoinOrder/automatic
+104: [       OK ] Contexts/InContext.TiesGoToTheSmallestPositionWhateverTheJoinOrder/automatic (0 ms)
+104: [ RUN      ] Contexts/InContext.TiesGoToTheSmallestPositionWhateverTheJoinOrder/openmp1
+104: [       OK ] Contexts/InContext.TiesGoToTheSmallestPositionWhateverTheJoinOrder/openmp1 (0 ms)
+104: [ RUN      ] Contexts/InContext.TiesGoToTheSmallestPositionWhateverTheJoinOrder/openmp3
+104: [       OK ] Contexts/InContext.TiesGoToTheSmallestPositionWhateverTheJoinOrder/openmp3 (0 ms)
+104: [ RUN      ] Contexts/InContext.TiesGoToTheSmallestPositionWhateverTheJoinOrder/openmp
+104: [       OK ] Contexts/InContext.TiesGoToTheSmallestPositionWhateverTheJoinOrder/openmp (0 ms)
+104: [ RUN      ] Contexts/InContext.TiesGoToTheSmallestPositionWhateverTheJoinOrder/device
+104: [       OK ] Contexts/InContext.TiesGoToTheSmallestPositionWhateverTheJoinOrder/device (0 ms)
+104: [ RUN      ] Contexts/InContext.TiesGoToTheSmallestPositionWhateverTheJoinOrder/stream
+104: [       OK ] Contexts/InContext.TiesGoToTheSmallestPositionWhateverTheJoinOrder/stream (0 ms)
+104: [ RUN      ] Contexts/InContext.SignedZerosAndNaNsAreOrdered/serial
+104: [       OK ] Contexts/InContext.SignedZerosAndNaNsAreOrdered/serial (0 ms)
+104: [ RUN      ] Contexts/InContext.SignedZerosAndNaNsAreOrdered/automatic
+104: [       OK ] Contexts/InContext.SignedZerosAndNaNsAreOrdered/automatic (0 ms)
+104: [ RUN      ] Contexts/InContext.SignedZerosAndNaNsAreOrdered/openmp1
+104: [       OK ] Contexts/InContext.SignedZerosAndNaNsAreOrdered/openmp1 (0 ms)
+104: [ RUN      ] Contexts/InContext.SignedZerosAndNaNsAreOrdered/openmp3
+104: [       OK ] Contexts/InContext.SignedZerosAndNaNsAreOrdered/openmp3 (0 ms)
+104: [ RUN      ] Contexts/InContext.SignedZerosAndNaNsAreOrdered/openmp
+104: [       OK ] Contexts/InContext.SignedZerosAndNaNsAreOrdered/openmp (0 ms)
+104: [ RUN      ] Contexts/InContext.SignedZerosAndNaNsAreOrdered/device
+104: [       OK ] Contexts/InContext.SignedZerosAndNaNsAreOrdered/device (0 ms)
+104: [ RUN      ] Contexts/InContext.SignedZerosAndNaNsAreOrdered/stream
+104: [       OK ] Contexts/InContext.SignedZerosAndNaNsAreOrdered/stream (0 ms)
+104: [ RUN      ] Contexts/InContext.UserDefinedJoinsCombineTheTerms/serial
+104: [       OK ] Contexts/InContext.UserDefinedJoinsCombineTheTerms/serial (0 ms)
+104: [ RUN      ] Contexts/InContext.UserDefinedJoinsCombineTheTerms/automatic
+104: [       OK ] Contexts/InContext.UserDefinedJoinsCombineTheTerms/automatic (0 ms)
+104: [ RUN      ] Contexts/InContext.UserDefinedJoinsCombineTheTerms/openmp1
+104: [       OK ] Contexts/InContext.UserDefinedJoinsCombineTheTerms/openmp1 (0 ms)
+104: [ RUN      ] Contexts/InContext.UserDefinedJoinsCombineTheTerms/openmp3
+104: [       OK ] Contexts/InContext.UserDefinedJoinsCombineTheTerms/openmp3 (0 ms)
+104: [ RUN      ] Contexts/InContext.UserDefinedJoinsCombineTheTerms/openmp
+104: [       OK ] Contexts/InContext.UserDefinedJoinsCombineTheTerms/openmp (1 ms)
+104: [ RUN      ] Contexts/InContext.UserDefinedJoinsCombineTheTerms/device
+104: [       OK ] Contexts/InContext.UserDefinedJoinsCombineTheTerms/device (0 ms)
+104: [ RUN      ] Contexts/InContext.UserDefinedJoinsCombineTheTerms/stream
+104: [       OK ] Contexts/InContext.UserDefinedJoinsCombineTheTerms/stream (0 ms)
+104: [ RUN      ] Contexts/InContext.InvalidRangesAreRefused/serial
+104: [       OK ] Contexts/InContext.InvalidRangesAreRefused/serial (0 ms)
+104: [ RUN      ] Contexts/InContext.InvalidRangesAreRefused/automatic
+104: [       OK ] Contexts/InContext.InvalidRangesAreRefused/automatic (0 ms)
+104: [ RUN      ] Contexts/InContext.InvalidRangesAreRefused/openmp1
+104: [       OK ] Contexts/InContext.InvalidRangesAreRefused/openmp1 (0 ms)
+104: [ RUN      ] Contexts/InContext.InvalidRangesAreRefused/openmp3
+104: [       OK ] Contexts/InContext.InvalidRangesAreRefused/openmp3 (0 ms)
+104: [ RUN      ] Contexts/InContext.InvalidRangesAreRefused/openmp
+104: [       OK ] Contexts/InContext.InvalidRangesAreRefused/openmp (0 ms)
+104: [ RUN      ] Contexts/InContext.InvalidRangesAreRefused/device
+104: [       OK ] Contexts/InContext.InvalidRangesAreRefused/device (0 ms)
+104: [ RUN      ] Contexts/InContext.InvalidRangesAreRefused/stream
+104: [       OK ] Contexts/InContext.InvalidRangesAreRefused/stream (0 ms)
+104: [ RUN      ] Contexts/InContext.ViewsOfAnotherSpaceAreRefused/serial
+104: [       OK ] Contexts/InContext.ViewsOfAnotherSpaceAreRefused/serial (0 ms)
+104: [ RUN      ] Contexts/InContext.ViewsOfAnotherSpaceAreRefused/automatic
+104: [       OK ] Contexts/InContext.ViewsOfAnotherSpaceAreRefused/automatic (0 ms)
+104: [ RUN      ] Contexts/InContext.ViewsOfAnotherSpaceAreRefused/openmp1
+104: [       OK ] Contexts/InContext.ViewsOfAnotherSpaceAreRefused/openmp1 (0 ms)
+104: [ RUN      ] Contexts/InContext.ViewsOfAnotherSpaceAreRefused/openmp3
+104: [       OK ] Contexts/InContext.ViewsOfAnotherSpaceAreRefused/openmp3 (0 ms)
+104: [ RUN      ] Contexts/InContext.ViewsOfAnotherSpaceAreRefused/openmp
+104: [       OK ] Contexts/InContext.ViewsOfAnotherSpaceAreRefused/openmp (0 ms)
+104: [ RUN      ] Contexts/InContext.ViewsOfAnotherSpaceAreRefused/device
+104: [       OK ] Contexts/InContext.ViewsOfAnotherSpaceAreRefused/device (0 ms)
+104: [ RUN      ] Contexts/InContext.ViewsOfAnotherSpaceAreRefused/stream
+104: [       OK ] Contexts/InContext.ViewsOfAnotherSpaceAreRefused/stream (0 ms)
+104: [----------] 98 tests from Contexts/InContext (39 ms total)
+104: 
+104: [----------] Global test environment tear-down
+104: [==========] 100 tests from 2 test suites ran. (39 ms total)
+104: [  PASSED  ] 100 tests.
+ 2/20 Test #104: imce.foundation.runtime.exec2.execute ............................   Passed    0.04 sec
+test 105
+      Start 105: imce.foundation.runtime.exec2.openmp
+
+105: Test command: <repo>/build/exec2-openmp-release/foundation/runtime/exec2/imce.foundation.runtime.exec2.openmp_test
+105: Working Directory: <repo>/build/exec2-openmp-release/foundation/runtime/exec2
+105: Test timeout computed to be: 60
+105: Running main() from <repo>/build/exec2-openmp-release/_deps/googletest-src/googletest/src/gtest_main.cc
+105: [==========] Running 3 tests from 1 test suite.
+105: [----------] Global test environment set-up.
+105: [----------] 3 tests from OpenMP
+105: [ RUN      ] OpenMP.AnExplicitThreadCountGivesATeamOfThatSize
+105: [       OK ] OpenMP.AnExplicitThreadCountGivesATeamOfThatSize (14 ms)
+105: [ RUN      ] OpenMP.TheDefaultTeamIsOpenMPsAndAutomaticUsesIt
+105: [       OK ] OpenMP.TheDefaultTeamIsOpenMPsAndAutomaticUsesIt (6 ms)
+105: [ RUN      ] OpenMP.ASerialContextRunsOnTheCallingThreadAlone
+105: [       OK ] OpenMP.ASerialContextRunsOnTheCallingThreadAlone (0 ms)
+105: [----------] 3 tests from OpenMP (22 ms total)
+105: 
+105: [----------] Global test environment tear-down
+105: [==========] 3 tests from 1 test suite ran. (22 ms total)
+105: [  PASSED  ] 3 tests.
+ 3/20 Test #105: imce.foundation.runtime.exec2.openmp .............................   Passed    0.02 sec
+test 106
+      Start 106: imce.foundation.runtime.exec2.range
+
+106: Test command: <repo>/build/exec2-openmp-release/foundation/runtime/exec2/imce.foundation.runtime.exec2.range_test
+106: Working Directory: <repo>/build/exec2-openmp-release/foundation/runtime/exec2
+106: Test timeout computed to be: 60
+106: Running main() from <repo>/build/exec2-openmp-release/_deps/googletest-src/googletest/src/gtest_main.cc
+106: [==========] Running 3 tests from 1 test suite.
+106: [----------] Global test environment set-up.
+106: [----------] 3 tests from Range
+106: [ RUN      ] Range.SizesAreProductsOfExtents
+106: [       OK ] Range.SizesAreProductsOfExtents (0 ms)
+106: [ RUN      ] Range.ReversedAndOverflowingRangesAreRefused
+106: [       OK ] Range.ReversedAndOverflowingRangesAreRefused (0 ms)
+106: [ RUN      ] Range.PositionsAreRowMajor
+106: [       OK ] Range.PositionsAreRowMajor (0 ms)
+106: [----------] 3 tests from Range (0 ms total)
+106: 
+106: [----------] Global test environment tear-down
+106: [==========] 3 tests from 1 test suite ran. (0 ms total)
+106: [  PASSED  ] 3 tests.
+ 4/20 Test #106: imce.foundation.runtime.exec2.range ..............................   Passed    0.00 sec
+test 107
+      Start 107: imce.foundation.runtime.exec2.reproducible
+
+107: Test command: <repo>/build/exec2-openmp-release/foundation/runtime/exec2/imce.foundation.runtime.exec2.reproducible_test
+107: Working Directory: <repo>/build/exec2-openmp-release/foundation/runtime/exec2
+107: Test timeout computed to be: 600
+107: Running main() from <repo>/build/exec2-openmp-release/_deps/googletest-src/googletest/src/gtest_main.cc
+107: [==========] Running 6 tests from 3 test suites.
+107: [----------] Global test environment set-up.
+107: [----------] 2 tests from Reproducible
+107: [ RUN      ] Reproducible.DoubleSumsHaveTheDocumentedBitsEverywhere
+107: [       OK ] Reproducible.DoubleSumsHaveTheDocumentedBitsEverywhere (130 ms)
+107: [ RUN      ] Reproducible.FloatSumsHaveTheDocumentedBitsEverywhere
+107: [       OK ] Reproducible.FloatSumsHaveTheDocumentedBitsEverywhere (125 ms)
+107: [----------] 2 tests from Reproducible (256 ms total)
+107: 
+107: [----------] 3 tests from Bound
+107: [ RUN      ] Bound.EverySumIsWithinGammaOfTheExactSum
+107: [       OK ] Bound.EverySumIsWithinGammaOfTheExactSum (99 ms)
+107: [ RUN      ] Bound.SerialUnorderedSumsAddInAscendingOrder
+107: [       OK ] Bound.SerialUnorderedSumsAddInAscendingOrder (31 ms)
+107: [ RUN      ] Bound.HoldsAtTheEdgeOfItsDomainForFloat
+107: [       OK ] Bound.HoldsAtTheEdgeOfItsDomainForFloat (446 ms)
+107: [----------] 3 tests from Bound (578 ms total)
+107: 
+107: [----------] 1 test from Exact
+107: [ RUN      ] Exact.OtherReducersEqualTheScansInEveryContext
+107: [       OK ] Exact.OtherReducersEqualTheScansInEveryContext (288 ms)
+107: [----------] 1 test from Exact (288 ms total)
+107: 
+107: [----------] Global test environment tear-down
+107: [==========] 6 tests from 3 test suites ran. (1122 ms total)
+107: [  PASSED  ] 6 tests.
+ 5/20 Test #107: imce.foundation.runtime.exec2.reproducible .......................   Passed    1.13 sec
+test 108
+      Start 108: imce.foundation.runtime.exec2.no_exceptions
+
+108: Test command: /usr/bin/cmake "--build" "<repo>/build/exec2-openmp-release" "--target" "imce_foundation_runtime_exec2_no_exceptions"
+108: Working Directory: <repo>/build/exec2-openmp-release/foundation/runtime/exec2
+108: Test timeout computed to be: 1500
+108: [0/2] Re-checking globbed directories...
+108: ninja: no work to do.
+ 6/20 Test #108: imce.foundation.runtime.exec2.no_exceptions ......................   Passed    0.03 sec
+test 109
+      Start 109: imce.foundation.runtime.exec2.interface
+
+109: Test command: /usr/bin/cmake "-DJSON=<repo>/research/interfaces/execution-2.json" "-DRUNTIME=<repo>/research/interfaces/runtime.json" "-DINCLUDES=<repo>/build/exec2-openmp-release/imce_umbrella/foundation|<repo>/foundation/include|<repo>/foundation/array/include|<repo>/foundation/core/include|<repo>/foundation/io/include|<repo>/foundation/linalg/include|<repo>/foundation/metering/include|<repo>/foundation/records/include|<repo>/foundation/runtime/include|<repo>/foundation/runtime/exec2/include" "-DCXX=/usr/bin/g++-15" "-DWORK=<repo>/build/exec2-openmp-release/foundation/runtime/exec2/interface" "-P" "<repo>/foundation/runtime/exec2/cmake/check_interface.cmake"
+109: Working Directory: <repo>/build/exec2-openmp-release/foundation/runtime/exec2
+109: Test timeout computed to be: 1500
+109: check_interface: reducers SumReducer;MinReducer;MaxReducer;ArgMinReducer;ArgMaxReducer;JoinReducer, ranks 1;2;3, primitives ParallelFor;ParallelReduce;Fence, determinism kReproducible;kUnordered, host backends kAutomatic;kSerial;kOpenMP, context fields space;device;native_stream;determinism;host_backend;threads;processes, 256 lanes, chunks of 2048
+ 7/20 Test #109: imce.foundation.runtime.exec2.interface ..........................   Passed    1.04 sec
+test 110
+      Start 110: imce.foundation.runtime.exec2.interface_mutant_none
+
+110: Test command: /usr/bin/cmake "-DJSON=<repo>/research/interfaces/execution-2.json" "-DRUNTIME=<repo>/research/interfaces/runtime.json" "-DINCLUDES=<repo>/build/exec2-openmp-release/imce_umbrella/foundation|<repo>/foundation/include|<repo>/foundation/array/include|<repo>/foundation/core/include|<repo>/foundation/io/include|<repo>/foundation/linalg/include|<repo>/foundation/metering/include|<repo>/foundation/records/include|<repo>/foundation/runtime/include|<repo>/foundation/runtime/exec2/include" "-DCXX=/usr/bin/g++-15" "-DWORK=<repo>/build/exec2-openmp-release/foundation/runtime/exec2/interface_none" "-DMUTANT=none" "-DEXPECT=" "-P" "<repo>/foundation/runtime/exec2/cmake/check_interface_mutant.cmake"
+110: Working Directory: <repo>/build/exec2-openmp-release/foundation/runtime/exec2
+110: Test timeout computed to be: 1500
+110: check_interface: reducers SumReducer;MinReducer;MaxReducer;ArgMinReducer;ArgMaxReducer;JoinReducer, ranks 1;2;3, primitives ParallelFor;ParallelReduce;Fence, determinism kReproducible;kUnordered, host backends kAutomatic;kSerial;kOpenMP, context fields space;device;native_stream;determinism;host_backend;threads;processes, 256 lanes, chunks of 2048
+110: 
+ 8/20 Test #110: imce.foundation.runtime.exec2.interface_mutant_none ..............   Passed    1.26 sec
+test 111
+      Start 111: imce.foundation.runtime.exec2.interface_mutant_missing_reducer
+
+111: Test command: /usr/bin/cmake "-DJSON=<repo>/research/interfaces/execution-2.json" "-DRUNTIME=<repo>/research/interfaces/runtime.json" "-DINCLUDES=<repo>/build/exec2-openmp-release/imce_umbrella/foundation|<repo>/foundation/include|<repo>/foundation/array/include|<repo>/foundation/core/include|<repo>/foundation/io/include|<repo>/foundation/linalg/include|<repo>/foundation/metering/include|<repo>/foundation/records/include|<repo>/foundation/runtime/include|<repo>/foundation/runtime/exec2/include" "-DCXX=/usr/bin/g++-15" "-DWORK=<repo>/build/exec2-openmp-release/foundation/runtime/exec2/interface_missing_reducer" "-DMUTANT=missing_reducer" "-DEXPECT=reducers of execution-2.json (ArgMinReducer, JoinReducer, MaxReducer, MinReducer, SumReducer) differ from A1" "-P" "<repo>/foundation/runtime/exec2/cmake/check_interface_mutant.cmake"
+111: Working Directory: <repo>/build/exec2-openmp-release/foundation/runtime/exec2
+111: Test timeout computed to be: 1500
+111: CMake Error at <repo>/foundation/runtime/exec2/cmake/check_interface.cmake:70 (message):
+111:   check_interface: reducers of execution-2.json (ArgMinReducer, JoinReducer,
+111:   MaxReducer, MinReducer, SumReducer) differ from A1 (ArgMaxReducer,
+111:   ArgMinReducer, JoinReducer, MaxReducer, MinReducer, SumReducer)
+111: Call Stack (most recent call first):
+111:   <repo>/foundation/runtime/exec2/cmake/check_interface.cmake:111 (imce_exec2_require_equal)
+111: 
+111: 
+111: 
+ 9/20 Test #111: imce.foundation.runtime.exec2.interface_mutant_missing_reducer ...   Passed    0.02 sec
+test 112
+      Start 112: imce.foundation.runtime.exec2.interface_mutant_unknown_reducer
+
+112: Test command: /usr/bin/cmake "-DJSON=<repo>/research/interfaces/execution-2.json" "-DRUNTIME=<repo>/research/interfaces/runtime.json" "-DINCLUDES=<repo>/build/exec2-openmp-release/imce_umbrella/foundation|<repo>/foundation/include|<repo>/foundation/array/include|<repo>/foundation/core/include|<repo>/foundation/io/include|<repo>/foundation/linalg/include|<repo>/foundation/metering/include|<repo>/foundation/records/include|<repo>/foundation/runtime/include|<repo>/foundation/runtime/exec2/include" "-DCXX=/usr/bin/g++-15" "-DWORK=<repo>/build/exec2-openmp-release/foundation/runtime/exec2/interface_unknown_reducer" "-DMUTANT=unknown_reducer" "-DEXPECT=reducers of execution-2.json&differ from A1" "-P" "<repo>/foundation/runtime/exec2/cmake/check_interface_mutant.cmake"
+112: Working Directory: <repo>/build/exec2-openmp-release/foundation/runtime/exec2
+112: Test timeout computed to be: 1500
+112: CMake Error at <repo>/foundation/runtime/exec2/cmake/check_interface.cmake:70 (message):
+112:   check_interface: reducers of execution-2.json (ArgMaxReducer,
+112:   ArgMinReducer, JoinReducer, MaxReducer, MinReducer, Product, SumReducer)
+112:   differ from A1 (ArgMaxReducer, ArgMinReducer, JoinReducer, MaxReducer,
+112:   MinReducer, SumReducer)
+112: Call Stack (most recent call first):
+112:   <repo>/foundation/runtime/exec2/cmake/check_interface.cmake:111 (imce_exec2_require_equal)
+112: 
+112: 
+112: 
+10/20 Test #112: imce.foundation.runtime.exec2.interface_mutant_unknown_reducer ...   Passed    0.01 sec
+test 113
+      Start 113: imce.foundation.runtime.exec2.interface_mutant_missing_rank
+
+113: Test command: /usr/bin/cmake "-DJSON=<repo>/research/interfaces/execution-2.json" "-DRUNTIME=<repo>/research/interfaces/runtime.json" "-DINCLUDES=<repo>/build/exec2-openmp-release/imce_umbrella/foundation|<repo>/foundation/include|<repo>/foundation/array/include|<repo>/foundation/core/include|<repo>/foundation/io/include|<repo>/foundation/linalg/include|<repo>/foundation/metering/include|<repo>/foundation/records/include|<repo>/foundation/runtime/include|<repo>/foundation/runtime/exec2/include" "-DCXX=/usr/bin/g++-15" "-DWORK=<repo>/build/exec2-openmp-release/foundation/runtime/exec2/interface_missing_rank" "-DMUTANT=missing_rank" "-DEXPECT=ranks of execution-2.json (1, 2) differ from A1" "-P" "<repo>/foundation/runtime/exec2/cmake/check_interface_mutant.cmake"
+113: Working Directory: <repo>/build/exec2-openmp-release/foundation/runtime/exec2
+113: Test timeout computed to be: 1500
+113: CMake Error at <repo>/foundation/runtime/exec2/cmake/check_interface.cmake:70 (message):
+113:   check_interface: ranks of execution-2.json (1, 2) differ from A1 (1, 2, 3)
+113: Call Stack (most recent call first):
+113:   <repo>/foundation/runtime/exec2/cmake/check_interface.cmake:113 (imce_exec2_require_equal)
+113: 
+113: 
+113: 
+11/20 Test #113: imce.foundation.runtime.exec2.interface_mutant_missing_rank ......   Passed    0.01 sec
+test 114
+      Start 114: imce.foundation.runtime.exec2.interface_mutant_repeated_rank
+
+114: Test command: /usr/bin/cmake "-DJSON=<repo>/research/interfaces/execution-2.json" "-DRUNTIME=<repo>/research/interfaces/runtime.json" "-DINCLUDES=<repo>/build/exec2-openmp-release/imce_umbrella/foundation|<repo>/foundation/include|<repo>/foundation/array/include|<repo>/foundation/core/include|<repo>/foundation/io/include|<repo>/foundation/linalg/include|<repo>/foundation/metering/include|<repo>/foundation/records/include|<repo>/foundation/runtime/include|<repo>/foundation/runtime/exec2/include" "-DCXX=/usr/bin/g++-15" "-DWORK=<repo>/build/exec2-openmp-release/foundation/runtime/exec2/interface_repeated_rank" "-DMUTANT=repeated_rank" "-DEXPECT=ranks repeats '2'" "-P" "<repo>/foundation/runtime/exec2/cmake/check_interface_mutant.cmake"
+114: Working Directory: <repo>/build/exec2-openmp-release/foundation/runtime/exec2
+114: Test timeout computed to be: 1500
+114: CMake Error at <repo>/foundation/runtime/exec2/cmake/check_interface.cmake:53 (message):
+114:   check_interface: ranks repeats '2'
+114: Call Stack (most recent call first):
+114:   <repo>/foundation/runtime/exec2/cmake/check_interface.cmake:94 (imce_exec2_read_list)
+114: 
+114: 
+114: 
+12/20 Test #114: imce.foundation.runtime.exec2.interface_mutant_repeated_rank .....   Passed    0.01 sec
+test 115
+      Start 115: imce.foundation.runtime.exec2.interface_mutant_wrong_chunk
+
+115: Test command: /usr/bin/cmake "-DJSON=<repo>/research/interfaces/execution-2.json" "-DRUNTIME=<repo>/research/interfaces/runtime.json" "-DINCLUDES=<repo>/build/exec2-openmp-release/imce_umbrella/foundation|<repo>/foundation/include|<repo>/foundation/array/include|<repo>/foundation/core/include|<repo>/foundation/io/include|<repo>/foundation/linalg/include|<repo>/foundation/metering/include|<repo>/foundation/records/include|<repo>/foundation/runtime/include|<repo>/foundation/runtime/exec2/include" "-DCXX=/usr/bin/g++-15" "-DWORK=<repo>/build/exec2-openmp-release/foundation/runtime/exec2/interface_wrong_chunk" "-DMUTANT=wrong_chunk" "-DEXPECT=headers do not match&kReduceChunk" "-P" "<repo>/foundation/runtime/exec2/cmake/check_interface_mutant.cmake"
+115: Working Directory: <repo>/build/exec2-openmp-release/foundation/runtime/exec2
+115: Test timeout computed to be: 1500
+115: CMake Error at <repo>/foundation/runtime/exec2/cmake/check_interface.cmake:194 (message):
+115:   check_interface: the headers do not match execution-2.json:
+115: 
+115:   
+115:   <repo>/build/exec2-openmp-release/foundation/runtime/exec2/interface_wrong_chunk/check/probe.cc:26:34:
+115:   error: static assertion failed
+115: 
+115:      26 | static_assert(imce::kReduceChunk == 1024);
+115:         |               ~~~~~~~~~~~~~~~~~~~^~~~~~~
+115: 
+115:   
+115:   <repo>/build/exec2-openmp-release/foundation/runtime/exec2/interface_wrong_chunk/check/probe.cc:26:34:
+115:   note: the comparison reduces to ‘(2048 == 1024)’
+115: 
+115: 
+115: 
+115: 
+13/20 Test #115: imce.foundation.runtime.exec2.interface_mutant_wrong_chunk .......   Passed    0.97 sec
+test 116
+      Start 116: imce.foundation.runtime.exec2.interface_mutant_unknown_field
+
+116: Test command: /usr/bin/cmake "-DJSON=<repo>/research/interfaces/execution-2.json" "-DRUNTIME=<repo>/research/interfaces/runtime.json" "-DINCLUDES=<repo>/build/exec2-openmp-release/imce_umbrella/foundation|<repo>/foundation/include|<repo>/foundation/array/include|<repo>/foundation/core/include|<repo>/foundation/io/include|<repo>/foundation/linalg/include|<repo>/foundation/metering/include|<repo>/foundation/records/include|<repo>/foundation/runtime/include|<repo>/foundation/runtime/exec2/include" "-DCXX=/usr/bin/g++-15" "-DWORK=<repo>/build/exec2-openmp-release/foundation/runtime/exec2/interface_unknown_field" "-DMUTANT=unknown_field" "-DEXPECT=headers do not match&communicator" "-P" "<repo>/foundation/runtime/exec2/cmake/check_interface_mutant.cmake"
+116: Working Directory: <repo>/build/exec2-openmp-release/foundation/runtime/exec2
+116: Test timeout computed to be: 1500
+116: CMake Error at <repo>/foundation/runtime/exec2/cmake/check_interface.cmake:194 (message):
+116:   check_interface: the headers do not match execution-2.json:
+116: 
+116:   
+116:   <repo>/build/exec2-openmp-release/foundation/runtime/exec2/interface_unknown_field/check/probe.cc:
+116:   In function ‘void Probe()’:
+116: 
+116:   
+116:   <repo>/build/exec2-openmp-release/foundation/runtime/exec2/interface_unknown_field/check/probe.cc:51:41:
+116:   error: ‘communicator’ is not a member of ‘imce::ExecutionContext’
+116: 
+116:      51 |       decltype(&imce::ExecutionContext::communicator)>);
+116:         |                                         ^~~~~~~~~~~~
+116: 
+116:   
+116:   <repo>/build/exec2-openmp-release/foundation/runtime/exec2/interface_unknown_field/check/probe.cc:51:54:
+116:   error: template argument 1 is invalid
+116: 
+116:      51 |       decltype(&imce::ExecutionContext::communicator)>);
+116:         |                                                      ^
+116: 
+116:   
+116:   <repo>/build/exec2-openmp-release/foundation/runtime/exec2/interface_unknown_field/check/probe.cc:52:29:
+116:   error: ‘const class imce::ExecutionContext’ has no member named
+116:   ‘communicator’
+116: 
+116:      52 |   static_cast<void>(context.communicator());
+116:         |                             ^~~~~~~~~~~~
+116: 
+116: 
+116: 
+116: 
+14/20 Test #116: imce.foundation.runtime.exec2.interface_mutant_unknown_field .....   Passed    0.91 sec
+test 117
+      Start 117: imce.foundation.runtime.exec2.interface_mutant_unknown_backend
+
+117: Test command: /usr/bin/cmake "-DJSON=<repo>/research/interfaces/execution-2.json" "-DRUNTIME=<repo>/research/interfaces/runtime.json" "-DINCLUDES=<repo>/build/exec2-openmp-release/imce_umbrella/foundation|<repo>/foundation/include|<repo>/foundation/array/include|<repo>/foundation/core/include|<repo>/foundation/io/include|<repo>/foundation/linalg/include|<repo>/foundation/metering/include|<repo>/foundation/records/include|<repo>/foundation/runtime/include|<repo>/foundation/runtime/exec2/include" "-DCXX=/usr/bin/g++-15" "-DWORK=<repo>/build/exec2-openmp-release/foundation/runtime/exec2/interface_unknown_backend" "-DMUTANT=unknown_backend" "-DEXPECT=headers do not match&kThreads" "-P" "<repo>/foundation/runtime/exec2/cmake/check_interface_mutant.cmake"
+117: Working Directory: <repo>/build/exec2-openmp-release/foundation/runtime/exec2
+117: Test timeout computed to be: 1500
+117: CMake Error at <repo>/foundation/runtime/exec2/cmake/check_interface.cmake:194 (message):
+117:   check_interface: the headers do not match execution-2.json:
+117: 
+117:   
+117:   <repo>/build/exec2-openmp-release/foundation/runtime/exec2/interface_unknown_backend/check/probe.cc:25:34:
+117:   error: ‘kThreads’ is not a member of ‘imce::HostBackend’
+117: 
+117:      25 | static_assert(imce::HostBackend::kThreads == imce::HostBackend::kThreads);
+117:         |                                  ^~~~~~~~
+117: 
+117:   
+117:   <repo>/build/exec2-openmp-release/foundation/runtime/exec2/interface_unknown_backend/check/probe.cc:25:65:
+117:   error: ‘kThreads’ is not a member of ‘imce::HostBackend’
+117: 
+117:      25 | static_assert(imce::HostBackend::kThreads == imce::HostBackend::kThreads);
+117:         |                                                                 ^~~~~~~~
+117: 
+117: 
+117: 
+117: 
+15/20 Test #117: imce.foundation.runtime.exec2.interface_mutant_unknown_backend ...   Passed    0.90 sec
+test 118
+      Start 118: imce.foundation.runtime.exec2.interface_mutant_missing_device
+
+118: Test command: /usr/bin/cmake "-DJSON=<repo>/research/interfaces/execution-2.json" "-DRUNTIME=<repo>/research/interfaces/runtime.json" "-DINCLUDES=<repo>/build/exec2-openmp-release/imce_umbrella/foundation|<repo>/foundation/include|<repo>/foundation/array/include|<repo>/foundation/core/include|<repo>/foundation/io/include|<repo>/foundation/linalg/include|<repo>/foundation/metering/include|<repo>/foundation/records/include|<repo>/foundation/runtime/include|<repo>/foundation/runtime/exec2/include" "-DCXX=/usr/bin/g++-15" "-DWORK=<repo>/build/exec2-openmp-release/foundation/runtime/exec2/interface_missing_device" "-DMUTANT=missing_device" "-DEXPECT=context_fields of execution-2.json lacks 'device'" "-P" "<repo>/foundation/runtime/exec2/cmake/check_interface_mutant.cmake"
+118: Working Directory: <repo>/build/exec2-openmp-release/foundation/runtime/exec2
+118: Test timeout computed to be: 1500
+118: CMake Error at <repo>/foundation/runtime/exec2/cmake/check_interface.cmake:79 (message):
+118:   check_interface: context_fields of execution-2.json lacks 'device', which
+118:   A1 names
+118: Call Stack (most recent call first):
+118:   <repo>/foundation/runtime/exec2/cmake/check_interface.cmake:118 (imce_exec2_require_all)
+118: 
+118: 
+118: 
+16/20 Test #118: imce.foundation.runtime.exec2.interface_mutant_missing_device ....   Passed    0.01 sec
+test 119
+      Start 119: imce.foundation.runtime.exec2.interface_mutant_runtime_differs
+
+119: Test command: /usr/bin/cmake "-DJSON=<repo>/research/interfaces/execution-2.json" "-DRUNTIME=<repo>/research/interfaces/runtime.json" "-DINCLUDES=<repo>/build/exec2-openmp-release/imce_umbrella/foundation|<repo>/foundation/include|<repo>/foundation/array/include|<repo>/foundation/core/include|<repo>/foundation/io/include|<repo>/foundation/linalg/include|<repo>/foundation/metering/include|<repo>/foundation/records/include|<repo>/foundation/runtime/include|<repo>/foundation/runtime/exec2/include" "-DCXX=/usr/bin/g++-15" "-DWORK=<repo>/build/exec2-openmp-release/foundation/runtime/exec2/interface_runtime_differs" "-DMUTANT=runtime_differs" "-DEXPECT=memory_spaces of execution-2.json (device, host, managed) differ from runtime.json (device, host)" "-P" "<repo>/foundation/runtime/exec2/cmake/check_interface_mutant.cmake"
+119: Working Directory: <repo>/build/exec2-openmp-release/foundation/runtime/exec2
+119: Test timeout computed to be: 1500
+119: CMake Error at <repo>/foundation/runtime/exec2/cmake/check_interface.cmake:70 (message):
+119:   check_interface: memory_spaces of execution-2.json (device, host, managed)
+119:   differ from runtime.json (device, host)
+119: Call Stack (most recent call first):
+119:   <repo>/foundation/runtime/exec2/cmake/check_interface.cmake:123 (imce_exec2_require_equal)
+119: 
+119: 
+119: 
+17/20 Test #119: imce.foundation.runtime.exec2.interface_mutant_runtime_differs ...   Passed    0.01 sec
+test 120
+      Start 120: imce.foundation.runtime.exec2.interface_mutant_static_field
+
+120: Test command: /usr/bin/cmake "-DJSON=<repo>/research/interfaces/execution-2.json" "-DRUNTIME=<repo>/research/interfaces/runtime.json" "-DINCLUDES=<repo>/build/exec2-openmp-release/imce_umbrella/foundation|<repo>/foundation/include|<repo>/foundation/array/include|<repo>/foundation/core/include|<repo>/foundation/io/include|<repo>/foundation/linalg/include|<repo>/foundation/metering/include|<repo>/foundation/records/include|<repo>/foundation/runtime/include|<repo>/foundation/runtime/exec2/include" "-DCXX=/usr/bin/g++-15" "-DWORK=<repo>/build/exec2-openmp-release/foundation/runtime/exec2/interface_static_field" "-DMUTANT=static_field" "-DEXPECT=headers do not match&ExecutionContext::Host" "-P" "<repo>/foundation/runtime/exec2/cmake/check_interface_mutant.cmake"
+120: Working Directory: <repo>/build/exec2-openmp-release/foundation/runtime/exec2
+120: Test timeout computed to be: 1500
+120: CMake Error at <repo>/foundation/runtime/exec2/cmake/check_interface.cmake:194 (message):
+120:   check_interface: the headers do not match execution-2.json:
+120: 
+120:   
+120:   <repo>/build/exec2-openmp-release/foundation/runtime/exec2/interface_static_field/check/probe.cc:
+120:   In function ‘void Probe()’:
+120: 
+120:   
+120:   <repo>/build/exec2-openmp-release/foundation/runtime/exec2/interface_static_field/check/probe.cc:50:22:
+120:   error: static assertion failed
+120: 
+120:      50 |   static_assert(std::is_member_function_pointer_v<
+120:         |                 ~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+120:      51 |       decltype(&imce::ExecutionContext::Host)>);
+120:         |       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+120: 
+120: 
+120: 
+120: 
+18/20 Test #120: imce.foundation.runtime.exec2.interface_mutant_static_field ......   Passed    0.95 sec
+test 121
+      Start 121: imce.foundation.runtime.exec2.interface_mutant_string_chunk
+
+121: Test command: /usr/bin/cmake "-DJSON=<repo>/research/interfaces/execution-2.json" "-DRUNTIME=<repo>/research/interfaces/runtime.json" "-DINCLUDES=<repo>/build/exec2-openmp-release/imce_umbrella/foundation|<repo>/foundation/include|<repo>/foundation/array/include|<repo>/foundation/core/include|<repo>/foundation/io/include|<repo>/foundation/linalg/include|<repo>/foundation/metering/include|<repo>/foundation/records/include|<repo>/foundation/runtime/include|<repo>/foundation/runtime/exec2/include" "-DCXX=/usr/bin/g++-15" "-DWORK=<repo>/build/exec2-openmp-release/foundation/runtime/exec2/interface_string_chunk" "-DMUTANT=string_chunk" "-DEXPECT=reduce_chunk is not a count" "-P" "<repo>/foundation/runtime/exec2/cmake/check_interface_mutant.cmake"
+121: Working Directory: <repo>/build/exec2-openmp-release/foundation/runtime/exec2
+121: Test timeout computed to be: 1500
+121: CMake Error at <repo>/foundation/runtime/exec2/cmake/check_interface.cmake:106 (message):
+121:   check_interface: reduce_chunk is not a count
+121: 
+121: 
+121: 
+19/20 Test #121: imce.foundation.runtime.exec2.interface_mutant_string_chunk ......   Passed    0.01 sec
+test 122
+      Start 122: imce.foundation.runtime.exec2.docs
+
+122: Test command: /usr/bin/cmake "-DDOXYGEN=/usr/bin/doxygen" "-DINPUT=<repo>/foundation/runtime/exec2/include" "-DSTRIP=<repo>" "-DBUILD=<repo>/build/exec2-openmp-release" "-DWORK=<repo>/build/exec2-openmp-release/foundation/runtime/exec2/docs" "-DEXPECT=pass" "-P" "<repo>/foundation/core/cmake/check_docs.cmake"
+122: Working Directory: <repo>/build/exec2-openmp-release/foundation/runtime/exec2
+122: Test timeout computed to be: 1500
+122: doxygen exit: 0
+122: 
+122: check_docs: no warning and no machine path in the XML
+20/20 Test #122: imce.foundation.runtime.exec2.docs ...............................   Passed    0.06 sec
+
+The following tests passed:
+	imce.foundation.runtime.exec2.context
+	imce.foundation.runtime.exec2.execute
+	imce.foundation.runtime.exec2.openmp
+	imce.foundation.runtime.exec2.range
+	imce.foundation.runtime.exec2.reproducible
+	imce.foundation.runtime.exec2.no_exceptions
+	imce.foundation.runtime.exec2.interface
+	imce.foundation.runtime.exec2.interface_mutant_none
+	imce.foundation.runtime.exec2.interface_mutant_missing_reducer
+	imce.foundation.runtime.exec2.interface_mutant_unknown_reducer
+	imce.foundation.runtime.exec2.interface_mutant_missing_rank
+	imce.foundation.runtime.exec2.interface_mutant_repeated_rank
+	imce.foundation.runtime.exec2.interface_mutant_wrong_chunk
+	imce.foundation.runtime.exec2.interface_mutant_unknown_field
+	imce.foundation.runtime.exec2.interface_mutant_unknown_backend
+	imce.foundation.runtime.exec2.interface_mutant_missing_device
+	imce.foundation.runtime.exec2.interface_mutant_runtime_differs
+	imce.foundation.runtime.exec2.interface_mutant_static_field
+	imce.foundation.runtime.exec2.interface_mutant_string_chunk
+	imce.foundation.runtime.exec2.docs
+
+100% tests passed out of 20
+
+Label Time Summary:
+docs          =   0.06 sec*proc (1 test)
+foundation    =   7.41 sec*proc (20 tests)
+
+Total Test time (real) =   7.43 sec
+exit: 0
