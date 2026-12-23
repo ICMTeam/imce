@@ -183,6 +183,13 @@ def _digest(found: tuple[bytes, bool]) -> str:
     return digest
 
 
+def digest_at_objects(root: Path, commit: str, rel: str) -> str | None:
+    """The digest of the regular file ``rel`` at the commit object
+    ``commit`` from whatever objects this clone holds (``record`` only)."""
+    found = _object_file(root, commit, model.norm_path(rel))
+    return None if found is None else _digest(found)
+
+
 def digest_at(root: Path, commit: Any, rel: str) -> str | None:
     """The digest of the regular file ``rel`` at ``commit``: from the Git
     objects for a commit in the history of HEAD, otherwise from the ledger.
@@ -272,13 +279,16 @@ def ledger_entries(root: Path, valid_only: bool = False) -> dict[tuple[str, str]
         entries = data["entries"]
     else:
         entries = data.get("entries") if isinstance(data, dict) else None
-        entries = [e for i, e in enumerate(entries if isinstance(entries, list) else [])
-                   if not _entry_problems(root, e, i)]
-        # A key listed more than once is ambiguous: none of its entries counts.
+        entries = entries if isinstance(entries, list) else []
+        # A key listed more than once, by any entry, valid or not, is
+        # ambiguous: none of its entries counts.
         seen: dict[tuple[str, str], int] = {}
         for e in entries:
-            seen[(e["commit"], e["path"])] = seen.get((e["commit"], e["path"]), 0) + 1
-        entries = [e for e in entries if seen[(e["commit"], e["path"])] == 1]
+            if isinstance(e, dict):
+                key = (str(e.get("commit")), str(e.get("path")))
+                seen[key] = seen.get(key, 0) + 1
+        entries = [e for i, e in enumerate(entries) if not _entry_problems(root, e, i)
+                   and seen[(e["commit"], e["path"])] == 1]
     return {(e["commit"], e["path"]): {"sha256": e["sha256"],
                                         "commit_object": e["commit_object"]}
             for e in entries}
@@ -329,15 +339,19 @@ def write_ledger(root: Path, entries: dict[tuple[str, str], dict]) -> None:
     model.invalidate()
 
 
+def commit_present(root: Path, commit: str) -> bool:
+    """Whether this clone holds the object ``commit`` (of any type)."""
+    return subprocess.run(["git", "-C", str(root.resolve()), "cat-file", "-e", commit],
+                          capture_output=True).returncode == 0
+
+
 def check_ledger(root: Path) -> tuple[list[str], list[str]]:
     """Recomputes every ledger entry from the Git objects this clone holds:
     (entries whose digest differs or whose file is not a regular file there,
     entries whose commit object is missing here)."""
     wrong, missing = [], []
     for (commit, rel), digest in sorted(ledger(root).items()):
-        present = subprocess.run(["git", "-C", str(root.resolve()), "cat-file", "-e", commit],
-                                 capture_output=True).returncode == 0
-        if not present:
+        if not commit_present(root, commit):
             missing.append(f"{commit} {rel}: commit object not in this clone")
             continue
         if not commit_object(root, commit):

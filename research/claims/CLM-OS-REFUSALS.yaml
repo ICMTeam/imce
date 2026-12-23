@@ -55,25 +55,27 @@ statement: 'The OS tests pass, and for each of the following they include a case
   be encoded and an entry whose commit object is not the one its ID names, such as a
   tag''s ID, included), which then explains nothing in any clone, and that recording
   regenerates it without malformed entries or entries whose key is listed twice (in
-  either order), recomputing them where the objects are and keeping a valid entry it
-  cannot recompute; and that the release history check and the history readers count
-  no name, abbreviation, unreachable commit or tag object. For the serial test queue
-  they show that concurrent submissions get unique IDs and run in submission order,
-  one at a time, under one runner per machine, which serves the requests of every
-  repository and home directory (a second runner, also for another repository or
-  under another home directory, is refused); that each request runs in a clean
-  worktree of its repository at exactly its commit, keeping build directories; that
-  a run cut off is run again from the start, and never while a process of the
-  earlier attempt still runs, also after the runner was killed and for a worker that
-  closed its descriptors and started its own session (a process that replaces its
-  environment or makes it unreadable escapes this, and the tests do not cover it),
-  and that its output holds nothing the earlier attempt printed; that a finished
-  command leaves no process behind; that the commands run as the one shell
-  expression the result records, and the verdict is their own outcome; that a result
-  whose tested content or claim specifications differ in the lane''s tree is refused
-  by evidence add, and a run that changed its own inputs gives nothing to record;
-  and that autodev starts the runner and stops it when the lanes end. The claim is
-  what these tests show; it is not a proof that no other state escapes the checks.'
+  either order, also when one of them is malformed), recomputing such a key where
+  the objects are, keeping a valid entry whose commit this clone lacks, and refusing
+  an entry the objects here disprove; and that the release history check and the
+  history readers count no name, abbreviation, unreachable commit or tag object. For
+  the serial test queue they show that concurrent submissions get unique IDs and run
+  in submission order, one at a time, under one runner per machine, which serves the
+  requests of every repository and home directory (a second runner, also for another
+  repository or under another home directory, is refused); that each request runs in
+  a clean worktree of its repository at exactly its commit, keeping build
+  directories; that a run cut off is run again from the start, and never while a
+  process of the earlier attempt still runs, also after the runner was killed and
+  for a worker that closed its descriptors and started its own session (a process
+  that replaces its environment or makes it unreadable escapes this, and the tests
+  do not cover it), and that its output holds nothing the earlier attempt printed;
+  that a finished command leaves no process behind; that the commands run as the one
+  shell expression the result records, and the verdict is their own outcome; that a
+  result whose tested content or claim specifications differ in the lane''s tree is
+  refused by evidence add, and a run that changed its own inputs gives nothing to
+  record; and that autodev starts the runner and stops it when the lanes end. The
+  claim is what these tests show; it is not a proof that no other state escapes the
+  checks.'
 status: verified
 inputs:
 - tools/imce_os

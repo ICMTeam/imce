@@ -259,10 +259,15 @@ def cmd_history(args: argparse.Namespace) -> int:
             history.UNRECOVERABLE.add((commit, rel))
             continue
         new[(commit, rel)] = {"sha256": digest, "commit_object": text}
-    clash = sorted(k for k in new if k in kept and kept[k] != new[k])
+    # Where this clone holds a kept entry's commit, the objects decide: an
+    # entry they do not reproduce (another digest, or no regular file at the
+    # path) is refused, not written back.
+    clash = sorted(k for k in kept if (k in new and kept[k] != new[k]) or
+                   (k not in new and history.commit_present(root, k[0])
+                    and history.digest_at_objects(root, k[0], k[1]) != kept[k]["sha256"]))
     if clash:
-        raise StateError("the objects disagree with ledger entries: "
-                         + ", ".join(f"{c} {p}" for c, p in clash))
+        raise StateError("the objects disagree with ledger entries (history check shows "
+                         "them): " + ", ".join(f"{c} {p}" for c, p in clash))
     history.write_ledger(root, {**kept, **new})
     for commit, rel in sorted(history.UNRECOVERABLE):
         if (commit, rel) in kept:

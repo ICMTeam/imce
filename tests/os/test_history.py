@@ -289,6 +289,42 @@ class LedgerRegeneration(SquashMergedReview):
             (self.review_commit, "docs/OS.md"): model.sha256_bytes(PAGE.encode())})
         self.assertEqual(self.unsound(root), {})
 
+    def test_a_key_repeated_by_a_malformed_entry_is_dropped_in_either_order(self) -> None:
+        clone = self.clone()
+        bad = {**self.entry(PREFACE), "commit_object": "\ud800"}
+        for entries in ((self.entry(PAGE), bad), (bad, self.entry(PAGE))):
+            with self.subTest(first=entries[0]["commit_object"][:6]):
+                self.ledger_with(clone, *entries)
+                code, out = run_cli("--root", str(clone), "history", "record")
+                self.assertEqual(code, 0, out)
+                self.assertEqual(history.ledger_problems(clone), [])
+                self.assertEqual(history.ledger(clone), {})
+                self.assertTrue(self.review_problems(clone))
+                self.assertIn("CTX-TIME", self.unsound(clone))
+
+    def test_an_entry_the_objects_here_disprove_is_refused(self) -> None:
+        # A deleted branch commit whose tree has no docs/OS.md: a ledger
+        # entry claiming a regular file there is disproved by the objects.
+        root = self.fx.root
+        git(root, "switch", "-q", "-c", "gone")
+        git(root, "rm", "-q", "docs/OS.md")
+        commit_all(root, "no page")
+        gone = git(root, "rev-parse", "HEAD").strip()
+        git(root, "switch", "-q", "main")
+        git(root, "branch", "-q", "-D", "gone")
+        edit_yaml(root / "research/evidence/EVD-TIME-REVIEW-1.yaml",
+                  lambda d: d.update(commit=gone))
+        entry = {**self.entry(PAGE), "commit": gone,
+                 "commit_object": history.commit_text(root, gone)}
+        self.ledger_with(root, entry)
+        before = (root / history.LEDGER).read_bytes()
+        code, out = run_cli("--root", str(root), "history", "check")
+        self.assertEqual(code, 1, out)
+        code, out = run_cli("--root", str(root), "history", "record")
+        self.assertEqual(code, 2, out)
+        self.assertIn(f"disagree with ledger entries (history check shows them): {gone}", out)
+        self.assertEqual((root / history.LEDGER).read_bytes(), before)
+
     def test_a_valid_entry_is_kept_where_it_cannot_be_recomputed(self) -> None:
         clone = self.clone()
         self.ledger_with(clone, self.entry(PAGE))
