@@ -1,0 +1,26 @@
+kind: Evidence
+id: EVD-DEPS-REVIEW-8
+type: review
+by: codex
+verdict: pass
+commit: 804688d7757d863685937f0a9593ebb9a6b327a6
+command: 'imce-os review CTX-DEPS: follow-up of REVIEW-7 (FETCH scoped to default
+  configuration) at 804688d'
+recorded_at: '2026-12-23T19:58:39+00:00'
+sources:
+- path: research/evidence/files/CTX-DEPS/review-804688d.md
+  sha256: 90a193196f3fcecacb8b5129d383d603b5bdab2f012c2e85bd379d9df2153515
+tested_inputs:
+  docs/decisions/0003-third-party-libraries.md: 9ef8ea23d497aa98a376180a59ba5f6b832020a22e514ab8117ab04a3dfa02c8
+  cmake/dependencies: 25d75bc1f349a302b040bd8c1112f7c780b817f04633f3b9537aece8e0b0eb56
+  docs/dependencies.json: bee4b2ed4f54c8f60ba5b73b05f7dc76d9e530f6c44415e9aec274027339e414
+  cmake: 873319ece1d4f180e7908ac88836a50951f5f4f3e5e8c16053a53625e4aef803
+supports:
+- CLM-DEPS-ADR
+- CLM-DEPS-FETCH
+claim_specs:
+  CLM-DEPS-ADR: 2ecae9e05a7cefcd207163294087cfbe8978320ad116601d026b0cd5a35bd9af
+  CLM-DEPS-FETCH: 8adfdfd2e118018d4f87386f8351e3a3800ce85f7fbc09f814a90712b4c9a2fb
+input_exports:
+  CTX-EXEC-MODEL: e061112e6edf8e9e2d9bd94cedf3aa837774ca30b828aebc01928435cf751e01
+subject: 00a8f61d877637122ae732292174f9fa1a56ffe07e3c958d5eec2891c1ba72bf

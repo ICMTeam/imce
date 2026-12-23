@@ -1,0 +1,24 @@
+kind: Evidence
+id: EVD-DEPS-IMCE-CLANG-11
+type: test
+by: claude
+verdict: pass
+commit: 2cdceb88d12ff4a318475948e80dca64d99e78a6
+command: export CXX=clang++-21 IMCE_TIDY_JOBS=4 && cmake --preset cpu-debug && cmake
+  --build --preset cpu-debug && ctest --preset cpu-debug -j 8
+recorded_at: '2026-12-23T19:53:40+00:00'
+sources:
+- path: research/evidence/files/CTX-DEPS/imce-clang-21-reverify-1224.log
+  sha256: 4ed42f2afc918d3ea0f6752d489b1e8452589cb006c89a9e04fd94d876dc0a6e
+tested_inputs:
+  cmake: 873319ece1d4f180e7908ac88836a50951f5f4f3e5e8c16053a53625e4aef803
+  cmake/dependencies: 25d75bc1f349a302b040bd8c1112f7c780b817f04633f3b9537aece8e0b0eb56
+  docs/dependencies.json: bee4b2ed4f54c8f60ba5b73b05f7dc76d9e530f6c44415e9aec274027339e414
+supports:
+- CLM-DEPS-FETCH
+claim_specs:
+  CLM-DEPS-FETCH: 25f1003da6203ff61a690c9bfaa00a0876f914debd72e3aa5ea476717ec6e720
+config: clang-21
+input_exports:
+  CTX-EXEC-MODEL: e061112e6edf8e9e2d9bd94cedf3aa837774ca30b828aebc01928435cf751e01
+subject: 9e42133a7281fc5d1cca53eafc3fd6b369b4f5e3acfb7b347fd69812742596b3

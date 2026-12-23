@@ -13,3 +13,16 @@
 {"commit": "9c9aeaa93afa828f702406c9124936316edd0d2d", "context": "CTX-DEPS", "event": "claim:seal", "note": "CLM-DEPS-ADR", "time": "2026-12-22T23:55:03+00:00"}
 {"commit": "9c9aeaa93afa828f702406c9124936316edd0d2d", "context": "CTX-DEPS", "event": "claim:seal", "note": "CLM-DEPS-FETCH", "time": "2026-12-22T23:55:04+00:00"}
 {"commit": "9c9aeaa93afa828f702406c9124936316edd0d2d", "context": "CTX-DEPS", "event": "glue", "manifest_hash": "b891a63ab2707a61626332dc623c76bac7e52d06ab26c545e81334268d0a036e", "time": "2026-12-22T23:55:05+00:00"}
+{"commit": "c6c68aca3049e80ce2110efcb922f5c39085d5bc", "context": "CTX-DEPS", "event": "status:active", "implementer": "claude", "time": "2026-12-23T19:36:27+00:00"}
+{"commit": "2cdceb88d12ff4a318475948e80dca64d99e78a6", "context": "CTX-DEPS", "event": "evidence:pass", "note": "EVD-DEPS-IMCE-GCC-12 test by claude", "time": "2026-12-23T19:39:49+00:00"}
+{"commit": "2cdceb88d12ff4a318475948e80dca64d99e78a6", "context": "CTX-DEPS", "event": "evidence:fail", "note": "EVD-DEPS-REVIEW-7 review by codex", "time": "2026-12-23T19:42:49+00:00"}
+{"commit": "2cdceb88d12ff4a318475948e80dca64d99e78a6", "context": "CTX-DEPS", "event": "evidence:pass", "note": "EVD-DEPS-IMCE-CLANG-11 test by claude", "time": "2026-12-23T19:53:41+00:00"}
+{"commit": "804688d7757d863685937f0a9593ebb9a6b327a6", "context": "CTX-DEPS", "event": "evidence:pass", "note": "EVD-DEPS-GCC-12 test by claude", "time": "2026-12-23T19:55:33+00:00"}
+{"commit": "804688d7757d863685937f0a9593ebb9a6b327a6", "context": "CTX-DEPS", "event": "evidence:pass", "note": "EVD-DEPS-CLANG-13 test by claude", "time": "2026-12-23T19:56:41+00:00"}
+{"commit": "804688d7757d863685937f0a9593ebb9a6b327a6", "context": "CTX-DEPS", "event": "evidence:pass", "note": "EVD-DEPS-CUDA-12 test by claude", "time": "2026-12-23T19:57:20+00:00"}
+{"commit": "804688d7757d863685937f0a9593ebb9a6b327a6", "context": "CTX-DEPS", "event": "evidence:pass", "note": "EVD-DEPS-REVIEW-8 review by codex", "time": "2026-12-23T19:58:39+00:00"}
+{"commit": "804688d7757d863685937f0a9593ebb9a6b327a6", "context": "CTX-DEPS", "event": "evidence:pass", "note": "EVD-DEPS-IMCE-GCC-13 test by claude", "time": "2026-12-23T20:00:16+00:00"}
+{"commit": "804688d7757d863685937f0a9593ebb9a6b327a6", "context": "CTX-DEPS", "event": "evidence:pass", "note": "EVD-DEPS-IMCE-CLANG-12 test by claude", "time": "2026-12-23T20:03:01+00:00"}
+{"commit": "804688d7757d863685937f0a9593ebb9a6b327a6", "context": "CTX-DEPS", "event": "claim:seal", "note": "CLM-DEPS-ADR", "time": "2026-12-23T20:03:17+00:00"}
+{"commit": "804688d7757d863685937f0a9593ebb9a6b327a6", "context": "CTX-DEPS", "event": "claim:seal", "note": "CLM-DEPS-FETCH", "time": "2026-12-23T20:03:17+00:00"}
+{"commit": "804688d7757d863685937f0a9593ebb9a6b327a6", "context": "CTX-DEPS", "event": "glue", "manifest_hash": "9770ce37010c76c9105823de75cc6c2947fdf42f67de30406ede2a05dce2dd37", "time": "2026-12-23T20:03:18+00:00"}

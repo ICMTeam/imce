@@ -24,25 +24,29 @@ statement: 'imce_dependency(<name>) in cmake/dependencies/ImceDependencies.cmake
   .clang-tidy reports nothing for the consumer test, with this project''s compile
   commands, and imce.dependencies.tidy_mutant that it reports a seeded implicit
   int-to-bool conversion there. The IMCE cpu-debug preset passes with g++-15 and
-  with clang++-21 with cmake/dependencies present; the layers consume only GoogleTest,
-  which their tests take through imce_dependency(GoogleTest), and nlohmann_json,
-  which foundation.io takes through imce_dependency(nlohmann_json).'
+  with clang++-21 with cmake/dependencies present. In that configuration (the option
+  IMCE_WITH_OPENMP off, its default) the third-party libraries the layers consume
+  are GoogleTest, which their tests take through imce_dependency(GoogleTest), and
+  nlohmann_json, which foundation.io takes through imce_dependency(nlohmann_json);
+  a library found on the system instead of fetched, such as OpenMP, which foundation''s
+  execution model 2 links under IMCE_WITH_OPENMP=ON (ADR 0016), is outside this
+  claim.'
 status: verified
 inputs:
 - cmake/dependencies
 - docs/dependencies.json
 evidence:
-- EVD-DEPS-GCC-11
-- EVD-DEPS-CLANG-12
-- EVD-DEPS-CUDA-11
-- EVD-DEPS-IMCE-GCC-11
-- EVD-DEPS-IMCE-CLANG-10
-- EVD-DEPS-REVIEW-6
+- EVD-DEPS-GCC-12
+- EVD-DEPS-CLANG-13
+- EVD-DEPS-CUDA-12
+- EVD-DEPS-IMCE-GCC-13
+- EVD-DEPS-IMCE-CLANG-12
+- EVD-DEPS-REVIEW-8
 input_hashes:
-  claim: e07f7cc86f4f86a797b2a046cfa3b8b15068703b5a925c35b5af0a7f702c2cb4
-  cmake: 70a5431d3d5b3f547d97d5b8910188f25459bbd08745d011d7a3e387d3004dc6
+  claim: 75c127fa1abd221c2869be013744b1c9b2158e01202137b05686a9d36fc70d04
+  cmake: 873319ece1d4f180e7908ac88836a50951f5f4f3e5e8c16053a53625e4aef803
   cmake/dependencies: 25d75bc1f349a302b040bd8c1112f7c780b817f04633f3b9537aece8e0b0eb56
   docs/decisions/0003-third-party-libraries.md: 9ef8ea23d497aa98a376180a59ba5f6b832020a22e514ab8117ab04a3dfa02c8
   docs/dependencies.json: bee4b2ed4f54c8f60ba5b73b05f7dc76d9e530f6c44415e9aec274027339e414
-sealed_at: '2026-12-22T23:55:04+00:00'
-sealed_commit: 9c9aeaa93afa828f702406c9124936316edd0d2d
+sealed_at: '2026-12-23T20:03:17+00:00'
+sealed_commit: 804688d7757d863685937f0a9593ebb9a6b327a6
