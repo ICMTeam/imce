@@ -8,7 +8,7 @@ Updated 2026-12-23 · target IMCE v1.0 by 2027-07-11 (200 calendar days left)
 |---|---|
 | Work glued | 0 of 393 node-days (0 %) |
 | Nodes glued | 0 of 145 |
-| Remaining critical path | 74 node-days |
+| Remaining critical path | 72 node-days |
 | Remaining work over 3 parallel lanes | 131.0 days |
 | Forecast | on track (131.0 of 200 days, node-day estimates) |
 
@@ -91,7 +91,7 @@ Updated 2026-12-23 · target IMCE v1.0 by 2027-07-11 (200 calendar days left)
 | CTX-E-LANGUAGE | M6 | 4 | · planned | engine.request: mathematical problem language |
 | CTX-F-EXEC-2 | M0 | 3 | ⚠️ glued, needs re-verification | foundation.runtime: execution model 2 |
 | CTX-F-PERF | M0 | 2.5 | · planned | Profiling, tracing and performance benchmarks |
-| CTX-F-SCALARS | M0 | 2 | · planned | foundation.array: float, complex and read-only views; slices and padding |
+| CTX-F-SCALARS | M0 | 2 | ⚠️ glued, needs re-verification | foundation.array: float, complex and read-only views; slices and padding |
 | CTX-F-BLAS23 | M0 | 4 | · planned | foundation.linalg: BLAS levels 2 and 3 on host and cuBLAS |
 | CTX-F-DATAIO | M0 | 3 | · planned | foundation.io: array, field, mesh and checkpoint files |
 | CTX-F-FACTOR | M0 | 3.5 | · planned | foundation.linalg: dense factorisations, least squares, SVD and eigenvalues |
@@ -184,7 +184,7 @@ Updated 2026-12-23 · target IMCE v1.0 by 2027-07-11 (200 calendar days left)
 
 ## Critical path
 
-CTX-F-SCALARS → CTX-F-BLAS23 → CTX-F-FACTOR → CTX-K-DIRECT → CTX-K-NONLINEAR → CTX-K-TIME-RK → CTX-K-TIME-EXP → CTX-K-TIME-MULTIRATE → CTX-S-ODE-2 → CTX-S-MULTISCALE → CTX-GATE-M5 → CTX-E-CATALOG-2 → CTX-E-SELECT-2 → CTX-E-RUN-2 → CTX-GATE-M6 → CTX-WEB-ODE → CTX-WEB-ELLIPTIC → CTX-WEB-SPACETIME → CTX-WEB-KINETIC → CTX-WEB-2 → CTX-GATE-M7 → CTX-H1-HELDOUT → CTX-H3-DOCS → CTX-H5-DOCS → CTX-H4-RELEASE
+CTX-F-SPARSE → CTX-K-LINOP → CTX-K-KRYLOV → CTX-K-NONLINEAR → CTX-K-TIME-RK → CTX-K-TIME-EXP → CTX-K-TIME-MULTIRATE → CTX-S-ODE-2 → CTX-S-MULTISCALE → CTX-GATE-M5 → CTX-E-CATALOG-2 → CTX-E-SELECT-2 → CTX-E-RUN-2 → CTX-GATE-M6 → CTX-WEB-ODE → CTX-WEB-ELLIPTIC → CTX-WEB-SPACETIME → CTX-WEB-KINETIC → CTX-WEB-2 → CTX-GATE-M7 → CTX-H1-HELDOUT → CTX-H3-DOCS → CTX-H5-DOCS → CTX-H4-RELEASE
 
 ## Next
 
@@ -194,6 +194,13 @@ CTX-F-SCALARS → CTX-F-BLAS23 → CTX-F-FACTOR → CTX-K-DIRECT → CTX-K-NONLI
 
 | Time | Event | Node | Note |
 |---|---|---|---|
+| 2026-12-23T14:07:35+00:00 | glue | CTX-F-SCALARS | d719a645a2926b29da7ed9de01e76df32db01dc8642652668393b844c4e3fc45 |
+| 2026-12-23T14:07:29+00:00 | claim:seal | CTX-F-SCALARS | CLM-SCALARS-TYPES-VIEWS |
+| 2026-12-23T14:06:48+00:00 | evidence:pass | CTX-F-SCALARS | EVD-SCALARS-DEVICE-1 device by claude |
+| 2026-12-23T14:01:50+00:00 | evidence:pass | CTX-F-SCALARS | EVD-SCALARS-RELEASE-CLANG-1 test by claude |
+| 2026-12-23T13:44:48+00:00 | evidence:pass | CTX-F-SCALARS | EVD-SCALARS-DEBUG-CLANG-1 test by claude |
+| 2026-12-23T13:24:35+00:00 | evidence:pass | CTX-F-SCALARS | EVD-SCALARS-RELEASE-GCC-1 test by claude |
+| 2026-12-23T13:07:02+00:00 | evidence:pass | CTX-F-SCALARS | EVD-SCALARS-DEBUG-GCC-1 test by claude |
 | 2026-12-23T12:14:26+00:00 | glue | CTX-F-EXEC-2 | e68c19b7b52145e9135aeba37ca89f08ebfc8fb80792f86f69e9783c3b18cdd2 |
 | 2026-12-23T12:14:24+00:00 | claim:seal | CTX-F-EXEC-2 | CLM-EXEC2-EXTENSIBLE |
 | 2026-12-23T12:14:24+00:00 | claim:seal | CTX-F-EXEC-2 | CLM-EXEC2-REPRODUCIBLE |
@@ -202,10 +209,3 @@ CTX-F-SCALARS → CTX-F-BLAS23 → CTX-F-FACTOR → CTX-K-DIRECT → CTX-K-NONLI
 | 2026-12-23T11:47:41+00:00 | evidence:pass | CTX-F-EXEC-2 | EVD-EXEC2-RELEASE-GCC-2 test by claude |
 | 2026-12-23T11:30:41+00:00 | evidence:pass | CTX-F-EXEC-2 | EVD-EXEC2-DEBUG-CLANG-2 test by claude |
 | 2026-12-23T11:11:07+00:00 | evidence:pass | CTX-F-EXEC-2 | EVD-EXEC2-DEBUG-GCC-2 test by claude |
-| 2026-12-23T10:54:07+00:00 | evidence:pass | CTX-F-EXEC-2 | EVD-EXEC2-REVIEW-4 review by codex |
-| 2026-12-23T10:49:51+00:00 | evidence:pass | CTX-F-EXEC-2 | EVD-EXEC2-DEVICE-2 device by claude |
-| 2026-12-23T10:45:27+00:00 | evidence:pass | CTX-F-EXEC-2 | EVD-EXEC2-OPENMP-2 test by claude |
-| 2026-12-23T10:33:39+00:00 | evidence:fail | CTX-F-EXEC-2 | EVD-EXEC2-DEBUG-GCC-1 test by claude |
-| 2026-12-23T09:39:28+00:00 | glue | CTX-F-BANDED | d91e44e43129a0bb6490cd3f6c00a741eda80e4ed15c82fd4e0cd1196a6b5811 |
-| 2026-12-23T09:39:25+00:00 | claim:seal | CTX-F-BANDED | CLM-BANDED-DEVICE |
-| 2026-12-23T09:39:24+00:00 | claim:seal | CTX-F-BANDED | CLM-BANDED-SOLVES |
