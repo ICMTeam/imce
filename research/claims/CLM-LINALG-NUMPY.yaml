@@ -50,13 +50,13 @@ evidence:
 - EVD-LINALG-RELEASE-GCC-2
 - EVD-LINALG-RELEASE-CLANG-2
 - EVD-LINALG-DEVICE-2
-- EVD-LINALG-REFERENCES-1
-- EVD-LINALG-REVIEW-8
+- EVD-LINALG-REFERENCES-2
+- EVD-LINALG-REVIEW-9
 input_hashes:
-  claim: 28263e5ca29e0cf2ee0e8e8dff56ffa22e0c7f650d85917fc0ee72b3f95cc2b8
-  docs/dependencies.json: bee4b2ed4f54c8f60ba5b73b05f7dc76d9e530f6c44415e9aec274027339e414
+  claim: e9d8a2c7b588b15c7ec352a93f7ff50bb04d019bc73cfd4186814eb337cbdd7e
+  docs/dependencies.json: 7ded1068a59a4ef4f3e3005fecf078b26b466c4cb148fe25215f6695cb7ba18f
   foundation: 66d27fa04080ebb0c8d8f5480b7055eb1cfc0d0347cbe5cb29ff01f7e714db86
   foundation/linalg: 799c7780929f31b4bf1cc91407e82baf2f26824c177d945d04a03b237e9ca1cc
   notices/CTX-F-LINALG.txt: da75ea29595492395cd03d53d1b1661b098e08b97a0948457bbd73ba211a9cad
-sealed_at: '2026-12-14T10:38:02+00:00'
-sealed_commit: c420c6b82b888b5bc8967caa129a9f7cb915b6d4
+sealed_at: '2026-12-23T22:43:08+00:00'
+sealed_commit: c4c397f6b1bafe0f93fc892957c6906d6aca2380

@@ -1,0 +1,4 @@
+commit: c4c397f6b1bafe0f93fc892957c6906d6aca2380
+command: uv run --offline --no-project --with numpy==2.5.5 python -I foundation/linalg/tests/references/numpy_reference.py --check
+<home>/Projects/imce-lanes/lane1/foundation/linalg/tests/numpy_reference.h matches
+exit: 0
