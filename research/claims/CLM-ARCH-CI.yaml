@@ -21,18 +21,19 @@ inputs:
 - CMakePresets.json
 retired_failures:
 - failure: EVD-ARCH-TESTS-CI-12
-  successor: EVD-ARCH-TESTS-CI-14
+  successor: EVD-ARCH-TESTS-CI-22
   reason: EVD-ARCH-TESTS-CI-12 was a manually dispatched run of the build workflow
     whose cpu jobs used the cpu-debug and cpu-release presets with g++-15 and clang++-21;
     P10 (process repair of 2026-12-23) replaced them by the compiler-named presets
     (jobs gcc-debug, gcc-release, clang-debug, clang-release and once), so its command
-    can no longer run as recorded. EVD-ARCH-TESTS-CI-14 records a manually dispatched
-    run of the replacement workflow on this node's branch on the same claim, in
-    which all 25 imce.architecture.* tests ran and passed in each of the four cpu
-    jobs.
+    can no longer run as recorded. EVD-ARCH-TESTS-CI-22 records a manually dispatched
+    run (51412519735) of the replacement workflow on this node's branch on the
+    same claim and the current content, in which all 25 imce.architecture.* tests
+    ran and passed in each of the four cpu jobs; it replaces the earlier successor
+    EVD-ARCH-TESTS-CI-14, whose tested CMakeLists.txt and cmake changed with the
+    CTX-BUILD repair of 2026-12-23 (IMCE_TIDY_JOBS).
 evidence:
-- EVD-ARCH-TESTS-CI-14
-- EVD-ARCH-TESTS-REVIEW-19
+- EVD-ARCH-TESTS-CI-22
 input_hashes:
   claim: 38cef9989dcbf4d9d0ad3b9ccf545ea8d300ddf23ffd9495dc8c03f70ad4d1d8
   .github/workflows/build.yml: a514953e341783d901cdce547279f0417b6f74663b447009f23a3f7097ac5664
