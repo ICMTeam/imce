@@ -4,7 +4,7 @@ context: CTX-BUILD
 acceptance: A4
 statement: cmake/asc is the asc-cmake 0.1.0 allowlist at 8a7dcba byte for byte,
   and NOTICE attributes it.
-status: verified
+status: proposed
 inputs:
 - NOTICE
 - cmake/asc

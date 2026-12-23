@@ -62,7 +62,7 @@ statement: 'The targets imce_foundation, imce_kernels, imce_solvers and imce_eng
   so the tree is built from a configuration that wrote the codemodel; a built tree
   without one (the check then has to configure after the build) and a codemodel
   reply older than build.ninja are refused.'
-status: verified
+status: proposed
 inputs:
 - CMakeLists.txt
 - cmake

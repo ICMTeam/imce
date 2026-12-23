@@ -15,7 +15,9 @@
 # and the generated link probes <BUILD>/imce_umbrella/<layer>_link.cc, which
 # include each layer's umbrella: a header reached by no repository source
 # is analysed through them. Each file is analysed by its own clang-tidy
-# process; NINJA runs them in parallel (JOBS, default: the logical cores).
+# process; NINJA runs at most JOBS of them at once (JOBS, a whole number from
+# 1 to 9999, default: $ENV{IMCE_TIDY_JOBS} when set, else the logical cores;
+# see ImceTidyJobs.cmake), and clang-scan-deps scans with as many jobs.
 # A pass is cached in TIDY_CACHE (default <BUILD>/imce_tidy_cache) under a key
 # made of the clang-tidy version, the .clang-tidy file, every compile command
 # and directory of the file, the file's path and SHA-256, and the path and
@@ -33,6 +35,7 @@
 cmake_minimum_required(VERSION 3.25)
 
 include("${CMAKE_CURRENT_LIST_DIR}/ImceSourceFiles.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/ImceTidyJobs.cmake")
 
 if(NOT CLANG_TIDY OR NOT ROOT OR (NOT BUILD AND NOT FILES))
   message(FATAL_ERROR "ImceCheckTidy: set CLANG_TIDY, ROOT and BUILD or FILES")
@@ -78,8 +81,10 @@ endif()
 if(NOT NINJA)
   message(FATAL_ERROR "ImceCheckTidy: set NINJA to run the files in parallel")
 endif()
-if(NOT JOBS)
-  cmake_host_system_information(RESULT JOBS QUERY NUMBER_OF_LOGICAL_CORES)
+if(DEFINED JOBS)
+  imce_tidy_jobs_check("JOBS" "${JOBS}")
+else()
+  imce_tidy_jobs_default(JOBS)
 endif()
 if(NOT TIDY_CACHE)
   set(TIDY_CACHE "${BUILD}/imce_tidy_cache")

@@ -27,7 +27,7 @@ statement: 'CI builds and tests the CPU presets gcc-debug, gcc-release, clang-de
   tests show in the environment of the recorded runs, including the recorded CI
   run; it is not a proof that no file escapes the checks (for example through a
   crafted name, root or content).'
-status: verified
+status: proposed
 inputs:
 - .clang-format
 - .clang-tidy
