@@ -1,11 +1,1 @@
-status: blocked
-blocked_reason: 'A1 numeric domain: Codex reviews 1-5 (EVD-GEOMETRY-REVIEW-1..5)
-  each return new extreme-scale or cancellation counterexamples; after three failed
-  repair rounds (two of them narrowing per the 2026-12-22 lead decision) findings
-  stay open on: subnormal normalisation (double rounding of quotients near denorm_min),
-  the polytope radial map (gauge numerator cancellation, early rounding of the input
-  norm, centre-on-facet accepted through dot-product cancellation) and segment interpolation
-  at subnormal scale. Needed: a lead decision fixing the numeric contract of A1
-  (e.g. a lower magnitude bound for all data, compensated dot products as required
-  or not, and whether backward-stable results are acceptable), or an ADR stating
-  it. Work kept on blocked/CTX-K-GEOMETRY (last commit 744a3a1).'
+status: planned
