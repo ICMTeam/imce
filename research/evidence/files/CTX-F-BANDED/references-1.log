@@ -1,0 +1,5 @@
+commit: 125391e85e47ca52248af9cda854fb1bc19390fa
+command: python3 -I foundation/linalg/banded/tests/references/structured_reference.py --check
+Python 3.14.4
+<repo>/foundation/linalg/banded/tests/structured_reference.h matches
+exit: 0

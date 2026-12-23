@@ -1,0 +1,111 @@
+{
+  "claims": {
+    "CLM-SCALARS-TYPES-VIEWS": {
+      "acceptance": "A1",
+      "input_hashes": {
+        "claim": "b2fb9df48f6a6872f9acf4bb1cf7465ab0261fc21aa8860e6ed461930e6341c3",
+        "foundation": "1218dc95056e623334b11d9fa493081424649c41bb6db62846d6d843c7cd7409",
+        "foundation/array": "a72473604e8a5de543299562d2f29caf3f8b12ad41f4423897d0af4f5b34cddf",
+        "foundation/array/scalars": "5c370f8f7ff1c7afaa78cb974e38f79684b310a7a0ac4fcc327c57175694fea9"
+      },
+      "statement": "foundation/array/scalars gives arrays the scalar types float, double, Complex<float> and Complex<double>, read-only views distinct from writable ones, rank-reducing slices, permutation and reshape of views, and the wrap, edge, reflect and symmetric padding maps, and its host tests show them. Complex<T> (T float or double) is a BufferElement stored as its real then imaginary part (size and alignment twice those of T; std::bit_cast to std::complex<T> gives the same number), converts implicitly from T and explicitly from the other precision and from std::complex<T>, and its +, -, *, negation, ==, Conj and Norm give the exact results of the textbook formulas on the small-integer parts of the tests, its division (Smith's algorithm, which rounds a scaled ratio and so is not exact in general) gives the exact quotients (11+2i)/(3-4i), (11+2i)/(1+2i) and (8+4i)/(2+i) of the tests, its products and quotients agree with std::complex<T> within four units in the last place (four times the spacing of T just above the scale, |ac|+|bd| or |ad|+|bc| for a product and |x/y| for a quotient) over a grid of 7^4 operand pairs, and for c the largest finite value over 2 it gives (c+ic)/(c+ic) = 1 and (c/2+ic/2)/(c+ic) = 1/2 exactly, where the divisor's squared magnitude overflows (larger parts can overflow in the scaled sums). Arrays of the four types are zero when created and pass Fill, Transform, Copy and Sum (the sum of a complex view is a Complex<double>, its parts summed as double by TransformReduce), and Assign converts float to double, double to Complex<double> and Complex<double> to Complex<float>, with the values stated by hand or, for a complex expression, given by std::complex. ReadOnlyArrayView<T, Rank> is made implicitly from an ArrayView and never converts back; its element access gives const T&, data() a const T* and At() a Result<const T*>, and Fill, Transform (as output) and Assign (as output) are ill-formed for it while Sum accepts it (static assertions); it reads the elements of its writable view, sees writes made through it, refuses At() outside the extents with kIndex and for memory labelled device with kMemoryAccess, and its Subview refuses as that of ArrayView. Slice(view, d, i) of a rank-R view (R at least 2) is the rank R-1 view of the elements with coordinate i in dimension d, shown for each dimension of a 2 x 3 x 4 array in the left and the right layout, repeated down to rank 1, with writes and Fill through a slice landing exactly on its elements; it refuses a dimension that does not exist with kInvalidArgument and an index outside the extent with kIndex. Permute(view, order) gives the view whose dimension d is dimension order[d] of view (transpose for rank 2), and refuses an order that is not a permutation with kInvalidArgument. Reshape(view, extents) keeps the numbering of the elements with the first index fastest and Reshape(view, extents, LayoutRight) that with the last index fastest; each refuses another number of elements with kShape and a view that does not map coordinates as the left (respectively right) layout of its extents with kInvalidArgument (a permuted view, a subview, the other order), and accepts a contiguous slice, a view whose dimension of extent 1 has any stride and a view without elements. Slice, Permute and Reshape of a read-only view give read-only views with the same elements and refusals. FoldIndex(padding, i, n) maps any index_t coordinate i to [0, n) as numpy.pad's modes of the same names: it matches the examples of numpy.pad's documentation for [1, 2, 3, 4, 5] padded by (2, 3), MdeCpp's indexing test for n = 3, the periodic definitions for n from 1 to 7 and i from -60 to 60, and values computed with unbounded integers at the lowest and highest index_t for n = 1, 2, 3 and 7; PadIndex refuses n < 1 with kShape and a value outside the enumerators with kInvalidArgument. PaddedView reads a view at any coordinates through the padding of each dimension (const access), and MakePaddedView refuses a view without elements with kShape and an unknown padding with kInvalidArgument. The public headers compile with exceptions disabled (imce.foundation.array.scalars.no_exceptions) and Doxygen reports no warning for them (imce.foundation.array.scalars.docs, Doxygen required). These pass in the full build and ctest of cpu-debug and cpu-release with g++-15 and with clang++-21, which include the repository's clang-format, clang-tidy and SPDX checks and every test of foundation and foundation.array, and the CUDA builds (cuda-gcc-debug and cuda-gcc-release, CUDA 13.3 on the RTX 3060), in which nvcc compiles the headers through the layer's umbrella header, pass the tests of foundation.runtime, foundation.array and this module. The module's tests run on the host only: device use of Complex, ReadOnlyArrayView, PaddedView and FoldIndex, though annotated, is not shown. The tests are what these cases show; they are not a proof of the absence of other defects.",
+      "status": "verified"
+    }
+  },
+  "commit": "9a390f8368d4e5966ea684e28193b9cfeced586c",
+  "context": "CTX-F-SCALARS",
+  "context_hash": "09e12ed5a050340f272aa33d29937c31f885efad8305a7291fa6c81d828f4d22",
+  "evidence": {
+    "EVD-SCALARS-DEBUG-CLANG-1": {
+      "by": "claude",
+      "sources": [
+        "52acae2bd3043e15db758d88ff079bb821db7e5a2184bdcdaf6108dcb50815ab"
+      ],
+      "tested_inputs": {
+        "foundation": "1218dc95056e623334b11d9fa493081424649c41bb6db62846d6d843c7cd7409",
+        "foundation/array": "a72473604e8a5de543299562d2f29caf3f8b12ad41f4423897d0af4f5b34cddf",
+        "foundation/array/scalars": "5c370f8f7ff1c7afaa78cb974e38f79684b310a7a0ac4fcc327c57175694fea9"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-SCALARS-DEBUG-GCC-1": {
+      "by": "claude",
+      "sources": [
+        "cb6361af02b78966f5152b98df8ad19d777079f08c7514586893c4a62a4ade9b"
+      ],
+      "tested_inputs": {
+        "foundation": "1218dc95056e623334b11d9fa493081424649c41bb6db62846d6d843c7cd7409",
+        "foundation/array": "a72473604e8a5de543299562d2f29caf3f8b12ad41f4423897d0af4f5b34cddf",
+        "foundation/array/scalars": "5c370f8f7ff1c7afaa78cb974e38f79684b310a7a0ac4fcc327c57175694fea9"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-SCALARS-DEVICE-1": {
+      "by": "claude",
+      "sources": [
+        "a40444540caff627fc3586ab468f92cc42519c52b88b9be0879f6b38724345cc"
+      ],
+      "tested_inputs": {
+        "foundation": "1218dc95056e623334b11d9fa493081424649c41bb6db62846d6d843c7cd7409",
+        "foundation/array": "a72473604e8a5de543299562d2f29caf3f8b12ad41f4423897d0af4f5b34cddf",
+        "foundation/array/scalars": "5c370f8f7ff1c7afaa78cb974e38f79684b310a7a0ac4fcc327c57175694fea9"
+      },
+      "type": "device",
+      "verdict": "pass"
+    },
+    "EVD-SCALARS-RELEASE-CLANG-1": {
+      "by": "claude",
+      "sources": [
+        "288928b05627fb3e70c5bb9fb9b192ccdff039369d4f0ca61b83a4a840dff261"
+      ],
+      "tested_inputs": {
+        "foundation": "1218dc95056e623334b11d9fa493081424649c41bb6db62846d6d843c7cd7409",
+        "foundation/array": "a72473604e8a5de543299562d2f29caf3f8b12ad41f4423897d0af4f5b34cddf",
+        "foundation/array/scalars": "5c370f8f7ff1c7afaa78cb974e38f79684b310a7a0ac4fcc327c57175694fea9"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-SCALARS-RELEASE-GCC-1": {
+      "by": "claude",
+      "sources": [
+        "07cdd6ce34f52c95588ada25cd4573b143871117baa739ba77e6c8530ba578c6"
+      ],
+      "tested_inputs": {
+        "foundation": "1218dc95056e623334b11d9fa493081424649c41bb6db62846d6d843c7cd7409",
+        "foundation/array": "a72473604e8a5de543299562d2f29caf3f8b12ad41f4423897d0af4f5b34cddf",
+        "foundation/array/scalars": "5c370f8f7ff1c7afaa78cb974e38f79684b310a7a0ac4fcc327c57175694fea9"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-SCALARS-REVIEW-2": {
+      "by": "codex",
+      "sources": [
+        "768f23e931cebf23c2d95477ceaa8f63c601b3a7f4ba8f602e870c963a97a979"
+      ],
+      "tested_inputs": {
+        "foundation/array/scalars": "5c370f8f7ff1c7afaa78cb974e38f79684b310a7a0ac4fcc327c57175694fea9"
+      },
+      "type": "review",
+      "verdict": "pass"
+    }
+  },
+  "exports": {
+    "foundation/array/scalars": "5c370f8f7ff1c7afaa78cb974e38f79684b310a7a0ac4fcc327c57175694fea9"
+  },
+  "gate": "M0",
+  "glued_at": "2026-12-23T14:07:35+00:00",
+  "implementer": "claude",
+  "input_exports": {
+    "CTX-F-ARRAY": "6a17f0e750e01c230873878b941c8daee1f95518e09e6d2d70fbe669eefb8784",
+    "CTX-SCOPE-2": "33278ea087e726699dbfb49f7b3cf09555bb7e26ae81262d1588c0ebeea94ab0"
+  },
+  "manifest_hash": "d719a645a2926b29da7ed9de01e76df32db01dc8642652668393b844c4e3fc45",
+  "outputs": {
+    "foundation/array/scalars": "5c370f8f7ff1c7afaa78cb974e38f79684b310a7a0ac4fcc327c57175694fea9"
+  },
+  "overlaps": {}
+}

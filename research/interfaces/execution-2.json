@@ -1,0 +1,58 @@
+{
+  "module": "foundation.runtime",
+  "context": "CTX-F-EXEC-2",
+  "extends": "research/interfaces/runtime.json",
+  "headers": [
+    "imce/foundation/runtime/exec2/range.h",
+    "imce/foundation/runtime/exec2/reducers.h",
+    "imce/foundation/runtime/exec2/context.h",
+    "imce/foundation/runtime/exec2/execute.h"
+  ],
+  "memory_spaces": [
+    "host",
+    "device"
+  ],
+  "primitives": [
+    "ParallelFor",
+    "ParallelReduce",
+    "Fence"
+  ],
+  "reducers": [
+    "SumReducer",
+    "MinReducer",
+    "MaxReducer",
+    "ArgMinReducer",
+    "ArgMaxReducer",
+    "JoinReducer"
+  ],
+  "ranks": [
+    1,
+    2,
+    3
+  ],
+  "determinism": [
+    "kReproducible",
+    "kUnordered"
+  ],
+  "host_backends": [
+    "kAutomatic",
+    "kSerial",
+    "kOpenMP"
+  ],
+  "context_fields": [
+    "space",
+    "device",
+    "native_stream",
+    "determinism",
+    "host_backend",
+    "threads",
+    "processes"
+  ],
+  "reduce_lanes": 256,
+  "reduce_chunk": 2048,
+  "reproducible_order": "positions in chunks of 2048; in a chunk, lane t in [0, 256) joins the terms at t, t + 256, ..., t + 1792 in order from the identity; lanes joined by halving (t takes t + s, s = 128, ..., 1); chunk results joined by pairing (j takes 2j and 2j + 1, an odd last carried) until one remains; the same on the host (serial or OpenMP, any thread count) and the device",
+  "bound": "for n finite terms with (n - 1) u < 1 (n <= 2^53 for double, 2^24 for float) and no overflow, a floating-point SumReducer in any context is within gamma_{n-1} * sum |x_i| of the exact sum (gamma_k = k u / (1 - k u)), so two contexts agree within twice that; no bound is stated for more terms; reproducible sums of the same terms are bitwise equal across contexts and runs; MinReducer, MaxReducer, ArgMinReducer, ArgMaxReducer, integer sums without overflow and exact user joins are equal in every context",
+  "devices": "device 0 only in this version; another ordinal is refused with kUnavailable when work, a stream or a fence is requested, so more devices are added as values of the context",
+  "processes": "ProcessGroup::Self() (size 1, rank 0) only in this version; a reduction is over the context's process group, so distributed memory is added as a value of the context",
+  "provider": "OpenMP, option IMCE_WITH_OPENMP (default OFF, ADR 0016); HostBackend::kAutomatic uses it where compiled in, HostBackend::kSerial is the IMCE implementation"
+}

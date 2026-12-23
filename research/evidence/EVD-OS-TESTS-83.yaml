@@ -1,0 +1,44 @@
+kind: Evidence
+id: EVD-OS-TESTS-83
+type: test
+by: claude
+verdict: pass
+commit: 29b41c183e62479151b0da19e567ea4157b1ffca
+command: python3 -m unittest discover -s tests/os -v
+recorded_at: '2026-12-23T14:47:05+00:00'
+sources:
+- path: research/evidence/files/CTX-OS/tests-83.txt
+  sha256: 8fea7dcbf162d7c318481215b663b5fb8e9b4662df722232354a4db9a2366185
+tested_inputs:
+  docs/CODING_STANDARD.md: 7d76b3fcb4b9d741de777355892f32a5cdfaf43ca9957b3aa573f10d433c1362
+  docs/OS.md: 9890dd0660bc181329bad8b4c5721c8738195d94d800c7d29a3c5ce77f877a56
+  docs/architecture/README.md: 950945681c88714d92524f231ac6b157538887a336cd505a77ebd819a5030dab
+  docs/architecture/applications.md: d79a6c4d59c3e887d4256a64d02c8b440458bd72663af563efc4eb8997415ce5
+  docs/architecture/modules.csv: 3856a1c8c380080b5be588aae6de5269dff92ccdd68cd73866d0b0b63507b2f2
+  docs/decisions: a51543a59e8b2c45c1adb10aa311210000c8bbe75dbddd6553e972af175f9df8
+  docs/environment/gpu-host.md: 02736224e0a9a0ff240cef53e074ecb38a6e2a9bfff4e37cd749d75c957e368c
+  docs/mathematics/benchmarks.md: 3771ea5fe765b004b39d03ff29cb3a83f8c3578d69f8372f8c27e45a509ab388
+  docs/mathematics/error-and-cost.md: 7adf63746784ca5745bbc8b55970edfdcbf11bfd10a6ae6f22fa556d2d0e39fe
+  docs/mathematics/learning-experiment.md: 454fb0780cd032029aa1a2704e79b890baacdd40a90a3a9973fac00b08829b4d
+  docs/references.lock: 56b7c79a42cb1d9420a6e3175a2416ac64585058294d60e94834d0febd2a1ae7
+  research/contexts: 881f61374ca2b6f93ebfbd8046ca89ec732c1a1f4f0ab54ff85cbddde01fa581
+  research/covers: 3a79c83e705c8a4c049e4dc700fcd39a8cc2d8209ed5ac9c80eae51c349c5d26
+  research/history: 2f041bc42b1f7128ff122de26fcb8d02e00500b5cdb8f677685a89c6ad66c9c1
+  research/interfaces: 3b863d616317850d4f085f7f5d135031e20aa1f8205d8cd008e969396a3027d6
+  research/overlaps: 1f0f3cc425d3225277fa82a5b28c91f4bac740c5f03a0e6b7c9852a3d7068939
+  research/project.yaml: a97f56a8698a4c4e5448cd3b0864ec952103050807ef3aa5e25ae1712e81da04
+  tools/imce-os: db3ddf9fdca51d8a615611da9d1b0dd3a3366524ebbf758bfd54fb23a7e041df
+  tools/imce_os: 305d4fcdca8d7057afa04e94bc29caceb6f51538189c1df17b7152c41877e2c8
+  tools/autodev.sh: a0506223599a650d3c3a082ad880d2bdc4bcc60d7fee2448b55c8a0a5854ab32
+  .claude/settings.json: 99bd893de721037b07038f6d9072085c0c3ef3bd6cad056b047237840615d422
+  .claude/skills/imce-dev: 8bb8938b45b7abac140989c973b5330cc7da55660f49dbb6a26b0506c12a8965
+  .github/workflows/build.yml: a514953e341783d901cdce547279f0417b6f74663b447009f23a3f7097ac5664
+  .github/workflows/ci.yml: f0e4195aec2d9f19cd65acbaaa4f6523bba4403b1b8dfb3213dafde77611db48
+  tests/os: 705d2ee2b0eab7d61dcfe8201a735dbccdd0de3bd4612f3d7a59cb87dcf6554c
+  .gitignore: 0e1b59400ce949cb16618d8650971df95229d706d0961a3eb4d1a479cbe15c6e
+supports:
+- CLM-OS-REFUSALS
+claim_specs:
+  CLM-OS-REFUSALS: 54991df9c20d9fd115b425073efad61b9d08ee6d98a553f19bed84239391dd1f
+input_exports: {}
+subject: 73c045fc05183fe956e123a44a38e6fcc7d99e2cdd838a2d764ba8b493727f14

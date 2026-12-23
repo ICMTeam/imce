@@ -1,0 +1,84 @@
+kind: Claim
+id: CLM-BANDED-SOLVES
+context: CTX-F-BANDED
+acceptance: A1
+statement: 'foundation/linalg/banded solves, on vectors of double of any layout
+  with a workspace the caller provides: banded systems by LU factorisation with
+  partial pivoting (SolveBanded; LAPACK''s band storage, kl and ku at most n - 1),
+  block-tridiagonal systems by block elimination with partial pivoting inside each
+  Schur complement and none between block rows (SolveBlockTridiagonal; blocks stored
+  row by row), cyclic (periodic) tridiagonal systems by eliminating the last unknown
+  (SolveCyclicTridiagonal; corner coefficients lower[0] and upper[n-1]; coefficients
+  of one unknown added before the elimination, for n = 2 each pair rounded once
+  and for n = 1 the three by compensated summation) and batches of tridiagonal systems
+  of one size by the Thomas algorithm (SolveTridiagonalBatched; one work item per
+  system), each solve but the batch as one sequential work item. imce.foundation.linalg.banded.banded,
+  .block_tridiagonal, .cyclic_tridiagonal and .batched_tridiagonal compare, on host
+  vectors contiguous and of stride 3 (the elements between unchanged) and with workspaces
+  of exactly the needed size and two elements more, 11 banded systems (0 to 40 rows,
+  kl 0 to 4 and ku 0 to 3, two with zeros on the diagonal that need row interchanges),
+  6 block-tridiagonal systems (block sizes 1 to 4, 1 to 5 block rows, one needing
+  interchanges), 7 cyclic systems (1, 2, 3, 5, 10 and 50 rows diagonally dominant,
+  and 4 rows not), 5 batches (1 to 64 systems of 1 to 33 rows) and a batch of 6400
+  systems, with the exact solutions in tests/structured_reference.h to 1e-13 relative
+  (the largest difference over the largest magnitude of the solution, each system
+  of a batch on its own; a pair that differs with either not finite fails). That
+  header is written by tests/references/structured_reference.py with Python''s standard
+  library only: inputs drawn once with seed 20261223, each system assembled as a
+  dense matrix and solved by Gaussian elimination in rational arithmetic, rounded
+  to the nearest double; the script requires every matrix to have an infinity-norm
+  condition number of at most 100 (its inverse taken exactly), and its --check mode
+  regenerates the header equal to the checked-in one; no build or test command runs
+  it. Cases written by hand with exact solutions show: a banded system whose first
+  pivot is zero without interchanges solved with them, U gaining an entry two places
+  above its diagonal that the back substitution uses; NaN in band positions outside
+  the matrix not affecting the solution; interchanges within a block; the corner
+  coupling for 1, 2 and 3 rows; for 1 row, coefficients M, 1 and -M (M = 2^55) in
+  every order giving the pivot 1, and for 2 rows, corner coefficients -M and M that
+  cancel exactly giving the identity; and a batch whose singular second system leaves
+  the first and third solved. Each solve refuses before any work, leaving every
+  vector unchanged (compared after each refused call): sizes other than its documented
+  ones (also a bandwidth above n - 1, and a diagonal not a multiple of the block
+  size or of the number of systems, the latter with every other size consistent)
+  with kShape; a negative bandwidth or number of systems, or a block size below
+  1, with kInvalidArgument; a size that does not fit extent_t with kOverflow (band
+  storage for 2^32 rows with kl = ku = 2^32 - 1; the workspace alone for 2^31 rows
+  with kl = 2^31 - 1 and ku = 1; a block size of 2^32; a cyclic workspace 2n - 3
+  for n = 2^62 + 2); a right-hand side or workspace that shares memory with another
+  argument (each case sharing with one argument only) with kInvalidArgument; a vector
+  in another space with kMemoryAccess. Each reports kNumerical for a pivot (for
+  the cyclic solve also its final denominator) that is zero or not finite: singular
+  matrices, infinite or NaN entries, an infinite final denominator after usable
+  pivots, and regular matrices that need an interchange the method does not make
+  ([[0, 1], [1, 0]] for the block solve with block size 1 and for the batch; a cyclic
+  system with b_0 = 0); and for a computed solution with an element that is not
+  finite (1e-10 x = 1e308, an infinite or a NaN right-hand side, for every solve).
+  The band, blocks and coefficients are unchanged after each solve: compared bitwise
+  by the tests'' solve helpers, and by value after the solves in which the lower
+  and upper blocks or entries are one vector (block-tridiagonal, cyclic and batched).
+  The batched solve keeps the overflow guard of SolveTridiagonal: [[1, 0], [-1,
+  2]] x = [1e308, 1e308] gives x = [1e308, 1e308] exactly. No other scaling is done,
+  as the headers state. These pass in cpu-debug and cpu-release with g++-15 and
+  with clang++-21, in the full build and full ctest of the repository; there the
+  public headers compile with exceptions disabled (imce.foundation.linalg.banded.no_exceptions),
+  Doxygen reports no warning for them (imce.foundation.linalg.banded.docs) and the
+  module passes the repository''s clang-format, clang-tidy and SPDX checks. The
+  tests show these cases; they are not a proof that no other input is mishandled.'
+status: verified
+inputs:
+- foundation/linalg/banded
+evidence:
+- EVD-BANDED-REFERENCES-2
+- EVD-BANDED-DEBUG-GCC-2
+- EVD-BANDED-DEBUG-CLANG-3
+- EVD-BANDED-RELEASE-GCC-3
+- EVD-BANDED-RELEASE-CLANG-3
+- EVD-BANDED-DEVICE-3
+- EVD-BANDED-REVIEW-2
+input_hashes:
+  claim: 31acc8656b0ebd56163e611ca274b20922c04a76d6c9747c62bac4192312bd37
+  foundation: bc1432aa328cdf59be634b6539e12dea9d9e22b2da6d9effe76747bf498a7ff5
+  foundation/linalg: 78d0edbdd5a5946292a33d974fb1035f35a6dc07afbeeca7efe723bf6ef69c6f
+  foundation/linalg/banded: 9d76d92e9ad972256c3a98117d82af6f0f6dbabf5140675530a6aeeaec0f81be
+sealed_at: '2026-12-23T09:39:24+00:00'
+sealed_commit: e75e560caec39676ba02ba0de2777e11f5774ae3

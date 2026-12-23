@@ -360,12 +360,11 @@ def _legacy_subject(state: State, ctx_id: str, structure: dict[str, Any],
         for p in material:
             if _exporting_owner(state, ctx_id, p) is None:
                 continue
-            got = history.file_at(state.root, commit, norm_path(p))
-            if got is None:
+            # From the objects in the history of HEAD, or for a commit
+            # outside it (a squash-merged branch) from the tracked ledger.
+            digest = history.digest_at(state.root, commit, norm_path(p))
+            if digest is None:
                 continue
-            digest = sha256_bytes(got[0])
-            if got[1]:
-                digest = sha256_bytes(f"{digest}\0executable".encode("utf-8"))
             if tested_matches(state, ctx_id, p, digest):
                 then[p] = digest
         if then != plain:
@@ -1464,6 +1463,8 @@ def history_covered(state: State, commit: str) -> bool:
     head = git_head(state.root)
     if commit == head:
         return True
+    if not history.reachable(state.root, commit):
+        return False  # a name, an abbreviation or a commit outside the history of HEAD
     try:
         model._git(root, "merge-base", "--is-ancestor", commit, head)
         later = model._git(root, "rev-list", "--parents", f"{commit}..{head}").decode().split("\n")

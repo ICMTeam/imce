@@ -1,0 +1,27 @@
+kind: Evidence
+id: EVD-SCALARS-DEBUG-GCC-1
+type: test
+by: claude
+verdict: pass
+commit: 9a390f8368d4e5966ea684e28193b9cfeced586c
+command: rm -rf build/cpu-debug-g++-15 && export CXX=g++-15 CMAKE_BUILD_PARALLEL_LEVEL=8
+  && cmake --preset cpu-debug -DIMCE_REQUIRE_DOXYGEN=ON && cmake --build --preset
+  cpu-debug && ctest --preset cpu-debug --timeout 7200 && ctest --preset cpu-debug
+  -R '^imce[.]foundation[.]array[.]scalars[.]' -V
+recorded_at: '2026-12-23T13:07:02+00:00'
+sources:
+- path: research/evidence/files/CTX-F-SCALARS/debug-gcc-15-1.log
+  sha256: cb6361af02b78966f5152b98df8ad19d777079f08c7514586893c4a62a4ade9b
+tested_inputs:
+  foundation: 1218dc95056e623334b11d9fa493081424649c41bb6db62846d6d843c7cd7409
+  foundation/array: a72473604e8a5de543299562d2f29caf3f8b12ad41f4423897d0af4f5b34cddf
+  foundation/array/scalars: 5c370f8f7ff1c7afaa78cb974e38f79684b310a7a0ac4fcc327c57175694fea9
+supports:
+- CLM-SCALARS-TYPES-VIEWS
+claim_specs:
+  CLM-SCALARS-TYPES-VIEWS: 1cd550197981966d7a89528431eb4ed70ff46504d6f3b02d2fddf48aebacd336
+config: gcc-15
+input_exports:
+  CTX-F-ARRAY: 6a17f0e750e01c230873878b941c8daee1f95518e09e6d2d70fbe669eefb8784
+  CTX-SCOPE-2: 33278ea087e726699dbfb49f7b3cf09555bb7e26ae81262d1588c0ebeea94ab0
+subject: 78a838f72afb124e4f6b0a40112b4ba10613c9e45c001e1f328157e8dad5c948

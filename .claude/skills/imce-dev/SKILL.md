@@ -164,7 +164,17 @@ If a CTX-ID is given in the arguments, take that node instead.
 2. Write one claim per acceptance item (`research/claims/CLM-...yaml`)
    with `status: proposed` and `inputs` set to the paths the claim is
    about. Evidence can only support a claim that exists.
-3. Before each test take `B=$(tools/imce-os run begin --tested <the same
+3. Builds and tests run one at a time on the machine (`docs/OS.md`
+   section 3). With more than one lane, commit and submit each
+   configuration to the queue instead of running it:
+   `R=$(tools/imce-os queue submit --config <name> --tested <path>...
+   --cmd <configure> --cmd <build> --cmd <test>)`; meanwhile do work that
+   needs no build (the review of the same commit, records, writing). Then
+   `tools/imce-os queue wait "$R"` and `tools/imce-os queue result "$R"
+   --save research/evidence/files/<CTX>/<name>`, which prints the
+   `evidence add` arguments, the runner's begin digest included; record
+   with them as below. With one lane you may run the commands directly:
+   before each test take `B=$(tools/imce-os run begin --tested <the same
    paths you will pass as --tested>)`, run it, and record its result
    (step 4, with `--begin "$B"`) before running the next command that can
    change the tree. The verdict is the command's own outcome: record
