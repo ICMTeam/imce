@@ -9,6 +9,7 @@
 
 #include <algorithm>
 #include <cstddef>
+#include <limits>
 #include <string>
 #include <utility>
 #include <vector>
@@ -120,16 +121,24 @@ Dense<Exact> DrawSymmetric(Draw& draw, index_t n, index_t k, bool hermitian) {
   return a;
 }
 
+// The imaginary part of a Hermitian diagonal element made NaN, which the
+// routines must neither read nor keep (the real part stays).
+template <class T>
+T WithNaNImaginaryPart(const T& value) {
+  if constexpr (ComplexBlasScalar<T>) {
+    using R = typename T::value_type;
+    return T(value.real(), std::numeric_limits<R>::quiet_NaN());
+  } else {
+    return value;
+  }
+}
+
 // The stored element (i, j) of the triangle of `a`: on the diagonal of a
-// Hermitian matrix the imaginary part is set to 7, which the routines must
-// not read.
+// Hermitian matrix the imaginary part is NaN.
 template <class T>
 T StoredElement(const Dense<Exact>& a, bool hermitian, index_t i, index_t j) {
-  Exact v = a(i, j);
-  if (hermitian && i == j) {
-    v.im = 7;
-  }
-  return FromExact<T>(v);
+  const T v = FromExact<T>(a(i, j));
+  return hermitian && i == j ? WithNaNImaginaryPart(v) : v;
 }
 
 // The image of an operand that the call must not read when `unread`

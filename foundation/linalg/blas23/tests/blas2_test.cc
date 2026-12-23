@@ -575,7 +575,8 @@ void CheckSymmetricUpdate(const Path& path, bool two, bool packed,
       UpdateCall(two, packed, triangle, FromExact<T>(alpha), px.view, py.view,
                  pa.view, pp.view);
   ASSERT_TRUE(launched.ok()) << launched.status().message();
-  // The reference updates the stored triangle, diagonal included as stored.
+  // The reference updates the stored triangle (the NaN imaginary parts of a
+  // Hermitian diagonal stand as 7 here, which the reference drops).
   Dense<Exact> stored = a;
   for (index_t i = 0; i < n && hermitian; ++i) {
     stored(i, i).im = 7;

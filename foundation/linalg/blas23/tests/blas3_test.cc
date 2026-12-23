@@ -62,6 +62,7 @@ using imce::internal_blas23_test::Set;
 using imce::internal_blas23_test::Stored;
 using imce::internal_blas23_test::TriangleImage;
 using imce::internal_blas23_test::UpdateKind;
+using imce::internal_blas23_test::WithNaNImaginaryPart;
 
 template <class T>
 class Level3 : public ::testing::Test {};
@@ -278,8 +279,8 @@ void CheckRank(const Path& path, const RankCase& c, index_t n, index_t k,
   MatrixImage<T> before = OutputMatrix<T>(c_values, f, region);
   // The imaginary parts of a Hermitian diagonal must not be read.
   for (index_t i = 0; i < n && c.hermitian && !f.beta_zero; ++i) {
-    c_values(i, i).im = 7;
-    before(i, i) = FromExact<T>(c_values(i, i));
+    c_values(i, i).im = 7;  // ignored by the reference (RealR)
+    before(i, i) = WithNaNImaginaryPart(FromExact<T>(c_values(i, i)));
   }
   const auto a_image = Poisoned(MatrixOfValues<T>(a, 2), f.alpha_zero);
   const auto b_image = Poisoned(MatrixOfValues<T>(b, 1), f.alpha_zero);

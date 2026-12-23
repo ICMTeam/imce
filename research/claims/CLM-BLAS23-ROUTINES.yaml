@@ -23,19 +23,20 @@ statement: 'foundation/linalg/blas23 provides every routine of BLAS levels 2 and
   memory of each operand exactly with definitions written from the Reference BLAS on dense
   logical matrices (blas23_reference.h, which shares no code with the module), NaN standing
   for every element a routine must neither read nor write: the imaginary parts of Hermitian
-  diagonals, unit diagonals, the other triangle, padding, the output when beta = 0, and every
-  input operand when alpha = 0; the solves are checked by solving for a chosen X. blas23_checks_test.cc
-  shows that the routines refuse, leaving every operand unchanged, options outside their enumerators
-  and the transposes a routine does not accept (kInvalidArgument), negative counts (kInvalidArgument),
-  matrices not stored by columns and strided packed triangles (kInvalidArgument), extents
-  that do not agree, each case disagreeing in one extent only (kShape), band counts up to
-  the largest index beyond the band storage, decided without overflow (kShape), a written
-  operand sharing memory with another operand (kInvalidArgument), operands in two memory spaces
-  (kMemoryAccess) and, in builds without the device, device operands (kUnavailable); that
-  the packed-size test n(n+1)/2 = size is decided without overflow; and that empty matrices
-  laid out by CreateArray() (strides (1, 0)) are accepted on every path. These tests pass
-  in cpu-debug and cpu-release with g++-15 and clang++-21 and in the CUDA builds of CLM-BLAS23-DEVICE.
-  The tests are what these cases show; they are not a proof of the absence of other defects.'
+  diagonals (expected 0 where the routine writes the diagonal), unit diagonals, the other
+  triangle, padding, the output when beta = 0, and every input operand when alpha = 0; the
+  solves are checked by solving for a chosen X. blas23_checks_test.cc shows that the routines
+  refuse, leaving every operand unchanged, options outside their enumerators and the transposes
+  a routine does not accept (kInvalidArgument), negative counts (kInvalidArgument), matrices
+  not stored by columns and strided packed triangles (kInvalidArgument), extents that do not
+  agree (kShape), band counts up to the largest index beyond the band storage, decided without
+  overflow (kShape), a written operand sharing memory with another operand (kInvalidArgument),
+  operands in two memory spaces (kMemoryAccess) and, in builds without the device, device
+  operands (kUnavailable); that the packed-size test n(n+1)/2 = size is decided without overflow;
+  and that empty matrices laid out by CreateArray() (strides (1, 0)) are accepted on every
+  path. These tests pass in cpu-debug and cpu-release with g++-15 and clang++-21 and in the
+  CUDA builds of CLM-BLAS23-DEVICE. The tests are what these cases show; they are not a proof
+  of the absence of other defects.'
 status: proposed
 inputs:
 - foundation/linalg/blas23

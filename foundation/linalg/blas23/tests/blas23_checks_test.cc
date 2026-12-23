@@ -406,6 +406,16 @@ TEST(Shapes, EmptyMatricesOfTheDefaultLayoutAreAccepted) {
   using imce::internal_blas23_test::Place;
   using imce::internal_blas23_test::Select;
   using imce::internal_blas23_test::Stored;
+  // Restores the selection found at the start, also on an early return.
+  struct Restore {
+    BlasProvider saved = imce::SelectedBlasProvider();
+    Restore() = default;
+    Restore(const Restore&) = delete;
+    Restore& operator=(const Restore&) = delete;
+    Restore(Restore&&) = delete;
+    Restore& operator=(Restore&&) = delete;
+    ~Restore() { static_cast<void>(imce::SelectBlasProvider(saved)); }
+  } const restore;
   for (const Path& path : Paths()) {
     SCOPED_TRACE(path.Name());
     imce::Result<imce::Array<double, 2>> wide =
@@ -433,10 +443,7 @@ TEST(Shapes, EmptyMatricesOfTheDefaultLayoutAreAccepted) {
     EXPECT_TRUE(
         imce::Gemm(kN, kN, 1.0, tall->view(), inner->view(), 2.0, c.view).ok());
     EXPECT_EQ(Stored(c), (std::vector<double>{2.0, 4.0, 6.0, 8.0, 10.0, 12.0}));
-  }  // Back to the default provider.
-  ASSERT_TRUE(imce::SelectBlasProvider(kCublasBuild ? BlasProvider::kCublas
-                                                    : BlasProvider::kImce)
-                  .ok());
+  }
 }
 
 TEST(Shapes, BandCountsBeyondTheStorageAreRefusedWithoutOverflow) {

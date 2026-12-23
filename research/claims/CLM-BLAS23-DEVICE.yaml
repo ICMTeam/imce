@@ -16,25 +16,25 @@ statement: 'The routines of CLM-BLAS23-ROUTINES run in the memory space of their
   cuBLAS is selected by default when built in, kImce otherwise; selecting cuBLAS without it
   gives kUnavailable and a value outside the enumerators kInvalidArgument, the selection unchanged.
   With cuBLAS selected, device calls go to cuBLAS except those with alpha = 0, which run the
-  IMCE implementation (cuBLAS reads the inputs that the Reference BLAS leaves unread then,
-  as the tests showed). The numerical tests (blas2_test.cc, blas3_test.cc, blas23_parity_test.cc)
-  and the empty-matrix test of blas23_checks_test.cc run on every path of their build: the
-  host; the device through the IMCE implementation in the CUDA builds; the device through
-  cuBLAS in the build with IMCE_WITH_CUBLAS=ON (the other refusal tests use host memory labelled
-  with a space, as the refusals come before any access). On the RTX 3060 (CUDA 13.3, host
-  compiler g++-15, sm_86) in the cuda-gcc-debug and cuda-gcc-release presets and in cuda-gcc-release
-  with IMCE_WITH_CUBLAS=ON, the test sources are compiled by nvcc (tests/cuda/<name>_test.cu,
-  registered as imce.foundation.linalg.blas23.<name>.cuda, labelled gpu), and every exact
-  test of CLM-BLAS23-ROUTINES passes on each path, cuBLAS included (the same exact results,
-  so the stated semantics hold through the provider for these cases). blas23_parity_test.cc
-  shows, for Gemv, Trmv, Gemm, Symm, Hemm, Syrk, Herk, Syr2k, Her2k and Trmm on data not exact
-  in the type (inner dimensions up to 211), with the same inputs on every path, that each
-  path is within c gamma(K + 6) of the definition evaluated in long double on the same inputs,
-  relative to the definition evaluated on magnitudes (c = 1 real, sqrt(2) complex; Higham,
-  sections 3.1 and 3.6), so the provider and the IMCE implementation agree within twice that
-  bound; the solves are left to the exact tests. The CPU builds run the host path and refuse
-  device operands. The device runs record the commit, the toolchain, the GPU (nvidia-smi)
-  and the command. Agreement is shown for these cases; it is not bitwise.'
+  IMCE implementation, so that the inputs the Reference BLAS leaves unread then are not read
+  through the provider either (cuBLAS does not document that it leaves them unread). The numerical
+  tests (blas2_test.cc, blas3_test.cc, blas23_parity_test.cc) and the empty-matrix test of
+  blas23_checks_test.cc run on every path of their build: the host; the device through the
+  IMCE implementation in the CUDA builds; the device through cuBLAS in the build with IMCE_WITH_CUBLAS=ON
+  (the other refusal tests use host memory labelled with a space, as the refusals come before
+  any access). On the RTX 3060 (CUDA 13.3, host compiler g++-15, sm_86) in the cuda-gcc-debug
+  and cuda-gcc-release presets and in cuda-gcc-release with IMCE_WITH_CUBLAS=ON, the test
+  sources are compiled by nvcc (tests/cuda/<name>_test.cu, registered as imce.foundation.linalg.blas23.<name>.cuda,
+  labelled gpu), and every exact test of CLM-BLAS23-ROUTINES passes on each path, cuBLAS included
+  (the same exact results, so the stated semantics hold through the provider for these cases).
+  blas23_parity_test.cc shows, for Gemv, Trmv, Gemm, Symm, Hemm, Syrk, Herk, Syr2k, Her2k
+  and Trmm on data not exact in the type (inner dimensions up to 211), with the same inputs
+  on every path, that each path is within c gamma(K + 6) of the definition evaluated in long
+  double on the same inputs, relative to the definition evaluated on magnitudes (c = 1 real,
+  sqrt(2) complex; Higham, sections 3.1 and 3.6), so the provider and the IMCE implementation
+  agree within twice that bound; the solves are left to the exact tests. The CPU builds run
+  the host path and refuse device operands. The device runs record the commit, the toolchain,
+  the GPU (nvidia-smi) and the command. Agreement is shown for these cases; it is not bitwise.'
 status: proposed
 inputs:
 - foundation/linalg/blas23

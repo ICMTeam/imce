@@ -62,10 +62,12 @@ using imce::internal_blas23_test::MatMul;
 using imce::internal_blas23_test::MatrixImage;
 using imce::internal_blas23_test::MatVec;
 using imce::internal_blas23_test::Name;
+using imce::internal_blas23_test::NotANumber;
 using imce::internal_blas23_test::Op;
 using imce::internal_blas23_test::Path;
 using imce::internal_blas23_test::Paths;
 using imce::internal_blas23_test::RankK;
+using imce::internal_blas23_test::Same;
 using imce::internal_blas23_test::Select;
 using imce::internal_blas23_test::Set;
 using imce::internal_blas23_test::Stored;
@@ -244,7 +246,7 @@ void ExpectMatrixNear(const std::vector<T>& got, index_t ld,
       if (i < exact.rows && (all || InTriangle(upper, exact.rows, i, j))) {
         ExpectNear(value, exact(i, j), size(i, j), terms, label);
       } else {
-        EXPECT_TRUE(std::isnan(std::abs(Wide(value)))) << label << " written";
+        EXPECT_TRUE(Same(value, NotANumber<T>())) << label << " written";
       }
     }
   }
