@@ -1,0 +1,732 @@
+﻿2026-12-23T16:10:16.3993203Z Current runner version: '2.338.2'
+2026-12-23T16:10:16.4011805Z ##[group]Runner Image Provisioner
+2026-12-23T16:10:16.4012475Z Hosted Compute Agent
+2026-12-23T16:10:16.4013194Z Version: 20261207.648
+2026-12-23T16:10:16.4013645Z Commit: 28fb6ac5947595b6550f32bd231881ac121b6eb5
+2026-12-23T16:10:16.4014165Z Build Date: 2026-12-07T12:11:09Z
+2026-12-23T16:10:16.4014685Z Worker ID: {6c6a43b3-79c7-4677-9da3-80fc75c9055b}
+2026-12-23T16:10:16.4015229Z Region: us-west-2
+2026-12-23T16:10:16.4015692Z Cloud: AWS
+2026-12-23T16:10:16.4016084Z ##[endgroup]
+2026-12-23T16:10:16.4017050Z ##[group]Operating System
+2026-12-23T16:10:16.4017574Z Ubuntu
+2026-12-23T16:10:16.4017938Z 26.04.1
+2026-12-23T16:10:16.4018288Z LTS
+2026-12-23T16:10:16.4018725Z ##[endgroup]
+2026-12-23T16:10:16.4019106Z ##[group]Runner Image
+2026-12-23T16:10:16.4019556Z Image: ubuntu-26.04
+2026-12-23T16:10:16.4019955Z Version: 20261214.36.1
+2026-12-23T16:10:16.4020874Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261214.36/images/ubuntu/Ubuntu2604-Readme.md
+2026-12-23T16:10:16.4021939Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261214.36
+2026-12-23T16:10:16.4022766Z ##[endgroup]
+2026-12-23T16:10:16.4023594Z ##[group]GITHUB_TOKEN Permissions
+2026-12-23T16:10:16.4025223Z Contents: read
+2026-12-23T16:10:16.4025662Z Metadata: read
+2026-12-23T16:10:16.4026344Z ##[endgroup]
+2026-12-23T16:10:16.4027832Z Secret source: Actions
+2026-12-23T16:10:16.4028482Z Cache mode: write
+2026-12-23T16:10:16.4028969Z Prepare workflow directory
+2026-12-23T16:10:16.4256253Z Prepare all required actions
+2026-12-23T16:10:16.4307810Z Getting action download info
+2026-12-23T16:10:16.9055420Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+2026-12-23T16:10:17.6895936Z Download action repository 'actions/cache@v4' (SHA:0057852bfaa89a56745cba8c7296529d2fc39830)
+2026-12-23T16:10:17.9133000Z Complete job name: once
+2026-12-23T16:10:17.9901888Z ##[group]Run actions/checkout@v4
+2026-12-23T16:10:17.9903450Z with:
+2026-12-23T16:10:17.9904341Z   fetch-depth: 0
+2026-12-23T16:10:17.9905149Z   persist-credentials: false
+2026-12-23T16:10:17.9906087Z   repository: ICMTeam/imce
+2026-12-23T16:10:17.9912625Z   token: ***
+2026-12-23T16:10:17.9913442Z   ssh-strict: true
+2026-12-23T16:10:17.9914243Z   ssh-user: git
+2026-12-23T16:10:17.9914983Z   clean: true
+2026-12-23T16:10:17.9915761Z   sparse-checkout-cone-mode: true
+2026-12-23T16:10:17.9916731Z   fetch-tags: false
+2026-12-23T16:10:17.9917524Z   show-progress: true
+2026-12-23T16:10:17.9918385Z   lfs: false
+2026-12-23T16:10:17.9919129Z   submodules: false
+2026-12-23T16:10:17.9919908Z   set-safe-directory: true
+2026-12-23T16:10:17.9920852Z   allow-unsafe-pr-checkout: false
+2026-12-23T16:10:17.9921977Z ##[endgroup]
+2026-12-23T16:10:18.0743067Z Syncing repository: ICMTeam/imce
+2026-12-23T16:10:18.0746957Z ##[group]Getting Git version info
+2026-12-23T16:10:18.0748880Z Working directory is '/home/runner/work/imce/imce'
+2026-12-23T16:10:18.0751702Z [command]/usr/bin/git version
+2026-12-23T16:10:18.0753254Z git version 2.56.1
+2026-12-23T16:10:18.0757394Z ##[endgroup]
+2026-12-23T16:10:18.0765412Z Temporarily overriding HOME='/home/runner/work/_temp/9da3e925-6d89-460c-a185-9a5fae013d47' before making global git config changes
+2026-12-23T16:10:18.0768610Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-23T16:10:18.0771288Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/imce/imce
+2026-12-23T16:10:18.0798895Z Deleting the contents of '/home/runner/work/imce/imce'
+2026-12-23T16:10:18.0801382Z ##[group]Initializing the repository
+2026-12-23T16:10:18.0804493Z [command]/usr/bin/git init /home/runner/work/imce/imce
+2026-12-23T16:10:18.1226441Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-23T16:10:18.1231290Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-23T16:10:18.1235064Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-23T16:10:18.1237537Z hint: call:
+2026-12-23T16:10:18.1239270Z hint:
+2026-12-23T16:10:18.1240547Z hint: 	git config --global init.defaultBranch <name>
+2026-12-23T16:10:18.1242097Z hint:
+2026-12-23T16:10:18.1245570Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-23T16:10:18.1247757Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-23T16:10:18.1249665Z hint:
+2026-12-23T16:10:18.1250778Z hint: 	git branch -m <name>
+2026-12-23T16:10:18.1252039Z hint:
+2026-12-23T16:10:18.1253856Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-23T16:10:18.1256324Z Initialized empty Git repository in /home/runner/work/imce/imce/.git/
+2026-12-23T16:10:18.1260402Z [command]/usr/bin/git remote add origin https://github.com/ICMTeam/imce
+2026-12-23T16:10:18.1312850Z ##[endgroup]
+2026-12-23T16:10:18.1315224Z ##[group]Disabling automatic garbage collection
+2026-12-23T16:10:18.1316995Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-23T16:10:18.1346874Z ##[endgroup]
+2026-12-23T16:10:18.1349808Z ##[group]Setting up auth
+2026-12-23T16:10:18.1351916Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-23T16:10:18.1375579Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-23T16:10:18.2327554Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-23T16:10:18.2349300Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-23T16:10:18.2529042Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-23T16:10:18.2551672Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-23T16:10:18.2729029Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-23T16:10:18.2754703Z ##[endgroup]
+2026-12-23T16:10:18.2756711Z ##[group]Fetching the repository
+2026-12-23T16:10:18.2762417Z [command]/usr/bin/git -c protocol.version=2 fetch --prune --no-recurse-submodules origin +refs/heads/*:refs/remotes/origin/* +refs/tags/*:refs/tags/*
+2026-12-23T16:10:19.5607285Z From https://github.com/ICMTeam/imce
+2026-12-23T16:10:19.5608326Z  * [new branch]      blocked/CTX-K-GEOMETRY -> origin/blocked/CTX-K-GEOMETRY
+2026-12-23T16:10:19.5609073Z  * [new branch]      ctx/repair-2026-12-23-tidy-jobs -> origin/ctx/repair-2026-12-23-tidy-jobs
+2026-12-23T16:10:19.5609875Z  * [new branch]      main                   -> origin/main
+2026-12-23T16:10:19.5619577Z [command]/usr/bin/git branch --list --remote origin/ctx/repair-2026-12-23-tidy-jobs
+2026-12-23T16:10:19.5641490Z   origin/ctx/repair-2026-12-23-tidy-jobs
+2026-12-23T16:10:19.5648681Z [command]/usr/bin/git rev-parse refs/remotes/origin/ctx/repair-2026-12-23-tidy-jobs
+2026-12-23T16:10:19.5674200Z 0e723abf31781547de4a79669431c49a5a4ee041
+2026-12-23T16:10:19.5675799Z ##[endgroup]
+2026-12-23T16:10:19.5676518Z ##[group]Determining the checkout info
+2026-12-23T16:10:19.5677153Z ##[endgroup]
+2026-12-23T16:10:19.5677605Z [command]/usr/bin/git sparse-checkout disable
+2026-12-23T16:10:19.5720989Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-23T16:10:19.5740309Z ##[group]Checking out the ref
+2026-12-23T16:10:19.5742105Z [command]/usr/bin/git checkout --progress --force -B ctx/repair-2026-12-23-tidy-jobs refs/remotes/origin/ctx/repair-2026-12-23-tidy-jobs
+2026-12-23T16:10:19.7424264Z Switched to a new branch 'ctx/repair-2026-12-23-tidy-jobs'
+2026-12-23T16:10:19.7428623Z branch 'ctx/repair-2026-12-23-tidy-jobs' set up to track 'origin/ctx/repair-2026-12-23-tidy-jobs'.
+2026-12-23T16:10:19.7442003Z ##[endgroup]
+2026-12-23T16:10:19.7486635Z [command]/usr/bin/git log -1 --format=%H
+2026-12-23T16:10:19.7506259Z 0e723abf31781547de4a79669431c49a5a4ee041
+2026-12-23T16:10:19.7513311Z ##[group]Removing auth
+2026-12-23T16:10:19.7516057Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-23T16:10:19.7537080Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-23T16:10:19.7728438Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-23T16:10:19.7745007Z http.https://github.com/.extraheader
+2026-12-23T16:10:19.7749386Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+2026-12-23T16:10:19.7770483Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-23T16:10:19.7946591Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-23T16:10:19.7966984Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-23T16:10:19.8142457Z ##[endgroup]
+2026-12-23T16:10:19.8289550Z ##[group]Run sudo apt-get update -q && sudo apt-get install -y -q doxygen
+2026-12-23T16:10:19.8290171Z [36;1msudo apt-get update -q && sudo apt-get install -y -q doxygen[0m
+2026-12-23T16:10:20.2161111Z shell: /usr/bin/bash -e {0}
+2026-12-23T16:10:20.2161443Z ##[endgroup]
+2026-12-23T16:10:20.2831272Z Get:1 file:/etc/apt/apt-mirrors.txt Mirrorlist [152 B]
+2026-12-23T16:10:20.3051915Z Hit:2 http://us-west-2.ec2.archive.ubuntu.com/ubuntu resolute InRelease
+2026-12-23T16:10:20.3108225Z Get:3 http://us-west-2.ec2.archive.ubuntu.com/ubuntu resolute-updates InRelease [137 kB]
+2026-12-23T16:10:20.3173716Z Get:4 http://us-west-2.ec2.archive.ubuntu.com/ubuntu resolute-backports InRelease [137 kB]
+2026-12-23T16:10:20.3235336Z Get:5 http://us-west-2.ec2.archive.ubuntu.com/ubuntu resolute-security InRelease [137 kB]
+2026-12-23T16:10:20.3325483Z Get:6 http://us-west-2.ec2.archive.ubuntu.com/ubuntu resolute-updates/main amd64v3 Packages [1091 kB]
+2026-12-23T16:10:20.3583967Z Get:7 http://us-west-2.ec2.archive.ubuntu.com/ubuntu resolute-updates/main Translation-en [238 kB]
+2026-12-23T16:10:20.3615885Z Get:21 https://packages.microsoft.com/ubuntu/26.04/prod resolute InRelease [3964 B]
+2026-12-23T16:10:20.3663899Z Get:8 http://us-west-2.ec2.archive.ubuntu.com/ubuntu resolute-updates/universe amd64v3 Packages [818 kB]
+2026-12-23T16:10:20.3791116Z Get:9 http://us-west-2.ec2.archive.ubuntu.com/ubuntu resolute-updates/universe Translation-en [186 kB]
+2026-12-23T16:10:20.3860005Z Get:10 http://us-west-2.ec2.archive.ubuntu.com/ubuntu resolute-updates/restricted amd64v3 Packages [790 kB]
+2026-12-23T16:10:20.3910090Z Get:22 https://packages.microsoft.com/ubuntu/26.04/prod resolute/main arm64 Packages [232 kB]
+2026-12-23T16:10:20.4074635Z Get:11 http://us-west-2.ec2.archive.ubuntu.com/ubuntu resolute-updates/restricted Translation-en [167 kB]
+2026-12-23T16:10:20.4156789Z Get:12 http://us-west-2.ec2.archive.ubuntu.com/ubuntu resolute-updates/multiverse amd64v3 Packages [34.5 kB]
+2026-12-23T16:10:20.4213445Z Get:13 http://us-west-2.ec2.archive.ubuntu.com/ubuntu resolute-updates/multiverse Translation-en [6780 B]
+2026-12-23T16:10:20.4247193Z Get:14 http://us-west-2.ec2.archive.ubuntu.com/ubuntu resolute-security/main amd64v3 Packages [864 kB]
+2026-12-23T16:10:20.4484449Z Get:15 http://us-west-2.ec2.archive.ubuntu.com/ubuntu resolute-security/main Translation-en [189 kB]
+2026-12-23T16:10:20.4541928Z Get:23 https://packages.microsoft.com/ubuntu/26.04/prod resolute/main amd64 Packages [245 kB]
+2026-12-23T16:10:20.4590689Z Get:16 http://us-west-2.ec2.archive.ubuntu.com/ubuntu resolute-security/universe amd64v3 Packages [628 kB]
+2026-12-23T16:10:20.4813039Z Get:17 http://us-west-2.ec2.archive.ubuntu.com/ubuntu resolute-security/universe Translation-en [127 kB]
+2026-12-23T16:10:20.4874067Z Get:18 http://us-west-2.ec2.archive.ubuntu.com/ubuntu resolute-security/restricted Translation-en [144 kB]
+2026-12-23T16:10:20.4954611Z Get:19 http://us-west-2.ec2.archive.ubuntu.com/ubuntu resolute-security/multiverse amd64v3 Packages [44.6 kB]
+2026-12-23T16:10:20.5029816Z Get:20 http://us-west-2.ec2.archive.ubuntu.com/ubuntu resolute-security/multiverse Translation-en [8320 B]
+2026-12-23T16:10:25.5216842Z Fetched 6229 kB in 0s (14.1 MB/s)
+2026-12-23T16:10:26.1560858Z Reading package lists...
+2026-12-23T16:10:26.1809108Z Reading package lists...
+2026-12-23T16:10:26.3244047Z Building dependency tree...
+2026-12-23T16:10:26.3248989Z Reading state information...
+2026-12-23T16:10:26.4032222Z Solving dependencies...
+2026-12-23T16:10:26.4877686Z The following additional packages will be installed:
+2026-12-23T16:10:26.4881505Z   libfmt10 libspdlog1.15 libxapian30
+2026-12-23T16:10:26.4890577Z Suggested packages:
+2026-12-23T16:10:26.4890962Z   doxygen-latex doxygen-doc doxygen-gui graphviz xapian-tools
+2026-12-23T16:10:26.6080880Z The following NEW packages will be installed:
+2026-12-23T16:10:26.6093208Z   doxygen libfmt10 libspdlog1.15 libxapian30
+2026-12-23T16:10:26.6265664Z 0 upgraded, 4 newly installed, 0 to remove and 89 not upgraded.
+2026-12-23T16:10:26.6266365Z Need to get 6858 kB of archives.
+2026-12-23T16:10:26.6266696Z After this operation, 27.0 MB of additional disk space will be used.
+2026-12-23T16:10:26.6267103Z Get:1 file:/etc/apt/apt-mirrors.txt Mirrorlist [152 B]
+2026-12-23T16:10:26.6404143Z Get:2 http://us-west-2.ec2.archive.ubuntu.com/ubuntu resolute/universe amd64v3 libfmt10 amd64 10.1.1+ds1-4build1 [76.6 kB]
+2026-12-23T16:10:26.6445021Z Get:3 http://us-west-2.ec2.archive.ubuntu.com/ubuntu resolute/universe amd64v3 libspdlog1.15 amd64 1:1.15.3+ds-1build1 [120 kB]
+2026-12-23T16:10:26.6506710Z Get:4 http://us-west-2.ec2.archive.ubuntu.com/ubuntu resolute/universe amd64v3 libxapian30 amd64 1.4.31-2 [758 kB]
+2026-12-23T16:10:26.6697089Z Get:5 http://us-west-2.ec2.archive.ubuntu.com/ubuntu resolute/universe amd64v3 doxygen amd64 1.15.0+ds1-1ubuntu3 [5904 kB]
+2026-12-23T16:10:27.5836555Z Fetched 6858 kB in 0s (30.6 MB/s)
+2026-12-23T16:10:27.6274011Z Selecting previously unselected package libfmt10:amd64.
+2026-12-23T16:10:27.8607754Z (Reading database ... 
+2026-12-23T16:10:27.8608457Z (Reading database ... 5%
+2026-12-23T16:10:27.8608827Z (Reading database ... 10%
+2026-12-23T16:10:27.8609749Z (Reading database ... 15%
+2026-12-23T16:10:27.8610131Z (Reading database ... 20%
+2026-12-23T16:10:27.8610451Z (Reading database ... 25%
+2026-12-23T16:10:27.8610788Z (Reading database ... 30%
+2026-12-23T16:10:27.8611100Z (Reading database ... 35%
+2026-12-23T16:10:27.8611325Z (Reading database ... 40%
+2026-12-23T16:10:27.8611595Z (Reading database ... 45%
+2026-12-23T16:10:27.8611840Z (Reading database ... 50%
+2026-12-23T16:10:28.1001442Z (Reading database ... 55%
+2026-12-23T16:10:28.1537585Z (Reading database ... 60%
+2026-12-23T16:10:28.2211606Z (Reading database ... 65%
+2026-12-23T16:10:28.2737521Z (Reading database ... 70%
+2026-12-23T16:10:28.3482875Z (Reading database ... 75%
+2026-12-23T16:10:28.9663910Z (Reading database ... 80%
+2026-12-23T16:10:30.0547444Z (Reading database ... 85%
+2026-12-23T16:10:30.7638124Z (Reading database ... 90%
+2026-12-23T16:10:31.6670785Z (Reading database ... 95%
+2026-12-23T16:10:31.6671417Z (Reading database ... 100%
+2026-12-23T16:10:31.6671782Z (Reading database ... 214573 files and directories currently installed.)
+2026-12-23T16:10:31.6714276Z Preparing to unpack .../libfmt10_10.1.1+ds1-4build1_amd64v3.deb ...
+2026-12-23T16:10:31.6741044Z Unpacking libfmt10:amd64 (10.1.1+ds1-4build1) ...
+2026-12-23T16:10:31.6904465Z Selecting previously unselected package libspdlog1.15:amd64.
+2026-12-23T16:10:31.7006775Z Preparing to unpack .../libspdlog1.15_1%3a1.15.3+ds-1build1_amd64v3.deb ...
+2026-12-23T16:10:31.7011399Z Unpacking libspdlog1.15:amd64 (1:1.15.3+ds-1build1) ...
+2026-12-23T16:10:31.7168100Z Selecting previously unselected package libxapian30:amd64.
+2026-12-23T16:10:31.7271157Z Preparing to unpack .../libxapian30_1.4.31-2_amd64v3.deb ...
+2026-12-23T16:10:31.7276188Z Unpacking libxapian30:amd64 (1.4.31-2) ...
+2026-12-23T16:10:31.7486088Z Selecting previously unselected package doxygen.
+2026-12-23T16:10:31.7585614Z Preparing to unpack .../doxygen_1.15.0+ds1-1ubuntu3_amd64v3.deb ...
+2026-12-23T16:10:31.7590324Z Unpacking doxygen (1.15.0+ds1-1ubuntu3) ...
+2026-12-23T16:10:31.9917139Z Setting up libxapian30:amd64 (1.4.31-2) ...
+2026-12-23T16:10:31.9932484Z Setting up libfmt10:amd64 (10.1.1+ds1-4build1) ...
+2026-12-23T16:10:31.9944560Z Setting up libspdlog1.15:amd64 (1:1.15.3+ds-1build1) ...
+2026-12-23T16:10:31.9956604Z Setting up doxygen (1.15.0+ds1-1ubuntu3) ...
+2026-12-23T16:10:31.9968644Z Processing triggers for man-db (2.13.1-1build1) ...
+2026-12-23T16:10:31.9992131Z Not building database; man-db/auto-update is not 'true'.
+2026-12-23T16:10:31.9998444Z Processing triggers for libc-bin (2.43-2ubuntu2.8) ...
+2026-12-23T16:10:36.1041412Z 
+2026-12-23T16:10:36.1043503Z Running kernel seems to be up-to-date.
+2026-12-23T16:10:36.1044034Z 
+2026-12-23T16:10:36.1044613Z Restarting services...
+2026-12-23T16:10:36.1104609Z 
+2026-12-23T16:10:36.1105166Z Service restarts being deferred:
+2026-12-23T16:10:36.1109382Z  systemctl restart hosted-compute-agent.service
+2026-12-23T16:10:36.1109805Z 
+2026-12-23T16:10:36.1109939Z No containers need to be restarted.
+2026-12-23T16:10:36.1110156Z 
+2026-12-23T16:10:36.1110424Z No user sessions are running outdated binaries.
+2026-12-23T16:10:36.1110643Z 
+2026-12-23T16:10:36.1110900Z No VM guests are running outdated hypervisor (qemu) binaries on this host.
+2026-12-23T16:10:36.8515414Z ##[group]Run g++-15 --version
+2026-12-23T16:10:36.8515739Z [36;1mg++-15 --version[0m
+2026-12-23T16:10:36.8516028Z [36;1mclang-format-21 --version[0m
+2026-12-23T16:10:36.8516320Z [36;1mclang-tidy-21 --version[0m
+2026-12-23T16:10:36.8516569Z [36;1mdoxygen --version[0m
+2026-12-23T16:10:36.8516862Z [36;1mcmake --version[0m
+2026-12-23T16:10:36.8517101Z [36;1mninja --version[0m
+2026-12-23T16:10:36.8545060Z shell: /usr/bin/bash -e {0}
+2026-12-23T16:10:36.8545360Z ##[endgroup]
+2026-12-23T16:10:36.8988967Z g++-15 (Ubuntu 15.2.0-16ubuntu1) 15.2.0
+2026-12-23T16:10:36.8989579Z Copyright (C) 2025 Free Software Foundation, Inc.
+2026-12-23T16:10:36.8989956Z This is free software; see the source for copying conditions.  There is NO
+2026-12-23T16:10:36.8990377Z warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+2026-12-23T16:10:36.8990674Z 
+2026-12-23T16:10:38.9855157Z Ubuntu clang-format version 21.1.8 (6ubuntu1)
+2026-12-23T16:10:39.3988465Z Ubuntu LLVM version 21.1.8
+2026-12-23T16:10:39.3989258Z   Optimized build.
+2026-12-23T16:10:39.5019913Z 1.15.0
+2026-12-23T16:10:40.3346233Z cmake version 4.5.1
+2026-12-23T16:10:40.3346532Z 
+2026-12-23T16:10:40.3346788Z CMake suite maintained and supported by Kitware (kitware.com/cmake).
+2026-12-23T16:10:40.3697912Z 1.13.2
+2026-12-23T16:10:40.3777086Z ##[group]Run actions/cache@v4
+2026-12-23T16:10:40.3777324Z with:
+2026-12-23T16:10:40.3777611Z   path: build/gcc-debug/imce_tidy_cache/pass
+2026-12-23T16:10:40.3777956Z   key: imce-tidy-0e723abf31781547de4a79669431c49a5a4ee041
+2026-12-23T16:10:40.3778277Z   restore-keys: imce-tidy-
+2026-12-23T16:10:40.3778528Z   enableCrossOsArchive: false
+2026-12-23T16:10:40.3778765Z   fail-on-cache-miss: false
+2026-12-23T16:10:40.3779050Z   lookup-only: false
+2026-12-23T16:10:40.3779271Z   save-always: false
+2026-12-23T16:10:40.3779490Z ##[endgroup]
+2026-12-23T16:10:40.4559919Z (node:2732) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-23T16:10:40.4560851Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-23T16:10:40.7783569Z Cache hit for restore-key: imce-tidy-bfccecf42e30c88c9b9f4ceded9cfc5e88a24b9f
+2026-12-23T16:10:40.7891535Z (node:2732) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2026-12-23T16:10:41.2771266Z Received 36614 of 36614 (100.0%), 0.2 MBs/sec
+2026-12-23T16:10:41.2771740Z Cache Size: ~0 MB (36614 B)
+2026-12-23T16:10:41.2785920Z [command]/usr/bin/tar -xf /home/runner/work/_temp/85b51d9d-4747-4339-bc10-763de319f4a7/cache.tzst -P -C /home/runner/work/imce/imce --use-compress-program unzstd
+2026-12-23T16:10:41.2872655Z Cache restored successfully
+2026-12-23T16:10:41.2927146Z Cache restored from key: imce-tidy-bfccecf42e30c88c9b9f4ceded9cfc5e88a24b9f
+2026-12-23T16:10:41.2992456Z ##[group]Run cmake --preset gcc-debug -DIMCE_TIDY_JOBS="$(nproc)"
+2026-12-23T16:10:41.2993111Z [36;1mcmake --preset gcc-debug -DIMCE_TIDY_JOBS="$(nproc)"[0m
+2026-12-23T16:10:41.3021850Z shell: /usr/bin/bash -e {0}
+2026-12-23T16:10:41.3022180Z ##[endgroup]
+2026-12-23T16:10:42.3795703Z -- The CXX compiler identification is GNU 15.2.0
+2026-12-23T16:10:42.4639152Z -- Detecting CXX compiler ABI info
+2026-12-23T16:10:42.5656808Z -- Detecting CXX compiler ABI info - done
+2026-12-23T16:10:42.5774641Z -- Check for working CXX compiler: /usr/bin/g++-15 - skipped
+2026-12-23T16:10:42.5781743Z -- Detecting CXX compile features
+2026-12-23T16:10:42.5803975Z -- Detecting CXX compile features - done
+2026-12-23T16:10:42.6980514Z -- IMCE dependency GoogleTest 1.18.0: downloading https://github.com/google/googletest/releases/download/v1.18.0/googletest-1.18.0.tar.gz
+2026-12-23T16:10:43.7981723Z -- The C compiler identification is GNU 15.2.0
+2026-12-23T16:10:43.8052934Z -- Detecting C compiler ABI info
+2026-12-23T16:10:43.8488006Z -- Detecting C compiler ABI info - done
+2026-12-23T16:10:43.8598440Z -- Check for working C compiler: /usr/bin/cc - skipped
+2026-12-23T16:10:43.8601523Z -- Detecting C compile features
+2026-12-23T16:10:43.8605174Z -- Detecting C compile features - done
+2026-12-23T16:10:43.9137632Z -- Performing Test CMAKE_HAVE_LIBC_PTHREAD
+2026-12-23T16:10:44.1204295Z -- Performing Test CMAKE_HAVE_LIBC_PTHREAD - Success
+2026-12-23T16:10:44.1500664Z -- Found Threads: TRUE
+2026-12-23T16:10:44.1585221Z -- IMCE dependency nlohmann_json 3.12.0: downloading https://github.com/nlohmann/json/releases/download/v3.12.0/json.tar.xz
+2026-12-23T16:10:44.4483824Z -- Using the multi-header code from /home/runner/work/imce/imce/build/gcc-debug/_deps/nlohmann_json-src/include/
+2026-12-23T16:10:44.6631643Z -- Found Python3: /usr/bin/python3.14 (found suitable version "3.14.4", minimum required is "3.10") found components: Interpreter
+2026-12-23T16:10:45.0144618Z -- Configuring done (3.7s)
+2026-12-23T16:10:45.1196161Z -- Generating done (0.1s)
+2026-12-23T16:10:45.1200156Z -- Build files have been written to: /home/runner/work/imce/imce/build/gcc-debug
+2026-12-23T16:10:45.1383998Z ##[group]Run cmake --build --preset gcc-debug
+2026-12-23T16:10:45.1384369Z [36;1mcmake --build --preset gcc-debug[0m
+2026-12-23T16:10:45.1414105Z shell: /usr/bin/bash -e {0}
+2026-12-23T16:10:45.1414539Z ##[endgroup]
+2026-12-23T16:10:45.1564292Z [0/2] Re-checking globbed directories...
+2026-12-23T16:10:45.1666453Z [1/2] Re-running CMake...
+2026-12-23T16:10:45.1889669Z -- IMCE dependency GoogleTest 1.18.0: cached archive, SHA-256 6e3191c1455468b3fc35a417fb565c1c5071aee1b7e7f85e30cf48a98d37d8b5
+2026-12-23T16:10:45.2357708Z -- IMCE dependency nlohmann_json 3.12.0: cached archive, SHA-256 42f6e95cad6ec532fd372391373363b62a14af6d771056dbfc86160e6dfff7aa
+2026-12-23T16:10:45.2740653Z -- Using the multi-header code from /home/runner/work/imce/imce/build/gcc-debug/_deps/nlohmann_json-src/include/
+2026-12-23T16:10:45.7549511Z -- Configuring done (0.6s)
+2026-12-23T16:10:45.8566252Z -- Generating done (0.1s)
+2026-12-23T16:10:45.8943587Z -- Build files have been written to: /home/runner/work/imce/imce/build/gcc-debug
+2026-12-23T16:10:45.9114916Z [0/4] Re-checking globbed directories...
+2026-12-23T16:10:45.9459905Z [1/219] Building CXX object foundation/CMakeFiles/imce_foundation.dir/src/layer.cc.o
+2026-12-23T16:10:46.3228388Z [2/219] Building CXX object foundation/CMakeFiles/imce_foundation.dir/core/src/assert.cc.o
+2026-12-23T16:10:47.0552062Z [3/219] Building CXX object foundation/CMakeFiles/imce_foundation.dir/core/src/status.cc.o
+2026-12-23T16:10:47.1099648Z [4/219] Building CXX object foundation/CMakeFiles/imce_foundation.dir/io/src/sha256.cc.o
+2026-12-23T16:10:47.1354872Z [5/219] Building CXX object foundation/CMakeFiles/imce_foundation.dir/io/src/file.cc.o
+2026-12-23T16:10:47.1685077Z [6/219] Building CXX object foundation/CMakeFiles/imce_foundation.dir/metering/src/resources.cc.o
+2026-12-23T16:10:47.7027379Z [7/219] Building CXX object foundation/CMakeFiles/imce_foundation.dir/metering/src/clock.cc.o
+2026-12-23T16:10:48.2584409Z [8/219] Building CXX object foundation/CMakeFiles/imce_foundation.dir/records/src/contracts.cc.o
+2026-12-23T16:10:48.3834086Z [9/219] Building CXX object foundation/CMakeFiles/imce_foundation.dir/records/src/pattern.cc.o
+2026-12-23T16:10:48.3989204Z [10/219] Building CXX object foundation/CMakeFiles/imce_foundation.dir/records/generated/schema_files.cc.o
+2026-12-23T16:10:48.9415036Z [11/219] Building CXX object foundation/CMakeFiles/imce_foundation.dir/runtime/src/runtime.cc.o
+2026-12-23T16:10:48.9467436Z [12/219] Building CXX object foundation/CMakeFiles/imce_foundation.dir/runtime/exec2/src/exec2.cc.o
+2026-12-23T16:10:48.9638906Z [13/219] Building CXX object kernels/CMakeFiles/imce_kernels.dir/src/layer.cc.o
+2026-12-23T16:10:48.9999987Z [14/219] Building CXX object solvers/CMakeFiles/imce_solvers.dir/src/layer.cc.o
+2026-12-23T16:10:49.3620306Z [15/219] Building CXX object foundation/CMakeFiles/imce_foundation.dir/metering/src/timer.cc.o
+2026-12-23T16:10:49.4034318Z [16/219] Building CXX object engine/CMakeFiles/imce_engine.dir/src/layer.cc.o
+2026-12-23T16:10:50.0511646Z [17/219] Building CXX object engine/CMakeFiles/imce_engine.dir/assess/src/assess.cc.o
+2026-12-23T16:10:50.0914319Z [18/219] Building CXX object _deps/googletest-build/googletest/CMakeFiles/gtest_main.dir/src/gtest_main.cc.o
+2026-12-23T16:10:50.2367983Z [19/219] Building CXX object foundation/CMakeFiles/imce_foundation.dir/records/src/schema.cc.o
+2026-12-23T16:10:50.4414153Z [20/219] Building CXX object foundation/CMakeFiles/imce_foundation.dir/records/src/value.cc.o
+2026-12-23T16:10:51.8494755Z [21/219] Building CXX object foundation/CMakeFiles/imce_foundation.dir/io/src/json.cc.o
+2026-12-23T16:10:51.9880860Z [22/219] Building CXX object engine/CMakeFiles/imce_engine.dir/request/src/request.cc.o
+2026-12-23T16:10:52.5994156Z [23/219] Building CXX object engine/CMakeFiles/imce_engine.dir/catalog/src/catalog.cc.o
+2026-12-23T16:10:53.0844274Z [24/219] Building CXX object engine/CMakeFiles/imce_engine.dir/select/src/select.cc.o
+2026-12-23T16:10:54.1080183Z [25/219] Building CXX object CMakeFiles/imce_kernels_link.dir/imce_umbrella/kernels_link.cc.o
+2026-12-23T16:10:54.1584227Z [26/219] Building CXX object CMakeFiles/imce_foundation_link.dir/imce_umbrella/foundation_link.cc.o
+2026-12-23T16:10:54.4744051Z [27/219] Building CXX object engine/CMakeFiles/imce_engine.dir/record/src/record.cc.o
+2026-12-23T16:10:55.0214312Z [28/219] Building CXX object CMakeFiles/imce_solvers_link.dir/imce_umbrella/solvers_link.cc.o
+2026-12-23T16:10:55.6194144Z [29/219] Building CXX object engine/CMakeFiles/imce_engine.dir/run/src/run.cc.o
+2026-12-23T16:10:55.8431182Z [30/219] Building CXX object _deps/googletest-build/googletest/CMakeFiles/gtest.dir/src/gtest-all.cc.o
+2026-12-23T16:10:55.8984616Z [31/219] Building CXX object CMakeFiles/imce_engine_link.dir/imce_umbrella/engine_link.cc.o
+2026-12-23T16:10:57.4454369Z [32/219] Building CXX object foundation/array/CMakeFiles/imce.foundation.array.layout_test.dir/tests/layout_test.cc.o
+2026-12-23T16:10:57.5444261Z [33/219] Building CXX object foundation/array/CMakeFiles/imce.foundation.array.array_test.dir/tests/array_test.cc.o
+2026-12-23T16:10:57.6914624Z [34/219] Building CXX object foundation/array/scalars/CMakeFiles/imce.foundation.array.scalars.complex_test.dir/tests/complex_test.cc.o
+2026-12-23T16:10:58.2244342Z [35/219] Building CXX object foundation/array/CMakeFiles/imce.foundation.array.element_wise_test.dir/tests/element_wise_test.cc.o
+2026-12-23T16:10:58.8784057Z [36/219] Linking CXX static library lib/libgtest.a
+2026-12-23T16:10:58.9524299Z [37/219] Linking CXX static library foundation/libimce_foundation.a
+2026-12-23T16:10:59.0456224Z [38/219] Linking CXX static library lib/libgtest_main.a
+2026-12-23T16:10:59.1044153Z [39/219] Linking CXX static library kernels/libimce_kernels.a
+2026-12-23T16:10:59.2814180Z [40/219] Linking CXX static library solvers/libimce_solvers.a
+2026-12-23T16:10:59.4844517Z [41/219] Building CXX object foundation/array/scalars/CMakeFiles/imce.foundation.array.scalars.padding_test.dir/tests/padding_test.cc.o
+2026-12-23T16:10:59.7269242Z [42/219] Building CXX object foundation/array/scalars/CMakeFiles/imce.foundation.array.scalars.read_only_view_test.dir/tests/read_only_view_test.cc.o
+2026-12-23T16:11:00.7677356Z [43/219] Building CXX object foundation/core/CMakeFiles/imce.foundation.core.assert_test.dir/tests/assert_test.cc.o
+2026-12-23T16:11:00.8565589Z [44/219] Building CXX object foundation/array/scalars/CMakeFiles/imce.foundation.array.scalars.scalar_arrays_test.dir/tests/scalar_arrays_test.cc.o
+2026-12-23T16:11:01.1834471Z [45/219] Building CXX object foundation/core/CMakeFiles/imce.foundation.core.allocation_test.dir/tests/allocation_test.cc.o
+2026-12-23T16:11:01.3934895Z [46/219] Building CXX object foundation/array/scalars/CMakeFiles/imce.foundation.array.scalars.view_operations_test.dir/tests/view_operations_test.cc.o
+2026-12-23T16:11:02.0434756Z [47/219] Building CXX object foundation/core/CMakeFiles/imce.foundation.core.status_test.dir/tests/status_test.cc.o
+2026-12-23T16:11:02.4184131Z [48/219] Building CXX object foundation/core/CMakeFiles/imce_foundation_core_no_exceptions.dir/tests/no_exceptions.cc.o
+2026-12-23T16:11:03.1414587Z [49/219] Building CXX object foundation/core/CMakeFiles/imce.foundation.core.result_test.dir/tests/result_test.cc.o
+2026-12-23T16:11:03.7095343Z [50/219] Building CXX object foundation/core/CMakeFiles/imce.foundation.core.types_test.dir/tests/types_test.cc.o
+2026-12-23T16:11:04.5974530Z [51/219] Building CXX object foundation/io/CMakeFiles/imce.foundation.io.json_test.dir/tests/json_test.cc.o
+2026-12-23T16:11:04.6024077Z [52/219] Building CXX object foundation/io/CMakeFiles/imce.foundation.io.sha256_test.dir/tests/sha256_test.cc.o
+2026-12-23T16:11:05.2260403Z [53/219] Building CXX object foundation/linalg/CMakeFiles/imce.foundation.linalg.blas1_test.dir/tests/blas1_test.cc.o
+2026-12-23T16:11:05.8423221Z [54/219] Building CXX object foundation/io/CMakeFiles/imce.foundation.io.file_test.dir/tests/file_test.cc.o
+2026-12-23T16:11:06.9577300Z [55/219] Building CXX object foundation/linalg/banded/CMakeFiles/imce.foundation.linalg.banded.banded_test.dir/tests/banded_test.cc.o
+2026-12-23T16:11:08.5034515Z [56/219] Building CXX object foundation/metering/CMakeFiles/imce.foundation.metering.resources_test.dir/tests/resources_test.cc.o
+2026-12-23T16:11:08.5714184Z [57/219] Building CXX object foundation/linalg/CMakeFiles/imce.foundation.linalg.tridiagonal_test.dir/tests/tridiagonal_test.cc.o
+2026-12-23T16:11:08.7333546Z [58/219] Building CXX object foundation/prototypes/adr0012/CMakeFiles/imce_adr0012_prototypes.dir/src/exec.cc.o
+2026-12-23T16:11:08.7577362Z [59/219] Building CXX object foundation/prototypes/adr0012/CMakeFiles/imce_adr0012_prototypes.dir/upper/forward_difference.cc.o
+2026-12-23T16:11:08.8514240Z [60/219] Building CXX object foundation/linalg/banded/CMakeFiles/imce.foundation.linalg.banded.cyclic_tridiagonal_test.dir/tests/cyclic_tridiagonal_test.cc.o
+2026-12-23T16:11:08.9204460Z [61/219] Building CXX object foundation/prototypes/adr0012/CMakeFiles/imce_adr0012_prototypes.dir/upper/gather.cc.o
+2026-12-23T16:11:09.3484233Z [62/219] Building CXX object foundation/prototypes/adr0012/CMakeFiles/imce_adr0012_prototypes.dir/tests/prototypes_test.cc.o
+2026-12-23T16:11:09.9034553Z [63/219] Building CXX object foundation/linalg/banded/CMakeFiles/imce.foundation.linalg.banded.batched_tridiagonal_test.dir/tests/batched_tridiagonal_test.cc.o
+2026-12-23T16:11:10.0104481Z [64/219] Building CXX object foundation/linalg/banded/CMakeFiles/imce.foundation.linalg.banded.block_tridiagonal_test.dir/tests/block_tridiagonal_test.cc.o
+2026-12-23T16:11:10.6864106Z [65/219] Building CXX object foundation/metering/CMakeFiles/imce.foundation.metering.clock_test.dir/tests/clock_test.cc.o
+2026-12-23T16:11:11.6885968Z [66/219] Building CXX object foundation/metering/CMakeFiles/imce.foundation.metering.timer_test.dir/tests/timer_test.cc.o
+2026-12-23T16:11:12.0904520Z [67/219] Building CXX object foundation/records/CMakeFiles/imce.foundation.records.schema_test.dir/tests/schema_test.cc.o
+2026-12-23T16:11:12.5204284Z [68/219] Building CXX object foundation/prototypes/conformance/CMakeFiles/imce.foundation.prototypes.conformance.parity_test.dir/tests/parity_test.cc.o
+2026-12-23T16:11:12.9364269Z [69/219] Building CXX object foundation/runtime/CMakeFiles/imce.foundation.runtime.device_test.dir/tests/device_test.cc.o
+2026-12-23T16:11:13.5566279Z [70/219] Building CXX object foundation/records/CMakeFiles/imce.foundation.records.value_test.dir/tests/value_test.cc.o
+2026-12-23T16:11:13.7154213Z [71/219] Building CXX object foundation/records/CMakeFiles/imce.foundation.records.contracts_test.dir/tests/contracts_test.cc.o
+2026-12-23T16:11:13.9904273Z [72/219] Building CXX object foundation/runtime/CMakeFiles/imce.foundation.runtime.memory_space_test.dir/tests/memory_space_test.cc.o
+2026-12-23T16:11:14.2114459Z [73/219] Building CXX object foundation/runtime/CMakeFiles/imce.foundation.runtime.buffer_test.dir/tests/buffer_test.cc.o
+2026-12-23T16:11:15.0906206Z [74/219] Building CXX object foundation/runtime/exec2/CMakeFiles/imce.foundation.runtime.exec2.context_test.dir/tests/context_test.cc.o
+2026-12-23T16:11:15.1284058Z [75/219] Building CXX object foundation/runtime/exec2/CMakeFiles/imce.foundation.runtime.exec2.openmp_test.dir/tests/openmp_test.cc.o
+2026-12-23T16:11:15.6459936Z [76/219] Building CXX object foundation/runtime/CMakeFiles/imce.foundation.runtime.parallel_test.dir/tests/parallel_test.cc.o
+2026-12-23T16:11:16.0334261Z [77/219] Building CXX object foundation/runtime/exec2/CMakeFiles/imce.foundation.runtime.exec2.range_test.dir/tests/range_test.cc.o
+2026-12-23T16:11:18.0374210Z [78/219] Building CXX object foundation/runtime/exec2/CMakeFiles/imce.foundation.runtime.exec2.reproducible_test.dir/tests/reproducible_test.cc.o
+2026-12-23T16:11:18.3164020Z [79/219] Building CXX object kernels/algebra/CMakeFiles/imce.kernels.algebra.dense_test.dir/tests/dense_test.cc.o
+2026-12-23T16:11:19.1154599Z [80/219] Building CXX object kernels/algebra/CMakeFiles/imce.kernels.algebra.newton_test.dir/tests/newton_test.cc.o
+2026-12-23T16:11:19.2026770Z [81/219] Building CXX object foundation/runtime/exec2/CMakeFiles/imce.foundation.runtime.exec2.execute_test.dir/tests/execute_test.cc.o
+2026-12-23T16:11:19.4247307Z [82/219] Building CXX object kernels/estimate/CMakeFiles/imce.kernels.estimate.step_doubling_test.dir/tests/step_doubling_test.cc.o
+2026-12-23T16:11:21.1164638Z [83/219] Building CXX object kernels/estimate/space/CMakeFiles/imce.kernels.estimate.space.algebraic_test.dir/tests/algebraic_test.cc.o
+2026-12-23T16:11:21.4109850Z [84/219] Building CXX object kernels/estimate/space/CMakeFiles/imce.kernels.estimate.space.mesh_doubling_test.dir/tests/mesh_doubling_test.cc.o
+2026-12-23T16:11:21.7341275Z [85/219] Building CXX object kernels/estimate/CMakeFiles/imce.kernels.estimate.reference_test.dir/tests/reference_test.cc.o
+2026-12-23T16:11:22.4426376Z [86/219] Building CXX object kernels/mesh/CMakeFiles/imce.kernels.mesh.uniform_mesh_test.dir/tests/uniform_mesh_test.cc.o
+2026-12-23T16:11:22.9739349Z [87/219] Building CXX object kernels/estimate/space/CMakeFiles/imce.kernels.estimate.space.reference_test.dir/tests/reference_test.cc.o
+2026-12-23T16:11:22.9974023Z [88/219] Building CXX object kernels/estimate/space/CMakeFiles/imce.kernels.estimate.space.model_error_test.dir/tests/model_error_test.cc.o
+2026-12-23T16:11:23.1433243Z [89/219] Building CXX object kernels/multiscale/CMakeFiles/imce.kernels.multiscale.effective_test.dir/tests/effective_test.cc.o
+2026-12-23T16:11:23.4514411Z [90/219] Building CXX object kernels/multiscale/CMakeFiles/imce.kernels.multiscale.reference_test.dir/tests/reference_test.cc.o
+2026-12-23T16:11:24.3749715Z [91/219] Building CXX object kernels/observe/CMakeFiles/imce.kernels.observe.norm_test.dir/tests/norm_test.cc.o
+2026-12-23T16:11:24.8814558Z [92/219] Building CXX object kernels/quadrature/CMakeFiles/imce.kernels.quadrature.rule_test.dir/tests/rule_test.cc.o
+2026-12-23T16:11:25.6504336Z [93/219] Building CXX object kernels/observe/CMakeFiles/imce.kernels.observe.sample_test.dir/tests/sample_test.cc.o
+2026-12-23T16:11:25.7074172Z [94/219] Building CXX object kernels/quadrature/CMakeFiles/imce.kernels.quadrature.integrate_test.dir/tests/integrate_test.cc.o
+2026-12-23T16:11:26.8014359Z [95/219] Building CXX object kernels/space/CMakeFiles/imce.kernels.space.elliptic_test.dir/tests/elliptic_test.cc.o
+2026-12-23T16:11:26.8224609Z [96/219] Building CXX object kernels/space/semidiscrete/CMakeFiles/imce.kernels.space.semidiscrete.semidiscrete_test.dir/tests/semidiscrete_test.cc.o
+2026-12-23T16:11:26.9295062Z [97/219] Building CXX object kernels/space/CMakeFiles/imce.kernels.space.reference_test.dir/tests/reference_test.cc.o
+2026-12-23T16:11:29.2600867Z [98/219] Building CXX object kernels/time/CMakeFiles/imce.kernels.time.stability_test.dir/tests/stability_test.cc.o
+2026-12-23T16:11:29.5994272Z [99/219] Building CXX object kernels/time/CMakeFiles/imce.kernels.time.control_test.dir/tests/control_test.cc.o
+2026-12-23T16:11:29.6220377Z [100/219] Building CXX object kernels/time/semidiscrete/CMakeFiles/imce.kernels.time.semidiscrete.c_algebra_test.dir/tests/c_algebra_test.cc.o
+2026-12-23T16:11:29.7653515Z [101/219] Building CXX object kernels/time/semidiscrete/CMakeFiles/imce.kernels.time.semidiscrete.c_orders_test.dir/tests/c_orders_test.cc.o
+2026-12-23T16:11:30.4568566Z [102/219] Building CXX object kernels/time/CMakeFiles/imce.kernels.time.reference_test.dir/tests/reference_test.cc.o
+2026-12-23T16:11:31.3974537Z [103/219] Building CXX object kernels/time/CMakeFiles/imce.kernels.time.step_test.dir/tests/step_test.cc.o
+2026-12-23T16:11:31.5900456Z [104/219] Linking CXX static library engine/libimce_engine.a
+2026-12-23T16:11:32.4435152Z [105/219] Building CXX object solvers/ode/CMakeFiles/imce.solvers.ode.observer_test.dir/tests/observer_test.cc.o
+2026-12-23T16:11:33.1613934Z [106/219] Building CXX object solvers/ode/CMakeFiles/imce.solvers.ode.consumer_test.dir/tests/consumer_test.cc.o
+2026-12-23T16:11:33.4964338Z [107/219] Building CXX object solvers/ode/CMakeFiles/imce.solvers.ode.catalog_test.dir/tests/catalog_test.cc.o
+2026-12-23T16:11:33.7874894Z [108/219] Building CXX object kernels/time/semidiscrete/CMakeFiles/imce.kernels.time.semidiscrete.imex_test.dir/tests/imex_test.cc.o
+2026-12-23T16:11:34.1804997Z [109/219] Building CXX object engine/assess/CMakeFiles/imce.engine.assess.fixtures_test.dir/tests/fixtures_test.cc.o
+2026-12-23T16:11:34.5277517Z [110/219] Building CXX object engine/assess/CMakeFiles/imce.engine.assess.interface_test.dir/tests/interface_test.cc.o
+2026-12-23T16:11:36.1603982Z [111/219] Building CXX object solvers/ode/CMakeFiles/imce.solvers.ode.relaxation_test.dir/tests/relaxation_test.cc.o
+2026-12-23T16:11:36.7634229Z [112/219] Building CXX object engine/assess/CMakeFiles/imce.engine.assess.table_test.dir/tests/table_test.cc.o
+2026-12-23T16:11:37.2014017Z [113/219] Building CXX object engine/catalog/CMakeFiles/imce.engine.catalog.card_test.dir/tests/card_test.cc.o
+2026-12-23T16:11:38.0294380Z [114/219] Building CXX object engine/catalog/CMakeFiles/imce.engine.catalog.filter_test.dir/tests/filter_test.cc.o
+2026-12-23T16:11:38.1275911Z [115/219] Building CXX object engine/catalog/CMakeFiles/imce.engine.catalog.fixtures_test.dir/tests/fixtures_test.cc.o
+2026-12-23T16:11:38.8580409Z [116/219] Building CXX object engine/record/CMakeFiles/imce.engine.record.export_test.dir/tests/export_test.cc.o
+2026-12-23T16:11:40.0140377Z [117/219] Building CXX object engine/request/CMakeFiles/imce.engine.request.fixtures_test.dir/tests/fixtures_test.cc.o
+2026-12-23T16:11:40.2374440Z [118/219] Building CXX object engine/request/CMakeFiles/imce.engine.request.semantic_test.dir/tests/semantic_test.cc.o
+2026-12-23T16:11:42.4203925Z [119/219] Building CXX object engine/select/CMakeFiles/imce.engine.select.interface_test.dir/tests/interface_test.cc.o
+2026-12-23T16:11:43.1314292Z [120/219] Building CXX object engine/select/CMakeFiles/imce.engine.select.rule_test.dir/tests/rule_test.cc.o
+2026-12-23T16:11:44.2774542Z [121/219] Building CXX object engine/record/CMakeFiles/imce.engine.record.replay_test.dir/tests/replay_test.cc.o
+2026-12-23T16:11:44.3644150Z [122/219] Linking CXX executable imce_foundation_link
+2026-12-23T16:11:44.4225962Z [123/219] Linking CXX executable imce_kernels_link
+2026-12-23T16:11:44.4813717Z [124/219] Linking CXX executable imce_solvers_link
+2026-12-23T16:11:44.5623148Z [125/219] Linking CXX executable imce_engine_link
+2026-12-23T16:11:44.7444456Z [126/219] Building CXX object engine/run/CMakeFiles/imce.engine.run.retry_test.dir/tests/retry_test.cc.o
+2026-12-23T16:11:45.0682763Z [127/219] Linking CXX executable foundation/array/imce.foundation.array.array_test
+2026-12-23T16:11:45.4440077Z [128/219] Linking CXX executable foundation/array/imce.foundation.array.element_wise_test
+2026-12-23T16:11:45.6633888Z [129/219] Linking CXX executable foundation/array/imce.foundation.array.layout_test
+2026-12-23T16:11:45.7434687Z [130/219] Building CXX object engine/run/CMakeFiles/imce.engine.run.interface_test.dir/tests/interface_test.cc.o
+2026-12-23T16:11:45.7744453Z [131/219] Linking CXX executable foundation/array/scalars/imce.foundation.array.scalars.complex_test
+2026-12-23T16:11:45.9584280Z [132/219] Building CXX object engine/select/CMakeFiles/imce.engine.select.select_test.dir/tests/select_test.cc.o
+2026-12-23T16:11:46.1364419Z [133/219] Building CXX object engine/run/CMakeFiles/imce.engine.run.charges_test.dir/tests/charges_test.cc.o
+2026-12-23T16:11:46.2274126Z [134/219] Linking CXX executable foundation/array/scalars/imce.foundation.array.scalars.read_only_view_test
+2026-12-23T16:11:46.2794526Z [135/219] Linking CXX executable foundation/array/scalars/imce.foundation.array.scalars.view_operations_test
+2026-12-23T16:11:46.3674037Z [136/219] Linking CXX executable foundation/array/scalars/imce.foundation.array.scalars.padding_test
+2026-12-23T16:11:46.5308987Z [137/219] Linking CXX executable foundation/core/imce.foundation.core.assert_test
+2026-12-23T16:11:46.5964071Z [138/219] Linking CXX executable foundation/array/scalars/imce.foundation.array.scalars.scalar_arrays_test
+2026-12-23T16:11:46.6108017Z [139/219] Linking CXX executable foundation/core/imce.foundation.core.result_test
+2026-12-23T16:11:46.7593441Z [140/219] Linking CXX static library foundation/core/libimce_foundation_core_no_exceptions.a
+2026-12-23T16:11:46.7633775Z [141/219] Linking CXX executable foundation/core/imce.foundation.core.allocation_test
+2026-12-23T16:11:46.8234134Z [142/219] Linking CXX executable foundation/core/imce.foundation.core.status_test
+2026-12-23T16:11:46.8683881Z [143/219] Building CXX object engine/select/CMakeFiles/imce.engine.select.trials_test.dir/tests/trials_test.cc.o
+2026-12-23T16:11:46.8914157Z [144/219] Linking CXX executable foundation/io/imce.foundation.io.file_test
+2026-12-23T16:11:46.9468670Z [145/219] Linking CXX executable foundation/core/imce.foundation.core.types_test
+2026-12-23T16:11:47.1084272Z [146/219] Linking CXX executable foundation/linalg/imce.foundation.linalg.blas1_test
+2026-12-23T16:11:47.1773010Z [147/219] Linking CXX executable foundation/io/imce.foundation.io.json_test
+2026-12-23T16:11:47.3214511Z [148/219] Linking CXX executable foundation/linalg/imce.foundation.linalg.tridiagonal_test
+2026-12-23T16:11:47.4159757Z [149/219] Linking CXX executable foundation/io/imce.foundation.io.sha256_test
+2026-12-23T16:11:47.4396318Z [150/219] Linking CXX executable foundation/linalg/banded/imce.foundation.linalg.banded.banded_test
+2026-12-23T16:11:47.4613919Z [151/219] Linking CXX executable foundation/linalg/banded/imce.foundation.linalg.banded.batched_tridiagonal_test
+2026-12-23T16:11:47.5244372Z [152/219] Linking CXX executable foundation/prototypes/adr0012/imce_adr0012_prototypes
+2026-12-23T16:11:47.6324473Z [153/219] Linking CXX executable foundation/linalg/banded/imce.foundation.linalg.banded.block_tridiagonal_test
+2026-12-23T16:11:47.7514342Z [154/219] Linking CXX executable foundation/linalg/banded/imce.foundation.linalg.banded.cyclic_tridiagonal_test
+2026-12-23T16:11:47.7728522Z [155/219] Linking CXX executable foundation/metering/imce.foundation.metering.clock_test
+2026-12-23T16:11:47.9029465Z [156/219] Linking CXX executable foundation/metering/imce.foundation.metering.timer_test
+2026-12-23T16:11:47.9364161Z [157/219] Linking CXX executable foundation/records/imce.foundation.records.value_test
+2026-12-23T16:11:48.1398657Z [158/219] Linking CXX executable foundation/metering/imce.foundation.metering.resources_test
+2026-12-23T16:11:48.2013663Z [159/219] Linking CXX executable foundation/prototypes/conformance/imce.foundation.prototypes.conformance.parity_test
+2026-12-23T16:11:48.2530694Z [160/219] Linking CXX executable foundation/runtime/imce.foundation.runtime.device_test
+2026-12-23T16:11:48.2708181Z [161/219] Linking CXX executable foundation/runtime/imce.foundation.runtime.buffer_test
+2026-12-23T16:11:48.3503867Z [162/219] Linking CXX executable foundation/records/imce.foundation.records.schema_test
+2026-12-23T16:11:48.4989013Z [163/219] Linking CXX executable foundation/runtime/imce.foundation.runtime.memory_space_test
+2026-12-23T16:11:48.6389876Z [164/219] Linking CXX executable foundation/runtime/exec2/imce.foundation.runtime.exec2.range_test
+2026-12-23T16:11:48.6928019Z [165/219] Linking CXX executable foundation/records/imce.foundation.records.contracts_test
+2026-12-23T16:11:48.7043590Z [166/219] Linking CXX executable foundation/runtime/exec2/imce.foundation.runtime.exec2.openmp_test
+2026-12-23T16:11:48.8524378Z [167/219] Linking CXX executable foundation/runtime/exec2/imce.foundation.runtime.exec2.context_test
+2026-12-23T16:11:49.0074069Z [168/219] Linking CXX executable kernels/algebra/imce.kernels.algebra.newton_test
+2026-12-23T16:11:49.0183795Z [169/219] Linking CXX executable foundation/runtime/imce.foundation.runtime.parallel_test
+2026-12-23T16:11:49.1344558Z [170/219] Linking CXX executable foundation/runtime/exec2/imce.foundation.runtime.exec2.execute_test
+2026-12-23T16:11:49.1459298Z [171/219] Linking CXX executable kernels/estimate/imce.kernels.estimate.reference_test
+2026-12-23T16:11:49.1546204Z [172/219] Linking CXX executable foundation/runtime/exec2/imce.foundation.runtime.exec2.reproducible_test
+2026-12-23T16:11:49.2334492Z [173/219] Linking CXX executable kernels/estimate/imce.kernels.estimate.step_doubling_test
+2026-12-23T16:11:49.2810687Z [174/219] Linking CXX executable kernels/algebra/imce.kernels.algebra.dense_test
+2026-12-23T16:11:49.3826029Z [175/219] Linking CXX executable kernels/estimate/space/imce.kernels.estimate.space.model_error_test
+2026-12-23T16:11:49.4594271Z [176/219] Linking CXX executable kernels/estimate/space/imce.kernels.estimate.space.mesh_doubling_test
+2026-12-23T16:11:49.4744144Z [177/219] Linking CXX executable kernels/estimate/space/imce.kernels.estimate.space.algebraic_test
+2026-12-23T16:11:49.6364139Z [178/219] Linking CXX executable kernels/multiscale/imce.kernels.multiscale.effective_test
+2026-12-23T16:11:49.6623863Z [179/219] Linking CXX executable kernels/mesh/imce.kernels.mesh.uniform_mesh_test
+2026-12-23T16:11:49.7423844Z [180/219] Linking CXX executable kernels/estimate/space/imce.kernels.estimate.space.reference_test
+2026-12-23T16:11:49.8273843Z [181/219] Linking CXX executable kernels/quadrature/imce.kernels.quadrature.rule_test
+2026-12-23T16:11:49.9364626Z [182/219] Linking CXX executable kernels/observe/imce.kernels.observe.norm_test
+2026-12-23T16:11:49.9765311Z [183/219] Linking CXX executable kernels/space/imce.kernels.space.elliptic_test
+2026-12-23T16:11:50.1273992Z [184/219] Linking CXX executable kernels/multiscale/imce.kernels.multiscale.reference_test
+2026-12-23T16:11:50.1304260Z [185/219] Linking CXX executable kernels/quadrature/imce.kernels.quadrature.integrate_test
+2026-12-23T16:11:50.1363610Z [186/219] Linking CXX executable kernels/observe/imce.kernels.observe.sample_test
+2026-12-23T16:11:50.2424127Z [187/219] Linking CXX executable kernels/time/imce.kernels.time.control_test
+2026-12-23T16:11:50.3684036Z [188/219] Linking CXX executable kernels/space/semidiscrete/imce.kernels.space.semidiscrete.semidiscrete_test
+2026-12-23T16:11:50.5304125Z [189/219] Linking CXX executable kernels/space/imce.kernels.space.reference_test
+2026-12-23T16:11:50.5434183Z [190/219] Linking CXX executable kernels/time/imce.kernels.time.reference_test
+2026-12-23T16:11:50.6114292Z [191/219] Linking CXX executable kernels/time/imce.kernels.time.stability_test
+2026-12-23T16:11:50.6526852Z [192/219] Linking CXX executable kernels/time/imce.kernels.time.step_test
+2026-12-23T16:11:50.8693848Z [193/219] Linking CXX executable kernels/time/semidiscrete/imce.kernels.time.semidiscrete.imex_test
+2026-12-23T16:11:50.9293921Z [194/219] Linking CXX executable solvers/ode/imce.solvers.ode.consumer_test
+2026-12-23T16:11:50.9594326Z [195/219] Linking CXX executable kernels/time/semidiscrete/imce.kernels.time.semidiscrete.c_orders_test
+2026-12-23T16:11:51.0809608Z [196/219] Linking CXX executable kernels/time/semidiscrete/imce.kernels.time.semidiscrete.c_algebra_test
+2026-12-23T16:11:51.2515817Z [197/219] Linking CXX executable engine/assess/imce.engine.assess.table_test
+2026-12-23T16:11:51.2954082Z [198/219] Linking CXX executable solvers/ode/imce.solvers.ode.observer_test
+2026-12-23T16:11:51.4394447Z [199/219] Linking CXX executable solvers/ode/imce.solvers.ode.relaxation_test
+2026-12-23T16:11:51.4752838Z [200/219] Linking CXX executable engine/assess/imce.engine.assess.fixtures_test
+2026-12-23T16:11:51.6764278Z [201/219] Linking CXX executable solvers/ode/imce.solvers.ode.catalog_test
+2026-12-23T16:11:51.7883932Z [202/219] Linking CXX executable engine/assess/imce.engine.assess.interface_test
+2026-12-23T16:11:52.2483917Z [203/219] Linking CXX executable engine/catalog/imce.engine.catalog.fixtures_test
+2026-12-23T16:11:52.4355015Z [204/219] Linking CXX executable engine/catalog/imce.engine.catalog.card_test
+2026-12-23T16:11:52.6713910Z [205/219] Linking CXX executable engine/catalog/imce.engine.catalog.filter_test
+2026-12-23T16:11:52.7544042Z [206/219] Linking CXX executable engine/run/imce.engine.run.charges_test
+2026-12-23T16:11:52.8704114Z [207/219] Linking CXX executable engine/record/imce.engine.record.export_test
+2026-12-23T16:11:52.9925175Z [208/219] Linking CXX executable engine/request/imce.engine.request.semantic_test
+2026-12-23T16:11:53.0554237Z [209/219] Linking CXX executable engine/request/imce.engine.request.fixtures_test
+2026-12-23T16:11:53.1554086Z [210/219] Linking CXX executable engine/record/imce.engine.record.replay_test
+2026-12-23T16:11:53.2314364Z [211/219] Linking CXX executable engine/select/imce.engine.select.interface_test
+2026-12-23T16:11:53.7061630Z [212/219] Linking CXX executable engine/select/imce.engine.select.rule_test
+2026-12-23T16:11:53.8756383Z [213/219] Linking CXX executable engine/run/imce.engine.run.retry_test
+2026-12-23T16:11:53.9606051Z [214/219] Linking CXX executable engine/run/imce.engine.run.interface_test
+2026-12-23T16:11:53.9919775Z [215/219] Linking CXX executable engine/select/imce.engine.select.select_test
+2026-12-23T16:11:54.0775806Z [216/219] Linking CXX executable engine/select/imce.engine.select.trials_test
+2026-12-23T16:11:54.0820878Z ##[group]Run ctest --preset once -j "$(nproc)"
+2026-12-23T16:11:54.0821229Z [36;1mctest --preset once -j "$(nproc)"[0m
+2026-12-23T16:11:54.0850015Z shell: /usr/bin/bash -e {0}
+2026-12-23T16:11:54.0850354Z ##[endgroup]
+2026-12-23T16:11:54.8848318Z Test project /home/runner/work/imce/imce/build/gcc-debug
+2026-12-23T16:11:54.9386706Z       Start  19: imce.foundation.array.docs
+2026-12-23T16:11:54.9398733Z       Start  26: imce.foundation.array.scalars.docs
+2026-12-23T16:11:54.9405085Z       Start  33: imce.foundation.core.docs
+2026-12-23T16:11:54.9433503Z       Start  34: imce.foundation.core.docs_mutant
+2026-12-23T16:11:54.9681193Z  1/86 Test  #34: imce.foundation.core.docs_mutant .............................   Passed    0.03 sec
+2026-12-23T16:11:54.9698976Z       Start  40: imce.foundation.io.docs
+2026-12-23T16:11:54.9983669Z  2/86 Test  #33: imce.foundation.core.docs ....................................   Passed    0.06 sec
+2026-12-23T16:11:55.0004420Z       Start  44: imce.foundation.linalg.docs
+2026-12-23T16:11:55.0123592Z  3/86 Test  #26: imce.foundation.array.scalars.docs ...........................   Passed    0.07 sec
+2026-12-23T16:11:55.0124342Z       Start  50: imce.foundation.linalg.banded.docs
+2026-12-23T16:11:55.0213608Z  4/86 Test  #19: imce.foundation.array.docs ...................................   Passed    0.08 sec
+2026-12-23T16:11:55.0214636Z       Start  55: imce.foundation.metering.docs
+2026-12-23T16:11:55.0288416Z  5/86 Test  #40: imce.foundation.io.docs ......................................   Passed    0.06 sec
+2026-12-23T16:11:55.0294360Z       Start 102: imce.foundation.records.docs
+2026-12-23T16:11:55.0430938Z  6/86 Test  #44: imce.foundation.linalg.docs ..................................   Passed    0.05 sec
+2026-12-23T16:11:55.0453393Z       Start 115: imce.foundation.runtime.docs
+2026-12-23T16:11:55.0710273Z  7/86 Test  #50: imce.foundation.linalg.banded.docs ...........................   Passed    0.06 sec
+2026-12-23T16:11:55.0723880Z       Start 135: imce.foundation.runtime.exec2.docs
+2026-12-23T16:11:55.0724891Z  8/86 Test  #55: imce.foundation.metering.docs ................................   Passed    0.05 sec
+2026-12-23T16:11:55.0725688Z       Start 139: imce.kernels.algebra.docs
+2026-12-23T16:11:55.1096972Z  9/86 Test #102: imce.foundation.records.docs .................................   Passed    0.08 sec
+2026-12-23T16:11:55.1123692Z       Start 143: imce.kernels.estimate.docs
+2026-12-23T16:11:55.1235624Z 10/86 Test #115: imce.foundation.runtime.docs .................................   Passed    0.08 sec
+2026-12-23T16:11:55.1245061Z       Start 149: imce.kernels.estimate.space.docs
+2026-12-23T16:11:55.1533364Z 11/86 Test #139: imce.kernels.algebra.docs ....................................   Passed    0.08 sec
+2026-12-23T16:11:55.1559933Z       Start 152: imce.kernels.mesh.docs
+2026-12-23T16:11:55.1584145Z 12/86 Test #143: imce.kernels.estimate.docs ...................................   Passed    0.05 sec
+2026-12-23T16:11:55.1614064Z       Start 156: imce.kernels.multiscale.docs
+2026-12-23T16:11:55.1775609Z 13/86 Test #135: imce.foundation.runtime.exec2.docs ...........................   Passed    0.11 sec
+2026-12-23T16:11:55.1778714Z       Start 160: imce.kernels.observe.docs
+2026-12-23T16:11:55.1891964Z 14/86 Test #156: imce.kernels.multiscale.docs .................................   Passed    0.03 sec
+2026-12-23T16:11:55.1898787Z       Start 164: imce.kernels.quadrature.docs
+2026-12-23T16:11:55.1944625Z 15/86 Test #152: imce.kernels.mesh.docs .......................................   Passed    0.04 sec
+2026-12-23T16:11:55.1949512Z       Start 168: imce.kernels.space.docs
+2026-12-23T16:11:55.1967203Z 16/86 Test #149: imce.kernels.estimate.space.docs .............................   Passed    0.07 sec
+2026-12-23T16:11:55.2023448Z       Start 171: imce.kernels.space.semidiscrete.docs
+2026-12-23T16:11:55.2293709Z 17/86 Test #171: imce.kernels.space.semidiscrete.docs .........................   Passed    0.03 sec
+2026-12-23T16:11:55.2316548Z       Start 177: imce.kernels.time.docs
+2026-12-23T16:11:55.2358522Z 18/86 Test #160: imce.kernels.observe.docs ....................................   Passed    0.06 sec
+2026-12-23T16:11:55.2389416Z       Start 182: imce.kernels.time.semidiscrete.docs
+2026-12-23T16:11:55.2431279Z 19/86 Test #164: imce.kernels.quadrature.docs .................................   Passed    0.05 sec
+2026-12-23T16:11:55.2453548Z       Start 189: imce.solvers.ode.docs
+2026-12-23T16:11:55.2483477Z 20/86 Test #168: imce.kernels.space.docs ......................................   Passed    0.05 sec
+2026-12-23T16:11:55.2493269Z       Start 194: imce.engine.assess.docs
+2026-12-23T16:11:55.2847024Z 21/86 Test #194: imce.engine.assess.docs ......................................   Passed    0.04 sec
+2026-12-23T16:11:55.2863651Z       Start 199: imce.engine.catalog.docs
+2026-12-23T16:11:55.2884813Z 22/86 Test #182: imce.kernels.time.semidiscrete.docs ..........................   Passed    0.06 sec
+2026-12-23T16:11:55.2885797Z       Start 203: imce.engine.record.docs
+2026-12-23T16:11:55.2913349Z 23/86 Test #189: imce.solvers.ode.docs ........................................   Passed    0.05 sec
+2026-12-23T16:11:55.2914183Z       Start 207: imce.engine.request.docs
+2026-12-23T16:11:55.2983661Z 24/86 Test #177: imce.kernels.time.docs .......................................   Passed    0.07 sec
+2026-12-23T16:11:55.3004184Z       Start 212: imce.engine.run.docs
+2026-12-23T16:11:55.3264798Z 25/86 Test #207: imce.engine.request.docs .....................................   Passed    0.03 sec
+2026-12-23T16:11:55.3270973Z       Start 219: imce.engine.select.docs
+2026-12-23T16:11:55.3313673Z 26/86 Test #199: imce.engine.catalog.docs .....................................   Passed    0.05 sec
+2026-12-23T16:11:55.3317477Z       Start 220: imce.build.format
+2026-12-23T16:11:55.3334105Z 27/86 Test #203: imce.engine.record.docs ......................................   Passed    0.04 sec
+2026-12-23T16:11:55.3353250Z       Start 222: imce.build.spdx
+2026-12-23T16:11:55.3441964Z 28/86 Test #212: imce.engine.run.docs .........................................   Passed    0.05 sec
+2026-12-23T16:11:55.3443220Z       Start 223: imce.build.vendored
+2026-12-23T16:11:55.3494767Z 29/86 Test #223: imce.build.vendored ..........................................   Passed    0.01 sec
+2026-12-23T16:11:55.3495608Z       Start 224: imce.build.format.fixture_fails
+2026-12-23T16:11:55.3625055Z 30/86 Test #219: imce.engine.select.docs ......................................   Passed    0.04 sec
+2026-12-23T16:11:55.3625932Z       Start 225: imce.build.format.fixture_passes
+2026-12-23T16:11:55.4266313Z 31/86 Test #225: imce.build.format.fixture_passes .............................   Passed    0.06 sec
+2026-12-23T16:11:55.4269697Z       Start 226: imce.build.tidy.fixture_fails
+2026-12-23T16:11:55.4345640Z 32/86 Test #222: imce.build.spdx ..............................................   Passed    0.10 sec
+2026-12-23T16:11:55.4346597Z       Start 227: imce.build.tidy.fixture_fails.header
+2026-12-23T16:11:55.4593619Z 33/86 Test #224: imce.build.format.fixture_fails ..............................   Passed    0.11 sec
+2026-12-23T16:11:55.4594503Z       Start 228: imce.build.tidy.fixture_passes
+2026-12-23T16:11:56.0504575Z 34/86 Test #228: imce.build.tidy.fixture_passes ...............................   Passed    0.59 sec
+2026-12-23T16:11:56.0513891Z       Start 229: imce.build.tidy.jobs
+2026-12-23T16:11:56.0514921Z 35/86 Test #226: imce.build.tidy.fixture_fails ................................   Passed    0.63 sec
+2026-12-23T16:11:56.0515781Z       Start 230: imce.build.tidy.cache
+2026-12-23T16:11:56.0534084Z 36/86 Test #227: imce.build.tidy.fixture_fails.header .........................   Passed    0.62 sec
+2026-12-23T16:11:56.0563224Z       Start 231: imce.build.ninja_lock
+2026-12-23T16:11:57.3395672Z 37/86 Test #220: imce.build.format ............................................   Passed    2.01 sec
+2026-12-23T16:11:57.3396238Z       Start 232: imce.build.spdx.fixture_fails.bad.cc
+2026-12-23T16:11:57.3443359Z 38/86 Test #232: imce.build.spdx.fixture_fails.bad.cc .........................   Passed    0.00 sec
+2026-12-23T16:11:57.3444197Z       Start 233: imce.build.spdx.fixture_fails.bad_licence.py
+2026-12-23T16:11:57.3483917Z 39/86 Test #233: imce.build.spdx.fixture_fails.bad_licence.py .................   Passed    0.00 sec
+2026-12-23T16:11:57.3484580Z       Start 234: imce.build.spdx.fixture_fails.bad_prefix.cc
+2026-12-23T16:11:57.3523741Z 40/86 Test #234: imce.build.spdx.fixture_fails.bad_prefix.cc ..................   Passed    0.00 sec
+2026-12-23T16:11:57.3524429Z       Start 235: imce.build.spdx.fixture_passes.good.cc
+2026-12-23T16:11:57.3568691Z 41/86 Test #235: imce.build.spdx.fixture_passes.good.cc .......................   Passed    0.00 sec
+2026-12-23T16:11:57.3569406Z       Start 236: imce.build.spdx.fixture_passes.good.cmake
+2026-12-23T16:11:57.3610966Z 42/86 Test #236: imce.build.spdx.fixture_passes.good.cmake ....................   Passed    0.00 sec
+2026-12-23T16:11:57.3611712Z       Start 237: imce.build.spdx.fixture_passes.good.m
+2026-12-23T16:11:57.3651531Z 43/86 Test #237: imce.build.spdx.fixture_passes.good.m ........................   Passed    0.00 sec
+2026-12-23T16:11:57.3652350Z       Start 238: imce.build.spdx.fixture_passes.good_script
+2026-12-23T16:11:57.3690472Z 44/86 Test #238: imce.build.spdx.fixture_passes.good_script ...................   Passed    0.00 sec
+2026-12-23T16:11:57.3691158Z       Start 321: imce.build.spdx.subdirectory_refused
+2026-12-23T16:11:57.3786481Z 45/86 Test #321: imce.build.spdx.subdirectory_refused .........................   Passed    0.01 sec
+2026-12-23T16:11:57.3787152Z       Start 322: imce.build.spdx.listing.semicolon
+2026-12-23T16:11:57.4053533Z 46/86 Test #322: imce.build.spdx.listing.semicolon ............................   Passed    0.03 sec
+2026-12-23T16:11:57.4054146Z       Start 323: imce.build.spdx.listing.backslash
+2026-12-23T16:11:57.4312380Z 47/86 Test #323: imce.build.spdx.listing.backslash ............................   Passed    0.03 sec
+2026-12-23T16:11:57.4313750Z       Start 324: imce.build.spdx.listing.bracket
+2026-12-23T16:11:57.4571745Z 48/86 Test #324: imce.build.spdx.listing.bracket ..............................   Passed    0.03 sec
+2026-12-23T16:11:57.4572723Z       Start 325: imce.build.spdx.listing.quoted
+2026-12-23T16:11:57.4880443Z 49/86 Test #325: imce.build.spdx.listing.quoted ...............................   Passed    0.03 sec
+2026-12-23T16:11:57.4881437Z       Start 326: imce.build.spdx.listing.cr_name
+2026-12-23T16:11:57.5212323Z 50/86 Test #326: imce.build.spdx.listing.cr_name ..............................   Passed    0.03 sec
+2026-12-23T16:11:57.5213538Z       Start 327: imce.build.spdx.listing.bookkeeping
+2026-12-23T16:11:57.5524781Z 51/86 Test #327: imce.build.spdx.listing.bookkeeping ..........................   Passed    0.03 sec
+2026-12-23T16:11:57.5525504Z       Start 328: imce.build.spdx.listing.bookkeeping_slash
+2026-12-23T16:11:57.5816453Z 52/86 Test #328: imce.build.spdx.listing.bookkeeping_slash ....................   Passed    0.03 sec
+2026-12-23T16:11:57.5817477Z       Start 329: imce.build.spdx.listing.bookkeeping_linked
+2026-12-23T16:11:57.6112475Z 53/86 Test #329: imce.build.spdx.listing.bookkeeping_linked ...................   Passed    0.03 sec
+2026-12-23T16:11:57.6114668Z       Start 330: imce.build.spdx.listing.bookkeeping_dotdot
+2026-12-23T16:11:57.6408462Z 54/86 Test #330: imce.build.spdx.listing.bookkeeping_dotdot ...................   Passed    0.03 sec
+2026-12-23T16:11:57.6409509Z       Start 331: imce.build.spdx.listing.trailing_space
+2026-12-23T16:11:57.6701146Z 55/86 Test #331: imce.build.spdx.listing.trailing_space .......................   Passed    0.03 sec
+2026-12-23T16:11:57.6702123Z       Start 332: imce.build.spdx.listing.cdpath
+2026-12-23T16:11:57.6957325Z 56/86 Test #332: imce.build.spdx.listing.cdpath ...............................   Passed    0.03 sec
+2026-12-23T16:11:57.6957934Z       Start 333: imce.build.spdx.listing.dash
+2026-12-23T16:11:57.7220825Z 57/86 Test #333: imce.build.spdx.listing.dash .................................   Passed    0.03 sec
+2026-12-23T16:11:57.7221561Z       Start 334: imce.build.spdx.listing.tmpdir_in_tree
+2026-12-23T16:11:57.7484037Z 58/86 Test #334: imce.build.spdx.listing.tmpdir_in_tree .......................   Passed    0.03 sec
+2026-12-23T16:11:57.7485055Z       Start 335: imce.build.spdx.listing.bookkeeping_unlicensed
+2026-12-23T16:11:57.7783615Z 59/86 Test #335: imce.build.spdx.listing.bookkeeping_unlicensed ...............   Passed    0.03 sec
+2026-12-23T16:11:57.7784907Z       Start 336: imce.build.spdx.listing.bookkeeping_slash_unlicensed
+2026-12-23T16:11:57.8089695Z 60/86 Test #336: imce.build.spdx.listing.bookkeeping_slash_unlicensed .........   Passed    0.03 sec
+2026-12-23T16:11:57.8090478Z       Start 337: imce.build.spdx.listing.bookkeeping_linked_unlicensed
+2026-12-23T16:11:57.8382069Z 61/86 Test #337: imce.build.spdx.listing.bookkeeping_linked_unlicensed ........   Passed    0.03 sec
+2026-12-23T16:11:57.8383194Z       Start 338: imce.build.spdx.listing.bookkeeping_dotdot_unlicensed
+2026-12-23T16:11:57.8686248Z 62/86 Test #338: imce.build.spdx.listing.bookkeeping_dotdot_unlicensed ........   Passed    0.03 sec
+2026-12-23T16:11:57.8686929Z       Start 339: imce.build.spdx.listing.bookkeeping_literal_unlicensed
+2026-12-23T16:11:57.8970482Z 63/86 Test #339: imce.build.spdx.listing.bookkeeping_literal_unlicensed .......   Passed    0.03 sec
+2026-12-23T16:11:57.8971331Z       Start 340: imce.build.spdx.listing.bookkeeping_index_only
+2026-12-23T16:11:57.9284326Z 64/86 Test #340: imce.build.spdx.listing.bookkeeping_index_only ...............   Passed    0.03 sec
+2026-12-23T16:11:57.9285285Z       Start 341: imce.build.spdx.listing.quoted_index_only
+2026-12-23T16:11:57.9599828Z 65/86 Test #341: imce.build.spdx.listing.quoted_index_only ....................   Passed    0.03 sec
+2026-12-23T16:11:57.9601079Z       Start 342: imce.build.spdx.listing.dir_replaced
+2026-12-23T16:11:57.9904764Z 66/86 Test #342: imce.build.spdx.listing.dir_replaced .........................   Passed    0.03 sec
+2026-12-23T16:11:57.9905523Z       Start 343: imce.build.spdx.listing.bookkeeping_status_lookalike
+2026-12-23T16:11:58.0197215Z 67/86 Test #343: imce.build.spdx.listing.bookkeeping_status_lookalike .........   Passed    0.03 sec
+2026-12-23T16:11:58.0197829Z       Start 344: imce.build.spdx.listing.build_file
+2026-12-23T16:11:58.0469201Z 68/86 Test #344: imce.build.spdx.listing.build_file ...........................   Passed    0.03 sec
+2026-12-23T16:11:58.0470397Z       Start 345: imce.build.spdx.listing.dotdot_build
+2026-12-23T16:11:58.0779709Z 69/86 Test #345: imce.build.spdx.listing.dotdot_build .........................   Passed    0.03 sec
+2026-12-23T16:11:58.0780781Z       Start 346: imce.build.spdx.listing.dotdot_build_git_dir
+2026-12-23T16:11:58.0809483Z 70/86 Test #231: imce.build.ninja_lock ........................................   Passed    2.03 sec
+2026-12-23T16:11:58.0810465Z       Start 347: imce.build.spdx.listing.unreadable
+2026-12-23T16:11:58.1136074Z 71/86 Test #346: imce.build.spdx.listing.dotdot_build_git_dir .................   Passed    0.04 sec
+2026-12-23T16:11:58.1137088Z       Start 348: imce.build.spdx.listing.unreadable_dir
+2026-12-23T16:11:58.1226093Z 72/86 Test #347: imce.build.spdx.listing.unreadable ...........................   Passed    0.04 sec
+2026-12-23T16:11:58.1230290Z       Start 349: imce.build.spdx.listing.unsearchable_parent
+2026-12-23T16:11:58.1493529Z 73/86 Test #348: imce.build.spdx.listing.unreadable_dir .......................   Passed    0.04 sec
+2026-12-23T16:11:58.1494568Z       Start 350: imce.build.spdx.listing.unsearchable_link
+2026-12-23T16:11:58.1723912Z 74/86 Test #349: imce.build.spdx.listing.unsearchable_parent ..................   Passed    0.05 sec
+2026-12-23T16:11:58.1725067Z       Start 351: imce.build.spdx.listing.unreadable_gitdir
+2026-12-23T16:11:58.1967208Z 75/86 Test #350: imce.build.spdx.listing.unsearchable_link ....................   Passed    0.05 sec
+2026-12-23T16:11:58.1968579Z       Start 352: imce.build.spdx.listing.silent
+2026-12-23T16:11:58.2073943Z 76/86 Test #351: imce.build.spdx.listing.unreadable_gitdir ....................   Passed    0.03 sec
+2026-12-23T16:11:58.2074880Z       Start 353: imce.build.spdx.listing.not_git
+2026-12-23T16:11:58.2269399Z 77/86 Test #352: imce.build.spdx.listing.silent ...............................   Passed    0.03 sec
+2026-12-23T16:11:58.2273747Z       Start 354: imce.build.spdx.listing.neighbours_kept.not_git
+2026-12-23T16:11:58.2371453Z 78/86 Test #353: imce.build.spdx.listing.not_git ..............................   Passed    0.03 sec
+2026-12-23T16:11:58.2372907Z       Start 355: imce.build.spdx.listing.neighbours_kept.semicolon
+2026-12-23T16:11:58.2584429Z 79/86 Test #354: imce.build.spdx.listing.neighbours_kept.not_git ..............   Passed    0.03 sec
+2026-12-23T16:11:58.2585556Z       Start 356: imce.build.spdx.listing.neighbours_kept.bookkeeping_linked
+2026-12-23T16:11:58.2784900Z 80/86 Test #355: imce.build.spdx.listing.neighbours_kept.semicolon ............   Passed    0.04 sec
+2026-12-23T16:11:58.2785985Z       Start 357: imce.build.spdx.listing.bracket_root
+2026-12-23T16:11:58.2993500Z 81/86 Test #356: imce.build.spdx.listing.neighbours_kept.bookkeeping_linked ...   Passed    0.04 sec
+2026-12-23T16:11:58.2994500Z       Start 358: imce.build.spdx.listing.trailing_newline
+2026-12-23T16:11:58.3081740Z 82/86 Test #357: imce.build.spdx.listing.bracket_root .........................   Passed    0.03 sec
+2026-12-23T16:11:58.3189913Z 83/86 Test #358: imce.build.spdx.listing.trailing_newline .....................   Passed    0.02 sec
+2026-12-23T16:11:58.3533998Z 84/86 Test #230: imce.build.tidy.cache ........................................   Passed    2.30 sec
+2026-12-23T16:12:11.7541678Z 85/86 Test #229: imce.build.tidy.jobs .........................................   Passed   15.70 sec
+2026-12-23T16:12:11.7542280Z       Start 221: imce.build.tidy
+2026-12-23T16:12:14.4129851Z 86/86 Test #221: imce.build.tidy ..............................................   Passed    2.66 sec
+2026-12-23T16:12:14.4132960Z 
+2026-12-23T16:12:14.4133740Z 100% tests passed out of 86
+2026-12-23T16:12:14.4133968Z 
+2026-12-23T16:12:14.4134336Z Label Time Summary:
+2026-12-23T16:12:14.4134645Z build         =  35.98 sec*proc (57 tests)
+2026-12-23T16:12:14.4134994Z docs          =   1.60 sec*proc (29 tests)
+2026-12-23T16:12:14.4135314Z engine        =   0.24 sec*proc (6 tests)
+2026-12-23T16:12:14.4135599Z foundation    =   0.71 sec*proc (11 tests)
+2026-12-23T16:12:14.4135918Z kernels       =   0.59 sec*proc (11 tests)
+2026-12-23T16:12:14.4136211Z once          =  35.98 sec*proc (57 tests)
+2026-12-23T16:12:14.4136489Z policy        =  35.98 sec*proc (57 tests)
+2026-12-23T16:12:14.4136784Z solvers       =   0.05 sec*proc (1 test)
+2026-12-23T16:12:14.4136958Z 
+2026-12-23T16:12:14.4137058Z Total Test time (real) =  19.53 sec
+2026-12-23T16:12:14.4219695Z Post job cleanup.
+2026-12-23T16:12:14.5051889Z (node:6098) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-23T16:12:14.5105811Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-23T16:12:14.5224543Z [command]/usr/bin/tar --posix -cf cache.tzst --exclude cache.tzst -P -C /home/runner/work/imce/imce --files-from manifest.txt --use-compress-program zstdmt
+2026-12-23T16:12:14.8025668Z (node:6098) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2026-12-23T16:12:15.2094668Z Sent 34590 of 34590 (100.0%), 0.1 MBs/sec
+2026-12-23T16:12:15.4148438Z Cache saved with key: imce-tidy-0e723abf31781547de4a79669431c49a5a4ee041
+2026-12-23T16:12:15.4259227Z Post job cleanup.
+2026-12-23T16:12:15.4902319Z [command]/usr/bin/git version
+2026-12-23T16:12:15.4934675Z git version 2.56.1
+2026-12-23T16:12:15.4960893Z Temporarily overriding HOME='/home/runner/work/_temp/71b37a49-eb1b-4009-8629-e99172772211' before making global git config changes
+2026-12-23T16:12:15.4961884Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-23T16:12:15.4965213Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/imce/imce
+2026-12-23T16:12:15.4993152Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-23T16:12:15.5017184Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-23T16:12:15.5220099Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-23T16:12:15.5254897Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-23T16:12:15.5447759Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-23T16:12:15.5468248Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-23T16:12:15.5779775Z Cleaning up orphan processes
+2026-12-23T16:12:15.6090508Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/cache@v4, actions/checkout@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
