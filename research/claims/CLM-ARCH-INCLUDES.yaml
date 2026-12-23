@@ -28,6 +28,16 @@ inputs:
 - kernels
 - solvers
 - engine
+retired_failures:
+- failure: EVD-ARCH-TESTS-CI-12
+  successor: EVD-ARCH-TESTS-CI-14
+  reason: EVD-ARCH-TESTS-CI-12 was a manually dispatched run of the build workflow
+    whose cpu jobs used the cpu-debug and cpu-release presets with g++-15 and clang++-21;
+    P10 (process repair of 2026-12-23) replaced them by the compiler-named presets
+    (jobs gcc-debug, gcc-release, clang-debug, clang-release and once), so its command
+    can no longer run as recorded. EVD-ARCH-TESTS-CI-14 records a manually dispatched
+    run of the replacement workflow on this node's branch on the same claim, in which
+    all 25 imce.architecture.* tests ran and passed in each of the four cpu jobs.
 evidence:
 - EVD-ARCH-TESTS-GCC-13
 - EVD-ARCH-TESTS-CI-14
