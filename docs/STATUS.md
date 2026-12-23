@@ -52,7 +52,7 @@ Updated 2026-12-23 · target IMCE v1.0 by 2027-07-11 (200 calendar days left)
 | CTX-F-BANDED | M0 | 1.5 | · planned | foundation.linalg: banded, block-tridiagonal and cyclic solves |
 | CTX-K-ALGEBRA | M1 | 2 | ⚠️ glued, needs re-verification | kernels.algebra |
 | CTX-K-MESH-QUAD | M1 | 2 | ⚠️ glued, needs re-verification | kernels.mesh and kernels.quadrature |
-| CTX-K-GEOMETRY | M1 | 2 | · planned | kernels.mesh: geometric shapes and intersections |
+| CTX-K-GEOMETRY | M1 | 2 | ⛔ blocked | kernels.mesh: geometric shapes and intersections |
 | CTX-K-MESH-GRID | M1 | 3.5 | · planned | kernels.mesh: tensor grids in 1D to 3D and the boundary-condition set |
 | CTX-K-MESH-SIMPLEX | M1 | 4 | · planned | kernels.mesh: simplicial and unstructured meshes |
 | CTX-K-MESH-ADAPT | M1 | 4 | · planned | kernels.mesh: adaptive refinement and coarsening |
@@ -176,6 +176,10 @@ Updated 2026-12-23 · target IMCE v1.0 by 2027-07-11 (200 calendar days left)
 | CTX-H5-DOCS | M8 | 4 | · planned | Theory manual, reference and example gallery |
 | CTX-H4-RELEASE | M8 | 0.5 | · planned | H4: v1.0 release |
 
+## Blocked
+
+- **CTX-K-GEOMETRY**: A1 numeric domain: Codex reviews 1-5 (EVD-GEOMETRY-REVIEW-1..5) each return new extreme-scale or cancellation counterexamples; after three failed repair rounds (two of them narrowing per the 2026-12-22 lead decision) findings stay open on: subnormal normalisation (double rounding of quotients near denorm_min), the polytope radial map (gauge numerator cancellation, early rounding of the input norm, centre-on-facet accepted through dot-product cancellation) and segment interpolation at subnormal scale. Needed: a lead decision fixing the numeric contract of A1 (e.g. a lower magnitude bound for all data, compensated dot products as required or not, and whether backward-stable results are acceptable), or an ADR stating it. Work kept on blocked/CTX-K-GEOMETRY (last commit 744a3a1).
+
 ## Critical path
 
 CTX-F-EXEC-2 → CTX-F-SPARSE → CTX-K-LINOP → CTX-K-KRYLOV → CTX-K-NONLINEAR → CTX-K-TIME-RK → CTX-K-TIME-EXP → CTX-K-TIME-MULTIRATE → CTX-S-ODE-2 → CTX-S-MULTISCALE → CTX-GATE-M5 → CTX-E-CATALOG-2 → CTX-E-SELECT-2 → CTX-E-RUN-2 → CTX-GATE-M6 → CTX-WEB-ODE → CTX-WEB-ELLIPTIC → CTX-WEB-SPACETIME → CTX-WEB-KINETIC → CTX-WEB-2 → CTX-GATE-M7 → CTX-H1-HELDOUT → CTX-H3-DOCS → CTX-H5-DOCS → CTX-H4-RELEASE
@@ -190,6 +194,7 @@ CTX-F-EXEC-2 → CTX-F-SPARSE → CTX-K-LINOP → CTX-K-KRYLOV → CTX-K-NONLINE
 
 | Time | Event | Node | Note |
 |---|---|---|---|
+| 2026-12-23T05:38:49+00:00 | status:blocked | CTX-K-GEOMETRY | A1 numeric domain: Codex reviews 1-5 (EVD-GEOMETRY-REVIEW-1..5) each return new  |
 | 2026-12-23T05:10:28+00:00 | glue | CTX-SCOPE-2 | ed376b1fd9c87ff32b69c4384f526d9b2a3410120f00dcc23c87f65b7cb53442 |
 | 2026-12-23T05:10:26+00:00 | claim:seal | CTX-SCOPE-2 | CLM-SCOPE2-PORTMAP |
 | 2026-12-23T05:10:20+00:00 | evidence:pass | CTX-SCOPE-2 | EVD-SCOPE2-PORTMAP-26 test by claude |
@@ -204,4 +209,3 @@ CTX-F-EXEC-2 → CTX-F-SPARSE → CTX-K-LINOP → CTX-K-KRYLOV → CTX-K-NONLINE
 | 2026-12-23T05:03:23+00:00 | evidence:pass | CTX-SCOPE-2 | EVD-SCOPE2-PORTMAP-19 test by claude |
 | 2026-12-23T05:03:16+00:00 | evidence:pass | CTX-SCOPE-2 | EVD-SCOPE2-CTEST-18 test by claude |
 | 2026-12-23T05:03:00+00:00 | evidence:fail | CTX-SCOPE-2 | EVD-SCOPE2-REVIEW-17 review by codex |
-| 2026-12-23T05:00:04+00:00 | evidence:pass | CTX-SCOPE-2 | EVD-SCOPE2-MUTANTS-16 test by claude |
