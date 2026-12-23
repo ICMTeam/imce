@@ -129,6 +129,12 @@ TEST(Polytope, NormalisesExtremeNormalsWithoutOverflow) {
   const Polytope<2> tiny = Make<2>({{{kM, kM}, kM}});
   EXPECT_NEAR(tiny.Facet(0)->offset, h, kTight);
   EXPECT_NEAR(tiny.Level({1.0, 0.0}), 0.0, kTight);
+  // x <= m: the offset is m exactly, the origin strictly inside at zero
+  // tolerance; the normal (1, m) keeps its component m.
+  const Polytope<2> sub = Make<2>({{{1.0, 0.0}, kM}, {{1.0, kM}, 0.0}});
+  EXPECT_EQ(sub.Facet(0)->offset, kM);
+  EXPECT_EQ(*sub.Classify({0.0, -1.0}, 0.0), PointLocation::kInside);
+  EXPECT_EQ(sub.Facet(1)->normal[1], kM);
   // A tiny normal with a large offset: the normalised offset overflows.
   const std::vector<Halfspace<2>> bad{{{1e-300, 0.0}, 1e300}};
   EXPECT_EQ(MakePolytope<2>(std::span<const Halfspace<2>>(bad)).status().code(),
@@ -561,6 +567,38 @@ TEST(PolytopeMap, RefusesCentresBeyondTheRange) {
   EXPECT_EQ(MakePolytopeMap<2>(diamond, {1.125 * kM, 0.0}).status().code(),
             ErrorCode::kInvalidArgument);
   EXPECT_TRUE(MakePolytopeMap<2>(diamond, {0.5 * kM, 0.0}).ok());
+}
+
+TEST(PolytopeMap, CentresNearAFacetAndSmallDirectionComponents) {
+  // [-1, 2^-1050] about 0 (distance 2^-1050 < 2^-500): refused.
+  EXPECT_EQ(
+      MakePolytopeMap<1>(Make<1>({{{1.0}, 0x1p-1050}, {{-1.0}, 1.0}}), {0.0})
+          .status()
+          .code(),
+      ErrorCode::kInvalidArgument);
+  // [-1, 2^-500] about 0, at the least distance: 1 maps to 2^-500 and back.
+  const PolytopeMap<1> near =
+      *MakePolytopeMap<1>(Make<1>({{{1.0}, 0x1p-500}, {{-1.0}, 1.0}}), {0.0});
+  EXPECT_EQ(near.Map({1.0})[0], 0x1p-500);
+  EXPECT_EQ(near.Inverse({0x1p-500})[0], 1.0);
+  // -4 <= x <= 4, -1 <= y <= 2^-499 about 0: the ray along (1, 2^-500)
+  // leaves through the top y = 2^-499 at (2, 2^-499), before the side
+  // x = 4.
+  const PolytopeMap<2> flat = *MakePolytopeMap<2>(
+      Make<2>({{{1, 0}, 4}, {{-1, 0}, 4}, {{0, 1}, 0x1p-499}, {{0, -1}, 1}}),
+      {0.0, 0.0});
+  const GeometryPoint<2> exit = flat.Map({1.0, 0x1p-500});
+  EXPECT_EQ(exit, (GeometryPoint<2>{2.0, 0x1p-499}));
+  EXPECT_EQ(flat.Inverse({2.0, 0x1p-499}), (GeometryPoint<2>{1.0, 0x1p-500}));
+  // The same with the subnormal top 2m: refused.
+  constexpr double kM = std::numeric_limits<double>::denorm_min();
+  EXPECT_EQ(
+      MakePolytopeMap<2>(
+          Make<2>({{{1, 0}, 4}, {{-1, 0}, 4}, {{0, 1}, 2 * kM}, {{0, -1}, 1}}),
+          {0.0, 0.0})
+          .status()
+          .code(),
+      ErrorCode::kInvalidArgument);
 }
 
 TEST(PolytopeMap, SmallReferenceCoordinatesOfALargeCell) {

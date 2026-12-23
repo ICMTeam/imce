@@ -63,6 +63,19 @@ TEST(Hyperplane, NormalisesSubnormalData) {
   EXPECT_NEAR(plane.SignedDistance({1.0, 0.0}), 0.0, kTight);
 }
 
+TEST(Hyperplane, KeepsSubnormalOffsetsAndComponents) {
+  // x = m (a unit normal and the smallest subnormal offset): the offset is
+  // m exactly and the origin is strictly on the negative side.
+  constexpr double kM = std::numeric_limits<double>::denorm_min();
+  const Hyperplane<2> plane = *MakeHyperplane<2>({1.0, 0.0}, kM);
+  EXPECT_EQ(plane.offset(), kM);
+  EXPECT_LT(plane.SignedDistance({0.0, 0.0}), 0.0);
+  // The normal (1, m): its unit normal is (1, m) to double precision.
+  const Hyperplane<2> tilted = *MakeHyperplane<2>({1.0, kM}, 0.0);
+  EXPECT_EQ(tilted.normal()[0], 1.0);
+  EXPECT_EQ(tilted.normal()[1], kM);
+}
+
 TEST(Hyperplane, NormalisesAndRefuses) {
   const Hyperplane<2> plane = *MakeHyperplane<2>({3.0, 4.0}, 10.0);
   EXPECT_NEAR(plane.normal()[0], 0.6, kTight);
@@ -352,6 +365,66 @@ TEST(Segments, ThroughAChosenPointInFourDimensions) {
   EXPECT_EQ(IntersectSegments<4>(p0, p1, r0, r1, 0.0625)->kind,
             IntersectionKind::kNone);
   ExpectPoint<4>(*IntersectSegments<4>(p0, p1, r0, r1, 0.25), 0.25, x);
+}
+
+TEST(Segments, SharedEndsAreExact) {
+  // (0, 0)-(1, 1) and (0, -a)-(1, 1) with a = 2^-30 - 2^-53 (the difference
+  // 1 + a rounds to 1 + 2^-30) share the end (1, 1), which is returned
+  // exactly, with reversal and exchange.
+  constexpr double kA = 0x1p-30 - 0x1p-53;
+  const GeometryPoint<2> a0{0, 0};
+  const GeometryPoint<2> a1{1, 1};
+  const GeometryPoint<2> b0{0, -kA};
+  for (const double tol : {0.0, 1e-12}) {
+    const auto check = [](const Result<SegmentIntersection<2>>& r, double s) {
+      ASSERT_TRUE(r.ok());
+      EXPECT_EQ(r->kind, IntersectionKind::kPoint);
+      EXPECT_EQ(r->begin, s);
+      EXPECT_EQ(r->begin_point, (GeometryPoint<2>{1, 1}));
+    };
+    check(IntersectSegments<2>(a0, a1, b0, a1, tol), 1.0);
+    check(IntersectSegments<2>(a1, a0, b0, a1, tol), 0.0);
+    check(IntersectSegments<2>(a1, a0, a1, b0, tol), 0.0);
+    check(IntersectSegments<2>(b0, a1, a0, a1, tol), 1.0);
+    check(IntersectSegments<2>(a1, b0, a1, a0, tol), 0.0);
+  }
+}
+
+TEST(Segments, MixedScalesAreBackwardStable) {
+  // (0, 0)-(2^-600, 0) crosses (2^-601, -2^500)-(2^-601, 2^500): the whole
+  // first segment is within the allowance 2^-40 2^500 of the second, so
+  // the result is a point of the first segment (any parameter in [0, 1])
+  // whose distance from the second segment's line x = 2^-601 is within it.
+  const GeometryPoint<2> p0{0, 0};
+  const GeometryPoint<2> p1{0x1p-600, 0};
+  const GeometryPoint<2> q0{0x1p-601, -0x1p500};
+  const GeometryPoint<2> q1{0x1p-601, 0x1p500};
+  for (const auto& r : {IntersectSegments<2>(p0, p1, q0, q1, 0.0),
+                        IntersectSegments<2>(p1, p0, q1, q0, 0.0)}) {
+    ASSERT_TRUE(r.ok());
+    EXPECT_EQ(r->kind, IntersectionKind::kPoint);
+    EXPECT_GE(r->begin, 0.0);
+    EXPECT_LE(r->begin, 1.0);
+    EXPECT_LE(std::fabs(r->begin_point[0] - 0x1p-601), 0x1p460);
+    EXPECT_EQ(r->begin_point[1], 0.0);
+  }
+  // Exchanged: a point of the long segment within the allowance of the
+  // short one; the exact crossing (2^-601, 0) is at 1/2.
+  const Result<SegmentIntersection<2>> swapped =
+      IntersectSegments<2>(q0, q1, p0, p1, 0.0);
+  ASSERT_TRUE(swapped.ok());
+  EXPECT_EQ(swapped->kind, IntersectionKind::kPoint);
+  EXPECT_LE(std::fabs(swapped->begin_point[1]), 0x1p460);
+  // Disjoint, the lines crossing far outside the first segment (its
+  // unrestricted parameter 2^1100 is not a double): none.
+  const GeometryPoint<2> r0{0x1p500, -1};
+  const GeometryPoint<2> r1{0x1p500, 1};
+  EXPECT_EQ(IntersectSegments<2>(p0, p1, r0, r1, 0.0)->kind,
+            IntersectionKind::kNone);
+  EXPECT_EQ(IntersectSegments<2>(p1, p0, r1, r0, 0.0)->kind,
+            IntersectionKind::kNone);
+  EXPECT_EQ(IntersectSegments<2>(r0, r1, p0, p1, 0.0)->kind,
+            IntersectionKind::kNone);
 }
 
 TEST(Segments, RefusesInvalidSegments) {

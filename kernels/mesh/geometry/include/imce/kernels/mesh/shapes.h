@@ -122,11 +122,30 @@ template <std::size_t Dim>
 }
 
 /**
- * @brief Divides a vector and an offset by the norm of the vector, scaling
- *   both exactly by the power of two @f$2^{-e}@f$ of the largest component
- *   first (std::ldexp), so that the only roundings are those of the scaled
- *   offset (correctly rounded) and of the division by the scaled norm in
- *   @f$[1/2, \sqrt{D})@f$.
+ * @brief Divides a value by @f$N 2^e@f$ with @f$N \in [1/2, \sqrt{D})@f$.
+ *   For @f$e \le 0@f$ by @f$2^e@f$ first (exact unless the quotient
+ *   overflows). For @f$e > 0@f$ and a value below @f$2^{1022}@f$ in
+ *   magnitude by @f$N@f$ first (finite) and then by @f$2^e@f$, so that a
+ *   small value does not underflow before the division (the quotient is
+ *   then smaller still); otherwise by @f$2^e@f$ first (exact, as the value
+ *   is at least @f$2^{1022}@f$ and @f$e \le 1024@f$).
+ * @param[in] x The value.
+ * @param[in] norm @f$N@f$.
+ * @param[in] e The exponent.
+ * @return The quotient (correctly rounded up to a second rounding of a
+ *   subnormal result; infinite only when the quotient is beyond the range).
+ */
+[[nodiscard]] inline double DivideScaled(double x, double norm,
+                                         int e) noexcept {
+  const bool divide_first = e > 0 && std::fabs(x) < 0x1p1022;
+  return divide_first ? std::ldexp(x / norm, -e) : std::ldexp(x, -e) / norm;
+}
+
+/**
+ * @brief Divides a vector and an offset by the norm of the vector. The
+ *   norm is @f$N 2^e@f$ with @f$N@f$ the norm of the vector scaled exactly
+ *   by @f$2^{-e}@f$, the power of two that brings its largest component
+ *   into @f$[1/2, 1)@f$; each quotient is then formed by DivideScaled().
  * @param[in] v The vector, finite.
  * @param[in] offset The offset, finite.
  * @param[out] unit @f$v / |v|@f$; unchanged on failure.
@@ -146,15 +165,15 @@ template <std::size_t Dim>
   static_cast<void>(std::frexp(scale, &e));
   GeometryPoint<Dim> w{};
   for (std::size_t k = 0; k < Dim; ++k) {
-    w[k] = std::ldexp(v[k], -e);  // exact: the largest is in [1/2, 1)
+    w[k] = std::ldexp(v[k], -e);  // only for the norm
   }
   const double norm = Norm(w);  // in [1/2, sqrt(Dim))
-  const double quotient = std::ldexp(offset, -e) / norm;
+  const double quotient = DivideScaled(offset, norm, e);
   if (!std::isfinite(quotient)) {
     return false;
   }
   for (std::size_t k = 0; k < Dim; ++k) {
-    unit[k] = w[k] / norm;
+    unit[k] = DivideScaled(v[k], norm, e);
   }
   unit_offset = quotient;
   return true;

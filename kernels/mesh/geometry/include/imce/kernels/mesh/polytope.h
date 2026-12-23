@@ -634,7 +634,7 @@ template <std::size_t Dim>
 
 /**
  * @brief Whether the polar set @f$\{v : n_i \cdot v \le 1\}@f$ of the
- *   normals is bounded (its measure about the origin is finite): then the
+ *   normals is bounded (its measure by TranslatedVolume() is finite): then the
  *   normals positively span the space and no direction recedes in the
  *   polytope.
  * @param[in] polytope The polytope.
@@ -687,10 +687,15 @@ template <std::size_t Dim>
  * With the gauge
  * @f$g(v) = \max_i n_i \cdot v / (c_i - n_i \cdot p)@f$ (positive for
  * @f$v \ne 0@f$ when the polytope is bounded), the map is
- * @f$x = p + y\, |y| / g(y)@f$ (and @f$p@f$ for @f$y = 0@f$) and its
- * inverse @f$y = (x - p)\, g(x - p) / |x - p|@f$: a homeomorphism of the
- * unit ball onto the polytope that takes the unit sphere onto the boundary
- * and is linear on each ray from @f$p@f$.
+ * @f$x = p + u\, |y| / g(u)@f$ with the unit direction @f$u = y / |y|@f$
+ * (and @f$p@f$ for @f$y = 0@f$), and its inverse
+ * @f$y = u\, |x - p|\, g(u)@f$ with @f$u = (x - p) / |x - p|@f$: a
+ * homeomorphism of the unit ball onto the polytope that takes the unit
+ * sphere onto the boundary and is linear on each ray from @f$p@f$. The
+ * gauge is evaluated only on unit directions (normalised as in
+ * MakePolytope()), and the centre is at least kPolytopeMapMinDistance
+ * from every facet hyperplane, so each of its ratios is at most
+ * @f$2^{500}@f$ in magnitude.
  * @tparam Dim The dimension, at least 1.
  * @ingroup imce_kernels
  */
@@ -710,16 +715,16 @@ class PolytopeMap {
    */
   [[nodiscard]] GeometryPoint<Dim> Map(
       const GeometryPoint<Dim>& y) const noexcept {
-    if (internal_kernels_shapes::MaxAbs(y) == 0.0) {
-      return centre_;
+    GeometryPoint<Dim> unit{};
+    double unused = 0.0;
+    if (!internal_kernels_shapes::Normalise(y, 0.0, unit, unused)) {
+      return centre_;  // y = 0
     }
-    // |y| / g(y) is homogeneous of degree 0: evaluate it on y scaled by a
-    // power of two, so that the gauge neither underflows nor overflows.
-    const GeometryPoint<Dim> unit = Scaled(y);
-    const double factor = internal_kernels_shapes::Norm(unit) / Gauge(unit);
+    // The point at distance |y| / g(u) from the centre along u = y / |y|.
+    const double distance = internal_kernels_shapes::Norm(y) / Gauge(unit);
     GeometryPoint<Dim> x{};
     for (std::size_t k = 0; k < Dim; ++k) {
-      x[k] = centre_[k] + (factor * y[k]);
+      x[k] = centre_[k] + (distance * unit[k]);
     }
     return x;
   }
@@ -732,14 +737,15 @@ class PolytopeMap {
   [[nodiscard]] GeometryPoint<Dim> Inverse(
       const GeometryPoint<Dim>& x) const noexcept {
     const GeometryPoint<Dim> v = internal_kernels_shapes::Subtract(x, centre_);
+    GeometryPoint<Dim> unit{};
+    double unused = 0.0;
     GeometryPoint<Dim> y{};
-    if (internal_kernels_shapes::MaxAbs(v) == 0.0) {
-      return y;
+    if (!internal_kernels_shapes::Normalise(v, 0.0, unit, unused)) {
+      return y;  // x = p
     }
-    const GeometryPoint<Dim> unit = Scaled(v);  // as in Map()
-    const double factor = Gauge(unit) / internal_kernels_shapes::Norm(unit);
+    const double radius = internal_kernels_shapes::Norm(v) * Gauge(unit);
     for (std::size_t k = 0; k < Dim; ++k) {
-      y[k] = factor * v[k];
+      y[k] = radius * unit[k];
     }
     return y;
   }
@@ -760,19 +766,6 @@ class PolytopeMap {
     }
   }
 
-  // v times the power of two that brings its largest component into
-  // [1/2, 1) (exact).
-  [[nodiscard]] static GeometryPoint<Dim> Scaled(
-      const GeometryPoint<Dim>& v) noexcept {
-    int e = 0;
-    static_cast<void>(std::frexp(internal_kernels_shapes::MaxAbs(v), &e));
-    GeometryPoint<Dim> w{};
-    for (std::size_t k = 0; k < Dim; ++k) {
-      w[k] = std::ldexp(v[k], -e);
-    }
-    return w;
-  }
-
   // The gauge g(v) of the class description.
   [[nodiscard]] double Gauge(const GeometryPoint<Dim>& v) const noexcept {
     double gauge = -std::numeric_limits<double>::infinity();
@@ -790,12 +783,22 @@ class PolytopeMap {
 };
 
 /**
+ * @brief The least distance @f$2^{-500}@f$ of a radial map's centre from
+ *   every facet hyperplane, so that each gauge ratio
+ *   @f$n_i \cdot u / (c_i - n_i \cdot p)@f$ of a unit direction is at
+ *   most @f$2^{500}@f$.
+ * @ingroup imce_kernels
+ */
+inline constexpr double kPolytopeMapMinDistance = 0x1p-500;
+
+/**
  * @brief The radial map of a bounded polytope about a point strictly
  *   inside it.
  * @param[in] polytope The polytope.
  * @param[in] centre The centre @f$p@f$, with Level() below 0.
  * @return The map, or kInvalidArgument for a centre that is not finite,
- *   beyond kGeometryMaxMagnitude in magnitude or not strictly inside, a
+ *   beyond kGeometryMaxMagnitude in magnitude, not strictly inside or
+ *   closer than kPolytopeMapMinDistance to a facet hyperplane, a
  * polytope that PolytopeMeasure() refuses (unbounded) or measures as 0 (flat),
  * or one whose normals do not bound every direction (the polar set of the
  * normals is unbounded).
@@ -823,7 +826,15 @@ template <std::size_t Dim>
   if (!internal_kernels_polytope::NormalsBound(polytope)) {
     return Status(ErrorCode::kInvalidArgument, "the polytope is unbounded");
   }
-  return PolytopeMap<Dim>(polytope, centre);
+  PolytopeMap<Dim> map(polytope, centre);
+  for (std::size_t i = 0; i < polytope.facet_count(); ++i) {
+    if (!(map.distances_[i] >= kPolytopeMapMinDistance)) {
+      return Status(ErrorCode::kInvalidArgument,
+                    "the centre is closer than kPolytopeMapMinDistance to a "
+                    "facet hyperplane");
+    }
+  }
+  return map;
 }
 
 }  // namespace imce

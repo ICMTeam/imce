@@ -15,76 +15,93 @@ statement: 'kernels.mesh.geometry (shapes.h, polytope.h, segment_intersection.h)
   limited to kGeometryMaxMagnitude = 2^500 in magnitude (coordinates, corners, vertices, centres
   of balls, spheres and polytope maps, radii, segment ends and normalised offsets) and refused
   beyond it. Rounding is handled by stated rules: normals and their offsets are normalised
-  after exact scaling by the power of two of the largest component; box, simplex, ball and
-  sphere measures, the simplex determinant, the unit-ball constants and the sphere area element
-  are accumulated as a mantissa and a power of two (so only a result beyond the range of doubles
-  overflows or underflows); the polytope measure runs about the mean of the vertices (solutions
-  of Dim facet equations that violate no other facet by more than 2^-40 times the sum of the
-  absolute terms of its evaluation), with offset uncertainties 2^-48 (|c_i| + |n_i . z|) carried
-  through the recursion and one parallel rule (unit normals equal or opposite to 2^-40 in
-  every component): at each level the half-spaces are grouped by the connected components
-  of the same-direction relation and each group is replaced by its tightest member (so a chain
-  of normals each within 2^-40 of the next is one group), opposite pairs within their uncertainties
-  make the set flat or empty, and parallel constraints drop on or empty a facet, so facets
-  meeting at angles below about 2^-40 count as parallel (slivers thinner than that are not
-  measured faithfully); a polytope is refused as unbounded when the recursion is not finite
-  or when it has a vertex and the polar set {v : n_i . v <= 1} of its normals is unbounded,
-  and the radial map requires that polar set bounded and evaluates the gauge on the direction
-  scaled by a power of two; segment distances are compared with the tolerance plus 2^-40 times
-  the largest absolute coordinate of the data, the squared sine of the angle from unit directions
-  (parallel at most 2^-80), the parallel case in length parameters, and in the general case
-  the nearest-pair parameters from wedge products of the end differences, each scaled by a
-  power of two, with 2x2 determinants by a fused multiply-add (outside the parameter box the
-  nearest of the four edge minimisers). The tests imce.kernels.mesh.geometry.shapes, .polytope
-  and .segment_intersection check, against values independent of the code (products of dyadic
-  sides, the shoelace and triple-product formulas, a 4D diagonal simplex and its image under
-  an integer shear of determinant 1, closed-form ball volumes for Dim 1 to 5 and sphere areas
-  for Dim 2 to 5, pi^(n/2) / (n/2)! by summed logarithms for a ball in 344 and a sphere in
-  346 dimensions, cross products, a hyperspherical parametrisation written in the test with
-  finite-difference tangents, Gauss-Legendre quadrature of the area element for Dim 2 to 4,
-  cross-polytope volumes 2^Dim / Dim! for Dim 2 to 4, the Irwin-Hall volume of a unit cube
-  below sum x = s for Dim 2 to 4, the octagon 2 sqrt 2 - 2, the hexagon sqrt 3 / 2, the shoelace
-  area of a quadrilateral cut by two nearly coincident lines, a thin triangle of area 0.005
-  at 2^29, a rectangle of area 2^100 at y = 2^100 alone and with a parallel or a slanted redundant
-  bound, ray exits computed in the test from half-spaces written there or by bisection on
-  the 1-norm, and hand-derived intersection parameters and points in 1D to 4D), with the tolerances
-  named in the tests (1e-14 to 1e-11; 1e-9 for lines crossing at angles near 2^-20 and translated
-  cross-polytopes; 1e-8 and 1e-5 for triangles at 2^29 whose rounded offsets move them by
-  about 1e-9 and 1e-6; 1e-7 relative for finite differences), the cases in the tests: measures,
-  normals and offsets, exact corner and vertex maps, map-inverse round trips, barycentric
-  coordinates, classification inside, on and outside with and without tolerance; measures
-  of cells with sides from 2^-500 to 2^500 (measures up to 2^1020) whose unscaled intermediate
-  products would overflow, the area element 2^-300 whose product of sines would underflow,
-  the area element 0 at a pole also when the radius factors alone exceed every double (radius
-  2^500 in ten dimensions), normalisation of the smallest subnormal normal and offset (the
-  plane x + y = 1), the radial map of [-2^500, 2^500] at y = 2^-600 and back, exactly, unit
-  normals of data at the limit and of query points near the largest double; repeated, rescaled,
-  redundant (also far away, at 2^40, or touching only along an edge or at a vertex) and nearly
-  coincident facets (d from 2^-45 to 2^-10, both orders; three bounds within 3 2^-49 in all
-  six orders, with the merged offset checked to be the tightest; three bounds whose normals
-  form a chain of aligned pairs, in all six orders, kept as one); translated cells (triangles
-  at 2^29, a cube at 2^40, a cross-polytope at about 3000); empty, touching and flat polytopes
-  of measure 0; the polar boundedness test on its own (bounded for a box, a triangle and a
-  cross-polytope; unbounded for a half-strip, a cone and a slab); the radial map taking the
-  unit sphere onto the boundary and linear on each ray; crossings, T junctions, shared ends,
-  collinear overlaps with both end points, touching and disjoint collinear segments, parallel
-  segments within and beyond the tolerance with gaps judged by the distance of the nearest
-  ends, skew segments, nearest pairs at either end of the second segment, incidences of exact
-  data at zero tolerance, a crossing at an angle of 2^-29 with either segment reversed, crossings
-  at angles near 2^-30 of directions (1, 1) and (0.3, 0.7) with reversed and exchanged segments,
-  perpendicular crossings at scales 2^300 and 2^-300 and crossing diagonals at the limit 2^500.
-  They also check each refusal with its code: non-finite data and data beyond 2^500 (corners,
-  vertices, centres, radii, normalised offsets of polytopes and hyperplanes, segment ends),
-  empty or reversed box sides, zero edges and collinear or coplanar simplices, non-positive
-  radii, zero normals, more than 64 facets (kShape), facet indices out of range (kIndex),
-  unbounded polytopes (the plane, a half-plane, a strip, a cone, a half-strip, a half-strip
-  whose bounds are each given three times, a 3D slab, an infinite prism, a 1D half-line, a
-  strip with a far redundant constraint), map centres not strictly inside, beyond the limit
-  inside a large diamond, on a strip or on the repeated-bound half-strip, the normal and angles
-  at the centre, non-finite points and invalid tolerances in classification, zero-length segments
-  and invalid tolerances. imce.kernels.mesh.geometry.no_exceptions compiles every public template,
-  MakePolytope included, in 2D and 3D with exceptions disabled and .docs finds no Doxygen
-  warning. The tests show these cases; they are not a proof for every input.'
+  by the norm written as N 2^e (N the norm of the vector scaled exactly by the power of two
+  of its largest component), each quotient divided by N first when e > 0 and the value is
+  below 2^1022 and by 2^e first otherwise, so that subnormal offsets and components are kept;
+  box, simplex, ball and sphere measures, the simplex determinant, the unit-ball constants
+  and the sphere area element are accumulated as a mantissa and a power of two (so only a
+  result beyond the range of doubles overflows or underflows); the polytope measure runs about
+  the mean of the vertices (solutions of Dim facet equations that violate no other facet by
+  more than 2^-40 times the sum of the absolute terms of its evaluation), with offset uncertainties
+  2^-48 (|c_i| + |n_i . z|) carried through the recursion and one parallel rule (unit normals
+  equal or opposite to 2^-40 in every component): at each level the half-spaces are grouped
+  by the connected components of the same-direction relation and each group is replaced by
+  its tightest member (so a chain of normals each within 2^-40 of the next is one group),
+  opposite pairs within their uncertainties make the set flat or empty, and parallel constraints
+  drop on or empty a facet, so facets meeting at angles below about 2^-40 count as parallel
+  (slivers thinner than that are not measured faithfully); a polytope is refused as unbounded
+  when the recursion is not finite or when it has a vertex and the polar set {v : n_i . v
+  <= 1} of its normals is unbounded, and the radial map requires that polar set bounded and
+  a centre at least kPolytopeMapMinDistance = 2^-500 from every facet hyperplane, and evaluates
+  the gauge only on unit directions; segment distances are compared with the tolerance plus
+  2^-40 times the largest absolute coordinate of the data, the squared sine of the angle from
+  unit directions (parallel at most 2^-80), the parallel case in length parameters, and in
+  the general case the nearest-pair parameters from wedge products of the end differences,
+  each scaled by a power of two, with 2x2 determinants by a fused multiply-add (outside the
+  parameter box, an infinite parameter included, the nearest of the four edge minimisers),
+  an end of the first segment equal to an end of the second being returned exactly; the result
+  of non-parallel segments is backward stable, not exact: a common point is a point of the
+  first segment whose computed distance from a point of the second is within the tolerance
+  plus the allowance, and its parameter is that of the exact crossing only for well-conditioned
+  data (rounding moves a crossing at angle theta by about the rounding over theta, and a segment
+  shorter than the allowance lies within it as a whole). The tests imce.kernels.mesh.geometry.shapes,
+  .polytope and .segment_intersection check, against values independent of the code (products
+  of dyadic sides, the shoelace and triple-product formulas, a 4D diagonal simplex and its
+  image under an integer shear of determinant 1, closed-form ball volumes for Dim 1 to 5 and
+  sphere areas for Dim 2 to 5, pi^(n/2) / (n/2)! by summed logarithms for a ball in 344 and
+  a sphere in 346 dimensions, cross products, a hyperspherical parametrisation written in
+  the test with finite-difference tangents, Gauss-Legendre quadrature of the area element
+  for Dim 2 to 4, cross-polytope volumes 2^Dim / Dim! for Dim 2 to 4, the Irwin-Hall volume
+  of a unit cube below sum x = s for Dim 2 to 4, the octagon 2 sqrt 2 - 2, the hexagon sqrt
+  3 / 2, the shoelace area of a quadrilateral cut by two nearly coincident lines, a thin triangle
+  of area 0.005 at 2^29, a rectangle of area 2^100 at y = 2^100 alone and with a parallel
+  or a slanted redundant bound, ray exits computed in the test from half-spaces written there
+  or by bisection on the 1-norm, and hand-derived intersection parameters and points in 1D
+  to 4D), with the tolerances named in the tests (1e-14 to 1e-11; 1e-9 for lines crossing
+  at angles near 2^-20 and translated cross-polytopes; 1e-8 and 1e-5 for triangles at 2^29
+  whose rounded offsets move them by about 1e-9 and 1e-6; 1e-7 relative for finite differences),
+  the cases in the tests: measures, normals and offsets, exact corner and vertex maps, map-inverse
+  round trips, barycentric coordinates, classification inside, on and outside with and without
+  tolerance; measures of cells with sides from 2^-500 to 2^500 (measures up to 2^1020) whose
+  unscaled intermediate products would overflow, the area element 2^-300 whose product of
+  sines would underflow, the area element 0 at a pole also when the radius factors alone exceed
+  every double (radius 2^500 in ten dimensions), normalisation of the smallest subnormal normal
+  and offset (the plane x + y = 1), of the subnormal offset of x <= m (kept exactly, the origin
+  inside at zero tolerance) and of the normal (1, m) (component m kept), in both factories,
+  the radial map of [-2^500, 2^500] at y = 2^-600 and back, of [-1, 2^-500] at y = 1 and back,
+  and of the rectangle -4 <= x <= 4, -1 <= y <= 2^-499 along (1, 2^-500) to its top at (2,
+  2^-499) and back, exactly, unit normals of data at the limit and of query points near the
+  largest double; repeated, rescaled, redundant (also far away, at 2^40, or touching only
+  along an edge or at a vertex) and nearly coincident facets (d from 2^-45 to 2^-10, both
+  orders; three bounds within 3 2^-49 in all six orders, with the merged offset checked to
+  be the tightest; three bounds whose normals form a chain of aligned pairs, in all six orders,
+  kept as one); translated cells (triangles at 2^29, a cube at 2^40, a cross-polytope at about
+  3000); empty, touching and flat polytopes of measure 0; the polar boundedness test on its
+  own (bounded for a box, a triangle and a cross-polytope; unbounded for a half-strip, a cone
+  and a slab); the radial map taking the unit sphere onto the boundary and linear on each
+  ray; crossings, T junctions, shared ends, collinear overlaps with both end points, touching
+  and disjoint collinear segments, parallel segments within and beyond the tolerance with
+  gaps judged by the distance of the nearest ends, skew segments, nearest pairs at either
+  end of the second segment, incidences of exact data at zero tolerance, a crossing at an
+  angle of 2^-29 with either segment reversed, crossings at angles near 2^-30 of directions
+  (1, 1) and (0.3, 0.7) with reversed and exchanged segments, a shared end at an angle near
+  2^-30 whose direction difference rounds (returned exactly, with reversal and exchange),
+  a crossing of a 2^-600 and a 2^501 long segment (a point within the allowance, in three
+  orders), disjoint segments whose lines cross at unrestricted parameter 2^1100 (none, in
+  three orders), perpendicular crossings at scales 2^300 and 2^-300 and crossing diagonals
+  at the limit 2^500. They also check each refusal with its code: non-finite data and data
+  beyond 2^500 (corners, vertices, centres, radii, normalised offsets of polytopes and hyperplanes,
+  segment ends), empty or reversed box sides, zero edges and collinear or coplanar simplices,
+  non-positive radii, zero normals, more than 64 facets (kShape), facet indices out of range
+  (kIndex), unbounded polytopes (the plane, a half-plane, a strip, a cone, a half-strip, a
+  half-strip whose bounds are each given three times, a 3D slab, an infinite prism, a 1D half-line,
+  a strip with a far redundant constraint), map centres not strictly inside, beyond the limit
+  inside a large diamond, closer than 2^-500 to a facet (2^-1050 and a subnormal 2m), on a
+  strip or on the repeated-bound half-strip, the normal and angles at the centre, non-finite
+  points and invalid tolerances in classification, zero-length segments and invalid tolerances.
+  imce.kernels.mesh.geometry.no_exceptions compiles every public template, MakePolytope included,
+  in 2D and 3D with exceptions disabled and .docs finds no Doxygen warning. The tests show
+  these cases; they are not a proof for every input.'
 status: proposed
 inputs:
 - kernels/mesh/geometry

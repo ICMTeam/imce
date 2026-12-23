@@ -18,7 +18,18 @@
  * case uses the differences of the ends, each scaled by a power of two,
  * and 2x2 determinants with a fused multiply-add (see Skew()). Ends and
  * normalised offsets are limited to kGeometryMaxMagnitude (see shapes.h),
- * so that no intermediate value overflows.
+ * so that no distance, difference or product formed overflows; an
+ * unrestricted line parameter far outside @f$[0, 1]@f$ may round to an
+ * infinity, which is treated as outside @f$[0, 1]@f$.
+ *
+ * The result of two segments that are not parallel is backward stable,
+ * not exact: a common point @f$x(s)@f$ is a point of the first segment
+ * whose computed distance from a point of the second is at most
+ * @f$	au'@f$. Rounding the data moves the crossing of two lines at an
+ * angle @f$	heta@f$ by about the rounding divided by @f$	heta@f$, and a
+ * segment much shorter than the allowance lies within it as a whole, so
+ * @f$s@f$ is the parameter of the exact crossing only for well-conditioned
+ * data (and exactly for a shared end, see IntersectSegments()).
  * @ingroup imce_kernels
  */
 #ifndef IMCE_KERNELS_MESH_SEGMENT_INTERSECTION_H_
@@ -474,7 +485,9 @@ template <std::size_t Dim>
  * projections are disjoint, they meet in the end of the first segment
  * when the nearest ends are within @f$\tau'@f$. Otherwise the nearest pair
  * of points (see Skew()) is found, and the segments meet in its point of
- * the first segment when it is within @f$\tau'@f$.
+ * the first segment when it is within @f$\tau'@f$; an end of the first
+ * segment equal to an end of the second is returned as that end
+ * (parameter 0 or 1) without computation.
  * @param[in] p0 The start of the first segment.
  * @param[in] p1 Its end, @f$p_1 \ne p_0@f$.
  * @param[in] q0 The start of the second segment.
@@ -514,6 +527,12 @@ template <std::size_t Dim>
   const double sine2 = in::SineSquared(g.u1, g.u2);
   if (sine2 <= 0x1p-80) {
     return in::Parallel(g);
+  }
+  for (const double s : {0.0, 1.0}) {
+    const GeometryPoint<Dim>& end = (s == 0.0) ? p0 : p1;
+    if (end == q0 || end == q1) {
+      return in::Common(p0, p1, s, s);
+    }
   }
   return in::Skew(g);
 }
