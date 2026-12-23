@@ -162,11 +162,10 @@ TEST(Simplex, RefusesInvalidAndDegenerateVertices) {
             ErrorCode::kInvalidArgument);  // a zero edge
   EXPECT_EQ(MakeSimplex<2>({{{0, 0}, {1, 1}, {2, 2}}}).status().code(),
             ErrorCode::kInvalidArgument);  // collinear
-  EXPECT_EQ(
-      MakeSimplex<3>({{{0, 0, 0}, {1, 0, 0}, {0, 1, 0}, {1, 1, 0}}})
-          .status()
-          .code(),
-      ErrorCode::kInvalidArgument);  // coplanar
+  EXPECT_EQ(MakeSimplex<3>({{{0, 0, 0}, {1, 0, 0}, {0, 1, 0}, {1, 1, 0}}})
+                .status()
+                .code(),
+            ErrorCode::kInvalidArgument);  // coplanar
   EXPECT_EQ(MakeSimplex<1>({{{1.0}, {1.0}}}).status().code(),
             ErrorCode::kInvalidArgument);
   EXPECT_EQ(MakeSimplex<1>({{{-1e308}, {1e308}}}).status().code(),
@@ -175,11 +174,11 @@ TEST(Simplex, RefusesInvalidAndDegenerateVertices) {
 
 TEST(Simplex, MeasureMatchesIndependentFormulas) {
   // Triangle: the shoelace formula.
-  const std::array<GeometryPoint<2>, 3> t{{{0.3, -1.2}, {2.7, 0.4}, {-0.6, 1.9}}};
-  const double shoelace =
-      0.5 * std::fabs((t[0][0] * (t[1][1] - t[2][1])) +
-                      (t[1][0] * (t[2][1] - t[0][1])) +
-                      (t[2][0] * (t[0][1] - t[1][1])));
+  const std::array<GeometryPoint<2>, 3> t{
+      {{0.3, -1.2}, {2.7, 0.4}, {-0.6, 1.9}}};
+  const double shoelace = 0.5 * std::fabs((t[0][0] * (t[1][1] - t[2][1])) +
+                                          (t[1][0] * (t[2][1] - t[0][1])) +
+                                          (t[2][0] * (t[0][1] - t[1][1])));
   EXPECT_NEAR(MakeSimplex<2>(t)->Measure(), shoelace, kTight * shoelace);
   // Tetrahedron: |a . (b x c)| / 6 for the edges from v0.
   const std::array<GeometryPoint<3>, 4> v{
@@ -228,8 +227,8 @@ TEST(Simplex, TriangleNormalsAreRotatedEdges) {
   const Simplex<2> s = *MakeSimplex<2>(v);
   // Facet 0 is the hypotenuse (3,0)-(0,4): outward normal (4, 3) / 5,
   // offset 12 / 5. Facet 1 is x = 0 (normal -e1), facet 2 is y = 0 (-e2).
-  const std::array<GeometryPoint<2>, 3> normals{{{0.8, 0.6}, {-1.0, 0.0},
-                                                 {0.0, -1.0}}};
+  const std::array<GeometryPoint<2>, 3> normals{
+      {{0.8, 0.6}, {-1.0, 0.0}, {0.0, -1.0}}};
   const std::array<double, 3> offsets{2.4, 0.0, 0.0};
   for (std::size_t i = 0; i < 3; ++i) {
     EXPECT_LT(Distance(*s.FacetNormal(i), normals[i]), kTight) << i;
@@ -348,16 +347,23 @@ TEST(Simplex, ClassifiesByFacetDistances) {
 }
 
 TEST(Shapes, MeasuresOfExtremeScalesDoNotOverflowInBetween) {
-  // Sides 2^600, 2^600, 2^-600: volume 2^600 exactly.
-  const Orthotope<3> box = *MakeOrthotope<3>(
-      {0.0, 0.0, 0.0}, {0x1p600, 0x1p600, 0x1p-600});
-  EXPECT_EQ(box.Measure(), 0x1p600);
-  // The diagonal simplex with the same legs: 2^600 / 6, determinant 2^600.
-  const Result<Simplex<3>> s = MakeSimplex<3>(
-      {{{0, 0, 0}, {0x1p600, 0, 0}, {0, 0x1p600, 0}, {0, 0, 0x1p-600}}});
+  // Sides 2^500, 2^500, 2^500, 2^-500, 2^-500: volume 2^500 exactly, while
+  // the product of the first three sides (2^1500) is not a double.
+  constexpr double kBig = 0x1p500;
+  constexpr double kSmall = 0x1p-500;
+  const Orthotope<5> box =
+      *MakeOrthotope<5>({0, 0, 0, 0, 0}, {kBig, kBig, kBig, kSmall, kSmall});
+  EXPECT_EQ(box.Measure(), kBig);
+  // The diagonal simplex with the same legs: 2^500 / 120, determinant 2^500.
+  std::array<GeometryPoint<5>, 6> legs{};
+  const GeometryPoint<5> sides{kBig, kBig, kBig, kSmall, kSmall};
+  for (std::size_t k = 0; k < 5; ++k) {
+    legs[k + 1][k] = sides[k];
+  }
+  const Result<Simplex<5>> s = MakeSimplex<5>(legs);
   ASSERT_TRUE(s.ok()) << s.status().message();
-  EXPECT_NEAR(s->Measure() / 0x1p600, 1.0 / 6.0, kTight);
-  EXPECT_NEAR(s->Determinant() / 0x1p600, 1.0, kTight);
+  EXPECT_NEAR(s->Measure() / kBig, 1.0 / 120.0, kTight);
+  EXPECT_NEAR(s->Determinant() / kBig, 1.0, kTight);
   // A ball of radius 2^204 in five dimensions: (8 pi^2 / 15) 2^1020.
   EXPECT_NEAR(MakeBall<5>({0, 0, 0, 0, 0}, 0x1p204)->Measure() / 0x1p1020,
               8.0 * pi * pi / 15.0, kTight);
@@ -365,26 +371,69 @@ TEST(Shapes, MeasuresOfExtremeScalesDoNotOverflowInBetween) {
               2.0 * pi * pi, kTight);
 }
 
-TEST(Shapes, ExtremeFiniteDataGiveUnitNormalsOrRefusals) {
+TEST(Shapes, HighDimensionalUnitMeasuresDoNotOverflowInBetween) {
+  // pi^(n/2) / Gamma(n/2 + 1) with Gamma(173) = 172! (about 1.3e311) not a
+  // double; the reference is exp(172 log pi - sum_{k <= 172} log k).
+  const auto log_factorial = [](int n) {
+    double sum = 0.0;
+    for (int k = 2; k <= n; ++k) {
+      sum += std::log(static_cast<double>(k));
+    }
+    return sum;
+  };
+  const double ball = std::exp((172.0 * std::log(pi)) - log_factorial(172));
+  const GeometryPoint<344> origin{};
+  EXPECT_NEAR(MakeBall<344>(origin, 1.0)->Measure() / ball, 1.0, 1e-11);
+  // The unit sphere in 346 dimensions: 346 pi^173 / 173!.
+  const double sphere =
+      346.0 * std::exp((173.0 * std::log(pi)) - log_factorial(173));
+  const GeometryPoint<346> centre{};
+  EXPECT_NEAR(MakeSphere<346>(centre, 1.0)->Measure() / sphere, 1.0, 1e-11);
+}
+
+TEST(Shapes, DataBeyondTheRangeAreRefused) {
+  constexpr double kMax = std::numeric_limits<double>::max();
+  constexpr double kBeyond = 0x1p501;
+  EXPECT_EQ(MakeOrthotope<2>({0, 0}, {kBeyond, 1}).status().code(),
+            ErrorCode::kInvalidArgument);
+  EXPECT_EQ(MakeSimplex<2>({{{0, 0}, {1, 0}, {0, -kBeyond}}}).status().code(),
+            ErrorCode::kInvalidArgument);
+  // Gaussian elimination on this triangle would overflow.
+  EXPECT_EQ(
+      MakeSimplex<2>({{{0, 0}, {0.5, 0.5}, {1e308, -1e308}}}).status().code(),
+      ErrorCode::kInvalidArgument);
+  EXPECT_EQ(MakeBall<2>({-kMax, 0.0}, 1.0).status().code(),
+            ErrorCode::kInvalidArgument);
+  EXPECT_EQ(MakeBall<2>({0.0, 0.0}, kBeyond).status().code(),
+            ErrorCode::kInvalidArgument);
+  EXPECT_EQ(MakeSphere<2>({-kMax, 0.0}, 1.0).status().code(),
+            ErrorCode::kInvalidArgument);
+  EXPECT_EQ(MakeSphere<2>({0.0, 0.0}, kBeyond).status().code(),
+            ErrorCode::kInvalidArgument);
+  // The limit itself is accepted.
+  EXPECT_TRUE(MakeBall<2>({0x1p500, -0x1p500}, 0x1p500).ok());
+}
+
+TEST(Shapes, ExtremeFiniteDataGiveUnitNormals) {
   constexpr double kMax = std::numeric_limits<double>::max();
   const double h = std::numbers::sqrt2 / 2.0;
   const Ball<2> ball = *MakeBall<2>({0.0, 0.0}, 1.0);
   const GeometryPoint<2> n = *ball.Normal({kMax, kMax});
   EXPECT_NEAR(n[0], h, kTight);
   EXPECT_NEAR(n[1], h, kTight);
-  const Sphere<2> sphere = *MakeSphere<2>({-kMax, 0.0}, 1.0);
-  EXPECT_EQ(sphere.Normal({kMax, 0.0}).status().code(),
-            ErrorCode::kInvalidArgument);  // x - c overflows
-  EXPECT_EQ(sphere.Inverse({kMax, 0.0}).status().code(),
-            ErrorCode::kInvalidArgument);
-  // A valid triangle at 1e308 whose facet offsets are near the largest
-  // double: every normal is a finite unit vector and every offset finite.
+  const Sphere<2> sphere = *MakeSphere<2>({-0x1p500, 0.0}, 1.0);
+  const GeometryPoint<2> m = *sphere.Normal({kMax, kMax});
+  EXPECT_NEAR(m[0], h, kTight);
+  EXPECT_NEAR(m[1], h, kTight);
+  // A valid triangle near 2^500 with facet offsets near 2^500: every normal
+  // is a finite unit vector and every offset finite.
+  constexpr double kFar = 0x1p500;
   const Result<Simplex<2>> far =
-      MakeSimplex<2>({{{1e308, 0.0}, {1.1e308, 0.0}, {1e308, 1.0}}});
+      MakeSimplex<2>({{{0.9 * kFar, 0.0}, {kFar, 0.0}, {0.9 * kFar, 1.0}}});
   ASSERT_TRUE(far.ok()) << far.status().message();
   for (std::size_t i = 0; i < 3; ++i) {
-    const GeometryPoint<2> m = *far->FacetNormal(i);
-    EXPECT_NEAR(DotOf(m, m), 1.0, kTight) << i;
+    const GeometryPoint<2> u = *far->FacetNormal(i);
+    EXPECT_NEAR(DotOf(u, u), 1.0, kTight) << i;
     EXPECT_TRUE(std::isfinite(*far->FacetOffset(i))) << i;
   }
 }
@@ -423,12 +472,12 @@ TEST(Ball, NormalMapAndClassification) {
   EXPECT_EQ(ball.Normal({kNaN, 0.0, 0.0}).status().code(),
             ErrorCode::kInvalidArgument);
   EXPECT_EQ(ball.Map({0.0, 0.0, 0.0}), ball.centre());
-  EXPECT_LT(Distance(ball.Map({0.6, 0.0, 0.8}),
-                     GeometryPoint<3>{2.2, -2.0, 2.1}),
-            kTight);
-  EXPECT_LT(Distance(ball.Inverse({2.2, -2.0, 2.1}),
-                     GeometryPoint<3>{0.6, 0.0, 0.8}),
-            kTight);
+  EXPECT_LT(
+      Distance(ball.Map({0.6, 0.0, 0.8}), GeometryPoint<3>{2.2, -2.0, 2.1}),
+      kTight);
+  EXPECT_LT(
+      Distance(ball.Inverse({2.2, -2.0, 2.1}), GeometryPoint<3>{0.6, 0.0, 0.8}),
+      kTight);
   EXPECT_NEAR(ball.Level({4.0, 2.0, 0.5}), 3.0, kTight);
   EXPECT_EQ(*ball.Classify({1.0, -2.0, 0.5}, 0.0), PointLocation::kInside);
   EXPECT_EQ(*ball.Classify({2.2, -2.0, 2.1}, 1e-12), PointLocation::kBoundary);
@@ -454,8 +503,7 @@ TEST(Sphere, RefusesInvalidData) {
 TEST(Sphere, MeasureMatchesClosedForms) {
   const double r = 1.5;
   EXPECT_NEAR(MakeSphere<2>({0, 0}, r)->Measure(), 2.0 * pi * r, kTight);
-  EXPECT_NEAR(MakeSphere<3>({0, 0, 0}, r)->Measure(), 4.0 * pi * r * r,
-              kTight);
+  EXPECT_NEAR(MakeSphere<3>({0, 0, 0}, r)->Measure(), 4.0 * pi * r * r, kTight);
   EXPECT_NEAR(MakeSphere<4>({0, 0, 0, 0}, r)->Measure(),
               2.0 * pi * pi * r * r * r, kTight);
   EXPECT_NEAR(MakeSphere<5>({0, 0, 0, 0, 0}, r)->Measure(),
@@ -568,6 +616,17 @@ TEST(Sphere, AreaElementIntegratesToTheArea) {
               kQuadrature);
   EXPECT_NEAR(IntegrateArea(*MakeSphere<4>({0, 0, 0, 0}, r)),
               2.0 * pi * pi * r * r * r, kQuadrature);
+}
+
+TEST(Sphere, AreaElementAtExtremeScales) {
+  // r^3 sin^2(phi_1) sin(phi_2) with r = 2^300, phi_1 = phi_2 = 2^-400
+  // (sin x = x to double precision): 2^900 2^-800 2^-400 = 2^-300, while
+  // the product of the sines alone (2^-1200) is below every double.
+  const Sphere<4> sphere = *MakeSphere<4>({0, 0, 0, 0}, 0x1p300);
+  EXPECT_NEAR(sphere.AreaElement({0x1p-400, 0x1p-400, 0.0}) / 0x1p-300, 1.0,
+              kTight);
+  // At a pole the element is 0.
+  EXPECT_EQ(sphere.AreaElement({0.0, 1.0, 0.0}), 0.0);
 }
 
 TEST(Sphere, NormalAndClassification) {

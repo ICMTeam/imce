@@ -37,14 +37,19 @@ template <std::size_t Dim>
       box->FacetNormal(0), simplex->FacetNormal(0), ball->Normal(one),
       sphere->Normal(one)};
   Result<PointLocation> located[] = {
-      box->Classify(x, 0.0), simplex->Classify(x, 0.0),
-      ball->Classify(x, 0.0), sphere->Classify(x, 0.0)};
+      box->Classify(x, 0.0), simplex->Classify(x, 0.0), ball->Classify(x, 0.0),
+      sphere->Classify(x, 0.0)};
   Result<double> offset = simplex->FacetOffset(0);
   Result<typename Sphere<Dim>::Angles> angles = sphere->Inverse(one);
   if (!angles.ok() || !offset.ok() || sum != sum) {
     return Status(ErrorCode::kInternal, "maps");
   }
   const GeometryPoint<Dim> mapped = sphere->Map(*angles);
+  const std::array<Halfspace<Dim>, 1> halfspaces{{{one, 1.0}}};
+  Result<Polytope<Dim>> made = MakePolytope<Dim>(halfspaces);
+  if (!made.ok()) {
+    return made.status();
+  }
   Polytope<Dim> cell = ToPolytope(*box);
   Result<Polytope<Dim>> both = IntersectPolytopes(cell, ToPolytope(*simplex));
   if (!both.ok()) {
@@ -55,8 +60,8 @@ template <std::size_t Dim>
   Result<Halfspace<Dim>> facet = both->Facet(0);
   Result<PointLocation> where = both->Classify(x, 0.0);
   Result<Hyperplane<Dim>> plane = MakeHyperplane<Dim>(one, 0.5);
-  if (!measure.ok() || !map.ok() || !facet.ok() || !where.ok() ||
-      !plane.ok() || !normals[0].ok() || !located[0].ok()) {
+  if (!measure.ok() || !map.ok() || !facet.ok() || !where.ok() || !plane.ok() ||
+      !normals[0].ok() || !located[0].ok()) {
     return Status(ErrorCode::kInternal, "polytope");
   }
   const GeometryPoint<Dim> back = map->Inverse(map->Map(x));

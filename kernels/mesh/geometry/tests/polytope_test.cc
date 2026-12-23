@@ -84,6 +84,20 @@ double IrwinHall(std::size_t dim, double s) {
   return sum / Factorial(dim);
 }
 
+// -1 <= x <= 1 (each bound given three times, at offsets 1 + 2d, 1 + d
+// and 1 with d = 3 2^-49) and y >= -1: unbounded towards +y.
+Polytope<2> HalfStripOfRepeatedBounds() {
+  constexpr double kD = 3.0 * 0x1p-49;
+  std::vector<Halfspace<2>> h;
+  for (const double sign : {1.0, -1.0}) {
+    for (const double offset : {1.0 + (2.0 * kD), 1.0 + kD, 1.0}) {
+      h.push_back({{sign, 0}, offset});
+    }
+  }
+  h.push_back({{0, -1}, 1});
+  return Make<2>(h);
+}
+
 TEST(Polytope, RefusesInvalidHalfspaces) {
   std::vector<Halfspace<2>> h(65, Halfspace<2>{{1.0, 0.0}, 1.0});
   EXPECT_EQ(MakePolytope<2>(std::span<const Halfspace<2>>(h)).status().code(),
@@ -111,6 +125,19 @@ TEST(Polytope, NormalisesExtremeNormalsWithoutOverflow) {
   const std::vector<Halfspace<2>> bad{{{1e-300, 0.0}, 1e300}};
   EXPECT_EQ(MakePolytope<2>(std::span<const Halfspace<2>>(bad)).status().code(),
             ErrorCode::kInvalidArgument);
+  // Normal (0.75, 0.75), norm 0.75 sqrt 2: offset 0.75 sqrt 2 2^500 gives
+  // 2^500, the limit, without overflow in between; the largest double as
+  // offset gives a normalised offset beyond the limit, refused.
+  const double norm = 0.75 * std::numbers::sqrt2;
+  const Polytope<2> limit = Make<2>({{{0.75, 0.75}, norm * 0x1p500}});
+  EXPECT_NEAR(limit.Facet(0)->offset / 0x1p500, 1.0, kTight);
+  const std::vector<Halfspace<2>> beyond{{{0.75, 0.75}, kMax}};
+  EXPECT_EQ(
+      MakePolytope<2>(std::span<const Halfspace<2>>(beyond)).status().code(),
+      ErrorCode::kInvalidArgument);
+  const std::vector<Halfspace<2>> far{{{1.0, 0.0}, 0x1p501}};
+  EXPECT_EQ(MakePolytope<2>(std::span<const Halfspace<2>>(far)).status().code(),
+            ErrorCode::kInvalidArgument);
 }
 
 TEST(Polytope, NormalisesItsHalfspaces) {
@@ -133,9 +160,8 @@ TEST(Polytope, MeasureOfBoxesAndSimplices) {
       Measure(ToPolytope(*MakeOrthotope<3>({0.5, -1.0, 2.0}, {1.5, 2.0, 2.5}))),
       1.5, kVolume);
   // Diagonal simplices: product of the legs over D!.
-  EXPECT_NEAR(
-      Measure(ToPolytope(*MakeSimplex<2>({{{0, 0}, {3, 0}, {0, 4}}}))), 6.0,
-      kVolume);
+  EXPECT_NEAR(Measure(ToPolytope(*MakeSimplex<2>({{{0, 0}, {3, 0}, {0, 4}}}))),
+              6.0, kVolume);
   EXPECT_NEAR(Measure(ToPolytope(*MakeSimplex<3>(
                   {{{1, 1, 1}, {3, 1, 1}, {1, 4, 1}, {1, 1, 2.5}}}))),
               2.0 * 3.0 * 1.5 / 6.0, kVolume);
@@ -292,7 +318,8 @@ TEST(Polytope, FarRedundantConstraintsChangeNothing) {
   const Polytope<2> far = Make<2>({{{1, 0}, 0x1p40}});
   EXPECT_NEAR(Measure(*IntersectPolytopes(Box<2>(0.0, 1.0), far)), 1.0,
               kVolume);
-  const Polytope<2> strip = Make<2>({{{1, 0}, 1}, {{-1, 0}, 0}, {{1, 0}, 0x1p40}});
+  const Polytope<2> strip =
+      Make<2>({{{1, 0}, 1}, {{-1, 0}, 0}, {{1, 0}, 0x1p40}});
   EXPECT_EQ(PolytopeMeasure(strip).status().code(),
             ErrorCode::kInvalidArgument);
   EXPECT_EQ(MakePolytopeMap<2>(strip, {0.5, 0.0}).status().code(),
@@ -300,11 +327,12 @@ TEST(Polytope, FarRedundantConstraintsChangeNothing) {
 }
 
 TEST(Polytope, SimplexFarFromTheOriginConverts) {
-  // The triangle (1e308, 0), (1.1e308, 0), (1e308, 1): its facet offsets
-  // are near the largest double. The conversion keeps its unit normals and
-  // finite offsets as they are (no renormalisation that could overflow).
+  // The triangle (0.9 2^500, 0), (2^500, 0), (0.9 2^500, 1): its facet offsets
+  // are near the limit. The conversion keeps its unit normals and offsets
+  // as they are (no renormalisation).
+  constexpr double kFar = 0x1p500;
   const Result<Simplex<2>> s =
-      MakeSimplex<2>({{{1e308, 0.0}, {1.1e308, 0.0}, {1e308, 1.0}}});
+      MakeSimplex<2>({{{0.9 * kFar, 0.0}, {kFar, 0.0}, {0.9 * kFar, 1.0}}});
   ASSERT_TRUE(s.ok()) << s.status().message();
   const Polytope<2> p = ToPolytope(*s);
   ASSERT_EQ(p.facet_count(), 3U);
@@ -324,9 +352,9 @@ TEST(Polytope, EmptyAndFlatPolytopesHaveMeasureZero) {
   // A point (x >= 0, y >= 0, x + y <= 0) with no opposite pair, a line in
   // three dimensions (unbounded but flat) and an empty triangle.
   EXPECT_EQ(Measure(Make<2>({{{-1, 0}, 0}, {{0, -1}, 0}, {{1, 1}, 0}})), 0.0);
-  EXPECT_EQ(Measure(Make<3>({{{-1, 0, 0}, 0}, {{0, -1, 0}, 0},
-                             {{1, 1, 0}, 0}})),
-            0.0);
+  EXPECT_EQ(
+      Measure(Make<3>({{{-1, 0, 0}, 0}, {{0, -1, 0}, 0}, {{1, 1, 0}, 0}})),
+      0.0);
   std::vector<Halfspace<2>> negative;
   for (const double degrees : {30.0, 150.0, 270.0}) {
     const double a = degrees * std::numbers::pi / 180.0;
@@ -340,11 +368,12 @@ TEST(Polytope, EmptyAndFlatPolytopesHaveMeasureZero) {
 
 TEST(Polytope, RefusesUnboundedPolytopes) {
   const std::vector<Polytope<2>> unbounded{
-      Make<2>({}),                                    // the plane
-      Make<2>({{{1, 0}, 1}}),                         // a half-plane
-      Make<2>({{{0, 1}, 1}, {{0, -1}, 0}}),           // a strip
-      Make<2>({{{1, -1}, 0}, {{-1, -1}, 0}}),         // a cone at 0
+      Make<2>({}),                                         // the plane
+      Make<2>({{{1, 0}, 1}}),                              // a half-plane
+      Make<2>({{{0, 1}, 1}, {{0, -1}, 0}}),                // a strip
+      Make<2>({{{1, -1}, 0}, {{-1, -1}, 0}}),              // a cone at 0
       Make<2>({{{0, 1}, 1}, {{0, -1}, 0}, {{-1, 0}, 0}}),  // a half-strip
+      HalfStripOfRepeatedBounds(),
   };
   for (const Polytope<2>& p : unbounded) {
     EXPECT_EQ(PolytopeMeasure(p).status().code(), ErrorCode::kInvalidArgument);
@@ -355,11 +384,55 @@ TEST(Polytope, RefusesUnboundedPolytopes) {
                 .status()
                 .code(),
             ErrorCode::kInvalidArgument);  // a slab 0 <= z <= 1
-  EXPECT_EQ(PolytopeMeasure(Make<3>({{{0, 0, 1}, 1}, {{0, 0, -1}, 0},
-                                     {{1, 0, 0}, 1}, {{-1, 0, 0}, 0}}))
+  EXPECT_EQ(PolytopeMeasure(Make<3>({{{0, 0, 1}, 1},
+                                     {{0, 0, -1}, 0},
+                                     {{1, 0, 0}, 1},
+                                     {{-1, 0, 0}, 0}}))
                 .status()
                 .code(),
             ErrorCode::kInvalidArgument);  // an infinite prism along y
+}
+
+TEST(Polytope, ThreeNearlyCoincidentBoundsKeepTheTightest) {
+  // x <= 1 + 2d, 1 + d, 1 with d = 3 2^-49 (within the offset uncertainty
+  // of one another) and the other sides of the unit square: area 1, in
+  // every order of the three bounds.
+  constexpr double kD = 3.0 * 0x1p-49;
+  const std::vector<double> offsets{1.0 + (2.0 * kD), 1.0 + kD, 1.0};
+  const std::vector<std::vector<std::size_t>> orders{
+      {0, 1, 2}, {0, 2, 1}, {1, 0, 2}, {1, 2, 0}, {2, 0, 1}, {2, 1, 0}};
+  for (const auto& order : orders) {
+    std::vector<Halfspace<2>> h{{{-1, 0}, 0}, {{0, -1}, 0}, {{0, 1}, 1}};
+    for (const std::size_t i : order) {
+      h.push_back({{1, 0}, offsets[i]});
+    }
+    EXPECT_NEAR(Measure(Make<2>(h)), 1.0, kVolume) << order[0] << order[1];
+  }
+}
+
+TEST(Polytope, ThinTriangleFarFromTheOrigin) {
+  // y >= 0, y <= 0.01 (x - C), x <= C + 1 with C = 2^29: the triangle
+  // (C, 0), (C + 1, 0), (C + 1, 0.01), area 0.005. The normalised offset
+  // of the slanted side is about 2^22.4, whose rounding (about 2^-30) is
+  // the expected error of a facet of length about 1.
+  constexpr double kC = 0x1p29;
+  const Polytope<2> p =
+      Make<2>({{{0, -1}, 0}, {{-0.01, 1}, -0.01 * kC}, {{1, 0}, kC + 1.0}});
+  EXPECT_NEAR(Measure(p), 0.005, 1e-8);
+}
+
+TEST(Polytope, BoundednessOfTheNormalsIsIndependentOfTheVolume) {
+  // The polar test alone, without the recursion: bounded for a box, a
+  // triangle and a cross-polytope; unbounded for a half-strip (also with
+  // repeated bounds), a cone and a slab.
+  namespace in = internal_kernels_polytope;
+  EXPECT_TRUE(in::NormalsBound(Box<2>(0.0, 1.0)));
+  EXPECT_TRUE(
+      in::NormalsBound(Make<2>({{{-1, 0}, 0}, {{0, -1}, 0}, {{1, 1}, 1}})));
+  EXPECT_TRUE(in::NormalsBound(CrossPolytope<3>()));
+  EXPECT_FALSE(in::NormalsBound(HalfStripOfRepeatedBounds()));
+  EXPECT_FALSE(in::NormalsBound(Make<2>({{{1, -1}, 0}, {{-1, -1}, 0}})));
+  EXPECT_FALSE(in::NormalsBound(Make<3>({{{0, 0, 1}, 1}, {{0, 0, -1}, 0}})));
 }
 
 TEST(Polytope, IntersectionRefusesTooManyFacets) {
@@ -393,11 +466,14 @@ TEST(PolytopeMap, RefusesBadCentresAndUnboundedPolytopes) {
             ErrorCode::kInvalidArgument);
   EXPECT_EQ(MakePolytopeMap<2>(box, {kNaN, 0.0}).status().code(),
             ErrorCode::kInvalidArgument);
-  EXPECT_EQ(
-      MakePolytopeMap<2>(Make<2>({{{0, 1}, 1}, {{0, -1}, 1}}), {0.0, 0.0})
-          .status()
-          .code(),
-      ErrorCode::kInvalidArgument);  // a strip
+  EXPECT_EQ(MakePolytopeMap<2>(Make<2>({{{0, 1}, 1}, {{0, -1}, 1}}), {0.0, 0.0})
+                .status()
+                .code(),
+            ErrorCode::kInvalidArgument);  // a strip
+  EXPECT_EQ(MakePolytopeMap<2>(HalfStripOfRepeatedBounds(), {0.0, 0.0})
+                .status()
+                .code(),
+            ErrorCode::kInvalidArgument);
 }
 
 TEST(PolytopeMap, MapsAxesAndDiagonalsOfASquare) {
@@ -504,11 +580,11 @@ void CheckRadialMap(const Polytope<Dim>& polytope,
 TEST(PolytopeMap, TakesTheUnitSphereOntoTheBoundary) {
   const std::vector<Halfspace<2>> box{
       {{-1, 0}, 1}, {{1, 0}, 2}, {{0, -1}, 1}, {{0, 1}, 2}};  // [-1, 2]^2
-  CheckRadialMap<2>(Box<2>(-1.0, 2.0), {0.25, 0.5},
-                    [&box](const GeometryPoint<2>& p,
-                           const GeometryPoint<2>& u) {
-                      return RayExit<2>(box, p, u);
-                    });
+  CheckRadialMap<2>(
+      Box<2>(-1.0, 2.0), {0.25, 0.5},
+      [&box](const GeometryPoint<2>& p, const GeometryPoint<2>& u) {
+        return RayExit<2>(box, p, u);
+      });
   CheckRadialMap<3>(CrossPolytope<3>(), {0.1, -0.2, 0.3},
                     [](const GeometryPoint<3>& p, const GeometryPoint<3>& u) {
                       return CrossExit<3>(p, u);
@@ -519,16 +595,16 @@ TEST(PolytopeMap, TakesTheUnitSphereOntoTheBoundary) {
                                           {{0, 0, -1, 0}, 0},
                                           {{0, 0, 0, -1}, 0},
                                           {{0.5, 1, 1.0 / 3.0, 2}, 1}};
-  CheckRadialMap<4>(ToPolytope(*MakeSimplex<4>({{{0, 0, 0, 0},
-                                                 {2, 0, 0, 0},
-                                                 {0, 1, 0, 0},
-                                                 {0, 0, 3, 0},
-                                                 {0, 0, 0, 0.5}}})),
-                    {0.2, 0.1, 0.3, 0.05},
-                    [&simplex](const GeometryPoint<4>& p,
-                               const GeometryPoint<4>& u) {
-                      return RayExit<4>(simplex, p, u);
-                    });
+  CheckRadialMap<4>(
+      ToPolytope(*MakeSimplex<4>({{{0, 0, 0, 0},
+                                   {2, 0, 0, 0},
+                                   {0, 1, 0, 0},
+                                   {0, 0, 3, 0},
+                                   {0, 0, 0, 0.5}}})),
+      {0.2, 0.1, 0.3, 0.05},
+      [&simplex](const GeometryPoint<4>& p, const GeometryPoint<4>& u) {
+        return RayExit<4>(simplex, p, u);
+      });
 }
 
 }  // namespace

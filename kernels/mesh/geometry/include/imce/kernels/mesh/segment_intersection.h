@@ -14,17 +14,19 @@
  * rounding allowance @f$\delta = 2^{-40} S@f$, with @f$S@f$ the largest
  * absolute coordinate of the segment ends (and the absolute offset of a
  * hyperplane): @f$\tau' = \tau + \delta@f$. Directions are used as unit
- * vectors and parameters are computed in length units, so that ends of
- * any finite magnitude whose differences are finite neither overflow nor
- * underflow in between.
+ * vectors and parameters are computed in length units. Ends and
+ * normalised offsets are limited to kGeometryMaxMagnitude (see shapes.h),
+ * so that no intermediate value overflows.
  * @ingroup imce_kernels
  */
 #ifndef IMCE_KERNELS_MESH_SEGMENT_INTERSECTION_H_
 #define IMCE_KERNELS_MESH_SEGMENT_INTERSECTION_H_
 
+#include <array>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <limits>
 
 #include "imce/foundation/core/result.h"
 #include "imce/foundation/core/status.h"
@@ -104,7 +106,8 @@ class Hyperplane {
  * @param[in] normal The normal @f$a@f$.
  * @param[in] offset The offset @f$b@f$.
  * @return The hyperplane, or kInvalidArgument for values that are not
- *   finite, a zero normal or a normalised offset that is not finite.
+ *   finite, a zero normal or a normalised offset beyond
+ *   kGeometryMaxMagnitude in magnitude.
  * @ingroup imce_kernels
  */
 template <std::size_t Dim>
@@ -116,9 +119,11 @@ template <std::size_t Dim>
   }
   GeometryPoint<Dim> unit{};
   double unit_offset = 0.0;
-  if (!internal_kernels_shapes::Normalise(normal, offset, unit, unit_offset)) {
+  if (!internal_kernels_shapes::Normalise(normal, offset, unit, unit_offset) ||
+      !(std::fabs(unit_offset) <= kGeometryMaxMagnitude)) {
     return Status(ErrorCode::kInvalidArgument,
-                  "the normal is zero or the offset is not representable");
+                  "the normal is zero or the normalised offset is beyond "
+                  "kGeometryMaxMagnitude");
   }
   return Hyperplane<Dim>(unit, unit_offset);
 }
@@ -151,17 +156,18 @@ template <std::size_t Dim>
  * @param[in] p The start.
  * @param[in] q The end.
  * @param[in] tolerance The tolerance.
- * @return OK, or kInvalidArgument for an end that is not finite, equal
- *   ends, a difference @f$q - p@f$ or a length that overflows, or a
- *   tolerance that is negative or not finite.
+ * @return OK, or kInvalidArgument for an end that is not finite or
+ *   beyond kGeometryMaxMagnitude in magnitude, equal ends, or a tolerance
+ *   that is negative or not finite.
  */
 template <std::size_t Dim>
 [[nodiscard]] inline Status CheckSegment(const GeometryPoint<Dim>& p,
                                          const GeometryPoint<Dim>& q,
                                          double tolerance) noexcept {
-  if (!internal_kernels_shapes::Finite(p) ||
-      !internal_kernels_shapes::Finite(q)) {
-    return Status(ErrorCode::kInvalidArgument, "an end is not finite");
+  if (!internal_kernels_shapes::InRange(p) ||
+      !internal_kernels_shapes::InRange(q)) {
+    return Status(ErrorCode::kInvalidArgument,
+                  "an end is not finite or beyond kGeometryMaxMagnitude");
   }
   const double length =
       internal_kernels_shapes::Norm(internal_kernels_shapes::Subtract(q, p));
@@ -189,8 +195,8 @@ template <std::size_t Dim>
     const GeometryPoint<Dim>& p, const GeometryPoint<Dim>& q, double begin,
     double end) noexcept {
   SegmentIntersection<Dim> r;
-  r.kind = (begin == end) ? IntersectionKind::kPoint
-                          : IntersectionKind::kSegment;
+  r.kind =
+      (begin == end) ? IntersectionKind::kPoint : IntersectionKind::kSegment;
   r.begin = begin;
   r.end = end;
   r.begin_point = At(p, q, begin);
@@ -213,7 +219,7 @@ template <std::size_t Dim>
  * @param[in] plane The hyperplane.
  * @param[in] tolerance The distance tolerance @f$\tau \ge 0@f$.
  * @return The intersection, or kInvalidArgument for an end that is not
- *   finite, @f$p = q@f$, a difference @f$q - p@f$ that overflows, or a
+ *   finite or beyond kGeometryMaxMagnitude in magnitude, @f$p = q@f$, or a
  *   tolerance that is negative or not finite.
  * @ingroup imce_kernels
  */
@@ -268,6 +274,30 @@ struct SegmentPair {
 };
 
 /**
+ * @brief The inner product @f$\langle a \wedge b, c \wedge d \rangle =
+ *   \sum_{i<j} (a_i b_j - a_j b_i)(c_i d_j - c_j d_i)@f$ of two wedge
+ *   products, from their components (no cancellation of dot products).
+ * @param[in] a The first factor of the first product.
+ * @param[in] b The second factor of the first product.
+ * @param[in] c The first factor of the second product.
+ * @param[in] d The second factor of the second product.
+ * @return The inner product.
+ */
+template <std::size_t Dim>
+[[nodiscard]] inline double WedgeDot(const GeometryPoint<Dim>& a,
+                                     const GeometryPoint<Dim>& b,
+                                     const GeometryPoint<Dim>& c,
+                                     const GeometryPoint<Dim>& d) noexcept {
+  double sum = 0.0;
+  for (std::size_t i = 0; i < Dim; ++i) {
+    for (std::size_t j = i + 1; j < Dim; ++j) {
+      sum += ((a[i] * b[j]) - (a[j] * b[i])) * ((c[i] * d[j]) - (c[j] * d[i]));
+    }
+  }
+  return sum;
+}
+
+/**
  * @brief The squared sine of the angle of two unit vectors, by Lagrange's
  *   identity @f$\sum_{i<j} (a_i b_j - a_j b_i)^2@f$ (no cancellation of
  *   @f$1 - \cos^2@f$).
@@ -278,14 +308,7 @@ struct SegmentPair {
 template <std::size_t Dim>
 [[nodiscard]] inline double SineSquared(const GeometryPoint<Dim>& a,
                                         const GeometryPoint<Dim>& b) noexcept {
-  double sum = 0.0;
-  for (std::size_t i = 0; i < Dim; ++i) {
-    for (std::size_t j = i + 1; j < Dim; ++j) {
-      const double w = (a[i] * b[j]) - (a[j] * b[i]);
-      sum += w * w;
-    }
-  }
-  return sum;
+  return WedgeDot(a, b, a, b);
 }
 
 /**
@@ -332,10 +355,15 @@ template <std::size_t Dim>
 }
 
 /**
- * @brief The general case: the nearest pair by minimising the distance
- *   over both length parameters with clamping (Ericson, Real-Time
- *   Collision Detection, 5.1.9), and a point of the first segment when the
- *   pair is within @f$\tau'@f$.
+ * @brief The general case: the nearest pair of points. The lines' nearest
+ *   pair has length parameters @f$s = \langle w \wedge u_2, u_1 \wedge u_2
+ *   \rangle / \sin^2@f$ and @f$t = \langle w \wedge u_1, u_1 \wedge u_2
+ *   \rangle / \sin^2@f$ with @f$w = q_0 - p_0@f$, computed from wedge
+ *   components so that nearly opposite directions do not cancel. When it
+ *   lies outside the parameter box, the nearest pair is the nearest of the
+ *   four edge minimisers (one parameter at an end, the other clamped), the
+ *   distance being convex. The segments meet in its point of the first
+ *   segment when the pair is within @f$\tau'@f$.
  * @param[in] g The segments.
  * @param[in] sine2 The squared sine of their angle, positive.
  * @return The intersection.
@@ -344,24 +372,46 @@ template <std::size_t Dim>
 [[nodiscard]] SegmentIntersection<Dim> Skew(const SegmentPair<Dim>& g,
                                             double sine2) noexcept {
   namespace sh = internal_kernels_shapes;
-  const double b = sh::Dot(g.u1, g.u2);
-  const double c = sh::Dot(g.u1, g.r);
-  const double f = sh::Dot(g.u2, g.r);
-  double s = std::fmin(std::fmax(((b * f) - c) / sine2, 0.0), g.length1);
-  double t = (b * s) + f;
-  if (t < 0.0) {
-    t = 0.0;
-    s = std::fmin(std::fmax(-c, 0.0), g.length1);
-  } else if (t > g.length2) {
-    t = g.length2;
-    s = std::fmin(std::fmax((b * g.length2) - c, 0.0), g.length1);
+  GeometryPoint<Dim> w{};
+  for (std::size_t k = 0; k < Dim; ++k) {
+    w[k] = -g.r[k];
   }
-  const double s_unit = s / g.length1;
-  const GeometryPoint<Dim> on_first = At(g.p0, g.p1, s_unit);
-  const GeometryPoint<Dim> on_second = At(g.q0, g.q1, t / g.length2);
-  if (sh::Norm(sh::Subtract(on_first, on_second)) > g.allowed) {
+  const double s_line = WedgeDot(w, g.u2, g.u1, g.u2) / sine2;
+  const double t_line = WedgeDot(w, g.u1, g.u1, g.u2) / sine2;
+  const auto distance = [&g](double s, double t) {
+    return sh::Norm(sh::Subtract(At(g.p0, g.p1, s / g.length1),
+                                 At(g.q0, g.q1, t / g.length2)));
+  };
+  double s = s_line;
+  double t = t_line;
+  if (!(s >= 0.0 && s <= g.length1 && t >= 0.0 && t <= g.length2)) {
+    const double b = sh::Dot(g.u1, g.u2);
+    const double c = sh::Dot(g.u1, g.r);  // -(w . u1)
+    const double f = sh::Dot(g.u2, g.r);  // -(w . u2)
+    const auto clamp = [](double x, double high) {
+      return std::fmin(std::fmax(x, 0.0), high);
+    };
+    // (s, t) on each edge of the box, the other parameter minimising.
+    const std::array<std::array<double, 2>, 4> candidates{{
+        {0.0, clamp(f, g.length2)},
+        {g.length1, clamp((b * g.length1) + f, g.length2)},
+        {clamp(-c, g.length1), 0.0},
+        {clamp((b * g.length2) - c, g.length1), g.length2},
+    }};
+    double best = std::numeric_limits<double>::infinity();
+    for (const auto& candidate : candidates) {
+      const double d = distance(candidate[0], candidate[1]);
+      if (d < best) {
+        best = d;
+        s = candidate[0];
+        t = candidate[1];
+      }
+    }
+  }
+  if (distance(s, t) > g.allowed) {
     return SegmentIntersection<Dim>{};
   }
+  const double s_unit = s / g.length1;
   return Common(g.p0, g.p1, s_unit, s_unit);
 }
 
@@ -378,18 +428,17 @@ template <std::size_t Dim>
  * common part is the overlap (a point when it has length zero). When the
  * projections are disjoint, they meet in the end of the first segment
  * when the nearest ends are within @f$\tau'@f$. Otherwise the nearest pair
- * minimises the distance over both parameters with clamping, and the
- * segments meet in its point of the first segment when it is within
- * @f$\tau'@f$.
+ * of points (see Skew()) is found, and the segments meet in its point of
+ * the first segment when it is within @f$\tau'@f$.
  * @param[in] p0 The start of the first segment.
  * @param[in] p1 Its end, @f$p_1 \ne p_0@f$.
  * @param[in] q0 The start of the second segment.
  * @param[in] q1 Its end, @f$q_1 \ne q_0@f$.
  * @param[in] tolerance The distance tolerance @f$\tau \ge 0@f$.
  * @return The intersection, with parameters on the first segment, or
- *   kInvalidArgument for an end that is not finite, equal ends, a
- *   difference of ends (of a segment, or @f$p_0 - q_0@f$, @f$q_1 - p_0@f$)
- *   that overflows, or a tolerance that is negative or not finite.
+ *   kInvalidArgument for an end that is not finite or beyond
+ *   kGeometryMaxMagnitude in magnitude, equal ends, or a tolerance that is
+ *   negative or not finite.
  * @ingroup imce_kernels
  */
 template <std::size_t Dim>
@@ -408,10 +457,6 @@ template <std::size_t Dim>
   }
   in::SegmentPair<Dim> g{p0, p1, q0, q1};
   g.r = sh::Subtract(p0, q0);
-  if (!sh::Finite(g.r) || !sh::Finite(sh::Subtract(q1, p0))) {
-    return Status(ErrorCode::kInvalidArgument,
-                  "the segments are too far apart");
-  }
   double unused = 0.0;
   const GeometryPoint<Dim> d1 = sh::Subtract(p1, p0);
   const GeometryPoint<Dim> d2 = sh::Subtract(q1, q0);

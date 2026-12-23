@@ -57,6 +57,15 @@ enum class PointLocation : std::uint8_t {
   kOutside,   ///< The level function is above @f$\tau@f$.
 };
 
+/**
+ * @brief The largest magnitude of a coordinate, offset, radius or length
+ *   the geometry accepts, @f$2^{500}@f$: data beyond it is refused, so that
+ *   dot products, norms, eliminations and distances of accepted data stay
+ *   far from overflow.
+ * @ingroup imce_kernels
+ */
+inline constexpr double kGeometryMaxMagnitude = 0x1p500;
+
 namespace internal_kernels_shapes {
 
 /**
@@ -135,7 +144,11 @@ template <std::size_t Dim>
     w[k] = v[k] / scale;
   }
   const double norm = Norm(w);  // in [1, sqrt(Dim)]
-  const double quotient = (offset / scale) / norm;
+  // offset / (scale * norm) without an intermediate beyond the quotient:
+  // dividing by scale >= 1 first cannot overflow, and for scale < 1 the
+  // product scale * norm lies in [scale, sqrt(Dim)].
+  const double quotient =
+      (scale >= 1.0) ? (offset / scale) / norm : offset / (scale * norm);
   if (!std::isfinite(quotient)) {
     return false;
   }
@@ -210,6 +223,18 @@ template <std::size_t Dim>
 }
 
 /**
+ * @brief Whether every component of a point is finite and at most
+ *   kGeometryMaxMagnitude in magnitude.
+ * @param[in] p The point.
+ * @return True when the point is in range.
+ */
+template <std::size_t Dim>
+[[nodiscard]] inline bool InRange(const GeometryPoint<Dim>& p) noexcept {
+  return std::ranges::all_of(
+      p, [](double c) { return std::fabs(c) <= kGeometryMaxMagnitude; });
+}
+
+/**
  * @brief Classifies a level-function value with a tolerance.
  * @param[in] level The level function at the point.
  * @param[in] tolerance The tolerance @f$\tau \ge 0@f$.
@@ -258,11 +283,11 @@ using Square = std::array<std::array<double, Dim>, Dim>;
  */
 template <std::size_t Dim>
 struct Lu {
-  Square<Dim> factors{};                ///< @f$L@f$ below, @f$U@f$ on and above.
-  std::array<std::size_t, Dim> row{};   ///< Row @f$i@f$ of @f$PM@f$ is row
-                                        ///< `row[i]` of @f$M@f$.
-  ScaledProduct determinant;            ///< @f$\det M@f$, the signed product
-                                        ///< of the pivots (0 when singular).
+  Square<Dim> factors{};               ///< @f$L@f$ below, @f$U@f$ on and above.
+  std::array<std::size_t, Dim> row{};  ///< Row @f$i@f$ of @f$PM@f$ is row
+                                       ///< `row[i]` of @f$M@f$.
+  ScaledProduct determinant;           ///< @f$\det M@f$, the signed product
+                                       ///< of the pivots (0 when singular).
 };
 
 /**
@@ -338,42 +363,6 @@ template <std::size_t Dim>
 }
 
 /**
- * @brief @f$\pi^{n/2}@f$ for a non-negative integer @f$n@f$, by repeated
- *   multiplication.
- * @param[in] n The exponent's numerator.
- * @return @f$\pi^{n/2}@f$.
- */
-[[nodiscard]] inline double PiPowerHalf(std::size_t n) noexcept {
-  double value = (n % 2 == 1) ? std::sqrt(std::numbers::pi) : 1.0;
-  for (std::size_t k = 0; k < n / 2; ++k) {
-    value *= std::numbers::pi;
-  }
-  return value;
-}
-
-/**
- * @brief @f$\Gamma(n/2 + 1)@f$ for a non-negative integer @f$n@f$, by the
- *   recurrence @f$\Gamma(x + 1) = x \Gamma(x)@f$ from @f$\Gamma(1) = 1@f$
- *   or @f$\Gamma(3/2) = \sqrt{\pi} / 2@f$.
- * @param[in] n The argument's numerator.
- * @return @f$\Gamma(n/2 + 1)@f$.
- */
-[[nodiscard]] inline double GammaHalfPlusOne(std::size_t n) noexcept {
-  if (n % 2 == 0) {
-    double value = 1.0;
-    for (std::size_t k = 2; k <= n / 2; ++k) {
-      value *= static_cast<double>(k);
-    }
-    return value;
-  }
-  double value = std::sqrt(std::numbers::pi) / 2.0;
-  for (std::size_t k = 1; k <= (n - 1) / 2; ++k) {
-    value *= static_cast<double>(k) + 0.5;
-  }
-  return value;
-}
-
-/**
  * @brief The unit vector @f$(x - c) / |x - c|@f$, normalised with scaling.
  * @param[in] x The point.
  * @param[in] centre The centre @f$c@f$.
@@ -401,22 +390,48 @@ template <std::size_t Dim>
 }
 
 /**
- * @brief @f$K r^p@f$ with @f$r^p@f$ accumulated as a mantissa and a power
- *   of two, so that only a result beyond the range of doubles overflows or
- *   underflows.
- * @param[in] constant @f$K > 0@f$.
+ * @brief The volume of the unit ball in @f$n@f$ dimensions,
+ *   @f$\pi^{n/2} / \Gamma(n/2 + 1)@f$, as a scaled product: @f$n@f$ factors
+ *   @f$\sqrt\pi@f$ divided by the factors of @f$\Gamma(n/2 + 1)@f$
+ *   (@f$k@f$ for @f$k \le n/2@f$ when @f$n@f$ is even; @f$k + 1/2@f$ for
+ *   @f$k < n/2@f$ and @f$\sqrt\pi / 2@f$ when @f$n@f$ is odd).
+ * @param[in] n The dimension.
+ * @return The coefficient.
+ */
+[[nodiscard]] inline ScaledProduct UnitBallVolume(std::size_t n) noexcept {
+  ScaledProduct c;
+  const double root_pi = std::sqrt(std::numbers::pi);
+  for (std::size_t k = 0; k < n; ++k) {
+    c.Multiply(root_pi);
+  }
+  if (n % 2 == 0) {
+    for (std::size_t k = 2; k <= n / 2; ++k) {
+      c.Multiply(1.0 / static_cast<double>(k));
+    }
+  } else {
+    c.Multiply(2.0 / root_pi);
+    for (std::size_t k = 1; k <= (n - 1) / 2; ++k) {
+      c.Multiply(1.0 / (static_cast<double>(k) + 0.5));
+    }
+  }
+  return c;
+}
+
+/**
+ * @brief @f$K r^p@f$ with every factor accumulated as a mantissa and a
+ *   power of two, so that only a result beyond the range of doubles
+ *   overflows or underflows.
+ * @param[in] constant @f$K@f$ as a scaled product.
  * @param[in] radius @f$r > 0@f$.
  * @param[in] power @f$p@f$.
  * @return The product, rounded.
  */
-[[nodiscard]] inline double ScaledPower(double constant, double radius,
+[[nodiscard]] inline double ScaledPower(ScaledProduct constant, double radius,
                                         std::size_t power) noexcept {
-  ScaledProduct product;
-  product.Multiply(constant);
   for (std::size_t k = 0; k < power; ++k) {
-    product.Multiply(radius);
+    constant.Multiply(radius);
   }
-  return product.Value();
+  return constant.Value();
 }
 
 }  // namespace internal_kernels_shapes
@@ -530,8 +545,8 @@ class Orthotope {
    * @return The location, or kInvalidArgument for a point that is not
    *   finite or a tolerance that is negative or not finite.
    */
-  [[nodiscard]] Result<PointLocation> Classify(const GeometryPoint<Dim>& x,
-                                               double tolerance) const noexcept {
+  [[nodiscard]] Result<PointLocation> Classify(
+      const GeometryPoint<Dim>& x, double tolerance) const noexcept {
     if (Status s = internal_kernels_shapes::CheckClassify(x, tolerance);
         !s.ok()) {
       return s;
@@ -557,26 +572,24 @@ class Orthotope {
  * @brief The orthotope @f$\prod_k [\ell_k, u_k]@f$.
  * @param[in] lower The lower corner @f$\ell@f$.
  * @param[in] upper The upper corner @f$u@f$.
- * @return The orthotope, or kInvalidArgument for a corner that is not
- *   finite, @f$u_k \le \ell_k@f$ for some @f$k@f$, or a side
- *   @f$u_k - \ell_k@f$ that overflows.
+ * @return The orthotope, or kInvalidArgument for a corner coordinate that
+ *   is not finite or beyond kGeometryMaxMagnitude in magnitude, or
+ *   @f$u_k \le \ell_k@f$ for some @f$k@f$.
  * @ingroup imce_kernels
  */
 template <std::size_t Dim>
   requires(Dim >= 1)
 [[nodiscard]] Result<Orthotope<Dim>> MakeOrthotope(
     const GeometryPoint<Dim>& lower, const GeometryPoint<Dim>& upper) noexcept {
-  if (!internal_kernels_shapes::Finite(lower) ||
-      !internal_kernels_shapes::Finite(upper)) {
-    return Status(ErrorCode::kInvalidArgument, "a corner is not finite");
+  if (!internal_kernels_shapes::InRange(lower) ||
+      !internal_kernels_shapes::InRange(upper)) {
+    return Status(ErrorCode::kInvalidArgument,
+                  "a corner is not finite or beyond kGeometryMaxMagnitude");
   }
   for (std::size_t k = 0; k < Dim; ++k) {
     if (!(lower[k] < upper[k])) {
       return Status(ErrorCode::kInvalidArgument,
                     "an upper bound is not above its lower bound");
-    }
-    if (!std::isfinite(upper[k] - lower[k])) {
-      return Status(ErrorCode::kInvalidArgument, "a side overflows");
     }
   }
   return Orthotope<Dim>(lower, upper);
@@ -734,8 +747,8 @@ class Simplex {
    * @return The location, or kInvalidArgument for a point that is not
    *   finite or a tolerance that is negative or not finite.
    */
-  [[nodiscard]] Result<PointLocation> Classify(const GeometryPoint<Dim>& x,
-                                               double tolerance) const noexcept {
+  [[nodiscard]] Result<PointLocation> Classify(
+      const GeometryPoint<Dim>& x, double tolerance) const noexcept {
     if (Status s = internal_kernels_shapes::CheckClassify(x, tolerance);
         !s.ok()) {
       return s;
@@ -825,10 +838,10 @@ class Simplex {
  * @f$10^{-12}@f$ relative, or exactly), both sides compared as products
  * kept as a mantissa and a power of two.
  * @param[in] vertices The vertices @f$v_0, \dots, v_D@f$.
- * @return The simplex, or kInvalidArgument for a vertex that is not finite,
- *   an edge @f$v_{k+1} - v_0@f$ that is zero or overflows, a degenerate
- *   simplex, or a facet normal or offset that is not finite (an offset
- *   @f$n_i \cdot v_j@f$ beyond the range of doubles).
+ * @return The simplex, or kInvalidArgument for a vertex coordinate that is
+ *   not finite or beyond kGeometryMaxMagnitude in magnitude, a zero edge
+ *   @f$v_{k+1} - v_0@f$, a degenerate simplex, or a facet normal or offset
+ *   that is not finite (not seen for data in range; a defensive check).
  * @ingroup imce_kernels
  */
 template <std::size_t Dim>
@@ -836,8 +849,9 @@ template <std::size_t Dim>
 [[nodiscard]] Result<Simplex<Dim>> MakeSimplex(
     const std::array<GeometryPoint<Dim>, Dim + 1>& vertices) noexcept {
   for (const GeometryPoint<Dim>& v : vertices) {
-    if (!internal_kernels_shapes::Finite(v)) {
-      return Status(ErrorCode::kInvalidArgument, "a vertex is not finite");
+    if (!internal_kernels_shapes::InRange(v)) {
+      return Status(ErrorCode::kInvalidArgument,
+                    "a vertex is not finite or beyond kGeometryMaxMagnitude");
     }
   }
   internal_kernels_shapes::Square<Dim> jacobian{};
@@ -846,9 +860,8 @@ template <std::size_t Dim>
     const GeometryPoint<Dim> edge =
         internal_kernels_shapes::Subtract(vertices[j + 1], vertices[0]);
     const double length = internal_kernels_shapes::Norm(edge);
-    if (!std::isfinite(length) || length == 0.0) {
-      return Status(ErrorCode::kInvalidArgument,
-                    "an edge is zero or overflows");
+    if (length == 0.0) {
+      return Status(ErrorCode::kInvalidArgument, "an edge is zero");
     }
     hadamard.Multiply(length);
     for (std::size_t k = 0; k < Dim; ++k) {
@@ -896,9 +909,7 @@ class Ball {
   /// @f$r^D@f$ accumulated as a mantissa and a power of two, rounded.
   [[nodiscard]] double Measure() const noexcept {
     return internal_kernels_shapes::ScaledPower(
-        internal_kernels_shapes::PiPowerHalf(Dim) /
-            internal_kernels_shapes::GammaHalfPlusOne(Dim),
-        radius_, Dim);
+        internal_kernels_shapes::UnitBallVolume(Dim), radius_, Dim);
   }
 
   /**
@@ -959,8 +970,8 @@ class Ball {
    * @return The location, or kInvalidArgument for a point that is not
    *   finite or a tolerance that is negative or not finite.
    */
-  [[nodiscard]] Result<PointLocation> Classify(const GeometryPoint<Dim>& x,
-                                               double tolerance) const noexcept {
+  [[nodiscard]] Result<PointLocation> Classify(
+      const GeometryPoint<Dim>& x, double tolerance) const noexcept {
     if (Status s = internal_kernels_shapes::CheckClassify(x, tolerance);
         !s.ok()) {
       return s;
@@ -985,20 +996,23 @@ class Ball {
  * @brief The ball of centre `centre` and radius `radius`.
  * @param[in] centre The centre @f$c@f$.
  * @param[in] radius The radius @f$r@f$.
- * @return The ball, or kInvalidArgument for a centre that is not finite or
- *   a radius that is not finite and positive.
+ * @return The ball, or kInvalidArgument for a centre coordinate or radius
+ *   that is not finite or beyond kGeometryMaxMagnitude, or a radius that
+ *   is not positive.
  * @ingroup imce_kernels
  */
 template <std::size_t Dim>
   requires(Dim >= 1)
 [[nodiscard]] Result<Ball<Dim>> MakeBall(const GeometryPoint<Dim>& centre,
                                          double radius) noexcept {
-  if (!internal_kernels_shapes::Finite(centre)) {
-    return Status(ErrorCode::kInvalidArgument, "the centre is not finite");
-  }
-  if (!std::isfinite(radius) || !(radius > 0.0)) {
+  if (!internal_kernels_shapes::InRange(centre)) {
     return Status(ErrorCode::kInvalidArgument,
-                  "the radius is not finite and positive");
+                  "the centre is not finite or beyond kGeometryMaxMagnitude");
+  }
+  if (!(radius > 0.0) || !(radius <= kGeometryMaxMagnitude)) {
+    return Status(ErrorCode::kInvalidArgument,
+                  "the radius is not positive and at most "
+                  "kGeometryMaxMagnitude");
   }
   return Ball<Dim>(centre, radius);
 }
@@ -1038,10 +1052,11 @@ class Sphere {
   /// @f$r^{D-1}@f$ accumulated as a mantissa and a power of two, rounded.
   [[nodiscard]] double Measure() const noexcept {
     // Gamma(D/2) = Gamma((D - 2)/2 + 1).
-    return internal_kernels_shapes::ScaledPower(
-        2.0 * internal_kernels_shapes::PiPowerHalf(Dim) /
-            internal_kernels_shapes::GammaHalfPlusOne(Dim - 2),
-        radius_, Dim - 1);
+    // 2 pi^{D/2} / Gamma(D/2) = D pi^{D/2} / Gamma(D/2 + 1).
+    internal_kernels_shapes::ScaledProduct coefficient =
+        internal_kernels_shapes::UnitBallVolume(Dim);
+    coefficient.Multiply(static_cast<double>(Dim));
+    return internal_kernels_shapes::ScaledPower(coefficient, radius_, Dim - 1);
   }
 
   /**
@@ -1113,14 +1128,18 @@ class Sphere {
   }
 
   /**
-   * @brief The area element of the coordinate map.
+   * @brief The area element of the coordinate map, every factor
+   *   accumulated as a mantissa and a power of two.
    * @param[in] phi The angles.
    * @return @f$r^{D-1} \prod_{j=1}^{D-2} \sin^{D-1-j}\varphi_j@f$.
    */
   [[nodiscard]] double AreaElement(const Angles& phi) const noexcept {
-    double sines = 1.0;
+    internal_kernels_shapes::ScaledProduct sines;
     for (std::size_t j = 0; j + 2 < Dim; ++j) {
-      sines *= std::pow(std::sin(phi[j]), static_cast<double>(Dim - 2 - j));
+      const double sine = std::sin(phi[j]);
+      for (std::size_t k = 0; k + 2 + j < Dim; ++k) {
+        sines.Multiply(sine);
+      }
     }
     return internal_kernels_shapes::ScaledPower(sines, radius_, Dim - 1);
   }
@@ -1143,8 +1162,8 @@ class Sphere {
    * @return The location, or kInvalidArgument for a point that is not
    *   finite or a tolerance that is negative or not finite.
    */
-  [[nodiscard]] Result<PointLocation> Classify(const GeometryPoint<Dim>& x,
-                                               double tolerance) const noexcept {
+  [[nodiscard]] Result<PointLocation> Classify(
+      const GeometryPoint<Dim>& x, double tolerance) const noexcept {
     if (Status s = internal_kernels_shapes::CheckClassify(x, tolerance);
         !s.ok()) {
       return s;
@@ -1169,20 +1188,23 @@ class Sphere {
  * @brief The sphere of centre `centre` and radius `radius`.
  * @param[in] centre The centre @f$c@f$.
  * @param[in] radius The radius @f$r@f$.
- * @return The sphere, or kInvalidArgument for a centre that is not finite
- *   or a radius that is not finite and positive.
+ * @return The sphere, or kInvalidArgument for a centre coordinate or
+ *   radius that is not finite or beyond kGeometryMaxMagnitude, or a radius
+ *   that is not positive.
  * @ingroup imce_kernels
  */
 template <std::size_t Dim>
   requires(Dim >= 2)
 [[nodiscard]] Result<Sphere<Dim>> MakeSphere(const GeometryPoint<Dim>& centre,
                                              double radius) noexcept {
-  if (!internal_kernels_shapes::Finite(centre)) {
-    return Status(ErrorCode::kInvalidArgument, "the centre is not finite");
-  }
-  if (!std::isfinite(radius) || !(radius > 0.0)) {
+  if (!internal_kernels_shapes::InRange(centre)) {
     return Status(ErrorCode::kInvalidArgument,
-                  "the radius is not finite and positive");
+                  "the centre is not finite or beyond kGeometryMaxMagnitude");
+  }
+  if (!(radius > 0.0) || !(radius <= kGeometryMaxMagnitude)) {
+    return Status(ErrorCode::kInvalidArgument,
+                  "the radius is not positive and at most "
+                  "kGeometryMaxMagnitude");
   }
   return Sphere<Dim>(centre, radius);
 }

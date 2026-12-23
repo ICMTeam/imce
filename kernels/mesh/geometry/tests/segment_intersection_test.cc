@@ -39,9 +39,8 @@ void ExpectPoint(const SegmentIntersection<Dim>& r, double s,
 // A common segment [begin, end] of the first segment [p, q]: the end points
 // are p + s (q - p) at both parameters.
 template <std::size_t Dim>
-void ExpectSegment(const SegmentIntersection<Dim>& r, double begin,
-                   double end, const GeometryPoint<Dim>& p,
-                   const GeometryPoint<Dim>& q) {
+void ExpectSegment(const SegmentIntersection<Dim>& r, double begin, double end,
+                   const GeometryPoint<Dim>& p, const GeometryPoint<Dim>& q) {
   EXPECT_EQ(r.kind, IntersectionKind::kSegment);
   EXPECT_NEAR(r.begin, begin, kTight);
   EXPECT_NEAR(r.end, end, kTight);
@@ -75,8 +74,7 @@ TEST(SegmentPlane, CrossingPoint) {
                  2.0 / 3.0, {1.0 / 3.0, 1.0 / 3.0, 1.0 / 3.0});
   // One dimension: x = 0.5 on [0, 2] at s = 1/4.
   ExpectPoint<1>(*IntersectSegmentPlane<1>({0.0}, {2.0},
-                                           *MakeHyperplane<1>({2.0}, 1.0),
-                                           0.0),
+                                           *MakeHyperplane<1>({2.0}, 1.0), 0.0),
                  0.25, {0.5});
 }
 
@@ -105,22 +103,29 @@ TEST(SegmentPlane, EndsSidesAndContainment) {
 
 TEST(SegmentPlane, RefusesInvalidSegments) {
   const Hyperplane<2> plane = *MakeHyperplane<2>({0.0, 1.0}, 1.0);
-  EXPECT_EQ(IntersectSegmentPlane<2>({1, 1}, {1, 1}, plane, 0.0)
-                .status()
-                .code(),
-            ErrorCode::kInvalidArgument);
-  EXPECT_EQ(IntersectSegmentPlane<2>({1, kNaN}, {1, 1}, plane, 0.0)
-                .status()
-                .code(),
-            ErrorCode::kInvalidArgument);
-  EXPECT_EQ(IntersectSegmentPlane<2>({0, 0}, {1, 1}, plane, -1.0)
-                .status()
-                .code(),
-            ErrorCode::kInvalidArgument);
+  EXPECT_EQ(
+      IntersectSegmentPlane<2>({1, 1}, {1, 1}, plane, 0.0).status().code(),
+      ErrorCode::kInvalidArgument);
+  EXPECT_EQ(
+      IntersectSegmentPlane<2>({1, kNaN}, {1, 1}, plane, 0.0).status().code(),
+      ErrorCode::kInvalidArgument);
+  EXPECT_EQ(
+      IntersectSegmentPlane<2>({0, 0}, {1, 1}, plane, -1.0).status().code(),
+      ErrorCode::kInvalidArgument);
   EXPECT_EQ(IntersectSegmentPlane<2>({-1e308, 0}, {1e308, 0}, plane, 0.0)
                 .status()
                 .code(),
-            ErrorCode::kInvalidArgument);  // the direction overflows
+            ErrorCode::kInvalidArgument);  // beyond kGeometryMaxMagnitude
+  // The plane x + y = 1.6e308 (normalised offset about 1.13e308, beyond the
+  // limit), whose distances from these ends would overflow, is refused.
+  EXPECT_EQ(MakeHyperplane<2>({1.0, 1.0}, 1.6e308).status().code(),
+            ErrorCode::kInvalidArgument);
+  EXPECT_EQ(MakeHyperplane<2>({1.0, 0.0}, 0x1p501).status().code(),
+            ErrorCode::kInvalidArgument);
+  EXPECT_EQ(IntersectSegmentPlane<2>({0x1p501, 0}, {0, 0}, plane, 0.0)
+                .status()
+                .code(),
+            ErrorCode::kInvalidArgument);
 }
 
 TEST(Segments, CrossingInThePlane) {
@@ -160,9 +165,8 @@ TEST(Segments, ParallelAndCollinear) {
       0.5, {0, 0}, {4, 0});
   // A gap of 1/4 along the line (s from 1 to 17/16) is a point within a
   // tolerance of 1/2: the middle of the gap clamped to s = 1.
-  ExpectPoint<2>(
-      *IntersectSegments<2>({0, 0}, {4, 0}, {4.25, 0}, {5, 0}, 0.5), 1.0,
-      {4, 0});
+  ExpectPoint<2>(*IntersectSegments<2>({0, 0}, {4, 0}, {4.25, 0}, {5, 0}, 0.5),
+                 1.0, {4, 0});
 }
 
 TEST(Segments, SkewInThreeDimensions) {
@@ -181,10 +185,10 @@ TEST(Segments, SkewInThreeDimensions) {
   // Skew with the closest points beyond the second segment's end
   // (t = 1/2 needs y from -1 to 1; this one ends at y = -1/2): the nearest
   // pair is then (1, 0, 0) and (1, -1/2, 0), at distance 1/2.
-  EXPECT_EQ(IntersectSegments<3>({0, 0, 0}, {2, 0, 0}, {1, -1, 0},
-                                 {1, -0.5, 0}, 0.25)
-                ->kind,
-            IntersectionKind::kNone);
+  EXPECT_EQ(
+      IntersectSegments<3>({0, 0, 0}, {2, 0, 0}, {1, -1, 0}, {1, -0.5, 0}, 0.25)
+          ->kind,
+      IntersectionKind::kNone);
   ExpectPoint<3>(*IntersectSegments<3>({0, 0, 0}, {2, 0, 0}, {1, -1, 0},
                                        {1, -0.5, 0}, 0.75),
                  0.5, {1, 0, 0});
@@ -206,9 +210,18 @@ TEST(Rounding, IncidencesOfExactDataAtZeroTolerance) {
 TEST(Rounding, SmallAnglesAndExtremeScales) {
   // Directions at an angle of about 2^-29 (squared sine 2^-58, above the
   // parallel threshold 2^-80): they cross at s = 1/2.
-  ExpectPoint<2>(*IntersectSegments<2>({0, 0}, {1, 0}, {0, -0x1p-30},
-                                       {1, 0x1p-30}, 1e-12),
-                 0.5, {0.5, 0.0});
+  ExpectPoint<2>(
+      *IntersectSegments<2>({0, 0}, {1, 0}, {0, -0x1p-30}, {1, 0x1p-30}, 1e-12),
+      0.5, {0.5, 0.0});
+  // The same with the second segment reversed: the directions are nearly
+  // opposite and the crossing is still found.
+  ExpectPoint<2>(
+      *IntersectSegments<2>({0, 0}, {1, 0}, {1, 0x1p-30}, {0, -0x1p-30}, 1e-12),
+      0.5, {0.5, 0.0});
+  // And with the first segment reversed: s = 1/2 again.
+  ExpectPoint<2>(
+      *IntersectSegments<2>({1, 0}, {0, 0}, {0, -0x1p-30}, {1, 0x1p-30}, 1e-12),
+      0.5, {0.5, 0.0});
   // Perpendicular segments through the origin at scales 2^300 and 2^-300,
   // and a pair at distance L, far beyond the allowance 2^-40 * 2L.
   for (const double l : {0x1p300, 0x1p-300}) {
@@ -217,11 +230,19 @@ TEST(Rounding, SmallAnglesAndExtremeScales) {
     ASSERT_TRUE(cross.ok());
     EXPECT_EQ(cross->kind, IntersectionKind::kPoint);
     EXPECT_NEAR(cross->begin, 0.5, kTight);
-    EXPECT_EQ(IntersectSegments<2>({-l, 0}, {l, 0}, {0, l}, {0, 2 * l}, 0.0)
-                  ->kind,
-              IntersectionKind::kNone);
+    EXPECT_EQ(
+        IntersectSegments<2>({-l, 0}, {l, 0}, {0, l}, {0, 2 * l}, 0.0)->kind,
+        IntersectionKind::kNone);
   }
-  // Ends whose difference overflows are refused.
+  // The limit 2^500 itself: the diagonals of the square [-2^500, 2^500]^2.
+  constexpr double kLimit = 0x1p500;
+  const Result<SegmentIntersection<2>> limit =
+      IntersectSegments<2>({-kLimit, -kLimit}, {kLimit, kLimit},
+                           {-kLimit, kLimit}, {kLimit, -kLimit}, 0.0);
+  ASSERT_TRUE(limit.ok());
+  EXPECT_EQ(limit->kind, IntersectionKind::kPoint);
+  EXPECT_NEAR(limit->begin, 0.5, kTight);
+  // Ends beyond the limit are refused.
   EXPECT_EQ(IntersectSegments<1>({-1e308}, {0.0}, {1e308}, {1.5e308}, 0.0)
                 .status()
                 .code(),
@@ -231,18 +252,18 @@ TEST(Rounding, SmallAnglesAndExtremeScales) {
 TEST(Segments, ParallelGapUsesTheDistanceOfTheEnds) {
   // (0, 0)-(1, 0) and (1.75, 0.75)-(2.75, 0.75): the nearest ends (1, 0)
   // and (1.75, 0.75) are sqrt(1.125) = 1.0607 apart.
-  EXPECT_EQ(IntersectSegments<2>({0, 0}, {1, 0}, {1.75, 0.75}, {2.75, 0.75},
-                                 1.0)
-                ->kind,
-            IntersectionKind::kNone);
-  ExpectPoint<2>(*IntersectSegments<2>({0, 0}, {1, 0}, {1.75, 0.75},
-                                       {2.75, 0.75}, 1.0625),
-                 1.0, {1, 0});
+  EXPECT_EQ(
+      IntersectSegments<2>({0, 0}, {1, 0}, {1.75, 0.75}, {2.75, 0.75}, 1.0)
+          ->kind,
+      IntersectionKind::kNone);
+  ExpectPoint<2>(
+      *IntersectSegments<2>({0, 0}, {1, 0}, {1.75, 0.75}, {2.75, 0.75}, 1.0625),
+      1.0, {1, 0});
   // The mirror case before the start: nearest ends (0, 0) and (-0.75, 0.75).
-  EXPECT_EQ(IntersectSegments<2>({0, 0}, {1, 0}, {-0.75, 0.75},
-                                 {-1.75, 0.75}, 1.0)
-                ->kind,
-            IntersectionKind::kNone);
+  EXPECT_EQ(
+      IntersectSegments<2>({0, 0}, {1, 0}, {-0.75, 0.75}, {-1.75, 0.75}, 1.0)
+          ->kind,
+      IntersectionKind::kNone);
   ExpectPoint<2>(*IntersectSegments<2>({0, 0}, {1, 0}, {-0.75, 0.75},
                                        {-1.75, 0.75}, 1.0625),
                  0.0, {0, 0});
@@ -296,14 +317,12 @@ TEST(Segments, ThroughAChosenPointInFourDimensions) {
 }
 
 TEST(Segments, RefusesInvalidSegments) {
-  EXPECT_EQ(IntersectSegments<2>({0, 0}, {0, 0}, {0, 1}, {1, 0}, 0.0)
-                .status()
-                .code(),
-            ErrorCode::kInvalidArgument);
-  EXPECT_EQ(IntersectSegments<2>({0, 0}, {1, 1}, {1, 0}, {1, 0}, 0.0)
-                .status()
-                .code(),
-            ErrorCode::kInvalidArgument);
+  EXPECT_EQ(
+      IntersectSegments<2>({0, 0}, {0, 0}, {0, 1}, {1, 0}, 0.0).status().code(),
+      ErrorCode::kInvalidArgument);
+  EXPECT_EQ(
+      IntersectSegments<2>({0, 0}, {1, 1}, {1, 0}, {1, 0}, 0.0).status().code(),
+      ErrorCode::kInvalidArgument);
   EXPECT_EQ(IntersectSegments<2>({0, 0}, {1, 1}, {0, kNaN}, {1, 0}, 0.0)
                 .status()
                 .code(),
