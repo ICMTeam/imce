@@ -8,3 +8,12 @@
 {"commit": "ae68d0f65d1c68f0eb040ae4430150ca99ac90e0", "context": "CTX-ARCH-TESTS", "event": "claim:seal", "note": "CLM-ARCH-INCLUDES", "time": "2026-12-23T04:10:32+00:00"}
 {"commit": "ae68d0f65d1c68f0eb040ae4430150ca99ac90e0", "context": "CTX-ARCH-TESTS", "event": "claim:seal", "note": "CLM-ARCH-CONSUMERS", "time": "2026-12-23T04:10:33+00:00"}
 {"commit": "ae68d0f65d1c68f0eb040ae4430150ca99ac90e0", "context": "CTX-ARCH-TESTS", "event": "glue", "manifest_hash": "c3f511f8f648c1be536283689bbcb5b0977208fdd34f240689897820d9a2deb6", "time": "2026-12-23T04:10:34+00:00"}
+{"commit": "284db432e8001731bdb42ab0dcc7859aad9eb3a2", "context": "CTX-ARCH-TESTS", "event": "status:active", "implementer": "claude", "time": "2026-12-23T18:55:44+00:00"}
+{"commit": "feed27a556a80340461ebb0e7a5720f2e7d31de4", "context": "CTX-ARCH-TESTS", "event": "evidence:fail", "note": "EVD-ARCH-TESTS-REVIEW-20 review by codex", "time": "2026-12-23T19:05:05+00:00"}
+{"commit": "feed27a556a80340461ebb0e7a5720f2e7d31de4", "context": "CTX-ARCH-TESTS", "event": "evidence:pass", "note": "EVD-ARCH-TESTS-GCC-21 test by claude", "time": "2026-12-23T19:10:59+00:00"}
+{"commit": "c67ff1b1a007d9af979c8b6a39690926ef5e6523", "context": "CTX-ARCH-TESTS", "event": "evidence:pass", "note": "EVD-ARCH-TESTS-CI-22 test by ci", "time": "2026-12-23T19:31:02+00:00"}
+{"commit": "71cb01e7ba8d94de02b043a640c6fe3eae153223", "context": "CTX-ARCH-TESTS", "event": "evidence:pass", "note": "EVD-ARCH-TESTS-REVIEW-23 review by codex", "time": "2026-12-23T19:35:36+00:00"}
+{"commit": "71cb01e7ba8d94de02b043a640c6fe3eae153223", "context": "CTX-ARCH-TESTS", "event": "claim:seal", "note": "CLM-ARCH-INCLUDES", "time": "2026-12-23T19:35:36+00:00"}
+{"commit": "71cb01e7ba8d94de02b043a640c6fe3eae153223", "context": "CTX-ARCH-TESTS", "event": "claim:seal", "note": "CLM-ARCH-CONSUMERS", "time": "2026-12-23T19:35:37+00:00"}
+{"commit": "71cb01e7ba8d94de02b043a640c6fe3eae153223", "context": "CTX-ARCH-TESTS", "event": "claim:seal", "note": "CLM-ARCH-CI", "time": "2026-12-23T19:35:37+00:00"}
+{"commit": "71cb01e7ba8d94de02b043a640c6fe3eae153223", "context": "CTX-ARCH-TESTS", "event": "glue", "manifest_hash": "3d744511500a825dc6ef09b19ffcd8fa4256f9244b5522ac732fa9089cdd6535", "time": "2026-12-23T19:35:38+00:00"}

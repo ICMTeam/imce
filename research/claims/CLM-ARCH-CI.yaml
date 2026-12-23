@@ -21,28 +21,30 @@ inputs:
 - CMakePresets.json
 retired_failures:
 - failure: EVD-ARCH-TESTS-CI-12
-  successor: EVD-ARCH-TESTS-CI-14
+  successor: EVD-ARCH-TESTS-CI-22
   reason: EVD-ARCH-TESTS-CI-12 was a manually dispatched run of the build workflow
     whose cpu jobs used the cpu-debug and cpu-release presets with g++-15 and clang++-21;
     P10 (process repair of 2026-12-23) replaced them by the compiler-named presets
     (jobs gcc-debug, gcc-release, clang-debug, clang-release and once), so its command
-    can no longer run as recorded. EVD-ARCH-TESTS-CI-14 records a manually dispatched
-    run of the replacement workflow on this node's branch on the same claim, in
-    which all 25 imce.architecture.* tests ran and passed in each of the four cpu
-    jobs.
+    can no longer run as recorded. EVD-ARCH-TESTS-CI-22 records a manually dispatched
+    run (51412519735) of the replacement workflow on this node's branch on the same
+    claim and the current content, in which all 25 imce.architecture.* tests ran
+    and passed in each of the four cpu jobs; it replaces the earlier successor EVD-ARCH-TESTS-CI-14,
+    whose tested CMakeLists.txt and cmake changed with the CTX-BUILD repair of 2026-12-23
+    (IMCE_TIDY_JOBS).
 evidence:
-- EVD-ARCH-TESTS-CI-14
-- EVD-ARCH-TESTS-REVIEW-19
+- EVD-ARCH-TESTS-CI-22
+- EVD-ARCH-TESTS-REVIEW-23
 input_hashes:
-  claim: 38cef9989dcbf4d9d0ad3b9ccf545ea8d300ddf23ffd9495dc8c03f70ad4d1d8
+  claim: bffde54fc6922009e4b9ffaf41292a1ade736dd9d0f5a892e9af05880eaa2fc2
   .github/workflows/build.yml: a514953e341783d901cdce547279f0417b6f74663b447009f23a3f7097ac5664
-  CMakeLists.txt: 2d0ed271edd1bf7b077c1e8601d646a719e9ded7f5f0c91fc5e0249112b9dbcd
+  CMakeLists.txt: 9de383214dcfa52f4dce597ed7c696c3ba0ecfdff7675efd7f2204a872af811e
   CMakePresets.json: 521d73cf3a86228d5db23bbd8944fc537a4fa26c0be00648a66531de2467c6d5
-  cmake: 7785a511c8f40c6be7fddc42174b88d01c59498b9d0f04b2ac5adb04a02d8c98
+  cmake: 266f9e062887e45af91c345912d42a99af82aa14fc7854b4d356d27ce5cb56f4
   engine: b39adb0bb31a899e95e226ca56ac04c4c12cc909b626c620c616acb7fd976082
   foundation: 56cfa54a177af2cbab8f50e1530131c2e636477cd96365f073ea854adcdbdcc0
   kernels: 236df05e08ed72324bd6caf5ab77b21c8c5b857b061a6ca7aa181c1c797bc7ac
   solvers: 56e04709e559e2a7c2ba991bdb0425fdf3cc4c5f47304a8696b011360b111e26
   tests/architecture: f01a40ceab828ea7aa8ae867be9af083b2c9b4ba7c78cd8ff6c88408dd0a7461
-sealed_at: '2026-12-23T04:10:32+00:00'
-sealed_commit: ae68d0f65d1c68f0eb040ae4430150ca99ac90e0
+sealed_at: '2026-12-23T19:35:37+00:00'
+sealed_commit: 71cb01e7ba8d94de02b043a640c6fe3eae153223
