@@ -8,7 +8,7 @@ Updated 2026-12-23 · target IMCE v1.0 by 2027-07-11 (200 calendar days left)
 |---|---|
 | Work glued | 10 of 393 node-days (3 %) |
 | Nodes glued | 8 of 145 |
-| Remaining critical path | 76.5 node-days |
+| Remaining critical path | 75 node-days |
 | Remaining work over 3 parallel lanes | 127.7 days |
 | Forecast | on track (127.7 of 200 days, node-day estimates) |
 
@@ -86,7 +86,7 @@ Updated 2026-12-23 · target IMCE v1.0 by 2027-07-11 (200 calendar days left)
 | CTX-E-SELECT-JOINT | M6 | 2.5 | · planned | Joint (h, Δt) selection on measured time |
 | CTX-E-KINETIC | M6 | 2 | · planned | Kinetic sweep, replay and frozen policy comparison |
 | CTX-S-COMMON | M5 | 1.5 | · planned | solvers.common: extraction and replay of A-C |
-| CTX-SCOPE-2 | M0 | 1.5 | · planned | Capability manifest, second port map and provider decision |
+| CTX-SCOPE-2 | M0 | 1.5 | ⚠️ glued, needs re-verification | Capability manifest, second port map and provider decision |
 | CTX-CONTRACTS-2 | M6 | 3.5 | · planned | Contracts 1.0: general problems, every outcome, migration |
 | CTX-E-LANGUAGE | M6 | 4 | · planned | engine.request: mathematical problem language |
 | CTX-F-EXEC-2 | M0 | 3 | · planned | foundation.runtime: execution model 2 |
@@ -178,7 +178,7 @@ Updated 2026-12-23 · target IMCE v1.0 by 2027-07-11 (200 calendar days left)
 
 ## Critical path
 
-CTX-SCOPE-2 → CTX-F-EXEC-2 → CTX-F-SPARSE → CTX-K-LINOP → CTX-K-KRYLOV → CTX-K-NONLINEAR → CTX-K-TIME-RK → CTX-K-TIME-EXP → CTX-K-TIME-MULTIRATE → CTX-S-ODE-2 → CTX-S-MULTISCALE → CTX-GATE-M5 → CTX-E-CATALOG-2 → CTX-E-SELECT-2 → CTX-E-RUN-2 → CTX-GATE-M6 → CTX-WEB-ODE → CTX-WEB-ELLIPTIC → CTX-WEB-SPACETIME → CTX-WEB-KINETIC → CTX-WEB-2 → CTX-GATE-M7 → CTX-H1-HELDOUT → CTX-H3-DOCS → CTX-H5-DOCS → CTX-H4-RELEASE
+CTX-F-EXEC-2 → CTX-F-SPARSE → CTX-K-LINOP → CTX-K-KRYLOV → CTX-K-NONLINEAR → CTX-K-TIME-RK → CTX-K-TIME-EXP → CTX-K-TIME-MULTIRATE → CTX-S-ODE-2 → CTX-S-MULTISCALE → CTX-GATE-M5 → CTX-E-CATALOG-2 → CTX-E-SELECT-2 → CTX-E-RUN-2 → CTX-GATE-M6 → CTX-WEB-ODE → CTX-WEB-ELLIPTIC → CTX-WEB-SPACETIME → CTX-WEB-KINETIC → CTX-WEB-2 → CTX-GATE-M7 → CTX-H1-HELDOUT → CTX-H3-DOCS → CTX-H5-DOCS → CTX-H4-RELEASE
 
 ## Next
 
@@ -190,18 +190,18 @@ CTX-SCOPE-2 → CTX-F-EXEC-2 → CTX-F-SPARSE → CTX-K-LINOP → CTX-K-KRYLOV �
 
 | Time | Event | Node | Note |
 |---|---|---|---|
-| 2026-12-23T04:10:34+00:00 | glue | CTX-ARCH-TESTS | c3f511f8f648c1be536283689bbcb5b0977208fdd34f240689897820d9a2deb6 |
-| 2026-12-23T04:10:33+00:00 | claim:seal | CTX-ARCH-TESTS | CLM-ARCH-CONSUMERS |
-| 2026-12-23T04:10:32+00:00 | claim:seal | CTX-ARCH-TESTS | CLM-ARCH-INCLUDES |
-| 2026-12-23T04:10:32+00:00 | claim:seal | CTX-ARCH-TESTS | CLM-ARCH-CI |
-| 2026-12-23T04:10:31+00:00 | evidence:pass | CTX-ARCH-TESTS | EVD-ARCH-TESTS-REVIEW-19 review by codex |
-| 2026-12-23T04:08:32+00:00 | evidence:fail | CTX-ARCH-TESTS | EVD-ARCH-TESTS-REVIEW-18 review by codex |
-| 2026-12-23T04:06:03+00:00 | evidence:pass | CTX-ARCH-TESTS | EVD-ARCH-TESTS-CI-14 test by ci |
-| 2026-12-23T04:05:49+00:00 | evidence:pass | CTX-ARCH-TESTS | EVD-ARCH-TESTS-GCC-13 test by claude |
-| 2026-12-23T03:55:13+00:00 | glue | CTX-OS | 51f46b846d122c77b2ba7debe26b161e2c78038184d8a2f94237df9d586101bf |
-| 2026-12-23T03:55:10+00:00 | claim:seal | CTX-OS | CLM-OS-CI |
-| 2026-12-23T03:55:08+00:00 | claim:seal | CTX-OS | CLM-OS-REFUSALS |
-| 2026-12-23T03:55:05+00:00 | claim:seal | CTX-OS | CLM-OS-VALID |
-| 2026-12-23T03:55:03+00:00 | evidence:pass | CTX-OS | EVD-OS-REVIEW-78 review by codex |
-| 2026-12-23T03:47:15+00:00 | evidence:pass | CTX-OS | EVD-OS-VALIDATE-77 test by claude |
-| 2026-12-23T03:47:06+00:00 | evidence:pass | CTX-OS | EVD-OS-TESTS-76 test by claude |
+| 2026-12-23T05:10:28+00:00 | glue | CTX-SCOPE-2 | ed376b1fd9c87ff32b69c4384f526d9b2a3410120f00dcc23c87f65b7cb53442 |
+| 2026-12-23T05:10:26+00:00 | claim:seal | CTX-SCOPE-2 | CLM-SCOPE2-PORTMAP |
+| 2026-12-23T05:10:20+00:00 | evidence:pass | CTX-SCOPE-2 | EVD-SCOPE2-PORTMAP-26 test by claude |
+| 2026-12-23T05:09:42+00:00 | claim:seal | CTX-SCOPE-2 | CLM-SCOPE2-MANIFEST |
+| 2026-12-23T05:09:39+00:00 | evidence:pass | CTX-SCOPE-2 | EVD-SCOPE2-REVIEW-25 review by codex |
+| 2026-12-23T05:07:50+00:00 | evidence:pass | CTX-SCOPE-2 | EVD-SCOPE2-MUTANTS-24 test by claude |
+| 2026-12-23T05:07:29+00:00 | evidence:pass | CTX-SCOPE-2 | EVD-SCOPE2-PORTMAP-23 test by claude |
+| 2026-12-23T05:07:22+00:00 | evidence:pass | CTX-SCOPE-2 | EVD-SCOPE2-CTEST-22 test by claude |
+| 2026-12-23T05:07:06+00:00 | problem | CTX-SCOPE-2 | EVD-SCOPE2-REVIEW-17 (fail, report review-047b171.md, subject 92414eab) was reco |
+| 2026-12-23T05:06:57+00:00 | evidence:fail | CTX-SCOPE-2 | EVD-SCOPE2-REVIEW-21 review by codex |
+| 2026-12-23T05:03:36+00:00 | evidence:pass | CTX-SCOPE-2 | EVD-SCOPE2-MUTANTS-20 test by claude |
+| 2026-12-23T05:03:23+00:00 | evidence:pass | CTX-SCOPE-2 | EVD-SCOPE2-PORTMAP-19 test by claude |
+| 2026-12-23T05:03:16+00:00 | evidence:pass | CTX-SCOPE-2 | EVD-SCOPE2-CTEST-18 test by claude |
+| 2026-12-23T05:03:00+00:00 | evidence:fail | CTX-SCOPE-2 | EVD-SCOPE2-REVIEW-17 review by codex |
+| 2026-12-23T05:00:04+00:00 | evidence:pass | CTX-SCOPE-2 | EVD-SCOPE2-MUTANTS-16 test by claude |
