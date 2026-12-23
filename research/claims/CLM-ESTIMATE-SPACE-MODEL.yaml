@@ -53,22 +53,21 @@ statement: 'kernels.estimate.space (model_error.h) gives the coarse (homogenised
   Doxygen reports no warning for them (imce.kernels.estimate.space.docs), and the
   module passes the repository''s clang-format, clang-tidy and SPDX checks in the
   full build of the kernels layer. The work is on the host only.'
-status: proposed
+status: verified
 inputs:
 - kernels/estimate/space
 - research/interfaces/estimate-space.json
 evidence:
-- EVD-ESTIMATE-SPACE-DEBUG-GCC-1
-- EVD-ESTIMATE-SPACE-DEBUG-CLANG-1
-- EVD-ESTIMATE-SPACE-RELEASE-GCC-1
-- EVD-ESTIMATE-SPACE-RELEASE-CLANG-1
-- EVD-ESTIMATE-SPACE-REVIEW-3
-- EVD-ESTIMATE-SPACE-REVIEW-4
+- EVD-ESTIMATE-SPACE-DEBUG-GCC-2
+- EVD-ESTIMATE-SPACE-DEBUG-CLANG-2
+- EVD-ESTIMATE-SPACE-RELEASE-GCC-2
+- EVD-ESTIMATE-SPACE-RELEASE-CLANG-2
+- EVD-ESTIMATE-SPACE-REVIEW-5
 input_hashes:
-  claim: e56821cb69726de60bb4cfdb68ea0587d55b341cdf9be2c2f5d71fb35c3ca8e9
-  kernels: 46ca76d0a60b63c3126dd7fe6717e98d223445c6d77fc440729551f460a3238a
-  kernels/estimate: f877dd0a489ac3d0753571c1656d6014694b3d7455c26b046f088c5ab15bda2b
-  kernels/estimate/space: c1e51fdf7bd0a13299f6b09924f5cd3fc4b9c9929f35d4bbcfef255ed03b1813
+  claim: 684448ca7d1fd163ae0a7a80d446caec7b32dc694d087b130f052e02f7b8d663
+  kernels: b303f2feb91a7771bfd5d3b2fc7a911f7a265f047469427b6fba9d7d94e56d0e
+  kernels/estimate: 13e1f5137f6e641d9ba74ce008847c7c413d666aad0b5c975f480ee39a91f193
+  kernels/estimate/space: bd1db95a5cde79b19cb41c7e86b43e233124671cbbf60ee78053188541f20eab
   research/interfaces/estimate-space.json: ddc8eeb07a167a27c5461d80679d8afe99c287fa44aff3b4f42f2b0e6754b8a7
-sealed_at: '2026-12-22T13:34:11+00:00'
-sealed_commit: 6d25eac5f3e9f5b5015487e9cfead07eb2888b02
+sealed_at: '2026-12-23T02:39:57+00:00'
+sealed_commit: bad663b6b462596acddf4764b71fefda7e35506c
