@@ -9,3 +9,6 @@
 {"commit": "f844e6bc977ea590c786bd973a74c48d35e45964", "context": "CTX-F-BANDED", "event": "evidence:pass", "note": "EVD-BANDED-RELEASE-GCC-3 test by claude", "time": "2026-12-23T09:13:49+00:00"}
 {"commit": "f844e6bc977ea590c786bd973a74c48d35e45964", "context": "CTX-F-BANDED", "event": "evidence:pass", "note": "EVD-BANDED-RELEASE-CLANG-3 test by claude", "time": "2026-12-23T09:34:34+00:00"}
 {"commit": "f844e6bc977ea590c786bd973a74c48d35e45964", "context": "CTX-F-BANDED", "event": "evidence:pass", "note": "EVD-BANDED-DEVICE-3 device by claude", "time": "2026-12-23T09:39:16+00:00"}
+{"commit": "e75e560caec39676ba02ba0de2777e11f5774ae3", "context": "CTX-F-BANDED", "event": "claim:seal", "note": "CLM-BANDED-SOLVES", "time": "2026-12-23T09:39:24+00:00"}
+{"commit": "e75e560caec39676ba02ba0de2777e11f5774ae3", "context": "CTX-F-BANDED", "event": "claim:seal", "note": "CLM-BANDED-DEVICE", "time": "2026-12-23T09:39:25+00:00"}
+{"commit": "e75e560caec39676ba02ba0de2777e11f5774ae3", "context": "CTX-F-BANDED", "event": "glue", "manifest_hash": "d91e44e43129a0bb6490cd3f6c00a741eda80e4ed15c82fd4e0cd1196a6b5811", "time": "2026-12-23T09:39:28+00:00"}

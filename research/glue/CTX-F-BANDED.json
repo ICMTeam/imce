@@ -1,0 +1,132 @@
+{
+  "claims": {
+    "CLM-BANDED-DEVICE": {
+      "acceptance": "A1",
+      "input_hashes": {
+        "claim": "0a4fa9d3a08ec18a7916ad4d3f45c9569f231cbd515312d2b1f738ff301c86b9",
+        "foundation": "bc1432aa328cdf59be634b6539e12dea9d9e22b2da6d9effe76747bf498a7ff5",
+        "foundation/linalg": "78d0edbdd5a5946292a33d974fb1035f35a6dc07afbeeca7efe723bf6ef69c6f",
+        "foundation/linalg/banded": "9d76d92e9ad972256c3a98117d82af6f0f6dbabf5140675530a6aeeaec0f81be"
+      },
+      "statement": "The solves of foundation/linalg/banded run in the space of their vectors through ParallelReduce of foundation.runtime: SolveBanded, SolveBlockTridiagonal and SolveCyclicTridiagonal as one sequential work item, and SolveTridiagonalBatched as one work item per system, so that on the device the systems of a batch are solved concurrently. In the CUDA builds of the cuda-gcc-debug and cuda-gcc-release presets (CUDA 13.3, host compiler g++-15, sm_86) on the RTX 3060, each test target of the module is built from tests/cuda/<name>_test.cu, which includes the same <name>_test.cc, compiled by nvcc and registered as imce.foundation.linalg.banded.<name>.cuda (both labelled gpu); there every InSpace case of CLM-BANDED-SOLVES passes on device vectors against the exact solutions to 1e-13 relative, including the batch of 6400 systems (contiguous and of stride 3) and the batch whose singular system leaves the others solved, and HostAndDevice.SolutionsAgree solves every reference case in both spaces in one process and finds the device solutions within 1e-13 relative of the host solutions (each system of a batch on its own), the device reporting kNumerical for a singular system. In the CPU-only builds (g++-15 and clang++-21, debug and release) device vectors are refused with kUnavailable by every solve (InSpace.DeviceWorkIsRefusedWithoutTheDevice) and HostAndDevice returns. The device runs record the commit, the toolchain, the GPU (nvidia-smi) and the command. Agreement is shown for these cases; it is not bitwise (the device may fuse multiply-adds).",
+      "status": "verified"
+    },
+    "CLM-BANDED-SOLVES": {
+      "acceptance": "A1",
+      "input_hashes": {
+        "claim": "31acc8656b0ebd56163e611ca274b20922c04a76d6c9747c62bac4192312bd37",
+        "foundation": "bc1432aa328cdf59be634b6539e12dea9d9e22b2da6d9effe76747bf498a7ff5",
+        "foundation/linalg": "78d0edbdd5a5946292a33d974fb1035f35a6dc07afbeeca7efe723bf6ef69c6f",
+        "foundation/linalg/banded": "9d76d92e9ad972256c3a98117d82af6f0f6dbabf5140675530a6aeeaec0f81be"
+      },
+      "statement": "foundation/linalg/banded solves, on vectors of double of any layout with a workspace the caller provides: banded systems by LU factorisation with partial pivoting (SolveBanded; LAPACK's band storage, kl and ku at most n - 1), block-tridiagonal systems by block elimination with partial pivoting inside each Schur complement and none between block rows (SolveBlockTridiagonal; blocks stored row by row), cyclic (periodic) tridiagonal systems by eliminating the last unknown (SolveCyclicTridiagonal; corner coefficients lower[0] and upper[n-1]; coefficients of one unknown added before the elimination, for n = 2 each pair rounded once and for n = 1 the three by compensated summation) and batches of tridiagonal systems of one size by the Thomas algorithm (SolveTridiagonalBatched; one work item per system), each solve but the batch as one sequential work item. imce.foundation.linalg.banded.banded, .block_tridiagonal, .cyclic_tridiagonal and .batched_tridiagonal compare, on host vectors contiguous and of stride 3 (the elements between unchanged) and with workspaces of exactly the needed size and two elements more, 11 banded systems (0 to 40 rows, kl 0 to 4 and ku 0 to 3, two with zeros on the diagonal that need row interchanges), 6 block-tridiagonal systems (block sizes 1 to 4, 1 to 5 block rows, one needing interchanges), 7 cyclic systems (1, 2, 3, 5, 10 and 50 rows diagonally dominant, and 4 rows not), 5 batches (1 to 64 systems of 1 to 33 rows) and a batch of 6400 systems, with the exact solutions in tests/structured_reference.h to 1e-13 relative (the largest difference over the largest magnitude of the solution, each system of a batch on its own; a pair that differs with either not finite fails). That header is written by tests/references/structured_reference.py with Python's standard library only: inputs drawn once with seed 20261223, each system assembled as a dense matrix and solved by Gaussian elimination in rational arithmetic, rounded to the nearest double; the script requires every matrix to have an infinity-norm condition number of at most 100 (its inverse taken exactly), and its --check mode regenerates the header equal to the checked-in one; no build or test command runs it. Cases written by hand with exact solutions show: a banded system whose first pivot is zero without interchanges solved with them, U gaining an entry two places above its diagonal that the back substitution uses; NaN in band positions outside the matrix not affecting the solution; interchanges within a block; the corner coupling for 1, 2 and 3 rows; for 1 row, coefficients M, 1 and -M (M = 2^55) in every order giving the pivot 1, and for 2 rows, corner coefficients -M and M that cancel exactly giving the identity; and a batch whose singular second system leaves the first and third solved. Each solve refuses before any work, leaving every vector unchanged (compared after each refused call): sizes other than its documented ones (also a bandwidth above n - 1, and a diagonal not a multiple of the block size or of the number of systems, the latter with every other size consistent) with kShape; a negative bandwidth or number of systems, or a block size below 1, with kInvalidArgument; a size that does not fit extent_t with kOverflow (band storage for 2^32 rows with kl = ku = 2^32 - 1; the workspace alone for 2^31 rows with kl = 2^31 - 1 and ku = 1; a block size of 2^32; a cyclic workspace 2n - 3 for n = 2^62 + 2); a right-hand side or workspace that shares memory with another argument (each case sharing with one argument only) with kInvalidArgument; a vector in another space with kMemoryAccess. Each reports kNumerical for a pivot (for the cyclic solve also its final denominator) that is zero or not finite: singular matrices, infinite or NaN entries, an infinite final denominator after usable pivots, and regular matrices that need an interchange the method does not make ([[0, 1], [1, 0]] for the block solve with block size 1 and for the batch; a cyclic system with b_0 = 0); and for a computed solution with an element that is not finite (1e-10 x = 1e308, an infinite or a NaN right-hand side, for every solve). The band, blocks and coefficients are unchanged after each solve: compared bitwise by the tests' solve helpers, and by value after the solves in which the lower and upper blocks or entries are one vector (block-tridiagonal, cyclic and batched). The batched solve keeps the overflow guard of SolveTridiagonal: [[1, 0], [-1, 2]] x = [1e308, 1e308] gives x = [1e308, 1e308] exactly. No other scaling is done, as the headers state. These pass in cpu-debug and cpu-release with g++-15 and with clang++-21, in the full build and full ctest of the repository; there the public headers compile with exceptions disabled (imce.foundation.linalg.banded.no_exceptions), Doxygen reports no warning for them (imce.foundation.linalg.banded.docs) and the module passes the repository's clang-format, clang-tidy and SPDX checks. The tests show these cases; they are not a proof that no other input is mishandled.",
+      "status": "verified"
+    }
+  },
+  "commit": "e75e560caec39676ba02ba0de2777e11f5774ae3",
+  "context": "CTX-F-BANDED",
+  "context_hash": "d839cbada15199f16b502cb2484f7376555cd2fb7005ace6691f9591c80b14da",
+  "evidence": {
+    "EVD-BANDED-DEBUG-CLANG-3": {
+      "by": "claude",
+      "sources": [
+        "9d456f709d2e3326072ea816cf23f9180a372e9946b8c70cd039fadd0ee2b6b8"
+      ],
+      "tested_inputs": {
+        "foundation": "bc1432aa328cdf59be634b6539e12dea9d9e22b2da6d9effe76747bf498a7ff5",
+        "foundation/linalg": "78d0edbdd5a5946292a33d974fb1035f35a6dc07afbeeca7efe723bf6ef69c6f",
+        "foundation/linalg/banded": "9d76d92e9ad972256c3a98117d82af6f0f6dbabf5140675530a6aeeaec0f81be"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-BANDED-DEBUG-GCC-2": {
+      "by": "claude",
+      "sources": [
+        "6342e0e426ceb4b6fad404f19786bcec158cc00c9183c9e2bec31e4f5d25ae8e"
+      ],
+      "tested_inputs": {
+        "foundation": "bc1432aa328cdf59be634b6539e12dea9d9e22b2da6d9effe76747bf498a7ff5",
+        "foundation/linalg": "78d0edbdd5a5946292a33d974fb1035f35a6dc07afbeeca7efe723bf6ef69c6f",
+        "foundation/linalg/banded": "9d76d92e9ad972256c3a98117d82af6f0f6dbabf5140675530a6aeeaec0f81be"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-BANDED-DEVICE-3": {
+      "by": "claude",
+      "sources": [
+        "d5d57182180459139dc379728df2c7ce33c8f40f636e5dc97c501331e5e331a5"
+      ],
+      "tested_inputs": {
+        "foundation": "bc1432aa328cdf59be634b6539e12dea9d9e22b2da6d9effe76747bf498a7ff5",
+        "foundation/linalg": "78d0edbdd5a5946292a33d974fb1035f35a6dc07afbeeca7efe723bf6ef69c6f",
+        "foundation/linalg/banded": "9d76d92e9ad972256c3a98117d82af6f0f6dbabf5140675530a6aeeaec0f81be"
+      },
+      "type": "device",
+      "verdict": "pass"
+    },
+    "EVD-BANDED-REFERENCES-2": {
+      "by": "claude",
+      "sources": [
+        "c00777924bbaba80d0029514e7fa646b1a6c8baca6231a28ea059457199ea28d"
+      ],
+      "tested_inputs": {
+        "foundation/linalg/banded": "9d76d92e9ad972256c3a98117d82af6f0f6dbabf5140675530a6aeeaec0f81be"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-BANDED-RELEASE-CLANG-3": {
+      "by": "claude",
+      "sources": [
+        "d6adf72c602d04b684186bd3a471e91c64d4cc2d1d916d2fadad8014f82c9cbc"
+      ],
+      "tested_inputs": {
+        "foundation": "bc1432aa328cdf59be634b6539e12dea9d9e22b2da6d9effe76747bf498a7ff5",
+        "foundation/linalg": "78d0edbdd5a5946292a33d974fb1035f35a6dc07afbeeca7efe723bf6ef69c6f",
+        "foundation/linalg/banded": "9d76d92e9ad972256c3a98117d82af6f0f6dbabf5140675530a6aeeaec0f81be"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-BANDED-RELEASE-GCC-3": {
+      "by": "claude",
+      "sources": [
+        "0e79a3548e6f9dc6eef18169ec6b14b05c9bd81e5c4a05964df3098ae26afb6d"
+      ],
+      "tested_inputs": {
+        "foundation": "bc1432aa328cdf59be634b6539e12dea9d9e22b2da6d9effe76747bf498a7ff5",
+        "foundation/linalg": "78d0edbdd5a5946292a33d974fb1035f35a6dc07afbeeca7efe723bf6ef69c6f",
+        "foundation/linalg/banded": "9d76d92e9ad972256c3a98117d82af6f0f6dbabf5140675530a6aeeaec0f81be"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-BANDED-REVIEW-2": {
+      "by": "codex",
+      "sources": [
+        "09345350a6f81c92ee8d8621852ffbbb306a3f43dc8d846c503ca4f8701bd30c"
+      ],
+      "tested_inputs": {
+        "foundation/linalg/banded": "9d76d92e9ad972256c3a98117d82af6f0f6dbabf5140675530a6aeeaec0f81be"
+      },
+      "type": "review",
+      "verdict": "pass"
+    }
+  },
+  "exports": {
+    "foundation/linalg/banded": "9d76d92e9ad972256c3a98117d82af6f0f6dbabf5140675530a6aeeaec0f81be"
+  },
+  "gate": "M0",
+  "glued_at": "2026-12-23T09:39:28+00:00",
+  "implementer": "claude",
+  "input_exports": {
+    "CTX-F-LINALG": "7f44fa4b49742778fd238ef1e704056fe8937e5deb1cd2c57ccb32679a100a78"
+  },
+  "manifest_hash": "d91e44e43129a0bb6490cd3f6c00a741eda80e4ed15c82fd4e0cd1196a6b5811",
+  "outputs": {
+    "foundation/linalg/banded": "9d76d92e9ad972256c3a98117d82af6f0f6dbabf5140675530a6aeeaec0f81be"
+  },
+  "overlaps": {}
+}
