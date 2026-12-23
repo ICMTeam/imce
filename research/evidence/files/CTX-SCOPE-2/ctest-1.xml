@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="(empty)"
+	tests="3"
+	failures="0"
+	disabled="0"
+	skipped="0"
+	hostname=""
+	time="3"
+	timestamp="2026-12-23T12:26:44"
+	>
+	<testcase name="imce.capabilities.manifest" classname="imce.capabilities.manifest" time="0.30168" status="run">
+		<properties>
+			<property name="cmake_labels" value="capabilities"/>
+		</properties>
+		<system-out>OK: 139 capabilities, 137 owners, 166 test files in 33 owners
+</system-out>
+	</testcase>
+	<testcase name="imce.capabilities.providers" classname="imce.capabilities.providers" time="0.224956" status="run">
+		<properties>
+			<property name="cmake_labels" value="capabilities"/>
+		</properties>
+		<system-out>OK: ADR 0016 decides 8 optional providers, OFF by default, each behind a foundation implementation; the manifest agrees
+</system-out>
+	</testcase>
+	<testcase name="imce.capabilities.mutants" classname="imce.capabilities.mutants" time="3.11129" status="run">
+		<properties>
+			<property name="cmake_labels" value="capabilities"/>
+		</properties>
+		<system-out>test_backends_need_cpu (test_check_capabilities.CapabilityCheckTests.test_backends_need_cpu) ... ok
+test_connectives_need_no_entry_but_words_do (test_check_capabilities.CapabilityCheckTests.test_connectives_need_no_entry_but_words_do) ... ok
+test_deepest_output_owns_a_test (test_check_capabilities.CapabilityCheckTests.test_deepest_output_owns_a_test) ... ok
+test_dimensions (test_check_capabilities.CapabilityCheckTests.test_dimensions) ... ok
+test_duplicate_id_and_keys (test_check_capabilities.CapabilityCheckTests.test_duplicate_id_and_keys) ... ok
+test_fixture_data_is_not_a_test (test_check_capabilities.CapabilityCheckTests.test_fixture_data_is_not_a_test) ... ok
+test_fixture_passes (test_check_capabilities.CapabilityCheckTests.test_fixture_passes) ... ok
+test_glued_owner_without_test (test_check_capabilities.CapabilityCheckTests.test_glued_owner_without_test) ... ok
+test_implemented_but_unlisted (test_check_capabilities.CapabilityCheckTests.test_implemented_but_unlisted) ... ok
+test_item_must_be_verbatim (te...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+</testsuite>

@@ -1,0 +1,26 @@
+kind: Evidence
+id: EVD-SCOPE2-MUTANTS-20
+type: test
+by: claude
+verdict: pass
+commit: 047b171d8057c0ad5897d2f1926b7065ef937102
+command: python3 -I -m unittest discover -s tests/capabilities -p 'test_*.py' -v
+recorded_at: '2026-12-23T05:03:36+00:00'
+sources:
+- path: research/evidence/files/CTX-SCOPE-2/mutants-20.txt
+  sha256: 88307e56936714ad779b241be0140e0b411dd81c2a4f004fcdc3f500a1175f05
+tested_inputs:
+  docs/capabilities.yaml: f88a4375493e73bd188e4b96dc317dabada9e385bc6c9b2733bf547e3ba8ddfe
+  docs/decisions/0016-numerical-providers.md: 5e8c77c2b39b59f57ffa121c4212332e0c595d5ba841e5451d779faf913ba082
+  tests/capabilities: c646e9cc4614abd13f6d763d40803f3e327279a0b61ba81ad3d5a4d7b5312c76
+  docs/architecture/modules.csv: 3856a1c8c380080b5be588aae6de5269dff92ccdd68cd73866d0b0b63507b2f2
+supports:
+- CLM-SCOPE2-MANIFEST
+- CLM-SCOPE2-PORTMAP
+claim_specs:
+  CLM-SCOPE2-MANIFEST: e32782a92ca358e1174af11437de216adfc7f0576b82e728be1f49ed42485c91
+  CLM-SCOPE2-PORTMAP: 1d9fe94a1c8a9f032ba5fe61ac0425e23b91e1c59261e499e487f0b9a61595f5
+input_exports:
+  CTX-PORTMAP: b00100e1a9d6d88e9c38931f984d3517f882df52d0a750bf10e8ef2ea7eea4fd
+  CTX-DEPS: 6752d4b84c8c5789fa38daa944b123f878306dd23c81d3d7a166d500d53c1b8d
+subject: d99eb8a5bc09c8b11f6a370c22edba7ee233c2da68e6a01ca920c97e4088529c

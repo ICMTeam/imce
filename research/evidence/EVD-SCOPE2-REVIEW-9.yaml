@@ -1,0 +1,26 @@
+kind: Evidence
+id: EVD-SCOPE2-REVIEW-9
+type: review
+by: codex
+verdict: fail
+commit: 58252d58c11803d640de665a3be7095487ff033a
+command: tools/imce-os review CTX-SCOPE-2 --notes <notes> (codex exec, medium)
+recorded_at: '2026-12-23T04:52:48+00:00'
+sources:
+- path: research/evidence/files/CTX-SCOPE-2/review-58252d5.md
+  sha256: f3c7ec1d499aa00857a7598b2c4044fff4a9049b1c5b37a42dfbd31395120723
+tested_inputs:
+  docs/capabilities.yaml: 9eea71ffff4e2c6b2c1957453ae1936504564676cdbe7b906572f0014202d002
+  docs/port-map-2.md: 00418c0b8bd5214f295f883b1d54b8a58e1c3701f7af62d5fcdcf460415fd2fa
+  docs/decisions/0016-numerical-providers.md: 5e8c77c2b39b59f57ffa121c4212332e0c595d5ba841e5451d779faf913ba082
+  tests/capabilities: 633b3d405b5c5417e8f5cd21b49e83ca7299502b15dbcb6653945a3f6dbce3c1
+supports:
+- CLM-SCOPE2-MANIFEST
+- CLM-SCOPE2-PORTMAP
+claim_specs:
+  CLM-SCOPE2-MANIFEST: 2d7bb4918ef3d763246d3993de475c94832f1b55263248b16deb5daa10259859
+  CLM-SCOPE2-PORTMAP: 78948a1d3598f70584ae666ee665a1bd5ac23ac4a246546129d3dafadc5eb84b
+input_exports:
+  CTX-PORTMAP: b00100e1a9d6d88e9c38931f984d3517f882df52d0a750bf10e8ef2ea7eea4fd
+  CTX-DEPS: 6752d4b84c8c5789fa38daa944b123f878306dd23c81d3d7a166d500d53c1b8d
+subject: 74adb0aa7cfca516a302876401d43343eed5eb0ae7e34cb4a3850f2f1899a60a

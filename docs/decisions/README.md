@@ -19,7 +19,7 @@ the lead are listed in [OS.md](../OS.md) section 4.
 | [0012](0012-hybrid-execution.md) Hybrid execution | Accepted | CTX-EXEC-MODEL |
 | [0013](0013-web-application.md) Web application | Proposed | CTX-WEB-ODE |
 | [0014](0014-ai-architecture.md) AI architecture | Proposed | CTX-AI-ASSIST |
-| 0016 Numerical providers | To be written | CTX-SCOPE-2 |
+| [0016](0016-numerical-providers.md) Numerical providers | Accepted | CTX-SCOPE-2 |
 
 The process references inside records 0001–0014 (units S0.x–S7.x, ADR
 0015, PLAN v1 sections) are historical. The deciding node for each open

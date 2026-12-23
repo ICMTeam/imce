@@ -1,0 +1,29 @@
+kind: Evidence
+id: EVD-SCOPE2-PORTMAP-26
+type: test
+by: claude
+verdict: pass
+commit: 64a6ce9e66745c56e710e9665a49881a3f9b7192
+command: python3 -I tests/capabilities/check_port_map_2.py <imce-root> <refs-root
+  at docs/references.lock pins> && python3 -I tests/capabilities/check_providers.py
+  --root <imce-root>
+recorded_at: '2026-12-23T05:10:19+00:00'
+sources:
+- path: research/evidence/files/CTX-SCOPE-2/portmap-26.txt
+  sha256: 2a9d9daf4c2925557d09161a74816336a7bf9e25b90228ee5194a145eb6c088f
+tested_inputs:
+  docs/port-map-2.md: eadb571d8b12f16012676893ae710a4a424fadac0d0f62d764e1f30aae27a192
+  tests/capabilities: 6c394a64e4b1968272de88bbd3cb72742b8505698d9c0f44ef943c000df40511
+  docs/port-map.md: e38985b409707e8aa7a346e47548cc777535268b5f4ae3bad3d2e43971527697
+  docs/references.lock: 56b7c79a42cb1d9420a6e3175a2416ac64585058294d60e94834d0febd2a1ae7
+  docs/decisions/0016-numerical-providers.md: 5e8c77c2b39b59f57ffa121c4212332e0c595d5ba841e5451d779faf913ba082
+  docs/capabilities.yaml: f88a4375493e73bd188e4b96dc317dabada9e385bc6c9b2733bf547e3ba8ddfe
+  docs/architecture/modules.csv: 3856a1c8c380080b5be588aae6de5269dff92ccdd68cd73866d0b0b63507b2f2
+supports:
+- CLM-SCOPE2-PORTMAP
+claim_specs:
+  CLM-SCOPE2-PORTMAP: 1d9fe94a1c8a9f032ba5fe61ac0425e23b91e1c59261e499e487f0b9a61595f5
+input_exports:
+  CTX-PORTMAP: b00100e1a9d6d88e9c38931f984d3517f882df52d0a750bf10e8ef2ea7eea4fd
+  CTX-DEPS: 6752d4b84c8c5789fa38daa944b123f878306dd23c81d3d7a166d500d53c1b8d
+subject: ca64b0d9fe8bc95e2c5de28874f9365a0bb66b2b9ae259a411bff40f7164ac96

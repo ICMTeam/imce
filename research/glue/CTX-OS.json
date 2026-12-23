@@ -8,13 +8,13 @@
         "AGENTS.md": "8c43046d1521c7cfad353da05759ae7374faa4e33995b9b99da4b31c306d4088",
         "CLAUDE.md": "48070ce4dc18c6fc297a6b586ee11916d0668f848568f9f351590043d7ff9c19",
         "README.md": "1dcbee28b886fbbafcdd64a64fb99d2fe7c4aaf9c742490b232f1e6cf6367ff5",
-        "claim": "35ed44bd20616c2f90d67bd68c360e4752a4ee7a347c81c495833d6c1cab0a1b",
+        "claim": "e85cc9c73f6b7c2d9d980b2dc8815447558d92b80609a09316387c7687d0bdcb",
         "docs/CODING_STANDARD.md": "7d76b3fcb4b9d741de777355892f32a5cdfaf43ca9957b3aa573f10d433c1362",
         "docs/OS.md": "4400f498eba2834f65b5b0a52654bd88c7a3d4b604a401ff9598f145d0f4124e",
         "docs/PLAN.md": "c3f2ade86ddd8d7848659fb98131ed575b57e0cbaefe2a200cbc6dd2dfe4e7b1",
         "docs/architecture/README.md": "950945681c88714d92524f231ac6b157538887a336cd505a77ebd819a5030dab",
         "docs/architecture/modules.csv": "3856a1c8c380080b5be588aae6de5269dff92ccdd68cd73866d0b0b63507b2f2",
-        "docs/decisions/README.md": "06ab654c19c4d23867dd30e7332b26e00a0ac7d56a356bda55fa1413db02763e",
+        "docs/decisions/README.md": "8931075dbbb0ffaaa15555c6bcb4a4c8df6cdcc72fd47dcecc13e8c2d23b635f",
         "research/contexts": "9a392bd9dccd2f7c1059fac030065ba34b7bf456cf94d33ab4134eeabfd623a7",
         "research/covers": "3a79c83e705c8a4c049e4dc700fcd39a8cc2d8209ed5ac9c80eae51c349c5d26",
         "research/evidence/.gitattributes": "60966ee83fcc3fa00c30538f3e33069a7ae2ebc26b25d830b38f423dc84dfa63",
@@ -40,15 +40,15 @@
         "AGENTS.md": "8c43046d1521c7cfad353da05759ae7374faa4e33995b9b99da4b31c306d4088",
         "CLAUDE.md": "48070ce4dc18c6fc297a6b586ee11916d0668f848568f9f351590043d7ff9c19",
         "README.md": "1dcbee28b886fbbafcdd64a64fb99d2fe7c4aaf9c742490b232f1e6cf6367ff5",
-        "claim": "e3302f86cf8e62b0163d8dc96bfc97d1c2a87e08960f9552ae7503ca9c468db4",
+        "claim": "e4d8bf132e933831b026f736ac39ccd46afc7ef7db0ec3f6db2cbb7576d9f496",
         "docs/CODING_STANDARD.md": "7d76b3fcb4b9d741de777355892f32a5cdfaf43ca9957b3aa573f10d433c1362",
         "docs/OS.md": "4400f498eba2834f65b5b0a52654bd88c7a3d4b604a401ff9598f145d0f4124e",
         "docs/PLAN.md": "c3f2ade86ddd8d7848659fb98131ed575b57e0cbaefe2a200cbc6dd2dfe4e7b1",
         "docs/architecture/README.md": "950945681c88714d92524f231ac6b157538887a336cd505a77ebd819a5030dab",
         "docs/architecture/applications.md": "d79a6c4d59c3e887d4256a64d02c8b440458bd72663af563efc4eb8997415ce5",
         "docs/architecture/modules.csv": "3856a1c8c380080b5be588aae6de5269dff92ccdd68cd73866d0b0b63507b2f2",
-        "docs/decisions": "4dcd6639d502d8fbdce91843b5120fa7c331a0625eb2d7e959d0b3eba8140f35",
-        "docs/decisions/README.md": "06ab654c19c4d23867dd30e7332b26e00a0ac7d56a356bda55fa1413db02763e",
+        "docs/decisions": "a51543a59e8b2c45c1adb10aa311210000c8bbe75dbddd6553e972af175f9df8",
+        "docs/decisions/README.md": "8931075dbbb0ffaaa15555c6bcb4a4c8df6cdcc72fd47dcecc13e8c2d23b635f",
         "docs/environment/gpu-host.md": "02736224e0a9a0ff240cef53e074ecb38a6e2a9bfff4e37cd749d75c957e368c",
         "docs/mathematics/benchmarks.md": "3771ea5fe765b004b39d03ff29cb3a83f8c3578d69f8372f8c27e45a509ab388",
         "docs/mathematics/error-and-cost.md": "7adf63746784ca5745bbc8b55970edfdcbf11bfd10a6ae6f22fa556d2d0e39fe",
@@ -78,15 +78,15 @@
         "AGENTS.md": "8c43046d1521c7cfad353da05759ae7374faa4e33995b9b99da4b31c306d4088",
         "CLAUDE.md": "48070ce4dc18c6fc297a6b586ee11916d0668f848568f9f351590043d7ff9c19",
         "README.md": "1dcbee28b886fbbafcdd64a64fb99d2fe7c4aaf9c742490b232f1e6cf6367ff5",
-        "claim": "b27b75fc4526e83eb153a2ad17c6b214812581149c0acad36d89a59fd0186737",
+        "claim": "5d2684a5f7814c32c23ca9f71fb2c281d832e61758556f1f904a67386f5809fa",
         "docs/CODING_STANDARD.md": "7d76b3fcb4b9d741de777355892f32a5cdfaf43ca9957b3aa573f10d433c1362",
         "docs/OS.md": "4400f498eba2834f65b5b0a52654bd88c7a3d4b604a401ff9598f145d0f4124e",
         "docs/PLAN.md": "c3f2ade86ddd8d7848659fb98131ed575b57e0cbaefe2a200cbc6dd2dfe4e7b1",
         "docs/architecture/README.md": "950945681c88714d92524f231ac6b157538887a336cd505a77ebd819a5030dab",
         "docs/architecture/applications.md": "d79a6c4d59c3e887d4256a64d02c8b440458bd72663af563efc4eb8997415ce5",
         "docs/architecture/modules.csv": "3856a1c8c380080b5be588aae6de5269dff92ccdd68cd73866d0b0b63507b2f2",
-        "docs/decisions": "4dcd6639d502d8fbdce91843b5120fa7c331a0625eb2d7e959d0b3eba8140f35",
-        "docs/decisions/README.md": "06ab654c19c4d23867dd30e7332b26e00a0ac7d56a356bda55fa1413db02763e",
+        "docs/decisions": "a51543a59e8b2c45c1adb10aa311210000c8bbe75dbddd6553e972af175f9df8",
+        "docs/decisions/README.md": "8931075dbbb0ffaaa15555c6bcb4a4c8df6cdcc72fd47dcecc13e8c2d23b635f",
         "docs/environment/gpu-host.md": "02736224e0a9a0ff240cef53e074ecb38a6e2a9bfff4e37cd749d75c957e368c",
         "docs/mathematics/benchmarks.md": "3771ea5fe765b004b39d03ff29cb3a83f8c3578d69f8372f8c27e45a509ab388",
         "docs/mathematics/error-and-cost.md": "7adf63746784ca5745bbc8b55970edfdcbf11bfd10a6ae6f22fa556d2d0e39fe",
@@ -108,7 +108,7 @@
       "status": "verified"
     }
   },
-  "commit": "2f30d255aed2f9d31df8163d5fb7d68d89c6fa6d",
+  "commit": "c85236419ededd196ed66a7c36adeef134cbb379",
   "context": "CTX-OS",
   "context_hash": "2dd1d279b5675e0c815637377968148faf63f433c52d2d94fc53dc2444d7c023",
   "evidence": {
@@ -123,10 +123,10 @@
       "type": "test",
       "verdict": "pass"
     },
-    "EVD-OS-REVIEW-78": {
+    "EVD-OS-REVIEW-81": {
       "by": "codex",
       "sources": [
-        "a117c17e3bb0eecf0b01ef47d1107cc1c8f28e7542ba4fb2cb54e6c43c9dffc2"
+        "e7afc32ba2399b86802fde1f14e16477194022501c6781f2003a0046f34f3eee"
       ],
       "tested_inputs": {
         ".claude/skills/imce-dev": "c38c0697721ff7e5b689df315afbc6dcd346174a70783ced3f284096ee32be3a",
@@ -139,7 +139,7 @@
         "docs/PLAN.md": "c3f2ade86ddd8d7848659fb98131ed575b57e0cbaefe2a200cbc6dd2dfe4e7b1",
         "docs/architecture/README.md": "950945681c88714d92524f231ac6b157538887a336cd505a77ebd819a5030dab",
         "docs/architecture/modules.csv": "3856a1c8c380080b5be588aae6de5269dff92ccdd68cd73866d0b0b63507b2f2",
-        "docs/decisions/README.md": "06ab654c19c4d23867dd30e7332b26e00a0ac7d56a356bda55fa1413db02763e",
+        "docs/decisions/README.md": "8931075dbbb0ffaaa15555c6bcb4a4c8df6cdcc72fd47dcecc13e8c2d23b635f",
         "research/contexts": "9a392bd9dccd2f7c1059fac030065ba34b7bf456cf94d33ab4134eeabfd623a7",
         "research/covers": "3a79c83e705c8a4c049e4dc700fcd39a8cc2d8209ed5ac9c80eae51c349c5d26",
         "research/evidence/.gitattributes": "60966ee83fcc3fa00c30538f3e33069a7ae2ebc26b25d830b38f423dc84dfa63",
@@ -154,10 +154,10 @@
       "type": "review",
       "verdict": "pass"
     },
-    "EVD-OS-TESTS-76": {
+    "EVD-OS-TESTS-79": {
       "by": "claude",
       "sources": [
-        "3cd5120fc11130599aa5738baeac4b523f1f313907426811ed48431f0c29e6de"
+        "e9452bc54985024701fdfef53f6d62c1775a388d578bf34402f8348da50e27b0"
       ],
       "tested_inputs": {
         ".claude/settings.json": "99bd893de721037b07038f6d9072085c0c3ef3bd6cad056b047237840615d422",
@@ -171,7 +171,7 @@
         "docs/architecture/README.md": "950945681c88714d92524f231ac6b157538887a336cd505a77ebd819a5030dab",
         "docs/architecture/applications.md": "d79a6c4d59c3e887d4256a64d02c8b440458bd72663af563efc4eb8997415ce5",
         "docs/architecture/modules.csv": "3856a1c8c380080b5be588aae6de5269dff92ccdd68cd73866d0b0b63507b2f2",
-        "docs/decisions": "4dcd6639d502d8fbdce91843b5120fa7c331a0625eb2d7e959d0b3eba8140f35",
+        "docs/decisions": "a51543a59e8b2c45c1adb10aa311210000c8bbe75dbddd6553e972af175f9df8",
         "docs/environment/gpu-host.md": "02736224e0a9a0ff240cef53e074ecb38a6e2a9bfff4e37cd749d75c957e368c",
         "docs/mathematics/benchmarks.md": "3771ea5fe765b004b39d03ff29cb3a83f8c3578d69f8372f8c27e45a509ab388",
         "docs/mathematics/error-and-cost.md": "7adf63746784ca5745bbc8b55970edfdcbf11bfd10a6ae6f22fa556d2d0e39fe",
@@ -191,10 +191,10 @@
       "type": "test",
       "verdict": "pass"
     },
-    "EVD-OS-VALIDATE-77": {
+    "EVD-OS-VALIDATE-80": {
       "by": "claude",
       "sources": [
-        "b201520fd2a7b008a6c1cc9de8a9e5b30efcc09fdca762655a7e28b931b82ee0"
+        "25bdc3f174b3948a49885e316c5869ee69e615b918952f41cac2188869f52fb3"
       ],
       "tested_inputs": {
         ".claude/settings.json": "99bd893de721037b07038f6d9072085c0c3ef3bd6cad056b047237840615d422",
@@ -204,7 +204,7 @@
         "docs/architecture/README.md": "950945681c88714d92524f231ac6b157538887a336cd505a77ebd819a5030dab",
         "docs/architecture/applications.md": "d79a6c4d59c3e887d4256a64d02c8b440458bd72663af563efc4eb8997415ce5",
         "docs/architecture/modules.csv": "3856a1c8c380080b5be588aae6de5269dff92ccdd68cd73866d0b0b63507b2f2",
-        "docs/decisions": "4dcd6639d502d8fbdce91843b5120fa7c331a0625eb2d7e959d0b3eba8140f35",
+        "docs/decisions": "a51543a59e8b2c45c1adb10aa311210000c8bbe75dbddd6553e972af175f9df8",
         "docs/environment/gpu-host.md": "02736224e0a9a0ff240cef53e074ecb38a6e2a9bfff4e37cd749d75c957e368c",
         "docs/mathematics/benchmarks.md": "3771ea5fe765b004b39d03ff29cb3a83f8c3578d69f8372f8c27e45a509ab388",
         "docs/mathematics/error-and-cost.md": "7adf63746784ca5745bbc8b55970edfdcbf11bfd10a6ae6f22fa556d2d0e39fe",
@@ -229,10 +229,10 @@
     "docs/OS.md#binding-rules": "abd853e24b836c545ebec71069e85281bc09152fc34bcee871df2959297f8407"
   },
   "gate": "M0",
-  "glued_at": "2026-12-23T03:55:13+00:00",
+  "glued_at": "2026-12-23T04:26:29+00:00",
   "implementer": "claude",
   "input_exports": {},
-  "manifest_hash": "51f46b846d122c77b2ba7debe26b161e2c78038184d8a2f94237df9d586101bf",
+  "manifest_hash": "642c039c4d4ab1cd596256e1d4f9db76d890c3b06f3927fda71a28782fbfdd44",
   "outputs": {
     ".claude/skills/imce-dev": "c38c0697721ff7e5b689df315afbc6dcd346174a70783ced3f284096ee32be3a",
     "AGENTS.md": "8c43046d1521c7cfad353da05759ae7374faa4e33995b9b99da4b31c306d4088",
@@ -241,7 +241,7 @@
     "docs/CODING_STANDARD.md": "7d76b3fcb4b9d741de777355892f32a5cdfaf43ca9957b3aa573f10d433c1362",
     "docs/OS.md": "4400f498eba2834f65b5b0a52654bd88c7a3d4b604a401ff9598f145d0f4124e",
     "docs/PLAN.md": "c3f2ade86ddd8d7848659fb98131ed575b57e0cbaefe2a200cbc6dd2dfe4e7b1",
-    "docs/decisions/README.md": "06ab654c19c4d23867dd30e7332b26e00a0ac7d56a356bda55fa1413db02763e",
+    "docs/decisions/README.md": "8931075dbbb0ffaaa15555c6bcb4a4c8df6cdcc72fd47dcecc13e8c2d23b635f",
     "research/evidence/.gitattributes": "60966ee83fcc3fa00c30538f3e33069a7ae2ebc26b25d830b38f423dc84dfa63",
     "research/history": "7ac314f2ccb00b3e7929d3820315824c943f0f8e1b218b3bc5f1903105587469",
     "research/project.yaml": "a97f56a8698a4c4e5448cd3b0864ec952103050807ef3aa5e25ae1712e81da04",

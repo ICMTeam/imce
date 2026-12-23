@@ -1,0 +1,25 @@
+kind: Evidence
+id: EVD-SCOPE2-PORTMAP-23
+type: test
+by: claude
+verdict: pass
+commit: 2b116fc24d73034a259758cf63878e18348515c8
+command: python3 -I tests/capabilities/check_port_map_2.py <imce-root> <refs-root
+  at docs/references.lock pins>
+recorded_at: '2026-12-23T05:07:29+00:00'
+sources:
+- path: research/evidence/files/CTX-SCOPE-2/portmap-23.txt
+  sha256: 65dd5a30b99b73631b87ec2c006c354388b37515b06f5b4b25504fa3960bf891
+tested_inputs:
+  docs/port-map-2.md: eadb571d8b12f16012676893ae710a4a424fadac0d0f62d764e1f30aae27a192
+  tests/capabilities: 6c394a64e4b1968272de88bbd3cb72742b8505698d9c0f44ef943c000df40511
+  docs/port-map.md: e38985b409707e8aa7a346e47548cc777535268b5f4ae3bad3d2e43971527697
+  docs/references.lock: 56b7c79a42cb1d9420a6e3175a2416ac64585058294d60e94834d0febd2a1ae7
+supports:
+- CLM-SCOPE2-PORTMAP
+claim_specs:
+  CLM-SCOPE2-PORTMAP: 1d9fe94a1c8a9f032ba5fe61ac0425e23b91e1c59261e499e487f0b9a61595f5
+input_exports:
+  CTX-PORTMAP: b00100e1a9d6d88e9c38931f984d3517f882df52d0a750bf10e8ef2ea7eea4fd
+  CTX-DEPS: 6752d4b84c8c5789fa38daa944b123f878306dd23c81d3d7a166d500d53c1b8d
+subject: ca64b0d9fe8bc95e2c5de28874f9365a0bb66b2b9ae259a411bff40f7164ac96

@@ -1,0 +1,30 @@
+kind: Evidence
+id: EVD-SCOPE2-CTEST-1
+type: test
+by: claude
+verdict: fail
+commit: 19a2986f3b6b5f16251fc05e7d40a3c2d20fe499
+command: cmake --preset gcc-debug && ctest --preset gcc-debug -L capabilities --output-junit
+  <out.xml>
+recorded_at: '2026-12-23T04:26:51+00:00'
+sources:
+- path: research/evidence/files/CTX-SCOPE-2/ctest-1.txt
+  sha256: bdfb3ef10c43104f5d3cadeb38ac220ce78145f2ef0d91bd536182cfb2e75c71
+- path: research/evidence/files/CTX-SCOPE-2/ctest-1.xml
+  sha256: ce1eed3dfad549bd75ba24a3d3c4f80ab8f89faed0b03a30866bf1bd8bca3169
+tested_inputs:
+  docs/capabilities.yaml: 3345d30ade6c8535fef499a3fa180d7bdb0101b2f4cea1e9b9c04183d58a284f
+  docs/port-map-2.md: 8b468078befa9eacb8ccd2b3e5d9dc9087ba583ceb6f6e63aaeff2aa29e12cf7
+  docs/decisions/0016-numerical-providers.md: 5e8c77c2b39b59f57ffa121c4212332e0c595d5ba841e5451d779faf913ba082
+  tests/capabilities: b970c084ddca818af7ab9ed130c7fc76508e9bc27776f1bfef2983ee7ea907d3
+  docs/PLAN.md: c3f2ade86ddd8d7848659fb98131ed575b57e0cbaefe2a200cbc6dd2dfe4e7b1
+supports:
+- CLM-SCOPE2-MANIFEST
+- CLM-SCOPE2-PORTMAP
+claim_specs:
+  CLM-SCOPE2-MANIFEST: e27998c35d647305b3cc5233334d1ea456cbd5ee0cc1bd8cede2d4e5858b6f71
+  CLM-SCOPE2-PORTMAP: edb18886b31876c837353ad7ff98d0dcba43e7978593ad134821fa2f645d618d
+input_exports:
+  CTX-PORTMAP: b00100e1a9d6d88e9c38931f984d3517f882df52d0a750bf10e8ef2ea7eea4fd
+  CTX-DEPS: 6752d4b84c8c5789fa38daa944b123f878306dd23c81d3d7a166d500d53c1b8d
+subject: 1643fd10f5c2ee1b1a2f0cbbc5f3c188e0db93ebec6044ae11fab283149b0dee

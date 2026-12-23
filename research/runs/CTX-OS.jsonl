@@ -54,3 +54,12 @@
 {"commit": "2f30d255aed2f9d31df8163d5fb7d68d89c6fa6d", "context": "CTX-OS", "event": "claim:seal", "note": "CLM-OS-REFUSALS", "time": "2026-12-23T03:55:08+00:00"}
 {"commit": "2f30d255aed2f9d31df8163d5fb7d68d89c6fa6d", "context": "CTX-OS", "event": "claim:seal", "note": "CLM-OS-CI", "time": "2026-12-23T03:55:10+00:00"}
 {"commit": "2f30d255aed2f9d31df8163d5fb7d68d89c6fa6d", "context": "CTX-OS", "event": "glue", "manifest_hash": "51f46b846d122c77b2ba7debe26b161e2c78038184d8a2f94237df9d586101bf", "time": "2026-12-23T03:55:13+00:00"}
+{"commit": "fa73e336b2ff64bca3cab60a12434fd52329997c", "context": "CTX-OS", "event": "status:active", "implementer": "claude", "time": "2026-12-23T04:21:09+00:00"}
+{"commit": "fa73e336b2ff64bca3cab60a12434fd52329997c", "context": "CTX-OS", "event": "problem", "note": "CTX-SCOPE-2 must link its new ADR 0016 in docs/decisions/README.md (validate P12), a CTX-OS output, so CTX-OS is re-verified on ctx/ctx-scope-2 (exports unchanged). Every node that writes an ADR (0013 CTX-WEB-ODE, 0014 CTX-AI-ASSIST, ...) will reopen CTX-OS the same way; proposal: make docs/decisions/README.md a shared path (each node its own row).", "time": "2026-12-23T04:21:09+00:00"}
+{"commit": "fa73e336b2ff64bca3cab60a12434fd52329997c", "context": "CTX-OS", "event": "evidence:pass", "note": "EVD-OS-TESTS-79 test by claude", "time": "2026-12-23T04:22:05+00:00"}
+{"commit": "fa73e336b2ff64bca3cab60a12434fd52329997c", "context": "CTX-OS", "event": "evidence:pass", "note": "EVD-OS-VALIDATE-80 test by claude", "time": "2026-12-23T04:22:11+00:00"}
+{"commit": "c85236419ededd196ed66a7c36adeef134cbb379", "context": "CTX-OS", "event": "evidence:pass", "note": "EVD-OS-REVIEW-81 review by codex", "time": "2026-12-23T04:26:27+00:00"}
+{"commit": "c85236419ededd196ed66a7c36adeef134cbb379", "context": "CTX-OS", "event": "claim:seal", "note": "CLM-OS-VALID", "time": "2026-12-23T04:26:28+00:00"}
+{"commit": "c85236419ededd196ed66a7c36adeef134cbb379", "context": "CTX-OS", "event": "claim:seal", "note": "CLM-OS-REFUSALS", "time": "2026-12-23T04:26:28+00:00"}
+{"commit": "c85236419ededd196ed66a7c36adeef134cbb379", "context": "CTX-OS", "event": "claim:seal", "note": "CLM-OS-CI", "time": "2026-12-23T04:26:29+00:00"}
+{"commit": "c85236419ededd196ed66a7c36adeef134cbb379", "context": "CTX-OS", "event": "glue", "manifest_hash": "642c039c4d4ab1cd596256e1d4f9db76d890c3b06f3927fda71a28782fbfdd44", "time": "2026-12-23T04:26:29+00:00"}
