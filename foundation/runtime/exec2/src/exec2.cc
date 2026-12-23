@@ -8,7 +8,7 @@
 
 #include "imce/foundation/core/result.h"
 #include "imce/foundation/core/status.h"
-#include "imce/foundation/runtime/buffer.h"
+#include "imce/foundation/runtime/device.h"
 #include "imce/foundation/runtime/exec2/context.h"
 #include "imce/foundation/runtime/memory_space.h"
 #include "imce/foundation/runtime/parallel.h"
@@ -69,14 +69,14 @@ Status CheckContext(const ExecutionContext& context) noexcept {
 }
 
 Stream StreamAccess::Make(int device, void* native) noexcept {
-  return Stream(device, native);
+  return {device, native};
 }
 
 }  // namespace internal_exec2
 
 ExecutionContext ExecutionContext::Device(const Stream& stream) noexcept {
-  return ExecutionContext(MemorySpace::kDevice, stream.device(),
-                          stream.native(), HostBackend::kAutomatic, 0);
+  return {MemorySpace::kDevice, stream.device(), stream.native(),
+          HostBackend::kAutomatic, 0};
 }
 
 Result<Stream> CreateStream(int device) noexcept {

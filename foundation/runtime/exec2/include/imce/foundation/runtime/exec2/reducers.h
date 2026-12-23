@@ -43,7 +43,7 @@ concept ReducerScalar =
 /**
  * @brief What ParallelReduce needs of a reducer `R`.
  *
- * `R::input_type` is what the loop body returns for one index and
+ * `R::InputType` is what the loop body returns for one index and
  * `R::value_type` the partial and final value, which must be a
  * BufferElement (it is copied between memory spaces). `Identity()`,
  * `Lift(term, position)` and `Join(a, b)` must be callable on the host and,
@@ -57,7 +57,7 @@ template <typename R>
 concept Reducer =
     std::is_trivially_copyable_v<R> && BufferElement<typename R::value_type> &&
     requires(const R reducer, typename R::value_type a,
-             typename R::input_type term, index_t position) {
+             typename R::InputType term, index_t position) {
       { reducer.Identity() } -> std::same_as<typename R::value_type>;
       { reducer.Lift(term, position) } -> std::same_as<typename R::value_type>;
       { reducer.Join(a, a) } -> std::same_as<typename R::value_type>;
@@ -173,7 +173,7 @@ struct Located {
 template <ReducerScalar T>
 struct SumReducer {
   /** @brief What the loop body returns. */
-  using input_type = T;
+  using InputType = T;
   /** @brief The partial and final value. */
   using value_type = T;
   /**
@@ -213,7 +213,7 @@ struct SumReducer {
 template <ReducerScalar T>
 struct MinReducer {
   /** @brief What the loop body returns. */
-  using input_type = T;
+  using InputType = T;
   /** @brief The partial and final value. */
   using value_type = T;
   /**
@@ -255,7 +255,7 @@ struct MinReducer {
 template <ReducerScalar T>
 struct MaxReducer {
   /** @brief What the loop body returns. */
-  using input_type = T;
+  using InputType = T;
   /** @brief The partial and final value. */
   using value_type = T;
   /**
@@ -295,7 +295,7 @@ struct MaxReducer {
 template <ReducerScalar T>
 struct ArgMinReducer {
   /** @brief What the loop body returns. */
-  using input_type = T;
+  using InputType = T;
   /** @brief The partial and final value. */
   using value_type = Located<T>;
   /**
@@ -351,7 +351,7 @@ struct ArgMinReducer {
 template <ReducerScalar T>
 struct ArgMaxReducer {
   /** @brief What the loop body returns. */
-  using input_type = T;
+  using InputType = T;
   /** @brief The partial and final value. */
   using value_type = Located<T>;
   /**
@@ -414,7 +414,7 @@ template <BufferElement T, class JoinFunction>
 class JoinReducer {
  public:
   /** @brief What the loop body returns. */
-  using input_type = T;
+  using InputType = T;
   /** @brief The partial and final value. */
   using value_type = T;
   /**

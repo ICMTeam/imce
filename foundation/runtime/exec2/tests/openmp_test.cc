@@ -13,12 +13,6 @@
 // contexts are refused with kUnavailable.
 #include <gtest/gtest.h>
 
-#include <atomic>
-#include <cstdint>
-#include <thread>
-#include <vector>
-
-#include "exec2_test_support.h"
 #include "imce/foundation/core/result.h"
 #include "imce/foundation/core/status.h"
 #include "imce/foundation/core/types.h"
@@ -30,20 +24,27 @@
 
 #ifdef IMCE_EXEC2_REQUIRE_OPENMP
 #include <omp.h>
+
+#include <atomic>
+#include <cstddef>
+#include <cstdint>
+#include <thread>
+#include <vector>
 #endif
 
 namespace {
 
-using imce::Determinism;
 using imce::ErrorCode;
 using imce::ExecutionContext;
 using imce::HostBackend;
 using imce::index_t;
 using imce::Range;
-using imce::Result;
 using imce::SumReducer;
 
 #ifdef IMCE_EXEC2_REQUIRE_OPENMP
+
+using imce::Determinism;
+using imce::Result;
 
 // What the loop body saw: the largest team size and which thread numbers
 // ran it.

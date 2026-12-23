@@ -13,6 +13,7 @@
 #include <gtest/gtest.h>
 
 #include <cstddef>
+#include <cstdint>
 #include <optional>
 #include <string>
 #include <utility>
@@ -47,7 +48,7 @@ inline constexpr bool kOpenMPBuild = false;
 #endif
 
 // The contexts the tests run in.
-enum class Kind {
+enum class Kind : std::uint8_t {
   kSerial,     // Host(kSerial)
   kAutomatic,  // Host()
   kOpenMP1,    // Host(kOpenMP, 1)
@@ -175,14 +176,14 @@ class InContext : public ::testing::TestWithParam<Kind> {
     }
   }
   // The context of the test; kStream without a device gives Device().
-  ExecutionContext context() const {
+  [[nodiscard]] ExecutionContext context() const {
     if (GetParam() == Kind::kStream && !kDeviceBuild) {
       return ExecutionContext::Device();
     }
     return ContextOf(GetParam(), stream_ ? &*stream_ : nullptr);
   }
-  MemorySpace space() const { return SpaceOf(GetParam()); }
-  bool runs() const { return Runs(GetParam()); }
+  [[nodiscard]] static MemorySpace space() { return SpaceOf(GetParam()); }
+  [[nodiscard]] static bool runs() { return Runs(GetParam()); }
 
  private:
   std::optional<Stream> stream_;

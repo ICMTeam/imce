@@ -494,7 +494,7 @@ Launched ParallelFor(const ExecutionContext& context, const Range<Rank>& range,
  *   with `reducer`, in `context`.
  *
  * `f` returns the term of a multi-index (convertible to
- * `R::input_type`); the requirements on `f` and `views` are those of
+ * `R::InputType`); the requirements on `f` and `views` are those of
  * ParallelFor. The order of the joins follows the context's Determinism
  * (see the file description, which also states the bound between
  * contexts). Completes before it returns: on the device the chunk results

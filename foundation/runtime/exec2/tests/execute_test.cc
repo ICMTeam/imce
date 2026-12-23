@@ -120,7 +120,7 @@ TEST_P(InContext, ParallelForVisitsEveryIndexOfRankTwoOnce) {
   }
   // [0, 37) x [0, 41).
   const Range<2> range(37, 41);
-  constexpr index_t kSize = 37 * 41;
+  constexpr index_t kSize = index_t{37} * 41;
   Buffer<double> out = Filled(space(), std::vector<double>(kSize, 0.0));
   Buffer<double> visits = Filled(space(), std::vector<double>(kSize, 0.0));
   const View<double> o = out.view();
@@ -150,7 +150,7 @@ TEST_P(InContext, ParallelForVisitsEveryIndexOfRankThreeOnce) {
   }
   // [2, 7) x [-1, 4) x [3, 9): extents 5, 5 and 6.
   const Range<3> range(MultiIndex<3>{{2, -1, 3}}, MultiIndex<3>{{7, 4, 9}});
-  constexpr index_t kSize = 5 * 5 * 6;
+  constexpr index_t kSize = index_t{5} * 5 * 6;
   Buffer<double> out = Filled(space(), std::vector<double>(kSize, 0.0));
   Buffer<double> visits = Filled(space(), std::vector<double>(kSize, 0.0));
   const View<double> o = out.view();
@@ -198,7 +198,7 @@ TEST_P(InContext, AnEmptyRangeRunsNothing) {
     ASSERT_TRUE(
         imce::ParallelFor(context(), empty, {v},
                           [=] IMCE_HOST_DEVICE(index_t, index_t, index_t) {
-                            static_cast<void>(CountVisit(&v[0]));
+                            static_cast<void>(CountVisit(v.data()));
                           })
             .ok());
   }

@@ -96,9 +96,7 @@ class ProcessGroup {
    * @brief The group of the calling process alone.
    * @return The group of size 1 in which this process has rank 0.
    */
-  [[nodiscard]] static constexpr ProcessGroup Self() noexcept {
-    return ProcessGroup();
-  }
+  [[nodiscard]] static constexpr ProcessGroup Self() noexcept { return {}; }
   /**
    * @brief The number of processes.
    * @return 1 in this version.
@@ -158,7 +156,7 @@ class ExecutionContext {
    */
   [[nodiscard]] static constexpr ExecutionContext Host(
       HostBackend backend = HostBackend::kAutomatic, int threads = 0) noexcept {
-    return ExecutionContext(MemorySpace::kHost, 0, nullptr, backend, threads);
+    return {MemorySpace::kHost, 0, nullptr, backend, threads};
   }
   /**
    * @brief Device work on the default stream of `device`.
@@ -170,8 +168,7 @@ class ExecutionContext {
    */
   [[nodiscard]] static constexpr ExecutionContext Device(
       int device = 0) noexcept {
-    return ExecutionContext(MemorySpace::kDevice, device, nullptr,
-                            HostBackend::kAutomatic, 0);
+    return {MemorySpace::kDevice, device, nullptr, HostBackend::kAutomatic, 0};
   }
   /**
    * @brief Device work on `stream`, on the stream's device.

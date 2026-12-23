@@ -19,10 +19,10 @@
 // scans exactly.
 #include <gtest/gtest.h>
 
+#include <bit>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
-#include <cstring>
 #include <limits>
 #include <optional>
 #include <string>
@@ -184,9 +184,12 @@ T ReferencePattern(const std::vector<T>& x) {
   return partial[0];
 }
 
-template <typename T>
-bool SameBits(T a, T b) {
-  return std::memcmp(&a, &b, sizeof(T)) == 0;
+// Bitwise equality of two floats or two doubles.
+inline bool SameBits(float a, float b) {
+  return std::bit_cast<std::uint32_t>(a) == std::bit_cast<std::uint32_t>(b);
+}
+inline bool SameBits(double a, double b) {
+  return std::bit_cast<std::uint64_t>(a) == std::bit_cast<std::uint64_t>(b);
 }
 
 // The contexts that run in this build, with names.
@@ -218,7 +221,7 @@ class Contexts {
       }
     }
   }
-  const std::vector<Named>& list() const { return list_; }
+  [[nodiscard]] const std::vector<Named>& list() const { return list_; }
 
  private:
   std::optional<Stream> stream_;

@@ -5,3 +5,4 @@
 {"commit": "5fd88f17eafa4b391f103fdf2ed437a7f2ab9afe", "context": "CTX-F-EXEC-2", "event": "evidence:pass", "note": "EVD-EXEC2-REVIEW-3 review by codex", "time": "2026-12-23T06:24:11+00:00"}
 {"commit": "adf5e353560baac867fadd84c4ff416ba17d703f", "context": "CTX-F-EXEC-2", "event": "evidence:pass", "note": "EVD-EXEC2-OPENMP-1 test by claude", "time": "2026-12-23T06:35:58+00:00"}
 {"commit": "adf5e353560baac867fadd84c4ff416ba17d703f", "context": "CTX-F-EXEC-2", "event": "evidence:pass", "note": "EVD-EXEC2-DEVICE-1 device by claude", "time": "2026-12-23T06:46:21+00:00"}
+{"commit": "d1d3ba090f9f5fea8326a998cc488f2850beff2a", "context": "CTX-F-EXEC-2", "event": "evidence:fail", "note": "EVD-EXEC2-DEBUG-GCC-1 test by claude", "time": "2026-12-23T10:33:39+00:00"}

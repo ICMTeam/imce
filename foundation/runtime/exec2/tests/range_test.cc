@@ -18,7 +18,6 @@ using imce::ErrorCode;
 using imce::index_t;
 using imce::MultiIndex;
 using imce::Range;
-using imce::Result;
 
 static_assert(imce::RangeRank<1> && imce::RangeRank<2> && imce::RangeRank<3>);
 static_assert(!imce::RangeRank<0> && !imce::RangeRank<4>);
