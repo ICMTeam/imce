@@ -1,0 +1,33 @@
+kind: Evidence
+id: EVD-EXEC2-DEVICE-2
+type: device
+by: claude
+verdict: pass
+commit: 7abf13d32016488bb8d28587c91d440e687e1706
+command: rm -rf build/cuda-gcc-debug && cmake --preset cuda-gcc-debug -DCMAKE_CUDA_COMPILER=/usr/local/cuda-13.3/bin/nvcc
+  && cmake --build --preset cuda-gcc-debug && ctest --test-dir build/cuda-gcc-debug
+  -R '^imce[.]foundation[.]runtime[.]' -V && rm -rf build/cuda-gcc-release && cmake
+  --preset cuda-gcc-release -DCMAKE_CUDA_COMPILER=/usr/local/cuda-13.3/bin/nvcc
+  && cmake --build --preset cuda-gcc-release && ctest --test-dir build/cuda-gcc-release
+  -R '^imce[.]foundation[.]runtime[.]' -V (RTX 3060, CUDA 13.3)
+recorded_at: '2026-12-23T10:49:50+00:00'
+sources:
+- path: research/evidence/files/CTX-F-EXEC-2/device-cuda-sm86-2.log
+  sha256: 367eeedfea674fe9b5dc86ee2e59e5fb93002ba337a83d59b97a534ebf522d87
+tested_inputs:
+  foundation/runtime: 36cf9b6e96dcf82c53da808c0e8a5c57a98c803686924023ec4e72c826bca807
+  foundation/runtime/exec2: 0d973464dd968ef5b3c8ff5d4ee60a3219dc653b0c690e6040579be7d8a0afd5
+  research/interfaces/execution-2.json: 21859290945f2aac8a90fbb320e1bae392e8730b4d27d54fa103e75db1908364
+supports:
+- CLM-EXEC2-PRIMITIVES
+- CLM-EXEC2-REPRODUCIBLE
+- CLM-EXEC2-EXTENSIBLE
+claim_specs:
+  CLM-EXEC2-PRIMITIVES: 0864227c917b9d96c9346c5b7d08beaad0d787b340020915301660eb494dbf38
+  CLM-EXEC2-REPRODUCIBLE: 428f56be3897f8b72562c5600a490e69526258caf7b5132d8e329931e4885211
+  CLM-EXEC2-EXTENSIBLE: 172e56d279eb1df51bb3936131b4c0d8c3b3b8fe5a6d4bad296e728334f67e7a
+config: cuda-sm86
+input_exports:
+  CTX-F-RUNTIME: 724d141459816ca9422c7d28b0ca1bf51b8d7bb4a96a63ca98bd572cde9e6860
+  CTX-SCOPE-2: 33278ea087e726699dbfb49f7b3cf09555bb7e26ae81262d1588c0ebeea94ab0
+subject: 8100ae9cf0bd93d345700e22480bcf178c7e4996ed13cb41f6770645da4cadaa
