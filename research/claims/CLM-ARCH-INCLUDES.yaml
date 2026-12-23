@@ -21,7 +21,7 @@ statement: 'tests/architecture/check_includes.py, the architecture check of incl
   compilation (a directive under #if 0 counts), its handling of symbolic links is
   not exercised by a fixture, and it is a lexical check, not a proof that no upward
   dependency can escape it.'
-status: verified
+status: proposed
 inputs:
 - tests/architecture
 - foundation

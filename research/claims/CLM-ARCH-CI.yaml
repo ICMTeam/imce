@@ -8,10 +8,12 @@ statement: 'The tests run in CI under the milestone policy of docs/OS.md section
   --preset <preset>) of the build workflow .github/workflows/build.yml, which runs
   on pushes to main, on pull requests that are not drafts (opened, reopened, marked
   ready or updated by a push) and on manual dispatch, runs every imce.architecture.*
-  test in each of its four jobs (cpu-debug and cpu-release, each with g++-15 and
-  clang++-21), and a manually dispatched run of that workflow on this node''s branch
-  passed with all of them run and passed in each job.'
-status: verified
+  test in each of the four jobs of its cpu matrix (the presets gcc-debug, gcc-release,
+  clang-debug and clang-release, built with g++-15 or clang++-21, whose test presets
+  leave out only the tests labelled once or docs, which the architecture tests are
+  not), and a manually dispatched run of that workflow on this node''s branch passed
+  with all of them run and passed in each of those four jobs.'
+status: proposed
 inputs:
 - tests/architecture
 - .github/workflows/build.yml

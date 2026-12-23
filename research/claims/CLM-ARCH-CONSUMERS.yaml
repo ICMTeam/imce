@@ -80,7 +80,7 @@ statement: 'For each of foundation, kernels, solvers and engine, the CTest test
   It judges what the codemodel and Ninja''s graph and commands record, not what
   the toolchain reads at run time; the scan of command text does not read scripts
   or files, or decode option forms outside that list.'
-status: verified
+status: proposed
 inputs:
 - tests/architecture
 - CMakeLists.txt
