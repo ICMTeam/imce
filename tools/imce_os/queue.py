@@ -5,26 +5,37 @@ history repair: research/history/2026-12-23-lead-decision-history.md).
 Sessions may write code in parallel; builds and tests run strictly one at a
 time on this machine. A lane submits a request (a commit, the commands of
 one configuration and the paths the run tests); one runner per machine,
-guarded by a lock, takes the requests in submission order and runs each at
-low CPU and I/O priority in its own clean worktree at exactly that commit,
-keeping the build directories (``build/``) and the dependency cache
-(``.imce/``) of that worktree between requests. Before the commands it
-takes the same digest ``run begin`` takes (``ops.inputs_digest``) and after
-them checks that the run left it unchanged.
+guarded by a lock that does not depend on the repository, takes the
+requests of every repository on the machine in submission order and runs
+each at low CPU and I/O priority in its own clean worktree of that
+repository at exactly that commit, keeping the build directories
+(``build/``) and the dependency cache (``.imce/``) of that worktree between
+requests. The commands of a request run as one shell expression, the one
+recorded as the result's command (joined with `` && ``). Before them the
+runner takes the same digest ``run begin`` takes (``ops.inputs_digest``)
+and after them checks that the run left it unchanged.
+
+Every command process inherits an execution lock, so a request cut off with
+its runner (killed, or the machine restarted) is run again from the start
+only once every process of the earlier attempt has ended: a new runner
+stops the process groups recorded for a cut-off attempt and then waits for
+the lock.
 
 The lane that submitted records the result with ``evidence add --begin``
 and that digest: the record is refused when the tested content, claim
 specifications or prerequisites in the lane's tree differ from what the
 runner ran. The verdict is the commands' own outcome (all exited 0).
 
-Requests and results live outside the tracked tree, in ``$IMCE_QUEUE_DIR``
-or ``~/.cache/imce-queue/<id of the repository's Git directory>``::
+Everything lives outside the tracked tree, under ``~/.cache``::
 
-    requests/<id>.json         the request, written once
-    results/<id>/running.json  a run started (cut off when no runner holds the lock)
-    results/<id>/output.log    its output, rewritten from the start by every attempt
-    results/<id>/result.json   the finished result
-    runner.lock, submit.lock, worktree/
+    imce-queue-runner.lock     one runner per machine (per user's home)
+    imce-queue-exec.lock       held by every process of the running request
+    imce-queue/submit.lock
+    imce-queue/requests/<id>.json         the request, written once
+    imce-queue/results/<id>/running.json  a run started (cut off when no runner holds the lock)
+    imce-queue/results/<id>/output.log    its output, rewritten by every attempt
+    imce-queue/results/<id>/result.json   the finished result
+    imce-queue/worktrees/<repository key>/
 """
 
 from __future__ import annotations
@@ -59,23 +70,33 @@ def _git(cwd: Path, *args: str) -> str:
                           capture_output=True, text=True).stdout.strip()
 
 
+def _cache() -> Path:
+    return (Path.home() / ".cache").resolve()
+
+
+def runner_lock() -> Path:
+    """The machine's runner lock: one path for every repository and checkout."""
+    return _cache() / "imce-queue-runner.lock"
+
+
+def exec_lock() -> Path:
+    """Held through inherited descriptors by every process of a running request."""
+    return _cache() / "imce-queue-exec.lock"
+
+
 def queue_dir(root: Path) -> Path:
-    """The queue's directory: ``$IMCE_QUEUE_DIR``, else one per repository
-    (shared by its worktrees) under ``~/.cache/imce-queue``. Never inside
-    the checkout."""
-    env = os.environ.get("IMCE_QUEUE_DIR")
-    if env:
-        path = Path(env).expanduser().resolve()
-    else:
-        common = Path(_git(root, "rev-parse", "--path-format=absolute",
-                           "--git-common-dir")).resolve()
-        key = hashlib.sha256(str(common).encode("utf-8")).hexdigest()[:12]
-        path = (Path.home() / ".cache" / "imce-queue" / key).resolve()
+    """The machine's queue (``~/.cache/imce-queue``), shared by every
+    repository and worktree. Never inside the checkout."""
+    path = _cache() / "imce-queue"
     top = root.resolve()
     if path == top or top in path.parents:
-        raise StateError(f"the queue directory {path} lies inside the checkout; "
-                         "set IMCE_QUEUE_DIR outside it")
+        raise StateError(f"the queue directory {path} lies inside the checkout {top}")
     return path
+
+
+def _repository(root: Path) -> str:
+    return str(Path(_git(root, "rev-parse", "--path-format=absolute",
+                         "--git-common-dir")).resolve())
 
 
 def _write_json(path: Path, data: Any) -> None:
@@ -115,7 +136,7 @@ def submit(root: Path, commands: list[str], tested: list[str], config: str,
         _write_json(qdir / "requests" / f"{req_id}.json", {
             "id": req_id, "commit": full, "config": config, "commands": list(commands),
             "tested": sorted(set(tested)), "submitted_at": _now(),
-            "submitted_from": str(root.resolve())})
+            "repository": _repository(root), "submitted_from": str(root.resolve())})
     return req_id
 
 
@@ -126,8 +147,8 @@ def _requests(qdir: Path) -> list[dict[str, Any]]:
     return [_read_json(p) for p in sorted(folder.glob("*.json")) if _ID.match(p.stem)]
 
 
-def _runner_active(qdir: Path) -> bool:
-    path = qdir / "runner.lock"
+def _runner_active() -> bool:
+    path = runner_lock()
     if not path.exists():
         return False
     with open(path, "a") as lock:
@@ -143,7 +164,7 @@ def status(root: Path) -> list[dict[str, Any]]:
     """Every request with its state: pending, running, interrupted (cut off;
     the next runner runs it again from the start) or done."""
     qdir = queue_dir(root)
-    active = _runner_active(qdir)
+    active = _runner_active()
     rows = []
     for req in _requests(qdir):
         res = qdir / "results" / req["id"]
@@ -225,10 +246,13 @@ def _toolchain() -> dict[str, str]:
     return found
 
 
-def _prepare_worktree(root: Path, qdir: Path, commit: str) -> Path:
-    """The runner's worktree, checked out clean at exactly ``commit``; the
-    build directories and the dependency cache are kept."""
-    wt = qdir / "worktree"
+def _prepare_worktree(repo: Path, qdir: Path, commit: str) -> Path:
+    """The runner's worktree of the repository whose Git directory is
+    ``repo``, checked out clean at exactly ``commit``; the build directories
+    and the dependency cache are kept."""
+    key = hashlib.sha256(str(repo).encode("utf-8")).hexdigest()[:12]
+    wt = qdir / "worktrees" / key
+    root = repo
     if wt.exists():
         try:
             gitdir = Path(_git(wt, "rev-parse", "--absolute-git-dir"))
@@ -238,6 +262,7 @@ def _prepare_worktree(root: Path, qdir: Path, commit: str) -> Path:
             shutil.rmtree(wt, ignore_errors=True)
             _git(root, "worktree", "prune")
     if not wt.exists():
+        wt.parent.mkdir(parents=True, exist_ok=True)
         _git(root, "worktree", "add", "-q", "-f", "--detach", str(wt), commit)
     args = ["clean", "-q", "-ffdx"]
     for kept in KEPT:
@@ -268,34 +293,79 @@ def _priority() -> list[str]:
 _CHILD: list[subprocess.Popen] = []
 
 
+def _kill_group(pgid: int, grace: float = 20.0) -> None:
+    """Stops every process of a group: TERM, then KILL after ``grace``."""
+    try:
+        os.killpg(pgid, signal.SIGTERM)
+    except (ProcessLookupError, PermissionError):
+        return
+    end = time.monotonic() + grace
+    while time.monotonic() < end:
+        try:
+            os.killpg(pgid, 0)
+        except (ProcessLookupError, PermissionError):
+            return
+        time.sleep(0.1)
+    try:
+        os.killpg(pgid, signal.SIGKILL)
+    except (ProcessLookupError, PermissionError):
+        pass
+
+
 def _stop_child() -> None:
     for child in _CHILD:
         if child.poll() is None:
+            _kill_group(child.pid)
             try:
-                os.killpg(child.pid, signal.SIGTERM)
-                child.wait(timeout=20)
-            except (ProcessLookupError, subprocess.TimeoutExpired):
-                try:
-                    os.killpg(child.pid, signal.SIGKILL)
-                except ProcessLookupError:
-                    pass
+                child.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                pass
     _CHILD.clear()
+
+
+def _take_exec_lock(qdir: Path, note) -> int:
+    """Opens and takes the execution lock. When processes of a cut-off
+    attempt still hold it, stops their recorded process groups and waits
+    until every holder has ended."""
+    path = exec_lock()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd = os.open(path, os.O_RDWR | os.O_CREAT, 0o600)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        return fd
+    except BlockingIOError:
+        pass
+    note("# processes of a cut-off attempt are still running; stopping them\n")
+    for marker in sorted((qdir / "results").glob("*/running.json")):
+        try:
+            data = _read_json(marker)
+            groups = {int(data.get("pgid") or 0), int(data.get("previous_pgid") or 0)}
+        except (OSError, ValueError):
+            continue
+        for pgid in groups - {0, 1}:
+            _kill_group(pgid)
+    fcntl.flock(fd, fcntl.LOCK_EX)  # every holder has ended
+    note("# they have ended\n")
+    return fd
 
 
 def _execute(root: Path, qdir: Path, req: dict[str, Any]) -> dict[str, Any]:
     from . import ops  # ops imports this package's model; keep the import local
     folder = qdir / "results" / req["id"]
     folder.mkdir(parents=True, exist_ok=True)
-    attempt = 1
+    attempt, previous = 1, 0
     if (folder / "running.json").is_file():  # cut off: start again from the start
-        attempt = int(_read_json(folder / "running.json").get("attempt", 1)) + 1
+        marker = _read_json(folder / "running.json")
+        attempt = int(marker.get("attempt", 1)) + 1
+        previous = int(marker.get("pgid") or marker.get("previous_pgid") or 0)
     started = _now()
     _write_json(folder / "running.json", {"attempt": attempt, "started_at": started,
-                                          "pid": os.getpid()})
+                                          "pid": os.getpid(), "previous_pgid": previous})
     out_path = folder / "output.log"
     exit_status, problem, begin = 0, None, None
     toolchain = _toolchain()
     command = " && ".join(req["commands"])
+    exec_fd = -1
     with open(out_path, "wb") as out:
         def note(text: str) -> None:
             out.write(text.encode("utf-8"))
@@ -306,34 +376,41 @@ def _execute(root: Path, qdir: Path, req: dict[str, Any]) -> dict[str, Any]:
         for name, line in toolchain.items():
             note(f"# {name}: {line}\n")
         try:
-            wt = _prepare_worktree(root, qdir, req["commit"])
-            _seed_cache(Path(req.get("submitted_from") or root), wt)
+            exec_fd = _take_exec_lock(qdir, note)
+            wt = _prepare_worktree(Path(req["repository"]), qdir, req["commit"])
+            _seed_cache(Path(req.get("submitted_from") or req["repository"]), wt)
             model.invalidate()
             begin = ops.inputs_digest(model.load(wt), req["tested"])
         except (StateError, subprocess.CalledProcessError, OSError) as exc:
             exit_status, problem = 1, f"setup failed: {exc}"
             note(f"# {problem}\n")
-        if problem is None:
-            for cmd in req["commands"]:
-                note(f"$ {cmd}\n")
-                child = subprocess.Popen([*_priority(), "bash", "-c", cmd], cwd=wt,
+        try:
+            if problem is None:
+                note(f"$ {command}\n")
+                child = subprocess.Popen([*_priority(), "bash", "-c", command], cwd=wt,
                                          stdout=out, stderr=subprocess.STDOUT,
-                                         start_new_session=True)
+                                         start_new_session=True, pass_fds=(exec_fd,))
                 _CHILD.append(child)
+                _write_json(folder / "running.json", {
+                    "attempt": attempt, "started_at": started, "pid": os.getpid(),
+                    "pgid": child.pid})
                 exit_status = child.wait()
-                _CHILD.clear()
+                _stop_child()  # what the shell left behind in its group
                 if exit_status != 0:
                     note(f"# exit status {exit_status}\n")
-                    break
-            model.invalidate()
-            try:
-                after = ops.inputs_digest(model.load(wt), req["tested"])
-            except StateError as exc:
-                after = f"unreadable: {exc}"
-            if after != begin:
-                problem = "the run changed its own inputs (tested paths, claims or prerequisites)"
-                note(f"# {problem}\n")
-                begin = None
+                model.invalidate()
+                try:
+                    after = ops.inputs_digest(model.load(wt), req["tested"])
+                except StateError as exc:
+                    after = f"unreadable: {exc}"
+                if after != begin:
+                    problem = ("the run changed its own inputs (tested paths, claims or "
+                               "prerequisites)")
+                    note(f"# {problem}\n")
+                    begin = None
+        finally:
+            if exec_fd >= 0:
+                os.close(exec_fd)
     data = out_path.read_bytes()
     res = {"id": req["id"], "commit": req["commit"], "config": req["config"],
            "commands": req["commands"], "command": command, "tested": req["tested"],
@@ -358,12 +435,13 @@ def run(root: Path, once: bool = False, poll: float = 5.0) -> int:
     until stopped. Returns the number of requests it ran."""
     qdir = queue_dir(root)
     qdir.mkdir(parents=True, exist_ok=True)
-    lock = open(qdir / "runner.lock", "a")
+    lock = open(runner_lock(), "a")
     try:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
     except BlockingIOError:
         lock.close()
-        raise StateError(f"a runner is already running ({qdir / 'runner.lock'})") from None
+        raise StateError(f"a runner is already running on this machine ({runner_lock()})") \
+            from None
     previous = {s: signal.signal(s, _terminate) for s in (signal.SIGTERM, signal.SIGHUP)}
     done = 0
     try:

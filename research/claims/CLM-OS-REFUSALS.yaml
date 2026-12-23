@@ -2,62 +2,68 @@ kind: Claim
 id: CLM-OS-REFUSALS
 context: CTX-OS
 acceptance: A2
-statement: 'The OS tests pass, and for each of the following they include a case
-  in which the tool refuses it: invalid state, sparse checkouts, non-independent,
-  outdated or unattached reviews, evidence bound to another specification (reference
-  sections included) or to unsound prerequisites or claim dependencies, results
-  without claims, reused review reports or reports naming no single subject, failures
-  not resolved by a current pass in their own configuration (or, for a replaced
-  command, by a successor the claim names in retired_failures) that tests each path
-  the failure tested inside the claim''s declared inputs and the node''s outputs,
+statement: 'The OS tests pass, and for each of the following they include a case in which the
+  tool refuses it: invalid state, sparse checkouts, non-independent, outdated or
+  unattached reviews, evidence bound to another specification (reference sections
+  included) or to unsound prerequisites or claim dependencies, results without
+  claims, reused review reports or reports naming no single subject, failures not
+  resolved by a current pass in their own configuration (or, for a replaced command,
+  by a successor the claim names in retired_failures) that tests each path the
+  failure tested inside the claim''s declared inputs and the node''s outputs,
   retired failures named malformed or with a successor that is not a later, current
-  passing result of the same type about the claim covering those paths (even when
-  an ordinary rerun exists), a retirement judged only by a review under an earlier
+  passing result of the same type about the claim covering those paths (even when an
+  ordinary rerun exists), a retirement judged only by a review under an earlier
   subject formula, extensions without a fresh cited integration result or one cited
-  by a proposed or stale claim, gates without a whole-tree pass that latched them
-  (a pass recorded for a cover without a current member, while a member was not
-  glued and sound, or before the repair, which recorded no membership, does not;
-  for the last gate, a pass not on the current whole tree and history), whole-tree
-  runs on a tree with untracked files, incompatible, undefined or loosely typed
-  overlaps, stale claims, re-sealing after a change, changes after gluing (executable
-  bits, links and nested build or fixture directories included), unordered or containing
-  outputs, exports outside a node''s outputs, same-node claim dependencies, incomplete
-  covers, failing earlier gates, oversized briefs, allow rules naming no tool and
-  decision indexes that differ from the records. They also include cases showing
-  that a result binds a shared path only when it names it (or a path inside it),
-  and, for the repair of 2026-12-23: re-gluing an input with unchanged exports leaves
-  its consumers sound while a changed export reopens them; a declared export binds
-  only its paths or section, for another node''s results and reviews too, except
-  that a missing path, a path with no export at or under it, or a path holding another
-  node''s output is hashed as named; changing a context''s gate, days or title reopens
-  nothing (a result that names the manifest or its directory still binds its bytes)
-  while a content change does; records made before the repair count only when the
-  content they bound is unchanged (found in the history of HEAD); an untracked file,
-  including one behind or on the route of a tracked link (created, changed or removed),
-  leaves the whole-tree digest unchanged, in which a link counts by its target text
-  alone; a rerun on unchanged content appended after an earlier review needs no
-  new review, while one recorded in the same second does, and an earlier review
-  counts only while the declared inputs and the results the claims cite that were
-  recorded up to it reconstruct the material it saw (replacing a cited result that
-  tested other paths needs a new review, even by an equivalent rerun); an earlier
-  review of a page another node exports from counts with the page as committed at
-  the review''s commit when its exported sections are unchanged; run-log events
-  go to one file per node or gate; and validate, status and next finish within 60
-  seconds on this repository. For the history repair of 2026-12-23 they show that
-  a commit outside the history of HEAD (a squash-merged, deleted branch) is read
-  from no object, so a single-branch clone gives the same health, next items and
-  validation as the original; that the ledger of digests at such commits, written
-  by history record from the objects, keeps an earlier review exactly in every clone,
-  while a wrong entry counts for nothing and history check finds it; and that validate
-  refuses a malformed ledger. For the serial test queue they show that concurrent
-  submissions get unique IDs and run in submission order, one at a time, under
-  one runner (a second runner is refused); that each request runs in a clean worktree
-  at exactly its commit, keeping build directories; that a run cut off is run again
-  from the start; that the verdict is the commands'' own outcome; that a result whose
-  tested content or claim specifications differ in the lane''s tree is refused by
-  evidence add, and a run that changed its own inputs gives nothing to record; and
-  that autodev starts the runner with the lanes and stops it with them. The claim is what these tests show; it is not a proof
-  that no other state escapes the checks.'
+  by a proposed or stale claim, gates without a whole-tree pass that latched them (a
+  pass recorded for a cover without a current member, while a member was not glued
+  and sound, or before the repair, which recorded no membership, does not; for the
+  last gate, a pass not on the current whole tree and history), whole-tree runs on a
+  tree with untracked files, incompatible, undefined or loosely typed overlaps,
+  stale claims, re-sealing after a change, changes after gluing (executable bits,
+  links and nested build or fixture directories included), unordered or containing
+  outputs, exports outside a node''s outputs, same-node claim dependencies,
+  incomplete covers, failing earlier gates, oversized briefs, allow rules naming no
+  tool and decision indexes that differ from the records. They also include cases
+  showing that a result binds a shared path only when it names it (or a path inside
+  it), and, for the repair of 2026-12-23: re-gluing an input with unchanged exports
+  leaves its consumers sound while a changed export reopens them; a declared export
+  binds only its paths or section, for another node''s results and reviews too,
+  except that a missing path, a path with no export at or under it, or a path
+  holding another node''s output is hashed as named; changing a context''s gate,
+  days or title reopens nothing (a result that names the manifest or its directory
+  still binds its bytes) while a content change does; records made before the repair
+  count only when the content they bound is unchanged (found in the history of
+  HEAD); an untracked file, including one behind or on the route of a tracked link
+  (created, changed or removed), leaves the whole-tree digest unchanged, in which a
+  link counts by its target text alone; a rerun on unchanged content appended after
+  an earlier review needs no new review, while one recorded in the same second does,
+  and an earlier review counts only while the declared inputs and the results the
+  claims cite that were recorded up to it reconstruct the material it saw (replacing
+  a cited result that tested other paths needs a new review, even by an equivalent
+  rerun); an earlier review of a page another node exports from counts with the page
+  as committed at the review''s commit when its exported sections are unchanged;
+  run-log events go to one file per node or gate; and validate, status and next
+  finish within 60 seconds on this repository. For the history repair of 2026-12-23
+  they show that a commit outside the history of HEAD (a squash-merged, deleted
+  branch) is read from no object, so a single-branch clone gives the same health,
+  next items and validation as the original, for a glued node whose earlier review
+  needs such a commit and for its consumer; that the ledger of digests at such
+  commits, written by history record from the objects, keeps that node and its
+  consumer sound in every clone, while a wrong entry counts for nothing and history
+  check finds it; that validate refuses a malformed ledger (JSON null and trailing
+  newlines included); and that the release history check counts no name,
+  abbreviation or unreachable commit. For the serial test queue they show that
+  concurrent submissions get unique IDs and run in submission order, one at a time,
+  under one runner per machine (a second runner, also for another repository, is
+  refused); that each request runs in a clean worktree of its repository at exactly
+  its commit, keeping build directories; that a run cut off is run again from the
+  start, and never while a process of the earlier attempt still runs, also after the
+  runner was killed; that the commands run as the one shell expression the result
+  records, and the verdict is their own outcome; that a result whose tested content
+  or claim specifications differ in the lane''s tree is refused by evidence add, and
+  a run that changed its own inputs gives nothing to record; and that autodev starts
+  the runner and stops it when the lanes end. The claim is what these tests show; it
+  is not a proof that no other state escapes the checks.'
 status: verified
 inputs:
 - tools/imce_os

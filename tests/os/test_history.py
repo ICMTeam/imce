@@ -25,7 +25,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from imce_os import cli, history, model, ops  # noqa: E402
-from test_imce_os import FixtureCase, write  # noqa: E402
+from test_imce_os import FixtureCase, context, write  # noqa: E402
 from test_repair import commit_all, edit_yaml, git, legacy_review_subject  # noqa: E402
 
 PAGE = "# OS\n\nPreface.\n\n## Binding rules\n\n- One.\n"
@@ -54,14 +54,20 @@ def run_cli(*argv: str) -> tuple[int, str]:
 class SquashMergedReview(FixtureCase):
     """CTX-TIME was reviewed (in the format before the process repair) on a
     node branch at commit C, while the page CTX-CORE exports from read as at
-    C; the branch then changed the page outside its exported section, was
-    squash-merged and deleted. The review counts only through the P2 rule
-    (the page as committed at C), and C is no longer in the history of
+    C, and glued; CTX-USE consumes it. The branch then changed the page
+    outside its exported section (CTX-CORE re-glued with the same exports),
+    was squash-merged and deleted. The review counts only through the P2
+    rule (the page as committed at C), and C is no longer in the history of
     main."""
 
     def setUp(self) -> None:
         super().setUp()
         root = self.fx.root
+        write(root, "research/contexts/CTX-USE.yaml",
+              context("CTX-USE", "M1", "[]", inputs="[CTX-TIME]", outputs="[use]"))
+        cover = root / "research/covers/COV-M1.yaml"
+        cover.write_text(cover.read_text().replace("{time: [CTX-TIME]}",
+                                                   "{time: [CTX-TIME], use: [CTX-USE]}"))
         commit_all(root, "fixture")
         git(root, "branch", "-M", "main")
         ctx = root / "research/contexts/CTX-CORE.yaml"
@@ -86,9 +92,20 @@ class SquashMergedReview(FixtureCase):
             subject=subject, commit=self.review_commit,
             sources=[{"path": report, "sha256": digest}]))
         commit_all(root, "review in the earlier format")
+        ops.seal_claim(self.fx.state(), "CLM-TIME")  # C is in the history here
+        ops.glue(self.fx.state(), "CTX-TIME")
+        commit_all(root, "time glued")
+        self.fx.deliver("CTX-USE", "use", "double", "claude", "codex")
+        ops.glue(self.fx.state(), "CTX-USE")
+        commit_all(root, "use glued")
         write(root, "docs/OS.md", PREFACE)  # outside the exported section
+        ops.set_status(self.fx.state(), "CTX-CORE", "active")
+        self.fx.deliver("CTX-CORE", "core", "double", "claude", "codex", tag="2",
+                        reviewed=["core", "docs/OS.md"])
+        ops.glue(self.fx.state(), "CTX-CORE")
         commit_all(root, "preface")
         self.assertFalse(self.review_problems(root), "on the branch the review counts")
+        self.assertEqual(self.unsound(root), {}, "on the branch every node is sound")
         git(root, "switch", "-q", "main")
         git(root, "merge", "-q", "--squash", "ctx/ctx-time")
         commit_all(root, "ctx/ctx-time (#1)")
@@ -98,6 +115,13 @@ class SquashMergedReview(FixtureCase):
     def review_problems(self, root: Path) -> list[str]:
         model.invalidate()
         return [p for p in ops.acceptance_problems(model.load(root), "CTX-TIME") if REVIEW in p]
+
+    def unsound(self, root: Path) -> dict[str, list[str]]:
+        found = answers(root)
+        return {c: h for c, h in found["health"].items() if h}
+
+    def reverify(self, root: Path) -> list[str]:
+        return [w["context"] for w in answers(root)["next"] if w.get("action") == "reverify"]
 
     def clone(self) -> Path:
         tmp = tempfile.TemporaryDirectory()
@@ -121,10 +145,16 @@ class SquashMergedReview(FixtureCase):
             self.assertFalse(history.reachable(root, name), name)
 
     def test_a_single_branch_clone_gives_the_same_answers(self) -> None:
-        self.assertTrue(self.review_problems(self.fx.root),
+        root = self.fx.root
+        self.assertTrue(self.review_problems(root),
                         "without the ledger the unreachable commit explains nothing")
+        # The glued node and its consumer need re-verification, here as in
+        # a clone that never held the commit.
+        self.assertEqual(sorted(self.unsound(root)), ["CTX-TIME", "CTX-USE"])
+        self.assertTrue(any(REVIEW in h for h in self.unsound(root)["CTX-TIME"]))
+        self.assertEqual(self.reverify(root)[:1], ["CTX-TIME"])
         clone = self.clone()
-        self.assertEqual(answers(clone), answers(self.fx.root))
+        self.assertEqual(answers(clone), answers(root))
 
     def test_the_recorded_ledger_keeps_the_review_exactly_in_every_clone(self) -> None:
         root = self.fx.root
@@ -135,8 +165,11 @@ class SquashMergedReview(FixtureCase):
         self.assertEqual(run_cli("--root", str(root), "history", "check")[0], 0)
         commit_all(root, "ledger")
         self.assertEqual(self.review_problems(root), [])
+        self.assertEqual(self.unsound(root), {})
+        self.assertEqual(self.reverify(root), [])
         clone = self.clone()
         self.assertEqual(self.review_problems(clone), [])
+        self.assertEqual(self.unsound(clone), {})
         self.assertEqual(answers(clone), answers(root))
         # The check recomputes from objects: a clone without them cannot
         # confirm the entries, and says so.
@@ -182,6 +215,11 @@ class SquashMergedReview(FixtureCase):
             "digest": {"about": history.LEDGER_ABOUT,
                        "entries": [{**good, "sha256": "A" * 64}]},
             "repeat": {"about": history.LEDGER_ABOUT, "entries": [good, good]},
+            "null": None,
+            "digest newline": {"about": history.LEDGER_ABOUT,
+                               "entries": [{**good, "sha256": "a" * 64 + "\n"}]},
+            "commit newline": {"about": history.LEDGER_ABOUT,
+                               "entries": [{**good, "commit": self.review_commit + "\n"}]},
         }
         for name, data in cases.items():
             with self.subTest(name):
@@ -196,6 +234,30 @@ class SquashMergedReview(FixtureCase):
                                                 "entries": [good]}))
         model.invalidate()
         self.assertFalse([p for p in model.validate(model.load(root)) if history.LEDGER in p])
+
+
+class ReleaseHistory(SquashMergedReview):
+    """The release history check (``history_covered``) reads only full
+    commit IDs in the history of HEAD, like every other historical read."""
+
+    def test_names_abbreviations_and_unreachable_commits_do_not_count(self) -> None:
+        root = self.fx.root
+        head = git(root, "rev-parse", "HEAD").strip()
+        parent = git(root, "rev-parse", "HEAD~1").strip()
+        git(root, "branch", "local-only", "HEAD")
+        clone = self.clone()
+        for repo in (root, clone):
+            model.invalidate()
+            state = model.load(repo)
+            with self.subTest(repo=repo.name):
+                self.assertTrue(ops.history_covered(state, head))
+                for name in ("HEAD", "local-only", head[:12], parent[:12], "main",
+                             self.review_commit):
+                    self.assertFalse(ops.history_covered(state, name), name)
+        # The full ID of an ancestor is judged by its later commits (the
+        # squash commit changes more than receipts), in both alike.
+        self.assertEqual(ops.history_covered(model.load(root), parent),
+                         ops.history_covered(model.load(clone), parent))
 
 
 class RepositoryLedger(unittest.TestCase):

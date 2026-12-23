@@ -373,21 +373,26 @@ build or a test round itself: it commits, submits it to the serial queue
 <configure> --cmd <build> --cmd <test>`) and meanwhile does work that needs
 no build (the review of the same commit, records, writing). One runner per
 machine (`tools/imce-os queue run`, started and stopped by
-`tools/autodev.sh`) takes the requests in submission order, at low CPU and
-I/O priority, in its own clean worktree at exactly the requested commit,
-keeping its `build/` and `.imce/` between requests and passing
-`IMCE_TIDY_JOBS` on; a request cut off by a restart runs again from the
-start. Before the commands it takes the digest `run begin` takes, and it
-saves the output, the exit status, the commit and the toolchain. The lane
-copies the output into its evidence with `tools/imce-os queue result <id>
---save research/evidence/files/<CTX>/<name>` and records it with `evidence
-add --begin <the runner's digest>`, which refuses it when the tested
-content, the claims or the prerequisites in the lane's tree differ from
-what the runner ran; a run that changed its own inputs gives nothing to
-record. The verdict is the commands' own outcome. The queue keeps its files
-outside the checkout (`$IMCE_QUEUE_DIR`, default `~/.cache/imce-queue/`).
-With one lane a session may run its builds and tests directly. Codex only
-reviews; it never runs a build or a test.
+`tools/autodev.sh`; its lock does not depend on the repository) takes the
+requests of every repository on the machine in submission order, at low
+CPU and I/O priority, in its own clean worktree of the repository at
+exactly the requested commit, keeping its `build/` and `.imce/` between
+requests and passing `IMCE_TIDY_JOBS` on. The commands of a request run as
+one shell expression (joined with ` && `), which is the command the result
+records. Every process of a running request holds an execution lock, so a
+request cut off by a restart or a killed runner runs again from the start
+only after every process of the earlier attempt has ended. Before the
+commands the runner takes the digest `run begin` takes, and it saves the
+output, the exit status, the commit and the toolchain. The lane copies the
+output into its evidence with `tools/imce-os queue result <id> --save
+research/evidence/files/<CTX>/<name>` and records it with `evidence add
+--begin <the runner's digest>`, which refuses it when the tested content,
+the claims or the prerequisites in the lane's tree differ from what the
+runner ran; a run that changed its own inputs gives nothing to record. The
+verdict is the commands' own outcome. The queue keeps its files outside the
+checkout, under `~/.cache/imce-queue`. With one lane a session may run its
+builds and tests directly. Codex only reviews; it never runs a build or a
+test.
 
 CI runs only at milestones, which keeps its cost down: on pull requests
 that are not drafts, on pushes to `main`, and when started by hand

@@ -40,28 +40,34 @@ class QueueCase(FixtureCase):
         commit_all(self.fx.root, "fixture")
         self.qtmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.qtmp.cleanup)
-        self.qdir = Path(self.qtmp.name) / "queue"
+        # The queue and the machine's runner lock live under ~/.cache: a
+        # private home keeps the tests apart from a runner on this machine.
+        self.home = Path(self.qtmp.name) / "home"
+        self.home.mkdir()
+        self.qdir = self.home / ".cache" / "imce-queue"
         self.out = Path(self.qtmp.name) / "out"  # outside every tested path
         self.out.mkdir()
-        patch = mock.patch.dict(os.environ, {"IMCE_QUEUE_DIR": str(self.qdir)})
+        patch = mock.patch.dict(os.environ, {"HOME": str(self.home)})
         patch.start()
         self.addCleanup(patch.stop)
-        self.addCleanup(self.remove_worktree)
 
-    def remove_worktree(self) -> None:
-        subprocess.run(["git", "-C", str(self.fx.root), "worktree", "remove", "--force",
-                        str(self.qdir / "worktree")], capture_output=True)
-
-    def cli(self, *args: str, wait: bool = True):
-        argv = [sys.executable, str(TOOL), "--root", str(self.fx.root), "queue", *args]
-        env = {**os.environ, "IMCE_QUEUE_DIR": str(self.qdir)}
+    def cli(self, *args: str, wait: bool = True, root: Path | None = None):
+        argv = [sys.executable, str(TOOL), "--root", str(root or self.fx.root), "queue", *args]
+        env = {**os.environ, "HOME": str(self.home)}
         if not wait:
             return subprocess.Popen(argv, env=env, stdout=subprocess.PIPE,
                                     stderr=subprocess.STDOUT, text=True)
         return subprocess.run(argv, env=env, capture_output=True, text=True)
 
-    def submit(self, *commands: str, tested: tuple[str, ...] = ("core",)) -> str:
-        return queue.submit(self.fx.root, list(commands), list(tested), "gcc-15")
+    def submit(self, *commands: str, tested: tuple[str, ...] = ("core",),
+               root: Path | None = None) -> str:
+        return queue.submit(root or self.fx.root, list(commands), list(tested), "gcc-15")
+
+    def wait_for(self, path: Path, timeout: float = 60) -> None:
+        deadline = time.monotonic() + timeout
+        while not path.exists():
+            self.assertLess(time.monotonic(), deadline, f"{path} did not appear")
+            time.sleep(0.05)
 
 
 class Order(QueueCase):
@@ -122,6 +128,38 @@ class Order(QueueCase):
         self.assertIn("kernel", res["toolchain"])  # the toolchain is recorded
         self.assertEqual(res["command"], f"true && exit 3 && touch {self.out}/never")
 
+    def test_the_recorded_command_is_exactly_what_ran(self) -> None:
+        # Commands of a request run as one shell expression, the recorded one:
+        # two requests with the same recorded command execute the same thing.
+        split = self.submit("cd core", "test -f api.json")
+        joined = self.submit("cd core && test -f api.json")
+        queue.run(self.fx.root, once=True)
+        a, b = (queue.wait(self.fx.root, r, timeout=1) for r in (split, joined))
+        self.assertEqual(a["command"], b["command"])
+        self.assertEqual((a["verdict"], b["verdict"]), ("pass", "pass"))
+        log = (self.qdir / "results" / split / "output.log").read_text()
+        self.assertIn("$ cd core && test -f api.json\n", log)
+
+    def test_one_runner_and_one_queue_for_every_repository_on_the_machine(self) -> None:
+        from test_imce_os import Fixture
+        other = Fixture()
+        self.addCleanup(other.tmp.cleanup)
+        write(other.root, "marker-b", "b\n")
+        commit_all(other.root, "other repository")
+        log = self.out / "log"
+        ids = [self.submit(f"test ! -e marker-b && echo a1 >> {log} && sleep 0.5"),
+               self.submit(f"test -f marker-b && echo b1 >> {log}", root=other.root),
+               self.submit(f"test ! -e marker-b && echo a2 >> {log}")]
+        first = self.cli("run", "--once", wait=False)
+        self.wait_for(self.qdir / "results" / ids[0] / "running.json")
+        second = self.cli("run", "--once", root=other.root)
+        self.assertEqual(second.returncode, 2, second.stdout + second.stderr)
+        self.assertIn("already running on this machine", second.stderr)
+        out, _ = first.communicate(timeout=120)
+        self.assertEqual(first.returncode, 0, out)
+        self.assertEqual(log.read_text().split(), ["a1", "b1", "a2"])
+        self.assertEqual([r["verdict"] for r in queue.status(other.root)], ["pass"] * 3)
+
 
 class Interruption(QueueCase):
     def test_a_cut_off_request_is_run_again_from_the_start(self) -> None:
@@ -129,10 +167,7 @@ class Interruption(QueueCase):
         req = self.submit(f"echo run >> {count}; echo partial-$(wc -l < {count}); "
                           f"[ $(wc -l < {count}) -ge 2 ] || sleep 60")
         runner = self.cli("run", "--poll", "0.1", wait=False)
-        deadline = time.monotonic() + 60
-        while not count.exists():
-            self.assertLess(time.monotonic(), deadline)
-            time.sleep(0.05)
+        self.wait_for(count)
         runner.send_signal(signal.SIGTERM)
         runner.communicate(timeout=60)
         self.assertEqual([r["state"] for r in queue.status(self.fx.root)], ["interrupted"])
@@ -146,6 +181,31 @@ class Interruption(QueueCase):
         self.assertNotIn("attempt 1", output)
         self.assertNotIn("partial-1", output)
         self.assertIn("partial-2", output)
+
+
+class AbruptInterruption(QueueCase):
+    def test_a_retry_never_overlaps_the_processes_of_a_killed_runner(self) -> None:
+        log = self.out / "log"
+        req = self.submit(f"echo start-$$ >> {log}; sleep 3; echo end-$$ >> {log}")
+        runner = self.cli("run", "--poll", "0.1", wait=False)
+        self.wait_for(log)
+        runner.send_signal(signal.SIGKILL)  # no clean-up: its command keeps running
+        runner.communicate(timeout=60)
+        self.assertEqual(queue.status(self.fx.root)[0]["state"], "interrupted")
+        self.assertEqual(queue.run(self.fx.root, once=True), 1)
+        res = queue.wait(self.fx.root, req, timeout=1)
+        self.assertEqual((res["verdict"], res["attempt"]), ("pass", 2))
+        time.sleep(3.5)  # longer than the first attempt would have lasted
+        lines = log.read_text().split()
+        first, second = lines[0][len("start-"):], None
+        for line in lines[1:]:
+            if line.startswith("start-"):
+                second = line[len("start-"):]
+            elif second is not None:
+                self.assertEqual(line, f"end-{second}", f"overlap: {lines}")
+        self.assertIsNotNone(second)
+        self.assertNotEqual(first, second)
+        self.assertIn(f"end-{second}", lines)
 
 
 class Binding(QueueCase):
@@ -213,13 +273,12 @@ class Requests(QueueCase):
         self.assertEqual(queue.status(self.fx.root), [])
 
     def test_the_queue_lives_outside_the_checkout(self) -> None:
-        with mock.patch.dict(os.environ, {"IMCE_QUEUE_DIR": str(self.fx.root / "q")}):
+        default = queue.queue_dir(self.fx.root)
+        self.assertEqual(default, (self.home / ".cache" / "imce-queue").resolve())
+        self.assertNotIn(self.fx.root.resolve(), queue.runner_lock().parents)
+        with mock.patch.dict(os.environ, {"HOME": str(self.fx.root)}):
             with self.assertRaises(StateError):
                 queue.queue_dir(self.fx.root)
-        with mock.patch.dict(os.environ, {"IMCE_QUEUE_DIR": ""}):
-            default = queue.queue_dir(self.fx.root)
-        self.assertNotIn(self.fx.root.resolve(), default.parents)
-        self.assertIn(".cache", default.parts)
 
     def test_the_request_names_commit_commands_and_tested_paths(self) -> None:
         req = self.submit("cmake --preset x", "ctest --preset x", tested=("core", "core"))
@@ -231,30 +290,26 @@ class Requests(QueueCase):
 
 
 class Loop(QueueCase):
-    SCRIPT = ROOT / "tools" / "autodev.sh"
-
-    def function(self, name: str) -> str:
-        text = self.SCRIPT.read_text()
-        start = text.index(f"{name}() {{")
-        return text[start:text.index("\n}\n", start) + 3]
-
-    def test_autodev_starts_the_runner_and_stops_it_with_the_lanes(self) -> None:
-        logs = Path(self.qtmp.name) / "logs"
-        logs.mkdir()
-        script = (f'root="{self.fx.root}"; tool="{TOOL}"; logs="{logs}"; '
-                  + self.function("start_runner") + self.function("stop_runner")
-                  + f'start_runner; for i in $(seq 100); do [ -s "{self.qdir}/runner.lock" ] '
-                  f'|| [ -e "{self.qdir}/runner.lock" ] && break; sleep 0.1; done; sleep 1; '
-                  f'"{sys.executable}" "{TOOL}" --root "$root" queue run --once; '
-                  'echo second=$?; stop_runner; echo stopped')
-        done = subprocess.run(["bash", "-c", script], capture_output=True, text=True,
-                              timeout=120, env={**os.environ, "IMCE_QUEUE_DIR": str(self.qdir)})
-        self.assertIn("second=2", done.stdout, done.stdout + done.stderr)
-        self.assertIn("stopped", done.stdout)
-        self.assertEqual(queue.run(self.fx.root, once=True), 0, "the lock was released")
-        text = self.SCRIPT.read_text()
-        self.assertLess(text.index("start_runner\n"), text.index('run_lane "$n" &'))
-        self.assertIn("trap stop_runner EXIT", text)
+    def test_autodev_starts_the_runner_and_stops_it_when_the_lanes_end(self) -> None:
+        import shutil
+        root = self.fx.root
+        shutil.copytree(ROOT / "tools" / "imce_os", root / "tools" / "imce_os",
+                        ignore=shutil.ignore_patterns("__pycache__"))
+        for name in ("imce-os", "autodev.sh"):
+            shutil.copy2(ROOT / "tools" / name, root / "tools" / name)
+        commit_all(root, "tools")
+        req = self.submit(f"echo ran >> {self.out}/log")
+        (root / ".imce-stop").write_text("")  # every lane returns at once
+        done = subprocess.run(["bash", "tools/autodev.sh"], cwd=root, capture_output=True,
+                              text=True, timeout=120,
+                              env={**os.environ, "HOME": str(self.home), "IMCE_LANES": "1"})
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertIn("stop requested", done.stdout)
+        # The runner it started ran the pending request and was stopped with
+        # the lanes: the machine's runner lock is free again.
+        self.assertEqual(queue.wait(root, req, timeout=1)["verdict"], "pass")
+        self.assertEqual(queue.run(root, once=True), 0)
+        self.assertFalse(any(r["state"] == "running" for r in queue.status(root)))
 
 
 if __name__ == "__main__":

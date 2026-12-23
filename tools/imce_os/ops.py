@@ -1463,6 +1463,8 @@ def history_covered(state: State, commit: str) -> bool:
     head = git_head(state.root)
     if commit == head:
         return True
+    if not history.reachable(state.root, commit):
+        return False  # a name, an abbreviation or a commit outside the history of HEAD
     try:
         model._git(root, "merge-base", "--is-ancestor", commit, head)
         later = model._git(root, "rev-list", "--parents", f"{commit}..{head}").decode().split("\n")

@@ -33,8 +33,8 @@ LEDGER_ABOUT = ("SHA-256 digests (an executable file folded as in hash_path) of 
                 "records made before 2026-12-23 read. Written by `tools/imce-os history "
                 "record` from the Git objects; `tools/imce-os history check` recomputes "
                 "every entry from them. A missing entry means unknown.")
-_OBJECT_ID = re.compile(r"^[0-9a-f]{40}$")
-_DIGEST = re.compile(r"^[0-9a-f]{64}$")
+_OBJECT_ID = re.compile(r"[0-9a-f]{40}")  # used with fullmatch only
+_DIGEST = re.compile(r"[0-9a-f]{64}")
 
 _CACHE: dict[tuple[str, str, str], list[tuple[str, bytes]]] = {}
 _REACHABLE: dict[tuple[str, str, str], bool] = {}
@@ -49,7 +49,7 @@ def reachable(root: Path, commit: Any) -> bool:
     HEAD (HEAD included). Anything else, a name or an abbreviation included,
     is not: names and the set of loose objects differ between clones."""
     base = root.resolve()
-    if not isinstance(commit, str) or not _OBJECT_ID.match(commit) or \
+    if not isinstance(commit, str) or not _OBJECT_ID.fullmatch(commit) or \
             not model._is_checkout_root(base):
         return False
     try:
@@ -169,7 +169,7 @@ def digest_at(root: Path, commit: Any, rel: str) -> str | None:
     if reachable(root, commit):
         found = _object_file(root, commit, rel)
         return None if found is None else _digest(found)
-    if RECORDING is not None and isinstance(commit, str) and _OBJECT_ID.match(commit):
+    if RECORDING is not None and isinstance(commit, str) and _OBJECT_ID.fullmatch(commit):
         found = _object_file(root, commit, rel)
         if found is not None:
             RECORDING[(commit, rel)] = _digest(found)
@@ -179,10 +179,15 @@ def digest_at(root: Path, commit: Any, rel: str) -> str | None:
     return ledger(root).get((commit, rel)) if isinstance(commit, str) else None
 
 
+_ABSENT = object()  # no ledger file (JSON null is a malformed ledger, not an absent one)
+
+
 def _ledger_data(root: Path) -> Any:
     path = root / LEDGER
+    if not path.exists() and not path.is_symlink():
+        return _ABSENT
     if not path.is_file() or path.is_symlink():
-        return None
+        return {"malformed": "not a regular file"}
     try:
         return json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError, UnicodeDecodeError):
@@ -193,7 +198,7 @@ def ledger(root: Path) -> dict[tuple[str, str], str]:
     """The ledger's entries as {(commit, path): digest}; empty when it is
     missing or malformed (``ledger_problems`` reports the latter)."""
     data = _ledger_data(root)
-    if data is None or ledger_problems(root, data):
+    if data is _ABSENT or ledger_problems(root, data):
         return {}
     return {(e["commit"], e["path"]): e["sha256"] for e in data["entries"]}
 
@@ -206,7 +211,7 @@ def ledger_problems(root: Path, data: Any = ...) -> list[str]:
     (Git answers for those)."""
     if data is ...:
         data = _ledger_data(root)
-    if data is None:
+    if data is _ABSENT:
         return []
     where = LEDGER
     if not isinstance(data, dict) or set(data) != {"about", "entries"}:
@@ -223,7 +228,7 @@ def ledger_problems(root: Path, data: Any = ...) -> list[str]:
             problems.append(f"{where}: entry {i} must have exactly commit, path and sha256")
             continue
         commit, rel, digest = entry["commit"], entry["path"], entry["sha256"]
-        if not isinstance(commit, str) or not _OBJECT_ID.match(commit):
+        if not isinstance(commit, str) or not _OBJECT_ID.fullmatch(commit):
             problems.append(f"{where}: entry {i}: commit must be a full object ID")
         elif reachable(root, commit):
             problems.append(f"{where}: entry {i}: {commit} is in the history of HEAD; "
@@ -231,7 +236,7 @@ def ledger_problems(root: Path, data: Any = ...) -> list[str]:
         if not isinstance(rel, str) or not rel or rel != model.norm_path(rel) or \
                 rel.startswith("../") or rel == ".." or rel.startswith("/"):
             problems.append(f"{where}: entry {i}: path must be a normal repository path")
-        if not isinstance(digest, str) or not _DIGEST.match(digest):
+        if not isinstance(digest, str) or not _DIGEST.fullmatch(digest):
             problems.append(f"{where}: entry {i}: sha256 must be 64 lower-case hex digits")
         keys.append((str(commit), str(rel)))
     if keys != sorted(keys) or len(set(keys)) != len(keys):

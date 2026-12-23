@@ -142,9 +142,13 @@ echo "IMCE autodev: $lanes lane(s), model $model, permission mode $mode, last ga
      "$(last_gate "$root"), ${limit}s per iteration; logs in $logs"
 echo "Stop with: touch $root/.imce-stop"
 trap stop_runner EXIT
+trap 'exit 130' INT TERM HUP
 start_runner
+lane_pids=()
 for n in $(seq 1 "$lanes"); do
   run_lane "$n" &
+  lane_pids+=($!)
   sleep 5
 done
-wait
+# Only the lanes: the runner polls until stop_runner (the EXIT trap) ends it.
+wait "${lane_pids[@]}"
