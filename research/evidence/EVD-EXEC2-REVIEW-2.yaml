@@ -1,0 +1,27 @@
+kind: Evidence
+id: EVD-EXEC2-REVIEW-2
+type: review
+by: codex
+verdict: fail
+commit: 3fb83d414acd2ef90803d1d145e25f9dd3e0437b
+command: 'tools/imce-os review CTX-F-EXEC-2 --notes <notes>: incremental review
+  of 3fb83d4 (fixes of review 1)'
+recorded_at: '2026-12-23T06:20:37+00:00'
+sources:
+- path: research/evidence/files/CTX-F-EXEC-2/review-3fb83d4.md
+  sha256: f982cf83ed80dca27a9d6ec2d39033d93cd542a2cca828ce47b825f82b3bdee7
+tested_inputs:
+  foundation/runtime/exec2: ef23a529b27b8a785928fa6fdda65804862918bd6ad0ab945b19ddcbd79aaf26
+  research/interfaces/execution-2.json: 21859290945f2aac8a90fbb320e1bae392e8730b4d27d54fa103e75db1908364
+supports:
+- CLM-EXEC2-PRIMITIVES
+- CLM-EXEC2-REPRODUCIBLE
+- CLM-EXEC2-EXTENSIBLE
+claim_specs:
+  CLM-EXEC2-PRIMITIVES: 2d1ca51d4c08f3d0f8577a7b7cfcd2089318a074f3471938be6ea5cf79e2f884
+  CLM-EXEC2-REPRODUCIBLE: 428f56be3897f8b72562c5600a490e69526258caf7b5132d8e329931e4885211
+  CLM-EXEC2-EXTENSIBLE: 172e56d279eb1df51bb3936131b4c0d8c3b3b8fe5a6d4bad296e728334f67e7a
+input_exports:
+  CTX-F-RUNTIME: 724d141459816ca9422c7d28b0ca1bf51b8d7bb4a96a63ca98bd572cde9e6860
+  CTX-SCOPE-2: 33278ea087e726699dbfb49f7b3cf09555bb7e26ae81262d1588c0ebeea94ab0
+subject: 05329ebd112606ac08bbe5cdb3c54f957adf35b30b810c2d9ee83cfc44ad794c

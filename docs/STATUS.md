@@ -6,17 +6,17 @@ Updated 2026-12-23 · target IMCE v1.0 by 2027-07-11 (200 calendar days left)
 
 | Measure | Value |
 |---|---|
-| Work glued | 10 of 393 node-days (3 %) |
-| Nodes glued | 8 of 145 |
-| Remaining critical path | 75 node-days |
-| Remaining work over 3 parallel lanes | 127.7 days |
-| Forecast | on track (127.7 of 200 days, node-day estimates) |
+| Work glued | 0 of 393 node-days (0 %) |
+| Nodes glued | 0 of 145 |
+| Remaining critical path | 74 node-days |
+| Remaining work over 3 parallel lanes | 131.0 days |
+| Forecast | on track (131.0 of 200 days, node-day estimates) |
 
 ## Gates
 
 | Gate | Date | Cover | Nodes glued | Passed |
 |---|---|---|---|---|
-| M0 Foundation layer, contracts, references and trusted workflow | 2027-01-17 | COV-M0 | 8/33 | no |
+| M0 Foundation layer, contracts, references and trusted workflow | 2027-01-17 | COV-M0 | 0/33 | no |
 | M1 Kernels I: meshes, quadrature, algebra and optimisation | 2027-02-14 | COV-M1 | 0/18 | no |
 | M2 Kernels II: bases and spatial discretisations in 1D to 3D | 2027-03-14 | COV-M2 | 0/14 | no |
 | M3 Kernels III: time integration and device-resident kernels | 2027-03-28 | COV-M3 | 0/12 | no |
@@ -30,10 +30,10 @@ Updated 2026-12-23 · target IMCE v1.0 by 2027-07-11 (200 calendar days left)
 
 | Node | Gate | Days | Status | Title |
 |---|---|---|---|---|
-| CTX-OS | M0 | 1 | ✅ glued | Development operating system |
-| CTX-BUILD | M0 | 2 | ✅ glued | Build policy and layer skeleton |
-| CTX-ARCH-TESTS | M0 | 1 | ✅ glued | Architecture tests |
-| CTX-CONTRACTS | M0 | 2 | ✅ glued | Contracts v0 and ADR 0005 |
+| CTX-OS | M0 | 1 | ⚠️ glued, needs re-verification | Development operating system |
+| CTX-BUILD | M0 | 2 | ⚠️ glued, needs re-verification | Build policy and layer skeleton |
+| CTX-ARCH-TESTS | M0 | 1 | ⚠️ glued, needs re-verification | Architecture tests |
+| CTX-CONTRACTS | M0 | 2 | ⚠️ glued, needs re-verification | Contracts v0 and ADR 0005 |
 | CTX-EXEC-MODEL | M0 | 2 | ⚠️ glued, needs re-verification | Decide the hybrid execution model (ADR 0012) |
 | CTX-DEPS | M0 | 1 | ⚠️ glued, needs re-verification | Third-party libraries (ADR 0003) |
 | CTX-F-CORE | M0 | 1 | ⚠️ glued, needs re-verification | foundation.core |
@@ -45,26 +45,26 @@ Updated 2026-12-23 · target IMCE v1.0 by 2027-07-11 (200 calendar days left)
 | CTX-E-REQUEST-CATALOG | M6 | 2 | ⚠️ glued, needs re-verification | engine.request and engine.catalog |
 | CTX-F-RUNTIME | M0 | 2.5 | ⚠️ glued, needs re-verification | foundation.runtime |
 | CTX-F-METERING | M0 | 1 | ⚠️ glued, needs re-verification | foundation.metering |
-| CTX-PORTMAP | M0 | 1 | ✅ glued | Port map and provenance |
+| CTX-PORTMAP | M0 | 1 | ⚠️ glued, needs re-verification | Port map and provenance |
 | CTX-F-ARRAY | M0 | 2 | ⚠️ glued, needs re-verification | foundation.array |
 | CTX-CUDA-PROTO | M0 | 2 | ⚠️ glued, needs re-verification | CPU/CUDA conformance prototypes |
 | CTX-F-LINALG | M0 | 1.5 | ⚠️ glued, needs re-verification | foundation.linalg |
-| CTX-F-BANDED | M0 | 1.5 | · planned | foundation.linalg: banded, block-tridiagonal and cyclic solves |
+| CTX-F-BANDED | M0 | 1.5 | ⚠️ glued, needs re-verification | foundation.linalg: banded, block-tridiagonal and cyclic solves |
 | CTX-K-ALGEBRA | M1 | 2 | ⚠️ glued, needs re-verification | kernels.algebra |
 | CTX-K-MESH-QUAD | M1 | 2 | ⚠️ glued, needs re-verification | kernels.mesh and kernels.quadrature |
-| CTX-K-GEOMETRY | M1 | 2 | ⛔ blocked | kernels.mesh: geometric shapes and intersections |
+| CTX-K-GEOMETRY | M1 | 2 | · planned | kernels.mesh: geometric shapes and intersections |
 | CTX-K-MESH-GRID | M1 | 3.5 | · planned | kernels.mesh: tensor grids in 1D to 3D and the boundary-condition set |
 | CTX-K-MESH-SIMPLEX | M1 | 4 | · planned | kernels.mesh: simplicial and unstructured meshes |
 | CTX-K-MESH-ADAPT | M1 | 4 | · planned | kernels.mesh: adaptive refinement and coarsening |
 | CTX-K-OBSERVE | M1 | 1.5 | ⚠️ glued, needs re-verification | kernels.observe |
-| CTX-REF-A | M0 | 1 | ✅ glued | Independent references for family A |
+| CTX-REF-A | M0 | 1 | ⚠️ glued, needs re-verification | Independent references for family A |
 | CTX-K-ESTIMATE-ODE | M4 | 2 | ⚠️ glued, needs re-verification | kernels.estimate: global step doubling |
 | CTX-K-TIME-ODE | M3 | 3 | ⚠️ glued, needs re-verification | kernels.time: FE, BE, Heun-Euler 2(1) |
-| CTX-REF-B | M0 | 1 | ✅ glued | Independent references for family B |
+| CTX-REF-B | M0 | 1 | ⚠️ glued, needs re-verification | Independent references for family B |
 | CTX-K-MULTISCALE | M2 | 1.5 | ⚠️ glued, needs re-verification | kernels.multiscale: 1D effective coefficient |
 | CTX-K-SPACE-ELLIPTIC | M2 | 3 | ⚠️ glued, needs re-verification | kernels.space: conservative 1D elliptic operator |
 | CTX-K-ESTIMATE-SPACE | M4 | 2.5 | ⚠️ glued, needs re-verification | kernels.estimate: spatial, algebraic and model error |
-| CTX-REF-C | M0 | 1 | ✅ glued | Independent references for family C |
+| CTX-REF-C | M0 | 1 | ⚠️ glued, needs re-verification | Independent references for family C |
 | CTX-K-SEMIDISCRETE | M3 | 2.5 | ⚠️ glued, needs re-verification | Semidiscrete steppers and IMEX |
 | CTX-K-ESTIMATE-SPACETIME | M4 | 2 | · planned | Coupled space-time error estimate |
 | CTX-REF-D | M0 | 1.5 | · planned | Independent references for D1 and D2 |
@@ -89,7 +89,7 @@ Updated 2026-12-23 · target IMCE v1.0 by 2027-07-11 (200 calendar days left)
 | CTX-SCOPE-2 | M0 | 1.5 | ⚠️ glued, needs re-verification | Capability manifest, second port map and provider decision |
 | CTX-CONTRACTS-2 | M6 | 3.5 | · planned | Contracts 1.0: general problems, every outcome, migration |
 | CTX-E-LANGUAGE | M6 | 4 | · planned | engine.request: mathematical problem language |
-| CTX-F-EXEC-2 | M0 | 3 | · planned | foundation.runtime: execution model 2 |
+| CTX-F-EXEC-2 | M0 | 3 | ⚠️ glued, needs re-verification | foundation.runtime: execution model 2 |
 | CTX-F-PERF | M0 | 2.5 | · planned | Profiling, tracing and performance benchmarks |
 | CTX-F-SCALARS | M0 | 2 | · planned | foundation.array: float, complex and read-only views; slices and padding |
 | CTX-F-BLAS23 | M0 | 4 | · planned | foundation.linalg: BLAS levels 2 and 3 on host and cuBLAS |
@@ -176,36 +176,36 @@ Updated 2026-12-23 · target IMCE v1.0 by 2027-07-11 (200 calendar days left)
 | CTX-H5-DOCS | M8 | 4 | · planned | Theory manual, reference and example gallery |
 | CTX-H4-RELEASE | M8 | 0.5 | · planned | H4: v1.0 release |
 
-## Blocked
+## Stale claims
 
-- **CTX-K-GEOMETRY**: A1 numeric domain: Codex reviews 1-5 (EVD-GEOMETRY-REVIEW-1..5) each return new extreme-scale or cancellation counterexamples; after three failed repair rounds (two of them narrowing per the 2026-12-22 lead decision) findings stay open on: subnormal normalisation (double rounding of quotients near denorm_min), the polytope radial map (gauge numerator cancellation, early rounding of the input norm, centre-on-facet accepted through dot-product cancellation) and segment interpolation at subnormal scale. Needed: a lead decision fixing the numeric contract of A1 (e.g. a lower magnitude bound for all data, compensated dot products as required or not, and whether backward-stable results are acceptable), or an ADR stating it. Work kept on blocked/CTX-K-GEOMETRY (last commit 744a3a1).
+- CLM-OS-CI: research/contexts
+- CLM-OS-REFUSALS: research/contexts
+- CLM-OS-VALID: research/contexts
 
 ## Critical path
 
-CTX-F-EXEC-2 → CTX-F-SPARSE → CTX-K-LINOP → CTX-K-KRYLOV → CTX-K-NONLINEAR → CTX-K-TIME-RK → CTX-K-TIME-EXP → CTX-K-TIME-MULTIRATE → CTX-S-ODE-2 → CTX-S-MULTISCALE → CTX-GATE-M5 → CTX-E-CATALOG-2 → CTX-E-SELECT-2 → CTX-E-RUN-2 → CTX-GATE-M6 → CTX-WEB-ODE → CTX-WEB-ELLIPTIC → CTX-WEB-SPACETIME → CTX-WEB-KINETIC → CTX-WEB-2 → CTX-GATE-M7 → CTX-H1-HELDOUT → CTX-H3-DOCS → CTX-H5-DOCS → CTX-H4-RELEASE
+CTX-F-SCALARS → CTX-F-BLAS23 → CTX-F-FACTOR → CTX-K-DIRECT → CTX-K-NONLINEAR → CTX-K-TIME-RK → CTX-K-TIME-EXP → CTX-K-TIME-MULTIRATE → CTX-S-ODE-2 → CTX-S-MULTISCALE → CTX-GATE-M5 → CTX-E-CATALOG-2 → CTX-E-SELECT-2 → CTX-E-RUN-2 → CTX-GATE-M6 → CTX-WEB-ODE → CTX-WEB-ELLIPTIC → CTX-WEB-SPACETIME → CTX-WEB-KINETIC → CTX-WEB-2 → CTX-GATE-M7 → CTX-H1-HELDOUT → CTX-H3-DOCS → CTX-H5-DOCS → CTX-H4-RELEASE
 
 ## Next
 
-- reverify CTX-EXEC-MODEL (M0): Decide the hybrid execution model (ADR 0012)
-- start CTX-REF-D (M0): Independent references for D1 and D2
-- start CTX-F-PACKAGE (M0): Installation, export, components and hardening presets
+- reverify CTX-OS (M0): Development operating system
 
 ## Recent events
 
 | Time | Event | Node | Note |
 |---|---|---|---|
-| 2026-12-23T05:38:49+00:00 | status:blocked | CTX-K-GEOMETRY | A1 numeric domain: Codex reviews 1-5 (EVD-GEOMETRY-REVIEW-1..5) each return new  |
-| 2026-12-23T05:10:28+00:00 | glue | CTX-SCOPE-2 | ed376b1fd9c87ff32b69c4384f526d9b2a3410120f00dcc23c87f65b7cb53442 |
-| 2026-12-23T05:10:26+00:00 | claim:seal | CTX-SCOPE-2 | CLM-SCOPE2-PORTMAP |
-| 2026-12-23T05:10:20+00:00 | evidence:pass | CTX-SCOPE-2 | EVD-SCOPE2-PORTMAP-26 test by claude |
-| 2026-12-23T05:09:42+00:00 | claim:seal | CTX-SCOPE-2 | CLM-SCOPE2-MANIFEST |
-| 2026-12-23T05:09:39+00:00 | evidence:pass | CTX-SCOPE-2 | EVD-SCOPE2-REVIEW-25 review by codex |
-| 2026-12-23T05:07:50+00:00 | evidence:pass | CTX-SCOPE-2 | EVD-SCOPE2-MUTANTS-24 test by claude |
-| 2026-12-23T05:07:29+00:00 | evidence:pass | CTX-SCOPE-2 | EVD-SCOPE2-PORTMAP-23 test by claude |
-| 2026-12-23T05:07:22+00:00 | evidence:pass | CTX-SCOPE-2 | EVD-SCOPE2-CTEST-22 test by claude |
-| 2026-12-23T05:07:06+00:00 | problem | CTX-SCOPE-2 | EVD-SCOPE2-REVIEW-17 (fail, report review-047b171.md, subject 92414eab) was reco |
-| 2026-12-23T05:06:57+00:00 | evidence:fail | CTX-SCOPE-2 | EVD-SCOPE2-REVIEW-21 review by codex |
-| 2026-12-23T05:03:36+00:00 | evidence:pass | CTX-SCOPE-2 | EVD-SCOPE2-MUTANTS-20 test by claude |
-| 2026-12-23T05:03:23+00:00 | evidence:pass | CTX-SCOPE-2 | EVD-SCOPE2-PORTMAP-19 test by claude |
-| 2026-12-23T05:03:16+00:00 | evidence:pass | CTX-SCOPE-2 | EVD-SCOPE2-CTEST-18 test by claude |
-| 2026-12-23T05:03:00+00:00 | evidence:fail | CTX-SCOPE-2 | EVD-SCOPE2-REVIEW-17 review by codex |
+| 2026-12-23T12:14:26+00:00 | glue | CTX-F-EXEC-2 | e68c19b7b52145e9135aeba37ca89f08ebfc8fb80792f86f69e9783c3b18cdd2 |
+| 2026-12-23T12:14:24+00:00 | claim:seal | CTX-F-EXEC-2 | CLM-EXEC2-EXTENSIBLE |
+| 2026-12-23T12:14:24+00:00 | claim:seal | CTX-F-EXEC-2 | CLM-EXEC2-REPRODUCIBLE |
+| 2026-12-23T12:14:23+00:00 | claim:seal | CTX-F-EXEC-2 | CLM-EXEC2-PRIMITIVES |
+| 2026-12-23T12:08:53+00:00 | evidence:pass | CTX-F-EXEC-2 | EVD-EXEC2-RELEASE-CLANG-2 test by claude |
+| 2026-12-23T11:47:41+00:00 | evidence:pass | CTX-F-EXEC-2 | EVD-EXEC2-RELEASE-GCC-2 test by claude |
+| 2026-12-23T11:30:41+00:00 | evidence:pass | CTX-F-EXEC-2 | EVD-EXEC2-DEBUG-CLANG-2 test by claude |
+| 2026-12-23T11:11:07+00:00 | evidence:pass | CTX-F-EXEC-2 | EVD-EXEC2-DEBUG-GCC-2 test by claude |
+| 2026-12-23T10:54:07+00:00 | evidence:pass | CTX-F-EXEC-2 | EVD-EXEC2-REVIEW-4 review by codex |
+| 2026-12-23T10:49:51+00:00 | evidence:pass | CTX-F-EXEC-2 | EVD-EXEC2-DEVICE-2 device by claude |
+| 2026-12-23T10:45:27+00:00 | evidence:pass | CTX-F-EXEC-2 | EVD-EXEC2-OPENMP-2 test by claude |
+| 2026-12-23T10:33:39+00:00 | evidence:fail | CTX-F-EXEC-2 | EVD-EXEC2-DEBUG-GCC-1 test by claude |
+| 2026-12-23T09:39:28+00:00 | glue | CTX-F-BANDED | d91e44e43129a0bb6490cd3f6c00a741eda80e4ed15c82fd4e0cd1196a6b5811 |
+| 2026-12-23T09:39:25+00:00 | claim:seal | CTX-F-BANDED | CLM-BANDED-DEVICE |
+| 2026-12-23T09:39:24+00:00 | claim:seal | CTX-F-BANDED | CLM-BANDED-SOLVES |
