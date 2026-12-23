@@ -1,0 +1,27 @@
+kind: Claim
+id: CLM-SCOPE2-MANIFEST
+context: CTX-SCOPE-2
+acceptance: A1
+statement: 'docs/capabilities.yaml lists 139 capabilities, each with a gate, an
+  item quoted verbatim from that gate''s row of the table in docs/PLAN.md section
+  3.3, a tier (library or engine), dimensions (a sorted subset of 1 to 3, empty
+  when the capability has none), scalar types, backends that always include cpu,
+  optional providers and an owning context; every word of the table''s rows other
+  than "and" and "then" lies in some entry''s item, and every context that builds
+  a module owns an entry. ctest imce.capabilities.manifest runs
+  tests/capabilities/check_capabilities.py on the repository and passes: no test
+  file lies in the outputs of a context that owns no entry (an implemented
+  capability would otherwise be unlisted), and every glued owner has a test file
+  in its outputs (otherwise a listed capability has no test). ctest
+  imce.capabilities.mutants shows that the check refuses each altered fixture of
+  test_check_capabilities.py and accepts the unaltered one. A test file is known
+  by its directory or name and belongs to the context with the longest output
+  path containing it; a capability counts as tested when its owner has a test
+  file, whichever capability that file covers. Dimensions, scalars and backends
+  are targets that each owner''s own results must establish; the check does not
+  verify them.'
+status: proposed
+inputs:
+- docs/capabilities.yaml
+- tests/capabilities
+evidence: []

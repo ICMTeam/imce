@@ -388,7 +388,6 @@ capabilities:
   dimensions: []
   scalars: [double, complex-double]
   backends: [cpu, cuda]
-  providers: [lapack, cusolver]
   owner: CTX-K-DIRECT
 - id: kernels.nonlinear
   gate: M1

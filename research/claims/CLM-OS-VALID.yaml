@@ -13,7 +13,7 @@ inputs:
 - docs/architecture/README.md
 - tools/imce_os
 evidence:
-- EVD-OS-VALIDATE-77
+- EVD-OS-VALIDATE-80
 - EVD-OS-REVIEW-78
 input_hashes:
   claim: b27b75fc4526e83eb153a2ad17c6b214812581149c0acad36d89a59fd0186737
