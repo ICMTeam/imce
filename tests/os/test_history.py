@@ -230,6 +230,8 @@ class SquashMergedReview(FixtureCase):
             "commit newline": {"about": history.LEDGER_ABOUT,
                                "entries": [{**good, "commit": self.review_commit + "\n"}]},
             "dot path": {"about": history.LEDGER_ABOUT, "entries": [{**good, "path": "."}]},
+            "unpaired surrogate": {"about": history.LEDGER_ABOUT,
+                                   "entries": [{**good, "commit_object": "\ud800"}]},
             "nul path": {"about": history.LEDGER_ABOUT,
                          "entries": [{**good, "path": "docs/\u0000OS.md"}]},
         }
@@ -249,6 +251,63 @@ class SquashMergedReview(FixtureCase):
                                                 "entries": [good]}))
         model.invalidate()
         self.assertFalse([p for p in model.validate(model.load(root)) if history.LEDGER in p])
+
+
+class LedgerRegeneration(SquashMergedReview):
+    """``history record`` keeps a valid entry it cannot recompute, but never
+    an entry that is malformed or ambiguous (its key listed twice)."""
+
+    def ledger_with(self, root: Path, *entries: dict) -> None:
+        write(root, history.LEDGER, json.dumps({"about": history.LEDGER_ABOUT,
+                                                "entries": list(entries)}, indent=1) + "\n")
+        model.invalidate()
+
+    def entry(self, page: str) -> dict:
+        return {"commit": self.review_commit,
+                "commit_object": history.commit_text(self.fx.root, self.review_commit),
+                "path": "docs/OS.md", "sha256": model.sha256_bytes(page.encode())}
+
+    def test_conflicting_duplicates_are_dropped_in_either_order(self) -> None:
+        clone = self.clone()  # without the reviewed commit's objects
+        for first, second in ((PAGE, PREFACE), (PREFACE, PAGE)):
+            with self.subTest(last=second[:12]):
+                self.ledger_with(clone, self.entry(first), self.entry(second))
+                self.assertTrue(any(history.LEDGER in p
+                                    for p in model.validate(model.load(clone))))
+                code, out = run_cli("--root", str(clone), "history", "record")
+                self.assertEqual(code, 0, out)
+                self.assertIn(f"left out {self.review_commit} docs/OS.md", out)
+                self.assertEqual(history.ledger_problems(clone), [])
+                self.assertEqual(history.ledger(clone), {})
+                self.assertTrue(self.review_problems(clone))
+                self.assertIn("CTX-TIME", self.unsound(clone))
+        # Where the objects are, the digest is recomputed from them.
+        root = self.fx.root
+        self.ledger_with(root, self.entry(PREFACE), self.entry(PAGE))
+        self.assertEqual(run_cli("--root", str(root), "history", "record")[0], 0)
+        self.assertEqual(history.ledger(root), {
+            (self.review_commit, "docs/OS.md"): model.sha256_bytes(PAGE.encode())})
+        self.assertEqual(self.unsound(root), {})
+
+    def test_a_valid_entry_is_kept_where_it_cannot_be_recomputed(self) -> None:
+        clone = self.clone()
+        self.ledger_with(clone, self.entry(PAGE))
+        code, out = run_cli("--root", str(clone), "history", "record")
+        self.assertEqual(code, 0, out)
+        self.assertIn(f"kept {self.review_commit} docs/OS.md from the ledger", out)
+        self.assertEqual(self.unsound(clone), {})
+
+    def test_an_unencodable_commit_object_is_a_format_error_and_is_regenerated(self) -> None:
+        root = self.fx.root
+        self.ledger_with(root, {**self.entry(PAGE), "commit_object": "\ud800"})
+        self.assertTrue(any(history.LEDGER in p for p in model.validate(model.load(root))))
+        self.assertEqual(history.ledger(root), {})
+        code, out = run_cli("--root", str(root), "history", "check")
+        self.assertEqual(code, 1, out)
+        self.assertEqual(run_cli("--root", str(root), "history", "record")[0], 0)
+        self.assertEqual(history.ledger_problems(root), [])
+        self.assertEqual(history.ledger(root), {
+            (self.review_commit, "docs/OS.md"): model.sha256_bytes(PAGE.encode())})
 
 
 class TagObjectInTheLedger(SquashMergedReview):

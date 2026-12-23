@@ -227,9 +227,13 @@ def commit_text(root: Path, commit: str) -> str | None:
         return None
 
 
-def _commit_id(text: str) -> str:
-    """The Git (SHA-1) object ID of a commit object with content ``text``."""
-    raw = text.encode("utf-8")
+def _commit_id(text: str) -> str | None:
+    """The Git (SHA-1) object ID of a commit object with content ``text``;
+    None when ``text`` cannot be encoded (an unpaired surrogate)."""
+    try:
+        raw = text.encode("utf-8")
+    except UnicodeEncodeError:
+        return None
     return hashlib.sha1(b"commit %d\0" % len(raw) + raw).hexdigest()
 
 
@@ -270,6 +274,11 @@ def ledger_entries(root: Path, valid_only: bool = False) -> dict[tuple[str, str]
         entries = data.get("entries") if isinstance(data, dict) else None
         entries = [e for i, e in enumerate(entries if isinstance(entries, list) else [])
                    if not _entry_problems(root, e, i)]
+        # A key listed more than once is ambiguous: none of its entries counts.
+        seen: dict[tuple[str, str], int] = {}
+        for e in entries:
+            seen[(e["commit"], e["path"])] = seen.get((e["commit"], e["path"]), 0) + 1
+        entries = [e for e in entries if seen[(e["commit"], e["path"])] == 1]
     return {(e["commit"], e["path"]): {"sha256": e["sha256"],
                                         "commit_object": e["commit_object"]}
             for e in entries}

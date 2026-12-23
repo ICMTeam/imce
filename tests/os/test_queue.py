@@ -182,11 +182,13 @@ class Order(QueueCase):
         out, _ = first.communicate(timeout=120)
         self.assertEqual(first.returncode, 0, out)
         self.assertEqual(log.read_text().split(), ["0", "1", "2", "3"])
-        for n, req in enumerate(ids):  # each home finds every result
-            home = (self.home, other_home)[n % 2]
-            done = self.cli("wait", req, "--timeout", "5", home=home)
-            self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
-            self.assertEqual(json.loads(done.stdout)["verdict"], "pass")
+        for home in (self.home, other_home):  # each home finds every result
+            for n, req in enumerate(ids):
+                done = self.cli("wait", req, "--timeout", "5", home=home)
+                self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                res = json.loads(done.stdout)
+                self.assertEqual((res["id"], res["commands"], res["verdict"]),
+                                 (req, [f"echo {n} >> {log}; sleep 0.3"], "pass"))
         with mock.patch.dict(os.environ, {"IMCE_QUEUE_ROOT": ""}):
             self.assertEqual(queue.runner_lock(), Path("/var/tmp/imce-queue/runner.lock"))
             self.assertEqual(queue.queue_dir(self.fx.root), Path("/var/tmp/imce-queue"))

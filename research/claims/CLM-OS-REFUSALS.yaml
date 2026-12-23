@@ -51,13 +51,15 @@ statement: 'The OS tests pass, and for each of the following they include a case
   commits, written by history record from the objects, keeps that node and its
   consumer sound in every clone, while a wrong entry counts for nothing and history
   check finds it; that validate refuses a malformed ledger (JSON null, trailing
-  newlines, paths that are not normal repository paths and an entry whose commit
-  object is not the one its ID names, such as a tag''s ID, included), which then
-  explains nothing in any clone and which recording regenerates without the bad
-  entry; and that the release history check and the history readers count no name,
-  abbreviation, unreachable commit or tag object. For the serial test queue they
-  show that concurrent submissions get unique IDs and run in submission order, one
-  at a time, under one runner per machine, which serves the requests of every
+  newlines, paths that are not normal repository paths, a commit object that cannot
+  be encoded and an entry whose commit object is not the one its ID names, such as a
+  tag''s ID, included), which then explains nothing in any clone, and that recording
+  regenerates it without malformed entries or entries whose key is listed twice (in
+  either order), recomputing them where the objects are and keeping a valid entry it
+  cannot recompute; and that the release history check and the history readers count
+  no name, abbreviation, unreachable commit or tag object. For the serial test queue
+  they show that concurrent submissions get unique IDs and run in submission order,
+  one at a time, under one runner per machine, which serves the requests of every
   repository and home directory (a second runner, also for another repository or
   under another home directory, is refused); that each request runs in a clean
   worktree of its repository at exactly its commit, keeping build directories; that

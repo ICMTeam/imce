@@ -265,7 +265,11 @@ def cmd_history(args: argparse.Namespace) -> int:
                          + ", ".join(f"{c} {p}" for c, p in clash))
     history.write_ledger(root, {**kept, **new})
     for commit, rel in sorted(history.UNRECOVERABLE):
-        print(f"left out {commit} {rel}: no regular file at a commit object in this clone")
+        if (commit, rel) in kept:
+            print(f"kept {commit} {rel} from the ledger: its objects are not in this clone")
+        else:
+            print(f"left out {commit} {rel}: no regular file at a commit object in this "
+                  "clone, and no unambiguous valid ledger entry")
     print(f"wrote {history.LEDGER}: {len({**kept, **new})} entries "
           f"({len(set(new) - set(kept))} new)")
     return 0
