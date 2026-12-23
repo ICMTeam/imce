@@ -222,6 +222,100 @@ def cmd_review(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_history(args: argparse.Namespace) -> int:
+    """Writes or checks the ledger of digests at commits outside the history
+    of HEAD (``research/history/unreachable-digests.json``)."""
+    from . import history
+    if args.action == "check":
+        problems = history.ledger_problems(Path(args.root).resolve())
+        wrong, missing = history.check_ledger(Path(args.root).resolve())
+        for line in problems + wrong + missing:
+            print(f"ERROR {line}", file=sys.stderr)
+        if problems or wrong or missing:
+            return 1
+        print(f"OK {len(history.ledger(Path(args.root).resolve()))} entries recomputed "
+              "from the Git objects")
+        return 0
+    # record: evaluate every node as status does, reading the digests the
+    # compatibility rules need at unreachable commits from this clone's objects.
+    root = Path(args.root).resolve()
+    kept = history.ledger_entries(root, valid_only=True)  # an invalid entry is dropped
+    history.RECORDING, history.UNRECOVERABLE = {}, set()
+    try:
+        state = _state(args)
+        memo: dict[str, list[str]] = {}
+        for ctx_id in sorted(state.contexts):
+            ops.context_health(state, ctx_id, memo)
+            ops.glue_blockers(state, ctx_id)
+        ops.status_markdown(state)
+        ops.ready_contexts(state, [])
+        found = dict(history.RECORDING)
+    finally:
+        history.RECORDING = None
+    new: dict = {}
+    for (commit, rel), digest in found.items():
+        text = history.commit_text(root, commit)
+        if text is None:
+            history.UNRECOVERABLE.add((commit, rel))
+            continue
+        new[(commit, rel)] = {"sha256": digest, "commit_object": text}
+    # Where this clone holds a kept entry's commit, the objects decide: an
+    # entry they do not reproduce (another digest, or no regular file at the
+    # path) is refused, not written back.
+    clash = sorted(k for k in kept if (k in new and kept[k] != new[k]) or
+                   (k not in new and history.commit_present(root, k[0])
+                    and history.digest_at_objects(root, k[0], k[1]) != kept[k]["sha256"]))
+    if clash:
+        raise StateError("the objects disagree with ledger entries (history check shows "
+                         "them): " + ", ".join(f"{c} {p}" for c, p in clash))
+    history.write_ledger(root, {**kept, **new})
+    for commit, rel in sorted(history.UNRECOVERABLE):
+        if (commit, rel) in kept:
+            print(f"kept {commit} {rel} from the ledger: its objects are not in this clone")
+        else:
+            print(f"left out {commit} {rel}: no regular file at a commit object in this "
+                  "clone, and no unambiguous valid ledger entry")
+    print(f"wrote {history.LEDGER}: {len({**kept, **new})} entries "
+          f"({len(set(new) - set(kept))} new)")
+    return 0
+
+
+def cmd_queue(args: argparse.Namespace) -> int:
+    """The serial test queue: submit, status, wait, run, result."""
+    from . import queue
+    root = Path(args.root).resolve()
+    if args.action == "submit":
+        print(queue.submit(root, args.cmd or [], args.tested or [], args.config or "",
+                           args.commit))
+        return 0
+    if args.action == "status":
+        rows = queue.status(root)
+        if args.json:
+            print(json.dumps(rows, indent=2))
+        for row in [] if args.json else rows:
+            extra = f" {row['verdict']} (exit {row['exit_status']})" if row["state"] == "done" else ""
+            print(f"{row['id']} {row['state']:<11} {row['config']:<16} {row['commit'][:12]}{extra}")
+        return 0
+    if args.action == "run":
+        ran = queue.run(root, once=args.once, poll=args.poll)
+        print(f"ran {ran} request(s)")
+        return 0
+    if not args.id:
+        raise StateError(f"queue {args.action} needs a request ID")
+    if args.action == "wait":
+        try:
+            res = queue.wait(root, args.id, args.timeout, poll=args.poll)
+        except TimeoutError as error:
+            print(f"ERROR {error}", file=sys.stderr)
+            return 1
+        print(json.dumps(res, indent=2, sort_keys=True))
+        return 0
+    if not args.save:
+        raise StateError("queue result needs --save research/evidence/files/<CTX>/<name>")
+    print(json.dumps(queue.result(root, args.id, args.save), indent=2, sort_keys=True))
+    return 0
+
+
 def cmd_log(args: argparse.Namespace) -> int:
     """Appends a lifecycle event."""
     state = _state(args)
@@ -306,6 +400,22 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--out", help="report path, which must not exist (default: a free "
                                  "research/evidence/files/<CTX>/review-<short HEAD>[-N].md)")
     p.set_defaults(func=cmd_review)
+    p = sub.add_parser("history", help="ledger of digests at unreachable commits")
+    p.add_argument("action", choices=["record", "check"])
+    p.set_defaults(func=cmd_history)
+    p = sub.add_parser("queue", help="serial build and test queue (one runner per machine)")
+    p.add_argument("action", choices=["submit", "status", "wait", "run", "result"])
+    p.add_argument("id", nargs="?", help="request ID (wait, result)")
+    p.add_argument("--cmd", action="append", help="command of the configuration (repeat, in order)")
+    p.add_argument("--tested", action="append", help="path the run tests (repeat)")
+    p.add_argument("--config", help="configuration name, as for evidence add --config")
+    p.add_argument("--commit", default="HEAD", help="commit to run at (default HEAD)")
+    p.add_argument("--json", action="store_true")
+    p.add_argument("--once", action="store_true", help="run: stop when nothing is pending")
+    p.add_argument("--poll", type=float, default=5.0, help="seconds between checks")
+    p.add_argument("--timeout", type=float, help="wait: give up after this many seconds")
+    p.add_argument("--save", help="result: copy the output to this new evidence file")
+    p.set_defaults(func=cmd_queue)
     p = sub.add_parser("log", help="append a lifecycle event")
     p.add_argument("event")
     p.add_argument("--context")

@@ -2617,7 +2617,7 @@ class RestrictionTests(FixtureCase):
             ops.build_context(self.fx.state(), "CTX-TIME")
 
     def test_validate_reports_a_missing_reference_section(self) -> None:
-        # Repair 2026-12-23-refs: 88 contexts cited a PLAN section by an
+        # Repair 2026-12-23-refs: many contexts cited a PLAN section by an
         # anchor no heading had; validate saw only that the file existed.
         path = self.fx.root / "research/contexts/CTX-TIME.yaml"
         base = path.read_text()

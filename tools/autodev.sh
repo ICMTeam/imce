@@ -9,7 +9,8 @@
 # IMCE_PERMISSION_MODE (auto), IMCE_PAUSE seconds between iterations (20),
 # IMCE_ITERATION_TIMEOUT seconds one iteration may take (28800),
 # IMCE_KEEP_LOGS iteration logs kept per lane (40),
-# IMCE_MAX_BUDGET_USD per iteration (unset: no limit).
+# IMCE_MAX_BUDGET_USD per iteration (unset: no limit), IMCE_TIDY_JOBS (passed
+# to the test queue's runner, which this script starts and stops with the lanes).
 set -uo pipefail
 
 root="$(git rev-parse --show-toplevel)"
@@ -51,6 +52,22 @@ release_passed() {
     rc=1
   fi
   return "$rc"
+}
+
+# The serial test queue's runner (docs/OS.md section 4): one per machine; a
+# second start finds its lock held and exits.
+tool="$root/tools/imce-os"
+start_runner() {
+  python3 "$tool" --root "$root" queue run >>"$logs/queue-runner.log" 2>&1 &
+  runner=$!
+}
+
+stop_runner() {
+  if [[ -n "${runner:-}" ]]; then
+    kill -TERM "$runner" 2>/dev/null
+    wait "$runner" 2>/dev/null
+    runner=""
+  fi
 }
 
 stop_requested() { [[ -e "$root/.imce-stop" ]]; }
@@ -124,8 +141,14 @@ run_lane() {
 echo "IMCE autodev: $lanes lane(s), model $model, permission mode $mode, last gate" \
      "$(last_gate "$root"), ${limit}s per iteration; logs in $logs"
 echo "Stop with: touch $root/.imce-stop"
+trap stop_runner EXIT
+trap 'exit 130' INT TERM HUP
+start_runner
+lane_pids=()
 for n in $(seq 1 "$lanes"); do
   run_lane "$n" &
+  lane_pids+=($!)
   sleep 5
 done
-wait
+# Only the lanes: the runner polls until stop_runner (the EXIT trap) ends it.
+wait "${lane_pids[@]}"

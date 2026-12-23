@@ -1,0 +1,11 @@
+{
+ "about": "SHA-256 digests (an executable file folded as in hash_path) of files at commits outside the history of HEAD, which the compatibility rules for records made before 2026-12-23 read. Each entry carries the raw commit object, whose Git object ID is the entry's commit, so every clone can check that it names a commit. Written by `tools/imce-os history record` from the Git objects; `tools/imce-os history check` recomputes every entry from them. A missing entry means unknown.",
+ "entries": [
+  {
+   "commit": "56171562274e76519930be6c0fb5b8a4a3ad3879",
+   "commit_object": "tree d2ceaa419bd7975cad2545dd55828f231e5aabbf\nparent 3250610d8c963b7bf6a5970cf6c33859f4e67cdd\nauthor escapetiger <cy992236@outlook.com> 1797226049 +0800\ncommitter escapetiger <cy992236@outlook.com> 1797226049 +0800\n\nCTX-EXEC-MODEL: re-verification round 9\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n",
+   "path": "docs/OS.md",
+   "sha256": "98c7764cc886e2afa24f6e0b0d41c05011e76ce1713fda2a5a189ce43095ccf3"
+  }
+ ]
+}
