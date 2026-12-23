@@ -44,5 +44,4 @@ statement: 'kernels.mesh.geometry (shapes.h, polytope.h, segment_intersection.h)
 status: proposed
 inputs:
 - kernels/mesh/geometry
-- research/interfaces/geometry.json
 evidence: []
