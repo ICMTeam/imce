@@ -245,6 +245,8 @@ class CapabilityCheckTests(unittest.TestCase):
         self.fx.entries = copy.deepcopy(ENTRIES)
         self.entry("kernels.mesh")["backends"] = ["cpu", "cuda"]
         self.assertFails("capability kernels.mesh: backend cuda must be listed exactly when")
+        # Krylov's acceptance: "Device-resident PCG" (case-insensitive match).
+        self.assertTrue(cc.DEVICE.search("Device-resident PCG"))
 
     def test_openmp_backend_follows_the_acceptance(self) -> None:
         self.entry("kernels.geometry")["backends"] = ["cpu"]
@@ -274,7 +276,13 @@ class CapabilityCheckTests(unittest.TestCase):
                      # Review 13: '#[[' inside a line comment opens nothing, so the
                      # bracket comment opened by '#[=[' still hides the call.
                      "# Example of the opener #[[\n#[=[\n]]\nadd_test(NAME m COMMAND m)\n]=]\n",
-                     "#[==[\n]=]\nadd_test(NAME m COMMAND m)\n]==]\n"):
+                     "#[==[\n]=]\nadd_test(NAME m COMMAND m)\n]==]\n",
+                     # Review 14: an escaped quote opens no quoted argument.
+                     'set(x \\")\n#[[\nadd_test(NAME m COMMAND m)\n]]\n',
+                     # A name in a string or in another command's arguments.
+                     'set(x "\nadd_test(NAME m COMMAND m)\n")\n',
+                     "set(x [[\nadd_test(NAME m COMMAND m)\n]])\n",
+                     "foo(\nadd_test(NAME m COMMAND m)\n)\n"):
             with self.subTest(text=text):
                 cm.write_text(text)
                 self.assertFails("capability kernels.mesh: CTX-MESH is glued but no test source")
@@ -284,7 +292,12 @@ class CapabilityCheckTests(unittest.TestCase):
                      # A '#' inside a quoted or bracket argument starts no comment.
                      'set(x "#[[")\nadd_test(NAME m COMMAND m)\n',
                      "set(x [=[#[[]=])\nadd_test(NAME m COMMAND m)\n",
-                     "#[[\nx\n]]\nadd_test(NAME m COMMAND m)\n"):
+                     "#[[\nx\n]]\nadd_test(NAME m COMMAND m)\n",
+                     # Review 14: an escaped '#' opens no comment; '[[' inside an
+                     # unquoted argument opens no bracket argument.
+                     "set(x \\#[[)\nadd_test(NAME m COMMAND m)\n",
+                     "set(x a[[)\nadd_test(NAME m COMMAND m)\n",
+                     "if(X)\n  ADD_TEST (NAME m COMMAND m)\nendif()\n"):
             with self.subTest(text=text):
                 cm.write_text(text)
                 self.assertEqual(self.fx.run(), [])

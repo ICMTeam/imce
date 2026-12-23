@@ -21,12 +21,13 @@ statement: 'docs/capabilities.yaml lists 141 capabilities, each with a gate, an 
   and removing a listed test file fails. tests may be empty only when the owner''s outputs
   are files alone (release.audit and release.v1, established by their owners'' evidence).
   A test source is a file named as a test (test_*.py, *_test.py|cc|cpp|cu, *.test.js|ts|mjs)
-  or a CMakeLists.txt in a tests directory with a line that, without CMake comments,
-  starts with add_test(, outside fixtures, and belongs to the context with the longest
+  or a CMakeLists.txt in a tests directory that invokes add_test at its top level as
+  tokenized after cmake-language(7) (comments, quoted and bracket arguments, escape
+  sequences and nested arguments are not invocations), outside fixtures, and belongs to the context with the longest
   output path containing it. ctest imce.capabilities.mutants shows that the check refuses
   each altered fixture of test_check_capabilities.py, including the review cases (a
-  capability without its own test, a removed listed test file, a header or a commented-out
-  add_test taken for a test, a word split across two items, a device requirement without
+  capability without its own test, a removed listed test file, a header or a commented-out,
+  quoted or nested add_test taken for a test, a word split across two items, a device requirement without
   cuda), and accepts the unaltered one. Whether each test path is assigned to the right
   capability, and whether its assertions exercise it, is reviewed, not checked; dimensions
   and scalars are targets that each owner''s own results must establish.'
@@ -35,5 +36,5 @@ inputs:
 - docs/capabilities.yaml
 - tests/capabilities
 evidence:
-- EVD-SCOPE2-CTEST-14
-- EVD-SCOPE2-MUTANTS-16
+- EVD-SCOPE2-CTEST-18
+- EVD-SCOPE2-MUTANTS-20

@@ -33,6 +33,6 @@ inputs:
 - docs/decisions/0016-numerical-providers.md
 - tests/capabilities
 evidence:
-- EVD-SCOPE2-CTEST-14
-- EVD-SCOPE2-PORTMAP-15
-- EVD-SCOPE2-MUTANTS-16
+- EVD-SCOPE2-CTEST-18
+- EVD-SCOPE2-PORTMAP-19
+- EVD-SCOPE2-MUTANTS-20

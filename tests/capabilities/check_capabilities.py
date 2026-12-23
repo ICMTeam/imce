@@ -38,8 +38,9 @@ libraries as providers to decide, not as targets.
 
 A test source is a file named `test_*.py`, `*_test.py`, `*_test.cc`,
 `*_test.cpp`, `*_test.cu`, `*.test.js`, `*.test.ts` or `*.test.mjs`, or a
-`CMakeLists.txt` inside a directory named `tests` in which a line, once
-CMake comments are removed, starts with a call `add_test(`; paths with a `fixtures` segment are data of a test,
+`CMakeLists.txt` inside a directory named `tests` that invokes the command
+`add_test` at its top level, read by the tokenizer `cmake_commands` (not in a
+comment, a string or another command's arguments); paths with a `fixtures` segment are data of a test,
 not tests. A file belongs to the context with the longest output path that
 equals it or contains it (docs/OS.md, "Ownership of outputs"). Which
 assertions of a test source exercise which capability is not judged: the
@@ -79,7 +80,7 @@ DEVICE = re.compile(r"\b(device|devices|CUDA|GPU|cuBLAS|cuSOLVER|cuSPARSE|cuFFT)
 OPENMP = re.compile(r"\bOpenMP\b")
 BACKEND_EXEMPT = {"process.capability-manifest"}
 CMAKE_BRACKET_OPEN = re.compile(r"\[(=*)\[")
-ADD_TEST = re.compile(r"^\s*add_test\s*\(", re.MULTILINE | re.IGNORECASE)
+CMAKE_INVOCATION = re.compile(r"([A-Za-z_][A-Za-z0-9_]*)[ \t]*\(")
 TEST_NAME = re.compile(r"(^test_.*\.py$)|(_test\.(py|cc|cpp|cu)$)|(\.test\.(js|ts|mjs)$)")
 
 
@@ -119,45 +120,65 @@ def list_files(root: Path, files_from: str | None) -> list[str]:
     return sorted({p for p in out.decode("utf-8").split("\0") if p and (root / p).is_file()})
 
 
-def strip_cmake_comments(text: str) -> str:
-    """Remove CMake comments, scanning in source order.
+def cmake_commands(text: str) -> list[str]:
+    """Names of the command invocations of a CMake file, in source order.
 
-    A '#' outside a quoted or bracket argument starts a comment: a bracket comment
-    when '[' '='* '[' follows, closed by ']' with the same number of '=' and ']';
-    otherwise a line comment to the end of the line. Quoted and bracket arguments
-    are kept whole, so a '#' inside them starts nothing.
+    A tokenizer after the grammar of cmake-language(7): at the top level a
+    file holds spaces, line endings, comments and invocations ``identifier
+    space* (``. Inside the parentheses it skips arguments, nested parentheses,
+    escape sequences (backslash and the next character), quoted arguments
+    (a quote opens one also inside a legacy unquoted argument), bracket
+    arguments (only at the start of an argument) and comments: a '#' outside a
+    quoted or bracket argument opens a bracket comment when '[' '='* '['
+    follows, closed by ']' with the same '=' and ']', otherwise a line comment.
+    So a name inside a string, a comment or another command's arguments is not
+    an invocation.
     """
-    out: list[str] = []
+    commands: list[str] = []
     i, n = 0, len(text)
+
+    def skip_comment(i: int) -> int:  # text[i] == '#'
+        m = CMAKE_BRACKET_OPEN.match(text, i + 1)
+        if m:
+            end = text.find("]" + m.group(1) + "]", m.end())
+            return n if end < 0 else end + len(m.group(1)) + 2
+        end = text.find("\n", i)
+        return n if end < 0 else end
+
     while i < n:
         c = text[i]
-        if c == "#":
-            m = CMAKE_BRACKET_OPEN.match(text, i + 1)
-            if m:
-                close = "]" + m.group(1) + "]"
-                end = text.find(close, m.end())
-                i = n if end < 0 else end + len(close)
-                out.append(" ")
-            else:
-                end = text.find("\n", i)
-                i = n if end < 0 else end
-        elif c == '"':
-            j = i + 1
-            while j < n and text[j] != '"':
-                j += 2 if text[j] == "\\" else 1
-            out.append(text[i:j + 1])
-            i = j + 1
-        elif c == "[" and (m := CMAKE_BRACKET_OPEN.match(text, i)):
-            close = "]" + m.group(1) + "]"
-            end = text.find(close, m.end())
-            j = n if end < 0 else end + len(close)
-            out.append(text[i:j])
-            i = j
-        else:
-            out.append(c)
+        if c.isspace():
             i += 1
-    return "".join(out)
-
+        elif c == "#":
+            i = skip_comment(i)
+        elif m := CMAKE_INVOCATION.match(text, i):
+            commands.append(m.group(1))
+            i, depth, arg_start = m.end(), 1, True
+            while i < n and depth:
+                c = text[i]
+                if c.isspace():
+                    i, arg_start = i + 1, True
+                elif c == "(":
+                    i, depth, arg_start = i + 1, depth + 1, True
+                elif c == ")":
+                    i, depth, arg_start = i + 1, depth - 1, True
+                elif c == "#":
+                    i, arg_start = skip_comment(i), True
+                elif c == "\\":
+                    i, arg_start = i + 2, False
+                elif c == '"':
+                    i += 1
+                    while i < n and text[i] != '"':
+                        i += 2 if text[i] == "\\" else 1
+                    i, arg_start = i + 1, False
+                elif c == "[" and arg_start and (m := CMAKE_BRACKET_OPEN.match(text, i)):
+                    end = text.find("]" + m.group(1) + "]", m.end())
+                    i, arg_start = (n if end < 0 else end + len(m.group(1)) + 2), False
+                else:
+                    i, arg_start = i + 1, False
+        else:
+            i += 1  # not valid CMake at the top level; skipped
+    return commands
 
 def is_test_source(root: Path, path: str) -> bool:
     parts = path.split("/")
@@ -169,8 +190,8 @@ def is_test_source(root: Path, path: str) -> bool:
         f = root / path
         if not f.is_file():
             return False
-        text = strip_cmake_comments(f.read_text(encoding="utf-8", errors="replace"))
-        return bool(ADD_TEST.search(text))
+        text = f.read_text(encoding="utf-8", errors="replace")
+        return any(c.lower() == "add_test" for c in cmake_commands(text))
     return False
 
 
