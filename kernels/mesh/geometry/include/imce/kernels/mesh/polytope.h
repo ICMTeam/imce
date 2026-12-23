@@ -17,17 +17,22 @@
  * \{n_i \cdot x = c_i\})@f$ for a bounded @f$P@f$, each facet being
  * written in the @f$D - 1@f$ coordinates left after eliminating the
  * coordinate @f$k@f$ of largest @f$|n_{ik}|@f$ (area factor
- * @f$1 / |n_{ik}|@f$), down to intervals in one dimension. Rounding is
- * handled by one relative tolerance @f$\epsilon = 2^{-40}@f$: two
- * hyperplanes whose unit normals differ by at most @f$\epsilon@f$ in every
- * component and whose offsets differ by at most @f$\epsilon S@f$, with
- * @f$S@f$ the largest @f$|c_i|@f$, are the same hyperplane (only the first
- * counts); a pair with opposite normals in that sense and
- * @f$c_i + c_j \le \epsilon S@f$ makes the set flat or empty (measure 0);
- * and a constraint whose normal is parallel to the facet in that sense is
- * dropped on the facet, or empties it when it is violated there by more
- * than @f$\epsilon S@f$. An unbounded set gives a recursion that is not
- * finite and is refused.
+ * @f$1 / |n_{ik}|@f$), down to intervals in one dimension. The recursion
+ * runs about a point @f$z@f$ near the polytope (cyclic projections onto
+ * the violated half-spaces from the origin), with offsets
+ * @f$c_i - n_i \cdot z@f$, so that offsets far from the origin do not
+ * cancel. Each offset carries an uncertainty, initially
+ * @f$2^{-48} (|c_i| + |n_i \cdot z|)@f$, carried through each
+ * restriction. Two
+ * normals are parallel when they agree, or are opposite, to
+ * @f$\epsilon = 2^{-40}@f$ in every component; this one rule
+ * decides that two half-spaces with parallel normals and offsets within
+ * their uncertainties are one hyperplane (only the first counts), that an
+ * opposite pair with @f$c_i + c_j@f$ within their uncertainties makes the
+ * set flat or empty (measure 0), and that a half-space parallel to a facet
+ * is dropped on it, or empties it when it is violated there by more than
+ * its uncertainty. An unbounded set gives a recursion that is not finite
+ * and is refused.
  * @ingroup imce_kernels
  */
 #ifndef IMCE_KERNELS_MESH_POLYTOPE_H_
@@ -61,6 +66,10 @@ struct Halfspace {
   GeometryPoint<Dim> normal{};  ///< The outward normal @f$n@f$.
   double offset = 0.0;          ///< The offset @f$c@f$.
 };
+
+namespace internal_kernels_polytope {
+struct PolytopeAccess;
+}  // namespace internal_kernels_polytope
 
 /**
  * @brief A convex polytope, the intersection of its facet half-spaces with
@@ -130,6 +139,8 @@ class Polytope {
   friend Result<Polytope<D>> MakePolytope(
       std::span<const Halfspace<D>> halfspaces) noexcept;
 
+  friend struct internal_kernels_polytope::PolytopeAccess;
+
   Polytope() noexcept = default;
 
   std::array<Halfspace<Dim>, kPolytopeMaxFacets> facets_{};
@@ -139,11 +150,14 @@ class Polytope {
 /**
  * @brief The polytope of the given half-spaces, with each normal and offset
  *   divided by the norm of the normal.
+ *
+ * The division scales by the largest component of the normal first, so
+ * that no intermediate overflows.
  * @param[in] halfspaces At most kPolytopeMaxFacets half-spaces (none gives
  *   the whole space).
  * @return The polytope, kShape for more than kPolytopeMaxFacets half-spaces
- *   or kInvalidArgument for a normal or offset that is not finite or a zero
- *   normal.
+ *   or kInvalidArgument for a normal or offset that is not finite, a zero
+ *   normal or a normalised offset that is not finite.
  * @ingroup imce_kernels
  */
 template <std::size_t Dim>
@@ -160,19 +174,41 @@ template <std::size_t Dim>
       return Status(ErrorCode::kInvalidArgument,
                     "a half-space is not finite");
     }
-    const double norm = internal_kernels_shapes::Norm(h.normal);
-    if (norm == 0.0) {
-      return Status(ErrorCode::kInvalidArgument, "a normal is zero");
-    }
     Halfspace<Dim>& stored = polytope.facets_[polytope.count_];
-    for (std::size_t k = 0; k < Dim; ++k) {
-      stored.normal[k] = h.normal[k] / norm;
+    if (!internal_kernels_shapes::Normalise(h.normal, h.offset, stored.normal,
+                                            stored.offset)) {
+      return Status(ErrorCode::kInvalidArgument,
+                    "a normal is zero or its offset is not representable");
     }
-    stored.offset = h.offset / norm;
     ++polytope.count_;
   }
   return polytope;
 }
+
+namespace internal_kernels_polytope {
+
+/// Builds polytopes from half-spaces whose normals are already unit
+/// vectors (facets of shapes and of other polytopes), without normalising
+/// them again.
+struct PolytopeAccess {
+  /**
+   * @brief The polytope of unit half-spaces.
+   * @param[in] halfspaces At most kPolytopeMaxFacets half-spaces with unit
+   *   normals and finite offsets (the caller's guarantee).
+   * @return The polytope.
+   */
+  template <std::size_t Dim>
+  [[nodiscard]] static Polytope<Dim> Adopt(
+      std::span<const Halfspace<Dim>> halfspaces) noexcept {
+    Polytope<Dim> polytope;
+    for (const Halfspace<Dim>& h : halfspaces) {
+      polytope.facets_[polytope.count_++] = h;
+    }
+    return polytope;
+  }
+};
+
+}  // namespace internal_kernels_polytope
 
 /**
  * @brief The orthotope as a polytope, with its facets in the orthotope's
@@ -191,15 +227,14 @@ template <std::size_t Dim>
     facets[(2 * k) + 1].normal[k] = 1.0;
     facets[(2 * k) + 1].offset = box.upper()[k];
   }
-  // 2 Dim unit half-spaces with finite offsets are accepted while
-  // 2 Dim <= kPolytopeMaxFacets.
   static_assert(2 * Dim <= kPolytopeMaxFacets, "the box has too many facets");
-  return *MakePolytope<Dim>(facets);
+  return internal_kernels_polytope::PolytopeAccess::Adopt<Dim>(facets);
 }
 
 /**
  * @brief The simplex as a polytope, facet @f$i@f$ opposite vertex
- *   @f$v_i@f$ with the simplex's FacetNormal() and FacetOffset().
+ *   @f$v_i@f$ with the simplex's FacetNormal() and FacetOffset() (unit
+ *   normals and finite offsets, taken as they are).
  * @param[in] simplex The simplex.
  * @return The polytope.
  * @ingroup imce_kernels
@@ -214,12 +249,12 @@ template <std::size_t Dim>
     facets[i].normal = *simplex.FacetNormal(i);
     facets[i].offset = *simplex.FacetOffset(i);
   }
-  return *MakePolytope<Dim>(facets);
+  return internal_kernels_polytope::PolytopeAccess::Adopt<Dim>(facets);
 }
 
 /**
  * @brief The intersection of two convex cells: the polytope of the facets
- *   of `a` followed by those of `b`.
+ *   of `a` followed by those of `b`, taken as they are.
  * @param[in] a The first polytope.
  * @param[in] b The second polytope.
  * @return The intersection (possibly empty), or kShape when it would have
@@ -241,20 +276,31 @@ template <std::size_t Dim>
   for (std::size_t i = 0; i < b.facet_count(); ++i) {
     facets[count++] = *b.Facet(i);
   }
-  return MakePolytope<Dim>(
+  return internal_kernels_polytope::PolytopeAccess::Adopt<Dim>(
       std::span<const Halfspace<Dim>>(facets.data(), count));
 }
 
 namespace internal_kernels_polytope {
 
-/// The relative tolerance of the measure (see the file description).
+/// The tolerance of parallel unit normals (see the file description).
 inline constexpr double kRelative = 0x1p-40;
 
-/// Half-spaces of one level of Lasserre's recursion.
+/// The relative uncertainty of an offset (see the file description).
+inline constexpr double kOffsetRelative = 0x1p-48;
+
+/// A half-space with unit normal and the uncertainty of its offset.
 template <std::size_t Dim>
-struct HalfspaceList {
-  std::array<Halfspace<Dim>, kPolytopeMaxFacets> items{};  ///< Unit normals.
-  std::size_t count = 0;  ///< The number of half-spaces used.
+struct Constraint {
+  GeometryPoint<Dim> normal{};  ///< The unit normal.
+  double offset = 0.0;          ///< The offset.
+  double slack = 0.0;           ///< The uncertainty of the offset.
+};
+
+/// The constraints of one level of Lasserre's recursion.
+template <std::size_t Dim>
+struct ConstraintList {
+  std::array<Constraint<Dim>, kPolytopeMaxFacets> items{};  ///< Constraints.
+  std::size_t count = 0;  ///< The number of constraints used.
 };
 
 /**
@@ -278,17 +324,17 @@ template <std::size_t Dim>
 }
 
 /**
- * @brief The length of the interval cut by one-dimensional half-spaces.
- * @param[in] list The half-spaces, with normals @f$\pm 1@f$.
+ * @brief The length of the interval cut by one-dimensional constraints.
+ * @param[in] list The constraints, with normals @f$\pm 1@f$.
  * @return The length, 0 for an empty or one-point interval and infinity for
  *   an unbounded one.
  */
 [[nodiscard]] inline double IntervalLength(
-    const HalfspaceList<1>& list) noexcept {
+    const ConstraintList<1>& list) noexcept {
   double lower = -std::numeric_limits<double>::infinity();
   double upper = std::numeric_limits<double>::infinity();
   for (std::size_t i = 0; i < list.count; ++i) {
-    const Halfspace<1>& h = list.items[i];
+    const Constraint<1>& h = list.items[i];
     if (h.normal[0] > 0.0) {
       upper = std::fmin(upper, h.offset / h.normal[0]);
     } else {
@@ -302,19 +348,20 @@ template <std::size_t Dim>
 }
 
 /**
- * @brief Whether two of the half-spaces have opposite normals and
- *   @f$c_i + c_j \le \epsilon S@f$, so that their set is flat or empty.
- * @param[in] list The half-spaces.
- * @param[in] slack @f$\epsilon S@f$.
+ * @brief Whether two constraints have opposite normals (Aligned) and
+ *   @f$c_i + c_j@f$ at most the sum of their uncertainties, so that their
+ *   set is flat or empty.
+ * @param[in] list The constraints.
  * @return True for such a pair.
  */
 template <std::size_t Dim>
-[[nodiscard]] inline bool FlatOrEmpty(const HalfspaceList<Dim>& list,
-                                      double slack) noexcept {
+[[nodiscard]] inline bool FlatOrEmpty(const ConstraintList<Dim>& list) noexcept {
   for (std::size_t i = 0; i < list.count; ++i) {
     for (std::size_t j = i + 1; j < list.count; ++j) {
-      if (Aligned(list.items[i].normal, list.items[j].normal, -1.0) &&
-          list.items[i].offset + list.items[j].offset <= slack) {
+      const Constraint<Dim>& a = list.items[i];
+      const Constraint<Dim>& b = list.items[j];
+      if (Aligned(a.normal, b.normal, -1.0) &&
+          a.offset + b.offset <= a.slack + b.slack) {
         return true;
       }
     }
@@ -323,18 +370,20 @@ template <std::size_t Dim>
 }
 
 /**
- * @brief Whether half-space `i` repeats the hyperplane of an earlier one.
- * @param[in] list The half-spaces.
- * @param[in] i The half-space.
- * @param[in] slack @f$\epsilon S@f$.
+ * @brief Whether constraint `i` repeats the hyperplane of an earlier one:
+ *   normals Aligned and offsets within the sum of their uncertainties.
+ * @param[in] list The constraints.
+ * @param[in] i The constraint.
  * @return True when some @f$j < i@f$ has the same hyperplane.
  */
 template <std::size_t Dim>
-[[nodiscard]] inline bool Repeats(const HalfspaceList<Dim>& list,
-                                  std::size_t i, double slack) noexcept {
+[[nodiscard]] inline bool Repeats(const ConstraintList<Dim>& list,
+                                  std::size_t i) noexcept {
+  const Constraint<Dim>& a = list.items[i];
   for (std::size_t j = 0; j < i; ++j) {
-    if (Aligned(list.items[i].normal, list.items[j].normal, 1.0) &&
-        std::fabs(list.items[i].offset - list.items[j].offset) <= slack) {
+    const Constraint<Dim>& b = list.items[j];
+    if (Aligned(a.normal, b.normal, 1.0) &&
+        std::fabs(a.offset - b.offset) <= a.slack + b.slack) {
       return true;
     }
   }
@@ -342,65 +391,81 @@ template <std::size_t Dim>
 }
 
 /**
- * @brief The half-spaces on the hyperplane of half-space `i`, written in
+ * @brief The constraints on the hyperplane of constraint `i`, written in
  *   the coordinates other than `pivot`.
- * @param[in] list The half-spaces.
+ *
+ * A constraint whose normal is Aligned with that of `i` (either sign) is
+ * parallel to the facet: it is dropped, or it empties the facet when
+ * @f$c_j - c_i@f$ (same direction) or @f$c_j + c_i@f$ (opposite) is below
+ * minus the sum of their uncertainties. Every other
+ * constraint is restricted, normalised, and carries its uncertainty
+ * @f$(s_j + |r| s_i) / |\text{reduced normal}|@f$.
+ * @param[in] list The constraints.
  * @param[in] i The facet.
  * @param[in] pivot The eliminated coordinate, where @f$|n_{ik}|@f$ is
  *   largest.
- * @param[in] slack @f$\epsilon S@f$.
- * @param[out] facet The half-spaces of the facet, with unit normals.
- * @return False when a parallel half-space empties the facet.
+ * @param[out] facet The constraints of the facet.
+ * @return False when a parallel constraint empties the facet.
  */
 template <std::size_t Dim>
-[[nodiscard]] inline bool Restrict(const HalfspaceList<Dim>& list,
+[[nodiscard]] inline bool Restrict(const ConstraintList<Dim>& list,
                                    std::size_t i, std::size_t pivot,
-                                   double slack,
-                                   HalfspaceList<Dim - 1>& facet) noexcept {
-  const Halfspace<Dim>& on = list.items[i];
+                                   ConstraintList<Dim - 1>& facet) noexcept {
+  const Constraint<Dim>& on = list.items[i];
   facet.count = 0;
   for (std::size_t j = 0; j < list.count; ++j) {
     if (j == i) {
       continue;
     }
-    const Halfspace<Dim>& h = list.items[j];
+    const Constraint<Dim>& h = list.items[j];
     const double ratio = h.normal[pivot] / on.normal[pivot];
+    const double offset = h.offset - (ratio * on.offset);
+    const double slack = h.slack + (std::fabs(ratio) * on.slack);
     GeometryPoint<Dim - 1> reduced{};
     for (std::size_t k = 0, l = 0; k < Dim; ++k) {
       if (k != pivot) {
         reduced[l++] = h.normal[k] - (ratio * on.normal[k]);
       }
     }
-    const double offset = h.offset - (ratio * on.offset);
+    // Parallel to the facet: judged on the offsets as in Repeats() and
+    // FlatOrEmpty(), c_j - c_i (same direction) or c_j + c_i (opposite)
+    // below minus the sum of the uncertainties empties the facet.
+    const bool same = Aligned(on.normal, h.normal, 1.0);
+    if (same || Aligned(on.normal, h.normal, -1.0)) {
+      const double gap = same ? h.offset - on.offset : h.offset + on.offset;
+      if (gap < -(h.slack + on.slack)) {
+        return false;
+      }
+      continue;
+    }
     const double norm = internal_kernels_shapes::Norm(reduced);
-    if (!(norm > kRelative)) {
+    if (norm == 0.0) {
       if (offset < -slack) {
         return false;
       }
       continue;
     }
-    Halfspace<Dim - 1>& stored = facet.items[facet.count++];
+    Constraint<Dim - 1>& stored = facet.items[facet.count++];
     for (std::size_t l = 0; l + 1 < Dim; ++l) {
       stored.normal[l] = reduced[l] / norm;
     }
     stored.offset = offset / norm;
+    stored.slack = slack / norm;
   }
   return true;
 }
 
 /**
  * @brief Lasserre's recursion (see the file description).
- * @param[in] list The half-spaces, with unit normals.
- * @param[in] slack @f$\epsilon S@f$.
+ * @param[in] list The constraints.
  * @return The volume, or a value that is not finite for an unbounded set.
  */
 template <std::size_t Dim>
-[[nodiscard]] double Volume(const HalfspaceList<Dim>& list,
-                            double slack) noexcept {
+[[nodiscard]] double Volume(const ConstraintList<Dim>& list) noexcept {
   if constexpr (Dim == 1) {
     return IntervalLength(list);
   } else {
-    if (FlatOrEmpty(list, slack)) {
+    if (FlatOrEmpty(list)) {
       return 0.0;
     }
     if (list.count == 0) {
@@ -408,7 +473,7 @@ template <std::size_t Dim>
     }
     double total = 0.0;
     for (std::size_t i = 0; i < list.count; ++i) {
-      if (Repeats(list, i, slack)) {
+      if (Repeats(list, i)) {
         continue;
       }
       const GeometryPoint<Dim>& n = list.items[i].normal;
@@ -418,11 +483,11 @@ template <std::size_t Dim>
           pivot = k;
         }
       }
-      HalfspaceList<Dim - 1> facet;
-      if (!Restrict(list, i, pivot, slack, facet)) {
+      ConstraintList<Dim - 1> facet;
+      if (!Restrict(list, i, pivot, facet)) {
         continue;
       }
-      const double area = Volume<Dim - 1>(facet, slack);
+      const double area = Volume<Dim - 1>(facet);
       if (area == 0.0) {
         continue;
       }
@@ -432,31 +497,76 @@ template <std::size_t Dim>
   }
 }
 
+/**
+ * @brief A point near the polytope: from the origin, at most 256 sweeps
+ *   of projections onto the violated half-spaces, in facet order, until
+ *   none is violated (a feasible point when the sweeps converge).
+ * @param[in] polytope The polytope.
+ * @return The point (the origin if a sweep produced a value that is not
+ *   finite).
+ */
+template <std::size_t Dim>
+[[nodiscard]] GeometryPoint<Dim> NearPoint(
+    const Polytope<Dim>& polytope) noexcept {
+  constexpr int kSweeps = 256;
+  GeometryPoint<Dim> z{};
+  for (int sweep = 0; sweep < kSweeps; ++sweep) {
+    bool moved = false;
+    for (std::size_t i = 0; i < polytope.facet_count(); ++i) {
+      const Halfspace<Dim> h = *polytope.Facet(i);
+      const double excess = internal_kernels_shapes::Dot(h.normal, z) - h.offset;
+      if (excess > 0.0) {
+        for (std::size_t k = 0; k < Dim; ++k) {
+          z[k] -= excess * h.normal[k];
+        }
+        moved = true;
+      }
+    }
+    if (!moved) {
+      break;
+    }
+  }
+  if (!internal_kernels_shapes::Finite(z)) {
+    return GeometryPoint<Dim>{};
+  }
+  return z;
+}
+
 }  // namespace internal_kernels_polytope
 
 /**
- * @brief The volume of a polytope by Lasserre's recursion (see the file
- *   description), at least 0.
+ * @brief The volume of a polytope by Lasserre's recursion about a point
+ *   near it (see the file description), at least 0.
  *
  * The cost grows as @f$m^D@f$ for @f$m@f$ facets.
  * @param[in] polytope The polytope.
  * @return The volume (0 for an empty or flat polytope), or kInvalidArgument
- *   for an unbounded polytope (a recursion that is not finite).
+ *   for an unbounded polytope (a recursion that is not finite) or a
+ *   translated offset that is not finite.
  * @ingroup imce_kernels
  */
 template <std::size_t Dim>
   requires(Dim >= 1)
 [[nodiscard]] Result<double> PolytopeMeasure(
     const Polytope<Dim>& polytope) noexcept {
-  internal_kernels_polytope::HalfspaceList<Dim> list;
-  double scale = 0.0;
+  namespace in = internal_kernels_polytope;
+  const GeometryPoint<Dim> z = in::NearPoint(polytope);
+  in::ConstraintList<Dim> list;
   for (std::size_t i = 0; i < polytope.facet_count(); ++i) {
-    list.items[i] = *polytope.Facet(i);
-    scale = std::fmax(scale, std::fabs(list.items[i].offset));
+    const Halfspace<Dim> h = *polytope.Facet(i);
+    in::Constraint<Dim>& c = list.items[i];
+    c.normal = h.normal;
+    const double shift = internal_kernels_shapes::Dot(h.normal, z);
+    c.offset = h.offset - shift;
+    c.slack = (in::kOffsetRelative * std::fabs(h.offset)) +
+              (in::kOffsetRelative * std::fabs(shift));
+    if (!std::isfinite(c.offset) || !std::isfinite(c.slack)) {
+      return Status(ErrorCode::kInvalidArgument,
+                    "a translated offset is not finite");
+    }
   }
   list.count = polytope.facet_count();
-  const double volume = internal_kernels_polytope::Volume<Dim>(
-      list, internal_kernels_polytope::kRelative * scale);
+  const double volume = in::Volume<Dim>(list);
   if (!std::isfinite(volume)) {
     return Status(ErrorCode::kInvalidArgument, "the polytope is unbounded");
   }
@@ -563,7 +673,8 @@ class PolytopeMap {
  * @param[in] polytope The polytope.
  * @param[in] centre The centre @f$p@f$, with Level() below 0.
  * @return The map, or kInvalidArgument for a centre that is not finite or
- *   not strictly inside, or an unbounded polytope (PolytopeMeasure()).
+ *   not strictly inside, or a polytope that PolytopeMeasure() refuses
+ *   (unbounded) or measures as 0 (flat).
  * @ingroup imce_kernels
  */
 template <std::size_t Dim>
@@ -577,8 +688,12 @@ template <std::size_t Dim>
     return Status(ErrorCode::kInvalidArgument,
                   "the centre is not strictly inside the polytope");
   }
-  if (Result<double> measure = PolytopeMeasure(polytope); !measure.ok()) {
+  Result<double> measure = PolytopeMeasure(polytope);
+  if (!measure.ok()) {
     return measure.status();
+  }
+  if (!(*measure > 0.0)) {
+    return Status(ErrorCode::kInvalidArgument, "the polytope is flat");
   }
   return PolytopeMap<Dim>(polytope, centre);
 }

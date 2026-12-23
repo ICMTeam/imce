@@ -99,6 +99,91 @@ template <std::size_t Dim>
 }
 
 /**
+ * @brief The largest absolute component of a vector.
+ * @param[in] v The vector.
+ * @return @f$\max_k |v_k|@f$.
+ */
+template <std::size_t Dim>
+[[nodiscard]] inline double MaxAbs(const GeometryPoint<Dim>& v) noexcept {
+  double m = 0.0;
+  for (const double c : v) {
+    m = std::fmax(m, std::fabs(c));
+  }
+  return m;
+}
+
+/**
+ * @brief Divides a vector and an offset by the norm of the vector, scaling
+ *   by the largest component first so that no intermediate overflows.
+ * @param[in] v The vector, finite.
+ * @param[in] offset The offset, finite.
+ * @param[out] unit @f$v / |v|@f$; unchanged on failure.
+ * @param[out] unit_offset The offset divided by @f$|v|@f$; unchanged on
+ *   failure.
+ * @return False for a zero vector or a quotient that is not finite.
+ */
+template <std::size_t Dim>
+[[nodiscard]] inline bool Normalise(const GeometryPoint<Dim>& v, double offset,
+                                    GeometryPoint<Dim>& unit,
+                                    double& unit_offset) noexcept {
+  const double scale = MaxAbs(v);
+  if (scale == 0.0) {
+    return false;
+  }
+  GeometryPoint<Dim> w{};
+  for (std::size_t k = 0; k < Dim; ++k) {
+    w[k] = v[k] / scale;
+  }
+  const double norm = Norm(w);  // in [1, sqrt(Dim)]
+  const double quotient = (offset / scale) / norm;
+  if (!std::isfinite(quotient)) {
+    return false;
+  }
+  for (std::size_t k = 0; k < Dim; ++k) {
+    unit[k] = w[k] / norm;
+  }
+  unit_offset = quotient;
+  return true;
+}
+
+/**
+ * @brief A product kept as a mantissa and a power of two, so that factors
+ *   of very different magnitudes do not overflow or underflow in between.
+ */
+struct ScaledProduct {
+  double mantissa = 1.0;      ///< In @f$[1/2, 1)@f$ in magnitude, or 0.
+  std::int64_t exponent = 0;  ///< The power of two.
+
+  /**
+   * @brief Multiplies by a finite factor.
+   * @param[in] factor The factor.
+   */
+  void Multiply(double factor) noexcept {
+    int factor_exponent = 0;
+    int product_exponent = 0;
+    const double m = std::frexp(factor, &factor_exponent);
+    mantissa = std::frexp(mantissa * m, &product_exponent);
+    exponent += factor_exponent + product_exponent;
+  }
+
+  /// @return the product as a double (infinity or 0 when out of range).
+  [[nodiscard]] double Value() const noexcept {
+    if (exponent > 4096) {
+      return std::copysign(std::numeric_limits<double>::infinity(), mantissa);
+    }
+    if (exponent < -4096) {
+      return std::copysign(0.0, mantissa);
+    }
+    return std::ldexp(mantissa, static_cast<int>(exponent));
+  }
+
+  /// @return @f$\log_2@f$ of the magnitude (minus infinity for 0).
+  [[nodiscard]] double Log2() const noexcept {
+    return std::log2(std::fabs(mantissa)) + static_cast<double>(exponent);
+  }
+};
+
+/**
  * @brief The difference of two points.
  * @param[in] a The first point.
  * @param[in] b The second point.
@@ -176,8 +261,8 @@ struct Lu {
   Square<Dim> factors{};                ///< @f$L@f$ below, @f$U@f$ on and above.
   std::array<std::size_t, Dim> row{};   ///< Row @f$i@f$ of @f$PM@f$ is row
                                         ///< `row[i]` of @f$M@f$.
-  double determinant = 0.0;             ///< @f$\det M@f$, the signed product
-                                        ///< of the pivots.
+  ScaledProduct determinant;            ///< @f$\det M@f$, the signed product
+                                        ///< of the pivots (0 when singular).
 };
 
 /**
@@ -194,7 +279,7 @@ template <std::size_t Dim>
   for (std::size_t i = 0; i < Dim; ++i) {
     lu.row[i] = i;
   }
-  double determinant = 1.0;
+  ScaledProduct determinant;
   for (std::size_t c = 0; c < Dim; ++c) {
     std::size_t pivot = c;
     for (std::size_t r = c + 1; r < Dim; ++r) {
@@ -203,15 +288,15 @@ template <std::size_t Dim>
       }
     }
     if (lu.factors[pivot][c] == 0.0) {
-      lu.determinant = 0.0;
+      lu.determinant.mantissa = 0.0;
       return lu;
     }
     if (pivot != c) {
       std::swap(lu.factors[pivot], lu.factors[c]);
       std::swap(lu.row[pivot], lu.row[c]);
-      determinant = -determinant;
+      determinant.mantissa = -determinant.mantissa;
     }
-    determinant *= lu.factors[c][c];
+    determinant.Multiply(lu.factors[c][c]);
     for (std::size_t r = c + 1; r < Dim; ++r) {
       const double f = lu.factors[r][c] / lu.factors[c][c];
       lu.factors[r][c] = f;
@@ -288,6 +373,52 @@ template <std::size_t Dim>
   return value;
 }
 
+/**
+ * @brief The unit vector @f$(x - c) / |x - c|@f$, normalised with scaling.
+ * @param[in] x The point.
+ * @param[in] centre The centre @f$c@f$.
+ * @return The vector, or kInvalidArgument for a point that is not finite,
+ *   a difference that overflows or @f$x = c@f$.
+ */
+template <std::size_t Dim>
+[[nodiscard]] inline Result<GeometryPoint<Dim>> RadialNormal(
+    const GeometryPoint<Dim>& x, const GeometryPoint<Dim>& centre) noexcept {
+  if (!Finite(x)) {
+    return Status(ErrorCode::kInvalidArgument, "the point is not finite");
+  }
+  const GeometryPoint<Dim> d = Subtract(x, centre);
+  if (!Finite(d)) {
+    return Status(ErrorCode::kInvalidArgument,
+                  "the point is too far from the centre");
+  }
+  GeometryPoint<Dim> unit{};
+  double unused = 0.0;
+  if (!Normalise(d, 0.0, unit, unused)) {
+    return Status(ErrorCode::kInvalidArgument,
+                  "the normal at the centre is not defined");
+  }
+  return unit;
+}
+
+/**
+ * @brief @f$K r^p@f$ with @f$r^p@f$ accumulated as a mantissa and a power
+ *   of two, so that only a result beyond the range of doubles overflows or
+ *   underflows.
+ * @param[in] constant @f$K > 0@f$.
+ * @param[in] radius @f$r > 0@f$.
+ * @param[in] power @f$p@f$.
+ * @return The product, rounded.
+ */
+[[nodiscard]] inline double ScaledPower(double constant, double radius,
+                                        std::size_t power) noexcept {
+  ScaledProduct product;
+  product.Multiply(constant);
+  for (std::size_t k = 0; k < power; ++k) {
+    product.Multiply(radius);
+  }
+  return product.Value();
+}
+
 }  // namespace internal_kernels_shapes
 
 /**
@@ -321,13 +452,15 @@ class Orthotope {
     return 2 * Dim;
   }
 
-  /// @return the volume @f$\prod_k (u_k - \ell_k)@f$, rounded.
+  /// @return the volume @f$\prod_k (u_k - \ell_k)@f$, accumulated as a
+  /// mantissa and a power of two (so only a volume beyond the range of
+  /// doubles overflows or underflows) and rounded.
   [[nodiscard]] double Measure() const noexcept {
-    double volume = 1.0;
+    internal_kernels_shapes::ScaledProduct volume;
     for (std::size_t k = 0; k < Dim; ++k) {
-      volume *= upper_[k] - lower_[k];
+      volume.Multiply(upper_[k] - lower_[k]);
     }
-    return volume;
+    return volume.Value();
   }
 
   /**
@@ -481,16 +614,22 @@ class Simplex {
   [[nodiscard]] static constexpr std::size_t facet_count() noexcept {
     return Dim + 1;
   }
-  /// @return @f$\det J@f$, positive for a positively oriented simplex.
-  [[nodiscard]] double Determinant() const noexcept { return lu_.determinant; }
+  /// @return @f$\det J@f$, positive for a positively oriented simplex
+  /// (the product of the pivots, accumulated as a mantissa and a power of
+  /// two; infinite only beyond the range of doubles).
+  [[nodiscard]] double Determinant() const noexcept {
+    return lu_.determinant.Value();
+  }
 
-  /// @return the volume @f$|\det J| / D!@f$, rounded.
+  /// @return the volume @f$|\det J| / D!@f$, accumulated as Determinant()
+  /// and rounded.
   [[nodiscard]] double Measure() const noexcept {
-    double volume = std::fabs(lu_.determinant);
+    internal_kernels_shapes::ScaledProduct volume = lu_.determinant;
+    volume.mantissa = std::fabs(volume.mantissa);
     for (std::size_t k = 2; k <= Dim; ++k) {
-      volume /= static_cast<double>(k);
+      volume.Multiply(1.0 / static_cast<double>(k));
     }
-    return volume;
+    return volume.Value();
   }
 
   /**
@@ -522,16 +661,24 @@ class Simplex {
   }
 
   /**
-   * @brief The coordinate map @f$x = v_0 + J \xi@f$.
+   * @brief The coordinate map @f$x = v_0 + J \xi@f$, evaluated as
+   *   @f$\lambda_0 v_0 + \sum_k \xi_k v_{k+1}@f$ with
+   *   @f$\lambda_0 = 1 - \sum_k \xi_k@f$, so that it returns each vertex
+   *   exactly at its reference vertex (0 and the unit vectors).
    * @param[in] xi Reference coordinates.
    * @return The point.
    */
   [[nodiscard]] GeometryPoint<Dim> Map(
       const GeometryPoint<Dim>& xi) const noexcept {
-    GeometryPoint<Dim> x = vertices_[0];
+    double lambda0 = 1.0;
+    for (const double c : xi) {
+      lambda0 -= c;
+    }
+    GeometryPoint<Dim> x{};
     for (std::size_t k = 0; k < Dim; ++k) {
+      x[k] = lambda0 * vertices_[0][k];
       for (std::size_t j = 0; j < Dim; ++j) {
-        x[k] += (vertices_[j + 1][k] - vertices_[0][k]) * xi[j];
+        x[k] += xi[j] * vertices_[j + 1][k];
       }
     }
     return x;
@@ -626,21 +773,41 @@ class Simplex {
     SetFacet(0, gradient0);
   }
 
-  // Sets facet i from the gradient of lambda_i.
+  // Sets facet i from the gradient of lambda_i: the unit normal by scaled
+  // normalisation, the offset as the sum of n . v_j / Dim (each term divided
+  // first). A value that is not finite leaves the facet invalid (Valid()).
   void SetFacet(std::size_t i, const GeometryPoint<Dim>& gradient) noexcept {
-    const double norm = internal_kernels_shapes::Norm(gradient);
-    GeometryPoint<Dim> n{};
+    GeometryPoint<Dim> minus{};
     for (std::size_t k = 0; k < Dim; ++k) {
-      n[k] = -gradient[k] / norm;
+      minus[k] = -gradient[k];
+    }
+    double unused = 0.0;
+    GeometryPoint<Dim> n{};
+    if (!internal_kernels_shapes::Finite(minus) ||
+        !internal_kernels_shapes::Normalise(minus, 0.0, n, unused)) {
+      normals_[i].fill(std::numeric_limits<double>::quiet_NaN());
+      return;
     }
     double offset = 0.0;
     for (std::size_t j = 0; j <= Dim; ++j) {
       if (j != i) {
-        offset += internal_kernels_shapes::Dot(n, vertices_[j]);
+        offset += internal_kernels_shapes::Dot(n, vertices_[j]) /
+                  static_cast<double>(Dim);
       }
     }
     normals_[i] = n;
-    offsets_[i] = offset / static_cast<double>(Dim);
+    offsets_[i] = offset;
+  }
+
+  // Whether every facet normal and offset is finite.
+  [[nodiscard]] bool Valid() const noexcept {
+    for (std::size_t i = 0; i <= Dim; ++i) {
+      if (!internal_kernels_shapes::Finite(normals_[i]) ||
+          !std::isfinite(offsets_[i])) {
+        return false;
+      }
+    }
+    return true;
   }
 
   Vertices vertices_;
@@ -655,11 +822,13 @@ class Simplex {
  * The simplex is refused as degenerate when
  * @f$|\det J| \le 2^{-40} \prod_k |v_{k+1} - v_0|@f$ (Hadamard's bound
  * times @f$2^{-40}@f$: the vertices are affinely dependent to about
- * @f$10^{-12}@f$ relative, or exactly).
+ * @f$10^{-12}@f$ relative, or exactly), both sides compared as products
+ * kept as a mantissa and a power of two.
  * @param[in] vertices The vertices @f$v_0, \dots, v_D@f$.
  * @return The simplex, or kInvalidArgument for a vertex that is not finite,
- *   an edge @f$v_{k+1} - v_0@f$ that is zero or overflows, or a degenerate
- *   simplex.
+ *   an edge @f$v_{k+1} - v_0@f$ that is zero or overflows, a degenerate
+ *   simplex, or a facet normal or offset that is not finite (an offset
+ *   @f$n_i \cdot v_j@f$ beyond the range of doubles).
  * @ingroup imce_kernels
  */
 template <std::size_t Dim>
@@ -672,7 +841,7 @@ template <std::size_t Dim>
     }
   }
   internal_kernels_shapes::Square<Dim> jacobian{};
-  double hadamard = 1.0;
+  internal_kernels_shapes::ScaledProduct hadamard;
   for (std::size_t j = 0; j < Dim; ++j) {
     const GeometryPoint<Dim> edge =
         internal_kernels_shapes::Subtract(vertices[j + 1], vertices[0]);
@@ -681,18 +850,26 @@ template <std::size_t Dim>
       return Status(ErrorCode::kInvalidArgument,
                     "an edge is zero or overflows");
     }
-    hadamard *= length;
+    hadamard.Multiply(length);
     for (std::size_t k = 0; k < Dim; ++k) {
       jacobian[k][j] = edge[k];
     }
   }
   const internal_kernels_shapes::Lu<Dim> lu =
       internal_kernels_shapes::Factorise(jacobian);
-  constexpr double kDegenerate = 0x1p-40;
-  if (!(std::fabs(lu.determinant) > kDegenerate * hadamard)) {
+  // log2 |det J| > log2(product of the edge lengths) - 40, compared on the
+  // scaled products so that neither overflows.
+  constexpr double kDegenerateLog2 = -40.0;
+  if (lu.determinant.mantissa == 0.0 ||
+      !(lu.determinant.Log2() > hadamard.Log2() + kDegenerateLog2)) {
     return Status(ErrorCode::kInvalidArgument, "the simplex is degenerate");
   }
-  return Simplex<Dim>(vertices, lu);
+  Simplex<Dim> simplex(vertices, lu);
+  if (!simplex.Valid()) {
+    return Status(ErrorCode::kInvalidArgument,
+                  "a facet normal or offset is not representable");
+  }
+  return simplex;
 }
 
 /**
@@ -715,35 +892,25 @@ class Ball {
   /// @return the radius @f$r@f$.
   [[nodiscard]] double radius() const noexcept { return radius_; }
 
-  /// @return the volume @f$\pi^{D/2} r^D / \Gamma(D/2 + 1)@f$, rounded.
+  /// @return the volume @f$\pi^{D/2} r^D / \Gamma(D/2 + 1)@f$, with
+  /// @f$r^D@f$ accumulated as a mantissa and a power of two, rounded.
   [[nodiscard]] double Measure() const noexcept {
-    return internal_kernels_shapes::PiPowerHalf(Dim) *
-           std::pow(radius_, static_cast<double>(Dim)) /
-           internal_kernels_shapes::GammaHalfPlusOne(Dim);
+    return internal_kernels_shapes::ScaledPower(
+        internal_kernels_shapes::PiPowerHalf(Dim) /
+            internal_kernels_shapes::GammaHalfPlusOne(Dim),
+        radius_, Dim);
   }
 
   /**
    * @brief The outward unit normal of the sphere through a point,
    *   @f$(x - c) / |x - c|@f$.
    * @param[in] x A point other than the centre.
-   * @return The normal, or kInvalidArgument for the centre or a point that
-   *   is not finite.
+   * @return The normal, or kInvalidArgument for the centre, a point that
+   *   is not finite or a difference @f$x - c@f$ that overflows.
    */
   [[nodiscard]] Result<GeometryPoint<Dim>> Normal(
       const GeometryPoint<Dim>& x) const noexcept {
-    if (!internal_kernels_shapes::Finite(x)) {
-      return Status(ErrorCode::kInvalidArgument, "the point is not finite");
-    }
-    GeometryPoint<Dim> d = internal_kernels_shapes::Subtract(x, centre_);
-    const double norm = internal_kernels_shapes::Norm(d);
-    if (norm == 0.0) {
-      return Status(ErrorCode::kInvalidArgument,
-                    "the normal at the centre is not defined");
-    }
-    for (double& c : d) {
-      c /= norm;
-    }
-    return d;
+    return internal_kernels_shapes::RadialNormal(x, centre_);
   }
 
   /**
@@ -867,35 +1034,25 @@ class Sphere {
   /// @return the radius @f$r@f$.
   [[nodiscard]] double radius() const noexcept { return radius_; }
 
-  /// @return the area @f$2 \pi^{D/2} r^{D-1} / \Gamma(D/2)@f$, rounded.
+  /// @return the area @f$2 \pi^{D/2} r^{D-1} / \Gamma(D/2)@f$, with
+  /// @f$r^{D-1}@f$ accumulated as a mantissa and a power of two, rounded.
   [[nodiscard]] double Measure() const noexcept {
     // Gamma(D/2) = Gamma((D - 2)/2 + 1).
-    return 2.0 * internal_kernels_shapes::PiPowerHalf(Dim) *
-           std::pow(radius_, static_cast<double>(Dim - 1)) /
-           internal_kernels_shapes::GammaHalfPlusOne(Dim - 2);
+    return internal_kernels_shapes::ScaledPower(
+        2.0 * internal_kernels_shapes::PiPowerHalf(Dim) /
+            internal_kernels_shapes::GammaHalfPlusOne(Dim - 2),
+        radius_, Dim - 1);
   }
 
   /**
    * @brief The outward unit normal @f$(x - c) / |x - c|@f$.
    * @param[in] x A point other than the centre.
-   * @return The normal, or kInvalidArgument for the centre or a point that
-   *   is not finite.
+   * @return The normal, or kInvalidArgument for the centre, a point that
+   *   is not finite or a difference @f$x - c@f$ that overflows.
    */
   [[nodiscard]] Result<GeometryPoint<Dim>> Normal(
       const GeometryPoint<Dim>& x) const noexcept {
-    if (!internal_kernels_shapes::Finite(x)) {
-      return Status(ErrorCode::kInvalidArgument, "the point is not finite");
-    }
-    GeometryPoint<Dim> d = internal_kernels_shapes::Subtract(x, centre_);
-    const double norm = internal_kernels_shapes::Norm(d);
-    if (norm == 0.0) {
-      return Status(ErrorCode::kInvalidArgument,
-                    "the normal at the centre is not defined");
-    }
-    for (double& c : d) {
-      c /= norm;
-    }
-    return d;
+    return internal_kernels_shapes::RadialNormal(x, centre_);
   }
 
   /**
@@ -923,8 +1080,8 @@ class Sphere {
    *   @f$\varphi_{D-1} = \operatorname{atan2}(x_D - c_D, x_{D-1} -
    *   c_{D-1})@f$ taken in @f$[0, 2\pi)@f$.
    * @param[in] x A point other than the centre.
-   * @return The angles, or kInvalidArgument for the centre or a point that
-   *   is not finite.
+   * @return The angles, or kInvalidArgument for the centre, a point that is
+   *   not finite or a difference @f$x - c@f$ that overflows.
    */
   [[nodiscard]] Result<Angles> Inverse(
       const GeometryPoint<Dim>& x) const noexcept {
@@ -932,9 +1089,12 @@ class Sphere {
       return Status(ErrorCode::kInvalidArgument, "the point is not finite");
     }
     const GeometryPoint<Dim> d = internal_kernels_shapes::Subtract(x, centre_);
-    if (internal_kernels_shapes::Norm(d) == 0.0) {
+    if (!internal_kernels_shapes::Finite(d)) {
       return Status(ErrorCode::kInvalidArgument,
-                    "the centre has no angles");
+                    "the point is too far from the centre");
+    }
+    if (internal_kernels_shapes::MaxAbs(d) == 0.0) {
+      return Status(ErrorCode::kInvalidArgument, "the centre has no angles");
     }
     Angles phi{};
     for (std::size_t k = 0; k + 2 < Dim; ++k) {
@@ -958,11 +1118,11 @@ class Sphere {
    * @return @f$r^{D-1} \prod_{j=1}^{D-2} \sin^{D-1-j}\varphi_j@f$.
    */
   [[nodiscard]] double AreaElement(const Angles& phi) const noexcept {
-    double element = std::pow(radius_, static_cast<double>(Dim - 1));
+    double sines = 1.0;
     for (std::size_t j = 0; j + 2 < Dim; ++j) {
-      element *= std::pow(std::sin(phi[j]), static_cast<double>(Dim - 2 - j));
+      sines *= std::pow(std::sin(phi[j]), static_cast<double>(Dim - 2 - j));
     }
-    return element;
+    return internal_kernels_shapes::ScaledPower(sines, radius_, Dim - 1);
   }
 
   /**

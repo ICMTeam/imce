@@ -7,40 +7,64 @@ statement: 'kernels.mesh.geometry (shapes.h, polytope.h, segment_intersection.h)
   simplices, convex polytopes (at most 64 facet half-spaces), balls and spheres
   with measure, outward unit normals (facet normals for orthotopes, simplices and
   polytopes; the radial normal for balls and spheres), coordinate maps with their
-  inverses (affine from [0, 1]^Dim, the reference simplex and the unit ball; hyperspherical
-  angles with their area element; a radial map from the unit ball about an interior
-  point for polytopes) and point classification by a level function and a tolerance;
+  inverses (affine from [0, 1]^Dim, exact at its corners; affine from the reference
+  simplex, exact at its vertices; affine from the unit ball; hyperspherical angles
+  with their area element; for polytopes a radial map from the unit ball about an
+  interior point) and point classification by a level function and a tolerance;
   and the intersection of a segment with a hyperplane, of two segments (point,
-  collinear overlap or none, within a distance tolerance) and of two convex cells
-  (PolytopeMeasure measures it by Lasserre''s recursion). The tests imce.kernels.mesh.geometry.shapes,
+  collinear overlap or none) and of two convex cells, whose measure PolytopeMeasure
+  gives by Lasserre''s recursion. Rounding is handled by stated rules: normals
+  are normalised after scaling by their largest component; box, simplex, ball and
+  sphere measures and the simplex determinant are accumulated as a mantissa and
+  a power of two (so only a result beyond the range of doubles overflows); the
+  polytope measure runs about a point near the polytope (cyclic projections), with
+  offset uncertainties 2^-48 (|c_i| + |n_i . z|) carried through the recursion
+  and one parallel rule (unit normals equal or opposite to 2^-40 in every component)
+  for repeated facets, flat or empty pairs and facets cut by parallel constraints,
+  so facets meeting at angles below about 2^-40 count as parallel (slivers thinner
+  than that are not measured faithfully); segment distances are compared with
+  the tolerance plus 2^-40 times the largest absolute coordinate of the data, with
+  unit directions, lengths as parameters and the squared sine of the angle by Lagrange''s
+  identity (parallel at most 2^-80). The tests imce.kernels.mesh.geometry.shapes,
   .polytope and .segment_intersection check, against values independent of the
   code (products of dyadic sides, the shoelace and triple-product formulas, a 4D
   diagonal simplex and its image under an integer shear of determinant 1, closed-form
-  ball volumes for Dim 1 to 5 and sphere areas for Dim 2 to 5, cross products, finite-difference
-  tangents, Gauss-Legendre quadrature of the area element for Dim 2 to 4, cross-polytope
-  volumes 2^Dim / Dim! for Dim 2 to 4, the Irwin-Hall volume of a unit cube below
-  sum x = s for Dim 2 to 4, the octagon 2 sqrt 2 - 2 and the hexagon sqrt 3 / 2,
-  and hand-derived intersection parameters in 1D to 4D), in Dim 1 to 5 as listed
-  in each test, with tolerances of 1e-14 to 1e-12 (1e-7 relative for the finite-difference
-  check), the cases in the tests: measures, normals and offsets, exact corner and
-  vertex maps, map-inverse round trips, barycentric coordinates, classification
-  inside, on and outside with and without tolerance; repeated, rescaled and redundant
-  facets (including ones touching only along an edge or at a vertex) counted once;
-  empty, touching and flat polytopes of measure 0; the radial map taking the unit
-  sphere onto the boundary and linear on each ray; crossings, T junctions, shared
-  ends, collinear overlaps, touching and disjoint collinear segments, parallel and
-  skew segments within and beyond the tolerance and nearest pairs at either end
-  of the second segment. They also check each refusal with its code: non-finite
-  data, empty or reversed box sides, overflowing sides or edges, zero edges and
-  collinear or coplanar simplices, non-positive radii, zero normals, more than 64
-  facets (kShape), facet indices out of range (kIndex), unbounded polytopes (the
-  plane, a half-plane, a strip, a cone, a half-strip, a 3D slab, a 1D half-line),
-  map centres not strictly inside, the normal and angles at the centre, zero-length
-  segments and invalid tolerances. imce.kernels.mesh.geometry.no_exceptions compiles
-  every public template in 2D and 3D with exceptions disabled and .docs finds
-  no Doxygen warning. The tests show these cases; they are not a proof for every
-  input (in particular the rounding tolerances of 2^-40 in the measure and the
-  parallel test are not shown to be optimal).'
+  ball volumes for Dim 1 to 5 and sphere areas for Dim 2 to 5, cross products, a
+  hyperspherical parametrisation written in the test with finite-difference tangents,
+  Gauss-Legendre quadrature of the area element for Dim 2 to 4, cross-polytope volumes
+  2^Dim / Dim! for Dim 2 to 4, the Irwin-Hall volume of a unit cube below sum x
+  = s for Dim 2 to 4, the octagon 2 sqrt 2 - 2, the hexagon sqrt 3 / 2, the shoelace
+  area of a quadrilateral cut by two nearly coincident lines, ray exits computed
+  in the test from half-spaces written there or by bisection on the 1-norm, and
+  hand-derived intersection parameters and points in 1D to 4D), with the tolerances
+  named in the tests (1e-14 to 1e-12; 1e-9 for lines crossing at angles near 2^-20
+  and translated cross-polytopes; 1e-5 for a triangle at 2^29 whose rounded offsets
+  move it by about 1e-6; 1e-7 relative for finite differences), the cases in the
+  tests: measures, normals and offsets, exact corner and vertex maps, map-inverse
+  round trips, barycentric coordinates, classification inside, on and outside with
+  and without tolerance; measures at scales 2^-600 to 2^1020 and unit normals of
+  data near the largest double; repeated, rescaled, redundant (also far away, at
+  2^40, or touching only along an edge or at a vertex) and nearly coincident facets
+  (d from 2^-45 to 2^-10, both orders); translated cells (a triangle at 2^29, a
+  cube at 2^40, a cross-polytope at about 3000); empty, touching and flat polytopes
+  of measure 0; the radial map taking the unit sphere onto the boundary and linear
+  on each ray; crossings, T junctions, shared ends, collinear overlaps with both
+  end points, touching and disjoint collinear segments, parallel segments within
+  and beyond the tolerance with gaps judged by the distance of the nearest ends,
+  skew segments, nearest pairs at either end of the second segment, incidences of
+  exact data at zero tolerance, a crossing at an angle of 2^-29 and perpendicular
+  crossings at scales 2^300 and 2^-300. They also check each refusal with its code:
+  non-finite data, empty or reversed box sides, overflowing sides, edges or differences,
+  zero edges and collinear or coplanar simplices, non-positive radii, zero normals
+  and normalised offsets that overflow, more than 64 facets (kShape), facet indices
+  out of range (kIndex), unbounded polytopes (the plane, a half-plane, a strip,
+  a cone, a half-strip, a 3D slab, an infinite prism, a 1D half-line, a strip with
+  a far redundant constraint), map centres not strictly inside or on a strip, the
+  normal and angles at the centre or with an overflowing difference, non-finite
+  points and invalid tolerances in classification, zero-length segments and invalid
+  tolerances. imce.kernels.mesh.geometry.no_exceptions compiles every public template
+  in 2D and 3D with exceptions disabled and .docs finds no Doxygen warning. The
+  tests show these cases; they are not a proof for every input.'
 status: proposed
 inputs:
 - kernels/mesh/geometry

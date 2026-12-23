@@ -282,14 +282,13 @@ TEST(Simplex, MapAndBarycentricCoordinates) {
                                            {0.5, 0.3, 1.6, 0.8},
                                            {-0.4, 0.2, 0.6, 2.1}}};
   const Simplex<4> s = *MakeSimplex<4>(v);
-  EXPECT_EQ(s.Map(GeometryPoint<4>{}), v[0]);
   GeometryPoint<4> centroid{};
   for (std::size_t j = 0; j < 5; ++j) {
     GeometryPoint<4> xi{};
     if (j > 0) {
       xi[j - 1] = 1.0;
     }
-    EXPECT_LT(Distance(s.Map(xi), v[j]), kTight) << j;
+    EXPECT_EQ(s.Map(xi), v[j]) << j;  // exact at every reference vertex
     EXPECT_LT(Distance(s.Inverse(v[j]), xi), kTight) << j;
     const std::array<double, 5> lambda = s.Barycentric(v[j]);
     for (std::size_t m = 0; m < 5; ++m) {
@@ -348,6 +347,48 @@ TEST(Simplex, ClassifiesByFacetDistances) {
             ErrorCode::kInvalidArgument);
 }
 
+TEST(Shapes, MeasuresOfExtremeScalesDoNotOverflowInBetween) {
+  // Sides 2^600, 2^600, 2^-600: volume 2^600 exactly.
+  const Orthotope<3> box = *MakeOrthotope<3>(
+      {0.0, 0.0, 0.0}, {0x1p600, 0x1p600, 0x1p-600});
+  EXPECT_EQ(box.Measure(), 0x1p600);
+  // The diagonal simplex with the same legs: 2^600 / 6, determinant 2^600.
+  const Result<Simplex<3>> s = MakeSimplex<3>(
+      {{{0, 0, 0}, {0x1p600, 0, 0}, {0, 0x1p600, 0}, {0, 0, 0x1p-600}}});
+  ASSERT_TRUE(s.ok()) << s.status().message();
+  EXPECT_NEAR(s->Measure() / 0x1p600, 1.0 / 6.0, kTight);
+  EXPECT_NEAR(s->Determinant() / 0x1p600, 1.0, kTight);
+  // A ball of radius 2^204 in five dimensions: (8 pi^2 / 15) 2^1020.
+  EXPECT_NEAR(MakeBall<5>({0, 0, 0, 0, 0}, 0x1p204)->Measure() / 0x1p1020,
+              8.0 * pi * pi / 15.0, kTight);
+  EXPECT_NEAR(MakeSphere<4>({0, 0, 0, 0}, 0x1p339)->Measure() / 0x1p1017,
+              2.0 * pi * pi, kTight);
+}
+
+TEST(Shapes, ExtremeFiniteDataGiveUnitNormalsOrRefusals) {
+  constexpr double kMax = std::numeric_limits<double>::max();
+  const double h = std::numbers::sqrt2 / 2.0;
+  const Ball<2> ball = *MakeBall<2>({0.0, 0.0}, 1.0);
+  const GeometryPoint<2> n = *ball.Normal({kMax, kMax});
+  EXPECT_NEAR(n[0], h, kTight);
+  EXPECT_NEAR(n[1], h, kTight);
+  const Sphere<2> sphere = *MakeSphere<2>({-kMax, 0.0}, 1.0);
+  EXPECT_EQ(sphere.Normal({kMax, 0.0}).status().code(),
+            ErrorCode::kInvalidArgument);  // x - c overflows
+  EXPECT_EQ(sphere.Inverse({kMax, 0.0}).status().code(),
+            ErrorCode::kInvalidArgument);
+  // A valid triangle at 1e308 whose facet offsets are near the largest
+  // double: every normal is a finite unit vector and every offset finite.
+  const Result<Simplex<2>> far =
+      MakeSimplex<2>({{{1e308, 0.0}, {1.1e308, 0.0}, {1e308, 1.0}}});
+  ASSERT_TRUE(far.ok()) << far.status().message();
+  for (std::size_t i = 0; i < 3; ++i) {
+    const GeometryPoint<2> m = *far->FacetNormal(i);
+    EXPECT_NEAR(DotOf(m, m), 1.0, kTight) << i;
+    EXPECT_TRUE(std::isfinite(*far->FacetOffset(i))) << i;
+  }
+}
+
 // --------------------------------------------------------------------- Ball
 
 TEST(Ball, RefusesInvalidData) {
@@ -395,6 +436,8 @@ TEST(Ball, NormalMapAndClassification) {
   EXPECT_EQ(*ball.Classify({4.0, 2.0, 0.5}, 3.0), PointLocation::kBoundary);
   EXPECT_EQ(ball.Classify({0.0, 0.0, 0.0}, -0.5).status().code(),
             ErrorCode::kInvalidArgument);
+  EXPECT_EQ(ball.Classify({kNaN, 0.0, 0.0}, 0.0).status().code(),
+            ErrorCode::kInvalidArgument);
 }
 
 // ------------------------------------------------------------------- Sphere
@@ -419,6 +462,27 @@ TEST(Sphere, MeasureMatchesClosedForms) {
               8.0 * pi * pi / 3.0 * r * r * r * r, kTight);
 }
 
+// The hyperspherical parametrisation written out independently of the code
+// under test: x_k = c_k + r cos(phi_k) prod_{j<k} sin(phi_j) for k < D and
+// x_D = c_D + r prod_{j<D} sin(phi_j) (1-based).
+template <std::size_t Dim>
+GeometryPoint<Dim> ReferenceSpherePoint(
+    const GeometryPoint<Dim>& centre, double r,
+    const std::array<double, Dim - 1>& phi) {
+  GeometryPoint<Dim> x{};
+  for (std::size_t k = 0; k < Dim; ++k) {
+    double value = r;
+    for (std::size_t j = 0; j < k && j + 1 < Dim; ++j) {
+      value *= std::sin(phi[j]);
+    }
+    if (k + 1 < Dim) {
+      value *= std::cos(phi[k]);
+    }
+    x[k] = centre[k] + value;
+  }
+  return x;
+}
+
 template <std::size_t Dim>
 void CheckSphereMap(const GeometryPoint<Dim>& centre, double r) {
   const Sphere<Dim> sphere = *MakeSphere<Dim>(centre, r);
@@ -432,6 +496,7 @@ void CheckSphereMap(const GeometryPoint<Dim>& centre, double r) {
     }
     phi[Dim - 2] = azimuth(engine);
     const GeometryPoint<Dim> x = sphere.Map(phi);
+    EXPECT_LT(Distance(x, ReferenceSpherePoint<Dim>(centre, r, phi)), kTight);
     EXPECT_NEAR(Distance(x, centre), r, kTight);
     EXPECT_EQ(*sphere.Classify(x, 1e-12), PointLocation::kBoundary);
     const typename Sphere<Dim>::Angles back = *sphere.Inverse(x);
@@ -439,10 +504,10 @@ void CheckSphereMap(const GeometryPoint<Dim>& centre, double r) {
       EXPECT_NEAR(back[k], phi[k], kTight);
     }
     // The area element equals the square root of the Gram determinant of
-    // the tangents, here by central differences (the tangents of
-    // hyperspherical coordinates are orthogonal, so the Gram matrix is
-    // diagonal up to the difference error and its determinant is the
-    // product of the squared lengths).
+    // the tangents, here by central differences of the reference
+    // parametrisation (the tangents of hyperspherical coordinates are
+    // orthogonal, so the Gram matrix is diagonal up to the difference error
+    // and its determinant is the product of the squared lengths).
     double gram = 1.0;
     for (std::size_t k = 0; k + 1 < Dim; ++k) {
       constexpr double kStep = 1e-6;
@@ -451,7 +516,9 @@ void CheckSphereMap(const GeometryPoint<Dim>& centre, double r) {
       plus[k] += kStep;
       minus[k] -= kStep;
       const double length =
-          Distance(sphere.Map(plus), sphere.Map(minus)) / (2.0 * kStep);
+          Distance(ReferenceSpherePoint<Dim>(centre, r, plus),
+                   ReferenceSpherePoint<Dim>(centre, r, minus)) /
+          (2.0 * kStep);
       gram *= length * length;
     }
     EXPECT_NEAR(sphere.AreaElement(phi), std::sqrt(gram),
@@ -508,6 +575,14 @@ TEST(Sphere, NormalAndClassification) {
   EXPECT_LT(Distance(*circle.Normal({4.0, 5.0}), GeometryPoint<2>{0.6, 0.8}),
             kTight);
   EXPECT_EQ(circle.Normal({1.0, 1.0}).status().code(),
+            ErrorCode::kInvalidArgument);
+  EXPECT_EQ(circle.Normal({kNaN, 1.0}).status().code(),
+            ErrorCode::kInvalidArgument);
+  EXPECT_EQ(circle.Classify({kInf, 1.0}, 0.0).status().code(),
+            ErrorCode::kInvalidArgument);
+  EXPECT_EQ(circle.Classify({1.0, 1.0}, -1.0).status().code(),
+            ErrorCode::kInvalidArgument);
+  EXPECT_EQ(circle.Classify({1.0, 1.0}, kNaN).status().code(),
             ErrorCode::kInvalidArgument);
   EXPECT_EQ(circle.Inverse({1.0, 1.0}).status().code(),
             ErrorCode::kInvalidArgument);

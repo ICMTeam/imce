@@ -100,6 +100,19 @@ TEST(Polytope, RefusesInvalidHalfspaces) {
             ErrorCode::kInvalidArgument);
 }
 
+TEST(Polytope, NormalisesExtremeNormalsWithoutOverflow) {
+  constexpr double kMax = std::numeric_limits<double>::max();
+  const Polytope<2> p = Make<2>({{{kMax, kMax}, kMax}});
+  const double h = std::numbers::sqrt2 / 2.0;
+  EXPECT_NEAR(p.Facet(0)->normal[0], h, kTight);
+  EXPECT_NEAR(p.Facet(0)->normal[1], h, kTight);
+  EXPECT_NEAR(p.Facet(0)->offset, h, kTight);
+  // A tiny normal with a large offset: the normalised offset overflows.
+  const std::vector<Halfspace<2>> bad{{{1e-300, 0.0}, 1e300}};
+  EXPECT_EQ(MakePolytope<2>(std::span<const Halfspace<2>>(bad)).status().code(),
+            ErrorCode::kInvalidArgument);
+}
+
 TEST(Polytope, NormalisesItsHalfspaces) {
   const Polytope<2> p = Make<2>({{{3.0, 4.0}, 10.0}, {{0.0, -2.0}, 1.0}});
   ASSERT_EQ(p.facet_count(), 2U);
@@ -219,6 +232,88 @@ TEST(Polytope, RepeatedAndRedundantFacetsCountOnce) {
               kVolume);
 }
 
+TEST(Polytope, TranslatedCellsKeepTheirMeasure) {
+  // The right triangle x >= C, y >= C, 3x + 4y <= 7C + 12 with legs 4 and
+  // 3 (area 6), C = 2^29: 7C + 12 is exact, its normalisation (/ 5) is
+  // rounded by about 2^-53 * 7.5e8 = 1e-7, and the area moves by about the
+  // perimeter (12) times that: 1e-5 absolute is a safe bound.
+  constexpr double kC = 0x1p29;
+  constexpr double kTranslatedTriangle = 1e-5;
+  const Polytope<2> t =
+      Make<2>({{{-1, 0}, -kC}, {{0, -1}, -kC}, {{3, 4}, (7.0 * kC) + 12.0}});
+  EXPECT_NEAR(Measure(t), 6.0, kTranslatedTriangle);
+  // The unit cube at 2^40 (offsets exact): volume 1.
+  EXPECT_NEAR(Measure(Box<3>(0x1p40, 0x1p40 + 1.0)), 1.0, kVolume);
+  // The cross-polytope moved by (1000, -2000, 3000): 8 / 6.
+  std::vector<Halfspace<3>> moved;
+  const GeometryPoint<3> shift{1000.0, -2000.0, 3000.0};
+  for (int signs = 0; signs < 8; ++signs) {
+    Halfspace<3> f;
+    for (std::size_t k = 0; k < 3; ++k) {
+      f.normal[k] = ((signs >> k) & 1) == 1 ? -1.0 : 1.0;
+      f.offset += f.normal[k] * shift[k];
+    }
+    f.offset += 1.0;
+    moved.push_back(f);
+  }
+  EXPECT_NEAR(Measure(Make<3>(moved)), 8.0 / 6.0, 1e-9);
+}
+
+// x >= 0, y >= 0 and the two lines x + y <= 1 and (1 + d) x + (1 - d) y <= 1,
+// which cross at (1/2, 1/2): the quadrilateral (0, 0), (1 / (1 + d), 0),
+// (1/2, 1/2), (0, 1) of area (1 / (1 + d) + 1) / 4 (shoelace). The crossing
+// of two lines at an angle theta moves by about the rounding of the offsets
+// (1e-16) over sin theta, about d: for d >= 2^-20 at most about 1e-10 in
+// the area, so 1e-9 is the tolerance; for d <= 2^-40 the normals are
+// parallel to the measure's tolerance and the lines count as one, which
+// changes the area by about d / 4.
+constexpr double kNearlyParallel = 1e-9;
+
+void CheckNearCoincidentPair(double d) {
+  const Halfspace<2> line{{1.0, 1.0}, 1.0};
+  const Halfspace<2> tilted{{1.0 + d, 1.0 - d}, 1.0};
+  const double expected = ((1.0 / (1.0 + d)) + 1.0) / 4.0;
+  EXPECT_NEAR(Measure(Make<2>({{{-1, 0}, 0}, {{0, -1}, 0}, line, tilted})),
+              expected, kNearlyParallel)
+      << d;
+  EXPECT_NEAR(Measure(Make<2>({{{-1, 0}, 0}, {{0, -1}, 0}, tilted, line})),
+              expected, kNearlyParallel)
+      << d;
+}
+
+TEST(Polytope, NearlyCoincidentFacetsInBothOrders) {
+  CheckNearCoincidentPair(0x1p-10);
+  CheckNearCoincidentPair(0x1p-20);
+  CheckNearCoincidentPair(0x1p-40);  // parallel to the tolerance
+  CheckNearCoincidentPair(0x1p-45);
+}
+
+TEST(Polytope, FarRedundantConstraintsChangeNothing) {
+  const Polytope<2> far = Make<2>({{{1, 0}, 0x1p40}});
+  EXPECT_NEAR(Measure(*IntersectPolytopes(Box<2>(0.0, 1.0), far)), 1.0,
+              kVolume);
+  const Polytope<2> strip = Make<2>({{{1, 0}, 1}, {{-1, 0}, 0}, {{1, 0}, 0x1p40}});
+  EXPECT_EQ(PolytopeMeasure(strip).status().code(),
+            ErrorCode::kInvalidArgument);
+  EXPECT_EQ(MakePolytopeMap<2>(strip, {0.5, 0.0}).status().code(),
+            ErrorCode::kInvalidArgument);
+}
+
+TEST(Polytope, SimplexFarFromTheOriginConverts) {
+  // The triangle (1e308, 0), (1.1e308, 0), (1e308, 1): its facet offsets
+  // are near the largest double. The conversion keeps its unit normals and
+  // finite offsets as they are (no renormalisation that could overflow).
+  const Result<Simplex<2>> s =
+      MakeSimplex<2>({{{1e308, 0.0}, {1.1e308, 0.0}, {1e308, 1.0}}});
+  ASSERT_TRUE(s.ok()) << s.status().message();
+  const Polytope<2> p = ToPolytope(*s);
+  ASSERT_EQ(p.facet_count(), 3U);
+  for (std::size_t i = 0; i < 3; ++i) {
+    EXPECT_EQ(p.Facet(i)->normal, *s->FacetNormal(i)) << i;
+    EXPECT_EQ(p.Facet(i)->offset, *s->FacetOffset(i)) << i;
+  }
+}
+
 TEST(Polytope, EmptyAndFlatPolytopesHaveMeasureZero) {
   // Disjoint boxes and boxes sharing a face.
   const Polytope<2> left = ToPolytope(*MakeOrthotope<2>({0, 0}, {1, 1}));
@@ -256,11 +351,15 @@ TEST(Polytope, RefusesUnboundedPolytopes) {
   }
   EXPECT_EQ(PolytopeMeasure(Make<1>({{{1.0}, 0.0}})).status().code(),
             ErrorCode::kInvalidArgument);
+  EXPECT_EQ(PolytopeMeasure(Make<3>({{{0, 0, 1}, 1}, {{0, 0, -1}, 0}}))
+                .status()
+                .code(),
+            ErrorCode::kInvalidArgument);  // a slab 0 <= z <= 1
   EXPECT_EQ(PolytopeMeasure(Make<3>({{{0, 0, 1}, 1}, {{0, 0, -1}, 0},
                                      {{1, 0, 0}, 1}, {{-1, 0, 0}, 0}}))
                 .status()
                 .code(),
-            ErrorCode::kInvalidArgument);  // a slab in y
+            ErrorCode::kInvalidArgument);  // an infinite prism along y
 }
 
 TEST(Polytope, IntersectionRefusesTooManyFacets) {
@@ -316,9 +415,61 @@ TEST(PolytopeMap, MapsAxesAndDiagonalsOfASquare) {
   EXPECT_EQ(map.Inverse({0.0, 0.0}), (GeometryPoint<2>{0.0, 0.0}));
 }
 
+// The boundary point on the ray p + t u (u a unit vector) of a polytope
+// written out in the test as half-spaces a . x <= b (not normalised): the
+// smallest t = (b - a . p) / (a . u) over a . u > 0.
 template <std::size_t Dim>
+GeometryPoint<Dim> RayExit(const std::vector<Halfspace<Dim>>& raw,
+                           const GeometryPoint<Dim>& p,
+                           const GeometryPoint<Dim>& u) {
+  double t = std::numeric_limits<double>::infinity();
+  for (const Halfspace<Dim>& h : raw) {
+    double au = 0.0;
+    double ap = 0.0;
+    for (std::size_t k = 0; k < Dim; ++k) {
+      au += h.normal[k] * u[k];
+      ap += h.normal[k] * p[k];
+    }
+    if (au > 0.0) {
+      t = std::fmin(t, (h.offset - ap) / au);
+    }
+  }
+  GeometryPoint<Dim> x{};
+  for (std::size_t k = 0; k < Dim; ++k) {
+    x[k] = p[k] + (t * u[k]);
+  }
+  return x;
+}
+
+// The same for the cross-polytope |x|_1 <= 1, by bisection on the convex
+// function t -> |p + t u|_1, which is below 1 at 0 and above at 2.
+template <std::size_t Dim>
+GeometryPoint<Dim> CrossExit(const GeometryPoint<Dim>& p,
+                             const GeometryPoint<Dim>& u) {
+  double low = 0.0;
+  double high = 2.0;
+  for (int i = 0; i < 200; ++i) {
+    const double mid = 0.5 * (low + high);
+    double l1 = 0.0;
+    for (std::size_t k = 0; k < Dim; ++k) {
+      l1 += std::fabs(p[k] + (mid * u[k]));
+    }
+    (l1 <= 1.0 ? low : high) = mid;
+  }
+  GeometryPoint<Dim> x{};
+  for (std::size_t k = 0; k < Dim; ++k) {
+    x[k] = p[k] + (low * u[k]);
+  }
+  return x;
+}
+
+// Checks the radial map against independently computed boundary points: a
+// unit y maps to the exit point of the ray from the centre in direction y,
+// 0.5 y to the midpoint of the centre and that point, and the inverse
+// returns 0.5 y.
+template <std::size_t Dim, typename Exit>
 void CheckRadialMap(const Polytope<Dim>& polytope,
-                    const GeometryPoint<Dim>& centre) {
+                    const GeometryPoint<Dim>& centre, Exit exit) {
   const PolytopeMap<Dim> map = *MakePolytopeMap<Dim>(polytope, centre);
   EXPECT_EQ(map.centre(), centre);
   std::mt19937_64 engine(Dim);
@@ -334,34 +485,50 @@ void CheckRadialMap(const Polytope<Dim>& polytope,
     for (double& c : y) {
       c /= length;  // on the unit sphere
     }
+    const GeometryPoint<Dim> expected = exit(centre, y);
     const GeometryPoint<Dim> boundary = map.Map(y);
-    EXPECT_NEAR(polytope.Level(boundary), 0.0, kTight);
     GeometryPoint<Dim> inner = y;
     for (double& c : inner) {
       c *= 0.5;
     }
     const GeometryPoint<Dim> x = map.Map(inner);
-    EXPECT_EQ(*polytope.Classify(x, 1e-12), PointLocation::kInside);
-    // Linear on the ray from the centre: halfway to the boundary point.
-    for (std::size_t k = 0; k < Dim; ++k) {
-      EXPECT_NEAR(x[k], 0.5 * (centre[k] + boundary[k]), kTight);
-    }
     const GeometryPoint<Dim> back = map.Inverse(x);
     for (std::size_t k = 0; k < Dim; ++k) {
+      EXPECT_NEAR(boundary[k], expected[k], kTight);
+      EXPECT_NEAR(x[k], 0.5 * (centre[k] + expected[k]), kTight);
       EXPECT_NEAR(back[k], inner[k], kTight);
     }
   }
 }
 
 TEST(PolytopeMap, TakesTheUnitSphereOntoTheBoundary) {
-  CheckRadialMap<2>(Box<2>(-1.0, 2.0), {0.25, 0.5});
-  CheckRadialMap<3>(CrossPolytope<3>(), {0.1, -0.2, 0.3});
+  const std::vector<Halfspace<2>> box{
+      {{-1, 0}, 1}, {{1, 0}, 2}, {{0, -1}, 1}, {{0, 1}, 2}};  // [-1, 2]^2
+  CheckRadialMap<2>(Box<2>(-1.0, 2.0), {0.25, 0.5},
+                    [&box](const GeometryPoint<2>& p,
+                           const GeometryPoint<2>& u) {
+                      return RayExit<2>(box, p, u);
+                    });
+  CheckRadialMap<3>(CrossPolytope<3>(), {0.1, -0.2, 0.3},
+                    [](const GeometryPoint<3>& p, const GeometryPoint<3>& u) {
+                      return CrossExit<3>(p, u);
+                    });
+  // x_k >= 0 and x / 2 + y + z / 3 + 2 w <= 1.
+  const std::vector<Halfspace<4>> simplex{{{-1, 0, 0, 0}, 0},
+                                          {{0, -1, 0, 0}, 0},
+                                          {{0, 0, -1, 0}, 0},
+                                          {{0, 0, 0, -1}, 0},
+                                          {{0.5, 1, 1.0 / 3.0, 2}, 1}};
   CheckRadialMap<4>(ToPolytope(*MakeSimplex<4>({{{0, 0, 0, 0},
                                                  {2, 0, 0, 0},
                                                  {0, 1, 0, 0},
                                                  {0, 0, 3, 0},
                                                  {0, 0, 0, 0.5}}})),
-                    {0.2, 0.1, 0.3, 0.05});
+                    {0.2, 0.1, 0.3, 0.05},
+                    [&simplex](const GeometryPoint<4>& p,
+                               const GeometryPoint<4>& u) {
+                      return RayExit<4>(simplex, p, u);
+                    });
 }
 
 }  // namespace
