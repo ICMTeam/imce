@@ -24,4 +24,6 @@ status: proposed
 inputs:
 - docs/capabilities.yaml
 - tests/capabilities
-evidence: []
+evidence:
+- EVD-SCOPE2-CTEST-2
+- EVD-SCOPE2-MUTANTS-4

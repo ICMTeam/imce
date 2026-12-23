@@ -30,4 +30,7 @@ inputs:
 - docs/port-map-2.md
 - docs/decisions/0016-numerical-providers.md
 - tests/capabilities
-evidence: []
+evidence:
+- EVD-SCOPE2-CTEST-2
+- EVD-SCOPE2-PORTMAP-3
+- EVD-SCOPE2-MUTANTS-4

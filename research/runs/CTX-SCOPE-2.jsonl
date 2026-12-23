@@ -1,1 +1,6 @@
 {"commit": "e9805c195a8d73cbedae42c2a8bbc6024f0ffc39", "context": "CTX-SCOPE-2", "event": "status:active", "implementer": "claude", "time": "2026-12-23T03:38:56+00:00"}
+{"commit": "19a2986f3b6b5f16251fc05e7d40a3c2d20fe499", "context": "CTX-SCOPE-2", "event": "evidence:fail", "note": "EVD-SCOPE2-CTEST-1 test by claude", "time": "2026-12-23T04:26:51+00:00"}
+{"commit": "19a2986f3b6b5f16251fc05e7d40a3c2d20fe499", "context": "CTX-SCOPE-2", "event": "problem", "note": "EVD-SCOPE2-CTEST-1 is recorded fail although ctest reported all 3 capability tests passed (exit 0): the recording script looked for '0 tests failed out of 3', which this ctest no longer prints ('100% tests passed out of 3'). Pattern fixed; the same command is re-run as EVD-SCOPE2-CTEST-2.", "time": "2026-12-23T04:27:03+00:00"}
+{"commit": "19a2986f3b6b5f16251fc05e7d40a3c2d20fe499", "context": "CTX-SCOPE-2", "event": "evidence:pass", "note": "EVD-SCOPE2-CTEST-2 test by claude", "time": "2026-12-23T04:27:14+00:00"}
+{"commit": "19a2986f3b6b5f16251fc05e7d40a3c2d20fe499", "context": "CTX-SCOPE-2", "event": "evidence:pass", "note": "EVD-SCOPE2-PORTMAP-3 test by claude", "time": "2026-12-23T04:27:24+00:00"}
+{"commit": "19a2986f3b6b5f16251fc05e7d40a3c2d20fe499", "context": "CTX-SCOPE-2", "event": "evidence:pass", "note": "EVD-SCOPE2-MUTANTS-4 test by claude", "time": "2026-12-23T04:27:48+00:00"}
