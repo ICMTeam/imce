@@ -78,7 +78,7 @@ DEVICE = re.compile(r"\b(device|devices|CUDA|GPU|cuBLAS|cuSOLVER|cuSPARSE|cuFFT)
                     re.IGNORECASE)
 OPENMP = re.compile(r"\bOpenMP\b")
 BACKEND_EXEMPT = {"process.capability-manifest"}
-CMAKE_BRACKET_COMMENT = re.compile(r"#\[(=*)\[.*?\]\1\]", re.DOTALL)
+CMAKE_BRACKET_OPEN = re.compile(r"\[(=*)\[")
 ADD_TEST = re.compile(r"^\s*add_test\s*\(", re.MULTILINE | re.IGNORECASE)
 TEST_NAME = re.compile(r"(^test_.*\.py$)|(_test\.(py|cc|cpp|cu)$)|(\.test\.(js|ts|mjs)$)")
 
@@ -114,7 +114,49 @@ def list_files(root: Path, files_from: str | None) -> list[str]:
         return [l for l in Path(files_from).read_text(encoding="utf-8").splitlines() if l]
     out = subprocess.run(["git", "-C", str(root), "ls-files", "-z", "--cached", "--others",
                           "--exclude-standard"], capture_output=True, check=True).stdout
-    return sorted({p for p in out.decode("utf-8").split("\0") if p})
+    # The working tree is what a result is about: an indexed file deleted without
+    # staging the deletion is absent.
+    return sorted({p for p in out.decode("utf-8").split("\0") if p and (root / p).is_file()})
+
+
+def strip_cmake_comments(text: str) -> str:
+    """Remove CMake comments, scanning in source order.
+
+    A '#' outside a quoted or bracket argument starts a comment: a bracket comment
+    when '[' '='* '[' follows, closed by ']' with the same number of '=' and ']';
+    otherwise a line comment to the end of the line. Quoted and bracket arguments
+    are kept whole, so a '#' inside them starts nothing.
+    """
+    out: list[str] = []
+    i, n = 0, len(text)
+    while i < n:
+        c = text[i]
+        if c == "#":
+            m = CMAKE_BRACKET_OPEN.match(text, i + 1)
+            if m:
+                close = "]" + m.group(1) + "]"
+                end = text.find(close, m.end())
+                i = n if end < 0 else end + len(close)
+                out.append(" ")
+            else:
+                end = text.find("\n", i)
+                i = n if end < 0 else end
+        elif c == '"':
+            j = i + 1
+            while j < n and text[j] != '"':
+                j += 2 if text[j] == "\\" else 1
+            out.append(text[i:j + 1])
+            i = j + 1
+        elif c == "[" and (m := CMAKE_BRACKET_OPEN.match(text, i)):
+            close = "]" + m.group(1) + "]"
+            end = text.find(close, m.end())
+            j = n if end < 0 else end + len(close)
+            out.append(text[i:j])
+            i = j
+        else:
+            out.append(c)
+            i += 1
+    return "".join(out)
 
 
 def is_test_source(root: Path, path: str) -> bool:
@@ -127,8 +169,7 @@ def is_test_source(root: Path, path: str) -> bool:
         f = root / path
         if not f.is_file():
             return False
-        text = CMAKE_BRACKET_COMMENT.sub("", f.read_text(encoding="utf-8", errors="replace"))
-        text = "\n".join(line.split("#", 1)[0] for line in text.splitlines())
+        text = strip_cmake_comments(f.read_text(encoding="utf-8", errors="replace"))
         return bool(ADD_TEST.search(text))
     return False
 

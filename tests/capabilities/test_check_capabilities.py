@@ -9,6 +9,7 @@ rules in the checker's docstring, not from its output.
 from __future__ import annotations
 
 import copy
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -269,12 +270,40 @@ class CapabilityCheckTests(unittest.TestCase):
         cm.parent.mkdir(parents=True)
         for text in ("add_subdirectory(x)\n", "# add_test(NAME m COMMAND m)\n",
                      "#[[\nadd_test(NAME m COMMAND m)\n]]\n", "my_add_test(NAME m)\n",
-                     "set(x add_test)\n"):
+                     "set(x add_test)\n",
+                     # Review 13: '#[[' inside a line comment opens nothing, so the
+                     # bracket comment opened by '#[=[' still hides the call.
+                     "# Example of the opener #[[\n#[=[\n]]\nadd_test(NAME m COMMAND m)\n]=]\n",
+                     "#[==[\n]=]\nadd_test(NAME m COMMAND m)\n]==]\n"):
             with self.subTest(text=text):
                 cm.write_text(text)
                 self.assertFails("capability kernels.mesh: CTX-MESH is glued but no test source")
-        cm.write_text("  add_test(NAME m COMMAND m)  # registered\n")
-        self.assertEqual(self.fx.run(), [])
+        for text in ("  add_test(NAME m COMMAND m)  # registered\n",
+                     # Bracket-like text in a line comment leaves the next line visible.
+                     "# see #[[ above\nadd_test(NAME m COMMAND m)\n",
+                     # A '#' inside a quoted or bracket argument starts no comment.
+                     'set(x "#[[")\nadd_test(NAME m COMMAND m)\n',
+                     "set(x [=[#[[]=])\nadd_test(NAME m COMMAND m)\n",
+                     "#[[\nx\n]]\nadd_test(NAME m COMMAND m)\n"):
+            with self.subTest(text=text):
+                cm.write_text(text)
+                self.assertEqual(self.fx.run(), [])
+
+    def test_git_inventory_omits_unstaged_deletions(self) -> None:
+        # Review 13, finding 1: an indexed file deleted from the working tree,
+        # the deletion not staged, is absent.
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            git = ["git", "-C", tmp, "-c", "user.name=t", "-c", "user.email=t@t"]
+            subprocess.run(git + ["init", "-q"], check=True)
+            (root / "a").mkdir()
+            for name in ("a/kept_test.cc", "a/gone_test.cc"):
+                (root / name).write_text("x\n")
+            subprocess.run(git + ["add", "-A"], check=True)
+            subprocess.run(git + ["commit", "-qm", "x"], check=True)
+            (root / "a/gone_test.cc").unlink()
+            (root / "a/new_test.cc").write_text("x\n")
+            self.assertEqual(cc.list_files(root, None), ["a/kept_test.cc", "a/new_test.cc"])
 
     def test_tests_path_must_be_the_owners(self) -> None:
         self.entry("kernels.mesh")["tests"] = ["foundation/core/tests"]

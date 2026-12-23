@@ -35,5 +35,5 @@ inputs:
 - docs/capabilities.yaml
 - tests/capabilities
 evidence:
-- EVD-SCOPE2-CTEST-10
-- EVD-SCOPE2-MUTANTS-12
+- EVD-SCOPE2-CTEST-14
+- EVD-SCOPE2-MUTANTS-16
