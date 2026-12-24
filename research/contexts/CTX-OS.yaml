@@ -16,7 +16,6 @@ outputs:
   - docs/OS.md
   - docs/PLAN.md
   - docs/CODING_STANDARD.md
-  - research/project.yaml
   - .claude/skills/imce-dev
   - CLAUDE.md
   - AGENTS.md
@@ -29,8 +28,11 @@ exports:
 - docs/CODING_STANDARD.md
 acceptance:
 - id: A1
-  text: '`tools/imce-os validate` exits 0 on the repository and every baseline module
-    in modules.csv is built by some context.'
+  text: '`tools/imce-os validate` exits 0 on the repository and refuses research state
+    in which a baseline module in modules.csv is built by no context or a claim binds
+    plan data (research/contexts, research/covers, research/project.yaml). That the
+    committed plan data stays valid is checked by validate on every change (CI
+    research-state), not by a sealed claim.'
 - id: A2
   text: '`python3 -m unittest discover -s tests/os` passes: invalid state, self-review,
     incompatible overlap, stale claim and oversized brief are each refused.'

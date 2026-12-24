@@ -160,6 +160,20 @@ BOOKKEEPING = ("research/lifecycle", "research/glue", "research/runs", "research
 # Rules the tool's own bookkeeping depends on: content, owned by CTX-OS.
 BOOKKEEPING_RULES = ("research/evidence/.gitattributes",)
 
+# Plan data (lead decision of 2026-12-24): validate checks it on every
+# change (CI research-state), and each claim binds its own context through
+# its fingerprint. No claim binds it: naming it (or a path inside it) is
+# refused, and the hash of a directory around it leaves it out, as for a
+# shared path. A valid edit of the plan thus reopens only the nodes whose
+# own definition changed, never the tool's claims and with them every node.
+PLAN_DATA = ("research/contexts", "research/covers", "research/project.yaml")
+
+
+def plan_data_paths(paths: Any) -> list[str]:
+    """The paths among ``paths`` that are plan data or lie inside it."""
+    return sorted({rel for rel in paths or [] if isinstance(rel, str)
+                   and any(is_under(rel, p) for p in PLAN_DATA)})
+
 
 def context_inputs(ctx: dict[str, Any]) -> list[str]:
     """A context's prerequisite IDs; a malformed list (which validate
@@ -210,13 +224,14 @@ def claim_input_problems(root: Path, claim: dict[str, Any]) -> list[str]:
     repository paths in normal form, each reached without a link (a
     directory hash records a link, not its target, so a result could not
     bind the content), none of them bookkeeping (another claim is a
-    dependency, ``depends_on``, bound by its seal)."""
+    dependency, ``depends_on``, bound by its seal) or plan data."""
     if "inputs" not in claim:
         return []
     inputs = claim["inputs"]
     if not isinstance(inputs, list) or any(_bad_path(rel) for rel in inputs):
         return ["inputs must be a list of repository paths in normal form"]
-    problems = []
+    problems = [f"input {rel} is plan data, which validate checks on every "
+                "change; a claim does not bind it" for rel in plan_data_paths(inputs)]
     for rel in inputs:
         if bookkeeping_route(root, rel):
             problems.append(f"input {rel} is bookkeeping; use depends_on for another claim")
@@ -1194,6 +1209,11 @@ def _validate_claims_and_evidence(state: State, problems: list[str]) -> None:
         if claim.get("status") == "verified":
             if not claim.get("inputs"):
                 problems.append(f"{where}: verified without declared inputs")
+            bound = plan_data_paths(k for k in (hashes or {}) if k != "claim") \
+                if isinstance(hashes, dict) else []
+            if bound:
+                problems.append(f"{where}: sealed over plan data ({', '.join(bound)}); a "
+                                "claim does not bind it")
             if not claim.get("input_hashes"):
                 problems.append(f"{where}: verified but not sealed (claim seal)")
             if not any(state.evidence.get(e, {}).get("verdict") == "pass"
