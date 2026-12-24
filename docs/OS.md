@@ -60,9 +60,11 @@ Plan data (`research/contexts`, `research/covers`, `research/overlaps`,
 2026-12-24): validate and the overlap checks run on every change, and a
 claim binds its own context through its fingerprint. Validate and
 `evidence add` refuse a claim that declares plan data or a path inside it
-(in any spelling or through a link) and a context reference to plan data;
-`claim seal` refuses a claim citing a result that tested it, and validate
-one sealed over it and an export of plan data. A result that names a
+(in any spelling, or by a route through links); `claim seal` refuses a
+claim citing a result that tested it, and validate one sealed over it and
+an export of plan data. A context's `references` are a list of repository
+paths in normal form, reached without a link and not plan data; validate,
+`evidence add` and `claim seal` refuse anything else. A result that names a
 directory around plan data binds the rest of it, and a link into plan data
 (or a linked parent leading into it) counts by its route, as for a shared
 path. An edit that changes which node owns or exports a file, or

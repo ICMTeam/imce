@@ -71,17 +71,20 @@ statement: 'The OS tests pass, and for each of the following they include a case
   or of the project file (a gate date, or a shared path that lies in no path the node''s results
   name) leaves a glued node whose results name only its own outputs, and its consumer, sound,
   with next offering no re-verification of either, while an invalid edit of each is refused
-  by validate; that a claim that declares plan data or a path inside it (in any spelling or
-  through a link), is sealed over it, cites a result that tested it or belongs to a context
-  that references it is refused (by validate, evidence add and claim seal), that validate
-  refuses a seal key or a reference file that is not a repository path in normal form and
-  an export of plan data; and that a result naming a directory around plan data, one holding
-  a link into it, or a path whose linked parent leads into it (an export entry included) binds
-  the rest of that directory and the route, not the plan data. An edit that changes which
-  node owns or exports a file, or whether it is shared, where the file is named by a result
-  or lies in a directory a result names, changes what that result binds and is outside this
-  decision. The claim is what these tests show; it is not a proof that no other state escapes
-  the checks.'
+  by validate; that a claim that declares plan data or a path inside it (in any spelling,
+  or by a route that visits it through links, absolute spellings and intermediate links included),
+  is sealed over it or cites a result that tested it is refused (by validate, evidence add
+  and claim seal); that a context''s references must be a list of repository paths in normal
+  form, reached without a link and not plan data, or validate, evidence add and claim seal
+  refuse its claims (a mapping, an absolute path and a route through a link included, with
+  no record or seal written); that validate refuses a seal key that is not a repository path
+  in normal form and an export of plan data; and that a result naming a directory around plan
+  data, one holding a link into it, or a path whose linked parent leads into it (an export
+  entry included) binds the rest of that directory and the route, not the plan data. An edit
+  that changes which node owns or exports a file, or whether it is shared, where the file
+  is named by a result or lies in a directory a result names, changes what that result binds
+  and is outside this decision. The claim is what these tests show; it is not a proof that
+  no other state escapes the checks.'
 status: proposed
 inputs:
 - tools/imce_os

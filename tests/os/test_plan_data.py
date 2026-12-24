@@ -16,6 +16,7 @@ the code.
 from __future__ import annotations
 
 import os
+import re
 import sys
 import unittest
 from pathlib import Path
@@ -213,7 +214,7 @@ class ClaimsDoNotBindPlanData(FixtureCase):
                 if ref != "core/plan":
                     self.assertIn(f"context CTX-CORE: reference {ref} must name a repository "
                                   "path in normal form", problems)
-                with self.assertRaisesRegex(StateError, "references plan data"):
+                with self.assertRaisesRegex(StateError, "is plan data"):
                     self.record(f"EVD-CORE-N-{n}")
         # A legitimate document reference stays accepted.
         write(self.fx.root, "docs/guide.md", "# Guide\n\n## Rules\n\nText.\n")
@@ -241,6 +242,65 @@ class ClaimsDoNotBindPlanData(FixtureCase):
         self.assertEqual(ops.claim_staleness(state, "CLM-CORE"), [])
         write(self.fx.root, "core/api.json", '{"changed": 1}')  # still bound
         self.assertNotEqual(ops.tested_hash(self.fx.state(), "CTX-TIME", "core"), before[1])
+        # The route is bound: the same spelling led to another plan-data file
+        # with identical bytes is a change for producer and consumer alike.
+        state = self.fx.state()
+        before = (ops.exports(state, "CTX-CORE"), ops.tested_hash(state, "CTX-TIME", "core"))
+        twin = self.fx.root / "research/covers/twin/project.yaml"
+        twin.parent.mkdir()
+        twin.write_bytes((self.fx.root / "research/project.yaml").read_bytes())
+        (self.fx.root / "core/plan").unlink()
+        os.symlink("../research/covers/twin", self.fx.root / "core/plan")
+        state = self.fx.state()
+        after = (ops.exports(state, "CTX-CORE"), ops.tested_hash(state, "CTX-TIME", "core"))
+        self.assertNotEqual(after[0]["core/plan/project.yaml"],
+                            before[0]["core/plan/project.yaml"])
+        self.assertEqual(after[0]["core/api.json"], before[0]["core/api.json"])
+        self.assertNotEqual(after[1], before[1])
+
+    def test_references_must_be_a_list_of_plain_paths_at_every_boundary(self) -> None:
+        # A mapping, an absolute spelling, and a route through a link (here
+        # through a plan-data file that is itself a link) are refused by
+        # validate, evidence add and claim seal; nothing is recorded or sealed.
+        write(self.fx.root, "core/api.json", "{}")
+        write(self.fx.root, "plans/first.yaml",
+              (self.fx.root / "research/project.yaml").read_text())
+        (self.fx.root / "research/project.yaml").unlink()
+        os.symlink("../plans/first.yaml", self.fx.root / "research/project.yaml")
+        os.symlink("../research", self.fx.root / "core/plan")
+        self.assertEqual(validate(self.fx.state()), [])
+        ctx = self.fx.root / "research/contexts/CTX-CORE.yaml"
+        absolute = str(self.fx.root / "research/project.yaml")
+        cases = (({"research/project.yaml": True}, "references must be a list of paths"),
+                 ([absolute], f"reference {absolute} {DECLARED}"),
+                 ([absolute], f"reference {absolute} must name a repository path in normal "
+                              "form"),
+                 (["core/plan/project.yaml"], f"reference core/plan/project.yaml {DECLARED}"),
+                 (["core/plan/project.yaml"], "reference core/plan/project.yaml is or lies "
+                                              "behind a link; name the file itself"))
+        self.fx.deliver("CTX-CORE", "core", "double", "claude", "codex")
+        claim = self.fx.root / "research/claims/CLM-CORE.yaml"
+        edit_yaml(claim, lambda d: (d.update(status="proposed"), d.pop("input_hashes"),
+                                    d.pop("sealed_at"), d.pop("sealed_commit")))
+        records = sorted(p.name for p in (self.fx.root / "research/evidence").glob("*.yaml"))
+        for n, (refs, message) in enumerate(cases):
+            with self.subTest(refs=refs, message=message):
+                edit_yaml(ctx, lambda d: d.update(references=refs))
+                self.assertIn(f"context CTX-CORE: {message}", validate(self.fx.state()))
+                with self.assertRaisesRegex(StateError, re.escape(message)):
+                    self.record(f"EVD-CORE-L-{n}")
+                with self.assertRaisesRegex(StateError, re.escape(message)):
+                    ops.seal_claim(self.fx.state(), "CLM-CORE")
+                self.assertEqual(sorted(p.name for p in (
+                    self.fx.root / "research/evidence").glob("*.yaml")), records)
+                self.assertNotIn("input_hashes", yaml.safe_load(claim.read_text()))
+                for f in (self.fx.root / "research/evidence/files/CTX-CORE").glob("EVD-*"):
+                    f.unlink()
+        # The same route as a tested path is refused at seal.
+        edit_yaml(ctx, lambda d: d.pop("references"))
+        with self.assertRaisesRegex(StateError, r"tested plan data \(core/plan/project\.yaml\)"):
+            self.fx.deliver("CTX-CORE", "core", "double", "claude", "codex", tag="L",
+                            tested=["core", "core/plan/project.yaml"])
 
     def test_a_context_reference_to_plan_data_is_refused(self) -> None:
         refs = ("research/project.yaml", "research/contexts/CTX-TIME.yaml",
@@ -253,7 +313,8 @@ class ClaimsDoNotBindPlanData(FixtureCase):
                 edit_yaml(ctx, lambda d: d.update(references=[ref]))
                 self.assertIn(f"context CTX-CORE: reference {ref} {DECLARED}",
                               validate(self.fx.state()))
-                with self.assertRaisesRegex(StateError, "references plan data"):
+                with self.assertRaisesRegex(StateError, f"its context: reference {ref} is "
+                                            "plan data"):
                     self.record(f"EVD-CORE-R-{n}")
         # A reference added after the evidence was recorded is refused at seal.
         edit_yaml(ctx, lambda d: d.pop("references"))
@@ -261,8 +322,8 @@ class ClaimsDoNotBindPlanData(FixtureCase):
         path = self.fx.root / "research/claims/CLM-CORE.yaml"
         edit_yaml(path, lambda d: d.update(status="proposed"))
         edit_yaml(ctx, lambda d: d.update(references=["research/project.yaml"]))
-        with self.assertRaisesRegex(StateError, r"CLM-CORE: its context references plan "
-                                    r"data \(research/project\.yaml\)"):
+        with self.assertRaisesRegex(StateError, r"CLM-CORE: its context: reference "
+                                    r"research/project\.yaml is plan data"):
             ops.seal_claim(self.fx.state(), "CLM-CORE")
 
     def test_a_directory_around_plan_data_binds_the_rest_of_it(self) -> None:

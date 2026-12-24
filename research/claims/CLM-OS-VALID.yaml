@@ -5,12 +5,12 @@ acceptance: A1
 statement: 'tools/imce-os validate exits 0 on the repository at the commit of its recorded
   run, and the OS tests include cases in which it reports a baseline module in modules.csv
   that no context builds, a claim that declares plan data (research/contexts, research/covers,
-  research/overlaps, research/project.yaml) or a path inside it (in any spelling or through
-  a link) or is sealed over it, a context reference to or export of plan data, and a seal
-  key or reference file that is not a repository path in normal form. The claim binds the
-  tool, its tests and the module registry, not the plan data: that the committed plan data
-  stays valid is the result of validate and the overlap checks in CI research-state on every
-  change (CLM-OS-CI).'
+  research/overlaps, research/project.yaml) or a path inside it (in any spelling or by a route
+  through links) or is sealed over it, a context reference to or export of plan data, references
+  that are not a list of normal-form paths reached without a link, and a seal key that is
+  not a repository path in normal form. The claim binds the tool, its tests and the module
+  registry, not the plan data: that the committed plan data stays valid is the result of validate
+  and the overlap checks in CI research-state on every change (CLM-OS-CI).'
 status: proposed
 inputs:
 - docs/architecture/modules.csv

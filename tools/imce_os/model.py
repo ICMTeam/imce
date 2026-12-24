@@ -176,29 +176,68 @@ def _in_plan_data(rel: str) -> bool:
     return any(is_under(rel, p) for p in PLAN_DATA)
 
 
+def _route_visits_plan_data(base: Path, rel: str) -> bool:
+    """Whether resolving ``rel`` from the repository root step by step, as
+    the kernel does (absolute spellings and intermediate links included),
+    visits plan data."""
+    parts, here, hops = list(Path(rel).parts), base, 0
+    while parts:
+        part = parts.pop(0)
+        if part in ("", "."):
+            continue
+        if part == "..":
+            here = here.parent
+            continue
+        step = Path(part) if os.path.isabs(part) else here / part
+        if (step == base or base in step.parents) and _in_plan_data(
+                step.relative_to(base).as_posix()):
+            return True
+        if step.is_symlink():
+            hops += 1
+            if hops > 40:  # the kernel's limit; the route is untraversable anyway
+                return False
+            parts = list(Path(os.readlink(step)).parts) + parts
+        else:
+            here = step
+    return False
+
+
 def plan_data_paths(paths: Any, root: Path | None = None) -> list[str]:
-    """The paths among ``paths`` that are plan data or lie inside it, as
-    spelled or (with ``root``) once their links are resolved."""
+    """The paths among ``paths`` that are plan data or lie inside it: by
+    their normal form and (with ``root``) by every location their
+    resolution visits, so no spelling or link reaches plan data unseen."""
     found = set()
+    base = root.resolve() if root is not None else None
     for rel in paths or []:
         if not isinstance(rel, str) or not rel or "\0" in rel:
             continue
-        # Any spelling (``./``, ``//``, ``a/..``) is judged by its normal
-        # form and by the path it reaches.
-        real = _resolved(root, rel) if root is not None and not rel.startswith("/") else None
-        if _in_plan_data(norm_path(rel)) or (real is not None and _in_plan_data(real)):
+        if _in_plan_data(norm_path(rel)) or (
+                base is not None and _route_visits_plan_data(base, rel)):
             found.add(rel)
     return sorted(found)
 
 
-def plan_data_references(root: Path, ctx: dict[str, Any]) -> list[str]:
-    """The references of a context whose file is plan data (a claim
-    specification would bind its text)."""
-    refs = ctx.get("references", []) or []
-    if not isinstance(refs, list):
+def reference_problems(root: Path, ctx: dict[str, Any]) -> list[str]:
+    """Problems with a context's ``references`` that would let a claim
+    specification read what it must not: when given, a list of strings whose
+    file part is a repository path in normal form, reached without a link,
+    and not plan data. Validate, evidence add and claim seal all use it."""
+    if "references" not in ctx:
         return []
-    return [str(r) for r in refs
-            if plan_data_paths([str(r).partition("#")[0]], root)]
+    refs = ctx["references"]
+    if not isinstance(refs, list) or not all(isinstance(r, str) for r in refs):
+        return ["references must be a list of paths"]
+    problems = []
+    for ref in refs:
+        rel = ref.partition("#")[0]
+        if plan_data_paths([rel], root):
+            problems.append(f"reference {ref} is plan data, which validate checks on every "
+                            "change; a claim does not bind it")
+        if _bad_path(rel):
+            problems.append(f"reference {ref} must name a repository path in normal form")
+        elif _linked(root, rel):
+            problems.append(f"reference {ref} is or lies behind a link; name the file itself")
+    return problems
 
 
 def context_inputs(ctx: dict[str, Any]) -> list[str]:
@@ -1107,19 +1146,14 @@ def _validate_contexts(state: State, problems: list[str]) -> None:
             problems.append(f"{where}: {status} needs an implementer")
         if status == "glued":
             problems.extend(f"{where}: {p}" for p in manifest_problems(state, ctx_id))
-        for ref in ctx.get("references", []) or []:
-            if _bad_path(str(ref).partition("#")[0]):
-                problems.append(f"{where}: reference {ref} must name a repository path in "
-                                "normal form")
+        refs_bad = reference_problems(state.root, ctx)
+        problems.extend(f"{where}: {p}" for p in refs_bad)
         exported = ctx.get("exports")
         for entry in exported if isinstance(exported, list) else []:
             if plan_data_paths([str(entry).partition("#")[0]], state.root):
                 problems.append(f"{where}: export {entry} is plan data, which validate "
                                 "checks on every change; a claim does not bind it")
-        for ref in plan_data_references(state.root, ctx):
-            problems.append(f"{where}: reference {ref} is plan data, which validate checks "
-                            "on every change; a claim does not bind it")
-        for ref in ctx.get("references", []) or []:
+        for ref in ctx.get("references", []) if not refs_bad else []:
             rel, _, anchor = str(ref).partition("#")
             if not (state.root / rel).exists():
                 problems.append(f"{where}: missing reference {ref}")

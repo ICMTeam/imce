@@ -659,9 +659,8 @@ def add_evidence(state: State, evd_id: str, kind: str, by: str, verdict: str,
         if claim_id not in state.claims:
             raise StateError(f"write claim {claim_id} (status proposed) before its evidence")
         problems = claim_input_problems(state.root, state.claims[claim_id])
-        problems += [f"its context references plan data ({ref})" for ref in
-                     model.plan_data_references(state.root, state.contexts.get(
-                         state.claims[claim_id].get("context"), {}))]
+        problems += [f"its context: {p}" for p in model.reference_problems(
+            state.root, state.contexts.get(state.claims[claim_id].get("context"), {}))]
         if problems:
             raise StateError(f"{claim_id}: " + "; ".join(problems))
     if not sources:
@@ -973,9 +972,9 @@ def seal_claim(state: State, claim_id: str) -> dict[str, str]:
         raise StateError(f"{claim_id}: cites results that tested plan data "
                          f"({', '.join(bound)}), which validate checks on every change; "
                          "re-run them without it")
-    refs = model.plan_data_references(state.root, state.contexts.get(ctx_id, {}))
+    refs = model.reference_problems(state.root, state.contexts.get(ctx_id, {}))
     if refs:
-        raise StateError(f"{claim_id}: its context references plan data ({', '.join(refs)})")
+        raise StateError(f"{claim_id}: its context: " + "; ".join(refs))
     current = {}
     for rel in claim_inputs(state, claim):
         digest = tested_hash(state, ctx_id, rel)
