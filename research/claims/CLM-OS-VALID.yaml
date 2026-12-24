@@ -17,5 +17,5 @@ inputs:
 - tools/imce_os
 - tests/os
 evidence:
-- EVD-OS-VALIDATE-102
-- EVD-OS-TESTS-103
+- EVD-OS-VALIDATE-103
+- EVD-OS-TESTS-104
