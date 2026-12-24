@@ -18,7 +18,9 @@ that decision and docs/OS.md, not from the code:
 
 from __future__ import annotations
 
+import datetime as dt
 import hashlib
+import json
 import shutil
 import subprocess
 import sys
@@ -191,6 +193,34 @@ class ValidateChecksTheRecordForm(FixtureCase):
         self.assertTrue(any("must lie under .imce-evidence" in p for p in self.problems_after(
             lambda s: s.update(path="core/out.log"))))
 
+    def test_an_unlisted_result_under_the_evidence_files_is_refused(self) -> None:
+        # F52 of EVD-OS-REVIEW-109: only records the migration inventory
+        # lists may name a raw output under research/evidence/files.
+        problems = self.problems_after(lambda s: (
+            s.update(path="research/evidence/files/CTX-CORE/never-existed.log"),
+            s.pop("size"), s.pop("excerpt")))
+        self.assertTrue(any("migration inventory" in p for p in problems), problems)
+
+    def test_the_raw_directory_itself_or_a_redundant_spelling_is_refused(self) -> None:
+        for rel in (".imce-evidence", ".imce-evidence/./CTX-CORE/tests-1.json",
+                    ".imce-evidence/CTX-CORE/../CTX-CORE/tests-1.json"):
+            with self.subTest(rel=rel):
+                self.assertTrue(any("must lie under .imce-evidence/" in p or
+                                    "not in normal form" in p
+                                    for p in self.problems_after(
+                                        lambda s, r=rel: s.update(path=r))))
+
+    def test_a_malformed_migration_inventory_is_refused(self) -> None:
+        inventory = self.fx.root / model.RAW_MIGRATION
+        inventory.parent.mkdir(parents=True, exist_ok=True)
+        for text in ("[", "[]", json.dumps({"EVD-X": [{"path": "core/a.log",
+                                                       "sha256": "0" * 64}]}),
+                     json.dumps({"EVD-X": [{"path": "research/evidence/files/a.log",
+                                            "sha256": "abc"}]})):
+            with self.subTest(text=text):
+                inventory.write_text(text)
+                self.assertTrue(any(model.RAW_MIGRATION in p for p in validate(self.fx.state())))
+
     def test_the_digest_must_be_a_sha256(self) -> None:
         self.assertTrue(any("needs its SHA-256" in p for p in self.problems_after(
             lambda s: s.update(sha256="abc"))))
@@ -203,39 +233,179 @@ class ValidateChecksTheRecordForm(FixtureCase):
 
 
 class NothingNeedsTheRawOutput(FixtureCase):
-    """validate, glue, status, next and the gates without the raw output."""
+    """validate, glue, status, next, the gates and the seal without the raw
+    output, or with other bytes in it."""
 
-    def test_deleting_every_raw_output_changes_nothing(self) -> None:
+    DAY = dt.date(2026, 12, 25)
+
+    def answers(self) -> tuple:
+        state = self.fx.state()
+        return (validate(state), ops.context_health(state, "CTX-CORE"),
+                ops.cover_report(state, "COV-M0"), ops.gate_latch(state, "M0"),
+                ops.gate_integration(state, "M0"), ops.ready_contexts(state),
+                ops.inputs_digest(state, ["time"]), ops.gate_tree_digest(state),
+                ops.review_subject(state, "CTX-CORE"), ops.stale_claims(state),
+                ops.status_markdown(state, self.DAY))
+
+    def glued_core_with_a_gate_pass(self) -> tuple:
         self.fx.deliver("CTX-CORE", "core", "double", "claude", "codex")
         ops.glue(self.fx.state(), "CTX-CORE")
         self.fx.gate_result("M0")
-        state = self.fx.state()
-        before = (validate(state), ops.context_health(state, "CTX-CORE"),
-                  ops.cover_report(state, "COV-M0")["passed"],
-                  ops.ready_contexts(state), ops.inputs_digest(state, ["time"]),
-                  ops.gate_tree_digest(state), ops.review_subject(state, "CTX-CORE"))
-        shutil.rmtree(self.fx.root / ".imce-evidence")
-        state = self.fx.state()
-        after = (validate(state), ops.context_health(state, "CTX-CORE"),
-                 ops.cover_report(state, "COV-M0")["passed"],
-                 ops.ready_contexts(state), ops.inputs_digest(state, ["time"]),
-                 ops.gate_tree_digest(state), ops.review_subject(state, "CTX-CORE"))
-        self.assertEqual(after, before)
-        self.assertEqual(after[0], [])
-        self.assertTrue(after[2])
-        self.assertIn("CTX-CORE", ops.status_markdown(state))
-        ops.seal_claim(state, "CLM-CORE")  # sealing again needs no file either
+        before = self.answers()
+        self.assertEqual(before[0], [])
+        self.assertTrue(before[2]["passed"])
+        self.assertIsNotNone(before[3])
+        return before
+
+    def reseal_and_glue_time(self) -> None:
+        claim = self.fx.root / "research/claims/CLM-CORE.yaml"
+        sealed = yaml.safe_load(claim.read_text())["input_hashes"]
+        ops.seal_claim(self.fx.state(), "CLM-CORE")
+        self.assertEqual(yaml.safe_load(claim.read_text())["input_hashes"], sealed)
         self.fx.deliver("CTX-TIME", "time", "double", "claude", "codex")
-        shutil.rmtree(self.fx.root / ".imce-evidence")
+        for raw in (self.fx.root / ".imce-evidence").rglob("*.json"):
+            raw.write_text('{"passed": 0}')
         ops.glue(self.fx.state(), "CTX-TIME")
         self.assertEqual(ops.context_health(self.fx.state(), "CTX-TIME"), [])
 
-    def test_a_changed_raw_output_is_not_read(self) -> None:
+    def test_deleting_every_raw_output_changes_no_answer(self) -> None:
+        before = self.glued_core_with_a_gate_pass()
+        shutil.rmtree(self.fx.root / ".imce-evidence")
+        self.assertEqual(self.answers(), before)
+        self.reseal_and_glue_time()
+
+    def test_changing_every_raw_output_changes_no_answer(self) -> None:
+        before = self.glued_core_with_a_gate_pass()
+        for raw in (self.fx.root / ".imce-evidence").rglob("*.json"):
+            raw.write_text('{"passed": 0, "changed": true}')
+        self.assertEqual(self.answers(), before)
+        self.reseal_and_glue_time()
+
+
+class RawOutputIsNeverBound(FixtureCase):
+    """F53 of EVD-OS-REVIEW-109: nothing binds the deletable directory."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        write(self.fx.root, ".imce-evidence/CTX-CORE/previous.log", "Ran 1 test\nOK\n")
+
+    def test_a_result_cannot_test_raw_output(self) -> None:
+        self.fx.proposed_claim()
+        write(self.fx.root, "core/api.json", "{}")
+        write(self.fx.root, ".imce-evidence/CTX-CORE/out.log", "OK\n")
+        with self.assertRaises(StateError) as caught:
+            ops.add_evidence(self.fx.state(), "EVD-CORE-X", "test", "ci", "pass", "t",
+                             [".imce-evidence/CTX-CORE/out.log"],
+                             ["core", ".imce-evidence/CTX-CORE/previous.log"], ["CLM-CORE"],
+                             dry_run=True)
+        self.assertIn("bookkeeping", str(caught.exception))
+        self.assertNotIn("EVD-CORE-X", self.fx.state().evidence)
+
+    def test_a_claim_input_reference_or_export_in_raw_output_is_refused(self) -> None:
+        self.fx.proposed_claim()
+        claim = self.fx.root / "research/claims/CLM-CORE.yaml"
+        claim.write_text(claim.read_text().replace("inputs: [core]",
+                                                   "inputs: [core, .imce-evidence/CTX-CORE]"))
+        self.assertTrue(any("CLM-CORE" in p and ".imce-evidence" in p
+                            for p in validate(self.fx.state())))
+        claim.write_text(claim.read_text().replace(", .imce-evidence/CTX-CORE", ""))
+        ctx = self.fx.root / "research/contexts/CTX-CORE.yaml"
+        ctx.write_text(ctx.read_text() + "references: ['.imce-evidence/CTX-CORE/previous.log']\n")
+        self.assertTrue(any("lies in the raw output" in p for p in validate(self.fx.state())))
+        self.assertEqual(model.path_problems(self.fx.root, "core"), [])
+
+    def test_a_link_into_raw_output_counts_by_its_text_alone(self) -> None:
+        write(self.fx.root, "core/api.json", "{}")
+        (self.fx.root / "core/result").symlink_to("../.imce-evidence/CTX-CORE/previous.log")
+        state = self.fx.state()
+        before = (ops.inputs_digest(state, ["core"]), ops.tested_hash(state, "CTX-CORE", "core"),
+                  model.hash_path(self.fx.root, "core"),
+                  model.hash_path(self.fx.root, "core", raw=True))
+        raw = self.fx.root / ".imce-evidence/CTX-CORE/previous.log"
+        raw.write_text("other bytes\n")
+        state = self.fx.state()
+        self.assertEqual((ops.inputs_digest(state, ["core"]),
+                          ops.tested_hash(state, "CTX-CORE", "core"),
+                          model.hash_path(self.fx.root, "core"),
+                          model.hash_path(self.fx.root, "core", raw=True)), before)
+        raw.unlink()
+        state = self.fx.state()
+        self.assertEqual((ops.inputs_digest(state, ["core"]),
+                          ops.tested_hash(state, "CTX-CORE", "core"),
+                          model.hash_path(self.fx.root, "core"),
+                          model.hash_path(self.fx.root, "core", raw=True)), before)
+
+    def test_a_glued_node_with_such_a_link_stays_sound_when_the_output_goes(self) -> None:
+        write(self.fx.root, "core/api.json", "{}")
+        (self.fx.root / "core/result").symlink_to("../.imce-evidence/CTX-CORE/previous.log")
         self.fx.deliver("CTX-CORE", "core", "double", "claude", "codex")
         ops.glue(self.fx.state(), "CTX-CORE")
-        write(self.fx.root, ".imce-evidence/CTX-CORE/tests-1.json", '{"passed": 0}')
-        self.assertEqual(validate(self.fx.state()), [])
+        shutil.rmtree(self.fx.root / ".imce-evidence")
         self.assertEqual(ops.context_health(self.fx.state(), "CTX-CORE"), [])
+        self.assertEqual(ops.claim_staleness(self.fx.state(), "CLM-CORE"), [])
+
+
+class TrackedRawOutput(FixtureCase):
+    """F55 of EVD-OS-REVIEW-109: an ignore rule does not keep a file Git
+    already tracks out of the repository."""
+
+    def git(self, *args: str) -> None:
+        subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *args],
+                       cwd=self.fx.root, check=True, capture_output=True)
+
+    def test_a_force_added_raw_output_is_refused(self) -> None:
+        self.git("init", "-q")
+        self.git("add", "-A")
+        self.git("commit", "-qm", "fixture")
+        write(self.fx.root, "core/api.json", "{}")
+        self.fx.proposed_claim()
+        write(self.fx.root, ".imce-evidence/CTX-CORE/out.log", "OK\n")
+        self.git("add", "-f", ".imce-evidence/CTX-CORE/out.log")
+        with self.assertRaises(StateError) as caught:
+            ops.add_evidence(self.fx.state(), "EVD-CORE-X", "test", "ci", "fail", "t",
+                             [".imce-evidence/CTX-CORE/out.log"], ["core"], ["CLM-CORE"],
+                             dry_run=True)
+        self.assertIn("raw output is tracked by Git", str(caught.exception))
+        self.assertTrue(any("Git tracks raw output" in p for p in validate(self.fx.state())))
+        self.git("rm", "-q", "--cached", ".imce-evidence/CTX-CORE/out.log")
+        self.assertFalse(any("Git tracks raw output" in p for p in validate(self.fx.state())))
+        ops.add_evidence(self.fx.state(), "EVD-CORE-X", "test", "ci", "fail", "t",
+                         [".imce-evidence/CTX-CORE/out.log"], ["core"], ["CLM-CORE"],
+                         dry_run=True)
+
+    def test_the_repository_tracks_nothing_under_the_raw_output(self) -> None:
+        tracked = subprocess.run(["git", "-C", str(ROOT), "ls-files", "--", ".imce-evidence"],
+                                 capture_output=True, text=True, check=True).stdout
+        self.assertEqual(tracked, "")
+
+
+class DocumentsAreNoWholeTreeRun(FixtureCase):
+    """F56 of EVD-OS-REVIEW-109."""
+
+    def test_a_decision_cannot_stand_in_for_a_whole_tree_run(self) -> None:
+        self.fx.deliver("CTX-CORE", "core", "double", "claude", "codex")
+        ops.glue(self.fx.state(), "CTX-CORE")
+        self.assertEqual(ops.cover_report(self.fx.state(), "COV-M0")["passed"], False)
+        report = "research/evidence/files/gates/decision.md"
+        write(self.fx.root, report, "Decided.\n")
+        for kind in ("decision", "review"):
+            with self.subTest(kind=kind), self.assertRaises(StateError) as caught:
+                ops.add_evidence(self.fx.state(), "EVD-GATE-M0-D", kind, "lead", "pass", "d",
+                                 [report], [], [], gate="M0",
+                                 begin=ops.gate_begin(self.fx.state()))
+            self.assertIn("not a review or a decision", str(caught.exception))
+        self.assertNotIn("EVD-GATE-M0-D", self.fx.state().evidence)
+        self.assertIsNone(ops.gate_latch(self.fx.state(), "M0"))
+        # A record turned into a decision by hand neither latches nor counts.
+        self.fx.gate_result("M0")
+        (gate_id,) = self.fx.gate_ids("M0")
+        path = self.fx.root / f"research/evidence/{gate_id}.yaml"
+        edit_yaml(path, lambda d: d.update(type="decision"))
+        self.assertTrue(any(gate_id in p and "not a whole-tree run" in p
+                            for p in validate(self.fx.state())))
+        self.assertIsNone(ops.gate_latch(self.fx.state(), "M0"))
+        self.assertIsNone(ops.gate_integration(self.fx.state(), "M0"))
+        self.assertEqual(ops.gate_results(self.fx.state(), "M0"), [])
 
 
 class RecordsBeforeTheDecision(FixtureCase):
@@ -254,16 +424,32 @@ class RecordsBeforeTheDecision(FixtureCase):
                   lambda d: d.update(sources=[{"path": old,
                                                "sha256": d["sources"][0]["sha256"]}]))
         self.old = self.fx.root / old
+        record = yaml.safe_load(
+            (self.fx.root / "research/evidence/EVD-CORE-TEST-1.yaml").read_text())
+        inventory = self.fx.root / model.RAW_MIGRATION
+        inventory.parent.mkdir(parents=True, exist_ok=True)
+        inventory.write_text(json.dumps({"EVD-CORE-TEST-1": [
+            {"path": old, "sha256": record["sources"][0]["sha256"]}]}))
         ops.seal_claim(self.fx.state(), "CLM-CORE")  # the record's form changed
         ops.glue(self.fx.state(), "CTX-CORE")
 
     def test_the_removed_file_is_not_needed(self) -> None:
+        self.fx.gate_result("M0")
         self.assertEqual(validate(self.fx.state()), [])
+        self.assertTrue(ops.cover_report(self.fx.state(), "COV-M0")["passed"])
         self.old.unlink()
         self.assertEqual(validate(self.fx.state()), [])
         self.assertEqual(ops.context_health(self.fx.state(), "CTX-CORE"), [])
         ops.seal_claim(self.fx.state(), "CLM-CORE")
-        self.assertTrue(ops.cover_report(self.fx.state(), "COV-M0") is not None)
+        self.assertTrue(ops.cover_report(self.fx.state(), "COV-M0")["passed"])
+
+    def test_the_inventory_binds_path_and_digest(self) -> None:
+        inventory = self.fx.root / model.RAW_MIGRATION
+        data = json.loads(inventory.read_text())
+        data["EVD-CORE-TEST-1"][0]["sha256"] = "1" * 64
+        inventory.write_text(json.dumps(data))
+        self.assertTrue(any("EVD-CORE-TEST-1" in p and "migration inventory" in p
+                            for p in validate(self.fx.state())))
 
     def test_a_file_still_tracked_keeps_its_bytes(self) -> None:
         self.old.write_text('{"passed": 0}')
@@ -281,7 +467,7 @@ class NumericDomain(FixtureCase):
         page.write_text(page.read_text() + self.SECTION)
         for ctx in ("CTX-CORE", "CTX-TIME"):
             text, sources = ops.build_context(self.fx.state(), ctx)
-            self.assertIn("## Numeric domain", text)
+            self.assertEqual(text.count("## Numeric domain"), 1)
             self.assertIn("[2^-500, 2^500]", text)
             self.assertIn("docs/OS.md#numeric-domain", sources)
             self.assertIn("Rule one.", text)

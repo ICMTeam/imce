@@ -329,13 +329,21 @@ summary, total and the like; the last lines when none does), each cut at
 repository and home directories shortened to `<repo>` and `~`. No check
 reads raw output: `validate`, `glue`, `status`, `next`, the gates and the
 seal decide on the record alone, so deleting `.imce-evidence/` changes no
-answer. A record is still bound to its command, configuration, verdict,
-commit and tested digests as before. Documents stay tracked under
+answer. Raw output is reserved like bookkeeping: a result cannot name it as
+tested, a claim input, reference or export cannot lie in it, a link into it
+counts by its text alone, Git must not track it (`validate` refuses a
+tracked file there, `evidence add` a tracked source) and the queue saves
+into it only through plain, ignored directories. A review or a decision is
+never a whole-tree run. A record is still bound to its command,
+configuration, verdict, commit and tested digests as before. Documents stay tracked under
 `research/evidence/files/`: review reports, which later reviews cite, and
-recorded decisions. A record made before the decision may name a raw
+recorded decisions. A record that existed at the migration may name a raw
 output under `research/evidence/files/`; those files were removed, and the
-record stays valid by its recorded digest; a file still present at such a
-path must keep its pinned bytes. The secret scan applies to the record
+record stays valid by its recorded digest. Only the records, paths and
+digests listed in `research/history/raw-output-migration.json` may do so
+(every non-document record committed when the files were removed, four
+CTX-F-RANDOM records made after the decision included); a file still
+present at such a path must keep its pinned bytes. The secret scan applies to the record
 and its excerpt (`evidence add --dry-run` prints both). Accepted loss: a
 recorded verdict can no longer be checked against its full log.
 

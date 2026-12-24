@@ -117,6 +117,13 @@ def pre_decision_records(root: Path, claims: set[str]) -> None:
                 moved = True
         if moved:
             path.write_text(yaml.safe_dump(data, sort_keys=False))
+            # The migration inventory lists every raw output such a record names.
+            inventory = root / model.RAW_MIGRATION
+            listed = json.loads(inventory.read_text()) if inventory.is_file() else {}
+            listed[data["id"]] = [{"path": x["path"], "sha256": x["sha256"]}
+                                  for x in data["sources"]]
+            inventory.parent.mkdir(parents=True, exist_ok=True)
+            inventory.write_text(json.dumps(listed, sort_keys=True))
 
 
 def legacy_review_subject(state, ctx_id: str) -> str:
@@ -831,14 +838,14 @@ class P6TrackedTreeDigest(FixtureCase):
     def test_a_link_counts_by_its_text_alone_in_the_whole_tree_digest(self) -> None:
         write(self.fx.root, "AGENTS.md", "agents\n")
         (self.fx.root / "abs").symlink_to(f"{self.fx.root}/scratch/../AGENTS.md")
-        (self.fx.root / "receipt").symlink_to(".imce-evidence/gates/future.json")
+        (self.fx.root / "receipt").symlink_to("research/evidence/files/gates/future.json")
         commit_all(self.fx.root, "fixture")
         before = ops.gate_tree_digest(self.fx.state())
         write(self.fx.root, "scratch", "an untracked file on the route\n")
         self.assertEqual(ops.gate_tree_digest(self.fx.state()), before)  # creation
         (self.fx.root / "scratch").unlink()
         self.assertEqual(ops.gate_tree_digest(self.fx.state()), before)  # removal
-        write(self.fx.root, ".imce-evidence/gates/future.json", "{}")
+        write(self.fx.root, "research/evidence/files/gates/future.json", "{}")
         commit_all(self.fx.root, "an excluded target, now tracked")
         self.assertEqual(ops.gate_tree_digest(self.fx.state()), before)
         (self.fx.root / "receipt").unlink()

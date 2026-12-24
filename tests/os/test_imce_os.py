@@ -1467,7 +1467,7 @@ class RoundNineteenTests(FixtureCase):
         (self.fx.root / "examples").mkdir(exist_ok=True)
         (self.fx.root / "examples/results").symlink_to("../research")
         before = ops.gate_tree_digest(self.fx.state())
-        write(self.fx.root, ".imce-evidence/gates/run.json", "{}")
+        write(self.fx.root, "research/evidence/files/gates/run.json", "{}")
         self.assertEqual(ops.gate_tree_digest(self.fx.state()), before)
 
     def test_a_report_with_two_subject_lines_is_refused(self) -> None:
@@ -1884,7 +1884,7 @@ class RoundTwentyNineTests(FixtureCase):
 
     def test_run_begin_ignores_a_new_result_file(self) -> None:
         begin = ops.inputs_digest(self.fx.state(), ["research"])
-        write(self.fx.root, ".imce-evidence/CTX-CORE/validate-9.txt", "OK\n")
+        write(self.fx.root, "research/evidence/files/CTX-CORE/validate-9.txt", "OK\n")
         self.assertEqual(ops.inputs_digest(self.fx.state(), ["research"]), begin)
         path = self.fx.root / "research/contexts/CTX-CORE.yaml"
         path.write_text("# header\n" + path.read_text())
@@ -1893,7 +1893,7 @@ class RoundTwentyNineTests(FixtureCase):
     def test_a_result_file_mode_does_not_change_the_review_subject(self) -> None:
         self.fx.deliver("CTX-CORE", "core", "double", "claude", "codex")
         before = ops.review_subject(self.fx.state(), "CTX-CORE")
-        (self.fx.root / ".imce-evidence/CTX-CORE/tests-1.json").chmod(0o755)
+        (self.fx.root / "research/evidence/files/CTX-CORE/review-1.md").chmod(0o755)
         self.assertEqual(ops.review_subject(self.fx.state(), "CTX-CORE"), before)
 
 
@@ -1925,13 +1925,13 @@ class RoundThirtyTests(FixtureCase):
         (self.fx.root / "catalog").mkdir()
         (self.fx.root / "catalog/research").symlink_to("../research")
         begin = ops.inputs_digest(self.fx.state(), ["catalog"])
-        write(self.fx.root, ".imce-evidence/CTX-CORE/validate-9.txt", "OK\n")
+        write(self.fx.root, "research/evidence/files/CTX-CORE/validate-9.txt", "OK\n")
         self.assertEqual(ops.inputs_digest(self.fx.state(), ["catalog"]), begin)
 
     def test_a_result_file_mode_does_not_stale_a_sealed_claim(self) -> None:
         self.fx.deliver("CTX-CORE", "core", "double", "claude", "codex")
         ops.seal_claim(self.fx.state(), "CLM-CORE")
-        (self.fx.root / ".imce-evidence/CTX-CORE/tests-1.json").chmod(0o755)
+        (self.fx.root / "research/evidence/files/CTX-CORE/review-1.md").chmod(0o755)
         self.assertEqual(ops.claim_staleness(self.fx.state(), "CLM-CORE"), [])
 
 
@@ -2114,7 +2114,7 @@ class RoundThirtySevenTests(FixtureCase):
         self.assertIn("core/new.h", str(caught.exception))
         self.git("add", "-A")
         self.git("commit", "-qm", "candidate")
-        write(self.fx.root, ".imce-evidence/gates/g.json", "{}")  # receipts allowed
+        write(self.fx.root, "research/evidence/files/gates/g.json", "{}")  # receipts allowed
         ops.gate_begin(self.fx.state())
 
 

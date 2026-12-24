@@ -362,8 +362,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--verdict", required=True, choices=["pass", "fail"])
     p.add_argument("--cmd", required=True, help="the command that produced it")
     p.add_argument("--source", action="append", required=True,
-                   help="raw output under .imce-evidence/ or a review report under "
-                   "research/evidence/files/ (repeat)")
+                   help="raw output under .imce-evidence/, or a review or decision report "
+                   "under research/evidence/files/ (repeat)")
     p.add_argument("--tested", action="append", help="path the result is about (repeat)")
     p.add_argument("--supports", action="append", help="claim id (repeat)")
     p.add_argument("--config", help="configuration, e.g. gcc-15, clang-21, cuda-sm86")

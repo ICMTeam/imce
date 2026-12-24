@@ -650,8 +650,9 @@ def add_evidence(state: State, evd_id: str, kind: str, by: str, verdict: str,
     if not supports and not gate:
         raise StateError("evidence must name the claims it is about (--supports), "
                          "or be a whole-tree result of a gate (--gate)")
-    if gate and (supports or kind == "review"):
-        raise StateError("a whole-tree gate result is a non-review result about no claim")
+    if gate and (supports or kind in model.DOCUMENT_TYPES):
+        raise StateError("a whole-tree gate result is a run's result (not a review or a "
+                         "decision) about no claim")
     for claim_id in supports:
         if claim_id not in state.claims:
             raise StateError(f"write claim {claim_id} (status proposed) before its evidence")
@@ -712,6 +713,10 @@ def add_evidence(state: State, evd_id: str, kind: str, by: str, verdict: str,
             if checkout and not ignored:
                 raise StateError(f"{rel}: raw output must be ignored by Git (add "
                                  f"/{model.RAW_OUTPUT}/ to .gitignore)")
+            if checkout and model.git_tracks(state.root, rel):
+                raise StateError(f"{rel}: raw output is tracked by Git; remove it from the "
+                                 "index (git rm --cached), raw output never enters the "
+                                 "repository")
             entries.append({"path": rel, "sha256": digest, "size": len(data),
                             "excerpt": model.output_excerpt(data, state.root)})
             continue
@@ -1475,7 +1480,7 @@ def gate_results(state: State, gate: str | None = None) -> list[dict[str, Any]]:
     runs."""
     last = list(state.gates())[-1] if state.gates() else None
     return sorted((e for e in state.evidence.values()
-                   if e.get("gate") and e.get("type") != "review"
+                   if e.get("gate") and e.get("type") not in model.DOCUMENT_TYPES
                    and (gate != last or e.get("gate") == last)
                    and e.get("tree_digest") == gate_tree_digest(state)),
                   key=lambda e: (str(e.get("recorded_at", "")), e.get("verdict") == "fail",
@@ -1547,7 +1552,7 @@ def gate_latch(state: State, gate: str) -> str | None:
     smaller cover (a node added to the gate later) does not latch it."""
     members = set(cover_members(state, gate))
     passes = sorted((e for e in state.evidence.values()
-                     if e.get("gate") and e.get("type") != "review"
+                     if e.get("gate") and e.get("type") not in model.DOCUMENT_TYPES
                      and e.get("verdict") == "pass"),
                     key=lambda e: (str(e.get("recorded_at", "")), e["id"]))
     for evd in reversed(passes):
@@ -1802,7 +1807,9 @@ def build_context(state: State, ctx_id: str, limit: int = 60000) -> tuple[str, d
         add("Operating rules", rules, "docs/OS.md#binding-rules")
     domain = _section(state.root / "docs" / "OS.md", "numeric-domain")
     if domain:  # binds nodes started after the lead decision of 2026-12-24
-        add("Numeric domain", domain, "docs/OS.md#numeric-domain")
+        # The section's own heading is the brief's heading.
+        add("Numeric domain", domain.split("\n", 1)[1].lstrip("\n") if domain.startswith("#")
+            else domain, "docs/OS.md#numeric-domain")
     add(f"Context {ctx_id} (status: {ctx.get('status')})",
         "```yaml\n" + state.files[ctx_id].read_text(encoding="utf-8")
         + "```", state.rel(ctx_id))

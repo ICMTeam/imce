@@ -23,6 +23,7 @@ pause="${IMCE_PAUSE:-20}"
 limit="${IMCE_ITERATION_TIMEOUT:-28800}"
 keep="${IMCE_KEEP_LOGS:-40}"
 fetch_limit="${IMCE_FETCH_TIMEOUT:-120}"
+[[ "$fetch_limit" =~ ^[1-9][0-9]*$ ]] || fetch_limit=120  # 0 would disable the bound
 logs="$root/.imce-autodev"
 mkdir -p "$logs"
 

@@ -153,8 +153,10 @@ CLAIM_BOOKKEEPING = ("status", "evidence", "input_hashes", "sealed_at", "sealed_
 # (claim_spec in every record, the fingerprint in its seal), so another
 # node's new or reworded claim does not outdate a result that tested a
 # directory holding research/claims.
+# Raw run output (``RAW_OUTPUT`` below) is reserved the same way: deletable at
+# any time, it is never tested, bound by a claim or hashed through a link.
 BOOKKEEPING = ("research/lifecycle", "research/glue", "research/runs", "research/evidence",
-               "research/claims", "docs/STATUS.md")
+               "research/claims", "docs/STATUS.md", ".imce-evidence")
 
 
 # Rules the tool's own bookkeeping depends on: content, owned by CTX-OS.
@@ -169,7 +171,12 @@ BOOKKEEPING_RULES = ("research/evidence/.gitattributes",)
 # name for a raw output that has since been removed.
 DOCUMENT_TYPES = ("review", "decision")
 RAW_OUTPUT = ".imce-evidence"
+assert RAW_OUTPUT in BOOKKEEPING
 EVIDENCE_FILES = "research/evidence/files"
+# Raw outputs that records made before the decision name under
+# research/evidence/files, removed by the migration: evidence ID -> list of
+# {path, sha256}. Only these may name a raw output there.
+RAW_MIGRATION = "research/history/raw-output-migration.json"
 EXCERPT_LINES = 20
 EXCERPT_WIDTH = 240
 _RESULT_WORD = re.compile(
@@ -199,6 +206,50 @@ def raw_source(evd: dict[str, Any]) -> bool:
     review or a decision), which no check reads, rather than a tracked
     document."""
     return evd.get("type") not in DOCUMENT_TYPES
+
+
+def git_tracks(root: Path, rel: str) -> bool:
+    """Whether Git's index holds ``rel`` (or a path below it)."""
+    out = subprocess.run(["git", "-C", str(root), "ls-files", "-z", "--", rel],
+                         capture_output=True)
+    return out.returncode == 0 and bool(out.stdout)
+
+
+def raw_in_repository(root: Path, rel: str) -> bool:
+    """Whether ``rel``, as spelled or once its links are resolved, lies in
+    the raw-output directory."""
+    if isinstance(rel, str) and is_under(norm_path(rel), RAW_OUTPUT):
+        return True
+    real = _resolved(root, rel) if isinstance(rel, str) else None
+    return real is not None and is_under(norm_path(real), RAW_OUTPUT)
+
+
+def raw_migration(root: Path) -> tuple[dict[str, set[tuple[str, str]]], list[str]]:
+    """The migration inventory (evidence ID -> {(path, sha256)}) and the
+    problems with its form."""
+    path = root / RAW_MIGRATION
+    if not path.is_file():
+        return {}, []
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except ValueError:
+        return {}, [f"{RAW_MIGRATION}: not JSON"]
+    if not isinstance(data, dict):
+        return {}, [f"{RAW_MIGRATION}: must map evidence IDs to lists of sources"]
+    found: dict[str, set[tuple[str, str]]] = {}
+    problems = []
+    for evd_id, entries in data.items():
+        if not isinstance(entries, list) or not all(
+                isinstance(e, dict) and set(e) == {"path", "sha256"}
+                and isinstance(e["path"], str) and not _bad_path(e["path"])
+                and is_under(e["path"], EVIDENCE_FILES)
+                and isinstance(e["sha256"], str) and SHA256.fullmatch(e["sha256"])
+                for e in entries):
+            problems.append(f"{RAW_MIGRATION}: {evd_id}: each entry is "
+                            "{path under research/evidence/files, sha256}")
+            continue
+        found[evd_id] = {(e["path"], e["sha256"]) for e in entries}
+    return found, problems
 
 
 def source_problem(root: Path, evd: dict[str, Any], source: dict[str, Any]) -> str | None:
@@ -251,6 +302,9 @@ def path_problems(root: Path, rel: Any) -> list[str]:
     if isinstance(rel, str) and is_plan_data(root, rel):
         problems.append("is plan data, which validate checks on every change; a claim "
                         "does not bind it")
+    if isinstance(rel, str) and raw_in_repository(root, rel):
+        problems.append(f"lies in the raw output ({RAW_OUTPUT}), which may be deleted at "
+                        "any time; nothing binds it")
     return problems
 
 
@@ -538,7 +592,8 @@ def _link_digest(base: Path, item: Path, raw: bool,
     except (OSError, RuntimeError):
         return text
     if (loose == base or base in loose.parents) and (
-            any(is_under(loose.relative_to(base).as_posix(), x) for x in exclude)
+            is_under(loose.relative_to(base).as_posix(), RAW_OUTPUT)  # deletable: never read
+            or any(is_under(loose.relative_to(base).as_posix(), x) for x in exclude)
             or (not (raw if bookkeeping is None else bookkeeping)
                 and _bookkeeping(loose.relative_to(base).as_posix()))):
         return text  # an excluded or bookkeeping target counts by the link text only
@@ -990,6 +1045,9 @@ def _validate_repository_files(state: State, problems: list[str]) -> None:
     ``.claude/settings.json`` that names a script under ``tools/`` names one
     that exists (a pattern matches at least one), and the decision index
     ``docs/decisions/README.md`` links exactly the decision records present."""
+    if _is_checkout_root(state.root.resolve()) and git_tracks(state.root, RAW_OUTPUT):
+        problems.append(f"{RAW_OUTPUT}: Git tracks raw output; it never enters the "
+                        "repository (lead decision of 2026-12-24, third)")
     settings = state.root / ".claude" / "settings.json"
     if settings.is_file():
         try:
@@ -1351,6 +1409,8 @@ def _validate_claims_and_evidence(state: State, problems: list[str]) -> None:
         {k: list(v.get("depends_on", []) or []) for k, v in state.claims.items()})
     if cyclic:
         problems.append(f"claims: dependency cycle among {', '.join(cyclic)}")
+    migrated, inventory_problems = raw_migration(state.root)
+    problems.extend(inventory_problems)
     for evd_id, evd in state.evidence.items():
         where = f"evidence {evd_id}"
         if evd.get("type") not in EVIDENCE_TYPES:
@@ -1367,12 +1427,18 @@ def _validate_claims_and_evidence(state: State, problems: list[str]) -> None:
         for source in evd.get("sources", []) or []:  # results and review reports
             rel = str(source.get("path", ""))
             if raw_source(evd):
-                if not (is_under(rel, EVIDENCE_FILES) or is_under(rel, RAW_OUTPUT)):
-                    problems.append(f"{where}: result {source.get('path')} must lie under "
-                                    f"{RAW_OUTPUT} (or {EVIDENCE_FILES} for a record made "
-                                    "before 2026-12-24)")
-                if is_under(rel, RAW_OUTPUT):
+                if is_under(rel, EVIDENCE_FILES):
+                    if (rel, source.get("sha256")) not in migrated.get(evd_id, set()):
+                        problems.append(f"{where}: result {rel} under {EVIDENCE_FILES} is not "
+                                        f"a raw output the migration inventory "
+                                        f"({RAW_MIGRATION}) lists for this record")
+                elif is_under(rel, RAW_OUTPUT) and rel != RAW_OUTPUT and not _bad_path(rel):
                     problems += [f"{where}: {p}" for p in _raw_entry_problems(source)]
+                else:
+                    problems.append(f"{where}: result {source.get('path')} must lie under "
+                                    f"{RAW_OUTPUT}/")
+            elif evd.get("gate"):
+                problems.append(f"{where}: a {evd.get('type')} is not a whole-tree run")
             elif not is_under(rel, EVIDENCE_FILES):
                 problems.append(f"{where}: {evd.get('type')} report {source.get('path')} must "
                                 f"lie under {EVIDENCE_FILES}")
