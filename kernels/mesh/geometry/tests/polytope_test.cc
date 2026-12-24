@@ -321,31 +321,35 @@ TEST(Polytope, TranslatedCellsKeepTheirMeasure) {
 
 // x >= 0, y >= 0 and the two lines x + y <= 1 and (1 + d) x + (1 - d) y <= 1,
 // which cross at (1/2, 1/2): the quadrilateral (0, 0), (1 / (1 + d), 0),
-// (1/2, 1/2), (0, 1) of area (1 / (1 + d) + 1) / 4 (shoelace). The crossing
-// of two lines at an angle theta moves by about the rounding of the offsets
-// (1e-16) over sin theta, about d: for d >= 2^-20 at most about 1e-10 in
-// the area, so 1e-9 is the tolerance; for d <= 2^-40 the normals are
+// (1/2, 1/2), (0, 1) of area (1 / (1 + d) + 1) / 4 (shoelace). Above the
+// parallel band (normals differing by more than 2^-40 per component),
+// perturbing each half-space by the backward error b = 9 2^-49 (D = 2,
+// S about 1) moves each line within the unit square by at most about 3 b,
+// so the area moves by at most the perimeter (below 3.5) times 3 b, about
+// 1.6e-13: kNearlyParallel is 2e-13. For d <= 2^-40 the normals are
 // parallel to the measure's tolerance and the lines count as one, which
-// changes the area by about d / 4.
-constexpr double kNearlyParallel = 1e-9;
+// changes the area by about d / 4 (kMerged).
+constexpr double kNearlyParallel = 2e-13;
+constexpr double kMerged = 1e-12;
 
-void CheckNearCoincidentPair(double d) {
+void CheckNearCoincidentPair(double d, double tolerance) {
   const Halfspace<2> line{{1.0, 1.0}, 1.0};
   const Halfspace<2> tilted{{1.0 + d, 1.0 - d}, 1.0};
   const double expected = ((1.0 / (1.0 + d)) + 1.0) / 4.0;
   EXPECT_NEAR(Measure(Make<2>({{{-1, 0}, 0}, {{0, -1}, 0}, line, tilted})),
-              expected, kNearlyParallel)
+              expected, tolerance)
       << d;
   EXPECT_NEAR(Measure(Make<2>({{{-1, 0}, 0}, {{0, -1}, 0}, tilted, line})),
-              expected, kNearlyParallel)
+              expected, tolerance)
       << d;
 }
 
 TEST(Polytope, NearlyCoincidentFacetsInBothOrders) {
-  CheckNearCoincidentPair(0x1p-10);
-  CheckNearCoincidentPair(0x1p-20);
-  CheckNearCoincidentPair(0x1p-40);  // parallel to the tolerance
-  CheckNearCoincidentPair(0x1p-45);
+  CheckNearCoincidentPair(0x1p-10, kNearlyParallel);
+  CheckNearCoincidentPair(0x1p-20, kNearlyParallel);
+  CheckNearCoincidentPair(5.0 * 0x1p-40, kNearlyParallel);  // above the band
+  CheckNearCoincidentPair(0x1p-40, kMerged);  // parallel to the tolerance
+  CheckNearCoincidentPair(0x1p-45, kMerged);
 }
 
 TEST(Polytope, FarRedundantConstraintsChangeNothing) {
@@ -383,12 +387,15 @@ TEST(Polytope, EmptyAndFlatPolytopesHaveMeasureZero) {
   const Polytope<2> next = ToPolytope(*MakeOrthotope<2>({1, 0}, {2, 1}));
   EXPECT_EQ(Measure(*IntersectPolytopes(left, far)), 0.0);
   EXPECT_EQ(Measure(*IntersectPolytopes(left, next)), 0.0);
-  // A point (x >= 0, y >= 0, x + y <= 0) with no opposite pair, a line in
-  // three dimensions (unbounded but flat) and an empty triangle.
+  // A point (x >= 0, y >= 0, x + y <= 0) with no opposite pair and an
+  // empty triangle. The same constraints in three dimensions are a line
+  // (flat but unbounded): its normals do not bound z, so it is refused.
   EXPECT_EQ(Measure(Make<2>({{{-1, 0}, 0}, {{0, -1}, 0}, {{1, 1}, 0}})), 0.0);
-  EXPECT_EQ(
-      Measure(Make<3>({{{-1, 0, 0}, 0}, {{0, -1, 0}, 0}, {{1, 1, 0}, 0}})),
-      0.0);
+  EXPECT_EQ(PolytopeMeasure(
+                Make<3>({{{-1, 0, 0}, 0}, {{0, -1, 0}, 0}, {{1, 1, 0}, 0}}))
+                .status()
+                .code(),
+            ErrorCode::kInvalidArgument);
   std::vector<Halfspace<2>> negative;
   for (const double degrees : {30.0, 150.0, 270.0}) {
     const double a = degrees * std::numbers::pi / 180.0;
@@ -515,21 +522,26 @@ TEST(Polytope, MergeGroupsChainsOfAlignedNormals) {
 }
 
 TEST(Polytope, FarRectangleWithARedundantBound) {
-  // 0 <= x <= 1, 2^100 <= y <= 2^101: area 2^100, also with the redundant
-  // bound x <= 2^60.
+  // 0 <= x <= 2^70, 2^100 <= y <= 2^101: area 2^170, also with the
+  // redundant bound x <= 2^90.
   const std::vector<Halfspace<2>> rectangle{
-      {{-1, 0}, 0}, {{1, 0}, 1}, {{0, -1}, -0x1p100}, {{0, 1}, 0x1p101}};
-  EXPECT_NEAR(Measure(Make<2>(rectangle)) / 0x1p100, 1.0, kVolume);
+      {{-1, 0}, 0}, {{1, 0}, 0x1p70}, {{0, -1}, -0x1p100}, {{0, 1}, 0x1p101}};
+  EXPECT_NEAR(Measure(Make<2>(rectangle)) / 0x1p170, 1.0, kVolume);
   std::vector<Halfspace<2>> redundant = rectangle;
-  redundant.push_back({{1, 0}, 0x1p60});
-  EXPECT_NEAR(Measure(Make<2>(redundant)) / 0x1p100, 1.0, kVolume);
-  // A redundant bound x + 2^-30 y <= 2^71 + 2^60 that is not parallel to
-  // x <= 1: it meets y = 2^101 at x = 2^60, which violates x <= 1 by 2^60,
-  // far beyond the rounding of that evaluation (about 2^-40 2^60), so it
-  // is not a vertex.
+  redundant.push_back({{1, 0}, 0x1p90});
+  EXPECT_NEAR(Measure(Make<2>(redundant)) / 0x1p170, 1.0, kVolume);
+  // A redundant bound x + 2^-30 y <= 2^71 + 2^72 that is not parallel to
+  // x <= 2^70: it meets y = 2^101 at x = 2^72, which violates x <= 2^70 by
+  // 3 2^70, far beyond the band (about 2^-40 2^100), so it is not a vertex.
   std::vector<Halfspace<2>> slanted = rectangle;
-  slanted.push_back({{1, 0x1p-30}, 0x1p71 + 0x1p60});
-  EXPECT_NEAR(Measure(Make<2>(slanted)) / 0x1p100, 1.0, kVolume);
+  slanted.push_back({{1, 0x1p-30}, 0x1p71 + 0x1p72});
+  EXPECT_NEAR(Measure(Make<2>(slanted)) / 0x1p170, 1.0, kVolume);
+  // Width 1 against a size about 2^100 is inside the band (numeric
+  // contract): the rectangle is flat and measures 0.
+  EXPECT_EQ(
+      Measure(Make<2>(
+          {{{-1, 0}, 0}, {{1, 0}, 1}, {{0, -1}, -0x1p100}, {{0, 1}, 0x1p101}})),
+      0.0);
 }
 
 TEST(Polytope, IntersectionRefusesTooManyFacets) {
@@ -682,6 +694,67 @@ TEST(PolytopeMap, SmallReferenceCoordinatesOfALargeCell) {
   const GeometryPoint<2> z = Get(tiny.Inverse({0x1p-500, 0x1p-500}));
   EXPECT_NEAR(z[0] * r2 / 0x1p-50, 1.0, kTight);
   EXPECT_NEAR(z[1] * r2 / 0x1p-50, 1.0, kTight);
+}
+
+TEST(Polytope, MeasuresNearTheEndsOfTheRange) {
+  // The cube [0, 2^341]^3 has the volume 2^1023 (finite), and its centre
+  // takes the axis to the face: (1, 0, 0) maps to (2^341, 2^340, 2^340).
+  const Polytope<3> big = Box<3>(0.0, 0x1p341);
+  EXPECT_EQ(Measure(big) / 0x1p1023, 1.0);
+  const PolytopeMap<3> map =
+      *MakePolytopeMap<3>(big, {0x1p340, 0x1p340, 0x1p340});
+  EXPECT_EQ(Get(map.Map({1.0, 0.0, 0.0})),
+            (GeometryPoint<3>{0x1p341, 0x1p340, 0x1p340}));
+  // The cube [-2^-500, 2^-500]^3 has the volume 2^-1497, below the range
+  // of doubles: it measures 0 but is neither flat nor refused for a map;
+  // its axis rays leave through the faces exactly.
+  const Polytope<3> small = Box<3>(-0x1p-500, 0x1p-500);
+  const Result<double> m = PolytopeMeasure(small);
+  ASSERT_TRUE(m.ok()) << m.status().message();
+  EXPECT_EQ(*m, 0.0);
+  const PolytopeMap<3> tiny = *MakePolytopeMap<3>(small, {0.0, 0.0, 0.0});
+  EXPECT_EQ(Get(tiny.Map({0.0, 1.0, 0.0})),
+            (GeometryPoint<3>{0.0, 0x1p-500, 0.0}));
+  EXPECT_EQ(Get(tiny.Inverse({0.0, 0.0, -0x1p-500})),
+            (GeometryPoint<3>{0.0, 0.0, -1.0}));
+}
+
+TEST(PolytopeMap, InverseOfAFarPointOfATinyCell) {
+  // Normals (+-2^25, 0), (0, +-2^25) with offset 1.75 2^-500: the square
+  // [-a, a]^2, a = 1.75 2^-525 = 0.875 2^-524. The point (2^500, 2^500) is
+  // the multiple 2^500 / a of the corner direction, whose exit point is
+  // (a, a), at reference radius 1 along the unit diagonal: its reference
+  // coordinates are 2^500 / (a sqrt 2) = 16 / (7 sqrt 2) 2^1023 each,
+  // finite although the reference radius 2^500 / a = (8 / 7) 2^1024 is
+  // not.
+  constexpr double kC = 1.75 * 0x1p-500;
+  const Polytope<2> square = Make<2>({{{0x1p25, 0}, kC},
+                                      {{-0x1p25, 0}, kC},
+                                      {{0, 0x1p25}, kC},
+                                      {{0, -0x1p25}, kC}});
+  const PolytopeMap<2> map = *MakePolytopeMap<2>(square, {0.0, 0.0});
+  const GeometryPoint<2> y = Get(map.Inverse({0x1p500, 0x1p500}));
+  const double expected = 16.0 / (7.0 * std::numbers::sqrt2);
+  EXPECT_NEAR(y[0] / 0x1p1023, expected, kTight);
+  EXPECT_NEAR(y[1] / 0x1p1023, expected, kTight);
+}
+
+TEST(PolytopeMap, RefusesACentreBeyondTheRangeInsideTheCell) {
+  // Normals (+-0.5, +-0.5) with offset 0.625 M, M = 2^500: the diamond
+  // |x| + |y| <= 1.25 M (normalised offsets 0.625 sqrt 2 M < M). The centre
+  // (1.125 M, 0) lies inside it but beyond the domain and is refused;
+  // (M, 0), 0.25 M / sqrt 2 from the facets, is accepted.
+  constexpr double kM = 0x1p500;
+  std::vector<Halfspace<2>> h;
+  for (const double a : {0.5, -0.5}) {
+    for (const double b : {0.5, -0.5}) {
+      h.push_back({{a, b}, 0.625 * kM});
+    }
+  }
+  const Polytope<2> diamond = Make<2>(h);
+  EXPECT_EQ(MakePolytopeMap<2>(diamond, {1.125 * kM, 0.0}).status().code(),
+            ErrorCode::kInvalidArgument);
+  EXPECT_TRUE(MakePolytopeMap<2>(diamond, {kM, 0.0}).ok());
 }
 
 TEST(PolytopeMap, MapsAxesAndDiagonalsOfASquare) {
@@ -857,6 +930,43 @@ TEST(NumericContract, PolytopeClassificationBand) {
             PointLocation::kOutside);
   EXPECT_EQ(*box.Classify({0x1p20 - 0x1p-19, 0.0}, 0.0),
             PointLocation::kInside);
+}
+
+TEST(NumericContract, PolytopeCallerToleranceAddsToTheBand) {
+  // The unit square (band 2^-40 = e, S about 1) with tolerance e: 1.5 e
+  // beyond the top is on the boundary (within the sum 2e, beyond the
+  // maximum e), 2.5 e beyond it outside.
+  constexpr double kE = 0x1p-40;
+  const Polytope<2> box = Box<2>(0.0, 1.0);
+  EXPECT_EQ(*box.Classify({0.5, 1.0 + (1.5 * kE)}, kE),
+            PointLocation::kBoundary);
+  EXPECT_EQ(*box.Classify({0.5, 1.0 + (2.5 * kE)}, kE),
+            PointLocation::kOutside);
+}
+
+TEST(NumericContract, SummationErrorAtTheLargestDimensionIsInTheBand) {
+  // In 16 dimensions the half-space with unit normal (1/4, ..., 1/4) and
+  // offset 2^-50, and the point with 4 components 1, 8 components 2^-51
+  // and 4 components -1: n . x = 1 + 8 2^-53 - 1 = 2^-50 exactly, so the
+  // point is on the facet. Index-order summation loses the small terms
+  // (each below half an ulp of 1) and gives 0, an error 2^-50, which the
+  // band 2^-40 (S = 1) covers: the point is on the boundary. In general
+  // the summation error is at most D 2^-53 S = 2^-49 S at D <= 16.
+  Halfspace<16> h{};
+  for (double& c : h.normal) {
+    c = 0.25;
+  }
+  h.offset = 0x1p-50;
+  const Polytope<16> half = Make<16>({h});
+  GeometryPoint<16> x{};
+  for (std::size_t k = 0; k < 4; ++k) {
+    x[k] = 1.0;
+    x[k + 12] = -1.0;
+  }
+  for (std::size_t k = 4; k < 12; ++k) {
+    x[k] = 0x1p-51;
+  }
+  EXPECT_EQ(*half.Classify(x, 0.0), PointLocation::kBoundary);
 }
 
 }  // namespace

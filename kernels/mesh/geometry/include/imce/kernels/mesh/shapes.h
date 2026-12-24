@@ -18,8 +18,13 @@
  *   in [kGeometryMinMagnitude, kGeometryMaxMagnitude] =
  *   @f$[2^{-500}, 2^{500}]@f$. A function given any other number refuses
  *   it with kInvalidArgument.
+ * - **Dimension.** @f$1 \le D \le@f$ kGeometryMaxDimension = 16 (a
+ *   compile-time constraint), so that the rounding of a sum of @f$D@f$
+ *   terms, at most @f$D\, 2^{-53}@f$ times the sum of their magnitudes
+ *   (@f$2^{-49} S@f$), stays well inside the band below.
  * - **Predicates.** Point classification, intersection, parallelism, the
- *   centre of a radial map on a facet and degenerate simplices and segments
+ *   centre of a radial map on a facet, degenerate simplices and segments,
+ *   and flat polytopes and the vertices of a polytope in its measure
  *   are decided with one relative tolerance, kGeometryTolerance
  *   @f$\epsilon = 2^{-40}@f$, scaled by the largest input magnitude
  *   @f$S@f$ of the call (the stored data of the shape and the points
@@ -29,8 +34,10 @@
  * - **Accuracy.** Every other result is backward stable, not exact: it is
  *   the exact result for inputs each perturbed by at most
  *   GeometryBackwardError() @f$= (D + 1)^2\, 2^{-49}@f$ times @f$S@f$
- *   (@f$16 (D + 1)^2@f$ units in the last place of @f$S@f$). Neither
- *   compensated nor extended-precision arithmetic is used or required.
+ *   (@f$16 (D + 1)^2@f$ units in the last place of @f$S@f$). No
+ *   extended-precision arithmetic is used; orthogonal (Householder)
+ *   factorisations replace elimination, and a fused multiply-add recovers
+ *   a product's rounding where a function documents it.
  *
  * Point classification compares a level function @f$s(x)@f$ of the shape,
  * negative inside, zero on the boundary and positive outside, with the
@@ -61,7 +68,7 @@ namespace imce {
 
 /**
  * @brief A point (or vector) of @f$\mathbb{R}^{Dim}@f$.
- * @tparam Dim The dimension, at least 1.
+ * @tparam Dim The dimension, from 1 to kGeometryMaxDimension.
  * @ingroup imce_kernels
  */
 template <std::size_t Dim>
@@ -98,6 +105,15 @@ inline constexpr double kGeometryMinMagnitude = 0x1p-500;
  * @ingroup imce_kernels
  */
 inline constexpr double kGeometryTolerance = 0x1p-40;
+
+/**
+ * @brief The largest dimension of the geometry, 16: within it the rounding
+ *   of a dot product or norm of input numbers, at most about
+ *   @f$D^{3/2} u S \le 2^{-47} S@f$, stays far inside the predicate band
+ *   @f$\epsilon S@f$.
+ * @ingroup imce_kernels
+ */
+inline constexpr std::size_t kGeometryMaxDimension = 16;
 
 /**
  * @brief The documented relative backward error of the results that are not
@@ -371,94 +387,199 @@ template <std::size_t Dim>
 }
 
 /**
- * @brief A square matrix of order Dim, stored by rows.
+ * @brief The Householder QR factorisation @f$A P = Q R@f$ of a matrix of
+ *   `Rows` rows and at most `Rows` columns, stored by columns, with optional
+ *   column pivoting (the column of largest remaining norm first). Each
+ *   reflection is @f$H = I - \beta v v^T@f$; @f$Q = H_0 H_1 \cdots@f$. Its
+ *   backward error has no growth factor: the computed @f$R@f$ is exact for
+ *   a matrix within a small multiple of @f$\mathrm{Rows}^{3/2} u \|A\|@f$.
+ *   The caller scales the matrix by a power of two to entries of order 1,
+ *   so that no square underflows or overflows.
  */
-template <std::size_t Dim>
-using Square = std::array<std::array<double, Dim>, Dim>;
-
-/**
- * @brief The LU factorisation with partial pivoting of a square matrix:
- *   @f$P M = L U@f$ with @f$L@f$ unit lower triangular, stored in place.
- */
-template <std::size_t Dim>
-struct Lu {
-  Square<Dim> factors{};               ///< @f$L@f$ below, @f$U@f$ on and above.
-  std::array<std::size_t, Dim> row{};  ///< Row @f$i@f$ of @f$PM@f$ is row
-                                       ///< `row[i]` of @f$M@f$.
-  ScaledProduct determinant;           ///< @f$\det M@f$, the signed product
-                                       ///< of the pivots (0 when singular).
+template <std::size_t Rows>
+struct Qr {
+  std::array<GeometryPoint<Rows>, Rows> r{};  ///< Columns: @f$R@f$ on and
+                                              ///< above the diagonal.
+  std::array<GeometryPoint<Rows>, Rows> v{};  ///< Reflection vectors.
+  std::array<double, Rows> beta{};            ///< Their @f$\beta@f$ (0: none).
+  std::array<std::size_t, Rows> column{};     ///< Column @f$k@f$ of
+                                              ///< @f$A P@f$ is `column[k]`.
+  std::size_t cols = 0;                       ///< The number of columns.
+  int reflections = 0;  ///< Reflections applied: @f$\det Q = (-1)^n@f$.
 };
 
 /**
- * @brief Factorises a square matrix by Gaussian elimination with partial
- *   pivoting.
- * @param[in] m The matrix.
- * @return The factorisation; its determinant is 0 when a pivot is exactly
- *   zero (the remaining columns are then not eliminated).
+ * @brief Factorises a matrix by Householder reflections.
+ * @param[in] a The columns.
+ * @param[in] cols The number of columns, at most Rows.
+ * @param[in] pivot Whether to pivot columns by their remaining norms.
+ * @return The factorisation.
  */
-template <std::size_t Dim>
-[[nodiscard]] inline Lu<Dim> Factorise(const Square<Dim>& m) noexcept {
-  Lu<Dim> lu;
-  lu.factors = m;
-  for (std::size_t i = 0; i < Dim; ++i) {
-    lu.row[i] = i;
+template <std::size_t Rows>
+[[nodiscard]] inline Qr<Rows> Factorise(
+    const std::array<GeometryPoint<Rows>, Rows>& a, std::size_t cols,
+    bool pivot) noexcept {
+  Qr<Rows> qr;
+  qr.r = a;
+  qr.cols = cols;
+  for (std::size_t k = 0; k < cols; ++k) {
+    qr.column[k] = k;
   }
-  ScaledProduct determinant;
-  for (std::size_t c = 0; c < Dim; ++c) {
-    std::size_t pivot = c;
-    for (std::size_t r = c + 1; r < Dim; ++r) {
-      if (std::fabs(lu.factors[r][c]) > std::fabs(lu.factors[pivot][c])) {
-        pivot = r;
+  // The norm of rows k.. of a column.
+  const auto tail_norm = [](const GeometryPoint<Rows>& c, std::size_t k) {
+    GeometryPoint<Rows> t{};
+    for (std::size_t i = k; i < Rows; ++i) {
+      t[i] = c[i];
+    }
+    return Norm(t);
+  };
+  for (std::size_t k = 0; k < cols && k < Rows; ++k) {
+    if (pivot) {
+      std::size_t best = k;
+      double best_norm = tail_norm(qr.r[k], k);
+      for (std::size_t j = k + 1; j < cols; ++j) {
+        const double n = tail_norm(qr.r[j], k);
+        if (n > best_norm) {
+          best = j;
+          best_norm = n;
+        }
+      }
+      std::swap(qr.r[k], qr.r[best]);
+      std::swap(qr.column[k], qr.column[best]);
+    }
+    GeometryPoint<Rows>& x = qr.r[k];
+    const double norm = tail_norm(x, k);
+    if (norm == 0.0) {
+      continue;  // beta = 0: no reflection, a zero diagonal
+    }
+    const double alpha = -std::copysign(norm, x[k]);
+    GeometryPoint<Rows> v{};
+    for (std::size_t i = k; i < Rows; ++i) {
+      v[i] = x[i];
+    }
+    v[k] = x[k] - alpha;  // x_k + sign(x_k) |x|: no cancellation
+    const double beta = 1.0 / (norm * (norm + std::fabs(x[k])));
+    qr.v[k] = v;
+    qr.beta[k] = beta;
+    ++qr.reflections;
+    for (std::size_t i = k; i < Rows; ++i) {
+      x[i] = 0.0;
+    }
+    x[k] = alpha;
+    for (std::size_t j = k + 1; j < cols; ++j) {
+      GeometryPoint<Rows>& c = qr.r[j];
+      double dot = 0.0;
+      for (std::size_t i = k; i < Rows; ++i) {
+        dot += v[i] * c[i];
+      }
+      const double f = beta * dot;
+      for (std::size_t i = k; i < Rows; ++i) {
+        c[i] -= f * v[i];
       }
     }
-    if (lu.factors[pivot][c] == 0.0) {
-      lu.determinant.mantissa = 0.0;
-      return lu;
-    }
-    if (pivot != c) {
-      std::swap(lu.factors[pivot], lu.factors[c]);
-      std::swap(lu.row[pivot], lu.row[c]);
-      determinant.mantissa = -determinant.mantissa;
-    }
-    determinant.Multiply(lu.factors[c][c]);
-    for (std::size_t r = c + 1; r < Dim; ++r) {
-      const double f = lu.factors[r][c] / lu.factors[c][c];
-      lu.factors[r][c] = f;
-      for (std::size_t k = c + 1; k < Dim; ++k) {
-        lu.factors[r][k] -= f * lu.factors[c][k];
-      }
-    }
   }
-  lu.determinant = determinant;
-  return lu;
+  return qr;
 }
 
 /**
- * @brief Solves @f$M x = b@f$ with the factorisation of a nonsingular
- *   @f$M@f$.
- * @param[in] lu The factorisation; its determinant is nonzero.
- * @param[in] b The right-hand side.
- * @return @f$x@f$.
+ * @brief Applies @f$Q^T@f$ to a vector.
+ * @param[in] qr The factorisation.
+ * @param[in] b The vector.
+ * @return @f$Q^T b@f$.
  */
-template <std::size_t Dim>
-[[nodiscard]] inline GeometryPoint<Dim> Solve(
-    const Lu<Dim>& lu, const GeometryPoint<Dim>& b) noexcept {
-  GeometryPoint<Dim> x{};
-  for (std::size_t i = 0; i < Dim; ++i) {
-    double sum = b[lu.row[i]];
-    for (std::size_t k = 0; k < i; ++k) {
-      sum -= lu.factors[i][k] * x[k];
+template <std::size_t Rows>
+[[nodiscard]] inline GeometryPoint<Rows> ApplyQt(
+    const Qr<Rows>& qr, GeometryPoint<Rows> b) noexcept {
+  for (std::size_t k = 0; k < qr.cols && k < Rows; ++k) {
+    if (qr.beta[k] == 0.0) {
+      continue;
     }
-    x[i] = sum;
+    double dot = 0.0;
+    for (std::size_t i = k; i < Rows; ++i) {
+      dot += qr.v[k][i] * b[i];
+    }
+    const double f = qr.beta[k] * dot;
+    for (std::size_t i = k; i < Rows; ++i) {
+      b[i] -= f * qr.v[k][i];
+    }
   }
-  for (std::size_t i = Dim; i-- > 0;) {
-    double sum = x[i];
-    for (std::size_t k = i + 1; k < Dim; ++k) {
-      sum -= lu.factors[i][k] * x[k];
+  return b;
+}
+
+/**
+ * @brief Applies @f$Q@f$ to a vector.
+ * @param[in] qr The factorisation.
+ * @param[in] b The vector.
+ * @return @f$Q b@f$.
+ */
+template <std::size_t Rows>
+[[nodiscard]] inline GeometryPoint<Rows> ApplyQ(
+    const Qr<Rows>& qr, GeometryPoint<Rows> b) noexcept {
+  for (std::size_t k = std::min(qr.cols, Rows); k-- > 0;) {
+    if (qr.beta[k] == 0.0) {
+      continue;
     }
-    x[i] = sum / lu.factors[i][i];
+    double dot = 0.0;
+    for (std::size_t i = k; i < Rows; ++i) {
+      dot += qr.v[k][i] * b[i];
+    }
+    const double f = qr.beta[k] * dot;
+    for (std::size_t i = k; i < Rows; ++i) {
+      b[i] -= f * qr.v[k][i];
+    }
+  }
+  return b;
+}
+
+/**
+ * @brief Solves @f$A x = b@f$ for a square, unpivoted factorisation with a
+ *   nonzero diagonal.
+ * @param[in] qr The factorisation of @f$A@f$ (Rows columns, no pivoting).
+ * @param[in] b The right-hand side.
+ * @return @f$x = R^{-1} Q^T b@f$.
+ */
+template <std::size_t Rows>
+[[nodiscard]] inline GeometryPoint<Rows> Solve(
+    const Qr<Rows>& qr, const GeometryPoint<Rows>& b) noexcept {
+  GeometryPoint<Rows> y = ApplyQt(qr, b);
+  GeometryPoint<Rows> x{};
+  for (std::size_t i = Rows; i-- > 0;) {
+    double sum = y[i];
+    for (std::size_t k = i + 1; k < Rows; ++k) {
+      sum -= qr.r[k][i] * x[k];
+    }
+    x[i] = sum / qr.r[i][i];
   }
   return x;
+}
+
+/**
+ * @brief The least magnitude of the first `count` diagonal entries of
+ *   @f$R@f$.
+ * @param[in] qr The factorisation.
+ * @param[in] count The number of entries, at most the number of columns.
+ * @return @f$\min_{k < \mathrm{count}} |R_{kk}|@f$ (infinity for none).
+ */
+template <std::size_t Rows>
+[[nodiscard]] inline double LeastPivot(const Qr<Rows>& qr,
+                                       std::size_t count) noexcept {
+  double least = std::numeric_limits<double>::infinity();
+  for (std::size_t k = 0; k < count; ++k) {
+    least = std::fmin(least, std::fabs(qr.r[k][k]));
+  }
+  return least;
+}
+
+/**
+ * @brief The power of two @f$2^e@f$ that brings a positive magnitude into
+ *   @f$[1/2, 1)@f$, as its exponent: @f$m = f 2^e@f$, @f$f \in [1/2, 1)@f$.
+ * @param[in] m The magnitude (0 gives 0).
+ * @return @f$e@f$.
+ */
+[[nodiscard]] inline int ExponentOf(double m) noexcept {
+  int e = 0;
+  static_cast<void>(std::frexp(m, &e));
+  return e;
 }
 
 /**
@@ -543,11 +664,11 @@ template <std::size_t Dim>
  * @f$s(x) = \max_k \max(\ell_k - x_k, x_k - u_k)@f$, the signed distance
  * inside and the largest axis distance outside; @f$S@f$ is the largest
  * magnitude of the corners and the point.
- * @tparam Dim The dimension, at least 1.
+ * @tparam Dim The dimension, from 1 to kGeometryMaxDimension.
  * @ingroup imce_kernels
  */
 template <std::size_t Dim>
-  requires(Dim >= 1)
+  requires(Dim >= 1 && Dim <= kGeometryMaxDimension)
 class Orthotope {
  public:
   /// @return the lower corner @f$\ell@f$.
@@ -664,7 +785,7 @@ class Orthotope {
 
  private:
   template <std::size_t D>
-    requires(D >= 1)
+    requires(D >= 1 && D <= kGeometryMaxDimension)
   friend Result<Orthotope<D>> MakeOrthotope(
       const GeometryPoint<D>& lower, const GeometryPoint<D>& upper) noexcept;
 
@@ -698,7 +819,7 @@ class Orthotope {
  * @ingroup imce_kernels
  */
 template <std::size_t Dim>
-  requires(Dim >= 1)
+  requires(Dim >= 1 && Dim <= kGeometryMaxDimension)
 [[nodiscard]] Result<Orthotope<Dim>> MakeOrthotope(
     const GeometryPoint<Dim>& lower, const GeometryPoint<Dim>& upper) noexcept {
   if (!internal_kernels_shapes::InDomain(lower) ||
@@ -723,19 +844,21 @@ template <std::size_t Dim>
  * @f$x = v_0 + J \xi@f$ with column @f$k@f$ of @f$J@f$ equal to
  * @f$v_{k+1} - v_0@f$; the barycentric coordinates are
  * @f$\lambda_0 = 1 - \sum_k \xi_k@f$ and @f$\lambda_{k+1} = \xi_k@f$.
- * Facet @f$i@f$ is the facet opposite @f$v_i@f$ (where @f$\lambda_i = 0@f$);
- * its outward unit normal is @f$n_i = -\nabla\lambda_i / |\nabla\lambda_i|@f$
- * and its offset @f$c_i@f$ is the mean of @f$n_i \cdot v_j@f$ over its
- * vertices @f$j \ne i@f$. The level function is
- * @f$s(x) = \max_i (n_i \cdot x - c_i)@f$, the largest signed distance to a
- * facet hyperplane; @f$S@f$ is the largest magnitude of the vertices and
- * the point. The map and its inverse are computed with the LU
- * factorisation (partial pivoting) of @f$J@f$.
- * @tparam Dim The dimension, at least 1.
+ * Facet @f$i@f$ is the facet opposite @f$v_i@f$. Its outward unit normal
+ * @f$n_i@f$ is computed from the facet's own vertices: the last column of
+ * the Householder factor @f$Q@f$ of its edges @f$v_j - v_{j_0}@f$
+ * (@f$j \ne i@f$), orthogonal to them up to rounding whatever the shape of
+ * the rest of the simplex, oriented away from @f$v_i@f$. Its offset
+ * @f$c_i@f$ is the mean of @f$n_i \cdot v_j@f$ over its vertices. The level
+ * function is @f$s(x) = \max_i (n_i \cdot x - c_i)@f$, the largest signed
+ * distance to a facet hyperplane; @f$S@f$ is the largest magnitude of the
+ * vertices and the point. The inverse map, the determinant and the measure
+ * use the Householder factorisation of @f$J@f$ (scaled by a power of two).
+ * @tparam Dim The dimension, at least 1 and at most kGeometryMaxDimension.
  * @ingroup imce_kernels
  */
 template <std::size_t Dim>
-  requires(Dim >= 1)
+  requires(Dim >= 1 && Dim <= kGeometryMaxDimension)
 class Simplex {
  public:
   /// The vertices of a simplex.
@@ -748,16 +871,17 @@ class Simplex {
     return Dim + 1;
   }
   /// @return @f$\det J@f$, positive for a positively oriented simplex
-  /// (the product of the pivots, accumulated as a mantissa and a power of
-  /// two; infinite only beyond the range of doubles).
+  /// (the signed product of the diagonal of @f$R@f$, accumulated as a
+  /// mantissa and a power of two; infinite only beyond the range of
+  /// doubles).
   [[nodiscard]] double Determinant() const noexcept {
-    return lu_.determinant.Value();
+    return determinant_.Value();
   }
 
   /// @return the volume @f$|\det J| / D!@f$, accumulated as Determinant()
   /// and rounded.
   [[nodiscard]] double Measure() const noexcept {
-    internal_kernels_shapes::ScaledProduct volume = lu_.determinant;
+    internal_kernels_shapes::ScaledProduct volume = determinant_;
     volume.mantissa = std::fabs(volume.mantissa);
     for (std::size_t k = 2; k <= Dim; ++k) {
       volume.Multiply(1.0 / static_cast<double>(k));
@@ -822,7 +946,8 @@ class Simplex {
   }
 
   /**
-   * @brief The inverse map @f$\xi = J^{-1} (x - v_0)@f$.
+   * @brief The inverse map @f$\xi = J^{-1} (x - v_0)@f$, by the Householder
+   *   factorisation of @f$J@f$.
    * @param[in] x A point.
    * @return Its reference coordinates, or kInvalidArgument for a point
    *   outside the domain.
@@ -832,8 +957,11 @@ class Simplex {
     if (!internal_kernels_shapes::InDomain(x)) {
       return internal_kernels_shapes::OutsideDomain();
     }
-    return internal_kernels_shapes::Solve(
-        lu_, internal_kernels_shapes::Subtract(x, vertices_[0]));
+    GeometryPoint<Dim> b = internal_kernels_shapes::Subtract(x, vertices_[0]);
+    for (double& c : b) {
+      c = std::ldexp(c, -exponent_);  // J = 2^e J'
+    }
+    return internal_kernels_shapes::Solve(qr_, b);
   }
 
   /**
@@ -894,35 +1022,40 @@ class Simplex {
 
  private:
   template <std::size_t D>
-    requires(D >= 1)
+    requires(D >= 1 && D <= kGeometryMaxDimension)
   friend Result<Simplex<D>> MakeSimplex(
       const std::array<GeometryPoint<D>, D + 1>& vertices) noexcept;
 
-  Simplex(const Vertices& vertices,
-          const internal_kernels_shapes::Lu<Dim>& lu) noexcept
-      : vertices_(vertices), lu_(lu) {
+  explicit Simplex(const Vertices& vertices) noexcept : vertices_(vertices) {
+    namespace sh = internal_kernels_shapes;
     for (const GeometryPoint<Dim>& v : vertices_) {
-      scale_ = std::fmax(scale_, internal_kernels_shapes::MaxAbs(v));
+      scale_ = std::fmax(scale_, sh::MaxAbs(v));
     }
-    // Row k of J^{-1} is the gradient of lambda_{k+1}: solve J^T g = e_k
-    // through the columns of J^{-1}, which are J^{-1} e_j.
-    internal_kernels_shapes::Square<Dim> inverse{};
+    std::array<GeometryPoint<Dim>, Dim> edges{};
+    double largest = 0.0;
     for (std::size_t j = 0; j < Dim; ++j) {
-      GeometryPoint<Dim> e{};
-      e[j] = 1.0;
-      const GeometryPoint<Dim> column = internal_kernels_shapes::Solve(lu_, e);
-      for (std::size_t k = 0; k < Dim; ++k) {
-        inverse[k][j] = column[k];
+      edges[j] = sh::Subtract(vertices_[j + 1], vertices_[0]);
+      largest = std::fmax(largest, sh::MaxAbs(edges[j]));
+    }
+    exponent_ = sh::ExponentOf(largest);
+    for (GeometryPoint<Dim>& e : edges) {
+      for (double& c : e) {
+        c = std::ldexp(c, -exponent_);
       }
     }
-    GeometryPoint<Dim> gradient0{};
+    qr_ = sh::Factorise<Dim>(edges, Dim, false);
+    sh::ScaledProduct determinant;
+    if (qr_.reflections % 2 != 0) {
+      determinant.mantissa = -determinant.mantissa;
+    }
     for (std::size_t k = 0; k < Dim; ++k) {
-      for (std::size_t j = 0; j < Dim; ++j) {
-        gradient0[j] -= inverse[k][j];
-      }
-      SetFacet(k + 1, inverse[k]);
+      determinant.Multiply(qr_.r[k][k]);
+      determinant.exponent += exponent_;
     }
-    SetFacet(0, gradient0);
+    determinant_ = determinant;
+    for (std::size_t i = 0; i <= Dim; ++i) {
+      SetFacet(i);
+    }
   }
 
   // The level function of a point in the domain.
@@ -935,50 +1068,63 @@ class Simplex {
     return level;
   }
 
-  // Sets facet i from the gradient of lambda_i: the unit normal by scaled
-  // normalisation, the offset as the sum of n . v_j / Dim (each term divided
-  // first), and |gradient|, the reciprocal of the height of v_i over the
-  // facet. A value that is not finite leaves the facet invalid (Valid()).
-  void SetFacet(std::size_t i, const GeometryPoint<Dim>& gradient) noexcept {
-    gradient_norms_[i] = internal_kernels_shapes::Norm(gradient);
-    GeometryPoint<Dim> minus{};
-    for (std::size_t k = 0; k < Dim; ++k) {
-      minus[k] = -gradient[k];
+  // Sets facet i from its own vertices: the unit normal as the last column
+  // of Q for the facet's edges from its first vertex (scaled by a power of
+  // two), oriented away from v_i; the offset as the mean of n . v_j; and the
+  // height c_i - n . v_i of v_i. In one dimension the facet is a point and
+  // its normal the unit vector away from the other vertex.
+  void SetFacet(std::size_t i) noexcept {
+    namespace sh = internal_kernels_shapes;
+    std::array<std::size_t, Dim> on{};
+    for (std::size_t j = 0, l = 0; j <= Dim; ++j) {
+      if (j != i) {
+        on[l++] = j;
+      }
     }
-    double unused = 0.0;
     GeometryPoint<Dim> n{};
-    if (!internal_kernels_shapes::Finite(minus) ||
-        !internal_kernels_shapes::Normalise(minus, 0.0, n, unused)) {
-      normals_[i].fill(std::numeric_limits<double>::quiet_NaN());
-      return;
+    if constexpr (Dim == 1) {
+      n[0] = 1.0;
+    } else {
+      std::array<GeometryPoint<Dim>, Dim> edges{};
+      double largest = 0.0;
+      for (std::size_t l = 0; l + 1 < Dim; ++l) {
+        edges[l] = sh::Subtract(vertices_[on[l + 1]], vertices_[on[0]]);
+        largest = std::fmax(largest, sh::MaxAbs(edges[l]));
+      }
+      const int e = sh::ExponentOf(largest);
+      for (std::size_t l = 0; l + 1 < Dim; ++l) {
+        for (double& c : edges[l]) {
+          c = std::ldexp(c, -e);
+        }
+      }
+      const sh::Qr<Dim> qr = sh::Factorise<Dim>(edges, Dim - 1, false);
+      GeometryPoint<Dim> last{};
+      last[Dim - 1] = 1.0;
+      n = sh::ApplyQ(qr, last);
+    }
+    // Away from v_i: n . (v_j - v_i) > 0 on the facet, judged on the mean.
+    double side = 0.0;
+    for (std::size_t l = 0; l < Dim; ++l) {
+      side += sh::Dot(n, sh::Subtract(vertices_[on[l]], vertices_[i]));
+    }
+    if (side < 0.0) {
+      for (double& c : n) {
+        c = -c;
+      }
     }
     double offset = 0.0;
-    for (std::size_t j = 0; j <= Dim; ++j) {
-      if (j != i) {
-        offset += internal_kernels_shapes::Dot(n, vertices_[j]) /
-                  static_cast<double>(Dim);
-      }
+    for (std::size_t l = 0; l < Dim; ++l) {
+      offset += sh::Dot(n, vertices_[on[l]]) / static_cast<double>(Dim);
     }
     normals_[i] = n;
     offsets_[i] = offset;
+    heights_[i] = offset - sh::Dot(n, vertices_[i]);
   }
 
-  // Whether every height 1 / |grad lambda_i| exceeds the band epsilon S,
-  // compared as |grad lambda_i| epsilon S < 1.
+  // Whether every height c_i - n_i . v_i exceeds the band epsilon S.
   [[nodiscard]] bool Thick() const noexcept {
     for (std::size_t i = 0; i <= Dim; ++i) {
-      if (!(gradient_norms_[i] * (kGeometryTolerance * scale_) < 1.0)) {
-        return false;
-      }
-    }
-    return true;
-  }
-
-  // Whether every facet normal and offset is finite.
-  [[nodiscard]] bool Valid() const noexcept {
-    for (std::size_t i = 0; i <= Dim; ++i) {
-      if (!internal_kernels_shapes::Finite(normals_[i]) ||
-          !std::isfinite(offsets_[i])) {
+      if (!(heights_[i] > kGeometryTolerance * scale_)) {
         return false;
       }
     }
@@ -986,10 +1132,12 @@ class Simplex {
   }
 
   Vertices vertices_;
-  internal_kernels_shapes::Lu<Dim> lu_;
+  internal_kernels_shapes::Qr<Dim> qr_;
+  int exponent_ = 0;  // J = 2^exponent_ J', J' factorised in qr_
+  internal_kernels_shapes::ScaledProduct determinant_;
   std::array<GeometryPoint<Dim>, Dim + 1> normals_{};
   std::array<double, Dim + 1> offsets_{};
-  std::array<double, Dim + 1> gradient_norms_{};
+  std::array<double, Dim + 1> heights_{};
   double scale_ = 0.0;  // The largest magnitude of the vertices.
 };
 
@@ -999,20 +1147,19 @@ class Simplex {
  * The simplex is refused as degenerate when a vertex is within the band
  * @f$\epsilon S@f$ of the hyperplane of its opposite facet, @f$S@f$ the
  * largest magnitude of the vertices: when a computed height
- * @f$1 / |\nabla\lambda_i|@f$ is at most @f$\epsilon S@f$ (or the
- * factorisation meets a zero pivot). The heights are computed from the
- * inverse of @f$J@f$, whose condition is then below about
- * @f$2 \sqrt{D} / \epsilon@f$, to a relative error far below 1 %, so only a
- * simplex whose least height is within about 1 % of the band edge may be
+ * @f$c_i - n_i \cdot v_i@f$ is at most @f$\epsilon S@f$, or the
+ * factorisation of @f$J@f$ has a zero diagonal entry. Each height is
+ * computed from backward-stable facet normals with an error of a few
+ * units in the last place of @f$S@f$, far below the band, so only a
+ * simplex whose least height is that close to @f$\epsilon S@f$ may be
  * decided either way.
  * @param[in] vertices The vertices @f$v_0, \dots, v_D@f$.
  * @return The simplex, or kInvalidArgument for a vertex coordinate outside
- *   the domain, a degenerate simplex, or a facet normal or offset that is
- *   not finite (not seen for data in the domain; a defensive check).
+ *   the domain or a degenerate simplex.
  * @ingroup imce_kernels
  */
 template <std::size_t Dim>
-  requires(Dim >= 1)
+  requires(Dim >= 1 && Dim <= kGeometryMaxDimension)
 [[nodiscard]] Result<Simplex<Dim>> MakeSimplex(
     const std::array<GeometryPoint<Dim>, Dim + 1>& vertices) noexcept {
   for (const GeometryPoint<Dim>& v : vertices) {
@@ -1020,26 +1167,9 @@ template <std::size_t Dim>
       return internal_kernels_shapes::OutsideDomain();
     }
   }
-  internal_kernels_shapes::Square<Dim> jacobian{};
-  for (std::size_t j = 0; j < Dim; ++j) {
-    const GeometryPoint<Dim> edge =
-        internal_kernels_shapes::Subtract(vertices[j + 1], vertices[0]);
-    for (std::size_t k = 0; k < Dim; ++k) {
-      jacobian[k][j] = edge[k];
-    }
-  }
-  const internal_kernels_shapes::Lu<Dim> lu =
-      internal_kernels_shapes::Factorise(jacobian);
-  if (lu.determinant.mantissa == 0.0) {
+  Simplex<Dim> simplex(vertices);
+  if (simplex.determinant_.mantissa == 0.0 || !simplex.Thick()) {
     return Status(ErrorCode::kInvalidArgument, "the simplex is degenerate");
-  }
-  Simplex<Dim> simplex(vertices, lu);
-  if (!simplex.Thick()) {
-    return Status(ErrorCode::kInvalidArgument, "the simplex is degenerate");
-  }
-  if (!simplex.Valid()) {
-    return Status(ErrorCode::kInvalidArgument,
-                  "a facet normal or offset is not representable");
   }
   return simplex;
 }
@@ -1051,11 +1181,11 @@ template <std::size_t Dim>
  * The coordinate map takes the unit ball onto it, @f$x = c + r y@f$. The
  * level function is @f$s(x) = |x - c| - r@f$; @f$S@f$ is the largest
  * magnitude of the centre, the radius and the point.
- * @tparam Dim The dimension, at least 1.
+ * @tparam Dim The dimension, from 1 to kGeometryMaxDimension.
  * @ingroup imce_kernels
  */
 template <std::size_t Dim>
-  requires(Dim >= 1)
+  requires(Dim >= 1 && Dim <= kGeometryMaxDimension)
 class Ball {
  public:
   /// @return the centre @f$c@f$.
@@ -1155,7 +1285,7 @@ class Ball {
 
  private:
   template <std::size_t D>
-    requires(D >= 1)
+    requires(D >= 1 && D <= kGeometryMaxDimension)
   friend Result<Ball<D>> MakeBall(const GeometryPoint<D>& centre,
                                   double radius) noexcept;
 
@@ -1185,7 +1315,7 @@ class Ball {
  * @ingroup imce_kernels
  */
 template <std::size_t Dim>
-  requires(Dim >= 1)
+  requires(Dim >= 1 && Dim <= kGeometryMaxDimension)
 [[nodiscard]] Result<Ball<Dim>> MakeBall(const GeometryPoint<Dim>& centre,
                                          double radius) noexcept {
   if (!internal_kernels_shapes::InDomain(centre) ||
@@ -1213,11 +1343,11 @@ template <std::size_t Dim>
  * is @f$s(x) = |x - c| - r@f$, so kInside means inside the enclosed ball
  * and kBoundary means on the sphere within the band; @f$S@f$ is the largest
  * magnitude of the centre, the radius and the point.
- * @tparam Dim The dimension of the space, at least 2.
+ * @tparam Dim The dimension of the space, from 2 to kGeometryMaxDimension.
  * @ingroup imce_kernels
  */
 template <std::size_t Dim>
-  requires(Dim >= 2)
+  requires(Dim >= 2 && Dim <= kGeometryMaxDimension)
 class Sphere {
  public:
   /// Hyperspherical angles @f$\varphi_1, \dots, \varphi_{D-1}@f$.
@@ -1366,7 +1496,7 @@ class Sphere {
 
  private:
   template <std::size_t D>
-    requires(D >= 2)
+    requires(D >= 2 && D <= kGeometryMaxDimension)
   friend Result<Sphere<D>> MakeSphere(const GeometryPoint<D>& centre,
                                       double radius) noexcept;
 
@@ -1396,7 +1526,7 @@ class Sphere {
  * @ingroup imce_kernels
  */
 template <std::size_t Dim>
-  requires(Dim >= 2)
+  requires(Dim >= 2 && Dim <= kGeometryMaxDimension)
 [[nodiscard]] Result<Sphere<Dim>> MakeSphere(const GeometryPoint<Dim>& centre,
                                              double radius) noexcept {
   if (!internal_kernels_shapes::InDomain(centre) ||

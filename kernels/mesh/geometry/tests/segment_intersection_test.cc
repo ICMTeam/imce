@@ -512,9 +512,9 @@ TEST(NumericContract, SegmentBandsForDistanceAndParallelism) {
   // are treated as parallel: [(0, 0), (1, 0)] and [(0, 0), (1, 2^-41)]
   // overlap along the whole first segment within the band; at a sine of
   // 2^-20 they cross only at the shared start.
-  const SegmentIntersection<2> along =
-      *IntersectSegments<2>({0, 0}, {1, 0}, {0, 0}, {1, 0x1p-41}, 0.0);
-  EXPECT_EQ(along.kind, IntersectionKind::kSegment);
+  ExpectSegment<2>(
+      *IntersectSegments<2>({0, 0}, {1, 0}, {0, 0}, {1, 0x1p-41}, 0.0), 0.0,
+      1.0, {0, 0}, {1, 0});
   const SegmentIntersection<2> across =
       *IntersectSegments<2>({0, 0}, {1, 0}, {0, 0}, {1, 0x1p-20}, 0.0);
   EXPECT_EQ(across.kind, IntersectionKind::kPoint);
@@ -525,6 +525,69 @@ TEST(NumericContract, SegmentBandsForDistanceAndParallelism) {
                 .status()
                 .code(),
             ErrorCode::kInvalidArgument);
+}
+
+TEST(Segments, NearlyParallelSegmentsKeepASharedEnd) {
+  // (-1, 0)-(1, 0) and (-1, 1.5e)-(1, 0), e = 2^-40 (S = 1, band e): the
+  // sine of the angle is about 0.75 e, within the parallel band. The
+  // segments share (1, 0). A point (x, 0) of the first is
+  // 1.5 e (1 - x) / 2 from the second (to first order), within the band
+  // for x >= -1/3, parameter s = (x + 1) / 2 >= 1/3. The common segment is
+  // therefore s in [1/3, 1] of the first and t in [1/3, 1] of the second
+  // (the same computation), ending exactly at the shared point; the band
+  // decides the begin only to about its own width relative to the angle,
+  // so 1e-3 is the tolerance of the begin.
+  constexpr double kE = 0x1p-40;
+  const GeometryPoint<2> p0{-1, 0};
+  const GeometryPoint<2> p1{1, 0};
+  const GeometryPoint<2> q0{-1, 1.5 * kE};
+  const GeometryPoint<2> q1{1, 0};
+  const auto check = [](const Result<SegmentIntersection<2>>& r, bool forward,
+                        const GeometryPoint<2>& shared) {
+    ASSERT_TRUE(r.ok()) << r.status().message();
+    EXPECT_EQ(r->kind, IntersectionKind::kSegment);
+    const double near = forward ? r->end : r->begin;
+    const double far = forward ? r->begin : r->end;
+    const GeometryPoint<2>& at = forward ? r->end_point : r->begin_point;
+    EXPECT_EQ(near, forward ? 1.0 : 0.0);
+    EXPECT_EQ(at, shared);
+    EXPECT_NEAR(far, forward ? 1.0 / 3.0 : 2.0 / 3.0, 1e-3);
+  };
+  check(IntersectSegments<2>(p0, p1, q0, q1, 0.0), true, p1);
+  check(IntersectSegments<2>(p0, p1, q1, q0, 0.0), true, p1);
+  check(IntersectSegments<2>(p1, p0, q0, q1, 0.0), false, p1);
+  check(IntersectSegments<2>(q0, q1, p0, p1, 0.0), true, q1);
+  check(IntersectSegments<2>(q1, q0, p1, p0, 0.0), false, q1);
+  // Exactly parallel controls: at distance 1.5 e (beyond the band) no
+  // intersection; at 0.5 e the whole segment.
+  EXPECT_EQ(
+      IntersectSegments<2>(p0, p1, {-1, 1.5 * kE}, {1, 1.5 * kE}, 0.0)->kind,
+      IntersectionKind::kNone);
+  ExpectSegment<2>(
+      *IntersectSegments<2>(p0, p1, {-1, 0.5 * kE}, {1, 0.5 * kE}, 0.0), 0.0,
+      1.0, p0, p1);
+}
+
+TEST(NumericContract, SegmentCallerToleranceAddsToTheBand) {
+  // S = 1, band e = 2^-40, tolerance e: the allowance is about 2e (sum),
+  // not e (maximum). Gaps 1.5 e meet, 2.5 e do not, for a segment parallel
+  // to the plane y = 1 and for two parallel segments; the whole first
+  // segment is the common part (both parameters and both points).
+  constexpr double kE = 0x1p-40;
+  const Hyperplane<2> plane = *MakeHyperplane<2>({0.0, 1.0}, 1.0);
+  const double in = 1.0 + (1.5 * kE);
+  const double out = 1.0 + (2.5 * kE);
+  ExpectSegment<2>(*IntersectSegmentPlane<2>({0, in}, {1, in}, plane, kE), 0.0,
+                   1.0, {0, in}, {1, in});
+  EXPECT_EQ(IntersectSegmentPlane<2>({0, out}, {1, out}, plane, kE)->kind,
+            IntersectionKind::kNone);
+  ExpectSegment<2>(
+      *IntersectSegments<2>({0, 0}, {1, 0}, {0, 1.5 * kE}, {1, 1.5 * kE}, kE),
+      0.0, 1.0, {0, 0}, {1, 0});
+  EXPECT_EQ(
+      IntersectSegments<2>({0, 0}, {1, 0}, {0, 2.5 * kE}, {1, 2.5 * kE}, kE)
+          ->kind,
+      IntersectionKind::kNone);
 }
 
 }  // namespace

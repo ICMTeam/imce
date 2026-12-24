@@ -2,7 +2,8 @@ kind: Claim
 id: CLM-GEOMETRY-CONTRACT
 context: CTX-K-GEOMETRY
 acceptance: A2
-statement: 'The functions of kernels.mesh.geometry follow the numeric contract documented in shapes.h.
+statement: 'The functions of kernels.mesh.geometry follow the numeric contract documented in shapes.h,
+  for dimensions 1 to 16 (kGeometryMaxDimension; a compile-time constraint).
   Domain: each public factory and member function that takes numbers (MakeOrthotope, MakeSimplex, MakeBall,
   MakeSphere, MakePolytope, MakePolytopeMap, MakeHyperplane, IntersectSegmentPlane, IntersectSegments,
   and Map, Inverse, Barycentric, Level, Classify, Normal, AreaElement and SignedDistance of the shapes,
@@ -10,13 +11,20 @@ statement: 'The functions of kernels.mesh.geometry follow the numeric contract d
   or is nonzero with magnitude outside [kGeometryMinMagnitude, kGeometryMaxMagnitude] = [2^-500, 2^500],
   and accepts zero and the limits; NumericContract tests in the three test files check this refusal for
   every such function and argument kind with NaN, both infinities, +-2^501, +-2^-501, the smallest subnormal
-  and the largest double, and acceptance at the limits. Predicates use one relative tolerance kGeometryTolerance
+  and the largest double, and acceptance at the limits (the radial-map centre also at (1.125 2^500, 0)
+  inside the diamond |x| + |y| <= 1.25 2^500). Predicates use one relative tolerance kGeometryTolerance
   = 2^-40 scaled by the largest input magnitude S of the call (shape data as stored and the points; unit
   normals excluded): classification reports kBoundary within the band tau + 2^-40 S (tested on a box of
   size 2^20, a polytope box and a disc of radius 2^40, inside and outside the band, with and without a
-  caller tolerance); two segments meet, and a segment meets a hyperplane, when the computed distance is
+  caller tolerance, and with the tolerance 2^-40 at gaps 1.5 and 2.5 times 2^-40, which separate the
+  sum from the maximum, for an orthotope, a simplex, a disc and a polytope; and a 16D point on a facet
+  whose index-order dot product loses 2^-50 classified on the boundary); two segments meet, and a segment meets a hyperplane, when the computed distance is
   within that band, and unit directions with a sine of at most 2^-40 are parallel (tested at gaps and
-  sines 2^-41 and 2^-39 or 2^-20); polytope normals agreeing to 2^-40 in every component are parallel;
+  sines 2^-41 and 2^-39 or 2^-20, at the tolerance 2^-40 with gaps 1.5 and 2.5 times 2^-40 for a segment
+  and a plane and for two segments, checking both parameters and points of the whole overlap, and for
+  nearly parallel segments sharing an end, whose common part ends exactly there); polytope normals agreeing to 2^-40 in every component are parallel; a polytope whose opposite facets
+  are within the band (relative to the offsets about the mean of its vertices) measures 0 (tested on a
+  rectangle of width 1 at y = 2^100);
   a radial-map centre whose computed distance to a facet hyperplane is at most 2^-40 S is refused (tested
   at distances 2^-41 and 2^-39, a top 2^-39 and 2^-36 from the centre, and a 4D centre on a facet whose
   dot product cancels to 0); a simplex whose computed least height is at most 2^-40 S is refused as degenerate
@@ -24,11 +32,16 @@ statement: 'The functions of kernels.mesh.geometry follow the numeric contract d
   and 2^-500 in 5D), and a segment not longer than 2^-40 S is refused as degenerate (tested with a segment
   of length 2^-400 against one reaching 2^500, in three orders and against a plane, and a segment of length
   2^-41 against one of length 2). Other results are documented as backward stable to GeometryBackwardError(D)
-  = (D + 1)^2 2^-49 times S (no compensated or extended-precision arithmetic); the tests check forward
-  values against independent references with the tolerances of CLM-GEOMETRY-SHAPES, which are consistent
-  with that bound for the cases tested (for example exact radial-map values at the domain limits, the
-  diagonal of [-2^500, 2^500]^2 at y = (2^-500, 2^-500) and its inverse, and the point (2^-500, 2^-500)
-  of [-2^-450, 2^-450]^2 to 1e-13 relative), but they are not a proof of the bound for every input.'
+  = (D + 1)^2 2^-49 times S (no extended-precision arithmetic). NumericContract.ResultsWithinTheBackwardError
+  checks representative results against the change that perturbing the inputs by that bound can make,
+  derived by hand: the length of an interval, the volume of a 3D ball, the area of a box, the facet equations
+  of a tetrahedron at its vertices, and Map(Inverse(x)) - x for 100 points; the nearly coincident quadrilateral
+  is checked to 2e-13, a perturbation bound, above the parallel band. Results near the ends of the range
+  are checked against exact values: the volume 2^1023 of [0, 2^341]^3, measure 0 (underflow, not flatness)
+  and exact axis maps for [-2^-500, 2^-500]^3, a radial inverse of about 2^1023 for a square of side 2^-523,
+  exact radial-map values at the domain limits and the diagonal of [-2^500, 2^500]^2. Other forward tests
+  use the looser tolerances of CLM-GEOMETRY-SHAPES and only check values. The tests are not a proof of
+  the bound for every input.'
 status: proposed
 inputs:
 - kernels/mesh/geometry

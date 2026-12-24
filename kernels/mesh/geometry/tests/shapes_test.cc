@@ -336,6 +336,94 @@ TEST(Simplex, NormalsAreOrthogonalToFacetsInFourDimensions) {
   }
 }
 
+// The vertex 0 and the columns of a 16 x 16 matrix: in the first 15
+// columns (first = true) or 14 columns (false), ones on the diagonal,
+// minus ones below it and zeros above it; the other columns all ones, but
+// for first = false the last entry of the last column is 2. Partial-pivot
+// elimination doubles the last column at every step (growth 2^14).
+std::array<GeometryPoint<16>, 17> GrowthSimplex(bool first) {
+  std::array<GeometryPoint<16>, 17> v{};
+  const std::size_t rule = first ? 15 : 14;
+  for (std::size_t c = 0; c < 16; ++c) {
+    for (std::size_t r = 0; r < 16; ++r) {
+      double value = 1.0;
+      if (c < rule && r > c) {
+        value = -1.0;
+      } else if (c < rule && r < c) {
+        value = 0.0;
+      }
+      v[c + 1][r] = value;
+    }
+  }
+  if (!first) {
+    v[16][15] = 2.0;
+  }
+  return v;
+}
+
+TEST(Simplex, NoGrowthAtTheLargestDimension) {
+  // v0 = 0 and v_k the columns of J (GrowthSimplex(true)). Gaussian
+  // elimination solves J xi = e1 + e16 exactly in rational arithmetic (done
+  // offline): xi_1 = 1/2 - 2^-15, xi_k = -2^(k-16) for
+  // k = 2..15 and xi_16 = 1/2 + 2^-15; det J = 2^15, so the volume is
+  // 2^15 / 16!. The residual J xi - b of the computed solution is checked
+  // as well (it does not depend on the reference values).
+  const Result<Simplex<16>> s = MakeSimplex<16>(GrowthSimplex(true));
+  ASSERT_TRUE(s.ok()) << s.status().message();
+  constexpr double kFactorial16 = 20922789888000.0;
+  EXPECT_NEAR(s->Measure() / (0x1p15 / kFactorial16), 1.0, kTight);
+  GeometryPoint<16> b{};
+  b[0] = 1.0;
+  b[15] = 1.0;
+  const GeometryPoint<16> xi = Get(s->Inverse(b));
+  GeometryPoint<16> expected{};
+  expected[0] = 0.5 - 0x1p-15;
+  for (std::size_t k = 1; k < 15; ++k) {
+    expected[k] = -std::ldexp(1.0, static_cast<int>(k) - 15);
+  }
+  expected[15] = 0.5 + 0x1p-15;
+  EXPECT_LT(Distance(xi, expected), kTight);
+  const GeometryPoint<16> back = Get(s->Map(xi));
+  EXPECT_LT(Distance(back, b), kTight);
+  // The second matrix (det 2^14, also by exact elimination) is far from
+  // degenerate although elimination with partial pivoting meets two last
+  // entries 2^14 and 2^14 + 1 that a larger growth would round together.
+  const Result<Simplex<16>> t = MakeSimplex<16>(GrowthSimplex(false));
+  ASSERT_TRUE(t.ok()) << t.status().message();
+  EXPECT_NEAR(t->Measure() / (0x1p14 / kFactorial16), 1.0, kTight);
+}
+
+TEST(Simplex, FacetOfNearlyCollinearVerticesKeepsItsVertices) {
+  // (0, 0, 0), (1, 0, 0), (1, 1, 0.75), (1, -0.5, -0.375 + h) with
+  // h = 3 2^-31: facet 0 (opposite v0) is the plane x = 1, outward normal
+  // (1, 0, 0), offset 1; its three vertices lie on it exactly and v0 is 1
+  // inside it. The two facet edges from v1 are parallel to within h, so
+  // the plane through them is ill conditioned: moving the vertices by the
+  // backward error (D + 1)^2 2^-49 tilts it by up to about that over h
+  // (2e-5), the tolerance of the normal and the offset. The vertices
+  // themselves must classify as on the boundary at zero tolerance.
+  constexpr double kH = 3.0 * 0x1p-31;
+  const std::array<GeometryPoint<3>, 4> v{
+      {{0, 0, 0}, {1, 0, 0}, {1, 1, 0.75}, {1, -0.5, -0.375 + kH}}};
+  const Result<Simplex<3>> s = MakeSimplex<3>(v);
+  ASSERT_TRUE(s.ok()) << s.status().message();
+  const GeometryPoint<3> n = Get(s->FacetNormal(0));
+  const double tilt = GeometryBackwardError(3) / kH;
+  EXPECT_NEAR(n[0], 1.0, tilt);
+  EXPECT_NEAR(n[1], 0.0, tilt);
+  EXPECT_NEAR(n[2], 0.0, tilt);
+  const double c = Get(s->FacetOffset(0));
+  EXPECT_NEAR(c, 1.0, tilt);
+  // The residuals n . v_j - c at its vertices are within the band 2^-40.
+  for (std::size_t j = 1; j < 4; ++j) {
+    EXPECT_LE(std::fabs(DotOf(n, v[j]) - c), 0x1p-40) << j;
+  }
+  for (std::size_t j = 0; j < 4; ++j) {
+    EXPECT_EQ(Get(s->Classify(v[j], 0.0)), PointLocation::kBoundary) << j;
+  }
+  EXPECT_EQ(Get(s->Classify({2.0, 0.0, 0.0}, 0.0)), PointLocation::kOutside);
+}
+
 TEST(Simplex, ClassifiesByFacetDistances) {
   const Simplex<2> s = *MakeSimplex<2>({{{0.0, 0.0}, {3.0, 0.0}, {0.0, 4.0}}});
   // At (1, 1): distances -1 to x = 0 and y = 0, (4 + 3 - 12) / 5 = -1 to
@@ -388,24 +476,26 @@ TEST(Shapes, MeasuresOfExtremeScalesDoNotOverflowInBetween) {
               2.0 * pi * pi, kTight);
 }
 
-TEST(Shapes, HighDimensionalUnitMeasuresDoNotOverflowInBetween) {
-  // pi^(n/2) / Gamma(n/2 + 1) with Gamma(173) = 172! (about 1.3e311) not a
-  // double; the reference is exp(172 log pi - sum_{k <= 172} log k).
-  const auto log_factorial = [](int n) {
-    double sum = 0.0;
-    for (int k = 2; k <= n; ++k) {
-      sum += std::log(static_cast<double>(k));
-    }
-    return sum;
-  };
-  const double ball = std::exp((172.0 * std::log(pi)) - log_factorial(172));
-  const GeometryPoint<344> origin{};
-  EXPECT_NEAR(MakeBall<344>(origin, 1.0)->Measure() / ball, 1.0, 1e-11);
-  // The unit sphere in 346 dimensions: 346 pi^173 / 173!.
-  const double sphere =
-      346.0 * std::exp((173.0 * std::log(pi)) - log_factorial(173));
-  const GeometryPoint<346> centre{};
-  EXPECT_NEAR(MakeSphere<346>(centre, 1.0)->Measure() / sphere, 1.0, 1e-11);
+// Whether the factories exist for a dimension (they are limited to
+// kGeometryMaxDimension = 16).
+template <std::size_t D>
+concept MakesBalls = requires { MakeBall<D>(GeometryPoint<D>{}, 1.0); };
+template <std::size_t D>
+concept MakesSimplices =
+    requires { MakeSimplex<D>(std::array<GeometryPoint<D>, D + 1>{}); };
+
+TEST(Shapes, MeasuresAtTheLargestDimension) {
+  // pi^8 / 8! for the unit ball in 16 dimensions, and 16 pi^8 / 8! for the
+  // unit sphere there (the derivative of r^16 pi^8 / 8! at r = 1); pi^8
+  // and 8! = 40320 are evaluated here independently of the code.
+  const double pi8 = std::pow(pi, 8);
+  const GeometryPoint<16> origin{};
+  EXPECT_NEAR(MakeBall<16>(origin, 1.0)->Measure() / (pi8 / 40320.0), 1.0,
+              kTight);
+  EXPECT_NEAR(MakeSphere<16>(origin, 1.0)->Measure() / (16.0 * pi8 / 40320.0),
+              1.0, kTight);
+  static_assert(MakesBalls<16> && MakesSimplices<16>);
+  static_assert(!MakesBalls<17> && !MakesSimplices<17>);
 }
 
 TEST(Shapes, DataBeyondTheRangeAreRefused) {
@@ -782,6 +872,72 @@ TEST(NumericContract, ClassificationBandScalesWithTheLargestInput) {
   EXPECT_EQ(*disc.Classify({0x1p40 + 0.5, 0.0}, 0.0), PointLocation::kBoundary);
   EXPECT_EQ(*disc.Classify({0x1p40 + 2.0, 0.0}, 0.0), PointLocation::kOutside);
   EXPECT_EQ(*disc.Classify({0x1p40 - 2.0, 0.0}, 0.0), PointLocation::kInside);
+}
+
+TEST(NumericContract, CallerToleranceAddsToTheBand) {
+  // The unit square: S is about 1 and the band 2^-40 = e. With tolerance
+  // e the allowance is about 2e (sum), not e (maximum): a point 1.5e
+  // above the top side is on the boundary, 2.5e above it outside.
+  constexpr double kE = 0x1p-40;
+  const Orthotope<2> box = *MakeOrthotope<2>({0, 0}, {1, 1});
+  EXPECT_EQ(*box.Classify({0.5, 1.0 + (1.5 * kE)}, kE),
+            PointLocation::kBoundary);
+  EXPECT_EQ(*box.Classify({0.5, 1.0 + (2.5 * kE)}, kE),
+            PointLocation::kOutside);
+  const Simplex<2> triangle = *MakeSimplex<2>({{{0, 0}, {1, 0}, {0, 1}}});
+  EXPECT_EQ(*triangle.Classify({0.5, -1.5 * kE}, kE), PointLocation::kBoundary);
+  EXPECT_EQ(*triangle.Classify({0.5, -2.5 * kE}, kE), PointLocation::kOutside);
+  const Ball<2> disc = *MakeBall<2>({0, 0}, 1.0);
+  EXPECT_EQ(*disc.Classify({1.0 + (1.5 * kE), 0.0}, kE),
+            PointLocation::kBoundary);
+  EXPECT_EQ(*disc.Classify({1.0 + (2.5 * kE), 0.0}, kE),
+            PointLocation::kOutside);
+}
+
+TEST(NumericContract, ResultsWithinTheBackwardError) {
+  // Each result is compared with the change that perturbing the inputs by
+  // the documented backward error b = GeometryBackwardError(D) S can make,
+  // derived by hand, and (for maps) through residuals that do not depend
+  // on reference values.
+  // The interval of radius 1.5 about 0.3: S = 1.5 and the length 2r moves
+  // by at most 2 b.
+  const double b1 = GeometryBackwardError(1) * 1.5;
+  EXPECT_LE(std::fabs(MakeBall<1>({0.3}, 1.5)->Measure() - 3.0), 2.0 * b1);
+  // The ball of radius 1.25 in three dimensions: (4/3) pi r^3 moves by at
+  // most 4 pi r^2 b (to first order) plus the rounding of the closed form
+  // here (a few ulp of 8.2, below 1e-14).
+  const double r = 1.25;
+  const double b3 = GeometryBackwardError(3) * r;
+  EXPECT_LE(std::fabs(MakeBall<3>({0, 0, 0}, r)->Measure() -
+                      (4.0 / 3.0 * pi * r * r * r)),
+            (4.0 * pi * r * r * b3) + 1e-14);
+  // The box [0.25, 1.5] x [-1, 0.75]: each side moves by at most 2 b, the
+  // area by at most 2 b times the sum of the other sides.
+  const double b2 = GeometryBackwardError(2) * 1.5;
+  EXPECT_LE(std::fabs(MakeOrthotope<2>({0.25, -1}, {1.5, 0.75})->Measure() -
+                      (1.25 * 1.75)),
+            2.0 * b2 * (1.25 + 1.75));
+  // A tetrahedron: its facet equations hold at the facet's vertices to
+  // the backward error (n . v_j - c_i), and its inverse map is a residual
+  // solution: Map(Inverse(x)) - x is within b.
+  const std::array<GeometryPoint<3>, 4> v{
+      {{0.2, -0.1, 0.4}, {1.3, 0.2, 0.1}, {0.1, 1.1, -0.3}, {0.5, 0.3, 1.6}}};
+  const Simplex<3> s = *MakeSimplex<3>(v);
+  const double bs = GeometryBackwardError(3) * 1.6;
+  for (std::size_t i = 0; i < 4; ++i) {
+    const GeometryPoint<3> n = Get(s.FacetNormal(i));
+    const double c = Get(s.FacetOffset(i));
+    for (std::size_t j = 0; j < 4; ++j) {
+      if (j != i) {
+        EXPECT_LE(std::fabs(DotOf(n, v[j]) - c), bs) << i << " " << j;
+      }
+    }
+  }
+  std::mt19937_64 engine(23);
+  for (int trial = 0; trial < 100; ++trial) {
+    const GeometryPoint<3> x = RandomPoint<3>(engine, -1.0, 1.5);
+    EXPECT_LE(Distance(Get(s.Map(Get(s.Inverse(x)))), x), bs);
+  }
 }
 
 TEST(NumericContract, DegenerateSimplexBand) {

@@ -76,11 +76,11 @@ struct SegmentIntersection {
 /**
  * @brief A hyperplane @f$\{x : n \cdot x = c\}@f$ with a unit normal; made
  *   by MakeHyperplane().
- * @tparam Dim The dimension, at least 1.
+ * @tparam Dim The dimension, from 1 to kGeometryMaxDimension.
  * @ingroup imce_kernels
  */
 template <std::size_t Dim>
-  requires(Dim >= 1)
+  requires(Dim >= 1 && Dim <= kGeometryMaxDimension)
 class Hyperplane {
  public:
   /// @return the unit normal @f$n@f$.
@@ -106,7 +106,7 @@ class Hyperplane {
 
  private:
   template <std::size_t D>
-    requires(D >= 1)
+    requires(D >= 1 && D <= kGeometryMaxDimension)
   friend Result<Hyperplane<D>> MakeHyperplane(const GeometryPoint<D>& normal,
                                               double offset) noexcept;
 
@@ -130,7 +130,7 @@ class Hyperplane {
  * @ingroup imce_kernels
  */
 template <std::size_t Dim>
-  requires(Dim >= 1)
+  requires(Dim >= 1 && Dim <= kGeometryMaxDimension)
 [[nodiscard]] Result<Hyperplane<Dim>> MakeHyperplane(
     const GeometryPoint<Dim>& normal, double offset) noexcept {
   if (!internal_kernels_shapes::InDomain(normal) ||
@@ -256,7 +256,7 @@ template <std::size_t Dim>
  * @ingroup imce_kernels
  */
 template <std::size_t Dim>
-  requires(Dim >= 1)
+  requires(Dim >= 1 && Dim <= kGeometryMaxDimension)
 [[nodiscard]] Result<SegmentIntersection<Dim>> IntersectSegmentPlane(
     const GeometryPoint<Dim>& p, const GeometryPoint<Dim>& q,
     const Hyperplane<Dim>& plane, double tolerance) noexcept {
@@ -386,10 +386,34 @@ template <std::size_t Dim>
 }
 
 /**
- * @brief The parallel case: the overlap of the projections of the second
- *   segment onto the first's line when the second's start is within
- *   @f$\tau'@f$ of that line, or else the nearest pair of ends when the
- *   projections are disjoint.
+ * @brief The distance from the point at parameter @f$\sigma@f$ of the first
+ *   segment to the second segment (the projection clamped to it), a convex
+ *   function of @f$\sigma@f$.
+ * @param[in] g The segments.
+ * @param[in] sigma The parameter.
+ * @return The distance.
+ */
+template <std::size_t Dim>
+[[nodiscard]] double DistanceToSecond(const SegmentPair<Dim>& g,
+                                      double sigma) noexcept {
+  namespace sh = internal_kernels_shapes;
+  const GeometryPoint<Dim> x = At(g.p0, g.p1, sigma);
+  const GeometryPoint<Dim> d = sh::Subtract(g.q1, g.q0);
+  const double t = std::fmin(
+      std::fmax(sh::Dot(sh::Subtract(x, g.q0), d) / sh::Dot(d, d), 0.0), 1.0);
+  return sh::Norm(sh::Subtract(x, At(g.q0, g.q1, t)));
+}
+
+/**
+ * @brief The parallel case. The parameters of the first segment whose
+ *   points are within @f$\tau'@f$ of the second form an interval (the
+ *   distance is convex): its least point is found by ternary search and
+ *   its ends by bisection, an end of the segment being taken exactly when
+ *   it is within @f$\tau'@f$. The common part is that interval cut to the
+ *   overlap of the projections of the second segment onto the first's
+ *   line, so that collinear overlaps keep their exact ends; when they do
+ *   not meet, the point of least distance (an end of the first segment
+ *   when it is as near).
  * @param[in] g The segments.
  * @return The intersection.
  */
@@ -397,35 +421,60 @@ template <std::size_t Dim>
 [[nodiscard]] SegmentIntersection<Dim> Parallel(
     const SegmentPair<Dim>& g) noexcept {
   namespace sh = internal_kernels_shapes;
-  const double c = sh::Dot(g.u1, g.r);
-  const double s0 = -c;  // (q0 - p0) . u1
-  const double s1 = sh::Dot(sh::Subtract(g.q1, g.p0), g.u1);
-  const double low = std::fmin(s0, s1);
-  const double high = std::fmax(s0, s1);
-  const double begin = std::fmax(0.0, low);
-  const double end = std::fmin(g.length1, high);
-  if (begin <= end) {
-    GeometryPoint<Dim> off{};
-    for (std::size_t k = 0; k < Dim; ++k) {
-      off[k] = g.r[k] - (c * g.u1[k]);
+  const auto f = [&g](double sigma) { return DistanceToSecond(g, sigma); };
+  double low = 0.0;
+  double high = 1.0;
+  for (int i = 0; i < 200 && high - low > 0.0; ++i) {
+    const double a = low + ((high - low) / 3.0);
+    const double b = high - ((high - low) / 3.0);
+    if (!(a < b)) {
+      break;
     }
-    if (sh::Norm(off) > g.allowed) {
-      return SegmentIntersection<Dim>{};
+    if (f(a) <= f(b)) {
+      high = b;
+    } else {
+      low = a;
     }
-    return Common(g.p0, g.p1, begin / g.length1, end / g.length1);
   }
-  // Disjoint projections: the nearest pair is an end of each.
-  const bool before = high < 0.0;
-  const GeometryPoint<Dim>& first = before ? g.p0 : g.p1;
-  // Before the start, the second's end projected highest; after the end,
-  // the one projected lowest.
-  const bool q0_nearest = before ? s0 >= s1 : s0 <= s1;
-  const GeometryPoint<Dim>& second = q0_nearest ? g.q0 : g.q1;
-  if (sh::Norm(sh::Subtract(first, second)) > g.allowed) {
+  double best = 0.5 * (low + high);
+  double best_distance = f(best);
+  for (const double end : {0.0, 1.0}) {
+    const double d = f(end);
+    if (d <= best_distance) {
+      best = end;
+      best_distance = d;
+    }
+  }
+  if (best_distance > g.allowed) {
     return SegmentIntersection<Dim>{};
   }
-  const double s = before ? 0.0 : 1.0;
-  return Common(g.p0, g.p1, s, s);
+  // The ends of {sigma : f(sigma) <= allowed}, by bisection towards best.
+  const auto edge = [&](double outer) {
+    if (f(outer) <= g.allowed) {
+      return outer;
+    }
+    double in = best;
+    double out = outer;
+    for (int i = 0; i < 200; ++i) {
+      const double mid = 0.5 * (in + out);
+      if (mid == in || mid == out) {
+        break;
+      }
+      (f(mid) <= g.allowed ? in : out) = mid;
+    }
+    return in;
+  };
+  const double first = edge(0.0);
+  const double last = edge(1.0);
+  // The overlap of the projections, in unit parameters.
+  const double c0 = -sh::Dot(g.u1, g.r) / g.length1;  // (q0 - p0) . u1 / L
+  const double c1 = sh::Dot(sh::Subtract(g.q1, g.p0), g.u1) / g.length1;
+  const double begin = std::fmax(first, std::fmin(c0, c1));
+  const double end = std::fmin(last, std::fmax(c0, c1));
+  if (begin <= end) {
+    return Common(g.p0, g.p1, begin, end);
+  }
+  return Common(g.p0, g.p1, best, best);
 }
 
 /**
@@ -521,7 +570,7 @@ template <std::size_t Dim>
  * @ingroup imce_kernels
  */
 template <std::size_t Dim>
-  requires(Dim >= 1)
+  requires(Dim >= 1 && Dim <= kGeometryMaxDimension)
 [[nodiscard]] Result<SegmentIntersection<Dim>> IntersectSegments(
     const GeometryPoint<Dim>& p0, const GeometryPoint<Dim>& p1,
     const GeometryPoint<Dim>& q0, const GeometryPoint<Dim>& q1,
