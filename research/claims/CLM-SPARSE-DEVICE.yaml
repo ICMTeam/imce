@@ -1,0 +1,32 @@
+kind: Claim
+id: CLM-SPARSE-DEVICE
+context: CTX-F-SPARSE
+acceptance: A2
+statement: 'In a CUDA build, SparseMv, SparseMm and SparseTriangularSolve run on CSR matrices
+  copied to the device with ToSpace and on device views, through ParallelFor of foundation.runtime
+  (one work item per element of y, per element of C, and per row of a level of the triangular
+  solve, whose levels are found on the host from a copy of the structure), with the same operations
+  in the same order as on the host. sparse_blas.h states the bound: with u the unit roundoff
+  of the real type, gamma_k = k u / (1 - k u), k_r the stored entries used in row r and moduli
+  for complex values, each product satisfies |y_hat_r - y_r| <= gamma_{k_r + 6} (|alpha| sum_j
+  |a_rj| |x_j| + |beta| |y_r|) and each triangular solve the componentwise residual |alpha
+  b_r - (T x_hat)_r| <= gamma_{k_r + 10} (|alpha| |b_r| + sum_j |t_rj| |x_hat_j|). On the
+  RTX 3060 (CUDA 13.3, host compiler g++-15, sm_86) in the cuda-gcc-debug and cuda-gcc-release
+  presets the tests of foundation/sparse are compiled by nvcc (registered again as imce.foundation.sparse.<name>.cuda,
+  labelled gpu) and pass: the exact tests of sparse_blas give the exact results for SparseMv,
+  SparseMm and SparseTriangularSolve on the host and on the device; device_parity, on pseudo-random
+  values in [-1, 1] that round (products with matrices of 300 x 200, 64 x 64, 17 x 900 and
+  1 x 1, SpMM of 120 x 90 by 7 columns, diagonally dominant triangles of order 150, lower
+  and upper, unit and stored diagonal, (alpha, beta) pairs complex for the complex types),
+  shows every host and every device result within the stated bound of the result evaluated
+  in long double from the same rounded inputs (the residuals evaluated in long double), every
+  device product within twice the bound of the host one, and every device solution within
+  |T^-1| (rho_host + rho_device) of the host one, rho the residual bounds and |T^-1| evaluated
+  in long double; it prints the worst ratios, and it checks that the device exists in the
+  CUDA builds and is refused with kUnavailable in the CPU builds, where only the host part
+  runs. The device runs record the commit, the toolchain, the GPU (nvidia-smi) and the command.
+  Agreement is shown for these cases within the stated bound; it is not bitwise.'
+status: proposed
+inputs:
+- foundation/sparse
+evidence: []

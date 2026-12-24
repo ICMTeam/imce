@@ -1,0 +1,53 @@
+{
+  "module": "foundation.sparse",
+  "context": "CTX-F-SPARSE",
+  "headers": [
+    "imce/foundation/sparse/sparse_formats.h",
+    "imce/foundation/sparse/sparse_conversions.h",
+    "imce/foundation/sparse/sparse_blas.h"
+  ],
+  "formats": [
+    "CooMatrix",
+    "CsrMatrix",
+    "CscMatrix"
+  ],
+  "scalars": [
+    "float",
+    "double",
+    "Complex<float>",
+    "Complex<double>"
+  ],
+  "index": "index_t",
+  "policies": [
+    "DuplicatePolicy",
+    "ExplicitZeros"
+  ],
+  "factories": [
+    "MakeCoo",
+    "MakeCsr",
+    "MakeCsc",
+    "ToSpace"
+  ],
+  "conversions": [
+    "ToCsr",
+    "ToCsc",
+    "ToCoo",
+    "CsrFromDense",
+    "ToDense"
+  ],
+  "host_and_device": [
+    "SparseMv",
+    "SparseMm",
+    "SparseTriangularSolve"
+  ],
+  "host_only": [
+    "SparseAdd",
+    "SparseMultiply",
+    "SparseTranspose",
+    "SparseConjugateTranspose"
+  ],
+  "structure": "COO in any order with duplicates; CSR and CSC with indices strictly increasing within each line; validated by the factories from host arrays",
+  "device": "SparseMv, SparseMm and SparseTriangularSolve on CSR matrices copied to the device with ToSpace, through ParallelFor (IMCE kernels); no vendor library",
+  "bound": "products: |y_hat - y| <= gamma_{k_r + 6} (|alpha| sum |a_rj| |x_j| + |beta| |y_r|) per row; triangular solve: |alpha b - T x_hat|_r <= gamma_{k_r + 10} (|alpha| |b_r| + sum |t_rj| |x_hat_j|); see sparse_blas.h",
+  "providers": []
+}
