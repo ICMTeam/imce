@@ -5,7 +5,7 @@ acceptance: A3
 statement: The CI workflow runs validation, the OS tests, overlap checks and the
   stale-claim report on pushes to main, on pull requests that are not drafts and
   when started by hand; a push to a node branch runs nothing.
-status: verified
+status: proposed
 inputs:
 - .github/workflows/ci.yml
 evidence:

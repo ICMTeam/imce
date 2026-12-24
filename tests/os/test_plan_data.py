@@ -178,16 +178,16 @@ class RefusalRule(FixtureCase):
                 if PLAN_DATA in expected and NOT_NORMAL not in expected:
                     self.assertIn(f"claim CLM-CORE: input {rel} {PLAN_DATA}", problems)
                 before = self.records()
-                write(self.fx.root, f"research/evidence/files/CTX-CORE/i{n}.json", "{}")
+                write(self.fx.root, f".imce-evidence/CTX-CORE/i{n}.json", "{}")
                 message = ("inputs must be a list of repository paths in normal form"
                            if NOT_NORMAL in expected else
                            f"input {rel} is or lies behind a link" if LINKED in expected else
                            f"input {rel} {PLAN_DATA}")
                 with self.assertRaisesRegex(StateError, "CLM-CORE: .*" + re.escape(message)):
                     ops.add_evidence(self.fx.state(), f"EVD-CORE-I-{n}", "test", "ci", "pass",
-                                     "t", [f"research/evidence/files/CTX-CORE/i{n}.json"],
+                                     "t", [f".imce-evidence/CTX-CORE/i{n}.json"],
                                      ["core"], ["CLM-CORE"])
-                (self.fx.root / f"research/evidence/files/CTX-CORE/i{n}.json").unlink()
+                (self.fx.root / f".imce-evidence/CTX-CORE/i{n}.json").unlink()
                 self.assertEqual(self.records(), before)
                 with self.assertRaisesRegex(StateError, "CLM-CORE: .*" + re.escape(message)):
                     ops.seal_claim(self.fx.state(), "CLM-CORE")
@@ -207,13 +207,13 @@ class RefusalRule(FixtureCase):
                 for m in messages:
                     self.assertIn(f"context CTX-CORE: {m}", problems)
                 before = self.records()
-                write(self.fx.root, f"research/evidence/files/CTX-CORE/r{n}.json", "{}")
+                write(self.fx.root, f".imce-evidence/CTX-CORE/r{n}.json", "{}")
                 with self.assertRaisesRegex(StateError, "CLM-CORE: its context: "
                                             + re.escape(messages[0])):
                     ops.add_evidence(self.fx.state(), f"EVD-CORE-R-{n}", "test", "ci", "pass",
-                                     "t", [f"research/evidence/files/CTX-CORE/r{n}.json"],
+                                     "t", [f".imce-evidence/CTX-CORE/r{n}.json"],
                                      ["core"], ["CLM-CORE"])
-                (self.fx.root / f"research/evidence/files/CTX-CORE/r{n}.json").unlink()
+                (self.fx.root / f".imce-evidence/CTX-CORE/r{n}.json").unlink()
                 self.assertEqual(self.records(), before)
                 with self.assertRaisesRegex(StateError, "CLM-CORE: its context: "
                                             + re.escape(messages[0])):

@@ -94,8 +94,8 @@ those nodes and any node whose outputs overlap theirs. Take the first item.
   covers this candidate (including history at M8), finish integrating it.
   Integrate a failure from this attempt and continue with `gate-repair`.
   If the run was interrupted before recording, move
-  any partial, unpinned output from that attempt outside the evidence
-  directory. Preserve recorded results. For an incomplete or outdated run,
+  any partial, unpinned report from that attempt out of
+  `research/evidence/files/`. Preserve recorded results. For an incomplete or outdated run,
   take a new begin token and run the entire suite on the current candidate.
   Use a reservation based on the current `origin/main`, including a
   repair branch with its re-glued owner, or a node branch rebased on
@@ -104,8 +104,8 @@ those nodes and any node whose outputs overlap theirs. Take the first item.
   changes other than receipts: commit the candidate first), then run the
   full suite (configure, build and test every preset, CPU and CUDA where
   the gate needs it) and the secret scan, save the output under
-  `research/evidence/files/gates/`, scan that saved output too (a hit is a
-  failing run). For a new standalone run, push `ctx/gate-<gate>-<date>`
+  `.imce-evidence/gates/` (untracked: raw output never enters the
+  repository), scan that saved output too (a hit is a failing run). For a new standalone run, push `ctx/gate-<gate>-<date>`
   at once to reserve the run and any repair. A resumed run or repair
   keeps its existing branch. A node's merge candidate uses its node
   branch after the claims are sealed and the node is glued, since glue
@@ -156,6 +156,11 @@ If a CTX-ID is given in the arguments, take that node instead.
 2. Write the acceptance tests before the implementation. Take expected
    values from references and exact solutions, never from the code under
    test.
+   A node started after the lead decision of 2026-12-24 (third) states
+   its numerical claims on the numeric domain of the brief (`docs/OS.md`,
+   "Numeric domain") unless its acceptance states another: refuse O(1)
+   checks outside it with a status and one test per refusal; do not scan
+   array contents.
 
 ## 4. Implement and gather evidence
 
@@ -171,7 +176,7 @@ If a CTX-ID is given in the arguments, take that node instead.
    --cmd <configure> --cmd <build> --cmd <test>)`; meanwhile do work that
    needs no build (the review of the same commit, records, writing). Then
    `tools/imce-os queue wait "$R"` and `tools/imce-os queue result "$R"
-   --save research/evidence/files/<CTX>/<name>`, which prints the
+   --save .imce-evidence/<CTX>/<name>`, which prints the
    `evidence add` arguments, the runner's begin digest included; record
    with them as below. With one lane you may run the commands directly:
    before each test take `B=$(tools/imce-os run begin --tested <the same
@@ -180,16 +185,21 @@ If a CTX-ID is given in the arguments, take that node instead.
    change the tree. The verdict is the command's own outcome: record
    `--verdict pass` only when it exited 0 and its output says so, never
    from expectation. The record is refused if the run changed its own
-   inputs: restore them and run again. Save the machine-readable output under
-   `research/evidence/files/<CTX>/`.
+   inputs: restore them and run again. Save the output under
+   `.imce-evidence/<CTX>/`: untracked and ignored by Git, it may be
+   deleted at any time (lead decision of 2026-12-24, third). The record
+   keeps its SHA-256, size and an excerpt of at most 20 result lines; no
+   check reads the file. Never commit raw output; only review reports and
+   decisions are kept under `research/evidence/files/`.
 4. Before recording anything (result, review or whole-tree run), run the
    same `evidence add` with `--dry-run`, which prints the exact record
    (only `recorded_at` and `commit` can differ when it is kept), and
-   secret-scan that output and the source files; redact a hit in the
-   source or the arguments first (a record is immutable once made). A
+   secret-scan that output (the record with its excerpt) and any report;
+   redact a hit in the output or the arguments first (a record is
+   immutable once made). A
    review report names exactly one `SUBJECT:` or is refused.
    Record each result with `tools/imce-os evidence add EVD-<node>-<what>`,
-   passing `--type`, `--by`, `--verdict`, `--cmd`, `--source <result file>`,
+   passing `--type`, `--by`, `--verdict`, `--cmd`, `--source <raw output or report>`,
    `--tested <each output path and each declared claim input the result
    covers, by name (a parent directory does not count), and each path an
    earlier failure of the same command tested>`, `--supports <CLM>` and, when the same command runs in several
@@ -238,7 +248,10 @@ Keep each review short and decisive:
 - **Blocking bar.** Return only for a claim or acceptance item that is
   false as stated, a check weaker than its claim, a test that does not
   test what it claims, or an unsound record, in the environment of the
-  recorded runs; anything else is listed as non-blocking.
+  recorded runs; anything else is listed as non-blocking. For a node
+  started after the lead decision of 2026-12-24 (third), a counterexample
+  outside the numeric domain (`docs/OS.md`, "Numeric domain", compiled
+  into the brief) is non-blocking.
 - **Document checks** (lead decision, 2026-12-12). A check that reads the
   structure of a Markdown document (sections, tables, list items) is judged
   on the documents as committed. That a CommonMark construct the documents

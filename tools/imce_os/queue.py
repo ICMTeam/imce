@@ -251,7 +251,8 @@ def wait(root: Path, req_id: str, timeout: float | None = None,
 
 def result(root: Path, req_id: str, save: str) -> dict[str, Any]:
     """Copies a finished request's output into the lane's tree at ``save``
-    (a new file under research/evidence/files/) and returns the result with
+    (a new file under .imce-evidence/, untracked and ignored by Git: raw
+    output stays out of the repository) and returns the result with
     the ``evidence add`` arguments that bind it. Refused for a run that
     changed its own inputs: it has no begin digest to give."""
     qdir = queue_dir(root)
@@ -262,8 +263,9 @@ def result(root: Path, req_id: str, save: str) -> dict[str, Any]:
     if not res.get("begin"):
         raise StateError(f"request {req_id}: {res.get('problem') or 'no begin digest'}; "
                          "nothing to record, submit it again")
-    if model._bad_path(save) or not save.startswith("research/evidence/files/"):
-        raise StateError("--save: a new repository path under research/evidence/files/")
+    if model._bad_path(save) or not save.startswith(model.RAW_OUTPUT + "/"):
+        raise StateError(f"--save: a new path under {model.RAW_OUTPUT}/ (raw output is not "
+                         "kept in the repository)")
     target = root / save
     if target.exists() or target.is_symlink():
         raise StateError(f"{save} exists; result files are never overwritten")

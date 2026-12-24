@@ -94,7 +94,7 @@ INDEPENDENT_MODULES = (
 )
 SKIP_PARTS = {".git", "__pycache__"}
 # Generated trees skipped only at the repository root (see .gitignore).
-SKIP_ROOTS = {"build", ".ai", ".imce-autodev", ".venv", "node_modules"}
+SKIP_ROOTS = {"build", ".ai", ".imce-autodev", ".imce-evidence", ".venv", "node_modules"}
 ID_PATTERN = {
     "Context": re.compile(r"^CTX-[A-Z0-9][A-Z0-9-]*$"),
     "Cover": re.compile(r"^COV-[A-Z0-9][A-Z0-9-]*$"),
@@ -159,6 +159,62 @@ BOOKKEEPING = ("research/lifecycle", "research/glue", "research/runs", "research
 
 # Rules the tool's own bookkeeping depends on: content, owned by CTX-OS.
 BOOKKEEPING_RULES = ("research/evidence/.gitattributes",)
+
+# Raw run output (lead decision of 2026-12-24, third): written to this
+# untracked, Git-ignored directory and deletable at any time. A record of a
+# result keeps the output's SHA-256, size and a short excerpt; no check
+# reads the file. Documents (review reports and recorded lead decisions,
+# which later reviews and pages cite) stay tracked under
+# research/evidence/files, which a record made before the decision may also
+# name for a raw output that has since been removed.
+DOCUMENT_TYPES = ("review", "decision")
+RAW_OUTPUT = ".imce-evidence"
+EVIDENCE_FILES = "research/evidence/files"
+EXCERPT_LINES = 20
+EXCERPT_WIDTH = 240
+_RESULT_WORD = re.compile(
+    r"(?i)\b(?:pass(?:ed|es)?|fail(?:ed|ures?|s)?|errors?|ok|tests?|summary|verdict"
+    r"|exit(?:ed)?|status|skipped|ran|total)\b")
+_CONTROL = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]|[\x00-\x08\x0b-\x1f\x7f]")
+
+
+def output_excerpt(data: bytes, root: Path | None = None) -> str:
+    """The lines of a run's output that state its result: the last
+    ``EXCERPT_LINES`` non-blank lines naming a result word (all non-blank
+    lines when none does), each cut at ``EXCERPT_WIDTH`` characters, with
+    terminal control sequences removed and the repository and home
+    directories shortened."""
+    text = _CONTROL.sub("", data.decode("utf-8", errors="replace"))
+    for prefix, short in ((str(root.resolve()) if root else None, "<repo>"),
+                          (str(Path.home()), "~")):
+        if prefix and prefix != "/":
+            text = text.replace(prefix, short)
+    lines = [line.rstrip() for line in text.splitlines() if line.strip()]
+    chosen = [line for line in lines if _RESULT_WORD.search(line)] or lines
+    return "\n".join(line[:EXCERPT_WIDTH] for line in chosen[-EXCERPT_LINES:])
+
+
+def raw_source(evd: dict[str, Any]) -> bool:
+    """Whether a record's sources are raw run output (every result but a
+    review or a decision), which no check reads, rather than a tracked
+    document."""
+    return evd.get("type") not in DOCUMENT_TYPES
+
+
+def source_problem(root: Path, evd: dict[str, Any], source: dict[str, Any]) -> str | None:
+    """A source a check reads that is missing or changed. Documents (review
+    reports, decisions) must be present and unchanged. Raw output is not read, except that a
+    file still tracked at a pre-decision path under research/evidence/files
+    must keep its pinned bytes."""
+    rel = str(source.get("path", ""))
+    path = root / rel
+    if raw_source(evd) and (not is_under(rel, EVIDENCE_FILES) or not path.is_file()):
+        return None
+    if not path.is_file():
+        return f"missing source {rel}"
+    if sha256_bytes(path.read_bytes()) != source.get("sha256"):
+        return f"source {rel} changed"
+    return None
 
 # Plan data (lead decisions of 2026-12-24): validate checks it on every
 # change (CI research-state), and each claim binds its own context through
@@ -956,6 +1012,20 @@ def _validate_repository_files(state: State, problems: list[str]) -> None:
             problems.append(f"docs/decisions/README.md: does not list the record {name}")
 
 
+def _raw_entry_problems(source: dict[str, Any]) -> list[str]:
+    """Form of a raw-output source entry: its size and its excerpt."""
+    problems = []
+    size = source.get("size")
+    if not isinstance(size, int) or isinstance(size, bool) or size < 0:
+        problems.append(f"raw output {source.get('path')} needs its size in bytes")
+    excerpt = source.get("excerpt")
+    if not isinstance(excerpt, str) or len(excerpt.split("\n")) > EXCERPT_LINES or any(
+            len(line) > EXCERPT_WIDTH for line in excerpt.split("\n")):
+        problems.append(f"raw output {source.get('path')} needs an excerpt of at most "
+                        f"{EXCERPT_LINES} lines of {EXCERPT_WIDTH} characters")
+    return problems
+
+
 def unpinned_result_files(state: State) -> list[str]:
     """Files under research/evidence/files that no evidence record pins.
     Results never re-hash result files (they are bookkeeping), so a gate or
@@ -1295,15 +1365,26 @@ def _validate_claims_and_evidence(state: State, problems: list[str]) -> None:
         if not evd.get("supports") and not evd.get("gate"):
             problems.append(f"{where}: evidence must support at least one claim")
         for source in evd.get("sources", []) or []:  # results and review reports
-            if not is_under(str(source.get("path", "")), "research/evidence/files"):
-                problems.append(f"{where}: result {source.get('path')} must lie under "
-                                "research/evidence/files")
+            rel = str(source.get("path", ""))
+            if raw_source(evd):
+                if not (is_under(rel, EVIDENCE_FILES) or is_under(rel, RAW_OUTPUT)):
+                    problems.append(f"{where}: result {source.get('path')} must lie under "
+                                    f"{RAW_OUTPUT} (or {EVIDENCE_FILES} for a record made "
+                                    "before 2026-12-24)")
+                if is_under(rel, RAW_OUTPUT):
+                    problems += [f"{where}: {p}" for p in _raw_entry_problems(source)]
+            elif not is_under(rel, EVIDENCE_FILES):
+                problems.append(f"{where}: {evd.get('type')} report {source.get('path')} must "
+                                f"lie under {EVIDENCE_FILES}")
+            if not (isinstance(source.get("sha256"), str) and SHA256.fullmatch(source["sha256"])):
+                problems.append(f"{where}: source {source.get('path')} needs its SHA-256")
         tested = evd.get("tested_inputs")
-        if evd.get("gate") and not all(is_under(str(x.get("path", "")),
-                                                "research/evidence/files/gates")
-                                       for x in evd.get("sources", []) or []):
-            problems.append(f"{where}: a gate result's files lie under "
-                            "research/evidence/files/gates")
+        if evd.get("gate") and not all(
+                is_under(str(x.get("path", "")), f"{EVIDENCE_FILES}/gates")
+                or is_under(str(x.get("path", "")), f"{RAW_OUTPUT}/gates")
+                for x in evd.get("sources", []) or []):
+            problems.append(f"{where}: a gate result's output lies under {RAW_OUTPUT}/gates "
+                            f"(or {EVIDENCE_FILES}/gates for a record made before 2026-12-24)")
         if evd.get("gate") and not (isinstance(evd.get("tree_digest"), str)
                                     and SHA256.fullmatch(evd["tree_digest"])):
             problems.append(f"{where}: a gate result needs its tree_digest")
@@ -1341,12 +1422,9 @@ def _validate_claims_and_evidence(state: State, problems: list[str]) -> None:
                 if _bad_path(rel):
                     problems.append(f"{where}: {field_name} path {rel!r} is not in normal form")
         for source in evd.get("sources", []) or []:
-            source_path = state.root / str(source.get("path", ""))
-            digest = sha256_bytes(source_path.read_bytes()) if source_path.is_file() else None
-            if digest is None:
-                problems.append(f"{where}: missing source {source.get('path')}")
-            elif digest != source.get("sha256"):
-                problems.append(f"{where}: source {source.get('path')} changed")
+            problem = source_problem(state.root, evd, source)
+            if problem:
+                problems.append(f"{where}: {problem}")
 
 
     review_digests = {s.get("sha256") for e in state.evidence.values()

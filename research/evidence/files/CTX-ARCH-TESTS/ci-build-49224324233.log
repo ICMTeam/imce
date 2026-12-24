@@ -1,2 +1,0 @@
-{"conclusion":"failure","databaseId":49224324233,"event":"workflow_dispatch","headBranch":"ctx/ctx-f-linalg","headSha":"6aaf3249149a57ef4c107a6a1808f351ad68364b","jobs":[{"conclusion":"failure","name":"cpu (cpu-release, g++-15)"},{"conclusion":"failure","name":"cpu (cpu-release, clang++-21)"},{"conclusion":"failure","name":"cpu (cpu-debug, clang++-21)"},{"conclusion":"failure","name":"cpu (cpu-debug, g++-15)"}],"status":"completed","url":"https://github.com/ICMTeam/imce/actions/runs/49224324233"}
-

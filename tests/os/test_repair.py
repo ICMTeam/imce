@@ -11,6 +11,8 @@ from __future__ import annotations
 import glob
 import hashlib
 import json
+import os
+import re
 import subprocess
 import sys
 import time
@@ -92,15 +94,43 @@ def pre_repair_tool():
     return _PRE_TOOL
 
 
+def pre_decision_records(root: Path, claims: set[str]) -> None:
+    """Gives every record the form records had before the lead decision of
+    2026-12-24 (third): a result file under research/evidence/files, without
+    size or excerpt. Records of the earlier formats predate that decision,
+    so the earlier tool sees them as it wrote them. Only the records about
+    ``claims`` change."""
+    for path in sorted((root / "research/evidence").glob("EVD-*.yaml")):
+        data = yaml.safe_load(path.read_text())
+        if not claims & set(data.get("supports") or []):
+            continue
+        moved = False
+        for source in data.get("sources") or []:
+            rel = source.get("path", "")
+            if rel.startswith(".imce-evidence/"):
+                old = "research/evidence/files/" + rel[len(".imce-evidence/"):]
+                (root / old).parent.mkdir(parents=True, exist_ok=True)
+                (root / rel).replace(root / old)
+                source["path"] = old
+                source.pop("size", None)
+                source.pop("excerpt", None)
+                moved = True
+        if moved:
+            path.write_text(yaml.safe_dump(data, sort_keys=False))
+
+
 def legacy_review_subject(state, ctx_id: str) -> str:
     """The review subject as the tool recorded it before 2026-12-23,
     computed by that tool on the same files."""
+    pre_decision_records(state.root, {c for c, v in state.claims.items()
+                                      if v.get("context") == ctx_id})
     old_model, old_ops = pre_repair_tool()
     return old_ops.review_subject(old_model.load(state.root), ctx_id)
 
 
 def pre_repair_fingerprint(state, claim_id: str) -> str:
     """The seal fingerprint the pre-repair tool computes for the same files."""
+    pre_decision_records(state.root, {claim_id})
     old_model, old_ops = pre_repair_tool()
     return old_ops.claim_fingerprint(old_model.load(state.root), claim_id)
 
@@ -520,7 +550,7 @@ class P4EarlierRecordsStayValid(FixtureCase):
         for evd_id, verdict, command, stamp in (
                 ("EVD-CORE-F", "fail", "old", "2030-01-01T00:00:01+00:00"),
                 ("EVD-CORE-P", "pass", "new", "2030-01-01T00:00:02+00:00")):
-            name = f"research/evidence/files/CTX-CORE/{evd_id}.json"
+            name = f".imce-evidence/CTX-CORE/{evd_id}.json"
             write(self.fx.root, name, "{}")
             ops.add_evidence(self.fx.state(), evd_id, "test", "ci", verdict, command, [name],
                              ["core"], ["CLM-CORE"])
@@ -559,7 +589,7 @@ class P4EarlierRecordsStayValid(FixtureCase):
 
     def test_an_earlier_review_survives_a_rerun_on_unchanged_content(self) -> None:
         self.make_legacy_core()
-        files = "research/evidence/files/CTX-CORE/"
+        files = ".imce-evidence/CTX-CORE/"
         write(self.fx.root, files + "rerun.json", '{"passed": 3}')
         begin = ops.inputs_digest(self.fx.state(), ["core"])
         ops.add_evidence(self.fx.state(), "EVD-CORE-RERUN", "test", "ci", "pass", "ctest",
@@ -577,7 +607,7 @@ class P4EarlierRecordsStayValid(FixtureCase):
         content that tests only core is cited (appended, or in place of the
         reviewed result)."""
         self.make_legacy_core(tested=["core", "docs/OS.md"] if extra else None)
-        files = "research/evidence/files/CTX-CORE/"
+        files = ".imce-evidence/CTX-CORE/"
         write(self.fx.root, files + "rerun.json", '{"passed": 3}')
         begin = ops.inputs_digest(self.fx.state(), list(again))
         ops.add_evidence(self.fx.state(), "EVD-CORE-RERUN", "test", "ci", "pass", "ctest",
@@ -801,14 +831,14 @@ class P6TrackedTreeDigest(FixtureCase):
     def test_a_link_counts_by_its_text_alone_in_the_whole_tree_digest(self) -> None:
         write(self.fx.root, "AGENTS.md", "agents\n")
         (self.fx.root / "abs").symlink_to(f"{self.fx.root}/scratch/../AGENTS.md")
-        (self.fx.root / "receipt").symlink_to("research/evidence/files/gates/future.json")
+        (self.fx.root / "receipt").symlink_to(".imce-evidence/gates/future.json")
         commit_all(self.fx.root, "fixture")
         before = ops.gate_tree_digest(self.fx.state())
         write(self.fx.root, "scratch", "an untracked file on the route\n")
         self.assertEqual(ops.gate_tree_digest(self.fx.state()), before)  # creation
         (self.fx.root / "scratch").unlink()
         self.assertEqual(ops.gate_tree_digest(self.fx.state()), before)  # removal
-        write(self.fx.root, "research/evidence/files/gates/future.json", "{}")
+        write(self.fx.root, ".imce-evidence/gates/future.json", "{}")
         commit_all(self.fx.root, "an excluded target, now tracked")
         self.assertEqual(ops.gate_tree_digest(self.fx.state()), before)
         (self.fx.root / "receipt").unlink()
@@ -824,10 +854,10 @@ class P7ReviewsJudgeContent(FixtureCase):
     def test_results_are_not_part_of_the_review_subject(self) -> None:
         self.fx.deliver("CTX-CORE", "core", "double", "claude", "codex")
         subject = ops.review_subject(self.fx.state(), "CTX-CORE")
-        write(self.fx.root, "research/evidence/files/CTX-CORE/rerun.json", '{"passed": 3}')
+        write(self.fx.root, ".imce-evidence/CTX-CORE/rerun.json", '{"passed": 3}')
         begin = ops.inputs_digest(self.fx.state(), ["core"])
         ops.add_evidence(self.fx.state(), "EVD-CORE-RERUN", "test", "ci", "pass", "ctest",
-                         ["research/evidence/files/CTX-CORE/rerun.json"], ["core"],
+                         [".imce-evidence/CTX-CORE/rerun.json"], ["core"],
                          ["CLM-CORE"], begin=begin)
         self.assertEqual(ops.review_subject(self.fx.state(), "CTX-CORE"), subject)
         self.assertFalse(any(b.startswith("no independent accepting review")
@@ -991,6 +1021,39 @@ class P11Loop(unittest.TestCase):
                           "lane2-20260104T000000Z.log"])
 
 
+class FetchBound(unittest.TestCase):
+    """A fetch of origin that hangs (SSH on some hosts) is cut off after
+    IMCE_FETCH_TIMEOUT seconds, and release_passed then reports no pass."""
+
+    SCRIPT = P11Loop.SCRIPT
+    function = P11Loop.function
+
+    def test_every_fetch_is_bounded(self) -> None:
+        text = self.SCRIPT.read_text()
+        self.assertIn('fetch_limit="${IMCE_FETCH_TIMEOUT:-120}"', text)
+        fetches = [line for line in text.splitlines()
+                   if re.search(r"\bgit\b.*\bfetch\b", line) and not line.lstrip().startswith("#")]
+        self.assertEqual(len(fetches), 1, fetches)
+        self.assertIn('timeout --kill-after=10 "$fetch_limit" git', fetches[0])
+
+    def test_a_hung_fetch_is_cut_off_and_counts_as_no_pass(self) -> None:
+        bin_dir = Path(self.enterContext(__import__("tempfile").TemporaryDirectory()))
+        fake = bin_dir / "git"
+        fake.write_text("#!/bin/sh\ncase \" $* \" in *\" fetch \"*) exec sleep 30;; esac\n"
+                        "echo unexpected git \"$@\" >&2; exit 3\n")
+        fake.chmod(0o755)
+        env = dict(os.environ, PATH=f"{bin_dir}:{os.environ['PATH']}")
+        script = ('fetch_limit=1\n' + self.function("fetch_main")
+                  + self.function("last_gate") + self.function("release_passed")
+                  + f'release_passed "{bin_dir}"; echo "rc=$?"')
+        start = time.monotonic()
+        out = subprocess.run(["bash", "-c", script], capture_output=True, text=True,
+                             env=env, timeout=25)
+        self.assertLess(time.monotonic() - start, 20)
+        self.assertEqual(out.stdout.strip(), "rc=1", out.stderr)
+        self.assertNotIn("unexpected git", out.stderr)  # no worktree after a failed fetch
+
+
 class P12StaleFiles(FixtureCase):
     def test_a_rule_for_a_missing_tool_and_an_unlisted_decision_are_refused(self) -> None:
         write(self.fx.root, ".claude/settings.json", json.dumps({"permissions": {"allow": [
@@ -1023,7 +1086,7 @@ class P2FailureRetestScope(FixtureCase):
 
     def record(self, evd_id: str, verdict: str, tested: list[str], stamp: str,
                command: str = "check", config: str | None = None, kind: str = "test") -> None:
-        name = f"research/evidence/files/CTX-CORE/{evd_id}.json"
+        name = f".imce-evidence/CTX-CORE/{evd_id}.json"
         write(self.fx.root, name, "{}")
         ops.add_evidence(self.fx.state(), evd_id, kind, "ci", verdict, command, [name],
                          tested, ["CLM-CORE"], config=config)

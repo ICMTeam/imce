@@ -88,10 +88,21 @@ statement: 'The OS tests pass, and for each of the following they include a case
   spellings included), as well as references that are not a list; that evidence
   add and claim seal refuse a claim whose context''s references or declared inputs
   break that rule, and claim seal one citing a result whose tested path breaks it,
-  writing no record and no seal. Indirect or non-normal spellings are refused, not
-  supported. The claim is what these tests show; it is not a proof that no other
-  state escapes the checks.'
-status: verified
+  writing no record and no seal. For the lead decision of 2026-12-24 (third) they
+  show that a run''s result is recorded only from raw output under .imce-evidence/
+  (ignored by Git; a whole-tree run under .imce-evidence/gates/), keeping its SHA-256,
+  its size and an excerpt of at most 20 result lines of at most 240 characters,
+  while review and decision reports stay under research/evidence/files; that validate
+  refuses a record without that form; that deleting or changing the raw output changes
+  no answer of validate, glue, status, next, the gates or the seal, while a changed
+  report, or a changed file still present at a pre-decision path, is reported; that
+  the queue saves results only under .imce-evidence/; that every brief holds the
+  numeric domain section of docs/OS.md, which leaves the exported binding rules
+  unchanged, and that the review prompt makes a counterexample outside that domain
+  non-blocking; and that autodev bounds every fetch of origin, so a hung fetch counts
+  as no pass. Indirect or non-normal spellings are refused, not supported. The claim
+  is what these tests show; it is not a proof that no other state escapes the checks.'
+status: proposed
 inputs:
 - tools/imce_os
 - tests/os

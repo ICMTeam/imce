@@ -681,26 +681,48 @@ def add_evidence(state: State, evd_id: str, kind: str, by: str, verdict: str,
             raise StateError(f"a review by the implementer {by} is not independent")
     before = set(validate(state))
     entries = []
+    checkout = model._is_checkout_root(state.root.resolve())
     for rel in sources:
         rel = norm_path(rel)
         path = state.root / rel
-        if not path.is_file() or path.is_symlink():
-            raise StateError(f"source {rel} is not a regular file")
-        if model._is_checkout_root(state.root.resolve()) and subprocess.run(
-                ["git", "-C", str(state.root), "check-ignore", "-q", "--no-index", "--", rel],
-                capture_output=True).returncode == 0:
-            raise StateError(f"source {rel} is ignored by Git and would not be committed")
-        digest = sha256_bytes(path.read_bytes())
-        if model._is_checkout_root(state.root.resolve()) and _git_rewrites(state, rel):
-            raise StateError(f"{rel}: Git may rewrite its line endings on commit, breaking "
-                             "its pin; keep result files under research/evidence/files "
-                             "(marked -text by research/evidence/.gitattributes)")
+        if model._bad_path(rel):
+            raise StateError(f"source {rel!r}: give a repository path in normal form")
+        if not path.is_file() or path.is_symlink() or (
+                model._resolved(state.root, rel) or "") != rel:
+            raise StateError(f"source {rel} is not a regular file reached without links")
+        ignored = checkout and subprocess.run(
+            ["git", "-C", str(state.root), "check-ignore", "-q", "--no-index", "--", rel],
+            capture_output=True).returncode == 0
+        data = path.read_bytes()
+        digest = sha256_bytes(data)
         for other_id, other in sorted(state.evidence.items()):
             if other.get("type") == "review" and any(
                     x.get("sha256") == digest for x in other.get("sources", []) or []):
                 if kind == "review":
                     raise StateError(f"the same report is already recorded as {other_id}")
                 raise StateError(f"{rel} cites review report of {other_id} as a result")
+        if model.raw_source({"type": kind}):
+            # Raw run output (lead decision of 2026-12-24, third): kept out
+            # of the repository; the record keeps digest, size and excerpt.
+            area = f"{model.RAW_OUTPUT}/gates" if gate else model.RAW_OUTPUT
+            if not is_under(rel, area) or rel == area:
+                raise StateError(f"{rel}: a run's raw output is saved under {area}/ (untracked, "
+                                 "ignored by Git); only review and decision reports are kept "
+                                 "in the repository")
+            if checkout and not ignored:
+                raise StateError(f"{rel}: raw output must be ignored by Git (add "
+                                 f"/{model.RAW_OUTPUT}/ to .gitignore)")
+            entries.append({"path": rel, "sha256": digest, "size": len(data),
+                            "excerpt": model.output_excerpt(data, state.root)})
+            continue
+        if not is_under(rel, model.EVIDENCE_FILES):
+            raise StateError(f"{rel}: a {kind} report is kept under {model.EVIDENCE_FILES}/")
+        if ignored:
+            raise StateError(f"source {rel} is ignored by Git and would not be committed")
+        if checkout and _git_rewrites(state, rel):
+            raise StateError(f"{rel}: Git may rewrite its line endings on commit, breaking "
+                             "its pin; keep result files under research/evidence/files "
+                             "(marked -text by research/evidence/.gitattributes)")
         entries.append({"path": rel, "sha256": digest})
     if gate is None and kind != "review" and begin is not None \
             and begin != inputs_digest(state, tested):
@@ -902,7 +924,8 @@ def claim_inputs(state: State, claim: dict[str, Any]) -> list[str]:
     for evd_id in claim.get("evidence", []) or []:
         evd = state.evidence.get(evd_id, {})
         for source in evd.get("sources", []) or []:
-            if not _bookkeeping(source["path"]):  # result files are pinned by SHA-256
+            # Result files are pinned by SHA-256; raw output is not read.
+            if not _bookkeeping(source["path"]) and not model.raw_source(evd):
                 paths.append(source["path"])
         paths.extend((evd.get("tested_inputs") or {}).keys())
     return sorted(set(paths))
@@ -915,7 +938,8 @@ def result_inputs(state: State, claim: dict[str, Any]) -> list[str]:
         evd = state.evidence.get(evd_id, {})
         if evd.get("type") == "review":
             continue
-        paths.extend(x["path"] for x in evd.get("sources", []) or [])
+        paths.extend(x["path"] for x in evd.get("sources", []) or []
+                     if not is_under(x["path"], model.RAW_OUTPUT))
         paths.extend((evd.get("tested_inputs") or {}).keys())
     return sorted(set(paths))
 
@@ -1251,15 +1275,15 @@ def context_health(state: State, ctx_id: str, _memo: dict[str, list[str]] | None
             if evd_id in state.evidence and snap != _evidence_snapshot(state.evidence[evd_id]):
                 problems.append(f"evidence {evd_id} changed since gluing")
         # Every record about the node's claims (failures and the passes that
-        # resolve them included) keeps its result files.
+        # resolve them included) keeps its review reports.
         claims = {c for c, v in state.claims.items() if v.get("context") == ctx_id}
         for evd_id, evd in sorted(state.evidence.items()):
             if not claims & set(evd.get("supports") or []):
                 continue
             for source in evd.get("sources", []) or []:
-                path = state.root / str(source.get("path", ""))
-                if not path.is_file() or sha256_bytes(path.read_bytes()) != source.get("sha256"):
-                    problems.append(f"evidence {evd_id}: source {source.get('path')} changed")
+                problem = model.source_problem(state.root, evd, source)
+                if problem:  # review reports; raw output is never read
+                    problems.append(f"evidence {evd_id}: {problem}")
         if not inputs_current(state, ctx_id, manifest):
             problems.append("an input's exports changed since gluing (or it lost its manifest)")
     for dep in context_inputs(ctx):
@@ -1776,6 +1800,9 @@ def build_context(state: State, ctx_id: str, limit: int = 60000) -> tuple[str, d
     rules = _section(state.root / "docs" / "OS.md", "binding-rules")
     if rules:
         add("Operating rules", rules, "docs/OS.md#binding-rules")
+    domain = _section(state.root / "docs" / "OS.md", "numeric-domain")
+    if domain:  # binds nodes started after the lead decision of 2026-12-24
+        add("Numeric domain", domain, "docs/OS.md#numeric-domain")
     add(f"Context {ctx_id} (status: {ctx.get('status')})",
         "```yaml\n" + state.files[ctx_id].read_text(encoding="utf-8")
         + "```", state.rel(ctx_id))

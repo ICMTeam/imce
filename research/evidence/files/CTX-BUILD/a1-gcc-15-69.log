@@ -1,1 +1,0 @@
-rm: cannot remove 'build/cpu-debug/cmake/tests/unsafe-git_unreadable_dir/sub': Permission denied
