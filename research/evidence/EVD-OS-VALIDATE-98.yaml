@@ -1,0 +1,44 @@
+kind: Evidence
+id: EVD-OS-VALIDATE-98
+type: test
+by: claude
+verdict: pass
+commit: 273f6ea04f014e3a1945cc9b0f4df1f75dc9919e
+command: tools/imce-os validate
+recorded_at: '2026-12-24T07:55:36+00:00'
+sources:
+- path: research/evidence/files/CTX-OS/validate-98.txt
+  sha256: 5ffdea24d197645cc7d5b58a37d7fc4ffe711c3c1064abcbbe87154ff0cca511
+tested_inputs:
+  docs/CODING_STANDARD.md: 7d76b3fcb4b9d741de777355892f32a5cdfaf43ca9957b3aa573f10d433c1362
+  docs/OS.md: 2de4904639a54ebbab4ef6fecb6b4dec947e24dc5dbc3cf2775ef2d23cbfc51e
+  docs/PLAN.md: c3f2ade86ddd8d7848659fb98131ed575b57e0cbaefe2a200cbc6dd2dfe4e7b1
+  docs/architecture/README.md: 950945681c88714d92524f231ac6b157538887a336cd505a77ebd819a5030dab
+  docs/architecture/applications.md: d79a6c4d59c3e887d4256a64d02c8b440458bd72663af563efc4eb8997415ce5
+  docs/architecture/modules.csv: 3856a1c8c380080b5be588aae6de5269dff92ccdd68cd73866d0b0b63507b2f2
+  docs/decisions: a51543a59e8b2c45c1adb10aa311210000c8bbe75dbddd6553e972af175f9df8
+  docs/decisions/README.md: 8931075dbbb0ffaaa15555c6bcb4a4c8df6cdcc72fd47dcecc13e8c2d23b635f
+  docs/environment/gpu-host.md: 02736224e0a9a0ff240cef53e074ecb38a6e2a9bfff4e37cd749d75c957e368c
+  docs/mathematics/benchmarks.md: 3771ea5fe765b004b39d03ff29cb3a83f8c3578d69f8372f8c27e45a509ab388
+  docs/mathematics/error-and-cost.md: 7adf63746784ca5745bbc8b55970edfdcbf11bfd10a6ae6f22fa556d2d0e39fe
+  docs/mathematics/learning-experiment.md: 454fb0780cd032029aa1a2704e79b890baacdd40a90a3a9973fac00b08829b4d
+  docs/references.lock: 56b7c79a42cb1d9420a6e3175a2416ac64585058294d60e94834d0febd2a1ae7
+  research/history: 956cd10b4e2bb85a5fc23d4d2a12d1ba290de6fc473c7028468dc5e82c0e7a45
+  research/interfaces: 3b863d616317850d4f085f7f5d135031e20aa1f8205d8cd008e969396a3027d6
+  research/overlaps: 1f0f3cc425d3225277fa82a5b28c91f4bac740c5f03a0e6b7c9852a3d7068939
+  research/evidence/.gitattributes: 60966ee83fcc3fa00c30538f3e33069a7ae2ebc26b25d830b38f423dc84dfa63
+  tools/imce-os: db3ddf9fdca51d8a615611da9d1b0dd3a3366524ebbf758bfd54fb23a7e041df
+  tools/imce_os: 310d1dc6cdb2082eb3f6990670f10a8896471e4bd6754a3c17aff42ffd593fd2
+  tools/autodev.sh: 5a86590e1cd7e502ce4f6406009a8ba9dac47a508afdcd7dccc5e145aed600e4
+  tests/os: f56853772eeed89026108d2bc14eb42f1a463a4001b5215f0303a4c4bfda9b9c
+  .claude/settings.json: 99bd893de721037b07038f6d9072085c0c3ef3bd6cad056b047237840615d422
+  .claude/skills/imce-dev: 8bb8938b45b7abac140989c973b5330cc7da55660f49dbb6a26b0506c12a8965
+  CLAUDE.md: 48070ce4dc18c6fc297a6b586ee11916d0668f848568f9f351590043d7ff9c19
+  AGENTS.md: 8c43046d1521c7cfad353da05759ae7374faa4e33995b9b99da4b31c306d4088
+  README.md: 1dcbee28b886fbbafcdd64a64fb99d2fe7c4aaf9c742490b232f1e6cf6367ff5
+supports:
+- CLM-OS-VALID
+claim_specs:
+  CLM-OS-VALID: 305e7cb84ece0290baf69aea06a7f4bfaf5c0fbb5c0532ae8e8b19bf92d950fa
+input_exports: {}
+subject: 988ae987ee4b003cc3aeadf3886a983bd628fc392c029cf705cf220e91759c08

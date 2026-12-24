@@ -15,4 +15,6 @@ inputs:
 - docs/architecture/README.md
 - tools/imce_os
 - tests/os
-evidence: []
+evidence:
+- EVD-OS-VALIDATE-98
+- EVD-OS-TESTS-99
