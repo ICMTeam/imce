@@ -9,12 +9,11 @@
  * the top 24 bits of one 32-bit output (or of one 64-bit output) times
  * @f$2^{-24}@f$, `double` the top 53 bits of one 64-bit output, or of the
  * 64-bit word made of two 32-bit outputs (the first one the high half),
- * times @f$2^{-53}@f$. Both are exact, lie in @f$[0, 1)@f$ and are
- * annotated IMCE_HOST_DEVICE.
+ * times @f$2^{-53}@f$. Both are exact and lie in @f$[0, 1)@f$.
  *
- * The distributions are host code. Each is made by a factory, which
- * refuses parameters outside its domain with ErrorCode::kInvalidArgument,
- * and draws with `Sample(g)`:
+ * UniformUnit and the distributions are host code. Each distribution is
+ * made by a factory, which refuses parameters outside its domain with
+ * ErrorCode::kInvalidArgument, and draws with `Sample(g)`:
  *
  * - UniformDistribution: @f$a + (b - a) U@f$ for finite @f$a < b@f$ with
  *   @f$b - a@f$ finite; a value that rounds to @f$b@f$ is replaced by the
@@ -27,13 +26,16 @@
  *   \cos(2 \pi U_2)@f$ from two uniforms, for finite @f$\mu@f$ and finite
  *   @f$\sigma > 0@f$; @f$|z|@f$ is at most
  *   @f$\sqrt{2 \cdot 24 \ln 2} \approx 5.8@f$ for `float` and
- *   @f$\sqrt{2 \cdot 53 \ln 2} \approx 8.6@f$ for `double`.
+ *   @f$\sqrt{2 \cdot 53 \ln 2} \approx 8.6@f$ for `double`; the standard
+ *   normal @f$z@f$ is formed first and @f$\mu + \sigma z@f$ with one
+ *   rounding (fused multiply-add).
  * - ExponentialDistribution: @f$-\ln(1 - U)/\lambda@f$ for finite
  *   @f$\lambda > 0@f$.
  * - GammaDistribution: Marsaglia and Tsang ("A simple method for
  *   generating gamma variables", ACM TOMS 26, 2000) for shape
  *   @f$k \ge 1@f$; for @f$k < 1@f$ a gamma variable of shape @f$k + 1@f$
- *   times @f$(1 - U)^{1/k}@f$; times the scale. Shape and scale finite and
+ *   times @f$(1 - U)^{1/k}@f$ (formed without an intermediate overflow or
+ *   underflow); times the scale. Shape and scale finite and
  *   positive.
  * - PoissonDistribution: inversion by sequential search for a mean below
  *   10, otherwise the transformed rejection PTRS of Hörmann ("The
@@ -74,7 +76,6 @@
 #include "imce/foundation/core/status.h"
 #include "imce/foundation/core/types.h"
 #include "imce/foundation/random/engines.h"
-#include "imce/foundation/runtime/annotations.h"
 
 namespace imce {
 
@@ -97,7 +98,7 @@ namespace internal_random_distributions {
  * @ingroup imce_foundation
  */
 template <RandomEngine G>
-IMCE_HOST_DEVICE constexpr std::uint64_t Next64(G& g) {
+constexpr std::uint64_t Next64(G& g) {
   if constexpr (std::same_as<typename G::result_type, std::uint64_t>) {
     return g();
   } else {
@@ -130,7 +131,7 @@ bool FinitePositive(T x) {
  * @ingroup imce_foundation
  */
 template <RandomReal T, RandomEngine G>
-IMCE_HOST_DEVICE constexpr T UniformUnit(G& g) {
+constexpr T UniformUnit(G& g) {
   if constexpr (std::same_as<T, float>) {
     if constexpr (std::same_as<typename G::result_type, std::uint32_t>) {
       return static_cast<float>(g() >> 8U) * 0x1p-24F;
@@ -295,8 +296,8 @@ class NormalDistribution {
     const T u1 = T{1} - UniformUnit<T>(g);
     const T u2 = UniformUnit<T>(g);
     const T radius = std::sqrt(T{-2} * std::log(u1));
-    return mean_ +
-           (stddev_ * radius * std::cos(T{2} * std::numbers::pi_v<T> * u2));
+    const T z = radius * std::cos(T{2} * std::numbers::pi_v<T> * u2);
+    return std::fma(stddev_, z, mean_);
   }
 
  private:
@@ -389,11 +390,30 @@ class GammaDistribution {
     }
     const T boosted = MarsagliaTsang(g, shape_ + T{1});
     const T u = T{1} - UniformUnit<T>(g);
-    return scale_ * boosted * std::pow(u, T{1} / shape_);
+    return Corrected(boosted, u);
   }
 
  private:
   GammaDistribution(T shape, T scale) : shape_(shape), scale_(scale) {}
+
+  // scale * boosted * u^(1/shape) without an intermediate overflow or
+  // underflow: the mantissas of boosted and scale times 2^f, with
+  // f = e - floor(e) for e = log2(u) / shape, scaled once by ldexp by the
+  // sum of the exponents.
+  [[nodiscard]] T Corrected(T boosted, T u) const {
+    const T exponent = std::log2(u) / shape_;
+    // Below -2^20 the result underflows to zero whatever the mantissas.
+    constexpr T kLowest = -T{1048576};
+    const T whole = std::floor(exponent < kLowest ? kLowest : exponent);
+    int boosted_exponent = 0;
+    int scale_exponent = 0;
+    const T boosted_mantissa = std::frexp(boosted, &boosted_exponent);
+    const T scale_mantissa = std::frexp(scale_, &scale_exponent);
+    const T mantissa = boosted_mantissa * scale_mantissa *
+                       std::exp2(exponent < kLowest ? T{0} : exponent - whole);
+    return std::ldexp(
+        mantissa, boosted_exponent + scale_exponent + static_cast<int>(whole));
+  }
 
   // A gamma variable of shape k >= 1 and scale 1.
   template <RandomEngine G>
@@ -489,7 +509,8 @@ class PoissonDistribution {
     return k;
   }
 
-  // PTRS (Hörmann 1993), as in his paper's algorithm.
+  // PTRS (Hörmann 1993), as in his paper's algorithm; a pair with u = -1/2
+  // or v = 0, where its formulas are not defined, is drawn again.
   template <RandomEngine G>
   std::int64_t Ptrs(G& g) const {
     const double root = std::sqrt(mean_);
@@ -502,6 +523,9 @@ class PoissonDistribution {
       const double u = UniformUnit<double>(g) - 0.5;
       const double v = UniformUnit<double>(g);
       const double us = 0.5 - std::fabs(u);
+      if (us <= 0) {
+        continue;  // u = -1/2: the transformation is not defined
+      }
       const double k = std::floor(((((2 * a) / us) + b) * u) + mean_ + 0.43);
       if (us >= 0.07 && v <= v_r) {
         return static_cast<std::int64_t>(k);
@@ -509,9 +533,12 @@ class PoissonDistribution {
       if (k < 0 || (us < 0.013 && v > us)) {
         continue;
       }
+      if (v <= 0) {
+        continue;  // log(0); this pair is drawn again
+      }
       const double left =
           std::log(v) + std::log(inverse_alpha) - std::log((a / (us * us)) + b);
-      if (v > 0 && left <= -mean_ + (k * log_mean) - LogFactorial(k)) {
+      if (left <= -mean_ + (k * log_mean) - LogFactorial(k)) {
         return static_cast<std::int64_t>(k);
       }
     }

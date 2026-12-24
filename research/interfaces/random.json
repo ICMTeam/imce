@@ -35,7 +35,6 @@
   ],
   "host_and_device": [
     "Philox4x32Block",
-    "UniformUnit",
     "FillBits",
     "FillUniform"
   ],
@@ -43,7 +42,7 @@
     "RandomEngine",
     "RandomReal"
   ],
-  "device": "the engines' generation functions and UniformUnit are annotated IMCE_HOST_DEVICE; FillBits and FillUniform run through ParallelFor in the space of the view and give on the device the same bits as on the host; distributions and point sets are host code",
+  "device": "the engines' generation functions are annotated IMCE_HOST_DEVICE; FillBits and FillUniform run through ParallelFor in the space of the view and give on the device the same bits as on the host; UniformUnit, the distributions and the point sets are host code",
   "sobol": "Joe-Kuo new-joe-kuo-6.21201, dimensions 1 to 1024, Gray-code order, indices below 2^32",
   "providers": []
 }

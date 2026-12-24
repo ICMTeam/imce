@@ -2,42 +2,47 @@ kind: Claim
 id: CLM-RANDOM-ENGINES-DISTRIBUTIONS
 context: CTX-F-RANDOM
 acceptance: A1
-statement: 'foundation/random provides the engines Philox4x32 (Philox4x32-10), Pcg32,
-  SplitMix64 and Xoroshiro128PlusPlus (engines.h), each a RandomEngine, and engines_test
-  shows that they produce the published known answers: the three philox4x32 10 vectors
-  of Random123 and output 10000 of C++26 philox4x32 (1955073260), the first six outputs
-  of pcg32_srandom_r(42, 54), the first five SplitMix64 outputs from the state 1234567
-  and the first ten xoroshiro128++ outputs from the state {1, 2}, each constant recomputed
-  from the published algorithm by tests/reference_values.py (ctest imce.foundation.random.reference_values);
-  that the Philox counter carries across its four words and wraps at 2^128, and Discard
-  and At agree with stepping; and that each engine''s saved State, restored by FromState
-  (directly and from its bytes, after 0 to 8 outputs), continues the same 40 outputs,
-  while FromState refuses a Philox word position above 4, an even Pcg32 increment and
-  the all-zero xoroshiro128++ state with kInvalidArgument. distributions.h provides
-  UniformUnit and, for float and double, UniformDistribution, NormalDistribution (Box–Muller),
-  ExponentialDistribution and GammaDistribution (Marsaglia–Tsang), PoissonDistribution
-  (inversion below mean 10, PTRS above; mean at most 1e9), UniformIntDistribution,
-  MultivariateNormalDistribution and UnitSphereDistribution; their factories refuse
-  parameters outside the stated domains with kInvalidArgument (and the multivariate
-  normal mismatched sizes with kShape), as distributions_test shows at each documented
-  boundary. distributions_test shows with scripted engine outputs the exact values
-  of UniformUnit, the replacement of a uniform sample that rounds to b, the rejection
-  of UniformIntDistribution and its extreme ranges, and the Box–Muller and exponential
-  formulas; with Philox4x32 at fixed seeds it shows, at significance 1e-6, the uniform,
-  normal, exponential and gamma (shapes 0.5, 1, 2.5, 3 and 20) samples within the
-  Dvoretzky–Kiefer–Wolfowitz threshold of the exact CDF in Kolmogorov–Smirnov distance,
-  the Poisson (means 0.5, 4, 9.5, 10, 30 and 250) and uniform integer counts below
-  the chi-square quantile of the exact probabilities, the multivariate normal samples
-  equal to mean plus Cholesky factor times the standard normals drawn in order (within
-  the rounding bound of the test) with sample mean and covariance within six standard
-  errors, and sphere points of unit norm with uniform marginals (d = 1, 2 and 3) and
-  E[x_1^2] = 1/10 for d = 10. ctest imce.foundation.random.interface compiles a probe
-  generated from research/interfaces/random.json against the headers, and its six
-  mutant tests show altered copies refused. These pass in the full build and ctest of cpu-debug and
-  cpu-release with g++-15 and clang++-21, and in the CUDA builds cuda-gcc-debug and
-  cuda-gcc-release, where nvcc compiles the tests (imce.foundation.random.<name>.cuda).
-  The statistical tests can detect only departures their statistics see at these sample
-  sizes.'
+statement: 'foundation/random provides the engines Philox4x32 (Philox4x32-10), Pcg32, SplitMix64
+  and Xoroshiro128PlusPlus (engines.h), each a RandomEngine, and engines_test shows that they
+  produce the published known answers: the three philox4x32 10 vectors of Random123 and output
+  10000 of C++26 philox4x32 (1955073260), the first six outputs of pcg32_srandom_r(42, 54),
+  the first five SplitMix64 outputs from the state 1234567 and the first ten xoroshiro128++
+  outputs from the state {1, 2}, each constant recomputed from the published algorithm by
+  tests/reference_values.py (ctest imce.foundation.random.reference_values); that the Philox
+  counter carries across its four words and wraps at 2^128, and Discard and At agree with
+  stepping; and that each engine''s saved State, restored by FromState (directly and from
+  its bytes, after 0 to 8 outputs), continues the same 40 outputs, while FromState refuses
+  a Philox word position above 4, an even Pcg32 increment and the all-zero xoroshiro128++
+  state with kInvalidArgument. distributions.h provides UniformUnit and, for float and double,
+  UniformDistribution, NormalDistribution (Box–Muller), ExponentialDistribution, GammaDistribution
+  (Marsaglia–Tsang), PoissonDistribution (inversion below mean 10, PTRS above; mean at most
+  1e9), UniformIntDistribution, MultivariateNormalDistribution and UnitSphereDistribution,
+  all host code; their factories refuse parameters outside the stated domains with kInvalidArgument
+  (and the multivariate normal mismatched sizes with kShape), as distributions_test shows
+  at each documented boundary. distributions_test shows with scripted engine outputs the exact
+  values of UniformUnit, the replacement of a uniform sample that rounds to b, the rejection
+  of UniformIntDistribution and its extreme ranges, normal samples (positive, negative and
+  zero) within a stated rounding bound of mean + stddev sqrt(-2 ln(1 - U1)) cos(2 pi U2) evaluated
+  in long double, including stddev equal to the largest finite value without overflow, the
+  exponential formula, and gamma samples of shape below 1 within a stated bound of the documented
+  value at the largest scale, at a scale near the smallest normal and where u^(1/k) underflows.
+  With Philox4x32 at fixed seeds it shows the uniform, normal, exponential and gamma (shapes
+  0.5, 1, 2.5, 3 and 20) samples within the Dvoretzky–Kiefer–Wolfowitz threshold of the exact
+  CDF in Kolmogorov–Smirnov distance at significance 1e-6 (non-finite samples are rejected),
+  the Poisson (means 0.5, 4, 9.5, 10, 30 and 250) and uniform integer counts below the upper
+  1e-6 quantile of the limiting chi-square distribution (computed by inverting the incomplete
+  gamma function and checked against 23.92812 and 46.86302 for 1 and 10 degrees of freedom),
+  the multivariate normal samples within a stated bound of mean plus Cholesky factor times
+  the Box–Muller values, in long double, of the uniforms drawn in order, with sample mean
+  and covariance within six standard errors, and sphere points of unit norm with, in Kolmogorov–Smirnov
+  distance as above, a uniform angle and an arcsine first coordinate for d = 2, three uniform
+  coordinates and a uniform azimuth for d = 3, both signs equally likely for d = 1 and E[x_1^2]
+  = 1/10 for d = 10. ctest imce.foundation.random.interface compiles a probe generated from
+  research/interfaces/random.json against the headers, and its six mutant tests show altered
+  copies refused. These pass in the full build and ctest of cpu-debug and cpu-release with
+  g++-15 and clang++-21, and in the CUDA builds cuda-gcc-debug and cuda-gcc-release, where
+  nvcc compiles the tests (imce.foundation.random.<name>.cuda). The statistical tests can
+  detect only departures their statistics see at these sample sizes.'
 status: proposed
 inputs:
 - foundation/random

@@ -10,7 +10,6 @@
 
 #include <gtest/gtest.h>
 
-#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
@@ -50,7 +49,17 @@ std::vector<Philox4x32> Engines() {
   return engines;
 }
 
-constexpr std::array<index_t, 7> kSizes = {0, 1, 3, 4, 5, 7, 4099};
+// Every length from 0 to 64 and from 4095 to 4099.
+std::vector<index_t> Sizes() {
+  std::vector<index_t> sizes;
+  for (index_t n = 0; n <= 64; ++n) {
+    sizes.push_back(n);
+  }
+  for (index_t n = 4095; n <= 4099; ++n) {
+    sizes.push_back(n);
+  }
+  return sizes;
+}
 
 template <class U>
 Array<U, 1> Make(MemorySpace space, index_t n) {
@@ -99,7 +108,7 @@ TEST(Fill, DeviceIsPresentExactlyInTheCudaBuild) {
 
 TEST(Fill, BitsAreTheNextWordsOnEverySpace) {
   for (const Philox4x32& engine : Engines()) {
-    for (const index_t n : kSizes) {
+    for (const index_t n : Sizes()) {
       Philox4x32 copy = engine;
       std::vector<std::uint32_t> expected(static_cast<std::size_t>(n));
       for (std::uint32_t& w : expected) {
@@ -122,7 +131,7 @@ TYPED_TEST_SUITE(FillUniformTest, Reals);
 TYPED_TEST(FillUniformTest, UniformsAreTheNextUniformUnitsOnEverySpace) {
   using T = TypeParam;
   for (const Philox4x32& engine : Engines()) {
-    for (const index_t n : kSizes) {
+    for (const index_t n : Sizes()) {
       Philox4x32 copy = engine;
       std::vector<T> expected(static_cast<std::size_t>(n));
       for (T& x : expected) {
@@ -165,18 +174,29 @@ TYPED_TEST(FillUniformTest, LargeDeviceFillsAreBitIdenticalToTheHost) {
   }
 }
 
+// In a build without the device, host memory labelled device is refused
+// by each fill and left unchanged (the CUDA build has the device: see
+// above).
+template <class U, class Fill>
+void ExpectDeviceRefused(Fill fill) {
+  std::vector<U> memory(4, U{7});
+  const Result<ArrayView<U, 1>> labelled =
+      MakeArrayView(View<U>(memory.data(), 4, MemorySpace::kDevice),
+                    *MakeLayout(*MakeExtents(4)));
+  ASSERT_TRUE(labelled.ok());
+  EXPECT_EQ(fill(*labelled).code(), ErrorCode::kUnavailable);
+  EXPECT_EQ(memory, std::vector<U>(4, U{7}));
+}
+
 TEST(Fill, DeviceViewIsRefusedWithoutTheDevice) {
-  // In a build without the device, host memory labelled device is refused
-  // and left unchanged (the CUDA build has the device: see above).
   if (!kDeviceBuild) {
-    std::vector<std::uint32_t> memory(4, 7);
-    const Result<ArrayView<std::uint32_t, 1>> labelled = MakeArrayView(
-        View<std::uint32_t>(memory.data(), 4, MemorySpace::kDevice),
-        *MakeLayout(*MakeExtents(4)));
-    ASSERT_TRUE(labelled.ok());
-    EXPECT_EQ(FillBits(Philox4x32(1), *labelled).code(),
-              ErrorCode::kUnavailable);
-    EXPECT_EQ(memory, std::vector<std::uint32_t>(4, 7));
+    const Philox4x32 engine(1);
+    ExpectDeviceRefused<std::uint32_t>(
+        [&](const auto& view) { return FillBits(engine, view); });
+    ExpectDeviceRefused<float>(
+        [&](const auto& view) { return FillUniform<float>(engine, view); });
+    ExpectDeviceRefused<double>(
+        [&](const auto& view) { return FillUniform<double>(engine, view); });
   }
 }
 

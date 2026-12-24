@@ -22,6 +22,7 @@
 #include <limits>
 #include <numbers>
 #include <span>
+#include <type_traits>
 #include <utility>
 #include <vector>
 
@@ -64,6 +65,47 @@ void ExpectKs(const std::vector<T>& samples,
 
 long double NormalCdf(long double x) {
   return std::erfc(-x / std::numbers::sqrt2_v<long double>) / 2;
+}
+
+// The 64-bit word whose UniformUnit is u (u a multiple of 2^-24 in [0, 1)).
+std::uint64_t WordOf(long double u) {
+  return static_cast<std::uint64_t>(std::ldexp(u, 64));
+}
+
+// The documented Box-Muller value sqrt(-2 ln(1 - u1)) cos(2 pi u2) and its
+// radius, in long double.
+long double BoxMuller(long double u1, long double u2) {
+  return std::sqrt(-2 * std::log(1 - u1)) *
+         std::cos(2 * std::numbers::pi_v<long double> * u2);
+}
+long double Radius(long double u1) { return std::sqrt(-2 * std::log(1 - u1)); }
+
+// A bound on |z_T - z| for the Box-Muller value z_T computed in T from
+// exact uniforms: the logarithm, square root, cosine and products each
+// round once (4 eps relative to the radius), and 2 pi u2 rounds with an
+// error of at most 2 pi eps / 2 in the cosine's argument; 12 eps times
+// max(radius, 1) covers both.
+template <class T>
+long double BoxMullerError(long double u1) {
+  const long double eps = std::numeric_limits<T>::epsilon();
+  return 12 * eps * std::max(Radius(u1), 1.0L);
+}
+
+TEST(StatisticalTests, ThresholdsAndInvalidSamples) {
+  // Upper 1e-6 quantiles: chi-square with 1 degree of freedom is the square
+  // of the normal quantile 4.891638 (23.92812); with 10, 46.86302.
+  EXPECT_NEAR(ChiSquareThreshold(1), 23.92812, 1e-3);
+  EXPECT_NEAR(ChiSquareThreshold(10), 46.86302, 1e-3);
+  const auto uniform = [](long double v) { return v; };
+  const std::vector<double> nan(100, std::numeric_limits<double>::quiet_NaN());
+  EXPECT_FALSE(KsStatistic(nan, uniform) < KsThreshold(nan.size()));
+  std::vector<double> one_infinite(100, 0.5);
+  one_infinite[3] = std::numeric_limits<double>::infinity();
+  EXPECT_FALSE(KsStatistic(one_infinite, uniform) < 1);
+  const auto nan_cdf = [](long double) {
+    return std::numeric_limits<long double>::quiet_NaN();
+  };
+  EXPECT_FALSE(KsStatistic(std::vector<double>{0.5}, nan_cdf) < 1);
 }
 
 TEST(UniformUnit, IsTheTopBitsTimesAPowerOfTwo) {
@@ -167,18 +209,40 @@ TYPED_TEST(RealDistributions, NormalIsBoxMullerAndFitsItsCdf) {
   ASSERT_TRUE(n.ok());
   ExpectKs(Draw<T>(*n, 3),
            [](long double x) { return NormalCdf((x - 2) / 3); });
-  // u1 = 1 - 1/2 and u2 = 1/4 (cosine 0, up to rounding of pi/2), then
-  // u1 = 1 - 0 and any u2 (radius 0).
-  const std::uint64_t half = std::uint64_t{1} << 63U;
-  Scripted<std::uint64_t> words({half, half >> 1U, 0, half});
-  const auto standard = NormalDistribution<T>::Make(T{0}, T{1});
-  const long double radius = std::sqrt(2 * std::numbers::ln2_v<long double>);
-  const T first = standard->Sample(words);
-  EXPECT_NEAR(static_cast<double>(first), 0.0,
-              static_cast<double>(radius) * 4 *
-                  static_cast<double>(std::numeric_limits<T>::epsilon()));
-  EXPECT_EQ(standard->Sample(words), T{0});
-  EXPECT_EQ(words.calls(), 4U);
+  // Scripted uniforms (U1, U2): positive, negative and zero values of
+  // mean + stddev sqrt(-2 ln(1 - U1)) cos(2 pi U2), evaluated in long double.
+  const long double eps = std::numeric_limits<T>::epsilon();
+  const std::vector<std::pair<long double, long double>> uniforms = {
+      {0.5L, 0.125L},
+      {0.5L, 0.375L},
+      {0.75L, 0.625L},
+      {0.25L, 0.0L},
+      {0.0L, 0.5L}};
+  std::vector<std::uint64_t> words;
+  for (const auto& [u1, u2] : uniforms) {
+    words.push_back(WordOf(u1));
+    words.push_back(WordOf(u2));
+  }
+  Scripted<std::uint64_t> scripted(words);
+  for (const auto& [u1, u2] : uniforms) {
+    const long double z = BoxMuller(u1, u2);
+    const T x = n->Sample(scripted);
+    // The fused multiply-add rounds once more (eps relative to the result).
+    EXPECT_LE(std::fabs(static_cast<long double>(x) - (2 + (3 * z))),
+              (3 * BoxMullerError<T>(u1)) + (eps * std::fabs(2 + (3 * z))))
+        << u1 << " " << u2;
+  }
+  EXPECT_EQ(scripted.calls(), 10U);
+  // The largest standard deviation: the result 0.4506 max(T) is formed
+  // without overflow (U1 = 1/2, U2 = 3/16).
+  const T big = std::numeric_limits<T>::max();
+  const auto wide = NormalDistribution<T>::Make(T{0}, big);
+  Scripted<std::uint64_t> extreme({WordOf(0.5L), WordOf(0.1875L)});
+  const long double expected = BoxMuller(0.5L, 0.1875L) * big;
+  const T x = wide->Sample(extreme);
+  ASSERT_TRUE(std::isfinite(x));
+  EXPECT_LE(std::fabs(static_cast<long double>(x) - expected),
+            (BoxMullerError<T>(0.5L) + eps) * big);
 }
 
 TYPED_TEST(RealDistributions, NormalRefusesInvalidParameters) {
@@ -258,6 +322,49 @@ TYPED_TEST(RealDistributions, GammaFitsItsCdf) {
            {0, 1}, {-1, 1}, {inf, 1}, {nan, 1}, {1, 0}, {1, inf}, {1, nan}}) {
     EXPECT_EQ(GammaDistribution<T>::Make(shape, scale).status().code(),
               ErrorCode::kInvalidArgument);
+  }
+}
+
+// The documented gamma sample for shape k < 1 from the scripted uniforms
+// U = 1/2, 0 (the normal x = sqrt(2 ln 2), accepted by Marsaglia and
+// Tsang's squeeze since the next uniform is 0) and U = 1/2 (u = 1/2):
+// scale (k + 2/3) (1 + x / sqrt(9 (k + 2/3)))^3 2^(-1/k), in long double.
+long double GammaScripted(long double k, long double scale) {
+  const long double x = std::sqrt(2 * std::numbers::ln2_v<long double>);
+  const long double d = k + 1 - (1.0L / 3);
+  const long double v = 1 + (x / std::sqrt(9 * d));
+  return scale * d * v * v * v * std::exp2(-1 / k);
+}
+
+TYPED_TEST(RealDistributions, GammaCorrectionAvoidsOverflowAndUnderflow) {
+  using T = TypeParam;
+  const long double eps = std::numeric_limits<T>::epsilon();
+  const T big = std::numeric_limits<T>::max();
+  const T tiny = std::numeric_limits<T>::min();
+  // (shape, scale): the largest scale (the product scale * boosted
+  // overflows), a scale near the smallest normal, and a shape whose
+  // u^(1/k) underflows while the result does not.
+  const int deep = std::is_same_v<T, float> ? 200 : 1500;
+  const int lift = std::is_same_v<T, float> ? 120 : 1000;
+  for (const auto& [shape, scale] : std::vector<std::pair<T, T>>{
+           {T{0.5}, big},
+           {T{0.5}, tiny * 16},
+           {T{1} / static_cast<T>(deep), std::ldexp(T{1}, lift)}}) {
+    const auto g = GammaDistribution<T>::Make(shape, scale);
+    ASSERT_TRUE(g.ok());
+    Scripted<std::uint64_t> words(
+        {WordOf(0.5L), WordOf(0.0L), WordOf(0.0L), WordOf(0.5L)});
+    const T x = g->Sample(words);
+    EXPECT_EQ(words.calls(), 4U);
+    const long double k = shape;
+    const long double expected = GammaScripted(k, scale);
+    // log2(u) / k rounds once (an error of |1/k| eps / 2 in the exponent of
+    // 2, ln 2 / 2 |1/k| eps relative), plus 16 eps for the other roundings.
+    const long double relative = eps * ((std::fabs(1 / k) / 2) + 16);
+    ASSERT_TRUE(std::isfinite(x) && x > 0) << shape << " " << scale;
+    EXPECT_LE(std::fabs(static_cast<long double>(x) - expected),
+              relative * expected)
+        << shape << " " << scale;
   }
 }
 
@@ -344,27 +451,35 @@ TYPED_TEST(RealDistributions, MultivariateNormalIsMeanPlusFactorTimesNormals) {
     EXPECT_LE(std::fabs(static_cast<long double>(d->factor()[i]) - l[i]),
               eps * std::fabs(l[i]));
   }
-  // Each sample is mean + L z with z three standard normals drawn in order.
+  // Each sample is mean + L z with z three standard normals drawn in order:
+  // z_j is the Box-Muller value, in long double, of the j-th pair of
+  // uniforms of a copy of the engine.
   Philox4x32 g(30);
   Philox4x32 copy = g;
-  const auto normal = NormalDistribution<T>::Make(0, 1);
   std::vector<T> x(kDim);
   for (int trial = 0; trial < 100; ++trial) {
     ASSERT_TRUE(d->Sample(g, std::span<T>(x)).ok());
     std::vector<long double> z(kDim);
-    for (long double& v : z) {
-      v = normal->Sample(copy);
+    std::vector<long double> z_error(kDim);
+    for (std::size_t j = 0; j < kDim; ++j) {
+      const long double u1 = UniformUnit<T>(copy);
+      const long double u2 = UniformUnit<T>(copy);
+      z[j] = BoxMuller(u1, u2);
+      z_error[j] = BoxMullerError<T>(u1);
     }
     for (std::size_t i = 0; i < kDim; ++i) {
       long double ref = kMean[i];
       long double scale = std::fabs(ref);
+      long double propagated = 0;
       for (std::size_t j = 0; j <= i; ++j) {
         ref += l[(i * kDim) + j] * z[j];
-        scale += std::fabs(l[(i * kDim) + j] * z[j]);
+        scale += std::fabs(l[(i * kDim) + j]) * (std::fabs(z[j]) + z_error[j]);
+        propagated += std::fabs(l[(i * kDim) + j]) * z_error[j];
       }
-      // Factor rounding (eps) and kDim + 1 rounded operations.
+      // The normals' own error, the factor's rounding (eps) and kDim + 1
+      // rounded operations.
       EXPECT_LE(std::fabs(static_cast<long double>(x[i]) - ref),
-                (kDim + 2) * eps * scale);
+                propagated + ((kDim + 2) * eps * scale));
     }
   }
 }
@@ -455,13 +570,21 @@ TYPED_TEST(RealDistributions, SphereHasUnitNormsAndUniformMarginals) {
   }
   EXPECT_LE(std::fabs((positive / kSamples) - 0.5),
             6 * 0.5 / std::sqrt(1.0 * kSamples));
-  // d = 2: the angle is uniform; d = 3: the last coordinate is uniform on
-  // [-1, 1] (Archimedes); d = 10: E[x_i^2] = 1/10.
+  // d = 2: the angle is uniform on (-pi, pi] and x_1 = cos(angle) has the
+  // arcsine CDF 1 - acos(x)/pi; d = 3: every coordinate is uniform on
+  // [-1, 1] (Archimedes) and the azimuth atan2(x_2, x_1) is uniform;
+  // d = 10: E[x_1^2] = 1/10.
+  const auto uniform_angle = [](long double a) {
+    return (a + std::numbers::pi_v<long double>) /
+           (2 * std::numbers::pi_v<long double>);
+  };
+  const auto uniform_coordinate = [](long double z) { return (z + 1) / 2; };
   for (const index_t dim : {2, 3, 10}) {
     const auto sphere = UnitSphereDistribution<T>::Make(dim);
     ASSERT_EQ(sphere->dimension(), dim);
     std::vector<T> x(static_cast<std::size_t>(dim));
-    std::vector<T> marginal;
+    std::vector<std::vector<T>> coordinates(static_cast<std::size_t>(dim));
+    std::vector<T> angle;
     long double squares = 0;
     for (std::size_t i = 0; i < kSamples; ++i) {
       ASSERT_TRUE(sphere->Sample(g, std::span<T>(x)).ok());
@@ -472,16 +595,22 @@ TYPED_TEST(RealDistributions, SphereHasUnitNormsAndUniformMarginals) {
       // Each coordinate is rounded once from the exact quotient.
       ASSERT_LE(std::fabs(std::sqrt(norm2) - 1), (dim + 1) * eps);
       squares += static_cast<long double>(x[0]) * x[0];
-      marginal.push_back(dim == 2 ? static_cast<T>(std::atan2(x[1], x[0]))
-                                  : x[static_cast<std::size_t>(dim) - 1]);
+      for (std::size_t j = 0; j < x.size(); ++j) {
+        coordinates[j].push_back(x[j]);
+      }
+      angle.push_back(static_cast<T>(std::atan2(x[1], x[0])));
     }
     if (dim == 2) {
-      ExpectKs(marginal, [](long double a) {
-        return (a + std::numbers::pi_v<long double>) /
-               (2 * std::numbers::pi_v<long double>);
+      ExpectKs(angle, uniform_angle);
+      ExpectKs(coordinates[0], [](long double v) {
+        return 1 - (std::acos(std::clamp(v, -1.0L, 1.0L)) /
+                    std::numbers::pi_v<long double>);
       });
     } else if (dim == 3) {
-      ExpectKs(marginal, [](long double z) { return (z + 1) / 2; });
+      for (const std::vector<T>& c : coordinates) {
+        ExpectKs(c, uniform_coordinate);
+      }
+      ExpectKs(angle, uniform_angle);
     } else {
       // x_1^2 is Beta(1/2, 9/2): variance (1/2)(9/2)/(5^2 * 6) = 0.015.
       EXPECT_LE(std::fabs((squares / kSamples) - 0.1L),

@@ -4,8 +4,9 @@
 // the recursion of Joe and Kuo's sobol.cc (ctest
 // imce.foundation.random.reference_values checks that they equal the
 // values below); the Halton and Hammersley values are worked by hand or
-// evaluated digit by digit in long double; the Latin hypercube property is
-// checked exactly in long double.
+// checked exactly against the mirrored-digit fraction (with bases from a
+// sieve of Eratosthenes); the Latin hypercube property is checked exactly
+// in long double.
 #include "imce/foundation/random/sequences.h"
 
 #include <gtest/gtest.h>
@@ -14,6 +15,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <limits>
 #include <span>
 #include <type_traits>
 #include <utility>
@@ -142,18 +144,76 @@ TEST(SobolSequence, RefusesWhatItDoesNotDefine) {
   EXPECT_TRUE(sobol->Point(0xFFFFFFFFU, std::span<double>(x)).ok());
 }
 
-// The radical inverse sum_k d_k b^-(k+1) of i in base b, digit by digit in
-// long double (64-bit significand: below 2^-60 from the exact value for
-// the indices and bases of the tests).
-long double RadicalReference(std::uint64_t i, std::uint64_t b) {
-  long double value = 0;
-  long double scale = 1.0L / static_cast<long double>(b);
-  while (i != 0) {
-    value += static_cast<long double>(i % b) * scale;
-    scale /= static_cast<long double>(b);
-    i /= b;
+// The first `count` primes, by the sieve of Eratosthenes.
+std::vector<std::uint64_t> SievePrimes(std::size_t count) {
+  const std::size_t limit = 9000;  // above the 1024th prime, 8161
+  std::vector<bool> composite(limit, false);
+  std::vector<std::uint64_t> primes;
+  for (std::size_t p = 2; p < limit && primes.size() < count; ++p) {
+    if (!composite[p]) {
+      primes.push_back(p);
+      for (std::size_t q = p * p; q < limit; q += p) {
+        composite[q] = true;
+      }
+    }
   }
-  return value;
+  return primes;
+}
+
+// The radical inverse of i in base b as the exact fraction N / b^K: the K
+// base-b digits d_0 (least significant) to d_{K-1} of i, mirrored, give
+// N = sum_k d_k b^(K-1-k).
+struct Fraction {
+  std::uint64_t numerator = 0;
+  std::uint64_t denominator = 1;
+};
+Fraction RadicalFraction(std::uint64_t i, std::uint64_t b) {
+  std::vector<std::uint64_t> digits;
+  for (; i != 0; i /= b) {
+    digits.push_back(i % b);
+  }
+  Fraction f;
+  for (std::size_t k = 0; k < digits.size(); ++k) {
+    f.denominator *= b;
+  }
+  std::uint64_t power = 1;
+  for (std::size_t k = digits.size(); k-- > 0;) {
+    f.numerator += digits[k] * power;
+    power *= b;
+  }
+  return f;
+}
+
+__extension__ using Int128 = __int128;
+
+// Whether x, of P = 53 (double) or 24 (float) significant bits, is the
+// fraction N / D rounded to nearest (`within` 1/2) or within one unit in
+// the last place (`within` 1), decided exactly: with x = M 2^-S,
+// x - N/D = (M D - N 2^S) / (D 2^S), and a unit of M is D in the
+// numerator (below a power of two the next value down is half a unit
+// away). N 2^S stays below 2^98 because x is close to N/D.
+template <class T>
+bool RoundedWithin(T x, Fraction f, int halves) {
+  if (x == 0 || f.numerator == 0) {
+    return x == 0 && f.numerator == 0;
+  }
+  constexpr int kBits = std::numeric_limits<T>::digits;
+  int e = 0;
+  const T m = std::frexp(x, &e);
+  const auto mantissa = static_cast<Int128>(std::ldexp(m, kBits));
+  const int shift = kBits - e;
+  const Int128 delta =
+      (mantissa * static_cast<Int128>(f.denominator)) -
+      (static_cast<Int128>(f.numerator) << static_cast<unsigned>(shift));
+  const auto d = static_cast<Int128>(f.denominator);
+  const bool power_of_two = mantissa == (Int128{1} << (kBits - 1));
+  // halves = 1: |delta| <= D/2 (D/4 above r at a power of two);
+  // halves = 2: |delta| < D (one unit).
+  if (halves == 1) {
+    return delta >= 0 ? (power_of_two ? 4 * delta : 2 * delta) <= d
+                      : -2 * delta <= d;
+  }
+  return (delta >= 0 ? delta : -delta) < d;
 }
 
 TEST(HaltonSequence, FirstPointsAreTheRadicalInverses) {
@@ -181,31 +241,33 @@ TEST(HaltonSequence, BasesAreTheFirstPrimes) {
   for (std::size_t j = 0; j < first.size(); ++j) {
     EXPECT_EQ(bases[j], first[j]);
   }
-  // The 1000th prime is 7919 and the 1024th 8161.
+  // The 1000th prime is 7919 and the 1024th 8161; every base is the prime
+  // the sieve finds.
   EXPECT_EQ(bases[999], 7919U);
   EXPECT_EQ(bases[1023], 8161U);
+  const std::vector<std::uint64_t> sieve = SievePrimes(1024);
+  ASSERT_EQ(sieve.size(), 1024U);
+  for (std::size_t j = 0; j < 1024; ++j) {
+    EXPECT_EQ(bases[j], sieve[j]) << j;
+  }
 }
 
 TYPED_TEST(Sequences, HaltonIsRoundedFromTheRadicalInverse) {
   using T = TypeParam;
   const auto halton = HaltonSequence::Make(kHaltonMaxDimension);
+  const std::vector<std::uint64_t> primes = SievePrimes(1024);
   std::vector<T> x(static_cast<std::size_t>(kHaltonMaxDimension));
   Philox4x32 g(50);
+  // double: rounded to nearest; float: within one unit in the last place.
+  const int halves = std::is_same_v<T, double> ? 1 : 2;
   for (int trial = 0; trial < 40; ++trial) {
     const std::uint64_t i = trial < 2 ? 0xFFFFFFFFU - trial : g();
     ASSERT_TRUE(halton->Point(i, std::span<T>(x)).ok());
     for (std::size_t j = 0; j < x.size(); ++j) {
-      const long double exact = RadicalReference(i, halton->bases()[j]);
       ASSERT_LT(x[j], T{1});
       ASSERT_GE(x[j], T{0});
-      // double: correctly rounded (half a unit in the last place, plus the
-      // reference's error); float: rounded twice, below one unit.
-      const long double ulp =
-          std::nextafter(x[j], T{2}) - static_cast<long double>(x[j]);
-      const long double bound =
-          (std::is_same_v<T, double> ? ulp / 2 : ulp) + 0x1p-60L;
-      EXPECT_LE(std::fabs(static_cast<long double>(x[j]) - exact), bound)
-          << "index " << i << " base " << halton->bases()[j];
+      EXPECT_TRUE(RoundedWithin(x[j], RadicalFraction(i, primes[j]), halves))
+          << "index " << i << " base " << primes[j];
     }
   }
 }
@@ -277,6 +339,7 @@ TEST(HammersleySet, RefusesWhatItDoesNotDefine) {
   EXPECT_EQ(set->Point(4, std::span<double>(x)).code(), ErrorCode::kIndex);
   std::vector<double> one = {7};
   EXPECT_EQ(set->Point(0, std::span<double>(one)).code(), ErrorCode::kShape);
+  EXPECT_EQ(one, (std::vector<double>{7}));
   EXPECT_EQ(x, (std::vector<double>{7, 7}));
   EXPECT_TRUE(set->Point(3, std::span<double>(x)).ok());
 }

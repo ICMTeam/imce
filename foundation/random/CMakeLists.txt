@@ -20,6 +20,12 @@
 #                         is registered again as
 #                         imce.foundation.random.<name>.cuda; both are
 #                         labelled gpu (CODING_STANDARD 3.11)
+#   imce.foundation.random.fill_mixed.cuda
+#                         CUDA build: one program of an nvcc translation unit
+#                         (tests/cuda/fill_mixed.cu) and a host-compiled one
+#                         (tests/fill_mixed_host.cc) using the same fills;
+#                         the nvcc fills run on the device with the host
+#                         bits and the host-compiled ones refuse the device
 #   imce.foundation.random.reference_values
 #                         tests/reference_values.py recomputes the known
 #                         answers and Sobol digests from the published
@@ -92,6 +98,32 @@ foreach(_target IN LISTS _targets)
     endif()
   endif()
 endforeach()
+
+if(IMCE_RUNTIME_CUDA)
+  add_executable(imce_foundation_random_fill_mixed
+    "${CMAKE_CURRENT_SOURCE_DIR}/tests/cuda/fill_mixed.cu"
+    "${CMAKE_CURRENT_SOURCE_DIR}/tests/fill_mixed_host.cc")
+  set_target_properties(imce_foundation_random_fill_mixed PROPERTIES
+    CUDA_STANDARD 20 CUDA_STANDARD_REQUIRED ON CUDA_EXTENSIONS OFF
+    CUDA_ARCHITECTURES "${CMAKE_CUDA_ARCHITECTURES}")
+  target_link_libraries(imce_foundation_random_fill_mixed PRIVATE
+    IMCE::foundation)
+  target_include_directories(imce_foundation_random_fill_mixed PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/tests")
+  asc_target_enable_cxx20(TARGET imce_foundation_random_fill_mixed)
+  target_compile_options(imce_foundation_random_fill_mixed PRIVATE
+    $<$<COMPILE_LANGUAGE:CXX>:-Wall -Wextra -Wpedantic>
+    $<$<COMPILE_LANGUAGE:CUDA>:-Xcompiler=-Wall,-Wextra>)
+  if(IMCE_WARNINGS_AS_ERRORS)
+    target_compile_options(imce_foundation_random_fill_mixed PRIVATE
+      $<$<COMPILE_LANGUAGE:CXX>:-Werror>
+      $<$<COMPILE_LANGUAGE:CUDA>:-Werror=all-warnings -Xcompiler=-Werror>)
+  endif()
+  add_test(NAME imce.foundation.random.fill_mixed.cuda
+           COMMAND imce_foundation_random_fill_mixed)
+  set_tests_properties(imce.foundation.random.fill_mixed.cuda PROPERTIES
+    LABELS "foundation;gpu")
+endif()
 
 find_package(Python3 3.10 REQUIRED COMPONENTS Interpreter)
 add_test(NAME imce.foundation.random.reference_values

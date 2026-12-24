@@ -206,7 +206,8 @@ class Philox4x32 {
       block_ = Philox4x32Block(counter_, key_);
       used_ = 0;
     }
-    return block_.words[used_++];
+    // used_ < 4 here, so the mask changes nothing.
+    return block_.words[(used_++) & 3U];
   }
 
   /**
@@ -235,9 +236,19 @@ class Philox4x32 {
    */
   [[nodiscard]] IMCE_HOST_DEVICE constexpr result_type At(
       std::uint64_t i) const noexcept {
-    Philox4x32 copy = *this;
-    copy.Discard(i);
-    return copy();
+    // The word follows the `used_` words of the current block and `i` more.
+    std::uint64_t blocks = i / 4;
+    std::uint32_t word = used_ + static_cast<std::uint32_t>(i % 4);
+    if (word >= 4) {
+      ++blocks;
+      word -= 4;
+    }
+    if (blocks == 0) {
+      return block_.words[word & 3U];
+    }
+    return Philox4x32Block(internal_random_engines::Advance(counter_, blocks),
+                           key_)
+        .words[word & 3U];
   }
 
   /**
