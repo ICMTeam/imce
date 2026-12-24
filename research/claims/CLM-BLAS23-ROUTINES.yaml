@@ -2,42 +2,61 @@ kind: Claim
 id: CLM-BLAS23-ROUTINES
 context: CTX-F-BLAS23
 acceptance: A1
-statement: 'foundation/linalg/blas23 provides every routine of BLAS levels 2 and 3 of the
-  asc-cpp coverage contract (docs/blas-coverage.md of asc-cpp: 66 level-2 and 30 level-3 routines)
-  as function templates over float, double, Complex<float> and Complex<double>, with the type
-  sets of the Reference BLAS: blas2.h Gemv, Gbmv, Trmv, Tbmv, Tpmv, Trsv, Tbsv, Tpsv for the
-  four types, Symv, Sbmv, Spmv, Ger, Syr, Spr, Syr2, Spr2 for the real and Hemv, Hbmv, Hpmv,
-  Geru, Gerc, Her, Hpr, Her2, Hpr2 for the complex types; blas3.h Gemm, Symm, Syrk, Syr2k,
-  Trmm, Trsm for the four and Hemm, Herk, Her2k for the complex types. Matrices are ArrayViews
-  stored by columns with any leading dimension (an empty matrix in any layout), band matrices
-  in the Reference BLAS band storage, packed triangles contiguous, vectors of any stride.
-  On finite data the results are those of the Reference BLAS (Reference-LAPACK 3.12.1) as
-  blas2.h and blas3.h state them: the early returns, beta = 0 not reading the output, alpha
-  = 0 not reading the inputs, the imaginary part of a Hermitian diagonal ignored (taken as
-  0) and written as 0, a unit diagonal not read, no test for singularity; with infinities
-  or NaN in the data the results are not claimed. The exact tests (blas2_test.cc, blas3_test.cc)
-  run every routine for every option (transpose, triangle, diagonal, side), on empty, square
-  and rectangular shapes with padded leading dimensions, strided vectors and band widths from
-  0 past the order, and for scalar pairs that include alpha = 0 and beta = 0 and 1, on small-integer
-  (Gaussian-integer) data for which every result is exact in each type; they compare the whole
-  memory of each operand exactly with definitions written from the Reference BLAS on dense
-  logical matrices (blas23_reference.h, which shares no code with the module), NaN standing
-  for every element a routine must neither read nor write: the imaginary parts of Hermitian
-  diagonals (expected 0 where the routine writes the diagonal), unit diagonals, the other
-  triangle, padding, the output when beta = 0, and every input operand when alpha = 0; the
-  solves are checked by solving for a chosen X. blas23_checks_test.cc shows that the routines
-  refuse, leaving every operand unchanged, options outside their enumerators and the transposes
-  a routine does not accept (kInvalidArgument), negative counts (kInvalidArgument), matrices
-  not stored by columns and strided packed triangles (kInvalidArgument), extents that do not
-  agree (kShape), band counts up to the largest index beyond the band storage, decided without
-  overflow (kShape), a written operand sharing memory with another operand (kInvalidArgument),
-  operands in two memory spaces (kMemoryAccess) and, in builds without the device, device
-  operands (kUnavailable); that the packed-size test n(n+1)/2 = size is decided without overflow;
-  and that empty matrices laid out by CreateArray() (strides (1, 0)) are accepted on every
-  path. These tests pass in cpu-debug and cpu-release with g++-15 and clang++-21 and in the
-  CUDA builds of CLM-BLAS23-DEVICE. The tests are what these cases show; they are not a proof
-  of the absence of other defects.'
-status: proposed
+statement: 'foundation/linalg/blas23 provides every routine of BLAS levels 2 and
+  3 of the asc-cpp coverage contract (docs/blas-coverage.md of asc-cpp: 66 level-2
+  and 30 level-3 routines) as function templates over float, double, Complex<float>
+  and Complex<double>, with the type sets of the Reference BLAS: blas2.h Gemv, Gbmv,
+  Trmv, Tbmv, Tpmv, Trsv, Tbsv, Tpsv for the four types, Symv, Sbmv, Spmv, Ger,
+  Syr, Spr, Syr2, Spr2 for the real and Hemv, Hbmv, Hpmv, Geru, Gerc, Her, Hpr,
+  Her2, Hpr2 for the complex types; blas3.h Gemm, Symm, Syrk, Syr2k, Trmm, Trsm
+  for the four and Hemm, Herk, Her2k for the complex types. Matrices are ArrayViews
+  stored by columns with any leading dimension (an empty matrix in any layout),
+  band matrices in the Reference BLAS band storage, packed triangles contiguous,
+  vectors of any stride. On finite data the results are those of the Reference BLAS
+  (Reference-LAPACK 3.12.1) as blas2.h and blas3.h state them: the early returns,
+  beta = 0 not reading the output, alpha = 0 not reading the inputs, the imaginary
+  part of a Hermitian diagonal ignored (taken as 0) and written as 0, a unit diagonal
+  not read, no test for singularity; with infinities or NaN in the data the results
+  are not claimed. The exact tests (blas2_test.cc, blas3_test.cc) run every routine
+  for every option (transpose, triangle, diagonal, side), on empty, square and rectangular
+  shapes with padded leading dimensions, strided vectors and band widths from 0
+  past the order, and for scalar pairs that include alpha = 0 and beta = 0 and 1,
+  on small-integer (Gaussian-integer) data for which every result is exact in each
+  type; they compare the whole memory of each operand exactly with definitions written
+  from the Reference BLAS on dense logical matrices (blas23_reference.h, which shares
+  no code with the module), NaN standing for every element a routine must neither
+  read nor write: the imaginary parts of Hermitian diagonals (expected 0 where the
+  routine writes the diagonal), unit diagonals, the other triangle, padding, the
+  output when beta = 0, and every input operand when alpha = 0; the solves are checked
+  by solving for a chosen X. blas23_checks_test.cc shows that the routines refuse,
+  leaving every operand unchanged, options outside their enumerators and the transposes
+  a routine does not accept (kInvalidArgument), negative counts (kInvalidArgument),
+  matrices not stored by columns and strided packed triangles (kInvalidArgument),
+  extents that do not agree (kShape), band counts up to the largest index beyond
+  the band storage, decided without overflow (kShape), a written operand sharing
+  memory with another operand (kInvalidArgument), operands in two memory spaces
+  (kMemoryAccess) and, in builds without the device, device operands (kUnavailable);
+  that the packed-size test n(n+1)/2 = size is decided without overflow; and that
+  empty matrices laid out by CreateArray() (strides (1, 0)) are accepted on every
+  path. These tests pass in cpu-debug and cpu-release with g++-15 and clang++-21
+  and in the CUDA builds of CLM-BLAS23-DEVICE. The tests are what these cases show;
+  they are not a proof of the absence of other defects.'
+status: verified
 inputs:
 - foundation/linalg/blas23
-evidence: []
+evidence:
+- EVD-BLAS23-DEBUG-GCC-1
+- EVD-BLAS23-DEBUG-CLANG-1
+- EVD-BLAS23-RELEASE-GCC-1
+- EVD-BLAS23-RELEASE-CLANG-1
+- EVD-BLAS23-DEVICE-1
+- EVD-BLAS23-CUBLAS-1
+- EVD-BLAS23-REVIEW-3
+input_hashes:
+  claim: 3edb56590f0dae2364e9b566ae719cf0455df5e2b0a2e05001e0fce16d691e7d
+  docs/dependencies.json: 7ded1068a59a4ef4f3e3005fecf078b26b466c4cb148fe25215f6695cb7ba18f
+  foundation: bed5e671149c9c145244d6b9ebe05ac6da6023669b0888284ad4e5e22898a3ef
+  foundation/linalg: 2cef173c31e0bcee5a0dfab0d86c4fa1ba1438014a86563e2ec8252400da011e
+  foundation/linalg/blas23: 1872cc501318371ee1c13858941c56abb4b6224a49572ee391d25d6928257e22
+sealed_at: '2026-12-24T00:45:50+00:00'
+sealed_commit: fb9e4533a290b04238b6a1eb8eb37252f581d969
