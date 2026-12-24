@@ -2,17 +2,19 @@ kind: Context
 id: CTX-F-FACTOR
 title: 'foundation.linalg: dense factorisations, least squares, SVD and eigenvalues'
 gate: M0
-days: 3.5
+days: 4.5
 modules:
 - foundation.linalg
 inputs:
 - CTX-F-BLAS23
 - CTX-F-LINALG
+- CTX-F-SPARSE
 question: Can dense systems, least-squares problems and eigenproblems be solved
   with checked failure?
 outputs:
   paths:
   - foundation/linalg/factor
+  - foundation/sparse/cusparse
 acceptance:
 - id: A1
   text: LU with partial pivoting, Cholesky, LDLT, Householder and pivoted QR, least
@@ -21,6 +23,13 @@ acceptance:
 - id: A2
   text: Optional LAPACK and cuSOLVER providers give the same results within the
     stated bounds.
+- id: A3
+  text: 'Moved here from CTX-F-SPARSE (lead decision, 24 December 2026): an optional
+    cuSPARSE provider for CSR SpMV, SpMM and triangular solve of foundation.sparse,
+    off by default (IMCE_WITH_CUSPARSE), agrees with the IMCE device implementation
+    within the stated bounds. In one edit, docs/dependencies.json gets the provider
+    entries this node wires (LAPACK, cuSOLVER, cuSPARSE) and the OpenMP entry that
+    ADR 0016 item 5 still lacks.'
 references:
 - docs/PLAN.md#33-capability-scope
 excluded: []

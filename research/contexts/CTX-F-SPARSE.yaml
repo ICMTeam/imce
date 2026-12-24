@@ -1,6 +1,6 @@
 kind: Context
 id: CTX-F-SPARSE
-title: 'foundation.sparse: formats and Sparse BLAS on host and cuSPARSE'
+title: 'foundation.sparse: formats and Sparse BLAS on host and device'
 gate: M0
 days: 5
 modules:
