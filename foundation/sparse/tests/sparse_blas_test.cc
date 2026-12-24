@@ -615,6 +615,7 @@ TYPED_TEST(SparseBlasTest, ProductRefusals) {
           Vector<T>(MemorySpace::kHost, {{1, 0}, {1, 0}, {1, 0}});
       EXPECT_EQ(SparseMv(T(1), *a, host_x.view(), T(0), y.view()).code(),
                 ErrorCode::kMemoryAccess);
+      EXPECT_TRUE(y_unchanged());
       Result<Array<T, 2>> host_mm =
           CreateArray<T>(MemorySpace::kHost, *MakeExtents(3, 2));
       ASSERT_TRUE(host_mm.ok());

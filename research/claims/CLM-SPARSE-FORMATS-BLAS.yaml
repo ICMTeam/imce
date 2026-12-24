@@ -31,7 +31,8 @@ statement: 'foundation/sparse provides, for float, double, Complex<float> and Co
   (2^(p+1), 1 and -2^(p+1) sum to 0, p the precision); that NaN placed in operands left unread
   (in SparseMv and SparseMm the output with beta = 0 and A and the dense operand with alpha
   = 0; in SparseTriangularSolve the other triangle and a unit diagonal) does not reach the
-  result, the finite results compared with hand-stated values; that with alpha = 0 and beta
+  result (the products compared with hand-stated values, the solves with independently generated
+  exact solutions whose right-hand sides are formed in Gaussian-integer arithmetic); that with alpha = 0 and beta
   = 1 SparseMv and SparseMm leave the output unchanged, finite values compared exactly and
   NaN outputs NaN in every component; and each refusal listed
   above and those of the routines (extents with kShape; an output sharing memory with an input

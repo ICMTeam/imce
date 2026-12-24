@@ -418,11 +418,15 @@ TYPED_TEST(ConversionsTest, DeviceMatricesAreRefused) {
   ASSERT_TRUE(Fill(dense->view(), T(3)).ok());
   EXPECT_EQ(CsrFromDense<T>(dense->view()).status().code(),
             ErrorCode::kMemoryAccess);
+  const auto dense_unchanged = [&] {
+    for (const T& value : FetchArray(*dense)) {
+      EXPECT_TRUE(Equals(value, {3, 0}));
+    }
+  };
   EXPECT_EQ(ToDense(host, dense->view()).code(), ErrorCode::kMemoryAccess);
+  dense_unchanged();
   EXPECT_EQ(ToDense(*csr, dense->view()).code(), ErrorCode::kMemoryAccess);
-  for (const T& value : FetchArray(*dense)) {
-    EXPECT_TRUE(Equals(value, {3, 0}));
-  }
+  dense_unchanged();
 }
 
 }  // namespace
