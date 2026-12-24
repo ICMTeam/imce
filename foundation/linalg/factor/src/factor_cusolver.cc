@@ -55,8 +55,8 @@ Status FromCusolver(cusolverStatus_t status, const char* routine) noexcept {
 Result<cusolverDnHandle_t> Handle() noexcept {
   thread_local cusolverDnHandle_t handle = nullptr;
   if (handle == nullptr) {
-    const Status created = FromCusolver(cusolverDnCreate(&handle),
-                                        "cusolverDnCreate");
+    const Status created =
+        FromCusolver(cusolverDnCreate(&handle), "cusolverDnCreate");
     if (!created.ok()) {
       handle = nullptr;
       return created;
@@ -180,24 +180,24 @@ Status CusolverGetrf(Matrix<T> a, index_t* pivots) noexcept {
     return !scratch.ok() ? scratch.status() : ipiv.status();
   }
   if constexpr (kDouble<T>) {
-    s = FromCusolver(cusolverDnDgetrf(*h, d[0], d[1], a.data, d[2],
-                                      scratch->work.view().data(),
-                                      ipiv->view().data(),
-                                      scratch->info.view().data()),
-                     "cusolverDnDgetrf");
+    s = FromCusolver(
+        cusolverDnDgetrf(*h, d[0], d[1], a.data, d[2],
+                         scratch->work.view().data(), ipiv->view().data(),
+                         scratch->info.view().data()),
+        "cusolverDnDgetrf");
   } else {
-    s = FromCusolver(cusolverDnSgetrf(*h, d[0], d[1], a.data, d[2],
-                                      scratch->work.view().data(),
-                                      ipiv->view().data(),
-                                      scratch->info.view().data()),
-                     "cusolverDnSgetrf");
+    s = FromCusolver(
+        cusolverDnSgetrf(*h, d[0], d[1], a.data, d[2],
+                         scratch->work.view().data(), ipiv->view().data(),
+                         scratch->info.view().data()),
+        "cusolverDnSgetrf");
   }
   Result<int> info = Finish(s, scratch->info);
   if (!info.ok()) {
     return info.status();
   }
-  Result<Buffer<int>> host = CreateBuffer<int>(MemorySpace::kHost,
-                                               std::max<index_t>(k, 1));
+  Result<Buffer<int>> host =
+      CreateBuffer<int>(MemorySpace::kHost, std::max<index_t>(k, 1));
   if (!host.ok()) {
     return host.status();
   }
@@ -220,8 +220,8 @@ Status CusolverGetrs(Matrix<const T> lu, const index_t* pivots,
     return TooLarge();
   }
   Result<cusolverDnHandle_t> h = Handle();
-  Result<Buffer<int>> host = CreateBuffer<int>(MemorySpace::kHost,
-                                               std::max<index_t>(lu.rows, 1));
+  Result<Buffer<int>> host =
+      CreateBuffer<int>(MemorySpace::kHost, std::max<index_t>(lu.rows, 1));
   Result<Buffer<int>> ipiv = OnDevice<int>(lu.rows);
   Result<Scratch<T>> scratch = MakeScratch<T>(1);
   if (!h.ok() || !host.ok() || !ipiv.ok() || !scratch.ok()) {
@@ -265,13 +265,13 @@ Status CusolverPotrf(Matrix<T> a, index_t* failed) noexcept {
   int lwork = 0;
   Status s = Status::Ok();
   if constexpr (kDouble<T>) {
-    s = FromCusolver(cusolverDnDpotrf_bufferSize(*h, lower, d[0], a.data,
-                                                 d[1], &lwork),
-                     "potrf_bufferSize");
+    s = FromCusolver(
+        cusolverDnDpotrf_bufferSize(*h, lower, d[0], a.data, d[1], &lwork),
+        "potrf_bufferSize");
   } else {
-    s = FromCusolver(cusolverDnSpotrf_bufferSize(*h, lower, d[0], a.data,
-                                                 d[1], &lwork),
-                     "potrf_bufferSize");
+    s = FromCusolver(
+        cusolverDnSpotrf_bufferSize(*h, lower, d[0], a.data, d[1], &lwork),
+        "potrf_bufferSize");
   }
   if (!s.ok()) {
     return s;
@@ -312,15 +312,15 @@ Status CusolverPotrs(Matrix<const T> l, Matrix<T> b) noexcept {
   }
   Status s = Status::Ok();
   if constexpr (kDouble<T>) {
-    s = FromCusolver(cusolverDnDpotrs(*h, CUBLAS_FILL_MODE_LOWER, d[0], d[1],
-                                      l.data, d[2], b.data, d[3],
-                                      scratch->info.view().data()),
-                     "cusolverDnDpotrs");
+    s = FromCusolver(
+        cusolverDnDpotrs(*h, CUBLAS_FILL_MODE_LOWER, d[0], d[1], l.data, d[2],
+                         b.data, d[3], scratch->info.view().data()),
+        "cusolverDnDpotrs");
   } else {
-    s = FromCusolver(cusolverDnSpotrs(*h, CUBLAS_FILL_MODE_LOWER, d[0], d[1],
-                                      l.data, d[2], b.data, d[3],
-                                      scratch->info.view().data()),
-                     "cusolverDnSpotrs");
+    s = FromCusolver(
+        cusolverDnSpotrs(*h, CUBLAS_FILL_MODE_LOWER, d[0], d[1], l.data, d[2],
+                         b.data, d[3], scratch->info.view().data()),
+        "cusolverDnSpotrs");
   }
   Result<int> info = Finish(s, scratch->info);
   return info.ok() ? Negative(*info, "potrs") : info.status();
@@ -357,17 +357,17 @@ Status CusolverGeqrf(Matrix<T> a, T* tau) noexcept {
     return !scratch.ok() ? scratch.status() : t.status();
   }
   if constexpr (kDouble<T>) {
-    s = FromCusolver(cusolverDnDgeqrf(*h, d[0], d[1], a.data, d[2],
-                                      t->view().data(),
-                                      scratch->work.view().data(), lwork,
-                                      scratch->info.view().data()),
-                     "cusolverDnDgeqrf");
+    s = FromCusolver(
+        cusolverDnDgeqrf(*h, d[0], d[1], a.data, d[2], t->view().data(),
+                         scratch->work.view().data(), lwork,
+                         scratch->info.view().data()),
+        "cusolverDnDgeqrf");
   } else {
-    s = FromCusolver(cusolverDnSgeqrf(*h, d[0], d[1], a.data, d[2],
-                                      t->view().data(),
-                                      scratch->work.view().data(), lwork,
-                                      scratch->info.view().data()),
-                     "cusolverDnSgeqrf");
+    s = FromCusolver(
+        cusolverDnSgeqrf(*h, d[0], d[1], a.data, d[2], t->view().data(),
+                         scratch->work.view().data(), lwork,
+                         scratch->info.view().data()),
+        "cusolverDnSgeqrf");
   }
   Result<int> info = Finish(s, scratch->info);
   if (!info.ok()) {
@@ -417,17 +417,17 @@ Status CusolverOrmqr(bool transpose, Matrix<const T> qr, const T* tau,
     return scratch.status();
   }
   if constexpr (kDouble<T>) {
-    s = FromCusolver(cusolverDnDormqr(*h, side, op, d[0], d[1], d[2], qr.data,
-                                      d[3], td, c.data, d[4],
-                                      scratch->work.view().data(), lwork,
-                                      scratch->info.view().data()),
-                     "cusolverDnDormqr");
+    s = FromCusolver(
+        cusolverDnDormqr(*h, side, op, d[0], d[1], d[2], qr.data, d[3], td,
+                         c.data, d[4], scratch->work.view().data(), lwork,
+                         scratch->info.view().data()),
+        "cusolverDnDormqr");
   } else {
-    s = FromCusolver(cusolverDnSormqr(*h, side, op, d[0], d[1], d[2], qr.data,
-                                      d[3], td, c.data, d[4],
-                                      scratch->work.view().data(), lwork,
-                                      scratch->info.view().data()),
-                     "cusolverDnSormqr");
+    s = FromCusolver(
+        cusolverDnSormqr(*h, side, op, d[0], d[1], d[2], qr.data, d[3], td,
+                         c.data, d[4], scratch->work.view().data(), lwork,
+                         scratch->info.view().data()),
+        "cusolverDnSormqr");
   }
   Result<int> info = Finish(s, scratch->info);
   return info.ok() ? Negative(*info, "ormqr") : info.status();
@@ -469,19 +469,19 @@ Status CusolverGesvd(Matrix<T> a, T* s, Matrix<T> u, Matrix<T> vt,
   T* pu = vectors ? u.data : nullptr;
   T* pvt = vectors ? vt.data : nullptr;
   if constexpr (kDouble<T>) {
-    st = FromCusolver(cusolverDnDgesvd(*h, job, job, d[0], d[1], a.data, d[2],
-                                       sd->view().data(), pu, d[3], pvt, d[4],
-                                       scratch->work.view().data(), lwork,
-                                       rwork->view().data(),
-                                       scratch->info.view().data()),
-                      "cusolverDnDgesvd");
+    st = FromCusolver(
+        cusolverDnDgesvd(*h, job, job, d[0], d[1], a.data, d[2],
+                         sd->view().data(), pu, d[3], pvt, d[4],
+                         scratch->work.view().data(), lwork,
+                         rwork->view().data(), scratch->info.view().data()),
+        "cusolverDnDgesvd");
   } else {
-    st = FromCusolver(cusolverDnSgesvd(*h, job, job, d[0], d[1], a.data, d[2],
-                                       sd->view().data(), pu, d[3], pvt, d[4],
-                                       scratch->work.view().data(), lwork,
-                                       rwork->view().data(),
-                                       scratch->info.view().data()),
-                      "cusolverDnSgesvd");
+    st = FromCusolver(
+        cusolverDnSgesvd(*h, job, job, d[0], d[1], a.data, d[2],
+                         sd->view().data(), pu, d[3], pvt, d[4],
+                         scratch->work.view().data(), lwork,
+                         rwork->view().data(), scratch->info.view().data()),
+        "cusolverDnSgesvd");
   }
   Result<int> info = Finish(st, scratch->info);
   if (!info.ok()) {
@@ -510,15 +510,15 @@ Status CusolverSyevd(bool vectors, Matrix<T> a, T* w,
   int lwork = 0;
   Status s = Status::Ok();
   if constexpr (kDouble<T>) {
-    s = FromCusolver(cusolverDnDsyevd_bufferSize(*h, jobz, lower, d[0], a.data,
-                                                 d[1], wd->view().data(),
-                                                 &lwork),
-                     "syevd_bufferSize");
+    s = FromCusolver(
+        cusolverDnDsyevd_bufferSize(*h, jobz, lower, d[0], a.data, d[1],
+                                    wd->view().data(), &lwork),
+        "syevd_bufferSize");
   } else {
-    s = FromCusolver(cusolverDnSsyevd_bufferSize(*h, jobz, lower, d[0], a.data,
-                                                 d[1], wd->view().data(),
-                                                 &lwork),
-                     "syevd_bufferSize");
+    s = FromCusolver(
+        cusolverDnSsyevd_bufferSize(*h, jobz, lower, d[0], a.data, d[1],
+                                    wd->view().data(), &lwork),
+        "syevd_bufferSize");
   }
   if (!s.ok()) {
     return s;
@@ -528,17 +528,17 @@ Status CusolverSyevd(bool vectors, Matrix<T> a, T* w,
     return scratch.status();
   }
   if constexpr (kDouble<T>) {
-    s = FromCusolver(cusolverDnDsyevd(*h, jobz, lower, d[0], a.data, d[1],
-                                      wd->view().data(),
-                                      scratch->work.view().data(), lwork,
-                                      scratch->info.view().data()),
-                     "cusolverDnDsyevd");
+    s = FromCusolver(
+        cusolverDnDsyevd(*h, jobz, lower, d[0], a.data, d[1], wd->view().data(),
+                         scratch->work.view().data(), lwork,
+                         scratch->info.view().data()),
+        "cusolverDnDsyevd");
   } else {
-    s = FromCusolver(cusolverDnSsyevd(*h, jobz, lower, d[0], a.data, d[1],
-                                      wd->view().data(),
-                                      scratch->work.view().data(), lwork,
-                                      scratch->info.view().data()),
-                     "cusolverDnSsyevd");
+    s = FromCusolver(
+        cusolverDnSsyevd(*h, jobz, lower, d[0], a.data, d[1], wd->view().data(),
+                         scratch->work.view().data(), lwork,
+                         scratch->info.view().data()),
+        "cusolverDnSsyevd");
   }
   Result<int> info = Finish(s, scratch->info);
   if (!info.ok()) {
@@ -602,17 +602,17 @@ Status CusolverSyevd(bool /*vectors*/, Matrix<T> /*a*/, T* /*w*/,
 #endif
 
 // NOLINTBEGIN(bugprone-macro-parentheses)
-#define IMCE_CUSOLVER_INSTANTIATE(T)                                          \
-  template Status CusolverGetrf<T>(Matrix<T>, index_t*) noexcept;             \
-  template Status CusolverGetrs<T>(Matrix<const T>, const index_t*,           \
-                                   Matrix<T>) noexcept;                       \
-  template Status CusolverPotrf<T>(Matrix<T>, index_t*) noexcept;             \
-  template Status CusolverPotrs<T>(Matrix<const T>, Matrix<T>) noexcept;      \
-  template Status CusolverGeqrf<T>(Matrix<T>, T*) noexcept;                   \
-  template Status CusolverOrmqr<T>(bool, Matrix<const T>, const T*,           \
-                                   Matrix<T>) noexcept;                       \
-  template Status CusolverGesvd<T>(Matrix<T>, T*, Matrix<T>, Matrix<T>,       \
-                                   bool*) noexcept;                           \
+#define IMCE_CUSOLVER_INSTANTIATE(T)                                     \
+  template Status CusolverGetrf<T>(Matrix<T>, index_t*) noexcept;        \
+  template Status CusolverGetrs<T>(Matrix<const T>, const index_t*,      \
+                                   Matrix<T>) noexcept;                  \
+  template Status CusolverPotrf<T>(Matrix<T>, index_t*) noexcept;        \
+  template Status CusolverPotrs<T>(Matrix<const T>, Matrix<T>) noexcept; \
+  template Status CusolverGeqrf<T>(Matrix<T>, T*) noexcept;              \
+  template Status CusolverOrmqr<T>(bool, Matrix<const T>, const T*,      \
+                                   Matrix<T>) noexcept;                  \
+  template Status CusolverGesvd<T>(Matrix<T>, T*, Matrix<T>, Matrix<T>,  \
+                                   bool*) noexcept;                      \
   template Status CusolverSyevd<T>(bool, Matrix<T>, T*, bool*) noexcept;
 // NOLINTEND(bugprone-macro-parentheses)
 

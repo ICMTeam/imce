@@ -30,14 +30,16 @@ template <class T>
   return Inverse<T>(a, p, b);
 }
 
-template Status UsesEveryFunction<float>(
-    const ArrayView<float, 2>&, const ArrayView<float, 2>&,
-    const ArrayView<float, 1>&, const ArrayView<float, 1>&,
-    const ArrayView<index_t, 1>&);
-template Status UsesEveryFunction<double>(
-    const ArrayView<double, 2>&, const ArrayView<double, 2>&,
-    const ArrayView<double, 1>&, const ArrayView<double, 1>&,
-    const ArrayView<index_t, 1>&);
+template Status UsesEveryFunction<float>(const ArrayView<float, 2>&,
+                                         const ArrayView<float, 2>&,
+                                         const ArrayView<float, 1>&,
+                                         const ArrayView<float, 1>&,
+                                         const ArrayView<index_t, 1>&);
+template Status UsesEveryFunction<double>(const ArrayView<double, 2>&,
+                                          const ArrayView<double, 2>&,
+                                          const ArrayView<double, 1>&,
+                                          const ArrayView<double, 1>&,
+                                          const ArrayView<index_t, 1>&);
 
 }  // namespace
 }  // namespace imce

@@ -73,9 +73,9 @@ class FactorParity : public ::testing::Test {
     EXPECT_EQ(FactorProviderBuilt(FactorProvider::kLapack), kLapackBuild);
     EXPECT_EQ(FactorProviderBuilt(FactorProvider::kCusolver), kCusolverBuild);
     if (kCusolverBuild) {
-      ASSERT_TRUE(SelectFactorProvider(MemorySpace::kDevice,
-                                       FactorProvider::kCusolver)
-                      .ok());
+      ASSERT_TRUE(
+          SelectFactorProvider(MemorySpace::kDevice, FactorProvider::kCusolver)
+              .ok());
     }
   }
   void TearDown() override { SelectHost(FactorProvider::kImce); }
@@ -119,9 +119,9 @@ Status RunLuSolve(Which w, Mat<T>& lu, Vec<index_t>& p, Mat<T>& b) {
   OnDevice<T> dlu(lu.data());
   OnDevice<index_t> dp(p.data());
   OnDevice<T> db(b.data());
-  const Status s = LuSolve<T>(dlu.Matrix(lu.rows(), lu.cols(), lu.ld()),
-                              dp.Vector(p.size(), 1),
-                              db.Matrix(b.rows(), b.cols(), b.ld()));
+  const Status s =
+      LuSolve<T>(dlu.Matrix(lu.rows(), lu.cols(), lu.ld()),
+                 dp.Vector(p.size(), 1), db.Matrix(b.rows(), b.cols(), b.ld()));
   db.Get(b.data());
   return s;
 }
@@ -168,8 +168,7 @@ Status RunQr(Which w, Mat<T>& a, Vec<T>& tau) {
 }
 
 template <class T>
-Status RunApplyQ(Which w, QrOperation op, Mat<T>& qr, Vec<T>& tau,
-                 Mat<T>& c) {
+Status RunApplyQ(Which w, QrOperation op, Mat<T>& qr, Vec<T>& tau, Mat<T>& c) {
   Host(w);
   if (w != Which::kCusolver) {
     return QrApplyQ<T>(op, qr.View(), tau.View(), c.View());
@@ -194,10 +193,10 @@ Status RunSvd(Which w, Mat<T>& a, Vec<T>& s, Mat<T>& u, Mat<T>& vt) {
   OnDevice<T> ds(s.data());
   OnDevice<T> du(u.data());
   OnDevice<T> dv(vt.data());
-  const Status st = Svd<T>(da.Matrix(a.rows(), a.cols(), a.ld()),
-                           ds.Vector(s.size(), 1),
-                           du.Matrix(u.rows(), u.cols(), u.ld()),
-                           dv.Matrix(vt.rows(), vt.cols(), vt.ld()));
+  const Status st =
+      Svd<T>(da.Matrix(a.rows(), a.cols(), a.ld()), ds.Vector(s.size(), 1),
+             du.Matrix(u.rows(), u.cols(), u.ld()),
+             dv.Matrix(vt.rows(), vt.cols(), vt.ld()));
   ds.Get(s.data());
   du.Get(u.data());
   dv.Get(vt.data());
@@ -226,8 +225,8 @@ Status RunSymmetric(Which w, EigenVectors v, Mat<T>& a, Vec<T>& lambda) {
   }
   OnDevice<T> da(a.data());
   OnDevice<T> dl(lambda.data());
-  const Status s = SymmetricEigen<T>(
-      v, da.Matrix(a.rows(), a.cols(), a.ld()), dl.Vector(lambda.size(), 1));
+  const Status s = SymmetricEigen<T>(v, da.Matrix(a.rows(), a.cols(), a.ld()),
+                                     dl.Vector(lambda.size(), 1));
   da.Get(a.data());
   dl.Get(lambda.data());
   return s;
@@ -374,8 +373,7 @@ TYPED_TEST(FactorParity, LdltSolutionsAgreeAndFactorsCross) {
         ASSERT_TRUE(
             LdltSolve<T>(runs[r].f->View(), runs[r].p->View(), x[r].View())
                 .ok());
-        EXPECT_LE(SolveBackwardError(a0.ToRef(), x[r].ToRef(), b0.ToRef()),
-                  eta)
+        EXPECT_LE(SolveBackwardError(a0.ToRef(), x[r].ToRef(), b0.ToRef()), eta)
             << Name(w) << " n=" << n << " run " << r;
       }
       EXPECT_LE(Distance(x[0], x[1]), 4 * k * eta * Frobenius(x[0].ToRef()));
@@ -410,15 +408,13 @@ TYPED_TEST(FactorParity, QrFactorsAgreeAndCross) {
         for (const Which apply : {Which::kImce, w}) {  // factors cross
           Mat<T> q = Mat<T>::FromRef(Identity(m));
           ASSERT_TRUE(RunApplyQ(apply, QrOperation::kQ, f[i], tau[i], q).ok());
-          EXPECT_LE(Frobenius(Subtract(Multiply(q.ToRef(), r[i]),
-                                       a0.ToRef())),
+          EXPECT_LE(Frobenius(Subtract(Multiply(q.ToRef(), r[i]), a0.ToRef())),
                     eta * Frobenius(a0.ToRef()))
               << Name(w) << " " << m << "x" << n;
           EXPECT_LE(OrthogonalityError(q.ToRef()), eta);
           Mat<T> c = a0;
           ASSERT_TRUE(
-              RunApplyQ(apply, QrOperation::kQTranspose, f[i], tau[i], c)
-                  .ok());
+              RunApplyQ(apply, QrOperation::kQTranspose, f[i], tau[i], c).ok());
           EXPECT_LE(Frobenius(Subtract(c.ToRef(), r[i])),
                     eta * Frobenius(a0.ToRef()));
         }
@@ -451,8 +447,8 @@ TYPED_TEST(FactorParity, PivotedQrPermutationsAndFactorsAgree) {
     Vec<T> tau[2] = {Vec<T>(n), Vec<T>(n)};
     for (int i = 0; i < 2; ++i) {
       Host(i == 0 ? Which::kImce : w);
-      ASSERT_TRUE(QrPivotedFactor<T>(f[i].View(), p[i].View(), tau[i].View())
-                      .ok());
+      ASSERT_TRUE(
+          QrPivotedFactor<T>(f[i].View(), p[i].View(), tau[i].View()).ok());
     }
     for (index_t j = 0; j < n; ++j) {
       EXPECT_EQ(p[0][j], p[1][j]) << j;
@@ -480,8 +476,8 @@ TYPED_TEST(FactorParity, PivotedQrPermutationsAndFactorsAgree) {
 TYPED_TEST(FactorParity, SingularValuesAndVectorsAgree) {
   using T = TypeParam;
   for (const Which w : Providers()) {
-    for (const auto& [m, n] : std::vector<std::pair<index_t, index_t>>{
-             {12, 7}, {7, 12}, {16, 16}}) {
+    for (const auto& [m, n] :
+         std::vector<std::pair<index_t, index_t>>{{12, 7}, {7, 12}, {16, 16}}) {
       if (w == Which::kCusolver && m < n) {
         continue;  // cuSOLVER serves rows >= columns
       }
@@ -515,9 +511,8 @@ TYPED_TEST(FactorParity, SingularValuesAndVectorsAgree) {
         Vec<T> s2(kk);
         ASSERT_TRUE(RunSingularValues(path, a2, s2).ok());
         for (index_t j = 0; j < kk; ++j) {
-          ExpectNear(static_cast<LD>(s2[j]),
-                     sigma[static_cast<std::size_t>(j)], 20 * big * kU<T> * 10,
-                     "singular value (values only)");
+          ExpectNear(static_cast<LD>(s2[j]), sigma[static_cast<std::size_t>(j)],
+                     20 * big * kU<T> * 10, "singular value (values only)");
         }
       }
       for (index_t j = 0; j < kk; ++j) {
@@ -605,10 +600,9 @@ TYPED_TEST(FactorParity, HostOnlyRoutinesAgreeWithLapack) {
       nx += std::pow(static_cast<LD>(x[0](i, 0)), 2);
     }
     const LD el = 20 * std::max(m, c) * kU<T>;
-    EXPECT_LE(std::sqrt(dx),
-              4 * ((kl * el * std::sqrt(nx)) +
-                   (kl * kl * el * Frobenius(b0.ToRef()) /
-                    Frobenius(l0.ToRef()))))
+    EXPECT_LE(std::sqrt(dx), 4 * ((kl * el * std::sqrt(nx)) +
+                                  (kl * kl * el * Frobenius(b0.ToRef()) /
+                                   Frobenius(l0.ToRef()))))
         << m << "x" << c;
   }
   // General eigenvalues of a normal matrix: each within its bound of the
@@ -623,8 +617,8 @@ TYPED_TEST(FactorParity, HostOnlyRoutinesAgreeWithLapack) {
     d(3, 3) = 0.5L;
     const Ref q = RandomOrthogonal(4, 5);
     const Ref ar = Multiply(Multiply(q, d), Transpose(q));
-    const std::vector<std::complex<LD>> exact = {{1, 2}, {1, -2}, {-3, 0},
-                                                 {0.5L, 0}};
+    const std::vector<std::complex<LD>> exact = {
+        {1, 2}, {1, -2}, {-3, 0}, {0.5L, 0}};
     for (const Which path : {Which::kImce, Which::kLapack}) {
       Host(path);
       Mat<T> a = Mat<T>::FromRef(ar);
@@ -651,8 +645,7 @@ TYPED_TEST(FactorParity, HostOnlyRoutinesAgreeWithLapack) {
     det[i] = Determinant<T>(a.View(), p.View());
     ASSERT_TRUE(det[i].ok());
     ASSERT_TRUE(Inverse<T>(a2.View(), p.View(), inv[i].View()).ok());
-    EXPECT_LE(SolveBackwardError(a0.ToRef(), inv[i].ToRef(), Identity(n)),
-              eta);
+    EXPECT_LE(SolveBackwardError(a0.ToRef(), inv[i].ToRef(), Identity(n)), eta);
   }
   ExpectNear(static_cast<LD>(*det[1]), static_cast<LD>(*det[0]),
              4 * n * k * eta * std::fabs(static_cast<LD>(*det[0])),

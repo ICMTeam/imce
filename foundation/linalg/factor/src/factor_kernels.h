@@ -330,8 +330,8 @@ void Ldlt(Matrix<T> a, index_t* pivots) noexcept {
   const index_t n = a.rows;
   index_t k = 0;
   while (k < n) {
-    const BunchKaufmanChoice choice = ChoosePivot(Matrix<const T>{
-        a.data, a.rows, a.cols, a.ld}, k);
+    const BunchKaufmanChoice choice =
+        ChoosePivot(Matrix<const T>{a.data, a.rows, a.cols, a.ld}, k);
     if (choice.step == 0) {
       pivots[k] = k;
       ++k;
@@ -379,8 +379,8 @@ index_t LdltSingularBlock(Matrix<const T> a, const index_t* pivots,
       }
       ++k;
     } else {
-      if (!(SmallestEigenvalueMagnitude(a(k, k), a(k + 1, k),
-                                        a(k + 1, k + 1)) > threshold)) {
+      if (!(SmallestEigenvalueMagnitude(a(k, k), a(k + 1, k), a(k + 1, k + 1)) >
+            threshold)) {
         return k;
       }
       k += 2;
@@ -482,8 +482,8 @@ T Reflector(T& alpha, T* x, index_t n, index_t inc) noexcept {
 // xLARF (left): C <- (I - tau v v^T) C for the rows [r0, r0 + len) of C,
 // v = (1; v_1..) with v_1.. at v[inc], v[2 inc], ...
 template <class T>
-void ApplyReflectorLeft(T tau, const T* v, index_t inc, Matrix<T> c,
-                        index_t r0, index_t len, index_t c0) noexcept {
+void ApplyReflectorLeft(T tau, const T* v, index_t inc, Matrix<T> c, index_t r0,
+                        index_t len, index_t c0) noexcept {
   if (tau == 0) {
     return;
   }
@@ -612,8 +612,8 @@ inline constexpr int kMaxSweeps = 100;
 template <class T>
 std::pair<T, T> JacobiRotation(T p, T q, T r) noexcept {
   const T theta = (r - p) / (2 * q);
-  const T t = std::copysign(T{1}, theta) /
-              (std::abs(theta) + std::hypot(T{1}, theta));
+  const T t =
+      std::copysign(T{1}, theta) / (std::abs(theta) + std::hypot(T{1}, theta));
   const T c = 1 / std::sqrt(1 + (t * t));
   return {c, c * t};
 }
@@ -798,9 +798,8 @@ struct ShiftVector {
 // consecutive small subdiagonals) and its first column (p, q, r), for the
 // shifts given by x, y and w.
 template <class T>
-std::pair<index_t, ShiftVector<T>> StartRow(Matrix<T> h, index_t l,
-                                            index_t nn, T x, T y,
-                                            T w) noexcept {
+std::pair<index_t, ShiftVector<T>> StartRow(Matrix<T> h, index_t l, index_t nn,
+                                            T x, T y, T w) noexcept {
   const T eps = std::numeric_limits<T>::epsilon();
   index_t m = nn - 2;
   ShiftVector<T> v;
@@ -819,8 +818,8 @@ std::pair<index_t, ShiftVector<T>> StartRow(Matrix<T> h, index_t l,
       break;
     }
     const T u = std::abs(h(m, m - 1)) * (std::abs(v.q) + std::abs(v.r));
-    const T bound = std::abs(v.p) * (std::abs(h(m - 1, m - 1)) +
-                                     std::abs(z) + std::abs(h(m + 1, m + 1)));
+    const T bound = std::abs(v.p) * (std::abs(h(m - 1, m - 1)) + std::abs(z) +
+                                     std::abs(h(m + 1, m + 1)));
     if (u <= eps * bound) {
       break;
     }
@@ -846,8 +845,8 @@ void SweepStep(Matrix<T> h, index_t l, index_t m, index_t nn, index_t k,
     v.q /= scale;
     v.r /= scale;
   }
-  const T s = std::copysign(
-      std::sqrt((v.p * v.p) + (v.q * v.q) + (v.r * v.r)), v.p);
+  const T s =
+      std::copysign(std::sqrt((v.p * v.p) + (v.q * v.q) + (v.r * v.r)), v.p);
   if (s == 0) {
     return;
   }

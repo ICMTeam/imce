@@ -158,8 +158,8 @@ Ref UpperPart(const Mat<T>& f, index_t rows) {
 template <class T>
 Ref FormQ(Mat<T>& qr, Vec<T>& tau) {
   Mat<T> q = Mat<T>::FromRef(Identity(qr.rows()), 1);
-  EXPECT_TRUE(QrApplyQ<T>(QrOperation::kQ, qr.View(), tau.View(), q.View())
-                  .ok());
+  EXPECT_TRUE(
+      QrApplyQ<T>(QrOperation::kQ, qr.View(), tau.View(), q.View()).ok());
   return q.ToRef();
 }
 
@@ -454,9 +454,9 @@ TYPED_TEST(Factor, QrIsBackwardStableAndQIsOrthogonal) {
         << m << "x" << n;
     EXPECT_LE(OrthogonalityError(q), 20 * big * kU<T>);
     Mat<T> c = a0;  // Q^T A = R
-    ASSERT_TRUE(QrApplyQ<T>(QrOperation::kQTranspose, qr.View(), tau.View(),
-                            c.View())
-                    .ok());
+    ASSERT_TRUE(
+        QrApplyQ<T>(QrOperation::kQTranspose, qr.View(), tau.View(), c.View())
+            .ok());
     EXPECT_LE(Frobenius(Subtract(c.ToRef(), r)),
               20 * big * kU<T> * Frobenius(a0.ToRef()));
   }
@@ -467,15 +467,16 @@ TYPED_TEST(Factor, PivotedQrOrdersTheColumnsByNorm) {
   Mat<T> a = FromRows<T>({{1, 0, 0}, {0, 3, 0}, {0, 0, 2}});
   Vec<index_t> permutation(3);
   Vec<T> tau(3);
-  ASSERT_TRUE(QrPivotedFactor<T>(a.View(), permutation.View(), tau.View()).ok());
+  ASSERT_TRUE(
+      QrPivotedFactor<T>(a.View(), permutation.View(), tau.View()).ok());
   EXPECT_EQ(permutation[0], 1);
   EXPECT_EQ(permutation[1], 2);
   EXPECT_EQ(permutation[2], 0);
   EXPECT_EQ(std::abs(a(0, 0)), T{3});
   EXPECT_EQ(std::abs(a(1, 1)), T{2});
   EXPECT_EQ(std::abs(a(2, 2)), T{1});
-  for (const auto& [m, n] : std::vector<std::pair<index_t, index_t>>{
-           {9, 6}, {6, 9}, {12, 12}}) {
+  for (const auto& [m, n] :
+       std::vector<std::pair<index_t, index_t>>{{9, 6}, {6, 9}, {12, 12}}) {
     Ref r0 = RandomMatrix(m, n, 17 + m);
     for (index_t i = 0; i < m; ++i) {  // a rank-deficient column
       r0(i, n - 1) = r0(i, 0) + r0(i, 1);
@@ -494,7 +495,8 @@ TYPED_TEST(Factor, PivotedQrOrdersTheColumnsByNorm) {
         ap(i, j) = r0(i, perm[j]);
       }
     }
-    EXPECT_TRUE(std::all_of(seen.begin(), seen.end(), [](bool s) { return s; }));
+    EXPECT_TRUE(
+        std::all_of(seen.begin(), seen.end(), [](bool s) { return s; }));
     for (index_t k = 1; k < std::min(m, n); ++k) {
       EXPECT_LE(std::abs(qr(k, k)),
                 std::abs(qr(k - 1, k - 1)) * (1 + 20 * m * kU<T>));
@@ -511,8 +513,8 @@ TYPED_TEST(Factor, PivotedQrOrdersTheColumnsByNorm) {
 TYPED_TEST(Factor, LeastSquaresFindsTheExactSolutions) {
   using T = TypeParam;
   // Orthogonal columns; r orthogonal to them: b = A x + r.
-  const Mat<T> a0 = FromRows<T>(
-      {{1, 1, 0}, {1, -1, 0}, {1, 1, 0}, {1, -1, 0}, {0, 0, 2}});
+  const Mat<T> a0 =
+      FromRows<T>({{1, 1, 0}, {1, -1, 0}, {1, 1, 0}, {1, -1, 0}, {0, 0, 2}});
   const LD x[3] = {3, -2, 5};
   const LD r[5] = {1, 1, -1, -1, 0};
   Mat<T> b(5, 2, 1);
@@ -568,9 +570,9 @@ TYPED_TEST(Factor, LeastSquaresSatisfiesTheNormalEquationsOnRandomData) {
     }
     const Ref res = Subtract(b0.ToRef(), Multiply(a0.ToRef(), xr));
     const LD normal = Frobenius(Multiply(Transpose(a0.ToRef()), res));
-    const LD scale = Frobenius(a0.ToRef()) *
-                     ((Frobenius(a0.ToRef()) * Frobenius(xr)) +
-                      Frobenius(b0.ToRef()));
+    const LD scale =
+        Frobenius(a0.ToRef()) *
+        ((Frobenius(a0.ToRef()) * Frobenius(xr)) + Frobenius(b0.ToRef()));
     EXPECT_LE(normal, 50 * m * n * kU<T> * scale) << m << "x" << n;
   }
 }
@@ -858,8 +860,8 @@ TYPED_TEST(Factor, GeneralEigenvaluesOfNormalMatrices) {
     LD re;
     LD im;
   };
-  const std::vector<Block> blocks = {{1, 2}, {-3, 0.5L}, {4, 0}, {-1, 0},
-                                     {0.25L, 3}, {2, 0}};
+  const std::vector<Block> blocks = {{1, 2},  {-3, 0.5L}, {4, 0},
+                                     {-1, 0}, {0.25L, 3}, {2, 0}};
   index_t n = 0;
   for (const Block& b : blocks) {
     n += b.im == 0 ? 1 : 2;

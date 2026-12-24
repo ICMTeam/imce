@@ -74,8 +74,7 @@ template <class T>
 Status CusolverGesvd(Matrix<T> a, T* s, Matrix<T> u, Matrix<T> vt,
                      bool* converged) noexcept;
 template <class T>
-Status CusolverSyevd(bool vectors, Matrix<T> a, T* w,
-                     bool* converged) noexcept;
+Status CusolverSyevd(bool vectors, Matrix<T> a, T* w, bool* converged) noexcept;
 
 }  // namespace imce::internal_factor
 

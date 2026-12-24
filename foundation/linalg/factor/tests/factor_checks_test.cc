@@ -49,8 +49,8 @@ Mat<T> Good(index_t rows, index_t cols) {
   Mat<T> a(rows, cols, 1, T{-5});
   for (index_t j = 0; j < cols; ++j) {
     for (index_t i = 0; i < rows; ++i) {
-      a(i, j) = i == j ? T{4} + static_cast<T>(i)
-                       : T{1} / static_cast<T>(i + j + 2);
+      a(i, j) =
+          i == j ? T{4} + static_cast<T>(i) : T{1} / static_cast<T>(i + j + 2);
     }
   }
   return a;
@@ -65,8 +65,8 @@ ArrayView<index_t, 1> IndicesOver(Mat<T>& a, index_t n) {
   // Only the addresses are compared before the refusal.
   // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
   auto* data = reinterpret_cast<index_t*>(a.data().data());
-  const auto size = static_cast<index_t>(a.data().size() * sizeof(T) /
-                                         sizeof(index_t));
+  const auto size =
+      static_cast<index_t>(a.data().size() * sizeof(T) / sizeof(index_t));
   Result<ArrayView<index_t, 1>> view = MakeArrayView(
       imce::View<index_t>(data, size, MemorySpace::kHost), *layout);
   EXPECT_TRUE(view.ok());
@@ -151,8 +151,8 @@ TEST(FactorProviders, SelectionRefusesWhatTheBuildCannotServe) {
   }
   const FactorProvider device_before =
       SelectedFactorProvider(MemorySpace::kDevice);
-  EXPECT_EQ(device_before, kCusolverBuild ? FactorProvider::kCusolver
-                                          : FactorProvider::kImce);
+  EXPECT_EQ(device_before,
+            kCusolverBuild ? FactorProvider::kCusolver : FactorProvider::kImce);
   const Status cusolver =
       SelectFactorProvider(MemorySpace::kDevice, FactorProvider::kCusolver);
   EXPECT_EQ(cusolver.ok(), kCusolverBuild);
@@ -267,9 +267,9 @@ TYPED_TEST(FactorChecks, ExtentsThatDoNotAgreeAreRefused) {
 
 TYPED_TEST(FactorChecks, InputElementsThatAreNotFiniteAreRefused) {
   using T = TypeParam;
-  for (const T bad : {std::numeric_limits<T>::quiet_NaN(),
-                      std::numeric_limits<T>::infinity(),
-                      -std::numeric_limits<T>::infinity()}) {
+  for (const T bad :
+       {std::numeric_limits<T>::quiet_NaN(), std::numeric_limits<T>::infinity(),
+        -std::numeric_limits<T>::infinity()}) {
     Mat<T> a = Good<T>(3, 3);
     a(2, 1) = bad;  // in the lower triangle: read by every routine
     Mat<T> b = Good<T>(3, 3);
@@ -350,15 +350,13 @@ TYPED_TEST(FactorChecks, WrittenOperandsSharingMemoryAreRefused) {
           {"ldlt solve b over the factor",
            LdltSolve<T>(a.View(), p.View(), a.View())},
           {"qr tau over a", QrFactor<T>(a.View(), va)},
-          {"pivoted qr tau over a",
-           QrPivotedFactor<T>(a.View(), p.View(), va)},
+          {"pivoted qr tau over a", QrPivotedFactor<T>(a.View(), p.View(), va)},
           {"pivoted qr permutation over a",
            QrPivotedFactor<T>(a.View(), pa, v.View())},
           {"apply q c over the factor",
            QrApplyQ<T>(QrOperation::kQ, a.View(), v.View(), a.View())},
-          {"apply q c over tau",
-           QrApplyQ<T>(QrOperation::kQ, c.View(), v.View(),
-                       MatrixOver(v, 3, 1))},
+          {"apply q c over tau", QrApplyQ<T>(QrOperation::kQ, c.View(),
+                                             v.View(), MatrixOver(v, 3, 1))},
           {"least squares b over a", LeastSquares<T>(a.View(), a.View())},
           {"singular values over a", SingularValues<T>(a.View(), va)},
           {"svd s over a", Svd<T>(a.View(), va, c.View(), c.View())},
@@ -368,8 +366,7 @@ TYPED_TEST(FactorChecks, WrittenOperandsSharingMemoryAreRefused) {
           {"general wr over wi",
            GeneralEigenvalues<T>(a.View(), v.View(), v.View())},
           {"general wi over a", GeneralEigenvalues<T>(a.View(), w.View(), va)},
-          {"determinant pivots over a",
-           Determinant<T>(a.View(), pa).status()},
+          {"determinant pivots over a", Determinant<T>(a.View(), pa).status()},
           {"inverse over a", Inverse<T>(a.View(), p.View(), a.View())},
       },
       ErrorCode::kInvalidArgument);
@@ -389,8 +386,8 @@ TYPED_TEST(FactorChecks, OptionsOutsideTheirEnumeratorsAreRefused) {
   Vec<T> v(3);
   const std::vector<T> a0 = a.data();
   const std::vector<T> c0 = c.data();
-  ExpectAll({{"qr operation", QrApplyQ<T>(static_cast<QrOperation>(7),
-                                          a.View(), v.View(), c.View())},
+  ExpectAll({{"qr operation", QrApplyQ<T>(static_cast<QrOperation>(7), a.View(),
+                                          v.View(), c.View())},
              {"eigenvectors", SymmetricEigen<T>(static_cast<EigenVectors>(7),
                                                 a.View(), v.View())}},
             ErrorCode::kInvalidArgument);
@@ -490,8 +487,7 @@ TYPED_TEST(FactorChecks, DeviceOperandsTheBuildCannotServeAreRefused) {
       {
           {"ldlt", LdltFactor<T>(a.View(d), p.View(d))},
           {"ldlt solve", LdltSolve<T>(a.View(d), p.View(d), b.View(d))},
-          {"pivoted qr",
-           QrPivotedFactor<T>(a.View(d), p.View(d), v.View(d))},
+          {"pivoted qr", QrPivotedFactor<T>(a.View(d), p.View(d), v.View(d))},
           {"least squares", LeastSquares<T>(a.View(d), b.View(d))},
           {"general", GeneralEigenvalues<T>(a.View(d), v.View(d), w.View(d))},
           {"determinant", Determinant<T>(a.View(d), p.View(d)).status()},
@@ -504,11 +500,11 @@ TYPED_TEST(FactorChecks, DeviceOperandsTheBuildCannotServeAreRefused) {
   Mat<T> vt2 = Good<T>(2, 3);
   Mat<T> u3 = Good<T>(3, 3);
   if (kCusolverBuild) {
-    ExpectAll({{"wide singular values",
-                SingularValues<T>(wide.View(d), s2.View(d))},
-               {"wide svd", Svd<T>(wide.View(d), s2.View(d), u2.View(d),
-                                   vt2.View(d))}},
-              ErrorCode::kUnsupported);
+    ExpectAll(
+        {{"wide singular values", SingularValues<T>(wide.View(d), s2.View(d))},
+         {"wide svd",
+          Svd<T>(wide.View(d), s2.View(d), u2.View(d), vt2.View(d))}},
+        ErrorCode::kUnsupported);
   } else {
     ExpectAll(
         {

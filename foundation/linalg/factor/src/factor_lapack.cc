@@ -30,14 +30,14 @@
 extern "C" {
 void sgetrf_(const int* m, const int* n, float* a, const int* lda, int* ipiv,
              int* info);
-void dgetrf_(const int* m, const int* n, double* a, const int* lda,
-             int* ipiv, int* info);
+void dgetrf_(const int* m, const int* n, double* a, const int* lda, int* ipiv,
+             int* info);
 void sgetrs_(const char* trans, const int* n, const int* nrhs, const float* a,
              const int* lda, const int* ipiv, float* b, const int* ldb,
              int* info, std::size_t trans_len);
-void dgetrs_(const char* trans, const int* n, const int* nrhs,
-             const double* a, const int* lda, const int* ipiv, double* b,
-             const int* ldb, int* info, std::size_t trans_len);
+void dgetrs_(const char* trans, const int* n, const int* nrhs, const double* a,
+             const int* lda, const int* ipiv, double* b, const int* ldb,
+             int* info, std::size_t trans_len);
 void spotrf_(const char* uplo, const int* n, float* a, const int* lda,
              int* info, std::size_t uplo_len);
 void dpotrf_(const char* uplo, const int* n, double* a, const int* lda,
@@ -45,9 +45,9 @@ void dpotrf_(const char* uplo, const int* n, double* a, const int* lda,
 void spotrs_(const char* uplo, const int* n, const int* nrhs, const float* a,
              const int* lda, float* b, const int* ldb, int* info,
              std::size_t uplo_len);
-void dpotrs_(const char* uplo, const int* n, const int* nrhs,
-             const double* a, const int* lda, double* b, const int* ldb,
-             int* info, std::size_t uplo_len);
+void dpotrs_(const char* uplo, const int* n, const int* nrhs, const double* a,
+             const int* lda, double* b, const int* ldb, int* info,
+             std::size_t uplo_len);
 void ssytrf_(const char* uplo, const int* n, float* a, const int* lda,
              int* ipiv, float* work, const int* lwork, int* info,
              std::size_t uplo_len);
@@ -57,21 +57,21 @@ void dsytrf_(const char* uplo, const int* n, double* a, const int* lda,
 void ssytrs_(const char* uplo, const int* n, const int* nrhs, const float* a,
              const int* lda, const int* ipiv, float* b, const int* ldb,
              int* info, std::size_t uplo_len);
-void dsytrs_(const char* uplo, const int* n, const int* nrhs,
-             const double* a, const int* lda, const int* ipiv, double* b,
-             const int* ldb, int* info, std::size_t uplo_len);
+void dsytrs_(const char* uplo, const int* n, const int* nrhs, const double* a,
+             const int* lda, const int* ipiv, double* b, const int* ldb,
+             int* info, std::size_t uplo_len);
 void sgeqrf_(const int* m, const int* n, float* a, const int* lda, float* tau,
              float* work, const int* lwork, int* info);
-void dgeqrf_(const int* m, const int* n, double* a, const int* lda,
-             double* tau, double* work, const int* lwork, int* info);
+void dgeqrf_(const int* m, const int* n, double* a, const int* lda, double* tau,
+             double* work, const int* lwork, int* info);
 void sgeqp3_(const int* m, const int* n, float* a, const int* lda, int* jpvt,
              float* tau, float* work, const int* lwork, int* info);
 void dgeqp3_(const int* m, const int* n, double* a, const int* lda, int* jpvt,
              double* tau, double* work, const int* lwork, int* info);
 void sormqr_(const char* side, const char* trans, const int* m, const int* n,
              const int* k, const float* a, const int* lda, const float* tau,
-             float* c, const int* ldc, float* work, const int* lwork,
-             int* info, std::size_t side_len, std::size_t trans_len);
+             float* c, const int* ldc, float* work, const int* lwork, int* info,
+             std::size_t side_len, std::size_t trans_len);
 void dormqr_(const char* side, const char* trans, const int* m, const int* n,
              const int* k, const double* a, const int* lda, const double* tau,
              double* c, const int* ldc, double* work, const int* lwork,
@@ -85,8 +85,8 @@ void dgesvd_(const char* jobu, const char* jobvt, const int* m, const int* n,
              double* vt, const int* ldvt, double* work, const int* lwork,
              int* info, std::size_t jobu_len, std::size_t jobvt_len);
 void ssyev_(const char* jobz, const char* uplo, const int* n, float* a,
-            const int* lda, float* w, float* work, const int* lwork,
-            int* info, std::size_t jobz_len, std::size_t uplo_len);
+            const int* lda, float* w, float* work, const int* lwork, int* info,
+            std::size_t jobz_len, std::size_t uplo_len);
 void dsyev_(const char* jobz, const char* uplo, const int* n, double* a,
             const int* lda, double* w, double* work, const int* lwork,
             int* info, std::size_t jobz_len, std::size_t uplo_len);
@@ -95,10 +95,9 @@ void sgeev_(const char* jobvl, const char* jobvr, const int* n, float* a,
             float* vr, const int* ldvr, float* work, const int* lwork,
             int* info, std::size_t jobvl_len, std::size_t jobvr_len);
 void dgeev_(const char* jobvl, const char* jobvr, const int* n, double* a,
-            const int* lda, double* wr, double* wi, double* vl,
-            const int* ldvl, double* vr, const int* ldvr, double* work,
-            const int* lwork, int* info, std::size_t jobvl_len,
-            std::size_t jobvr_len);
+            const int* lda, double* wr, double* wi, double* vl, const int* ldvl,
+            double* vr, const int* ldvr, double* work, const int* lwork,
+            int* info, std::size_t jobvl_len, std::size_t jobvr_len);
 }
 // NOLINTEND(readability-identifier-naming)
 #endif
@@ -289,11 +288,9 @@ Status LapackSytrs(Matrix<const T> ldl, const index_t* pivots,
   }
   int info = 0;
   if constexpr (kDouble<T>) {
-    dsytrs_("L", &d[0], &d[1], ldl.data, &d[2], p, b.data, &d[3], &info,
-            kOne);
+    dsytrs_("L", &d[0], &d[1], ldl.data, &d[2], p, b.data, &d[3], &info, kOne);
   } else {
-    ssytrs_("L", &d[0], &d[1], ldl.data, &d[2], p, b.data, &d[3], &info,
-            kOne);
+    ssytrs_("L", &d[0], &d[1], ldl.data, &d[2], p, b.data, &d[3], &info, kOne);
   }
   return Info(info, "xSYTRS");
 }
@@ -377,11 +374,11 @@ Status LapackOrmqr(bool transpose, Matrix<const T> qr, const T* tau,
   int lwork = -1;
   T query = 0;
   if constexpr (kDouble<T>) {
-    dormqr_("L", trans, &d[0], &d[1], &d[2], qr.data, &d[3], tau, c.data,
-            &d[4], &query, &lwork, &info, kOne, kOne);
+    dormqr_("L", trans, &d[0], &d[1], &d[2], qr.data, &d[3], tau, c.data, &d[4],
+            &query, &lwork, &info, kOne, kOne);
   } else {
-    sormqr_("L", trans, &d[0], &d[1], &d[2], qr.data, &d[3], tau, c.data,
-            &d[4], &query, &lwork, &info, kOne, kOne);
+    sormqr_("L", trans, &d[0], &d[1], &d[2], qr.data, &d[3], tau, c.data, &d[4],
+            &query, &lwork, &info, kOne, kOne);
   }
   Result<Buffer<T>> work = Workspace(query);
   if (!work.ok()) {
@@ -389,11 +386,11 @@ Status LapackOrmqr(bool transpose, Matrix<const T> qr, const T* tau,
   }
   lwork = static_cast<int>(work->size());
   if constexpr (kDouble<T>) {
-    dormqr_("L", trans, &d[0], &d[1], &d[2], qr.data, &d[3], tau, c.data,
-            &d[4], work->view().data(), &lwork, &info, kOne, kOne);
+    dormqr_("L", trans, &d[0], &d[1], &d[2], qr.data, &d[3], tau, c.data, &d[4],
+            work->view().data(), &lwork, &info, kOne, kOne);
   } else {
-    sormqr_("L", trans, &d[0], &d[1], &d[2], qr.data, &d[3], tau, c.data,
-            &d[4], work->view().data(), &lwork, &info, kOne, kOne);
+    sormqr_("L", trans, &d[0], &d[1], &d[2], qr.data, &d[3], tau, c.data, &d[4],
+            work->view().data(), &lwork, &info, kOne, kOne);
   }
   return Info(info, "xORMQR");
 }
@@ -482,11 +479,11 @@ Status LapackGeev(Matrix<T> a, T* wr, T* wi, bool* converged) noexcept {
   int lwork = -1;
   T query = 0;
   if constexpr (kDouble<T>) {
-    dgeev_("N", "N", &d[0], a.data, &d[1], wr, wi, &unused, &one, &unused,
-           &one, &query, &lwork, &info, kOne, kOne);
+    dgeev_("N", "N", &d[0], a.data, &d[1], wr, wi, &unused, &one, &unused, &one,
+           &query, &lwork, &info, kOne, kOne);
   } else {
-    sgeev_("N", "N", &d[0], a.data, &d[1], wr, wi, &unused, &one, &unused,
-           &one, &query, &lwork, &info, kOne, kOne);
+    sgeev_("N", "N", &d[0], a.data, &d[1], wr, wi, &unused, &one, &unused, &one,
+           &query, &lwork, &info, kOne, kOne);
   }
   Result<Buffer<T>> work = Workspace(query);
   if (!work.ok()) {
@@ -494,11 +491,11 @@ Status LapackGeev(Matrix<T> a, T* wr, T* wi, bool* converged) noexcept {
   }
   lwork = static_cast<int>(work->size());
   if constexpr (kDouble<T>) {
-    dgeev_("N", "N", &d[0], a.data, &d[1], wr, wi, &unused, &one, &unused,
-           &one, work->view().data(), &lwork, &info, kOne, kOne);
+    dgeev_("N", "N", &d[0], a.data, &d[1], wr, wi, &unused, &one, &unused, &one,
+           work->view().data(), &lwork, &info, kOne, kOne);
   } else {
-    sgeev_("N", "N", &d[0], a.data, &d[1], wr, wi, &unused, &one, &unused,
-           &one, work->view().data(), &lwork, &info, kOne, kOne);
+    sgeev_("N", "N", &d[0], a.data, &d[1], wr, wi, &unused, &one, &unused, &one,
+           work->view().data(), &lwork, &info, kOne, kOne);
   }
   *converged = info == 0;
   return Info(info, "xGEEV");
@@ -553,13 +550,13 @@ Status LapackGeqp3(Matrix<T> /*a*/, index_t* /*permutation*/,
   return Unavailable();
 }
 template <class T>
-Status LapackOrmqr(bool /*transpose*/, Matrix<const T> /*qr*/,
-                   const T* /*tau*/, Matrix<T> /*c*/) noexcept {
+Status LapackOrmqr(bool /*transpose*/, Matrix<const T> /*qr*/, const T* /*tau*/,
+                   Matrix<T> /*c*/) noexcept {
   return Unavailable();
 }
 template <class T>
-Status LapackGesvd(Matrix<T> /*a*/, T* /*s*/, Matrix<T> /*u*/,
-                   Matrix<T> /*vt*/, bool* /*converged*/) noexcept {
+Status LapackGesvd(Matrix<T> /*a*/, T* /*s*/, Matrix<T> /*u*/, Matrix<T> /*vt*/,
+                   bool* /*converged*/) noexcept {
   return Unavailable();
 }
 template <class T>
@@ -576,22 +573,22 @@ Status LapackGeev(Matrix<T> /*a*/, T* /*wr*/, T* /*wi*/,
 #endif
 
 // NOLINTBEGIN(bugprone-macro-parentheses)
-#define IMCE_LAPACK_INSTANTIATE(T)                                            \
-  template Status LapackGetrf<T>(Matrix<T>, index_t*) noexcept;               \
-  template Status LapackGetrs<T>(Matrix<const T>, const index_t*,             \
-                                 Matrix<T>) noexcept;                         \
-  template Status LapackPotrf<T>(Matrix<T>, index_t*) noexcept;               \
-  template Status LapackPotrs<T>(Matrix<const T>, Matrix<T>) noexcept;        \
-  template Status LapackSytrf<T>(Matrix<T>, index_t*) noexcept;               \
-  template Status LapackSytrs<T>(Matrix<const T>, const index_t*,             \
-                                 Matrix<T>) noexcept;                         \
-  template Status LapackGeqrf<T>(Matrix<T>, T*) noexcept;                     \
-  template Status LapackGeqp3<T>(Matrix<T>, index_t*, T*) noexcept;           \
-  template Status LapackOrmqr<T>(bool, Matrix<const T>, const T*,             \
-                                 Matrix<T>) noexcept;                         \
-  template Status LapackGesvd<T>(Matrix<T>, T*, Matrix<T>, Matrix<T>,         \
-                                 bool*) noexcept;                             \
-  template Status LapackSyev<T>(bool, Matrix<T>, T*, bool*) noexcept;         \
+#define IMCE_LAPACK_INSTANTIATE(T)                                     \
+  template Status LapackGetrf<T>(Matrix<T>, index_t*) noexcept;        \
+  template Status LapackGetrs<T>(Matrix<const T>, const index_t*,      \
+                                 Matrix<T>) noexcept;                  \
+  template Status LapackPotrf<T>(Matrix<T>, index_t*) noexcept;        \
+  template Status LapackPotrs<T>(Matrix<const T>, Matrix<T>) noexcept; \
+  template Status LapackSytrf<T>(Matrix<T>, index_t*) noexcept;        \
+  template Status LapackSytrs<T>(Matrix<const T>, const index_t*,      \
+                                 Matrix<T>) noexcept;                  \
+  template Status LapackGeqrf<T>(Matrix<T>, T*) noexcept;              \
+  template Status LapackGeqp3<T>(Matrix<T>, index_t*, T*) noexcept;    \
+  template Status LapackOrmqr<T>(bool, Matrix<const T>, const T*,      \
+                                 Matrix<T>) noexcept;                  \
+  template Status LapackGesvd<T>(Matrix<T>, T*, Matrix<T>, Matrix<T>,  \
+                                 bool*) noexcept;                      \
+  template Status LapackSyev<T>(bool, Matrix<T>, T*, bool*) noexcept;  \
   template Status LapackGeev<T>(Matrix<T>, T*, T*, bool*) noexcept;
 // NOLINTEND(bugprone-macro-parentheses)
 

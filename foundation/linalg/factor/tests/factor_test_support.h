@@ -143,8 +143,8 @@ class Draw {
 
   LD Next() {
     state_ = (state_ * 6364136223846793005ULL) + 1442695040888963407ULL;
-    return (static_cast<LD>(state_ >> 11U) /
-            static_cast<LD>(1ULL << 53U)) * 2.0L -
+    return (static_cast<LD>(state_ >> 11U) / static_cast<LD>(1ULL << 53U)) *
+               2.0L -
            1.0L;
   }
 
@@ -263,11 +263,9 @@ class Mat {
   // refusals that come before any access).
   ArrayView<T, 2> View(MemorySpace space = MemorySpace::kHost) {
     Result<Extents<2>> extents = MakeExtents(rows_, cols_);
-    Result<Layout<2>> layout =
-        MakeLayout(*extents, LayoutStride<2>{{1, ld_}});
+    Result<Layout<2>> layout = MakeLayout(*extents, LayoutStride<2>{{1, ld_}});
     Result<ArrayView<T, 2>> view = MakeArrayView(
-        imce::View<T>(data_.data(), static_cast<index_t>(data_.size()),
-                      space),
+        imce::View<T>(data_.data(), static_cast<index_t>(data_.size()), space),
         *layout);
     EXPECT_TRUE(view.ok()) << view.status().message();
     return *view;
@@ -306,9 +304,9 @@ class Vec {
   explicit Vec(index_t n, index_t inc = 1, T fill = T{})
       : n_(n),
         inc_(inc),
-        data_(static_cast<std::size_t>(std::max<index_t>(((n - 1) * inc) + 1,
-                                                         1)),
-              fill) {}
+        data_(
+            static_cast<std::size_t>(std::max<index_t>(((n - 1) * inc) + 1, 1)),
+            fill) {}
 
   T& operator[](index_t i) { return data_[static_cast<std::size_t>(i * inc_)]; }
   T operator[](index_t i) const {
@@ -319,8 +317,7 @@ class Vec {
     Result<Extents<1>> extents = MakeExtents(n_);
     Result<Layout<1>> layout = MakeLayout(*extents, LayoutStride<1>{{inc_}});
     Result<ArrayView<T, 1>> view = MakeArrayView(
-        imce::View<T>(data_.data(), static_cast<index_t>(data_.size()),
-                      space),
+        imce::View<T>(data_.data(), static_cast<index_t>(data_.size()), space),
         *layout);
     EXPECT_TRUE(view.ok()) << view.status().message();
     return *view;
@@ -350,20 +347,20 @@ class OnDevice {
   }
 
   void Put(const std::vector<T>& host) {
-    Result<Buffer<T>> staging = CreateBuffer<T>(
-        MemorySpace::kHost, static_cast<index_t>(host.size()));
+    Result<Buffer<T>> staging =
+        CreateBuffer<T>(MemorySpace::kHost, static_cast<index_t>(host.size()));
     ASSERT_TRUE(staging.ok());
     std::copy(host.begin(), host.end(), staging->view().data());
     ASSERT_TRUE(Copy(*staging, device_).ok());
   }
 
   void Get(std::vector<T>& host) const {
-    Result<Buffer<T>> staging = CreateBuffer<T>(
-        MemorySpace::kHost, static_cast<index_t>(host.size()));
+    Result<Buffer<T>> staging =
+        CreateBuffer<T>(MemorySpace::kHost, static_cast<index_t>(host.size()));
     ASSERT_TRUE(staging.ok());
     ASSERT_TRUE(Copy(device_, *staging).ok());
-    std::copy(staging->view().data(),
-              staging->view().data() + host.size(), host.begin());
+    std::copy(staging->view().data(), staging->view().data() + host.size(),
+              host.begin());
   }
 
   ArrayView<T, 2> Matrix(index_t rows, index_t cols, index_t ld) const {
@@ -392,8 +389,7 @@ class OnDevice {
 inline void ExpectNear(LD got, LD want, LD bound, const char* what) {
   EXPECT_LE(std::fabs(got - want), bound)
       << what << ": got " << static_cast<double>(got) << ", want "
-      << static_cast<double>(want) << ", bound "
-      << static_cast<double>(bound);
+      << static_cast<double>(want) << ", bound " << static_cast<double>(bound);
 }
 
 // ||A X - B||_F / (||A||_F ||X||_F + ||B||_F): the normwise backward

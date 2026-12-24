@@ -32,12 +32,12 @@
 namespace imce {
 namespace {
 
-std::atomic<FactorProvider> host_selected{
-    internal_factor::LapackBuilt() ? FactorProvider::kLapack
-                                   : FactorProvider::kImce};
-std::atomic<FactorProvider> device_selected{
-    internal_factor::CusolverBuilt() ? FactorProvider::kCusolver
-                                     : FactorProvider::kImce};
+std::atomic<FactorProvider> host_selected{internal_factor::LapackBuilt()
+                                              ? FactorProvider::kLapack
+                                              : FactorProvider::kImce};
+std::atomic<FactorProvider> device_selected{internal_factor::CusolverBuilt()
+                                                ? FactorProvider::kCusolver
+                                                : FactorProvider::kImce};
 
 }  // namespace
 
@@ -143,8 +143,7 @@ Status Reported(const char* what, index_t k) noexcept {
 }
 
 Status NotConverged(const char* what) noexcept {
-  return Status(ErrorCode::kNumerical,
-                std::string(what) + " did not converge");
+  return Status(ErrorCode::kNumerical, std::string(what) + " did not converge");
 }
 
 // A host scratch array of at least one element.
@@ -183,9 +182,9 @@ Result<HostCopy<T>> CopyToHost(Matrix<const T> a, MemorySpace space) noexcept {
   }
   T* data = Data(*buffer);
   if (span > 0) {
-    const Status copied = internal_buffer::CopyBytes(
-        data, MemorySpace::kHost, a.data, space,
-        static_cast<std::size_t>(span) * sizeof(T));
+    const Status copied =
+        internal_buffer::CopyBytes(data, MemorySpace::kHost, a.data, space,
+                                   static_cast<std::size_t>(span) * sizeof(T));
     if (!copied.ok()) {
       return copied;
     }
@@ -284,7 +283,6 @@ Status Scatter(const T* in, const ArrayView<T, 1>& v) noexcept {
                                     static_cast<std::size_t>(span) * sizeof(T));
 }
 
-
 // A host view of a matrix in any space (a copy for the device).
 template <class T>
 struct HostView {
@@ -308,8 +306,8 @@ Result<HostView<T>> OnHost(Matrix<const T> a, MemorySpace space) noexcept {
 // The first k < min(rows, cols) with |a_kk| <= threshold, or -1 (squared
 // when `square`, for the Cholesky factor).
 template <class T>
-Result<index_t> SmallDiagonal(Matrix<const T> a, MemorySpace space,
-                              T threshold, bool square) noexcept {
+Result<index_t> SmallDiagonal(Matrix<const T> a, MemorySpace space, T threshold,
+                              bool square) noexcept {
   Result<HostView<T>> h = OnHost(a, space);
   if (!h.ok()) {
     return h.status();
@@ -564,9 +562,9 @@ Result<SvdWork<T>> MakeSvdWork(index_t rows, index_t cols) noexcept {
 // rotations v, in the order `order`; `tall` tells whether w holds A (else
 // A^T, whose U and V exchange roles).
 template <class T>
-void SvdVectors(Matrix<T> w, Matrix<T> v, const T* sigma,
-                const index_t* order, SvdWork<T>& work, bool tall,
-                Matrix<T> u, Matrix<T> vt) noexcept {
+void SvdVectors(Matrix<T> w, Matrix<T> v, const T* sigma, const index_t* order,
+                SvdWork<T>& work, bool tall, Matrix<T> u,
+                Matrix<T> vt) noexcept {
   bool* zero = Data(work.zero);
   for (index_t j = 0; j < w.cols; ++j) {
     zero[j] = !(sigma[j] > 0);
@@ -682,11 +680,11 @@ Status LuFactor(const ArrayView<T, 2>& a,
     return piv.status();
   }
   bool factored = false;
-  const Status status = internal_factor::FactorLu(*path, a.space(), *m,
-                                                  Data(*piv), &factored);
+  const Status status =
+      internal_factor::FactorLu(*path, a.space(), *m, Data(*piv), &factored);
   if (factored) {
-    const Status written = Scatter(static_cast<const index_t*>(Data(*piv)),
-                                   pivots);
+    const Status written =
+        Scatter(static_cast<const index_t*>(Data(*piv)), pivots);
     if (!written.ok()) {
       return written;
     }
@@ -703,8 +701,8 @@ Status LuSolve(const std::type_identity_t<ReadOnlyArrayView<T, 2>>& lu,
   if (!f.ok() || !mb.ok()) {
     return !f.ok() ? f.status() : mb.status();
   }
-  Status status = internal_factor::CheckSolve(*f, lu.space(), *mb, b, &pivots,
-                                              SpanOf(lu));
+  Status status =
+      internal_factor::CheckSolve(*f, lu.space(), *mb, b, &pivots, SpanOf(lu));
   if (!status.ok()) {
     return status;
   }
@@ -793,9 +791,8 @@ Status CholeskySolve(const std::type_identity_t<ReadOnlyArrayView<T, 2>>& l,
     return !f.ok() ? f.status() : mb.status();
   }
   const Status status = internal_factor::CheckSolve(
-      *f, l.space(), *mb, b, static_cast<const ReadOnlyArrayView<index_t, 1>*>(
-                                 nullptr),
-      SpanOf(l));
+      *f, l.space(), *mb, b,
+      static_cast<const ReadOnlyArrayView<index_t, 1>*>(nullptr), SpanOf(l));
   if (!status.ok()) {
     return status;
   }
@@ -865,8 +862,8 @@ Status LdltSolve(const std::type_identity_t<ReadOnlyArrayView<T, 2>>& ldl,
   if (!f.ok() || !mb.ok()) {
     return !f.ok() ? f.status() : mb.status();
   }
-  Status status = internal_factor::CheckSolve(*f, ldl.space(), *mb, b,
-                                              &pivots, SpanOf(ldl));
+  Status status = internal_factor::CheckSolve(*f, ldl.space(), *mb, b, &pivots,
+                                              SpanOf(ldl));
   if (!status.ok()) {
     return status;
   }
@@ -912,8 +909,8 @@ Status FactorQr(Path path, Matrix<T> m, T* tau) noexcept {
 
 // C <- Q C or Q^T C.
 template <class T>
-Status ApplyQPath(Path path, bool transpose, Matrix<const T> qr,
-                  const T* tau, Matrix<T> c) noexcept {
+Status ApplyQPath(Path path, bool transpose, Matrix<const T> qr, const T* tau,
+                  Matrix<T> c) noexcept {
   switch (path) {
     case Path::kImce:
       ApplyQ(transpose, qr, tau, 1, c);
@@ -947,8 +944,7 @@ Status TallLeastSquares(Path path, Matrix<T> a, Matrix<T> b,
   if (*small >= 0) {
     return Reported("least squares: A does not have full rank", *small);
   }
-  status = ApplyQPath(path, true, Const(a),
-                      static_cast<const T*>(Data(*tau)),
+  status = ApplyQPath(path, true, Const(a), static_cast<const T*>(Data(*tau)),
                       Matrix<T>{b.data, a.rows, b.cols, b.ld});
   if (!status.ok()) {
     return status;
@@ -993,8 +989,8 @@ Status WideLeastSquares(Path path, Matrix<const T> a, Matrix<T> b,
       b(i, c) = 0;
     }
   }
-  return ApplyQPath(path, false, Const(at),
-                    static_cast<const T*>(Data(*tau)), b);
+  return ApplyQPath(path, false, Const(at), static_cast<const T*>(Data(*tau)),
+                    b);
 }
 
 // The checks and scratch of SingularValues() and Svd().
@@ -1243,9 +1239,9 @@ Status QrApplyQ(QrOperation operation,
   if (!status.ok()) {
     return status;
   }
-  return internal_factor::ApplyQPath(
-      *path, operation == QrOperation::kQTranspose, *f,
-      static_cast<const T*>(Data(*t)), *mc);
+  return internal_factor::ApplyQPath(*path,
+                                     operation == QrOperation::kQTranspose, *f,
+                                     static_cast<const T*>(Data(*t)), *mc);
 }
 
 template <FactorScalar T>
@@ -1304,8 +1300,8 @@ Status SingularValues(const ArrayView<T, 2>& a,
   if (!path.ok() || !sv.ok()) {
     return !path.ok() ? path.status() : sv.status();
   }
-  status = internal_factor::SvdRun(*path, a.space(), *m, Data(*sv),
-                                   Matrix<T>{}, Matrix<T>{});
+  status = internal_factor::SvdRun(*path, a.space(), *m, Data(*sv), Matrix<T>{},
+                                   Matrix<T>{});
   if (!status.ok()) {
     return status;
   }
@@ -1322,8 +1318,8 @@ Status Svd(const ArrayView<T, 2>& a, const ArrayView<T, 1>& s,
     return !m.ok() ? m.status() : (!mu.ok() ? mu.status() : mvt.status());
   }
   const index_t k = std::min(m->rows, m->cols);
-  if (s.size() != k || mu->rows != m->rows || mu->cols != k ||
-      mvt->rows != k || mvt->cols != m->cols) {
+  if (s.size() != k || mu->rows != m->rows || mu->cols != k || mvt->rows != k ||
+      mvt->cols != m->cols) {
     return BadShape();
   }
   Status status = SameSpace(a.space(), {s.space(), u.space(), vt.space()});
@@ -1402,10 +1398,10 @@ Status SymmetricEigen(EigenVectors vectors, const ArrayView<T, 2>& a,
     }
     converged = *done;
   } else {
-    status = *path == Path::kLapack
-                 ? internal_factor::LapackSyev(want, *m, Data(*wv), &converged)
-                 : internal_factor::CusolverSyevd(want, *m, Data(*wv),
-                                                  &converged);
+    status =
+        *path == Path::kLapack
+            ? internal_factor::LapackSyev(want, *m, Data(*wv), &converged)
+            : internal_factor::CusolverSyevd(want, *m, Data(*wv), &converged);
     if (!status.ok()) {
       return status;
     }
@@ -1457,8 +1453,8 @@ Status GeneralEigenvalues(const ArrayView<T, 2>& a, const ArrayView<T, 1>& wr,
       return status;
     }
   } else {
-    converged = internal_factor::GeneralEigenImce(*m, *largest, Data(*re),
-                                                  Data(*im));
+    converged =
+        internal_factor::GeneralEigenImce(*m, *largest, Data(*re), Data(*im));
   }
   if (!converged) {
     return internal_factor::NotConverged("the general eigenvalue iteration");
@@ -1483,8 +1479,8 @@ Result<T> Determinant(const ArrayView<T, 2>& a,
     return !path.ok() ? path.status() : piv.status();
   }
   bool factored = false;
-  const Status status = internal_factor::FactorLu(*path, a.space(), *m,
-                                                  Data(*piv), &factored);
+  const Status status =
+      internal_factor::FactorLu(*path, a.space(), *m, Data(*piv), &factored);
   if (factored) {
     const Status written =
         Scatter(static_cast<const index_t*>(Data(*piv)), pivots);
@@ -1522,8 +1518,8 @@ Status Inverse(const ArrayView<T, 2>& a, const ArrayView<index_t, 1>& pivots,
     return !path.ok() ? path.status() : piv.status();
   }
   bool factored = false;
-  status = internal_factor::FactorLu(*path, a.space(), *m, Data(*piv),
-                                     &factored);
+  status =
+      internal_factor::FactorLu(*path, a.space(), *m, Data(*piv), &factored);
   if (factored) {
     const Status written =
         Scatter(static_cast<const index_t*>(Data(*piv)), pivots);
@@ -1548,45 +1544,45 @@ Status Inverse(const ArrayView<T, 2>& a, const ArrayView<index_t, 1>& pivots,
 
 // NOLINTBEGIN(bugprone-macro-parentheses)
 #define IMCE_FACTOR_INSTANTIATE(T)                                            \
-  template Status LuFactor<T>(const ArrayView<T, 2>&,                          \
-                              const ArrayView<index_t, 1>&) noexcept;          \
-  template Status LuSolve<T>(                                                  \
-      const std::type_identity_t<ReadOnlyArrayView<T, 2>>&,                    \
-      const ReadOnlyArrayView<index_t, 1>&, const ArrayView<T, 2>&) noexcept;  \
-  template Status CholeskyFactor<T>(const ArrayView<T, 2>&) noexcept;          \
-  template Status CholeskySolve<T>(                                            \
-      const std::type_identity_t<ReadOnlyArrayView<T, 2>>&,                    \
-      const ArrayView<T, 2>&) noexcept;                                        \
-  template Status LdltFactor<T>(const ArrayView<T, 2>&,                        \
-                                const ArrayView<index_t, 1>&) noexcept;        \
-  template Status LdltSolve<T>(                                                \
-      const std::type_identity_t<ReadOnlyArrayView<T, 2>>&,                    \
-      const ReadOnlyArrayView<index_t, 1>&, const ArrayView<T, 2>&) noexcept;  \
-  template Status QrFactor<T>(const ArrayView<T, 2>&,                          \
-                              const ArrayView<T, 1>&) noexcept;                \
-  template Status QrPivotedFactor<T>(const ArrayView<T, 2>&,                   \
-                                     const ArrayView<index_t, 1>&,             \
-                                     const ArrayView<T, 1>&) noexcept;         \
-  template Status QrApplyQ<T>(                                                 \
-      QrOperation, const std::type_identity_t<ReadOnlyArrayView<T, 2>>&,       \
-      const std::type_identity_t<ReadOnlyArrayView<T, 1>>&,                    \
-      const ArrayView<T, 2>&) noexcept;                                        \
-  template Status LeastSquares<T>(const ArrayView<T, 2>&,                      \
-                                  const ArrayView<T, 2>&) noexcept;            \
-  template Status SingularValues<T>(const ArrayView<T, 2>&,                    \
-                                    const ArrayView<T, 1>&) noexcept;          \
-  template Status Svd<T>(const ArrayView<T, 2>&, const ArrayView<T, 1>&,       \
-                         const ArrayView<T, 2>&,                               \
-                         const ArrayView<T, 2>&) noexcept;                     \
-  template Status SymmetricEigen<T>(EigenVectors, const ArrayView<T, 2>&,      \
-                                    const ArrayView<T, 1>&) noexcept;          \
-  template Status GeneralEigenvalues<T>(const ArrayView<T, 2>&,                \
-                                        const ArrayView<T, 1>&,                \
-                                        const ArrayView<T, 1>&) noexcept;      \
-  template Result<T> Determinant<T>(const ArrayView<T, 2>&,                    \
-                                    const ArrayView<index_t, 1>&) noexcept;    \
-  template Status Inverse<T>(const ArrayView<T, 2>&,                           \
-                             const ArrayView<index_t, 1>&,                     \
+  template Status LuFactor<T>(const ArrayView<T, 2>&,                         \
+                              const ArrayView<index_t, 1>&) noexcept;         \
+  template Status LuSolve<T>(                                                 \
+      const std::type_identity_t<ReadOnlyArrayView<T, 2>>&,                   \
+      const ReadOnlyArrayView<index_t, 1>&, const ArrayView<T, 2>&) noexcept; \
+  template Status CholeskyFactor<T>(const ArrayView<T, 2>&) noexcept;         \
+  template Status CholeskySolve<T>(                                           \
+      const std::type_identity_t<ReadOnlyArrayView<T, 2>>&,                   \
+      const ArrayView<T, 2>&) noexcept;                                       \
+  template Status LdltFactor<T>(const ArrayView<T, 2>&,                       \
+                                const ArrayView<index_t, 1>&) noexcept;       \
+  template Status LdltSolve<T>(                                               \
+      const std::type_identity_t<ReadOnlyArrayView<T, 2>>&,                   \
+      const ReadOnlyArrayView<index_t, 1>&, const ArrayView<T, 2>&) noexcept; \
+  template Status QrFactor<T>(const ArrayView<T, 2>&,                         \
+                              const ArrayView<T, 1>&) noexcept;               \
+  template Status QrPivotedFactor<T>(const ArrayView<T, 2>&,                  \
+                                     const ArrayView<index_t, 1>&,            \
+                                     const ArrayView<T, 1>&) noexcept;        \
+  template Status QrApplyQ<T>(                                                \
+      QrOperation, const std::type_identity_t<ReadOnlyArrayView<T, 2>>&,      \
+      const std::type_identity_t<ReadOnlyArrayView<T, 1>>&,                   \
+      const ArrayView<T, 2>&) noexcept;                                       \
+  template Status LeastSquares<T>(const ArrayView<T, 2>&,                     \
+                                  const ArrayView<T, 2>&) noexcept;           \
+  template Status SingularValues<T>(const ArrayView<T, 2>&,                   \
+                                    const ArrayView<T, 1>&) noexcept;         \
+  template Status Svd<T>(const ArrayView<T, 2>&, const ArrayView<T, 1>&,      \
+                         const ArrayView<T, 2>&,                              \
+                         const ArrayView<T, 2>&) noexcept;                    \
+  template Status SymmetricEigen<T>(EigenVectors, const ArrayView<T, 2>&,     \
+                                    const ArrayView<T, 1>&) noexcept;         \
+  template Status GeneralEigenvalues<T>(const ArrayView<T, 2>&,               \
+                                        const ArrayView<T, 1>&,               \
+                                        const ArrayView<T, 1>&) noexcept;     \
+  template Result<T> Determinant<T>(const ArrayView<T, 2>&,                   \
+                                    const ArrayView<index_t, 1>&) noexcept;   \
+  template Status Inverse<T>(const ArrayView<T, 2>&,                          \
+                             const ArrayView<index_t, 1>&,                    \
                              const ArrayView<T, 2>&) noexcept;
 // NOLINTEND(bugprone-macro-parentheses)
 
