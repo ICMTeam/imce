@@ -60,10 +60,13 @@
  * **Accuracy.** The routines are backward stable (Higham, Accuracy and
  * Stability of Numerical Algorithms, 2nd ed., chapters 9, 10, 11, 19 and
  * 20): the computed factors are exact factors of a matrix within a small
- * multiple of @f$n\,u\,\|A\|@f$ of A, for LU within
- * @f$\gamma_{3n} |L| |U|@f$ componentwise (Theorem 9.4, so a multiple of
- * @f$n\,u\,\rho\,\|A\|@f$ with the growth @f$\rho@f$ that the
- * singular report bounds), and the iterations (the singular
+ * multiple of @f$n\,u\,\|A\|@f$ of A; for LU with the growth @f$\rho@f$
+ * that the singular report bounds: a solution of LuSolve() satisfies
+ * @f$\|b - A x\|_F \le 2\,\gamma_{3n}\,\| |L| |U| \|_F\,\|x\|_F@f$
+ * (Theorem 9.4 holds for @f$P A = L U@f$ componentwise and no permutation
+ * changes a Frobenius norm; the factor 2 allows for underflow, which within
+ * the numeric domain loses less than a multiple of the smallest subnormal
+ * number per element), and the iterations (the singular
  * value decomposition and the symmetric eigenvalues by one-sided and
  * two-sided Jacobi, the general eigenvalues by the Francis double-shift QR
  * iteration on the Hessenberg form) stop on a relative criterion of the

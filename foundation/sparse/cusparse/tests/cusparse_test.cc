@@ -367,6 +367,28 @@ TYPED_TEST(CusparseTest, MmConventions) {
   EXPECT_EQ(RunMm(Which::kCusparse, V<T>(1), column, {Vs<T>({3})}, V<T>(0),
                   {Vs<T>({0, 0})}, true),
             Vs<T>({3, 6}));
+  // A common order other than B's raw strides (review 2, finding 15): B 2 x 1
+  // stored by rows has strides (1, 1), so column-major is chosen and B's
+  // leading dimension must be 2: diag(1, 2) [3; 4] = [3; 8].
+  const Sparse<T> diagonal{2, 2, {0, 1, 2}, {0, 1}, Vs<T>({1, 2})};
+  EXPECT_EQ(RunMm(Which::kCusparse, V<T>(1), diagonal, {Vs<T>({3, 4})}, V<T>(0),
+                  {Vs<T>({0, 0})}, true),
+            Vs<T>({3, 8}));
+  // B 1 x 3 stored by columns (strides (1, 1)) with C 2 x 3 stored by rows:
+  // row-major is chosen and B's leading dimension must be 3:
+  // [1; 2] [3 4 5] = [[3 4 5] [6 8 10]] (fetched column by column).
+  {
+    const CsrMatrix<T> matrix = column.Make(MemorySpace::kDevice);
+    const Array<T, 2> bd =
+        Placed(HostMatrix<T>({Vs<T>({3}), Vs<T>({4}), Vs<T>({5})}, 1, false),
+               MemorySpace::kDevice);
+    Array<T, 2> cd = Placed(
+        HostMatrix<T>({Vs<T>({0, 0}), Vs<T>({0, 0}), Vs<T>({0, 0})}, 2, true),
+        MemorySpace::kDevice);
+    const Status s = CusparseMm(V<T>(1), matrix, bd.view(), V<T>(0), cd.view());
+    ASSERT_TRUE(s.ok()) << s.message();
+    EXPECT_EQ(internal_sparse_test::FetchArray(cd), Vs<T>({3, 6, 4, 8, 5, 10}));
+  }
 }
 
 TYPED_TEST(CusparseTest, SolveUsesOnlyTheGivenTriangleAndDiagonal) {

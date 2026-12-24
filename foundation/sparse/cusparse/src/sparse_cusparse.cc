@@ -340,13 +340,13 @@ Status SpMv(T alpha, const CsrMatrix<T>& a, const ReadOnlyArrayView<T, 1>& x,
 }
 
 template <class T>
-Status DescribeDense(const ReadOnlyArrayView<T, 2>& v, cusparseOrder_t order,
+Status DescribeDense(const ReadOnlyArrayView<T, 2>& v, Order order,
                      ConstMat* out) noexcept {
-  const index_t ld =
-      order == CUSPARSE_ORDER_COL ? v.layout().stride(1) : v.layout().stride(0);
   return FromCusparse(
-      cusparseCreateConstDnMat(out->out(), v.extent(0), v.extent(1), ld,
-                               v.data(), kType<T>, order),
+      cusparseCreateConstDnMat(
+          out->out(), v.extent(0), v.extent(1), LeadingDimension(v, order),
+          v.data(), kType<T>,
+          order == Order::kColumn ? CUSPARSE_ORDER_COL : CUSPARSE_ORDER_ROW),
       "cusparseCreateConstDnMat");
 }
 
@@ -366,7 +366,7 @@ Status SpMm(T alpha, const CsrMatrix<T>& a, const ReadOnlyArrayView<T, 2>& b,
   Mat cd;
   Status s = DescribeCsr(a, &ad);
   if (s.ok()) {
-    s = DescribeDense(b, order, &bd);
+    s = DescribeDense(b, common, &bd);
   }
   if (s.ok()) {
     s = FromCusparse(cusparseCreateDnMat(cd.out(), c.extent(0), c.extent(1),

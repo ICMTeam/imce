@@ -715,11 +715,23 @@ bool SvdVectors(Matrix<T> w, Matrix<T> v, const T* sigma, const index_t* order,
                 Matrix<T> vt) noexcept {
   bool* zero = Data(work.zero);
   for (index_t j = 0; j < w.cols; ++j) {
-    zero[j] = !(sigma[j] > 0);
-    if (!zero[j]) {
-      for (index_t i = 0; i < w.rows; ++i) {
-        w(i, j) /= sigma[j];
-      }
+    // The singular vector is the column divided by its largest magnitude
+    // and then by the norm of that scaled column, not by sigma: a column
+    // of subnormal elements has a norm rounded far beyond epsilon, which
+    // would leave the vector off unit length.
+    const T largest = ColumnLargest(w, j);
+    zero[j] = !(sigma[j] > 0) || !(largest > 0);
+    if (zero[j]) {
+      continue;
+    }
+    T sum = 0;
+    for (index_t i = 0; i < w.rows; ++i) {
+      const T x = w(i, j) / largest;
+      sum += x * x;
+    }
+    const T norm = std::sqrt(sum);
+    for (index_t i = 0; i < w.rows; ++i) {
+      w(i, j) = (w(i, j) / largest) / norm;
     }
   }
   if (!Complete(w, zero, Data(work.column), Data(work.best))) {

@@ -356,6 +356,13 @@ LD MatchedDistance(const std::vector<std::complex<LD>>& a,
     perm[i] = i;
   }
   LD best = std::numeric_limits<LD>::infinity();
+  for (const auto* v : {&a, &b}) {  // a value that is not finite matches none
+    for (const std::complex<LD>& z : *v) {
+      if (!std::isfinite(z.real()) || !std::isfinite(z.imag())) {
+        return best;
+      }
+    }
+  }
   do {
     LD worst = 0;
     for (std::size_t i = 0; i < a.size(); ++i) {
@@ -830,6 +837,28 @@ TYPED_TEST(FactorParity, SingularAndIndefiniteReportsAgree) {
   }
 }
 
+TEST(FactorParityMatching, RejectsRepeatedAndNonFiniteSpectra) {
+  // The matcher of the general eigenvalues (review 2, finding 10): four
+  // copies of -3 match the exact spectrum only at distance |1 + 2i + 3| =
+  // sqrt(20), and a spectrum with NaN or infinite parts matches nothing.
+  const std::vector<std::complex<LD>> exact = {
+      {1, 2}, {1, -2}, {-3, 0}, {0.5L, 0}};
+  const std::vector<std::complex<LD>> repeated(4, {-3, 0});
+  EXPECT_NEAR(static_cast<double>(MatchedDistance(repeated, exact)),
+              std::sqrt(20.0), 1e-12);
+  const LD nan = std::numeric_limits<LD>::quiet_NaN();
+  const LD inf = std::numeric_limits<LD>::infinity();
+  const std::vector<std::complex<LD>> bad[3] = {
+      std::vector<std::complex<LD>>(4, {nan, 0}),
+      {{1, 2}, {1, -2}, {-3, nan}, {0.5L, 0}},
+      {{1, 2}, {1, -2}, {-3, 0}, {inf, 0}}};
+  for (const auto& v : bad) {
+    EXPECT_FALSE(std::isfinite(MatchedDistance(v, exact)));
+    EXPECT_FALSE(std::isfinite(MatchedDistance(exact, v)));
+  }
+  EXPECT_EQ(MatchedDistance(exact, exact), 0);
+}
+
 TYPED_TEST(FactorParity, CholeskyThresholdIsExactOnEveryPath) {
   using T = TypeParam;
   // diag(2, d) has s = 2 and tau = n u s = 4 u (n = 2) exactly; its second
@@ -921,6 +950,9 @@ TYPED_TEST(FactorParity, LapackRefusesExtentsAboveIntMaxBeforeAnyWrite) {
     Host(path);
     Mat<T> a = a0;
     Vec<index_t> p(2, 1, index_t{-7});
+    for (const index_t at : {index_t{0}, index_t{1}, big, big + 1}) {
+      out[at] = T{-9};
+    }
     const Status s =
         Inverse<T>(a.View(), p.View(), ViewOf<T>(out, big + 2, 2, 2, big));
     if (path == Which::kImce) {
@@ -936,6 +968,9 @@ TYPED_TEST(FactorParity, LapackRefusesExtentsAboveIntMaxBeforeAnyWrite) {
       EXPECT_EQ(a.data(), a0.data()) << "A written before the refusal";
       EXPECT_EQ(p.data(), std::vector<index_t>(p.data().size(), -7))
           << "pivots written before the refusal";
+      for (const index_t at : {index_t{0}, index_t{1}, big, big + 1}) {
+        EXPECT_EQ(out[at], T{-9}) << "output written before the refusal";
+      }
     }
   }
   munmap(map, bytes);

@@ -1,0 +1,39 @@
+kind: Evidence
+id: EVD-DEPS-IMCE-GCC-19
+type: test
+by: claude
+verdict: fail
+commit: f7350336196c3061d74fae24022f3ed722f06f5a
+command: export CXX=g++-15 IMCE_TIDY_JOBS=4 && cmake --preset cpu-debug && cmake
+  --build --preset cpu-debug && ctest --preset cpu-debug -j 8
+recorded_at: '2026-12-24T22:54:50+00:00'
+sources:
+- path: .imce-evidence/CTX-DEPS/imce-gcc-19.log
+  sha256: 863d92290bfc7010070e33f74faea39028e1f4d993aa68db1cee3cbeaa06d4b6
+  size: 80796
+  excerpt: "430/432 Test #224: imce.kernels.time.semidiscrete.c_algebra .......................................\
+    \   Passed  167.07 sec\n431/432 Test #225: imce.kernels.time.semidiscrete.c_orders\
+    \ ........................................   Passed  185.71 sec\n432/432 Test\
+    \ #267: imce.build.tidy ................................................................\
+    \   Passed  1396.65 sec\n99% tests passed, 1 tests failed out of 432\nLabel\
+    \ Time Summary:\narchitecture    = 166.99 sec*proc (30 tests)\nbuild       \
+    \    = 11535.85 sec*proc (139 tests)\ncapabilities    =  19.67 sec*proc (3 tests)\n\
+    docs            =   2.79 sec*proc (34 tests)\nengine          = 118.53 sec*proc\
+    \ (31 tests)\nfoundation      = 177.55 sec*proc (137 tests)\nkernels       \
+    \  = 438.44 sec*proc (48 tests)\nonce            = 11236.49 sec*proc (57 tests)\n\
+    policy          = 11535.85 sec*proc (139 tests)\nsolvers         =  21.56 sec*proc\
+    \ (8 tests)\nTotal Test time (real) = 1582.38 sec\nThe following tests FAILED:\n\
+    \t430 - imce.capabilities.manifest (Failed)               capabilities\nErrors\
+    \ while running CTest\nexit: 8"
+tested_inputs:
+  cmake: 873319ece1d4f180e7908ac88836a50951f5f4f3e5e8c16053a53625e4aef803
+  cmake/dependencies: 25d75bc1f349a302b040bd8c1112f7c780b817f04633f3b9537aece8e0b0eb56
+  docs/dependencies.json: 6c3ab1d920b7ba537cd7635c558107ed0007d7065ffc4a67894dc198bda62676
+supports:
+- CLM-DEPS-FETCH
+claim_specs:
+  CLM-DEPS-FETCH: 8adfdfd2e118018d4f87386f8351e3a3800ce85f7fbc09f814a90712b4c9a2fb
+config: gcc-15
+input_exports:
+  CTX-EXEC-MODEL: e061112e6edf8e9e2d9bd94cedf3aa837774ca30b828aebc01928435cf751e01
+subject: 58530a041f879711239e5550ba1449eb9c38d760b7d3eb9d42cbaf0a64d89e54

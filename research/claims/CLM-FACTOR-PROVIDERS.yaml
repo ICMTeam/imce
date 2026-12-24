@@ -26,7 +26,8 @@ statement: 'LAPACK (host, CMake option IMCE_WITH_LAPACK) and cuSOLVER (device, I
   2 (k eta ||x*|| + k^2 eta ||r*|| / ||A||) of the exact solution x* of the rounded
   input computed in long double (r* its residual); determinants each within 2 n k
   eta |d*| of the determinant d* of the rounded input in long double; general eigenvalues
-  each within 20 n u s of the exact spectrum under the best one-to-one matching;
+  each within 20 n u s of the exact spectrum under the best one-to-one matching
+  (a value that is not finite matches nothing);
   and provider and IMCE results agree within solutions and inverses 4 k eta ||X||,
   least squares twice the bound above, R of QR and of pivoted QR 4 k eta ||A||, determinants
   4 n k eta |d|, singular values and eigenvalues 2 (20 n u) s (general eigenvalues

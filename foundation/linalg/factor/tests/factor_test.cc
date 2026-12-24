@@ -1083,13 +1083,71 @@ Mat<T> Growth(index_t n, int scale) {
   return Mat<T>::FromRef(a, 1);
 }
 
+// Expects the normwise LU solve bound of dense_factor.h for the factor f
+// of a0 (LuFactor) and the solution x of a0 x = b: ||b - a0 x||_F <=
+// 2 gamma_3n || |L| |U| ||_F ||x||_F (Higham Theorem 9.4 holds for P A =
+// L U; a permutation changes no Frobenius norm; the factor 2 allows for
+// underflow), evaluated in long double from the returned factors.
+template <class T>
+void ExpectLuSolveBound(const Mat<T>& a0, const Mat<T>& f, const Ref& b,
+                        const Mat<T>& x) {
+  const index_t n = a0.rows();
+  LD lu = 0;  // || |L| |U| ||_F^2, L unit lower
+  for (index_t i = 0; i < n; ++i) {
+    for (index_t j = 0; j < n; ++j) {
+      LD sum = 0;
+      for (index_t k = 0; k <= std::min(i, j); ++k) {
+        const LD lik = k == i ? 1 : std::abs(static_cast<LD>(f(i, k)));
+        sum += lik * std::abs(static_cast<LD>(f(k, j)));
+      }
+      lu += sum * sum;
+    }
+  }
+  const LD gamma = 3 * n * kU<T> / (1 - (3 * n * kU<T>));
+  const LD residual = Frobenius(Subtract(b, Multiply(a0.ToRef(), x.ToRef())));
+  EXPECT_LE(residual, 2 * gamma * std::sqrt(lu) * Frobenius(x.ToRef()))
+      << "n=" << n;
+}
+
+// Factors a0, solves a0 x = b and expects the normwise bound.
+template <class T>
+void LuSolveWithinBound(const Mat<T>& a0, const Ref& b) {
+  Mat<T> f = a0;
+  Vec<index_t> pivots(a0.rows());
+  const Status factored = LuFactor<T>(f.View(), pivots.View());
+  ASSERT_TRUE(factored.ok()) << factored.message();
+  Mat<T> x = Mat<T>::FromRef(b);
+  ASSERT_TRUE(LuSolve<T>(f.View(), pivots.View(), x.View()).ok());
+  ExpectLuSolveBound(a0, f, b, x);
+}
+
+TYPED_TEST(Factor, LuSolveMeetsTheNormwiseBoundWithPivotingAndUnderflow) {
+  using T = TypeParam;
+  // A row interchange (review 2): [[0, 3], [1, 0]] x = (1, 0).
+  LuSolveWithinBound(FromRows<T>({{0, 3}, {1, 0}}), [] {
+    Ref b(2, 1);
+    b(0, 0) = 1;
+    return b;
+  }());
+  // An update that underflows (review 2): [[2^E, 2^-E], [0, 2^E]] x =
+  // (0, 2^-E), E = 60 (float) or 500 (double): x_2 = 2^-2E and the update
+  // 2^-E x_2 underflows.
+  const int e = std::is_same_v<T, float> ? 60 : 500;
+  LuSolveWithinBound(FromRows<T>({{std::ldexp(1.0L, e), std::ldexp(1.0L, -e)},
+                                  {0, std::ldexp(1.0L, e)}}),
+                     [e] {
+                       Ref b(2, 1);
+                       b(1, 0) = std::ldexp(1.0L, -e);
+                       return b;
+                     }());
+}
+
 TYPED_TEST(Factor, LuReportsGrowthBeyondTheAccuracyOfTheType) {
   using T = TypeParam;
   // Order 27: growth 2^26. In float the backward error n u rho exceeds
   // ||A||, so the matrix is reported; in double (n u rho ~ 2^-23) it is
-  // factored and the solve meets the componentwise bound of Higham's
-  // Theorem 9.4, |b - A x| <= gamma_3n |L| |U| |x|, evaluated in long
-  // double from the returned factors.
+  // factored, with a nontrivial row permutation, and the solve meets the
+  // normwise bound of dense_factor.h.
   const index_t n = 27;
   const Mat<T> a0 = Growth<T>(n, 0);
   Mat<T> a = a0;
@@ -1105,31 +1163,7 @@ TYPED_TEST(Factor, LuReportsGrowthBeyondTheAccuracyOfTheType) {
     }
     Mat<T> x = Mat<T>::FromRef(b0);
     ASSERT_TRUE(LuSolve<T>(a.View(), pivots.View(), x.View()).ok());
-    Ref lu(n, n);  // |L| |U| with |L| unit lower
-    for (index_t i = 0; i < n; ++i) {
-      for (index_t j = 0; j < n; ++j) {
-        LD sum = 0;
-        for (index_t k = 0; k <= std::min(i, j); ++k) {
-          const LD lik = k == i ? 1 : std::abs(static_cast<LD>(a(i, k)));
-          sum += lik * std::abs(static_cast<LD>(a(k, j)));
-        }
-        lu(i, j) = sum;
-      }
-    }
-    const Ref ax = Multiply(a0.ToRef(), x.ToRef());
-    const LD gamma = 3 * n * kU<T> / (1 - (3 * n * kU<T>));
-    // The bound holds for P A; compare the infinity norms.
-    LD residual = 0;
-    LD bound = 0;
-    for (index_t i = 0; i < n; ++i) {
-      residual = std::max(residual, std::abs(b0(i, 0) - ax(i, 0)));
-      LD row = 0;
-      for (index_t j = 0; j < n; ++j) {
-        row += lu(i, j) * std::abs(static_cast<LD>(x(j, 0)));
-      }
-      bound = std::max(bound, gamma * row);
-    }
-    EXPECT_LE(residual, bound);
+    ExpectLuSolveBound(a0, a, b0, x);
   }
   // Order 69 scaled by 2^60 (float) or 2^500 (double): the growth 2^68
   // overflows the last pivot in float, and in both types the matrix is
@@ -1140,49 +1174,59 @@ TYPED_TEST(Factor, LuReportsGrowthBeyondTheAccuracyOfTheType) {
             ErrorCode::kNumerical);
 }
 
-// The upper bidiagonal matrix of order 4 with diagonal d and superdiagonal
-// 1 and b = beta e_4 (finding 5): x_1 = -beta / d^4 overflows, for d =
-// 2^-20, beta = 2^60 (float) and d = 2^-200, beta = 2^500 (double).
+// The upper bidiagonal matrix of order n with diagonal 2^-d and
+// superdiagonal 1, and b = 2^beta e_n (finding 5): |x_1| = 2^(beta + n d),
+// beyond the range of the type for the choices below.
 template <class T>
-void Bidiagonal(Mat<T>* a, Mat<T>* b) {
-  const bool f = std::is_same_v<T, float>;
-  Ref r(4, 4);
-  for (index_t i = 0; i < 4; ++i) {
-    r(i, i) = std::ldexp(1.0L, f ? -20 : -200);
-    if (i + 1 < 4) {
+void Bidiagonal(index_t n, int d, int beta, Mat<T>* a, Mat<T>* b) {
+  Ref r(n, n);
+  for (index_t i = 0; i < n; ++i) {
+    r(i, i) = std::ldexp(1.0L, -d);
+    if (i + 1 < n) {
       r(i, i + 1) = 1;
     }
   }
-  Ref rhs(4, 1);
-  rhs(3, 0) = std::ldexp(1.0L, f ? 60 : 500);
+  Ref rhs(n, 1);
+  rhs(n - 1, 0) = std::ldexp(1.0L, beta);
   *a = Mat<T>::FromRef(r, 1);
   *b = Mat<T>::FromRef(rhs, 1);
 }
 
+// Expects the report of a solution that is not finite (FiniteSolution), not
+// an earlier report.
+void ExpectOverflowReport(const Status& s) {
+  EXPECT_EQ(s.code(), ErrorCode::kNumerical);
+  EXPECT_NE(s.message().find("not finite"), std::string::npos) << s.message();
+}
+
 TYPED_TEST(Factor, SolvesReportASolutionThatOverflows) {
   using T = TypeParam;
-  Mat<T> a(4, 4);
-  Mat<T> b(4, 1);
-  Bidiagonal(&a, &b);
-  Vec<index_t> pivots(4);
+  const bool f = std::is_same_v<T, float>;
+  // LU: order 4, d = 20, beta = 60 (float) or d = 200, beta = 500 (double).
   // The factor is written even though LuFactor reports the matrix (its
   // reciprocal condition is far below the threshold); the solve with it
   // reports the overflow.
+  Mat<T> a(4, 4);
+  Mat<T> b(4, 1);
+  Bidiagonal(4, f ? 20 : 200, f ? 60 : 500, &a, &b);
+  Vec<index_t> pivots(4);
   static_cast<void>(LuFactor<T>(a.View(), pivots.View()));
-  EXPECT_EQ(LuSolve<T>(a.View(), pivots.View(), b.View()).code(),
-            ErrorCode::kNumerical);
-  // Least squares: every diagonal element of R is far above the rank
-  // threshold, and the solution overflows.
-  Bidiagonal(&a, &b);
-  EXPECT_EQ(LeastSquares<T>(a.View(), b.View()).code(), ErrorCode::kNumerical);
+  ExpectOverflowReport(LuSolve<T>(a.View(), pivots.View(), b.View()));
+  // Least squares (review 2): every diagonal of R is 2^-d, above the rank
+  // threshold n u (s = 1): order 4, 2^-20 > 4 u = 2^-22 (float, |x_1| =
+  // 2^140) and order 12, 2^-45 > 12 u ~ 2^-49.4 (double, |x_1| = 2^1040);
+  // the report comes from the overflowing solution.
+  Mat<T> ls(1, 1);
+  Mat<T> rhs(1, 1);
+  Bidiagonal(f ? 4 : 12, f ? 20 : 45, f ? 60 : 500, &ls, &rhs);
+  ExpectOverflowReport(LeastSquares<T>(ls.View(), rhs.View()));
   // A Cholesky factor L = [[d, 0], [g, 1]] and c = (0, beta): the solve of
   // L^T gives x_1 = -g beta / d, which overflows for d = 2^-20, g = beta =
   // 2^60 (float) and d = 2^-200, g = beta = 2^500 (double).
-  const bool f = std::is_same_v<T, float>;
   const LD g = std::ldexp(1.0L, f ? 60 : 500);
   Mat<T> l = FromRows<T>({{std::ldexp(1.0L, f ? -20 : -200), 0}, {g, 1}});
   Mat<T> c = FromRows<T>({{0}, {g}});
-  EXPECT_EQ(CholeskySolve<T>(l.View(), c.View()).code(), ErrorCode::kNumerical);
+  ExpectOverflowReport(CholeskySolve<T>(l.View(), c.View()));
 }
 
 TYPED_TEST(Factor, PivotedQrOfAMatrixWithoutRowsAddressesNoElement) {
@@ -1235,14 +1279,45 @@ TYPED_TEST(Factor, SvdKeepsColumnsOfVeryDifferentSizes) {
   const std::vector<LD> sigma{std::ldexp(1.0L, e), std::ldexp(phi, -e),
                               std::ldexp(1 / phi, -e)};
   CheckSvd(Mat<T>::FromRef(a, 1), sigma);
-  Mat<T> m = Mat<T>::FromRef(a, 1);
-  Vec<T> s(3);
-  ASSERT_TRUE(SingularValues<T>(m.View(), s.View()).ok());
-  for (index_t j = 0; j < 3; ++j) {
-    const LD want = sigma[static_cast<std::size_t>(j)];
-    ExpectNear(static_cast<LD>(s[j]), want, 20 * 3 * kU<T> * want,
-               "singular value, relative");
+  // Each value to its own relative precision, from SingularValues and from
+  // Svd (review 2, finding 18).
+  for (const bool vectors : {false, true}) {
+    Mat<T> m = Mat<T>::FromRef(a, 1);
+    Vec<T> s(3);
+    Mat<T> u(3, 3);
+    Mat<T> vt(3, 3);
+    ASSERT_TRUE((vectors ? Svd<T>(m.View(), s.View(), u.View(), vt.View())
+                         : SingularValues<T>(m.View(), s.View()))
+                    .ok());
+    for (index_t j = 0; j < 3; ++j) {
+      const LD want = sigma[static_cast<std::size_t>(j)];
+      ExpectNear(
+          static_cast<LD>(s[j]), want, 20 * 3 * kU<T> * want,
+          vectors ? "Svd value, relative" : "SingularValues value, relative");
+    }
   }
+}
+
+TYPED_TEST(Factor, SvdVectorsOfSubnormalColumnsHaveUnitLength) {
+  using T = TypeParam;
+  // [[2^E, 0, 0], [0, d (1 + h), d], [0, d, d (1 + h)]] with d = 2^-E, h =
+  // epsilon, E = 60 (float) or 500 (double) (review 2, finding 2): after
+  // the scaling the small block is near the subnormal range, and the
+  // difference column of its 45-degree rotation holds subnormal elements.
+  // The singular values are 2^E, d (2 + h) and d h (eigenvalues of the
+  // symmetric block); U and V must be orthonormal, for A and A^T.
+  const int e = std::is_same_v<T, float> ? 60 : 500;
+  const LD d = std::ldexp(1.0L, -e);
+  const LD h = std::numeric_limits<T>::epsilon();
+  Ref a(3, 3);
+  a(0, 0) = std::ldexp(1.0L, e);
+  a(1, 1) = d * (1 + h);
+  a(1, 2) = d;
+  a(2, 1) = d;
+  a(2, 2) = d * (1 + h);
+  const std::vector<LD> sigma{std::ldexp(1.0L, e), d * (2 + h), d * h};
+  CheckSvd(Mat<T>::FromRef(a, 1), sigma);
+  CheckSvd(Mat<T>::FromRef(Transpose(a), 1), sigma);
 }
 
 }  // namespace
