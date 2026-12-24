@@ -5,8 +5,7 @@
 // compile without exceptions (CODING_STANDARD 3.8).
 #include "imce/foundation.h"
 
-namespace imce {
-namespace {
+namespace imce::factor_no_exceptions {
 
 template <class T>
 [[maybe_unused]] Status UsesEveryFunction(const ArrayView<T, 2>& a,
@@ -41,5 +40,4 @@ template Status UsesEveryFunction<double>(const ArrayView<double, 2>&,
                                           const ArrayView<double, 1>&,
                                           const ArrayView<index_t, 1>&);
 
-}  // namespace
-}  // namespace imce
+}  // namespace imce::factor_no_exceptions

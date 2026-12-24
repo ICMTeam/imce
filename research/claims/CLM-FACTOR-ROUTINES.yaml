@@ -12,11 +12,18 @@ statement: 'dense_factor.h (foundation/linalg/factor) provides, for float and do
   double-shift QR iteration (GeneralEigenvalues), the determinant and the inverse.
   The IMCE implementation runs on the host and is always built; the factors are
   stored as Reference LAPACK stores them, with indices from 0. Singular and indefinite
-  input is reported with kNumerical, not returned: a pivot (LU, determinant, inverse),
-  Cholesky pivot, eigenvalue of a block of D (LDLT) or diagonal of R or L (least
-  squares) at most tau = n u s in magnitude (u = epsilon / 2, n the larger extent,
-  s the largest magnitude read) is reported, as is an iteration that does not converge
-  within its bounded number of sweeps; a non-finite input element, a layout other
+  input is reported with kNumerical, not returned: a Cholesky pivot, eigenvalue of
+  a block of D (LDLT) or diagonal of R or L (least squares) at most tau = n u s in
+  magnitude (u = epsilon / 2, n the larger extent, s the largest magnitude read);
+  for LU, the determinant and the inverse an LU factor with a non-finite element,
+  a pivot |u_kk| <= n u max(s, g) (g the largest magnitude in U) or a reciprocal
+  condition number 1 / (||A||_1 ||X||_1) <= n u rho (X the inverse computed from
+  the factor, rho = max(1, g / s) the growth); a solution, least-squares solution
+  or inverse that is not finite; and an iteration that does not converge within
+  its bounded number of sweeps. LU is backward stable in the componentwise sense
+  of Higham Theorem 9.4 (|b - A x| <= gamma_3n |L| |U| |x|), so its normwise backward
+  error is a multiple of n u rho ||A||, and a factor whose growth leaves no correct
+  digit is reported. A non-finite input element, a layout other
   than column-major with a leading dimension, extents that do not agree, overlapping
   outputs, invalid pivots and options outside their enumerators are refused before
   any write. factor_test.cc checks, on the IMCE implementation in every build: the
@@ -28,8 +35,16 @@ statement: 'dense_factor.h (foundation/linalg/factor) provides, for float and do
   backward errors on pseudo-random data within the bounds stated at the top of the
   test (solves 10 n u, QR and the iterations 20 n u, general eigenvalues 50 n u
   k); and that singular, semidefinite, indefinite and rank-deficient matrices are
-  reported, a pivot equal to the threshold included. factor_checks_test.cc checks
-  the refusals with their codes and that a refusal writes nothing. The results hold
+  reported, a pivot equal to the threshold included; and the regressions of the
+  first review: an exactly singular LU whose last pivot rounding hides (reported),
+  Wilkinson growth 2^26 (float reported; double within the componentwise bound)
+  and 2^68 (reported), solves whose solution overflows (LU, least squares, Cholesky;
+  reported), pivoted QR of a 0 x 3 array without memory, the SVD of an 8 x 8 Hadamard
+  matrix with a zero column and of its transpose (orthonormal U and V), and the SVD
+  of columns 2^E e_1, 2^-E e_2, 2^-E (e_2 + e_3) (E = 60 float, 500 double; values
+  to relative precision). factor_checks_test.cc checks each refusal with its code,
+  one reason per call on otherwise valid distinct operands, and that every operand
+  equals its snapshot right after that call. The results hold
   within the numeric domain of docs/OS.md; outside it no claim is made. The tests
   pass in the CPU builds (g++-15 and clang++-21, debug and release) and the CUDA
   builds (debug and release), where device operands are refused (kUnavailable without

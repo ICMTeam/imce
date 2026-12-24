@@ -143,8 +143,8 @@ class Draw {
 
   LD Next() {
     state_ = (state_ * 6364136223846793005ULL) + 1442695040888963407ULL;
-    return (static_cast<LD>(state_ >> 11U) / static_cast<LD>(1ULL << 53U)) *
-               2.0L -
+    return ((static_cast<LD>(state_ >> 11U) / static_cast<LD>(1ULL << 53U)) *
+            2.0L) -
            1.0L;
   }
 
@@ -363,7 +363,8 @@ class OnDevice {
               host.begin());
   }
 
-  ArrayView<T, 2> Matrix(index_t rows, index_t cols, index_t ld) const {
+  [[nodiscard]] ArrayView<T, 2> Matrix(index_t rows, index_t cols,
+                                       index_t ld) const {
     Result<Extents<2>> extents = MakeExtents(rows, cols);
     Result<Layout<2>> layout = MakeLayout(*extents, LayoutStride<2>{{1, ld}});
     Result<ArrayView<T, 2>> view = MakeArrayView(device_.view(), *layout);
@@ -371,7 +372,7 @@ class OnDevice {
     return *view;
   }
 
-  ArrayView<T, 1> Vector(index_t n, index_t inc) const {
+  [[nodiscard]] ArrayView<T, 1> Vector(index_t n, index_t inc) const {
     Result<Extents<1>> extents = MakeExtents(n);
     Result<Layout<1>> layout = MakeLayout(*extents, LayoutStride<1>{{inc}});
     Result<ArrayView<T, 1>> view = MakeArrayView(device_.view(), *layout);

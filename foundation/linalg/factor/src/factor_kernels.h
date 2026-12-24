@@ -174,6 +174,32 @@ void LuSolveKernel(Matrix<const T> lu, const index_t* pivots,
   }
 }
 
+// The 1-norm of the inverse computed from the factor of Lu(): the largest
+// column sum of |X|, X solving (P^T L U) X = I column by column through
+// LuSolveKernel() in `column` (n values); infinity when a column is not
+// finite.
+template <class T>
+T LuInverseNorm1(Matrix<const T> lu, const index_t* pivots,
+                 T* column) noexcept {
+  const index_t n = lu.rows;
+  T norm = 0;
+  for (index_t j = 0; j < n; ++j) {
+    for (index_t i = 0; i < n; ++i) {
+      column[i] = i == j ? T{1} : T{0};
+    }
+    LuSolveKernel(lu, pivots, Matrix<T>{column, n, 1, std::max<index_t>(n, 1)});
+    T sum = 0;
+    for (index_t i = 0; i < n; ++i) {
+      sum += std::abs(column[i]);
+    }
+    if (!std::isfinite(sum)) {
+      return std::numeric_limits<T>::infinity();
+    }
+    norm = std::max(norm, sum);
+  }
+  return norm;
+}
+
 // ------------------------------------------------------------- Cholesky
 
 // xPOTF2 ('L'): A = L L^T column by column. Returns the first column whose
@@ -565,7 +591,9 @@ void QrPivoted(Matrix<T> a, index_t* permutation, index_t perm_inc, T* tau,
   T* vn2 = norms + n;
   for (index_t j = 0; j < n; ++j) {
     permutation[j * perm_inc] = j;
-    vn1[j] = Norm2(&a(0, j), a.rows, 1);
+    // No element is addressed in a matrix without rows (its data may be
+    // null).
+    vn1[j] = a.rows > 0 ? Norm2(&a(0, j), a.rows, 1) : T{0};
     vn2[j] = vn1[j];
   }
   const index_t k = std::min(a.rows, n);
@@ -630,31 +658,102 @@ void RotateColumns(Matrix<T> a, index_t p, index_t q, T c, T s) noexcept {
   }
 }
 
+// The largest magnitude in column p of w.
+template <class T>
+T ColumnLargest(Matrix<T> w, index_t p) noexcept {
+  T largest = 0;
+  for (index_t i = 0; i < w.rows; ++i) {
+    largest = std::max(largest, std::abs(w(i, p)));
+  }
+  return largest;
+}
+
+// t = sign(theta) / (|theta| + sqrt(1 + theta^2)) for theta = scale * x,
+// scale > 0, without forming theta when it would overflow: for |theta| at
+// least 1 / sqrt(epsilon), t = 1 / (2 theta) to relative precision
+// epsilon.
+template <class T>
+T JacobiTangent(T scale, T x) noexcept {
+  const T big = 1 / std::sqrt(std::numeric_limits<T>::epsilon());
+  if (std::abs(x) < big / scale) {
+    const T theta = scale * x;
+    return std::copysign(T{1}, theta) /
+           (std::abs(theta) + std::hypot(T{1}, theta));
+  }
+  return (1 / scale) / (2 * x);
+}
+
+// The rotation (c, s) that makes columns p and q of w orthogonal, from
+// their largest magnitudes sp, sq > 0 and the inner products alpha, beta
+// and gamma of the columns divided by them (alpha, beta >= 1): the Gram
+// matrix of the columns is [[sp^2 alpha, sp sq gamma], [., sq^2 beta]], so
+// theta = (r beta - alpha / r) / (2 gamma) with r = sq / sp, formed as
+// r ((beta - alpha / r / r) / (2 gamma)) for r >= 1 and as
+// (1 / r) ((r beta r - alpha) / (2 gamma)) otherwise, which neither
+// overflows nor loses the relative size of the columns.
+template <class T>
+std::pair<T, T> ScaledRotation(T sp, T sq, T alpha, T beta, T gamma) noexcept {
+  const T r = sq / sp;
+  const T t =
+      r >= 1 ? JacobiTangent(r, (beta - ((alpha / r) / r)) / (2 * gamma))
+             : JacobiTangent(1 / r, (((r * beta) * r) - alpha) / (2 * gamma));
+  const T c = 1 / std::sqrt(1 + (t * t));
+  return {c, c * t};
+}
+
 // One-sided Jacobi (Hestenes) on the columns of w (rows >= cols): makes
 // them orthogonal to relative precision epsilon, applying the same
-// rotations to the columns of v when v.data is not null. Returns false
-// when kMaxSweeps sweeps do not converge.
+// rotations to the columns of v when v.data is not null. The inner
+// products of a pair are formed from the columns divided by their largest
+// magnitudes, so that columns of very different sizes neither underflow
+// nor overflow in them; the test |cos| <= epsilon is scale-free. Returns
+// false when kMaxSweeps sweeps do not converge.
 template <class T>
 bool OneSidedJacobi(Matrix<T> w, Matrix<T> v) noexcept {
-  const T eps = std::numeric_limits<T>::epsilon();
+  // The rounding error of a computed gamma is about sqrt(m) eps
+  // sqrt(alpha beta), so a smaller threshold can rotate on noise forever
+  // (LAPACK dgesvj uses the same tolerance).
+  const T eps = std::sqrt(static_cast<T>(std::max<index_t>(w.rows, 1))) *
+                std::numeric_limits<T>::epsilon();
   for (int sweep = 0; sweep < kMaxSweeps; ++sweep) {
     bool rotated = false;
     for (index_t p = 0; p + 1 < w.cols; ++p) {
       for (index_t q = p + 1; q < w.cols; ++q) {
+        const T sp = ColumnLargest(w, p);
+        const T sq = ColumnLargest(w, q);
+        if (sp == 0 || sq == 0) {
+          continue;
+        }
         T alpha = 0;
         T beta = 0;
         T gamma = 0;
         for (index_t i = 0; i < w.rows; ++i) {
-          alpha += w(i, p) * w(i, p);
-          beta += w(i, q) * w(i, q);
-          gamma += w(i, p) * w(i, q);
+          const T x = w(i, p) / sp;
+          const T y = w(i, q) / sq;
+          alpha += x * x;
+          beta += y * y;
+          gamma += x * y;
         }
         if (gamma == 0 ||
             std::abs(gamma) <= eps * std::sqrt(alpha) * std::sqrt(beta)) {
           continue;
         }
+        const auto [c, s] = ScaledRotation(sp, sq, alpha, beta, gamma);
+        if (s == 0) {
+          // The rotation underflows to the identity, which needs the
+          // smaller column below about 1e-38 (float) or 1e-308 (double)
+          // times the larger, far outside the numeric domain: it is a
+          // rounding residue, and setting it to zero changes the matrix by
+          // much less than epsilon times its norm (LAPACK dgesvj also
+          // drops negligible columns). Its singular value is then zero.
+          const index_t small =
+              sp * std::sqrt(alpha) <= sq * std::sqrt(beta) ? p : q;
+          for (index_t i = 0; i < w.rows; ++i) {
+            w(i, small) = 0;
+          }
+          continue;
+        }
         rotated = true;
-        const auto [c, s] = JacobiRotation(alpha, gamma, beta);
         RotateColumns(w, p, q, c, s);
         if (v.data != nullptr) {
           RotateColumns(v, p, q, c, s);
@@ -942,7 +1041,7 @@ bool HessenbergEigenvalues(Francis<T>& f) noexcept {
       nn -= 2;
       its = 0;
     } else {
-      if (its > 30 * n) {
+      if (its >= 30 * n) {
         return false;
       }
       FrancisIteration(f, l, nn, its);

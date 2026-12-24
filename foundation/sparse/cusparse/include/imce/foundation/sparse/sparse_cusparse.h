@@ -37,10 +37,13 @@
  * @f$|T^{-1}|@f$ times the sum of their residual bounds.
  *
  * **Operands.** Every operand is on the device. A vector must be
- * contiguous (stride 1); a dense matrix must have one stride 1 and the
- * other at least the extent of that dimension (at least 1): column-major
- * with a leading dimension, or row-major with one. In CusparseMm() both
- * dense matrices have the same of these two orders.
+ * contiguous (stride 1, unless it has at most one element). A dense matrix
+ * must be column-major (stride 1 down a column and a leading dimension of
+ * at least the number of rows) or row-major (stride 1 along a row and a
+ * leading dimension of at least the number of columns); the stride of a
+ * dimension of extent 1 is not used, and a matrix without elements has
+ * both orders. In CusparseMm() both dense matrices must have one common
+ * order (column-major when both have both).
  *
  * **Refusals.** Each routine first makes the checks of sparse_blas.h,
  * with the same errors (ErrorCode::kInvalidArgument for an option outside

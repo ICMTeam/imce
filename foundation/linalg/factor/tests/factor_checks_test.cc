@@ -4,11 +4,14 @@
 // do not agree, an input element that is not finite, a written operand that
 // shares memory with another, options outside their enumerators, pivots
 // that do not describe a factor, operands in different spaces and device
-// operands the build cannot serve. After each refusal every operand is
-// compared with a copy taken before the call.
+// operands the build cannot serve. Each refused call has exactly one reason
+// to be refused (its other operands are valid, distinct and finite), and
+// the whole storage of every operand of the test (padding included) is
+// compared bytewise with a copy taken immediately before that call.
 #include <gtest/gtest.h>
 
 #include <cstddef>
+#include <cstdint>
 #include <cstring>
 #include <limits>
 #include <vector>
@@ -36,24 +39,48 @@ class FactorChecks : public ::testing::Test {
 using Types = ::testing::Types<float, double>;
 TYPED_TEST_SUITE(FactorChecks, Types);
 
-// Bytes equal (NaN compared as bits).
-template <class T>
-bool Same(const std::vector<T>& a, const std::vector<T>& b) {
-  return a.size() == b.size() &&
-         std::memcmp(a.data(), b.data(), a.size() * sizeof(T)) == 0;
-}
+// ------------------------------------------------------------- operands
 
-// A diagonally dominant matrix with distinct values (padding -5).
+// A diagonally dominant matrix with distinct values; `shift` makes the
+// matrices of a test differ (diagonal 4 + i + shift, padding -5 - shift).
 template <class T>
-Mat<T> Good(index_t rows, index_t cols) {
-  Mat<T> a(rows, cols, 1, T{-5});
+Mat<T> Good(index_t rows, index_t cols, int shift) {
+  Mat<T> a(rows, cols, 1, T{-5} - static_cast<T>(shift));
   for (index_t j = 0; j < cols; ++j) {
     for (index_t i = 0; i < rows; ++i) {
-      a(i, j) =
-          i == j ? T{4} + static_cast<T>(i) : T{1} / static_cast<T>(i + j + 2);
+      a(i, j) = i == j ? T{4} + static_cast<T>(i + shift)
+                       : T{1} / static_cast<T>(i + j + 2);
     }
   }
   return a;
+}
+
+// A vector of n elements base, base + 1, ...
+template <class T>
+Vec<T> Values(index_t n, int base) {
+  Vec<T> v(n);
+  for (index_t k = 0; k < n; ++k) {
+    v[k] = static_cast<T>(base + k);
+  }
+  return v;
+}
+
+// Pivots k at k: valid for LuSolve() and LdltSolve().
+Vec<index_t> Pivots(index_t n) {
+  Vec<index_t> p(n);
+  for (index_t k = 0; k < n; ++k) {
+    p[k] = k;
+  }
+  return p;
+}
+
+// Pivots with the given values.
+Vec<index_t> PivotsOf(const std::vector<index_t>& values) {
+  Vec<index_t> p(static_cast<index_t>(values.size()));
+  for (std::size_t k = 0; k < values.size(); ++k) {
+    p[static_cast<index_t>(k)] = values[k];
+  }
+  return p;
 }
 
 // A rank-1 index view over the storage of a matrix of T (for the overlap
@@ -100,24 +127,82 @@ ArrayView<T, 2> MatrixOver(Vec<T>& v, index_t rows, index_t cols) {
   return *view;
 }
 
-struct Case {
+// ------------------------------------------------------------ snapshots
+
+// The whole storage of an operand (every element, padding included).
+struct Storage {
   const char* name;
-  Status status;
+  const void* data;
+  std::size_t bytes;
 };
 
-void ExpectAll(const std::vector<Case>& cases, ErrorCode code) {
-  for (const Case& c : cases) {
-    EXPECT_EQ(c.status.code(), code) << c.name << ": " << c.status.message();
+template <class Operand>
+Storage Of(const char* name, Operand& operand) {
+  const auto& d = operand.data();
+  return {name, d.data(), d.size() * sizeof(d[0])};
+}
+
+std::vector<std::uint8_t> BytesOf(const Storage& s) {
+  std::vector<std::uint8_t> bytes(s.bytes);
+  std::memcpy(bytes.data(), s.data, s.bytes);
+  return bytes;
+}
+
+Status StatusOf(Status status) { return status; }
+
+template <class T>
+Status StatusOf(const Result<T>& result) {
+  return result.status();
+}
+
+// Copies every operand, makes the call, expects `code` and every operand
+// bytewise unchanged (NaN compared as bits).
+template <class Call>
+void ExpectRefused(const char* what, ErrorCode code,
+                   const std::vector<Storage>& operands, const Call& call) {
+  std::vector<std::vector<std::uint8_t>> before;
+  before.reserve(operands.size());
+  for (const Storage& s : operands) {
+    before.push_back(BytesOf(s));
+  }
+  const auto result = call();
+  const Status status = StatusOf(result);
+  EXPECT_EQ(status.code(), code) << what << ": " << status.message();
+  for (std::size_t k = 0; k < operands.size(); ++k) {
+    EXPECT_TRUE(BytesOf(operands[k]) == before[k])
+        << what << ": " << operands[k].name << " was written";
   }
 }
+
+// The operands of a call on a 3 x 3 matrix, distinct from each other.
+template <class T>
+struct Square {
+  Mat<T> a = Good<T>(3, 3, 0);
+  Mat<T> b = Good<T>(3, 2, 1);
+  Mat<T> u = Good<T>(3, 3, 2);
+  Mat<T> vt = Good<T>(3, 3, 3);
+  Mat<T> inv = Good<T>(3, 3, 4);
+  Vec<T> v = Values<T>(3, 10);
+  Vec<T> w = Values<T>(3, 20);
+  Vec<index_t> p = Pivots(3);
+
+  std::vector<Storage> All() {
+    return {Of("a", a),     Of("b", b), Of("u", u), Of("vt", vt),
+            Of("inv", inv), Of("v", v), Of("w", w), Of("p", p)};
+  }
+};
 
 // ------------------------------------------------------ provider selection
 
 TEST(FactorProviders, SelectionRefusesWhatTheBuildCannotServe) {
+  // NOLINTNEXTLINE(clang-analyzer-optin.core.EnumCastOutOfRange)
+  const auto bad_provider = static_cast<FactorProvider>(9);
+  // NOLINTNEXTLINE(clang-analyzer-optin.core.EnumCastOutOfRange)
+  const auto bad_space = static_cast<MemorySpace>(9);
   EXPECT_TRUE(FactorProviderBuilt(FactorProvider::kImce));
   EXPECT_EQ(FactorProviderBuilt(FactorProvider::kLapack), kLapackBuild);
   EXPECT_EQ(FactorProviderBuilt(FactorProvider::kCusolver), kCusolverBuild);
-  EXPECT_FALSE(FactorProviderBuilt(static_cast<FactorProvider>(9)));
+  EXPECT_FALSE(FactorProviderBuilt(bad_provider));
   EXPECT_EQ(SelectedFactorProvider(MemorySpace::kHost),
             kLapackBuild ? FactorProvider::kLapack : FactorProvider::kImce)
       << "the default: the provider when it is built in";
@@ -129,8 +214,8 @@ TEST(FactorProviders, SelectionRefusesWhatTheBuildCannotServe) {
   } bad[] = {
       {MemorySpace::kHost, FactorProvider::kCusolver},
       {MemorySpace::kDevice, FactorProvider::kLapack},
-      {static_cast<MemorySpace>(9), FactorProvider::kImce},
-      {MemorySpace::kHost, static_cast<FactorProvider>(9)},
+      {bad_space, FactorProvider::kImce},
+      {MemorySpace::kHost, bad_provider},
   };
   for (const auto& b : bad) {
     EXPECT_EQ(SelectFactorProvider(b.space, b.provider).code(),
@@ -166,145 +251,225 @@ TEST(FactorProviders, SelectionRefusesWhatTheBuildCannotServe) {
 
 // ------------------------------------------------------------- layouts
 
-TYPED_TEST(FactorChecks, MatricesNotStoredByColumnsAreRefused) {
+TYPED_TEST(FactorChecks, InputMatricesNotStoredByColumnsAreRefused) {
   using T = TypeParam;
-  Mat<T> a = Good<T>(3, 3);
-  Mat<T> b = Good<T>(3, 2);
-  Mat<T> c = Good<T>(3, 3);
-  Vec<T> v(3);
-  Vec<T> w(3);
-  Vec<index_t> p(3);
-  const std::vector<T> a0 = a.data();
-  const std::vector<T> b0 = b.data();
-  const std::vector<T> c0 = c.data();
-  const auto row = a.RowMajorView();
-  const auto rowb = b.RowMajorView();
-  ExpectAll(
-      {
-          {"lu", LuFactor<T>(row, p.View())},
-          {"lu solve", LuSolve<T>(c.View(), p.View(), rowb)},
-          {"cholesky", CholeskyFactor<T>(row)},
-          {"cholesky solve", CholeskySolve<T>(row, b.View())},
-          {"ldlt", LdltFactor<T>(row, p.View())},
-          {"ldlt solve", LdltSolve<T>(row, p.View(), b.View())},
-          {"qr", QrFactor<T>(row, v.View())},
-          {"pivoted qr", QrPivotedFactor<T>(row, p.View(), v.View())},
-          {"apply q", QrApplyQ<T>(QrOperation::kQ, row, v.View(), b.View())},
-          {"least squares", LeastSquares<T>(row, b.View())},
-          {"singular values", SingularValues<T>(row, v.View())},
-          {"svd", Svd<T>(row, v.View(), c.View(), c.View())},
-          {"symmetric", SymmetricEigen<T>(EigenVectors::kNo, row, v.View())},
-          {"general", GeneralEigenvalues<T>(row, v.View(), w.View())},
-          {"determinant", Determinant<T>(row, p.View()).status()},
-          {"inverse", Inverse<T>(row, p.View(), c.View())},
-      },
-      ErrorCode::kInvalidArgument);
-  EXPECT_TRUE(Same(a.data(), a0));
-  EXPECT_TRUE(Same(b.data(), b0));
-  EXPECT_TRUE(Same(c.data(), c0));
+  Square<T> s;
+  const std::vector<Storage> all = s.All();
+  const auto refused = [&](const char* what, const auto& call) {
+    ExpectRefused(what, ErrorCode::kInvalidArgument, all, call);
+  };
+  const auto row = s.a.RowMajorView();
+  refused("lu", [&] { return LuFactor<T>(row, s.p.View()); });
+  refused("cholesky", [&] { return CholeskyFactor<T>(row); });
+  refused("cholesky solve", [&] { return CholeskySolve<T>(row, s.b.View()); });
+  refused("ldlt", [&] { return LdltFactor<T>(row, s.p.View()); });
+  refused("ldlt solve",
+          [&] { return LdltSolve<T>(row, s.p.View(), s.b.View()); });
+  refused("qr", [&] { return QrFactor<T>(row, s.v.View()); });
+  refused("pivoted qr",
+          [&] { return QrPivotedFactor<T>(row, s.p.View(), s.v.View()); });
+  refused("apply q", [&] {
+    return QrApplyQ<T>(QrOperation::kQ, row, s.v.View(), s.b.View());
+  });
+  refused("least squares", [&] { return LeastSquares<T>(row, s.b.View()); });
+  refused("singular values",
+          [&] { return SingularValues<T>(row, s.v.View()); });
+  refused("svd",
+          [&] { return Svd<T>(row, s.v.View(), s.u.View(), s.vt.View()); });
+  refused("symmetric", [&] {
+    return SymmetricEigen<T>(EigenVectors::kNo, row, s.v.View());
+  });
+  refused("general",
+          [&] { return GeneralEigenvalues<T>(row, s.v.View(), s.w.View()); });
+  refused("determinant", [&] { return Determinant<T>(row, s.p.View()); });
+  refused("inverse", [&] { return Inverse<T>(row, s.p.View(), s.inv.View()); });
+}
+
+TYPED_TEST(FactorChecks, OtherMatricesNotStoredByColumnsAreRefused) {
+  using T = TypeParam;
+  Square<T> s;
+  const std::vector<Storage> all = s.All();
+  const auto refused = [&](const char* what, const auto& call) {
+    ExpectRefused(what, ErrorCode::kInvalidArgument, all, call);
+  };
+  refused("lu solve", [&] {
+    return LuSolve<T>(s.a.View(), s.p.View(), s.b.RowMajorView());
+  });
+  refused("lu solve factor", [&] {
+    return LuSolve<T>(s.a.RowMajorView(), s.p.View(), s.b.View());
+  });
+  refused("cholesky solve b",
+          [&] { return CholeskySolve<T>(s.a.View(), s.b.RowMajorView()); });
+  refused("ldlt solve b", [&] {
+    return LdltSolve<T>(s.a.View(), s.p.View(), s.b.RowMajorView());
+  });
+  refused("apply q c", [&] {
+    return QrApplyQ<T>(QrOperation::kQ, s.a.View(), s.v.View(),
+                       s.b.RowMajorView());
+  });
+  refused("least squares b",
+          [&] { return LeastSquares<T>(s.a.View(), s.b.RowMajorView()); });
+  refused("svd u", [&] {
+    return Svd<T>(s.a.View(), s.v.View(), s.u.RowMajorView(), s.vt.View());
+  });
+  refused("svd vt", [&] {
+    return Svd<T>(s.a.View(), s.v.View(), s.u.View(), s.vt.RowMajorView());
+  });
+  refused("inverse output", [&] {
+    return Inverse<T>(s.a.View(), s.p.View(), s.inv.RowMajorView());
+  });
 }
 
 // -------------------------------------------------------------- extents
 
-TYPED_TEST(FactorChecks, ExtentsThatDoNotAgreeAreRefused) {
+// Operands of disagreeing extents, distinct from each other.
+template <class T>
+struct Shapes {
+  Mat<T> sq = Good<T>(3, 3, 0);
+  Mat<T> rect = Good<T>(3, 2, 1);
+  Mat<T> b2 = Good<T>(2, 2, 2);
+  Mat<T> c2 = Good<T>(2, 2, 3);
+  Mat<T> b3 = Good<T>(3, 2, 4);
+  Mat<T> c3 = Good<T>(3, 2, 5);
+  Mat<T> inv = Good<T>(3, 3, 6);
+  Vec<T> v2 = Values<T>(2, 10);
+  Vec<T> v3 = Values<T>(3, 20);
+  Vec<T> x3 = Values<T>(3, 30);
+  Vec<T> v4 = Values<T>(4, 40);
+  Vec<index_t> p2 = Pivots(2);
+  Vec<index_t> p3 = Pivots(3);
+
+  std::vector<Storage> All() {
+    return {Of("sq", sq), Of("rect", rect), Of("b2", b2),   Of("c2", c2),
+            Of("b3", b3), Of("c3", c3),     Of("inv", inv), Of("v2", v2),
+            Of("v3", v3), Of("x3", x3),     Of("v4", v4),   Of("p2", p2),
+            Of("p3", p3)};
+  }
+};
+
+TYPED_TEST(FactorChecks, ExtentsOfFactorsAndSolvesThatDoNotAgreeAreRefused) {
   using T = TypeParam;
-  Mat<T> sq = Good<T>(3, 3);
-  Mat<T> rect = Good<T>(3, 2);
-  Mat<T> b2 = Good<T>(2, 2);
-  Mat<T> b3 = Good<T>(3, 2);
-  Vec<T> v2(2);
-  Vec<T> v3(3);
-  Vec<T> v4(4);
-  Vec<index_t> p2(2);
-  Vec<index_t> p3(3);
-  const std::vector<T> sq0 = sq.data();
-  const std::vector<T> rect0 = rect.data();
-  const std::vector<T> b20 = b2.data();
-  const std::vector<T> b30 = b3.data();
-  ExpectAll(
-      {
-          {"lu not square", LuFactor<T>(rect.View(), p3.View())},
-          {"lu pivots", LuFactor<T>(sq.View(), p2.View())},
-          {"lu solve rhs", LuSolve<T>(sq.View(), p3.View(), b2.View())},
-          {"lu solve pivots", LuSolve<T>(sq.View(), p2.View(), b3.View())},
-          {"lu solve factor", LuSolve<T>(rect.View(), p3.View(), b3.View())},
-          {"cholesky", CholeskyFactor<T>(rect.View())},
-          {"cholesky solve", CholeskySolve<T>(sq.View(), b2.View())},
-          {"ldlt", LdltFactor<T>(sq.View(), p2.View())},
-          {"ldlt solve", LdltSolve<T>(sq.View(), p3.View(), b2.View())},
-          {"qr tau", QrFactor<T>(rect.View(), v3.View())},
-          {"pivoted qr permutation",
-           QrPivotedFactor<T>(rect.View(), p3.View(), v2.View())},
-          {"pivoted qr tau",
-           QrPivotedFactor<T>(rect.View(), p2.View(), v3.View())},
-          {"apply q tau",
-           QrApplyQ<T>(QrOperation::kQ, rect.View(), v3.View(), b3.View())},
-          {"apply q rows",
-           QrApplyQ<T>(QrOperation::kQ, rect.View(), v2.View(), b2.View())},
-          {"least squares rows", LeastSquares<T>(rect.View(), b2.View())},
-          {"singular values", SingularValues<T>(rect.View(), v3.View())},
-          {"svd s", Svd<T>(rect.View(), v3.View(), b3.View(), b2.View())},
-          {"svd u", Svd<T>(rect.View(), v2.View(), b2.View(), b2.View())},
-          {"svd vt", Svd<T>(rect.View(), v2.View(), b3.View(), b3.View())},
-          {"symmetric",
-           SymmetricEigen<T>(EigenVectors::kNo, rect.View(), v3.View())},
-          {"symmetric w",
-           SymmetricEigen<T>(EigenVectors::kNo, sq.View(), v4.View())},
-          {"general", GeneralEigenvalues<T>(sq.View(), v3.View(), v2.View())},
-          {"general square",
-           GeneralEigenvalues<T>(rect.View(), v3.View(), v3.View())},
-          {"determinant", Determinant<T>(rect.View(), p3.View()).status()},
-          {"inverse", Inverse<T>(sq.View(), p3.View(), b3.View())},
-      },
-      ErrorCode::kShape);
-  EXPECT_TRUE(Same(sq.data(), sq0));
-  EXPECT_TRUE(Same(rect.data(), rect0));
-  EXPECT_TRUE(Same(b2.data(), b20));
-  EXPECT_TRUE(Same(b3.data(), b30));
+  Shapes<T> s;
+  const std::vector<Storage> all = s.All();
+  const auto refused = [&](const char* what, const auto& call) {
+    ExpectRefused(what, ErrorCode::kShape, all, call);
+  };
+  refused("lu not square",
+          [&] { return LuFactor<T>(s.rect.View(), s.p3.View()); });
+  refused("lu pivots", [&] { return LuFactor<T>(s.sq.View(), s.p2.View()); });
+  refused("lu solve rhs",
+          [&] { return LuSolve<T>(s.sq.View(), s.p3.View(), s.b2.View()); });
+  refused("lu solve pivots",
+          [&] { return LuSolve<T>(s.sq.View(), s.p2.View(), s.b3.View()); });
+  refused("lu solve factor",
+          [&] { return LuSolve<T>(s.rect.View(), s.p3.View(), s.b3.View()); });
+  refused("cholesky", [&] { return CholeskyFactor<T>(s.rect.View()); });
+  refused("cholesky solve",
+          [&] { return CholeskySolve<T>(s.sq.View(), s.b2.View()); });
+  refused("ldlt", [&] { return LdltFactor<T>(s.sq.View(), s.p2.View()); });
+  refused("ldlt solve",
+          [&] { return LdltSolve<T>(s.sq.View(), s.p3.View(), s.b2.View()); });
+  refused("ldlt solve pivots",
+          [&] { return LdltSolve<T>(s.sq.View(), s.p2.View(), s.b3.View()); });
+  refused("determinant",
+          [&] { return Determinant<T>(s.rect.View(), s.p3.View()); });
+  refused("inverse",
+          [&] { return Inverse<T>(s.sq.View(), s.p3.View(), s.b3.View()); });
+  refused("inverse pivots",
+          [&] { return Inverse<T>(s.sq.View(), s.p2.View(), s.inv.View()); });
+}
+
+TYPED_TEST(FactorChecks, ExtentsOfQrSvdAndEigenThatDoNotAgreeAreRefused) {
+  using T = TypeParam;
+  Shapes<T> s;
+  const std::vector<Storage> all = s.All();
+  const auto refused = [&](const char* what, const auto& call) {
+    ExpectRefused(what, ErrorCode::kShape, all, call);
+  };
+  refused("qr tau", [&] { return QrFactor<T>(s.rect.View(), s.v3.View()); });
+  refused("pivoted qr permutation", [&] {
+    return QrPivotedFactor<T>(s.rect.View(), s.p3.View(), s.v2.View());
+  });
+  refused("pivoted qr tau", [&] {
+    return QrPivotedFactor<T>(s.rect.View(), s.p2.View(), s.v3.View());
+  });
+  refused("apply q tau", [&] {
+    return QrApplyQ<T>(QrOperation::kQ, s.rect.View(), s.v3.View(),
+                       s.b3.View());
+  });
+  refused("apply q rows", [&] {
+    return QrApplyQ<T>(QrOperation::kQ, s.rect.View(), s.v2.View(),
+                       s.b2.View());
+  });
+  refused("least squares rows",
+          [&] { return LeastSquares<T>(s.rect.View(), s.b2.View()); });
+  refused("singular values",
+          [&] { return SingularValues<T>(s.rect.View(), s.v3.View()); });
+  refused("svd s", [&] {
+    return Svd<T>(s.rect.View(), s.v3.View(), s.b3.View(), s.b2.View());
+  });
+  refused("svd u", [&] {
+    return Svd<T>(s.rect.View(), s.v2.View(), s.b2.View(), s.c2.View());
+  });
+  refused("svd vt", [&] {
+    return Svd<T>(s.rect.View(), s.v2.View(), s.b3.View(), s.c3.View());
+  });
+  refused("symmetric", [&] {
+    return SymmetricEigen<T>(EigenVectors::kNo, s.rect.View(), s.v3.View());
+  });
+  refused("symmetric w", [&] {
+    return SymmetricEigen<T>(EigenVectors::kNo, s.sq.View(), s.v4.View());
+  });
+  refused("general wi", [&] {
+    return GeneralEigenvalues<T>(s.sq.View(), s.v3.View(), s.v2.View());
+  });
+  refused("general wr", [&] {
+    return GeneralEigenvalues<T>(s.sq.View(), s.v2.View(), s.v3.View());
+  });
+  refused("general square", [&] {
+    return GeneralEigenvalues<T>(s.rect.View(), s.v3.View(), s.x3.View());
+  });
 }
 
 // ------------------------------------------------------- non-finite input
+
+// Every factorisation of a matrix with `bad` in its lower triangle.
+template <class T>
+void ExpectNonFiniteRefused(T bad) {
+  Square<T> s;
+  s.a(2, 1) = bad;  // in the lower triangle: read by every routine
+  const std::vector<Storage> all = s.All();
+  const auto refused = [&](const char* what, const auto& call) {
+    ExpectRefused(what, ErrorCode::kInvalidArgument, all, call);
+  };
+  const auto a = s.a.View();
+  refused("lu", [&] { return LuFactor<T>(a, s.p.View()); });
+  refused("cholesky", [&] { return CholeskyFactor<T>(a); });
+  refused("ldlt", [&] { return LdltFactor<T>(a, s.p.View()); });
+  refused("qr", [&] { return QrFactor<T>(a, s.v.View()); });
+  refused("pivoted qr",
+          [&] { return QrPivotedFactor<T>(a, s.p.View(), s.v.View()); });
+  refused("least squares", [&] { return LeastSquares<T>(a, s.b.View()); });
+  refused("singular values", [&] { return SingularValues<T>(a, s.v.View()); });
+  refused("svd",
+          [&] { return Svd<T>(a, s.v.View(), s.u.View(), s.vt.View()); });
+  refused("symmetric",
+          [&] { return SymmetricEigen<T>(EigenVectors::kYes, a, s.v.View()); });
+  refused("general",
+          [&] { return GeneralEigenvalues<T>(a, s.v.View(), s.w.View()); });
+  refused("determinant", [&] { return Determinant<T>(a, s.p.View()); });
+  refused("inverse", [&] { return Inverse<T>(a, s.p.View(), s.inv.View()); });
+}
 
 TYPED_TEST(FactorChecks, InputElementsThatAreNotFiniteAreRefused) {
   using T = TypeParam;
   for (const T bad :
        {std::numeric_limits<T>::quiet_NaN(), std::numeric_limits<T>::infinity(),
         -std::numeric_limits<T>::infinity()}) {
-    Mat<T> a = Good<T>(3, 3);
-    a(2, 1) = bad;  // in the lower triangle: read by every routine
-    Mat<T> b = Good<T>(3, 3);
-    Vec<T> v(3, 1, T{7});
-    Vec<T> w(3, 1, T{7});
-    Vec<index_t> p(3, 1, -3);
-    const std::vector<T> a0 = a.data();
-    const std::vector<T> b0 = b.data();
-    const std::vector<T> v0 = v.data();
-    const std::vector<index_t> p0 = p.data();
-    ExpectAll(
-        {
-            {"lu", LuFactor<T>(a.View(), p.View())},
-            {"cholesky", CholeskyFactor<T>(a.View())},
-            {"ldlt", LdltFactor<T>(a.View(), p.View())},
-            {"qr", QrFactor<T>(a.View(), v.View())},
-            {"pivoted qr", QrPivotedFactor<T>(a.View(), p.View(), v.View())},
-            {"least squares", LeastSquares<T>(a.View(), b.View())},
-            {"singular values", SingularValues<T>(a.View(), v.View())},
-            {"svd", Svd<T>(a.View(), v.View(), b.View(), b.View())},
-            {"symmetric",
-             SymmetricEigen<T>(EigenVectors::kYes, a.View(), v.View())},
-            {"general", GeneralEigenvalues<T>(a.View(), v.View(), w.View())},
-            {"determinant", Determinant<T>(a.View(), p.View()).status()},
-            {"inverse", Inverse<T>(a.View(), p.View(), b.View())},
-        },
-        ErrorCode::kInvalidArgument);
-    EXPECT_TRUE(Same(a.data(), a0));
-    EXPECT_TRUE(Same(b.data(), b0));
-    EXPECT_TRUE(Same(v.data(), v0));
-    EXPECT_TRUE(Same(w.data(), v0));
-    EXPECT_EQ(p.data(), p0);
+    ExpectNonFiniteRefused(bad);
   }
   // The strict upper triangle of a symmetric matrix is not read.
-  Mat<T> s = Good<T>(3, 3);
+  Mat<T> s = Good<T>(3, 3, 0);
   for (index_t j = 0; j < 3; ++j) {
     for (index_t i = j; i < 3; ++i) {
       s(i, j) = i == j ? T{4} : T{1};
@@ -322,84 +487,87 @@ TYPED_TEST(FactorChecks, InputElementsThatAreNotFiniteAreRefused) {
 
 // --------------------------------------------------------------- overlap
 
-TYPED_TEST(FactorChecks, WrittenOperandsSharingMemoryAreRefused) {
+TYPED_TEST(FactorChecks, FactorOutputsSharingMemoryAreRefused) {
   using T = TypeParam;
-  Mat<T> a = Good<T>(3, 3);
-  Mat<T> b = Good<T>(3, 2);
-  Mat<T> c = Good<T>(3, 3);
-  Vec<T> v(3);
-  Vec<T> w(3);
-  Vec<index_t> p(3);
-  for (index_t k = 0; k < 3; ++k) {
-    p[k] = k;  // valid LU and LDLT pivots
-  }
-  const std::vector<T> a0 = a.data();
-  const std::vector<T> b0 = b.data();
-  const std::vector<T> c0 = c.data();
-  const std::vector<T> v0 = v.data();
-  const std::vector<index_t> p0 = p.data();
-  const auto pa = IndicesOver(a, 3);
-  const auto va = VectorOver(a, 3, 1);
-  ExpectAll(
-      {
-          {"lu pivots over a", LuFactor<T>(a.View(), pa)},
-          {"lu solve b over the factor",
-           LuSolve<T>(a.View(), p.View(), a.View())},
-          {"cholesky solve b over l", CholeskySolve<T>(a.View(), a.View())},
-          {"ldlt pivots over a", LdltFactor<T>(a.View(), pa)},
-          {"ldlt solve b over the factor",
-           LdltSolve<T>(a.View(), p.View(), a.View())},
-          {"qr tau over a", QrFactor<T>(a.View(), va)},
-          {"pivoted qr tau over a", QrPivotedFactor<T>(a.View(), p.View(), va)},
-          {"pivoted qr permutation over a",
-           QrPivotedFactor<T>(a.View(), pa, v.View())},
-          {"apply q c over the factor",
-           QrApplyQ<T>(QrOperation::kQ, a.View(), v.View(), a.View())},
-          {"apply q c over tau", QrApplyQ<T>(QrOperation::kQ, c.View(),
-                                             v.View(), MatrixOver(v, 3, 1))},
-          {"least squares b over a", LeastSquares<T>(a.View(), a.View())},
-          {"singular values over a", SingularValues<T>(a.View(), va)},
-          {"svd s over a", Svd<T>(a.View(), va, c.View(), c.View())},
-          {"svd u over vt", Svd<T>(a.View(), v.View(), c.View(), c.View())},
-          {"symmetric w over a",
-           SymmetricEigen<T>(EigenVectors::kNo, a.View(), va)},
-          {"general wr over wi",
-           GeneralEigenvalues<T>(a.View(), v.View(), v.View())},
-          {"general wi over a", GeneralEigenvalues<T>(a.View(), w.View(), va)},
-          {"determinant pivots over a", Determinant<T>(a.View(), pa).status()},
-          {"inverse over a", Inverse<T>(a.View(), p.View(), a.View())},
-      },
-      ErrorCode::kInvalidArgument);
-  EXPECT_TRUE(Same(a.data(), a0));
-  EXPECT_TRUE(Same(b.data(), b0));
-  EXPECT_TRUE(Same(c.data(), c0));
-  EXPECT_TRUE(Same(v.data(), v0));
-  EXPECT_EQ(p.data(), p0);
+  Square<T> s;
+  const std::vector<Storage> all = s.All();
+  const auto refused = [&](const char* what, const auto& call) {
+    ExpectRefused(what, ErrorCode::kInvalidArgument, all, call);
+  };
+  const auto a = s.a.View();
+  const auto pa = IndicesOver(s.a, 3);
+  const auto va = VectorOver(s.a, 3, 1);
+  refused("lu pivots over a", [&] { return LuFactor<T>(a, pa); });
+  refused("ldlt pivots over a", [&] { return LdltFactor<T>(a, pa); });
+  refused("qr tau over a", [&] { return QrFactor<T>(a, va); });
+  refused("pivoted qr tau over a",
+          [&] { return QrPivotedFactor<T>(a, s.p.View(), va); });
+  refused("pivoted qr permutation over a",
+          [&] { return QrPivotedFactor<T>(a, pa, s.v.View()); });
+  refused("singular values over a", [&] { return SingularValues<T>(a, va); });
+  refused("svd s over a",
+          [&] { return Svd<T>(a, va, s.u.View(), s.vt.View()); });
+  refused("svd u over vt",
+          [&] { return Svd<T>(a, s.v.View(), s.u.View(), s.u.View()); });
+  refused("svd u over a",
+          [&] { return Svd<T>(a, s.v.View(), a, s.vt.View()); });
+  refused("svd vt over a",
+          [&] { return Svd<T>(a, s.v.View(), s.u.View(), a); });
+  refused("symmetric w over a",
+          [&] { return SymmetricEigen<T>(EigenVectors::kNo, a, va); });
+  refused("general wr over wi",
+          [&] { return GeneralEigenvalues<T>(a, s.v.View(), s.v.View()); });
+  refused("general wi over a",
+          [&] { return GeneralEigenvalues<T>(a, s.w.View(), va); });
+  refused("determinant pivots over a", [&] { return Determinant<T>(a, pa); });
+  refused("inverse over a", [&] { return Inverse<T>(a, s.p.View(), a); });
+  refused("inverse pivots over a",
+          [&] { return Inverse<T>(a, pa, s.inv.View()); });
+}
+
+TYPED_TEST(FactorChecks, SolveOutputsSharingMemoryAreRefused) {
+  using T = TypeParam;
+  Square<T> s;
+  const std::vector<Storage> all = s.All();
+  const auto refused = [&](const char* what, const auto& call) {
+    ExpectRefused(what, ErrorCode::kInvalidArgument, all, call);
+  };
+  const auto a = s.a.View();
+  refused("lu solve b over the factor",
+          [&] { return LuSolve<T>(a, s.p.View(), a); });
+  refused("cholesky solve b over l", [&] { return CholeskySolve<T>(a, a); });
+  refused("ldlt solve b over the factor",
+          [&] { return LdltSolve<T>(a, s.p.View(), a); });
+  refused("apply q c over the factor",
+          [&] { return QrApplyQ<T>(QrOperation::kQ, a, s.v.View(), a); });
+  refused("apply q c over tau", [&] {
+    return QrApplyQ<T>(QrOperation::kQ, a, s.v.View(), MatrixOver(s.v, 3, 1));
+  });
+  refused("least squares b over a", [&] { return LeastSquares<T>(a, a); });
 }
 
 // ---------------------------------------------------- options and pivots
 
 TYPED_TEST(FactorChecks, OptionsOutsideTheirEnumeratorsAreRefused) {
   using T = TypeParam;
-  Mat<T> a = Good<T>(3, 3);
-  Mat<T> c = Good<T>(3, 2);
-  Vec<T> v(3);
-  const std::vector<T> a0 = a.data();
-  const std::vector<T> c0 = c.data();
-  ExpectAll({{"qr operation", QrApplyQ<T>(static_cast<QrOperation>(7), a.View(),
-                                          v.View(), c.View())},
-             {"eigenvectors", SymmetricEigen<T>(static_cast<EigenVectors>(7),
-                                                a.View(), v.View())}},
-            ErrorCode::kInvalidArgument);
-  EXPECT_TRUE(Same(a.data(), a0));
-  EXPECT_TRUE(Same(c.data(), c0));
+  Square<T> s;
+  const std::vector<Storage> all = s.All();
+  // NOLINTNEXTLINE(clang-analyzer-optin.core.EnumCastOutOfRange)
+  const auto bad_operation = static_cast<QrOperation>(7);
+  // NOLINTNEXTLINE(clang-analyzer-optin.core.EnumCastOutOfRange)
+  const auto bad_vectors = static_cast<EigenVectors>(7);
+  ExpectRefused("qr operation", ErrorCode::kInvalidArgument, all, [&] {
+    return QrApplyQ<T>(bad_operation, s.a.View(), s.v.View(), s.b.View());
+  });
+  ExpectRefused("eigenvectors", ErrorCode::kInvalidArgument, all, [&] {
+    return SymmetricEigen<T>(bad_vectors, s.a.View(), s.v.View());
+  });
 }
 
 TYPED_TEST(FactorChecks, PivotsThatDoNotDescribeAFactorAreRefused) {
   using T = TypeParam;
-  Mat<T> f = Good<T>(4, 4);
-  Mat<T> b = Good<T>(4, 1);
-  const std::vector<T> b0 = b.data();
+  Mat<T> f = Good<T>(4, 4, 0);
+  Mat<T> b = Good<T>(4, 1, 1);
   const std::vector<std::vector<index_t>> lu_bad = {
       {1, 0, 2, 3},   // below its step
       {0, 1, 4, 3},   // outside the matrix
@@ -407,12 +575,10 @@ TYPED_TEST(FactorChecks, PivotsThatDoNotDescribeAFactorAreRefused) {
       {0, 1, 2, 5},   // outside the matrix at the last step
   };
   for (const auto& bad : lu_bad) {
-    Vec<index_t> p(4);
-    for (index_t k = 0; k < 4; ++k) {
-      p[k] = bad[static_cast<std::size_t>(k)];
-    }
-    EXPECT_EQ(LuSolve<T>(f.View(), p.View(), b.View()).code(),
-              ErrorCode::kInvalidArgument);
+    Vec<index_t> p = PivotsOf(bad);
+    ExpectRefused("lu solve pivots", ErrorCode::kInvalidArgument,
+                  {Of("f", f), Of("b", b), Of("p", p)},
+                  [&] { return LuSolve<T>(f.View(), p.View(), b.View()); });
   }
   const std::vector<std::vector<index_t>> ldlt_bad = {
       {-2, 1, 2, 3},   // a 2 x 2 block without its pair
@@ -424,108 +590,113 @@ TYPED_TEST(FactorChecks, PivotsThatDoNotDescribeAFactorAreRefused) {
       {0, 1, 2, 4},    // a 1 x 1 pivot outside the matrix
   };
   for (const auto& bad : ldlt_bad) {
-    Vec<index_t> p(4);
-    for (index_t k = 0; k < 4; ++k) {
-      p[k] = bad[static_cast<std::size_t>(k)];
-    }
-    EXPECT_EQ(LdltSolve<T>(f.View(), p.View(), b.View()).code(),
-              ErrorCode::kInvalidArgument);
+    Vec<index_t> p = PivotsOf(bad);
+    ExpectRefused("ldlt solve pivots", ErrorCode::kInvalidArgument,
+                  {Of("f", f), Of("b", b), Of("p", p)},
+                  [&] { return LdltSolve<T>(f.View(), p.View(), b.View()); });
   }
-  EXPECT_TRUE(Same(b.data(), b0));
 }
 
 // ---------------------------------------------------------------- spaces
 
 TYPED_TEST(FactorChecks, OperandsInDifferentSpacesAreRefused) {
   using T = TypeParam;
-  Mat<T> a = Good<T>(3, 3);
-  Mat<T> b = Good<T>(3, 3);
-  Vec<T> v(3);
-  Vec<T> w(3);
-  Vec<index_t> p(3);
-  const std::vector<T> a0 = a.data();
-  const std::vector<T> b0 = b.data();
+  Square<T> s;
+  const std::vector<Storage> all = s.All();
+  const auto refused = [&](const char* what, const auto& call) {
+    ExpectRefused(what, ErrorCode::kMemoryAccess, all, call);
+  };
   const MemorySpace d = MemorySpace::kDevice;
-  ExpectAll(
-      {
-          {"lu", LuFactor<T>(a.View(), p.View(d))},
-          {"lu solve", LuSolve<T>(a.View(), p.View(), b.View(d))},
-          {"cholesky solve", CholeskySolve<T>(a.View(), b.View(d))},
-          {"ldlt", LdltFactor<T>(a.View(), p.View(d))},
-          {"ldlt solve", LdltSolve<T>(a.View(), p.View(d), b.View())},
-          {"qr", QrFactor<T>(a.View(), v.View(d))},
-          {"pivoted qr", QrPivotedFactor<T>(a.View(), p.View(), v.View(d))},
-          {"apply q",
-           QrApplyQ<T>(QrOperation::kQ, a.View(), v.View(d), b.View())},
-          {"least squares", LeastSquares<T>(a.View(), b.View(d))},
-          {"singular values", SingularValues<T>(a.View(), v.View(d))},
-          {"svd", Svd<T>(a.View(), v.View(), b.View(d), b.View())},
-          {"symmetric",
-           SymmetricEigen<T>(EigenVectors::kNo, a.View(), v.View(d))},
-          {"general", GeneralEigenvalues<T>(a.View(), v.View(), w.View(d))},
-          {"determinant", Determinant<T>(a.View(), p.View(d)).status()},
-          {"inverse", Inverse<T>(a.View(), p.View(), b.View(d))},
-      },
-      ErrorCode::kMemoryAccess);
-  EXPECT_TRUE(Same(a.data(), a0));
-  EXPECT_TRUE(Same(b.data(), b0));
+  const auto a = s.a.View();
+  refused("lu", [&] { return LuFactor<T>(a, s.p.View(d)); });
+  refused("lu solve", [&] { return LuSolve<T>(a, s.p.View(), s.b.View(d)); });
+  refused("cholesky solve", [&] { return CholeskySolve<T>(a, s.b.View(d)); });
+  refused("ldlt", [&] { return LdltFactor<T>(a, s.p.View(d)); });
+  refused("ldlt solve",
+          [&] { return LdltSolve<T>(a, s.p.View(d), s.b.View()); });
+  refused("qr", [&] { return QrFactor<T>(a, s.v.View(d)); });
+  refused("pivoted qr",
+          [&] { return QrPivotedFactor<T>(a, s.p.View(), s.v.View(d)); });
+  refused("apply q", [&] {
+    return QrApplyQ<T>(QrOperation::kQ, a, s.v.View(d), s.b.View());
+  });
+  refused("least squares", [&] { return LeastSquares<T>(a, s.b.View(d)); });
+  refused("singular values", [&] { return SingularValues<T>(a, s.v.View(d)); });
+  refused("svd",
+          [&] { return Svd<T>(a, s.v.View(), s.u.View(d), s.vt.View()); });
+  refused("symmetric",
+          [&] { return SymmetricEigen<T>(EigenVectors::kNo, a, s.v.View(d)); });
+  refused("general",
+          [&] { return GeneralEigenvalues<T>(a, s.v.View(), s.w.View(d)); });
+  refused("determinant", [&] { return Determinant<T>(a, s.p.View(d)); });
+  refused("inverse", [&] { return Inverse<T>(a, s.p.View(), s.inv.View(d)); });
+}
+
+// The device cases below label host memory with the device: every refusal
+// comes before any access.
+
+TYPED_TEST(FactorChecks, DeviceOperandsOfRoutinesCusolverDoesNotServe) {
+  using T = TypeParam;
+  Square<T> s;
+  const std::vector<Storage> all = s.All();
+  const ErrorCode code =
+      kCusolverBuild ? ErrorCode::kUnsupported : ErrorCode::kUnavailable;
+  const auto refused = [&](const char* what, const auto& call) {
+    ExpectRefused(what, code, all, call);
+  };
+  const MemorySpace d = MemorySpace::kDevice;
+  const auto a = s.a.View(d);
+  refused("ldlt", [&] { return LdltFactor<T>(a, s.p.View(d)); });
+  refused("ldlt solve",
+          [&] { return LdltSolve<T>(a, s.p.View(d), s.b.View(d)); });
+  refused("pivoted qr",
+          [&] { return QrPivotedFactor<T>(a, s.p.View(d), s.v.View(d)); });
+  refused("least squares", [&] { return LeastSquares<T>(a, s.b.View(d)); });
+  refused("general",
+          [&] { return GeneralEigenvalues<T>(a, s.v.View(d), s.w.View(d)); });
+  refused("determinant", [&] { return Determinant<T>(a, s.p.View(d)); });
+  refused("inverse", [&] { return Inverse<T>(a, s.p.View(d), s.inv.View(d)); });
 }
 
 TYPED_TEST(FactorChecks, DeviceOperandsTheBuildCannotServeAreRefused) {
   using T = TypeParam;
-  Mat<T> a = Good<T>(3, 3);
-  Mat<T> b = Good<T>(3, 3);
-  Vec<T> v(3);
-  Vec<T> w(3);
-  Vec<index_t> p(3);
-  const std::vector<T> a0 = a.data();
-  const std::vector<T> b0 = b.data();
+  Square<T> s;
+  Mat<T> wide = Good<T>(2, 3, 5);
+  Vec<T> s2 = Values<T>(2, 30);
+  Mat<T> u2 = Good<T>(2, 2, 6);
+  Mat<T> vt2 = Good<T>(2, 3, 7);
+  std::vector<Storage> all = s.All();
+  all.insert(all.end(),
+             {Of("wide", wide), Of("s2", s2), Of("u2", u2), Of("vt2", vt2)});
+  const ErrorCode code =
+      kCusolverBuild ? ErrorCode::kUnsupported : ErrorCode::kUnavailable;
+  const auto refused = [&](const char* what, const auto& call) {
+    ExpectRefused(what, code, all, call);
+  };
   const MemorySpace d = MemorySpace::kDevice;
-  // Host memory labelled with the device: every refusal comes before any
-  // access. With cuSOLVER only the routines it does not serve are called.
-  ExpectAll(
-      {
-          {"ldlt", LdltFactor<T>(a.View(d), p.View(d))},
-          {"ldlt solve", LdltSolve<T>(a.View(d), p.View(d), b.View(d))},
-          {"pivoted qr", QrPivotedFactor<T>(a.View(d), p.View(d), v.View(d))},
-          {"least squares", LeastSquares<T>(a.View(d), b.View(d))},
-          {"general", GeneralEigenvalues<T>(a.View(d), v.View(d), w.View(d))},
-          {"determinant", Determinant<T>(a.View(d), p.View(d)).status()},
-          {"inverse", Inverse<T>(a.View(d), p.View(d), b.View(d))},
-      },
-      kCusolverBuild ? ErrorCode::kUnsupported : ErrorCode::kUnavailable);
-  Mat<T> wide = Good<T>(2, 3);
-  Vec<T> s2(2);
-  Mat<T> u2 = Good<T>(2, 2);
-  Mat<T> vt2 = Good<T>(2, 3);
-  Mat<T> u3 = Good<T>(3, 3);
+  // Wide matrices: unsupported by cuSOLVER, unavailable without it.
+  refused("wide singular values",
+          [&] { return SingularValues<T>(wide.View(d), s2.View(d)); });
+  refused("wide svd", [&] {
+    return Svd<T>(wide.View(d), s2.View(d), u2.View(d), vt2.View(d));
+  });
   if (kCusolverBuild) {
-    ExpectAll(
-        {{"wide singular values", SingularValues<T>(wide.View(d), s2.View(d))},
-         {"wide svd",
-          Svd<T>(wide.View(d), s2.View(d), u2.View(d), vt2.View(d))}},
-        ErrorCode::kUnsupported);
-  } else {
-    ExpectAll(
-        {
-            {"lu", LuFactor<T>(a.View(d), p.View(d))},
-            {"lu solve", LuSolve<T>(a.View(d), p.View(d), b.View(d))},
-            {"cholesky", CholeskyFactor<T>(a.View(d))},
-            {"cholesky solve", CholeskySolve<T>(a.View(d), b.View(d))},
-            {"qr", QrFactor<T>(a.View(d), v.View(d))},
-            {"apply q",
-             QrApplyQ<T>(QrOperation::kQ, a.View(d), v.View(d), b.View(d))},
-            {"singular values", SingularValues<T>(a.View(d), v.View(d))},
-            {"svd", Svd<T>(a.View(d), v.View(d), b.View(d), u3.View(d))},
-            {"symmetric",
-             SymmetricEigen<T>(EigenVectors::kNo, a.View(d), v.View(d))},
-            {"wide singular values",
-             SingularValues<T>(wide.View(d), s2.View(d))},
-        },
-        ErrorCode::kUnavailable);
+    return;  // cuSOLVER serves the routines below
   }
-  EXPECT_TRUE(Same(a.data(), a0));
-  EXPECT_TRUE(Same(b.data(), b0));
+  const auto a = s.a.View(d);
+  refused("lu", [&] { return LuFactor<T>(a, s.p.View(d)); });
+  refused("lu solve", [&] { return LuSolve<T>(a, s.p.View(d), s.b.View(d)); });
+  refused("cholesky", [&] { return CholeskyFactor<T>(a); });
+  refused("cholesky solve", [&] { return CholeskySolve<T>(a, s.b.View(d)); });
+  refused("qr", [&] { return QrFactor<T>(a, s.v.View(d)); });
+  refused("apply q", [&] {
+    return QrApplyQ<T>(QrOperation::kQ, a, s.v.View(d), s.b.View(d));
+  });
+  refused("singular values", [&] { return SingularValues<T>(a, s.v.View(d)); });
+  refused("svd",
+          [&] { return Svd<T>(a, s.v.View(d), s.u.View(d), s.vt.View(d)); });
+  refused("symmetric",
+          [&] { return SymmetricEigen<T>(EigenVectors::kNo, a, s.v.View(d)); });
 }
 
 }  // namespace

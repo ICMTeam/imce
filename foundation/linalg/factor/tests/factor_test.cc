@@ -23,15 +23,21 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
+#include <bit>
 #include <cmath>
 #include <complex>
 #include <cstddef>
+#include <cstdint>
 #include <limits>
 #include <numbers>
+#include <string>
+#include <type_traits>
 #include <utility>
 #include <vector>
 
 #include "factor_test_support.h"
+#include "imce/foundation/array/array.h"
+#include "imce/foundation/array/extents.h"
 #include "imce/foundation/core/result.h"
 #include "imce/foundation/core/status.h"
 #include "imce/foundation/core/types.h"
@@ -72,9 +78,9 @@ LuData MakeLuData(index_t n) {
   for (index_t j = 0; j < n; ++j) {
     for (index_t i = 0; i < n; ++i) {
       if (i > j) {
-        d.l(i, j) = static_cast<LD>(((i * 7) + (j * 3)) % 5 - 2) / 4;
+        d.l(i, j) = static_cast<LD>((((i * 7) + (j * 3)) % 5) - 2) / 4;
       } else if (i < j) {
-        d.u(i, j) = static_cast<LD>(((i * 5) + (j * 11)) % 9 - 4);
+        d.u(i, j) = static_cast<LD>((((i * 5) + (j * 11)) % 9) - 4);
       } else {
         d.u(i, j) = diag[i % 6];
       }
@@ -270,7 +276,7 @@ Ref CholeskyL(index_t n) {
   for (index_t j = 0; j < n; ++j) {
     l(j, j) = diag[j % 6];
     for (index_t i = j + 1; i < n; ++i) {
-      l(i, j) = static_cast<LD>(((i * 3) + j) % 5 - 2) / 2;
+      l(i, j) = static_cast<LD>((((i * 3) + j) % 5) - 2) / 2;
     }
   }
   return l;
@@ -312,6 +318,7 @@ TYPED_TEST(Factor, CholeskySolvesRandomPositiveDefiniteSystems) {
   using T = TypeParam;
   for (const index_t n : {2, 9, 25}) {
     std::vector<LD> lambda;
+    lambda.reserve(n);
     for (index_t k = 0; k < n; ++k) {
       lambda.push_back(1 + (99 * static_cast<LD>(k) / static_cast<LD>(n)));
     }
@@ -384,6 +391,7 @@ TYPED_TEST(Factor, LdltSolvesRandomIndefiniteSystems) {
   using T = TypeParam;
   for (const index_t n : {1, 2, 5, 20, 40}) {
     std::vector<LD> lambda;
+    lambda.reserve(n);
     for (index_t k = 0; k < n; ++k) {
       lambda.push_back((k % 2 == 0 ? 1 : -1) *
                        (1 + (9 * static_cast<LD>(k) / static_cast<LD>(n))));
@@ -442,7 +450,7 @@ TYPED_TEST(Factor, QrIsBackwardStableAndQIsOrthogonal) {
   const std::vector<std::pair<index_t, index_t>> shapes = {
       {5, 3}, {3, 5}, {8, 8}, {1, 4}, {4, 1}, {20, 12}};
   for (const auto& [m, n] : shapes) {
-    const Mat<T> a0 = Mat<T>::FromRef(RandomMatrix(m, n, 3 + m + 7 * n), 1);
+    const Mat<T> a0 = Mat<T>::FromRef(RandomMatrix(m, n, 3 + m + (7 * n)), 1);
     Mat<T> qr = a0;
     Vec<T> tau(std::min(m, n), 2);
     ASSERT_TRUE(QrFactor<T>(qr.View(), tau.View()).ok());
@@ -555,6 +563,7 @@ TYPED_TEST(Factor, LeastSquaresSatisfiesTheNormalEquationsOnRandomData) {
   for (const auto& [m, n] :
        std::vector<std::pair<index_t, index_t>>{{12, 5}, {30, 30}, {7, 1}}) {
     std::vector<LD> sigma;
+    sigma.reserve(n);
     for (index_t k = 0; k < n; ++k) {
       sigma.push_back(1 + static_cast<LD>(k));
     }
@@ -606,7 +615,8 @@ void CheckSvd(const Mat<T>& a0, const std::vector<LD>& sigma) {
   Vec<T> s(k, 2);
   Mat<T> u(m, k, 1);
   Mat<T> vt(k, n, 1);
-  ASSERT_TRUE(Svd<T>(a.View(), s.View(), u.View(), vt.View()).ok());
+  const Status status = Svd<T>(a.View(), s.View(), u.View(), vt.View());
+  ASSERT_TRUE(status.ok()) << status.message();
   Ref us(m, k);
   for (index_t j = 0; j < k; ++j) {
     ExpectNear(static_cast<LD>(s[j]), sigma[static_cast<std::size_t>(j)],
@@ -681,10 +691,11 @@ TYPED_TEST(Factor, SvdMatchesChosenSingularValues) {
   for (const auto& [m, n] :
        std::vector<std::pair<index_t, index_t>>{{9, 6}, {6, 9}, {12, 12}}) {
     std::vector<LD> sigma;
+    sigma.reserve(std::min(m, n));
     for (index_t k = 0; k < std::min(m, n); ++k) {
       sigma.push_back(std::ldexp(1.0L, -static_cast<int>(k)) * 10);
     }
-    CheckSvd(Mat<T>::FromRef(WithSingularValues(m, n, sigma, 3 * m + n)),
+    CheckSvd(Mat<T>::FromRef(WithSingularValues(m, n, sigma, (3 * m) + n)),
              sigma);
   }
 }
@@ -891,6 +902,7 @@ TYPED_TEST(Factor, GeneralEigenvaluesOfNormalMatrices) {
     for (auto& x : scaled.v) {
       x = std::ldexp(x, sign * e);
     }
+    es.reserve(exact.size());
     for (const auto& z : exact) {
       es.emplace_back(std::ldexp(z.real(), sign * e),
                       std::ldexp(z.imag(), sign * e));
@@ -948,7 +960,7 @@ TYPED_TEST(Factor, DeterminantReportsOverflowUnderflowAndSingularity) {
   Result<T> det = Determinant<T>(a.View(), pivots.View());
   ASSERT_TRUE(det.ok()) << det.status().message();
   EXPECT_EQ(*det, std::ldexp(T{1}, fit));
-  Mat<T> low = Mat<T>::FromRef(diagonal(1 - e, 1 - e, 2 * (e - 1) - fit + 1));
+  Mat<T> low = Mat<T>::FromRef(diagonal(1 - e, 1 - e, (2 * (e - 1)) - fit + 1));
   det = Determinant<T>(low.View(), pivots.View());
   ASSERT_TRUE(det.ok()) << det.status().message();
   EXPECT_EQ(*det, std::ldexp(T{1}, 1 - fit));
@@ -968,7 +980,7 @@ TYPED_TEST(Factor, InverseMatchesTheExactInverse) {
   for (index_t j = 0; j < n; ++j) {
     for (index_t i = j + 1; i < n; ++i) {
       l(i, j) = static_cast<LD>(((i + (2 * j)) % 3) - 1);
-      u(j, i) = static_cast<LD>(((2 * i) + j) % 3 - 1);
+      u(j, i) = static_cast<LD>((((2 * i) + j) % 3) - 1);
     }
   }
   auto invert_unit_lower = [](const Ref& m) {
@@ -1008,6 +1020,229 @@ TYPED_TEST(Factor, InverseMatchesTheExactInverse) {
   Mat<T> x2(2, 2);
   EXPECT_EQ(Inverse<T>(singular.View(), p2.View(), x2.View()).code(),
             ErrorCode::kNumerical);
+}
+
+// ------------------------------------------- regressions of review 1
+
+// The order-10 matrix of review 1 (finding 3): columns 0..8 with 1 on the
+// diagonal, -1 below and 0 above; the last column (d, 1, -2, 0, ..., 0, -e)
+// with d = 2^-25, e = 2^-17 (float) or d = 2^-54, e = 2^-46 (double). It is
+// exactly singular (its determinant, computed in exact rational arithmetic,
+// is 0), but rounding loses d in the elimination and leaves a last pivot of
+// magnitude 2^-17 (2^-46), above the pivot threshold.
+template <class T>
+Mat<T> ExactlySingular() {
+  const index_t n = 10;
+  const bool f = std::is_same_v<T, float>;
+  Ref a(n, n);
+  for (index_t j = 0; j + 1 < n; ++j) {
+    a(j, j) = 1;
+    for (index_t i = j + 1; i < n; ++i) {
+      a(i, j) = -1;
+    }
+  }
+  a(0, n - 1) = std::ldexp(1.0L, f ? -25 : -54);
+  a(1, n - 1) = 1;
+  a(2, n - 1) = -2;
+  a(n - 1, n - 1) = -std::ldexp(1.0L, f ? -17 : -46);
+  return Mat<T>::FromRef(a, 1);
+}
+
+TYPED_TEST(Factor, LuReportsAnExactlySingularMatrixThatRoundingHides) {
+  using T = TypeParam;
+  const Mat<T> a0 = ExactlySingular<T>();
+  Mat<T> a = a0;
+  Vec<index_t> pivots(10);
+  EXPECT_EQ(LuFactor<T>(a.View(), pivots.View()).code(), ErrorCode::kNumerical);
+  a = a0;
+  EXPECT_EQ(Determinant<T>(a.View(), pivots.View()).status().code(),
+            ErrorCode::kNumerical);
+  a = a0;
+  Mat<T> inverse(10, 10);
+  EXPECT_EQ(Inverse<T>(a.View(), pivots.View(), inverse.View()).code(),
+            ErrorCode::kNumerical);
+}
+
+// Wilkinson's growth matrix of order n (finding 4): 1 on the diagonal, -1
+// below, 0 above, last column 1, scaled by 2^scale; partial pivoting gives
+// the growth 2^(n-1) in the last column of U.
+template <class T>
+Mat<T> Growth(index_t n, int scale) {
+  Ref a(n, n);
+  for (index_t j = 0; j < n; ++j) {
+    for (index_t i = 0; i < n; ++i) {
+      LD v = 0;
+      if (i == j || j == n - 1) {
+        v = 1;
+      } else if (i > j) {
+        v = -1;
+      }
+      a(i, j) = std::ldexp(v, scale);
+    }
+  }
+  return Mat<T>::FromRef(a, 1);
+}
+
+TYPED_TEST(Factor, LuReportsGrowthBeyondTheAccuracyOfTheType) {
+  using T = TypeParam;
+  // Order 27: growth 2^26. In float the backward error n u rho exceeds
+  // ||A||, so the matrix is reported; in double (n u rho ~ 2^-23) it is
+  // factored and the solve meets the componentwise bound of Higham's
+  // Theorem 9.4, |b - A x| <= gamma_3n |L| |U| |x|, evaluated in long
+  // double from the returned factors.
+  const index_t n = 27;
+  const Mat<T> a0 = Growth<T>(n, 0);
+  Mat<T> a = a0;
+  Vec<index_t> pivots(n);
+  const Status factored = LuFactor<T>(a.View(), pivots.View());
+  if (std::is_same_v<T, float>) {
+    EXPECT_EQ(factored.code(), ErrorCode::kNumerical);
+  } else {
+    ASSERT_TRUE(factored.ok()) << factored.message();
+    Ref b0(n, 1);
+    for (index_t i = 0; i < n; ++i) {
+      b0(i, 0) = i + 1 == n ? -1 : 1;
+    }
+    Mat<T> x = Mat<T>::FromRef(b0);
+    ASSERT_TRUE(LuSolve<T>(a.View(), pivots.View(), x.View()).ok());
+    Ref lu(n, n);  // |L| |U| with |L| unit lower
+    for (index_t i = 0; i < n; ++i) {
+      for (index_t j = 0; j < n; ++j) {
+        LD sum = 0;
+        for (index_t k = 0; k <= std::min(i, j); ++k) {
+          const LD lik = k == i ? 1 : std::abs(static_cast<LD>(a(i, k)));
+          sum += lik * std::abs(static_cast<LD>(a(k, j)));
+        }
+        lu(i, j) = sum;
+      }
+    }
+    const Ref ax = Multiply(a0.ToRef(), x.ToRef());
+    const LD gamma = 3 * n * kU<T> / (1 - (3 * n * kU<T>));
+    // The bound holds for P A; compare the infinity norms.
+    LD residual = 0;
+    LD bound = 0;
+    for (index_t i = 0; i < n; ++i) {
+      residual = std::max(residual, std::abs(b0(i, 0) - ax(i, 0)));
+      LD row = 0;
+      for (index_t j = 0; j < n; ++j) {
+        row += lu(i, j) * std::abs(static_cast<LD>(x(j, 0)));
+      }
+      bound = std::max(bound, gamma * row);
+    }
+    EXPECT_LE(residual, bound);
+  }
+  // Order 69 scaled by 2^60 (float) or 2^500 (double): the growth 2^68
+  // overflows the last pivot in float, and in both types the matrix is
+  // reported.
+  Mat<T> big = Growth<T>(69, std::is_same_v<T, float> ? 60 : 500);
+  Vec<index_t> big_pivots(69);
+  EXPECT_EQ(LuFactor<T>(big.View(), big_pivots.View()).code(),
+            ErrorCode::kNumerical);
+}
+
+// The upper bidiagonal matrix of order 4 with diagonal d and superdiagonal
+// 1 and b = beta e_4 (finding 5): x_1 = -beta / d^4 overflows, for d =
+// 2^-20, beta = 2^60 (float) and d = 2^-200, beta = 2^500 (double).
+template <class T>
+void Bidiagonal(Mat<T>* a, Mat<T>* b) {
+  const bool f = std::is_same_v<T, float>;
+  Ref r(4, 4);
+  for (index_t i = 0; i < 4; ++i) {
+    r(i, i) = std::ldexp(1.0L, f ? -20 : -200);
+    if (i + 1 < 4) {
+      r(i, i + 1) = 1;
+    }
+  }
+  Ref rhs(4, 1);
+  rhs(3, 0) = std::ldexp(1.0L, f ? 60 : 500);
+  *a = Mat<T>::FromRef(r, 1);
+  *b = Mat<T>::FromRef(rhs, 1);
+}
+
+TYPED_TEST(Factor, SolvesReportASolutionThatOverflows) {
+  using T = TypeParam;
+  Mat<T> a(4, 4);
+  Mat<T> b(4, 1);
+  Bidiagonal(&a, &b);
+  Vec<index_t> pivots(4);
+  // The factor is written even though LuFactor reports the matrix (its
+  // reciprocal condition is far below the threshold); the solve with it
+  // reports the overflow.
+  static_cast<void>(LuFactor<T>(a.View(), pivots.View()));
+  EXPECT_EQ(LuSolve<T>(a.View(), pivots.View(), b.View()).code(),
+            ErrorCode::kNumerical);
+  // Least squares: every diagonal element of R is far above the rank
+  // threshold, and the solution overflows.
+  Bidiagonal(&a, &b);
+  EXPECT_EQ(LeastSquares<T>(a.View(), b.View()).code(), ErrorCode::kNumerical);
+  // A Cholesky factor L = [[d, 0], [g, 1]] and c = (0, beta): the solve of
+  // L^T gives x_1 = -g beta / d, which overflows for d = 2^-20, g = beta =
+  // 2^60 (float) and d = 2^-200, g = beta = 2^500 (double).
+  const bool f = std::is_same_v<T, float>;
+  const LD g = std::ldexp(1.0L, f ? 60 : 500);
+  Mat<T> l = FromRows<T>({{std::ldexp(1.0L, f ? -20 : -200), 0}, {g, 1}});
+  Mat<T> c = FromRows<T>({{0}, {g}});
+  EXPECT_EQ(CholeskySolve<T>(l.View(), c.View()).code(), ErrorCode::kNumerical);
+}
+
+TYPED_TEST(Factor, PivotedQrOfAMatrixWithoutRowsAddressesNoElement) {
+  using T = TypeParam;
+  // CreateArray gives a 0 x 3 array without memory (null data).
+  Result<Array<T, 2>> a =
+      CreateArray<T>(MemorySpace::kHost, *MakeExtents(0, 3));
+  ASSERT_TRUE(a.ok());
+  Vec<index_t> permutation(3, 1, -9);
+  Vec<T> tau(0);
+  ASSERT_TRUE(
+      QrPivotedFactor<T>(a->view(), permutation.View(), tau.View()).ok());
+  for (index_t j = 0; j < 3; ++j) {
+    EXPECT_EQ(permutation[j], j);
+  }
+}
+
+TYPED_TEST(Factor, SvdCompletesFromTheBestUnitVector) {
+  using T = TypeParam;
+  // The 8 x 8 Sylvester-Hadamard matrix with its last column zero (finding
+  // 1): seven orthogonal columns of norm sqrt(8), so the singular values
+  // are sqrt(8) (seven times) and 0, and every unit vector projects onto
+  // the orthogonal complement with norm 1 / sqrt(8) only.
+  Ref h(8, 8);
+  for (index_t i = 0; i < 8; ++i) {
+    for (index_t j = 0; j + 1 < 8; ++j) {
+      h(i, j) = (std::popcount(static_cast<unsigned>(i & j)) % 2) == 0 ? 1 : -1;
+    }
+  }
+  std::vector<LD> sigma(7, std::sqrt(8.0L));
+  sigma.push_back(0);
+  CheckSvd(Mat<T>::FromRef(h, 1), sigma);
+  CheckSvd(Mat<T>::FromRef(Transpose(h), 1), sigma);
+}
+
+TYPED_TEST(Factor, SvdKeepsColumnsOfVeryDifferentSizes) {
+  using T = TypeParam;
+  // Columns 2^E e_1, 2^-E e_2, 2^-E (e_2 + e_3) with E = 60 (float) or 500
+  // (double), inside the numeric domain (finding 2): the singular values
+  // are 2^E and 2^-E times those of [[1, 1], [0, 1]], the golden ratio phi
+  // and 1 / phi, each computed to relative precision, with orthonormal
+  // vectors.
+  const int e = std::is_same_v<T, float> ? 60 : 500;
+  Ref a(3, 3);
+  a(0, 0) = std::ldexp(1.0L, e);
+  a(1, 1) = std::ldexp(1.0L, -e);
+  a(1, 2) = std::ldexp(1.0L, -e);
+  a(2, 2) = std::ldexp(1.0L, -e);
+  const LD phi = std::numbers::phi_v<long double>;
+  const std::vector<LD> sigma{std::ldexp(1.0L, e), std::ldexp(phi, -e),
+                              std::ldexp(1 / phi, -e)};
+  CheckSvd(Mat<T>::FromRef(a, 1), sigma);
+  Mat<T> m = Mat<T>::FromRef(a, 1);
+  Vec<T> s(3);
+  ASSERT_TRUE(SingularValues<T>(m.View(), s.View()).ok());
+  for (index_t j = 0; j < 3; ++j) {
+    const LD want = sigma[static_cast<std::size_t>(j)];
+    ExpectNear(static_cast<LD>(s[j]), want, 20 * 3 * kU<T> * want,
+               "singular value, relative");
+  }
 }
 
 }  // namespace

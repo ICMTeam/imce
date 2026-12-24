@@ -10,8 +10,10 @@
 
 #include <algorithm>
 #include <atomic>
+#include <climits>
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
 #include <initializer_list>
 #include <limits>
 #include <string>
@@ -95,11 +97,28 @@ enum class Path : std::uint8_t { kImce, kLapack, kCusolver };
 
 // The path of a call whose operands are in `space`; `cusolver_serves`
 // tells whether cuSOLVER implements the routine.
-Result<Path> Route(MemorySpace space, bool cusolver_serves) noexcept {
+Status TooLarge() noexcept {
+  return Status(ErrorCode::kOverflow,
+                "an extent or leading dimension is above the 32-bit integers "
+                "of the provider");
+}
+
+Result<Path> Route(MemorySpace space, bool cusolver_serves,
+                   std::initializer_list<index_t> extents) noexcept {
+  // LAPACK and cuSOLVER take 32-bit integers: every extent and leading
+  // dimension of the operands is checked before any work.
+  const auto fits = [&] {
+    return std::all_of(extents.begin(), extents.end(),
+                       [](index_t e) { return e <= INT_MAX; });
+  };
   if (space == MemorySpace::kHost) {
-    return SelectedFactorProvider(space) == FactorProvider::kLapack
-               ? Path::kLapack
-               : Path::kImce;
+    if (SelectedFactorProvider(space) != FactorProvider::kLapack) {
+      return Path::kImce;
+    }
+    if (!fits()) {
+      return TooLarge();
+    }
+    return Path::kLapack;
   }
   if (SelectedFactorProvider(MemorySpace::kDevice) !=
       FactorProvider::kCusolver) {
@@ -111,6 +130,9 @@ Result<Path> Route(MemorySpace space, bool cusolver_serves) noexcept {
   if (!cusolver_serves) {
     return Status(ErrorCode::kUnsupported,
                   "this factorisation has no device implementation");
+  }
+  if (!fits()) {
+    return TooLarge();
   }
   return Path::kCusolver;
 }
@@ -344,9 +366,68 @@ Result<Matrix<T>> SquareWithPivots(
   return m;
 }
 
+// The 1-norm (largest column sum of magnitudes) of a host matrix.
+template <class T>
+T Norm1(Matrix<const T> a) noexcept {
+  T norm = 0;
+  for (index_t j = 0; j < a.cols; ++j) {
+    T sum = 0;
+    for (index_t i = 0; i < a.rows; ++i) {
+      sum += std::abs(a(i, j));
+    }
+    norm = std::max(norm, sum);
+  }
+  return norm;
+}
+
+// The singular report of an LU factor f (host) of a matrix with largest
+// magnitude s and 1-norm `norm1` (dense_factor.h): an element of the factor
+// that is not finite; g the largest magnitude in U and rho = max(1, g / s)
+// the growth; a pivot |u_kk| <= n u max(s, g); or a reciprocal condition
+// 1 / (norm1 ||X||_1) <= n u rho, X the inverse computed from the factor.
+template <class T>
+Status LuReport(Matrix<const T> f, const index_t* pivots, T s,
+                T norm1) noexcept {
+  const index_t n = f.rows;
+  T g = 0;
+  for (index_t j = 0; j < n; ++j) {
+    for (index_t i = 0; i < n; ++i) {
+      if (!std::isfinite(f(i, j))) {
+        return Reported("LU: the factor is not finite", j);
+      }
+      if (i <= j) {
+        g = std::max(g, std::abs(f(i, j)));
+      }
+    }
+  }
+  const T scale = std::max(s, g);
+  for (index_t k = 0; k < n; ++k) {
+    if (!(std::abs(f(k, k)) > Threshold(n, scale))) {
+      return Reported("LU: a pivot is at most the singular threshold", k);
+    }
+  }
+  if (n == 0) {
+    return Status::Ok();
+  }
+  Result<Buffer<T>> column = Scratch<T>(n);
+  if (!column.ok()) {
+    return column.status();
+  }
+  const T inverse_norm = LuInverseNorm1(f, pivots, Data(*column));
+  const T rho = std::max(T{1}, g / s);
+  const T rcond = (1 / norm1) / inverse_norm;
+  if (!(rcond > Threshold(n, rho))) {
+    return Reported(
+        "LU: the reciprocal condition number is at most the singular "
+        "threshold, at the last row",
+        n - 1);
+  }
+  return Status::Ok();
+}
+
 // LU of a checked square matrix: the input test, the factor (pivots to the
-// host array `pivots`), the singular report. `*factored` tells whether the
-// factor was written.
+// host array `pivots`), the singular report (LuReport). `*factored` tells
+// whether the factor was written.
 template <class T>
 Status FactorLu(Path path, MemorySpace space, Matrix<T> m, index_t* pivots,
                 bool* factored) noexcept {
@@ -354,6 +435,14 @@ Status FactorLu(Path path, MemorySpace space, Matrix<T> m, index_t* pivots,
   Result<T> largest = Largest(Const(m), space, false);
   if (!largest.ok()) {
     return largest.status();
+  }
+  T norm1 = 0;
+  {
+    Result<HostView<T>> before = OnHost(Const(m), space);
+    if (!before.ok()) {
+      return before.status();
+    }
+    norm1 = Norm1(before->matrix);
   }
   Status run = Status::Ok();
   switch (path) {
@@ -371,15 +460,48 @@ Status FactorLu(Path path, MemorySpace space, Matrix<T> m, index_t* pivots,
     return run;
   }
   *factored = true;
-  Result<index_t> small =
-      SmallDiagonal(Const(m), space, Threshold(m.rows, *largest), false);
-  if (!small.ok()) {
-    return small.status();
+  Result<HostView<T>> after = OnHost(Const(m), space);
+  if (!after.ok()) {
+    return after.status();
   }
-  if (*small >= 0) {
-    return Reported("LU: a pivot is at most the singular threshold", *small);
+  return LuReport(after->matrix, static_cast<const index_t*>(pivots), *largest,
+                  norm1);
+}
+
+// The report of a solution (or inverse) b in any space that is not finite
+// (an overflow of an accepted factor's solve).
+template <class T>
+Status FiniteSolution(Matrix<const T> b, MemorySpace space) noexcept {
+  Result<HostView<T>> h = OnHost(b, space);
+  if (!h.ok()) {
+    return h.status();
+  }
+  if (!ScanMatrix(h->matrix, false).finite) {
+    return Status(ErrorCode::kNumerical,
+                  "the solution is not finite (it overflows)");
   }
   return Status::Ok();
+}
+
+// The pivots d_k = a_kk - sum_{j<k} l_kj^2 (j from left to right, as
+// Cholesky() forms them) of a provider's Cholesky factor l (host), from the
+// diagonal `diagonal` of A saved before the factorisation, for k < upto:
+// the first k with d_k <= threshold, or -1. So the report of a provider
+// is judged on the same quantity as that of the IMCE implementation, not
+// on l_kk^2, whose square root may round across the threshold.
+template <class T>
+index_t SmallCholeskyPivot(Matrix<const T> l, const T* diagonal, index_t upto,
+                           T threshold) noexcept {
+  for (index_t k = 0; k < upto; ++k) {
+    T d = diagonal[k];
+    for (index_t j = 0; j < k; ++j) {
+      d -= l(k, j) * l(k, j);
+    }
+    if (!(d > threshold)) {
+      return k;
+    }
+  }
+  return -1;
 }
 
 // Validates the pivots of an LU factor: pivots[k] in [k, n).
@@ -486,42 +608,64 @@ void Order(const T* values, index_t n, bool decreasing,
   });
 }
 
-// Makes the columns of q marked in `zero` orthonormal to the others and to
-// each other, from the unit vectors (two passes of Gram–Schmidt).
+// Projects v (m values) onto the orthogonal complement of the columns c
+// of q that are already orthonormal (unmarked, or marked and before j),
+// with two passes of Gram–Schmidt.
 template <class T>
-void Complete(Matrix<T> q, const bool* zero, T* v) noexcept {
+void ProjectOut(Matrix<T> q, const bool* zero, index_t j, T* v) noexcept {
   const index_t m = q.rows;
+  for (int pass = 0; pass < 2; ++pass) {
+    for (index_t c = 0; c < q.cols; ++c) {
+      if (c == j || (zero[c] && c > j)) {
+        continue;
+      }
+      T dot = 0;
+      for (index_t i = 0; i < m; ++i) {
+        dot += q(i, c) * v[i];
+      }
+      for (index_t i = 0; i < m; ++i) {
+        v[i] -= dot * q(i, c);
+      }
+    }
+  }
+}
+
+// Makes the columns of q marked in `zero` orthonormal to the others and to
+// each other: each from the unit vector e_t whose projection onto the
+// orthogonal complement of the columns already orthonormal has the largest
+// norm (at least sqrt((m - r) / m) >= 1 / sqrt(m) in exact arithmetic, r
+// the number of those columns, as the squared norms of the projections of
+// e_0, ..., e_{m-1} sum to m - r). Returns false when that largest norm is
+// below 1 / (2 sqrt(m)), which the columns being orthonormal to working
+// precision excludes; v and best hold m values each.
+template <class T>
+bool Complete(Matrix<T> q, const bool* zero, T* v, T* best) noexcept {
+  const index_t m = q.rows;
+  const T floor = 1 / (2 * std::sqrt(static_cast<T>(m)));
   for (index_t j = 0; j < q.cols; ++j) {
     if (!zero[j]) {
       continue;
     }
+    T best_norm = 0;
     for (index_t t = 0; t < m; ++t) {
       for (index_t i = 0; i < m; ++i) {
         v[i] = i == t ? T{1} : T{0};
       }
-      for (int pass = 0; pass < 2; ++pass) {
-        for (index_t c = 0; c < q.cols; ++c) {
-          if (c == j || (zero[c] && c > j)) {
-            continue;
-          }
-          T dot = 0;
-          for (index_t i = 0; i < m; ++i) {
-            dot += q(i, c) * v[i];
-          }
-          for (index_t i = 0; i < m; ++i) {
-            v[i] -= dot * q(i, c);
-          }
-        }
-      }
+      ProjectOut(q, zero, j, v);
       const T norm = Norm2(v, m, 1);
-      if (norm > T{0.5}) {
-        for (index_t i = 0; i < m; ++i) {
-          q(i, j) = v[i] / norm;
-        }
-        break;
+      if (norm > best_norm) {
+        best_norm = norm;
+        std::copy(v, v + m, best);
       }
     }
+    if (!(best_norm >= floor)) {
+      return false;
+    }
+    for (index_t i = 0; i < m; ++i) {
+      q(i, j) = best[i] / best_norm;
+    }
   }
+  return true;
 }
 
 // The scratch of the IMCE singular value decomposition.
@@ -533,6 +677,7 @@ struct SvdWork {
   Buffer<index_t> order;
   Buffer<bool> zero;
   Buffer<T> column;  // rows
+  Buffer<T> best;    // rows
 };
 
 template <class T>
@@ -544,8 +689,9 @@ Result<SvdWork<T>> MakeSvdWork(index_t rows, index_t cols) noexcept {
   Result<Buffer<index_t>> order = Scratch<index_t>(cols);
   Result<Buffer<bool>> zero = Scratch<bool>(cols);
   Result<Buffer<T>> column = Scratch<T>(rows);
+  Result<Buffer<T>> best = Scratch<T>(rows);
   if (!w.ok() || !v.ok() || !sigma.ok() || !order.ok() || !zero.ok() ||
-      !column.ok()) {
+      !column.ok() || !best.ok()) {
     return Status(ErrorCode::kAllocation,
                   "the scratch of the singular value decomposition");
   }
@@ -555,14 +701,16 @@ Result<SvdWork<T>> MakeSvdWork(index_t rows, index_t cols) noexcept {
   work.order = std::move(*order);
   work.zero = std::move(*zero);
   work.column = std::move(*column);
+  work.best = std::move(*best);
   return work;
 }
 
 // Writes U and V^T from the converged columns w (rows >= cols) and the
 // rotations v, in the order `order`; `tall` tells whether w holds A (else
-// A^T, whose U and V exchange roles).
+// A^T, whose U and V exchange roles). Returns false when the columns of a
+// zero singular value cannot be completed (Complete()).
 template <class T>
-void SvdVectors(Matrix<T> w, Matrix<T> v, const T* sigma, const index_t* order,
+bool SvdVectors(Matrix<T> w, Matrix<T> v, const T* sigma, const index_t* order,
                 SvdWork<T>& work, bool tall, Matrix<T> u,
                 Matrix<T> vt) noexcept {
   bool* zero = Data(work.zero);
@@ -574,7 +722,9 @@ void SvdVectors(Matrix<T> w, Matrix<T> v, const T* sigma, const index_t* order,
       }
     }
   }
-  Complete(w, zero, Data(work.column));
+  if (!Complete(w, zero, Data(work.column), Data(work.best))) {
+    return false;
+  }
   for (index_t c = 0; c < w.cols; ++c) {
     const index_t j = order[c];
     if (tall) {
@@ -593,6 +743,7 @@ void SvdVectors(Matrix<T> w, Matrix<T> v, const T* sigma, const index_t* order,
       }
     }
   }
+  return true;
 }
 
 // The IMCE singular value decomposition of a (any shape, host): values to
@@ -637,10 +788,7 @@ Result<bool> SvdImce(Matrix<const T> a, T largest, T* s, Matrix<T> u,
   for (index_t i = 0; i < cols; ++i) {
     s[i] = std::ldexp(sigma[order[i]], e);
   }
-  if (vectors) {
-    SvdVectors(w, v, sigma, order, *work, tall, u, vt);
-  }
-  return true;
+  return !vectors || SvdVectors(w, v, sigma, order, *work, tall, u, vt);
 }
 
 }  // namespace
@@ -671,7 +819,7 @@ Status LuFactor(const ArrayView<T, 2>& a,
   if (!m.ok()) {
     return m.status();
   }
-  Result<Path> path = Route(a.space(), true);
+  Result<Path> path = Route(a.space(), true, {m->rows, m->ld});
   if (!path.ok()) {
     return path.status();
   }
@@ -680,11 +828,10 @@ Status LuFactor(const ArrayView<T, 2>& a,
     return piv.status();
   }
   bool factored = false;
-  const Status status =
+  Status status =
       internal_factor::FactorLu(*path, a.space(), *m, Data(*piv), &factored);
   if (factored) {
-    const Status written =
-        Scatter(static_cast<const index_t*>(Data(*piv)), pivots);
+    Status written = Scatter(static_cast<const index_t*>(Data(*piv)), pivots);
     if (!written.ok()) {
       return written;
     }
@@ -706,7 +853,8 @@ Status LuSolve(const std::type_identity_t<ReadOnlyArrayView<T, 2>>& lu,
   if (!status.ok()) {
     return status;
   }
-  Result<Path> path = Route(b.space(), true);
+  Result<Path> path = Route(
+      b.space(), true, {f->rows, f->cols, f->ld, mb->rows, mb->cols, mb->ld});
   Result<Buffer<index_t>> piv = Scratch<index_t>(f->rows);
   if (!path.ok() || !piv.ok()) {
     return !path.ok() ? path.status() : piv.status();
@@ -721,13 +869,16 @@ Status LuSolve(const std::type_identity_t<ReadOnlyArrayView<T, 2>>& lu,
   switch (*path) {
     case Path::kImce:
       internal_factor::LuSolveKernel(*f, Data(*piv), *mb);
-      return Status::Ok();
+      break;
     case Path::kLapack:
-      return internal_factor::LapackGetrs(*f, Data(*piv), *mb);
+      status = internal_factor::LapackGetrs(*f, Data(*piv), *mb);
+      break;
     case Path::kCusolver:
-      return internal_factor::CusolverGetrs(*f, Data(*piv), *mb);
+      status = internal_factor::CusolverGetrs(*f, Data(*piv), *mb);
+      break;
   }
-  return Status(ErrorCode::kInternal, "unknown path");
+  return status.ok() ? internal_factor::FiniteSolution(Const(*mb), b.space())
+                     : status;
 }
 
 template <FactorScalar T>
@@ -739,7 +890,7 @@ Status CholeskyFactor(const ArrayView<T, 2>& a) noexcept {
   if (m->cols != m->rows) {
     return BadShape();
   }
-  Result<Path> path = Route(a.space(), true);
+  Result<Path> path = Route(a.space(), true, {m->rows, m->ld});
   if (!path.ok()) {
     return path.status();
   }
@@ -748,6 +899,21 @@ Status CholeskyFactor(const ArrayView<T, 2>& a) noexcept {
     return largest.status();
   }
   const T threshold = Threshold(m->rows, *largest);
+  // The diagonal of A, for the provider report (SmallCholeskyPivot).
+  Result<Buffer<T>> diagonal = Scratch<T>(m->rows);
+  if (!diagonal.ok()) {
+    return diagonal.status();
+  }
+  if (*path != Path::kImce) {
+    Result<internal_factor::HostView<T>> before =
+        internal_factor::OnHost(Const(*m), a.space());
+    if (!before.ok()) {
+      return before.status();
+    }
+    for (index_t k = 0; k < m->rows; ++k) {
+      Data(*diagonal)[k] = before->matrix(k, k);
+    }
+  }
   index_t failed = -1;
   Status run = Status::Ok();
   switch (*path) {
@@ -766,13 +932,14 @@ Status CholeskyFactor(const ArrayView<T, 2>& a) noexcept {
   }
   if (*path != Path::kImce) {  // the provider stops only at d_k <= 0
     const index_t upto = failed >= 0 ? failed : m->rows;
-    Result<index_t> small = internal_factor::SmallDiagonal(
-        Matrix<const T>{m->data, upto, upto, m->ld}, a.space(), threshold,
-        true);
-    if (!small.ok()) {
-      return small.status();
+    Result<internal_factor::HostView<T>> after =
+        internal_factor::OnHost(Const(*m), a.space());
+    if (!after.ok()) {
+      return after.status();
     }
-    failed = *small >= 0 ? *small : failed;
+    const index_t small = internal_factor::SmallCholeskyPivot(
+        after->matrix, static_cast<const T*>(Data(*diagonal)), upto, threshold);
+    failed = small >= 0 ? small : failed;
   }
   if (failed >= 0) {
     return Reported(
@@ -790,26 +957,30 @@ Status CholeskySolve(const std::type_identity_t<ReadOnlyArrayView<T, 2>>& l,
   if (!f.ok() || !mb.ok()) {
     return !f.ok() ? f.status() : mb.status();
   }
-  const Status status = internal_factor::CheckSolve(
+  Status status = internal_factor::CheckSolve(
       *f, l.space(), *mb, b,
       static_cast<const ReadOnlyArrayView<index_t, 1>*>(nullptr), SpanOf(l));
   if (!status.ok()) {
     return status;
   }
-  Result<Path> path = Route(b.space(), true);
+  Result<Path> path =
+      Route(b.space(), true, {f->rows, f->ld, mb->cols, mb->ld});
   if (!path.ok()) {
     return path.status();
   }
   switch (*path) {
     case Path::kImce:
       internal_factor::CholeskySolveKernel(*f, *mb);
-      return Status::Ok();
+      break;
     case Path::kLapack:
-      return internal_factor::LapackPotrs(*f, *mb);
+      status = internal_factor::LapackPotrs(*f, *mb);
+      break;
     case Path::kCusolver:
-      return internal_factor::CusolverPotrs(*f, *mb);
+      status = internal_factor::CusolverPotrs(*f, *mb);
+      break;
   }
-  return Status(ErrorCode::kInternal, "unknown path");
+  return status.ok() ? internal_factor::FiniteSolution(Const(*mb), b.space())
+                     : status;
 }
 
 template <FactorScalar T>
@@ -819,7 +990,7 @@ Status LdltFactor(const ArrayView<T, 2>& a,
   if (!m.ok()) {
     return m.status();
   }
-  Result<Path> path = Route(a.space(), false);
+  Result<Path> path = Route(a.space(), false, {m->rows, m->ld});
   if (!path.ok()) {
     return path.status();
   }
@@ -839,8 +1010,7 @@ Status LdltFactor(const ArrayView<T, 2>& a,
   } else {
     internal_factor::Ldlt(*m, Data(*piv));
   }
-  const Status written =
-      Scatter(static_cast<const index_t*>(Data(*piv)), pivots);
+  Status written = Scatter(static_cast<const index_t*>(Data(*piv)), pivots);
   if (!written.ok()) {
     return written;
   }
@@ -867,7 +1037,8 @@ Status LdltSolve(const std::type_identity_t<ReadOnlyArrayView<T, 2>>& ldl,
   if (!status.ok()) {
     return status;
   }
-  Result<Path> path = Route(b.space(), false);
+  Result<Path> path =
+      Route(b.space(), false, {f->rows, f->ld, mb->cols, mb->ld});
   Result<Buffer<index_t>> piv = Scratch<index_t>(f->rows);
   if (!path.ok() || !piv.ok()) {
     return !path.ok() ? path.status() : piv.status();
@@ -880,11 +1051,13 @@ Status LdltSolve(const std::type_identity_t<ReadOnlyArrayView<T, 2>>& ldl,
     return status;
   }
   if (*path == Path::kLapack) {
-    return internal_factor::LapackSytrs(*f, Data(*piv), *mb);
+    status = internal_factor::LapackSytrs(*f, Data(*piv), *mb);
+  } else {
+    internal_factor::LdltForward(*f, Data(*piv), *mb);
+    internal_factor::LdltBackward(*f, Data(*piv), *mb);
   }
-  internal_factor::LdltForward(*f, Data(*piv), *mb);
-  internal_factor::LdltBackward(*f, Data(*piv), *mb);
-  return Status::Ok();
+  return status.ok() ? internal_factor::FiniteSolution(Const(*mb), b.space())
+                     : status;
 }
 
 }  // namespace imce
@@ -1139,7 +1312,7 @@ Status QrFactor(const ArrayView<T, 2>& a, const ArrayView<T, 1>& tau) noexcept {
   if (!status.ok()) {
     return status;
   }
-  Result<Path> path = Route(a.space(), true);
+  Result<Path> path = Route(a.space(), true, {m->rows, m->cols, m->ld});
   if (!path.ok()) {
     return path.status();
   }
@@ -1177,7 +1350,7 @@ Status QrPivotedFactor(const ArrayView<T, 2>& a,
   if (!status.ok()) {
     return status;
   }
-  Result<Path> path = Route(a.space(), false);
+  Result<Path> path = Route(a.space(), false, {m->rows, m->cols, m->ld});
   if (!path.ok()) {
     return path.status();
   }
@@ -1230,7 +1403,8 @@ Status QrApplyQ(QrOperation operation,
   if (!status.ok()) {
     return status;
   }
-  Result<Path> path = Route(c.space(), true);
+  Result<Path> path = Route(
+      c.space(), true, {f->rows, f->cols, f->ld, mc->rows, mc->cols, mc->ld});
   Result<Buffer<T>> t = Scratch<T>(tau.size());
   if (!path.ok() || !t.ok()) {
     return !path.ok() ? path.status() : t.status();
@@ -1263,7 +1437,9 @@ Status LeastSquares(const ArrayView<T, 2>& a,
   if (!status.ok()) {
     return status;
   }
-  Result<Path> path = Route(a.space(), false);
+  Result<Path> path =
+      Route(a.space(), false,
+            {ma->rows, ma->cols, ma->ld, mb->rows, mb->cols, mb->ld});
   if (!path.ok()) {
     return path.status();
   }
@@ -1272,10 +1448,12 @@ Status LeastSquares(const ArrayView<T, 2>& a,
     return largest.status();
   }
   const T threshold = Threshold(rows, *largest);
-  if (ma->rows >= ma->cols) {
-    return internal_factor::TallLeastSquares(*path, *ma, *mb, threshold);
-  }
-  return internal_factor::WideLeastSquares(*path, Const(*ma), *mb, threshold);
+  status = ma->rows >= ma->cols
+               ? internal_factor::TallLeastSquares(*path, *ma, *mb, threshold)
+               : internal_factor::WideLeastSquares(*path, Const(*ma), *mb,
+                                                   threshold);
+  return status.ok() ? internal_factor::FiniteSolution(Const(*mb), b.space())
+                     : status;
 }
 
 template <FactorScalar T>
@@ -1295,7 +1473,8 @@ Status SingularValues(const ArrayView<T, 2>& a,
   if (!status.ok()) {
     return status;
   }
-  Result<Path> path = Route(a.space(), m->rows >= m->cols);
+  Result<Path> path =
+      Route(a.space(), m->rows >= m->cols, {m->rows, m->cols, m->ld});
   Result<Buffer<T>> sv = Scratch<T>(s.size());
   if (!path.ok() || !sv.ok()) {
     return !path.ok() ? path.status() : sv.status();
@@ -1315,7 +1494,10 @@ Status Svd(const ArrayView<T, 2>& a, const ArrayView<T, 1>& s,
   Result<Matrix<T>> mu = MatrixOf(u);
   Result<Matrix<T>> mvt = MatrixOf(vt);
   if (!m.ok() || !mu.ok() || !mvt.ok()) {
-    return !m.ok() ? m.status() : (!mu.ok() ? mu.status() : mvt.status());
+    if (!m.ok()) {
+      return m.status();
+    }
+    return !mu.ok() ? mu.status() : mvt.status();
   }
   const index_t k = std::min(m->rows, m->cols);
   if (s.size() != k || mu->rows != m->rows || mu->cols != k || mvt->rows != k ||
@@ -1335,7 +1517,9 @@ Status Svd(const ArrayView<T, 2>& a, const ArrayView<T, 1>& s,
   if (!status.ok()) {
     return status;
   }
-  Result<Path> path = Route(a.space(), m->rows >= m->cols);
+  Result<Path> path =
+      Route(a.space(), m->rows >= m->cols,
+            {m->rows, m->cols, m->ld, mu->cols, mu->ld, mvt->ld});
   Result<Buffer<T>> sv = Scratch<T>(k);
   if (!path.ok() || !sv.ok()) {
     return !path.ok() ? path.status() : sv.status();
@@ -1379,7 +1563,7 @@ Status SymmetricEigen(EigenVectors vectors, const ArrayView<T, 2>& a,
   if (!status.ok()) {
     return status;
   }
-  Result<Path> path = Route(a.space(), true);
+  Result<Path> path = Route(a.space(), true, {m->rows, m->ld});
   Result<Buffer<T>> wv = Scratch<T>(m->rows);
   if (!path.ok() || !wv.ok()) {
     return !path.ok() ? path.status() : wv.status();
@@ -1433,7 +1617,7 @@ Status GeneralEigenvalues(const ArrayView<T, 2>& a, const ArrayView<T, 1>& wr,
   if (!status.ok()) {
     return status;
   }
-  Result<Path> path = Route(a.space(), false);
+  Result<Path> path = Route(a.space(), false, {m->rows, m->ld});
   Result<Buffer<T>> re = Scratch<T>(n);
   Result<Buffer<T>> im = Scratch<T>(n);
   if (!path.ok()) {
@@ -1473,17 +1657,16 @@ Result<T> Determinant(const ArrayView<T, 2>& a,
   if (!m.ok()) {
     return m.status();
   }
-  Result<Path> path = Route(a.space(), false);
+  Result<Path> path = Route(a.space(), false, {m->rows, m->ld});
   Result<Buffer<index_t>> piv = Scratch<index_t>(m->rows);
   if (!path.ok() || !piv.ok()) {
     return !path.ok() ? path.status() : piv.status();
   }
   bool factored = false;
-  const Status status =
+  Status status =
       internal_factor::FactorLu(*path, a.space(), *m, Data(*piv), &factored);
   if (factored) {
-    const Status written =
-        Scatter(static_cast<const index_t*>(Data(*piv)), pivots);
+    Status written = Scatter(static_cast<const index_t*>(Data(*piv)), pivots);
     if (!written.ok()) {
       return written;
     }
@@ -1512,7 +1695,7 @@ Status Inverse(const ArrayView<T, 2>& a, const ArrayView<index_t, 1>& pivots,
   if (!status.ok()) {
     return status;
   }
-  Result<Path> path = Route(a.space(), false);
+  Result<Path> path = Route(a.space(), false, {m->rows, m->ld, mi->ld});
   Result<Buffer<index_t>> piv = Scratch<index_t>(m->rows);
   if (!path.ok() || !piv.ok()) {
     return !path.ok() ? path.status() : piv.status();
@@ -1521,8 +1704,7 @@ Status Inverse(const ArrayView<T, 2>& a, const ArrayView<index_t, 1>& pivots,
   status =
       internal_factor::FactorLu(*path, a.space(), *m, Data(*piv), &factored);
   if (factored) {
-    const Status written =
-        Scatter(static_cast<const index_t*>(Data(*piv)), pivots);
+    Status written = Scatter(static_cast<const index_t*>(Data(*piv)), pivots);
     if (!written.ok()) {
       return written;
     }
@@ -1536,10 +1718,12 @@ Status Inverse(const ArrayView<T, 2>& a, const ArrayView<index_t, 1>& pivots,
     }
   }
   if (*path == Path::kLapack) {
-    return internal_factor::LapackGetrs(Const(*m), Data(*piv), *mi);
+    status = internal_factor::LapackGetrs(Const(*m), Data(*piv), *mi);
+  } else {
+    internal_factor::LuSolveKernel(Const(*m), Data(*piv), *mi);
   }
-  internal_factor::LuSolveKernel(Const(*m), Data(*piv), *mi);
-  return Status::Ok();
+  return status.ok() ? internal_factor::FiniteSolution(Const(*mi), a.space())
+                     : status;
 }
 
 // NOLINTBEGIN(bugprone-macro-parentheses)

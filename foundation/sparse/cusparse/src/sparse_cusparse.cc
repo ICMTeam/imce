@@ -17,11 +17,10 @@
 #include "imce/foundation/sparse/sparse_cusparse.h"
 
 #include <algorithm>
+#include <cstdint>
 #include <type_traits>
-#include <utility>
 
 #include "imce/foundation/array/array_view.h"
-#include "imce/foundation/array/scalars/complex.h"
 #include "imce/foundation/array/scalars/read_only_view.h"
 #include "imce/foundation/core/status.h"
 #include "imce/foundation/core/types.h"
@@ -36,9 +35,9 @@
 #include <library_types.h>
 
 #include <cstddef>
-#include <cstdint>
-#include <vector>
+#include <utility>
 
+#include "imce/foundation/array/scalars/complex.h"
 #include "imce/foundation/core/result.h"
 #include "imce/foundation/runtime/buffer.h"
 #include "imce/foundation/runtime/device.h"
@@ -48,27 +47,61 @@ namespace imce {
 
 namespace {
 
-// The order of a dense matrix cuSPARSE can describe.
-enum class Order : std::uint8_t { kColumn, kRow, kNone };
+// The orders of a dense matrix cuSPARSE can describe: column-major (stride
+// 1 down a column, a leading dimension of at least the rows) and
+// row-major (stride 1 along a row, a leading dimension of at least the
+// columns). A stride of a dimension of extent 1 is never used, and a
+// matrix without elements admits both orders.
+struct Orders {
+  bool column = false;
+  bool row = false;
+};
 
 template <class View>
-Order OrderOf(const View& v) noexcept {
+Orders OrdersOf(const View& v) noexcept {
   const index_t rows = v.extent(0);
   const index_t cols = v.extent(1);
+  if (rows == 0 || cols == 0) {
+    return {true, true};
+  }
   const index_t s0 = v.layout().stride(0);
   const index_t s1 = v.layout().stride(1);
-  if (s0 == 1 && s1 >= std::max<index_t>(rows, 1)) {
+  return {(rows == 1 || s0 == 1) && (cols == 1 || s1 >= rows),
+          (cols == 1 || s1 == 1) && (rows == 1 || s0 >= cols)};
+}
+
+// The order both B and C admit (column-major when both orders do), or
+// none.
+enum class Order : std::uint8_t { kColumn, kRow, kNone };
+
+template <class B, class C>
+Order CommonOrder(const B& b, const C& c) noexcept {
+  const Orders ob = OrdersOf(b);
+  const Orders oc = OrdersOf(c);
+  if (ob.column && oc.column) {
     return Order::kColumn;
   }
-  if (s1 == 1 && s0 >= std::max<index_t>(cols, 1)) {
+  if (ob.row && oc.row) {
     return Order::kRow;
   }
   return Order::kNone;
 }
 
+// The leading dimension of v in `order`: its stride, or, where that
+// stride is never used (one column, or one row), the least valid one.
+template <class View>
+index_t LeadingDimension(const View& v, Order order) noexcept {
+  if (order == Order::kColumn) {
+    return v.extent(1) > 1 ? v.layout().stride(1)
+                           : std::max<index_t>(v.extent(0), 1);
+  }
+  return v.extent(0) > 1 ? v.layout().stride(0)
+                         : std::max<index_t>(v.extent(1), 1);
+}
+
 template <class View>
 bool Contiguous(const View& v) noexcept {
-  return v.layout().stride(0) == 1;
+  return v.extent(0) <= 1 || v.layout().stride(0) == 1;
 }
 
 Status BadLayout() noexcept {
@@ -107,11 +140,12 @@ Segments<T> SegmentsOf(const ArrayView<T, 1>& y) noexcept {
 }
 
 template <class T>
-Segments<T> SegmentsOf(const ArrayView<T, 2>& c) noexcept {
-  if (OrderOf(c) == Order::kColumn) {
-    return {c.data(), c.extent(1), c.extent(0), c.layout().stride(1)};
+Segments<T> SegmentsOf(const ArrayView<T, 2>& c, Order order) noexcept {
+  const index_t ld = LeadingDimension(c, order);
+  if (order == Order::kColumn) {
+    return {c.data(), c.extent(1), c.extent(0), ld};
   }
-  return {c.data(), c.extent(0), c.extent(1), c.layout().stride(0)};
+  return {c.data(), c.extent(0), c.extent(1), ld};
 }
 
 }  // namespace
@@ -231,19 +265,24 @@ Status ScaleOutput(const Segments<T>& y, T beta) noexcept {
                                         static_cast<std::size_t>(y.count)),
                            "cudaMemset2D"));
   }
-  std::vector<T> host(static_cast<std::size_t>(y.length));
+  // The host copy of one segment, allocated with a reported failure.
+  Result<Buffer<T>> buffer = CreateBuffer<T>(MemorySpace::kHost, y.length);
+  if (!buffer.ok()) {
+    return buffer.status();
+  }
+  T* host = buffer->view().data();
   for (index_t s = 0; s < y.count; ++s) {
     T* segment = y.data + (s * y.step);
     Status copied = internal_buffer::CopyBytes(
-        host.data(), MemorySpace::kHost, segment, MemorySpace::kDevice, bytes);
+        host, MemorySpace::kHost, segment, MemorySpace::kDevice, bytes);
     if (!copied.ok()) {
       return copied;
     }
-    for (T& v : host) {
-      v = beta * v;
+    for (index_t i = 0; i < y.length; ++i) {
+      host[i] = beta * host[i];
     }
-    copied = internal_buffer::CopyBytes(segment, MemorySpace::kDevice,
-                                        host.data(), MemorySpace::kHost, bytes);
+    copied = internal_buffer::CopyBytes(segment, MemorySpace::kDevice, host,
+                                        MemorySpace::kHost, bytes);
     if (!copied.ok()) {
       return copied;
     }
@@ -318,10 +357,10 @@ Status SpMm(T alpha, const CsrMatrix<T>& a, const ReadOnlyArrayView<T, 2>& b,
   if (!handle.ok()) {
     return handle.status();
   }
+  const Order common = CommonOrder(b, c);
   const cusparseOrder_t order =
-      OrderOf(c) == Order::kColumn ? CUSPARSE_ORDER_COL : CUSPARSE_ORDER_ROW;
-  const index_t ldc =
-      order == CUSPARSE_ORDER_COL ? c.layout().stride(1) : c.layout().stride(0);
+      common == Order::kColumn ? CUSPARSE_ORDER_COL : CUSPARSE_ORDER_ROW;
+  const index_t ldc = LeadingDimension(c, common);
   SpMat ad;
   ConstMat bd;
   Mat cd;
@@ -513,8 +552,8 @@ Status CusparseMm(std::type_identity_t<T> alpha, const CsrMatrix<T>& a,
                   const ArrayView<T, 2>& c) noexcept {
   Status checked =
       internal_sparse::CheckProduct(a, b, c, b.extent(1), c.extent(1));
-  if (checked.ok() &&
-      (OrderOf(c) == Order::kNone || OrderOf(b) != OrderOf(c))) {
+  const Order common = CommonOrder(b, c);
+  if (checked.ok() && common == Order::kNone) {
     checked = BadLayout();
   }
   if (checked.ok()) {
@@ -527,9 +566,9 @@ Status CusparseMm(std::type_identity_t<T> alpha, const CsrMatrix<T>& a,
     return Status::Ok();
   }
   if (alpha == T{} || a.entries() == 0 || a.cols() == 0) {
-    return ScaleOutput(SegmentsOf(c), beta);
+    return ScaleOutput(SegmentsOf(c, common), beta);
   }
-  Status cleared = ClearForZeroBeta(SegmentsOf(c), beta);
+  Status cleared = ClearForZeroBeta(SegmentsOf(c, common), beta);
   return cleared.ok() ? SpMm<T>(alpha, a, b, beta, c) : cleared;
 }
 
@@ -541,23 +580,24 @@ Status CusparseTriangularSolve(
     const ArrayView<T, 1>& x) noexcept {
   Status checked =
       internal_sparse::CheckTriangular(triangle, diagonal, a, b, x);
-  if (checked.ok() && (!Contiguous(b) || !Contiguous(x))) {
-    checked = BadLayout();
-  }
-  if (checked.ok()) {
-    checked = Available(a.space());
-  }
   if (!checked.ok()) {
     return checked;
   }
   const bool lower = triangle == SparseTriangle::kLower;
   const bool unit = diagonal == SparseDiagonal::kUnit;
-  // The refusal of a row without a stored diagonal entry, as in
+  // The refusal of a row without a stored diagonal entry, the last check of
   // sparse_blas.h (the levels themselves are not used).
   const Result<internal_sparse::Levels> levels =
       internal_sparse::LevelsOf(a, lower, unit);
   if (!levels.ok()) {
     return levels.status();
+  }
+  if (!Contiguous(b) || !Contiguous(x)) {
+    return BadLayout();
+  }
+  checked = Available(a.space());
+  if (!checked.ok()) {
+    return checked;
   }
   if (a.rows() == 0) {
     return Status::Ok();

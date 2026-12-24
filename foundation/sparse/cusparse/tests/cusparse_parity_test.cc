@@ -8,9 +8,10 @@
 // solve, within |T^{-1}| times the sum of the two residual bounds. The
 // exact products, the moduli, the residuals and |T^{-1}| are evaluated in
 // long double from the rounded inputs, independently of the code under
-// test. The tests run in a CUDA build with the provider; any other build
-// checks that the provider refuses device operands (kUnavailable) or host
-// operands (kMemoryAccess with the provider, kUnavailable without).
+// test. The tests run in a CUDA build with the provider; in any other build
+// each test checks that the three routines refuse with kUnavailable
+// (device operands in a CUDA build without cuSPARSE, host operands in a CPU
+// build).
 #include <gtest/gtest.h>
 
 #include <algorithm>
@@ -23,7 +24,6 @@
 
 #include "cusparse_test_support.h"
 #include "imce/foundation/array/array.h"
-#include "imce/foundation/array/scalars/complex.h"
 #include "imce/foundation/core/status.h"
 #include "imce/foundation/core/types.h"
 #include "imce/foundation/runtime/memory_space.h"
@@ -101,20 +101,28 @@ void CheckRow(T imce, T provider, Wide exact, long double bound, Worst* worst,
   agreement->See(difference, 2 * bound);
 }
 
-// Without the provider (or the device), device operands are refused.
+// Where the provider does not run, every routine refuses: device operands
+// with kUnavailable (CUDA build without cuSPARSE), host operands with
+// kUnavailable without the provider (the CPU builds).
 template <class T>
 void ExpectRefusedWithoutProvider() {
-  if (kDeviceBuild) {
-    Generator g(1);
-    const Sparse<T> a = RandomSparse<T>(g, 3, 3, 1.0);
-    const CsrMatrix<T> matrix = a.Make(MemorySpace::kDevice);
-    Array<T, 1> x =
-        Placed(HostArray(std::vector<T>(3, T{})), MemorySpace::kDevice);
-    Array<T, 1> y =
-        Placed(HostArray(std::vector<T>(3, T{})), MemorySpace::kDevice);
-    EXPECT_EQ(CusparseMv(T(1), matrix, x.view(), T(0), y.view()).code(),
-              ErrorCode::kUnavailable);
-  }
+  const MemorySpace space =
+      kDeviceBuild ? MemorySpace::kDevice : MemorySpace::kHost;
+  const Sparse<T> t{2, 2, {0, 1, 3}, {0, 0, 1}, {T(1), T(1), T(1)}};
+  const CsrMatrix<T> matrix = t.Make(space);
+  Array<T, 1> x = Placed(HostArray(std::vector<T>(2, T(1))), space);
+  Array<T, 1> y = Placed(HostArray(std::vector<T>(2, T(1))), space);
+  Array<T, 2> b = Placed(HostMatrix<T>({{T(1), T(1)}}, 2, false), space);
+  Array<T, 2> c = Placed(HostMatrix<T>({{T(1), T(1)}}, 2, false), space);
+  EXPECT_EQ(CusparseMv(T(1), matrix, x.view(), T(0), y.view()).code(),
+            ErrorCode::kUnavailable);
+  EXPECT_EQ(CusparseMm(T(1), matrix, b.view(), T(0), c.view()).code(),
+            ErrorCode::kUnavailable);
+  EXPECT_EQ(
+      CusparseTriangularSolve(SparseTriangle::kLower, SparseDiagonal::kNonUnit,
+                              T(1), matrix, x.view(), y.view())
+          .code(),
+      ErrorCode::kUnavailable);
 }
 
 TYPED_TEST(CusparseParityTest, MvAgreesWithinTheStatedBound) {

@@ -40,3 +40,4 @@
 {"commit": "19a671960b697a3e191f3e837d4e2dd1b146af65", "context": "CTX-DEPS", "event": "claim:seal", "note": "CLM-DEPS-ADR", "time": "2026-12-23T22:41:08+00:00"}
 {"commit": "19a671960b697a3e191f3e837d4e2dd1b146af65", "context": "CTX-DEPS", "event": "claim:seal", "note": "CLM-DEPS-FETCH", "time": "2026-12-23T22:41:08+00:00"}
 {"commit": "19a671960b697a3e191f3e837d4e2dd1b146af65", "context": "CTX-DEPS", "event": "glue", "manifest_hash": "f7f84252c51478b0690c1307a59da54b456df5fe4ed7ff8de44f6f85122e95c3", "time": "2026-12-23T22:41:10+00:00"}
+{"commit": "375ccb64420907ae9321f3299bc93ddfc6d3ff63", "context": "CTX-DEPS", "event": "evidence:pass", "note": "EVD-DEPS-GCC-18 test by claude", "time": "2026-12-24T20:44:12+00:00"}

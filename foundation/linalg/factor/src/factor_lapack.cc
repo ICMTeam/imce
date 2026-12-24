@@ -9,8 +9,6 @@
 // queried (LWORK = -1) and the workspace allocated on the host. Indices are
 // converted between LAPACK's base 1 and IMCE's base 0. Without the
 // provider every entry returns ErrorCode::kUnavailable.
-#include <cstddef>
-
 #include "factor_providers.h"
 #include "imce/foundation/core/status.h"
 #include "imce/foundation/core/types.h"
@@ -19,6 +17,7 @@
 #include <algorithm>
 #include <climits>
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include <type_traits>
 

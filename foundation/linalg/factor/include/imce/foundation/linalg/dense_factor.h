@@ -34,8 +34,15 @@
  * magnitude of the elements read, the routines report, with
  * ErrorCode::kNumerical, a factor whose pivot is at most the threshold
  * @f$\tau = n\,u\,s@f$ (and every non-empty matrix with @f$s = 0@f$):
- * LuFactor(), Determinant() and Inverse() a diagonal element of U with
- * @f$|u_{kk}| \le \tau@f$; CholeskyFactor() a pivot
+ * LuFactor(), Determinant() and Inverse() an LU factor with an element
+ * that is not finite, a diagonal element of U with
+ * @f$|u_{kk}| \le n\,u\max(s, g)@f$ (@f$g@f$ the largest magnitude in
+ * U), or a reciprocal condition number
+ * @f$1 / (\|A\|_1 \|X\|_1) \le n\,u\,\rho@f$, with @f$X@f$ the
+ * inverse computed from the factor and @f$\rho = \max(1, g / s)@f$ the
+ * growth (so a factor whose backward error @f$n\,u\,\rho\,\|A\|@f$
+ * leaves no correct digit in a solution is reported, and a matrix whose
+ * last pivot is lost to rounding); CholeskyFactor() a pivot
  * @f$d_k = a_{kk} - \sum_{j<k} l_{kj}^2 \le \tau@f$ (an indefinite or
  * semidefinite matrix); LdltFactor() a block of D whose eigenvalue of
  * least magnitude is at most @f$\tau@f$ in magnitude; LeastSquares() a
@@ -45,13 +52,18 @@
  * pivot at or below the threshold, which holds for the common cases but
  * is not guaranteed for every singular matrix. When a factorisation is
  * reported, its output holds the factor computed so far and is not a
- * result. An input element that is not finite is refused with
- * ErrorCode::kInvalidArgument before any write.
+ * result. A solution, least-squares solution or inverse of an accepted
+ * factor that is not finite (it overflows) is reported with
+ * ErrorCode::kNumerical. An input element that is not finite is refused
+ * with ErrorCode::kInvalidArgument before any write.
  *
  * **Accuracy.** The routines are backward stable (Higham, Accuracy and
  * Stability of Numerical Algorithms, 2nd ed., chapters 9, 10, 11, 19 and
  * 20): the computed factors are exact factors of a matrix within a small
- * multiple of @f$n\,u\,\|A\|@f$ of A, and the iterations (the singular
+ * multiple of @f$n\,u\,\|A\|@f$ of A, for LU within
+ * @f$\gamma_{3n} |L| |U|@f$ componentwise (Theorem 9.4, so a multiple of
+ * @f$n\,u\,\rho\,\|A\|@f$ with the growth @f$\rho@f$ that the
+ * singular report bounds), and the iterations (the singular
  * value decomposition and the symmetric eigenvalues by one-sided and
  * two-sided Jacobi, the general eigenvalues by the Francis double-shift QR
  * iteration on the Hessenberg form) stop on a relative criterion of the
@@ -67,10 +79,10 @@
  * ErrorCode::kMemoryAccess). Host calls run the IMCE implementation, or
  * LAPACK when it is built in (`IMCE_WITH_LAPACK`, OFF by default) and
  * selected; LAPACK serves every routine, through its 32-bit integer
- * interface (extents above `INT_MAX` are refused with
- * ErrorCode::kOverflow). Device operands are accepted only by the
- * cuSOLVER provider (`IMCE_WITH_CUSOLVER`, OFF by default, CUDA build),
- * for LuFactor(), LuSolve(), CholeskyFactor(), CholeskySolve(),
+ * interface (extents and leading dimensions above `INT_MAX` are refused
+ * with ErrorCode::kOverflow before any write). Device operands are accepted
+ * only by the cuSOLVER provider (`IMCE_WITH_CUSOLVER`, OFF by default, CUDA
+ * build), for LuFactor(), LuSolve(), CholeskyFactor(), CholeskySolve(),
  * QrFactor(), QrApplyQ(), SingularValues() and Svd() with at least as
  * many rows as columns, and SymmetricEigen(); the other routines refuse
  * device operands with ErrorCode::kUnsupported, and without cuSOLVER every

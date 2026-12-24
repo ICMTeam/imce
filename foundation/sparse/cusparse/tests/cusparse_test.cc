@@ -16,9 +16,6 @@
 #include "cusparse_test_support.h"
 #include "imce/foundation/array/array.h"
 #include "imce/foundation/array/array_view.h"
-#include "imce/foundation/array/extents.h"
-#include "imce/foundation/array/layout.h"
-#include "imce/foundation/array/scalars/complex.h"
 #include "imce/foundation/array/scalars/view_operations.h"
 #include "imce/foundation/core/result.h"
 #include "imce/foundation/core/status.h"
@@ -45,16 +42,24 @@ T V(int v) {
 template <class T>
 std::vector<T> Vs(const std::vector<int>& values) {
   std::vector<T> out;
+  out.reserve(values.size());
   for (const int v : values) {
     out.push_back(V<T>(v));
   }
   return out;
 }
 
-// [[1 2 0] [0 3 1] [4 0 0]]: A [1 2 3] = [5 9 4].
+// [[1 2 0] [0 3 1] [4 0 0]]: A [1 2 3] = [5 9 4]. Row 2 of its lower
+// triangle has no stored diagonal entry.
 template <class T>
 Sparse<T> Small() {
   return {3, 3, {0, 2, 4, 5}, {0, 1, 1, 2, 0}, Vs<T>({1, 2, 3, 1, 4})};
+}
+
+// [[2 0 0] [1 4 0] [0 2 8]]: a lower triangle with every diagonal entry.
+template <class T>
+Sparse<T> Lower() {
+  return {3, 3, {0, 1, 3, 5}, {0, 0, 1, 1, 2}, Vs<T>({2, 1, 4, 2, 8})};
 }
 
 template <class T>
@@ -62,8 +67,25 @@ Array<T, 1> Vector(MemorySpace space, const std::vector<T>& values) {
   return Placed(HostArray(values), space);
 }
 
+// A 2-D array of `rows` x `cols` small integers (distinct), in the left or
+// right layout, in `space`.
 template <class T>
-void ExpectValues(const Array<T, 1>& array, const std::vector<T>& expected) {
+Array<T, 2> Dense(MemorySpace space, index_t rows, index_t cols, bool right) {
+  std::vector<std::vector<T>> columns;
+  columns.reserve(static_cast<std::size_t>(cols));
+  for (index_t j = 0; j < cols; ++j) {
+    std::vector<T> column;
+    column.reserve(static_cast<std::size_t>(rows));
+    for (index_t i = 0; i < rows; ++i) {
+      column.push_back(V<T>(static_cast<int>((10 * j) + i + 1)));
+    }
+    columns.push_back(column);
+  }
+  return Placed(HostMatrix(columns, rows, right), space);
+}
+
+template <class T, rank_t Rank>
+void ExpectSame(const Array<T, Rank>& array, const std::vector<T>& expected) {
   const std::vector<T> got = internal_sparse_test::FetchArray(array);
   ASSERT_EQ(got.size(), expected.size());
   for (std::size_t i = 0; i < got.size(); ++i) {
@@ -71,89 +93,151 @@ void ExpectValues(const Array<T, 1>& array, const std::vector<T>& expected) {
   }
 }
 
+template <class T>
+void ExpectValues(const Array<T, 1>& array, const std::vector<T>& expected) {
+  ExpectSame(array, expected);
+}
+
+// Checks the code of a refused call and that every array it could write
+// still holds its snapshot.
+template <class T, class Call>
+void ExpectRefused(ErrorCode code, Call call, const Array<T, 1>* out1,
+                   const Array<T, 2>* out2) {
+  const std::vector<T> before1 = out1 != nullptr
+                                     ? internal_sparse_test::FetchArray(*out1)
+                                     : std::vector<T>{};
+  const std::vector<T> before2 = out2 != nullptr
+                                     ? internal_sparse_test::FetchArray(*out2)
+                                     : std::vector<T>{};
+  EXPECT_EQ(call().code(), code);
+  if (out1 != nullptr) {
+    ExpectSame(*out1, before1);
+  }
+  if (out2 != nullptr) {
+    ExpectSame(*out2, before2);
+  }
+}
+
 TYPED_TEST(CusparseTest, ProviderIsBuiltExactlyWhenConfigured) {
   EXPECT_EQ(CusparseProviderBuilt(), kCusparseBuild);
 }
 
-TYPED_TEST(CusparseTest, ProductChecksComeFirstAndWriteNothing) {
+TYPED_TEST(CusparseTest, MvChecksComeFirstAndWriteNothing) {
   using T = TypeParam;
   const MemorySpace host = MemorySpace::kHost;
   const CsrMatrix<T> a = Small<T>().Make(host);
-  const std::vector<T> y0 = Vs<T>({7, 8, 9});
   Array<T, 1> x = Vector(host, Vs<T>({1, 2, 3}));
-  Array<T, 1> y = Vector(host, y0);
+  Array<T, 1> y = Vector(host, Vs<T>({7, 8, 9}));
   Array<T, 1> short_x = Vector(host, Vs<T>({1, 2}));
-  EXPECT_EQ(CusparseMv(V<T>(1), a, short_x.view(), V<T>(0), y.view()).code(),
-            ErrorCode::kShape);
-  EXPECT_EQ(CusparseMv(V<T>(1), a, y.view(), V<T>(0), y.view()).code(),
-            ErrorCode::kInvalidArgument);  // y overlaps x
-  // A strided vector (row 1 of a 2 x 3 array in the left layout).
-  Result<Array<T, 2>> rows = CreateArray<T>(host, *MakeExtents(2, 3));
-  ASSERT_TRUE(rows.ok());
-  Result<ArrayView<T, 1>> strided = Slice(rows->view(), 0, 1);
-  ASSERT_TRUE(strided.ok());
-  EXPECT_EQ(CusparseMv(V<T>(1), a, *strided, V<T>(0), y.view()).code(),
-            ErrorCode::kInvalidArgument);
-  EXPECT_EQ(CusparseMv(V<T>(1), a, x.view(), V<T>(0), *strided).code(),
-            ErrorCode::kInvalidArgument);
-  EXPECT_EQ(CusparseMv(V<T>(1), a, x.view(), V<T>(0), y.view()).code(),
-            HostCode());
-  ExpectValues(y, y0);
-  // CusparseMm: B and C in different orders, then host operands.
-  Result<Array<T, 2>> b = CreateArray<T>(host, *MakeExtents(3, 2));
-  Result<Array<T, 2>> c_left = CreateArray<T>(host, *MakeExtents(3, 2));
-  Result<Array<T, 2>> c_right =
-      CreateArray<T>(host, *MakeExtents(3, 2), LayoutRight{});
-  Result<Array<T, 2>> c_short = CreateArray<T>(host, *MakeExtents(2, 2));
-  ASSERT_TRUE(b.ok() && c_left.ok() && c_right.ok() && c_short.ok());
-  EXPECT_EQ(CusparseMm(V<T>(1), a, b->view(), V<T>(0), c_short->view()).code(),
-            ErrorCode::kShape);
-  EXPECT_EQ(CusparseMm(V<T>(1), a, b->view(), V<T>(0), c_right->view()).code(),
-            ErrorCode::kInvalidArgument);
-  EXPECT_EQ(CusparseMm(V<T>(1), a, b->view(), V<T>(0), c_left->view()).code(),
-            HostCode());
+  ExpectRefused<T>(
+      ErrorCode::kShape,
+      [&] { return CusparseMv(V<T>(1), a, short_x.view(), V<T>(0), y.view()); },
+      &y, nullptr);
+  ExpectRefused<T>(
+      ErrorCode::kInvalidArgument,  // y overlaps x
+      [&] { return CusparseMv(V<T>(1), a, y.view(), V<T>(0), y.view()); }, &y,
+      nullptr);
+  // Strided vectors: row 1 of 2 x 3 arrays in the left layout.
+  Array<T, 2> xs = Dense<T>(host, 2, 3, false);
+  Array<T, 2> ys = Dense<T>(host, 2, 3, false);
+  Result<ArrayView<T, 1>> x_strided = Slice(xs.view(), 0, 1);
+  Result<ArrayView<T, 1>> y_strided = Slice(ys.view(), 0, 1);
+  ASSERT_TRUE(x_strided.ok() && y_strided.ok());
+  ExpectRefused<T>(
+      ErrorCode::kInvalidArgument,
+      [&] { return CusparseMv(V<T>(1), a, *x_strided, V<T>(0), y.view()); }, &y,
+      nullptr);
+  ExpectRefused<T>(
+      ErrorCode::kInvalidArgument,
+      [&] { return CusparseMv(V<T>(1), a, x.view(), V<T>(0), *y_strided); },
+      nullptr, &ys);
+  ExpectRefused<T>(
+      HostCode(),
+      [&] { return CusparseMv(V<T>(1), a, x.view(), V<T>(0), y.view()); }, &y,
+      nullptr);
+}
+
+TYPED_TEST(CusparseTest, MmChecksComeFirstAndWriteNothing) {
+  using T = TypeParam;
+  const MemorySpace host = MemorySpace::kHost;
+  const CsrMatrix<T> a = Small<T>().Make(host);
+  Array<T, 2> b = Dense<T>(host, 3, 2, false);
+  Array<T, 2> c_left = Dense<T>(host, 3, 2, false);
+  Array<T, 2> c_right = Dense<T>(host, 3, 2, true);
+  Array<T, 2> c_short = Dense<T>(host, 2, 2, false);
+  ExpectRefused<T>(
+      ErrorCode::kShape,
+      [&] { return CusparseMm(V<T>(1), a, b.view(), V<T>(0), c_short.view()); },
+      nullptr, &c_short);
+  ExpectRefused<T>(
+      ErrorCode::kInvalidArgument,  // B column-major, C row-major
+      [&] { return CusparseMm(V<T>(1), a, b.view(), V<T>(0), c_right.view()); },
+      nullptr, &c_right);
+  ExpectRefused<T>(
+      ErrorCode::kInvalidArgument,  // C overlaps B
+      [&] { return CusparseMm(V<T>(1), a, b.view(), V<T>(0), b.view()); },
+      nullptr, &b);
+  ExpectRefused<T>(
+      HostCode(),
+      [&] { return CusparseMm(V<T>(1), a, b.view(), V<T>(0), c_left.view()); },
+      nullptr, &c_left);
+  // Singleton dimensions: B 1 x 1 and C 2 x 1 both row-major have strides
+  // (1, 1), and both admit either order; the call passes the layout check.
+  const Sparse<T> column{2, 1, {0, 1, 2}, {0, 0}, Vs<T>({1, 2})};
+  const CsrMatrix<T> col = column.Make(host);
+  Array<T, 2> b11 = Dense<T>(host, 1, 1, true);
+  Array<T, 2> c21 = Dense<T>(host, 2, 1, true);
+  ExpectRefused<T>(
+      HostCode(),
+      [&] { return CusparseMm(V<T>(1), col, b11.view(), V<T>(0), c21.view()); },
+      nullptr, &c21);
 }
 
 TYPED_TEST(CusparseTest, SolveChecksComeFirstAndWriteNothing) {
   using T = TypeParam;
   const MemorySpace host = MemorySpace::kHost;
-  const CsrMatrix<T> a = Small<T>().Make(host);
+  const CsrMatrix<T> t = Lower<T>().Make(host);
+  const CsrMatrix<T> missing = Small<T>().Make(host);
   const Sparse<T> wide{2, 3, {0, 1, 2}, {0, 1}, Vs<T>({1, 1})};
   const CsrMatrix<T> w = wide.Make(host);
   Array<T, 1> b = Vector(host, Vs<T>({1, 2, 3}));
-  const std::vector<T> x0 = Vs<T>({7, 8, 9});
-  Array<T, 1> x = Vector(host, x0);
+  Array<T, 1> x = Vector(host, Vs<T>({7, 8, 9}));
   const auto lower = SparseTriangle::kLower;
   const auto non_unit = SparseDiagonal::kNonUnit;
-  EXPECT_EQ(CusparseTriangularSolve(static_cast<SparseTriangle>(7), non_unit,
-                                    V<T>(1), a, b.view(), x.view())
-                .code(),
-            ErrorCode::kInvalidArgument);
-  EXPECT_EQ(CusparseTriangularSolve(lower, static_cast<SparseDiagonal>(7),
-                                    V<T>(1), a, b.view(), x.view())
-                .code(),
-            ErrorCode::kInvalidArgument);
-  EXPECT_EQ(
-      CusparseTriangularSolve(lower, non_unit, V<T>(1), w, b.view(), x.view())
-          .code(),
-      ErrorCode::kShape);
-  EXPECT_EQ(
-      CusparseTriangularSolve(lower, non_unit, V<T>(1), a, x.view(), x.view())
-          .code(),
-      ErrorCode::kInvalidArgument);  // x overlaps b
-  Result<Array<T, 2>> rows = CreateArray<T>(host, *MakeExtents(2, 3));
-  ASSERT_TRUE(rows.ok());
-  Result<ArrayView<T, 1>> strided = Slice(rows->view(), 0, 1);
+  const auto solve = [&](SparseTriangle tr, SparseDiagonal dg,
+                         const CsrMatrix<T>& m, const ArrayView<T, 1>& rhs,
+                         const ArrayView<T, 1>& out) {
+    return [=, &m] {
+      return CusparseTriangularSolve(tr, dg, V<T>(1), m, rhs, out);
+    };
+  };
+  // NOLINTNEXTLINE(clang-analyzer-optin.core.EnumCastOutOfRange)
+  const auto bad_triangle = static_cast<SparseTriangle>(7);
+  // NOLINTNEXTLINE(clang-analyzer-optin.core.EnumCastOutOfRange)
+  const auto bad_diagonal = static_cast<SparseDiagonal>(7);
+  ExpectRefused<T>(ErrorCode::kInvalidArgument,
+                   solve(bad_triangle, non_unit, t, b.view(), x.view()), &x,
+                   nullptr);
+  ExpectRefused<T>(ErrorCode::kInvalidArgument,
+                   solve(lower, bad_diagonal, t, b.view(), x.view()), &x,
+                   nullptr);
+  ExpectRefused<T>(ErrorCode::kShape,
+                   solve(lower, non_unit, w, b.view(), x.view()), &x, nullptr);
+  ExpectRefused<T>(ErrorCode::kInvalidArgument,  // x overlaps b
+                   solve(lower, non_unit, t, x.view(), x.view()), &x, nullptr);
+  // A row without a stored diagonal entry, refused as in sparse_blas.h
+  // before the layout, the provider and the space.
+  ExpectRefused<T>(ErrorCode::kInvalidArgument,
+                   solve(lower, non_unit, missing, b.view(), x.view()), &x,
+                   nullptr);
+  Array<T, 2> rows = Dense<T>(host, 2, 3, false);
+  Result<ArrayView<T, 1>> strided = Slice(rows.view(), 0, 1);
   ASSERT_TRUE(strided.ok());
-  EXPECT_EQ(
-      CusparseTriangularSolve(lower, non_unit, V<T>(1), a, b.view(), *strided)
-          .code(),
-      ErrorCode::kInvalidArgument);
-  EXPECT_EQ(
-      CusparseTriangularSolve(lower, non_unit, V<T>(1), a, b.view(), x.view())
-          .code(),
-      HostCode());
-  ExpectValues(x, x0);
+  ExpectRefused<T>(ErrorCode::kInvalidArgument,
+                   solve(lower, non_unit, t, b.view(), *strided), nullptr,
+                   &rows);
+  ExpectRefused<T>(HostCode(), solve(lower, non_unit, t, b.view(), x.view()),
+                   &x, nullptr);
 }
 
 TYPED_TEST(CusparseTest, DeviceOperandsAreRefusedOnlyWithoutTheProvider) {
@@ -163,23 +247,44 @@ TYPED_TEST(CusparseTest, DeviceOperandsAreRefusedOnlyWithoutTheProvider) {
   }
   const MemorySpace device = MemorySpace::kDevice;
   const CsrMatrix<T> a = Small<T>().Make(device);
+  const CsrMatrix<T> t = Lower<T>().Make(device);
   Array<T, 1> x = Vector(device, Vs<T>({1, 2, 3}));
   Array<T, 1> y = Vector(device, Vs<T>({7, 8, 9}));
   Array<T, 1> host_x = Vector(MemorySpace::kHost, Vs<T>({1, 2, 3}));
-  EXPECT_EQ(CusparseMv(V<T>(1), a, host_x.view(), V<T>(0), y.view()).code(),
-            ErrorCode::kMemoryAccess);
-  EXPECT_EQ(CusparseMv(V<T>(1), a, x.view(), V<T>(0), y.view()).code(),
-            DeviceCode());
-  // A row of the lower triangle without a stored diagonal entry (row 2 of
-  // Small) is refused under a non-unit diagonal, after the provider check.
-  const std::vector<T> x0 = Vs<T>({7, 8, 9});
-  Array<T, 1> out = Vector(device, x0);
-  EXPECT_EQ(
-      CusparseTriangularSolve(SparseTriangle::kLower, SparseDiagonal::kNonUnit,
-                              V<T>(1), a, x.view(), out.view())
-          .code(),
-      kCusparseBuild ? ErrorCode::kInvalidArgument : ErrorCode::kUnavailable);
-  ExpectValues(out, x0);
+  Array<T, 2> b = Dense<T>(device, 3, 2, false);
+  Array<T, 2> c = Dense<T>(device, 3, 2, false);
+  ExpectRefused<T>(
+      ErrorCode::kMemoryAccess,
+      [&] { return CusparseMv(V<T>(1), a, host_x.view(), V<T>(0), y.view()); },
+      &y, nullptr);
+  // The missing diagonal of Small is refused with every build's device.
+  ExpectRefused<T>(
+      ErrorCode::kInvalidArgument,
+      [&] {
+        return CusparseTriangularSolve(SparseTriangle::kLower,
+                                       SparseDiagonal::kNonUnit, V<T>(1), a,
+                                       x.view(), y.view());
+      },
+      &y, nullptr);
+  if (kCusparseBuild) {
+    return;  // the accepted calls are tested below
+  }
+  ExpectRefused<T>(
+      ErrorCode::kUnavailable,
+      [&] { return CusparseMv(V<T>(1), a, x.view(), V<T>(0), y.view()); }, &y,
+      nullptr);
+  ExpectRefused<T>(
+      ErrorCode::kUnavailable,
+      [&] { return CusparseMm(V<T>(1), a, b.view(), V<T>(0), c.view()); },
+      nullptr, &c);
+  ExpectRefused<T>(
+      ErrorCode::kUnavailable,
+      [&] {
+        return CusparseTriangularSolve(SparseTriangle::kLower,
+                                       SparseDiagonal::kNonUnit, V<T>(1), t,
+                                       x.view(), y.view());
+      },
+      &y, nullptr);
 }
 
 // Runs CusparseMv on device copies and returns y.
@@ -245,7 +350,23 @@ TYPED_TEST(CusparseTest, MmConventions) {
     const Sparse<T> empty{3, 3, {0, 0, 0, 0}, {}, {}};
     EXPECT_EQ(RunMm(Which::kCusparse, V<T>(1), empty, b, V<T>(2), b, right),
               Vs<T>({2, 4, 6, 0, -2, 2}));
+    // alpha = 0 and beta = 1: C unchanged, NaN included.
+    for (const T v : RunMm(Which::kCusparse, V<T>(0), poisoned, nan_c, V<T>(1),
+                           nan_c, right)) {
+      EXPECT_TRUE(AllNan(v));
+    }
+    // No column (B has no rows): C = beta C.
+    const Sparse<T> no_columns{3, 0, {0, 0, 0, 0}, {}, {}};
+    const std::vector<std::vector<T>> b0(2);
+    EXPECT_EQ(
+        RunMm(Which::kCusparse, V<T>(1), no_columns, b0, V<T>(-1), b, right),
+        Vs<T>({-1, -2, -3, 0, 1, -1}));
   }
+  // Singleton dimensions in the right layout: A = [1; 2], B = [3].
+  const Sparse<T> column{2, 1, {0, 1, 2}, {0, 0}, Vs<T>({1, 2})};
+  EXPECT_EQ(RunMm(Which::kCusparse, V<T>(1), column, {Vs<T>({3})}, V<T>(0),
+                  {Vs<T>({0, 0})}, true),
+            Vs<T>({3, 6}));
 }
 
 TYPED_TEST(CusparseTest, SolveUsesOnlyTheGivenTriangleAndDiagonal) {

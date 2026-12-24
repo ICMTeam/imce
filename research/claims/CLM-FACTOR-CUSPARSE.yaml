@@ -14,11 +14,13 @@ statement: 'sparse_cusparse.h (foundation/sparse/cusparse) is an optional cuSPAR
   (CTX-F-SPARSE) is unchanged and always runs the IMCE kernels, so the provider is
   chosen by calling these routines, not by a selection inside sparse_blas.h. The
   checks of sparse_blas.h come first with its error codes, then a layout cuSPARSE
-  cannot describe (a strided vector, a dense matrix with neither stride 1, or B and
-  C in different orders) is refused with kInvalidArgument, any call without the
+  cannot describe (a strided vector with more than one element, a dense matrix that
+  is neither column-major nor row-major with a leading dimension, or B and C without
+  a common order, where a dimension of extent 1 has either stride and a matrix without
+  elements has both orders) is refused with kInvalidArgument, any call without the
   provider with kUnavailable, and host operands with kMemoryAccess; a refusal writes
-  nothing. The conventions of sparse_blas.h for alpha = 0, beta = 0, beta = 1, a
-  matrix without entries or columns, the unused triangle and a unit diagonal hold
+  nothing. The conventions of sparse_blas.h for alpha = 0, beta = 0, alpha = 0 with beta
+  = 1 (NaN in C kept), a matrix without entries, a product without columns, the unused triangle and a unit diagonal hold
   (cusparse_test.cc, exact small-integer data, entries that must not be read set
   to NaN). cusparse_parity_test.cc shows, on pseudo-random data that round, that
   the results of the provider and of the IMCE device kernels each satisfy the bound
