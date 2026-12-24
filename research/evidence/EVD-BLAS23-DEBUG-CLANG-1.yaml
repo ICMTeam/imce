@@ -1,0 +1,29 @@
+kind: Evidence
+id: EVD-BLAS23-DEBUG-CLANG-1
+type: test
+by: claude
+verdict: pass
+commit: fb9e4533a290b04238b6a1eb8eb37252f581d969
+command: export CXX=clang++-21 && cmake --preset cpu-debug -DIMCE_REQUIRE_DOXYGEN=ON
+  && cmake --build --preset cpu-debug && ctest --preset cpu-debug --timeout 7200
+  && ctest --preset cpu-debug -R '^imce[.]foundation[.]linalg[.]' -V
+recorded_at: '2026-12-23T23:42:15+00:00'
+sources:
+- path: research/evidence/files/CTX-F-BLAS23/debug-clang-21-1.log
+  sha256: 4980ac28f56e500b988418eab4b79516a6082f616834b4810989fe90d498c0fa
+tested_inputs:
+  foundation: bed5e671149c9c145244d6b9ebe05ac6da6023669b0888284ad4e5e22898a3ef
+  foundation/linalg: 2cef173c31e0bcee5a0dfab0d86c4fa1ba1438014a86563e2ec8252400da011e
+  foundation/linalg/blas23: 1872cc501318371ee1c13858941c56abb4b6224a49572ee391d25d6928257e22
+  docs/dependencies.json: 7ded1068a59a4ef4f3e3005fecf078b26b466c4cb148fe25215f6695cb7ba18f
+supports:
+- CLM-BLAS23-ROUTINES
+- CLM-BLAS23-DEVICE
+claim_specs:
+  CLM-BLAS23-ROUTINES: f2e094b7b2e64c7ef6242a830a6bc5c94c0378a6fed06e19dab3abd50eef7ffb
+  CLM-BLAS23-DEVICE: e637f69388d9fcb986aaeebd85cc60dec640ad105d392826b54c9ba785553ca9
+config: clang-21
+input_exports:
+  CTX-F-LINALG: 7f44fa4b49742778fd238ef1e704056fe8937e5deb1cd2c57ccb32679a100a78
+  CTX-F-SCALARS: 864e48f95cf8384618937eeacbe8454e7667ee721970921ddc7ef1a605470b86
+subject: 384d46bde4df900002c452a6610322bb5c55606f99d6d384cc3aa4e8da69affb

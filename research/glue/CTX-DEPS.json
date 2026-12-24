@@ -3,11 +3,11 @@
     "CLM-DEPS-ADR": {
       "acceptance": "A1",
       "input_hashes": {
-        "claim": "f223232e1b1a1b48d3f0cb0ab512075df2ffb9108910beb6f13db78b425e79ff",
+        "claim": "90214f0f897acee4611bc6dc0e9c155d255a42c9c5c9a0022eb550d27dffe62f",
         "cmake": "873319ece1d4f180e7908ac88836a50951f5f4f3e5e8c16053a53625e4aef803",
         "cmake/dependencies": "25d75bc1f349a302b040bd8c1112f7c780b817f04633f3b9537aece8e0b0eb56",
         "docs/decisions/0003-third-party-libraries.md": "9ef8ea23d497aa98a376180a59ba5f6b832020a22e514ab8117ab04a3dfa02c8",
-        "docs/dependencies.json": "bee4b2ed4f54c8f60ba5b73b05f7dc76d9e530f6c44415e9aec274027339e414"
+        "docs/dependencies.json": "7ded1068a59a4ef4f3e3005fecf078b26b466c4cb148fe25215f6695cb7ba18f"
       },
       "statement": "ADR 0003 is Accepted. Its Decision table lists GoogleTest 1.18.0 (BSD-3-Clause, consumer: the C++ and CUDA tests of every layer) and nlohmann_json 3.12.0 (MIT, consumer: foundation.io), each with the alternatives compared, every one of which its Options section discusses; it adopts no portable layer. The \"engine\" list of docs/dependencies.json holds exactly these two entries with the same version, licence and consumer, an https URL naming the version and a SHA-256. ctest imce.dependencies.manifest checks this agreement and passes; imce.dependencies.manifest_mutants shows that the check refuses each of the 13 altered copies listed in check_manifest.py and accepts the unaltered one. The check guards against drift between the two files; it does not judge the comparison itself.",
       "status": "verified"
@@ -15,96 +15,95 @@
     "CLM-DEPS-FETCH": {
       "acceptance": "A2",
       "input_hashes": {
-        "claim": "75c127fa1abd221c2869be013744b1c9b2158e01202137b05686a9d36fc70d04",
+        "claim": "2c16018acbbab83d89e43e540dcfc96e2afe7e3d3d404d61cdf84f5a9e9a4e3e",
         "cmake": "873319ece1d4f180e7908ac88836a50951f5f4f3e5e8c16053a53625e4aef803",
         "cmake/dependencies": "25d75bc1f349a302b040bd8c1112f7c780b817f04633f3b9537aece8e0b0eb56",
         "docs/decisions/0003-third-party-libraries.md": "9ef8ea23d497aa98a376180a59ba5f6b832020a22e514ab8117ab04a3dfa02c8",
-        "docs/dependencies.json": "bee4b2ed4f54c8f60ba5b73b05f7dc76d9e530f6c44415e9aec274027339e414"
+        "docs/dependencies.json": "7ded1068a59a4ef4f3e3005fecf078b26b466c4cb148fe25215f6695cb7ba18f"
       },
       "statement": "imce_dependency(<name>) in cmake/dependencies/ImceDependencies.cmake builds a library only from the archive whose SHA-256 equals its pin in docs/dependencies.json, taken from the dependency cache or downloaded into it, in a project that has not declared that library with FetchContent before (an earlier declaration takes precedence under FetchContent's rules and is not detected). In the stand-alone project cmake/dependencies/tests, configured with CXX g++-15, with clang++-21 and as a CUDA 13.3 build (host compiler g++-15, sm_86) in which nvcc compiles the consumer test, each starting from an empty cache, ctest passes: imce.dependencies.consumer shows that the nlohmann_json header and GoogleTest's fetched source declare the pinned versions 3.12.0 and 1.18.0, read from the checked-in docs/dependencies.json, that the preprocessor reports the configured compiler's family and major version (under nvcc, of the host compiler), and that nvcc compiled the test file exactly in the CUDA build; imce.dependencies.cache shows that an offline configure with every proxy variable pointing at a closed port takes each library, by name, from the cache and downloads nothing (also when only the environment names the cache), and that an empty offline cache, a tampered cached archive, a FETCHCONTENT_SOURCE_DIR_GOOGLETEST override and a downloaded archive whose hash differs from the pin are refused, and in the empty-cache and wrong-download cases nothing is put into the cache; in the CPU builds imce.dependencies.tidy shows that clang-tidy 21 under the repository's .clang-tidy reports nothing for the consumer test, with this project's compile commands, and imce.dependencies.tidy_mutant that it reports a seeded implicit int-to-bool conversion there. The IMCE cpu-debug preset passes with g++-15 and with clang++-21 with cmake/dependencies present. In that configuration (the option IMCE_WITH_OPENMP off, its default) the third-party libraries the layers consume are GoogleTest, which their tests take through imce_dependency(GoogleTest), and nlohmann_json, which foundation.io takes through imce_dependency(nlohmann_json); a library found on the system instead of fetched, such as OpenMP, which foundation's execution model 2 links under IMCE_WITH_OPENMP=ON (ADR 0016), is outside this claim.",
       "status": "verified"
     }
   },
-  "commit": "804688d7757d863685937f0a9593ebb9a6b327a6",
+  "commit": "19a671960b697a3e191f3e837d4e2dd1b146af65",
   "context": "CTX-DEPS",
   "context_hash": "e5eb014a22a5b23eb831dffd052f7231252498d828a62a1c5f8de6d3fd4caa48",
   "evidence": {
-    "EVD-DEPS-CLANG-13": {
+    "EVD-DEPS-CLANG-17": {
       "by": "claude",
       "sources": [
-        "aada490fc7a6b06f214d86ea3d357f370da8285da85e86093df7818d6cdf0c20"
+        "0804ed197d15572b38dc4ef91eb01e3f7813f90f66bd6417a779cb62fe7b3ce3"
       ],
       "tested_inputs": {
         "cmake/dependencies": "25d75bc1f349a302b040bd8c1112f7c780b817f04633f3b9537aece8e0b0eb56",
         "docs/decisions/0003-third-party-libraries.md": "9ef8ea23d497aa98a376180a59ba5f6b832020a22e514ab8117ab04a3dfa02c8",
-        "docs/dependencies.json": "bee4b2ed4f54c8f60ba5b73b05f7dc76d9e530f6c44415e9aec274027339e414"
+        "docs/dependencies.json": "7ded1068a59a4ef4f3e3005fecf078b26b466c4cb148fe25215f6695cb7ba18f"
       },
       "type": "test",
       "verdict": "pass"
     },
-    "EVD-DEPS-CUDA-12": {
+    "EVD-DEPS-CUDA-13": {
       "by": "claude",
       "sources": [
-        "a51c3b9e30298d8a2351a75ce2191b9025fc9059e0649be40c5bf8a6cb78ae9b",
-        "ad86b045ed50541aeb0d1cb200787726e3693454aafbde7ef338f1e8f2469fa5"
+        "371171e9b2814d6a319c6ddbb229c09a26114cbc4ba4b9ed3bf0424c84a6b98c"
       ],
       "tested_inputs": {
         "cmake/dependencies": "25d75bc1f349a302b040bd8c1112f7c780b817f04633f3b9537aece8e0b0eb56",
         "docs/decisions/0003-third-party-libraries.md": "9ef8ea23d497aa98a376180a59ba5f6b832020a22e514ab8117ab04a3dfa02c8",
-        "docs/dependencies.json": "bee4b2ed4f54c8f60ba5b73b05f7dc76d9e530f6c44415e9aec274027339e414"
+        "docs/dependencies.json": "7ded1068a59a4ef4f3e3005fecf078b26b466c4cb148fe25215f6695cb7ba18f"
       },
       "type": "test",
       "verdict": "pass"
     },
-    "EVD-DEPS-GCC-12": {
+    "EVD-DEPS-GCC-14": {
       "by": "claude",
       "sources": [
-        "b83d95a0d6bd5721242774b278344bd4db6951b0ff6b40934e68162e924a0d43"
+        "b095111d45740aa0fbc7366350276a123c70ab22562bbd61c175e233e7a42470"
       ],
       "tested_inputs": {
         "cmake/dependencies": "25d75bc1f349a302b040bd8c1112f7c780b817f04633f3b9537aece8e0b0eb56",
         "docs/decisions/0003-third-party-libraries.md": "9ef8ea23d497aa98a376180a59ba5f6b832020a22e514ab8117ab04a3dfa02c8",
-        "docs/dependencies.json": "bee4b2ed4f54c8f60ba5b73b05f7dc76d9e530f6c44415e9aec274027339e414"
+        "docs/dependencies.json": "7ded1068a59a4ef4f3e3005fecf078b26b466c4cb148fe25215f6695cb7ba18f"
       },
       "type": "test",
       "verdict": "pass"
     },
-    "EVD-DEPS-IMCE-CLANG-12": {
+    "EVD-DEPS-IMCE-CLANG-13": {
       "by": "claude",
       "sources": [
-        "70473e670f1adb5925003fe911b0a6648b1970b6b6410c8ad70efb515be7ccae"
+        "192452712e8dfeaa33c3b3246e46e3f01a942238359d30532cef25aa41cd2675"
       ],
       "tested_inputs": {
         "cmake": "873319ece1d4f180e7908ac88836a50951f5f4f3e5e8c16053a53625e4aef803",
         "cmake/dependencies": "25d75bc1f349a302b040bd8c1112f7c780b817f04633f3b9537aece8e0b0eb56",
-        "docs/dependencies.json": "bee4b2ed4f54c8f60ba5b73b05f7dc76d9e530f6c44415e9aec274027339e414"
+        "docs/dependencies.json": "7ded1068a59a4ef4f3e3005fecf078b26b466c4cb148fe25215f6695cb7ba18f"
       },
       "type": "test",
       "verdict": "pass"
     },
-    "EVD-DEPS-IMCE-GCC-13": {
+    "EVD-DEPS-IMCE-GCC-15": {
       "by": "claude",
       "sources": [
-        "7d2010efeb5a3a9b40d2fdc2e79d74060133555b15da04a937b43c2a8c406582"
+        "1f5ec16f6e43cd92406e29cf085aefd092ef717a4e0b429df92af6c2837bb748"
       ],
       "tested_inputs": {
         "cmake": "873319ece1d4f180e7908ac88836a50951f5f4f3e5e8c16053a53625e4aef803",
         "cmake/dependencies": "25d75bc1f349a302b040bd8c1112f7c780b817f04633f3b9537aece8e0b0eb56",
-        "docs/dependencies.json": "bee4b2ed4f54c8f60ba5b73b05f7dc76d9e530f6c44415e9aec274027339e414"
+        "docs/dependencies.json": "7ded1068a59a4ef4f3e3005fecf078b26b466c4cb148fe25215f6695cb7ba18f"
       },
       "type": "test",
       "verdict": "pass"
     },
-    "EVD-DEPS-REVIEW-8": {
+    "EVD-DEPS-REVIEW-9": {
       "by": "codex",
       "sources": [
-        "90a193196f3fcecacb8b5129d383d603b5bdab2f012c2e85bd379d9df2153515"
+        "6c3b2ae132017f2a3f94081780cce429ba07d68f3f3d6985de58023965a040b9"
       ],
       "tested_inputs": {
         "cmake": "873319ece1d4f180e7908ac88836a50951f5f4f3e5e8c16053a53625e4aef803",
         "cmake/dependencies": "25d75bc1f349a302b040bd8c1112f7c780b817f04633f3b9537aece8e0b0eb56",
         "docs/decisions/0003-third-party-libraries.md": "9ef8ea23d497aa98a376180a59ba5f6b832020a22e514ab8117ab04a3dfa02c8",
-        "docs/dependencies.json": "bee4b2ed4f54c8f60ba5b73b05f7dc76d9e530f6c44415e9aec274027339e414"
+        "docs/dependencies.json": "7ded1068a59a4ef4f3e3005fecf078b26b466c4cb148fe25215f6695cb7ba18f"
       },
       "type": "review",
       "verdict": "pass"
@@ -115,12 +114,12 @@
     "docs/decisions/0003-third-party-libraries.md": "9ef8ea23d497aa98a376180a59ba5f6b832020a22e514ab8117ab04a3dfa02c8"
   },
   "gate": "M0",
-  "glued_at": "2026-12-23T20:03:18+00:00",
+  "glued_at": "2026-12-23T22:41:10+00:00",
   "implementer": "claude",
   "input_exports": {
     "CTX-EXEC-MODEL": "e061112e6edf8e9e2d9bd94cedf3aa837774ca30b828aebc01928435cf751e01"
   },
-  "manifest_hash": "9770ce37010c76c9105823de75cc6c2947fdf42f67de30406ede2a05dce2dd37",
+  "manifest_hash": "f7f84252c51478b0690c1307a59da54b456df5fe4ed7ff8de44f6f85122e95c3",
   "outputs": {
     "cmake/dependencies": "25d75bc1f349a302b040bd8c1112f7c780b817f04633f3b9537aece8e0b0eb56",
     "docs/decisions/0003-third-party-libraries.md": "9ef8ea23d497aa98a376180a59ba5f6b832020a22e514ab8117ab04a3dfa02c8"

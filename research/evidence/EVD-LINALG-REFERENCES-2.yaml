@@ -1,0 +1,22 @@
+kind: Evidence
+id: EVD-LINALG-REFERENCES-2
+type: test
+by: claude
+verdict: pass
+commit: c4c397f6b1bafe0f93fc892957c6906d6aca2380
+command: uv run --offline --no-project --with numpy==2.5.5 python -I foundation/linalg/tests/references/numpy_reference.py
+  --check
+recorded_at: '2026-12-23T22:41:34+00:00'
+sources:
+- path: research/evidence/files/CTX-F-LINALG/references-check-2.log
+  sha256: 728cf6133cc0d0021115fd5aefb6048b0a9f92725657a10b20740d6cfcef4777
+tested_inputs:
+  foundation/linalg: 799c7780929f31b4bf1cc91407e82baf2f26824c177d945d04a03b237e9ca1cc
+  docs/dependencies.json: 7ded1068a59a4ef4f3e3005fecf078b26b466c4cb148fe25215f6695cb7ba18f
+supports:
+- CLM-LINALG-NUMPY
+claim_specs:
+  CLM-LINALG-NUMPY: c0167d3151b3126d17570523ac21c97428039b12e991c3110cd674102751806d
+input_exports:
+  CTX-F-ARRAY: 6a17f0e750e01c230873878b941c8daee1f95518e09e6d2d70fbe669eefb8784
+subject: 61a0acf04531d9949051c8e89222d8e3616e890bf63ac1951f138c1d69796d14

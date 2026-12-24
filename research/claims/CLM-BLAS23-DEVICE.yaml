@@ -1,0 +1,62 @@
+kind: Claim
+id: CLM-BLAS23-DEVICE
+context: CTX-F-BLAS23
+acceptance: A1
+statement: 'The routines of CLM-BLAS23-ROUTINES run in the memory space of their
+  operands. The IMCE implementation is always built (ADR 0016): header templates
+  whose work items run through ParallelFor of foundation.runtime on the host and,
+  in a CUDA build, on the device (one item per element of the output vector, per
+  output element of Gemm, Symm, Hemm and the rank-k updates, per column of A for
+  the level-2 updates, per column of B for left-side and per row of B for right-side
+  Trmm and Trsm, and one sequential item for the triangular products and solves
+  of level 2). cuBLAS is an optional provider of the device work, built in only
+  with the CMake option IMCE_WITH_CUBLAS=ON (default OFF; refused at configure time
+  without the CUDA runtime) and recorded in docs/dependencies.json (providers: cuBLAS
+  12.0 or later from the CUDA Toolkit, CUDA::cublas, linked dynamically, never fetched).
+  BlasProviderBuilt, SelectBlasProvider and SelectedBlasProvider in blas_options.h
+  report and select the provider: cuBLAS is selected by default when built in, kImce
+  otherwise; selecting cuBLAS without it gives kUnavailable and a value outside
+  the enumerators kInvalidArgument, the selection unchanged. With cuBLAS selected,
+  device calls go to cuBLAS except those with alpha = 0, which run the IMCE implementation,
+  so that the inputs the Reference BLAS leaves unread then are not read through
+  the provider either (cuBLAS does not document that it leaves them unread). The
+  numerical tests (blas2_test.cc, blas3_test.cc, blas23_parity_test.cc) and the
+  empty-matrix test of blas23_checks_test.cc run on every path of their build: the
+  host; the device through the IMCE implementation in the CUDA builds; the device
+  through cuBLAS in the build with IMCE_WITH_CUBLAS=ON (the other refusal tests
+  use host memory labelled with a space, as the refusals come before any access).
+  On the RTX 3060 (CUDA 13.3, host compiler g++-15, sm_86) in the cuda-gcc-debug
+  and cuda-gcc-release presets and in cuda-gcc-release with IMCE_WITH_CUBLAS=ON,
+  the test sources are compiled by nvcc (tests/cuda/<name>_test.cu, registered as
+  imce.foundation.linalg.blas23.<name>.cuda, labelled gpu), and every exact test
+  of CLM-BLAS23-ROUTINES passes on each path, cuBLAS included (the same exact results,
+  so the stated semantics hold through the provider for these cases). blas23_parity_test.cc
+  shows, for Gemv, Trmv, Gemm, Symm, Hemm, Syrk, Herk, Syr2k, Her2k and Trmm on
+  data not exact in the type (inner dimensions up to 211), with the same inputs
+  on every path, that each path is within c gamma(K + 6) of the definition evaluated
+  in long double on the same inputs, relative to the definition evaluated on magnitudes
+  (c = 1 real, sqrt(2) complex; Higham, sections 3.1 and 3.6), so the provider and
+  the IMCE implementation agree within twice that bound; the solves are left to
+  the exact tests. The CPU builds run the host path and refuse device operands.
+  The device runs record the commit, the toolchain, the GPU (nvidia-smi) and the
+  command. Agreement is shown for these cases; it is not bitwise.'
+status: verified
+inputs:
+- foundation/linalg/blas23
+- docs/dependencies.json
+evidence:
+- EVD-BLAS23-DEBUG-GCC-1
+- EVD-BLAS23-DEBUG-CLANG-1
+- EVD-BLAS23-RELEASE-GCC-1
+- EVD-BLAS23-RELEASE-CLANG-1
+- EVD-BLAS23-DEVICE-1
+- EVD-BLAS23-CUBLAS-1
+- EVD-BLAS23-REVIEW-3
+input_hashes:
+  claim: 4176004d36ade8a3d05c5cfc04452d10b0e79cd8d3a784f0704152eada81ffa2
+  docs/dependencies.json: 7ded1068a59a4ef4f3e3005fecf078b26b466c4cb148fe25215f6695cb7ba18f
+  foundation: bed5e671149c9c145244d6b9ebe05ac6da6023669b0888284ad4e5e22898a3ef
+  foundation/linalg: 2cef173c31e0bcee5a0dfab0d86c4fa1ba1438014a86563e2ec8252400da011e
+  foundation/linalg/blas23: 1872cc501318371ee1c13858941c56abb4b6224a49572ee391d25d6928257e22
+sealed_at: '2026-12-24T00:45:50+00:00'
+sealed_commit: fb9e4533a290b04238b6a1eb8eb37252f581d969
