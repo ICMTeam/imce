@@ -94,19 +94,23 @@ statement: 'The OS tests pass, and for each of the following they include a case
   its size and an excerpt of at most 20 result lines of at most 240 characters,
   while review and decision reports stay under research/evidence/files; that validate
   refuses a record without that form, and a raw output under research/evidence/files
-  that the migration inventory does not list with its record and digest; that raw
-  output cannot be tested or bound by a claim input or reference, a link into it
-  counts by its text alone, a tracked raw output is refused, and a review or decision
-  is never a whole-tree run; that deleting or changing the raw output changes no
-  answer of validate, glue, status, next, the gates or the seal, while a changed
-  report, or a changed file still present at a pre-decision path, is reported; that
-  the queue saves results only under .imce-evidence/, refusing a linked or unignored
-  destination before writing; that every brief holds the numeric domain section
-  of docs/OS.md, which leaves the exported binding rules unchanged, and that the
-  review prompt makes a counterexample outside that domain non-blocking; and that
-  autodev bounds every fetch of origin, so a hung fetch counts as no pass. Indirect
-  or non-normal spellings are refused, not supported. The claim is what these tests
-  show; it is not a proof that no other state escapes the checks.'
+  that the migration inventory does not list with its record and digest; that validate
+  refuses a whole-tree record naming .imce-evidence/gates itself; that a result
+  cannot test raw output and validate refuses a claim input, a reference, a declared
+  or default export, a context output (exported or not) and an overlap operand (a
+  path, a file, left.file, or right.file reached through a link) in it; that a link
+  whose target or route lies in it counts by its text alone (a retargeted link changes
+  the hash; deleting the directory changes none); that a tracked raw output is refused,
+  and a review or decision is never a whole-tree run; that deleting or changing
+  the raw output changes no answer of validate, glue, status, next, the gates or
+  the seal, while a changed report, or a changed file still present at a pre-decision
+  path, is reported; that the queue saves results only under .imce-evidence/, refusing
+  a linked or unignored destination before writing; that every brief holds the numeric
+  domain section of docs/OS.md, which leaves the exported binding rules unchanged,
+  and that the review prompt makes a counterexample outside that domain non-blocking;
+  and that autodev bounds every fetch of origin, so a hung fetch counts as no pass.
+  Indirect or non-normal spellings are refused, not supported. The claim is what
+  these tests show; it is not a proof that no other state escapes the checks.'
 status: proposed
 inputs:
 - tools/imce_os

@@ -591,6 +591,8 @@ def _link_digest(base: Path, item: Path, raw: bool,
         loose = item.resolve()
     except (OSError, RuntimeError):
         return text
+    if _route_enters(base, item, (RAW_OUTPUT,)):
+        return text  # a route through the deletable raw output counts by its text only
     if (loose == base or base in loose.parents) and (
             is_under(loose.relative_to(base).as_posix(), RAW_OUTPUT)  # deletable: never read
             or any(is_under(loose.relative_to(base).as_posix(), x) for x in exclude)
@@ -1248,6 +1250,9 @@ def _validate_contexts(state: State, problems: list[str]) -> None:
         for rel in (ctx.get("outputs") or {}).get("paths", []) or []:
             if is_shared(state, rel):
                 problems.append(f"{where}: output {rel} overlaps a shared path")
+            if isinstance(rel, str) and raw_in_repository(state.root, rel):
+                problems.append(f"{where}: output {rel} lies in the raw output "
+                                f"({RAW_OUTPUT}), which may be deleted at any time")
         if not isinstance(ctx.get("migration", []) or [], list):
             problems.append(f"{where}: migration must be a list of paths")
         problems.extend(f"{where}: {p}" for p in exports_problems(ctx))
@@ -1447,7 +1452,8 @@ def _validate_claims_and_evidence(state: State, problems: list[str]) -> None:
         tested = evd.get("tested_inputs")
         if evd.get("gate") and not all(
                 is_under(str(x.get("path", "")), f"{EVIDENCE_FILES}/gates")
-                or is_under(str(x.get("path", "")), f"{RAW_OUTPUT}/gates")
+                or (is_under(str(x.get("path", "")), f"{RAW_OUTPUT}/gates")
+                    and str(x.get("path", "")) != f"{RAW_OUTPUT}/gates")
                 for x in evd.get("sources", []) or []):
             problems.append(f"{where}: a gate result's output lies under {RAW_OUTPUT}/gates "
                             f"(or {EVIDENCE_FILES}/gates for a record made before 2026-12-24)")
@@ -1512,6 +1518,22 @@ def _validate_claims_and_evidence(state: State, problems: list[str]) -> None:
                                     f"recorded as {other}")
 
 
+def _operand_paths(node: Any) -> list[str]:
+    """Every ``file`` or ``path`` operand of an overlap check, at any depth
+    (``left.file``, ``right.file``, a top-level ``path``)."""
+    found = []
+    if isinstance(node, dict):
+        for key, value in node.items():
+            if key in ("file", "path") and isinstance(value, str):
+                found.append(value)
+            else:
+                found.extend(_operand_paths(value))
+    elif isinstance(node, list):
+        for value in node:
+            found.extend(_operand_paths(value))
+    return found
+
+
 def _validate_overlaps(state: State, problems: list[str]) -> None:
     for ovl_id, ovl in state.overlaps.items():
         where = f"overlap {ovl_id}"
@@ -1524,6 +1546,11 @@ def _validate_overlaps(state: State, problems: list[str]) -> None:
         for check in checks:
             if check.get("type") not in CHECK_TYPES:
                 problems.append(f"{where}: unknown check type {check.get('type')}")
+            for rel in _operand_paths(check):
+                if raw_in_repository(state.root, rel):
+                    problems.append(f"{where}: check {check.get('id')} reads {rel}, which "
+                                    f"lies in the raw output ({RAW_OUTPUT}) and may be "
+                                    "deleted at any time")
             if not check.get("id"):
                 problems.append(f"{where}: every check needs an id")
 

@@ -210,6 +210,17 @@ class ValidateChecksTheRecordForm(FixtureCase):
                                     for p in self.problems_after(
                                         lambda s, r=rel: s.update(path=r))))
 
+    def test_a_gate_result_naming_the_gate_directory_itself_is_refused(self) -> None:
+        # F59 of EVD-OS-REVIEW-112.
+        self.fx.gate_result("M0")
+        (gate_id,) = self.fx.gate_ids("M0")
+        self.path = self.fx.root / f"research/evidence/{gate_id}.yaml"
+        self.assertEqual(self.problems_after(lambda s: None), [])
+        problems = self.problems_after(lambda s: s.update(path=".imce-evidence/gates"))
+        self.assertTrue(any("whole-tree run's output lies under" in p
+                            or "output lies under .imce-evidence/gates" in p
+                            for p in problems), problems)
+
     def test_a_malformed_migration_inventory_is_refused(self) -> None:
         inventory = self.fx.root / model.RAW_MIGRATION
         inventory.parent.mkdir(parents=True, exist_ok=True)
@@ -257,14 +268,21 @@ class NothingNeedsTheRawOutput(FixtureCase):
         self.assertIsNotNone(before[3])
         return before
 
-    def reseal_and_glue_time(self) -> None:
+    def reseal_and_glue_time(self, delete: bool) -> None:
         claim = self.fx.root / "research/claims/CLM-CORE.yaml"
         sealed = yaml.safe_load(claim.read_text())["input_hashes"]
         ops.seal_claim(self.fx.state(), "CLM-CORE")
         self.assertEqual(yaml.safe_load(claim.read_text())["input_hashes"], sealed)
         self.fx.deliver("CTX-TIME", "time", "double", "claude", "codex")
-        for raw in (self.fx.root / ".imce-evidence").rglob("*.json"):
-            raw.write_text('{"passed": 0}')
+        own = self.fx.root / ".imce-evidence/CTX-TIME/tests-1.json"
+        self.assertTrue(own.is_file())
+        if delete:  # the node's own output too, just before its glue
+            shutil.rmtree(self.fx.root / ".imce-evidence")
+            self.assertFalse((self.fx.root / ".imce-evidence").exists())
+        else:
+            for raw in (self.fx.root / ".imce-evidence").rglob("*.json"):
+                raw.write_text('{"passed": 0}')
+            self.assertEqual(own.read_text(), '{"passed": 0}')
         ops.glue(self.fx.state(), "CTX-TIME")
         self.assertEqual(ops.context_health(self.fx.state(), "CTX-TIME"), [])
 
@@ -272,14 +290,14 @@ class NothingNeedsTheRawOutput(FixtureCase):
         before = self.glued_core_with_a_gate_pass()
         shutil.rmtree(self.fx.root / ".imce-evidence")
         self.assertEqual(self.answers(), before)
-        self.reseal_and_glue_time()
+        self.reseal_and_glue_time(delete=True)
 
     def test_changing_every_raw_output_changes_no_answer(self) -> None:
         before = self.glued_core_with_a_gate_pass()
         for raw in (self.fx.root / ".imce-evidence").rglob("*.json"):
             raw.write_text('{"passed": 0, "changed": true}')
         self.assertEqual(self.answers(), before)
-        self.reseal_and_glue_time()
+        self.reseal_and_glue_time(delete=False)
 
 
 class RawOutputIsNeverBound(FixtureCase):
@@ -314,6 +332,59 @@ class RawOutputIsNeverBound(FixtureCase):
         self.assertTrue(any("lies in the raw output" in p for p in validate(self.fx.state())))
         self.assertEqual(model.path_problems(self.fx.root, "core"), [])
 
+    def test_a_declared_or_default_export_in_raw_output_is_refused(self) -> None:
+        ctx = self.fx.root / "research/contexts/CTX-CORE.yaml"
+        base = ctx.read_text()
+        # Declared: the output itself is refused too (F53), the export names it.
+        ctx.write_text(base.replace("paths: [core]",
+                                    "paths: [core, .imce-evidence/CTX-CORE/previous.log]")
+                       + "exports: [.imce-evidence/CTX-CORE/previous.log]\n")
+        problems = validate(self.fx.state())
+        self.assertTrue(any("export .imce-evidence/CTX-CORE/previous.log lies in the raw "
+                            "output" in p for p in problems), problems)
+        # By default every output is exported.
+        ctx.write_text(base.replace("paths: [core]",
+                                    "paths: [core, .imce-evidence/CTX-CORE/previous.log]"))
+        problems = validate(self.fx.state())
+        self.assertTrue(any("export .imce-evidence/CTX-CORE/previous.log lies in the raw "
+                            "output" in p for p in problems), problems)
+        ctx.write_text(base + "exports: [core]\n")
+        self.assertFalse(any("raw output" in p for p in validate(self.fx.state())))
+
+    def test_an_output_in_raw_output_is_refused_even_when_not_exported(self) -> None:
+        ctx = self.fx.root / "research/contexts/CTX-CORE.yaml"
+        ctx.write_text(ctx.read_text().replace(
+            "paths: [core]", "paths: [core, .imce-evidence/CTX-CORE/previous.log]")
+            + "exports: [core]\n")
+        self.assertTrue(any("output .imce-evidence/CTX-CORE/previous.log lies in the raw "
+                            "output" in p for p in validate(self.fx.state())))
+
+    def test_an_overlap_operand_in_raw_output_is_refused(self) -> None:
+        ovl = self.fx.root / "research/overlaps/OVL-CORE-TIME.yaml"
+        base = ovl.read_text()
+        (self.fx.root / "core").mkdir(exist_ok=True)
+        (self.fx.root / "core/log").symlink_to("../.imce-evidence/CTX-CORE")
+        cases = {
+            "file_exists path": "  - id: extra\n    type: file_exists\n"
+                                "    path: .imce-evidence/CTX-CORE/previous.log\n",
+            "value_is file": "  - id: extra\n    type: value_is\n"
+                             "    file: .imce-evidence/CTX-CORE/previous.log\n"
+                             "    pointer: /ok\n    value: true\n",
+            "left.file": "  - id: extra\n    type: value_equal\n"
+                         "    left: {file: .imce-evidence/CTX-CORE/previous.log, pointer: /p}\n"
+                         "    right: {file: time/api.json, pointer: /precision}\n",
+            "right.file through a link": "  - id: extra\n    type: value_equal\n"
+                         "    left: {file: core/api.json, pointer: /precision}\n"
+                         "    right: {file: core/log/previous.log, pointer: /p}\n",
+        }
+        for name, check in cases.items():
+            with self.subTest(name):
+                ovl.write_text(base + check)
+                self.assertTrue(any("check extra reads" in p and "raw output" in p
+                                    for p in validate(self.fx.state())), name)
+        ovl.write_text(base)  # ordinary interface files: no such problem
+        self.assertFalse(any("raw output" in p for p in validate(self.fx.state())))
+
     def test_a_link_into_raw_output_counts_by_its_text_alone(self) -> None:
         write(self.fx.root, "core/api.json", "{}")
         (self.fx.root / "core/result").symlink_to("../.imce-evidence/CTX-CORE/previous.log")
@@ -334,6 +405,50 @@ class RawOutputIsNeverBound(FixtureCase):
                           ops.tested_hash(state, "CTX-CORE", "core"),
                           model.hash_path(self.fx.root, "core"),
                           model.hash_path(self.fx.root, "core", raw=True)), before)
+
+    def test_the_link_text_counts(self) -> None:
+        # F62 of EVD-OS-REVIEW-109: retargeting a link into raw output, to a
+        # target with the same bytes or to another missing one, is a change.
+        write(self.fx.root, "core/api.json", "{}")
+        write(self.fx.root, ".imce-evidence/CTX-CORE/same.log", "Ran 1 test\nOK\n")
+        link = self.fx.root / "core/result"
+
+        def hashes() -> tuple:
+            state = self.fx.state()
+            return (ops.inputs_digest(state, ["core"]),
+                    ops.tested_hash(state, "CTX-CORE", "core"),
+                    model.hash_path(self.fx.root, "core"),
+                    model.hash_path(self.fx.root, "core", raw=True))
+        seen = []
+        for target in ("../.imce-evidence/CTX-CORE/previous.log",
+                       "../.imce-evidence/CTX-CORE/same.log",
+                       "../.imce-evidence/CTX-CORE/missing-a.log",
+                       "../.imce-evidence/CTX-CORE/missing-b.log"):
+            if link.is_symlink():
+                link.unlink()
+            link.symlink_to(target)
+            seen.append(hashes())
+        for i in range(len(seen)):
+            for j in range(i + 1, len(seen)):
+                for k in range(4):
+                    self.assertNotEqual(seen[i][k], seen[j][k], (i, j, k))
+
+    def test_a_route_through_raw_output_counts_by_its_text_alone(self) -> None:
+        # F53 of EVD-OS-REVIEW-112: the route, not only the target, decides.
+        write(self.fx.root, "core/api.json", "{}")
+        (self.fx.root / "core/result").symlink_to("../.imce-evidence/../core/api.json")
+        self.fx.deliver("CTX-CORE", "core", "double", "claude", "codex")
+        ops.glue(self.fx.state(), "CTX-CORE")
+        state = self.fx.state()
+        before = (ops.inputs_digest(state, ["core"]), ops.tested_hash(state, "CTX-CORE", "core"),
+                  ops.review_subject(state, "CTX-CORE"))
+        shutil.rmtree(self.fx.root / ".imce-evidence")
+        state = self.fx.state()
+        self.assertEqual((ops.inputs_digest(state, ["core"]),
+                          ops.tested_hash(state, "CTX-CORE", "core"),
+                          ops.review_subject(state, "CTX-CORE")), before)
+        self.assertEqual(ops.context_health(state, "CTX-CORE"), [])
+        self.assertEqual(ops.claim_staleness(state, "CLM-CORE"), [])
 
     def test_a_glued_node_with_such_a_link_stays_sound_when_the_output_goes(self) -> None:
         write(self.fx.root, "core/api.json", "{}")
