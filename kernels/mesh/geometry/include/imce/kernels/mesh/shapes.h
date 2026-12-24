@@ -10,15 +10,36 @@
  * shape is a value type made by a factory that checks its data and returns
  * kInvalidArgument for data that does not define the shape.
  *
+ * Numeric contract (acceptance A2 of CTX-K-GEOMETRY), for every function
+ * of shapes.h, polytope.h and segment_intersection.h:
+ *
+ * - **Domain.** Every input number (coordinate, offset, radius, angle,
+ *   tolerance, normal component) is finite and either zero or of magnitude
+ *   in [kGeometryMinMagnitude, kGeometryMaxMagnitude] =
+ *   @f$[2^{-500}, 2^{500}]@f$. A function given any other number refuses
+ *   it with kInvalidArgument.
+ * - **Predicates.** Point classification, intersection, parallelism, the
+ *   centre of a radial map on a facet and degenerate simplices and segments
+ *   are decided with one relative tolerance, kGeometryTolerance
+ *   @f$\epsilon = 2^{-40}@f$, scaled by the largest input magnitude
+ *   @f$S@f$ of the call (the stored data of the shape and the points
+ *   passed; unit normals are directions and do not count). A configuration
+ *   within the band is reported as on the boundary, intersecting, parallel
+ *   or degenerate instead of being resolved.
+ * - **Accuracy.** Every other result is backward stable, not exact: it is
+ *   the exact result for inputs each perturbed by at most
+ *   GeometryBackwardError() @f$= (D + 1)^2\, 2^{-49}@f$ times @f$S@f$
+ *   (@f$16 (D + 1)^2@f$ units in the last place of @f$S@f$). Neither
+ *   compensated nor extended-precision arithmetic is used or required.
+ *
  * Point classification compares a level function @f$s(x)@f$ of the shape,
- * negative inside, zero on the boundary and positive outside, with a
- * caller's tolerance @f$\tau \ge 0@f$: kInside for @f$s < -\tau@f$,
- * kOutside for @f$s > \tau@f$ and kBoundary otherwise, all as computed
- * (rounding of @f$s@f$ is not bounded, so a point within rounding of the
- * boundary may be classified either side when @f$\tau = 0@f$). Each shape
- * documents its @f$s@f$; for the polytopal shapes it is the largest signed
- * distance to a facet hyperplane, for balls and spheres the distance to
- * the centre minus the radius.
+ * negative inside, zero on the boundary and positive outside, with the
+ * band @f$\tau + \epsilon S@f$ for a caller's tolerance @f$\tau \ge 0@f$:
+ * kInside for @f$s < -(\tau + \epsilon S)@f$, kOutside for
+ * @f$s > \tau + \epsilon S@f$ and kBoundary otherwise. Each shape
+ * documents its @f$s@f$ and its @f$S@f$; for the polytopal shapes @f$s@f$ is
+ * the largest signed distance to a facet hyperplane, for balls and spheres
+ * the distance to the centre minus the radius.
  * @ingroup imce_kernels
  */
 #ifndef IMCE_KERNELS_MESH_SHAPES_H_
@@ -52,19 +73,43 @@ using GeometryPoint = std::array<double, Dim>;
  * @ingroup imce_kernels
  */
 enum class PointLocation : std::uint8_t {
-  kInside,    ///< The level function is below @f$-\tau@f$.
-  kBoundary,  ///< The level function is within @f$\tau@f$ of zero.
-  kOutside,   ///< The level function is above @f$\tau@f$.
+  kInside,    ///< The level function is below @f$-(\tau + \epsilon S)@f$.
+  kBoundary,  ///< The level function is within @f$\tau + \epsilon S@f$ of zero.
+  kOutside,   ///< The level function is above @f$\tau + \epsilon S@f$.
 };
 
 /**
- * @brief The largest magnitude of a coordinate, offset, radius or length
- *   the geometry accepts, @f$2^{500}@f$: data beyond it is refused, so that
- *   dot products, norms, eliminations and distances of accepted data stay
- *   far from overflow.
+ * @brief The largest magnitude of an input number the geometry accepts,
+ *   @f$2^{500}@f$ (see the numeric contract in the file description).
  * @ingroup imce_kernels
  */
 inline constexpr double kGeometryMaxMagnitude = 0x1p500;
+
+/**
+ * @brief The smallest magnitude of a nonzero input number the geometry
+ *   accepts, @f$2^{-500}@f$.
+ * @ingroup imce_kernels
+ */
+inline constexpr double kGeometryMinMagnitude = 0x1p-500;
+
+/**
+ * @brief The relative tolerance @f$\epsilon = 2^{-40}@f$ of every predicate,
+ *   scaled by the largest input magnitude of the call.
+ * @ingroup imce_kernels
+ */
+inline constexpr double kGeometryTolerance = 0x1p-40;
+
+/**
+ * @brief The documented relative backward error of the results that are not
+ *   predicates: @f$(D + 1)^2\, 2^{-49}@f$.
+ * @param[in] dim The dimension @f$D@f$.
+ * @return The bound, relative to the largest input magnitude of the call.
+ * @ingroup imce_kernels
+ */
+[[nodiscard]] constexpr double GeometryBackwardError(std::size_t dim) noexcept {
+  const auto n = static_cast<double>(dim + 1);
+  return n * n * 0x1p-49;
+}
 
 namespace internal_kernels_shapes {
 
@@ -133,7 +178,8 @@ template <std::size_t Dim>
  * @param[in] norm @f$N@f$.
  * @param[in] e The exponent.
  * @return The quotient (correctly rounded up to a second rounding of a
- *   subnormal result; infinite only when the quotient is beyond the range).
+ *   subnormal result, which no data in the domain produces; infinite only
+ *   when the quotient is beyond the range).
  */
 [[nodiscard]] inline double DivideScaled(double x, double norm,
                                          int e) noexcept {
@@ -247,29 +293,58 @@ template <std::size_t Dim>
 }
 
 /**
- * @brief Whether every component of a point is finite and at most
- *   kGeometryMaxMagnitude in magnitude.
- * @param[in] p The point.
- * @return True when the point is in range.
+ * @brief Whether a number is in the domain: finite and zero or of magnitude
+ *   in [kGeometryMinMagnitude, kGeometryMaxMagnitude].
+ * @param[in] c The number.
+ * @return True when the number is in the domain.
  */
-template <std::size_t Dim>
-[[nodiscard]] inline bool InRange(const GeometryPoint<Dim>& p) noexcept {
-  return std::ranges::all_of(
-      p, [](double c) { return std::fabs(c) <= kGeometryMaxMagnitude; });
+[[nodiscard]] inline bool InDomain(double c) noexcept {
+  const double a = std::fabs(c);
+  return c == 0.0 || (a >= kGeometryMinMagnitude && a <= kGeometryMaxMagnitude);
 }
 
 /**
- * @brief Classifies a level-function value with a tolerance.
+ * @brief Whether every component of a point is in the domain.
+ * @param[in] p The point.
+ * @return True when every component is in the domain.
+ */
+template <std::size_t Dim>
+[[nodiscard]] inline bool InDomain(const GeometryPoint<Dim>& p) noexcept {
+  return std::ranges::all_of(p, [](double c) { return InDomain(c); });
+}
+
+/**
+ * @brief The status of a point outside the domain.
+ * @return kInvalidArgument.
+ */
+[[nodiscard]] inline Status OutsideDomain() noexcept {
+  return Status(ErrorCode::kInvalidArgument,
+                "a coordinate is not finite, or not zero and outside "
+                "[kGeometryMinMagnitude, kGeometryMaxMagnitude]");
+}
+
+/**
+ * @brief The predicate band @f$\tau + \epsilon S@f$.
+ * @param[in] tolerance The caller's tolerance @f$\tau@f$.
+ * @param[in] scale The largest input magnitude @f$S@f$ of the call.
+ * @return The band.
+ */
+[[nodiscard]] inline double Band(double tolerance, double scale) noexcept {
+  return tolerance + (kGeometryTolerance * scale);
+}
+
+/**
+ * @brief Classifies a level-function value with a band.
  * @param[in] level The level function at the point.
- * @param[in] tolerance The tolerance @f$\tau \ge 0@f$.
+ * @param[in] band The band @f$\tau + \epsilon S@f$.
  * @return The location.
  */
 [[nodiscard]] inline PointLocation FromLevel(double level,
-                                             double tolerance) noexcept {
-  if (level < -tolerance) {
+                                             double band) noexcept {
+  if (level < -band) {
     return PointLocation::kInside;
   }
-  if (level > tolerance) {
+  if (level > band) {
     return PointLocation::kOutside;
   }
   return PointLocation::kBoundary;
@@ -279,18 +354,18 @@ template <std::size_t Dim>
  * @brief Checks the arguments of a classification.
  * @param[in] x The point.
  * @param[in] tolerance The tolerance.
- * @return OK, or kInvalidArgument for a point that is not finite or a
- *   tolerance that is negative or not finite.
+ * @return OK, or kInvalidArgument for a point outside the domain or a
+ *   tolerance that is negative or outside the domain.
  */
 template <std::size_t Dim>
 [[nodiscard]] inline Status CheckClassify(const GeometryPoint<Dim>& x,
                                           double tolerance) noexcept {
-  if (!Finite(x)) {
-    return Status(ErrorCode::kInvalidArgument, "the point is not finite");
+  if (!InDomain(x)) {
+    return OutsideDomain();
   }
-  if (!std::isfinite(tolerance) || tolerance < 0.0) {
+  if (!InDomain(tolerance) || tolerance < 0.0) {
     return Status(ErrorCode::kInvalidArgument,
-                  "the tolerance is negative or not finite");
+                  "the tolerance is negative or outside the domain");
   }
   return Status::Ok();
 }
@@ -390,20 +465,16 @@ template <std::size_t Dim>
  * @brief The unit vector @f$(x - c) / |x - c|@f$, normalised with scaling.
  * @param[in] x The point.
  * @param[in] centre The centre @f$c@f$.
- * @return The vector, or kInvalidArgument for a point that is not finite,
- *   a difference that overflows or @f$x = c@f$.
+ * @return The vector, or kInvalidArgument for a point outside the domain
+ *   or @f$x = c@f$.
  */
 template <std::size_t Dim>
 [[nodiscard]] inline Result<GeometryPoint<Dim>> RadialNormal(
     const GeometryPoint<Dim>& x, const GeometryPoint<Dim>& centre) noexcept {
-  if (!Finite(x)) {
-    return Status(ErrorCode::kInvalidArgument, "the point is not finite");
+  if (!InDomain(x)) {
+    return OutsideDomain();
   }
   const GeometryPoint<Dim> d = Subtract(x, centre);
-  if (!Finite(d)) {
-    return Status(ErrorCode::kInvalidArgument,
-                  "the point is too far from the centre");
-  }
   GeometryPoint<Dim> unit{};
   double unused = 0.0;
   if (!Normalise(d, 0.0, unit, unused)) {
@@ -470,7 +541,8 @@ template <std::size_t Dim>
  * coordinate map takes the reference cube @f$[0, 1]^D@f$ affinely onto the
  * box. The level function is
  * @f$s(x) = \max_k \max(\ell_k - x_k, x_k - u_k)@f$, the signed distance
- * inside and the largest axis distance outside.
+ * inside and the largest axis distance outside; @f$S@f$ is the largest
+ * magnitude of the corners and the point.
  * @tparam Dim The dimension, at least 1.
  * @ingroup imce_kernels
  */
@@ -522,12 +594,16 @@ class Orthotope {
   /**
    * @brief The coordinate map @f$x_k = (1 - \xi_k) \ell_k + \xi_k u_k@f$
    *   from the reference cube; exact at the corners of the cube.
-   * @param[in] xi Reference coordinates (any values; the cube is
-   *   @f$[0, 1]^D@f$).
-   * @return The point @f$x@f$.
+   * @param[in] xi Reference coordinates (any values in the domain; the
+   *   cube is @f$[0, 1]^D@f$).
+   * @return The point @f$x@f$, or kInvalidArgument for coordinates outside
+   *   the domain.
    */
-  [[nodiscard]] GeometryPoint<Dim> Map(
+  [[nodiscard]] Result<GeometryPoint<Dim>> Map(
       const GeometryPoint<Dim>& xi) const noexcept {
+    if (!internal_kernels_shapes::InDomain(xi)) {
+      return internal_kernels_shapes::OutsideDomain();
+    }
     GeometryPoint<Dim> x{};
     for (std::size_t k = 0; k < Dim; ++k) {
       x[k] = ((1.0 - xi[k]) * lower_[k]) + (xi[k] * upper_[k]);
@@ -538,10 +614,14 @@ class Orthotope {
   /**
    * @brief The inverse map @f$\xi_k = (x_k - \ell_k) / (u_k - \ell_k)@f$.
    * @param[in] x A point.
-   * @return Its reference coordinates.
+   * @return Its reference coordinates, or kInvalidArgument for a point
+   *   outside the domain.
    */
-  [[nodiscard]] GeometryPoint<Dim> Inverse(
+  [[nodiscard]] Result<GeometryPoint<Dim>> Inverse(
       const GeometryPoint<Dim>& x) const noexcept {
+    if (!internal_kernels_shapes::InDomain(x)) {
+      return internal_kernels_shapes::OutsideDomain();
+    }
     GeometryPoint<Dim> xi{};
     for (std::size_t k = 0; k < Dim; ++k) {
       xi[k] = (x[k] - lower_[k]) / (upper_[k] - lower_[k]);
@@ -552,22 +632,23 @@ class Orthotope {
   /**
    * @brief The level function @f$s(x)@f$ (see the class description).
    * @param[in] x A point.
-   * @return @f$s(x)@f$.
+   * @return @f$s(x)@f$, or kInvalidArgument for a point outside the domain.
    */
-  [[nodiscard]] double Level(const GeometryPoint<Dim>& x) const noexcept {
-    double level = -std::numeric_limits<double>::infinity();
-    for (std::size_t k = 0; k < Dim; ++k) {
-      level = std::fmax(level, std::fmax(lower_[k] - x[k], x[k] - upper_[k]));
+  [[nodiscard]] Result<double> Level(
+      const GeometryPoint<Dim>& x) const noexcept {
+    if (!internal_kernels_shapes::InDomain(x)) {
+      return internal_kernels_shapes::OutsideDomain();
     }
-    return level;
+    return LevelOf(x);
   }
 
   /**
-   * @brief Classifies a point by Level() and a tolerance.
+   * @brief Classifies a point by Level() and the band
+   *   @f$\tau + \epsilon S@f$ (see the file description).
    * @param[in] x The point.
    * @param[in] tolerance The tolerance @f$\tau \ge 0@f$.
-   * @return The location, or kInvalidArgument for a point that is not
-   *   finite or a tolerance that is negative or not finite.
+   * @return The location, or kInvalidArgument for a point outside the
+   *   domain or a tolerance that is negative or outside the domain.
    */
   [[nodiscard]] Result<PointLocation> Classify(
       const GeometryPoint<Dim>& x, double tolerance) const noexcept {
@@ -575,7 +656,10 @@ class Orthotope {
         !s.ok()) {
       return s;
     }
-    return internal_kernels_shapes::FromLevel(Level(x), tolerance);
+    return internal_kernels_shapes::FromLevel(
+        LevelOf(x),
+        internal_kernels_shapes::Band(
+            tolerance, std::fmax(scale_, internal_kernels_shapes::MaxAbs(x))));
   }
 
  private:
@@ -586,29 +670,40 @@ class Orthotope {
 
   Orthotope(const GeometryPoint<Dim>& lower,
             const GeometryPoint<Dim>& upper) noexcept
-      : lower_(lower), upper_(upper) {}
+      : lower_(lower),
+        upper_(upper),
+        scale_(std::fmax(internal_kernels_shapes::MaxAbs(lower),
+                         internal_kernels_shapes::MaxAbs(upper))) {}
+
+  // The level function of a point in the domain.
+  [[nodiscard]] double LevelOf(const GeometryPoint<Dim>& x) const noexcept {
+    double level = -std::numeric_limits<double>::infinity();
+    for (std::size_t k = 0; k < Dim; ++k) {
+      level = std::fmax(level, std::fmax(lower_[k] - x[k], x[k] - upper_[k]));
+    }
+    return level;
+  }
 
   GeometryPoint<Dim> lower_;
   GeometryPoint<Dim> upper_;
+  double scale_;  // The largest magnitude of the corners.
 };
 
 /**
  * @brief The orthotope @f$\prod_k [\ell_k, u_k]@f$.
  * @param[in] lower The lower corner @f$\ell@f$.
  * @param[in] upper The upper corner @f$u@f$.
- * @return The orthotope, or kInvalidArgument for a corner coordinate that
- *   is not finite or beyond kGeometryMaxMagnitude in magnitude, or
- *   @f$u_k \le \ell_k@f$ for some @f$k@f$.
+ * @return The orthotope, or kInvalidArgument for a corner coordinate
+ *   outside the domain or @f$u_k \le \ell_k@f$ for some @f$k@f$.
  * @ingroup imce_kernels
  */
 template <std::size_t Dim>
   requires(Dim >= 1)
 [[nodiscard]] Result<Orthotope<Dim>> MakeOrthotope(
     const GeometryPoint<Dim>& lower, const GeometryPoint<Dim>& upper) noexcept {
-  if (!internal_kernels_shapes::InRange(lower) ||
-      !internal_kernels_shapes::InRange(upper)) {
-    return Status(ErrorCode::kInvalidArgument,
-                  "a corner is not finite or beyond kGeometryMaxMagnitude");
+  if (!internal_kernels_shapes::InDomain(lower) ||
+      !internal_kernels_shapes::InDomain(upper)) {
+    return internal_kernels_shapes::OutsideDomain();
   }
   for (std::size_t k = 0; k < Dim; ++k) {
     if (!(lower[k] < upper[k])) {
@@ -633,7 +728,8 @@ template <std::size_t Dim>
  * and its offset @f$c_i@f$ is the mean of @f$n_i \cdot v_j@f$ over its
  * vertices @f$j \ne i@f$. The level function is
  * @f$s(x) = \max_i (n_i \cdot x - c_i)@f$, the largest signed distance to a
- * facet hyperplane. The map and its inverse are computed with the LU
+ * facet hyperplane; @f$S@f$ is the largest magnitude of the vertices and
+ * the point. The map and its inverse are computed with the LU
  * factorisation (partial pivoting) of @f$J@f$.
  * @tparam Dim The dimension, at least 1.
  * @ingroup imce_kernels
@@ -703,10 +799,14 @@ class Simplex {
    *   @f$\lambda_0 = 1 - \sum_k \xi_k@f$, so that it returns each vertex
    *   exactly at its reference vertex (0 and the unit vectors).
    * @param[in] xi Reference coordinates.
-   * @return The point.
+   * @return The point, or kInvalidArgument for coordinates outside the
+   *   domain.
    */
-  [[nodiscard]] GeometryPoint<Dim> Map(
+  [[nodiscard]] Result<GeometryPoint<Dim>> Map(
       const GeometryPoint<Dim>& xi) const noexcept {
+    if (!internal_kernels_shapes::InDomain(xi)) {
+      return internal_kernels_shapes::OutsideDomain();
+    }
     double lambda0 = 1.0;
     for (const double c : xi) {
       lambda0 -= c;
@@ -724,10 +824,14 @@ class Simplex {
   /**
    * @brief The inverse map @f$\xi = J^{-1} (x - v_0)@f$.
    * @param[in] x A point.
-   * @return Its reference coordinates.
+   * @return Its reference coordinates, or kInvalidArgument for a point
+   *   outside the domain.
    */
-  [[nodiscard]] GeometryPoint<Dim> Inverse(
+  [[nodiscard]] Result<GeometryPoint<Dim>> Inverse(
       const GeometryPoint<Dim>& x) const noexcept {
+    if (!internal_kernels_shapes::InDomain(x)) {
+      return internal_kernels_shapes::OutsideDomain();
+    }
     return internal_kernels_shapes::Solve(
         lu_, internal_kernels_shapes::Subtract(x, vertices_[0]));
   }
@@ -735,11 +839,16 @@ class Simplex {
   /**
    * @brief The barycentric coordinates of a point.
    * @param[in] x A point.
-   * @return @f$(\lambda_0, \dots, \lambda_D)@f$ from Inverse().
+   * @return @f$(\lambda_0, \dots, \lambda_D)@f$ from Inverse(), or
+   *   kInvalidArgument for a point outside the domain.
    */
-  [[nodiscard]] std::array<double, Dim + 1> Barycentric(
+  [[nodiscard]] Result<std::array<double, Dim + 1>> Barycentric(
       const GeometryPoint<Dim>& x) const noexcept {
-    const GeometryPoint<Dim> xi = Inverse(x);
+    Result<GeometryPoint<Dim>> inverse = Inverse(x);
+    if (!inverse.ok()) {
+      return inverse.status();
+    }
+    const GeometryPoint<Dim>& xi = *inverse;
     std::array<double, Dim + 1> lambda{};
     double sum = 0.0;
     for (std::size_t k = 0; k < Dim; ++k) {
@@ -753,23 +862,23 @@ class Simplex {
   /**
    * @brief The level function @f$s(x)@f$ (see the class description).
    * @param[in] x A point.
-   * @return @f$s(x)@f$.
+   * @return @f$s(x)@f$, or kInvalidArgument for a point outside the domain.
    */
-  [[nodiscard]] double Level(const GeometryPoint<Dim>& x) const noexcept {
-    double level = -std::numeric_limits<double>::infinity();
-    for (std::size_t i = 0; i <= Dim; ++i) {
-      level = std::fmax(
-          level, internal_kernels_shapes::Dot(normals_[i], x) - offsets_[i]);
+  [[nodiscard]] Result<double> Level(
+      const GeometryPoint<Dim>& x) const noexcept {
+    if (!internal_kernels_shapes::InDomain(x)) {
+      return internal_kernels_shapes::OutsideDomain();
     }
-    return level;
+    return LevelOf(x);
   }
 
   /**
-   * @brief Classifies a point by Level() and a tolerance.
+   * @brief Classifies a point by Level() and the band
+   *   @f$\tau + \epsilon S@f$ (see the file description).
    * @param[in] x The point.
    * @param[in] tolerance The tolerance @f$\tau \ge 0@f$.
-   * @return The location, or kInvalidArgument for a point that is not
-   *   finite or a tolerance that is negative or not finite.
+   * @return The location, or kInvalidArgument for a point outside the
+   *   domain or a tolerance that is negative or outside the domain.
    */
   [[nodiscard]] Result<PointLocation> Classify(
       const GeometryPoint<Dim>& x, double tolerance) const noexcept {
@@ -777,7 +886,10 @@ class Simplex {
         !s.ok()) {
       return s;
     }
-    return internal_kernels_shapes::FromLevel(Level(x), tolerance);
+    return internal_kernels_shapes::FromLevel(
+        LevelOf(x),
+        internal_kernels_shapes::Band(
+            tolerance, std::fmax(scale_, internal_kernels_shapes::MaxAbs(x))));
   }
 
  private:
@@ -789,6 +901,9 @@ class Simplex {
   Simplex(const Vertices& vertices,
           const internal_kernels_shapes::Lu<Dim>& lu) noexcept
       : vertices_(vertices), lu_(lu) {
+    for (const GeometryPoint<Dim>& v : vertices_) {
+      scale_ = std::fmax(scale_, internal_kernels_shapes::MaxAbs(v));
+    }
     // Row k of J^{-1} is the gradient of lambda_{k+1}: solve J^T g = e_k
     // through the columns of J^{-1}, which are J^{-1} e_j.
     internal_kernels_shapes::Square<Dim> inverse{};
@@ -810,10 +925,22 @@ class Simplex {
     SetFacet(0, gradient0);
   }
 
+  // The level function of a point in the domain.
+  [[nodiscard]] double LevelOf(const GeometryPoint<Dim>& x) const noexcept {
+    double level = -std::numeric_limits<double>::infinity();
+    for (std::size_t i = 0; i <= Dim; ++i) {
+      level = std::fmax(
+          level, internal_kernels_shapes::Dot(normals_[i], x) - offsets_[i]);
+    }
+    return level;
+  }
+
   // Sets facet i from the gradient of lambda_i: the unit normal by scaled
   // normalisation, the offset as the sum of n . v_j / Dim (each term divided
-  // first). A value that is not finite leaves the facet invalid (Valid()).
+  // first), and |gradient|, the reciprocal of the height of v_i over the
+  // facet. A value that is not finite leaves the facet invalid (Valid()).
   void SetFacet(std::size_t i, const GeometryPoint<Dim>& gradient) noexcept {
+    gradient_norms_[i] = internal_kernels_shapes::Norm(gradient);
     GeometryPoint<Dim> minus{};
     for (std::size_t k = 0; k < Dim; ++k) {
       minus[k] = -gradient[k];
@@ -836,6 +963,17 @@ class Simplex {
     offsets_[i] = offset;
   }
 
+  // Whether every height 1 / |grad lambda_i| exceeds the band epsilon S,
+  // compared as |grad lambda_i| epsilon S < 1.
+  [[nodiscard]] bool Thick() const noexcept {
+    for (std::size_t i = 0; i <= Dim; ++i) {
+      if (!(gradient_norms_[i] * (kGeometryTolerance * scale_) < 1.0)) {
+        return false;
+      }
+    }
+    return true;
+  }
+
   // Whether every facet normal and offset is finite.
   [[nodiscard]] bool Valid() const noexcept {
     for (std::size_t i = 0; i <= Dim; ++i) {
@@ -851,21 +989,26 @@ class Simplex {
   internal_kernels_shapes::Lu<Dim> lu_;
   std::array<GeometryPoint<Dim>, Dim + 1> normals_{};
   std::array<double, Dim + 1> offsets_{};
+  std::array<double, Dim + 1> gradient_norms_{};
+  double scale_ = 0.0;  // The largest magnitude of the vertices.
 };
 
 /**
  * @brief The simplex with the given vertices.
  *
- * The simplex is refused as degenerate when
- * @f$|\det J| \le 2^{-40} \prod_k |v_{k+1} - v_0|@f$ (Hadamard's bound
- * times @f$2^{-40}@f$: the vertices are affinely dependent to about
- * @f$10^{-12}@f$ relative, or exactly), both sides compared as products
- * kept as a mantissa and a power of two.
+ * The simplex is refused as degenerate when a vertex is within the band
+ * @f$\epsilon S@f$ of the hyperplane of its opposite facet, @f$S@f$ the
+ * largest magnitude of the vertices: when a computed height
+ * @f$1 / |\nabla\lambda_i|@f$ is at most @f$\epsilon S@f$ (or the
+ * factorisation meets a zero pivot). The heights are computed from the
+ * inverse of @f$J@f$, whose condition is then below about
+ * @f$2 \sqrt{D} / \epsilon@f$, to a relative error far below 1 %, so only a
+ * simplex whose least height is within about 1 % of the band edge may be
+ * decided either way.
  * @param[in] vertices The vertices @f$v_0, \dots, v_D@f$.
- * @return The simplex, or kInvalidArgument for a vertex coordinate that is
- *   not finite or beyond kGeometryMaxMagnitude in magnitude, a zero edge
- *   @f$v_{k+1} - v_0@f$, a degenerate simplex, or a facet normal or offset
- *   that is not finite (not seen for data in range; a defensive check).
+ * @return The simplex, or kInvalidArgument for a vertex coordinate outside
+ *   the domain, a degenerate simplex, or a facet normal or offset that is
+ *   not finite (not seen for data in the domain; a defensive check).
  * @ingroup imce_kernels
  */
 template <std::size_t Dim>
@@ -873,35 +1016,27 @@ template <std::size_t Dim>
 [[nodiscard]] Result<Simplex<Dim>> MakeSimplex(
     const std::array<GeometryPoint<Dim>, Dim + 1>& vertices) noexcept {
   for (const GeometryPoint<Dim>& v : vertices) {
-    if (!internal_kernels_shapes::InRange(v)) {
-      return Status(ErrorCode::kInvalidArgument,
-                    "a vertex is not finite or beyond kGeometryMaxMagnitude");
+    if (!internal_kernels_shapes::InDomain(v)) {
+      return internal_kernels_shapes::OutsideDomain();
     }
   }
   internal_kernels_shapes::Square<Dim> jacobian{};
-  internal_kernels_shapes::ScaledProduct hadamard;
   for (std::size_t j = 0; j < Dim; ++j) {
     const GeometryPoint<Dim> edge =
         internal_kernels_shapes::Subtract(vertices[j + 1], vertices[0]);
-    const double length = internal_kernels_shapes::Norm(edge);
-    if (length == 0.0) {
-      return Status(ErrorCode::kInvalidArgument, "an edge is zero");
-    }
-    hadamard.Multiply(length);
     for (std::size_t k = 0; k < Dim; ++k) {
       jacobian[k][j] = edge[k];
     }
   }
   const internal_kernels_shapes::Lu<Dim> lu =
       internal_kernels_shapes::Factorise(jacobian);
-  // log2 |det J| > log2(product of the edge lengths) - 40, compared on the
-  // scaled products so that neither overflows.
-  constexpr double kDegenerateLog2 = -40.0;
-  if (lu.determinant.mantissa == 0.0 ||
-      !(lu.determinant.Log2() > hadamard.Log2() + kDegenerateLog2)) {
+  if (lu.determinant.mantissa == 0.0) {
     return Status(ErrorCode::kInvalidArgument, "the simplex is degenerate");
   }
   Simplex<Dim> simplex(vertices, lu);
+  if (!simplex.Thick()) {
+    return Status(ErrorCode::kInvalidArgument, "the simplex is degenerate");
+  }
   if (!simplex.Valid()) {
     return Status(ErrorCode::kInvalidArgument,
                   "a facet normal or offset is not representable");
@@ -914,7 +1049,8 @@ template <std::size_t Dim>
  *   MakeBall().
  *
  * The coordinate map takes the unit ball onto it, @f$x = c + r y@f$. The
- * level function is @f$s(x) = |x - c| - r@f$.
+ * level function is @f$s(x) = |x - c| - r@f$; @f$S@f$ is the largest
+ * magnitude of the centre, the radius and the point.
  * @tparam Dim The dimension, at least 1.
  * @ingroup imce_kernels
  */
@@ -940,8 +1076,8 @@ class Ball {
    * @brief The outward unit normal of the sphere through a point,
    *   @f$(x - c) / |x - c|@f$.
    * @param[in] x A point other than the centre.
-   * @return The normal, or kInvalidArgument for the centre, a point that
-   *   is not finite or a difference @f$x - c@f$ that overflows.
+   * @return The normal, or kInvalidArgument for the centre or a point
+   *   outside the domain.
    */
   [[nodiscard]] Result<GeometryPoint<Dim>> Normal(
       const GeometryPoint<Dim>& x) const noexcept {
@@ -951,10 +1087,14 @@ class Ball {
   /**
    * @brief The coordinate map @f$x = c + r y@f$ from the unit ball.
    * @param[in] y Reference coordinates.
-   * @return The point.
+   * @return The point, or kInvalidArgument for coordinates outside the
+   *   domain.
    */
-  [[nodiscard]] GeometryPoint<Dim> Map(
+  [[nodiscard]] Result<GeometryPoint<Dim>> Map(
       const GeometryPoint<Dim>& y) const noexcept {
+    if (!internal_kernels_shapes::InDomain(y)) {
+      return internal_kernels_shapes::OutsideDomain();
+    }
     GeometryPoint<Dim> x{};
     for (std::size_t k = 0; k < Dim; ++k) {
       x[k] = centre_[k] + (radius_ * y[k]);
@@ -965,10 +1105,14 @@ class Ball {
   /**
    * @brief The inverse map @f$y = (x - c) / r@f$.
    * @param[in] x A point.
-   * @return Its reference coordinates.
+   * @return Its reference coordinates, or kInvalidArgument for a point
+   *   outside the domain.
    */
-  [[nodiscard]] GeometryPoint<Dim> Inverse(
+  [[nodiscard]] Result<GeometryPoint<Dim>> Inverse(
       const GeometryPoint<Dim>& x) const noexcept {
+    if (!internal_kernels_shapes::InDomain(x)) {
+      return internal_kernels_shapes::OutsideDomain();
+    }
     GeometryPoint<Dim> y{};
     for (std::size_t k = 0; k < Dim; ++k) {
       y[k] = (x[k] - centre_[k]) / radius_;
@@ -979,20 +1123,23 @@ class Ball {
   /**
    * @brief The level function @f$|x - c| - r@f$.
    * @param[in] x A point.
-   * @return @f$s(x)@f$.
+   * @return @f$s(x)@f$, or kInvalidArgument for a point outside the domain.
    */
-  [[nodiscard]] double Level(const GeometryPoint<Dim>& x) const noexcept {
-    return internal_kernels_shapes::Norm(
-               internal_kernels_shapes::Subtract(x, centre_)) -
-           radius_;
+  [[nodiscard]] Result<double> Level(
+      const GeometryPoint<Dim>& x) const noexcept {
+    if (!internal_kernels_shapes::InDomain(x)) {
+      return internal_kernels_shapes::OutsideDomain();
+    }
+    return LevelOf(x);
   }
 
   /**
-   * @brief Classifies a point by Level() and a tolerance.
+   * @brief Classifies a point by Level() and the band
+   *   @f$\tau + \epsilon S@f$ (see the file description).
    * @param[in] x The point.
    * @param[in] tolerance The tolerance @f$\tau \ge 0@f$.
-   * @return The location, or kInvalidArgument for a point that is not
-   *   finite or a tolerance that is negative or not finite.
+   * @return The location, or kInvalidArgument for a point outside the
+   *   domain or a tolerance that is negative or outside the domain.
    */
   [[nodiscard]] Result<PointLocation> Classify(
       const GeometryPoint<Dim>& x, double tolerance) const noexcept {
@@ -1000,7 +1147,10 @@ class Ball {
         !s.ok()) {
       return s;
     }
-    return internal_kernels_shapes::FromLevel(Level(x), tolerance);
+    return internal_kernels_shapes::FromLevel(
+        LevelOf(x),
+        internal_kernels_shapes::Band(
+            tolerance, std::fmax(scale_, internal_kernels_shapes::MaxAbs(x))));
   }
 
  private:
@@ -1010,10 +1160,20 @@ class Ball {
                                   double radius) noexcept;
 
   Ball(const GeometryPoint<Dim>& centre, double radius) noexcept
-      : centre_(centre), radius_(radius) {}
+      : centre_(centre),
+        radius_(radius),
+        scale_(std::fmax(internal_kernels_shapes::MaxAbs(centre), radius)) {}
+
+  // The level function of a point in the domain.
+  [[nodiscard]] double LevelOf(const GeometryPoint<Dim>& x) const noexcept {
+    return internal_kernels_shapes::Norm(
+               internal_kernels_shapes::Subtract(x, centre_)) -
+           radius_;
+  }
 
   GeometryPoint<Dim> centre_;
   double radius_;
+  double scale_;  // The largest magnitude of the centre and the radius.
 };
 
 /**
@@ -1021,22 +1181,19 @@ class Ball {
  * @param[in] centre The centre @f$c@f$.
  * @param[in] radius The radius @f$r@f$.
  * @return The ball, or kInvalidArgument for a centre coordinate or radius
- *   that is not finite or beyond kGeometryMaxMagnitude, or a radius that
- *   is not positive.
+ *   outside the domain, or a radius that is not positive.
  * @ingroup imce_kernels
  */
 template <std::size_t Dim>
   requires(Dim >= 1)
 [[nodiscard]] Result<Ball<Dim>> MakeBall(const GeometryPoint<Dim>& centre,
                                          double radius) noexcept {
-  if (!internal_kernels_shapes::InRange(centre)) {
-    return Status(ErrorCode::kInvalidArgument,
-                  "the centre is not finite or beyond kGeometryMaxMagnitude");
+  if (!internal_kernels_shapes::InDomain(centre) ||
+      !internal_kernels_shapes::InDomain(radius)) {
+    return internal_kernels_shapes::OutsideDomain();
   }
-  if (!(radius > 0.0) || !(radius <= kGeometryMaxMagnitude)) {
-    return Status(ErrorCode::kInvalidArgument,
-                  "the radius is not positive and at most "
-                  "kGeometryMaxMagnitude");
+  if (!(radius > 0.0)) {
+    return Status(ErrorCode::kInvalidArgument, "the radius is not positive");
   }
   return Ball<Dim>(centre, radius);
 }
@@ -1054,7 +1211,8 @@ template <std::size_t Dim>
  * (1-based). Its area element is
  * @f$r^{D-1} \prod_{j=1}^{D-2} \sin^{D-1-j}\varphi_j@f$. The level function
  * is @f$s(x) = |x - c| - r@f$, so kInside means inside the enclosed ball
- * and kBoundary means on the sphere within the tolerance.
+ * and kBoundary means on the sphere within the band; @f$S@f$ is the largest
+ * magnitude of the centre, the radius and the point.
  * @tparam Dim The dimension of the space, at least 2.
  * @ingroup imce_kernels
  */
@@ -1086,8 +1244,8 @@ class Sphere {
   /**
    * @brief The outward unit normal @f$(x - c) / |x - c|@f$.
    * @param[in] x A point other than the centre.
-   * @return The normal, or kInvalidArgument for the centre, a point that
-   *   is not finite or a difference @f$x - c@f$ that overflows.
+   * @return The normal, or kInvalidArgument for the centre or a point
+   *   outside the domain.
    */
   [[nodiscard]] Result<GeometryPoint<Dim>> Normal(
       const GeometryPoint<Dim>& x) const noexcept {
@@ -1098,9 +1256,14 @@ class Sphere {
    * @brief The coordinate map from hyperspherical angles (see the class
    *   description).
    * @param[in] phi The angles.
-   * @return The point of the sphere.
+   * @return The point of the sphere, or kInvalidArgument for an angle
+   *   outside the domain.
    */
-  [[nodiscard]] GeometryPoint<Dim> Map(const Angles& phi) const noexcept {
+  [[nodiscard]] Result<GeometryPoint<Dim>> Map(
+      const Angles& phi) const noexcept {
+    if (!internal_kernels_shapes::InDomain(phi)) {
+      return internal_kernels_shapes::OutsideDomain();
+    }
     GeometryPoint<Dim> x{};
     double product = radius_;
     for (std::size_t k = 0; k + 1 < Dim; ++k) {
@@ -1119,19 +1282,15 @@ class Sphere {
    *   @f$\varphi_{D-1} = \operatorname{atan2}(x_D - c_D, x_{D-1} -
    *   c_{D-1})@f$ taken in @f$[0, 2\pi)@f$.
    * @param[in] x A point other than the centre.
-   * @return The angles, or kInvalidArgument for the centre, a point that is
-   *   not finite or a difference @f$x - c@f$ that overflows.
+   * @return The angles, or kInvalidArgument for the centre or a point
+   *   outside the domain.
    */
   [[nodiscard]] Result<Angles> Inverse(
       const GeometryPoint<Dim>& x) const noexcept {
-    if (!internal_kernels_shapes::Finite(x)) {
-      return Status(ErrorCode::kInvalidArgument, "the point is not finite");
+    if (!internal_kernels_shapes::InDomain(x)) {
+      return internal_kernels_shapes::OutsideDomain();
     }
     const GeometryPoint<Dim> d = internal_kernels_shapes::Subtract(x, centre_);
-    if (!internal_kernels_shapes::Finite(d)) {
-      return Status(ErrorCode::kInvalidArgument,
-                    "the point is too far from the centre");
-    }
     if (internal_kernels_shapes::MaxAbs(d) == 0.0) {
       return Status(ErrorCode::kInvalidArgument, "the centre has no angles");
     }
@@ -1155,9 +1314,13 @@ class Sphere {
    * @brief The area element of the coordinate map, every factor
    *   accumulated as a mantissa and a power of two.
    * @param[in] phi The angles.
-   * @return @f$r^{D-1} \prod_{j=1}^{D-2} \sin^{D-1-j}\varphi_j@f$.
+   * @return @f$r^{D-1} \prod_{j=1}^{D-2} \sin^{D-1-j}\varphi_j@f$, or
+   *   kInvalidArgument for an angle outside the domain.
    */
-  [[nodiscard]] double AreaElement(const Angles& phi) const noexcept {
+  [[nodiscard]] Result<double> AreaElement(const Angles& phi) const noexcept {
+    if (!internal_kernels_shapes::InDomain(phi)) {
+      return internal_kernels_shapes::OutsideDomain();
+    }
     internal_kernels_shapes::ScaledProduct sines;
     for (std::size_t j = 0; j + 2 < Dim; ++j) {
       const double sine = std::sin(phi[j]);
@@ -1171,20 +1334,23 @@ class Sphere {
   /**
    * @brief The level function @f$|x - c| - r@f$.
    * @param[in] x A point.
-   * @return @f$s(x)@f$.
+   * @return @f$s(x)@f$, or kInvalidArgument for a point outside the domain.
    */
-  [[nodiscard]] double Level(const GeometryPoint<Dim>& x) const noexcept {
-    return internal_kernels_shapes::Norm(
-               internal_kernels_shapes::Subtract(x, centre_)) -
-           radius_;
+  [[nodiscard]] Result<double> Level(
+      const GeometryPoint<Dim>& x) const noexcept {
+    if (!internal_kernels_shapes::InDomain(x)) {
+      return internal_kernels_shapes::OutsideDomain();
+    }
+    return LevelOf(x);
   }
 
   /**
-   * @brief Classifies a point by Level() and a tolerance.
+   * @brief Classifies a point by Level() and the band
+   *   @f$\tau + \epsilon S@f$ (see the file description).
    * @param[in] x The point.
    * @param[in] tolerance The tolerance @f$\tau \ge 0@f$.
-   * @return The location, or kInvalidArgument for a point that is not
-   *   finite or a tolerance that is negative or not finite.
+   * @return The location, or kInvalidArgument for a point outside the
+   *   domain or a tolerance that is negative or outside the domain.
    */
   [[nodiscard]] Result<PointLocation> Classify(
       const GeometryPoint<Dim>& x, double tolerance) const noexcept {
@@ -1192,7 +1358,10 @@ class Sphere {
         !s.ok()) {
       return s;
     }
-    return internal_kernels_shapes::FromLevel(Level(x), tolerance);
+    return internal_kernels_shapes::FromLevel(
+        LevelOf(x),
+        internal_kernels_shapes::Band(
+            tolerance, std::fmax(scale_, internal_kernels_shapes::MaxAbs(x))));
   }
 
  private:
@@ -1202,10 +1371,20 @@ class Sphere {
                                       double radius) noexcept;
 
   Sphere(const GeometryPoint<Dim>& centre, double radius) noexcept
-      : centre_(centre), radius_(radius) {}
+      : centre_(centre),
+        radius_(radius),
+        scale_(std::fmax(internal_kernels_shapes::MaxAbs(centre), radius)) {}
+
+  // The level function of a point in the domain.
+  [[nodiscard]] double LevelOf(const GeometryPoint<Dim>& x) const noexcept {
+    return internal_kernels_shapes::Norm(
+               internal_kernels_shapes::Subtract(x, centre_)) -
+           radius_;
+  }
 
   GeometryPoint<Dim> centre_;
   double radius_;
+  double scale_;  // The largest magnitude of the centre and the radius.
 };
 
 /**
@@ -1213,22 +1392,19 @@ class Sphere {
  * @param[in] centre The centre @f$c@f$.
  * @param[in] radius The radius @f$r@f$.
  * @return The sphere, or kInvalidArgument for a centre coordinate or
- *   radius that is not finite or beyond kGeometryMaxMagnitude, or a radius
- *   that is not positive.
+ *   radius outside the domain, or a radius that is not positive.
  * @ingroup imce_kernels
  */
 template <std::size_t Dim>
   requires(Dim >= 2)
 [[nodiscard]] Result<Sphere<Dim>> MakeSphere(const GeometryPoint<Dim>& centre,
                                              double radius) noexcept {
-  if (!internal_kernels_shapes::InRange(centre)) {
-    return Status(ErrorCode::kInvalidArgument,
-                  "the centre is not finite or beyond kGeometryMaxMagnitude");
+  if (!internal_kernels_shapes::InDomain(centre) ||
+      !internal_kernels_shapes::InDomain(radius)) {
+    return internal_kernels_shapes::OutsideDomain();
   }
-  if (!(radius > 0.0) || !(radius <= kGeometryMaxMagnitude)) {
-    return Status(ErrorCode::kInvalidArgument,
-                  "the radius is not positive and at most "
-                  "kGeometryMaxMagnitude");
+  if (!(radius > 0.0)) {
+    return Status(ErrorCode::kInvalidArgument, "the radius is not positive");
   }
   return Sphere<Dim>(centre, radius);
 }

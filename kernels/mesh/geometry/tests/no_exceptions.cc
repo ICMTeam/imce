@@ -27,12 +27,19 @@ template <std::size_t Dim>
   if (!box.ok() || !simplex.ok() || !ball.ok() || !sphere.ok()) {
     return Status(ErrorCode::kInternal, "shapes");
   }
+  // Every map, inverse and level function returns a Result (the numeric
+  // contract refuses inputs outside the domain).
   const double sum =
-      box->Measure() + box->Level(box->Map(box->Inverse(x))) +
-      simplex->Measure() + simplex->Level(simplex->Map(simplex->Inverse(x))) +
-      simplex->Barycentric(x)[0] + simplex->Determinant() + ball->Measure() +
-      ball->Level(ball->Map(ball->Inverse(x))) + sphere->Measure() +
-      sphere->Level(x) + sphere->AreaElement(typename Sphere<Dim>::Angles{});
+      box->Measure() +
+      box->Level(box->Map(box->Inverse(x).value()).value()).value() +
+      simplex->Measure() +
+      simplex->Level(simplex->Map(simplex->Inverse(x).value()).value())
+          .value() +
+      simplex->Barycentric(x).value()[0] + simplex->Determinant() +
+      ball->Measure() +
+      ball->Level(ball->Map(ball->Inverse(x).value()).value()).value() +
+      sphere->Measure() + sphere->Level(x).value() +
+      sphere->AreaElement(typename Sphere<Dim>::Angles{}).value();
   Result<GeometryPoint<Dim>> normals[] = {
       box->FacetNormal(0), simplex->FacetNormal(0), ball->Normal(one),
       sphere->Normal(one)};
@@ -44,7 +51,7 @@ template <std::size_t Dim>
   if (!angles.ok() || !offset.ok() || sum != sum) {
     return Status(ErrorCode::kInternal, "maps");
   }
-  const GeometryPoint<Dim> mapped = sphere->Map(*angles);
+  const GeometryPoint<Dim> mapped = sphere->Map(*angles).value();
   const std::array<Halfspace<Dim>, 1> halfspaces{{{one, 1.0}}};
   Result<Polytope<Dim>> made = MakePolytope<Dim>(halfspaces);
   if (!made.ok()) {
@@ -56,7 +63,8 @@ template <std::size_t Dim>
     return both.status();
   }
   Result<double> measure = PolytopeMeasure(*both);
-  Result<PolytopeMap<Dim>> map = MakePolytopeMap(cell, box->Map(mapped));
+  Result<PolytopeMap<Dim>> map =
+      MakePolytopeMap(cell, box->Map(mapped).value());
   Result<Halfspace<Dim>> facet = both->Facet(0);
   Result<PointLocation> where = both->Classify(x, 0.0);
   Result<Hyperplane<Dim>> plane = MakeHyperplane<Dim>(one, 0.5);
@@ -64,7 +72,12 @@ template <std::size_t Dim>
       !normals[0].ok() || !located[0].ok()) {
     return Status(ErrorCode::kInternal, "polytope");
   }
-  const GeometryPoint<Dim> back = map->Inverse(map->Map(x));
+  const GeometryPoint<Dim> back = map->Inverse(map->Map(x).value()).value();
+  Result<double> distance = plane->SignedDistance(back);
+  Result<double> level = both->Level(back);
+  if (!distance.ok() || !level.ok()) {
+    return Status(ErrorCode::kInternal, "levels");
+  }
   Result<SegmentIntersection<Dim>> crossing =
       IntersectSegmentPlane<Dim>(back, one, *plane, 0.0);
   Result<SegmentIntersection<Dim>> meeting =

@@ -29,6 +29,14 @@
 namespace imce {
 namespace {
 
+// The value of a result that the test expects to be OK; a refusal fails the
+// test and gives a value-initialised T.
+template <typename T>
+T Get(const Result<T>& r) {
+  EXPECT_TRUE(r.ok()) << r.status().message();
+  return r.ok() ? *r : T{};
+}
+
 // Volumes of order 1 summed over at most a few thousand facet terms of
 // order 1, each with a few dozen roundings: 1e-12 absolute leaves a wide
 // margin above the rounding (about 1e-14 observed scale).
@@ -118,34 +126,46 @@ TEST(Polytope, RefusesInvalidHalfspaces) {
 
 TEST(Polytope, NormalisesExtremeNormalsWithoutOverflow) {
   constexpr double kMax = std::numeric_limits<double>::max();
-  const Polytope<2> p = Make<2>({{{kMax, kMax}, kMax}});
-  const double h = std::numbers::sqrt2 / 2.0;
-  EXPECT_NEAR(p.Facet(0)->normal[0], h, kTight);
-  EXPECT_NEAR(p.Facet(0)->normal[1], h, kTight);
-  EXPECT_NEAR(p.Facet(0)->offset, h, kTight);
-  // Normal (m, m) and offset m with m the smallest subnormal: the plane
-  // x + y = 1, offset 1 / sqrt 2, through (1, 0).
   constexpr double kM = std::numeric_limits<double>::denorm_min();
-  const Polytope<2> tiny = Make<2>({{{kM, kM}, kM}});
-  EXPECT_NEAR(tiny.Facet(0)->offset, h, kTight);
-  EXPECT_NEAR(tiny.Level({1.0, 0.0}), 0.0, kTight);
-  // x <= m: the offset is m exactly, the origin strictly inside at zero
-  // tolerance; the normal (1, m) keeps its component m.
-  const Polytope<2> sub = Make<2>({{{1.0, 0.0}, kM}, {{1.0, kM}, 0.0}});
-  EXPECT_EQ(sub.Facet(0)->offset, kM);
-  EXPECT_EQ(*sub.Classify({0.0, -1.0}, 0.0), PointLocation::kInside);
-  EXPECT_EQ(sub.Facet(1)->normal[1], kM);
-  // A tiny normal with a large offset: the normalised offset overflows.
-  const std::vector<Halfspace<2>> bad{{{1e-300, 0.0}, 1e300}};
+  const double h = std::numbers::sqrt2 / 2.0;
+  // Normal (2^500, 2^500) and offset 2^500, and normal (2^-500, 2^-500)
+  // and offset 2^-500: both the plane x + y = 1, unit normal (1, 1) / sqrt 2
+  // and offset 1 / sqrt 2, through (1, 0).
+  for (const double a : {0x1p500, 0x1p-500}) {
+    const Polytope<2> p = Make<2>({{{a, a}, a}});
+    EXPECT_NEAR(p.Facet(0)->normal[0], h, kTight) << a;
+    EXPECT_NEAR(p.Facet(0)->normal[1], h, kTight) << a;
+    EXPECT_NEAR(p.Facet(0)->offset, h, kTight) << a;
+    EXPECT_NEAR(Get(p.Level({1.0, 0.0})), 0.0, kTight) << a;
+  }
+  // x <= 2^-500 alone: the offset is 2^-500 exactly and the origin is
+  // strictly inside at zero tolerance (the band is 2^-40 2^-500).
+  const Polytope<2> small = Make<2>({{{1.0, 0.0}, 0x1p-500}});
+  EXPECT_EQ(small.Facet(0)->offset, 0x1p-500);
+  EXPECT_EQ(*small.Classify({0.0, 0.0}, 0.0), PointLocation::kInside);
+  // The normal (1, 2^-500) keeps its component 2^-500.
+  const Polytope<2> tilted = Make<2>({{{1.0, 0x1p-500}, 0.0}});
+  EXPECT_EQ(tilted.Facet(0)->normal[0], 1.0);
+  EXPECT_EQ(tilted.Facet(0)->normal[1], 0x1p-500);
+  // Numbers outside the domain (the largest double, a subnormal) are
+  // refused.
+  for (const Halfspace<2>& bad :
+       {Halfspace<2>{{kMax, kMax}, 1.0}, Halfspace<2>{{kM, kM}, kM},
+        Halfspace<2>{{1.0, 0.0}, kM}}) {
+    const std::array<Halfspace<2>, 1> one{bad};
+    EXPECT_EQ(MakePolytope<2>(one).status().code(),
+              ErrorCode::kInvalidArgument);
+  }
+  // A small normal with a large offset: the normalised offset 2^1000 is
+  // beyond the limit.
+  const std::vector<Halfspace<2>> bad{{{0x1p-500, 0.0}, 0x1p500}};
   EXPECT_EQ(MakePolytope<2>(std::span<const Halfspace<2>>(bad)).status().code(),
             ErrorCode::kInvalidArgument);
-  // Normal (0.75, 0.75), norm 0.75 sqrt 2: offset 0.75 sqrt 2 2^500 gives
-  // 2^500, the limit, without overflow in between; the largest double as
-  // offset gives a normalised offset beyond the limit, refused.
-  const double norm = 0.75 * std::numbers::sqrt2;
-  const Polytope<2> limit = Make<2>({{{0.75, 0.75}, norm * 0x1p500}});
-  EXPECT_NEAR(limit.Facet(0)->offset / 0x1p500, 1.0, kTight);
-  const std::vector<Halfspace<2>> beyond{{{0.75, 0.75}, kMax}};
+  // Normal (0.5, 0): the offset 2^499 normalises to 2^500, the limit; the
+  // offset 2^500 to 2^501, beyond it.
+  const Polytope<2> limit = Make<2>({{{0.5, 0.0}, 0x1p499}});
+  EXPECT_EQ(limit.Facet(0)->offset, 0x1p500);
+  const std::vector<Halfspace<2>> beyond{{{0.5, 0.0}, 0x1p500}};
   EXPECT_EQ(
       MakePolytope<2>(std::span<const Halfspace<2>>(beyond)).status().code(),
       ErrorCode::kInvalidArgument);
@@ -341,12 +361,12 @@ TEST(Polytope, FarRedundantConstraintsChangeNothing) {
 }
 
 TEST(Polytope, SimplexFarFromTheOriginConverts) {
-  // The triangle (0.9 2^500, 0), (2^500, 0), (0.9 2^500, 1): its facet offsets
-  // are near the limit. The conversion keeps its unit normals and offsets
-  // as they are (no renormalisation).
+  // The triangle (0.9 2^500, 0), (2^500, 0), (0.9 2^500, 0.1 2^500): its
+  // facet offsets are near the limit. The conversion keeps its unit normals
+  // and offsets as they are (no renormalisation).
   constexpr double kFar = 0x1p500;
-  const Result<Simplex<2>> s =
-      MakeSimplex<2>({{{0.9 * kFar, 0.0}, {kFar, 0.0}, {0.9 * kFar, 1.0}}});
+  const Result<Simplex<2>> s = MakeSimplex<2>(
+      {{{0.9 * kFar, 0.0}, {kFar, 0.0}, {0.9 * kFar, 0.1 * kFar}}});
   ASSERT_TRUE(s.ok()) << s.status().message();
   const Polytope<2> p = ToPolytope(*s);
   ASSERT_EQ(p.facet_count(), 3U);
@@ -522,8 +542,8 @@ TEST(Polytope, IntersectionRefusesTooManyFacets) {
 TEST(Polytope, ClassifiesByFacetDistances) {
   const Polytope<2> diamond = CrossPolytope<2>();  // |x| + |y| <= 1
   const double r = std::numbers::sqrt2 / 2.0;
-  EXPECT_NEAR(diamond.Level({0.0, 0.0}), -r, kTight);
-  EXPECT_NEAR(diamond.Level({1.0, 1.0}), r, kTight);
+  EXPECT_NEAR(Get(diamond.Level({0.0, 0.0})), -r, kTight);
+  EXPECT_NEAR(Get(diamond.Level({1.0, 1.0})), r, kTight);
   EXPECT_EQ(*diamond.Classify({0.25, 0.25}, 0.0), PointLocation::kInside);
   EXPECT_EQ(*diamond.Classify({0.5, 0.5}, 1e-12), PointLocation::kBoundary);
   EXPECT_EQ(*diamond.Classify({1.0, 0.0}, 1e-12), PointLocation::kBoundary);
@@ -554,76 +574,129 @@ TEST(PolytopeMap, RefusesBadCentresAndUnboundedPolytopes) {
 }
 
 TEST(PolytopeMap, RefusesCentresBeyondTheRange) {
-  // The diamond |x| + |y| <= 1.25 2^500 (normalised offsets about
-  // 0.884 2^500) contains (1.125 2^500, 0), which is beyond the limit.
+  // The diamond |x| + |y| <= 2^500: a centre beyond the limit (2^501, 0;
+  // outside the diamond too) and a subnormal one are refused as outside the
+  // domain; (0.5 2^500, 0) is accepted.
   constexpr double kM = 0x1p500;
   std::vector<Halfspace<2>> h;
   for (const double a : {1.0, -1.0}) {
     for (const double b : {1.0, -1.0}) {
-      h.push_back({{a, b}, 1.25 * kM});
+      h.push_back({{a, b}, kM});
     }
   }
   const Polytope<2> diamond = Make<2>(h);
-  EXPECT_EQ(MakePolytopeMap<2>(diamond, {1.125 * kM, 0.0}).status().code(),
+  EXPECT_EQ(MakePolytopeMap<2>(diamond, {0x1p501, 0.0}).status().code(),
+            ErrorCode::kInvalidArgument);
+  EXPECT_EQ(MakePolytopeMap<2>(diamond,
+                               {std::numeric_limits<double>::denorm_min(), 0.0})
+                .status()
+                .code(),
             ErrorCode::kInvalidArgument);
   EXPECT_TRUE(MakePolytopeMap<2>(diamond, {0.5 * kM, 0.0}).ok());
 }
 
 TEST(PolytopeMap, CentresNearAFacetAndSmallDirectionComponents) {
-  // [-1, 2^-1050] about 0 (distance 2^-1050 < 2^-500): refused.
+  // [-1, 2^-41] about 0: the distance 2^-41 is within the band 2^-40 * 1,
+  // refused; [-1, 2^-39] is accepted, and 1 maps to 2^-39 and back.
   EXPECT_EQ(
-      MakePolytopeMap<1>(Make<1>({{{1.0}, 0x1p-1050}, {{-1.0}, 1.0}}), {0.0})
+      MakePolytopeMap<1>(Make<1>({{{1.0}, 0x1p-41}, {{-1.0}, 1.0}}), {0.0})
           .status()
           .code(),
       ErrorCode::kInvalidArgument);
-  // [-1, 2^-500] about 0, at the least distance: 1 maps to 2^-500 and back.
   const PolytopeMap<1> near =
-      *MakePolytopeMap<1>(Make<1>({{{1.0}, 0x1p-500}, {{-1.0}, 1.0}}), {0.0});
-  EXPECT_EQ(near.Map({1.0})[0], 0x1p-500);
-  EXPECT_EQ(near.Inverse({0x1p-500})[0], 1.0);
-  // -4 <= x <= 4, -1 <= y <= 2^-499 about 0: the ray along (1, 2^-500)
-  // leaves through the top y = 2^-499 at (2, 2^-499), before the side
-  // x = 4.
+      *MakePolytopeMap<1>(Make<1>({{{1.0}, 0x1p-39}, {{-1.0}, 1.0}}), {0.0});
+  EXPECT_EQ(Get(near.Map({1.0}))[0], 0x1p-39);
+  EXPECT_EQ(Get(near.Inverse({0x1p-39}))[0], 1.0);
+  // -4 <= x <= 4, -1 <= y <= 2^-36 about 0 (band 2^-40 * 4 = 2^-38): the ray
+  // along (1, 2^-37) leaves through the top y = 2^-36 at (2, 2^-36), before
+  // the side x = 4.
   const PolytopeMap<2> flat = *MakePolytopeMap<2>(
-      Make<2>({{{1, 0}, 4}, {{-1, 0}, 4}, {{0, 1}, 0x1p-499}, {{0, -1}, 1}}),
+      Make<2>({{{1, 0}, 4}, {{-1, 0}, 4}, {{0, 1}, 0x1p-36}, {{0, -1}, 1}}),
       {0.0, 0.0});
-  const GeometryPoint<2> exit = flat.Map({1.0, 0x1p-500});
-  EXPECT_EQ(exit, (GeometryPoint<2>{2.0, 0x1p-499}));
-  EXPECT_EQ(flat.Inverse({2.0, 0x1p-499}), (GeometryPoint<2>{1.0, 0x1p-500}));
-  // The same with the subnormal top 2m: refused.
-  constexpr double kM = std::numeric_limits<double>::denorm_min();
+  const GeometryPoint<2> exit = Get(flat.Map({1.0, 0x1p-37}));
+  EXPECT_EQ(exit, (GeometryPoint<2>{2.0, 0x1p-36}));
+  EXPECT_EQ(Get(flat.Inverse({2.0, 0x1p-36})),
+            (GeometryPoint<2>{1.0, 0x1p-37}));
+  // The same with the top 2^-39, within the band: refused.
   EXPECT_EQ(
       MakePolytopeMap<2>(
-          Make<2>({{{1, 0}, 4}, {{-1, 0}, 4}, {{0, 1}, 2 * kM}, {{0, -1}, 1}}),
+          Make<2>({{{1, 0}, 4}, {{-1, 0}, 4}, {{0, 1}, 0x1p-39}, {{0, -1}, 1}}),
           {0.0, 0.0})
           .status()
           .code(),
       ErrorCode::kInvalidArgument);
+  // [-1, 1]^4 cut by n . x <= 2^-60, n = (1, 1, -1, 1) / 2. The centre
+  // (1/2, 2^-59, 1/2, 0) is on that facet (n . p = 1/4 + 2^-60 - 1/4),
+  // though the dot product in index order rounds it to 0; the origin is
+  // 2^-60 from it. Both are within the band 2^-40 and refused; the centre
+  // (-1/2, 0, 0, 0), 1/4 from it, is accepted.
+  std::vector<Halfspace<4>> clipped;
+  for (std::size_t k = 0; k < 4; ++k) {
+    Halfspace<4> up{};
+    up.normal[k] = 1.0;
+    up.offset = 1.0;
+    Halfspace<4> down{};
+    down.normal[k] = -1.0;
+    down.offset = 1.0;
+    clipped.push_back(up);
+    clipped.push_back(down);
+  }
+  clipped.push_back({{0.5, 0.5, -0.5, 0.5}, 0x1p-60});
+  const Polytope<4> cell = Make<4>(clipped);
+  EXPECT_EQ(MakePolytopeMap<4>(cell, {0.5, 0x1p-59, 0.5, 0.0}).status().code(),
+            ErrorCode::kInvalidArgument);
+  EXPECT_EQ(MakePolytopeMap<4>(cell, {0.0, 0.0, 0.0, 0.0}).status().code(),
+            ErrorCode::kInvalidArgument);
+  EXPECT_TRUE(MakePolytopeMap<4>(cell, {-0.5, 0.0, 0.0, 0.0}).ok());
 }
 
 TEST(PolytopeMap, SmallReferenceCoordinatesOfALargeCell) {
-  // [-2^500, 2^500] about 0: y = 2^-600 maps to 2^-100 and back (the gauge
-  // 2^-1100 of y itself is below every double).
+  // [-2^500, 2^500] about 0: y = 2^-500 maps to 1 and back; y = 2^-600 is
+  // outside the domain and refused.
   const PolytopeMap<1> map = *MakePolytopeMap<1>(
       Make<1>({{{1.0}, 0x1p500}, {{-1.0}, 0x1p500}}), {0.0});
-  EXPECT_EQ(map.Map({0x1p-600})[0], 0x1p-100);
-  EXPECT_EQ(map.Inverse({0x1p-100})[0], 0x1p-600);
-  EXPECT_EQ(map.Map({-0x1p-600})[0], -0x1p-100);
+  EXPECT_EQ(Get(map.Map({0x1p-500}))[0], 1.0);
+  EXPECT_EQ(Get(map.Inverse({1.0}))[0], 0x1p-500);
+  EXPECT_EQ(Get(map.Map({-0x1p-500}))[0], -1.0);
+  EXPECT_EQ(map.Map({0x1p-600}).status().code(), ErrorCode::kInvalidArgument);
+  EXPECT_EQ(map.Inverse({0x1p-600}).status().code(),
+            ErrorCode::kInvalidArgument);
+  // The diagonal of [-2^500, 2^500]^2: y = (2^-500, 2^-500), of norm
+  // sqrt 2 2^-500, maps to that fraction of the corner (2^500, 2^500):
+  // (sqrt 2, sqrt 2); and back.
+  const PolytopeMap<2> square =
+      *MakePolytopeMap<2>(Box<2>(-0x1p500, 0x1p500), {0.0, 0.0});
+  const double r2 = std::numbers::sqrt2;
+  const GeometryPoint<2> x = Get(square.Map({0x1p-500, 0x1p-500}));
+  EXPECT_NEAR(x[0] / r2, 1.0, kTight);
+  EXPECT_NEAR(x[1] / r2, 1.0, kTight);
+  const GeometryPoint<2> y = Get(square.Inverse({r2, r2}));
+  EXPECT_NEAR(y[0] / 0x1p-500, 1.0, kTight);
+  EXPECT_NEAR(y[1] / 0x1p-500, 1.0, kTight);
+  // The square [-2^-450, 2^-450]^2 (band 2^-490): the point
+  // (2^-500, 2^-500) is the fraction 2^-50 of the corner (2^-450, 2^-450),
+  // so its reference point is 2^-50 times the unit diagonal, with
+  // coordinates 2^-50 / sqrt 2 each.
+  const PolytopeMap<2> tiny =
+      *MakePolytopeMap<2>(Box<2>(-0x1p-450, 0x1p-450), {0.0, 0.0});
+  const GeometryPoint<2> z = Get(tiny.Inverse({0x1p-500, 0x1p-500}));
+  EXPECT_NEAR(z[0] * r2 / 0x1p-50, 1.0, kTight);
+  EXPECT_NEAR(z[1] * r2 / 0x1p-50, 1.0, kTight);
 }
 
 TEST(PolytopeMap, MapsAxesAndDiagonalsOfASquare) {
   const PolytopeMap<2> map = *MakePolytopeMap<2>(Box<2>(-1.0, 1.0), {0, 0});
   const double r = std::numbers::sqrt2 / 2.0;
-  EXPECT_EQ(map.Map({0.0, 0.0}), (GeometryPoint<2>{0.0, 0.0}));
-  const GeometryPoint<2> axis = map.Map({1.0, 0.0});
-  const GeometryPoint<2> corner = map.Map({r, r});
-  const GeometryPoint<2> half = map.Map({0.0, -0.5});
+  EXPECT_EQ(Get(map.Map({0.0, 0.0})), (GeometryPoint<2>{0.0, 0.0}));
+  const GeometryPoint<2> axis = Get(map.Map({1.0, 0.0}));
+  const GeometryPoint<2> corner = Get(map.Map({r, r}));
+  const GeometryPoint<2> half = Get(map.Map({0.0, -0.5}));
   EXPECT_NEAR(axis[0], 1.0, kTight);
   EXPECT_NEAR(axis[1], 0.0, kTight);
   EXPECT_NEAR(corner[0], 1.0, kTight);
   EXPECT_NEAR(corner[1], 1.0, kTight);
   EXPECT_NEAR(half[1], -0.5, kTight);
-  EXPECT_EQ(map.Inverse({0.0, 0.0}), (GeometryPoint<2>{0.0, 0.0}));
+  EXPECT_EQ(Get(map.Inverse({0.0, 0.0})), (GeometryPoint<2>{0.0, 0.0}));
 }
 
 // The boundary point on the ray p + t u (u a unit vector) of a polytope
@@ -697,13 +770,13 @@ void CheckRadialMap(const Polytope<Dim>& polytope,
       c /= length;  // on the unit sphere
     }
     const GeometryPoint<Dim> expected = exit(centre, y);
-    const GeometryPoint<Dim> boundary = map.Map(y);
+    const GeometryPoint<Dim> boundary = Get(map.Map(y));
     GeometryPoint<Dim> inner = y;
     for (double& c : inner) {
       c *= 0.5;
     }
-    const GeometryPoint<Dim> x = map.Map(inner);
-    const GeometryPoint<Dim> back = map.Inverse(x);
+    const GeometryPoint<Dim> x = Get(map.Map(inner));
+    const GeometryPoint<Dim> back = Get(map.Inverse(x));
     for (std::size_t k = 0; k < Dim; ++k) {
       EXPECT_NEAR(boundary[k], expected[k], kTight);
       EXPECT_NEAR(x[k], 0.5 * (centre[k] + expected[k]), kTight);
@@ -740,6 +813,50 @@ TEST(PolytopeMap, TakesTheUnitSphereOntoTheBoundary) {
       [&simplex](const GeometryPoint<4>& p, const GeometryPoint<4>& u) {
         return RayExit<4>(simplex, p, u);
       });
+}
+
+// ---------------------------------------------------------- Numeric contract
+
+TEST(NumericContract, PolytopeFunctionsRefuseNumbersOutsideTheDomain) {
+  const std::array<double, 9> outside{kNaN,
+                                      std::numeric_limits<double>::infinity(),
+                                      -std::numeric_limits<double>::infinity(),
+                                      0x1p501,
+                                      -0x1p501,
+                                      0x1p-501,
+                                      -0x1p-501,
+                                      std::numeric_limits<double>::denorm_min(),
+                                      std::numeric_limits<double>::max()};
+  const Polytope<2> box = Box<2>(-1.0, 1.0);
+  const PolytopeMap<2> map = *MakePolytopeMap<2>(box, {0.0, 0.0});
+  const auto refused = [](const Status& s) {
+    return s.code() == ErrorCode::kInvalidArgument;
+  };
+  for (const double b : outside) {
+    const std::array<Halfspace<2>, 1> normal{Halfspace<2>{{b, 1.0}, 1.0}};
+    const std::array<Halfspace<2>, 1> offset{Halfspace<2>{{1.0, 0.0}, b}};
+    EXPECT_TRUE(refused(MakePolytope<2>(normal).status())) << b;
+    EXPECT_TRUE(refused(MakePolytope<2>(offset).status())) << b;
+    EXPECT_TRUE(refused(box.Level({b, 0.0}).status())) << b;
+    EXPECT_TRUE(refused(box.Classify({0.0, b}, 0.0).status())) << b;
+    EXPECT_TRUE(refused(box.Classify({0.0, 0.0}, b).status())) << b;
+    EXPECT_TRUE(refused(MakePolytopeMap<2>(box, {b, 0.0}).status())) << b;
+    EXPECT_TRUE(refused(map.Map({0.5, b}).status())) << b;
+    EXPECT_TRUE(refused(map.Inverse({b, 0.5}).status())) << b;
+  }
+}
+
+TEST(NumericContract, PolytopeClassificationBand) {
+  // [-2^20, 2^20]^2 (S = 2^20, band 2^-20 at zero tolerance): 2^-21 beyond
+  // the side x = 2^20 is on the boundary, 2^-19 beyond it outside and 2^-19
+  // inside it inside.
+  const Polytope<2> box = Box<2>(-0x1p20, 0x1p20);
+  EXPECT_EQ(*box.Classify({0x1p20 + 0x1p-21, 0.0}, 0.0),
+            PointLocation::kBoundary);
+  EXPECT_EQ(*box.Classify({0x1p20 + 0x1p-19, 0.0}, 0.0),
+            PointLocation::kOutside);
+  EXPECT_EQ(*box.Classify({0x1p20 - 0x1p-19, 0.0}, 0.0),
+            PointLocation::kInside);
 }
 
 }  // namespace

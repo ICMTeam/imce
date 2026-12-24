@@ -26,6 +26,14 @@
 namespace imce {
 namespace {
 
+// The value of a result that the test expects to be OK; a refusal fails the
+// test and gives a value-initialised T.
+template <typename T>
+T Get(const Result<T>& r) {
+  EXPECT_TRUE(r.ok()) << r.status().message();
+  return r.ok() ? *r : T{};
+}
+
 using std::numbers::pi;
 
 // Values of order 1 to 10 combined in at most a few dozen operations: a
@@ -119,25 +127,25 @@ TEST(Orthotope, MapTakesTheReferenceCubeOntoTheBox) {
       xi[k] = high ? 1.0 : 0.0;
       expected[k] = high ? upper[k] : lower[k];
     }
-    EXPECT_EQ(box.Map(xi), expected) << corner;  // exact at the corners
+    EXPECT_EQ(Get(box.Map(xi)), expected) << corner;  // exact at the corners
   }
   std::mt19937_64 engine(11);
   for (int trial = 0; trial < 100; ++trial) {
     const GeometryPoint<3> xi = RandomPoint<3>(engine, 0.0, 1.0);
-    const GeometryPoint<3> x = box.Map(xi);
+    const GeometryPoint<3> x = Get(box.Map(xi));
     for (std::size_t k = 0; k < 3; ++k) {
       EXPECT_NEAR(x[k], lower[k] + (xi[k] * (upper[k] - lower[k])), kTight);
     }
-    EXPECT_LT(Distance(box.Inverse(x), xi), kTight);
+    EXPECT_LT(Distance(Get(box.Inverse(x)), xi), kTight);
   }
 }
 
 TEST(Orthotope, ClassifiesByTheLargestAxisDistance) {
   const Orthotope<2> box = *MakeOrthotope<2>({0, 0}, {2, 1});
-  EXPECT_EQ(box.Level({1.0, 0.5}), -0.5);  // centre: half the short side
-  EXPECT_EQ(box.Level({2.0, 0.5}), 0.0);
-  EXPECT_EQ(box.Level({3.0, 0.25}), 1.0);
-  EXPECT_EQ(box.Level({2.5, 3.0}), 2.0);  // the larger axis excess
+  EXPECT_EQ(Get(box.Level({1.0, 0.5})), -0.5);  // centre: half the short side
+  EXPECT_EQ(Get(box.Level({2.0, 0.5})), 0.0);
+  EXPECT_EQ(Get(box.Level({3.0, 0.25})), 1.0);
+  EXPECT_EQ(Get(box.Level({2.5, 3.0})), 2.0);  // the larger axis excess
   EXPECT_EQ(*box.Classify({1.0, 0.5}, 0.0), PointLocation::kInside);
   EXPECT_EQ(*box.Classify({2.0, 0.5}, 0.0), PointLocation::kBoundary);
   EXPECT_EQ(*box.Classify({0.0, 0.0}, 0.0), PointLocation::kBoundary);
@@ -287,9 +295,9 @@ TEST(Simplex, MapAndBarycentricCoordinates) {
     if (j > 0) {
       xi[j - 1] = 1.0;
     }
-    EXPECT_EQ(s.Map(xi), v[j]) << j;  // exact at every reference vertex
-    EXPECT_LT(Distance(s.Inverse(v[j]), xi), kTight) << j;
-    const std::array<double, 5> lambda = s.Barycentric(v[j]);
+    EXPECT_EQ(Get(s.Map(xi)), v[j]) << j;  // exact at every reference vertex
+    EXPECT_LT(Distance(Get(s.Inverse(v[j])), xi), kTight) << j;
+    const std::array<double, 5> lambda = Get(s.Barycentric(v[j]));
     for (std::size_t m = 0; m < 5; ++m) {
       EXPECT_NEAR(lambda[m], m == j ? 1.0 : 0.0, kTight) << j << " " << m;
     }
@@ -297,13 +305,13 @@ TEST(Simplex, MapAndBarycentricCoordinates) {
       centroid[k] += v[j][k] / 5.0;
     }
   }
-  for (const double l : s.Barycentric(centroid)) {
+  for (const double l : Get(s.Barycentric(centroid))) {
     EXPECT_NEAR(l, 0.2, kTight);
   }
   std::mt19937_64 engine(5);
   for (int trial = 0; trial < 100; ++trial) {
     const GeometryPoint<4> xi = RandomPoint<4>(engine, -1.0, 2.0);
-    EXPECT_LT(Distance(s.Inverse(s.Map(xi)), xi), kTight);
+    EXPECT_LT(Distance(Get(s.Inverse(Get(s.Map(xi)))), xi), kTight);
   }
 }
 
@@ -332,9 +340,9 @@ TEST(Simplex, ClassifiesByFacetDistances) {
   const Simplex<2> s = *MakeSimplex<2>({{{0.0, 0.0}, {3.0, 0.0}, {0.0, 4.0}}});
   // At (1, 1): distances -1 to x = 0 and y = 0, (4 + 3 - 12) / 5 = -1 to
   // the hypotenuse.
-  EXPECT_NEAR(s.Level({1.0, 1.0}), -1.0, kTight);
-  EXPECT_NEAR(s.Level({1.5, 2.0}), 0.0, kTight);  // on the hypotenuse
-  EXPECT_NEAR(s.Level({-0.5, 1.0}), 0.5, kTight);
+  EXPECT_NEAR(Get(s.Level({1.0, 1.0})), -1.0, kTight);
+  EXPECT_NEAR(Get(s.Level({1.5, 2.0})), 0.0, kTight);  // on the hypotenuse
+  EXPECT_NEAR(Get(s.Level({-0.5, 1.0})), 0.5, kTight);
   EXPECT_EQ(*s.Classify({1.0, 1.0}, 0.0), PointLocation::kInside);
   EXPECT_EQ(*s.Classify({1.5, 2.0}, 1e-12), PointLocation::kBoundary);
   EXPECT_EQ(*s.Classify({0.0, 0.0}, 1e-12), PointLocation::kBoundary);
@@ -354,16 +362,25 @@ TEST(Shapes, MeasuresOfExtremeScalesDoNotOverflowInBetween) {
   const Orthotope<5> box =
       *MakeOrthotope<5>({0, 0, 0, 0, 0}, {kBig, kBig, kBig, kSmall, kSmall});
   EXPECT_EQ(box.Measure(), kBig);
-  // The diagonal simplex with the same legs: 2^500 / 120, determinant 2^500.
+  // The diagonal simplex with the same legs has heights 2^-500 within the
+  // band 2^-40 * 2^500 of the numeric contract: it is refused as degenerate.
   std::array<GeometryPoint<5>, 6> legs{};
   const GeometryPoint<5> sides{kBig, kBig, kBig, kSmall, kSmall};
   for (std::size_t k = 0; k < 5; ++k) {
     legs[k + 1][k] = sides[k];
   }
+  EXPECT_EQ(MakeSimplex<5>(legs).status().code(), ErrorCode::kInvalidArgument);
+  // Legs 2^200, 2^200, 2^200, 2^180, 2^180 (least height 2^180 above the
+  // band 2^160): determinant 2^960 and volume 2^960 / 120.
+  const GeometryPoint<5> thick{0x1p200, 0x1p200, 0x1p200, 0x1p180, 0x1p180};
+  for (std::size_t k = 0; k < 5; ++k) {
+    legs[k + 1] = GeometryPoint<5>{};
+    legs[k + 1][k] = thick[k];
+  }
   const Result<Simplex<5>> s = MakeSimplex<5>(legs);
   ASSERT_TRUE(s.ok()) << s.status().message();
-  EXPECT_NEAR(s->Measure() / kBig, 1.0 / 120.0, kTight);
-  EXPECT_NEAR(s->Determinant() / kBig, 1.0, kTight);
+  EXPECT_NEAR(s->Measure() / 0x1p960, 1.0 / 120.0, kTight);
+  EXPECT_NEAR(s->Determinant() / 0x1p960, 1.0, kTight);
   // A ball of radius 2^204 in five dimensions: (8 pi^2 / 15) 2^1020.
   EXPECT_NEAR(MakeBall<5>({0, 0, 0, 0, 0}, 0x1p204)->Measure() / 0x1p1020,
               8.0 * pi * pi / 15.0, kTight);
@@ -418,18 +435,23 @@ TEST(Shapes, ExtremeFiniteDataGiveUnitNormals) {
   constexpr double kMax = std::numeric_limits<double>::max();
   const double h = std::numbers::sqrt2 / 2.0;
   const Ball<2> ball = *MakeBall<2>({0.0, 0.0}, 1.0);
-  const GeometryPoint<2> n = *ball.Normal({kMax, kMax});
+  const GeometryPoint<2> n = Get(ball.Normal({0x1p500, 0x1p500}));
   EXPECT_NEAR(n[0], h, kTight);
   EXPECT_NEAR(n[1], h, kTight);
-  const Sphere<2> sphere = *MakeSphere<2>({-0x1p500, 0.0}, 1.0);
-  const GeometryPoint<2> m = *sphere.Normal({kMax, kMax});
+  EXPECT_EQ(ball.Normal({kMax, kMax}).status().code(),
+            ErrorCode::kInvalidArgument);
+  // The difference 2^501 of a centre and a point at the limits.
+  const Sphere<2> sphere = *MakeSphere<2>({-0x1p500, -0x1p500}, 1.0);
+  const GeometryPoint<2> m = Get(sphere.Normal({0x1p500, 0x1p500}));
   EXPECT_NEAR(m[0], h, kTight);
   EXPECT_NEAR(m[1], h, kTight);
+  EXPECT_EQ(sphere.Normal({kMax, kMax}).status().code(),
+            ErrorCode::kInvalidArgument);
   // A valid triangle near 2^500 with facet offsets near 2^500: every normal
   // is a finite unit vector and every offset finite.
   constexpr double kFar = 0x1p500;
-  const Result<Simplex<2>> far =
-      MakeSimplex<2>({{{0.9 * kFar, 0.0}, {kFar, 0.0}, {0.9 * kFar, 1.0}}});
+  const Result<Simplex<2>> far = MakeSimplex<2>(
+      {{{0.9 * kFar, 0.0}, {kFar, 0.0}, {0.9 * kFar, 0.1 * kFar}}});
   ASSERT_TRUE(far.ok()) << far.status().message();
   for (std::size_t i = 0; i < 3; ++i) {
     const GeometryPoint<2> u = *far->FacetNormal(i);
@@ -471,14 +493,14 @@ TEST(Ball, NormalMapAndClassification) {
             ErrorCode::kInvalidArgument);
   EXPECT_EQ(ball.Normal({kNaN, 0.0, 0.0}).status().code(),
             ErrorCode::kInvalidArgument);
-  EXPECT_EQ(ball.Map({0.0, 0.0, 0.0}), ball.centre());
-  EXPECT_LT(
-      Distance(ball.Map({0.6, 0.0, 0.8}), GeometryPoint<3>{2.2, -2.0, 2.1}),
-      kTight);
-  EXPECT_LT(
-      Distance(ball.Inverse({2.2, -2.0, 2.1}), GeometryPoint<3>{0.6, 0.0, 0.8}),
-      kTight);
-  EXPECT_NEAR(ball.Level({4.0, 2.0, 0.5}), 3.0, kTight);
+  EXPECT_EQ(Get(ball.Map({0.0, 0.0, 0.0})), ball.centre());
+  EXPECT_LT(Distance(Get(ball.Map({0.6, 0.0, 0.8})),
+                     GeometryPoint<3>{2.2, -2.0, 2.1}),
+            kTight);
+  EXPECT_LT(Distance(Get(ball.Inverse({2.2, -2.0, 2.1})),
+                     GeometryPoint<3>{0.6, 0.0, 0.8}),
+            kTight);
+  EXPECT_NEAR(Get(ball.Level({4.0, 2.0, 0.5})), 3.0, kTight);
   EXPECT_EQ(*ball.Classify({1.0, -2.0, 0.5}, 0.0), PointLocation::kInside);
   EXPECT_EQ(*ball.Classify({2.2, -2.0, 2.1}, 1e-12), PointLocation::kBoundary);
   EXPECT_EQ(*ball.Classify({4.0, 2.0, 0.5}, 1.0), PointLocation::kOutside);
@@ -543,11 +565,11 @@ void CheckSphereMap(const GeometryPoint<Dim>& centre, double r) {
       phi[k] = polar(engine);
     }
     phi[Dim - 2] = azimuth(engine);
-    const GeometryPoint<Dim> x = sphere.Map(phi);
+    const GeometryPoint<Dim> x = Get(sphere.Map(phi));
     EXPECT_LT(Distance(x, ReferenceSpherePoint<Dim>(centre, r, phi)), kTight);
     EXPECT_NEAR(Distance(x, centre), r, kTight);
     EXPECT_EQ(*sphere.Classify(x, 1e-12), PointLocation::kBoundary);
-    const typename Sphere<Dim>::Angles back = *sphere.Inverse(x);
+    const typename Sphere<Dim>::Angles back = Get(sphere.Inverse(x));
     for (std::size_t k = 0; k + 1 < Dim; ++k) {
       EXPECT_NEAR(back[k], phi[k], kTight);
     }
@@ -569,7 +591,7 @@ void CheckSphereMap(const GeometryPoint<Dim>& centre, double r) {
           (2.0 * kStep);
       gram *= length * length;
     }
-    EXPECT_NEAR(sphere.AreaElement(phi), std::sqrt(gram),
+    EXPECT_NEAR(Get(sphere.AreaElement(phi)), std::sqrt(gram),
                 kDifference * std::sqrt(gram));
   }
 }
@@ -597,7 +619,7 @@ double IntegrateArea(const Sphere<Dim>& sphere) {
       phi[k] = half * (1.0 + rule.node(index[k]));
       weight *= half * rule.weight(index[k]);
     }
-    total += weight * sphere.AreaElement(phi);
+    total += weight * Get(sphere.AreaElement(phi));
     std::size_t k = 0;
     while (k + 1 < Dim && ++index[k] == n) {
       index[k++] = 0;
@@ -623,13 +645,13 @@ TEST(Sphere, AreaElementAtExtremeScales) {
   // (sin x = x to double precision): 2^900 2^-800 2^-400 = 2^-300, while
   // the product of the sines alone (2^-1200) is below every double.
   const Sphere<4> sphere = *MakeSphere<4>({0, 0, 0, 0}, 0x1p300);
-  EXPECT_NEAR(sphere.AreaElement({0x1p-400, 0x1p-400, 0.0}) / 0x1p-300, 1.0,
-              kTight);
+  EXPECT_NEAR(Get(sphere.AreaElement({0x1p-400, 0x1p-400, 0.0})) / 0x1p-300,
+              1.0, kTight);
   // At a pole the element is 0, also when the radius factors alone would
   // exceed every double: radius 2^500 in ten dimensions, (2^500)^9.
-  EXPECT_EQ(sphere.AreaElement({0.0, 1.0, 0.0}), 0.0);
+  EXPECT_EQ(Get(sphere.AreaElement({0.0, 1.0, 0.0})), 0.0);
   const Sphere<10> big = *MakeSphere<10>(GeometryPoint<10>{}, 0x1p500);
-  EXPECT_EQ(big.AreaElement(Sphere<10>::Angles{}), 0.0);
+  EXPECT_EQ(Get(big.AreaElement(Sphere<10>::Angles{})), 0.0);
 }
 
 TEST(Sphere, NormalAndClassification) {
@@ -651,11 +673,137 @@ TEST(Sphere, NormalAndClassification) {
   EXPECT_EQ(circle.Inverse({kNaN, 1.0}).status().code(),
             ErrorCode::kInvalidArgument);
   // The azimuth is taken in [0, 2 pi): (1, 1) + 5 (0.6, -0.8).
-  EXPECT_NEAR((*circle.Inverse({4.0, -3.0}))[0],
+  EXPECT_NEAR(Get(circle.Inverse({4.0, -3.0}))[0],
               (2.0 * pi) - std::atan2(0.8, 0.6), kTight);
   EXPECT_EQ(*circle.Classify({1.0, 1.0}, 0.0), PointLocation::kInside);
   EXPECT_EQ(*circle.Classify({4.0, 5.0}, 1e-12), PointLocation::kBoundary);
   EXPECT_EQ(*circle.Classify({7.0, 9.0}, 0.0), PointLocation::kOutside);
+}
+
+// ---------------------------------------------------------- Numeric contract
+
+// The numbers outside the domain of the numeric contract: not finite, or not
+// zero and of magnitude outside [2^-500, 2^500] (each sign).
+std::array<double, 9> OutsideDomain() {
+  return {kNaN,
+          kInf,
+          -kInf,
+          0x1p501,
+          -0x1p501,
+          0x1p-501,
+          -0x1p-501,
+          std::numeric_limits<double>::denorm_min(),
+          std::numeric_limits<double>::max()};
+}
+
+// Whether a result is the refusal of the numeric contract.
+template <typename T>
+bool Refused(const Result<T>& r) {
+  return !r.ok() && r.status().code() == ErrorCode::kInvalidArgument;
+}
+
+TEST(NumericContract, ShapeFactoriesRefuseNumbersOutsideTheDomain) {
+  for (const double b : OutsideDomain()) {
+    EXPECT_TRUE(Refused(MakeOrthotope<2>({b, 0.0}, {0x1p500, 1.0}))) << b;
+    EXPECT_TRUE(Refused(MakeOrthotope<2>({-0x1p500, 0.0}, {b, 1.0}))) << b;
+    EXPECT_TRUE(Refused(MakeSimplex<2>({{{0, 0}, {1, 0}, {b, 1}}}))) << b;
+    EXPECT_TRUE(Refused(MakeBall<2>({b, 0.0}, 1.0))) << b;
+    EXPECT_TRUE(Refused(MakeBall<2>({0.0, 0.0}, b))) << b;
+    EXPECT_TRUE(Refused(MakeSphere<2>({0.0, b}, 1.0))) << b;
+    EXPECT_TRUE(Refused(MakeSphere<2>({0.0, 0.0}, b))) << b;
+  }
+  // The limits and zero are in the domain.
+  EXPECT_TRUE(MakeOrthotope<2>({-0x1p500, 0.0}, {0x1p500, 0x1p-500}).ok());
+  EXPECT_TRUE(MakeBall<2>({0x1p-500, -0x1p500}, 0x1p-500).ok());
+  EXPECT_TRUE(MakeSphere<2>({0.0, 0x1p500}, 0x1p500).ok());
+}
+
+TEST(NumericContract, ShapeFunctionsRefuseNumbersOutsideTheDomain) {
+  const Orthotope<2> box = *MakeOrthotope<2>({0, 0}, {1, 2});
+  const Simplex<2> simplex = *MakeSimplex<2>({{{0, 0}, {1, 0}, {0, 1}}});
+  const Ball<2> ball = *MakeBall<2>({0, 0}, 1.0);
+  const Sphere<3> sphere = *MakeSphere<3>({0, 0, 0}, 1.0);
+  for (const double b : OutsideDomain()) {
+    const GeometryPoint<2> x{0.5, b};
+    const GeometryPoint<3> y{0.5, 0.5, b};
+    const Sphere<3>::Angles phi{0.5, b};
+    EXPECT_TRUE(Refused(box.Map(x))) << b;
+    EXPECT_TRUE(Refused(box.Inverse(x))) << b;
+    EXPECT_TRUE(Refused(box.Level(x))) << b;
+    EXPECT_TRUE(Refused(box.Classify(x, 0.0))) << b;
+    EXPECT_TRUE(Refused(simplex.Map(x))) << b;
+    EXPECT_TRUE(Refused(simplex.Inverse(x))) << b;
+    EXPECT_TRUE(Refused(simplex.Barycentric(x))) << b;
+    EXPECT_TRUE(Refused(simplex.Level(x))) << b;
+    EXPECT_TRUE(Refused(simplex.Classify(x, 0.0))) << b;
+    EXPECT_TRUE(Refused(ball.Normal(x))) << b;
+    EXPECT_TRUE(Refused(ball.Map(x))) << b;
+    EXPECT_TRUE(Refused(ball.Inverse(x))) << b;
+    EXPECT_TRUE(Refused(ball.Level(x))) << b;
+    EXPECT_TRUE(Refused(ball.Classify(x, 0.0))) << b;
+    EXPECT_TRUE(Refused(sphere.Normal(y))) << b;
+    EXPECT_TRUE(Refused(sphere.Map(phi))) << b;
+    EXPECT_TRUE(Refused(sphere.Inverse(y))) << b;
+    EXPECT_TRUE(Refused(sphere.AreaElement(phi))) << b;
+    EXPECT_TRUE(Refused(sphere.Level(y))) << b;
+    EXPECT_TRUE(Refused(sphere.Classify(y, 0.0))) << b;
+    // The tolerance of a classification (negative values included).
+    EXPECT_TRUE(Refused(box.Classify({0.5, 0.5}, b))) << b;
+    EXPECT_TRUE(Refused(simplex.Classify({0.2, 0.2}, b))) << b;
+    EXPECT_TRUE(Refused(ball.Classify({0.0, 0.0}, b))) << b;
+    EXPECT_TRUE(Refused(sphere.Classify({0.0, 0.0, 0.0}, b))) << b;
+  }
+  EXPECT_TRUE(Refused(box.Classify({0.5, 0.5}, -1.0)));
+  // The limits are accepted.
+  EXPECT_TRUE(box.Map({0x1p500, 0x1p-500}).ok());
+  EXPECT_TRUE(simplex.Inverse({-0x1p500, 0x1p-500}).ok());
+  EXPECT_TRUE(sphere.AreaElement({0x1p-500, 0x1p500}).ok());
+  EXPECT_TRUE(ball.Classify({0x1p500, 0.0}, 0x1p500).ok());
+}
+
+TEST(NumericContract, ClassificationBandScalesWithTheLargestInput) {
+  // The box [0, 2^20] x [0, 1]: S = 2^20 for points of size up to 2^20, so
+  // the band at zero tolerance is 2^-40 2^20 = 2^-20.
+  const Orthotope<2> box = *MakeOrthotope<2>({0, 0}, {0x1p20, 1});
+  EXPECT_EQ(*box.Classify({0x1p20 + 0x1p-21, 0.5}, 0.0),
+            PointLocation::kBoundary);
+  EXPECT_EQ(*box.Classify({0x1p20 - 0x1p-21, 0.5}, 0.0),
+            PointLocation::kBoundary);
+  EXPECT_EQ(*box.Classify({0x1p20 + 0x1p-19, 0.5}, 0.0),
+            PointLocation::kOutside);
+  EXPECT_EQ(*box.Classify({0x1p20 - 0x1p-19, 0.5}, 0.0),
+            PointLocation::kInside);
+  // A caller's tolerance adds to the band: 2^-20 + 2^-19 covers 2^-19.
+  EXPECT_EQ(*box.Classify({0x1p20 + 0x1p-19, 0.5}, 0x1p-19),
+            PointLocation::kBoundary);
+  const Ball<2> disc = *MakeBall<2>({0, 0}, 0x1p40);
+  // The disc of radius 2^40 (S = 2^40, band 1): a point 0.5 outside the
+  // circle is on the boundary, a point 2 outside is outside.
+  EXPECT_EQ(*disc.Classify({0x1p40 + 0.5, 0.0}, 0.0), PointLocation::kBoundary);
+  EXPECT_EQ(*disc.Classify({0x1p40 + 2.0, 0.0}, 0.0), PointLocation::kOutside);
+  EXPECT_EQ(*disc.Classify({0x1p40 - 2.0, 0.0}, 0.0), PointLocation::kInside);
+}
+
+TEST(NumericContract, DegenerateSimplexBand) {
+  // The triangle (0, 0), (1, 0), (1/2, h): S = 1 and band 2^-40. Its least
+  // height is h; h = 2^-41 is within the band (refused), h = 2^-39 is
+  // above it (accepted, area 2^-40).
+  EXPECT_TRUE(Refused(MakeSimplex<2>({{{0, 0}, {1, 0}, {0.5, 0x1p-41}}})));
+  const Result<Simplex<2>> thin =
+      MakeSimplex<2>({{{0, 0}, {1, 0}, {0.5, 0x1p-39}}});
+  ASSERT_TRUE(thin.ok()) << thin.status().message();
+  EXPECT_NEAR(thin->Measure() / 0x1p-40, 1.0, kTight);
+  // The same shape translated to x = 2^20 (S = 2^20, band 2^-20): the
+  // height 2^-39 is now within the band.
+  EXPECT_TRUE(Refused(MakeSimplex<2>(
+      {{{0x1p20, 0}, {0x1p20 + 1, 0}, {0x1p20 + 0.5, 0x1p-39}}})));
+  // A height of 2^-19 at x = 2^20 is accepted.
+  EXPECT_TRUE(
+      MakeSimplex<2>({{{0x1p20, 0}, {0x1p20 + 1, 0}, {0x1p20 + 0.5, 0x1p-19}}})
+          .ok());
+  // The documented backward error is (D + 1)^2 2^-49.
+  EXPECT_EQ(GeometryBackwardError(2), 9.0 * 0x1p-49);
+  EXPECT_EQ(GeometryBackwardError(3), 16.0 * 0x1p-49);
 }
 
 }  // namespace

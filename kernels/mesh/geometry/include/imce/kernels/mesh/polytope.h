@@ -9,7 +9,9 @@
  * kPolytopeMaxFacets half-spaces @f$n_i \cdot x \le c_i@f$ with unit
  * normals @f$n_i@f$ (MakePolytope() normalises them). Its level function is
  * @f$s(x) = \max_i (n_i \cdot x - c_i)@f$, the largest signed distance to a
- * facet hyperplane (see shapes.h for the classification).
+ * facet hyperplane, and @f$S@f$, the scale of its predicates, is the
+ * largest magnitude of the normalised offsets @f$c_i@f$ and of the point
+ * (see shapes.h for the numeric contract and the classification).
  *
  * PolytopeMeasure() computes the volume by Lasserre's recursion
  * (J. B. Lasserre, J. Optim. Theory Appl. 39 (1983) 363--377):
@@ -22,8 +24,11 @@
  * equations that satisfy the others), with offsets @f$c_i - n_i \cdot z@f$,
  * so that offsets far from the origin do not cancel. Each offset carries
  * an uncertainty, initially @f$2^{-48} (|c_i| + |n_i \cdot z|)@f$, carried
- * through each restriction. Two normals are parallel when they agree, or
- * are opposite, to @f$\epsilon = 2^{-40}@f$ in every component. At each
+ * through each restriction (a rounding allowance of 32 units in the last
+ * place, inside the backward error GeometryBackwardError()). Two normals
+ * are parallel when they agree, or are opposite, to kGeometryTolerance
+ * @f$\epsilon = 2^{-40}@f$ in every component (the predicate band of unit
+ * vectors). At each
  * level of the recursion the half-spaces are grouped by the connected
  * components of that relation (same direction) and each group is replaced
  * by its member with the smallest offset, so that a chain of @f$m@f$
@@ -36,7 +41,8 @@
  * @f$\{v : n_i \cdot v \le 1\}@f$ of its normals is unbounded (then a
  * direction recedes in it).
  *
- * All values are limited to kGeometryMaxMagnitude (see shapes.h).
+ * Every input number is in the domain of the numeric contract (see
+ * shapes.h).
  * @ingroup imce_kernels
  */
 #ifndef IMCE_KERNELS_MESH_POLYTOPE_H_
@@ -110,24 +116,23 @@ class Polytope {
    * @brief The level function @f$\max_i (n_i \cdot x - c_i)@f$ (minus
    *   infinity without facets).
    * @param[in] x A point.
-   * @return @f$s(x)@f$.
+   * @return @f$s(x)@f$, or kInvalidArgument for a point outside the domain.
    */
-  [[nodiscard]] double Level(const GeometryPoint<Dim>& x) const noexcept {
-    double level = -std::numeric_limits<double>::infinity();
-    for (std::size_t i = 0; i < count_; ++i) {
-      level =
-          std::fmax(level, internal_kernels_shapes::Dot(facets_[i].normal, x) -
-                               facets_[i].offset);
+  [[nodiscard]] Result<double> Level(
+      const GeometryPoint<Dim>& x) const noexcept {
+    if (!internal_kernels_shapes::InDomain(x)) {
+      return internal_kernels_shapes::OutsideDomain();
     }
-    return level;
+    return LevelOf(x);
   }
 
   /**
-   * @brief Classifies a point by Level() and a tolerance.
+   * @brief Classifies a point by Level() and the band
+   *   @f$\tau + \epsilon S@f$ (see the file description).
    * @param[in] x The point.
    * @param[in] tolerance The tolerance @f$\tau \ge 0@f$.
-   * @return The location, or kInvalidArgument for a point that is not
-   *   finite or a tolerance that is negative or not finite.
+   * @return The location, or kInvalidArgument for a point outside the
+   *   domain or a tolerance that is negative or outside the domain.
    */
   [[nodiscard]] Result<PointLocation> Classify(
       const GeometryPoint<Dim>& x, double tolerance) const noexcept {
@@ -135,7 +140,21 @@ class Polytope {
         !s.ok()) {
       return s;
     }
-    return internal_kernels_shapes::FromLevel(Level(x), tolerance);
+    return internal_kernels_shapes::FromLevel(
+        LevelOf(x),
+        internal_kernels_shapes::Band(
+            tolerance,
+            std::fmax(OffsetScale(), internal_kernels_shapes::MaxAbs(x))));
+  }
+
+  /// @return the largest magnitude of the normalised offsets (0 without
+  /// facets).
+  [[nodiscard]] double OffsetScale() const noexcept {
+    double scale = 0.0;
+    for (std::size_t i = 0; i < count_; ++i) {
+      scale = std::fmax(scale, std::fabs(facets_[i].offset));
+    }
+    return scale;
   }
 
  private:
@@ -147,6 +166,17 @@ class Polytope {
   friend struct internal_kernels_polytope::PolytopeAccess;
 
   Polytope() noexcept = default;
+
+  // The level function of a point in the domain.
+  [[nodiscard]] double LevelOf(const GeometryPoint<Dim>& x) const noexcept {
+    double level = -std::numeric_limits<double>::infinity();
+    for (std::size_t i = 0; i < count_; ++i) {
+      level =
+          std::fmax(level, internal_kernels_shapes::Dot(facets_[i].normal, x) -
+                               facets_[i].offset);
+    }
+    return level;
+  }
 
   std::array<Halfspace<Dim>, kPolytopeMaxFacets> facets_{};
   std::size_t count_ = 0;
@@ -161,8 +191,9 @@ class Polytope {
  * @param[in] halfspaces At most kPolytopeMaxFacets half-spaces (none gives
  *   the whole space).
  * @return The polytope, kShape for more than kPolytopeMaxFacets half-spaces
- *   or kInvalidArgument for a normal or offset that is not finite, a zero
- *   normal or a normalised offset beyond kGeometryMaxMagnitude in magnitude.
+ *   or kInvalidArgument for a normal component or offset outside the
+ *   domain, a zero normal or a normalised offset beyond
+ *   kGeometryMaxMagnitude in magnitude.
  * @ingroup imce_kernels
  */
 template <std::size_t Dim>
@@ -174,9 +205,9 @@ template <std::size_t Dim>
   }
   Polytope<Dim> polytope;
   for (const Halfspace<Dim>& h : halfspaces) {
-    if (!internal_kernels_shapes::Finite(h.normal) ||
-        !std::isfinite(h.offset)) {
-      return Status(ErrorCode::kInvalidArgument, "a half-space is not finite");
+    if (!internal_kernels_shapes::InDomain(h.normal) ||
+        !internal_kernels_shapes::InDomain(h.offset)) {
+      return internal_kernels_shapes::OutsideDomain();
     }
     Halfspace<Dim>& stored = polytope.facets_[polytope.count_];
     if (!internal_kernels_shapes::Normalise(h.normal, h.offset, stored.normal,
@@ -289,7 +320,7 @@ template <std::size_t Dim>
 namespace internal_kernels_polytope {
 
 /// The tolerance of parallel unit normals (see the file description).
-inline constexpr double kRelative = 0x1p-40;
+inline constexpr double kRelative = kGeometryTolerance;
 
 /// The relative uncertainty of an offset (see the file description).
 inline constexpr double kOffsetRelative = 0x1p-48;
@@ -693,9 +724,10 @@ template <std::size_t Dim>
  * homeomorphism of the unit ball onto the polytope that takes the unit
  * sphere onto the boundary and is linear on each ray from @f$p@f$. The
  * gauge is evaluated only on unit directions (normalised as in
- * MakePolytope()), and the centre is at least kPolytopeMapMinDistance
- * from every facet hyperplane, so each of its ratios is at most
- * @f$2^{500}@f$ in magnitude.
+ * MakePolytope()), and the centre is farther than the band @f$\epsilon S@f$
+ * from every facet hyperplane, @f$S@f$ the largest magnitude of the
+ * normalised offsets and the centre, so each of its ratios is at most
+ * @f$1 / (\epsilon S)@f$ in magnitude.
  * @tparam Dim The dimension, at least 1.
  * @ingroup imce_kernels
  */
@@ -711,10 +743,14 @@ class PolytopeMap {
   /**
    * @brief The map from the unit ball.
    * @param[in] y Reference coordinates, @f$|y| \le 1@f$ for the polytope.
-   * @return The point.
+   * @return The point, or kInvalidArgument for coordinates outside the
+   *   domain.
    */
-  [[nodiscard]] GeometryPoint<Dim> Map(
+  [[nodiscard]] Result<GeometryPoint<Dim>> Map(
       const GeometryPoint<Dim>& y) const noexcept {
+    if (!internal_kernels_shapes::InDomain(y)) {
+      return internal_kernels_shapes::OutsideDomain();
+    }
     GeometryPoint<Dim> unit{};
     double unused = 0.0;
     if (!internal_kernels_shapes::Normalise(y, 0.0, unit, unused)) {
@@ -732,10 +768,14 @@ class PolytopeMap {
   /**
    * @brief The inverse map.
    * @param[in] x A point.
-   * @return Its reference coordinates (norm at most 1 inside the polytope).
+   * @return Its reference coordinates (norm at most 1 inside the polytope),
+   *   or kInvalidArgument for a point outside the domain.
    */
-  [[nodiscard]] GeometryPoint<Dim> Inverse(
+  [[nodiscard]] Result<GeometryPoint<Dim>> Inverse(
       const GeometryPoint<Dim>& x) const noexcept {
+    if (!internal_kernels_shapes::InDomain(x)) {
+      return internal_kernels_shapes::OutsideDomain();
+    }
     const GeometryPoint<Dim> v = internal_kernels_shapes::Subtract(x, centre_);
     GeometryPoint<Dim> unit{};
     double unused = 0.0;
@@ -783,38 +823,36 @@ class PolytopeMap {
 };
 
 /**
- * @brief The least distance @f$2^{-500}@f$ of a radial map's centre from
- *   every facet hyperplane, so that each gauge ratio
- *   @f$n_i \cdot u / (c_i - n_i \cdot p)@f$ of a unit direction is at
- *   most @f$2^{500}@f$.
- * @ingroup imce_kernels
- */
-inline constexpr double kPolytopeMapMinDistance = 0x1p-500;
-
-/**
  * @brief The radial map of a bounded polytope about a point strictly
  *   inside it.
  * @param[in] polytope The polytope.
- * @param[in] centre The centre @f$p@f$, with Level() below 0.
- * @return The map, or kInvalidArgument for a centre that is not finite,
- *   beyond kGeometryMaxMagnitude in magnitude, not strictly inside or
- *   closer than kPolytopeMapMinDistance to a facet hyperplane, a
- * polytope that PolytopeMeasure() refuses (unbounded) or measures as 0 (flat),
- * or one whose normals do not bound every direction (the polar set of the
- * normals is unbounded).
+ * @param[in] centre The centre @f$p@f$, farther than the band
+ *   @f$\epsilon S@f$ inside every facet hyperplane: @f$c_i - n_i \cdot p >
+ *   \epsilon S@f$ as computed, @f$S@f$ the largest magnitude of the
+ *   normalised offsets and of @f$p@f$ (a centre on a facet, or within the
+ *   band of one, is refused).
+ * @return The map, or kInvalidArgument for a centre outside the domain, not
+ *   inside beyond the band, a polytope that PolytopeMeasure() refuses
+ *   (unbounded) or measures as 0 (flat), or one whose normals do not bound
+ *   every direction (the polar set of the normals is unbounded).
  * @ingroup imce_kernels
  */
 template <std::size_t Dim>
   requires(Dim >= 1)
 [[nodiscard]] Result<PolytopeMap<Dim>> MakePolytopeMap(
     const Polytope<Dim>& polytope, const GeometryPoint<Dim>& centre) noexcept {
-  if (!internal_kernels_shapes::InRange(centre)) {
-    return Status(ErrorCode::kInvalidArgument,
-                  "the centre is not finite or beyond kGeometryMaxMagnitude");
+  if (!internal_kernels_shapes::InDomain(centre)) {
+    return internal_kernels_shapes::OutsideDomain();
   }
-  if (!(polytope.Level(centre) < 0.0)) {
-    return Status(ErrorCode::kInvalidArgument,
-                  "the centre is not strictly inside the polytope");
+  const double band =
+      kGeometryTolerance * std::fmax(polytope.OffsetScale(),
+                                     internal_kernels_shapes::MaxAbs(centre));
+  for (std::size_t i = 0; i < polytope.facet_count(); ++i) {
+    const Halfspace<Dim> h = *polytope.Facet(i);
+    if (!(h.offset - internal_kernels_shapes::Dot(h.normal, centre) > band)) {
+      return Status(ErrorCode::kInvalidArgument,
+                    "the centre is not inside the polytope beyond the band");
+    }
   }
   Result<double> measure = PolytopeMeasure(polytope);
   if (!measure.ok()) {
@@ -826,15 +864,7 @@ template <std::size_t Dim>
   if (!internal_kernels_polytope::NormalsBound(polytope)) {
     return Status(ErrorCode::kInvalidArgument, "the polytope is unbounded");
   }
-  PolytopeMap<Dim> map(polytope, centre);
-  for (std::size_t i = 0; i < polytope.facet_count(); ++i) {
-    if (!(map.distances_[i] >= kPolytopeMapMinDistance)) {
-      return Status(ErrorCode::kInvalidArgument,
-                    "the centre is closer than kPolytopeMapMinDistance to a "
-                    "facet hyperplane");
-    }
-  }
-  return map;
+  return PolytopeMap<Dim>(polytope, centre);
 }
 
 }  // namespace imce

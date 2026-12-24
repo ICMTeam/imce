@@ -10,23 +10,25 @@
  * of the common part and its end points; a common point has equal begin
  * and end.
  *
- * Distances are compared with the caller's tolerance @f$\tau@f$ plus a
- * rounding allowance @f$\delta = 2^{-40} S@f$, with @f$S@f$ the largest
- * absolute coordinate of the segment ends (and the absolute offset of a
- * hyperplane): @f$\tau' = \tau + \delta@f$. The parallel test and the
- * parallel case use unit directions and length parameters; the general
- * case uses the differences of the ends, each scaled by a power of two,
- * and 2x2 determinants with a fused multiply-add (see Skew()). Ends and
- * normalised offsets are limited to kGeometryMaxMagnitude (see shapes.h),
- * so that no distance, difference or product formed overflows; an
- * unrestricted line parameter far outside @f$[0, 1]@f$ may round to an
- * infinity, which is treated as outside @f$[0, 1]@f$.
+ * Distances are compared with the band of the numeric contract (see
+ * shapes.h), the caller's tolerance @f$\tau@f$ plus
+ * @f$\delta = \epsilon S@f$, @f$\epsilon@f$ = kGeometryTolerance and
+ * @f$S@f$ the largest absolute coordinate of the segment ends (and the
+ * absolute offset of a hyperplane): @f$\tau' = \tau + \delta@f$. A segment
+ * of length at most @f$\delta@f$ is degenerate and refused. The parallel
+ * test (a sine of at most @f$\epsilon@f$) and the parallel case use unit
+ * directions and length parameters; the general case uses the differences
+ * of the ends, each scaled by a power of two, and 2x2 determinants with a
+ * fused multiply-add (see Skew()). Every input number is in the domain of
+ * the numeric contract, so that no distance, difference or product formed
+ * overflows; an unrestricted line parameter far outside @f$[0, 1]@f$ may
+ * round to an infinity, which is treated as outside @f$[0, 1]@f$.
  *
  * The result of two segments that are not parallel is backward stable,
  * not exact: a common point @f$x(s)@f$ is a point of the first segment
  * whose computed distance from a point of the second is at most
- * @f$	au'@f$. Rounding the data moves the crossing of two lines at an
- * angle @f$	heta@f$ by about the rounding divided by @f$	heta@f$, and a
+ * @f$\tau'@f$. Rounding the data moves the crossing of two lines at an
+ * angle @f$\theta@f$ by about the rounding divided by @f$\theta@f$, and a
  * segment much shorter than the allowance lies within it as a whole, so
  * @f$s@f$ is the parameter of the exact crossing only for well-conditioned
  * data (and exactly for a shared end, see IntersectSegments()).
@@ -91,10 +93,14 @@ class Hyperplane {
   /**
    * @brief The signed distance @f$n \cdot x - c@f$.
    * @param[in] x A point.
-   * @return The distance, positive on the side @f$n@f$ points to.
+   * @return The distance, positive on the side @f$n@f$ points to, or
+   *   kInvalidArgument for a point outside the domain.
    */
-  [[nodiscard]] double SignedDistance(
+  [[nodiscard]] Result<double> SignedDistance(
       const GeometryPoint<Dim>& x) const noexcept {
+    if (!internal_kernels_shapes::InDomain(x)) {
+      return internal_kernels_shapes::OutsideDomain();
+    }
     return internal_kernels_shapes::Dot(normal_, x) - offset_;
   }
 
@@ -118,8 +124,8 @@ class Hyperplane {
  * The division scales by the largest component of the normal first.
  * @param[in] normal The normal @f$a@f$.
  * @param[in] offset The offset @f$b@f$.
- * @return The hyperplane, or kInvalidArgument for values that are not
- *   finite, a zero normal or a normalised offset beyond
+ * @return The hyperplane, or kInvalidArgument for a value outside the
+ *   domain, a zero normal or a normalised offset beyond
  *   kGeometryMaxMagnitude in magnitude.
  * @ingroup imce_kernels
  */
@@ -127,8 +133,9 @@ template <std::size_t Dim>
   requires(Dim >= 1)
 [[nodiscard]] Result<Hyperplane<Dim>> MakeHyperplane(
     const GeometryPoint<Dim>& normal, double offset) noexcept {
-  if (!internal_kernels_shapes::Finite(normal) || !std::isfinite(offset)) {
-    return Status(ErrorCode::kInvalidArgument, "the plane is not finite");
+  if (!internal_kernels_shapes::InDomain(normal) ||
+      !internal_kernels_shapes::InDomain(offset)) {
+    return internal_kernels_shapes::OutsideDomain();
   }
   GeometryPoint<Dim> unit{};
   double unit_offset = 0.0;
@@ -143,8 +150,8 @@ template <std::size_t Dim>
 
 namespace internal_kernels_segment_intersection {
 
-/// The relative rounding allowance @f$2^{-40}@f$ of the distances.
-inline constexpr double kAllowance = 0x1p-40;
+/// The relative band @f$\epsilon@f$ of the distances.
+inline constexpr double kAllowance = kGeometryTolerance;
 
 /**
  * @brief The point @f$(1 - s) p + s q@f$.
@@ -165,32 +172,45 @@ template <std::size_t Dim>
 }
 
 /**
- * @brief Checks a segment and a tolerance.
+ * @brief Checks the ends of a segment and a tolerance.
  * @param[in] p The start.
  * @param[in] q The end.
  * @param[in] tolerance The tolerance.
- * @return OK, or kInvalidArgument for an end that is not finite or
- *   beyond kGeometryMaxMagnitude in magnitude, equal ends, or a tolerance
- *   that is negative or not finite.
+ * @return OK, or kInvalidArgument for an end outside the domain or a
+ *   tolerance that is negative or outside the domain.
  */
 template <std::size_t Dim>
 [[nodiscard]] inline Status CheckSegment(const GeometryPoint<Dim>& p,
                                          const GeometryPoint<Dim>& q,
                                          double tolerance) noexcept {
-  if (!internal_kernels_shapes::InRange(p) ||
-      !internal_kernels_shapes::InRange(q)) {
-    return Status(ErrorCode::kInvalidArgument,
-                  "an end is not finite or beyond kGeometryMaxMagnitude");
+  if (!internal_kernels_shapes::InDomain(p) ||
+      !internal_kernels_shapes::InDomain(q)) {
+    return internal_kernels_shapes::OutsideDomain();
   }
+  if (!internal_kernels_shapes::InDomain(tolerance) || tolerance < 0.0) {
+    return Status(ErrorCode::kInvalidArgument,
+                  "the tolerance is negative or outside the domain");
+  }
+  return Status::Ok();
+}
+
+/**
+ * @brief Checks that a segment is longer than the band
+ *   @f$\delta = \epsilon S@f$.
+ * @param[in] p The start.
+ * @param[in] q The end.
+ * @param[in] scale @f$S@f$.
+ * @return OK, or kInvalidArgument for a degenerate segment.
+ */
+template <std::size_t Dim>
+[[nodiscard]] inline Status CheckLength(const GeometryPoint<Dim>& p,
+                                        const GeometryPoint<Dim>& q,
+                                        double scale) noexcept {
   const double length =
       internal_kernels_shapes::Norm(internal_kernels_shapes::Subtract(q, p));
-  if (length == 0.0 || !std::isfinite(length)) {
+  if (!(length > kAllowance * scale)) {
     return Status(ErrorCode::kInvalidArgument,
-                  "the segment has length zero or overflows");
-  }
-  if (!std::isfinite(tolerance) || tolerance < 0.0) {
-    return Status(ErrorCode::kInvalidArgument,
-                  "the tolerance is negative or not finite");
+                  "the segment is degenerate (not longer than the band)");
   }
   return Status::Ok();
 }
@@ -228,12 +248,11 @@ template <std::size_t Dim>
  * end; otherwise the ends are on opposite sides and the point is at
  * @f$s = d_p / (d_p - d_q)@f$.
  * @param[in] p The start.
- * @param[in] q The end, @f$q \ne p@f$.
+ * @param[in] q The end, @f$|q - p| > \delta@f$.
  * @param[in] plane The hyperplane.
  * @param[in] tolerance The distance tolerance @f$\tau \ge 0@f$.
- * @return The intersection, or kInvalidArgument for an end that is not
- *   finite or beyond kGeometryMaxMagnitude in magnitude, @f$p = q@f$, or a
- *   tolerance that is negative or not finite.
+ * @return The intersection, or kInvalidArgument for an end or a tolerance
+ *   outside the domain, a negative tolerance, or a degenerate segment.
  * @ingroup imce_kernels
  */
 template <std::size_t Dim>
@@ -248,9 +267,12 @@ template <std::size_t Dim>
   }
   const double scale = std::fmax(std::fmax(sh::MaxAbs(p), sh::MaxAbs(q)),
                                  std::fabs(plane.offset()));
+  if (Status s = in::CheckLength(p, q, scale); !s.ok()) {
+    return s;
+  }
   const double allowed = tolerance + (in::kAllowance * scale);
-  const double dp = plane.SignedDistance(p);
-  const double dq = plane.SignedDistance(q);
+  const double dp = *plane.SignedDistance(p);
+  const double dq = *plane.SignedDistance(q);
   const bool p_on = std::fabs(dp) <= allowed;
   const bool q_on = std::fabs(dq) <= allowed;
   if (p_on && q_on) {
@@ -479,9 +501,9 @@ template <std::size_t Dim>
  *
  * With unit directions @f$u_1, u_2@f$, the segments are parallel when the
  * squared sine of their angle (Lagrange's identity) is at most
- * @f$2^{-80}@f$. Parallel segments whose projections onto the first's line
- * overlap meet when @f$q_0@f$ is within @f$\tau'@f$ of that line: the
- * common part is the overlap (a point when it has length zero). When the
+ * @f$\epsilon^2 = 2^{-80}@f$. Parallel segments whose projections onto the
+ * first's line overlap meet when @f$q_0@f$ is within @f$\tau'@f$ of that line:
+ * the common part is the overlap (a point when it has length zero). When the
  * projections are disjoint, they meet in the end of the first segment
  * when the nearest ends are within @f$\tau'@f$. Otherwise the nearest pair
  * of points (see Skew()) is found, and the segments meet in its point of
@@ -489,14 +511,13 @@ template <std::size_t Dim>
  * segment equal to an end of the second is returned as that end
  * (parameter 0 or 1) without computation.
  * @param[in] p0 The start of the first segment.
- * @param[in] p1 Its end, @f$p_1 \ne p_0@f$.
+ * @param[in] p1 Its end, @f$|p_1 - p_0| > \delta@f$.
  * @param[in] q0 The start of the second segment.
- * @param[in] q1 Its end, @f$q_1 \ne q_0@f$.
+ * @param[in] q1 Its end, @f$|q_1 - q_0| > \delta@f$.
  * @param[in] tolerance The distance tolerance @f$\tau \ge 0@f$.
  * @return The intersection, with parameters on the first segment, or
- *   kInvalidArgument for an end that is not finite or beyond
- *   kGeometryMaxMagnitude in magnitude, equal ends, or a tolerance that is
- *   negative or not finite.
+ *   kInvalidArgument for an end or a tolerance outside the domain, a
+ *   negative tolerance, or a degenerate segment.
  * @ingroup imce_kernels
  */
 template <std::size_t Dim>
@@ -513,6 +534,14 @@ template <std::size_t Dim>
   if (Status s = in::CheckSegment(q0, q1, tolerance); !s.ok()) {
     return s;
   }
+  const double scale = std::fmax(std::fmax(sh::MaxAbs(p0), sh::MaxAbs(p1)),
+                                 std::fmax(sh::MaxAbs(q0), sh::MaxAbs(q1)));
+  if (Status s = in::CheckLength(p0, p1, scale); !s.ok()) {
+    return s;
+  }
+  if (Status s = in::CheckLength(q0, q1, scale); !s.ok()) {
+    return s;
+  }
   in::SegmentPair<Dim> g{p0, p1, q0, q1};
   g.r = sh::Subtract(p0, q0);
   double unused = 0.0;
@@ -521,11 +550,9 @@ template <std::size_t Dim>
   static_cast<void>(sh::Normalise(d1, 0.0, g.u1, unused));
   static_cast<void>(sh::Normalise(d2, 0.0, g.u2, unused));
   g.length1 = sh::Norm(d1);
-  const double scale = std::fmax(std::fmax(sh::MaxAbs(p0), sh::MaxAbs(p1)),
-                                 std::fmax(sh::MaxAbs(q0), sh::MaxAbs(q1)));
   g.allowed = tolerance + (in::kAllowance * scale);
   const double sine2 = in::SineSquared(g.u1, g.u2);
-  if (sine2 <= 0x1p-80) {
+  if (sine2 <= in::kAllowance * in::kAllowance) {
     return in::Parallel(g);
   }
   for (const double s : {0.0, 1.0}) {

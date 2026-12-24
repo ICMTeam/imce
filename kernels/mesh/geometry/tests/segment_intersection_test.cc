@@ -8,6 +8,7 @@
 
 #include <gtest/gtest.h>
 
+#include <array>
 #include <cmath>
 #include <cstddef>
 #include <limits>
@@ -19,6 +20,14 @@
 
 namespace imce {
 namespace {
+
+// The value of a result that the test expects to be OK; a refusal fails the
+// test and gives a value-initialised T.
+template <typename T>
+T Get(const Result<T>& r) {
+  EXPECT_TRUE(r.ok()) << r.status().message();
+  return r.ok() ? *r : T{};
+}
 
 // Parameters and points of order 1 from a few roundings.
 constexpr double kTight = 1e-14;
@@ -51,29 +60,36 @@ void ExpectSegment(const SegmentIntersection<Dim>& r, double begin, double end,
   }
 }
 
-TEST(Hyperplane, NormalisesSubnormalData) {
-  // Normal (m, m) and offset m with m the smallest subnormal: the plane
+TEST(Hyperplane, NormalisesDataAtTheDomainLimits) {
+  // Normal (a, a) and offset a for a = 2^500 and a = 2^-500: the plane
   // x + y = 1, unit normal (1, 1) / sqrt 2 and offset 1 / sqrt 2.
-  constexpr double kM = std::numeric_limits<double>::denorm_min();
-  const Hyperplane<2> plane = *MakeHyperplane<2>({kM, kM}, kM);
   const double h = std::numbers::sqrt2 / 2.0;
-  EXPECT_NEAR(plane.normal()[0], h, kTight);
-  EXPECT_NEAR(plane.normal()[1], h, kTight);
-  EXPECT_NEAR(plane.offset(), h, kTight);
-  EXPECT_NEAR(plane.SignedDistance({1.0, 0.0}), 0.0, kTight);
+  for (const double a : {0x1p500, 0x1p-500}) {
+    const Hyperplane<2> plane = *MakeHyperplane<2>({a, a}, a);
+    EXPECT_NEAR(plane.normal()[0], h, kTight) << a;
+    EXPECT_NEAR(plane.normal()[1], h, kTight) << a;
+    EXPECT_NEAR(plane.offset(), h, kTight) << a;
+    EXPECT_NEAR(Get(plane.SignedDistance({1.0, 0.0})), 0.0, kTight) << a;
+  }
+  // The smallest subnormal is outside the domain: refused.
+  constexpr double kM = std::numeric_limits<double>::denorm_min();
+  EXPECT_EQ(MakeHyperplane<2>({kM, kM}, kM).status().code(),
+            ErrorCode::kInvalidArgument);
+  EXPECT_EQ(MakeHyperplane<2>({1.0, 0.0}, kM).status().code(),
+            ErrorCode::kInvalidArgument);
 }
 
-TEST(Hyperplane, KeepsSubnormalOffsetsAndComponents) {
-  // x = m (a unit normal and the smallest subnormal offset): the offset is
-  // m exactly and the origin is strictly on the negative side.
-  constexpr double kM = std::numeric_limits<double>::denorm_min();
-  const Hyperplane<2> plane = *MakeHyperplane<2>({1.0, 0.0}, kM);
-  EXPECT_EQ(plane.offset(), kM);
-  EXPECT_LT(plane.SignedDistance({0.0, 0.0}), 0.0);
-  // The normal (1, m): its unit normal is (1, m) to double precision.
-  const Hyperplane<2> tilted = *MakeHyperplane<2>({1.0, kM}, 0.0);
+TEST(Hyperplane, KeepsSmallOffsetsAndComponents) {
+  // x = 2^-500 (a unit normal and the smallest offset of the domain): the
+  // offset is 2^-500 exactly and the origin is strictly on the negative
+  // side.
+  const Hyperplane<2> plane = *MakeHyperplane<2>({1.0, 0.0}, 0x1p-500);
+  EXPECT_EQ(plane.offset(), 0x1p-500);
+  EXPECT_EQ(Get(plane.SignedDistance({0.0, 0.0})), -0x1p-500);
+  // The normal (1, 2^-500): its unit normal is (1, 2^-500) exactly.
+  const Hyperplane<2> tilted = *MakeHyperplane<2>({1.0, 0x1p-500}, 0.0);
   EXPECT_EQ(tilted.normal()[0], 1.0);
-  EXPECT_EQ(tilted.normal()[1], kM);
+  EXPECT_EQ(tilted.normal()[1], 0x1p-500);
 }
 
 TEST(Hyperplane, NormalisesAndRefuses) {
@@ -81,7 +97,7 @@ TEST(Hyperplane, NormalisesAndRefuses) {
   EXPECT_NEAR(plane.normal()[0], 0.6, kTight);
   EXPECT_NEAR(plane.normal()[1], 0.8, kTight);
   EXPECT_NEAR(plane.offset(), 2.0, kTight);
-  EXPECT_NEAR(plane.SignedDistance({3.0, 4.0}), 3.0, kTight);
+  EXPECT_NEAR(Get(plane.SignedDistance({3.0, 4.0})), 3.0, kTight);
   EXPECT_EQ(MakeHyperplane<2>({0.0, 0.0}, 1.0).status().code(),
             ErrorCode::kInvalidArgument);
   EXPECT_EQ(MakeHyperplane<2>({kNaN, 1.0}, 1.0).status().code(),
@@ -390,41 +406,40 @@ TEST(Segments, SharedEndsAreExact) {
   }
 }
 
-TEST(Segments, MixedScalesAreBackwardStable) {
-  // (0, 0)-(2^-600, 0) crosses (2^-601, -2^500)-(2^-601, 2^500): the whole
-  // first segment is within the allowance 2^-40 2^500 of the second, so
-  // the result is a point of the first segment (any parameter in [0, 1])
-  // whose distance from the second segment's line x = 2^-601 is within it.
+TEST(Segments, MixedScalesWithinTheBandAreDegenerate) {
+  // (0, 0)-(2^-400, 0) and (2^-401, -2^500)-(2^-401, 2^500): the first
+  // segment is shorter than the band 2^-40 2^500 of the call and is
+  // refused as degenerate, in every order.
   const GeometryPoint<2> p0{0, 0};
-  const GeometryPoint<2> p1{0x1p-600, 0};
-  const GeometryPoint<2> q0{0x1p-601, -0x1p500};
-  const GeometryPoint<2> q1{0x1p-601, 0x1p500};
-  for (const auto& r : {IntersectSegments<2>(p0, p1, q0, q1, 0.0),
-                        IntersectSegments<2>(p1, p0, q1, q0, 0.0)}) {
-    ASSERT_TRUE(r.ok());
+  const GeometryPoint<2> p1{0x1p-400, 0};
+  const GeometryPoint<2> q0{0x1p-401, -0x1p500};
+  const GeometryPoint<2> q1{0x1p-401, 0x1p500};
+  EXPECT_EQ(IntersectSegments<2>(p0, p1, q0, q1, 0.0).status().code(),
+            ErrorCode::kInvalidArgument);
+  EXPECT_EQ(IntersectSegments<2>(p1, p0, q1, q0, 0.0).status().code(),
+            ErrorCode::kInvalidArgument);
+  EXPECT_EQ(IntersectSegments<2>(q0, q1, p0, p1, 0.0).status().code(),
+            ErrorCode::kInvalidArgument);
+  // The same for a segment and a plane: [(0, 0), (2^-400, 0)] and the
+  // plane x = 2^500.
+  const Hyperplane<2> plane = *MakeHyperplane<2>({1.0, 0.0}, 0x1p500);
+  EXPECT_EQ(IntersectSegmentPlane<2>(p0, p1, plane, 0.0).status().code(),
+            ErrorCode::kInvalidArgument);
+  // Above the band: (0, 0)-(2^470, 0) crosses (2^469, -2^500)-(2^469, 2^500)
+  // at (2^469, 0), parameter 1/2 on the first and on the second segment.
+  const GeometryPoint<2> a0{0, 0};
+  const GeometryPoint<2> a1{0x1p470, 0};
+  const GeometryPoint<2> b0{0x1p469, -0x1p500};
+  const GeometryPoint<2> b1{0x1p469, 0x1p500};
+  for (const auto& r : {IntersectSegments<2>(a0, a1, b0, b1, 0.0),
+                        IntersectSegments<2>(a1, a0, b1, b0, 0.0),
+                        IntersectSegments<2>(b0, b1, a0, a1, 0.0)}) {
+    ASSERT_TRUE(r.ok()) << r.status().message();
     EXPECT_EQ(r->kind, IntersectionKind::kPoint);
-    EXPECT_GE(r->begin, 0.0);
-    EXPECT_LE(r->begin, 1.0);
-    EXPECT_LE(std::fabs(r->begin_point[0] - 0x1p-601), 0x1p460);
+    EXPECT_NEAR(r->begin, 0.5, kTight);
+    EXPECT_NEAR(r->begin_point[0] / 0x1p469, 1.0, kTight);
     EXPECT_EQ(r->begin_point[1], 0.0);
   }
-  // Exchanged: a point of the long segment within the allowance of the
-  // short one; the exact crossing (2^-601, 0) is at 1/2.
-  const Result<SegmentIntersection<2>> swapped =
-      IntersectSegments<2>(q0, q1, p0, p1, 0.0);
-  ASSERT_TRUE(swapped.ok());
-  EXPECT_EQ(swapped->kind, IntersectionKind::kPoint);
-  EXPECT_LE(std::fabs(swapped->begin_point[1]), 0x1p460);
-  // Disjoint, the lines crossing far outside the first segment (its
-  // unrestricted parameter 2^1100 is not a double): none.
-  const GeometryPoint<2> r0{0x1p500, -1};
-  const GeometryPoint<2> r1{0x1p500, 1};
-  EXPECT_EQ(IntersectSegments<2>(p0, p1, r0, r1, 0.0)->kind,
-            IntersectionKind::kNone);
-  EXPECT_EQ(IntersectSegments<2>(p1, p0, r1, r0, 0.0)->kind,
-            IntersectionKind::kNone);
-  EXPECT_EQ(IntersectSegments<2>(r0, r1, p0, p1, 0.0)->kind,
-            IntersectionKind::kNone);
 }
 
 TEST(Segments, RefusesInvalidSegments) {
@@ -439,6 +454,74 @@ TEST(Segments, RefusesInvalidSegments) {
                 .code(),
             ErrorCode::kInvalidArgument);
   EXPECT_EQ(IntersectSegments<2>({0, 0}, {1, 1}, {0, 1}, {1, 0}, kNaN)
+                .status()
+                .code(),
+            ErrorCode::kInvalidArgument);
+}
+
+// ---------------------------------------------------------- Numeric contract
+
+TEST(NumericContract, SegmentFunctionsRefuseNumbersOutsideTheDomain) {
+  const std::array<double, 9> outside{kNaN,
+                                      std::numeric_limits<double>::infinity(),
+                                      -std::numeric_limits<double>::infinity(),
+                                      0x1p501,
+                                      -0x1p501,
+                                      0x1p-501,
+                                      -0x1p-501,
+                                      std::numeric_limits<double>::denorm_min(),
+                                      std::numeric_limits<double>::max()};
+  const Hyperplane<2> plane = *MakeHyperplane<2>({0.0, 1.0}, 0.5);
+  const auto refused = [](const Status& s) {
+    return s.code() == ErrorCode::kInvalidArgument;
+  };
+  for (const double b : outside) {
+    EXPECT_TRUE(refused(MakeHyperplane<2>({b, 1.0}, 0.5).status())) << b;
+    EXPECT_TRUE(refused(MakeHyperplane<2>({0.0, 1.0}, b).status())) << b;
+    EXPECT_TRUE(refused(plane.SignedDistance({b, 0.0}).status())) << b;
+    EXPECT_TRUE(
+        refused(IntersectSegmentPlane<2>({0, 0}, {1, b}, plane, 0.0).status()))
+        << b;
+    EXPECT_TRUE(
+        refused(IntersectSegmentPlane<2>({0, 0}, {0, 1}, plane, b).status()))
+        << b;
+    EXPECT_TRUE(refused(
+        IntersectSegments<2>({b, 0}, {1, 1}, {0, 1}, {1, 0}, 0.0).status()))
+        << b;
+    EXPECT_TRUE(refused(
+        IntersectSegments<2>({0, 0}, {1, 1}, {0, 1}, {1, b}, 0.0).status()))
+        << b;
+    EXPECT_TRUE(refused(
+        IntersectSegments<2>({0, 0}, {1, 1}, {0, 1}, {1, 0}, b).status()))
+        << b;
+  }
+  EXPECT_TRUE(refused(
+      IntersectSegments<2>({0, 0}, {1, 1}, {0, 1}, {1, 0}, -1.0).status()));
+}
+
+TEST(NumericContract, SegmentBandsForDistanceAndParallelism) {
+  // [(0, 0), (1, 0)] and [(0, d), (1, d)]: parallel; with S = 1 the band
+  // is 2^-40, so d = 2^-41 meets (the whole segment) and d = 2^-39 does
+  // not, at zero tolerance.
+  const auto at = [](double d) {
+    return *IntersectSegments<2>({0, 0}, {1, 0}, {0, d}, {1, d}, 0.0);
+  };
+  EXPECT_EQ(at(0x1p-41).kind, IntersectionKind::kSegment);
+  EXPECT_EQ(at(0x1p-39).kind, IntersectionKind::kNone);
+  // Directions at a sine of about 2^-41 (within the parallel band 2^-40)
+  // are treated as parallel: [(0, 0), (1, 0)] and [(0, 0), (1, 2^-41)]
+  // overlap along the whole first segment within the band; at a sine of
+  // 2^-20 they cross only at the shared start.
+  const SegmentIntersection<2> along =
+      *IntersectSegments<2>({0, 0}, {1, 0}, {0, 0}, {1, 0x1p-41}, 0.0);
+  EXPECT_EQ(along.kind, IntersectionKind::kSegment);
+  const SegmentIntersection<2> across =
+      *IntersectSegments<2>({0, 0}, {1, 0}, {0, 0}, {1, 0x1p-20}, 0.0);
+  EXPECT_EQ(across.kind, IntersectionKind::kPoint);
+  EXPECT_EQ(across.begin, 0.0);
+  // A segment not longer than the band is refused: [(0, 0), (2^-41, 0)]
+  // with S = 1 (the other segment reaches 1).
+  EXPECT_EQ(IntersectSegments<2>({0, 0}, {0x1p-41, 0}, {0, -1}, {0, 1}, 0.0)
                 .status()
                 .code(),
             ErrorCode::kInvalidArgument);
