@@ -1,0 +1,131 @@
+{
+  "claims": {
+    "CLM-RANDOM-ENGINES-DISTRIBUTIONS": {
+      "acceptance": "A1",
+      "input_hashes": {
+        "claim": "6a9462a36e1d8e3a0f27b66c6d954b60a74c798c1ac0205d258cf39893862565",
+        "foundation": "0e1abbc0ba7a1be6f37e2f56260294315b431b52096b0edb0883f50e1aa722d2",
+        "foundation/random": "d455cc375b29b3b2c66523e7ecee32b9907931a2ebdc93a88af90ddaa2d946cc",
+        "notices/CTX-F-RANDOM.txt": "228247069067b9246fbf289b506aacf59b2e465dae181fea88d22d90662f676f",
+        "research/interfaces/random.json": "43f7e0bb589f63d16ed2ae34e5d511b7c85af667be5d8c16d78bc6e17d2ae931"
+      },
+      "statement": "foundation/random provides the engines Philox4x32 (Philox4x32-10), Pcg32, SplitMix64 and Xoroshiro128PlusPlus (engines.h), each a RandomEngine, and engines_test shows that they produce the published known answers: the three philox4x32 10 vectors of Random123 and output 10000 of C++26 philox4x32 (1955073260), the first six outputs of pcg32_srandom_r(42, 54), the first five SplitMix64 outputs from the state 1234567 and the first ten xoroshiro128++ outputs from the state {1, 2}, each constant recomputed from the published algorithm by tests/reference_values.py (ctest imce.foundation.random.reference_values); that the Philox counter carries across its four words and wraps at 2^128, and Discard and At agree with stepping; and that each engine's saved State, restored by FromState (directly and from its bytes, after 0 to 8 outputs), continues the same 40 outputs, while FromState refuses a Philox word position above 4, an even Pcg32 increment and the all-zero xoroshiro128++ state with kInvalidArgument. distributions.h provides UniformUnit and, for float and double, UniformDistribution, NormalDistribution (Box–Muller), ExponentialDistribution, GammaDistribution (Marsaglia–Tsang), PoissonDistribution (inversion below mean 10, PTRS above; mean at most 1e9), UniformIntDistribution, MultivariateNormalDistribution and UnitSphereDistribution, all host code; their factories refuse parameters outside the stated domains with kInvalidArgument (and the multivariate normal mismatched sizes with kShape), as distributions_test shows at each documented boundary. distributions_test shows with scripted engine outputs the exact values of UniformUnit, the replacement of a uniform sample that rounds to b, the rejection of UniformIntDistribution and its extreme ranges, normal samples (positive, negative and zero) within a stated rounding bound of mean + stddev sqrt(-2 ln(1 - U1)) cos(2 pi U2) evaluated in long double, a standard normal sample within 4 eps sqrt(2 ln 2) of zero at U2 = 1/4 and exactly zero at radius zero, a sample with stddev equal to the largest finite value without overflow, the exponential formula, and gamma samples of shape below 1 within a stated bound of the documented value at the largest scale, at a scale near the smallest normal and where u^(1/k) underflows. With Philox4x32 at fixed seeds it shows the uniform, normal, exponential and gamma (shapes 0.5, 1, 2.5, 3 and 20) samples within the Dvoretzky–Kiefer–Wolfowitz threshold of the exact CDF in Kolmogorov–Smirnov distance at significance 1e-6 (non-finite samples are rejected), the Poisson (means 0.5, 4, 9.5, 10, 30 and 250) and uniform integer counts below the upper 1e-6 quantile of the limiting chi-square distribution (computed by inverting the incomplete gamma function and checked against 23.92812 and 46.86302 for 1 and 10 degrees of freedom), the multivariate normal samples within a stated bound of mean plus Cholesky factor times the Box–Muller values, in long double, of the uniforms drawn in order, with sample mean and covariance within six standard errors, and sphere points of unit norm with, in Kolmogorov–Smirnov distance as above (d = 2 and d = 3 only), a uniform angle and an arcsine first coordinate for d = 2 and three uniform coordinates and a uniform azimuth for d = 3, and, as six-standard-error moment checks only, a positive-sign frequency of 1/2 for d = 1 and a sample mean of x_1^2 of 1/10 for d = 10. ctest imce.foundation.random.interface compiles a probe generated from research/interfaces/random.json against the headers, and its six mutant tests show altered copies refused. These pass in the full build and ctest of cpu-debug and cpu-release with g++-15 and clang++-21, and in the CUDA builds cuda-gcc-debug and cuda-gcc-release, where nvcc compiles the tests (imce.foundation.random.<name>.cuda). The statistical tests can detect only departures their statistics see at these sample sizes.",
+      "status": "verified"
+    },
+    "CLM-RANDOM-SEQUENCES-DEVICE": {
+      "acceptance": "A2",
+      "input_hashes": {
+        "claim": "6c6d62ebb2fe5b2a39e8cdc4e81fe89a9c3844168eb1750cf75412fd3b937086",
+        "foundation": "0e1abbc0ba7a1be6f37e2f56260294315b431b52096b0edb0883f50e1aa722d2",
+        "foundation/random": "d455cc375b29b3b2c66523e7ecee32b9907931a2ebdc93a88af90ddaa2d946cc",
+        "notices/CTX-F-RANDOM.txt": "228247069067b9246fbf289b506aacf59b2e465dae181fea88d22d90662f676f",
+        "research/interfaces/random.json": "43f7e0bb589f63d16ed2ae34e5d511b7c85af667be5d8c16d78bc6e17d2ae931"
+      },
+      "statement": "foundation/random provides SobolSequence (1 to 1024 dimensions, the direction numbers of the first 1024 lines of Joe and Kuo's new-joe-kuo-6.21201, Gray-code order, indices below 2^32), HaltonSequence (1 to 1024 dimensions), HammersleySet and LatinHypercube (sequences.h) for float and double. sequences_test shows the first eight Sobol points of dimensions 1 to 3 and two digests of all 1024 dimensions (points 0 to 4095 and 2^32 - 64 to 2^32 - 1) equal to those reference_values.py computes from the published file with the recursion of sobol.cc, ctest imce.foundation.random.sobol_table showing that the data excerpt has its recorded SHA-256 and the table header is generated from it; every Sobol dimension putting one of the first 2^m points in each interval of length 2^-m for m = 1 to 12; Halton bases equal to the first 1024 primes of a sieve of Eratosthenes and coordinates below 1 that are, decided exactly against the mirrored-digit fraction, rounded to nearest (double) or within one unit in the last place (float), with exact values for bases 2 and 3; Hammersley points (i/n, Halton coordinates); Latin hypercube samples with exactly one coordinate of each dimension in each interval [k/n, (k + 1)/n), reproducible for a seed, up to n = 2^24; and refusals of dimensions, point counts, indices and output sizes outside the stated ranges, writing nothing. fill.h provides FillBits and FillUniform, which write the next words and UniformUnit values of a Philox4x32 into a rank-1 view through ParallelFor in its space without changing the engine, defined in the inline namespace of the kind of translation unit. fill_test shows on the host that they equal sequential calls of a copy of the engine (fresh, part-way through a block, and at counters that carry and wrap) for every length from 0 to 64 and from 4095 to 4099; in the CUDA builds cuda-gcc-debug and cuda-gcc-release on the RTX 3060 (CUDA 13.3, sm_86) the device fills of these cases and of 1000003 elements, copied back, are bit-identical to the host fills, and imce.foundation.random.fill_mixed.cuda shows, in one program with an nvcc and a host-compiled translation unit using the same fills, the nvcc fills of 100003 elements on the device bit-identical to the host-compiled host fills, which refuse the device with kUnavailable; in the CPU builds a view labelled device is refused by each fill with kUnavailable and left unchanged. These pass in the full build and ctest of cpu-debug and cpu-release with g++-15 and clang++-21 and in the CUDA builds; the device runs record the commit, the toolchain, the GPU and the command. notices/CTX-F-RANDOM.txt reproduces the Joe–Kuo licence.",
+      "status": "verified"
+    }
+  },
+  "commit": "49f4713918b5e7a66642d2fd3943af5941defcf0",
+  "context": "CTX-F-RANDOM",
+  "context_hash": "319ef4ebda15c2536fee7872e8f9fb56c6c5f2cdc9f0e8aad8f62326fbb0fa52",
+  "evidence": {
+    "EVD-RANDOM-DEBUG-CLANG-3": {
+      "by": "claude",
+      "sources": [
+        "49cc46564caff321b76f0cce2f7e57de560e83860048726b6d0c57add5e7b892"
+      ],
+      "tested_inputs": {
+        "foundation": "0e1abbc0ba7a1be6f37e2f56260294315b431b52096b0edb0883f50e1aa722d2",
+        "foundation/random": "d455cc375b29b3b2c66523e7ecee32b9907931a2ebdc93a88af90ddaa2d946cc",
+        "notices/CTX-F-RANDOM.txt": "228247069067b9246fbf289b506aacf59b2e465dae181fea88d22d90662f676f",
+        "research/interfaces/random.json": "43f7e0bb589f63d16ed2ae34e5d511b7c85af667be5d8c16d78bc6e17d2ae931"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-RANDOM-DEBUG-GCC-3": {
+      "by": "claude",
+      "sources": [
+        "9adc7331c7d752ad184b821e544d46e4dec1e95917c5fc136827bcf7b3299a90"
+      ],
+      "tested_inputs": {
+        "foundation": "0e1abbc0ba7a1be6f37e2f56260294315b431b52096b0edb0883f50e1aa722d2",
+        "foundation/random": "d455cc375b29b3b2c66523e7ecee32b9907931a2ebdc93a88af90ddaa2d946cc",
+        "notices/CTX-F-RANDOM.txt": "228247069067b9246fbf289b506aacf59b2e465dae181fea88d22d90662f676f",
+        "research/interfaces/random.json": "43f7e0bb589f63d16ed2ae34e5d511b7c85af667be5d8c16d78bc6e17d2ae931"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-RANDOM-DEVICE-3": {
+      "by": "claude",
+      "sources": [
+        "8d25fc8b7f77ed08ea2a02c3d935f4ab32a4eae31f3b7a1d814fb94bf7166741"
+      ],
+      "tested_inputs": {
+        "foundation": "0e1abbc0ba7a1be6f37e2f56260294315b431b52096b0edb0883f50e1aa722d2",
+        "foundation/random": "d455cc375b29b3b2c66523e7ecee32b9907931a2ebdc93a88af90ddaa2d946cc",
+        "notices/CTX-F-RANDOM.txt": "228247069067b9246fbf289b506aacf59b2e465dae181fea88d22d90662f676f",
+        "research/interfaces/random.json": "43f7e0bb589f63d16ed2ae34e5d511b7c85af667be5d8c16d78bc6e17d2ae931"
+      },
+      "type": "device",
+      "verdict": "pass"
+    },
+    "EVD-RANDOM-RELEASE-CLANG-3": {
+      "by": "claude",
+      "sources": [
+        "668e58b8a635e697d2eef63b8eb4da989f5b9ec34baa6768c4a57fc5734644f3"
+      ],
+      "tested_inputs": {
+        "foundation": "0e1abbc0ba7a1be6f37e2f56260294315b431b52096b0edb0883f50e1aa722d2",
+        "foundation/random": "d455cc375b29b3b2c66523e7ecee32b9907931a2ebdc93a88af90ddaa2d946cc",
+        "notices/CTX-F-RANDOM.txt": "228247069067b9246fbf289b506aacf59b2e465dae181fea88d22d90662f676f",
+        "research/interfaces/random.json": "43f7e0bb589f63d16ed2ae34e5d511b7c85af667be5d8c16d78bc6e17d2ae931"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-RANDOM-RELEASE-GCC-3": {
+      "by": "claude",
+      "sources": [
+        "db3b5372fca6cc0ee7f1e41cfaafd0f3566a1b379040e611396cde358891df55"
+      ],
+      "tested_inputs": {
+        "foundation": "0e1abbc0ba7a1be6f37e2f56260294315b431b52096b0edb0883f50e1aa722d2",
+        "foundation/random": "d455cc375b29b3b2c66523e7ecee32b9907931a2ebdc93a88af90ddaa2d946cc",
+        "notices/CTX-F-RANDOM.txt": "228247069067b9246fbf289b506aacf59b2e465dae181fea88d22d90662f676f",
+        "research/interfaces/random.json": "43f7e0bb589f63d16ed2ae34e5d511b7c85af667be5d8c16d78bc6e17d2ae931"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-RANDOM-REVIEW-3": {
+      "by": "codex",
+      "sources": [
+        "4e5aa423dd944889e06e2ba928542376f57857d191e36d74a0e6c5bb2f6179a6"
+      ],
+      "tested_inputs": {
+        "foundation/random": "d455cc375b29b3b2c66523e7ecee32b9907931a2ebdc93a88af90ddaa2d946cc",
+        "notices/CTX-F-RANDOM.txt": "228247069067b9246fbf289b506aacf59b2e465dae181fea88d22d90662f676f",
+        "research/interfaces/random.json": "43f7e0bb589f63d16ed2ae34e5d511b7c85af667be5d8c16d78bc6e17d2ae931"
+      },
+      "type": "review",
+      "verdict": "pass"
+    }
+  },
+  "exports": {
+    "foundation/random": "d455cc375b29b3b2c66523e7ecee32b9907931a2ebdc93a88af90ddaa2d946cc"
+  },
+  "gate": "M0",
+  "glued_at": "2026-12-24T15:13:48+00:00",
+  "implementer": "claude",
+  "input_exports": {
+    "CTX-F-SCALARS": "864e48f95cf8384618937eeacbe8454e7667ee721970921ddc7ef1a605470b86",
+    "CTX-SCOPE-2": "33278ea087e726699dbfb49f7b3cf09555bb7e26ae81262d1588c0ebeea94ab0"
+  },
+  "manifest_hash": "7c85e52165186633bcfc5e0aed38ea1098bc8ee859f8ea0726b64b3ce0ace85d",
+  "outputs": {
+    "foundation/random": "d455cc375b29b3b2c66523e7ecee32b9907931a2ebdc93a88af90ddaa2d946cc"
+  },
+  "overlaps": {}
+}

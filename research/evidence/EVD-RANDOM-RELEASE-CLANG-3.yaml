@@ -1,0 +1,29 @@
+kind: Evidence
+id: EVD-RANDOM-RELEASE-CLANG-3
+type: test
+by: claude
+verdict: pass
+commit: 49f4713918b5e7a66642d2fd3943af5941defcf0
+command: export CXX=clang++-21 && cmake --preset cpu-release -DIMCE_REQUIRE_DOXYGEN=ON
+  && cmake --build --preset cpu-release && ctest --preset cpu-release --timeout
+  7200 && ctest --preset cpu-release -R '^imce[.]foundation[.]random[.]' -V
+recorded_at: '2026-12-24T15:09:06+00:00'
+sources:
+- path: research/evidence/files/CTX-F-RANDOM/release-clang-21-3.log
+  sha256: 668e58b8a635e697d2eef63b8eb4da989f5b9ec34baa6768c4a57fc5734644f3
+tested_inputs:
+  foundation: 0e1abbc0ba7a1be6f37e2f56260294315b431b52096b0edb0883f50e1aa722d2
+  foundation/random: d455cc375b29b3b2c66523e7ecee32b9907931a2ebdc93a88af90ddaa2d946cc
+  research/interfaces/random.json: 43f7e0bb589f63d16ed2ae34e5d511b7c85af667be5d8c16d78bc6e17d2ae931
+  notices/CTX-F-RANDOM.txt: 228247069067b9246fbf289b506aacf59b2e465dae181fea88d22d90662f676f
+supports:
+- CLM-RANDOM-ENGINES-DISTRIBUTIONS
+- CLM-RANDOM-SEQUENCES-DEVICE
+claim_specs:
+  CLM-RANDOM-ENGINES-DISTRIBUTIONS: 705a414c93e105ee03ce77f7f36254f6ba9c2c1e8f80f0cdd47823d761ff395a
+  CLM-RANDOM-SEQUENCES-DEVICE: 274d2346498af61825297f11aba2734c1394acedd06b694ec84786eeed37cb7f
+config: clang-21
+input_exports:
+  CTX-F-SCALARS: 864e48f95cf8384618937eeacbe8454e7667ee721970921ddc7ef1a605470b86
+  CTX-SCOPE-2: 33278ea087e726699dbfb49f7b3cf09555bb7e26ae81262d1588c0ebeea94ab0
+subject: 082a4be01d7ad84171fb3218c2f514c0691e613901db1f52e99f90713415c1c6

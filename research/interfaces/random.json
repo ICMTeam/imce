@@ -1,0 +1,48 @@
+{
+  "module": "foundation.random",
+  "context": "CTX-F-RANDOM",
+  "headers": [
+    "imce/foundation/random/engines.h",
+    "imce/foundation/random/distributions.h",
+    "imce/foundation/random/sequences.h",
+    "imce/foundation/random/fill.h"
+  ],
+  "reals": [
+    "float",
+    "double"
+  ],
+  "engines": [
+    "Philox4x32",
+    "Pcg32",
+    "SplitMix64",
+    "Xoroshiro128PlusPlus"
+  ],
+  "distributions": [
+    "UniformDistribution",
+    "UniformIntDistribution",
+    "NormalDistribution",
+    "ExponentialDistribution",
+    "GammaDistribution",
+    "PoissonDistribution",
+    "MultivariateNormalDistribution",
+    "UnitSphereDistribution"
+  ],
+  "sequences": [
+    "SobolSequence",
+    "HaltonSequence",
+    "HammersleySet",
+    "LatinHypercube"
+  ],
+  "host_and_device": [
+    "Philox4x32Block",
+    "FillBits",
+    "FillUniform"
+  ],
+  "concepts": [
+    "RandomEngine",
+    "RandomReal"
+  ],
+  "device": "the engines' generation functions are annotated IMCE_HOST_DEVICE; FillBits and FillUniform run through ParallelFor in the space of the view and give on the device the same bits as on the host; UniformUnit, the distributions and the point sets are host code",
+  "sobol": "Joe-Kuo new-joe-kuo-6.21201, dimensions 1 to 1024, Gray-code order, indices below 2^32",
+  "providers": []
+}

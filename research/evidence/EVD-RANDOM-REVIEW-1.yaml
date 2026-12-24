@@ -1,0 +1,25 @@
+kind: Evidence
+id: EVD-RANDOM-REVIEW-1
+type: review
+by: codex
+verdict: fail
+commit: 79dad05a81e945f35b767b4ebb05a6ead2fa5e49
+command: tools/imce-os review CTX-F-RANDOM --notes <scratch>/notes1.md
+recorded_at: '2026-12-24T11:35:37+00:00'
+sources:
+- path: research/evidence/files/CTX-F-RANDOM/review-79dad05.md
+  sha256: 8956c37fbf04bf5dd0158f6d90a63a7a9e8a56322e53149d96044bd97c1914f0
+tested_inputs:
+  foundation/random: 92d45eb78d203670cbe5da142555164c8aa4710272a05094643fe7e207770e77
+  research/interfaces/random.json: 942ced04ff6e823c8ea38065b954d258cd66fab32972a6c51e2c2f4f1faf2fad
+  notices/CTX-F-RANDOM.txt: 228247069067b9246fbf289b506aacf59b2e465dae181fea88d22d90662f676f
+supports:
+- CLM-RANDOM-ENGINES-DISTRIBUTIONS
+- CLM-RANDOM-SEQUENCES-DEVICE
+claim_specs:
+  CLM-RANDOM-ENGINES-DISTRIBUTIONS: 0afb053a5f125425bd1e74102eab95907cb041c4e42c0d03184e9a4b10fee6a9
+  CLM-RANDOM-SEQUENCES-DEVICE: cb69a0b8f12729764f84154355f35546053d18d3ed7274aa28660bc38d4e637d
+input_exports:
+  CTX-F-SCALARS: 864e48f95cf8384618937eeacbe8454e7667ee721970921ddc7ef1a605470b86
+  CTX-SCOPE-2: 33278ea087e726699dbfb49f7b3cf09555bb7e26ae81262d1588c0ebeea94ab0
+subject: 158e106bb7681862867fe72de8f7cbadeb61bf5cd5da6048da208618e99df7fd
