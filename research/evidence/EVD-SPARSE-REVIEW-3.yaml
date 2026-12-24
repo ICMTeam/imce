@@ -1,0 +1,24 @@
+kind: Evidence
+id: EVD-SPARSE-REVIEW-3
+type: review
+by: codex
+verdict: fail
+commit: e7001cf0d7e25ee96363aaebadfec8662e08efbc
+command: tools/imce-os review CTX-F-SPARSE --notes <scratch>/notes3.md
+recorded_at: '2026-12-24T02:48:04+00:00'
+sources:
+- path: research/evidence/files/CTX-F-SPARSE/review-e7001cf.md
+  sha256: 93f7172241aa7b2366fc7fd48be7faf805ca652ba3fe916bd88dd5407341f1cc
+tested_inputs:
+  foundation/sparse: 6e477d4bc252880f1f92e01daba432f5d225ac12eb0b1e20e5932460200c3252
+  research/interfaces/sparse.json: e7de52a878df7c075b71f9ecbcea6adb490e11ef55e0cd57cc594bcb5f5232c2
+supports:
+- CLM-SPARSE-FORMATS-BLAS
+- CLM-SPARSE-DEVICE
+claim_specs:
+  CLM-SPARSE-FORMATS-BLAS: 0cd1b95980c6e67c76fc7c0f48c4015c184431a585021d93db618c92128e6c1c
+  CLM-SPARSE-DEVICE: 3fe9169639db83abcd97eba310aa7b71158ae7c00955bb8c00a9227fc339e4e4
+input_exports:
+  CTX-F-SCALARS: 864e48f95cf8384618937eeacbe8454e7667ee721970921ddc7ef1a605470b86
+  CTX-F-EXEC-2: de89db2ba4600fdd34456ed22dfb6fa851bf6359d123b8fbf08343f78915a633
+subject: 925944d1a728e5e25edc454967ae3baba320394e813c463aee59aa7d8d5cae12

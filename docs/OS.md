@@ -55,6 +55,16 @@ another gate reopens nothing.
 `statement`, `status` (`proposed`, `verified`, `refuted`), `inputs` (the
 paths whose content the claim is about, usually the node's outputs), and
 `evidence`. `tools/imce-os claim seal CLM-…` records the input hashes.
+Plan data (`research/contexts`, `research/covers`, `research/project.yaml`)
+is never bound by a claim (lead decisions of 2026-12-24): validate checks it
+on every change, and a claim binds its own context through its fingerprint.
+One rule applies at one point: validate refuses a claim input, context
+reference, export (declared, or an output exported by default) or seal key
+that resolves onto plan data, passes through a symbolic link or is not in
+normal form; `evidence add` and `claim seal` refuse claims whose inputs or
+context references break it, and `claim seal` one citing a result whose
+tested path breaks it. A result that names a directory around plan data
+binds the rest of it, as for a shared path.
 
 **Evidence.** Recorded only with `tools/imce-os evidence add`. Fields:
 

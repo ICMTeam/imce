@@ -160,6 +160,78 @@ BOOKKEEPING = ("research/lifecycle", "research/glue", "research/runs", "research
 # Rules the tool's own bookkeeping depends on: content, owned by CTX-OS.
 BOOKKEEPING_RULES = ("research/evidence/.gitattributes",)
 
+# Plan data (lead decisions of 2026-12-24): validate checks it on every
+# change (CI research-state), and each claim binds its own context through
+# its fingerprint. One rule, applied at one point: a claim input, seal key,
+# context reference or export is refused when it is not a repository path in
+# normal form, passes through a symbolic link, or resolves onto plan data
+# (``path_problems``). A directory around plan data leaves it out of its
+# hash, as for a shared path.
+PLAN_DATA = ("research/contexts", "research/covers", "research/project.yaml")
+
+
+def _in_plan_data(rel: str) -> bool:
+    return any(is_under(rel, p) for p in PLAN_DATA)
+
+
+def is_plan_data(root: Path, rel: str) -> bool:
+    """Whether ``rel`` resolves onto plan data (or inside it): resolve, then
+    test, so neither a spelling nor a link reaches it unseen."""
+    if not isinstance(rel, str) or not rel or "\0" in rel:
+        return False
+    real = _resolved(root, rel)
+    return _in_plan_data(norm_path(rel)) or (real is not None and _in_plan_data(real))
+
+
+def path_problems(root: Path, rel: Any) -> list[str]:
+    """The refusal rule of the plan-data decision for one path: not a
+    repository path in normal form, passing through a symbolic link, or
+    resolving onto plan data. Empty when none applies."""
+    problems = []
+    if _bad_path(rel):
+        problems.append("is not a repository path in normal form")
+    elif _linked(root, rel):
+        problems.append("is or lies behind a symbolic link")
+    if isinstance(rel, str) and is_plan_data(root, rel):
+        problems.append("is plan data, which validate checks on every change; a claim "
+                        "does not bind it")
+    return problems
+
+
+def reference_problems(root: Path, ctx: dict[str, Any]) -> list[str]:
+    """The refusal rule for a context's ``references`` (the file part of
+    each), which must be a list of strings. Validate, evidence add and
+    claim seal all use it."""
+    if "references" not in ctx:
+        return []
+    refs = ctx["references"]
+    if not isinstance(refs, list) or not all(isinstance(r, str) for r in refs):
+        return ["references must be a list of paths"]
+    return [f"reference {ref} {p}" for ref in refs
+            for p in path_problems(root, ref.partition("#")[0])]
+
+
+def export_problems(root: Path, ctx: dict[str, Any]) -> list[str]:
+    """The refusal rule for a context's effective exports: its ``exports``
+    when given as a list, else every output (the default)."""
+    if "exports" in ctx:  # declared: ``path#section`` names a section of the path
+        exported = ctx["exports"]
+        entries = [(e, e.partition("#")[0]) for e in exported if isinstance(e, str)] \
+            if isinstance(exported, list) else []
+    else:  # by default every output, a path as written (``#`` included)
+        outputs = (ctx.get("outputs") or {}).get("paths", []) or []
+        entries = [(o, o) for o in outputs if isinstance(o, str)]
+    return [f"export {entry} {p}" for entry, rel in entries for p in path_problems(root, rel)]
+
+
+def seal_key_problems(root: Path, hashes: Any) -> list[str]:
+    """The refusal rule for the material keys of ``input_hashes`` (all but
+    the fingerprint ``claim``), whatever the claim's status."""
+    if not isinstance(hashes, dict):
+        return []
+    return [f"input_hashes key {key!r} {p}" for key in hashes if key != "claim"
+            for p in path_problems(root, key)]
+
 
 def context_inputs(ctx: dict[str, Any]) -> list[str]:
     """A context's prerequisite IDs; a malformed list (which validate
@@ -210,13 +282,14 @@ def claim_input_problems(root: Path, claim: dict[str, Any]) -> list[str]:
     repository paths in normal form, each reached without a link (a
     directory hash records a link, not its target, so a result could not
     bind the content), none of them bookkeeping (another claim is a
-    dependency, ``depends_on``, bound by its seal)."""
+    dependency, ``depends_on``, bound by its seal) or plan data."""
     if "inputs" not in claim:
         return []
     inputs = claim["inputs"]
     if not isinstance(inputs, list) or any(_bad_path(rel) for rel in inputs):
         return ["inputs must be a list of repository paths in normal form"]
-    problems = []
+    problems = [f"input {rel} is plan data, which validate checks on every "
+                "change; a claim does not bind it" for rel in inputs if is_plan_data(root, rel)]
     for rel in inputs:
         if bookkeeping_route(root, rel):
             problems.append(f"input {rel} is bookkeeping; use depends_on for another claim")
@@ -1062,7 +1135,10 @@ def _validate_contexts(state: State, problems: list[str]) -> None:
             problems.append(f"{where}: {status} needs an implementer")
         if status == "glued":
             problems.extend(f"{where}: {p}" for p in manifest_problems(state, ctx_id))
-        for ref in ctx.get("references", []) or []:
+        refs_bad = reference_problems(state.root, ctx)
+        problems.extend(f"{where}: {p}" for p in refs_bad)
+        problems.extend(f"{where}: {p}" for p in export_problems(state.root, ctx))
+        for ref in ctx.get("references", []) if not refs_bad else []:
             rel, _, anchor = str(ref).partition("#")
             if not (state.root / rel).exists():
                 problems.append(f"{where}: missing reference {ref}")
@@ -1179,6 +1255,7 @@ def _validate_claims_and_evidence(state: State, problems: list[str]) -> None:
                 for k, v in hashes.items())):
             problems.append(f"{where}: input_hashes must map paths to SHA-256 digests")
         problems += [f"{where}: {p}" for p in claim_input_problems(state.root, claim)]
+        problems += [f"{where}: {p}" for p in seal_key_problems(state.root, hashes)]
         for dep in claim.get("depends_on", []) or []:
             if dep not in state.claims:
                 problems.append(f"{where}: unknown dependency {dep}")

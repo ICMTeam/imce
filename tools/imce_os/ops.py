@@ -63,7 +63,8 @@ def owned_hash(state: State, ctx_id: str | None, rel: str) -> str | None:
     and what it builds on, not on siblings. The shared paths inside ``rel``
     are excluded too: a node binds a shared path only by naming it (or a
     path inside it), so one node's entry in a shared file does not reopen
-    another node that tested the directory around it. Without a context
+    another node that tested the directory around it. Plan data inside
+    ``rel`` is excluded as well, and no claim may name it. Without a context
     this is the plain content hash."""
     return hash_path(state.root, rel, _not_owned(state, ctx_id, rel))
 
@@ -84,6 +85,7 @@ def _not_owned_now(state: State, ctx_id: str, rel: str) -> list[str]:
     inside = [norm_path(out) for other, ctx in state.contexts.items() if other not in keep
               for out in _outputs(ctx)]
     inside += [norm_path(p) for p in state.project.get("shared_paths", []) or []]
+    inside += list(model.PLAN_DATA)  # lead decision of 2026-12-24
     return sorted({p for p in inside if is_under(p, rel) and p != norm_path(rel)})
 
 
@@ -654,6 +656,8 @@ def add_evidence(state: State, evd_id: str, kind: str, by: str, verdict: str,
         if claim_id not in state.claims:
             raise StateError(f"write claim {claim_id} (status proposed) before its evidence")
         problems = claim_input_problems(state.root, state.claims[claim_id])
+        problems += [f"its context: {p}" for p in model.reference_problems(
+            state.root, state.contexts.get(state.claims[claim_id].get("context"), {}))]
         if problems:
             raise StateError(f"{claim_id}: " + "; ".join(problems))
     if not sources:
@@ -960,6 +964,14 @@ def seal_claim(state: State, claim_id: str) -> dict[str, str]:
     if not declared:
         raise StateError(f"{claim_id}: declare the inputs the claim is about")
     ctx_id = claim.get("context")
+    refused = [f"{rel} {p}" for rel in claim_inputs(state, claim)
+               for p in model.path_problems(state.root, rel)]
+    if refused:
+        raise StateError(f"{claim_id}: cites results whose tested paths the plan-data rule "
+                         "refuses (" + "; ".join(refused) + "); re-run them without these")
+    refs = model.reference_problems(state.root, state.contexts.get(ctx_id, {}))
+    if refs:
+        raise StateError(f"{claim_id}: its context: " + "; ".join(refs))
     current = {}
     for rel in claim_inputs(state, claim):
         digest = tested_hash(state, ctx_id, rel)

@@ -1,0 +1,17 @@
+{"commit": "03b9eaf028cffe2976e71adb15738206426d6415", "context": "CTX-F-SPARSE", "event": "status:active", "implementer": "claude", "time": "2026-12-24T01:23:14+00:00"}
+{"commit": "864dcfd9df8794ddcbb31bad3a1fe0c07b520447", "context": "CTX-F-SPARSE", "event": "evidence:fail", "note": "EVD-SPARSE-REVIEW-1 review by codex", "time": "2026-12-24T02:02:53+00:00"}
+{"commit": "f4f4328b4400537ce5551f0c0bb571824fe4ddb7", "context": "CTX-F-SPARSE", "event": "evidence:fail", "note": "EVD-SPARSE-REVIEW-2 review by codex", "time": "2026-12-24T02:33:10+00:00"}
+{"commit": "e7001cf0d7e25ee96363aaebadfec8662e08efbc", "context": "CTX-F-SPARSE", "event": "evidence:fail", "note": "EVD-SPARSE-REVIEW-3 review by codex", "time": "2026-12-24T02:48:05+00:00"}
+{"commit": "9c514633462fd81fd1d891d1f2df4f9a43a2081e", "context": "CTX-F-SPARSE", "event": "evidence:pass", "note": "EVD-SPARSE-REVIEW-4 review by codex", "time": "2026-12-24T02:52:33+00:00"}
+{"commit": "9c514633462fd81fd1d891d1f2df4f9a43a2081e", "context": "CTX-F-SPARSE", "event": "evidence:pass", "note": "EVD-SPARSE-DEBUG-GCC-4 test by claude", "time": "2026-12-24T03:30:22+00:00"}
+{"commit": "9c514633462fd81fd1d891d1f2df4f9a43a2081e", "context": "CTX-F-SPARSE", "event": "evidence:pass", "note": "EVD-SPARSE-DEBUG-CLANG-4 test by claude", "time": "2026-12-24T04:08:03+00:00"}
+{"commit": "9c514633462fd81fd1d891d1f2df4f9a43a2081e", "context": "CTX-F-SPARSE", "event": "evidence:fail", "note": "EVD-SPARSE-RELEASE-GCC-4 test by claude", "time": "2026-12-24T04:39:18+00:00"}
+{"commit": "6ce190a1a3c85edbe9b00b7fa4b95ec3aae9d23b", "context": "CTX-F-SPARSE", "event": "evidence:pass", "note": "EVD-SPARSE-REVIEW-5 review by codex", "time": "2026-12-24T05:25:52+00:00"}
+{"commit": "6ce190a1a3c85edbe9b00b7fa4b95ec3aae9d23b", "context": "CTX-F-SPARSE", "event": "evidence:pass", "note": "EVD-SPARSE-DEBUG-GCC-5 test by claude", "time": "2026-12-24T05:39:59+00:00"}
+{"commit": "6ce190a1a3c85edbe9b00b7fa4b95ec3aae9d23b", "context": "CTX-F-SPARSE", "event": "evidence:pass", "note": "EVD-SPARSE-DEBUG-CLANG-5 test by claude", "time": "2026-12-24T05:54:20+00:00"}
+{"commit": "6ce190a1a3c85edbe9b00b7fa4b95ec3aae9d23b", "context": "CTX-F-SPARSE", "event": "evidence:pass", "note": "EVD-SPARSE-RELEASE-GCC-5 test by claude", "time": "2026-12-24T06:04:58+00:00"}
+{"commit": "6ce190a1a3c85edbe9b00b7fa4b95ec3aae9d23b", "context": "CTX-F-SPARSE", "event": "evidence:pass", "note": "EVD-SPARSE-RELEASE-CLANG-5 test by claude", "time": "2026-12-24T06:31:35+00:00"}
+{"commit": "6ce190a1a3c85edbe9b00b7fa4b95ec3aae9d23b", "context": "CTX-F-SPARSE", "event": "evidence:pass", "note": "EVD-SPARSE-DEVICE-5 device by claude", "time": "2026-12-24T06:37:47+00:00"}
+{"commit": "6ce190a1a3c85edbe9b00b7fa4b95ec3aae9d23b", "context": "CTX-F-SPARSE", "event": "claim:seal", "note": "CLM-SPARSE-FORMATS-BLAS", "time": "2026-12-24T06:38:09+00:00"}
+{"commit": "6ce190a1a3c85edbe9b00b7fa4b95ec3aae9d23b", "context": "CTX-F-SPARSE", "event": "claim:seal", "note": "CLM-SPARSE-DEVICE", "time": "2026-12-24T06:38:09+00:00"}
+{"commit": "3c83b231f4735d599d7f1f7593bbdba8b65c791a", "context": "CTX-F-SPARSE", "event": "glue", "manifest_hash": "55649162f82c9c9521306c42a883431993f1d5bf7029fe36caacab63cf797505", "time": "2026-12-24T09:44:43+00:00"}
