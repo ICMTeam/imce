@@ -14,3 +14,4 @@
 {"commit": "6ce190a1a3c85edbe9b00b7fa4b95ec3aae9d23b", "context": "CTX-F-SPARSE", "event": "evidence:pass", "note": "EVD-SPARSE-DEVICE-5 device by claude", "time": "2026-12-24T06:37:47+00:00"}
 {"commit": "6ce190a1a3c85edbe9b00b7fa4b95ec3aae9d23b", "context": "CTX-F-SPARSE", "event": "claim:seal", "note": "CLM-SPARSE-FORMATS-BLAS", "time": "2026-12-24T06:38:09+00:00"}
 {"commit": "6ce190a1a3c85edbe9b00b7fa4b95ec3aae9d23b", "context": "CTX-F-SPARSE", "event": "claim:seal", "note": "CLM-SPARSE-DEVICE", "time": "2026-12-24T06:38:09+00:00"}
+{"commit": "3c83b231f4735d599d7f1f7593bbdba8b65c791a", "context": "CTX-F-SPARSE", "event": "glue", "manifest_hash": "55649162f82c9c9521306c42a883431993f1d5bf7029fe36caacab63cf797505", "time": "2026-12-24T09:44:43+00:00"}

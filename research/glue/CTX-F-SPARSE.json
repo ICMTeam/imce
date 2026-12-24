@@ -1,0 +1,125 @@
+{
+  "claims": {
+    "CLM-SPARSE-DEVICE": {
+      "acceptance": "A2",
+      "input_hashes": {
+        "claim": "d250edea4a956e2e5fe9d8118011a01bb00a9b21fba974b5778e07567904b764",
+        "foundation": "91e0e582287cc25b8dc299c32841511a2e8de46ffc90c1d475c7e9e34cd3ef56",
+        "foundation/sparse": "2710715174ba93eaa48894c956c578f1eb33a82b26c592e8fb9ad99972f29c0a",
+        "research/interfaces/sparse.json": "e7de52a878df7c075b71f9ecbcea6adb490e11ef55e0cd57cc594bcb5f5232c2"
+      },
+      "statement": "In a CUDA build, SparseMv, SparseMm and SparseTriangularSolve run on CSR matrices copied to the device with ToSpace and on device views, through ParallelFor of foundation.runtime (one work item per element of y, per element of C, and per row of a level of the triangular solve, whose levels are found on the host from a copy of the structure), with the same operations in the same order as on the host. sparse_blas.h states the bound: with u the unit roundoff of the real type, gamma_k = k u / (1 - k u), k_r the stored entries used in row r, y_r the output on entry and moduli for complex values, and provided (k_r + 10) u < 1 and no overflow or underflow occurs (in |d|^2 of a complex pivot d too), each product satisfies |y_hat_r - (alpha sum_j a_rj x_j + beta y_r)| <= gamma_{k_r + 6} (|alpha| sum_j |a_rj| |x_j| + |beta| |y_r|) and each triangular solve the componentwise residual |alpha b_r - (T x_hat)_r| <= gamma_{k_r + 10} (|alpha| |b_r| + sum_j |t_rj| |x_hat_j|). On the RTX 3060 (CUDA 13.3, host compiler g++-15, sm_86) in the cuda-gcc-debug and cuda-gcc-release presets the tests of foundation/sparse are compiled by nvcc (registered again as imce.foundation.sparse.<name>.cuda, labelled gpu) and pass: the exact tests of sparse_blas give the exact results for SparseMv, SparseMm and SparseTriangularSolve on the host and on the device; device_parity, on pseudo-random values in [-1, 1] that round (products with matrices of 300 x 200, 64 x 64, 17 x 900 and 1 x 1, SpMM of 120 x 90 by 7 columns, triangles of order 150, lower and upper, unit and stored diagonal, each checked diagonally dominant on the stored matrix (for a unit diagonal the strict moduli of each row sum to at most 1/2), an empty row with beta = 3/64, (alpha, beta) pairs complex for the complex types), shows every host and every device result within the stated bound of the result evaluated in long double from the same rounded inputs (the residuals evaluated in long double), every device product within twice the bound of the host one, and every device solution within |T^-1| (rho_host + rho_device) of the host one, rho the residual bounds and |T^-1| evaluated in long double; it prints the worst ratios, and it checks that the device exists in the CUDA builds and is refused with kUnavailable in the CPU builds, where only the host part runs. The device runs record the commit, the toolchain, the GPU (nvidia-smi) and the command. Agreement is shown for these cases within the stated bound; it is not bitwise.",
+      "status": "verified"
+    },
+    "CLM-SPARSE-FORMATS-BLAS": {
+      "acceptance": "A1",
+      "input_hashes": {
+        "claim": "a26c07bdc3d21ffbaf14e99c2a0d3d93acc4b975b3b93334a2c71bce1c61158e",
+        "foundation": "91e0e582287cc25b8dc299c32841511a2e8de46ffc90c1d475c7e9e34cd3ef56",
+        "foundation/sparse": "2710715174ba93eaa48894c956c578f1eb33a82b26c592e8fb9ad99972f29c0a",
+        "research/interfaces/sparse.json": "e7de52a878df7c075b71f9ecbcea6adb490e11ef55e0cd57cc594bcb5f5232c2"
+      },
+      "statement": "foundation/sparse provides, for float, double, Complex<float> and Complex<double> values and index_t indices, the formats CooMatrix, CsrMatrix and CscMatrix (sparse_formats.h). MakeCoo, MakeCsr and MakeCsc take host arrays and validate the structure: they refuse negative extents, offsets that do not start at 0, decrease or do not end at the number of entries, indices outside the matrix, (CSR, CSC) indices of a line that do not strictly increase and one array object passed as both index arrays with kInvalidArgument, arrays of disagreeing sizes with kShape and device arrays with kMemoryAccess, leaving the arrays with the caller; ToSpace copies a matrix between the spaces. sparse_conversions.h converts, on the host, COO to CSR and to CSC (sorted; entries stored at one position summed in their stored order with DuplicatePolicy::kSum or refused with kRefuse; entries whose value is zero kept or dropped by ExplicitZeros, a sum that cancels included), CSR and CSC to each other and to COO (the same stored entries, explicit zeros included), and CSR from and to a dense matrix (ToDense refusing an output that shares memory with the arrays of the matrix with kInvalidArgument); a conversion whose offsets do not fit index_t is refused with kOverflow. sparse_blas.h gives SparseMv, SparseMm and SparseTriangularSolve (lower or upper triangle, unit or stored diagonal, the other triangle not read and, with SparseDiagonal::kUnit, the stored diagonal not read; with SparseDiagonal::kNonUnit a row of the triangle without a stored diagonal refused with kInvalidArgument) on CSR matrices, SparseMv and SparseMm with the Reference BLAS conventions for alpha = 0 and for beta = 0 and 1 (the triangular solve always reads b), and, on the host, SparseAdd (the union of the structures), SparseMultiply (the structural product) with the zero policy, SparseTranspose and SparseConjugateTranspose. The tests imce.foundation.sparse.formats, .conversions and .sparse_blas show these on hand-stated examples and on pseudo-random matrices with explicit zeros, duplicates and empty rows (extents down to 0 rows or columns), with small Gaussian-integer data whose results are exact in any order, against dense definitions evaluated in exact integer arithmetic and entry lists grouped with std::map in the tests; they show the stored-order sum of duplicates on values where the order changes the result (2^(p+1), 1 and -2^(p+1) sum to 0, p the precision); that NaN placed in operands left unread (in SparseMv and SparseMm the output with beta = 0 and A and the dense operand with alpha = 0; in SparseTriangularSolve the other triangle and a unit diagonal) does not reach the result (the products compared with hand-stated values, the solves with independently generated exact solutions whose right-hand sides are formed in Gaussian-integer arithmetic); that with alpha = 0 and beta = 1 SparseMv and SparseMm leave the output unchanged, finite values compared exactly and NaN outputs NaN in every component; and each refusal listed above and those of the routines (extents with kShape; an output sharing memory with an input or with the arrays of the matrix, and options and policies outside their enumerators, with kInvalidArgument; operands in different spaces and a device matrix given to a host-only routine with kMemoryAccess, in the CUDA builds), the output unchanged after each refusal. research/interfaces/sparse.json lists the module, headers, formats, scalars, policies and routines and no provider; imce.foundation.sparse.interface compiles a probe that finds each of them, and the interface_mutant_* tests show seven altered copies refused and the unchanged one passed. The public headers compile with exceptions disabled (imce.foundation.sparse.no_exceptions) and Doxygen reports no warning for them (imce.foundation.sparse.docs). These pass in the full build and ctest of cpu-debug and cpu-release with g++-15 and clang++-21, which include the repository's clang-format, clang-tidy and SPDX checks and every test of foundation, and in the CUDA builds of CLM-SPARSE-DEVICE. The module calls no vendor library: a cuSPARSE provider (ADR 0016) is not part of it. The tests are what these cases show; they are not a proof of the absence of other defects.",
+      "status": "verified"
+    }
+  },
+  "commit": "3c83b231f4735d599d7f1f7593bbdba8b65c791a",
+  "context": "CTX-F-SPARSE",
+  "context_hash": "5a7eceda7698a117ae0fac47115235759b93cfde31763c4ef9acacb5bbb62ae2",
+  "evidence": {
+    "EVD-SPARSE-DEBUG-CLANG-5": {
+      "by": "claude",
+      "sources": [
+        "4c57e4c167889b89df25ad7c737b14a55584c08c52c3d07d1ff7f37d2cf179af"
+      ],
+      "tested_inputs": {
+        "foundation": "91e0e582287cc25b8dc299c32841511a2e8de46ffc90c1d475c7e9e34cd3ef56",
+        "foundation/sparse": "2710715174ba93eaa48894c956c578f1eb33a82b26c592e8fb9ad99972f29c0a",
+        "research/interfaces/sparse.json": "e7de52a878df7c075b71f9ecbcea6adb490e11ef55e0cd57cc594bcb5f5232c2"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-SPARSE-DEBUG-GCC-5": {
+      "by": "claude",
+      "sources": [
+        "c5d353c2b344d121905bc30582b15aa62997c7a744bc8caef212525af231cdf2"
+      ],
+      "tested_inputs": {
+        "foundation": "91e0e582287cc25b8dc299c32841511a2e8de46ffc90c1d475c7e9e34cd3ef56",
+        "foundation/sparse": "2710715174ba93eaa48894c956c578f1eb33a82b26c592e8fb9ad99972f29c0a",
+        "research/interfaces/sparse.json": "e7de52a878df7c075b71f9ecbcea6adb490e11ef55e0cd57cc594bcb5f5232c2"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-SPARSE-DEVICE-5": {
+      "by": "claude",
+      "sources": [
+        "3ee59102c5b46b733584d92b03e6ac85cc3374c343f6ed104d6cd6e657b7bf86"
+      ],
+      "tested_inputs": {
+        "foundation": "91e0e582287cc25b8dc299c32841511a2e8de46ffc90c1d475c7e9e34cd3ef56",
+        "foundation/sparse": "2710715174ba93eaa48894c956c578f1eb33a82b26c592e8fb9ad99972f29c0a",
+        "research/interfaces/sparse.json": "e7de52a878df7c075b71f9ecbcea6adb490e11ef55e0cd57cc594bcb5f5232c2"
+      },
+      "type": "device",
+      "verdict": "pass"
+    },
+    "EVD-SPARSE-RELEASE-CLANG-5": {
+      "by": "claude",
+      "sources": [
+        "55d6ca84ce6ebd31470e4ba50c653385c41ec8b1560ba3f85e8d1982d9b3c3d5"
+      ],
+      "tested_inputs": {
+        "foundation": "91e0e582287cc25b8dc299c32841511a2e8de46ffc90c1d475c7e9e34cd3ef56",
+        "foundation/sparse": "2710715174ba93eaa48894c956c578f1eb33a82b26c592e8fb9ad99972f29c0a",
+        "research/interfaces/sparse.json": "e7de52a878df7c075b71f9ecbcea6adb490e11ef55e0cd57cc594bcb5f5232c2"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-SPARSE-RELEASE-GCC-5": {
+      "by": "claude",
+      "sources": [
+        "ba1f512513577a85018d4d53cb91e946610b3e918ef018f4447182fe25ebeb7f"
+      ],
+      "tested_inputs": {
+        "foundation": "91e0e582287cc25b8dc299c32841511a2e8de46ffc90c1d475c7e9e34cd3ef56",
+        "foundation/sparse": "2710715174ba93eaa48894c956c578f1eb33a82b26c592e8fb9ad99972f29c0a",
+        "research/interfaces/sparse.json": "e7de52a878df7c075b71f9ecbcea6adb490e11ef55e0cd57cc594bcb5f5232c2"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-SPARSE-REVIEW-5": {
+      "by": "codex",
+      "sources": [
+        "64035242500905c8a563e42660f897a184fa5367436149affae421511cff3b82"
+      ],
+      "tested_inputs": {
+        "foundation/sparse": "2710715174ba93eaa48894c956c578f1eb33a82b26c592e8fb9ad99972f29c0a",
+        "research/interfaces/sparse.json": "e7de52a878df7c075b71f9ecbcea6adb490e11ef55e0cd57cc594bcb5f5232c2"
+      },
+      "type": "review",
+      "verdict": "pass"
+    }
+  },
+  "exports": {
+    "foundation/sparse": "2710715174ba93eaa48894c956c578f1eb33a82b26c592e8fb9ad99972f29c0a",
+    "research/interfaces/sparse.json": "e7de52a878df7c075b71f9ecbcea6adb490e11ef55e0cd57cc594bcb5f5232c2"
+  },
+  "gate": "M0",
+  "glued_at": "2026-12-24T09:44:43+00:00",
+  "implementer": "claude",
+  "input_exports": {
+    "CTX-F-EXEC-2": "de89db2ba4600fdd34456ed22dfb6fa851bf6359d123b8fbf08343f78915a633",
+    "CTX-F-SCALARS": "864e48f95cf8384618937eeacbe8454e7667ee721970921ddc7ef1a605470b86"
+  },
+  "manifest_hash": "55649162f82c9c9521306c42a883431993f1d5bf7029fe36caacab63cf797505",
+  "outputs": {
+    "foundation/sparse": "2710715174ba93eaa48894c956c578f1eb33a82b26c592e8fb9ad99972f29c0a",
+    "research/interfaces/sparse.json": "e7de52a878df7c075b71f9ecbcea6adb490e11ef55e0cd57cc594bcb5f5232c2"
+  },
+  "overlaps": {}
+}
