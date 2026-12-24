@@ -1,1 +1,12 @@
-status: planned
+status: blocked
+blocked_reason: 'Lead decision needed (review 7, EVD-GEOMETRY-REVIEW-7, second return
+  of findings 14, 17, 20, 21, 23; work on blocked/CTX-K-GEOMETRY b7dc359): (a) finding
+  20: may A2 cap the dimension at 16 (kGeometryMaxDimension), or must any dimension
+  be kept with compensated predicate sums? (b) findings 2, 17, 27, 28, 29: the vertex-enumeration
+  polytope measure still fails in-domain cases (duplicate facets shift the vertex
+  mean, overlapping tight sets double-count faces, translated scale S_z can exceed
+  S, residual and QR-pivot tests reject true vertices); either narrow A1/A2''s measure
+  claim (for example to simple polytopes with well-separated facets, or the measure
+  of a polytope at most backward stable to the band) or accept a robust exact-predicate
+  design; (c) findings 14, 25, 26: parallel-segment and simplex-inverse scaling
+  at the domain ends.'
