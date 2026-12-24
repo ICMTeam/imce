@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 """Raw run output leaves the repository; one numeric domain for new nodes.
 
 Acceptance tests for the CTX-OS repair carrying out the lead decision of

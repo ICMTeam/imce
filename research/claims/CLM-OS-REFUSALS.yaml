@@ -116,7 +116,7 @@ statement: 'The OS tests pass, and for each of the following they include a case
   every fetch of origin, so a hung fetch counts as no pass. Indirect or non-normal
   spellings are refused, not supported. The claim is what these tests show; it is
   not a proof that no other state escapes the checks.'
-status: verified
+status: proposed
 inputs:
 - tools/imce_os
 - tests/os
