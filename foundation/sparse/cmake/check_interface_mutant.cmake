@@ -8,6 +8,7 @@
 #   missing_header    headers gains "imce/foundation/sparse/missing.h"
 #   scalar_differs    scalars gains "int"
 #   provider_listed   providers gains "cuSPARSE"
+#   provider_off      providers is ["OFF"] (a CMake false constant)
 #   wrong_context     context is "CTX-F-BLAS23"
 #
 #   cmake -DJSON=<sparse.json> -DINCLUDES=<dir|dir> -DCXX=<compiler>
@@ -37,6 +38,8 @@ elseif(MUTANT STREQUAL "scalar_differs")
   imce_append(scalars int)
 elseif(MUTANT STREQUAL "provider_listed")
   imce_append(providers cuSPARSE)
+elseif(MUTANT STREQUAL "provider_off")
+  string(JSON _json SET "${_json}" providers "[\"OFF\"]")
 elseif(MUTANT STREQUAL "wrong_context")
   string(JSON _json SET "${_json}" context "\"CTX-F-BLAS23\"")
 elseif(NOT MUTANT STREQUAL "none")

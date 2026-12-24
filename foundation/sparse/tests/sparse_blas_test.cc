@@ -22,6 +22,7 @@
 
 #include "imce/foundation/array/array.h"
 #include "imce/foundation/array/array_view.h"
+#include "imce/foundation/array/element_wise.h"
 #include "imce/foundation/array/extents.h"
 #include "imce/foundation/array/layout.h"
 #include "imce/foundation/array/scalars/view_operations.h"
@@ -156,10 +157,13 @@ TYPED_TEST(SparseBlasTest, MvConventionsAndStridedViews) {
     out = FetchArray(y2);
     EXPECT_TRUE(Equals(out[0], {2, 0}) && Equals(out[1], {4, 0}) &&
                 Equals(out[2], {6, 0}));
-    // alpha = 0 and beta = 1: y unchanged, even NaN.
-    ASSERT_TRUE(SparseMv(T(0), *poisoned, nan_x.view(), T(1), y.view()).ok());
-    out = FetchArray(y);
-    EXPECT_TRUE(Equals(out[0], {7, 0}));
+    // alpha = 0 and beta = 1: y unchanged; a NaN output stays NaN.
+    Array<T, 1> nan_y = Placed(HostArray(std::vector<T>(3, Nan<T>())), space);
+    ASSERT_TRUE(
+        SparseMv(T(0), *poisoned, nan_x.view(), T(1), nan_y.view()).ok());
+    for (const T v : FetchArray(nan_y)) {
+      EXPECT_FALSE(v == v);  // NaN preserved
+    }
     // Strided x and y: row 1 of 2 x 3 arrays in the left layout.
     Result<Array<T, 2>> xs_host =
         CreateArray<T>(MemorySpace::kHost, *MakeExtents(2, 3));
@@ -289,11 +293,17 @@ TYPED_TEST(SparseBlasTest, MmConventions) {
         EXPECT_TRUE(Equals(back.view()(i, j), {10, 0})) << i << "," << j;
       }
     }
-    // alpha = 0 and beta = 1: C unchanged, even NaN.
-    ASSERT_TRUE(SparseMm(T(0), *poisoned, nan_b.view(), T(1), c.view()).ok());
+    // alpha = 0 and beta = 1: C unchanged; a NaN output stays NaN.
+    Array<T, 2> nan_c = filled(Nan<T>());
+    ASSERT_TRUE(
+        SparseMm(T(0), *poisoned, nan_b.view(), T(1), nan_c.view()).ok());
     ASSERT_TRUE(Fence(space).ok());
-    back = Placed(c, MemorySpace::kHost);
-    EXPECT_TRUE(Equals(back.view()(0, 0), {3, 0}));
+    back = Placed(nan_c, MemorySpace::kHost);
+    for (index_t i = 0; i < 2; ++i) {
+      for (index_t j = 0; j < 2; ++j) {
+        EXPECT_FALSE(back.view()(i, j) == back.view()(i, j));  // NaN
+      }
+    }
   }
 }
 
@@ -419,6 +429,11 @@ TYPED_TEST(SparseBlasTest, TriangularSolveRefusals) {
       return Equals(out[0], {5, 0}) && Equals(out[1], {5, 0}) &&
              Equals(out[2], {5, 0});
     };
+    // A refusal with `code` that leaves x unchanged.
+    const auto refused = [&](const Status& status, ErrorCode code) {
+      EXPECT_EQ(status.code(), code);
+      EXPECT_TRUE(unchanged());
+    };
     EXPECT_EQ(
         SparseTriangularSolve(SparseTriangle::kLower, SparseDiagonal::kNonUnit,
                               T(1), *a, b.view(), x.view())
@@ -434,42 +449,38 @@ TYPED_TEST(SparseBlasTest, TriangularSolveRefusals) {
     std::vector<T> out = FetchArray(x);
     EXPECT_TRUE(Equals(out[0], {1, 0}) && Equals(out[1], {0, 0}) &&
                 Equals(out[2], {3, 0}));
+    x = Vector<T>(space, {{5, 0}, {5, 0}, {5, 0}});
     // The upper triangle of this matrix is its diagonal: row 1 lacks it.
     EXPECT_EQ(
         SparseTriangularSolve(SparseTriangle::kUpper, SparseDiagonal::kNonUnit,
                               T(1), *a, b.view(), x.view())
             .code(),
         ErrorCode::kInvalidArgument);
-    EXPECT_EQ(SparseTriangularSolve(static_cast<SparseTriangle>(5),
-                                    SparseDiagonal::kUnit, T(1), *a, b.view(),
-                                    x.view())
-                  .code(),
-              ErrorCode::kInvalidArgument);
-    EXPECT_EQ(SparseTriangularSolve(SparseTriangle::kLower,
-                                    static_cast<SparseDiagonal>(5), T(1), *a,
-                                    b.view(), x.view())
-                  .code(),
-              ErrorCode::kInvalidArgument);
+    // Options outside their enumerators, which the solve refuses.
+    // NOLINTNEXTLINE(clang-analyzer-optin.core.EnumCastOutOfRange)
+    refused(SparseTriangularSolve(static_cast<SparseTriangle>(5),
+                                  SparseDiagonal::kUnit, T(1), *a, b.view(),
+                                  x.view()),
+            ErrorCode::kInvalidArgument);
+    // NOLINTNEXTLINE(clang-analyzer-optin.core.EnumCastOutOfRange)
+    refused(SparseTriangularSolve(SparseTriangle::kLower,
+                                  static_cast<SparseDiagonal>(5), T(1), *a,
+                                  b.view(), x.view()),
+            ErrorCode::kInvalidArgument);
     // Not square; vectors of the wrong length.
     Result<CsrMatrix<T>> wide = ToSpace(Csr<T>(3, 4, {{0, 0, {1, 0}}}), space);
     ASSERT_TRUE(wide.ok());
-    EXPECT_EQ(
-        SparseTriangularSolve(SparseTriangle::kLower, SparseDiagonal::kUnit,
-                              T(1), *wide, b.view(), x.view())
-            .code(),
-        ErrorCode::kShape);
-    Array<T, 1> short_x = Vector<T>(space, {{0, 0}, {0, 0}});
-    EXPECT_EQ(
-        SparseTriangularSolve(SparseTriangle::kLower, SparseDiagonal::kUnit,
-                              T(1), *a, b.view(), short_x.view())
-            .code(),
-        ErrorCode::kShape);
+    refused(SparseTriangularSolve(SparseTriangle::kLower, SparseDiagonal::kUnit,
+                                  T(1), *wide, b.view(), x.view()),
+            ErrorCode::kShape);
+    Array<T, 1> short_b = Vector<T>(space, {{0, 0}, {0, 0}});
+    refused(SparseTriangularSolve(SparseTriangle::kLower, SparseDiagonal::kUnit,
+                                  T(1), *a, short_b.view(), x.view()),
+            ErrorCode::kShape);
     // x sharing memory with b.
-    EXPECT_EQ(
-        SparseTriangularSolve(SparseTriangle::kLower, SparseDiagonal::kUnit,
-                              T(1), *a, x.view(), x.view())
-            .code(),
-        ErrorCode::kInvalidArgument);
+    refused(SparseTriangularSolve(SparseTriangle::kLower, SparseDiagonal::kUnit,
+                                  T(1), *a, x.view(), x.view()),
+            ErrorCode::kInvalidArgument);
   }
 }
 
@@ -500,18 +511,43 @@ TYPED_TEST(SparseBlasTest, ProductRefusals) {
     ASSERT_TRUE(head.ok() && tail.ok());
     EXPECT_EQ(SparseMv(T(1), *a, *head, T(0), *tail).code(),
               ErrorCode::kInvalidArgument);
+    const std::vector<T> both_after = FetchArray(both);
+    for (const T& value : both_after) {
+      EXPECT_TRUE(Equals(value, {1, 0}));
+    }
     EXPECT_EQ(SparseMv(T(1), *a, x.view(), T(0), a->values()).code(),
               ErrorCode::kInvalidArgument);
+    const std::vector<Entry> a_entries =
+        EntriesOf(*ToSpace(*a, MemorySpace::kHost));
+    ASSERT_EQ(a_entries.size(), 2U);
+    EXPECT_EQ(a_entries[0].value, Exact(1));
+    EXPECT_EQ(a_entries[1].value, Exact(2));
     // SparseMm: extents and overlap.
     Result<Array<T, 2>> b = CreateArray<T>(space, *MakeExtents(3, 2));
     Result<Array<T, 2>> c = CreateArray<T>(space, *MakeExtents(2, 2));
     Result<Array<T, 2>> c3 = CreateArray<T>(space, *MakeExtents(2, 3));
     ASSERT_TRUE(b.ok() && c.ok() && c3.ok());
+    ASSERT_TRUE(Fill(b->view(), T(1)).ok());
+    ASSERT_TRUE(Fill(c3->view(), T(5)).ok());
     EXPECT_TRUE(SparseMm(T(1), *a, b->view(), T(0), c->view()).ok());
+    const std::vector<T> c_before = FetchArray(*c);
+    const auto c_unchanged = [&] {
+      const std::vector<T> out = FetchArray(*c);
+      return out == c_before;
+    };
+    const auto c3_unchanged = [&] {
+      bool same = true;
+      for (const T& value : FetchArray(*c3)) {
+        same = same && Equals(value, {5, 0});
+      }
+      return same;
+    };
     EXPECT_EQ(SparseMm(T(1), *a, b->view(), T(0), c3->view()).code(),
               ErrorCode::kShape);
+    EXPECT_TRUE(c3_unchanged());
     EXPECT_EQ(SparseMm(T(1), *a, c->view(), T(0), c->view()).code(),
               ErrorCode::kShape);
+    EXPECT_TRUE(c_unchanged());
     Result<Array<T, 2>> square = CreateArray<T>(space, *MakeExtents(3, 3));
     ASSERT_TRUE(square.ok());
     Result<CsrMatrix<T>> sq = ToSpace(Csr<T>(3, 3, {{0, 0, {1, 0}}}), space);
@@ -525,6 +561,12 @@ TYPED_TEST(SparseBlasTest, ProductRefusals) {
           Vector<T>(MemorySpace::kHost, {{1, 0}, {1, 0}, {1, 0}});
       EXPECT_EQ(SparseMv(T(1), *a, host_x.view(), T(0), y.view()).code(),
                 ErrorCode::kMemoryAccess);
+      Result<Array<T, 2>> host_mm =
+          CreateArray<T>(MemorySpace::kHost, *MakeExtents(3, 2));
+      ASSERT_TRUE(host_mm.ok());
+      EXPECT_EQ(SparseMm(T(1), *a, host_mm->view(), T(0), c->view()).code(),
+                ErrorCode::kMemoryAccess);
+      EXPECT_TRUE(c_unchanged());
       Array<T, 1> host_b = Vector<T>(MemorySpace::kHost, {{1, 0}, {1, 0}});
       EXPECT_EQ(
           SparseTriangularSolve(SparseTriangle::kLower, SparseDiagonal::kUnit,
@@ -662,6 +704,11 @@ TYPED_TEST(SparseBlasTest, MultiplyMatchesTheStructuralProduct) {
   ASSERT_TRUE(dropped.ok());
   EXPECT_EQ(dropped->entries(), 0);
   EXPECT_EQ(SparseMultiply(row, row).status().code(), ErrorCode::kShape);
+  // A policy outside its enumerators, which SparseMultiply refuses.
+  // NOLINTNEXTLINE(clang-analyzer-optin.core.EnumCastOutOfRange)
+  const auto bad_zeros = static_cast<ExplicitZeros>(4);
+  EXPECT_EQ(SparseMultiply(row, col, bad_zeros).status().code(),
+            ErrorCode::kInvalidArgument);
 }
 
 TYPED_TEST(SparseBlasTest, TransposeAndConjugateTranspose) {

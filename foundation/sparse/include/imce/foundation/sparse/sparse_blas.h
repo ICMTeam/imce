@@ -9,13 +9,15 @@
  *   (SparseTranspose(), SparseConjugateTranspose()) of CSR matrices, on the
  *   host.
  *
- * **Conventions.** As in the Reference BLAS, a product
+ * **Conventions.** As in the Reference BLAS, a product (SparseMv(),
+ * SparseMm(), each column of @f$C@f$ as a vector)
  * @f$y \leftarrow \alpha A x + \beta y@f$ returns at once, leaving
  * @f$y@f$ unchanged, when @f$y@f$ is empty or when @f$\alpha = 0@f$ and
  * @f$\beta = 1@f$; otherwise @f$y@f$ is first set to @f$\beta y@f$ (to
  * zero, without reading it, when @f$\beta = 0@f$), and @f$A@f$ and
- * @f$x@f$ are not read when @f$\alpha = 0@f$. An entry the matrix does not
- * store is zero; a stored entry is used whatever its value.
+ * @f$x@f$ are not read when @f$\alpha = 0@f$. A triangular solve has no
+ * such case: it always reads @f$b@f$ and the triangle. An entry the matrix does
+ * not store is zero; a stored entry is used whatever its value.
  *
  * **Order of the operations.** Element @f$y_r@f$ of a product is computed
  * as @f$\beta y_r + \alpha s_r@f$ where @f$s_r@f$ sums the products
@@ -35,22 +37,27 @@
  * `T` (@f$2^{-24}@f$ for `float` and `Complex<float>`, @f$2^{-53}@f$ for
  * `double` and `Complex<double>`), @f$\gamma_k = k u / (1 - k u)@f$, and
  * @f$|z|@f$ the modulus. For row @f$r@f$ with @f$k_r@f$ stored entries
- * used, and while @f$(k_r + 10) u < 1@f$ and no overflow or underflow
- * occurs, the result of SparseMv() and SparseMm() (for each column of
- * @f$B@f$, @f$x@f$ that column) satisfies
- * @f[ |\hat y_r - y_r| \le \gamma_{k_r + 6} \Big( |\alpha| \sum_j
- *     |a_{rj}| |x_j| + |\beta| |y_r| \Big), @f]
- * @f$y_r@f$ the exact result, and that of SparseTriangularSolve() has the
+ * used (in a triangular solve, those of the triangle, the diagonal one
+ * counted unless the diagonal is the unit one), and while
+ * @f$(k_r + 10) u < 1@f$ and no overflow or underflow occurs (also in the
+ * intermediate @f$d_{re}^2 + d_{im}^2@f$ of a complex quotient), the
+ * computed @f$\hat y_r@f$ of SparseMv() and SparseMm() (for each column of
+ * @f$B@f$, @f$x@f$ that column), @f$y_r@f$ being the value of the output
+ * on entry, satisfies
+ * @f[ \Big| \hat y_r - \Big( \alpha \sum_j a_{rj} x_j + \beta y_r \Big)
+ *     \Big| \le \gamma_{k_r + 6} \Big( |\alpha| \sum_j |a_{rj}| |x_j| +
+ *     |\beta| |y_r| \Big), @f]
+ * and the computed @f$\hat x@f$ of SparseTriangularSolve() has the
  * componentwise residual
  * @f[ |\alpha b_r - (T \hat x)_r| \le \gamma_{k_r + 10} \Big( |\alpha|
  *     |b_r| + \sum_j |t_{rj}| |\hat x_j| \Big) @f]
  * (Higham, *Accuracy and Stability of Numerical Algorithms*, 2nd ed.,
- * sections 3.1, 3.6 and 8.1, with @f$k_r@f$ counting the diagonal entry:
- * a complex product, @f$|\delta| \le \sqrt{2}\gamma_2 \le \gamma_3@f$,
- * counts as three roundings, and the complex quotient
- * @f$s / d@f$, formed as @f$s \bar d / (d_{re}^2 + d_{im}^2)@f$, as six).
- * So a device result and a host result each satisfy the bound, and two
- * products differ by at most twice it.
+ * sections 3.1, 3.6 and 8.1: a complex product,
+ * @f$|\delta| \le \sqrt{2}\gamma_2 \le \gamma_3@f$, counts as three
+ * roundings, and the complex quotient @f$s / d@f$, formed as
+ * @f$s \bar d / (d_{re}^2 + d_{im}^2)@f$, as six). So a device result and a
+ * host result each satisfy the bound, and two products differ by at most
+ * twice it.
  *
  * **Refusals.** Each routine first checks its arguments and refuses,
  * writing nothing: with ErrorCode::kInvalidArgument, an option outside its
@@ -115,59 +122,6 @@ enum class SparseDiagonal : std::uint8_t {
 };
 
 namespace internal_sparse {
-
-/**
- * @brief The bytes the elements of a view or an array lie in,
- *   `[begin, end)`; both null without elements.
- * @ingroup imce_foundation
- */
-struct Span {
-  const std::byte* begin = nullptr;  ///< The first byte.
-  const std::byte* end = nullptr;    ///< One past the last byte.
-};
-
-/**
- * @brief The span of a view.
- * @tparam View An ArrayView or ReadOnlyArrayView.
- * @param[in] view The view.
- * @return Its span.
- * @ingroup imce_foundation
- */
-template <class View>
-[[nodiscard]] Span SpanOf(const View& view) noexcept {
-  if (view.size() == 0) {
-    return {};
-  }
-  using Element = std::remove_cvref_t<decltype(*view.data())>;
-  const auto* begin = reinterpret_cast<const std::byte*>(view.data());
-  return {begin, begin + (view.layout().required_span() *
-                          static_cast<index_t>(sizeof(Element)))};
-}
-
-/**
- * @brief Refuses an operand a routine writes whose span meets the span of
- *   another operand.
- * @param[in] written The span of the operand written.
- * @param[in] others The spans of the other operands.
- * @return OK, or ErrorCode::kInvalidArgument.
- * @ingroup imce_foundation
- */
-[[nodiscard]] inline Status CheckWritten(
-    Span written, std::initializer_list<Span> others) noexcept {
-  if (written.begin == nullptr) {
-    return Status::Ok();
-  }
-  const std::less<> before;
-  for (const Span& other : others) {
-    if (other.begin != nullptr && before(written.begin, other.end) &&
-        before(other.begin, written.end)) {
-      return Status(ErrorCode::kInvalidArgument,
-                    "an operand the routine writes shares memory with "
-                    "another operand");
-    }
-  }
-  return Status::Ok();
-}
 
 /**
  * @brief The checks of a product: spaces, extents, overlap and the device.
@@ -875,7 +829,9 @@ template <SparseScalar T>
           for (index_t k = m.offsets[r]; k < m.offsets[r + 1]; ++k) {
             const index_t j = m.indices[k];
             if (j == r) {
-              pivot = m.values[k];
+              if (!unit) {
+                pivot = m.values[k];
+              }
             } else if (internal_sparse::Strict(lower, r, j)) {
               sum -= m.values[k] * x(j);
             }

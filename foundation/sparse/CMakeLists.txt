@@ -34,13 +34,14 @@
 #                         formats, policies and routines that a probe
 #                         compiled from it finds (cmake/check_interface.cmake);
 #                         the interface_mutant_* tests show that the check
-#                         refuses six altered copies and passes the
+#                         refuses seven altered copies and passes the
 #                         unchanged one (cmake/check_interface_mutant.cmake)
 #
 # The expected values of the tests are exact or bounded independently:
-# tests/sparse_reference.h defines each routine on dense matrices of small
-# integers (Gaussian integers for the complex types), and the device
-# tests compare with the same definitions evaluated in long double.
+# tests/sparse_test_support.h defines the matrices and routines on dense
+# matrices of small integers (Gaussian integers for the complex types),
+# and tests/device_parity_test.cc evaluates the products and residuals in
+# long double.
 imce_add_module()
 
 if(NOT BUILD_TESTING)
@@ -144,6 +145,7 @@ foreach(_mutant IN ITEMS
         "missing_header|headers do not match&imce/foundation/sparse/missing.h"
         "scalar_differs|scalars must be"
         "provider_listed|providers must be empty"
+        "provider_off|providers must be empty"
         "wrong_context|module and context")
   string(REPLACE "|" ";" _parts "${_mutant}")
   list(GET _parts 0 _name)

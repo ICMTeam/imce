@@ -25,7 +25,8 @@
  *
  * The factories MakeCoo(), MakeCsr() and MakeCsc() take host arrays and
  * validate the structure; they refuse, keeping nothing: with
- * ErrorCode::kInvalidArgument, negative rows or columns, offsets that do
+ * ErrorCode::kInvalidArgument, negative rows or columns, one array passed
+ * for both index arguments, offsets that do
  * not start at 0, decrease or do not end at the number of entries, an
  * index outside the matrix, or (CSR and CSC) indices of a line that do not
  * strictly increase; with ErrorCode::kShape, arrays whose sizes disagree
@@ -380,6 +381,11 @@ template <SparseScalar T>
                                            Array<index_t, 1>& row_indices,
                                            Array<index_t, 1>& col_indices,
                                            Array<T, 1>& values) noexcept {
+  // One array object as both index arguments (checked first, so that the
+  // moves below never see one object twice).
+  if (&row_indices == &col_indices) {
+    return internal_sparse::OneArrayTwice();
+  }
   Status checked = internal_sparse::CheckDimensions(rows, cols);
   if (checked.ok()) {
     internal_sparse::Set(checked, internal_sparse::HostArrays(
@@ -428,6 +434,11 @@ template <class T>
 [[nodiscard]] Result<Compressed<T>> TakeCompressed(
     index_t major, index_t minor, Array<index_t, 1>& offsets,
     Array<index_t, 1>& indices, Array<T, 1>& values) noexcept {
+  // One array object as both index arguments (checked first, so that the
+  // moves below never see one object twice).
+  if (&offsets == &indices) {
+    return OneArrayTwice();
+  }
   Status checked = CheckDimensions(major, minor);
   if (checked.ok()) {
     internal_sparse::Set(checked, HostArrays({offsets.space(), indices.space(),

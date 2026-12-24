@@ -15,9 +15,11 @@
 #include <vector>
 
 #include "imce/foundation/array/array.h"
+#include "imce/foundation/array/array_view.h"
 #include "imce/foundation/array/extents.h"
 #include "imce/foundation/array/layout.h"
 #include "imce/foundation/array/scalars/complex.h"
+#include "imce/foundation/array/scalars/view_operations.h"
 #include "imce/foundation/core/result.h"
 #include "imce/foundation/core/status.h"
 #include "imce/foundation/core/types.h"
@@ -320,6 +322,42 @@ TYPED_TEST(ConversionsTest, DenseConversions) {
   ASSERT_TRUE(wrong.ok());
   EXPECT_EQ(ToDense(Csr<T>(m, n, entries), wrong->view()).code(),
             ErrorCode::kShape);
+}
+
+TYPED_TEST(ConversionsTest, OffsetsThatDoNotFitIndexAreRefused) {
+  using T = TypeParam;
+  // A matrix of one row and the largest index_t columns has valid
+  // structure, but its CSC offsets (columns + 1) do not fit index_t.
+  const index_t huge = std::numeric_limits<index_t>::max();
+  const CooMatrix<T> coo = Coo<T>(1, huge, {});
+  Result<CsrMatrix<T>> csr = ToCsr(coo);
+  ASSERT_TRUE(csr.ok()) << csr.status().message();
+  EXPECT_EQ(csr->rows(), 1);
+  EXPECT_EQ(csr->cols(), huge);
+  EXPECT_EQ(ToCsc(coo).status().code(), ErrorCode::kOverflow);
+  EXPECT_EQ(ToCsc(*csr).status().code(), ErrorCode::kOverflow);
+  Result<CooMatrix<T>> back = ToCoo(*csr);
+  ASSERT_TRUE(back.ok());
+  EXPECT_EQ(back->cols(), huge);
+}
+
+TYPED_TEST(ConversionsTest, ToDenseRefusesAnOverlappingOutput) {
+  using T = TypeParam;
+  // A full 1 x 1 matrix storing 7; its values viewed as the 1 x 1 output.
+  CsrMatrix<T> a = Csr<T>(1, 1, {{0, 0, {7, 0}}});
+  Result<ArrayView<T, 2>> output = Reshape(a.values(), *MakeExtents(1, 1));
+  ASSERT_TRUE(output.ok());
+  EXPECT_EQ(ToDense(a, *output).code(), ErrorCode::kInvalidArgument);
+  EXPECT_EQ(EntriesOf(a), (std::vector<Entry>{{0, 0, {7, 0}}}));
+  // A refused shape leaves the output unchanged.
+  Result<Array<T, 2>> wrong =
+      CreateArray<T>(MemorySpace::kHost, *MakeExtents(2, 1));
+  ASSERT_TRUE(wrong.ok());
+  wrong->view()(0, 0) = ToScalar<T>({5, 0});
+  wrong->view()(1, 0) = ToScalar<T>({6, 0});
+  EXPECT_EQ(ToDense(a, wrong->view()).code(), ErrorCode::kShape);
+  EXPECT_TRUE(Equals(wrong->view()(0, 0), {5, 0}) &&
+              Equals(wrong->view()(1, 0), {6, 0}));
 }
 
 TYPED_TEST(ConversionsTest, EmptyMatricesConvert) {

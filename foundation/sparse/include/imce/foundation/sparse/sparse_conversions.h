@@ -26,13 +26,18 @@
  * refuse, changing nothing: with ErrorCode::kMemoryAccess, a matrix or
  * view not on the host; with ErrorCode::kInvalidArgument, a policy outside
  * its enumerators or (DuplicatePolicy::kRefuse) a duplicate; with
- * ErrorCode::kShape, a dense view of other extents. They may also return
+ * ErrorCode::kShape, a dense view of other extents; with
+ * ErrorCode::kInvalidArgument also a dense view that ToDense() writes and
+ * that shares memory with the arrays of the matrix (judged on the memory
+ * spans). They may also return ErrorCode::kOverflow when the offsets of
+ * the result (one more than its rows or columns) do not fit index_t, and
  * the failure of an allocation.
  * @ingroup imce_foundation
  */
 #ifndef IMCE_FOUNDATION_SPARSE_SPARSE_CONVERSIONS_H_
 #define IMCE_FOUNDATION_SPARSE_SPARSE_CONVERSIONS_H_
 
+#include <algorithm>
 #include <type_traits>
 #include <utility>
 
@@ -70,71 +75,35 @@ namespace internal_sparse {
 }
 
 /**
- * @brief A stable counting sort of the entries `order[0..count)` by
- *   `key[order[k]]` in `[0, keys)`: the result is in `sorted`, entries of
- *   equal keys in the order they had in `order`.
- * @param[in] key The key of each entry.
- * @param[in] keys The number of keys.
- * @param[in] order The entries, in their present order.
- * @param[in] count The number of entries.
- * @param[out] sorted The entries sorted.
- * @return OK, or the failure of an allocation.
- * @ingroup imce_foundation
- */
-[[nodiscard]] inline Status SortBy(const index_t* key, index_t keys,
-                                   const index_t* order, index_t count,
-                                   index_t* sorted) noexcept {
-  Result<Array<index_t, 1>> start_array = HostArray<index_t>(keys + 1);
-  if (!start_array.ok()) {
-    return start_array.status();
-  }
-  index_t* start = start_array->view().data();
-  for (index_t k = 0; k < count; ++k) {
-    ++start[key[order[k]] + 1];
-  }
-  for (index_t value = 0; value < keys; ++value) {
-    start[value + 1] += start[value];
-  }
-  for (index_t k = 0; k < count; ++k) {
-    sorted[start[key[order[k]]]++] = order[k];
-  }
-  return Status::Ok();
-}
-
-/**
  * @brief The entries of a COO matrix sorted by (`major`, `minor`) with
- *   stored order kept among equal positions: two stable counting sorts,
- *   by the minor index and then by the major one.
+ *   stored order kept among equal positions: a sort of the entry numbers
+ *   by (major index, minor index, entry number), which needs no scratch
+ *   array of the size of an extent.
  * @param[in] major The major index of each entry.
- * @param[in] majors The number of major indices.
  * @param[in] minor The minor index of each entry.
- * @param[in] minors The number of minor indices.
  * @param[in] count The number of entries.
  * @return The permutation, or the failure of an allocation.
  * @ingroup imce_foundation
  */
 [[nodiscard]] inline Result<Array<index_t, 1>> SortedEntries(
-    const index_t* major, index_t majors, const index_t* minor, index_t minors,
-    index_t count) noexcept {
-  Result<Array<index_t, 1>> identity = HostArray<index_t>(count);
-  Result<Array<index_t, 1>> by_minor = HostArray<index_t>(count);
+    const index_t* major, const index_t* minor, index_t count) noexcept {
   Result<Array<index_t, 1>> sorted = HostArray<index_t>(count);
-  if (!identity.ok() || !by_minor.ok() || !sorted.ok()) {
-    return Status(ErrorCode::kAllocation,
-                  "no host memory to sort the entries of a COO matrix");
+  if (!sorted.ok()) {
+    return sorted.status();
   }
-  index_t* first = identity->view().data();
+  index_t* order = sorted->view().data();
   for (index_t k = 0; k < count; ++k) {
-    first[k] = k;
+    order[k] = k;
   }
-  Status status = SortBy(minor, minors, first, count, by_minor->view().data());
-  if (status.ok()) {
-    internal_sparse::Set(status, SortBy(major, majors, by_minor->view().data(),
-                                        count, sorted->view().data()));
-  }
-  if (!status.ok()) {
-    return status;
-  }
+  std::sort(order, order + count, [=](index_t a, index_t b) {
+    if (major[a] != major[b]) {
+      return major[a] < major[b];
+    }
+    if (minor[a] != minor[b]) {
+      return minor[a] < minor[b];
+    }
+    return a < b;
+  });
   return sorted;
 }
 
@@ -162,8 +131,7 @@ template <class T>
   const index_t* minor =
       (by_rows ? coo.col_indices : coo.row_indices).view().data();
   const T* value = coo.values.view().data();
-  Result<Array<index_t, 1>> sorted_array =
-      SortedEntries(major, majors, minor, minors, count);
+  Result<Array<index_t, 1>> sorted_array = SortedEntries(major, minor, count);
   if (!sorted_array.ok()) {
     return sorted_array.status();
   }
@@ -483,6 +451,14 @@ template <SparseScalar T>
   }
   const internal_sparse::Compressed<T>& storage =
       internal_sparse::Access::Storage(csr);
+  Status overlap = internal_sparse::CheckWritten(
+      internal_sparse::SpanOf(dense),
+      {internal_sparse::SpanOf(storage.offsets.view()),
+       internal_sparse::SpanOf(storage.indices.view()),
+       internal_sparse::SpanOf(storage.values.view())});
+  if (!overlap.ok()) {
+    return overlap;
+  }
   const index_t* indices = storage.indices.view().data();
   const T* values = storage.values.view().data();
   for (index_t i = 0; i < csr.rows(); ++i) {

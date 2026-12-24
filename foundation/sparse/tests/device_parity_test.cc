@@ -252,6 +252,23 @@ TYPED_TEST(DeviceParityTest, MvWithinTheStatedBound) {
       }
     }
   }
+  // An empty row: y_r = beta y_r on entry, within the bound stated with
+  // the output on entry (beta = 3/64, y = 1 + epsilon rounds).
+  {
+    using R = Real<T>;
+    const Sparse<T> empty{1, 1, {0, 0}, {}, {}};
+    const T y_entry = T(R{1} + std::numeric_limits<R>::epsilon());
+    const T beta = T(R{3} / R{64});
+    const std::vector<T> x{T(R{1})};
+    for (const MemorySpace space : Spaces()) {
+      const std::vector<T> y = RunMv(space, T(R{1}), empty, x, beta, {y_entry});
+      Wide exact;
+      long double bound = 0;
+      MvBound(T(R{1}), empty, x, beta, {y_entry}, 0, &exact, &bound);
+      EXPECT_LE(Abs(WideOf(y[0]) - exact), bound) << "empty row";
+      EXPECT_GT(bound, 0.0L);
+    }
+  }
   std::cout << "SparseMv: worst error / bound "
             << static_cast<double>(worst.ratio)
             << ", worst |device - host| / (2 bound) "
@@ -336,12 +353,14 @@ TYPED_TEST(DeviceParityTest, MmWithinTheStatedBound) {
             << (kDeviceBuild ? "" : " (host-only build)") << "\n";
 }
 
-// A random n x n triangle, diagonally dominant (|t_rr| = 1 + sum of the
-// moduli of the row's strict entries, with a random sign or phase), so its
-// solution is well conditioned; entries of the other triangle are stored
-// too (with random values the solve must ignore).
+// A random n x n triangle, diagonally dominant, so its solution is well
+// conditioned: |t_rr| = 1 + sum of the moduli of the row's strict entries,
+// with a random sign or phase; for a unit diagonal (`unit`), whose stored
+// diagonal is not read, the strict entries of each row are scaled to moduli
+// summing to at most 1/2. Entries of the other triangle are stored too (with
+// random values the solve must ignore).
 template <class T>
-Sparse<T> RandomTriangle(Generator& g, index_t n, bool lower) {
+Sparse<T> RandomTriangle(Generator& g, index_t n, bool lower, bool unit) {
   using R = Real<T>;
   Sparse<T> s{n, n, {0}, {}, {}};
   for (index_t i = 0; i < n; ++i) {
@@ -354,6 +373,14 @@ Sparse<T> RandomTriangle(Generator& g, index_t n, bool lower) {
         row.emplace_back(j, v);
         if (inside) {
           row_sum += Abs(WideOf(v));
+        }
+      }
+    }
+    if (unit && row_sum > 0.5L) {
+      const R scale = static_cast<R>(0.5L / row_sum);
+      for (auto& [j, v] : row) {
+        if (lower ? j < i : j > i) {
+          v = v * scale;
         }
       }
     }
@@ -459,7 +486,29 @@ TYPED_TEST(DeviceParityTest, TriangularSolveWithinTheStatedBound) {
   }
   for (const bool lower : {true, false}) {
     for (const bool unit : {false, true}) {
-      const Sparse<T> t = RandomTriangle<T>(g, n, lower);
+      const Sparse<T> t = RandomTriangle<T>(g, n, lower, unit);
+      // Diagonal dominance, checked on the stored matrix: the moduli of
+      // the strict entries of each row sum to less than the modulus of the
+      // diagonal that is used (1 for a unit diagonal).
+      for (index_t i = 0; i < n; ++i) {
+        long double strict = 0;
+        long double diagonal = unit ? 1 : 0;
+        for (index_t k = t.offsets[static_cast<std::size_t>(i)];
+             k < t.offsets[static_cast<std::size_t>(i) + 1]; ++k) {
+          const index_t j = t.indices[static_cast<std::size_t>(k)];
+          const long double modulus =
+              Abs(WideOf(t.values[static_cast<std::size_t>(k)]));
+          if (lower ? j < i : j > i) {
+            strict += modulus;
+          } else if (j == i && !unit) {
+            diagonal = modulus;
+          }
+        }
+        ASSERT_LT(strict, diagonal) << "row " << i;
+        if (unit) {
+          ASSERT_LE(strict, 0.5L + 1e-6L) << "row " << i;
+        }
+      }
       const std::vector<T> b = RandomValues<T>(g, n);
       const std::vector<Wide> dense = DenseTriangle(t, lower, unit);
       std::vector<std::vector<T>> results;

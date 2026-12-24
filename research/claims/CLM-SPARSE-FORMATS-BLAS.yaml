@@ -6,14 +6,16 @@ statement: 'foundation/sparse provides, for float, double, Complex<float> and Co
   values and index_t indices, the formats CooMatrix, CsrMatrix and CscMatrix (sparse_formats.h).
   MakeCoo, MakeCsr and MakeCsc take host arrays and validate the structure: they refuse negative
   extents, offsets that do not start at 0, decrease or do not end at the number of entries,
-  indices outside the matrix and (CSR, CSC) indices of a line that do not strictly increase
-  with kInvalidArgument, arrays of disagreeing sizes with kShape and device arrays with kMemoryAccess,
+  indices outside the matrix, (CSR, CSC) indices of a line that do not strictly increase
+  and one array object passed as both index arrays with kInvalidArgument, arrays of disagreeing sizes with kShape and device arrays with kMemoryAccess,
   leaving the arrays with the caller; ToSpace copies a matrix between the spaces. sparse_conversions.h
   converts, on the host, COO to CSR and to CSC (sorted; entries stored at one position summed
   in their stored order with DuplicatePolicy::kSum or refused with kRefuse; entries whose
   value is zero kept or dropped by ExplicitZeros, a sum that cancels included), CSR and CSC
   to each other and to COO (the same stored entries, explicit zeros included), and CSR from
-  and to a dense matrix. sparse_blas.h gives SparseMv, SparseMm and SparseTriangularSolve
+  and to a dense matrix (ToDense refusing an output that shares memory with the arrays of
+  the matrix with kInvalidArgument); a conversion whose offsets do not fit index_t is refused
+  with kOverflow. sparse_blas.h gives SparseMv, SparseMm and SparseTriangularSolve
   (lower or upper triangle, unit or stored diagonal, the other triangle not read, a row of
   the triangle without a stored diagonal refused with kInvalidArgument) on CSR matrices, with
   the Reference BLAS conventions for alpha = 0 and for beta = 0 and 1, and, on the host, SparseAdd
@@ -26,14 +28,14 @@ statement: 'foundation/sparse provides, for float, double, Complex<float> and Co
   they show the stored-order sum of duplicates on values where the order changes the result
   (2^(p+1), 1 and -2^(p+1) sum to 0, p the precision); that NaN placed where the conventions
   leave operands unread (in SparseMv and SparseMm the output with beta = 0, A and the dense
-  operand with alpha = 0, the output with alpha = 0 and beta = 1; in SparseTriangularSolve
+  operand with alpha = 0, the output with alpha = 0 and beta = 1, where a NaN output is left unchanged; in SparseTriangularSolve
   the other triangle and a unit diagonal) does not reach the result; and each refusal listed
   above and those of the routines (extents with kShape; an output sharing memory with an input
   or with the arrays of the matrix, and options and policies outside their enumerators, with
   kInvalidArgument; operands in different spaces and a device matrix given to a host-only
-  routine with kMemoryAccess, in the CUDA builds), the output unchanged. research/interfaces/sparse.json
+  routine with kMemoryAccess, in the CUDA builds), the output unchanged after each refusal. research/interfaces/sparse.json
   lists the module, headers, formats, scalars, policies and routines and no provider; imce.foundation.sparse.interface
-  compiles a probe that finds each of them, and the interface_mutant_* tests show six altered
+  compiles a probe that finds each of them, and the interface_mutant_* tests show seven altered
   copies refused and the unchanged one passed. The public headers compile with exceptions
   disabled (imce.foundation.sparse.no_exceptions) and Doxygen reports no warning for them
   (imce.foundation.sparse.docs). These pass in the full build and ctest of cpu-debug and cpu-release

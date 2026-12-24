@@ -54,10 +54,14 @@ if(NOT _module STREQUAL "foundation.sparse" OR
   message(FATAL_ERROR "check_interface: module and context must be "
                       "foundation.sparse and CTX-F-SPARSE")
 endif()
-imce_read_interface_names(providers ".*" _providers)
-if(_providers)
+string(JSON _type ERROR_VARIABLE _error TYPE "${_json}" providers)
+if(_error OR NOT _type STREQUAL "ARRAY")
+  message(FATAL_ERROR "check_interface: providers is not an array")
+endif()
+string(JSON _provider_count LENGTH "${_json}" providers)
+if(NOT _provider_count EQUAL 0)
   message(FATAL_ERROR "check_interface: providers must be empty, not "
-                      "${_providers}")
+                      "${_provider_count} entries")
 endif()
 imce_read_interface_names(scalars "^[A-Za-z<>]+$" _scalars)
 set(_expected_scalars "float;double;Complex<float>;Complex<double>")

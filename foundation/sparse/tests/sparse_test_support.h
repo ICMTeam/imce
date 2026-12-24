@@ -13,6 +13,7 @@
 
 #include <gtest/gtest.h>
 
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <string>
@@ -270,6 +271,21 @@ std::vector<U> FetchArray(const Array<U, 1>& array) {
   return Fetch(host.view());
 }
 
+// The elements of a rank-2 array in any space, column by column.
+template <class U>
+std::vector<U> FetchArray(const Array<U, 2>& array) {
+  const Array<U, 2> host = Placed(array, MemorySpace::kHost);
+  const auto view = host.view();
+  std::vector<U> out;
+  out.reserve(static_cast<std::size_t>(view.size()));
+  for (index_t j = 0; j < view.extent(1); ++j) {
+    for (index_t i = 0; i < view.extent(0); ++i) {
+      out.push_back(view(i, j));
+    }
+  }
+  return out;
+}
+
 // A host copy of a matrix in any space.
 template <class Matrix>
 Matrix OnHost(const Matrix& a) {
@@ -278,21 +294,44 @@ Matrix OnHost(const Matrix& a) {
   return std::move(copy).value();
 }
 
-// The exact value of a test value (whose parts are integers).
+// The exact value of a computed test value, whose parts must be integers
+// of magnitude below 2^24 (exact in every type); any other value is a
+// failure and gives a value no test expects.
 template <class T>
 Exact ExactOf(T v) {
+  const auto part = [](auto x) -> std::int64_t {
+    const auto wide = static_cast<long double>(x);
+    const bool small = wide > -0x1p24L && wide < 0x1p24L;  // not for NaN
+    if (!small || std::trunc(wide) != wide) {
+      ADD_FAILURE() << "computed value part " << static_cast<double>(wide)
+                    << " is not an exact small integer";
+      return std::int64_t{1} << 40;
+    }
+    return static_cast<std::int64_t>(wide);
+  };
   if constexpr (kComplex<T>) {
-    return {static_cast<std::int64_t>(v.real()),
-            static_cast<std::int64_t>(v.imag())};
+    return {part(v.real()), part(v.imag())};
   } else {
-    return {static_cast<std::int64_t>(v), 0};
+    return {part(v), 0};
   }
 }
 
-// The entries of a CSR matrix (any space), in storage order.
+// The host matrix of `a`: `a` itself on the host, else a copy.
+template <class Matrix>
+const Matrix* HostOf(const Matrix* a, Matrix& copy) {
+  if (a->space() == MemorySpace::kHost) {
+    return a;
+  }
+  copy = OnHost(*a);
+  return &copy;
+}
+
+// The entries of a CSR matrix (any space), in storage order (read on the
+// host, through a copy for a device matrix).
 template <class T>
 std::vector<Entry> EntriesOf(const CsrMatrix<T>& matrix) {
-  const CsrMatrix<T> a = OnHost(matrix);
+  CsrMatrix<T> copy;
+  const CsrMatrix<T>& a = *HostOf(&matrix, copy);
   const std::vector<index_t> offsets = Fetch(a.row_offsets());
   const std::vector<index_t> cols = Fetch(a.col_indices());
   const std::vector<T> values = Fetch(a.values());
@@ -310,7 +349,8 @@ std::vector<Entry> EntriesOf(const CsrMatrix<T>& matrix) {
 // The entries of a CSC matrix (any space), in storage order.
 template <class T>
 std::vector<Entry> EntriesOf(const CscMatrix<T>& matrix) {
-  const CscMatrix<T> a = OnHost(matrix);
+  CscMatrix<T> copy;
+  const CscMatrix<T>& a = *HostOf(&matrix, copy);
   const std::vector<index_t> offsets = Fetch(a.col_offsets());
   const std::vector<index_t> rows = Fetch(a.row_indices());
   const std::vector<T> values = Fetch(a.values());
@@ -328,7 +368,8 @@ std::vector<Entry> EntriesOf(const CscMatrix<T>& matrix) {
 // The entries of a COO matrix (any space), in storage order.
 template <class T>
 std::vector<Entry> EntriesOf(const CooMatrix<T>& matrix) {
-  const CooMatrix<T> a = OnHost(matrix);
+  CooMatrix<T> copy;
+  const CooMatrix<T>& a = *HostOf(&matrix, copy);
   const std::vector<index_t> rows = Fetch(a.row_indices());
   const std::vector<index_t> cols = Fetch(a.col_indices());
   const std::vector<T> values = Fetch(a.values());

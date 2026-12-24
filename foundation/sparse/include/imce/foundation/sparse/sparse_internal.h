@@ -65,6 +65,59 @@ template <class T>
 }
 
 /**
+ * @brief The bytes the elements of a view or an array lie in,
+ *   `[begin, end)`; both null without elements.
+ * @ingroup imce_foundation
+ */
+struct Span {
+  const std::byte* begin = nullptr;  ///< The first byte.
+  const std::byte* end = nullptr;    ///< One past the last byte.
+};
+
+/**
+ * @brief The span of a view.
+ * @tparam View An ArrayView or ReadOnlyArrayView.
+ * @param[in] view The view.
+ * @return Its span.
+ * @ingroup imce_foundation
+ */
+template <class View>
+[[nodiscard]] Span SpanOf(const View& view) noexcept {
+  if (view.size() == 0) {
+    return {};
+  }
+  using Element = std::remove_cvref_t<decltype(*view.data())>;
+  const auto* begin = reinterpret_cast<const std::byte*>(view.data());
+  return {begin, begin + (view.layout().required_span() *
+                          static_cast<index_t>(sizeof(Element)))};
+}
+
+/**
+ * @brief Refuses an operand a routine writes whose span meets the span of
+ *   another operand.
+ * @param[in] written The span of the operand written.
+ * @param[in] others The spans of the other operands.
+ * @return OK, or ErrorCode::kInvalidArgument.
+ * @ingroup imce_foundation
+ */
+[[nodiscard]] inline Status CheckWritten(
+    Span written, std::initializer_list<Span> others) noexcept {
+  if (written.begin == nullptr) {
+    return Status::Ok();
+  }
+  const std::less<> before;
+  for (const Span& other : others) {
+    if (other.begin != nullptr && before(written.begin, other.end) &&
+        before(other.begin, written.end)) {
+      return Status(ErrorCode::kInvalidArgument,
+                    "an operand the routine writes shares memory with "
+                    "another operand");
+    }
+  }
+  return Status::Ok();
+}
+
+/**
  * @brief The storage of a compressed matrix (CSR or CSC): `major` lines
  *   (rows of a CSR, columns of a CSC) of `minor` positions each; line
  *   @f$l@f$ holds the entries `offsets[l]` to `offsets[l + 1] - 1`, whose
@@ -267,6 +320,17 @@ template <class U>
 }
 
 /**
+ * @brief The refusal of one array passed for two index arguments of a
+ *   factory, which would be validated twice and moved twice.
+ * @return ErrorCode::kInvalidArgument.
+ * @ingroup imce_foundation
+ */
+[[nodiscard]] inline Status OneArrayTwice() noexcept {
+  return Status(ErrorCode::kInvalidArgument,
+                "a sparse matrix needs two different index arrays");
+}
+
+/**
  * @brief Refuses arrays that are not on the host, for the factories.
  * @param[in] spaces The spaces of the arrays.
  * @return OK, or ErrorCode::kMemoryAccess.
@@ -344,15 +408,21 @@ template <class U>
  * @brief Allocates host compressed storage of `major` lines, `minor`
  *   positions and `entries` entries (offsets, indices and values zero).
  * @tparam T The value type.
- * @param[in] major The lines, below the largest index_t.
+ * @param[in] major The lines.
  * @param[in] minor The positions in a line.
  * @param[in] entries The entries.
- * @return The storage, or the failure of an allocation.
+ * @return The storage; ErrorCode::kOverflow when `major + 1` does not fit
+ *   index_t; or the failure of an allocation.
  * @ingroup imce_foundation
  */
 template <class T>
 [[nodiscard]] Result<Compressed<T>> AllocateCompressed(
     index_t major, index_t minor, index_t entries) noexcept {
+  if (major == std::numeric_limits<index_t>::max()) {
+    return Status(ErrorCode::kOverflow,
+                  "the offsets of a compressed matrix (one more than its "
+                  "lines) do not fit index_t");
+  }
   Compressed<T> made;
   made.major = major;
   made.minor = minor;
@@ -409,7 +479,8 @@ template <class T>
  * @tparam T The value type.
  * @param[in] source Host storage.
  * @param[in] conjugate Whether to conjugate the values (complex types).
- * @return The exchanged storage, or the failure of an allocation.
+ * @return The exchanged storage; ErrorCode::kOverflow when its offsets do
+ *   not fit index_t; or the failure of an allocation.
  * @ingroup imce_foundation
  */
 template <class T>

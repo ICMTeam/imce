@@ -221,6 +221,27 @@ TYPED_TEST(FormatsTest, CooAllowsAnyOrderAndDuplicatesAndRefusesOutside) {
   EXPECT_EQ(Fetch(made->col_indices()), (std::vector<index_t>{3, 0, 1, 0}));
 }
 
+TYPED_TEST(FormatsTest, FactoriesRefuseOneArrayForBothIndexArguments) {
+  using T = TypeParam;
+  // Valid as offsets and as indices of a 1 x 3 matrix with two entries,
+  // were it passed once: {0, 2} validated twice would leave no indices.
+  Array<index_t, 1> p = HostArray(std::vector<index_t>{0, 2});
+  Array<T, 1> v = HostArray(Values<T>({1, 2}));
+  EXPECT_EQ(MakeCsr<T>(1, 3, p, p, v).status().code(),
+            ErrorCode::kInvalidArgument);
+  EXPECT_EQ(MakeCsc<T>(3, 1, p, p, v).status().code(),
+            ErrorCode::kInvalidArgument);
+  Array<index_t, 1> q = HostArray(std::vector<index_t>{0});
+  Array<T, 1> w = HostArray(Values<T>({1}));
+  EXPECT_EQ(MakeCoo<T>(1, 1, q, q, w).status().code(),
+            ErrorCode::kInvalidArgument);
+  // Every array stays with the caller.
+  EXPECT_EQ(Fetch(p.view()), (std::vector<index_t>{0, 2}));
+  EXPECT_EQ(v.size(), 2);
+  EXPECT_EQ(Fetch(q.view()), (std::vector<index_t>{0}));
+  EXPECT_EQ(w.size(), 1);
+}
+
 TYPED_TEST(FormatsTest, FactoriesRefuseDeviceArrays) {
   using T = TypeParam;
   Result<Array<index_t, 1>> device =
@@ -275,7 +296,11 @@ TYPED_TEST(FormatsTest, ToSpaceCopiesEveryFormat) {
     Result<CscMatrix<T>> csc_placed = ToSpace(*csc, space);
     ASSERT_TRUE(csc_placed.ok());
     EXPECT_EQ(csc_placed->space(), space);
-    EXPECT_EQ(EntriesOf(*csc_placed), EntriesOf(*csc));
+    const std::int64_t s = kComplex<T> ? -1 : 0;  // Values<T> sets im = -re
+    EXPECT_EQ(EntriesOf(*csc_placed), (std::vector<Entry>{{0, 0, {1, s}},
+                                                          {2, 1, {3, 3 * s}},
+                                                          {0, 2, {2, 2 * s}},
+                                                          {2, 3, {4, 4 * s}}}));
 
     Array<index_t, 1> cr = HostArray(std::vector<index_t>{2, 1, 1});
     Array<index_t, 1> cc = HostArray(std::vector<index_t>{3, 0, 0});
@@ -285,7 +310,12 @@ TYPED_TEST(FormatsTest, ToSpaceCopiesEveryFormat) {
     Result<CooMatrix<T>> coo_placed = ToSpace(*coo, space);
     ASSERT_TRUE(coo_placed.ok());
     EXPECT_EQ(coo_placed->space(), space);
-    EXPECT_EQ(EntriesOf(*coo_placed), EntriesOf(*coo));
+    EXPECT_EQ(coo_placed->rows(), 3);
+    EXPECT_EQ(coo_placed->cols(), 4);
+    // The stored entries in their order, the duplicate (1, 0) included.
+    EXPECT_EQ(EntriesOf(*coo_placed),
+              (std::vector<Entry>{
+                  {2, 3, {5, 5 * s}}, {1, 0, {6, 6 * s}}, {1, 0, {7, 7 * s}}}));
   }
 }
 
