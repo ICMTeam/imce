@@ -55,21 +55,16 @@ another gate reopens nothing.
 `statement`, `status` (`proposed`, `verified`, `refuted`), `inputs` (the
 paths whose content the claim is about, usually the node's outputs), and
 `evidence`. `tools/imce-os claim seal CLM-…` records the input hashes.
-Plan data (`research/contexts`, `research/covers`, `research/overlaps`,
-`research/project.yaml`) is never bound by a claim (lead decision of
-2026-12-24): validate and the overlap checks run on every change, and a
-claim binds its own context through its fingerprint. Validate and
-`evidence add` refuse a claim that declares plan data or a path inside it
-(in any spelling, or by a route through links); `claim seal` refuses a
-claim citing a result that tested it, and validate one sealed over it and
-an export of plan data. A context's `references` are a list of repository
-paths in normal form, reached without a link and not plan data; validate,
-`evidence add` and `claim seal` refuse anything else. A result that names a
-directory around plan data binds the rest of it, and a link into plan data
-(or a linked parent leading into it) counts by its route, as for a shared
-path. An edit that changes which node owns or exports a file, or
-whether it is shared, still changes what a result naming that file (or a
-directory around it) binds.
+Plan data (`research/contexts`, `research/covers`, `research/project.yaml`)
+is never bound by a claim (lead decisions of 2026-12-24): validate checks it
+on every change, and a claim binds its own context through its fingerprint.
+One rule applies at one point: validate refuses a claim input, context
+reference, export (declared, or an output exported by default) or seal key
+that resolves onto plan data, passes through a symbolic link or is not in
+normal form; `evidence add` and `claim seal` refuse claims whose inputs or
+context references break it, and `claim seal` one citing a result whose
+tested path breaks it. A result that names a directory around plan data
+binds the rest of it, as for a shared path.
 
 **Evidence.** Recorded only with `tools/imce-os evidence add`. Fields:
 

@@ -160,84 +160,76 @@ BOOKKEEPING = ("research/lifecycle", "research/glue", "research/runs", "research
 # Rules the tool's own bookkeeping depends on: content, owned by CTX-OS.
 BOOKKEEPING_RULES = ("research/evidence/.gitattributes",)
 
-# Plan data (lead decision of 2026-12-24): validate checks it on every
-# change (CI research-state, with the overlap checks), and each claim binds
-# its own context through its fingerprint. No claim binds it: naming it (or a
-# path inside it, as spelled or once links are resolved) is refused, so is a
-# context reference to it, and the hash of a directory leaves it out (a link
-# into it counts by its text), as for a shared path. A valid edit of the plan
-# thus reopens only the nodes whose own definition changed, never the tool's
-# claims and with them every node.
-PLAN_DATA = ("research/contexts", "research/covers", "research/overlaps",
-             "research/project.yaml")
+# Plan data (lead decisions of 2026-12-24): validate checks it on every
+# change (CI research-state), and each claim binds its own context through
+# its fingerprint. One rule, applied at one point: a claim input, seal key,
+# context reference or export is refused when it is not a repository path in
+# normal form, passes through a symbolic link, or resolves onto plan data
+# (``path_problems``). A directory around plan data leaves it out of its
+# hash, as for a shared path.
+PLAN_DATA = ("research/contexts", "research/covers", "research/project.yaml")
 
 
 def _in_plan_data(rel: str) -> bool:
     return any(is_under(rel, p) for p in PLAN_DATA)
 
 
-def _route_visits_plan_data(base: Path, rel: str) -> bool:
-    """Whether resolving ``rel`` from the repository root step by step, as
-    the kernel does (absolute spellings and intermediate links included),
-    visits plan data."""
-    parts, here, hops = list(Path(rel).parts), base, 0
-    while parts:
-        part = parts.pop(0)
-        if part in ("", "."):
-            continue
-        if part == "..":
-            here = here.parent
-            continue
-        step = Path(part) if os.path.isabs(part) else here / part
-        if (step == base or base in step.parents) and _in_plan_data(
-                step.relative_to(base).as_posix()):
-            return True
-        if step.is_symlink():
-            hops += 1
-            if hops > 40:  # the kernel's limit; the route is untraversable anyway
-                return False
-            parts = list(Path(os.readlink(step)).parts) + parts
-        else:
-            here = step
-    return False
+def is_plan_data(root: Path, rel: str) -> bool:
+    """Whether ``rel`` resolves onto plan data (or inside it): resolve, then
+    test, so neither a spelling nor a link reaches it unseen."""
+    if not isinstance(rel, str) or not rel or "\0" in rel:
+        return False
+    real = _resolved(root, rel)
+    return _in_plan_data(norm_path(rel)) or (real is not None and _in_plan_data(real))
 
 
-def plan_data_paths(paths: Any, root: Path | None = None) -> list[str]:
-    """The paths among ``paths`` that are plan data or lie inside it: by
-    their normal form and (with ``root``) by every location their
-    resolution visits, so no spelling or link reaches plan data unseen."""
-    found = set()
-    base = root.resolve() if root is not None else None
-    for rel in paths or []:
-        if not isinstance(rel, str) or not rel or "\0" in rel:
-            continue
-        if _in_plan_data(norm_path(rel)) or (
-                base is not None and _route_visits_plan_data(base, rel)):
-            found.add(rel)
-    return sorted(found)
+def path_problems(root: Path, rel: Any) -> list[str]:
+    """The refusal rule of the plan-data decision for one path: not a
+    repository path in normal form, passing through a symbolic link, or
+    resolving onto plan data. Empty when none applies."""
+    problems = []
+    if _bad_path(rel):
+        problems.append("is not a repository path in normal form")
+    elif _linked(root, rel):
+        problems.append("is or lies behind a symbolic link")
+    if isinstance(rel, str) and is_plan_data(root, rel):
+        problems.append("is plan data, which validate checks on every change; a claim "
+                        "does not bind it")
+    return problems
 
 
 def reference_problems(root: Path, ctx: dict[str, Any]) -> list[str]:
-    """Problems with a context's ``references`` that would let a claim
-    specification read what it must not: when given, a list of strings whose
-    file part is a repository path in normal form, reached without a link,
-    and not plan data. Validate, evidence add and claim seal all use it."""
+    """The refusal rule for a context's ``references`` (the file part of
+    each), which must be a list of strings. Validate, evidence add and
+    claim seal all use it."""
     if "references" not in ctx:
         return []
     refs = ctx["references"]
     if not isinstance(refs, list) or not all(isinstance(r, str) for r in refs):
         return ["references must be a list of paths"]
-    problems = []
-    for ref in refs:
-        rel = ref.partition("#")[0]
-        if plan_data_paths([rel], root):
-            problems.append(f"reference {ref} is plan data, which validate checks on every "
-                            "change; a claim does not bind it")
-        if _bad_path(rel):
-            problems.append(f"reference {ref} must name a repository path in normal form")
-        elif _linked(root, rel):
-            problems.append(f"reference {ref} is or lies behind a link; name the file itself")
-    return problems
+    return [f"reference {ref} {p}" for ref in refs
+            for p in path_problems(root, ref.partition("#")[0])]
+
+
+def export_problems(root: Path, ctx: dict[str, Any]) -> list[str]:
+    """The refusal rule for a context's effective exports: its ``exports``
+    when given as a list, else every output (the default)."""
+    exported = ctx.get("exports")
+    if "exports" in ctx:
+        entries = exported if isinstance(exported, list) else []
+    else:
+        entries = (ctx.get("outputs") or {}).get("paths", []) or []
+    return [f"export {entry} {p}" for entry in entries if isinstance(entry, str)
+            for p in path_problems(root, entry.partition("#")[0])]
+
+
+def seal_key_problems(root: Path, hashes: Any) -> list[str]:
+    """The refusal rule for the material keys of ``input_hashes`` (all but
+    the fingerprint ``claim``), whatever the claim's status."""
+    if not isinstance(hashes, dict):
+        return []
+    return [f"input_hashes key {key!r} {p}" for key in hashes if key != "claim"
+            for p in path_problems(root, key)]
 
 
 def context_inputs(ctx: dict[str, Any]) -> list[str]:
@@ -296,7 +288,7 @@ def claim_input_problems(root: Path, claim: dict[str, Any]) -> list[str]:
     if not isinstance(inputs, list) or any(_bad_path(rel) for rel in inputs):
         return ["inputs must be a list of repository paths in normal form"]
     problems = [f"input {rel} is plan data, which validate checks on every "
-                "change; a claim does not bind it" for rel in plan_data_paths(inputs, root)]
+                "change; a claim does not bind it" for rel in inputs if is_plan_data(root, rel)]
     for rel in inputs:
         if bookkeeping_route(root, rel):
             problems.append(f"input {rel} is bookkeeping; use depends_on for another claim")
@@ -601,10 +593,6 @@ def _hash_path_now(root: Path, rel: str, exclude: list[str] | tuple[str, ...],
     if real != (norm_path(rel) or "."):
         # Reached through a linked parent: bind the route and list the target.
         lines.append(f"via\0{norm_path(rel)}\0{real}\n")
-        if exclude and _under_any(real, [norm_path(x) for x in exclude]):
-            # An excluded target (plan data, another node's output) reached
-            # this way counts by its route only, as a link into it does.
-            return sha256_bytes((lines[0] + "excluded\n").encode("utf-8"))
     checkout = _is_checkout_root(base)
     if path.is_file():
         digest = _file_digest(base, path, raw)
@@ -1148,11 +1136,7 @@ def _validate_contexts(state: State, problems: list[str]) -> None:
             problems.extend(f"{where}: {p}" for p in manifest_problems(state, ctx_id))
         refs_bad = reference_problems(state.root, ctx)
         problems.extend(f"{where}: {p}" for p in refs_bad)
-        exported = ctx.get("exports")
-        for entry in exported if isinstance(exported, list) else []:
-            if plan_data_paths([str(entry).partition("#")[0]], state.root):
-                problems.append(f"{where}: export {entry} is plan data, which validate "
-                                "checks on every change; a claim does not bind it")
+        problems.extend(f"{where}: {p}" for p in export_problems(state.root, ctx))
         for ref in ctx.get("references", []) if not refs_bad else []:
             rel, _, anchor = str(ref).partition("#")
             if not (state.root / rel).exists():
@@ -1270,6 +1254,7 @@ def _validate_claims_and_evidence(state: State, problems: list[str]) -> None:
                 for k, v in hashes.items())):
             problems.append(f"{where}: input_hashes must map paths to SHA-256 digests")
         problems += [f"{where}: {p}" for p in claim_input_problems(state.root, claim)]
+        problems += [f"{where}: {p}" for p in seal_key_problems(state.root, hashes)]
         for dep in claim.get("depends_on", []) or []:
             if dep not in state.claims:
                 problems.append(f"{where}: unknown dependency {dep}")
@@ -1285,15 +1270,6 @@ def _validate_claims_and_evidence(state: State, problems: list[str]) -> None:
         if claim.get("status") == "verified":
             if not claim.get("inputs"):
                 problems.append(f"{where}: verified without declared inputs")
-            keys = [k for k in hashes if k != "claim"] if isinstance(hashes, dict) else []
-            for key in keys:
-                if _bad_path(key):
-                    problems.append(f"{where}: input_hashes key {key!r} is not a repository "
-                                    "path in normal form")
-            bound = plan_data_paths(keys, state.root)
-            if bound:
-                problems.append(f"{where}: sealed over plan data ({', '.join(bound)}); a "
-                                "claim does not bind it")
             if not claim.get("input_hashes"):
                 problems.append(f"{where}: verified but not sealed (claim seal)")
             if not any(state.evidence.get(e, {}).get("verdict") == "pass"

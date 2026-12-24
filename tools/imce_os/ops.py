@@ -85,11 +85,8 @@ def _not_owned_now(state: State, ctx_id: str, rel: str) -> list[str]:
     inside = [norm_path(out) for other, ctx in state.contexts.items() if other not in keep
               for out in _outputs(ctx)]
     inside += [norm_path(p) for p in state.project.get("shared_paths", []) or []]
-    found = {p for p in inside if is_under(p, rel) and p != norm_path(rel)}
-    # Plan data wherever it lies (lead decision of 2026-12-24): inside
-    # ``rel`` it is left out, and a link into it counts by its text only.
-    found |= {p for p in model.PLAN_DATA if p != norm_path(rel)}
-    return sorted(found)
+    inside += list(model.PLAN_DATA)  # lead decision of 2026-12-24
+    return sorted({p for p in inside if is_under(p, rel) and p != norm_path(rel)})
 
 
 def tested_hash(state: State, ctx_id: str | None, rel: str) -> str:
@@ -967,11 +964,11 @@ def seal_claim(state: State, claim_id: str) -> dict[str, str]:
     if not declared:
         raise StateError(f"{claim_id}: declare the inputs the claim is about")
     ctx_id = claim.get("context")
-    bound = model.plan_data_paths(claim_inputs(state, claim), state.root)
-    if bound:
-        raise StateError(f"{claim_id}: cites results that tested plan data "
-                         f"({', '.join(bound)}), which validate checks on every change; "
-                         "re-run them without it")
+    refused = [f"{rel} {p}" for rel in claim_inputs(state, claim)
+               for p in model.path_problems(state.root, rel)]
+    if refused:
+        raise StateError(f"{claim_id}: cites results whose tested paths the plan-data rule "
+                         "refuses (" + "; ".join(refused) + "); re-run them without these")
     refs = model.reference_problems(state.root, state.contexts.get(ctx_id, {}))
     if refs:
         raise StateError(f"{claim_id}: its context: " + "; ".join(refs))
