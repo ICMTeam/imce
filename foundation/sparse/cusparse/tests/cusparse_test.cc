@@ -16,6 +16,8 @@
 #include "cusparse_test_support.h"
 #include "imce/foundation/array/array.h"
 #include "imce/foundation/array/array_view.h"
+#include "imce/foundation/array/extents.h"
+#include "imce/foundation/array/layout.h"
 #include "imce/foundation/array/scalars/view_operations.h"
 #include "imce/foundation/core/result.h"
 #include "imce/foundation/core/status.h"
@@ -369,11 +371,26 @@ TYPED_TEST(CusparseTest, MmConventions) {
             Vs<T>({3, 6}));
   // A common order other than B's raw strides (review 2, finding 15): B 2 x 1
   // stored by rows has strides (1, 1), so column-major is chosen and B's
-  // leading dimension must be 2: diag(1, 2) [3; 4] = [3; 8].
-  const Sparse<T> diagonal{2, 2, {0, 1, 2}, {0, 1}, Vs<T>({1, 2})};
-  EXPECT_EQ(RunMm(Which::kCusparse, V<T>(1), diagonal, {Vs<T>({3, 4})}, V<T>(0),
-                  {Vs<T>({0, 0})}, true),
-            Vs<T>({3, 8}));
+  // leading dimension must be 2: diag(1, 2) [3; 4] = [3; 8]. B is allocated
+  // on the device in the right layout (Placed would keep a left one, whose
+  // mapping is the same), and its strides are asserted before the call.
+  {
+    const Sparse<T> diagonal{2, 2, {0, 1, 2}, {0, 1}, Vs<T>({1, 2})};
+    const CsrMatrix<T> matrix = diagonal.Make(MemorySpace::kDevice);
+    const Array<T, 2> bh = HostMatrix<T>({Vs<T>({3, 4})}, 2, true);
+    Result<Array<T, 2>> bd =
+        CreateArray<T>(MemorySpace::kDevice, *MakeExtents(2, 1), LayoutRight{});
+    ASSERT_TRUE(bd.ok());
+    ASSERT_TRUE(Copy(bh, *bd).ok());
+    ASSERT_EQ(bd->view().layout().stride(0), 1);
+    ASSERT_EQ(bd->view().layout().stride(1), 1);
+    Array<T, 2> cd =
+        Placed(HostMatrix<T>({Vs<T>({0, 0})}, 2, true), MemorySpace::kDevice);
+    const Status s =
+        CusparseMm(V<T>(1), matrix, bd->view(), V<T>(0), cd.view());
+    ASSERT_TRUE(s.ok()) << s.message();
+    EXPECT_EQ(internal_sparse_test::FetchArray(cd), Vs<T>({3, 8}));
+  }
   // B 1 x 3 stored by columns (strides (1, 1)) with C 2 x 3 stored by rows:
   // row-major is chosen and B's leading dimension must be 3:
   // [1; 2] [3 4 5] = [[3 4 5] [6 8 10]] (fetched column by column).
@@ -385,6 +402,10 @@ TYPED_TEST(CusparseTest, MmConventions) {
     Array<T, 2> cd = Placed(
         HostMatrix<T>({Vs<T>({0, 0}), Vs<T>({0, 0}), Vs<T>({0, 0})}, 2, true),
         MemorySpace::kDevice);
+    ASSERT_EQ(bd.view().layout().stride(0), 1);
+    ASSERT_EQ(bd.view().layout().stride(1), 1);
+    ASSERT_EQ(cd.view().layout().stride(0), 3);
+    ASSERT_EQ(cd.view().layout().stride(1), 1);
     const Status s = CusparseMm(V<T>(1), matrix, bd.view(), V<T>(0), cd.view());
     ASSERT_TRUE(s.ok()) << s.message();
     EXPECT_EQ(internal_sparse_test::FetchArray(cd), Vs<T>({3, 6, 4, 8, 5, 10}));

@@ -1109,13 +1109,15 @@ void ExpectLuSolveBound(const Mat<T>& a0, const Mat<T>& f, const Ref& b,
       << "n=" << n;
 }
 
-// Factors a0, solves a0 x = b and expects the normwise bound.
+// Factors a0, solves a0 x = b and expects the normwise bound; `interchange`
+// expects the first pivot to interchange rows.
 template <class T>
-void LuSolveWithinBound(const Mat<T>& a0, const Ref& b) {
+void LuSolveWithinBound(const Mat<T>& a0, const Ref& b, bool interchange) {
   Mat<T> f = a0;
   Vec<index_t> pivots(a0.rows());
   const Status factored = LuFactor<T>(f.View(), pivots.View());
   ASSERT_TRUE(factored.ok()) << factored.message();
+  EXPECT_EQ(pivots[0] != 0, interchange) << "pivots[0] = " << pivots[0];
   Mat<T> x = Mat<T>::FromRef(b);
   ASSERT_TRUE(LuSolve<T>(f.View(), pivots.View(), x.View()).ok());
   ExpectLuSolveBound(a0, f, b, x);
@@ -1124,30 +1126,39 @@ void LuSolveWithinBound(const Mat<T>& a0, const Ref& b) {
 TYPED_TEST(Factor, LuSolveMeetsTheNormwiseBoundWithPivotingAndUnderflow) {
   using T = TypeParam;
   // A row interchange (review 2): [[0, 3], [1, 0]] x = (1, 0).
-  LuSolveWithinBound(FromRows<T>({{0, 3}, {1, 0}}), [] {
-    Ref b(2, 1);
-    b(0, 0) = 1;
-    return b;
-  }());
+  LuSolveWithinBound(
+      FromRows<T>({{0, 3}, {1, 0}}),
+      [] {
+        Ref b(2, 1);
+        b(0, 0) = 1;
+        return b;
+      }(),
+      true);
   // An update that underflows (review 2): [[2^E, 2^-E], [0, 2^E]] x =
   // (0, 2^-E), E = 60 (float) or 500 (double): x_2 = 2^-2E and the update
   // 2^-E x_2 underflows.
   const int e = std::is_same_v<T, float> ? 60 : 500;
-  LuSolveWithinBound(FromRows<T>({{std::ldexp(1.0L, e), std::ldexp(1.0L, -e)},
-                                  {0, std::ldexp(1.0L, e)}}),
-                     [e] {
-                       Ref b(2, 1);
-                       b(1, 0) = std::ldexp(1.0L, -e);
-                       return b;
-                     }());
+  LuSolveWithinBound(
+      FromRows<T>({{std::ldexp(1.0L, e), std::ldexp(1.0L, -e)},
+                   {0, std::ldexp(1.0L, e)}}),
+      [e] {
+        Ref b(2, 1);
+        b(1, 0) = std::ldexp(1.0L, -e);
+        return b;
+      }(),
+      false);
 }
 
 TYPED_TEST(Factor, LuReportsGrowthBeyondTheAccuracyOfTheType) {
   using T = TypeParam;
   // Order 27: growth 2^26. In float the backward error n u rho exceeds
   // ||A||, so the matrix is reported; in double (n u rho ~ 2^-23) it is
-  // factored, with a nontrivial row permutation, and the solve meets the
-  // normwise bound of dense_factor.h.
+  // factored and the solve meets the normwise bound of dense_factor.h. The
+  // pivots are the identity (every candidate of a pivot column has
+  // magnitude 1 and the first is kept), so the componentwise bound of
+  // Higham's Theorem 9.4, |b - A x| <= gamma_3n |L| |U| |x|, holds for A
+  // itself; it is checked as well, the largest residual against the
+  // largest row bound (the check of review round 1, kept).
   const index_t n = 27;
   const Mat<T> a0 = Growth<T>(n, 0);
   Mat<T> a = a0;
@@ -1164,6 +1175,27 @@ TYPED_TEST(Factor, LuReportsGrowthBeyondTheAccuracyOfTheType) {
     Mat<T> x = Mat<T>::FromRef(b0);
     ASSERT_TRUE(LuSolve<T>(a.View(), pivots.View(), x.View()).ok());
     ExpectLuSolveBound(a0, a, b0, x);
+    for (index_t k = 0; k < n; ++k) {
+      ASSERT_EQ(pivots[k], k);
+    }
+    const Ref ax = Multiply(a0.ToRef(), x.ToRef());
+    const LD gamma = 3 * n * kU<T> / (1 - (3 * n * kU<T>));
+    LD residual = 0;
+    LD bound = 0;
+    for (index_t i = 0; i < n; ++i) {
+      residual = std::max(residual, std::abs(b0(i, 0) - ax(i, 0)));
+      LD row = 0;
+      for (index_t j = 0; j < n; ++j) {
+        LD lu = 0;  // (|L| |U|)_ij, L unit lower
+        for (index_t k = 0; k <= std::min(i, j); ++k) {
+          const LD lik = k == i ? 1 : std::abs(static_cast<LD>(a(i, k)));
+          lu += lik * std::abs(static_cast<LD>(a(k, j)));
+        }
+        row += lu * std::abs(static_cast<LD>(x(j, 0)));
+      }
+      bound = std::max(bound, gamma * row);
+    }
+    EXPECT_LE(residual, bound);
   }
   // Order 69 scaled by 2^60 (float) or 2^500 (double): the growth 2^68
   // overflows the last pivot in float, and in both types the matrix is
