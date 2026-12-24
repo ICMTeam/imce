@@ -184,6 +184,64 @@ class ClaimsDoNotBindPlanData(FixtureCase):
                 edit_yaml(path, lambda d: d["input_hashes"].pop(key))
         self.assertEqual(validate(self.fx.state()), [])
 
+    def test_validate_refuses_non_normal_seal_keys_and_their_plan_data(self) -> None:
+        self.fx.deliver("CTX-CORE", "core", "double", "claude", "codex")
+        path = self.fx.root / "research/claims/CLM-CORE.yaml"
+        for key in ("./research/project.yaml", "research//covers",
+                    "core/../research/project.yaml"):
+            with self.subTest(key=key):
+                edit_yaml(path, lambda d: d["input_hashes"].update({key: "0" * 64}))
+                problems = validate(self.fx.state())
+                self.assertIn(f"claim CLM-CORE: input_hashes key {key!r} is not a repository "
+                              "path in normal form", problems)
+                self.assertIn(f"claim CLM-CORE: sealed over plan data ({key}); a claim "
+                              "does not bind it", problems)
+                edit_yaml(path, lambda d: d["input_hashes"].pop(key))
+        self.assertEqual(validate(self.fx.state()), [])
+
+    def test_a_non_normal_or_linked_reference_to_plan_data_is_refused(self) -> None:
+        write(self.fx.root, "core/api.json", "{}")
+        os.symlink("../research/project.yaml", self.fx.root / "core/plan")
+        self.fx.proposed_claim()
+        ctx = self.fx.root / "research/contexts/CTX-CORE.yaml"
+        for n, ref in enumerate(("./research/project.yaml", "research//project.yaml",
+                                 "core/../research/project.yaml", "core/plan")):
+            with self.subTest(ref=ref):
+                edit_yaml(ctx, lambda d: d.update(references=[ref]))
+                problems = validate(self.fx.state())
+                self.assertIn(f"context CTX-CORE: reference {ref} {DECLARED}", problems)
+                if ref != "core/plan":
+                    self.assertIn(f"context CTX-CORE: reference {ref} must name a repository "
+                                  "path in normal form", problems)
+                with self.assertRaisesRegex(StateError, "references plan data"):
+                    self.record(f"EVD-CORE-N-{n}")
+        # A legitimate document reference stays accepted.
+        write(self.fx.root, "docs/guide.md", "# Guide\n\n## Rules\n\nText.\n")
+        edit_yaml(ctx, lambda d: d.update(references=["docs/guide.md#rules"]))
+        self.assertEqual(validate(self.fx.state()), [])
+
+    def test_an_export_through_a_linked_parent_into_plan_data(self) -> None:
+        # Refused by validate, and in any case it binds the route, not the
+        # plan data, for the producer's exports and a consumer's result.
+        write(self.fx.root, "core/api.json", "{}")
+        os.symlink("../research", self.fx.root / "core/plan")
+        ctx = self.fx.root / "research/contexts/CTX-CORE.yaml"
+        edit_yaml(ctx, lambda d: d.update(exports=["core/api.json", "core/plan/project.yaml"]))
+        self.assertIn("context CTX-CORE: export core/plan/project.yaml is plan data, which "
+                      "validate checks on every change; a claim does not bind it",
+                      validate(self.fx.state()))
+        self.fx.deliver("CTX-CORE", "core", "double", "claude", "codex")
+        state = self.fx.state()
+        before = (ops.exports(state, "CTX-CORE"), ops.tested_hash(state, "CTX-TIME", "core"))
+        edit_yaml(self.fx.root / "research/project.yaml",
+                  lambda d: d["gates"][1].update(date="2027-01-04"))
+        state = self.fx.state()
+        self.assertEqual((ops.exports(state, "CTX-CORE"),
+                          ops.tested_hash(state, "CTX-TIME", "core")), before)
+        self.assertEqual(ops.claim_staleness(state, "CLM-CORE"), [])
+        write(self.fx.root, "core/api.json", '{"changed": 1}')  # still bound
+        self.assertNotEqual(ops.tested_hash(self.fx.state(), "CTX-TIME", "core"), before[1])
+
     def test_a_context_reference_to_plan_data_is_refused(self) -> None:
         refs = ("research/project.yaml", "research/contexts/CTX-TIME.yaml",
                 "research/covers/COV-M0.yaml", "research/overlaps/OVL-CORE-TIME.yaml#x")

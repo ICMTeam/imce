@@ -181,9 +181,11 @@ def plan_data_paths(paths: Any, root: Path | None = None) -> list[str]:
     spelled or (with ``root``) once their links are resolved."""
     found = set()
     for rel in paths or []:
-        if not isinstance(rel, str) or _bad_path(rel):
+        if not isinstance(rel, str) or not rel or "\0" in rel:
             continue
-        real = _resolved(root, rel) if root is not None else None
+        # Any spelling (``./``, ``//``, ``a/..``) is judged by its normal
+        # form and by the path it reaches.
+        real = _resolved(root, rel) if root is not None and not rel.startswith("/") else None
         if _in_plan_data(norm_path(rel)) or (real is not None and _in_plan_data(real)):
             found.add(rel)
     return sorted(found)
@@ -560,6 +562,10 @@ def _hash_path_now(root: Path, rel: str, exclude: list[str] | tuple[str, ...],
     if real != (norm_path(rel) or "."):
         # Reached through a linked parent: bind the route and list the target.
         lines.append(f"via\0{norm_path(rel)}\0{real}\n")
+        if exclude and _under_any(real, [norm_path(x) for x in exclude]):
+            # An excluded target (plan data, another node's output) reached
+            # this way counts by its route only, as a link into it does.
+            return sha256_bytes((lines[0] + "excluded\n").encode("utf-8"))
     checkout = _is_checkout_root(base)
     if path.is_file():
         digest = _file_digest(base, path, raw)
@@ -1101,6 +1107,15 @@ def _validate_contexts(state: State, problems: list[str]) -> None:
             problems.append(f"{where}: {status} needs an implementer")
         if status == "glued":
             problems.extend(f"{where}: {p}" for p in manifest_problems(state, ctx_id))
+        for ref in ctx.get("references", []) or []:
+            if _bad_path(str(ref).partition("#")[0]):
+                problems.append(f"{where}: reference {ref} must name a repository path in "
+                                "normal form")
+        exported = ctx.get("exports")
+        for entry in exported if isinstance(exported, list) else []:
+            if plan_data_paths([str(entry).partition("#")[0]], state.root):
+                problems.append(f"{where}: export {entry} is plan data, which validate "
+                                "checks on every change; a claim does not bind it")
         for ref in plan_data_references(state.root, ctx):
             problems.append(f"{where}: reference {ref} is plan data, which validate checks "
                             "on every change; a claim does not bind it")
@@ -1236,8 +1251,12 @@ def _validate_claims_and_evidence(state: State, problems: list[str]) -> None:
         if claim.get("status") == "verified":
             if not claim.get("inputs"):
                 problems.append(f"{where}: verified without declared inputs")
-            bound = plan_data_paths([k for k in hashes if k != "claim"], state.root) \
-                if isinstance(hashes, dict) else []
+            keys = [k for k in hashes if k != "claim"] if isinstance(hashes, dict) else []
+            for key in keys:
+                if _bad_path(key):
+                    problems.append(f"{where}: input_hashes key {key!r} is not a repository "
+                                    "path in normal form")
+            bound = plan_data_paths(keys, state.root)
             if bound:
                 problems.append(f"{where}: sealed over plan data ({', '.join(bound)}); a "
                                 "claim does not bind it")
