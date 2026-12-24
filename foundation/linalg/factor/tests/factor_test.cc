@@ -1157,8 +1157,8 @@ TYPED_TEST(Factor, LuReportsGrowthBeyondTheAccuracyOfTheType) {
   // pivots are the identity (every candidate of a pivot column has
   // magnitude 1 and the first is kept), so the componentwise bound of
   // Higham's Theorem 9.4, |b - A x| <= gamma_3n |L| |U| |x|, holds for A
-  // itself; it is checked as well, the largest residual against the
-  // largest row bound (the check of review round 1, kept).
+  // itself; it is checked row by row, and the largest residual against
+  // the largest row bound (the check of review round 1, kept).
   const index_t n = 27;
   const Mat<T> a0 = Growth<T>(n, 0);
   Mat<T> a = a0;
@@ -1193,6 +1193,7 @@ TYPED_TEST(Factor, LuReportsGrowthBeyondTheAccuracyOfTheType) {
         }
         row += lu * std::abs(static_cast<LD>(x(j, 0)));
       }
+      EXPECT_LE(std::abs(b0(i, 0) - ax(i, 0)), gamma * row) << "row " << i;
       bound = std::max(bound, gamma * row);
     }
     EXPECT_LE(residual, bound);

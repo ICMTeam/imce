@@ -1,0 +1,28 @@
+kind: Evidence
+id: EVD-FACTOR-REVIEW-4
+type: review
+by: codex
+verdict: fail
+commit: 9defbce6d18ce55a7a50431bd8d22e3a7773e8b5
+command: tools/imce-os review CTX-F-FACTOR --since 466a1bf --notes review4-notes.md
+recorded_at: '2026-12-24T23:51:16+00:00'
+sources:
+- path: research/evidence/files/CTX-F-FACTOR/review-9defbce.md
+  sha256: 32a7e3f9dfdb7ff7baa900eaf258fba5dfb6270c59492df99705f7501ca8610d
+tested_inputs:
+  foundation/linalg/factor: 097ef5c13722d80a562b2c9bd1d8edc57395c3f638b8f621214c3db173d9be87
+  foundation/sparse/cusparse: 9947dfe8b6f292d5df3acb26df2ce9c1fa332cf3b07880592e2764c3eeb2a16f
+  docs/dependencies.json: 6c3ab1d920b7ba537cd7635c558107ed0007d7065ffc4a67894dc198bda62676
+supports:
+- CLM-FACTOR-ROUTINES
+- CLM-FACTOR-PROVIDERS
+- CLM-FACTOR-CUSPARSE
+claim_specs:
+  CLM-FACTOR-ROUTINES: 84ed51808f9079490dae2bd77934a3c82bd3779dbb90979ab4b5bd2bc4af7edb
+  CLM-FACTOR-PROVIDERS: 0ad77b9acb7e7b4333a0223b4904e21cb0337617dcea8ca7969e86219822a8da
+  CLM-FACTOR-CUSPARSE: 57ce27ad34a9f24287ad3dbee9fcef520e67175d3120b01705e615200d195d57
+input_exports:
+  CTX-F-BLAS23: 5d1c1d9e97cd9c578b93a39e43661672aaeab4464c66bba2430142ee9aa2a56f
+  CTX-F-LINALG: 7f44fa4b49742778fd238ef1e704056fe8937e5deb1cd2c57ccb32679a100a78
+  CTX-F-SPARSE: 1c0d00f5995aca6b5f5198cf8c403f93f1e45e5edc496cde5f4a9a5a4a880bbd
+subject: ff8b895684f8d82b3d784ccc014ffd2de5af0b1ea2159cafd201aabd017eacaa
