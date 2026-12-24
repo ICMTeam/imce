@@ -195,18 +195,18 @@ CTX-K-GEOMETRY → CTX-K-MESH-GRID → CTX-K-MESH-SIMPLEX → CTX-K-FEM → CTX-
 
 | Time | Event | Node | Note |
 |---|---|---|---|
-| 2026-12-24T15:13:48+00:00 | glue | CTX-F-RANDOM | 7c85e52165186633bcfc5e0aed38ea1098bc8ee859f8ea0726b64b3ce0ace85d |
-| 2026-12-24T15:13:41+00:00 | claim:seal | CTX-F-RANDOM | CLM-RANDOM-SEQUENCES-DEVICE |
-| 2026-12-24T15:13:40+00:00 | claim:seal | CTX-F-RANDOM | CLM-RANDOM-ENGINES-DISTRIBUTIONS |
-| 2026-12-24T15:13:10+00:00 | evidence:pass | CTX-F-RANDOM | EVD-RANDOM-DEVICE-3 device by claude |
-| 2026-12-24T15:09:07+00:00 | evidence:pass | CTX-F-RANDOM | EVD-RANDOM-RELEASE-CLANG-3 test by claude |
-| 2026-12-24T15:01:59+00:00 | evidence:pass | CTX-F-RANDOM | EVD-RANDOM-RELEASE-GCC-3 test by claude |
-| 2026-12-24T13:38:33+00:00 | evidence:pass | CTX-F-RANDOM | EVD-RANDOM-DEBUG-CLANG-3 test by claude |
-| 2026-12-24T12:51:37+00:00 | evidence:pass | CTX-F-RANDOM | EVD-RANDOM-DEBUG-GCC-3 test by claude |
-| 2026-12-24T12:00:27+00:00 | evidence:pass | CTX-F-RANDOM | EVD-RANDOM-REVIEW-3 review by codex |
-| 2026-12-24T11:55:14+00:00 | evidence:fail | CTX-F-RANDOM | EVD-RANDOM-REVIEW-2 review by codex |
-| 2026-12-24T11:35:38+00:00 | evidence:fail | CTX-F-RANDOM | EVD-RANDOM-REVIEW-1 review by codex |
-| 2026-12-24T10:40:17+00:00 | status:active | CTX-F-RANDOM |  |
-| 2026-12-24T09:44:43+00:00 | glue | CTX-F-SPARSE | 55649162f82c9c9521306c42a883431993f1d5bf7029fe36caacab63cf797505 |
-| 2026-12-24T09:44:34+00:00 | glue | CTX-OS | 76d99f2122d89fa7e8c7b10f949cbf3c05d269f7d59bcd2d29815fb64776d005 |
-| 2026-12-24T09:44:24+00:00 | claim:seal | CTX-OS | CLM-OS-CI |
+| 2026-12-24T17:43:19+00:00 | glue | CTX-OS | cd774bfc26285ad8949636c2a89267cdaa887d530933ee2037ee9824cd6ecbe9 |
+| 2026-12-24T17:43:17+00:00 | claim:seal | CTX-OS | CLM-OS-CI |
+| 2026-12-24T17:43:17+00:00 | claim:seal | CTX-OS | CLM-OS-REFUSALS |
+| 2026-12-24T17:43:16+00:00 | claim:seal | CTX-OS | CLM-OS-VALID |
+| 2026-12-24T17:43:08+00:00 | evidence:pass | CTX-OS | EVD-OS-TESTS-123 test by claude |
+| 2026-12-24T17:41:18+00:00 | evidence:pass | CTX-OS | EVD-OS-REVIEW-124 review by codex |
+| 2026-12-24T17:39:39+00:00 | evidence:pass | CTX-OS | EVD-OS-VALIDATE-122 test by claude |
+| 2026-12-24T17:39:22+00:00 | status:active | CTX-OS |  |
+| 2026-12-24T17:28:21+00:00 | glue | CTX-OS | 542a1f30a5e06f543d9302ee628e48b65d241e811d01644296849b2cbecad09f |
+| 2026-12-24T17:28:19+00:00 | claim:seal | CTX-OS | CLM-OS-CI |
+| 2026-12-24T17:28:18+00:00 | claim:seal | CTX-OS | CLM-OS-REFUSALS |
+| 2026-12-24T17:28:18+00:00 | claim:seal | CTX-OS | CLM-OS-VALID |
+| 2026-12-24T17:28:07+00:00 | evidence:pass | CTX-OS | EVD-OS-TESTS-120 test by claude |
+| 2026-12-24T17:26:39+00:00 | evidence:pass | CTX-OS | EVD-OS-REVIEW-121 review by codex |
+| 2026-12-24T17:24:48+00:00 | evidence:pass | CTX-OS | EVD-OS-VALIDATE-119 test by claude |
