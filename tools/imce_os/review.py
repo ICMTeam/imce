@@ -33,7 +33,10 @@ BLOCKING_BAR = (
     "than its claim; a test that does not test what it claims; or an unsound record, in "
     "the environment of the recorded runs. Everything else is non-blocking: list it "
     "separately. A check that reads Markdown structure is judged on the documents as "
-    "committed; CommonMark constructs they do not use are non-blocking.")
+    "committed; CommonMark constructs they do not use are non-blocking. For a node "
+    "started after the lead decision of 2026-12-24 (third), a counterexample outside the "
+    "numeric domain of docs/OS.md (or the domain the node's acceptance states) is "
+    "non-blocking.")
 
 
 def previous_review(state, ctx_id: str) -> dict | None:

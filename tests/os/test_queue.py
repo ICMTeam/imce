@@ -291,7 +291,7 @@ class EscapingWorker(QueueCase):
 
 
 class Binding(QueueCase):
-    SAVE = "research/evidence/files/CTX-CORE/queue-1.log"
+    SAVE = ".imce-evidence/CTX-CORE/queue-1.log"
 
     def record(self, res: dict, evd: str = "EVD-CORE-Q") -> None:
         ops.add_evidence(self.fx.state(), evd, "test", "claude", res["verdict"],
@@ -306,6 +306,43 @@ class Binding(QueueCase):
         self.assertIn("--begin", res["evidence_add_args"])
         self.record(res)
         self.assertIn("EVD-CORE-Q", self.fx.state().evidence)
+
+    def test_the_output_is_saved_outside_the_repository(self) -> None:
+        # Lead decision of 2026-12-24 (third): raw output is not tracked.
+        req = self.submit("echo Ran 3 tests; echo OK")
+        queue.run(self.fx.root, once=True)
+        for save in ("research/evidence/files/CTX-CORE/queue-1.log", "core/queue-1.log"):
+            with self.subTest(save=save), self.assertRaises(StateError) as caught:
+                queue.result(self.fx.root, req, save)
+            self.assertIn("under .imce-evidence/", str(caught.exception))
+            self.assertFalse((self.fx.root / save).exists())
+        res = queue.result(self.fx.root, req, self.SAVE)
+        self.record(res)
+        source = self.fx.state().evidence["EVD-CORE-Q"]["sources"][0]
+        self.assertEqual(source["path"], self.SAVE)
+        self.assertTrue(source["excerpt"].endswith("\nRan 3 tests\nOK"), source["excerpt"])
+
+    def test_the_output_never_lands_outside_the_ignored_directory(self) -> None:
+        # F54 of EVD-OS-REVIEW-109: a linked parent, or a checkout without
+        # the ignore rule, is refused before anything is written.
+        req = self.submit("echo OK")
+        queue.run(self.fx.root, once=True)
+        (self.fx.root / ".imce-evidence").mkdir(exist_ok=True)
+        (self.fx.root / ".imce-evidence/CTX-CORE").symlink_to("../core")
+        with self.assertRaises(StateError) as caught:
+            queue.result(self.fx.root, req, self.SAVE)
+        self.assertIn("is a link or not a directory", str(caught.exception))
+        self.assertFalse((self.fx.root / "core/queue-1.log").exists())
+        (self.fx.root / ".imce-evidence/CTX-CORE").unlink()
+        ignore = self.fx.root / ".gitignore"
+        ignore.write_text("")
+        with self.assertRaises(StateError) as caught:
+            queue.result(self.fx.root, req, self.SAVE)
+        self.assertIn("must be ignored and untracked", str(caught.exception))
+        self.assertFalse((self.fx.root / self.SAVE).exists())
+        ignore.write_text("/.imce-evidence/\n")
+        queue.result(self.fx.root, req, self.SAVE)
+        self.assertTrue((self.fx.root / self.SAVE).is_file())
 
     def test_a_result_is_refused_when_the_lane_content_differs(self) -> None:
         req = self.submit("true")

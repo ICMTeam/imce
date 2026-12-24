@@ -88,28 +88,53 @@ statement: 'The OS tests pass, and for each of the following they include a case
   spellings included), as well as references that are not a list; that evidence
   add and claim seal refuse a claim whose context''s references or declared inputs
   break that rule, and claim seal one citing a result whose tested path breaks it,
-  writing no record and no seal. Indirect or non-normal spellings are refused, not
-  supported. The claim is what these tests show; it is not a proof that no other
-  state escapes the checks.'
+  writing no record and no seal. For the lead decision of 2026-12-24 (third) they
+  show that a run''s result is recorded only from raw output under .imce-evidence/
+  (ignored by Git; a whole-tree run under .imce-evidence/gates/), keeping its SHA-256,
+  its size and an excerpt of at most 20 result lines of at most 240 characters,
+  while review and decision reports stay under research/evidence/files; that validate
+  refuses a record without that form, and a raw output under research/evidence/files
+  that the migration inventory does not list with its record and digest; that validate
+  refuses a whole-tree record naming .imce-evidence/gates itself; that a result
+  cannot test raw output and validate refuses a claim input, a reference, a declared
+  or default export, a context output (exported or not) and an overlap operand in
+  it (the file of file_exists, the path of digest_of, the file of value_is and left.file),
+  and that validate refuses an overlap operand that is not in normal form or is
+  or lies behind a symbolic link (a final link, a linked parent, a link to an interface
+  file), so no link route can reach the raw output; evaluating such a check fails
+  with that reason, with the directory present or absent, while the same check types
+  on interface files pass; that a link whose target or route lies in it counts by
+  its text alone (a retargeted link changes the hash; deleting the directory changes
+  none); that a tracked raw output is refused, and a review or decision is never
+  a whole-tree run; that deleting or changing the raw output changes no answer of
+  validate, glue, status, next, the gates or the seal, while a changed report, or
+  a changed file still present at a pre-decision path, is reported; that the queue
+  saves results only under .imce-evidence/, refusing a linked or unignored destination
+  before writing; that every brief holds the numeric domain section of docs/OS.md,
+  which leaves the exported binding rules unchanged, and that the review prompt
+  makes a counterexample outside that domain non-blocking; and that autodev bounds
+  every fetch of origin, so a hung fetch counts as no pass. Indirect or non-normal
+  spellings are refused, not supported. The claim is what these tests show; it is
+  not a proof that no other state escapes the checks.'
 status: verified
 inputs:
 - tools/imce_os
 - tests/os
 evidence:
-- EVD-OS-TESTS-105
-- EVD-OS-REVIEW-106
+- EVD-OS-TESTS-123
+- EVD-OS-REVIEW-124
 input_hashes:
-  claim: 57543a745db519ea94b6cba74192c93cda6b0adf989f85ed63a88aa9fd988f2d
+  claim: 2b9c97c673e8c18ea07388e1c8e10d827ca925963f96f742b13eacbac25c726e
   .claude/settings.json: 99bd893de721037b07038f6d9072085c0c3ef3bd6cad056b047237840615d422
-  .claude/skills/imce-dev: 8bb8938b45b7abac140989c973b5330cc7da55660f49dbb6a26b0506c12a8965
+  .claude/skills/imce-dev: 29d010f338c497386b3b5318d163b3e64c22927ad363b0e44bb8bfbf806f0d07
   .github/workflows/build.yml: a514953e341783d901cdce547279f0417b6f74663b447009f23a3f7097ac5664
   .github/workflows/ci.yml: f0e4195aec2d9f19cd65acbaaa4f6523bba4403b1b8dfb3213dafde77611db48
-  .gitignore: 0e1b59400ce949cb16618d8650971df95229d706d0961a3eb4d1a479cbe15c6e
+  .gitignore: 9a415fb23beae363ac205febc8f34d228305f0124bfe67e53392979dd8fc207b
   AGENTS.md: 8c43046d1521c7cfad353da05759ae7374faa4e33995b9b99da4b31c306d4088
   CLAUDE.md: 48070ce4dc18c6fc297a6b586ee11916d0668f848568f9f351590043d7ff9c19
   README.md: 1dcbee28b886fbbafcdd64a64fb99d2fe7c4aaf9c742490b232f1e6cf6367ff5
   docs/CODING_STANDARD.md: 7d76b3fcb4b9d741de777355892f32a5cdfaf43ca9957b3aa573f10d433c1362
-  docs/OS.md: 54b522e3c9a27521eb00c26f083118a902802560f1fa4c5efb44d17e97c1aef1
+  docs/OS.md: 0319af8807014ebfd72a8c285b5cd24f1970822b96564b928655d328d03d970c
   docs/PLAN.md: c3f2ade86ddd8d7848659fb98131ed575b57e0cbaefe2a200cbc6dd2dfe4e7b1
   docs/architecture/README.md: 950945681c88714d92524f231ac6b157538887a336cd505a77ebd819a5030dab
   docs/architecture/applications.md: d79a6c4d59c3e887d4256a64d02c8b440458bd72663af563efc4eb8997415ce5
@@ -121,10 +146,10 @@ input_hashes:
   docs/mathematics/learning-experiment.md: 454fb0780cd032029aa1a2704e79b890baacdd40a90a3a9973fac00b08829b4d
   docs/references.lock: 56b7c79a42cb1d9420a6e3175a2416ac64585058294d60e94834d0febd2a1ae7
   research/evidence/.gitattributes: 60966ee83fcc3fa00c30538f3e33069a7ae2ebc26b25d830b38f423dc84dfa63
-  research/history: 956cd10b4e2bb85a5fc23d4d2a12d1ba290de6fc473c7028468dc5e82c0e7a45
-  tests/os: c8ca1a5f550627a930ff780ae1e880ea031971f3fdf39637687d542672abe048
-  tools/autodev.sh: 5a86590e1cd7e502ce4f6406009a8ba9dac47a508afdcd7dccc5e145aed600e4
+  research/history: ac034884cbc137fbe3ab3a6993068d5f0595ce4d04a8c032b62a0454a11453a0
+  tests/os: 9907687abd9afe45614d6bf76ea0168f8ffd92ed68b98851cbf9712a4d3e15c8
+  tools/autodev.sh: bfddbb2642bb910acf3af07efe1f412779a854ab1761589e726603f8c62d843a
   tools/imce-os: db3ddf9fdca51d8a615611da9d1b0dd3a3366524ebbf758bfd54fb23a7e041df
-  tools/imce_os: 1ae59073d4f419c9cb3819e7d8a4f9dceabdd3b407f4c695f70d0c8ecad8b3dc
-sealed_at: '2026-12-24T09:44:23+00:00'
-sealed_commit: 3c83b231f4735d599d7f1f7593bbdba8b65c791a
+  tools/imce_os: cd98c62ee2e233356d27f8e453b70a5e3f2e8194d1a410abaa76c544fa854ad3
+sealed_at: '2026-12-24T17:43:17+00:00'
+sealed_commit: a49d694b73a06a9447a4eff73b2b15a5941f1497

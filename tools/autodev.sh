@@ -10,7 +10,9 @@
 # IMCE_ITERATION_TIMEOUT seconds one iteration may take (28800),
 # IMCE_KEEP_LOGS iteration logs kept per lane (40),
 # IMCE_MAX_BUDGET_USD per iteration (unset: no limit), IMCE_TIDY_JOBS (passed
-# to the test queue's runner, which this script starts and stops with the lanes).
+# to the test queue's runner, which this script starts and stops with the lanes),
+# IMCE_FETCH_TIMEOUT seconds one fetch of origin may take (120; a hung
+# transport, such as SSH on some hosts, then counts as a failed fetch).
 set -uo pipefail
 
 root="$(git rev-parse --show-toplevel)"
@@ -20,6 +22,8 @@ mode="${IMCE_PERMISSION_MODE:-auto}"
 pause="${IMCE_PAUSE:-20}"
 limit="${IMCE_ITERATION_TIMEOUT:-28800}"
 keep="${IMCE_KEEP_LOGS:-40}"
+fetch_limit="${IMCE_FETCH_TIMEOUT:-120}"
+[[ "$fetch_limit" =~ ^[1-9][0-9]*$ ]] || fetch_limit=120  # 0 would disable the bound
 logs="$root/.imce-autodev"
 mkdir -p "$logs"
 
@@ -32,6 +36,11 @@ print(gates[-1]["id"] if gates else "")
 PY
 }
 
+# Fetches origin/main into the checkout $1, bounded by $fetch_limit seconds.
+fetch_main() {
+  timeout --kill-after=10 "$fetch_limit" git -C "$1" fetch -q origin main
+}
+
 # Whether the last gate passes on origin/main, evaluated by the tool itself
 # on a fresh export (never on a saved status page or a lane's working tree).
 release_passed() {
@@ -40,7 +49,7 @@ release_passed() {
   local dir=$1 snap rc gate
   snap=$(mktemp -d) || return 1
   rmdir "$snap"
-  if (cd "$dir" && git fetch -q origin main && git worktree add -q --detach "$snap" origin/main); then
+  if fetch_main "$dir" && (cd "$dir" && git worktree add -q --detach "$snap" origin/main); then
     gate=$(last_gate "$snap")
     if [[ -n "$gate" ]]; then
       python3 "$snap/tools/imce-os" --root "$snap" cover "$gate" >/dev/null 2>&1; rc=$?
@@ -81,7 +90,7 @@ lane_dir() {
 prepare_lane() {
   local dir="$1"
   if [[ "$dir" != "$root" && ! -d "$dir" ]]; then
-    git -C "$root" fetch -q origin main
+    fetch_main "$root"
     git -C "$root" worktree add --detach "$dir" origin/main >/dev/null
   fi
 }

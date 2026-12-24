@@ -101,6 +101,9 @@ class Fixture:
         write(self.root, "docs/architecture/modules.csv", MODULES)
         write(self.root, "docs/architecture/README.md", README)
         write(self.root, "docs/OS.md", "# OS\n\n## Binding rules\n\n- Rule one.\n")
+        # Raw run output stays out of the repository (lead decision of
+        # 2026-12-24, third), as in the repository's own .gitignore.
+        write(self.root, ".gitignore", "/.imce-evidence/\n")
         write(self.root, "research/project.yaml", """
             kind: Project
             id: TEST
@@ -151,7 +154,7 @@ class Fixture:
 
     def gate_result(self, gate: str, verdict: str = "pass") -> None:
         """Runs the 'full suite' on the current tree and records it for a gate."""
-        name = f"research/evidence/files/gates/gate-{gate}-{len(list((self.root / 'research').rglob('gate-*')))}.json"
+        name = f".imce-evidence/gates/gate-{gate}-{len(list(self.root.rglob('gate-*')))}.json"
         write(self.root, name, '{"suite": "all"}')
         begin = ops.gate_begin(self.state())
         ops.add_evidence(self.state(), f"EVD-GATE-{gate}-{abs(hash(name)) % 10**6}", "test", "ci",
@@ -199,10 +202,10 @@ class Fixture:
             inputs: [{", ".join(inputs or [folder])}]
             evidence: [EVD-{short}-TEST-{tag}, EVD-{short}-REVIEW-{tag}]
             """)
-        write(self.root, f"research/evidence/files/{ctx}/tests-{tag}.json", '{"passed": 3}')
+        write(self.root, f".imce-evidence/{ctx}/tests-{tag}.json", '{"passed": 3}')
         state = self.state()
         ops.add_evidence(state, f"EVD-{short}-TEST-{tag}", "test", "ci", "pass", "ctest",
-                         [f"research/evidence/files/{ctx}/tests-{tag}.json"], tested or [folder],
+                         [f".imce-evidence/{ctx}/tests-{tag}.json"], tested or [folder],
                          [f"CLM-{short}"])
         # The reviewer quotes the subject printed in the node's brief.
         subject = ops.review_subject(self.state(), ctx)
@@ -361,20 +364,30 @@ class ValidationTests(FixtureCase):
 
     def test_evidence_digest_is_sha256sum_of_raw_bytes(self) -> None:
         raw = b'{"passed": 3}\r\n'
-        path = self.fx.root / "research/evidence/files/r.json"
+        path = self.fx.root / ".imce-evidence/r.json"
         path.parent.mkdir(parents=True)
         path.write_bytes(raw)
         self.fx.proposed_claim()
         ops.add_evidence(self.fx.state(), "EVD-RAW", "build", "ci", "fail", "make",
-                         ["research/evidence/files/r.json"], [], ["CLM-CORE"])
+                         [".imce-evidence/r.json"], [], ["CLM-CORE"])
         recorded = self.fx.state().evidence["EVD-RAW"]["sources"][0]["sha256"]
         self.assertEqual(recorded, hashlib.sha256(raw).hexdigest())
         self.assertEqual(validate(self.fx.state()), [])
 
     def test_changed_evidence_source_is_reported(self) -> None:
         self.fx.deliver("CTX-CORE", "core", "double", "claude", "codex")
-        write(self.fx.root, "research/evidence/files/CTX-CORE/tests-1.json", '{"passed": 2}')
-        self.assertTrue(any("changed" in p for p in validate(self.fx.state())))
+        report = self.fx.root / "research/evidence/files/CTX-CORE/review-1.md"
+        original = report.read_text()
+        report.write_text(original.replace("Findings: none", "Findings: one"))
+        self.assertTrue(any("review-1.md changed" in p for p in validate(self.fx.state())))
+        report.write_text(original)
+        # Raw run output (lead decision of 2026-12-24, third) is never read:
+        # changing or deleting it changes nothing.
+        raw = self.fx.root / ".imce-evidence/CTX-CORE/tests-1.json"
+        raw.write_text('{"passed": 2}')
+        self.assertEqual(validate(self.fx.state()), [])
+        raw.unlink()
+        self.assertEqual(validate(self.fx.state()), [])
 
     def test_claim_dependencies_must_exist_and_be_acyclic(self) -> None:
         self.fx.deliver("CTX-CORE", "core", "double", "claude", "codex")
@@ -415,9 +428,9 @@ class LifecycleTests(FixtureCase):
         self.assertTrue(any(b.startswith("no independent accepting review of the current subject")
                             for b in ops.glue_blockers(self.fx.state(), "CTX-CORE")))
         for name in ("claims/CLM-CORE.yaml", "evidence/EVD-CORE-TEST-1.yaml",
-                     "evidence/EVD-CORE-REVIEW-1.yaml", "evidence/files/CTX-CORE/review-1.md",
-                     "evidence/files/CTX-CORE/tests-1.json"):
+                     "evidence/EVD-CORE-REVIEW-1.yaml", "evidence/files/CTX-CORE/review-1.md"):
             (self.fx.root / "research" / name).unlink()
+        (self.fx.root / ".imce-evidence/CTX-CORE/tests-1.json").unlink()
         ops.set_status(self.fx.state(), "CTX-CORE", "planned")
         self.fx.deliver("CTX-CORE", "core", "double", "claude", "codex", tag="2",
                         reviewed=["core", "core2"])
@@ -722,9 +735,9 @@ class RoundFourTests(FixtureCase):
             depends_on: [CLM-CORE]
             evidence: [EVD-TIME-TEST]
             """)
-        write(self.fx.root, "research/evidence/files/t.json", '{"passed": 1}')
+        write(self.fx.root, ".imce-evidence/t.json", '{"passed": 1}')
         ops.add_evidence(self.fx.state(), "EVD-TIME-TEST", "test", "ci", "pass", "ctest",
-                         ["research/evidence/files/t.json"], ["time"], ["CLM-TIME"])
+                         [".imce-evidence/t.json"], ["time"], ["CLM-TIME"])
         path = self.fx.root / "research/claims/CLM-TIME.yaml"
         path.write_text(path.read_text().replace("status: proposed", "status: verified"))
         ops.seal_claim(self.fx.state(), "CLM-TIME")
@@ -849,10 +862,10 @@ class RoundFiveTests(FixtureCase):
         dep = self.fx.root / "research/claims/CLM-CORE.yaml"
         dep.write_text(dep.read_text().replace("statement: CTX-CORE works.",
                                                "statement: CTX-CORE works now."))
-        write(self.fx.root, "research/evidence/files/t.json", '{"passed": 1}')
+        write(self.fx.root, ".imce-evidence/t.json", '{"passed": 1}')
         with self.assertRaises(StateError) as caught:
             ops.add_evidence(self.fx.state(), "EVD-TIME-TEST", "test", "ci", "pass", "ctest",
-                             ["research/evidence/files/t.json"], ["time"], ["CLM-TIME"])
+                             [".imce-evidence/t.json"], ["time"], ["CLM-TIME"])
         self.assertIn("claim dependency CLM-CORE is not verified and fresh", str(caught.exception))
 
     def test_review_without_claims_is_refused(self) -> None:
@@ -865,9 +878,9 @@ class RoundFiveTests(FixtureCase):
     def test_new_result_needs_a_new_review_only_when_the_content_changed(self) -> None:
         # P7 (lead decision of 2026-12-23): reviews judge content, not reruns.
         self.fx.deliver("CTX-CORE", "core", "double", "claude", "codex")
-        write(self.fx.root, "research/evidence/files/CTX-CORE/extra.json", '{"passed": 9}')
+        write(self.fx.root, ".imce-evidence/CTX-CORE/extra.json", '{"passed": 9}')
         ops.add_evidence(self.fx.state(), "EVD-CORE-EXTRA", "test", "ci", "pass", "ctest",
-                         ["research/evidence/files/CTX-CORE/extra.json"], ["core"], ["CLM-CORE"])
+                         [".imce-evidence/CTX-CORE/extra.json"], ["core"], ["CLM-CORE"])
         blockers = ops.glue_blockers(self.fx.state(), "CTX-CORE")
         self.assertFalse(any(b.startswith("no independent accepting review") for b in blockers),
                          blockers)
@@ -885,9 +898,9 @@ class RoundFiveTests(FixtureCase):
 
     def test_later_failure_blocks_the_claim(self) -> None:
         self.fx.deliver("CTX-CORE", "core", "double", "claude", "codex")
-        write(self.fx.root, "research/evidence/files/CTX-CORE/regression.json", '{"failed": 1}')
+        write(self.fx.root, ".imce-evidence/CTX-CORE/regression.json", '{"failed": 1}')
         ops.add_evidence(self.fx.state(), "EVD-CORE-REGRESSION", "test", "ci", "fail", "ctest",
-                         ["research/evidence/files/CTX-CORE/regression.json"], [], ["CLM-CORE"])
+                         [".imce-evidence/CTX-CORE/regression.json"], [], ["CLM-CORE"])
         self.assertEqual(ops.unresolved_failures(self.fx.state(), "CLM-CORE"),
                          ["EVD-CORE-REGRESSION"])
         with self.assertRaises(StateError):
@@ -901,15 +914,15 @@ class RoundFiveTests(FixtureCase):
         with self.assertRaises(StateError) as caught:
             ops.add_evidence(self.fx.state(), "EVD-SRC", "build", "ci", "fail", "make",
                              ["core/api.json"], [], ["CLM-CORE"])
-        self.assertIn("must lie under research/evidence/files", str(caught.exception))
+        self.assertIn("raw output is saved under .imce-evidence/", str(caught.exception))
 
     def test_malformed_evidence_id_is_refused(self) -> None:
-        write(self.fx.root, "research/evidence/files/x.txt", "x\n")
+        write(self.fx.root, ".imce-evidence/x.txt", "x\n")
         self.fx.proposed_claim()
         for bad in ("evd-typo", "EVD-OK\n"):
             with self.assertRaises(StateError):
                 ops.add_evidence(self.fx.state(), bad, "build", "ci", "fail", "make",
-                                 ["research/evidence/files/x.txt"], [], ["CLM-CORE"])
+                                 [".imce-evidence/x.txt"], [], ["CLM-CORE"])
 
     def test_repairs_start_upstream(self) -> None:
         self.fx.deliver("CTX-CORE", "core", "double", "claude", "codex")
@@ -944,15 +957,15 @@ class RoundSixTests(FixtureCase):
         self.fx.deliver("CTX-CORE", "core", "double", "claude", "codex")
         ops.glue(self.fx.state(), "CTX-CORE")
         self.time_claim()
-        write(self.fx.root, "research/evidence/files/t.json", '{"passed": 1}')
+        write(self.fx.root, ".imce-evidence/t.json", '{"passed": 1}')
         ops.add_evidence(self.fx.state(), "EVD-TIME-TEST", "test", "ci", "pass", "ctest",
-                         ["research/evidence/files/t.json"], ["time"], ["CLM-TIME"])
+                         [".imce-evidence/t.json"], ["time"], ["CLM-TIME"])
         path = self.fx.root / "research/claims/CLM-TIME.yaml"
         path.write_text(path.read_text().replace("status: proposed", "status: verified"))
         ops.seal_claim(self.fx.state(), "CLM-TIME")
-        write(self.fx.root, "research/evidence/files/CTX-CORE/bad.json", '{"failed": 1}')
+        write(self.fx.root, ".imce-evidence/CTX-CORE/bad.json", '{"failed": 1}')
         ops.add_evidence(self.fx.state(), "EVD-CORE-BAD", "test", "ci", "fail", "ctest -R x",
-                         ["research/evidence/files/CTX-CORE/bad.json"], [], ["CLM-CORE"])
+                         [".imce-evidence/CTX-CORE/bad.json"], [], ["CLM-CORE"])
         self.assertIn("dependency CLM-CORE has unresolved failing results",
                       ops.claim_staleness(self.fx.state(), "CLM-TIME"))
 
@@ -973,7 +986,7 @@ class RoundSixTests(FixtureCase):
 
     def test_only_a_rerun_of_the_same_command_resolves_a_failure(self) -> None:
         self.fx.deliver("CTX-CORE", "core", "double", "claude", "codex")
-        files = "research/evidence/files/CTX-CORE/"
+        files = ".imce-evidence/CTX-CORE/"
         write(self.fx.root, files + "gpu.json", '{"failed": 1}')
         ops.add_evidence(self.fx.state(), "EVD-CORE-GPU", "device", "ci", "fail", "ctest -L gpu",
                          [files + "gpu.json"], [], ["CLM-CORE"])
@@ -1001,7 +1014,7 @@ class RoundSevenTests(FixtureCase):
 
     def test_failure_is_resolved_only_in_its_configuration(self) -> None:
         self.fx.deliver("CTX-CORE", "core", "double", "claude", "codex")
-        files = "research/evidence/files/CTX-CORE/"
+        files = ".imce-evidence/CTX-CORE/"
         write(self.fx.root, files + "clang.json", '{"failed": 1}')
         ops.add_evidence(self.fx.state(), "EVD-CORE-CLANG", "build", "ci", "fail", "$CXX -c x.cc",
                          [files + "clang.json"], [], ["CLM-CORE"], config="clang-21")
@@ -1119,14 +1132,14 @@ class RoundEightTests(FixtureCase):
 
     def test_a_gate_result_names_no_claim(self) -> None:
         self.fx.proposed_claim()
-        write(self.fx.root, "research/evidence/files/g.json", "{}")
+        write(self.fx.root, ".imce-evidence/g.json", "{}")
         with self.assertRaises(StateError):
             ops.add_evidence(self.fx.state(), "EVD-G", "test", "ci", "pass", "ctest",
-                             ["research/evidence/files/g.json"], [], ["CLM-CORE"], gate="M0")
+                             [".imce-evidence/g.json"], [], ["CLM-CORE"], gate="M0")
 
     def test_an_outdated_pass_does_not_resolve_a_failure(self) -> None:
         self.fx.deliver("CTX-CORE", "core", "double", "claude", "codex")
-        files = "research/evidence/files/CTX-CORE/"
+        files = ".imce-evidence/CTX-CORE/"
         write(self.fx.root, files + "c1.json", '{"failed": 1}')
         ops.add_evidence(self.fx.state(), "EVD-CORE-C1", "build", "ci", "fail", "cc",
                          [files + "c1.json"], [], ["CLM-CORE"], config="clang-21")
@@ -1199,12 +1212,12 @@ class RoundNineTests(FixtureCase):
 
     def test_the_tree_must_not_change_during_the_run(self) -> None:
         begin = ops.gate_begin(self.fx.state())
-        write(self.fx.root, "research/evidence/files/gates/g.json", "{}")
+        write(self.fx.root, ".imce-evidence/gates/g.json", "{}")
         self.assertEqual(ops.gate_begin(self.fx.state()), begin)  # receipts excluded
         write(self.fx.root, "core/generated.h", "// written by a check\n")
         with self.assertRaises(StateError) as caught:
             ops.add_evidence(self.fx.state(), "EVD-GATE-M0-X", "test", "ci", "pass", "ctest",
-                             ["research/evidence/files/gates/g.json"], [], [], gate="M0",
+                             [".imce-evidence/gates/g.json"], [], [], gate="M0",
                              begin=begin)
         self.assertIn("changed since the run began", str(caught.exception))
 
@@ -1240,11 +1253,11 @@ class RoundTenTests(FixtureCase):
         self.fx.deliver("CTX-CORE", "core", "double", "claude", "codex")
         ops.glue(self.fx.state(), "CTX-CORE")
         begin = ops.gate_begin(self.fx.state())
-        write(self.fx.root, "research/evidence/files/gates/run.json", "{}")
+        write(self.fx.root, ".imce-evidence/gates/run.json", "{}")
         with self.assertRaises(StateError) as caught:
             ops.add_evidence(self.fx.state(), "EVD-GATE-M0-Y", "test", "ci", "pass", "ctest",
-                             ["research/evidence/files/gates/run.json"],
-                             ["research/evidence/files/gates"], [], gate="M0", begin=begin)
+                             [".imce-evidence/gates/run.json"],
+                             [".imce-evidence/gates"], [], gate="M0", begin=begin)
         self.assertIn("one fixed input set", str(caught.exception))
 
     def test_a_reserved_whole_tree_run_is_not_offered_under_another_gate(self) -> None:
@@ -1267,6 +1280,8 @@ class RoundTwelveTests(FixtureCase):
 
     def test_result_files_a_suite_reads_belong_to_the_tree(self) -> None:
         self.assertTrue(ops.cover_report(self.fx.state(), "COV-M0")["passed"])
+        write(self.fx.root, ".imce-evidence/CTX-CORE/heldout.json", '{"group": 7}')
+        self.assertTrue(ops.cover_report(self.fx.state(), "COV-M0")["passed"])  # raw output
         write(self.fx.root, "research/evidence/files/CTX-CORE/heldout.json", '{"group": 7}')
         self.assertFalse(ops.cover_report(self.fx.state(), "COV-M0")["passed"])
 
@@ -1334,7 +1349,7 @@ class RoundSixteenTests(FixtureCase):
 
     def test_a_tracked_file_under_a_cache_named_directory_is_content(self) -> None:
         write(self.fx.root, "tests/data/__pycache__/expected.json", "1\n")
-        write(self.fx.root, ".gitignore", "__pycache__/\n")
+        write(self.fx.root, ".gitignore", "/.imce-evidence/\n__pycache__/\n")
         self.commit_fixture()
         self.git("add", "-f", "tests/data/__pycache__/expected.json")
         self.git("commit", "-qm", "tracked")
@@ -1356,7 +1371,7 @@ class RoundSeventeenTests(RoundSixteenTests.__base__):
 
     def test_a_tracked_file_under_a_cache_directory_belongs_to_its_owner(self) -> None:
         write(self.fx.root, "core/__pycache__/groups.json", '{"train": [7]}')
-        write(self.fx.root, ".gitignore", "__pycache__/\n")
+        write(self.fx.root, ".gitignore", "/.imce-evidence/\n__pycache__/\n")
         self.commit_fixture()
         self.git("add", "-f", "core/__pycache__/groups.json")
         self.git("commit", "-qm", "tracked")
@@ -1436,9 +1451,9 @@ class RoundEighteenTests(RoundSixteenTests.__base__):
 
     def test_a_dry_run_returns_the_exact_record_and_keeps_nothing(self) -> None:
         self.fx.deliver("CTX-CORE", "core", "double", "claude", "codex")
-        write(self.fx.root, "research/evidence/files/CTX-CORE/more.json", '{"passed": 1}')
+        write(self.fx.root, ".imce-evidence/CTX-CORE/more.json", '{"passed": 1}')
         text = ops.add_evidence(self.fx.state(), "EVD-CORE-MORE", "test", "claude", "pass",
-                                "ctest", ["research/evidence/files/CTX-CORE/more.json"],
+                                "ctest", [".imce-evidence/CTX-CORE/more.json"],
                                 ["core"], ["CLM-CORE"], config="gcc-label", dry_run=True)
         self.assertIn("gcc-label", text)
         self.assertNotIn("EVD-CORE-MORE", self.fx.state().evidence)
@@ -1470,15 +1485,15 @@ class RoundNineteenTests(FixtureCase):
 
     def test_a_refused_record_never_touches_the_disk(self) -> None:
         self.fx.deliver("CTX-CORE", "core", "double", "claude", "codex")
-        write(self.fx.root, "research/evidence/files/x.json", "{}")
+        write(self.fx.root, ".imce-evidence/x.json", "{}")
         with self.assertRaises(StateError):
             ops.add_evidence(self.fx.state(), "EVD-CORE-X", "test", "claude", "pass", "ctest",
-                             ["research/evidence/files/x.json"], ["core"], ["CLM-NONE"])
+                             [".imce-evidence/x.json"], ["core"], ["CLM-NONE"])
         self.assertFalse((self.fx.root / "research/evidence/EVD-CORE-X.yaml").exists())
 
     def test_an_interrupted_final_validation_leaves_no_record(self) -> None:
         self.fx.deliver("CTX-CORE", "core", "double", "claude", "codex")
-        write(self.fx.root, "research/evidence/files/CTX-CORE/y.json", '{"passed": 1}')
+        write(self.fx.root, ".imce-evidence/CTX-CORE/y.json", '{"passed": 1}')
         calls = []
         real = ops.validate
 
@@ -1493,7 +1508,7 @@ class RoundNineteenTests(FixtureCase):
         self.addCleanup(setattr, ops, "validate", real)
         with self.assertRaises(KeyboardInterrupt):
             ops.add_evidence(self.fx.state(), "EVD-CORE-Y", "test", "claude", "pass", "ctest",
-                             ["research/evidence/files/CTX-CORE/y.json"], ["core"],
+                             [".imce-evidence/CTX-CORE/y.json"], ["core"],
                              ["CLM-CORE"])
         self.assertEqual(len(calls), 2)
         self.assertNotIn("EVD-CORE-Y", load(self.fx.root).evidence)
@@ -1536,7 +1551,7 @@ class RoundTwentyOneTests(FixtureCase):
         self.fx.deliver("CTX-CORE", "core", "double", "claude", "codex")
         ops.glue(self.fx.state(), "CTX-CORE")
         self.fx.deliver("CTX-TIME", "time", "double", "claude", "codex")
-        files = "research/evidence/files/CTX-TIME/"
+        files = ".imce-evidence/CTX-TIME/"
         write(self.fx.root, files + "heldout-fail.json", '{"failed": 1}')
         ops.add_evidence(self.fx.state(), "EVD-TIME-HELD-F", "test", "ci", "fail", "heldout",
                          [files + "heldout-fail.json"], ["time"], ["CLM-TIME"])
@@ -1584,19 +1599,19 @@ class RoundTwentyTwoTests(FixtureCase):
         self.fx.deliver("CTX-CORE", "core", "double", "claude", "codex")
         begin = ops.inputs_digest(self.fx.state(), ["core"])
         write(self.fx.root, "core/weights.json", '{"w": 2}')  # written back by cleanup
-        write(self.fx.root, "research/evidence/files/CTX-CORE/bench.json", '{"passed": 1}')
+        write(self.fx.root, ".imce-evidence/CTX-CORE/bench.json", '{"passed": 1}')
         with self.assertRaises(StateError) as caught:
             ops.add_evidence(self.fx.state(), "EVD-CORE-BENCH", "test", "ci", "pass", "bench",
-                             ["research/evidence/files/CTX-CORE/bench.json"], ["core"],
+                             [".imce-evidence/CTX-CORE/bench.json"], ["core"],
                              ["CLM-CORE"], begin=begin)
         self.assertIn("changed since the run began", str(caught.exception))
 
     def test_the_command_line_requires_run_begin_for_a_node_result(self) -> None:
         self.fx.deliver("CTX-CORE", "core", "double", "claude", "codex")
-        write(self.fx.root, "research/evidence/files/CTX-CORE/b.json", '{"passed": 1}')
+        write(self.fx.root, ".imce-evidence/CTX-CORE/b.json", '{"passed": 1}')
         args = ["--root", str(self.fx.root), "evidence", "add", "EVD-CORE-B", "--type",
                 "test", "--by", "ci", "--verdict", "pass", "--cmd", "bench", "--source",
-                "research/evidence/files/CTX-CORE/b.json", "--tested", "core",
+                ".imce-evidence/CTX-CORE/b.json", "--tested", "core",
                 "--supports", "CLM-CORE"]
         result = subprocess.run([sys.executable, str(ROOT / "tools/imce-os"), *args],
                                 capture_output=True, text=True)
@@ -1615,7 +1630,7 @@ class RoundTwentyThreeTests(FixtureCase):
 
     def test_a_narrower_pass_does_not_resolve_a_wider_failure(self) -> None:
         self.fx.deliver("CTX-CORE", "core", "double", "claude", "codex")
-        files = "research/evidence/files/CTX-CORE/"
+        files = ".imce-evidence/CTX-CORE/"
         write(self.fx.root, "core/held/a.json", '{"ids": [1]}')
         write(self.fx.root, "core/held/b.json", '{"ids": [1]}')
         write(self.fx.root, files + "ids-fail.json", '{"failed": 1}')
@@ -1651,7 +1666,7 @@ class RoundTwentyFourTests(FixtureCase):
     """Regressions for the twenty-fourth independent review of CTX-OS."""
 
     def record(self, evd_id: str, verdict: str, tested: list[str], stamp: str) -> None:
-        name = f"research/evidence/files/CTX-CORE/{evd_id}.json"
+        name = f".imce-evidence/CTX-CORE/{evd_id}.json"
         write(self.fx.root, name, "{}")
         ops.add_evidence(self.fx.state(), evd_id, "test", "ci", verdict, "check-ids", [name],
                          tested, ["CLM-CORE"])
@@ -1782,7 +1797,7 @@ class RoundTwentySixTests(FixtureCase):
         with self.assertRaises(StateError):
             record(self, "EVD-CORE-CAT-X", "fail", ["core", "research/claims"],
                    "2026-01-01T00:00:00+00:00")
-        (self.fx.root / "research/evidence/files/CTX-CORE/EVD-CORE-CAT-X.json").unlink()
+        (self.fx.root / ".imce-evidence/CTX-CORE/EVD-CORE-CAT-X.json").unlink()
         record(self, "EVD-CORE-CAT-F", "fail", ["core", "research"],
                "2026-01-01T00:00:01+00:00")
         record(self, "EVD-CORE-CAT-P", "pass", ["core", "research"],
@@ -1803,7 +1818,7 @@ class RoundTwentySixTests(FixtureCase):
         with self.assertRaises(StateError):
             record(self, "EVD-CORE-EV-X", "fail", ["core", "research/evidence"],
                    "2026-01-01T00:00:00+00:00")
-        (self.fx.root / "research/evidence/files/CTX-CORE/EVD-CORE-EV-X.json").unlink()
+        (self.fx.root / ".imce-evidence/CTX-CORE/EVD-CORE-EV-X.json").unlink()
         record(self, "EVD-CORE-EV-F", "fail", ["core", "research"], "2026-01-01T00:00:01+00:00")
         record(self, "EVD-CORE-EV-P", "pass", ["core", "research"], "2026-01-01T00:00:02+00:00")
         write(self.fx.root, "research/evidence/files/CTX-CORE/review-2.md", "SUBJECT: x\n")
@@ -1828,10 +1843,11 @@ class RoundTwentyEightTests(FixtureCase):
     def test_an_unpinned_result_file_blocks_glue_and_gates(self) -> None:
         self.fx.deliver("CTX-CORE", "core", "double", "claude", "codex")
         write(self.fx.root, "research/evidence/files/CTX-CORE/loose.json", "{}")
-        self.assertEqual(validate(self.fx.state()), [])  # a run's output before recording
+        self.assertEqual(validate(self.fx.state()), [])  # a report before recording
         self.assertTrue(any("not pinned by any evidence record" in b
                             for b in ops.glue_blockers(self.fx.state(), "CTX-CORE")))
         (self.fx.root / "research/evidence/files/CTX-CORE/loose.json").unlink()
+        write(self.fx.root, ".imce-evidence/CTX-CORE/loose.json", "{}")  # raw output
         ops.glue(self.fx.state(), "CTX-CORE")
         self.fx.gate_result("M0")
         self.assertTrue(ops.cover_report(self.fx.state(), "COV-M0")["passed"])
@@ -1877,7 +1893,7 @@ class RoundTwentyNineTests(FixtureCase):
     def test_a_result_file_mode_does_not_change_the_review_subject(self) -> None:
         self.fx.deliver("CTX-CORE", "core", "double", "claude", "codex")
         before = ops.review_subject(self.fx.state(), "CTX-CORE")
-        (self.fx.root / "research/evidence/files/CTX-CORE/tests-1.json").chmod(0o755)
+        (self.fx.root / "research/evidence/files/CTX-CORE/review-1.md").chmod(0o755)
         self.assertEqual(ops.review_subject(self.fx.state(), "CTX-CORE"), before)
 
 
@@ -1915,7 +1931,7 @@ class RoundThirtyTests(FixtureCase):
     def test_a_result_file_mode_does_not_stale_a_sealed_claim(self) -> None:
         self.fx.deliver("CTX-CORE", "core", "double", "claude", "codex")
         ops.seal_claim(self.fx.state(), "CLM-CORE")
-        (self.fx.root / "research/evidence/files/CTX-CORE/tests-1.json").chmod(0o755)
+        (self.fx.root / "research/evidence/files/CTX-CORE/review-1.md").chmod(0o755)
         self.assertEqual(ops.claim_staleness(self.fx.state(), "CLM-CORE"), [])
 
 
@@ -1945,10 +1961,10 @@ class RoundThirtyOneTests(FixtureCase):
     def test_a_link_to_a_result_file_is_bookkeeping(self) -> None:
         self.fx.deliver("CTX-CORE", "core", "double", "claude", "codex")
         (self.fx.root / "core/result.json").symlink_to(
-            "../research/evidence/files/CTX-CORE/tests-1.json")
+            "../research/evidence/files/CTX-CORE/review-1.md")
         begin = ops.inputs_digest(self.fx.state(), ["core"])
         owned = ops.tested_hash(self.fx.state(), "CTX-CORE", "core")  # what resolution reads
-        (self.fx.root / "research/evidence/files/CTX-CORE/tests-1.json").chmod(0o755)
+        (self.fx.root / "research/evidence/files/CTX-CORE/review-1.md").chmod(0o755)
         self.assertEqual(ops.inputs_digest(self.fx.state(), ["core"]), begin)
         self.assertEqual(ops.tested_hash(self.fx.state(), "CTX-CORE", "core"), owned)
 
@@ -1987,10 +2003,10 @@ class RoundThirtyTwoTests(FixtureCase):
         self.commit_fixture()
         begin = ops.gate_begin(self.fx.state())
         self.git("commit", "-q", "--allow-empty", "-m", "same tree, other commit")
-        write(self.fx.root, "research/evidence/files/gates/r.json", "{}")
+        write(self.fx.root, ".imce-evidence/gates/r.json", "{}")
         with self.assertRaises(StateError) as caught:
             ops.add_evidence(self.fx.state(), "EVD-GATE-M1-X", "test", "ci", "pass", "scan",
-                             ["research/evidence/files/gates/r.json"], [], [], gate="M1",
+                             [".imce-evidence/gates/r.json"], [], [], gate="M1",
                              begin=begin)
         self.assertIn("commit changed since the run began", str(caught.exception))
 
@@ -2149,15 +2165,20 @@ class RoundThirtyEightTests(FixtureCase):
         write(self.fx.root, ".gitattributes", "* text=auto eol=lf\n")
         self.commit_fixture()
         self.fx.proposed_claim()
-        write(self.fx.root, "research/evidence/files/CTX-CORE/out.txt", "OK\r\n")
+        report = "research/evidence/files/CTX-CORE/review-crlf.md"
+        write(self.fx.root, report,
+              f"Findings: one.\r\nSUBJECT: {'0' * 64}\r\nVERDICT: return\r\n")
         with self.assertRaises(StateError) as caught:
-            ops.add_evidence(self.fx.state(), "EVD-CORE-CRLF", "test", "claude", "fail", "t",
-                             ["research/evidence/files/CTX-CORE/out.txt"], ["core"],
-                             ["CLM-CORE"], dry_run=True)
+            ops.add_evidence(self.fx.state(), "EVD-CORE-CRLF", "review", "codex", "fail", "t",
+                             [report], ["core"], ["CLM-CORE"], dry_run=True)
         self.assertIn("line endings", str(caught.exception))
         write(self.fx.root, "research/evidence/.gitattributes", "files/** -text\n")
-        ops.add_evidence(self.fx.state(), "EVD-CORE-CRLF", "test", "claude", "fail", "t",
-                         ["research/evidence/files/CTX-CORE/out.txt"], ["core"], ["CLM-CORE"],
+        ops.add_evidence(self.fx.state(), "EVD-CORE-CRLF", "review", "codex", "fail", "t",
+                         [report], ["core"], ["CLM-CORE"], dry_run=True)
+        # Raw output is never committed, so Git cannot rewrite it.
+        write(self.fx.root, ".imce-evidence/CTX-CORE/out.txt", "OK\r\n")
+        ops.add_evidence(self.fx.state(), "EVD-CORE-RAW", "test", "claude", "fail", "t",
+                         [".imce-evidence/CTX-CORE/out.txt"], ["core"], ["CLM-CORE"],
                          dry_run=True)
 
 
@@ -2180,22 +2201,29 @@ class RoundThirtyNineTests(FixtureCase):
         self.commit_fixture()
         self.fx.proposed_claim()
         write(self.fx.root, "docs/log.txt", "OK\n")
-        (self.fx.root / "research/evidence/files/CTX-CORE").mkdir(parents=True, exist_ok=True)
-        (self.fx.root / "research/evidence/files/CTX-CORE/log.txt").symlink_to(
-            "../../../../docs/log.txt")
+        (self.fx.root / ".imce-evidence/CTX-CORE").mkdir(parents=True, exist_ok=True)
+        (self.fx.root / ".imce-evidence/CTX-CORE/log.txt").symlink_to(
+            "../../docs/log.txt")
         with self.assertRaises(StateError) as caught:
             ops.add_evidence(self.fx.state(), "EVD-CORE-LNK", "test", "claude", "fail", "t",
-                             ["research/evidence/files/CTX-CORE/log.txt"], ["core"],
+                             [".imce-evidence/CTX-CORE/log.txt"], ["core"],
                              ["CLM-CORE"], dry_run=True)
         self.assertIn("regular file", str(caught.exception))
-        (self.fx.root / "research/evidence/files/CTX-CORE/log.txt").unlink()
+        (self.fx.root / ".imce-evidence/CTX-CORE/log.txt").unlink()
         write(self.fx.root, ".gitignore", "*.ignored\n")
-        write(self.fx.root, "research/evidence/files/CTX-CORE/out.ignored", "OK\n")
+        report = "research/evidence/files/CTX-CORE/review.ignored"
+        write(self.fx.root, report, "VERDICT: return\n")
         with self.assertRaises(StateError) as caught:
-            ops.add_evidence(self.fx.state(), "EVD-CORE-IGN", "test", "claude", "fail", "t",
-                             ["research/evidence/files/CTX-CORE/out.ignored"], ["core"],
+            ops.add_evidence(self.fx.state(), "EVD-CORE-IGN", "review", "codex", "fail", "t",
+                             [report], ["core"], ["CLM-CORE"], dry_run=True)
+        self.assertIn("ignored by Git and would not be committed", str(caught.exception))
+        # Raw output, the other way round, must be ignored by Git.
+        write(self.fx.root, ".imce-evidence/CTX-CORE/out.txt", "OK\n")
+        with self.assertRaises(StateError) as caught:
+            ops.add_evidence(self.fx.state(), "EVD-CORE-RAW", "test", "claude", "fail", "t",
+                             [".imce-evidence/CTX-CORE/out.txt"], ["core"],
                              ["CLM-CORE"], dry_run=True)
-        self.assertIn("ignored", str(caught.exception))
+        self.assertIn("raw output must be ignored by Git", str(caught.exception))
 
     def test_the_evidence_attributes_are_content(self) -> None:
         self.assertFalse(model._bookkeeping("research/evidence/.gitattributes"))
@@ -2248,7 +2276,7 @@ class RoundThirtyNineTests(FixtureCase):
         self.assertTrue(any("is bookkeeping" in p for p in validate(self.fx.state())))
         with self.assertRaisesRegex(StateError, "is bookkeeping"):
             ops.seal_claim(self.fx.state(), "CLM-CORE")
-        source = "research/evidence/files/CTX-CORE/link.txt"
+        source = ".imce-evidence/CTX-CORE/link.txt"
         write(self.fx.root, source, "ok\n")
         with self.assertRaisesRegex(StateError, "is bookkeeping"):
             ops.add_evidence(self.fx.state(), "EVD-CORE-LINK", "test", "claude", "pass", "x",
@@ -2301,7 +2329,7 @@ class RoundThirtyNineTests(FixtureCase):
                     ops.inputs_digest(self.fx.state(), [bad])
                 with self.assertRaisesRegex(StateError, "normal form"):
                     ops.add_evidence(self.fx.state(), "EVD-CORE-BAD", "test", "claude",
-                                     "fail", "x", ["research/evidence/files/CTX-CORE/tests-1.json"],
+                                     "fail", "x", [".imce-evidence/CTX-CORE/tests-1.json"],
                                      [bad], ["CLM-CORE"])
 
     def test_a_claims_owner_is_part_of_its_specification(self) -> None:
@@ -2338,13 +2366,20 @@ class RoundThirtyNineTests(FixtureCase):
         self.fx.deliver("CTX-CORE", "core", "double", "claude", "codex")
         ops.glue(self.fx.state(), "CTX-CORE")
         begin = ops.inputs_digest(self.fx.state(), ["time"])
-        source = self.fx.root / "research/evidence/files/CTX-CORE/tests-1.json"
+        source = self.fx.root / "research/evidence/files/CTX-CORE/review-1.md"
         original = source.read_text()
-        source.write_text('{"passed": 0}')
-        self.assertTrue(any("tests-1.json changed" in p
+        source.write_text(original.replace("Findings: none", "Findings: one"))
+        self.assertTrue(any("review-1.md changed" in p
                             for p in ops.context_health(self.fx.state(), "CTX-CORE")))
         self.assertNotEqual(ops.inputs_digest(self.fx.state(), ["time"]), begin)
         source.write_text(original)
+        self.assertEqual(ops.inputs_digest(self.fx.state(), ["time"]), begin)
+        raw = self.fx.root / ".imce-evidence/CTX-CORE/tests-1.json"
+        raw.write_text('{"passed": 0}')  # raw output is never read
+        self.assertEqual(ops.context_health(self.fx.state(), "CTX-CORE"), [])
+        self.assertEqual(ops.inputs_digest(self.fx.state(), ["time"]), begin)
+        raw.unlink()
+        self.assertEqual(ops.context_health(self.fx.state(), "CTX-CORE"), [])
         self.assertEqual(ops.inputs_digest(self.fx.state(), ["time"]), begin)
 
     def test_malformed_prerequisites_are_refused_at_begin(self) -> None:
@@ -2371,14 +2406,20 @@ class RoundThirtyNineTests(FixtureCase):
     def test_every_record_about_a_prerequisite_keeps_its_source(self) -> None:
         self.fx.deliver("CTX-CORE", "core", "double", "claude", "codex")
         ops.glue(self.fx.state(), "CTX-CORE")
-        write(self.fx.root, "research/evidence/files/CTX-CORE/rerun.json", '{"passed": 3}')
+        write(self.fx.root, ".imce-evidence/CTX-CORE/rerun.json", '{"passed": 3}')
         ops.add_evidence(self.fx.state(), "EVD-CORE-RERUN", "test", "ci", "pass", "ctest",
-                         ["research/evidence/files/CTX-CORE/rerun.json"], ["core"],
+                         [".imce-evidence/CTX-CORE/rerun.json"], ["core"],
                          ["CLM-CORE"])
         self.assertFalse(any("rerun.json" in p
                              for p in ops.context_health(self.fx.state(), "CTX-CORE")))
-        write(self.fx.root, "research/evidence/files/CTX-CORE/rerun.json", '{"passed": 0}')
-        self.assertTrue(any("rerun.json changed" in p
+        write(self.fx.root, ".imce-evidence/CTX-CORE/rerun.json", '{"passed": 0}')
+        self.assertEqual(ops.context_health(self.fx.state(), "CTX-CORE"), [])  # not read
+        report = "research/evidence/files/CTX-CORE/review-late.md"
+        write(self.fx.root, report, f"Findings: one.\nSUBJECT: {'0' * 64}\nVERDICT: return\n")
+        ops.add_evidence(self.fx.state(), "EVD-CORE-LATE", "review", "codex", "fail", "codex",
+                         [report], ["core"], ["CLM-CORE"])
+        write(self.fx.root, report, f"Findings: two.\nSUBJECT: {'0' * 64}\nVERDICT: return\n")
+        self.assertTrue(any("review-late.md changed" in p
                             for p in ops.context_health(self.fx.state(), "CTX-CORE")))
 
     def test_a_seal_needs_each_input_tested_by_name(self) -> None:
@@ -2391,7 +2432,7 @@ class RoundThirtyNineTests(FixtureCase):
         data = yaml.safe_load(path.read_text())
         data.update(inputs=["core/src"], evidence=["EVD-CORE-TEST-9"])
         path.write_text(yaml.safe_dump(data))
-        source = ["research/evidence/files/CTX-CORE/tests-1.json"]
+        source = [".imce-evidence/CTX-CORE/tests-1.json"]
         ops.add_evidence(self.fx.state(), "EVD-CORE-TEST-9", "test", "ci", "pass", "ctest",
                          source, ["core"], ["CLM-CORE"])
         with self.assertRaisesRegex(StateError, "did not test core/src"):
@@ -2429,7 +2470,7 @@ class RoundThirtyNineTests(FixtureCase):
     def test_a_failure_is_resolved_only_by_a_pass_naming_its_paths(self) -> None:
         self.fx.deliver("CTX-CORE", "core", "double", "claude", "codex")
         write(self.fx.root, "core/kept.txt", "kept\n")
-        source = ["research/evidence/files/CTX-CORE/tests-1.json"]
+        source = [".imce-evidence/CTX-CORE/tests-1.json"]
         ops.add_evidence(self.fx.state(), "EVD-CORE-FAIL", "test", "ci", "fail", "ctest",
                          source, ["core/kept.txt"], ["CLM-CORE"])
         path = self.fx.root / "research/evidence/EVD-CORE-FAIL.yaml"
@@ -2497,6 +2538,8 @@ class RoundFortyTests(FixtureCase):
         offered = lambda: [w["context"] for w in ops.ready_contexts(self.fx.state())
                            if w["action"] == "gate"]
         self.assertEqual(offered(), ["M0"])  # no receipt yet
+        write(self.fx.root, ".imce-evidence/CTX-CORE/loose.json", "{}")
+        self.assertEqual(offered(), ["M0"])  # raw output is outside the repository
         write(self.fx.root, "research/evidence/files/CTX-CORE/loose.json", "{}")
         self.assertEqual(offered(), [])
 
@@ -2659,13 +2702,13 @@ class CommandLineTests(FixtureCase):
         self.assertFalse((self.fx.root / ".ai").exists())
 
     def test_evidence_command(self) -> None:
-        write(self.fx.root, "research/evidence/files/x.txt", "ok\n")
+        write(self.fx.root, ".imce-evidence/x.txt", "ok\n")
         self.fx.proposed_claim()
         root = ["--root", str(self.fx.root)]
         begin = ops.inputs_digest(self.fx.state(), [])  # `run begin` with no --tested
         args = root + ["evidence", "add", "EVD-X", "--type", "build", "--by", "ci",
                        "--verdict", "fail", "--cmd", "make", "--source",
-                       "research/evidence/files/x.txt", "--supports", "CLM-CORE",
+                       ".imce-evidence/x.txt", "--supports", "CLM-CORE",
                        "--begin", begin]
         self.assertEqual(quiet(main, args), 0)
         self.assertEqual(quiet(main, args), 2)  # evidence is never overwritten

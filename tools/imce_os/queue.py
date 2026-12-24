@@ -251,7 +251,8 @@ def wait(root: Path, req_id: str, timeout: float | None = None,
 
 def result(root: Path, req_id: str, save: str) -> dict[str, Any]:
     """Copies a finished request's output into the lane's tree at ``save``
-    (a new file under research/evidence/files/) and returns the result with
+    (a new file under .imce-evidence/, untracked and ignored by Git: raw
+    output stays out of the repository) and returns the result with
     the ``evidence add`` arguments that bind it. Refused for a run that
     changed its own inputs: it has no begin digest to give."""
     qdir = queue_dir(root)
@@ -262,16 +263,32 @@ def result(root: Path, req_id: str, save: str) -> dict[str, Any]:
     if not res.get("begin"):
         raise StateError(f"request {req_id}: {res.get('problem') or 'no begin digest'}; "
                          "nothing to record, submit it again")
-    if model._bad_path(save) or not save.startswith("research/evidence/files/"):
-        raise StateError("--save: a new repository path under research/evidence/files/")
+    if model._bad_path(save) or not save.startswith(model.RAW_OUTPUT + "/"):
+        raise StateError(f"--save: a new path under {model.RAW_OUTPUT}/ (raw output is not "
+                         "kept in the repository)")
     target = root / save
     if target.exists() or target.is_symlink():
         raise StateError(f"{save} exists; result files are never overwritten")
+    parts = save.split("/")
+    for n in range(1, len(parts)):  # no linked or non-directory component
+        part = root.joinpath(*parts[:n])
+        if part.is_symlink() or (part.exists() and not part.is_dir()):
+            raise StateError(f"--save: {'/'.join(parts[:n])} is a link or not a directory; "
+                             f"save under a plain {model.RAW_OUTPUT}/ directory")
+    if model._is_checkout_root(root.resolve()):
+        ignored = subprocess.run(["git", "-C", str(root), "check-ignore", "-q", "--no-index",
+                                  "--", save], capture_output=True).returncode == 0
+        if not ignored or model.git_tracks(root, save):
+            raise StateError(f"--save: {save} must be ignored and untracked by Git (add "
+                             f"/{model.RAW_OUTPUT}/ to .gitignore)")
     data = (folder / "output.log").read_bytes()
     if model.sha256_bytes(data) != res["output_sha256"]:
         raise StateError(f"request {req_id}: output.log differs from its result")
     target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_bytes(data)
+    if target.parent.resolve() != (root.resolve() / "/".join(parts[:-1])):
+        raise StateError(f"--save: {save} leaves {model.RAW_OUTPUT}/")
+    with open(target, "xb") as out:  # exclusive: never over an existing file
+        out.write(data)
     args = ["--type", "test", "--verdict", res["verdict"], "--cmd", res["command"],
             "--source", save]
     for rel in res["tested"]:

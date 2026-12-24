@@ -74,8 +74,10 @@ binds the rest of it, as for a shared path.
   `claude-reviewer`, `lead`);
 - `verdict`: `pass` or `fail`;
 - `commit` and `command`;
-- `sources`: result files under `research/evidence/files/`, with the
-  SHA-256 of their raw bytes, equal to `sha256sum`;
+- `sources`: for a run's result, its raw output with the SHA-256 of its
+  bytes (equal to `sha256sum`), its size and a short excerpt (the at most
+  20 lines that state the result); for a review or a decision, the report
+  under `research/evidence/files/` and its SHA-256 (see "Raw output");
 - `tested_inputs`: the hashes of the code and data the result is about,
   taken when it is recorded.
 
@@ -136,9 +138,9 @@ entry names a commit; `tools/imce-os history check` recomputes every entry
 from the objects, and `validate` checks the file's format. An entry that cannot be recomputed is left out, and a record
 that needs it does not count. A passing result cannot be recorded while the node's
 inputs, or the claims its claims depend on, are not sound, or while its
-outputs hold content in a planned later node's subdirectory. Result files
-live under `research/evidence/files/`, and every record names the claims
-it is about. A failing result is an unresolved counterexample until a
+outputs hold content in a planned later node's subdirectory. Raw output
+lives under `.imce-evidence/` and reports under `research/evidence/files/`,
+and every record names the claims it is about. A failing result is an unresolved counterexample until a
 later passing result of the same type, command and `--config` (for
 example `gcc-15`, `clang-21`, `cuda-sm86`), on the current claim
 specification, prerequisite manifests and tested content, and tested on
@@ -177,18 +179,18 @@ by its own specification instead (every record pins it, and a seal pins
 its inputs), so neither citing a result, recording it, nor another node's
 new or reworded claim outdates a result. A result cannot name bookkeeping
 as tested, and glue and gates refuse while any file under
-`research/evidence/files/` is not pinned by a record (a run's output is
-unpinned only until it is recorded). The whole-tree digest includes the lifecycle files, claim
+`research/evidence/files/` is not pinned by a record (a report is unpinned
+only until it is recorded). The whole-tree digest includes the lifecycle files, claim
 bookkeeping and evidence, but not the gate receipts, glue manifests, run
 log or status page. A gate also fails while a later node's output inside
 a covered build has content but its node is not glued and sound
 (`unreviewed_extensions`; a link counts as content even when its target
 is gone), so a blocked or returned extension cannot ride on its parent's
 gate, and `next` does not offer such a gate. `run begin` hashes raw bytes
-but skips bookkeeping, so saving a result file does not change it; it
+but skips bookkeeping and raw output, so saving a result does not change it; it
 also binds every claim's specification (its owner and its inputs as
 written included) and every node's prerequisites (IDs, export digests and
-health: every result file about their claims intact), so a result is
+health: every report about their claims intact), so a result is
 recorded against them as they were when it ran. Tested paths and claim
 inputs are repository paths in normal form. A claim input is not a link,
 lies behind none and is not bookkeeping (another claim is a dependency,
@@ -215,15 +217,14 @@ differs from that commit outside receipts, glue, run log and status page,
 so checks reading Git objects and checks reading files see the same
 content (renames count as deletion plus addition, here and in the history
 check, which reads each later commit's NUL-delimited names verbatim).
-Result files keep their bytes in Git (`research/evidence/.gitattributes`,
+Reports keep their bytes in Git (`research/evidence/.gitattributes`,
 owned by CTX-OS and hashed as content, marks them `-text`); recording
-refuses a source that is a link, ignored by Git, or one whose line endings
-Git would convert on commit. Only `ENOENT` is a verified absence: a path
+refuses a report that is a link, ignored by Git, or one whose line endings
+Git would convert on commit, and raw output that is a link or not ignored. Only `ENOENT` is a verified absence: a path
 whose route hits a file or a loop hashes as `untraversable:<errno>`, for
 named paths and for links alike. A named link also binds where its parent
 directory really is, so replacing the parent with a link to a sibling is a
-change. Review reports, like results, are saved under
-`research/evidence/files/`. A node result tests the working tree; a node check that reads
+change. Review reports are saved under `research/evidence/files/`. A node result tests the working tree; a node check that reads
 Git objects archives a snapshot of it (`git stash create`) rather than
 `HEAD`. A link hashes by its text, its
 resolved in-repository route (walked as the kernel walks it: a route through a missing
@@ -233,8 +234,8 @@ intermediate link is a change; a named file reached through a linked
 parent binds that route too (a plain file still hashes to its
 `sha256sum`). A link whose
 target is bookkeeping counts by its text only in non-raw hashes and in
-`run begin`. Result files a record pins are not claim inputs:
-their SHA-256 in the record is what `validate` checks. Hashes of code include the executable bit,
+`run begin`. Files a record pins are not claim inputs: their SHA-256 in
+the record is what counts. Hashes of code include the executable bit,
 symbolic links (by their target text and, for a target inside the
 repository, its resolved route and content) and nested `build` directories. In a Git
 checkout a directory hashes the files Git lists (tracked or new and not
@@ -284,8 +285,10 @@ found by the next gate's whole-tree run and repaired through
 file Git tracks, names included (an earlier suite may read what a
 later node adds, and the release ships files no node owns), without the
 whole-tree receipts under `research/evidence/files/gates/`, glue
-manifests, the run log, `docs/STATUS.md` and the root caches and build
-output: one fixed input set for every run, so runs are always comparable.
+manifests, the run log, `docs/STATUS.md` and the root caches, raw output
+and build output: one fixed input set for every run, so runs are always
+comparable. A whole-tree run's raw output is saved under
+`.imce-evidence/gates/`.
 Take it on a clean checkout. Lifecycle files count here, and a regular
 file is never skipped for its name. A link counts by its target text and, inside the repository, by its
 target's content; in this digest, which hashes every tracked file
@@ -313,6 +316,38 @@ what node-level results cannot: siblings developed in parallel, merges,
 and the exact payload a release ships. `next` offers the run (`gate`)
 only for the earliest gate without a latched pass, once every member of
 its cover is glued and sound.
+
+**Raw output** (lead decision of 2026-12-24, third). A run's raw output
+(test, build, tool and device logs) is not kept in the repository. It is
+saved under `.imce-evidence/` (untracked and ignored by Git; a whole-tree
+run under `.imce-evidence/gates/`) and may be deleted at any time; the evidence binding rule 9 protects is the
+record, not this file. `evidence add` refuses a non-document result anywhere else, and keeps in
+the record the output's SHA-256, its size and its excerpt: the last at most
+20 non-blank lines that name a result word (pass, fail, error, ok, tests,
+summary, total and the like; the last lines when none does), each cut at
+240 characters, with terminal control sequences removed and the
+repository and home directories shortened to `<repo>` and `~`. No check
+reads raw output: `validate`, `glue`, `status`, `next`, the gates and the
+seal decide on the record alone, so deleting `.imce-evidence/` changes no
+answer. Raw output is reserved like bookkeeping: a result cannot name it as
+tested, a context output, claim input, reference, export or overlap
+operand cannot lie in it (an overlap operand must be a link-free path in
+normal form), a link whose route enters it counts by its text
+alone, Git must not track it (`validate` refuses a
+tracked file there, `evidence add` a tracked source) and the queue saves
+into it only through plain, ignored directories. A review or a decision is
+never a whole-tree run. A record is still bound to its command,
+configuration, verdict, commit and tested digests as before. Documents stay tracked under
+`research/evidence/files/`: review reports, which later reviews cite, and
+recorded decisions. A record that existed at the migration may name a raw
+output under `research/evidence/files/`; those files were removed, and the
+record stays valid by its recorded digest. Only the records, paths and
+digests listed in `research/history/raw-output-migration.json` may do so
+(every non-document record committed when the files were removed, four
+CTX-F-RANDOM records made after the decision included); a file still
+present at such a path must keep its pinned bytes. The secret scan applies to the record
+and its excerpt (`evidence add --dry-run` prints both). Accepted loss: a
+recorded verdict can no longer be checked against its full log.
 
 **Migration.** A node's optional `migration` list names paths it edits or
 removes once, outside its outputs (for example the retired plan files
@@ -354,8 +389,8 @@ files of the earlier layout are kept and read.
    `docs/CODING_STANDARD.md` and `docs/DOCUMENTATION_STANDARD.md`.
    Write the node's interface files.
 6. **Evidence.** Write one claim per acceptance item, with its `inputs`,
-   as `proposed`. Run each test, save its machine-readable output under
-   `research/evidence/files/<CTX>/` and record it at once with
+   as `proposed`. Run each test, save its output under
+   `.imce-evidence/<CTX>/` (untracked) and record it at once with
    `tools/imce-os evidence add … --supports CLM-…`, before anything else
    changes the tree.
 7. **Independent review.** A reviewer that did not implement the node
@@ -402,7 +437,7 @@ ended. Before the
 commands the runner takes the digest `run begin` takes, and it saves the
 output, the exit status, the commit and the toolchain. The lane copies the
 output into its evidence with `tools/imce-os queue result <id> --save
-research/evidence/files/<CTX>/<name>` and records it with `evidence add
+.imce-evidence/<CTX>/<name>` and records it with `evidence add
 --begin <the runner's digest>`, which refuses it when the tested content,
 the claims or the prerequisites in the lane's tree differ from what the
 runner ran; a run that changed its own inputs gives nothing to record. The
@@ -496,6 +531,23 @@ These rules are compiled into every brief. Do not work around them.
 10. **Honest status.** Blocked, failed and negative results are recorded
     as they are. A gate date is a target; a slipping forecast is reported
     in `docs/STATUS.md`, not hidden.
+
+## Numeric domain
+
+Lead decision of 2026-12-24 (third). This rule binds every node started
+after that decision; it is compiled into every brief next to the binding
+rules. Glued nodes and nodes already active then are not reopened for it.
+
+- **Domain.** A numerical claim holds for finite inputs that are zero or
+  of magnitude in [2^-500, 2^500] in double precision and [2^-60, 2^60] in
+  single precision, unless the node's acceptance states another domain.
+- **Outside the domain.** Where the check costs O(1) per call (scalar
+  parameters, sizes, small fixed-size inputs) the routine refuses with a
+  status, and each refusal has one test. The contents of arrays are a
+  documented precondition and are not scanned: the result there is
+  unspecified but memory-safe.
+- **Accuracy.** Results are backward stable, not exact.
+- **Review.** A review counterexample outside the domain is non-blocking.
 
 ## 5. Commands
 

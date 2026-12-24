@@ -311,7 +311,7 @@ def cmd_queue(args: argparse.Namespace) -> int:
         print(json.dumps(res, indent=2, sort_keys=True))
         return 0
     if not args.save:
-        raise StateError("queue result needs --save research/evidence/files/<CTX>/<name>")
+        raise StateError("queue result needs --save .imce-evidence/<CTX>/<name>")
     print(json.dumps(queue.result(root, args.id, args.save), indent=2, sort_keys=True))
     return 0
 
@@ -361,7 +361,9 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--by", required=True)
     p.add_argument("--verdict", required=True, choices=["pass", "fail"])
     p.add_argument("--cmd", required=True, help="the command that produced it")
-    p.add_argument("--source", action="append", required=True, help="result file (repeat)")
+    p.add_argument("--source", action="append", required=True,
+                   help="raw output under .imce-evidence/, or a review or decision report "
+                   "under research/evidence/files/ (repeat)")
     p.add_argument("--tested", action="append", help="path the result is about (repeat)")
     p.add_argument("--supports", action="append", help="claim id (repeat)")
     p.add_argument("--config", help="configuration, e.g. gcc-15, clang-21, cuda-sm86")
@@ -414,7 +416,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--once", action="store_true", help="run: stop when nothing is pending")
     p.add_argument("--poll", type=float, default=5.0, help="seconds between checks")
     p.add_argument("--timeout", type=float, help="wait: give up after this many seconds")
-    p.add_argument("--save", help="result: copy the output to this new evidence file")
+    p.add_argument("--save", help="result: copy the output to this new file under .imce-evidence/")
     p.set_defaults(func=cmd_queue)
     p = sub.add_parser("log", help="append a lifecycle event")
     p.add_argument("event")
