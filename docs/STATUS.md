@@ -52,7 +52,7 @@ Updated 2026-12-24 · target IMCE v1.0 by 2027-07-11 (199 calendar days left)
 | CTX-F-BANDED | M0 | 1.5 | ✅ glued | foundation.linalg: banded, block-tridiagonal and cyclic solves |
 | CTX-K-ALGEBRA | M1 | 2 | ✅ glued | kernels.algebra |
 | CTX-K-MESH-QUAD | M1 | 2 | ✅ glued | kernels.mesh and kernels.quadrature |
-| CTX-K-GEOMETRY | M1 | 2 | · planned | kernels.mesh: geometric shapes and intersections |
+| CTX-K-GEOMETRY | M1 | 2 | ⛔ blocked | kernels.mesh: geometric shapes and intersections |
 | CTX-K-MESH-GRID | M1 | 3.5 | · planned | kernels.mesh: tensor grids in 1D to 3D and the boundary-condition set |
 | CTX-K-MESH-SIMPLEX | M1 | 4 | · planned | kernels.mesh: simplicial and unstructured meshes |
 | CTX-K-MESH-ADAPT | M1 | 4 | · planned | kernels.mesh: adaptive refinement and coarsening |
@@ -176,13 +176,16 @@ Updated 2026-12-24 · target IMCE v1.0 by 2027-07-11 (199 calendar days left)
 | CTX-H5-DOCS | M8 | 4 | · planned | Theory manual, reference and example gallery |
 | CTX-H4-RELEASE | M8 | 0.5 | · planned | H4: v1.0 release |
 
+## Blocked
+
+- **CTX-K-GEOMETRY**: Lead decision needed (review 7, EVD-GEOMETRY-REVIEW-7, second return of findings 14, 17, 20, 21, 23; work on blocked/CTX-K-GEOMETRY b7dc359): (a) finding 20: may A2 cap the dimension at 16 (kGeometryMaxDimension), or must any dimension be kept with compensated predicate sums? (b) findings 2, 17, 27, 28, 29: the vertex-enumeration polytope measure still fails in-domain cases (duplicate facets shift the vertex mean, overlapping tight sets double-count faces, translated scale S_z can exceed S, residual and QR-pivot tests reject true vertices); either narrow A1/A2's measure claim (for example to simple polytopes with well-separated facets, or the measure of a polytope at most backward stable to the band) or accept a robust exact-predicate design; (c) findings 14, 25, 26: parallel-segment and simplex-inverse scaling at the domain ends.
+
 ## Critical path
 
 CTX-K-GEOMETRY → CTX-K-MESH-GRID → CTX-K-MESH-SIMPLEX → CTX-K-FEM → CTX-K-DG → CTX-K-ESTIMATE-2 → CTX-K-ADAPT → CTX-S-MULTISCALE → CTX-GATE-M5 → CTX-E-CATALOG-2 → CTX-E-SELECT-2 → CTX-E-RUN-2 → CTX-GATE-M6 → CTX-WEB-ODE → CTX-WEB-ELLIPTIC → CTX-WEB-SPACETIME → CTX-WEB-KINETIC → CTX-WEB-2 → CTX-GATE-M7 → CTX-H1-HELDOUT → CTX-H3-DOCS → CTX-H5-DOCS → CTX-H4-RELEASE
 
 ## Next
 
-- start CTX-K-GEOMETRY (M1): kernels.mesh: geometric shapes and intersections
 - start CTX-F-FACTOR (M0): foundation.linalg: dense factorisations, least squares, SVD and eigenvalues
 - start CTX-K-LINOP (M1): kernels.algebra: linear operator interface
 - start CTX-F-FFT (M0): foundation.fft: discrete Fourier, cosine and sine transforms
@@ -190,11 +193,13 @@ CTX-K-GEOMETRY → CTX-K-MESH-GRID → CTX-K-MESH-SIMPLEX → CTX-K-FEM → CTX-
 - start CTX-S-ELLIPTIC (M5): solvers.elliptic: heterogeneous diffusion
 - start CTX-K-ESTIMATE-SPACETIME (M4): Coupled space-time error estimate
 - start CTX-E-API (M6): engine: public Solve entry
+- start CTX-F-DATAIO (M0): foundation.io: array, field, mesh and checkpoint files
 
 ## Recent events
 
 | Time | Event | Node | Note |
 |---|---|---|---|
+| 2026-12-24T19:38:16+00:00 | status:blocked | CTX-K-GEOMETRY | Lead decision needed (review 7, EVD-GEOMETRY-REVIEW-7, second return of findings |
 | 2026-12-24T17:43:19+00:00 | glue | CTX-OS | cd774bfc26285ad8949636c2a89267cdaa887d530933ee2037ee9824cd6ecbe9 |
 | 2026-12-24T17:43:17+00:00 | claim:seal | CTX-OS | CLM-OS-CI |
 | 2026-12-24T17:43:17+00:00 | claim:seal | CTX-OS | CLM-OS-REFUSALS |
@@ -209,4 +214,3 @@ CTX-K-GEOMETRY → CTX-K-MESH-GRID → CTX-K-MESH-SIMPLEX → CTX-K-FEM → CTX-
 | 2026-12-24T17:28:18+00:00 | claim:seal | CTX-OS | CLM-OS-VALID |
 | 2026-12-24T17:28:07+00:00 | evidence:pass | CTX-OS | EVD-OS-TESTS-120 test by claude |
 | 2026-12-24T17:26:39+00:00 | evidence:pass | CTX-OS | EVD-OS-REVIEW-121 review by codex |
-| 2026-12-24T17:24:48+00:00 | evidence:pass | CTX-OS | EVD-OS-VALIDATE-119 test by claude |
