@@ -1,0 +1,662 @@
+// SPDX-License-Identifier: Apache-2.0
+// Tests of the orthotope, simplex, ball and sphere of kernels.mesh.geometry.
+// The expected values are independent of the code under test: products of
+// dyadic sides, the shoelace and triple-product formulas, the volume of a
+// diagonal simplex and of its image under an integer shear of determinant 1,
+// the closed-form volumes of balls and areas of spheres written out for
+// each dimension, cross products, finite-difference tangents and
+// Gauss-Legendre quadrature of the area element (kernels.quadrature, an
+// input node).
+#include "imce/kernels/mesh/shapes.h"
+
+#include <gtest/gtest.h>
+
+#include <array>
+#include <cmath>
+#include <cstddef>
+#include <limits>
+#include <numbers>
+#include <random>
+#include <utility>
+
+#include "imce/foundation/core/result.h"
+#include "imce/foundation/core/status.h"
+#include "imce/kernels/quadrature/rule.h"
+
+namespace imce {
+namespace {
+
+using std::numbers::pi;
+
+// Values of order 1 to 10 combined in at most a few dozen operations: a
+// rounding error of a few 1e-15 relative; 1e-13 leaves a wide margin.
+constexpr double kTight = 1e-13;
+
+// Central differences with step 1e-6 on functions of order 1: truncation
+// error about 1e-12 and cancellation about 1e-10; 1e-7 relative is safe.
+constexpr double kDifference = 1e-7;
+
+// Gauss-Legendre of 32 points per angle on integrands sin^m (m <= 2) over
+// [0, pi] and constants over [0, 2 pi]: exact to about 1e-15 relative.
+constexpr double kQuadrature = 1e-12;
+
+constexpr double kInf = std::numeric_limits<double>::infinity();
+constexpr double kNaN = std::numeric_limits<double>::quiet_NaN();
+
+template <std::size_t Dim>
+double Distance(const GeometryPoint<Dim>& a, const GeometryPoint<Dim>& b) {
+  double sum = 0.0;
+  for (std::size_t k = 0; k < Dim; ++k) {
+    sum += (a[k] - b[k]) * (a[k] - b[k]);
+  }
+  return std::sqrt(sum);
+}
+
+template <std::size_t Dim>
+double DotOf(const GeometryPoint<Dim>& a, const GeometryPoint<Dim>& b) {
+  double sum = 0.0;
+  for (std::size_t k = 0; k < Dim; ++k) {
+    sum += a[k] * b[k];
+  }
+  return sum;
+}
+
+template <std::size_t Dim>
+GeometryPoint<Dim> RandomPoint(std::mt19937_64& engine, double low,
+                               double high) {
+  std::uniform_real_distribution<double> u(low, high);
+  GeometryPoint<Dim> p{};
+  for (double& c : p) {
+    c = u(engine);
+  }
+  return p;
+}
+
+// ---------------------------------------------------------------- Orthotope
+
+TEST(Orthotope, RefusesInvalidCorners) {
+  EXPECT_EQ(MakeOrthotope<2>({0.0, 0.0}, {1.0, 0.0}).status().code(),
+            ErrorCode::kInvalidArgument);  // empty side
+  EXPECT_EQ(MakeOrthotope<2>({0.0, 2.0}, {1.0, 1.0}).status().code(),
+            ErrorCode::kInvalidArgument);  // reversed side
+  EXPECT_EQ(MakeOrthotope<2>({0.0, kNaN}, {1.0, 1.0}).status().code(),
+            ErrorCode::kInvalidArgument);
+  EXPECT_EQ(MakeOrthotope<1>({0.0}, {kInf}).status().code(),
+            ErrorCode::kInvalidArgument);
+  EXPECT_EQ(MakeOrthotope<1>({-1e308}, {1e308}).status().code(),
+            ErrorCode::kInvalidArgument);  // the side overflows
+}
+
+TEST(Orthotope, MeasureIsTheProductOfTheSides) {
+  // Dyadic sides: every product is exact.
+  EXPECT_EQ(MakeOrthotope<1>({-0.5}, {2.25})->Measure(), 2.75);
+  EXPECT_EQ(MakeOrthotope<2>({-0.5, 1.0}, {2.25, 1.5})->Measure(), 1.375);
+  EXPECT_EQ(MakeOrthotope<3>({0.0, 0.0, 0.0}, {2.0, 0.25, 3.0})->Measure(),
+            1.5);
+  EXPECT_EQ(MakeOrthotope<4>({0, 0, 0, -1}, {2, 0.5, 3, 1})->Measure(), 6.0);
+}
+
+TEST(Orthotope, FacetNormalsAreSignedAxes) {
+  const Orthotope<3> box = *MakeOrthotope<3>({0, 0, 0}, {1, 2, 3});
+  ASSERT_EQ(box.facet_count(), 6U);
+  for (std::size_t f = 0; f < 6; ++f) {
+    GeometryPoint<3> expected{};
+    expected[f / 2] = (f % 2 == 0) ? -1.0 : 1.0;
+    EXPECT_EQ(*box.FacetNormal(f), expected) << f;
+  }
+  EXPECT_EQ(box.FacetNormal(6).status().code(), ErrorCode::kIndex);
+}
+
+TEST(Orthotope, MapTakesTheReferenceCubeOntoTheBox) {
+  const GeometryPoint<3> lower{-1.3, 0.7, 2.1};
+  const GeometryPoint<3> upper{0.4, 1.9, 5.3};
+  const Orthotope<3> box = *MakeOrthotope<3>(lower, upper);
+  for (int corner = 0; corner < 8; ++corner) {
+    GeometryPoint<3> xi{};
+    GeometryPoint<3> expected{};
+    for (std::size_t k = 0; k < 3; ++k) {
+      const bool high = ((corner >> k) & 1) == 1;
+      xi[k] = high ? 1.0 : 0.0;
+      expected[k] = high ? upper[k] : lower[k];
+    }
+    EXPECT_EQ(box.Map(xi), expected) << corner;  // exact at the corners
+  }
+  std::mt19937_64 engine(11);
+  for (int trial = 0; trial < 100; ++trial) {
+    const GeometryPoint<3> xi = RandomPoint<3>(engine, 0.0, 1.0);
+    const GeometryPoint<3> x = box.Map(xi);
+    for (std::size_t k = 0; k < 3; ++k) {
+      EXPECT_NEAR(x[k], lower[k] + (xi[k] * (upper[k] - lower[k])), kTight);
+    }
+    EXPECT_LT(Distance(box.Inverse(x), xi), kTight);
+  }
+}
+
+TEST(Orthotope, ClassifiesByTheLargestAxisDistance) {
+  const Orthotope<2> box = *MakeOrthotope<2>({0, 0}, {2, 1});
+  EXPECT_EQ(box.Level({1.0, 0.5}), -0.5);  // centre: half the short side
+  EXPECT_EQ(box.Level({2.0, 0.5}), 0.0);
+  EXPECT_EQ(box.Level({3.0, 0.25}), 1.0);
+  EXPECT_EQ(box.Level({2.5, 3.0}), 2.0);  // the larger axis excess
+  EXPECT_EQ(*box.Classify({1.0, 0.5}, 0.0), PointLocation::kInside);
+  EXPECT_EQ(*box.Classify({2.0, 0.5}, 0.0), PointLocation::kBoundary);
+  EXPECT_EQ(*box.Classify({0.0, 0.0}, 0.0), PointLocation::kBoundary);
+  EXPECT_EQ(*box.Classify({2.0625, 0.5}, 0.0), PointLocation::kOutside);
+  EXPECT_EQ(*box.Classify({2.0625, 0.5}, 0.125), PointLocation::kBoundary);
+  EXPECT_EQ(*box.Classify({1.9375, 0.5}, 0.125), PointLocation::kBoundary);
+  EXPECT_EQ(*box.Classify({1.75, 0.5}, 0.125), PointLocation::kInside);
+  EXPECT_EQ(box.Classify({kNaN, 0.5}, 0.0).status().code(),
+            ErrorCode::kInvalidArgument);
+  EXPECT_EQ(box.Classify({1.0, 0.5}, -1.0).status().code(),
+            ErrorCode::kInvalidArgument);
+  EXPECT_EQ(box.Classify({1.0, 0.5}, kInf).status().code(),
+            ErrorCode::kInvalidArgument);
+}
+
+// ------------------------------------------------------------------ Simplex
+
+TEST(Simplex, RefusesInvalidAndDegenerateVertices) {
+  EXPECT_EQ(MakeSimplex<2>({{{0, 0}, {1, 0}, {kNaN, 1}}}).status().code(),
+            ErrorCode::kInvalidArgument);
+  EXPECT_EQ(MakeSimplex<2>({{{0, 0}, {0, 0}, {0, 1}}}).status().code(),
+            ErrorCode::kInvalidArgument);  // a zero edge
+  EXPECT_EQ(MakeSimplex<2>({{{0, 0}, {1, 1}, {2, 2}}}).status().code(),
+            ErrorCode::kInvalidArgument);  // collinear
+  EXPECT_EQ(MakeSimplex<3>({{{0, 0, 0}, {1, 0, 0}, {0, 1, 0}, {1, 1, 0}}})
+                .status()
+                .code(),
+            ErrorCode::kInvalidArgument);  // coplanar
+  EXPECT_EQ(MakeSimplex<1>({{{1.0}, {1.0}}}).status().code(),
+            ErrorCode::kInvalidArgument);
+  EXPECT_EQ(MakeSimplex<1>({{{-1e308}, {1e308}}}).status().code(),
+            ErrorCode::kInvalidArgument);  // the edge overflows
+}
+
+TEST(Simplex, MeasureMatchesIndependentFormulas) {
+  // Triangle: the shoelace formula.
+  const std::array<GeometryPoint<2>, 3> t{
+      {{0.3, -1.2}, {2.7, 0.4}, {-0.6, 1.9}}};
+  const double shoelace = 0.5 * std::fabs((t[0][0] * (t[1][1] - t[2][1])) +
+                                          (t[1][0] * (t[2][1] - t[0][1])) +
+                                          (t[2][0] * (t[0][1] - t[1][1])));
+  EXPECT_NEAR(MakeSimplex<2>(t)->Measure(), shoelace, kTight * shoelace);
+  // Tetrahedron: |a . (b x c)| / 6 for the edges from v0.
+  const std::array<GeometryPoint<3>, 4> v{
+      {{0.1, 0.2, 0.3}, {1.4, 0.1, -0.2}, {0.3, 1.7, 0.5}, {-0.2, 0.4, 2.2}}};
+  std::array<GeometryPoint<3>, 3> e{};
+  for (std::size_t j = 0; j < 3; ++j) {
+    for (std::size_t k = 0; k < 3; ++k) {
+      e[j][k] = v[j + 1][k] - v[0][k];
+    }
+  }
+  const double triple =
+      (e[0][0] * ((e[1][1] * e[2][2]) - (e[1][2] * e[2][1]))) -
+      (e[0][1] * ((e[1][0] * e[2][2]) - (e[1][2] * e[2][0]))) +
+      (e[0][2] * ((e[1][0] * e[2][1]) - (e[1][1] * e[2][0])));
+  EXPECT_NEAR(MakeSimplex<3>(v)->Measure(), std::fabs(triple) / 6.0,
+              kTight * std::fabs(triple));
+  EXPECT_NEAR(MakeSimplex<3>(v)->Determinant(), triple,
+              kTight * std::fabs(triple));
+}
+
+TEST(Simplex, MeasureInFourDimensionsUnderAShear) {
+  // Diagonal simplex 0, a e1, b e2, c e3, d e4: volume abcd / 24. Its image
+  // under x -> S x with S integer unit upper triangular (det 1) keeps it.
+  const std::array<double, 4> sides{1.5, 0.75, 2.0, 1.25};
+  const double expected = 1.5 * 0.75 * 2.0 * 1.25 / 24.0;
+  const std::array<std::array<double, 4>, 4> shear{
+      {{1, 2, -1, 3}, {0, 1, 1, -2}, {0, 0, 1, 1}, {0, 0, 0, 1}}};
+  std::array<GeometryPoint<4>, 5> diagonal{};
+  std::array<GeometryPoint<4>, 5> sheared{};
+  for (std::size_t j = 0; j < 4; ++j) {
+    diagonal[j + 1][j] = sides[j];
+    for (std::size_t k = 0; k < 4; ++k) {
+      sheared[j + 1][k] = shear[k][j] * sides[j];
+    }
+  }
+  EXPECT_NEAR(MakeSimplex<4>(diagonal)->Measure(), expected, kTight);
+  EXPECT_NEAR(MakeSimplex<4>(sheared)->Measure(), expected, kTight);
+  // Exchanging two vertices reverses the orientation.
+  std::swap(sheared[1], sheared[2]);
+  EXPECT_NEAR(MakeSimplex<4>(sheared)->Determinant(), -24.0 * expected,
+              kTight * 24.0);
+}
+
+TEST(Simplex, TriangleNormalsAreRotatedEdges) {
+  const std::array<GeometryPoint<2>, 3> v{{{0.0, 0.0}, {3.0, 0.0}, {0.0, 4.0}}};
+  const Simplex<2> s = *MakeSimplex<2>(v);
+  // Facet 0 is the hypotenuse (3,0)-(0,4): outward normal (4, 3) / 5,
+  // offset 12 / 5. Facet 1 is x = 0 (normal -e1), facet 2 is y = 0 (-e2).
+  const std::array<GeometryPoint<2>, 3> normals{
+      {{0.8, 0.6}, {-1.0, 0.0}, {0.0, -1.0}}};
+  const std::array<double, 3> offsets{2.4, 0.0, 0.0};
+  for (std::size_t i = 0; i < 3; ++i) {
+    EXPECT_LT(Distance(*s.FacetNormal(i), normals[i]), kTight) << i;
+    EXPECT_NEAR(*s.FacetOffset(i), offsets[i], kTight) << i;
+  }
+  EXPECT_EQ(s.FacetNormal(3).status().code(), ErrorCode::kIndex);
+  EXPECT_EQ(s.FacetOffset(3).status().code(), ErrorCode::kIndex);
+}
+
+TEST(Simplex, TetrahedronNormalsAreCrossProducts) {
+  const std::array<GeometryPoint<3>, 4> v{
+      {{0.1, 0.2, 0.3}, {1.4, 0.1, -0.2}, {0.3, 1.7, 0.5}, {-0.2, 0.4, 2.2}}};
+  const Simplex<3> s = *MakeSimplex<3>(v);
+  for (std::size_t i = 0; i < 4; ++i) {
+    // The three vertices of facet i and the cross product of two edges,
+    // oriented away from v_i.
+    std::array<GeometryPoint<3>, 3> f{};
+    for (std::size_t j = 0, m = 0; j < 4; ++j) {
+      if (j != i) {
+        f[m++] = v[j];
+      }
+    }
+    GeometryPoint<3> a{};
+    GeometryPoint<3> b{};
+    for (std::size_t k = 0; k < 3; ++k) {
+      a[k] = f[1][k] - f[0][k];
+      b[k] = f[2][k] - f[0][k];
+    }
+    GeometryPoint<3> n{(a[1] * b[2]) - (a[2] * b[1]),
+                       (a[2] * b[0]) - (a[0] * b[2]),
+                       (a[0] * b[1]) - (a[1] * b[0])};
+    const double length = std::sqrt(DotOf(n, n));
+    GeometryPoint<3> to_opposite{};
+    for (std::size_t k = 0; k < 3; ++k) {
+      to_opposite[k] = v[i][k] - f[0][k];
+    }
+    const double sign = DotOf(n, to_opposite) > 0.0 ? -1.0 : 1.0;
+    for (double& c : n) {
+      c *= sign / length;
+    }
+    EXPECT_LT(Distance(*s.FacetNormal(i), n), kTight) << i;
+    EXPECT_NEAR(*s.FacetOffset(i), DotOf(n, f[0]), kTight) << i;
+  }
+}
+
+TEST(Simplex, MapAndBarycentricCoordinates) {
+  const std::array<GeometryPoint<4>, 5> v{{{0.2, -0.1, 0.4, 1.0},
+                                           {1.3, 0.2, 0.1, 0.9},
+                                           {0.1, 1.1, -0.3, 1.2},
+                                           {0.5, 0.3, 1.6, 0.8},
+                                           {-0.4, 0.2, 0.6, 2.1}}};
+  const Simplex<4> s = *MakeSimplex<4>(v);
+  GeometryPoint<4> centroid{};
+  for (std::size_t j = 0; j < 5; ++j) {
+    GeometryPoint<4> xi{};
+    if (j > 0) {
+      xi[j - 1] = 1.0;
+    }
+    EXPECT_EQ(s.Map(xi), v[j]) << j;  // exact at every reference vertex
+    EXPECT_LT(Distance(s.Inverse(v[j]), xi), kTight) << j;
+    const std::array<double, 5> lambda = s.Barycentric(v[j]);
+    for (std::size_t m = 0; m < 5; ++m) {
+      EXPECT_NEAR(lambda[m], m == j ? 1.0 : 0.0, kTight) << j << " " << m;
+    }
+    for (std::size_t k = 0; k < 4; ++k) {
+      centroid[k] += v[j][k] / 5.0;
+    }
+  }
+  for (const double l : s.Barycentric(centroid)) {
+    EXPECT_NEAR(l, 0.2, kTight);
+  }
+  std::mt19937_64 engine(5);
+  for (int trial = 0; trial < 100; ++trial) {
+    const GeometryPoint<4> xi = RandomPoint<4>(engine, -1.0, 2.0);
+    EXPECT_LT(Distance(s.Inverse(s.Map(xi)), xi), kTight);
+  }
+}
+
+TEST(Simplex, NormalsAreOrthogonalToFacetsInFourDimensions) {
+  const std::array<GeometryPoint<4>, 5> v{{{0.2, -0.1, 0.4, 1.0},
+                                           {1.3, 0.2, 0.1, 0.9},
+                                           {0.1, 1.1, -0.3, 1.2},
+                                           {0.5, 0.3, 1.6, 0.8},
+                                           {-0.4, 0.2, 0.6, 2.1}}};
+  const Simplex<4> s = *MakeSimplex<4>(v);
+  for (std::size_t i = 0; i < 5; ++i) {
+    const GeometryPoint<4> n = *s.FacetNormal(i);
+    EXPECT_NEAR(DotOf(n, n), 1.0, kTight);
+    for (std::size_t j = 0; j < 5; ++j) {
+      const double distance = DotOf(n, v[j]) - *s.FacetOffset(i);
+      if (j == i) {
+        EXPECT_LT(distance, -0.1) << i;  // the opposite vertex is inside
+      } else {
+        EXPECT_NEAR(distance, 0.0, kTight) << i << " " << j;
+      }
+    }
+  }
+}
+
+TEST(Simplex, ClassifiesByFacetDistances) {
+  const Simplex<2> s = *MakeSimplex<2>({{{0.0, 0.0}, {3.0, 0.0}, {0.0, 4.0}}});
+  // At (1, 1): distances -1 to x = 0 and y = 0, (4 + 3 - 12) / 5 = -1 to
+  // the hypotenuse.
+  EXPECT_NEAR(s.Level({1.0, 1.0}), -1.0, kTight);
+  EXPECT_NEAR(s.Level({1.5, 2.0}), 0.0, kTight);  // on the hypotenuse
+  EXPECT_NEAR(s.Level({-0.5, 1.0}), 0.5, kTight);
+  EXPECT_EQ(*s.Classify({1.0, 1.0}, 0.0), PointLocation::kInside);
+  EXPECT_EQ(*s.Classify({1.5, 2.0}, 1e-12), PointLocation::kBoundary);
+  EXPECT_EQ(*s.Classify({0.0, 0.0}, 1e-12), PointLocation::kBoundary);
+  EXPECT_EQ(*s.Classify({-0.5, 1.0}, 0.25), PointLocation::kOutside);
+  EXPECT_EQ(*s.Classify({-0.5, 1.0}, 0.5), PointLocation::kBoundary);
+  EXPECT_EQ(s.Classify({1.0, kInf}, 0.0).status().code(),
+            ErrorCode::kInvalidArgument);
+  EXPECT_EQ(s.Classify({1.0, 1.0}, kNaN).status().code(),
+            ErrorCode::kInvalidArgument);
+}
+
+TEST(Shapes, MeasuresOfExtremeScalesDoNotOverflowInBetween) {
+  // Sides 2^500, 2^500, 2^500, 2^-500, 2^-500: volume 2^500 exactly, while
+  // the product of the first three sides (2^1500) is not a double.
+  constexpr double kBig = 0x1p500;
+  constexpr double kSmall = 0x1p-500;
+  const Orthotope<5> box =
+      *MakeOrthotope<5>({0, 0, 0, 0, 0}, {kBig, kBig, kBig, kSmall, kSmall});
+  EXPECT_EQ(box.Measure(), kBig);
+  // The diagonal simplex with the same legs: 2^500 / 120, determinant 2^500.
+  std::array<GeometryPoint<5>, 6> legs{};
+  const GeometryPoint<5> sides{kBig, kBig, kBig, kSmall, kSmall};
+  for (std::size_t k = 0; k < 5; ++k) {
+    legs[k + 1][k] = sides[k];
+  }
+  const Result<Simplex<5>> s = MakeSimplex<5>(legs);
+  ASSERT_TRUE(s.ok()) << s.status().message();
+  EXPECT_NEAR(s->Measure() / kBig, 1.0 / 120.0, kTight);
+  EXPECT_NEAR(s->Determinant() / kBig, 1.0, kTight);
+  // A ball of radius 2^204 in five dimensions: (8 pi^2 / 15) 2^1020.
+  EXPECT_NEAR(MakeBall<5>({0, 0, 0, 0, 0}, 0x1p204)->Measure() / 0x1p1020,
+              8.0 * pi * pi / 15.0, kTight);
+  EXPECT_NEAR(MakeSphere<4>({0, 0, 0, 0}, 0x1p339)->Measure() / 0x1p1017,
+              2.0 * pi * pi, kTight);
+}
+
+TEST(Shapes, HighDimensionalUnitMeasuresDoNotOverflowInBetween) {
+  // pi^(n/2) / Gamma(n/2 + 1) with Gamma(173) = 172! (about 1.3e311) not a
+  // double; the reference is exp(172 log pi - sum_{k <= 172} log k).
+  const auto log_factorial = [](int n) {
+    double sum = 0.0;
+    for (int k = 2; k <= n; ++k) {
+      sum += std::log(static_cast<double>(k));
+    }
+    return sum;
+  };
+  const double ball = std::exp((172.0 * std::log(pi)) - log_factorial(172));
+  const GeometryPoint<344> origin{};
+  EXPECT_NEAR(MakeBall<344>(origin, 1.0)->Measure() / ball, 1.0, 1e-11);
+  // The unit sphere in 346 dimensions: 346 pi^173 / 173!.
+  const double sphere =
+      346.0 * std::exp((173.0 * std::log(pi)) - log_factorial(173));
+  const GeometryPoint<346> centre{};
+  EXPECT_NEAR(MakeSphere<346>(centre, 1.0)->Measure() / sphere, 1.0, 1e-11);
+}
+
+TEST(Shapes, DataBeyondTheRangeAreRefused) {
+  constexpr double kMax = std::numeric_limits<double>::max();
+  constexpr double kBeyond = 0x1p501;
+  EXPECT_EQ(MakeOrthotope<2>({0, 0}, {kBeyond, 1}).status().code(),
+            ErrorCode::kInvalidArgument);
+  EXPECT_EQ(MakeSimplex<2>({{{0, 0}, {1, 0}, {0, -kBeyond}}}).status().code(),
+            ErrorCode::kInvalidArgument);
+  // Gaussian elimination on this triangle would overflow.
+  EXPECT_EQ(
+      MakeSimplex<2>({{{0, 0}, {0.5, 0.5}, {1e308, -1e308}}}).status().code(),
+      ErrorCode::kInvalidArgument);
+  EXPECT_EQ(MakeBall<2>({-kMax, 0.0}, 1.0).status().code(),
+            ErrorCode::kInvalidArgument);
+  EXPECT_EQ(MakeBall<2>({0.0, 0.0}, kBeyond).status().code(),
+            ErrorCode::kInvalidArgument);
+  EXPECT_EQ(MakeSphere<2>({-kMax, 0.0}, 1.0).status().code(),
+            ErrorCode::kInvalidArgument);
+  EXPECT_EQ(MakeSphere<2>({0.0, 0.0}, kBeyond).status().code(),
+            ErrorCode::kInvalidArgument);
+  // The limit itself is accepted.
+  EXPECT_TRUE(MakeBall<2>({0x1p500, -0x1p500}, 0x1p500).ok());
+}
+
+TEST(Shapes, ExtremeFiniteDataGiveUnitNormals) {
+  constexpr double kMax = std::numeric_limits<double>::max();
+  const double h = std::numbers::sqrt2 / 2.0;
+  const Ball<2> ball = *MakeBall<2>({0.0, 0.0}, 1.0);
+  const GeometryPoint<2> n = *ball.Normal({kMax, kMax});
+  EXPECT_NEAR(n[0], h, kTight);
+  EXPECT_NEAR(n[1], h, kTight);
+  const Sphere<2> sphere = *MakeSphere<2>({-0x1p500, 0.0}, 1.0);
+  const GeometryPoint<2> m = *sphere.Normal({kMax, kMax});
+  EXPECT_NEAR(m[0], h, kTight);
+  EXPECT_NEAR(m[1], h, kTight);
+  // A valid triangle near 2^500 with facet offsets near 2^500: every normal
+  // is a finite unit vector and every offset finite.
+  constexpr double kFar = 0x1p500;
+  const Result<Simplex<2>> far =
+      MakeSimplex<2>({{{0.9 * kFar, 0.0}, {kFar, 0.0}, {0.9 * kFar, 1.0}}});
+  ASSERT_TRUE(far.ok()) << far.status().message();
+  for (std::size_t i = 0; i < 3; ++i) {
+    const GeometryPoint<2> u = *far->FacetNormal(i);
+    EXPECT_NEAR(DotOf(u, u), 1.0, kTight) << i;
+    EXPECT_TRUE(std::isfinite(*far->FacetOffset(i))) << i;
+  }
+}
+
+// --------------------------------------------------------------------- Ball
+
+TEST(Ball, RefusesInvalidData) {
+  EXPECT_EQ(MakeBall<2>({0.0, kNaN}, 1.0).status().code(),
+            ErrorCode::kInvalidArgument);
+  EXPECT_EQ(MakeBall<2>({0.0, 0.0}, 0.0).status().code(),
+            ErrorCode::kInvalidArgument);
+  EXPECT_EQ(MakeBall<2>({0.0, 0.0}, -1.0).status().code(),
+            ErrorCode::kInvalidArgument);
+  EXPECT_EQ(MakeBall<2>({0.0, 0.0}, kInf).status().code(),
+            ErrorCode::kInvalidArgument);
+}
+
+TEST(Ball, MeasureMatchesClosedForms) {
+  const double r = 1.5;
+  EXPECT_NEAR(MakeBall<1>({0.3}, r)->Measure(), 2.0 * r, kTight);
+  EXPECT_NEAR(MakeBall<2>({0.3, 1.0}, r)->Measure(), pi * r * r, kTight);
+  EXPECT_NEAR(MakeBall<3>({0, 0, 0}, r)->Measure(), 4.0 / 3.0 * pi * r * r * r,
+              kTight);
+  EXPECT_NEAR(MakeBall<4>({0, 0, 0, 0}, r)->Measure(),
+              pi * pi / 2.0 * r * r * r * r, kTight);
+  EXPECT_NEAR(MakeBall<5>({0, 0, 0, 0, 0}, r)->Measure(),
+              8.0 * pi * pi / 15.0 * r * r * r * r * r, kTight);
+}
+
+TEST(Ball, NormalMapAndClassification) {
+  const Ball<3> ball = *MakeBall<3>({1.0, -2.0, 0.5}, 2.0);
+  const GeometryPoint<3> n = *ball.Normal({4.0, 2.0, 0.5});  // offset (3,4,0)
+  EXPECT_LT(Distance(n, GeometryPoint<3>{0.6, 0.8, 0.0}), kTight);
+  EXPECT_EQ(ball.Normal({1.0, -2.0, 0.5}).status().code(),
+            ErrorCode::kInvalidArgument);
+  EXPECT_EQ(ball.Normal({kNaN, 0.0, 0.0}).status().code(),
+            ErrorCode::kInvalidArgument);
+  EXPECT_EQ(ball.Map({0.0, 0.0, 0.0}), ball.centre());
+  EXPECT_LT(
+      Distance(ball.Map({0.6, 0.0, 0.8}), GeometryPoint<3>{2.2, -2.0, 2.1}),
+      kTight);
+  EXPECT_LT(
+      Distance(ball.Inverse({2.2, -2.0, 2.1}), GeometryPoint<3>{0.6, 0.0, 0.8}),
+      kTight);
+  EXPECT_NEAR(ball.Level({4.0, 2.0, 0.5}), 3.0, kTight);
+  EXPECT_EQ(*ball.Classify({1.0, -2.0, 0.5}, 0.0), PointLocation::kInside);
+  EXPECT_EQ(*ball.Classify({2.2, -2.0, 2.1}, 1e-12), PointLocation::kBoundary);
+  EXPECT_EQ(*ball.Classify({4.0, 2.0, 0.5}, 1.0), PointLocation::kOutside);
+  EXPECT_EQ(*ball.Classify({4.0, 2.0, 0.5}, 3.0), PointLocation::kBoundary);
+  EXPECT_EQ(ball.Classify({0.0, 0.0, 0.0}, -0.5).status().code(),
+            ErrorCode::kInvalidArgument);
+  EXPECT_EQ(ball.Classify({kNaN, 0.0, 0.0}, 0.0).status().code(),
+            ErrorCode::kInvalidArgument);
+}
+
+// ------------------------------------------------------------------- Sphere
+
+TEST(Sphere, RefusesInvalidData) {
+  EXPECT_EQ(MakeSphere<2>({kInf, 0.0}, 1.0).status().code(),
+            ErrorCode::kInvalidArgument);
+  EXPECT_EQ(MakeSphere<3>({0, 0, 0}, 0.0).status().code(),
+            ErrorCode::kInvalidArgument);
+  EXPECT_EQ(MakeSphere<3>({0, 0, 0}, kNaN).status().code(),
+            ErrorCode::kInvalidArgument);
+}
+
+TEST(Sphere, MeasureMatchesClosedForms) {
+  const double r = 1.5;
+  EXPECT_NEAR(MakeSphere<2>({0, 0}, r)->Measure(), 2.0 * pi * r, kTight);
+  EXPECT_NEAR(MakeSphere<3>({0, 0, 0}, r)->Measure(), 4.0 * pi * r * r, kTight);
+  EXPECT_NEAR(MakeSphere<4>({0, 0, 0, 0}, r)->Measure(),
+              2.0 * pi * pi * r * r * r, kTight);
+  EXPECT_NEAR(MakeSphere<5>({0, 0, 0, 0, 0}, r)->Measure(),
+              8.0 * pi * pi / 3.0 * r * r * r * r, kTight);
+}
+
+// The hyperspherical parametrisation written out independently of the code
+// under test: x_k = c_k + r cos(phi_k) prod_{j<k} sin(phi_j) for k < D and
+// x_D = c_D + r prod_{j<D} sin(phi_j) (1-based).
+template <std::size_t Dim>
+GeometryPoint<Dim> ReferenceSpherePoint(
+    const GeometryPoint<Dim>& centre, double r,
+    const std::array<double, Dim - 1>& phi) {
+  GeometryPoint<Dim> x{};
+  for (std::size_t k = 0; k < Dim; ++k) {
+    double value = r;
+    for (std::size_t j = 0; j < k && j + 1 < Dim; ++j) {
+      value *= std::sin(phi[j]);
+    }
+    if (k + 1 < Dim) {
+      value *= std::cos(phi[k]);
+    }
+    x[k] = centre[k] + value;
+  }
+  return x;
+}
+
+template <std::size_t Dim>
+void CheckSphereMap(const GeometryPoint<Dim>& centre, double r) {
+  const Sphere<Dim> sphere = *MakeSphere<Dim>(centre, r);
+  std::mt19937_64 engine(Dim);
+  std::uniform_real_distribution<double> polar(0.05, pi - 0.05);
+  std::uniform_real_distribution<double> azimuth(0.05, (2.0 * pi) - 0.05);
+  for (int trial = 0; trial < 50; ++trial) {
+    typename Sphere<Dim>::Angles phi{};
+    for (std::size_t k = 0; k + 2 < Dim; ++k) {
+      phi[k] = polar(engine);
+    }
+    phi[Dim - 2] = azimuth(engine);
+    const GeometryPoint<Dim> x = sphere.Map(phi);
+    EXPECT_LT(Distance(x, ReferenceSpherePoint<Dim>(centre, r, phi)), kTight);
+    EXPECT_NEAR(Distance(x, centre), r, kTight);
+    EXPECT_EQ(*sphere.Classify(x, 1e-12), PointLocation::kBoundary);
+    const typename Sphere<Dim>::Angles back = *sphere.Inverse(x);
+    for (std::size_t k = 0; k + 1 < Dim; ++k) {
+      EXPECT_NEAR(back[k], phi[k], kTight);
+    }
+    // The area element equals the square root of the Gram determinant of
+    // the tangents, here by central differences of the reference
+    // parametrisation (the tangents of hyperspherical coordinates are
+    // orthogonal, so the Gram matrix is diagonal up to the difference error
+    // and its determinant is the product of the squared lengths).
+    double gram = 1.0;
+    for (std::size_t k = 0; k + 1 < Dim; ++k) {
+      constexpr double kStep = 1e-6;
+      typename Sphere<Dim>::Angles plus = phi;
+      typename Sphere<Dim>::Angles minus = phi;
+      plus[k] += kStep;
+      minus[k] -= kStep;
+      const double length =
+          Distance(ReferenceSpherePoint<Dim>(centre, r, plus),
+                   ReferenceSpherePoint<Dim>(centre, r, minus)) /
+          (2.0 * kStep);
+      gram *= length * length;
+    }
+    EXPECT_NEAR(sphere.AreaElement(phi), std::sqrt(gram),
+                kDifference * std::sqrt(gram));
+  }
+}
+
+TEST(Sphere, MapIsOnTheSphereAndInvertible) {
+  CheckSphereMap<2>({0.5, -1.0}, 2.0);
+  CheckSphereMap<3>({0.5, -1.0, 0.25}, 1.5);
+  CheckSphereMap<4>({0.5, -1.0, 0.25, 2.0}, 0.75);
+  CheckSphereMap<5>({0.0, 0.0, 0.0, 0.0, 0.0}, 1.0);
+}
+
+// The integral of the area element over the angle box, by tensor
+// Gauss-Legendre quadrature.
+template <std::size_t Dim>
+double IntegrateArea(const Sphere<Dim>& sphere) {
+  const QuadratureRule rule = *MakeGaussLegendreRule(32);
+  const int n = rule.points();
+  std::array<int, Dim - 1> index{};
+  double total = 0.0;
+  while (true) {
+    typename Sphere<Dim>::Angles phi{};
+    double weight = 1.0;
+    for (std::size_t k = 0; k + 1 < Dim; ++k) {
+      const double half = (k + 2 < Dim) ? pi / 2.0 : pi;
+      phi[k] = half * (1.0 + rule.node(index[k]));
+      weight *= half * rule.weight(index[k]);
+    }
+    total += weight * sphere.AreaElement(phi);
+    std::size_t k = 0;
+    while (k + 1 < Dim && ++index[k] == n) {
+      index[k++] = 0;
+    }
+    if (k + 1 == Dim) {
+      return total;
+    }
+  }
+}
+
+TEST(Sphere, AreaElementIntegratesToTheArea) {
+  const double r = 1.25;
+  EXPECT_NEAR(IntegrateArea(*MakeSphere<2>({0, 0}, r)), 2.0 * pi * r,
+              kQuadrature);
+  EXPECT_NEAR(IntegrateArea(*MakeSphere<3>({0, 0, 0}, r)), 4.0 * pi * r * r,
+              kQuadrature);
+  EXPECT_NEAR(IntegrateArea(*MakeSphere<4>({0, 0, 0, 0}, r)),
+              2.0 * pi * pi * r * r * r, kQuadrature);
+}
+
+TEST(Sphere, AreaElementAtExtremeScales) {
+  // r^3 sin^2(phi_1) sin(phi_2) with r = 2^300, phi_1 = phi_2 = 2^-400
+  // (sin x = x to double precision): 2^900 2^-800 2^-400 = 2^-300, while
+  // the product of the sines alone (2^-1200) is below every double.
+  const Sphere<4> sphere = *MakeSphere<4>({0, 0, 0, 0}, 0x1p300);
+  EXPECT_NEAR(sphere.AreaElement({0x1p-400, 0x1p-400, 0.0}) / 0x1p-300, 1.0,
+              kTight);
+  // At a pole the element is 0, also when the radius factors alone would
+  // exceed every double: radius 2^500 in ten dimensions, (2^500)^9.
+  EXPECT_EQ(sphere.AreaElement({0.0, 1.0, 0.0}), 0.0);
+  const Sphere<10> big = *MakeSphere<10>(GeometryPoint<10>{}, 0x1p500);
+  EXPECT_EQ(big.AreaElement(Sphere<10>::Angles{}), 0.0);
+}
+
+TEST(Sphere, NormalAndClassification) {
+  const Sphere<2> circle = *MakeSphere<2>({1.0, 1.0}, 5.0);
+  EXPECT_LT(Distance(*circle.Normal({4.0, 5.0}), GeometryPoint<2>{0.6, 0.8}),
+            kTight);
+  EXPECT_EQ(circle.Normal({1.0, 1.0}).status().code(),
+            ErrorCode::kInvalidArgument);
+  EXPECT_EQ(circle.Normal({kNaN, 1.0}).status().code(),
+            ErrorCode::kInvalidArgument);
+  EXPECT_EQ(circle.Classify({kInf, 1.0}, 0.0).status().code(),
+            ErrorCode::kInvalidArgument);
+  EXPECT_EQ(circle.Classify({1.0, 1.0}, -1.0).status().code(),
+            ErrorCode::kInvalidArgument);
+  EXPECT_EQ(circle.Classify({1.0, 1.0}, kNaN).status().code(),
+            ErrorCode::kInvalidArgument);
+  EXPECT_EQ(circle.Inverse({1.0, 1.0}).status().code(),
+            ErrorCode::kInvalidArgument);
+  EXPECT_EQ(circle.Inverse({kNaN, 1.0}).status().code(),
+            ErrorCode::kInvalidArgument);
+  // The azimuth is taken in [0, 2 pi): (1, 1) + 5 (0.6, -0.8).
+  EXPECT_NEAR((*circle.Inverse({4.0, -3.0}))[0],
+              (2.0 * pi) - std::atan2(0.8, 0.6), kTight);
+  EXPECT_EQ(*circle.Classify({1.0, 1.0}, 0.0), PointLocation::kInside);
+  EXPECT_EQ(*circle.Classify({4.0, 5.0}, 1e-12), PointLocation::kBoundary);
+  EXPECT_EQ(*circle.Classify({7.0, 9.0}, 0.0), PointLocation::kOutside);
+}
+
+}  // namespace
+}  // namespace imce

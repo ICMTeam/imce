@@ -1,0 +1,542 @@
+// SPDX-License-Identifier: Apache-2.0
+/**
+ * @file
+ * @brief Intersections of a segment with a hyperplane and of two segments,
+ *   in any dimension, with a distance tolerance.
+ *
+ * Written from the definitions. A segment @f$[p, q]@f$, @f$p \ne q@f$, is
+ * parametrised as @f$x(s) = (1 - s) p + s q@f$, @f$s \in [0, 1]@f$ (exact
+ * at both ends). A result gives the parameters @f$s@f$ on the first segment
+ * of the common part and its end points; a common point has equal begin
+ * and end.
+ *
+ * Distances are compared with the caller's tolerance @f$\tau@f$ plus a
+ * rounding allowance @f$\delta = 2^{-40} S@f$, with @f$S@f$ the largest
+ * absolute coordinate of the segment ends (and the absolute offset of a
+ * hyperplane): @f$\tau' = \tau + \delta@f$. The parallel test and the
+ * parallel case use unit directions and length parameters; the general
+ * case uses the differences of the ends, each scaled by a power of two,
+ * and 2x2 determinants with a fused multiply-add (see Skew()). Ends and
+ * normalised offsets are limited to kGeometryMaxMagnitude (see shapes.h),
+ * so that no distance, difference or product formed overflows; an
+ * unrestricted line parameter far outside @f$[0, 1]@f$ may round to an
+ * infinity, which is treated as outside @f$[0, 1]@f$.
+ *
+ * The result of two segments that are not parallel is backward stable,
+ * not exact: a common point @f$x(s)@f$ is a point of the first segment
+ * whose computed distance from a point of the second is at most
+ * @f$	au'@f$. Rounding the data moves the crossing of two lines at an
+ * angle @f$	heta@f$ by about the rounding divided by @f$	heta@f$, and a
+ * segment much shorter than the allowance lies within it as a whole, so
+ * @f$s@f$ is the parameter of the exact crossing only for well-conditioned
+ * data (and exactly for a shared end, see IntersectSegments()).
+ * @ingroup imce_kernels
+ */
+#ifndef IMCE_KERNELS_MESH_SEGMENT_INTERSECTION_H_
+#define IMCE_KERNELS_MESH_SEGMENT_INTERSECTION_H_
+
+#include <array>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <limits>
+
+#include "imce/foundation/core/result.h"
+#include "imce/foundation/core/status.h"
+#include "imce/kernels/mesh/shapes.h"
+
+namespace imce {
+
+/**
+ * @brief What two sets have in common.
+ * @ingroup imce_kernels
+ */
+enum class IntersectionKind : std::uint8_t {
+  kNone,     ///< Nothing within the tolerance.
+  kPoint,    ///< One point.
+  kSegment,  ///< A segment of positive length.
+};
+
+/**
+ * @brief The common part of a segment with a hyperplane or another segment.
+ * @tparam Dim The dimension.
+ * @ingroup imce_kernels
+ */
+template <std::size_t Dim>
+struct SegmentIntersection {
+  IntersectionKind kind = IntersectionKind::kNone;  ///< What is common.
+  double begin = 0.0;  ///< Parameter on the first segment where it starts.
+  double end = 0.0;    ///< Parameter where it ends (`begin` for a point).
+  GeometryPoint<Dim> begin_point{};  ///< The point at `begin`.
+  GeometryPoint<Dim> end_point{};    ///< The point at `end`.
+};
+
+/**
+ * @brief A hyperplane @f$\{x : n \cdot x = c\}@f$ with a unit normal; made
+ *   by MakeHyperplane().
+ * @tparam Dim The dimension, at least 1.
+ * @ingroup imce_kernels
+ */
+template <std::size_t Dim>
+  requires(Dim >= 1)
+class Hyperplane {
+ public:
+  /// @return the unit normal @f$n@f$.
+  [[nodiscard]] const GeometryPoint<Dim>& normal() const noexcept {
+    return normal_;
+  }
+  /// @return the offset @f$c@f$.
+  [[nodiscard]] double offset() const noexcept { return offset_; }
+
+  /**
+   * @brief The signed distance @f$n \cdot x - c@f$.
+   * @param[in] x A point.
+   * @return The distance, positive on the side @f$n@f$ points to.
+   */
+  [[nodiscard]] double SignedDistance(
+      const GeometryPoint<Dim>& x) const noexcept {
+    return internal_kernels_shapes::Dot(normal_, x) - offset_;
+  }
+
+ private:
+  template <std::size_t D>
+    requires(D >= 1)
+  friend Result<Hyperplane<D>> MakeHyperplane(const GeometryPoint<D>& normal,
+                                              double offset) noexcept;
+
+  Hyperplane(const GeometryPoint<Dim>& normal, double offset) noexcept
+      : normal_(normal), offset_(offset) {}
+
+  GeometryPoint<Dim> normal_;
+  double offset_;
+};
+
+/**
+ * @brief The hyperplane @f$\{x : a \cdot x = b\}@f$, stored with
+ *   @f$n = a / |a|@f$ and @f$c = b / |a|@f$.
+ *
+ * The division scales by the largest component of the normal first.
+ * @param[in] normal The normal @f$a@f$.
+ * @param[in] offset The offset @f$b@f$.
+ * @return The hyperplane, or kInvalidArgument for values that are not
+ *   finite, a zero normal or a normalised offset beyond
+ *   kGeometryMaxMagnitude in magnitude.
+ * @ingroup imce_kernels
+ */
+template <std::size_t Dim>
+  requires(Dim >= 1)
+[[nodiscard]] Result<Hyperplane<Dim>> MakeHyperplane(
+    const GeometryPoint<Dim>& normal, double offset) noexcept {
+  if (!internal_kernels_shapes::Finite(normal) || !std::isfinite(offset)) {
+    return Status(ErrorCode::kInvalidArgument, "the plane is not finite");
+  }
+  GeometryPoint<Dim> unit{};
+  double unit_offset = 0.0;
+  if (!internal_kernels_shapes::Normalise(normal, offset, unit, unit_offset) ||
+      !(std::fabs(unit_offset) <= kGeometryMaxMagnitude)) {
+    return Status(ErrorCode::kInvalidArgument,
+                  "the normal is zero or the normalised offset is beyond "
+                  "kGeometryMaxMagnitude");
+  }
+  return Hyperplane<Dim>(unit, unit_offset);
+}
+
+namespace internal_kernels_segment_intersection {
+
+/// The relative rounding allowance @f$2^{-40}@f$ of the distances.
+inline constexpr double kAllowance = 0x1p-40;
+
+/**
+ * @brief The point @f$(1 - s) p + s q@f$.
+ * @param[in] p The start.
+ * @param[in] q The end.
+ * @param[in] s The parameter.
+ * @return The point, exactly @f$p@f$ at 0 and @f$q@f$ at 1.
+ */
+template <std::size_t Dim>
+[[nodiscard]] inline GeometryPoint<Dim> At(const GeometryPoint<Dim>& p,
+                                           const GeometryPoint<Dim>& q,
+                                           double s) noexcept {
+  GeometryPoint<Dim> x{};
+  for (std::size_t k = 0; k < Dim; ++k) {
+    x[k] = ((1.0 - s) * p[k]) + (s * q[k]);
+  }
+  return x;
+}
+
+/**
+ * @brief Checks a segment and a tolerance.
+ * @param[in] p The start.
+ * @param[in] q The end.
+ * @param[in] tolerance The tolerance.
+ * @return OK, or kInvalidArgument for an end that is not finite or
+ *   beyond kGeometryMaxMagnitude in magnitude, equal ends, or a tolerance
+ *   that is negative or not finite.
+ */
+template <std::size_t Dim>
+[[nodiscard]] inline Status CheckSegment(const GeometryPoint<Dim>& p,
+                                         const GeometryPoint<Dim>& q,
+                                         double tolerance) noexcept {
+  if (!internal_kernels_shapes::InRange(p) ||
+      !internal_kernels_shapes::InRange(q)) {
+    return Status(ErrorCode::kInvalidArgument,
+                  "an end is not finite or beyond kGeometryMaxMagnitude");
+  }
+  const double length =
+      internal_kernels_shapes::Norm(internal_kernels_shapes::Subtract(q, p));
+  if (length == 0.0 || !std::isfinite(length)) {
+    return Status(ErrorCode::kInvalidArgument,
+                  "the segment has length zero or overflows");
+  }
+  if (!std::isfinite(tolerance) || tolerance < 0.0) {
+    return Status(ErrorCode::kInvalidArgument,
+                  "the tolerance is negative or not finite");
+  }
+  return Status::Ok();
+}
+
+/**
+ * @brief An intersection of one point or one segment.
+ * @param[in] p The start of the first segment.
+ * @param[in] q Its end.
+ * @param[in] begin The first parameter.
+ * @param[in] end The last parameter (equal for a point).
+ * @return The result.
+ */
+template <std::size_t Dim>
+[[nodiscard]] inline SegmentIntersection<Dim> Common(
+    const GeometryPoint<Dim>& p, const GeometryPoint<Dim>& q, double begin,
+    double end) noexcept {
+  SegmentIntersection<Dim> r;
+  r.kind =
+      (begin == end) ? IntersectionKind::kPoint : IntersectionKind::kSegment;
+  r.begin = begin;
+  r.end = end;
+  r.begin_point = At(p, q, begin);
+  r.end_point = At(p, q, end);
+  return r;
+}
+
+}  // namespace internal_kernels_segment_intersection
+
+/**
+ * @brief The intersection of the segment @f$[p, q]@f$ with a hyperplane.
+ *
+ * With the signed distances @f$d_p@f$ and @f$d_q@f$ of the ends: both
+ * within @f$\tau'@f$ gives the whole segment; both above @f$\tau'@f$ or
+ * both below @f$-\tau'@f$ gives none; one end within @f$\tau'@f$ gives that
+ * end; otherwise the ends are on opposite sides and the point is at
+ * @f$s = d_p / (d_p - d_q)@f$.
+ * @param[in] p The start.
+ * @param[in] q The end, @f$q \ne p@f$.
+ * @param[in] plane The hyperplane.
+ * @param[in] tolerance The distance tolerance @f$\tau \ge 0@f$.
+ * @return The intersection, or kInvalidArgument for an end that is not
+ *   finite or beyond kGeometryMaxMagnitude in magnitude, @f$p = q@f$, or a
+ *   tolerance that is negative or not finite.
+ * @ingroup imce_kernels
+ */
+template <std::size_t Dim>
+  requires(Dim >= 1)
+[[nodiscard]] Result<SegmentIntersection<Dim>> IntersectSegmentPlane(
+    const GeometryPoint<Dim>& p, const GeometryPoint<Dim>& q,
+    const Hyperplane<Dim>& plane, double tolerance) noexcept {
+  namespace in = internal_kernels_segment_intersection;
+  namespace sh = internal_kernels_shapes;
+  if (Status s = in::CheckSegment(p, q, tolerance); !s.ok()) {
+    return s;
+  }
+  const double scale = std::fmax(std::fmax(sh::MaxAbs(p), sh::MaxAbs(q)),
+                                 std::fabs(plane.offset()));
+  const double allowed = tolerance + (in::kAllowance * scale);
+  const double dp = plane.SignedDistance(p);
+  const double dq = plane.SignedDistance(q);
+  const bool p_on = std::fabs(dp) <= allowed;
+  const bool q_on = std::fabs(dq) <= allowed;
+  if (p_on && q_on) {
+    return in::Common(p, q, 0.0, 1.0);
+  }
+  if (p_on) {
+    return in::Common(p, q, 0.0, 0.0);
+  }
+  if (q_on) {
+    return in::Common(p, q, 1.0, 1.0);
+  }
+  if ((dp > 0.0) == (dq > 0.0)) {
+    return SegmentIntersection<Dim>{};
+  }
+  const double s = std::fmin(std::fmax(dp / (dp - dq), 0.0), 1.0);
+  return in::Common(p, q, s, s);
+}
+
+namespace internal_kernels_segment_intersection {
+
+/// Two segments in unit-direction form.
+template <std::size_t Dim>
+struct SegmentPair {
+  GeometryPoint<Dim> p0{};  ///< Start of the first segment.
+  GeometryPoint<Dim> p1{};  ///< End of the first segment.
+  GeometryPoint<Dim> q0{};  ///< Start of the second segment.
+  GeometryPoint<Dim> q1{};  ///< End of the second segment.
+  GeometryPoint<Dim> u1{};  ///< Unit direction of the first.
+  GeometryPoint<Dim> u2{};  ///< Unit direction of the second.
+  GeometryPoint<Dim> r{};   ///< @f$p_0 - q_0@f$.
+  double length1 = 0.0;     ///< Length of the first.
+  double allowed = 0.0;     ///< @f$\tau'@f$.
+};
+
+/**
+ * @brief The determinant @f$a d - c b@f$ of the columns @f$(a, b)@f$ and
+ *   @f$(c, d)@f$ with a fused multiply-add for the rounding error of one
+ *   product (Kahan's algorithm): within a few units in the last place of
+ *   the exact value.
+ * @param[in] a Top left.
+ * @param[in] b Bottom left.
+ * @param[in] c Top right.
+ * @param[in] d Bottom right.
+ * @return The determinant.
+ */
+[[nodiscard]] inline double Determinant(double a, double b, double c,
+                                        double d) noexcept {
+  const double cb = c * b;
+  const double error = std::fma(-c, b, cb);  // cb - c b exactly
+  return std::fma(a, d, -cb) + error;
+}
+
+/**
+ * @brief A vector times a power of two that brings its largest component
+ *   into @f$[1/2, 1)@f$ (exact).
+ * @param[in] v The vector.
+ * @param[out] e The exponent: the result is @f$2^{-e} v@f$ (0 for a zero
+ *   vector).
+ * @return The scaled vector.
+ */
+template <std::size_t Dim>
+[[nodiscard]] inline GeometryPoint<Dim> ScaledByPowerOfTwo(
+    const GeometryPoint<Dim>& v, int& e) noexcept {
+  e = 0;
+  static_cast<void>(std::frexp(internal_kernels_shapes::MaxAbs(v), &e));
+  GeometryPoint<Dim> w{};
+  for (std::size_t k = 0; k < Dim; ++k) {
+    w[k] = std::ldexp(v[k], -e);
+  }
+  return w;
+}
+
+/**
+ * @brief The inner product @f$\langle a \wedge b, c \wedge d \rangle =
+ *   \sum_{i<j} (a_i b_j - a_j b_i)(c_i d_j - c_j d_i)@f$ of two wedge
+ *   products, from their components, each by Determinant() (no
+ *   cancellation of dot products or of the products in a component).
+ * @param[in] a The first factor of the first product.
+ * @param[in] b The second factor of the first product.
+ * @param[in] c The first factor of the second product.
+ * @param[in] d The second factor of the second product.
+ * @return The inner product.
+ */
+template <std::size_t Dim>
+[[nodiscard]] inline double WedgeDot(const GeometryPoint<Dim>& a,
+                                     const GeometryPoint<Dim>& b,
+                                     const GeometryPoint<Dim>& c,
+                                     const GeometryPoint<Dim>& d) noexcept {
+  double sum = 0.0;
+  for (std::size_t i = 0; i < Dim; ++i) {
+    for (std::size_t j = i + 1; j < Dim; ++j) {
+      sum += Determinant(a[i], b[i], a[j], b[j]) *
+             Determinant(c[i], d[i], c[j], d[j]);
+    }
+  }
+  return sum;
+}
+
+/**
+ * @brief The squared sine of the angle of two unit vectors, by Lagrange's
+ *   identity @f$\sum_{i<j} (a_i b_j - a_j b_i)^2@f$ (no cancellation of
+ *   @f$1 - \cos^2@f$).
+ * @param[in] a The first unit vector.
+ * @param[in] b The second unit vector.
+ * @return The squared sine.
+ */
+template <std::size_t Dim>
+[[nodiscard]] inline double SineSquared(const GeometryPoint<Dim>& a,
+                                        const GeometryPoint<Dim>& b) noexcept {
+  return WedgeDot(a, b, a, b);
+}
+
+/**
+ * @brief The parallel case: the overlap of the projections of the second
+ *   segment onto the first's line when the second's start is within
+ *   @f$\tau'@f$ of that line, or else the nearest pair of ends when the
+ *   projections are disjoint.
+ * @param[in] g The segments.
+ * @return The intersection.
+ */
+template <std::size_t Dim>
+[[nodiscard]] SegmentIntersection<Dim> Parallel(
+    const SegmentPair<Dim>& g) noexcept {
+  namespace sh = internal_kernels_shapes;
+  const double c = sh::Dot(g.u1, g.r);
+  const double s0 = -c;  // (q0 - p0) . u1
+  const double s1 = sh::Dot(sh::Subtract(g.q1, g.p0), g.u1);
+  const double low = std::fmin(s0, s1);
+  const double high = std::fmax(s0, s1);
+  const double begin = std::fmax(0.0, low);
+  const double end = std::fmin(g.length1, high);
+  if (begin <= end) {
+    GeometryPoint<Dim> off{};
+    for (std::size_t k = 0; k < Dim; ++k) {
+      off[k] = g.r[k] - (c * g.u1[k]);
+    }
+    if (sh::Norm(off) > g.allowed) {
+      return SegmentIntersection<Dim>{};
+    }
+    return Common(g.p0, g.p1, begin / g.length1, end / g.length1);
+  }
+  // Disjoint projections: the nearest pair is an end of each.
+  const bool before = high < 0.0;
+  const GeometryPoint<Dim>& first = before ? g.p0 : g.p1;
+  // Before the start, the second's end projected highest; after the end,
+  // the one projected lowest.
+  const bool q0_nearest = before ? s0 >= s1 : s0 <= s1;
+  const GeometryPoint<Dim>& second = q0_nearest ? g.q0 : g.q1;
+  if (sh::Norm(sh::Subtract(first, second)) > g.allowed) {
+    return SegmentIntersection<Dim>{};
+  }
+  const double s = before ? 0.0 : 1.0;
+  return Common(g.p0, g.p1, s, s);
+}
+
+/**
+ * @brief The general case: the nearest pair of points. With
+ *   @f$d_1 = p_1 - p_0@f$, @f$d_2 = q_1 - q_0@f$ and @f$w = q_0 - p_0@f$,
+ *   each scaled by its own power of two, the lines' nearest pair has unit
+ *   parameters @f$\sigma = \langle w \wedge d_2, d_1 \wedge d_2 \rangle /
+ *   |d_1 \wedge d_2|^2@f$ and @f$\tau = \langle w \wedge d_1, d_1 \wedge
+ *   d_2 \rangle / |d_1 \wedge d_2|^2@f$, from wedge components computed by
+ *   Determinant(), so that neither nearly opposite nor nearly equal
+ *   directions cancel. When it lies outside @f$[0, 1]^2@f$, the nearest
+ *   pair is the nearest of the four edge minimisers (one parameter at an
+ *   end, the other the clamped projection), the distance being convex. The
+ *   segments meet in its point of the first segment when the pair is
+ *   within @f$\tau'@f$.
+ * @param[in] g The segments.
+ * @return The intersection.
+ */
+template <std::size_t Dim>
+[[nodiscard]] SegmentIntersection<Dim> Skew(
+    const SegmentPair<Dim>& g) noexcept {
+  namespace sh = internal_kernels_shapes;
+  int ew = 0;
+  int e1 = 0;
+  int e2 = 0;
+  const GeometryPoint<Dim> w = ScaledByPowerOfTwo(sh::Subtract(g.q0, g.p0), ew);
+  const GeometryPoint<Dim> d1 =
+      ScaledByPowerOfTwo(sh::Subtract(g.p1, g.p0), e1);
+  const GeometryPoint<Dim> d2 =
+      ScaledByPowerOfTwo(sh::Subtract(g.q1, g.q0), e2);
+  const double area2 = WedgeDot(d1, d2, d1, d2);
+  double s = std::ldexp(WedgeDot(w, d2, d1, d2) / area2, ew - e1);
+  double t = std::ldexp(WedgeDot(w, d1, d1, d2) / area2, ew - e2);
+  const auto distance = [&g](double sigma, double tau) {
+    return sh::Norm(sh::Subtract(At(g.p0, g.p1, sigma), At(g.q0, g.q1, tau)));
+  };
+  const bool inside = s >= 0.0 && s <= 1.0 && t >= 0.0 && t <= 1.0;
+  if (!inside) {
+    // The clamped unit parameter of the projection of x onto a direction
+    // d = 2^e d_scaled: (x . d) / |d|^2.
+    const auto project = [](const GeometryPoint<Dim>& x,
+                            const GeometryPoint<Dim>& d, int e) {
+      const double p = std::ldexp(sh::Dot(x, d) / sh::Dot(d, d), -e);
+      return std::fmin(std::fmax(p, 0.0), 1.0);
+    };
+    const std::array<std::array<double, 2>, 4> candidates{{
+        {0.0, project(sh::Subtract(g.p0, g.q0), d2, e2)},
+        {1.0, project(sh::Subtract(g.p1, g.q0), d2, e2)},
+        {project(sh::Subtract(g.q0, g.p0), d1, e1), 0.0},
+        {project(sh::Subtract(g.q1, g.p0), d1, e1), 1.0},
+    }};
+    double best = std::numeric_limits<double>::infinity();
+    for (const auto& candidate : candidates) {
+      const double d = distance(candidate[0], candidate[1]);
+      if (d < best) {
+        best = d;
+        s = candidate[0];
+        t = candidate[1];
+      }
+    }
+  }
+  if (distance(s, t) > g.allowed) {
+    return SegmentIntersection<Dim>{};
+  }
+  return Common(g.p0, g.p1, s, s);
+}
+
+}  // namespace internal_kernels_segment_intersection
+
+/**
+ * @brief The intersection of the segments @f$[p_0, p_1]@f$ and
+ *   @f$[q_0, q_1]@f$.
+ *
+ * With unit directions @f$u_1, u_2@f$, the segments are parallel when the
+ * squared sine of their angle (Lagrange's identity) is at most
+ * @f$2^{-80}@f$. Parallel segments whose projections onto the first's line
+ * overlap meet when @f$q_0@f$ is within @f$\tau'@f$ of that line: the
+ * common part is the overlap (a point when it has length zero). When the
+ * projections are disjoint, they meet in the end of the first segment
+ * when the nearest ends are within @f$\tau'@f$. Otherwise the nearest pair
+ * of points (see Skew()) is found, and the segments meet in its point of
+ * the first segment when it is within @f$\tau'@f$; an end of the first
+ * segment equal to an end of the second is returned as that end
+ * (parameter 0 or 1) without computation.
+ * @param[in] p0 The start of the first segment.
+ * @param[in] p1 Its end, @f$p_1 \ne p_0@f$.
+ * @param[in] q0 The start of the second segment.
+ * @param[in] q1 Its end, @f$q_1 \ne q_0@f$.
+ * @param[in] tolerance The distance tolerance @f$\tau \ge 0@f$.
+ * @return The intersection, with parameters on the first segment, or
+ *   kInvalidArgument for an end that is not finite or beyond
+ *   kGeometryMaxMagnitude in magnitude, equal ends, or a tolerance that is
+ *   negative or not finite.
+ * @ingroup imce_kernels
+ */
+template <std::size_t Dim>
+  requires(Dim >= 1)
+[[nodiscard]] Result<SegmentIntersection<Dim>> IntersectSegments(
+    const GeometryPoint<Dim>& p0, const GeometryPoint<Dim>& p1,
+    const GeometryPoint<Dim>& q0, const GeometryPoint<Dim>& q1,
+    double tolerance) noexcept {
+  namespace in = internal_kernels_segment_intersection;
+  namespace sh = internal_kernels_shapes;
+  if (Status s = in::CheckSegment(p0, p1, tolerance); !s.ok()) {
+    return s;
+  }
+  if (Status s = in::CheckSegment(q0, q1, tolerance); !s.ok()) {
+    return s;
+  }
+  in::SegmentPair<Dim> g{p0, p1, q0, q1};
+  g.r = sh::Subtract(p0, q0);
+  double unused = 0.0;
+  const GeometryPoint<Dim> d1 = sh::Subtract(p1, p0);
+  const GeometryPoint<Dim> d2 = sh::Subtract(q1, q0);
+  static_cast<void>(sh::Normalise(d1, 0.0, g.u1, unused));
+  static_cast<void>(sh::Normalise(d2, 0.0, g.u2, unused));
+  g.length1 = sh::Norm(d1);
+  const double scale = std::fmax(std::fmax(sh::MaxAbs(p0), sh::MaxAbs(p1)),
+                                 std::fmax(sh::MaxAbs(q0), sh::MaxAbs(q1)));
+  g.allowed = tolerance + (in::kAllowance * scale);
+  const double sine2 = in::SineSquared(g.u1, g.u2);
+  if (sine2 <= 0x1p-80) {
+    return in::Parallel(g);
+  }
+  for (const double s : {0.0, 1.0}) {
+    const GeometryPoint<Dim>& end = (s == 0.0) ? p0 : p1;
+    if (end == q0 || end == q1) {
+      return in::Common(p0, p1, s, s);
+    }
+  }
+  return in::Skew(g);
+}
+
+}  // namespace imce
+
+#endif  // IMCE_KERNELS_MESH_SEGMENT_INTERSECTION_H_
