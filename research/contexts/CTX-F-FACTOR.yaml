@@ -28,8 +28,8 @@ acceptance:
     cuSPARSE provider for CSR SpMV, SpMM and triangular solve of foundation.sparse,
     off by default (IMCE_WITH_CUSPARSE), agrees with the IMCE device implementation
     within the stated bounds. In one edit, docs/dependencies.json gets the provider
-    entries this node wires (LAPACK, cuSOLVER, cuSPARSE) and the OpenMP entry that
-    ADR 0016 item 5 still lacks.'
+    entries this node wires (LAPACK, cuSOLVER, cuSPARSE) and the entry of the
+    host threading runtime wired by CTX-F-EXEC-2, which ADR 0016 item 5 still lacks.'
 references:
 - docs/PLAN.md#33-capability-scope
 excluded: []
