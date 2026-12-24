@@ -1,0 +1,32 @@
+kind: Claim
+id: CLM-FACTOR-PROVIDERS
+context: CTX-F-FACTOR
+acceptance: A2
+statement: 'LAPACK (host, CMake option IMCE_WITH_LAPACK) and cuSOLVER (device, IMCE_WITH_CUSOLVER,
+  CUDA build) are optional providers of dense_factor.h (ADR 0016), both OFF by default,
+  with entries in docs/dependencies.json (providers: LAPACK 3.11, found with find_package(LAPACK);
+  cuSOLVER 12.0 from the CUDA Toolkit, CUDA::cusolver, linked dynamically). LAPACK
+  serves every routine through its LP64 interface (extents above INT_MAX refused
+  with kOverflow); cuSOLVER serves LuFactor, LuSolve, CholeskyFactor, CholeskySolve,
+  QrFactor, QrApplyQ, SingularValues and Svd with rows >= cols, and SymmetricEigen,
+  and the other routines refuse device operands with kUnsupported. FactorProviderBuilt,
+  SelectFactorProvider and SelectedFactorProvider report and select the provider
+  of each space; a built provider is the default of its space. The singular threshold
+  and the input checks are applied by the IMCE code to every provider. factor_parity_test.cc
+  shows, on the same inputs (matrices with chosen singular values or eigenvalues,
+  condition at most 10), that each provider is within the bounds of factor_test.cc
+  as the IMCE implementation is, and that provider and IMCE results agree within
+  the bounds stated at the top of that test (solutions and inverses 4 k eta ||X||,
+  R of QR 4 k eta ||A||, determinants 4 n k eta |d|, singular values and eigenvalues
+  2 (20 n u) s, pivoted QR with the same permutation); that the factors of either
+  can be passed to the solves of the other; and that singular and indefinite reports
+  agree. In the build with LAPACK (Reference LAPACK 3.11.0 interface of OpenBLAS
+  0.3.34, g++-15) and in the CUDA release build with cuSOLVER (CUDA 13.3, RTX 3060,
+  sm_86) the parity tests pass, as do factor_test.cc and factor_checks_test.cc; in
+  builds without a provider the parity test only checks that it is not built in.
+  Agreement is within the stated bounds, not bitwise.'
+status: proposed
+inputs:
+- foundation/linalg/factor
+- docs/dependencies.json
+evidence: []

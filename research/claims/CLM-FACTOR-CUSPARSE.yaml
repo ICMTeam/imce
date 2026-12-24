@@ -1,0 +1,35 @@
+kind: Claim
+id: CLM-FACTOR-CUSPARSE
+context: CTX-F-FACTOR
+acceptance: A3
+statement: 'sparse_cusparse.h (foundation/sparse/cusparse) is an optional cuSPARSE
+  provider of foundation.sparse (ADR 0016), built only with the CMake option IMCE_WITH_CUSPARSE
+  (OFF by default; refused at configure time without the CUDA runtime) and recorded
+  in docs/dependencies.json (cuSPARSE 12.0 from the CUDA Toolkit, CUDA::cusparse,
+  linked dynamically). CusparseMv, CusparseMm and CusparseTriangularSolve take the
+  arguments of SparseMv, SparseMm and SparseTriangularSolve (float, double, Complex<float>,
+  Complex<double>, CSR with 64-bit indices) and compute them on the device with cusparseSpMV,
+  cusparseSpMM and cusparseSpSV, completing before they return; CusparseProviderBuilt
+  tells whether the provider is built. They are separate routines: sparse_blas.h
+  (CTX-F-SPARSE) is unchanged and always runs the IMCE kernels, so the provider is
+  chosen by calling these routines, not by a selection inside sparse_blas.h. The
+  checks of sparse_blas.h come first with its error codes, then a layout cuSPARSE
+  cannot describe (a strided vector, a dense matrix with neither stride 1, or B and
+  C in different orders) is refused with kInvalidArgument, any call without the
+  provider with kUnavailable, and host operands with kMemoryAccess; a refusal writes
+  nothing. The conventions of sparse_blas.h for alpha = 0, beta = 0, beta = 1, a
+  matrix without entries or columns, the unused triangle and a unit diagonal hold
+  (cusparse_test.cc, exact small-integer data, entries that must not be read set
+  to NaN). cusparse_parity_test.cc shows, on pseudo-random data that round, that
+  the results of the provider and of the IMCE device kernels each satisfy the bound
+  stated in sparse_blas.h (products gamma(k_r + 6), triangular solve residual gamma(k_r
+  + 10)), evaluated in long double, and agree within twice the product bound, or,
+  for the solve, within |T^-1| times the sum of the two residual bounds. These tests
+  pass in the CUDA release build with IMCE_WITH_CUSPARSE=ON (CUDA 13.3, RTX 3060,
+  sm_86); in the CUDA builds without the provider and in the CPU builds the tests
+  check the refusals. Agreement is within the stated bounds, not bitwise.'
+status: proposed
+inputs:
+- foundation/sparse/cusparse
+- docs/dependencies.json
+evidence: []

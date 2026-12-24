@@ -1,0 +1,40 @@
+kind: Claim
+id: CLM-FACTOR-ROUTINES
+context: CTX-F-FACTOR
+acceptance: A1
+statement: 'dense_factor.h (foundation/linalg/factor) provides, for float and double
+  on column-major views, LU with partial pivoting (LuFactor, LuSolve), Cholesky (CholeskyFactor,
+  CholeskySolve), Bunch-Kaufman LDLT (LdltFactor, LdltSolve), Householder QR and
+  QR with column pivoting (QrFactor, QrPivotedFactor, QrApplyQ), least squares by
+  QR of A or of A^T (LeastSquares), the singular value decomposition by one-sided
+  Jacobi (SingularValues, Svd), symmetric eigenvalues and eigenvectors by cyclic
+  Jacobi (SymmetricEigen), general eigenvalues by Hessenberg reduction and the Francis
+  double-shift QR iteration (GeneralEigenvalues), the determinant and the inverse.
+  The IMCE implementation runs on the host and is always built; the factors are
+  stored as Reference LAPACK stores them, with indices from 0. Singular and indefinite
+  input is reported with kNumerical, not returned: a pivot (LU, determinant, inverse),
+  Cholesky pivot, eigenvalue of a block of D (LDLT) or diagonal of R or L (least
+  squares) at most tau = n u s in magnitude (u = epsilon / 2, n the larger extent,
+  s the largest magnitude read) is reported, as is an iteration that does not converge
+  within its bounded number of sweeps; a non-finite input element, a layout other
+  than column-major with a leading dimension, extents that do not agree, overlapping
+  outputs, invalid pivots and options outside their enumerators are refused before
+  any write. factor_test.cc checks, on the IMCE implementation in every build: the
+  exact factors of small integer and dyadic matrices (LU, Cholesky, LDLT with 1 x
+  1 and 2 x 2 pivots, QR), exact solves, closed-form singular values and eigenvalues
+  (bidiagonal, Toeplitz tridiagonal, rotation blocks, triangular and normal matrices,
+  also scaled by 2^(+-400) in double and 2^(+-50) in float), exact least-squares
+  solutions, exact determinants (with results near overflow and underflow) and inverses;
+  backward errors on pseudo-random data within the bounds stated at the top of the
+  test (solves 10 n u, QR and the iterations 20 n u, general eigenvalues 50 n u
+  k); and that singular, semidefinite, indefinite and rank-deficient matrices are
+  reported, a pivot equal to the threshold included. factor_checks_test.cc checks
+  the refusals with their codes and that a refusal writes nothing. The results hold
+  within the numeric domain of docs/OS.md; outside it no claim is made. The tests
+  pass in the CPU builds (g++-15 and clang++-21, debug and release) and the CUDA
+  builds (debug and release), where device operands are refused (kUnavailable without
+  cuSOLVER).'
+status: proposed
+inputs:
+- foundation/linalg/factor
+evidence: []
