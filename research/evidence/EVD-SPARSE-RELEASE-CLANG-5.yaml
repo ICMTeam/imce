@@ -1,0 +1,28 @@
+kind: Evidence
+id: EVD-SPARSE-RELEASE-CLANG-5
+type: test
+by: claude
+verdict: pass
+commit: 6ce190a1a3c85edbe9b00b7fa4b95ec3aae9d23b
+command: export CXX=clang++-21 && cmake --preset cpu-release -DIMCE_REQUIRE_DOXYGEN=ON
+  && cmake --build --preset cpu-release && ctest --preset cpu-release --timeout
+  7200 && ctest --preset cpu-release -R '^imce[.]foundation[.]sparse[.]' -V
+recorded_at: '2026-12-24T06:31:34+00:00'
+sources:
+- path: research/evidence/files/CTX-F-SPARSE/release-clang-21-5.log
+  sha256: 55d6ca84ce6ebd31470e4ba50c653385c41ec8b1560ba3f85e8d1982d9b3c3d5
+tested_inputs:
+  foundation: 91e0e582287cc25b8dc299c32841511a2e8de46ffc90c1d475c7e9e34cd3ef56
+  foundation/sparse: 2710715174ba93eaa48894c956c578f1eb33a82b26c592e8fb9ad99972f29c0a
+  research/interfaces/sparse.json: e7de52a878df7c075b71f9ecbcea6adb490e11ef55e0cd57cc594bcb5f5232c2
+supports:
+- CLM-SPARSE-FORMATS-BLAS
+- CLM-SPARSE-DEVICE
+claim_specs:
+  CLM-SPARSE-FORMATS-BLAS: 4b3c5324ac82379fa0f3fabb61ecda450ed8cb44947c54dce155592683e21710
+  CLM-SPARSE-DEVICE: 3fe9169639db83abcd97eba310aa7b71158ae7c00955bb8c00a9227fc339e4e4
+config: clang-21
+input_exports:
+  CTX-F-SCALARS: 864e48f95cf8384618937eeacbe8454e7667ee721970921ddc7ef1a605470b86
+  CTX-F-EXEC-2: de89db2ba4600fdd34456ed22dfb6fa851bf6359d123b8fbf08343f78915a633
+subject: 1510bba89da6681b54a950b28c26302f1a2ef7d7df7dd7bb55f02cefefe973d8

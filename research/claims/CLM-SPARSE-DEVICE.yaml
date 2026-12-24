@@ -2,33 +2,51 @@ kind: Claim
 id: CLM-SPARSE-DEVICE
 context: CTX-F-SPARSE
 acceptance: A2
-statement: 'In a CUDA build, SparseMv, SparseMm and SparseTriangularSolve run on CSR matrices
-  copied to the device with ToSpace and on device views, through ParallelFor of foundation.runtime
-  (one work item per element of y, per element of C, and per row of a level of the triangular
-  solve, whose levels are found on the host from a copy of the structure), with the same operations
-  in the same order as on the host. sparse_blas.h states the bound: with u the unit roundoff
-  of the real type, gamma_k = k u / (1 - k u), k_r the stored entries used in row r, y_r the output
-  on entry and moduli for complex values, and provided (k_r + 10) u < 1 and no overflow or
-  underflow occurs (in |d|^2 of a complex pivot d too), each product satisfies |y_hat_r - (alpha sum_j a_rj x_j + beta y_r)| <= gamma_{k_r + 6} (|alpha| sum_j
-  |a_rj| |x_j| + |beta| |y_r|) and each triangular solve the componentwise residual |alpha
-  b_r - (T x_hat)_r| <= gamma_{k_r + 10} (|alpha| |b_r| + sum_j |t_rj| |x_hat_j|). On the
-  RTX 3060 (CUDA 13.3, host compiler g++-15, sm_86) in the cuda-gcc-debug and cuda-gcc-release
-  presets the tests of foundation/sparse are compiled by nvcc (registered again as imce.foundation.sparse.<name>.cuda,
-  labelled gpu) and pass: the exact tests of sparse_blas give the exact results for SparseMv,
-  SparseMm and SparseTriangularSolve on the host and on the device; device_parity, on pseudo-random
-  values in [-1, 1] that round (products with matrices of 300 x 200, 64 x 64, 17 x 900 and
-  1 x 1, SpMM of 120 x 90 by 7 columns, triangles of order 150, lower and upper, unit
-  and stored diagonal, each checked diagonally dominant on the stored matrix (for a unit diagonal
-  the strict moduli of each row sum to at most 1/2), an empty row with beta = 3/64, (alpha, beta) pairs complex for the complex types),
-  shows every host and every device result within the stated bound of the result evaluated
-  in long double from the same rounded inputs (the residuals evaluated in long double), every
-  device product within twice the bound of the host one, and every device solution within
-  |T^-1| (rho_host + rho_device) of the host one, rho the residual bounds and |T^-1| evaluated
-  in long double; it prints the worst ratios, and it checks that the device exists in the
-  CUDA builds and is refused with kUnavailable in the CPU builds, where only the host part
-  runs. The device runs record the commit, the toolchain, the GPU (nvidia-smi) and the command.
-  Agreement is shown for these cases within the stated bound; it is not bitwise.'
-status: proposed
+statement: 'In a CUDA build, SparseMv, SparseMm and SparseTriangularSolve run on
+  CSR matrices copied to the device with ToSpace and on device views, through ParallelFor
+  of foundation.runtime (one work item per element of y, per element of C, and per
+  row of a level of the triangular solve, whose levels are found on the host from
+  a copy of the structure), with the same operations in the same order as on the
+  host. sparse_blas.h states the bound: with u the unit roundoff of the real type,
+  gamma_k = k u / (1 - k u), k_r the stored entries used in row r, y_r the output
+  on entry and moduli for complex values, and provided (k_r + 10) u < 1 and no overflow
+  or underflow occurs (in |d|^2 of a complex pivot d too), each product satisfies
+  |y_hat_r - (alpha sum_j a_rj x_j + beta y_r)| <= gamma_{k_r + 6} (|alpha| sum_j
+  |a_rj| |x_j| + |beta| |y_r|) and each triangular solve the componentwise residual
+  |alpha b_r - (T x_hat)_r| <= gamma_{k_r + 10} (|alpha| |b_r| + sum_j |t_rj| |x_hat_j|).
+  On the RTX 3060 (CUDA 13.3, host compiler g++-15, sm_86) in the cuda-gcc-debug
+  and cuda-gcc-release presets the tests of foundation/sparse are compiled by nvcc
+  (registered again as imce.foundation.sparse.<name>.cuda, labelled gpu) and pass:
+  the exact tests of sparse_blas give the exact results for SparseMv, SparseMm and
+  SparseTriangularSolve on the host and on the device; device_parity, on pseudo-random
+  values in [-1, 1] that round (products with matrices of 300 x 200, 64 x 64, 17
+  x 900 and 1 x 1, SpMM of 120 x 90 by 7 columns, triangles of order 150, lower
+  and upper, unit and stored diagonal, each checked diagonally dominant on the stored
+  matrix (for a unit diagonal the strict moduli of each row sum to at most 1/2),
+  an empty row with beta = 3/64, (alpha, beta) pairs complex for the complex types),
+  shows every host and every device result within the stated bound of the result
+  evaluated in long double from the same rounded inputs (the residuals evaluated
+  in long double), every device product within twice the bound of the host one,
+  and every device solution within |T^-1| (rho_host + rho_device) of the host one,
+  rho the residual bounds and |T^-1| evaluated in long double; it prints the worst
+  ratios, and it checks that the device exists in the CUDA builds and is refused
+  with kUnavailable in the CPU builds, where only the host part runs. The device
+  runs record the commit, the toolchain, the GPU (nvidia-smi) and the command. Agreement
+  is shown for these cases within the stated bound; it is not bitwise.'
+status: verified
 inputs:
 - foundation/sparse
-evidence: []
+evidence:
+- EVD-SPARSE-DEBUG-GCC-5
+- EVD-SPARSE-DEBUG-CLANG-5
+- EVD-SPARSE-RELEASE-GCC-5
+- EVD-SPARSE-RELEASE-CLANG-5
+- EVD-SPARSE-DEVICE-5
+- EVD-SPARSE-REVIEW-5
+input_hashes:
+  claim: d250edea4a956e2e5fe9d8118011a01bb00a9b21fba974b5778e07567904b764
+  foundation: 91e0e582287cc25b8dc299c32841511a2e8de46ffc90c1d475c7e9e34cd3ef56
+  foundation/sparse: 2710715174ba93eaa48894c956c578f1eb33a82b26c592e8fb9ad99972f29c0a
+  research/interfaces/sparse.json: e7de52a878df7c075b71f9ecbcea6adb490e11ef55e0cd57cc594bcb5f5232c2
+sealed_at: '2026-12-24T06:38:09+00:00'
+sealed_commit: 6ce190a1a3c85edbe9b00b7fa4b95ec3aae9d23b
