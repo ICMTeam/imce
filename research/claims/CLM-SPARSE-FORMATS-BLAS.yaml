@@ -16,9 +16,11 @@ statement: 'foundation/sparse provides, for float, double, Complex<float> and Co
   and to a dense matrix (ToDense refusing an output that shares memory with the arrays of
   the matrix with kInvalidArgument); a conversion whose offsets do not fit index_t is refused
   with kOverflow. sparse_blas.h gives SparseMv, SparseMm and SparseTriangularSolve
-  (lower or upper triangle, unit or stored diagonal, the other triangle not read, a row of
-  the triangle without a stored diagonal refused with kInvalidArgument) on CSR matrices, with
-  the Reference BLAS conventions for alpha = 0 and for beta = 0 and 1, and, on the host, SparseAdd
+  (lower or upper triangle, unit or stored diagonal, the other triangle not read and, with
+  SparseDiagonal::kUnit, the stored diagonal not read; with SparseDiagonal::kNonUnit a row
+  of the triangle without a stored diagonal refused with kInvalidArgument) on CSR matrices,
+  SparseMv and SparseMm with the Reference BLAS conventions for alpha = 0 and for beta = 0
+  and 1 (the triangular solve always reads b), and, on the host, SparseAdd
   (the union of the structures), SparseMultiply (the structural product) with the zero policy,
   SparseTranspose and SparseConjugateTranspose. The tests imce.foundation.sparse.formats,
   .conversions and .sparse_blas show these on hand-stated examples and on pseudo-random matrices
@@ -26,10 +28,12 @@ statement: 'foundation/sparse provides, for float, double, Complex<float> and Co
   small Gaussian-integer data whose results are exact in any order, against dense definitions
   evaluated in exact integer arithmetic and entry lists grouped with std::map in the tests;
   they show the stored-order sum of duplicates on values where the order changes the result
-  (2^(p+1), 1 and -2^(p+1) sum to 0, p the precision); that NaN placed where the conventions
-  leave operands unread (in SparseMv and SparseMm the output with beta = 0, A and the dense
-  operand with alpha = 0, the output with alpha = 0 and beta = 1, where a NaN output is left unchanged; in SparseTriangularSolve
-  the other triangle and a unit diagonal) does not reach the result; and each refusal listed
+  (2^(p+1), 1 and -2^(p+1) sum to 0, p the precision); that NaN placed in operands left unread
+  (in SparseMv and SparseMm the output with beta = 0 and A and the dense operand with alpha
+  = 0; in SparseTriangularSolve the other triangle and a unit diagonal) does not reach the
+  result, the finite results compared with hand-stated values; that with alpha = 0 and beta
+  = 1 SparseMv and SparseMm leave the output unchanged, finite values compared exactly and
+  NaN outputs NaN in every component; and each refusal listed
   above and those of the routines (extents with kShape; an output sharing memory with an input
   or with the arrays of the matrix, and options and policies outside their enumerators, with
   kInvalidArgument; operands in different spaces and a device matrix given to a host-only

@@ -260,13 +260,22 @@ TYPED_TEST(DeviceParityTest, MvWithinTheStatedBound) {
     const T y_entry = T(R{1} + std::numeric_limits<R>::epsilon());
     const T beta = T(R{3} / R{64});
     const std::vector<T> x{T(R{1})};
+    Wide exact;
+    long double bound = 0;
+    MvBound(T(R{1}), empty, x, beta, {y_entry}, 0, &exact, &bound);
+    EXPECT_GT(bound, 0.0L);
+    std::vector<std::vector<T>> results;
     for (const MemorySpace space : Spaces()) {
-      const std::vector<T> y = RunMv(space, T(R{1}), empty, x, beta, {y_entry});
-      Wide exact;
-      long double bound = 0;
-      MvBound(T(R{1}), empty, x, beta, {y_entry}, 0, &exact, &bound);
-      EXPECT_LE(Abs(WideOf(y[0]) - exact), bound) << "empty row";
-      EXPECT_GT(bound, 0.0L);
+      results.push_back(RunMv(space, T(R{1}), empty, x, beta, {y_entry}));
+      const long double error = Abs(WideOf(results.back()[0]) - exact);
+      EXPECT_LE(error, bound) << "empty row, " << SpaceName(space);
+      worst.See(error, bound);
+    }
+    if (results.size() == 2) {
+      const long double difference =
+          Abs(WideOf(results[1][0]) - WideOf(results[0][0]));
+      EXPECT_LE(difference, 2 * bound) << "empty row, device - host";
+      agreement.See(difference, 2 * bound);
     }
   }
   std::cout << "SparseMv: worst error / bound "
@@ -357,8 +366,8 @@ TYPED_TEST(DeviceParityTest, MmWithinTheStatedBound) {
 // conditioned: |t_rr| = 1 + sum of the moduli of the row's strict entries,
 // with a random sign or phase; for a unit diagonal (`unit`), whose stored
 // diagonal is not read, the strict entries of each row are scaled to moduli
-// summing to at most 1/2. Entries of the other triangle are stored too (with
-// random values the solve must ignore).
+// summing to 0.49 before rounding (at most 1/2 after it). Entries of the other
+// triangle are stored too (with random values the solve must ignore).
 template <class T>
 Sparse<T> RandomTriangle(Generator& g, index_t n, bool lower, bool unit) {
   using R = Real<T>;
@@ -376,8 +385,8 @@ Sparse<T> RandomTriangle(Generator& g, index_t n, bool lower, bool unit) {
         }
       }
     }
-    if (unit && row_sum > 0.5L) {
-      const R scale = static_cast<R>(0.5L / row_sum);
+    if (unit && row_sum > 0.49L) {
+      const R scale = static_cast<R>(0.49L / row_sum);
       for (auto& [j, v] : row) {
         if (lower ? j < i : j > i) {
           v = v * scale;
@@ -506,7 +515,7 @@ TYPED_TEST(DeviceParityTest, TriangularSolveWithinTheStatedBound) {
         }
         ASSERT_LT(strict, diagonal) << "row " << i;
         if (unit) {
-          ASSERT_LE(strict, 0.5L + 1e-6L) << "row " << i;
+          ASSERT_LE(strict, 0.5L) << "row " << i;
         }
       }
       const std::vector<T> b = RandomValues<T>(g, n);

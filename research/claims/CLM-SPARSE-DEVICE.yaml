@@ -9,7 +9,7 @@ statement: 'In a CUDA build, SparseMv, SparseMm and SparseTriangularSolve run on
   in the same order as on the host. sparse_blas.h states the bound: with u the unit roundoff
   of the real type, gamma_k = k u / (1 - k u), k_r the stored entries used in row r, y_r the output
   on entry and moduli for complex values, and provided (k_r + 10) u < 1 and no overflow or
-  underflow occurs (in |d|^2 of a complex pivot d too), each product satisfies |y_hat_r - y_r| <= gamma_{k_r + 6} (|alpha| sum_j
+  underflow occurs (in |d|^2 of a complex pivot d too), each product satisfies |y_hat_r - (alpha sum_j a_rj x_j + beta y_r)| <= gamma_{k_r + 6} (|alpha| sum_j
   |a_rj| |x_j| + |beta| |y_r|) and each triangular solve the componentwise residual |alpha
   b_r - (T x_hat)_r| <= gamma_{k_r + 10} (|alpha| |b_r| + sum_j |t_rj| |x_hat_j|). On the
   RTX 3060 (CUDA 13.3, host compiler g++-15, sm_86) in the cuda-gcc-debug and cuda-gcc-release

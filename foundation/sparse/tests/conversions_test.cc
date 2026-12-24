@@ -16,6 +16,7 @@
 
 #include "imce/foundation/array/array.h"
 #include "imce/foundation/array/array_view.h"
+#include "imce/foundation/array/element_wise.h"
 #include "imce/foundation/array/extents.h"
 #include "imce/foundation/array/layout.h"
 #include "imce/foundation/array/scalars/complex.h"
@@ -320,8 +321,18 @@ TYPED_TEST(ConversionsTest, DenseConversions) {
   Result<Array<T, 2>> wrong =
       CreateArray<T>(MemorySpace::kHost, *MakeExtents(m, n + 1));
   ASSERT_TRUE(wrong.ok());
+  for (index_t i = 0; i < m; ++i) {
+    for (index_t j = 0; j <= n; ++j) {
+      wrong->view()(i, j) = T(3);
+    }
+  }
   EXPECT_EQ(ToDense(Csr<T>(m, n, entries), wrong->view()).code(),
             ErrorCode::kShape);
+  for (index_t i = 0; i < m; ++i) {
+    for (index_t j = 0; j <= n; ++j) {
+      EXPECT_TRUE(Equals(wrong->view()(i, j), {3, 0})) << i << "," << j;
+    }
+  }
 }
 
 TYPED_TEST(ConversionsTest, OffsetsThatDoNotFitIndexAreRefused) {
@@ -404,10 +415,14 @@ TYPED_TEST(ConversionsTest, DeviceMatricesAreRefused) {
   Result<Array<T, 2>> dense =
       CreateArray<T>(MemorySpace::kDevice, *MakeExtents(2, 2));
   ASSERT_TRUE(dense.ok());
+  ASSERT_TRUE(Fill(dense->view(), T(3)).ok());
   EXPECT_EQ(CsrFromDense<T>(dense->view()).status().code(),
             ErrorCode::kMemoryAccess);
   EXPECT_EQ(ToDense(host, dense->view()).code(), ErrorCode::kMemoryAccess);
   EXPECT_EQ(ToDense(*csr, dense->view()).code(), ErrorCode::kMemoryAccess);
+  for (const T& value : FetchArray(*dense)) {
+    EXPECT_TRUE(Equals(value, {3, 0}));
+  }
 }
 
 }  // namespace
