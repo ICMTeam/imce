@@ -116,15 +116,15 @@ statement: 'The OS tests pass, and for each of the following they include a case
   every fetch of origin, so a hung fetch counts as no pass. Indirect or non-normal
   spellings are refused, not supported. The claim is what these tests show; it is
   not a proof that no other state escapes the checks.'
-status: proposed
+status: verified
 inputs:
 - tools/imce_os
 - tests/os
 evidence:
-- EVD-OS-TESTS-120
-- EVD-OS-REVIEW-121
+- EVD-OS-TESTS-123
+- EVD-OS-REVIEW-124
 input_hashes:
-  claim: fe83a21def1364e611de9d6bedb5db5be222e195944b588e9e6828e1a2a7983f
+  claim: 2b9c97c673e8c18ea07388e1c8e10d827ca925963f96f742b13eacbac25c726e
   .claude/settings.json: 99bd893de721037b07038f6d9072085c0c3ef3bd6cad056b047237840615d422
   .claude/skills/imce-dev: 29d010f338c497386b3b5318d163b3e64c22927ad363b0e44bb8bfbf806f0d07
   .github/workflows/build.yml: a514953e341783d901cdce547279f0417b6f74663b447009f23a3f7097ac5664
@@ -147,9 +147,9 @@ input_hashes:
   docs/references.lock: 56b7c79a42cb1d9420a6e3175a2416ac64585058294d60e94834d0febd2a1ae7
   research/evidence/.gitattributes: 60966ee83fcc3fa00c30538f3e33069a7ae2ebc26b25d830b38f423dc84dfa63
   research/history: ac034884cbc137fbe3ab3a6993068d5f0595ce4d04a8c032b62a0454a11453a0
-  tests/os: d02b557c54a917d46468061d2bfd62a98c89a45bf8bf1a7d1b960503ca6d7651
+  tests/os: 9907687abd9afe45614d6bf76ea0168f8ffd92ed68b98851cbf9712a4d3e15c8
   tools/autodev.sh: bfddbb2642bb910acf3af07efe1f412779a854ab1761589e726603f8c62d843a
   tools/imce-os: db3ddf9fdca51d8a615611da9d1b0dd3a3366524ebbf758bfd54fb23a7e041df
   tools/imce_os: cd98c62ee2e233356d27f8e453b70a5e3f2e8194d1a410abaa76c544fa854ad3
-sealed_at: '2026-12-24T17:28:18+00:00'
-sealed_commit: fd7179b3f23b442ff28c1558f4f5c6467d56f4dc
+sealed_at: '2026-12-24T17:43:17+00:00'
+sealed_commit: a49d694b73a06a9447a4eff73b2b15a5941f1497

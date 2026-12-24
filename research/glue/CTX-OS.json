@@ -8,7 +8,7 @@
         "AGENTS.md": "8c43046d1521c7cfad353da05759ae7374faa4e33995b9b99da4b31c306d4088",
         "CLAUDE.md": "48070ce4dc18c6fc297a6b586ee11916d0668f848568f9f351590043d7ff9c19",
         "README.md": "1dcbee28b886fbbafcdd64a64fb99d2fe7c4aaf9c742490b232f1e6cf6367ff5",
-        "claim": "30681800be53af669da88ff67d6d57f221286b6ec832cf113f6724b562a9ac79",
+        "claim": "145ca231cfb29fa500793bbe36ebe06eed5a50659a9579ba52998d65ebe23b26",
         "docs/CODING_STANDARD.md": "7d76b3fcb4b9d741de777355892f32a5cdfaf43ca9957b3aa573f10d433c1362",
         "docs/OS.md": "0319af8807014ebfd72a8c285b5cd24f1970822b96564b928655d328d03d970c",
         "docs/PLAN.md": "c3f2ade86ddd8d7848659fb98131ed575b57e0cbaefe2a200cbc6dd2dfe4e7b1",
@@ -17,7 +17,7 @@
         "docs/decisions/README.md": "8931075dbbb0ffaaa15555c6bcb4a4c8df6cdcc72fd47dcecc13e8c2d23b635f",
         "research/evidence/.gitattributes": "60966ee83fcc3fa00c30538f3e33069a7ae2ebc26b25d830b38f423dc84dfa63",
         "research/history": "ac034884cbc137fbe3ab3a6993068d5f0595ce4d04a8c032b62a0454a11453a0",
-        "tests/os": "d02b557c54a917d46468061d2bfd62a98c89a45bf8bf1a7d1b960503ca6d7651",
+        "tests/os": "9907687abd9afe45614d6bf76ea0168f8ffd92ed68b98851cbf9712a4d3e15c8",
         "tools/autodev.sh": "bfddbb2642bb910acf3af07efe1f412779a854ab1761589e726603f8c62d843a",
         "tools/imce-os": "db3ddf9fdca51d8a615611da9d1b0dd3a3366524ebbf758bfd54fb23a7e041df",
         "tools/imce_os": "cd98c62ee2e233356d27f8e453b70a5e3f2e8194d1a410abaa76c544fa854ad3"
@@ -36,7 +36,7 @@
         "AGENTS.md": "8c43046d1521c7cfad353da05759ae7374faa4e33995b9b99da4b31c306d4088",
         "CLAUDE.md": "48070ce4dc18c6fc297a6b586ee11916d0668f848568f9f351590043d7ff9c19",
         "README.md": "1dcbee28b886fbbafcdd64a64fb99d2fe7c4aaf9c742490b232f1e6cf6367ff5",
-        "claim": "fe83a21def1364e611de9d6bedb5db5be222e195944b588e9e6828e1a2a7983f",
+        "claim": "2b9c97c673e8c18ea07388e1c8e10d827ca925963f96f742b13eacbac25c726e",
         "docs/CODING_STANDARD.md": "7d76b3fcb4b9d741de777355892f32a5cdfaf43ca9957b3aa573f10d433c1362",
         "docs/OS.md": "0319af8807014ebfd72a8c285b5cd24f1970822b96564b928655d328d03d970c",
         "docs/PLAN.md": "c3f2ade86ddd8d7848659fb98131ed575b57e0cbaefe2a200cbc6dd2dfe4e7b1",
@@ -51,7 +51,7 @@
         "docs/references.lock": "56b7c79a42cb1d9420a6e3175a2416ac64585058294d60e94834d0febd2a1ae7",
         "research/evidence/.gitattributes": "60966ee83fcc3fa00c30538f3e33069a7ae2ebc26b25d830b38f423dc84dfa63",
         "research/history": "ac034884cbc137fbe3ab3a6993068d5f0595ce4d04a8c032b62a0454a11453a0",
-        "tests/os": "d02b557c54a917d46468061d2bfd62a98c89a45bf8bf1a7d1b960503ca6d7651",
+        "tests/os": "9907687abd9afe45614d6bf76ea0168f8ffd92ed68b98851cbf9712a4d3e15c8",
         "tools/autodev.sh": "bfddbb2642bb910acf3af07efe1f412779a854ab1761589e726603f8c62d843a",
         "tools/imce-os": "db3ddf9fdca51d8a615611da9d1b0dd3a3366524ebbf758bfd54fb23a7e041df",
         "tools/imce_os": "cd98c62ee2e233356d27f8e453b70a5e3f2e8194d1a410abaa76c544fa854ad3"
@@ -70,7 +70,7 @@
         "AGENTS.md": "8c43046d1521c7cfad353da05759ae7374faa4e33995b9b99da4b31c306d4088",
         "CLAUDE.md": "48070ce4dc18c6fc297a6b586ee11916d0668f848568f9f351590043d7ff9c19",
         "README.md": "1dcbee28b886fbbafcdd64a64fb99d2fe7c4aaf9c742490b232f1e6cf6367ff5",
-        "claim": "de6f9708de967336398eb60dbc20e3eebfd4211dd07def0cf3dc1e33b3bd6598",
+        "claim": "f20cbcc62f6672e09c9ac05822d898879cc7df4086399b6045d0e53575b2fd3a",
         "docs/CODING_STANDARD.md": "7d76b3fcb4b9d741de777355892f32a5cdfaf43ca9957b3aa573f10d433c1362",
         "docs/OS.md": "0319af8807014ebfd72a8c285b5cd24f1970822b96564b928655d328d03d970c",
         "docs/PLAN.md": "c3f2ade86ddd8d7848659fb98131ed575b57e0cbaefe2a200cbc6dd2dfe4e7b1",
@@ -85,7 +85,7 @@
         "docs/references.lock": "56b7c79a42cb1d9420a6e3175a2416ac64585058294d60e94834d0febd2a1ae7",
         "research/evidence/.gitattributes": "60966ee83fcc3fa00c30538f3e33069a7ae2ebc26b25d830b38f423dc84dfa63",
         "research/history": "ac034884cbc137fbe3ab3a6993068d5f0595ce4d04a8c032b62a0454a11453a0",
-        "tests/os": "d02b557c54a917d46468061d2bfd62a98c89a45bf8bf1a7d1b960503ca6d7651",
+        "tests/os": "9907687abd9afe45614d6bf76ea0168f8ffd92ed68b98851cbf9712a4d3e15c8",
         "tools/autodev.sh": "bfddbb2642bb910acf3af07efe1f412779a854ab1761589e726603f8c62d843a",
         "tools/imce-os": "db3ddf9fdca51d8a615611da9d1b0dd3a3366524ebbf758bfd54fb23a7e041df",
         "tools/imce_os": "cd98c62ee2e233356d27f8e453b70a5e3f2e8194d1a410abaa76c544fa854ad3"
@@ -94,7 +94,7 @@
       "status": "verified"
     }
   },
-  "commit": "fd7179b3f23b442ff28c1558f4f5c6467d56f4dc",
+  "commit": "a49d694b73a06a9447a4eff73b2b15a5941f1497",
   "context": "CTX-OS",
   "context_hash": "024ff5bb7295aec38663bf0726597e8b0176ca0aa11493b34ec751c405a0c1f4",
   "evidence": {
@@ -109,10 +109,10 @@
       "type": "test",
       "verdict": "pass"
     },
-    "EVD-OS-REVIEW-121": {
+    "EVD-OS-REVIEW-124": {
       "by": "codex",
       "sources": [
-        "79a88d9aa184ca25306d2a9f066b85963686db2c31da9d374c456482f94f9a4d"
+        "c87844cf1fb4419ca0b2dfdff9d60215ab96ece9e5b0de42983bd124ff83b020"
       ],
       "tested_inputs": {
         ".claude/skills/imce-dev": "29d010f338c497386b3b5318d163b3e64c22927ad363b0e44bb8bfbf806f0d07",
@@ -128,7 +128,7 @@
         "docs/decisions/README.md": "8931075dbbb0ffaaa15555c6bcb4a4c8df6cdcc72fd47dcecc13e8c2d23b635f",
         "research/evidence/.gitattributes": "60966ee83fcc3fa00c30538f3e33069a7ae2ebc26b25d830b38f423dc84dfa63",
         "research/history": "ac034884cbc137fbe3ab3a6993068d5f0595ce4d04a8c032b62a0454a11453a0",
-        "tests/os": "d02b557c54a917d46468061d2bfd62a98c89a45bf8bf1a7d1b960503ca6d7651",
+        "tests/os": "9907687abd9afe45614d6bf76ea0168f8ffd92ed68b98851cbf9712a4d3e15c8",
         "tools/autodev.sh": "bfddbb2642bb910acf3af07efe1f412779a854ab1761589e726603f8c62d843a",
         "tools/imce-os": "db3ddf9fdca51d8a615611da9d1b0dd3a3366524ebbf758bfd54fb23a7e041df",
         "tools/imce_os": "cd98c62ee2e233356d27f8e453b70a5e3f2e8194d1a410abaa76c544fa854ad3"
@@ -136,10 +136,10 @@
       "type": "review",
       "verdict": "pass"
     },
-    "EVD-OS-TESTS-120": {
+    "EVD-OS-TESTS-123": {
       "by": "claude",
       "sources": [
-        "34dc4aeaf14fc70beb528228092d97f6b47644226d7be5e1529f32ab04255dcc"
+        "2e843955f8823fa6ce3f28cfda0c2cccbc018b26d0e93b0cac116f26f86de977"
       ],
       "tested_inputs": {
         ".claude/settings.json": "99bd893de721037b07038f6d9072085c0c3ef3bd6cad056b047237840615d422",
@@ -164,7 +164,7 @@
         "docs/references.lock": "56b7c79a42cb1d9420a6e3175a2416ac64585058294d60e94834d0febd2a1ae7",
         "research/evidence/.gitattributes": "60966ee83fcc3fa00c30538f3e33069a7ae2ebc26b25d830b38f423dc84dfa63",
         "research/history": "ac034884cbc137fbe3ab3a6993068d5f0595ce4d04a8c032b62a0454a11453a0",
-        "tests/os": "d02b557c54a917d46468061d2bfd62a98c89a45bf8bf1a7d1b960503ca6d7651",
+        "tests/os": "9907687abd9afe45614d6bf76ea0168f8ffd92ed68b98851cbf9712a4d3e15c8",
         "tools/autodev.sh": "bfddbb2642bb910acf3af07efe1f412779a854ab1761589e726603f8c62d843a",
         "tools/imce-os": "db3ddf9fdca51d8a615611da9d1b0dd3a3366524ebbf758bfd54fb23a7e041df",
         "tools/imce_os": "cd98c62ee2e233356d27f8e453b70a5e3f2e8194d1a410abaa76c544fa854ad3"
@@ -172,10 +172,10 @@
       "type": "test",
       "verdict": "pass"
     },
-    "EVD-OS-VALIDATE-119": {
+    "EVD-OS-VALIDATE-122": {
       "by": "claude",
       "sources": [
-        "ececc9da8374d8b6bcabe1370d96b4661edc29c6aad31495c59b1bfd1e6102ba"
+        "63b34c0bede5a136da54b19cc9b16753c8880321f162cb80091106fb58500f0b"
       ],
       "tested_inputs": {
         ".claude/settings.json": "99bd893de721037b07038f6d9072085c0c3ef3bd6cad056b047237840615d422",
@@ -197,7 +197,7 @@
         "docs/references.lock": "56b7c79a42cb1d9420a6e3175a2416ac64585058294d60e94834d0febd2a1ae7",
         "research/evidence/.gitattributes": "60966ee83fcc3fa00c30538f3e33069a7ae2ebc26b25d830b38f423dc84dfa63",
         "research/history": "ac034884cbc137fbe3ab3a6993068d5f0595ce4d04a8c032b62a0454a11453a0",
-        "tests/os": "d02b557c54a917d46468061d2bfd62a98c89a45bf8bf1a7d1b960503ca6d7651",
+        "tests/os": "9907687abd9afe45614d6bf76ea0168f8ffd92ed68b98851cbf9712a4d3e15c8",
         "tools/autodev.sh": "bfddbb2642bb910acf3af07efe1f412779a854ab1761589e726603f8c62d843a",
         "tools/imce-os": "db3ddf9fdca51d8a615611da9d1b0dd3a3366524ebbf758bfd54fb23a7e041df",
         "tools/imce_os": "cd98c62ee2e233356d27f8e453b70a5e3f2e8194d1a410abaa76c544fa854ad3"
@@ -211,10 +211,10 @@
     "docs/OS.md#binding-rules": "abd853e24b836c545ebec71069e85281bc09152fc34bcee871df2959297f8407"
   },
   "gate": "M0",
-  "glued_at": "2026-12-24T17:28:21+00:00",
+  "glued_at": "2026-12-24T17:43:19+00:00",
   "implementer": "claude",
   "input_exports": {},
-  "manifest_hash": "542a1f30a5e06f543d9302ee628e48b65d241e811d01644296849b2cbecad09f",
+  "manifest_hash": "cd774bfc26285ad8949636c2a89267cdaa887d530933ee2037ee9824cd6ecbe9",
   "outputs": {
     ".claude/skills/imce-dev": "29d010f338c497386b3b5318d163b3e64c22927ad363b0e44bb8bfbf806f0d07",
     "AGENTS.md": "8c43046d1521c7cfad353da05759ae7374faa4e33995b9b99da4b31c306d4088",
@@ -226,7 +226,7 @@
     "docs/decisions/README.md": "8931075dbbb0ffaaa15555c6bcb4a4c8df6cdcc72fd47dcecc13e8c2d23b635f",
     "research/evidence/.gitattributes": "60966ee83fcc3fa00c30538f3e33069a7ae2ebc26b25d830b38f423dc84dfa63",
     "research/history": "ac034884cbc137fbe3ab3a6993068d5f0595ce4d04a8c032b62a0454a11453a0",
-    "tests/os": "d02b557c54a917d46468061d2bfd62a98c89a45bf8bf1a7d1b960503ca6d7651",
+    "tests/os": "9907687abd9afe45614d6bf76ea0168f8ffd92ed68b98851cbf9712a4d3e15c8",
     "tools/autodev.sh": "bfddbb2642bb910acf3af07efe1f412779a854ab1761589e726603f8c62d843a",
     "tools/imce-os": "db3ddf9fdca51d8a615611da9d1b0dd3a3366524ebbf758bfd54fb23a7e041df",
     "tools/imce_os": "cd98c62ee2e233356d27f8e453b70a5e3f2e8194d1a410abaa76c544fa854ad3"

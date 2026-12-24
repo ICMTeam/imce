@@ -5,14 +5,14 @@ acceptance: A3
 statement: The CI workflow runs validation, the OS tests, overlap checks and the
   stale-claim report on pushes to main, on pull requests that are not drafts and
   when started by hand; a push to a node branch runs nothing.
-status: proposed
+status: verified
 inputs:
 - .github/workflows/ci.yml
 evidence:
 - EVD-OS-CI-11
-- EVD-OS-REVIEW-121
+- EVD-OS-REVIEW-124
 input_hashes:
-  claim: 30681800be53af669da88ff67d6d57f221286b6ec832cf113f6724b562a9ac79
+  claim: 145ca231cfb29fa500793bbe36ebe06eed5a50659a9579ba52998d65ebe23b26
   .claude/skills/imce-dev: 29d010f338c497386b3b5318d163b3e64c22927ad363b0e44bb8bfbf806f0d07
   .github/workflows/ci.yml: f0e4195aec2d9f19cd65acbaaa4f6523bba4403b1b8dfb3213dafde77611db48
   AGENTS.md: 8c43046d1521c7cfad353da05759ae7374faa4e33995b9b99da4b31c306d4088
@@ -26,9 +26,9 @@ input_hashes:
   docs/decisions/README.md: 8931075dbbb0ffaaa15555c6bcb4a4c8df6cdcc72fd47dcecc13e8c2d23b635f
   research/evidence/.gitattributes: 60966ee83fcc3fa00c30538f3e33069a7ae2ebc26b25d830b38f423dc84dfa63
   research/history: ac034884cbc137fbe3ab3a6993068d5f0595ce4d04a8c032b62a0454a11453a0
-  tests/os: d02b557c54a917d46468061d2bfd62a98c89a45bf8bf1a7d1b960503ca6d7651
+  tests/os: 9907687abd9afe45614d6bf76ea0168f8ffd92ed68b98851cbf9712a4d3e15c8
   tools/autodev.sh: bfddbb2642bb910acf3af07efe1f412779a854ab1761589e726603f8c62d843a
   tools/imce-os: db3ddf9fdca51d8a615611da9d1b0dd3a3366524ebbf758bfd54fb23a7e041df
   tools/imce_os: cd98c62ee2e233356d27f8e453b70a5e3f2e8194d1a410abaa76c544fa854ad3
-sealed_at: '2026-12-24T17:28:19+00:00'
-sealed_commit: fd7179b3f23b442ff28c1558f4f5c6467d56f4dc
+sealed_at: '2026-12-24T17:43:17+00:00'
+sealed_commit: a49d694b73a06a9447a4eff73b2b15a5941f1497
