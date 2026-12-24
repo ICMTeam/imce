@@ -161,18 +161,42 @@ BOOKKEEPING = ("research/lifecycle", "research/glue", "research/runs", "research
 BOOKKEEPING_RULES = ("research/evidence/.gitattributes",)
 
 # Plan data (lead decision of 2026-12-24): validate checks it on every
-# change (CI research-state), and each claim binds its own context through
-# its fingerprint. No claim binds it: naming it (or a path inside it) is
-# refused, and the hash of a directory around it leaves it out, as for a
-# shared path. A valid edit of the plan thus reopens only the nodes whose
-# own definition changed, never the tool's claims and with them every node.
-PLAN_DATA = ("research/contexts", "research/covers", "research/project.yaml")
+# change (CI research-state, with the overlap checks), and each claim binds
+# its own context through its fingerprint. No claim binds it: naming it (or a
+# path inside it, as spelled or once links are resolved) is refused, so is a
+# context reference to it, and the hash of a directory leaves it out (a link
+# into it counts by its text), as for a shared path. A valid edit of the plan
+# thus reopens only the nodes whose own definition changed, never the tool's
+# claims and with them every node.
+PLAN_DATA = ("research/contexts", "research/covers", "research/overlaps",
+             "research/project.yaml")
 
 
-def plan_data_paths(paths: Any) -> list[str]:
-    """The paths among ``paths`` that are plan data or lie inside it."""
-    return sorted({rel for rel in paths or [] if isinstance(rel, str)
-                   and any(is_under(rel, p) for p in PLAN_DATA)})
+def _in_plan_data(rel: str) -> bool:
+    return any(is_under(rel, p) for p in PLAN_DATA)
+
+
+def plan_data_paths(paths: Any, root: Path | None = None) -> list[str]:
+    """The paths among ``paths`` that are plan data or lie inside it, as
+    spelled or (with ``root``) once their links are resolved."""
+    found = set()
+    for rel in paths or []:
+        if not isinstance(rel, str) or _bad_path(rel):
+            continue
+        real = _resolved(root, rel) if root is not None else None
+        if _in_plan_data(norm_path(rel)) or (real is not None and _in_plan_data(real)):
+            found.add(rel)
+    return sorted(found)
+
+
+def plan_data_references(root: Path, ctx: dict[str, Any]) -> list[str]:
+    """The references of a context whose file is plan data (a claim
+    specification would bind its text)."""
+    refs = ctx.get("references", []) or []
+    if not isinstance(refs, list):
+        return []
+    return [str(r) for r in refs
+            if plan_data_paths([str(r).partition("#")[0]], root)]
 
 
 def context_inputs(ctx: dict[str, Any]) -> list[str]:
@@ -231,7 +255,7 @@ def claim_input_problems(root: Path, claim: dict[str, Any]) -> list[str]:
     if not isinstance(inputs, list) or any(_bad_path(rel) for rel in inputs):
         return ["inputs must be a list of repository paths in normal form"]
     problems = [f"input {rel} is plan data, which validate checks on every "
-                "change; a claim does not bind it" for rel in plan_data_paths(inputs)]
+                "change; a claim does not bind it" for rel in plan_data_paths(inputs, root)]
     for rel in inputs:
         if bookkeeping_route(root, rel):
             problems.append(f"input {rel} is bookkeeping; use depends_on for another claim")
@@ -1077,6 +1101,9 @@ def _validate_contexts(state: State, problems: list[str]) -> None:
             problems.append(f"{where}: {status} needs an implementer")
         if status == "glued":
             problems.extend(f"{where}: {p}" for p in manifest_problems(state, ctx_id))
+        for ref in plan_data_references(state.root, ctx):
+            problems.append(f"{where}: reference {ref} is plan data, which validate checks "
+                            "on every change; a claim does not bind it")
         for ref in ctx.get("references", []) or []:
             rel, _, anchor = str(ref).partition("#")
             if not (state.root / rel).exists():
@@ -1209,7 +1236,7 @@ def _validate_claims_and_evidence(state: State, problems: list[str]) -> None:
         if claim.get("status") == "verified":
             if not claim.get("inputs"):
                 problems.append(f"{where}: verified without declared inputs")
-            bound = plan_data_paths(k for k in (hashes or {}) if k != "claim") \
+            bound = plan_data_paths([k for k in hashes if k != "claim"], state.root) \
                 if isinstance(hashes, dict) else []
             if bound:
                 problems.append(f"{where}: sealed over plan data ({', '.join(bound)}); a "

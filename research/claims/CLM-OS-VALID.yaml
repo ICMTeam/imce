@@ -4,17 +4,15 @@ context: CTX-OS
 acceptance: A1
 statement: 'tools/imce-os validate exits 0 on the repository at the commit of its recorded
   run, and the OS tests include cases in which it reports a baseline module in modules.csv
-  that no context builds and a claim that declares plan data (research/contexts, research/covers,
-  research/project.yaml) or a path inside it, or is sealed over it. The claim binds the tool
-  and the module registry, not the plan data: that the committed plan data stays valid is
-  the result of validate in CI research-state on every change (CLM-OS-CI).'
+  that no context builds, a claim that declares plan data (research/contexts, research/covers,
+  research/overlaps, research/project.yaml) or a path inside it (as spelled or through a link)
+  or is sealed over it, and a context reference to plan data. The claim binds the tool, its
+  tests and the module registry, not the plan data: that the committed plan data stays valid
+  is the result of validate and the overlap checks in CI research-state on every change (CLM-OS-CI).'
 status: proposed
 inputs:
-- research/overlaps
 - docs/architecture/modules.csv
 - docs/architecture/README.md
 - tools/imce_os
 - tests/os
-evidence:
-- EVD-OS-VALIDATE-98
-- EVD-OS-TESTS-99
+evidence: []

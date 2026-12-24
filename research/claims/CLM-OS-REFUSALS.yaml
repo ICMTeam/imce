@@ -66,17 +66,21 @@ statement: 'The OS tests pass, and for each of the following they include a case
   a result whose tested content or claim specifications differ in the lane''s tree is refused
   by evidence add, and a run that changed its own inputs gives nothing to record; and that
   autodev starts the runner and stops it when the lanes end. For the plan data decision of
-  2026-12-24 they show that a valid edit of another node''s acceptance text, of a cover or
-  of the project file leaves a glued node whose claims bind only its own outputs, and its
-  consumer, sound, with next offering no re-verification of either, while an invalid edit
-  of the same files is refused by validate; that a claim that declares plan data or a path
-  inside it, is sealed over it or cites a result that tested it is refused (by validate, evidence
-  add and claim seal); and that a result naming a directory around plan data binds the rest
-  of that directory but not the plan data. The claim is what these tests show; it is not a
-  proof that no other state escapes the checks.'
+  2026-12-24 (plan data: research/contexts, research/covers, research/overlaps and research/project.yaml)
+  they show that a valid edit of another node''s acceptance text, of a cover, of an overlap
+  or of the project file (a gate date, or a shared path that lies in no path the node''s results
+  name) leaves a glued node whose results name only its own outputs, and its consumer, sound,
+  with next offering no re-verification of either, while an invalid edit of each is refused
+  by validate; that a claim that declares plan data or a path inside it (as spelled or through
+  a link), is sealed over it, cites a result that tested it or belongs to a context that references
+  it is refused (by validate, evidence add and claim seal); and that a result naming a directory
+  around plan data, or one holding a link into it, binds the rest of that directory but not
+  the plan data. An edit that changes which node owns or exports a file, or whether it is
+  shared, where the file is named by a result or lies in a directory a result names, changes
+  what that result binds and is outside this decision. The claim is what these tests show;
+  it is not a proof that no other state escapes the checks.'
 status: proposed
 inputs:
 - tools/imce_os
 - tests/os
-evidence:
-- EVD-OS-TESTS-99
+evidence: []

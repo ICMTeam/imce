@@ -85,8 +85,11 @@ def _not_owned_now(state: State, ctx_id: str, rel: str) -> list[str]:
     inside = [norm_path(out) for other, ctx in state.contexts.items() if other not in keep
               for out in _outputs(ctx)]
     inside += [norm_path(p) for p in state.project.get("shared_paths", []) or []]
-    inside += list(model.PLAN_DATA)  # lead decision of 2026-12-24
-    return sorted({p for p in inside if is_under(p, rel) and p != norm_path(rel)})
+    found = {p for p in inside if is_under(p, rel) and p != norm_path(rel)}
+    # Plan data wherever it lies (lead decision of 2026-12-24): inside
+    # ``rel`` it is left out, and a link into it counts by its text only.
+    found |= {p for p in model.PLAN_DATA if p != norm_path(rel)}
+    return sorted(found)
 
 
 def tested_hash(state: State, ctx_id: str | None, rel: str) -> str:
@@ -656,6 +659,9 @@ def add_evidence(state: State, evd_id: str, kind: str, by: str, verdict: str,
         if claim_id not in state.claims:
             raise StateError(f"write claim {claim_id} (status proposed) before its evidence")
         problems = claim_input_problems(state.root, state.claims[claim_id])
+        problems += [f"its context references plan data ({ref})" for ref in
+                     model.plan_data_references(state.root, state.contexts.get(
+                         state.claims[claim_id].get("context"), {}))]
         if problems:
             raise StateError(f"{claim_id}: " + "; ".join(problems))
     if not sources:
@@ -962,11 +968,14 @@ def seal_claim(state: State, claim_id: str) -> dict[str, str]:
     if not declared:
         raise StateError(f"{claim_id}: declare the inputs the claim is about")
     ctx_id = claim.get("context")
-    bound = model.plan_data_paths(claim_inputs(state, claim))
+    bound = model.plan_data_paths(claim_inputs(state, claim), state.root)
     if bound:
         raise StateError(f"{claim_id}: cites results that tested plan data "
                          f"({', '.join(bound)}), which validate checks on every change; "
                          "re-run them without it")
+    refs = model.plan_data_references(state.root, state.contexts.get(ctx_id, {}))
+    if refs:
+        raise StateError(f"{claim_id}: its context references plan data ({', '.join(refs)})")
     current = {}
     for rel in claim_inputs(state, claim):
         digest = tested_hash(state, ctx_id, rel)

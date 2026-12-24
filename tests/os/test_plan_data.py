@@ -1,9 +1,13 @@
 # SPDX-License-Identifier: Apache-2.0
 """Tests of the plan data decision of 24 December 2026 (research/runs/CTX-OS.jsonl,
-lead-decision event): a valid edit of the plan data (research/contexts,
-research/covers, research/project.yaml) must not make the tool's claims stale,
-because every glued node then counts as unsound; that the plan data is valid
-is checked by validate on every change, not by a sealed claim.
+lead-decision event): a valid edit of the plan data must not make the tool's
+claims stale, because every glued node then counts as unsound; that the plan
+data is valid is checked by validate on every change, not by a sealed claim.
+
+Plan data, spelled out here independently of the code: research/contexts,
+research/covers and research/project.yaml (named by the lead) and
+research/overlaps (by the same reasoning: validate and the overlap checks
+cover it on every change).
 
 Expected outcomes follow from the lead's decision and docs/OS.md, not from
 the code.
@@ -11,6 +15,7 @@ the code.
 
 from __future__ import annotations
 
+import os
 import sys
 import unittest
 from pathlib import Path
@@ -22,8 +27,11 @@ sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from imce_os import ops  # noqa: E402
-from imce_os.model import PLAN_DATA, StateError, validate  # noqa: E402
+from imce_os.model import StateError, validate  # noqa: E402
 from test_imce_os import FixtureCase, context, write  # noqa: E402
+
+PLAN = ("research/contexts", "research/covers", "research/overlaps", "research/project.yaml")
+DECLARED = "is plan data, which validate checks on every change; a claim does not bind it"
 
 
 def edit_yaml(path: Path, change) -> None:
@@ -33,8 +41,9 @@ def edit_yaml(path: Path, change) -> None:
 
 
 class ValidPlanEditsReopenNothing(FixtureCase):
-    """CTX-CORE stands for CTX-OS (claims bound to its own outputs), CTX-TIME
-    for a consumer, CTX-EXTRA for the node whose plan entry is edited."""
+    """CTX-CORE stands for CTX-OS (its results name only its own output),
+    CTX-TIME for a consumer, CTX-EXTRA for the node whose plan entry is
+    edited."""
 
     def setUp(self) -> None:
         super().setUp()
@@ -47,7 +56,6 @@ class ValidPlanEditsReopenNothing(FixtureCase):
         ops.glue(self.fx.state(), "CTX-CORE")
         self.fx.deliver("CTX-TIME", "time", "double", "claude", "codex")
         ops.glue(self.fx.state(), "CTX-TIME")
-        self.assertEqual(validate(self.fx.state()), [])
         self.assert_sound()
 
     def assert_sound(self) -> None:
@@ -69,9 +77,18 @@ class ValidPlanEditsReopenNothing(FixtureCase):
                   lambda d: d.update(target="Time and extras"))
         self.assert_sound()
 
+    def test_a_valid_edit_of_an_overlap_reopens_nothing(self) -> None:
+        edit_yaml(self.fx.root / "research/overlaps/OVL-CORE-TIME.yaml",
+                  lambda d: d["checks"][0].update(id="working-precision"))
+        self.assert_sound()
+
     def test_a_valid_edit_of_the_project_file_reopens_nothing(self) -> None:
         edit_yaml(self.fx.root / "research/project.yaml",
                   lambda d: d["gates"][1].update(date="2027-01-04"))
+        self.assert_sound()
+        write(self.fx.root, "docs/new-shared.md", "Shared.\n")
+        edit_yaml(self.fx.root / "research/project.yaml",
+                  lambda d: d["shared_paths"].append("docs/new-shared.md"))
         self.assert_sound()
 
     def test_an_invalid_acceptance_edit_is_refused_by_validate(self) -> None:
@@ -84,61 +101,111 @@ class ValidPlanEditsReopenNothing(FixtureCase):
                   lambda d: d["requirements"].update(extra=["CTX-NONE"]))
         self.assertIn("cover COV-M1: unknown context CTX-NONE", validate(self.fx.state()))
 
+    def test_an_invalid_overlap_edit_is_refused_by_validate(self) -> None:
+        edit_yaml(self.fx.root / "research/overlaps/OVL-CORE-TIME.yaml",
+                  lambda d: d["checks"][0].update(type="roughly_equal"))
+        self.assertIn("overlap OVL-CORE-TIME: unknown check type roughly_equal",
+                      validate(self.fx.state()))
+
     def test_an_invalid_project_edit_is_refused_by_validate(self) -> None:
         edit_yaml(self.fx.root / "research/project.yaml",
                   lambda d: d["gates"][1].update(date="not a date"))
         self.assertIn("project.yaml gate M1: not an ISO date: 'not a date'",
                       validate(self.fx.state()))
 
+    def test_a_shared_path_inside_a_nodes_output_is_refused_by_validate(self) -> None:
+        # The one shared-path edit that would change what a result naming
+        # only its node's outputs binds.
+        edit_yaml(self.fx.root / "research/project.yaml",
+                  lambda d: d["shared_paths"].append("core/api.json"))
+        self.assertIn("context CTX-CORE: output core overlaps a shared path",
+                      validate(self.fx.state()))
+
 
 class ClaimsDoNotBindPlanData(FixtureCase):
-    def claim(self, inputs: str, status: str = "proposed", extra: str = "") -> Path:
-        path = self.fx.root / "research/claims/CLM-CORE.yaml"
+    def claim(self, inputs: str) -> None:
         write(self.fx.root, "research/claims/CLM-CORE.yaml", f"""
             kind: Claim
             id: CLM-CORE
             context: CTX-CORE
             acceptance: A1
             statement: CTX-CORE works.
-            status: {status}
+            status: proposed
             inputs: {inputs}
-            {extra}
             """)
-        return path
+
+    def record(self, evd_id: str) -> None:
+        write(self.fx.root, f"research/evidence/files/CTX-CORE/{evd_id}.json", "{}")
+        ops.add_evidence(self.fx.state(), evd_id, "test", "ci", "pass", "t",
+                         [f"research/evidence/files/CTX-CORE/{evd_id}.json"], ["core"],
+                         ["CLM-CORE"])
 
     def test_validate_and_evidence_add_refuse_declared_plan_data(self) -> None:
         write(self.fx.root, "core/api.json", "{}")
-        write(self.fx.root, "research/evidence/files/CTX-CORE/t.json", "{}")
-        for rel in (*PLAN_DATA, "research/contexts/CTX-CORE.yaml"):
-            self.claim(f"[core, '{rel}']")
-            self.assertIn(f"claim CLM-CORE: input {rel} is plan "
-                          "data, which validate checks on every change; a claim does not "
-                          "bind it", validate(self.fx.state()), rel)
-            with self.assertRaisesRegex(StateError, "plan data"):
-                ops.add_evidence(self.fx.state(), "EVD-CORE-T", "test", "ci", "pass", "t",
-                                 ["research/evidence/files/CTX-CORE/t.json"], ["core"],
-                                 ["CLM-CORE"])
+        for n, rel in enumerate((*PLAN, "research/contexts/CTX-CORE.yaml",
+                                 "research/overlaps/OVL-CORE-TIME.yaml")):
+            with self.subTest(rel=rel):
+                self.claim(f"[core, '{rel}']")
+                self.assertIn(f"claim CLM-CORE: input {rel} {DECLARED}",
+                              validate(self.fx.state()))
+                with self.assertRaisesRegex(StateError, f"input {rel} is plan data"):
+                    self.record(f"EVD-CORE-T-{n}")
+
+    def test_a_declared_link_into_plan_data_is_refused(self) -> None:
+        write(self.fx.root, "core/api.json", "{}")
+        os.symlink("../research/project.yaml", self.fx.root / "core/plan")
+        self.claim("[core, core/plan]")
+        self.assertIn(f"claim CLM-CORE: input core/plan {DECLARED}", validate(self.fx.state()))
 
     def test_seal_refuses_a_claim_citing_a_result_that_tested_plan_data(self) -> None:
-        for rel in ("research/covers", "research/contexts/CTX-CORE.yaml",
-                    "research/project.yaml"):
+        write(self.fx.root, "core/api.json", "{}")
+        os.symlink("../research/project.yaml", self.fx.root / "core/plan")
+        os.symlink("research/covers", self.fx.root / "alias")
+        cases = ("research/covers", "research/overlaps", "research/contexts/CTX-CORE.yaml",
+                 "research/project.yaml", "core/plan", "alias/COV-M0.yaml")
+        for n, rel in enumerate(cases):
             with self.subTest(rel=rel), self.assertRaisesRegex(
                     StateError, r"CLM-CORE: cites results that tested plan data \("
                     + rel.replace(".", r"\.") + r"\)"):
                 self.fx.deliver("CTX-CORE", "core", "double", "claude", "codex",
-                                tag=str(abs(hash(rel)) % 1000), tested=["core", rel])
+                                tag=str(n), tested=["core", rel])
             self.assertNotIn("input_hashes", yaml.safe_load(
                 (self.fx.root / "research/claims/CLM-CORE.yaml").read_text()))
 
     def test_validate_refuses_a_claim_sealed_over_plan_data(self) -> None:
         self.fx.deliver("CTX-CORE", "core", "double", "claude", "codex")
+        os.symlink("../research/covers", self.fx.root / "core/plan")
         path = self.fx.root / "research/claims/CLM-CORE.yaml"
-        edit_yaml(path, lambda d: d["input_hashes"].update(
-            {"research/project.yaml": "0" * 64}))
-        self.assertIn("claim CLM-CORE: sealed over plan data "
-                      "(research/project.yaml); a claim does not bind it",
-                      validate(self.fx.state()))
+        for key in ("research/project.yaml", "core/plan"):
+            with self.subTest(key=key):
+                edit_yaml(path, lambda d: d["input_hashes"].update({key: "0" * 64}))
+                self.assertIn(f"claim CLM-CORE: sealed over plan data ({key}); a claim "
+                              "does not bind it", validate(self.fx.state()))
+                edit_yaml(path, lambda d: d["input_hashes"].pop(key))
+        self.assertEqual(validate(self.fx.state()), [])
 
+    def test_a_context_reference_to_plan_data_is_refused(self) -> None:
+        refs = ("research/project.yaml", "research/contexts/CTX-TIME.yaml",
+                "research/covers/COV-M0.yaml", "research/overlaps/OVL-CORE-TIME.yaml#x")
+        ctx = self.fx.root / "research/contexts/CTX-CORE.yaml"
+        self.fx.proposed_claim()
+        write(self.fx.root, "core/api.json", "{}")
+        for n, ref in enumerate(refs):
+            with self.subTest(ref=ref):
+                edit_yaml(ctx, lambda d: d.update(references=[ref]))
+                self.assertIn(f"context CTX-CORE: reference {ref} {DECLARED}",
+                              validate(self.fx.state()))
+                with self.assertRaisesRegex(StateError, "references plan data"):
+                    self.record(f"EVD-CORE-R-{n}")
+        # A reference added after the evidence was recorded is refused at seal.
+        edit_yaml(ctx, lambda d: d.pop("references"))
+        self.fx.deliver("CTX-CORE", "core", "double", "claude", "codex")
+        path = self.fx.root / "research/claims/CLM-CORE.yaml"
+        edit_yaml(path, lambda d: d.update(status="proposed"))
+        edit_yaml(ctx, lambda d: d.update(references=["research/project.yaml"]))
+        with self.assertRaisesRegex(StateError, r"CLM-CORE: its context references plan "
+                                    r"data \(research/project\.yaml\)"):
+            ops.seal_claim(self.fx.state(), "CLM-CORE")
 
     def test_a_directory_around_plan_data_binds_the_rest_of_it(self) -> None:
         # As for a shared path: a result naming ``research`` binds what is
@@ -150,24 +217,43 @@ class ClaimsDoNotBindPlanData(FixtureCase):
                   lambda d: d["acceptance"][0].update(text="It works in 3D."))
         edit_yaml(self.fx.root / "research/covers/COV-M1.yaml",
                   lambda d: d.update(target="Time again"))
+        edit_yaml(self.fx.root / "research/overlaps/OVL-CORE-TIME.yaml",
+                  lambda d: d["checks"][0].update(id="working-precision"))
         edit_yaml(self.fx.root / "research/project.yaml",
                   lambda d: d["gates"][1].update(date="2027-01-04"))
         self.assertEqual(ops.claim_staleness(self.fx.state(), "CLM-CORE"), [])
         write(self.fx.root, "research/interfaces/core.json", '{"changed": 1}')
         self.assertEqual(ops.claim_staleness(self.fx.state(), "CLM-CORE"), ["research"])
 
+    def test_a_link_into_plan_data_counts_by_its_text(self) -> None:
+        write(self.fx.root, "core/api.json", "{}")
+        os.symlink("../research/project.yaml", self.fx.root / "core/plan")
+        os.makedirs(self.fx.root / "core/sub")
+        os.symlink("../../research", self.fx.root / "core/sub/research")
+        self.fx.deliver("CTX-CORE", "core", "double", "claude", "codex")
+        edit_yaml(self.fx.root / "research/project.yaml",
+                  lambda d: d["gates"][1].update(date="2027-01-04"))
+        edit_yaml(self.fx.root / "research/covers/COV-M1.yaml",
+                  lambda d: d.update(target="Time again"))
+        self.assertEqual(ops.claim_staleness(self.fx.state(), "CLM-CORE"), [])
+        (self.fx.root / "core/plan").unlink()
+        os.symlink("../research/covers", self.fx.root / "core/plan")
+        self.assertEqual(ops.claim_staleness(self.fx.state(), "CLM-CORE"), ["core"])
+
 
 class CtxOsBindsNoPlanData(unittest.TestCase):
+    @staticmethod
+    def touches_plan(rel: str) -> bool:
+        return any(rel == p or rel.startswith(p + "/") or p.startswith(rel + "/") for p in PLAN)
+
     def test_ctx_os_outputs_and_claim_inputs_hold_no_plan_data(self) -> None:
         ctx = yaml.safe_load((ROOT / "research/contexts/CTX-OS.yaml").read_text())
         for out in ctx["outputs"]["paths"]:
-            self.assertFalse(any(out == p or out.startswith(p + "/") or p.startswith(out + "/")
-                                 for p in PLAN_DATA), out)
+            self.assertFalse(self.touches_plan(out), out)
         for name in ("CLM-OS-VALID", "CLM-OS-REFUSALS", "CLM-OS-CI"):
             claim = yaml.safe_load((ROOT / f"research/claims/{name}.yaml").read_text())
             for rel in claim["inputs"]:
-                self.assertFalse(any(rel == p or rel.startswith(p + "/") or p.startswith(rel + "/")
-                                     for p in PLAN_DATA), f"{name}: {rel}")
+                self.assertFalse(self.touches_plan(rel), f"{name}: {rel}")
 
 
 if __name__ == "__main__":

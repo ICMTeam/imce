@@ -30,9 +30,9 @@ acceptance:
 - id: A1
   text: '`tools/imce-os validate` exits 0 on the repository and refuses research state
     in which a baseline module in modules.csv is built by no context or a claim binds
-    plan data (research/contexts, research/covers, research/project.yaml). That the
-    committed plan data stays valid is checked by validate on every change (CI
-    research-state), not by a sealed claim.'
+    plan data (research/contexts, research/covers, research/overlaps, research/project.yaml).
+    That the committed plan data stays valid is checked by validate and the overlap
+    checks on every change (CI research-state), not by a sealed claim.'
 - id: A2
   text: '`python3 -m unittest discover -s tests/os` passes: invalid state, self-review,
     incompatible overlap, stale claim and oversized brief are each refused.'
