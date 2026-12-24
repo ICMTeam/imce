@@ -386,10 +386,14 @@ std::vector<Entry> Triangle(Generator& g, index_t n, bool lower, bool unit,
 template <class T>
 CsrMatrix<T> Poisoned(index_t n, const std::vector<Entry>& entries) {
   CsrMatrix<T> a = Csr<T>(n, n, entries);
-  const std::vector<T> values = Fetch(a.values());
-  for (std::size_t k = 0; k < values.size(); ++k) {
+  // Written through the data pointer, which is null only for no entries.
+  T* const values = a.values().data();
+  if (values == nullptr) {
+    return a;
+  }
+  for (std::size_t k = 0; k < static_cast<std::size_t>(a.entries()); ++k) {
     if (entries[k].value == Exact{999, 999}) {
-      a.values()(static_cast<index_t>(k)) = Nan<T>();
+      values[k] = Nan<T>();
     }
   }
   return a;

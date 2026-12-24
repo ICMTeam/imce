@@ -1,0 +1,28 @@
+kind: Evidence
+id: EVD-SPARSE-DEBUG-GCC-4
+type: test
+by: claude
+verdict: pass
+commit: 9c514633462fd81fd1d891d1f2df4f9a43a2081e
+command: export CXX=g++-15 && cmake --preset cpu-debug -DIMCE_REQUIRE_DOXYGEN=ON
+  && cmake --build --preset cpu-debug && ctest --preset cpu-debug --timeout 7200
+  && ctest --preset cpu-debug -R '^imce[.]foundation[.]sparse[.]' -V
+recorded_at: '2026-12-24T03:30:21+00:00'
+sources:
+- path: research/evidence/files/CTX-F-SPARSE/debug-gcc-15-4.log
+  sha256: 68fd42656b23f07181bad4352ad9f5f23dfc4cab145e3ae1a29ef779f26c93c0
+tested_inputs:
+  foundation: 7fb1f22f13bbc9b357784a8d4a7e116e5adfe6838b7be3b85ad1ca44345a0b49
+  foundation/sparse: 2e5b40fe0aa51a1df330ac4805454b8943bb64f90187b4d997b757342400e705
+  research/interfaces/sparse.json: e7de52a878df7c075b71f9ecbcea6adb490e11ef55e0cd57cc594bcb5f5232c2
+supports:
+- CLM-SPARSE-FORMATS-BLAS
+- CLM-SPARSE-DEVICE
+claim_specs:
+  CLM-SPARSE-FORMATS-BLAS: 4b3c5324ac82379fa0f3fabb61ecda450ed8cb44947c54dce155592683e21710
+  CLM-SPARSE-DEVICE: 3fe9169639db83abcd97eba310aa7b71158ae7c00955bb8c00a9227fc339e4e4
+config: gcc-15
+input_exports:
+  CTX-F-SCALARS: 864e48f95cf8384618937eeacbe8454e7667ee721970921ddc7ef1a605470b86
+  CTX-F-EXEC-2: de89db2ba4600fdd34456ed22dfb6fa851bf6359d123b8fbf08343f78915a633
+subject: 6dc3a26eef48668b37ac1eb1bf16d43817269986a93f78bdb87725c492ae2441
