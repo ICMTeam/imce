@@ -1,0 +1,37 @@
+kind: Claim
+id: CLM-RANDOM-SEQUENCES-DEVICE
+context: CTX-F-RANDOM
+acceptance: A2
+statement: 'foundation/random provides SobolSequence (1 to 1024 dimensions, the direction
+  numbers of the first 1024 lines of Joe and Kuo''s new-joe-kuo-6.21201, Gray-code order,
+  indices below 2^32), HaltonSequence (1 to 1024 dimensions), HammersleySet and LatinHypercube
+  (sequences.h) for float and double. sequences_test shows the first eight Sobol points
+  of dimensions 1 to 3 and two digests of all 1024 dimensions (points 0 to 4095 and
+  2^32 - 64 to 2^32 - 1) equal to those reference_values.py computes from the published
+  file with the recursion of sobol.cc, ctest imce.foundation.random.sobol_table showing
+  that the data excerpt has its recorded SHA-256 and the table header is generated
+  from it; every Sobol dimension putting one of the first 2^m points in each interval
+  of length 2^-m for m = 1 to 12; Halton coordinates equal to the radical inverses
+  (exact values for bases 2 and 3, otherwise within half a unit in the last place for
+  double and one unit for float of the value evaluated digit by digit in long double)
+  and below 1; Hammersley points (i/n, Halton coordinates); Latin hypercube samples
+  with exactly one coordinate of each dimension in each interval [k/n, (k + 1)/n),
+  reproducible for a seed, up to n = 2^24; and refusals of dimensions, point counts,
+  indices and output sizes outside the stated ranges, writing nothing. fill.h provides
+  FillBits and FillUniform, which write the next words and UniformUnit values of a
+  Philox4x32 into a rank-1 view through ParallelFor in its space without changing the
+  engine. fill_test shows on the host that they equal sequential calls of a copy of
+  the engine (fresh, part-way through a block, and at counters that carry and wrap)
+  for 0 to 4099 elements; in the CUDA builds cuda-gcc-debug and cuda-gcc-release on
+  the RTX 3060 (CUDA 13.3, sm_86) the device fills of these cases and of 1000003 elements,
+  copied back, are bit-identical to the host fills, and in the CPU builds a view labelled
+  device is refused with kUnavailable. These pass in the full build and ctest of cpu-debug
+  and cpu-release with g++-15 and clang++-21 and in the CUDA builds; the device runs
+  record the commit, the toolchain, the GPU and the command. notices/CTX-F-RANDOM.txt
+  reproduces the Joe–Kuo licence.'
+status: proposed
+inputs:
+- foundation/random
+- research/interfaces/random.json
+- notices/CTX-F-RANDOM.txt
+evidence: []
