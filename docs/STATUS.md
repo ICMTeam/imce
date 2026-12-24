@@ -6,17 +6,17 @@ Updated 2026-12-24 · target IMCE v1.0 by 2027-07-11 (199 calendar days left)
 
 | Measure | Value |
 |---|---|
-| Work glued | 75.5 of 394 node-days (19 %) |
-| Nodes glued | 39 of 145 |
-| Remaining critical path | 70.5 node-days |
-| Remaining work over 3 parallel lanes | 106.2 days |
-| Forecast | on track (106.2 of 199 days, node-day estimates) |
+| Work glued | 79 of 394 node-days (20 %) |
+| Nodes glued | 40 of 145 |
+| Remaining critical path | 70 node-days |
+| Remaining work over 3 parallel lanes | 105.0 days |
+| Forecast | on track (105.0 of 199 days, node-day estimates) |
 
 ## Gates
 
 | Gate | Date | Cover | Nodes glued | Passed |
 |---|---|---|---|---|
-| M0 Foundation layer, contracts, references and trusted workflow | 2027-01-17 | COV-M0 | 24/33 | no |
+| M0 Foundation layer, contracts, references and trusted workflow | 2027-01-17 | COV-M0 | 25/33 | no |
 | M1 Kernels I: meshes, quadrature, algebra and optimisation | 2027-02-14 | COV-M1 | 3/18 | no |
 | M2 Kernels II: bases and spatial discretisations in 1D to 3D | 2027-03-14 | COV-M2 | 2/14 | no |
 | M3 Kernels III: time integration and device-resident kernels | 2027-03-28 | COV-M3 | 2/12 | no |
@@ -95,7 +95,7 @@ Updated 2026-12-24 · target IMCE v1.0 by 2027-07-11 (199 calendar days left)
 | CTX-F-BLAS23 | M0 | 4 | ✅ glued | foundation.linalg: BLAS levels 2 and 3 on host and cuBLAS |
 | CTX-F-DATAIO | M0 | 3 | · planned | foundation.io: array, field, mesh and checkpoint files |
 | CTX-F-FFT | M0 | 2.5 | · planned | foundation.fft: discrete Fourier, cosine and sine transforms |
-| CTX-F-RANDOM | M0 | 3.5 | · planned | foundation.random: generators, distributions and low-discrepancy sequences |
+| CTX-F-RANDOM | M0 | 3.5 | ✅ glued | foundation.random: generators, distributions and low-discrepancy sequences |
 | CTX-F-SPARSE | M0 | 5 | ✅ glued | foundation.sparse: formats and Sparse BLAS on host and device |
 | CTX-F-FACTOR | M0 | 4.5 | · planned | foundation.linalg: dense factorisations, least squares, SVD and eigenvalues |
 | CTX-K-LINOP | M1 | 2 | · planned | kernels.algebra: linear operator interface |
@@ -178,11 +178,10 @@ Updated 2026-12-24 · target IMCE v1.0 by 2027-07-11 (199 calendar days left)
 
 ## Critical path
 
-CTX-F-RANDOM → CTX-K-QUAD-2 → CTX-K-BASIS → CTX-K-FEM → CTX-K-DG → CTX-K-ESTIMATE-2 → CTX-K-ADAPT → CTX-S-MULTISCALE → CTX-GATE-M5 → CTX-E-CATALOG-2 → CTX-E-SELECT-2 → CTX-E-RUN-2 → CTX-GATE-M6 → CTX-WEB-ODE → CTX-WEB-ELLIPTIC → CTX-WEB-SPACETIME → CTX-WEB-KINETIC → CTX-WEB-2 → CTX-GATE-M7 → CTX-H1-HELDOUT → CTX-H3-DOCS → CTX-H5-DOCS → CTX-H4-RELEASE
+CTX-K-GEOMETRY → CTX-K-MESH-GRID → CTX-K-MESH-SIMPLEX → CTX-K-FEM → CTX-K-DG → CTX-K-ESTIMATE-2 → CTX-K-ADAPT → CTX-S-MULTISCALE → CTX-GATE-M5 → CTX-E-CATALOG-2 → CTX-E-SELECT-2 → CTX-E-RUN-2 → CTX-GATE-M6 → CTX-WEB-ODE → CTX-WEB-ELLIPTIC → CTX-WEB-SPACETIME → CTX-WEB-KINETIC → CTX-WEB-2 → CTX-GATE-M7 → CTX-H1-HELDOUT → CTX-H3-DOCS → CTX-H5-DOCS → CTX-H4-RELEASE
 
 ## Next
 
-- start CTX-F-RANDOM (M0): foundation.random: generators, distributions and low-discrepancy sequences
 - start CTX-K-GEOMETRY (M1): kernels.mesh: geometric shapes and intersections
 - start CTX-F-FACTOR (M0): foundation.linalg: dense factorisations, least squares, SVD and eigenvalues
 - start CTX-K-LINOP (M1): kernels.algebra: linear operator interface
@@ -190,23 +189,24 @@ CTX-F-RANDOM → CTX-K-QUAD-2 → CTX-K-BASIS → CTX-K-FEM → CTX-K-DG → CTX
 - start CTX-REF-D (M0): Independent references for D1 and D2
 - start CTX-S-ELLIPTIC (M5): solvers.elliptic: heterogeneous diffusion
 - start CTX-K-ESTIMATE-SPACETIME (M4): Coupled space-time error estimate
+- start CTX-E-API (M6): engine: public Solve entry
 
 ## Recent events
 
 | Time | Event | Node | Note |
 |---|---|---|---|
+| 2026-12-24T15:13:48+00:00 | glue | CTX-F-RANDOM | 7c85e52165186633bcfc5e0aed38ea1098bc8ee859f8ea0726b64b3ce0ace85d |
+| 2026-12-24T15:13:41+00:00 | claim:seal | CTX-F-RANDOM | CLM-RANDOM-SEQUENCES-DEVICE |
+| 2026-12-24T15:13:40+00:00 | claim:seal | CTX-F-RANDOM | CLM-RANDOM-ENGINES-DISTRIBUTIONS |
+| 2026-12-24T15:13:10+00:00 | evidence:pass | CTX-F-RANDOM | EVD-RANDOM-DEVICE-3 device by claude |
+| 2026-12-24T15:09:07+00:00 | evidence:pass | CTX-F-RANDOM | EVD-RANDOM-RELEASE-CLANG-3 test by claude |
+| 2026-12-24T15:01:59+00:00 | evidence:pass | CTX-F-RANDOM | EVD-RANDOM-RELEASE-GCC-3 test by claude |
+| 2026-12-24T13:38:33+00:00 | evidence:pass | CTX-F-RANDOM | EVD-RANDOM-DEBUG-CLANG-3 test by claude |
+| 2026-12-24T12:51:37+00:00 | evidence:pass | CTX-F-RANDOM | EVD-RANDOM-DEBUG-GCC-3 test by claude |
+| 2026-12-24T12:00:27+00:00 | evidence:pass | CTX-F-RANDOM | EVD-RANDOM-REVIEW-3 review by codex |
+| 2026-12-24T11:55:14+00:00 | evidence:fail | CTX-F-RANDOM | EVD-RANDOM-REVIEW-2 review by codex |
+| 2026-12-24T11:35:38+00:00 | evidence:fail | CTX-F-RANDOM | EVD-RANDOM-REVIEW-1 review by codex |
+| 2026-12-24T10:40:17+00:00 | status:active | CTX-F-RANDOM |  |
 | 2026-12-24T09:44:43+00:00 | glue | CTX-F-SPARSE | 55649162f82c9c9521306c42a883431993f1d5bf7029fe36caacab63cf797505 |
 | 2026-12-24T09:44:34+00:00 | glue | CTX-OS | 76d99f2122d89fa7e8c7b10f949cbf3c05d269f7d59bcd2d29815fb64776d005 |
 | 2026-12-24T09:44:24+00:00 | claim:seal | CTX-OS | CLM-OS-CI |
-| 2026-12-24T09:44:23+00:00 | claim:seal | CTX-OS | CLM-OS-REFUSALS |
-| 2026-12-24T09:44:22+00:00 | claim:seal | CTX-OS | CLM-OS-VALID |
-| 2026-12-24T09:44:21+00:00 | evidence:pass | CTX-OS | EVD-OS-REVIEW-106 review by codex |
-| 2026-12-24T09:37:18+00:00 | evidence:pass | CTX-OS | EVD-OS-TESTS-105 test by claude |
-| 2026-12-24T09:31:36+00:00 | evidence:pass | CTX-OS | EVD-OS-VALIDATE-104 test by claude |
-| 2026-12-24T09:31:10+00:00 | evidence:fail | CTX-OS | EVD-OS-REVIEW-105 review by codex |
-| 2026-12-24T09:23:37+00:00 | evidence:pass | CTX-OS | EVD-OS-TESTS-104 test by claude |
-| 2026-12-24T09:17:08+00:00 | evidence:pass | CTX-OS | EVD-OS-VALIDATE-103 test by claude |
-| 2026-12-24T09:16:29+00:00 | evidence:fail | CTX-OS | EVD-OS-REVIEW-104 review by codex |
-| 2026-12-24T09:08:07+00:00 | evidence:pass | CTX-OS | EVD-OS-TESTS-103 test by claude |
-| 2026-12-24T09:00:32+00:00 | evidence:pass | CTX-OS | EVD-OS-VALIDATE-102 test by claude |
-| 2026-12-24T08:50:56+00:00 | evidence:fail | CTX-OS | EVD-OS-REVIEW-103 review by codex |
