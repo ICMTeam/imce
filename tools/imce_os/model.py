@@ -214,13 +214,14 @@ def reference_problems(root: Path, ctx: dict[str, Any]) -> list[str]:
 def export_problems(root: Path, ctx: dict[str, Any]) -> list[str]:
     """The refusal rule for a context's effective exports: its ``exports``
     when given as a list, else every output (the default)."""
-    exported = ctx.get("exports")
-    if "exports" in ctx:
-        entries = exported if isinstance(exported, list) else []
-    else:
-        entries = (ctx.get("outputs") or {}).get("paths", []) or []
-    return [f"export {entry} {p}" for entry in entries if isinstance(entry, str)
-            for p in path_problems(root, entry.partition("#")[0])]
+    if "exports" in ctx:  # declared: ``path#section`` names a section of the path
+        exported = ctx["exports"]
+        entries = [(e, e.partition("#")[0]) for e in exported if isinstance(e, str)] \
+            if isinstance(exported, list) else []
+    else:  # by default every output, a path as written (``#`` included)
+        outputs = (ctx.get("outputs") or {}).get("paths", []) or []
+        entries = [(o, o) for o in outputs if isinstance(o, str)]
+    return [f"export {entry} {p}" for entry, rel in entries for p in path_problems(root, rel)]
 
 
 def seal_key_problems(root: Path, hashes: Any) -> list[str]:

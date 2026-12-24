@@ -73,13 +73,14 @@ statement: 'The OS tests pass, and for each of the following they include a case
   of either, while an invalid edit of each is refused by validate, and that a result naming
   a directory around plan data binds the rest of it; and (b) that validate refuses, whatever
   the claim''s status, a claim input, a context reference, an export (declared, or an output
-  exported by default) and a seal key that resolves onto plan data, passes through a symbolic
-  link (a direct link or a linked parent) or is not in normal form (absolute and redundant
-  spellings included), as well as references that are not a list; that evidence add and claim
-  seal refuse a claim whose context''s references or declared inputs break that rule, and
-  claim seal one citing a result whose tested path breaks it, writing no record and no seal.
-  Indirect or non-normal spellings are refused, not supported. The claim is what these tests
-  show; it is not a proof that no other state escapes the checks.'
+  exported by default, whose path is taken as written, a # included) and a seal key that resolves
+  onto plan data, passes through a symbolic link (a direct link or a linked parent) or is
+  not in normal form (absolute and redundant spellings included), as well as references that
+  are not a list; that evidence add and claim seal refuse a claim whose context''s references
+  or declared inputs break that rule, and claim seal one citing a result whose tested path
+  breaks it, writing no record and no seal. Indirect or non-normal spellings are refused,
+  not supported. The claim is what these tests show; it is not a proof that no other state
+  escapes the checks.'
 status: proposed
 inputs:
 - tools/imce_os

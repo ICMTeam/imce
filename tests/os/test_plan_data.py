@@ -16,6 +16,7 @@ outcomes follow from the lead's decisions and docs/OS.md, not from the code.
 from __future__ import annotations
 
 import os
+import re
 import sys
 import unittest
 from pathlib import Path
@@ -178,7 +179,11 @@ class RefusalRule(FixtureCase):
                     self.assertIn(f"claim CLM-CORE: input {rel} {PLAN_DATA}", problems)
                 before = self.records()
                 write(self.fx.root, f"research/evidence/files/CTX-CORE/i{n}.json", "{}")
-                with self.assertRaises(StateError):
+                message = ("inputs must be a list of repository paths in normal form"
+                           if NOT_NORMAL in expected else
+                           f"input {rel} is or lies behind a link" if LINKED in expected else
+                           f"input {rel} {PLAN_DATA}")
+                with self.assertRaisesRegex(StateError, "CLM-CORE: .*" + re.escape(message)):
                     ops.add_evidence(self.fx.state(), f"EVD-CORE-I-{n}", "test", "ci", "pass",
                                      "t", [f"research/evidence/files/CTX-CORE/i{n}.json"],
                                      ["core"], ["CLM-CORE"])
@@ -186,35 +191,35 @@ class RefusalRule(FixtureCase):
                 self.assertEqual(self.records(), before)
 
     def test_a_context_reference(self) -> None:
-        self.fx.proposed_claim()
-        for n, (rel, expected) in enumerate(self.cases.items()):
-            with self.subTest(rel=rel):
-                edit_yaml(self.ctx, lambda d: d.update(references=[rel]))
+        # An otherwise deliverable claim: delivered, then reopened unsealed.
+        self.fx.deliver("CTX-CORE", "core", "double", "claude", "codex")
+        edit_yaml(self.claim_path, lambda d: (d.update(status="proposed"), d.pop("input_hashes")))
+        cases = [([rel], [f"reference {rel} {p}" for p in expected])
+                 for rel, expected in self.cases.items()]
+        cases.append(({"research/project.yaml": True}, ["references must be a list of paths"]))
+        for n, (refs, messages) in enumerate(cases):
+            with self.subTest(refs=refs):
+                edit_yaml(self.ctx, lambda d: d.update(references=refs))
                 problems = validate(self.fx.state())
-                for p in expected:
-                    self.assertIn(f"context CTX-CORE: reference {rel} {p}", problems)
+                for m in messages:
+                    self.assertIn(f"context CTX-CORE: {m}", problems)
                 before = self.records()
                 write(self.fx.root, f"research/evidence/files/CTX-CORE/r{n}.json", "{}")
-                with self.assertRaisesRegex(StateError, "its context: reference "):
+                with self.assertRaisesRegex(StateError, "CLM-CORE: its context: "
+                                            + re.escape(messages[0])):
                     ops.add_evidence(self.fx.state(), f"EVD-CORE-R-{n}", "test", "ci", "pass",
                                      "t", [f"research/evidence/files/CTX-CORE/r{n}.json"],
                                      ["core"], ["CLM-CORE"])
                 (self.fx.root / f"research/evidence/files/CTX-CORE/r{n}.json").unlink()
                 self.assertEqual(self.records(), before)
-        edit_yaml(self.ctx, lambda d: d.update(references={"research/project.yaml": True}))
-        self.assertIn("context CTX-CORE: references must be a list of paths",
-                      validate(self.fx.state()))
-        # Positive control, then a reference added after the evidence: seal refuses.
+                with self.assertRaisesRegex(StateError, "CLM-CORE: its context: "
+                                            + re.escape(messages[0])):
+                    ops.seal_claim(self.fx.state(), "CLM-CORE")
+                self.assertNotIn("input_hashes", yaml.safe_load(self.claim_path.read_text()))
+        # Positive control: a document section reference seals.
         write(self.fx.root, "docs/guide.md", "# Guide\n\n## Rules\n\nText.\n")
         edit_yaml(self.ctx, lambda d: d.update(references=["docs/guide.md#rules"]))
         self.assertEqual(validate(self.fx.state()), [])
-        self.fx.deliver("CTX-CORE", "core", "double", "claude", "codex")
-        edit_yaml(self.claim_path, lambda d: (d.update(status="proposed"), d.pop("input_hashes")))
-        edit_yaml(self.ctx, lambda d: d.update(references=["research/project.yaml"]))
-        with self.assertRaisesRegex(StateError, r"CLM-CORE: its context: reference "
-                                    r"research/project\.yaml is plan data"):
-            ops.seal_claim(self.fx.state(), "CLM-CORE")
-        self.assertNotIn("input_hashes", yaml.safe_load(self.claim_path.read_text()))
 
     def test_an_export_declared_or_by_default(self) -> None:
         for rel, expected in self.cases.items():
@@ -225,7 +230,24 @@ class RefusalRule(FixtureCase):
                     self.assertIn(f"context CTX-CORE: export {rel} {p}", problems)
         edit_yaml(self.ctx, lambda d: d.update(exports=["core/api.json"]))
         self.assertEqual(validate(self.fx.state()), [])  # positive control
-        # Without ``exports`` every output is exported.
+        # Without ``exports`` every output is exported, as written: a ``#`` in
+        # its name is part of the path, not a section.
+        os.symlink("../research/project.yaml", self.fx.root / "core/alias#plan")
+        os.symlink("api.json", self.fx.root / "core/alias#current")
+        os.symlink("stable", self.fx.root / "core/current#x")
+        write(self.fx.root, "core/plain#name.json", "{}")
+        for rel, expected in (("core/alias#plan", [LINKED, PLAN_DATA]),
+                              ("core/alias#current", [LINKED]),
+                              ("core/current#x/api.json", [LINKED])):
+            with self.subTest(rel=rel, exports="default"):
+                edit_yaml(self.ctx, lambda d: (d.pop("exports", None),
+                                               d["outputs"].update(paths=["core", rel])))
+                problems = validate(self.fx.state())
+                for p in expected:
+                    self.assertIn(f"context CTX-CORE: export {rel} {p}", problems)
+        edit_yaml(self.ctx, lambda d: (d.pop("exports", None),
+                                       d["outputs"].update(paths=["core", "core/plain#name.json"])))
+        self.assertFalse([p for p in validate(self.fx.state()) if "export" in p])
         for rel in ("research/project.yaml", "core/alias.json"):
             with self.subTest(rel=rel, exports="default"):
                 edit_yaml(self.ctx, lambda d: (d.pop("exports", None),
