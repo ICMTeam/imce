@@ -837,10 +837,10 @@ def run_check(state: State, check: dict[str, Any]) -> tuple[str, str]:
     compatibility condition is only defined once both sections exist.
     """
     kind = check["type"]
-    raw = [rel for rel in model._operand_paths(check)
-           if model.raw_in_repository(state.root, rel)]
-    if raw:  # deletable at any time: never an operand (validate refuses it too)
-        return FAIL, f"{', '.join(raw)} lies in the raw output ({model.RAW_OUTPUT})"
+    refused = [f"{rel} {p}" for rel in model._operand_paths(check)
+               for p in model.operand_problems(state.root, rel)]
+    if refused:  # never read (validate refuses it too)
+        return FAIL, "; ".join(refused)
     try:
         if kind == "file_exists":
             ok = (state.root / check["file"]).exists()

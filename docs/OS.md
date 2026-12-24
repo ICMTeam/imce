@@ -331,7 +331,8 @@ reads raw output: `validate`, `glue`, `status`, `next`, the gates and the
 seal decide on the record alone, so deleting `.imce-evidence/` changes no
 answer. Raw output is reserved like bookkeeping: a result cannot name it as
 tested, a context output, claim input, reference, export or overlap
-operand cannot lie in it, a link whose route enters it counts by its text
+operand cannot lie in it (an overlap operand must be a link-free path in
+normal form), a link whose route enters it counts by its text
 alone, Git must not track it (`validate` refuses a
 tracked file there, `evidence add` a tracked source) and the queue saves
 into it only through plain, ignored directories. A review or a decision is

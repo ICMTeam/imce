@@ -1535,6 +1535,22 @@ def _validate_claims_and_evidence(state: State, problems: list[str]) -> None:
                                     f"recorded as {other}")
 
 
+def operand_problems(root: Path, rel: str) -> list[str]:
+    """Why an overlap operand may not be read (lead decision of 2026-12-24,
+    third, narrowed as on 2026-12-22): it is not in normal form, it is or
+    lies behind a symbolic link
+    (a route cannot then hide entry into the raw output), or it lies in the
+    raw output, which may be deleted at any time."""
+    problems = []
+    if _bad_path(rel):
+        problems.append("is not a repository path in normal form")
+    elif _linked(root, rel):
+        problems.append("is or lies behind a symbolic link; name the file itself")
+    if raw_in_repository(root, rel):
+        problems.append(f"lies in the raw output ({RAW_OUTPUT}) and may be deleted at any time")
+    return problems
+
+
 def _operand_paths(node: Any) -> list[str]:
     """Every ``file`` or ``path`` operand of an overlap check, at any depth
     (``left.file``, ``right.file``, a top-level ``path``)."""
@@ -1564,10 +1580,8 @@ def _validate_overlaps(state: State, problems: list[str]) -> None:
             if check.get("type") not in CHECK_TYPES:
                 problems.append(f"{where}: unknown check type {check.get('type')}")
             for rel in _operand_paths(check):
-                if raw_in_repository(state.root, rel):
-                    problems.append(f"{where}: check {check.get('id')} reads {rel}, which "
-                                    f"lies in the raw output ({RAW_OUTPUT}) and may be "
-                                    "deleted at any time")
+                problems.extend(f"{where}: check {check.get('id')} reads {rel}, which {p}"
+                                for p in operand_problems(state.root, rel))
             if not check.get("id"):
                 problems.append(f"{where}: every check needs an id")
 

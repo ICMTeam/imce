@@ -359,65 +359,97 @@ class RawOutputIsNeverBound(FixtureCase):
         self.assertTrue(any("output .imce-evidence/CTX-CORE/previous.log lies in the raw "
                             "output" in p for p in validate(self.fx.state())))
 
-    def test_an_overlap_operand_in_raw_output_is_refused(self) -> None:
+    RAW_LOG = b'{"p": "double", "ok": true}'
+
+    def overlap_cases(self) -> tuple[Path, str]:
         ovl = self.fx.root / "research/overlaps/OVL-CORE-TIME.yaml"
-        base = ovl.read_text()
-        (self.fx.root / "core").mkdir(exist_ok=True)
-        (self.fx.root / "core/log").symlink_to("../.imce-evidence/CTX-CORE")
-        (self.fx.root / "core/route").symlink_to("../.imce-evidence/../core/api.json")
-        cases = {
-            "file_exists file": "  - id: extra\n    type: file_exists\n"
-                                "    file: .imce-evidence/CTX-CORE/previous.log\n",
-            "digest_of path": "  - id: extra\n    type: digest_of\n"
-                              "    file: core/api.json\n    pointer: /digest\n"
-                              "    path: .imce-evidence/CTX-CORE/previous.log\n",
-            "value_is file": "  - id: extra\n    type: value_is\n"
-                             "    file: .imce-evidence/CTX-CORE/previous.log\n"
-                             "    pointer: /ok\n    value: true\n",
-            "left.file": "  - id: extra\n    type: value_equal\n"
-                         "    left: {file: .imce-evidence/CTX-CORE/previous.log, pointer: /p}\n"
-                         "    right: {file: time/api.json, pointer: /precision}\n",
-            "right.file through a link": "  - id: extra\n    type: value_equal\n"
-                         "    left: {file: core/api.json, pointer: /precision}\n"
-                         "    right: {file: core/log/previous.log, pointer: /p}\n",
-            "right.file through a route that leaves again": "  - id: extra\n"
-                         "    type: value_equal\n"
-                         "    left: {file: time/api.json, pointer: /precision}\n"
-                         "    right: {file: core/route, pointer: /precision}\n",
-        }
         write(self.fx.root, "time/api.json", json.dumps({"precision": "double"}))
-        write(self.fx.root, "core/api.json", json.dumps(
-            {"precision": "double", "ok": True,
-             "digest": model.hash_path(self.fx.root, "time/api.json")}))
-        controls = {  # the same check types on ordinary interface files pass
-            "file_exists file": ("core/api.json", "file: core/api.json\n"),
-            "digest_of path": ("time/api.json", "file: core/api.json\n    pointer: /digest\n"
-                                                "    path: time/api.json\n"),
-            "value_is file": ("core/api.json", "file: core/api.json\n    pointer: /ok\n"
-                                               "    value: true\n"),
-        }
-        for name, check in cases.items():
-            for present in (True, False):
-                with self.subTest(name, raw_present=present):
-                    if present:
-                        write(self.fx.root, ".imce-evidence/CTX-CORE/previous.log",
-                              '{"p": "double", "ok": true}')
-                    else:
-                        shutil.rmtree(self.fx.root / ".imce-evidence", ignore_errors=True)
-                    ovl.write_text(base + check)
-                    self.assertTrue(any("check extra reads" in p and "raw output" in p
-                                        for p in validate(self.fx.state())), name)
-                    data = yaml.safe_load(ovl.read_text())["checks"][-1]
-                    self.assertEqual(ops.run_check(self.fx.state(), data)[0], ops.FAIL)
-        for name, (_, body) in controls.items():
-            with self.subTest(control=name):
-                kind = name.split()[0]
-                ovl.write_text(base + f"  - id: extra\n    type: {kind}\n    {body}")
-                self.assertFalse(any("raw output" in p for p in validate(self.fx.state())))
+        # Expected digests come from hashlib on the bytes (a plain file hashes
+        # to its sha256sum, docs/OS.md), not from the tool under test.
+        write(self.fx.root, "core/api.json", json.dumps({
+            "precision": "double", "ok": True,
+            "digest": hashlib.sha256((self.fx.root / "time/api.json").read_bytes()).hexdigest(),
+            "raw_digest": hashlib.sha256(self.RAW_LOG).hexdigest()}))
+        return ovl, ovl.read_text()
+
+    def check_refused(self, ovl: Path, base: str, check: str, reason: str) -> None:
+        for present in (True, False):
+            with self.subTest(check=check, raw_present=present):
+                if present:
+                    path = self.fx.root / ".imce-evidence/CTX-CORE/previous.log"
+                    path.parent.mkdir(parents=True, exist_ok=True)
+                    path.write_bytes(self.RAW_LOG)
+                else:
+                    shutil.rmtree(self.fx.root / ".imce-evidence", ignore_errors=True)
+                ovl.write_text(base + check)
+                self.assertTrue(any("check extra reads" in p and reason in p
+                                    for p in validate(self.fx.state())), check)
+                data = yaml.safe_load(ovl.read_text())["checks"][-1]
+                result, detail = ops.run_check(self.fx.state(), data)
+                self.assertEqual(result, ops.FAIL)
+                self.assertIn(reason, detail)  # refused, not merely unequal
+
+    def test_an_overlap_operand_in_raw_output_is_refused(self) -> None:
+        ovl, base = self.overlap_cases()
+        reason = "lies in the raw output"
+        raw = ".imce-evidence/CTX-CORE/previous.log"
+        for check in (
+                f"  - id: extra\n    type: file_exists\n    file: {raw}\n",
+                # The stored digest equals the raw bytes' digest: only the
+                # refusal can make this check fail.
+                f"  - id: extra\n    type: digest_of\n    file: core/api.json\n"
+                f"    pointer: /raw_digest\n    path: {raw}\n",
+                f"  - id: extra\n    type: value_is\n    file: {raw}\n"
+                f"    pointer: /ok\n    value: true\n",
+                f"  - id: extra\n    type: value_equal\n    left: {{file: {raw}, pointer: /p}}\n"
+                f"    right: {{file: time/api.json, pointer: /precision}}\n"):
+            self.check_refused(ovl, base, check, reason)
+        controls = (  # the same check types on interface files validate and pass
+            "  - id: extra\n    type: file_exists\n    file: core/api.json\n",
+            "  - id: extra\n    type: digest_of\n    file: core/api.json\n"
+            "    pointer: /digest\n    path: time/api.json\n",
+            "  - id: extra\n    type: value_is\n    file: core/api.json\n"
+            "    pointer: /ok\n    value: true\n")
+        for check in controls:
+            with self.subTest(control=check):
+                ovl.write_text(base + check)
+                self.assertFalse(any("check extra" in p for p in validate(self.fx.state())))
                 data = yaml.safe_load(ovl.read_text())["checks"][-1]
                 self.assertEqual(ops.run_check(self.fx.state(), data)[0], ops.PASS, data)
-        ovl.write_text(base)  # ordinary interface files: no such problem
-        self.assertFalse(any("raw output" in p for p in validate(self.fx.state())))
+        ovl.write_text(base)
+        self.assertFalse(any("check extra" in p for p in validate(self.fx.state())))
+
+    def test_a_non_normal_overlap_operand_is_refused(self) -> None:
+        ovl, base = self.overlap_cases()
+        for right in ("./core/api.json", "core/../core/api.json", "/core/api.json"):
+            self.check_refused(ovl, base, (
+                "  - id: extra\n    type: value_equal\n"
+                "    left: {file: time/api.json, pointer: /precision}\n"
+                f"    right: {{file: '{right}', pointer: /precision}}\n"), "normal form")
+
+    def test_a_linked_overlap_operand_is_refused(self) -> None:
+        # Narrowed after three returns on link routes (EVD-OS-REVIEW-109,
+        # -112, -115, -118; lead decision of 2026-12-22): an operand that is
+        # or lies behind a link is refused, so no route can hide entry into
+        # the raw output. A link to an ordinary interface file is refused too.
+        ovl, base = self.overlap_cases()
+        (self.fx.root / "core/log").symlink_to("../.imce-evidence/CTX-CORE")
+        (self.fx.root / "core/route").symlink_to("../.imce-evidence/../core/api.json")
+        (self.fx.root / "alias").symlink_to(".")
+        (self.fx.root / ".imce-evidence").mkdir(exist_ok=True)
+        (self.fx.root / "core/plain").symlink_to("api.json")
+        reason = "symbolic link"
+        for right in ("core/log/previous.log", "core/route", "alias/.imce-evidence/exit",
+                      "alias/core/api.json", "core/plain"):
+            exit_link = self.fx.root / ".imce-evidence/exit"
+            if right.endswith("exit"):
+                (self.fx.root / ".imce-evidence").mkdir(exist_ok=True)
+                if not exit_link.is_symlink():
+                    exit_link.symlink_to("../core/api.json")
+            self.check_refused(ovl, base, (
+                "  - id: extra\n    type: value_equal\n"
+                "    left: {file: time/api.json, pointer: /precision}\n"
+                f"    right: {{file: {right}, pointer: /precision}}\n"), reason)
 
     def test_a_link_into_raw_output_counts_by_its_text_alone(self) -> None:
         write(self.fx.root, "core/api.json", "{}")

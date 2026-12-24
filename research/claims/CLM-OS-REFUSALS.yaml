@@ -98,22 +98,24 @@ statement: 'The OS tests pass, and for each of the following they include a case
   refuses a whole-tree record naming .imce-evidence/gates itself; that a result
   cannot test raw output and validate refuses a claim input, a reference, a declared
   or default export, a context output (exported or not) and an overlap operand in
-  it (the file of file_exists, the path of digest_of, the file of value_is, left.file,
-  and right.file reached through a link or through a link route that enters it and
-  leaves again, whether the directory exists or not), and evaluating such a check
-  fails while the same check types on interface files pass; that a link whose target
-  or route lies in it counts by its text alone (a retargeted link changes the hash;
-  deleting the directory changes none); that a tracked raw output is refused, and
-  a review or decision is never a whole-tree run; that deleting or changing the
-  raw output changes no answer of validate, glue, status, next, the gates or the
-  seal, while a changed report, or a changed file still present at a pre-decision
-  path, is reported; that the queue saves results only under .imce-evidence/, refusing
-  a linked or unignored destination before writing; that every brief holds the numeric
-  domain section of docs/OS.md, which leaves the exported binding rules unchanged,
-  and that the review prompt makes a counterexample outside that domain non-blocking;
-  and that autodev bounds every fetch of origin, so a hung fetch counts as no pass.
-  Indirect or non-normal spellings are refused, not supported. The claim is what
-  these tests show; it is not a proof that no other state escapes the checks.'
+  it (the file of file_exists, the path of digest_of, the file of value_is and left.file),
+  and that validate refuses an overlap operand that is not in normal form or is
+  or lies behind a symbolic link (a final link, a linked parent, a link to an interface
+  file), so no link route can reach the raw output; evaluating such a check fails
+  with that reason, with the directory present or absent, while the same check types
+  on interface files pass; that a link whose target or route lies in it counts by
+  its text alone (a retargeted link changes the hash; deleting the directory changes
+  none); that a tracked raw output is refused, and a review or decision is never
+  a whole-tree run; that deleting or changing the raw output changes no answer of
+  validate, glue, status, next, the gates or the seal, while a changed report, or
+  a changed file still present at a pre-decision path, is reported; that the queue
+  saves results only under .imce-evidence/, refusing a linked or unignored destination
+  before writing; that every brief holds the numeric domain section of docs/OS.md,
+  which leaves the exported binding rules unchanged, and that the review prompt
+  makes a counterexample outside that domain non-blocking; and that autodev bounds
+  every fetch of origin, so a hung fetch counts as no pass. Indirect or non-normal
+  spellings are refused, not supported. The claim is what these tests show; it is
+  not a proof that no other state escapes the checks.'
 status: proposed
 inputs:
 - tools/imce_os
