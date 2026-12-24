@@ -97,13 +97,16 @@ statement: 'The OS tests pass, and for each of the following they include a case
   that the migration inventory does not list with its record and digest; that validate
   refuses a whole-tree record naming .imce-evidence/gates itself; that a result
   cannot test raw output and validate refuses a claim input, a reference, a declared
-  or default export, a context output (exported or not) and an overlap operand (a
-  path, a file, left.file, or right.file reached through a link) in it; that a link
-  whose target or route lies in it counts by its text alone (a retargeted link changes
-  the hash; deleting the directory changes none); that a tracked raw output is refused,
-  and a review or decision is never a whole-tree run; that deleting or changing
-  the raw output changes no answer of validate, glue, status, next, the gates or
-  the seal, while a changed report, or a changed file still present at a pre-decision
+  or default export, a context output (exported or not) and an overlap operand in
+  it (the file of file_exists, the path of digest_of, the file of value_is, left.file,
+  and right.file reached through a link or through a link route that enters it and
+  leaves again, whether the directory exists or not), and evaluating such a check
+  fails while the same check types on interface files pass; that a link whose target
+  or route lies in it counts by its text alone (a retargeted link changes the hash;
+  deleting the directory changes none); that a tracked raw output is refused, and
+  a review or decision is never a whole-tree run; that deleting or changing the
+  raw output changes no answer of validate, glue, status, next, the gates or the
+  seal, while a changed report, or a changed file still present at a pre-decision
   path, is reported; that the queue saves results only under .imce-evidence/, refusing
   a linked or unignored destination before writing; that every brief holds the numeric
   domain section of docs/OS.md, which leaves the exported binding rules unchanged,

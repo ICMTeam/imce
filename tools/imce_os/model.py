@@ -216,12 +216,29 @@ def git_tracks(root: Path, rel: str) -> bool:
 
 
 def raw_in_repository(root: Path, rel: str) -> bool:
-    """Whether ``rel``, as spelled or once its links are resolved, lies in
-    the raw-output directory."""
-    if isinstance(rel, str) and is_under(norm_path(rel), RAW_OUTPUT):
+    """Whether ``rel``, as spelled, once its links are resolved, or along the
+    route of any linked component (a link that enters the raw-output
+    directory and leaves it again included), lies in the raw-output
+    directory."""
+    if not isinstance(rel, str):
+        return False
+    if is_under(norm_path(rel), RAW_OUTPUT):
         return True
-    real = _resolved(root, rel) if isinstance(rel, str) else None
-    return real is not None and is_under(norm_path(real), RAW_OUTPUT)
+    real = _resolved(root, rel)
+    if real is not None and is_under(norm_path(real), RAW_OUTPUT):
+        return True
+    base = root.resolve()
+    here = base
+    for part in norm_path(rel).split("/"):
+        here = here / part
+        if here.is_symlink():
+            if _route_enters(base, here, (RAW_OUTPUT,)):
+                return True
+            try:
+                here = here.resolve()
+            except (OSError, RuntimeError):
+                return False
+    return False
 
 
 def raw_migration(root: Path) -> tuple[dict[str, set[tuple[str, str]]], list[str]]:

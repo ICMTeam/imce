@@ -364,9 +364,13 @@ class RawOutputIsNeverBound(FixtureCase):
         base = ovl.read_text()
         (self.fx.root / "core").mkdir(exist_ok=True)
         (self.fx.root / "core/log").symlink_to("../.imce-evidence/CTX-CORE")
+        (self.fx.root / "core/route").symlink_to("../.imce-evidence/../core/api.json")
         cases = {
-            "file_exists path": "  - id: extra\n    type: file_exists\n"
-                                "    path: .imce-evidence/CTX-CORE/previous.log\n",
+            "file_exists file": "  - id: extra\n    type: file_exists\n"
+                                "    file: .imce-evidence/CTX-CORE/previous.log\n",
+            "digest_of path": "  - id: extra\n    type: digest_of\n"
+                              "    file: core/api.json\n    pointer: /digest\n"
+                              "    path: .imce-evidence/CTX-CORE/previous.log\n",
             "value_is file": "  - id: extra\n    type: value_is\n"
                              "    file: .imce-evidence/CTX-CORE/previous.log\n"
                              "    pointer: /ok\n    value: true\n",
@@ -376,12 +380,42 @@ class RawOutputIsNeverBound(FixtureCase):
             "right.file through a link": "  - id: extra\n    type: value_equal\n"
                          "    left: {file: core/api.json, pointer: /precision}\n"
                          "    right: {file: core/log/previous.log, pointer: /p}\n",
+            "right.file through a route that leaves again": "  - id: extra\n"
+                         "    type: value_equal\n"
+                         "    left: {file: time/api.json, pointer: /precision}\n"
+                         "    right: {file: core/route, pointer: /precision}\n",
+        }
+        write(self.fx.root, "time/api.json", json.dumps({"precision": "double"}))
+        write(self.fx.root, "core/api.json", json.dumps(
+            {"precision": "double", "ok": True,
+             "digest": model.hash_path(self.fx.root, "time/api.json")}))
+        controls = {  # the same check types on ordinary interface files pass
+            "file_exists file": ("core/api.json", "file: core/api.json\n"),
+            "digest_of path": ("time/api.json", "file: core/api.json\n    pointer: /digest\n"
+                                                "    path: time/api.json\n"),
+            "value_is file": ("core/api.json", "file: core/api.json\n    pointer: /ok\n"
+                                               "    value: true\n"),
         }
         for name, check in cases.items():
-            with self.subTest(name):
-                ovl.write_text(base + check)
-                self.assertTrue(any("check extra reads" in p and "raw output" in p
-                                    for p in validate(self.fx.state())), name)
+            for present in (True, False):
+                with self.subTest(name, raw_present=present):
+                    if present:
+                        write(self.fx.root, ".imce-evidence/CTX-CORE/previous.log",
+                              '{"p": "double", "ok": true}')
+                    else:
+                        shutil.rmtree(self.fx.root / ".imce-evidence", ignore_errors=True)
+                    ovl.write_text(base + check)
+                    self.assertTrue(any("check extra reads" in p and "raw output" in p
+                                        for p in validate(self.fx.state())), name)
+                    data = yaml.safe_load(ovl.read_text())["checks"][-1]
+                    self.assertEqual(ops.run_check(self.fx.state(), data)[0], ops.FAIL)
+        for name, (_, body) in controls.items():
+            with self.subTest(control=name):
+                kind = name.split()[0]
+                ovl.write_text(base + f"  - id: extra\n    type: {kind}\n    {body}")
+                self.assertFalse(any("raw output" in p for p in validate(self.fx.state())))
+                data = yaml.safe_load(ovl.read_text())["checks"][-1]
+                self.assertEqual(ops.run_check(self.fx.state(), data)[0], ops.PASS, data)
         ovl.write_text(base)  # ordinary interface files: no such problem
         self.assertFalse(any("raw output" in p for p in validate(self.fx.state())))
 
