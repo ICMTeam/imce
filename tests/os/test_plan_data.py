@@ -189,6 +189,9 @@ class RefusalRule(FixtureCase):
                                      ["core"], ["CLM-CORE"])
                 (self.fx.root / f"research/evidence/files/CTX-CORE/i{n}.json").unlink()
                 self.assertEqual(self.records(), before)
+                with self.assertRaisesRegex(StateError, "CLM-CORE: .*" + re.escape(message)):
+                    ops.seal_claim(self.fx.state(), "CLM-CORE")
+                self.assertNotIn("input_hashes", yaml.safe_load(self.claim_path.read_text()))
 
     def test_a_context_reference(self) -> None:
         # An otherwise deliverable claim: delivered, then reopened unsealed.
@@ -216,9 +219,14 @@ class RefusalRule(FixtureCase):
                                             + re.escape(messages[0])):
                     ops.seal_claim(self.fx.state(), "CLM-CORE")
                 self.assertNotIn("input_hashes", yaml.safe_load(self.claim_path.read_text()))
-        # Positive control: a document section reference seals.
+        # Positive control: a document section reference validates and seals
+        # (evidence recorded against that reference).
         write(self.fx.root, "docs/guide.md", "# Guide\n\n## Rules\n\nText.\n")
         edit_yaml(self.ctx, lambda d: d.update(references=["docs/guide.md#rules"]))
+        self.assertEqual(validate(self.fx.state()), [])
+        self.fx.deliver("CTX-CORE", "core", "double", "claude", "codex", tag="2")
+        self.assertIn("input_hashes", yaml.safe_load(self.claim_path.read_text()))
+        self.assertEqual(ops.claim_staleness(self.fx.state(), "CLM-CORE"), [])
         self.assertEqual(validate(self.fx.state()), [])
 
     def test_an_export_declared_or_by_default(self) -> None:
