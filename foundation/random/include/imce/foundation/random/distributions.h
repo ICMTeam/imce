@@ -401,10 +401,12 @@ class GammaDistribution {
   // f = e - floor(e) for e = log2(u) / shape, scaled once by ldexp by the
   // sum of the exponents.
   [[nodiscard]] T Corrected(T boosted, T u) const {
-    const T exponent = std::log2(u) / shape_;
-    // Below -2^20 the result underflows to zero whatever the mantissas.
+    // Below -2^20 the result underflows to zero whatever the mantissas; the
+    // comparison before the division keeps it from overflowing.
     constexpr T kLowest = -T{1048576};
-    const T whole = std::floor(exponent < kLowest ? kLowest : exponent);
+    const T log_u = std::log2(u);
+    const T exponent = log_u < kLowest * shape_ ? kLowest : log_u / shape_;
+    const T whole = std::floor(exponent);
     int boosted_exponent = 0;
     int scale_exponent = 0;
     const T boosted_mantissa = std::frexp(boosted, &boosted_exponent);
@@ -509,8 +511,9 @@ class PoissonDistribution {
     return k;
   }
 
-  // PTRS (Hörmann 1993), as in his paper's algorithm; a pair with u = -1/2
-  // or v = 0, where its formulas are not defined, is drawn again.
+  // PTRS (Hörmann 1993), as in his paper's algorithm; a pair with u = -1/2,
+  // or with v = 0 where log(v) is needed, is drawn again (the fast
+  // acceptance step does not use log(v) and accepts v = 0).
   template <RandomEngine G>
   std::int64_t Ptrs(G& g) const {
     const double root = std::sqrt(mean_);

@@ -6,8 +6,8 @@
 // Kolmogorov-Smirnov statistic against the CDF (evaluated in long double
 // from closed forms) below the Dvoretzky-Kiefer-Wolfowitz threshold, the
 // chi-square statistic against the exact probabilities below its quantile,
-// or a sample moment within six standard errors, each at significance
-// about 1e-6 (random_test_support.h).
+// or a sample moment within six standard errors (significance 1e-6, about
+// 1e-6 and about 2e-9 respectively; random_test_support.h).
 #include "imce/foundation/random/distributions.h"
 
 #include <gtest/gtest.h>
@@ -233,6 +233,18 @@ TYPED_TEST(RealDistributions, NormalIsBoxMullerAndFitsItsCdf) {
         << u1 << " " << u2;
   }
   EXPECT_EQ(scripted.calls(), 10U);
+  // The standard normal at zero: u1 = 1 - 1/2 and u2 = 1/4 (cosine 0, up to
+  // rounding of pi/2), then u1 = 1 - 0 and any u2 (radius 0, exactly 0).
+  const std::uint64_t half = std::uint64_t{1} << 63U;
+  Scripted<std::uint64_t> zeros({half, half >> 1U, 0, half});
+  const auto standard = NormalDistribution<T>::Make(T{0}, T{1});
+  ASSERT_TRUE(standard.ok());
+  const long double radius = std::sqrt(2 * std::numbers::ln2_v<long double>);
+  const T near_zero = standard->Sample(zeros);
+  EXPECT_NEAR(static_cast<double>(near_zero), 0.0,
+              static_cast<double>(radius) * 4 * static_cast<double>(eps));
+  EXPECT_EQ(standard->Sample(zeros), T{0});
+  EXPECT_EQ(zeros.calls(), 4U);
   // The largest standard deviation: the result 0.4506 max(T) is formed
   // without overflow (U1 = 1/2, U2 = 3/16).
   const T big = std::numeric_limits<T>::max();

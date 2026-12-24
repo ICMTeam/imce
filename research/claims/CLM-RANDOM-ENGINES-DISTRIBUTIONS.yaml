@@ -23,7 +23,8 @@ statement: 'foundation/random provides the engines Philox4x32 (Philox4x32-10), P
   values of UniformUnit, the replacement of a uniform sample that rounds to b, the rejection
   of UniformIntDistribution and its extreme ranges, normal samples (positive, negative and
   zero) within a stated rounding bound of mean + stddev sqrt(-2 ln(1 - U1)) cos(2 pi U2) evaluated
-  in long double, including stddev equal to the largest finite value without overflow, the
+  in long double, a standard normal sample within 4 eps sqrt(2 ln 2) of zero at U2 = 1/4 and
+  exactly zero at radius zero, a sample with stddev equal to the largest finite value without overflow, the
   exponential formula, and gamma samples of shape below 1 within a stated bound of the documented
   value at the largest scale, at a scale near the smallest normal and where u^(1/k) underflows.
   With Philox4x32 at fixed seeds it shows the uniform, normal, exponential and gamma (shapes
@@ -35,9 +36,10 @@ statement: 'foundation/random provides the engines Philox4x32 (Philox4x32-10), P
   the multivariate normal samples within a stated bound of mean plus Cholesky factor times
   the Box–Muller values, in long double, of the uniforms drawn in order, with sample mean
   and covariance within six standard errors, and sphere points of unit norm with, in Kolmogorov–Smirnov
-  distance as above, a uniform angle and an arcsine first coordinate for d = 2, three uniform
-  coordinates and a uniform azimuth for d = 3, both signs equally likely for d = 1 and E[x_1^2]
-  = 1/10 for d = 10. ctest imce.foundation.random.interface compiles a probe generated from
+  distance as above (d = 2 and d = 3 only), a uniform angle and an arcsine first coordinate for
+  d = 2 and three uniform coordinates and a uniform azimuth for d = 3, and, as six-standard-error
+  moment checks only, a positive-sign frequency of 1/2 for d = 1 and a sample mean of x_1^2 of
+  1/10 for d = 10. ctest imce.foundation.random.interface compiles a probe generated from
   research/interfaces/random.json against the headers, and its six mutant tests show altered
   copies refused. These pass in the full build and ctest of cpu-debug and cpu-release with
   g++-15 and clang++-21, and in the CUDA builds cuda-gcc-debug and cuda-gcc-release, where
