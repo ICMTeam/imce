@@ -1,0 +1,46 @@
+kind: Evidence
+id: EVD-EXEC2-DEVICE-6
+type: test
+by: claude
+verdict: fail
+commit: 6568ac099bf56b8245f1ea68b9849dc2e9f8a529
+command: rm -rf build/cuda-gcc-debug && cmake --preset cuda-gcc-debug -DIMCE_REQUIRE_DOXYGEN=ON
+  && cmake --build --preset cuda-gcc-debug && ctest --test-dir build/cuda-gcc-debug
+  --timeout 7200 && rm -rf build/cuda-gcc-release && cmake --preset cuda-gcc-release
+  -DIMCE_REQUIRE_DOXYGEN=ON && cmake --build --preset cuda-gcc-release && ctest
+  --test-dir build/cuda-gcc-release --timeout 7200 (RTX 3060)
+recorded_at: '2026-12-25T11:58:01+00:00'
+sources:
+- path: .imce-evidence/CTX-F-FACTOR/round-DEVICE-1798194771.log
+  sha256: 0d45b6c474ca34a6ae54e16cd44b75936f3a362f6f999f89c3c712a8ed82363a
+  size: 230775
+  excerpt: "99% tests passed, 1 tests failed out of 465\nLabel Time Summary:\narchitecture\
+    \    = 131.21 sec*proc (30 tests)\nbuild           = 6303.43 sec*proc (139 tests)\n\
+    capabilities    =   5.93 sec*proc (3 tests)\ndocs            =   2.08 sec*proc\
+    \ (34 tests)\nengine          =  15.80 sec*proc (31 tests)\nfoundation     \
+    \ = 122.23 sec*proc (170 tests)\ngpu             =  60.10 sec*proc (70 tests)\n\
+    kernels         =  32.84 sec*proc (48 tests)\nonce            = 6055.37 sec*proc\
+    \ (57 tests)\npolicy          = 6303.43 sec*proc (139 tests)\nsolvers      \
+    \   =   3.11 sec*proc (8 tests)\nTotal Test time (real) = 2096.68 sec\nThe following\
+    \ tests FAILED:\n\t  5 - imce.build.layering (Failed)                      architecture\
+    \ build policy\nErrors while running CTest\nOutput from these tests are in:\
+    \ <repo>/build/cuda-gcc-release/Testing/Temporary/LastTest.log\nUse \"--rerun-failed\
+    \ --output-on-failure\" to re-run the failed cases verbosely.\nexit: 8"
+tested_inputs:
+  foundation: 3bed8f93b611208a70085d0032d5748e70044bf316dd9d8ac272cbc988c7f1f9
+  foundation/runtime: 36cf9b6e96dcf82c53da808c0e8a5c57a98c803686924023ec4e72c826bca807
+  foundation/runtime/exec2: 0d973464dd968ef5b3c8ff5d4ee60a3219dc653b0c690e6040579be7d8a0afd5
+  research/interfaces/execution-2.json: 21859290945f2aac8a90fbb320e1bae392e8730b4d27d54fa103e75db1908364
+supports:
+- CLM-EXEC2-PRIMITIVES
+- CLM-EXEC2-REPRODUCIBLE
+- CLM-EXEC2-EXTENSIBLE
+claim_specs:
+  CLM-EXEC2-PRIMITIVES: 0864227c917b9d96c9346c5b7d08beaad0d787b340020915301660eb494dbf38
+  CLM-EXEC2-REPRODUCIBLE: 428f56be3897f8b72562c5600a490e69526258caf7b5132d8e329931e4885211
+  CLM-EXEC2-EXTENSIBLE: 172e56d279eb1df51bb3936131b4c0d8c3b3b8fe5a6d4bad296e728334f67e7a
+config: cuda-sm86
+input_exports:
+  CTX-F-RUNTIME: 724d141459816ca9422c7d28b0ca1bf51b8d7bb4a96a63ca98bd572cde9e6860
+  CTX-SCOPE-2: 93506356488c31178af37485d4681fca99c18762337fae856813b8fcfb89dffb
+subject: 8100ae9cf0bd93d345700e22480bcf178c7e4996ed13cb41f6770645da4cadaa
