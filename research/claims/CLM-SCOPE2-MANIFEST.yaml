@@ -2,7 +2,7 @@ kind: Claim
 id: CLM-SCOPE2-MANIFEST
 context: CTX-SCOPE-2
 acceptance: A1
-statement: 'docs/capabilities.yaml lists 141 capabilities, each with a gate, an
+statement: 'docs/capabilities.yaml lists capabilities, each with a gate, an
   item quoted verbatim from that gate''s row of the table in docs/PLAN.md section
   3.3, a tier (library or engine), dimensions (a sorted subset of 1 to 3, empty
   when the capability has none), scalar types, backends, optional providers, an

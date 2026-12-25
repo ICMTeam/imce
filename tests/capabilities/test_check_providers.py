@@ -101,8 +101,28 @@ class ProviderCheckTests(unittest.TestCase):
         self.assertFails("does not state that IMCE's release artifacts (H4) are built with FFTW OFF")
 
     def test_unknown_node(self) -> None:
-        self.edit(cp.ADR, "| CTX-F-SPARSE |", "| CTX-NONE |")
+        self.edit(cp.ADR, "on the device | CTX-F-FACTOR |", "on the device | CTX-NONE |")
         self.assertFails("cuSPARSE: node CTX-NONE is not a context")
+
+    def test_extension_must_lie_in_the_module(self) -> None:
+        # Review 30, B2: a provider node that does not build the module must
+        # extend it; CTX-F-BLAS23's output lies inside foundation/linalg, not
+        # inside the output of CTX-F-SPARSE, which builds foundation.sparse.
+        self.edit(cp.ADR, "on the device | CTX-F-FACTOR |", "on the device | CTX-F-BLAS23 |")
+        self.assertFails("cuSPARSE: node CTX-F-BLAS23 does not build foundation.sparse")
+
+    def test_extension_needs_the_module_owner_as_input(self) -> None:
+        # Review 30, B2: nesting alone is not an extension; the module's
+        # owner must be an input of the provider node.
+        self.edit("research/contexts/CTX-F-FACTOR.yaml", "- CTX-F-SPARSE\n", "")
+        self.assertFails("cuSPARSE: node CTX-F-FACTOR does not build foundation.sparse")
+
+    def test_module_owner_cannot_name_an_extensions_provider(self) -> None:
+        # Review 30, B2: the provider is named on the capability of its ADR
+        # node (the extension), not on the module owner's capability.
+        self.edit("docs/capabilities.yaml", "  owner: CTX-F-SPARSE\n",
+                  "  providers: [cusparse]\n  owner: CTX-F-SPARSE\n")
+        self.assertFails("foundation.sparse: provider cusparse belongs to CTX-F-FACTOR")
 
     def test_columns(self) -> None:
         self.edit(cp.ADR, "| Provider | Kind |", "| Provider | Type |")

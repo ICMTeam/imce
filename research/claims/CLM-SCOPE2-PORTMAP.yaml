@@ -19,8 +19,11 @@ statement: docs/port-map-2.md decides rewrite or drop, naming the reading contex
   record fixtures and basis provenance. ADR 0016 is Accepted and decides LAPACK,
   cuBLAS, cuSOLVER, cuSPARSE, FFTW, cuFFT, HDF5 and OpenMP as optional providers,
   each with the option IMCE_WITH_<NAME> defaulting to OFF and an IMCE implementation
-  in named foundation modules, owned by a context that builds those modules and
-  has an output under foundation/ (its other outputs being interface files), and
+  in named foundation modules, owned by the context that implements the provider
+  and its parity test, which builds each of those modules or extends it (an output
+  strictly inside an output of a transitive input that builds the module, as
+  CTX-F-FACTOR extends foundation.sparse of CTX-F-SPARSE with cuSPARSE) and has
+  an output under foundation/ (its other outputs being interface files), and
   states that IMCE's release artifacts are built with FFTW OFF. ctest imce.capabilities.providers
   checks this and that docs/capabilities.yaml names exactly these providers other
   than OpenMP, each only on capabilities of its owning context; ctest imce.capabilities.mutants

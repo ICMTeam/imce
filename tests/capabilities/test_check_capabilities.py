@@ -281,7 +281,7 @@ class CapabilityCheckTests(unittest.TestCase):
                 cm.write_text(text)
                 self.assertFails("capability kernels.mesh: CTX-MESH is glued but no test source")
         # Constructs outside the subset the check reads are refused, whatever follows
-        # (reviews 13, 17 and 18).
+        # (reviews 13, 17 and 21).
         refused = {
             "#[[\nadd_test(NAME m COMMAND m)\n]]\n": "a bracket comment",
             "# Example of the opener #[[\n#[=[\n]]\nadd_test(NAME m COMMAND m)\n]=]\n":
