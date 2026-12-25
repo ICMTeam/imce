@@ -1,0 +1,35 @@
+kind: Evidence
+id: EVD-LINALG-REFERENCES-3
+type: test
+by: claude
+verdict: pass
+commit: 8632cdd39e13eb11798c5e617a293e33d8c35c3c
+command: uv run --offline --no-project --with numpy==2.5.5 python -I foundation/linalg/tests/references/numpy_reference.py
+  --check
+recorded_at: '2026-12-25T08:44:45+00:00'
+sources:
+- path: .imce-evidence/CTX-F-FACTOR/round-REFERENCES-1798187721.log
+  sha256: 29ea8dae5c89cc76be9f3aeea4c83a67547be064ab21ed62bd22ea601e185754
+  size: 395
+  excerpt: 'command: uv run --offline --no-project --with numpy==2.5.5 python -I
+    foundation/linalg/tests/references/numpy_reference.py --check
+
+    <repo>/foundation/linalg/tests/numpy_reference.h matches
+
+    exit: 0'
+tested_inputs:
+  foundation: 66d27fa04080ebb0c8d8f5480b7055eb1cfc0d0347cbe5cb29ff01f7e714db86
+  foundation/linalg: 799c7780929f31b4bf1cc91407e82baf2f26824c177d945d04a03b237e9ca1cc
+  notices/CTX-F-LINALG.txt: da75ea29595492395cd03d53d1b1661b098e08b97a0948457bbd73ba211a9cad
+  docs/dependencies.json: 6c3ab1d920b7ba537cd7635c558107ed0007d7065ffc4a67894dc198bda62676
+supports:
+- CLM-LINALG-NUMPY
+- CLM-LINALG-SPACES
+- CLM-LINALG-CHECKS
+claim_specs:
+  CLM-LINALG-NUMPY: c0167d3151b3126d17570523ac21c97428039b12e991c3110cd674102751806d
+  CLM-LINALG-SPACES: 7ca98f554c33a63b3ce4f049833fcd35841d5869874b07073ba932dd08ad4e27
+  CLM-LINALG-CHECKS: ab2ae2ac0a853c02eb66e2b9caf46ec287488a8913bc56ee64cad3ef1e84d7c8
+input_exports:
+  CTX-F-ARRAY: 6a17f0e750e01c230873878b941c8daee1f95518e09e6d2d70fbe669eefb8784
+subject: 61a0acf04531d9949051c8e89222d8e3616e890bf63ac1951f138c1d69796d14

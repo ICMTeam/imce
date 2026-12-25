@@ -18,3 +18,10 @@
 {"commit": "7abf13d32016488bb8d28587c91d440e687e1706", "context": "CTX-F-EXEC-2", "event": "claim:seal", "note": "CLM-EXEC2-EXTENSIBLE", "time": "2026-12-23T12:14:24+00:00"}
 {"commit": "7abf13d32016488bb8d28587c91d440e687e1706", "context": "CTX-F-EXEC-2", "event": "glue", "manifest_hash": "e68c19b7b52145e9135aeba37ca89f08ebfc8fb80792f86f69e9783c3b18cdd2", "time": "2026-12-23T12:14:26+00:00"}
 {"commit": "29643a1b632c5021fdd8fd2b339192520527d042", "context": "CTX-F-EXEC-2", "event": "status:active", "implementer": "claude", "time": "2026-12-25T04:13:20+00:00"}
+{"commit": "8632cdd39e13eb11798c5e617a293e33d8c35c3c", "context": "CTX-F-EXEC-2", "event": "evidence:pass", "note": "EVD-EXEC2-DEBUG-CLANG-1 test by claude", "time": "2026-12-25T08:43:57+00:00"}
+{"commit": "8632cdd39e13eb11798c5e617a293e33d8c35c3c", "context": "CTX-F-EXEC-2", "event": "evidence:pass", "note": "EVD-EXEC2-DEBUG-GCC-3 test by claude", "time": "2026-12-25T08:44:04+00:00"}
+{"commit": "8632cdd39e13eb11798c5e617a293e33d8c35c3c", "context": "CTX-F-EXEC-2", "event": "evidence:fail", "note": "EVD-EXEC2-DEVICE-3 test by claude", "time": "2026-12-25T08:44:10+00:00"}
+{"commit": "8632cdd39e13eb11798c5e617a293e33d8c35c3c", "context": "CTX-F-EXEC-2", "event": "evidence:pass", "note": "EVD-EXEC2-OPENMP-3 test by claude", "time": "2026-12-25T08:44:15+00:00"}
+{"commit": "8632cdd39e13eb11798c5e617a293e33d8c35c3c", "context": "CTX-F-EXEC-2", "event": "evidence:pass", "note": "EVD-EXEC2-RELEASE-CLANG-1 test by claude", "time": "2026-12-25T08:44:20+00:00"}
+{"commit": "8632cdd39e13eb11798c5e617a293e33d8c35c3c", "context": "CTX-F-EXEC-2", "event": "evidence:pass", "note": "EVD-EXEC2-RELEASE-GCC-1 test by claude", "time": "2026-12-25T08:44:26+00:00"}
+{"commit": "8632cdd39e13eb11798c5e617a293e33d8c35c3c", "context": "CTX-F-EXEC-2", "event": "evidence:pass", "note": "EVD-EXEC2-REVIEW-5 review by codex", "time": "2026-12-25T08:47:33+00:00"}

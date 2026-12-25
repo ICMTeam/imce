@@ -6,3 +6,10 @@
 {"commit": "c4c397f6b1bafe0f93fc892957c6906d6aca2380", "context": "CTX-F-LINALG", "event": "claim:seal", "note": "CLM-LINALG-SPACES", "time": "2026-12-23T22:43:08+00:00"}
 {"commit": "c4c397f6b1bafe0f93fc892957c6906d6aca2380", "context": "CTX-F-LINALG", "event": "glue", "manifest_hash": "1064b121759a1cd377c24a5555e4da0315b56bb380f9b6780766c166291550fa", "time": "2026-12-23T22:43:10+00:00"}
 {"commit": "29643a1b632c5021fdd8fd2b339192520527d042", "context": "CTX-F-LINALG", "event": "status:active", "implementer": "claude", "time": "2026-12-25T04:13:19+00:00"}
+{"commit": "8632cdd39e13eb11798c5e617a293e33d8c35c3c", "context": "CTX-F-LINALG", "event": "evidence:pass", "note": "EVD-LINALG-DEBUG-CLANG-3 test by claude", "time": "2026-12-25T08:44:31+00:00"}
+{"commit": "8632cdd39e13eb11798c5e617a293e33d8c35c3c", "context": "CTX-F-LINALG", "event": "evidence:pass", "note": "EVD-LINALG-DEBUG-GCC-3 test by claude", "time": "2026-12-25T08:44:36+00:00"}
+{"commit": "8632cdd39e13eb11798c5e617a293e33d8c35c3c", "context": "CTX-F-LINALG", "event": "evidence:fail", "note": "EVD-LINALG-DEVICE-3 test by claude", "time": "2026-12-25T08:44:41+00:00"}
+{"commit": "8632cdd39e13eb11798c5e617a293e33d8c35c3c", "context": "CTX-F-LINALG", "event": "evidence:pass", "note": "EVD-LINALG-REFERENCES-3 test by claude", "time": "2026-12-25T08:44:46+00:00"}
+{"commit": "8632cdd39e13eb11798c5e617a293e33d8c35c3c", "context": "CTX-F-LINALG", "event": "evidence:pass", "note": "EVD-LINALG-RELEASE-CLANG-3 test by claude", "time": "2026-12-25T08:44:51+00:00"}
+{"commit": "8632cdd39e13eb11798c5e617a293e33d8c35c3c", "context": "CTX-F-LINALG", "event": "evidence:pass", "note": "EVD-LINALG-RELEASE-GCC-3 test by claude", "time": "2026-12-25T08:44:56+00:00"}
+{"commit": "8632cdd39e13eb11798c5e617a293e33d8c35c3c", "context": "CTX-F-LINALG", "event": "evidence:pass", "note": "EVD-LINALG-REVIEW-10 review by codex", "time": "2026-12-25T08:47:37+00:00"}

@@ -1,0 +1,77 @@
+kind: Evidence
+id: EVD-EXEC2-RELEASE-GCC-1
+type: test
+by: claude
+verdict: pass
+commit: 8632cdd39e13eb11798c5e617a293e33d8c35c3c
+command: rm -rf build/cpu-release-g++-15 && export CXX=g++-15 && cmake --preset
+  cpu-release -DIMCE_REQUIRE_DOXYGEN=ON && cmake --build --preset cpu-release &&
+  ctest --preset cpu-release
+recorded_at: '2026-12-25T08:44:25+00:00'
+sources:
+- path: .imce-evidence/CTX-F-FACTOR/round-RELEASE-GCC-1798178165.log
+  sha256: a955384d8e813cc362fd904893a58017d38cb267ebd4e792e3bf1168911b7c56
+  size: 108057
+  excerpt: '427/432 Test #427: imce.architecture.consumer_mutant.include_above_root_spelling
+    ..................   Passed   13.54 sec
+
+    428/432 Test #428: imce.architecture.consumer_mutant.wp_include_above .............................   Passed   12.16
+    sec
+
+    429/432 Test #429: imce.architecture.consumer_mutant.wl_libdir_above ..............................   Passed   12.35
+    sec
+
+    430/432 Test #430: imce.capabilities.manifest .....................................................   Passed    0.43
+    sec
+
+    431/432 Test #431: imce.capabilities.providers ....................................................   Passed    0.27
+    sec
+
+    432/432 Test #432: imce.capabilities.mutants ......................................................   Passed    6.22
+    sec
+
+    100% tests passed out of 432
+
+    Label Time Summary:
+
+    architecture    = 128.16 sec*proc (30 tests)
+
+    build           = 9445.17 sec*proc (139 tests)
+
+    capabilities    =   6.92 sec*proc (3 tests)
+
+    docs            =   1.95 sec*proc (34 tests)
+
+    engine          =  17.63 sec*proc (31 tests)
+
+    foundation      =  57.17 sec*proc (137 tests)
+
+    kernels         =  30.38 sec*proc (48 tests)
+
+    once            = 9136.63 sec*proc (57 tests)
+
+    policy          = 9445.17 sec*proc (139 tests)
+
+    solvers         =   3.46 sec*proc (8 tests)
+
+    Total Test time (real) = 2876.75 sec
+
+    exit: 0'
+tested_inputs:
+  foundation: 3bed8f93b611208a70085d0032d5748e70044bf316dd9d8ac272cbc988c7f1f9
+  foundation/runtime: 36cf9b6e96dcf82c53da808c0e8a5c57a98c803686924023ec4e72c826bca807
+  foundation/runtime/exec2: 0d973464dd968ef5b3c8ff5d4ee60a3219dc653b0c690e6040579be7d8a0afd5
+  research/interfaces/execution-2.json: 21859290945f2aac8a90fbb320e1bae392e8730b4d27d54fa103e75db1908364
+supports:
+- CLM-EXEC2-PRIMITIVES
+- CLM-EXEC2-REPRODUCIBLE
+- CLM-EXEC2-EXTENSIBLE
+claim_specs:
+  CLM-EXEC2-PRIMITIVES: 0864227c917b9d96c9346c5b7d08beaad0d787b340020915301660eb494dbf38
+  CLM-EXEC2-REPRODUCIBLE: 428f56be3897f8b72562c5600a490e69526258caf7b5132d8e329931e4885211
+  CLM-EXEC2-EXTENSIBLE: 172e56d279eb1df51bb3936131b4c0d8c3b3b8fe5a6d4bad296e728334f67e7a
+config: gcc-15
+input_exports:
+  CTX-F-RUNTIME: 724d141459816ca9422c7d28b0ca1bf51b8d7bb4a96a63ca98bd572cde9e6860
+  CTX-SCOPE-2: 93506356488c31178af37485d4681fca99c18762337fae856813b8fcfb89dffb
+subject: 8100ae9cf0bd93d345700e22480bcf178c7e4996ed13cb41f6770645da4cadaa
