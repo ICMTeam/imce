@@ -16,3 +16,8 @@
 {"commit": "0d621f0010521bd64b3c95e4fcd852ad380cd43c", "context": "CTX-F-LINALG", "event": "evidence:fail", "note": "EVD-LINALG-DEVICE-4 test by claude", "time": "2026-12-25T09:38:45+00:00"}
 {"commit": "0ce1c0fda6ce2035400a51878899414bad5136e0", "context": "CTX-F-LINALG", "event": "evidence:fail", "note": "EVD-LINALG-DEVICE-5 test by claude", "time": "2026-12-25T10:32:51+00:00"}
 {"commit": "6568ac099bf56b8245f1ea68b9849dc2e9f8a529", "context": "CTX-F-LINALG", "event": "evidence:fail", "note": "EVD-LINALG-DEVICE-6 test by claude", "time": "2026-12-25T11:58:07+00:00"}
+{"commit": "d3507228e8ae66a745782c0f5c47f00583298db7", "context": "CTX-F-LINALG", "event": "evidence:pass", "note": "EVD-LINALG-DEVICE-7 test by claude", "time": "2026-12-25T13:19:49+00:00"}
+{"commit": "d3507228e8ae66a745782c0f5c47f00583298db7", "context": "CTX-F-LINALG", "event": "claim:seal", "note": "CLM-LINALG-NUMPY", "time": "2026-12-25T13:19:59+00:00"}
+{"commit": "d3507228e8ae66a745782c0f5c47f00583298db7", "context": "CTX-F-LINALG", "event": "claim:seal", "note": "CLM-LINALG-SPACES", "time": "2026-12-25T13:20:00+00:00"}
+{"commit": "d3507228e8ae66a745782c0f5c47f00583298db7", "context": "CTX-F-LINALG", "event": "claim:seal", "note": "CLM-LINALG-CHECKS", "time": "2026-12-25T13:20:00+00:00"}
+{"commit": "d3507228e8ae66a745782c0f5c47f00583298db7", "context": "CTX-F-LINALG", "event": "glue", "manifest_hash": "dfb520f374568cda8aa00c2d59bcad82d24cd046b0349a973ce865760c91e5e2", "time": "2026-12-25T13:20:08+00:00"}

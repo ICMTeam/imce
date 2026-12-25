@@ -28,3 +28,8 @@
 {"commit": "0d621f0010521bd64b3c95e4fcd852ad380cd43c", "context": "CTX-F-EXEC-2", "event": "evidence:fail", "note": "EVD-EXEC2-DEVICE-4 test by claude", "time": "2026-12-25T09:38:39+00:00"}
 {"commit": "0ce1c0fda6ce2035400a51878899414bad5136e0", "context": "CTX-F-EXEC-2", "event": "evidence:fail", "note": "EVD-EXEC2-DEVICE-5 test by claude", "time": "2026-12-25T10:32:45+00:00"}
 {"commit": "6568ac099bf56b8245f1ea68b9849dc2e9f8a529", "context": "CTX-F-EXEC-2", "event": "evidence:fail", "note": "EVD-EXEC2-DEVICE-6 test by claude", "time": "2026-12-25T11:58:01+00:00"}
+{"commit": "d3507228e8ae66a745782c0f5c47f00583298db7", "context": "CTX-F-EXEC-2", "event": "evidence:pass", "note": "EVD-EXEC2-DEVICE-7 test by claude", "time": "2026-12-25T13:19:44+00:00"}
+{"commit": "d3507228e8ae66a745782c0f5c47f00583298db7", "context": "CTX-F-EXEC-2", "event": "claim:seal", "note": "CLM-EXEC2-PRIMITIVES", "time": "2026-12-25T13:19:57+00:00"}
+{"commit": "d3507228e8ae66a745782c0f5c47f00583298db7", "context": "CTX-F-EXEC-2", "event": "claim:seal", "note": "CLM-EXEC2-REPRODUCIBLE", "time": "2026-12-25T13:19:58+00:00"}
+{"commit": "d3507228e8ae66a745782c0f5c47f00583298db7", "context": "CTX-F-EXEC-2", "event": "claim:seal", "note": "CLM-EXEC2-EXTENSIBLE", "time": "2026-12-25T13:19:59+00:00"}
+{"commit": "d3507228e8ae66a745782c0f5c47f00583298db7", "context": "CTX-F-EXEC-2", "event": "glue", "manifest_hash": "c38c9f946a8433ef088a73f751ecb0f1cae5539d5358b859e23c1f1ecf4f1e00", "time": "2026-12-25T13:20:07+00:00"}

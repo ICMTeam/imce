@@ -1,0 +1,78 @@
+kind: Evidence
+id: EVD-EXEC2-DEVICE-7
+type: test
+by: claude
+verdict: pass
+commit: d3507228e8ae66a745782c0f5c47f00583298db7
+command: rm -rf build/cuda-gcc-debug && cmake --preset cuda-gcc-debug -DIMCE_REQUIRE_DOXYGEN=ON
+  && cmake --build --preset cuda-gcc-debug && ctest --test-dir build/cuda-gcc-debug
+  --timeout 7200 && rm -rf build/cuda-gcc-release && cmake --preset cuda-gcc-release
+  -DIMCE_REQUIRE_DOXYGEN=ON && cmake --build --preset cuda-gcc-release && ctest
+  --test-dir build/cuda-gcc-release --timeout 7200 (RTX 3060)
+recorded_at: '2026-12-25T13:19:44+00:00'
+sources:
+- path: .imce-evidence/CTX-F-FACTOR/round-DEVICE-1798199899.log
+  sha256: 52b432415c800a2f149ed4cbaf5970e3b0c6192bac255df2c55443b4415295a2
+  size: 230993
+  excerpt: '461/465 Test #461: imce.architecture.consumer_mutant.wp_include_above
+    .............................   Passed   12.28 sec
+
+    462/465 Test #462: imce.architecture.consumer_mutant.wl_libdir_above ..............................   Passed   12.21
+    sec
+
+    463/465 Test #463: imce.capabilities.manifest .....................................................   Passed    0.41
+    sec
+
+    464/465 Test #464: imce.capabilities.providers ....................................................   Passed    0.26
+    sec
+
+    465/465 Test #465: imce.capabilities.mutants ......................................................   Passed    5.32
+    sec
+
+    100% tests passed out of 465
+
+    Label Time Summary:
+
+    architecture    = 115.54 sec*proc (30 tests)
+
+    build           = 6086.59 sec*proc (139 tests)
+
+    capabilities    =   5.99 sec*proc (3 tests)
+
+    docs            =   1.95 sec*proc (34 tests)
+
+    engine          =  17.39 sec*proc (31 tests)
+
+    foundation      = 107.89 sec*proc (170 tests)
+
+    gpu             =  51.48 sec*proc (70 tests)
+
+    kernels         =  30.96 sec*proc (48 tests)
+
+    once            = 5857.28 sec*proc (57 tests)
+
+    policy          = 6086.59 sec*proc (139 tests)
+
+    solvers         =   3.26 sec*proc (8 tests)
+
+    Total Test time (real) = 2009.24 sec
+
+    exit: 0'
+tested_inputs:
+  foundation: 3bed8f93b611208a70085d0032d5748e70044bf316dd9d8ac272cbc988c7f1f9
+  foundation/runtime: 36cf9b6e96dcf82c53da808c0e8a5c57a98c803686924023ec4e72c826bca807
+  foundation/runtime/exec2: 0d973464dd968ef5b3c8ff5d4ee60a3219dc653b0c690e6040579be7d8a0afd5
+  research/interfaces/execution-2.json: 21859290945f2aac8a90fbb320e1bae392e8730b4d27d54fa103e75db1908364
+supports:
+- CLM-EXEC2-PRIMITIVES
+- CLM-EXEC2-REPRODUCIBLE
+- CLM-EXEC2-EXTENSIBLE
+claim_specs:
+  CLM-EXEC2-PRIMITIVES: 0864227c917b9d96c9346c5b7d08beaad0d787b340020915301660eb494dbf38
+  CLM-EXEC2-REPRODUCIBLE: 428f56be3897f8b72562c5600a490e69526258caf7b5132d8e329931e4885211
+  CLM-EXEC2-EXTENSIBLE: 172e56d279eb1df51bb3936131b4c0d8c3b3b8fe5a6d4bad296e728334f67e7a
+config: cuda-sm86
+input_exports:
+  CTX-F-RUNTIME: 724d141459816ca9422c7d28b0ca1bf51b8d7bb4a96a63ca98bd572cde9e6860
+  CTX-SCOPE-2: 93506356488c31178af37485d4681fca99c18762337fae856813b8fcfb89dffb
+subject: 8100ae9cf0bd93d345700e22480bcf178c7e4996ed13cb41f6770645da4cadaa
