@@ -7,40 +7,41 @@ statement: 'LAPACK (host, CMake option IMCE_WITH_LAPACK) and cuSOLVER (device, I
   with entries in docs/dependencies.json (providers: LAPACK 3.11, found with find_package(LAPACK);
   cuSOLVER 12.0 from the CUDA Toolkit, CUDA::cusolver, linked dynamically). LAPACK
   serves every routine through its LP64 interface (extents and leading dimensions
-  above INT_MAX refused with kOverflow before any write); cuSOLVER serves LuFactor, LuSolve, CholeskyFactor, CholeskySolve,
-  QrFactor, QrApplyQ, SingularValues and Svd with rows >= cols, and SymmetricEigen,
-  and the other routines refuse device operands with kUnsupported. FactorProviderBuilt,
-  SelectFactorProvider and SelectedFactorProvider report and select the provider
-  of each space; a built provider is the default of its space. The singular threshold
-  and the input checks are applied by the IMCE code to every provider. factor_parity_test.cc
-  shows, on the same inputs, the matrix families and bounds stated at the top of
-  that test: matrices U diag(sigma) V^T and Q diag(lambda) Q^T with sigma or |lambda|
-  spread over [1, 10] for the solves, inverses, determinants, QR and least squares
-  (k = ||A||_F ||A^+||_F from those values, at least the order of the matrix, eta
-  = 10 n u, 20 n u for QR and least squares), a rank-deficient matrix with singular
-  values in [0.5, 10] and 0, a symmetric matrix with eigenvalues in [-10, 10] (one
-  repeated), a normal 4 x 4 matrix with eigenvalues 1 +- 2i, -3 and 1/2, and a random
-  10 x 6 matrix with graded columns for pivoted QR (k computed in long double). Each
-  provider is within the bounds of factor_test.cc as the IMCE implementation is;
-  least-squares solutions (14 x 6 inconsistent, 6 x 14 consistent) are each within
-  2 (k eta ||x*|| + k^2 eta ||r*|| / ||A||) of the exact solution x* of the rounded
-  input computed in long double (r* its residual); determinants each within 2 n k
-  eta |d*| of the determinant d* of the rounded input in long double; general eigenvalues
-  each within 20 n u s of the exact spectrum under the best one-to-one matching
-  (a value that is not finite matches nothing);
-  and provider and IMCE results agree within solutions and inverses 4 k eta ||X||,
-  least squares twice the bound above, R of QR and of pivoted QR 4 k eta ||A||, determinants
-  4 n k eta |d|, singular values and eigenvalues 2 (20 n u) s (general eigenvalues
-  under the best matching), pivoted QR with the same permutation and orthogonal Q;
-  the factors of either can be passed to the solves of the other; singular and indefinite
-  reports agree, and the Cholesky pivot is reported at d = tau and at the number
-  below and accepted at the number above on every path; LAPACK refuses a 0 x (INT_MAX
-  + 1) factor in QrApplyQ and an inverse output of leading dimension INT_MAX + 1
-  with kOverflow, the latter without writing A or the pivots. In the build with LAPACK (Reference LAPACK 3.11.0 interface of OpenBLAS
-  0.3.34, g++-15) and in the CUDA release build with cuSOLVER (CUDA 13.3, RTX 3060,
-  sm_86) the parity tests pass, as do factor_test.cc and factor_checks_test.cc; in
-  builds without a provider the parity test only checks that it is not built in.
-  Agreement is within the stated bounds, not bitwise.'
+  above INT_MAX refused with kOverflow before any write); cuSOLVER serves LuFactor,
+  LuSolve, CholeskyFactor, CholeskySolve, QrFactor, QrApplyQ, SingularValues and
+  Svd with rows >= cols, and SymmetricEigen, and the other routines refuse device
+  operands with kUnsupported. FactorProviderBuilt, SelectFactorProvider and SelectedFactorProvider
+  report and select the provider of each space; a built provider is the default
+  of its space. The singular threshold and the input checks are applied by the IMCE
+  code to every provider. factor_parity_test.cc shows, on the same inputs, the matrix
+  families and bounds stated at the top of that test: matrices U diag(sigma) V^T
+  and Q diag(lambda) Q^T with sigma or |lambda| spread over [1, 10] for the solves,
+  inverses, determinants, QR and least squares (k = ||A||_F ||A^+||_F from those
+  values, at least the order of the matrix, eta = 10 n u, 20 n u for QR and least
+  squares), a rank-deficient matrix with singular values in [0.5, 10] and 0, a symmetric
+  matrix with eigenvalues in [-10, 10] (one repeated), a normal 4 x 4 matrix with
+  eigenvalues 1 +- 2i, -3 and 1/2, and a random 10 x 6 matrix with graded columns
+  for pivoted QR (k computed in long double). Each provider is within the bounds
+  of factor_test.cc as the IMCE implementation is; least-squares solutions (14 x
+  6 inconsistent, 6 x 14 consistent) are each within 2 (k eta ||x*|| + k^2 eta ||r*||
+  / ||A||) of the exact solution x* of the rounded input computed in long double
+  (r* its residual); determinants each within 2 n k eta |d*| of the determinant
+  d* of the rounded input in long double; general eigenvalues each within 20 n u
+  s of the exact spectrum under the best one-to-one matching (a value that is not
+  finite matches nothing); and provider and IMCE results agree within solutions
+  and inverses 4 k eta ||X||, least squares twice the bound above, R of QR and of
+  pivoted QR 4 k eta ||A||, determinants 4 n k eta |d|, singular values and eigenvalues
+  2 (20 n u) s (general eigenvalues under the best matching), pivoted QR with the
+  same permutation and orthogonal Q; the factors of either can be passed to the
+  solves of the other; singular and indefinite reports agree, and the Cholesky pivot
+  is reported at d = tau and at the number below and accepted at the number above
+  on every path; LAPACK refuses a 0 x (INT_MAX + 1) factor in QrApplyQ and an inverse
+  output of leading dimension INT_MAX + 1 with kOverflow, the latter without writing
+  A or the pivots. In the build with LAPACK (Reference LAPACK 3.11.0 interface of
+  OpenBLAS 0.3.34, g++-15) and in the CUDA release build with cuSOLVER (CUDA 13.3,
+  RTX 3060, sm_86) the parity tests pass, as do factor_test.cc and factor_checks_test.cc;
+  in builds without a provider the parity test only checks that it is not built
+  in. Agreement is within the stated bounds, not bitwise.'
 status: verified
 inputs:
 - foundation/linalg/factor
@@ -54,3 +55,13 @@ evidence:
 - EVD-FACTOR-LAPACK-1
 - EVD-FACTOR-CUSOLVER-1
 - EVD-FACTOR-REVIEW-6
+input_hashes:
+  claim: 74ec055692e4ca29739c05f08de1f76e928b36565d505292b9252527b9faf094
+  docs/dependencies.json: 6c3ab1d920b7ba537cd7635c558107ed0007d7065ffc4a67894dc198bda62676
+  foundation: 4572226c340e0ead9411ef959c34caad0f7f3bde4166342d1d51b24963a89d3f
+  foundation/linalg: 997476784cadab7a08cad982da2a06802e1830bafc1fcd3b6e4286c5f0bd7570
+  foundation/linalg/factor: c6b297b3a4baed6c4e7f9dd6a6a0be745a53f62866384c37c27972eb466a5c97
+  foundation/sparse: 63becb138083f9f7404ee9229a6407b92728870c8371b96a8e141979b0b69e9e
+  foundation/sparse/cusparse: 9947dfe8b6f292d5df3acb26df2ce9c1fa332cf3b07880592e2764c3eeb2a16f
+sealed_at: '2026-12-25T23:11:25+00:00'
+sealed_commit: a880990e0bab0b93c2de78a0898c7695fb111cd4

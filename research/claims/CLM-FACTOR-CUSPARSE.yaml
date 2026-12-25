@@ -8,28 +8,29 @@ statement: 'sparse_cusparse.h (foundation/sparse/cusparse) is an optional cuSPAR
   in docs/dependencies.json (cuSPARSE 12.0 from the CUDA Toolkit, CUDA::cusparse,
   linked dynamically). CusparseMv, CusparseMm and CusparseTriangularSolve take the
   arguments of SparseMv, SparseMm and SparseTriangularSolve (float, double, Complex<float>,
-  Complex<double>, CSR with 64-bit indices) and compute them on the device with cusparseSpMV,
-  cusparseSpMM and cusparseSpSV, completing before they return; CusparseProviderBuilt
+  Complex<double>, CSR with 64-bit indices) and compute them on the device with
+  cusparseSpMV, cusparseSpMM and cusparseSpSV, completing before they return; CusparseProviderBuilt
   tells whether the provider is built. They are separate routines: sparse_blas.h
-  (CTX-F-SPARSE) is unchanged and always runs the IMCE kernels, so the provider is
-  chosen by calling these routines, not by a selection inside sparse_blas.h. The
-  checks of sparse_blas.h come first with its error codes, then a layout cuSPARSE
+  (CTX-F-SPARSE) is unchanged and always runs the IMCE kernels, so the provider
+  is chosen by calling these routines, not by a selection inside sparse_blas.h.
+  The checks of sparse_blas.h come first with its error codes, then a layout cuSPARSE
   cannot describe (a strided vector with more than one element, a dense matrix that
   is neither column-major nor row-major with a leading dimension, or B and C without
   a common order, where a dimension of extent 1 has either stride and a matrix without
   elements has both orders) is refused with kInvalidArgument, any call without the
   provider with kUnavailable, and host operands with kMemoryAccess; a refusal writes
-  nothing. The conventions of sparse_blas.h for alpha = 0, beta = 0, alpha = 0 with beta
-  = 1 (NaN in C kept), a matrix without entries, a product without columns, the unused triangle and a unit diagonal hold
-  (cusparse_test.cc, exact small-integer data, entries that must not be read set
-  to NaN). cusparse_parity_test.cc shows, on pseudo-random data that round, that
-  the results of the provider and of the IMCE device kernels each satisfy the bound
-  stated in sparse_blas.h (products gamma(k_r + 6), triangular solve residual gamma(k_r
-  + 10)), evaluated in long double, and agree within twice the product bound, or,
-  for the solve, within |T^-1| times the sum of the two residual bounds. These tests
-  pass in the CUDA release build with IMCE_WITH_CUSPARSE=ON (CUDA 13.3, RTX 3060,
-  sm_86); in the CUDA builds without the provider and in the CPU builds the tests
-  check the refusals. Agreement is within the stated bounds, not bitwise.'
+  nothing. The conventions of sparse_blas.h for alpha = 0, beta = 0, alpha = 0 with
+  beta = 1 (NaN in C kept), a matrix without entries, a product without columns,
+  the unused triangle and a unit diagonal hold (cusparse_test.cc, exact small-integer
+  data, entries that must not be read set to NaN). cusparse_parity_test.cc shows,
+  on pseudo-random data that round, that the results of the provider and of the
+  IMCE device kernels each satisfy the bound stated in sparse_blas.h (products gamma(k_r
+  + 6), triangular solve residual gamma(k_r + 10)), evaluated in long double, and
+  agree within twice the product bound, or, for the solve, within |T^-1| times the
+  sum of the two residual bounds. These tests pass in the CUDA release build with
+  IMCE_WITH_CUSPARSE=ON (CUDA 13.3, RTX 3060, sm_86); in the CUDA builds without
+  the provider and in the CPU builds the tests check the refusals. Agreement is
+  within the stated bounds, not bitwise.'
 status: verified
 inputs:
 - foundation/sparse/cusparse
@@ -42,3 +43,13 @@ evidence:
 - EVD-FACTOR-DEVICE-1
 - EVD-FACTOR-CUSOLVER-1
 - EVD-FACTOR-REVIEW-6
+input_hashes:
+  claim: 20e205d6dab9c2aacbd9ca69ca7ab8175d1d985e47f426ef7eaee0e803582cab
+  docs/dependencies.json: 6c3ab1d920b7ba537cd7635c558107ed0007d7065ffc4a67894dc198bda62676
+  foundation: 4572226c340e0ead9411ef959c34caad0f7f3bde4166342d1d51b24963a89d3f
+  foundation/linalg: 997476784cadab7a08cad982da2a06802e1830bafc1fcd3b6e4286c5f0bd7570
+  foundation/linalg/factor: c6b297b3a4baed6c4e7f9dd6a6a0be745a53f62866384c37c27972eb466a5c97
+  foundation/sparse: 63becb138083f9f7404ee9229a6407b92728870c8371b96a8e141979b0b69e9e
+  foundation/sparse/cusparse: 9947dfe8b6f292d5df3acb26df2ce9c1fa332cf3b07880592e2764c3eeb2a16f
+sealed_at: '2026-12-25T23:11:25+00:00'
+sealed_commit: a880990e0bab0b93c2de78a0898c7695fb111cd4

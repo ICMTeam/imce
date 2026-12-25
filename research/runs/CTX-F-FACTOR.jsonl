@@ -14,3 +14,7 @@
 {"commit": "960b867040bf6c08cd474ce797490725f80de009", "context": "CTX-F-FACTOR", "event": "evidence:pass", "note": "EVD-FACTOR-LAPACK-1 test by claude", "time": "2026-12-25T23:10:33+00:00"}
 {"commit": "960b867040bf6c08cd474ce797490725f80de009", "context": "CTX-F-FACTOR", "event": "evidence:pass", "note": "EVD-FACTOR-RELEASE-CLANG-1 test by claude", "time": "2026-12-25T23:10:39+00:00"}
 {"commit": "960b867040bf6c08cd474ce797490725f80de009", "context": "CTX-F-FACTOR", "event": "evidence:pass", "note": "EVD-FACTOR-RELEASE-GCC-1 test by claude", "time": "2026-12-25T23:10:44+00:00"}
+{"commit": "a880990e0bab0b93c2de78a0898c7695fb111cd4", "context": "CTX-F-FACTOR", "event": "claim:seal", "note": "CLM-FACTOR-ROUTINES", "time": "2026-12-25T23:11:24+00:00"}
+{"commit": "a880990e0bab0b93c2de78a0898c7695fb111cd4", "context": "CTX-F-FACTOR", "event": "claim:seal", "note": "CLM-FACTOR-PROVIDERS", "time": "2026-12-25T23:11:25+00:00"}
+{"commit": "a880990e0bab0b93c2de78a0898c7695fb111cd4", "context": "CTX-F-FACTOR", "event": "claim:seal", "note": "CLM-FACTOR-CUSPARSE", "time": "2026-12-25T23:11:25+00:00"}
+{"commit": "a880990e0bab0b93c2de78a0898c7695fb111cd4", "context": "CTX-F-FACTOR", "event": "glue", "manifest_hash": "cd7d7fb7ddba476c355c2d60f4bac58aee155903704e33cc8bb8e548d19c6166", "time": "2026-12-25T23:11:27+00:00"}
