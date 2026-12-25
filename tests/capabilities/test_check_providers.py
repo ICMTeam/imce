@@ -105,11 +105,12 @@ class ProviderCheckTests(unittest.TestCase):
         self.assertFails("cuSPARSE: node CTX-NONE is not a context")
 
     def test_extension_must_lie_in_the_module(self) -> None:
-        # Review 30, B2: a provider node that does not build the module must
-        # extend it; CTX-F-BLAS23's output lies inside foundation/linalg, not
-        # inside the output of CTX-F-SPARSE, which builds foundation.sparse.
-        self.edit(cp.ADR, "on the device | CTX-F-FACTOR |", "on the device | CTX-F-BLAS23 |")
-        self.assertFails("cuSPARSE: node CTX-F-BLAS23 does not build foundation.sparse")
+        # Review 30, B2, and review 34, B3: with CTX-F-SPARSE still an input,
+        # an output beside foundation/sparse (a shared name prefix, no
+        # separator) is no extension of foundation.sparse.
+        self.edit("research/contexts/CTX-F-FACTOR.yaml", "  - foundation/sparse/cusparse\n",
+                  "  - foundation/sparse-other/cusparse\n")
+        self.assertFails("cuSPARSE: node CTX-F-FACTOR does not build foundation.sparse")
 
     def test_extension_needs_the_module_owner_as_input(self) -> None:
         # Review 30, B2: nesting alone is not an extension; the module's
