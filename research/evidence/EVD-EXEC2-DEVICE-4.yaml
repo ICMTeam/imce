@@ -1,0 +1,73 @@
+kind: Evidence
+id: EVD-EXEC2-DEVICE-4
+type: test
+by: claude
+verdict: fail
+commit: 0d621f0010521bd64b3c95e4fcd852ad380cd43c
+command: rm -rf build/cuda-gcc-debug && cmake --preset cuda-gcc-debug -DIMCE_REQUIRE_DOXYGEN=ON
+  && cmake --build --preset cuda-gcc-debug && ctest --test-dir build/cuda-gcc-debug
+  --timeout 7200 && rm -rf build/cuda-gcc-release && cmake --preset cuda-gcc-release
+  -DIMCE_REQUIRE_DOXYGEN=ON && cmake --build --preset cuda-gcc-release && ctest
+  --test-dir build/cuda-gcc-release --timeout 7200 (RTX 3060)
+recorded_at: '2026-12-25T09:38:38+00:00'
+sources:
+- path: .imce-evidence/CTX-F-FACTOR/round-DEVICE-1798188465.log
+  sha256: 4c51cb1ba4fbf22e101f61725468026a81e0d797206500c5729a19dfdb1f4f9e
+  size: 145797
+  excerpt: '[133/263] Building CXX object engine/assess/CMakeFiles/imce.engine.assess.interface_test.dir/tests/interface_test.cc.o
+
+    [134/263] Building CXX object kernels/time/semidiscrete/CMakeFiles/imce.kernels.time.semidiscrete.imex_test.dir/tests/imex_test.cc.o
+
+    [135/263] Building CXX object engine/assess/CMakeFiles/imce.engine.assess.table_test.dir/tests/table_test.cc.o
+
+    [136/263] Building CUDA object foundation/sparse/CMakeFiles/imce.foundation.sparse.sparse_blas_test.dir/tests/cuda/sparse_blas_test.cu.o
+
+    [137/263] Building CXX object solvers/ode/CMakeFiles/imce.solvers.ode.relaxation_test.dir/tests/relaxation_test.cc.o
+
+    [138/263] Building CXX object engine/catalog/CMakeFiles/imce.engine.catalog.card_test.dir/tests/card_test.cc.o
+
+    [139/263] Building CXX object engine/catalog/CMakeFiles/imce.engine.catalog.filter_test.dir/tests/filter_test.cc.o
+
+    [140/263] Building CXX object engine/catalog/CMakeFiles/imce.engine.catalog.fixtures_test.dir/tests/fixtures_test.cc.o
+
+    [141/263] Building CXX object engine/request/CMakeFiles/imce.engine.request.semantic_test.dir/tests/semantic_test.cc.o
+
+    [142/263] Building CXX object engine/record/CMakeFiles/imce.engine.record.export_test.dir/tests/export_test.cc.o
+
+    [143/263] Building CXX object engine/request/CMakeFiles/imce.engine.request.fixtures_test.dir/tests/fixtures_test.cc.o
+
+    [144/263] Building CXX object engine/select/CMakeFiles/imce.engine.select.interface_test.dir/tests/interface_test.cc.o
+
+    [151/263] Building CXX object engine/select/CMakeFiles/imce.engine.select.rule_test.dir/tests/rule_test.cc.o
+
+    [158/263] Building CXX object engine/select/CMakeFiles/imce.engine.select.select_test.dir/tests/select_test.cc.o
+
+    [159/263] Building CXX object engine/run/CMakeFiles/imce.engine.run.interface_test.dir/tests/interface_test.cc.o
+
+    [179/263] Building CXX object engine/run/CMakeFiles/imce.engine.run.charges_test.dir/tests/charges_test.cc.o
+
+    [190/263] Building CXX object engine/select/CMakeFiles/imce.engine.select.trials_test.dir/tests/trials_test.cc.o
+
+    [191/263] Building CXX object engine/run/CMakeFiles/imce.engine.run.retry_test.dir/tests/retry_test.cc.o
+
+    [202/263] Building CXX object engine/record/CMakeFiles/imce.engine.record.replay_test.dir/tests/replay_test.cc.o
+
+    exit: 1'
+tested_inputs:
+  foundation: 3bed8f93b611208a70085d0032d5748e70044bf316dd9d8ac272cbc988c7f1f9
+  foundation/runtime: 36cf9b6e96dcf82c53da808c0e8a5c57a98c803686924023ec4e72c826bca807
+  foundation/runtime/exec2: 0d973464dd968ef5b3c8ff5d4ee60a3219dc653b0c690e6040579be7d8a0afd5
+  research/interfaces/execution-2.json: 21859290945f2aac8a90fbb320e1bae392e8730b4d27d54fa103e75db1908364
+supports:
+- CLM-EXEC2-PRIMITIVES
+- CLM-EXEC2-REPRODUCIBLE
+- CLM-EXEC2-EXTENSIBLE
+claim_specs:
+  CLM-EXEC2-PRIMITIVES: 0864227c917b9d96c9346c5b7d08beaad0d787b340020915301660eb494dbf38
+  CLM-EXEC2-REPRODUCIBLE: 428f56be3897f8b72562c5600a490e69526258caf7b5132d8e329931e4885211
+  CLM-EXEC2-EXTENSIBLE: 172e56d279eb1df51bb3936131b4c0d8c3b3b8fe5a6d4bad296e728334f67e7a
+config: cuda-sm86
+input_exports:
+  CTX-F-RUNTIME: 724d141459816ca9422c7d28b0ca1bf51b8d7bb4a96a63ca98bd572cde9e6860
+  CTX-SCOPE-2: 93506356488c31178af37485d4681fca99c18762337fae856813b8fcfb89dffb
+subject: 8100ae9cf0bd93d345700e22480bcf178c7e4996ed13cb41f6770645da4cadaa

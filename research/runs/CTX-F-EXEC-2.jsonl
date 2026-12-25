@@ -25,3 +25,4 @@
 {"commit": "8632cdd39e13eb11798c5e617a293e33d8c35c3c", "context": "CTX-F-EXEC-2", "event": "evidence:pass", "note": "EVD-EXEC2-RELEASE-CLANG-1 test by claude", "time": "2026-12-25T08:44:20+00:00"}
 {"commit": "8632cdd39e13eb11798c5e617a293e33d8c35c3c", "context": "CTX-F-EXEC-2", "event": "evidence:pass", "note": "EVD-EXEC2-RELEASE-GCC-1 test by claude", "time": "2026-12-25T08:44:26+00:00"}
 {"commit": "8632cdd39e13eb11798c5e617a293e33d8c35c3c", "context": "CTX-F-EXEC-2", "event": "evidence:pass", "note": "EVD-EXEC2-REVIEW-5 review by codex", "time": "2026-12-25T08:47:33+00:00"}
+{"commit": "0d621f0010521bd64b3c95e4fcd852ad380cd43c", "context": "CTX-F-EXEC-2", "event": "evidence:fail", "note": "EVD-EXEC2-DEVICE-4 test by claude", "time": "2026-12-25T09:38:39+00:00"}
