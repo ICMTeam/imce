@@ -18,18 +18,24 @@ acceptance:
     maps and point classification; segment-plane, segment-segment and convex-cell
     intersection.
 - id: A2
-  text: 'Numeric contract (lead decision, 23 December 2026). Domain: every input
-    number is finite and is either zero or has magnitude between 2^-500 and 2^500;
-    each function refuses any other input with an error status, and each refusal
-    is tested. Inside the domain results are backward stable, not exact: a result
-    is the exact result for inputs perturbed by a documented relative amount of
-    a few units in the last place, and compensated or extended-precision arithmetic
-    is not required. Predicates (point classification, intersection, parallelism,
-    centre on a facet, degenerate simplex) use one documented relative tolerance
-    scaled by the largest input magnitude of the call, and report a configuration
-    inside that band as on-boundary or degenerate instead of resolving it. A review
-    counterexample is blocking only when its inputs are inside the domain and its
-    error exceeds the documented bound or tolerance band.'
+  text: 'Numeric contract (lead decisions, 23 and 25 December 2026). Scope: space
+    dimensions 1 to 3; a request for another dimension is refused. Domain: every
+    input number is finite and is either zero or has magnitude between 2^-150 and
+    2^150; each function refuses any other input with an error status, and each
+    refusal is tested. Well-shaped inputs: each function documents one shape measure
+    (for example the ratio of a simplex volume to the cube of its longest edge,
+    or the sine of the angle between two segments or two facets) and one threshold
+    for it; below the threshold the function may return a degenerate status or
+    either neighbouring classification, and no accuracy is claimed there. Accuracy:
+    for well-shaped inputs inside the domain, measures, normals, coordinate maps
+    and intersection points agree with independently computed reference values
+    on a fixed, committed set of reference cases within one documented relative
+    tolerance, and predicates decide correctly every reference case outside the
+    tolerance band; no backward-error bound is claimed, and exact, compensated
+    or extended-precision arithmetic is not required. A review counterexample is
+    blocking only when its dimension is 1 to 3, its inputs are inside the domain
+    and well-shaped by the documented measure, and its error exceeds the documented
+    tolerance.'
 references:
 - docs/PLAN.md#33-capability-scope
 excluded: []
