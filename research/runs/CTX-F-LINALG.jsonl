@@ -14,3 +14,4 @@
 {"commit": "8632cdd39e13eb11798c5e617a293e33d8c35c3c", "context": "CTX-F-LINALG", "event": "evidence:pass", "note": "EVD-LINALG-RELEASE-GCC-3 test by claude", "time": "2026-12-25T08:44:56+00:00"}
 {"commit": "8632cdd39e13eb11798c5e617a293e33d8c35c3c", "context": "CTX-F-LINALG", "event": "evidence:pass", "note": "EVD-LINALG-REVIEW-10 review by codex", "time": "2026-12-25T08:47:37+00:00"}
 {"commit": "0d621f0010521bd64b3c95e4fcd852ad380cd43c", "context": "CTX-F-LINALG", "event": "evidence:fail", "note": "EVD-LINALG-DEVICE-4 test by claude", "time": "2026-12-25T09:38:45+00:00"}
+{"commit": "0ce1c0fda6ce2035400a51878899414bad5136e0", "context": "CTX-F-LINALG", "event": "evidence:fail", "note": "EVD-LINALG-DEVICE-5 test by claude", "time": "2026-12-25T10:32:51+00:00"}
