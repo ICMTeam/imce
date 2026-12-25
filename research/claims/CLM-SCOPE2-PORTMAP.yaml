@@ -21,12 +21,12 @@ statement: docs/port-map-2.md decides rewrite or drop, naming the reading contex
   each with the option IMCE_WITH_<NAME> defaulting to OFF and an IMCE implementation
   in named foundation modules, owned by the context that implements the provider
   and its parity test, which builds each of those modules or extends it (an output
-  strictly inside an output of a transitive input that builds the module, as
-  CTX-F-FACTOR extends foundation.sparse of CTX-F-SPARSE with cuSPARSE) and has
-  an output under foundation/ (its other outputs being interface files), and
-  states that IMCE's release artifacts are built with FFTW OFF. ctest imce.capabilities.providers
-  checks this and that docs/capabilities.yaml names exactly these providers other
-  than OpenMP, each only on capabilities of its owning context; ctest imce.capabilities.mutants
+  strictly inside an output of a transitive input that builds the module, as CTX-F-FACTOR
+  extends foundation.sparse of CTX-F-SPARSE with cuSPARSE) and has an output under
+  foundation/ (its other outputs being interface files), and states that IMCE's
+  release artifacts are built with FFTW OFF. ctest imce.capabilities.providers checks
+  this and that docs/capabilities.yaml names exactly these providers other than
+  OpenMP, each only on capabilities of its owning context; ctest imce.capabilities.mutants
   shows that both checks refuse each of their altered fixtures and accept the unaltered
   ones. Whether each decision and finding is right is reviewed, not checked; that
   each provider builds and agrees with its IMCE implementation is for its owning
@@ -37,18 +37,18 @@ inputs:
 - docs/decisions/0016-numerical-providers.md
 - tests/capabilities
 evidence:
-- EVD-SCOPE2-CTEST-22
-- EVD-SCOPE2-PORTMAP-26
-- EVD-SCOPE2-REVIEW-25
+- EVD-SCOPE2-CTEST-35
+- EVD-SCOPE2-PORTMAP-37
+- EVD-SCOPE2-REVIEW-38
 input_hashes:
-  claim: 64da35eb2e58c5fc12da2cfd4d0eb3dceeb987ee7d73299a1853ede43e8a8344
+  claim: dba8841adfa21ea18606675d343aac229af2754231f77f85bc2547fd9a67ff80
   docs/PLAN.md: c3f2ade86ddd8d7848659fb98131ed575b57e0cbaefe2a200cbc6dd2dfe4e7b1
   docs/architecture/modules.csv: 3856a1c8c380080b5be588aae6de5269dff92ccdd68cd73866d0b0b63507b2f2
-  docs/capabilities.yaml: f88a4375493e73bd188e4b96dc317dabada9e385bc6c9b2733bf547e3ba8ddfe
-  docs/decisions/0016-numerical-providers.md: 5e8c77c2b39b59f57ffa121c4212332e0c595d5ba841e5451d779faf913ba082
+  docs/capabilities.yaml: 18df42cf0d517269d65a25c89442822b674b4ef0cc412fac5f902e04b00aa304
+  docs/decisions/0016-numerical-providers.md: 51e776b494da941081622ad4b32767e6aea24768f23d5705a3207a837f599a44
   docs/port-map-2.md: eadb571d8b12f16012676893ae710a4a424fadac0d0f62d764e1f30aae27a192
   docs/port-map.md: e38985b409707e8aa7a346e47548cc777535268b5f4ae3bad3d2e43971527697
   docs/references.lock: 56b7c79a42cb1d9420a6e3175a2416ac64585058294d60e94834d0febd2a1ae7
-  tests/capabilities: 6c394a64e4b1968272de88bbd3cb72742b8505698d9c0f44ef943c000df40511
-sealed_at: '2026-12-23T05:10:26+00:00'
-sealed_commit: 64a6ce9e66745c56e710e9665a49881a3f9b7192
+  tests/capabilities: b6905fce4b3083fa4277bdfbd336c700c23f27530de5e589f64f4a46990ec329
+sealed_at: '2026-12-25T04:12:44+00:00'
+sealed_commit: bacc5711f0bb7362b52caef80af7af4d1dc9740c

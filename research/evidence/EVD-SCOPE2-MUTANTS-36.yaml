@@ -1,0 +1,80 @@
+kind: Evidence
+id: EVD-SCOPE2-MUTANTS-36
+type: test
+by: claude
+verdict: pass
+commit: bacc5711f0bb7362b52caef80af7af4d1dc9740c
+command: python3 -I -m unittest discover -s tests/capabilities -p 'test_*.py' -v
+recorded_at: '2026-12-25T04:11:52+00:00'
+sources:
+- path: .imce-evidence/CTX-SCOPE-2/mutants-36.log
+  sha256: 42205dd7033dd00a9a344d3bee39ae871f708b2f0d84f978e4158877db999de0
+  size: 8101
+  excerpt: 'test_default_on (test_check_providers.ProviderCheckTests.test_default_on)
+    ... ok
+
+    test_duplicate_provider (test_check_providers.ProviderCheckTests.test_duplicate_provider)
+    ... ok
+
+    test_extension_must_lie_in_the_module (test_check_providers.ProviderCheckTests.test_extension_must_lie_in_the_module)
+    ... ok
+
+    test_extension_needs_the_module_owner_as_input (test_check_providers.ProviderCheckTests.test_extension_needs_the_module_owner_as_input)
+    ... ok
+
+    test_fftw_release_restriction (test_check_providers.ProviderCheckTests.test_fftw_release_restriction)
+    ... ok
+
+    test_implementation_must_name_a_foundation_module (test_check_providers.ProviderCheckTests.test_implementation_must_name_a_foundation_module)
+    ... ok
+
+    test_interface_only_node (test_check_providers.ProviderCheckTests.test_interface_only_node)
+    ... ok
+
+    test_manifest_must_name_every_provider (test_check_providers.ProviderCheckTests.test_manifest_must_name_every_provider)
+    ... ok
+
+    test_manifest_provider_of_another_node (test_check_providers.ProviderCheckTests.test_manifest_provider_of_another_node)
+    ... ok
+
+    test_missing_provider (test_check_providers.ProviderCheckTests.test_missing_provider)
+    ... ok
+
+    test_module_owner_cannot_name_an_extensions_provider (test_check_providers.ProviderCheckTests.test_module_owner_cannot_name_an_extensions_provider)
+    ... ok
+
+    test_node_must_build_the_named_module (test_check_providers.ProviderCheckTests.test_node_must_build_the_named_module)
+    ... ok
+
+    test_node_outside_foundation (test_check_providers.ProviderCheckTests.test_node_outside_foundation)
+    ... ok
+
+    test_option_name (test_check_providers.ProviderCheckTests.test_option_name)
+    ... ok
+
+    test_repository_copy_passes (test_check_providers.ProviderCheckTests.test_repository_copy_passes)
+    ... ok
+
+    test_status (test_check_providers.ProviderCheckTests.test_status) ... ok
+
+    test_unknown_node (test_check_providers.ProviderCheckTests.test_unknown_node)
+    ... ok
+
+    Ran 70 tests in 4.813s
+
+    OK
+
+    exit: 0'
+tested_inputs:
+  docs/capabilities.yaml: 18df42cf0d517269d65a25c89442822b674b4ef0cc412fac5f902e04b00aa304
+  docs/decisions/0016-numerical-providers.md: 51e776b494da941081622ad4b32767e6aea24768f23d5705a3207a837f599a44
+  tests/capabilities: b6905fce4b3083fa4277bdfbd336c700c23f27530de5e589f64f4a46990ec329
+  docs/architecture/modules.csv: 3856a1c8c380080b5be588aae6de5269dff92ccdd68cd73866d0b0b63507b2f2
+supports:
+- CLM-SCOPE2-MANIFEST
+claim_specs:
+  CLM-SCOPE2-MANIFEST: e33646bf342d17b907ae0acd30655ae3d0f375f1d695e02c204638aa8e7b15e1
+input_exports:
+  CTX-PORTMAP: b00100e1a9d6d88e9c38931f984d3517f882df52d0a750bf10e8ef2ea7eea4fd
+  CTX-DEPS: 6752d4b84c8c5789fa38daa944b123f878306dd23c81d3d7a166d500d53c1b8d
+subject: 1cabba59f8300e0259bb65c1691d4c664ee3426f9b2529026466d9455e0759b6

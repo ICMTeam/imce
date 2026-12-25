@@ -1,0 +1,46 @@
+kind: Evidence
+id: EVD-SCOPE2-CTEST-35
+type: test
+by: claude
+verdict: pass
+commit: bacc5711f0bb7362b52caef80af7af4d1dc9740c
+command: cmake --preset gcc-debug && ctest --preset gcc-debug -L capabilities --output-junit
+  <out.xml>
+recorded_at: '2026-12-25T04:11:41+00:00'
+sources:
+- path: .imce-evidence/CTX-SCOPE-2/ctest-35.log
+  sha256: 699d74afc59f8b025a493c614479a550a284ac4fc7bcc00fa740f991dc8bbd39
+  size: 1216
+  excerpt: 'Test project <imce-root>/build/gcc-debug
+
+    1/3 Test #430: imce.capabilities.manifest .......   Passed    0.37 sec
+
+    2/3 Test #431: imce.capabilities.providers ......   Passed    0.23 sec
+
+    3/3 Test #432: imce.capabilities.mutants ........   Passed    4.98 sec
+
+    100% tests passed out of 3
+
+    Label Time Summary:
+
+    capabilities    =   5.58 sec*proc (3 tests)
+
+    Total Test time (real) =   5.60 sec
+
+    exit: 0'
+tested_inputs:
+  docs/capabilities.yaml: 18df42cf0d517269d65a25c89442822b674b4ef0cc412fac5f902e04b00aa304
+  docs/port-map-2.md: eadb571d8b12f16012676893ae710a4a424fadac0d0f62d764e1f30aae27a192
+  docs/decisions/0016-numerical-providers.md: 51e776b494da941081622ad4b32767e6aea24768f23d5705a3207a837f599a44
+  tests/capabilities: b6905fce4b3083fa4277bdfbd336c700c23f27530de5e589f64f4a46990ec329
+  docs/PLAN.md: c3f2ade86ddd8d7848659fb98131ed575b57e0cbaefe2a200cbc6dd2dfe4e7b1
+supports:
+- CLM-SCOPE2-MANIFEST
+- CLM-SCOPE2-PORTMAP
+claim_specs:
+  CLM-SCOPE2-MANIFEST: e33646bf342d17b907ae0acd30655ae3d0f375f1d695e02c204638aa8e7b15e1
+  CLM-SCOPE2-PORTMAP: eaf49c827301083c54f21c3c262ef26a030467dde51071af1009f22a37356dcc
+input_exports:
+  CTX-PORTMAP: b00100e1a9d6d88e9c38931f984d3517f882df52d0a750bf10e8ef2ea7eea4fd
+  CTX-DEPS: 6752d4b84c8c5789fa38daa944b123f878306dd23c81d3d7a166d500d53c1b8d
+subject: 1cabba59f8300e0259bb65c1691d4c664ee3426f9b2529026466d9455e0759b6

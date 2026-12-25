@@ -2,14 +2,14 @@ kind: Claim
 id: CLM-SCOPE2-MANIFEST
 context: CTX-SCOPE-2
 acceptance: A1
-statement: 'docs/capabilities.yaml lists capabilities, each with a gate, an
-  item quoted verbatim from that gate''s row of the table in docs/PLAN.md section
-  3.3, a tier (library or engine), dimensions (a sorted subset of 1 to 3, empty
-  when the capability has none), scalar types, backends, optional providers, an
-  owning context and tests paths (files or directories in that owner''s own outputs,
-  disjoint between the capabilities of one owner). The manifest is the inventory
-  of capabilities and of which test paths belong to each; ctest imce.capabilities.manifest
-  runs tests/capabilities/check_capabilities.py on the repository and passes, holding
+statement: 'docs/capabilities.yaml lists capabilities, each with a gate, an item
+  quoted verbatim from that gate''s row of the table in docs/PLAN.md section 3.3,
+  a tier (library or engine), dimensions (a sorted subset of 1 to 3, empty when
+  the capability has none), scalar types, backends, optional providers, an owning
+  context and tests paths (files or directories in that owner''s own outputs, disjoint
+  between the capabilities of one owner). The manifest is the inventory of capabilities
+  and of which test paths belong to each; ctest imce.capabilities.manifest runs
+  tests/capabilities/check_capabilities.py on the repository and passes, holding
   the plan and the tree to it: every word of the table''s rows other than "and"
   and "then" lies inside one occurrence of a single entry''s item; every context
   that builds a module owns an entry; backends include cpu, list cuda exactly when
@@ -42,16 +42,16 @@ inputs:
 - docs/capabilities.yaml
 - tests/capabilities
 evidence:
-- EVD-SCOPE2-CTEST-22
-- EVD-SCOPE2-MUTANTS-24
-- EVD-SCOPE2-REVIEW-25
+- EVD-SCOPE2-CTEST-35
+- EVD-SCOPE2-MUTANTS-36
+- EVD-SCOPE2-REVIEW-38
 input_hashes:
-  claim: 4a0880b5152c5d3002804a39dfe61b5d3cedd2b876f4f0a7899b5d8ab3293031
+  claim: f9627b9b0fe3766e79508dda93b5d8478a92dc1bae102f607ad643d939759a81
   docs/PLAN.md: c3f2ade86ddd8d7848659fb98131ed575b57e0cbaefe2a200cbc6dd2dfe4e7b1
   docs/architecture/modules.csv: 3856a1c8c380080b5be588aae6de5269dff92ccdd68cd73866d0b0b63507b2f2
-  docs/capabilities.yaml: f88a4375493e73bd188e4b96dc317dabada9e385bc6c9b2733bf547e3ba8ddfe
-  docs/decisions/0016-numerical-providers.md: 5e8c77c2b39b59f57ffa121c4212332e0c595d5ba841e5451d779faf913ba082
+  docs/capabilities.yaml: 18df42cf0d517269d65a25c89442822b674b4ef0cc412fac5f902e04b00aa304
+  docs/decisions/0016-numerical-providers.md: 51e776b494da941081622ad4b32767e6aea24768f23d5705a3207a837f599a44
   docs/port-map-2.md: eadb571d8b12f16012676893ae710a4a424fadac0d0f62d764e1f30aae27a192
-  tests/capabilities: 6c394a64e4b1968272de88bbd3cb72742b8505698d9c0f44ef943c000df40511
-sealed_at: '2026-12-23T05:09:42+00:00'
-sealed_commit: 64a6ce9e66745c56e710e9665a49881a3f9b7192
+  tests/capabilities: b6905fce4b3083fa4277bdfbd336c700c23f27530de5e589f64f4a46990ec329
+sealed_at: '2026-12-25T04:12:44+00:00'
+sealed_commit: bacc5711f0bb7362b52caef80af7af4d1dc9740c

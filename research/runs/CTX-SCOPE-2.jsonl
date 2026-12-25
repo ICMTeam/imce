@@ -41,3 +41,10 @@
 {"commit": "23c1fdeaf47f88bbb5324ff0b7ff22d193417fc6", "context": "CTX-SCOPE-2", "event": "evidence:pass", "note": "EVD-SCOPE2-MUTANTS-32 test by claude", "time": "2026-12-25T04:10:07+00:00"}
 {"commit": "23c1fdeaf47f88bbb5324ff0b7ff22d193417fc6", "context": "CTX-SCOPE-2", "event": "evidence:pass", "note": "EVD-SCOPE2-PORTMAP-33 test by claude", "time": "2026-12-25T04:10:14+00:00"}
 {"commit": "23c1fdeaf47f88bbb5324ff0b7ff22d193417fc6", "context": "CTX-SCOPE-2", "event": "evidence:fail", "note": "EVD-SCOPE2-REVIEW-34 review by codex", "time": "2026-12-25T04:11:11+00:00"}
+{"commit": "bacc5711f0bb7362b52caef80af7af4d1dc9740c", "context": "CTX-SCOPE-2", "event": "evidence:pass", "note": "EVD-SCOPE2-CTEST-35 test by claude", "time": "2026-12-25T04:11:41+00:00"}
+{"commit": "bacc5711f0bb7362b52caef80af7af4d1dc9740c", "context": "CTX-SCOPE-2", "event": "evidence:pass", "note": "EVD-SCOPE2-MUTANTS-36 test by claude", "time": "2026-12-25T04:11:52+00:00"}
+{"commit": "bacc5711f0bb7362b52caef80af7af4d1dc9740c", "context": "CTX-SCOPE-2", "event": "evidence:pass", "note": "EVD-SCOPE2-PORTMAP-37 test by claude", "time": "2026-12-25T04:11:59+00:00"}
+{"commit": "bacc5711f0bb7362b52caef80af7af4d1dc9740c", "context": "CTX-SCOPE-2", "event": "evidence:pass", "note": "EVD-SCOPE2-REVIEW-38 review by codex", "time": "2026-12-25T04:12:43+00:00"}
+{"commit": "bacc5711f0bb7362b52caef80af7af4d1dc9740c", "context": "CTX-SCOPE-2", "event": "claim:seal", "note": "CLM-SCOPE2-MANIFEST", "time": "2026-12-25T04:12:44+00:00"}
+{"commit": "bacc5711f0bb7362b52caef80af7af4d1dc9740c", "context": "CTX-SCOPE-2", "event": "claim:seal", "note": "CLM-SCOPE2-PORTMAP", "time": "2026-12-25T04:12:44+00:00"}
+{"commit": "bacc5711f0bb7362b52caef80af7af4d1dc9740c", "context": "CTX-SCOPE-2", "event": "glue", "manifest_hash": "e53cea4719c85bbb0606345781f63a75c32a5c62d054ad1866b2e9537623c986", "time": "2026-12-25T04:12:45+00:00"}
