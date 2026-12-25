@@ -1,0 +1,25 @@
+kind: Evidence
+id: EVD-BLAS23-REVIEW-4
+type: review
+by: codex
+verdict: pass
+commit: 9e3e12b3b62203698b7e40aa0b729981b9f9e0b1
+command: tools/imce-os review CTX-F-BLAS23 --notes <scratch>/notes-F-BLAS23.md --out
+  <scratch>/review-F-BLAS23.md
+recorded_at: '2026-12-25T13:21:29+00:00'
+sources:
+- path: research/evidence/files/CTX-F-BLAS23/review-reverify-9e3e12b.md
+  sha256: 0a33e1f6cdf55ea2ec1ea6801dc840752932d0c9b02f129462601d0812822d42
+tested_inputs:
+  foundation/linalg/blas23: 1872cc501318371ee1c13858941c56abb4b6224a49572ee391d25d6928257e22
+  docs/dependencies.json: 6c3ab1d920b7ba537cd7635c558107ed0007d7065ffc4a67894dc198bda62676
+supports:
+- CLM-BLAS23-DEVICE
+- CLM-BLAS23-ROUTINES
+claim_specs:
+  CLM-BLAS23-DEVICE: e637f69388d9fcb986aaeebd85cc60dec640ad105d392826b54c9ba785553ca9
+  CLM-BLAS23-ROUTINES: f2e094b7b2e64c7ef6242a830a6bc5c94c0378a6fed06e19dab3abd50eef7ffb
+input_exports:
+  CTX-F-LINALG: 7f44fa4b49742778fd238ef1e704056fe8937e5deb1cd2c57ccb32679a100a78
+  CTX-F-SCALARS: 864e48f95cf8384618937eeacbe8454e7667ee721970921ddc7ef1a605470b86
+subject: be4c47adab9672e020ae4e9f7663ce32dfb9ac920188a42fa7d7072f3ed5c2eb
