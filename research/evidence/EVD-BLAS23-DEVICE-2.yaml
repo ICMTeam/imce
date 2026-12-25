@@ -1,0 +1,76 @@
+kind: Evidence
+id: EVD-BLAS23-DEVICE-2
+type: test
+by: claude
+verdict: pass
+commit: c11d05dfb163649445c14faea4c659aeba65291b
+command: rm -rf build/cuda-gcc-debug && cmake --preset cuda-gcc-debug -DIMCE_REQUIRE_DOXYGEN=ON
+  && cmake --build --preset cuda-gcc-debug && ctest --test-dir build/cuda-gcc-debug
+  --timeout 7200 && rm -rf build/cuda-gcc-release && cmake --preset cuda-gcc-release
+  -DIMCE_REQUIRE_DOXYGEN=ON && cmake --build --preset cuda-gcc-release && ctest
+  --test-dir build/cuda-gcc-release --timeout 7200 (RTX 3060)
+recorded_at: '2026-12-25T18:40:16+00:00'
+sources:
+- path: .imce-evidence/CTX-F-FACTOR/round-DEVICE-1798218971.log
+  sha256: 8b95c9791456f7dfd82b3a334b9caaec8c10fe1055fb0ab68c7ce15e72da26ff
+  size: 230993
+  excerpt: '461/465 Test #461: imce.architecture.consumer_mutant.wp_include_above
+    .............................   Passed   11.59 sec
+
+    462/465 Test #462: imce.architecture.consumer_mutant.wl_libdir_above ..............................   Passed   11.48
+    sec
+
+    463/465 Test #463: imce.capabilities.manifest .....................................................   Passed    0.40
+    sec
+
+    464/465 Test #464: imce.capabilities.providers ....................................................   Passed    0.26
+    sec
+
+    465/465 Test #465: imce.capabilities.mutants ......................................................   Passed    5.29
+    sec
+
+    100% tests passed out of 465
+
+    Label Time Summary:
+
+    architecture    = 114.60 sec*proc (30 tests)
+
+    build           = 5768.48 sec*proc (139 tests)
+
+    capabilities    =   5.95 sec*proc (3 tests)
+
+    docs            =   2.03 sec*proc (34 tests)
+
+    engine          =  16.21 sec*proc (31 tests)
+
+    foundation      = 110.07 sec*proc (170 tests)
+
+    gpu             =  52.35 sec*proc (70 tests)
+
+    kernels         =  30.33 sec*proc (48 tests)
+
+    once            = 5527.16 sec*proc (57 tests)
+
+    policy          = 5768.48 sec*proc (139 tests)
+
+    solvers         =   3.15 sec*proc (8 tests)
+
+    Total Test time (real) = 1939.53 sec
+
+    exit: 0'
+tested_inputs:
+  foundation: bed5e671149c9c145244d6b9ebe05ac6da6023669b0888284ad4e5e22898a3ef
+  foundation/linalg: 2cef173c31e0bcee5a0dfab0d86c4fa1ba1438014a86563e2ec8252400da011e
+  foundation/linalg/blas23: 1872cc501318371ee1c13858941c56abb4b6224a49572ee391d25d6928257e22
+  docs/dependencies.json: 6c3ab1d920b7ba537cd7635c558107ed0007d7065ffc4a67894dc198bda62676
+supports:
+- CLM-BLAS23-ROUTINES
+- CLM-BLAS23-DEVICE
+claim_specs:
+  CLM-BLAS23-ROUTINES: f2e094b7b2e64c7ef6242a830a6bc5c94c0378a6fed06e19dab3abd50eef7ffb
+  CLM-BLAS23-DEVICE: e637f69388d9fcb986aaeebd85cc60dec640ad105d392826b54c9ba785553ca9
+config: cuda-sm86
+input_exports:
+  CTX-F-LINALG: 7f44fa4b49742778fd238ef1e704056fe8937e5deb1cd2c57ccb32679a100a78
+  CTX-F-SCALARS: 864e48f95cf8384618937eeacbe8454e7667ee721970921ddc7ef1a605470b86
+subject: be4c47adab9672e020ae4e9f7663ce32dfb9ac920188a42fa7d7072f3ed5c2eb

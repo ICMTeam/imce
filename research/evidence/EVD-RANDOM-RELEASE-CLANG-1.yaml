@@ -1,0 +1,75 @@
+kind: Evidence
+id: EVD-RANDOM-RELEASE-CLANG-1
+type: test
+by: claude
+verdict: pass
+commit: c11d05dfb163649445c14faea4c659aeba65291b
+command: rm -rf build/cpu-release-clang++-21 && export CXX=clang++-21 && cmake --preset
+  cpu-release -DIMCE_REQUIRE_DOXYGEN=ON && cmake --build --preset cpu-release &&
+  ctest --preset cpu-release
+recorded_at: '2026-12-25T18:39:51+00:00'
+sources:
+- path: .imce-evidence/CTX-F-FACTOR/round-RELEASE-CLANG-1798215639.log
+  sha256: 7f7f650f253707be1c37945fd4db33632014d0b294dfc39a838ddcd068c22c80
+  size: 108305
+  excerpt: '427/432 Test #427: imce.architecture.consumer_mutant.include_above_root_spelling
+    ..................   Passed    8.98 sec
+
+    428/432 Test #428: imce.architecture.consumer_mutant.wp_include_above .............................   Passed    9.11
+    sec
+
+    429/432 Test #429: imce.architecture.consumer_mutant.wl_libdir_above ..............................   Passed    9.08
+    sec
+
+    430/432 Test #430: imce.capabilities.manifest .....................................................   Passed    0.41
+    sec
+
+    431/432 Test #431: imce.capabilities.providers ....................................................   Passed    0.27
+    sec
+
+    432/432 Test #432: imce.capabilities.mutants ......................................................   Passed    5.57
+    sec
+
+    100% tests passed out of 432
+
+    Label Time Summary:
+
+    architecture    =  90.23 sec*proc (30 tests)
+
+    build           = 9962.55 sec*proc (139 tests)
+
+    capabilities    =   6.25 sec*proc (3 tests)
+
+    docs            =   1.94 sec*proc (34 tests)
+
+    engine          =  17.80 sec*proc (31 tests)
+
+    foundation      =  79.84 sec*proc (137 tests)
+
+    kernels         =  36.93 sec*proc (48 tests)
+
+    once            = 9791.20 sec*proc (57 tests)
+
+    policy          = 9962.55 sec*proc (139 tests)
+
+    solvers         =   3.16 sec*proc (8 tests)
+
+    Total Test time (real) = 2893.94 sec
+
+    exit: 0'
+tested_inputs:
+  foundation: 0e1abbc0ba7a1be6f37e2f56260294315b431b52096b0edb0883f50e1aa722d2
+  foundation/random: d455cc375b29b3b2c66523e7ecee32b9907931a2ebdc93a88af90ddaa2d946cc
+  research/interfaces/random.json: 43f7e0bb589f63d16ed2ae34e5d511b7c85af667be5d8c16d78bc6e17d2ae931
+  notices/CTX-F-RANDOM.txt: 228247069067b9246fbf289b506aacf59b2e465dae181fea88d22d90662f676f
+supports:
+- CLM-RANDOM-ENGINES-DISTRIBUTIONS
+- CLM-RANDOM-SEQUENCES-DEVICE
+claim_specs:
+  CLM-RANDOM-ENGINES-DISTRIBUTIONS: 705a414c93e105ee03ce77f7f36254f6ba9c2c1e8f80f0cdd47823d761ff395a
+  CLM-RANDOM-SEQUENCES-DEVICE: 274d2346498af61825297f11aba2734c1394acedd06b694ec84786eeed37cb7f
+config: clang-21
+input_exports:
+  CTX-F-SCALARS: 864e48f95cf8384618937eeacbe8454e7667ee721970921ddc7ef1a605470b86
+  CTX-SCOPE-2: 93506356488c31178af37485d4681fca99c18762337fae856813b8fcfb89dffb
+subject: 082a4be01d7ad84171fb3218c2f514c0691e613901db1f52e99f90713415c1c6

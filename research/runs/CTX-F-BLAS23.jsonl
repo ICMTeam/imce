@@ -13,3 +13,12 @@
 {"commit": "fb9e4533a290b04238b6a1eb8eb37252f581d969", "context": "CTX-F-BLAS23", "event": "glue", "manifest_hash": "d917b13ec449146122781e871202feeaa84d922c7e54f35444bfbef58f7ac91f", "time": "2026-12-24T00:45:52+00:00"}
 {"commit": "29643a1b632c5021fdd8fd2b339192520527d042", "context": "CTX-F-BLAS23", "event": "status:active", "implementer": "claude", "time": "2026-12-25T04:13:21+00:00"}
 {"commit": "9e3e12b3b62203698b7e40aa0b729981b9f9e0b1", "context": "CTX-F-BLAS23", "event": "evidence:pass", "note": "EVD-BLAS23-REVIEW-4 review by codex", "time": "2026-12-25T13:21:30+00:00"}
+{"commit": "c11d05dfb163649445c14faea4c659aeba65291b", "context": "CTX-F-BLAS23", "event": "evidence:pass", "note": "EVD-BLAS23-CUBLAS-2 test by claude", "time": "2026-12-25T18:40:02+00:00"}
+{"commit": "c11d05dfb163649445c14faea4c659aeba65291b", "context": "CTX-F-BLAS23", "event": "evidence:pass", "note": "EVD-BLAS23-DEBUG-CLANG-2 test by claude", "time": "2026-12-25T18:40:07+00:00"}
+{"commit": "c11d05dfb163649445c14faea4c659aeba65291b", "context": "CTX-F-BLAS23", "event": "evidence:pass", "note": "EVD-BLAS23-DEBUG-GCC-2 test by claude", "time": "2026-12-25T18:40:12+00:00"}
+{"commit": "c11d05dfb163649445c14faea4c659aeba65291b", "context": "CTX-F-BLAS23", "event": "evidence:pass", "note": "EVD-BLAS23-DEVICE-2 test by claude", "time": "2026-12-25T18:40:17+00:00"}
+{"commit": "c11d05dfb163649445c14faea4c659aeba65291b", "context": "CTX-F-BLAS23", "event": "evidence:pass", "note": "EVD-BLAS23-RELEASE-CLANG-2 test by claude", "time": "2026-12-25T18:40:21+00:00"}
+{"commit": "c11d05dfb163649445c14faea4c659aeba65291b", "context": "CTX-F-BLAS23", "event": "evidence:pass", "note": "EVD-BLAS23-RELEASE-GCC-2 test by claude", "time": "2026-12-25T18:40:26+00:00"}
+{"commit": "c11d05dfb163649445c14faea4c659aeba65291b", "context": "CTX-F-BLAS23", "event": "claim:seal", "note": "CLM-BLAS23-DEVICE", "time": "2026-12-25T18:40:38+00:00"}
+{"commit": "c11d05dfb163649445c14faea4c659aeba65291b", "context": "CTX-F-BLAS23", "event": "claim:seal", "note": "CLM-BLAS23-ROUTINES", "time": "2026-12-25T18:40:39+00:00"}
+{"commit": "c11d05dfb163649445c14faea4c659aeba65291b", "context": "CTX-F-BLAS23", "event": "glue", "manifest_hash": "01539361f231de7438f893b32aac9f3959147170a3cd08875e2964b8bc1b6a5f", "time": "2026-12-25T18:40:40+00:00"}
