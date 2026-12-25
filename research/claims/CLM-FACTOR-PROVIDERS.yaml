@@ -41,8 +41,16 @@ statement: 'LAPACK (host, CMake option IMCE_WITH_LAPACK) and cuSOLVER (device, I
   sm_86) the parity tests pass, as do factor_test.cc and factor_checks_test.cc; in
   builds without a provider the parity test only checks that it is not built in.
   Agreement is within the stated bounds, not bitwise.'
-status: proposed
+status: verified
 inputs:
 - foundation/linalg/factor
 - docs/dependencies.json
-evidence: []
+evidence:
+- EVD-FACTOR-DEBUG-GCC-1
+- EVD-FACTOR-DEBUG-CLANG-1
+- EVD-FACTOR-RELEASE-GCC-1
+- EVD-FACTOR-RELEASE-CLANG-1
+- EVD-FACTOR-DEVICE-1
+- EVD-FACTOR-LAPACK-1
+- EVD-FACTOR-CUSOLVER-1
+- EVD-FACTOR-REVIEW-6

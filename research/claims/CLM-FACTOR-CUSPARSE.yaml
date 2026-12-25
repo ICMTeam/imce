@@ -30,8 +30,15 @@ statement: 'sparse_cusparse.h (foundation/sparse/cusparse) is an optional cuSPAR
   pass in the CUDA release build with IMCE_WITH_CUSPARSE=ON (CUDA 13.3, RTX 3060,
   sm_86); in the CUDA builds without the provider and in the CPU builds the tests
   check the refusals. Agreement is within the stated bounds, not bitwise.'
-status: proposed
+status: verified
 inputs:
 - foundation/sparse/cusparse
 - docs/dependencies.json
-evidence: []
+evidence:
+- EVD-FACTOR-DEBUG-GCC-1
+- EVD-FACTOR-DEBUG-CLANG-1
+- EVD-FACTOR-RELEASE-GCC-1
+- EVD-FACTOR-RELEASE-CLANG-1
+- EVD-FACTOR-DEVICE-1
+- EVD-FACTOR-CUSOLVER-1
+- EVD-FACTOR-REVIEW-6

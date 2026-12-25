@@ -53,7 +53,13 @@ statement: 'dense_factor.h (foundation/linalg/factor) provides, for float and do
   pass in the CPU builds (g++-15 and clang++-21, debug and release) and the CUDA
   builds (debug and release), where device operands are refused (kUnavailable without
   cuSOLVER).'
-status: proposed
+status: verified
 inputs:
 - foundation/linalg/factor
-evidence: []
+evidence:
+- EVD-FACTOR-DEBUG-GCC-1
+- EVD-FACTOR-DEBUG-CLANG-1
+- EVD-FACTOR-RELEASE-GCC-1
+- EVD-FACTOR-RELEASE-CLANG-1
+- EVD-FACTOR-DEVICE-1
+- EVD-FACTOR-REVIEW-6
