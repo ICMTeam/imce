@@ -8,3 +8,4 @@
 {"commit": "9a390f8368d4e5966ea684e28193b9cfeced586c", "context": "CTX-F-SCALARS", "event": "evidence:pass", "note": "EVD-SCALARS-DEVICE-1 device by claude", "time": "2026-12-23T14:06:48+00:00"}
 {"commit": "9a390f8368d4e5966ea684e28193b9cfeced586c", "context": "CTX-F-SCALARS", "event": "claim:seal", "note": "CLM-SCALARS-TYPES-VIEWS", "time": "2026-12-23T14:07:29+00:00"}
 {"commit": "9a390f8368d4e5966ea684e28193b9cfeced586c", "context": "CTX-F-SCALARS", "event": "glue", "manifest_hash": "d719a645a2926b29da7ed9de01e76df32db01dc8642652668393b844c4e3fc45", "time": "2026-12-23T14:07:35+00:00"}
+{"commit": "29643a1b632c5021fdd8fd2b339192520527d042", "context": "CTX-F-SCALARS", "event": "status:active", "implementer": "claude", "time": "2026-12-25T04:13:20+00:00"}
