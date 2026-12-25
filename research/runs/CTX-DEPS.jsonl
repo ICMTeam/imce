@@ -46,3 +46,5 @@
 {"commit": "f7350336196c3061d74fae24022f3ed722f06f5a", "context": "CTX-DEPS", "event": "evidence:pass", "note": "EVD-DEPS-CUDA-19 test by claude", "time": "2026-12-24T22:28:19+00:00"}
 {"commit": "f7350336196c3061d74fae24022f3ed722f06f5a", "context": "CTX-DEPS", "event": "evidence:fail", "note": "EVD-DEPS-IMCE-GCC-19 test by claude", "time": "2026-12-24T22:54:50+00:00"}
 {"commit": "f7350336196c3061d74fae24022f3ed722f06f5a", "context": "CTX-DEPS", "event": "evidence:fail", "note": "EVD-DEPS-IMCE-CLANG-19 test by claude", "time": "2026-12-24T23:09:20+00:00"}
+{"commit": "8bc103c6a7b60f689ac1eb83d35d4f40984983a4", "context": "CTX-DEPS", "event": "evidence:pass", "note": "EVD-DEPS-IMCE-GCC-20 test by claude", "time": "2026-12-25T03:28:55+00:00"}
+{"commit": "8bc103c6a7b60f689ac1eb83d35d4f40984983a4", "context": "CTX-DEPS", "event": "evidence:fail", "note": "EVD-DEPS-IMCE-CLANG-20 test by claude", "time": "2026-12-25T03:29:13+00:00"}
