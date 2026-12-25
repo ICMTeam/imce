@@ -240,6 +240,15 @@ capabilities:
   providers: [cusparse]
   owner: CTX-F-SPARSE
   tests: [foundation/sparse]
+- id: foundation.sparse-cusparse
+  gate: M0
+  item: "Sparse BLAS with cuSPARSE"
+  tier: library
+  dimensions: []
+  scalars: [double, float, complex-double, complex-float]
+  backends: [cpu, cuda]
+  owner: CTX-F-FACTOR
+  tests: [foundation/sparse/cusparse]
 - id: foundation.random
   gate: M0
   item: "random engines, distributions and low-discrepancy sequences"

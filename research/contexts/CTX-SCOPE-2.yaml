@@ -15,6 +15,9 @@ outputs:
   - docs/port-map-2.md
   - docs/decisions/0016-numerical-providers.md
   - tests/capabilities
+exports:
+- docs/port-map-2.md
+- docs/decisions/0016-numerical-providers.md
 acceptance:
 - id: A1
   text: docs/capabilities.yaml lists every capability of PLAN section 3.3 with tier
