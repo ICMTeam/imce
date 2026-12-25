@@ -1137,13 +1137,13 @@ TYPED_TEST(Factor, LuSolveMeetsTheNormwiseBoundWithPivotingAndUnderflow) {
   // An update that underflows (review 2): [[2^E, 2^-E], [0, 2^E]] x =
   // (0, 2^-E), E = 60 (float) or 500 (double): x_2 = 2^-2E and the update
   // 2^-E x_2 underflows.
-  constexpr int e = std::is_same_v<T, float> ? 60 : 500;
+  constexpr int kE = std::is_same_v<T, float> ? 60 : 500;
   LuSolveWithinBound(
-      FromRows<T>({{std::ldexp(1.0L, e), std::ldexp(1.0L, -e)},
-                   {0, std::ldexp(1.0L, e)}}),
+      FromRows<T>({{std::ldexp(1.0L, kE), std::ldexp(1.0L, -kE)},
+                   {0, std::ldexp(1.0L, kE)}}),
       [] {
         Ref b(2, 1);
-        b(1, 0) = std::ldexp(1.0L, -e);
+        b(1, 0) = std::ldexp(1.0L, -kE);
         return b;
       }(),
       false);
