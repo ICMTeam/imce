@@ -15,3 +15,5 @@
 {"commit": "3a7a089075223dff3d52c8a9a912f9a9cc923670", "context": "CTX-REF-E", "event": "evidence:pass", "note": "EVD-REFE-MUTATION-4 test by claude", "time": "2026-12-26T13:33:58+00:00"}
 {"commit": "3a7a089075223dff3d52c8a9a912f9a9cc923670", "context": "CTX-REF-E", "event": "evidence:pass", "note": "EVD-REFE-DIGEST-4 test by claude", "time": "2026-12-26T13:34:06+00:00"}
 {"commit": "3a7a089075223dff3d52c8a9a912f9a9cc923670", "context": "CTX-REF-E", "event": "evidence:pass", "note": "EVD-REFE-REVIEW-4 review by codex", "time": "2026-12-26T13:34:37+00:00"}
+{"commit": "a9b4267144372473983ed0ee0a7e7549c47d7989", "context": "CTX-REF-E", "event": "claim:seal", "note": "CLM-REFE-REFERENCES", "time": "2026-12-26T13:34:43+00:00"}
+{"commit": "a9b4267144372473983ed0ee0a7e7549c47d7989", "context": "CTX-REF-E", "event": "glue", "manifest_hash": "6d4fc1d90e97ee1bb8ca5791afb1d8a6e37ac5f7b064a433d1a4b4219b93ad24", "time": "2026-12-26T13:34:48+00:00"}
