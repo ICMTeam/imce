@@ -14,7 +14,7 @@
  *   is @f$a\,\mathrm{diag}(A) + b\,\mathrm{diag}(B)@f$, formed element by
  *   element as @f$b\,t_i + a\,d_i@f$ (@f$a\,d_i@f$ is taken as 0, without
  *   reading @f$d_i@f$, when @f$a = 0@f$). It refuses @f$\alpha a@f$ or
- *   @f$\alpha b@f$ outside the numeric domain.
+ *   @f$\alpha b@f$ outside the numeric domain (CheckScale()).
  * - ProductOperator: @f$t \leftarrow B x@f$, @f$y \leftarrow \alpha A t +
  *   \beta y@f$, and for the transpose @f$t \leftarrow A^T x@f$,
  *   @f$y \leftarrow \alpha B^T t + \beta y@f$, with a temporary @f$t@f$ of
@@ -23,17 +23,18 @@
  * - ShiftOperator (square @f$A@f$): @f$y \leftarrow \alpha\,\mathrm{op}(A)
  *   x + \beta y@f$, then @f$y_i \leftarrow (\alpha\sigma) x_i + y_i@f$; its
  *   diagonal is @f$\mathrm{diag}(A) + \sigma@f$. It refuses
- *   @f$\alpha\sigma@f$ outside the numeric domain.
+ *   @f$\alpha\sigma@f$ outside the numeric domain (CheckScale()).
  * - BlockOperator: a @f$p \times q@f$ grid of blocks @f$A_{IJ}@f$ of given
  *   row and column extents, a missing block being zero. For each block row
  *   @f$I@f$ of the output (block column for the transpose) it sets
  *   @f$y_I \leftarrow \beta y_I@f$ and adds
  *   @f$\alpha\,\mathrm{op}(A_{IJ}) x_J@f$ (@f$\alpha A_{JI}^T x_J@f$) for
  *   each present block, in increasing @f$J@f$. Its diagonal is zero except
- *   where it crosses a present block; it is available when every present
- *   block the diagonal crosses starts at the same row and column (as when
- *   the row and column extents are the same list), and otherwise Diagonal()
- *   returns ErrorCode::kUnavailable before writing anything.
+ *   where it crosses a present block; where every present block the
+ *   diagonal crosses starts at the same row and column (as when the row
+ *   and column extents are the same list) it is read from those blocks'
+ *   diagonals, and otherwise the whole operator is probed with the unit
+ *   vectors.
  *
  * The factories refuse, before making anything, operands of different
  * spaces (ErrorCode::kMemoryAccess), extents that do not compose
@@ -44,6 +45,7 @@
 #ifndef IMCE_KERNELS_ALGEBRA_COMPOSITE_OPERATORS_H_
 #define IMCE_KERNELS_ALGEBRA_COMPOSITE_OPERATORS_H_
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <limits>
@@ -136,18 +138,9 @@ class SumOperator final : public LinearOperator<T> {
   [[nodiscard]] Status ApplyChecked(
       bool transpose, T alpha, const ReadOnlyArrayView<T, 1>& x, T beta,
       const ArrayView<T, 1>& y) const noexcept override {
+    // CheckScale() has accepted alpha a and alpha b.
     const T alpha_a = alpha * a_;
     const T alpha_b = alpha * b_;
-    Status scalar =
-        internal_linear_operator::CheckScalar(alpha_a, "alpha times a");
-    if (!scalar.ok()) {
-      return scalar;
-    }
-    Status scalar_b =
-        internal_linear_operator::CheckScalar(alpha_b, "alpha times b");
-    if (!scalar_b.ok()) {
-      return scalar_b;
-    }
     const Transpose op = internal_composite_operators::OpOf(transpose);
     Status first = first_->Apply(op, alpha_a, x, beta, y);
     if (!first.ok()) {
@@ -174,6 +167,31 @@ class SumOperator final : public LinearOperator<T> {
     return internal_linear_operator::Axpby<T>(this->space(), b_, t->view(), a_,
                                               d)
         .status();
+  }
+
+  [[nodiscard]] Status ScaleChecked(T alpha) const noexcept override {
+    const T alpha_a = alpha * a_;
+    const T alpha_b = alpha * b_;
+    Status scalar =
+        internal_linear_operator::CheckScalar(alpha_a, "alpha times a");
+    if (!scalar.ok()) {
+      return scalar;
+    }
+    Status scalar_b =
+        internal_linear_operator::CheckScalar(alpha_b, "alpha times b");
+    if (!scalar_b.ok()) {
+      return scalar_b;
+    }
+    Status first = first_->CheckScale(alpha_a);
+    if (!first.ok()) {
+      return first;
+    }
+    return second_->CheckScale(alpha_b);
+  }
+
+  [[nodiscard]] bool SharesMemoryChecked(
+      const ArrayView<T, 1>& v) const noexcept override {
+    return first_->SharesMemoryWith(v) || second_->SharesMemoryWith(v);
   }
 
   template <OperatorScalar U>
@@ -258,6 +276,25 @@ class ProductOperator final : public LinearOperator<T> {
     return internal_linear_operator::ProbeDiagonal<T>(*this, d);
   }
 
+  // Either factor may be applied with 1 or with alpha, depending on the
+  // orientation: both are checked for both.
+  [[nodiscard]] Status ScaleChecked(T alpha) const noexcept override {
+    for (const LinearOperator<T>* factor : {left_, right_}) {
+      for (const T scale : {T{1}, alpha}) {
+        Status checked = factor->CheckScale(scale);
+        if (!checked.ok()) {
+          return checked;
+        }
+      }
+    }
+    return Status::Ok();
+  }
+
+  [[nodiscard]] bool SharesMemoryChecked(
+      const ArrayView<T, 1>& v) const noexcept override {
+    return left_->SharesMemoryWith(v) || right_->SharesMemoryWith(v);
+  }
+
   template <OperatorScalar U>
   friend Result<ProductOperator<U>> MakeProductOperator(
       const LinearOperator<U>& left, const LinearOperator<U>& right) noexcept;
@@ -304,12 +341,8 @@ class ShiftOperator final : public LinearOperator<T> {
   [[nodiscard]] Status ApplyChecked(
       bool transpose, T alpha, const ReadOnlyArrayView<T, 1>& x, T beta,
       const ArrayView<T, 1>& y) const noexcept override {
+    // CheckScale() has accepted alpha sigma.
     const T alpha_sigma = alpha * sigma_;
-    Status scalar =
-        internal_linear_operator::CheckScalar(alpha_sigma, "alpha times sigma");
-    if (!scalar.ok()) {
-      return scalar;
-    }
     Status applied = a_->Apply(internal_composite_operators::OpOf(transpose),
                                alpha, x, beta, y);
     if (!applied.ok()) {
@@ -328,6 +361,20 @@ class ShiftOperator final : public LinearOperator<T> {
     }
     return internal_linear_operator::AddScalar<T>(this->space(), sigma_, d)
         .status();
+  }
+
+  [[nodiscard]] Status ScaleChecked(T alpha) const noexcept override {
+    Status scalar = internal_linear_operator::CheckScalar(alpha * sigma_,
+                                                          "alpha times sigma");
+    if (!scalar.ok()) {
+      return scalar;
+    }
+    return a_->CheckScale(alpha);
+  }
+
+  [[nodiscard]] bool SharesMemoryChecked(
+      const ArrayView<T, 1>& v) const noexcept override {
+    return a_->SharesMemoryWith(v);
   }
 
   template <OperatorScalar U>
@@ -465,9 +512,8 @@ class BlockOperator final : public LinearOperator<T> {
       for (index_t j = 0; j < block_cols(); ++j) {
         if (Block(i, j) != nullptr && Crosses(i, j) &&
             at(row_offsets_, i) != at(col_offsets_, j)) {
-          return Status(ErrorCode::kUnavailable,
-                        "the diagonal crosses a block off the block's own "
-                        "diagonal");
+          // Off the block's own diagonal: probe the whole operator.
+          return internal_linear_operator::ProbeDiagonal<T>(*this, d);
         }
       }
     }
@@ -496,6 +542,25 @@ class BlockOperator final : public LinearOperator<T> {
       }
     }
     return Status::Ok();
+  }
+
+  [[nodiscard]] Status ScaleChecked(T alpha) const noexcept override {
+    for (const LinearOperator<T>* block : blocks_) {
+      if (block != nullptr) {
+        Status checked = block->CheckScale(alpha);
+        if (!checked.ok()) {
+          return checked;
+        }
+      }
+    }
+    return Status::Ok();
+  }
+
+  [[nodiscard]] bool SharesMemoryChecked(
+      const ArrayView<T, 1>& v) const noexcept override {
+    return std::ranges::any_of(blocks_, [&v](const LinearOperator<T>* block) {
+      return block != nullptr && block->SharesMemoryWith(v);
+    });
   }
 
   template <OperatorScalar U>

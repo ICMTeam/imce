@@ -39,10 +39,16 @@
  * @f$\mathrm{op}(A)@f$; with ErrorCode::kMemoryAccess an @f$x@f$ or
  * @f$y@f$ outside space(). Diagonal() refuses with ErrorCode::kShape a
  * @f$d@f$ of another extent than @f$\min(m, n)@f$ and with
- * ErrorCode::kMemoryAccess a @f$d@f$ outside space(). A composite operator
- * also refuses, with ErrorCode::kInvalidArgument and before any work, a
- * scalar it forms from its own and the caller's (for instance
- * @f$\alpha a@f$ of a sum) outside the numeric domain.
+ * ErrorCode::kMemoryAccess a @f$d@f$ outside space(). Both refuse, with
+ * ErrorCode::kInvalidArgument, an output (@f$y@f$ or @f$d@f$) whose memory
+ * span overlaps memory the operator reads (SharesMemoryWith(): the matrices
+ * a dense or banded operator views, the arrays a sparse operator holds,
+ * and those of every operand of a composite; a callback's memory is not
+ * known to the operator, so an output its functions read is the caller's
+ * to avoid). Before any work Apply() also refuses, with
+ * ErrorCode::kInvalidArgument, an @f$\alpha@f$ for which a scalar the
+ * operator or any operand nested in it would form (for instance
+ * @f$\alpha a@f$ of a sum) is outside the numeric domain (CheckScale()).
  *
  * **Numeric domain.** A scalar parameter (@f$\alpha@f$, @f$\beta@f$ and
  * the coefficients of sums and shifts) must be zero or finite of magnitude
@@ -57,14 +63,17 @@
  * the device (ErrorCode::kUnavailable without one or in a translation unit
  * not compiled by the device compiler, which device work needs as
  * ParallelFor() states; ErrorCode::kProvider), a callback's own status
- * (returned unchanged), or a block diagonal that is not available
- * (composite_operators.h). The output is then unspecified, except where an
- * operator states otherwise.
+ * (returned unchanged). The output is then unspecified, except where an
+ * operator states otherwise. Diagonal() leaves @f$d@f$ unchanged when
+ * probing fails (it probes into a temporary).
  *
  * **Accuracy.** The operators evaluate the formulas their documentation
  * states with the routines of foundation.linalg and foundation.sparse;
  * results are rounded as those routines and the stated formulas round them
- * (backward stable, not exact).
+ * (backward stable, not exact), provided no intermediate result overflows
+ * or underflows: in-domain data can still make a partial sum leave the
+ * range of `T` (for instance many products near @f$2^{120}@f$ in `float`),
+ * and the routines' bounds, like this statement, assume it does not.
  *
  * **Translation units.** The operators are templates whose device work
  * goes through ParallelFor() and the routines of foundation.linalg and
@@ -376,6 +385,10 @@ class LinearOperator {
     if (!checked.ok()) {
       return checked;
     }
+    if (SharesMemoryWith(y)) {
+      return Status(ErrorCode::kInvalidArgument,
+                    "y must not share memory with what the operator reads");
+    }
     const bool transpose = trans != Transpose::kNo;
     const index_t inner = transpose ? rows_ : cols_;
     if (y.extent(0) == 0 || (alpha == T{0} && beta == T{1})) {
@@ -384,6 +397,10 @@ class LinearOperator {
     if (alpha == T{0} || inner == 0) {
       return internal_linear_operator::Finish(
           internal_linear_operator::Scale<T>(space_, beta, y), space_);
+    }
+    Status scaled = CheckScale(alpha);
+    if (!scaled.ok()) {
+      return scaled;
     }
     Status applied = ApplyChecked(transpose, alpha, x, beta, y);
     Status fenced = space_ == MemorySpace::kHost ? Status::Ok() : Fence(space_);
@@ -407,12 +424,46 @@ class LinearOperator {
       return Status(ErrorCode::kMemoryAccess,
                     "a diagonal must be in the space of its operator");
     }
+    if (SharesMemoryWith(d)) {
+      return Status(ErrorCode::kInvalidArgument,
+                    "d must not share memory with what the operator reads");
+    }
     if (d.extent(0) == 0) {
       return Status::Ok();
     }
     Status written = DiagonalChecked(d);
     Status fenced = space_ == MemorySpace::kHost ? Status::Ok() : Fence(space_);
     return written.ok() ? fenced : written;
+  }
+
+  /**
+   * @brief Refuses an @f$\alpha@f$ for which Apply() would form a scalar
+   *   outside the numeric domain: @f$\alpha@f$ itself, and for a
+   *   composite every scalar it forms from @f$\alpha@f$ and, recursively,
+   *   those its operands would form.
+   * @param[in] alpha @f$\alpha@f$.
+   * @return OK, or ErrorCode::kInvalidArgument.
+   * @ingroup imce_kernels
+   */
+  [[nodiscard]] Status CheckScale(T alpha) const noexcept {
+    Status own = internal_linear_operator::CheckScalar(alpha, "alpha");
+    if (!own.ok()) {
+      return own;
+    }
+    return ScaleChecked(alpha);
+  }
+
+  /**
+   * @brief Whether the memory span of `v` overlaps memory the operator
+   *   reads: the matrices a dense or banded operator views, the arrays a
+   *   sparse operator holds, and, recursively, those of the operands of a
+   *   composite (a callback's memory is not known: `false`).
+   * @param[in] v The view.
+   * @return `true` on an overlap.
+   * @ingroup imce_kernels
+   */
+  [[nodiscard]] bool SharesMemoryWith(const ArrayView<T, 1>& v) const noexcept {
+    return SharesMemoryChecked(v);
   }
 
  protected:
@@ -483,6 +534,30 @@ class LinearOperator {
   [[nodiscard]] virtual Status DiagonalChecked(
       const ArrayView<T, 1>& d) const noexcept = 0;
 
+  /**
+   * @brief The part of CheckScale() after @f$\alpha@f$ itself: the scalars
+   *   a composite forms and its operands' checks; OK by default.
+   * @param[in] alpha @f$\alpha@f$, in the domain.
+   * @return OK, or ErrorCode::kInvalidArgument.
+   * @ingroup imce_kernels
+   */
+  [[nodiscard]] virtual Status ScaleChecked(T alpha) const noexcept {
+    static_cast<void>(alpha);
+    return Status::Ok();
+  }
+
+  /**
+   * @brief The work of SharesMemoryWith(); `false` by default.
+   * @param[in] v The view.
+   * @return `true` on an overlap.
+   * @ingroup imce_kernels
+   */
+  [[nodiscard]] virtual bool SharesMemoryChecked(
+      const ArrayView<T, 1>& v) const noexcept {
+    static_cast<void>(v);
+    return false;
+  }
+
  private:
   [[nodiscard]] Status CheckApply(Transpose trans, T alpha,
                                   const ReadOnlyArrayView<T, 1>& x, T beta,
@@ -527,7 +602,9 @@ namespace internal_linear_operator {
 /**
  * @brief The diagonal of any operator by probing: column @f$j@f$ of
  *   @f$A@f$ is @f$A e_j@f$, and @f$d_j@f$ is its element @f$j@f$; costs
- *   @f$\min(m, n)@f$ applications.
+ *   @f$\min(m, n)@f$ applications. The elements are gathered in a
+ *   temporary and copied to @f$d@f$ only when every application has
+ *   succeeded, so a failure leaves @f$d@f$ unchanged.
  * @tparam T An OperatorScalar.
  * @param[in] a The operator.
  * @param[out] d @f$d@f$, checked by LinearOperator::Diagonal().
@@ -547,6 +624,10 @@ template <OperatorScalar T>
   if (!column.ok()) {
     return column.status();
   }
+  Result<Array<T, 1>> probed = Temporary<T>(space, d.extent(0));
+  if (!probed.ok()) {
+    return probed.status();
+  }
   for (index_t j = 0; j < d.extent(0); ++j) {
     Launched set = SetUnit<T>(space, j, unit->view());
     if (!set.ok()) {
@@ -557,12 +638,13 @@ template <OperatorScalar T>
     if (!applied.ok()) {
       return applied;
     }
-    Status picked = Finish(Pick<T>(space, column->view(), j, d), space);
+    Status picked =
+        Finish(Pick<T>(space, column->view(), j, probed->view()), space);
     if (!picked.ok()) {
       return picked;
     }
   }
-  return Status::Ok();
+  return Axpby<T>(space, T{1}, probed->view(), T{0}, d).status();
 }
 
 }  // namespace internal_linear_operator

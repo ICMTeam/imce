@@ -237,6 +237,11 @@ class DenseOperator final : public LinearOperator<T> {
         .status();
   }
 
+  [[nodiscard]] bool SharesMemoryChecked(
+      const ArrayView<T, 1>& v) const noexcept override {
+    return internal_linear_operator::Overlap(a_, v);
+  }
+
   template <OperatorScalar U>
   friend Result<DenseOperator<U>> MakeDenseOperator(
       const std::type_identity_t<ReadOnlyArrayView<U, 2>>& a) noexcept;
@@ -317,6 +322,11 @@ class BandedOperator final : public LinearOperator<T> {
         .status();
   }
 
+  [[nodiscard]] bool SharesMemoryChecked(
+      const ArrayView<T, 1>& v) const noexcept override {
+    return internal_linear_operator::Overlap(ab_, v);
+  }
+
   template <OperatorScalar U>
   friend Result<BandedOperator<U>> MakeBandedOperator(
       index_t rows, index_t kl, index_t ku,
@@ -363,19 +373,14 @@ template <OperatorScalar T>
 /**
  * @brief A CSR matrix and its transpose, owned; applied with SparseMv().
  *
- * Move-only (it owns its matrices).
+ * Move-only (it owns its matrices); a moved-from operator must not be used.
+ * It gives no access to its matrices, so the two cannot be changed apart.
  * @tparam T An OperatorScalar.
  * @ingroup imce_kernels
  */
 template <OperatorScalar T>
 class SparseOperator final : public LinearOperator<T> {
  public:
-  /**
-   * @brief The matrix.
-   * @return The matrix, valid while the operator is.
-   * @ingroup imce_kernels
-   */
-  [[nodiscard]] const CsrMatrix<T>& matrix() const noexcept { return a_; }
   /**
    * @brief Moves the operator.
    * @param[in] other The source.
@@ -424,6 +429,18 @@ class SparseOperator final : public LinearOperator<T> {
                this->space(), a_.row_offsets(), a_.col_indices(), a_.values(),
                d)
         .status();
+  }
+
+  // The arrays of the matrix and of its transpose: a caller may still hold
+  // views of the arrays it gave to MakeCsr().
+  [[nodiscard]] bool SharesMemoryChecked(
+      const ArrayView<T, 1>& v) const noexcept override {
+    const auto shares = [&v](const CsrMatrix<T>* m) {
+      return internal_linear_operator::Overlap(m->row_offsets(), v) ||
+             internal_linear_operator::Overlap(m->col_indices(), v) ||
+             internal_linear_operator::Overlap(m->values(), v);
+    };
+    return shares(&a_) || shares(&at_);
   }
 
   template <OperatorScalar U>

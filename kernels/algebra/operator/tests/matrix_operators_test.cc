@@ -17,6 +17,7 @@
 #include "imce/foundation/array/array.h"
 #include "imce/foundation/array/array_view.h"
 #include "imce/foundation/array/extents.h"
+#include "imce/foundation/array/layout.h"
 #include "imce/foundation/array/scalars/read_only_view.h"
 #include "imce/foundation/core/result.h"
 #include "imce/foundation/core/status.h"
@@ -26,6 +27,8 @@
 #include "imce/foundation/runtime/buffer.h"
 #include "imce/foundation/runtime/device.h"
 #include "imce/foundation/runtime/memory_space.h"
+#include "imce/foundation/sparse/sparse_formats.h"
+#include "imce/kernels/algebra/linear_operator.h"
 #include "operator_test_support.h"
 
 namespace imce {
@@ -63,8 +66,9 @@ TYPED_TEST(MatrixOperatorsTest, DeviceIsPresentExactlyInTheCudaBuild) {
 
 TYPED_TEST(MatrixOperatorsTest, DenseAppliesAndReadsItsDiagonal) {
   using T = TypeParam;
-  Generator g(11);
   for (const MemorySpace space : Spaces()) {
+    // The same cases in every space.
+    Generator g(11);
     for (const auto& [m, n] : Shapes()) {
       const Exact a = RandomExact(m, n, g);
       Array<T, 2> storage = DenseArray<T>(a, space);
@@ -79,8 +83,9 @@ TYPED_TEST(MatrixOperatorsTest, DenseAppliesAndReadsItsDiagonal) {
 TYPED_TEST(MatrixOperatorsTest, DenseOfASubviewWithALeadingDimension) {
   // A 3 x 2 part of a 5 x 4 matrix stored by columns: leading dimension 5.
   using T = TypeParam;
-  Generator g(12);
   for (const MemorySpace space : Spaces()) {
+    // The same cases in every space.
+    Generator g(12);
     const Exact whole = RandomExact(5, 4, g);
     Exact part(3, 2);
     for (index_t i = 0; i < 3; ++i) {
@@ -101,10 +106,11 @@ TYPED_TEST(MatrixOperatorsTest, DenseOfASubviewWithALeadingDimension) {
 
 TYPED_TEST(MatrixOperatorsTest, BandedAppliesWithoutReadingOutsideTheBand) {
   using T = TypeParam;
-  Generator g(21);
   const std::vector<std::pair<index_t, index_t>> bands{{0, 0}, {1, 1}, {2, 0},
                                                        {0, 3}, {1, 2}, {6, 6}};
   for (const MemorySpace space : Spaces()) {
+    // The same cases in every space.
+    Generator g(21);
     for (const auto& [m, n] : Shapes()) {
       for (const auto& [kl, ku] : bands) {
         for (const index_t extra : {0, 2}) {
@@ -128,8 +134,9 @@ TYPED_TEST(MatrixOperatorsTest, BandedAppliesWithoutReadingOutsideTheBand) {
 
 TYPED_TEST(MatrixOperatorsTest, SparseAppliesBothWaysAndReadsItsDiagonal) {
   using T = TypeParam;
-  Generator g(31);
   for (const MemorySpace space : Spaces()) {
+    // The same cases in every space.
+    Generator g(31);
     for (const auto& [m, n] : Shapes()) {
       for (const bool explicit_zeros : {false, true}) {
         // Half the elements zero: empty rows and a missing diagonal occur.
@@ -137,7 +144,6 @@ TYPED_TEST(MatrixOperatorsTest, SparseAppliesBothWaysAndReadsItsDiagonal) {
         Result<SparseOperator<T>> op =
             MakeSparseOperator<T>(CsrOf<T>(a, explicit_zeros, space));
         ASSERT_TRUE(op.ok()) << op.status().message();
-        EXPECT_EQ(op->matrix().space(), space);
         CheckOperator<T>(*op, a, space, g,
                          "sparse " + std::to_string(m) + "x" +
                              std::to_string(n) +
@@ -184,8 +190,9 @@ struct GemvCallback {
 
 TYPED_TEST(MatrixOperatorsTest, CallbackWithoutDiagonalIsProbed) {
   using T = TypeParam;
-  Generator g(41);
   for (const MemorySpace space : Spaces()) {
+    // The same cases in every space.
+    Generator g(41);
     for (const auto& [m, n] : Shapes()) {
       const Exact a = RandomExact(m, n, g);
       Array<T, 2> storage = DenseArray<T>(a, space);
@@ -210,8 +217,9 @@ TYPED_TEST(MatrixOperatorsTest, CallbackWithoutDiagonalIsProbed) {
 
 TYPED_TEST(MatrixOperatorsTest, CallbackGetsTransposeForConjugateTranspose) {
   using T = TypeParam;
-  Generator g(42);
   for (const MemorySpace space : Spaces()) {
+    // The same cases in every space.
+    Generator g(42);
     const Exact a = RandomExact(3, 2, g);
     Array<T, 2> storage = DenseArray<T>(a, space);
     int calls = 0;
@@ -233,8 +241,9 @@ TYPED_TEST(MatrixOperatorsTest, CallbackGetsTransposeForConjugateTranspose) {
 
 TYPED_TEST(MatrixOperatorsTest, CallbackWithDiagonalFunction) {
   using T = TypeParam;
-  Generator g(43);
   for (const MemorySpace space : Spaces()) {
+    // The same cases in every space.
+    Generator g(43);
     const Exact a = RandomExact(4, 5, g);
     Array<T, 2> storage = DenseArray<T>(a, space);
     Array<T, 1> diagonal =
@@ -279,6 +288,85 @@ TYPED_TEST(MatrixOperatorsTest, CallbackFailureIsReturnedAndYUnchanged) {
     EXPECT_EQ(diagonal.message(), "diagonal callback failed");
     EXPECT_EQ(Fetch(y), (std::vector<T>{T{5}, T{-6}}));
   }
+}
+
+TYPED_TEST(MatrixOperatorsTest, FailedProbeLeavesTheDiagonalUnchanged) {
+  // A callback without a diagonal function whose second application fails:
+  // the first probe has succeeded, yet d is left as it was.
+  using T = TypeParam;
+  for (const MemorySpace space : Spaces()) {
+    Generator g(44);
+    const Exact a = RandomExact(3, 3, g);
+    Array<T, 2> storage = DenseArray<T>(a, space);
+    int calls = 0;
+    Transpose last = Transpose::kNo;
+    const GemvCallback<T> gemv{storage.view(), space, &calls, &last};
+    Result op = MakeCallbackOperator<T>(
+        3, 3, space,
+        [gemv, &calls](Transpose trans, const ReadOnlyArrayView<T, 1>& x,
+                       const ArrayView<T, 1>& y) {
+          if (calls == 1) {
+            ++calls;
+            return Status(ErrorCode::kProvider, "second application failed");
+          }
+          return gemv(trans, x, y);
+        });
+    ASSERT_TRUE(op.ok());
+    Array<T, 1> d = Vector<T>({T{7}, T{8}, T{9}}, space);
+    const Status status = op->Diagonal(d.view());
+    EXPECT_EQ(status.code(), ErrorCode::kProvider);
+    EXPECT_EQ(calls, 2);
+    EXPECT_EQ(Fetch(d), (std::vector<T>{T{7}, T{8}, T{9}}));
+  }
+}
+
+TYPED_TEST(MatrixOperatorsTest, OutputsSharingTheMatrixMemoryAreRefused) {
+  // Memory [1 2 3 4 5]: a 2 x 2 dense matrix (by columns) on the first four
+  // elements, a 2 x 2 band storage (kl = 0, ku = 1) on the same four; the
+  // outputs are the last two elements, which overlap the matrix at 4.
+  using T = TypeParam;
+  for (const MemorySpace space : Spaces()) {
+    Array<T, 1> memory = Vector<T>({T{1}, T{2}, T{3}, T{4}, T{5}}, space);
+    Result<Layout<2>> by_columns = MakeLayout(*MakeExtents(2, 2), LayoutLeft{});
+    ASSERT_TRUE(by_columns.ok());
+    Result<ArrayView<T, 2>> matrix =
+        MakeArrayView(memory.view().elements(), *by_columns);
+    const std::array<index_t, 1> at3{3};
+    Result<ArrayView<T, 1>> tail = Subview(memory.view(), at3, *MakeExtents(2));
+    ASSERT_TRUE(matrix.ok() && tail.ok());
+    Array<T, 1> x = Vector<T>({T{1}, T{1}}, space);
+    Result<DenseOperator<T>> dense = MakeDenseOperator<T>(*matrix);
+    Result<BandedOperator<T>> banded = MakeBandedOperator<T>(2, 0, 1, *matrix);
+    ASSERT_TRUE(dense.ok() && banded.ok());
+    for (const LinearOperator<T>* op :
+         {static_cast<const LinearOperator<T>*>(&*dense),
+          static_cast<const LinearOperator<T>*>(&*banded)}) {
+      EXPECT_EQ(op->Apply(Transpose::kNo, T{1}, x.view(), T{0}, *tail).code(),
+                ErrorCode::kInvalidArgument);
+      EXPECT_EQ(op->Diagonal(*tail).code(), ErrorCode::kInvalidArgument);
+      EXPECT_EQ(Fetch(memory), (std::vector<T>{T{1}, T{2}, T{3}, T{4}, T{5}}));
+    }
+  }
+}
+
+TYPED_TEST(MatrixOperatorsTest, OutputsSharingTheSparseArraysAreRefused) {
+  // A caller keeps a view of the values it gave to MakeCsr(): an output in
+  // that memory is refused.
+  using T = TypeParam;
+  Array<index_t, 1> offsets = Vector<index_t>({0, 1, 2}, MemorySpace::kHost);
+  Array<index_t, 1> indices = Vector<index_t>({0, 1}, MemorySpace::kHost);
+  Array<T, 1> values = Vector<T>({T{3}, T{4}}, MemorySpace::kHost);
+  const ArrayView<T, 1> kept = values.view();
+  Result<CsrMatrix<T>> csr = MakeCsr<T>(2, 2, offsets, indices, values);
+  ASSERT_TRUE(csr.ok());
+  Result<SparseOperator<T>> op = MakeSparseOperator<T>(std::move(*csr));
+  ASSERT_TRUE(op.ok());
+  Array<T, 1> x = Vector<T>({T{1}, T{1}}, MemorySpace::kHost);
+  EXPECT_EQ(op->Apply(Transpose::kNo, T{1}, x.view(), T{0}, kept).code(),
+            ErrorCode::kInvalidArgument);
+  EXPECT_EQ(op->Diagonal(kept).code(), ErrorCode::kInvalidArgument);
+  EXPECT_EQ(kept(0), T{3});
+  EXPECT_EQ(kept(1), T{4});
 }
 
 TYPED_TEST(MatrixOperatorsTest, EmptyInnerExtentScalesY) {

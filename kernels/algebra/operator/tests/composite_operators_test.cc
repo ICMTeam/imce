@@ -8,14 +8,18 @@
 #include <gtest/gtest.h>
 
 #include <array>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <string>
+#include <type_traits>
 #include <utility>
 #include <vector>
 
 #include "imce/foundation/array/array.h"
 #include "imce/foundation/array/array_view.h"
+#include "imce/foundation/array/extents.h"
+#include "imce/foundation/array/layout.h"
 #include "imce/foundation/array/scalars/read_only_view.h"
 #include "imce/foundation/core/result.h"
 #include "imce/foundation/core/status.h"
@@ -59,10 +63,11 @@ const std::vector<std::pair<index_t, index_t>>& CompositeShapes() {
 
 TYPED_TEST(CompositeOperatorsTest, SumOfDenseAndSparse) {
   using T = TypeParam;
-  Generator g(51);
   const std::vector<std::pair<std::int64_t, std::int64_t>> coefficients{
       {1, 1}, {2, -3}, {0, 1}, {-1, 0}};
   for (const MemorySpace space : Spaces()) {
+    // The same cases in every space.
+    Generator g(51);
     for (const auto& [m, n] : CompositeShapes()) {
       for (const auto& [a, b] : coefficients) {
         const Exact x = RandomExact(m, n, g);
@@ -86,11 +91,12 @@ TYPED_TEST(CompositeOperatorsTest, SumOfDenseAndSparse) {
 
 TYPED_TEST(CompositeOperatorsTest, ProductOfDenseAndBanded) {
   using T = TypeParam;
-  Generator g(52);
   // (m, k, n): A is m x k, B is k x n.
   const std::vector<std::array<index_t, 3>> shapes{
       {0, 0, 0}, {2, 0, 3}, {3, 4, 2}, {4, 4, 4}, {1, 5, 6}, {6, 2, 1}};
   for (const MemorySpace space : Spaces()) {
+    // The same cases in every space.
+    Generator g(52);
     for (const auto& [m, k, n] : shapes) {
       const Exact a = RandomExact(m, k, g);
       const Exact b = BandPart(RandomExact(k, n, g), 1, 2);
@@ -112,8 +118,9 @@ TYPED_TEST(CompositeOperatorsTest, ProductOfDenseAndBanded) {
 
 TYPED_TEST(CompositeOperatorsTest, ShiftOfSparse) {
   using T = TypeParam;
-  Generator g(53);
   for (const MemorySpace space : Spaces()) {
+    // The same cases in every space.
+    Generator g(53);
     for (const index_t n : {0, 1, 4, 7}) {
       for (const std::int64_t sigma : {-3, 0, 2}) {
         const Exact a = RandomExact(n, n, g, 60);
@@ -168,8 +175,9 @@ TYPED_TEST(CompositeOperatorsTest, BlockOfMixedOperatorsWithZeroBlocks) {
   // sparse block in the first row; a missing, an empty (2 x 0) banded and a
   // callback block in the second.
   using T = TypeParam;
-  Generator g(54);
   for (const MemorySpace space : Spaces()) {
+    // The same cases in every space.
+    Generator g(54);
     const std::vector<index_t> rows{3, 2};
     const std::vector<index_t> cols{3, 0, 4};
     const Exact a00 = RandomExact(3, 3, g);
@@ -203,8 +211,9 @@ TYPED_TEST(CompositeOperatorsTest, SquareBlockGridDiagonal) {
   // Rows and columns (2, 3, 1): the diagonal runs through the diagonal
   // blocks; the (1, 1) block is missing, so its part of the diagonal is 0.
   using T = TypeParam;
-  Generator g(55);
   for (const MemorySpace space : Spaces()) {
+    // The same cases in every space.
+    Generator g(55);
     const std::vector<index_t> sizes{2, 3, 1};
     std::vector<Exact> exact;
     std::vector<Array<T, 2>> storage;
@@ -237,35 +246,151 @@ TYPED_TEST(CompositeOperatorsTest, SquareBlockGridDiagonal) {
   }
 }
 
-TYPED_TEST(CompositeOperatorsTest, BlockDiagonalOffTheBlocksIsUnavailable) {
+TYPED_TEST(CompositeOperatorsTest, BlockDiagonalOffTheBlocksIsProbed) {
   // Rows (1, 2), columns (2, 1): the diagonal element (1, 1) lies in block
-  // (1, 0), which starts at row 1 and column 0.
+  // (1, 0), which starts at row 1 and column 0, so the diagonal is probed.
   using T = TypeParam;
-  Generator g(56);
   for (const MemorySpace space : Spaces()) {
-    const Exact a10 = RandomExact(2, 2, g);
-    Array<T, 2> s10 = DenseArray<T>(a10, space);
-    Result<DenseOperator<T>> b10 = MakeDenseOperator<T>(s10.view());
-    ASSERT_TRUE(b10.ok());
+    Generator g(56);
     const std::vector<index_t> rows{1, 2};
     const std::vector<index_t> cols{2, 1};
-    const std::vector<const LinearOperator<T>*> blocks{nullptr, nullptr, &*b10,
-                                                       nullptr};
+    const Exact a00 = RandomExact(1, 2, g);
+    const Exact a10 = RandomExact(2, 2, g);
+    const Exact a11 = RandomExact(2, 1, g, 50);
+    Array<T, 2> s00 = DenseArray<T>(a00, space);
+    Array<T, 2> s10 = DenseArray<T>(a10, space);
+    Result<DenseOperator<T>> b00 = MakeDenseOperator<T>(s00.view());
+    Result<DenseOperator<T>> b10 = MakeDenseOperator<T>(s10.view());
+    Result<SparseOperator<T>> b11 =
+        MakeSparseOperator<T>(CsrOf<T>(a11, false, space));
+    ASSERT_TRUE(b00.ok() && b10.ok() && b11.ok());
+    const std::vector<const LinearOperator<T>*> blocks{&*b00, nullptr, &*b10,
+                                                       &*b11};
     Result<BlockOperator<T>> block =
         MakeBlockOperator<T>(space, rows, cols, blocks);
     ASSERT_TRUE(block.ok());
-    Array<T, 1> d = Vector<T>({T{9}, T{9}, T{9}}, space);
-    const Status status = block->Diagonal(d.view());
-    EXPECT_EQ(status.code(), ErrorCode::kUnavailable);
-    EXPECT_EQ(Fetch(d), (std::vector<T>{T{9}, T{9}, T{9}}));
+    CheckOperator<T>(*block, Assemble(rows, cols, {&a00, nullptr, &a10, &a11}),
+                     space, g, "misaligned block grid");
+    // The 2 x 2 identity as two 1 x 2 block rows: diagonal (1, 1).
+    Exact top(1, 2);
+    top(0, 0) = 1;
+    Exact bottom(1, 2);
+    bottom(0, 1) = 1;
+    Array<T, 2> s_top = DenseArray<T>(top, space);
+    Array<T, 2> s_bottom = DenseArray<T>(bottom, space);
+    Result<DenseOperator<T>> o_top = MakeDenseOperator<T>(s_top.view());
+    Result<DenseOperator<T>> o_bottom = MakeDenseOperator<T>(s_bottom.view());
+    ASSERT_TRUE(o_top.ok() && o_bottom.ok());
+    const std::vector<index_t> unit_rows{1, 1};
+    const std::vector<index_t> two{2};
+    const std::vector<const LinearOperator<T>*> halves{&*o_top, &*o_bottom};
+    Result<BlockOperator<T>> identity =
+        MakeBlockOperator<T>(space, unit_rows, two, halves);
+    ASSERT_TRUE(identity.ok());
+    Array<T, 1> d = Vector<T>({T{9}, T{9}}, space);
+    ASSERT_TRUE(identity->Diagonal(d.view()).ok());
+    EXPECT_EQ(Fetch(d), (std::vector<T>{T{1}, T{1}}));
     // Without a block on the diagonal's path, the diagonal is zero.
     const std::vector<const LinearOperator<T>*> none{nullptr, nullptr, nullptr,
                                                      nullptr};
     Result<BlockOperator<T>> zero =
         MakeBlockOperator<T>(space, rows, cols, none);
     ASSERT_TRUE(zero.ok());
-    ASSERT_TRUE(zero->Diagonal(d.view()).ok());
-    EXPECT_EQ(Fetch(d), (std::vector<T>{T{0}, T{0}, T{0}}));
+    Array<T, 1> z = Vector<T>({T{9}, T{9}, T{9}}, space);
+    ASSERT_TRUE(zero->Diagonal(z.view()).ok());
+    EXPECT_EQ(Fetch(z), (std::vector<T>{T{0}, T{0}, T{0}}));
+  }
+}
+
+// An apply function that counts its calls and writes zero.
+template <class T>
+struct Counting {
+  int* calls = nullptr;
+  MemorySpace space = MemorySpace::kHost;
+  Status operator()(Transpose /*trans*/, const ReadOnlyArrayView<T, 1>& /*x*/,
+                    const ArrayView<T, 1>& /*y*/) const {
+    ++*calls;
+    return Status::Ok();
+  }
+};
+
+TYPED_TEST(CompositeOperatorsTest, NestedScalarRefusalsComeBeforeAnyWork) {
+  // With alpha = 2^E (E = 500 for double, 60 for float) and a shift by 2
+  // nested in a sum, a product and a block, alpha sigma = 2^(E+1) is outside
+  // the domain: each composite refuses before calling any operand.
+  using T = TypeParam;
+  constexpr int kEnd = std::is_same_v<T, double> ? 500 : 60;
+  const T alpha = std::ldexp(T{1}, kEnd);
+  for (const MemorySpace space : Spaces()) {
+    int calls = 0;
+    Result unit =
+        MakeCallbackOperator<T>(2, 2, space, Counting<T>{&calls, space});
+    ASSERT_TRUE(unit.ok());
+    Result<ShiftOperator<T>> shift = MakeShiftOperator<T>(*unit, T{2});
+    ASSERT_TRUE(shift.ok());
+    Result<SumOperator<T>> sum = MakeSumOperator<T>(T{1}, *unit, T{1}, *shift);
+    Result<ProductOperator<T>> product = MakeProductOperator<T>(*unit, *shift);
+    const std::vector<index_t> sizes{2, 2};
+    const std::vector<const LinearOperator<T>*> blocks{&*unit, nullptr, nullptr,
+                                                       &*shift};
+    Result<BlockOperator<T>> block =
+        MakeBlockOperator<T>(space, sizes, sizes, blocks);
+    ASSERT_TRUE(sum.ok() && product.ok() && block.ok());
+    Array<T, 1> x = Vector<T>({T{1}, T{1}}, space);
+    Array<T, 1> y = Vector<T>({T{7}, T{8}}, space);
+    Array<T, 1> x4 = Vector<T>({T{1}, T{1}, T{1}, T{1}}, space);
+    Array<T, 1> y4 = Vector<T>({T{7}, T{8}, T{9}, T{10}}, space);
+    for (const Transpose trans : {Transpose::kNo, Transpose::kTranspose}) {
+      EXPECT_EQ(sum->Apply(trans, alpha, x.view(), T{0}, y.view()).code(),
+                ErrorCode::kInvalidArgument);
+      EXPECT_EQ(product->Apply(trans, alpha, x.view(), T{0}, y.view()).code(),
+                ErrorCode::kInvalidArgument);
+      EXPECT_EQ(block->Apply(trans, alpha, x4.view(), T{0}, y4.view()).code(),
+                ErrorCode::kInvalidArgument);
+    }
+    EXPECT_EQ(calls, 0);
+    EXPECT_EQ(Fetch(y), (std::vector<T>{T{7}, T{8}}));
+    EXPECT_EQ(Fetch(y4), (std::vector<T>{T{7}, T{8}, T{9}, T{10}}));
+  }
+}
+
+TYPED_TEST(CompositeOperatorsTest, OutputsSharingAnOperandsMatrixAreRefused) {
+  // y is the memory of the dense operand of a sum, a product, a shift and a
+  // block: refused before anything is written.
+  using T = TypeParam;
+  for (const MemorySpace space : Spaces()) {
+    Array<T, 1> memory = Vector<T>({T{1}, T{2}, T{3}, T{4}}, space);
+    Result<Layout<2>> by_columns = MakeLayout(*MakeExtents(2, 2), LayoutLeft{});
+    ASSERT_TRUE(by_columns.ok());
+    Result<ArrayView<T, 2>> matrix =
+        MakeArrayView(memory.view().elements(), *by_columns);
+    ASSERT_TRUE(matrix.ok());
+    const std::array<index_t, 1> at2{2};
+    Result<ArrayView<T, 1>> y = Subview(memory.view(), at2, *MakeExtents(2));
+    ASSERT_TRUE(y.ok());
+    Result<DenseOperator<T>> dense = MakeDenseOperator<T>(*matrix);
+    Array<T, 2> other_storage = DenseArray<T>(Exact(2, 2), space);
+    Result<DenseOperator<T>> other = MakeDenseOperator<T>(other_storage.view());
+    ASSERT_TRUE(dense.ok() && other.ok());
+    Result<SumOperator<T>> sum = MakeSumOperator<T>(T{1}, *other, T{1}, *dense);
+    Result<ProductOperator<T>> product = MakeProductOperator<T>(*other, *dense);
+    Result<ShiftOperator<T>> shift = MakeShiftOperator<T>(*dense, T{1});
+    const std::vector<index_t> sizes{2};
+    const std::vector<const LinearOperator<T>*> blocks{&*dense};
+    Result<BlockOperator<T>> block =
+        MakeBlockOperator<T>(space, sizes, sizes, blocks);
+    ASSERT_TRUE(sum.ok() && product.ok() && shift.ok() && block.ok());
+    Array<T, 1> x = Vector<T>({T{1}, T{1}}, space);
+    for (const LinearOperator<T>* op :
+         {static_cast<const LinearOperator<T>*>(&*sum),
+          static_cast<const LinearOperator<T>*>(&*product),
+          static_cast<const LinearOperator<T>*>(&*shift),
+          static_cast<const LinearOperator<T>*>(&*block)}) {
+      EXPECT_EQ(op->Apply(Transpose::kNo, T{1}, x.view(), T{0}, *y).code(),
+                ErrorCode::kInvalidArgument);
+      EXPECT_EQ(op->Diagonal(*y).code(), ErrorCode::kInvalidArgument);
+      EXPECT_EQ(Fetch(memory), (std::vector<T>{T{1}, T{2}, T{3}, T{4}}));
+    }
   }
 }
 
@@ -273,8 +398,9 @@ TYPED_TEST(CompositeOperatorsTest, NestedComposition) {
   // [[2 A + B, C D], [0, E + 3 I]] with A, B dense 3 x 3, C callback 3 x 2,
   // D sparse 2 x 4, E banded 4 x 4: compositions of compositions.
   using T = TypeParam;
-  Generator g(57);
   for (const MemorySpace space : Spaces()) {
+    // The same cases in every space.
+    Generator g(57);
     const Exact a = RandomExact(3, 3, g);
     const Exact b = RandomExact(3, 3, g);
     const Exact c = RandomExact(3, 2, g);

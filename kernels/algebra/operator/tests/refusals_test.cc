@@ -9,6 +9,7 @@
 #include <cmath>
 #include <limits>
 #include <type_traits>
+#include <utility>
 #include <vector>
 
 #include "imce/foundation/array/array.h"
@@ -21,6 +22,7 @@
 #include "imce/foundation/core/types.h"
 #include "imce/foundation/linalg/blas_options.h"
 #include "imce/foundation/runtime/memory_space.h"
+#include "imce/foundation/sparse/sparse_formats.h"
 #include "imce/kernels/algebra/composite_operators.h"
 #include "imce/kernels/algebra/linear_operator.h"
 #include "imce/kernels/algebra/matrix_operators.h"
@@ -110,7 +112,9 @@ TYPED_TEST(RefusalsTest, ApplyRefusesBetaOutsideTheDomain) {
   Array<T, 1> x = Vector<T>({T{1}, T{2}}, MemorySpace::kHost);
   for (const T beta :
        {std::numeric_limits<T>::quiet_NaN(), std::numeric_limits<T>::infinity(),
-        TestFixture::Pow2(e + 1), TestFixture::Pow2(-e - 1)}) {
+        -std::numeric_limits<T>::infinity(), TestFixture::Pow2(e + 1),
+        -TestFixture::Pow2(e + 1), TestFixture::Pow2(-e - 1),
+        -TestFixture::Pow2(-e - 1), std::numeric_limits<T>::denorm_min()}) {
     Array<T, 1> y = Vector<T>({T{7}, T{8}, T{9}}, MemorySpace::kHost);
     const Status s =
         this->op_.Apply(Transpose::kNo, T{1}, x.view(), beta, y.view());
@@ -436,12 +440,19 @@ TYPED_TEST(RefusalsTest, BlockRefusesABlockInAnotherSpace) {
 }
 
 // ------------------------------------------ scalars a composite forms
+//
+// The operands are callbacks that must not be called: a refusal after the
+// first term had been applied would fail the test.
 
 TYPED_TEST(RefusalsTest, SumRefusesAlphaTimesAOutsideTheDomain) {
   using T = TypeParam;
   const int half = (TestFixture::kEnd / 2) + 1;
+  auto first =
+      *MakeCallbackOperator<T>(3, 2, MemorySpace::kHost, &NeverCalled<T>);
+  auto second =
+      *MakeCallbackOperator<T>(3, 2, MemorySpace::kHost, &NeverCalled<T>);
   Result<SumOperator<T>> sum =
-      MakeSumOperator<T>(TestFixture::Pow2(half), this->op_, T{1}, this->op_);
+      MakeSumOperator<T>(TestFixture::Pow2(half), first, T{1}, second);
   ASSERT_TRUE(sum.ok());
   Array<T, 1> x = Vector<T>({T{1}, T{2}}, MemorySpace::kHost);
   Array<T, 1> y = Vector<T>({T{7}, T{8}, T{9}}, MemorySpace::kHost);
@@ -455,8 +466,12 @@ TYPED_TEST(RefusalsTest, SumRefusesAlphaTimesAOutsideTheDomain) {
 TYPED_TEST(RefusalsTest, SumRefusesAlphaTimesBOutsideTheDomain) {
   using T = TypeParam;
   const int half = (TestFixture::kEnd / 2) + 1;
+  auto first =
+      *MakeCallbackOperator<T>(3, 2, MemorySpace::kHost, &NeverCalled<T>);
+  auto second =
+      *MakeCallbackOperator<T>(3, 2, MemorySpace::kHost, &NeverCalled<T>);
   Result<SumOperator<T>> sum =
-      MakeSumOperator<T>(T{1}, this->op_, TestFixture::Pow2(-half), this->op_);
+      MakeSumOperator<T>(T{1}, first, TestFixture::Pow2(-half), second);
   ASSERT_TRUE(sum.ok());
   Array<T, 1> x = Vector<T>({T{1}, T{2}}, MemorySpace::kHost);
   Array<T, 1> y = Vector<T>({T{7}, T{8}, T{9}}, MemorySpace::kHost);
@@ -470,12 +485,9 @@ TYPED_TEST(RefusalsTest, SumRefusesAlphaTimesBOutsideTheDomain) {
 TYPED_TEST(RefusalsTest, ShiftRefusesAlphaTimesSigmaOutsideTheDomain) {
   using T = TypeParam;
   const int half = (TestFixture::kEnd / 2) + 1;
-  Array<T, 2> square =
-      DenseArray<T>(RandomExact(2, 2, this->generator_), MemorySpace::kHost);
-  Result<DenseOperator<T>> a = MakeDenseOperator<T>(square.view());
-  ASSERT_TRUE(a.ok());
+  auto a = *MakeCallbackOperator<T>(2, 2, MemorySpace::kHost, &NeverCalled<T>);
   Result<ShiftOperator<T>> shift =
-      MakeShiftOperator<T>(*a, TestFixture::Pow2(half));
+      MakeShiftOperator<T>(a, TestFixture::Pow2(half));
   ASSERT_TRUE(shift.ok());
   Array<T, 1> x = Vector<T>({T{1}, T{2}}, MemorySpace::kHost);
   Array<T, 1> y = Vector<T>({T{7}, T{8}}, MemorySpace::kHost);
@@ -484,8 +496,27 @@ TYPED_TEST(RefusalsTest, ShiftRefusesAlphaTimesSigmaOutsideTheDomain) {
                         y.view())
                 .code(),
             ErrorCode::kInvalidArgument);
-  // y is unchanged: the refusal comes before A is applied.
   EXPECT_EQ(Fetch(y), (std::vector<T>{T{7}, T{8}}));
+}
+
+// ------------------------------------------------- sparse transpose
+
+TYPED_TEST(RefusalsTest, SparseRefusesATransposeWhoseOffsetsOverflow) {
+  // An empty 1 x max CSR matrix: its transpose would need max + 1 offsets.
+  using T = TypeParam;
+  const index_t max = std::numeric_limits<index_t>::max();
+  Array<index_t, 1> offsets = Vector<index_t>({0, 0}, MemorySpace::kHost);
+  Array<index_t, 1> indices = Vector<index_t>({}, MemorySpace::kHost);
+  Array<T, 1> values = Vector<T>({}, MemorySpace::kHost);
+  Result<CsrMatrix<T>> csr = MakeCsr<T>(1, max, offsets, indices, values);
+  ASSERT_TRUE(csr.ok()) << csr.status().message();
+  Result<SparseOperator<T>> op = MakeSparseOperator<T>(std::move(*csr));
+  ASSERT_FALSE(op.ok());
+  EXPECT_EQ(op.status().code(), ErrorCode::kOverflow);
+  // The matrix is left with the caller.
+  EXPECT_EQ(csr->rows(), 1);
+  EXPECT_EQ(csr->cols(), max);
+  EXPECT_EQ(csr->row_offsets().extent(0), 2);
 }
 
 }  // namespace

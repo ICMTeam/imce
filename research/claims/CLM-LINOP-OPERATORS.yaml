@@ -2,75 +2,79 @@ kind: Claim
 id: CLM-LINOP-OPERATORS
 context: CTX-K-LINOP
 acceptance: A1
-statement: 'kernels/algebra/operator gives solvers one interface, LinearOperator<T>
-  for T float or double (linear_operator.h), to an m x n real matrix in one memory
-  space: Apply(op, alpha, x, beta, y) sets y to alpha op(A) x + beta y with op(A)
-  = A for Transpose::kNo and A^T for kTranspose and kConjugateTranspose, and Diagonal(d)
-  writes the min(m, n) elements A_ii; both complete before they return, on the device
-  too. Behind it: DenseOperator (a matrix stored by columns, viewed; Gemv), BandedOperator
-  (xGBMV band storage, viewed; Gbmv), SparseOperator (a CSR matrix it takes over
-  and its transpose formed once with SparseTranspose; SparseMv) and CallbackOperator
-  (a function for op(A) x and optionally one for the diagonal, which is otherwise
-  probed with the unit vectors) in matrix_operators.h; SumOperator a A + b B, ProductOperator
-  A B, ShiftOperator A + sigma I and BlockOperator (a p x q grid of operators, a
-  missing block zero) of any operators in composite_operators.h, which evaluate
-  the formulas that header states. Conventions: beta = 0 does not read y, alpha
-  = 0 reads neither A nor x and alpha = 0 with beta = 1 leaves y unchanged, and an
-  empty inner extent sets y to beta y. The tests imce.kernels.algebra.operator.matrix_operators,
-  .composite_operators and .refusals show, for float and double, on matrices of
-  small integers whose every partial result is exact in either type (expected values
-  evaluated in 64-bit integers in the tests): Apply for the three Transpose values
-  and (alpha, beta) in (1, 0), (-2, 3), (3, 1), (1, -1), (0, 2), (0, 1), (0, 0)
-  with NaN in y when beta = 0 and in x when alpha = 0, and Diagonal, each equal
-  to the exact values, for dense operators of 0 x 0, 0 x 3, 3 x 0, 1 x 1, 4 x 4,
-  5 x 3, 3 x 6 and 7 x 7 and a 3 x 2 part of a 5 x 4 matrix; banded operators of
-  those shapes with (kl, ku) in (0, 0), (1, 1), (2, 0), (0, 3), (1, 2), (6, 6) and
-  0 or 2 extra storage rows, NaN in the storage outside the matrix and in the extra
-  rows; sparse operators of those shapes, half the elements zero, with and without
-  stored zeros, and a diagonal of 0 where a row stores none; callback operators
-  with a diagonal function (called once) and without (probing costs min(m, n) applications),
-  whose apply function receives kTranspose for kConjugateTranspose; sums of a dense
-  and a sparse operator with (a, b) in (1, 1), (2, -3), (0, 1), (-1, 0); products
-  of a dense and a banded operator of extents (m, k, n) in (0, 0, 0), (2, 0, 3),
-  (3, 4, 2), (4, 4, 4), (1, 5, 6), (6, 2, 1); shifts of sparse operators of order
-  0, 1, 4, 7 by -3, 0, 2; a 2 x 3 block operator of dense, sparse and an empty banded
-  block with missing blocks; a 3 x 3 block grid with a missing diagonal block; and
-  a block operator of a sum, a product of a callback and a sparse operator and a
-  shift, and a sum of it with itself. A failing callback''s Status is returned unchanged
-  with y or d unchanged. Each refusal has a test that leaves the output unchanged:
-  Apply refuses a Transpose outside its enumerators, alpha or beta outside the numeric
-  domain (NaN, infinities, 2^(E+1), 2^(-E-1) and the smallest subnormal, E = 500
-  for double and 60 for float, while 0, 2^E and 2^-E are accepted) and x and y whose
-  memory spans overlap (also through a callback operator, whose function is not
-  called) with kInvalidArgument, extents of x or y that do not agree with op(A) with
-  kShape, and vectors outside the operator''s space with kMemoryAccess; Diagonal refuses
-  a wrong extent (kShape) and another space (kMemoryAccess); the factories refuse
-  a dense or band matrix not stored by columns, negative band counts, rows or columns,
-  a MemorySpace outside its enumerators and coefficients a, b or sigma outside the
-  domain with kInvalidArgument, band storage with fewer than kl + ku + 1 rows, terms
-  of different shapes, factors that do not compose, a non-square shifted operator,
-  a block count other than p q and a block of other extents with kShape, block extents
-  that overflow index_t with kOverflow, and operands or blocks in different spaces
-  with kMemoryAccess; a sum refuses alpha a or alpha b and a shift alpha sigma outside
-  the domain before any work; a block operator whose diagonal crosses a present
-  block off that block''s own diagonal returns kUnavailable from Diagonal with d unchanged.
-  research/interfaces/operator.json lists the module, context, scalars, headers,
-  the interface class, its methods, the types and the functions; imce.kernels.algebra.operator.interface
-  compiles a probe that finds each of them, and the interface_mutant_* tests show
-  five altered copies refused and the unchanged one passed. The public headers compile
-  with exceptions disabled (imce.kernels.algebra.operator.no_exceptions) and Doxygen
-  reports no warning for them (imce.kernels.algebra.operator.docs). These pass in
-  the full build and ctest of cpu-debug and cpu-release with g++-15 and clang++-21,
-  which include the repository''s clang-format, clang-tidy and SPDX checks and every
-  test of kernels, and, on the RTX 3060 (CUDA 13.3, host compiler g++-15, sm_86)
-  in the cuda-gcc-debug and cuda-gcc-release presets, with the tests compiled by
-  nvcc (registered again as imce.kernels.algebra.operator.<name>.cuda, labelled
-  gpu), where every operator and composition above also runs with its matrices and
-  vectors in device memory and gives the same exact values. The exactness is what
-  these integer cases show; on other data the results round as the routines and
-  formulas stated round them (backward stable, not exact), and no rounding bound
-  for the compositions is claimed. The tests are what these cases show; they are
-  not a proof of the absence of other defects.'
+statement: 'kernels/algebra/operator gives solvers one interface, LinearOperator<T> for T
+  float or double (linear_operator.h), to an m x n real matrix in one memory space: Apply(op,
+  alpha, x, beta, y) sets y to alpha op(A) x + beta y with op(A) = A for Transpose::kNo and
+  A^T for kTranspose and kConjugateTranspose, and Diagonal(d) writes the min(m, n) elements
+  A_ii; both complete before they return, on the device too. Behind it: DenseOperator (a matrix
+  stored by columns, viewed; Gemv), BandedOperator (xGBMV band storage, viewed; Gbmv), SparseOperator
+  (a CSR matrix it takes over, with no access to it afterwards, and its transpose formed once
+  with SparseTranspose; SparseMv) and CallbackOperator (a function for op(A) x and optionally
+  one for the diagonal, which is otherwise probed with the unit vectors) in matrix_operators.h;
+  SumOperator a A + b B, ProductOperator A B, ShiftOperator A + sigma I and BlockOperator
+  (a p x q grid of operators, a missing block zero; its diagonal read from the crossed blocks
+  when each starts at the same row and column, otherwise probed) of any operators in composite_operators.h,
+  which evaluate the formulas that header states. Conventions: beta = 0 does not read y, alpha
+  = 0 reads neither A nor x and alpha = 0 with beta = 1 leaves y unchanged, and an empty inner
+  extent sets y to beta y. The tests imce.kernels.algebra.operator.matrix_operators, .composite_operators
+  and .refusals show, for float and double, on matrices of small integers whose every partial
+  result is exact in either type (expected values evaluated in 64-bit integers in the tests),
+  with the same cases generated in every space: Apply for the three Transpose values and (alpha,
+  beta) in (1, 0), (-2, 3), (3, 1), (1, -1), (0, 2), (0, 1), (0, 0) with NaN in y when beta
+  = 0 and in x when alpha = 0, and Diagonal, each equal to the exact values, for dense operators
+  of 0 x 0, 0 x 3, 3 x 0, 1 x 1, 4 x 4, 5 x 3, 3 x 6 and 7 x 7 and a 3 x 2 part of a 5 x 4
+  matrix; banded operators of those shapes with (kl, ku) in (0, 0), (1, 1), (2, 0), (0, 3),
+  (1, 2), (6, 6) and 0 or 2 extra storage rows, NaN in the storage outside the matrix and
+  in the extra rows; sparse operators of those shapes, half the elements zero, with and without
+  stored zeros, and a diagonal of 0 where a row stores none; callback operators with a diagonal
+  function (called once) and without (probing costs min(m, n) applications), whose apply function
+  receives kTranspose for kConjugateTranspose; sums of a dense and a sparse operator with
+  (a, b) in (1, 1), (2, -3), (0, 1), (-1, 0); products of a dense and a banded operator of
+  extents (m, k, n) in (0, 0, 0), (2, 0, 3), (3, 4, 2), (4, 4, 4), (1, 5, 6), (6, 2, 1); shifts
+  of sparse operators of order 0, 1, 4, 7 by -3, 0, 2; a 2 x 3 block operator of dense, sparse
+  and an empty banded block with missing blocks; a 3 x 3 block grid with a missing diagonal
+  block; a 3 x 3 grid of rows (1, 2) and columns (2, 1) and the 2 x 2 identity as two 1 x
+  2 block rows, whose diagonals are probed; and a block operator of a sum, a product of a
+  callback and a sparse operator and a shift, and a sum of it with itself. A failing callback''s
+  Status is returned unchanged with y or d unchanged, also when the second application of
+  a probed diagonal fails. Each refusal has a test that leaves the output unchanged: Apply
+  refuses a Transpose outside its enumerators, alpha or beta outside the numeric domain (NaN,
+  infinities, +-2^(E+1), +-2^(-E-1) and the smallest subnormal, E = 500 for double and 60
+  for float, while 0, 2^E and 2^-E are accepted) and x and y whose memory spans overlap (also
+  through a callback operator, whose function is not called) with kInvalidArgument, extents
+  of x or y that do not agree with op(A) with kShape, and vectors outside the operator''s
+  space with kMemoryAccess; Apply and Diagonal refuse an output whose memory span overlaps
+  a matrix a dense or banded operator views, the values of a sparse operator (a view the caller
+  kept of the array it gave MakeCsr) or, recursively, the matrix of an operand of a sum, product,
+  shift or block operator, with kInvalidArgument and the memory unchanged; Diagonal refuses
+  a wrong extent (kShape) and another space (kMemoryAccess); the factories refuse a dense
+  or band matrix not stored by columns, negative band counts, rows or columns, a MemorySpace
+  outside its enumerators and coefficients a, b or sigma outside the domain with kInvalidArgument,
+  band storage with fewer than kl + ku + 1 rows, terms of different shapes, factors that do
+  not compose, a non-square shifted operator, a block count other than p q and a block of
+  other extents with kShape, block extents that overflow index_t with kOverflow, and operands
+  or blocks in different spaces with kMemoryAccess; Apply refuses, before calling any operand
+  (callbacks that must not be called show it), an alpha for which a scalar formed by the operator
+  or recursively by its operands is outside the domain: alpha a or alpha b of a sum, alpha
+  sigma of a shift, and a shift by 2 with alpha = 2^E nested in a sum, a product and a block
+  operator; MakeSparseOperator refuses a matrix whose transpose''s offsets would overflow
+  index_t (an empty 1 x max matrix) with kOverflow and leaves it with the caller. research/interfaces/operator.json
+  lists the module, context, scalars, headers, the interface class, its methods, the types
+  and the functions; imce.kernels.algebra.operator.interface compiles a probe that finds each
+  of them, and the interface_mutant_* tests show five altered copies refused and the unchanged
+  one passed. The public headers compile with exceptions disabled (imce.kernels.algebra.operator.no_exceptions)
+  and Doxygen reports no warning for them (imce.kernels.algebra.operator.docs). These pass
+  in the full build and ctest of cpu-debug and cpu-release with g++-15 and clang++-21, which
+  include the repository''s clang-format, clang-tidy and SPDX checks and every test of kernels,
+  and, on the RTX 3060 (CUDA 13.3, host compiler g++-15, sm_86) in the cuda-gcc-debug and
+  cuda-gcc-release presets, with the tests compiled by nvcc (registered again as imce.kernels.algebra.operator.<name>.cuda,
+  labelled gpu), where every operator and composition above also runs with its matrices and
+  vectors in device memory and gives the same exact values. The exactness is what these integer
+  cases show; on other data the results round as the routines and formulas stated round them
+  (backward stable, not exact) provided no intermediate result overflows or underflows, which
+  in-domain data can still cause (a partial sum of many products near 2^120 in float), and
+  no rounding bound for the compositions is claimed. The tests are what these cases show;
+  they are not a proof of the absence of other defects.'
 status: proposed
 inputs:
 - kernels/algebra/operator
