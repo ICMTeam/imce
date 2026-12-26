@@ -3,12 +3,16 @@
 
 Every case copies this directory and the interface file
 research/interfaces/ref-E.json to a temporary directory and applies one
-defect: a wrong formula in the method or in the cross-check of an entry (one
-per entry), a tolerance looser than the stated accuracy, a stated accuracy
-finer than the stored digits, a wrong published figure, a defect in a shared
-primitive, a problem class or a dimension dropped from the table, a tampered stored value with every
-checksum refreshed, a stale checksum, an extra file or a wrong interface
-field. Where the defect is in the generator, the frozen files are
+defect: a wrong formula in the method or in the cross-check of each entry,
+the defects the first review named (a doubled torsion solution, perturbed
+Sod exponents, an early Newton stop, a doubled BGK density), a parameter,
+accuracy or result set that differs from the specification, a tolerance
+looser than the stated accuracy, a stated accuracy finer than the stored
+digits, a wrong published figure, a defect in a shared primitive, a problem
+class or a dimension dropped from the table, a tampered stored value or CRLF
+line ends with every checksum refreshed, a stale checksum, an extra file (a
+regular file named __pycache__ included), a zero directory digest, a
+binary64 value replaced by true or another wrong interface field. Where the defect is in the generator, the frozen files are
 regenerated (so the checksums agree with the defect). The check then runs
 with ``--interface``. The test passes only when the unmodified copy passes
 and every mutated copy fails with each check it names.
@@ -34,6 +38,7 @@ HERE = Path(__file__).resolve().parent
 INTERFACE = HERE.parents[2] / "research" / "interfaces" / "ref-E.json"
 NAMES = ("expected.json", "mutation_test.py", "reference_e.py")
 SCRIPT = "reference_e.py"
+REL = "benchmarks/references/extended"
 
 
 def replace(old: str, new: str, count: int = 1) -> Callable[[Path], None]:
@@ -66,13 +71,20 @@ def edit_json(name: str, edit: Callable[[dict], None]) -> Callable[[Path], None]
 
 
 def refresh_sums(root: Path) -> None:
-    """Rewrites SHA256SUMS and the interface's file hashes for the current
-    bytes, so only the defect itself is wrong."""
+    """Rewrites SHA256SUMS and the interface's file hashes and directory
+    digest for the current bytes, so only the defect itself is wrong."""
     sums = {n: hashlib.sha256((root / "extended" / n).read_bytes()).hexdigest() for n in NAMES}
     (root / "extended" / "SHA256SUMS").write_text(
         "".join(f"{sums[n]}  {n}\n" for n in NAMES), encoding="utf-8")
     sums["SHA256SUMS"] = hashlib.sha256((root / "extended" / "SHA256SUMS").read_bytes()).hexdigest()
-    edit_json("ref-E.json", lambda d: d["files"].update(sums))(root)
+    files = sorted((root / "extended").iterdir(), key=lambda p: p.name)
+    lines = "".join(f"{REL}/{p.name}\0{hashlib.sha256(p.read_bytes()).hexdigest()}\n" for p in files)
+    digest = hashlib.sha256(lines.encode("utf-8")).hexdigest()
+
+    def update(d: dict) -> None:
+        d["files"].update(sums)
+        d["sha256"] = digest
+    edit_json("ref-E.json", update)(root)
 
 
 def refreshed(defect: Callable[[Path], None]) -> Callable[[Path], None]:
@@ -91,8 +103,26 @@ def last_digit(data: dict) -> None:
     entry["values"][key] = mantissa[:-1] + digit + "e" + exp
 
 
-def add_file(root: Path) -> None:
-    (root / "extended" / "notes.txt").write_text("extra\n", encoding="utf-8")
+def add_file(name: str) -> Callable[[Path], None]:
+    def apply(root: Path) -> None:
+        (root / "extended" / name).write_text("extra\n", encoding="utf-8")
+    return apply
+
+
+def crlf(root: Path) -> None:
+    """Rewrites expected.json with CRLF line ends (same text, other bytes)."""
+    path = root / "extended" / "expected.json"
+    path.write_bytes(path.read_bytes().replace(b"\n", b"\r\n"))
+
+
+def one_as_true(data: dict) -> None:
+    """Replaces a binary64 value 1.0 of the interface by JSON true (equal in Python)."""
+    for entry in data["entries"].values():
+        for key, value in entry["binary64"].items():
+            if value == 1.0:
+                entry["binary64"][key] = True
+                return
+    raise AssertionError("no binary64 value 1.0 in the interface")
 
 
 # (name, defect, regenerate, checks that must fail)
@@ -146,13 +176,41 @@ CASES: list[tuple[str, Callable[[Path], None], bool, list[str]]] = [
     ("BGK: relaxation toward the initial moments",
      replace("= e * m0 + (1 - e) * mm", "= e * m0 + (1 - e) * m0"), True,
      ["cross-check:gas-bgk-relaxation"]),
-    ("Landau: wrong branch of the dispersion function",
-     replace("(1 + erf_complex(I * zeta))", "(1 - erf_complex(I * zeta))"), True,
+    ("Landau: trapezoid step ten times too coarse",
+     replace("h = z.im / 40", "h = z.im / 4"), True,
      ["cross-check:plasma-landau"]),
     ("two-stream: wrong constant in the closed form",
-     replace('w2 = k * k + D("0.5") -', 'w2 = k * k + D("0.4") -'), True,
+     replace('w2 = k2 + D("0.5") -', 'w2 = k2 + D("0.4") -'), True,
      ["cross-check:plasma-two-stream"]),
-    ("Bessel J: one series term too few (shared primitive)",
+    ("torsion: solution doubled (source normalisation)",
+     replace("return u_value", "return 2 * u_value"), True,
+     ["cross-check:elliptic-torsion"]),
+    ("Sod: left star density exponent perturbed by 1e-10",
+     replace('"rho*L": rl * (p / pl) ** (1 / g)', '"rho*L": rl * (p / pl) ** (1 / g + D("1e-10"))'),
+     True, ["cross-check:hyperbolic-sod"]),
+    ("Sod: fan pressure exponent perturbed by 1e-10",
+     replace("pl * base ** (2 * g / (g - 1)))", 'pl * base ** (2 * g / (g - 1) + D("1e-10")))'),
+     True, ["cross-check:hyperbolic-sod"]),
+    ("Landau: Newton stopped early",
+     replace("eps = D(10) ** (-(prec() - 15))", 'eps = D("1e-3")'), True,
+     ["cross-check:plasma-landau"]),
+    ("BGK: exported density doubled",
+     replace("value = f(t, v)", "value = 2 * f(t, v)"), True,
+     ["cross-check:gas-bgk-relaxation"]),
+    ("harmonic oscillator: frequency 99",
+     replace('"oscillatory-harmonic": {"omega": "100"', '"oscillatory-harmonic": {"omega": "99"'),
+     True, ["inventory"]),
+    ("heat: accuracy 1e-10",
+     replace('"function": parabolic_heat,\n        "rtol": "1e-45", "accuracy": "1e-29"',
+             '"function": parabolic_heat,\n        "rtol": "1e-45", "accuracy": "1e-10"'), True,
+     ["inventory"]),
+    ("heat: 2D and 3D results dropped",
+     replace('"product_dimensions": [2, 3]', '"product_dimensions": []'), True,
+     ["inventory"]),
+    ("pi: wrong Machin term (shared primitive)",
+     replace("4 * atan_inv(239)", "4 * atan_inv(240)"), True,
+     ["primitives"]),
+    ("Bessel J: one series term too few (primitive)",
      replace("while abs(term) > eps * abs(total) or k <= x:", "while k < 3:"), True,
      ["primitives"]),
     ("tolerance looser than the stated accuracy",
@@ -180,7 +238,14 @@ CASES: list[tuple[str, Callable[[Path], None], bool, list[str]]] = [
      refreshed(edit_json("expected.json", last_digit)), False, ["expected"]),
     ("stale checksum", edit_json("expected.json", last_digit), False,
      ["expected", "sha256sums"]),
-    ("extra file", add_file, False, ["directory"]),
+    ("expected.json with CRLF line ends, checksums refreshed", refreshed(crlf), False,
+     ["expected"]),
+    ("extra file", add_file("notes.txt"), False, ["directory"]),
+    ("extra regular file named __pycache__", add_file("__pycache__"), False, ["directory"]),
+    ("interface digest replaced by zeros",
+     edit_json("ref-E.json", lambda d: d.update(sha256="0" * 64)), False, ["interface"]),
+    ("interface binary64 1.0 as true", edit_json("ref-E.json", one_as_true), False,
+     ["interface"]),
     ("wrong interface field",
      edit_json("ref-E.json", lambda d: d.update(independent_of="IMCE")), False, ["interface"]),
 ]
