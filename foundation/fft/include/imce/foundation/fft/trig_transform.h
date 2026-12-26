@@ -85,6 +85,12 @@ enum class TrigKind : std::uint8_t {
   kDst4,  ///< DST-IV (RODFT11).
 };
 
+#ifdef __CUDACC__
+inline namespace device_compiled {
+#else
+inline namespace host_compiled {
+#endif
+
 namespace internal_fft {
 
 /**
@@ -354,6 +360,12 @@ template <RealScalar R, rank_t Rank>
   internal_fft::Keep(status, Fence(space));
   return status;
 }
+
+#ifdef __CUDACC__
+}  // namespace device_compiled
+#else
+}  // namespace host_compiled
+#endif
 
 }  // namespace imce
 

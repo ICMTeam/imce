@@ -249,10 +249,35 @@ TYPED_TEST(TrigTransformTest, SharedMemoryGivesTheSameResult) {
   const std::vector<R> x = RealData<R>(s, 37);
   for (const MemorySpace space : Spaces()) {
     const std::vector<R> separate = Run<R, 2>(space, TrigKind::kDst2, s, x);
+    // The baseline itself against the defining sums.
+    EXPECT_LE(
+        RelativeError(
+            WidenReal(separate),
+            Reference(TrigKind::kDst2,
+                      std::vector<long double>(x.begin(), x.end()), s, 2)),
+        Tolerance<R>(s, 2, 2))
+        << SpaceName(space);
     Array<R, 2> a = MakeArray<R, 2>(space, ExtentsOf<2>(s), x);
     ASSERT_TRUE(
         (TrigTransform<R, 2>(TrigKind::kDst2, a.view(), a.view()).ok()));
     EXPECT_EQ(Read(a), separate) << SpaceName(space);
+  }
+}
+
+TYPED_TEST(TrigTransformTest, EmptyArraysAreAccepted) {
+  using R = TypeParam;
+  for (const MemorySpace space : Spaces()) {
+    Result<Array<R, 2>> a = CreateArray<R>(space, *MakeExtents(0, 5));
+    ASSERT_TRUE(a.ok());
+    for (const TrigKind kind : Kinds()) {
+      EXPECT_TRUE((TrigTransform<R, 2>(kind, a->view(), a->view()).ok()))
+          << Name(kind) << " " << SpaceName(space);
+    }
+    Result<Array<R, 3>> b = CreateArray<R>(space, *MakeExtents(3, 0, 2));
+    ASSERT_TRUE(b.ok());
+    EXPECT_TRUE(
+        (TrigTransform<R, 3>(TrigKind::kDst1, b->view(), b->view()).ok()))
+        << SpaceName(space);
   }
 }
 
@@ -330,12 +355,31 @@ TYPED_TEST(TrigTransformTest, RefusesOperandsInDifferentSpaces) {
 TYPED_TEST(TrigTransformTest, RefusesExtentsTooLargeToIndex) {
   using R = TypeParam;
   std::vector<R> in(1);
+  std::vector<R> out(1, R{7});
   const Extents<2> e = *MakeExtents(0, index_t{1} << 41);
   EXPECT_EQ((TrigTransform<R, 2>(TrigKind::kDct3,
                                  Labelled(in.data(), 0, MemorySpace::kHost, e),
-                                 Labelled(in.data(), 0, MemorySpace::kHost, e))
+                                 Labelled(out.data(), 0, MemorySpace::kHost, e))
                  .code()),
             ErrorCode::kOverflow);
+  EXPECT_EQ(out[0], R{7});
+}
+
+TYPED_TEST(TrigTransformTest, RefusesMoreThan2To59Elements) {
+  using R = TypeParam;
+  // 2^30 x 2^30 elements: the views claim memory they do not have, and the
+  // routine refuses before any access.
+  std::vector<R> in(1, R{1});
+  std::vector<R> out(1, R{7});
+  const index_t n = index_t{1} << 30;
+  const Extents<2> e = *MakeExtents(n, n);
+  EXPECT_EQ(
+      (TrigTransform<R, 2>(TrigKind::kDct2,
+                           Labelled(in.data(), n * n, MemorySpace::kHost, e),
+                           Labelled(out.data(), n * n, MemorySpace::kHost, e))
+           .code()),
+      ErrorCode::kOverflow);
+  EXPECT_EQ(out[0], R{7});
 }
 
 TYPED_TEST(TrigTransformTest, RefusesTheDeviceWhereItIsUnavailable) {

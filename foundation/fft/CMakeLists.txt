@@ -17,6 +17,13 @@
 #                         device (IMCE_FFT_REQUIRE_DEVICE), and the test is
 #                         registered again as imce.foundation.fft.<name>.cuda;
 #                         both are labelled gpu (CODING_STANDARD 3.11)
+#   imce.foundation.fft.mixed.cuda
+#                         CUDA build: one program of an nvcc translation unit
+#                         (tests/cuda/fft_mixed.cu) and a host-compiled one
+#                         (tests/fft_mixed_host.cc) using the same
+#                         transforms; the nvcc transforms run on the device
+#                         and agree with the host ones, and the host-compiled
+#                         ones refuse the device
 #   imce.foundation.fft.no_exceptions
 #                         the public headers compile with exceptions
 #                         disabled, under the layer's C++20 and warning
@@ -77,6 +84,31 @@ foreach(_target IN LISTS _targets)
     endif()
   endif()
 endforeach()
+
+if(IMCE_RUNTIME_CUDA)
+  add_executable(imce_foundation_fft_mixed
+    "${CMAKE_CURRENT_SOURCE_DIR}/tests/cuda/fft_mixed.cu"
+    "${CMAKE_CURRENT_SOURCE_DIR}/tests/fft_mixed_host.cc")
+  set_target_properties(imce_foundation_fft_mixed PROPERTIES
+    CUDA_STANDARD 20 CUDA_STANDARD_REQUIRED ON CUDA_EXTENSIONS OFF
+    CUDA_ARCHITECTURES "${CMAKE_CUDA_ARCHITECTURES}")
+  target_link_libraries(imce_foundation_fft_mixed PRIVATE IMCE::foundation)
+  target_include_directories(imce_foundation_fft_mixed PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/tests")
+  asc_target_enable_cxx20(TARGET imce_foundation_fft_mixed)
+  target_compile_options(imce_foundation_fft_mixed PRIVATE
+    $<$<COMPILE_LANGUAGE:CXX>:-Wall -Wextra -Wpedantic>
+    $<$<COMPILE_LANGUAGE:CUDA>:-Xcompiler=-Wall,-Wextra>)
+  if(IMCE_WARNINGS_AS_ERRORS)
+    target_compile_options(imce_foundation_fft_mixed PRIVATE
+      $<$<COMPILE_LANGUAGE:CXX>:-Werror>
+      $<$<COMPILE_LANGUAGE:CUDA>:-Werror=all-warnings -Xcompiler=-Werror>)
+  endif()
+  add_test(NAME imce.foundation.fft.mixed.cuda
+           COMMAND imce_foundation_fft_mixed)
+  set_tests_properties(imce.foundation.fft.mixed.cuda PROPERTIES
+    LABELS "foundation;gpu")
+endif()
 
 # Compiles a translation unit that includes the layer's umbrella header and
 # calls each public function with exceptions disabled; building it is the

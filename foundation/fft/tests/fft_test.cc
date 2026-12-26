@@ -12,9 +12,11 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <span>
+#include <type_traits>
 #include <vector>
 
 #include "fft_test_support.h"
@@ -223,6 +225,10 @@ TYPED_TEST(FftTest, AnyLayoutAndSharedMemoryGiveTheSameResult) {
   for (const MemorySpace space : Spaces()) {
     const std::vector<Complex<R>> left =
         RunFft<R, 2>(space, s, x, FftDirection::kForward);
+    // The baseline itself against the defining sum.
+    EXPECT_LE(RelativeError(Widen(left), ReferenceDft(Widen(x), s, false)),
+              Tolerance<R>(s, 2))
+        << SpaceName(space);
     // Right-layout output, then the transform of a subview of a larger
     // array written into the right-layout array.
     const Extents<2> e = ExtentsOf<2>(s);
@@ -302,7 +308,7 @@ void CheckReal(const Shape& s, std::uint64_t seed) {
               Tolerance<R>(s, Rank))
         << "RealFft " << SpaceName(space) << " " << s[0] << "x" << s[1] << "x"
         << s[2];
-    // Inverse: the rounded half-spectrum adds at most u ||X|| (relative).
+    // Inverse: the defining sum of the rounded half-spectrum.
     Array<Complex<R>, Rank> spectrum =
         MakeArray<Complex<R>, Rank>(space, ExtentsOf<Rank>(h), half_rounded);
     Result<Array<R, Rank>> back = CreateArray<R>(space, ExtentsOf<Rank>(s));
@@ -310,12 +316,9 @@ void CheckReal(const Shape& s, std::uint64_t seed) {
     const Status inverse =
         InverseRealFft<R, Rank>(spectrum.view(), back->view());
     ASSERT_TRUE(inverse.ok()) << inverse.message();
-    std::vector<Wide> scaled = WidenReal(Read(*back));
-    for (Wide& w : scaled) {
-      w.re /= static_cast<long double>(Count(s));
-    }
-    EXPECT_LE(RelativeError(scaled, WidenReal(x)),
-              Tolerance<R>(s, Rank) + kUnit<R>)
+    EXPECT_LE(RelativeError(WidenReal(Read(*back)),
+                            ReferenceInverseReal(Widen(half_rounded), s)),
+              Tolerance<R>(s, Rank))
         << "InverseRealFft " << SpaceName(space) << " " << s[0] << "x" << s[1]
         << "x" << s[2];
   }
@@ -332,32 +335,82 @@ TYPED_TEST(FftTest, RealTransformsMatchTheDefiningSum) {
   CheckReal<R, 3>({5, 3, 38}, 59);
 }
 
-TYPED_TEST(FftTest, InverseRealIgnoresImaginaryPartsAHermitianSpectrumLacks) {
+// InverseRealFft of a half-spectrum `z` of the real shape `s` in `space`.
+template <class R, rank_t Rank>
+std::vector<R> RunInverseReal(MemorySpace space, const Shape& s,
+                              const std::vector<Complex<R>>& z) {
+  const Shape h{(s[0] / 2) + 1, s[1], s[2]};
+  Array<Complex<R>, Rank> in =
+      MakeArray<Complex<R>, Rank>(space, ExtentsOf<Rank>(h), z);
+  Result<Array<R, Rank>> out = CreateArray<R>(space, ExtentsOf<Rank>(s));
+  EXPECT_TRUE(out.ok());
+  const Status status = InverseRealFft<R, Rank>(in.view(), out->view());
+  EXPECT_TRUE(status.ok()) << status.message();
+  return Read(*out);
+}
+
+// Half-spectra that are not Hermitian in the self-conjugate planes (k0 = 0
+// and, for even n0, k0 = n0/2): the result is the defining sum of their
+// Hermitian extension's real part (fft_test_support.h).
+TYPED_TEST(FftTest, InverseRealOfAnyHalfSpectrumMatchesTheDefiningSum) {
   using R = TypeParam;
-  // For n0 even, Z(0) and Z(n0/2) of a 1D half-spectrum are real in a
-  // Hermitian spectrum: imaginary parts there do not change the result.
-  const index_t n = 10;
-  std::vector<Complex<R>> z(6);
-  for (index_t k = 0; k < 6; ++k) {
-    z[static_cast<std::size_t>(k)] =
-        Complex<R>(static_cast<R>(k + 1), static_cast<R>(k % 3));
-  }
-  std::vector<Complex<R>> changed = z;
-  changed[0] = Complex<R>(z[0].real(), R{5});
-  changed[5] = Complex<R>(z[5].real(), R{-3});
-  z[0] = Complex<R>(z[0].real(), R{0});
-  z[5] = Complex<R>(z[5].real(), R{0});
-  for (const MemorySpace space : Spaces()) {
-    std::vector<std::vector<R>> results;
-    for (const auto* spectrum : {&z, &changed}) {
-      Array<Complex<R>, 1> in =
-          MakeArray<Complex<R>, 1>(space, *MakeExtents(6), *spectrum);
-      Result<Array<R, 1>> out = CreateArray<R>(space, *MakeExtents(n));
-      ASSERT_TRUE(out.ok());
-      ASSERT_TRUE((InverseRealFft<R, 1>(in.view(), out->view()).ok()));
-      results.push_back(Read(*out));
+  const auto check = [](auto rank, const Shape& s, std::uint64_t seed) {
+    constexpr rank_t kRank = decltype(rank)::value;
+    const Shape h{(s[0] / 2) + 1, s[1], s[2]};
+    const std::vector<Complex<R>> z = Data<R>(h, seed);
+    const std::vector<Wide> exact = ReferenceInverseReal(Widen(z), s);
+    for (const MemorySpace space : Spaces()) {
+      EXPECT_LE(RelativeError(WidenReal(RunInverseReal<R, kRank>(space, s, z)),
+                              exact),
+                Tolerance<R>(s, kRank))
+          << SpaceName(space) << " " << s[0] << "x" << s[1] << "x" << s[2];
     }
-    EXPECT_EQ(results[0], results[1]) << SpaceName(space);
+  };
+  for (const index_t n : {1, 2, 9, 10, 37, 74}) {
+    check(std::integral_constant<rank_t, 1>{}, {n, 1, 1},
+          61 + static_cast<std::uint64_t>(n));
+  }
+  check(std::integral_constant<rank_t, 2>{}, {1, 3, 1}, 67);
+  check(std::integral_constant<rank_t, 2>{}, {6, 5, 1}, 71);
+  check(std::integral_constant<rank_t, 3>{}, {4, 3, 6}, 73);
+  check(std::integral_constant<rank_t, 3>{}, {74, 2, 3}, 79);
+}
+
+// Parts a Hermitian spectrum cannot have, of magnitude 2^59, do not enter
+// the arithmetic: Z(0) = 1 + i 2^59 gives the constant 1, Z(n/2) = 1 +
+// i 2^59 gives (-1)^j (each plane alone; n = 10, a Stockham length, and
+// n = 74, an even Bluestein length), and the 1 x 3 half-spectrum
+// (1, 2^59, -2^59), whose Hermitian part is (1, 0, 0), gives (1, 1, 1).
+// The expected values are exact.
+TYPED_TEST(FftTest, InverseRealDropsTheNonHermitianPartsBeforeTransforming) {
+  using R = TypeParam;
+  const R big = std::ldexp(R{1}, 59);
+  for (const index_t n : {10, 74}) {
+    for (const index_t plane : {index_t{0}, n / 2}) {
+      std::vector<Complex<R>> z(static_cast<std::size_t>((n / 2) + 1));
+      z[static_cast<std::size_t>(plane)] = Complex<R>(R{1}, big);
+      std::vector<Wide> exact(static_cast<std::size_t>(n));
+      for (index_t j = 0; j < n; ++j) {
+        exact[static_cast<std::size_t>(j)] = {
+            (plane == 0 || j % 2 == 0) ? 1.0L : -1.0L, 0};
+      }
+      for (const MemorySpace space : Spaces()) {
+        EXPECT_LE(
+            RelativeError(WidenReal(RunInverseReal<R, 1>(space, {n, 1, 1}, z)),
+                          exact),
+            Tolerance<R>({n, 1, 1}, 1))
+            << SpaceName(space) << " n " << n << " plane " << plane;
+      }
+    }
+  }
+  const std::vector<Complex<R>> z{Complex<R>(R{1}), Complex<R>(big),
+                                  Complex<R>(-big)};
+  const std::vector<Wide> ones(3, Wide{1, 0});
+  for (const MemorySpace space : Spaces()) {
+    EXPECT_LE(RelativeError(
+                  WidenReal(RunInverseReal<R, 2>(space, {1, 3, 1}, z)), ones),
+              Tolerance<R>({1, 3, 1}, 2))
+        << SpaceName(space);
   }
 }
 
@@ -391,121 +444,173 @@ ArrayView<T, Rank> Labelled(T* data, index_t count, MemorySpace space,
   return *v;
 }
 
-// Each refusal writes nothing: the output keeps its sentinel values.
+// Whether every value still is the sentinel.
 template <class T>
 bool Untouched(const std::vector<T>& values, T sentinel) {
   return std::ranges::all_of(values, [&](const T& v) { return v == sentinel; });
 }
 
+// Buffers for the refusal tests: complex and real inputs of 1, outputs of
+// the sentinel 7, each large enough for every view made over it.
+template <class R>
+struct Operands {
+  std::vector<Complex<R>> cin = std::vector<Complex<R>>(16, Complex<R>(R{1}));
+  std::vector<Complex<R>> cout = std::vector<Complex<R>>(16, Complex<R>(R{7}));
+  std::vector<R> rin = std::vector<R>(16, R{1});
+  std::vector<R> rout = std::vector<R>(16, R{7});
+  [[nodiscard]] bool OutputsUntouched() const {
+    return Untouched(cout, Complex<R>(R{7})) && Untouched(rout, R{7});
+  }
+};
+
+// Expects `status` to be the refusal `code` and, checked right after the
+// call, the outputs of `o` unchanged.
+template <class R>
+void ExpectRefused(const Status& status, ErrorCode code, const Operands<R>& o,
+                   const char* what) {
+  EXPECT_EQ(status.code(), code) << what << ": " << status.message();
+  EXPECT_TRUE(o.OutputsUntouched()) << what;
+}
+
 TYPED_TEST(FftTest, RefusesADirectionOutsideItsEnumerators) {
   using R = TypeParam;
-  std::vector<Complex<R>> in(4, Complex<R>(R{1}));
-  std::vector<Complex<R>> out(4, Complex<R>(R{7}));
+  Operands<R> o;
   const Extents<1> e = *MakeExtents(4);
   // NOLINTNEXTLINE(clang-analyzer-optin.core.EnumCastOutOfRange)
-  const Status s = Fft<R, 1>(static_cast<FftDirection>(2),
-                             Labelled(in.data(), 4, MemorySpace::kHost, e),
-                             Labelled(out.data(), 4, MemorySpace::kHost, e));
-  EXPECT_EQ(s.code(), ErrorCode::kInvalidArgument);
-  EXPECT_TRUE((Untouched(out, Complex<R>(R{7}))));
+  const auto bad = static_cast<FftDirection>(2);
+  ExpectRefused(Fft<R, 1>(bad, Labelled(o.cin.data(), 4, MemorySpace::kHost, e),
+                          Labelled(o.cout.data(), 4, MemorySpace::kHost, e)),
+                ErrorCode::kInvalidArgument, o, "Fft");
 }
 
 TYPED_TEST(FftTest, RefusesExtentsThatDoNotAgree) {
   using R = TypeParam;
-  std::vector<Complex<R>> in(12, Complex<R>(R{1}));
-  std::vector<Complex<R>> out(12, Complex<R>(R{7}));
-  std::vector<R> real(12, R{7});
-  const Status s = Fft<R, 2>(
-      FftDirection::kForward,
-      Labelled(in.data(), 12, MemorySpace::kHost, *MakeExtents(3, 4)),
-      Labelled(out.data(), 12, MemorySpace::kHost, *MakeExtents(4, 3)));
-  EXPECT_EQ(s.code(), ErrorCode::kShape);
-  EXPECT_TRUE((Untouched(out, Complex<R>(R{7}))));
-  // RealFft: the half-spectrum of 6 x 2 is 4 x 2, not 3 x 2 or 4 x 3.
-  const Status r = RealFft<R, 2>(
-      Labelled(real.data(), 12, MemorySpace::kHost, *MakeExtents(6, 2)),
-      Labelled(out.data(), 6, MemorySpace::kHost, *MakeExtents(3, 2)));
-  EXPECT_EQ(r.code(), ErrorCode::kShape);
-  const Status r2 = RealFft<R, 2>(
-      Labelled(real.data(), 12, MemorySpace::kHost, *MakeExtents(6, 2)),
-      Labelled(out.data(), 12, MemorySpace::kHost, *MakeExtents(4, 3)));
-  EXPECT_EQ(r2.code(), ErrorCode::kShape);
-  EXPECT_TRUE((Untouched(out, Complex<R>(R{7}))));
-  // InverseRealFft: the half of 5 is 3, so a 4 x 2 half-spectrum is
-  // refused for a 5 x 2 result.
-  const Status i = InverseRealFft<R, 2>(
-      Labelled(out.data(), 8, MemorySpace::kHost, *MakeExtents(4, 2)),
-      Labelled(real.data(), 10, MemorySpace::kHost, *MakeExtents(5, 2)));
-  EXPECT_EQ(i.code(), ErrorCode::kShape);
-  EXPECT_TRUE(Untouched(real, R{7}));
+  Operands<R> o;
+  const MemorySpace h = MemorySpace::kHost;
+  ExpectRefused(Fft<R, 2>(FftDirection::kForward,
+                          Labelled(o.cin.data(), 12, h, *MakeExtents(3, 4)),
+                          Labelled(o.cout.data(), 12, h, *MakeExtents(4, 3))),
+                ErrorCode::kShape, o, "Fft");
+  // The half-spectrum of 6 x 2 is 4 x 2, not 3 x 2 or 4 x 3.
+  ExpectRefused(
+      RealFft<R, 2>(Labelled(o.rin.data(), 12, h, *MakeExtents(6, 2)),
+                    Labelled(o.cout.data(), 6, h, *MakeExtents(3, 2))),
+      ErrorCode::kShape, o, "RealFft, first extent");
+  ExpectRefused(
+      RealFft<R, 2>(Labelled(o.rin.data(), 12, h, *MakeExtents(6, 2)),
+                    Labelled(o.cout.data(), 12, h, *MakeExtents(4, 3))),
+      ErrorCode::kShape, o, "RealFft, second extent");
+  // The half of 5 is 3: a 4 x 2 half-spectrum is refused for 5 x 2.
+  ExpectRefused(
+      InverseRealFft<R, 2>(Labelled(o.cin.data(), 8, h, *MakeExtents(4, 2)),
+                           Labelled(o.rout.data(), 10, h, *MakeExtents(5, 2))),
+      ErrorCode::kShape, o, "InverseRealFft, first extent");
+  ExpectRefused(
+      InverseRealFft<R, 2>(Labelled(o.cin.data(), 6, h, *MakeExtents(3, 2)),
+                           Labelled(o.rout.data(), 15, h, *MakeExtents(5, 3))),
+      ErrorCode::kShape, o, "InverseRealFft, second extent");
 }
 
 TYPED_TEST(FftTest, RefusesARealFirstExtentOfZero) {
   using R = TypeParam;
-  std::vector<Complex<R>> half(3, Complex<R>(R{7}));
-  std::vector<R> real(3, R{7});
+  Operands<R> o;
+  const MemorySpace h = MemorySpace::kHost;
   // n0 = 0 would give a half-spectrum of extent 1: refused, not written.
-  const Status f = RealFft<R, 2>(
-      Labelled(real.data(), 0, MemorySpace::kHost, *MakeExtents(0, 3)),
-      Labelled(half.data(), 3, MemorySpace::kHost, *MakeExtents(1, 3)));
-  EXPECT_EQ(f.code(), ErrorCode::kShape);
-  EXPECT_TRUE((Untouched(half, Complex<R>(R{7}))));
-  const Status b = InverseRealFft<R, 2>(
-      Labelled(half.data(), 3, MemorySpace::kHost, *MakeExtents(1, 3)),
-      Labelled(real.data(), 0, MemorySpace::kHost, *MakeExtents(0, 3)));
-  EXPECT_EQ(b.code(), ErrorCode::kShape);
-  EXPECT_TRUE(Untouched(real, R{7}));
+  ExpectRefused(
+      RealFft<R, 2>(Labelled(o.rin.data(), 0, h, *MakeExtents(0, 3)),
+                    Labelled(o.cout.data(), 3, h, *MakeExtents(1, 3))),
+      ErrorCode::kShape, o, "RealFft");
+  ExpectRefused(
+      InverseRealFft<R, 2>(Labelled(o.cin.data(), 3, h, *MakeExtents(1, 3)),
+                           Labelled(o.rout.data(), 0, h, *MakeExtents(0, 3))),
+      ErrorCode::kShape, o, "InverseRealFft");
 }
 
 TYPED_TEST(FftTest, RefusesOperandsInDifferentSpaces) {
   using R = TypeParam;
-  std::vector<Complex<R>> in(4, Complex<R>(R{1}));
-  std::vector<Complex<R>> out(4, Complex<R>(R{7}));
+  Operands<R> o;
+  const MemorySpace h = MemorySpace::kHost;
+  const MemorySpace d = MemorySpace::kDevice;
+  // The outputs are labelled device (host memory, never accessed).
   const Extents<1> e = *MakeExtents(4);
-  // The output is labelled device (host memory, never accessed).
-  const Status s = Fft<R, 1>(FftDirection::kForward,
-                             Labelled(in.data(), 4, MemorySpace::kHost, e),
-                             Labelled(out.data(), 4, MemorySpace::kDevice, e));
-  EXPECT_EQ(s.code(), ErrorCode::kMemoryAccess);
-  EXPECT_TRUE((Untouched(out, Complex<R>(R{7}))));
+  const Extents<1> half = *MakeExtents(3);
+  ExpectRefused(
+      Fft<R, 1>(FftDirection::kForward, Labelled(o.cin.data(), 4, h, e),
+                Labelled(o.cout.data(), 4, d, e)),
+      ErrorCode::kMemoryAccess, o, "Fft");
+  ExpectRefused(RealFft<R, 1>(Labelled(o.rin.data(), 4, h, e),
+                              Labelled(o.cout.data(), 3, d, half)),
+                ErrorCode::kMemoryAccess, o, "RealFft");
+  ExpectRefused(InverseRealFft<R, 1>(Labelled(o.cin.data(), 3, h, half),
+                                     Labelled(o.rout.data(), 4, d, e)),
+                ErrorCode::kMemoryAccess, o, "InverseRealFft");
 }
 
-TYPED_TEST(FftTest, RefusesExtentsTooLargeToIndex) {
+TYPED_TEST(FftTest, RefusesAnExtentAbove2To40) {
   using R = TypeParam;
-  std::vector<Complex<R>> in(1);
-  // An extent above 2^40 (the array has no element: its other extent is 0).
-  const Extents<2> e = *MakeExtents(index_t{1} << 41, 0);
-  const Status s = Fft<R, 2>(FftDirection::kForward,
-                             Labelled(in.data(), 0, MemorySpace::kHost, e),
-                             Labelled(in.data(), 0, MemorySpace::kHost, e));
-  EXPECT_EQ(s.code(), ErrorCode::kOverflow);
-  // More than 2^59 elements: the view claims memory it does not have, and
-  // the routine refuses before any access.
-  std::vector<Complex<R>> one(1, Complex<R>(R{7}));
-  const Extents<2> big = *MakeExtents(index_t{1} << 30, index_t{1} << 30);
-  const Status t = Fft<R, 2>(
-      FftDirection::kForward,
-      Labelled(one.data(), index_t{1} << 60, MemorySpace::kHost, big),
-      Labelled(one.data(), index_t{1} << 60, MemorySpace::kHost, big));
-  EXPECT_EQ(t.code(), ErrorCode::kOverflow);
-  EXPECT_EQ(one[0], Complex<R>(R{7}));
+  Operands<R> o;
+  const MemorySpace h = MemorySpace::kHost;
+  // Arrays without elements (the other extent is 0).
+  const index_t big = index_t{1} << 41;
+  const Extents<2> e = *MakeExtents(big, 0);
+  const Extents<2> half = *MakeExtents((big / 2) + 1, 0);
+  ExpectRefused(
+      Fft<R, 2>(FftDirection::kForward, Labelled(o.cin.data(), 0, h, e),
+                Labelled(o.cout.data(), 0, h, e)),
+      ErrorCode::kOverflow, o, "Fft");
+  ExpectRefused(RealFft<R, 2>(Labelled(o.rin.data(), 0, h, e),
+                              Labelled(o.cout.data(), 0, h, half)),
+                ErrorCode::kOverflow, o, "RealFft");
+  ExpectRefused(InverseRealFft<R, 2>(Labelled(o.cin.data(), 0, h, half),
+                                     Labelled(o.rout.data(), 0, h, e)),
+                ErrorCode::kOverflow, o, "InverseRealFft");
+}
+
+TYPED_TEST(FftTest, RefusesMoreThan2To59Elements) {
+  using R = TypeParam;
+  Operands<R> o;
+  const MemorySpace h = MemorySpace::kHost;
+  // 2^30 x 2^30 elements: the views claim memory they do not have, and the
+  // routines refuse before any access.
+  const index_t n = index_t{1} << 30;
+  const index_t count = index_t{1} << 60;
+  const Extents<2> e = *MakeExtents(n, n);
+  const Extents<2> half = *MakeExtents((n / 2) + 1, n);
+  ExpectRefused(
+      Fft<R, 2>(FftDirection::kForward, Labelled(o.cin.data(), count, h, e),
+                Labelled(o.cout.data(), count, h, e)),
+      ErrorCode::kOverflow, o, "Fft");
+  ExpectRefused(RealFft<R, 2>(Labelled(o.rin.data(), count, h, e),
+                              Labelled(o.cout.data(), count, h, half)),
+                ErrorCode::kOverflow, o, "RealFft");
+  ExpectRefused(InverseRealFft<R, 2>(Labelled(o.cin.data(), count, h, half),
+                                     Labelled(o.rout.data(), count, h, e)),
+                ErrorCode::kOverflow, o, "InverseRealFft");
 }
 
 TYPED_TEST(FftTest, RefusesTheDeviceWhereItIsUnavailable) {
   using R = TypeParam;
   if (kDeviceBuild) {
-    // The CUDA build requires the device, so nothing is refused there.
+    // The CUDA build requires the device, so nothing is refused there; the
+    // refusal of a host-compiled translation unit is shown by
+    // imce.foundation.fft.mixed.cuda.
     EXPECT_TRUE(DeviceAvailable());
     return;
   }
-  std::vector<Complex<R>> in(4, Complex<R>(R{1}));
-  std::vector<Complex<R>> out(4, Complex<R>(R{7}));
+  Operands<R> o;
+  const MemorySpace d = MemorySpace::kDevice;
   const Extents<1> e = *MakeExtents(4);
-  const Status s = Fft<R, 1>(FftDirection::kForward,
-                             Labelled(in.data(), 4, MemorySpace::kDevice, e),
-                             Labelled(out.data(), 4, MemorySpace::kDevice, e));
-  EXPECT_EQ(s.code(), ErrorCode::kUnavailable);
-  EXPECT_TRUE((Untouched(out, Complex<R>(R{7}))));
+  const Extents<1> half = *MakeExtents(3);
+  ExpectRefused(
+      Fft<R, 1>(FftDirection::kForward, Labelled(o.cin.data(), 4, d, e),
+                Labelled(o.cout.data(), 4, d, e)),
+      ErrorCode::kUnavailable, o, "Fft");
+  ExpectRefused(RealFft<R, 1>(Labelled(o.rin.data(), 4, d, e),
+                              Labelled(o.cout.data(), 3, d, half)),
+                ErrorCode::kUnavailable, o, "RealFft");
+  ExpectRefused(InverseRealFft<R, 1>(Labelled(o.cin.data(), 3, d, half),
+                                     Labelled(o.rout.data(), 4, d, e)),
+                ErrorCode::kUnavailable, o, "InverseRealFft");
 }
 
 }  // namespace

@@ -61,7 +61,13 @@
 #include "imce/foundation/runtime/memory_space.h"
 #include "imce/foundation/runtime/parallel.h"
 
-namespace imce::internal_fft {
+namespace imce {  // NOLINT(modernize-concat-nested-namespaces)
+#ifdef __CUDACC__
+inline namespace device_compiled {
+#else
+inline namespace host_compiled {
+#endif
+namespace internal_fft {
 
 /**
  * @brief The largest prime factor the Stockham stages take as a radix;
@@ -537,11 +543,14 @@ template <RealScalar R>
     Keep(status, Stockham<R>(space, pa, scratch->view().data(), plan, stride,
                              outer, false));
   }
+  const R scale = R{1} / static_cast<R>(big);
   if (status.ok()) {
     const Launched multiplied =
         ParallelFor(space, total, {}, [=] IMCE_HOST_DEVICE(index_t i) {
+          // The 1/M of the inverse transform, applied here (M is a power
+          // of two, so the scaling is exact) to keep intermediates small.
           const index_t j = (i % big_block) / stride;
-          pa[i] = pa[i] * kernel[j];
+          pa[i] = pa[i] * kernel[j] * scale;
         });
     Keep(status, multiplied.status());
   }
@@ -550,7 +559,6 @@ template <RealScalar R>
                              outer, true));
   }
   if (status.ok()) {
-    const R scale = R{1} / static_cast<R>(big);  // M is a power of two
     const Launched finished = ParallelFor(
         space, n * stride * outer, {}, [=] IMCE_HOST_DEVICE(index_t i) {
           const index_t o = i / block;
@@ -558,7 +566,7 @@ template <RealScalar R>
           const index_t q = rest % stride;
           const index_t k = rest / stride;
           const Complex<R> c = backward ? Conj(chirp[k]) : chirp[k];
-          work[i] = pa[(o * big_block) + q + (stride * k)] * c * scale;
+          work[i] = pa[(o * big_block) + q + (stride * k)] * c;
         });
     Keep(status, finished.status());
   }
@@ -831,6 +839,12 @@ template <RealScalar R, rank_t Rank>
 #endif
 }
 
-}  // namespace imce::internal_fft
+}  // namespace internal_fft
+#ifdef __CUDACC__
+}  // namespace device_compiled
+#else
+}  // namespace host_compiled
+#endif
+}  // namespace imce
 
 #endif  // IMCE_FOUNDATION_FFT_FFT_INTERNAL_H_

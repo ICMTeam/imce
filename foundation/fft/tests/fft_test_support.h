@@ -120,6 +120,36 @@ inline std::vector<Wide> ReferenceDft(const std::vector<Wide>& x,
   return data;
 }
 
+// The real part of the backward DFT of the Hermitian extension Y of a
+// half-spectrum z of the real shape s (fft.h): Y_k = z_k for k0 <= n0/2,
+// conj(z_{-k mod n}) otherwise.
+inline std::vector<Wide> ReferenceInverseReal(const std::vector<Wide>& z,
+                                              const Shape& s) {
+  const index_t h0 = (s[0] / 2) + 1;
+  std::vector<Wide> y(static_cast<std::size_t>(Count(s)));
+  for (index_t i = 0; i < Count(s); ++i) {
+    const index_t k0 = i % s[0];
+    const index_t k1 = (i / s[0]) % s[1];
+    const index_t k2 = i / (s[0] * s[1]);
+    if (k0 < h0) {
+      y[static_cast<std::size_t>(i)] =
+          z[static_cast<std::size_t>(k0 + (h0 * (k1 + (s[1] * k2))))];
+    } else {
+      const index_t m0 = s[0] - k0;
+      const index_t m1 = (s[1] - k1) % s[1];
+      const index_t m2 = (s[2] - k2) % s[2];
+      const Wide w =
+          z[static_cast<std::size_t>(m0 + (h0 * (m1 + (s[1] * m2))))];
+      y[static_cast<std::size_t>(i)] = {w.re, -w.im};
+    }
+  }
+  std::vector<Wide> x = ReferenceDft(y, s, true);
+  for (Wide& w : x) {
+    w.im = 0;
+  }
+  return x;
+}
+
 // A deterministic pseudo-random value in [-1, 1) with 20 significant bits
 // (exact in float and double).
 class Values {

@@ -20,9 +20,22 @@
  * real part of the backward transform of the Hermitian extension
  * @f$Y@f$ of its input @f$Z@f$: @f$Y_k = Z_k@f$ for
  * @f$k_0 \le \lfloor n_0 / 2 \rfloor@f$ and
- * @f$Y_k = \overline{Z_{(-k) \bmod n}}@f$ otherwise (so the imaginary
- * parts that a Hermitian spectrum cannot have, as that of @f$Z_0@f$, do
- * not contribute).
+ * @f$Y_k = \overline{Z_{(-k) \bmod n}}@f$ otherwise. That real part is
+ * the backward transform of the Hermitian part
+ * @f$H_k = (Y_k + \overline{Y_{(-k) \bmod n}}) / 2@f$ of @f$Y@f$, which
+ * differs from @f$Y@f$ only in the planes @f$k_0 = 0@f$ and, for even
+ * @f$n_0@f$, @f$k_0 = n_0 / 2@f$; InverseRealFft() forms @f$H@f$ there
+ * first and transforms @f$H@f$, so the parts a Hermitian spectrum cannot
+ * have (the imaginary part of @f$Z_0@f$, or opposite values at
+ * @f$k@f$ and @f$-k@f$ in those planes) do not enter the arithmetic.
+ *
+ * **Translation units.** As the primitives of parallel.h, the routines and
+ * their engine are defined in the inline namespace of the kind of
+ * translation unit (`device_compiled` under the device compiler,
+ * `host_compiled` otherwise): a host-compiled translation unit refuses
+ * device operands with ErrorCode::kUnavailable, and the linker cannot use
+ * its definitions for a call from a translation unit of the device
+ * compiler.
  *
  * **Algorithm.** Each dimension is transformed in turn by the mixed-radix
  * Stockham algorithm (radices 2 to 31), or, for an extent with a prime
@@ -97,6 +110,12 @@ enum class FftDirection : std::uint8_t {
  */
 template <rank_t Rank>
 concept FftRank = Rank >= 1 && Rank <= 3;
+
+#ifdef __CUDACC__
+inline namespace device_compiled {
+#else
+inline namespace host_compiled {
+#endif
 
 namespace internal_fft {
 
@@ -403,16 +422,23 @@ template <RealScalar R, rank_t Rank>
       ParallelFor(space, total, {}, [=] IMCE_HOST_DEVICE(index_t i) {
         index_t k[3];
         internal_fft::Coordinates(full, i, k);
-        if (k[0] <= full.extent(0) / 2) {
-          w[i] = internal_fft::Element<Rank>(source, k);
-          return;
-        }
+        // m = (-k) mod n, the conjugate partner of k.
         index_t m[3] = {0, 0, 0};
         for (rank_t d = 0; d < Rank; ++d) {
           const index_t n = full.extent(d);
           m[d] = k[d] == 0 ? 0 : n - k[d];
         }
-        w[i] = Conj(internal_fft::Element<Rank>(source, m));
+        const index_t n0 = full.extent(0);
+        if (k[0] == 0 || 2 * k[0] == n0) {
+          // A self-conjugate plane: the Hermitian part of Z there.
+          const Complex<R> a = internal_fft::Element<Rank>(source, k);
+          const Complex<R> b = Conj(internal_fft::Element<Rank>(source, m));
+          w[i] = (a + b) * R{0.5};
+        } else if (k[0] <= n0 / 2) {
+          w[i] = internal_fft::Element<Rank>(source, k);
+        } else {
+          w[i] = Conj(internal_fft::Element<Rank>(source, m));
+        }
       }).status();
   if (status.ok()) {
     internal_fft::Keep(
@@ -428,6 +454,12 @@ template <RealScalar R, rank_t Rank>
   internal_fft::Keep(status, Fence(space));
   return status;
 }
+
+#ifdef __CUDACC__
+}  // namespace device_compiled
+#else
+}  // namespace host_compiled
+#endif
 
 }  // namespace imce
 
