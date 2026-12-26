@@ -98,7 +98,7 @@ Updated 2026-12-26 · target IMCE v1.0 by 2027-07-11 (197 calendar days left)
 | CTX-F-RANDOM | M0 | 3.5 | ✅ glued | foundation.random: generators, distributions and low-discrepancy sequences |
 | CTX-F-SPARSE | M0 | 5 | ✅ glued | foundation.sparse: formats and Sparse BLAS on host and device |
 | CTX-F-FACTOR | M0 | 4.5 | ✅ glued | foundation.linalg: dense factorisations, least squares, SVD and eigenvalues |
-| CTX-K-LINOP | M1 | 2 | · planned | kernels.algebra: linear operator interface |
+| CTX-K-LINOP | M1 | 2 | ⛔ blocked | kernels.algebra: linear operator interface |
 | CTX-K-DIRECT | M1 | 3 | · planned | kernels.algebra: direct solves with automatic method choice |
 | CTX-K-FDM | M2 | 3.5 | · planned | kernels.space: finite differences in 1D to 3D |
 | CTX-K-FVM | M2 | 4 | · planned | kernels.space: finite volumes, reconstruction, limiters and Riemann fluxes |
@@ -179,6 +179,7 @@ Updated 2026-12-26 · target IMCE v1.0 by 2027-07-11 (197 calendar days left)
 ## Blocked
 
 - **CTX-K-GEOMETRY**: Review 9 (EVD-GEOMETRY-REVIEW-9, report review-c6c03e6.md) returned findings 8, 32 and 36 a second time after the narrowed-A2 rewrite (reviews 8-9), with new findings 41-43, all rounding at a decision threshold: coincident-facet selection at the edge of the 2^-40 S_P band (8), an end distance that rounds to zero hiding a crossing (32), a parallel test from two rounded distances (41), a barycentric budget (36), the 2^-30 level-rounding bound untested at its precision (42), ToPolytope offset cancellation (43). Needs a lead decision: may each function's shape measure include its decision margins (parallel-facet offset gaps relative to S_P; end distance to the plane relative to S; direction sine from n.(q-p); simplex vertex magnitude over size for ToPolytope offsets), so these inputs are ill-shaped, or another narrowing. Work: blocked/CTX-K-GEOMETRY (3532e94).
+- **CTX-K-LINOP**: Lead decision needed on finding 5 of EVD-LINOP-REVIEW-1 and EVD-LINOP-REVIEW-2 (returned twice): in-domain data can overflow intermediate quantities (float entries 256 x 2^60 and 255 x -2^60, x = 2^60, alpha = 2^-60 give inf in any plain accumulation). Does the numeric domain rule of docs/OS.md allow the node's acceptance to carry a 'barring overflow or underflow of intermediate quantities' clause, or must every apply path be range-safe (scaled)? The work, with findings 1, 9, 10 and 11 fixed, is on blocked/CTX-K-LINOP (e2052c3).
 
 ## Critical path
 
@@ -186,7 +187,6 @@ CTX-K-GEOMETRY → CTX-K-MESH-GRID → CTX-K-MESH-SIMPLEX → CTX-K-FEM → CTX-
 
 ## Next
 
-- start CTX-K-LINOP (M1): kernels.algebra: linear operator interface
 - start CTX-F-FFT (M0): foundation.fft: discrete Fourier, cosine and sine transforms
 - start CTX-REF-D (M0): Independent references for D1 and D2
 - start CTX-S-ELLIPTIC (M5): solvers.elliptic: heterogeneous diffusion
@@ -194,11 +194,13 @@ CTX-K-GEOMETRY → CTX-K-MESH-GRID → CTX-K-MESH-SIMPLEX → CTX-K-FEM → CTX-
 - start CTX-E-API (M6): engine: public Solve entry
 - start CTX-F-DATAIO (M0): foundation.io: array, field, mesh and checkpoint files
 - start CTX-F-PERF (M0): Profiling, tracing and performance benchmarks
+- start CTX-F-PACKAGE (M0): Installation, export, components and hardening presets
 
 ## Recent events
 
 | Time | Event | Node | Note |
 |---|---|---|---|
+| 2026-12-26T08:19:57+00:00 | status:blocked | CTX-K-LINOP | Lead decision needed on finding 5 of EVD-LINOP-REVIEW-1 and EVD-LINOP-REVIEW-2 ( |
 | 2026-12-26T06:45:32+00:00 | status:blocked | CTX-K-GEOMETRY | Review 9 (EVD-GEOMETRY-REVIEW-9, report review-c6c03e6.md) returned findings 8,  |
 | 2026-12-26T05:08:09+00:00 | glue | CTX-F-FACTOR | 39d4c3197b233bc89ae6737d7026a9e8202a5e879c3b1d3d9186e14dd6da08f6 |
 | 2026-12-26T05:08:07+00:00 | claim:seal | CTX-F-FACTOR | CLM-FACTOR-CUSPARSE |
@@ -213,4 +215,3 @@ CTX-K-GEOMETRY → CTX-K-MESH-GRID → CTX-K-MESH-SIMPLEX → CTX-K-FEM → CTX-
 | 2026-12-26T05:07:01+00:00 | evidence:pass | CTX-F-FACTOR | EVD-FACTOR-DEBUG-CLANG-2 test by claude |
 | 2026-12-26T05:06:53+00:00 | evidence:pass | CTX-F-FACTOR | EVD-FACTOR-CUSOLVER-2 test by claude |
 | 2026-12-26T00:18:52+00:00 | evidence:pass | CTX-F-FACTOR | EVD-FACTOR-REVIEW-9 review by codex |
-| 2026-12-26T00:17:21+00:00 | second-return | CTX-F-FACTOR | Review 8 returned finding 21 a second time. It is not a diverging numerical find |
