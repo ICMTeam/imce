@@ -1,0 +1,72 @@
+kind: Evidence
+id: EVD-ESTIMATE-SPACETIME-RELEASE-GCC-1
+type: test
+by: claude
+verdict: pass
+commit: 9586d75b0abae99a4714ad5ae0399f7fef1a758c
+command: export CXX=g++-15 && cmake --preset cpu-release -DIMCE_REQUIRE_DOXYGEN=ON
+  && cmake --build --preset cpu-release && ctest --preset cpu-release --timeout
+  7200 && ctest --preset cpu-release -R '^imce[.]kernels[.]estimate[.]spacetime[.]'
+  -V
+recorded_at: '2026-12-26T19:45:55+00:00'
+sources:
+- path: .imce-evidence/CTX-K-ESTIMATE-SPACETIME/release-gcc-15-1.log
+  sha256: 1bdb501930059487d85749f66425c72556e724661add739bf9cfe660e2feafca
+  size: 110734
+  excerpt: '197: [----------] Global test environment tear-down
+
+    197: [==========] 18 tests from 2 test suites ran. (0 ms total)
+
+    197: [  PASSED  ] 18 tests.
+
+    2/4 Test #197: imce.kernels.estimate.spacetime.spacetime .......   Passed    0.00
+    sec
+
+    test 198
+
+    198: Test command: /usr/bin/cmake "--build" "<repo>/build/cpu-release-g++-15"
+    "--target" "imce_kernels_estimate_spacetime_no_exceptions"
+
+    198: Test timeout computed to be: 10000000
+
+    3/4 Test #198: imce.kernels.estimate.spacetime.no_exceptions ...   Passed    0.04
+    sec
+
+    test 199
+
+    199: Test command: /usr/bin/cmake "-DDOXYGEN=/usr/bin/doxygen" "-DINPUT=<repo>/kernels/estimate/spacetime/include"
+    "-DSTRIP=<repo>" "-DBUILD=<repo>/build/cpu-release-g++-15" "-DWORK=<repo>/build/cpu-release-g++-15/kernels/estimate/spacetime
+
+    199: Test timeout computed to be: 10000000
+
+    199: doxygen exit: 0
+
+    4/4 Test #199: imce.kernels.estimate.spacetime.docs ............   Passed    0.05
+    sec
+
+    The following tests passed:
+
+    100% tests passed out of 4
+
+    Label Time Summary:
+
+    docs       =   0.05 sec*proc (1 test)
+
+    kernels    =   9.33 sec*proc (4 tests)
+
+    Total Test time (real) =   9.34 sec
+
+    exit: 0'
+tested_inputs:
+  kernels: 5d9909512f8ba722fbf258bce91bde00ceb9a093c3e86f6722c446fbfd1f0671
+  kernels/estimate: e2f66851327c6229d0b021ee5ab2d78b3b847cc4f41d1ac0cf99ece305e32e74
+  kernels/estimate/spacetime: 8cb68d5396a1f201ee003834e7a563204cf50ee7d83f18b25482bbbb730ce7a2
+supports:
+- CLM-ESTIMATE-SPACETIME-COUPLED
+claim_specs:
+  CLM-ESTIMATE-SPACETIME-COUPLED: cd3da9591a73e5d55e5e662e2bdc7b54c7f0443da0e3804d4987f99d0e666d52
+config: gcc-15
+input_exports:
+  CTX-K-SEMIDISCRETE: af5705b9fc600ee89ea18cbff7ca9f7597fcee34c43ce85e560d50055967fd9a
+  CTX-K-ESTIMATE-SPACE: 9d8fcae5b2f4046f3ec52b7a3eb1c72b2c6becc7eee72532a7662427f77a9c01
+subject: eb1197dfddf400752f58ca19918676e77a679e0d7cb5568f4fe6396fa4eea7a2

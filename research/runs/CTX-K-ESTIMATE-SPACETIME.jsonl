@@ -1,0 +1,12 @@
+{"commit": "70f915d53c88312a8459f2f0c55651323296a1ef", "context": "CTX-K-ESTIMATE-SPACETIME", "event": "status:active", "implementer": "claude", "time": "2026-12-26T17:20:06+00:00"}
+{"commit": "76b1958dc6fda56461bdb63f8c757773a038fde5", "context": "CTX-K-ESTIMATE-SPACETIME", "event": "evidence:fail", "note": "EVD-ESTIMATE-SPACETIME-REVIEW-1 review by codex", "time": "2026-12-26T17:57:55+00:00"}
+{"commit": "c14350afb6ad252e5984d8966a9750f2b654cc98", "context": "CTX-K-ESTIMATE-SPACETIME", "event": "evidence:fail", "note": "EVD-ESTIMATE-SPACETIME-REVIEW-2 review by codex", "time": "2026-12-26T18:16:21+00:00"}
+{"commit": "feb67b1b961cb8b19efcb8993b89be615fa1aaea", "context": "CTX-K-ESTIMATE-SPACETIME", "event": "evidence:pass", "note": "EVD-ESTIMATE-SPACETIME-REVIEW-3 review by codex", "time": "2026-12-26T18:19:20+00:00"}
+{"commit": "f12d2fd5afa0e0c74bebcf177ce7efab90484784", "context": "CTX-K-ESTIMATE-SPACETIME", "event": "evidence:fail", "note": "EVD-ESTIMATE-SPACETIME-REVIEW-4 review by codex", "time": "2026-12-26T18:22:23+00:00"}
+{"commit": "b26b98cbbd5f7d16124d450eedce18c91f540629", "context": "CTX-K-ESTIMATE-SPACETIME", "event": "evidence:pass", "note": "EVD-ESTIMATE-SPACETIME-REVIEW-5 review by codex", "time": "2026-12-26T18:24:23+00:00"}
+{"commit": "9586d75b0abae99a4714ad5ae0399f7fef1a758c", "context": "CTX-K-ESTIMATE-SPACETIME", "event": "evidence:pass", "note": "EVD-ESTIMATE-SPACETIME-DEBUG-GCC-1 test by claude", "time": "2026-12-26T18:54:53+00:00"}
+{"commit": "9586d75b0abae99a4714ad5ae0399f7fef1a758c", "context": "CTX-K-ESTIMATE-SPACETIME", "event": "evidence:pass", "note": "EVD-ESTIMATE-SPACETIME-DEBUG-CLANG-1 test by claude", "time": "2026-12-26T19:24:03+00:00"}
+{"commit": "9586d75b0abae99a4714ad5ae0399f7fef1a758c", "context": "CTX-K-ESTIMATE-SPACETIME", "event": "evidence:pass", "note": "EVD-ESTIMATE-SPACETIME-RELEASE-GCC-1 test by claude", "time": "2026-12-26T19:45:55+00:00"}
+{"commit": "9586d75b0abae99a4714ad5ae0399f7fef1a758c", "context": "CTX-K-ESTIMATE-SPACETIME", "event": "evidence:pass", "note": "EVD-ESTIMATE-SPACETIME-RELEASE-CLANG-1 test by claude", "time": "2026-12-26T20:07:00+00:00"}
+{"commit": "9586d75b0abae99a4714ad5ae0399f7fef1a758c", "context": "CTX-K-ESTIMATE-SPACETIME", "event": "claim:seal", "note": "CLM-ESTIMATE-SPACETIME-COUPLED", "time": "2026-12-26T20:09:45+00:00"}
+{"commit": "9586d75b0abae99a4714ad5ae0399f7fef1a758c", "context": "CTX-K-ESTIMATE-SPACETIME", "event": "glue", "manifest_hash": "3678baeb93feb7f5d7584e6b68bc985431b4bbbd89756942e2d404561f52eb18", "time": "2026-12-26T20:09:47+00:00"}
