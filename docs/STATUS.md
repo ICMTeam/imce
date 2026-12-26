@@ -52,7 +52,7 @@ Updated 2026-12-26 · target IMCE v1.0 by 2027-07-11 (197 calendar days left)
 | CTX-F-BANDED | M0 | 1.5 | ✅ glued | foundation.linalg: banded, block-tridiagonal and cyclic solves |
 | CTX-K-ALGEBRA | M1 | 2 | ✅ glued | kernels.algebra |
 | CTX-K-MESH-QUAD | M1 | 2 | ✅ glued | kernels.mesh and kernels.quadrature |
-| CTX-K-GEOMETRY | M1 | 2 | · planned | kernels.mesh: geometric shapes and intersections |
+| CTX-K-GEOMETRY | M1 | 2 | ⛔ blocked | kernels.mesh: geometric shapes and intersections |
 | CTX-K-MESH-GRID | M1 | 3.5 | · planned | kernels.mesh: tensor grids in 1D to 3D and the boundary-condition set |
 | CTX-K-MESH-SIMPLEX | M1 | 4 | · planned | kernels.mesh: simplicial and unstructured meshes |
 | CTX-K-MESH-ADAPT | M1 | 4 | · planned | kernels.mesh: adaptive refinement and coarsening |
@@ -176,13 +176,16 @@ Updated 2026-12-26 · target IMCE v1.0 by 2027-07-11 (197 calendar days left)
 | CTX-H5-DOCS | M8 | 4 | · planned | Theory manual, reference and example gallery |
 | CTX-H4-RELEASE | M8 | 0.5 | · planned | H4: v1.0 release |
 
+## Blocked
+
+- **CTX-K-GEOMETRY**: Review 9 (EVD-GEOMETRY-REVIEW-9, report review-c6c03e6.md) returned findings 8, 32 and 36 a second time after the narrowed-A2 rewrite (reviews 8-9), with new findings 41-43, all rounding at a decision threshold: coincident-facet selection at the edge of the 2^-40 S_P band (8), an end distance that rounds to zero hiding a crossing (32), a parallel test from two rounded distances (41), a barycentric budget (36), the 2^-30 level-rounding bound untested at its precision (42), ToPolytope offset cancellation (43). Needs a lead decision: may each function's shape measure include its decision margins (parallel-facet offset gaps relative to S_P; end distance to the plane relative to S; direction sine from n.(q-p); simplex vertex magnitude over size for ToPolytope offsets), so these inputs are ill-shaped, or another narrowing. Work: blocked/CTX-K-GEOMETRY (3532e94).
+
 ## Critical path
 
 CTX-K-GEOMETRY → CTX-K-MESH-GRID → CTX-K-MESH-SIMPLEX → CTX-K-FEM → CTX-K-DG → CTX-K-ESTIMATE-2 → CTX-K-ADAPT → CTX-S-MULTISCALE → CTX-GATE-M5 → CTX-E-CATALOG-2 → CTX-E-SELECT-2 → CTX-E-RUN-2 → CTX-GATE-M6 → CTX-WEB-ODE → CTX-WEB-ELLIPTIC → CTX-WEB-SPACETIME → CTX-WEB-KINETIC → CTX-WEB-2 → CTX-GATE-M7 → CTX-H1-HELDOUT → CTX-H3-DOCS → CTX-H5-DOCS → CTX-H4-RELEASE
 
 ## Next
 
-- start CTX-K-GEOMETRY (M1): kernels.mesh: geometric shapes and intersections
 - start CTX-K-LINOP (M1): kernels.algebra: linear operator interface
 - start CTX-F-FFT (M0): foundation.fft: discrete Fourier, cosine and sine transforms
 - start CTX-REF-D (M0): Independent references for D1 and D2
@@ -190,11 +193,13 @@ CTX-K-GEOMETRY → CTX-K-MESH-GRID → CTX-K-MESH-SIMPLEX → CTX-K-FEM → CTX-
 - start CTX-K-ESTIMATE-SPACETIME (M4): Coupled space-time error estimate
 - start CTX-E-API (M6): engine: public Solve entry
 - start CTX-F-DATAIO (M0): foundation.io: array, field, mesh and checkpoint files
+- start CTX-F-PERF (M0): Profiling, tracing and performance benchmarks
 
 ## Recent events
 
 | Time | Event | Node | Note |
 |---|---|---|---|
+| 2026-12-26T06:45:32+00:00 | status:blocked | CTX-K-GEOMETRY | Review 9 (EVD-GEOMETRY-REVIEW-9, report review-c6c03e6.md) returned findings 8,  |
 | 2026-12-26T05:08:09+00:00 | glue | CTX-F-FACTOR | 39d4c3197b233bc89ae6737d7026a9e8202a5e879c3b1d3d9186e14dd6da08f6 |
 | 2026-12-26T05:08:07+00:00 | claim:seal | CTX-F-FACTOR | CLM-FACTOR-CUSPARSE |
 | 2026-12-26T05:08:06+00:00 | claim:seal | CTX-F-FACTOR | CLM-FACTOR-PROVIDERS |
@@ -209,4 +214,3 @@ CTX-K-GEOMETRY → CTX-K-MESH-GRID → CTX-K-MESH-SIMPLEX → CTX-K-FEM → CTX-
 | 2026-12-26T05:06:53+00:00 | evidence:pass | CTX-F-FACTOR | EVD-FACTOR-CUSOLVER-2 test by claude |
 | 2026-12-26T00:18:52+00:00 | evidence:pass | CTX-F-FACTOR | EVD-FACTOR-REVIEW-9 review by codex |
 | 2026-12-26T00:17:21+00:00 | second-return | CTX-F-FACTOR | Review 8 returned finding 21 a second time. It is not a diverging numerical find |
-| 2026-12-26T00:17:21+00:00 | evidence:fail | CTX-F-FACTOR | EVD-FACTOR-REVIEW-8 review by codex |
