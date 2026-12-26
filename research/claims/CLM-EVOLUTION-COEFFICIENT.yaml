@@ -1,0 +1,23 @@
+kind: Claim
+id: CLM-EVOLUTION-COEFFICIENT
+context: CTX-S-EVOLUTION
+acceptance: A2
+statement: 'SolveReactionDiffusion of solvers.evolution assembles its diffusion operator
+  from ReactionDiffusionCoefficient(eps, x) = 2 + sin(2 pi x / eps), the coefficient
+  of benchmark B, and research/interfaces/parity-evolution.json declares it as the
+  string "a(x) = 2 + sin(2 pi x / epsilon)". imce.solvers.evolution.problem shows
+  that this string equals the coefficient of research/interfaces/ref-B.json and of
+  research/interfaces/ref-C.json; that the integrals over [0, 1] of 1/a and x/a computed
+  from ReactionDiffusionCoefficient (16-point Gauss-Legendre on 16 pieces per period)
+  and their quotient equal the inverse_mean, first_moment and flux_constant of benchmarks/references/B/expected.json
+  within 1e-14 for each of its periods 1/4, 1/16 and 1/64; and that ReactionDiffusionSource
+  and 2 ReactionDiffusionProfile equal the frozen f and u(0, x) of benchmarks/references/C/expected.json
+  at every tabulated case, time and point (5160 values of f), within the reference
+  allowance plus 1e-14 max(1, |f|) and 1e-15 respectively. The tests pass in cpu-debug
+  and cpu-release with g++-15 and clang++-21 and in the CUDA debug and release builds
+  (nvcc, sm_86) on the RTX 3060. These are the values shown, not a proof.'
+status: proposed
+inputs:
+- solvers/evolution
+- research/interfaces/parity-evolution.json
+evidence: []

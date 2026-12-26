@@ -1,0 +1,39 @@
+{
+  "context": "CTX-S-EVOLUTION",
+  "module": "solvers/evolution",
+  "header": "imce/solvers/evolution/reaction_diffusion.h",
+  "entry": "SolveReactionDiffusion",
+  "problem": "benchmark C (docs/mathematics/benchmarks.md, section C)",
+  "coefficient": "a(x) = 2 + sin(2 pi x / epsilon)",
+  "coefficient_origin": "research/interfaces/ref-B.json#/coefficient (benchmark B), repeated by research/interfaces/ref-C.json#/coefficient",
+  "memory_spaces": [
+    "host",
+    "device"
+  ],
+  "paths": {
+    "host": "IntegrateImex of kernels.time with direct stage solves on the assembled system",
+    "device": "the same steps through ParallelFor on the device, the system copied there once and the state copied back once"
+  },
+  "transfers": {
+    "host_to_device_copies": 5,
+    "host_to_device_bytes": "8 (5 N - 5)",
+    "device_to_host_copies": 1,
+    "device_to_host_bytes": "8 N",
+    "per_step": 0
+  },
+  "tolerance": {
+    "absolute": 1e-11,
+    "meaning": "at every interior node the host and device values of u(T) differ by at most this much, on the cases of imce.solvers.evolution.parity"
+  },
+  "within_tolerance": true,
+  "tests": [
+    "imce.solvers.evolution.parity",
+    "imce.solvers.evolution.parity.cuda"
+  ],
+  "toolchain": {
+    "cuda": "13.3",
+    "host_compiler": "g++-15",
+    "architecture": "sm_86",
+    "device": "NVIDIA GeForce RTX 3060 Laptop GPU"
+  }
+}
