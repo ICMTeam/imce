@@ -6,17 +6,17 @@ Updated 2026-12-26 · target IMCE v1.0 by 2027-07-11 (197 calendar days left)
 
 | Measure | Value |
 |---|---|
-| Work glued | 85 of 394 node-days (22 %) |
-| Nodes glued | 42 of 145 |
+| Work glued | 88.5 of 394 node-days (22 %) |
+| Nodes glued | 43 of 145 |
 | Remaining critical path | 70 node-days |
-| Remaining work over 3 parallel lanes | 103.0 days |
-| Forecast | on track (103.0 of 197 days, node-day estimates) |
+| Remaining work over 3 parallel lanes | 101.8 days |
+| Forecast | on track (101.8 of 197 days, node-day estimates) |
 
 ## Gates
 
 | Gate | Date | Cover | Nodes glued | Passed |
 |---|---|---|---|---|
-| M0 Foundation layer, contracts, references and trusted workflow | 2027-01-17 | COV-M0 | 27/33 | no |
+| M0 Foundation layer, contracts, references and trusted workflow | 2027-01-17 | COV-M0 | 28/33 | no |
 | M1 Kernels I: meshes, quadrature, algebra and optimisation | 2027-02-14 | COV-M1 | 3/18 | no |
 | M2 Kernels II: bases and spatial discretisations in 1D to 3D | 2027-03-14 | COV-M2 | 2/14 | no |
 | M3 Kernels III: time integration and device-resident kernels | 2027-03-28 | COV-M3 | 2/12 | no |
@@ -70,7 +70,7 @@ Updated 2026-12-26 · target IMCE v1.0 by 2027-07-11 (197 calendar days left)
 | CTX-REF-D | M0 | 1.5 | ✅ glued | Independent references for D1 and D2 |
 | CTX-K-PHASE-SPACE | M2 | 3 | ⛔ blocked | kernels.phase_space: layout, moments, transport |
 | CTX-K-AP-COMPOSITIONS | M3 | 3 | · planned | Explicit, IMEX and diffusion-AP compositions |
-| CTX-REF-E | M0 | 3.5 | · planned | References for the extended solver families |
+| CTX-REF-E | M0 | 3.5 | ✅ glued | References for the extended solver families |
 | CTX-S-ELLIPTIC | M5 | 2.5 | · planned | solvers.elliptic: heterogeneous diffusion |
 | CTX-S-EVOLUTION | M5 | 3 | · planned | solvers.evolution: reaction-diffusion with a device-resident path |
 | CTX-S-KINETIC | M5 | 3 | · planned | solvers.kinetic: free transport and grey scattering |
@@ -189,7 +189,6 @@ CTX-K-GEOMETRY → CTX-K-MESH-GRID → CTX-K-MESH-SIMPLEX → CTX-K-FEM → CTX-
 
 ## Next
 
-- start CTX-REF-E (M0): References for the extended solver families
 - start CTX-S-ELLIPTIC (M5): solvers.elliptic: heterogeneous diffusion
 - start CTX-K-ESTIMATE-SPACETIME (M4): Coupled space-time error estimate
 - start CTX-E-API (M6): engine: public Solve entry
@@ -202,18 +201,18 @@ CTX-K-GEOMETRY → CTX-K-MESH-GRID → CTX-K-MESH-SIMPLEX → CTX-K-FEM → CTX-
 
 | Time | Event | Node | Note |
 |---|---|---|---|
-| 2026-12-26T11:17:43+00:00 | status:blocked | CTX-K-PHASE-SPACE | Lead decision needed (same question as CTX-K-LINOP finding 5, PR #87): in-domain |
-| 2026-12-26T10:18:18+00:00 | glue | CTX-REF-D | 3ee085c50e21b4e605490c6d97f0c68667868199d226fdc1159f85ceb96e16d5 |
-| 2026-12-26T10:18:17+00:00 | claim:seal | CTX-REF-D | CLM-REFD-SCATTERING |
-| 2026-12-26T10:18:17+00:00 | claim:seal | CTX-REF-D | CLM-REFD-TRANSPORT |
-| 2026-12-26T10:18:16+00:00 | evidence:pass | CTX-REF-D | EVD-REFD-REVIEW-4 review by codex |
-| 2026-12-26T10:17:34+00:00 | evidence:pass | CTX-REF-D | EVD-REFD-DIGEST-4 test by claude |
-| 2026-12-26T10:17:29+00:00 | evidence:pass | CTX-REF-D | EVD-REFD-MUTATION-4 test by claude |
-| 2026-12-26T10:17:15+00:00 | evidence:pass | CTX-REF-D | EVD-REFD-CHECK-4 test by claude |
-| 2026-12-26T10:16:58+00:00 | evidence:fail | CTX-REF-D | EVD-REFD-REVIEW-3 review by codex |
-| 2026-12-26T10:16:16+00:00 | evidence:pass | CTX-REF-D | EVD-REFD-DIGEST-3 test by claude |
-| 2026-12-26T10:16:12+00:00 | evidence:pass | CTX-REF-D | EVD-REFD-MUTATION-3 test by claude |
-| 2026-12-26T10:15:57+00:00 | evidence:pass | CTX-REF-D | EVD-REFD-CHECK-3 test by claude |
-| 2026-12-26T10:14:58+00:00 | evidence:fail | CTX-REF-D | EVD-REFD-REVIEW-2 review by codex |
-| 2026-12-26T10:14:02+00:00 | evidence:pass | CTX-REF-D | EVD-REFD-DIGEST-2 test by claude |
-| 2026-12-26T10:13:57+00:00 | evidence:pass | CTX-REF-D | EVD-REFD-MUTATION-2 test by claude |
+| 2026-12-26T13:34:48+00:00 | glue | CTX-REF-E | 6d4fc1d90e97ee1bb8ca5791afb1d8a6e37ac5f7b064a433d1a4b4219b93ad24 |
+| 2026-12-26T13:34:43+00:00 | claim:seal | CTX-REF-E | CLM-REFE-REFERENCES |
+| 2026-12-26T13:34:37+00:00 | evidence:pass | CTX-REF-E | EVD-REFE-REVIEW-4 review by codex |
+| 2026-12-26T13:34:06+00:00 | evidence:pass | CTX-REF-E | EVD-REFE-DIGEST-4 test by claude |
+| 2026-12-26T13:33:58+00:00 | evidence:pass | CTX-REF-E | EVD-REFE-MUTATION-4 test by claude |
+| 2026-12-26T13:24:55+00:00 | evidence:pass | CTX-REF-E | EVD-REFE-CHECK-4 test by claude |
+| 2026-12-26T13:21:17+00:00 | evidence:fail | CTX-REF-E | EVD-REFE-REVIEW-3 review by codex |
+| 2026-12-26T13:20:24+00:00 | evidence:pass | CTX-REF-E | EVD-REFE-DIGEST-3 test by claude |
+| 2026-12-26T13:20:17+00:00 | evidence:fail | CTX-REF-E | EVD-REFE-MUTATION-3 test by claude |
+| 2026-12-26T13:11:18+00:00 | evidence:pass | CTX-REF-E | EVD-REFE-CHECK-3 test by claude |
+| 2026-12-26T13:07:29+00:00 | evidence:fail | CTX-REF-E | EVD-REFE-REVIEW-2 review by codex |
+| 2026-12-26T13:06:25+00:00 | evidence:pass | CTX-REF-E | EVD-REFE-DIGEST-2 test by claude |
+| 2026-12-26T13:06:17+00:00 | evidence:pass | CTX-REF-E | EVD-REFE-MUTATION-2 test by claude |
+| 2026-12-26T12:57:51+00:00 | evidence:pass | CTX-REF-E | EVD-REFE-CHECK-2 test by claude |
+| 2026-12-26T12:35:36+00:00 | evidence:fail | CTX-REF-E | EVD-REFE-REVIEW-1 review by codex |
