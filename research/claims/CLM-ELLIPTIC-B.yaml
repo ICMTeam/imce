@@ -42,14 +42,17 @@ statement: 'solvers.elliptic (periodic_diffusion.h) solves the 1D periodic diffu
   of each available estimate equals BoundTridiagonalAlgebraicError on the system of the documented
   formulas (divided by a_min, or a*, for the gradient), that the model-error bounds lie between
   those of BoundPeriodicModelError with Q rounded to nearest and with Q larger by 2^-48 relatively,
-  that the work counts are exact (each counter, available and unavailable assessments separately)
-  and equal the calls of the coefficient and the source, that each of 35 refusals of the model,
-  strategy and tolerances (kInvalidArgument) and 8 of the views (kShape, kMemoryAccess, kInvalidArgument,
-  including a result view or the points lying in the solution object) leaves every result
-  of a solution seeded with non-default results and counters unchanged and charges nothing,
-  that the fine strategy needs no homogenised hypothesis, and that failures after the checks
-  (a point outside the domain: kIndex; a coefficient that is not positive: kNumerical for
-  either strategy; a* outside [a_min, a_max]: kInvalidArgument) leave every seeded result
+  that the work counts are exact (each counter of the solves, recoveries, re-assembly, residuals,
+  algebraic bounds, observations, model-error bound and effective coefficient, and one assessment,
+  available or unavailable, per QoI) and equal the calls of the coefficient and the source,
+  that each of 35 refusals of the model, strategy and tolerances (kInvalidArgument) and 8
+  of the views (kShape, kMemoryAccess, kInvalidArgument, including a result view or the points
+  lying in the solution object) leaves every result of a solution seeded with non-default
+  results and counters unchanged (the values of the result vectors and their view descriptors,
+  the mean, cells, a*, model evidence and every field of the evidence of each QoI) and charges
+  nothing, that the fine strategy needs no homogenised hypothesis, and that failures after
+  the checks (a point outside the domain: kIndex; a coefficient that is not positive: kNumerical
+  for either strategy; a* outside [a_min, a_max]: kInvalidArgument) leave every seeded result
   unchanged and increase each counter by exactly the work done, derived from the documented
   work of the kernels and equal to the calls of the coefficient and the source. Every comparison
   with a reference fails on a value that is not finite. These are the outcomes of these cases,

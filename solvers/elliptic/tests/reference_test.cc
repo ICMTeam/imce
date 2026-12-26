@@ -110,7 +110,15 @@ constexpr std::array<int, 4> kFineMet = {15, 16, 0, 0};
 // error is below 1e-10 and they have no estimate).
 constexpr std::array<int, 4> kFineFalseFailures = {1, 0, 27, 27};
 
-// The least, median and largest of a set of values.
+// A number of the evidence, which must be finite: one that is not fails
+// the test and is returned as NaN, so that every comparison of it (>=, <=)
+// fails too.
+double Finite(double value) {
+  EXPECT_TRUE(std::isfinite(value)) << value;
+  return std::isfinite(value) ? value : std::nan("");
+}
+
+// The least, median and largest of a set of values, each finite.
 struct Spread {
   double min = 0.0;
   double median = 0.0;
@@ -120,6 +128,12 @@ Spread SpreadOf(std::vector<double> values) {
   if (values.empty()) {
     ADD_FAILURE() << "no value";
     return {};
+  }
+  for (const double value : values) {
+    if (!std::isfinite(value)) {
+      ADD_FAILURE() << "a value that is not finite: " << value;
+      return {std::nan(""), std::nan(""), std::nan("")};
+    }
   }
   std::sort(values.begin(), values.end());
   const std::size_t n = values.size();
@@ -202,8 +216,11 @@ std::array<double, 4> CalibratedSafety() {
       for (std::size_t k = 0; k < 4; ++k) {
         const std::optional<double> total = run.result.evidence[k].total;
         if (total.has_value()) {
-          least[k] = std::fmin(least[k],
-                               *total / MaxDifference(run.Values(k), exact[k]));
+          const double effectivity =
+              Finite(*total) / MaxDifference(run.Values(k), exact[k]);
+          EXPECT_TRUE(std::isfinite(effectivity) && effectivity > 0.0)
+              << kNames[k] << " " << effectivity;
+          least[k] = effectivity < least[k] ? effectivity : least[k];
         }
       }
     }
@@ -269,9 +286,13 @@ TEST(FineStrategy, ComparedWithFiniteScaleReference) {
             EXPECT_EQ(decision, TargetDecision::kUnavailable);
           } else {
             ASSERT_TRUE(evidence.total.has_value()) << p.name << kNames[q];
+            const double effectivity =
+                Finite(evidence.total.value_or(std::nan(""))) / error;
+            EXPECT_GE(effectivity, 1.0) << p.name << " " << kNames[q];
+            EXPECT_LE(effectivity, kFineEffectivityMax)
+                << p.name << " " << kNames[q];
             if (tolerance == 1e-6) {  // once per case
-              effectivities[q].push_back(evidence.total.value_or(std::nan("")) /
-                                         error);
+              effectivities[q].push_back(effectivity);
             }
           }
           if (tolerance == 1e-6) {
@@ -342,19 +363,21 @@ TEST(HomogenisedStrategy, ComparedWithEffectiveAndFiniteScaleReferences) {
         // Coarse results against u_0: the discretisation error.
         const double discretisation = MaxDifference(run.Values(q), p.coarse[q]);
         // u_0 against u_eps: the model error, frozen and at the points.
-        const double bound = Value(evidence.model_bound);
+        const double bound = Finite(Value(evidence.model_bound));
         EXPECT_GE(bound, p.model_error[q]) << p.name << " " << kNames[q];
         EXPECT_GE(bound, MaxDifference(p.coarse[q], p.fine[q]))
             << p.name << " " << kNames[q];
         // Coarse results against u_eps: the total error.
         const double total = MaxDifference(run.Values(q), p.fine[q]);
         if (q == kSolution || q == kMean) {
-          const double estimate = Value(evidence.discretisation.estimate());
+          const double estimate =
+              Finite(Value(evidence.discretisation.estimate()));
           EXPECT_GE(estimate, kCoarseEffectivityMin * discretisation)
               << p.name << " " << kNames[q];
           EXPECT_LE(estimate, kCoarseEffectivityMax * discretisation)
               << p.name << " " << kNames[q];
-          EXPECT_GE(Value(evidence.total), total) << p.name << " " << kNames[q];
+          EXPECT_GE(Finite(Value(evidence.total)), total)
+              << p.name << " " << kNames[q];
           if (tolerance == 0.25) {  // once per period
             effectivities[q].push_back(estimate / discretisation);
           }

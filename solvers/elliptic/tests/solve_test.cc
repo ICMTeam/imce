@@ -447,6 +447,17 @@ constexpr std::size_t kFailedEffectiveCoefficients = 16;
 // Every observable result of a solution, and the values of its views.
 struct Snapshot {
   std::vector<double> views[3];
+  // The result view descriptors of the solution: data address, memory
+  // space, size, stride and span of each.
+  struct Descriptor {
+    const double* data = nullptr;
+    MemorySpace space = MemorySpace::kHost;
+    extent_t size = 0;
+    stride_t stride = 0;
+    index_t span = 0;
+    bool operator==(const Descriptor&) const = default;
+  };
+  std::array<Descriptor, 3> descriptors;
   double mean = 0.0;
   std::int64_t cells = 0;
   double effective = 0.0;
@@ -473,6 +484,13 @@ Snapshot Take(const EllipticSolution& s, const std::vector<double>& solution,
   made.views[0] = solution;
   made.views[1] = gradient;
   made.views[2] = flux;
+  const std::array<const ArrayView<double, 1>*, 3> views = {
+      &s.solution, &s.gradient, &s.flux};
+  for (std::size_t i = 0; i < 3; ++i) {
+    const ArrayView<double, 1>& v = *views[i];
+    made.descriptors[i] = {v.data(), v.space(), v.size(), v.layout().stride(0),
+                           v.layout().required_span()};
+  }
   made.mean = s.mean;
   made.cells = s.cells;
   made.effective = s.effective_coefficient;
@@ -550,6 +568,8 @@ void ExpectUnchanged(const Snapshot& before, const Snapshot& after,
                      const Counters& increments, const std::string& name) {
   for (std::size_t i = 0; i < 3; ++i) {
     EXPECT_EQ(after.views[i], before.views[i]) << name << " view " << i;
+    EXPECT_TRUE(after.descriptors[i] == before.descriptors[i])
+        << name << " view descriptor " << i;
   }
   EXPECT_EQ(after.mean, before.mean) << name;
   EXPECT_EQ(after.cells, before.cells) << name;
