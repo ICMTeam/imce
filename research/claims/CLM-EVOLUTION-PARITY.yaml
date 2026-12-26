@@ -4,13 +4,13 @@ context: CTX-S-EVOLUTION
 acceptance: A1
 statement: 'solvers.evolution (reaction_diffusion.h) solves benchmark C (u_t - (a
   u_x)_x = -u/delta + f on [0, 1], a = 2 + sin(2 pi x / eps), zero end values, u(0,
-  x) = 2 g, the manufactured source f = g/delta - (1 + exp(-t/delta)) (a'' g'' + a
-  g'''')) with SolveReactionDiffusion: the system of kernels.space.semidiscrete
+  x) = 2 g, the manufactured source f = g/delta - (1 + exp(-t/delta)) (a'' g'' +
+  a g'''')) with SolveReactionDiffusion: the system of kernels.space.semidiscrete
   (D + I/delta and the control-volume averages of g and a'' g'' + a g'''') is assembled
   on the host and integrated to T in M uniform steps of IMEX Euler or ARS(2,2,2)
-  with direct stage solves, either on the host by IntegrateImex of kernels.time or
-  with the integration resident on the device (the system copied to the device once,
-  every step run there through ParallelFor, the state copied back once). imce.solvers.evolution.parity
+  with direct stage solves, either on the host by IntegrateImex of kernels.time
+  or with the integration resident on the device (the system copied to the device
+  once, every step run there through ParallelFor, the state copied back once). imce.solvers.evolution.parity
   reads research/interfaces/parity-evolution.json (memory spaces host and device,
   5 copies of 8 (5N - 5) bytes to the device and 1 of 8N bytes back with none per
   step, a finite non-negative absolute tolerance, declared 1e-11, and within_tolerance
@@ -29,24 +29,37 @@ statement: 'solvers.evolution (reaction_diffusion.h) solves benchmark C (u_t - (
   device path is refused with kUnavailable, the solution and every field of a seeded
   work record unchanged. imce.solvers.evolution.problem shows on the host path that
   the largest error at the 127 interior points x = j/128 against the frozen u(delta,
-  x) of benchmarks/references/C/expected.json falls by a factor between 3.5 and 4.5
-  at each of three refinements (N = 128 to 1024 doubling, M from 4 multiplied by
-  4 per level for IMEX Euler and by 2 for ARS(2,2,2)) in each case and for both methods,
-  ending below 1e-3; the work counts on N = 64, M = 5 for both methods; every refusal
-  (eps not positive in [2^-500, 2^500] or 1/eps not an integer from 1 to 2^20, delta
-  or T not positive in [2^-500, 2^500], a value naming no method or no space, cells
-  outside 2 to 2^20 and steps outside 1 to 2^30 with kInvalidArgument, a solution
-  of another size than N - 1 with kShape and one not in host memory with kMemoryAccess),
-  each with the solution and every field of a seeded work record unchanged; and that
-  boundary values are accepted (eps 1 and 2^-20, delta 2^-500 and 2^500, T 2^-500,
-  2 and 2^20 cells). The tests pass in cpu-debug and cpu-release with g++-15 and clang++-21
-  and in the two CUDA builds; the public header compiles with exceptions disabled
-  (imce.solvers.evolution.no_exceptions), Doxygen reports no warning for it (imce.solvers.evolution.docs),
-  and the module passes the repository''s clang-format, clang-tidy and SPDX checks
-  in the full build of the solvers layer. These are the cases shown, not a proof
-  of parity or accuracy elsewhere.'
-status: proposed
+  x) of benchmarks/references/C/expected.json falls by a factor between 3.5 and
+  4.5 at each of three refinements (N = 128 to 1024 doubling, M from 4 multiplied
+  by 4 per level for IMEX Euler and by 2 for ARS(2,2,2)) in each case and for both
+  methods, ending below 1e-3; the work counts on N = 64, M = 5 for both methods;
+  every refusal (eps not positive in [2^-500, 2^500] or 1/eps not an integer from
+  1 to 2^20, delta or T not positive in [2^-500, 2^500], a value naming no method
+  or no space, cells outside 2 to 2^20 and steps outside 1 to 2^30 with kInvalidArgument,
+  a solution of another size than N - 1 with kShape and one not in host memory with
+  kMemoryAccess), each with the solution and every field of a seeded work record
+  unchanged; and that boundary values are accepted (eps 1 and 2^-20, delta 2^-500
+  and 2^500, T 2^-500, 2 and 2^20 cells). The tests pass in cpu-debug and cpu-release
+  with g++-15 and clang++-21 and in the two CUDA builds; the public header compiles
+  with exceptions disabled (imce.solvers.evolution.no_exceptions), Doxygen reports
+  no warning for it (imce.solvers.evolution.docs), and the module passes the repository''s
+  clang-format, clang-tidy and SPDX checks in the full build of the solvers layer.
+  These are the cases shown, not a proof of parity or accuracy elsewhere.'
+status: verified
 inputs:
 - solvers/evolution
 - research/interfaces/parity-evolution.json
-evidence: []
+evidence:
+- EVD-EVOLUTION-DEBUG-GCC-2
+- EVD-EVOLUTION-DEBUG-CLANG-2
+- EVD-EVOLUTION-RELEASE-GCC-2
+- EVD-EVOLUTION-RELEASE-CLANG-2
+- EVD-EVOLUTION-DEVICE-2
+- EVD-EVOLUTION-REVIEW-3
+input_hashes:
+  claim: 74034482b7d17a45bc71ae45faa10f3520de7170af82e65deb03bec0330bc2a1
+  research/interfaces/parity-evolution.json: 00bfea198ee54bfa5be3961b4942909c6383743a7c0a9ba847829e71129dde14
+  solvers: 5dc24a1ee694612723b6324248874c332597acb3e7875d43af7c8e3509b20c7f
+  solvers/evolution: e7832d2150f2327faec2c2a6f13b2ea23c5c41af19517d5784200a4fc8d87488
+sealed_at: '2026-12-26T22:39:11+00:00'
+sealed_commit: a03a0c3b3462cbb70d8b1642dc426bfd54bc95b1
