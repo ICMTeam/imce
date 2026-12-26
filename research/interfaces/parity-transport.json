@@ -1,0 +1,44 @@
+{
+  "context": "CTX-K-PHASE-SPACE",
+  "module": "kernels/phase_space",
+  "header": "kernels/phase_space/include/imce/kernels/phase_space/transport.h",
+  "benchmark": "D1 (docs/mathematics/benchmarks.md): two-direction free transport on the periodic unit interval, v = -1 and +1 with weights 1/2, initial intensities 1 + cos(2 pi x)/2 at the cell centres, CFL 1/2, N/4 steps to t = 1/8, moment J = (1/N) sum rho_i cos(2 pi x_i) against sqrt(2)/8",
+  "reference_path": "benchmarks/references/D",
+  "reference_sha256": "0aada6f8c03ead96bdb3987ef70689bff048d5f1123436be42aa2bbb18afd150",
+  "schemes": [
+    {
+      "id": "upwind",
+      "design_order": 1
+    },
+    {
+      "id": "lax_wendroff",
+      "design_order": 2
+    }
+  ],
+  "cells": [
+    32,
+    64,
+    128,
+    256
+  ],
+  "memory_spaces": [
+    "host",
+    "device"
+  ],
+  "tolerance": {
+    "intensity_absolute": 1e-12,
+    "moment_absolute": 1e-12,
+    "meaning": "after the N/4 steps of D1, for each scheme and N, every intensity computed on the device differs from the one computed on the host by at most intensity_absolute, and the device moment J from the host moment by at most moment_absolute; the spaces may round differently (fused multiply-add on the device, unspecified order of the device sum), each step adds a few units in the last place to values of order 1, and 64 steps stay far below 1e-12, five orders below the smallest D1 error (1.0e-5)"
+  },
+  "within_tolerance": true,
+  "tests": [
+    "imce.kernels.phase_space.transport",
+    "imce.kernels.phase_space.transport.cuda"
+  ],
+  "toolchain": {
+    "cuda": "13.3",
+    "host_compiler": "g++-15",
+    "architecture": "sm_86",
+    "device": "NVIDIA GeForce RTX 3060 Laptop GPU"
+  }
+}
