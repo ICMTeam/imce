@@ -2,82 +2,85 @@ kind: Claim
 id: CLM-ESTIMATE-SPACETIME-COUPLED
 context: CTX-K-ESTIMATE-SPACETIME
 acceptance: A1
-statement: 'kernels.estimate.spacetime (spacetime.h) estimates the coupled spatial,
-  temporal and algebraic error of a quantity of interest (QoI) under independent
-  refinement: EstimateSpaceTime observes the caller''s observation operator O_{N,M}
-  (N uniform cells, M uniform steps, each observation with the caller''s bound alpha
-  of its algebraic error) at (N, 4M), (2N, 4M), (4N, 4M) and (4N, M), (4N, 2M), five
-  solves with the finest observation (4N, 4M) shared, assesses the spatial sequence
-  (order p, at 4M steps) and the temporal sequence (order q, at 4N cells) each by
-  EstimateMeshDoubling of kernels.estimate.space, and gives eta = eta_h + eta_tau
-  + alpha_{4N,4M} (the discretisation parts s (d2 + alpha + alpha'') / (2^r - 1) of
-  the two sequences, each addition rounded upward), an estimate of the largest error
-  of the finest observation under the documented hypothesis that the error separates
-  to leading order into a spatial and a temporal part, or assessment_unavailable with
-  the reason of each sequence and no number when either sequence is unavailable or
-  the sum is not finite; ControlSpaceTime refines from the first resolved (N, M),
-  doubling N when the spatial part is at least the temporal one and M otherwise (the
-  unavailable sequence when one is unavailable), doubling the other only while the
-  larger part plus alpha_{4N,4M} is below the tolerance when the larger one''s budget
-  ended, until an available eta is at most the tolerance (met) or no doubling is made
-  (not met, or unavailable without an available estimate). imce.kernels.estimate.spacetime.spacetime
-  checks, on observations c + a N^-p + b M^-q known in closed form, that the estimate
-  is at least its formula evaluated in long double and at most 32 2^-52 relative above
-  it, and equals the true error of the finest observation to that slack for separable
-  errors (orders (2, 1), (2, 2), (1, 3)); the five solves in their order, the reused
-  finest observation and every work count; algebraic bounds distinct per observation
-  with safety 1.5; that a mixed term k N^-p M^-q is not estimated (the estimate is
-  the formula, twice the true error in the case built); the unavailable outcomes (no
-  space order with only the three temporal solves, unresolved cells or steps, a temporal
-  order stated wrong, each floor, a NaN in the shared observation, a negative algebraic
-  bound) and that SpaceTimeAssessment::Make gives no number for a negative, NaN or
-  infinite algebraic bound or an overflowing sum; every refusal (19 request fields,
-  an empty workspace and 4 work counts that could overflow, each with nothing observed
-  and every work count unchanged from non-default values; the largest orders 52 accepted);
-  a failing observation (status returned, assessment unchanged, work charged); that
-  the request is copied on entry; and for the control: met at the first level, the
-  doubling of the larger part checked level by level against the closed-form parts
-  (both sequences doubled at least once, the final estimate at most the tolerance
-  and at least the true error), the budget of the larger part ending (not met after
-  one level when the larger part exceeds the tolerance; the other sequence doubled
-  until met otherwise, in both directions), the unavailable sequence refined alone
-  until its budget ends (unavailable), cells doubled without observing up to the resolved
-  cells or the budget, its refusals and a failing observation. imce.kernels.estimate.spacetime.reference,
-  on benchmark C (u_t - (a u_x)_x = -u/delta + f, a = 2 + sin(2 pi x / eps), discretised
-  by kernels.space.semidiscrete and integrated by kernels.time.semidiscrete with the
-  reaction implicit and no explicit term; QoI u(T, j/128), j = 1..127; alpha the residual
-  sum the integration records; space order 2, time order 1 for IMEX Euler and 2 for
-  ARS(2,2,2), order tolerance 0.25, floors 1e-13), with true errors from the exact
-  solution (1 + exp(-t/delta)) g(x), first checked against all 5160 frozen values
-  of benchmarks/references/C/expected.json (digest checked against research/interfaces/ref-C.json)
-  within their allowance plus 1e-14: sets per method the safety factor max(1, 1 /
-  least effectivity) on calibration cases (T = delta/2, eps = 1/4, 1/16, delta = 1/10,
-  1/100, N = 128, 256, M = 2, 8, 32; 24 available per method; IMEX Euler s between
-  1.08 and 1.09, ARS(2,2,2) s = 1) and reports the effectivity (estimate / true error
-  of the finest observation) as minimum, median and maximum per method and regime
-  (space-dominated: eta_h / eta_tau > 4, time-dominated: < 1/4, balanced otherwise)
-  on the disjoint test cases (T = delta and 4 delta, N = 128, 256, 512, M = 2 to 64,
-  288 in all), checking that 264 are available, in the regimes ARS(2,2,2) balanced
-  44, space-dominated 63, time-dominated 31 and IMEX Euler balanced 13, time-dominated
-  113, every effectivity between 0.98 and 3.05, exactly 6 below 1, all IMEX Euler
-  time-dominated, and the 24 unavailable all the temporal sequence not asymptotic at
-  T = 4 delta, delta = 1/10 (IMEX Euler on 2, 4, 8 coarse steps, ARS(2,2,2) on 2);
-  with conjugate-gradient stage solves to the residual tolerance 1e-6 that the algebraic
-  part equals the residual sum of the finest integration solved again, positive and
-  at most 1e-6 per stage solve, at most 1e-9 with elimination, and that the estimate
-  is at least the true error and at least the sum of its parts; and that the control
-  from (128, 2) with tolerances 1e-2, 1e-3, 1e-4, 1e-5 and budgets of 2048 cells and
-  4096 steps on the 64 test controls (every eps, delta, method and T = delta, 4 delta)
-  has no false success (met with the true error of the assessed observation, solved
-  again, above the tolerance) and no false failure (not met or unavailable with it
-  within the tolerance), with met / not met 25/7 for IMEX Euler and 28/4 for ARS(2,2,2),
-  none unavailable, every not met at the tolerance 1e-5 with an estimate above it.
-  These are effectivities and outcomes of these cases, not a proof of reliability.
-  The tests run in cpu-debug and cpu-release with g++-15 and clang++-21; the public
-  header compiles with exceptions disabled (imce.kernels.estimate.spacetime.no_exceptions),
-  Doxygen reports no warning for it (imce.kernels.estimate.spacetime.docs), and the
-  module passes the repository''s clang-format, clang-tidy and SPDX checks in the
-  full build of the kernels layer. The work is on the host only.'
+statement: 'kernels.estimate.spacetime (spacetime.h) estimates the coupled spatial, temporal
+  and algebraic error of a quantity of interest (QoI) under independent refinement: EstimateSpaceTime
+  observes the caller''s observation operator O_{N,M} (N and M at most (2^63 - 1)/8 uniform
+  cells and steps, passed to it as prvalues, each observation with the caller''s bound alpha
+  of its algebraic error) at (N, 4M), (2N, 4M), (4N, 4M) and (4N, M), (4N, 2M), five solves
+  with the finest observation (4N, 4M) shared, assesses the spatial sequence (order p, at
+  4M steps) and the temporal sequence (order q, at 4N cells) each by EstimateMeshDoubling
+  of kernels.estimate.space, and gives eta = eta_h + eta_tau + alpha_{4N,4M} (the discretisation
+  parts s (d2 + alpha + alpha'') / (2^r - 1) of the two sequences, each addition rounded upward),
+  an estimate of the largest error of the finest observation under the documented hypothesis
+  that the error separates to leading order into a spatial and a temporal part, or assessment_unavailable
+  with the reason of each sequence and no number when either sequence is unavailable or the
+  sum is not finite; ControlSpaceTime refines from the first resolved (N, M), doubling N when
+  the spatial part is at least the temporal one and M otherwise (the unavailable sequence
+  when one is unavailable), doubling the other only while the larger part plus alpha_{4N,4M}
+  is below the tolerance when the larger one''s budget ended, until an available eta is at
+  most the tolerance (met) or no doubling is made (not met, or unavailable without an available
+  estimate). imce.kernels.estimate.spacetime.spacetime checks, on observations c + a N^-p
+  + b M^-q known in closed form, that the estimate is at least its formula evaluated in long
+  double and at most 32 2^-52 relative above it, and equals the true error of the finest observation
+  to that slack for separable errors (orders (2, 1), (2, 2), (1, 3)); the five solves in their
+  order, the reused finest observation and every work count; algebraic bounds distinct per
+  observation with safety 1.5; that a mixed term k N^-p M^-q is not estimated (the estimate
+  is the formula, twice the true error in the case built); the unavailable outcomes (no space
+  order with only the three temporal solves, unresolved cells or steps, a temporal order stated
+  wrong, each floor, a NaN in the shared observation, a negative algebraic bound), each with
+  no estimate, part or algebraic part, and that SpaceTimeAssessment::Make gives none of them
+  for a negative, NaN or infinite algebraic bound or an overflowing sum, keeping both sequences;
+  every refusal (19 request fields, among them coarse cells or steps of (2^63 - 1)/8 + 1,
+  an empty workspace and 4 work counts that could overflow, with four solves of room refused
+  and five accepted, each refusal with nothing observed, every field of a seeded assessment
+  and every work count unchanged from non-default values; coarse cells or steps of (2^63 -
+  1)/8 accepted and run, and the largest orders 52 accepted); a failing observation (status
+  returned, every field of a seeded assessment unchanged, work charged); that the request
+  is copied on entry (members the temporal sequence reads changed by the operator during the
+  spatial solves leave the calls and every field of the result unchanged); that an operator
+  taking both sizes as rvalue references compiles and runs and that an overload set never
+  has its lvalue overload chosen; and for the control: met at the first level, the doubling
+  of the larger part checked level by level against the closed-form parts (both sequences
+  doubled at least once, the final estimate at most the tolerance and at least the true error),
+  the budget of the larger part ending (not met after one level when the larger part exceeds
+  the tolerance; the other sequence doubled until met otherwise, in both directions), the
+  unavailable sequence refined alone until its budget ends (unavailable), cells doubled without
+  observing up to the resolved cells or the budget, budgets of 2^63 - 1 acting as four times
+  (2^63 - 1)/8 (the cells stop at (2^63 - 1)/8 with no refusal), its refusals and a failing
+  observation. imce.kernels.estimate.spacetime.reference, on benchmark C (u_t - (a u_x)_x
+  = -u/delta + f, a = 2 + sin(2 pi x / eps), discretised by kernels.space.semidiscrete and
+  integrated by kernels.time.semidiscrete with the reaction implicit and no explicit term;
+  QoI u(T, j/128), j = 1..127; alpha the residual sum the integration records; space order
+  2, time order 1 for IMEX Euler and 2 for ARS(2,2,2), order tolerance 0.25, floors 1e-13),
+  with true errors from the exact solution (1 + exp(-t/delta)) g(x), first checked against
+  all 5160 frozen values of benchmarks/references/C/expected.json (digest checked against
+  research/interfaces/ref-C.json) within their allowance plus 1e-14: sets per method the safety
+  factor max(1, 1 / least effectivity) on calibration cases (T = delta/2, eps = 1/4, 1/16,
+  delta = 1/10, 1/100, N = 128, 256, M = 2, 8, 32; 24 available per method; IMEX Euler s between
+  1.08 and 1.09, ARS(2,2,2) s = 1) and reports the effectivity (estimate / true error of the
+  finest observation) as minimum, median and maximum per method and regime (space-dominated:
+  eta_h / eta_tau > 4, time-dominated: < 1/4, balanced otherwise) on the disjoint test cases
+  (T = delta and 4 delta, N = 128, 256, 512, M = 2 to 64, 288 in all), checking that exactly
+  the 24 cases at T = 4 delta, delta = 1/10 on 2, 4, 8 coarse steps (IMEX Euler) or 2 (ARS(2,2,2))
+  are unavailable, each with an available spatial sequence and the temporal one not asymptotic,
+  and the other 264 available, in the regimes ARS(2,2,2) balanced 44, space-dominated 63,
+  time-dominated 31 and IMEX Euler balanced 13, time-dominated 113, every effectivity between
+  0.98 and 3.05, exactly 6 below 1, all IMEX Euler time-dominated; with conjugate-gradient
+  stage solves to the residual tolerance 1e-6 that the algebraic part equals the residual
+  sum of the finest integration solved again, positive and at most 1e-6 per stage solve, at
+  most 1e-9 with elimination, and that the estimate is at least the true error and at least
+  the sum of its parts; and that the control from (128, 2) with tolerances 1e-2, 1e-3, 1e-4,
+  1e-5 and budgets of 2048 cells and 4096 steps on the 64 test controls (every eps, delta,
+  method and T = delta, 4 delta) has no false success (met with the true error of the assessed
+  observation, solved again, above the tolerance) and no false failure (not met or unavailable
+  with it within the tolerance), with met / not met 25/7 for IMEX Euler and 28/4 for ARS(2,2,2),
+  none unavailable, every not met at the tolerance 1e-5 with an estimate above it. These are
+  effectivities and outcomes of these cases, not a proof of reliability. The tests run in
+  cpu-debug and cpu-release with g++-15 and clang++-21; the public header compiles with exceptions
+  disabled (imce.kernels.estimate.spacetime.no_exceptions), Doxygen reports no warning for
+  it (imce.kernels.estimate.spacetime.docs), and the module passes the repository''s clang-format,
+  clang-tidy and SPDX checks in the full build of the kernels layer. The work is on the host
+  only.'
 status: proposed
 inputs:
 - kernels/estimate/spacetime

@@ -15,6 +15,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <filesystem>
+#include <limits>
 #include <map>
 #include <optional>
 #include <string>
@@ -207,7 +208,7 @@ std::map<ImexMethod, double> Calibrate() {
   // s = 1.086; every ARS(2,2,2) effectivity is at least 1, so s = 1.
   std::map<ImexMethod, double> safety;
   for (const ImexMethod method : kMethods) {
-    double least = 1.0;
+    double least = std::numeric_limits<double>::infinity();
     int available = 0;
     for (const double eps : kEpsilons) {
       for (const double delta : kDeltas) {
@@ -272,6 +273,22 @@ TEST(SpaceTimeReference, EffectivityPerMethodAndRegime) {
                   Estimate(c, RequestFor(method, n, m, safety.at(method)));
               const SpaceTimeAssessment& a = e.assessment;
               const std::string key = std::string(Name(method)) + " ";
+              // Exactly these cases are unavailable, each with an available
+              // spatial sequence and a temporal one not asymptotic: T = 4
+              // delta at delta = 1/10 on 2, 4 and 8 coarse steps (IMEX
+              // Euler) or 2 (ARS(2,2,2)).
+              const bool expect_unavailable =
+                  delta == 0.1 && t == 4.0 * delta &&
+                  (method == ImexMethod::kImexEuler ? m <= 8 : m == 2);
+              EXPECT_EQ(a.available(), !expect_unavailable)
+                  << Name(method) << " eps " << eps << " delta " << delta
+                  << " T " << t << " N " << n << " M " << m;
+              if (expect_unavailable) {
+                EXPECT_TRUE(a.space().available());
+                EXPECT_EQ(a.time().reason(),
+                          SpatialUnavailableReason::kNotAsymptotic);
+                EXPECT_FALSE(a.estimate().has_value());
+              }
               if (!a.available()) {
                 const std::string why =
                     key + (a.space().available() ? "time " : "space ") +

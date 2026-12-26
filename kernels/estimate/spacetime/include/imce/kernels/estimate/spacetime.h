@@ -62,6 +62,7 @@
 #ifndef IMCE_KERNELS_ESTIMATE_SPACETIME_H_
 #define IMCE_KERNELS_ESTIMATE_SPACETIME_H_
 
+#include <algorithm>
 #include <cmath>
 #include <concepts>
 #include <cstdint>
@@ -112,9 +113,10 @@ struct SpaceTimeRequest {
   /// The design order @f$q@f$ in time; below 1 means no stated order. At
   /// most 52.
   int time_order = 0;
-  /// @f$N \ge 1@f$, the coarse cells; four times them must not overflow.
+  /// @f$N \ge 1@f$, the coarse cells; at most @f$(2^{63} - 1)/8@f$, so
+  /// that every size the estimators compute (up to @f$8N@f$) fits.
   std::int64_t coarse_cells = 0;
-  /// @f$M \ge 1@f$, the coarse steps; four times them must not overflow.
+  /// @f$M \ge 1@f$, the coarse steps; at most @f$(2^{63} - 1)/8@f$.
   std::int64_t coarse_steps = 0;
   /// The fewest cells resolving the data, at least 0 (as
   /// MeshDoublingRequest::resolved_cells).
@@ -313,7 +315,7 @@ struct SpaceTimeWorkspaceAccess {
  * @brief Allocates the memory of a coupled estimate.
  * @param[in] values @f$m \ge 1@f$, the observed values.
  * @return The workspace, or the refusal of CreateMeshDoublingWorkspace()
- *   (kInvalidArgument for @f$m < 1@f$) or the failure of an allocation.
+ *   (kShape for @f$m < 1@f$) or the failure of an allocation (kAllocation).
  * @ingroup imce_kernels
  */
 [[nodiscard]] inline Result<SpaceTimeWorkspace> CreateSpaceTimeWorkspace(
@@ -372,9 +374,20 @@ struct SpaceTimeControlResult {
 
 namespace internal_estimate_spacetime {
 
-/// The largest coarse cells or steps: four times them must not overflow.
+/// The largest coarse cells or steps: EstimateMeshDoubling() of
+/// kernels.estimate.space computes up to eight times them.
 inline constexpr std::int64_t kLargestCoarse =
-    std::numeric_limits<std::int64_t>::max() / 4;
+    std::numeric_limits<std::int64_t>::max() / 8;
+
+/**
+ * @brief A size as a prvalue, the argument type
+ *   SpaceTimeObservationOperator checks.
+ * @param[in] size The cells or steps.
+ * @return A copy of it.
+ */
+[[nodiscard]] constexpr std::int64_t Prvalue(std::int64_t size) noexcept {
+  return size;
+}
 
 /**
  * @brief Checks a request.
@@ -392,8 +405,8 @@ inline constexpr std::int64_t kLargestCoarse =
   if (request.coarse_cells < 1 || request.coarse_cells > kLargestCoarse ||
       request.coarse_steps < 1 || request.coarse_steps > kLargestCoarse) {
     return Status(ErrorCode::kInvalidArgument,
-                  "the coarse cells and steps must be at least 1 and four "
-                  "times them must not overflow");
+                  "the coarse cells and steps must be at least 1 and at "
+                  "most (2^63 - 1) / 8");
   }
   if (request.resolved_cells < 0 || request.resolved_steps < 0) {
     return Status(ErrorCode::kInvalidArgument,
@@ -437,7 +450,7 @@ inline constexpr std::int64_t kLargestCoarse =
            HasRoom(counts.assessments, 1) && HasRoom(counts.unavailable, 1);
   };
   return sequence(work.space) && sequence(work.time) &&
-         HasRoom(work.solves, 6) && HasRoom(work.reused, 1) &&
+         HasRoom(work.solves, 5) && HasRoom(work.reused, 1) &&
          HasRoom(work.assessments, 1) && HasRoom(work.unavailable, 1);
 }
 
@@ -471,7 +484,10 @@ struct SpaceObserver {
   Status operator()(std::int64_t cells, const ObservationView& out,
                     double& algebraic) noexcept {
     ++*solves;
-    const Status status = (*observe)(cells, steps, out, algebraic);
+    // The sizes are passed as prvalues, the argument types the concept
+    // checks.
+    const Status status =
+        (*observe)(Prvalue(cells), Prvalue(steps), out, algebraic);
     if (status.ok() && cells == finest_cells) {
       finest_made = true;
       finest_algebraic = algebraic;
@@ -523,7 +539,7 @@ struct TimeObserver {
       return Status::Ok();
     }
     ++*solves;
-    return (*observe)(cells, steps, out, algebraic);
+    return (*observe)(Prvalue(cells), Prvalue(steps), out, algebraic);
   }
 };
 
@@ -535,7 +551,7 @@ struct TimeObserver {
  * In order:
  * 1. Refusals, with `assessment` and `work` unchanged and nothing
  *    observed: kInvalidArgument for a workspace holding no memory, coarse
- *    cells or steps below 1 or above @f$(2^{63} - 1)/4@f$, negative
+ *    cells or steps below 1 or above @f$(2^{63} - 1)/8@f$, negative
  *    resolved cells or steps, an order above 52, an order tolerance or a
  *    floor that is negative or not finite, or a safety factor that is not
  *    finite and positive; kOverflow when a work count could overflow.
@@ -556,8 +572,8 @@ struct TimeObserver {
  *
  * Work: the sequences' counts in `work.space` and `work.time` as
  * EstimateMeshDoubling() charges them, each call of `observe` in
- * `work.solves`, each copied observation in `work.reused`, and one
- * assessment or one unavailable.
+ * `work.solves` (at most five), each copied observation in `work.reused`
+ * (at most one), and one assessment or one unavailable.
  * @tparam Observe A SpaceTimeObservationOperator.
  * @param[in] requested The orders, meshes, tolerances and safety factor.
  *   Copied on entry.
@@ -681,9 +697,11 @@ inline void Resolve(std::int64_t& coarse, std::int64_t resolved,
  *    EstimateSpaceTime() for `request.estimate`, and kInvalidArgument for a
  *    tolerance that is not finite and positive or a budget below four
  *    times the first coarse cells or steps.
- * 2. The coarse cells double without observing while they are below the
- *    resolved cells and twice them fit the budget (@f$8N \le@f$
- *    `max_cells`); the steps likewise.
+ * 2. A budget above @f$4\,(2^{63} - 1)/8@f$ acts as that bound, so every
+ *    level is within the range of EstimateSpaceTime(). The coarse cells
+ *    double without observing while they are below the resolved cells and
+ *    twice them fit the budget (@f$8N \le@f$ `max_cells`); the steps
+ *    likewise.
  * 3. Each level is assessed by EstimateSpaceTime() (five solves). An
  *    available estimate at most the tolerance gives kMet. Otherwise the
  *    level is refined: when available, the cells double if
@@ -693,7 +711,8 @@ inline void Resolve(std::int64_t& coarse, std::int64_t resolved,
  *    exceed its budget (@f$8N >@f$ `max_cells`, @f$8M >@f$ `max_steps`)
  *    is not made; when available, the other sequence is doubled instead if
  *    it fits and the larger part plus @f$\alpha_{4N,4M}@f$ (rounded upward)
- *    is below the tolerance (otherwise refining the other cannot meet it).
+ *    is below the tolerance; otherwise the control stops (its stopping
+ *    policy: the larger part is taken to stay as it is).
  *    When no doubling is made, the result is kNotMet if the last
  *    assessment is available and kUnavailable if not.
  *
@@ -729,11 +748,15 @@ template <typename Observe>
   if (!status.ok()) {
     return status;
   }
+  // Every level keeps its coarse sizes within the estimate's range: a
+  // budget above four times kLargestCoarse acts as that.
+  const std::int64_t max_cells =
+      std::min(request.max_cells, 4 * internal::kLargestCoarse);
+  const std::int64_t max_steps =
+      std::min(request.max_steps, 4 * internal::kLargestCoarse);
   SpaceTimeRequest level = request.estimate;
-  internal::Resolve(level.coarse_cells, level.resolved_cells,
-                    request.max_cells);
-  internal::Resolve(level.coarse_steps, level.resolved_steps,
-                    request.max_steps);
+  internal::Resolve(level.coarse_cells, level.resolved_cells, max_cells);
+  internal::Resolve(level.coarse_steps, level.resolved_steps, max_steps);
   SpaceTimeControlResult made;
   while (true) {
     status =
@@ -749,14 +772,14 @@ template <typename Observe>
       made.outcome = SpaceTimeOutcome::kMet;
       break;
     }
-    const bool space_fits = level.coarse_cells <= request.max_cells / 8;
-    const bool time_fits = level.coarse_steps <= request.max_steps / 8;
+    const bool space_fits = level.coarse_cells <= max_cells / 8;
+    const bool time_fits = level.coarse_steps <= max_steps / 8;
     bool refine_space = false;
     bool refine_time = false;
     if (last.available()) {
       // The larger part first. When its budget ended, the other only while
       // the larger part and the algebraic part leave room under the
-      // tolerance: otherwise no refinement of the other can meet it.
+      // tolerance (the control's stopping policy).
       const double space_part = last.space_part().value_or(kNone);
       const double time_part = last.time_part().value_or(kNone);
       const bool space_first = space_part >= time_part;

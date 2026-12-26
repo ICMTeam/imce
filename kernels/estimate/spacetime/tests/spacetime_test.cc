@@ -166,6 +166,51 @@ void ExpectSameWork(const SpaceTimeWork& x, const SpaceTimeWork& y) {
   EXPECT_EQ(x.unavailable, y.unavailable);
 }
 
+// Expects no number from an assessment.
+void ExpectNoNumber(const SpaceTimeAssessment& a) {
+  EXPECT_FALSE(a.available());
+  EXPECT_FALSE(a.estimate().has_value());
+  EXPECT_FALSE(a.space_part().has_value());
+  EXPECT_FALSE(a.time_part().has_value());
+  EXPECT_FALSE(a.algebraic().has_value());
+}
+
+// Expects every observable field of two sequence assessments equal.
+void ExpectSameSequence(const SpatialAssessment& x,
+                        const SpatialAssessment& y) {
+  EXPECT_EQ(x.available(), y.available());
+  EXPECT_EQ(x.reason(), y.reason());
+  EXPECT_EQ(x.cells(), y.cells());
+  EXPECT_EQ(x.estimate(), y.estimate());
+  EXPECT_EQ(x.discretisation(), y.discretisation());
+  EXPECT_EQ(x.algebraic(), y.algebraic());
+  EXPECT_EQ(x.difference(), y.difference());
+  EXPECT_EQ(x.observed_order(), y.observed_order());
+}
+
+// Expects every observable field of two coupled assessments equal.
+void ExpectSameAssessment(const SpaceTimeAssessment& x,
+                          const SpaceTimeAssessment& y) {
+  EXPECT_EQ(x.available(), y.available());
+  EXPECT_EQ(x.estimate(), y.estimate());
+  EXPECT_EQ(x.space_part(), y.space_part());
+  EXPECT_EQ(x.time_part(), y.time_part());
+  EXPECT_EQ(x.algebraic(), y.algebraic());
+  EXPECT_EQ(x.cells(), y.cells());
+  EXPECT_EQ(x.steps(), y.steps());
+  ExpectSameSequence(x.space(), y.space());
+  ExpectSameSequence(x.time(), y.time());
+}
+
+// An available assessment with every field distinct from what the tests
+// compute, to see that a failure leaves it unchanged.
+SpaceTimeAssessment SeededAssessment() {
+  return SpaceTimeAssessment::Make(
+      SpatialAssessment::Available(11, 2.5, 0.5, 0.25, 0.125, 0.375),
+      SpatialAssessment::Available(13, 1.5, 0.75, 0.0625, 0.03125, 0.09375),
+      0.0078125);
+}
+
 // The expected estimate from the formula of spacetime.h, in long double.
 long double ExpectedEstimate(const Synthetic& o, const SpaceTimeRequest& r) {
   const std::int64_t n = r.coarse_cells;
@@ -298,11 +343,7 @@ TEST(EstimateSpaceTime, UnavailableSequencesGiveNoNumber) {
     SpaceTimeAssessment a;
     SpaceTimeWork w;
     ASSERT_TRUE(EstimateSpaceTime(r, o, ws, a, w).ok());
-    EXPECT_FALSE(a.available());
-    EXPECT_FALSE(a.estimate().has_value());
-    EXPECT_FALSE(a.space_part().has_value());
-    EXPECT_FALSE(a.time_part().has_value());
-    EXPECT_FALSE(a.algebraic().has_value());
+    ExpectNoNumber(a);
     EXPECT_EQ(a.space().reason(), Reason::kNoOrder);
     EXPECT_TRUE(a.time().available());
     const std::vector<std::pair<std::int64_t, std::int64_t>> expected{
@@ -321,7 +362,7 @@ TEST(EstimateSpaceTime, UnavailableSequencesGiveNoNumber) {
     SpaceTimeAssessment a;
     SpaceTimeWork w;
     ASSERT_TRUE(EstimateSpaceTime(r, o, ws, a, w).ok());
-    EXPECT_FALSE(a.available());
+    ExpectNoNumber(a);
     EXPECT_TRUE(a.space().available());
     EXPECT_EQ(a.time().reason(), Reason::kUnresolved);
     EXPECT_EQ(o.calls.size(), 3U);
@@ -336,7 +377,7 @@ TEST(EstimateSpaceTime, UnavailableSequencesGiveNoNumber) {
     ASSERT_TRUE(EstimateSpaceTime(r, o, ws, a, w).ok());
     EXPECT_EQ(a.space().reason(), Reason::kUnresolved);
     EXPECT_TRUE(a.time().available());
-    EXPECT_FALSE(a.available());
+    ExpectNoNumber(a);
   }
   {
     // The temporal order stated wrong (2 for an order-1 error): not
@@ -349,7 +390,7 @@ TEST(EstimateSpaceTime, UnavailableSequencesGiveNoNumber) {
     ASSERT_TRUE(EstimateSpaceTime(r, o, ws, a, w).ok());
     EXPECT_TRUE(a.space().available());
     EXPECT_EQ(a.time().reason(), Reason::kNotAsymptotic);
-    EXPECT_FALSE(a.available());
+    ExpectNoNumber(a);
   }
   {
     // A time floor at the finer temporal difference: below the floor.
@@ -360,7 +401,7 @@ TEST(EstimateSpaceTime, UnavailableSequencesGiveNoNumber) {
     SpaceTimeWork w;
     ASSERT_TRUE(EstimateSpaceTime(r, o, ws, a, w).ok());
     EXPECT_EQ(a.time().reason(), Reason::kBelowFloor);
-    EXPECT_FALSE(a.available());
+    ExpectNoNumber(a);
     // A space floor at the finer spatial difference: space below the
     // floor, time available.
     r.time_floor = 0.0;
@@ -369,6 +410,7 @@ TEST(EstimateSpaceTime, UnavailableSequencesGiveNoNumber) {
     ASSERT_TRUE(EstimateSpaceTime(r, o2, ws, a, w).ok());
     EXPECT_EQ(a.space().reason(), Reason::kBelowFloor);
     EXPECT_TRUE(a.time().available());
+    ExpectNoNumber(a);
   }
   {
     // A NaN in the shared finest observation makes both unavailable; the
@@ -381,6 +423,7 @@ TEST(EstimateSpaceTime, UnavailableSequencesGiveNoNumber) {
     ASSERT_TRUE(EstimateSpaceTime(r, o, ws, a, w).ok());
     EXPECT_EQ(a.space().reason(), Reason::kNonFiniteObservation);
     EXPECT_EQ(a.time().reason(), Reason::kNonFiniteObservation);
+    ExpectNoNumber(a);
     EXPECT_EQ(w.solves, 5U);
     EXPECT_EQ(w.reused, 1U);
   }
@@ -396,6 +439,7 @@ TEST(EstimateSpaceTime, UnavailableSequencesGiveNoNumber) {
     ASSERT_TRUE(EstimateSpaceTime(r, o, ws, a, w).ok());
     EXPECT_TRUE(a.space().available());
     EXPECT_EQ(a.time().reason(), Reason::kInvalidAlgebraicBound);
+    ExpectNoNumber(a);
   }
 }
 
@@ -408,17 +452,20 @@ TEST(EstimateSpaceTime, MakeRefusesABadAlgebraicBound) {
   ASSERT_TRUE(a.available());
   for (const double bad :
        {-1.0, std::nan(""), std::numeric_limits<double>::infinity()}) {
-    EXPECT_FALSE(
-        SpaceTimeAssessment::Make(a.space(), a.time(), bad).available());
+    const SpaceTimeAssessment made =
+        SpaceTimeAssessment::Make(a.space(), a.time(), bad);
+    ExpectNoNumber(made);
+    // The sequences are kept.
+    ExpectSameSequence(made.space(), a.space());
+    ExpectSameSequence(made.time(), a.time());
   }
   EXPECT_TRUE(SpaceTimeAssessment::Make(a.space(), a.time(), 0.0).available());
   // An overflowing sum is unavailable.
-  EXPECT_FALSE(SpaceTimeAssessment::Make(a.space(), a.time(),
-                                         std::numeric_limits<double>::max())
-                   .available());
+  ExpectNoNumber(SpaceTimeAssessment::Make(a.space(), a.time(),
+                                           std::numeric_limits<double>::max()));
   // A default assessment is unavailable with nothing assessed.
   const SpaceTimeAssessment none;
-  EXPECT_FALSE(none.available());
+  ExpectNoNumber(none);
   EXPECT_EQ(none.space().reason(), SpatialUnavailableReason::kNotAssessed);
   EXPECT_EQ(none.time().reason(), SpatialUnavailableReason::kNotAssessed);
 }
@@ -429,16 +476,13 @@ TEST(EstimateSpaceTime, FailingObservationReturnsItsStatus) {
                          std::pair<std::int64_t, std::int64_t>{32, 32}}) {
     Synthetic o;
     o.fail_at = at;
-    SpaceTimeAssessment a = SpaceTimeAssessment::Make(
-        SpatialAssessment::Available(1, 2.0, 1.0, 1.0, 0.0, 1.0),
-        SpatialAssessment::Available(1, 1.0, 1.0, 1.0, 0.0, 1.0), 0.0);
-    const double before = Value(a.estimate());
+    SpaceTimeAssessment a = SeededAssessment();
+    ASSERT_TRUE(a.available());
     SpaceTimeWork w;
     const Status status = EstimateSpaceTime(BaseRequest(), o, ws, a, w);
     EXPECT_EQ(status.code(), ErrorCode::kNumerical);
-    // Unchanged.
-    EXPECT_TRUE(a.available());
-    EXPECT_EQ(Value(a.estimate()), before);
+    // Every field unchanged.
+    ExpectSameAssessment(a, SeededAssessment());
     // The work done is charged.
     EXPECT_EQ(w.solves, static_cast<std::uint64_t>(o.calls.size()));
     EXPECT_EQ(w.assessments + w.unavailable, 0U);
@@ -447,7 +491,7 @@ TEST(EstimateSpaceTime, FailingObservationReturnsItsStatus) {
 
 TEST(EstimateSpaceTime, Refusals) {
   const SpaceTimeWorkspace ws = MakeWorkspace();
-  constexpr std::int64_t kBig = std::numeric_limits<std::int64_t>::max() / 4;
+  constexpr std::int64_t kBig = std::numeric_limits<std::int64_t>::max() / 8;
   const double inf = std::numeric_limits<double>::infinity();
   const double nan = std::nan("");
   const std::vector<std::function<void(SpaceTimeRequest&)>> bad{
@@ -475,16 +519,31 @@ TEST(EstimateSpaceTime, Refusals) {
     SpaceTimeRequest r = BaseRequest();
     bad[i](r);
     Synthetic o;
-    SpaceTimeAssessment a;
+    SpaceTimeAssessment a = SeededAssessment();
     SpaceTimeWork w = NonDefaultWork();
     EXPECT_EQ(EstimateSpaceTime(r, o, ws, a, w).code(),
               ErrorCode::kInvalidArgument)
         << i;
     EXPECT_TRUE(o.calls.empty()) << i;
-    EXPECT_EQ(a.space().reason(), SpatialUnavailableReason::kNotAssessed);
+    ExpectSameAssessment(a, SeededAssessment());
     ExpectSameWork(w, NonDefaultWork());
   }
-  // The largest accepted values are accepted.
+  // The largest coarse sizes are accepted, and run (EstimateMeshDoubling
+  // computes 8N, which fits): at (2^63 - 1)/8 the differences of that
+  // sequence vanish in double, so it is not asymptotic.
+  for (const bool cells : {true, false}) {
+    SpaceTimeRequest r = BaseRequest();
+    (cells ? r.coarse_cells : r.coarse_steps) = kBig;
+    Synthetic o;
+    SpaceTimeAssessment a;
+    SpaceTimeWork w;
+    EXPECT_TRUE(EstimateSpaceTime(r, o, ws, a, w).ok()) << cells;
+    EXPECT_EQ(w.solves, 5U);
+    EXPECT_EQ(cells ? a.cells() : a.steps(), 4 * kBig);
+    EXPECT_EQ((cells ? a.space() : a.time()).reason(),
+              SpatialUnavailableReason::kNotAsymptotic);
+  }
+  // The largest accepted orders are accepted.
   {
     SpaceTimeRequest r = BaseRequest();
     r.space_order = 52;
@@ -507,7 +566,17 @@ TEST(EstimateSpaceTime, Refusals) {
     ExpectSameWork(w, NonDefaultWork());
   }
   EXPECT_FALSE(CreateSpaceTimeWorkspace(0).ok());
-  // A work count that could overflow.
+  // Room for exactly five solves is enough.
+  {
+    Synthetic o;
+    SpaceTimeAssessment a;
+    SpaceTimeWork w;
+    w.solves = std::numeric_limits<std::uint64_t>::max() - 5;
+    EXPECT_TRUE(EstimateSpaceTime(BaseRequest(), o, ws, a, w).ok());
+    EXPECT_EQ(w.solves, std::numeric_limits<std::uint64_t>::max());
+    EXPECT_TRUE(a.available());
+  }
+  // A work count that could overflow (four solves of room are not enough).
   for (int field = 0; field < 4; ++field) {
     Synthetic o;
     SpaceTimeAssessment a;
@@ -515,7 +584,7 @@ TEST(EstimateSpaceTime, Refusals) {
     const std::uint64_t full = std::numeric_limits<std::uint64_t>::max();
     switch (field) {
       case 0:
-        w.solves = full - 5;
+        w.solves = full - 4;
         break;
       case 1:
         w.space.observations = full - 2;
@@ -537,24 +606,98 @@ TEST(EstimateSpaceTime, Refusals) {
 }
 
 TEST(EstimateSpaceTime, RequestIsCopiedOnEntry) {
+  // The operator changes the request while it runs, in the members the
+  // temporal sequence reads after the spatial solves (and the others); the
+  // estimate uses the request as it was on entry.
+  const SpaceTimeWorkspace ws = MakeWorkspace();
+  Synthetic reference;
+  SpaceTimeAssessment expected;
+  SpaceTimeWork reference_work;
+  ASSERT_TRUE(
+      EstimateSpaceTime(BaseRequest(), reference, ws, expected, reference_work)
+          .ok());
+  ASSERT_TRUE(expected.available());
+
   Synthetic o;
   SpaceTimeRequest r = BaseRequest();
-  const SpaceTimeWorkspace ws = MakeWorkspace();
-  SpaceTimeAssessment a;
-  SpaceTimeWork w;
-  // The operator changes the request while it runs; the estimate uses the
-  // request as it was on entry.
   auto observe = [&o, &r](std::int64_t cells, std::int64_t steps,
                           const ObservationView& out,
                           double& algebraic) noexcept {
+    r.time_order = 3;
+    r.coarse_steps = 1;
+    r.resolved_steps = 1000;
+    r.time_floor = 1.0;
     r.coarse_cells = 1;
     r.safety = 100.0;
+    r.order_tolerance = 0.0;
     return o(cells, steps, out, algebraic);
   };
-  const SpaceTimeRequest copy = r;
+  SpaceTimeAssessment a;
+  SpaceTimeWork w;
   ASSERT_TRUE(EstimateSpaceTime(r, observe, ws, a, w).ok());
-  Synthetic fresh;
-  ExpectRoundedUp(Value(a.estimate()), ExpectedEstimate(fresh, copy));
+  EXPECT_EQ(o.calls, reference.calls);
+  ExpectSameAssessment(a, expected);
+}
+
+// Observers whose sizes are taken as rvalue references: the estimator must
+// pass prvalues, the argument types its concept checks.
+struct RvalueObserver {
+  Synthetic* synthetic;
+  Status operator()(std::int64_t&& cells, std::int64_t&& steps,
+                    const ObservationView& out,
+                    double& algebraic) const noexcept {
+    return (*synthetic)(cells, steps, out, algebraic);
+  }
+};
+
+// An overload set whose lvalue overload must not be chosen.
+struct OverloadedObserver {
+  Synthetic* synthetic;
+  int lvalue_calls = 0;
+  Status operator()(std::int64_t&& cells, std::int64_t&& steps,
+                    const ObservationView& out,
+                    double& algebraic) const noexcept {
+    return (*synthetic)(cells, steps, out, algebraic);
+  }
+  Status operator()(std::int64_t& /*cells*/, std::int64_t& /*steps*/,
+                    const ObservationView& /*out*/, double& /*algebraic*/) {
+    ++lvalue_calls;
+    return Status(ErrorCode::kInternal, "the lvalue overload was chosen");
+  }
+};
+
+static_assert(SpaceTimeObservationOperator<RvalueObserver>);
+static_assert(SpaceTimeObservationOperator<OverloadedObserver>);
+
+TEST(EstimateSpaceTime, SizesArePassedAsPrvalues) {
+  const SpaceTimeWorkspace ws = MakeWorkspace();
+  {
+    Synthetic o;
+    RvalueObserver observe{&o};
+    SpaceTimeAssessment a;
+    SpaceTimeWork w;
+    ASSERT_TRUE(EstimateSpaceTime(BaseRequest(), observe, ws, a, w).ok());
+    EXPECT_TRUE(a.available());
+    EXPECT_EQ(o.calls.size(), 5U);
+  }
+  {
+    Synthetic o;
+    OverloadedObserver observe{&o};
+    SpaceTimeAssessment a;
+    SpaceTimeWork w;
+    ASSERT_TRUE(EstimateSpaceTime(BaseRequest(), observe, ws, a, w).ok());
+    EXPECT_TRUE(a.available());
+    EXPECT_EQ(observe.lvalue_calls, 0);
+    SpaceTimeControlRequest c;
+    c.estimate = BaseRequest();
+    c.tolerance = 1e-3;
+    c.max_cells = 1 << 10;
+    c.max_steps = 1 << 14;
+    SpaceTimeControlResult res;
+    ASSERT_TRUE(ControlSpaceTime(c, observe, ws, res, w).ok());
+    EXPECT_GT(res.levels, 1U);
+    EXPECT_EQ(observe.lvalue_calls, 0);
+  }
 }
 
 // --- Control -------------------------------------------------------------
@@ -792,6 +935,30 @@ TEST(ControlSpaceTime, Refusals) {
   ASSERT_TRUE(ControlSpaceTime(c, o, ws, res, w).ok());
   EXPECT_EQ(res.outcome, SpaceTimeOutcome::kNotMet);
   EXPECT_EQ(res.levels, 1U);
+}
+
+TEST(ControlSpaceTime, BudgetsBeyondTheRangeAreClamped) {
+  // With budgets of 2^63 - 1 the coarse cells stop at (2^63 - 1)/8, the
+  // largest the estimate accepts: from (2^63 - 1)/16 (rounded down) the
+  // spatial sequence is not asymptotic (its differences vanish in double),
+  // the cells double once and the control ends unavailable, with no
+  // refusal.
+  constexpr std::int64_t kMax = std::numeric_limits<std::int64_t>::max();
+  Synthetic o;
+  SpaceTimeControlRequest c = BaseControl();
+  c.estimate.coarse_cells = kMax / 16;
+  c.max_cells = kMax;
+  c.max_steps = kMax;
+  const SpaceTimeWorkspace ws = MakeWorkspace();
+  SpaceTimeControlResult res;
+  SpaceTimeWork w;
+  ASSERT_TRUE(ControlSpaceTime(c, o, ws, res, w).ok());
+  EXPECT_EQ(res.outcome, SpaceTimeOutcome::kUnavailable);
+  EXPECT_EQ(res.levels, 2U);
+  EXPECT_EQ(res.assessment.cells(), 4 * (2 * (kMax / 16)));
+  EXPECT_LE(2 * (kMax / 16), kMax / 8);
+  EXPECT_EQ(res.assessment.space().reason(),
+            SpatialUnavailableReason::kNotAsymptotic);
 }
 
 TEST(ControlSpaceTime, FailingObservationLeavesTheResult) {
