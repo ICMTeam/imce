@@ -706,8 +706,10 @@ std::pair<T, T> ScaledRotation(T sp, T sq, T alpha, T beta, T gamma) noexcept {
 // rotations to the columns of v when v.data is not null. The inner
 // products of a pair are formed from the columns divided by their largest
 // magnitudes, so that columns of very different sizes neither underflow
-// nor overflow in them; the test |cos| <= epsilon is scale-free. Returns
-// false when kMaxSweeps sweeps do not converge.
+// nor overflow in them; the test |cos| <= epsilon is scale-free. w must be
+// scaled so that its largest magnitude is in [1/2, 1) (or be zero): a
+// column that falls entirely below the smallest normal number is set to
+// zero. Returns false when kMaxSweeps sweeps do not converge.
 template <class T>
 bool OneSidedJacobi(Matrix<T> w, Matrix<T> v) noexcept {
   // The rounding error of a computed gamma is about sqrt(m) eps
@@ -721,7 +723,28 @@ bool OneSidedJacobi(Matrix<T> w, Matrix<T> v) noexcept {
       for (index_t q = p + 1; q < w.cols; ++q) {
         const T sp = ColumnLargest(w, p);
         const T sq = ColumnLargest(w, q);
-        if (sp == 0 || sq == 0) {
+        // A column whose largest magnitude is below the smallest normal
+        // number holds only subnormal elements, whose absolute rounding
+        // error (half the smallest subnormal) is no longer below epsilon
+        // times the column: its cosine with another column is then noise
+        // of order one, and rotations on it can cycle between two
+        // roundings without converging (with and without fused
+        // multiply-add). The caller scales w so that its largest
+        // magnitude is in [1/2, 1), so setting such a column to zero
+        // changes the matrix by at most sqrt(rows) times the smallest
+        // normal number per column, far below epsilon times its norm (as
+        // for the rotation that underflows below); its singular value is
+        // then zero and its vector is completed.
+        const T tiny = std::numeric_limits<T>::min();
+        if (sp < tiny || sq < tiny) {
+          for (index_t i = 0; i < w.rows; ++i) {
+            if (sp < tiny) {
+              w(i, p) = 0;
+            }
+            if (sq < tiny) {
+              w(i, q) = 0;
+            }
+          }
           continue;
         }
         T alpha = 0;

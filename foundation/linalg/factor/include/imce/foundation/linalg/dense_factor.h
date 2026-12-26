@@ -75,7 +75,11 @@
  * (elements zero or of magnitude in @f$[2^{-500}, 2^{500}]@f$ in double,
  * @f$[2^{-60}, 2^{60}]@f$ in float) the IMCE implementation scales the
  * matrix by a power of two before the iterations and the norms, so the
- * intermediate quantities neither overflow nor underflow harmfully.
+ * intermediate quantities neither overflow nor underflow harmfully; a
+ * column that the one-sided Jacobi rotations leave entirely below the
+ * smallest normal number of the scaled matrix is set to zero (a change far
+ * below @f$u\,\|A\|@f$), so its singular value is zero and its singular
+ * vectors are completed to an orthonormal set.
  *
  * **Spaces and providers.** Every operand of a call is in one memory space
  * (operands in different spaces are refused with

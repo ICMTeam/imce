@@ -1353,5 +1353,33 @@ TYPED_TEST(Factor, SvdVectorsOfSubnormalColumnsHaveUnitLength) {
   CheckSvd(Mat<T>::FromRef(Transpose(a), 1), sigma);
 }
 
+TYPED_TEST(Factor, SvdConvergesWhenARotatedColumnIsSubnormal) {
+  using T = TypeParam;
+  // [[2^E, 0, 0], [0, d (1 + g), d], [0, -d, -d]] with d = 2^-E, g = 7
+  // epsilon, E = 60 (float) or 500 (double), in the numeric domain (CI,
+  // 2026-12-26): after the scaling the first rotation of the small block
+  // leaves a column of subnormal elements, on which the rotations used to
+  // cycle between two roundings until the sweep limit (with and without
+  // fused multiply-add). The singular values are 2^E and d times those of
+  // M = [[1 + g, 1], [-1, -1]]: sigma_1^2 + sigma_2^2 = (1 + g)^2 + 3 and
+  // sigma_1 sigma_2 = |det M| = g, evaluated in long double; U and V must be
+  // orthonormal, for A and A^T.
+  const int e = std::is_same_v<T, float> ? 60 : 500;
+  const LD d = std::ldexp(1.0L, -e);
+  const LD g = 7 * static_cast<LD>(std::numeric_limits<T>::epsilon());
+  Ref a(3, 3);
+  a(0, 0) = std::ldexp(1.0L, e);
+  a(1, 1) = d * (1 + g);
+  a(1, 2) = d;
+  a(2, 1) = -d;
+  a(2, 2) = -d;
+  const LD trace = ((1 + g) * (1 + g)) + 3;
+  const LD big =
+      std::sqrt((trace + std::sqrt((trace * trace) - (4 * g * g))) / 2);
+  const std::vector<LD> sigma{std::ldexp(1.0L, e), d * big, d * (g / big)};
+  CheckSvd(Mat<T>::FromRef(a, 1), sigma);
+  CheckSvd(Mat<T>::FromRef(Transpose(a), 1), sigma);
+}
+
 }  // namespace
 }  // namespace imce::internal_factor_test
