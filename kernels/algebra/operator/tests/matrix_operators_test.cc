@@ -349,24 +349,34 @@ TYPED_TEST(MatrixOperatorsTest, OutputsSharingTheMatrixMemoryAreRefused) {
   }
 }
 
-TYPED_TEST(MatrixOperatorsTest, OutputsSharingTheSparseArraysAreRefused) {
-  // A caller keeps a view of the values it gave to MakeCsr(): an output in
-  // that memory is refused.
+TYPED_TEST(MatrixOperatorsTest, SparseHoldsACopyOfTheMatrix) {
+  // A = [3 1; 0 4]. After the operator is made, the caller changes the
+  // values of its matrix: the operator still applies A both ways and
+  // reads diag(A).
   using T = TypeParam;
-  Array<index_t, 1> offsets = Vector<index_t>({0, 1, 2}, MemorySpace::kHost);
-  Array<index_t, 1> indices = Vector<index_t>({0, 1}, MemorySpace::kHost);
-  Array<T, 1> values = Vector<T>({T{3}, T{4}}, MemorySpace::kHost);
-  const ArrayView<T, 1> kept = values.view();
-  Result<CsrMatrix<T>> csr = MakeCsr<T>(2, 2, offsets, indices, values);
-  ASSERT_TRUE(csr.ok());
-  Result<SparseOperator<T>> op = MakeSparseOperator<T>(std::move(*csr));
-  ASSERT_TRUE(op.ok());
-  Array<T, 1> x = Vector<T>({T{1}, T{1}}, MemorySpace::kHost);
-  EXPECT_EQ(op->Apply(Transpose::kNo, T{1}, x.view(), T{0}, kept).code(),
-            ErrorCode::kInvalidArgument);
-  EXPECT_EQ(op->Diagonal(kept).code(), ErrorCode::kInvalidArgument);
-  EXPECT_EQ(kept(0), T{3});
-  EXPECT_EQ(kept(1), T{4});
+  for (const MemorySpace space : Spaces()) {
+    Exact a(2, 2);
+    a(0, 0) = 3;
+    a(0, 1) = 1;
+    a(1, 1) = 4;
+    const CsrMatrix<T> csr = CsrOf<T>(a, false, space);
+    ASSERT_EQ(csr.values().extent(0), 3);
+    Result<SparseOperator<T>> op = MakeSparseOperator<T>(csr);
+    ASSERT_TRUE(op.ok());
+    const ArrayView<T, 1> kept = csr.values();
+    Array<T, 1> changed = Vector<T>({T{-5}, T{-6}, T{-7}}, space);
+    ASSERT_TRUE(
+        internal_operator_test::CopyInto<T>(space, changed.view(), kept).ok());
+    Array<T, 1> x = Vector<T>({T{1}, T{2}}, space);
+    Array<T, 1> y = Vector<T>({T{0}, T{0}}, space);
+    ASSERT_TRUE(op->Apply(Transpose::kNo, T{1}, x.view(), T{0}, y.view()).ok());
+    EXPECT_EQ(Fetch(y), (std::vector<T>{T{5}, T{8}}));
+    ASSERT_TRUE(
+        op->Apply(Transpose::kTranspose, T{1}, x.view(), T{0}, y.view()).ok());
+    EXPECT_EQ(Fetch(y), (std::vector<T>{T{3}, T{9}}));
+    ASSERT_TRUE(op->Diagonal(y.view()).ok());
+    EXPECT_EQ(Fetch(y), (std::vector<T>{T{3}, T{4}}));
+  }
 }
 
 TYPED_TEST(MatrixOperatorsTest, EmptyInnerExtentScalesY) {

@@ -4,7 +4,6 @@
 // layer's umbrella header, must compile without exceptions
 // (CODING_STANDARD 3.8), with each factory and member instantiated.
 #include <span>
-#include <utility>
 
 #include "imce/foundation.h"
 #include "imce/kernels.h"
@@ -15,12 +14,11 @@ namespace {
 [[maybe_unused]] Status UsesEveryFunction(const ReadOnlyArrayView<double, 2>& a,
                                           const ReadOnlyArrayView<double, 1>& x,
                                           const ArrayView<double, 1>& y,
-                                          CsrMatrix<double>&& csr) {
+                                          const CsrMatrix<double>& csr) {
   Result<DenseOperator<double>> dense = MakeDenseOperator<double>(a);
   Result<BandedOperator<double>> banded =
       MakeBandedOperator<double>(2, 0, 0, a);
-  Result<SparseOperator<double>> sparse =
-      MakeSparseOperator<double>(std::move(csr));
+  Result<SparseOperator<double>> sparse = MakeSparseOperator<double>(csr);
   auto apply = [](Transpose, const ReadOnlyArrayView<double, 1>&,
                   const ArrayView<double, 1>&) { return Status::Ok(); };
   auto diagonal = [](const ArrayView<double, 1>&) { return Status::Ok(); };

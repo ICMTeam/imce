@@ -10,8 +10,8 @@
  * - BandedOperator views a band matrix in the band storage of xGBMV
  *   (element @f$(i, j)@f$ at row @f$k_u + i - j@f$ of column @f$j@f$) and
  *   applies it with Gbmv(); storage outside the band is not read.
- * - SparseOperator owns a CSR matrix and its transpose, made once by
- *   SparseTranspose() of foundation.sparse, and applies them with
+ * - SparseOperator holds a copy of a CSR matrix and its transpose, made
+ *   once by SparseTranspose() of foundation.sparse, and applies them with
  *   SparseMv().
  * - CallbackOperator calls a function for @f$\mathrm{op}(A) x@f$ and,
  *   optionally, one for the diagonal.
@@ -431,33 +431,21 @@ class SparseOperator final : public LinearOperator<T> {
         .status();
   }
 
-  // The arrays of the matrix and of its transpose: a caller may still hold
-  // views of the arrays it gave to MakeCsr().
-  [[nodiscard]] bool SharesMemoryChecked(
-      const ArrayView<T, 1>& v) const noexcept override {
-    const auto shares = [&v](const CsrMatrix<T>* m) {
-      return internal_linear_operator::Overlap(m->row_offsets(), v) ||
-             internal_linear_operator::Overlap(m->col_indices(), v) ||
-             internal_linear_operator::Overlap(m->values(), v);
-    };
-    return shares(&a_) || shares(&at_);
-  }
-
   template <OperatorScalar U>
   friend Result<SparseOperator<U>> MakeSparseOperator(
-      CsrMatrix<U>&& a) noexcept;
+      const CsrMatrix<U>& a) noexcept;
 
   CsrMatrix<T> a_;
   CsrMatrix<T> at_;
 };
 
 /**
- * @brief Makes the operator of a CSR matrix, taking it over, and forms its
- *   transpose (SparseTranspose() on the host; a device matrix is copied to
- *   the host for it and the transpose copied back).
+ * @brief Makes the operator of a CSR matrix from a copy of it, and forms
+ *   the transpose (SparseTranspose() on the host; a device matrix is copied
+ *   to the host for it and the transpose copied back). The operator holds
+ *   only its own copies: later changes to `a` do not reach it.
  * @tparam T An OperatorScalar.
- * @param[in] a The matrix, in any space; moved from on success, unchanged
- *   on a failure.
+ * @param[in] a The matrix, in any space; not changed.
  * @return The operator; the failures of ToSpace() and SparseTranspose()
  *   (ErrorCode::kAllocation, ErrorCode::kOverflow, ErrorCode::kUnavailable,
  *   ErrorCode::kProvider).
@@ -465,13 +453,10 @@ class SparseOperator final : public LinearOperator<T> {
  */
 template <OperatorScalar T>
 [[nodiscard]] Result<SparseOperator<T>> MakeSparseOperator(
-    CsrMatrix<T>&& a) noexcept {
-  if (a.space() == MemorySpace::kHost) {
-    Result<CsrMatrix<T>> at = SparseTranspose<T>(a);
-    if (!at.ok()) {
-      return at.status();
-    }
-    return SparseOperator<T>(std::move(a), std::move(at).value());
+    const CsrMatrix<T>& a) noexcept {
+  Result<CsrMatrix<T>> own = ToSpace(a, a.space());
+  if (!own.ok()) {
+    return own.status();
   }
   Result<CsrMatrix<T>> host = ToSpace(a, MemorySpace::kHost);
   if (!host.ok()) {
@@ -485,7 +470,7 @@ template <OperatorScalar T>
   if (!at.ok()) {
     return at.status();
   }
-  return SparseOperator<T>(std::move(a), std::move(at).value());
+  return SparseOperator<T>(std::move(own).value(), std::move(at).value());
 }
 
 /**

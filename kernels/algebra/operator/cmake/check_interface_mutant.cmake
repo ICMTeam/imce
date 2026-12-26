@@ -8,6 +8,8 @@
 #   missing_header    headers gains "imce/kernels/algebra/missing.h"
 #   scalar_differs    scalars gains "int"
 #   wrong_context     context is "CTX-K-ALGEBRA"
+#   missing_method    methods loses "CheckScale"
+#   unknown_method    methods gains "Solve"
 #
 #   cmake -DJSON=<operator.json> -DINCLUDES=<dir|dir> -DCXX=<compiler>
 #         -DWORK=<scratch> -DMUTANT=<name> -DEXPECT=<text>
@@ -36,6 +38,18 @@ elseif(MUTANT STREQUAL "scalar_differs")
   imce_append(scalars int)
 elseif(MUTANT STREQUAL "wrong_context")
   string(JSON _json SET "${_json}" context "\"CTX-K-ALGEBRA\"")
+elseif(MUTANT STREQUAL "missing_method")
+  string(JSON _count LENGTH "${_json}" methods)
+  math(EXPR _last "${_count} - 1")
+  foreach(_i RANGE ${_last})
+    string(JSON _name GET "${_json}" methods ${_i})
+    if(_name STREQUAL "CheckScale")
+      string(JSON _json REMOVE "${_json}" methods ${_i})
+      break()
+    endif()
+  endforeach()
+elseif(MUTANT STREQUAL "unknown_method")
+  imce_append(methods Solve)
 elseif(NOT MUTANT STREQUAL "none")
   message(FATAL_ERROR "check_interface_mutant: unknown mutant ${MUTANT}")
 endif()

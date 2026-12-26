@@ -123,7 +123,8 @@ endif()
 # operator.json against the headers, and the mutants the check refuses.
 set(_interface_inputs
   "-DJSON=${PROJECT_SOURCE_DIR}/research/interfaces/operator.json"
-  "-DINCLUDES=$<JOIN:$<TARGET_PROPERTY:imce_kernels,INTERFACE_INCLUDE_DIRECTORIES>;$<TARGET_PROPERTY:imce_foundation,INTERFACE_INCLUDE_DIRECTORIES>,|>"
+  # imce_kernels carries the include directories of imce_foundation.
+  "-DINCLUDES=$<JOIN:$<TARGET_PROPERTY:imce_kernels,INTERFACE_INCLUDE_DIRECTORIES>,|>"
   "-DCXX=${CMAKE_CXX_COMPILER}")
 add_test(NAME imce.kernels.algebra.operator.interface
   COMMAND "${CMAKE_COMMAND}" ${_interface_inputs}
@@ -138,7 +139,9 @@ foreach(_mutant IN ITEMS
         "unknown_function|headers do not match&MakeKroneckerOperator"
         "missing_header|headers do not match&imce/kernels/algebra/missing.h"
         "scalar_differs|scalars must be"
-        "wrong_context|module and context")
+        "wrong_context|module and context"
+        "missing_method|methods must be&CheckScale"
+        "unknown_method|methods must be&Solve")
   string(REPLACE "|" ";" _parts "${_mutant}")
   list(GET _parts 0 _name)
   list(GET _parts 1 _expect)

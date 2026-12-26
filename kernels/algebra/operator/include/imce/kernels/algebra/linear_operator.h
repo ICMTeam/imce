@@ -42,8 +42,9 @@
  * ErrorCode::kMemoryAccess a @f$d@f$ outside space(). Both refuse, with
  * ErrorCode::kInvalidArgument, an output (@f$y@f$ or @f$d@f$) whose memory
  * span overlaps memory the operator reads (SharesMemoryWith(): the matrices
- * a dense or banded operator views, the arrays a sparse operator holds,
- * and those of every operand of a composite; a callback's memory is not
+ * a dense or banded operator views and, recursively, those of every
+ * operand of a composite; a sparse operator holds copies nobody else can
+ * reach; a callback's memory is not
  * known to the operator, so an output its functions read is the caller's
  * to avoid). Before any work Apply() also refuses, with
  * ErrorCode::kInvalidArgument, an @f$\alpha@f$ for which a scalar the
@@ -64,8 +65,9 @@
  * not compiled by the device compiler, which device work needs as
  * ParallelFor() states; ErrorCode::kProvider), a callback's own status
  * (returned unchanged). The output is then unspecified, except where an
- * operator states otherwise. Diagonal() leaves @f$d@f$ unchanged when
- * probing fails (it probes into a temporary).
+ * operator states otherwise. Diagonal() leaves @f$d@f$ unchanged when a
+ * callback's function or a probing application fails (probes and
+ * composite diagonals are formed in temporaries and copied at the end).
  *
  * **Accuracy.** The operators evaluate the formulas their documentation
  * states with the routines of foundation.linalg and foundation.sparse;
@@ -398,7 +400,7 @@ class LinearOperator {
       return internal_linear_operator::Finish(
           internal_linear_operator::Scale<T>(space_, beta, y), space_);
     }
-    Status scaled = CheckScale(alpha);
+    Status scaled = CheckScale(trans, alpha);
     if (!scaled.ok()) {
       return scaled;
     }
@@ -437,27 +439,29 @@ class LinearOperator {
   }
 
   /**
-   * @brief Refuses an @f$\alpha@f$ for which Apply() would form a scalar
-   *   outside the numeric domain: @f$\alpha@f$ itself, and for a
-   *   composite every scalar it forms from @f$\alpha@f$ and, recursively,
-   *   those its operands would form.
+   * @brief Refuses an @f$\alpha@f$ for which Apply() with `trans` would
+   *   form a scalar outside the numeric domain: @f$\alpha@f$ itself, and
+   *   for a composite every scalar it forms from @f$\alpha@f$ in that
+   *   orientation and, recursively, those its operands would form.
+   * @param[in] trans @f$\mathrm{op}@f$, as for Apply().
    * @param[in] alpha @f$\alpha@f$.
    * @return OK, or ErrorCode::kInvalidArgument.
    * @ingroup imce_kernels
    */
-  [[nodiscard]] Status CheckScale(T alpha) const noexcept {
+  [[nodiscard]] Status CheckScale(Transpose trans, T alpha) const noexcept {
     Status own = internal_linear_operator::CheckScalar(alpha, "alpha");
     if (!own.ok()) {
       return own;
     }
-    return ScaleChecked(alpha);
+    return ScaleChecked(trans != Transpose::kNo, alpha);
   }
 
   /**
    * @brief Whether the memory span of `v` overlaps memory the operator
-   *   reads: the matrices a dense or banded operator views, the arrays a
-   *   sparse operator holds, and, recursively, those of the operands of a
-   *   composite (a callback's memory is not known: `false`).
+   *   reads: the matrices a dense or banded operator views and,
+   *   recursively, those of the operands of a composite (a sparse
+   *   operator's copies are its own; a callback's memory is not known:
+   *   `false`).
    * @param[in] v The view.
    * @return `true` on an overlap.
    * @ingroup imce_kernels
@@ -537,11 +541,14 @@ class LinearOperator {
   /**
    * @brief The part of CheckScale() after @f$\alpha@f$ itself: the scalars
    *   a composite forms and its operands' checks; OK by default.
+   * @param[in] transpose Whether @f$\mathrm{op}(A) = A^T@f$.
    * @param[in] alpha @f$\alpha@f$, in the domain.
    * @return OK, or ErrorCode::kInvalidArgument.
    * @ingroup imce_kernels
    */
-  [[nodiscard]] virtual Status ScaleChecked(T alpha) const noexcept {
+  [[nodiscard]] virtual Status ScaleChecked(bool transpose,
+                                            T alpha) const noexcept {
+    static_cast<void>(transpose);
     static_cast<void>(alpha);
     return Status::Ok();
   }

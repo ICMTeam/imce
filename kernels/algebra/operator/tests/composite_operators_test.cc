@@ -287,6 +287,8 @@ TYPED_TEST(CompositeOperatorsTest, BlockDiagonalOffTheBlocksIsProbed) {
     Result<BlockOperator<T>> identity =
         MakeBlockOperator<T>(space, unit_rows, two, halves);
     ASSERT_TRUE(identity.ok());
+    CheckOperator<T>(*identity, Shifted(Exact(2, 2), 1), space, g,
+                     "identity by block rows");
     Array<T, 1> d = Vector<T>({T{9}, T{9}}, space);
     ASSERT_TRUE(identity->Diagonal(d.view()).ok());
     EXPECT_EQ(Fetch(d), (std::vector<T>{T{1}, T{1}}));
@@ -317,7 +319,9 @@ struct Counting {
 TYPED_TEST(CompositeOperatorsTest, NestedScalarRefusalsComeBeforeAnyWork) {
   // With alpha = 2^E (E = 500 for double, 60 for float) and a shift by 2
   // nested in a sum, a product and a block, alpha sigma = 2^(E+1) is outside
-  // the domain: each composite refuses before calling any operand.
+  // the domain: each composite refuses before calling any operand. A
+  // product applies its outer factor with alpha and its inner one with 1:
+  // U S refuses only transposed (S outer), S U only untransposed.
   using T = TypeParam;
   constexpr int kEnd = std::is_same_v<T, double> ? 500 : 60;
   const T alpha = std::ldexp(T{1}, kEnd);
@@ -330,12 +334,13 @@ TYPED_TEST(CompositeOperatorsTest, NestedScalarRefusalsComeBeforeAnyWork) {
     ASSERT_TRUE(shift.ok());
     Result<SumOperator<T>> sum = MakeSumOperator<T>(T{1}, *unit, T{1}, *shift);
     Result<ProductOperator<T>> product = MakeProductOperator<T>(*unit, *shift);
+    Result<ProductOperator<T>> swapped = MakeProductOperator<T>(*shift, *unit);
     const std::vector<index_t> sizes{2, 2};
     const std::vector<const LinearOperator<T>*> blocks{&*unit, nullptr, nullptr,
                                                        &*shift};
     Result<BlockOperator<T>> block =
         MakeBlockOperator<T>(space, sizes, sizes, blocks);
-    ASSERT_TRUE(sum.ok() && product.ok() && block.ok());
+    ASSERT_TRUE(sum.ok() && product.ok() && swapped.ok() && block.ok());
     Array<T, 1> x = Vector<T>({T{1}, T{1}}, space);
     Array<T, 1> y = Vector<T>({T{7}, T{8}}, space);
     Array<T, 1> x4 = Vector<T>({T{1}, T{1}, T{1}, T{1}}, space);
@@ -343,14 +348,92 @@ TYPED_TEST(CompositeOperatorsTest, NestedScalarRefusalsComeBeforeAnyWork) {
     for (const Transpose trans : {Transpose::kNo, Transpose::kTranspose}) {
       EXPECT_EQ(sum->Apply(trans, alpha, x.view(), T{0}, y.view()).code(),
                 ErrorCode::kInvalidArgument);
-      EXPECT_EQ(product->Apply(trans, alpha, x.view(), T{0}, y.view()).code(),
-                ErrorCode::kInvalidArgument);
       EXPECT_EQ(block->Apply(trans, alpha, x4.view(), T{0}, y4.view()).code(),
                 ErrorCode::kInvalidArgument);
     }
+    EXPECT_EQ(
+        product->Apply(Transpose::kTranspose, alpha, x.view(), T{0}, y.view())
+            .code(),
+        ErrorCode::kInvalidArgument);
+    EXPECT_EQ(
+        swapped->Apply(Transpose::kNo, alpha, x.view(), T{0}, y.view()).code(),
+        ErrorCode::kInvalidArgument);
     EXPECT_EQ(calls, 0);
     EXPECT_EQ(Fetch(y), (std::vector<T>{T{7}, T{8}}));
     EXPECT_EQ(Fetch(y4), (std::vector<T>{T{7}, T{8}, T{9}, T{10}}));
+  }
+}
+
+TYPED_TEST(CompositeOperatorsTest,
+           FailedOperandDiagonalLeavesTheDiagonalUnchanged) {
+  // A sum and a block-diagonal operator whose second operand is a callback
+  // that cannot be applied: its probed diagonal fails after the first
+  // operand's diagonal exists, and d keeps its values.
+  using T = TypeParam;
+  for (const MemorySpace space : Spaces()) {
+    Array<T, 2> storage = DenseArray<T>(Shifted(Exact(2, 2), 1), space);
+    Result<DenseOperator<T>> unit = MakeDenseOperator<T>(storage.view());
+    Result failing = MakeCallbackOperator<T>(
+        2, 2, space,
+        [](Transpose /*trans*/, const ReadOnlyArrayView<T, 1>& /*x*/,
+           const ArrayView<T, 1>& /*y*/) {
+          return Status(ErrorCode::kProvider, "cannot apply");
+        });
+    ASSERT_TRUE(unit.ok() && failing.ok());
+    Result<SumOperator<T>> sum =
+        MakeSumOperator<T>(T{1}, *unit, T{1}, *failing);
+    const std::vector<index_t> sizes{2, 2};
+    const std::vector<const LinearOperator<T>*> blocks{&*unit, nullptr, nullptr,
+                                                       &*failing};
+    Result<BlockOperator<T>> block =
+        MakeBlockOperator<T>(space, sizes, sizes, blocks);
+    ASSERT_TRUE(sum.ok() && block.ok());
+    Array<T, 1> d = Vector<T>({T{7}, T{8}}, space);
+    EXPECT_EQ(sum->Diagonal(d.view()).code(), ErrorCode::kProvider);
+    EXPECT_EQ(Fetch(d), (std::vector<T>{T{7}, T{8}}));
+    Array<T, 1> d4 = Vector<T>({T{7}, T{8}, T{9}, T{10}}, space);
+    EXPECT_EQ(block->Diagonal(d4.view()).code(), ErrorCode::kProvider);
+    EXPECT_EQ(Fetch(d4), (std::vector<T>{T{7}, T{8}, T{9}, T{10}}));
+  }
+}
+
+TYPED_TEST(CompositeOperatorsTest, ProductScalesOnlyItsOuterFactor) {
+  // P = I (I + 2 I) with alpha = 2^E: untransposed, the shift is the inner
+  // factor, applied with 1, and the identity the outer, applied with alpha,
+  // so y = 3 alpha x. Transposed, alpha would reach the shift: refused.
+  // Swapping the factors swaps the orientations.
+  using T = TypeParam;
+  constexpr int kEnd = std::is_same_v<T, double> ? 500 : 60;
+  const T alpha = std::ldexp(T{1}, kEnd);
+  for (const MemorySpace space : Spaces()) {
+    Array<T, 2> storage = DenseArray<T>(Shifted(Exact(2, 2), 1), space);
+    Result<DenseOperator<T>> unit = MakeDenseOperator<T>(storage.view());
+    ASSERT_TRUE(unit.ok());
+    Result<ShiftOperator<T>> shift = MakeShiftOperator<T>(*unit, T{2});
+    ASSERT_TRUE(shift.ok());
+    Result<ProductOperator<T>> product = MakeProductOperator<T>(*unit, *shift);
+    Result<ProductOperator<T>> swapped = MakeProductOperator<T>(*shift, *unit);
+    ASSERT_TRUE(product.ok() && swapped.ok());
+    Array<T, 1> x = Vector<T>({T{1}, T{-1}}, space);
+    const std::vector<T> expected{T{3} * alpha, T{-3} * alpha};
+    Array<T, 1> y = Vector<T>({T{7}, T{8}}, space);
+    ASSERT_TRUE(
+        product->Apply(Transpose::kNo, alpha, x.view(), T{0}, y.view()).ok());
+    EXPECT_EQ(Fetch(y), expected);
+    Array<T, 1> z = Vector<T>({T{7}, T{8}}, space);
+    ASSERT_TRUE(
+        swapped->Apply(Transpose::kTranspose, alpha, x.view(), T{0}, z.view())
+            .ok());
+    EXPECT_EQ(Fetch(z), expected);
+    Array<T, 1> w = Vector<T>({T{7}, T{8}}, space);
+    EXPECT_EQ(
+        product->Apply(Transpose::kTranspose, alpha, x.view(), T{0}, w.view())
+            .code(),
+        ErrorCode::kInvalidArgument);
+    EXPECT_EQ(
+        swapped->Apply(Transpose::kNo, alpha, x.view(), T{0}, w.view()).code(),
+        ErrorCode::kInvalidArgument);
+    EXPECT_EQ(Fetch(w), (std::vector<T>{T{7}, T{8}}));
   }
 }
 

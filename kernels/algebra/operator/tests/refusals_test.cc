@@ -9,7 +9,6 @@
 #include <cmath>
 #include <limits>
 #include <type_traits>
-#include <utility>
 #include <vector>
 
 #include "imce/foundation/array/array.h"
@@ -510,10 +509,10 @@ TYPED_TEST(RefusalsTest, SparseRefusesATransposeWhoseOffsetsOverflow) {
   Array<T, 1> values = Vector<T>({}, MemorySpace::kHost);
   Result<CsrMatrix<T>> csr = MakeCsr<T>(1, max, offsets, indices, values);
   ASSERT_TRUE(csr.ok()) << csr.status().message();
-  Result<SparseOperator<T>> op = MakeSparseOperator<T>(std::move(*csr));
+  Result<SparseOperator<T>> op = MakeSparseOperator<T>(*csr);
   ASSERT_FALSE(op.ok());
   EXPECT_EQ(op.status().code(), ErrorCode::kOverflow);
-  // The matrix is left with the caller.
+  // The caller's matrix is unchanged.
   EXPECT_EQ(csr->rows(), 1);
   EXPECT_EQ(csr->cols(), max);
   EXPECT_EQ(csr->row_offsets().extent(0), 2);

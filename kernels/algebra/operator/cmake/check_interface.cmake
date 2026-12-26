@@ -7,8 +7,9 @@
 #   - each scalar satisfies imce::OperatorScalar and int does not;
 #   - the interface class and each type and function is named with a
 #     using-declaration from namespace imce;
-#   - each method is a member of the interface class instantiated with
-#     double.
+#   - methods are exactly the public members of LinearOperator (Apply,
+#     Diagonal, CheckScale, SharesMemoryWith, rows, cols, space), and each
+#     is a member of the interface class instantiated with double.
 #
 #   cmake -DJSON=<operator.json> -DINCLUDES=<dir|dir> -DCXX=<compiler>
 #         -DWORK=<scratch directory> -P check_interface.cmake
@@ -66,6 +67,18 @@ endif()
 imce_read_interface_names(headers "^imce/kernels/algebra/[a-z0-9_]+\\.h$"
                           _headers)
 imce_read_interface_names(methods "${_identifier}" _methods)
+# The inventory of public members, kept with the class: a method dropped
+# from (or added to) operator.json is refused here, one missing from the
+# class by the probe.
+set(_inventory Apply Diagonal CheckScale SharesMemoryWith rows cols space)
+set(_sorted_methods ${_methods})
+set(_sorted_inventory ${_inventory})
+list(SORT _sorted_methods)
+list(SORT _sorted_inventory)
+if(NOT _sorted_methods STREQUAL _sorted_inventory)
+  message(FATAL_ERROR "check_interface: methods must be ${_inventory}, not "
+                      "${_methods}")
+endif()
 imce_read_interface_names(types "${_identifier}" _types)
 imce_read_interface_names(functions "${_identifier}" _functions)
 

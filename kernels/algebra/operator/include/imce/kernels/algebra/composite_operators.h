@@ -156,7 +156,13 @@ class SumOperator final : public LinearOperator<T> {
     if (!t.ok()) {
       return t.status();
     }
-    Status first = first_->Diagonal(d);
+    Result<Array<T, 1>> u =
+        internal_linear_operator::Temporary<T>(this->space(), d.extent(0));
+    if (!u.ok()) {
+      return u.status();
+    }
+    // Both diagonals in temporaries: d is written only once both exist.
+    Status first = first_->Diagonal(u->view());
     if (!first.ok()) {
       return first;
     }
@@ -164,12 +170,21 @@ class SumOperator final : public LinearOperator<T> {
     if (!second.ok()) {
       return second;
     }
-    return internal_linear_operator::Axpby<T>(this->space(), b_, t->view(), a_,
-                                              d)
+    Status combined = internal_linear_operator::Finish(
+        internal_linear_operator::Axpby<T>(this->space(), b_, t->view(), a_,
+                                           u->view()),
+        this->space());
+    if (!combined.ok()) {
+      return combined;
+    }
+    return internal_linear_operator::Axpby<T>(this->space(), T{1}, u->view(),
+                                              T{0}, d)
         .status();
   }
 
-  [[nodiscard]] Status ScaleChecked(T alpha) const noexcept override {
+  [[nodiscard]] Status ScaleChecked(bool transpose,
+                                    T alpha) const noexcept override {
+    const Transpose op = internal_composite_operators::OpOf(transpose);
     const T alpha_a = alpha * a_;
     const T alpha_b = alpha * b_;
     Status scalar =
@@ -182,11 +197,11 @@ class SumOperator final : public LinearOperator<T> {
     if (!scalar_b.ok()) {
       return scalar_b;
     }
-    Status first = first_->CheckScale(alpha_a);
+    Status first = first_->CheckScale(op, alpha_a);
     if (!first.ok()) {
       return first;
     }
-    return second_->CheckScale(alpha_b);
+    return second_->CheckScale(op, alpha_b);
   }
 
   [[nodiscard]] bool SharesMemoryChecked(
@@ -276,18 +291,17 @@ class ProductOperator final : public LinearOperator<T> {
     return internal_linear_operator::ProbeDiagonal<T>(*this, d);
   }
 
-  // Either factor may be applied with 1 or with alpha, depending on the
-  // orientation: both are checked for both.
-  [[nodiscard]] Status ScaleChecked(T alpha) const noexcept override {
-    for (const LinearOperator<T>* factor : {left_, right_}) {
-      for (const T scale : {T{1}, alpha}) {
-        Status checked = factor->CheckScale(scale);
-        if (!checked.ok()) {
-          return checked;
-        }
-      }
+  // As ApplyChecked(): the inner factor with 1, the outer with alpha.
+  [[nodiscard]] Status ScaleChecked(bool transpose,
+                                    T alpha) const noexcept override {
+    const Transpose op = internal_composite_operators::OpOf(transpose);
+    const LinearOperator<T>& inner = transpose ? *left_ : *right_;
+    const LinearOperator<T>& outer = transpose ? *right_ : *left_;
+    Status checked = inner.CheckScale(op, T{1});
+    if (!checked.ok()) {
+      return checked;
     }
-    return Status::Ok();
+    return outer.CheckScale(op, alpha);
   }
 
   [[nodiscard]] bool SharesMemoryChecked(
@@ -363,13 +377,14 @@ class ShiftOperator final : public LinearOperator<T> {
         .status();
   }
 
-  [[nodiscard]] Status ScaleChecked(T alpha) const noexcept override {
+  [[nodiscard]] Status ScaleChecked(bool transpose,
+                                    T alpha) const noexcept override {
     Status scalar = internal_linear_operator::CheckScalar(alpha * sigma_,
                                                           "alpha times sigma");
     if (!scalar.ok()) {
       return scalar;
     }
-    return a_->CheckScale(alpha);
+    return a_->CheckScale(internal_composite_operators::OpOf(transpose), alpha);
   }
 
   [[nodiscard]] bool SharesMemoryChecked(
@@ -517,10 +532,18 @@ class BlockOperator final : public LinearOperator<T> {
         }
       }
     }
-    Launched zeroed =
-        internal_linear_operator::Scale<T>(this->space(), T{0}, d);
+    // Formed in a temporary: d is written only once every block diagonal
+    // exists.
+    Result<Array<T, 1>> e =
+        internal_linear_operator::Temporary<T>(this->space(), d.extent(0));
+    if (!e.ok()) {
+      return e.status();
+    }
+    Status zeroed = internal_linear_operator::Finish(
+        internal_linear_operator::Scale<T>(this->space(), T{0}, e->view()),
+        this->space());
     if (!zeroed.ok()) {
-      return zeroed.status();
+      return zeroed;
     }
     for (index_t i = 0; i < block_rows(); ++i) {
       for (index_t j = 0; j < block_cols(); ++j) {
@@ -530,8 +553,8 @@ class BlockOperator final : public LinearOperator<T> {
         }
         const index_t n =
             block->rows() < block->cols() ? block->rows() : block->cols();
-        Result<ArrayView<T, 1>> part =
-            internal_composite_operators::Part(d, at(row_offsets_, i), n);
+        Result<ArrayView<T, 1>> part = internal_composite_operators::Part(
+            e->view(), at(row_offsets_, i), n);
         if (!part.ok()) {
           return part.status();
         }
@@ -541,13 +564,17 @@ class BlockOperator final : public LinearOperator<T> {
         }
       }
     }
-    return Status::Ok();
+    return internal_linear_operator::Axpby<T>(this->space(), T{1}, e->view(),
+                                              T{0}, d)
+        .status();
   }
 
-  [[nodiscard]] Status ScaleChecked(T alpha) const noexcept override {
+  [[nodiscard]] Status ScaleChecked(bool transpose,
+                                    T alpha) const noexcept override {
     for (const LinearOperator<T>* block : blocks_) {
       if (block != nullptr) {
-        Status checked = block->CheckScale(alpha);
+        Status checked = block->CheckScale(
+            internal_composite_operators::OpOf(transpose), alpha);
         if (!checked.ok()) {
           return checked;
         }

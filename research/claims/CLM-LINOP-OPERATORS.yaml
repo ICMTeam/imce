@@ -8,8 +8,8 @@ statement: 'kernels/algebra/operator gives solvers one interface, LinearOperator
   A^T for kTranspose and kConjugateTranspose, and Diagonal(d) writes the min(m, n) elements
   A_ii; both complete before they return, on the device too. Behind it: DenseOperator (a matrix
   stored by columns, viewed; Gemv), BandedOperator (xGBMV band storage, viewed; Gbmv), SparseOperator
-  (a CSR matrix it takes over, with no access to it afterwards, and its transpose formed once
-  with SparseTranspose; SparseMv) and CallbackOperator (a function for op(A) x and optionally
+  (a copy of a CSR matrix, which later changes to the caller's matrix do not reach, and its
+  transpose formed once with SparseTranspose; SparseMv) and CallbackOperator (a function for op(A) x and optionally
   one for the diagonal, which is otherwise probed with the unit vectors) in matrix_operators.h;
   SumOperator a A + b B, ProductOperator A B, ShiftOperator A + sigma I and BlockOperator
   (a p x q grid of operators, a missing block zero; its diagonal read from the crossed blocks
@@ -26,7 +26,8 @@ statement: 'kernels/algebra/operator gives solvers one interface, LinearOperator
   matrix; banded operators of those shapes with (kl, ku) in (0, 0), (1, 1), (2, 0), (0, 3),
   (1, 2), (6, 6) and 0 or 2 extra storage rows, NaN in the storage outside the matrix and
   in the extra rows; sparse operators of those shapes, half the elements zero, with and without
-  stored zeros, and a diagonal of 0 where a row stores none; callback operators with a diagonal
+  stored zeros, a diagonal of 0 where a row stores none, and the same values after the caller changes its
+  matrix; callback operators with a diagonal
   function (called once) and without (probing costs min(m, n) applications), whose apply function
   receives kTranspose for kConjugateTranspose; sums of a dense and a sparse operator with
   (a, b) in (1, 1), (2, -3), (0, 1), (-1, 0); products of a dense and a banded operator of
@@ -37,15 +38,15 @@ statement: 'kernels/algebra/operator gives solvers one interface, LinearOperator
   2 block rows, whose diagonals are probed; and a block operator of a sum, a product of a
   callback and a sparse operator and a shift, and a sum of it with itself. A failing callback''s
   Status is returned unchanged with y or d unchanged, also when the second application of
-  a probed diagonal fails. Each refusal has a test that leaves the output unchanged: Apply
+  a probed diagonal fails, and when the diagonal of the second operand of a sum or of a
+  block-diagonal operator fails after the first one's was formed. Each refusal has a test that leaves the output unchanged: Apply
   refuses a Transpose outside its enumerators, alpha or beta outside the numeric domain (NaN,
   infinities, +-2^(E+1), +-2^(-E-1) and the smallest subnormal, E = 500 for double and 60
   for float, while 0, 2^E and 2^-E are accepted) and x and y whose memory spans overlap (also
   through a callback operator, whose function is not called) with kInvalidArgument, extents
   of x or y that do not agree with op(A) with kShape, and vectors outside the operator''s
   space with kMemoryAccess; Apply and Diagonal refuse an output whose memory span overlaps
-  a matrix a dense or banded operator views, the values of a sparse operator (a view the caller
-  kept of the array it gave MakeCsr) or, recursively, the matrix of an operand of a sum, product,
+  a matrix a dense or banded operator views or, recursively, the matrix of an operand of a sum, product,
   shift or block operator, with kInvalidArgument and the memory unchanged; Diagonal refuses
   a wrong extent (kShape) and another space (kMemoryAccess); the factories refuse a dense
   or band matrix not stored by columns, negative band counts, rows or columns, a MemorySpace
@@ -56,12 +57,16 @@ statement: 'kernels/algebra/operator gives solvers one interface, LinearOperator
   or blocks in different spaces with kMemoryAccess; Apply refuses, before calling any operand
   (callbacks that must not be called show it), an alpha for which a scalar formed by the operator
   or recursively by its operands is outside the domain: alpha a or alpha b of a sum, alpha
-  sigma of a shift, and a shift by 2 with alpha = 2^E nested in a sum, a product and a block
-  operator; MakeSparseOperator refuses a matrix whose transpose''s offsets would overflow
-  index_t (an empty 1 x max matrix) with kOverflow and leaves it with the caller. research/interfaces/operator.json
-  lists the module, context, scalars, headers, the interface class, its methods, the types
+  sigma of a shift, and a shift by 2 with alpha = 2^E nested in a sum and a block operator, and in a product
+  only where it is the outer factor, applied with alpha (I (I + 2 I) is applied untransposed
+  with alpha = 2^E, giving 3 alpha x, and refused transposed, and the swapped product the other
+  way round); MakeSparseOperator refuses a matrix whose transpose''s offsets would overflow
+  index_t (an empty 1 x max matrix) with kOverflow and leaves it unchanged. research/interfaces/operator.json
+  lists the module, context, scalars, headers, the interface class, its methods (exactly the inventory of public
+  members Apply, Diagonal, CheckScale, SharesMemoryWith, rows, cols and space), the types
   and the functions; imce.kernels.algebra.operator.interface compiles a probe that finds each
-  of them, and the interface_mutant_* tests show five altered copies refused and the unchanged
+  of them, and the interface_mutant_* tests show seven altered copies (a missing and an unknown
+  method among them) refused and the unchanged
   one passed. The public headers compile with exceptions disabled (imce.kernels.algebra.operator.no_exceptions)
   and Doxygen reports no warning for them (imce.kernels.algebra.operator.docs). These pass
   in the full build and ctest of cpu-debug and cpu-release with g++-15 and clang++-21, which
