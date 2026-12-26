@@ -1,0 +1,271 @@
+{
+  "context": "CTX-REF-E",
+  "path": "benchmarks/references/extended",
+  "sha256": "d4858c73e30d7ae5e14fc7451b7ce5c3020c40d62869dbb88c9327e1e2b6becc",
+  "digest_rule": "tools/imce-os directory hash of benchmarks/references/extended",
+  "files": {
+    "SHA256SUMS": "690aabd6013181d8c16e4de32b3dbf614ed0c0af9d299e6aaaa4516febe33fa0",
+    "expected.json": "fd04057b6ab177fbdd9b9a511c26ac2aff91a4b192dcf54754fe5d78b6fc3b37",
+    "mutation_test.py": "b2b0dbec63f916297804515dc3866b595656fd0b3055dc4fb4665170b9124680",
+    "reference_e.py": "fcf28dadd3ee7c8f92355598557c45669fb9fbbf8592209e2c54878fb2edacd5"
+  },
+  "check_command": "python3 -I -B benchmarks/references/extended/reference_e.py --interface research/interfaces/ref-E.json",
+  "mutation_test_command": "python3 -I -B benchmarks/references/extended/mutation_test.py",
+  "independent_of": "IMCE C++ code; Python standard library only",
+  "classes": {
+    "stiff ODE": [
+      "stiff-prothero-robinson",
+      "stiff-linear-system"
+    ],
+    "oscillatory ODE": [
+      "oscillatory-harmonic",
+      "oscillatory-pendulum"
+    ],
+    "stochastic ODE": [
+      "stochastic-gbm",
+      "stochastic-ou"
+    ],
+    "elliptic": [
+      "elliptic-manufactured-2d",
+      "elliptic-manufactured-3d",
+      "elliptic-torsion"
+    ],
+    "parabolic": [
+      "parabolic-heat"
+    ],
+    "hyperbolic": [
+      "hyperbolic-burgers",
+      "hyperbolic-sod"
+    ],
+    "radiation": [
+      "radiation-slab",
+      "radiation-h-function",
+      "radiation-milne"
+    ],
+    "gas kinetics": [
+      "gas-bgk-relaxation"
+    ],
+    "plasma": [
+      "plasma-landau",
+      "plasma-two-stream"
+    ]
+  },
+  "entries": {
+    "stiff-prothero-robinson": {
+      "class": "stiff ODE",
+      "accuracy": "1e-29",
+      "binary64": {
+        "lam=-1e2,t=1e-7": 0.9999901000499999,
+        "lam=-1e2,t=1e-6": 0.9999010049998334,
+        "lam=-1e2,t=1e-5": 0.9990104998333749,
+        "lam=-1e2,t=1": 0.8414709848078965,
+        "lam=-1e6,t=1e-7": 0.9048375180359596,
+        "lam=-1e6,t=1e-6": 0.3678804411714423,
+        "lam=-1e6,t=1e-5": 5.5399929762318184e-05,
+        "lam=-1e6,t=1": 0.8414709848078965
+      }
+    },
+    "stiff-linear-system": {
+      "class": "stiff ODE",
+      "accuracy": "1e-29",
+      "binary64": {
+        "y1,t=0.001": 1.6301215584953077,
+        "y2,t=0.001": -0.6311210586619327,
+        "y1,t=0.01": 1.9800542675685737,
+        "y2,t=0.01": -0.9900044338194056,
+        "y1,t=0.1": 1.8096748360719193,
+        "y2,t=0.1": -0.9048374180359596,
+        "y1,t=1": 0.7357588823428847,
+        "y2,t=1": -0.36787944117144233
+      }
+    },
+    "oscillatory-harmonic": {
+      "class": "oscillatory ODE",
+      "accuracy": "1e-29",
+      "binary64": {
+        "y,t=1": 0.8623188722876839,
+        "dy,t=1": 50.63656411097588,
+        "y,t=10": 0.5623790762907029,
+        "dy,t=10": -82.68795405320026,
+        "y,t=100": -0.9521553682590148,
+        "dy,t=100": 30.561438888825215
+      }
+    },
+    "oscillatory-pendulum": {
+      "class": "oscillatory ODE",
+      "accuracy": "1e-29",
+      "binary64": {
+        "T/2pi,a=pi/3": 1.0731820071493643,
+        "T/2pi,a=pi/2": 1.1803405990160962,
+        "T/2pi,a=2pi/3": 1.3728805006183502
+      }
+    },
+    "stochastic-gbm": {
+      "class": "stochastic ODE",
+      "accuracy": "1e-29",
+      "binary64": {
+        "E X_T": 1.1051709180756477,
+        "E X_T^2": 1.5683121854901687,
+        "EM E X_N,N=4": 1.103812890625,
+        "EM E X_N^2,N=4": 1.5352381264527892,
+        "EM E X_N,N=16": 1.1048270379877094,
+        "EM E X_N^2,N=16": 1.5595478986999167,
+        "EM E X_N,N=64": 1.1050846697970587,
+        "EM E X_N^2,N=64": 1.5660875526760991
+      }
+    },
+    "stochastic-ou": {
+      "class": "stochastic ODE",
+      "accuracy": "1e-29",
+      "binary64": {
+        "mean,t=0.1": 0.909365376538991,
+        "var,t=0.1": 0.007417798964198116,
+        "mean,t=1": 0.5676676416183063,
+        "var,t=1": 0.02208789812500348
+      }
+    },
+    "elliptic-manufactured-2d": {
+      "class": "elliptic",
+      "accuracy": "1e-29",
+      "binary64": {
+        "f(0.3,0.7)": -43.718161213164116,
+        "f(0.5,0.25)": 60.217626406536155,
+        "f(0.9,0.1)": 23.58382427564673
+      }
+    },
+    "elliptic-manufactured-3d": {
+      "class": "elliptic",
+      "accuracy": "1e-29",
+      "binary64": {
+        "f(0.3,0.7,0.2)": -101.11092342841657,
+        "f(0.5,0.125,0.9)": 79.04427634519877
+      }
+    },
+    "elliptic-torsion": {
+      "class": "elliptic",
+      "accuracy": "1e-29",
+      "binary64": {
+        "u(0.25,0.5)": 0.05733490647460834,
+        "u(0.2,0.6)": 0.04815557231868867,
+        "u(0.1,0.3)": 0.025627978918823867
+      }
+    },
+    "parabolic-heat": {
+      "class": "parabolic",
+      "accuracy": "1e-29",
+      "binary64": {
+        "u1(0.1,t=0.001)": 0.9746526813225317,
+        "u1(0.5,t=0.001)": 1.0,
+        "u2(centre,t=0.001)": 1.0,
+        "u3(centre,t=0.001)": 1.0,
+        "u1(0.1,t=0.01)": 0.5204998776164379,
+        "u1(0.5,t=0.01)": 0.9991860959651101,
+        "u2(centre,t=0.01)": 0.9983728543699981,
+        "u3(centre,t=0.01)": 0.9975602746755019,
+        "u1(0.1,t=0.1)": 0.14669053961152145,
+        "u1(0.5,t=0.1)": 0.47448746037974904,
+        "u2(centre,t=0.1)": 0.2251383500576239,
+        "u3(centre,t=0.1)": 0.10682532395292889
+      }
+    },
+    "hyperbolic-burgers": {
+      "class": "hyperbolic",
+      "accuracy": "1e-29",
+      "binary64": {
+        "u(0.5,t=0.5)": 0.3291639352301199,
+        "u(1,t=0.5)": 0.6319266866443412,
+        "u(2,t=0.5)": 0.9975798534750221,
+        "u(3,t=0.5)": 0.27593096670516803
+      }
+    },
+    "hyperbolic-sod": {
+      "class": "hyperbolic",
+      "accuracy": "1e-29",
+      "binary64": {
+        "p*": 0.30313017805064685,
+        "u*": 0.9274526200489499,
+        "rho*L": 0.4263194281784952,
+        "rho*R": 0.2655737117053071,
+        "shock speed": 1.7521557320301782,
+        "rho(x/t=-1)": 0.8774525327552775,
+        "u(x/t=-1)": 0.152679963849936,
+        "p(x/t=-1)": 0.8327470150499224,
+        "rho(x/t=-0.5)": 0.6029376964981809,
+        "u(x/t=-0.5)": 0.5693466305166027,
+        "p(x/t=-0.5)": 0.49247185155322254
+      }
+    },
+    "radiation-slab": {
+      "class": "radiation",
+      "accuracy": "1e-29",
+      "binary64": {
+        "T(tau=0.1)": 0.8325829158165575,
+        "T(tau=1)": 0.21938393439552029,
+        "T(tau=5)": 0.0017556017855412766
+      }
+    },
+    "radiation-h-function": {
+      "class": "radiation",
+      "accuracy": "1e-12",
+      "binary64": {
+        "H(0.5),c=0.9": 1.5560338020213627,
+        "H(1),c=0.9": 1.8500985167698123,
+        "alpha0,c=0.9": 1.5194938532959157,
+        "alpha0-closed,c=0.9": 1.519493853295922,
+        "H(0.5),c=1": 2.0127787699971806,
+        "H(1),c=1": 2.907810529078606,
+        "alpha0,c=1": 2.0,
+        "alpha0-closed,c=1": 2.000000000000007
+      }
+    },
+    "radiation-milne": {
+      "class": "radiation",
+      "accuracy": "1e-20",
+      "binary64": {
+        "q(inf)": 0.7104460895987631,
+        "alpha1": 1.1547005383792515
+      }
+    },
+    "gas-bgk-relaxation": {
+      "class": "gas kinetics",
+      "accuracy": "1e-29",
+      "binary64": {
+        "temperature": 2.875,
+        "moment2,t=0.5": 2.875,
+        "moment3,t=0.5": -1.0235204882650688,
+        "moment4,t=0.5": 18.911632192475853,
+        "f(t=0.5,v=-1)": 0.18358340366294454,
+        "f(t=0.5,v=0)": 0.16210044687389905,
+        "f(t=0.5,v=2)": 0.3059127882078265,
+        "moment2,t=2": 2.875,
+        "moment3,t=2": -0.22837829046178393,
+        "moment4,t=2": 23.483699829844742,
+        "f(t=2,v=-1)": 0.16455719222617127,
+        "f(t=2,v=0)": 0.21117714895181766,
+        "f(t=2,v=2)": 0.19185256739052967
+      }
+    },
+    "plasma-landau": {
+      "class": "plasma",
+      "accuracy": "1e-29",
+      "binary64": {
+        "omega_r,k=0.3": 1.1598464805919138,
+        "gamma,k=0.3": -0.012620368421117157,
+        "omega_r,k=0.4": 1.2850569696537462,
+        "gamma,k=0.4": -0.06612795869074924,
+        "omega_r,k=0.5": 1.4156618886045365,
+        "gamma,k=0.5": -0.15335946690960484
+      }
+    },
+    "plasma-two-stream": {
+      "class": "plasma",
+      "accuracy": "1e-29",
+      "binary64": {
+        "gamma,k=0.3": 0.25640564040246866,
+        "gamma,k=0.5": 0.34062501931660666,
+        "gamma,k=sqrt(3/8)": 0.3535533905932738,
+        "gamma max": 0.3535533905932738
+      }
+    }
+  }
+}

@@ -1,0 +1,238 @@
+# SPDX-License-Identifier: Apache-2.0
+"""Mutation test of reference_e.py: each mutation must make the check fail.
+
+Every case copies this directory and the interface file
+research/interfaces/ref-E.json to a temporary directory and applies one
+defect: a wrong formula in the method or in the cross-check of an entry (one
+per entry), a tolerance looser than the stated accuracy, a stated accuracy
+finer than the stored digits, a wrong published figure, a defect in a shared
+primitive, a problem class or a dimension dropped from the table, a tampered stored value with every
+checksum refreshed, a stale checksum, an extra file or a wrong interface
+field. Where the defect is in the generator, the frozen files are
+regenerated (so the checksums agree with the defect). The check then runs
+with ``--interface``. The test passes only when the unmodified copy passes
+and every mutated copy fails with each check it names.
+
+Usage::
+
+    python3 -I -B mutation_test.py    # JSON report on stdout; exit 0 on pass
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import shutil
+import subprocess
+import sys
+import tempfile
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+from typing import Callable
+
+HERE = Path(__file__).resolve().parent
+INTERFACE = HERE.parents[2] / "research" / "interfaces" / "ref-E.json"
+NAMES = ("expected.json", "mutation_test.py", "reference_e.py")
+SCRIPT = "reference_e.py"
+
+
+def replace(old: str, new: str, count: int = 1) -> Callable[[Path], None]:
+    """A defect that replaces each of exactly ``count`` occurrences of ``old``
+    in reference_e.py."""
+    def apply(root: Path) -> None:
+        path = root / "extended" / SCRIPT
+        text = path.read_text(encoding="utf-8")
+        if text.count(old) != count:
+            raise AssertionError(f"{old!r} occurs {text.count(old)} times, not {count}")
+        path.write_text(text.replace(old, new), encoding="utf-8")
+    return apply
+
+
+def both(*defects: Callable[[Path], None]) -> Callable[[Path], None]:
+    def apply(root: Path) -> None:
+        for defect in defects:
+            defect(root)
+    return apply
+
+
+def edit_json(name: str, edit: Callable[[dict], None]) -> Callable[[Path], None]:
+    """A defect that edits expected.json or the interface."""
+    def apply(root: Path) -> None:
+        path = root / name if name == "ref-E.json" else root / "extended" / name
+        data = json.loads(path.read_text(encoding="utf-8"))
+        edit(data)
+        path.write_text(json.dumps(data, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+    return apply
+
+
+def refresh_sums(root: Path) -> None:
+    """Rewrites SHA256SUMS and the interface's file hashes for the current
+    bytes, so only the defect itself is wrong."""
+    sums = {n: hashlib.sha256((root / "extended" / n).read_bytes()).hexdigest() for n in NAMES}
+    (root / "extended" / "SHA256SUMS").write_text(
+        "".join(f"{sums[n]}  {n}\n" for n in NAMES), encoding="utf-8")
+    sums["SHA256SUMS"] = hashlib.sha256((root / "extended" / "SHA256SUMS").read_bytes()).hexdigest()
+    edit_json("ref-E.json", lambda d: d["files"].update(sums))(root)
+
+
+def refreshed(defect: Callable[[Path], None]) -> Callable[[Path], None]:
+    def apply(root: Path) -> None:
+        defect(root)
+        refresh_sums(root)
+    return apply
+
+
+def last_digit(data: dict) -> None:
+    """Changes the last stored digit of the first value of the Sod entry."""
+    entry = next(e for e in data["entries"] if e["id"] == "hyperbolic-sod")
+    key = next(iter(entry["values"]))
+    mantissa, exp = entry["values"][key].split("e")
+    digit = "1" if mantissa[-1] != "1" else "2"
+    entry["values"][key] = mantissa[:-1] + digit + "e" + exp
+
+
+def add_file(root: Path) -> None:
+    (root / "extended" / "notes.txt").write_text("extra\n", encoding="utf-8")
+
+
+# (name, defect, regenerate, checks that must fail)
+CASES: list[tuple[str, Callable[[Path], None], bool, list[str]]] = [
+    ("Prothero-Robinson: wrong transient exponent",
+     replace("return sin(s) + (lam * s).exp()", "return sin(s) + (2 * lam * s).exp()"), True,
+     ["cross-check:stiff-prothero-robinson"]),
+    ("stiff system: wrong sign of the fast mode",
+     replace("2 * e1 - e2, m[0][0]", "2 * e1 + e2, m[0][0]"), True,
+     ["cross-check:stiff-linear-system"]),
+    ("harmonic oscillator: wrong sign of the velocity",
+     replace("= -w * s, m[1][0]", "= w * s, m[1][0]"), True,
+     ["cross-check:oscillatory-harmonic"]),
+    ("pendulum: wrong series coefficient of K",
+     replace("coef *= D(2 * n - 1) / (2 * n)", "coef *= D(2 * n + 1) / (2 * n + 2)"), True,
+     ["cross-check:oscillatory-pendulum"]),
+    ("geometric Brownian motion: wrong Euler second moment",
+     replace("((1 + mu * h) ** 2 + sig * sig * h) ** n",
+             "((1 + mu * h) ** 2 + sig * sig * h * h) ** n"), True,
+     ["cross-check:stochastic-gbm"]),
+    ("Ornstein-Uhlenbeck: variance without the factor 2",
+     replace("(1 - (-2 * th * t).exp()) / (2 * th)", "(1 - (-2 * th * t).exp()) / th"), True,
+     ["cross-check:stochastic-ou"]),
+    ("2D manufactured source: mixed term halved",
+     replace("- 2 * p * p * cx * cy", "- p * p * cx * cy"), True,
+     ["cross-check:elliptic-manufactured-2d"]),
+    ("3D manufactured source: wrong eigenvalue",
+     replace("14 * p * p * u(x, y, z)", "13 * p * p * u(x, y, z)"), True,
+     ["cross-check:elliptic-manufactured-3d"]),
+    ("torsion: wrong coefficient decay",
+     replace("4 / (p ** 3 * n ** 3)", "4 / (p ** 3 * n ** 2)"), True,
+     ["cross-check:elliptic-torsion"]),
+    ("heat: wrong sign of the reflected images",
+     replace("mass(D(2 * m), D(2 * m + 1)) - mass(", "mass(D(2 * m), D(2 * m + 1)) + mass("), True,
+     ["cross-check:parabolic-heat"]),
+    ("Burgers: wrong Bessel argument",
+     replace("bessel_j(n, n * t) / (n * t)", "bessel_j(n, t) / (n * t)"), True,
+     ["cross-check:hyperbolic-burgers"]),
+    ("Sod: wrong shock constant in Toro's function",
+     replace("a, b = 2 / ((g + 1) * rk)", "a, b = 2 / ((g - 1) * rk)"), True,
+     ["cross-check:hyperbolic-sod", "published:hyperbolic-sod:p*"]),
+    ("slab: wrong sign of the logarithm in E_n",
+     replace("(psi - x.ln())", "(psi + x.ln())"), True,
+     ["cross-check:radiation-slab"]),
+    ("H function: wrong closed-form prefactor",
+     replace("(-(mu / pi()) * integral).exp()", "(-(mu / (2 * pi())) * integral).exp()"), True,
+     ["cross-check:radiation-h-function", "published:radiation-h-function:H(1),c=1"]),
+    ("Milne: wrong constant term",
+     replace("value = 6 / (p * p) +", "value = 5 / (p * p) +"), True,
+     ["cross-check:radiation-milne", "published:radiation-milne:q(inf)"]),
+    ("BGK: relaxation toward the initial moments",
+     replace("= e * m0 + (1 - e) * mm", "= e * m0 + (1 - e) * m0"), True,
+     ["cross-check:gas-bgk-relaxation"]),
+    ("Landau: wrong branch of the dispersion function",
+     replace("(1 + erf_complex(I * zeta))", "(1 - erf_complex(I * zeta))"), True,
+     ["cross-check:plasma-landau"]),
+    ("two-stream: wrong constant in the closed form",
+     replace('w2 = k * k + D("0.5") -', 'w2 = k * k + D("0.4") -'), True,
+     ["cross-check:plasma-two-stream"]),
+    ("Bessel J: one series term too few (shared primitive)",
+     replace("while abs(term) > eps * abs(total) or k <= x:", "while k < 3:"), True,
+     ["primitives"]),
+    ("tolerance looser than the stated accuracy",
+     replace('"function": stiff_linear,\n        "rtol": "1e-45"',
+             '"function": stiff_linear,\n        "rtol": "1e-20"'), True,
+     ["cross-check:stiff-linear-system"]),
+    ("stated accuracy finer than the stored digits",
+     replace('"function": stiff_linear,\n        "rtol": "1e-45", "accuracy": "1e-29"',
+             '"function": stiff_linear,\n        "rtol": "1e-45", "accuracy": "1e-31"'), True,
+     ["cross-check:stiff-linear-system"]),
+    ("wrong published figure",
+     replace('("p*", "0.30313")', '("p*", "0.30314")'), True,
+     ["published:hyperbolic-sod:p*"]),
+    ("truncated figure one unit off",
+     replace('(("omega_r,k=0.5", "1.4156"),', '(("omega_r,k=0.5", "1.4157"),'), True,
+     ["published:plasma-landau:omega_r,k=0.5"]),
+    ("a problem class dropped (stiff entries relabelled)",
+     replace('"class": "stiff ODE"', '"class": "ODE"', count=2), True,
+     ["classes"]),
+    ("no three-dimensional entry",
+     both(replace('"class": "elliptic", "dimension": 3', '"class": "elliptic", "dimension": 2'),
+          replace('"class": "parabolic", "dimension": 3', '"class": "parabolic", "dimension": 1')),
+     True, ["dimensions"]),
+    ("tampered stored value, checksums refreshed",
+     refreshed(edit_json("expected.json", last_digit)), False, ["expected"]),
+    ("stale checksum", edit_json("expected.json", last_digit), False,
+     ["expected", "sha256sums"]),
+    ("extra file", add_file, False, ["directory"]),
+    ("wrong interface field",
+     edit_json("ref-E.json", lambda d: d.update(independent_of="IMCE")), False, ["interface"]),
+]
+
+
+def run(root: Path, *args: str) -> subprocess.CompletedProcess:
+    return subprocess.run([sys.executable, "-I", "-B", str(root / "extended" / SCRIPT), *args],
+                          capture_output=True, text=True, timeout=1800)
+
+
+def failed_checks(root: Path) -> tuple[int, list[str]]:
+    proc = run(root, "--interface", str(root / "ref-E.json"))
+    try:
+        report = json.loads(proc.stdout)
+    except ValueError:
+        return proc.returncode, [f"unparsable output: {proc.stderr.strip()[-200:]}"]
+    return proc.returncode, report["failed"]
+
+
+def trial(defect: Callable[[Path], None] | None, regenerate: bool) -> tuple[int, list[str]]:
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        shutil.copytree(HERE, root / "extended", ignore=shutil.ignore_patterns("__pycache__"))
+        shutil.copy(INTERFACE, root / "ref-E.json")
+        if defect is not None:
+            defect(root)
+        if regenerate:
+            proc = run(root, "--write")
+            if proc.returncode != 0:
+                return -1, [f"regeneration failed: {proc.stderr.strip()[-200:]}"]
+        return failed_checks(root)
+
+
+def main() -> int:
+    """Runs the unmodified copy and every mutation (in parallel processes);
+    prints a JSON report."""
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        unmodified = pool.submit(trial, None, False)
+        mutated = [pool.submit(trial, defect, regenerate) for _, defect, regenerate, _ in CASES]
+        code, failed = unmodified.result()
+        results = [{"case": "unmodified", "pass": code == 0 and not failed, "failed": failed}]
+        for (name, _, _, must), future in zip(CASES, mutated):
+            code, failed = future.result()
+            missing = [m for m in must if m not in failed]
+            results.append({"case": name, "pass": code == 1 and not missing,
+                            "failed": failed, "missing": missing})
+    bad = [r["case"] for r in results if not r["pass"]]
+    print(json.dumps({"script": "benchmarks/references/extended/mutation_test.py",
+                      "cases": results, "failed": bad, "verdict": "fail" if bad else "pass"},
+                     indent=1))
+    return 1 if bad else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
