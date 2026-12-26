@@ -1,1 +1,12 @@
-status: planned
+status: blocked
+blocked_reason: 'Review 9 (EVD-GEOMETRY-REVIEW-9, report review-c6c03e6.md) returned
+  findings 8, 32 and 36 a second time after the narrowed-A2 rewrite (reviews 8-9),
+  with new findings 41-43, all rounding at a decision threshold: coincident-facet
+  selection at the edge of the 2^-40 S_P band (8), an end distance that rounds to
+  zero hiding a crossing (32), a parallel test from two rounded distances (41),
+  a barycentric budget (36), the 2^-30 level-rounding bound untested at its precision
+  (42), ToPolytope offset cancellation (43). Needs a lead decision: may each function''s
+  shape measure include its decision margins (parallel-facet offset gaps relative
+  to S_P; end distance to the plane relative to S; direction sine from n.(q-p);
+  simplex vertex magnitude over size for ToPolytope offsets), so these inputs are
+  ill-shaped, or another narrowing. Work: blocked/CTX-K-GEOMETRY (3532e94).'
