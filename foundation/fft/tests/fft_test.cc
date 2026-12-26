@@ -12,6 +12,7 @@
 
 #include <algorithm>
 #include <array>
+#include <bit>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -377,6 +378,16 @@ TYPED_TEST(FftTest, InverseRealOfAnyHalfSpectrumMatchesTheDefiningSum) {
   check(std::integral_constant<rank_t, 3>{}, {74, 2, 3}, 79);
 }
 
+// The bit patterns of real values.
+template <class R>
+auto Bits(const std::vector<R>& values) {
+  using U = std::conditional_t<sizeof(R) == 4, std::uint32_t, std::uint64_t>;
+  std::vector<U> bits(values.size());
+  std::ranges::transform(values, bits.begin(),
+                         [](R v) { return std::bit_cast<U>(v); });
+  return bits;
+}
+
 // Imaginary parts of Z(0) and Z(n0/2), which a Hermitian spectrum lacks,
 // do not change the result at all: the same length-10 spectrum with and
 // without them gives the same bits.
@@ -394,9 +405,12 @@ TYPED_TEST(FftTest, InverseRealIgnoresImaginaryPartsAHermitianSpectrumLacks) {
   z[0] = Complex<R>(z[0].real(), R{0});
   z[5] = Complex<R>(z[5].real(), R{0});
   for (const MemorySpace space : Spaces()) {
-    EXPECT_EQ((RunInverseReal<R, 1>(space, {n, 1, 1}, z)),
-              (RunInverseReal<R, 1>(space, {n, 1, 1}, changed)))
-        << SpaceName(space);
+    const std::vector<R> plain = RunInverseReal<R, 1>(space, {n, 1, 1}, z);
+    const std::vector<R> other =
+        RunInverseReal<R, 1>(space, {n, 1, 1}, changed);
+    EXPECT_EQ(plain, other) << SpaceName(space);
+    // The same bits (value equality does not tell -0 from +0).
+    EXPECT_EQ(Bits(plain), Bits(other)) << SpaceName(space);
   }
 }
 
