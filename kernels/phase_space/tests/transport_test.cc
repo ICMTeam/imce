@@ -43,6 +43,7 @@
 #include "imce/foundation/core/result.h"
 #include "imce/foundation/core/status.h"
 #include "imce/foundation/core/types.h"
+#include "imce/foundation/runtime/annotations.h"
 #include "imce/foundation/runtime/buffer.h"
 #include "imce/foundation/runtime/device.h"
 #include "imce/foundation/runtime/memory_space.h"
@@ -278,8 +279,10 @@ double SpatialError(const std::vector<double>& f, double velocity) {
     const double exact =
         1.0 + (0.5 * std::cos(2.0 * std::numbers::pi *
                               (Centre(i, n) - (velocity * 0.125))));
-    largest =
-        std::max(largest, std::fabs(f[static_cast<std::size_t>(i)] - exact));
+    const double value = f[static_cast<std::size_t>(i)];
+    // A NaN would be dropped by std::max: every value must be finite.
+    EXPECT_TRUE(std::isfinite(value)) << "cell " << i;
+    largest = std::max(largest, std::fabs(value - exact));
   }
   return largest;
 }
@@ -448,6 +451,11 @@ TEST(Parity, DeviceAgreesWithHostWithinTheDeclaredTolerance) {
       ASSERT_TRUE(device.ok()) << device.status().message();
       double largest = 0.0;
       for (std::size_t i = 0; i < host->plus.size(); ++i) {
+        // A NaN would be dropped by std::max: every value must be finite.
+        EXPECT_TRUE(
+            std::isfinite(host->plus[i]) && std::isfinite(host->minus[i]) &&
+            std::isfinite(device->plus[i]) && std::isfinite(device->minus[i]))
+            << "cell " << i;
         largest = std::max({largest, std::fabs(host->plus[i] - device->plus[i]),
                             std::fabs(host->minus[i] - device->minus[i])});
       }
@@ -464,14 +472,19 @@ TEST(Parity, DeviceAgreesWithHostWithinTheDeclaredTolerance) {
   }
 }
 
-// In a CPU-only build, device work is refused: D1 stops at its first device
-// buffer, which CreateBuffer refuses with kUnavailable, and each function
+// In a CPU-only build, device work is refused: CreateBuffer refuses a device
+// buffer of the size D1 needs with kUnavailable (so D1 in the device space
+// fails with kUnavailable), and each function
 // refuses device work on host memory labelled device with kUnavailable,
 // leaving its results unchanged.
 TEST(Parity, DeviceWorkIsRefusedWithoutTheDevice) {
   if (kDeviceBuild) {
     return;
   }
+  Result<Buffer<double>> buffer =
+      imce::CreateBuffer<double>(MemorySpace::kDevice, 64);
+  ASSERT_FALSE(buffer.ok());
+  EXPECT_EQ(buffer.status().code(), ErrorCode::kUnavailable);
   Result<D1Run> run =
       RunD1(MemorySpace::kDevice, TransportScheme::kUpwind, 32, 8);
   ASSERT_FALSE(run.ok());
@@ -609,26 +622,40 @@ TEST_P(InSpace, DensityAndMomentAreTheStatedOnes) {
 }
 
 // ---------------------------------------------------------------------------
-// Refusals: one test per refusal, results unchanged. The views are host
-// memory (labelled with the space under test only where the refusal comes
-// before any access, so that no device call reads host memory).
+// Refusals: one test per refusal, every buffer checked unchanged. The
+// buffers are real buffers of the space under test, so these tests run
+// where work in that space runs (the host in every build, the device in the
+// CUDA build); DeviceWorkIsRefusedWithoutTheDevice covers the device in a
+// CPU-only build.
 
-// Host memory for the refusal tests, filled with distinct sentinels.
+// Buffers in `space` with distinct sentinels: a = 1..8, b = 11..18,
+// w = {0.5, 0.5}.
 struct Arrays {
-  std::array<double, 8> a = {1, 2, 3, 4, 5, 6, 7, 8};
-  std::array<double, 8> b = {11, 12, 13, 14, 15, 16, 17, 18};
-  std::array<double, 2> w = {0.5, 0.5};
-  View<double> A(index_t offset, index_t count, MemorySpace space) {
-    return {a.data() + offset, count, space};
+  explicit Arrays(MemorySpace space)
+      : a(Place(space, {1, 2, 3, 4, 5, 6, 7, 8})),
+        b(Place(space, {11, 12, 13, 14, 15, 16, 17, 18})),
+        w(Place(space, {0.5, 0.5})) {}
+  [[nodiscard]] bool ok() const { return a.ok() && b.ok() && w.ok(); }
+  [[nodiscard]] View<double> A(index_t offset, index_t count) const {
+    return a->view().Sub(offset, count);
   }
-  View<double> B(index_t offset, index_t count, MemorySpace space) {
-    return {b.data() + offset, count, space};
+  [[nodiscard]] View<double> B(index_t offset, index_t count) const {
+    return b->view().Sub(offset, count);
   }
-  View<double> W(MemorySpace space) { return {w.data(), 2, space}; }
+  [[nodiscard]] View<double> W() const { return w->view(); }
+  // Fetches every buffer (after Fence) and compares it with its sentinels.
   void ExpectUnchanged() const {
-    EXPECT_EQ(a, (std::array<double, 8>{1, 2, 3, 4, 5, 6, 7, 8}));
-    EXPECT_EQ(b, (std::array<double, 8>{11, 12, 13, 14, 15, 16, 17, 18}));
+    const Result<std::vector<double>> fa = Fetch(*a);
+    const Result<std::vector<double>> fb = Fetch(*b);
+    const Result<std::vector<double>> fw = Fetch(*w);
+    ASSERT_TRUE(fa.ok() && fb.ok() && fw.ok());
+    EXPECT_EQ(*fa, (std::vector<double>{1, 2, 3, 4, 5, 6, 7, 8}));
+    EXPECT_EQ(*fb, (std::vector<double>{11, 12, 13, 14, 15, 16, 17, 18}));
+    EXPECT_EQ(*fw, (std::vector<double>{0.5, 0.5}));
   }
+  Result<Buffer<double>> a;
+  Result<Buffer<double>> b;
+  Result<Buffer<double>> w;
 };
 
 constexpr std::array<TransportScheme, 2> kBoth = {
@@ -636,35 +663,45 @@ constexpr std::array<TransportScheme, 2> kBoth = {
 
 TEST_P(InSpace, StepRefusesEmptyValues) {
   const MemorySpace space = GetParam();
-  Arrays m;
+  if (!Runs(space)) {
+    return;
+  }
+  Arrays m(space);
+  ASSERT_TRUE(m.ok());
   for (const TransportScheme scheme : kBoth) {
-    EXPECT_EQ(imce::TransportStep(space, scheme, 0.5, m.A(0, 0, space),
-                                  m.B(0, 0, space))
-                  .code(),
-              ErrorCode::kShape);
+    EXPECT_EQ(
+        imce::TransportStep(space, scheme, 0.5, m.A(0, 0), m.B(0, 0)).code(),
+        ErrorCode::kShape);
   }
   m.ExpectUnchanged();
 }
 
 TEST_P(InSpace, StepRefusesDifferentSizes) {
   const MemorySpace space = GetParam();
-  Arrays m;
+  if (!Runs(space)) {
+    return;
+  }
+  Arrays m(space);
+  ASSERT_TRUE(m.ok());
   for (const TransportScheme scheme : kBoth) {
-    EXPECT_EQ(imce::TransportStep(space, scheme, 0.5, m.A(0, 4, space),
-                                  m.B(0, 3, space))
-                  .code(),
-              ErrorCode::kShape);
+    EXPECT_EQ(
+        imce::TransportStep(space, scheme, 0.5, m.A(0, 4), m.B(0, 3)).code(),
+        ErrorCode::kShape);
   }
   m.ExpectUnchanged();
 }
 
 TEST_P(InSpace, StepRefusesANaNCourantNumber) {
   const MemorySpace space = GetParam();
-  Arrays m;
+  if (!Runs(space)) {
+    return;
+  }
+  Arrays m(space);
+  ASSERT_TRUE(m.ok());
   for (const TransportScheme scheme : kBoth) {
     EXPECT_EQ(imce::TransportStep(space, scheme,
                                   std::numeric_limits<double>::quiet_NaN(),
-                                  m.A(0, 4, space), m.B(0, 4, space))
+                                  m.A(0, 4), m.B(0, 4))
                   .code(),
               ErrorCode::kInvalidArgument);
   }
@@ -673,14 +710,17 @@ TEST_P(InSpace, StepRefusesANaNCourantNumber) {
 
 TEST_P(InSpace, StepRefusesAnInfiniteCourantNumber) {
   const MemorySpace space = GetParam();
-  Arrays m;
+  if (!Runs(space)) {
+    return;
+  }
+  Arrays m(space);
+  ASSERT_TRUE(m.ok());
   for (const TransportScheme scheme : kBoth) {
     for (const double r : {std::numeric_limits<double>::infinity(),
                            -std::numeric_limits<double>::infinity()}) {
-      EXPECT_EQ(imce::TransportStep(space, scheme, r, m.A(0, 4, space),
-                                    m.B(0, 4, space))
-                    .code(),
-                ErrorCode::kInvalidArgument);
+      EXPECT_EQ(
+          imce::TransportStep(space, scheme, r, m.A(0, 4), m.B(0, 4)).code(),
+          ErrorCode::kInvalidArgument);
     }
   }
   m.ExpectUnchanged();
@@ -689,14 +729,17 @@ TEST_P(InSpace, StepRefusesAnInfiniteCourantNumber) {
 // |r| > 1 (unstable): the smallest doubles above 1 in magnitude.
 TEST_P(InSpace, StepRefusesACourantNumberAboveOne) {
   const MemorySpace space = GetParam();
-  Arrays m;
+  if (!Runs(space)) {
+    return;
+  }
+  Arrays m(space);
+  ASSERT_TRUE(m.ok());
   const double above = std::nextafter(1.0, 2.0);
   for (const TransportScheme scheme : kBoth) {
     for (const double r : {above, -above}) {
-      EXPECT_EQ(imce::TransportStep(space, scheme, r, m.A(0, 4, space),
-                                    m.B(0, 4, space))
-                    .code(),
-                ErrorCode::kInvalidArgument);
+      EXPECT_EQ(
+          imce::TransportStep(space, scheme, r, m.A(0, 4), m.B(0, 4)).code(),
+          ErrorCode::kInvalidArgument);
     }
   }
   m.ExpectUnchanged();
@@ -706,15 +749,18 @@ TEST_P(InSpace, StepRefusesACourantNumberAboveOne) {
 // double below it, and the smallest subnormal).
 TEST_P(InSpace, StepRefusesACourantNumberBelowTheDomain) {
   const MemorySpace space = GetParam();
-  Arrays m;
+  if (!Runs(space)) {
+    return;
+  }
+  Arrays m(space);
+  ASSERT_TRUE(m.ok());
   const double below = std::nextafter(0x1p-500, 0.0);
   for (const TransportScheme scheme : kBoth) {
     for (const double r :
          {below, -below, std::numeric_limits<double>::denorm_min()}) {
-      EXPECT_EQ(imce::TransportStep(space, scheme, r, m.A(0, 4, space),
-                                    m.B(0, 4, space))
-                    .code(),
-                ErrorCode::kInvalidArgument);
+      EXPECT_EQ(
+          imce::TransportStep(space, scheme, r, m.A(0, 4), m.B(0, 4)).code(),
+          ErrorCode::kInvalidArgument);
     }
   }
   m.ExpectUnchanged();
@@ -724,16 +770,18 @@ TEST_P(InSpace, StepRefusesACourantNumberBelowTheDomain) {
 // a shifted overlap.
 TEST_P(InSpace, StepRefusesSharedMemory) {
   const MemorySpace space = GetParam();
-  Arrays m;
+  if (!Runs(space)) {
+    return;
+  }
+  Arrays m(space);
+  ASSERT_TRUE(m.ok());
   for (const TransportScheme scheme : kBoth) {
-    EXPECT_EQ(imce::TransportStep(space, scheme, 0.5, m.A(0, 4, space),
-                                  m.A(0, 4, space))
-                  .code(),
-              ErrorCode::kInvalidArgument);
-    EXPECT_EQ(imce::TransportStep(space, scheme, 0.5, m.A(0, 4, space),
-                                  m.A(3, 4, space))
-                  .code(),
-              ErrorCode::kInvalidArgument);
+    EXPECT_EQ(
+        imce::TransportStep(space, scheme, 0.5, m.A(0, 4), m.A(0, 4)).code(),
+        ErrorCode::kInvalidArgument);
+    EXPECT_EQ(
+        imce::TransportStep(space, scheme, 0.5, m.A(0, 4), m.A(3, 4)).code(),
+        ErrorCode::kInvalidArgument);
   }
   m.ExpectUnchanged();
 }
@@ -760,13 +808,14 @@ TEST_P(InSpace, StepRefusesAViewOfTheOtherSpace) {
 
 TEST_P(InSpace, DensityRefusesEmptyWeightsOrCells) {
   const MemorySpace space = GetParam();
-  Arrays m;
-  EXPECT_EQ(imce::Density(space, m.A(0, 4, space),
-                          View<double>(nullptr, 0, space), m.B(0, 2, space))
-                .code(),
+  if (!Runs(space)) {
+    return;
+  }
+  Arrays m(space);
+  ASSERT_TRUE(m.ok());
+  EXPECT_EQ(imce::Density(space, m.A(0, 0), m.W().Sub(0, 0), m.B(0, 2)).code(),
             ErrorCode::kShape);
-  EXPECT_EQ(imce::Density(space, m.A(0, 0, space), m.W(space), m.B(0, 0, space))
-                .code(),
+  EXPECT_EQ(imce::Density(space, m.A(0, 0), m.W(), m.B(0, 0)).code(),
             ErrorCode::kShape);
   m.ExpectUnchanged();
 }
@@ -775,28 +824,30 @@ TEST_P(InSpace, DensityRefusesEmptyWeightsOrCells) {
 // values for two weights and two cells are refused.
 TEST_P(InSpace, DensityRefusesALayoutOfTheWrongSize) {
   const MemorySpace space = GetParam();
-  Arrays m;
+  if (!Runs(space)) {
+    return;
+  }
+  Arrays m(space);
+  ASSERT_TRUE(m.ok());
   for (const index_t size : {3, 5}) {
-    EXPECT_EQ(
-        imce::Density(space, m.A(0, size, space), m.W(space), m.B(0, 2, space))
-            .code(),
-        ErrorCode::kShape);
+    EXPECT_EQ(imce::Density(space, m.A(0, size), m.W(), m.B(0, 2)).code(),
+              ErrorCode::kShape);
   }
   m.ExpectUnchanged();
 }
 
 TEST_P(InSpace, DensityRefusesSharedMemory) {
   const MemorySpace space = GetParam();
-  Arrays m;
-  EXPECT_EQ(imce::Density(space, m.A(0, 4, space), m.W(space), m.A(2, 2, space))
-                .code(),
+  if (!Runs(space)) {
+    return;
+  }
+  Arrays m(space);
+  ASSERT_TRUE(m.ok());
+  EXPECT_EQ(imce::Density(space, m.A(0, 4), m.W(), m.A(2, 2)).code(),
             ErrorCode::kInvalidArgument);
-  EXPECT_EQ(imce::Density(space, m.A(0, 4, space), m.W(space),
-                          View<double>(m.w.data(), 2, space))
-                .code(),
+  EXPECT_EQ(imce::Density(space, m.A(0, 4), m.W(), m.W()).code(),
             ErrorCode::kInvalidArgument);
   m.ExpectUnchanged();
-  EXPECT_EQ(m.w, (std::array<double, 2>{0.5, 0.5}));
 }
 
 TEST_P(InSpace, DensityRefusesAViewOfTheOtherSpace) {
@@ -817,41 +868,49 @@ TEST_P(InSpace, DensityRefusesAViewOfTheOtherSpace) {
 
 TEST_P(InSpace, MomentRefusesEmptyOrDifferentSizes) {
   const MemorySpace space = GetParam();
-  Arrays m;
-  EXPECT_EQ(imce::MidpointMoment(space, 1.0, m.A(0, 0, space), m.B(0, 0, space))
-                .status()
-                .code(),
-            ErrorCode::kShape);
-  EXPECT_EQ(imce::MidpointMoment(space, 1.0, m.A(0, 4, space), m.B(0, 3, space))
-                .status()
-                .code(),
-            ErrorCode::kShape);
+  if (!Runs(space)) {
+    return;
+  }
+  Arrays m(space);
+  ASSERT_TRUE(m.ok());
+  EXPECT_EQ(
+      imce::MidpointMoment(space, 1.0, m.A(0, 0), m.B(0, 0)).status().code(),
+      ErrorCode::kShape);
+  EXPECT_EQ(
+      imce::MidpointMoment(space, 1.0, m.A(0, 4), m.B(0, 3)).status().code(),
+      ErrorCode::kShape);
   m.ExpectUnchanged();
 }
 
 TEST_P(InSpace, MomentRefusesALengthThatIsNotFinite) {
   const MemorySpace space = GetParam();
-  Arrays m;
+  if (!Runs(space)) {
+    return;
+  }
+  Arrays m(space);
+  ASSERT_TRUE(m.ok());
   for (const double length : {std::numeric_limits<double>::quiet_NaN(),
                               std::numeric_limits<double>::infinity()}) {
-    EXPECT_EQ(
-        imce::MidpointMoment(space, length, m.A(0, 4, space), m.B(0, 4, space))
-            .status()
-            .code(),
-        ErrorCode::kInvalidArgument);
+    EXPECT_EQ(imce::MidpointMoment(space, length, m.A(0, 4), m.B(0, 4))
+                  .status()
+                  .code(),
+              ErrorCode::kInvalidArgument);
   }
   m.ExpectUnchanged();
 }
 
 TEST_P(InSpace, MomentRefusesALengthThatIsNotPositive) {
   const MemorySpace space = GetParam();
-  Arrays m;
+  if (!Runs(space)) {
+    return;
+  }
+  Arrays m(space);
+  ASSERT_TRUE(m.ok());
   for (const double length : {0.0, -1.0}) {
-    EXPECT_EQ(
-        imce::MidpointMoment(space, length, m.A(0, 4, space), m.B(0, 4, space))
-            .status()
-            .code(),
-        ErrorCode::kInvalidArgument);
+    EXPECT_EQ(imce::MidpointMoment(space, length, m.A(0, 4), m.B(0, 4))
+                  .status()
+                  .code(),
+              ErrorCode::kInvalidArgument);
   }
   m.ExpectUnchanged();
 }
@@ -860,14 +919,17 @@ TEST_P(InSpace, MomentRefusesALengthThatIsNotPositive) {
 // 2^500.
 TEST_P(InSpace, MomentRefusesALengthOutsideTheDomain) {
   const MemorySpace space = GetParam();
-  Arrays m;
+  if (!Runs(space)) {
+    return;
+  }
+  Arrays m(space);
+  ASSERT_TRUE(m.ok());
   for (const double length :
        {std::nextafter(0x1p-500, 0.0), std::nextafter(0x1p500, 0x1p501)}) {
-    EXPECT_EQ(
-        imce::MidpointMoment(space, length, m.A(0, 4, space), m.B(0, 4, space))
-            .status()
-            .code(),
-        ErrorCode::kInvalidArgument);
+    EXPECT_EQ(imce::MidpointMoment(space, length, m.A(0, 4), m.B(0, 4))
+                  .status()
+                  .code(),
+              ErrorCode::kInvalidArgument);
   }
   m.ExpectUnchanged();
 }
@@ -909,6 +971,62 @@ TEST_P(InSpace, DomainEndsAreAccepted) {
   ASSERT_TRUE(tiny.ok() && huge.ok());
   EXPECT_EQ(*tiny, 0x1p-500);
   EXPECT_EQ(*huge, 0x1p500);
+}
+
+// ---------------------------------------------------------------------------
+// No intermediate overflow inside the numeric domain (header, "Sums").
+
+// Fills `buffer` in its space: element i is `first` for i < `split`, else
+// `second`.
+Status Fill(const Buffer<double>& buffer, index_t split, double first,
+            double second) {
+  const View<double> v = buffer.view();
+  const imce::Launched filled = imce::ParallelFor(
+      buffer.space(), v.size(), {v},
+      [=] IMCE_HOST_DEVICE(index_t i) { v[i] = i < split ? first : second; });
+  if (!filled.ok()) {
+    return filled.status();
+  }
+  return imce::Fence(buffer.space());
+}
+
+// MidpointMoment over length 2^-500 of 2^24 cells with density and test
+// values 2^500: the products 2^1000 sum to 2^1024, which overflows a plain
+// sum, but the moment is exactly 2^-524 * 2^1024 = 2^500.
+TEST_P(InSpace, MomentDoesNotOverflowInsideTheDomain) {
+  const MemorySpace space = GetParam();
+  if (!Runs(space)) {
+    return;
+  }
+  constexpr index_t kCells = index_t{1} << 24U;
+  Result<Buffer<double>> values = imce::CreateBuffer<double>(space, kCells);
+  ASSERT_TRUE(values.ok());
+  ASSERT_TRUE(Fill(*values, kCells, 0x1p500, 0x1p500).ok());
+  Result<double> moment =
+      imce::MidpointMoment(space, 0x1p-500, values->view(), values->view());
+  ASSERT_TRUE(moment.ok());
+  EXPECT_EQ(*moment, 0x1p500);
+}
+
+// Density of one cell with 2^25 velocities, weights 2^500, intensities
+// 2^500 for the first half and -2^500 for the second: a plain sum overflows
+// after the first half and cannot recover, but the density is exactly 0.
+TEST_P(InSpace, DensityDoesNotOverflowInsideTheDomain) {
+  const MemorySpace space = GetParam();
+  if (!Runs(space)) {
+    return;
+  }
+  constexpr index_t kHalf = index_t{1} << 24U;
+  Result<Buffer<double>> f = imce::CreateBuffer<double>(space, 2 * kHalf);
+  Result<Buffer<double>> w = imce::CreateBuffer<double>(space, 2 * kHalf);
+  Result<Buffer<double>> rho = Place(space, {7.0});
+  ASSERT_TRUE(f.ok() && w.ok() && rho.ok());
+  ASSERT_TRUE(Fill(*f, kHalf, 0x1p500, -0x1p500).ok());
+  ASSERT_TRUE(Fill(*w, 2 * kHalf, 0x1p500, 0x1p500).ok());
+  ASSERT_TRUE(imce::Density(space, f->view(), w->view(), rho->view()).ok());
+  Result<std::vector<double>> density = Fetch(*rho);
+  ASSERT_TRUE(density.ok());
+  EXPECT_EQ(*density, (std::vector<double>{0.0}));
 }
 
 INSTANTIATE_TEST_SUITE_P(
