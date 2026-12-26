@@ -68,7 +68,7 @@ Updated 2026-12-26 · target IMCE v1.0 by 2027-07-11 (197 calendar days left)
 | CTX-K-SEMIDISCRETE | M3 | 2.5 | ✅ glued | Semidiscrete steppers and IMEX |
 | CTX-K-ESTIMATE-SPACETIME | M4 | 2 | · planned | Coupled space-time error estimate |
 | CTX-REF-D | M0 | 1.5 | ✅ glued | Independent references for D1 and D2 |
-| CTX-K-PHASE-SPACE | M2 | 3 | · planned | kernels.phase_space: layout, moments, transport |
+| CTX-K-PHASE-SPACE | M2 | 3 | ⛔ blocked | kernels.phase_space: layout, moments, transport |
 | CTX-K-AP-COMPOSITIONS | M3 | 3 | · planned | Explicit, IMEX and diffusion-AP compositions |
 | CTX-REF-E | M0 | 3.5 | · planned | References for the extended solver families |
 | CTX-S-ELLIPTIC | M5 | 2.5 | · planned | solvers.elliptic: heterogeneous diffusion |
@@ -181,6 +181,7 @@ Updated 2026-12-26 · target IMCE v1.0 by 2027-07-11 (197 calendar days left)
 - **CTX-F-FFT**: Lead decision needed (A1 providers): wiring the optional FFTW and cuFFT providers requires their entries in docs/dependencies.json (ADR 0016 rule 5), which stales 10 claims of four glued nodes (CTX-DEPS, CTX-F-LINALG, CTX-F-BLAS23, CTX-F-FACTOR; three dependency levels, estimated 12-18 h of re-verification); FFTW is also not installed on the machine (conda-forge or a source build). Options: (a) approve that cascade; (b) first change CTX-OS so a result naming docs/dependencies.json binds only the entries of its own node; (c) narrow A1 to the IMCE transforms and move the providers to a later node. The IMCE transforms (complex, real, DCT/DST I-IV, 1D-3D, host and device) are on blocked/CTX-F-FFT (47e4c70): Codex reviews 1-4 recorded, review 4 with no finding but the providers; no test round recorded yet.
 - **CTX-K-GEOMETRY**: Review 9 (EVD-GEOMETRY-REVIEW-9, report review-c6c03e6.md) returned findings 8, 32 and 36 a second time after the narrowed-A2 rewrite (reviews 8-9), with new findings 41-43, all rounding at a decision threshold: coincident-facet selection at the edge of the 2^-40 S_P band (8), an end distance that rounds to zero hiding a crossing (32), a parallel test from two rounded distances (41), a barycentric budget (36), the 2^-30 level-rounding bound untested at its precision (42), ToPolytope offset cancellation (43). Needs a lead decision: may each function's shape measure include its decision margins (parallel-facet offset gaps relative to S_P; end distance to the plane relative to S; direction sine from n.(q-p); simplex vertex magnitude over size for ToPolytope offsets), so these inputs are ill-shaped, or another narrowing. Work: blocked/CTX-K-GEOMETRY (3532e94).
 - **CTX-K-LINOP**: Lead decision needed on finding 5 of EVD-LINOP-REVIEW-1 and EVD-LINOP-REVIEW-2 (returned twice): in-domain data can overflow intermediate quantities (float entries 256 x 2^60 and 255 x -2^60, x = 2^60, alpha = 2^-60 give inf in any plain accumulation). Does the numeric domain rule of docs/OS.md allow the node's acceptance to carry a 'barring overflow or underflow of intermediate quantities' clause, or must every apply path be range-safe (scaled)? The work, with findings 1, 9, 10 and 11 fixed, is on blocked/CTX-K-LINOP (e2052c3).
+- **CTX-K-PHASE-SPACE**: Lead decision needed (same question as CTX-K-LINOP finding 5, PR #87): in-domain data can overflow intermediate quantities of Density and MidpointMoment (review 1 findings 1-2, EVD-PHASE-SPACE-REVIEW-1; returned a second time as N1-N2 of EVD-PHASE-SPACE-REVIEW-2: e.g. 2^24 products 2^1000 overflow a plain sum although the moment over length 2^-500 is 2^500; a two-group scaled sum still overflows on cancellation). Does the numeric domain rule of docs/OS.md allow the claim to carry a "barring overflow or underflow of intermediate quantities" clause, or must every sum be range-safe? Review 1 findings 3-7 are fixed and accepted by review 2; the work with plain sums is on blocked/CTX-K-PHASE-SPACE (5ee39c5); no test round recorded yet.
 
 ## Critical path
 
@@ -188,7 +189,6 @@ CTX-K-GEOMETRY → CTX-K-MESH-GRID → CTX-K-MESH-SIMPLEX → CTX-K-FEM → CTX-
 
 ## Next
 
-- start CTX-K-PHASE-SPACE (M2): kernels.phase_space: layout, moments, transport
 - start CTX-REF-E (M0): References for the extended solver families
 - start CTX-S-ELLIPTIC (M5): solvers.elliptic: heterogeneous diffusion
 - start CTX-K-ESTIMATE-SPACETIME (M4): Coupled space-time error estimate
@@ -196,11 +196,13 @@ CTX-K-GEOMETRY → CTX-K-MESH-GRID → CTX-K-MESH-SIMPLEX → CTX-K-FEM → CTX-
 - start CTX-F-DATAIO (M0): foundation.io: array, field, mesh and checkpoint files
 - start CTX-F-PERF (M0): Profiling, tracing and performance benchmarks
 - start CTX-F-PACKAGE (M0): Installation, export, components and hardening presets
+- start CTX-F-CONFIG (M0): foundation.io: configuration schema and command-line parsing
 
 ## Recent events
 
 | Time | Event | Node | Note |
 |---|---|---|---|
+| 2026-12-26T11:17:43+00:00 | status:blocked | CTX-K-PHASE-SPACE | Lead decision needed (same question as CTX-K-LINOP finding 5, PR #87): in-domain |
 | 2026-12-26T10:18:18+00:00 | glue | CTX-REF-D | 3ee085c50e21b4e605490c6d97f0c68667868199d226fdc1159f85ceb96e16d5 |
 | 2026-12-26T10:18:17+00:00 | claim:seal | CTX-REF-D | CLM-REFD-SCATTERING |
 | 2026-12-26T10:18:17+00:00 | claim:seal | CTX-REF-D | CLM-REFD-TRANSPORT |
@@ -215,4 +217,3 @@ CTX-K-GEOMETRY → CTX-K-MESH-GRID → CTX-K-MESH-SIMPLEX → CTX-K-FEM → CTX-
 | 2026-12-26T10:14:58+00:00 | evidence:fail | CTX-REF-D | EVD-REFD-REVIEW-2 review by codex |
 | 2026-12-26T10:14:02+00:00 | evidence:pass | CTX-REF-D | EVD-REFD-DIGEST-2 test by claude |
 | 2026-12-26T10:13:57+00:00 | evidence:pass | CTX-REF-D | EVD-REFD-MUTATION-2 test by claude |
-| 2026-12-26T10:13:41+00:00 | evidence:pass | CTX-REF-D | EVD-REFD-CHECK-2 test by claude |
