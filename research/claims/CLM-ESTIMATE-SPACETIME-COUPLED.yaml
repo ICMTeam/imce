@@ -68,17 +68,17 @@ statement: 'kernels.estimate.spacetime (spacetime.h) estimates the coupled spati
   balanced 44, space-dominated 63, time-dominated 31 and IMEX Euler balanced 13, time-dominated
   113, every effectivity between 0.98 and 3.05, exactly 6 below 1, all IMEX Euler time-dominated;
   with conjugate-gradient stage solves to the residual tolerance 1e-6 that the algebraic part
-  equals the residual sum of the finest integration solved again, positive and at most 1e-6
-  per stage solve, at most 1e-9 with elimination, and that the estimate is at least the true
-  error and at least the sum of its parts; and that the control from (128, 2) with tolerances
-  1e-2, 1e-3, 1e-4, 1e-5 and budgets of 2048 cells and 4096 steps on the 64 test controls
-  (every eps, delta, method and T = delta, 4 delta) has no false success (met with the true
-  error of the assessed observation, solved again, above the tolerance) and no false failure
-  (not met or unavailable with it within the tolerance), with met / not met 25/7 for IMEX
-  Euler and 28/4 for ARS(2,2,2), none unavailable, every not met at the tolerance 1e-5 with
-  an estimate above it. These are effectivities and outcomes of these cases, not a proof of
-  reliability. The tests run in cpu-debug and cpu-release with g++-15 and clang++-21; the
-  public header compiles with exceptions disabled (imce.kernels.estimate.spacetime.no_exceptions),
+  is within 1e-12 relative of the residual sum of the finest integration solved again, positive
+  and at most 1e-6 per stage solve, at most 1e-9 with elimination, and that the estimate is
+  at least the true error and at least the sum of its parts; and that the control from (128,
+  2) with tolerances 1e-2, 1e-3, 1e-4, 1e-5 and budgets of 2048 cells and 4096 steps on the
+  64 test controls (every eps, delta, method and T = delta, 4 delta) has no false success
+  (met with the true error of the assessed observation, solved again, above the tolerance)
+  and no false failure (not met or unavailable with it within the tolerance), with met / not
+  met 25/7 for IMEX Euler and 28/4 for ARS(2,2,2), none unavailable, every not met at the
+  tolerance 1e-5 with an estimate above it. These are effectivities and outcomes of these
+  cases, not a proof of reliability. The tests run in cpu-debug and cpu-release with g++-15
+  and clang++-21; the public header compiles with exceptions disabled (imce.kernels.estimate.spacetime.no_exceptions),
   Doxygen reports no warning for it (imce.kernels.estimate.spacetime.docs), and the module
   passes the repository''s clang-format, clang-tidy and SPDX checks in the full build of the
   kernels layer. The work is on the host only.'

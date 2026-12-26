@@ -386,7 +386,10 @@ TEST(SpaceTimeReference, AlgebraicErrorEntersTheEstimate) {
     double alpha = -1.0;
     Observer again(iterative);
     ASSERT_TRUE(again(512, 32, ViewOf(finest), alpha).ok());
-    EXPECT_EQ(Value(i.assessment.algebraic()), alpha);
+    // Within 1e-12 relative: the two integrations are the same code inlined
+    // at two call sites, whose rounding may differ where the compiler fuses
+    // multiplications and additions.
+    EXPECT_NEAR(Value(i.assessment.algebraic()), alpha, 1e-12 * alpha);
     EXPECT_GT(alpha, 0.0);
     EXPECT_LE(alpha, 1e-6 * 32.0 * TimeOrder(method));
     EXPECT_LE(Value(d.assessment.algebraic()), 1e-9);
