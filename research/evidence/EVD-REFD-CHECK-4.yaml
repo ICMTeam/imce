@@ -1,0 +1,30 @@
+kind: Evidence
+id: EVD-REFD-CHECK-4
+type: test
+by: claude
+verdict: pass
+commit: 88ea56dae01295f09c7747b9f56461c8bfbfac5b
+command: python3 -I -B benchmarks/references/D/reference_d.py --interface research/interfaces/ref-D.json
+recorded_at: '2026-12-26T10:17:14+00:00'
+sources:
+- path: .imce-evidence/CTX-REF-D/check-4.json
+  sha256: 7d35654f1f85655ab03866a4b87d50d7c09b32083ec81873def32c882d3c6094
+  size: 4652
+  excerpt: "    \"midpoint quadrature error\": {\n   \"pass\": true,\n   \"pass\"\
+    : true,\n   \"pass\": true,\n   \"pass\": true,\n   \"pass\": true,\n   \"pass\"\
+    : true,\n   \"pass\": true,\n   \"pass\": true,\n   \"pass\": true,\n   \"pass\"\
+    : true,\n   \"pass\": true,\n   \"pass\": true,\n   \"pass\": true,\n   \"pass\"\
+    : true,\n   \"pass\": true,\n   \"pass\": true,\n   \"pass\": true,\n \"failed\"\
+    : [],\n \"verdict\": \"pass\""
+tested_inputs:
+  benchmarks/references/D: 0aada6f8c03ead96bdb3987ef70689bff048d5f1123436be42aa2bbb18afd150
+  research/interfaces/ref-D.json: 5d31f9111cb5cc83b1d7d752c0a0d27061ca319eabf7fb0cfd896369b4ea4aa8
+supports:
+- CLM-REFD-TRANSPORT
+- CLM-REFD-SCATTERING
+claim_specs:
+  CLM-REFD-TRANSPORT: ef88b171c86ffb6044e293ef6ed5607b26fdad58bd45f302977f366a5e143a88
+  CLM-REFD-SCATTERING: 0cdc49189c6f5cfe38ca4ac9dfb58ed3453336a678c9b22acb4e09033de486a3
+input_exports:
+  CTX-OS: 584005c1617e4817c8646978efac1a605c736d3b27f09ecef49a1d9786846724
+subject: 79acee95675ba855fd0f2fa64938736dd60138e9e5a2c5797f7939aac43f5db5

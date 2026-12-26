@@ -26,6 +26,6 @@ inputs:
 - benchmarks/references/D
 - research/interfaces/ref-D.json
 evidence:
-- EVD-REFD-CHECK-3
-- EVD-REFD-MUTATION-3
-- EVD-REFD-DIGEST-3
+- EVD-REFD-CHECK-4
+- EVD-REFD-MUTATION-4
+- EVD-REFD-DIGEST-4
