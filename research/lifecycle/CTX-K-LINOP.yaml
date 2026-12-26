@@ -1,0 +1,8 @@
+status: blocked
+blocked_reason: 'Lead decision needed on finding 5 of EVD-LINOP-REVIEW-1 and EVD-LINOP-REVIEW-2
+  (returned twice): in-domain data can overflow intermediate quantities (float entries
+  256 x 2^60 and 255 x -2^60, x = 2^60, alpha = 2^-60 give inf in any plain accumulation).
+  Does the numeric domain rule of docs/OS.md allow the node''s acceptance to carry
+  a ''barring overflow or underflow of intermediate quantities'' clause, or must
+  every apply path be range-safe (scaled)? The work, with findings 1, 9, 10 and
+  11 fixed, is on blocked/CTX-K-LINOP (e2052c3).'
