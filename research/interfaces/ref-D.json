@@ -1,0 +1,63 @@
+{
+  "context": "CTX-REF-D",
+  "path": "benchmarks/references/D",
+  "sha256": "0aada6f8c03ead96bdb3987ef70689bff048d5f1123436be42aa2bbb18afd150",
+  "digest_rule": "tools/imce-os directory hash of benchmarks/references/D (OVL-REFD-TRANSPORT, OVL-REFD-KINETIC check it with digest_of)",
+  "files": {
+    "SHA256SUMS": "177958fb4bfb07e1d1d6b35d0e39dfd7f8efc50e91bdcae0e3f87804379c868e",
+    "cases.json": "764ccb46c989bdb4610eef7e9204cdd6d2c14eb1044d3cd99953bb4510c4c52f",
+    "expected.json": "53c2240deb285f5b2123e1226e378635569092b761f7b283eb93cac0467193f4",
+    "mutation_test.py": "c2ea0d21c3c969e13066d8406bb14b8841e9c2bad4dd233da453e2da3e543cfe",
+    "reference_d.py": "12c7f9188edc5fce7211cce54cafdee9bfd081265c8d6773673b51bb80774d25"
+  },
+  "check_command": "python3 -I -B benchmarks/references/D/reference_d.py --interface research/interfaces/ref-D.json",
+  "mutation_test_command": "python3 -I -B benchmarks/references/D/mutation_test.py",
+  "independent_of": "IMCE C++ code; Python standard library only",
+  "d1": {
+    "problem": "f_t + v f_x = 0 on the periodic unit interval, v = -1 and +1 with weights 1/2, f_v(0, x) = 1 + cos(2 pi x)/2; J(t) = int_0^1 rho cos(2 pi x) dx = cos(2 pi t)/4",
+    "t": "1/8",
+    "exact_moment": "sqrt(2)/8",
+    "cfl": "1/2",
+    "cells": [
+      32,
+      64,
+      128,
+      256
+    ],
+    "target": "0.001",
+    "fourier_errors": {
+      "32": {
+        "upwind": 0.006696154420668134,
+        "lax_wendroff": 0.0006155107082026558
+      },
+      "64": {
+        "upwind": 0.003376357897528362,
+        "lax_wendroff": 0.00016083846435195888
+      },
+      "128": {
+        "upwind": 0.0016958090597801391,
+        "lax_wendroff": 4.103095733183046e-05
+      },
+      "256": {
+        "upwind": 0.000849883964957112,
+        "lax_wendroff": 1.0357220230778234e-05
+      }
+    }
+  },
+  "d2": {
+    "problem": "A'' + A'/eps^2 + (2 pi/eps)^2 A = 0, A(0) = 1, A'(0) = 0; density cosine moment A(t)/4",
+    "t": "1/32",
+    "reference": "80-digit scaling-and-squaring matrix exponential",
+    "tolerance": "2e-15",
+    "quarter_A": {
+      "1": 0.24524593799306832,
+      "0.1": 0.08342433618290343,
+      "0.01": 0.07273613736068216,
+      "0.004": 0.0727924879938288,
+      "0.001": 0.07280256161836494
+    },
+    "limit_quarter": "0.07280323330",
+    "points": 361
+  },
+  "reference_error_allowance": 8.061182208259788e-16
+}

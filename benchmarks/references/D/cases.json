@@ -1,0 +1,42 @@
+{
+  "comment": "Frozen inputs of benchmarks D1 and D2 (CTX-REF-D). Edited only by reopening CTX-REF-D; reference_d.py checks every invariant and SHA256SUMS pins the bytes.",
+  "sources": [
+    "docs/mathematics/benchmarks.md#d1-periodic-free-transport-at-m4",
+    "docs/mathematics/benchmarks.md#d2-scattering-across-kinetic-regimes-at-m4"
+  ],
+  "digits": 80,
+  "d1": {
+    "problem": "f_t + v f_x = 0 on the periodic unit interval, v = -1 and +1 with weights 1/2, f_v(0, x) = 1 + cos(2 pi x)/2; J(t) = int_0^1 rho cos(2 pi x) dx = cos(2 pi t)/4",
+    "t": "1/8",
+    "exact_moment": "sqrt(2)/8",
+    "cfl": "1/2",
+    "cells": [32, 64, 128, 256],
+    "target": "0.001",
+    "schemes": {
+      "upwind": "G = 1 - r (1 - exp(-i theta))",
+      "lax_wendroff": "G = 1 - i r sin(theta) + r^2 (cos(theta) - 1)"
+    },
+    "fourier_cells": 32,
+    "fourier_errors": {
+      "upwind": "0.00669615442",
+      "lax_wendroff": "0.000615510708"
+    }
+  },
+  "d2": {
+    "problem": "A'' + A'/eps^2 + (2 pi/eps)^2 A = 0, A(0) = 1, A'(0) = 0; density cosine moment A(t)/4",
+    "t": "1/32",
+    "named_epsilons": ["1", "0.1", "0.01", "0.004", "0.001"],
+    "critical_k": [3, 4, 5, 6, 7, 8, 9],
+    "critical_rule": "eps = (1 + side 10^-k) / (4 pi) in binary64, side = +1 and -1",
+    "sweep": {"count": 241, "rule": "eps_j = 10^(-3 + 3 j / 240) in binary64, j = 0 .. 240"},
+    "st_one": {"count": 101, "rule": "eps_j = eps_1 (1 + (j - 50) 10^-4) in binary64, j = 0 .. 100, eps_1 the root of s t = 1 at 80 digits"},
+    "tolerance": "2e-15",
+    "documented": {
+      "quarter_A": {"1": "0.2452459380", "0.1": "0.08342433618", "0.01": "0.07273613736", "0.004": "0.07279248799", "0.001": "0.07280256162"},
+      "st": {"1": "0.196", "0.1": "1.189", "0.01": "155.011", "0.004": "975.328", "0.001": "15623.8"},
+      "critical_quarter_A": ["0.07349036", "0.07353619"],
+      "critical_st": ["1.1e-4", "1.1e-1"],
+      "limit_quarter": "0.07280323330"
+    }
+  }
+}

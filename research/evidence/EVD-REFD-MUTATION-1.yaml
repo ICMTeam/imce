@@ -1,0 +1,30 @@
+kind: Evidence
+id: EVD-REFD-MUTATION-1
+type: test
+by: claude
+verdict: pass
+commit: 2d1bf3c985265cd6c7f0b28dce72ae0ae6fee349
+command: python3 -I -B benchmarks/references/D/mutation_test.py
+recorded_at: '2026-12-26T10:09:27+00:00'
+sources:
+- path: .imce-evidence/CTX-REF-D/mutation-1.json
+  sha256: a6b0c09159d34bb3a2647443e5b710dbbf299162cd1338e5e253eabac6ca4f30
+  size: 3494
+  excerpt: "   \"pass\": true,\n   \"failed\": [\n   \"pass\": true,\n   \"failed\"\
+    : [\n   \"pass\": true,\n   \"failed\": [\n   \"pass\": true,\n   \"failed\"\
+    : [\n   \"pass\": true,\n   \"failed\": [\n   \"pass\": true,\n   \"failed\"\
+    : [\n   \"pass\": true,\n   \"failed\": [\n   \"pass\": true,\n   \"failed\"\
+    : [\n   \"pass\": true,\n   \"failed\": [\n \"failed\": [],\n \"verdict\": \"\
+    pass\""
+tested_inputs:
+  benchmarks/references/D: ce3113fcba24ed493aa57aebf2a91a883ac4b7058ab37547f5f81c972756d29f
+  research/interfaces/ref-D.json: 328d5f040d6a019058c0e5a755a09e12f98b41ae2e35c62d162dc9f108383df6
+supports:
+- CLM-REFD-TRANSPORT
+- CLM-REFD-SCATTERING
+claim_specs:
+  CLM-REFD-TRANSPORT: e048c5c3711bfd28c210a3168265f6284a980861e91c31687e24356dededd4ef
+  CLM-REFD-SCATTERING: de2ef4a842928a27b31ac6378cf607432e73a0eea4d12e97d1d8363d0696c73d
+input_exports:
+  CTX-OS: 584005c1617e4817c8646978efac1a605c736d3b27f09ecef49a1d9786846724
+subject: a81266f96683dfd013ec59d69f83eeab6984a466c5c7dbaa54613fe9b2e80c09

@@ -1,0 +1,47 @@
+kind: Evidence
+id: EVD-REFD-DIGEST-4
+type: test
+by: claude
+verdict: pass
+commit: 88ea56dae01295f09c7747b9f56461c8bfbfac5b
+command: 'python3 -I -B -c ''import hashlib, json, sys
+
+  from pathlib import Path
+
+  sys.path.insert(0, "tools")
+
+  from imce_os.model import hash_path
+
+  i = json.loads(Path("research/interfaces/ref-D.json").read_text())
+
+  d = hash_path(Path(".").resolve(), "benchmarks/references/D")
+
+  f = {n: hashlib.sha256(Path("benchmarks/references/D", n).read_bytes()).hexdigest()
+  for n in sorted(i["files"])}
+
+  s = sorted(p.name for p in Path("benchmarks/references/D").iterdir())
+
+  ok = i["sha256"] == d and f == i["files"] and s == sorted(i["files"])
+
+  print(json.dumps({"stated": i["sha256"], "computed": d, "files_equal": f == i["files"],
+  "listing": s, "result": "pass" if ok else "fail"}, indent=1))
+
+  sys.exit(0 if ok else 1)'''
+recorded_at: '2026-12-26T10:17:33+00:00'
+sources:
+- path: .imce-evidence/CTX-REF-D/digest-4.json
+  sha256: cf9f21f9bede897a4670d4c0b10ef71e4daf5832b4202df9eef98f8e7d3fd862
+  size: 314
+  excerpt: ' "result": "pass"'
+tested_inputs:
+  benchmarks/references/D: 0aada6f8c03ead96bdb3987ef70689bff048d5f1123436be42aa2bbb18afd150
+  research/interfaces/ref-D.json: 5d31f9111cb5cc83b1d7d752c0a0d27061ca319eabf7fb0cfd896369b4ea4aa8
+supports:
+- CLM-REFD-TRANSPORT
+- CLM-REFD-SCATTERING
+claim_specs:
+  CLM-REFD-TRANSPORT: ef88b171c86ffb6044e293ef6ed5607b26fdad58bd45f302977f366a5e143a88
+  CLM-REFD-SCATTERING: 0cdc49189c6f5cfe38ca4ac9dfb58ed3453336a678c9b22acb4e09033de486a3
+input_exports:
+  CTX-OS: 584005c1617e4817c8646978efac1a605c736d3b27f09ecef49a1d9786846724
+subject: 79acee95675ba855fd0f2fa64938736dd60138e9e5a2c5797f7939aac43f5db5

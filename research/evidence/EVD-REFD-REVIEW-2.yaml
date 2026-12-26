@@ -1,0 +1,24 @@
+kind: Evidence
+id: EVD-REFD-REVIEW-2
+type: review
+by: codex
+verdict: fail
+commit: 4387a9a0cf285013e2d44b4c179c0f53856c1036
+command: tools/imce-os review CTX-REF-D (codex exec --sandbox read-only, effort
+  medium)
+recorded_at: '2026-12-26T10:14:58+00:00'
+sources:
+- path: research/evidence/files/CTX-REF-D/review-2.md
+  sha256: 3ce27423ef5689ee76abf008d06847bea73a511c4f9b782980eef67c2c5b2010
+tested_inputs:
+  benchmarks/references/D: 0b72ba3c23ab800a460350ad25cdd77dcf02722faa5fb8607d1f0a6fab3b39a6
+  research/interfaces/ref-D.json: 1458ffa0819f7feb4eb0bdb40cca348bb8578f9f09569f3bcf296bf0e815aaee
+supports:
+- CLM-REFD-TRANSPORT
+- CLM-REFD-SCATTERING
+claim_specs:
+  CLM-REFD-TRANSPORT: e326a67716899e232745ecac54b9d9c71cb28b854b487da6966c5d44b87f495a
+  CLM-REFD-SCATTERING: 49ae19b4e896409583b526bd6b8d8c5796da13fc5d84d959e06cc07e2e42d7be
+input_exports:
+  CTX-OS: 584005c1617e4817c8646978efac1a605c736d3b27f09ecef49a1d9786846724
+subject: cd75c3b3fef167d157575af0244af2f7e65d22cd3b02092544b9a6f048b387c9

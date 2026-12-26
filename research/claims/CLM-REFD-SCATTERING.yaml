@@ -1,0 +1,52 @@
+kind: Claim
+id: CLM-REFD-SCATTERING
+context: CTX-REF-D
+acceptance: A2
+statement: 'benchmarks/references/D/reference_d.py (standard library only, no IMCE
+  code) shows for benchmark D2 (A''''+A''/ε²+(2π/ε)²A=0, A(0)=1, A''(0)=0, t=1/32)
+  that the three-regime binary64 evaluator of benchmarks.md (oscillatory for s²<0,
+  factored hyperbolic for s t≤1, scaled two-root form with λ1=ω²/λ2 for s t>1, Taylor
+  sinc and sinhc below 1e-3) agrees with an 80-digit scaling-and-squaring matrix
+  exponential of the 2 by 2 first-order system to relative 2e-15 (the tolerance
+  fixed in the script) at each of 361 binary64 ε: 1, 0.1, 0.01, 0.004 and 0.001,
+  (1±10^-k)/(4π) for k=3..9 (both sides of critical damping, with the oscillatory
+  and the overdamped Taylor branches exercised), 241 values 10^(-3+3j/240) and 101
+  values around s t=1 on both sides, where the second and third rows also agree
+  within 2e-15; that the matrix exponential agrees with the 80-digit closed form
+  within 1e-60 at every ε, the closed form satisfying the equation (80-digit central
+  differences), A(0)=1 and A''(0)=0 at the named and critical ε and the evaluator
+  returning A(0)=1; that the regimes are as documented, binary64 cosh(s t) overflows
+  at ε=0.004 while the evaluator is finite, the documented A(1/32)/4, s t, near-critical
+  ranges and limit e^(-4π²/32)/4=0.07280323330 are reproduced to their printed digits
+  and |A/4-limit| decreases over ε=0.01, 0.004, 0.001 to below 1e-6; that cases.json
+  equals, field for field (sources, sampling rules and documented figures included),
+  the specification fixed in the script, expected.json equals a fresh computation
+  (relative 1e-13, references 1e-28, each ε exactly), every stored relative error
+  equals the error of the stored amplitude recomputed against the fresh reference
+  (rounded to its 31 stored significant digits) at exactly the same binary64 ε and
+  is within 2e-15, and the allowance equals their maximum, SHA256SUMS pins the four
+  files, the directory holds only them and research/interfaces/ref-D.json states
+  exactly the exported facts with the directory digest the overlaps check. benchmarks/references/D/mutation_test.py
+  shows that each listed D2 defect (λ1=μ+s, the two-root form below s t=1, the factored
+  form above it, a wrong sinc sign, a Taylor cut of 1, a truncated matrix exponential,
+  a wrong closed form, a dropped ε or k, another t, a loosened tolerance, a wrong
+  documented figure, stored values moved by relative 1e-12, 5e-14 (inside the recomputation
+  tolerance) or 1e-20 and a stored ε moved by relative 5e-14, with checksums refreshed,
+  a linear sweep rule in cases.json, a stale checksum, an extra file, a wrong interface
+  field) makes the check fail with the checks it names. This is what the checks
+  show on the recorded host, not a proof.'
+status: verified
+inputs:
+- benchmarks/references/D
+- research/interfaces/ref-D.json
+evidence:
+- EVD-REFD-CHECK-4
+- EVD-REFD-MUTATION-4
+- EVD-REFD-DIGEST-4
+- EVD-REFD-REVIEW-4
+input_hashes:
+  claim: 05d344e282873fc9160e2ee84cffdbe65ad3862b6a682916404c08f5f81bbb16
+  benchmarks/references/D: 0aada6f8c03ead96bdb3987ef70689bff048d5f1123436be42aa2bbb18afd150
+  research/interfaces/ref-D.json: 5d31f9111cb5cc83b1d7d752c0a0d27061ca319eabf7fb0cfd896369b4ea4aa8
+sealed_at: '2026-12-26T10:18:17+00:00'
+sealed_commit: 1498c517a585f28a2d80e72214bd4adcc2e4a2f1
