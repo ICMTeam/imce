@@ -1,0 +1,48 @@
+{
+  "module": "kernels.algebra",
+  "context": "CTX-K-LINOP",
+  "headers": [
+    "imce/kernels/algebra/linear_operator.h",
+    "imce/kernels/algebra/matrix_operators.h",
+    "imce/kernels/algebra/composite_operators.h"
+  ],
+  "scalars": [
+    "float",
+    "double"
+  ],
+  "interface": "LinearOperator",
+  "methods": [
+    "Apply",
+    "Diagonal",
+    "rows",
+    "cols",
+    "space"
+  ],
+  "types": [
+    "DenseOperator",
+    "BandedOperator",
+    "SparseOperator",
+    "CallbackOperator",
+    "SumOperator",
+    "ProductOperator",
+    "ShiftOperator",
+    "BlockOperator",
+    "NoDiagonal"
+  ],
+  "functions": [
+    "InOperatorDomain",
+    "MakeDenseOperator",
+    "MakeBandedOperator",
+    "MakeSparseOperator",
+    "MakeCallbackOperator",
+    "MakeSumOperator",
+    "MakeProductOperator",
+    "MakeShiftOperator",
+    "MakeBlockOperator"
+  ],
+  "apply": "y <- alpha op(A) x + beta y, op(A) = A or A^T; beta = 0 does not read y; alpha = 0 or an empty inner extent sets y <- beta y; completes before it returns",
+  "diagonal": "d_i = A_ii for i < min(m, n); dense, banded and sparse from storage, callbacks by function or probing, products by probing, blocks when every present block the diagonal crosses starts at the same row and column",
+  "spaces": "host and device: every operator lives in one MemorySpace and takes vectors there; device work needs translation units compiled by the device compiler",
+  "domain": "scalar parameters zero or finite with magnitude in [2^-500, 2^500] (double), [2^-60, 2^60] (float); refused otherwise with kInvalidArgument",
+  "foundation": "Gemv and Gbmv of foundation.linalg; SparseMv, SparseTranspose and ToSpace of foundation.sparse; ParallelFor and Fence of foundation.runtime"
+}
