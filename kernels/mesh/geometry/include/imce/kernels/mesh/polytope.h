@@ -19,19 +19,33 @@
  *
  * Shape measures (threshold kGeometryShapeThreshold @f$\theta@f$):
  *
+ * - MakePolytope, ToPolytope, IntersectPolytopes, Polytope::Facet and
+ *   Polytope::scale: 1 (every input is well-shaped). They only normalise
+ *   or copy half-spaces: a stored normal agrees with @f$n / |n|@f$
+ *   absolutely and a stored offset with @f$b / |n|@f$ relative to its
+ *   magnitude, within @f$\tau@f$; ToPolytope stores the shape's own unit
+ *   normals and IntersectPolytopes copies the stored half-spaces exactly.
+ *   Their refusals (a count outside 1 to kPolytopeMaxFacets, a zero normal,
+ *   an offset beyond kPolytopeMaxOffset, a number outside the domain) are
+ *   structural checks of validity, not numerical degeneracy.
  * - Polytope::Level and Polytope::Classify: 1 (every polytope).
- * - PolytopeMeasure: @f$q = \sigma \delta\, d / S_P@f$, where @f$d@f$ is the
- *   diameter of @f$P@f$ (@f$q = 0@f$ for an empty @f$P@f$), @f$\sigma@f$
- *   the smallest nonzero sine of the angle between two facet normals
- *   (1 when there is none or @f$D = 1@f$), and @f$\delta@f$ the smallest
- *   nonzero @f$|\det(\hat n_i, \hat n_j, \hat n_k)|@f$ of three facet
- *   normals (@f$D = 3@f$; 1 otherwise). Exactly parallel or opposite
- *   normals (sine 0) and exactly coplanar triples (determinant 0) are
- *   allowed: boxes, slabs and prisms are well-shaped. The accuracy scale
- *   of the measure is @f$d^D@f$.
- * - MakePolytopeMap and PolytopeMap: @f$q = g / \max(|c|_\infty, S_P, d)@f$
- *   with @f$g = \min_i (\hat b_i - \hat n_i \cdot c)@f$ the distance of the
- *   centre @f$c@f$ from the nearest facet hyperplane.
+ * - PolytopeMeasure: @f$q = \sigma \delta \min(1, d / S_P)@f$, where
+ *   @f$d@f$ is the diameter of @f$P@f$ (@f$q = 0@f$ for an empty @f$P@f$),
+ *   @f$\sigma@f$ the smallest nonzero sine of the angle between two facet
+ *   normals (1 when there is none or @f$D = 1@f$), and @f$\delta@f$ the
+ *   smallest nonzero @f$|\det(\hat n_i, \hat n_j, \hat n_k)|@f$ of three
+ *   facet normals (@f$D = 3@f$; 1 otherwise). So @f$q \ge \theta@f$
+ *   requires @f$\sigma \ge \theta@f$ and @f$\delta \ge \theta@f$.
+ *   Exactly parallel or opposite normals (sine 0) and exactly coplanar
+ *   triples (determinant 0) are allowed: boxes, slabs and prisms are
+ *   well-shaped. The accuracy scale of the measure is @f$d^D@f$.
+ * - MakePolytopeMap and PolytopeMap:
+ *   @f$q = \sigma \delta\, g / \max(|c|_\infty, S_P, d)@f$ with
+ *   @f$g = \min_i (\hat b_i - \hat n_i \cdot c)@f$ the distance of the
+ *   centre @f$c@f$ from the nearest facet hyperplane. The forward map's
+ *   accuracy scale is @f$S_m \max(1, |u|_\infty)@f$ with
+ *   @f$S_m = \max(|c|_\infty, d)@f$; the inverse's is
+ *   @f$\max(1, |u|_\infty)@f$.
  * @ingroup imce_kernels
  */
 #ifndef IMCE_KERNELS_MESH_POLYTOPE_H_
@@ -315,9 +329,13 @@ struct LasserreConstraint {
 };
 
 /**
- * @brief The sine below which a restricted constraint is taken as parallel
- *   to the subspace, @f$2^{-30}@f$ (inside the ill-shaped range: every
- *   nonzero sine of a well-shaped polytope is at least @f$\theta@f$).
+ * @brief The length below which a restricted constraint is taken as
+ *   parallel to the subspace, @f$2^{-30}@f$. Restricted to a facet, a
+ *   normal has length the sine @f$\ge \sigma@f$ of its angle with the
+ *   facet's; restricted further to an edge (3D), length
+ *   @f$|\det(\hat n_i, \hat n_j, \hat n_k)| / \sin \ge \delta@f$. A
+ *   well-shaped polytope has @f$\sigma, \delta \ge \theta@f$, so every
+ *   length is either at least @f$\theta@f$ or exactly 0 up to rounding.
  */
 inline constexpr double kParallelSine = 0x1p-30;
 
@@ -452,9 +470,11 @@ template <std::size_t D>
  * @param[in] e The basis @f$E@f$.
  * @param[in] band The coincidence band.
  * @param[out] face The @f$m - 1@f$ restricted constraints.
- * @return False when an earlier constraint coincides with constraint
- *   @f$i@f$ (same direction and offset within the band), so that this face
- *   is counted once, by the earlier one; true otherwise.
+ * @return False when a constraint @f$j@f$ of the same direction and
+ *   offset within the band is tighter (@f$c_j < c_i@f$), or equal and
+ *   earlier: of each such group of coincident constraints exactly the
+ *   tightest (the first among equals) is counted, whatever the order;
+ *   true otherwise.
  */
 template <std::size_t K>
 [[nodiscard]] bool RestrictToFace(const LasserreConstraint<K>* cons,
@@ -463,7 +483,7 @@ template <std::size_t K>
                                   double band,
                                   LasserreConstraint<K - 1>* face) noexcept {
   const GeometryPoint<K>& ai = cons[i].a;
-  bool first = true;
+  bool counted = true;
   std::size_t n = 0;
   for (std::size_t j = 0; j < m; ++j) {
     if (j == i) {
@@ -482,15 +502,19 @@ template <std::size_t K>
     const double len = Norm(f.a);
     f.parallel = len <= kParallelSine;
     if (f.parallel) {
-      if (cosine > 0.0 && std::fabs(f.c) <= band && j < i) {
-        first = false;
+      // The difference of the offsets is antisymmetric in (i, j) even after
+      // rounding, so exactly one member of a coincident group survives.
+      const double d = cons[j].c - cons[i].c;
+      if (cosine > 0.0 && std::fabs(d) <= band &&
+          (d < 0.0 || (d == 0.0 && j < i))) {
+        counted = false;
       }
     } else {
       f.a = Scale(f.a, 1.0 / len);
       f.c /= len;
     }
   }
-  return first;
+  return counted;
 }
 
 /**
@@ -517,6 +541,17 @@ template <std::size_t D, std::size_t K>
   if constexpr (K == 1) {
     return LasserreInterval<D>(cons, m, frame, state);
   } else {
+    // Every parallel constraint is satisfied here: with no other one the
+    // set is all of R^K, a nonempty face of the polytope, so it is
+    // unbounded.
+    bool bounding = false;
+    for (std::size_t j = 0; j < m; ++j) {
+      bounding = bounding || !cons[j].parallel;
+    }
+    if (!bounding) {
+      state.unbounded = true;
+      return 0.0;
+    }
     double total = 0.0;
     std::array<LasserreConstraint<K - 1>, kPolytopeMaxFacets> face{};
     for (std::size_t i = 0; i < m; ++i) {
@@ -724,9 +759,10 @@ class PolytopeMap {
  * @param[in] polytope The polytope.
  * @param[in] centre The centre, strictly inside.
  * @return The map; kInvalidArgument for a centre coordinate outside the
- *   domain or a centre within @f$\tau S@f$ of a facet hyperplane or outside
- *   (@f$S = \max(|c|_\infty, S_P)@f$); kNumerical for an unbounded
- *   polytope.
+ *   domain (checked first) or a centre within @f$\tau S@f$ of a facet
+ *   hyperplane or outside (@f$S = \max(|c|_\infty, S_P)@f$); kNumerical
+ *   for an unbounded polytope (or, below the shape threshold, one that may
+ *   be taken as such).
  * @ingroup imce_kernels
  */
 template <std::size_t Dim>

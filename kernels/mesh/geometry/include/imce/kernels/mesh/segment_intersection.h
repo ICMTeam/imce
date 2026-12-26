@@ -9,22 +9,36 @@
  * segments' end points and the hyperplane's normalised offset) and
  * @f$\beta = \tau S@f$ the band.
  *
+ * - **Hyperplane.** MakeHyperplane, Hyperplane::normal, offset and
+ *   SignedDistance: shape measure 1 (every input is well-shaped). The
+ *   stored normal agrees with @f$n / |n|@f$ absolutely and the stored
+ *   offset with @f$b / |n|@f$ relative to its magnitude, within @f$\tau@f$;
+ *   the signed distance agrees with @f$\hat n \cdot x - \hat b@f$ within
+ *   @f$\tau \max(|\hat b|, |x|_\infty)@f$. The refusals of a zero normal
+ *   and of an offset beyond kHyperplaneMaxOffset are structural checks of
+ *   validity, not numerical degeneracy.
  * - **Segment and hyperplane.** Shape measure: the sine @f$s@f$ of the
  *   angle between the segment and the hyperplane,
  *   @f$|\hat n \cdot (q - p)| / |q - p|@f$; well-shaped when
- *   @f$s \ge \theta@f$ or @f$s = 0@f$ (parallel). The result is kSegment
- *   when both ends are within @f$\beta@f$ of the hyperplane, kPoint when
- *   one is (that end, exactly) or when the ends lie on opposite sides
- *   beyond the band, kNone otherwise. So a segment that meets the
- *   hyperplane is never reported as kNone, and kNone is certain when every
- *   point of the segment is farther than @f$\beta@f$ from it (up to
- *   rounding, far below @f$\beta@f$).
+ *   @f$s \ge \theta@f$ or @f$s = 0@f$ (parallel). With @f$d_p, d_q@f$ the
+ *   computed signed distances of the ends: when they have strictly
+ *   opposite signs and the computed sine exceeds @f$2^{-30}@f$ the result
+ *   is kPoint at the crossing @f$p + t(q - p)@f$, @f$t = d_p / (d_p -
+ *   d_q)@f$, replaced by the end point itself, exactly, when it lies within
+ *   @f$\beta / 4@f$ of it; otherwise it is kSegment when both ends are
+ *   within @f$\beta@f$ of the hyperplane, kPoint when one is (that end,
+ *   exactly), kNone otherwise. So a segment that meets the hyperplane is
+ *   never reported as kNone, and kNone is certain when every point of the
+ *   segment is farther than @f$\beta@f$ from it (up to rounding, far below
+ *   @f$\beta@f$).
  * - **Two segments.** Shape measure: the sine @f$s@f$ of the angle between
  *   them; well-shaped when @f$s \ge \theta@f$ or @f$s = 0@f$ (parallel,
  *   which includes every pair in 1D). Segments that meet are reported as
  *   kPoint or kSegment; segments farther apart than @f$2\beta@f$ as kNone;
- *   in between either. A common part is kSegment when it is longer than
- *   @f$\beta@f$; segments that only touch (common part of length 0) are
+ *   in between either. A common part longer than @f$\beta@f$ is kSegment,
+ *   one shorter than @f$\beta / 2@f$ is kPoint (in between either; the
+ *   length is measured between the end points that bound it, in the given
+ *   coordinates); segments that only touch (common part of length 0) are
  *   kPoint. For parallel segments the ends of the common part are end
  *   points of the given segments, exactly; a crossing point within
  *   @f$\beta / 4@f$ of an end point along a segment is that end point,
@@ -32,7 +46,9 @@
  *
  * The points agree with the exact intersection within @f$\tau S@f$ for
  * well-shaped inputs. The parameters are those of the reported points,
- * clamped to @f$[0, 1]@f$; no separate accuracy is claimed for them.
+ * clamped to @f$[0, 1]@f$; no separate accuracy is claimed for them. A
+ * coordinate outside the domain is reported (kInvalidArgument) before a
+ * segment of length zero (kNumerical).
  * @ingroup imce_kernels
  */
 #ifndef IMCE_KERNELS_MESH_SEGMENT_INTERSECTION_H_
@@ -249,8 +265,28 @@ template <std::size_t Dim>
   const double dq = g::Dot(plane.normal(), q) - plane.offset();
   const bool on_p = std::fabs(dp) <= band;
   const bool on_q = std::fabs(dq) <= band;
+  const GeometryPoint<Dim> d = g::Sub(q, p);
+  const bool crossing = ((dp < 0.0 && dq > 0.0) || (dp > 0.0 && dq < 0.0)) &&
+                        std::fabs(dp - dq) > g::kParallelSegments * g::Norm(d);
   SegmentIntersection<Dim> r;
-  if (on_p && on_q) {
+  if (crossing) {
+    const double t = std::clamp(dp / (dp - dq), 0.0, 1.0);
+    GeometryPoint<Dim> x{};
+    for (std::size_t k = 0; k < Dim; ++k) {
+      x[k] = p[k] + (t * d[k]);
+    }
+    if (g::MaxAbs(g::Sub(x, p)) <= band / 4) {
+      r.first = {0.0, 0.0};
+      r.points = {p, p};
+    } else if (g::MaxAbs(g::Sub(x, q)) <= band / 4) {
+      r.first = {1.0, 1.0};
+      r.points = {q, q};
+    } else {
+      r.first = {t, t};
+      r.points = {x, x};
+    }
+    r.kind = IntersectionKind::kPoint;
+  } else if (on_p && on_q) {
     r.kind = IntersectionKind::kSegment;
     r.first = {0.0, 1.0};
     r.points = {p, q};
@@ -260,15 +296,6 @@ template <std::size_t Dim>
                    : std::array<double, 2>{1.0, 1.0};
     r.points = on_p ? std::array<GeometryPoint<Dim>, 2>{p, p}
                     : std::array<GeometryPoint<Dim>, 2>{q, q};
-  } else if ((dp < 0.0) != (dq < 0.0)) {
-    const double t = std::clamp(dp / (dp - dq), 0.0, 1.0);
-    GeometryPoint<Dim> x{};
-    for (std::size_t k = 0; k < Dim; ++k) {
-      x[k] = p[k] + (t * (q[k] - p[k]));
-    }
-    r.kind = IntersectionKind::kPoint;
-    r.first = {t, t};
-    r.points = {x, x};
   }
   return r;
 }
@@ -328,7 +355,10 @@ template <std::size_t Dim>
   const auto second = [&g](const GeometryPoint<Dim>& x) {
     return std::clamp(Parameter(x, g.p2, g.d2, g.dd2), 0.0, 1.0);
   };
-  if ((hi - lo) * g.l1 > g.band) {
+  // Decide on the length between the bounding end points themselves, not
+  // on rounded parameters; 3/4 of the band separates the two documented
+  // ranges (above the band, below half of it) by far more than rounding.
+  if (Norm(Sub(hi_point, lo_point)) > 0.75 * g.band) {
     r.kind = IntersectionKind::kSegment;
     r.first = {lo, hi};
     r.points = {lo_point, hi_point};
@@ -416,6 +446,9 @@ template <std::size_t Dim>
     const GeometryPoint<Dim>& p1, const GeometryPoint<Dim>& q1,
     const GeometryPoint<Dim>& p2, const GeometryPoint<Dim>& q2) noexcept {
   namespace g = internal_kernels_geometry;
+  if (!g::InDomain(p2) || !g::InDomain(q2)) {
+    return g::OutOfDomain("an end point coordinate is outside the domain");
+  }
   Status s = g::CheckSegment(p1, q1);
   if (s.ok()) {
     s = g::CheckSegment(p2, q2);

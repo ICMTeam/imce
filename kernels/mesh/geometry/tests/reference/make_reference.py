@@ -14,9 +14,14 @@ value is written as the double nearest to it (hexadecimal literal).
 
 The inputs are dyadic numbers, so the C++ test receives them exactly. Each
 case is also written scaled by 2^-136 and 2^136 (exactly; inputs stay in
-[2^-150, 2^150]). Every case is checked here to be well-shaped by the
-documented shape measure (threshold 2^-16), and each classification point
-to lie at least twice the band 2^-24 S away from the boundary, or on it.
+[2^-150, 2^150]): every length is multiplied by the power of two, every
+dimensionless quantity (reference coordinates, angles, normals) is drawn
+once per case and kept. Every case is checked here to be well-shaped by
+the documented shape measure (threshold 2^-16), and each classification
+point to lie at least twice the band 2^-24 S away from the boundary, or on
+it. Quantities a test needs for its comparison scale (a polytope's S_P and
+diameter, normalised half-spaces and hyperplanes) are computed here too, so
+no budget is taken from the code under test.
 
 Usage: python3 -I make_reference.py && clang-format-21 -i ../reference_cases.h
 (deterministic: the seed is fixed; the repository format check needs the
@@ -375,6 +380,20 @@ def vertices(normals, offsets):
     return vs
 
 
+def bounded(normals, offsets):
+    """Whether the polyhedron is bounded, exactly: clipped to the box
+    |x_k| <= 2^20 (far beyond every generated polytope), no vertex may lie
+    on the box (an unbounded polyhedron leaves through it)."""
+    dim = len(normals[0])
+    big = Fr(2**20)
+    ns, bs = list(normals), list(offsets)
+    for k in range(dim):
+        e = [Fr(int(j == k)) for j in range(dim)]
+        ns += [e, mul(e, -1)]
+        bs += [big, big]
+    return all(maxabs(v) < big for v in vertices(ns, bs))
+
+
 def angle_key(centre, e1, e2):
     def half(p):
         a, b = dot(sub(p, centre), e1), dot(sub(p, centre), e2)
@@ -440,7 +459,7 @@ def polytope_q(normals, offsets, vs):
             d = det([a, b, cc])
             if d != 0:
                 delta = min(delta, abs(D(d)) / dnorm(a) / dnorm(b) / dnorm(cc))
-    return sigma * delta * diam / sp, diam
+    return sigma, delta, diam, sp
 
 
 def random_normals(dim, m):
@@ -507,38 +526,46 @@ def polytope_cases():
                 offsets.append(offsets[0] * 2)
             if not all(is_dyadic(c) for n in normals for c in n) or not all(is_dyadic(b) for b in offsets):
                 continue
+            if not bounded(normals, offsets):
+                continue
             vs = vertices(normals, offsets)
             if len(vs) < dim + 1:
                 continue
-            q, diam = polytope_q(normals, offsets, vs)
-            if q < D(THETA):
+            sigma, delta, diam, sp = polytope_q(normals, offsets, vs)
+            if sigma * delta * min(Dec(1), diam / sp) < D(THETA):
                 continue
-            made += 1
-            meas = hull_measure(normals, offsets, vs)
             centre = mul(sum_points(vs), Fr(1, len(vs)))
             if not all(is_dyadic(c) for c in centre):
                 centre = [Fr(round(c * 2**20), 2**20) for c in centre]
+            # The radial map about the (rounded) vertex mean must be
+            # well-shaped too: q = sigma delta g / max(|c|, S_P, d).
+            g0 = min((D(b) - D(dot(n, centre))) / dnorm(n) for n, b in zip(normals, offsets))
+            if sigma * delta * g0 / max(D(maxabs(centre)), sp, diam) < D(THETA):
+                continue
+            made += 1
+            meas = hull_measure(normals, offsets, vs)
+            # Drawn once per polytope; only lengths are scaled below.
+            u = point(dim, -0.7, 0.7)
+            off = point(dim, -0.3, 0.3)
             for k in SCALES:
                 N = normals
                 B = [b * Fr(2) ** k for b in offsets]
                 C = scaled(centre, k)
                 M = meas * Fr(2) ** (k * dim)
                 DI = diam * D(Fr(2) ** k)
-                facets = ", ".join("{" + arr(n) + ", " + h(b) + "}" for n, b in zip(N, B))
-                rows.append(f"    {{{dim}, {len(N)}, {{{facets}}}, {h(M)}, {h(DI)}}},")
-                # The radial map about the (rounded) vertex mean.
                 units = [dnorm(n) for n in N]
+                facets = ", ".join("{" + arr(n) + ", " + h(b) + "}" for n, b in zip(N, B))
+                unit = ", ".join("{" + arr([D(c) / un for c in n]) + ", " + h(D(b) / un) + "}"
+                                 for n, b, un in zip(N, B, units))
+                SP = max(abs(D(b)) / un for b, un in zip(B, units))
+                rows.append(f"    {{{dim}, {len(N)}, {{{facets}}}, {{{unit}}}, {h(SP)}, {h(M)}, {h(DI)}}},")
                 gaps = [(D(b) - sum((D(a) * D(c) for a, c in zip(n, C)), Dec(0))) / un
                         for n, b, un in zip(N, B, units)]
-                sm = max(D(maxabs(C)), max(abs(D(b)) / un for b, un in zip(B, units)), DI)
-                if min(gaps) / sm < D(THETA):
-                    continue
-                u = point(dim, -0.7, 0.7)
                 nu = dnorm(u)
                 gauge = max(sum((D(a) * D(c) for a, c in zip(n, u)), Dec(0)) / un / nu / g
                             for n, un, g in zip(N, units, gaps))
                 x = [D(c) + D(a) / gauge for c, a in zip(C, u)]
-                y = add(C, scaled(point(dim, -0.3, 0.3), k)) if True else None
+                y = add(C, scaled(off, k))
                 v = [D(a) - D(c) for a, c in zip(y, C)]
                 nv = sum((a * a for a in v), Dec(0)).sqrt()
                 gv = max(sum((D(a) * c for a, c in zip(n, v)), Dec(0)) / un / nv / g
@@ -547,7 +574,7 @@ def polytope_cases():
                 maps.append(f"    {{{len(rows) - 1}, {arr(C)}, {arr(u)}, {arr(x)}, {arr(y)}, {arr(inv)}}},")
     emit("struct PolytopeFacet {\n  double normal[3];\n  double offset;\n};")
     emit(f"struct PolytopeCase {{\n  int dim;\n  int count;\n  PolytopeFacet facets[{32}];\n"
-         "  double measure;\n  double diameter;\n};")
+         f"  PolytopeFacet unit[{32}];\n  double scale;\n  double measure;\n  double diameter;\n}};")
     emit("inline constexpr PolytopeCase kPolytopeCases[] = {")
     out.extend(rows)
     emit("};\n")
@@ -571,8 +598,11 @@ def is_dyadic(x):
 
 # ---------------------------------------------------------------- segments
 def seg_dist2(p1, q1, p2, q2):
-    """The exact squared distance of two segments in 1D to 3D (the minimum of
-    the end-point-to-segment distances, valid when they do not cross)."""
+    """The exact squared distance of two segments in 1D to 3D: the minimum of
+    the end-point-to-segment distances. That is the distance whenever the
+    closest points of the two lines do not both lie inside the segments,
+    which the disjoint cases below are built to satisfy (the lines meet, or
+    come closest, beyond an end of the second segment)."""
     def pt_seg(x, p, q):
         d = sub(q, p)
         t = dot(sub(x, p), d) / dot(d, d)
@@ -647,7 +677,9 @@ def segment_cases():
                     if min(abs(D(dp)), abs(D(dq))) / un <= 2 * band:
                         continue
                     kind, pts = 0, [[Fr(0)] * dim] * 2
-                rows = f"    {{{dim}, {arr(n)}, {h(B)}, {arr(P)}, {arr(Q)}, {KIND[kind]}, {pair(pts)}}},"
+                unit = [D(c) / un for c in n]
+                rows = (f"    {{{dim}, {arr(n)}, {h(B)}, {arr(unit)}, {h(D(B) / un)}, {arr(P)}, {arr(Q)}, "
+                        f"{KIND[kind]}, {pair(pts)}}},")
                 planes.append(rows)
         # Two segments: crossing at an interior point, touching at an end,
         # disjoint, and parallel (collinear overlap, touching, apart).
@@ -724,7 +756,7 @@ def segment_cases():
                 pairs.append(f"    {{{dim}, {arr(P1)}, {arr(Q1)}, {arr(P2)}, {arr(Q2)}, {KIND[kind]}, "
                              f"{pair(pts)}}},")
     emit("struct SegmentPlaneCase {\n  int dim;\n  double normal[3];\n  double offset;\n"
-         "  double p[3], q[3];\n  IntersectionKind kind;\n  double points[2][3];\n};")
+         "  double unit_normal[3];\n  double unit_offset;\n  double p[3], q[3];\n  IntersectionKind kind;\n  double points[2][3];\n};")
     emit("inline constexpr SegmentPlaneCase kSegmentPlaneCases[] = {")
     out.extend(planes)
     emit("};\n")

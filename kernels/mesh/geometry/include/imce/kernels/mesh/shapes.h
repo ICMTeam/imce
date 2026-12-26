@@ -32,26 +32,36 @@
  *   refuses only below @f$(1 - \tau)\theta@f$, so no input with
  *   @f$q \ge \theta@f$ is refused.
  * - **Accuracy.** For well-shaped inputs inside the domain, measures,
- *   normals, coordinate maps and intersection points agree with exact
- *   values within the one relative tolerance kGeometryTolerance
+ *   normals, levels, coordinate maps and intersection points agree with
+ *   exact values within the one relative tolerance kGeometryTolerance
  *   @f$\tau = 2^{-24}@f$ of a documented scale: a measure relative to its
  *   own value (a polytope's relative to the @f$D@f$-th power of its
- *   diameter), a unit normal absolutely, a point relative to the scale
- *   @f$S@f$ of the call, a reference coordinate of a map relative to
+ *   diameter), a unit normal absolutely, a stored normalised offset
+ *   relative to its own magnitude, a level value or a point found from
+ *   given points (an intersection) relative to the scale @f$S@f$ of the
+ *   call, a point given by a forward map relative to
+ *   @f$S_m \max(1, |\xi|_\infty)@f$ (@f$S_m@f$ the largest magnitude of
+ *   the shape's data, @f$\xi@f$ the reference point, so extrapolation is
+ *   covered; the radial map of a polytope has its own @f$S_m@f$), a
+ *   reference coordinate given by an inverse map relative to
  *   @f$\max(1, |\xi|_\infty)@f$, an angle absolutely, a sphere's area
  *   element relative to @f$r^{D-1}@f$. This is shown on a
  *   fixed, committed set of reference cases whose expected values are
- *   computed independently (tests/reference); no backward-error bound is
- *   claimed, and no exact, compensated or extended-precision arithmetic is
- *   used.
+ *   computed independently (tests/reference), with every comparison scale
+ *   taken from the case's data; no backward-error bound is claimed, and no
+ *   exact, compensated or extended-precision arithmetic is used.
  * - **Predicates.** A point is classified with a level function @f$s(x)@f$
  *   of the shape, negative inside, zero on the boundary and positive
  *   outside, and the band @f$\beta = \tau_c + \tau S@f$ for a caller
- *   tolerance @f$\tau_c \ge 0@f$: kInside for @f$s < -\beta@f$, kOutside
- *   for @f$s > \beta@f$, kBoundary otherwise. @f$S@f$ is the largest
- *   magnitude of the numbers of the call: the shape's data as stored and
- *   the point. Within the band the classification is kBoundary or either
- *   neighbour; outside it, for a well-shaped shape, it is correct.
+ *   tolerance @f$\tau_c \ge 0@f$: kInside for exact @f$s < -\beta@f$,
+ *   kOutside for exact @f$s > \beta@f$, and kBoundary or either neighbour
+ *   in between. @f$S@f$ is the largest magnitude of the numbers of the
+ *   call: the shape's data as stored and the point. The computed level of
+ *   a well-shaped shape is within @f$\rho S@f$ of the exact one,
+ *   @f$\rho = 2^{-30}@f$ (a few roundings, each amplified at most
+ *   @f$1/\theta@f$), and is compared with the inner band
+ *   @f$\beta - \rho S@f$, so the classification outside the band is
+ *   correct even when the rounding of the level crosses @f$\beta@f$.
  *
  * The orthotope's shape measure is 1 (every orthotope is well-shaped: its
  * results come from correctly rounded differences of its data). A
@@ -305,7 +315,14 @@ template <std::size_t Dim>
 }
 
 /**
- * @brief Classifies a level value with the band of the file description.
+ * @brief The bound @f$\rho = 2^{-30}@f$ of the rounding of a well-shaped
+ *   shape's level function, relative to the scale of the call.
+ */
+inline constexpr double kLevelRounding = 0x1p-30;
+
+/**
+ * @brief Classifies a level value with the inner band
+ *   @f$\tau_c + (\tau - \rho) S@f$ of the file description.
  * @param[in] level The level function's value.
  * @param[in] tolerance The caller tolerance @f$\tau_c@f$.
  * @param[in] scale The scale @f$S@f$ of the call.
@@ -313,7 +330,8 @@ template <std::size_t Dim>
  */
 [[nodiscard]] inline PointLocation Locate(double level, double tolerance,
                                           double scale) noexcept {
-  const double band = tolerance + (kGeometryTolerance * scale);
+  const double band =
+      tolerance + ((kGeometryTolerance - kLevelRounding) * scale);
   if (level < -band) {
     return PointLocation::kInside;
   }
@@ -1017,8 +1035,9 @@ class Sphere {
 
   /**
    * @brief The angles of the radial projection of a point onto the sphere:
-   *   in 2D @f$\theta \in [-\pi, \pi]@f$; in 3D @f$\theta \in [0, \pi]@f$
-   *   and @f$\varphi \in [-\pi, \pi]@f$ (@f$\varphi = 0@f$ on the axis).
+   *   in 2D @f$\theta \in (-\pi, \pi]@f$; in 3D @f$\theta \in [0, \pi]@f$
+   *   and @f$\varphi \in (-\pi, \pi]@f$ (@f$\varphi = 0@f$ on the axis),
+   *   for either sign of a zero component.
    * @param[in] x The point.
    * @return The angles; kInvalidArgument outside the domain; kNumerical at
    *   the centre.
@@ -1034,12 +1053,17 @@ class Sphere {
     if (g::MaxAbs(d) == 0.0) {
       return g::Degenerate("the point is the centre");
     }
+    // Adding +0 turns a negative zero into +0 (round to nearest), so the
+    // azimuth on the axis is 0 and the angle on the cut is +pi, whatever the
+    // signs of zero components.
+    const double y = d[1] + 0.0;
+    const double x0 = d[0] + 0.0;
     Angles a{};
     if constexpr (Dim == 2) {
-      a[0] = std::atan2(d[1], d[0]);
+      a[0] = std::atan2(y, x0);
     } else {
-      a[0] = std::atan2(std::sqrt((d[0] * d[0]) + (d[1] * d[1])), d[2]);
-      a[1] = std::atan2(d[1], d[0]);
+      a[0] = std::atan2(std::sqrt((x0 * x0) + (y * y)), d[2]);
+      a[1] = std::atan2(y, x0);
     }
     return a;
   }

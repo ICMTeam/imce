@@ -2,39 +2,58 @@ kind: Claim
 id: CLM-GEOMETRY-CONTRACT
 context: CTX-K-GEOMETRY
 acceptance: A2
-statement: 'The functions of kernels.mesh.geometry follow the numeric contract of A2 as documented in
-  shapes.h, polytope.h and segment_intersection.h. Dimension: the templates are constrained to 1 to 3
+statement: 'The functions of kernels.mesh.geometry follow the numeric contract of A2 as documented in shapes.h,
+  polytope.h and segment_intersection.h. Dimension: the templates are constrained to 1 to 3
   (GeometryDimension; Sphere 2 and 3), so another dimension does not compile, which static_asserts in
   .shapes check for 0 and 4. Domain: every function that takes a number (the factories MakeOrthotope,
-  MakeSimplex, MakeBall, MakeSphere, MakePolytope, MakePolytopeMap, MakeHyperplane, IntersectSegmentPlane,
-  IntersectSegments, and Map, Inverse, Barycentric, Level, Classify (point and caller tolerance), Normal,
-  AreaElement and SignedDistance) returns kInvalidArgument for a number that is not finite or is nonzero
-  of magnitude outside [2^-150, 2^150], tested for each function and argument kind with NaN, both
-  infinities, +-2^151, +-2^-151, the smallest subnormal and the largest double, and accepts zero and
-  the limits (tested); sphere angles beyond 8 in magnitude and negative tolerances are refused too.
-  At the domain ends nothing overflows: [0, 2^150]^3 and [0, 2^-150]^3 measure 2^450 and 2^-450 exactly
-  as orthotopes and as polytopes, simplices with legs 2^150 and 2^-150 keep measure, normals and inverse.
-  Well-shaped inputs: each function documents one shape measure and the one threshold 2^-16 (the
-  orthotope, ball and sphere and the polytope level always well-shaped; a simplex |det| / L^D, refused
-  with kNumerical below (1 - 2^-24) 2^-16 and accepted at 2^-16, tested; PolytopeMeasure sigma delta d /
-  S_P; the radial map g / max(|c|, S_P, d); segment-plane and segment-segment the sine of their angle,
-  well-shaped at or above 2^-16 or exactly 0). Accuracy: on the fixed committed reference cases of
-  tests/reference_cases.h, written by tests/reference/make_reference.py from the definitions with exact
-  rationals or 60-digit decimals (polytope measures by exact vertex enumeration and convex hulls),
-  each case well-shaped and given unscaled and scaled by 2^-136 and 2^136 (54 orthotope, 63 simplex,
-  45 ball and sphere, 57 polytope and 57 radial-map, 72 segment-plane and 90 segment-pair cases, 1D to
-  3D), every measure agrees within 2^-24 of its value (a polytope''s within 2^-24 d^D), every unit normal
-  within 2^-24, every map point and intersection point within 2^-24 S, every reference coordinate and
-  barycentric coordinate within 2^-24 max(1, |xi|), every angle within 2^-24 and the area element within
-  2^-24 r^(D-1); no backward-error bound is claimed, and no exact, compensated or extended-precision
-  arithmetic is used. Predicates: classification uses the band tau_c + 2^-24 S, and every reference
-  classification point at least twice the band from the boundary is classified correctly (simplices,
-  balls, spheres), vertices and facet points are kBoundary; the band is checked on a box of size 2^20
-  inside and outside it, with a caller tolerance; segment kinds agree with every reference case (points
-  on both sides of the band excluded by construction: none-cases are farther than twice the band), and
-  hand cases check an end 2^-5 and 2^-3 from a plane at band 2^-4 and gaps 2^-26 and 2^-22 at band 2^-24
-  for two segments in 1D and 2D; a radial-map centre 2^-26 from a facet of [-1, 1]^2 is refused and one
-  2^-22 from it accepted. The tests show these cases; they are not a proof for every input.'
+  MakeSimplex, MakeBall, MakeSphere, MakePolytope, MakePolytopeMap, MakeHyperplane,
+  IntersectSegmentPlane, IntersectSegments, and Map, Inverse, Barycentric, Level, Classify (point and
+  caller tolerance), Normal, AreaElement and SignedDistance) returns kInvalidArgument for a number
+  that is not finite or is nonzero of magnitude outside [2^-150, 2^150], tested for each function and
+  argument kind with NaN, both infinities, +-2^151, +-2^-151, the smallest subnormal and the largest
+  double, and accepts zero and the limits (tested); sphere angles beyond 8 in magnitude and negative
+  tolerances are refused too; a coordinate outside the domain is reported before a segment of length
+  zero (tested). At the domain ends nothing overflows: [0, 2^150]^3 and [0, 2^-150]^3 measure 2^450
+  and 2^-450 exactly as orthotopes and as polytopes, simplices with legs 2^150 and 2^-150 keep
+  measure, normals and inverse. Well-shaped inputs: each function documents one shape measure and the
+  one threshold 2^-16: 1 (always well-shaped) for the orthotope, ball and sphere, the polytope level
+  and classification, MakePolytope, ToPolytope, IntersectPolytopes, Facet, MakeHyperplane and
+  SignedDistance (whose refusals are structural validity checks); a simplex |det| / L^D, refused with
+  kNumerical below (1 - 2^-24) 2^-16 and accepted at 2^-16 (tested); PolytopeMeasure sigma delta
+  min(1, d / S_P), so a well-shaped polytope has every nonzero facet sine and triple determinant at
+  least 2^-16 and the recursion''s parallel cutoff 2^-30 lies in the ill-shaped range; the radial map
+  sigma delta g / max(|c|, S_P, d); segment-plane and segment-segment the sine of their angle,
+  well-shaped at or above 2^-16 or exactly 0. Accuracy: on the fixed committed reference cases of
+  tests/reference_cases.h, written by tests/reference/make_reference.py from the definitions with
+  exact rationals or 60-digit decimals (polytope measures by exact vertex enumeration and convex
+  hulls, each polytope checked bounded exactly), each case well-shaped and given unscaled and scaled
+  by 2^-136 and 2^136 with its dimensionless data (reference points, angles, normals) drawn once (54
+  orthotope, 63 simplex, 45 ball and sphere, 57 polytope and 57 radial-map, 72 segment-plane and 90
+  segment-pair cases, 1D to 3D; the radial-map triples are checked to be exact scaled copies), every
+  measure agrees within 2^-24 of its value (a polytope''s within 2^-24 d^D), every unit normal within
+  2^-24, every stored half-space and hyperplane normal within 2^-24 of n / |n| and offset within 2^-24
+  |b / |n|| and every S_P within 2^-24 S_P (computed by the generator), every level and intersection
+  point within 2^-24 S, every forward-map point within 2^-24 S_m max(1, |xi|) (S_m the shape''s
+  largest data magnitude; max(|c|, d) for the radial map), every reference coordinate and barycentric
+  coordinate within 2^-24 max(1, |xi|), every angle within 2^-24 and the area element within 2^-24
+  r^(D-1), each budget computed from the case''s own data, never from the code under test;
+  extrapolation is checked by [0, A], A = 2^40 + 2^13, mapped at xi = A for the orthotope, simplex,
+  ball and radial map. No backward-error bound is claimed, and no exact, compensated or
+  extended-precision arithmetic is used. Predicates: classification uses the band tau_c + 2^-24 S,
+  deciding on the inner band tau_c + (2^-24 - 2^-30) S since the computed level of a well-shaped shape
+  is within 2^-30 S; every reference classification point at least twice the band from the boundary is
+  classified correctly (simplices, balls, spheres), vertices and facet points are kBoundary; the band
+  is checked on a box of size 2^20 inside and outside it; the sum of the caller tolerance and 2^-24 S
+  (not their maximum) by points 1.5 and 2.5 times 2^-24 from a side with caller tolerance 2^-24 for a
+  box, a simplex, a ball and a polytope, inside and outside; the rounding at the band edge by [2^-80,
+  1] classifying -2^-24 as outside, with controls; segment kinds agree with every reference case
+  (none-cases farther than twice the band, common parts longer than twice the band or of length 0); a
+  segment crossing a hyperplane with strictly opposite end signs is reported at the crossing (an end
+  only within a quarter band), and two segments'' common part longer than the band is kSegment by the
+  distance of its bounding end points; hand cases check an end 2^-5 and 2^-3 from a plane at band 2^-4
+  on a steep segment and gaps 2^-26 and 2^-22 at band 2^-24 for two segments in 1D and 2D; a
+  radial-map centre 2^-26 from a facet of [-1, 1]^2 is refused and one 2^-22 from it accepted. The
+  tests show these cases; they are not a proof for every input.'
 status: proposed
 inputs:
 - kernels/mesh/geometry

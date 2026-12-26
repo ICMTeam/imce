@@ -2,15 +2,16 @@ kind: Claim
 id: CLM-GEOMETRY-SHAPES
 context: CTX-K-GEOMETRY
 acceptance: A1
-statement: 'kernels.mesh.geometry (shapes.h, polytope.h, segment_intersection.h) gives, in dimensions
-  1 to 3 (spheres 2 and 3): orthotopes, simplices, convex polytopes of 1 to 32 half-spaces, balls and
-  spheres with their measure (PolytopeMeasure by Lasserre''s recursion about the centre of the vertex
-  bounding box; an empty polytope measures 0; an unbounded one is refused with kNumerical), outward unit
-  normals (facet normals of orthotopes and simplices, radial normals of balls and spheres; the centre is
-  refused with kNumerical), coordinate maps with their inverses (affine from [0, 1]^D for orthotopes,
-  affine from the reference simplex with barycentric coordinates for simplices, affine from the unit
-  ball for balls, polar and spherical angles with their area element for spheres, and for a bounded
-  polytope the radial map from the unit ball about an interior centre, linear on each ray), point
+statement: 'kernels.mesh.geometry (shapes.h, polytope.h, segment_intersection.h) gives, in dimensions 1 to 3
+  (spheres 2 and 3): orthotopes, simplices, convex polytopes of 1 to 32 half-spaces, balls and spheres
+  with their measure (PolytopeMeasure by Lasserre''s recursion about the centre of the vertex bounding
+  box, each group of coincident parallel facets counted once by its tightest member; an empty polytope
+  measures 0; an unbounded one is refused with kNumerical), outward unit normals (facet normals of
+  orthotopes and simplices, radial normals of balls and spheres; the centre is refused with
+  kNumerical), coordinate maps with their inverses (affine from [0, 1]^D for orthotopes, affine from
+  the reference simplex with barycentric coordinates for simplices, affine from the unit ball for
+  balls, polar and spherical angles with their area element for spheres, and for a bounded polytope
+  the radial map from the unit ball about an interior centre, linear on each ray), point
   classification by a level function (largest signed distance to a facet hyperplane, or distance to
   the centre minus the radius); the intersection of a segment with a hyperplane (none, a point or the
   whole segment), of two segments (none, a point or a collinear common segment), and of two convex
@@ -19,20 +20,31 @@ statement: 'kernels.mesh.geometry (shapes.h, polytope.h, segment_intersection.h)
   .segment_intersection exercise every function: on the reference cases of CLM-GEOMETRY-CONTRACT, and
   on hand-derived cases written from the definitions: exact box measures, normals, corner maps and
   levels; the unit triangle (measure 1/2, normals, inverse, barycentric coordinates, classification);
-  the closed forms 32 pi / 3 and 16 pi for a ball and a sphere of radius 2, the north pole''s angles;
-  a box and a tetrahedron as half-spaces (8 and 1/6); the intersection [1, 2]^2 of [0, 2]^2 and
-  [1, 3]^2 and the regular octagon 2 (sqrt 2 - 1) of a unit square and its 45-degree rotation;
-  separated cells (measure 0), touching cells (at most 1e-15), repeated and rescaled facets (unit
-  square, measure 1); a half-plane, a strip, a wedge and a 3D slab refused as unbounded; the radial map
-  of [-1, 1]^2 (corner, axis point, centre, inverse); segment-plane crossing, lying in, touching at an
-  end (returned exactly) and missing; crossing, shared-end (exact for non-dyadic ends), skew and
-  perpendicular 3D segments; collinear overlap, touching and separated segments in 1D and 2D and
-  parallel segments one unit apart; and the refusals with kIndex (facet indices), kShape (0 or more
-  than 32 half-spaces, also for an intersection) and kInvalidArgument (empty or reversed box sides,
-  non-positive radii, zero normals, normalised offsets beyond 2^152, map centres outside or within the
-  band of a facet). imce.kernels.mesh.geometry.no_exceptions instantiates every public template in 1D,
-  2D and 3D with exceptions disabled, and .docs finds no Doxygen warning. The tests show these cases;
-  they are not a proof for every input.'
+  the closed forms 32 pi / 3 and 16 pi for a ball and a sphere of radius 2; the sphere''s poles (polar
+  angle 0 and pi, azimuth 0) and the circle''s cut (angle +pi) for every sign of the zero components;
+  a box and a tetrahedron as half-spaces (8 and 1/6); the intersection [1, 2]^2 of [0, 2]^2 and [1,
+  3]^2 and the regular octagon 2 (sqrt 2 - 1) of a unit square and its 45-degree rotation; separated
+  cells (measure 0), touching cells (at most 1e-15), repeated and rescaled facets (unit square,
+  measure 1); the chain of coincident bounds x <= 1 + 2h, 1 + h, 1 (h = 3 * 2^-42) with the unit
+  square''s other sides, area 1 in all six orders; stored half-spaces n / |n| and b / |n| for the
+  oblique normal (3, 4) at scale 1, 2^-150 and 2^146; a half-plane, a strip, a wedge, an infinite
+  prism, the 3D slab 0 <= z <= 1 and a 3D half-space refused as unbounded (the slab, the half-space
+  and the wedge also by the radial map); the ill-shaped diamond |a x +- y| <= 1 (a = 0.625 * 2^-40)
+  taken as unbounded; the radial map of [-1, 1]^2 (corner, axis point, centre, inverse), and of [-3M,
+  3M] (M = 2^150) refusing the interior centre 2M as outside the domain and accepting M (u = 1 maps to
+  3M); segment-plane crossing, lying in, touching at an end (returned exactly), missing, an oblique
+  crossing 2^-15 from an end within the band (the crossing, both orientations), a short segment with
+  both ends within the band crossing at its midpoint, and a crossing within a quarter band of an end
+  (that end, exactly); the hyperplane (3, 4) . x = 10 stored as (0.6, 0.8) . x = 2 at three scales
+  with signed distance 3; crossing, shared-end (exact for non-dyadic ends), skew and perpendicular 3D
+  segments; collinear overlap, touching and separated segments in 1D and 2D, the common part [-2^-24,
+  2^-55] of [-1, 1] (a segment, with reversal and exchange) and parallel segments one unit apart; and
+  the refusals with kIndex (facet indices), kShape (0 or more than 32 half-spaces, also for an
+  intersection) and kInvalidArgument (empty or reversed box sides, non-positive radii, zero normals,
+  normalised offsets beyond 2^152, map centres outside, beyond the domain or within the band of a
+  facet). imce.kernels.mesh.geometry.no_exceptions instantiates every public template in 1D, 2D and 3D
+  with exceptions disabled, and .docs finds no Doxygen warning. The tests show these cases; they are
+  not a proof for every input.'
 status: proposed
 inputs:
 - kernels/mesh/geometry

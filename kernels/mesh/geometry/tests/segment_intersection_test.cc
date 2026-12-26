@@ -8,6 +8,7 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstddef>
@@ -33,10 +34,15 @@ namespace ref = geometry_reference;
 template <std::size_t D>
 void CheckPlane(const ref::SegmentPlaneCase& c, std::size_t i) {
   const Hyperplane<D> plane = Get(MakeHyperplane<D>(P<D>(c.normal), c.offset));
+  // The stored plane against n / |n| and b / |n| from the generator.
+  ExpectNear(plane.normal(), c.unit_normal, kTau, "unit normal", i);
+  EXPECT_LE(std::fabs(plane.offset() - c.unit_offset),
+            kTau * std::fabs(c.unit_offset))
+      << i;
   const auto r = Get(IntersectSegmentPlane<D>(P<D>(c.p), P<D>(c.q), plane));
   EXPECT_EQ(r.kind, c.kind) << i;
   const double s = std::max(
-      {MaxAbs(P<D>(c.p)), MaxAbs(P<D>(c.q)), std::fabs(plane.offset())});
+      {MaxAbs(P<D>(c.p)), MaxAbs(P<D>(c.q)), std::fabs(c.unit_offset)});
   if (r.kind == c.kind && c.kind != IntersectionKind::kNone) {
     ExpectNear(r.points[0], c.points[0], kTau * s, "plane point", i);
     ExpectNear(r.points[1], c.points[1], kTau * s, "plane point", i);
@@ -109,15 +115,61 @@ TEST(SegmentPlane, KindsAndExactEnds) {
   EXPECT_EQ(r.kind, IntersectionKind::kNone);
 }
 
-// The band tau S: S = 2^20 here, so 2^-4. An end 2^-5 from the plane is on
-// it; 2^-3 away is not.
+// The band tau S: S = 2^20 here, so 2^-4. On a steep segment (sine near
+// 1) an end 2^-5 from the plane, the other on the same side, is on it; 2^-3
+// away is not.
 TEST(SegmentPlane, Band) {
   const Hyperplane<2> y0 = Get(MakeHyperplane<2>({0.0, 1.0}, 0.0));
-  auto r = Get(IntersectSegmentPlane<2>({0.0, 0x1p-5}, {0x1p20, 1.0}, y0));
+  auto r = Get(IntersectSegmentPlane<2>({0.0, 0x1p-5}, {16.0, 0x1p20}, y0));
   EXPECT_EQ(r.kind, IntersectionKind::kPoint);
   EXPECT_EQ(r.points[0], (GeometryPoint<2>{0.0, 0x1p-5}));
-  r = Get(IntersectSegmentPlane<2>({0.0, 0x1p-3}, {0x1p20, 1.0}, y0));
+  r = Get(IntersectSegmentPlane<2>({0.0, 0x1p-3}, {16.0, 0x1p20}, y0));
   EXPECT_EQ(r.kind, IntersectionKind::kNone);
+}
+
+// An end within the band is not the crossing of an oblique segment:
+// y = 0 and p = (0, -2^-25), q = (1, 2^-10 - 2^-25) (sine about 2^-10)
+// cross at (2^-15, 0), 2^-15 from p along x, far beyond the band 2^-24:
+// the crossing is returned, in both orientations. A short segment with
+// both ends within the band, p = (1, -2^-26), q = (1 + 2^-10, 2^-26) (sine
+// 2^-15), crosses at its midpoint. A crossing within a quarter band of an
+// end is that end, exactly.
+TEST(SegmentPlane, CrossingBeforeEndPoints) {
+  const Hyperplane<2> y0 = Get(MakeHyperplane<2>({0.0, 1.0}, 0.0));
+  const GeometryPoint<2> p{0.0, -0x1p-25};
+  const GeometryPoint<2> q{1.0, 0x1p-10 - 0x1p-25};
+  const std::array<double, 2> x{0x1p-15, 0.0};
+  for (const bool swap : {false, true}) {
+    const auto r =
+        Get(IntersectSegmentPlane<2>(swap ? q : p, swap ? p : q, y0));
+    EXPECT_EQ(r.kind, IntersectionKind::kPoint) << swap;
+    ExpectNear(r.points[0], x.data(), kTau, "oblique crossing", swap ? 1 : 0);
+  }
+  const GeometryPoint<2> a{1.0, -0x1p-26};
+  const GeometryPoint<2> b{1.0 + 0x1p-10, 0x1p-26};
+  for (const bool swap : {false, true}) {
+    const auto r =
+        Get(IntersectSegmentPlane<2>(swap ? b : a, swap ? a : b, y0));
+    EXPECT_EQ(r.kind, IntersectionKind::kPoint) << swap;
+    ExpectNear(r.points[0], std::array<double, 2>{1.0 + 0x1p-11, 0.0}.data(),
+               kTau, "short crossing", swap ? 1 : 0);
+  }
+  const auto r = Get(IntersectSegmentPlane<2>({0.0, -0x1p-30}, {1.0, 1.0}, y0));
+  EXPECT_EQ(r.kind, IntersectionKind::kPoint);
+  EXPECT_EQ(r.points[0], (GeometryPoint<2>{0.0, -0x1p-30}));
+}
+
+// The hyperplane (3, 4) . x = 10 is stored as (0.6, 0.8) . x = 2, also at
+// both ends of the domain; the signed distance of (3, 4) is 5 - 2 = 3.
+TEST(Hyperplane, StoredNormalisedAndSignedDistance) {
+  for (const double e : {1.0, 0x1p-150, 0x1p146}) {
+    const Hyperplane<2> h = Get(MakeHyperplane<2>({3 * e, 4 * e}, 10 * e));
+    ExpectNear(h.normal(), std::array<double, 2>{0.6, 0.8}.data(), kTau,
+               "oblique normal", 0);
+    EXPECT_LE(std::fabs(h.offset() - 2.0), 2 * kTau) << e;
+    EXPECT_LE(std::fabs(Get(h.SignedDistance({3.0, 4.0})) - 3.0), 4 * kTau)
+        << e;
+  }
 }
 
 TEST(SegmentPair, CrossingsAndSharedEnds) {
@@ -155,6 +207,24 @@ TEST(SegmentPair, CollinearOverlapTouchAndApart) {
   EXPECT_EQ(r1.points[0], (GeometryPoint<1>{1.0}));
   r1 = Get(IntersectSegments<1>({0.0}, {1.0}, {1.5}, {3.0}));
   EXPECT_EQ(r1.kind, IntersectionKind::kNone);
+  // A common part longer than the band, [-2^-24, 2^-55] inside [-1, 1]
+  // (1D, S = 1), is a segment, though its second end's parameter rounds:
+  // with the second segment reversed and with the two exchanged.
+  const double lo = -0x1p-24;
+  const double hi = 0x1p-55;
+  const std::array<std::array<GeometryPoint<1>, 4>, 4> orders = {{
+      {{{-1.0}, {1.0}, {lo}, {hi}}},
+      {{{-1.0}, {1.0}, {hi}, {lo}}},
+      {{{lo}, {hi}, {-1.0}, {1.0}}},
+      {{{hi}, {lo}, {-1.0}, {1.0}}},
+  }};
+  for (std::size_t k = 0; k < orders.size(); ++k) {
+    const auto& o = orders[k];
+    r1 = Get(IntersectSegments<1>(o[0], o[1], o[2], o[3]));
+    EXPECT_EQ(r1.kind, IntersectionKind::kSegment) << k;
+    EXPECT_EQ(std::min(r1.points[0][0], r1.points[1][0]), lo) << k;
+    EXPECT_EQ(std::max(r1.points[0][0], r1.points[1][0]), hi) << k;
+  }
   // Parallel lines one unit apart.
   r = Get(IntersectSegments<2>({0.0, 0.0}, {4.0, 0.0}, {0.0, 1.0}, {4.0, 1.0}));
   EXPECT_EQ(r.kind, IntersectionKind::kNone);
@@ -191,6 +261,10 @@ TEST(Refusal, SegmentFunctionsRefuseBadInput) {
               kBad);
     EXPECT_EQ(Code(IntersectSegments<2>({0.0, 0.0}, {1.0, 1.0}, {0.0, 1.0},
                                         {1.0, z})),
+              kBad);
+    // A coordinate outside the domain is reported before a zero length.
+    EXPECT_EQ(Code(IntersectSegments<2>({1.0, 1.0}, {1.0, 1.0}, {z, 1.0},
+                                        {1.0, 0.0})),
               kBad);
   }
   EXPECT_EQ(Code(MakeHyperplane<2>({0.0, 0.0}, 1.0)), kBad);

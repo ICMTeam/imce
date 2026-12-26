@@ -71,8 +71,9 @@ void CheckOrthotope(const ref::OrthotopeCase& c, std::size_t i) {
   const Orthotope<D> box = Get(MakeOrthotope<D>(P<D>(c.lower), P<D>(c.upper)));
   EXPECT_LE(std::fabs(box.Measure() - c.measure), kTau * c.measure) << i;
   const GeometryPoint<D> x = Get(box.Map(P<D>(c.t)));
-  const double s = std::max(
-      {MaxAbs(P<D>(c.lower)), MaxAbs(P<D>(c.upper)), MaxAbs(P<D>(c.map))});
+  // Forward map: S_m max(1, |t|) with S_m the data's largest magnitude.
+  const double s = std::max(MaxAbs(P<D>(c.lower)), MaxAbs(P<D>(c.upper))) *
+                   std::max(1.0, MaxAbs(P<D>(c.t)));
   ExpectNear(x, c.map, kTau * s, "orthotope map", i);
   const GeometryPoint<D> t = Get(box.Inverse(P<D>(c.x)));
   ExpectNear(t, c.inverse, kTau * std::max(1.0, MaxAbs(P<D>(c.inverse))),
@@ -111,7 +112,7 @@ void CheckSimplex(const ref::SimplexCase& c, std::size_t i) {
     ExpectNear(Get(simplex.Normal(f)), c.normals[f], kTau, "simplex normal", i);
   }
   ExpectNear(Get(simplex.Map(P<D>(c.xi))), c.map,
-             kTau * std::max(s, MaxAbs(P<D>(c.map))), "simplex map", i);
+             kTau * s * std::max(1.0, MaxAbs(P<D>(c.xi))), "simplex map", i);
   const double sx = std::max(s, MaxAbs(P<D>(c.x)));
   ExpectNear(Get(simplex.Inverse(P<D>(c.x))), c.inverse,
              kTau * std::max(1.0, MaxAbs(P<D>(c.inverse))), "simplex inverse",
@@ -155,10 +156,10 @@ void CheckRound(const ref::RoundCase& c, std::size_t i) {
   EXPECT_LE(std::fabs(ball.Measure() - c.ball_measure), kTau * c.ball_measure)
       << i;
   const double s = std::max({MaxAbs(centre), c.radius, MaxAbs(P<D>(c.x))});
-  ExpectNear(
-      Get(ball.Map(P<D>(c.u))), c.ball_map,
-      kTau * std::max({MaxAbs(centre), c.radius, MaxAbs(P<D>(c.ball_map))}),
-      "ball map", i);
+  ExpectNear(Get(ball.Map(P<D>(c.u))), c.ball_map,
+             kTau * std::max(MaxAbs(centre), c.radius) *
+                 std::max(1.0, MaxAbs(P<D>(c.u))),
+             "ball map", i);
   ExpectNear(Get(ball.Inverse(P<D>(c.x))), c.ball_inverse,
              kTau * std::max(1.0, MaxAbs(P<D>(c.ball_inverse))), "ball inverse",
              i);
@@ -235,6 +236,51 @@ TEST(Orthotope, ClassifiesWithTheBand) {
             PointLocation::kBoundary);
 }
 
+// The band is the sum tau_c + tau S, not the larger of the two: with
+// tau_c = tau and S = 1 it is 2 tau, so a point 1.5 tau outside the side
+// x = 0 is on the boundary and one 2.5 tau outside is outside (with the
+// larger of the two, 1.5 tau would be outside); the same inside.
+TEST(Band, CallerToleranceIsAdded) {
+  const Orthotope<2> box = Get(MakeOrthotope<2>({0.0, 0.0}, {1.0, 1.0}));
+  const Simplex<2> tri =
+      Get(MakeSimplex<2>({{{0.0, 0.0}, {1.0, 0.0}, {0.0, 1.0}}}));
+  for (const double sign : {1.0, -1.0}) {
+    const PointLocation far =
+        sign > 0 ? PointLocation::kOutside : PointLocation::kInside;
+    EXPECT_EQ(Get(box.Classify({-sign * 1.5 * kTau, 0.5}, kTau)),
+              PointLocation::kBoundary);
+    EXPECT_EQ(Get(box.Classify({-sign * 2.5 * kTau, 0.5}, kTau)), far);
+    EXPECT_EQ(Get(tri.Classify({-sign * 1.5 * kTau, 0.25}, kTau)),
+              PointLocation::kBoundary);
+    EXPECT_EQ(Get(tri.Classify({-sign * 2.5 * kTau, 0.25}, kTau)), far);
+  }
+  // The unit ball: S = |x| just above 1, so the band is 2 tau up to tau^2.
+  const Ball<2> ball = Get(MakeBall<2>({0.0, 0.0}, 1.0));
+  EXPECT_EQ(Get(ball.Classify({1.0 + (1.5 * kTau), 0.0}, kTau)),
+            PointLocation::kBoundary);
+  EXPECT_EQ(Get(ball.Classify({1.0 + (2.5 * kTau), 0.0}, kTau)),
+            PointLocation::kOutside);
+  EXPECT_EQ(Get(ball.Classify({1.0 - (1.5 * kTau), 0.0}, kTau)),
+            PointLocation::kBoundary);
+  EXPECT_EQ(Get(ball.Classify({1.0 - (2.5 * kTau), 0.0}, kTau)),
+            PointLocation::kInside);
+}
+
+// Rounding of the level must not move a point outside the band into it:
+// for [2^-80, 1] and x = -2^-24 the exact level 2^-24 + 2^-80 exceeds the
+// band tau (S = 1) but rounds to 2^-24; the point is outside. Controls:
+// 2^-25 outside the lower end and the end itself are on the boundary,
+// 2^-23 inside is inside, 2^-24 + 2^-50 beyond the upper end is outside.
+TEST(Band, RoundingOfTheLevelAtTheBandEdge) {
+  const Orthotope<1> box = Get(MakeOrthotope<1>({0x1p-80}, {1.0}));
+  EXPECT_EQ(Get(box.Classify({-0x1p-24})), PointLocation::kOutside);
+  EXPECT_EQ(Get(box.Classify({-0x1p-25})), PointLocation::kBoundary);
+  EXPECT_EQ(Get(box.Classify({0x1p-80})), PointLocation::kBoundary);
+  EXPECT_EQ(Get(box.Classify({0x1p-80 + 0x1p-23})), PointLocation::kInside);
+  EXPECT_EQ(Get(box.Classify({1.0 + 0x1p-24 + 0x1p-50})),
+            PointLocation::kOutside);
+}
+
 TEST(Simplex, UnitTriangleExactly) {
   const Simplex<2> t =
       Get(MakeSimplex<2>({{{0.0, 0.0}, {1.0, 0.0}, {0.0, 1.0}}}));
@@ -292,6 +338,46 @@ TEST(BallAndSphere, ClosedForms) {
   EXPECT_EQ(Code(c.Map({8.5})), ErrorCode::kInvalidArgument);
   EXPECT_EQ(Code(c.AreaElement({-8.5})), ErrorCode::kInvalidArgument);
   EXPECT_EQ(Get(c.Map({8.0}))[0], 3.0 * std::cos(8.0));
+}
+
+// On the polar axis the azimuth is 0 and at the poles the polar angle is 0
+// or pi, for every sign of the zero components; on the circle's cut the
+// angle is +pi.
+TEST(Sphere, PolesAndCutForEitherSignOfZero) {
+  const Sphere<3> s = Get(MakeSphere<3>({0.0, 0.0, 0.0}, 1.0));
+  for (const double a : {0.0, -0.0}) {
+    for (const double b : {0.0, -0.0}) {
+      const auto north = Get(s.Inverse({a, b, 1.0}));
+      EXPECT_EQ(north[0], 0.0) << a << " " << b;
+      EXPECT_EQ(north[1], 0.0) << a << " " << b;
+      const auto south = Get(s.Inverse({a, b, -1.0}));
+      EXPECT_NEAR(south[0], pi, kTau) << a << " " << b;
+      EXPECT_EQ(south[1], 0.0) << a << " " << b;
+    }
+  }
+  const Sphere<2> c = Get(MakeSphere<2>({0.0, 0.0}, 1.0));
+  for (const double b : {0.0, -0.0}) {
+    EXPECT_NEAR(Get(c.Inverse({-1.0, b}))[0], pi, kTau) << b;
+    EXPECT_EQ(Get(c.Inverse({1.0, b}))[0], 0.0) << b;
+  }
+}
+
+// Forward maps are accurate relative to S_m max(1, |xi|), which covers
+// extrapolation: [0, A] with A = 2^40 + 2^13 at xi = A gives
+// A^2 = 2^80 + 2^54 + 2^26, whose nearest double is 2^80 + 2^54; the
+// budget is tau A^2 (tau A alone would be below the rounding of A^2).
+TEST(Map, ExtrapolationIsCoveredByTheScale) {
+  const double a = 0x1p40 + 0x1p13;
+  const double nearest = 0x1p80 + 0x1p54;
+  const double budget = kTau * a * a;
+  EXPECT_LE(
+      std::fabs(Get(Get(MakeOrthotope<1>({0.0}, {a})).Map({a}))[0] - nearest),
+      budget);
+  EXPECT_LE(
+      std::fabs(Get(Get(MakeSimplex<1>({{{0.0}, {a}}})).Map({a}))[0] - nearest),
+      budget);
+  EXPECT_LE(std::fabs(Get(Get(MakeBall<1>({0.0}, a)).Map({a}))[0] - nearest),
+            budget);
 }
 
 // ------------------------------------------------------------- refusals
