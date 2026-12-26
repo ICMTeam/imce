@@ -15,7 +15,7 @@ statement: 'The standard-library Python script benchmarks/references/D/reference
   N, and that at 256 cells both errors are below the target 0.001 while upwind at
   32 cells is above it; that cases.json equals, field for field (comment, sources,
   problem, scheme formulas and documented figures included), the specification fixed
-  in the script (the check d1-spec), expected.json equals a fresh computation (relative 1e-13), SHA256SUMS
+  in the script (the checks d1-spec and d2-spec together), expected.json equals a fresh computation (relative 1e-13), SHA256SUMS
   pins the four files and research/interfaces/ref-D.json states exactly the facts
   the script exports, with the directory digest the overlaps check. benchmarks/references/D/mutation_test.py
   shows that each listed D1 defect (a wrong Lax-Wendroff factor, one step too many,
