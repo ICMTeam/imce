@@ -1385,7 +1385,7 @@ TYPED_TEST(Factor, SvdConvergesWhenARotatedColumnIsSubnormal) {
   for (const bool transposed : {false, true}) {
     for (const bool vectors : {false, true}) {
       Mat<T> m = Mat<T>::FromRef(transposed ? Transpose(a) : a, 1);
-      Vec<T> s(3, 1);
+      Vec<T> s(3, 1, T{1});
       Mat<T> u(3, 3);
       Mat<T> vt(3, 3);
       ASSERT_TRUE((vectors ? Svd<T>(m.View(), s.View(), u.View(), vt.View())
