@@ -45,13 +45,13 @@ statement: 'dense_factor.h (foundation/linalg/factor) provides, for float and do
   U and V), and the SVD of [[2^E, 0, 0], [0, d (1 + 7 epsilon), d], [0, -d, -d]] and its transpose,
   on which a rotated column falls entirely below the smallest normal number of the scaled
   matrix and is set to zero (convergence, singular values from the closed form in long double,
-  orthonormal U and V). factor_checks_test.cc checks each refusal with its code, one reason
-  per call on otherwise valid distinct operands, and that every operand equals its snapshot
-  right after that call. The results hold within the numeric domain of docs/OS.md; outside
-  it no claim is made. The tests pass in the CPU builds (g++-15 and clang++-21, debug and
-  release, and g++-15 release with -march=x86-64-v3, where the compiler contracts to fused
-  multiply-add) and the CUDA builds (debug and release), where device operands are refused
-  (kUnavailable without cuSOLVER).'
+  the smallest exactly zero from SingularValues and from Svd, orthonormal U and V). factor_checks_test.cc
+  checks each refusal with its code, one reason per call on otherwise valid distinct operands,
+  and that every operand equals its snapshot right after that call. The results hold within
+  the numeric domain of docs/OS.md; outside it no claim is made. The tests pass in the CPU
+  builds (g++-15 and clang++-21, debug and release, and g++-15 release with -march=x86-64-v3,
+  where the compiler contracts to fused multiply-add) and the CUDA builds (debug and release),
+  where device operands are refused (kUnavailable without cuSOLVER).'
 status: proposed
 inputs:
 - foundation/linalg/factor

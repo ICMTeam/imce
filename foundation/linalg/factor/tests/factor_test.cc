@@ -1379,6 +1379,22 @@ TYPED_TEST(Factor, SvdConvergesWhenARotatedColumnIsSubnormal) {
   const std::vector<LD> sigma{std::ldexp(1.0L, e), d * big, d * (g / big)};
   CheckSvd(Mat<T>::FromRef(a, 1), sigma);
   CheckSvd(Mat<T>::FromRef(Transpose(a), 1), sigma);
+  // The column set to zero gives the smallest singular value exactly zero,
+  // from SingularValues and from Svd, for A and A^T (review 7, finding
+  // 21): the comparison above cannot tell zero from d g / big.
+  for (const bool transposed : {false, true}) {
+    for (const bool vectors : {false, true}) {
+      Mat<T> m = Mat<T>::FromRef(transposed ? Transpose(a) : a, 1);
+      Vec<T> s(3, 1);
+      Mat<T> u(3, 3);
+      Mat<T> vt(3, 3);
+      ASSERT_TRUE((vectors ? Svd<T>(m.View(), s.View(), u.View(), vt.View())
+                           : SingularValues<T>(m.View(), s.View()))
+                      .ok());
+      EXPECT_EQ(s[2], T{0}) << (vectors ? "Svd" : "SingularValues")
+                            << (transposed ? ", A^T" : ", A");
+    }
+  }
 }
 
 }  // namespace
