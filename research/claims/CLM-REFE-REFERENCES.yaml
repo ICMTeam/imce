@@ -1,0 +1,70 @@
+kind: Claim
+id: CLM-REFE-REFERENCES
+context: CTX-REF-E
+acceptance: A1
+statement: The standard-library Python script benchmarks/references/extended/reference_e.py,
+  which uses no IMCE code, computes in decimal arithmetic (60 working digits; 30
+  for the two Chandrasekhar entries, 45 for the Landau cross-check) the eighteen
+  reference entries its fixed specification lists, with their parameters, result
+  keys, classes, dimensions, tolerances and accuracies, which together cover every
+  problem class of PLAN section 3.3 and dimensions 1 to 3 - stiff ODEs (Prothero-Robinson
+  with lambda -1e2 and -1e6; a 2 by 2 linear system with eigenvalues -1 and -1000),
+  oscillatory ODEs (harmonic oscillator with omega 100; pendulum periods), stochastic
+  ODEs (geometric Brownian motion moments and the exact Euler-Maruyama weak moments;
+  Ornstein-Uhlenbeck mean and variance), elliptic problems (a manufactured tensor-coefficient
+  advection-reaction-diffusion source in 2D, a manufactured Poisson source in 3D,
+  the torsion problem of the square), parabolic problems (the heat equation in 1D
+  to 3D), hyperbolic problems (Burgers before the shock, the Sod shock tube), radiation
+  (slab transmission 2 E3, Chandrasekhar's H function, Hopf's constant), gas kinetics
+  (homogeneous BGK relaxation) and plasma (linear Landau damping, cold two-stream
+  growth) - and shows that for every entry the largest relative difference max|a-b|/max(|a|,|b|)
+  between its values and an independent cross-check (a second method, or the entry's
+  equation solved for the stored quantity) is within the entry's relative tolerance
+  at working precision, that the same difference for the stored 30-digit decimal
+  values is within the entry's stated relative accuracy (1e-29 for sixteen entries,
+  1e-12 for the H function, 1e-20 for the Milne entry), that the tolerance is no
+  looser than the accuracy and the accuracy no finer than the stored digits, and
+  that where an entry lists residuals of its equations (the Prothero-Robinson initial
+  value, within 1e-50; the torsion Laplacian and the torsion series on the sides
+  x = 0 and x = 1, the self-similar Euler equations and matching of the Sod fan,
+  the Landau dispersion relation of each implementation at the other's root, each
+  within 1e-30) each is within its tolerance; that no Newton or bisection loop returns
+  an unconverged iterate; that the shared primitives reproduce the published pi,
+  Euler's constant, erf(1), J0(1) and J1(1) to their printed digits and sin(pi/6)
+  = 1/2, cos(pi/6)^2 = 3/4 and sin^2+cos^2 = 1 at 100 within 1e-55; that each published
+  figure the table names (Toro's Sod star state p*, u*, rho*L, rho*R, the pendulum
+  period ratio 1.180340599 at 90 degrees, H(1) = 2.90781 for conservative scattering
+  and Hopf's constant 0.7104460896, all rounded, and the Landau damping values 1.4156
+  and -0.1533 at k = 0.5, truncated) is reproduced; that expected.json equals a
+  fresh generation byte for byte, SHA256SUMS equals byte for byte the canonical
+  three-line manifest of the three other files, the directory holds exactly these
+  four plain non-executable files and research/interfaces/ref-E.json states exactly
+  (JSON types included) the facts the script exports, its directory digest recomputed
+  by the rule of the repository tool, which the recorded digest test compares with
+  tools/imce-os. benchmarks/references/extended/mutation_test.py shows that each
+  listed defect (a wrong formula in each entry, a doubled Prothero-Robinson transient,
+  a doubled, shifted or harmonically perturbed torsion solution, perturbed Sod exponents,
+  an early Newton stop, a doubled BGK density, a parameter, accuracy or result set
+  other than specified, a defect in a shared primitive, a tolerance looser than
+  the accuracy, an accuracy finer than the stored digits, a wrong published figure,
+  a dropped class or dimension, a tampered stored value or CRLF line ends with checksums
+  refreshed, a stale checksum, an extra file, an unterminated conflicting checksum
+  record, a zero directory digest, a binary64 value replaced by true, a wrong interface
+  field) makes the check fail with the checks it names, and that a wrong Landau
+  branch makes the generator refuse with a non-convergence error. This is what the
+  checks show on the recorded host, not a proof.
+status: verified
+inputs:
+- benchmarks/references/extended
+- research/interfaces/ref-E.json
+evidence:
+- EVD-REFE-CHECK-4
+- EVD-REFE-MUTATION-4
+- EVD-REFE-DIGEST-4
+- EVD-REFE-REVIEW-4
+input_hashes:
+  claim: ddb46674ff18c661eaea16498fa107bf1d1a4eb554eb417441fda6b5e09a00fa
+  benchmarks/references/extended: e1e6cdf4a82b6881781f2a39672910273e9b23cc732bc29ec423ee464726c84a
+  research/interfaces/ref-E.json: 5258554cd880d429ba2902809e5a198ee9d56fb596a8ce407b31baa6c643e7d9
+sealed_at: '2026-12-26T13:34:43+00:00'
+sealed_commit: a9b4267144372473983ed0ee0a7e7549c47d7989

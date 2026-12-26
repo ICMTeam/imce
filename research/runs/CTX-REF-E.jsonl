@@ -1,0 +1,19 @@
+{"commit": "f5f16169e30b351ca129cff6c20aade776bb391a", "context": "CTX-REF-E", "event": "status:active", "implementer": "claude", "time": "2026-12-26T11:36:27+00:00"}
+{"commit": "7a51f1b7a85358875671588c6f7379de02a9912e", "context": "CTX-REF-E", "event": "evidence:pass", "note": "EVD-REFE-CHECK-1 test by claude", "time": "2026-12-26T12:22:59+00:00"}
+{"commit": "7a51f1b7a85358875671588c6f7379de02a9912e", "context": "CTX-REF-E", "event": "evidence:pass", "note": "EVD-REFE-MUTATION-1 test by claude", "time": "2026-12-26T12:28:47+00:00"}
+{"commit": "7a51f1b7a85358875671588c6f7379de02a9912e", "context": "CTX-REF-E", "event": "evidence:pass", "note": "EVD-REFE-DIGEST-1 test by claude", "time": "2026-12-26T12:28:55+00:00"}
+{"commit": "7a51f1b7a85358875671588c6f7379de02a9912e", "context": "CTX-REF-E", "event": "evidence:fail", "note": "EVD-REFE-REVIEW-1 review by codex", "time": "2026-12-26T12:35:36+00:00"}
+{"commit": "25ee6bf1085ed76e0343985435e0fe9852b6bf13", "context": "CTX-REF-E", "event": "evidence:pass", "note": "EVD-REFE-CHECK-2 test by claude", "time": "2026-12-26T12:57:51+00:00"}
+{"commit": "25ee6bf1085ed76e0343985435e0fe9852b6bf13", "context": "CTX-REF-E", "event": "evidence:pass", "note": "EVD-REFE-MUTATION-2 test by claude", "time": "2026-12-26T13:06:17+00:00"}
+{"commit": "25ee6bf1085ed76e0343985435e0fe9852b6bf13", "context": "CTX-REF-E", "event": "evidence:pass", "note": "EVD-REFE-DIGEST-2 test by claude", "time": "2026-12-26T13:06:25+00:00"}
+{"commit": "25ee6bf1085ed76e0343985435e0fe9852b6bf13", "context": "CTX-REF-E", "event": "evidence:fail", "note": "EVD-REFE-REVIEW-2 review by codex", "time": "2026-12-26T13:07:29+00:00"}
+{"commit": "155de26bf1237b7fc5580e11b75bcdc5cf1a0b62", "context": "CTX-REF-E", "event": "evidence:pass", "note": "EVD-REFE-CHECK-3 test by claude", "time": "2026-12-26T13:11:18+00:00"}
+{"commit": "155de26bf1237b7fc5580e11b75bcdc5cf1a0b62", "context": "CTX-REF-E", "event": "evidence:fail", "note": "EVD-REFE-MUTATION-3 test by claude", "time": "2026-12-26T13:20:17+00:00"}
+{"commit": "155de26bf1237b7fc5580e11b75bcdc5cf1a0b62", "context": "CTX-REF-E", "event": "evidence:pass", "note": "EVD-REFE-DIGEST-3 test by claude", "time": "2026-12-26T13:20:24+00:00"}
+{"commit": "155de26bf1237b7fc5580e11b75bcdc5cf1a0b62", "context": "CTX-REF-E", "event": "evidence:fail", "note": "EVD-REFE-REVIEW-3 review by codex", "time": "2026-12-26T13:21:17+00:00"}
+{"commit": "3a7a089075223dff3d52c8a9a912f9a9cc923670", "context": "CTX-REF-E", "event": "evidence:pass", "note": "EVD-REFE-CHECK-4 test by claude", "time": "2026-12-26T13:24:55+00:00"}
+{"commit": "3a7a089075223dff3d52c8a9a912f9a9cc923670", "context": "CTX-REF-E", "event": "evidence:pass", "note": "EVD-REFE-MUTATION-4 test by claude", "time": "2026-12-26T13:33:58+00:00"}
+{"commit": "3a7a089075223dff3d52c8a9a912f9a9cc923670", "context": "CTX-REF-E", "event": "evidence:pass", "note": "EVD-REFE-DIGEST-4 test by claude", "time": "2026-12-26T13:34:06+00:00"}
+{"commit": "3a7a089075223dff3d52c8a9a912f9a9cc923670", "context": "CTX-REF-E", "event": "evidence:pass", "note": "EVD-REFE-REVIEW-4 review by codex", "time": "2026-12-26T13:34:37+00:00"}
+{"commit": "a9b4267144372473983ed0ee0a7e7549c47d7989", "context": "CTX-REF-E", "event": "claim:seal", "note": "CLM-REFE-REFERENCES", "time": "2026-12-26T13:34:43+00:00"}
+{"commit": "a9b4267144372473983ed0ee0a7e7549c47d7989", "context": "CTX-REF-E", "event": "glue", "manifest_hash": "6d4fc1d90e97ee1bb8ca5791afb1d8a6e37ac5f7b064a433d1a4b4219b93ad24", "time": "2026-12-26T13:34:48+00:00"}

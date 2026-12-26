@@ -1,0 +1,28 @@
+kind: Evidence
+id: EVD-REFE-MUTATION-1
+type: test
+by: claude
+verdict: pass
+commit: 7a51f1b7a85358875671588c6f7379de02a9912e
+command: python3 -I -B benchmarks/references/extended/mutation_test.py
+recorded_at: '2026-12-26T12:28:47+00:00'
+sources:
+- path: .imce-evidence/CTX-REF-E/mutation-1.json
+  sha256: 1c1f9baffcb903aeb57e5ea24659bd794e1fd2dfea7219851bbb1a38ea0f2d8f
+  size: 5319
+  excerpt: "   \"pass\": true,\n   \"failed\": [\n   \"pass\": true,\n   \"failed\"\
+    : [\n   \"pass\": true,\n   \"failed\": [\n   \"pass\": true,\n   \"failed\"\
+    : [\n   \"pass\": true,\n   \"failed\": [\n   \"pass\": true,\n   \"failed\"\
+    : [\n   \"pass\": true,\n   \"failed\": [\n   \"pass\": true,\n   \"failed\"\
+    : [\n   \"pass\": true,\n   \"failed\": [\n \"failed\": [],\n \"verdict\": \"\
+    pass\""
+tested_inputs:
+  benchmarks/references/extended: d4858c73e30d7ae5e14fc7451b7ce5c3020c40d62869dbb88c9327e1e2b6becc
+  research/interfaces/ref-E.json: ac0a21e3e386f6fbfb09aaebf2049ef3a725827e6aaec43051c91a8cbd226b4a
+supports:
+- CLM-REFE-REFERENCES
+claim_specs:
+  CLM-REFE-REFERENCES: 9c559ea1f3b22d9ad9ce678783b27c3c8f489b6cfa8ca37ad2127f3d65698d9f
+input_exports:
+  CTX-REF-D: 799e9ff814860e6ffe42090ee21e4de2cdfc433623be3082e34c61e084d2a46e
+subject: 8079b4ae43ea72fbe280c2efc736af65334984ef1921c729652be6bae2028b1b
