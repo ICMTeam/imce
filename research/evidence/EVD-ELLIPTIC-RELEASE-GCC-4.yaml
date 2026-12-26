@@ -1,0 +1,69 @@
+kind: Evidence
+id: EVD-ELLIPTIC-RELEASE-GCC-4
+type: test
+by: claude
+verdict: pass
+commit: d4360c6377ed97877e3b2562acc9c2b8728d69c3
+command: export CXX=g++-15 && cmake --preset cpu-release -DIMCE_REQUIRE_DOXYGEN=ON
+  && cmake --build --preset cpu-release && ctest --preset cpu-release --timeout
+  7200 && ctest --preset cpu-release -R '^imce[.]solvers[.]elliptic[.]' -V
+recorded_at: '2026-12-26T16:55:41+00:00'
+sources:
+- path: .imce-evidence/CTX-S-ELLIPTIC/release-gcc-15-4.log
+  sha256: e8352546e137846a7a85bd739f60a2f916539475a34e15736f805105aa1227df
+  size: 91736
+  excerpt: '230: [----------] Global test environment tear-down
+
+    230: [==========] 7 tests from 5 test suites ran. (1 ms total)
+
+    230: [  PASSED  ] 7 tests.
+
+    2/4 Test #230: imce.solvers.elliptic.solve ...........   Passed    0.00 sec
+
+    test 231
+
+    231: Test command: /usr/bin/cmake "--build" "<repo>/build/cpu-release-g++-15"
+    "--target" "imce_solvers_elliptic_no_exceptions"
+
+    231: Test timeout computed to be: 10000000
+
+    3/4 Test #231: imce.solvers.elliptic.no_exceptions ...   Passed    0.04 sec
+
+    test 232
+
+    232: Test command: /usr/bin/cmake "-DDOXYGEN=/usr/bin/doxygen" "-DINPUT=<repo>/solvers/elliptic/include"
+    "-DSTRIP=<repo>" "-DBUILD=<repo>/build/cpu-release-g++-15" "-DWORK=<repo>/build/cpu-release-g++-15/solvers/elliptic/docs"
+    "-P" "<repo>/
+
+    232: Test timeout computed to be: 10000000
+
+    232: doxygen exit: 0
+
+    4/4 Test #232: imce.solvers.elliptic.docs ............   Passed    0.06 sec
+
+    The following tests passed:
+
+    100% tests passed out of 4
+
+    Label Time Summary:
+
+    docs       =   0.06 sec*proc (1 test)
+
+    solvers    =   0.40 sec*proc (4 tests)
+
+    Total Test time (real) =   0.41 sec
+
+    exit: 0'
+tested_inputs:
+  solvers: 5ff24bdc816d6b37e0744bb34b330a3edfd3a59497abc391a9c2c5ab272b2830
+  solvers/elliptic: 9efa228e4194872731ca22ec252b417d76fa1ebfc72c9c58750003c0a6ee70ea
+  catalog/methods/elliptic: d5e59666e8bd874899357f9f580cda74075f2f6ac5705292bc581b9886e63701
+supports:
+- CLM-ELLIPTIC-B
+claim_specs:
+  CLM-ELLIPTIC-B: c6d876bcd130692999f861ee8f2809653281eb15fd3c3160ea5e84309374b175
+config: gcc-15
+input_exports:
+  CTX-K-ESTIMATE-SPACE: 9d8fcae5b2f4046f3ec52b7a3eb1c72b2c6becc7eee72532a7662427f77a9c01
+  CTX-K-OBSERVE: 494435a01d6c6c2b51b5adfa9b7ed384dfcf6926a84fcc4bba82fad9a1d1fc15
+subject: bd690ee50d7421d8cdfeb1b57fd9bd0f7579ce752320ffe9064580bd81016f77

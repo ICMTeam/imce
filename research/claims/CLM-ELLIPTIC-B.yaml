@@ -1,0 +1,89 @@
+kind: Claim
+id: CLM-ELLIPTIC-B
+context: CTX-S-ELLIPTIC
+acceptance: A1
+statement: 'solvers.elliptic (periodic_diffusion.h) solves the 1D periodic diffusion
+  problem -(a u'')'' = f with Dirichlet values by Solve(model, strategy, context,
+  solution) with a fine strategy (the conservative scheme of kernels.space on a)
+  and a homogenised one (the same scheme on the effective coefficient a*_M of kernels.multiscale
+  from M nodes of one period), each on N, 2N and 4N uniform cells, delivering on
+  4N cells the solution at the observation points, its mean, and the recovered gradient
+  and flux at the points, and reporting per quantity of interest (QoI) the mesh-doubling
+  assessment of order 2 with the residual bound of the algebraic error, for the
+  homogenised strategy the model-error bound of kernels.estimate with Q = |a*_M
+  (u_r - u_l)| / L + F L / 2 and the hypotheses of the model, the total evidence
+  (the estimate; for the homogenised strategy the bound plus the estimate, rounded
+  upward) and the decision on the QoI''s tolerance (DecideTarget or DecideCoarseTarget),
+  with every scalar of the model, strategy and context that the strategy uses refused
+  before any work when it is outside the numeric domain or its stated range, and
+  views that share memory with each other or with the solution object refused too
+  (the observation points lying in the domain is a documented precondition, checked
+  by the recovery). imce.solvers.elliptic.reference compares, on benchmark B at
+  eps = 1/4, 1/16, 1/64 (frozen benchmarks/references/B, digests checked against
+  research/interfaces/estimate-space.json), in each QoI at the frozen points x =
+  j eps / 16 and for the mean: the fine results (coarse N = (16 / eps) k, k = 1,
+  2, 4, safety per QoI max(1, 1 / least effectivity) calibrated on the disjoint
+  manufactured cases u = sin(pi x), a = 2 + sin(2 pi x / lambda), lambda = 0.3 and
+  0.17, N = 40, 80, 160) with u_eps: the solution and the mean have an available
+  estimate in all 9 cases, between 1 and 10 times the true error (minimum, median
+  and maximum reported), the gradient and the flux agree with u_eps to 1e-10 at
+  every tolerance and their estimate is unavailable (below the floor), and of the
+  27 decisions per QoI at tolerances 1e-6, 1e-8, 1e-9 the met are 15, 16, 0, 0,
+  none is a false success and the false failures (not met, true error within the
+  tolerance) are 1, 0, 27, 27 (solution, mean, gradient, flux); the homogenised
+  results (N = 8, a*_64 within 66 2^-53 of sqrt 3 relatively, delta* = 1e-14) with
+  u_0: the solution and the mean have an estimate between 0.99 and 1.5 times their
+  error (minimum, median and maximum reported), the gradient and the flux agree
+  with u_0 to 1e-13 and have no estimate; u_0 with u_eps: the model-error bound
+  of every QoI is at least the frozen model error and the largest difference of
+  the frozen u_0 and u_eps at the points; the total evidence of the solution and
+  the mean is at least the true error of the homogenised results against u_eps;
+  and of the decisions at tolerances 0.25, 0.05, 0.02, 0.005 none is a false success,
+  with met 5, 5, 0, 0 and false failures 6, 7, 3, 9 of 12 per QoI (solution, mean,
+  gradient, flux). imce.solvers.elliptic.solve (compiled with -ffp-contract=off,
+  so that the two inlinings it compares round alike on targets with FMA) checks,
+  on [0, 2] with u(0) = 1, u(2) = 3, a = 2 + sin(8 pi x), f = 1 + x, that the delivered
+  results of both strategies equal bit for bit those of SolveElliptic and its recovery
+  on 4N cells (with a, or with the a*_M EffectiveCoefficient gives), that the algebraic
+  part of each available estimate equals BoundTridiagonalAlgebraicError on the system
+  of the documented formulas (divided by a_min, or a*, for the gradient), that the
+  model-error bounds lie between those of BoundPeriodicModelError with Q rounded
+  to nearest and with Q larger by 2^-48 relatively, that the work counts are exact
+  (each counter of the solves, recoveries, re-assembly, residuals, algebraic bounds,
+  observations, model-error bound and effective coefficient, and one assessment,
+  available or unavailable, per QoI) and equal the calls of the coefficient and
+  the source, that each of 35 refusals of the model, strategy and tolerances (kInvalidArgument)
+  and 8 of the views (kShape, kMemoryAccess, kInvalidArgument, including a result
+  view or the points lying in the solution object) leaves every result of a solution
+  seeded with non-default results and counters unchanged (the values of the result
+  vectors and their view descriptors, the mean, cells, a*, model evidence and every
+  field of the evidence of each QoI) and charges nothing, that the fine strategy
+  needs no homogenised hypothesis, and that failures after the checks (a point outside
+  the domain: kIndex; a coefficient that is not positive: kNumerical for either
+  strategy; a* outside [a_min, a_max]: kInvalidArgument) leave every seeded result
+  unchanged and increase each counter by exactly the work done, derived from the
+  documented work of the kernels and equal to the calls of the coefficient and the
+  source. Every comparison with a reference fails on a value that is not finite.
+  These are the outcomes of these cases, not a proof of reliability. The tests run
+  in cpu-debug and cpu-release with g++-15 and clang++-21; the public headers compile
+  with exceptions disabled (imce.solvers.elliptic.no_exceptions), Doxygen reports
+  no warning for them (imce.solvers.elliptic.docs), and the module passes the repository''s
+  clang-format, clang-tidy and SPDX checks in the full build. The work is on the
+  host only.'
+status: verified
+inputs:
+- solvers/elliptic
+- catalog/methods/elliptic
+evidence:
+- EVD-ELLIPTIC-DEBUG-GCC-4
+- EVD-ELLIPTIC-DEBUG-CLANG-4
+- EVD-ELLIPTIC-RELEASE-GCC-4
+- EVD-ELLIPTIC-RELEASE-CLANG-4
+- EVD-ELLIPTIC-REVIEW-4
+sealed_commit: d4360c6377ed97877e3b2562acc9c2b8728d69c3
+input_hashes:
+  claim: df9113076e50608c6fa8c1cd0e7c7e0eda596fd29fc567d4d61fd42c3e00ada7
+  catalog/methods/elliptic: d5e59666e8bd874899357f9f580cda74075f2f6ac5705292bc581b9886e63701
+  solvers: 5ff24bdc816d6b37e0744bb34b330a3edfd3a59497abc391a9c2c5ab272b2830
+  solvers/elliptic: 9efa228e4194872731ca22ec252b417d76fa1ebfc72c9c58750003c0a6ee70ea
+sealed_at: '2026-12-26T17:04:46+00:00'
