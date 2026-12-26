@@ -1,0 +1,30 @@
+kind: Evidence
+id: EVD-REFE-CHECK-3
+type: test
+by: claude
+verdict: pass
+commit: 155de26bf1237b7fc5580e11b75bcdc5cf1a0b62
+command: python3 -I -B benchmarks/references/extended/reference_e.py --interface
+  research/interfaces/ref-E.json
+recorded_at: '2026-12-26T13:11:17+00:00'
+sources:
+- path: .imce-evidence/CTX-REF-E/check-3.json
+  sha256: a41fa819e8352a8efb1818d6036c2a09a8ff4da1ccba9f58c5f932c9bf0dfc30
+  size: 10552
+  excerpt: "    \"source\": \"Toro, Riemann Solvers and Numerical Methods for Fluid\
+    \ Dynamics (3rd ed.), table 4.3, test 1\"\n   \"pass\": true,\n   \"pass\":\
+    \ true,\n   \"pass\": true,\n   \"pass\": true,\n   \"pass\": true,\n   \"pass\"\
+    : true,\n   \"pass\": true,\n   \"pass\": true,\n   \"pass\": true,\n   \"pass\"\
+    : true,\n   \"pass\": true,\n   \"pass\": true,\n   \"pass\": true,\n   \"pass\"\
+    : true,\n   \"pass\": true,\n   \"pass\": true,\n   \"pass\": true,\n \"failed\"\
+    : [],\n \"verdict\": \"pass\""
+tested_inputs:
+  benchmarks/references/extended: 8c3373aa43d99ca95136719c53eca764e2472edbe6de5f67d75bd82a98d08b93
+  research/interfaces/ref-E.json: defd3912c008e465b2ca6e8e752ec512f63d08687586b1856048ffe43e6ce149
+supports:
+- CLM-REFE-REFERENCES
+claim_specs:
+  CLM-REFE-REFERENCES: 313588d69b147b2a7636a7953b4ecf0e1bcab0c3a92694fcc7e24d0604759fab
+input_exports:
+  CTX-REF-D: 799e9ff814860e6ffe42090ee21e4de2cdfc433623be3082e34c61e084d2a46e
+subject: 4055329e3b4f8f2300f2eaa6347c4ae3b32a421b8e4e9e806a6569b9e869fef2
