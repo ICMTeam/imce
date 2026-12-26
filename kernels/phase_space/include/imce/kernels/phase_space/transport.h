@@ -53,6 +53,7 @@
 #define IMCE_KERNELS_PHASE_SPACE_TRANSPORT_H_
 
 #include <cmath>
+#include <cstdint>
 #include <functional>
 
 #include "imce/foundation/core/result.h"
@@ -69,7 +70,7 @@ namespace imce {
  * @brief The transport scheme of TransportStep().
  * @ingroup imce_kernels
  */
-enum class TransportScheme {
+enum class TransportScheme : std::uint8_t {
   /// First-order upwind differences.
   kUpwind,
   /// Second-order Lax-Wendroff differences.

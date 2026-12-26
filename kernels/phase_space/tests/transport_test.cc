@@ -135,6 +135,7 @@ Result<std::vector<double>> Fetch(const Buffer<double>& buffer) {
     return copied;
   }
   std::vector<double> values;
+  values.reserve(static_cast<std::size_t>(host->size()));
   for (index_t i = 0; i < host->size(); ++i) {
     values.push_back(host->view()[i]);
   }
@@ -254,8 +255,7 @@ std::complex<double> Amplification(TransportScheme scheme, index_t n) {
   if (scheme == TransportScheme::kUpwind) {
     return 1.0 - (r * (1.0 - std::polar(1.0, -theta)));
   }
-  return std::complex<double>(1.0 + (r * r * (std::cos(theta) - 1.0)),
-                              -r * std::sin(theta));
+  return {1.0 + (r * r * (std::cos(theta) - 1.0)), -r * std::sin(theta)};
 }
 
 // |z|/2, z = G^k - e^{-2 pi i t}: the amplitude of the spatial error of D1
@@ -619,12 +619,12 @@ struct Arrays {
   std::array<double, 8> b = {11, 12, 13, 14, 15, 16, 17, 18};
   std::array<double, 2> w = {0.5, 0.5};
   View<double> A(index_t offset, index_t count, MemorySpace space) {
-    return View<double>(a.data() + offset, count, space);
+    return {a.data() + offset, count, space};
   }
   View<double> B(index_t offset, index_t count, MemorySpace space) {
-    return View<double>(b.data() + offset, count, space);
+    return {b.data() + offset, count, space};
   }
-  View<double> W(MemorySpace space) { return View<double>(w.data(), 2, space); }
+  View<double> W(MemorySpace space) { return {w.data(), 2, space}; }
   void ExpectUnchanged() const {
     EXPECT_EQ(a, (std::array<double, 8>{1, 2, 3, 4, 5, 6, 7, 8}));
     EXPECT_EQ(b, (std::array<double, 8>{11, 12, 13, 14, 15, 16, 17, 18}));
