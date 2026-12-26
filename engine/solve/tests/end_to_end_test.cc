@@ -9,6 +9,7 @@
 // identical.
 #include <chrono>
 #include <cstddef>
+#include <cstdint>
 #include <filesystem>
 #include <optional>
 #include <string>
@@ -31,6 +32,7 @@
 namespace imce {
 namespace {
 
+using internal_engine_solve_test::ExpectSameResult;
 using internal_engine_solve_test::ExpectWellFormedStream;
 using internal_engine_solve_test::FixtureDirectory;
 using internal_engine_solve_test::Fixtures;
@@ -75,11 +77,13 @@ class Scratch {
 // Stores the record of `outcome` in a file, reads it back and replays it:
 // the file's bytes are the record's text, it reads back as the same
 // document, and the replay is identical in every group, its result equal to
-// Solve()'s in its events, attempts and verdict.
+// Solve()'s in every field (strategy, steps, verdict and cost but peak
+// memory).
 void ExpectStoredAndReplayable(const std::vector<MethodCard>& cards,
                                const SolveOutcome& outcome,
                                const std::filesystem::path& file) {
   ASSERT_TRUE(outcome.record.has_value());
+  ASSERT_TRUE(outcome.result.has_value());
   ASSERT_FALSE(outcome.record_text.empty());
   WriteFile(file, outcome.record_text);
   const std::string stored = ReadFile(file);
@@ -93,16 +97,45 @@ void ExpectStoredAndReplayable(const std::vector<MethodCard>& cards,
   for (const std::string& difference : replay->differences) {
     ADD_FAILURE() << "differs: " << difference;
   }
-  if (outcome.result.has_value()) {
-    ASSERT_TRUE(replay->result.has_value());
-    EXPECT_EQ(Get(replay->result).events.size(),
-              Get(outcome.result).events.size());
-    EXPECT_EQ(Get(replay->result).attempts.size(),
-              Get(outcome.result).attempts.size());
-    EXPECT_EQ(Get(replay->result).verdict.outcome,
-              Get(outcome.result).verdict.outcome);
-    EXPECT_EQ(Get(replay->result).state, Get(outcome.result).state);
+  ExpectSameResult(Get(replay->result), Get(outcome.result));
+}
+
+// Whether a cancellation requested at each event of an uncancelled stream
+// stops the request, and at which event: the first safe point at or after
+// it (request_started, selected, attempt_started, solved with the attempt's
+// N steps, retry_scheduled; engine.run), or none.
+std::vector<std::optional<std::size_t>> StopsAt(
+    const std::vector<SolveEvent>& events) {
+  std::vector<bool> safe(events.size(), false);
+  std::uint64_t coarse = 0;
+  for (std::size_t i = 0; i < events.size(); ++i) {
+    const RunEvent& run = events[i].run;
+    switch (run.kind) {
+      case RunEventKind::kRequestStarted:
+      case RunEventKind::kSelected:
+      case RunEventKind::kRetryScheduled:
+        safe[i] = true;
+        break;
+      case RunEventKind::kAttemptStarted:
+        safe[i] = true;
+        coarse = run.steps;
+        break;
+      case RunEventKind::kSolved:
+        safe[i] = run.steps == coarse;
+        break;
+      default:
+        break;
+    }
   }
+  std::vector<std::optional<std::size_t>> stops(events.size());
+  std::optional<std::size_t> next;
+  for (std::size_t i = events.size(); i-- > 0;) {
+    if (safe[i]) {
+      next = i;
+    }
+    stops[i] = next;
+  }
+  return stops;
 }
 
 // Every valid family A specification file, on the steady clock and on a
@@ -131,6 +164,20 @@ TEST(EndToEnd, EverySpecificationFileToAReplayableRecord) {
       EXPECT_EQ(recorder.events.back().kind, SolveEventKind::kRun);
       EXPECT_EQ(recorder.events.back().run.kind, RunEventKind::kAssessed);
       EXPECT_FALSE(outcome->refusal.has_value());
+      if (work_clock) {
+        // The observer advanced the clock 1 us per accepted step: the
+        // accepted steps it saw are those the solves counted, and the
+        // record's wall time is their time.
+        const OdeRunResult& result = Get(outcome->result);
+        std::int64_t steps = 0;
+        for (const OdeAttempt& attempt : result.attempts) {
+          steps += attempt.time_work.steps;
+        }
+        EXPECT_GT(clock.accepted, 0);
+        EXPECT_EQ(clock.accepted, steps);
+        EXPECT_EQ(clock.clock.Now(), std::chrono::microseconds(steps));
+        EXPECT_EQ(result.charges.wall_time, std::chrono::microseconds(steps));
+      }
       ExpectStoredAndReplayable(
           cards, *outcome,
           scratch.path() / ("record-" + std::to_string(index++) + ".json"));
@@ -153,36 +200,49 @@ TEST(EndToEnd, BudgetStopToAReplayableRecord) {
   ExpectWellFormedStream(recorder.events);
   ASSERT_TRUE(outcome->result.has_value());
   EXPECT_EQ(Get(outcome->result).state, RunState::kStoppedByBudget);
+  EXPECT_EQ(recorder.events.back().kind, SolveEventKind::kRun);
+  EXPECT_EQ(recorder.events.back().run.kind, RunEventKind::kAssessed);
+  EXPECT_EQ(recorder.events.back().run.state, RunState::kStoppedByBudget);
   ExpectStoredAndReplayable(cards, *outcome, scratch.path() / "record.json");
 }
 
-// Cancellations: requested before the call, and at each event of an
-// uncancelled run of the joint specification but `assessed`. Each stream
-// ends with the terminal `assessed`; when a safe point follows the
-// cancelled event, a `stopped` event with state `cancelled` precedes it and
-// the request is failed/cancelled; each record is stored and replays
-// identically.
+// Cancellations: requested before the call, and at each event but
+// `assessed` of an uncancelled run of the joint specification. Each stream
+// ends with the terminal `assessed`. Where engine.run's safe points say the
+// request stops (StopsAt() on the uncancelled stream: before the call, and
+// at every event up to the last safe point), the events are those of the
+// uncancelled stream up to that safe point, then `stopped` and `assessed`
+// with state cancelled, and the result and the record say failed/cancelled;
+// elsewhere the request completes with the uncancelled events. Each record
+// is stored and replays identically.
 TEST(EndToEnd, CancellationsEndWithTheTerminalEvent) {
   const std::vector<MethodCard> cards = OdeCards();
   const Scratch scratch("cancel");
-  const std::filesystem::path file =
-      FixtureDirectory(true) / "A-joint-eps0.1.json";
-  const std::string text = ReadFile(file);
+  const std::string text =
+      ReadFile(FixtureDirectory(true) / "A-joint-eps0.1.json");
   const ManualClock reference_clock;
   Recorder reference;
   Result<SolveOutcome> uncancelled =
       Solve(text, Options(cards, &reference_clock, &reference));
   ASSERT_TRUE(uncancelled.ok());
+  ExpectWellFormedStream(reference.events);
+  ASSERT_EQ(reference.events.back().run.kind, RunEventKind::kAssessed);
+  EXPECT_EQ(Get(uncancelled->result).state, RunState::kCompleted);
   const std::size_t events = reference.events.size();
-  ASSERT_GE(events, 7U);
+  const std::vector<std::optional<std::size_t>> stops =
+      StopsAt(reference.events);
+  ASSERT_TRUE(stops[0].has_value());
+  EXPECT_EQ(*stops[0], 0U);
 
-  std::size_t cancelled = 0;
-  // at == events - 1 (the index of `assessed`) stands for a cancellation
-  // requested before the call.
-  for (std::size_t at = 0; at <= events - 1; ++at) {
+  std::size_t stopped_cases = 0;
+  // Case `events - 1` (the index of `assessed`) stands for a cancellation
+  // requested before the call, which stops at request_started.
+  for (std::size_t at = 0; at < events; ++at) {
     const bool before = at == events - 1;
     SCOPED_TRACE(before ? std::string("before the call")
                         : "at event " + std::to_string(at));
+    const std::optional<std::size_t> stop =
+        before ? std::optional<std::size_t>(0) : stops[at];
     const ManualClock clock;
     Recorder recorder;
     if (before) {
@@ -197,34 +257,45 @@ TEST(EndToEnd, CancellationsEndWithTheTerminalEvent) {
     const SolveEvent& last = recorder.events.back();
     EXPECT_EQ(last.kind, SolveEventKind::kRun);
     EXPECT_EQ(last.run.kind, RunEventKind::kAssessed);
-    ASSERT_TRUE(outcome->result.has_value());
-    const bool stopped = recorder.events.size() >= 2 &&
-                         recorder.events[recorder.events.size() - 2].run.kind ==
-                             RunEventKind::kStopped;
-    if (stopped) {
-      ++cancelled;
-      EXPECT_EQ(recorder.events[recorder.events.size() - 2].run.state,
-                RunState::kCancelled);
+    const OdeRunResult& result = Get(outcome->result);
+    const Json& run = Member(Get(outcome->record), "run");
+    if (stop.has_value()) {
+      ++stopped_cases;
+      ASSERT_EQ(recorder.events.size(), *stop + 3);
+      for (std::size_t i = 0; i <= *stop; ++i) {
+        EXPECT_EQ(recorder.events[i].run.kind, reference.events[i].run.kind)
+            << i;
+        EXPECT_EQ(recorder.events[i].run.steps, reference.events[i].run.steps)
+            << i;
+      }
+      EXPECT_EQ(recorder.events[*stop + 1].run.kind, RunEventKind::kStopped);
+      EXPECT_EQ(recorder.events[*stop + 1].run.state, RunState::kCancelled);
       EXPECT_EQ(last.run.state, RunState::kCancelled);
-      EXPECT_EQ(Get(outcome->result).verdict.outcome, Outcome::kFailed);
-      EXPECT_EQ(Get(outcome->result).verdict.reason, FailureReason::kCancelled);
-      EXPECT_EQ(String(Member(Member(Get(outcome->record), "run"), "state")),
-                "cancelled");
+      EXPECT_EQ(last.run.outcome, Outcome::kFailed);
+      EXPECT_EQ(last.run.reason, FailureReason::kCancelled);
+      EXPECT_EQ(result.state, RunState::kCancelled);
+      EXPECT_EQ(result.verdict.outcome, Outcome::kFailed);
+      EXPECT_EQ(result.verdict.reason, FailureReason::kCancelled);
+      EXPECT_EQ(String(Member(run, "state")), "cancelled");
+      EXPECT_EQ(String(Member(run, "outcome")), "failed");
+      EXPECT_EQ(String(Member(run, "reason")), "cancelled");
     } else {
-      EXPECT_EQ(Get(outcome->result).state, RunState::kCompleted);
-    }
-    if (before) {
-      ASSERT_EQ(recorder.events.size(), 3U);
-      EXPECT_EQ(recorder.events[0].run.kind, RunEventKind::kRequestStarted);
-      EXPECT_TRUE(stopped);
+      ASSERT_EQ(recorder.events.size(), events);
+      for (std::size_t i = 0; i < events; ++i) {
+        EXPECT_EQ(recorder.events[i].run.kind, reference.events[i].run.kind)
+            << i;
+      }
+      EXPECT_EQ(result.state, RunState::kCompleted);
+      EXPECT_EQ(String(Member(run, "state")), "completed");
     }
     ExpectStoredAndReplayable(
         cards, *outcome,
         scratch.path() / ("record-" + std::to_string(at) + ".json"));
   }
   // request_started, selected, attempt_started and the solve with N steps
-  // are each followed by a safe point, and so is the call itself.
-  EXPECT_GE(cancelled, 5U);
+  // are safe points, so at least the cancellations at events 0 to 3 and the
+  // one before the call stop the request.
+  EXPECT_GE(stopped_cases, 5U);
 }
 
 // Refusals: an invalid specification file, a file that is not JSON and a

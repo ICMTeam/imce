@@ -28,20 +28,28 @@
  *    ReplayRunRecord() replays. A request RunOde() refuses as invalid
  *    after it was read gets the record of MakeRefusedRecord().
  *
- * **Cost (R10).** Every cost from reading the text on is charged to the
- * request. Solve() reads its clock first, before it reads the text, and
- * that reading is the reading of RunOde()'s `request_started` event (the
- * first reading RunOde() asks for is answered with it without a new
- * reading), so the record's times count from it: the interval up to
- * `selected`, charged to the `selection` phase, holds reading, validation
- * and mapping, the wall time of the record covers everything up to
- * `assessed`, and the budget's wall time limits it from the first safe
- * point after `request_started`. Solve() reads the clock exactly at these
- * points: first; once validation ends (SolveOutcome::read_time); at each
- * event of RunOde() but the first; and once at the end, after the record's
- * text is written or, for a refusal or a failure, before its terminal
- * event (SolveOutcome::total_time, which includes the making of the
- * record; a record cannot hold the time it takes to write itself).
+ * **Cost (R10).** Every cost from reading the text to `assessed` is in
+ * the record's times. Solve() reads its clock first, before it reads the
+ * text, and that reading is the reading of RunOde()'s `request_started`
+ * event (the first reading RunOde() asks for is answered with it without a
+ * new reading), so the record's times count from it. Reading, validation
+ * and mapping lie in the interval from `request_started` to the next
+ * event, which engine.run charges to the phase that event names:
+ * `selection` when the request goes on to `selected`, `control` when it
+ * stops at `request_started` (a cancellation requested before the call).
+ * The record's wall time covers everything up to `assessed`, and the
+ * budget's wall time limits it from the first safe point after
+ * `request_started` (where the elapsed time already includes the reading).
+ * The making and writing of the record after `assessed` cannot be in the
+ * record itself; it is in SolveOutcome::total_time. Solve() reads the
+ * clock exactly at these points: first; once validation ends
+ * (SolveOutcome::read_time); at each event of RunOde() but the first; and
+ * once at the end, after the record's text is written or, for a refusal or
+ * a failure, before its terminal event (SolveOutcome::total_time). A time
+ * that cannot be measured (a reading before the first one, or a difference
+ * that does not fit Nanoseconds) fails the call with kInternal or
+ * kOverflow; the `failed` event then has the elapsed time 0 when its own
+ * time cannot be measured.
  *
  * **Events.** The sink receives every event of the call in order
  * (SolveEvent): the events of RunOde() as published, then, when the call
@@ -58,9 +66,11 @@
  *   failure of RunOde() that is not a refusal of the request, a failed
  *   allocation).
  *
- * **Inputs and callbacks (R11).** The text is read, and the cards are
- * copied by RunOde(), before the first event; the sink receives a copy of
- * each event and nothing it does is read back.
+ * **Inputs and callbacks (R11).** The text is read, and the cards and
+ * the provenance are copied, before the first event: the run and the record
+ * use the copies, so a sink or step observer that changes the caller's
+ * text, cards or options changes nothing. The sink receives a copy of each
+ * event and nothing it does is read back.
  *
  * No function throws. A failed allocation is reported as
  * ErrorCode::kAllocation.
@@ -119,7 +129,8 @@ struct SolveEvent {
   /// equal to `run.sequence`.
   std::uint64_t sequence = 0;
   /// The clock's reading at this event minus Solve()'s first reading; for
-  /// a kRun event equal to `run.elapsed`.
+  /// a kRun event equal to `run.elapsed`; 0 for a `failed` event whose time
+  /// cannot be measured.
   Nanoseconds elapsed{0};
   /// For kRun, the event of RunOde(); otherwise a default event.
   RunEvent run;
@@ -224,9 +235,10 @@ struct SolveOutcome {
  * @return The outcome: a record for a request that ran (completed,
  *   cancelled or stopped by its budget), a refusal for a refused request;
  *   kInvalidArgument if the options have no card or a malformed
- *   provenance; the failure of RunOde() that is not a refusal of the
- *   request (kOverflow, kInternal); the failure of MakeRunRecord() or
- *   WriteRunRecord(); or kAllocation. A refused request is an outcome, not
+ *   provenance; kInternal if the clock goes back and kOverflow if a time
+ *   does not fit Nanoseconds; the failure of RunOde() that is not a refusal
+ *   of the request; the failure of MakeRunRecord() or WriteRunRecord(); or
+ *   kAllocation. A refused request is an outcome, not
  *   an error.
  * @note Not thread-safe for one sink or step observer; runs on the host
  *   only.

@@ -6,6 +6,7 @@
 #include <atomic>
 #include <cstddef>
 #include <cstdint>
+#include <limits>
 #include <new>
 #include <optional>
 #include <span>
@@ -15,6 +16,7 @@
 #include <vector>
 
 #include "imce/engine/assess/assess.h"
+#include "imce/engine/catalog/catalog.h"
 #include "imce/engine/record/record.h"
 #include "imce/engine/request/request.h"
 #include "imce/engine/run/run.h"
@@ -99,9 +101,18 @@ class Publisher {
   bool terminal_published_ = false;
 };
 
-// The time from `first` to `now`, never negative.
-Nanoseconds Since(Nanoseconds first, Nanoseconds now) noexcept {
-  return now > first ? now - first : Nanoseconds(0);
+// The time from `first` to `now`: kInternal if the clock went back,
+// kOverflow if the difference does not fit Nanoseconds.
+Result<Nanoseconds> Since(Nanoseconds first, Nanoseconds now) noexcept {
+  if (now < first) {
+    return Status(ErrorCode::kInternal, "engine.solve: the clock went back");
+  }
+  // now >= first: the difference overflows only if first < 0 <= now.
+  if (first.count() < 0 &&
+      now.count() > std::numeric_limits<std::int64_t>::max() + first.count()) {
+    return Status(ErrorCode::kOverflow, "engine.solve: the time overflows");
+  }
+  return now - first;
 }
 
 bool IsLowerHex(char c) noexcept {
@@ -109,16 +120,28 @@ bool IsLowerHex(char c) noexcept {
 }
 
 // Whether MakeRunRecord() accepts the provenance: engine_version a
-// non-empty JSON string, commit 40 lower-case hexadecimal digits.
-bool ProvenanceWellFormed(const RecordProvenance& provenance) noexcept {
-  if (provenance.engine_version.empty() ||
-      !MakeJsonString(provenance.engine_version).ok()) {
-    return false;
+// non-empty JSON string, commit 40 lower-case hexadecimal digits;
+// kInvalidArgument if not, kAllocation.
+Status MalformedProvenance() {
+  return Status(ErrorCode::kInvalidArgument,
+                "engine.solve: the provenance is malformed");
+}
+
+Status CheckProvenance(const RecordProvenance& provenance) noexcept {
+  if (provenance.engine_version.empty()) {
+    return MalformedProvenance();
   }
-  if (provenance.commit.size() != 40) {
-    return false;
+  if (const Result<Json> text = MakeJsonString(provenance.engine_version);
+      !text.ok()) {
+    return text.status().code() == ErrorCode::kAllocation
+               ? text.status()
+               : MalformedProvenance();
   }
-  return std::ranges::all_of(provenance.commit, IsLowerHex);
+  if (provenance.commit.size() != 40 ||
+      !std::ranges::all_of(provenance.commit, IsLowerHex)) {
+    return MalformedProvenance();
+  }
+  return {};
 }
 
 // The `supported` violations of a request: a second QoI of an observation
@@ -189,20 +212,28 @@ class Solver {
 
   Result<SolveOutcome> Run() {
     first_ = clock_.Now();
-    if (options_.cards.empty()) {
+    // Snapshots taken before any callback runs (R11): the run, the record
+    // and its provenance use these, whatever a callback does to the
+    // caller's cards or options.
+    cards_.assign(options_.cards.begin(), options_.cards.end());
+    provenance_ = options_.provenance;
+    if (cards_.empty()) {
       return Fail(
           Status(ErrorCode::kInvalidArgument, "engine.solve: no method card"));
     }
-    if (!ProvenanceWellFormed(options_.provenance)) {
-      return Fail(Status(ErrorCode::kInvalidArgument,
-                         "engine.solve: the provenance is malformed"));
+    if (Status status = CheckProvenance(provenance_); !status.ok()) {
+      return Fail(std::move(status));
     }
 
     SolveOutcome outcome;
     std::vector<RecordViolation> violations;
     Result<ProblemRequest> read =
         ReadProblemRequest(specification_, &violations);
-    outcome.read_time = Since(first_, clock_.Now());
+    const Result<Nanoseconds> read_time = Since(first_, clock_.Now());
+    if (!read_time.ok()) {
+      return Fail(read_time.status());
+    }
+    outcome.read_time = *read_time;
     if (!read.ok()) {
       if (read.status().code() == ErrorCode::kAllocation) {
         return Fail(read.status());
@@ -218,7 +249,25 @@ class Solver {
       outcome.refusal = SolveRefusal{std::move(status), std::move(unsupported)};
       return Refuse(std::move(outcome), ErrorCode::kUnsupported);
     }
+    return Execute(std::move(outcome));
+  }
 
+  // Publishes `failed` (unless the terminal event was published) and
+  // returns the failure.
+  Status Fail(Status status) noexcept {
+    const Result<Nanoseconds> elapsed = Since(first_, clock_.Now());
+    PublishTerminal(SolveEventKind::kFailed, status.code(),
+                    elapsed.ok() ? *elapsed : Nanoseconds(0));
+    return status;
+  }
+
+ private:
+  // Maps the request of `outcome`, runs it and records it.
+  Result<SolveOutcome> Execute(SolveOutcome outcome) {
+    if (!outcome.request.has_value()) {
+      return Fail(Status(ErrorCode::kInternal, "engine.solve: no request"));
+    }
+    const ProblemRequest& request = *outcome.request;
     MappedRequest mapped;
     Map(request, mapped);
     const FirstReadingClock run_clock(clock_, first_);
@@ -227,32 +276,18 @@ class Solver {
     control.cancellation = options_.cancellation;
     control.sink = {&Publisher::ForwardRunEvent, &publisher_};
     control.step_observer = options_.step_observer;
-    Result<OdeRunResult> run = RunOde(options_.cards, mapped.run, control);
+    Result<OdeRunResult> run = RunOde(cards_, mapped.run, control);
     if (!run.ok()) {
       if (run.status().code() != ErrorCode::kInvalidArgument) {
         return Fail(run.status());
       }
-      Result<Json> record =
-          MakeRefusedRecord(request.id, options_.provenance, options_.cards,
-                            mapped.run, run.status());
-      if (!record.ok()) {
-        return Fail(record.status());
-      }
-      Result<std::string> text = WriteRunRecord(*record);
-      if (!text.ok()) {
-        return Fail(text.status());
-      }
-      outcome.record.emplace(*std::move(record));
-      outcome.record_text = *std::move(text);
-      std::vector<RecordViolation> reasons;
-      reasons.emplace_back("", "run", std::string(run.status().message()));
-      outcome.refusal = SolveRefusal{run.status(), std::move(reasons)};
-      return Refuse(std::move(outcome), ErrorCode::kInvalidArgument);
+      const std::string id = request.id;
+      return RecordRefusal(std::move(outcome), id, mapped.run, run.status());
     }
 
     // `assessed` was published: a failure from here on is returned only.
-    Result<Json> record = MakeRunRecord(request.id, options_.provenance,
-                                        options_.cards, mapped.run, *run);
+    Result<Json> record =
+        MakeRunRecord(request.id, provenance_, cards_, mapped.run, *run);
     if (!record.ok()) {
       return Fail(record.status());
     }
@@ -263,35 +298,59 @@ class Solver {
     outcome.record.emplace(*std::move(record));
     outcome.record_text = *std::move(text);
     outcome.result.emplace(*std::move(run));
-    outcome.total_time = Since(first_, clock_.Now());
+    const Result<Nanoseconds> total_time = Since(first_, clock_.Now());
+    if (!total_time.ok()) {
+      return Fail(total_time.status());
+    }
+    outcome.total_time = *total_time;
     return outcome;
   }
 
-  // Publishes `failed` (unless the terminal event was published) and
-  // returns the failure.
-  Status Fail(Status status) noexcept {
-    End(SolveEventKind::kFailed, status.code());
-    return status;
+  // Records RunOde()'s refusal of a request it was given.
+  Result<SolveOutcome> RecordRefusal(SolveOutcome outcome,
+                                     const std::string& id,
+                                     const OdeRunRequest& run_request,
+                                     const Status& refusal) {
+    Result<Json> record =
+        MakeRefusedRecord(id, provenance_, cards_, run_request, refusal);
+    if (!record.ok()) {
+      return Fail(record.status());
+    }
+    Result<std::string> text = WriteRunRecord(*record);
+    if (!text.ok()) {
+      return Fail(text.status());
+    }
+    outcome.record.emplace(*std::move(record));
+    outcome.record_text = *std::move(text);
+    std::vector<RecordViolation> reasons;
+    reasons.emplace_back("", "run", std::string(refusal.message()));
+    outcome.refusal = SolveRefusal{refusal, std::move(reasons)};
+    return Refuse(std::move(outcome), ErrorCode::kInvalidArgument);
   }
 
- private:
-  // Publishes `refused` with `code`, the code of the outcome's refusal.
+  // Reads the clock and publishes `refused` with `code`, the code of the
+  // outcome's refusal; a time that cannot be measured fails the call.
   Result<SolveOutcome> Refuse(SolveOutcome outcome, ErrorCode code) {
-    outcome.total_time = End(SolveEventKind::kRefused, code);
+    const Result<Nanoseconds> elapsed = Since(first_, clock_.Now());
+    if (!elapsed.ok()) {
+      PublishTerminal(SolveEventKind::kFailed, elapsed.status().code(),
+                      Nanoseconds(0));
+      return elapsed.status();
+    }
+    outcome.total_time = *elapsed;
+    PublishTerminal(SolveEventKind::kRefused, code, *elapsed);
     return outcome;
   }
 
-  // Reads the clock once and publishes the terminal event `kind`; returns
-  // the time since the first reading.
-  Nanoseconds End(SolveEventKind kind, ErrorCode code) noexcept {
-    const Nanoseconds elapsed = Since(first_, clock_.Now());
+  // Publishes the terminal event `kind` (unless one was published).
+  void PublishTerminal(SolveEventKind kind, ErrorCode code,
+                       Nanoseconds elapsed) noexcept {
     SolveEvent event;
     event.kind = kind;
     event.elapsed = elapsed;
     event.code = code;
     event.terminal = true;
     publisher_.Publish(event);
-    return elapsed;
   }
 
   std::string_view specification_;
@@ -299,6 +358,8 @@ class Solver {
   const Clock& clock_;
   Publisher publisher_;
   Nanoseconds first_{0};
+  std::vector<MethodCard> cards_;
+  RecordProvenance provenance_;
 };
 
 }  // namespace

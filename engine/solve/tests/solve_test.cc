@@ -14,6 +14,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -36,8 +37,10 @@ namespace imce {
 namespace {
 
 using internal_engine_solve_test::Bits;
+using internal_engine_solve_test::BoundaryClock;
 using internal_engine_solve_test::DirectRequest;
 using internal_engine_solve_test::Element;
+using internal_engine_solve_test::ExpectSameResult;
 using internal_engine_solve_test::ExpectWellFormedStream;
 using internal_engine_solve_test::Fixtures;
 using internal_engine_solve_test::Get;
@@ -46,6 +49,7 @@ using internal_engine_solve_test::Member;
 using internal_engine_solve_test::Number;
 using internal_engine_solve_test::OdeCards;
 using internal_engine_solve_test::Options;
+using internal_engine_solve_test::OverwritingClock;
 using internal_engine_solve_test::Parse;
 using internal_engine_solve_test::ReadFile;
 using internal_engine_solve_test::Recorder;
@@ -336,6 +340,8 @@ TEST(Solve, RefusesEveryInvalidSpecification) {
                 expected_violations[i].pointer);
       EXPECT_EQ(Get(outcome->refusal).violations[i].keyword,
                 expected_violations[i].keyword);
+      EXPECT_EQ(Get(outcome->refusal).violations[i].message,
+                expected_violations[i].message);
     }
     EXPECT_FALSE(outcome->request.has_value());
     EXPECT_FALSE(outcome->record.has_value());
@@ -426,6 +432,217 @@ TEST(Solve, FailsOnInvalidOptions) {
     ASSERT_EQ(recorder.events.size(), 1U);
     EXPECT_EQ(recorder.events[0].kind, SolveEventKind::kFailed);
     EXPECT_EQ(recorder.events[0].code, ErrorCode::kInvalidArgument);
+  }
+}
+
+// R10, the order of the readings: the clock overwrites the tolerance in the
+// caller's text with 0.002 at its first reading and with 0.007 at its
+// second; the request Solve() parsed has 0.002, so the text was read after
+// the first reading and before the second.
+TEST(Solve, ReadsTheTextBetweenTheFirstTwoReadings) {
+  const std::vector<MethodCard> cards = OdeCards();
+  std::string text = Fixture(kEndpointFixture);
+  text = Replace(text, "\"tolerance\": 0.001", "\"tolerance\": 0.005");
+  const std::size_t offset = text.find("0.005");
+  ASSERT_NE(offset, std::string::npos);
+  const OverwritingClock clock(text, offset, "0.002", "0.007");
+  Recorder recorder;
+  Result<SolveOutcome> outcome = Solve(text, Options(cards, &clock, &recorder));
+  ASSERT_TRUE(outcome.ok()) << outcome.status().message();
+  ExpectWellFormedStream(recorder.events);
+  const ProblemRequest& request = Get(outcome->request);
+  ASSERT_EQ(request.qois.size(), 1U);
+  EXPECT_EQ(Bits(request.qois[0].tolerance), Bits(0.002));
+  EXPECT_EQ(
+      Bits(Number(Member(
+          Element(Member(Member(Get(outcome->record), "request"), "targets"),
+                  0),
+          "tolerance"))),
+      Bits(0.002));
+}
+
+// R10 when the request stops at `request_started`: with cancellation
+// requested before the call and 10 s passing while the text is read, the
+// events are request_started, stopped (at 10 s) and assessed, and the 10 s
+// are charged to `control`, the phase of `stopped`, with nothing charged to
+// `selection`; the wall time is 10 s.
+TEST(Solve, ChargesTheReadingToControlWhenCancelledBeforeTheCall) {
+  const std::vector<MethodCard> cards = OdeCards();
+  const JumpClock clock(std::chrono::seconds(10));
+  Recorder recorder;
+  recorder.cancellation.Request();
+  Result<SolveOutcome> outcome =
+      Solve(Fixture(kEndpointFixture), Options(cards, &clock, &recorder));
+  ASSERT_TRUE(outcome.ok()) << outcome.status().message();
+  ExpectWellFormedStream(recorder.events);
+  const OdeRunResult& result = Get(outcome->result);
+  ASSERT_EQ(result.events.size(), 3U);
+  EXPECT_EQ(result.events[0].kind, RunEventKind::kRequestStarted);
+  EXPECT_EQ(result.events[1].kind, RunEventKind::kStopped);
+  EXPECT_EQ(result.events[1].elapsed, std::chrono::seconds(10));
+  EXPECT_EQ(result.events[2].kind, RunEventKind::kAssessed);
+  EXPECT_EQ(result.state, RunState::kCancelled);
+  EXPECT_EQ(outcome->read_time, std::chrono::seconds(10));
+  EXPECT_EQ(result.charges.phase_time[PhaseIndex(RunPhase::kControl)],
+            std::chrono::seconds(10));
+  EXPECT_EQ(result.charges.phase_time[PhaseIndex(RunPhase::kSelection)],
+            Nanoseconds(0));
+  EXPECT_EQ(result.charges.wall_time, std::chrono::seconds(10));
+}
+
+// Times that cannot be measured fail the call: a clock that reads -1 ns and
+// then the largest Nanoseconds overflows the difference (kOverflow) at the
+// end of validation, inside RunOde(), at the end after `assessed`, and at a
+// refusal; a clock that goes back fails with kInternal. Every stream stays
+// well formed: `failed` (elapsed 0 when its own time overflows) is
+// terminal, except after `assessed`, which stays the terminal event.
+TEST(Solve, FailsOnTimesThatCannotBeMeasured) {
+  const std::vector<MethodCard> cards = OdeCards();
+  const std::string text = Fixture(kEndpointFixture);
+  const Nanoseconds low(-1);
+  const Nanoseconds high = Nanoseconds::max();
+  // The events of the request when every reading is equal.
+  std::size_t events = 0;
+  {
+    const ManualClock still;
+    const Result<SolveOutcome> outcome =
+        Solve(text, Options(cards, &still, nullptr));
+    ASSERT_TRUE(outcome.ok());
+    events = Get(outcome->result).events.size();
+  }
+  {
+    SCOPED_TRACE("at the end of validation");
+    const BoundaryClock clock(low, high, 1);
+    Recorder recorder;
+    const Result<SolveOutcome> outcome =
+        Solve(text, Options(cards, &clock, &recorder));
+    ASSERT_FALSE(outcome.ok());
+    EXPECT_EQ(outcome.status().code(), ErrorCode::kOverflow);
+    ExpectWellFormedStream(recorder.events);
+    ASSERT_EQ(recorder.events.size(), 1U);
+    EXPECT_EQ(recorder.events[0].kind, SolveEventKind::kFailed);
+    EXPECT_EQ(recorder.events[0].code, ErrorCode::kOverflow);
+    EXPECT_EQ(recorder.events[0].elapsed, Nanoseconds(0));
+  }
+  {
+    SCOPED_TRACE("inside RunOde()");
+    const BoundaryClock clock(low, high, 2);
+    Recorder recorder;
+    const Result<SolveOutcome> outcome =
+        Solve(text, Options(cards, &clock, &recorder));
+    ASSERT_FALSE(outcome.ok());
+    EXPECT_EQ(outcome.status().code(), ErrorCode::kOverflow);
+    ExpectWellFormedStream(recorder.events);
+    ASSERT_EQ(recorder.events.size(), 2U);
+    EXPECT_EQ(recorder.events[0].run.kind, RunEventKind::kRequestStarted);
+    EXPECT_EQ(recorder.events[1].kind, SolveEventKind::kFailed);
+    EXPECT_EQ(recorder.events[1].code, ErrorCode::kOverflow);
+  }
+  {
+    SCOPED_TRACE("after assessed");
+    const BoundaryClock clock(low, high, events + 1);
+    Recorder recorder;
+    const Result<SolveOutcome> outcome =
+        Solve(text, Options(cards, &clock, &recorder));
+    ASSERT_FALSE(outcome.ok());
+    EXPECT_EQ(outcome.status().code(), ErrorCode::kOverflow);
+    ExpectWellFormedStream(recorder.events);
+    ASSERT_EQ(recorder.events.size(), events);
+    EXPECT_EQ(recorder.events.back().run.kind, RunEventKind::kAssessed);
+  }
+  {
+    SCOPED_TRACE("at a refusal");
+    const BoundaryClock clock(low, high, 2);
+    Recorder recorder;
+    const Result<SolveOutcome> outcome =
+        Solve("{", Options(cards, &clock, &recorder));
+    ASSERT_FALSE(outcome.ok());
+    EXPECT_EQ(outcome.status().code(), ErrorCode::kOverflow);
+    ExpectWellFormedStream(recorder.events);
+    ASSERT_EQ(recorder.events.size(), 1U);
+    EXPECT_EQ(recorder.events[0].kind, SolveEventKind::kFailed);
+    EXPECT_EQ(recorder.events[0].code, ErrorCode::kOverflow);
+  }
+  {
+    SCOPED_TRACE("a clock that goes back");
+    const BoundaryClock clock(Nanoseconds(5), Nanoseconds(0), 1);
+    Recorder recorder;
+    const Result<SolveOutcome> outcome =
+        Solve(text, Options(cards, &clock, &recorder));
+    ASSERT_FALSE(outcome.ok());
+    EXPECT_EQ(outcome.status().code(), ErrorCode::kInternal);
+    ExpectWellFormedStream(recorder.events);
+    ASSERT_EQ(recorder.events.size(), 1U);
+    EXPECT_EQ(recorder.events[0].code, ErrorCode::kInternal);
+  }
+}
+
+// Callbacks that change the caller's cards and options.
+struct Meddler {
+  std::vector<MethodCard>* cards = nullptr;
+  SolveOptions* options = nullptr;
+  bool done = false;
+
+  void Meddle() {
+    if (done) {
+      return;
+    }
+    done = true;
+    std::swap((*cards)[0].id, (*cards)[1].id);
+    options->provenance.commit = "ffffffffffffffffffffffffffffffffffffffff";
+    options->provenance.engine_version = "changed";
+  }
+  static void Notify(void* data, const SolveEvent& event) noexcept {
+    static_cast<void>(event);
+    static_cast<Meddler*>(data)->Meddle();
+  }
+  static void Observe(void* data, std::int64_t level, double time,
+                      std::span<const double> state) noexcept {
+    static_cast<void>(level);
+    static_cast<void>(time);
+    static_cast<void>(state);
+    static_cast<Meddler*>(data)->Meddle();
+  }
+};
+
+// R11: a sink (at `request_started`) or a step observer (at its first call)
+// that swaps the ids of two of the caller's cards and changes the caller's
+// provenance changes nothing: the record equals, but for peak memory, the
+// record of an undisturbed call, names the original cards and provenance,
+// and replays identically with the original cards.
+TEST(Solve, CallbacksThatChangeTheInputsChangeNothing) {
+  const std::vector<MethodCard> original = OdeCards();
+  ASSERT_GE(original.size(), 2U);
+  const std::string text = Fixture("A-joint-eps0.1.json");
+  const ManualClock clock;
+  Result<SolveOutcome> baseline =
+      Solve(text, Options(original, &clock, nullptr));
+  ASSERT_TRUE(baseline.ok());
+  for (const bool by_sink : {true, false}) {
+    SCOPED_TRACE(by_sink ? "sink" : "step observer");
+    std::vector<MethodCard> cards = original;
+    SolveOptions options = Options(cards, &clock, nullptr);
+    Meddler meddler{&cards, &options};
+    if (by_sink) {
+      options.sink = {&Meddler::Notify, &meddler};
+    } else {
+      options.step_observer = {&Meddler::Observe, &meddler};
+    }
+    Result<SolveOutcome> outcome = Solve(text, options);
+    ASSERT_TRUE(outcome.ok()) << outcome.status().message();
+    EXPECT_TRUE(meddler.done);
+    EXPECT_NE(cards[0].id, original[0].id);
+    EXPECT_EQ(WithoutPeakMemory(outcome->record_text),
+              WithoutPeakMemory(baseline->record_text));
+    ExpectSameResult(Get(outcome->result), Get(baseline->result));
+    const Json& provenance = Member(Get(outcome->record), "provenance");
+    EXPECT_EQ(String(Member(provenance, "commit")), TestProvenance().commit);
+    EXPECT_EQ(String(Member(provenance, "engine_version")),
+              TestProvenance().engine_version);
+    Result<ReplayReport> replay =
+        ReplayRunRecord(original, Get(outcome->record));
+    ASSERT_TRUE(replay.ok()) << replay.status().message();
+    EXPECT_TRUE(replay->identical());
   }
 }
 

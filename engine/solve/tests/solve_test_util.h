@@ -176,6 +176,207 @@ const T& Get(const std::optional<T>& value) {
   return *value;
 }
 
+// --------------------------------------------------------- result fields
+
+inline void ExpectSameDoubles(const std::vector<double>& a,
+                              const std::vector<double>& b) {
+  ASSERT_EQ(a.size(), b.size());
+  for (std::size_t i = 0; i < a.size(); ++i) {
+    EXPECT_EQ(Bits(a[i]), Bits(b[i])) << i;
+  }
+}
+
+inline void ExpectSameOptional(const std::optional<double>& a,
+                               const std::optional<double>& b) {
+  ASSERT_EQ(a.has_value(), b.has_value());
+  if (a.has_value() && b.has_value()) {
+    EXPECT_EQ(Bits(*a), Bits(*b));
+  }
+}
+
+inline void ExpectSameCounts(const OdeWorkCounts& a, const OdeWorkCounts& b) {
+  EXPECT_EQ(a.steps, b.steps);
+  EXPECT_EQ(a.rhs_evaluations, b.rhs_evaluations);
+  EXPECT_EQ(a.jacobian_evaluations, b.jacobian_evaluations);
+  EXPECT_EQ(a.nonlinear_solves, b.nonlinear_solves);
+  EXPECT_EQ(a.newton_iterations, b.newton_iterations);
+  EXPECT_EQ(a.linear_solves, b.linear_solves);
+}
+
+inline void ExpectSameCounts(const std::optional<OdeWorkCounts>& a,
+                             const std::optional<OdeWorkCounts>& b) {
+  ASSERT_EQ(a.has_value(), b.has_value());
+  if (a.has_value() && b.has_value()) {
+    ExpectSameCounts(*a, *b);
+  }
+}
+
+inline void ExpectSameTimeWork(const TimeWork& a, const TimeWork& b) {
+  EXPECT_EQ(a.rhs_evaluations, b.rhs_evaluations);
+  EXPECT_EQ(a.jacobian_evaluations, b.jacobian_evaluations);
+  EXPECT_EQ(a.steps, b.steps);
+  EXPECT_EQ(a.rejected_steps, b.rejected_steps);
+  EXPECT_EQ(a.failed_steps, b.failed_steps);
+  EXPECT_EQ(a.algebra.residual_evaluations, b.algebra.residual_evaluations);
+  EXPECT_EQ(a.algebra.jacobian_evaluations, b.algebra.jacobian_evaluations);
+  EXPECT_EQ(a.algebra.linear_solves, b.algebra.linear_solves);
+  EXPECT_EQ(a.algebra.linear_unknowns, b.algebra.linear_unknowns);
+  EXPECT_EQ(a.algebra.newton_iterations, b.algebra.newton_iterations);
+  EXPECT_EQ(a.algebra.nonlinear_solves, b.algebra.nonlinear_solves);
+  EXPECT_EQ(a.algebra.failed_nonlinear_solves,
+            b.algebra.failed_nonlinear_solves);
+}
+
+inline void ExpectSameObserveWork(const ObserveWork& a, const ObserveWork& b) {
+  EXPECT_EQ(a.values_read, b.values_read);
+  EXPECT_EQ(a.samples, b.samples);
+  EXPECT_EQ(a.calls, b.calls);
+  EXPECT_EQ(a.failed_calls, b.failed_calls);
+}
+
+inline void ExpectSameEstimateWork(const EstimateWork& a,
+                                   const EstimateWork& b) {
+  EXPECT_EQ(a.observations, b.observations);
+  EXPECT_EQ(a.observed_values, b.observed_values);
+  EXPECT_EQ(a.assessments, b.assessments);
+  EXPECT_EQ(a.unavailable, b.unavailable);
+}
+
+inline void ExpectSameCandidate(const OdeCandidate& x, const OdeCandidate& y) {
+  EXPECT_EQ(x.card, y.card);
+  EXPECT_EQ(x.card_index, y.card_index);
+  EXPECT_EQ(x.estimator, y.estimator);
+  EXPECT_EQ(x.coarse_steps, y.coarse_steps);
+  EXPECT_EQ(Bits(x.step_over_scale), Bits(y.step_over_scale));
+  EXPECT_EQ(x.regime, y.regime);
+  ExpectSameDoubles(x.predicted_estimates, y.predicted_estimates);
+  ExpectSameCounts(x.predicted_work, y.predicted_work);
+  EXPECT_EQ(Bits(x.weighted_work), Bits(y.weighted_work));
+  EXPECT_EQ(x.exclusion, y.exclusion);
+}
+
+// The strategy: the selection with every decision and candidate, and the
+// retry. (These comparisons follow engine/record/tests/replay_test.cc.)
+inline void ExpectSameStrategy(const OdeRunResult& a, const OdeRunResult& b) {
+  ASSERT_EQ(a.selection.has_value(), b.selection.has_value());
+  if (a.selection.has_value() && b.selection.has_value()) {
+    const OdeSelection& x = *a.selection;
+    const OdeSelection& y = *b.selection;
+    ASSERT_EQ(x.filter.size(), y.filter.size());
+    for (std::size_t i = 0; i < x.filter.size(); ++i) {
+      EXPECT_EQ(x.filter[i].card, y.filter[i].card);
+      EXPECT_EQ(x.filter[i].reason, y.filter[i].reason);
+      EXPECT_EQ(x.filter[i].explanation, y.filter[i].explanation);
+      EXPECT_EQ(x.filter[i].first_applicable_steps,
+                y.filter[i].first_applicable_steps);
+    }
+    ASSERT_EQ(x.candidates.size(), y.candidates.size());
+    for (std::size_t i = 0; i < x.candidates.size(); ++i) {
+      ExpectSameCandidate(x.candidates[i], y.candidates[i]);
+    }
+    EXPECT_EQ(x.chosen, y.chosen);
+    EXPECT_EQ(Bits(x.weights.rhs_evaluations), Bits(y.weights.rhs_evaluations));
+    EXPECT_EQ(Bits(x.weights.jacobian_evaluations),
+              Bits(y.weights.jacobian_evaluations));
+    EXPECT_EQ(Bits(x.weights.linear_solves), Bits(y.weights.linear_solves));
+    EXPECT_EQ(x.weights_source, y.weights_source);
+  }
+  EXPECT_EQ(a.retry, b.retry);
+  EXPECT_EQ(a.retry_predicted_time, b.retry_predicted_time);
+}
+
+inline void ExpectSameEvents(const std::vector<RunEvent>& a,
+                             const std::vector<RunEvent>& b) {
+  ASSERT_EQ(a.size(), b.size());
+  for (std::size_t i = 0; i < a.size(); ++i) {
+    EXPECT_EQ(a[i].sequence, b[i].sequence) << i;
+    EXPECT_EQ(a[i].kind, b[i].kind) << i;
+    EXPECT_EQ(a[i].attempt, b[i].attempt) << i;
+    EXPECT_EQ(a[i].elapsed, b[i].elapsed) << i;
+    EXPECT_EQ(a[i].steps, b[i].steps) << i;
+    EXPECT_EQ(a[i].state, b[i].state) << i;
+    EXPECT_EQ(a[i].outcome, b[i].outcome) << i;
+    EXPECT_EQ(a[i].reason, b[i].reason) << i;
+  }
+}
+
+inline void ExpectSameAttempt(const OdeAttempt& x, const OdeAttempt& y) {
+  EXPECT_EQ(x.candidate, y.candidate);
+  EXPECT_EQ(x.card, y.card);
+  EXPECT_EQ(x.coarse_steps, y.coarse_steps);
+  ExpectSameCounts(x.coarse_work, y.coarse_work);
+  ExpectSameCounts(x.fine_work, y.fine_work);
+  ExpectSameTimeWork(x.time_work, y.time_work);
+  ExpectSameObserveWork(x.observe_work, y.observe_work);
+  ExpectSameEstimateWork(x.estimate_work, y.estimate_work);
+  ASSERT_EQ(x.estimates.size(), y.estimates.size());
+  for (std::size_t t = 0; t < x.estimates.size(); ++t) {
+    const ErrorAssessment& ex = x.estimates[t].assessment;
+    const ErrorAssessment& ey = y.estimates[t].assessment;
+    EXPECT_EQ(ex.reason(), ey.reason());
+    ExpectSameOptional(ex.estimate(), ey.estimate());
+    ExpectSameOptional(ex.difference(), ey.difference());
+  }
+  EXPECT_EQ(x.solve_status.code(), y.solve_status.code());
+  EXPECT_EQ(x.solve_status.message(), y.solve_status.message());
+  ExpectSameOptional(x.endpoint, y.endpoint);
+  ExpectSameDoubles(x.samples, y.samples);
+  EXPECT_EQ(x.time, y.time);
+}
+
+// The steps: the events and every attempt with its solves.
+inline void ExpectSameSteps(const OdeRunResult& a, const OdeRunResult& b) {
+  ExpectSameEvents(a.events, b.events);
+  ASSERT_EQ(a.attempts.size(), b.attempts.size());
+  for (std::size_t i = 0; i < a.attempts.size(); ++i) {
+    ExpectSameAttempt(a.attempts[i], b.attempts[i]);
+  }
+}
+
+inline void ExpectSameVerdict(const OdeRunResult& a, const OdeRunResult& b) {
+  EXPECT_EQ(a.state, b.state);
+  EXPECT_EQ(a.verdict.outcome, b.verdict.outcome);
+  EXPECT_EQ(a.verdict.reason, b.verdict.reason);
+  ASSERT_EQ(a.first_verdict.has_value(), b.first_verdict.has_value());
+  if (a.first_verdict.has_value() && b.first_verdict.has_value()) {
+    EXPECT_EQ(a.first_verdict->outcome, b.first_verdict->outcome);
+    EXPECT_EQ(a.first_verdict->reason, b.first_verdict->reason);
+  }
+  ASSERT_EQ(a.evidence.size(), b.evidence.size());
+  for (std::size_t t = 0; t < a.evidence.size(); ++t) {
+    EXPECT_EQ(Bits(a.evidence[t].tolerance), Bits(b.evidence[t].tolerance));
+    EXPECT_EQ(a.evidence[t].evidence_class, b.evidence[t].evidence_class);
+    EXPECT_EQ(a.evidence[t].applicable, b.evidence[t].applicable);
+    ExpectSameOptional(a.evidence[t].estimate, b.evidence[t].estimate);
+  }
+  ASSERT_EQ(a.qoi_verdicts.size(), b.qoi_verdicts.size());
+  for (std::size_t t = 0; t < a.qoi_verdicts.size(); ++t) {
+    EXPECT_EQ(a.qoi_verdicts[t].finding, b.qoi_verdicts[t].finding);
+    EXPECT_EQ(a.qoi_verdicts[t].met, b.qoi_verdicts[t].met);
+  }
+}
+
+inline void ExpectSameCost(const RunCharges& a, const RunCharges& b) {
+  for (std::size_t p = 0; p < kRunPhases; ++p) {
+    EXPECT_EQ(a.phase_time[p], b.phase_time[p]) << p;
+  }
+  EXPECT_EQ(a.wall_time, b.wall_time);
+  ExpectSameTimeWork(a.time_work, b.time_work);
+  ExpectSameObserveWork(a.observe_work, b.observe_work);
+  ExpectSameCounts(a.solve_work, b.solve_work);
+  ExpectSameEstimateWork(a.estimate_work, b.estimate_work);
+  EXPECT_EQ(Bits(a.weighted_work), Bits(b.weighted_work));
+}
+
+// Every field of two results: strategy, steps, verdict and cost (peak
+// memory, a measurement of the process, left out).
+inline void ExpectSameResult(const OdeRunResult& a, const OdeRunResult& b) {
+  ExpectSameStrategy(a, b);
+  ExpectSameSteps(a, b);
+  ExpectSameVerdict(a, b);
+  ExpectSameCost(a.charges, b.charges);
+}
+
 // ------------------------------------------------------------- the request
 
 // A request of RunOde() written here from a specification's JSON: mode,
@@ -290,12 +491,69 @@ class JumpClock final : public Clock {
   mutable std::atomic<std::size_t> count_{0};
 };
 
+// A clock that reads `low` at its first `count` readings and `high` after.
+class BoundaryClock final : public Clock {
+ public:
+  BoundaryClock(Nanoseconds low, Nanoseconds high, std::size_t count)
+      : low_(low), high_(high), count_(count) {}
+  BoundaryClock(const BoundaryClock&) = delete;
+  BoundaryClock& operator=(const BoundaryClock&) = delete;
+  BoundaryClock(BoundaryClock&&) = delete;
+  BoundaryClock& operator=(BoundaryClock&&) = delete;
+  ~BoundaryClock() override = default;
+
+  Nanoseconds Now() const noexcept override {
+    return readings_.fetch_add(1) < count_ ? low_ : high_;
+  }
+
+ private:
+  Nanoseconds low_;
+  Nanoseconds high_;
+  std::size_t count_;
+  mutable std::atomic<std::size_t> readings_{0};
+};
+
+// A clock that stands still and, at its first and second reading, writes
+// `first` and then `second` over the bytes of `text` at `offset` (the
+// caller's buffer that Solve() reads): what Solve() parses shows when it
+// read the text relative to those readings.
+class OverwritingClock final : public Clock {
+ public:
+  OverwritingClock(std::string& text, std::size_t offset,
+                   std::string_view first, std::string_view second)
+      : text_(text), offset_(offset), first_(first), second_(second) {}
+  OverwritingClock(const OverwritingClock&) = delete;
+  OverwritingClock& operator=(const OverwritingClock&) = delete;
+  OverwritingClock(OverwritingClock&&) = delete;
+  OverwritingClock& operator=(OverwritingClock&&) = delete;
+  ~OverwritingClock() override = default;
+
+  Nanoseconds Now() const noexcept override {
+    const std::size_t reading = readings_++;
+    if (reading == 0) {
+      text_.replace(offset_, first_.size(), first_);
+    } else if (reading == 1) {
+      text_.replace(offset_, second_.size(), second_);
+    }
+    return Nanoseconds(0);
+  }
+
+ private:
+  std::string& text_;
+  std::size_t offset_;
+  std::string first_;
+  std::string second_;
+  mutable std::size_t readings_ = 0;
+};
+
 // A clock whose time is proportional to the work: a ManualClock that a step
 // observer advances by `per_step` at every accepted step of every solve.
 struct WorkClock {
   explicit WorkClock(Nanoseconds step) : per_step(step) {}
   ManualClock clock;
   Nanoseconds per_step;
+  // The accepted steps the observer saw.
+  std::int64_t accepted = 0;
 
   static void Notify(void* data, std::int64_t level, double time,
                      std::span<const double> state) noexcept {
@@ -303,6 +561,7 @@ struct WorkClock {
     static_cast<void>(state);
     auto* self = static_cast<WorkClock*>(data);
     if (level > 0) {
+      ++self->accepted;
       static_cast<void>(self->clock.Advance(self->per_step));
     }
   }
