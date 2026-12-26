@@ -1,0 +1,12 @@
+status: blocked
+blocked_reason: 'Lead decision needed (A1 providers): wiring the optional FFTW and
+  cuFFT providers requires their entries in docs/dependencies.json (ADR 0016 rule
+  5), which stales 10 claims of four glued nodes (CTX-DEPS, CTX-F-LINALG, CTX-F-BLAS23,
+  CTX-F-FACTOR; three dependency levels, estimated 12-18 h of re-verification);
+  FFTW is also not installed on the machine (conda-forge or a source build). Options:
+  (a) approve that cascade; (b) first change CTX-OS so a result naming docs/dependencies.json
+  binds only the entries of its own node; (c) narrow A1 to the IMCE transforms and
+  move the providers to a later node. The IMCE transforms (complex, real, DCT/DST
+  I-IV, 1D-3D, host and device) are on blocked/CTX-F-FFT (47e4c70): Codex reviews
+  1-4 recorded, review 4 with no finding but the providers; no test round recorded
+  yet.'
