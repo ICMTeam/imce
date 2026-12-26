@@ -6,8 +6,9 @@ research/interfaces/ref-D.json to a temporary directory, applies one defect
 (an unstable or wrong evaluator formula, a too-wide Taylor cut, a truncated
 matrix exponential, a wrong closed form, a wrong amplification factor or
 step count in D1, another CFL, time, tolerance or eps set, a wrong
-documented figure, scheme formula or sampling rule, a tampered stored value
-(also one inside the recomputation tolerance) with every file checksum
+documented figure, source, scheme formula or sampling rule, a tampered stored
+value or eps
+(also inside the recomputation tolerance) with every file checksum
 refreshed, a stale checksum, an extra file or a wrong interface field),
 regenerates the frozen files where the defect is in the generator or in
 cases.json (so the checksums agree with the defect), and runs the check
@@ -161,6 +162,14 @@ CASES: list[tuple[str, Callable[[Path], None], bool, list[str]]] = [
      refreshed(edit_json("cases.json", set_case(
          ("d2", "sweep", "rule"), "eps_j = 0.001 + 0.999 j / 240 in binary64, j = 0 .. 240"))), False,
      ["d2-spec"]),
+    ("stored eps moved by relative 5e-14 (within the recompute tolerance)",
+     refreshed(edit_json("expected.json", scale_point(1, "eps", "1.00000000000005"))), False,
+     ["expected-recompute", "allowance"]),
+    ("D2 source of cases.json replaced",
+     refreshed(edit_json("cases.json", set_case(
+         ("sources",), ["docs/mathematics/benchmarks.md#d1-periodic-free-transport-at-m4",
+                        "docs/mathematics/benchmarks.md#c-a-coupled-evolution-problem-at-m3"]))), False,
+     ["d1-spec"]),
     ("stored 80-digit reference moved by relative 1e-20",
      refreshed(edit_json("expected.json", scale_point(10, "A_ref", "1.00000000000000000001"))), False,
      ["expected-recompute"]),

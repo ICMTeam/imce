@@ -61,7 +61,11 @@ PINNED = ("cases.json", "expected.json", "mutation_test.py", "reference_d.py")
 
 # The specification of benchmarks.md, fixed here so that an edit of
 # cases.json that changes the benchmark is a failing check, not a new truth.
-SPEC = {'digits': 80,
+SPEC = {'comment': 'Frozen inputs of benchmarks D1 and D2 (CTX-REF-D). Edited only by reopening '
+            'CTX-REF-D; reference_d.py checks every invariant and SHA256SUMS pins the bytes.',
+ 'sources': ['docs/mathematics/benchmarks.md#d1-periodic-free-transport-at-m4',
+             'docs/mathematics/benchmarks.md#d2-scattering-across-kinetic-regimes-at-m4'],
+ 'digits': 80,
  'd1': {'problem': 'f_t + v f_x = 0 on the periodic unit interval, v = -1 and +1 with weights '
                    '1/2, f_v(0, x) = 1 + cos(2 pi x)/2; J(t) = int_0^1 rho cos(2 pi x) dx = '
                    'cos(2 pi t)/4',
@@ -362,7 +366,7 @@ def d2_point(eps: float, t: Fraction, digits: int) -> dict[str, Any]:
         ref = matrix_exponential_A(de, dt)
         closed = closed_form_A(de, dt)
         st = dst(de, dt)
-        stored_ref = Decimal(format(ref, ".30e"))  # the stored 30-digit rounding
+        stored_ref = Decimal(format(ref, ".30e"))  # the stored 31-significant-digit rounding
         rel = abs((Decimal(a) - stored_ref) / stored_ref)
         agree = abs((closed - ref) / ref)
     return {"eps": eps, "regime": regime, "x": x, "A": a, "A_ref": format(ref, ".30e"),
@@ -440,6 +444,9 @@ def agree(a: Any, b: Any, path: str, bad: list[str]) -> None:
             return
         for i, (x, y) in enumerate(zip(a, b)):
             agree(x, y, f"{path}/{i}", bad)
+    elif isinstance(a, float) and isinstance(b, float) and path.endswith("/eps"):
+        if a != b:  # a reference belongs to exactly this binary64 eps
+            bad.append(f"{path}: {a!r} != {b!r}")
     elif isinstance(a, float) and isinstance(b, float):
         if not (math.isfinite(a) and abs(a - b) <= RECOMPUTE_RTOL * max(abs(a), abs(b), 1e-300)):
             bad.append(f"{path}: {a!r} != {b!r}")
@@ -491,8 +498,9 @@ def check(cases: dict[str, Any], interface: Path | None = None) -> list[dict[str
     d1, d2 = cases["d1"], cases["d2"]
     spec_bad = [k for k in sorted(set(d1) | set(SPEC["d1"]))
                 if k not in d1 or k not in SPEC["d1"] or not strict_equal(d1[k], SPEC["d1"][k])]
-    record("d1-spec", not spec_bad and strict_equal(cases.get("digits"), SPEC["digits"]),
-           spec_bad or "as specified")
+    top_bad = [k for k in sorted(set(cases) | set(SPEC)) if k not in ("d1", "d2")
+               and (k not in cases or k not in SPEC or not strict_equal(cases[k], SPEC[k]))]
+    record("d1-spec", not spec_bad and not top_bad, spec_bad + top_bad or "as specified")
     d2_bad = [k for k in sorted(set(d2) | set(SPEC["d2"]))
               if k not in d2 or k not in SPEC["d2"] or not strict_equal(d2[k], SPEC["d2"][k])]
     record("d2-spec", not d2_bad, d2_bad or "as specified", "A2")
@@ -675,6 +683,8 @@ def check(cases: dict[str, Any], interface: Path | None = None) -> list[dict[str
             ref = Decimal(b["A_ref"])
             rel = float(abs((Decimal(a["A"]) - ref) / ref))
         errors.append(rel)
+        if a.get("eps") != b["eps"] or a.get("set") != b["set"]:
+            err_bad.append(f"point {i}: eps or set differs from the fresh table")
         if a["rel_error"] != rel or not rel <= tol:
             err_bad.append(f"point {i}: stored {a['rel_error']!r}, recomputed {rel!r}")
     allowance_ok = bool(errors) and stored.get("reference_error_allowance") == max(errors) <= tol

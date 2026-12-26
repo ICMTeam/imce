@@ -13,12 +13,13 @@ statement: 'The standard-library Python script benchmarks/references/D/reference
   1e-40 with stepping each scheme''s stencil for both velocities from the cell-centre
   samples (50 digits) and within 1e-14 with a binary64 cmath evaluation at every
   N, and that at 256 cells both errors are below the target 0.001 while upwind at
-  32 cells is above it; that cases.json equals, field for field (problem, scheme
-  formulas and documented figures included), the specification fixed in the script, expected.json equals a fresh computation (relative 1e-13), SHA256SUMS
+  32 cells is above it; that cases.json equals, field for field (comment, sources,
+  problem, scheme formulas and documented figures included), the specification fixed
+  in the script (the check d1-spec), expected.json equals a fresh computation (relative 1e-13), SHA256SUMS
   pins the four files and research/interfaces/ref-D.json states exactly the facts
   the script exports, with the directory digest the overlaps check. benchmarks/references/D/mutation_test.py
   shows that each listed D1 defect (a wrong Lax-Wendroff factor, one step too many,
-  CFL 1, a wrong scheme formula in cases.json) makes the check fail with the checks it names. This is what the checks
+  CFL 1, a wrong scheme formula or a replaced source in cases.json) makes the check fail with the checks it names. This is what the checks
   show on the recorded host, not a proof.'
 status: proposed
 inputs:
