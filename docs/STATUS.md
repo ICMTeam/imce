@@ -94,7 +94,7 @@ Updated 2026-12-26 · target IMCE v1.0 by 2027-07-11 (197 calendar days left)
 | CTX-F-SCALARS | M0 | 2 | ✅ glued | foundation.array: float, complex and read-only views; slices and padding |
 | CTX-F-BLAS23 | M0 | 4 | ✅ glued | foundation.linalg: BLAS levels 2 and 3 on host and cuBLAS |
 | CTX-F-DATAIO | M0 | 3 | · planned | foundation.io: array, field, mesh and checkpoint files |
-| CTX-F-FFT | M0 | 2.5 | · planned | foundation.fft: discrete Fourier, cosine and sine transforms |
+| CTX-F-FFT | M0 | 2.5 | ⛔ blocked | foundation.fft: discrete Fourier, cosine and sine transforms |
 | CTX-F-RANDOM | M0 | 3.5 | ✅ glued | foundation.random: generators, distributions and low-discrepancy sequences |
 | CTX-F-SPARSE | M0 | 5 | ✅ glued | foundation.sparse: formats and Sparse BLAS on host and device |
 | CTX-F-FACTOR | M0 | 4.5 | ✅ glued | foundation.linalg: dense factorisations, least squares, SVD and eigenvalues |
@@ -178,6 +178,7 @@ Updated 2026-12-26 · target IMCE v1.0 by 2027-07-11 (197 calendar days left)
 
 ## Blocked
 
+- **CTX-F-FFT**: Lead decision needed (A1 providers): wiring the optional FFTW and cuFFT providers requires their entries in docs/dependencies.json (ADR 0016 rule 5), which stales 10 claims of four glued nodes (CTX-DEPS, CTX-F-LINALG, CTX-F-BLAS23, CTX-F-FACTOR; three dependency levels, estimated 12-18 h of re-verification); FFTW is also not installed on the machine (conda-forge or a source build). Options: (a) approve that cascade; (b) first change CTX-OS so a result naming docs/dependencies.json binds only the entries of its own node; (c) narrow A1 to the IMCE transforms and move the providers to a later node. The IMCE transforms (complex, real, DCT/DST I-IV, 1D-3D, host and device) are on blocked/CTX-F-FFT (47e4c70): Codex reviews 1-4 recorded, review 4 with no finding but the providers; no test round recorded yet.
 - **CTX-K-GEOMETRY**: Review 9 (EVD-GEOMETRY-REVIEW-9, report review-c6c03e6.md) returned findings 8, 32 and 36 a second time after the narrowed-A2 rewrite (reviews 8-9), with new findings 41-43, all rounding at a decision threshold: coincident-facet selection at the edge of the 2^-40 S_P band (8), an end distance that rounds to zero hiding a crossing (32), a parallel test from two rounded distances (41), a barycentric budget (36), the 2^-30 level-rounding bound untested at its precision (42), ToPolytope offset cancellation (43). Needs a lead decision: may each function's shape measure include its decision margins (parallel-facet offset gaps relative to S_P; end distance to the plane relative to S; direction sine from n.(q-p); simplex vertex magnitude over size for ToPolytope offsets), so these inputs are ill-shaped, or another narrowing. Work: blocked/CTX-K-GEOMETRY (3532e94).
 - **CTX-K-LINOP**: Lead decision needed on finding 5 of EVD-LINOP-REVIEW-1 and EVD-LINOP-REVIEW-2 (returned twice): in-domain data can overflow intermediate quantities (float entries 256 x 2^60 and 255 x -2^60, x = 2^60, alpha = 2^-60 give inf in any plain accumulation). Does the numeric domain rule of docs/OS.md allow the node's acceptance to carry a 'barring overflow or underflow of intermediate quantities' clause, or must every apply path be range-safe (scaled)? The work, with findings 1, 9, 10 and 11 fixed, is on blocked/CTX-K-LINOP (e2052c3).
 
@@ -187,7 +188,6 @@ CTX-K-GEOMETRY → CTX-K-MESH-GRID → CTX-K-MESH-SIMPLEX → CTX-K-FEM → CTX-
 
 ## Next
 
-- start CTX-F-FFT (M0): foundation.fft: discrete Fourier, cosine and sine transforms
 - start CTX-REF-D (M0): Independent references for D1 and D2
 - start CTX-S-ELLIPTIC (M5): solvers.elliptic: heterogeneous diffusion
 - start CTX-K-ESTIMATE-SPACETIME (M4): Coupled space-time error estimate
@@ -195,11 +195,13 @@ CTX-K-GEOMETRY → CTX-K-MESH-GRID → CTX-K-MESH-SIMPLEX → CTX-K-FEM → CTX-
 - start CTX-F-DATAIO (M0): foundation.io: array, field, mesh and checkpoint files
 - start CTX-F-PERF (M0): Profiling, tracing and performance benchmarks
 - start CTX-F-PACKAGE (M0): Installation, export, components and hardening presets
+- start CTX-F-CONFIG (M0): foundation.io: configuration schema and command-line parsing
 
 ## Recent events
 
 | Time | Event | Node | Note |
 |---|---|---|---|
+| 2026-12-26T09:44:54+00:00 | status:blocked | CTX-F-FFT | Lead decision needed (A1 providers): wiring the optional FFTW and cuFFT provider |
 | 2026-12-26T08:19:57+00:00 | status:blocked | CTX-K-LINOP | Lead decision needed on finding 5 of EVD-LINOP-REVIEW-1 and EVD-LINOP-REVIEW-2 ( |
 | 2026-12-26T06:45:32+00:00 | status:blocked | CTX-K-GEOMETRY | Review 9 (EVD-GEOMETRY-REVIEW-9, report review-c6c03e6.md) returned findings 8,  |
 | 2026-12-26T05:08:09+00:00 | glue | CTX-F-FACTOR | 39d4c3197b233bc89ae6737d7026a9e8202a5e879c3b1d3d9186e14dd6da08f6 |
@@ -214,4 +216,3 @@ CTX-K-GEOMETRY → CTX-K-MESH-GRID → CTX-K-MESH-SIMPLEX → CTX-K-FEM → CTX-
 | 2026-12-26T05:07:08+00:00 | evidence:pass | CTX-F-FACTOR | EVD-FACTOR-DEBUG-GCC-2 test by claude |
 | 2026-12-26T05:07:01+00:00 | evidence:pass | CTX-F-FACTOR | EVD-FACTOR-DEBUG-CLANG-2 test by claude |
 | 2026-12-26T05:06:53+00:00 | evidence:pass | CTX-F-FACTOR | EVD-FACTOR-CUSOLVER-2 test by claude |
-| 2026-12-26T00:18:52+00:00 | evidence:pass | CTX-F-FACTOR | EVD-FACTOR-REVIEW-9 review by codex |
