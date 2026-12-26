@@ -61,15 +61,44 @@ PINNED = ("cases.json", "expected.json", "mutation_test.py", "reference_d.py")
 
 # The specification of benchmarks.md, fixed here so that an edit of
 # cases.json that changes the benchmark is a failing check, not a new truth.
-SPEC = {
-    "digits": 80,
-    "d1": {"t": "1/8", "cfl": "1/2", "cells": [32, 64, 128, 256], "target": "0.001",
-           "fourier_cells": 32,
-           "fourier_errors": {"upwind": "0.00669615442", "lax_wendroff": "0.000615510708"}},
-    "d2": {"t": "1/32", "named_epsilons": ["1", "0.1", "0.01", "0.004", "0.001"],
-           "critical_k": [3, 4, 5, 6, 7, 8, 9], "sweep_count": 241, "st_one_count": 101,
-           "tolerance": "2e-15"},
-}
+SPEC = {'digits': 80,
+ 'd1': {'problem': 'f_t + v f_x = 0 on the periodic unit interval, v = -1 and +1 with weights '
+                   '1/2, f_v(0, x) = 1 + cos(2 pi x)/2; J(t) = int_0^1 rho cos(2 pi x) dx = '
+                   'cos(2 pi t)/4',
+        't': '1/8',
+        'exact_moment': 'sqrt(2)/8',
+        'cfl': '1/2',
+        'cells': [32, 64, 128, 256],
+        'target': '0.001',
+        'schemes': {'upwind': 'G = 1 - r (1 - exp(-i theta))',
+                    'lax_wendroff': 'G = 1 - i r sin(theta) + r^2 (cos(theta) - 1)'},
+        'fourier_cells': 32,
+        'fourier_errors': {'upwind': '0.00669615442', 'lax_wendroff': '0.000615510708'}},
+ 'd2': {'problem': "A'' + A'/eps^2 + (2 pi/eps)^2 A = 0, A(0) = 1, A'(0) = 0; density cosine "
+                   'moment A(t)/4',
+        't': '1/32',
+        'named_epsilons': ['1', '0.1', '0.01', '0.004', '0.001'],
+        'critical_k': [3, 4, 5, 6, 7, 8, 9],
+        'critical_rule': 'eps = (1 + side 10^-k) / (4 pi) in binary64, side = +1 and -1',
+        'sweep': {'count': 241,
+                  'rule': 'eps_j = 10^(-3 + 3 j / 240) in binary64, j = 0 .. 240'},
+        'st_one': {'count': 101,
+                   'rule': 'eps_j = eps_1 (1 + (j - 50) 10^-4) in binary64, j = 0 .. 100, '
+                           'eps_1 the root of s t = 1 at 80 digits'},
+        'tolerance': '2e-15',
+        'documented': {'quarter_A': {'1': '0.2452459380',
+                                     '0.1': '0.08342433618',
+                                     '0.01': '0.07273613736',
+                                     '0.004': '0.07279248799',
+                                     '0.001': '0.07280256162'},
+                       'st': {'1': '0.196',
+                              '0.1': '1.189',
+                              '0.01': '155.011',
+                              '0.004': '975.328',
+                              '0.001': '15623.8'},
+                       'critical_quarter_A': ['0.07349036', '0.07353619'],
+                       'critical_st': ['1.1e-4', '1.1e-1'],
+                       'limit_quarter': '0.07280323330'}}}
 # Agreement with the high-precision references: the matrix exponential
 # against the 80-digit closed form, the stencil against the amplification
 # factor (50 digits) and the quadrature against sqrt(2)/8.
@@ -333,7 +362,8 @@ def d2_point(eps: float, t: Fraction, digits: int) -> dict[str, Any]:
         ref = matrix_exponential_A(de, dt)
         closed = closed_form_A(de, dt)
         st = dst(de, dt)
-        rel = abs((Decimal(a) - ref) / ref)
+        stored_ref = Decimal(format(ref, ".30e"))  # the stored 30-digit rounding
+        rel = abs((Decimal(a) - stored_ref) / stored_ref)
         agree = abs((closed - ref) / ref)
     return {"eps": eps, "regime": regime, "x": x, "A": a, "A_ref": format(ref, ".30e"),
             "rel_error": float(rel), "_ref": ref, "_closed_agree": agree, "_st": st}
@@ -459,14 +489,12 @@ def check(cases: dict[str, Any], interface: Path | None = None) -> list[dict[str
 
     # The frozen inputs transcribe the benchmark.
     d1, d2 = cases["d1"], cases["d2"]
-    spec_bad = [k for k in ("t", "cfl", "cells", "target", "fourier_cells", "fourier_errors")
-                if not strict_equal(d1.get(k), SPEC["d1"][k])]
-    record("d1-spec", not spec_bad and cases["digits"] == SPEC["digits"], spec_bad or "as specified")
-    d2_bad = [k for k in ("t", "named_epsilons", "critical_k", "tolerance") if not strict_equal(d2.get(k), SPEC["d2"][k])]
-    if d2["sweep"]["count"] != SPEC["d2"]["sweep_count"]:
-        d2_bad.append("sweep count")
-    if d2["st_one"]["count"] != SPEC["d2"]["st_one_count"]:
-        d2_bad.append("st_one count")
+    spec_bad = [k for k in sorted(set(d1) | set(SPEC["d1"]))
+                if k not in d1 or k not in SPEC["d1"] or not strict_equal(d1[k], SPEC["d1"][k])]
+    record("d1-spec", not spec_bad and strict_equal(cases.get("digits"), SPEC["digits"]),
+           spec_bad or "as specified")
+    d2_bad = [k for k in sorted(set(d2) | set(SPEC["d2"]))
+              if k not in d2 or k not in SPEC["d2"] or not strict_equal(d2[k], SPEC["d2"][k])]
     record("d2-spec", not d2_bad, d2_bad or "as specified", "A2")
 
     digits = cases["digits"]
@@ -634,9 +662,25 @@ def check(cases: dict[str, Any], interface: Path | None = None) -> list[dict[str
     rec_bad: list[str] = []
     agree(stored, fresh, "expected", rec_bad)
     record("expected-recompute", finite_numbers(stored) and not rec_bad, rec_bad[:10] or "equal", "A2")
-    record("allowance", stored.get("reference_error_allowance") == max(
-        p["rel_error"] for p in stored["d2"]["points"]) and stored["reference_error_allowance"] <= tol,
-        stored.get("reference_error_allowance"), "A2")
+    # Each stored error is recomputed from the stored amplitude and the fresh
+    # 80-digit reference; the allowance is their maximum and within tolerance.
+    err_bad: list[str] = []
+    errors: list[float] = []
+    sp, fp = stored["d2"]["points"], fresh["d2"]["points"]
+    if len(sp) != len(fp):
+        err_bad.append("point count differs")
+    for i, (a, b) in enumerate(zip(sp, fp)):
+        with decimal.localcontext() as ctx:
+            ctx.prec = digits
+            ref = Decimal(b["A_ref"])
+            rel = float(abs((Decimal(a["A"]) - ref) / ref))
+        errors.append(rel)
+        if a["rel_error"] != rel or not rel <= tol:
+            err_bad.append(f"point {i}: stored {a['rel_error']!r}, recomputed {rel!r}")
+    allowance_ok = bool(errors) and stored.get("reference_error_allowance") == max(errors) <= tol
+    record("allowance", not err_bad and allowance_ok,
+           {"stored": stored.get("reference_error_allowance"),
+            "recomputed": max(errors) if errors else None, "failing": err_bad[:10]}, "A2")
 
     sums_bad = []
     entries = []

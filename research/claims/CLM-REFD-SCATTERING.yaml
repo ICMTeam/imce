@@ -19,16 +19,18 @@ statement: 'benchmarks/references/D/reference_d.py (standard library only, no IM
   at ε=0.004 while the evaluator is finite, the documented A(1/32)/4, s t, near-critical
   ranges and limit e^(-4π²/32)/4=0.07280323330 are reproduced to their printed
   digits and |A/4-limit| decreases over ε=0.01, 0.004, 0.001 to below 1e-6; that
-  cases.json transcribes the specification fixed in the script, expected.json equals
-  a fresh computation (relative 1e-13, references 1e-28) with an allowance equal
-  to its largest relative error, SHA256SUMS pins the four files, the directory holds
+  cases.json equals, field for field (sampling rules and documented figures included),
+  the specification fixed in the script, expected.json equals a fresh computation
+  (relative 1e-13, references 1e-28), every stored relative error equals the error
+  of the stored amplitude recomputed against the fresh reference (rounded to its
+  30 stored digits) and is within 2e-15, and the allowance equals their maximum, SHA256SUMS pins the four files, the directory holds
   only them and research/interfaces/ref-D.json states exactly the exported facts
   with the directory digest the overlaps check. benchmarks/references/D/mutation_test.py
   shows that each listed D2 defect (λ1=μ+s, the two-root form below s t=1, the factored
   form above it, a wrong sinc sign, a Taylor cut of 1, a truncated matrix exponential,
   a wrong closed form, a dropped ε or k, another t, a loosened tolerance, a wrong
-  documented figure, stored values moved by relative 1e-12 or 1e-20 with checksums
-  refreshed, a stale checksum, an extra file, a wrong interface field) makes the
+  documented figure, stored values moved by relative 1e-12, 5e-14 (inside the recomputation
+  tolerance) or 1e-20 with checksums refreshed, a linear sweep rule in cases.json, a stale checksum, an extra file, a wrong interface field) makes the
   check fail with the checks it names. This is what the checks show on the recorded
   host, not a proof.'
 status: proposed
