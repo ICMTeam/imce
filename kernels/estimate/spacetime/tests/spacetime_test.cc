@@ -461,8 +461,11 @@ TEST(EstimateSpaceTime, MakeRefusesABadAlgebraicBound) {
   }
   EXPECT_TRUE(SpaceTimeAssessment::Make(a.space(), a.time(), 0.0).available());
   // An overflowing sum is unavailable.
-  ExpectNoNumber(SpaceTimeAssessment::Make(a.space(), a.time(),
-                                           std::numeric_limits<double>::max()));
+  const SpaceTimeAssessment overflowing = SpaceTimeAssessment::Make(
+      a.space(), a.time(), std::numeric_limits<double>::max());
+  ExpectNoNumber(overflowing);
+  ExpectSameSequence(overflowing.space(), a.space());
+  ExpectSameSequence(overflowing.time(), a.time());
   // A default assessment is unavailable with nothing assessed.
   const SpaceTimeAssessment none;
   ExpectNoNumber(none);
@@ -558,11 +561,12 @@ TEST(EstimateSpaceTime, Refusals) {
     const SpaceTimeWorkspace empty;
     EXPECT_FALSE(empty.holds_memory());
     Synthetic o;
-    SpaceTimeAssessment a;
+    SpaceTimeAssessment a = SeededAssessment();
     SpaceTimeWork w = NonDefaultWork();
     EXPECT_EQ(EstimateSpaceTime(BaseRequest(), o, empty, a, w).code(),
               ErrorCode::kInvalidArgument);
     EXPECT_TRUE(o.calls.empty());
+    ExpectSameAssessment(a, SeededAssessment());
     ExpectSameWork(w, NonDefaultWork());
   }
   EXPECT_FALSE(CreateSpaceTimeWorkspace(0).ok());
@@ -579,7 +583,7 @@ TEST(EstimateSpaceTime, Refusals) {
   // A work count that could overflow (four solves of room are not enough).
   for (int field = 0; field < 4; ++field) {
     Synthetic o;
-    SpaceTimeAssessment a;
+    SpaceTimeAssessment a = SeededAssessment();
     SpaceTimeWork w = NonDefaultWork();
     const std::uint64_t full = std::numeric_limits<std::uint64_t>::max();
     switch (field) {
@@ -601,6 +605,7 @@ TEST(EstimateSpaceTime, Refusals) {
               ErrorCode::kOverflow)
         << field;
     EXPECT_TRUE(o.calls.empty());
+    ExpectSameAssessment(a, SeededAssessment());
     ExpectSameWork(w, before);
   }
 }
@@ -938,27 +943,46 @@ TEST(ControlSpaceTime, Refusals) {
 }
 
 TEST(ControlSpaceTime, BudgetsBeyondTheRangeAreClamped) {
-  // With budgets of 2^63 - 1 the coarse cells stop at (2^63 - 1)/8, the
-  // largest the estimate accepts: from (2^63 - 1)/16 (rounded down) the
-  // spatial sequence is not asymptotic (its differences vanish in double),
-  // the cells double once and the control ends unavailable, with no
-  // refusal.
+  // Budgets of 2^63 - 1 act as four times kLargest = (2^63 - 1)/8 = 2^60 - 1,
+  // the largest coarse size the estimate accepts: a coarse size doubles only
+  // while it is at most (4 kLargest)/8 = 2^59 - 1. At these sizes the
+  // differences of the sequence vanish in double, so it is not asymptotic
+  // and the control refines it until it cannot, then ends unavailable, with
+  // no refusal.
   constexpr std::int64_t kMax = std::numeric_limits<std::int64_t>::max();
-  Synthetic o;
-  SpaceTimeControlRequest c = BaseControl();
-  c.estimate.coarse_cells = kMax / 16;
-  c.max_cells = kMax;
-  c.max_steps = kMax;
+  constexpr std::int64_t kLargest = kMax / 8;
   const SpaceTimeWorkspace ws = MakeWorkspace();
-  SpaceTimeControlResult res;
-  SpaceTimeWork w;
-  ASSERT_TRUE(ControlSpaceTime(c, o, ws, res, w).ok());
-  EXPECT_EQ(res.outcome, SpaceTimeOutcome::kUnavailable);
-  EXPECT_EQ(res.levels, 2U);
-  EXPECT_EQ(res.assessment.cells(), 4 * (2 * (kMax / 16)));
-  EXPECT_LE(2 * (kMax / 16), kMax / 8);
-  EXPECT_EQ(res.assessment.space().reason(),
-            SpatialUnavailableReason::kNotAsymptotic);
+  for (const bool cells : {true, false}) {
+    // From (2^63 - 1)/16 = 2^59 - 1: one doubling to 2^60 - 2.
+    // From kLargest itself: no doubling.
+    for (const std::int64_t start : {kMax / 16, kLargest}) {
+      Synthetic o;
+      SpaceTimeControlRequest c = BaseControl();
+      (cells ? c.estimate.coarse_cells : c.estimate.coarse_steps) = start;
+      c.max_cells = kMax;
+      c.max_steps = kMax;
+      SpaceTimeControlResult res;
+      SpaceTimeWork w;
+      ASSERT_TRUE(ControlSpaceTime(c, o, ws, res, w).ok())
+          << cells << " " << start;
+      EXPECT_EQ(res.outcome, SpaceTimeOutcome::kUnavailable);
+      const bool doubled = start == kMax / 16;
+      EXPECT_EQ(res.levels, doubled ? 2U : 1U);
+      const std::int64_t last = doubled ? 2 * start : start;
+      EXPECT_EQ(cells ? res.assessment.cells() : res.assessment.steps(),
+                4 * last);
+      EXPECT_EQ(
+          (cells ? res.assessment.space() : res.assessment.time()).reason(),
+          SpatialUnavailableReason::kNotAsymptotic);
+      // The other sequence is available and was not refined.
+      EXPECT_TRUE(
+          (cells ? res.assessment.time() : res.assessment.space()).available());
+      EXPECT_EQ(cells ? res.assessment.steps() : res.assessment.cells(),
+                cells ? 64 : 32);
+    }
+  }
+  EXPECT_EQ(kMax / 16, (std::int64_t{1} << 59) - 1);
+  EXPECT_EQ(kLargest, (std::int64_t{1} << 60) - 1);
 }
 
 TEST(ControlSpaceTime, FailingObservationLeavesTheResult) {
