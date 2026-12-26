@@ -228,7 +228,8 @@ struct EllipticEvidence {
 /**
  * @brief The results of Solve() and their work.
  *
- * The caller sets the three views; Solve() writes them and the other
+ * The caller sets the three views, which share memory with neither each
+ * other, the points nor this object; Solve() writes them and the other
  * results only on success. The work counts grow on success and on failure
  * after the checks (every cost counts, R10).
  * @ingroup imce_solvers
@@ -404,6 +405,37 @@ inline constexpr double kDomainMax = 0x1p500;
 }
 
 /**
+ * @brief Whether two ranges of bytes intersect.
+ * @param[in] a The start of one range.
+ * @param[in] a_bytes Its length.
+ * @param[in] b The start of the other.
+ * @param[in] b_bytes Its length.
+ * @return True when both are non-empty and they intersect.
+ */
+[[nodiscard]] inline bool IntersectBytes(const void* a, std::size_t a_bytes,
+                                         const void* b,
+                                         std::size_t b_bytes) noexcept {
+  if (a_bytes == 0 || b_bytes == 0) {
+    return false;
+  }
+  // Compared as integers: the ranges may belong to different objects.
+  const auto a_begin = reinterpret_cast<std::uintptr_t>(a);
+  const auto b_begin = reinterpret_cast<std::uintptr_t>(b);
+  return a_begin < b_begin + b_bytes && b_begin < a_begin + a_bytes;
+}
+
+/**
+ * @brief The bytes a vector spans.
+ * @param[in] values The vector.
+ * @return @f$\text{span} \cdot \text{sizeof(double)}@f$.
+ */
+[[nodiscard]] inline std::size_t SpanBytes(
+    const ArrayView<double, 1>& values) noexcept {
+  return static_cast<std::size_t>(values.layout().required_span()) *
+         sizeof(double);
+}
+
+/**
  * @brief Whether two vectors share memory.
  * @param[in] a One vector.
  * @param[in] b The other.
@@ -411,19 +443,7 @@ inline constexpr double kDomainMax = 0x1p500;
  */
 [[nodiscard]] inline bool Overlap(const ArrayView<double, 1>& a,
                                   const ArrayView<double, 1>& b) noexcept {
-  const extent_t a_span = a.layout().required_span();
-  const extent_t b_span = b.layout().required_span();
-  if (a_span == 0 || b_span == 0) {
-    return false;
-  }
-  // Compared as integers: the vectors may belong to different allocations.
-  const auto a_begin = reinterpret_cast<std::uintptr_t>(a.data());
-  const auto b_begin = reinterpret_cast<std::uintptr_t>(b.data());
-  const auto a_end =
-      a_begin + (static_cast<std::uintptr_t>(a_span) * sizeof(double));
-  const auto b_end =
-      b_begin + (static_cast<std::uintptr_t>(b_span) * sizeof(double));
-  return a_begin < b_end && b_begin < a_end;
+  return IntersectBytes(a.data(), SpanBytes(a), b.data(), SpanBytes(b));
 }
 
 /**
@@ -473,6 +493,14 @@ inline constexpr double kDomainMax = 0x1p500;
         return Status(ErrorCode::kInvalidArgument,
                       "the points and the result vectors share memory");
       }
+    }
+    // Solve() writes the work counts while it reads the points and writes
+    // the other results after the vectors: no vector may lie in the
+    // solution object itself.
+    if (IntersectBytes(views[i]->data(), SpanBytes(*views[i]), &solution,
+                       sizeof(EllipticSolution))) {
+      return Status(ErrorCode::kInvalidArgument,
+                    "a vector lies in the solution object");
     }
   }
   for (const double tolerance : context.tolerances) {
@@ -945,7 +973,8 @@ inline void Commit(const LevelObservation& finest,
  *    kInvalidArgument for a missing coefficient or source, a number of the
  *    model, strategy or context outside the numeric domain or its stated
  *    range (the homogenised hypotheses only for that strategy), a strategy
- *    kind that is neither, or views that share memory; kShape for no
+ *    kind that is neither, views that share memory or a view that lies in
+ *    the solution object; kShape for no
  *    point or a result view whose size is not that of the points;
  *    kMemoryAccess for a view not in host memory.
  * 2. Homogenised: @f$a^*_M@f$ and the model-error evidence; their failure

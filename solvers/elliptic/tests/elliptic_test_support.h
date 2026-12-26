@@ -10,6 +10,7 @@
 #include <cmath>
 #include <cstddef>
 #include <filesystem>
+#include <limits>
 #include <numbers>
 #include <string>
 #include <string_view>
@@ -234,13 +235,27 @@ inline SolveRun SolveAt(const PeriodicDiffusionModel& model,
   return run;
 }
 
-// The largest pointwise difference of two vectors of the same length.
+// The largest pointwise difference of two vectors of the same length; a
+// value or difference that is not finite (or vectors of different
+// lengths) fails the test and gives infinity, so no comparison of it
+// passes.
 inline double MaxDifference(const std::vector<double>& a,
                             const std::vector<double>& b) {
-  EXPECT_EQ(a.size(), b.size());
+  constexpr double kInfinity = std::numeric_limits<double>::infinity();
+  if (a.size() != b.size()) {
+    ADD_FAILURE() << "vectors of lengths " << a.size() << " and " << b.size();
+    return kInfinity;
+  }
   double largest = 0.0;
-  for (std::size_t i = 0; i < a.size() && i < b.size(); ++i) {
-    largest = std::fmax(largest, std::fabs(a[i] - b[i]));
+  for (std::size_t i = 0; i < a.size(); ++i) {
+    const double difference = std::fabs(a[i] - b[i]);
+    if (!std::isfinite(a[i]) || !std::isfinite(b[i]) ||
+        !std::isfinite(difference)) {
+      ADD_FAILURE() << "a value that is not finite at " << i << ": " << a[i]
+                    << ", " << b[i];
+      return kInfinity;
+    }
+    largest = difference > largest ? difference : largest;
   }
   return largest;
 }

@@ -1,0 +1,22 @@
+kind: Evidence
+id: EVD-ELLIPTIC-REVIEW-1
+type: review
+by: codex
+verdict: fail
+commit: 0d2a73392fbf94b4d0f721e2d718bba768ac1958
+command: tools/imce-os review CTX-S-ELLIPTIC --notes <notes> (codex exec, high)
+recorded_at: '2026-12-26T14:24:47+00:00'
+sources:
+- path: research/evidence/files/CTX-S-ELLIPTIC/review-0d2a733.md
+  sha256: 75cde3fe60c0497ae40d03185229aaa770996ba7da46cd12be17f1b0db4d9a19
+tested_inputs:
+  solvers/elliptic: bd4eada739141f44d337aaab53dca18cdf8d74bd977aec05c4681ed037b58564
+  catalog/methods/elliptic: 11a1edaa2e0355ffeea8af2ca0c3176824d18b23d17b193901560ea27722e417
+supports:
+- CLM-ELLIPTIC-B
+claim_specs:
+  CLM-ELLIPTIC-B: c95aeb1a1189b89b61c4c8bb13b0f8bc8efe2c49c813ebd3fba8ccaa93e1f8fc
+input_exports:
+  CTX-K-ESTIMATE-SPACE: 9d8fcae5b2f4046f3ec52b7a3eb1c72b2c6becc7eee72532a7662427f77a9c01
+  CTX-K-OBSERVE: 494435a01d6c6c2b51b5adfa9b7ed384dfcf6926a84fcc4bba82fad9a1d1fc15
+subject: 35703ca2586a44f533b39343e28ee9d22aadce3a8f4227ea5ef2dc282e8212bb

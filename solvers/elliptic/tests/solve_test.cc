@@ -17,15 +17,22 @@
 #include <cstddef>
 #include <cstdint>
 #include <functional>
+#include <initializer_list>
 #include <limits>
+#include <memory>
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "elliptic_test_support.h"
+#include "imce/foundation/array/array_view.h"
+#include "imce/foundation/array/extents.h"
+#include "imce/foundation/array/layout.h"
 #include "imce/foundation/core/result.h"
 #include "imce/foundation/core/status.h"
 #include "imce/foundation/core/types.h"
+#include "imce/foundation/runtime/buffer.h"
 #include "imce/foundation/runtime/memory_space.h"
 #include "imce/kernels/estimate/algebraic.h"
 #include "imce/kernels/estimate/mesh_doubling.h"
@@ -353,8 +360,14 @@ TEST(Work, IsCountedExactly) {
     EXPECT_EQ(estimate.observations, 12U);
     EXPECT_EQ(estimate.observed_values,
               static_cast<std::uint64_t>(3 * ((3 * m) + 1)));
-    EXPECT_EQ(estimate.assessments + estimate.unavailable, 4U);
+    std::uint64_t available = 0;
+    for (const EllipticEvidence& evidence : run.result.evidence) {
+      available += evidence.discretisation.available() ? 1U : 0U;
+    }
+    EXPECT_EQ(estimate.assessments, available);
+    EXPECT_EQ(estimate.unavailable, 4U - available);
     const MultiscaleWork& multiscale = run.result.multiscale_work;
+    EXPECT_EQ(multiscale.failed_effective_coefficients, 0);
     if (kind == EllipticStrategyKind::kFine) {
       EXPECT_EQ(estimate.model_error_bounds, 0U);
       EXPECT_EQ(multiscale.effective_coefficients, 0);
@@ -382,40 +395,181 @@ TEST(FineStrategy, NeedsNoHomogenisedHypothesis) {
   EXPECT_TRUE(SolveAt(model, strategy, Points()).status.ok());
 }
 
-// Expects the results of a refused or failed call unchanged: the views
-// hold their sentinel, and nothing else was written.
-void ExpectResultsUnchanged(const SolveRun& run) {
-  for (std::size_t k : {0U, 2U, 3U}) {
-    for (const double value : run.Values(k)) {
-      EXPECT_EQ(value, 0.0) << k;
-    }
+// Every work counter of a solution, in the order of the members of
+// SpaceWork, SpatialEstimateWork and MultiscaleWork.
+using Counters = std::array<std::int64_t, 17>;
+Counters CountersOf(const EllipticSolution& s) {
+  const SpaceWork& w = s.space_work;
+  const SpatialEstimateWork& e = s.estimate_work;
+  const MultiscaleWork& m = s.multiscale_work;
+  const auto u = [](std::uint64_t v) { return static_cast<std::int64_t>(v); };
+  return {w.coefficient_evaluations,
+          w.source_evaluations,
+          w.cells_assembled,
+          w.linear_solves,
+          w.linear_unknowns,
+          w.elliptic_solves,
+          w.failed_elliptic_solves,
+          u(e.observations),
+          u(e.observed_values),
+          u(e.assessments),
+          u(e.unavailable),
+          u(e.residuals),
+          u(e.algebraic_bounds),
+          u(e.model_error_bounds),
+          m.coefficient_evaluations,
+          m.effective_coefficients,
+          m.failed_effective_coefficients};
+}
+
+// The increments of a call, given as the non-zero entries of the 17
+// counters (index, increment).
+Counters Increments(
+    std::initializer_list<std::pair<std::size_t, std::int64_t>> entries) {
+  Counters made{};
+  for (const auto& [index, increment] : entries) {
+    made.at(index) = increment;
   }
-  EXPECT_TRUE(std::isnan(run.result.mean));
-  EXPECT_EQ(run.result.cells, 0);
-  EXPECT_TRUE(std::isnan(run.result.effective_coefficient));
-  EXPECT_FALSE(run.result.model_error.available());
-  for (const EllipticEvidence& evidence : run.result.evidence) {
-    EXPECT_FALSE(evidence.discretisation.available());
-    EXPECT_FALSE(evidence.model_bound.has_value());
-    EXPECT_FALSE(evidence.total.has_value());
-    EXPECT_FALSE(evidence.decision.has_value());
+  return made;
+}
+// Indices into Counters.
+constexpr std::size_t kCoefficientEvaluations = 0;
+constexpr std::size_t kSourceEvaluations = 1;
+constexpr std::size_t kCellsAssembled = 2;
+constexpr std::size_t kLinearSolves = 3;
+constexpr std::size_t kLinearUnknowns = 4;
+constexpr std::size_t kEllipticSolves = 5;
+constexpr std::size_t kFailedEllipticSolves = 6;
+constexpr std::size_t kMultiscaleEvaluations = 14;
+constexpr std::size_t kEffectiveCoefficients = 15;
+constexpr std::size_t kFailedEffectiveCoefficients = 16;
+
+// Every observable result of a solution, and the values of its views.
+struct Snapshot {
+  std::vector<double> views[3];
+  double mean = 0.0;
+  std::int64_t cells = 0;
+  double effective = 0.0;
+  bool model_available = false;
+  std::array<std::optional<double>, 4> model_bounds;
+  struct Evidence {
+    bool available = false;
+    SpatialUnavailableReason reason = SpatialUnavailableReason::kNone;
+    std::int64_t cells = 0;
+    std::array<std::optional<double>, 5> numbers;
+    std::optional<double> model_bound;
+    std::optional<double> total;
+    std::optional<TargetDecision> decision;
+    bool operator==(const Evidence&) const = default;
+  };
+  std::array<Evidence, 4> evidence;
+  Counters counters{};
+};
+
+Snapshot Take(const EllipticSolution& s, const std::vector<double>& solution,
+              const std::vector<double>& gradient,
+              const std::vector<double>& flux) {
+  Snapshot made;
+  made.views[0] = solution;
+  made.views[1] = gradient;
+  made.views[2] = flux;
+  made.mean = s.mean;
+  made.cells = s.cells;
+  made.effective = s.effective_coefficient;
+  made.model_available = s.model_error.available();
+  for (std::size_t k = 0; k < 4; ++k) {
+    made.model_bounds[k] = s.model_error.bound(static_cast<ModelQuantity>(k));
+    const EllipticEvidence& e = s.evidence[k];
+    const SpatialAssessment& d = e.discretisation;
+    made.evidence[k] = {d.available(),
+                        d.reason(),
+                        d.cells(),
+                        {d.estimate(), d.discretisation(), d.algebraic(),
+                         d.difference(), d.observed_order()},
+                        e.model_bound,
+                        e.total,
+                        e.decision};
+  }
+  made.counters = CountersOf(s);
+  return made;
+}
+
+// Seeds every result and counter of a solution with non-default values,
+// so that a call that clears or rewrites any of them is detected.
+void Seed(EllipticSolution& s) {
+  s.mean = 7.25;
+  s.cells = 77;
+  s.effective_coefficient = 7.5;
+  s.model_error = ModelErrorAssessment::Available(1.5, 2.5, 3.5, 4.5);
+  for (std::size_t k = 0; k < 4; ++k) {
+    const double v = static_cast<double>(k);
+    s.evidence[k] = {
+        SpatialAssessment::Available(9, 2.0 + v, 1e-3, 2e-3, 3e-4, 4e-3 + v),
+        5.5 + v, 6.5 + v, TargetDecision::kExceeded};
+  }
+  s.space_work = {11, 12, 13, 14, 15, 16, 17};
+  s.estimate_work = {21, 22, 23, 24, 25, 26, 27};
+  s.multiscale_work = {31, 32, 33};
+}
+
+// One call of Solve() on a seeded solution whose views hold 7.
+struct SeededRun {
+  std::vector<double> points;
+  std::vector<double> solution;
+  std::vector<double> gradient;
+  std::vector<double> flux;
+  EllipticSolution result;
+  Snapshot before;
+  Status status = Status::Ok();
+};
+
+std::unique_ptr<SeededRun> SolveSeeded(
+    const PeriodicDiffusionModel& model, const EllipticStrategy& strategy,
+    const std::vector<double>& points,
+    const std::array<double, 4>& tolerances) {
+  auto run = std::make_unique<SeededRun>();
+  run->points = points;
+  run->solution.assign(points.size(), 7.0);
+  run->gradient.assign(points.size(), 7.0);
+  run->flux.assign(points.size(), 7.0);
+  EllipticContext context;
+  context.points = ViewOf(run->points);
+  context.tolerances = tolerances;
+  run->result.solution = ViewOf(run->solution);
+  run->result.gradient = ViewOf(run->gradient);
+  run->result.flux = ViewOf(run->flux);
+  Seed(run->result);
+  run->before = Take(run->result, run->solution, run->gradient, run->flux);
+  run->status = Solve(model, strategy, context, run->result);
+  return run;
+}
+
+// Expects every result of `after` equal to `before`, and the counters
+// increased by exactly `increments`.
+void ExpectUnchanged(const Snapshot& before, const Snapshot& after,
+                     const Counters& increments, const std::string& name) {
+  for (std::size_t i = 0; i < 3; ++i) {
+    EXPECT_EQ(after.views[i], before.views[i]) << name << " view " << i;
+  }
+  EXPECT_EQ(after.mean, before.mean) << name;
+  EXPECT_EQ(after.cells, before.cells) << name;
+  EXPECT_EQ(after.effective, before.effective) << name;
+  EXPECT_EQ(after.model_available, before.model_available) << name;
+  EXPECT_EQ(after.model_bounds, before.model_bounds) << name;
+  for (std::size_t k = 0; k < 4; ++k) {
+    EXPECT_TRUE(after.evidence[k] == before.evidence[k])
+        << name << " evidence " << k;
+  }
+  for (std::size_t i = 0; i < increments.size(); ++i) {
+    EXPECT_EQ(after.counters[i] - before.counters[i], increments[i])
+        << name << " counter " << i;
   }
 }
 
-void ExpectNoWork(const EllipticSolution& solution) {
-  const SpaceWork& s = solution.space_work;
-  EXPECT_EQ(s.coefficient_evaluations + s.source_evaluations +
-                s.cells_assembled + s.linear_solves + s.linear_unknowns +
-                s.elliptic_solves + s.failed_elliptic_solves,
-            0);
-  const SpatialEstimateWork& e = solution.estimate_work;
-  EXPECT_EQ(e.observations + e.observed_values + e.assessments + e.unavailable +
-                e.residuals + e.algebraic_bounds + e.model_error_bounds,
-            0U);
-  const MultiscaleWork& m = solution.multiscale_work;
-  EXPECT_EQ(m.coefficient_evaluations + m.effective_coefficients +
-                m.failed_effective_coefficients,
-            0);
+void ExpectRefusedUnchanged(const SeededRun& run, const std::string& name) {
+  ExpectUnchanged(run.before,
+                  Take(run.result, run.solution, run.gradient, run.flux),
+                  Counters{}, name);
 }
 
 struct Refusal {
@@ -517,23 +671,39 @@ TEST(Refusals, OfTheModelStrategyAndToleranceChargeNothing) {
     EllipticStrategy strategy = Strategy(refusal.kind);
     std::array<double, 4> tolerances = {kNan, kNan, kNan, kNan};
     refusal.change(model, strategy, tolerances);
-    const SolveRun run = SolveAt(model, strategy, Points(), tolerances);
-    EXPECT_EQ(run.status.code(), ErrorCode::kInvalidArgument) << refusal.name;
-    ExpectResultsUnchanged(run);
-    ExpectNoWork(run.result);
+    const auto run = SolveSeeded(model, strategy, Points(), tolerances);
+    EXPECT_EQ(run->status.code(), ErrorCode::kInvalidArgument) << refusal.name;
+    ExpectRefusedUnchanged(*run, refusal.name);
     EXPECT_EQ(counted.coefficient_calls + counted.source_calls, 0)
         << refusal.name;
   }
 }
 
-// Calls Solve() with views the test makes: `points` and the three result
-// vectors of `m` values each, or the views a case substitutes.
+// The views of one call: `points` and the three result vectors of `m`
+// values each (holding 7), or those a case substitutes.
 struct Views {
   std::vector<double> points = Points();
-  std::vector<double> solution = std::vector<double>(points.size(), 0.0);
-  std::vector<double> gradient = std::vector<double>(points.size(), 0.0);
-  std::vector<double> flux = std::vector<double>(points.size(), 0.0);
+  std::vector<double> solution = std::vector<double>(points.size(), 7.0);
+  std::vector<double> gradient = std::vector<double>(points.size(), 7.0);
+  std::vector<double> flux = std::vector<double>(points.size(), 7.0);
+
+  // One point and one value per result.
+  void MakeSingle() {
+    points = {0.5};
+    solution = {7.0};
+    gradient = {7.0};
+    flux = {7.0};
+  }
 };
+
+// A view of one double of the solution object itself.
+ArrayView<double, 1> ViewOfMember(double& member) {
+  Result<ArrayView<double, 1>> view =
+      MakeArrayView(View<double>(&member, 1, MemorySpace::kHost),
+                    *MakeLayout(*MakeExtents(extent_t{1}), LayoutLeft{}));
+  EXPECT_TRUE(view.ok());
+  return *view;
+}
 
 TEST(Refusals, OfTheViews) {
   Counted counted;
@@ -544,21 +714,24 @@ TEST(Refusals, OfTheViews) {
     ErrorCode code;
     std::function<void(Views&, EllipticContext&, EllipticSolution&)> change;
   };
+  const auto rebind = [](Views& v, EllipticContext& c, EllipticSolution& s) {
+    c.points = ViewOf(v.points);
+    s.solution = ViewOf(v.solution);
+    s.gradient = ViewOf(v.gradient);
+    s.flux = ViewOf(v.flux);
+  };
   const std::vector<Case> cases = {
       {"no point", ErrorCode::kShape,
-       [](Views& v, EllipticContext& c, EllipticSolution& s) {
+       [&rebind](Views& v, EllipticContext& c, EllipticSolution& s) {
          v.points.clear();
          v.solution.clear();
          v.gradient.clear();
          v.flux.clear();
-         c.points = ViewOf(v.points);
-         s.solution = ViewOf(v.solution);
-         s.gradient = ViewOf(v.gradient);
-         s.flux = ViewOf(v.flux);
+         rebind(v, c, s);
        }},
       {"result of another size", ErrorCode::kShape,
        [](Views& v, EllipticContext&, EllipticSolution& s) {
-         v.gradient.push_back(0.0);
+         v.gradient.push_back(7.0);
          s.gradient = ViewOf(v.gradient);
        }},
       {"points in device memory", ErrorCode::kMemoryAccess,
@@ -577,82 +750,122 @@ TEST(Refusals, OfTheViews) {
        [](Views& v, EllipticContext&, EllipticSolution& s) {
          s.flux = ViewOf(v.points);
        }},
+      {"a result in the solution object", ErrorCode::kInvalidArgument,
+       [&rebind](Views& v, EllipticContext& c, EllipticSolution& s) {
+         v.MakeSingle();
+         rebind(v, c, s);
+         s.solution = ViewOfMember(s.mean);
+       }},
+      {"the points in the solution object", ErrorCode::kInvalidArgument,
+       [&rebind](Views& v, EllipticContext& c, EllipticSolution& s) {
+         v.MakeSingle();
+         rebind(v, c, s);
+         c.points = ViewOfMember(s.effective_coefficient);
+       }},
   };
   for (const Case& c : cases) {
     Views views;
     EllipticContext context;
-    context.points = ViewOf(views.points);
     EllipticSolution solution;
-    solution.solution = ViewOf(views.solution);
-    solution.gradient = ViewOf(views.gradient);
-    solution.flux = ViewOf(views.flux);
+    rebind(views, context, solution);
+    Seed(solution);
     c.change(views, context, solution);
-    const std::vector<double> before = views.points;
+    const std::vector<double> points = views.points;
+    const Snapshot before =
+        Take(solution, views.solution, views.gradient, views.flux);
     EXPECT_EQ(Solve(model, strategy, context, solution).code(), c.code)
         << c.name;
-    EXPECT_EQ(views.points, before) << c.name;
-    for (const std::vector<double>* v :
-         {&views.solution, &views.gradient, &views.flux}) {
-      for (const double value : *v) {
-        EXPECT_EQ(value, 0.0) << c.name;
-      }
-    }
-    EXPECT_TRUE(std::isnan(solution.mean)) << c.name;
-    ExpectNoWork(solution);
+    EXPECT_EQ(views.points, points) << c.name;
+    ExpectUnchanged(before,
+                    Take(solution, views.solution, views.gradient, views.flux),
+                    Counters{}, c.name);
     EXPECT_EQ(counted.coefficient_calls + counted.source_calls, 0) << c.name;
   }
 }
 
+// The work of each failure after the checks, from the documented work of
+// the kernels (P = 4 rule points, N = 64 coarse cells, 11 points):
 TEST(Failures, AfterTheChecksLeaveTheResultsAndCountTheWork) {
+  const std::array<double, 4> none = {kNan, kNan, kNan, kNan};
   {
-    // A point outside the domain: the first solve is done, its recovery
-    // ends with kIndex.
+    // A point outside the domain (the last of 11): the first solve on 64
+    // cells is done (4 * 64 coefficient and 2 * 4 * 63 source evaluations,
+    // 64 cells, 63 unknowns), the 10 points before it are recovered (one
+    // coefficient and 2 * 4 source evaluations each) and the recovery of
+    // the solution at 2.5 ends with kIndex before any evaluation.
     Counted counted;
     std::vector<double> x = Points();
     x.back() = 2.5;
-    const SolveRun run = SolveAt(CountedModel(&counted),
-                                 Strategy(EllipticStrategyKind::kFine), x);
-    EXPECT_EQ(run.status.code(), ErrorCode::kIndex);
-    ExpectResultsUnchanged(run);
-    EXPECT_EQ(run.result.space_work.elliptic_solves, 1);
-    EXPECT_GT(counted.coefficient_calls, 0);
+    const auto run = SolveSeeded(
+        CountedModel(&counted), Strategy(EllipticStrategyKind::kFine), x, none);
+    EXPECT_EQ(run->status.code(), ErrorCode::kIndex);
+    const Counters expected = Increments({{kCoefficientEvaluations, 266},
+                                          {kSourceEvaluations, 584},
+                                          {kCellsAssembled, 64},
+                                          {kLinearSolves, 1},
+                                          {kLinearUnknowns, 63},
+                                          {kEllipticSolves, 1}});
+    ExpectUnchanged(run->before,
+                    Take(run->result, run->solution, run->gradient, run->flux),
+                    expected, "point outside");
+    EXPECT_EQ(counted.coefficient_calls, 266);
+    EXPECT_EQ(counted.source_calls, 584);
   }
   {
-    // A coefficient that is not positive: the first solve fails.
+    // A coefficient that is not positive (a = sin(8 pi x) - 0.5, negative
+    // at the first rule point of cell 0): the first solve evaluates the
+    // 4 rule points of cell 0 and fails before any load.
     Counted counted;
     counted.offset = -2.5;
-    const SolveRun run =
-        SolveAt(CountedModel(&counted), Strategy(EllipticStrategyKind::kFine),
-                Points());
-    EXPECT_EQ(run.status.code(), ErrorCode::kNumerical);
-    ExpectResultsUnchanged(run);
-    EXPECT_EQ(run.result.space_work.failed_elliptic_solves, 1);
+    const auto run =
+        SolveSeeded(CountedModel(&counted),
+                    Strategy(EllipticStrategyKind::kFine), Points(), none);
+    EXPECT_EQ(run->status.code(), ErrorCode::kNumerical);
+    const Counters expected = Increments({{kCoefficientEvaluations, 4},
+                                          {kCellsAssembled, 1},
+                                          {kEllipticSolves, 1},
+                                          {kFailedEllipticSolves, 1}});
+    ExpectUnchanged(run->before,
+                    Take(run->result, run->solution, run->gradient, run->flux),
+                    expected, "fine coefficient not positive");
+    EXPECT_EQ(counted.coefficient_calls, 4);
+    EXPECT_EQ(counted.source_calls, 0);
   }
   {
-    // The same for the effective coefficient.
+    // The same coefficient for the effective coefficient: negative at the
+    // first node, so EffectiveCoefficient() stops after one evaluation.
     Counted counted;
     counted.offset = -2.5;
-    const SolveRun run =
-        SolveAt(CountedModel(&counted),
-                Strategy(EllipticStrategyKind::kHomogenised), Points());
-    EXPECT_EQ(run.status.code(), ErrorCode::kNumerical);
-    ExpectResultsUnchanged(run);
-    EXPECT_EQ(run.result.multiscale_work.failed_effective_coefficients, 1);
-    EXPECT_EQ(run.result.space_work.elliptic_solves, 0);
+    const auto run = SolveSeeded(CountedModel(&counted),
+                                 Strategy(EllipticStrategyKind::kHomogenised),
+                                 Points(), none);
+    EXPECT_EQ(run->status.code(), ErrorCode::kNumerical);
+    const Counters expected = Increments({{kMultiscaleEvaluations, 1},
+                                          {kEffectiveCoefficients, 1},
+                                          {kFailedEffectiveCoefficients, 1}});
+    ExpectUnchanged(run->before,
+                    Take(run->result, run->solution, run->gradient, run->flux),
+                    expected, "effective coefficient not positive");
+    EXPECT_EQ(counted.coefficient_calls, 1);
+    EXPECT_EQ(counted.source_calls, 0);
   }
   {
     // a* = sqrt(3) above the stated largest coefficient 1.5: the
-    // hypotheses are inconsistent, after a* was computed.
+    // hypotheses are inconsistent once a* is computed from 64 nodes; no
+    // bound and no solve.
     Counted counted;
     PeriodicDiffusionModel model = CountedModel(&counted);
     model.coefficient_max = 1.5;
-    const SolveRun run =
-        SolveAt(model, Strategy(EllipticStrategyKind::kHomogenised), Points());
-    EXPECT_EQ(run.status.code(), ErrorCode::kInvalidArgument);
-    ExpectResultsUnchanged(run);
-    EXPECT_EQ(run.result.multiscale_work.coefficient_evaluations, 64);
-    EXPECT_EQ(run.result.estimate_work.model_error_bounds, 0U);
-    EXPECT_EQ(run.result.space_work.elliptic_solves, 0);
+    const auto run = SolveSeeded(
+        model, Strategy(EllipticStrategyKind::kHomogenised), Points(), none);
+    EXPECT_EQ(run->status.code(), ErrorCode::kInvalidArgument);
+    const Counters expected =
+        Increments({{kMultiscaleEvaluations, 64}, {kEffectiveCoefficients, 1}});
+    ExpectUnchanged(run->before,
+                    Take(run->result, run->solution, run->gradient, run->flux),
+                    expected, "a* outside the bounds");
+    EXPECT_EQ(counted.coefficient_calls, 64);
+    EXPECT_EQ(counted.source_calls, 0);
   }
 }
 

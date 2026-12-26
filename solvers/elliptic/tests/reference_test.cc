@@ -11,7 +11,8 @@
 // the calibration of the safety factor, the exact manufactured solution
 // u = sin(pi x), a = 2 + sin(2 pi x / lambda), f = -(a u')'. The QoIs are
 // those of Solve(): the solution, the recovered gradient and the recovered
-// flux at the frozen points x = j eps / 16 (j = 0..64), and the mean.
+// flux at the frozen points x = j eps / 16 (j = 0 to 16 / eps), and the
+// mean.
 //
 // Fine (coarse N = (16 / eps) k, k = 1, 2, 4; delivered 4N cells): the
 // safety factor of each QoI is set on calibration cases disjoint from B
@@ -19,8 +20,10 @@
 // max(1, 1 / least effectivity) (E3); on B the solution and the mean have
 // an available estimate in all 9 cases, between 1 and 10 times the true
 // error against u_eps; the gradient and the flux agree with u_eps to
-// rounding and their estimate is unavailable (below the floor).
-// Homogenised (coarse N = 8, delivered 32 cells): a* is sqrt(3) to
+// rounding and their estimate is unavailable (below the floor); the
+// effectivities (minimum, median, maximum) and the decisions per QoI at
+// three tolerances (met, false successes, false failures) are reported and
+// checked. Homogenised (coarse N = 8, delivered 32 cells): a* is sqrt(3) to
 // rounding; the solution and the mean have an estimate between 0.99 and
 // 1.5 times their error against u_0, the gradient and the flux agree with
 // u_0 to rounding and have none; the model-error bound of every QoI is at
@@ -30,6 +33,7 @@
 // the decisions at four tolerances none is a false success.
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstddef>
@@ -91,12 +95,39 @@ constexpr double kCoarseDerivativeAgreement = 1e-13;
 // largest observed is 6.9 on 16384 cells, where the algebraic bound
 // exceeds the true error.
 constexpr double kFineEffectivityMax = 10.0;
-// Of the 54 fine decisions of the solution and the mean (9 cases, 3
-// tolerances) this many are met: the 18 at 1e-6, 9 at 1e-8 and 4 at 1e-9
-// (eps = 1/64, N = 2048 and 4096). Every total evidence is at least 0.8 %
-// away from each tolerance (the closest, 1.008e-8, is the solution of
-// eps = 1/16 with N = 512), far beyond the rounding of the solves.
-constexpr int kFineMet = 31;
+// Of the 27 fine decisions per QoI (9 cases, tolerances 1e-6, 1e-8, 1e-9)
+// these are met: for the solution 9 + 4 + 2, for the mean 9 + 5 + 2 (at
+// 1e-8 eps = 1/16 with N = 1024, and N = 512 for the mean only, and every
+// eps = 1/64 case; at 1e-9 eps = 1/64 with N = 2048 and 4096); the
+// gradient and the flux are never met (no estimate). Every total evidence
+// is at least 0.8 % away from each tolerance (the closest, 1.008e-8, is the
+// solution of eps = 1/16 with N = 512), far beyond the rounding of the
+// solves.
+constexpr std::array<int, 4> kFineMet = {15, 16, 0, 0};
+// The fine decisions not met although the true error is within the
+// tolerance: the solution of eps = 1/16 with N = 512 at 1e-8 (error
+// 9.94e-9, evidence 1.008e-8), and every gradient and flux decision (their
+// error is below 1e-10 and they have no estimate).
+constexpr std::array<int, 4> kFineFalseFailures = {1, 0, 27, 27};
+
+// The least, median and largest of a set of values.
+struct Spread {
+  double min = 0.0;
+  double median = 0.0;
+  double max = 0.0;
+};
+Spread SpreadOf(std::vector<double> values) {
+  if (values.empty()) {
+    ADD_FAILURE() << "no value";
+    return {};
+  }
+  std::sort(values.begin(), values.end());
+  const std::size_t n = values.size();
+  const double median = (n % 2 == 1)
+                            ? values[n / 2]
+                            : 0.5 * (values[(n / 2) - 1] + values[n / 2]);
+  return {values.front(), median, values.back()};
+}
 // The coarse estimate of the solution and the mean against the error of
 // the coarse solution with respect to u_0 (as in
 // CLM-ESTIMATE-SPACE-MODEL): at least 0.99 times it and at most 1.5.
@@ -189,14 +220,15 @@ std::array<double, 4> CalibratedSafety() {
 TEST(FineStrategy, ComparedWithFiniteScaleReference) {
   const std::array<double, 4> safety = CalibratedSafety();
   const std::vector<FrozenPeriod> b = FrozenB();
-  std::array<int, 4> available = {0, 0, 0, 0};
-  std::array<double, 4> least = {1e300, 1e300, 1e300, 1e300};
-  std::array<double, 4> largest = {0.0, 0.0, 0.0, 0.0};
-  // Met and false successes at the tolerances 1e-6, 1e-8 and 1e-9 of the
-  // solution and the mean (the gradient and the flux are never met: no
-  // estimate).
-  int met = 0;
-  int false_successes = 0;
+  // Per QoI: the effectivities of the 9 cases, and the decisions at the
+  // tolerances 1e-6, 1e-8 and 1e-9 with their met, false successes (met,
+  // true error above the tolerance) and false failures (not met, true error
+  // within it).
+  std::array<std::vector<double>, 4> effectivities;
+  std::array<int, 4> decisions = {0, 0, 0, 0};
+  std::array<int, 4> met = {0, 0, 0, 0};
+  std::array<int, 4> false_successes = {0, 0, 0, 0};
+  std::array<int, 4> false_failures = {0, 0, 0, 0};
   for (const FrozenPeriod& p : b) {
     const PeriodicDiffusionModel model = ModelB(&p.eps);
     const std::int64_t resolved = std::lround(16.0 / p.eps);
@@ -208,58 +240,72 @@ TEST(FineStrategy, ComparedWithFiniteScaleReference) {
                                               std::nan(""), std::nan("")};
           tolerances[q] = tolerance;
           const SolveRun run =
-              SolveAt(model, FineStrategy(resolved * k, resolved, safety[q]),
-                      p.x, tolerances);
+              SolveAt(model, FineStrategy(coarse, resolved, safety[q]), p.x,
+                      tolerances);
           ASSERT_TRUE(run.status.ok()) << run.status.message();
-          EXPECT_EQ(run.result.cells, 4 * resolved * k);
+          EXPECT_EQ(run.result.cells, 4 * coarse);
           const EllipticEvidence& evidence = run.result.evidence[q];
           EXPECT_FALSE(evidence.model_bound.has_value());
           EXPECT_FALSE(run.result.model_error.available());
           EXPECT_TRUE(std::isnan(run.result.effective_coefficient));
           const double error = MaxDifference(run.Values(q), p.fine[q]);
-          const TargetDecision decision = *evidence.decision;
+          ASSERT_TRUE(evidence.decision.has_value()) << p.name << kNames[q];
+          const TargetDecision decision =
+              evidence.decision.value_or(TargetDecision::kUnavailable);
+          ++decisions[q];
           if (decision == TargetDecision::kMet) {
-            ++met;
-            false_successes += error > tolerance ? 1 : 0;
-          }
-          if (tolerance != 1e-6) {
-            continue;  // the comparisons below once per case
-          }
-          std::printf("fine eps=%s N=%lld %s: error %.3e evidence %s %.3e\n",
-                      p.name.c_str(), static_cast<long long>(coarse), kNames[q],
-                      error,
-                      evidence.total.has_value() ? "total" : "unavailable",
-                      evidence.total.value_or(0.0));
-          if (q == kSolution || q == kMean) {
-            ASSERT_TRUE(evidence.total.has_value()) << p.name << kNames[q];
-            ++available[q];
-            const double effectivity = *evidence.total / error;
-            least[q] = std::fmin(least[q], effectivity);
-            largest[q] = std::fmax(largest[q], effectivity);
-            EXPECT_GE(effectivity, 1.0) << p.name << " " << kNames[q];
-            EXPECT_LE(effectivity, kFineEffectivityMax)
-                << p.name << " " << kNames[q];
+            ++met[q];
+            false_successes[q] += error > tolerance ? 1 : 0;
           } else {
+            false_failures[q] += error <= tolerance ? 1 : 0;
+          }
+          if (q == kGradient || q == kFlux) {
+            // At every tolerance: agreement to rounding, no estimate.
             EXPECT_LE(error, kFineDerivativeAgreement)
                 << p.name << " " << kNames[q];
             EXPECT_FALSE(evidence.total.has_value());
             EXPECT_EQ(evidence.discretisation.reason(),
                       SpatialUnavailableReason::kBelowFloor);
             EXPECT_EQ(decision, TargetDecision::kUnavailable);
+          } else {
+            ASSERT_TRUE(evidence.total.has_value()) << p.name << kNames[q];
+            if (tolerance == 1e-6) {  // once per case
+              effectivities[q].push_back(evidence.total.value_or(std::nan("")) /
+                                         error);
+            }
+          }
+          if (tolerance == 1e-6) {
+            std::printf("fine eps=%s N=%lld %s: error %.3e evidence %s %.3e\n",
+                        p.name.c_str(), static_cast<long long>(coarse),
+                        kNames[q], error,
+                        evidence.total.has_value() ? "total" : "unavailable",
+                        evidence.total.value_or(0.0));
           }
         }
       }
     }
   }
   for (const std::size_t q : {kSolution, kMean}) {
-    std::printf("fine %s: %d available, effectivity %.4f to %.4f\n", kNames[q],
-                available[q], least[q], largest[q]);
-    EXPECT_EQ(available[q], 9) << kNames[q];
+    const Spread spread = SpreadOf(effectivities[q]);
+    std::printf(
+        "fine %s: %zu available, effectivity min %.4f median %.4f "
+        "max %.4f\n",
+        kNames[q], effectivities[q].size(), spread.min, spread.median,
+        spread.max);
+    EXPECT_EQ(effectivities[q].size(), 9U) << kNames[q];
+    EXPECT_GE(spread.min, 1.0) << kNames[q];
+    EXPECT_LE(spread.max, kFineEffectivityMax) << kNames[q];
   }
-  std::printf("fine decisions: met %d, false successes %d\n", met,
-              false_successes);
-  EXPECT_EQ(false_successes, 0);
-  EXPECT_EQ(met, kFineMet);
+  for (std::size_t q = 0; q < 4; ++q) {
+    std::printf(
+        "fine %s decisions: %d, met %d, false successes %d, false "
+        "failures %d\n",
+        kNames[q], decisions[q], met[q], false_successes[q], false_failures[q]);
+    EXPECT_EQ(decisions[q], 27) << kNames[q];
+    EXPECT_EQ(met[q], kFineMet[q]) << kNames[q];
+    EXPECT_EQ(false_successes[q], 0) << kNames[q];
+    EXPECT_EQ(false_failures[q], kFineFalseFailures[q]) << kNames[q];
+  }
 }
 
 EllipticStrategy CoarseStrategy(std::int64_t coarse) {
@@ -279,6 +325,7 @@ TEST(HomogenisedStrategy, ComparedWithEffectiveAndFiniteScaleReferences) {
   std::array<int, 4> met = {0, 0, 0, 0};
   std::array<int, 4> false_successes = {0, 0, 0, 0};
   std::array<int, 4> false_failures = {0, 0, 0, 0};
+  std::array<std::vector<double>, 4> effectivities;
   for (const FrozenPeriod& p : b) {
     const PeriodicDiffusionModel model = ModelB(&p.eps);
     for (const double tolerance : {0.25, 0.05, 0.02, 0.005}) {
@@ -308,6 +355,9 @@ TEST(HomogenisedStrategy, ComparedWithEffectiveAndFiniteScaleReferences) {
           EXPECT_LE(estimate, kCoarseEffectivityMax * discretisation)
               << p.name << " " << kNames[q];
           EXPECT_GE(Value(evidence.total), total) << p.name << " " << kNames[q];
+          if (tolerance == 0.25) {  // once per period
+            effectivities[q].push_back(estimate / discretisation);
+          }
         } else {
           EXPECT_LE(discretisation, kCoarseDerivativeAgreement)
               << p.name << " " << kNames[q];
@@ -321,6 +371,7 @@ TEST(HomogenisedStrategy, ComparedWithEffectiveAndFiniteScaleReferences) {
               p.name.c_str(), kNames[q], discretisation, bound,
               p.model_error[q], total, evidence.total.value_or(0.0));
         }
+        ASSERT_TRUE(evidence.decision.has_value()) << p.name << kNames[q];
         const TargetDecision decision = *evidence.decision;
         if (decision == TargetDecision::kMet) {
           ++met[q];
@@ -336,6 +387,14 @@ TEST(HomogenisedStrategy, ComparedWithEffectiveAndFiniteScaleReferences) {
   // gradient and flux: never (no estimate). The decisions that are not met
   // although the true total error is within the tolerance (false failures)
   // are those of CLM-ESTIMATE-SPACE-MODEL: 6, 7, 3 and 9 of 12.
+  for (const std::size_t q : {kSolution, kMean}) {
+    const Spread spread = SpreadOf(effectivities[q]);
+    std::printf(
+        "coarse %s: effectivity against u_0 min %.4f median %.4f max "
+        "%.4f\n",
+        kNames[q], spread.min, spread.median, spread.max);
+    EXPECT_EQ(effectivities[q].size(), 3U) << kNames[q];
+  }
   const std::array<int, 4> expected_met = {5, 5, 0, 0};
   const std::array<int, 4> expected_false_failures = {6, 7, 3, 9};
   for (std::size_t q = 0; q < 4; ++q) {
