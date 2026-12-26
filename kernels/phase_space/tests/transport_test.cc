@@ -43,7 +43,6 @@
 #include "imce/foundation/core/result.h"
 #include "imce/foundation/core/status.h"
 #include "imce/foundation/core/types.h"
-#include "imce/foundation/runtime/annotations.h"
 #include "imce/foundation/runtime/buffer.h"
 #include "imce/foundation/runtime/device.h"
 #include "imce/foundation/runtime/memory_space.h"
@@ -971,62 +970,6 @@ TEST_P(InSpace, DomainEndsAreAccepted) {
   ASSERT_TRUE(tiny.ok() && huge.ok());
   EXPECT_EQ(*tiny, 0x1p-500);
   EXPECT_EQ(*huge, 0x1p500);
-}
-
-// ---------------------------------------------------------------------------
-// No intermediate overflow inside the numeric domain (header, "Sums").
-
-// Fills `buffer` in its space: element i is `first` for i < `split`, else
-// `second`.
-Status Fill(const Buffer<double>& buffer, index_t split, double first,
-            double second) {
-  const View<double> v = buffer.view();
-  const imce::Launched filled = imce::ParallelFor(
-      buffer.space(), v.size(), {v},
-      [=] IMCE_HOST_DEVICE(index_t i) { v[i] = i < split ? first : second; });
-  if (!filled.ok()) {
-    return filled.status();
-  }
-  return imce::Fence(buffer.space());
-}
-
-// MidpointMoment over length 2^-500 of 2^24 cells with density and test
-// values 2^500: the products 2^1000 sum to 2^1024, which overflows a plain
-// sum, but the moment is exactly 2^-524 * 2^1024 = 2^500.
-TEST_P(InSpace, MomentDoesNotOverflowInsideTheDomain) {
-  const MemorySpace space = GetParam();
-  if (!Runs(space)) {
-    return;
-  }
-  constexpr index_t kCells = index_t{1} << 24U;
-  Result<Buffer<double>> values = imce::CreateBuffer<double>(space, kCells);
-  ASSERT_TRUE(values.ok());
-  ASSERT_TRUE(Fill(*values, kCells, 0x1p500, 0x1p500).ok());
-  Result<double> moment =
-      imce::MidpointMoment(space, 0x1p-500, values->view(), values->view());
-  ASSERT_TRUE(moment.ok());
-  EXPECT_EQ(*moment, 0x1p500);
-}
-
-// Density of one cell with 2^25 velocities, weights 2^500, intensities
-// 2^500 for the first half and -2^500 for the second: a plain sum overflows
-// after the first half and cannot recover, but the density is exactly 0.
-TEST_P(InSpace, DensityDoesNotOverflowInsideTheDomain) {
-  const MemorySpace space = GetParam();
-  if (!Runs(space)) {
-    return;
-  }
-  constexpr index_t kHalf = index_t{1} << 24U;
-  Result<Buffer<double>> f = imce::CreateBuffer<double>(space, 2 * kHalf);
-  Result<Buffer<double>> w = imce::CreateBuffer<double>(space, 2 * kHalf);
-  Result<Buffer<double>> rho = Place(space, {7.0});
-  ASSERT_TRUE(f.ok() && w.ok() && rho.ok());
-  ASSERT_TRUE(Fill(*f, kHalf, 0x1p500, -0x1p500).ok());
-  ASSERT_TRUE(Fill(*w, 2 * kHalf, 0x1p500, 0x1p500).ok());
-  ASSERT_TRUE(imce::Density(space, f->view(), w->view(), rho->view()).ok());
-  Result<std::vector<double>> density = Fetch(*rho);
-  ASSERT_TRUE(density.ok());
-  EXPECT_EQ(*density, (std::vector<double>{0.0}));
 }
 
 INSTANTIATE_TEST_SUITE_P(

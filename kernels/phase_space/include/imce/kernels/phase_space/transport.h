@@ -40,17 +40,6 @@
  * therefore include this header only from translation units of one kind:
  * all compiled by the device compiler, or none.
  *
- * Sums. Density() and MidpointMoment() add their terms (products of two
- * array values) in two groups: terms of magnitude below @f$2^{900}@f$ as
- * they are, larger terms scaled by @f$2^{-100}@f$ (exact). Neither group can
- * overflow for in-domain contents (each term is at most @f$2^{1000}@f$, and
- * there are fewer than @f$2^{63}@f$ terms), and no scaled term is subnormal;
- * the groups are combined with the length factor so that the result
- * overflows only when the rounded result itself exceeds the largest double.
- * Each group is an ordinary floating-point sum (in an unspecified order on
- * the device), so the result is backward stable (docs/OS.md, "Numeric
- * domain"), apart from the rounding of a result in the subnormal range.
- *
  * Numeric domain (docs/OS.md, "Numeric domain"). A nonzero Courant number
  * of magnitude below @f$2^{-500}@f$ and a length outside
  * @f$[2^{-500}, 2^{500}]@f$ are refused. The intensities, weights and test
@@ -117,76 +106,6 @@ namespace internal_phase_space {
   const std::less<> before;
   return before(a.data(), b.data() + b.size()) &&
          before(b.data(), a.data() + a.size());
-}
-
-/**
- * @brief Terms of at least this magnitude are summed in the scaled group
- *   (file description, "Sums"), @f$2^{900}@f$.
- * @ingroup imce_kernels
- */
-inline constexpr double kLargeTerm = 0x1p900;
-/**
- * @brief The scale of the large group, @f$2^{-100}@f$.
- * @ingroup imce_kernels
- */
-inline constexpr double kLargeScale = 0x1p-100;
-/**
- * @brief The inverse of kLargeScale, @f$2^{100}@f$.
- * @ingroup imce_kernels
- */
-inline constexpr double kLargeUnscale = 0x1p100;
-
-/**
- * @brief The magnitude of a value, callable on the host and the device.
- * @param[in] value A value.
- * @return @f$|x|@f$ (a NaN for a NaN).
- * @ingroup imce_kernels
- */
-[[nodiscard]] IMCE_HOST_DEVICE inline double Magnitude(double value) noexcept {
-  return value < 0.0 ? -value : value;
-}
-
-/**
- * @brief The small-group part of a term: the term when its magnitude is
- *   below kLargeTerm, else 0.
- * @param[in] term A term.
- * @return The part.
- * @ingroup imce_kernels
- */
-[[nodiscard]] IMCE_HOST_DEVICE inline double SmallPart(double term) noexcept {
-  return Magnitude(term) < kLargeTerm ? term : 0.0;
-}
-
-/**
- * @brief The large-group part of a term: the term times kLargeScale when its
- *   magnitude is at least kLargeTerm (or it is a NaN), else 0.
- * @param[in] term A term.
- * @return The part.
- * @ingroup imce_kernels
- */
-[[nodiscard]] IMCE_HOST_DEVICE inline double LargePart(double term) noexcept {
-  return Magnitude(term) < kLargeTerm ? 0.0 : term * kLargeScale;
-}
-
-/**
- * @brief @f$c\,(s + 2^{100} l)@f$ for the small-group sum @f$s@f$ and the
- *   scaled large-group sum @f$l@f$, without an intermediate overflow: a
- *   nonzero @f$l@f$ has magnitude at least @f$2^{748}@f$ (a sum of scaled
- *   terms of magnitude at least @f$2^{800}@f$), so @f$s\,2^{-100}@f$ loses
- *   nothing that matters beside it.
- * @param[in] c The factor: 1, or a length over a number of cells, in
- *   @f$[2^{-563}, 2^{500}]@f$.
- * @param[in] small The small-group sum.
- * @param[in] large The large-group sum.
- * @return The combination.
- * @ingroup imce_kernels
- */
-[[nodiscard]] IMCE_HOST_DEVICE inline double Combine(double c, double small,
-                                                     double large) noexcept {
-  if (large == 0.0) {
-    return c * small;
-  }
-  return (c * kLargeUnscale) * ((small * kLargeScale) + large);
 }
 
 }  // namespace internal_phase_space
@@ -265,8 +184,7 @@ inline Launched TransportStep(MemorySpace space, TransportScheme scheme,
  *   `weights` or `density` is empty or `intensities.size()` is not
  *   `weights.size() * density.size()`; ErrorCode::kInvalidArgument when
  *   `density` shares memory with `intensities` or `weights`; the failures
- *   of ParallelFor (see TransportStep()). The sum is formed as the file
- *   description, "Sums", says.
+ *   of ParallelFor (see TransportStep()).
  * @ingroup imce_kernels
  */
 inline Launched Density(MemorySpace space, View<double> intensities,
@@ -285,18 +203,14 @@ inline Launched Density(MemorySpace space, View<double> intensities,
                            "a density must not share memory with its "
                            "intensities or weights"));
   }
-  return ParallelFor(
-      space, n, {intensities, weights, density},
-      [=] IMCE_HOST_DEVICE(index_t i) {
-        double small = 0.0;
-        double large = 0.0;
-        for (index_t d = 0; d < directions; ++d) {
-          const double term = weights[d] * intensities[(d * n) + i];
-          small += internal_phase_space::SmallPart(term);
-          large += internal_phase_space::LargePart(term);
-        }
-        density[i] = internal_phase_space::Combine(1.0, small, large);
-      });
+  return ParallelFor(space, n, {intensities, weights, density},
+                     [=] IMCE_HOST_DEVICE(index_t i) {
+                       double sum = 0.0;
+                       for (index_t d = 0; d < directions; ++d) {
+                         sum += weights[d] * intensities[(d * n) + i];
+                       }
+                       density[i] = sum;
+                     });
 }
 
 /**
@@ -312,8 +226,7 @@ inline Launched Density(MemorySpace space, View<double> intensities,
  *   the file description); otherwise ErrorCode::kShape when `density` is
  *   empty or the sizes differ; ErrorCode::kInvalidArgument when `length`
  *   is not finite or outside [kPhaseSpaceSmallest, kPhaseSpaceLargest];
- *   the failures of ParallelReduce. The sum is formed as the file
- *   description, "Sums", says (two ParallelReduce passes).
+ *   the failures of ParallelReduce.
  * @ingroup imce_kernels
  */
 [[nodiscard]] inline Result<double> MidpointMoment(MemorySpace space,
@@ -331,22 +244,13 @@ inline Launched Density(MemorySpace space, View<double> intensities,
                   "the length must be finite and in [2^-500, 2^500]");
   }
   const index_t n = density.size();
-  Result<double> small = ParallelReduce(
-      space, n, {density, test}, [=] IMCE_HOST_DEVICE(index_t i) {
-        return internal_phase_space::SmallPart(density[i] * test[i]);
-      });
-  if (!small.ok()) {
-    return small;
+  Result<double> sum = ParallelReduce(
+      space, n, {density, test},
+      [=] IMCE_HOST_DEVICE(index_t i) { return density[i] * test[i]; });
+  if (!sum.ok()) {
+    return sum;
   }
-  Result<double> large = ParallelReduce(
-      space, n, {density, test}, [=] IMCE_HOST_DEVICE(index_t i) {
-        return internal_phase_space::LargePart(density[i] * test[i]);
-      });
-  if (!large.ok()) {
-    return large;
-  }
-  return internal_phase_space::Combine(length / static_cast<double>(n), *small,
-                                       *large);
+  return (length / static_cast<double>(n)) * *sum;
 }
 
 }  // namespace imce

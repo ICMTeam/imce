@@ -34,11 +34,7 @@ statement: 'kernels.phase_space (kernels/phase_space/include/imce/kernels/phase_
   host one and the device moment within the declared 1e-12 of the host moment, with within_tolerance
   declared true; hand-computed cases hold exactly (Courant numbers 1, -1 and 0 shift by one
   cell or keep the values, the steps with r = +-1/2 on [0, 2, 4, 6], one- and two-cell grids,
-  a two-velocity density and two moments); in each space where work runs, the sums of Density
-  and MidpointMoment do not overflow inside the numeric domain (MidpointMoment over length
-  2^-500 of 2^24 cells with density and test values 2^500 gives exactly 2^500, and the density
-  of one cell with 2^25 velocities, weights 2^500 and intensities 2^500 for the first half
-  and -2^500 for the second is exactly 0); in each space where work runs, on buffers of that
+  a two-velocity density and two moments); in each space where work runs, on buffers of that
   space, before any write, TransportStep refuses empty values or different sizes (kShape),
   a Courant number that is NaN, infinite, of magnitude above 1 or nonzero below 2^-500 (kInvalidArgument)
   and results sharing memory with the values (kInvalidArgument), Density refuses empty weights
