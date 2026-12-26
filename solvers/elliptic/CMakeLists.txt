@@ -9,6 +9,7 @@
 #                         with IMCE_ELLIPTIC_REPOSITORY, the repository
 #                         root, for the frozen references of
 #                         benchmarks/references/B
+#   -ffp-contract=off     for imce.solvers.elliptic.solve_test (see below)
 #   imce.solvers.elliptic.no_exceptions
 #                         the public headers compile with exceptions
 #                         disabled, under the layer's C++20 and warning
@@ -41,6 +42,15 @@ endforeach()
 # times longer in cpu-debug.
 set_tests_properties(imce.solvers.elliptic.reference
                      PROPERTIES TIMEOUT 600)
+
+# solve_test compares Solve() with SolveElliptic() and its recovery called
+# directly, bit for bit: the same arithmetic, inlined into two contexts.
+# Where the target has FMA (the GCC of the CI image targets x86-64-v3) the
+# compiler may contract a multiply and add into one rounding in one context
+# and not in the other, so this test compiles without contraction; it is
+# not a fast-math flag and changes no rounding of a single operation.
+target_compile_options(imce.solvers.elliptic.solve_test PRIVATE
+  -ffp-contract=off)
 
 # Compiles a translation unit that includes the layer's umbrella header and
 # calls each public function with exceptions disabled; building it is the
