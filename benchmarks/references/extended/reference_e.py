@@ -349,12 +349,12 @@ def stiff_prothero_robinson(par: dict) -> tuple[dict, dict, dict]:
     values, cross, residuals = {}, {}, {}
     for lam_text in par["lambda"]:
         lam = D(lam_text)
+
+        def y(s: D) -> D:
+            return sin(s) + (lam * s).exp()
         for t_text in par["t"]:
             t = D(t_text)
             key = f"y,lam={lam_text},t={t_text}"
-
-            def y(s: D) -> D:
-                return sin(s) + (lam * s).exp()
             value = y(t)
             with decimal.localcontext() as ctx:
                 ctx.prec = 90
@@ -362,7 +362,7 @@ def stiff_prothero_robinson(par: dict) -> tuple[dict, dict, dict]:
                 dy = (y(t + h) - y(t - h)) / (2 * h)
                 check = sin(t) + (dy - cos(t)) / lam
             values[key], cross[key] = value, +check
-        residuals[f"y(0) - y0,lam={lam_text}"] = sin(D(0)) + (lam * 0).exp() - D(par["y0"])
+        residuals[f"y(0) - y0,lam={lam_text}"] = y(D(0)) - D(par["y0"])
     return values, cross, residuals
 
 
@@ -576,21 +576,43 @@ def torsion_series(x: D, y: D) -> D:
     return u_value
 
 
+def torsion_four_sided(x: D, y: D) -> D:
+    """The same solution as u = q - w with q = (x(1-x) + y(1-y))/4 (-Laplace q = 1)
+    and w harmonic with w = q on the boundary, summed over the four sides:
+    w = sum over odd n of b_n [sin(n pi y) cosh(n pi (x - 1/2)) + sin(n pi x)
+    cosh(n pi (y - 1/2))]/cosh(n pi/2), b_n = 2/(pi^3 n^3), from the sine series
+    y(1-y) = sum over odd n of 8/(pi^3 n^3) sin(n pi y)."""
+    p = pi()
+    q = (x * (1 - x) + y * (1 - y)) / 4
+    half = D("0.5")
+    w = D(0)
+    n = 1
+    eps = D(10) ** (-(prec() + 2))
+    while True:
+        a = n * p
+        den = (a * half).exp() + (-a * half).exp()
+        rx = ((a * (x - half)).exp() + (-a * (x - half)).exp()) / den
+        ry = ((a * (y - half)).exp() + (-a * (y - half)).exp()) / den
+        b = 2 / (p ** 3 * n ** 3)
+        w += b * (sin(a * y) * rx + sin(a * x) * ry)
+        if max(rx, ry) / n ** 3 < eps:
+            break
+        n += 2
+    return q - w
+
+
 def elliptic_torsion(par: dict) -> tuple[dict, dict, dict]:
     """-Laplace u = 1 on the unit square with zero Dirichlet data (the torsion
-    problem). Method: the single series in x; cross-check: the same expansion
-    in y (u(x, y) = series(y, x)), at points that no reflection the x-series
-    respects term by term (x -> 1 - x, y -> 1 - y) maps to their transpose, so
-    the two sums are different computations. Residuals: -Laplace u - 1 at the
-    points, by central differences of the series (step 1e-20, 100 digits),
-    which fixes the source normalisation, and u on the sides x = 0 and x = 1 at
-    y = 1/4, 1/2, 3/4 (where the series decays), which fixes the harmonic part;
-    the cross-check is the transposed series, so the sides y = 0, 1 follow."""
+    problem). Method: the single series in x (torsion_series); cross-check: the
+    separately implemented four-sided expansion (torsion_four_sided).
+    Residuals of the method: -Laplace u - 1 at the points, by central
+    differences of the series (step 1e-20, 100 digits), and u on the sides
+    x = 0 and x = 1 at y = 1/4, 1/2, 3/4 (where the series decays)."""
     values, cross, residuals = {}, {}, {}
     for x_text, y_text in par["points"]:
         x, y = D(x_text), D(y_text)
         values[f"u({x_text},{y_text})"] = torsion_series(x, y)
-        cross[f"u({x_text},{y_text})"] = torsion_series(y, x)
+        cross[f"u({x_text},{y_text})"] = torsion_four_sided(x, y)
         with decimal.localcontext() as ctx:
             ctx.prec = 100
             h = D("1e-20")

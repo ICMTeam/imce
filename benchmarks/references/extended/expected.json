@@ -378,7 +378,7 @@
    "rtol": "1e-50",
    "accuracy": "1e-29",
    "residual_tol": "1e-30",
-   "problem_and_methods": "-Laplace u = 1 on the unit square with zero Dirichlet data (the torsion problem). Method: the single series in x; cross-check: the same expansion in y (u(x, y) = series(y, x)), at points that no reflection the x-series respects term by term (x -> 1 - x, y -> 1 - y) maps to their transpose, so the two sums are different computations. Residuals: -Laplace u - 1 at the points, by central differences of the series (step 1e-20, 100 digits), which fixes the source normalisation, and u on the sides x = 0 and x = 1 at y = 1/4, 1/2, 3/4 (where the series decays), which fixes the harmonic part; the cross-check is the transposed series, so the sides y = 0, 1 follow.",
+   "problem_and_methods": "-Laplace u = 1 on the unit square with zero Dirichlet data (the torsion problem). Method: the single series in x (torsion_series); cross-check: the separately implemented four-sided expansion (torsion_four_sided). Residuals of the method: -Laplace u - 1 at the points, by central differences of the series (step 1e-20, 100 digits), and u on the sides x = 0 and x = 1 at y = 1/4, 1/2, 3/4 (where the series decays).",
    "parameters": {
     "source": "1",
     "points": [
@@ -396,7 +396,7 @@
      ]
     ]
    },
-   "agreement": "4e-59",
+   "agreement": "2e-59",
    "stored_agreement": "2e-30",
    "residual": "8e-41",
    "residuals": {

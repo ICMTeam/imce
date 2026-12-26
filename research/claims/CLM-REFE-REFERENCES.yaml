@@ -38,15 +38,15 @@ statement: The standard-library Python script benchmarks/references/extended/ref
   script exports, its directory digest recomputed by the rule of the repository tool, which
   the recorded digest test compares with tools/imce-os. benchmarks/references/extended/mutation_test.py
   shows that each listed defect (a wrong formula in each entry, a doubled Prothero-Robinson
-  transient, a doubled or shifted torsion solution, perturbed Sod exponents, an early Newton
-  stop, a doubled BGK density, a parameter, accuracy or result set other than specified, a defect
-  in a shared primitive, a tolerance looser than the accuracy, an accuracy finer than the stored
-  digits, a wrong published figure, a dropped class or dimension, a tampered stored value or
-  CRLF line ends with checksums refreshed, a stale checksum, an extra file, an unterminated
-  conflicting checksum record, a zero directory digest, a binary64 value replaced by true, a
-  wrong interface field) makes the check fail with the checks it names, and that a wrong Landau
-  branch makes the generator refuse with a non-convergence error. This is what the checks show
-  on the recorded host, not a proof.
+  transient, a doubled, shifted or harmonically perturbed torsion solution, perturbed Sod exponents,
+  an early Newton stop, a doubled BGK density, a parameter, accuracy or result set other than
+  specified, a defect in a shared primitive, a tolerance looser than the accuracy, an accuracy
+  finer than the stored digits, a wrong published figure, a dropped class or dimension, a tampered
+  stored value or CRLF line ends with checksums refreshed, a stale checksum, an extra file,
+  an unterminated conflicting checksum record, a zero directory digest, a binary64 value replaced
+  by true, a wrong interface field) makes the check fail with the checks it names, and that
+  a wrong Landau branch makes the generator refuse with a non-convergence error. This is what
+  the checks show on the recorded host, not a proof.
 status: proposed
 inputs:
 - benchmarks/references/extended

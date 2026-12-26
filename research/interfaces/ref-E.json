@@ -1,13 +1,13 @@
 {
   "context": "CTX-REF-E",
   "path": "benchmarks/references/extended",
-  "sha256": "8c3373aa43d99ca95136719c53eca764e2472edbe6de5f67d75bd82a98d08b93",
+  "sha256": "e1e6cdf4a82b6881781f2a39672910273e9b23cc732bc29ec423ee464726c84a",
   "digest_rule": "tools/imce-os directory hash of benchmarks/references/extended: SHA-256 of the sorted 'path\\0sha256\\n' lines of its files",
   "files": {
-    "SHA256SUMS": "d7a9fcb271ea10e2f308e245eb321d712d9c33b643fd2783ea53059aedf094df",
-    "expected.json": "b346e303b7ab2b1491180ac2a7978aa93b801f29485b2e4a901eac24bfa25dc7",
-    "mutation_test.py": "7b7eaaf088a427f485b6edf8b87d6cc1e270f5530c1c547e589cb946f62fe0ad",
-    "reference_e.py": "20792995d2ebfabe55e12858eaa57fc3dc121503eb78d14c4b89690792cda53d"
+    "SHA256SUMS": "35b15952d8e13e0f9aeaee8305a82646cf7674fe17adbdb95788457eb0440448",
+    "expected.json": "469792af40efb74a84b7344b19ccc80ed36be966e6758d0a117449e68dff3a62",
+    "mutation_test.py": "0efc1de85a048b05afc2b5cac8c4c451d557580f8e68640469f1e990893ecf6e",
+    "reference_e.py": "8430086a3f67cd6f633b456a0e175881135623d1e60190f343e2f3407d33e2cc"
   },
   "check_command": "python3 -I -B benchmarks/references/extended/reference_e.py --interface research/interfaces/ref-E.json",
   "mutation_test_command": "python3 -I -B benchmarks/references/extended/mutation_test.py",

@@ -4,8 +4,9 @@
 Every case copies this directory and the interface file
 research/interfaces/ref-E.json to a temporary directory and applies one
 defect: a wrong formula in the method or in the cross-check of each entry,
-the defects the first review named (a doubled torsion solution, perturbed
-Sod exponents, an early Newton stop, a doubled BGK density), a parameter,
+the defects the reviews named (a doubled, shifted or harmonically perturbed
+torsion solution, a doubled Prothero-Robinson transient, perturbed Sod
+exponents, an early Newton stop, a doubled BGK density), a parameter,
 accuracy or result set that differs from the specification, a tolerance
 looser than the stated accuracy, a stated accuracy finer than the stored
 digits, a wrong published figure, a defect in a shared primitive, a problem
@@ -218,6 +219,11 @@ CASES: list[tuple[str, Callable[[Path], None], bool, list[str]]] = [
      ["cross-check:plasma-two-stream"]),
     ("torsion: constant added (boundary condition)",
      replace("return u_value", 'return u_value + D("0.01")'), True,
+     ["cross-check:elliptic-torsion"]),
+    ("torsion: symmetric harmonic term added (review 3 counterexample)",
+     replace("return u_value",
+             'return u_value + D("1e-4") * (4 * x - 2) * (4 * y - 2) * (3 * (4 * x - 2) ** 4'
+             ' - 10 * (4 * x - 2) ** 2 * (4 * y - 2) ** 2 + 3 * (4 * y - 2) ** 4 - 11)'), True,
      ["cross-check:elliptic-torsion"]),
     ("torsion: solution doubled (source normalisation)",
      replace("return u_value", "return 2 * u_value"), True,
