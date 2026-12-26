@@ -6,11 +6,11 @@ Updated 2026-12-26 · target IMCE v1.0 by 2027-07-11 (197 calendar days left)
 
 | Measure | Value |
 |---|---|
-| Work glued | 93 of 394 node-days (24 %) |
-| Nodes glued | 45 of 145 |
+| Work glued | 96 of 394 node-days (24 %) |
+| Nodes glued | 46 of 145 |
 | Remaining critical path | 70 node-days |
-| Remaining work over 3 parallel lanes | 100.3 days |
-| Forecast | on track (100.3 of 197 days, node-day estimates) |
+| Remaining work over 3 parallel lanes | 99.3 days |
+| Forecast | on track (99.3 of 197 days, node-day estimates) |
 
 ## Gates
 
@@ -21,7 +21,7 @@ Updated 2026-12-26 · target IMCE v1.0 by 2027-07-11 (197 calendar days left)
 | M2 Kernels II: bases and spatial discretisations in 1D to 3D | 2027-03-14 | COV-M2 | 2/14 | no |
 | M3 Kernels III: time integration and device-resident kernels | 2027-03-28 | COV-M3 | 2/12 | no |
 | M4 Kernels IV: estimation, adaptivity, multiscale, reduction and uncertainty | 2027-04-25 | COV-M4 | 3/13 | no |
-| M5 Solver layer | 2027-05-23 | COV-M5 | 2/18 | no |
+| M5 Solver layer | 2027-05-23 | COV-M5 | 3/18 | no |
 | M6 Engine layer | 2027-06-13 | COV-M6 | 5/17 | no |
 | M7 Applications and learning | 2027-07-04 | COV-M7 | 0/15 | no |
 | M8 Held-out evaluation, audit, documentation and the v1.0 release | 2027-07-11 | COV-M8 | 0/5 | no |
@@ -72,7 +72,7 @@ Updated 2026-12-26 · target IMCE v1.0 by 2027-07-11 (197 calendar days left)
 | CTX-K-AP-COMPOSITIONS | M3 | 3 | · planned | Explicit, IMEX and diffusion-AP compositions |
 | CTX-REF-E | M0 | 3.5 | ✅ glued | References for the extended solver families |
 | CTX-S-ELLIPTIC | M5 | 2.5 | ✅ glued | solvers.elliptic: heterogeneous diffusion |
-| CTX-S-EVOLUTION | M5 | 3 | · planned | solvers.evolution: reaction-diffusion with a device-resident path |
+| CTX-S-EVOLUTION | M5 | 3 | ✅ glued | solvers.evolution: reaction-diffusion with a device-resident path |
 | CTX-S-KINETIC | M5 | 3 | · planned | solvers.kinetic: free transport and grey scattering |
 | CTX-S-ODE | M5 | 2.5 | ✅ glued | solvers.ode: relaxation |
 | CTX-E-SELECT-ODE | M6 | 2.5 | ✅ glued | engine.select: rule-based ODE selection |
@@ -189,8 +189,8 @@ CTX-K-GEOMETRY → CTX-K-MESH-GRID → CTX-K-MESH-SIMPLEX → CTX-K-FEM → CTX-
 
 ## Next
 
-- start CTX-S-EVOLUTION (M5): solvers.evolution: reaction-diffusion with a device-resident path
 - start CTX-E-API (M6): engine: public Solve entry
+- start CTX-S-COMMON (M5): solvers.common: extraction and replay of A-C
 - start CTX-F-DATAIO (M0): foundation.io: array, field, mesh and checkpoint files
 - start CTX-F-PERF (M0): Profiling, tracing and performance benchmarks
 - start CTX-F-PACKAGE (M0): Installation, export, components and hardening presets
@@ -200,18 +200,18 @@ CTX-K-GEOMETRY → CTX-K-MESH-GRID → CTX-K-MESH-SIMPLEX → CTX-K-FEM → CTX-
 
 | Time | Event | Node | Note |
 |---|---|---|---|
+| 2026-12-26T22:39:14+00:00 | glue | CTX-S-EVOLUTION | bd46f72607e12fa8d5e25040c544db79b475d91bb41ca1ee283f12654b17e20d |
+| 2026-12-26T22:39:11+00:00 | claim:seal | CTX-S-EVOLUTION | CLM-EVOLUTION-COEFFICIENT |
+| 2026-12-26T22:39:11+00:00 | claim:seal | CTX-S-EVOLUTION | CLM-EVOLUTION-PARITY |
+| 2026-12-26T22:37:01+00:00 | evidence:pass | CTX-S-EVOLUTION | EVD-EVOLUTION-DEVICE-2 device by claude |
+| 2026-12-26T22:31:58+00:00 | evidence:pass | CTX-S-EVOLUTION | EVD-EVOLUTION-RELEASE-CLANG-2 test by claude |
+| 2026-12-26T22:18:34+00:00 | evidence:pass | CTX-S-EVOLUTION | EVD-EVOLUTION-RELEASE-GCC-2 test by claude |
+| 2026-12-26T22:03:57+00:00 | evidence:pass | CTX-S-EVOLUTION | EVD-EVOLUTION-DEBUG-CLANG-2 test by claude |
+| 2026-12-26T21:44:13+00:00 | evidence:pass | CTX-S-EVOLUTION | EVD-EVOLUTION-DEBUG-GCC-2 test by claude |
+| 2026-12-26T21:28:49+00:00 | evidence:pass | CTX-S-EVOLUTION | EVD-EVOLUTION-REVIEW-3 review by codex |
+| 2026-12-26T21:19:09+00:00 | evidence:fail | CTX-S-EVOLUTION | EVD-EVOLUTION-DEBUG-GCC-1 test by claude |
+| 2026-12-26T20:57:55+00:00 | evidence:pass | CTX-S-EVOLUTION | EVD-EVOLUTION-REVIEW-2 review by codex |
+| 2026-12-26T20:50:06+00:00 | evidence:fail | CTX-S-EVOLUTION | EVD-EVOLUTION-REVIEW-1 review by codex |
+| 2026-12-26T20:33:31+00:00 | status:active | CTX-S-EVOLUTION |  |
 | 2026-12-26T20:09:47+00:00 | glue | CTX-K-ESTIMATE-SPACETIME | 3678baeb93feb7f5d7584e6b68bc985431b4bbbd89756942e2d404561f52eb18 |
 | 2026-12-26T20:09:45+00:00 | claim:seal | CTX-K-ESTIMATE-SPACETIME | CLM-ESTIMATE-SPACETIME-COUPLED |
-| 2026-12-26T20:07:00+00:00 | evidence:pass | CTX-K-ESTIMATE-SPACETIME | EVD-ESTIMATE-SPACETIME-RELEASE-CLANG-1 test by claude |
-| 2026-12-26T19:45:55+00:00 | evidence:pass | CTX-K-ESTIMATE-SPACETIME | EVD-ESTIMATE-SPACETIME-RELEASE-GCC-1 test by claude |
-| 2026-12-26T19:24:03+00:00 | evidence:pass | CTX-K-ESTIMATE-SPACETIME | EVD-ESTIMATE-SPACETIME-DEBUG-CLANG-1 test by claude |
-| 2026-12-26T18:54:53+00:00 | evidence:pass | CTX-K-ESTIMATE-SPACETIME | EVD-ESTIMATE-SPACETIME-DEBUG-GCC-1 test by claude |
-| 2026-12-26T18:24:23+00:00 | evidence:pass | CTX-K-ESTIMATE-SPACETIME | EVD-ESTIMATE-SPACETIME-REVIEW-5 review by codex |
-| 2026-12-26T18:22:23+00:00 | evidence:fail | CTX-K-ESTIMATE-SPACETIME | EVD-ESTIMATE-SPACETIME-REVIEW-4 review by codex |
-| 2026-12-26T18:19:20+00:00 | evidence:pass | CTX-K-ESTIMATE-SPACETIME | EVD-ESTIMATE-SPACETIME-REVIEW-3 review by codex |
-| 2026-12-26T18:16:21+00:00 | evidence:fail | CTX-K-ESTIMATE-SPACETIME | EVD-ESTIMATE-SPACETIME-REVIEW-2 review by codex |
-| 2026-12-26T17:57:55+00:00 | evidence:fail | CTX-K-ESTIMATE-SPACETIME | EVD-ESTIMATE-SPACETIME-REVIEW-1 review by codex |
-| 2026-12-26T17:20:06+00:00 | status:active | CTX-K-ESTIMATE-SPACETIME |  |
-| 2026-12-26T17:04:48+00:00 | glue | CTX-S-ELLIPTIC | df76d68def4e451189ced9113288bdf7d2f2bef104ba69b88e0524e370c0b312 |
-| 2026-12-26T17:04:46+00:00 | claim:seal | CTX-S-ELLIPTIC | CLM-ELLIPTIC-B |
-| 2026-12-26T17:04:03+00:00 | evidence:pass | CTX-S-ELLIPTIC | EVD-ELLIPTIC-RELEASE-CLANG-4 test by claude |
