@@ -134,8 +134,8 @@ namespace imce {
  * @note Thread-safe; runs on the host only.
  * @ingroup imce_solvers
  */
-[[nodiscard]] inline double ReactionDiffusionFluxDerivative(
-    double epsilon, double x) noexcept {
+[[nodiscard]] inline double ReactionDiffusionFluxDerivative(double epsilon,
+                                                            double x) noexcept {
   const double pi = std::numbers::pi;
   const double w = 2.0 * pi / epsilon;
   const double a = ReactionDiffusionCoefficient(epsilon, x);
@@ -211,7 +211,8 @@ struct EvolutionRequest {
 
 /**
  * @brief The work of SolveReactionDiffusion(); every field only grows.
- * The counts are 64-bit and not checked for overflow.
+ * The counts are 64-bit; SolveReactionDiffusion() refuses a call that
+ * could make one exceed @f$2^{63} - 1@f$ (ErrorCode::kOverflow).
  * @note Not thread-safe: one EvolutionWork is updated by one thread at a
  *   time.
  * @ingroup imce_solvers
@@ -228,13 +229,15 @@ struct EvolutionWork {
   ImexWork time;
   /// Device loops launched (ParallelFor calls that were accepted).
   std::int64_t device_launches = 0;
-  /// Copies from the host to the device.
+  /// Copies (calls of Copy()) from the host to the device, empty ones
+  /// included, each counted when it is attempted.
   std::int64_t host_to_device_copies = 0;
-  /// Copies from the device to the host.
+  /// Copies (calls of Copy()) from the device to the host, each counted
+  /// when it is attempted.
   std::int64_t device_to_host_copies = 0;
-  /// Bytes copied from the host to the device.
+  /// Bytes of the copies to the device, counted when they are attempted.
   std::int64_t host_to_device_bytes = 0;
-  /// Bytes copied from the device to the host.
+  /// Bytes of the copies to the host, counted when they are attempted.
   std::int64_t device_to_host_bytes = 0;
 };
 
@@ -313,6 +316,100 @@ inline constexpr double kDomainMax = 0x1p500;
 }
 
 /**
+ * @brief Whether the memory of a host vector intersects an object.
+ * @param[in] values The vector.
+ * @param[in] object The object.
+ * @param[in] bytes Its size.
+ * @return `true` when the vector is non-empty and its span intersects
+ *   [`object`, `object + bytes`).
+ */
+[[nodiscard]] inline bool Intersects(const ArrayView<double, 1>& values,
+                                     const void* object,
+                                     std::size_t bytes) noexcept {
+  const extent_t span = values.layout().required_span();
+  if (span == 0) {
+    return false;
+  }
+  // Compared as integers: the two may belong to different objects.
+  const auto begin = reinterpret_cast<std::uintptr_t>(values.data());
+  const auto end = begin + (static_cast<std::uintptr_t>(span) * sizeof(double));
+  const auto object_begin = reinterpret_cast<std::uintptr_t>(object);
+  return begin < object_begin + bytes && object_begin < end;
+}
+
+/**
+ * @brief The most a call of SolveReactionDiffusion() with `request` adds
+ *   to each count of EvolutionWork (exactly what a successful call adds,
+ *   and one failed step); zero for the counts it does not change.
+ * @param[in] request A checked request.
+ * @return The increments, each at most @f$2^{51}@f$.
+ */
+[[nodiscard]] inline EvolutionWork Increments(
+    const EvolutionRequest& request) noexcept {
+  const std::int64_t cells = request.cells;
+  const std::int64_t n = cells - 1;
+  const std::int64_t steps = request.steps;
+  const std::int64_t stages =
+      DescribeImexMethod(request.method).implicit_stages;
+  const std::int64_t points = EllipticOptions{}.quadrature_points;
+  EvolutionWork add;
+  add.space.coefficient_evaluations = points * cells;
+  add.space.source_evaluations = (2 * 2 * points * n) + n;
+  add.space.cells_assembled = cells;
+  add.time.steps = steps;
+  add.time.failed_steps = 1;
+  add.time.source_evaluations = stages * steps;
+  add.time.operator_applications = (stages - 1) * steps;
+  add.time.stage_solves = stages * steps;
+  add.time.stage_unknowns = stages * steps * n;
+  if (request.space == MemorySpace::kDevice) {
+    constexpr auto kDouble = static_cast<std::int64_t>(sizeof(double));
+    add.device_launches = 2 * stages * steps;
+    add.host_to_device_copies = 5;
+    add.device_to_host_copies = 1;
+    add.host_to_device_bytes = kDouble * 5 * n;
+    add.device_to_host_bytes = kDouble * (n + 1);
+  }
+  return add;
+}
+
+/**
+ * @brief Checks that every count of `work` has room for the increments of
+ *   `request`.
+ * @param[in] request A checked request.
+ * @param[in] work The counts.
+ * @return OK, or kOverflow when a count plus its increment could exceed
+ *   @f$2^{63} - 1@f$.
+ */
+[[nodiscard]] inline Status CheckCapacity(const EvolutionRequest& request,
+                                          const EvolutionWork& work) noexcept {
+  const EvolutionWork add = Increments(request);
+  const std::array<std::pair<std::int64_t, std::int64_t>, 14> counts{{
+      {work.space.coefficient_evaluations, add.space.coefficient_evaluations},
+      {work.space.source_evaluations, add.space.source_evaluations},
+      {work.space.cells_assembled, add.space.cells_assembled},
+      {work.time.steps, add.time.steps},
+      {work.time.failed_steps, add.time.failed_steps},
+      {work.time.source_evaluations, add.time.source_evaluations},
+      {work.time.operator_applications, add.time.operator_applications},
+      {work.time.stage_solves, add.time.stage_solves},
+      {work.time.stage_unknowns, add.time.stage_unknowns},
+      {work.device_launches, add.device_launches},
+      {work.host_to_device_copies, add.host_to_device_copies},
+      {work.device_to_host_copies, add.device_to_host_copies},
+      {work.host_to_device_bytes, add.host_to_device_bytes},
+      {work.device_to_host_bytes, add.device_to_host_bytes},
+  }};
+  for (const auto& [count, increment] : counts) {
+    if (count > std::numeric_limits<std::int64_t>::max() - increment) {
+      return Status(ErrorCode::kOverflow,
+                    "a work count has no room for the work of the call");
+    }
+  }
+  return Status::Ok();
+}
+
+/**
  * @brief A rank-1 array view of a host buffer.
  * @param[in] buffer The buffer, in host memory.
  * @return The view, contiguous.
@@ -343,8 +440,7 @@ enum HostVector : std::uint8_t {
  * @return OK, or the failure of an allocation.
  */
 [[nodiscard]] inline Status AllocateHost(
-    extent_t n,
-    std::array<Buffer<double>, kHostVectors>& vectors) noexcept {
+    extent_t n, std::array<Buffer<double>, kHostVectors>& vectors) noexcept {
   const std::array<extent_t, kHostVectors> sizes{n, n - 1, n, n, n + 1};
   for (std::size_t k = 0; k < sizes.size(); ++k) {
     Result<Buffer<double>> made = CreateBuffer<double>(
@@ -482,10 +578,9 @@ enum DeviceVector : std::uint8_t {
  *   device).
  */
 [[nodiscard]] inline Status AllocateDevice(
-    extent_t n,
-    std::array<Buffer<double>, kDeviceVectors>& vectors) noexcept {
-  const std::array<extent_t, kDeviceVectors> sizes{n, n - 1, n, n,
-                                                   n + 1, n, n, n};
+    extent_t n, std::array<Buffer<double>, kDeviceVectors>& vectors) noexcept {
+  const std::array<extent_t, kDeviceVectors> sizes{n,     n - 1, n, n,
+                                                   n + 1, n,     n, n};
   for (std::size_t k = 0; k < sizes.size(); ++k) {
     Result<Buffer<double>> made = CreateBuffer<double>(
         MemorySpace::kDevice, static_cast<index_t>(sizes[k]));
@@ -508,9 +603,8 @@ enum DeviceVector : std::uint8_t {
                                         Buffer<double>& to,
                                         EvolutionWork& work) noexcept {
   Status copied = Copy(from, to);
-  const auto bytes =
-      static_cast<std::int64_t>(from.size()) *
-      static_cast<std::int64_t>(sizeof(double));
+  const auto bytes = static_cast<std::int64_t>(from.size()) *
+                     static_cast<std::int64_t>(sizeof(double));
   if (to.space() == MemorySpace::kDevice) {
     ++work.host_to_device_copies;
     work.host_to_device_bytes += bytes;
@@ -574,39 +668,39 @@ struct DeviceViews {
   ++work.time.stage_solves;
   work.time.stage_unknowns += static_cast<std::int64_t>(n);
   return Counted(
-      ParallelFor(
-          MemorySpace::kDevice, 1, {diagonal, off, rhs, upper, state, x},
-          [=] IMCE_HOST_DEVICE(index_t /*unused*/) {
-            bool failed = false;
-            for (index_t j = 0; j < n; ++j) {
-              const double lower = j > 0 ? c * off[j - 1] : 0.0;
-              double pivot = 1.0 + (c * diagonal[j]);
-              double value = rhs[j];
-              if (j > 0) {
-                pivot -= lower * upper[j - 1];
-                value -= lower * x[j - 1];
-              }
-              if (!(pivot > 0.0 && pivot <= largest)) {
-                failed = true;
-                break;
-              }
-              upper[j] = j + 1 < n ? (c * off[j]) / pivot : 0.0;
-              x[j] = value / pivot;
-            }
-            if (!failed) {
-              for (index_t j = n - 2; j >= 0; --j) {
-                x[j] -= upper[j] * x[j + 1];
-              }
-              for (index_t j = 0; j < n; ++j) {
-                if (!(x[j] >= -largest && x[j] <= largest)) {
-                  failed = true;
-                }
-              }
-            }
-            if (failed) {
-              state[n] = 1.0;
-            }
-          }),
+      ParallelFor(MemorySpace::kDevice, 1,
+                  {diagonal, off, rhs, upper, state, x},
+                  [=] IMCE_HOST_DEVICE(index_t /*unused*/) {
+                    bool failed = false;
+                    for (index_t j = 0; j < n; ++j) {
+                      const double lower = j > 0 ? c * off[j - 1] : 0.0;
+                      double pivot = 1.0 + (c * diagonal[j]);
+                      double value = rhs[j];
+                      if (j > 0) {
+                        pivot -= lower * upper[j - 1];
+                        value -= lower * x[j - 1];
+                      }
+                      if (!(pivot > 0.0 && pivot <= largest)) {
+                        failed = true;
+                        break;
+                      }
+                      upper[j] = j + 1 < n ? (c * off[j]) / pivot : 0.0;
+                      x[j] = value / pivot;
+                    }
+                    if (!failed) {
+                      for (index_t j = n - 2; j >= 0; --j) {
+                        x[j] -= upper[j] * x[j + 1];
+                      }
+                      for (index_t j = 0; j < n; ++j) {
+                        if (!(x[j] >= -largest && x[j] <= largest)) {
+                          failed = true;
+                        }
+                      }
+                    }
+                    if (failed) {
+                      state[n] = 1.0;
+                    }
+                  }),
       work);
 }
 
@@ -677,14 +771,13 @@ struct DeviceViews {
   const View<double> u = v.state.Sub(0, n);
   const View<double> rhs = v.rhs;
   const View<double> stage = v.stage;
-  if (Status s = Counted(
-          ParallelFor(MemorySpace::kDevice, n, {g0, g1, u, rhs},
-                      [=] IMCE_HOST_DEVICE(index_t j) {
-                        const double source =
-                            (g0[j] / delta) - (b_stage * g1[j]);
-                        rhs[j] = u[j] + (kGamma * dt * source);
-                      }),
-          work);
+  if (Status s = Counted(ParallelFor(MemorySpace::kDevice, n, {g0, g1, u, rhs},
+                                     [=] IMCE_HOST_DEVICE(index_t j) {
+                                       const double source =
+                                           (g0[j] / delta) - (b_stage * g1[j]);
+                                       rhs[j] = u[j] + (kGamma * dt * source);
+                                     }),
+                         work);
       !s.ok()) {
     return s;
   }
@@ -707,8 +800,8 @@ struct DeviceViews {
                 }
                 const double first = ((g0[j] / delta) - (b_stage * g1[j])) - au;
                 const double second = (g0[j] / delta) - (b_next * g1[j]);
-                rhs[j] = u[j] + (dt * (((1.0 - kGamma) * first) +
-                                       (kGamma * second)));
+                rhs[j] = u[j] +
+                         (dt * (((1.0 - kGamma) * first) + (kGamma * second)));
               }),
           work);
       !s.ok()) {
@@ -746,14 +839,11 @@ struct DeviceViews {
       return s;
     }
   }
-  const DeviceViews v{device[kDeviceDiagonal].view(),
-                      device[kDeviceOffDiagonal].view(),
-                      device[kDeviceAverages0].view(),
-                      device[kDeviceAverages1].view(),
-                      device[kDeviceState].view(),
-                      device[kDeviceRhs].view(),
-                      device[kDeviceUpper].view(),
-                      device[kDeviceStage].view()};
+  const DeviceViews v{
+      device[kDeviceDiagonal].view(),  device[kDeviceOffDiagonal].view(),
+      device[kDeviceAverages0].view(), device[kDeviceAverages1].view(),
+      device[kDeviceState].view(),     device[kDeviceRhs].view(),
+      device[kDeviceUpper].view(),     device[kDeviceStage].view()};
   const std::int64_t steps = request.steps;
   const auto count = static_cast<double>(steps);
   const double t0 = 0.0;
@@ -765,10 +855,9 @@ struct DeviceViews {
     // far above the rounding of the product with T, which stays normal.
     const double next =
         k == steps ? t1 : t0 + ((static_cast<double>(k) / count) * (t1 - t0));
-    const Status launched =
-        request.method == ImexMethod::kImexEuler
-            ? LaunchEuler(v, request.delta, t, next, work)
-            : LaunchArs222(v, request.delta, t, next, work);
+    const Status launched = request.method == ImexMethod::kImexEuler
+                                ? LaunchEuler(v, request.delta, t, next, work)
+                                : LaunchArs222(v, request.delta, t, next, work);
     if (!launched.ok()) {
       ++work.time.failed_steps;
       // Work that was launched may still run: wait for it before the
@@ -812,12 +901,16 @@ struct DeviceViews {
  * @param[in,out] work Gains the assembly, the integration, the device
  *   launches and every copy between the spaces with its bytes: on the
  *   device path five copies to the device
- *   (@f$8 (5N - 5)@f$ bytes) and one back (@f$8N@f$ bytes), whatever
- *   @f$M@f$; on the host path none.
+ *   (@f$8 (5N - 5)@f$ bytes; for @f$N = 2@f$ the off-diagonal copy is
+ *   empty) and one back (@f$8N@f$ bytes), whatever @f$M@f$; on the host
+ *   path none.
  * @retval ErrorCode::kOk `solution` holds @f$u(T)@f$ at the interior
  *   nodes.
  * @retval ErrorCode::kInvalidArgument A number, method or space outside
- *   its range (EvolutionRequest).
+ *   its range (EvolutionRequest), or a solution that shares memory with
+ *   `work` or `request`.
+ * @retval ErrorCode::kOverflow A count of `work` without room for the work
+ *   the call may add (see EvolutionWork).
  * @retval ErrorCode::kShape A solution of another size than @f$N - 1@f$.
  * @retval ErrorCode::kMemoryAccess A solution not in host memory.
  * @retval ErrorCode::kUnavailable The device path without a device, or in
@@ -837,6 +930,14 @@ struct DeviceViews {
     EvolutionWork& work) noexcept {
   namespace internal = internal_solvers_evolution;
   if (Status s = internal::CheckRequest(request, solution); !s.ok()) {
+    return s;
+  }
+  if (internal::Intersects(solution, &work, sizeof(work)) ||
+      internal::Intersects(solution, &request, sizeof(request))) {
+    return Status(ErrorCode::kInvalidArgument,
+                  "the solution shares memory with the work or the request");
+  }
+  if (Status s = internal::CheckCapacity(request, work); !s.ok()) {
     return s;
   }
   const auto n = static_cast<extent_t>(request.cells - 1);

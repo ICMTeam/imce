@@ -24,10 +24,14 @@
 #include <vector>
 
 #include "evolution_test_support.h"
+#include "imce/foundation/array/array_view.h"
+#include "imce/foundation/array/extents.h"
+#include "imce/foundation/array/layout.h"
 #include "imce/foundation/core/result.h"
 #include "imce/foundation/core/status.h"
 #include "imce/foundation/core/types.h"
 #include "imce/foundation/io/json.h"
+#include "imce/foundation/runtime/buffer.h"
 #include "imce/foundation/runtime/memory_space.h"
 #include "imce/kernels/quadrature/rule.h"
 #include "imce/kernels/time/imex.h"
@@ -35,6 +39,18 @@
 
 namespace imce::evolution_test {
 namespace {
+
+// The limits the claim states, written independently of the header.
+constexpr std::int64_t kStatedMaxCells = std::int64_t{1} << 20;
+constexpr std::int64_t kStatedMaxSteps = std::int64_t{1} << 30;
+constexpr std::int64_t kStatedMaxPeriods = std::int64_t{1} << 20;
+constexpr std::int64_t kLargest = std::numeric_limits<std::int64_t>::max();
+
+TEST(EvolutionLimits, ExportedLimitsAreTheStatedOnes) {
+  EXPECT_EQ(kMaxEvolutionCells, kStatedMaxCells);
+  EXPECT_EQ(kMaxEvolutionSteps, kStatedMaxSteps);
+  EXPECT_EQ(kMaxEvolutionPeriods, kStatedMaxPeriods);
+}
 
 // The integral over [0, 1] of f by a 16-point Gauss-Legendre rule on each
 // of `pieces` equal subintervals.
@@ -123,8 +139,8 @@ TEST(EvolutionProblem, SourceAndInitialValueReproduceTheFrozenValuesOfC) {
         // evaluation of a source of magnitude up to about 2e3.
         EXPECT_NEAR(ReactionDiffusionSource(epsilon, delta, t, x), f,
                     f_allowance + (1e-14 * std::fmax(1.0, std::fabs(f))))
-            << "eps " << epsilon << " delta " << delta << " t " << t
-            << " x " << x;
+            << "eps " << epsilon << " delta " << delta << " t " << t << " x "
+            << x;
         if (k == 0) {
           const double u0 = Number(Element(Element(Member(one, "u"), 0), j));
           EXPECT_NEAR(2.0 * ReactionDiffusionProfile(epsilon, x), u0,
@@ -160,7 +176,8 @@ TEST(EvolutionHost, ConvergesToTheFrozenSolutionAtTheDesignOrders) {
           request.steps = method == ImexMethod::kImexEuler
                               ? std::int64_t{4} << (2 * level)
                               : std::int64_t{4} << level;
-          std::vector<double> u(static_cast<std::size_t>(request.cells - 1));
+          std::vector<double> u(static_cast<std::size_t>(request.cells - 1),
+                                std::numeric_limits<double>::quiet_NaN());
           EvolutionWork work;
           ASSERT_TRUE(SolveReactionDiffusion(request, ViewOf(u), work).ok());
           const double error = ObservedError(u, request.cells, frozen);
@@ -219,11 +236,10 @@ TEST(EvolutionHost, CountsItsWorkAndCopiesNothing) {
 // A refused request: the status, the solution and the work unchanged.
 void ExpectRefused(const EvolutionRequest& request, ErrorCode code,
                    const std::string& what) {
-  std::vector<double> u(
-      request.cells >= 2 && request.cells <= 4096
-          ? static_cast<std::size_t>(request.cells - 1)
-          : std::size_t{3},
-      -7.25);
+  std::vector<double> u(request.cells >= 2 && request.cells <= 4096
+                            ? static_cast<std::size_t>(request.cells - 1)
+                            : std::size_t{3},
+                        -7.25);
   const std::vector<double> before_u = u;
   EvolutionWork work = SeededWork();
   const EvolutionWork before = work;
@@ -278,9 +294,8 @@ TEST(EvolutionRefusal, Method) {
 }
 
 TEST(EvolutionRefusal, Cells) {
-  for (const std::int64_t cells :
-       {std::int64_t{-1}, std::int64_t{0}, std::int64_t{1},
-        kMaxEvolutionCells + 1}) {
+  for (const std::int64_t cells : {std::int64_t{-1}, std::int64_t{0},
+                                   std::int64_t{1}, kStatedMaxCells + 1}) {
     EvolutionRequest request;
     request.cells = cells;
     ExpectRefused(request, ErrorCode::kInvalidArgument,
@@ -290,7 +305,7 @@ TEST(EvolutionRefusal, Cells) {
 
 TEST(EvolutionRefusal, Steps) {
   for (const std::int64_t steps :
-       {std::int64_t{-1}, std::int64_t{0}, kMaxEvolutionSteps + 1}) {
+       {std::int64_t{-1}, std::int64_t{0}, kStatedMaxSteps + 1}) {
     EvolutionRequest request;
     request.cells = 4;
     request.steps = steps;
@@ -307,8 +322,8 @@ TEST(EvolutionRefusal, Space) {
 }
 
 TEST(EvolutionRefusal, SolutionSize) {
-  for (const std::size_t size : {std::size_t{0}, std::size_t{2},
-                                 std::size_t{4}}) {
+  for (const std::size_t size :
+       {std::size_t{0}, std::size_t{2}, std::size_t{4}}) {
     EvolutionRequest request;
     request.cells = 4;
     std::vector<double> u(size, -7.25);
@@ -329,10 +344,10 @@ TEST(EvolutionRefusal, SolutionMemory) {
   std::vector<double> u(3, -7.25);
   EvolutionWork work = SeededWork();
   const EvolutionWork before = work;
-  EXPECT_EQ(SolveReactionDiffusion(request, ViewOf(u, MemorySpace::kDevice),
-                                   work)
-                .code(),
-            ErrorCode::kMemoryAccess);
+  EXPECT_EQ(
+      SolveReactionDiffusion(request, ViewOf(u, MemorySpace::kDevice), work)
+          .code(),
+      ErrorCode::kMemoryAccess);
   EXPECT_EQ(u, std::vector<double>(3, -7.25));
   ExpectSameWork(work, before);
 }
@@ -345,11 +360,11 @@ TEST(EvolutionRefusal, BoundariesAreAccepted) {
     std::int64_t cells;
     std::int64_t steps;
   };
-  for (const Boundary& b : {Boundary{1.0, 0.1, 0.1, 2, 1},
-                            Boundary{0x1p-20, 0.1, 0.1, 2, 1},
-                            Boundary{0.25, 0x1p-500, 0x1p-500, 3, 1},
-                            Boundary{0.25, 0x1p500, 0x1p-500, 3, 2},
-                            Boundary{0.25, 0.1, 0x1p-500, 3, 1}}) {
+  for (const Boundary& b :
+       {Boundary{1.0, 0.1, 0.1, 2, 1}, Boundary{0x1p-20, 0.1, 0.1, 2, 1},
+        Boundary{0.25, 0x1p-500, 0x1p-500, 3, 1},
+        Boundary{0.25, 0x1p500, 0x1p-500, 3, 2},
+        Boundary{0.25, 0.1, 0x1p-500, 3, 1}}) {
     EvolutionRequest request;
     request.epsilon = b.epsilon;
     request.delta = b.delta;
@@ -370,11 +385,182 @@ TEST(EvolutionRefusal, BoundariesAreAccepted) {
 TEST(EvolutionRefusal, LargestCellsAreAccepted) {
   // The largest number of cells, with one step.
   EvolutionRequest request;
-  request.cells = kMaxEvolutionCells;
+  request.cells = kStatedMaxCells;
   request.steps = 1;
-  std::vector<double> u(static_cast<std::size_t>(kMaxEvolutionCells - 1));
+  std::vector<double> u(static_cast<std::size_t>(kStatedMaxCells - 1),
+                        std::numeric_limits<double>::quiet_NaN());
   EvolutionWork work;
   EXPECT_TRUE(SolveReactionDiffusion(request, ViewOf(u), work).ok());
+  for (const double value : u) {
+    ASSERT_TRUE(std::isfinite(value));
+  }
+}
+
+TEST(EvolutionRefusal, SolutionSharingTheWorkOrTheRequest) {
+  // Two cells: the solution is one double, laid over a double member.
+  EvolutionRequest request;
+  request.cells = 2;
+  request.steps = 1;
+  EvolutionWork work = SeededWork();
+  const EvolutionWork before = work;
+  const auto one = *MakeLayout(*MakeExtents(extent_t{1}), LayoutLeft{});
+  const ArrayView<double, 1> over_work = *MakeArrayView(
+      View<double>(&work.time.residual_sum, 1, MemorySpace::kHost), one);
+  EXPECT_EQ(SolveReactionDiffusion(request, over_work, work).code(),
+            ErrorCode::kInvalidArgument);
+  ExpectSameWork(work, before);
+  EvolutionRequest copy = request;
+  const ArrayView<double, 1> over_request = *MakeArrayView(
+      View<double>(&copy.final_time, 1, MemorySpace::kHost), one);
+  EXPECT_EQ(SolveReactionDiffusion(copy, over_request, work).code(),
+            ErrorCode::kInvalidArgument);
+  EXPECT_EQ(copy.final_time, request.final_time);
+  ExpectSameWork(work, before);
+}
+
+// One count of EvolutionWork, what a successful call on N = 64, M = 5 adds
+// to it (written from the scheme: 4 Gauss-Legendre points per cell or half
+// control volume, 63 interior nodes), and whether only the device path
+// changes it.
+struct Count {
+  const char* name;
+  std::int64_t& (*field)(EvolutionWork&);
+  std::int64_t euler;
+  std::int64_t ars;
+  bool device_only;
+};
+
+const std::vector<Count>& Counts() {
+  static const std::vector<Count> counts{
+      {"coefficient evaluations",
+       [](EvolutionWork& w) -> std::int64_t& {
+         return w.space.coefficient_evaluations;
+       },
+       4 * 64, 4 * 64, false},
+      {"source evaluations",
+       [](EvolutionWork& w) -> std::int64_t& {
+         return w.space.source_evaluations;
+       },
+       (16 * 63) + 63, (16 * 63) + 63, false},
+      {"cells assembled",
+       [](EvolutionWork& w) -> std::int64_t& {
+         return w.space.cells_assembled;
+       },
+       64, 64, false},
+      {"steps", [](EvolutionWork& w) -> std::int64_t& { return w.time.steps; },
+       5, 5, false},
+      {"failed steps (one at most, none on success)",
+       [](EvolutionWork& w) -> std::int64_t& { return w.time.failed_steps; }, 1,
+       1, false},
+      {"time source evaluations",
+       [](EvolutionWork& w) -> std::int64_t& {
+         return w.time.source_evaluations;
+       },
+       5, 10, false},
+      {"operator applications",
+       [](EvolutionWork& w) -> std::int64_t& {
+         return w.time.operator_applications;
+       },
+       0, 5, false},
+      {"stage solves",
+       [](EvolutionWork& w) -> std::int64_t& { return w.time.stage_solves; }, 5,
+       10, false},
+      {"stage unknowns",
+       [](EvolutionWork& w) -> std::int64_t& { return w.time.stage_unknowns; },
+       5 * 63, 10 * 63, false},
+      {"device launches",
+       [](EvolutionWork& w) -> std::int64_t& { return w.device_launches; }, 10,
+       20, true},
+      {"copies to the device",
+       [](EvolutionWork& w) -> std::int64_t& {
+         return w.host_to_device_copies;
+       },
+       5, 5, true},
+      {"copies to the host",
+       [](EvolutionWork& w) -> std::int64_t& {
+         return w.device_to_host_copies;
+       },
+       1, 1, true},
+      {"bytes to the device",
+       [](EvolutionWork& w) -> std::int64_t& { return w.host_to_device_bytes; },
+       8 * 5 * 63, 8 * 5 * 63, true},
+      {"bytes to the host",
+       [](EvolutionWork& w) -> std::int64_t& { return w.device_to_host_bytes; },
+       8 * 64, 8 * 64, true},
+  };
+  return counts;
+}
+
+TEST(EvolutionRefusal, WorkCountsWithoutRoom) {
+  for (const ImexMethod method :
+       {ImexMethod::kImexEuler, ImexMethod::kImexArs222}) {
+    for (const Count& count : Counts()) {
+      const std::int64_t add =
+          method == ImexMethod::kImexEuler ? count.euler : count.ars;
+      if (add == 0) {
+        continue;
+      }
+      EvolutionRequest request;
+      request.method = method;
+      request.cells = 64;
+      request.steps = 5;
+      request.space =
+          count.device_only ? MemorySpace::kDevice : MemorySpace::kHost;
+      const std::string what = std::string(count.name) + " method " +
+                               std::to_string(static_cast<int>(method));
+      // One short of room: refused, nothing changed.
+      {
+        std::vector<double> u(63, -7.25);
+        EvolutionWork work;
+        count.field(work) = kLargest - add + 1;
+        const EvolutionWork before = work;
+        EXPECT_EQ(SolveReactionDiffusion(request, ViewOf(u), work).code(),
+                  ErrorCode::kOverflow)
+            << what;
+        EXPECT_EQ(u, std::vector<double>(63, -7.25)) << what;
+        ExpectSameWork(work, before);
+      }
+      // Exactly the room: accepted. Without the device, the device path is
+      // refused only for the missing device, with nothing changed.
+      {
+        std::vector<double> u(63, std::numeric_limits<double>::quiet_NaN());
+        EvolutionWork work;
+        count.field(work) = kLargest - add;
+        const EvolutionWork before = work;
+        const Status status = SolveReactionDiffusion(request, ViewOf(u), work);
+        if (count.device_only && !kRequireDevice) {
+          EXPECT_EQ(status.code(), ErrorCode::kUnavailable) << what;
+          ExpectSameWork(work, before);
+        } else {
+          EXPECT_TRUE(status.ok()) << what << ": " << status.message();
+          // A successful call adds no failed step.
+          const bool failures = &count.field(work) == &work.time.failed_steps;
+          EXPECT_EQ(count.field(work), failures ? kLargest - 1 : kLargest)
+              << what;
+        }
+      }
+    }
+  }
+}
+
+TEST(EvolutionRefusal, HostPathLeavesDeviceCountsUnchecked) {
+  EvolutionRequest request;
+  request.cells = 64;
+  request.steps = 5;
+  EvolutionWork work;
+  work.device_launches = kLargest;
+  work.host_to_device_copies = kLargest;
+  work.device_to_host_copies = kLargest;
+  work.host_to_device_bytes = kLargest;
+  work.device_to_host_bytes = kLargest;
+  work.time.explicit_evaluations = kLargest;
+  work.time.solver_iterations = kLargest;
+  std::vector<double> u(63);
+  EXPECT_TRUE(SolveReactionDiffusion(request, ViewOf(u), work).ok());
+  EXPECT_EQ(work.device_launches, kLargest);
+  EXPECT_EQ(work.host_to_device_bytes, kLargest);
+  EXPECT_EQ(work.time.explicit_evaluations, kLargest);
+  EXPECT_EQ(work.time.solver_iterations, kLargest);
 }
 
 TEST(EvolutionDevice, WithoutTheDeviceIsUnavailable) {

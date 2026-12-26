@@ -12,6 +12,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
+#include <limits>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -148,8 +149,15 @@ inline double ObservedError(const std::vector<double>& computed,
   double error = 0.0;
   for (std::int64_t j = 1; j < kObservationIntervals; ++j) {
     const auto node = static_cast<std::size_t>((j * stride) - 1);
-    error = std::fmax(error, std::fabs(computed[node] -
-                                       frozen[static_cast<std::size_t>(j)]));
+    const double difference =
+        std::fabs(computed[node] - frozen[static_cast<std::size_t>(j)]);
+    // A NaN would be dropped by fmax: a value that is not finite makes the
+    // error infinite.
+    if (!std::isfinite(computed[node]) || !std::isfinite(difference)) {
+      ADD_FAILURE() << "a value that is not finite at node " << node;
+      return std::numeric_limits<double>::infinity();
+    }
+    error = std::fmax(error, difference);
   }
   return error;
 }
@@ -161,6 +169,10 @@ inline EvolutionWork SeededWork() {
   work.space.coefficient_evaluations = 1;
   work.space.source_evaluations = 2;
   work.space.cells_assembled = 3;
+  work.space.linear_solves = 31;
+  work.space.linear_unknowns = 32;
+  work.space.elliptic_solves = 33;
+  work.space.failed_elliptic_solves = 34;
   work.time.steps = 4;
   work.time.failed_steps = 5;
   work.time.source_evaluations = 6;
@@ -184,6 +196,10 @@ inline void ExpectSameWork(const EvolutionWork& a, const EvolutionWork& b) {
   EXPECT_EQ(a.space.coefficient_evaluations, b.space.coefficient_evaluations);
   EXPECT_EQ(a.space.source_evaluations, b.space.source_evaluations);
   EXPECT_EQ(a.space.cells_assembled, b.space.cells_assembled);
+  EXPECT_EQ(a.space.linear_solves, b.space.linear_solves);
+  EXPECT_EQ(a.space.linear_unknowns, b.space.linear_unknowns);
+  EXPECT_EQ(a.space.elliptic_solves, b.space.elliptic_solves);
+  EXPECT_EQ(a.space.failed_elliptic_solves, b.space.failed_elliptic_solves);
   EXPECT_EQ(a.time.steps, b.time.steps);
   EXPECT_EQ(a.time.failed_steps, b.time.failed_steps);
   EXPECT_EQ(a.time.source_evaluations, b.time.source_evaluations);

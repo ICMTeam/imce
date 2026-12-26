@@ -19,6 +19,7 @@
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
+#include <limits>
 #include <string>
 #include <utility>
 #include <vector>
@@ -73,7 +74,9 @@ struct Outcome {
 
 Outcome Solve(EvolutionRequest request, MemorySpace space) {
   request.space = space;
-  std::vector<double> u(static_cast<std::size_t>(request.cells - 1));
+  // NaN until written, so that an unwritten node cannot pass.
+  std::vector<double> u(static_cast<std::size_t>(request.cells - 1),
+                        std::numeric_limits<double>::quiet_NaN());
   EvolutionWork work;
   Status status = SolveReactionDiffusion(request, ViewOf(u), work);
   return Outcome{std::move(status), std::move(u), work};
@@ -113,7 +116,9 @@ TEST(EvolutionParity, HostAndDeviceAgreeWithinTheDeclaredTolerance) {
           ++cases;
           double difference = 0.0;
           for (std::size_t j = 0; j < host.u.size(); ++j) {
-            ASSERT_TRUE(std::isfinite(device.u[j]));
+            // fmax drops a NaN: both values must be finite.
+            ASSERT_TRUE(std::isfinite(host.u[j])) << j;
+            ASSERT_TRUE(std::isfinite(device.u[j])) << j;
             difference =
                 std::fmax(difference, std::fabs(host.u[j] - device.u[j]));
           }
@@ -134,8 +139,7 @@ TEST(EvolutionParity, HostAndDeviceAgreeWithinTheDeclaredTolerance) {
           EXPECT_EQ(host.work.device_to_host_bytes, 0);
           EXPECT_EQ(host.work.device_launches, 0);
           // Launches: a right-hand side and a solve per stage.
-          const std::int64_t stages =
-              method == ImexMethod::kImexEuler ? 1 : 2;
+          const std::int64_t stages = method == ImexMethod::kImexEuler ? 1 : 2;
           EXPECT_EQ(device.work.device_launches, 2 * stages * mesh.steps);
           // The same integration work on both paths.
           EXPECT_EQ(device.work.time.steps, host.work.time.steps);
@@ -144,8 +148,7 @@ TEST(EvolutionParity, HostAndDeviceAgreeWithinTheDeclaredTolerance) {
           EXPECT_EQ(device.work.time.stage_solves, host.work.time.stage_solves);
           EXPECT_EQ(device.work.time.stage_unknowns,
                     host.work.time.stage_unknowns);
-          EXPECT_EQ(device.work.time.stage_unknowns,
-                    stages * mesh.steps * n);
+          EXPECT_EQ(device.work.time.stage_unknowns, stages * mesh.steps * n);
           EXPECT_EQ(device.work.time.source_evaluations,
                     host.work.time.source_evaluations);
           EXPECT_EQ(device.work.time.operator_applications,
@@ -162,9 +165,10 @@ TEST(EvolutionParity, HostAndDeviceAgreeWithinTheDeclaredTolerance) {
   }
   EXPECT_EQ(cases, 40);
   EXPECT_TRUE(declared.within);
-  std::printf("largest host-device difference over %d cases: %.3e "
-              "(declared tolerance %.3e)\n",
-              cases, largest, declared.tolerance);
+  std::printf(
+      "largest host-device difference over %d cases: %.3e "
+      "(declared tolerance %.3e)\n",
+      cases, largest, declared.tolerance);
 }
 
 }  // namespace
