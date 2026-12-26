@@ -354,7 +354,7 @@ inline constexpr double kDomainMax = 0x1p500;
   const std::int64_t points = EllipticOptions{}.quadrature_points;
   EvolutionWork add;
   add.space.coefficient_evaluations = points * cells;
-  add.space.source_evaluations = (2 * 2 * points * n) + n;
+  add.space.source_evaluations = (std::int64_t{4} * points * n) + n;
   add.space.cells_assembled = cells;
   add.time.steps = steps;
   add.time.failed_steps = 1;
@@ -680,7 +680,9 @@ struct DeviceViews {
                         pivot -= lower * upper[j - 1];
                         value -= lower * x[j - 1];
                       }
-                      if (!(pivot > 0.0 && pivot <= largest)) {
+                      // Written so that a NaN pivot is refused.
+                      const bool usable = pivot > 0.0 && pivot <= largest;
+                      if (!usable) {
                         failed = true;
                         break;
                       }
@@ -692,7 +694,9 @@ struct DeviceViews {
                         x[j] -= upper[j] * x[j + 1];
                       }
                       for (index_t j = 0; j < n; ++j) {
-                        if (!(x[j] >= -largest && x[j] <= largest)) {
+                        // Written so that a NaN value is refused.
+                        const bool finite = x[j] >= -largest && x[j] <= largest;
+                        if (!finite) {
                           failed = true;
                         }
                       }

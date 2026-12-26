@@ -18,6 +18,7 @@
 #include <gtest/gtest.h>
 
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include <limits>
 #include <string>
@@ -212,9 +213,9 @@ TEST(EvolutionHost, CountsItsWorkAndCopiesNothing) {
     // coefficient, 8 per interior node for each of the two averages, and
     // one initial value per interior node.
     EXPECT_EQ(work.space.coefficient_evaluations,
-              before.space.coefficient_evaluations + (4 * 64));
+              before.space.coefficient_evaluations + (std::int64_t{4} * 64));
     EXPECT_EQ(work.space.source_evaluations,
-              before.space.source_evaluations + (2 * 8 * 63) + 63);
+              before.space.source_evaluations + (std::int64_t{16} * 63) + 63);
     EXPECT_EQ(work.space.cells_assembled, before.space.cells_assembled + 64);
     EXPECT_EQ(work.time.steps, before.time.steps + 5);
     EXPECT_EQ(work.time.failed_steps, before.time.failed_steps);
@@ -253,7 +254,7 @@ TEST(EvolutionRefusal, Epsilon) {
   for (const double epsilon :
        {0.0, -0.25, std::numeric_limits<double>::quiet_NaN(),
         std::numeric_limits<double>::infinity(), 0x1p-501, 0.3, 2.0,
-        1.0 / 3.0 + 1e-9, 0x1p-21}) {
+        (1.0 / 3.0) + 1e-9, 0x1p-21}) {
     EvolutionRequest request;
     request.cells = 4;
     request.epsilon = epsilon;
@@ -289,6 +290,7 @@ TEST(EvolutionRefusal, FinalTime) {
 TEST(EvolutionRefusal, Method) {
   EvolutionRequest request;
   request.cells = 4;
+  // NOLINTNEXTLINE(clang-analyzer-optin.core.EnumCastOutOfRange)
   request.method = static_cast<ImexMethod>(7);
   ExpectRefused(request, ErrorCode::kInvalidArgument, "method");
 }
@@ -317,6 +319,7 @@ TEST(EvolutionRefusal, Steps) {
 TEST(EvolutionRefusal, Space) {
   EvolutionRequest request;
   request.cells = 4;
+  // NOLINTNEXTLINE(clang-analyzer-optin.core.EnumCastOutOfRange)
   request.space = static_cast<MemorySpace>(5);
   ExpectRefused(request, ErrorCode::kInvalidArgument, "space");
 }
@@ -436,12 +439,12 @@ const std::vector<Count>& Counts() {
        [](EvolutionWork& w) -> std::int64_t& {
          return w.space.coefficient_evaluations;
        },
-       4 * 64, 4 * 64, false},
+       std::int64_t{4} * 64, std::int64_t{4} * 64, false},
       {"source evaluations",
        [](EvolutionWork& w) -> std::int64_t& {
          return w.space.source_evaluations;
        },
-       (16 * 63) + 63, (16 * 63) + 63, false},
+       (std::int64_t{16} * 63) + 63, (std::int64_t{16} * 63) + 63, false},
       {"cells assembled",
        [](EvolutionWork& w) -> std::int64_t& {
          return w.space.cells_assembled;
@@ -467,7 +470,7 @@ const std::vector<Count>& Counts() {
        10, false},
       {"stage unknowns",
        [](EvolutionWork& w) -> std::int64_t& { return w.time.stage_unknowns; },
-       5 * 63, 10 * 63, false},
+       std::int64_t{5} * 63, std::int64_t{10} * 63, false},
       {"device launches",
        [](EvolutionWork& w) -> std::int64_t& { return w.device_launches; }, 10,
        20, true},
@@ -483,10 +486,10 @@ const std::vector<Count>& Counts() {
        1, 1, true},
       {"bytes to the device",
        [](EvolutionWork& w) -> std::int64_t& { return w.host_to_device_bytes; },
-       8 * 5 * 63, 8 * 5 * 63, true},
+       std::int64_t{8} * 5 * 63, std::int64_t{8} * 5 * 63, true},
       {"bytes to the host",
        [](EvolutionWork& w) -> std::int64_t& { return w.device_to_host_bytes; },
-       8 * 64, 8 * 64, true},
+       std::int64_t{8} * 64, std::int64_t{8} * 64, true},
   };
   return counts;
 }

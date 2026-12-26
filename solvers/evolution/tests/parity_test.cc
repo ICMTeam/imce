@@ -25,6 +25,7 @@
 #include <vector>
 
 #include "evolution_test_support.h"
+#include "imce/foundation/core/result.h"
 #include "imce/foundation/core/status.h"
 #include "imce/foundation/io/json.h"
 #include "imce/foundation/runtime/memory_space.h"

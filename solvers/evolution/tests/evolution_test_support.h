@@ -127,6 +127,7 @@ inline std::vector<double> FrozenSolution(const Json& expected,
       }
       std::vector<double> u;
       const Json& row = Element(Member(one, "u"), k);
+      u.reserve(row.size());
       for (std::size_t j = 0; j < row.size(); ++j) {
         u.push_back(Number(Element(row, j)));
       }
