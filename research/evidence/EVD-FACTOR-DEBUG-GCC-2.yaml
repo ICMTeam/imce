@@ -1,0 +1,83 @@
+kind: Evidence
+id: EVD-FACTOR-DEBUG-GCC-2
+type: test
+by: claude
+verdict: pass
+commit: 089142e2148434e13aef886f520929852bff3b02
+command: rm -rf build/cpu-debug-g++-15 && export CXX=g++-15 && cmake --preset cpu-debug
+  -DIMCE_REQUIRE_DOXYGEN=ON && cmake --build --preset cpu-debug && ctest --preset
+  cpu-debug && ctest --preset cpu-debug -R '^imce[.]foundation[.]runtime[.]exec2[.]'
+  -V
+recorded_at: '2026-12-26T05:07:07+00:00'
+sources:
+- path: .imce-evidence/CTX-F-FACTOR/round-DEBUG-GCC-1798244332.log
+  sha256: d2b53f80b12db343767a7851bad07a09b7893f598ec558ad0a67e7803c77fa81
+  size: 158972
+  excerpt: '160: CMake Error at <repo>/foundation/runtime/exec2/cmake/check_interface.cmake:194
+    (message):
+
+    160:   error: static assertion failed
+
+    18/20 Test #160: imce.foundation.runtime.exec2.interface_mutant_static_field
+    ......   Passed    1.32 sec
+
+    test 161
+
+    161: Test command: /usr/bin/cmake "-DJSON=<repo>/research/interfaces/execution-2.json"
+    "-DRUNTIME=<repo>/research/interfaces/runtime.json" "-DINCLUDES=<repo>/build/cpu-debug-g++-15/imce_umbrella/foundation|<repo>/foundation/include|<repo>/f
+
+    161: Test timeout computed to be: 10000000
+
+    161: CMake Error at <repo>/foundation/runtime/exec2/cmake/check_interface.cmake:106
+    (message):
+
+    19/20 Test #161: imce.foundation.runtime.exec2.interface_mutant_string_chunk
+    ......   Passed    0.02 sec
+
+    test 162
+
+    162: Test command: /usr/bin/cmake "-DDOXYGEN=/usr/bin/doxygen" "-DINPUT=<repo>/foundation/runtime/exec2/include"
+    "-DSTRIP=<repo>" "-DBUILD=<repo>/build/cpu-debug-g++-15" "-DWORK=<repo>/build/cpu-debug-g++-15/foundation/runtime/exec2/docs"
+    "
+
+    162: Test timeout computed to be: 10000000
+
+    162: doxygen exit: 0
+
+    20/20 Test #162: imce.foundation.runtime.exec2.docs ...............................   Passed    0.08
+    sec
+
+    The following tests passed:
+
+    100% tests passed out of 20
+
+    Label Time Summary:
+
+    docs          =   0.08 sec*proc (1 test)
+
+    foundation    =  12.17 sec*proc (20 tests)
+
+    Total Test time (real) =  12.18 sec
+
+    exit: 0'
+tested_inputs:
+  foundation: febc489fc7bbaa22cd11d9af6318bee79aeaf793f04e5ed9f7bf6ab1e4cbb4e6
+  foundation/linalg: 10acb38d8e35f283b277d0510c7585795c9967c33028ee4e164ea83720d8f509
+  foundation/linalg/factor: 5c0ca4368856f7e526676e9c9266975bb54215868baa9ebe7d3f50e8511ab4a9
+  foundation/sparse: 63becb138083f9f7404ee9229a6407b92728870c8371b96a8e141979b0b69e9e
+  foundation/sparse/cusparse: 9947dfe8b6f292d5df3acb26df2ce9c1fa332cf3b07880592e2764c3eeb2a16f
+  docs/dependencies.json: 6c3ab1d920b7ba537cd7635c558107ed0007d7065ffc4a67894dc198bda62676
+supports:
+- CLM-FACTOR-ROUTINES
+- CLM-FACTOR-PROVIDERS
+- CLM-FACTOR-CUSPARSE
+claim_specs:
+  CLM-FACTOR-ROUTINES: 97cf07ab403e54835ab5541ba6cdfdeafcbf816e618793ad9bcae5f507663ea7
+  CLM-FACTOR-PROVIDERS: 0ad77b9acb7e7b4333a0223b4904e21cb0337617dcea8ca7969e86219822a8da
+  CLM-FACTOR-CUSPARSE: 57ce27ad34a9f24287ad3dbee9fcef520e67175d3120b01705e615200d195d57
+config: gcc-15
+input_exports:
+  CTX-F-BLAS23: 5d1c1d9e97cd9c578b93a39e43661672aaeab4464c66bba2430142ee9aa2a56f
+  CTX-F-LINALG: 7f44fa4b49742778fd238ef1e704056fe8937e5deb1cd2c57ccb32679a100a78
+  CTX-F-SPARSE: 1c0d00f5995aca6b5f5198cf8c403f93f1e45e5edc496cde5f4a9a5a4a880bbd
+subject: 1670bd84a4dec73449b657224e3f038dc66f1e8d901d34fb1745086778edd793

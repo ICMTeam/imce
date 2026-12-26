@@ -1,0 +1,82 @@
+kind: Evidence
+id: EVD-FACTOR-CUSOLVER-2
+type: test
+by: claude
+verdict: pass
+commit: 089142e2148434e13aef886f520929852bff3b02
+command: rm -rf build/cuda-gcc-release-cusolver && cmake --preset cuda-gcc-release
+  -B build/cuda-gcc-release-cusolver -DIMCE_WITH_CUSOLVER=ON -DIMCE_WITH_CUSPARSE=ON
+  -DIMCE_REQUIRE_DOXYGEN=ON && cmake --build build/cuda-gcc-release-cusolver &&
+  ctest --test-dir build/cuda-gcc-release-cusolver --timeout 7200 -R '^imce[.]foundation[.]'
+  && ctest --test-dir build/cuda-gcc-release-cusolver --timeout 7200 -R 'factor|cusparse'
+  -V (RTX 3060)
+recorded_at: '2026-12-26T05:06:52+00:00'
+sources:
+- path: .imce-evidence/CTX-F-FACTOR/round-CUSOLVER-1798256299.log
+  sha256: f90fbcd2dfbfc787428c061521379db5071abf835a7b741a4807977f8f9cc8b7
+  size: 104026
+  excerpt: '212: [==========] 32 tests from 4 test suites ran. (396 ms total)
+
+    212: [  PASSED  ] 32 tests.
+
+    7/9 Test #212: imce.foundation.sparse.cusparse.cusparse ..........   Passed    0.46
+    sec
+
+    test 213
+
+    213: Test command: /usr/bin/cmake "--build" "<repo>/build/cuda-gcc-release-cusolver"
+    "--target" "imce_foundation_sparse_cusparse_no_exceptions"
+
+    213: Test timeout computed to be: 7200
+
+    8/9 Test #213: imce.foundation.sparse.cusparse.no_exceptions .....   Passed    0.06
+    sec
+
+    test 214
+
+    214: Test command: /usr/bin/cmake "-DDOXYGEN=/usr/bin/doxygen" "-DINPUT=<repo>/foundation/sparse/cusparse/include"
+    "-DSTRIP=<repo>" "-DBUILD=<repo>/build/cuda-gcc-release-cusolver" "-DWORK=<repo>/build/cuda-gcc-release-cusolver/foundation/s
+
+    214: Test timeout computed to be: 7200
+
+    214: doxygen exit: 0
+
+    9/9 Test #214: imce.foundation.sparse.cusparse.docs ..............   Passed    0.05
+    sec
+
+    The following tests passed:
+
+    100% tests passed out of 9
+
+    Label Time Summary:
+
+    docs          =   0.25 sec*proc (2 tests)
+
+    foundation    =   3.93 sec*proc (9 tests)
+
+    gpu           =   3.55 sec*proc (5 tests)
+
+    Total Test time (real) =   3.95 sec
+
+    exit: 0'
+tested_inputs:
+  foundation: febc489fc7bbaa22cd11d9af6318bee79aeaf793f04e5ed9f7bf6ab1e4cbb4e6
+  foundation/linalg: 10acb38d8e35f283b277d0510c7585795c9967c33028ee4e164ea83720d8f509
+  foundation/linalg/factor: 5c0ca4368856f7e526676e9c9266975bb54215868baa9ebe7d3f50e8511ab4a9
+  foundation/sparse: 63becb138083f9f7404ee9229a6407b92728870c8371b96a8e141979b0b69e9e
+  foundation/sparse/cusparse: 9947dfe8b6f292d5df3acb26df2ce9c1fa332cf3b07880592e2764c3eeb2a16f
+  docs/dependencies.json: 6c3ab1d920b7ba537cd7635c558107ed0007d7065ffc4a67894dc198bda62676
+supports:
+- CLM-FACTOR-ROUTINES
+- CLM-FACTOR-PROVIDERS
+- CLM-FACTOR-CUSPARSE
+claim_specs:
+  CLM-FACTOR-ROUTINES: 97cf07ab403e54835ab5541ba6cdfdeafcbf816e618793ad9bcae5f507663ea7
+  CLM-FACTOR-PROVIDERS: 0ad77b9acb7e7b4333a0223b4904e21cb0337617dcea8ca7969e86219822a8da
+  CLM-FACTOR-CUSPARSE: 57ce27ad34a9f24287ad3dbee9fcef520e67175d3120b01705e615200d195d57
+config: cuda-sm86-cusolver-cusparse
+input_exports:
+  CTX-F-BLAS23: 5d1c1d9e97cd9c578b93a39e43661672aaeab4464c66bba2430142ee9aa2a56f
+  CTX-F-LINALG: 7f44fa4b49742778fd238ef1e704056fe8937e5deb1cd2c57ccb32679a100a78
+  CTX-F-SPARSE: 1c0d00f5995aca6b5f5198cf8c403f93f1e45e5edc496cde5f4a9a5a4a880bbd
+subject: 1670bd84a4dec73449b657224e3f038dc66f1e8d901d34fb1745086778edd793

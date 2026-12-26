@@ -2,57 +2,81 @@ kind: Claim
 id: CLM-FACTOR-ROUTINES
 context: CTX-F-FACTOR
 acceptance: A1
-statement: 'dense_factor.h (foundation/linalg/factor) provides, for float and double on column-major
-  views, LU with partial pivoting (LuFactor, LuSolve), Cholesky (CholeskyFactor, CholeskySolve),
-  Bunch-Kaufman LDLT (LdltFactor, LdltSolve), Householder QR and QR with column pivoting (QrFactor,
-  QrPivotedFactor, QrApplyQ), least squares by QR of A or of A^T (LeastSquares), the singular
-  value decomposition by one-sided Jacobi (SingularValues, Svd), symmetric eigenvalues and
-  eigenvectors by cyclic Jacobi (SymmetricEigen), general eigenvalues by Hessenberg reduction
-  and the Francis double-shift QR iteration (GeneralEigenvalues), the determinant and the
-  inverse. The IMCE implementation runs on the host and is always built; the factors are stored
-  as Reference LAPACK stores them, with indices from 0. Singular and indefinite input is reported
-  with kNumerical, not returned: a Cholesky pivot, eigenvalue of a block of D (LDLT) or diagonal
-  of R or L (least squares) at most tau = n u s in magnitude (u = epsilon / 2, n the larger
-  extent, s the largest magnitude read); for LU, the determinant and the inverse an LU factor
-  with a non-finite element, a pivot |u_kk| <= n u max(s, g) (g the largest magnitude in U)
-  or a reciprocal condition number 1 / (||A||_1 ||X||_1) <= n u rho (X the inverse computed
-  from the factor, rho = max(1, g / s) the growth); a solution, least-squares solution or
-  inverse that is not finite; and an iteration that does not converge within its bounded number
-  of sweeps. An LU solution satisfies the normwise bound ||b - A x||_F <= 2 gamma_3n || |L|
-  |U| ||_F ||x||_F (Higham Theorem 9.4 for P A = L U, the factor 2 allowing for underflow
-  within the numeric domain), checked from the returned factors on a row interchange, an underflowing
-  update and Wilkinson growth 2^26 in double; a factor whose growth leaves no correct digit
-  is reported. A non-finite input element, a layout other than column-major with a leading
-  dimension, extents that do not agree, overlapping outputs, invalid pivots and options outside
-  their enumerators are refused before any write. factor_test.cc checks, on the IMCE implementation
-  in every build: the exact factors of small integer and dyadic matrices (LU, Cholesky, LDLT
-  with 1 x 1 and 2 x 2 pivots, QR), exact solves, closed-form singular values and eigenvalues
-  (bidiagonal, Toeplitz tridiagonal, rotation blocks, triangular and normal matrices, also
-  scaled by 2^(+-400) in double and 2^(+-50) in float), exact least-squares solutions, exact
-  determinants (with results near overflow and underflow) and inverses; backward errors on
-  pseudo-random data within the bounds stated at the top of the test (solves 10 n u, QR and
-  the iterations 20 n u, general eigenvalues 50 n u k); and that singular, semidefinite, indefinite
-  and rank-deficient matrices are reported, a pivot equal to the threshold included; and the
-  regressions of the first review: an exactly singular LU whose last pivot rounding hides
-  (reported), Wilkinson growth 2^26 (float reported; double within the normwise bound) and
-  2^68 (reported), solves whose solution overflows (LU, least squares with every diagonal
-  of R above the rank threshold, Cholesky; reported as a solution that is not finite), pivoted
-  QR of a 0 x 3 array without memory, the SVD of an 8 x 8 Hadamard matrix with a zero column
-  and of its transpose (orthonormal U and V), and the SVD of columns 2^E e_1, 2^-E e_2, 2^-E
-  (e_2 + e_3) (E = 60 float, 500 double; the values of SingularValues and of Svd each to its
-  own relative precision), and the SVD of [[2^E, 0, 0], [0, d (1 + h), d], [0, d, d (1 + h)]]
-  (d = 2^-E, h = epsilon) and its transpose, whose small block reaches subnormal numbers (orthonormal
-  U and V), and the SVD of [[2^E, 0, 0], [0, d (1 + 7 epsilon), d], [0, -d, -d]] and its transpose,
-  on which a rotated column falls entirely below the smallest normal number of the scaled
-  matrix and is set to zero (convergence, singular values from the closed form in long double,
-  the smallest exactly zero from SingularValues and from Svd, orthonormal U and V). factor_checks_test.cc
-  checks each refusal with its code, one reason per call on otherwise valid distinct operands,
-  and that every operand equals its snapshot right after that call. The results hold within
-  the numeric domain of docs/OS.md; outside it no claim is made. The tests pass in the CPU
-  builds (g++-15 and clang++-21, debug and release, and g++-15 release with -march=x86-64-v3,
-  where the compiler contracts to fused multiply-add) and the CUDA builds (debug and release),
-  where device operands are refused (kUnavailable without cuSOLVER).'
-status: proposed
+statement: 'dense_factor.h (foundation/linalg/factor) provides, for float and double
+  on column-major views, LU with partial pivoting (LuFactor, LuSolve), Cholesky
+  (CholeskyFactor, CholeskySolve), Bunch-Kaufman LDLT (LdltFactor, LdltSolve), Householder
+  QR and QR with column pivoting (QrFactor, QrPivotedFactor, QrApplyQ), least squares
+  by QR of A or of A^T (LeastSquares), the singular value decomposition by one-sided
+  Jacobi (SingularValues, Svd), symmetric eigenvalues and eigenvectors by cyclic
+  Jacobi (SymmetricEigen), general eigenvalues by Hessenberg reduction and the Francis
+  double-shift QR iteration (GeneralEigenvalues), the determinant and the inverse.
+  The IMCE implementation runs on the host and is always built; the factors are
+  stored as Reference LAPACK stores them, with indices from 0. Singular and indefinite
+  input is reported with kNumerical, not returned: a Cholesky pivot, eigenvalue
+  of a block of D (LDLT) or diagonal of R or L (least squares) at most tau = n u
+  s in magnitude (u = epsilon / 2, n the larger extent, s the largest magnitude
+  read); for LU, the determinant and the inverse an LU factor with a non-finite
+  element, a pivot |u_kk| <= n u max(s, g) (g the largest magnitude in U) or a reciprocal
+  condition number 1 / (||A||_1 ||X||_1) <= n u rho (X the inverse computed from
+  the factor, rho = max(1, g / s) the growth); a solution, least-squares solution
+  or inverse that is not finite; and an iteration that does not converge within
+  its bounded number of sweeps. An LU solution satisfies the normwise bound ||b
+  - A x||_F <= 2 gamma_3n || |L| |U| ||_F ||x||_F (Higham Theorem 9.4 for P A =
+  L U, the factor 2 allowing for underflow within the numeric domain), checked from
+  the returned factors on a row interchange, an underflowing update and Wilkinson
+  growth 2^26 in double; a factor whose growth leaves no correct digit is reported.
+  A non-finite input element, a layout other than column-major with a leading dimension,
+  extents that do not agree, overlapping outputs, invalid pivots and options outside
+  their enumerators are refused before any write. factor_test.cc checks, on the
+  IMCE implementation in every build: the exact factors of small integer and dyadic
+  matrices (LU, Cholesky, LDLT with 1 x 1 and 2 x 2 pivots, QR), exact solves, closed-form
+  singular values and eigenvalues (bidiagonal, Toeplitz tridiagonal, rotation blocks,
+  triangular and normal matrices, also scaled by 2^(+-400) in double and 2^(+-50)
+  in float), exact least-squares solutions, exact determinants (with results near
+  overflow and underflow) and inverses; backward errors on pseudo-random data within
+  the bounds stated at the top of the test (solves 10 n u, QR and the iterations
+  20 n u, general eigenvalues 50 n u k); and that singular, semidefinite, indefinite
+  and rank-deficient matrices are reported, a pivot equal to the threshold included;
+  and the regressions of the first review: an exactly singular LU whose last pivot
+  rounding hides (reported), Wilkinson growth 2^26 (float reported; double within
+  the normwise bound) and 2^68 (reported), solves whose solution overflows (LU,
+  least squares with every diagonal of R above the rank threshold, Cholesky; reported
+  as a solution that is not finite), pivoted QR of a 0 x 3 array without memory,
+  the SVD of an 8 x 8 Hadamard matrix with a zero column and of its transpose (orthonormal
+  U and V), and the SVD of columns 2^E e_1, 2^-E e_2, 2^-E (e_2 + e_3) (E = 60 float,
+  500 double; the values of SingularValues and of Svd each to its own relative precision),
+  and the SVD of [[2^E, 0, 0], [0, d (1 + h), d], [0, d, d (1 + h)]] (d = 2^-E,
+  h = epsilon) and its transpose, whose small block reaches subnormal numbers (orthonormal
+  U and V), and the SVD of [[2^E, 0, 0], [0, d (1 + 7 epsilon), d], [0, -d, -d]]
+  and its transpose, on which a rotated column falls entirely below the smallest
+  normal number of the scaled matrix and is set to zero (convergence, singular values
+  from the closed form in long double, the smallest exactly zero from SingularValues
+  and from Svd, orthonormal U and V). factor_checks_test.cc checks each refusal
+  with its code, one reason per call on otherwise valid distinct operands, and that
+  every operand equals its snapshot right after that call. The results hold within
+  the numeric domain of docs/OS.md; outside it no claim is made. The tests pass
+  in the CPU builds (g++-15 and clang++-21, debug and release, and g++-15 release
+  with -march=x86-64-v3, where the compiler contracts to fused multiply-add) and
+  the CUDA builds (debug and release), where device operands are refused (kUnavailable
+  without cuSOLVER).'
+status: verified
 inputs:
 - foundation/linalg/factor
-evidence: []
+evidence:
+- EVD-FACTOR-DEBUG-GCC-2
+- EVD-FACTOR-DEBUG-CLANG-2
+- EVD-FACTOR-RELEASE-GCC-2
+- EVD-FACTOR-RELEASE-CLANG-2
+- EVD-FACTOR-DEVICE-2
+- EVD-FACTOR-FMA-1
+- EVD-FACTOR-REVIEW-9
+input_hashes:
+  claim: e7e4b2291a2777b5aa9a5af3dd555be70d6a402500cecc97572553864027a93b
+  docs/dependencies.json: 6c3ab1d920b7ba537cd7635c558107ed0007d7065ffc4a67894dc198bda62676
+  foundation: febc489fc7bbaa22cd11d9af6318bee79aeaf793f04e5ed9f7bf6ab1e4cbb4e6
+  foundation/linalg: 10acb38d8e35f283b277d0510c7585795c9967c33028ee4e164ea83720d8f509
+  foundation/linalg/factor: 5c0ca4368856f7e526676e9c9266975bb54215868baa9ebe7d3f50e8511ab4a9
+  foundation/sparse: 63becb138083f9f7404ee9229a6407b92728870c8371b96a8e141979b0b69e9e
+  foundation/sparse/cusparse: 9947dfe8b6f292d5df3acb26df2ce9c1fa332cf3b07880592e2764c3eeb2a16f
+sealed_at: '2026-12-26T05:08:05+00:00'
+sealed_commit: 089142e2148434e13aef886f520929852bff3b02
