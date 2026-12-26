@@ -389,15 +389,16 @@ TEST(SpaceTimeReference, AlgebraicErrorEntersTheEstimate) {
     // Within 1e-12 relative: the two integrations are the same code inlined
     // at two call sites, whose rounding may differ where the compiler fuses
     // multiplications and additions.
-    EXPECT_NEAR(Value(i.assessment.algebraic()), alpha, 1e-12 * alpha);
-    EXPECT_GT(alpha, 0.0);
-    EXPECT_LE(alpha, 1e-6 * 32.0 * TimeOrder(method));
+    const double part = Value(i.assessment.algebraic());
+    EXPECT_NEAR(part, alpha, 1e-12 * alpha);
+    EXPECT_GT(part, 0.0);
+    EXPECT_LE(part, 1e-6 * 32.0 * TimeOrder(method));
     EXPECT_LE(Value(d.assessment.algebraic()), 1e-9);
     // The estimate is at least the true error and contains the part.
     EXPECT_GE(Value(i.assessment.estimate()), i.true_error);
     EXPECT_GE(Value(i.assessment.estimate()),
               Value(i.assessment.space_part()) +
-                  Value(i.assessment.time_part()) + alpha);
+                  Value(i.assessment.time_part()) + part);
     std::printf(
         "%s: algebraic part %.3e (direct %.3e), estimate %.6e "
         "(direct %.6e), true error %.6e\n",

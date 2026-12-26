@@ -1,0 +1,22 @@
+kind: Evidence
+id: EVD-ESTIMATE-SPACETIME-REVIEW-4
+type: review
+by: codex
+verdict: fail
+commit: f12d2fd5afa0e0c74bebcf177ce7efab90484784
+command: tools/imce-os review CTX-K-ESTIMATE-SPACETIME --notes <notes> (codex exec,
+  medium)
+recorded_at: '2026-12-26T18:22:22+00:00'
+sources:
+- path: research/evidence/files/CTX-K-ESTIMATE-SPACETIME/review-f12d2fd.md
+  sha256: b042916a410b3626285be5fc24d41a96635f4a9f7b45d42cdae8ea273eeacdb7
+tested_inputs:
+  kernels/estimate/spacetime: dc53f8928ae2ab302db2bdbc919dcaffc72275b366aeff4962ab74fc113d79d4
+supports:
+- CLM-ESTIMATE-SPACETIME-COUPLED
+claim_specs:
+  CLM-ESTIMATE-SPACETIME-COUPLED: cd3da9591a73e5d55e5e662e2bdc7b54c7f0443da0e3804d4987f99d0e666d52
+input_exports:
+  CTX-K-SEMIDISCRETE: af5705b9fc600ee89ea18cbff7ca9f7597fcee34c43ce85e560d50055967fd9a
+  CTX-K-ESTIMATE-SPACE: 9d8fcae5b2f4046f3ec52b7a3eb1c72b2c6becc7eee72532a7662427f77a9c01
+subject: 223115f7ba9046b7b91ee27019516619b3aa8301c82ee8a3ed4d06fc9e621eb4
