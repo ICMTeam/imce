@@ -1,0 +1,128 @@
+{
+  "claims": {
+    "CLM-EVOLUTION-COEFFICIENT": {
+      "acceptance": "A2",
+      "input_hashes": {
+        "claim": "e349961b8be3a209cb415039a50a227556436d31d9fd774f4b20f5aff0cfc2a3",
+        "research/interfaces/parity-evolution.json": "00bfea198ee54bfa5be3961b4942909c6383743a7c0a9ba847829e71129dde14",
+        "solvers": "5dc24a1ee694612723b6324248874c332597acb3e7875d43af7c8e3509b20c7f",
+        "solvers/evolution": "e7832d2150f2327faec2c2a6f13b2ea23c5c41af19517d5784200a4fc8d87488"
+      },
+      "statement": "SolveReactionDiffusion of solvers.evolution assembles its diffusion operator from ReactionDiffusionCoefficient(eps, x) = 2 + sin(2 pi x / eps), the coefficient of benchmark B, and research/interfaces/parity-evolution.json declares it as the string \"a(x) = 2 + sin(2 pi x / epsilon)\". imce.solvers.evolution.problem shows that this string equals the coefficient of research/interfaces/ref-B.json and of research/interfaces/ref-C.json; that the integrals over [0, 1] of 1/a and x/a computed from ReactionDiffusionCoefficient (16-point Gauss-Legendre on 16 pieces per period) and their quotient equal the inverse_mean, first_moment and flux_constant of benchmarks/references/B/expected.json within 1e-14 for each of its periods 1/4, 1/16 and 1/64; and that ReactionDiffusionSource and 2 ReactionDiffusionProfile equal the frozen f and u(0, x) of benchmarks/references/C/expected.json at every tabulated case, time and point (5160 values of f), within the reference allowance plus 1e-14 max(1, |f|) and 1e-15 respectively. The tests pass in cpu-debug and cpu-release with g++-15 and clang++-21 and in the CUDA debug and release builds (nvcc, sm_86) on the RTX 3060. These are the values shown, not a proof.",
+      "status": "verified"
+    },
+    "CLM-EVOLUTION-PARITY": {
+      "acceptance": "A1",
+      "input_hashes": {
+        "claim": "74034482b7d17a45bc71ae45faa10f3520de7170af82e65deb03bec0330bc2a1",
+        "research/interfaces/parity-evolution.json": "00bfea198ee54bfa5be3961b4942909c6383743a7c0a9ba847829e71129dde14",
+        "solvers": "5dc24a1ee694612723b6324248874c332597acb3e7875d43af7c8e3509b20c7f",
+        "solvers/evolution": "e7832d2150f2327faec2c2a6f13b2ea23c5c41af19517d5784200a4fc8d87488"
+      },
+      "statement": "solvers.evolution (reaction_diffusion.h) solves benchmark C (u_t - (a u_x)_x = -u/delta + f on [0, 1], a = 2 + sin(2 pi x / eps), zero end values, u(0, x) = 2 g, the manufactured source f = g/delta - (1 + exp(-t/delta)) (a' g' + a g'')) with SolveReactionDiffusion: the system of kernels.space.semidiscrete (D + I/delta and the control-volume averages of g and a' g' + a g'') is assembled on the host and integrated to T in M uniform steps of IMEX Euler or ARS(2,2,2) with direct stage solves, either on the host by IntegrateImex of kernels.time or with the integration resident on the device (the system copied to the device once, every step run there through ParallelFor, the state copied back once). imce.solvers.evolution.parity reads research/interfaces/parity-evolution.json (memory spaces host and device, 5 copies of 8 (5N - 5) bytes to the device and 1 of 8N bytes back with none per step, a finite non-negative absolute tolerance, declared 1e-11, and within_tolerance true) and, in the CUDA debug and release builds (-DIMCE_RUNTIME_CUDA=ON, CUDA 13.3, host compiler g++-15, sm_86, every test of the module built from tests/cuda/<name>_test.cu, which includes the same <name>_test.cc, by nvcc and registered also as <name>.cuda) on the RTX 3060, solves each case of C (eps 1/4 and 1/16, delta 1/10 and 1/100, T = delta) with both methods on (N, M) = (2, 1), (128, 2), (128, 64), (1024, 16) and (2048, 64) in both spaces (40 cases) and shows that the host and device values differ by at most the declared tolerance at every interior node; that the device path makes exactly 5 copies to the device of 8 (5N - 5) bytes in all, 1 copy back of 8N bytes and 2 device launches per implicit stage, whatever M, and the host path no copy and no launch; and that both paths count the same assembly (coefficient and source evaluations, cells) and integration work (steps, stage solves, stage unknowns, source evaluations, operator applications). In the CPU-only builds the device path is refused with kUnavailable, the solution and every field of a seeded work record unchanged. imce.solvers.evolution.problem shows on the host path that the largest error at the 127 interior points x = j/128 against the frozen u(delta, x) of benchmarks/references/C/expected.json falls by a factor between 3.5 and 4.5 at each of three refinements (N = 128 to 1024 doubling, M from 4 multiplied by 4 per level for IMEX Euler and by 2 for ARS(2,2,2)) in each case and for both methods, ending below 1e-3; the work counts on N = 64, M = 5 for both methods; every refusal (eps not positive in [2^-500, 2^500] or 1/eps not an integer from 1 to 2^20, delta or T not positive in [2^-500, 2^500], a value naming no method or no space, cells outside 2 to 2^20 and steps outside 1 to 2^30 with kInvalidArgument, a solution of another size than N - 1 with kShape and one not in host memory with kMemoryAccess), each with the solution and every field of a seeded work record unchanged; and that boundary values are accepted (eps 1 and 2^-20, delta 2^-500 and 2^500, T 2^-500, 2 and 2^20 cells). The tests pass in cpu-debug and cpu-release with g++-15 and clang++-21 and in the two CUDA builds; the public header compiles with exceptions disabled (imce.solvers.evolution.no_exceptions), Doxygen reports no warning for it (imce.solvers.evolution.docs), and the module passes the repository's clang-format, clang-tidy and SPDX checks in the full build of the solvers layer. These are the cases shown, not a proof of parity or accuracy elsewhere.",
+      "status": "verified"
+    }
+  },
+  "commit": "a03a0c3b3462cbb70d8b1642dc426bfd54bc95b1",
+  "context": "CTX-S-EVOLUTION",
+  "context_hash": "8484777135f22c46d7709162a9ca9f44b4ac2bf7163016d01f2156e6a2075ccc",
+  "evidence": {
+    "EVD-EVOLUTION-DEBUG-CLANG-2": {
+      "by": "claude",
+      "sources": [
+        "fdcf78489fd214ab658c6e1a803749c8266114c4bacb046ca5c68b24362de17f"
+      ],
+      "tested_inputs": {
+        "research/interfaces/parity-evolution.json": "00bfea198ee54bfa5be3961b4942909c6383743a7c0a9ba847829e71129dde14",
+        "solvers": "5dc24a1ee694612723b6324248874c332597acb3e7875d43af7c8e3509b20c7f",
+        "solvers/evolution": "e7832d2150f2327faec2c2a6f13b2ea23c5c41af19517d5784200a4fc8d87488"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-EVOLUTION-DEBUG-GCC-2": {
+      "by": "claude",
+      "sources": [
+        "873892a1ee9097edbf588f5436d6f726be56dd03f2569fae8b4b73c03aa244e5"
+      ],
+      "tested_inputs": {
+        "research/interfaces/parity-evolution.json": "00bfea198ee54bfa5be3961b4942909c6383743a7c0a9ba847829e71129dde14",
+        "solvers": "5dc24a1ee694612723b6324248874c332597acb3e7875d43af7c8e3509b20c7f",
+        "solvers/evolution": "e7832d2150f2327faec2c2a6f13b2ea23c5c41af19517d5784200a4fc8d87488"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-EVOLUTION-DEVICE-2": {
+      "by": "claude",
+      "sources": [
+        "e58fc7ea788243b39d3ece696173c36cebd77863a243e266b81e0202b3b2059d"
+      ],
+      "tested_inputs": {
+        "research/interfaces/parity-evolution.json": "00bfea198ee54bfa5be3961b4942909c6383743a7c0a9ba847829e71129dde14",
+        "solvers": "5dc24a1ee694612723b6324248874c332597acb3e7875d43af7c8e3509b20c7f",
+        "solvers/evolution": "e7832d2150f2327faec2c2a6f13b2ea23c5c41af19517d5784200a4fc8d87488"
+      },
+      "type": "device",
+      "verdict": "pass"
+    },
+    "EVD-EVOLUTION-RELEASE-CLANG-2": {
+      "by": "claude",
+      "sources": [
+        "a06e49a42b66cb96b140e994f2f7df68e58cd1db2942bb6d9ab474ec9909a9ff"
+      ],
+      "tested_inputs": {
+        "research/interfaces/parity-evolution.json": "00bfea198ee54bfa5be3961b4942909c6383743a7c0a9ba847829e71129dde14",
+        "solvers": "5dc24a1ee694612723b6324248874c332597acb3e7875d43af7c8e3509b20c7f",
+        "solvers/evolution": "e7832d2150f2327faec2c2a6f13b2ea23c5c41af19517d5784200a4fc8d87488"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-EVOLUTION-RELEASE-GCC-2": {
+      "by": "claude",
+      "sources": [
+        "cadf91bf20e4a9d9fba357ae97e292e8c4f2da6a38e2997f3ed0860043114481"
+      ],
+      "tested_inputs": {
+        "research/interfaces/parity-evolution.json": "00bfea198ee54bfa5be3961b4942909c6383743a7c0a9ba847829e71129dde14",
+        "solvers": "5dc24a1ee694612723b6324248874c332597acb3e7875d43af7c8e3509b20c7f",
+        "solvers/evolution": "e7832d2150f2327faec2c2a6f13b2ea23c5c41af19517d5784200a4fc8d87488"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-EVOLUTION-REVIEW-3": {
+      "by": "codex",
+      "sources": [
+        "f934652f3216d492c03911c0d1e50827a8d3bf38ce34192f404b7eb630ec4286"
+      ],
+      "tested_inputs": {
+        "research/interfaces/parity-evolution.json": "00bfea198ee54bfa5be3961b4942909c6383743a7c0a9ba847829e71129dde14",
+        "solvers/evolution": "e7832d2150f2327faec2c2a6f13b2ea23c5c41af19517d5784200a4fc8d87488"
+      },
+      "type": "review",
+      "verdict": "pass"
+    }
+  },
+  "exports": {
+    "research/interfaces/parity-evolution.json": "00bfea198ee54bfa5be3961b4942909c6383743a7c0a9ba847829e71129dde14",
+    "solvers/evolution": "e7832d2150f2327faec2c2a6f13b2ea23c5c41af19517d5784200a4fc8d87488"
+  },
+  "gate": "M5",
+  "glued_at": "2026-12-26T22:39:14+00:00",
+  "implementer": "claude",
+  "input_exports": {
+    "CTX-CUDA-PROTO": "9deed67e1bc28234781f9e38270edead42c93ed9ec2b78cba8d5f285480ccd9d",
+    "CTX-K-ESTIMATE-SPACETIME": "176d0f4ae6f20a0aa154c719785bdad96a284ac092f489255b22daf066482eb9",
+    "CTX-REF-C": "533c352c4abfbf741c46e2350b88a4537582c458a90e0376d9a6fab24baf9e16"
+  },
+  "manifest_hash": "bd46f72607e12fa8d5e25040c544db79b475d91bb41ca1ee283f12654b17e20d",
+  "outputs": {
+    "research/interfaces/parity-evolution.json": "00bfea198ee54bfa5be3961b4942909c6383743a7c0a9ba847829e71129dde14",
+    "solvers/evolution": "e7832d2150f2327faec2c2a6f13b2ea23c5c41af19517d5784200a4fc8d87488"
+  },
+  "overlaps": {
+    "OVL-PROTO-EVOLUTION": "pass"
+  }
+}

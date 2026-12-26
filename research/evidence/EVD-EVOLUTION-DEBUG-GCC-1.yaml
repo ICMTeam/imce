@@ -1,0 +1,43 @@
+kind: Evidence
+id: EVD-EVOLUTION-DEBUG-GCC-1
+type: test
+by: claude
+verdict: fail
+commit: be35de7aa53b885c60955f7f2a591ae655ef75b2
+command: export CXX=g++-15 && cmake --preset cpu-debug -DIMCE_REQUIRE_DOXYGEN=ON
+  && cmake --build --preset cpu-debug && ctest --preset cpu-debug --timeout 7200
+  && ctest --preset cpu-debug -R '^imce[.]solvers[.]evolution[.]' -V
+recorded_at: '2026-12-26T21:19:09+00:00'
+sources:
+- path: .imce-evidence/CTX-S-EVOLUTION/debug-gcc-15-1.log
+  sha256: 4359d3d60f930066fecbe6d685b6b4d70e2e025bf13ccec64b07a89045328c89
+  size: 127148
+  excerpt: "442/444 Test #442: imce.capabilities.manifest .....................................................\
+    \   Passed    0.37 sec\n443/444 Test #443: imce.capabilities.providers ....................................................\
+    \   Passed    0.24 sec\n444/444 Test #444: imce.capabilities.mutants ......................................................\
+    \   Passed    5.07 sec\n99% tests passed, 1 tests failed out of 444\nLabel Time\
+    \ Summary:\narchitecture    =  71.99 sec*proc (30 tests)\nbuild           =\
+    \ 1811.09 sec*proc (139 tests)\ncapabilities    =   5.69 sec*proc (3 tests)\n\
+    docs            =   1.83 sec*proc (37 tests)\nengine          =  59.37 sec*proc\
+    \ (31 tests)\nfoundation      =  52.31 sec*proc (137 tests)\nkernels       \
+    \  = 390.16 sec*proc (52 tests)\nonce            = 1593.53 sec*proc (57 tests)\n\
+    policy          = 1811.09 sec*proc (139 tests)\nsolvers         =  18.80 sec*proc\
+    \ (16 tests)\nTotal Test time (real) = 1246.35 sec\nThe following tests FAILED:\n\
+    \t279 - imce.build.tidy (Failed)                          build once policy\n\
+    Errors while running CTest\nexit: 8"
+tested_inputs:
+  solvers: eef53fee1241054f3acac931f82b39c29d301ca70f58ac4e133a4ac88b192c36
+  solvers/evolution: 6809307b611c9ed9d03a29896ad6e61f5bd301777004ffbe0aade98b66294137
+  research/interfaces/parity-evolution.json: 00bfea198ee54bfa5be3961b4942909c6383743a7c0a9ba847829e71129dde14
+supports:
+- CLM-EVOLUTION-PARITY
+- CLM-EVOLUTION-COEFFICIENT
+claim_specs:
+  CLM-EVOLUTION-PARITY: 8385c6ea993ef523c8b778443255154b54e74df312678c651d20fa917e3887a9
+  CLM-EVOLUTION-COEFFICIENT: ec16320b1f7356af57c97af3a00047971e79c16a5c3402f70302148456686532
+config: gcc-15
+input_exports:
+  CTX-K-ESTIMATE-SPACETIME: 176d0f4ae6f20a0aa154c719785bdad96a284ac092f489255b22daf066482eb9
+  CTX-REF-C: 533c352c4abfbf741c46e2350b88a4537582c458a90e0376d9a6fab24baf9e16
+  CTX-CUDA-PROTO: 9deed67e1bc28234781f9e38270edead42c93ed9ec2b78cba8d5f285480ccd9d
+subject: 0191862ea92b0530c6ce68c97376e89fa2f9e5c454568281017a7a17dc6f65b6
