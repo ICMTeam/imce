@@ -1,98 +1,65 @@
 // SPDX-License-Identifier: Apache-2.0
-// Compiled with -fno-exceptions by imce.kernels.mesh.geometry.no_exceptions:
-// the public headers of kernels.mesh.geometry, through the layer's umbrella
-// header, must compile without exceptions (CODING_STANDARD 3.8). Every
-// public template is instantiated in two and three dimensions.
+// Compiled with -fno-exceptions (imce.kernels.mesh.geometry.no_exceptions):
+// instantiates every public template of kernels.mesh.geometry in 1D, 2D and
+// 3D; building it is the test.
 #include <array>
 #include <cstddef>
+#include <span>
 
-#include "imce/foundation.h"
 #include "imce/kernels.h"
+#include "imce/kernels/mesh/polytope.h"
+#include "imce/kernels/mesh/segment_intersection.h"
+#include "imce/kernels/mesh/shapes.h"
 
 namespace imce {
 namespace {
 
-template <std::size_t Dim>
-[[maybe_unused]] Status UsesEveryFunction(const GeometryPoint<Dim>& x) {
-  GeometryPoint<Dim> one{};
-  one.fill(1.0);
-  Result<Orthotope<Dim>> box = MakeOrthotope<Dim>(GeometryPoint<Dim>{}, one);
-  std::array<GeometryPoint<Dim>, Dim + 1> vertices{};
-  for (std::size_t k = 0; k < Dim; ++k) {
-    vertices[k + 1][k] = 1.0;
+template <std::size_t D>
+bool Use() {
+  GeometryPoint<D> z{};
+  GeometryPoint<D> o{};
+  o.fill(1.0);
+  bool ok = true;
+  const auto box = MakeOrthotope<D>(z, o);
+  ok = ok && box.ok() && box->Map(z).ok() && box->Inverse(z).ok() &&
+       box->Level(z).ok() && box->Classify(z).ok() && box->Normal(0).ok();
+  std::array<GeometryPoint<D>, D + 1> v{};
+  for (std::size_t k = 0; k < D; ++k) {
+    v[k + 1][k] = 1.0;
   }
-  Result<Simplex<Dim>> simplex = MakeSimplex<Dim>(vertices);
-  Result<Ball<Dim>> ball = MakeBall<Dim>(x, 1.0);
-  Result<Sphere<Dim>> sphere = MakeSphere<Dim>(x, 1.0);
-  if (!box.ok() || !simplex.ok() || !ball.ok() || !sphere.ok()) {
-    return Status(ErrorCode::kInternal, "shapes");
+  const auto simplex = MakeSimplex<D>(v);
+  ok = ok && simplex.ok() && simplex->Map(z).ok() && simplex->Inverse(z).ok() &&
+       simplex->Barycentric(z).ok() && simplex->Level(z).ok() &&
+       simplex->Classify(z).ok() && simplex->Normal(0).ok();
+  const auto ball = MakeBall<D>(z, 1.0);
+  ok = ok && ball.ok() && ball->Map(z).ok() && ball->Inverse(z).ok() &&
+       ball->Normal(o).ok() && ball->Level(z).ok() && ball->Classify(z).ok();
+  if constexpr (D >= 2) {
+    const auto sphere = MakeSphere<D>(z, 1.0);
+    typename Sphere<D>::Angles a{};
+    ok = ok && sphere.ok() && sphere->Map(a).ok() && sphere->Inverse(o).ok() &&
+         sphere->AreaElement(a).ok() && sphere->Normal(o).ok() &&
+         sphere->Level(z).ok() && sphere->Classify(z).ok();
   }
-  // Every map, inverse and level function returns a Result (the numeric
-  // contract refuses inputs outside the domain).
-  const double sum =
-      box->Measure() +
-      box->Level(box->Map(box->Inverse(x).value()).value()).value() +
-      simplex->Measure() +
-      simplex->Level(simplex->Map(simplex->Inverse(x).value()).value())
-          .value() +
-      simplex->Barycentric(x).value()[0] + simplex->Determinant() +
-      ball->Measure() +
-      ball->Level(ball->Map(ball->Inverse(x).value()).value()).value() +
-      sphere->Measure() + sphere->Level(x).value() +
-      sphere->AreaElement(typename Sphere<Dim>::Angles{}).value();
-  Result<GeometryPoint<Dim>> normals[] = {
-      box->FacetNormal(0), simplex->FacetNormal(0), ball->Normal(one),
-      sphere->Normal(one)};
-  Result<PointLocation> located[] = {
-      box->Classify(x, 0.0), simplex->Classify(x, 0.0), ball->Classify(x, 0.0),
-      sphere->Classify(x, 0.0)};
-  Result<double> offset = simplex->FacetOffset(0);
-  Result<typename Sphere<Dim>::Angles> angles = sphere->Inverse(one);
-  if (!angles.ok() || !offset.ok() || sum != sum) {
-    return Status(ErrorCode::kInternal, "maps");
-  }
-  const GeometryPoint<Dim> mapped = sphere->Map(*angles).value();
-  const std::array<Halfspace<Dim>, 1> halfspaces{{{one, 1.0}}};
-  Result<Polytope<Dim>> made = MakePolytope<Dim>(halfspaces);
-  if (!made.ok()) {
-    return made.status();
-  }
-  Polytope<Dim> cell = ToPolytope(*box);
-  Result<Polytope<Dim>> both = IntersectPolytopes(cell, ToPolytope(*simplex));
-  if (!both.ok()) {
-    return both.status();
-  }
-  Result<double> measure = PolytopeMeasure(*both);
-  Result<PolytopeMap<Dim>> map =
-      MakePolytopeMap(cell, box->Map(mapped).value());
-  Result<Halfspace<Dim>> facet = both->Facet(0);
-  Result<PointLocation> where = both->Classify(x, 0.0);
-  Result<Hyperplane<Dim>> plane = MakeHyperplane<Dim>(one, 0.5);
-  if (!measure.ok() || !map.ok() || !facet.ok() || !where.ok() || !plane.ok() ||
-      !normals[0].ok() || !located[0].ok()) {
-    return Status(ErrorCode::kInternal, "polytope");
-  }
-  const GeometryPoint<Dim> back = map->Inverse(map->Map(x).value()).value();
-  Result<double> distance = plane->SignedDistance(back);
-  Result<double> level = both->Level(back);
-  if (!distance.ok() || !level.ok()) {
-    return Status(ErrorCode::kInternal, "levels");
-  }
-  Result<SegmentIntersection<Dim>> crossing =
-      IntersectSegmentPlane<Dim>(back, one, *plane, 0.0);
-  Result<SegmentIntersection<Dim>> meeting =
-      IntersectSegments<Dim>(x, one, back, map->centre(), 0.0);
-  if (!crossing.ok() || !meeting.ok()) {
-    return Status(ErrorCode::kInternal, "segments");
-  }
-  return Status::Ok();
+  const Polytope<D> cell = ToPolytope(*box);
+  const auto both = IntersectPolytopes(cell, ToPolytope(*simplex));
+  const std::array<Halfspace<D>, 1> h = {{{o, 1.0}}};
+  const auto made = MakePolytope<D>(std::span<const Halfspace<D>>(h));
+  GeometryPoint<D> c{};
+  c.fill(0.5);
+  const auto map = MakePolytopeMap(cell, c);
+  ok = ok && both.ok() && made.ok() && PolytopeMeasure(cell).ok() &&
+       cell.Level(z).ok() && cell.Classify(z).ok() && cell.Facet(0).ok() &&
+       map.ok() && map->Map(z).ok() && map->Inverse(z).ok();
+  const auto plane = MakeHyperplane<D>(o, 0.5);
+  ok = ok && plane.ok() && plane->SignedDistance(z).ok() &&
+       IntersectSegmentPlane<D>(z, o, *plane).ok() &&
+       IntersectSegments<D>(z, o, o, z).ok();
+  return ok;
 }
 
-[[maybe_unused]] Status UsesBothDimensions() {
-  if (Status s = UsesEveryFunction<2>({0.25, 0.5}); !s.ok()) {
-    return s;
-  }
-  return UsesEveryFunction<3>({0.25, 0.5, 0.125});
+[[maybe_unused]] bool GeometryNoExceptions() {
+  return Use<1>() && Use<2>() && Use<3>();
 }
 
 }  // namespace

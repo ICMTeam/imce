@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # kernels.mesh.geometry (CTX-K-GEOMETRY): geometric shapes and intersections
-# in any dimension: orthotopes, simplices, balls and spheres (shapes.h),
+# in one to three dimensions: orthotopes, simplices, balls and spheres
+# (shapes.h),
 # convex polytopes with their measure, radial map and intersection
 # (polytope.h), and segment-hyperplane and segment-segment intersection
 # (segment_intersection.h), all under include/imce/kernels/mesh/.

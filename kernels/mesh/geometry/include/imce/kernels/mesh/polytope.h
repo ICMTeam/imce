@@ -1,51 +1,37 @@
 // SPDX-License-Identifier: Apache-2.0
 /**
  * @file
- * @brief Convex polytopes in any dimension, given by their facet
- *   half-spaces: measure, normals, a radial coordinate map, point
- *   classification and the intersection of convex cells.
+ * @brief Convex polytopes in one to three dimensions given by half-spaces:
+ *   point classification, measure, the radial map from the unit ball and
+ *   the intersection of two convex cells.
  *
- * Written from the definitions. A Polytope is the intersection of at most
- * kPolytopeMaxFacets half-spaces @f$n_i \cdot x \le c_i@f$ with unit
- * normals @f$n_i@f$ (MakePolytope() normalises them). Its level function is
- * @f$s(x) = \max_i (n_i \cdot x - c_i)@f$, the largest signed distance to a
- * facet hyperplane, and @f$S@f$, the scale of its predicates, is the
- * largest magnitude of the normalised offsets @f$c_i@f$ and of the point
- * (see shapes.h for the numeric contract and the classification).
+ * Written from the definitions; the measure is Lasserre's recursion
+ * (J. B. Lasserre, "An analytical expression and an algorithm for the
+ * volume of a convex polyhedron in R^n", J. Optim. Theory Appl. 39 (1983)
+ * 363-377): @f$|P| = \frac{1}{D} \sum_i h_i |F_i|@f$, where @f$F_i@f$ is the
+ * facet of half-space @f$i@f$ and @f$h_i@f$ the signed distance of its
+ * hyperplane from a reference point, each @f$|F_i|@f$ computed the same way
+ * in the hyperplane, down to intervals.
  *
- * PolytopeMeasure() computes the volume from the vertices, by the pyramid
- * decomposition of Lasserre's recursion (J. B. Lasserre, J. Optim. Theory
- * Appl. 39 (1983) 363--377): @f$\mathrm{vol}_k(F) = \frac{1}{k} \sum_G
- * h_G\, \mathrm{vol}_{k-1}(G)@f$ over the facets @f$G@f$ of a face @f$F@f$,
- * @f$h_G@f$ the distance from the mean of the vertices of @f$F@f$ to the
- * affine hull of @f$G@f$, down to edges (the distance of their ends). The
- * polytope is first translated to the mean @f$z@f$ of its vertices and
- * scaled by the power of two that brings its largest translated offset
- * @f$S_z = \max_i |c_i - n_i \cdot z|@f$ over the constraints kept by
- * merging parallel ones (below) into @f$[1/2, 1)@f$; the
- * tolerances of the measure below are @f$\epsilon S_z@f$, which is at most
- * the band @f$\epsilon S@f$ of the call (up to rounding) and does not
- * depend on where the polytope lies. Two normals are parallel when they agree,
- * or are opposite, to kGeometryTolerance @f$\epsilon = 2^{-40}@f$ in every
- * component (the predicate band of unit vectors): parallel half-spaces of
- * the same direction are replaced by the tightest (grouped by the
- * connected components of that relation), and an opposite pair whose
- * offsets sum to at most @f$\epsilon S_z@f$ makes the polytope flat or empty
- * (measure 0). Each vertex is solved once from Dim facet equations whose
- * normals are independent beyond the band, by Householder QR, and kept
- * when it violates no half-space by more than @f$\epsilon S_z@f$; the
- * half-spaces within @f$\epsilon S_z@f$ of it are tight there, and vertices
- * with the same tight set are one. A face is the set of vertices at which
- * its constraints are tight, so every face uses the same vertices and
- * adjacent facets agree on their common vertices: the result is the volume
- * of the hull of the computed vertices to rounding. A polytope whose
- * normals do not bound every direction (the polar set
- * @f$\{v : n_i \cdot v \le 1\}@f$ is unbounded, judged by Lasserre's
- * recursion on the restricted constraints, NormalsBound()) is refused as
- * unbounded unless an opposite pair makes it flat or empty.
+ * The numeric contract of shapes.h applies. A Polytope stores each
+ * half-space @f$n \cdot x \le b@f$ normalised, @f$\hat n = n / |n|@f$ and
+ * @f$\hat b = b / |n|@f$; its scale is @f$S_P = \max_i |\hat b_i|@f$.
  *
- * Every input number is in the domain of the numeric contract (see
- * shapes.h).
+ * Shape measures (threshold kGeometryShapeThreshold @f$\theta@f$):
+ *
+ * - Polytope::Level and Polytope::Classify: 1 (every polytope).
+ * - PolytopeMeasure: @f$q = \sigma \delta\, d / S_P@f$, where @f$d@f$ is the
+ *   diameter of @f$P@f$ (@f$q = 0@f$ for an empty @f$P@f$), @f$\sigma@f$
+ *   the smallest nonzero sine of the angle between two facet normals
+ *   (1 when there is none or @f$D = 1@f$), and @f$\delta@f$ the smallest
+ *   nonzero @f$|\det(\hat n_i, \hat n_j, \hat n_k)|@f$ of three facet
+ *   normals (@f$D = 3@f$; 1 otherwise). Exactly parallel or opposite
+ *   normals (sine 0) and exactly coplanar triples (determinant 0) are
+ *   allowed: boxes, slabs and prisms are well-shaped. The accuracy scale
+ *   of the measure is @f$d^D@f$.
+ * - MakePolytopeMap and PolytopeMap: @f$q = g / \max(|c|_\infty, S_P, d)@f$
+ *   with @f$g = \min_i (\hat b_i - \hat n_i \cdot c)@f$ the distance of the
+ *   centre @f$c@f$ from the nearest facet hyperplane.
  * @ingroup imce_kernels
  */
 #ifndef IMCE_KERNELS_MESH_POLYTOPE_H_
@@ -55,7 +41,6 @@
 #include <array>
 #include <cmath>
 #include <cstddef>
-#include <cstdint>
 #include <limits>
 #include <span>
 
@@ -66,47 +51,75 @@
 namespace imce {
 
 /**
- * @brief The largest number of facets a Polytope holds.
+ * @brief The largest number of half-spaces of a polytope, 32.
  * @ingroup imce_kernels
  */
-inline constexpr std::size_t kPolytopeMaxFacets = 64;
+inline constexpr std::size_t kPolytopeMaxFacets = 32;
 
 /**
- * @brief The half-space @f$\{x : n \cdot x \le c\}@f$.
+ * @brief The largest normalised offset @f$|b| / |n|@f$ of a half-space,
+ *   @f$2^{152}@f$ (above @f$\sqrt{3}\, 2^{150}@f$, so the facets of every
+ *   orthotope and simplex fit).
+ * @ingroup imce_kernels
+ */
+inline constexpr double kPolytopeMaxOffset = 0x1p152;
+
+/**
+ * @brief The half-space @f$\{x : n \cdot x \le b\}@f$.
  * @tparam Dim The dimension.
  * @ingroup imce_kernels
  */
 template <std::size_t Dim>
+  requires GeometryDimension<Dim>
 struct Halfspace {
-  GeometryPoint<Dim> normal{};  ///< The outward normal @f$n@f$.
-  double offset = 0.0;          ///< The offset @f$c@f$.
+  GeometryPoint<Dim> normal{};  ///< The outward normal @f$n@f$, nonzero.
+  double offset = 0.0;          ///< The offset @f$b@f$.
 };
 
-namespace internal_kernels_polytope {
-struct PolytopeAccess;
-}  // namespace internal_kernels_polytope
+template <std::size_t Dim>
+  requires GeometryDimension<Dim>
+class Polytope;
+
+namespace internal_kernels_geometry {
 
 /**
- * @brief A convex polytope, the intersection of its facet half-spaces with
- *   unit normals; made by MakePolytope(), ToPolytope() or
- *   IntersectPolytopes().
- *
- * The facets are stored as given, redundant ones included; the set may be
- * empty or unbounded (PolytopeMeasure() refuses an unbounded one).
- * @tparam Dim The dimension, from 1 to kGeometryMaxDimension.
+ * @brief Builds a polytope from normalised half-spaces without checks.
+ */
+struct PolytopeAccess {
+  /**
+   * @brief Adopts normalised half-spaces.
+   * @param[in] facets The half-spaces, unit normals, at most
+   *   kPolytopeMaxFacets.
+   * @return The polytope.
+   */
+  template <std::size_t Dim>
+  [[nodiscard]] static Polytope<Dim> Adopt(
+      std::span<const Halfspace<Dim>> facets) noexcept;
+};
+
+}  // namespace internal_kernels_geometry
+
+/**
+ * @brief The convex polytope @f$\bigcap_i \{x : \hat n_i \cdot x \le \hat
+ *   b_i\}@f$ of one to kPolytopeMaxFacets half-spaces (possibly empty or
+ *   unbounded; the measure and the radial map refuse an unbounded one).
+ * @tparam Dim The dimension.
  * @ingroup imce_kernels
  */
 template <std::size_t Dim>
-  requires(Dim >= 1 && Dim <= kGeometryMaxDimension)
+  requires GeometryDimension<Dim>
 class Polytope {
  public:
-  /// @return the number of facet half-spaces.
+  /** @return The number of half-spaces. */
   [[nodiscard]] std::size_t facet_count() const noexcept { return count_; }
 
+  /** @return The scale @f$S_P = \max_i |\hat b_i|@f$. */
+  [[nodiscard]] double scale() const noexcept { return scale_; }
+
   /**
-   * @brief A facet half-space, with its unit outward normal.
-   * @param[in] facet The facet, @f$0 \le i <@f$ facet_count() (checked).
-   * @return The half-space, or kIndex.
+   * @brief A stored (normalised) half-space.
+   * @param[in] facet The index, below facet_count().
+   * @return The half-space with unit normal, or kIndex.
    */
   [[nodiscard]] Result<Halfspace<Dim>> Facet(std::size_t facet) const noexcept {
     if (facet >= count_) {
@@ -117,1070 +130,633 @@ class Polytope {
   }
 
   /**
-   * @brief The level function @f$\max_i (n_i \cdot x - c_i)@f$ (minus
-   *   infinity without facets).
-   * @param[in] x A point.
-   * @return @f$s(x)@f$, or kInvalidArgument for a point outside the domain.
+   * @brief The level function @f$s(x) = \max_i (\hat n_i \cdot x - \hat
+   *   b_i)@f$, the largest signed distance to a facet hyperplane.
+   * @param[in] x The point.
+   * @return @f$s(x)@f$, or kInvalidArgument.
    */
   [[nodiscard]] Result<double> Level(
       const GeometryPoint<Dim>& x) const noexcept {
-    if (!internal_kernels_shapes::InDomain(x)) {
-      return internal_kernels_shapes::OutsideDomain();
+    const Status s = internal_kernels_geometry::CheckPoint(x);
+    if (!s.ok()) {
+      return s;
     }
     return LevelOf(x);
   }
 
   /**
-   * @brief Classifies a point by Level() and the band
-   *   @f$\tau + \epsilon S@f$ (see the file description).
+   * @brief Classifies a point (see shapes.h); the scale is the larger of
+   *   @f$S_P@f$ and @f$|x|_\infty@f$.
    * @param[in] x The point.
-   * @param[in] tolerance The tolerance @f$\tau \ge 0@f$.
-   * @return The location, or kInvalidArgument for a point outside the
-   *   domain or a tolerance that is negative or outside the domain.
+   * @param[in] tolerance The caller tolerance @f$\tau_c \ge 0@f$.
+   * @return The location, or kInvalidArgument.
    */
   [[nodiscard]] Result<PointLocation> Classify(
-      const GeometryPoint<Dim>& x, double tolerance) const noexcept {
-    if (Status s = internal_kernels_shapes::CheckClassify(x, tolerance);
-        !s.ok()) {
+      const GeometryPoint<Dim>& x, double tolerance = 0.0) const noexcept {
+    const Status s = internal_kernels_geometry::CheckQuery(x, tolerance);
+    if (!s.ok()) {
       return s;
     }
-    return internal_kernels_shapes::FromLevel(
-        LevelOf(x),
-        internal_kernels_shapes::Band(
-            tolerance,
-            std::fmax(OffsetScale(), internal_kernels_shapes::MaxAbs(x))));
-  }
-
-  /// @return the largest magnitude of the normalised offsets (0 without
-  /// facets).
-  [[nodiscard]] double OffsetScale() const noexcept {
-    double scale = 0.0;
-    for (std::size_t i = 0; i < count_; ++i) {
-      scale = std::fmax(scale, std::fabs(facets_[i].offset));
-    }
-    return scale;
+    const double scale = std::max(scale_, internal_kernels_geometry::MaxAbs(x));
+    return internal_kernels_geometry::Locate(LevelOf(x), tolerance, scale);
   }
 
  private:
-  template <std::size_t D>
-    requires(D >= 1 && D <= kGeometryMaxDimension)
-  friend Result<Polytope<D>> MakePolytope(
-      std::span<const Halfspace<D>> halfspaces) noexcept;
+  friend struct internal_kernels_geometry::PolytopeAccess;
 
-  friend struct internal_kernels_polytope::PolytopeAccess;
-
-  Polytope() noexcept = default;
-
-  // The level function of a point in the domain.
   [[nodiscard]] double LevelOf(const GeometryPoint<Dim>& x) const noexcept {
-    double level = -std::numeric_limits<double>::infinity();
+    double s = -std::numeric_limits<double>::infinity();
     for (std::size_t i = 0; i < count_; ++i) {
-      level =
-          std::fmax(level, internal_kernels_shapes::Dot(facets_[i].normal, x) -
-                               facets_[i].offset);
+      s = std::max(s, internal_kernels_geometry::Dot(facets_[i].normal, x) -
+                          facets_[i].offset);
     }
-    return level;
+    return s;
   }
 
   std::array<Halfspace<Dim>, kPolytopeMaxFacets> facets_{};
   std::size_t count_ = 0;
+  double scale_ = 0.0;
 };
 
+namespace internal_kernels_geometry {
+
+template <std::size_t Dim>
+Polytope<Dim> PolytopeAccess::Adopt(
+    std::span<const Halfspace<Dim>> facets) noexcept {
+  Polytope<Dim> p;
+  p.count_ = facets.size();
+  for (std::size_t i = 0; i < facets.size(); ++i) {
+    p.facets_[i] = facets[i];
+    p.scale_ = std::max(p.scale_, std::fabs(facets[i].offset));
+  }
+  return p;
+}
+
+}  // namespace internal_kernels_geometry
+
 /**
- * @brief The polytope of the given half-spaces, with each normal and offset
- *   divided by the norm of the normal.
- *
- * The division scales by the largest component of the normal first, so
- * that no intermediate overflows.
- * @param[in] halfspaces At most kPolytopeMaxFacets half-spaces (none gives
- *   the whole space).
- * @return The polytope, kShape for more than kPolytopeMaxFacets half-spaces
- *   or kInvalidArgument for a normal component or offset outside the
- *   domain, a zero normal or a normalised offset beyond
- *   kGeometryMaxMagnitude in magnitude.
+ * @brief Makes the polytope of the given half-spaces.
+ * @param[in] facets The half-spaces @f$n_i \cdot x \le b_i@f$.
+ * @return The polytope; kShape for no half-space or more than
+ *   kPolytopeMaxFacets; kInvalidArgument for a number outside the domain, a
+ *   zero normal or a normalised offset beyond kPolytopeMaxOffset.
  * @ingroup imce_kernels
  */
 template <std::size_t Dim>
-  requires(Dim >= 1 && Dim <= kGeometryMaxDimension)
+  requires GeometryDimension<Dim>
 [[nodiscard]] Result<Polytope<Dim>> MakePolytope(
-    std::span<const Halfspace<Dim>> halfspaces) noexcept {
-  if (halfspaces.size() > kPolytopeMaxFacets) {
-    return Status(ErrorCode::kShape, "too many half-spaces");
+    std::span<const Halfspace<Dim>> facets) noexcept {
+  namespace g = internal_kernels_geometry;
+  if (facets.empty() || facets.size() > kPolytopeMaxFacets) {
+    return Status(ErrorCode::kShape,
+                  "a polytope has 1 to kPolytopeMaxFacets half-spaces");
   }
-  Polytope<Dim> polytope;
-  for (const Halfspace<Dim>& h : halfspaces) {
-    if (!internal_kernels_shapes::InDomain(h.normal) ||
-        !internal_kernels_shapes::InDomain(h.offset)) {
-      return internal_kernels_shapes::OutsideDomain();
+  std::array<Halfspace<Dim>, kPolytopeMaxFacets> unit{};
+  for (std::size_t i = 0; i < facets.size(); ++i) {
+    const Halfspace<Dim>& h = facets[i];
+    if (!g::InDomain(h.normal) || !InGeometryDomain(h.offset)) {
+      return g::OutOfDomain("a half-space number is outside the domain");
     }
-    Halfspace<Dim>& stored = polytope.facets_[polytope.count_];
-    if (!internal_kernels_shapes::Normalise(h.normal, h.offset, stored.normal,
-                                            stored.offset) ||
-        !(std::fabs(stored.offset) <= kGeometryMaxMagnitude)) {
+    const double n = g::Norm(h.normal);
+    if (n == 0.0) {
+      return Status(ErrorCode::kInvalidArgument, "a normal is zero");
+    }
+    unit[i].normal = g::Scale(h.normal, 1.0 / n);
+    unit[i].offset = h.offset / n;
+    if (std::fabs(unit[i].offset) > kPolytopeMaxOffset) {
       return Status(ErrorCode::kInvalidArgument,
-                    "a normal is zero or its normalised offset is beyond "
-                    "kGeometryMaxMagnitude");
+                    "a normalised offset is beyond kPolytopeMaxOffset");
     }
-    ++polytope.count_;
   }
-  return polytope;
+  return g::PolytopeAccess::Adopt<Dim>(
+      std::span<const Halfspace<Dim>>(unit.data(), facets.size()));
 }
 
-namespace internal_kernels_polytope {
-
-/// Builds polytopes from half-spaces whose normals are already unit
-/// vectors (facets of shapes and of other polytopes), without normalising
-/// them again.
-struct PolytopeAccess {
-  /**
-   * @brief The polytope of unit half-spaces.
-   * @param[in] halfspaces At most kPolytopeMaxFacets half-spaces with unit
-   *   normals and finite offsets (the caller's guarantee).
-   * @return The polytope.
-   */
-  template <std::size_t Dim>
-  [[nodiscard]] static Polytope<Dim> Adopt(
-      std::span<const Halfspace<Dim>> halfspaces) noexcept {
-    Polytope<Dim> polytope;
-    for (const Halfspace<Dim>& h : halfspaces) {
-      polytope.facets_[polytope.count_++] = h;
-    }
-    return polytope;
-  }
-};
-
-}  // namespace internal_kernels_polytope
-
 /**
- * @brief The orthotope as a polytope, with its facets in the orthotope's
- *   order: @f$-x_k \le -\ell_k@f$ and @f$x_k \le u_k@f$.
+ * @brief The polytope of an orthotope's facets, in its facet order.
  * @param[in] box The orthotope.
  * @return The polytope.
  * @ingroup imce_kernels
  */
 template <std::size_t Dim>
-  requires(Dim >= 1 && Dim <= kGeometryMaxDimension)
+  requires GeometryDimension<Dim>
 [[nodiscard]] Polytope<Dim> ToPolytope(const Orthotope<Dim>& box) noexcept {
-  std::array<Halfspace<Dim>, 2 * Dim> facets{};
+  std::array<Halfspace<Dim>, 2 * Dim> f{};
   for (std::size_t k = 0; k < Dim; ++k) {
-    facets[2 * k].normal[k] = -1.0;
-    facets[2 * k].offset = -box.lower()[k];
-    facets[(2 * k) + 1].normal[k] = 1.0;
-    facets[(2 * k) + 1].offset = box.upper()[k];
+    f[2 * k].normal[k] = -1.0;
+    f[2 * k].offset = -box.lower()[k];
+    f[(2 * k) + 1].normal[k] = 1.0;
+    f[(2 * k) + 1].offset = box.upper()[k];
   }
-  static_assert(2 * Dim <= kPolytopeMaxFacets, "the box has too many facets");
-  return internal_kernels_polytope::PolytopeAccess::Adopt<Dim>(facets);
+  return internal_kernels_geometry::PolytopeAccess::Adopt<Dim>(f);
 }
 
 /**
- * @brief The simplex as a polytope, facet @f$i@f$ opposite vertex
- *   @f$v_i@f$ with the simplex's FacetNormal() and FacetOffset() (unit
- *   normals and finite offsets, taken as they are).
+ * @brief The polytope of a simplex's facets, facet @f$i@f$ opposite vertex
+ *   @f$i@f$.
  * @param[in] simplex The simplex.
  * @return The polytope.
  * @ingroup imce_kernels
  */
 template <std::size_t Dim>
-  requires(Dim >= 1 && Dim <= kGeometryMaxDimension)
+  requires GeometryDimension<Dim>
 [[nodiscard]] Polytope<Dim> ToPolytope(const Simplex<Dim>& simplex) noexcept {
-  static_assert(Dim + 1 <= kPolytopeMaxFacets,
-                "the simplex has too many facets");
-  std::array<Halfspace<Dim>, Dim + 1> facets{};
+  std::array<Halfspace<Dim>, Dim + 1> f{};
   for (std::size_t i = 0; i <= Dim; ++i) {
-    facets[i].normal = *simplex.FacetNormal(i);
-    facets[i].offset = *simplex.FacetOffset(i);
+    f[i].normal = *simplex.Normal(i);
+    f[i].offset = internal_kernels_geometry::Dot(
+        f[i].normal, simplex.vertices()[i == 0 ? 1 : 0]);
   }
-  return internal_kernels_polytope::PolytopeAccess::Adopt<Dim>(facets);
+  return internal_kernels_geometry::PolytopeAccess::Adopt<Dim>(f);
 }
 
 /**
- * @brief The intersection of two convex cells: the polytope of the facets
- *   of `a` followed by those of `b`, taken as they are.
- * @param[in] a The first polytope.
- * @param[in] b The second polytope.
- * @return The intersection (possibly empty), or kShape when it would have
- *   more than kPolytopeMaxFacets facets.
+ * @brief The intersection of two convex cells: the polytope of both lists
+ *   of half-spaces (first's, then second's).
+ * @param[in] first The first polytope.
+ * @param[in] second The second polytope.
+ * @return The polytope, or kShape when together they have more than
+ *   kPolytopeMaxFacets half-spaces.
  * @ingroup imce_kernels
  */
 template <std::size_t Dim>
-  requires(Dim >= 1 && Dim <= kGeometryMaxDimension)
+  requires GeometryDimension<Dim>
 [[nodiscard]] Result<Polytope<Dim>> IntersectPolytopes(
-    const Polytope<Dim>& a, const Polytope<Dim>& b) noexcept {
-  if (a.facet_count() + b.facet_count() > kPolytopeMaxFacets) {
-    return Status(ErrorCode::kShape, "the intersection has too many facets");
+    const Polytope<Dim>& first, const Polytope<Dim>& second) noexcept {
+  const std::size_t m = first.facet_count() + second.facet_count();
+  if (m > kPolytopeMaxFacets) {
+    return Status(ErrorCode::kShape,
+                  "the intersection has more than kPolytopeMaxFacets "
+                  "half-spaces");
   }
-  std::array<Halfspace<Dim>, kPolytopeMaxFacets> facets{};
-  std::size_t count = 0;
-  for (std::size_t i = 0; i < a.facet_count(); ++i) {
-    facets[count++] = *a.Facet(i);
+  std::array<Halfspace<Dim>, kPolytopeMaxFacets> f{};
+  for (std::size_t i = 0; i < first.facet_count(); ++i) {
+    f[i] = *first.Facet(i);
   }
-  for (std::size_t i = 0; i < b.facet_count(); ++i) {
-    facets[count++] = *b.Facet(i);
+  for (std::size_t i = 0; i < second.facet_count(); ++i) {
+    f[first.facet_count() + i] = *second.Facet(i);
   }
-  return internal_kernels_polytope::PolytopeAccess::Adopt<Dim>(
-      std::span<const Halfspace<Dim>>(facets.data(), count));
+  return internal_kernels_geometry::PolytopeAccess::Adopt<Dim>(
+      std::span<const Halfspace<Dim>>(f.data(), m));
 }
 
-namespace internal_kernels_polytope {
+namespace internal_kernels_geometry {
 
-/// The tolerance of parallel unit normals (see the file description).
-inline constexpr double kRelative = kGeometryTolerance;
-
-/// The relative uncertainty of an offset (see the file description).
-inline constexpr double kOffsetRelative = kGeometryTolerance / 2.0;
-
-/// A half-space with unit normal and the uncertainty of its offset.
-template <std::size_t Dim>
-struct Constraint {
-  GeometryPoint<Dim> normal{};  ///< The unit normal.
-  double offset = 0.0;          ///< The offset.
-  double slack = 0.0;           ///< The uncertainty of the offset.
-};
-
-/// The constraints of one level of Lasserre's recursion.
-template <std::size_t Dim>
-struct ConstraintList {
-  std::array<Constraint<Dim>, kPolytopeMaxFacets> items{};  ///< Constraints.
-  std::size_t count = 0;  ///< The number of constraints used.
+/**
+ * @brief A constraint @f$a \cdot y \le c@f$ of Lasserre's recursion in
+ *   @f$\mathbb{R}^K@f$, with @f$|a| = 1@f$, or a pure feasibility condition
+ *   @f$0 \le c@f$ when the constraint is parallel to the current subspace.
+ */
+template <std::size_t K>
+struct LasserreConstraint {
+  GeometryPoint<K> a{};   ///< The unit normal (unused when parallel).
+  double c = 0.0;         ///< The offset.
+  bool parallel = false;  ///< Whether only @f$0 \le c@f$ is required.
 };
 
 /**
- * @brief Whether two unit vectors agree, or are opposite, to the relative
- *   tolerance in every component.
- * @param[in] a The first vector.
- * @param[in] b The second vector.
- * @param[in] sign +1 to compare @f$a@f$ with @f$b@f$, -1 with @f$-b@f$.
- * @return @f$\max_k |a_k - \mathrm{sign}\, b_k| \le \epsilon@f$.
+ * @brief The sine below which a restricted constraint is taken as parallel
+ *   to the subspace, @f$2^{-30}@f$ (inside the ill-shaped range: every
+ *   nonzero sine of a well-shaped polytope is at least @f$\theta@f$).
  */
-template <std::size_t Dim>
-[[nodiscard]] inline bool Aligned(const GeometryPoint<Dim>& a,
-                                  const GeometryPoint<Dim>& b,
-                                  double sign) noexcept {
-  for (std::size_t k = 0; k < Dim; ++k) {
-    if (!(std::fabs(a[k] - (sign * b[k])) <= kRelative)) {
-      return false;
-    }
-  }
-  return true;
-}
+inline constexpr double kParallelSine = 0x1p-30;
 
 /**
- * @brief The length of the interval cut by one-dimensional constraints.
- * @param[in] list The constraints, with normals @f$\pm 1@f$.
- * @return The length, 0 for an empty or one-point interval and infinity for
- *   an unbounded one.
+ * @brief The relative band, @f$2^{-40}@f$ of the scale, within which a
+ *   parallel constraint counts as satisfied or two facets as coincident
+ *   (far above the rounding of the offsets, far below @f$\tau@f$).
  */
-[[nodiscard]] inline double IntervalLength(
-    const ConstraintList<1>& list) noexcept {
-  double lower = -std::numeric_limits<double>::infinity();
-  double upper = std::numeric_limits<double>::infinity();
-  for (std::size_t i = 0; i < list.count; ++i) {
-    const Constraint<1>& h = list.items[i];
-    if (h.normal[0] > 0.0) {
-      upper = std::fmin(upper, h.offset / h.normal[0]);
-    } else {
-      lower = std::fmax(lower, h.offset / h.normal[0]);
-    }
-  }
-  if (!(upper > lower)) {
-    return 0.0;
-  }
-  return upper - lower;
-}
+inline constexpr double kCoincidenceBand = 0x1p-40;
 
 /**
- * @brief Whether two constraints have opposite normals (Aligned) and
- *   @f$c_i + c_j@f$ at most the sum of their uncertainties, so that their
- *   set is flat or empty.
- * @param[in] list The constraints.
- * @return True for such a pair.
+ * @brief The affine frame @f$x = o + B z@f$ of a subspace of dimension
+ *   @f$K@f$ in @f$\mathbb{R}^D@f$, used to report the vertices met.
  */
-template <std::size_t Dim>
-[[nodiscard]] inline bool FlatOrEmpty(
-    const ConstraintList<Dim>& list) noexcept {
-  for (std::size_t i = 0; i < list.count; ++i) {
-    for (std::size_t j = i + 1; j < list.count; ++j) {
-      const Constraint<Dim>& a = list.items[i];
-      const Constraint<Dim>& b = list.items[j];
-      if (Aligned(a.normal, b.normal, -1.0) &&
-          a.offset + b.offset <= a.slack + b.slack) {
-        return true;
+template <std::size_t D, std::size_t K>
+struct LasserreFrame {
+  GeometryPoint<D> origin{};                ///< @f$o@f$.
+  std::array<GeometryPoint<D>, K> basis{};  ///< The columns of @f$B@f$.
+};
+
+/**
+ * @brief The running state of one pass: the bounding box of the vertices
+ *   met and whether an unbounded interval was met.
+ */
+template <std::size_t D>
+struct LasserreState {
+  GeometryPoint<D> low{};   ///< The lower corner of the vertices met.
+  GeometryPoint<D> high{};  ///< The upper corner of the vertices met.
+  bool any = false;         ///< Whether a vertex was met.
+  bool unbounded = false;   ///< Whether an unbounded interval was met.
+  double band = 0.0;        ///< The absolute coincidence band.
+};
+
+/**
+ * @brief An orthonormal basis of the complement of a unit vector of
+ *   @f$\mathbb{R}^K@f$, @f$K = 2, 3@f$.
+ * @param[in] a The unit vector.
+ * @return @f$K - 1@f$ orthonormal vectors orthogonal to @f$a@f$.
+ */
+template <std::size_t K>
+[[nodiscard]] inline std::array<GeometryPoint<K>, K - 1> Complement(
+    const GeometryPoint<K>& a) noexcept {
+  std::array<GeometryPoint<K>, K - 1> e{};
+  if constexpr (K == 2) {
+    e[0] = {-a[1], a[0]};
+  } else {
+    // Cross a with the axis of its smallest component (well conditioned).
+    std::size_t m = 0;
+    for (std::size_t k = 1; k < 3; ++k) {
+      if (std::fabs(a[k]) < std::fabs(a[m])) {
+        m = k;
       }
     }
+    GeometryPoint<3> axis{};
+    axis[m] = 1.0;
+    const GeometryPoint<3> u = Cross(a, axis);
+    e[0] = Scale(u, 1.0 / Norm(u));
+    e[1] = Cross(a, e[0]);
   }
-  return false;
+  return e;
 }
 
 /**
- * @brief Merges parallel constraints: the constraints are grouped by the
- *   connected components of the relation Aligned (same direction), which
- *   is not transitive, and each group is replaced by its member with the
- *   smallest offset (the first of equal ones), at the place of the
- *   group's first member. The kept constraints are pairwise not Aligned;
- *   the normals within a group differ by at most @f$(m - 1)\, 2^{-40}@f$
- *   in each component for @f$m@f$ members.
- * @param[in] list The constraints.
- * @return The merged constraints.
+ * @brief Records a vertex in the pass state.
+ * @param[in] x The vertex.
+ * @param[in,out] state The pass state.
  */
-template <std::size_t Dim>
-[[nodiscard]] ConstraintList<Dim> Merge(
-    const ConstraintList<Dim>& list) noexcept {
-  // group[i]: the first member of i's component (labels propagated until
-  // stable: at most count passes).
-  std::array<std::size_t, kPolytopeMaxFacets> group{};
-  for (std::size_t i = 0; i < list.count; ++i) {
-    group[i] = i;
+template <std::size_t D>
+inline void RecordVertex(const GeometryPoint<D>& x,
+                         LasserreState<D>& state) noexcept {
+  for (std::size_t k = 0; k < D; ++k) {
+    state.low[k] = state.any ? std::min(state.low[k], x[k]) : x[k];
+    state.high[k] = state.any ? std::max(state.high[k], x[k]) : x[k];
   }
-  for (bool changed = true; changed;) {
-    changed = false;
-    for (std::size_t i = 0; i < list.count; ++i) {
-      for (std::size_t j = i + 1; j < list.count; ++j) {
-        if (group[i] != group[j] &&
-            Aligned(list.items[i].normal, list.items[j].normal, 1.0)) {
-          const std::size_t low = std::min(group[i], group[j]);
-          group[i] = low;
-          group[j] = low;
-          changed = true;
-        }
-      }
-    }
-  }
-  ConstraintList<Dim> kept;
-  for (std::size_t i = 0; i < list.count; ++i) {
-    if (group[i] != i) {
+  state.any = true;
+}
+
+/**
+ * @brief The length of the interval @f$\{z : a_j z \le c_j\}@f$ (the base
+ *   of the recursion), recording its ends as vertices.
+ * @param[in] cons The constraints, @f$a_j = \pm 1@f$, none infeasible and
+ *   parallel.
+ * @param[in] m Their number.
+ * @param[in] frame The frame of the line.
+ * @param[in,out] state The pass state.
+ * @return The length (0 for an empty interval; meaningless when
+ *   `state.unbounded` was set).
+ */
+template <std::size_t D>
+[[nodiscard]] double LasserreInterval(const LasserreConstraint<1>* cons,
+                                      std::size_t m,
+                                      const LasserreFrame<D, 1>& frame,
+                                      LasserreState<D>& state) noexcept {
+  double lo = -std::numeric_limits<double>::infinity();
+  double hi = std::numeric_limits<double>::infinity();
+  for (std::size_t j = 0; j < m; ++j) {
+    if (cons[j].parallel) {
       continue;
     }
-    std::size_t best = i;
-    for (std::size_t j = i + 1; j < list.count; ++j) {
-      if (group[j] == i && list.items[j].offset < list.items[best].offset) {
-        best = j;
-      }
+    if (cons[j].a[0] > 0.0) {
+      hi = std::min(hi, cons[j].c);
+    } else {
+      lo = std::max(lo, -cons[j].c);
     }
-    kept.items[kept.count++] = list.items[best];
   }
-  return kept;
+  if (std::isinf(lo) || std::isinf(hi)) {
+    state.unbounded = true;
+    return 0.0;
+  }
+  if (!(hi > lo)) {
+    return 0.0;
+  }
+  for (const double z : {lo, hi}) {
+    GeometryPoint<D> x = frame.origin;
+    for (std::size_t k = 0; k < D; ++k) {
+      x[k] += z * frame.basis[0][k];
+    }
+    RecordVertex(x, state);
+  }
+  return hi - lo;
 }
 
 /**
- * @brief The constraints on the hyperplane of constraint `i`, written in
- *   the coordinates other than `pivot`.
- *
- * A constraint whose normal is Aligned with that of `i` (either sign) is
- * parallel to the facet: it is dropped, or it empties the facet when
- * @f$c_j - c_i@f$ (same direction) or @f$c_j + c_i@f$ (opposite) is below
- * minus the sum of their uncertainties. Every other
- * constraint is restricted, normalised, and carries its uncertainty
- * @f$(s_j + |r| s_i) / |\text{reduced normal}|@f$.
- * @param[in] list The constraints.
- * @param[in] i The facet.
- * @param[in] pivot The eliminated coordinate, where @f$|n_{ik}|@f$ is
- *   largest.
- * @param[out] facet The constraints of the facet.
- * @return False when a parallel constraint empties the facet.
+ * @brief Restricts the constraints to the hyperplane of constraint @f$i@f$,
+ *   parametrised as @f$y = c_i a_i + E z@f$ with an orthonormal basis
+ *   @f$E@f$ of @f$a_i^\perp@f$: @f$(E^T a_j) \cdot z \le c_j - c_i (a_j
+ *   \cdot a_i)@f$, normalised, or parallel when @f$|E^T a_j|@f$ is at most
+ *   kParallelSine.
+ * @param[in] cons The constraints.
+ * @param[in] m Their number.
+ * @param[in] i The face's constraint, not parallel.
+ * @param[in] e The basis @f$E@f$.
+ * @param[in] band The coincidence band.
+ * @param[out] face The @f$m - 1@f$ restricted constraints.
+ * @return False when an earlier constraint coincides with constraint
+ *   @f$i@f$ (same direction and offset within the band), so that this face
+ *   is counted once, by the earlier one; true otherwise.
  */
-template <std::size_t Dim>
-[[nodiscard]] inline bool Restrict(const ConstraintList<Dim>& list,
-                                   std::size_t i, std::size_t pivot,
-                                   ConstraintList<Dim - 1>& facet) noexcept {
-  const Constraint<Dim>& on = list.items[i];
-  facet.count = 0;
-  for (std::size_t j = 0; j < list.count; ++j) {
+template <std::size_t K>
+[[nodiscard]] bool RestrictToFace(const LasserreConstraint<K>* cons,
+                                  std::size_t m, std::size_t i,
+                                  const std::array<GeometryPoint<K>, K - 1>& e,
+                                  double band,
+                                  LasserreConstraint<K - 1>* face) noexcept {
+  const GeometryPoint<K>& ai = cons[i].a;
+  bool first = true;
+  std::size_t n = 0;
+  for (std::size_t j = 0; j < m; ++j) {
     if (j == i) {
       continue;
     }
-    const Constraint<Dim>& h = list.items[j];
-    const double ratio = h.normal[pivot] / on.normal[pivot];
-    const double offset = h.offset - (ratio * on.offset);
-    const double slack = h.slack + (std::fabs(ratio) * on.slack);
-    GeometryPoint<Dim - 1> reduced{};
-    for (std::size_t k = 0, l = 0; k < Dim; ++k) {
-      if (k != pivot) {
-        reduced[l++] = h.normal[k] - (ratio * on.normal[k]);
-      }
-    }
-    // Parallel to the facet: judged on the offsets as in Merge() and
-    // FlatOrEmpty(), c_j - c_i (same direction) or c_j + c_i (opposite)
-    // below minus the sum of the uncertainties empties the facet.
-    const bool same = Aligned(on.normal, h.normal, 1.0);
-    if (same || Aligned(on.normal, h.normal, -1.0)) {
-      const double gap = same ? h.offset - on.offset : h.offset + on.offset;
-      if (gap < -(h.slack + on.slack)) {
-        return false;
-      }
+    LasserreConstraint<K - 1>& f = face[n++];
+    if (cons[j].parallel) {
+      f = {{}, cons[j].c, true};
       continue;
     }
-    const double norm = internal_kernels_shapes::Norm(reduced);
-    if (norm == 0.0) {
-      if (offset < -slack) {
-        return false;
+    const double cosine = Dot(cons[j].a, ai);
+    f.c = cons[j].c - (cons[i].c * cosine);
+    for (std::size_t k = 0; k + 1 < K; ++k) {
+      f.a[k] = Dot(e[k], cons[j].a);
+    }
+    const double len = Norm(f.a);
+    f.parallel = len <= kParallelSine;
+    if (f.parallel) {
+      if (cosine > 0.0 && std::fabs(f.c) <= band && j < i) {
+        first = false;
       }
-      continue;
+    } else {
+      f.a = Scale(f.a, 1.0 / len);
+      f.c /= len;
     }
-    Constraint<Dim - 1>& stored = facet.items[facet.count++];
-    for (std::size_t l = 0; l + 1 < Dim; ++l) {
-      stored.normal[l] = reduced[l] / norm;
-    }
-    stored.offset = offset / norm;
-    stored.slack = slack / norm;
   }
-  return true;
+  return first;
 }
 
 /**
- * @brief Lasserre's recursion (see the file description).
- * @param[in] input The constraints.
- * @return The volume, or a value that is not finite for an unbounded set.
+ * @brief The @f$K@f$-dimensional measure of @f$\{y : a_j \cdot y \le c_j\}@f$
+ *   by Lasserre's recursion, @f$\frac{1}{K} \sum_i c_i |F_i|@f$, recording
+ *   the vertices met in a pass state.
+ * @param[in] cons The constraints.
+ * @param[in] m Their number.
+ * @param[in] frame The frame of the subspace.
+ * @param[in,out] state The pass state.
+ * @return The measure (0 for an empty set; meaningless when
+ *   `state.unbounded` was set).
  */
-template <std::size_t Dim>
-[[nodiscard]] double Volume(const ConstraintList<Dim>& input) noexcept {
-  if constexpr (Dim == 1) {
-    return IntervalLength(input);
+template <std::size_t D, std::size_t K>
+[[nodiscard]] double LasserreMeasure(const LasserreConstraint<K>* cons,
+                                     std::size_t m,
+                                     const LasserreFrame<D, K>& frame,
+                                     LasserreState<D>& state) noexcept {
+  for (std::size_t j = 0; j < m; ++j) {
+    if (cons[j].parallel && cons[j].c < -state.band) {
+      return 0.0;  // An infeasible parallel constraint: the set is empty.
+    }
+  }
+  if constexpr (K == 1) {
+    return LasserreInterval<D>(cons, m, frame, state);
   } else {
-    const ConstraintList<Dim> list = Merge(input);
-    if (FlatOrEmpty(list)) {
-      return 0.0;
-    }
-    if (list.count == 0) {
-      return std::numeric_limits<double>::infinity();
-    }
     double total = 0.0;
-    for (std::size_t i = 0; i < list.count; ++i) {
-      const GeometryPoint<Dim>& n = list.items[i].normal;
-      std::size_t pivot = 0;
-      for (std::size_t k = 1; k < Dim; ++k) {
-        if (std::fabs(n[k]) > std::fabs(n[pivot])) {
-          pivot = k;
-        }
-      }
-      ConstraintList<Dim - 1> facet;
-      if (!Restrict(list, i, pivot, facet)) {
+    std::array<LasserreConstraint<K - 1>, kPolytopeMaxFacets> face{};
+    for (std::size_t i = 0; i < m; ++i) {
+      if (cons[i].parallel) {
         continue;
       }
-      const double area = Volume<Dim - 1>(facet);
-      if (area == 0.0) {
+      const std::array<GeometryPoint<K>, K - 1> e = Complement<K>(cons[i].a);
+      if (!RestrictToFace<K>(cons, m, i, e, state.band, face.data())) {
         continue;
       }
-      total += list.items[i].offset * area / std::fabs(n[pivot]);
+      LasserreFrame<D, K - 1> sub;
+      sub.origin = frame.origin;
+      for (std::size_t l = 0; l < K; ++l) {
+        for (std::size_t k = 0; k < D; ++k) {
+          sub.origin[k] += cons[i].c * cons[i].a[l] * frame.basis[l][k];
+        }
+      }
+      for (std::size_t b = 0; b + 1 < K; ++b) {
+        for (std::size_t k = 0; k < D; ++k) {
+          double sum = 0.0;
+          for (std::size_t l = 0; l < K; ++l) {
+            sum += e[b][l] * frame.basis[l][k];
+          }
+          sub.basis[b][k] = sum;
+        }
+      }
+      total +=
+          cons[i].c * LasserreMeasure<D, K - 1>(face.data(), m - 1, sub, state);
     }
-    return total / static_cast<double>(Dim);
+    return total / static_cast<double>(K);
   }
 }
 
 /**
- * @brief Solves the facet equations of Dim constraints whose unit normals
- *   are independent: the Householder factorisation of the matrix of the
- *   normals (as rows) has every diagonal entry above kGeometryTolerance in
- *   magnitude (the parallelism band of unit vectors).
- * @param[in] list The constraints.
- * @param[in] pick The indices of the Dim constraints.
- * @param[out] v The solution of @f$n_i \cdot v = c_i@f$, when solved.
- * @return False for normals within the band of dependence, or a solution
- *   that is not finite.
- */
-template <std::size_t Dim>
-[[nodiscard]] bool SolveRows(const ConstraintList<Dim>& list,
-                             const std::array<std::size_t, Dim>& pick,
-                             GeometryPoint<Dim>& v) noexcept {
-  namespace sh = internal_kernels_shapes;
-  std::array<GeometryPoint<Dim>, Dim> columns{};
-  GeometryPoint<Dim> offsets{};
-  for (std::size_t r = 0; r < Dim; ++r) {
-    for (std::size_t k = 0; k < Dim; ++k) {
-      columns[k][r] = list.items[pick[r]].normal[k];
-    }
-    offsets[r] = list.items[pick[r]].offset;
-  }
-  const sh::Qr<Dim> qr = sh::Factorise<Dim>(columns, Dim, false);
-  if (!(sh::LeastPivot(qr, Dim) > kRelative)) {
-    return false;
-  }
-  v = sh::Solve(qr, offsets);
-  return sh::Finite(v);
-}
-
-/**
- * @brief A point inside or near the polytope: the mean of its vertices.
- *   Every set of Dim facet half-spaces whose
- *   normals are independent (SolveRows()) is solved, and a solution @f$v@f$ is
- * kept when it violates no half-space by more than @f$2^{-40} (|c_i| + \sum_k
- * |n_{ik} v_k|)@f$, the size of the terms of that half-space's evaluation. The
- * cost grows as the number of such sets, @f$\binom{m}{D}@f$.
+ * @brief One pass of Lasserre's recursion about a reference point.
  * @param[in] polytope The polytope.
- * @param[out] vertices The number of vertices found.
- * @return The mean (a running mean, without overflow), or the origin when
- *   no vertex is found.
- */
-template <std::size_t Dim>
-[[nodiscard]] GeometryPoint<Dim> NearPoint(const Polytope<Dim>& polytope,
-                                           std::size_t& vertices) noexcept {
-  namespace sh = internal_kernels_shapes;
-  ConstraintList<Dim> list;
-  for (std::size_t i = 0; i < polytope.facet_count(); ++i) {
-    const Halfspace<Dim> h = *polytope.Facet(i);
-    list.items[i].normal = h.normal;
-    list.items[i].offset = h.offset;
-  }
-  list.count = polytope.facet_count();
-  const std::size_t m = list.count;
-  vertices = 0;
-  GeometryPoint<Dim> mean{};
-  if (m < Dim) {
-    return mean;
-  }
-  std::array<std::size_t, Dim> pick{};
-  for (std::size_t k = 0; k < Dim; ++k) {
-    pick[k] = k;
-  }
-  while (true) {
-    GeometryPoint<Dim> v{};
-    if (SolveRows(list, pick, v)) {
-      bool feasible = true;
-      for (std::size_t i = 0; i < m && feasible; ++i) {
-        const Constraint<Dim>& h = list.items[i];
-        double terms = std::fabs(h.offset);
-        for (std::size_t k = 0; k < Dim; ++k) {
-          terms += std::fabs(h.normal[k] * v[k]);
-        }
-        feasible = sh::Dot(h.normal, v) - h.offset <= kRelative * terms;
-      }
-      if (feasible) {
-        ++vertices;
-        for (std::size_t k = 0; k < Dim; ++k) {
-          mean[k] += (v[k] - mean[k]) / static_cast<double>(vertices);
-        }
-      }
-    }
-    // The next set in lexicographic order.
-    std::size_t k = Dim;
-    while (k > 0 && pick[k - 1] == m - Dim + (k - 1)) {
-      --k;
-    }
-    if (k == 0) {
-      break;
-    }
-    ++pick[k - 1];
-    for (std::size_t j = k; j < Dim; ++j) {
-      pick[j] = pick[j - 1] + 1;
-    }
-  }
-  return mean;
-}
-
-/**
- * @brief The measure about a point near the polytope, without the
- *   boundedness test of PolytopeMeasure().
- * @param[in] polytope The polytope.
- * @param[out] vertices The number of vertices NearPoint() found.
- * @return The volume, or a value that is not finite for an unbounded set.
- */
-template <std::size_t Dim>
-[[nodiscard]] double TranslatedVolume(const Polytope<Dim>& polytope,
-                                      std::size_t& vertices) noexcept {
-  const GeometryPoint<Dim> z = NearPoint(polytope, vertices);
-  ConstraintList<Dim> list;
-  for (std::size_t i = 0; i < polytope.facet_count(); ++i) {
-    const Halfspace<Dim> h = *polytope.Facet(i);
-    Constraint<Dim>& c = list.items[i];
-    const double shift = internal_kernels_shapes::Dot(h.normal, z);
-    c.normal = h.normal;
-    c.offset = h.offset - shift;
-    c.slack = (kOffsetRelative * std::fabs(h.offset)) +
-              (kOffsetRelative * std::fabs(shift));
-  }
-  list.count = polytope.facet_count();
-  return Volume<Dim>(list);
-}
-
-/**
- * @brief Whether the polar set @f$\{v : n_i \cdot v \le 1\}@f$ of the
- *   normals is bounded (its measure by TranslatedVolume() is finite): then the
- *   normals positively span the space and no direction recedes in the
- *   polytope.
- * @param[in] polytope The polytope.
- * @return True when the normals bound every direction.
- */
-template <std::size_t Dim>
-[[nodiscard]] bool NormalsBound(const Polytope<Dim>& polytope) noexcept {
-  std::array<Halfspace<Dim>, kPolytopeMaxFacets> polar{};
-  for (std::size_t i = 0; i < polytope.facet_count(); ++i) {
-    polar[i].normal = polytope.Facet(i)->normal;
-    polar[i].offset = 1.0;
-  }
-  const Polytope<Dim> q = PolytopeAccess::Adopt<Dim>(
-      std::span<const Halfspace<Dim>>(polar.data(), polytope.facet_count()));
-  std::size_t unused = 0;
-  return std::isfinite(TranslatedVolume(q, unused));
-}
-
-/// The largest number of vertices the measure enumerates.
-inline constexpr std::size_t kMaxVertices = 1024;
-
-/// The vertices of a polytope with the constraints tight at each.
-template <std::size_t Dim>
-struct VertexSet {
-  std::array<GeometryPoint<Dim>, kMaxVertices> points{};  ///< Vertices.
-  std::array<std::uint64_t, kMaxVertices> tight{};  ///< Bit j: constraint j
-                                                    ///< within the band.
-  std::size_t count = 0;                            ///< The number of vertices.
-  bool full = false;  ///< More than kMaxVertices were found.
-};
-
-/**
- * @brief The vertices of a polytope, each solved once from a set of Dim
- *   constraints (SolveRows()) and kept when no constraint is violated by
- *   more than the band; a vertex whose set of constraints within the band
- *   equals that of a kept one is the same vertex and is not kept again.
- *   Every face uses these same points, so adjacent facets agree on their
- *   common vertices.
- * @param[in] list The constraints (unit normals).
- * @param[in] band The band @f$\epsilon S@f$.
- * @param[out] set The vertices.
- */
-template <std::size_t Dim>
-void Enumerate(const ConstraintList<Dim>& list, double band,
-               VertexSet<Dim>& set) noexcept {
-  namespace sh = internal_kernels_shapes;
-  set.count = 0;
-  set.full = false;
-  const std::size_t m = list.count;
-  if (m < Dim) {
-    return;
-  }
-  std::array<std::size_t, Dim> pick{};
-  for (std::size_t k = 0; k < Dim; ++k) {
-    pick[k] = k;
-  }
-  while (true) {
-    GeometryPoint<Dim> v{};
-    if (SolveRows(list, pick, v)) {
-      std::uint64_t tight = 0;
-      bool feasible = true;
-      for (std::size_t i = 0; i < m && feasible; ++i) {
-        const double r =
-            sh::Dot(list.items[i].normal, v) - list.items[i].offset;
-        feasible = r <= band;
-        if (std::fabs(r) <= band) {
-          tight |= std::uint64_t{1} << i;
-        }
-      }
-      bool known = false;
-      for (std::size_t q = 0; q < set.count && !known; ++q) {
-        known = set.tight[q] == tight;
-      }
-      if (feasible && !known) {
-        if (set.count == kMaxVertices) {
-          set.full = true;
-          return;
-        }
-        set.points[set.count] = v;
-        set.tight[set.count] = tight;
-        ++set.count;
-      }
-    }
-    std::size_t k = Dim;
-    while (k > 0 && pick[k - 1] == m - Dim + (k - 1)) {
-      --k;
-    }
-    if (k == 0) {
-      break;
-    }
-    ++pick[k - 1];
-    for (std::size_t j = k; j < Dim; ++j) {
-      pick[j] = pick[j - 1] + 1;
-    }
-  }
-}
-
-/**
- * @brief The distance from a point to the affine hull of a set of
- *   vertices, assumed of dimension `rank`: an orthonormal basis of
- *   `rank` differences is chosen greedily (the largest remaining
- *   difference first, Gram-Schmidt applied twice) and the remainder of
- *   @f$z - w_0@f$ measured.
- * @param[in] set The vertices.
- * @param[in] members Indices of the vertices.
- * @param[in] count Their number.
- * @param[in] z The point.
- * @param[in] rank The dimension of the hull.
- * @param[in] band A remainder at most this is a lower dimension.
- * @return The distance, or -1 when the hull has a lower dimension.
- */
-template <std::size_t Dim>
-[[nodiscard]] double DistanceToHull(
-    const VertexSet<Dim>& set,
-    const std::array<std::uint16_t, kMaxVertices>& members, std::size_t count,
-    const GeometryPoint<Dim>& z, std::size_t rank, double band) noexcept {
-  namespace sh = internal_kernels_shapes;
-  const GeometryPoint<Dim>& w0 = set.points[members[0]];
-  std::array<GeometryPoint<Dim>, Dim> basis{};
-  const auto remainder = [&basis](GeometryPoint<Dim> x, std::size_t used) {
-    for (int pass = 0; pass < 2; ++pass) {
-      for (std::size_t b = 0; b < used; ++b) {
-        const double c = sh::Dot(basis[b], x);
-        for (std::size_t k = 0; k < Dim; ++k) {
-          x[k] -= c * basis[b][k];
-        }
-      }
-    }
-    return x;
-  };
-  for (std::size_t r = 0; r < rank; ++r) {
-    double best = 0.0;
-    GeometryPoint<Dim> pick{};
-    for (std::size_t q = 1; q < count; ++q) {
-      const GeometryPoint<Dim> d =
-          remainder(sh::Subtract(set.points[members[q]], w0), r);
-      const double n = sh::Norm(d);
-      if (n > best) {
-        best = n;
-        pick = d;
-      }
-    }
-    if (!(best > band)) {
-      return -1.0;
-    }
-    for (std::size_t k = 0; k < Dim; ++k) {
-      basis[r][k] = pick[k] / best;
-    }
-  }
-  return sh::Norm(remainder(sh::Subtract(z, w0), rank));
-}
-
-/**
- * @brief The k-dimensional measure of the face of the vertices at which
- *   every constraint of `face` is tight: about the mean @f$z@f$ of its
- *   vertices, @f$\frac{1}{k} \sum_G h_G\, \mathrm{vol}_{k-1}(G)@f$ over its
- *   facets @f$G@f$ (the vertices at which one more constraint is tight,
- *   spanning dimension @f$k - 1@f$, each set counted once), @f$h_G@f$ the
- *   distance from @f$z@f$ to the hull of @f$G@f$; in one dimension the
- *   largest distance between two vertices.
- * @param[in] set The vertices.
- * @param[in] face The tight constraints of the face.
- * @param[in] k Its dimension.
- * @param[in] m The number of constraints.
- * @param[in] band The band.
+ * @param[in] origin The reference point @f$o@f$.
+ * @param[in,out] state The pass state (its band set by the caller).
  * @return The measure.
  */
 template <std::size_t Dim>
-[[nodiscard]] double FaceVolume(const VertexSet<Dim>& set, std::uint64_t face,
-                                std::size_t k, std::size_t m,
-                                double band) noexcept {
-  namespace sh = internal_kernels_shapes;
-  std::array<std::uint16_t, kMaxVertices> on{};
-  std::size_t count = 0;
-  for (std::size_t q = 0; q < set.count; ++q) {
-    if ((set.tight[q] & face) == face) {
-      on[count++] = static_cast<std::uint16_t>(q);
-    }
+[[nodiscard]] double LasserrePass(const Polytope<Dim>& polytope,
+                                  const GeometryPoint<Dim>& origin,
+                                  LasserreState<Dim>& state) noexcept {
+  std::array<LasserreConstraint<Dim>, kPolytopeMaxFacets> cons{};
+  const std::size_t m = polytope.facet_count();
+  for (std::size_t i = 0; i < m; ++i) {
+    const Halfspace<Dim> h = *polytope.Facet(i);
+    cons[i] = {h.normal, h.offset - Dot(h.normal, origin), false};
   }
-  if (count < k + 1) {
-    return 0.0;
+  LasserreFrame<Dim, Dim> frame;
+  frame.origin = origin;
+  for (std::size_t k = 0; k < Dim; ++k) {
+    frame.basis[k][k] = 1.0;
   }
-  if (k == 1) {
-    double length = 0.0;
-    for (std::size_t a = 0; a < count; ++a) {
-      for (std::size_t b = a + 1; b < count; ++b) {
-        length = std::fmax(length, sh::Norm(sh::Subtract(set.points[on[a]],
-                                                         set.points[on[b]])));
-      }
-    }
-    return length;
-  }
-  GeometryPoint<Dim> z{};
-  for (std::size_t q = 0; q < count; ++q) {
-    for (std::size_t c = 0; c < Dim; ++c) {
-      z[c] += (set.points[on[q]][c] - z[c]) / static_cast<double>(q + 1);
-    }
-  }
-  std::array<std::size_t, kPolytopeMaxFacets> taken{};
-  std::size_t taken_count = 0;
-  double total = 0.0;
-  for (std::size_t j = 0; j < m; ++j) {
-    const std::uint64_t bit = std::uint64_t{1} << j;
-    if ((face & bit) != 0) {
-      continue;
-    }
-    std::array<std::uint16_t, kMaxVertices> sub{};
-    std::size_t n = 0;
-    for (std::size_t q = 0; q < count; ++q) {
-      if ((set.tight[on[q]] & bit) != 0) {
-        sub[n++] = on[q];
-      }
-    }
-    if (n < k || n == count) {
-      continue;
-    }
-    // The same vertex set as an earlier facet: counted once.
-    bool repeated = false;
-    for (std::size_t t = 0; t < taken_count && !repeated; ++t) {
-      const std::uint64_t other = std::uint64_t{1} << taken[t];
-      repeated = true;
-      for (std::size_t q = 0; q < count && repeated; ++q) {
-        repeated = ((set.tight[on[q]] & bit) != 0) ==
-                   ((set.tight[on[q]] & other) != 0);
-      }
-    }
-    if (repeated) {
-      continue;
-    }
-    const double h = DistanceToHull(set, sub, n, z, k - 1, band);
-    if (h < 0.0) {
-      continue;  // not a facet of the face
-    }
-    taken[taken_count++] = j;
-    total += h * FaceVolume(set, face | bit, k - 1, m, band);
-  }
-  return total / static_cast<double>(k);
+  return LasserreMeasure<Dim, Dim>(cons.data(), m, frame, state);
 }
 
-/// A measure as a value and a power of two: @f$v 2^{e}@f$.
-struct ScaledVolume {
-  double value = 0.0;  ///< The measure of the scaled polytope.
-  int exponent = 0;    ///< The power of two.
-};
-
 /**
- * @brief The measure of a polytope translated to the mean @f$z@f$ of its
- *   vertices and scaled by a power of two @f$2^{-e}@f$ that brings its
- *   largest translated offset @f$|c_i - n_i \cdot z|@f$ (of the constraints
- *   kept by Merge()) into @f$[1/2, 1)@f$
- *   (the tolerances below are relative to that size, @f$S_z@f$, at most
- *   the scale of the call),
- *   so that neither the sum nor the result of the recursion overflows or
- *   underflows: the measure is @f$v\, 2^{eD}@f$.
+ * @brief The bounding box of a polytope's vertices (first pass of
+ *   PolytopeMeasure).
  * @param[in] polytope The polytope.
- * @param[out] volume The scaled measure.
- * @return OK, kInvalidArgument for a polytope whose normals do not bound
- *   every direction (NormalsBound()) and that no opposite pair makes flat
- *   or empty, or kShape for more than kMaxVertices vertices.
+ * @param[out] state The pass state: `any` is false for an empty polytope.
+ * @return OK, or kNumerical for an unbounded polytope.
  */
 template <std::size_t Dim>
-[[nodiscard]] Status ScaledMeasure(const Polytope<Dim>& polytope,
-                                   ScaledVolume& volume) noexcept {
-  namespace sh = internal_kernels_shapes;
-  // About the mean z of the vertices (NearPoint()), so that the result and
-  // the tolerances below do not depend on where the polytope lies.
-  std::size_t found = 0;
-  const GeometryPoint<Dim> z = NearPoint(polytope, found);
-  ConstraintList<Dim> list;
-  for (std::size_t i = 0; i < polytope.facet_count(); ++i) {
-    const Halfspace<Dim> h = *polytope.Facet(i);
-    list.items[i].normal = h.normal;
-    list.items[i].offset = h.offset - sh::Dot(h.normal, z);
+[[nodiscard]] Status VertexBox(const Polytope<Dim>& polytope,
+                               LasserreState<Dim>& state) noexcept {
+  state = {};
+  state.band = kCoincidenceBand * polytope.scale();
+  static_cast<void>(LasserrePass(polytope, GeometryPoint<Dim>{}, state));
+  if (state.unbounded) {
+    return Status(ErrorCode::kNumerical, "the polytope is unbounded");
   }
-  list.count = polytope.facet_count();
-  // The size S_z is taken after merging, so that a parallel bound beyond
-  // another (redundant) does not widen the band.
-  ConstraintList<Dim> merged = Merge(list);
-  double scale = 0.0;
-  for (std::size_t i = 0; i < merged.count; ++i) {
-    scale = std::fmax(scale, std::fabs(merged.items[i].offset));
-  }
-  const int e = scale > 0.0 ? sh::ExponentOf(scale) : 0;
-  const double band = kGeometryTolerance * std::ldexp(scale, -e);
-  for (std::size_t i = 0; i < merged.count; ++i) {
-    merged.items[i].offset = std::ldexp(merged.items[i].offset, -e);
-    merged.items[i].slack = band / 2.0;
-  }
-  volume = ScaledVolume{0.0, e};
-  if (FlatOrEmpty(merged)) {
-    return Status::Ok();
-  }
-  if (!NormalsBound(polytope)) {
-    return Status(ErrorCode::kInvalidArgument,
-                  "the polytope is unbounded (its normals do not bound "
-                  "every direction)");
-  }
-  VertexSet<Dim> set;
-  Enumerate(merged, band, set);
-  if (set.full) {
-    return Status(ErrorCode::kShape, "the polytope has too many vertices");
-  }
-  volume.value = FaceVolume(set, 0, Dim, merged.count, band);
   return Status::Ok();
 }
 
-}  // namespace internal_kernels_polytope
+}  // namespace internal_kernels_geometry
 
 /**
- * @brief The volume of a polytope (see the file description), at least 0.
- *
- * The cost grows as @f$\binom{m}{D}@f$ for @f$m@f$ facets.
+ * @brief The measure (length, area or volume) of a bounded polytope, by
+ *   Lasserre's recursion about the centre of the bounding box of its
+ *   vertices (found by a first pass about the origin). Accurate to
+ *   @f$\tau d^D@f$ for @f$q \ge \theta@f$ (see the file description); an
+ *   empty polytope measures 0.
  * @param[in] polytope The polytope.
- * @return The volume, rounded (0 for an empty or flat polytope; infinite
- *   or 0 only when the volume is beyond the range of doubles), or
- *   kInvalidArgument for a polytope whose normals do not bound every
- *   direction (unbounded, or empty without an opposite pair of facets
- *   showing it), or kShape for more than 1024 vertices.
+ * @return The measure, or kNumerical when the polytope is unbounded (or,
+ *   below the shape threshold, may be taken as such).
  * @ingroup imce_kernels
  */
 template <std::size_t Dim>
-  requires(Dim >= 1 && Dim <= kGeometryMaxDimension)
+  requires GeometryDimension<Dim>
 [[nodiscard]] Result<double> PolytopeMeasure(
     const Polytope<Dim>& polytope) noexcept {
-  internal_kernels_polytope::ScaledVolume volume;
-  if (Status s = internal_kernels_polytope::ScaledMeasure(polytope, volume);
-      !s.ok()) {
+  namespace g = internal_kernels_geometry;
+  g::LasserreState<Dim> box;
+  const Status s = g::VertexBox(polytope, box);
+  if (!s.ok()) {
     return s;
   }
-  return std::ldexp(volume.value, volume.exponent * static_cast<int>(Dim));
+  if (!box.any) {
+    return 0.0;
+  }
+  GeometryPoint<Dim> centre{};
+  for (std::size_t k = 0; k < Dim; ++k) {
+    centre[k] = box.low[k] + (0.5 * (box.high[k] - box.low[k]));
+  }
+  g::LasserreState<Dim> state;
+  state.band = box.band;
+  const double v = g::LasserrePass(polytope, centre, state);
+  if (state.unbounded) {
+    return Status(ErrorCode::kNumerical, "the polytope is unbounded");
+  }
+  return std::max(0.0, v);
 }
 
 /**
- * @brief The radial coordinate map of a bounded polytope from the unit
- *   ball, about an interior point @f$p@f$; made by MakePolytopeMap().
- *
- * With the gauge
- * @f$g(v) = \max_i n_i \cdot v / (c_i - n_i \cdot p)@f$ (positive for
- * @f$v \ne 0@f$ when the polytope is bounded), the map is
- * @f$x = p + u\, |y| / g(u) = p + y / g(u)@f$ with the unit direction
- * @f$u = y / |y|@f$ (and @f$p@f$ for @f$y = 0@f$), and its inverse
- * @f$y = u\, |x - p|\, g(u) = (x - p)\, g(u)@f$ with
- * @f$u = (x - p) / |x - p|@f$, both evaluated in the second form: a
- * homeomorphism of the unit ball onto the polytope that takes the unit
- * sphere onto the boundary and is linear on each ray from @f$p@f$. The
- * gauge is evaluated only on unit directions (normalised as in
- * MakePolytope()), and the centre is farther than the band @f$\epsilon S@f$
- * from every facet hyperplane, @f$S@f$ the largest magnitude of the
- * normalised offsets and the centre, so each of its ratios is at most
- * @f$1 / (\epsilon S)@f$ in magnitude.
- * @tparam Dim The dimension, from 1 to kGeometryMaxDimension.
+ * @brief The radial map from the closed unit ball onto a bounded polytope
+ *   about an interior centre @f$c@f$: @f$x = c + u / \gamma(u / |u|)@f$,
+ *   linear on each ray, taking the unit sphere onto the boundary, with the
+ *   gauge @f$\gamma(v) = \max_i \hat n_i \cdot v / g_i@f$ and
+ *   @f$g_i = \hat b_i - \hat n_i \cdot c > 0@f$. Shape measure: see the
+ *   file description.
+ * @tparam Dim The dimension.
  * @ingroup imce_kernels
  */
 template <std::size_t Dim>
-  requires(Dim >= 1 && Dim <= kGeometryMaxDimension)
+  requires GeometryDimension<Dim>
 class PolytopeMap {
  public:
-  /// @return the centre @f$p@f$.
+  /** @return The centre @f$c@f$. */
   [[nodiscard]] const GeometryPoint<Dim>& centre() const noexcept {
     return centre_;
   }
 
   /**
-   * @brief The map from the unit ball.
-   * @param[in] y Reference coordinates, @f$|y| \le 1@f$ for the polytope.
-   * @return The point, or kInvalidArgument for coordinates outside the
-   *   domain.
+   * @brief The image of a reference point (any point in the domain; the
+   *   unit ball maps onto the polytope).
+   * @param[in] u The reference point.
+   * @return @f$x@f$, or kInvalidArgument.
    */
   [[nodiscard]] Result<GeometryPoint<Dim>> Map(
-      const GeometryPoint<Dim>& y) const noexcept {
-    if (!internal_kernels_shapes::InDomain(y)) {
-      return internal_kernels_shapes::OutsideDomain();
+      const GeometryPoint<Dim>& u) const noexcept {
+    namespace g = internal_kernels_geometry;
+    const Status s = g::CheckPoint(u);
+    if (!s.ok()) {
+      return s;
     }
-    GeometryPoint<Dim> unit{};
-    double unused = 0.0;
-    if (!internal_kernels_shapes::Normalise(y, 0.0, unit, unused)) {
-      return centre_;  // y = 0
+    const double n = g::Norm(u);
+    if (n == 0.0) {
+      return centre_;
     }
-    // p + u |y| / g(u) = p + y / g(u): no norm of y is formed.
-    const double gauge = Gauge(unit);
+    const double gauge = Gauge(g::Scale(u, 1.0 / n));
     GeometryPoint<Dim> x{};
     for (std::size_t k = 0; k < Dim; ++k) {
-      x[k] = centre_[k] + (y[k] / gauge);
+      x[k] = centre_[k] + (u[k] / gauge);
     }
     return x;
   }
 
   /**
-   * @brief The inverse map.
-   * @param[in] x A point.
-   * @return Its reference coordinates (norm at most 1 inside the polytope),
-   *   or kInvalidArgument for a point outside the domain.
+   * @brief The inverse of Map: @f$u = v\, \gamma(v / |v|)@f$ with
+   *   @f$v = x - c@f$.
+   * @param[in] x The point.
+   * @return @f$u@f$, or kInvalidArgument.
    */
   [[nodiscard]] Result<GeometryPoint<Dim>> Inverse(
       const GeometryPoint<Dim>& x) const noexcept {
-    if (!internal_kernels_shapes::InDomain(x)) {
-      return internal_kernels_shapes::OutsideDomain();
+    namespace g = internal_kernels_geometry;
+    const Status s = g::CheckPoint(x);
+    if (!s.ok()) {
+      return s;
     }
-    const GeometryPoint<Dim> v = internal_kernels_shapes::Subtract(x, centre_);
-    GeometryPoint<Dim> unit{};
-    double unused = 0.0;
-    GeometryPoint<Dim> y{};
-    if (!internal_kernels_shapes::Normalise(v, 0.0, unit, unused)) {
-      return y;  // x = p
+    const GeometryPoint<Dim> v = g::Sub(x, centre_);
+    const double n = g::Norm(v);
+    if (n == 0.0) {
+      return GeometryPoint<Dim>{};
     }
-    // u |v| g(u) = v g(u): no radius |v| g(u) is formed, so a component
-    // is infinite only when it is beyond the range itself.
-    const double gauge = Gauge(unit);
-    for (std::size_t k = 0; k < Dim; ++k) {
-      y[k] = v[k] * gauge;
-    }
-    return y;
+    return g::Scale(v, Gauge(g::Scale(v, 1.0 / n)));
   }
 
  private:
   template <std::size_t D>
-    requires(D >= 1 && D <= kGeometryMaxDimension)
+    requires GeometryDimension<D>
   friend Result<PolytopeMap<D>> MakePolytopeMap(
       const Polytope<D>& polytope, const GeometryPoint<D>& centre) noexcept;
 
-  PolytopeMap(const Polytope<Dim>& polytope,
-              const GeometryPoint<Dim>& centre) noexcept
-      : polytope_(polytope), centre_(centre) {
-    for (std::size_t i = 0; i < polytope_.facet_count(); ++i) {
-      const Halfspace<Dim> h = *polytope_.Facet(i);
-      distances_[i] =
-          h.offset - internal_kernels_shapes::Dot(h.normal, centre_);
-    }
-  }
-
-  // The gauge g(v) of the class description.
-  [[nodiscard]] double Gauge(const GeometryPoint<Dim>& v) const noexcept {
-    double gauge = -std::numeric_limits<double>::infinity();
-    for (std::size_t i = 0; i < polytope_.facet_count(); ++i) {
-      gauge = std::fmax(
-          gauge, internal_kernels_shapes::Dot(polytope_.Facet(i)->normal, v) /
-                     distances_[i]);
+  [[nodiscard]] double Gauge(const GeometryPoint<Dim>& d) const noexcept {
+    double gauge = 0.0;
+    for (std::size_t i = 0; i < count_; ++i) {
+      gauge = std::max(
+          gauge, internal_kernels_geometry::Dot(normals_[i], d) / gaps_[i]);
     }
     return gauge;
   }
 
-  Polytope<Dim> polytope_;
-  GeometryPoint<Dim> centre_;
-  std::array<double, kPolytopeMaxFacets> distances_{};
+  std::array<GeometryPoint<Dim>, kPolytopeMaxFacets> normals_{};
+  std::array<double, kPolytopeMaxFacets> gaps_{};
+  std::size_t count_ = 0;
+  GeometryPoint<Dim> centre_{};
 };
 
 /**
- * @brief The radial map of a bounded polytope about a point strictly
- *   inside it.
+ * @brief Makes the radial map of a bounded polytope about a centre.
  * @param[in] polytope The polytope.
- * @param[in] centre The centre @f$p@f$, farther than the band
- *   @f$\epsilon S@f$ inside every facet hyperplane: @f$c_i - n_i \cdot p >
- *   \epsilon S@f$ as computed, @f$S@f$ the largest magnitude of the
- *   normalised offsets and of @f$p@f$ (a centre on a facet, or within the
- *   band of one, is refused).
- * @return The map, or kInvalidArgument for a centre outside the domain, not
- *   inside beyond the band, a polytope that PolytopeMeasure() refuses
- *   (unbounded) or measures as 0 (flat), or one whose normals do not bound
- *   every direction (the polar set of the normals is unbounded).
+ * @param[in] centre The centre, strictly inside.
+ * @return The map; kInvalidArgument for a centre coordinate outside the
+ *   domain or a centre within @f$\tau S@f$ of a facet hyperplane or outside
+ *   (@f$S = \max(|c|_\infty, S_P)@f$); kNumerical for an unbounded
+ *   polytope.
  * @ingroup imce_kernels
  */
 template <std::size_t Dim>
-  requires(Dim >= 1 && Dim <= kGeometryMaxDimension)
+  requires GeometryDimension<Dim>
 [[nodiscard]] Result<PolytopeMap<Dim>> MakePolytopeMap(
     const Polytope<Dim>& polytope, const GeometryPoint<Dim>& centre) noexcept {
-  if (!internal_kernels_shapes::InDomain(centre)) {
-    return internal_kernels_shapes::OutsideDomain();
-  }
-  const double band =
-      kGeometryTolerance * std::fmax(polytope.OffsetScale(),
-                                     internal_kernels_shapes::MaxAbs(centre));
-  for (std::size_t i = 0; i < polytope.facet_count(); ++i) {
-    const Halfspace<Dim> h = *polytope.Facet(i);
-    if (!(h.offset - internal_kernels_shapes::Dot(h.normal, centre) > band)) {
-      return Status(ErrorCode::kInvalidArgument,
-                    "the centre is not inside the polytope beyond the band");
-    }
-  }
-  internal_kernels_polytope::ScaledVolume volume;
-  if (Status s = internal_kernels_polytope::ScaledMeasure(polytope, volume);
-      !s.ok()) {
+  namespace g = internal_kernels_geometry;
+  const Status s = g::CheckPoint(centre);
+  if (!s.ok()) {
     return s;
   }
-  if (!(volume.value > 0.0)) {
-    return Status(ErrorCode::kInvalidArgument, "the polytope is flat");
+  g::LasserreState<Dim> box;
+  const Status b = g::VertexBox(polytope, box);
+  if (!b.ok()) {
+    return b;
   }
-  return PolytopeMap<Dim>(polytope, centre);
+  const double scale = std::max(g::MaxAbs(centre), polytope.scale());
+  PolytopeMap<Dim> map;
+  map.centre_ = centre;
+  map.count_ = polytope.facet_count();
+  for (std::size_t i = 0; i < map.count_; ++i) {
+    const Halfspace<Dim> h = *polytope.Facet(i);
+    map.normals_[i] = h.normal;
+    map.gaps_[i] = h.offset - g::Dot(h.normal, centre);
+    if (!(map.gaps_[i] > kGeometryTolerance * scale)) {
+      return Status(ErrorCode::kInvalidArgument,
+                    "the centre is not strictly inside the polytope");
+    }
+  }
+  return map;
 }
 
 }  // namespace imce

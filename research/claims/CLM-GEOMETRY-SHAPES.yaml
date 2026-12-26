@@ -2,47 +2,37 @@ kind: Claim
 id: CLM-GEOMETRY-SHAPES
 context: CTX-K-GEOMETRY
 acceptance: A1
-statement: 'kernels.mesh.geometry (shapes.h, polytope.h, segment_intersection.h) gives, for a dimension
-  template parameter Dim from 1 to 16 (Sphere: 2 to 16; others do not compile), orthotopes, simplices, convex polytopes (at most 64 facet
-  half-spaces), balls and spheres with measure, outward unit normals (facet normals for orthotopes, simplices
-  and polytopes; the radial normal for balls and spheres), coordinate maps with their inverses (affine
-  from [0, 1]^Dim, exact at its corners; affine from the reference simplex, exact at its vertices; affine
-  from the unit ball; hyperspherical angles with their area element; for polytopes a radial map from the
-  unit ball about an interior point, linear on each ray and taking the unit sphere onto the boundary)
-  and point classification by a level function; and the intersection of a segment with a hyperplane (none,
-  a point or the whole segment), of two segments (none, a point or a collinear overlap) and of two convex
-  cells (the polytope of both facet lists), whose measure PolytopeMeasure gives from its vertices (each solved once by Householder QR about the
-  mean of the vertices, faces as sets of tight vertices, a pyramid recursion), with nearly parallel facets
-  merged by the parallel band of the numeric contract (CLM-GEOMETRY-CONTRACT), polytopes whose normals do
-  not bound every direction refused unless an opposite pair of facets makes them flat or empty (measure
-  0), and more than 1024 vertices refused with kShape (documented, not tested). The tests imce.kernels.mesh.geometry.shapes,
-  .polytope and .segment_intersection check these functions against values independent of the code: products
-  of dyadic sides; the shoelace and triple-product formulas; a 4D diagonal simplex and its image under
-  an integer shear of determinant 1; closed-form ball volumes for Dim 1 to 5 and sphere areas for Dim
-  2 to 5; pi^8 / 8! for the unit ball and 16 pi^8 / 8! for the unit sphere in 16 dimensions; cross
-  products; a hyperspherical parametrisation written in the test with finite-difference tangents; Gauss-Legendre
-  quadrature of the area element for Dim 2 to 4; cross-polytope volumes 2^Dim / Dim! for Dim 2 to 4; the
-  Irwin-Hall volume of a unit cube below sum x = s for Dim 2 to 4; the octagon 2 sqrt 2 - 2 and the hexagon
-  sqrt 3 / 2; a thin triangle of area 0.005 at 2^29; a rectangle of area 2^170 at y = 2^100 alone and
-  with a parallel or a slanted redundant bound; the cube [0, 2^341]^3 of volume 2^1023 and its axis map;
-  a 16D simplex whose partial-pivot elimination would grow by 2^14, against its exact rational inverse
-  image and determinant; a tetrahedron facet through nearly collinear vertices, the plane x = 1; ray exits computed in the test from half-spaces written
-  there or by bisection on the 1-norm; and hand-derived intersection parameters and points in 1D to 4D;
-  with the tolerances named in the tests. The cases include measures, normals and offsets, exact corner
-  and vertex maps, map-inverse round trips, barycentric coordinates, classification inside, on and outside;
-  measures of cells with sides from 2^-500 to 2^500 whose unscaled intermediate products would overflow;
-  repeated, rescaled, redundant and nearly coincident facets in every order tested, with the merged offset
-  the tightest; translated cells; empty, touching and flat polytopes of measure 0; the polar boundedness
-  test (bounded for a box, a triangle and a cross-polytope; unbounded for a half-strip, a cone and a slab);
-  crossings, T junctions, shared ends (returned exactly), collinear overlaps, touching, disjoint and parallel
-  segments, nearly parallel segments sharing an end in five orders, skew segments in 3D and 4D, nearest pairs at either end of the second segment, small crossing
-  angles near 2^-30 with reversed and exchanged segments, and perpendicular crossings at scales 2^300
-  and 2^-300 and at the limit 2^500. They also check each refusal of this item with its code: empty or
-  reversed box sides, non-positive radii, zero normals, normalised offsets beyond 2^500, more than 64
-  facets (kShape), facet indices out of range (kIndex), unbounded polytopes (including the z axis in 3D) and map centres not strictly
-  inside, the normal and the angles at the centre. imce.kernels.mesh.geometry.no_exceptions compiles every
-  public template in 2D and 3D (the static_assert in .shapes shows 17 dimensions refused) with exceptions disabled and .docs finds no Doxygen warning. The tests
-  show these cases; they are not a proof for every input.'
+statement: 'kernels.mesh.geometry (shapes.h, polytope.h, segment_intersection.h) gives, in dimensions
+  1 to 3 (spheres 2 and 3): orthotopes, simplices, convex polytopes of 1 to 32 half-spaces, balls and
+  spheres with their measure (PolytopeMeasure by Lasserre''s recursion about the centre of the vertex
+  bounding box; an empty polytope measures 0; an unbounded one is refused with kNumerical), outward unit
+  normals (facet normals of orthotopes and simplices, radial normals of balls and spheres; the centre is
+  refused with kNumerical), coordinate maps with their inverses (affine from [0, 1]^D for orthotopes,
+  affine from the reference simplex with barycentric coordinates for simplices, affine from the unit
+  ball for balls, polar and spherical angles with their area element for spheres, and for a bounded
+  polytope the radial map from the unit ball about an interior centre, linear on each ray), point
+  classification by a level function (largest signed distance to a facet hyperplane, or distance to
+  the centre minus the radius); the intersection of a segment with a hyperplane (none, a point or the
+  whole segment), of two segments (none, a point or a collinear common segment), and of two convex
+  cells (IntersectPolytopes: the polytope of both half-space lists; ToPolytope turns orthotopes and
+  simplices into polytopes). The tests imce.kernels.mesh.geometry.shapes, .polytope and
+  .segment_intersection exercise every function: on the reference cases of CLM-GEOMETRY-CONTRACT, and
+  on hand-derived cases written from the definitions: exact box measures, normals, corner maps and
+  levels; the unit triangle (measure 1/2, normals, inverse, barycentric coordinates, classification);
+  the closed forms 32 pi / 3 and 16 pi for a ball and a sphere of radius 2, the north pole''s angles;
+  a box and a tetrahedron as half-spaces (8 and 1/6); the intersection [1, 2]^2 of [0, 2]^2 and
+  [1, 3]^2 and the regular octagon 2 (sqrt 2 - 1) of a unit square and its 45-degree rotation;
+  separated cells (measure 0), touching cells (at most 1e-15), repeated and rescaled facets (unit
+  square, measure 1); a half-plane, a strip, a wedge and a 3D slab refused as unbounded; the radial map
+  of [-1, 1]^2 (corner, axis point, centre, inverse); segment-plane crossing, lying in, touching at an
+  end (returned exactly) and missing; crossing, shared-end (exact for non-dyadic ends), skew and
+  perpendicular 3D segments; collinear overlap, touching and separated segments in 1D and 2D and
+  parallel segments one unit apart; and the refusals with kIndex (facet indices), kShape (0 or more
+  than 32 half-spaces, also for an intersection) and kInvalidArgument (empty or reversed box sides,
+  non-positive radii, zero normals, normalised offsets beyond 2^152, map centres outside or within the
+  band of a facet). imce.kernels.mesh.geometry.no_exceptions instantiates every public template in 1D,
+  2D and 3D with exceptions disabled, and .docs finds no Doxygen warning. The tests show these cases;
+  they are not a proof for every input.'
 status: proposed
 inputs:
 - kernels/mesh/geometry
