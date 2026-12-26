@@ -3,7 +3,7 @@
     "CLM-SCALARS-TYPES-VIEWS": {
       "acceptance": "A1",
       "input_hashes": {
-        "claim": "b2fb9df48f6a6872f9acf4bb1cf7465ab0261fc21aa8860e6ed461930e6341c3",
+        "claim": "2ee746d81b4d5ea3db86568d8c002f16474d53422511251217b913bb26c96e5b",
         "foundation": "1218dc95056e623334b11d9fa493081424649c41bb6db62846d6d843c7cd7409",
         "foundation/array": "a72473604e8a5de543299562d2f29caf3f8b12ad41f4423897d0af4f5b34cddf",
         "foundation/array/scalars": "5c370f8f7ff1c7afaa78cb974e38f79684b310a7a0ac4fcc327c57175694fea9"
@@ -12,14 +12,14 @@
       "status": "verified"
     }
   },
-  "commit": "9a390f8368d4e5966ea684e28193b9cfeced586c",
+  "commit": "d3507228e8ae66a745782c0f5c47f00583298db7",
   "context": "CTX-F-SCALARS",
   "context_hash": "09e12ed5a050340f272aa33d29937c31f885efad8305a7291fa6c81d828f4d22",
   "evidence": {
-    "EVD-SCALARS-DEBUG-CLANG-1": {
+    "EVD-SCALARS-DEBUG-CLANG-2": {
       "by": "claude",
       "sources": [
-        "52acae2bd3043e15db758d88ff079bb821db7e5a2184bdcdaf6108dcb50815ab"
+        "2bc5beccad3bcce18e218fed0b59ef6937bc6e320d73c57453e620ea670f6247"
       ],
       "tested_inputs": {
         "foundation": "1218dc95056e623334b11d9fa493081424649c41bb6db62846d6d843c7cd7409",
@@ -29,10 +29,10 @@
       "type": "test",
       "verdict": "pass"
     },
-    "EVD-SCALARS-DEBUG-GCC-1": {
+    "EVD-SCALARS-DEBUG-GCC-2": {
       "by": "claude",
       "sources": [
-        "cb6361af02b78966f5152b98df8ad19d777079f08c7514586893c4a62a4ade9b"
+        "6713575fdfb6024e66f0443f9cd54f033f4672f88587aaeebbd7bd6ae53a8d93"
       ],
       "tested_inputs": {
         "foundation": "1218dc95056e623334b11d9fa493081424649c41bb6db62846d6d843c7cd7409",
@@ -42,23 +42,10 @@
       "type": "test",
       "verdict": "pass"
     },
-    "EVD-SCALARS-DEVICE-1": {
+    "EVD-SCALARS-DEVICE-6": {
       "by": "claude",
       "sources": [
-        "a40444540caff627fc3586ab468f92cc42519c52b88b9be0879f6b38724345cc"
-      ],
-      "tested_inputs": {
-        "foundation": "1218dc95056e623334b11d9fa493081424649c41bb6db62846d6d843c7cd7409",
-        "foundation/array": "a72473604e8a5de543299562d2f29caf3f8b12ad41f4423897d0af4f5b34cddf",
-        "foundation/array/scalars": "5c370f8f7ff1c7afaa78cb974e38f79684b310a7a0ac4fcc327c57175694fea9"
-      },
-      "type": "device",
-      "verdict": "pass"
-    },
-    "EVD-SCALARS-RELEASE-CLANG-1": {
-      "by": "claude",
-      "sources": [
-        "288928b05627fb3e70c5bb9fb9b192ccdff039369d4f0ca61b83a4a840dff261"
+        "52b432415c800a2f149ed4cbaf5970e3b0c6192bac255df2c55443b4415295a2"
       ],
       "tested_inputs": {
         "foundation": "1218dc95056e623334b11d9fa493081424649c41bb6db62846d6d843c7cd7409",
@@ -68,10 +55,10 @@
       "type": "test",
       "verdict": "pass"
     },
-    "EVD-SCALARS-RELEASE-GCC-1": {
+    "EVD-SCALARS-RELEASE-CLANG-2": {
       "by": "claude",
       "sources": [
-        "07cdd6ce34f52c95588ada25cd4573b143871117baa739ba77e6c8530ba578c6"
+        "01ccecaf71581808b0ec6c58c0231c80433dbd6c53866648eaab0ab1bf52f446"
       ],
       "tested_inputs": {
         "foundation": "1218dc95056e623334b11d9fa493081424649c41bb6db62846d6d843c7cd7409",
@@ -81,10 +68,23 @@
       "type": "test",
       "verdict": "pass"
     },
-    "EVD-SCALARS-REVIEW-2": {
+    "EVD-SCALARS-RELEASE-GCC-2": {
+      "by": "claude",
+      "sources": [
+        "a955384d8e813cc362fd904893a58017d38cb267ebd4e792e3bf1168911b7c56"
+      ],
+      "tested_inputs": {
+        "foundation": "1218dc95056e623334b11d9fa493081424649c41bb6db62846d6d843c7cd7409",
+        "foundation/array": "a72473604e8a5de543299562d2f29caf3f8b12ad41f4423897d0af4f5b34cddf",
+        "foundation/array/scalars": "5c370f8f7ff1c7afaa78cb974e38f79684b310a7a0ac4fcc327c57175694fea9"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-SCALARS-REVIEW-3": {
       "by": "codex",
       "sources": [
-        "768f23e931cebf23c2d95477ceaa8f63c601b3a7f4ba8f602e870c963a97a979"
+        "dc4fbc5bf3f1ab76bb3cfaf1851e17431c729625ff742e723f537b5a62cf3f57"
       ],
       "tested_inputs": {
         "foundation/array/scalars": "5c370f8f7ff1c7afaa78cb974e38f79684b310a7a0ac4fcc327c57175694fea9"
@@ -97,13 +97,13 @@
     "foundation/array/scalars": "5c370f8f7ff1c7afaa78cb974e38f79684b310a7a0ac4fcc327c57175694fea9"
   },
   "gate": "M0",
-  "glued_at": "2026-12-23T14:07:35+00:00",
+  "glued_at": "2026-12-25T13:20:05+00:00",
   "implementer": "claude",
   "input_exports": {
     "CTX-F-ARRAY": "6a17f0e750e01c230873878b941c8daee1f95518e09e6d2d70fbe669eefb8784",
-    "CTX-SCOPE-2": "33278ea087e726699dbfb49f7b3cf09555bb7e26ae81262d1588c0ebeea94ab0"
+    "CTX-SCOPE-2": "93506356488c31178af37485d4681fca99c18762337fae856813b8fcfb89dffb"
   },
-  "manifest_hash": "d719a645a2926b29da7ed9de01e76df32db01dc8642652668393b844c4e3fc45",
+  "manifest_hash": "3bdf53143fd41e3daf692638beb9d8f90e08ce934199aa3a2b8d9bc2b9978a92",
   "outputs": {
     "foundation/array/scalars": "5c370f8f7ff1c7afaa78cb974e38f79684b310a7a0ac4fcc327c57175694fea9"
   },

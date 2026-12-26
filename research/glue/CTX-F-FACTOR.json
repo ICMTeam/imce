@@ -1,0 +1,205 @@
+{
+  "claims": {
+    "CLM-FACTOR-CUSPARSE": {
+      "acceptance": "A3",
+      "input_hashes": {
+        "claim": "813add6dcc1d879ac72eab23f7ebb14dff10117332853d49e58eb50cf2493f7e",
+        "docs/dependencies.json": "6c3ab1d920b7ba537cd7635c558107ed0007d7065ffc4a67894dc198bda62676",
+        "foundation": "febc489fc7bbaa22cd11d9af6318bee79aeaf793f04e5ed9f7bf6ab1e4cbb4e6",
+        "foundation/linalg": "10acb38d8e35f283b277d0510c7585795c9967c33028ee4e164ea83720d8f509",
+        "foundation/linalg/factor": "5c0ca4368856f7e526676e9c9266975bb54215868baa9ebe7d3f50e8511ab4a9",
+        "foundation/sparse": "63becb138083f9f7404ee9229a6407b92728870c8371b96a8e141979b0b69e9e",
+        "foundation/sparse/cusparse": "9947dfe8b6f292d5df3acb26df2ce9c1fa332cf3b07880592e2764c3eeb2a16f"
+      },
+      "statement": "sparse_cusparse.h (foundation/sparse/cusparse) is an optional cuSPARSE provider of foundation.sparse (ADR 0016), built only with the CMake option IMCE_WITH_CUSPARSE (OFF by default; refused at configure time without the CUDA runtime) and recorded in docs/dependencies.json (cuSPARSE 12.0 from the CUDA Toolkit, CUDA::cusparse, linked dynamically). CusparseMv, CusparseMm and CusparseTriangularSolve take the arguments of SparseMv, SparseMm and SparseTriangularSolve (float, double, Complex<float>, Complex<double>, CSR with 64-bit indices) and compute them on the device with cusparseSpMV, cusparseSpMM and cusparseSpSV, completing before they return; CusparseProviderBuilt tells whether the provider is built. They are separate routines: sparse_blas.h (CTX-F-SPARSE) is unchanged and always runs the IMCE kernels, so the provider is chosen by calling these routines, not by a selection inside sparse_blas.h. The checks of sparse_blas.h come first with its error codes, then a layout cuSPARSE cannot describe (a strided vector with more than one element, a dense matrix that is neither column-major nor row-major with a leading dimension, or B and C without a common order, where a dimension of extent 1 has either stride and a matrix without elements has both orders) is refused with kInvalidArgument, any call without the provider with kUnavailable, and host operands with kMemoryAccess; a refusal writes nothing. The conventions of sparse_blas.h for alpha = 0, beta = 0, alpha = 0 with beta = 1 (NaN in C kept), a matrix without entries, a product without columns, the unused triangle and a unit diagonal hold (cusparse_test.cc, exact small-integer data, entries that must not be read set to NaN). cusparse_parity_test.cc shows, on pseudo-random data that round, that the results of the provider and of the IMCE device kernels each satisfy the bound stated in sparse_blas.h (products gamma(k_r + 6), triangular solve residual gamma(k_r + 10)), evaluated in long double, and agree within twice the product bound, or, for the solve, within |T^-1| times the sum of the two residual bounds. These tests pass in the CUDA release build with IMCE_WITH_CUSPARSE=ON (CUDA 13.3, RTX 3060, sm_86); in the CUDA builds without the provider and in the CPU builds the tests check the refusals. Agreement is within the stated bounds, not bitwise.",
+      "status": "verified"
+    },
+    "CLM-FACTOR-PROVIDERS": {
+      "acceptance": "A2",
+      "input_hashes": {
+        "claim": "d8798932ae088a247790cdf19d89b44d58c43e25bfa7b77f7c8b05d0f1232974",
+        "docs/dependencies.json": "6c3ab1d920b7ba537cd7635c558107ed0007d7065ffc4a67894dc198bda62676",
+        "foundation": "febc489fc7bbaa22cd11d9af6318bee79aeaf793f04e5ed9f7bf6ab1e4cbb4e6",
+        "foundation/linalg": "10acb38d8e35f283b277d0510c7585795c9967c33028ee4e164ea83720d8f509",
+        "foundation/linalg/factor": "5c0ca4368856f7e526676e9c9266975bb54215868baa9ebe7d3f50e8511ab4a9",
+        "foundation/sparse": "63becb138083f9f7404ee9229a6407b92728870c8371b96a8e141979b0b69e9e",
+        "foundation/sparse/cusparse": "9947dfe8b6f292d5df3acb26df2ce9c1fa332cf3b07880592e2764c3eeb2a16f"
+      },
+      "statement": "LAPACK (host, CMake option IMCE_WITH_LAPACK) and cuSOLVER (device, IMCE_WITH_CUSOLVER, CUDA build) are optional providers of dense_factor.h (ADR 0016), both OFF by default, with entries in docs/dependencies.json (providers: LAPACK 3.11, found with find_package(LAPACK); cuSOLVER 12.0 from the CUDA Toolkit, CUDA::cusolver, linked dynamically). LAPACK serves every routine through its LP64 interface (extents and leading dimensions above INT_MAX refused with kOverflow before any write); cuSOLVER serves LuFactor, LuSolve, CholeskyFactor, CholeskySolve, QrFactor, QrApplyQ, SingularValues and Svd with rows >= cols, and SymmetricEigen, and the other routines refuse device operands with kUnsupported. FactorProviderBuilt, SelectFactorProvider and SelectedFactorProvider report and select the provider of each space; a built provider is the default of its space. The singular threshold and the input checks are applied by the IMCE code to every provider. factor_parity_test.cc shows, on the same inputs, the matrix families and bounds stated at the top of that test: matrices U diag(sigma) V^T and Q diag(lambda) Q^T with sigma or |lambda| spread over [1, 10] for the solves, inverses, determinants, QR and least squares (k = ||A||_F ||A^+||_F from those values, at least the order of the matrix, eta = 10 n u, 20 n u for QR and least squares), a rank-deficient matrix with singular values in [0.5, 10] and 0, a symmetric matrix with eigenvalues in [-10, 10] (one repeated), a normal 4 x 4 matrix with eigenvalues 1 +- 2i, -3 and 1/2, and a random 10 x 6 matrix with graded columns for pivoted QR (k computed in long double). Each provider is within the bounds of factor_test.cc as the IMCE implementation is; least-squares solutions (14 x 6 inconsistent, 6 x 14 consistent) are each within 2 (k eta ||x*|| + k^2 eta ||r*|| / ||A||) of the exact solution x* of the rounded input computed in long double (r* its residual); determinants each within 2 n k eta |d*| of the determinant d* of the rounded input in long double; general eigenvalues each within 20 n u s of the exact spectrum under the best one-to-one matching (a value that is not finite matches nothing); and provider and IMCE results agree within solutions and inverses 4 k eta ||X||, least squares twice the bound above, R of QR and of pivoted QR 4 k eta ||A||, determinants 4 n k eta |d|, singular values and eigenvalues 2 (20 n u) s (general eigenvalues under the best matching), pivoted QR with the same permutation and orthogonal Q; the factors of either can be passed to the solves of the other; singular and indefinite reports agree, and the Cholesky pivot is reported at d = tau and at the number below and accepted at the number above on every path; LAPACK refuses a 0 x (INT_MAX + 1) factor in QrApplyQ and an inverse output of leading dimension INT_MAX + 1 with kOverflow, the latter without writing A or the pivots. In the build with LAPACK (Reference LAPACK 3.11.0 interface of OpenBLAS 0.3.34, g++-15) and in the CUDA release build with cuSOLVER (CUDA 13.3, RTX 3060, sm_86) the parity tests pass, as do factor_test.cc and factor_checks_test.cc; in builds without a provider the parity test only checks that it is not built in. Agreement is within the stated bounds, not bitwise.",
+      "status": "verified"
+    },
+    "CLM-FACTOR-ROUTINES": {
+      "acceptance": "A1",
+      "input_hashes": {
+        "claim": "e7e4b2291a2777b5aa9a5af3dd555be70d6a402500cecc97572553864027a93b",
+        "docs/dependencies.json": "6c3ab1d920b7ba537cd7635c558107ed0007d7065ffc4a67894dc198bda62676",
+        "foundation": "febc489fc7bbaa22cd11d9af6318bee79aeaf793f04e5ed9f7bf6ab1e4cbb4e6",
+        "foundation/linalg": "10acb38d8e35f283b277d0510c7585795c9967c33028ee4e164ea83720d8f509",
+        "foundation/linalg/factor": "5c0ca4368856f7e526676e9c9266975bb54215868baa9ebe7d3f50e8511ab4a9",
+        "foundation/sparse": "63becb138083f9f7404ee9229a6407b92728870c8371b96a8e141979b0b69e9e",
+        "foundation/sparse/cusparse": "9947dfe8b6f292d5df3acb26df2ce9c1fa332cf3b07880592e2764c3eeb2a16f"
+      },
+      "statement": "dense_factor.h (foundation/linalg/factor) provides, for float and double on column-major views, LU with partial pivoting (LuFactor, LuSolve), Cholesky (CholeskyFactor, CholeskySolve), Bunch-Kaufman LDLT (LdltFactor, LdltSolve), Householder QR and QR with column pivoting (QrFactor, QrPivotedFactor, QrApplyQ), least squares by QR of A or of A^T (LeastSquares), the singular value decomposition by one-sided Jacobi (SingularValues, Svd), symmetric eigenvalues and eigenvectors by cyclic Jacobi (SymmetricEigen), general eigenvalues by Hessenberg reduction and the Francis double-shift QR iteration (GeneralEigenvalues), the determinant and the inverse. The IMCE implementation runs on the host and is always built; the factors are stored as Reference LAPACK stores them, with indices from 0. Singular and indefinite input is reported with kNumerical, not returned: a Cholesky pivot, eigenvalue of a block of D (LDLT) or diagonal of R or L (least squares) at most tau = n u s in magnitude (u = epsilon / 2, n the larger extent, s the largest magnitude read); for LU, the determinant and the inverse an LU factor with a non-finite element, a pivot |u_kk| <= n u max(s, g) (g the largest magnitude in U) or a reciprocal condition number 1 / (||A||_1 ||X||_1) <= n u rho (X the inverse computed from the factor, rho = max(1, g / s) the growth); a solution, least-squares solution or inverse that is not finite; and an iteration that does not converge within its bounded number of sweeps. An LU solution satisfies the normwise bound ||b - A x||_F <= 2 gamma_3n || |L| |U| ||_F ||x||_F (Higham Theorem 9.4 for P A = L U, the factor 2 allowing for underflow within the numeric domain), checked from the returned factors on a row interchange, an underflowing update and Wilkinson growth 2^26 in double; a factor whose growth leaves no correct digit is reported. A non-finite input element, a layout other than column-major with a leading dimension, extents that do not agree, overlapping outputs, invalid pivots and options outside their enumerators are refused before any write. factor_test.cc checks, on the IMCE implementation in every build: the exact factors of small integer and dyadic matrices (LU, Cholesky, LDLT with 1 x 1 and 2 x 2 pivots, QR), exact solves, closed-form singular values and eigenvalues (bidiagonal, Toeplitz tridiagonal, rotation blocks, triangular and normal matrices, also scaled by 2^(+-400) in double and 2^(+-50) in float), exact least-squares solutions, exact determinants (with results near overflow and underflow) and inverses; backward errors on pseudo-random data within the bounds stated at the top of the test (solves 10 n u, QR and the iterations 20 n u, general eigenvalues 50 n u k); and that singular, semidefinite, indefinite and rank-deficient matrices are reported, a pivot equal to the threshold included; and the regressions of the first review: an exactly singular LU whose last pivot rounding hides (reported), Wilkinson growth 2^26 (float reported; double within the normwise bound) and 2^68 (reported), solves whose solution overflows (LU, least squares with every diagonal of R above the rank threshold, Cholesky; reported as a solution that is not finite), pivoted QR of a 0 x 3 array without memory, the SVD of an 8 x 8 Hadamard matrix with a zero column and of its transpose (orthonormal U and V), and the SVD of columns 2^E e_1, 2^-E e_2, 2^-E (e_2 + e_3) (E = 60 float, 500 double; the values of SingularValues and of Svd each to its own relative precision), and the SVD of [[2^E, 0, 0], [0, d (1 + h), d], [0, d, d (1 + h)]] (d = 2^-E, h = epsilon) and its transpose, whose small block reaches subnormal numbers (orthonormal U and V), and the SVD of [[2^E, 0, 0], [0, d (1 + 7 epsilon), d], [0, -d, -d]] and its transpose, on which a rotated column falls entirely below the smallest normal number of the scaled matrix and is set to zero (convergence, singular values from the closed form in long double, the smallest exactly zero from SingularValues and from Svd, orthonormal U and V). factor_checks_test.cc checks each refusal with its code, one reason per call on otherwise valid distinct operands, and that every operand equals its snapshot right after that call. The results hold within the numeric domain of docs/OS.md; outside it no claim is made. The tests pass in the CPU builds (g++-15 and clang++-21, debug and release, and g++-15 release with -march=x86-64-v3, where the compiler contracts to fused multiply-add) and the CUDA builds (debug and release), where device operands are refused (kUnavailable without cuSOLVER).",
+      "status": "verified"
+    }
+  },
+  "commit": "089142e2148434e13aef886f520929852bff3b02",
+  "context": "CTX-F-FACTOR",
+  "context_hash": "2b778ef4f2f38169e7901d5d71577bd9673880e44618068601c0002c6f478290",
+  "evidence": {
+    "EVD-FACTOR-CUSOLVER-2": {
+      "by": "claude",
+      "sources": [
+        "f90fbcd2dfbfc787428c061521379db5071abf835a7b741a4807977f8f9cc8b7"
+      ],
+      "tested_inputs": {
+        "docs/dependencies.json": "6c3ab1d920b7ba537cd7635c558107ed0007d7065ffc4a67894dc198bda62676",
+        "foundation": "febc489fc7bbaa22cd11d9af6318bee79aeaf793f04e5ed9f7bf6ab1e4cbb4e6",
+        "foundation/linalg": "10acb38d8e35f283b277d0510c7585795c9967c33028ee4e164ea83720d8f509",
+        "foundation/linalg/factor": "5c0ca4368856f7e526676e9c9266975bb54215868baa9ebe7d3f50e8511ab4a9",
+        "foundation/sparse": "63becb138083f9f7404ee9229a6407b92728870c8371b96a8e141979b0b69e9e",
+        "foundation/sparse/cusparse": "9947dfe8b6f292d5df3acb26df2ce9c1fa332cf3b07880592e2764c3eeb2a16f"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-FACTOR-DEBUG-CLANG-2": {
+      "by": "claude",
+      "sources": [
+        "97c68fa5f4ef14594abbb3e6291d7e0711758ccefba669a3d0e4a8c98b81225f"
+      ],
+      "tested_inputs": {
+        "docs/dependencies.json": "6c3ab1d920b7ba537cd7635c558107ed0007d7065ffc4a67894dc198bda62676",
+        "foundation": "febc489fc7bbaa22cd11d9af6318bee79aeaf793f04e5ed9f7bf6ab1e4cbb4e6",
+        "foundation/linalg": "10acb38d8e35f283b277d0510c7585795c9967c33028ee4e164ea83720d8f509",
+        "foundation/linalg/factor": "5c0ca4368856f7e526676e9c9266975bb54215868baa9ebe7d3f50e8511ab4a9",
+        "foundation/sparse": "63becb138083f9f7404ee9229a6407b92728870c8371b96a8e141979b0b69e9e",
+        "foundation/sparse/cusparse": "9947dfe8b6f292d5df3acb26df2ce9c1fa332cf3b07880592e2764c3eeb2a16f"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-FACTOR-DEBUG-GCC-2": {
+      "by": "claude",
+      "sources": [
+        "d2b53f80b12db343767a7851bad07a09b7893f598ec558ad0a67e7803c77fa81"
+      ],
+      "tested_inputs": {
+        "docs/dependencies.json": "6c3ab1d920b7ba537cd7635c558107ed0007d7065ffc4a67894dc198bda62676",
+        "foundation": "febc489fc7bbaa22cd11d9af6318bee79aeaf793f04e5ed9f7bf6ab1e4cbb4e6",
+        "foundation/linalg": "10acb38d8e35f283b277d0510c7585795c9967c33028ee4e164ea83720d8f509",
+        "foundation/linalg/factor": "5c0ca4368856f7e526676e9c9266975bb54215868baa9ebe7d3f50e8511ab4a9",
+        "foundation/sparse": "63becb138083f9f7404ee9229a6407b92728870c8371b96a8e141979b0b69e9e",
+        "foundation/sparse/cusparse": "9947dfe8b6f292d5df3acb26df2ce9c1fa332cf3b07880592e2764c3eeb2a16f"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-FACTOR-DEVICE-2": {
+      "by": "claude",
+      "sources": [
+        "f641a1fcdece2b1f1766b1b19644f28515c376260430e78fc334a72f378ef039"
+      ],
+      "tested_inputs": {
+        "docs/dependencies.json": "6c3ab1d920b7ba537cd7635c558107ed0007d7065ffc4a67894dc198bda62676",
+        "foundation": "febc489fc7bbaa22cd11d9af6318bee79aeaf793f04e5ed9f7bf6ab1e4cbb4e6",
+        "foundation/linalg": "10acb38d8e35f283b277d0510c7585795c9967c33028ee4e164ea83720d8f509",
+        "foundation/linalg/factor": "5c0ca4368856f7e526676e9c9266975bb54215868baa9ebe7d3f50e8511ab4a9",
+        "foundation/sparse": "63becb138083f9f7404ee9229a6407b92728870c8371b96a8e141979b0b69e9e",
+        "foundation/sparse/cusparse": "9947dfe8b6f292d5df3acb26df2ce9c1fa332cf3b07880592e2764c3eeb2a16f"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-FACTOR-FMA-1": {
+      "by": "claude",
+      "sources": [
+        "604bf10fac3ede8f06aad55a13e77517078bea97877d7f3e98aa1ae41e1278e7"
+      ],
+      "tested_inputs": {
+        "foundation/linalg/factor": "5c0ca4368856f7e526676e9c9266975bb54215868baa9ebe7d3f50e8511ab4a9"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-FACTOR-LAPACK-2": {
+      "by": "claude",
+      "sources": [
+        "bb983383e36b35bc1fea638f8ea0086e123849dc6e013a315899ae907b30cb06"
+      ],
+      "tested_inputs": {
+        "docs/dependencies.json": "6c3ab1d920b7ba537cd7635c558107ed0007d7065ffc4a67894dc198bda62676",
+        "foundation": "febc489fc7bbaa22cd11d9af6318bee79aeaf793f04e5ed9f7bf6ab1e4cbb4e6",
+        "foundation/linalg": "10acb38d8e35f283b277d0510c7585795c9967c33028ee4e164ea83720d8f509",
+        "foundation/linalg/factor": "5c0ca4368856f7e526676e9c9266975bb54215868baa9ebe7d3f50e8511ab4a9",
+        "foundation/sparse": "63becb138083f9f7404ee9229a6407b92728870c8371b96a8e141979b0b69e9e",
+        "foundation/sparse/cusparse": "9947dfe8b6f292d5df3acb26df2ce9c1fa332cf3b07880592e2764c3eeb2a16f"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-FACTOR-RELEASE-CLANG-2": {
+      "by": "claude",
+      "sources": [
+        "6e1897639a73049ffdfd2c254fe65527cff00494e2d72333c25e938a2a92c7a2"
+      ],
+      "tested_inputs": {
+        "docs/dependencies.json": "6c3ab1d920b7ba537cd7635c558107ed0007d7065ffc4a67894dc198bda62676",
+        "foundation": "febc489fc7bbaa22cd11d9af6318bee79aeaf793f04e5ed9f7bf6ab1e4cbb4e6",
+        "foundation/linalg": "10acb38d8e35f283b277d0510c7585795c9967c33028ee4e164ea83720d8f509",
+        "foundation/linalg/factor": "5c0ca4368856f7e526676e9c9266975bb54215868baa9ebe7d3f50e8511ab4a9",
+        "foundation/sparse": "63becb138083f9f7404ee9229a6407b92728870c8371b96a8e141979b0b69e9e",
+        "foundation/sparse/cusparse": "9947dfe8b6f292d5df3acb26df2ce9c1fa332cf3b07880592e2764c3eeb2a16f"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-FACTOR-RELEASE-GCC-2": {
+      "by": "claude",
+      "sources": [
+        "dc197a40fe6ffa194cb46c1be69019f3fec1501596a0b4e5f9ad82316d631b8a"
+      ],
+      "tested_inputs": {
+        "docs/dependencies.json": "6c3ab1d920b7ba537cd7635c558107ed0007d7065ffc4a67894dc198bda62676",
+        "foundation": "febc489fc7bbaa22cd11d9af6318bee79aeaf793f04e5ed9f7bf6ab1e4cbb4e6",
+        "foundation/linalg": "10acb38d8e35f283b277d0510c7585795c9967c33028ee4e164ea83720d8f509",
+        "foundation/linalg/factor": "5c0ca4368856f7e526676e9c9266975bb54215868baa9ebe7d3f50e8511ab4a9",
+        "foundation/sparse": "63becb138083f9f7404ee9229a6407b92728870c8371b96a8e141979b0b69e9e",
+        "foundation/sparse/cusparse": "9947dfe8b6f292d5df3acb26df2ce9c1fa332cf3b07880592e2764c3eeb2a16f"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-FACTOR-REVIEW-9": {
+      "by": "codex",
+      "sources": [
+        "0a28a879d70b5463b2c7895a4760865a3fcbb24300e9b2968d114d4362c86090"
+      ],
+      "tested_inputs": {
+        "docs/dependencies.json": "6c3ab1d920b7ba537cd7635c558107ed0007d7065ffc4a67894dc198bda62676",
+        "foundation/linalg/factor": "5c0ca4368856f7e526676e9c9266975bb54215868baa9ebe7d3f50e8511ab4a9",
+        "foundation/sparse/cusparse": "9947dfe8b6f292d5df3acb26df2ce9c1fa332cf3b07880592e2764c3eeb2a16f"
+      },
+      "type": "review",
+      "verdict": "pass"
+    }
+  },
+  "exports": {
+    "foundation/linalg/factor": "5c0ca4368856f7e526676e9c9266975bb54215868baa9ebe7d3f50e8511ab4a9",
+    "foundation/sparse/cusparse": "9947dfe8b6f292d5df3acb26df2ce9c1fa332cf3b07880592e2764c3eeb2a16f"
+  },
+  "gate": "M0",
+  "glued_at": "2026-12-26T05:08:09+00:00",
+  "implementer": "claude",
+  "input_exports": {
+    "CTX-F-BLAS23": "5d1c1d9e97cd9c578b93a39e43661672aaeab4464c66bba2430142ee9aa2a56f",
+    "CTX-F-LINALG": "7f44fa4b49742778fd238ef1e704056fe8937e5deb1cd2c57ccb32679a100a78",
+    "CTX-F-SPARSE": "1c0d00f5995aca6b5f5198cf8c403f93f1e45e5edc496cde5f4a9a5a4a880bbd"
+  },
+  "manifest_hash": "39d4c3197b233bc89ae6737d7026a9e8202a5e879c3b1d3d9186e14dd6da08f6",
+  "outputs": {
+    "foundation/linalg/factor": "5c0ca4368856f7e526676e9c9266975bb54215868baa9ebe7d3f50e8511ab4a9",
+    "foundation/sparse/cusparse": "9947dfe8b6f292d5df3acb26df2ce9c1fa332cf3b07880592e2764c3eeb2a16f"
+  },
+  "overlaps": {}
+}

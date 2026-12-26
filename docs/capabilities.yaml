@@ -8,7 +8,8 @@
 #   dimensions  spatial dimensions, [] when the capability has none
 #   scalars     double, float, complex-double, complex-float, integer
 #   backends    cpu (always: the CPU-only build is required), openmp, cuda
-#   providers   optional vendor providers of ADR 0016, never required
+#   providers   optional vendor providers of ADR 0016, never required, named
+#               on the capability of the provider's ADR 0016 node
 #   owner       the context that builds and tests it
 #   tests       files or directories in the owner's own outputs holding the
 #               capability's test sources, disjoint between the capabilities
@@ -237,9 +238,18 @@ capabilities:
   dimensions: []
   scalars: [double, float, complex-double, complex-float]
   backends: [cpu, cuda]
-  providers: [cusparse]
   owner: CTX-F-SPARSE
   tests: [foundation/sparse]
+- id: foundation.sparse-cusparse
+  gate: M0
+  item: "Sparse BLAS with cuSPARSE"
+  tier: library
+  dimensions: []
+  scalars: [double, float, complex-double, complex-float]
+  backends: [cpu, cuda]
+  providers: [cusparse]
+  owner: CTX-F-FACTOR
+  tests: [foundation/sparse/cusparse]
 - id: foundation.random
   gate: M0
   item: "random engines, distributions and low-discrepancy sequences"

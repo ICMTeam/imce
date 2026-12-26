@@ -1,0 +1,72 @@
+kind: Evidence
+id: EVD-SCALARS-DEBUG-CLANG-2
+type: test
+by: claude
+verdict: pass
+commit: 8632cdd39e13eb11798c5e617a293e33d8c35c3c
+command: rm -rf build/cpu-debug-clang++-21 && export CXX=clang++-21 && cmake --preset
+  cpu-debug -DIMCE_REQUIRE_DOXYGEN=ON && cmake --build --preset cpu-debug && ctest
+  --preset cpu-debug
+recorded_at: '2026-12-25T08:43:27+00:00'
+sources:
+- path: .imce-evidence/CTX-F-FACTOR/round-DEBUG-CLANG-1798175087.log
+  sha256: 2bc5beccad3bcce18e218fed0b59ef6937bc6e320d73c57453e620ea670f6247
+  size: 108073
+  excerpt: '427/432 Test #427: imce.architecture.consumer_mutant.include_above_root_spelling
+    ..................   Passed    7.74 sec
+
+    428/432 Test #428: imce.architecture.consumer_mutant.wp_include_above .............................   Passed    8.48
+    sec
+
+    429/432 Test #429: imce.architecture.consumer_mutant.wl_libdir_above ..............................   Passed    8.58
+    sec
+
+    430/432 Test #430: imce.capabilities.manifest .....................................................   Passed    0.40
+    sec
+
+    431/432 Test #431: imce.capabilities.providers ....................................................   Passed    0.27
+    sec
+
+    432/432 Test #432: imce.capabilities.mutants ......................................................   Passed    5.54
+    sec
+
+    100% tests passed out of 432
+
+    Label Time Summary:
+
+    architecture    =  78.39 sec*proc (30 tests)
+
+    build           = 9339.69 sec*proc (139 tests)
+
+    capabilities    =   6.21 sec*proc (3 tests)
+
+    docs            =   1.79 sec*proc (34 tests)
+
+    engine          =  57.44 sec*proc (31 tests)
+
+    foundation      =  94.90 sec*proc (137 tests)
+
+    kernels         = 252.21 sec*proc (48 tests)
+
+    once            = 9167.37 sec*proc (57 tests)
+
+    policy          = 9339.69 sec*proc (139 tests)
+
+    solvers         =  10.33 sec*proc (8 tests)
+
+    Total Test time (real) = 3002.55 sec
+
+    exit: 0'
+tested_inputs:
+  foundation: 1218dc95056e623334b11d9fa493081424649c41bb6db62846d6d843c7cd7409
+  foundation/array: a72473604e8a5de543299562d2f29caf3f8b12ad41f4423897d0af4f5b34cddf
+  foundation/array/scalars: 5c370f8f7ff1c7afaa78cb974e38f79684b310a7a0ac4fcc327c57175694fea9
+supports:
+- CLM-SCALARS-TYPES-VIEWS
+claim_specs:
+  CLM-SCALARS-TYPES-VIEWS: 1cd550197981966d7a89528431eb4ed70ff46504d6f3b02d2fddf48aebacd336
+config: clang-21
+input_exports:
+  CTX-F-ARRAY: 6a17f0e750e01c230873878b941c8daee1f95518e09e6d2d70fbe669eefb8784
+  CTX-SCOPE-2: 93506356488c31178af37485d4681fca99c18762337fae856813b8fcfb89dffb
+subject: 78a838f72afb124e4f6b0a40112b4ba10613c9e45c001e1f328157e8dad5c948

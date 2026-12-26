@@ -18,15 +18,15 @@ inputs:
 - docs/dependencies.json
 - cmake/dependencies
 evidence:
-- EVD-DEPS-GCC-14
-- EVD-DEPS-CLANG-17
-- EVD-DEPS-CUDA-13
-- EVD-DEPS-REVIEW-9
+- EVD-DEPS-GCC-18
+- EVD-DEPS-CLANG-19
+- EVD-DEPS-CUDA-19
+- EVD-DEPS-REVIEW-10
 input_hashes:
-  claim: 90214f0f897acee4611bc6dc0e9c155d255a42c9c5c9a0022eb550d27dffe62f
+  claim: 6e70668c0414b52ec38793511a3d20db81a0f23dd2259589f031219ed0b8a2dd
   cmake: 873319ece1d4f180e7908ac88836a50951f5f4f3e5e8c16053a53625e4aef803
   cmake/dependencies: 25d75bc1f349a302b040bd8c1112f7c780b817f04633f3b9537aece8e0b0eb56
   docs/decisions/0003-third-party-libraries.md: 9ef8ea23d497aa98a376180a59ba5f6b832020a22e514ab8117ab04a3dfa02c8
-  docs/dependencies.json: 7ded1068a59a4ef4f3e3005fecf078b26b466c4cb148fe25215f6695cb7ba18f
-sealed_at: '2026-12-23T22:41:08+00:00'
-sealed_commit: 19a671960b697a3e191f3e837d4e2dd1b146af65
+  docs/dependencies.json: 6c3ab1d920b7ba537cd7635c558107ed0007d7065ffc4a67894dc198bda62676
+sealed_at: '2026-12-25T04:04:41+00:00'
+sealed_commit: 7ee08b34ec68919e207835f55947dcf1e5171d78

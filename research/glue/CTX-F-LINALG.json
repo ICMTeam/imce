@@ -3,8 +3,8 @@
     "CLM-LINALG-CHECKS": {
       "acceptance": "A1",
       "input_hashes": {
-        "claim": "cd271c03924843105a0d13618bb2a294932f6bfd3703799a62a8334fecbba2d8",
-        "docs/dependencies.json": "7ded1068a59a4ef4f3e3005fecf078b26b466c4cb148fe25215f6695cb7ba18f",
+        "claim": "458176999c459e0a20fa4950277e59d4705a58ef666635fb01f185efafc19ce1",
+        "docs/dependencies.json": "6c3ab1d920b7ba537cd7635c558107ed0007d7065ffc4a67894dc198bda62676",
         "foundation": "66d27fa04080ebb0c8d8f5480b7055eb1cfc0d0347cbe5cb29ff01f7e714db86",
         "foundation/linalg": "799c7780929f31b4bf1cc91407e82baf2f26824c177d945d04a03b237e9ca1cc",
         "notices/CTX-F-LINALG.txt": "da75ea29595492395cd03d53d1b1661b098e08b97a0948457bbd73ba211a9cad"
@@ -15,8 +15,8 @@
     "CLM-LINALG-NUMPY": {
       "acceptance": "A1",
       "input_hashes": {
-        "claim": "e9d8a2c7b588b15c7ec352a93f7ff50bb04d019bc73cfd4186814eb337cbdd7e",
-        "docs/dependencies.json": "7ded1068a59a4ef4f3e3005fecf078b26b466c4cb148fe25215f6695cb7ba18f",
+        "claim": "9c3d471dbbf41b09fc14179330399da6b372e72f930b158196f815b10b1c88f9",
+        "docs/dependencies.json": "6c3ab1d920b7ba537cd7635c558107ed0007d7065ffc4a67894dc198bda62676",
         "foundation": "66d27fa04080ebb0c8d8f5480b7055eb1cfc0d0347cbe5cb29ff01f7e714db86",
         "foundation/linalg": "799c7780929f31b4bf1cc91407e82baf2f26824c177d945d04a03b237e9ca1cc",
         "notices/CTX-F-LINALG.txt": "da75ea29595492395cd03d53d1b1661b098e08b97a0948457bbd73ba211a9cad"
@@ -27,8 +27,8 @@
     "CLM-LINALG-SPACES": {
       "acceptance": "A2",
       "input_hashes": {
-        "claim": "fe633c9fd13b2527357b1f1a7498272d811a0f4c5f2396410983baf0838a59af",
-        "docs/dependencies.json": "7ded1068a59a4ef4f3e3005fecf078b26b466c4cb148fe25215f6695cb7ba18f",
+        "claim": "9bd394ce5d628c710a525c6d4ffd583211f1281a6d29bc4c3cacf5d64ae030db",
+        "docs/dependencies.json": "6c3ab1d920b7ba537cd7635c558107ed0007d7065ffc4a67894dc198bda62676",
         "foundation": "66d27fa04080ebb0c8d8f5480b7055eb1cfc0d0347cbe5cb29ff01f7e714db86",
         "foundation/linalg": "799c7780929f31b4bf1cc91407e82baf2f26824c177d945d04a03b237e9ca1cc",
         "notices/CTX-F-LINALG.txt": "da75ea29595492395cd03d53d1b1661b098e08b97a0948457bbd73ba211a9cad"
@@ -37,16 +37,17 @@
       "status": "verified"
     }
   },
-  "commit": "c4c397f6b1bafe0f93fc892957c6906d6aca2380",
+  "commit": "d3507228e8ae66a745782c0f5c47f00583298db7",
   "context": "CTX-F-LINALG",
   "context_hash": "a20459ac2100e26fadf0f8e91a3473aa570bb3833aefb73fdca9005d58033557",
   "evidence": {
-    "EVD-LINALG-DEBUG-CLANG-2": {
+    "EVD-LINALG-DEBUG-CLANG-3": {
       "by": "claude",
       "sources": [
-        "261a6b643565047e17d4816ee85bfc9330fab4cb925bf4127ab36b081e5a4646"
+        "2bc5beccad3bcce18e218fed0b59ef6937bc6e320d73c57453e620ea670f6247"
       ],
       "tested_inputs": {
+        "docs/dependencies.json": "6c3ab1d920b7ba537cd7635c558107ed0007d7065ffc4a67894dc198bda62676",
         "foundation": "66d27fa04080ebb0c8d8f5480b7055eb1cfc0d0347cbe5cb29ff01f7e714db86",
         "foundation/linalg": "799c7780929f31b4bf1cc91407e82baf2f26824c177d945d04a03b237e9ca1cc",
         "notices/CTX-F-LINALG.txt": "da75ea29595492395cd03d53d1b1661b098e08b97a0948457bbd73ba211a9cad"
@@ -54,12 +55,13 @@
       "type": "test",
       "verdict": "pass"
     },
-    "EVD-LINALG-DEBUG-GCC-2": {
+    "EVD-LINALG-DEBUG-GCC-3": {
       "by": "claude",
       "sources": [
-        "b8cc90cbdf16a3d171d5f693c0ae1da1d276313d8362073396e696e5826f0659"
+        "6713575fdfb6024e66f0443f9cd54f033f4672f88587aaeebbd7bd6ae53a8d93"
       ],
       "tested_inputs": {
+        "docs/dependencies.json": "6c3ab1d920b7ba537cd7635c558107ed0007d7065ffc4a67894dc198bda62676",
         "foundation": "66d27fa04080ebb0c8d8f5480b7055eb1cfc0d0347cbe5cb29ff01f7e714db86",
         "foundation/linalg": "799c7780929f31b4bf1cc91407e82baf2f26824c177d945d04a03b237e9ca1cc",
         "notices/CTX-F-LINALG.txt": "da75ea29595492395cd03d53d1b1661b098e08b97a0948457bbd73ba211a9cad"
@@ -67,37 +69,13 @@
       "type": "test",
       "verdict": "pass"
     },
-    "EVD-LINALG-DEVICE-2": {
+    "EVD-LINALG-DEVICE-7": {
       "by": "claude",
       "sources": [
-        "74e118f210295148b40ce73175e4daf0ab86452a4cf17ee55ddbab9033ab8cc4"
+        "52b432415c800a2f149ed4cbaf5970e3b0c6192bac255df2c55443b4415295a2"
       ],
       "tested_inputs": {
-        "foundation": "66d27fa04080ebb0c8d8f5480b7055eb1cfc0d0347cbe5cb29ff01f7e714db86",
-        "foundation/linalg": "799c7780929f31b4bf1cc91407e82baf2f26824c177d945d04a03b237e9ca1cc",
-        "notices/CTX-F-LINALG.txt": "da75ea29595492395cd03d53d1b1661b098e08b97a0948457bbd73ba211a9cad"
-      },
-      "type": "device",
-      "verdict": "pass"
-    },
-    "EVD-LINALG-REFERENCES-2": {
-      "by": "claude",
-      "sources": [
-        "728cf6133cc0d0021115fd5aefb6048b0a9f92725657a10b20740d6cfcef4777"
-      ],
-      "tested_inputs": {
-        "docs/dependencies.json": "7ded1068a59a4ef4f3e3005fecf078b26b466c4cb148fe25215f6695cb7ba18f",
-        "foundation/linalg": "799c7780929f31b4bf1cc91407e82baf2f26824c177d945d04a03b237e9ca1cc"
-      },
-      "type": "test",
-      "verdict": "pass"
-    },
-    "EVD-LINALG-RELEASE-CLANG-2": {
-      "by": "claude",
-      "sources": [
-        "21e9a168882986ba9b6973fc98bfbdc439a6fd15fcf217321a86fc3948c60563"
-      ],
-      "tested_inputs": {
+        "docs/dependencies.json": "6c3ab1d920b7ba537cd7635c558107ed0007d7065ffc4a67894dc198bda62676",
         "foundation": "66d27fa04080ebb0c8d8f5480b7055eb1cfc0d0347cbe5cb29ff01f7e714db86",
         "foundation/linalg": "799c7780929f31b4bf1cc91407e82baf2f26824c177d945d04a03b237e9ca1cc",
         "notices/CTX-F-LINALG.txt": "da75ea29595492395cd03d53d1b1661b098e08b97a0948457bbd73ba211a9cad"
@@ -105,12 +83,13 @@
       "type": "test",
       "verdict": "pass"
     },
-    "EVD-LINALG-RELEASE-GCC-2": {
+    "EVD-LINALG-REFERENCES-3": {
       "by": "claude",
       "sources": [
-        "1cf02f753ad8e30d2ae7d4f7eb9b443d1e5777bb3f0fed9058920bd5e72d8538"
+        "29ea8dae5c89cc76be9f3aeea4c83a67547be064ab21ed62bd22ea601e185754"
       ],
       "tested_inputs": {
+        "docs/dependencies.json": "6c3ab1d920b7ba537cd7635c558107ed0007d7065ffc4a67894dc198bda62676",
         "foundation": "66d27fa04080ebb0c8d8f5480b7055eb1cfc0d0347cbe5cb29ff01f7e714db86",
         "foundation/linalg": "799c7780929f31b4bf1cc91407e82baf2f26824c177d945d04a03b237e9ca1cc",
         "notices/CTX-F-LINALG.txt": "da75ea29595492395cd03d53d1b1661b098e08b97a0948457bbd73ba211a9cad"
@@ -118,13 +97,41 @@
       "type": "test",
       "verdict": "pass"
     },
-    "EVD-LINALG-REVIEW-9": {
+    "EVD-LINALG-RELEASE-CLANG-3": {
+      "by": "claude",
+      "sources": [
+        "01ccecaf71581808b0ec6c58c0231c80433dbd6c53866648eaab0ab1bf52f446"
+      ],
+      "tested_inputs": {
+        "docs/dependencies.json": "6c3ab1d920b7ba537cd7635c558107ed0007d7065ffc4a67894dc198bda62676",
+        "foundation": "66d27fa04080ebb0c8d8f5480b7055eb1cfc0d0347cbe5cb29ff01f7e714db86",
+        "foundation/linalg": "799c7780929f31b4bf1cc91407e82baf2f26824c177d945d04a03b237e9ca1cc",
+        "notices/CTX-F-LINALG.txt": "da75ea29595492395cd03d53d1b1661b098e08b97a0948457bbd73ba211a9cad"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-LINALG-RELEASE-GCC-3": {
+      "by": "claude",
+      "sources": [
+        "a955384d8e813cc362fd904893a58017d38cb267ebd4e792e3bf1168911b7c56"
+      ],
+      "tested_inputs": {
+        "docs/dependencies.json": "6c3ab1d920b7ba537cd7635c558107ed0007d7065ffc4a67894dc198bda62676",
+        "foundation": "66d27fa04080ebb0c8d8f5480b7055eb1cfc0d0347cbe5cb29ff01f7e714db86",
+        "foundation/linalg": "799c7780929f31b4bf1cc91407e82baf2f26824c177d945d04a03b237e9ca1cc",
+        "notices/CTX-F-LINALG.txt": "da75ea29595492395cd03d53d1b1661b098e08b97a0948457bbd73ba211a9cad"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-LINALG-REVIEW-10": {
       "by": "codex",
       "sources": [
-        "47b01dfee61572686e75ab5206ddbb38dd0201893d82cb94730b6d747f22219f"
+        "32150b0147d67826a826221c191bc1ab6b018de42640d31baf7eca889134bab3"
       ],
       "tested_inputs": {
-        "docs/dependencies.json": "7ded1068a59a4ef4f3e3005fecf078b26b466c4cb148fe25215f6695cb7ba18f",
+        "docs/dependencies.json": "6c3ab1d920b7ba537cd7635c558107ed0007d7065ffc4a67894dc198bda62676",
         "foundation": "66d27fa04080ebb0c8d8f5480b7055eb1cfc0d0347cbe5cb29ff01f7e714db86",
         "foundation/linalg": "799c7780929f31b4bf1cc91407e82baf2f26824c177d945d04a03b237e9ca1cc",
         "notices/CTX-F-LINALG.txt": "da75ea29595492395cd03d53d1b1661b098e08b97a0948457bbd73ba211a9cad"
@@ -137,12 +144,12 @@
     "foundation/linalg": "799c7780929f31b4bf1cc91407e82baf2f26824c177d945d04a03b237e9ca1cc"
   },
   "gate": "M0",
-  "glued_at": "2026-12-23T22:43:10+00:00",
+  "glued_at": "2026-12-25T13:20:08+00:00",
   "implementer": "claude",
   "input_exports": {
     "CTX-F-ARRAY": "6a17f0e750e01c230873878b941c8daee1f95518e09e6d2d70fbe669eefb8784"
   },
-  "manifest_hash": "1064b121759a1cd377c24a5555e4da0315b56bb380f9b6780766c166291550fa",
+  "manifest_hash": "dfb520f374568cda8aa00c2d59bcad82d24cd046b0349a973ce865760c91e5e2",
   "outputs": {
     "foundation/linalg": "799c7780929f31b4bf1cc91407e82baf2f26824c177d945d04a03b237e9ca1cc"
   },

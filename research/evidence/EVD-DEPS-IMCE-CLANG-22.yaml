@@ -1,0 +1,70 @@
+kind: Evidence
+id: EVD-DEPS-IMCE-CLANG-22
+type: test
+by: claude
+verdict: pass
+commit: 7ee08b34ec68919e207835f55947dcf1e5171d78
+command: export CXX=clang++-21 IMCE_TIDY_JOBS=4 && cmake --preset cpu-debug && cmake
+  --build --preset cpu-debug && ctest --preset cpu-debug -j 8
+recorded_at: '2026-12-25T04:00:45+00:00'
+sources:
+- path: .imce-evidence/CTX-DEPS/imce-clang-22.log
+  sha256: 0eb9aeff98ba7f9a6ea5d563dc49b6b1cf0a7db359b1f1a2639b6eb53386c6df
+  size: 80262
+  excerpt: '427/432 Test  #27: imce.foundation.core.allocation ................................................   Passed    0.02
+    sec
+
+    428/432 Test   #3: imce.solvers.link ..............................................................   Passed    0.01
+    sec
+
+    429/432 Test  #58: imce.foundation.linalg.factor.factor_parity ....................................   Passed    0.01
+    sec
+
+    430/432 Test #132: imce.foundation.runtime.memory_space ...........................................   Passed    0.01
+    sec
+
+    431/432 Test #224: imce.kernels.time.semidiscrete.c_algebra .......................................   Passed  173.42
+    sec
+
+    432/432 Test #225: imce.kernels.time.semidiscrete.c_orders ........................................   Passed  195.51
+    sec
+
+    100% tests passed out of 432
+
+    Label Time Summary:
+
+    architecture    = 184.50 sec*proc (30 tests)
+
+    build           = 1685.04 sec*proc (139 tests)
+
+    capabilities    =  11.34 sec*proc (3 tests)
+
+    docs            =   3.41 sec*proc (34 tests)
+
+    engine          = 134.43 sec*proc (31 tests)
+
+    foundation      = 129.95 sec*proc (137 tests)
+
+    kernels         = 402.62 sec*proc (48 tests)
+
+    once            = 1429.51 sec*proc (57 tests)
+
+    policy          = 1685.04 sec*proc (139 tests)
+
+    solvers         =  20.01 sec*proc (8 tests)
+
+    Total Test time (real) = 366.62 sec
+
+    exit: 0'
+tested_inputs:
+  cmake: 873319ece1d4f180e7908ac88836a50951f5f4f3e5e8c16053a53625e4aef803
+  cmake/dependencies: 25d75bc1f349a302b040bd8c1112f7c780b817f04633f3b9537aece8e0b0eb56
+  docs/dependencies.json: 6c3ab1d920b7ba537cd7635c558107ed0007d7065ffc4a67894dc198bda62676
+supports:
+- CLM-DEPS-FETCH
+claim_specs:
+  CLM-DEPS-FETCH: 8adfdfd2e118018d4f87386f8351e3a3800ce85f7fbc09f814a90712b4c9a2fb
+config: clang-21
+input_exports:
+  CTX-EXEC-MODEL: e061112e6edf8e9e2d9bd94cedf3aa837774ca30b828aebc01928435cf751e01
+subject: 58530a041f879711239e5550ba1449eb9c38d760b7d3eb9d42cbaf0a64d89e54

@@ -1,0 +1,72 @@
+kind: Evidence
+id: EVD-FACTOR-FMA-1
+type: test
+by: claude
+verdict: pass
+commit: 089142e2148434e13aef886f520929852bff3b02
+command: rm -rf build/cpu-release-fma && CXX=g++-15 cmake --preset cpu-release -B
+  build/cpu-release-fma -DCMAKE_CXX_FLAGS=-march=x86-64-v3 -DIMCE_REQUIRE_DOXYGEN=ON
+  && cmake --build build/cpu-release-fma && ctest --test-dir build/cpu-release-fma
+  -R '^imce[.]foundation[.]linalg[.]factor' -V
+recorded_at: '2026-12-26T05:07:20+00:00'
+sources:
+- path: .imce-evidence/CTX-F-FACTOR/round-FMA-1798255923.log
+  sha256: 604bf10fac3ede8f06aad55a13e77517078bea97877d7f3e98aa1ae41e1278e7
+  size: 51484
+  excerpt: '59: [==========] 72 tests from 2 test suites ran. (9 ms total)
+
+    59: [  PASSED  ] 72 tests.
+
+    3/5 Test #59: imce.foundation.linalg.factor.factor ..........   Passed    0.01
+    sec
+
+    test 60
+
+    60: Test command: /usr/bin/cmake "--build" "<repo>/build/cpu-release-fma" "--target"
+    "imce_foundation_linalg_factor_no_exceptions"
+
+    60: Test timeout computed to be: 1500
+
+    60: [1/3] Building CXX object foundation/linalg/factor/CMakeFiles/imce_foundation_linalg_factor_no_exceptions.dir/tests/no_exceptions.cc.o
+
+    4/5 Test #60: imce.foundation.linalg.factor.no_exceptions ...   Passed    1.57
+    sec
+
+    test 61
+
+    61: Test command: /usr/bin/cmake "-DDOXYGEN=/usr/bin/doxygen" "-DINPUT=<repo>/foundation/linalg/factor/include"
+    "-DSTRIP=<repo>" "-DBUILD=<repo>/build/cpu-release-fma" "-DWORK=<repo>/build/cpu-release-fma/foundation/linalg/factor/docs"
+    "-DE
+
+    61: Test timeout computed to be: 1500
+
+    61: doxygen exit: 0
+
+    5/5 Test #61: imce.foundation.linalg.factor.docs ............   Passed    0.08
+    sec
+
+    The following tests passed:
+
+    100% tests passed out of 5
+
+    Label Time Summary:
+
+    docs          =   0.08 sec*proc (1 test)
+
+    foundation    =   1.66 sec*proc (5 tests)
+
+    Total Test time (real) =   1.68 sec
+
+    exit: 0'
+tested_inputs:
+  foundation/linalg/factor: 5c0ca4368856f7e526676e9c9266975bb54215868baa9ebe7d3f50e8511ab4a9
+supports:
+- CLM-FACTOR-ROUTINES
+claim_specs:
+  CLM-FACTOR-ROUTINES: 97cf07ab403e54835ab5541ba6cdfdeafcbf816e618793ad9bcae5f507663ea7
+config: gcc-15-fma
+input_exports:
+  CTX-F-BLAS23: 5d1c1d9e97cd9c578b93a39e43661672aaeab4464c66bba2430142ee9aa2a56f
+  CTX-F-LINALG: 7f44fa4b49742778fd238ef1e704056fe8937e5deb1cd2c57ccb32679a100a78
+  CTX-F-SPARSE: 1c0d00f5995aca6b5f5198cf8c403f93f1e45e5edc496cde5f4a9a5a4a880bbd
+subject: 1670bd84a4dec73449b657224e3f038dc66f1e8d901d34fb1745086778edd793

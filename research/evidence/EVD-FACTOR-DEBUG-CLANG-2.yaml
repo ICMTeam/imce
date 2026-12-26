@@ -1,0 +1,80 @@
+kind: Evidence
+id: EVD-FACTOR-DEBUG-CLANG-2
+type: test
+by: claude
+verdict: pass
+commit: 089142e2148434e13aef886f520929852bff3b02
+command: rm -rf build/cpu-debug-clang++-21 && export CXX=clang++-21 && cmake --preset
+  cpu-debug -DIMCE_REQUIRE_DOXYGEN=ON && cmake --build --preset cpu-debug && ctest
+  --preset cpu-debug
+recorded_at: '2026-12-26T05:07:00+00:00'
+sources:
+- path: .imce-evidence/CTX-F-FACTOR/round-DEBUG-CLANG-1798247307.log
+  sha256: 97c68fa5f4ef14594abbb3e6291d7e0711758ccefba669a3d0e4a8c98b81225f
+  size: 108279
+  excerpt: '427/432 Test #427: imce.architecture.consumer_mutant.include_above_root_spelling
+    ..................   Passed    7.25 sec
+
+    428/432 Test #428: imce.architecture.consumer_mutant.wp_include_above .............................   Passed    7.31
+    sec
+
+    429/432 Test #429: imce.architecture.consumer_mutant.wl_libdir_above ..............................   Passed    7.21
+    sec
+
+    430/432 Test #430: imce.capabilities.manifest .....................................................   Passed    0.40
+    sec
+
+    431/432 Test #431: imce.capabilities.providers ....................................................   Passed    0.27
+    sec
+
+    432/432 Test #432: imce.capabilities.mutants ......................................................   Passed    5.18
+    sec
+
+    100% tests passed out of 432
+
+    Label Time Summary:
+
+    architecture    =  69.31 sec*proc (30 tests)
+
+    build           = 8672.49 sec*proc (139 tests)
+
+    capabilities    =   5.85 sec*proc (3 tests)
+
+    docs            =   1.68 sec*proc (34 tests)
+
+    engine          =  56.67 sec*proc (31 tests)
+
+    foundation      =  94.51 sec*proc (137 tests)
+
+    kernels         = 250.38 sec*proc (48 tests)
+
+    once            = 8509.21 sec*proc (57 tests)
+
+    policy          = 8672.49 sec*proc (139 tests)
+
+    solvers         =   9.75 sec*proc (8 tests)
+
+    Total Test time (real) = 2816.35 sec
+
+    exit: 0'
+tested_inputs:
+  foundation: febc489fc7bbaa22cd11d9af6318bee79aeaf793f04e5ed9f7bf6ab1e4cbb4e6
+  foundation/linalg: 10acb38d8e35f283b277d0510c7585795c9967c33028ee4e164ea83720d8f509
+  foundation/linalg/factor: 5c0ca4368856f7e526676e9c9266975bb54215868baa9ebe7d3f50e8511ab4a9
+  foundation/sparse: 63becb138083f9f7404ee9229a6407b92728870c8371b96a8e141979b0b69e9e
+  foundation/sparse/cusparse: 9947dfe8b6f292d5df3acb26df2ce9c1fa332cf3b07880592e2764c3eeb2a16f
+  docs/dependencies.json: 6c3ab1d920b7ba537cd7635c558107ed0007d7065ffc4a67894dc198bda62676
+supports:
+- CLM-FACTOR-ROUTINES
+- CLM-FACTOR-PROVIDERS
+- CLM-FACTOR-CUSPARSE
+claim_specs:
+  CLM-FACTOR-ROUTINES: 97cf07ab403e54835ab5541ba6cdfdeafcbf816e618793ad9bcae5f507663ea7
+  CLM-FACTOR-PROVIDERS: 0ad77b9acb7e7b4333a0223b4904e21cb0337617dcea8ca7969e86219822a8da
+  CLM-FACTOR-CUSPARSE: 57ce27ad34a9f24287ad3dbee9fcef520e67175d3120b01705e615200d195d57
+config: clang-21
+input_exports:
+  CTX-F-BLAS23: 5d1c1d9e97cd9c578b93a39e43661672aaeab4464c66bba2430142ee9aa2a56f
+  CTX-F-LINALG: 7f44fa4b49742778fd238ef1e704056fe8937e5deb1cd2c57ccb32679a100a78
+  CTX-F-SPARSE: 1c0d00f5995aca6b5f5198cf8c403f93f1e45e5edc496cde5f4a9a5a4a880bbd
+subject: 1670bd84a4dec73449b657224e3f038dc66f1e8d901d34fb1745086778edd793

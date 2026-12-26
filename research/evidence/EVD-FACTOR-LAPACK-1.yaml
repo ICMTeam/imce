@@ -1,0 +1,82 @@
+kind: Evidence
+id: EVD-FACTOR-LAPACK-1
+type: test
+by: claude
+verdict: pass
+commit: 960b867040bf6c08cd474ce797490725f80de009
+command: rm -rf build/cpu-debug-lapack && CXX=g++-15 cmake --preset cpu-debug -B
+  build/cpu-debug-lapack -DIMCE_WITH_LAPACK=ON -DIMCE_REQUIRE_DOXYGEN=ON && cmake
+  --build build/cpu-debug-lapack && ctest --test-dir build/cpu-debug-lapack -R '^imce[.]foundation[.]'
+  && ctest --test-dir build/cpu-debug-lapack -R '^imce[.]foundation[.]linalg[.]factor'
+  -V
+recorded_at: '2026-12-25T23:10:32+00:00'
+sources:
+- path: .imce-evidence/CTX-F-FACTOR/round-LAPACK-1798224384.log
+  sha256: 1548d0e494d363d64d0e7830abb06b113f284c47080f96df7eb03c9daed931a0
+  size: 84905
+  excerpt: '59: [----------] Global test environment tear-down
+
+    59: [==========] 70 tests from 2 test suites ran. (26 ms total)
+
+    59: [  PASSED  ] 70 tests.
+
+    3/5 Test #59: imce.foundation.linalg.factor.factor ..........   Passed    0.03
+    sec
+
+    test 60
+
+    60: Test command: /usr/bin/cmake "--build" "<repo>/build/cpu-debug-lapack" "--target"
+    "imce_foundation_linalg_factor_no_exceptions"
+
+    60: Test timeout computed to be: 1500
+
+    4/5 Test #60: imce.foundation.linalg.factor.no_exceptions ...   Passed    0.03
+    sec
+
+    test 61
+
+    61: Test command: /usr/bin/cmake "-DDOXYGEN=/usr/bin/doxygen" "-DINPUT=<repo>/foundation/linalg/factor/include"
+    "-DSTRIP=<repo>" "-DBUILD=<repo>/build/cpu-debug-lapack" "-DWORK=<repo>/build/cpu-debug-lapack/foundation/linalg/factor/docs"
+    "-
+
+    61: Test timeout computed to be: 1500
+
+    61: doxygen exit: 0
+
+    5/5 Test #61: imce.foundation.linalg.factor.docs ............   Passed    0.04
+    sec
+
+    The following tests passed:
+
+    100% tests passed out of 5
+
+    Label Time Summary:
+
+    docs          =   0.04 sec*proc (1 test)
+
+    foundation    =   0.16 sec*proc (5 tests)
+
+    Total Test time (real) =   0.17 sec
+
+    exit: 0'
+tested_inputs:
+  foundation: 4572226c340e0ead9411ef959c34caad0f7f3bde4166342d1d51b24963a89d3f
+  foundation/linalg: 997476784cadab7a08cad982da2a06802e1830bafc1fcd3b6e4286c5f0bd7570
+  foundation/linalg/factor: c6b297b3a4baed6c4e7f9dd6a6a0be745a53f62866384c37c27972eb466a5c97
+  foundation/sparse: 63becb138083f9f7404ee9229a6407b92728870c8371b96a8e141979b0b69e9e
+  foundation/sparse/cusparse: 9947dfe8b6f292d5df3acb26df2ce9c1fa332cf3b07880592e2764c3eeb2a16f
+  docs/dependencies.json: 6c3ab1d920b7ba537cd7635c558107ed0007d7065ffc4a67894dc198bda62676
+supports:
+- CLM-FACTOR-ROUTINES
+- CLM-FACTOR-PROVIDERS
+- CLM-FACTOR-CUSPARSE
+claim_specs:
+  CLM-FACTOR-ROUTINES: 84ed51808f9079490dae2bd77934a3c82bd3779dbb90979ab4b5bd2bc4af7edb
+  CLM-FACTOR-PROVIDERS: 0ad77b9acb7e7b4333a0223b4904e21cb0337617dcea8ca7969e86219822a8da
+  CLM-FACTOR-CUSPARSE: 57ce27ad34a9f24287ad3dbee9fcef520e67175d3120b01705e615200d195d57
+config: gcc-15-lapack
+input_exports:
+  CTX-F-BLAS23: 5d1c1d9e97cd9c578b93a39e43661672aaeab4464c66bba2430142ee9aa2a56f
+  CTX-F-LINALG: 7f44fa4b49742778fd238ef1e704056fe8937e5deb1cd2c57ccb32679a100a78
+  CTX-F-SPARSE: 1c0d00f5995aca6b5f5198cf8c403f93f1e45e5edc496cde5f4a9a5a4a880bbd
+subject: bf632215d49484c24a8de8d90824f718163efb8dd689031f5dd06ba71b344e8d

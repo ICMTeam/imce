@@ -1,0 +1,45 @@
+kind: Evidence
+id: EVD-DEPS-IMCE-CLANG-20
+type: test
+by: claude
+verdict: fail
+commit: 8bc103c6a7b60f689ac1eb83d35d4f40984983a4
+command: export CXX=clang++-21 IMCE_TIDY_JOBS=4 && cmake --preset cpu-debug && cmake
+  --build --preset cpu-debug && ctest --preset cpu-debug -j 8
+recorded_at: '2026-12-25T03:29:12+00:00'
+sources:
+- path: .imce-evidence/CTX-DEPS/imce-clang-20.log
+  sha256: 1d3912769dc256249f1e3a5fad1854fda42067fe288a8edb1841ee449b8e4197
+  size: 13440
+  excerpt: "[24/116] Building CXX object foundation/core/CMakeFiles/imce_foundation_core_no_exceptions.dir/tests/no_exceptions.cc.o\n\
+    [56/116] Building CXX object foundation/linalg/factor/CMakeFiles/imce.foundation.linalg.factor.factor_test.dir/tests/factor_test.cc.o\n\
+    FAILED: [code=1] foundation/linalg/factor/CMakeFiles/imce.foundation.linalg.factor.factor_test.dir/tests/factor_test.cc.o\n\
+    /usr/bin/clang++-21  -I<repo>/foundation/linalg/factor/tests -I<repo>/build/cpu-debug-clang++-21/imce_umbrella/foundation\
+    \ -I<repo>/foundation/include -I<repo>/foundation/array/include -I<repo>/foundation/array/scalars/include\
+    \ -I<repo>/found\n<repo>/foundation/linalg/factor/tests/factor_test.cc:1144:8:\
+    \ error: lambda capture 'e' is not required to be captured for this use [-Werror,-Wunused-lambda-capture]\n\
+    \  455 |   Test* CreateTest() override { return new TestClass; }\n<repo>/foundation/linalg/factor/tests/factor_test.cc:1126:1:\
+    \ note: in instantiation of member function 'testing::internal::TypeParameterizedTest<imce::internal_factor_test::(anonymous\
+    \ namespace)::Factor, testing::internal::TemplateSel<imce:\n<repo>/build/cpu-debug-clang++-21/_deps/googletest-src/googletest/include/gtest/gtest-typed-test.h:214:27:\
+    \ note: expanded from macro 'TYPED_TEST'\n<repo>/foundation/linalg/factor/tests/factor_test.cc:1144:8:\
+    \ error: lambda capture 'e' is not required to be captured for this use [-Werror,-Wunused-lambda-capture]\n\
+    \  455 |   Test* CreateTest() override { return new TestClass; }\n<repo>/foundation/linalg/factor/tests/factor_test.cc:1126:1:\
+    \ note: in instantiation of member function 'testing::internal::TypeParameterizedTest<imce::internal_factor_test::(anonymous\
+    \ namespace)::Factor, testing::internal::TemplateSel<imce:\n<repo>/build/cpu-debug-clang++-21/_deps/googletest-src/googletest/include/gtest/gtest-typed-test.h:214:27:\
+    \ note: expanded from macro 'TYPED_TEST'\n2 errors generated.\n[70/116] Building\
+    \ CXX object foundation/linalg/factor/CMakeFiles/imce.foundation.linalg.factor.factor_parity_test.dir/tests/factor_parity_test.cc.o\n\
+    [72/116] Building CXX object foundation/sparse/cusparse/CMakeFiles/imce.foundation.sparse.cusparse.cusparse_test.dir/tests/cusparse_test.cc.o\n\
+    [73/116] Building CXX object foundation/linalg/factor/CMakeFiles/imce.foundation.linalg.factor.factor_checks_test.dir/tests/factor_checks_test.cc.o\n\
+    ninja: build stopped: subcommand failed.\nexit: 1"
+tested_inputs:
+  cmake: 873319ece1d4f180e7908ac88836a50951f5f4f3e5e8c16053a53625e4aef803
+  cmake/dependencies: 25d75bc1f349a302b040bd8c1112f7c780b817f04633f3b9537aece8e0b0eb56
+  docs/dependencies.json: 6c3ab1d920b7ba537cd7635c558107ed0007d7065ffc4a67894dc198bda62676
+supports:
+- CLM-DEPS-FETCH
+claim_specs:
+  CLM-DEPS-FETCH: 8adfdfd2e118018d4f87386f8351e3a3800ce85f7fbc09f814a90712b4c9a2fb
+config: clang-21
+input_exports:
+  CTX-EXEC-MODEL: e061112e6edf8e9e2d9bd94cedf3aa837774ca30b828aebc01928435cf751e01
+subject: 58530a041f879711239e5550ba1449eb9c38d760b7d3eb9d42cbaf0a64d89e54

@@ -1,0 +1,43 @@
+kind: Evidence
+id: EVD-SCOPE2-PORTMAP-33
+type: test
+by: claude
+verdict: pass
+commit: 23c1fdeaf47f88bbb5324ff0b7ff22d193417fc6
+command: python3 -I tests/capabilities/check_port_map_2.py <imce-root> <refs-root
+  at docs/references.lock pins> && python3 -I tests/capabilities/check_providers.py
+  --root <imce-root>
+recorded_at: '2026-12-25T04:10:14+00:00'
+sources:
+- path: .imce-evidence/CTX-SCOPE-2/portmap-33.log
+  sha256: 375c2061010096c5025d7999ecd13d5c486f725bffd1fc666211465b8541cb36
+  size: 701
+  excerpt: 'command: python3 -I tests/capabilities/check_port_map_2.py <imce-root>
+    <refs-root at docs/references.lock pins> && python3 -I tests/capabilities/check_providers.py
+    --root <imce-root>
+
+    OK: every file of asc-cpp, MdeCpp, MdeMat lies in a path decided by docs/port-map.md
+    or docs/port-map-2.md, and no path of the second page overlaps another path
+    of either page (asc-cpp: 104 paths in 23 rows, MdeCpp: 61 paths in 19 rows,
+    Mde
+
+    OK: ADR 0016 decides 8 optional providers, OFF by default, each behind a foundation
+    implementation; the manifest agrees
+
+    exit: 0'
+tested_inputs:
+  docs/port-map-2.md: eadb571d8b12f16012676893ae710a4a424fadac0d0f62d764e1f30aae27a192
+  tests/capabilities: fdc4bbd45078afbf269879f723e1cbed4b986e19385d124b95288e0a8909c8ea
+  docs/port-map.md: e38985b409707e8aa7a346e47548cc777535268b5f4ae3bad3d2e43971527697
+  docs/references.lock: 56b7c79a42cb1d9420a6e3175a2416ac64585058294d60e94834d0febd2a1ae7
+  docs/decisions/0016-numerical-providers.md: 51e776b494da941081622ad4b32767e6aea24768f23d5705a3207a837f599a44
+  docs/capabilities.yaml: 18df42cf0d517269d65a25c89442822b674b4ef0cc412fac5f902e04b00aa304
+  docs/architecture/modules.csv: 3856a1c8c380080b5be588aae6de5269dff92ccdd68cd73866d0b0b63507b2f2
+supports:
+- CLM-SCOPE2-PORTMAP
+claim_specs:
+  CLM-SCOPE2-PORTMAP: eaf49c827301083c54f21c3c262ef26a030467dde51071af1009f22a37356dcc
+input_exports:
+  CTX-PORTMAP: b00100e1a9d6d88e9c38931f984d3517f882df52d0a750bf10e8ef2ea7eea4fd
+  CTX-DEPS: 6752d4b84c8c5789fa38daa944b123f878306dd23c81d3d7a166d500d53c1b8d
+subject: 4dfbf383ffc32974dd228130c36b3bc745aa8814ef492dce5da409e2d38d3f66

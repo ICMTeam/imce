@@ -1,0 +1,76 @@
+kind: Evidence
+id: EVD-LINALG-RELEASE-CLANG-3
+type: test
+by: claude
+verdict: pass
+commit: 8632cdd39e13eb11798c5e617a293e33d8c35c3c
+command: rm -rf build/cpu-release-clang++-21 && export CXX=clang++-21 && cmake --preset
+  cpu-release -DIMCE_REQUIRE_DOXYGEN=ON && cmake --build --preset cpu-release &&
+  ctest --preset cpu-release
+recorded_at: '2026-12-25T08:44:50+00:00'
+sources:
+- path: .imce-evidence/CTX-F-FACTOR/round-RELEASE-CLANG-1798181186.log
+  sha256: 01ccecaf71581808b0ec6c58c0231c80433dbd6c53866648eaab0ab1bf52f446
+  size: 108091
+  excerpt: '427/432 Test #427: imce.architecture.consumer_mutant.include_above_root_spelling
+    ..................   Passed    8.36 sec
+
+    428/432 Test #428: imce.architecture.consumer_mutant.wp_include_above .............................   Passed    8.32
+    sec
+
+    429/432 Test #429: imce.architecture.consumer_mutant.wl_libdir_above ..............................   Passed    8.21
+    sec
+
+    430/432 Test #430: imce.capabilities.manifest .....................................................   Passed    0.38
+    sec
+
+    431/432 Test #431: imce.capabilities.providers ....................................................   Passed    0.24
+    sec
+
+    432/432 Test #432: imce.capabilities.mutants ......................................................   Passed    5.25
+    sec
+
+    100% tests passed out of 432
+
+    Label Time Summary:
+
+    architecture    =  83.38 sec*proc (30 tests)
+
+    build           = 9005.40 sec*proc (139 tests)
+
+    capabilities    =   5.87 sec*proc (3 tests)
+
+    docs            =   1.95 sec*proc (34 tests)
+
+    engine          =  19.99 sec*proc (31 tests)
+
+    foundation      =  80.02 sec*proc (137 tests)
+
+    kernels         =  38.10 sec*proc (48 tests)
+
+    once            = 8849.23 sec*proc (57 tests)
+
+    policy          = 9005.40 sec*proc (139 tests)
+
+    solvers         =   3.11 sec*proc (8 tests)
+
+    Total Test time (real) = 2640.46 sec
+
+    exit: 0'
+tested_inputs:
+  foundation: 66d27fa04080ebb0c8d8f5480b7055eb1cfc0d0347cbe5cb29ff01f7e714db86
+  foundation/linalg: 799c7780929f31b4bf1cc91407e82baf2f26824c177d945d04a03b237e9ca1cc
+  notices/CTX-F-LINALG.txt: da75ea29595492395cd03d53d1b1661b098e08b97a0948457bbd73ba211a9cad
+  docs/dependencies.json: 6c3ab1d920b7ba537cd7635c558107ed0007d7065ffc4a67894dc198bda62676
+supports:
+- CLM-LINALG-NUMPY
+- CLM-LINALG-SPACES
+- CLM-LINALG-CHECKS
+claim_specs:
+  CLM-LINALG-NUMPY: c0167d3151b3126d17570523ac21c97428039b12e991c3110cd674102751806d
+  CLM-LINALG-SPACES: 7ca98f554c33a63b3ce4f049833fcd35841d5869874b07073ba932dd08ad4e27
+  CLM-LINALG-CHECKS: ab2ae2ac0a853c02eb66e2b9caf46ec287488a8913bc56ee64cad3ef1e84d7c8
+config: clang-21
+input_exports:
+  CTX-F-ARRAY: 6a17f0e750e01c230873878b941c8daee1f95518e09e6d2d70fbe669eefb8784
+subject: 61a0acf04531d9949051c8e89222d8e3616e890bf63ac1951f138c1d69796d14

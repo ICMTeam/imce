@@ -8,9 +8,12 @@ Fails unless ADR 0016 is Accepted and its Decision table has exactly one
 row for each of LAPACK, cuBLAS, cuSOLVER, cuSPARSE, FFTW, cuFFT, HDF5 and
 OpenMP, each with the option IMCE_WITH_<NAME> defaulting to OFF, an IMCE
 implementation that names foundation modules of
-docs/architecture/modules.csv, and an owning context that builds those
-modules (its `modules`) and has an output under foundation/, its other
-outputs being interface files under research/interfaces/; unless the record
+docs/architecture/modules.csv, and an owning context (the node that
+implements the provider and its parity test) that builds each of those
+modules (its `modules`) or extends it: one of its outputs lies strictly
+inside an output of a (transitive) input context that builds the module,
+which keeps the module. The owning context has an output under foundation/,
+its other outputs being interface files under research/interfaces/; unless the record
 states that IMCE's release artifacts are built with FFTW OFF; and unless
 the providers named by capabilities are exactly the ADR's providers other
 than OpenMP (a backend there), each named only by capabilities its ADR
@@ -73,10 +76,28 @@ def check(root: Path) -> list[str]:
         modules = {r["id"] for r in csv.DictReader(f)}
     contexts: dict[str, list[str]] = {}
     builds: dict[str, list[str]] = {}
+    inputs: dict[str, list[str]] = {}
     for f in (root / "research/contexts").glob("CTX-*.yaml"):
         d = yaml.safe_load(f.read_text(encoding="utf-8"))
         contexts[d["id"]] = (d.get("outputs") or {}).get("paths", []) or []
         builds[d["id"]] = d.get("modules") or []
+        inputs[d["id"]] = d.get("inputs") or []
+
+    def upstream(node: str) -> set[str]:
+        seen: set[str] = set()
+        todo = list(inputs.get(node, []))
+        while todo:
+            c = todo.pop()
+            if c not in seen:
+                seen.add(c)
+                todo += inputs.get(c, [])
+        return seen
+
+    def extends(node: str, module: str) -> bool:
+        # An output of node strictly inside an output of an input that builds module.
+        return any(p.startswith(q + "/")
+                   for c in upstream(node) if module in builds.get(c, [])
+                   for q in contexts.get(c, []) for p in contexts[node])
     names = [r[0] for r in rows]
     if sorted(names) != sorted(PROVIDERS) or len(set(names)) != len(names):
         failures.append(f"{ADR}: providers {names}, expected one row each of {PROVIDERS}")
@@ -105,8 +126,9 @@ def check(root: Path) -> list[str]:
                 failures.append(f"{ADR}: {name}: node {node} must have an output under "
                                 "foundation/ and no other outputs than interface files")
             for m in named:
-                if m not in builds[node]:
-                    failures.append(f"{ADR}: {name}: node {node} does not build {m}")
+                if m not in builds[node] and not extends(node, m):
+                    failures.append(f"{ADR}: {name}: node {node} does not build {m} nor extend it "
+                                    "inside an input's output")
         node_of[name.lower()] = node
     manifest = yaml.safe_load((root / "docs/capabilities.yaml").read_text(encoding="utf-8"))
     used: set[str] = set()

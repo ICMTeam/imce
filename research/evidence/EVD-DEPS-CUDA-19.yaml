@@ -1,0 +1,74 @@
+kind: Evidence
+id: EVD-DEPS-CUDA-19
+type: test
+by: claude
+verdict: pass
+commit: f7350336196c3061d74fae24022f3ed722f06f5a
+command: rm -rf build/deps-cuda build/deps-cache-cuda && cmake -S cmake/dependencies/tests
+  -B build/deps-cuda -G Ninja -DIMCE_DEPENDENCIES_CUDA=ON -DCMAKE_CXX_COMPILER=g++-15
+  -DCMAKE_CUDA_HOST_COMPILER=g++-15 -DIMCE_DEPENDENCY_CACHE=build/deps-cache-cuda
+  && cmake --build build/deps-cuda -v && ctest --test-dir build/deps-cuda -V
+recorded_at: '2026-12-24T22:28:19+00:00'
+sources:
+- path: .imce-evidence/CTX-DEPS/cuda-19.log
+  sha256: aa79a3d8cb4530d1e955ecbed267af46f05e030c078b99d0f75647b383fb43ae
+  size: 10783
+  excerpt: '3: PASS sha256 missing: refused (lacks sha256)
+
+    3: PASS sha256 malformed: refused (64 lower-case hex)
+
+    3: PASS url without version: refused (does not name)
+
+    3: PASS entry removed: refused (GoogleTest is not in the manifest)
+
+    3/4 Test #3: imce.dependencies.manifest_mutants ...   Passed    0.02 sec
+
+    test 4
+
+    4: Test command: /usr/bin/cmake "-DMODULE_DIR=<repo>/cmake" "-DMANIFEST=<repo>/docs/dependencies.json"
+    "-DCACHE=<repo>/build/deps-cache-cuda" "-DWORK=<repo>/build/deps-cuda/cache-checks"
+    "-DGENERATOR=Ninja" "-DCXX=/usr/bin/g++-15" "-P" "<re
+
+    4: Test timeout computed to be: 10000000
+
+    4: PASS offline: PASS as expected, output matches cached archive
+
+    4: PASS cache_from_env: PASS as expected, output matches cached archive
+
+    4: PASS empty_cache: FAIL as expected, output matches GoogleTest 1.18.0 is not
+    in the dependency cache
+
+    4: PASS tampered: FAIL as expected, output matches but GoogleTest 1.18.0 is
+    pinned to
+
+    4: PASS source_override: FAIL as expected, output matches FETCHCONTENT_SOURCE_DIR_GOOGLETEST
+    would replace
+
+    4: PASS wrong_pin: FAIL as expected, output matches has SHA-256 [0-9a-f]+, but
+    GoogleTest 1.18.0 is pinned to 6e3191c1455468b3fc35a417fb565c1c5071aee1b7e7f85e30cf48a98d37d8b0
+
+    4/4 Test #4: imce.dependencies.cache ..............   Passed   15.71 sec
+
+    100% tests passed out of 4
+
+    Label Time Summary:
+
+    network    =  15.71 sec*proc (1 test)
+
+    Total Test time (real) =  15.75 sec
+
+    exit: 0'
+tested_inputs:
+  cmake/dependencies: 25d75bc1f349a302b040bd8c1112f7c780b817f04633f3b9537aece8e0b0eb56
+  docs/dependencies.json: 6c3ab1d920b7ba537cd7635c558107ed0007d7065ffc4a67894dc198bda62676
+  docs/decisions/0003-third-party-libraries.md: 9ef8ea23d497aa98a376180a59ba5f6b832020a22e514ab8117ab04a3dfa02c8
+supports:
+- CLM-DEPS-ADR
+- CLM-DEPS-FETCH
+claim_specs:
+  CLM-DEPS-ADR: 2ecae9e05a7cefcd207163294087cfbe8978320ad116601d026b0cd5a35bd9af
+  CLM-DEPS-FETCH: 8adfdfd2e118018d4f87386f8351e3a3800ce85f7fbc09f814a90712b4c9a2fb
+config: cuda-13.3-sm86
+input_exports:
+  CTX-EXEC-MODEL: e061112e6edf8e9e2d9bd94cedf3aa837774ca30b828aebc01928435cf751e01
+subject: 58530a041f879711239e5550ba1449eb9c38d760b7d3eb9d42cbaf0a64d89e54

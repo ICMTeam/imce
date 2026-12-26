@@ -1,0 +1,78 @@
+kind: Evidence
+id: EVD-RANDOM-DEBUG-GCC-1
+type: test
+by: claude
+verdict: pass
+commit: c11d05dfb163649445c14faea4c659aeba65291b
+command: rm -rf build/cpu-debug-g++-15 && export CXX=g++-15 && cmake --preset cpu-debug
+  -DIMCE_REQUIRE_DOXYGEN=ON && cmake --build --preset cpu-debug && ctest --preset
+  cpu-debug && ctest --preset cpu-debug -R '^imce[.]foundation[.]runtime[.]exec2[.]'
+  -V
+recorded_at: '2026-12-25T18:39:41+00:00'
+sources:
+- path: .imce-evidence/CTX-F-FACTOR/round-DEBUG-GCC-1798204929.log
+  sha256: 81f8f1295ecc690794ed622cc864b0442aecfdf6d9849ceea24ed6dcdb6d5271
+  size: 158971
+  excerpt: '160: CMake Error at <repo>/foundation/runtime/exec2/cmake/check_interface.cmake:194
+    (message):
+
+    160:   error: static assertion failed
+
+    18/20 Test #160: imce.foundation.runtime.exec2.interface_mutant_static_field
+    ......   Passed    1.14 sec
+
+    test 161
+
+    161: Test command: /usr/bin/cmake "-DJSON=<repo>/research/interfaces/execution-2.json"
+    "-DRUNTIME=<repo>/research/interfaces/runtime.json" "-DINCLUDES=<repo>/build/cpu-debug-g++-15/imce_umbrella/foundation|<repo>/foundation/include|<repo>/f
+
+    161: Test timeout computed to be: 10000000
+
+    161: CMake Error at <repo>/foundation/runtime/exec2/cmake/check_interface.cmake:106
+    (message):
+
+    19/20 Test #161: imce.foundation.runtime.exec2.interface_mutant_string_chunk
+    ......   Passed    0.01 sec
+
+    test 162
+
+    162: Test command: /usr/bin/cmake "-DDOXYGEN=/usr/bin/doxygen" "-DINPUT=<repo>/foundation/runtime/exec2/include"
+    "-DSTRIP=<repo>" "-DBUILD=<repo>/build/cpu-debug-g++-15" "-DWORK=<repo>/build/cpu-debug-g++-15/foundation/runtime/exec2/docs"
+    "
+
+    162: Test timeout computed to be: 10000000
+
+    162: doxygen exit: 0
+
+    20/20 Test #162: imce.foundation.runtime.exec2.docs ...............................   Passed    0.13
+    sec
+
+    The following tests passed:
+
+    100% tests passed out of 20
+
+    Label Time Summary:
+
+    docs          =   0.13 sec*proc (1 test)
+
+    foundation    =  11.79 sec*proc (20 tests)
+
+    Total Test time (real) =  11.81 sec
+
+    exit: 0'
+tested_inputs:
+  foundation: 0e1abbc0ba7a1be6f37e2f56260294315b431b52096b0edb0883f50e1aa722d2
+  foundation/random: d455cc375b29b3b2c66523e7ecee32b9907931a2ebdc93a88af90ddaa2d946cc
+  research/interfaces/random.json: 43f7e0bb589f63d16ed2ae34e5d511b7c85af667be5d8c16d78bc6e17d2ae931
+  notices/CTX-F-RANDOM.txt: 228247069067b9246fbf289b506aacf59b2e465dae181fea88d22d90662f676f
+supports:
+- CLM-RANDOM-ENGINES-DISTRIBUTIONS
+- CLM-RANDOM-SEQUENCES-DEVICE
+claim_specs:
+  CLM-RANDOM-ENGINES-DISTRIBUTIONS: 705a414c93e105ee03ce77f7f36254f6ba9c2c1e8f80f0cdd47823d761ff395a
+  CLM-RANDOM-SEQUENCES-DEVICE: 274d2346498af61825297f11aba2734c1394acedd06b694ec84786eeed37cb7f
+config: gcc-15
+input_exports:
+  CTX-F-SCALARS: 864e48f95cf8384618937eeacbe8454e7667ee721970921ddc7ef1a605470b86
+  CTX-SCOPE-2: 93506356488c31178af37485d4681fca99c18762337fae856813b8fcfb89dffb
+subject: 082a4be01d7ad84171fb3218c2f514c0691e613901db1f52e99f90713415c1c6

@@ -1,0 +1,45 @@
+kind: Evidence
+id: EVD-LINALG-DEVICE-6
+type: test
+by: claude
+verdict: fail
+commit: 6568ac099bf56b8245f1ea68b9849dc2e9f8a529
+command: rm -rf build/cuda-gcc-debug && cmake --preset cuda-gcc-debug -DIMCE_REQUIRE_DOXYGEN=ON
+  && cmake --build --preset cuda-gcc-debug && ctest --test-dir build/cuda-gcc-debug
+  --timeout 7200 && rm -rf build/cuda-gcc-release && cmake --preset cuda-gcc-release
+  -DIMCE_REQUIRE_DOXYGEN=ON && cmake --build --preset cuda-gcc-release && ctest
+  --test-dir build/cuda-gcc-release --timeout 7200 (RTX 3060)
+recorded_at: '2026-12-25T11:58:06+00:00'
+sources:
+- path: .imce-evidence/CTX-F-FACTOR/round-DEVICE-1798194771.log
+  sha256: 0d45b6c474ca34a6ae54e16cd44b75936f3a362f6f999f89c3c712a8ed82363a
+  size: 230775
+  excerpt: "99% tests passed, 1 tests failed out of 465\nLabel Time Summary:\narchitecture\
+    \    = 131.21 sec*proc (30 tests)\nbuild           = 6303.43 sec*proc (139 tests)\n\
+    capabilities    =   5.93 sec*proc (3 tests)\ndocs            =   2.08 sec*proc\
+    \ (34 tests)\nengine          =  15.80 sec*proc (31 tests)\nfoundation     \
+    \ = 122.23 sec*proc (170 tests)\ngpu             =  60.10 sec*proc (70 tests)\n\
+    kernels         =  32.84 sec*proc (48 tests)\nonce            = 6055.37 sec*proc\
+    \ (57 tests)\npolicy          = 6303.43 sec*proc (139 tests)\nsolvers      \
+    \   =   3.11 sec*proc (8 tests)\nTotal Test time (real) = 2096.68 sec\nThe following\
+    \ tests FAILED:\n\t  5 - imce.build.layering (Failed)                      architecture\
+    \ build policy\nErrors while running CTest\nOutput from these tests are in:\
+    \ <repo>/build/cuda-gcc-release/Testing/Temporary/LastTest.log\nUse \"--rerun-failed\
+    \ --output-on-failure\" to re-run the failed cases verbosely.\nexit: 8"
+tested_inputs:
+  foundation: 66d27fa04080ebb0c8d8f5480b7055eb1cfc0d0347cbe5cb29ff01f7e714db86
+  foundation/linalg: 799c7780929f31b4bf1cc91407e82baf2f26824c177d945d04a03b237e9ca1cc
+  notices/CTX-F-LINALG.txt: da75ea29595492395cd03d53d1b1661b098e08b97a0948457bbd73ba211a9cad
+  docs/dependencies.json: 6c3ab1d920b7ba537cd7635c558107ed0007d7065ffc4a67894dc198bda62676
+supports:
+- CLM-LINALG-NUMPY
+- CLM-LINALG-SPACES
+- CLM-LINALG-CHECKS
+claim_specs:
+  CLM-LINALG-NUMPY: c0167d3151b3126d17570523ac21c97428039b12e991c3110cd674102751806d
+  CLM-LINALG-SPACES: 7ca98f554c33a63b3ce4f049833fcd35841d5869874b07073ba932dd08ad4e27
+  CLM-LINALG-CHECKS: ab2ae2ac0a853c02eb66e2b9caf46ec287488a8913bc56ee64cad3ef1e84d7c8
+config: cuda-sm86
+input_exports:
+  CTX-F-ARRAY: 6a17f0e750e01c230873878b941c8daee1f95518e09e6d2d70fbe669eefb8784
+subject: 61a0acf04531d9949051c8e89222d8e3616e890bf63ac1951f138c1d69796d14

@@ -8,3 +8,16 @@
 {"commit": "9a390f8368d4e5966ea684e28193b9cfeced586c", "context": "CTX-F-SCALARS", "event": "evidence:pass", "note": "EVD-SCALARS-DEVICE-1 device by claude", "time": "2026-12-23T14:06:48+00:00"}
 {"commit": "9a390f8368d4e5966ea684e28193b9cfeced586c", "context": "CTX-F-SCALARS", "event": "claim:seal", "note": "CLM-SCALARS-TYPES-VIEWS", "time": "2026-12-23T14:07:29+00:00"}
 {"commit": "9a390f8368d4e5966ea684e28193b9cfeced586c", "context": "CTX-F-SCALARS", "event": "glue", "manifest_hash": "d719a645a2926b29da7ed9de01e76df32db01dc8642652668393b844c4e3fc45", "time": "2026-12-23T14:07:35+00:00"}
+{"commit": "29643a1b632c5021fdd8fd2b339192520527d042", "context": "CTX-F-SCALARS", "event": "status:active", "implementer": "claude", "time": "2026-12-25T04:13:20+00:00"}
+{"commit": "8632cdd39e13eb11798c5e617a293e33d8c35c3c", "context": "CTX-F-SCALARS", "event": "evidence:pass", "note": "EVD-SCALARS-DEBUG-CLANG-2 test by claude", "time": "2026-12-25T08:43:28+00:00"}
+{"commit": "8632cdd39e13eb11798c5e617a293e33d8c35c3c", "context": "CTX-F-SCALARS", "event": "evidence:pass", "note": "EVD-SCALARS-DEBUG-GCC-2 test by claude", "time": "2026-12-25T08:43:34+00:00"}
+{"commit": "8632cdd39e13eb11798c5e617a293e33d8c35c3c", "context": "CTX-F-SCALARS", "event": "evidence:fail", "note": "EVD-SCALARS-DEVICE-2 test by claude", "time": "2026-12-25T08:43:40+00:00"}
+{"commit": "8632cdd39e13eb11798c5e617a293e33d8c35c3c", "context": "CTX-F-SCALARS", "event": "evidence:pass", "note": "EVD-SCALARS-RELEASE-CLANG-2 test by claude", "time": "2026-12-25T08:43:45+00:00"}
+{"commit": "8632cdd39e13eb11798c5e617a293e33d8c35c3c", "context": "CTX-F-SCALARS", "event": "evidence:pass", "note": "EVD-SCALARS-RELEASE-GCC-2 test by claude", "time": "2026-12-25T08:43:51+00:00"}
+{"commit": "8632cdd39e13eb11798c5e617a293e33d8c35c3c", "context": "CTX-F-SCALARS", "event": "evidence:pass", "note": "EVD-SCALARS-REVIEW-3 review by codex", "time": "2026-12-25T08:47:29+00:00"}
+{"commit": "0d621f0010521bd64b3c95e4fcd852ad380cd43c", "context": "CTX-F-SCALARS", "event": "evidence:fail", "note": "EVD-SCALARS-DEVICE-3 test by claude", "time": "2026-12-25T09:38:33+00:00"}
+{"commit": "0ce1c0fda6ce2035400a51878899414bad5136e0", "context": "CTX-F-SCALARS", "event": "evidence:fail", "note": "EVD-SCALARS-DEVICE-4 test by claude", "time": "2026-12-25T10:32:41+00:00"}
+{"commit": "6568ac099bf56b8245f1ea68b9849dc2e9f8a529", "context": "CTX-F-SCALARS", "event": "evidence:fail", "note": "EVD-SCALARS-DEVICE-5 test by claude", "time": "2026-12-25T11:57:56+00:00"}
+{"commit": "d3507228e8ae66a745782c0f5c47f00583298db7", "context": "CTX-F-SCALARS", "event": "evidence:pass", "note": "EVD-SCALARS-DEVICE-6 test by claude", "time": "2026-12-25T13:19:39+00:00"}
+{"commit": "d3507228e8ae66a745782c0f5c47f00583298db7", "context": "CTX-F-SCALARS", "event": "claim:seal", "note": "CLM-SCALARS-TYPES-VIEWS", "time": "2026-12-25T13:19:57+00:00"}
+{"commit": "d3507228e8ae66a745782c0f5c47f00583298db7", "context": "CTX-F-SCALARS", "event": "glue", "manifest_hash": "3bdf53143fd41e3daf692638beb9d8f90e08ce934199aa3a2b8d9bc2b9978a92", "time": "2026-12-25T13:20:06+00:00"}

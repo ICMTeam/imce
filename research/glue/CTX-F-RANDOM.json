@@ -3,7 +3,7 @@
     "CLM-RANDOM-ENGINES-DISTRIBUTIONS": {
       "acceptance": "A1",
       "input_hashes": {
-        "claim": "6a9462a36e1d8e3a0f27b66c6d954b60a74c798c1ac0205d258cf39893862565",
+        "claim": "c34078a7ff3b81bfb4b45f095a3141573224af8e6d2ca1e46a62246d5c9e6271",
         "foundation": "0e1abbc0ba7a1be6f37e2f56260294315b431b52096b0edb0883f50e1aa722d2",
         "foundation/random": "d455cc375b29b3b2c66523e7ecee32b9907931a2ebdc93a88af90ddaa2d946cc",
         "notices/CTX-F-RANDOM.txt": "228247069067b9246fbf289b506aacf59b2e465dae181fea88d22d90662f676f",
@@ -15,7 +15,7 @@
     "CLM-RANDOM-SEQUENCES-DEVICE": {
       "acceptance": "A2",
       "input_hashes": {
-        "claim": "6c6d62ebb2fe5b2a39e8cdc4e81fe89a9c3844168eb1750cf75412fd3b937086",
+        "claim": "edfa50c8a47b331d2ba43eae85326a568249300bb13525cb19290715f6c350b3",
         "foundation": "0e1abbc0ba7a1be6f37e2f56260294315b431b52096b0edb0883f50e1aa722d2",
         "foundation/random": "d455cc375b29b3b2c66523e7ecee32b9907931a2ebdc93a88af90ddaa2d946cc",
         "notices/CTX-F-RANDOM.txt": "228247069067b9246fbf289b506aacf59b2e465dae181fea88d22d90662f676f",
@@ -25,14 +25,14 @@
       "status": "verified"
     }
   },
-  "commit": "49f4713918b5e7a66642d2fd3943af5941defcf0",
+  "commit": "c11d05dfb163649445c14faea4c659aeba65291b",
   "context": "CTX-F-RANDOM",
   "context_hash": "319ef4ebda15c2536fee7872e8f9fb56c6c5f2cdc9f0e8aad8f62326fbb0fa52",
   "evidence": {
-    "EVD-RANDOM-DEBUG-CLANG-3": {
+    "EVD-RANDOM-DEBUG-CLANG-1": {
       "by": "claude",
       "sources": [
-        "49cc46564caff321b76f0cce2f7e57de560e83860048726b6d0c57add5e7b892"
+        "d57cec509796027d39f3d569d372f060efb62e458ca5067996f510d1723a17c3"
       ],
       "tested_inputs": {
         "foundation": "0e1abbc0ba7a1be6f37e2f56260294315b431b52096b0edb0883f50e1aa722d2",
@@ -43,10 +43,10 @@
       "type": "test",
       "verdict": "pass"
     },
-    "EVD-RANDOM-DEBUG-GCC-3": {
+    "EVD-RANDOM-DEBUG-GCC-1": {
       "by": "claude",
       "sources": [
-        "9adc7331c7d752ad184b821e544d46e4dec1e95917c5fc136827bcf7b3299a90"
+        "81f8f1295ecc690794ed622cc864b0442aecfdf6d9849ceea24ed6dcdb6d5271"
       ],
       "tested_inputs": {
         "foundation": "0e1abbc0ba7a1be6f37e2f56260294315b431b52096b0edb0883f50e1aa722d2",
@@ -57,24 +57,10 @@
       "type": "test",
       "verdict": "pass"
     },
-    "EVD-RANDOM-DEVICE-3": {
+    "EVD-RANDOM-DEVICE-1": {
       "by": "claude",
       "sources": [
-        "8d25fc8b7f77ed08ea2a02c3d935f4ab32a4eae31f3b7a1d814fb94bf7166741"
-      ],
-      "tested_inputs": {
-        "foundation": "0e1abbc0ba7a1be6f37e2f56260294315b431b52096b0edb0883f50e1aa722d2",
-        "foundation/random": "d455cc375b29b3b2c66523e7ecee32b9907931a2ebdc93a88af90ddaa2d946cc",
-        "notices/CTX-F-RANDOM.txt": "228247069067b9246fbf289b506aacf59b2e465dae181fea88d22d90662f676f",
-        "research/interfaces/random.json": "43f7e0bb589f63d16ed2ae34e5d511b7c85af667be5d8c16d78bc6e17d2ae931"
-      },
-      "type": "device",
-      "verdict": "pass"
-    },
-    "EVD-RANDOM-RELEASE-CLANG-3": {
-      "by": "claude",
-      "sources": [
-        "668e58b8a635e697d2eef63b8eb4da989f5b9ec34baa6768c4a57fc5734644f3"
+        "8b95c9791456f7dfd82b3a334b9caaec8c10fe1055fb0ab68c7ce15e72da26ff"
       ],
       "tested_inputs": {
         "foundation": "0e1abbc0ba7a1be6f37e2f56260294315b431b52096b0edb0883f50e1aa722d2",
@@ -85,10 +71,10 @@
       "type": "test",
       "verdict": "pass"
     },
-    "EVD-RANDOM-RELEASE-GCC-3": {
+    "EVD-RANDOM-RELEASE-CLANG-1": {
       "by": "claude",
       "sources": [
-        "db3b5372fca6cc0ee7f1e41cfaafd0f3566a1b379040e611396cde358891df55"
+        "7f7f650f253707be1c37945fd4db33632014d0b294dfc39a838ddcd068c22c80"
       ],
       "tested_inputs": {
         "foundation": "0e1abbc0ba7a1be6f37e2f56260294315b431b52096b0edb0883f50e1aa722d2",
@@ -99,10 +85,24 @@
       "type": "test",
       "verdict": "pass"
     },
-    "EVD-RANDOM-REVIEW-3": {
+    "EVD-RANDOM-RELEASE-GCC-1": {
+      "by": "claude",
+      "sources": [
+        "15c770d81af1a0901afc87c7d725bc025ef4918f20fbfe0b4488030c51a75652"
+      ],
+      "tested_inputs": {
+        "foundation": "0e1abbc0ba7a1be6f37e2f56260294315b431b52096b0edb0883f50e1aa722d2",
+        "foundation/random": "d455cc375b29b3b2c66523e7ecee32b9907931a2ebdc93a88af90ddaa2d946cc",
+        "notices/CTX-F-RANDOM.txt": "228247069067b9246fbf289b506aacf59b2e465dae181fea88d22d90662f676f",
+        "research/interfaces/random.json": "43f7e0bb589f63d16ed2ae34e5d511b7c85af667be5d8c16d78bc6e17d2ae931"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-RANDOM-REVIEW-4": {
       "by": "codex",
       "sources": [
-        "4e5aa423dd944889e06e2ba928542376f57857d191e36d74a0e6c5bb2f6179a6"
+        "e1b891e2cd488f6ca359d5b9ab2f86beaa95ed70e9100715835cc72745ab8136"
       ],
       "tested_inputs": {
         "foundation/random": "d455cc375b29b3b2c66523e7ecee32b9907931a2ebdc93a88af90ddaa2d946cc",
@@ -117,13 +117,13 @@
     "foundation/random": "d455cc375b29b3b2c66523e7ecee32b9907931a2ebdc93a88af90ddaa2d946cc"
   },
   "gate": "M0",
-  "glued_at": "2026-12-24T15:13:48+00:00",
+  "glued_at": "2026-12-25T18:40:41+00:00",
   "implementer": "claude",
   "input_exports": {
     "CTX-F-SCALARS": "864e48f95cf8384618937eeacbe8454e7667ee721970921ddc7ef1a605470b86",
-    "CTX-SCOPE-2": "33278ea087e726699dbfb49f7b3cf09555bb7e26ae81262d1588c0ebeea94ab0"
+    "CTX-SCOPE-2": "93506356488c31178af37485d4681fca99c18762337fae856813b8fcfb89dffb"
   },
-  "manifest_hash": "7c85e52165186633bcfc5e0aed38ea1098bc8ee859f8ea0726b64b3ce0ace85d",
+  "manifest_hash": "dc84f95b24b40a83d65175a5b7a98db6b4620a697b43aae3a36a6949fdb0b747",
   "outputs": {
     "foundation/random": "d455cc375b29b3b2c66523e7ecee32b9907931a2ebdc93a88af90ddaa2d946cc"
   },

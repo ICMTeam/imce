@@ -52,11 +52,18 @@ Option 3. The providers are:
 | LAPACK | host library | BSD-3-Clause (Reference LAPACK; any conforming implementation the user supplies) | `IMCE_WITH_LAPACK` | OFF | `foundation.linalg` dense factorisations, least squares, SVD and symmetric and general eigenvalues | CTX-F-FACTOR |
 | cuBLAS | CUDA Toolkit library | NVIDIA CUDA Toolkit EULA (taken from the user's toolkit, not redistributed) | `IMCE_WITH_CUBLAS` | OFF | `foundation.linalg` BLAS levels 2 and 3 on host and through `ParallelFor` on the device | CTX-F-BLAS23 |
 | cuSOLVER | CUDA Toolkit library | NVIDIA CUDA Toolkit EULA (taken from the user's toolkit, not redistributed) | `IMCE_WITH_CUSOLVER` | OFF | `foundation.linalg` factorisations on the host, with data moved by the runtime | CTX-F-FACTOR |
-| cuSPARSE | CUDA Toolkit library | NVIDIA CUDA Toolkit EULA (taken from the user's toolkit, not redistributed) | `IMCE_WITH_CUSPARSE` | OFF | `foundation.sparse` formats and Sparse BLAS on host and through `ParallelFor` on the device | CTX-F-SPARSE |
+| cuSPARSE | CUDA Toolkit library | NVIDIA CUDA Toolkit EULA (taken from the user's toolkit, not redistributed) | `IMCE_WITH_CUSPARSE` | OFF | `foundation.sparse` formats and Sparse BLAS on host and through `ParallelFor` on the device | CTX-F-FACTOR |
 | FFTW | host library | GPL-2.0-or-later | `IMCE_WITH_FFTW` | OFF | `foundation.fft` transforms on the host | CTX-F-FFT |
 | cuFFT | CUDA Toolkit library | NVIDIA CUDA Toolkit EULA (taken from the user's toolkit, not redistributed) | `IMCE_WITH_CUFFT` | OFF | `foundation.fft` transforms through `ParallelFor` on the device | CTX-F-FFT |
 | HDF5 | host library | BSD-3-Clause-style HDF5 licence | `IMCE_WITH_HDF5` | OFF | `foundation.io` array, field, mesh and checkpoint files in IMCE's own binary and JSON formats | CTX-F-DATAIO |
 | OpenMP | compiler runtime | GCC: GPL-3.0 with the GCC Runtime Library Exception; LLVM: Apache-2.0 with LLVM exception | `IMCE_WITH_OPENMP` | OFF | `foundation.runtime` serial host execution of `ParallelFor` and `ParallelReduce` | CTX-F-EXEC-2 |
+
+The Node column names the provider's owning node: the context that
+implements the provider and its parity test (rule 3). It builds the named
+module, or extends it in a subdirectory of the output of an input that
+builds it, which keeps the module. cuSPARSE is such an extension: by the
+lead decision of 24 December 2026 CTX-F-FACTOR wires it in
+`foundation/sparse/cusparse`, inside `foundation.sparse` of CTX-F-SPARSE.
 
 The rules for every provider:
 
@@ -117,9 +124,11 @@ the node).
 
 ## Consequences
 
-- CTX-F-FACTOR, CTX-F-BLAS23, CTX-F-SPARSE, CTX-F-FFT, CTX-F-DATAIO and
-  CTX-F-EXEC-2 implement their capability first and add the provider in
-  the same node, behind its option, with a parity test.
+- CTX-F-FACTOR, CTX-F-BLAS23, CTX-F-FFT, CTX-F-DATAIO and CTX-F-EXEC-2
+  implement their capability first and add the provider in the same node,
+  behind its option, with a parity test. CTX-F-SPARSE implements
+  `foundation.sparse` without cuSPARSE; CTX-F-FACTOR adds the cuSPARSE
+  provider and its parity test as an extension of that module.
 - `docs/capabilities.yaml` names each capability's providers;
   `tests/capabilities/check_providers.py` keeps those names equal to this
   record.

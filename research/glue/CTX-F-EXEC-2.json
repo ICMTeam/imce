@@ -3,7 +3,7 @@
     "CLM-EXEC2-EXTENSIBLE": {
       "acceptance": "A3",
       "input_hashes": {
-        "claim": "f1dc689c4901a1c1e8835c7f085f20e7b915f60df9b4f3c88231c91a60d196d5",
+        "claim": "6a3f0f8250290d1bef1dec9ccc947e4bd448a80c2c50e2df8e35978671c594c7",
         "foundation": "3bed8f93b611208a70085d0032d5748e70044bf316dd9d8ac272cbc988c7f1f9",
         "foundation/runtime": "36cf9b6e96dcf82c53da808c0e8a5c57a98c803686924023ec4e72c826bca807",
         "foundation/runtime/exec2": "0d973464dd968ef5b3c8ff5d4ee60a3219dc653b0c690e6040579be7d8a0afd5",
@@ -15,7 +15,7 @@
     "CLM-EXEC2-PRIMITIVES": {
       "acceptance": "A1",
       "input_hashes": {
-        "claim": "8195647921b80d57cde6e1a8db1e5f59c9a9cdd1161f2fb5b13b2a9b4db8fda6",
+        "claim": "3c50d17e61f72545b737cfd6c286491a951afaf21ec23b4966b91ec81eed328f",
         "foundation": "3bed8f93b611208a70085d0032d5748e70044bf316dd9d8ac272cbc988c7f1f9",
         "foundation/runtime": "36cf9b6e96dcf82c53da808c0e8a5c57a98c803686924023ec4e72c826bca807",
         "foundation/runtime/exec2": "0d973464dd968ef5b3c8ff5d4ee60a3219dc653b0c690e6040579be7d8a0afd5",
@@ -27,7 +27,7 @@
     "CLM-EXEC2-REPRODUCIBLE": {
       "acceptance": "A2",
       "input_hashes": {
-        "claim": "5d714b5a7f5d2630224576c3dc9b8e635ee172f090c16be6100c0582d0eac816",
+        "claim": "52dc7132ea3501358f506a69af62a62e2b7b3d7ad08ba6c1d5fa6aff63062f57",
         "foundation": "3bed8f93b611208a70085d0032d5748e70044bf316dd9d8ac272cbc988c7f1f9",
         "foundation/runtime": "36cf9b6e96dcf82c53da808c0e8a5c57a98c803686924023ec4e72c826bca807",
         "foundation/runtime/exec2": "0d973464dd968ef5b3c8ff5d4ee60a3219dc653b0c690e6040579be7d8a0afd5",
@@ -37,14 +37,14 @@
       "status": "verified"
     }
   },
-  "commit": "7abf13d32016488bb8d28587c91d440e687e1706",
+  "commit": "d3507228e8ae66a745782c0f5c47f00583298db7",
   "context": "CTX-F-EXEC-2",
   "context_hash": "79a71391d786d5328bce01d3e6e03e56c122131ede8fc1b80a51a5360e3fd49e",
   "evidence": {
-    "EVD-EXEC2-DEBUG-CLANG-2": {
+    "EVD-EXEC2-DEBUG-CLANG-1": {
       "by": "claude",
       "sources": [
-        "d0ab4c94d04acedf36065f836bccb916188666b7e2312242d7e36b3c3eeef6fe"
+        "2bc5beccad3bcce18e218fed0b59ef6937bc6e320d73c57453e620ea670f6247"
       ],
       "tested_inputs": {
         "foundation": "3bed8f93b611208a70085d0032d5748e70044bf316dd9d8ac272cbc988c7f1f9",
@@ -55,10 +55,10 @@
       "type": "test",
       "verdict": "pass"
     },
-    "EVD-EXEC2-DEBUG-GCC-2": {
+    "EVD-EXEC2-DEBUG-GCC-3": {
       "by": "claude",
       "sources": [
-        "923468618a85de39857b339c8141e75a456fe495ea197fbb5836536a038a26ac"
+        "6713575fdfb6024e66f0443f9cd54f033f4672f88587aaeebbd7bd6ae53a8d93"
       ],
       "tested_inputs": {
         "foundation": "3bed8f93b611208a70085d0032d5748e70044bf316dd9d8ac272cbc988c7f1f9",
@@ -69,36 +69,10 @@
       "type": "test",
       "verdict": "pass"
     },
-    "EVD-EXEC2-DEVICE-2": {
+    "EVD-EXEC2-DEVICE-7": {
       "by": "claude",
       "sources": [
-        "367eeedfea674fe9b5dc86ee2e59e5fb93002ba337a83d59b97a534ebf522d87"
-      ],
-      "tested_inputs": {
-        "foundation/runtime": "36cf9b6e96dcf82c53da808c0e8a5c57a98c803686924023ec4e72c826bca807",
-        "foundation/runtime/exec2": "0d973464dd968ef5b3c8ff5d4ee60a3219dc653b0c690e6040579be7d8a0afd5",
-        "research/interfaces/execution-2.json": "21859290945f2aac8a90fbb320e1bae392e8730b4d27d54fa103e75db1908364"
-      },
-      "type": "device",
-      "verdict": "pass"
-    },
-    "EVD-EXEC2-OPENMP-2": {
-      "by": "claude",
-      "sources": [
-        "0b35b2ec5eb368a96b9059da21ae9f963b3d0a4a52f382e5cdda63783db32469"
-      ],
-      "tested_inputs": {
-        "foundation/runtime": "36cf9b6e96dcf82c53da808c0e8a5c57a98c803686924023ec4e72c826bca807",
-        "foundation/runtime/exec2": "0d973464dd968ef5b3c8ff5d4ee60a3219dc653b0c690e6040579be7d8a0afd5",
-        "research/interfaces/execution-2.json": "21859290945f2aac8a90fbb320e1bae392e8730b4d27d54fa103e75db1908364"
-      },
-      "type": "test",
-      "verdict": "pass"
-    },
-    "EVD-EXEC2-RELEASE-CLANG-2": {
-      "by": "claude",
-      "sources": [
-        "c196c76be29daa33c7f90f2dd07a1504db41227a4259f586a0aba40ae29c33bd"
+        "52b432415c800a2f149ed4cbaf5970e3b0c6192bac255df2c55443b4415295a2"
       ],
       "tested_inputs": {
         "foundation": "3bed8f93b611208a70085d0032d5748e70044bf316dd9d8ac272cbc988c7f1f9",
@@ -109,10 +83,10 @@
       "type": "test",
       "verdict": "pass"
     },
-    "EVD-EXEC2-RELEASE-GCC-2": {
+    "EVD-EXEC2-OPENMP-3": {
       "by": "claude",
       "sources": [
-        "1503d2451e0ec515457f7c884d151a29301aabcf3e4c4af22996a4f9f5cf538b"
+        "e75558f5180b883577e6a7e730a0624ae401b1055fbe1307bae135ffb47218fd"
       ],
       "tested_inputs": {
         "foundation": "3bed8f93b611208a70085d0032d5748e70044bf316dd9d8ac272cbc988c7f1f9",
@@ -123,10 +97,38 @@
       "type": "test",
       "verdict": "pass"
     },
-    "EVD-EXEC2-REVIEW-4": {
+    "EVD-EXEC2-RELEASE-CLANG-1": {
+      "by": "claude",
+      "sources": [
+        "01ccecaf71581808b0ec6c58c0231c80433dbd6c53866648eaab0ab1bf52f446"
+      ],
+      "tested_inputs": {
+        "foundation": "3bed8f93b611208a70085d0032d5748e70044bf316dd9d8ac272cbc988c7f1f9",
+        "foundation/runtime": "36cf9b6e96dcf82c53da808c0e8a5c57a98c803686924023ec4e72c826bca807",
+        "foundation/runtime/exec2": "0d973464dd968ef5b3c8ff5d4ee60a3219dc653b0c690e6040579be7d8a0afd5",
+        "research/interfaces/execution-2.json": "21859290945f2aac8a90fbb320e1bae392e8730b4d27d54fa103e75db1908364"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-EXEC2-RELEASE-GCC-1": {
+      "by": "claude",
+      "sources": [
+        "a955384d8e813cc362fd904893a58017d38cb267ebd4e792e3bf1168911b7c56"
+      ],
+      "tested_inputs": {
+        "foundation": "3bed8f93b611208a70085d0032d5748e70044bf316dd9d8ac272cbc988c7f1f9",
+        "foundation/runtime": "36cf9b6e96dcf82c53da808c0e8a5c57a98c803686924023ec4e72c826bca807",
+        "foundation/runtime/exec2": "0d973464dd968ef5b3c8ff5d4ee60a3219dc653b0c690e6040579be7d8a0afd5",
+        "research/interfaces/execution-2.json": "21859290945f2aac8a90fbb320e1bae392e8730b4d27d54fa103e75db1908364"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-EXEC2-REVIEW-5": {
       "by": "codex",
       "sources": [
-        "6c36163d2fe83dbdaf099309a07a03ccdb236bdaccaaa200097404d18e8488b1"
+        "ba174580d6f94b5e6e837e1826c4ea96782ac3bb84d25ec5020c2dbec46c6078"
       ],
       "tested_inputs": {
         "foundation/runtime/exec2": "0d973464dd968ef5b3c8ff5d4ee60a3219dc653b0c690e6040579be7d8a0afd5",
@@ -141,13 +143,13 @@
     "research/interfaces/execution-2.json": "21859290945f2aac8a90fbb320e1bae392e8730b4d27d54fa103e75db1908364"
   },
   "gate": "M0",
-  "glued_at": "2026-12-23T12:14:26+00:00",
+  "glued_at": "2026-12-25T13:20:07+00:00",
   "implementer": "claude",
   "input_exports": {
     "CTX-F-RUNTIME": "724d141459816ca9422c7d28b0ca1bf51b8d7bb4a96a63ca98bd572cde9e6860",
-    "CTX-SCOPE-2": "33278ea087e726699dbfb49f7b3cf09555bb7e26ae81262d1588c0ebeea94ab0"
+    "CTX-SCOPE-2": "93506356488c31178af37485d4681fca99c18762337fae856813b8fcfb89dffb"
   },
-  "manifest_hash": "e68c19b7b52145e9135aeba37ca89f08ebfc8fb80792f86f69e9783c3b18cdd2",
+  "manifest_hash": "c38c9f946a8433ef088a73f751ecb0f1cae5539d5358b859e23c1f1ecf4f1e00",
   "outputs": {
     "foundation/runtime/exec2": "0d973464dd968ef5b3c8ff5d4ee60a3219dc653b0c690e6040579be7d8a0afd5",
     "research/interfaces/execution-2.json": "21859290945f2aac8a90fbb320e1bae392e8730b4d27d54fa103e75db1908364"

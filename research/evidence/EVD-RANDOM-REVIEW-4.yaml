@@ -1,0 +1,26 @@
+kind: Evidence
+id: EVD-RANDOM-REVIEW-4
+type: review
+by: codex
+verdict: pass
+commit: 9e3e12b3b62203698b7e40aa0b729981b9f9e0b1
+command: tools/imce-os review CTX-F-RANDOM --notes <scratch>/notes-F-RANDOM.md --out
+  <scratch>/review-F-RANDOM.md
+recorded_at: '2026-12-25T13:21:24+00:00'
+sources:
+- path: research/evidence/files/CTX-F-RANDOM/review-reverify-9e3e12b.md
+  sha256: e1b891e2cd488f6ca359d5b9ab2f86beaa95ed70e9100715835cc72745ab8136
+tested_inputs:
+  foundation/random: d455cc375b29b3b2c66523e7ecee32b9907931a2ebdc93a88af90ddaa2d946cc
+  research/interfaces/random.json: 43f7e0bb589f63d16ed2ae34e5d511b7c85af667be5d8c16d78bc6e17d2ae931
+  notices/CTX-F-RANDOM.txt: 228247069067b9246fbf289b506aacf59b2e465dae181fea88d22d90662f676f
+supports:
+- CLM-RANDOM-ENGINES-DISTRIBUTIONS
+- CLM-RANDOM-SEQUENCES-DEVICE
+claim_specs:
+  CLM-RANDOM-ENGINES-DISTRIBUTIONS: 705a414c93e105ee03ce77f7f36254f6ba9c2c1e8f80f0cdd47823d761ff395a
+  CLM-RANDOM-SEQUENCES-DEVICE: 274d2346498af61825297f11aba2734c1394acedd06b694ec84786eeed37cb7f
+input_exports:
+  CTX-F-SCALARS: 864e48f95cf8384618937eeacbe8454e7667ee721970921ddc7ef1a605470b86
+  CTX-SCOPE-2: 93506356488c31178af37485d4681fca99c18762337fae856813b8fcfb89dffb
+subject: 082a4be01d7ad84171fb3218c2f514c0691e613901db1f52e99f90713415c1c6

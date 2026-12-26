@@ -1,0 +1,75 @@
+kind: Evidence
+id: EVD-BLAS23-RELEASE-CLANG-2
+type: test
+by: claude
+verdict: pass
+commit: c11d05dfb163649445c14faea4c659aeba65291b
+command: rm -rf build/cpu-release-clang++-21 && export CXX=clang++-21 && cmake --preset
+  cpu-release -DIMCE_REQUIRE_DOXYGEN=ON && cmake --build --preset cpu-release &&
+  ctest --preset cpu-release
+recorded_at: '2026-12-25T18:40:21+00:00'
+sources:
+- path: .imce-evidence/CTX-F-FACTOR/round-RELEASE-CLANG-1798215639.log
+  sha256: 7f7f650f253707be1c37945fd4db33632014d0b294dfc39a838ddcd068c22c80
+  size: 108305
+  excerpt: '427/432 Test #427: imce.architecture.consumer_mutant.include_above_root_spelling
+    ..................   Passed    8.98 sec
+
+    428/432 Test #428: imce.architecture.consumer_mutant.wp_include_above .............................   Passed    9.11
+    sec
+
+    429/432 Test #429: imce.architecture.consumer_mutant.wl_libdir_above ..............................   Passed    9.08
+    sec
+
+    430/432 Test #430: imce.capabilities.manifest .....................................................   Passed    0.41
+    sec
+
+    431/432 Test #431: imce.capabilities.providers ....................................................   Passed    0.27
+    sec
+
+    432/432 Test #432: imce.capabilities.mutants ......................................................   Passed    5.57
+    sec
+
+    100% tests passed out of 432
+
+    Label Time Summary:
+
+    architecture    =  90.23 sec*proc (30 tests)
+
+    build           = 9962.55 sec*proc (139 tests)
+
+    capabilities    =   6.25 sec*proc (3 tests)
+
+    docs            =   1.94 sec*proc (34 tests)
+
+    engine          =  17.80 sec*proc (31 tests)
+
+    foundation      =  79.84 sec*proc (137 tests)
+
+    kernels         =  36.93 sec*proc (48 tests)
+
+    once            = 9791.20 sec*proc (57 tests)
+
+    policy          = 9962.55 sec*proc (139 tests)
+
+    solvers         =   3.16 sec*proc (8 tests)
+
+    Total Test time (real) = 2893.94 sec
+
+    exit: 0'
+tested_inputs:
+  foundation: bed5e671149c9c145244d6b9ebe05ac6da6023669b0888284ad4e5e22898a3ef
+  foundation/linalg: 2cef173c31e0bcee5a0dfab0d86c4fa1ba1438014a86563e2ec8252400da011e
+  foundation/linalg/blas23: 1872cc501318371ee1c13858941c56abb4b6224a49572ee391d25d6928257e22
+  docs/dependencies.json: 6c3ab1d920b7ba537cd7635c558107ed0007d7065ffc4a67894dc198bda62676
+supports:
+- CLM-BLAS23-ROUTINES
+- CLM-BLAS23-DEVICE
+claim_specs:
+  CLM-BLAS23-ROUTINES: f2e094b7b2e64c7ef6242a830a6bc5c94c0378a6fed06e19dab3abd50eef7ffb
+  CLM-BLAS23-DEVICE: e637f69388d9fcb986aaeebd85cc60dec640ad105d392826b54c9ba785553ca9
+config: clang-21
+input_exports:
+  CTX-F-LINALG: 7f44fa4b49742778fd238ef1e704056fe8937e5deb1cd2c57ccb32679a100a78
+  CTX-F-SCALARS: 864e48f95cf8384618937eeacbe8454e7667ee721970921ddc7ef1a605470b86
+subject: be4c47adab9672e020ae4e9f7663ce32dfb9ac920188a42fa7d7072f3ed5c2eb

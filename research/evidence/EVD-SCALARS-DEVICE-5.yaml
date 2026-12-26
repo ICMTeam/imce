@@ -1,0 +1,41 @@
+kind: Evidence
+id: EVD-SCALARS-DEVICE-5
+type: test
+by: claude
+verdict: fail
+commit: 6568ac099bf56b8245f1ea68b9849dc2e9f8a529
+command: rm -rf build/cuda-gcc-debug && cmake --preset cuda-gcc-debug -DIMCE_REQUIRE_DOXYGEN=ON
+  && cmake --build --preset cuda-gcc-debug && ctest --test-dir build/cuda-gcc-debug
+  --timeout 7200 && rm -rf build/cuda-gcc-release && cmake --preset cuda-gcc-release
+  -DIMCE_REQUIRE_DOXYGEN=ON && cmake --build --preset cuda-gcc-release && ctest
+  --test-dir build/cuda-gcc-release --timeout 7200 (RTX 3060)
+recorded_at: '2026-12-25T11:57:55+00:00'
+sources:
+- path: .imce-evidence/CTX-F-FACTOR/round-DEVICE-1798194771.log
+  sha256: 0d45b6c474ca34a6ae54e16cd44b75936f3a362f6f999f89c3c712a8ed82363a
+  size: 230775
+  excerpt: "99% tests passed, 1 tests failed out of 465\nLabel Time Summary:\narchitecture\
+    \    = 131.21 sec*proc (30 tests)\nbuild           = 6303.43 sec*proc (139 tests)\n\
+    capabilities    =   5.93 sec*proc (3 tests)\ndocs            =   2.08 sec*proc\
+    \ (34 tests)\nengine          =  15.80 sec*proc (31 tests)\nfoundation     \
+    \ = 122.23 sec*proc (170 tests)\ngpu             =  60.10 sec*proc (70 tests)\n\
+    kernels         =  32.84 sec*proc (48 tests)\nonce            = 6055.37 sec*proc\
+    \ (57 tests)\npolicy          = 6303.43 sec*proc (139 tests)\nsolvers      \
+    \   =   3.11 sec*proc (8 tests)\nTotal Test time (real) = 2096.68 sec\nThe following\
+    \ tests FAILED:\n\t  5 - imce.build.layering (Failed)                      architecture\
+    \ build policy\nErrors while running CTest\nOutput from these tests are in:\
+    \ <repo>/build/cuda-gcc-release/Testing/Temporary/LastTest.log\nUse \"--rerun-failed\
+    \ --output-on-failure\" to re-run the failed cases verbosely.\nexit: 8"
+tested_inputs:
+  foundation: 1218dc95056e623334b11d9fa493081424649c41bb6db62846d6d843c7cd7409
+  foundation/array: a72473604e8a5de543299562d2f29caf3f8b12ad41f4423897d0af4f5b34cddf
+  foundation/array/scalars: 5c370f8f7ff1c7afaa78cb974e38f79684b310a7a0ac4fcc327c57175694fea9
+supports:
+- CLM-SCALARS-TYPES-VIEWS
+claim_specs:
+  CLM-SCALARS-TYPES-VIEWS: 1cd550197981966d7a89528431eb4ed70ff46504d6f3b02d2fddf48aebacd336
+config: cuda-sm86
+input_exports:
+  CTX-F-ARRAY: 6a17f0e750e01c230873878b941c8daee1f95518e09e6d2d70fbe669eefb8784
+  CTX-SCOPE-2: 93506356488c31178af37485d4681fca99c18762337fae856813b8fcfb89dffb
+subject: 78a838f72afb124e4f6b0a40112b4ba10613c9e45c001e1f328157e8dad5c948

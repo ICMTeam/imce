@@ -1,0 +1,55 @@
+kind: Claim
+id: CLM-FACTOR-CUSPARSE
+context: CTX-F-FACTOR
+acceptance: A3
+statement: 'sparse_cusparse.h (foundation/sparse/cusparse) is an optional cuSPARSE
+  provider of foundation.sparse (ADR 0016), built only with the CMake option IMCE_WITH_CUSPARSE
+  (OFF by default; refused at configure time without the CUDA runtime) and recorded
+  in docs/dependencies.json (cuSPARSE 12.0 from the CUDA Toolkit, CUDA::cusparse,
+  linked dynamically). CusparseMv, CusparseMm and CusparseTriangularSolve take the
+  arguments of SparseMv, SparseMm and SparseTriangularSolve (float, double, Complex<float>,
+  Complex<double>, CSR with 64-bit indices) and compute them on the device with
+  cusparseSpMV, cusparseSpMM and cusparseSpSV, completing before they return; CusparseProviderBuilt
+  tells whether the provider is built. They are separate routines: sparse_blas.h
+  (CTX-F-SPARSE) is unchanged and always runs the IMCE kernels, so the provider
+  is chosen by calling these routines, not by a selection inside sparse_blas.h.
+  The checks of sparse_blas.h come first with its error codes, then a layout cuSPARSE
+  cannot describe (a strided vector with more than one element, a dense matrix that
+  is neither column-major nor row-major with a leading dimension, or B and C without
+  a common order, where a dimension of extent 1 has either stride and a matrix without
+  elements has both orders) is refused with kInvalidArgument, any call without the
+  provider with kUnavailable, and host operands with kMemoryAccess; a refusal writes
+  nothing. The conventions of sparse_blas.h for alpha = 0, beta = 0, alpha = 0 with
+  beta = 1 (NaN in C kept), a matrix without entries, a product without columns,
+  the unused triangle and a unit diagonal hold (cusparse_test.cc, exact small-integer
+  data, entries that must not be read set to NaN). cusparse_parity_test.cc shows,
+  on pseudo-random data that round, that the results of the provider and of the
+  IMCE device kernels each satisfy the bound stated in sparse_blas.h (products gamma(k_r
+  + 6), triangular solve residual gamma(k_r + 10)), evaluated in long double, and
+  agree within twice the product bound, or, for the solve, within |T^-1| times the
+  sum of the two residual bounds. These tests pass in the CUDA release build with
+  IMCE_WITH_CUSPARSE=ON (CUDA 13.3, RTX 3060, sm_86); in the CUDA builds without
+  the provider and in the CPU builds the tests check the refusals. Agreement is
+  within the stated bounds, not bitwise.'
+status: verified
+inputs:
+- foundation/sparse/cusparse
+- docs/dependencies.json
+evidence:
+- EVD-FACTOR-DEBUG-GCC-2
+- EVD-FACTOR-DEBUG-CLANG-2
+- EVD-FACTOR-RELEASE-GCC-2
+- EVD-FACTOR-RELEASE-CLANG-2
+- EVD-FACTOR-DEVICE-2
+- EVD-FACTOR-CUSOLVER-2
+- EVD-FACTOR-REVIEW-9
+input_hashes:
+  claim: 813add6dcc1d879ac72eab23f7ebb14dff10117332853d49e58eb50cf2493f7e
+  docs/dependencies.json: 6c3ab1d920b7ba537cd7635c558107ed0007d7065ffc4a67894dc198bda62676
+  foundation: febc489fc7bbaa22cd11d9af6318bee79aeaf793f04e5ed9f7bf6ab1e4cbb4e6
+  foundation/linalg: 10acb38d8e35f283b277d0510c7585795c9967c33028ee4e164ea83720d8f509
+  foundation/linalg/factor: 5c0ca4368856f7e526676e9c9266975bb54215868baa9ebe7d3f50e8511ab4a9
+  foundation/sparse: 63becb138083f9f7404ee9229a6407b92728870c8371b96a8e141979b0b69e9e
+  foundation/sparse/cusparse: 9947dfe8b6f292d5df3acb26df2ce9c1fa332cf3b07880592e2764c3eeb2a16f
+sealed_at: '2026-12-26T05:08:07+00:00'
+sealed_commit: 089142e2148434e13aef886f520929852bff3b02

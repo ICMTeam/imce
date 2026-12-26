@@ -1,0 +1,68 @@
+kind: Evidence
+id: EVD-SCALARS-DEVICE-2
+type: test
+by: claude
+verdict: fail
+commit: 8632cdd39e13eb11798c5e617a293e33d8c35c3c
+command: rm -rf build/cuda-gcc-debug && cmake --preset cuda-gcc-debug -DIMCE_REQUIRE_DOXYGEN=ON
+  && cmake --build --preset cuda-gcc-debug && ctest --test-dir build/cuda-gcc-debug
+  --timeout 7200 && rm -rf build/cuda-gcc-release && cmake --preset cuda-gcc-release
+  -DIMCE_REQUIRE_DOXYGEN=ON && cmake --build --preset cuda-gcc-release && ctest
+  --test-dir build/cuda-gcc-release --timeout 7200 (RTX 3060)
+recorded_at: '2026-12-25T08:43:39+00:00'
+sources:
+- path: .imce-evidence/CTX-F-FACTOR/round-DEVICE-1798183984.log
+  sha256: ae15fe1a12b2ee6a3977ad019778e273b1938d9d753574d947484a612bc2403b
+  size: 145379
+  excerpt: '[133/263] Building CXX object engine/assess/CMakeFiles/imce.engine.assess.interface_test.dir/tests/interface_test.cc.o
+
+    [134/263] Building CXX object kernels/time/semidiscrete/CMakeFiles/imce.kernels.time.semidiscrete.imex_test.dir/tests/imex_test.cc.o
+
+    [135/263] Building CUDA object foundation/sparse/CMakeFiles/imce.foundation.sparse.sparse_blas_test.dir/tests/cuda/sparse_blas_test.cu.o
+
+    [136/263] Building CXX object engine/assess/CMakeFiles/imce.engine.assess.table_test.dir/tests/table_test.cc.o
+
+    [137/263] Building CXX object solvers/ode/CMakeFiles/imce.solvers.ode.relaxation_test.dir/tests/relaxation_test.cc.o
+
+    [138/263] Building CXX object engine/catalog/CMakeFiles/imce.engine.catalog.filter_test.dir/tests/filter_test.cc.o
+
+    [139/263] Building CXX object engine/catalog/CMakeFiles/imce.engine.catalog.card_test.dir/tests/card_test.cc.o
+
+    [140/263] Building CXX object engine/catalog/CMakeFiles/imce.engine.catalog.fixtures_test.dir/tests/fixtures_test.cc.o
+
+    [141/263] Building CXX object engine/request/CMakeFiles/imce.engine.request.semantic_test.dir/tests/semantic_test.cc.o
+
+    [142/263] Building CXX object engine/request/CMakeFiles/imce.engine.request.fixtures_test.dir/tests/fixtures_test.cc.o
+
+    [143/263] Building CXX object engine/record/CMakeFiles/imce.engine.record.export_test.dir/tests/export_test.cc.o
+
+    [144/263] Building CXX object engine/select/CMakeFiles/imce.engine.select.interface_test.dir/tests/interface_test.cc.o
+
+    [149/263] Building CXX object engine/select/CMakeFiles/imce.engine.select.rule_test.dir/tests/rule_test.cc.o
+
+    [157/263] Building CXX object engine/select/CMakeFiles/imce.engine.select.select_test.dir/tests/select_test.cc.o
+
+    [172/263] Building CXX object engine/record/CMakeFiles/imce.engine.record.replay_test.dir/tests/replay_test.cc.o
+
+    [175/263] Building CXX object engine/run/CMakeFiles/imce.engine.run.interface_test.dir/tests/interface_test.cc.o
+
+    [180/263] Building CXX object engine/run/CMakeFiles/imce.engine.run.charges_test.dir/tests/charges_test.cc.o
+
+    [191/263] Building CXX object engine/select/CMakeFiles/imce.engine.select.trials_test.dir/tests/trials_test.cc.o
+
+    [198/263] Building CXX object engine/run/CMakeFiles/imce.engine.run.retry_test.dir/tests/retry_test.cc.o
+
+    exit: 1'
+tested_inputs:
+  foundation: 1218dc95056e623334b11d9fa493081424649c41bb6db62846d6d843c7cd7409
+  foundation/array: a72473604e8a5de543299562d2f29caf3f8b12ad41f4423897d0af4f5b34cddf
+  foundation/array/scalars: 5c370f8f7ff1c7afaa78cb974e38f79684b310a7a0ac4fcc327c57175694fea9
+supports:
+- CLM-SCALARS-TYPES-VIEWS
+claim_specs:
+  CLM-SCALARS-TYPES-VIEWS: 1cd550197981966d7a89528431eb4ed70ff46504d6f3b02d2fddf48aebacd336
+config: cuda-sm86
+input_exports:
+  CTX-F-ARRAY: 6a17f0e750e01c230873878b941c8daee1f95518e09e6d2d70fbe669eefb8784
+  CTX-SCOPE-2: 93506356488c31178af37485d4681fca99c18762337fae856813b8fcfb89dffb
+subject: 78a838f72afb124e4f6b0a40112b4ba10613c9e45c001e1f328157e8dad5c948

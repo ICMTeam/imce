@@ -1,0 +1,76 @@
+kind: Evidence
+id: EVD-BLAS23-CUBLAS-2
+type: test
+by: claude
+verdict: pass
+commit: c11d05dfb163649445c14faea4c659aeba65291b
+command: rm -rf build/cuda-gcc-release-cublas && cmake --preset cuda-gcc-release
+  -B build/cuda-gcc-release-cublas -DIMCE_WITH_CUBLAS=ON -DIMCE_REQUIRE_DOXYGEN=ON
+  && cmake --build build/cuda-gcc-release-cublas && ctest --test-dir build/cuda-gcc-release-cublas
+  --timeout 7200 -R '^imce[.]foundation[.](runtime|array|linalg)[.]' -V
+recorded_at: '2026-12-25T18:40:01+00:00'
+sources:
+- path: .imce-evidence/CTX-F-FACTOR/round-CUBLAS-1798218668.log
+  sha256: 38bca843bdd48c5dfb453c6e22fb4ec08d1d1263bf0d42d62538f936d0bafca8
+  size: 304340
+  excerpt: '189:   error: static assertion failed
+
+    96/98 Test #189: imce.foundation.runtime.exec2.interface_mutant_static_field
+    ......   Passed    1.45 sec
+
+    test 190
+
+    190: Test command: /usr/bin/cmake "-DJSON=<repo>/research/interfaces/execution-2.json"
+    "-DRUNTIME=<repo>/research/interfaces/runtime.json" "-DINCLUDES=<repo>/build/cuda-gcc-release-cublas/imce_umbrella/foundation|<repo>/foundation/include|<
+
+    190: Test timeout computed to be: 7200
+
+    190: CMake Error at <repo>/foundation/runtime/exec2/cmake/check_interface.cmake:106
+    (message):
+
+    97/98 Test #190: imce.foundation.runtime.exec2.interface_mutant_string_chunk
+    ......   Passed    0.02 sec
+
+    test 191
+
+    191: Test command: /usr/bin/cmake "-DDOXYGEN=/usr/bin/doxygen" "-DINPUT=<repo>/foundation/runtime/exec2/include"
+    "-DSTRIP=<repo>" "-DBUILD=<repo>/build/cuda-gcc-release-cublas" "-DWORK=<repo>/build/cuda-gcc-release-cublas/foundation/runtime
+
+    191: Test timeout computed to be: 7200
+
+    191: doxygen exit: 0
+
+    98/98 Test #191: imce.foundation.runtime.exec2.docs ...............................   Passed    0.09
+    sec
+
+    The following tests passed:
+
+    100% tests passed out of 98
+
+    Label Time Summary:
+
+    docs          =   0.68 sec*proc (8 tests)
+
+    foundation    =  90.60 sec*proc (98 tests)
+
+    gpu           =  55.57 sec*proc (48 tests)
+
+    Total Test time (real) =  90.66 sec
+
+    exit: 0'
+tested_inputs:
+  foundation: bed5e671149c9c145244d6b9ebe05ac6da6023669b0888284ad4e5e22898a3ef
+  foundation/linalg: 2cef173c31e0bcee5a0dfab0d86c4fa1ba1438014a86563e2ec8252400da011e
+  foundation/linalg/blas23: 1872cc501318371ee1c13858941c56abb4b6224a49572ee391d25d6928257e22
+  docs/dependencies.json: 6c3ab1d920b7ba537cd7635c558107ed0007d7065ffc4a67894dc198bda62676
+supports:
+- CLM-BLAS23-ROUTINES
+- CLM-BLAS23-DEVICE
+claim_specs:
+  CLM-BLAS23-ROUTINES: f2e094b7b2e64c7ef6242a830a6bc5c94c0378a6fed06e19dab3abd50eef7ffb
+  CLM-BLAS23-DEVICE: e637f69388d9fcb986aaeebd85cc60dec640ad105d392826b54c9ba785553ca9
+config: cuda-sm86-cublas
+input_exports:
+  CTX-F-LINALG: 7f44fa4b49742778fd238ef1e704056fe8937e5deb1cd2c57ccb32679a100a78
+  CTX-F-SCALARS: 864e48f95cf8384618937eeacbe8454e7667ee721970921ddc7ef1a605470b86
+subject: be4c47adab9672e020ae4e9f7663ce32dfb9ac920188a42fa7d7072f3ed5c2eb
