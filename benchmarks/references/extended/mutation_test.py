@@ -12,7 +12,10 @@ digits, a wrong published figure, a defect in a shared primitive, a problem
 class or a dimension dropped from the table, a tampered stored value or CRLF
 line ends with every checksum refreshed, a stale checksum, an extra file (a
 regular file named __pycache__ included), a zero directory digest, a
-binary64 value replaced by true or another wrong interface field. Where the defect is in the generator, the frozen files are
+binary64 value replaced by true or another wrong interface field, or an
+unterminated conflicting checksum record. A wrong Landau branch makes Newton's
+method refuse to converge during regeneration; that case requires exactly this
+refusal. Where the defect is in the generator, the frozen files are
 regenerated (so the checksums agree with the defect). The check then runs
 with ``--interface``. The test passes only when the unmodified copy passes
 and every mutated copy fails with each check it names.
@@ -68,6 +71,26 @@ def edit_json(name: str, edit: Callable[[dict], None]) -> Callable[[Path], None]
         edit(data)
         path.write_text(json.dumps(data, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
     return apply
+
+
+def refresh_interface(root: Path) -> None:
+    """Rewrites the interface's file hashes and directory digest only."""
+    files = sorted((root / "extended").iterdir(), key=lambda p: p.name)
+    sums = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in files}
+    lines = "".join(f"{REL}/{name}\0{digest}\n" for name, digest in sums.items())
+
+    def update(d: dict) -> None:
+        d["files"] = sums
+        d["sha256"] = hashlib.sha256(lines.encode("utf-8")).hexdigest()
+    edit_json("ref-E.json", update)(root)
+
+
+def conflicting_record(root: Path) -> None:
+    """Appends an unterminated fourth SHA256SUMS record with another digest of
+    expected.json, then refreshes the interface."""
+    path = root / "extended" / "SHA256SUMS"
+    path.write_bytes(path.read_bytes() + b"0" * 64 + b"  expected.json")
+    refresh_interface(root)
 
 
 def refresh_sums(root: Path) -> None:
@@ -127,6 +150,9 @@ def one_as_true(data: dict) -> None:
 
 # (name, defect, regenerate, checks that must fail)
 CASES: list[tuple[str, Callable[[Path], None], bool, list[str]]] = [
+    ("Prothero-Robinson: transient doubled (initial condition)",
+     replace("return sin(s) + (lam * s).exp()", "return sin(s) + 2 * (lam * s).exp()"), True,
+     ["cross-check:stiff-prothero-robinson"]),
     ("Prothero-Robinson: wrong transient exponent",
      replace("return sin(s) + (lam * s).exp()", "return sin(s) + (2 * lam * s).exp()"), True,
      ["cross-check:stiff-prothero-robinson"]),
@@ -176,12 +202,23 @@ CASES: list[tuple[str, Callable[[Path], None], bool, list[str]]] = [
     ("BGK: relaxation toward the initial moments",
      replace("= e * m0 + (1 - e) * mm", "= e * m0 + (1 - e) * m0"), True,
      ["cross-check:gas-bgk-relaxation"]),
+    ("Landau: wrong branch of the dispersion function (Newton refuses)",
+     replace("(1 + erf_complex(I * zeta))", "(1 - erf_complex(I * zeta))"), True,
+     ["refused:Landau root"]),
+    ("Landau: prefactor sqrt(1.0001 pi) in the series Z",
+     replace("w = (-(zeta * zeta)).exp() * (1 + erf_complex(I * zeta))\n    return I * pi().sqrt() * w",
+             "w = (-(zeta * zeta)).exp() * (1 + erf_complex(I * zeta))\n"
+             '    return I * (pi() * D("1.0001")).sqrt() * w'), True,
+     ["cross-check:plasma-landau"]),
     ("Landau: trapezoid step ten times too coarse",
      replace("h = z.im / 40", "h = z.im / 4"), True,
      ["cross-check:plasma-landau"]),
     ("two-stream: wrong constant in the closed form",
      replace('w2 = k2 + D("0.5") -', 'w2 = k2 + D("0.4") -'), True,
      ["cross-check:plasma-two-stream"]),
+    ("torsion: constant added (boundary condition)",
+     replace("return u_value", 'return u_value + D("0.01")'), True,
+     ["cross-check:elliptic-torsion"]),
     ("torsion: solution doubled (source normalisation)",
      replace("return u_value", "return 2 * u_value"), True,
      ["cross-check:elliptic-torsion"]),
@@ -240,6 +277,8 @@ CASES: list[tuple[str, Callable[[Path], None], bool, list[str]]] = [
      ["expected", "sha256sums"]),
     ("expected.json with CRLF line ends, checksums refreshed", refreshed(crlf), False,
      ["expected"]),
+    ("unterminated conflicting SHA256SUMS record, interface refreshed", conflicting_record,
+     False, ["sha256sums"]),
     ("extra file", add_file("notes.txt"), False, ["directory"]),
     ("extra regular file named __pycache__", add_file("__pycache__"), False, ["directory"]),
     ("interface digest replaced by zeros",
@@ -289,9 +328,15 @@ def main() -> int:
         results = [{"case": "unmodified", "pass": code == 0 and not failed, "failed": failed}]
         for (name, _, _, must), future in zip(CASES, mutated):
             code, failed = future.result()
-            missing = [m for m in must if m not in failed]
-            results.append({"case": name, "pass": code == 1 and not missing,
-                            "failed": failed, "missing": missing})
+            refusals = [m.removeprefix("refused:") for m in must if m.startswith("refused:")]
+            if refusals:  # the generator must refuse with exactly this non-convergence
+                ok = code == -1 and all(any(f"{r}: the iteration did not converge" in f
+                                            for f in failed) for r in refusals)
+                missing = [] if ok else must
+            else:
+                missing = [m for m in must if m not in failed]
+                ok = code == 1 and not missing
+            results.append({"case": name, "pass": ok, "failed": failed, "missing": missing})
     bad = [r["case"] for r in results if not r["pass"]]
     print(json.dumps({"script": "benchmarks/references/extended/mutation_test.py",
                       "cases": results, "failed": bad, "verdict": "fail" if bad else "pass"},

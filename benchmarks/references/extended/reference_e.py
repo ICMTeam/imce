@@ -344,8 +344,9 @@ def newton_failed(name: str) -> ArithmeticError:
 def stiff_prothero_robinson(par: dict) -> tuple[dict, dict, dict]:
     """y' = lam (y - sin t) + cos t, y(0) = 1: y = sin t + exp(lam t).
     Cross-check: the equation solved for y, sin t + (y' - cos t)/lam, with y'
-    a central difference of the closed form (step 1e-25 t, 90 digits)."""
-    values, cross = {}, {}
+    a central difference of the closed form (step 1e-25 t, 90 digits).
+    Residual: y(0) - y0 of the closed form."""
+    values, cross, residuals = {}, {}, {}
     for lam_text in par["lambda"]:
         lam = D(lam_text)
         for t_text in par["t"]:
@@ -361,7 +362,8 @@ def stiff_prothero_robinson(par: dict) -> tuple[dict, dict, dict]:
                 dy = (y(t + h) - y(t - h)) / (2 * h)
                 check = sin(t) + (dy - cos(t)) / lam
             values[key], cross[key] = value, +check
-    return values, cross, {}
+        residuals[f"y(0) - y0,lam={lam_text}"] = sin(D(0)) + (lam * 0).exp() - D(par["y0"])
+    return values, cross, residuals
 
 
 def stiff_linear(par: dict) -> tuple[dict, dict, dict]:
@@ -581,7 +583,9 @@ def elliptic_torsion(par: dict) -> tuple[dict, dict, dict]:
     respects term by term (x -> 1 - x, y -> 1 - y) maps to their transpose, so
     the two sums are different computations. Residuals: -Laplace u - 1 at the
     points, by central differences of the series (step 1e-20, 100 digits),
-    which fixes the source normalisation."""
+    which fixes the source normalisation, and u on the sides x = 0 and x = 1 at
+    y = 1/4, 1/2, 3/4 (where the series decays), which fixes the harmonic part;
+    the cross-check is the transposed series, so the sides y = 0, 1 follow."""
     values, cross, residuals = {}, {}, {}
     for x_text, y_text in par["points"]:
         x, y = D(x_text), D(y_text)
@@ -592,6 +596,9 @@ def elliptic_torsion(par: dict) -> tuple[dict, dict, dict]:
             h = D("1e-20")
             lap = sum(second_difference(torsion_series, [x, y], i, i, h) for i in range(2))
             residuals[f"-Laplace u - 1 at ({x_text},{y_text})"] = +(-lap - 1)
+    for side in ("0", "1"):
+        for y_text in ("0.25", "0.5", "0.75"):
+            residuals[f"u({side},{y_text})"] = torsion_series(D(side), D(y_text))
     return values, cross, residuals
 
 
@@ -1252,7 +1259,7 @@ LANDAU = ("linear Landau damping at k = 0.5 as commonly quoted, for example "
 ENTRIES: dict[str, dict[str, Any]] = {
     "stiff-prothero-robinson": {
         "class": "stiff ODE", "dimension": 0, "function": stiff_prothero_robinson,
-        "rtol": "1e-30", "accuracy": "1e-29", "residual_tol": None, "published": []},
+        "rtol": "1e-30", "accuracy": "1e-29", "residual_tol": "1e-50", "published": []},
     "stiff-linear-system": {
         "class": "stiff ODE", "dimension": 0, "function": stiff_linear,
         "rtol": "1e-45", "accuracy": "1e-29", "residual_tol": None, "published": []},
@@ -1329,7 +1336,7 @@ SPEC: dict[str, dict[str, Any]] = {'stiff-prothero-robinson': {'class': 'stiff O
                              'dimension': 0,
                              'rtol': '1e-30',
                              'accuracy': '1e-29',
-                             'residual_tol': None,
+                             'residual_tol': '1e-50',
                              'parameters': {'lambda': ['-1e2', '-1e6'],
                                             'y0': '1',
                                             't': ['1e-7', '1e-6', '1e-5', '1']},
@@ -1621,7 +1628,7 @@ def generate() -> dict[str, Any]:
             "residual": bound(max(abs(r) for r in residuals.values())) if residuals else None,
             "residuals": {k: bound(abs(r)) for k, r in residuals.items()},
             "values": {k: fmt(v) for k, v in values.items()},
-            "binary64": {k: float(v) for k, v in values.items()},
+            "binary64": {k: float(D(fmt(v))) for k, v in values.items()},
             "published": [{"key": k, "digits": dgt, "rule": rule, "source": src}
                           for k, dgt, rule, src in spec["published"]]})
     return out
@@ -1777,20 +1784,11 @@ def check(interface: Path | None = None) -> list[dict[str, Any]]:
            else "differs from a fresh generation")
     stored = json.loads(stored_bytes.decode("utf-8"))
 
-    sums_bad = []
-    entries = []
-    for line in SUMS.read_bytes().decode("utf-8").split("\n")[:-1]:
-        digest, sep, name = line.partition("  ")
-        if not sep or len(digest) != 64 or any(ch not in "0123456789abcdef" for ch in digest):
-            sums_bad.append(f"malformed line {line!r}")
-            continue
-        entries.append((name, digest))
-    if [n for n, _ in entries] != list(PINNED):
-        sums_bad.append("the pinned set differs")
-    for name, digest in entries:
-        if name in PINNED and digest != sha256(HERE / name):
-            sums_bad.append(f"{name}: digest differs")
-    record("sha256sums", not sums_bad, sums_bad or dict(entries))
+    canonical = "".join(f"{sha256(HERE / n)}  {n}\n" for n in PINNED).encode("utf-8")
+    sums_bytes = SUMS.read_bytes()
+    sums_bad = [] if sums_bytes == canonical else [
+        "SHA256SUMS differs from the three lines '<sha256>  <name>' of the pinned files"]
+    record("sha256sums", not sums_bad, sums_bad or "byte-equal to the canonical manifest")
     listing = sorted(HERE.iterdir(), key=lambda p: p.name)
     names = [p.name for p in listing]
     plain = all(p.is_file() and not p.is_symlink() and not p.stat().st_mode & 0o111
