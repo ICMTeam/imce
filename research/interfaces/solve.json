@@ -1,0 +1,30 @@
+{
+  "module": "engine.solve",
+  "context": "CTX-E-API",
+  "header": "engine/solve/include/imce/engine/solve/solve.h",
+  "entry": "imce::Solve(std::string_view specification, const imce::SolveOptions& options) -> imce::Result<imce::SolveOutcome>",
+  "input_contract": "problem_specification",
+  "input_versions": [
+    "0.1.0"
+  ],
+  "record_format": "imce.engine.record",
+  "record_version": "0.1.0",
+  "run_event_schema_version": "0.1.0",
+  "event_kinds": [
+    "run",
+    "refused",
+    "failed"
+  ],
+  "terminal_events": [
+    "assessed",
+    "refused",
+    "failed"
+  ],
+  "refusal_codes": [
+    "encoding",
+    "version",
+    "unsupported",
+    "invalid-argument"
+  ],
+  "rule": "Every call publishes exactly one terminal event, its last: RunOde()'s assessed (the request ran, was cancelled or was stopped by its budget), refused (the request was refused; an outcome with its reasons, not an error) or failed (the call failed before assessed). A run event carries RunOde()'s event of run_event_schema_version unchanged. Solve() reads its clock first, before the text, and that reading is RunOde()'s request_started, so every cost from reading the text on is in the record's times and the budget (R10)."
+}

@@ -1,0 +1,28 @@
+kind: Claim
+id: CLM-SOLVE-END-TO-END
+context: CTX-E-API
+acceptance: A2
+statement: 'imce.engine.solve.end_to_end_test runs family A end to end: for each of
+  the 4 valid specification files of contracts/fixtures/0.1.0, on the steady clock
+  and on a clock advanced 1 us per accepted step, it reads the file, calls Solve()
+  (engine/solve/include/imce/engine/solve/solve.h), stores the record''s text in a
+  file, reads the file back (the same bytes, ReadRunRecord() an equal document) and
+  replays it with ReplayRunRecord(), which reports every group identical and no difference,
+  with the replayed events, attempts, outcome and state those of the run; and it
+  checks that each stream ends with the terminal assessed. It does the same for a
+  request stopped by its budget, for a cancellation requested before the call and
+  for a cancellation requested at each event but assessed of the joint specification
+  A-joint-eps0.1: each stream ends with the terminal assessed, a stopped event with
+  state cancelled precedes it whenever the request was cancelled (before the call
+  and at least 5 times, the request then failed/cancelled in the result and the record),
+  and every record is stored and replays identically. An invalid specification file,
+  a file that is not JSON and a specification with two endpoint QoIs each end the
+  stream with exactly one event, the terminal refused, with the refusal''s code and
+  no record. Every stream has consecutive sequence numbers and exactly one terminal
+  event, its last. The tests run in cpu-debug and cpu-release with g++-15 and clang++-21.
+  This is what the tests show, not a proof over all inputs.'
+inputs:
+- engine/solve
+- research/interfaces/solve.json
+status: proposed
+evidence: []
