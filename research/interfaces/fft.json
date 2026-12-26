@@ -1,0 +1,40 @@
+{
+  "module": "foundation.fft",
+  "context": "CTX-F-FFT",
+  "headers": [
+    "imce/foundation/fft/fft.h",
+    "imce/foundation/fft/trig_transform.h"
+  ],
+  "precisions": [
+    "float",
+    "double"
+  ],
+  "ranks": [
+    1,
+    2,
+    3
+  ],
+  "convention": "unscaled; forward exponent -2 pi i jk/n, backward +2 pi i jk/n (FFTW)",
+  "routines": [
+    "Fft",
+    "RealFft",
+    "InverseRealFft",
+    "TrigTransform"
+  ],
+  "directions": [
+    "kForward",
+    "kBackward"
+  ],
+  "trig_kinds": [
+    "kDct1",
+    "kDct2",
+    "kDct3",
+    "kDct4",
+    "kDst1",
+    "kDst2",
+    "kDst3",
+    "kDst4"
+  ],
+  "host_and_device": true,
+  "providers": []
+}

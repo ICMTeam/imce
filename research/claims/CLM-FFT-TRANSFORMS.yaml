@@ -1,0 +1,49 @@
+kind: Claim
+id: CLM-FFT-TRANSFORMS
+context: CTX-F-FFT
+acceptance: A1
+statement: 'foundation/fft provides, for float and double, the unscaled discrete
+  Fourier transform of complex arrays of rank 1 to 3 and any extents in both directions
+  (Fft, exponent -2 pi i jk/n forward and +2 pi i jk/n backward, the convention of
+  FFTW), the forward transform of real arrays to the half-spectrum of extent n0/2+1
+  in dimension 0 (RealFft) and the real part of the backward transform of the Hermitian
+  extension of a half-spectrum (InverseRealFft), and the discrete cosine and sine
+  transforms of types I to IV along every dimension with the definitions of FFTW''s
+  REDFT00, REDFT10, REDFT01, REDFT11, RODFT00, RODFT10, RODFT01 and RODFT11 (TrigTransform),
+  on the host and on the device (mixed-radix Stockham stages with radices up to 31,
+  Bluestein''s algorithm for a larger prime factor, each run through ParallelFor).
+  The tests imce.foundation.fft.fft and .trig_transform show, in every space of the
+  build, that every length from 1 to 64 and the lengths 67, 74, 97, 100, 127, 128,
+  243, 257, 331, 625, 720, 961, 1009, 1024 and 1029, and shapes of rank 2 and 3 with
+  extents down to 1 and with prime extents above 31, give in both directions a relative
+  2-norm error from the defining sum, evaluated in long double from the rounded pseudo-random
+  inputs with angles formed from exact integer residues, of at most 16 u (1 + log2
+  L) per transformed dimension (u the unit roundoff, L the length, or for a prime
+  factor above 31 the smallest power of two at least 2n - 1); that the forward and
+  backward transforms of a unit impulse at the origin are exactly 1 for every such
+  length whose prime factors are at most 31; that a Fourier mode transforms to n
+  at its frequency and 0 elsewhere, and the backward transform of the forward transform
+  returns the count times the input, within the stated tolerances; that RealFft and
+  InverseRealFft match the defining sums for lengths 1, 2, 3, 4, 8, 15, 16, 37, 64,
+  97 and 100 and shapes of rank 2 and 3, and InverseRealFft ignores the imaginary
+  parts of Z(0) and Z(n0/2) (exact equality); that every kind of TrigTransform matches
+  its defining sum for every length from 1 (2 for DCT-I) to 40 and 64, 97, 100,
+  255 and 257 and for shapes of rank 2 and 3 within 16 u (1 + log2 L) per dimension
+  with L the Stockham length for 2n + 2, a DCT-I of an impulse is exactly 1, and
+  the inverse pairs (DCT-II and -III, DST-II and -III, DCT-IV, DST-IV, DCT-I and
+  DST-I) return the input times 2n, 2n, 2n, 2n, 2(n-1) and 2(n+1) per dimension within
+  four times the tolerance; that outputs of another layout, subviews and an output
+  that is the input give the same results; that empty arrays are accepted; and that
+  each refusal (a direction or kind outside its enumerators with kInvalidArgument;
+  extents that do not agree, a real first extent of 0 and a DCT-I extent of 1 with
+  kShape; operands in different spaces with kMemoryAccess; an extent above 2^40 or
+  more than 2^59 elements with kOverflow; device operands without the device with
+  kUnavailable in the CPU builds) leaves the output unchanged. The public headers
+  compile with exceptions disabled (imce.foundation.fft.no_exceptions) and Doxygen
+  reports no warning for them (imce.foundation.fft.docs). The tests are what these
+  cases show; they are not a proof of the absence of other defects.'
+status: proposed
+inputs:
+- foundation/fft
+- research/interfaces/fft.json
+evidence: []
