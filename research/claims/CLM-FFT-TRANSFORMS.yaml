@@ -36,7 +36,8 @@ statement: 'foundation/fft provides, for float and double, the unscaled discrete
   5, 4 x 3 x 6 and 74 x 2 x 3), within the tolerance; that InverseRealFft of Z(0)
   = 1 + i 2^59 alone, and of Z(n/2) = 1 + i 2^59 alone, gives 1 and (-1)^j for n =
   10 and 74, and of the 1 x 3 half-spectrum (1, 2^59, -2^59) gives (1, 1, 1), within
-  the tolerance of these exact values; that every kind of TrigTransform matches its
+  the tolerance of these exact values, and the same length-10 half-spectrum with
+  and without imaginary parts of Z(0) and Z(5) gives the same bits; that every kind of TrigTransform matches its
   defining sum for every length from 1 (2 for DCT-I) to 40 and 64, 97, 100, 255 and
   257 and for shapes of rank 2 and 3 within 16 u (1 + log2 L) per dimension with L
   the Stockham length for 2n + 2, a DCT-I of an impulse is exactly 1, and the inverse
@@ -51,10 +52,12 @@ statement: 'foundation/fft provides, for float and double, the unscaled discrete
   spaces with kMemoryAccess; an extent above 2^40 and more than 2^59 elements with
   kOverflow; device operands without the device with kUnavailable in the CPU builds),
   leaves the outputs unchanged, checked right after the call. In the CUDA build,
-  imce.foundation.fft.mixed.cuda runs Fft, RealFft and TrigTransform on the device
-  from an nvcc translation unit, agreeing within twice the tolerance with the same
-  transforms of a host-compiled translation unit of the same program, which refuses
-  device arrays with kUnavailable for every routine. The public headers compile with
+  imce.foundation.fft.mixed.cuda runs Fft (length 74), RealFft (60) and TrigTransform
+  (DCT-II, 60) on the host in a host-compiled translation unit, matching the defining
+  sums evaluated in long double within the tolerance plus u (the rounding of the
+  reference to double), and on the device from an nvcc translation unit of the same
+  program, agreeing with the host results within twice the tolerance; the host-compiled
+  translation unit refuses device arrays with kUnavailable for every routine. The public headers compile with
   exceptions disabled (imce.foundation.fft.no_exceptions) and Doxygen reports no warning
   for them (imce.foundation.fft.docs). The tests are what these cases show; they are
   not a proof of the absence of other defects.'

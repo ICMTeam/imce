@@ -2,9 +2,11 @@
 // imce.foundation.fft.mixed.cuda (CTX-F-FFT, A1): a program whose nvcc
 // translation unit (this file) and host-compiled translation unit
 // (fft_mixed_host.cc) instantiate the same transforms of fft.h and
-// trig_transform.h. The transforms of this file run on the device and
-// agree with the host transforms of the other file within the tolerance of
-// fft_test_support.h, and that file refuses device arrays with
+// trig_transform.h. The host transforms of the other file match the
+// defining sums, evaluated here in long double, within the tolerance of
+// fft_test_support.h plus u (the rounding of the reference to double); the
+// transforms of this file run on the device and agree with them within
+// twice that tolerance; and the other file refuses device arrays with
 // ErrorCode::kUnavailable: the two kinds of translation unit hold distinct
 // entities (the inline namespaces of fft.h), so the linker cannot
 // substitute one for the other. Exits with 0 when every check holds.
@@ -54,6 +56,7 @@ std::vector<T> Fetch(const Array<T, 1>& device) {
   return v;
 }
 
+// The relative 2-norm distance of a from b.
 double Distance(const std::vector<Complex<double>>& a,
                 const std::vector<Complex<double>>& b) {
   double d = 0;
@@ -73,6 +76,74 @@ double Distance(const std::vector<double>& a, const std::vector<double>& b) {
     s += b[i] * b[i];
   }
   return std::sqrt(d / s);
+}
+
+// cos and sin of 2 pi r / q in long double, r reduced exactly.
+long double CosOf(long long r, long long q) {
+  constexpr long double kTwoPi =
+      6.283185307179586476925286766559005768394338798750211642L;
+  return std::cos(kTwoPi * static_cast<long double>(r % q) /
+                  static_cast<long double>(q));
+}
+long double SinOf(long long r, long long q) {
+  constexpr long double kTwoPi =
+      6.283185307179586476925286766559005768394338798750211642L;
+  return std::sin(kTwoPi * static_cast<long double>(r % q) /
+                  static_cast<long double>(q));
+}
+
+// The defining sums (fft.h, trig_transform.h) in long double, rounded to
+// double: the forward DFT of x, the half-spectrum of r and DCT-II of r.
+std::vector<Complex<double>> ReferenceDft(const std::vector<Complex<double>>& x,
+                                          std::size_t count) {
+  const auto n = static_cast<long long>(x.size());
+  std::vector<Complex<double>> y(count);
+  for (long long k = 0; k < static_cast<long long>(count); ++k) {
+    long double re = 0;
+    long double im = 0;
+    for (long long j = 0; j < n; ++j) {
+      const long double c = CosOf(j * k, n);
+      const long double s = -SinOf(j * k, n);
+      const auto& v = x[static_cast<std::size_t>(j)];
+      re += (v.real() * c) - (v.imag() * s);
+      im += (v.real() * s) + (v.imag() * c);
+    }
+    y[static_cast<std::size_t>(k)] =
+        Complex<double>(static_cast<double>(re), static_cast<double>(im));
+  }
+  return y;
+}
+
+std::vector<double> ReferenceDct2(const std::vector<double>& r) {
+  const auto n = static_cast<long long>(r.size());
+  std::vector<double> y(r.size());
+  for (long long k = 0; k < n; ++k) {
+    long double s = 0;
+    for (long long j = 0; j < n; ++j) {
+      s += 2 * r[static_cast<std::size_t>(j)] * CosOf(((2 * j) + 1) * k, 4 * n);
+    }
+    y[static_cast<std::size_t>(k)] = static_cast<double>(s);
+  }
+  return y;
+}
+
+// 16 u (1 + log2 L), L the Stockham length of n (fft_test_support.h).
+double Tolerance(long long n) {
+  long long rest = n;
+  for (long long p = 2; p <= 31; ++p) {
+    while (rest % p == 0) {
+      rest /= p;
+    }
+  }
+  long long length = n;
+  if (rest > 1) {
+    length = 1;
+    while (length < (2 * n) - 1) {
+      length *= 2;
+    }
+  }
+  return 16 * std::ldexp(1.0, -53) *
+         (1 + std::log2(static_cast<double>(length)));
 }
 
 int Run() {
@@ -113,16 +184,29 @@ int Run() {
               << s1.message() << s2.message() << s3.message() << "\n";
     return 1;
   }
-  // Both are within 16 u (1 + log2 L) of the exact transform (L = 128 for
-  // the Bluestein length 74, 60 and 122 for the others), so they differ by
-  // at most twice that.
+  // The host-compiled results against the defining sums (the reference
+  // rounded to double adds at most u), and the device results within twice
+  // the tolerance of them (both within the tolerance of the exact values).
+  std::vector<Complex<double>> rc(r.size());
+  for (std::size_t i = 0; i < r.size(); ++i) {
+    rc[i] = Complex<double>(r[i]);
+  }
   const double u = std::ldexp(1.0, -53);
+  const double t_fft = Tolerance(74);
+  const double t_real = Tolerance(60);
+  const double t_dct = Tolerance(122);
+  const double h1 = Distance(fft, ReferenceDft(x, x.size()));
+  const double h2 = Distance(half, ReferenceDft(rc, 31));
+  const double h3 = Distance(dct, ReferenceDct2(r));
+  if (!(h1 <= t_fft + u) || !(h2 <= t_real + u) || !(h3 <= t_dct + u)) {
+    std::cout << "the host-compiled transforms miss the defining sums: " << h1
+              << " " << h2 << " " << h3 << "\n";
+    return 1;
+  }
   const double a = Distance(Fetch(*out), fft);
   const double b = Distance(Fetch(*h), half);
   const double c = Distance(Fetch(*d), dct);
-  if (!(a <= 2 * 16 * u * (1 + std::log2(128.0))) ||
-      !(b <= 2 * 16 * u * (1 + std::log2(60.0))) ||
-      !(c <= 2 * 16 * u * (1 + std::log2(122.0)))) {
+  if (!(a <= 2 * t_fft) || !(b <= 2 * t_real) || !(c <= 2 * t_dct)) {
     std::cout << "device and host transforms differ: " << a << " " << b << " "
               << c << "\n";
     return 1;

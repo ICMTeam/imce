@@ -277,7 +277,8 @@ TYPED_TEST(FftTest, AnyLayoutAndSharedMemoryGiveTheSameResult) {
 }
 
 // RealFft against the first half of the defining sum, and InverseRealFft
-// of the rounded exact half-spectrum against n0 n1 n2 times the input.
+// of the rounded exact half-spectrum against the defining sum of that
+// rounded half-spectrum.
 template <class R, rank_t Rank>
 void CheckReal(const Shape& s, std::uint64_t seed) {
   Values v(seed);
@@ -374,6 +375,29 @@ TYPED_TEST(FftTest, InverseRealOfAnyHalfSpectrumMatchesTheDefiningSum) {
   check(std::integral_constant<rank_t, 2>{}, {6, 5, 1}, 71);
   check(std::integral_constant<rank_t, 3>{}, {4, 3, 6}, 73);
   check(std::integral_constant<rank_t, 3>{}, {74, 2, 3}, 79);
+}
+
+// Imaginary parts of Z(0) and Z(n0/2), which a Hermitian spectrum lacks,
+// do not change the result at all: the same length-10 spectrum with and
+// without them gives the same bits.
+TYPED_TEST(FftTest, InverseRealIgnoresImaginaryPartsAHermitianSpectrumLacks) {
+  using R = TypeParam;
+  const index_t n = 10;
+  std::vector<Complex<R>> z(6);
+  for (index_t k = 0; k < 6; ++k) {
+    z[static_cast<std::size_t>(k)] =
+        Complex<R>(static_cast<R>(k + 1), static_cast<R>(k % 3));
+  }
+  std::vector<Complex<R>> changed = z;
+  changed[0] = Complex<R>(z[0].real(), R{5});
+  changed[5] = Complex<R>(z[5].real(), R{-3});
+  z[0] = Complex<R>(z[0].real(), R{0});
+  z[5] = Complex<R>(z[5].real(), R{0});
+  for (const MemorySpace space : Spaces()) {
+    EXPECT_EQ((RunInverseReal<R, 1>(space, {n, 1, 1}, z)),
+              (RunInverseReal<R, 1>(space, {n, 1, 1}, changed)))
+        << SpaceName(space);
+  }
 }
 
 // Parts a Hermitian spectrum cannot have, of magnitude 2^59, do not enter

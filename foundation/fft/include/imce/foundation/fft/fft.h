@@ -51,10 +51,12 @@
  * norm of the exact one, growing with the logarithm of the length
  * (Higham, *Accuracy and Stability of Numerical Algorithms*, 2nd ed.,
  * section 24.1). The tests of the module state the tolerances they check.
- * The numeric domain is that of `docs/OS.md`: finite elements of
- * magnitude zero or in @f$[2^{-500}, 2^{500}]@f$ (double) and
- * @f$[2^{-60}, 2^{60}]@f$ (float); the elements are not scanned, and
- * outside it the result is unspecified but memory-safe.
+ * The numeric domain is that of `docs/OS.md`, applied to each real
+ * number the arithmetic takes as input (each element of a real array, the
+ * real and the imaginary part of each complex element): zero or of
+ * magnitude in @f$[2^{-500}, 2^{500}]@f$ (double) and
+ * @f$[2^{-60}, 2^{60}]@f$ (float). The elements are not scanned, and
+ * outside the domain the result is unspecified but memory-safe.
  *
  * **Operands.** The input and the output may be any views (any layout)
  * in the same space; they may share memory, since the input is read
