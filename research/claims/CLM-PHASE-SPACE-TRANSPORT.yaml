@@ -1,0 +1,60 @@
+kind: Claim
+id: CLM-PHASE-SPACE-TRANSPORT
+context: CTX-K-PHASE-SPACE
+acceptance: A1
+statement: 'kernels.phase_space (kernels/phase_space/include/imce/kernels/phase_space/transport.h,
+  header-only on the public interface of foundation.runtime) provides TransportStep
+  (one upwind or Lax-Wendroff step of the values of one velocity on a periodic uniform
+  grid, Courant number |r| <= 1, through ParallelFor), Density (the weighted velocity
+  sum of a direction-major layout) and MidpointMoment (the composite midpoint quadrature
+  (L/N) sum rho_i phi_i, through ParallelReduce), each executed in a given memory
+  space from the same source. The test imce.kernels.phase_space.transport (tests/transport_test.cc,
+  parameterised by the space) passes in cpu-debug and cpu-release with g++-15 and
+  with clang++-21 (CPU-only builds) and in the CUDA debug and release builds (CUDA
+  13.3, host compiler g++-15, sm_86) on the RTX 3060, where it is built from tests/cuda/transport_test.cu,
+  which includes the same source, compiled by nvcc, and registered as .transport and
+  .transport.cuda. It reads the frozen D1 rows and exact moment of benchmarks/references/D/expected.json,
+  the digests, time, CFL, grids and target of research/interfaces/ref-D.json and
+  the reference digest, spaces, grids, design orders, tolerances and within_tolerance
+  of research/interfaces/parity-transport.json through a header the configuration
+  generates (a missing entry or one of another JSON type stops the configuration),
+  and shows: parity-transport.json names the ref-D directory digest and the SHA-256
+  of cases.json and expected.json read at configuration equal those ref-D.json pins;
+  D1 is t = 1/8, CFL 1/2, 32, 64, 128 and 256 cells with N/4 steps, target 0.001,
+  exact moment sqrt(2)/8, design orders 1 (upwind) and 2 (Lax-Wendroff); in each
+  space where work runs (the host in every build, the device in the CUDA build), for
+  D1 (velocities +1 and -1 with weights 1/2 in one layout, initial intensities 1 +
+  cos(2 pi x)/2 at the cell centres, Courant numbers +1/2 and -1/2) and each scheme
+  and grid, the moment error |J - sqrt(2)/8| equals the frozen error within 1e-13,
+  the observed orders log2(e_N/e_2N) of the three grid pairs agree with the orders
+  of the frozen errors within 1e-6 and lie within 0.1 of the design order, both schemes
+  meet the target at 256 cells and upwind at 32 cells does not; the largest error
+  of each velocity''s intensities against the translated exact intensities lies in
+  [|z| cos(pi/N), |z|]/2 within 1e-13, z = G^(N/4) - e^(-i pi/4) with the amplification
+  factors G of benchmarks.md evaluated in the test, and its observed orders lie within
+  0.1 of the design order; in the CUDA build, for each scheme and grid, every device
+  intensity of D1 is within the declared 1e-12 of the host one and the device moment
+  within the declared 1e-12 of the host moment, with within_tolerance declared true;
+  hand-computed cases hold exactly (Courant numbers 1, -1 and 0 shift by one cell
+  or keep the values, the steps with r = +-1/2 on [0, 2, 4, 6], one- and two-cell
+  grids, a two-velocity density and two moments); in each space, before any write,
+  TransportStep refuses empty values or different sizes (kShape), a Courant number
+  that is NaN, infinite, of magnitude above 1 or nonzero below 2^-500 (kInvalidArgument)
+  and results sharing memory with the values (kInvalidArgument), Density refuses
+  empty weights or cells and a layout whose size is not weights times cells (kShape)
+  and a density sharing memory with the intensities or weights (kInvalidArgument),
+  MidpointMoment refuses empty or different sizes (kShape) and a length that is not
+  finite, not positive or outside [2^-500, 2^500] (kInvalidArgument), with the memory
+  checked unchanged, while the domain ends are accepted; in the CUDA build a view
+  of the other space is refused by each function with kMemoryAccess, and in the
+  CPU-only builds device work is refused with kUnavailable (D1 at its first device
+  buffer, each function on host memory labelled device). The public header compiles
+  with exceptions disabled (imce.kernels.phase_space.no_exceptions), Doxygen reports
+  no warning for it (imce.kernels.phase_space.docs), and the module passes the repository''s
+  clang-format, clang-tidy and SPDX checks. These are the cases the tests show, not
+  a proof of convergence for other data.'
+status: proposed
+inputs:
+- kernels/phase_space
+- research/interfaces/parity-transport.json
+evidence: []
