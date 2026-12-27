@@ -2,103 +2,102 @@ kind: Claim
 id: CLM-ADAPTER-FAMILY
 context: CTX-E-ADAPTER
 acceptance: A1
-statement: >-
-  RunFamily() (engine/run/adapter/include/imce/engine/run/adapter.h) drives a
-  solver family, a class implementing the four operations of SolverFamily
-  (Candidates, Solve at one of a candidate's refinement levels, Estimate,
-  which asks the engine for the solves it needs through
-  FamilySolves::Require(), and Refine) and a descriptor of its counters,
-  weights and tolerances, with one work-count type, FamilyWork (24
-  non-negative counters, the weighted work summed in counter order from
-  0.0), publishing the events of engine.run (schema 0.1.0) with RunOde()'s
-  control loop, safe points, budget rule and accounting; it accepts
-  estimates only after every level of the attempt was solved (R8), copies
-  the request and the descriptor's weights and tolerances after its first
-  clock reading or the caller's reading given in FamilyControl::start
-  (R10, R11), and never lets an unbounded predicted time fit the budget.
-  OdeFamily registers the relaxation ODE through it, and RunOdeFamily() is
-  RunOde() through the adapter. imce.engine.run.adapter.family_test defines
-  a family in the test (composite midpoint rule for e^x on [0, 1], 12
-  candidates of n = 4 2^k cells with levels n and 2n, Richardson estimate,
-  work counted per cell), with expected estimates from the closed form of
-  the midpoint sum and tolerances between consecutive estimates, and checks
-  on a clock ticking 1 ms per reading: that a chosen candidate met at once
-  calls exactly Candidates, Estimate and the two solves, in that order,
-  publishes request_started, selected, attempt_started, solved (n), solved
-  (2n), estimated and assessed with elapsed k ms, charges the phases
-  selection 1, estimation 2, solve 1, control 1 and assessment 1 ms (wall
-  time 6 ms), the attempt's time and the work 3n (weighted 3n) and judges
-  target_met with the candidate's evidence class; that a chosen candidate
-  that misses refines once to the candidate Refine gives, with the
-  predicted time of its levels from the measured rate rounded up and the
-  first verdict recorded, and that a second miss, or a second unavailable
-  estimate after a first, ends the run with the decision limit even with a
-  refinement limit of 64; that a failed solve is charged and ends the
-  request with solver_failure; that a cancellation at the safe point after
-  the first level runs no second solve; that with the caller's reading
-  taken before 5 us of preparation the 5 us are charged to selection and a
-  budget of 3 us stops the request at selected, while without it the
-  request runs; that a sink changing the caller's request (refinement
-  limit, memory and wall-time budget) and the family's tolerances at every
-  event leaves the result equal in every field but peak memory (basis,
-  candidates, every attempt field, events field by field, state, evidence,
-  verdicts, charges) to an undisturbed run's, and that a clock changing the
-  caller's refinement limit from 1 to 4 at its first reading makes the run
-  use 4 (5 attempts, target_met), the request being read after that
-  reading; that a family breaking its contract (a chosen
-  or refined candidate out of range, inadmissible or without levels,
-  estimates not one per target, a level out of range, estimates returned
-  after no solve or without the delivered solve, an estimate that returns
-  Ok after a failed solve) gets kInternal; that a refinement limit of 0 or
-  65, a wall time zero or infinite, a memory of zero bytes, 25 counters,
-  weights not one per counter and a negative or NaN weight are refused
-  with kInvalidArgument before any event or call of the family, and no
-  tolerance or a zero or infinite tolerance after request_started and
-  before Candidates, as is the family's own refusal; and that
-  AddFamilyWork() refuses an overflow and a negative count with the whole
-  sum unchanged. imce.engine.run.adapter.ode_parity runs each request with
-  RunOde() and with RunOdeFamily(), each on its own clock, and checks that
-  the two results are equal in every field but the measured peak memory
-  (the selection with every card decision and candidate field, each
-  attempt's candidate, card, N, works of both solves, every kernels.time,
-  kernels.observe and kernels.estimate counter, estimates and their
-  differences as bits, solve status with code, message, provider and
-  native code, delivered endpoint and samples as bits and time, the retry
-  decision, its predicted time and the first verdict, every event field by
-  field, the state, evidence, verdicts and every charge), and that each
-  sink received its result's events: on 450 requests, one per candidate
-  that is stable, applicable and has a prediction at the four scales of
-  benchmark A for an endpoint, a sampled_max and a joint target, each
-  tolerance the candidate's predicted estimate times (1 + 1e-9) (at least
-  10 of them retry); on requests no candidate is predicted to meet
-  (infeasible, no attempt); on a retrying request under 13 time budgets
-  from 1 to 200 us on a clock proportional to the work and a memory budget
-  of one byte; on a cancellation before the call and at each of the 12
-  events of a retrying run; with a sink that records the events and
-  changes the caller's targets, observation times and devices at every
-  event; and that both refuse the same invalid budgets, a sampled_max
-  target without times and the selection's refusals (epsilon, no device,
-  no target, a zero or NaN tolerance, a repeated QoI) with the same code
-  and events. For each of these requests but the meddling one it also runs
-  RunFamily() of an OdeFamily, clocked and cancelled alike and given the
-  clock reading taken before the family was made, and checks that it
-  succeeds exactly when RunOdeFamily() does, with RunOdeFamily()'s events in
-  its result and its sink, or fails with the same code and sink events (a
-  refusal by OdeFamily::Create() with the same code), and that where it
-  succeeds its basis is prediction where SelectOde() chose a candidate,
-  infeasible where it chose none and none where the request stopped before
-  the selection. It also checks that RunOdeFamily() returns kUnsupported
-  where no candidate has a prediction (RunOde(): infeasible) and that two
-  runs of one OdeFamily on a joint endpoint and sampled_max request give
-  results equal in every field but peak memory and the same retained
-  values (works of both solves, delivered endpoints, and delivered samples,
-  one per observation time, as bits). The
-  branch of the ODE refinement for an unavailable estimate is not reached
-  by these requests. The tests run in cpu-debug and cpu-release with
-  g++-15 and clang++-21. This is what the tests show, not a proof over all
-  inputs.
+statement: 'RunFamily() (engine/run/adapter/include/imce/engine/run/adapter.h) drives
+  a solver family, a class implementing the four operations of SolverFamily (Candidates,
+  Solve at one of a candidate''s refinement levels, Estimate, which asks the engine
+  for the solves it needs through FamilySolves::Require(), and Refine) and a descriptor
+  of its counters, weights and tolerances, with one work-count type, FamilyWork
+  (24 non-negative counters, the weighted work summed in counter order from 0.0),
+  publishing the events of engine.run (schema 0.1.0) with RunOde()''s control loop,
+  safe points, budget rule and accounting; it accepts estimates only after every
+  level of the attempt was solved (R8), copies the request and the descriptor''s
+  weights and tolerances after its first clock reading or the caller''s reading
+  given in FamilyControl::start (R10, R11), and never lets an unbounded predicted
+  time fit the budget. OdeFamily registers the relaxation ODE through it, and RunOdeFamily()
+  is RunOde() through the adapter. imce.engine.run.adapter.family_test defines a
+  family in the test (composite midpoint rule for e^x on [0, 1], 12 candidates of
+  n = 4 2^k cells with levels n and 2n, Richardson estimate, work counted per cell),
+  with expected estimates from the closed form of the midpoint sum and tolerances
+  between consecutive estimates, and checks on a clock ticking 1 ms per reading:
+  that a chosen candidate met at once calls exactly Candidates, Estimate and the
+  two solves, in that order, publishes request_started, selected, attempt_started,
+  solved (n), solved (2n), estimated and assessed with elapsed k ms, charges the
+  phases selection 1, estimation 2, solve 1, control 1 and assessment 1 ms (wall
+  time 6 ms), the attempt''s time and the work 3n (weighted 3n) and judges target_met
+  with the candidate''s evidence class; that a chosen candidate that misses refines
+  once to the candidate Refine gives, with the predicted time of its levels from
+  the measured rate rounded up and the first verdict recorded, and that a second
+  miss, or a second unavailable estimate after a first, ends the run with the decision
+  limit even with a refinement limit of 64; that a failed solve is charged and ends
+  the request with solver_failure; that a cancellation at the safe point after the
+  first level runs no second solve; that with the caller''s reading taken before
+  5 us of preparation the 5 us are charged to selection and a budget of 3 us stops
+  the request at selected, while without it the request runs; that a sink changing
+  the caller''s request (refinement limit, memory and wall-time budget) and the
+  family''s tolerances at every event leaves the result equal in every field but
+  peak memory (basis, candidates, every attempt field, events field by field, state,
+  evidence, verdicts, charges) to an undisturbed run''s, and that a clock changing
+  the caller''s refinement limit from 1 to 4 at its first reading makes the run
+  use 4 (5 attempts, target_met), the request being read after that reading; that
+  a family breaking its contract (a chosen or refined candidate out of range, inadmissible
+  or without levels, estimates not one per target, a level out of range, estimates
+  returned after no solve or without the delivered solve, an estimate that returns
+  Ok after a failed solve) gets kInternal; that a refinement limit of 0 or 65, a
+  wall time zero or infinite, a memory of zero bytes, 25 counters, weights not one
+  per counter and a negative or NaN weight are refused with kInvalidArgument before
+  any event or call of the family, and no tolerance or a zero or infinite tolerance
+  after request_started and before Candidates, as is the family''s own refusal;
+  and that AddFamilyWork() refuses an overflow and a negative count with the whole
+  sum unchanged. imce.engine.run.adapter.ode_parity runs each request with RunOde()
+  and with RunOdeFamily(), each on its own clock, and checks that the two results
+  are equal in every field but the measured peak memory (the selection with every
+  card decision and candidate field, each attempt''s candidate, card, N, works of
+  both solves, every kernels.time, kernels.observe and kernels.estimate counter,
+  estimates and their differences as bits, solve status with code, message, provider
+  and native code, delivered endpoint and samples as bits and time, the retry decision,
+  its predicted time and the first verdict, every event field by field, the state,
+  evidence, verdicts and every charge), and that each sink received its result''s
+  events: on 450 requests, one per candidate that is stable, applicable and has
+  a prediction at the four scales of benchmark A for an endpoint, a sampled_max
+  and a joint target, each tolerance the candidate''s predicted estimate times (1
+  + 1e-9) (at least 10 of them retry); on requests no candidate is predicted to
+  meet (infeasible, no attempt); on a retrying request under 13 time budgets from
+  1 to 200 us on a clock proportional to the work and a memory budget of one byte;
+  on a cancellation before the call and at each of the 12 events of a retrying run;
+  with a sink that records the events and changes the caller''s targets, observation
+  times and devices at every event; and that both refuse the same invalid budgets,
+  a sampled_max target without times and the selection''s refusals (epsilon, no
+  device, no target, a zero or NaN tolerance, a repeated QoI) with the same code
+  and events. For each of these requests but the meddling one it also runs RunFamily()
+  of an OdeFamily, clocked and cancelled alike and given the clock reading taken
+  before the family was made, and checks that it succeeds exactly when RunOdeFamily()
+  does, with RunOdeFamily()''s events in its result and its sink, or fails with
+  the same code and sink events (a refusal by OdeFamily::Create() with the same
+  code), and that where it succeeds its basis is prediction where SelectOde() chose
+  a candidate, infeasible where it chose none and none where the request stopped
+  before the selection. It also checks that RunOdeFamily() returns kUnsupported
+  where no candidate has a prediction (RunOde(): infeasible) and that two runs of
+  one OdeFamily on a joint endpoint and sampled_max request give results equal in
+  every field but peak memory and the same retained values (works of both solves,
+  delivered endpoints, and delivered samples, one per observation time, as bits).
+  The branch of the ODE refinement for an unavailable estimate is not reached by
+  these requests. The tests run in cpu-debug and cpu-release with g++-15 and clang++-21.
+  This is what the tests show, not a proof over all inputs.'
 inputs:
 - engine/run/adapter
 - research/interfaces/adapter.json
-status: proposed
-evidence: []
+status: verified
+evidence:
+- EVD-ADAPTER-DEBUG-GCC-5
+- EVD-ADAPTER-DEBUG-CLANG-5
+- EVD-ADAPTER-RELEASE-GCC-5
+- EVD-ADAPTER-RELEASE-CLANG-5
+- EVD-ADAPTER-REVIEW-5
+input_hashes:
+  claim: b491d41a3da9aa75025560f1e59a21bb089da579bebbc06ab2b43670d534a9fd
+  engine: 242b33e97e21f4ef44f404483e09339a40e9e0b290a0cf88f2000aac4b377e80
+  engine/run: e2cd715b935f7f8a5fb5ab1816d34470726db94f88b289b635947669bccafad8
+  engine/run/adapter: 833cab46482ce8d474484a7b1496684d67d696c19a974aae1b519283199b731b
+  research/interfaces/adapter.json: 5c80b7b167892e16932343665357b1271df435c1e0c204696a5a5608e49b0069
+sealed_at: '2026-12-27T05:35:41+00:00'
+sealed_commit: cac7bdf073837bf8f3ddb861df8135390adc59e9
