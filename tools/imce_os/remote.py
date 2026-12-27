@@ -1,0 +1,318 @@
+# SPDX-License-Identifier: Apache-2.0
+"""Remote test runner (lead decision of 27 December 2026: recorded test
+runs execute on the remote test host, not on the local machine).
+
+``imce-os remote run --log .imce-evidence/<CTX>/<name> --tested <path>...
+[--begin <digest>] --cmd "<command>"`` runs one command on the test host
+at exactly the local ``HEAD``:
+
+1. it refuses unless the local tree is clean at ``HEAD`` for the tested
+   paths, and takes the digest ``run begin`` takes for them
+   (``ops.inputs_digest``: the tested bytes, every claim's specification
+   and every node's prerequisites); with ``--begin`` that digest must be
+   the one given;
+2. it pushes ``HEAD`` over ssh to a bare repository on the host
+   (``<root>/repo.git``, one ref per run) and stages the downloaded
+   dependency archives for this run with rsync (the local cache the
+   presets read, ``$IMCE_DEPENDENCY_CACHE`` or
+   ``~/.cache/imce/dependencies``): the host holds no GitHub credentials
+   and cannot download them reliably;
+3. under a lock on the host (one run per remote root) it checks out
+   exactly that commit in a work tree (``<root>/work``), cleaned except for
+   the build trees (``build/``) and the dependency cache (``.imce/``),
+   installs the staged archives (by content) into the host's cache the
+   presets read (``~/.cache/imce/dependencies`` there), puts the
+   host's toolchain on ``PATH``, writes a header (host, commit, compiler,
+   CMake and Doxygen versions, ``nvidia-smi`` and ``nvcc`` where present)
+   and computes the same digest in the work tree, which must equal the
+   local one; it runs the command there with ``bash -c`` and computes the
+   digest again, which must still be equal (a command that changed its
+   own inputs gives nothing to record);
+4. it streams the output into the new local log file (ignored by Git) and
+   exits with the command's own status. The host closes the output with a
+   line carrying a random per-run token and the status; a failure of the
+   runner (settings, ssh, push, copy, checkout, a digest that differs, a
+   missing closing line) exits 255 with a note in the log and is not a
+   result of the command.
+
+The command is the same string as without the runner, so it is passed
+unchanged to ``evidence add --cmd`` (with the same ``--config``): records
+taken before and after the decision compare as the same command. The host
+is named only in the untracked log header.
+
+Settings come from the environment or the untracked file
+``.imce/remote.env`` (``KEY=VALUE`` lines; the environment wins); nothing
+host-specific is committed:
+
+    IMCE_REMOTE_HOST   ssh destination (an alias of ~/.ssh/config), required
+    IMCE_REMOTE_ROOT   absolute directory on the host, required
+    IMCE_REMOTE_PATH   directories put first on PATH there (':'-separated)
+    IMCE_REMOTE_JOBS   parallelism (optional): CMAKE_BUILD_PARALLEL_LEVEL,
+                       CTEST_PARALLEL_LEVEL and IMCE_TIDY_JOBS
+    IMCE_REMOTE_SSH    ssh program (default ``ssh``; the tests use a fake)
+    IMCE_REMOTE_OS     the digest command on the host, run in the work
+                       tree (default ``python3 tools/imce-os --root .``)
+    IMCE_REMOTE_CACHE  the host's dependency cache (an absolute directory;
+                       default ``~/.cache/imce/dependencies`` there)
+    IMCE_DEPENDENCY_CACHE  the local cache copied from (default
+                       ``~/.cache/imce/dependencies``)
+
+Device runs are outside the runner for now: the host's driver supports
+CUDA 12 only, which cannot compile the tree with GCC 15.
+
+In the local log the remote root is written ``<remote>``, so record
+excerpts carry no remote path.
+"""
+
+from __future__ import annotations
+
+import os
+import re
+import secrets
+import shlex
+import subprocess
+import sys
+from pathlib import Path
+
+from .model import StateError
+from . import model, ops, queue
+
+CONFIG_FILE = ".imce/remote.env"
+KEYS = ("IMCE_REMOTE_HOST", "IMCE_REMOTE_ROOT", "IMCE_REMOTE_PATH", "IMCE_REMOTE_JOBS",
+        "IMCE_REMOTE_SSH", "IMCE_REMOTE_OS", "IMCE_REMOTE_CACHE", "IMCE_DEPENDENCY_CACHE")
+REF = "refs/imce/run-"
+RUNNER_FAILURE = 255
+_HOST = re.compile(r"^[A-Za-z0-9_][A-Za-z0-9._@-]{0,127}$")
+_REMOTE_PATH = re.compile(r"^/[A-Za-z0-9._/+-]*$")
+_DIGEST = re.compile(r"^[0-9a-f]{64}$")
+# Tools named in the header when the host has them (first output line).
+_PROBES = ("c++", "g++", "clang++", "cmake", "ctest", "ninja", "doxygen", "python3")
+
+
+def settings(root: Path, env: dict[str, str] | None = None) -> dict[str, str]:
+    """The runner's settings: ``.imce/remote.env`` overridden by the
+    environment, checked."""
+    env = os.environ if env is None else env
+    found: dict[str, str] = {}
+    path = root / CONFIG_FILE
+    if path.is_file():
+        for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+            line = line.strip()
+            if not line or line.startswith("#"):
+                continue
+            key, sep, value = line.partition("=")
+            if not sep or key.strip() not in KEYS:
+                raise StateError(f"{CONFIG_FILE}:{n}: expected KEY=VALUE with KEY one of "
+                                 + ", ".join(KEYS))
+            found[key.strip()] = value.strip()
+    for key in KEYS:
+        if env.get(key):
+            found[key] = env[key]
+    host, rroot = found.get("IMCE_REMOTE_HOST", ""), found.get("IMCE_REMOTE_ROOT", "")
+    if not _HOST.fullmatch(host):
+        raise StateError("IMCE_REMOTE_HOST: set an ssh destination (an alias) in the "
+                         f"environment or {CONFIG_FILE}")
+    if not _REMOTE_PATH.fullmatch(rroot) or rroot.rstrip("/") == "" or "/../" in rroot + "/":
+        raise StateError("IMCE_REMOTE_ROOT: an absolute directory on the host (letters, "
+                         "digits, '.', '_', '+', '-', '/')")
+    found["IMCE_REMOTE_ROOT"] = rroot.rstrip("/")
+    for part in filter(None, found.get("IMCE_REMOTE_PATH", "").split(":")):
+        if not _REMOTE_PATH.fullmatch(part):
+            raise StateError(f"IMCE_REMOTE_PATH: {part!r} is not an absolute directory")
+    jobs = found.get("IMCE_REMOTE_JOBS", "")
+    if jobs and not re.fullmatch(r"[1-9][0-9]{0,3}", jobs):
+        raise StateError("IMCE_REMOTE_JOBS: a positive integer")
+    cache = found.get("IMCE_REMOTE_CACHE", "")
+    if cache and not _REMOTE_PATH.fullmatch(cache):
+        raise StateError("IMCE_REMOTE_CACHE: an absolute directory on the host")
+    found.setdefault("IMCE_DEPENDENCY_CACHE",
+                     str(Path.home() / ".cache" / "imce" / "dependencies"))
+    found.setdefault("IMCE_REMOTE_SSH", "ssh")
+    found.setdefault("IMCE_REMOTE_OS", "python3 tools/imce-os --root .")
+    return found
+
+
+def _ssh(conf: dict[str, str]) -> list[str]:
+    return [*shlex.split(conf["IMCE_REMOTE_SSH"]), "-o", "BatchMode=yes"]
+
+
+def check_clean(root: Path, tested: list[str]) -> str:
+    """Refuses unless the tree is clean at HEAD for ``tested``, untracked
+    files that Git does not ignore included; returns the full HEAD commit.
+    A quick first check: the digest comparison on the host decides."""
+    if not tested:
+        raise StateError("--tested: name the paths the run tests (as for run begin)")
+    for rel in tested:
+        if model._bad_path(rel):
+            raise StateError(f"--tested {rel!r}: give a repository path in normal form")
+    head = subprocess.run(["git", "-C", str(root), "rev-parse", "--verify", "HEAD^{commit}"],
+                          capture_output=True, text=True)
+    if head.returncode:
+        raise StateError("no HEAD commit to run")
+    out = subprocess.run(["git", "-C", str(root), "status", "--porcelain",
+                          "--untracked-files=all", "--", *tested],
+                         capture_output=True, text=True, check=True).stdout
+    if out.strip():
+        raise StateError("the tree differs from HEAD for the tested paths; commit first:\n"
+                         + out.rstrip())
+    return head.stdout.strip()
+
+
+def _run_script(conf: dict[str, str], commit: str, command: str, tested: list[str],
+                digest: str, token: str) -> str:
+    """The script the host runs under its lock: check out ``commit`` clean,
+    install the staged archives, write the header, compare the digest, run
+    ``command``, compare the digest again, close with the token line."""
+    r = conf["IMCE_REMOTE_ROOT"]
+    q = shlex.quote
+    stage = f"{r}/stage/{token}"
+    cache = (q(conf["IMCE_REMOTE_CACHE"]) if conf.get("IMCE_REMOTE_CACHE")
+             else '"$HOME/.cache/imce/dependencies"')
+    begin = (f"{conf['IMCE_REMOTE_OS']} run begin "
+             + " ".join(f"--tested {q(t)}" for t in sorted(set(tested))))
+    tools = sorted(set(_PROBES) | set(re.findall(
+        r"(?<![\w/.-])((?:g\+\+|gcc|clang\+\+|clang|clang-tidy)-[0-9]+)(?![\w.-])", command)))
+    lines = [
+        "set -u",
+        # A runner failure: a note, then a closing line that is not a status.
+        f"fail() {{ echo; echo \"imce-os remote: $1\"; "
+        f"echo '== imce-os remote {token} runner-failure'; exit {RUNNER_FAILURE}; }}",
+        f"exec 9>{q(r + '/run.lock')} && flock 9 || fail 'no lock'",
+        f"cd {q(r + '/work')} || fail 'no work tree'",
+        f"git fetch -q {q(r + '/repo.git')} +{REF}{token}:{REF}{token} || fail 'fetch failed'",
+        f"git --git-dir={q(r + '/repo.git')} update-ref -d {REF}{token}",
+        f"git checkout -q -f --detach {commit} || fail 'checkout failed'",
+        f"git update-ref -d {REF}{token}",
+        "git clean -q -ffdx -e /build -e /.imce || fail 'clean failed'",
+        f'[ "$(git rev-parse HEAD)" = {commit} ] && [ -z "$(git status --porcelain '
+        f"--untracked-files=all -- . ':(exclude,top)build' ':(exclude,top).imce')\" ] || "
+        f"fail 'the work tree is not clean at {commit}'",
+        f"if [ -d {q(stage)} ]; then",
+        f"  mkdir -p {cache} &&",
+        f"  rsync -a --checksum {q(stage + '/')} {cache}/ &&",
+        f"  rm -rf {q(stage)} || fail 'installing the dependency archives failed'",
+        "fi",
+    ]
+    if conf.get("IMCE_REMOTE_PATH"):
+        lines.append(f"export PATH={q(conf['IMCE_REMOTE_PATH'])}:\"$PATH\"")
+    if conf.get("IMCE_REMOTE_JOBS"):
+        j = conf["IMCE_REMOTE_JOBS"]
+        lines.append(f"export CMAKE_BUILD_PARALLEL_LEVEL={j} CTEST_PARALLEL_LEVEL={j} "
+                     f"IMCE_TIDY_JOBS={j}")
+    lines += [
+        "echo '== imce-os remote run'",
+        'echo "host: $(hostname)"',
+        f"echo 'commit: {commit}'",
+        "echo \"date: $(date -u +%Y-%m-%dT%H:%M:%SZ)\"",
+        "echo \"system: $(uname -srm)\"",
+        f"for t in {' '.join(q(t) for t in tools)}; do",
+        "  command -v \"$t\" >/dev/null 2>&1 && echo \"$t: $(\"$t\" --version 2>&1 | head -n 1)\"",
+        "done",
+        "command -v nvcc >/dev/null 2>&1 && echo \"nvcc: $(nvcc --version 2>&1 | tail -n 1)\"",
+        "command -v nvidia-smi >/dev/null 2>&1 && nvidia-smi --query-gpu=index,name,"
+        "driver_version --format=csv,noheader 2>&1 | sed 's/^/gpu: /'",
+        f"d=$({begin} 2>&1 9>&-)",
+        f"[ \"$d\" = {digest} ] || fail \"the host's inputs digest differs from the local "
+        f"tree's {digest}: $d\"",
+        f"echo 'inputs digest: {digest}'",
+        f"echo {q('command: ' + command)}",
+        "echo '== command output'",
+        f"bash -c {q(command)} 9>&- </dev/null",
+        "rc=$?",
+        "echo",
+        f"d=$({begin} 2>&1 9>&-)",
+        f"[ \"$d\" = {digest} ] || fail \"the command changed its own inputs (digest now $d); "
+        "nothing to record\"",
+        f"echo \"== imce-os remote {token} exit $rc\"",
+        "exit $rc",
+    ]
+    return "\n".join(lines) + "\n"
+
+
+def run(root: Path, command: str, log: str, tested: list[str], begin: str | None = None,
+        env: dict[str, str] | None = None, echo: bool = True) -> int:
+    """Runs ``command`` on the test host at HEAD; returns its exit status,
+    or 255 when the runner failed before, around or after it."""
+    if not isinstance(command, str) or not command.strip():
+        raise StateError("--cmd: the command to run")
+    conf = settings(root, env)
+    commit = check_clean(root, tested)
+    digest = ops.inputs_digest(model.load(root), tested)
+    if begin is not None and begin != digest:
+        raise StateError(f"--begin {begin}: the tested inputs now digest to {digest}; take "
+                         "run begin again")
+    target = queue.raw_destination(root, log, "--log")
+    host, r = conf["IMCE_REMOTE_HOST"], conf["IMCE_REMOTE_ROOT"]
+    token = secrets.token_hex(16)
+    q = shlex.quote
+    rb = r.encode("utf-8")
+    with open(target, "xb") as out:
+        def write(data: bytes) -> None:
+            data = data.replace(rb, b"<remote>")
+            out.write(data)
+            out.flush()
+            if echo:
+                sys.stdout.buffer.write(data)
+                sys.stdout.buffer.flush()
+
+        def failure(what: str, detail: str = "") -> int:
+            write((f"imce-os remote: {what}" + (f":\n{detail.strip()}" if detail.strip() else "")
+                   + "\nimce-os remote: runner failure (exit 255), not a result of the command\n")
+                  .encode("utf-8"))
+            return RUNNER_FAILURE
+
+        def call(argv: list[str], what: str, **kw) -> int | None:
+            try:
+                res = subprocess.run(argv, capture_output=True, stdin=subprocess.DEVNULL, **kw)
+            except OSError as error:
+                return failure(f"{what} could not start", str(error))
+            if res.returncode:  # diagnostics are bytes: decode without failing
+                return failure(f"{what} failed",
+                               bytes(res.stderr or b"").decode("utf-8", errors="replace"))
+            return None
+
+        write(f"== imce-os remote: commit {commit}, tested {' '.join(sorted(set(tested)))}, "
+              f"inputs digest {digest}\n".encode("utf-8"))
+        ssh = _ssh(conf)
+        if (rc := call([*ssh, host, "bash -c " + q(
+                f"set -e; mkdir -p {q(r + '/stage')} {q(r + '/work/.imce')}; "
+                f"[ -d {q(r + '/repo.git')} ] || git init -q --bare {q(r + '/repo.git')}; "
+                f"[ -d {q(r + '/work/.git')} ] || git init -q {q(r + '/work')}")],
+                "setting up the remote root")) is not None:
+            return rc
+        push_env = {**os.environ, "GIT_SSH_COMMAND": " ".join(q(a) for a in ssh)}
+        if (rc := call(["git", "-C", str(root), "push", "-q", "--no-verify", "-f",
+                        f"{host}:{r}/repo.git", f"{commit}:{REF}{token}"], "the push",
+                       env=push_env)) is not None:
+            return rc
+        deps = Path(conf["IMCE_DEPENDENCY_CACHE"]).expanduser()
+        if deps.is_dir() and (rc := call(
+                ["rsync", "-a", "--checksum", "-e", " ".join(q(a) for a in ssh),
+                 f"{deps}/", f"{host}:{r}/stage/{token}/"],
+                "copying the dependency archives")) is not None:
+            return rc
+        try:
+            proc = subprocess.Popen(
+                [*ssh, host, "bash -c " + q(_run_script(conf, commit, command, tested,
+                                                        digest, token))],
+                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL)
+        except OSError as error:
+            return failure("the run could not start", str(error))
+        last = b""
+        assert proc.stdout is not None
+        try:
+            with proc.stdout:
+                for raw in proc.stdout:
+                    write(raw)
+                    if raw.strip():
+                        last = raw.strip()
+        except BaseException:
+            proc.terminate()  # interrupted: end the ssh session
+            proc.wait()
+            raise
+        status = proc.wait()
+        if last != f"== imce-os remote {token} exit {status}".encode("utf-8"):
+            return failure(f"the run did not close with its status line (ssh exit {status})")
+        write(f"== imce-os remote: exit status {status}, inputs digest {digest} on the host "
+              "before and after\n".encode("utf-8"))
+    return status
