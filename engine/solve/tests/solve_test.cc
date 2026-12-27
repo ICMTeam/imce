@@ -586,8 +586,8 @@ struct Meddler {
   std::vector<MethodCard>* cards = nullptr;
   SolveOptions* options = nullptr;
   bool done = false;
-  std::vector<SolveEvent> events{};
-  std::optional<std::uint64_t> meddled_at{};
+  std::vector<SolveEvent> events;
+  std::optional<std::uint64_t> meddled_at;
 
   void Meddle() {
     if (done) {
@@ -638,7 +638,9 @@ TEST(Solve, CallbacksThatChangeTheInputsChangeNothing) {
     SCOPED_TRACE(by_sink ? "sink" : "step observer");
     std::vector<MethodCard> cards = original;
     SolveOptions options = Options(cards, &clock, nullptr);
-    Meddler meddler{&cards, &options};
+    Meddler meddler;
+    meddler.cards = &cards;
+    meddler.options = &options;
     if (by_sink) {
       options.sink = {&Meddler::Notify, &meddler};
     } else {

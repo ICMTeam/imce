@@ -1,0 +1,23 @@
+kind: Evidence
+id: EVD-API-REVIEW-4
+type: review
+by: codex
+verdict: pass
+commit: 3aa341f941e46ded441e66249e3f8e7d39034b42
+command: tools/imce-os review CTX-E-API --notes <notes> (codex exec, medium)
+recorded_at: '2026-12-27T00:15:12+00:00'
+sources:
+- path: research/evidence/files/CTX-E-API/review-3aa341f.md
+  sha256: 4e06d240113bc6792003de9fdaa41bd3f5421b3e6986c86b3c16488cc1d07f0f
+tested_inputs:
+  engine/solve: 69d2b1a5611f4453fd782e8c5843bece816f761548f0a722583b9b111544351e
+  research/interfaces/solve.json: d86c136848b8b2c9c2d1ad41d31b2785212770dc01ec291a3cb33b3289984f3b
+supports:
+- CLM-SOLVE-ENTRY
+- CLM-SOLVE-END-TO-END
+claim_specs:
+  CLM-SOLVE-ENTRY: 38d07f66f5b9879fc609029ccc6ec8ed3de5807d6bb1ab5783b535155775cd92
+  CLM-SOLVE-END-TO-END: 17d9f80e4129d8f7ec619266d4dad87cde4f672e76727c07cc43c0a21b2755b7
+input_exports:
+  CTX-E-RECORD: 0aad5a64784d7dd64a2c8e543e8cde05503d0439d0de157e660ea5b2e0b473ef
+subject: df0f04d3251bd7d89920644e2bc9d449434cf3ee7dc1c7bf053f19061b9ee86a
