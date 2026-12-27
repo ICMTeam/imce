@@ -9,8 +9,8 @@ statement: 'kernels.phase_space (kernels/phase_space/include/imce/kernels/phase_
   layout) and MidpointMoment (the composite midpoint quadrature (L/N) sum rho_i phi_i, through
   ParallelReduce), each executed in a given memory space from the same source. The test imce.kernels.phase_space.transport
   (tests/transport_test.cc, parameterised by the space) passes in cpu-debug and cpu-release
-  with g++-15 and with clang++-21 (CPU-only builds) and in the CUDA debug and release builds
-  (CUDA 13.3, host compiler g++-15, sm_86) on the RTX 3060, where it is built from tests/cuda/transport_test.cu,
+  with g++-15 and with clang++-21 (CPU-only builds, on the remote test host) and in the CUDA debug and release builds
+  (CUDA 13.3, host compiler g++-15, sm_86) on the local RTX 3060, where it is built from tests/cuda/transport_test.cu,
   which includes the same source, compiled by nvcc, and registered as .transport and .transport.cuda.
   It reads the frozen D1 rows and exact moment of benchmarks/references/D/expected.json, the
   digests, time, CFL, grids and target of research/interfaces/ref-D.json and the reference
@@ -49,7 +49,10 @@ statement: 'kernels.phase_space (kernels/phase_space/include/imce/kernels/phase_
   device with its results unchanged). The public header compiles with exceptions disabled
   (imce.kernels.phase_space.no_exceptions), Doxygen reports no warning for it (imce.kernels.phase_space.docs),
   and the module passes the repository''s clang-format, clang-tidy and SPDX checks. These
-  are the cases the tests show, not a proof of convergence for other data.'
+  are the cases the tests show, not a proof of convergence for other data. The numerical statements
+  hold for inputs in the numeric domain of docs/OS.md, barring overflow or underflow of intermediate
+  quantities: Density and MidpointMoment add their terms unscaled, and where a product or partial
+  sum overflows or underflows the result is unspecified (docs/OS.md, "Intermediates").'
 status: proposed
 inputs:
 - kernels/phase_space

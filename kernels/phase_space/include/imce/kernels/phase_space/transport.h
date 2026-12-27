@@ -46,7 +46,10 @@
  * values are arrays: that they are finite and zero or of magnitude in
  * @f$[2^{-500}, 2^{500}]@f$ is a documented precondition, not checked; for
  * other contents the results are unspecified but every access stays inside
- * the views.
+ * the views. Density() and MidpointMoment() add their terms as they are:
+ * where a product or a partial sum overflows or underflows, even for
+ * in-domain inputs, the result is unspecified but every access stays inside
+ * the views (docs/OS.md, "Intermediates"; no scaled evaluation).
  * @ingroup imce_kernels
  */
 #ifndef IMCE_KERNELS_PHASE_SPACE_TRANSPORT_H_
