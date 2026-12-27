@@ -8,7 +8,7 @@ statement: 'kernels/algebra/operator gives solvers one interface, LinearOperator
   A^T for kTranspose and kConjugateTranspose, and Diagonal(d) writes the min(m, n) elements
   A_ii; both complete before they return, on the device too. Behind it: DenseOperator (a matrix
   stored by columns, viewed; Gemv), BandedOperator (xGBMV band storage, viewed; Gbmv), SparseOperator
-  (a copy of a CSR matrix, which later changes to the caller's matrix do not reach, and its
+  (a copy of a CSR matrix, which later changes to the caller''s matrix do not reach, and its
   transpose formed once with SparseTranspose; SparseMv) and CallbackOperator (a function for op(A) x and optionally
   one for the diagonal, which is otherwise probed with the unit vectors) in matrix_operators.h;
   SumOperator a A + b B, ProductOperator A B, ShiftOperator A + sigma I and BlockOperator
@@ -39,7 +39,7 @@ statement: 'kernels/algebra/operator gives solvers one interface, LinearOperator
   callback and a sparse operator and a shift, and a sum of it with itself. A failing callback''s
   Status is returned unchanged with y or d unchanged, also when the second application of
   a probed diagonal fails, and when the diagonal of the second operand of a sum or of a
-  block-diagonal operator fails after the first one's was formed. Each refusal has a test that leaves the output unchanged: Apply
+  block-diagonal operator fails after the first one''s was formed. Each refusal has a test that leaves the output unchanged: Apply
   refuses a Transpose outside its enumerators, alpha or beta outside the numeric domain (NaN,
   infinities, +-2^(E+1), +-2^(-E-1) and the smallest subnormal, E = 500 for double and 60
   for float, while 0, 2^E and 2^-E are accepted) and x and y whose memory spans overlap (also
@@ -76,9 +76,12 @@ statement: 'kernels/algebra/operator gives solvers one interface, LinearOperator
   labelled gpu), where every operator and composition above also runs with its matrices and
   vectors in device memory and gives the same exact values. The exactness is what these integer
   cases show; on other data the results round as the routines and formulas stated round them
-  (backward stable, not exact) provided no intermediate result overflows or underflows, which
-  in-domain data can still cause (a partial sum of many products near 2^120 in float), and
-  no rounding bound for the compositions is claimed. The tests are what these cases show;
+  (backward stable, not exact) provided no intermediate result overflows or underflows: by
+  the Intermediates rule of docs/OS.md "Numeric domain" (lead decision of 2026-12-27) nothing
+  is claimed where an intermediate overflows or underflows, which in-domain data can still
+  cause (a partial sum of many products near 2^120 in float); the result there is unspecified
+  but memory-safe, and no range-safe or scaled evaluation is done. No rounding bound for
+  the compositions is claimed. The tests are what these cases show;
   they are not a proof of the absence of other defects.'
 status: proposed
 inputs:

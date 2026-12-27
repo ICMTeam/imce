@@ -73,9 +73,11 @@
  * states with the routines of foundation.linalg and foundation.sparse;
  * results are rounded as those routines and the stated formulas round them
  * (backward stable, not exact), provided no intermediate result overflows
- * or underflows: in-domain data can still make a partial sum leave the
- * range of `T` (for instance many products near @f$2^{120}@f$ in `float`),
- * and the routines' bounds, like this statement, assume it does not.
+ * or underflows. In-domain data can still make a partial sum leave the
+ * range of `T` (for instance many products near @f$2^{120}@f$ in `float`);
+ * there the result is unspecified but memory-safe, and no range-safe or
+ * scaled evaluation is done (the Intermediates rule of the numeric domain,
+ * docs/OS.md).
  *
  * **Translation units.** The operators are templates whose device work
  * goes through ParallelFor() and the routines of foundation.linalg and
