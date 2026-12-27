@@ -6,18 +6,18 @@ Updated 2026-12-27 · target IMCE v1.0 by 2027-07-11 (196 calendar days left)
 
 | Measure | Value |
 |---|---|
-| Work glued | 100.5 of 394 node-days (26 %) |
-| Nodes glued | 48 of 145 |
-| Remaining critical path | 70 node-days |
-| Remaining work over 3 parallel lanes | 97.8 days |
-| Forecast | on track (97.8 of 196 days, node-day estimates) |
+| Work glued | 102.5 of 394 node-days (26 %) |
+| Nodes glued | 49 of 145 |
+| Remaining critical path | 68 node-days |
+| Remaining work over 3 parallel lanes | 97.2 days |
+| Forecast | on track (97.2 of 196 days, node-day estimates) |
 
 ## Gates
 
 | Gate | Date | Cover | Nodes glued | Passed |
 |---|---|---|---|---|
 | M0 Foundation layer, contracts, references and trusted workflow | 2027-01-17 | COV-M0 | 28/33 | no |
-| M1 Kernels I: meshes, quadrature, algebra and optimisation | 2027-02-14 | COV-M1 | 3/18 | no |
+| M1 Kernels I: meshes, quadrature, algebra and optimisation | 2027-02-14 | COV-M1 | 4/18 | no |
 | M2 Kernels II: bases and spatial discretisations in 1D to 3D | 2027-03-14 | COV-M2 | 2/14 | no |
 | M3 Kernels III: time integration and device-resident kernels | 2027-03-28 | COV-M3 | 2/12 | no |
 | M4 Kernels IV: estimation, adaptivity, multiscale, reduction and uncertainty | 2027-04-25 | COV-M4 | 3/13 | no |
@@ -52,7 +52,7 @@ Updated 2026-12-27 · target IMCE v1.0 by 2027-07-11 (196 calendar days left)
 | CTX-F-BANDED | M0 | 1.5 | ✅ glued | foundation.linalg: banded, block-tridiagonal and cyclic solves |
 | CTX-K-ALGEBRA | M1 | 2 | ✅ glued | kernels.algebra |
 | CTX-K-MESH-QUAD | M1 | 2 | ✅ glued | kernels.mesh and kernels.quadrature |
-| CTX-K-GEOMETRY | M1 | 2 | · planned | kernels.mesh: geometric shapes and intersections |
+| CTX-K-GEOMETRY | M1 | 2 | ✅ glued | kernels.mesh: geometric shapes and intersections |
 | CTX-K-MESH-GRID | M1 | 3.5 | · planned | kernels.mesh: tensor grids in 1D to 3D and the boundary-condition set |
 | CTX-K-MESH-SIMPLEX | M1 | 4 | · planned | kernels.mesh: simplicial and unstructured meshes |
 | CTX-K-MESH-ADAPT | M1 | 4 | · planned | kernels.mesh: adaptive refinement and coarsening |
@@ -178,35 +178,35 @@ Updated 2026-12-27 · target IMCE v1.0 by 2027-07-11 (196 calendar days left)
 
 ## Critical path
 
-CTX-K-GEOMETRY → CTX-K-MESH-GRID → CTX-K-MESH-SIMPLEX → CTX-K-FEM → CTX-K-DG → CTX-K-ESTIMATE-2 → CTX-K-ADAPT → CTX-S-MULTISCALE → CTX-GATE-M5 → CTX-E-CATALOG-2 → CTX-E-SELECT-2 → CTX-E-RUN-2 → CTX-GATE-M6 → CTX-WEB-ODE → CTX-WEB-ELLIPTIC → CTX-WEB-SPACETIME → CTX-WEB-KINETIC → CTX-WEB-2 → CTX-GATE-M7 → CTX-H1-HELDOUT → CTX-H3-DOCS → CTX-H5-DOCS → CTX-H4-RELEASE
+CTX-K-MESH-GRID → CTX-K-MESH-SIMPLEX → CTX-K-FEM → CTX-K-DG → CTX-K-ESTIMATE-2 → CTX-K-ADAPT → CTX-S-MULTISCALE → CTX-GATE-M5 → CTX-E-CATALOG-2 → CTX-E-SELECT-2 → CTX-E-RUN-2 → CTX-GATE-M6 → CTX-WEB-ODE → CTX-WEB-ELLIPTIC → CTX-WEB-SPACETIME → CTX-WEB-KINETIC → CTX-WEB-2 → CTX-GATE-M7 → CTX-H1-HELDOUT → CTX-H3-DOCS → CTX-H5-DOCS → CTX-H4-RELEASE
 
 ## Next
 
-- start CTX-K-GEOMETRY (M1): kernels.mesh: geometric shapes and intersections
+- start CTX-K-MESH-GRID (M1): kernels.mesh: tensor grids in 1D to 3D and the boundary-condition set
 - start CTX-K-LINOP (M1): kernels.algebra: linear operator interface
+- start CTX-K-QUAD-2 (M1): kernels.quadrature: the full rule set
 - start CTX-F-FFT (M0): foundation.fft: discrete Fourier, cosine and sine transforms
 - start CTX-K-PHASE-SPACE (M2): kernels.phase_space: layout, moments, transport
 - start CTX-E-SELECT-QOI (M6): QoI-driven selection and contracts v0.2
 - start CTX-S-COMMON (M5): solvers.common: extraction and replay of A-C
 - start CTX-F-DATAIO (M0): foundation.io: array, field, mesh and checkpoint files
-- start CTX-F-PERF (M0): Profiling, tracing and performance benchmarks
 
 ## Recent events
 
 | Time | Event | Node | Note |
 |---|---|---|---|
+| 2026-12-27T09:38:22+00:00 | glue | CTX-K-GEOMETRY | 3a30877191b8c7f6fb7583f979ff0616e7c09abe7b58893b920c23e0965076f2 |
+| 2026-12-27T09:38:21+00:00 | claim:seal | CTX-K-GEOMETRY | CLM-GEOMETRY-SHAPES |
+| 2026-12-27T09:38:20+00:00 | claim:seal | CTX-K-GEOMETRY | CLM-GEOMETRY-CONTRACT |
+| 2026-12-27T09:38:14+00:00 | evidence:pass | CTX-K-GEOMETRY | EVD-GEOMETRY-REVIEW-11 review by codex |
+| 2026-12-27T09:37:27+00:00 | evidence:pass | CTX-K-GEOMETRY | EVD-GEOMETRY-RELEASE-CLANG-11 test by claude |
+| 2026-12-27T09:10:33+00:00 | evidence:pass | CTX-K-GEOMETRY | EVD-GEOMETRY-RELEASE-GCC-11 test by claude |
+| 2026-12-27T08:42:25+00:00 | evidence:pass | CTX-K-GEOMETRY | EVD-GEOMETRY-DEBUG-CLANG-11 test by claude |
+| 2026-12-27T08:09:19+00:00 | evidence:pass | CTX-K-GEOMETRY | EVD-GEOMETRY-DEBUG-GCC-11 test by claude |
+| 2026-12-27T07:34:55+00:00 | evidence:fail | CTX-K-GEOMETRY | EVD-GEOMETRY-REVIEW-10 review by codex |
+| 2026-12-27T07:13:15+00:00 | status:active | CTX-K-GEOMETRY |  |
 | 2026-12-27T07:08:00+00:00 | status:planned | CTX-F-FFT |  |
 | 2026-12-27T07:07:59+00:00 | status:planned | CTX-K-PHASE-SPACE |  |
 | 2026-12-27T07:07:59+00:00 | lead-decision | CTX-F-FFT | Lead decision 2026-12-27 (approved by the lead; rules merged with CTX-OS in PR # |
 | 2026-12-27T07:07:58+00:00 | lead-decision | CTX-K-PHASE-SPACE | Lead decision 2026-12-27 (approved by the lead; rules merged with CTX-OS in PR # |
 | 2026-12-27T07:07:58+00:00 | status:planned | CTX-K-LINOP |  |
-| 2026-12-27T07:07:57+00:00 | lead-decision | CTX-K-LINOP | Lead decision 2026-12-27 (approved by the lead; rules merged with CTX-OS in PR # |
-| 2026-12-27T06:44:13+00:00 | glue | CTX-OS | 6c3568e604699cc773d2955f60ccef1e38696dcbe799ba7fc1431bddab3d4e1c |
-| 2026-12-27T06:44:07+00:00 | claim:seal | CTX-OS | CLM-OS-CI |
-| 2026-12-27T06:44:06+00:00 | claim:seal | CTX-OS | CLM-OS-REFUSALS |
-| 2026-12-27T06:44:06+00:00 | claim:seal | CTX-OS | CLM-OS-VALID |
-| 2026-12-27T06:43:59+00:00 | evidence:pass | CTX-OS | EVD-OS-REVIEW-132 review by codex |
-| 2026-12-27T06:43:47+00:00 | evidence:pass | CTX-OS | EVD-OS-TESTS-131 test by claude |
-| 2026-12-27T06:40:32+00:00 | evidence:pass | CTX-OS | EVD-OS-VALIDATE-131 test by claude |
-| 2026-12-27T06:39:29+00:00 | narrowed-claim | CTX-OS | Review 3 (EVD-OS-REVIEW-130) returned F70 a second time (history simplification  |
-| 2026-12-27T06:38:34+00:00 | evidence:fail | CTX-OS | EVD-OS-REVIEW-130 review by codex |
