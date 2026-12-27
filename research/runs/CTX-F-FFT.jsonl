@@ -20,3 +20,4 @@
 {"commit": "b751e71f470368070882a83677f22190855fe3dd", "context": "CTX-F-FFT", "event": "evidence:pass", "note": "EVD-FFT-DEVICE-5 test by claude", "time": "2026-12-27T17:57:31+00:00"}
 {"commit": "b751e71f470368070882a83677f22190855fe3dd", "context": "CTX-F-FFT", "event": "evidence:pass", "note": "EVD-FFT-CUFFT-3 test by claude", "time": "2026-12-27T17:59:18+00:00"}
 {"commit": "b751e71f470368070882a83677f22190855fe3dd", "context": "CTX-F-FFT", "event": "evidence:pass", "note": "EVD-FFT-REVIEW-9 review by codex", "time": "2026-12-27T17:59:27+00:00"}
+{"commit": "130bb2c73930ed0a4b559ddde4969fc26b0da215", "context": "CTX-F-FFT", "event": "evidence:pass", "note": "EVD-FFT-DEBUG-GCC-4 test by claude", "time": "2026-12-27T18:23:28+00:00"}
