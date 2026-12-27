@@ -1,0 +1,73 @@
+kind: Evidence
+id: EVD-GEOMETRY-DEBUG-GCC-11
+type: test
+by: claude
+verdict: pass
+commit: 5dceb6aefe758ddde131eb990e99e9ca0c9abb78
+command: export CXX=g++-15 && cmake --preset cpu-debug -DIMCE_REQUIRE_DOXYGEN=ON
+  && cmake --build --preset cpu-debug && ctest --preset cpu-debug --timeout 7200
+  && ctest --preset cpu-debug -R '^imce[.]kernels[.]mesh[.]geometry[.]' -V
+recorded_at: '2026-12-27T08:09:19+00:00'
+sources:
+- path: .imce-evidence/CTX-K-GEOMETRY/debug-gcc-15-11.log
+  sha256: 34aca2b81c85bc3333c5d8bcb6ca7117d9e30ae885dabd06119d3bc975c711e2
+  size: 96635
+  excerpt: '205: [----------] Global test environment tear-down
+
+    205: [==========] 17 tests from 10 test suites ran. (0 ms total)
+
+    205: [  PASSED  ] 17 tests.
+
+    3/5 Test #205: imce.kernels.mesh.geometry.shapes .................   Passed    0.00
+    sec
+
+    test 206
+
+    206: Test command: /usr/bin/cmake "--build" "<repo>/build/cpu-debug-g++-15"
+    "--target" "imce_kernels_mesh_geometry_no_exceptions"
+
+    206: Test timeout computed to be: 10000000
+
+    4/5 Test #206: imce.kernels.mesh.geometry.no_exceptions ..........   Passed    0.04
+    sec
+
+    test 207
+
+    207: Test command: /usr/bin/cmake "-DDOXYGEN=/usr/bin/doxygen" "-DINPUT=<repo>/kernels/mesh/geometry/include"
+    "-DSTRIP=<repo>" "-DBUILD=<repo>/build/cpu-debug-g++-15" "-DWORK=<repo>/build/cpu-debug-g++-15/kernels/mesh/geometry/docs"
+    "-P" "<
+
+    207: Test timeout computed to be: 10000000
+
+    207: doxygen exit: 0
+
+    5/5 Test #207: imce.kernels.mesh.geometry.docs ...................   Passed    0.08
+    sec
+
+    The following tests passed:
+
+    100% tests passed out of 5
+
+    Label Time Summary:
+
+    docs       =   0.08 sec*proc (1 test)
+
+    kernels    =   0.13 sec*proc (5 tests)
+
+    Total Test time (real) =   0.13 sec
+
+    exit: 0'
+tested_inputs:
+  kernels: 9192e0c3e149377bcdb9927fc927596cd4db66a32968caabfe8a3897f6cba489
+  kernels/mesh: 0a00cc4621ee6a05a7349332a0216cd74d5f474f724967b40ea8aea9bf8925b3
+  kernels/mesh/geometry: 38366bea8fa0fc85b2e0c1005787424438a21c98f224cd0c035b91e145bceaf2
+supports:
+- CLM-GEOMETRY-SHAPES
+- CLM-GEOMETRY-CONTRACT
+claim_specs:
+  CLM-GEOMETRY-SHAPES: 52170e1c06ae74a30dd9d5fbee187e3279790dee8d9ec9887283603e4ccf24a4
+  CLM-GEOMETRY-CONTRACT: fe1ae46463847c99e7b6f3930f516eaa84a7f27164eb9bddb28e3c4d5060c0e5
+config: gcc-15
+input_exports:
+  CTX-K-MESH-QUAD: 1d4fb73dd52390e6bec196f75cce92ba2f482950f7e74d6e198403bf0a2b204f
+subject: 6c807dfcc870b2a4d44e882186ab771879372810ae04a24a86fe7be8e97663cb

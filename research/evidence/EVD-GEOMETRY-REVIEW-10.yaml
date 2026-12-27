@@ -1,0 +1,22 @@
+kind: Evidence
+id: EVD-GEOMETRY-REVIEW-10
+type: review
+by: codex
+verdict: fail
+commit: d2ac4988fbfea7136ca91b1d3ef6b93aa09090bd
+command: tools/imce-os review CTX-K-GEOMETRY --notes <notes> (codex exec, medium)
+recorded_at: '2026-12-27T07:34:54+00:00'
+sources:
+- path: research/evidence/files/CTX-K-GEOMETRY/review-d2ac498.md
+  sha256: 4361211d3c2a3c01726b91bd5b33cedcc1ab37f45e3e54751956cf3325cee36c
+tested_inputs:
+  kernels/mesh/geometry: 9f933158ce112402eb76590a23e193f44093a4263ffc79679c7782691ceb452f
+supports:
+- CLM-GEOMETRY-SHAPES
+- CLM-GEOMETRY-CONTRACT
+claim_specs:
+  CLM-GEOMETRY-SHAPES: 52170e1c06ae74a30dd9d5fbee187e3279790dee8d9ec9887283603e4ccf24a4
+  CLM-GEOMETRY-CONTRACT: ea98974764463ad9691ca08c4c14d56abb79de6cb7ede5d7bb10f020cde8beab
+input_exports:
+  CTX-K-MESH-QUAD: 1d4fb73dd52390e6bec196f75cce92ba2f482950f7e74d6e198403bf0a2b204f
+subject: 409868a4da2853a5c9d5ab67bc3127d70238ede341f434d962a267bb0243590f
