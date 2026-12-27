@@ -1049,9 +1049,62 @@ def validate(state: State) -> list[str]:
     _validate_overlaps(state, problems)
     _validate_covers(state, problems)
     _validate_repository_files(state, problems)
+    _validate_dependency_record(state, problems)
     from . import history  # history imports this module
     problems.extend(history.ledger_problems(state.root))
     return problems
+
+
+DEPENDENCY_RECORD = "docs/dependencies.json"
+# A whole context ID token (the grammar of ID_PATTERN["Context"]), not a
+# prefix of a longer one.
+CONTEXT_ID = re.compile(r"(?<![A-Za-z0-9-])CTX-[A-Z0-9][A-Z0-9-]*(?![A-Za-z0-9-])")
+
+
+def declared_providers(data: Any) -> list[tuple[Any, list[str]]] | None:
+    """(entry, context IDs its ``consumer`` names) for each entry of the
+    ``providers`` list of a parsed dependency record, or None when the
+    record is not an object whose ``providers`` (if present) is a list. An
+    entry declares the nodes it names (lead decision of 2026-12-27)."""
+    if not isinstance(data, dict):
+        return None
+    providers = data.get("providers", [])
+    if not isinstance(providers, list):
+        return None
+    return [(e, CONTEXT_ID.findall(e["consumer"]) if isinstance(e, dict)
+             and isinstance(e.get("consumer"), str) else []) for e in providers]
+
+
+def _validate_dependency_record(state: State, problems: list[str]) -> None:
+    """``docs/dependencies.json`` is a JSON object with a ``providers``
+    list, neither it nor its directory is a symbolic link, and every provider entry names in its ``consumer`` at least one
+    context, each of which exists: only the nodes an entry names are bound
+    by it (lead decision of 2026-12-27)."""
+    path = state.root / DEPENDENCY_RECORD
+    if any(p.is_symlink() for p in (path, path.parent)):
+        # Checked before anything follows the route, so no link (dangling
+        # or into raw output) makes the answer depend on its target.
+        problems.append(f"{DEPENDENCY_RECORD}: is or lies behind a symbolic link")
+        return
+    if not path.is_file():
+        return
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (UnicodeDecodeError, ValueError):
+        data = None
+    entries = declared_providers(data) if isinstance(data, dict) and "providers" in data \
+        else None
+    if entries is None:
+        problems.append(f"{DEPENDENCY_RECORD}: not a JSON object with a list of providers")
+        return
+    for index, (entry, ids) in enumerate(entries):
+        name = entry.get("name") if isinstance(entry, dict) else None
+        where = f"{DEPENDENCY_RECORD}: provider {name or index}"
+        if not ids:
+            problems.append(f"{where} names no context (CTX-...) in its consumer")
+        for ctx_id in ids:
+            if ctx_id not in state.contexts:
+                problems.append(f"{where} names {ctx_id}, which is not a context")
 
 
 _ALLOW_RULE = re.compile(r"^Bash\((?:python3 )?(tools/[^ )]*)")

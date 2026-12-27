@@ -106,7 +106,18 @@ shared path names it (or a path inside it) in its evidence's `--tested`;
 freshness then covers it. Only that binds it: when a node hashes a
 directory, the shared paths inside are left out (see "Ownership of
 outputs"), so one node's entry in a shared file does not reopen another
-node that tested the directory around it.
+node that tested the directory around it. In `docs/dependencies.json`
+each entry of `providers` declares the nodes its `consumer` names (one
+`CTX-` ID at least, each a context; `validate` checks it), and a node's
+result binds the file without the provider entries of other nodes (lead
+decision of 2026-12-27): adding or changing a provider entry stales only
+the nodes that declare that provider. Every record that hashed the file
+plainly before that decision (a result, a seal, or a review subject of
+either formula) counts while a version with that hash shows the node the
+entries it sees now, among the versions that Git's path-limited log of
+HEAD lists with merge diffs (`git log -m`, default history
+simplification). `main` is squash-only, so there that is every committed
+version; a side branch that simplification prunes is outside this rule.
 
 **What evidence is bound to.** When a result is recorded the tool stores,
 next to the source and tested-input hashes, the specification of each
@@ -534,9 +545,10 @@ These rules are compiled into every brief. Do not work around them.
 
 ## Numeric domain
 
-Lead decision of 2026-12-24 (third). This rule binds every node started
-after that decision; it is compiled into every brief next to the binding
-rules. Glued nodes and nodes already active then are not reopened for it.
+Lead decisions of 2026-12-24 (third) and 2026-12-27. This rule binds every
+node started after the first; it is compiled into every brief next to the
+binding rules. Glued nodes and nodes already active then are not reopened
+for it.
 
 - **Domain.** A numerical claim holds for finite inputs that are zero or
   of magnitude in [2^-500, 2^500] in double precision and [2^-60, 2^60] in
@@ -546,8 +558,14 @@ rules. Glued nodes and nodes already active then are not reopened for it.
   status, and each refusal has one test. The contents of arrays are a
   documented precondition and are not scanned: the result there is
   unspecified but memory-safe.
+- **Intermediates.** A claim about in-domain inputs holds barring
+  overflow or underflow of intermediate quantities. Where an intermediate
+  overflows or underflows, the result is unspecified but memory-safe;
+  range-safe or scaled evaluation is not required.
 - **Accuracy.** Results are backward stable, not exact.
-- **Review.** A review counterexample outside the domain is non-blocking.
+- **Review.** A review counterexample outside the domain is non-blocking,
+  and so is a counterexample that relies on an intermediate overflow or
+  underflow.
 
 ## 5. Commands
 

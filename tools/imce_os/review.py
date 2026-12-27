@@ -36,7 +36,8 @@ BLOCKING_BAR = (
     "committed; CommonMark constructs they do not use are non-blocking. For a node "
     "started after the lead decision of 2026-12-24 (third), a counterexample outside the "
     "numeric domain of docs/OS.md (or the domain the node's acceptance states) is "
-    "non-blocking.")
+    "non-blocking, and so is one that relies on an intermediate overflow or underflow "
+    "(lead decision of 2026-12-27): range-safe or scaled evaluation is not required.")
 
 
 def previous_review(state, ctx_id: str) -> dict | None:

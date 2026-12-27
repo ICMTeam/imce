@@ -98,8 +98,49 @@ def tested_hash(state: State, ctx_id: str | None, rel: str) -> str:
     owner = _exporting_owner(state, ctx_id, rel)
     if owner is not None:
         return _export_view(state, owner, rel)
+    view = _dependency_view(state, ctx_id, rel)
+    if view is not None:
+        return view
     digest = owned_hash(state, ctx_id, rel)
     return ABSENT if digest is None else digest
+
+
+def _dependency_record_view(state: State, ctx_id: str, blob: bytes,
+                            executable: bool) -> str | None:
+    """The part of ``docs/dependencies.json`` (as ``blob``) that a result of
+    ``ctx_id`` binds: everything but the provider entries that declare other
+    nodes (lead decision of 2026-12-27). None when the bytes are not such a
+    record."""
+    try:
+        data = json.loads(blob.decode("utf-8"))
+    except (UnicodeDecodeError, ValueError):
+        return None
+    entries = model.declared_providers(data)
+    if entries is None:
+        return None
+    own = dict(data)
+    if "providers" in data:
+        own["providers"] = [e for e, ids in entries if ctx_id in ids]
+    return canonical_hash({"dependency_view_of": ctx_id, "path": model.DEPENDENCY_RECORD,
+                           "executable": executable, "record": own})
+
+
+def _dependency_view(state: State, ctx_id: str | None, rel: str) -> str | None:
+    """``_dependency_record_view`` of the current file for a node's result
+    that names ``docs/dependencies.json``, or None (no node, another path,
+    a link, a missing or unreadable file, or not a record): adding or
+    changing a provider entry stales only the nodes the entry names."""
+    if ctx_id is None or ctx_id not in state.contexts or norm_path(rel) != model.DEPENDENCY_RECORD:
+        return None
+    path = state.root / model.DEPENDENCY_RECORD
+    if path.is_symlink() or path.parent.is_symlink() or not path.is_file():
+        return None
+    try:
+        blob = path.read_bytes()
+        executable = bool(path.stat().st_mode & 0o100)
+    except OSError:
+        return None
+    return _dependency_record_view(state, ctx_id, blob, executable)
 
 
 def _exporting_owner(state: State, ctx_id: str | None, rel: str) -> str | None:
@@ -142,6 +183,9 @@ def tested_matches(state: State, ctx_id: str | None, rel: str, recorded: Any) ->
     exports now."""
     if recorded == tested_hash(state, ctx_id, rel):
         return True
+    view = _dependency_view(state, ctx_id, rel)
+    if view is not None:
+        return _dependency_matches(state, ctx_id, rel, recorded, view)
     owner = _exporting_owner(state, ctx_id, rel)
     if owner is None or not isinstance(recorded, str):
         return False
@@ -171,6 +215,35 @@ def tested_matches(state: State, ctx_id: str | None, rel: str, recorded: Any) ->
         if all(then[e] == now.get(e) for e in declared):
             return True
     return False
+
+
+def _dependency_matches(state: State, ctx_id: str, rel: str, recorded: Any,
+                        view: str) -> bool:
+    """Whether a plain content hash of ``docs/dependencies.json``, recorded
+    before the lead decision of 2026-12-27, binds the current file for
+    ``ctx_id`` (``_plain_dependency_digests``)."""
+    return isinstance(recorded, str) and recorded in _plain_dependency_digests(
+        state, ctx_id, view)
+
+
+def _plain_dependency_digests(state: State, ctx_id: str, view: str) -> list[str]:
+    """Plain content hashes of ``docs/dependencies.json`` that bind the
+    current file for ``ctx_id``: the current hash, and the hash of every
+    version that Git's path-limited log of HEAD lists with merge diffs
+    (``history.versions(..., merges=True)``: default history simplification,
+    so a side branch it prunes is not searched; main is squash-only) whose
+    view for ``ctx_id`` equals the current view ``view``. One rule for every record that hashed the file plainly: tested
+    inputs, seals and each review-subject formula."""
+    current = owned_hash(state, ctx_id, model.DEPENDENCY_RECORD)
+    found = [] if current is None else [current]
+    for _, blob in history.versions(state.root, model.DEPENDENCY_RECORD, merges=True):
+        digest = sha256_bytes(blob)
+        for executable, plain in ((False, digest),
+                                  (True, sha256_bytes(f"{digest}\0executable".encode("utf-8")))):
+            if plain not in found and \
+                    _dependency_record_view(state, ctx_id, blob, executable) == view:
+                found.append(plain)
+    return found
 
 
 def integration_problems(state: State, ctx_id: str) -> list[str]:
@@ -269,7 +342,8 @@ def _as_written(inputs: Any) -> Any:
     return {"malformed": ["list", [[type(p).__name__, repr(p)] for p in inputs]]}
 
 
-def review_subject(state: State, ctx_id: str) -> str:
+def review_subject(state: State, ctx_id: str,
+                   material_as: dict[str, str] | None = None) -> str:
     """Digest of what a review of ``ctx_id`` judges: the context without
     lifecycle and scheduling fields (acceptance items included), every claim
     specification, the owned content of every output and of every declared
@@ -277,7 +351,8 @@ def review_subject(state: State, ctx_id: str) -> str:
     it: the tool checks mechanically that each cited result is on the
     current content and specification (seal, staleness, glue), so recording
     the test round of an accepted review, or re-running a test on unchanged
-    content, needs no new review."""
+    content, needs no new review. ``material_as`` replaces the hash of the
+    material paths it names (``accepted_subjects`` only)."""
     ctx = state.contexts[ctx_id]
     claims = sorted(c for c, v in state.claims.items() if v.get("context") == ctx_id)
     material = sorted({p for c in claims for p in _declared_inputs(state.claims[c])
@@ -285,7 +360,8 @@ def review_subject(state: State, ctx_id: str) -> str:
     subject = {"subject": 2, "context": content_context(ctx),
                "claims": {c: claim_spec(state, c) for c in claims},
                "outputs": {p: owned_hash(state, ctx_id, p) for p in _outputs(ctx)},
-               "material": {p: tested_hash(state, ctx_id, p) for p in material}}
+               "material": {p: (material_as or {}).get(p, tested_hash(state, ctx_id, p))
+                            for p in material}}
     retired = {c: state.claims[c]["retired_failures"] for c in claims
                if state.claims[c].get("retired_failures")}
     if retired:  # the reviewer judges each named successor
@@ -318,6 +394,15 @@ def accepted_subjects(state: State, ctx_id: str, until: str | None = None,
     committed version qualifies at the commit and leaves the others as
     they are now (no search over combinations)."""
     found = {review_subject(state, ctx_id)}
+    # A review recorded before the lead decision of 2026-12-27 hashed a
+    # declared docs/dependencies.json plainly: it counts while a committed
+    # version with that hash shows the node the entries it sees now.
+    view = _dependency_view(state, ctx_id, model.DEPENDENCY_RECORD)
+    if view is not None and any(model.DEPENDENCY_RECORD in _declared_inputs(v)
+                                for v in state.claims.values()
+                                if v.get("context") == ctx_id):
+        for digest in _plain_dependency_digests(state, ctx_id, view):
+            found.add(review_subject(state, ctx_id, {model.DEPENDENCY_RECORD: digest}))
     if any(v.get("retired_failures") for v in state.claims.values()
            if v.get("context") == ctx_id):
         # Only a subject that binds the retirements counts: no earlier
@@ -356,7 +441,7 @@ def _legacy_subject(state: State, ctx_id: str, structure: dict[str, Any],
             "outputs": {p: owned_hash(state, ctx_id, p) for p in _outputs(ctx)},
             "results": results}
     plain = {p: owned_hash(state, ctx_id, p) for p in material}
-    found = [canonical_hash(dict(base, material=plain))]
+    variants = [plain]
     if isinstance(commit, str) and commit:
         then = dict(plain)
         for p in material:
@@ -370,7 +455,19 @@ def _legacy_subject(state: State, ctx_id: str, structure: dict[str, Any],
             if tested_matches(state, ctx_id, p, digest):
                 then[p] = digest
         if then != plain:
-            found.append(canonical_hash(dict(base, material=then)))
+            variants.append(then)
+    view = _dependency_view(state, ctx_id, model.DEPENDENCY_RECORD)
+    if view is not None and model.DEPENDENCY_RECORD in plain:
+        # The earlier formula hashed docs/dependencies.json plainly too: the
+        # same plain digests as for every other record (lead decision of
+        # 2026-12-27), in each variant.
+        digests = _plain_dependency_digests(state, ctx_id, view)
+        variants = [dict(v, **{model.DEPENDENCY_RECORD: d}) for v in variants for d in digests]
+    found = []
+    for material_hashes in variants:
+        digest = canonical_hash(dict(base, material=material_hashes))
+        if digest not in found:
+            found.append(digest)
     return found
 
 
