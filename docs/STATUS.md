@@ -6,18 +6,18 @@ Updated 2026-12-27 · target IMCE v1.0 by 2027-07-11 (196 calendar days left)
 
 | Measure | Value |
 |---|---|
-| Work glued | 102.5 of 394 node-days (26 %) |
-| Nodes glued | 49 of 145 |
+| Work glued | 104.5 of 394 node-days (27 %) |
+| Nodes glued | 50 of 145 |
 | Remaining critical path | 68 node-days |
-| Remaining work over 3 parallel lanes | 97.2 days |
-| Forecast | on track (97.2 of 196 days, node-day estimates) |
+| Remaining work over 3 parallel lanes | 96.5 days |
+| Forecast | on track (96.5 of 196 days, node-day estimates) |
 
 ## Gates
 
 | Gate | Date | Cover | Nodes glued | Passed |
 |---|---|---|---|---|
 | M0 Foundation layer, contracts, references and trusted workflow | 2027-01-17 | COV-M0 | 28/33 | no |
-| M1 Kernels I: meshes, quadrature, algebra and optimisation | 2027-02-14 | COV-M1 | 4/18 | no |
+| M1 Kernels I: meshes, quadrature, algebra and optimisation | 2027-02-14 | COV-M1 | 5/18 | no |
 | M2 Kernels II: bases and spatial discretisations in 1D to 3D | 2027-03-14 | COV-M2 | 2/14 | no |
 | M3 Kernels III: time integration and device-resident kernels | 2027-03-28 | COV-M3 | 2/12 | no |
 | M4 Kernels IV: estimation, adaptivity, multiscale, reduction and uncertainty | 2027-04-25 | COV-M4 | 3/13 | no |
@@ -98,7 +98,7 @@ Updated 2026-12-27 · target IMCE v1.0 by 2027-07-11 (196 calendar days left)
 | CTX-F-RANDOM | M0 | 3.5 | ✅ glued | foundation.random: generators, distributions and low-discrepancy sequences |
 | CTX-F-SPARSE | M0 | 5 | ✅ glued | foundation.sparse: formats and Sparse BLAS on host and device |
 | CTX-F-FACTOR | M0 | 4.5 | ✅ glued | foundation.linalg: dense factorisations, least squares, SVD and eigenvalues |
-| CTX-K-LINOP | M1 | 2 | · planned | kernels.algebra: linear operator interface |
+| CTX-K-LINOP | M1 | 2 | ✅ glued | kernels.algebra: linear operator interface |
 | CTX-K-DIRECT | M1 | 3 | · planned | kernels.algebra: direct solves with automatic method choice |
 | CTX-K-FDM | M2 | 3.5 | · planned | kernels.space: finite differences in 1D to 3D |
 | CTX-K-FVM | M2 | 4 | · planned | kernels.space: finite volumes, reconstruction, limiters and Riemann fluxes |
@@ -183,30 +183,30 @@ CTX-K-MESH-GRID → CTX-K-MESH-SIMPLEX → CTX-K-FEM → CTX-K-DG → CTX-K-ESTI
 ## Next
 
 - start CTX-K-MESH-GRID (M1): kernels.mesh: tensor grids in 1D to 3D and the boundary-condition set
-- start CTX-K-LINOP (M1): kernels.algebra: linear operator interface
 - start CTX-K-QUAD-2 (M1): kernels.quadrature: the full rule set
 - start CTX-F-FFT (M0): foundation.fft: discrete Fourier, cosine and sine transforms
+- start CTX-K-KRYLOV (M1): kernels.algebra: Krylov solvers
+- start CTX-K-DIRECT (M1): kernels.algebra: direct solves with automatic method choice
 - start CTX-K-PHASE-SPACE (M2): kernels.phase_space: layout, moments, transport
 - start CTX-E-SELECT-QOI (M6): QoI-driven selection and contracts v0.2
 - start CTX-S-COMMON (M5): solvers.common: extraction and replay of A-C
-- start CTX-F-DATAIO (M0): foundation.io: array, field, mesh and checkpoint files
 
 ## Recent events
 
 | Time | Event | Node | Note |
 |---|---|---|---|
+| 2026-12-27T13:01:53+00:00 | glue | CTX-K-LINOP | 7bdaf124f39cb2ed76be5dc2f59d9f85481a4f783e6706c1fd11226986b1cea3 |
+| 2026-12-27T13:01:51+00:00 | claim:seal | CTX-K-LINOP | CLM-LINOP-OPERATORS |
+| 2026-12-27T13:01:50+00:00 | evidence:pass | CTX-K-LINOP | EVD-LINOP-REVIEW-4 review by codex |
+| 2026-12-27T12:54:22+00:00 | evidence:pass | CTX-K-LINOP | EVD-LINOP-DEVICE-3 device by claude |
+| 2026-12-27T12:46:36+00:00 | evidence:pass | CTX-K-LINOP | EVD-LINOP-RELEASE-CLANG-3 test by claude |
+| 2026-12-27T12:15:50+00:00 | evidence:pass | CTX-K-LINOP | EVD-LINOP-RELEASE-GCC-3 test by claude |
+| 2026-12-27T11:44:53+00:00 | evidence:pass | CTX-K-LINOP | EVD-LINOP-DEBUG-CLANG-3 test by claude |
+| 2026-12-27T11:10:15+00:00 | evidence:pass | CTX-K-LINOP | EVD-LINOP-DEBUG-GCC-3 test by claude |
+| 2026-12-27T10:27:42+00:00 | evidence:fail | CTX-K-LINOP | EVD-LINOP-REVIEW-3 review by codex |
+| 2026-12-27T10:20:49+00:00 | status:active | CTX-K-LINOP |  |
 | 2026-12-27T09:38:22+00:00 | glue | CTX-K-GEOMETRY | 3a30877191b8c7f6fb7583f979ff0616e7c09abe7b58893b920c23e0965076f2 |
 | 2026-12-27T09:38:21+00:00 | claim:seal | CTX-K-GEOMETRY | CLM-GEOMETRY-SHAPES |
 | 2026-12-27T09:38:20+00:00 | claim:seal | CTX-K-GEOMETRY | CLM-GEOMETRY-CONTRACT |
 | 2026-12-27T09:38:14+00:00 | evidence:pass | CTX-K-GEOMETRY | EVD-GEOMETRY-REVIEW-11 review by codex |
 | 2026-12-27T09:37:27+00:00 | evidence:pass | CTX-K-GEOMETRY | EVD-GEOMETRY-RELEASE-CLANG-11 test by claude |
-| 2026-12-27T09:10:33+00:00 | evidence:pass | CTX-K-GEOMETRY | EVD-GEOMETRY-RELEASE-GCC-11 test by claude |
-| 2026-12-27T08:42:25+00:00 | evidence:pass | CTX-K-GEOMETRY | EVD-GEOMETRY-DEBUG-CLANG-11 test by claude |
-| 2026-12-27T08:09:19+00:00 | evidence:pass | CTX-K-GEOMETRY | EVD-GEOMETRY-DEBUG-GCC-11 test by claude |
-| 2026-12-27T07:34:55+00:00 | evidence:fail | CTX-K-GEOMETRY | EVD-GEOMETRY-REVIEW-10 review by codex |
-| 2026-12-27T07:13:15+00:00 | status:active | CTX-K-GEOMETRY |  |
-| 2026-12-27T07:08:00+00:00 | status:planned | CTX-F-FFT |  |
-| 2026-12-27T07:07:59+00:00 | status:planned | CTX-K-PHASE-SPACE |  |
-| 2026-12-27T07:07:59+00:00 | lead-decision | CTX-F-FFT | Lead decision 2026-12-27 (approved by the lead; rules merged with CTX-OS in PR # |
-| 2026-12-27T07:07:58+00:00 | lead-decision | CTX-K-PHASE-SPACE | Lead decision 2026-12-27 (approved by the lead; rules merged with CTX-OS in PR # |
-| 2026-12-27T07:07:58+00:00 | status:planned | CTX-K-LINOP |  |
