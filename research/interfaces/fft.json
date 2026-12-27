@@ -3,7 +3,8 @@
   "context": "CTX-F-FFT",
   "headers": [
     "imce/foundation/fft/fft.h",
-    "imce/foundation/fft/trig_transform.h"
+    "imce/foundation/fft/trig_transform.h",
+    "imce/foundation/fft/fft_provider.h"
   ],
   "precisions": [
     "float",
@@ -36,5 +37,42 @@
     "kDst4"
   ],
   "host_and_device": true,
-  "providers": []
+  "providers": [
+    {
+      "name": "imce",
+      "enumerator": "FftProvider::kImce",
+      "spaces": [
+        "host",
+        "device"
+      ],
+      "option": null,
+      "default": "when no provider of the space is built in"
+    },
+    {
+      "name": "fftw",
+      "enumerator": "FftProvider::kFftw",
+      "spaces": [
+        "host"
+      ],
+      "option": "IMCE_WITH_FFTW",
+      "default": "host, when built in",
+      "licence": "GPL-2.0-or-later (not in release artifacts, ADR 0016 rule 6)"
+    },
+    {
+      "name": "cufft",
+      "enumerator": "FftProvider::kCufft",
+      "spaces": [
+        "device"
+      ],
+      "option": "IMCE_WITH_CUFFT",
+      "default": "device, when built in"
+    }
+  ],
+  "provider_api": [
+    "FftProviderBuilt",
+    "SelectFftProvider",
+    "SelectedFftProvider",
+    "FftProviderLineCount"
+  ],
+  "provider_scope": "a provider computes the complex line transforms of every routine (each dimension of Fft, RealFft and InverseRealFft; the complex transform of length L of TrigTransform); copies, Hermitian parts, half-spectra and trigonometric factors remain IMCE code"
 }

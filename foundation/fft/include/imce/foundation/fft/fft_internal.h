@@ -56,6 +56,7 @@
 #include "imce/foundation/core/result.h"
 #include "imce/foundation/core/status.h"
 #include "imce/foundation/core/types.h"
+#include "imce/foundation/fft/fft_provider.h"
 #include "imce/foundation/runtime/annotations.h"
 #include "imce/foundation/runtime/device.h"
 #include "imce/foundation/runtime/memory_space.h"
@@ -785,6 +786,8 @@ inline void Around(const Extents<Rank>& extents, rank_t d, index_t& inner,
  *   with the extents `extents` (first index fastest).
  * @tparam R float or double.
  * @tparam Rank The rank.
+ * @param[in] provider The provider of the line transforms (fft_provider.h);
+ *   FftProvider::kImce uses the Stockham and Bluestein code here.
  * @param[in] space The space.
  * @param[in,out] work The data.
  * @param[in] extents The extents, each at least 1.
@@ -793,7 +796,8 @@ inline void Around(const Extents<Rank>& extents, rank_t d, index_t& inner,
  * @ingroup imce_foundation
  */
 template <RealScalar R, rank_t Rank>
-[[nodiscard]] Status TransformAll(MemorySpace space, Complex<R>* work,
+[[nodiscard]] Status TransformAll(FftProvider provider, MemorySpace space,
+                                  Complex<R>* work,
                                   const Extents<Rank>& extents,
                                   bool backward) noexcept {
   for (rank_t d = 0; d < Rank; ++d) {
@@ -804,6 +808,15 @@ template <RealScalar R, rank_t Rank>
     index_t inner = 1;
     index_t outer = 1;
     Around(extents, d, inner, outer);
+    bool served = false;
+    Status by = internal_fft_provider::Lines(provider, space, work, n, inner,
+                                             outer, backward, &served);
+    if (!by.ok()) {
+      return by;
+    }
+    if (served) {
+      continue;
+    }
     Result<LinePlan<R>> plan = MakePlan<R>(n, space);
     if (!plan.ok()) {
       return plan.status();

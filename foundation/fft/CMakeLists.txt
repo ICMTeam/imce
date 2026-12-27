@@ -2,12 +2,34 @@
 # foundation/fft (CTX-F-FFT): the module foundation.fft, discrete Fourier
 # transforms of complex and real arrays of rank 1 to 3 and any extents
 # (fft.h) and discrete cosine and sine transforms of types I to IV
-# (trig_transform.h), for float and double. The module is header-only;
-# its kernels run through ParallelFor on the host and on the device, and
-# it calls no vendor library. The module is found by the layer
-# (cmake/ImceBuild.cmake); headers and tests/*_test.cc are added by
-# imce_add_module(); this file adds:
+# (trig_transform.h), for float and double. The IMCE implementation is
+# header-only and always built; its kernels run through ParallelFor on the
+# host and on the device. src/ holds the selection of the providers
+# (fft_provider.h, src/fft_provider.cc) and the optional FFTW and cuFFT
+# providers of the line transforms (src/fft_fftw.cc, src/fft_cufft.cc;
+# ADR 0016). The module is found by the layer (cmake/ImceBuild.cmake);
+# headers, src/*.cc and tests/*_test.cc are added by imce_add_module();
+# this file adds:
 #
+#   IMCE_WITH_FFTW        option, OFF by default (ADR 0016): the FFTW
+#                         provider of host transforms; fftw3.h and the
+#                         libraries fftw3 and fftw3f are found with
+#                         find_path and find_library under FFTW_ROOT (cache
+#                         or environment) and CMAKE_PREFIX_PATH, linked by
+#                         imce_foundation, and src/ is compiled with
+#                         IMCE_WITH_FFTW=1. FFTW is GPL-2.0-or-later: the
+#                         configure step warns that the binaries are then
+#                         covered by the GPL (ADR 0016 rule 6)
+#   IMCE_WITH_CUFFT       option, OFF by default (ADR 0016): the cuFFT
+#                         provider of device transforms, which needs the
+#                         CUDA build (IMCE_RUNTIME_CUDA); cuFFT is found in
+#                         the CUDA Toolkit (find_package(CUDAToolkit),
+#                         CUDA::cufft, linked dynamically) and src/ is
+#                         compiled with IMCE_WITH_CUFFT=1
+#   provider tests        with a provider, every test of the module is
+#                         compiled with IMCE_FFT_REQUIRE_FFTW or
+#                         IMCE_FFT_REQUIRE_CUFFT, so that a provider that is
+#                         missing fails the test
 #   GoogleTest            linked into every test of the module (ADR 0003),
 #                         with tests/ on the include path
 #   CUDA build            with IMCE_RUNTIME_CUDA (foundation.runtime's
@@ -37,6 +59,44 @@
 # evaluated in long double, and exact transforms (tests/fft_test_support.h).
 imce_add_module()
 
+option(IMCE_WITH_FFTW
+       "Build the FFTW provider of the host transforms (ADR 0016; GPL)" OFF)
+if(IMCE_WITH_FFTW)
+  set(FFTW_ROOT "$ENV{FFTW_ROOT}" CACHE PATH
+      "The installation prefix of FFTW 3.3 (IMCE_WITH_FFTW)")
+  find_path(IMCE_FFTW_INCLUDE_DIR fftw3.h
+            HINTS "${FFTW_ROOT}" PATH_SUFFIXES include)
+  find_library(IMCE_FFTW_LIBRARY NAMES fftw3
+               HINTS "${FFTW_ROOT}" PATH_SUFFIXES lib lib64)
+  find_library(IMCE_FFTWF_LIBRARY NAMES fftw3f
+               HINTS "${FFTW_ROOT}" PATH_SUFFIXES lib lib64)
+  if(NOT IMCE_FFTW_INCLUDE_DIR OR NOT IMCE_FFTW_LIBRARY OR
+     NOT IMCE_FFTWF_LIBRARY)
+    message(FATAL_ERROR
+      "IMCE_WITH_FFTW needs fftw3.h and the libraries fftw3 and fftw3f "
+      "(set FFTW_ROOT)")
+  endif()
+  message(WARNING
+    "IMCE_WITH_FFTW=ON links FFTW (GPL-2.0-or-later): the binaries of this "
+    "build are covered by the GPL (ADR 0016 rule 6)")
+  target_include_directories(imce_foundation SYSTEM PRIVATE
+    "${IMCE_FFTW_INCLUDE_DIR}")
+  target_link_libraries(imce_foundation PRIVATE
+    "${IMCE_FFTW_LIBRARY}" "${IMCE_FFTWF_LIBRARY}")
+  target_compile_definitions(imce_foundation PRIVATE IMCE_WITH_FFTW=1)
+endif()
+
+option(IMCE_WITH_CUFFT
+       "Build the cuFFT provider of the device transforms (ADR 0016)" OFF)
+if(IMCE_WITH_CUFFT)
+  if(NOT IMCE_RUNTIME_CUDA)
+    message(FATAL_ERROR "IMCE_WITH_CUFFT needs IMCE_RUNTIME_CUDA=ON")
+  endif()
+  find_package(CUDAToolkit 12.0 REQUIRED)
+  target_link_libraries(imce_foundation PRIVATE CUDA::cufft)
+  target_compile_definitions(imce_foundation PRIVATE IMCE_WITH_CUFFT=1)
+endif()
+
 if(NOT BUILD_TESTING)
   return()
 endif()
@@ -59,6 +119,9 @@ foreach(_target IN LISTS _targets)
     target_link_libraries("${_target}" PRIVATE GTest::gtest_main)
     target_include_directories("${_target}" PRIVATE
       "${CMAKE_CURRENT_SOURCE_DIR}/tests")
+    target_compile_definitions("${_target}" PRIVATE
+      $<$<BOOL:${IMCE_WITH_FFTW}>:IMCE_FFT_REQUIRE_FFTW=1>
+      $<$<BOOL:${IMCE_WITH_CUFFT}>:IMCE_FFT_REQUIRE_CUFFT=1>)
     # The references are direct sums in long double: slow in debug builds.
     set_tests_properties("imce.foundation.fft.${_name}" PROPERTIES
       TIMEOUT 900)

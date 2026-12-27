@@ -17,7 +17,11 @@ namespace {
          Fft<float, 3>(FftDirection::kBackward, b, b).ok() &&
          RealFft<double, 2>(r, h).ok() &&
          InverseRealFft<double, 2>(h, r).ok() &&
-         TrigTransform<float, 1>(TrigKind::kDct2, t, t).ok();
+         TrigTransform<float, 1>(TrigKind::kDct2, t, t).ok() &&
+         FftProviderBuilt(FftProvider::kFftw) &&
+         SelectFftProvider(MemorySpace::kHost, FftProvider::kImce).ok() &&
+         SelectedFftProvider(MemorySpace::kDevice) == FftProvider::kCufft &&
+         FftProviderLineCount(FftProvider::kFftw) > 0;
 }
 
 }  // namespace

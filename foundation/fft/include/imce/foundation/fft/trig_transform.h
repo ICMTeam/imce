@@ -34,8 +34,9 @@
  * @f$\theta = \pi / (2n)@f$, @f$Y_k@f$ is the real part (cosine) or minus
  * the imaginary part (sine) of a factor times element @f$k@f$ or
  * @f$k + 1@f$ of that transform, as `MakeFactors()` lists. The factors
- * are roots of unity computed as in fft_internal.h. Every call completes
- * before it returns.
+ * are roots of unity computed as in fft_internal.h; the complex
+ * transform is computed by the provider selected for the space of the
+ * operands (fft_provider.h). Every call completes before it returns.
  *
  * **Accuracy and domain.** As in fft.h: backward stable, on the numeric
  * domain of `docs/OS.md`, the elements not scanned.
@@ -64,6 +65,7 @@
 #include "imce/foundation/core/types.h"
 #include "imce/foundation/fft/fft.h"
 #include "imce/foundation/fft/fft_internal.h"
+#include "imce/foundation/fft/fft_provider.h"
 #include "imce/foundation/runtime/annotations.h"
 #include "imce/foundation/runtime/memory_space.h"
 #include "imce/foundation/runtime/parallel.h"
@@ -219,6 +221,8 @@ template <RealScalar R>
  *   work array (first index fastest), in place.
  * @tparam R float or double.
  * @tparam Rank The rank.
+ * @param[in] provider The provider of the complex line transforms
+ *   (fft_provider.h).
  * @param[in] space The space.
  * @param[in,out] work The data.
  * @param[in] extents The extents, each at least 1 (2 for kDct1).
@@ -228,7 +232,7 @@ template <RealScalar R>
  * @ingroup imce_foundation
  */
 template <RealScalar R, rank_t Rank>
-[[nodiscard]] Status TrigAlong(MemorySpace space, R* work,
+[[nodiscard]] Status TrigAlong(FftProvider provider, MemorySpace space, R* work,
                                const Extents<Rank>& extents, rank_t d,
                                TrigKind kind) noexcept {
   const index_t n = extents.extent(d);
@@ -240,10 +244,6 @@ template <RealScalar R, rank_t Rank>
     return factors.status();
   }
   const index_t length = factors->length;
-  Result<LinePlan<R>> plan = MakePlan<R>(length, space);
-  if (!plan.ok()) {
-    return plan.status();
-  }
   const index_t total = length * inner * outer;
   Result<Array<Complex<R>, 1>> buffer = Make<Complex<R>>(space, total);
   if (!buffer.ok()) {
@@ -269,8 +269,18 @@ template <RealScalar R, rank_t Rank>
           u[i] = Complex<R>();
         }
       }).status();
+  bool served = false;
   if (status.ok()) {
-    Keep(status, TransformLines<R>(space, u, *plan, inner, outer, false));
+    Keep(status, internal_fft_provider::Lines(provider, space, u, length, inner,
+                                              outer, false, &served));
+  }
+  if (status.ok() && !served) {
+    Result<LinePlan<R>> plan = MakePlan<R>(length, space);
+    if (plan.ok()) {
+      Keep(status, TransformLines<R>(space, u, *plan, inner, outer, false));
+    } else {
+      Keep(status, plan.status());
+    }
   }
   if (status.ok()) {
     Keep(status,
@@ -336,6 +346,7 @@ template <RealScalar R, rank_t Rank>
     return Status::Ok();
   }
   const MemorySpace space = out.space();
+  const FftProvider provider = SelectedFftProvider(space);
   Result<Array<R, 1>> work = internal_fft::Make<R>(space, total);
   if (!work.ok()) {
     return work.status();
@@ -348,7 +359,7 @@ template <RealScalar R, rank_t Rank>
       }).status();
   for (rank_t d = 0; d < Rank && status.ok(); ++d) {
     internal_fft::Keep(status, internal_fft::TrigAlong<R, Rank>(
-                                   space, w, out.extents(), d, kind));
+                                   provider, space, w, out.extents(), d, kind));
   }
   if (status.ok()) {
     const ArrayView<R, Rank> target = out;

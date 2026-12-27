@@ -41,10 +41,13 @@
  * Stockham algorithm (radices 2 to 31), or, for an extent with a prime
  * factor above 31, by Bluestein's algorithm with a power-of-two length
  * (fft_internal.h). The real transforms use the complex transform of the
- * real input. The host and the device run the same operations; they may
- * differ where a compiler contracts a product and a sum into a fused
- * multiply-add. Every call computes its tables of roots on the host and
- * completes before it returns.
+ * real input. In this IMCE implementation the host and the device run the
+ * same operations; they may differ where a compiler contracts a product
+ * and a sum into a fused multiply-add. Every call computes its tables of
+ * roots on the host and completes before it returns. With the FFTW or
+ * cuFFT provider built in and selected for the space of the operands
+ * (fft_provider.h), that provider computes the transform along each
+ * dimension instead.
  *
  * **Accuracy.** The algorithms are backward stable: the error of the
  * computed transform is a small multiple of the unit roundoff times the
@@ -90,6 +93,7 @@
 #include "imce/foundation/core/status.h"
 #include "imce/foundation/core/types.h"
 #include "imce/foundation/fft/fft_internal.h"
+#include "imce/foundation/fft/fft_provider.h"
 #include "imce/foundation/runtime/annotations.h"
 #include "imce/foundation/runtime/device.h"
 #include "imce/foundation/runtime/memory_space.h"
@@ -294,6 +298,7 @@ template <RealScalar R, rank_t Rank>
     return Status::Ok();
   }
   const MemorySpace space = out.space();
+  const FftProvider provider = SelectedFftProvider(space);
   Result<Array<Complex<R>, 1>> work =
       internal_fft::Make<Complex<R>>(space, total);
   if (!work.ok()) {
@@ -307,7 +312,7 @@ template <RealScalar R, rank_t Rank>
       }).status();
   if (status.ok()) {
     internal_fft::Keep(status, internal_fft::TransformAll<R, Rank>(
-                                   space, w, out.extents(),
+                                   provider, space, w, out.extents(),
                                    direction == FftDirection::kBackward));
   }
   if (status.ok()) {
@@ -349,6 +354,7 @@ template <RealScalar R, rank_t Rank>
     return Status::Ok();
   }
   const MemorySpace space = out.space();
+  const FftProvider provider = SelectedFftProvider(space);
   Result<Array<Complex<R>, 1>> work =
       internal_fft::Make<Complex<R>>(space, total);
   if (!work.ok()) {
@@ -362,8 +368,8 @@ template <RealScalar R, rank_t Rank>
       }).status();
   const Extents<Rank> full = in.extents();
   if (status.ok()) {
-    internal_fft::Keep(
-        status, internal_fft::TransformAll<R, Rank>(space, w, full, false));
+    internal_fft::Keep(status, internal_fft::TransformAll<R, Rank>(
+                                   provider, space, w, full, false));
   }
   if (status.ok()) {
     const ArrayView<Complex<R>, Rank> target = out;
@@ -412,6 +418,7 @@ template <RealScalar R, rank_t Rank>
     return Status::Ok();
   }
   const MemorySpace space = out.space();
+  const FftProvider provider = SelectedFftProvider(space);
   Result<Array<Complex<R>, 1>> work =
       internal_fft::Make<Complex<R>>(space, total);
   if (!work.ok()) {
@@ -443,8 +450,8 @@ template <RealScalar R, rank_t Rank>
         }
       }).status();
   if (status.ok()) {
-    internal_fft::Keep(
-        status, internal_fft::TransformAll<R, Rank>(space, w, full, true));
+    internal_fft::Keep(status, internal_fft::TransformAll<R, Rank>(
+                                   provider, space, w, full, true));
   }
   if (status.ok()) {
     const ArrayView<R, Rank> target = out;
