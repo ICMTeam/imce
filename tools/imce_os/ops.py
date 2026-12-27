@@ -229,11 +229,13 @@ def _dependency_matches(state: State, ctx_id: str, rel: str, recorded: Any,
 def _plain_dependency_digests(state: State, ctx_id: str, view: str) -> list[str]:
     """Plain content hashes of ``docs/dependencies.json`` that bind the
     current file for ``ctx_id``: the current hash, and the hash of every
-    committed version (in the history of HEAD) whose view for ``ctx_id``
-    equals the current view ``view``."""
+    committed version (in the history of HEAD, versions that merge commits
+    introduced included) whose view for ``ctx_id`` equals the current view
+    ``view``. One rule for every record that hashed the file plainly: tested
+    inputs, seals and each review-subject formula."""
     current = owned_hash(state, ctx_id, model.DEPENDENCY_RECORD)
     found = [] if current is None else [current]
-    for _, blob in history.versions(state.root, model.DEPENDENCY_RECORD):
+    for _, blob in history.versions(state.root, model.DEPENDENCY_RECORD, merges=True):
         digest = sha256_bytes(blob)
         for executable, plain in ((False, digest),
                                   (True, sha256_bytes(f"{digest}\0executable".encode("utf-8")))):
@@ -438,7 +440,7 @@ def _legacy_subject(state: State, ctx_id: str, structure: dict[str, Any],
             "outputs": {p: owned_hash(state, ctx_id, p) for p in _outputs(ctx)},
             "results": results}
     plain = {p: owned_hash(state, ctx_id, p) for p in material}
-    found = [canonical_hash(dict(base, material=plain))]
+    variants = [plain]
     if isinstance(commit, str) and commit:
         then = dict(plain)
         for p in material:
@@ -452,7 +454,19 @@ def _legacy_subject(state: State, ctx_id: str, structure: dict[str, Any],
             if tested_matches(state, ctx_id, p, digest):
                 then[p] = digest
         if then != plain:
-            found.append(canonical_hash(dict(base, material=then)))
+            variants.append(then)
+    view = _dependency_view(state, ctx_id, model.DEPENDENCY_RECORD)
+    if view is not None and model.DEPENDENCY_RECORD in plain:
+        # The earlier formula hashed docs/dependencies.json plainly too: the
+        # same plain digests as for every other record (lead decision of
+        # 2026-12-27), in each variant.
+        digests = _plain_dependency_digests(state, ctx_id, view)
+        variants = [dict(v, **{model.DEPENDENCY_RECORD: d}) for v in variants for d in digests]
+    found = []
+    for material_hashes in variants:
+        digest = canonical_hash(dict(base, material=material_hashes))
+        if digest not in found:
+            found.append(digest)
     return found
 
 

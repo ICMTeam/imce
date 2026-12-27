@@ -84,9 +84,11 @@ def reachable(root: Path, commit: Any) -> bool:
     return _REACHABLE[key]
 
 
-def versions(root: Path, rel: str) -> list[tuple[str, bytes]]:
+def versions(root: Path, rel: str, merges: bool = False) -> list[tuple[str, bytes]]:
     """Every committed version of ``rel`` in the history of HEAD, newest
-    first, as (commit, bytes); empty outside a Git checkout."""
+    first, as (commit, bytes); empty outside a Git checkout. With
+    ``merges`` a version that a merge commit introduced (a resolution
+    present in no parent) is listed too."""
     base = root.resolve()
     if not model._is_checkout_root(base):
         return []
@@ -94,12 +96,13 @@ def versions(root: Path, rel: str) -> list[tuple[str, bytes]]:
         head = model._git(base, "rev-parse", "HEAD").decode().strip()
     except (OSError, subprocess.CalledProcessError):
         return []
-    key = (str(base), rel, head)
+    key = (str(base), rel, head, merges)
     if key in _CACHE:
         return _CACHE[key]
     try:
         log = model._git(base, "log", "--no-renames", "--format=commit %H", "--raw",
-                         "--no-abbrev", "HEAD", "--", rel).decode("utf-8", "surrogateescape")
+                         *(["-m"] if merges else []), "--no-abbrev", "HEAD", "--",
+                         rel).decode("utf-8", "surrogateescape")
     except (OSError, subprocess.CalledProcessError):
         return []
     found: list[tuple[str, str]] = []

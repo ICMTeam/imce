@@ -36,6 +36,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from imce_os import model, ops  # noqa: E402
 from imce_os.model import canonical_hash, content_context, hash_path, validate  # noqa: E402
 from test_imce_os import Fixture, FixtureCase, context, write  # noqa: E402
+import test_repair  # noqa: E402  (helpers only: no test class is imported by name)
 
 DEPS = "docs/dependencies.json"
 
@@ -170,7 +171,40 @@ class PerNodeDependencyEntries(FixtureCase):
         it: a review that named the subject with the plain content hash of
         the file (the formula before the decision) still counts while the
         committed version with that hash shows the node the same entries."""
-        self.git("init", "-q")  # before any state is read: checkout roots are cached
+        self.check_pre_decision_core(merge=False)
+
+    def test_a_version_a_merge_introduced_is_reconstructed(self) -> None:
+        """F70 of EVD-OS-REVIEW-128: the reviewed version of the file is a
+        merge resolution present in neither parent."""
+        self.check_pre_decision_core(merge=True)
+
+    def check_pre_decision_core(self, merge: bool) -> None:
+        self.git("init", "-q", "-b", "main")  # before any state is read: roots are cached
+        if merge:
+            write(self.fx.root, DEPS, record([CORE_LIB]))
+            self.git("add", "-A")
+            self.git("commit", "-qm", "base")
+            self.git("switch", "-qc", "side")
+            write(self.fx.root, DEPS, record([CORE_LIB, dict(TIME_LIB, name="T-side")]))
+            self.git("commit", "-qam", "side")
+            self.git("switch", "-q", "main")
+            write(self.fx.root, DEPS, record([CORE_LIB, dict(TIME_LIB, name="T-main")]))
+            self.git("commit", "-qam", "main")
+            subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "merge",
+                            "-q", "side"], cwd=self.fx.root, capture_output=True)
+            write(self.fx.root, DEPS, record([CORE_LIB, dict(TIME_LIB, name="T-main"),
+                                              dict(TIME_LIB, name="T-side")]))
+            self.git("commit", "-qam", "merge")
+            log = subprocess.run(["git", "log", "--format=%H", "--", DEPS], cwd=self.fx.root,
+                                 capture_output=True, text=True, check=True).stdout.split()
+            blob = subprocess.run(["git", "rev-parse", f"HEAD:{DEPS}"], cwd=self.fx.root,
+                                  capture_output=True, text=True, check=True).stdout.strip()
+            # The merged blob is in neither parent.
+            for parent in ("HEAD^1", "HEAD^2"):
+                self.assertNotEqual(blob, subprocess.run(
+                    ["git", "rev-parse", f"{parent}:{DEPS}"], cwd=self.fx.root,
+                    capture_output=True, text=True, check=True).stdout.strip())
+            self.assertTrue(log)
         self.fx.deliver("CTX-CORE", "core", "double", "claude", "codex",
                         tested=["core", DEPS], reviewed=["core", DEPS], inputs=["core", DEPS])
         state = self.fx.state()
@@ -187,24 +221,37 @@ class PerNodeDependencyEntries(FixtureCase):
         self.fx.stamp("EVD-CORE-REVIEW-1", "2026-12-01T00:00:00+00:00")
         ops.add_evidence(state, "EVD-CORE-REVIEW-0", "review", "codex", "pass", "codex exec",
                          [report], ["core", DEPS], ["CLM-CORE"])
+        # Tested inputs as the tool recorded them before the decision.
+        for evd in ("EVD-CORE-TEST-1", "EVD-CORE-REVIEW-0"):
+            path = self.fx.root / f"research/evidence/{evd}.yaml"
+            data = yaml.safe_load(path.read_text())
+            data["tested_inputs"][DEPS] = raw
+            path.write_text(yaml.safe_dump(data))
         claim = self.fx.root / "research/claims/CLM-CORE.yaml"
         data = yaml.safe_load(claim.read_text())
         data["evidence"] = ["EVD-CORE-TEST-1", "EVD-CORE-REVIEW-0"]
         claim.write_text(yaml.safe_dump(data))
         self.assertEqual(self.review_blockers(), [])
         ops.seal_claim(self.fx.state(), "CLM-CORE")
+        data = yaml.safe_load(claim.read_text())
+        data["input_hashes"][DEPS] = raw  # the seal as written before the decision
+        data["input_hashes"]["claim"] = ops.claim_fingerprint(self.fx.state(), "CLM-CORE")
+        claim.write_text(yaml.safe_dump(data))
         ops.glue(self.fx.state(), "CTX-CORE")
         self.git("add", "-A")
         self.git("commit", "-qm", "before")
         self.assertEqual(self.health()[0], [])
-        # Another node's provider entry is added: the review still counts.
+        # Another node's provider entry is added: the records still count.
         write(self.fx.root, DEPS, record([CORE_LIB, TIME_LIB, dict(TIME_LIB, name="T2")]))
         self.git("commit", "-qam", "after")
+        self.assertNotEqual(hashlib.sha256((self.fx.root / DEPS).read_bytes()).hexdigest(), raw)
         self.assertEqual(self.review_blockers(), [])
+        self.assertNotIn("CLM-CORE", ops.stale_claims(self.fx.state()))
         self.assertEqual(self.health()[0], [])
-        # Its own entry changes: the review no longer counts.
+        # Its own entry changes: they no longer count.
         write(self.fx.root, DEPS, record([dict(CORE_LIB, version="1.1"), TIME_LIB]))
         self.assertTrue(self.review_blockers())
+        self.assertIn("CLM-CORE", ops.stale_claims(self.fx.state()))
         self.assertTrue(self.health()[0])
 
     def review_blockers(self) -> list[str]:
@@ -284,20 +331,63 @@ class PerNodeDependencyEntries(FixtureCase):
                        cwd=self.fx.root, check=True, capture_output=True)
 
 
+class EarlierSubjectFormula(FixtureCase):
+    """F69 of EVD-OS-REVIEW-128: a review subject of the formula used before
+    2026-12-23, computed by the pinned pre-repair tool (test_repair), holds
+    the plain hash of the record among the tested paths of cited results."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        project = self.fx.root / "research/project.yaml"
+        project.write_text(project.read_text().replace(
+            "shared_paths: [NOTICE, .github/workflows]",
+            f"shared_paths: [NOTICE, .github/workflows, {DEPS}]"))
+        write(self.fx.root, DEPS, record([CORE_LIB, TIME_LIB]))
+        test_repair.commit_all(self.fx.root, "fixture")  # a checkout from the start
+
+    def test_an_earlier_formula_review_counts_while_its_view_is_unchanged(self) -> None:
+        test_repair.P4EarlierRecordsStayValid.make_legacy_core(self, tested=["core", DEPS])
+        review = "no independent accepting review of the current subject"
+        self.assertEqual(ops.context_health(self.fx.state(), "CTX-CORE"), [])
+        write(self.fx.root, DEPS, record([CORE_LIB, dict(TIME_LIB, version="2.1")]))
+        test_repair.commit_all(self.fx.root, "another node's provider")
+        self.assertEqual(ops.context_health(self.fx.state(), "CTX-CORE"), [])
+        self.assertFalse(any(review in b for b in ops.glue_blockers(self.fx.state(),
+                                                                    "CTX-CORE")))
+        write(self.fx.root, DEPS, record([dict(CORE_LIB, version="1.1"), TIME_LIB]))
+        self.assertTrue(any(review in b for b in ops.glue_blockers(self.fx.state(),
+                                                                   "CTX-CORE")))
+        self.assertTrue(ops.context_health(self.fx.state(), "CTX-CORE"))
+
+
 class RepositoryCompatibility(unittest.TestCase):
-    def test_glued_nodes_declaring_the_record_keep_their_reviews(self) -> None:
-        """The glued nodes whose claims declare docs/dependencies.json keep
-        an accepting review of their subject in this repository."""
+    def test_glued_nodes_naming_the_record_keep_their_records(self) -> None:
+        """Every glued node of this repository whose claims declare
+        docs/dependencies.json or whose recorded results or reviews name it
+        (the only nodes whose answers the change can move: every new path of
+        the tool is about that file) keeps an accepting review of its
+        subject and no stale claim, with the records it had before."""
         state = model.load(ROOT)
-        nodes = sorted({v.get("context") for v in state.claims.values()
-                        if DEPS in (v.get("inputs") or [])})
-        self.assertTrue(nodes)
-        for ctx_id in nodes:
-            if model.safe_load((ROOT / f"research/lifecycle/{ctx_id}.yaml").read_text()
-                               ).get("status") != "glued":
+        nodes = {v.get("context") for v in state.claims.values()
+                 if DEPS in (v.get("inputs") or [])}
+        for evd in state.evidence.values():
+            if DEPS in (evd.get("tested_inputs") or {}):
+                nodes |= {(state.claims.get(c) or {}).get("context")
+                          for c in evd.get("supports") or []}
+        stale = ops.stale_claims(state)
+        examined = []
+        for ctx_id in sorted(n for n in nodes if n):
+            lifecycle = ROOT / f"research/lifecycle/{ctx_id}.yaml"
+            if not lifecycle.is_file() or \
+                    model.safe_load(lifecycle.read_text()).get("status") != "glued":
                 continue
+            examined.append(ctx_id)
             self.assertEqual([b for b in ops.glue_blockers(state, ctx_id)
-                              if "accepting review" in b], [], ctx_id)
+                              if "review" in b and "not active or review" not in b], [], ctx_id)
+            self.assertEqual([c for c in stale if state.claims[c].get("context") == ctx_id],
+                             [], ctx_id)
+        for expected in ("CTX-DEPS", "CTX-F-BLAS23", "CTX-F-FACTOR", "CTX-F-LINALG"):
+            self.assertIn(expected, examined)
 
 
 class IntermediateOverflow(unittest.TestCase):

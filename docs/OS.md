@@ -111,8 +111,10 @@ each entry of `providers` declares the nodes its `consumer` names (one
 `CTX-` ID at least, each a context; `validate` checks it), and a node's
 result binds the file without the provider entries of other nodes (lead
 decision of 2026-12-27): adding or changing a provider entry stales only
-the nodes that declare that provider. A record made before that decision
-counts while the file, so seen, equals the committed version it hashed.
+the nodes that declare that provider. Every record that hashed the file
+plainly before that decision (a result, a seal, or a review subject of
+either formula) counts while a version with that hash in the history of
+HEAD (merge resolutions included) shows the node the entries it sees now.
 
 **What evidence is bound to.** When a result is recorded the tool stores,
 next to the source and tested-input hashes, the specification of each
