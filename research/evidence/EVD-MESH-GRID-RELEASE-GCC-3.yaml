@@ -1,0 +1,45 @@
+kind: Evidence
+id: EVD-MESH-GRID-RELEASE-GCC-3
+type: test
+by: claude
+verdict: fail
+commit: 172c32979f7e2db32f11b503026cec54f464daed
+command: rm -rf build/cpu-release-g++-15 && export CXX=g++-15 && cmake --preset
+  cpu-release -DIMCE_REQUIRE_DOXYGEN=ON && cmake --build --preset cpu-release &&
+  ctest --preset cpu-release --timeout 7200 && ctest --test-dir build/cpu-release-g++-15
+  --timeout 7200 -R '^imce[.]kernels[.]mesh[.]grid[.]' -V
+recorded_at: '2026-12-27T23:55:15+00:00'
+sources:
+- path: .imce-evidence/CTX-K-MESH-GRID/release-gcc-3.log
+  sha256: f6c0ae35742da2497dab3c82bea54cd181db5de4c4153af3da3e04c62a7bdbfe
+  size: 144177
+  excerpt: "484/485 Test #484: imce.capabilities.providers ....................................................\
+    \   Passed    0.39 sec\n485/485 Test #485: imce.capabilities.mutants ......................................................\
+    \   Passed    6.56 sec\n99% tests passed, 1 tests failed out of 485\nLabel Time\
+    \ Summary:\narchitecture    =  98.49 sec*proc (30 tests)\nbuild           =\
+    \ 10606.70 sec*proc (139 tests)\ncapabilities    =   7.56 sec*proc (3 tests)\n\
+    docs            =   4.43 sec*proc (44 tests)\nengine          =  30.87 sec*proc\
+    \ (40 tests)\nfoundation      =  80.09 sec*proc (142 tests)\nkernels       \
+    \  =  64.79 sec*proc (79 tests)\nonce            = 10524.62 sec*proc (57 tests)\n\
+    policy          = 10606.70 sec*proc (139 tests)\nsolvers         =  10.71 sec*proc\
+    \ (16 tests)\nTotal Test time (real) = 1088.26 sec\nThe following tests FAILED:\n\
+    \t320 - imce.build.tidy (Failed)                          build once policy\n\
+    Errors while running CTest\n== imce-os remote 70e59443cf60c8e8a1664f3429cf26cf\
+    \ exit 8\n== imce-os remote: exit status 8, inputs digest e2439b27bc34b879f9abe4e2d84212aa5d429de741e1164380ef4bd989909f8f\
+    \ on the host before and after"
+tested_inputs:
+  kernels: 0e1eebdca90b84f71cf5bcbc9bf5c5d05c1f003f23d5663b141afe23439ef763
+  kernels/mesh: e4393eaac3458e2b863870ad67eb44c87d78a332350f3bea919faa38b9b5321c
+  kernels/mesh/grid: 6e60da742e2ef5b11bd17bf53fdae42b05fc65dd81f2fc294f2e3d212cc03031
+  research/interfaces/mesh.json: a6b1676792e35f563d874f593a040c8cc6e786d4a30eaa6120b179ecd3405ece
+supports:
+- CLM-MESH-GRID-TENSOR
+- CLM-MESH-GRID-BOUNDARY
+claim_specs:
+  CLM-MESH-GRID-TENSOR: bb8d1b476d93f65bdd8b286029c9c30c15296c3e0bbe507a802bac78f1bab8c2
+  CLM-MESH-GRID-BOUNDARY: 57897ed4cf5c727c9a3fcf96f9501f429b7123ac44fca769c5d0fbe683d61338
+config: gcc-15
+input_exports:
+  CTX-K-GEOMETRY: e39f3e3f09a18a52e60e9cd61768c0f4ad5d3a7b76d929e3394154a9ec7bfe28
+  CTX-K-MESH-QUAD: 1d4fb73dd52390e6bec196f75cce92ba2f482950f7e74d6e198403bf0a2b204f
+subject: fafd8f93f96f2d81d1cb4e810b9b2f26e12e7e14c3dba8d339e52430febe03b9
