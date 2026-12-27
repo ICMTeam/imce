@@ -12,3 +12,5 @@
 {"commit": "771e98370dc8e6f1220e17f33c1f47bdabdf37d1", "context": "CTX-K-PHASE-SPACE", "event": "evidence:pass", "note": "EVD-PHASE-SPACE-DEBUG-CLANG-1 test by claude", "time": "2026-12-27T20:39:30+00:00"}
 {"commit": "e2c8173ce3e540eed26634e06db0f4e7ffa4ef9a", "context": "CTX-K-PHASE-SPACE", "event": "evidence:pass", "note": "EVD-PHASE-SPACE-RELEASE-GCC-1 test by claude", "time": "2026-12-27T20:58:20+00:00"}
 {"commit": "833c3e5b164b441630177bbc1c9b282a33469a24", "context": "CTX-K-PHASE-SPACE", "event": "evidence:pass", "note": "EVD-PHASE-SPACE-RELEASE-CLANG-1 test by claude", "time": "2026-12-27T21:17:20+00:00"}
+{"commit": "cbca4feb22b83584233c6f629e8965f535b82ad5", "context": "CTX-K-PHASE-SPACE", "event": "claim:seal", "note": "CLM-PHASE-SPACE-TRANSPORT", "time": "2026-12-27T21:18:11+00:00"}
+{"commit": "cbca4feb22b83584233c6f629e8965f535b82ad5", "context": "CTX-K-PHASE-SPACE", "event": "glue", "manifest_hash": "46848946445aaf10e4b2bc90ef1c0e551ba07a57d5572a0ba503eb7e8eaf0ca9", "time": "2026-12-27T21:18:13+00:00"}
