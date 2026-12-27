@@ -1,0 +1,23 @@
+kind: Evidence
+id: EVD-PHASE-SPACE-REVIEW-1
+type: review
+by: codex
+verdict: fail
+commit: 5502a36b808e853f04c43ed54682efdd9bc1b6e1
+command: tools/imce-os review CTX-K-PHASE-SPACE --notes <notes> (codex exec, high)
+recorded_at: '2026-12-26T11:06:59+00:00'
+sources:
+- path: research/evidence/files/CTX-K-PHASE-SPACE/review-5502a36.md
+  sha256: 42a105667d38e5fa18b7a5306cc238dd35d47bd46426c22d701052e54f3343e1
+tested_inputs:
+  kernels/phase_space: 437e9b9af1399069701d7ca9ec93a28ebb9a612b519757eccc2ea266c1774166
+  research/interfaces/parity-transport.json: c4b1672f2cc17b5ce0c11a2988889b1978e8e500b94bf8032a859c82bba7e7b4
+supports:
+- CLM-PHASE-SPACE-TRANSPORT
+claim_specs:
+  CLM-PHASE-SPACE-TRANSPORT: 66175093d59852c5e53823bb589a22d50f3014f71d90383f8af5e5f56ae1b434
+input_exports:
+  CTX-K-SPACE-ELLIPTIC: 41fa1aed4e6370fc35981229c0abce5a9c9b48d0c317c7dedb4b7a1f67701685
+  CTX-CUDA-PROTO: 9deed67e1bc28234781f9e38270edead42c93ed9ec2b78cba8d5f285480ccd9d
+  CTX-REF-D: 799e9ff814860e6ffe42090ee21e4de2cdfc433623be3082e34c61e084d2a46e
+subject: 0ff3ab40e3e66b62ad3574f57306ec19d5d93b59e861debf7be2efacdcc3e653
