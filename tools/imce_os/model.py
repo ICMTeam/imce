@@ -1056,7 +1056,9 @@ def validate(state: State) -> list[str]:
 
 
 DEPENDENCY_RECORD = "docs/dependencies.json"
-CONTEXT_ID = re.compile(r"CTX-[A-Z0-9]+(?:-[A-Z0-9]+)*")
+# A whole context ID token (the grammar of ID_PATTERN["Context"]), not a
+# prefix of a longer one.
+CONTEXT_ID = re.compile(r"(?<![A-Za-z0-9-])CTX-[A-Z0-9][A-Z0-9-]*(?![A-Za-z0-9-])")
 
 
 def declared_providers(data: Any) -> list[tuple[Any, list[str]]] | None:
@@ -1074,17 +1076,24 @@ def declared_providers(data: Any) -> list[tuple[Any, list[str]]] | None:
 
 
 def _validate_dependency_record(state: State, problems: list[str]) -> None:
-    """``docs/dependencies.json`` is a JSON object whose ``providers`` is a
-    list, and every provider entry names in its ``consumer`` at least one
+    """``docs/dependencies.json`` is a JSON object with a ``providers``
+    list, neither it nor its directory is a symbolic link, and every provider entry names in its ``consumer`` at least one
     context, each of which exists: only the nodes an entry names are bound
     by it (lead decision of 2026-12-27)."""
     path = state.root / DEPENDENCY_RECORD
+    if any(p.is_symlink() for p in (path, path.parent)):
+        # Checked before anything follows the route, so no link (dangling
+        # or into raw output) makes the answer depend on its target.
+        problems.append(f"{DEPENDENCY_RECORD}: is or lies behind a symbolic link")
+        return
     if not path.is_file():
         return
     try:
-        entries = declared_providers(json.loads(path.read_text(encoding="utf-8")))
+        data = json.loads(path.read_text(encoding="utf-8"))
     except (UnicodeDecodeError, ValueError):
-        entries = None
+        data = None
+    entries = declared_providers(data) if isinstance(data, dict) and "providers" in data \
+        else None
     if entries is None:
         problems.append(f"{DEPENDENCY_RECORD}: not a JSON object with a list of providers")
         return

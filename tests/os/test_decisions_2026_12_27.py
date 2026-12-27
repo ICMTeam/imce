@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import shutil
 import subprocess
 import sys
 import unittest
@@ -32,9 +33,9 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from imce_os import ops  # noqa: E402
-from imce_os.model import validate  # noqa: E402
-from test_imce_os import FixtureCase, context, write  # noqa: E402
+from imce_os import model, ops  # noqa: E402
+from imce_os.model import canonical_hash, content_context, hash_path, validate  # noqa: E402
+from test_imce_os import Fixture, FixtureCase, context, write  # noqa: E402
 
 DEPS = "docs/dependencies.json"
 
@@ -163,6 +164,53 @@ class PerNodeDependencyEntries(FixtureCase):
         claim.write_text(yaml.safe_dump(data))
         self.assertIn("CLM-CORE", self.stale())
 
+    def test_a_review_made_before_the_decision_counts_while_its_view_is_unchanged(
+            self) -> None:
+        """The record is a declared claim input, so the review subject holds
+        it: a review that named the subject with the plain content hash of
+        the file (the formula before the decision) still counts while the
+        committed version with that hash shows the node the same entries."""
+        self.git("init", "-q")  # before any state is read: checkout roots are cached
+        self.fx.deliver("CTX-CORE", "core", "double", "claude", "codex",
+                        tested=["core", DEPS], reviewed=["core", DEPS], inputs=["core", DEPS])
+        state = self.fx.state()
+        raw = hashlib.sha256((self.fx.root / DEPS).read_bytes()).hexdigest()
+        # The subject formula before the decision, written out here.
+        before = canonical_hash({
+            "subject": 2, "context": content_context(state.contexts["CTX-CORE"]),
+            "claims": {"CLM-CORE": ops.claim_spec(state, "CLM-CORE")},
+            "outputs": {"core": hash_path(self.fx.root, "core")},
+            "material": {"core": hash_path(self.fx.root, "core"), DEPS: raw}})
+        self.assertNotEqual(before, ops.review_subject(state, "CTX-CORE"))
+        report = "research/evidence/files/CTX-CORE/review-old.md"
+        write(self.fx.root, report, f"Findings: none.\n\nSUBJECT: {before}\n\nVERDICT: accept\n")
+        self.fx.stamp("EVD-CORE-REVIEW-1", "2026-12-01T00:00:00+00:00")
+        ops.add_evidence(state, "EVD-CORE-REVIEW-0", "review", "codex", "pass", "codex exec",
+                         [report], ["core", DEPS], ["CLM-CORE"])
+        claim = self.fx.root / "research/claims/CLM-CORE.yaml"
+        data = yaml.safe_load(claim.read_text())
+        data["evidence"] = ["EVD-CORE-TEST-1", "EVD-CORE-REVIEW-0"]
+        claim.write_text(yaml.safe_dump(data))
+        self.assertEqual(self.review_blockers(), [])
+        ops.seal_claim(self.fx.state(), "CLM-CORE")
+        ops.glue(self.fx.state(), "CTX-CORE")
+        self.git("add", "-A")
+        self.git("commit", "-qm", "before")
+        self.assertEqual(self.health()[0], [])
+        # Another node's provider entry is added: the review still counts.
+        write(self.fx.root, DEPS, record([CORE_LIB, TIME_LIB, dict(TIME_LIB, name="T2")]))
+        self.git("commit", "-qam", "after")
+        self.assertEqual(self.review_blockers(), [])
+        self.assertEqual(self.health()[0], [])
+        # Its own entry changes: the review no longer counts.
+        write(self.fx.root, DEPS, record([dict(CORE_LIB, version="1.1"), TIME_LIB]))
+        self.assertTrue(self.review_blockers())
+        self.assertTrue(self.health()[0])
+
+    def review_blockers(self) -> list[str]:
+        return [b for b in ops.glue_blockers(self.fx.state(), "CTX-CORE")
+                if "accepting review" in b]
+
     def test_validate_refuses_a_provider_naming_no_or_an_unknown_node(self) -> None:
         write(self.fx.root, DEPS, record([{"name": "X", "consumer": "somewhere"}]))
         self.assertTrue(any("provider X names no context" in p
@@ -176,11 +224,46 @@ class PerNodeDependencyEntries(FixtureCase):
         write(self.fx.root, DEPS, '{"providers": {}}\n')
         self.assertTrue(any("not a JSON object with a list of providers" in p
                             for p in validate(self.fx.state())))
+        for missing in ("{}\n", '{"tooling": []}\n'):
+            write(self.fx.root, DEPS, missing)
+            self.assertTrue(any("not a JSON object with a list of providers" in p
+                                for p in validate(self.fx.state())), missing)
+        # A whole ID is read, not a known prefix of an unknown one.
+        for consumer in ("core (CTX-CORE--UNKNOWN)", "core (CTX-CORE-X)", "core (CTX-COREX)"):
+            write(self.fx.root, DEPS, record([{"name": "Z", "consumer": consumer}]))
+            self.assertTrue(any("which is not a context" in p
+                                for p in validate(self.fx.state())), consumer)
+        write(self.fx.root, DEPS, record([{"name": "Z", "consumer": "core/x (CTX-CORE)."}]))
+        self.assertEqual(validate(self.fx.state()), [])
         write(self.fx.root, DEPS, "[]\n")
         self.assertTrue(any("not a JSON object with a list of providers" in p
                             for p in validate(self.fx.state())))
         write(self.fx.root, DEPS, record([CORE_LIB, TIME_LIB]))
         self.assertEqual(validate(self.fx.state()), [])
+
+    def test_validate_refuses_a_linked_record_whatever_its_target(self) -> None:
+        """Deleting raw output never changes the answer: a link is refused
+        before its target is read, valid, malformed or absent."""
+        (self.fx.root / DEPS).unlink()
+        target = self.fx.root / ".imce-evidence/record.json"
+        (self.fx.root / DEPS).symlink_to("../.imce-evidence/record.json")
+        answers = []
+        for content in (record([CORE_LIB]), "not json\n", None):
+            if content is None:
+                shutil.rmtree(self.fx.root / ".imce-evidence")
+            else:
+                write(self.fx.root, ".imce-evidence/record.json", content)
+            answers.append([p for p in validate(self.fx.state()) if DEPS in p])
+        self.assertEqual(answers[0], [f"{DEPS}: is or lies behind a symbolic link"])
+        self.assertEqual(answers[1], answers[0])
+        self.assertEqual(answers[2], answers[0])
+        self.assertFalse(target.exists())
+        # A linked directory is refused too.
+        (self.fx.root / DEPS).unlink()
+        (self.fx.root / "docs").rename(self.fx.root / "real-docs")
+        write(self.fx.root, "real-docs/dependencies.json", record([CORE_LIB]))
+        (self.fx.root / "docs").symlink_to("real-docs")
+        self.assertIn(f"{DEPS}: is or lies behind a symbolic link", validate(self.fx.state()))
 
     # Helpers.
 
@@ -201,6 +284,22 @@ class PerNodeDependencyEntries(FixtureCase):
                        cwd=self.fx.root, check=True, capture_output=True)
 
 
+class RepositoryCompatibility(unittest.TestCase):
+    def test_glued_nodes_declaring_the_record_keep_their_reviews(self) -> None:
+        """The glued nodes whose claims declare docs/dependencies.json keep
+        an accepting review of their subject in this repository."""
+        state = model.load(ROOT)
+        nodes = sorted({v.get("context") for v in state.claims.values()
+                        if DEPS in (v.get("inputs") or [])})
+        self.assertTrue(nodes)
+        for ctx_id in nodes:
+            if model.safe_load((ROOT / f"research/lifecycle/{ctx_id}.yaml").read_text()
+                               ).get("status") != "glued":
+                continue
+            self.assertEqual([b for b in ops.glue_blockers(state, ctx_id)
+                              if "accepting review" in b], [], ctx_id)
+
+
 class IntermediateOverflow(unittest.TestCase):
     def test_the_repository_states_the_rule_in_the_numeric_domain(self) -> None:
         text = (ROOT / "docs/OS.md").read_text(encoding="utf-8")
@@ -217,7 +316,20 @@ class IntermediateOverflow(unittest.TestCase):
     def test_the_review_prompt_makes_intermediate_counterexamples_non_blocking(
             self) -> None:
         from imce_os import review
-        self.assertIn("relies on an intermediate overflow or underflow", review.BLOCKING_BAR)
+        fx = Fixture()
+        self.addCleanup(fx.tmp.cleanup)
+        fx.proposed_claim()
+        prompt = review.build_prompt(fx.state(), "CTX-CORE",
+                                     ops.review_subject(fx.state(), "CTX-CORE"),
+                                     "0" * 40, "", None)
+        text = " ".join(prompt.split())
+        # The decision: such a counterexample is not blocking, and range-safe
+        # or scaled evaluation is not required.
+        self.assertIn("a counterexample outside the numeric domain of docs/OS.md (or the "
+                      "domain the node's acceptance states) is non-blocking, and so is one "
+                      "that relies on an intermediate overflow or underflow", text)
+        self.assertIn("range-safe or scaled evaluation is not required", text)
+        self.assertNotIn("intermediate overflow or underflow is blocking", text)
 
     def test_the_repository_states_the_per_node_dependency_rule(self) -> None:
         text = " ".join((ROOT / "docs/OS.md").read_text(encoding="utf-8").split())
