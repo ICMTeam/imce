@@ -27,6 +27,7 @@ using geometry_test::Code;
 using geometry_test::ExpectNear;
 using geometry_test::Get;
 using geometry_test::kOutside;
+using geometry_test::kRho;
 using geometry_test::kTau;
 using geometry_test::kTheta;
 using geometry_test::MaxAbs;
@@ -117,13 +118,14 @@ void CheckSimplex(const ref::SimplexCase& c, std::size_t i) {
   ExpectNear(Get(simplex.Inverse(P<D>(c.x))), c.inverse,
              kTau * std::max(1.0, MaxAbs(P<D>(c.inverse))), "simplex inverse",
              i);
+  // Barycentric coordinates: the budget of a reference coordinate,
+  // tau max(1, |xi|_inf) with xi the inverse-map coordinates (not lambda).
   const auto lambda = Get(simplex.Barycentric(P<D>(c.x)));
-  double lmax = 1.0;
-  for (std::size_t j = 0; j <= D; ++j) {
-    lmax = std::max(lmax, std::fabs(c.barycentric[j]));
-  }
-  ExpectNear(lambda, c.barycentric, kTau * lmax, "simplex barycentric", i);
-  EXPECT_LE(std::fabs(Get(simplex.Level(P<D>(c.x))) - c.level), kTau * sx) << i;
+  ExpectNear(lambda, c.barycentric,
+             kTau * std::max(1.0, MaxAbs(P<D>(c.inverse))),
+             "simplex barycentric", i);
+  // The level within the documented rounding bound rho S.
+  EXPECT_LE(std::fabs(Get(simplex.Level(P<D>(c.x))) - c.level), kRho * sx) << i;
   EXPECT_EQ(Get(simplex.Classify(P<D>(c.x))), c.location) << i;
   EXPECT_EQ(Get(simplex.Classify(P<D>(c.on_facet0))), PointLocation::kBoundary)
       << i;
@@ -164,7 +166,7 @@ void CheckRound(const ref::RoundCase& c, std::size_t i) {
              kTau * std::max(1.0, MaxAbs(P<D>(c.ball_inverse))), "ball inverse",
              i);
   ExpectNear(Get(ball.Normal(P<D>(c.x))), c.normal, kTau, "ball normal", i);
-  EXPECT_LE(std::fabs(Get(ball.Level(P<D>(c.x))) - c.level), kTau * s) << i;
+  EXPECT_LE(std::fabs(Get(ball.Level(P<D>(c.x))) - c.level), kRho * s) << i;
   EXPECT_EQ(Get(ball.Classify(P<D>(c.x))), c.location) << i;
   if constexpr (D >= 2) {
     const Sphere<D> sphere = Get(MakeSphere<D>(centre, c.radius));
@@ -184,6 +186,8 @@ void CheckRound(const ref::RoundCase& c, std::size_t i) {
         << i;
     ExpectNear(Get(sphere.Normal(P<D>(c.x))), c.normal, kTau, "sphere normal",
                i);
+    // The sphere's level is the ball's, |x - c| - r.
+    EXPECT_LE(std::fabs(Get(sphere.Level(P<D>(c.x))) - c.level), kRho * s) << i;
     EXPECT_EQ(Get(sphere.Classify(P<D>(c.x))), c.location) << i;
   }
 }
@@ -279,6 +283,23 @@ TEST(Band, RoundingOfTheLevelAtTheBandEdge) {
   EXPECT_EQ(Get(box.Classify({0x1p-80 + 0x1p-23})), PointLocation::kInside);
   EXPECT_EQ(Get(box.Classify({1.0 + 0x1p-24 + 0x1p-50})),
             PointLocation::kOutside);
+}
+
+// The level of a simplex at the shape threshold, within the documented
+// rounding bound rho S (S = 1 here): the triangle (0, 0), (1, 0),
+// (1/2, h), h = 2^-16, has q = h / 1^2 = theta. With n = sqrt(1/4 + h^2)
+// the side facets have outward normals (-+h, 1/2) / n, so the exact level
+// is -h / (4 n) at (1/2, h/2) (inside; the base gives only -h/2),
+// (1 - h) / (2 n) at (1/2, 1) and h / n at (2, 0) (each from a side).
+TEST(Simplex, LevelAtTheShapeThreshold) {
+  const double h = 0x1p-16;
+  const Simplex<2> t =
+      Get(MakeSimplex<2>({{{0.0, 0.0}, {1.0, 0.0}, {0.5, h}}}));
+  EXPECT_EQ(t.shape_measure() >= (1 - kTau) * kTheta, true);
+  const double n = std::sqrt(0.25 + (h * h));
+  EXPECT_LE(std::fabs(Get(t.Level({0.5, h / 2})) + (h / (4 * n))), kRho);
+  EXPECT_LE(std::fabs(Get(t.Level({0.5, 1.0})) - ((1 - h) / (2 * n))), kRho);
+  EXPECT_LE(std::fabs(Get(t.Level({2.0, 0.0})) - (h / n)), kRho);
 }
 
 TEST(Simplex, UnitTriangleExactly) {

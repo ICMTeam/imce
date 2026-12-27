@@ -17,18 +17,30 @@
  *   @f$\tau \max(|\hat b|, |x|_\infty)@f$. The refusals of a zero normal
  *   and of an offset beyond kHyperplaneMaxOffset are structural checks of
  *   validity, not numerical degeneracy.
- * - **Segment and hyperplane.** Shape measure: the sine @f$s@f$ of the
- *   angle between the segment and the hyperplane,
- *   @f$|\hat n \cdot (q - p)| / |q - p|@f$; well-shaped when
- *   @f$s \ge \theta@f$ or @f$s = 0@f$ (parallel). With @f$d_p, d_q@f$ the
- *   computed signed distances of the ends: when they have strictly
- *   opposite signs and the computed sine exceeds @f$2^{-30}@f$ the result
- *   is kPoint at the crossing @f$p + t(q - p)@f$, @f$t = d_p / (d_p -
- *   d_q)@f$, replaced by the end point itself, exactly, when it lies within
- *   @f$\beta / 4@f$ of it; otherwise it is kSegment when both ends are
- *   within @f$\beta@f$ of the hyperplane, kPoint when one is (that end,
- *   exactly), kNone otherwise. So a segment that meets the hyperplane is
- *   never reported as kNone, and kNone is certain when every point of the
+ * - **Segment and hyperplane.** Shape measure: the smaller of the sine
+ *   @f$s@f$ of the angle between the segment and the hyperplane,
+ *   @f$|\hat n \cdot (q - p)| / |q - p|@f$, taken as 1 when @f$s = 0@f$
+ *   (parallel), and the distance margins @f$|d_p| / S@f$ and
+ *   @f$|d_q| / S@f$ of the ends, each taken as 1 when it is 0 (an end on
+ *   the hyperplane), where @f$d_p, d_q@f$ are the exact signed distances of
+ *   the ends; well-shaped when it is at least @f$\theta@f$. So in a
+ *   well-shaped input the segment is parallel or its sine is at least
+ *   @f$\theta@f$, and each end lies on the hyperplane or at least
+ *   @f$\theta S@f$ from it. The decision: the segment is parallel when the
+ *   computed @f$|\hat n \cdot (q - p)|@f$ is at most @f$2^{-30} |q - p|@f$
+ *   (computed from the direction itself, not from the two distances).
+ *   With @f$\tilde d_p, \tilde d_q@f$ the computed distances: a parallel
+ *   segment is kSegment when both ends are within @f$\beta@f$ of the
+ *   hyperplane, kPoint (that end, exactly) when one is, kNone otherwise; a
+ *   non-parallel segment is kPoint at the crossing @f$p + t(q - p)@f$,
+ *   @f$t = \tilde d_p / (\tilde d_p - \tilde d_q)@f$, when the computed
+ *   distances have strictly opposite signs (replaced by an end point
+ *   itself, exactly, when it lies within @f$\beta / 4@f$ of it), and
+ *   otherwise kPoint at the end within @f$\beta@f$ of the hyperplane (the
+ *   nearer one when both are; exactly), kNone when neither is. So a
+ *   segment that meets the hyperplane is never reported as kNone, an end
+ *   whose computed distance rounds to zero is a contact, not a reason to
+ *   report the whole segment, and kNone is certain when every point of the
  *   segment is farther than @f$\beta@f$ from it (up to rounding, far below
  *   @f$\beta@f$).
  * - **Two segments.** Shape measure: the sine @f$s@f$ of the angle between
@@ -266,36 +278,45 @@ template <std::size_t Dim>
   const bool on_p = std::fabs(dp) <= band;
   const bool on_q = std::fabs(dq) <= band;
   const GeometryPoint<Dim> d = g::Sub(q, p);
-  const bool crossing = ((dp < 0.0 && dq > 0.0) || (dp > 0.0 && dq < 0.0)) &&
-                        std::fabs(dp - dq) > g::kParallelSegments * g::Norm(d);
+  // Parallelism from the direction itself: the difference of two rounded
+  // distances carries the rounding of the end points' coordinates, far above
+  // the segment's own normal component when the segment is short.
+  const bool parallel =
+      std::fabs(g::Dot(plane.normal(), d)) <= g::kParallelSegments * g::Norm(d);
+  const bool opposite = (dp < 0.0 && dq > 0.0) || (dp > 0.0 && dq < 0.0);
   SegmentIntersection<Dim> r;
-  if (crossing) {
+  const auto end = [&r, &p, &q](bool first_end) {
+    r.kind = IntersectionKind::kPoint;
+    r.first = first_end ? std::array<double, 2>{0.0, 0.0}
+                        : std::array<double, 2>{1.0, 1.0};
+    r.points = first_end ? std::array<GeometryPoint<Dim>, 2>{p, p}
+                         : std::array<GeometryPoint<Dim>, 2>{q, q};
+  };
+  if (parallel) {
+    if (on_p && on_q) {
+      r.kind = IntersectionKind::kSegment;
+      r.first = {0.0, 1.0};
+      r.points = {p, q};
+    } else if (on_p || on_q) {
+      end(on_p);
+    }
+  } else if (opposite) {
     const double t = std::clamp(dp / (dp - dq), 0.0, 1.0);
     GeometryPoint<Dim> x{};
     for (std::size_t k = 0; k < Dim; ++k) {
       x[k] = p[k] + (t * d[k]);
     }
     if (g::MaxAbs(g::Sub(x, p)) <= band / 4) {
-      r.first = {0.0, 0.0};
-      r.points = {p, p};
+      end(true);
     } else if (g::MaxAbs(g::Sub(x, q)) <= band / 4) {
-      r.first = {1.0, 1.0};
-      r.points = {q, q};
+      end(false);
     } else {
+      r.kind = IntersectionKind::kPoint;
       r.first = {t, t};
       r.points = {x, x};
     }
-    r.kind = IntersectionKind::kPoint;
-  } else if (on_p && on_q) {
-    r.kind = IntersectionKind::kSegment;
-    r.first = {0.0, 1.0};
-    r.points = {p, q};
   } else if (on_p || on_q) {
-    r.kind = IntersectionKind::kPoint;
-    r.first = on_p ? std::array<double, 2>{0.0, 0.0}
-                   : std::array<double, 2>{1.0, 1.0};
-    r.points = on_p ? std::array<GeometryPoint<Dim>, 2>{p, p}
-                    : std::array<GeometryPoint<Dim>, 2>{q, q};
+    end(on_p && (!on_q || std::fabs(dp) <= std::fabs(dq)));
   }
   return r;
 }

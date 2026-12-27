@@ -19,26 +19,41 @@
  *
  * Shape measures (threshold kGeometryShapeThreshold @f$\theta@f$):
  *
- * - MakePolytope, ToPolytope, IntersectPolytopes, Polytope::Facet and
- *   Polytope::scale: 1 (every input is well-shaped). They only normalise
- *   or copy half-spaces: a stored normal agrees with @f$n / |n|@f$
- *   absolutely and a stored offset with @f$b / |n|@f$ relative to its
- *   magnitude, within @f$\tau@f$; ToPolytope stores the shape's own unit
- *   normals and IntersectPolytopes copies the stored half-spaces exactly.
- *   Their refusals (a count outside 1 to kPolytopeMaxFacets, a zero normal,
- *   an offset beyond kPolytopeMaxOffset, a number outside the domain) are
- *   structural checks of validity, not numerical degeneracy.
+ * - MakePolytope, ToPolytope of an orthotope, IntersectPolytopes,
+ *   Polytope::Facet and Polytope::scale: 1 (every input is well-shaped).
+ *   They only normalise or copy half-spaces: a stored normal agrees with
+ *   @f$n / |n|@f$ absolutely and a stored offset with @f$b / |n|@f$
+ *   relative to its magnitude, within @f$\tau@f$; IntersectPolytopes copies
+ *   the stored half-spaces exactly. Their refusals (a count outside 1 to
+ *   kPolytopeMaxFacets, a zero normal, an offset beyond kPolytopeMaxOffset,
+ *   a number outside the domain) are structural checks of validity, not
+ *   numerical degeneracy.
+ * - ToPolytope of a simplex: @f$q_s \min(1, L / V)@f$, the simplex's
+ *   measure @f$q_s@f$ (shapes.h) times the decision margin of the offsets,
+ *   the size @f$L@f$ (longest edge) over the vertex magnitude
+ *   @f$V = \max_j |v_j|_\infty@f$. It stores the simplex's own unit normals
+ *   exactly, and offsets @f$\hat n_i \cdot v@f$ (@f$v@f$ a vertex of facet
+ *   @f$i@f$) within @f$\tau V@f$ of the exact value: on the vertex scale,
+ *   not relative to the offset, which cancels when a facet passes near the
+ *   origin.
  * - Polytope::Level and Polytope::Classify: 1 (every polytope).
- * - PolytopeMeasure: @f$q = \sigma \delta \min(1, d / S_P)@f$, where
- *   @f$d@f$ is the diameter of @f$P@f$ (@f$q = 0@f$ for an empty @f$P@f$),
- *   @f$\sigma@f$ the smallest nonzero sine of the angle between two facet
- *   normals (1 when there is none or @f$D = 1@f$), and @f$\delta@f$ the
- *   smallest nonzero @f$|\det(\hat n_i, \hat n_j, \hat n_k)|@f$ of three
- *   facet normals (@f$D = 3@f$; 1 otherwise). So @f$q \ge \theta@f$
- *   requires @f$\sigma \ge \theta@f$ and @f$\delta \ge \theta@f$.
- *   Exactly parallel or opposite normals (sine 0) and exactly coplanar
- *   triples (determinant 0) are allowed: boxes, slabs and prisms are
- *   well-shaped. The accuracy scale of the measure is @f$d^D@f$.
+ * - PolytopeMeasure: @f$q = \sigma \delta \gamma \min(1, d / S_P)@f$,
+ *   where @f$d@f$ is the diameter of @f$P@f$ (@f$q = 0@f$ for an empty
+ *   @f$P@f$), @f$\sigma@f$ the smallest nonzero sine of the angle between
+ *   two facet normals (1 when there is none or @f$D = 1@f$), @f$\delta@f$
+ *   the smallest nonzero @f$|\det(\hat n_i, \hat n_j, \hat n_k)|@f$ of
+ *   three facet normals (@f$D = 3@f$; 1 otherwise), and @f$\gamma@f$ the
+ *   decision margin of parallel facets: the smallest nonzero gap
+ *   @f$|\hat b_i - \hat b_j| / S_P@f$ of two facets with the same unit
+ *   normal or @f$|\hat b_i + \hat b_j| / S_P@f$ of two with opposite ones
+ *   (1 when there is none). So @f$q \ge \theta@f$ requires
+ *   @f$\sigma, \delta, \gamma \ge \theta@f$. Exactly parallel or opposite
+ *   normals (sine 0), exactly coplanar triples (determinant 0) and
+ *   coincident facets (gap 0) are allowed: boxes, slabs, prisms and
+ *   repeated facets are well-shaped. Of a group of parallel facets of the
+ *   same direction only the tightest is counted: selection and feasibility
+ *   decide on the same offset difference, so a strictly looser copy never
+ *   adds a face. The accuracy scale of the measure is @f$d^D@f$.
  * - MakePolytopeMap and PolytopeMap:
  *   @f$q = \sigma \delta\, g / \max(|c|_\infty, S_P, d)@f$ with
  *   @f$g = \min_i (\hat b_i - \hat n_i \cdot c)@f$ the distance of the
@@ -502,9 +517,16 @@ template <std::size_t K>
     const double len = Norm(f.a);
     f.parallel = len <= kParallelSine;
     if (f.parallel) {
-      // The difference of the offsets is antisymmetric in (i, j) even after
-      // rounding, so exactly one member of a coincident group survives.
-      const double d = cons[j].c - cons[i].c;
+      // Selection and feasibility decide on the same number: the offset
+      // difference c_j - c_i for the same direction (c_j + c_i for the
+      // opposite one), not on c_j - c_i (a_j . a_i), whose rounded cosine
+      // could let a looser constraint pass both tests. The difference is
+      // antisymmetric in (i, j) even after rounding, so of a coincident
+      // group exactly one member survives, and a strictly looser one is
+      // either within the band (not counted) or beyond it (face empty).
+      const double d =
+          cosine > 0.0 ? cons[j].c - cons[i].c : cons[j].c + cons[i].c;
+      f.c = d;
       if (cosine > 0.0 && std::fabs(d) <= band &&
           (d < 0.0 || (d == 0.0 && j < i))) {
         counted = false;

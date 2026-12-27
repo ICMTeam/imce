@@ -159,6 +159,47 @@ TEST(SegmentPlane, CrossingBeforeEndPoints) {
   EXPECT_EQ(r.points[0], (GeometryPoint<2>{0.0, -0x1p-30}));
 }
 
+// Review 9, finding 32: x + y = 1 and p = (1, -2^-80),
+// q = (1 + 2^-11, -2^-11 + 2^-25) (sine about 2^-15). The exact distance of
+// p, -2^-80 / sqrt 2, rounds to zero; the crossing, at t = 1 / (1 + 2^55),
+// is within 2^-66 of p. The result is that contact, kPoint at p, not the
+// whole segment, in both orientations. Control: p = (1, 0) on the plane
+// exactly is returned exactly.
+TEST(SegmentPlane, RoundedZeroDistanceIsAContact) {
+  const Hyperplane<2> h = Get(MakeHyperplane<2>({1.0, 1.0}, 1.0));
+  const GeometryPoint<2> q{1.0 + 0x1p-11, -0x1p-11 + 0x1p-25};
+  for (const double py : {-0x1p-80, 0.0}) {
+    const GeometryPoint<2> p{1.0, py};
+    for (const bool swap : {false, true}) {
+      const auto r =
+          Get(IntersectSegmentPlane<2>(swap ? q : p, swap ? p : q, h));
+      EXPECT_EQ(r.kind, IntersectionKind::kPoint) << py << " " << swap;
+      EXPECT_EQ(r.points[0], p) << py << " " << swap;
+      EXPECT_EQ(r.points[1], p) << py << " " << swap;
+    }
+  }
+}
+
+// Review 9, finding 41: x + 2y = 2 and P(j) = (1/2 + j 2^-25,
+// 3/4 - j 2^-26), which all lie on it exactly. The segment from P(5) to
+// P(10) is parallel (sine 0): kSegment with both ends exactly, in both
+// orientations, although the two computed distances (+-2^-53 or so) may
+// have opposite signs.
+TEST(SegmentPlane, CoplanarSegmentStaysWhole) {
+  const Hyperplane<2> h = Get(MakeHyperplane<2>({1.0, 2.0}, 2.0));
+  const auto at = [](double j) {
+    return GeometryPoint<2>{0.5 + (j * 0x1p-25), 0.75 - (j * 0x1p-26)};
+  };
+  const GeometryPoint<2> p = at(5.0);
+  const GeometryPoint<2> q = at(10.0);
+  for (const bool swap : {false, true}) {
+    const auto r = Get(IntersectSegmentPlane<2>(swap ? q : p, swap ? p : q, h));
+    EXPECT_EQ(r.kind, IntersectionKind::kSegment) << swap;
+    EXPECT_EQ(r.points[0], swap ? q : p) << swap;
+    EXPECT_EQ(r.points[1], swap ? p : q) << swap;
+  }
+}
+
 // The hyperplane (3, 4) . x = 10 is stored as (0.6, 0.8) . x = 2, also at
 // both ends of the domain; the signed distance of (3, 4) is 5 - 2 = 3.
 TEST(Hyperplane, StoredNormalisedAndSignedDistance) {

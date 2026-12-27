@@ -25,6 +25,9 @@ inline constexpr double kTau = 0x1p-24;
 inline constexpr double kTheta = 0x1p-16;
 inline constexpr double kMax = 0x1p150;
 inline constexpr double kMin = 0x1p-150;
+// The documented rounding bound of a computed level of a well-shaped shape,
+// rho S with rho = 2^-30 (shapes.h, "Predicates").
+inline constexpr double kRho = 0x1p-30;
 static_assert(kTau == kGeometryTolerance);
 static_assert(kTheta == kGeometryShapeThreshold);
 static_assert(kMax == kGeometryMaxMagnitude);

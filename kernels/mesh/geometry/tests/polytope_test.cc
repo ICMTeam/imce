@@ -30,6 +30,7 @@ using geometry_test::Code;
 using geometry_test::ExpectNear;
 using geometry_test::Get;
 using geometry_test::kOutside;
+using geometry_test::kRho;
 using geometry_test::kTau;
 using geometry_test::kTheta;
 using geometry_test::MaxAbs;
@@ -93,6 +94,11 @@ void CheckMap(const ref::PolytopeMapCase& m, std::size_t i) {
   ExpectNear(Get(map.Inverse(P<D>(m.x))), m.inverse,
              kTau * std::max(1.0, MaxAbs(P<D>(m.inverse))), "polytope inverse",
              i);
+  // The level of the query, an oblique polytope's largest signed facet
+  // distance (from the generator), within rho S, S = max(S_P, |x|).
+  EXPECT_LE(std::fabs(Get(p.Level(P<D>(m.x))) - m.level),
+            kRho * std::max(c.scale, MaxAbs(P<D>(m.x))))
+      << i;
 }
 
 TEST(Reference, PolytopeMap) {
@@ -137,6 +143,46 @@ TEST(Reference, PolytopeMapCasesAreScaledCopies) {
   }
 }
 
+// ToPolytope of every reference simplex: the simplex's own unit normals,
+// exactly, and offsets within tau max_j |v_j|_inf of the exact n_i . v
+// (from the generator): the offset's accuracy scale is the vertex
+// magnitude (shape margin L / max |v|; polytope.h).
+template <std::size_t D>
+void CheckSimplexAsPolytope(const ref::SimplexCase& c, std::size_t i) {
+  std::array<GeometryPoint<D>, D + 1> v{};
+  double s = 0.0;
+  for (std::size_t j = 0; j <= D; ++j) {
+    v[j] = P<D>(c.vertices[j]);
+    s = std::max(s, MaxAbs(v[j]));
+  }
+  const Simplex<D> simplex = Get(MakeSimplex<D>(v));
+  const Polytope<D> p = ToPolytope(simplex);
+  ASSERT_EQ(p.facet_count(), D + 1) << i;
+  for (std::size_t f = 0; f <= D; ++f) {
+    const Halfspace<D> h = Get(p.Facet(f));
+    EXPECT_EQ(h.normal, Get(simplex.Normal(f))) << i << " facet " << f;
+    EXPECT_LE(std::fabs(h.offset - c.offsets[f]), kTau * s)
+        << i << " facet " << f;
+  }
+}
+
+TEST(Reference, SimplexAsPolytope) {
+  std::size_t i = 0;
+  for (const auto& c : ref::kSimplexCases) {
+    if (c.dim == 1) {
+      CheckSimplexAsPolytope<1>(c, i);
+    }
+    if (c.dim == 2) {
+      CheckSimplexAsPolytope<2>(c, i);
+    }
+    if (c.dim == 3) {
+      CheckSimplexAsPolytope<3>(c, i);
+    }
+    ++i;
+  }
+  EXPECT_EQ(i, 63U);
+}
+
 // ------------------------------------------------------------- hand cases
 
 Polytope<2> Square(double lo, double hi) {
@@ -156,6 +202,24 @@ TEST(Polytope, BoxAndSimplexAsHalfspaces) {
   const Simplex<3> tet = Get(MakeSimplex<3>(
       {{{0.0, 0.0, 0.0}, {1.0, 0.0, 0.0}, {0.0, 1.0, 0.0}, {0.0, 0.0, 1.0}}}));
   EXPECT_NEAR(Get(PolytopeMeasure(ToPolytope(tet))), 1.0 / 6.0, 1e-15);
+}
+
+// Review 9, finding 43: the triangle (1, 1), (-e, 0), (0, 1), e = 2^-80,
+// has facet 2 on x - (1 + e) y = -e, exact normalised offset
+// -e / sqrt(1 + (1 + e)^2) (outward normal (1, -(1 + e)) / norm, since
+// (0, 1) gives -(1 + e) < -e). Its magnitude is far below tau max |v|, so
+// the offset (which may round to 0) is within tau max |v| = tau of it, the
+// documented scale, not relative to its own magnitude. Control: with
+// (0, 0) for (-e, 0) the facet passes through the origin, offset 0.
+TEST(Polytope, SimplexOffsetsOnTheVertexScale) {
+  const double e = 0x1p-80;
+  const Simplex<2> t =
+      Get(MakeSimplex<2>({{{1.0, 1.0}, {-e, 0.0}, {0.0, 1.0}}}));
+  const double exact = -e / std::sqrt(1.0 + ((1.0 + e) * (1.0 + e)));
+  EXPECT_LE(std::fabs(Get(ToPolytope(t).Facet(2)).offset - exact), kTau);
+  const Simplex<2> z =
+      Get(MakeSimplex<2>({{{1.0, 1.0}, {0.0, 0.0}, {0.0, 1.0}}}));
+  EXPECT_LE(std::fabs(Get(ToPolytope(z).Facet(2)).offset), kTau);
 }
 
 // The convex-cell intersection: [0, 2]^2 and [1, 3]^2 meet in [1, 2]^2;
@@ -223,6 +287,42 @@ TEST(Polytope, ChainOfCoincidentBoundsInEveryOrder) {
     ++orders;
   } while (std::next_permutation(order.begin(), order.end()));
   EXPECT_EQ(orders, 6);
+}
+
+// Review 9, finding 8: the diamond |x| + |y| <= 1 (area 2, diameter 2)
+// given by each normal (+-1, +-1) with offsets 1 and 1 + 2^-40 (gaps near
+// the coincidence band). A looser parallel constraint never adds a face,
+// whatever the order: area 2 within tau d^2 = 4 tau.
+TEST(Polytope, LooserParallelCopiesAddNothing) {
+  const std::array<GeometryPoint<2>, 4> n = {
+      {{1.0, 1.0}, {1.0, -1.0}, {-1.0, 1.0}, {-1.0, -1.0}}};
+  const double loose = 1.0 + 0x1p-40;
+  std::array<Halfspace<2>, 8> tight_first{};
+  std::array<Halfspace<2>, 8> loose_first{};
+  std::array<Halfspace<2>, 8> interleaved{};
+  std::array<Halfspace<2>, 8> interleaved_loose{};
+  for (std::size_t k = 0; k < 4; ++k) {
+    tight_first[k] = {n[k], 1.0};
+    tight_first[4 + k] = {n[k], loose};
+    loose_first[k] = {n[k], loose};
+    loose_first[4 + k] = {n[k], 1.0};
+    interleaved[2 * k] = {n[k], 1.0};
+    interleaved[(2 * k) + 1] = {n[k], loose};
+    interleaved_loose[2 * k] = {n[k], loose};
+    interleaved_loose[(2 * k) + 1] = {n[k], 1.0};
+  }
+  int order = 0;
+  for (auto f : {tight_first, loose_first, interleaved, interleaved_loose}) {
+    for (const bool reverse : {false, true}) {
+      if (reverse) {
+        std::reverse(f.begin(), f.end());
+      }
+      EXPECT_LE(std::fabs(Get(PolytopeMeasure(Get(MakePolytope<2>(f)))) - 2.0),
+                4 * kTau)
+          << order << " " << reverse;
+    }
+    ++order;
+  }
 }
 
 // A half-plane, a strip, a wedge, a prism and a 3D slab and half-space are

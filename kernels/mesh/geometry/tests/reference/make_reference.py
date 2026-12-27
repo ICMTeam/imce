@@ -271,6 +271,11 @@ def simplex_cases():
             q = simplex_q(v)
             if q < D(THETA):
                 continue
+            # ToPolytope's measure also has the margin L / max |v| (vertex
+            # magnitude over size, for the offsets); checked, never binding
+            # for these cases.
+            size = max(dnorm(sub(b, a)) for a, b in itertools.combinations(v, 2))
+            assert q * min(Dec(1), size / D(max(maxabs(p) for p in v))) >= D(THETA)
             made += 1
             xi = point(dim, -0.5, 1.2)
             x = point(dim, -5, 5)
@@ -286,6 +291,9 @@ def simplex_cases():
                 inv = solve(e, sub(X, V[0]))
                 bary = [1 - sum(inv)] + inv
                 ns = simplex_normals(V)
+                # ToPolytope offsets: n_i . v for a vertex v of facet i.
+                offs = [sum((n * D(c) for n, c in zip(ns[i], V[1 if i == 0 else 0])), Dec(0))
+                        for i in range(dim + 1)]
                 lev = simplex_level(V, ns, X)
                 S = max(max(maxabs(p) for p in V), maxabs(X))
                 band = D(TAU * S)
@@ -294,10 +302,10 @@ def simplex_cases():
                     continue  # x lies in the doubled band: not a decisive case
                 norms = ", ".join(arr(n) for n in ns) + ", {0.0, 0.0, 0.0}" * (3 - dim)
                 verts = ", ".join(arr(p) for p in V) + ", {0.0, 0.0, 0.0}" * (3 - dim)
-                rows.append(f"    {{{dim}, {{{verts}}}, {h(meas)}, {{{norms}}}, {arr(xi)}, {arr(mp)}, "
-                            f"{arr(X)}, {arr(inv)}, {arr(bary, 4)}, {h(lev)}, {LOC[loc]}, {arr(ON)}}},")
+                rows.append(f"    {{{dim}, {{{verts}}}, {h(meas)}, {{{norms}}}, {arr(offs, 4)}, {arr(xi)}, "
+                            f"{arr(mp)}, {arr(X)}, {arr(inv)}, {arr(bary, 4)}, {h(lev)}, {LOC[loc]}, {arr(ON)}}},")
     emit("struct SimplexCase {\n  int dim;\n  double vertices[4][3];\n  double measure;\n"
-         "  double normals[4][3];\n  double xi[3], map[3];\n  double x[3], inverse[3], barycentric[4];\n"
+         "  double normals[4][3];\n  double offsets[4];\n  double xi[3], map[3];\n  double x[3], inverse[3], barycentric[4];\n"
          "  double level;\n  PointLocation location;\n  double on_facet0[3];\n};")
     emit("inline constexpr SimplexCase kSimplexCases[] = {")
     out.extend(rows)
@@ -462,6 +470,22 @@ def polytope_q(normals, offsets, vs):
     return sigma, delta, diam, sp
 
 
+def parallel_gap(normals, offsets, sp):
+    """The decision margin of the measure: the smallest nonzero gap
+    |b_i/|n_i| - s b_j/|n_j|| / S_P over pairs of parallel (s = 1) or
+    opposite (s = -1) normals (1 when there is none)."""
+    gap = Dec(1)
+    for (a, b), (c, d) in itertools.combinations(zip(normals, offsets), 2):
+        k = next(i for i in range(len(a)) if a[i] != 0)
+        r = c[k] / a[k]
+        if all(ci == r * ai for ai, ci in zip(a, c)):
+            sgn = 1 if r > 0 else -1
+            g = abs(D(b) / dnorm(a) - sgn * D(d) / dnorm(c)) / sp
+            if g != 0:
+                gap = min(gap, g)
+    return gap
+
+
 def random_normals(dim, m):
     ns = []
     while len(ns) < m:
@@ -534,6 +558,8 @@ def polytope_cases():
             sigma, delta, diam, sp = polytope_q(normals, offsets, vs)
             if sigma * delta * min(Dec(1), diam / sp) < D(THETA):
                 continue
+            if parallel_gap(normals, offsets, sp) < D(THETA):
+                continue
             centre = mul(sum_points(vs), Fr(1, len(vs)))
             if not all(is_dyadic(c) for c in centre):
                 centre = [Fr(round(c * 2**20), 2**20) for c in centre]
@@ -571,7 +597,11 @@ def polytope_cases():
                 gv = max(sum((D(a) * c for a, c in zip(n, v)), Dec(0)) / un / nv / g
                          for n, un, g in zip(N, units, gaps))
                 inv = [a * gv for a in v]
-                maps.append(f"    {{{len(rows) - 1}, {arr(C)}, {arr(u)}, {arr(x)}, {arr(y)}, {arr(inv)}}},")
+                # The level of y: its largest signed distance to a facet.
+                lev = max(-g for g in [(D(b) - sum((D(a) * D(c) for a, c in zip(n, y)), Dec(0))) / un
+                                       for n, b, un in zip(N, B, units)])
+                maps.append(f"    {{{len(rows) - 1}, {arr(C)}, {arr(u)}, {arr(x)}, {arr(y)}, {arr(inv)}, "
+                            f"{h(lev)}}},")
     emit("struct PolytopeFacet {\n  double normal[3];\n  double offset;\n};")
     emit(f"struct PolytopeCase {{\n  int dim;\n  int count;\n  PolytopeFacet facets[{32}];\n"
          f"  PolytopeFacet unit[{32}];\n  double scale;\n  double measure;\n  double diameter;\n}};")
@@ -579,7 +609,7 @@ def polytope_cases():
     out.extend(rows)
     emit("};\n")
     emit("struct PolytopeMapCase {\n  int polytope;\n  double centre[3];\n  double u[3], map[3];\n"
-         "  double x[3], inverse[3];\n};")
+         "  double x[3], inverse[3];\n  double level;\n};")
     emit("inline constexpr PolytopeMapCase kPolytopeMapCases[] = {")
     out.extend(maps)
     emit("};\n")
