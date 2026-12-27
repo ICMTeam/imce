@@ -6,17 +6,17 @@ Updated 2026-12-27 · target IMCE v1.0 by 2027-07-11 (196 calendar days left)
 
 | Measure | Value |
 |---|---|
-| Work glued | 104.5 of 394 node-days (27 %) |
-| Nodes glued | 50 of 145 |
+| Work glued | 107 of 394 node-days (27 %) |
+| Nodes glued | 51 of 145 |
 | Remaining critical path | 68 node-days |
-| Remaining work over 3 parallel lanes | 96.5 days |
-| Forecast | on track (96.5 of 196 days, node-day estimates) |
+| Remaining work over 3 parallel lanes | 95.7 days |
+| Forecast | on track (95.7 of 196 days, node-day estimates) |
 
 ## Gates
 
 | Gate | Date | Cover | Nodes glued | Passed |
 |---|---|---|---|---|
-| M0 Foundation layer, contracts, references and trusted workflow | 2027-01-17 | COV-M0 | 28/33 | no |
+| M0 Foundation layer, contracts, references and trusted workflow | 2027-01-17 | COV-M0 | 29/33 | no |
 | M1 Kernels I: meshes, quadrature, algebra and optimisation | 2027-02-14 | COV-M1 | 5/18 | no |
 | M2 Kernels II: bases and spatial discretisations in 1D to 3D | 2027-03-14 | COV-M2 | 2/14 | no |
 | M3 Kernels III: time integration and device-resident kernels | 2027-03-28 | COV-M3 | 2/12 | no |
@@ -94,7 +94,7 @@ Updated 2026-12-27 · target IMCE v1.0 by 2027-07-11 (196 calendar days left)
 | CTX-F-SCALARS | M0 | 2 | ✅ glued | foundation.array: float, complex and read-only views; slices and padding |
 | CTX-F-BLAS23 | M0 | 4 | ✅ glued | foundation.linalg: BLAS levels 2 and 3 on host and cuBLAS |
 | CTX-F-DATAIO | M0 | 3 | · planned | foundation.io: array, field, mesh and checkpoint files |
-| CTX-F-FFT | M0 | 2.5 | · planned | foundation.fft: discrete Fourier, cosine and sine transforms |
+| CTX-F-FFT | M0 | 2.5 | ✅ glued | foundation.fft: discrete Fourier, cosine and sine transforms |
 | CTX-F-RANDOM | M0 | 3.5 | ✅ glued | foundation.random: generators, distributions and low-discrepancy sequences |
 | CTX-F-SPARSE | M0 | 5 | ✅ glued | foundation.sparse: formats and Sparse BLAS on host and device |
 | CTX-F-FACTOR | M0 | 4.5 | ✅ glued | foundation.linalg: dense factorisations, least squares, SVD and eigenvalues |
@@ -184,29 +184,29 @@ CTX-K-MESH-GRID → CTX-K-MESH-SIMPLEX → CTX-K-FEM → CTX-K-DG → CTX-K-ESTI
 
 - start CTX-K-MESH-GRID (M1): kernels.mesh: tensor grids in 1D to 3D and the boundary-condition set
 - start CTX-K-QUAD-2 (M1): kernels.quadrature: the full rule set
-- start CTX-F-FFT (M0): foundation.fft: discrete Fourier, cosine and sine transforms
 - start CTX-K-KRYLOV (M1): kernels.algebra: Krylov solvers
 - start CTX-K-DIRECT (M1): kernels.algebra: direct solves with automatic method choice
 - start CTX-K-PHASE-SPACE (M2): kernels.phase_space: layout, moments, transport
 - start CTX-E-SELECT-QOI (M6): QoI-driven selection and contracts v0.2
 - start CTX-S-COMMON (M5): solvers.common: extraction and replay of A-C
+- start CTX-F-DATAIO (M0): foundation.io: array, field, mesh and checkpoint files
 
 ## Recent events
 
 | Time | Event | Node | Note |
 |---|---|---|---|
-| 2026-12-27T16:36:48+00:00 | glue | CTX-OS | 419704c61499a1f22cbed278984a1e50eb1465debb6d1eb64386d26c5463ce77 |
-| 2026-12-27T16:36:43+00:00 | claim:seal | CTX-OS | CLM-OS-CI |
-| 2026-12-27T16:36:42+00:00 | claim:seal | CTX-OS | CLM-OS-VALID |
-| 2026-12-27T16:36:42+00:00 | claim:seal | CTX-OS | CLM-OS-REFUSALS |
-| 2026-12-27T16:36:28+00:00 | evidence:pass | CTX-OS | EVD-OS-TESTS-140 test by claude |
-| 2026-12-27T16:32:54+00:00 | evidence:pass | CTX-OS | EVD-OS-VALIDATE-140 test by claude |
-| 2026-12-27T16:32:41+00:00 | evidence:pass | CTX-OS | EVD-OS-REVIEW-139 review by codex |
-| 2026-12-27T16:30:12+00:00 | evidence:fail | CTX-OS | EVD-OS-REVIEW-138 review by codex |
-| 2026-12-27T16:29:47+00:00 | evidence:fail | CTX-OS | EVD-OS-TESTS-137 test by claude |
-| 2026-12-27T16:23:43+00:00 | evidence:pass | CTX-OS | EVD-OS-VALIDATE-137 test by claude |
-| 2026-12-27T16:17:15+00:00 | evidence:fail | CTX-OS | EVD-OS-REVIEW-136 review by codex |
-| 2026-12-27T16:17:06+00:00 | evidence:pass | CTX-OS | EVD-OS-TESTS-135 test by claude |
-| 2026-12-27T16:09:57+00:00 | evidence:pass | CTX-OS | EVD-OS-VALIDATE-135 test by claude |
-| 2026-12-27T16:03:08+00:00 | evidence:fail | CTX-OS | EVD-OS-REVIEW-134 review by codex |
-| 2026-12-27T16:02:00+00:00 | evidence:pass | CTX-OS | EVD-OS-TESTS-133 test by claude |
+| 2026-12-27T19:44:45+00:00 | glue | CTX-F-FFT | 3cbd4300be2e2e7fb5ef03fb58db73503e798ddc4551fdaf7e381190380c68fd |
+| 2026-12-27T19:44:40+00:00 | claim:seal | CTX-F-FFT | CLM-FFT-TRANSFORMS |
+| 2026-12-27T19:37:28+00:00 | evidence:pass | CTX-F-FFT | EVD-FFT-FFTW-4 test by claude |
+| 2026-12-27T19:34:19+00:00 | evidence:pass | CTX-F-FFT | EVD-FFT-FMA-4 test by claude |
+| 2026-12-27T19:31:13+00:00 | evidence:pass | CTX-F-FFT | EVD-FFT-RELEASE-CLANG-4 test by claude |
+| 2026-12-27T19:11:10+00:00 | evidence:pass | CTX-F-FFT | EVD-FFT-RELEASE-GCC-4 test by claude |
+| 2026-12-27T18:51:39+00:00 | evidence:pass | CTX-F-FFT | EVD-FFT-DEBUG-CLANG-4 test by claude |
+| 2026-12-27T18:23:28+00:00 | evidence:pass | CTX-F-FFT | EVD-FFT-DEBUG-GCC-4 test by claude |
+| 2026-12-27T17:59:27+00:00 | evidence:pass | CTX-F-FFT | EVD-FFT-REVIEW-9 review by codex |
+| 2026-12-27T17:59:18+00:00 | evidence:pass | CTX-F-FFT | EVD-FFT-CUFFT-3 test by claude |
+| 2026-12-27T17:57:31+00:00 | evidence:pass | CTX-F-FFT | EVD-FFT-DEVICE-5 test by claude |
+| 2026-12-27T17:54:33+00:00 | evidence:fail | CTX-F-FFT | EVD-FFT-REVIEW-8 review by codex |
+| 2026-12-27T17:52:20+00:00 | evidence:pass | CTX-F-FFT | EVD-FFT-DEVICE-4 test by claude |
+| 2026-12-27T17:14:23+00:00 | evidence:fail | CTX-F-FFT | EVD-FFT-DEBUG-GCC-2 test by claude |
+| 2026-12-27T17:14:15+00:00 | evidence:pass | CTX-F-FFT | EVD-FFT-DEVICE-3 test by claude |

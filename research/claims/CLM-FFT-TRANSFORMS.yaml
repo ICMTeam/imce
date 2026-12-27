@@ -1,0 +1,126 @@
+kind: Claim
+id: CLM-FFT-TRANSFORMS
+context: CTX-F-FFT
+acceptance: A1
+statement: 'foundation/fft provides, for float and double, the unscaled discrete
+  Fourier transform of complex arrays of rank 1 to 3 and any extents in both directions
+  (Fft, exponent -2 pi i jk/n forward and +2 pi i jk/n backward, the convention
+  of FFTW), the forward transform of real arrays to the half-spectrum of extent
+  n0/2+1 in dimension 0 (RealFft) and the real part of the backward transform of
+  the Hermitian extension of a half-spectrum, computed as the backward transform
+  of its Hermitian part, formed first in the self-conjugate planes k0 = 0 and k0
+  = n0/2 (InverseRealFft), and the discrete cosine and sine transforms of types
+  I to IV along every dimension with the definitions of FFTW''s REDFT00, REDFT10,
+  REDFT01, REDFT11, RODFT00, RODFT10, RODFT01 and RODFT11 (TrigTransform), on the
+  host and on the device (in the IMCE implementation, always built, mixed-radix
+  Stockham stages with radices up to 31 and Bluestein''s algorithm for a larger
+  prime factor, each run through ParallelFor; or the optional providers below),
+  each routine defined in the inline namespace of the kind of translation unit.
+  The tests imce.foundation.fft.fft and .trig_transform show, in every space of
+  the build, that every length from 1 to 64 and the lengths 67, 74, 97, 100, 127,
+  128, 243, 257, 331, 625, 720, 961, 1009, 1024 and 1029, and shapes of rank 2 and
+  3 with extents down to 1 and with prime extents above 31, give in both directions
+  a relative 2-norm error from the defining sum, evaluated in long double from the
+  rounded pseudo-random inputs with angles formed from exact integer residues, of
+  at most the test tolerance 16 u (1 + log2 L) summed over the transformed dimensions
+  (u the unit roundoff, L the length, or for a prime factor above 31 the smallest
+  power of two at least 2n - 1); that the forward and backward transforms of a unit
+  impulse at the origin are exactly 1 for every such length whose prime factors
+  are at most 31; that a rounded Fourier mode transforms to n at its frequency and
+  0 elsewhere within that tolerance plus u (the rounding of the mode), and the backward
+  transform of the forward transform returns the count times the input within twice
+  the tolerance (two transforms); that RealFft matches the defining sum for lengths
+  1, 2, 3, 4, 8, 15, 16, 37, 64, 97 and 100 and shapes of rank 2 and 3, and InverseRealFft
+  the defining sum of the real part of the backward transform of the Hermitian extension,
+  evaluated from the rounded input, both for the half-spectra of those real inputs
+  and for pseudo-random half-spectra that are not Hermitian in the self-conjugate
+  planes (lengths 1, 2, 9, 10, 37 and 74, shapes 1 x 3, 6 x 5, 4 x 3 x 6 and 74
+  x 2 x 3), within the tolerance; that InverseRealFft of Z(0) = 1 + i 2^59 alone,
+  and of Z(n/2) = 1 + i 2^59 alone, gives 1 and (-1)^j for n = 10 and 74, and of
+  the 1 x 3 half-spectrum (1, 2^59, -2^59) gives (1, 1, 1), within the tolerance
+  of these exact values, and the same length-10 half-spectrum with and without imaginary
+  parts of Z(0) and Z(5) gives the same bits; that every kind of TrigTransform matches
+  its defining sum for every length from 1 (2 for DCT-I) to 40 and 64, 97, 100,
+  255 and 257 and for shapes of rank 2 and 3 within 16 u (1 + log2 L) per dimension
+  with L the Stockham length for 2n + 2, a DCT-I of an impulse is exactly 1, and
+  the inverse pairs (DCT-II and -III, DST-II and -III, DCT-IV, DST-IV, DCT-I and
+  DST-I) return the input times 2n, 2n, 2n, 2n, 2(n-1) and 2(n+1) per dimension
+  within four times that tolerance (two transforms); that an output of the right
+  layout, a subview input and an output that is the input give exactly the result
+  of the left-layout call, itself checked against the defining sum; that empty arrays
+  are accepted by every routine; and that each refusal, applied to every routine
+  it concerns (a direction or kind outside its enumerators with kInvalidArgument;
+  extents that do not agree, a real first extent of 0 and a DCT-I extent of 1 with
+  kShape; operands in different spaces with kMemoryAccess; an extent above 2^40
+  and more than 2^59 elements with kOverflow; device operands without the device
+  with kUnavailable in the CPU builds), leaves the outputs unchanged, checked right
+  after the call. In the CUDA build, imce.foundation.fft.mixed.cuda runs Fft (length
+  74), RealFft (60) and TrigTransform (DCT-II, 60) on the host in a host-compiled
+  translation unit, matching the defining sums evaluated in long double within the
+  tolerance plus u (the rounding of the reference to double), and on the device
+  from an nvcc translation unit of the same program, agreeing with the host results
+  within twice the tolerance; the host-compiled translation unit refuses device
+  arrays with kUnavailable for every routine. Providers (ADR 0016, fft_provider.h):
+  the CMake options IMCE_WITH_FFTW (host) and IMCE_WITH_CUFFT (device, CUDA build
+  only), both OFF by default, build the FFTW 3.3 and cuFFT providers of the complex
+  line transforms of every routine (each transformed dimension of Fft, RealFft and
+  InverseRealFft, and the complex transform of TrigTransform along each dimension;
+  the copies, the Hermitian part, the half-spectrum and the trigonometric factors
+  stay IMCE code). FftProviderBuilt reports which are built in; SelectFftProvider
+  selects the provider of each space for the process, refusing a provider or a space
+  outside the enumerators and a provider that does not serve the space with kInvalidArgument
+  and a provider not built in with kUnavailable, each refusal leaving the selections
+  of both spaces unchanged (checked right after each refused call, from the default
+  selections and from every selection of the build other than the default); the
+  default of a space is its provider when built in, otherwise the IMCE implementation;
+  and FftProviderLineCount counts the line transforms each provider has completed
+  without error (incremented after the provider returns OK; that a failing provider
+  call is not counted is how the code is written, not something a test shows, since
+  no test makes a provider fail). In a g++-15 release build with FFTW (on the remote
+  test host) and a CUDA release build with FFTW and cuFFT (local RTX 3060), the
+  tests imce.foundation.fft.fft, .trig_transform and .mixed.cuda above run with
+  the provider of each space selected by default, so their statements hold for the
+  provider paths there; and in those builds imce.foundation.fft.fft_provider shows,
+  for float and double and in every space with a provider, that on the same inputs
+  (Fft of lengths 2, 3, 7, 16, 31, 60, 64, 97, 100, 257, 720, 1009 and 1024 and
+  of shapes 6 x 5, 37 x 4, 1 x 9, 4 x 3 x 7 and 5 x 1 x 33 in both directions; RealFft,
+  and InverseRealFft of pseudo-random half-spectra, for lengths 1, 2, 9, 16, 37
+  and 100 and shapes 6 x 5 and 4 x 3 x 6; every TrigTransform kind for lengths 2,
+  5, 16, 37, 64 and 97 and shapes 6 x 5 and 4 x 3 x 7) the IMCE implementation and
+  the provider, each selected in turn, are each within the test tolerance of the
+  defining sum and within twice that tolerance of each other (relative to the norm
+  of the exact transform), and that the provider''s line count grows by one per
+  transformed dimension of each call with the provider selected and not at all with
+  the IMCE implementation selected. In the builds without providers the same test
+  shows that neither provider is built in, that the IMCE implementation is the default
+  of both spaces and that selecting a provider is refused with kUnavailable; in
+  every build it shows the refusals of SelectFftProvider. The public headers compile
+  with exceptions disabled (imce.foundation.fft.no_exceptions) and Doxygen reports
+  no warning for them (imce.foundation.fft.docs). The tests are what these cases
+  show; they are not a proof of the absence of other defects. The CPU builds (g++-15
+  and clang++-21, debug and release, an x86-64-v3 release build with FMA contraction,
+  and the FFTW build) run on the remote test host, in an Ubuntu 26.04 userland with
+  g++-15 15.2.0, clang++-21 21.1.8, CMake 4.4.4 and Doxygen 1.15.0 (the log of each
+  CPU build records the version of the compiler its command selects, of CMake and
+  of Doxygen); the CUDA builds run on the local RTX 3060.'
+status: verified
+inputs:
+- foundation/fft
+- research/interfaces/fft.json
+evidence:
+- EVD-FFT-DEBUG-GCC-4
+- EVD-FFT-DEBUG-CLANG-4
+- EVD-FFT-RELEASE-GCC-4
+- EVD-FFT-RELEASE-CLANG-4
+- EVD-FFT-FMA-4
+- EVD-FFT-FFTW-4
+- EVD-FFT-DEVICE-5
+- EVD-FFT-CUFFT-3
+- EVD-FFT-REVIEW-9
+input_hashes:
+  claim: 22b22b65738ffdaab0f2639e75f2df4ba5e119422b8c27eb8c032d63e3f41c1c
+  foundation: 709620e0bcd1daea10ced64cfcbb74dddf42334531033ab59a77233b82b58802
+  foundation/fft: 1203d81940da31d102ca90d2226d0e4d45075841dd23831d157dbec4fbdc3778
+  research/interfaces/fft.json: edbf2339ab2839a1414ea9e48d11f12037f7c96cfd4388e6360cb78daf0b2f49
+sealed_at: '2026-12-27T19:44:40+00:00'
+sealed_commit: 772ef72201ea6f2de667f7c833dc0cde6b0174d7

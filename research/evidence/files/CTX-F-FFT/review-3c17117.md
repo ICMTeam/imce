@@ -1,0 +1,33 @@
+SUBJECT: 0cc9041c1a3fe50a51d2dd7be3aa47a37af2656136598a12682cd1a064b9ee0d
+
+Reviewer: codex (codex exec --sandbox read-only, reasoning effort high; it wrote none of the node). Local paths are shortened to <repo> and <home>.
+
+## Known blocking item
+
+**A1 — Optional providers remain outstanding.** `research/contexts/CTX-F-FFT.yaml:17–18` requires FFTW and cuFFT. `research/interfaces/fft.json:39` declares neither, and the proposed claim covers only IMCE. After the lead decision, implement both providers and their dependency records, selection and independent parity tests under ADR 0016.
+
+## New blocking findings
+
+Paths below are relative to `foundation/fft/` unless otherwise indicated.
+
+1. **Mixed C++/CUDA linkage can disable device transforms.** `include/imce/foundation/fft/fft_internal.h:346–356,818–831`, `fft.h:259–299` and `trig_transform.h:303–354` define compiler-dependent functions and templates in shared namespaces. A host translation unit and an nvcc translation unit instantiating the same transform violate the one-definition rule. The linker can retain the host definition of `CheckDevice` or a transform template, returning `kUnavailable` for a valid CUDA call. This is the precise failure described in `foundation/runtime/include/imce/foundation/runtime/parallel.h:16–21`. The CUDA tests compile each executable entirely through nvcc. Separate the public routines and their compiler-dependent implementation chain into the established `host_compiled` and `device_compiled` inline namespaces. Add a mixed-translation-unit test covering successful device execution and host-compiled refusal.
+
+2. **InverseRealFft does not reliably discard the imaginary parts that cannot contribute.** `include/imce/foundation/fft/fft.h:403–425` copies those parts unchanged into the complex transform. For a float transform of length 74, set only `Z[0] = 1 + i·2^59`. The exact real output is constantly 1. Bluestein's final chirp multiplication at `fft_internal.h:560–561`, for example at output index 4, must cancel two terms of order `2^58` after scaling. Single-precision arithmetic cannot retain the unit real contribution there. The exact-equality test at `tests/fft_test.cc:335–360` uses only length 10, which avoids Bluestein. Explicitly zero the imaginary parts at self-conjugate frequencies before transforming. Test DC and Nyquist independently, including an even Bluestein length, against independent expected results.
+
+3. **The multidimensional inverse-real accuracy guarantee fails for supported half-spectra.** `include/imce/foundation/fft/fft.h:19–25,36–44,406–419` permits arbitrary stored boundary planes and promises accuracy relative to the exact real result. For float shape `(1,3)` and real-valued half-spectrum `[1, 2^59, -2^59]`, the specified real result is `[1,1,1]`. At output zero, the radix-3 accumulation at `fft_internal.h:389–395` computes `(1 + 2^59) - 2^59 = 0` in float. All inputs are in domain. Project the stored DC and even-Nyquist planes onto Hermitian symmetry before transforming, using the conjugate partner across the remaining dimensions. Add this cancellation regression and independent arbitrary-half-spectrum references.
+
+4. **The Fourier-mode and round-trip checks permit more error than the claim states.** `research/claims/CLM-FFT-TRANSFORMS.yaml:19–26` gives the tolerance `16u(1 + log2 L)` per dimension. `tests/fft_test.cc:190–191` adds `u`, and line 213 doubles the accumulated tolerance. At length 64 the mode check permits `113u` where the stated bound is `112u`. The inverse-real check at lines 305–318 also adds `u` and compares against the original signal rather than the defining sum of the actual rounded spectrum. Enforce the claimed bounds, or explicitly state and justify the separate rounding and composition allowances in the claim. Evaluate the inverse reference directly from the rounded half-spectrum.
+
+5. **The layout and aliasing checks use production transforms as their only expected values.** `tests/fft_test.cc:224–269` obtains `left` from `RunFft`; `tests/trig_transform_test.cc:251–255` obtains `separate` from `Run`. A transform returning zeros for the tested `6×10` FFT or `7×6` DST-II would pass every comparison in its respective test. Neither shape has an independent defining-sum check elsewhere. Retain the exact cross-layout and in-place comparisons, and independently validate their baseline results with `ReferenceDft` and `Reference` on those inputs.
+
+6. **Refusal preservation and empty-array coverage are incomplete.** `tests/fft_test.cc:425–433` checks the same output only after two rejected `RealFft` calls. Negating its first element on each refusal would pass. Lines 460–509 exercise mixed-space, overflow and unavailable-device refusals only through `Fft`. The real routines lack those checks, and `tests/trig_transform_test.cc:330–339` exercises only the excessive-extent case, with an empty output. The empty-array test at `tests/fft_test.cc:364–379` never calls `TrigTransform`. Check the output immediately after every rejection, exercise the applicable refusal classes through each public routine, and add valid empty trigonometric transforms in every build space.
+
+## Non-blocking observations
+
+- `include/imce/foundation/fft/fft_internal.h:544–561` delays Bluestein normalization until after the inverse transform. For constant float input `2^60` and length `37·2^29`, the unnormalized DC intermediate exceeds float range although the final result fits. This requires work arrays far beyond the reported device's capacity. Move the power-of-two normalization earlier to avoid that intermediate overflow.
+- The `ParallelFor` calls pass empty view lists, including `fft.h:284–296` and `trig_transform.h:340–352`. List the captured array views as required by `foundation/runtime/include/imce/foundation/runtime/parallel.h:179–189`. The current operand checks and same-space scratch allocation provide separate protection.
+- The Stockham stage indexing, radix-2 and radix-4 rotations, general radix roots, Bluestein chirp residues and kernel directions, and all eight trigonometric factor formulas agree with their defining sums by inspection. The work-array staging supports overlapping input and output views, and the launch paths fence before scratch destruction.
+- The committed changes stay within the module and its own research records. No existing test was weakened. I found no upward layer dependency or engine-invariant violation.
+- The claim remains proposed with an empty evidence list. Passing test, device and `foundation` integration evidence remain outstanding. I did not build the project, run ctest or independently certify the reported local results.
+
+VERDICT: return

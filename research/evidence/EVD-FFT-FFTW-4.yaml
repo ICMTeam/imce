@@ -1,0 +1,71 @@
+kind: Evidence
+id: EVD-FFT-FFTW-4
+type: test
+by: claude
+verdict: pass
+commit: bc3d00261e57e7a57e0154f33a069e4026defe48
+command: rm -rf build/cpu-release-fftw && CXX=g++-15 cmake --preset cpu-release
+  -B build/cpu-release-fftw -DIMCE_WITH_FFTW=ON -DFFTW_ROOT=$HOME/.imce-deps/fftw
+  -DIMCE_REQUIRE_DOXYGEN=ON && cmake --build build/cpu-release-fftw && ctest --test-dir
+  build/cpu-release-fftw --timeout 7200 -R '^imce[.]foundation[.]' && ctest --test-dir
+  build/cpu-release-fftw --timeout 7200 -R '^imce[.]foundation[.]fft[.]' -V
+recorded_at: '2026-12-27T19:37:28+00:00'
+sources:
+- path: .imce-evidence/CTX-F-FFT/fftw-4.log
+  sha256: 43201c2437098c3976ec6da7a33df7b0dd08981d3ccfa4227988e82fb62cf4ab
+  size: 85877
+  excerpt: '37: [==========] 26 tests from 2 test suites ran. (725 ms total)
+
+    37: [  PASSED  ] 26 tests.
+
+    3/5 Test #37: imce.foundation.fft.trig_transform ...   Passed    0.73 sec
+
+    test 38
+
+    38: Test command: /usr/bin/cmake "--build" "<remote>/work/build/cpu-release-fftw"
+    "--target" "imce_foundation_fft_no_exceptions"
+
+    38: Test timeout computed to be: 7200
+
+    4/5 Test #38: imce.foundation.fft.no_exceptions ....   Passed    0.08 sec
+
+    test 39
+
+    39: Test command: /usr/bin/cmake "-DDOXYGEN=/usr/bin/doxygen" "-DINPUT=<remote>/work/foundation/fft/include"
+    "-DSTRIP=<remote>/work" "-DBUILD=<remote>/work/build/cpu-release-fftw" "-DWORK=<remote>/work/build/cpu-release-fftw/foundation/fft/
+
+    39: Test timeout computed to be: 7200
+
+    39: doxygen exit: 0
+
+    5/5 Test #39: imce.foundation.fft.docs .............   Passed    0.10 sec
+
+    The following tests passed:
+
+    100% tests passed out of 5
+
+    Label Time Summary:
+
+    docs          =   0.10 sec*proc (1 test)
+
+    foundation    =   8.13 sec*proc (5 tests)
+
+    Total Test time (real) =   8.15 sec
+
+    == imce-os remote 29dd67e44274b80ff22af7500b97957d exit 0
+
+    == imce-os remote: exit status 0, inputs digest 8f5680c74e218329fb489c7243d3a9c599516ad60761b1e6c86aae8f9bcfd5c1
+    on the host before and after'
+tested_inputs:
+  foundation: 709620e0bcd1daea10ced64cfcbb74dddf42334531033ab59a77233b82b58802
+  foundation/fft: 1203d81940da31d102ca90d2226d0e4d45075841dd23831d157dbec4fbdc3778
+  research/interfaces/fft.json: edbf2339ab2839a1414ea9e48d11f12037f7c96cfd4388e6360cb78daf0b2f49
+supports:
+- CLM-FFT-TRANSFORMS
+claim_specs:
+  CLM-FFT-TRANSFORMS: 0a7fc2b03269d92e665a4a2f8ec5555dabece352455f4d3211436232df5328a2
+config: gcc-15-fftw
+input_exports:
+  CTX-F-SCALARS: 864e48f95cf8384618937eeacbe8454e7667ee721970921ddc7ef1a605470b86
+  CTX-F-EXEC-2: de89db2ba4600fdd34456ed22dfb6fa851bf6359d123b8fbf08343f78915a633
+subject: 7e243b4181dfd0b9f3ca122f8b15dc84982746a60ca14489267826533defc5a1

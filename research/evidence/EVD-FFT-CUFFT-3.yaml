@@ -1,0 +1,72 @@
+kind: Evidence
+id: EVD-FFT-CUFFT-3
+type: test
+by: claude
+verdict: pass
+commit: b751e71f470368070882a83677f22190855fe3dd
+command: rm -rf build/cuda-gcc-release-cufft && cmake --preset cuda-gcc-release
+  -B build/cuda-gcc-release-cufft -DIMCE_WITH_CUFFT=ON -DIMCE_WITH_FFTW=ON -DFFTW_ROOT=$HOME/.imce-deps/fftw
+  -DIMCE_REQUIRE_DOXYGEN=ON && cmake --build build/cuda-gcc-release-cufft -j 8 --target
+  imce.foundation.fft.fft_test imce.foundation.fft.trig_transform_test imce.foundation.fft.fft_provider_test
+  imce_foundation_fft_mixed && ctest --test-dir build/cuda-gcc-release-cufft --timeout
+  7200 -R '^imce[.]foundation[.]fft[.]' -V (RTX 3060)
+recorded_at: '2026-12-27T17:59:17+00:00'
+sources:
+- path: .imce-evidence/CTX-F-FFT/cufft-3.log
+  sha256: 7ecfeaa8d0adbc008aba5e85553996e22789212a91deb2726c8762ff45fffa74
+  size: 38131
+  excerpt: '44: mixed translation units: device transforms ran, the host-compiled
+    ones refused the device
+
+    7/9 Test #44: imce.foundation.fft.mixed.cuda ............   Passed    0.20 sec
+
+    test 45
+
+    45: Test command: /usr/bin/cmake "--build" "<repo>/build/cuda-gcc-release-cufft"
+    "--target" "imce_foundation_fft_no_exceptions"
+
+    45: Test timeout computed to be: 7200
+
+    45: [1/3] Building CXX object foundation/fft/CMakeFiles/imce_foundation_fft_no_exceptions.dir/tests/no_exceptions.cc.o
+
+    8/9 Test #45: imce.foundation.fft.no_exceptions .........   Passed    1.39 sec
+
+    test 46
+
+    46: Test command: /usr/bin/cmake "-DDOXYGEN=/usr/bin/doxygen" "-DINPUT=<repo>/foundation/fft/include"
+    "-DSTRIP=<repo>" "-DBUILD=<repo>/build/cuda-gcc-release-cufft" "-DWORK=<repo>/build/cuda-gcc-release-cufft/foundation/fft/docs"
+    "-DEXPECT=
+
+    46: Test timeout computed to be: 7200
+
+    46: doxygen exit: 0
+
+    9/9 Test #46: imce.foundation.fft.docs ..................   Passed    0.07 sec
+
+    The following tests passed:
+
+    100% tests passed out of 9
+
+    Label Time Summary:
+
+    docs          =   0.07 sec*proc (1 test)
+
+    foundation    =  19.33 sec*proc (9 tests)
+
+    gpu           =  17.87 sec*proc (7 tests)
+
+    Total Test time (real) =  19.34 sec
+
+    exit: 0'
+tested_inputs:
+  foundation/fft: 1203d81940da31d102ca90d2226d0e4d45075841dd23831d157dbec4fbdc3778
+  research/interfaces/fft.json: edbf2339ab2839a1414ea9e48d11f12037f7c96cfd4388e6360cb78daf0b2f49
+supports:
+- CLM-FFT-TRANSFORMS
+claim_specs:
+  CLM-FFT-TRANSFORMS: 0a7fc2b03269d92e665a4a2f8ec5555dabece352455f4d3211436232df5328a2
+config: cuda-sm86-cufft-fftw
+input_exports:
+  CTX-F-SCALARS: 864e48f95cf8384618937eeacbe8454e7667ee721970921ddc7ef1a605470b86
+  CTX-F-EXEC-2: de89db2ba4600fdd34456ed22dfb6fa851bf6359d123b8fbf08343f78915a633
+subject: 7e243b4181dfd0b9f3ca122f8b15dc84982746a60ca14489267826533defc5a1
