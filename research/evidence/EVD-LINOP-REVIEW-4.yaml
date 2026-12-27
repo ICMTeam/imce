@@ -1,0 +1,22 @@
+kind: Evidence
+id: EVD-LINOP-REVIEW-4
+type: review
+by: codex
+verdict: pass
+commit: 92cb9ce3f504b1e43856fc9d0ee40b9629b92931
+command: tools/imce-os review CTX-K-LINOP --notes <notes> (codex exec, medium)
+recorded_at: '2026-12-27T13:01:50+00:00'
+sources:
+- path: research/evidence/files/CTX-K-LINOP/review-92cb9ce.md
+  sha256: a209957da1cfa6ea6cf52cfabbb09f7a367f8a4aa4cb0727988ece4c129711c7
+tested_inputs:
+  kernels/algebra/operator: 9b850d314f1fd38eae92480ea5e84f5632f9a0938f051a6ca7d1f042479d61b6
+  research/interfaces/operator.json: f021268aa4066f98dccb722acb7546074367b7010412003c08207b9459bdb55b
+supports:
+- CLM-LINOP-OPERATORS
+claim_specs:
+  CLM-LINOP-OPERATORS: a9477966a408c110233a0a7baf507b9f5df6dfac8b1772fa6509d55bac612854
+input_exports:
+  CTX-K-ALGEBRA: 473f683899bbea1aefcea486370f37d7c7a9b5b47846576feb08449c0ccfe2a9
+  CTX-F-SPARSE: 1c0d00f5995aca6b5f5198cf8c403f93f1e45e5edc496cde5f4a9a5a4a880bbd
+subject: 597b82c9d5de11d12a596f5ce409a69ab5514a3dabf217112b359be5f20ace78

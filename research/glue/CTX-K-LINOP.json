@@ -1,0 +1,120 @@
+{
+  "claims": {
+    "CLM-LINOP-OPERATORS": {
+      "acceptance": "A1",
+      "input_hashes": {
+        "claim": "6b16c35764000f4c0550cc96ae8a942b4fc9c7a035ca0e5d6f7edf1a625deafd",
+        "kernels": "b5c86ea07aebc188b1043839a9c0f93c5ca936e788b8f38366f388a5ec50db79",
+        "kernels/algebra": "b7f2c5beb0dfe8ba41d8b39c7e89e7decd1369248123e5739a965db73e5ab1e6",
+        "kernels/algebra/operator": "9b850d314f1fd38eae92480ea5e84f5632f9a0938f051a6ca7d1f042479d61b6",
+        "research/interfaces/operator.json": "f021268aa4066f98dccb722acb7546074367b7010412003c08207b9459bdb55b"
+      },
+      "statement": "kernels/algebra/operator gives solvers one interface, LinearOperator<T> for T float or double (linear_operator.h), to an m x n real matrix in one memory space: Apply(op, alpha, x, beta, y) sets y to alpha op(A) x + beta y with op(A) = A for Transpose::kNo and A^T for kTranspose and kConjugateTranspose, and Diagonal(d) writes the min(m, n) elements A_ii; both complete before they return, on the device too. Behind it: DenseOperator (a matrix stored by columns, viewed; Gemv), BandedOperator (xGBMV band storage, viewed; Gbmv), SparseOperator (a copy of a CSR matrix, which later changes to the caller's matrix do not reach, and its transpose formed once with SparseTranspose; SparseMv) and CallbackOperator (a function for op(A) x and optionally one for the diagonal, which is otherwise probed with the unit vectors) in matrix_operators.h; SumOperator a A + b B, ProductOperator A B, ShiftOperator A + sigma I and BlockOperator (a p x q grid of operators, a missing block zero; its diagonal read from the crossed blocks when each starts at the same row and column, otherwise probed) of any operators in composite_operators.h, which evaluate the formulas that header states. Conventions: beta = 0 does not read y, alpha = 0 reads neither A nor x and alpha = 0 with beta = 1 leaves y unchanged, and an empty inner extent sets y to beta y. The tests imce.kernels.algebra.operator.matrix_operators, .composite_operators and .refusals show, for float and double, on matrices of small integers whose every partial result is exact in either type (expected values evaluated in 64-bit integers in the tests), with the same cases generated in every space: Apply for the three Transpose values and (alpha, beta) in (1, 0), (-2, 3), (3, 1), (1, -1), (0, 2), (0, 1), (0, 0) with NaN in y when beta = 0 and in x when alpha = 0, and Diagonal, each equal to the exact values, for dense operators of 0 x 0, 0 x 3, 3 x 0, 1 x 1, 4 x 4, 5 x 3, 3 x 6 and 7 x 7 and a 3 x 2 part of a 5 x 4 matrix; banded operators of those shapes with (kl, ku) in (0, 0), (1, 1), (2, 0), (0, 3), (1, 2), (6, 6) and 0 or 2 extra storage rows, NaN in the storage outside the matrix and in the extra rows; sparse operators of those shapes, half the elements zero, with and without stored zeros, a diagonal of 0 where a row stores none, and the same values after the caller changes its matrix; callback operators with a diagonal function (called once) and without (probing costs min(m, n) applications), whose apply function receives kTranspose for kConjugateTranspose; sums of a dense and a sparse operator with (a, b) in (1, 1), (2, -3), (0, 1), (-1, 0); products of a dense and a banded operator of extents (m, k, n) in (0, 0, 0), (2, 0, 3), (3, 4, 2), (4, 4, 4), (1, 5, 6), (6, 2, 1); shifts of sparse operators of order 0, 1, 4, 7 by -3, 0, 2; a 2 x 3 block operator of dense, sparse and an empty banded block with missing blocks; a 3 x 3 block grid with a missing diagonal block; a 3 x 3 grid of rows (1, 2) and columns (2, 1) and the 2 x 2 identity as two 1 x 2 block rows, whose diagonals are probed; and a block operator of a sum, a product of a callback and a sparse operator and a shift, and a sum of it with itself. A failing callback's Status is returned unchanged (code and message compared) with y or d unchanged, also when the second application of a probed diagonal fails, and when the diagonal of the second operand of a sum or of a block-diagonal operator, a callback probed whose second application fails, fails after the first one's was formed. Each refusal has a test that leaves the output unchanged: Apply refuses a Transpose outside its enumerators, alpha or beta outside the numeric domain (NaN, infinities, +-2^(E+1), +-2^(-E-1) and the smallest subnormal, E = 500 for double and 60 for float, while 0, 2^E and 2^-E are accepted) and x and y whose memory spans overlap (also through a callback operator, whose function is not called) with kInvalidArgument, extents of x or y that do not agree with op(A) with kShape, and vectors outside the operator's space with kMemoryAccess; Apply and Diagonal refuse an output whose memory span overlaps a matrix a dense or banded operator views or, recursively, the matrix of an operand of a sum, product, shift or block operator, with kInvalidArgument and the memory unchanged; Diagonal refuses a wrong extent (kShape) and another space (kMemoryAccess); the factories refuse a dense or band matrix not stored by columns, negative band counts, rows or columns, a MemorySpace outside its enumerators and coefficients a, b or sigma outside the domain with kInvalidArgument, band storage with fewer than kl + ku + 1 rows, terms of different shapes, factors that do not compose, a non-square shifted operator, a block count other than p q and a block of other extents with kShape, block extents that overflow index_t with kOverflow, and operands or blocks in different spaces with kMemoryAccess; Apply refuses, before calling any operand (callbacks that must not be called show it), an alpha for which a scalar formed by the operator or recursively by its operands is outside the domain: alpha a or alpha b of a sum, alpha sigma of a shift, and a shift by 2 with alpha = 2^E nested in a sum and a block operator, and in a product only where it is the outer factor, applied with alpha (I (I + 2 I) is applied untransposed with alpha = 2^E, giving 3 alpha x, and refused transposed, and the swapped product the other way round), and only where Apply works on the operand: an operand Apply skips (alpha = 0, an empty output or inner extent) is not checked ((2 A + B) R with A and B of 1 x 0 and R of 0 x 1, applied with alpha = 2^E in both orientations, gives 0, and 0 Q + I applies I where Q = C (2^E (C + 2 I) + C) alone is refused, none of the callbacks called); MakeSparseOperator refuses a matrix whose transpose's offsets would overflow index_t (an empty 1 x max matrix) with kOverflow and leaves it unchanged. research/interfaces/operator.json lists the module, context, scalars, headers, the interface class, its methods (exactly the inventory of public members Apply, Diagonal, CheckScale, SharesMemoryWith, rows, cols and space), the types and the functions; imce.kernels.algebra.operator.interface compiles a probe that finds each of them, and the interface_mutant_* tests show seven altered copies (a missing and an unknown method among them) refused and the unchanged one passed. The public headers compile with exceptions disabled (imce.kernels.algebra.operator.no_exceptions) and Doxygen reports no warning for them (imce.kernels.algebra.operator.docs). These pass in the full build and ctest of cpu-debug and cpu-release with g++-15 and clang++-21, which include the repository's clang-format, clang-tidy and SPDX checks and every test of kernels, and, on the RTX 3060 (CUDA 13.3, host compiler g++-15, sm_86) in the cuda-gcc-debug and cuda-gcc-release presets, with the tests compiled by nvcc (registered again as imce.kernels.algebra.operator.<name>.cuda, labelled gpu), where every operator and composition above also runs with its matrices and vectors in device memory and gives the same exact values. The exactness is what these integer cases show; on other data the results round as the routines and formulas stated round them (backward stable, not exact) provided no intermediate result overflows or underflows: by the Intermediates rule of docs/OS.md \"Numeric domain\" (lead decision of 2026-12-27) nothing is claimed where an intermediate overflows or underflows, which in-domain data can still cause (a partial sum of many products near 2^120 in float); the result there is unspecified but memory-safe, and no range-safe or scaled evaluation is done. No rounding bound for the compositions is claimed. The tests are what these cases show; they are not a proof of the absence of other defects.",
+      "status": "verified"
+    }
+  },
+  "commit": "92cb9ce3f504b1e43856fc9d0ee40b9629b92931",
+  "context": "CTX-K-LINOP",
+  "context_hash": "3f036ad4f0b43c403c4fa81e055a02be829d5ec9deda232cd50fe2c58595bc24",
+  "evidence": {
+    "EVD-LINOP-DEBUG-CLANG-3": {
+      "by": "claude",
+      "sources": [
+        "62024672d47a17aa6e9617aae377f156e88abdd105f1d8635e4b6bde1fc618e3"
+      ],
+      "tested_inputs": {
+        "kernels": "b5c86ea07aebc188b1043839a9c0f93c5ca936e788b8f38366f388a5ec50db79",
+        "kernels/algebra": "b7f2c5beb0dfe8ba41d8b39c7e89e7decd1369248123e5739a965db73e5ab1e6",
+        "kernels/algebra/operator": "9b850d314f1fd38eae92480ea5e84f5632f9a0938f051a6ca7d1f042479d61b6",
+        "research/interfaces/operator.json": "f021268aa4066f98dccb722acb7546074367b7010412003c08207b9459bdb55b"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-LINOP-DEBUG-GCC-3": {
+      "by": "claude",
+      "sources": [
+        "c193827180f0bbf48c86de9837266ef5cdbc0a6bdd0cdbe266d26054be8ea34f"
+      ],
+      "tested_inputs": {
+        "kernels": "b5c86ea07aebc188b1043839a9c0f93c5ca936e788b8f38366f388a5ec50db79",
+        "kernels/algebra": "b7f2c5beb0dfe8ba41d8b39c7e89e7decd1369248123e5739a965db73e5ab1e6",
+        "kernels/algebra/operator": "9b850d314f1fd38eae92480ea5e84f5632f9a0938f051a6ca7d1f042479d61b6",
+        "research/interfaces/operator.json": "f021268aa4066f98dccb722acb7546074367b7010412003c08207b9459bdb55b"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-LINOP-DEVICE-3": {
+      "by": "claude",
+      "sources": [
+        "ab2639995a9fe9a3794507837632ecbef6acd400d118cf36b7ecc18c97d39feb"
+      ],
+      "tested_inputs": {
+        "kernels": "b5c86ea07aebc188b1043839a9c0f93c5ca936e788b8f38366f388a5ec50db79",
+        "kernels/algebra": "b7f2c5beb0dfe8ba41d8b39c7e89e7decd1369248123e5739a965db73e5ab1e6",
+        "kernels/algebra/operator": "9b850d314f1fd38eae92480ea5e84f5632f9a0938f051a6ca7d1f042479d61b6",
+        "research/interfaces/operator.json": "f021268aa4066f98dccb722acb7546074367b7010412003c08207b9459bdb55b"
+      },
+      "type": "device",
+      "verdict": "pass"
+    },
+    "EVD-LINOP-RELEASE-CLANG-3": {
+      "by": "claude",
+      "sources": [
+        "4da804800b6f5f0686d68cbe60a950b150ca2d83b26015fc5ca145040d1e1f81"
+      ],
+      "tested_inputs": {
+        "kernels": "b5c86ea07aebc188b1043839a9c0f93c5ca936e788b8f38366f388a5ec50db79",
+        "kernels/algebra": "b7f2c5beb0dfe8ba41d8b39c7e89e7decd1369248123e5739a965db73e5ab1e6",
+        "kernels/algebra/operator": "9b850d314f1fd38eae92480ea5e84f5632f9a0938f051a6ca7d1f042479d61b6",
+        "research/interfaces/operator.json": "f021268aa4066f98dccb722acb7546074367b7010412003c08207b9459bdb55b"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-LINOP-RELEASE-GCC-3": {
+      "by": "claude",
+      "sources": [
+        "f843452fbdafb31689443cfb5bf9c908d6832d60b78f7ba8faa500fa18e1f6cf"
+      ],
+      "tested_inputs": {
+        "kernels": "b5c86ea07aebc188b1043839a9c0f93c5ca936e788b8f38366f388a5ec50db79",
+        "kernels/algebra": "b7f2c5beb0dfe8ba41d8b39c7e89e7decd1369248123e5739a965db73e5ab1e6",
+        "kernels/algebra/operator": "9b850d314f1fd38eae92480ea5e84f5632f9a0938f051a6ca7d1f042479d61b6",
+        "research/interfaces/operator.json": "f021268aa4066f98dccb722acb7546074367b7010412003c08207b9459bdb55b"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-LINOP-REVIEW-4": {
+      "by": "codex",
+      "sources": [
+        "a209957da1cfa6ea6cf52cfabbb09f7a367f8a4aa4cb0727988ece4c129711c7"
+      ],
+      "tested_inputs": {
+        "kernels/algebra/operator": "9b850d314f1fd38eae92480ea5e84f5632f9a0938f051a6ca7d1f042479d61b6",
+        "research/interfaces/operator.json": "f021268aa4066f98dccb722acb7546074367b7010412003c08207b9459bdb55b"
+      },
+      "type": "review",
+      "verdict": "pass"
+    }
+  },
+  "exports": {
+    "kernels/algebra/operator": "9b850d314f1fd38eae92480ea5e84f5632f9a0938f051a6ca7d1f042479d61b6",
+    "research/interfaces/operator.json": "f021268aa4066f98dccb722acb7546074367b7010412003c08207b9459bdb55b"
+  },
+  "gate": "M1",
+  "glued_at": "2026-12-27T13:01:53+00:00",
+  "implementer": "claude",
+  "input_exports": {
+    "CTX-F-SPARSE": "1c0d00f5995aca6b5f5198cf8c403f93f1e45e5edc496cde5f4a9a5a4a880bbd",
+    "CTX-K-ALGEBRA": "473f683899bbea1aefcea486370f37d7c7a9b5b47846576feb08449c0ccfe2a9"
+  },
+  "manifest_hash": "7bdaf124f39cb2ed76be5dc2f59d9f85481a4f783e6706c1fd11226986b1cea3",
+  "outputs": {
+    "kernels/algebra/operator": "9b850d314f1fd38eae92480ea5e84f5632f9a0938f051a6ca7d1f042479d61b6",
+    "research/interfaces/operator.json": "f021268aa4066f98dccb722acb7546074367b7010412003c08207b9459bdb55b"
+  },
+  "overlaps": {}
+}

@@ -1,0 +1,75 @@
+kind: Evidence
+id: EVD-LINOP-DEBUG-CLANG-3
+type: test
+by: claude
+verdict: pass
+commit: 92cb9ce3f504b1e43856fc9d0ee40b9629b92931
+command: export CXX=clang++-21 && cmake --preset cpu-debug -DIMCE_REQUIRE_DOXYGEN=ON
+  && cmake --build --preset cpu-debug && ctest --preset cpu-debug --timeout 7200
+  && ctest --preset cpu-debug -R '^imce[.]kernels[.]algebra[.]operator[.]' -V
+recorded_at: '2026-12-27T11:44:53+00:00'
+sources:
+- path: .imce-evidence/CTX-K-LINOP/debug-clang-21-3.log
+  sha256: 62024672d47a17aa6e9617aae377f156e88abdd105f1d8635e4b6bde1fc618e3
+  size: 156603
+  excerpt: '197: Test timeout computed to be: 10000000
+
+    197: CMake Error at <repo>/kernels/algebra/operator/cmake/check_interface.cmake:54
+    (message):
+
+    12/14 Test #197: imce.kernels.algebra.operator.interface_mutant_wrong_context
+    ......   Passed    0.01 sec
+
+    test 198
+
+    198: Test command: /usr/bin/cmake "-DJSON=<repo>/research/interfaces/operator.json"
+    "-DINCLUDES=<repo>/build/cpu-debug-clang++-21/imce_umbrella/kernels|<repo>/kernels/include|<repo>/kernels/algebra/include|<repo>/kernels/algebra/operator/in
+
+    198: Test timeout computed to be: 10000000
+
+    198: CMake Error at <repo>/kernels/algebra/operator/cmake/check_interface.cmake:79
+    (message):
+
+    13/14 Test #198: imce.kernels.algebra.operator.interface_mutant_missing_method
+    .....   Passed    0.01 sec
+
+    test 199
+
+    199: Test command: /usr/bin/cmake "-DJSON=<repo>/research/interfaces/operator.json"
+    "-DINCLUDES=<repo>/build/cpu-debug-clang++-21/imce_umbrella/kernels|<repo>/kernels/include|<repo>/kernels/algebra/include|<repo>/kernels/algebra/operator/in
+
+    199: Test timeout computed to be: 10000000
+
+    199: CMake Error at <repo>/kernels/algebra/operator/cmake/check_interface.cmake:79
+    (message):
+
+    14/14 Test #199: imce.kernels.algebra.operator.interface_mutant_unknown_method
+    .....   Passed    0.01 sec
+
+    The following tests passed:
+
+    100% tests passed out of 14
+
+    Label Time Summary:
+
+    docs       =   0.08 sec*proc (1 test)
+
+    kernels    =   4.11 sec*proc (14 tests)
+
+    Total Test time (real) =   4.12 sec
+
+    exit: 0'
+tested_inputs:
+  kernels: b5c86ea07aebc188b1043839a9c0f93c5ca936e788b8f38366f388a5ec50db79
+  kernels/algebra: b7f2c5beb0dfe8ba41d8b39c7e89e7decd1369248123e5739a965db73e5ab1e6
+  kernels/algebra/operator: 9b850d314f1fd38eae92480ea5e84f5632f9a0938f051a6ca7d1f042479d61b6
+  research/interfaces/operator.json: f021268aa4066f98dccb722acb7546074367b7010412003c08207b9459bdb55b
+supports:
+- CLM-LINOP-OPERATORS
+claim_specs:
+  CLM-LINOP-OPERATORS: a9477966a408c110233a0a7baf507b9f5df6dfac8b1772fa6509d55bac612854
+config: clang-21
+input_exports:
+  CTX-K-ALGEBRA: 473f683899bbea1aefcea486370f37d7c7a9b5b47846576feb08449c0ccfe2a9
+  CTX-F-SPARSE: 1c0d00f5995aca6b5f5198cf8c403f93f1e45e5edc496cde5f4a9a5a4a880bbd
+subject: 597b82c9d5de11d12a596f5ce409a69ab5514a3dabf217112b359be5f20ace78
