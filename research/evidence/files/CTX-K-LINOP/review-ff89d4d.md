@@ -1,0 +1,32 @@
+SUBJECT: 521c79140e2f516fba474e70f940bb24d14955f7cab6fd006e80e8f24abfd5ca
+
+Reviewer: codex (codex exec --sandbox read-only, reasoning effort high; it wrote none of the node). Local paths are shortened to <repo> and <home>.
+
+## Blocking findings
+
+Paths below are relative to `kernels/algebra/operator/`, with headers under `include/imce/kernels/algebra/`.
+
+1. **The sparse transpose can become stale.** `matrix_operators.h:378,418,453–457`. `matrix()` returns a const CSR reference, but `foundation/sparse/include/imce/foundation/sparse/sparse_formats.h:264` explicitly makes `values()` writable even through that reference. Construct `[2]`, change `op.matrix().values()(0)` to 3, then apply both orientations to `[1]`. Ordinary apply and diagonal give 3, while transpose apply gives 2. Remove writable access to the owned matrix or maintain both representations consistently. Test that all three operations describe the same matrix after every permitted modification.
+
+2. **A failed diagonal probe partially overwrites the output.** `matrix_operators.h:524–526,561–562` and `linear_operator.h:550–563`. For a callback without a diagonal function, let the first application succeed and the second fail. `Pick` has already written `d(0)` when the failure is returned. This contradicts the callback guarantee and claim lines 39–40. Probe into a temporary diagonal and commit it only after every application succeeds. Add a failure-on-second-probe test checking the status and the entire original output.
+
+3. **Output aliasing with operator storage produces incorrect successful results.** `linear_operator.h:401–415,487–517`, `matrix_operators.h:86–89,104–107`, and `composite_operators.h:416–440,474–492`. For example, view a column-major dense matrix with backing values `[1,2,3,4,5]` using the first four elements, and pass the last two elements as `d`. Host diagonal extraction overwrites the second diagonal entry before reading it, returning `[1,1]` instead of `[1,4]`. The device has conflicting accesses. A block operator can likewise overwrite a later block's storage while scaling an earlier output segment. No documented precondition excludes these calls. Check output overlap with stored operands recursively before writing, or stage the results safely. Test direct and composed operators.
+
+4. **Nested scalar refusals can occur after output modification.** `composite_operators.h:139–156,307–314,422–442`. Construct `S = I + Shift(I,2)` using unit sum coefficients. For float, apply with `alpha=2^60`, `x=[2^-60]`, `beta=0`, and `y=[7]`. The first operand writes 1, then the shift rejects `alpha*sigma=2^61`. The caller receives `kInvalidArgument` with changed output, contrary to the pre-work refusal guarantee and `docs/CODING_STANDARD.md:142–144`. Recursively validate derived scalars before execution. Test nested sums, products and blocks with sentinel outputs and callback counters.
+
+5. **The backward-stability claim fails on in-domain inputs.** `matrix_operators.h:229–231`, `linear_operator.h:64–67`, and `research/claims/CLM-LINOP-OPERATORS.yaml:69–72`. In float, take a one-row dense matrix with 256 entries of `2^60` followed by 255 entries of `-2^60`, every `x` entry `2^60`, `alpha=2^-60`, and `beta=0`. The exact answer is `2^60`. The host accumulation in `foundation/linalg/blas23/include/imce/foundation/linalg/blas2.h:117–131` reaches `2^128` before cancellation and returns infinity. Every input and the exact answer satisfy the brief's domain. Use range-safe accumulation and scaling for the promised domain, including the corresponding banded, sparse and composition paths. Add independent range-boundary regressions.
+
+6. **Valid block operators lack the required diagonal operation.** `composite_operators.h:464–471` and `tests/composite_operators_test.cc:240–269`. A 2×2 identity represented by two 1×2 block rows and one block column returns `kUnavailable` for its diagonal. The claim documents this restriction, but A1 supplies no corresponding exclusion. The existing test enshrines the missing capability. Implement a probing fallback for misaligned intersections, retaining the direct extraction path for aligned blocks. Test both representations against the same exact diagonal.
+
+7. **The CPU/device comparison uses different numerical inputs.** `tests/matrix_operators_test.cc:66–74,104–118,131–141` and `tests/composite_operators_test.cc:62–78,89–106,276–318`. The generator is initialized before the space loop and advances throughout the host cases. Consequently the device receives different matrices and vectors. Independent integer checks establish correctness on each set, but cannot establish the same-case parity claimed at lines 65–69 and required by `docs/CODING_STANDARD.md:174–176`. Reinitialize the generator per space or generate each case once and execute it in both spaces.
+
+8. **Refusal tests are weaker than their stated coverage.** `tests/refusals_test.cc:107–141,455–468` and `matrix_operators.h:442–457`. The beta test omits the claimed smallest-subnormal case. The `alpha*b` refusal test uses a first contribution so small that adding it to `[7,8,9]` rounds away, allowing an implementation that performs the first application before refusing to pass. The sparse factory's deterministic transpose-overflow refusal also has no test. Add the missing beta cases, use a callback that fails the test if invoked before refusal, and construct a valid empty CSR with one row and `index_t::max()` columns to check `kOverflow` and preservation of the input.
+
+## Non-blocking observations
+
+- The documented mixed-compiler ODR limitation at `linear_operator.h:69–77` does not invalidate the single-kind test executables. Avoiding a device `#ifdef` in kernels follows coding standard 3.9. A foundation-exported compilation namespace or out-of-line device implementation would support future mixed programs.
+- `matrix_operators.h:384–391` leaves moved-from sparse operators with their old base dimensions and emptied CSR storage. Reset the dimensions or explicitly restrict use after move.
+- The committed diff stays within the declared outputs and node records. No existing test was weakened. The integer references are independently evaluated, and the layer direction and vendor boundary are respected.
+- The claim remains proposed with no attached evidence at the reviewed commit. The announced execution round is pending, so its outcomes are unverified here. I did not build the project or run ctest.
+
+VERDICT: return
