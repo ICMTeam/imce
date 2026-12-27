@@ -1,0 +1,71 @@
+kind: Evidence
+id: EVD-PHASE-SPACE-DEBUG-CLANG-1
+type: test
+by: claude
+verdict: pass
+commit: 771e98370dc8e6f1220e17f33c1f47bdabdf37d1
+command: rm -rf build/cpu-debug-clang++-21 && export CXX=clang++-21 && cmake --preset
+  cpu-debug -DIMCE_REQUIRE_DOXYGEN=ON && cmake --build --preset cpu-debug && ctest
+  --preset cpu-debug --timeout 7200 && ctest --test-dir build/cpu-debug-clang++-21
+  --timeout 7200 -R '^imce[.]kernels[.]phase_space[.]' -V
+recorded_at: '2026-12-27T20:39:30+00:00'
+sources:
+- path: .imce-evidence/CTX-K-PHASE-SPACE/debug-clang-1.log
+  sha256: e958cac51510cb7f61fc321ee5cbfe61de03efb98b1c61493e959bf69ae2df6a
+  size: 132380
+  excerpt: '230: [==========] 53 tests from 3 test suites ran. (13 ms total)
+
+    230: [  PASSED  ] 53 tests.
+
+    1/3 Test #230: imce.kernels.phase_space.transport .......   Passed    0.02 sec
+
+    test 231
+
+    231: Test command: /usr/bin/cmake "--build" "<remote>/work/build/cpu-debug-clang++-21"
+    "--target" "imce_kernels_phase_space_no_exceptions"
+
+    231: Test timeout computed to be: 7200
+
+    2/3 Test #231: imce.kernels.phase_space.no_exceptions ...   Passed    0.09 sec
+
+    test 232
+
+    232: Test command: /usr/bin/cmake "-DDOXYGEN=/usr/bin/doxygen" "-DINPUT=<remote>/work/kernels/phase_space/include"
+    "-DSTRIP=<remote>/work" "-DBUILD=<remote>/work/build/cpu-debug-clang++-21" "-DWORK=<remote>/work/build/cpu-debug-clang++-21/k
+
+    232: Test timeout computed to be: 7200
+
+    232: doxygen exit: 0
+
+    3/3 Test #232: imce.kernels.phase_space.docs ............   Passed    0.08 sec
+
+    The following tests passed:
+
+    100% tests passed out of 3
+
+    Label Time Summary:
+
+    docs       =   0.08 sec*proc (1 test)
+
+    kernels    =   0.19 sec*proc (3 tests)
+
+    Total Test time (real) =   0.21 sec
+
+    == imce-os remote 639dbf6edbdf87e09d44ae67ad6e9098 exit 0
+
+    == imce-os remote: exit status 0, inputs digest 63a3d2b1424998ca7c3d1a7dbb8ca39259a140e351eca06b7f5895c0da674baf
+    on the host before and after'
+tested_inputs:
+  kernels: 64b5d57a71a5d328d6af57eb9f75c8835f2b1c7a89f7819076d5c8a5d0d3c1a1
+  kernels/phase_space: f0a58cdfd85e65f709b7770c86a00c7e76e95bf93365778b25e45695af6282f0
+  research/interfaces/parity-transport.json: 45101a5002bf148722aa85b497c31b5f2380dbd661c834470b9ff3b67011b133
+supports:
+- CLM-PHASE-SPACE-TRANSPORT
+claim_specs:
+  CLM-PHASE-SPACE-TRANSPORT: d164c09c62881b0163640dbc41502c7fac1d9ba5876bb8ced86b8722196d939c
+config: clang-21
+input_exports:
+  CTX-K-SPACE-ELLIPTIC: 41fa1aed4e6370fc35981229c0abce5a9c9b48d0c317c7dedb4b7a1f67701685
+  CTX-CUDA-PROTO: 9deed67e1bc28234781f9e38270edead42c93ed9ec2b78cba8d5f285480ccd9d
+  CTX-REF-D: 799e9ff814860e6ffe42090ee21e4de2cdfc433623be3082e34c61e084d2a46e
+subject: 58bdd05058bc526e9039c04c9c5c0593b700c56350e122588b22ff1ab653d504
