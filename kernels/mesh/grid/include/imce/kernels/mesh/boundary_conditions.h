@@ -8,18 +8,18 @@
  * Written from the definitions, with @f$n@f$ the outward unit normal of the
  * boundary part (OutwardNormal()) and @f$g(x, t)@f$ the condition's data:
  *
- * | Kind | Meaning |
- * |---|---|
- * | Dirichlet | @f$u = g@f$ |
- * | Neumann | @f$\partial u / \partial n = g@f$ |
- * | Robin | @f$\alpha u + \beta\, \partial u / \partial n = g@f$, @f$(\alpha,
- * \beta) \ne 0@f$ | | Periodic | the two ends of a periodic axis are one; no
- * data | | Inflow | @f$u = g@f$ where the transport velocity @f$a@f$ enters,
- * @f$a \cdot n < 0@f$ | | Outflow | nothing is imposed where @f$a \cdot n \ge
- * 0@f$; no data | | Reflecting | specular reflection: the incoming state at
- * velocity @f$v@f$ is the outgoing one at @f$v - 2 (v \cdot n) n@f$
- * (ReflectVelocity()); for a scalar field @f$\partial u / \partial n = 0@f$; no
- * data |
+ * - Dirichlet: @f$u = g@f$.
+ * - Neumann: @f$\partial u / \partial n = g@f$.
+ * - Robin: @f$\alpha u + \beta\, \partial u / \partial n = g@f$ with
+ *   @f$(\alpha, \beta) \ne 0@f$.
+ * - Periodic: the two ends of a periodic axis are one; no data.
+ * - Inflow: @f$u = g@f$ where the transport velocity @f$a@f$ enters,
+ *   @f$a \cdot n < 0@f$.
+ * - Outflow: nothing is imposed where @f$a \cdot n \ge 0@f$; no data.
+ * - Reflecting: specular reflection, the incoming state at velocity
+ *   @f$v@f$ is the outgoing one at @f$v - 2 (v \cdot n) n@f$
+ *   (ReflectVelocity()); for a scalar field
+ *   @f$\partial u / \partial n = 0@f$; no data.
  *
  * Mixed conditions are different kinds on different boundary parts: a
  * BoundaryConditionSet holds one condition per part, of any kinds. Dirichlet

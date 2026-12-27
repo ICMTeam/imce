@@ -357,5 +357,64 @@ TEST(BoundaryConditionSet, Refusals) {
             ErrorCode::kInvalidArgument);
 }
 
+// The first version of rewritten tests, kept as additional checks.
+
+TEST(BoundaryCondition, KindsAndCoefficientsFirstVersion) {
+  const auto d = *DirichletCondition<2>(Constant<2>(3.0));
+  EXPECT_EQ(d.kind(), BoundaryKind::kDirichlet);
+  EXPECT_EQ(d.alpha(), 1.0);
+  EXPECT_EQ(d.beta(), 0.0);
+  EXPECT_TRUE(d.has_data());
+  const auto n = *NeumannCondition<2>(Constant<2>(-1.0));
+  EXPECT_EQ(n.kind(), BoundaryKind::kNeumann);
+  EXPECT_EQ(n.alpha(), 0.0);
+  EXPECT_EQ(n.beta(), 1.0);
+  const auto r = *RobinCondition<2>(2.0, 0.5, Constant<2>(1.0));
+  EXPECT_EQ(r.kind(), BoundaryKind::kRobin);
+  EXPECT_EQ(r.alpha(), 2.0);
+  EXPECT_EQ(r.beta(), 0.5);
+  const auto i = *InflowCondition<2>(Constant<2>(4.0));
+  EXPECT_EQ(i.kind(), BoundaryKind::kInflow);
+  EXPECT_TRUE(i.has_data());
+  EXPECT_EQ(PeriodicCondition<2>().kind(), BoundaryKind::kPeriodic);
+  EXPECT_EQ(OutflowCondition<2>().kind(), BoundaryKind::kOutflow);
+  EXPECT_EQ(ReflectingCondition<2>().kind(), BoundaryKind::kReflecting);
+  for (const auto& c : {PeriodicCondition<2>(), OutflowCondition<2>(),
+                        ReflectingCondition<2>()}) {
+    EXPECT_FALSE(c.has_data());
+    const Result<double> v = c.Value({0.0, 0.0}, 0.0);
+    EXPECT_EQ(v.status().code(), ErrorCode::kInvalidArgument);
+  }
+  // The default is u = 0.
+  const BoundaryCondition<3> def;
+  EXPECT_EQ(def.kind(), BoundaryKind::kDirichlet);
+  EXPECT_EQ(*def.Value({1.0, 2.0, 3.0}, 0.0), 0.0);
+}
+
+TEST(BoundaryCondition, SpecularReflectionFirstVersion) {
+  using P = GridBoundaryPart;
+  const GeometryPoint<3> v{0.3, -1.5, 2.0};
+  for (std::size_t a = 0; a < 3; ++a) {
+    for (const GridSide side : {GridSide::kLower, GridSide::kUpper}) {
+      const P part{a, side};
+      const GeometryPoint<3> r = *ReflectVelocity<3>(part, v);
+      // v - 2 (v . n) n with n = +-e_a, written out.
+      const GeometryPoint<3> n = OutwardNormal<3>(part);
+      const double vn = (v[0] * n[0]) + (v[1] * n[1]) + (v[2] * n[2]);
+      for (std::size_t b = 0; b < 3; ++b) {
+        EXPECT_EQ(r[b], v[b] - (2.0 * vn * n[b]));
+      }
+      EXPECT_EQ(*ReflectVelocity<3>(part, r), v);
+      // An incoming velocity leaves after reflection and vice versa.
+      const FlowDirection before = *Flow<3>(part, v);
+      const FlowDirection after = *Flow<3>(part, r);
+      EXPECT_NE(before, after);
+    }
+  }
+  EXPECT_EQ(
+      ReflectVelocity<2>(P{2, GridSide::kLower}, {1.0, 0.0}).status().code(),
+      ErrorCode::kInvalidArgument);
+}
+
 }  // namespace
 }  // namespace imce
