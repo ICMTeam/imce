@@ -6,11 +6,11 @@ Updated 2026-12-27 · target IMCE v1.0 by 2027-07-11 (196 calendar days left)
 
 | Measure | Value |
 |---|---|
-| Work glued | 98 of 394 node-days (25 %) |
-| Nodes glued | 47 of 145 |
+| Work glued | 100.5 of 394 node-days (26 %) |
+| Nodes glued | 48 of 145 |
 | Remaining critical path | 70 node-days |
-| Remaining work over 3 parallel lanes | 98.7 days |
-| Forecast | on track (98.7 of 196 days, node-day estimates) |
+| Remaining work over 3 parallel lanes | 97.8 days |
+| Forecast | on track (97.8 of 196 days, node-day estimates) |
 
 ## Gates
 
@@ -22,7 +22,7 @@ Updated 2026-12-27 · target IMCE v1.0 by 2027-07-11 (196 calendar days left)
 | M3 Kernels III: time integration and device-resident kernels | 2027-03-28 | COV-M3 | 2/12 | no |
 | M4 Kernels IV: estimation, adaptivity, multiscale, reduction and uncertainty | 2027-04-25 | COV-M4 | 3/13 | no |
 | M5 Solver layer | 2027-05-23 | COV-M5 | 3/18 | no |
-| M6 Engine layer | 2027-06-13 | COV-M6 | 6/17 | no |
+| M6 Engine layer | 2027-06-13 | COV-M6 | 7/17 | no |
 | M7 Applications and learning | 2027-07-04 | COV-M7 | 0/15 | no |
 | M8 Held-out evaluation, audit, documentation and the v1.0 release | 2027-07-11 | COV-M8 | 0/5 | no |
 
@@ -80,7 +80,7 @@ Updated 2026-12-27 · target IMCE v1.0 by 2027-07-11 (196 calendar days left)
 | CTX-E-RECORD | M6 | 1.5 | ✅ glued | engine.record |
 | CTX-E-API | M6 | 2 | ✅ glued | engine: public Solve entry |
 | CTX-APP-CLI | M7 | 1.5 | · planned | CLI |
-| CTX-E-ADAPTER | M6 | 2.5 | · planned | engine: solver family adapter and registry |
+| CTX-E-ADAPTER | M6 | 2.5 | ✅ glued | engine: solver family adapter and registry |
 | CTX-E-LEARNED | M6 | 3 | · planned | engine.select: learned strategy predictors in production |
 | CTX-E-SELECT-QOI | M6 | 2 | · planned | QoI-driven selection and contracts v0.2 |
 | CTX-E-SELECT-JOINT | M6 | 2.5 | · planned | Joint (h, Δt) selection on measured time |
@@ -189,30 +189,30 @@ CTX-K-GEOMETRY → CTX-K-MESH-GRID → CTX-K-MESH-SIMPLEX → CTX-K-FEM → CTX-
 ## Next
 
 - start CTX-K-GEOMETRY (M1): kernels.mesh: geometric shapes and intersections
-- start CTX-E-ADAPTER (M6): engine: solver family adapter and registry
+- start CTX-E-SELECT-QOI (M6): QoI-driven selection and contracts v0.2
 - start CTX-S-COMMON (M5): solvers.common: extraction and replay of A-C
 - start CTX-F-DATAIO (M0): foundation.io: array, field, mesh and checkpoint files
 - start CTX-F-PERF (M0): Profiling, tracing and performance benchmarks
+- start CTX-E-LEARNED (M6): engine.select: learned strategy predictors in production
 - start CTX-F-PACKAGE (M0): Installation, export, components and hardening presets
 - start CTX-F-CONFIG (M0): foundation.io: configuration schema and command-line parsing
-- start CTX-APP-CLI (M7): CLI
 
 ## Recent events
 
 | Time | Event | Node | Note |
 |---|---|---|---|
+| 2026-12-27T05:35:47+00:00 | glue | CTX-E-ADAPTER | 3c420da64584d880944d094a01b57a7b6aed7e0f37a2434671b364ed6c14c85e |
+| 2026-12-27T05:35:42+00:00 | claim:seal | CTX-E-ADAPTER | CLM-ADAPTER-FALLBACK |
+| 2026-12-27T05:35:41+00:00 | claim:seal | CTX-E-ADAPTER | CLM-ADAPTER-FAMILY |
+| 2026-12-27T05:35:36+00:00 | evidence:pass | CTX-E-ADAPTER | EVD-ADAPTER-REVIEW-5 review by codex |
+| 2026-12-27T05:35:15+00:00 | evidence:pass | CTX-E-ADAPTER | EVD-ADAPTER-RELEASE-CLANG-5 test by claude |
+| 2026-12-27T05:20:23+00:00 | evidence:pass | CTX-E-ADAPTER | EVD-ADAPTER-RELEASE-GCC-5 test by claude |
+| 2026-12-27T05:04:41+00:00 | evidence:pass | CTX-E-ADAPTER | EVD-ADAPTER-DEBUG-CLANG-5 test by claude |
+| 2026-12-27T04:50:14+00:00 | evidence:pass | CTX-E-ADAPTER | EVD-ADAPTER-DEBUG-GCC-5 test by claude |
+| 2026-12-27T04:28:29+00:00 | evidence:pass | CTX-E-ADAPTER | EVD-ADAPTER-REVIEW-4 review by codex |
+| 2026-12-27T04:21:29+00:00 | evidence:fail | CTX-E-ADAPTER | EVD-ADAPTER-DEBUG-CLANG-4 test by claude |
+| 2026-12-27T03:59:08+00:00 | evidence:fail | CTX-E-ADAPTER | EVD-ADAPTER-DEBUG-GCC-4 test by claude |
 | 2026-12-27T03:32:23+00:00 | lead-decision | CTX-OS | Lead decision 2026-12-27 (approved by the lead in the lead's session). CTX-OS is |
 | 2026-12-27T03:32:21+00:00 | status:planned | CTX-K-GEOMETRY |  |
 | 2026-12-27T03:32:19+00:00 | lead-decision | CTX-K-GEOMETRY | Lead decision 2026-12-27 (approved by the lead in the lead's session, in answer  |
-| 2026-12-27T01:39:46+00:00 | glue | CTX-E-API | 2346a063c5ac19c75e0f59303531b60b0cbe330ffb65d1d66459107f5386a2c6 |
-| 2026-12-27T01:39:41+00:00 | claim:seal | CTX-E-API | CLM-SOLVE-END-TO-END |
-| 2026-12-27T01:39:40+00:00 | claim:seal | CTX-E-API | CLM-SOLVE-ENTRY |
-| 2026-12-27T01:37:48+00:00 | evidence:pass | CTX-E-API | EVD-API-RELEASE-CLANG-5 test by claude |
-| 2026-12-27T01:25:02+00:00 | evidence:pass | CTX-E-API | EVD-API-RELEASE-GCC-5 test by claude |
-| 2026-12-27T01:11:03+00:00 | evidence:pass | CTX-E-API | EVD-API-DEBUG-CLANG-5 test by claude |
-| 2026-12-27T00:51:51+00:00 | evidence:pass | CTX-E-API | EVD-API-DEBUG-GCC-5 test by claude |
-| 2026-12-27T00:40:34+00:00 | evidence:pass | CTX-E-API | EVD-API-REVIEW-5 review by codex |
-| 2026-12-27T00:30:10+00:00 | evidence:fail | CTX-E-API | EVD-API-DEBUG-GCC-4 test by claude |
-| 2026-12-27T00:15:13+00:00 | evidence:pass | CTX-E-API | EVD-API-REVIEW-4 review by codex |
-| 2026-12-27T00:08:44+00:00 | evidence:fail | CTX-E-API | EVD-API-REVIEW-3 review by codex |
-| 2026-12-27T00:02:23+00:00 | evidence:fail | CTX-E-API | EVD-API-RELEASE-CLANG-3 test by claude |
+| 2026-12-27T03:22:01+00:00 | evidence:fail | CTX-E-ADAPTER | EVD-ADAPTER-REVIEW-3 review by codex |
