@@ -68,7 +68,7 @@ Updated 2026-12-27 · target IMCE v1.0 by 2027-07-11 (196 calendar days left)
 | CTX-K-SEMIDISCRETE | M3 | 2.5 | ✅ glued | Semidiscrete steppers and IMEX |
 | CTX-K-ESTIMATE-SPACETIME | M4 | 2 | ✅ glued | Coupled space-time error estimate |
 | CTX-REF-D | M0 | 1.5 | ✅ glued | Independent references for D1 and D2 |
-| CTX-K-PHASE-SPACE | M2 | 3 | ⛔ blocked | kernels.phase_space: layout, moments, transport |
+| CTX-K-PHASE-SPACE | M2 | 3 | · planned | kernels.phase_space: layout, moments, transport |
 | CTX-K-AP-COMPOSITIONS | M3 | 3 | · planned | Explicit, IMEX and diffusion-AP compositions |
 | CTX-REF-E | M0 | 3.5 | ✅ glued | References for the extended solver families |
 | CTX-S-ELLIPTIC | M5 | 2.5 | ✅ glued | solvers.elliptic: heterogeneous diffusion |
@@ -94,11 +94,11 @@ Updated 2026-12-27 · target IMCE v1.0 by 2027-07-11 (196 calendar days left)
 | CTX-F-SCALARS | M0 | 2 | ✅ glued | foundation.array: float, complex and read-only views; slices and padding |
 | CTX-F-BLAS23 | M0 | 4 | ✅ glued | foundation.linalg: BLAS levels 2 and 3 on host and cuBLAS |
 | CTX-F-DATAIO | M0 | 3 | · planned | foundation.io: array, field, mesh and checkpoint files |
-| CTX-F-FFT | M0 | 2.5 | ⛔ blocked | foundation.fft: discrete Fourier, cosine and sine transforms |
+| CTX-F-FFT | M0 | 2.5 | · planned | foundation.fft: discrete Fourier, cosine and sine transforms |
 | CTX-F-RANDOM | M0 | 3.5 | ✅ glued | foundation.random: generators, distributions and low-discrepancy sequences |
 | CTX-F-SPARSE | M0 | 5 | ✅ glued | foundation.sparse: formats and Sparse BLAS on host and device |
 | CTX-F-FACTOR | M0 | 4.5 | ✅ glued | foundation.linalg: dense factorisations, least squares, SVD and eigenvalues |
-| CTX-K-LINOP | M1 | 2 | ⛔ blocked | kernels.algebra: linear operator interface |
+| CTX-K-LINOP | M1 | 2 | · planned | kernels.algebra: linear operator interface |
 | CTX-K-DIRECT | M1 | 3 | · planned | kernels.algebra: direct solves with automatic method choice |
 | CTX-K-FDM | M2 | 3.5 | · planned | kernels.space: finite differences in 1D to 3D |
 | CTX-K-FVM | M2 | 4 | · planned | kernels.space: finite volumes, reconstruction, limiters and Riemann fluxes |
@@ -176,12 +176,6 @@ Updated 2026-12-27 · target IMCE v1.0 by 2027-07-11 (196 calendar days left)
 | CTX-H5-DOCS | M8 | 4 | · planned | Theory manual, reference and example gallery |
 | CTX-H4-RELEASE | M8 | 0.5 | · planned | H4: v1.0 release |
 
-## Blocked
-
-- **CTX-F-FFT**: Lead decision needed (A1 providers): wiring the optional FFTW and cuFFT providers requires their entries in docs/dependencies.json (ADR 0016 rule 5), which stales 10 claims of four glued nodes (CTX-DEPS, CTX-F-LINALG, CTX-F-BLAS23, CTX-F-FACTOR; three dependency levels, estimated 12-18 h of re-verification); FFTW is also not installed on the machine (conda-forge or a source build). Options: (a) approve that cascade; (b) first change CTX-OS so a result naming docs/dependencies.json binds only the entries of its own node; (c) narrow A1 to the IMCE transforms and move the providers to a later node. The IMCE transforms (complex, real, DCT/DST I-IV, 1D-3D, host and device) are on blocked/CTX-F-FFT (47e4c70): Codex reviews 1-4 recorded, review 4 with no finding but the providers; no test round recorded yet.
-- **CTX-K-LINOP**: Lead decision needed on finding 5 of EVD-LINOP-REVIEW-1 and EVD-LINOP-REVIEW-2 (returned twice): in-domain data can overflow intermediate quantities (float entries 256 x 2^60 and 255 x -2^60, x = 2^60, alpha = 2^-60 give inf in any plain accumulation). Does the numeric domain rule of docs/OS.md allow the node's acceptance to carry a 'barring overflow or underflow of intermediate quantities' clause, or must every apply path be range-safe (scaled)? The work, with findings 1, 9, 10 and 11 fixed, is on blocked/CTX-K-LINOP (e2052c3).
-- **CTX-K-PHASE-SPACE**: Lead decision needed (same question as CTX-K-LINOP finding 5, PR #87): in-domain data can overflow intermediate quantities of Density and MidpointMoment (review 1 findings 1-2, EVD-PHASE-SPACE-REVIEW-1; returned a second time as N1-N2 of EVD-PHASE-SPACE-REVIEW-2: e.g. 2^24 products 2^1000 overflow a plain sum although the moment over length 2^-500 is 2^500; a two-group scaled sum still overflows on cancellation). Does the numeric domain rule of docs/OS.md allow the claim to carry a "barring overflow or underflow of intermediate quantities" clause, or must every sum be range-safe? Review 1 findings 3-7 are fixed and accepted by review 2; the work with plain sums is on blocked/CTX-K-PHASE-SPACE (5ee39c5); no test round recorded yet.
-
 ## Critical path
 
 CTX-K-GEOMETRY → CTX-K-MESH-GRID → CTX-K-MESH-SIMPLEX → CTX-K-FEM → CTX-K-DG → CTX-K-ESTIMATE-2 → CTX-K-ADAPT → CTX-S-MULTISCALE → CTX-GATE-M5 → CTX-E-CATALOG-2 → CTX-E-SELECT-2 → CTX-E-RUN-2 → CTX-GATE-M6 → CTX-WEB-ODE → CTX-WEB-ELLIPTIC → CTX-WEB-SPACETIME → CTX-WEB-KINETIC → CTX-WEB-2 → CTX-GATE-M7 → CTX-H1-HELDOUT → CTX-H3-DOCS → CTX-H5-DOCS → CTX-H4-RELEASE
@@ -189,18 +183,24 @@ CTX-K-GEOMETRY → CTX-K-MESH-GRID → CTX-K-MESH-SIMPLEX → CTX-K-FEM → CTX-
 ## Next
 
 - start CTX-K-GEOMETRY (M1): kernels.mesh: geometric shapes and intersections
+- start CTX-K-LINOP (M1): kernels.algebra: linear operator interface
+- start CTX-F-FFT (M0): foundation.fft: discrete Fourier, cosine and sine transforms
+- start CTX-K-PHASE-SPACE (M2): kernels.phase_space: layout, moments, transport
 - start CTX-E-SELECT-QOI (M6): QoI-driven selection and contracts v0.2
 - start CTX-S-COMMON (M5): solvers.common: extraction and replay of A-C
 - start CTX-F-DATAIO (M0): foundation.io: array, field, mesh and checkpoint files
 - start CTX-F-PERF (M0): Profiling, tracing and performance benchmarks
-- start CTX-E-LEARNED (M6): engine.select: learned strategy predictors in production
-- start CTX-F-PACKAGE (M0): Installation, export, components and hardening presets
-- start CTX-F-CONFIG (M0): foundation.io: configuration schema and command-line parsing
 
 ## Recent events
 
 | Time | Event | Node | Note |
 |---|---|---|---|
+| 2026-12-27T07:08:00+00:00 | status:planned | CTX-F-FFT |  |
+| 2026-12-27T07:07:59+00:00 | status:planned | CTX-K-PHASE-SPACE |  |
+| 2026-12-27T07:07:59+00:00 | lead-decision | CTX-F-FFT | Lead decision 2026-12-27 (approved by the lead; rules merged with CTX-OS in PR # |
+| 2026-12-27T07:07:58+00:00 | lead-decision | CTX-K-PHASE-SPACE | Lead decision 2026-12-27 (approved by the lead; rules merged with CTX-OS in PR # |
+| 2026-12-27T07:07:58+00:00 | status:planned | CTX-K-LINOP |  |
+| 2026-12-27T07:07:57+00:00 | lead-decision | CTX-K-LINOP | Lead decision 2026-12-27 (approved by the lead; rules merged with CTX-OS in PR # |
 | 2026-12-27T06:44:13+00:00 | glue | CTX-OS | 6c3568e604699cc773d2955f60ccef1e38696dcbe799ba7fc1431bddab3d4e1c |
 | 2026-12-27T06:44:07+00:00 | claim:seal | CTX-OS | CLM-OS-CI |
 | 2026-12-27T06:44:06+00:00 | claim:seal | CTX-OS | CLM-OS-REFUSALS |
@@ -210,9 +210,3 @@ CTX-K-GEOMETRY → CTX-K-MESH-GRID → CTX-K-MESH-SIMPLEX → CTX-K-FEM → CTX-
 | 2026-12-27T06:40:32+00:00 | evidence:pass | CTX-OS | EVD-OS-VALIDATE-131 test by claude |
 | 2026-12-27T06:39:29+00:00 | narrowed-claim | CTX-OS | Review 3 (EVD-OS-REVIEW-130) returned F70 a second time (history simplification  |
 | 2026-12-27T06:38:34+00:00 | evidence:fail | CTX-OS | EVD-OS-REVIEW-130 review by codex |
-| 2026-12-27T06:37:59+00:00 | evidence:pass | CTX-OS | EVD-OS-TESTS-129 test by claude |
-| 2026-12-27T06:34:46+00:00 | evidence:pass | CTX-OS | EVD-OS-VALIDATE-129 test by claude |
-| 2026-12-27T06:25:59+00:00 | evidence:fail | CTX-OS | EVD-OS-REVIEW-128 review by codex |
-| 2026-12-27T06:24:37+00:00 | evidence:pass | CTX-OS | EVD-OS-TESTS-127 test by claude |
-| 2026-12-27T06:21:42+00:00 | evidence:pass | CTX-OS | EVD-OS-VALIDATE-127 test by claude |
-| 2026-12-27T06:06:14+00:00 | evidence:fail | CTX-OS | EVD-OS-REVIEW-126 review by codex |
