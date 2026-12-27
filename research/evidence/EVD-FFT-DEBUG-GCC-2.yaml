@@ -1,0 +1,42 @@
+kind: Evidence
+id: EVD-FFT-DEBUG-GCC-2
+type: test
+by: claude
+verdict: fail
+commit: 59041e2a36399de90263671501569cd3be35ba52
+command: rm -rf build/cpu-debug-g++-15 && export CXX=g++-15 && cmake --preset cpu-debug
+  -DIMCE_REQUIRE_DOXYGEN=ON && cmake --build --preset cpu-debug && ctest --preset
+  cpu-debug --timeout 7200 && ctest --test-dir build/cpu-debug-g++-15 --timeout
+  7200 -R '^imce[.]foundation[.]fft[.]' -V
+recorded_at: '2026-12-27T17:14:23+00:00'
+sources:
+- path: .imce-evidence/CTX-F-FFT/debug-gcc-2.log
+  sha256: 834923de672bc931973bdd015b788e5441070007d412d3e4d76584bc75aec5dc
+  size: 165438
+  excerpt: "  ImceExpect: expected success, got exit status 1\n99% tests passed,\
+    \ 2 tests failed out of 477\nLabel Time Summary:\narchitecture    = 120.06 sec*proc\
+    \ (30 tests)\nbuild           = 9920.73 sec*proc (139 tests)\ncapabilities \
+    \   =  14.75 sec*proc (3 tests)\ndocs            =   2.89 sec*proc (42 tests)\n\
+    engine          = 381.49 sec*proc (40 tests)\nfoundation      = 319.91 sec*proc\
+    \ (142 tests)\nkernels         = 996.23 sec*proc (71 tests)\nonce          \
+    \  = 9860.14 sec*proc (57 tests)\npolicy          = 9920.73 sec*proc (139 tests)\n\
+    solvers         = 132.44 sec*proc (16 tests)\nTotal Test time (real) = 838.62\
+    \ sec\nThe following tests FAILED:\n\t312 - imce.build.tidy (Failed)       \
+    \                   build once policy\n\t332 - imce.build.fixture_passes (Failed)\
+    \                build policy\nErrors while running CTest\n== imce-os remote\
+    \ 5ac2412e260d498ee295c18030e03f13 exit 8\n== imce-os remote: exit status 8,\
+    \ inputs digest a9f16832cd42be1360e0d8b9bc94806bd736cbdb69249383e941a6e8c5786d1d\
+    \ on the host before and after"
+tested_inputs:
+  foundation: 709620e0bcd1daea10ced64cfcbb74dddf42334531033ab59a77233b82b58802
+  foundation/fft: 1203d81940da31d102ca90d2226d0e4d45075841dd23831d157dbec4fbdc3778
+  research/interfaces/fft.json: edbf2339ab2839a1414ea9e48d11f12037f7c96cfd4388e6360cb78daf0b2f49
+supports:
+- CLM-FFT-TRANSFORMS
+claim_specs:
+  CLM-FFT-TRANSFORMS: 8b2129c6cfb35ce50e03055037e2690eec882e1bf3d707e96ef8ff9dc73b0bf5
+config: gcc-15
+input_exports:
+  CTX-F-SCALARS: 864e48f95cf8384618937eeacbe8454e7667ee721970921ddc7ef1a605470b86
+  CTX-F-EXEC-2: de89db2ba4600fdd34456ed22dfb6fa851bf6359d123b8fbf08343f78915a633
+subject: 536bf1e333ebad76c69d3dc8bb31f0fe480e2f9fb5032e1500465ebbdad87ba6
