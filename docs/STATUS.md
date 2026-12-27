@@ -6,11 +6,11 @@ Updated 2026-12-27 · target IMCE v1.0 by 2027-07-11 (196 calendar days left)
 
 | Measure | Value |
 |---|---|
-| Work glued | 107 of 394 node-days (27 %) |
-| Nodes glued | 51 of 145 |
+| Work glued | 110 of 394 node-days (28 %) |
+| Nodes glued | 52 of 145 |
 | Remaining critical path | 68 node-days |
-| Remaining work over 3 parallel lanes | 95.7 days |
-| Forecast | on track (95.7 of 196 days, node-day estimates) |
+| Remaining work over 3 parallel lanes | 94.7 days |
+| Forecast | on track (94.7 of 196 days, node-day estimates) |
 
 ## Gates
 
@@ -18,7 +18,7 @@ Updated 2026-12-27 · target IMCE v1.0 by 2027-07-11 (196 calendar days left)
 |---|---|---|---|---|
 | M0 Foundation layer, contracts, references and trusted workflow | 2027-01-17 | COV-M0 | 29/33 | no |
 | M1 Kernels I: meshes, quadrature, algebra and optimisation | 2027-02-14 | COV-M1 | 5/18 | no |
-| M2 Kernels II: bases and spatial discretisations in 1D to 3D | 2027-03-14 | COV-M2 | 2/14 | no |
+| M2 Kernels II: bases and spatial discretisations in 1D to 3D | 2027-03-14 | COV-M2 | 3/14 | no |
 | M3 Kernels III: time integration and device-resident kernels | 2027-03-28 | COV-M3 | 2/12 | no |
 | M4 Kernels IV: estimation, adaptivity, multiscale, reduction and uncertainty | 2027-04-25 | COV-M4 | 3/13 | no |
 | M5 Solver layer | 2027-05-23 | COV-M5 | 3/18 | no |
@@ -68,7 +68,7 @@ Updated 2026-12-27 · target IMCE v1.0 by 2027-07-11 (196 calendar days left)
 | CTX-K-SEMIDISCRETE | M3 | 2.5 | ✅ glued | Semidiscrete steppers and IMEX |
 | CTX-K-ESTIMATE-SPACETIME | M4 | 2 | ✅ glued | Coupled space-time error estimate |
 | CTX-REF-D | M0 | 1.5 | ✅ glued | Independent references for D1 and D2 |
-| CTX-K-PHASE-SPACE | M2 | 3 | · planned | kernels.phase_space: layout, moments, transport |
+| CTX-K-PHASE-SPACE | M2 | 3 | ✅ glued | kernels.phase_space: layout, moments, transport |
 | CTX-K-AP-COMPOSITIONS | M3 | 3 | · planned | Explicit, IMEX and diffusion-AP compositions |
 | CTX-REF-E | M0 | 3.5 | ✅ glued | References for the extended solver families |
 | CTX-S-ELLIPTIC | M5 | 2.5 | ✅ glued | solvers.elliptic: heterogeneous diffusion |
@@ -186,7 +186,7 @@ CTX-K-MESH-GRID → CTX-K-MESH-SIMPLEX → CTX-K-FEM → CTX-K-DG → CTX-K-ESTI
 - start CTX-K-QUAD-2 (M1): kernels.quadrature: the full rule set
 - start CTX-K-KRYLOV (M1): kernels.algebra: Krylov solvers
 - start CTX-K-DIRECT (M1): kernels.algebra: direct solves with automatic method choice
-- start CTX-K-PHASE-SPACE (M2): kernels.phase_space: layout, moments, transport
+- start CTX-K-AP-COMPOSITIONS (M3): Explicit, IMEX and diffusion-AP compositions
 - start CTX-E-SELECT-QOI (M6): QoI-driven selection and contracts v0.2
 - start CTX-S-COMMON (M5): solvers.common: extraction and replay of A-C
 - start CTX-F-DATAIO (M0): foundation.io: array, field, mesh and checkpoint files
@@ -195,6 +195,12 @@ CTX-K-MESH-GRID → CTX-K-MESH-SIMPLEX → CTX-K-FEM → CTX-K-DG → CTX-K-ESTI
 
 | Time | Event | Node | Note |
 |---|---|---|---|
+| 2026-12-27T21:18:13+00:00 | glue | CTX-K-PHASE-SPACE | 46848946445aaf10e4b2bc90ef1c0e551ba07a57d5572a0ba503eb7e8eaf0ca9 |
+| 2026-12-27T21:18:11+00:00 | claim:seal | CTX-K-PHASE-SPACE | CLM-PHASE-SPACE-TRANSPORT |
+| 2026-12-27T21:17:20+00:00 | evidence:pass | CTX-K-PHASE-SPACE | EVD-PHASE-SPACE-RELEASE-CLANG-1 test by claude |
+| 2026-12-27T20:58:20+00:00 | evidence:pass | CTX-K-PHASE-SPACE | EVD-PHASE-SPACE-RELEASE-GCC-1 test by claude |
+| 2026-12-27T20:39:30+00:00 | evidence:pass | CTX-K-PHASE-SPACE | EVD-PHASE-SPACE-DEBUG-CLANG-1 test by claude |
+| 2026-12-27T20:11:40+00:00 | evidence:pass | CTX-K-PHASE-SPACE | EVD-PHASE-SPACE-DEBUG-GCC-1 test by claude |
 | 2026-12-27T19:44:45+00:00 | glue | CTX-F-FFT | 3cbd4300be2e2e7fb5ef03fb58db73503e798ddc4551fdaf7e381190380c68fd |
 | 2026-12-27T19:44:40+00:00 | claim:seal | CTX-F-FFT | CLM-FFT-TRANSFORMS |
 | 2026-12-27T19:37:28+00:00 | evidence:pass | CTX-F-FFT | EVD-FFT-FFTW-4 test by claude |
@@ -203,10 +209,4 @@ CTX-K-MESH-GRID → CTX-K-MESH-SIMPLEX → CTX-K-FEM → CTX-K-DG → CTX-K-ESTI
 | 2026-12-27T19:11:10+00:00 | evidence:pass | CTX-F-FFT | EVD-FFT-RELEASE-GCC-4 test by claude |
 | 2026-12-27T18:51:39+00:00 | evidence:pass | CTX-F-FFT | EVD-FFT-DEBUG-CLANG-4 test by claude |
 | 2026-12-27T18:23:28+00:00 | evidence:pass | CTX-F-FFT | EVD-FFT-DEBUG-GCC-4 test by claude |
-| 2026-12-27T17:59:27+00:00 | evidence:pass | CTX-F-FFT | EVD-FFT-REVIEW-9 review by codex |
-| 2026-12-27T17:59:18+00:00 | evidence:pass | CTX-F-FFT | EVD-FFT-CUFFT-3 test by claude |
-| 2026-12-27T17:57:31+00:00 | evidence:pass | CTX-F-FFT | EVD-FFT-DEVICE-5 test by claude |
-| 2026-12-27T17:54:33+00:00 | evidence:fail | CTX-F-FFT | EVD-FFT-REVIEW-8 review by codex |
-| 2026-12-27T17:52:20+00:00 | evidence:pass | CTX-F-FFT | EVD-FFT-DEVICE-4 test by claude |
-| 2026-12-27T17:14:23+00:00 | evidence:fail | CTX-F-FFT | EVD-FFT-DEBUG-GCC-2 test by claude |
-| 2026-12-27T17:14:15+00:00 | evidence:pass | CTX-F-FFT | EVD-FFT-DEVICE-3 test by claude |
+| 2026-12-27T18:01:16+00:00 | evidence:pass | CTX-K-PHASE-SPACE | EVD-PHASE-SPACE-DEVICE-1 device by claude |
