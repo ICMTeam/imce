@@ -367,19 +367,27 @@ TYPED_TEST(CompositeOperatorsTest, NestedScalarRefusalsComeBeforeAnyWork) {
 TYPED_TEST(CompositeOperatorsTest,
            FailedOperandDiagonalLeavesTheDiagonalUnchanged) {
   // A sum and a block-diagonal operator whose second operand is a callback
-  // that cannot be applied: its probed diagonal fails after the first
-  // operand's diagonal exists, and d keeps its values.
+  // without a diagonal function: its first probing application succeeds
+  // (it applies the first operand) and its second fails, after the first
+  // operand's diagonal exists. The callback's Status comes back unchanged
+  // and d keeps its values.
   using T = TypeParam;
   for (const MemorySpace space : Spaces()) {
     Array<T, 2> storage = DenseArray<T>(Shifted(Exact(2, 2), 1), space);
     Result<DenseOperator<T>> unit = MakeDenseOperator<T>(storage.view());
+    ASSERT_TRUE(unit.ok());
+    int calls = 0;
+    const LinearOperator<T>* first = &*unit;
     Result failing = MakeCallbackOperator<T>(
         2, 2, space,
-        [](Transpose /*trans*/, const ReadOnlyArrayView<T, 1>& /*x*/,
-           const ArrayView<T, 1>& /*y*/) {
-          return Status(ErrorCode::kProvider, "cannot apply");
+        [first, &calls](Transpose trans, const ReadOnlyArrayView<T, 1>& x,
+                        const ArrayView<T, 1>& y) {
+          if (++calls == 2) {
+            return Status(ErrorCode::kProvider, "cannot apply");
+          }
+          return first->Apply(trans, T{1}, x, T{0}, y);
         });
-    ASSERT_TRUE(unit.ok() && failing.ok());
+    ASSERT_TRUE(failing.ok());
     Result<SumOperator<T>> sum =
         MakeSumOperator<T>(T{1}, *unit, T{1}, *failing);
     const std::vector<index_t> sizes{2, 2};
@@ -389,11 +397,75 @@ TYPED_TEST(CompositeOperatorsTest,
         MakeBlockOperator<T>(space, sizes, sizes, blocks);
     ASSERT_TRUE(sum.ok() && block.ok());
     Array<T, 1> d = Vector<T>({T{7}, T{8}}, space);
-    EXPECT_EQ(sum->Diagonal(d.view()).code(), ErrorCode::kProvider);
+    const Status summed = sum->Diagonal(d.view());
+    EXPECT_EQ(summed.code(), ErrorCode::kProvider);
+    EXPECT_EQ(summed.message(), "cannot apply");
+    EXPECT_EQ(calls, 2);
     EXPECT_EQ(Fetch(d), (std::vector<T>{T{7}, T{8}}));
+    calls = 0;
     Array<T, 1> d4 = Vector<T>({T{7}, T{8}, T{9}, T{10}}, space);
-    EXPECT_EQ(block->Diagonal(d4.view()).code(), ErrorCode::kProvider);
+    const Status blocked = block->Diagonal(d4.view());
+    EXPECT_EQ(blocked.code(), ErrorCode::kProvider);
+    EXPECT_EQ(blocked.message(), "cannot apply");
+    EXPECT_EQ(calls, 2);
     EXPECT_EQ(Fetch(d4), (std::vector<T>{T{7}, T{8}, T{9}, T{10}}));
+  }
+}
+
+TYPED_TEST(CompositeOperatorsTest, OperandsApplySkipsAreNotScaleChecked) {
+  // CheckScale() descends only where Apply() works. With alpha = 2^E:
+  // P = (2 A + B) R with A, B of 1 x 0 and R of 0 x 1 is the 1 x 1 zero
+  // matrix; untransposed its outer factor has an empty inner extent, and
+  // transposed its factors have empty outputs or inner extents, so P x = 0
+  // although 2 alpha is outside the domain. S = 0 Q + I, with
+  // Q = C (2^E (C + 2 I) + C), applies Q with 0, so I x comes back
+  // although Q itself refuses every application untransposed. No callback
+  // is called.
+  using T = TypeParam;
+  constexpr int kEnd = std::is_same_v<T, double> ? 500 : 60;
+  const T alpha = std::ldexp(T{1}, kEnd);
+  for (const MemorySpace space : Spaces()) {
+    int calls = 0;
+    Result a = MakeCallbackOperator<T>(1, 0, space, Counting<T>{&calls, space});
+    Result b = MakeCallbackOperator<T>(1, 0, space, Counting<T>{&calls, space});
+    Result r = MakeCallbackOperator<T>(0, 1, space, Counting<T>{&calls, space});
+    ASSERT_TRUE(a.ok() && b.ok() && r.ok());
+    Result<SumOperator<T>> left = MakeSumOperator<T>(T{2}, *a, T{1}, *b);
+    ASSERT_TRUE(left.ok());
+    Result<ProductOperator<T>> empty = MakeProductOperator<T>(*left, *r);
+    ASSERT_TRUE(empty.ok());
+    for (const Transpose trans : {Transpose::kNo, Transpose::kTranspose}) {
+      Array<T, 1> x = Vector<T>({T{1}}, space);
+      Array<T, 1> y = Vector<T>({T{7}}, space);
+      EXPECT_TRUE(empty->Apply(trans, alpha, x.view(), T{0}, y.view()).ok());
+      EXPECT_EQ(Fetch(y), (std::vector<T>{T{0}}));
+    }
+
+    Result c = MakeCallbackOperator<T>(2, 2, space, Counting<T>{&calls, space});
+    ASSERT_TRUE(c.ok());
+    Result<ShiftOperator<T>> shift = MakeShiftOperator<T>(*c, T{2});
+    ASSERT_TRUE(shift.ok());
+    Result<SumOperator<T>> wide = MakeSumOperator<T>(alpha, *shift, T{1}, *c);
+    ASSERT_TRUE(wide.ok());
+    Result<ProductOperator<T>> q = MakeProductOperator<T>(*c, *wide);
+    ASSERT_TRUE(q.ok());
+    Array<T, 2> storage = DenseArray<T>(Shifted(Exact(2, 2), 1), space);
+    Result<DenseOperator<T>> unit = MakeDenseOperator<T>(storage.view());
+    ASSERT_TRUE(unit.ok());
+    Result<SumOperator<T>> s = MakeSumOperator<T>(T{0}, *q, T{1}, *unit);
+    ASSERT_TRUE(s.ok());
+    for (const Transpose trans : {Transpose::kNo, Transpose::kTranspose}) {
+      Array<T, 1> x = Vector<T>({T{1}, T{-1}}, space);
+      Array<T, 1> y = Vector<T>({T{7}, T{8}}, space);
+      EXPECT_TRUE(s->Apply(trans, T{1}, x.view(), T{0}, y.view()).ok());
+      EXPECT_EQ(Fetch(y), (std::vector<T>{T{1}, T{-1}}));
+    }
+    Array<T, 1> x = Vector<T>({T{1}, T{-1}}, space);
+    Array<T, 1> y = Vector<T>({T{7}, T{8}}, space);
+    EXPECT_EQ(q->Apply(Transpose::kNo, T{1}, x.view(), T{0}, y.view()).code(),
+              ErrorCode::kInvalidArgument);
+    EXPECT_EQ(Fetch(y), (std::vector<T>{T{7}, T{8}}));
+    EXPECT_EQ(calls, 0);
   }
 }
 

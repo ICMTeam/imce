@@ -444,7 +444,10 @@ class LinearOperator {
    * @brief Refuses an @f$\alpha@f$ for which Apply() with `trans` would
    *   form a scalar outside the numeric domain: @f$\alpha@f$ itself, and
    *   for a composite every scalar it forms from @f$\alpha@f$ in that
-   *   orientation and, recursively, those its operands would form.
+   *   orientation and, recursively, those its operands would form. Where
+   *   Apply() does no work on the operator (@f$\alpha = 0@f$, or an empty
+   *   output or inner extent of @f$\mathrm{op}(A)@f$), only @f$\alpha@f$
+   *   itself is checked, so an operand Apply() skips is not checked.
    * @param[in] trans @f$\mathrm{op}@f$, as for Apply().
    * @param[in] alpha @f$\alpha@f$.
    * @return OK, or ErrorCode::kInvalidArgument.
@@ -455,7 +458,13 @@ class LinearOperator {
     if (!own.ok()) {
       return own;
     }
-    return ScaleChecked(trans != Transpose::kNo, alpha);
+    const bool transpose = trans != Transpose::kNo;
+    const index_t outer = transpose ? cols_ : rows_;
+    const index_t inner = transpose ? rows_ : cols_;
+    if (alpha == T{0} || outer == 0 || inner == 0) {
+      return Status::Ok();
+    }
+    return ScaleChecked(transpose, alpha);
   }
 
   /**

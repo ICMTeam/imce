@@ -315,6 +315,7 @@ TYPED_TEST(MatrixOperatorsTest, FailedProbeLeavesTheDiagonalUnchanged) {
     Array<T, 1> d = Vector<T>({T{7}, T{8}, T{9}}, space);
     const Status status = op->Diagonal(d.view());
     EXPECT_EQ(status.code(), ErrorCode::kProvider);
+    EXPECT_EQ(status.message(), "second application failed");
     EXPECT_EQ(calls, 2);
     EXPECT_EQ(Fetch(d), (std::vector<T>{T{7}, T{8}, T{9}}));
   }

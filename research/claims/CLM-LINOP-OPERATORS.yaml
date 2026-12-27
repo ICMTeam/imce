@@ -37,9 +37,10 @@ statement: 'kernels/algebra/operator gives solvers one interface, LinearOperator
   block; a 3 x 3 grid of rows (1, 2) and columns (2, 1) and the 2 x 2 identity as two 1 x
   2 block rows, whose diagonals are probed; and a block operator of a sum, a product of a
   callback and a sparse operator and a shift, and a sum of it with itself. A failing callback''s
-  Status is returned unchanged with y or d unchanged, also when the second application of
-  a probed diagonal fails, and when the diagonal of the second operand of a sum or of a
-  block-diagonal operator fails after the first one''s was formed. Each refusal has a test that leaves the output unchanged: Apply
+  Status is returned unchanged (code and message compared) with y or d unchanged, also when
+  the second application of a probed diagonal fails, and when the diagonal of the second
+  operand of a sum or of a block-diagonal operator, a callback probed whose second application
+  fails, fails after the first one''s was formed. Each refusal has a test that leaves the output unchanged: Apply
   refuses a Transpose outside its enumerators, alpha or beta outside the numeric domain (NaN,
   infinities, +-2^(E+1), +-2^(-E-1) and the smallest subnormal, E = 500 for double and 60
   for float, while 0, 2^E and 2^-E are accepted) and x and y whose memory spans overlap (also
@@ -60,7 +61,10 @@ statement: 'kernels/algebra/operator gives solvers one interface, LinearOperator
   sigma of a shift, and a shift by 2 with alpha = 2^E nested in a sum and a block operator, and in a product
   only where it is the outer factor, applied with alpha (I (I + 2 I) is applied untransposed
   with alpha = 2^E, giving 3 alpha x, and refused transposed, and the swapped product the other
-  way round); MakeSparseOperator refuses a matrix whose transpose''s offsets would overflow
+  way round), and only where Apply works on the operand: an operand Apply skips (alpha =
+  0, an empty output or inner extent) is not checked ((2 A + B) R with A and B of 1 x 0 and
+  R of 0 x 1, applied with alpha = 2^E in both orientations, gives 0, and 0 Q + I applies
+  I where Q = C (2^E (C + 2 I) + C) alone is refused, none of the callbacks called); MakeSparseOperator refuses a matrix whose transpose''s offsets would overflow
   index_t (an empty 1 x max matrix) with kOverflow and leaves it unchanged. research/interfaces/operator.json
   lists the module, context, scalars, headers, the interface class, its methods (exactly the inventory of public
   members Apply, Diagonal, CheckScale, SharesMemoryWith, rows, cols and space), the types
