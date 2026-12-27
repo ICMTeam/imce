@@ -92,21 +92,30 @@
  *
  * **The relaxation ODE.** OdeFamily is the family of RunOde(): its
  * candidates are those of SelectOde() (levels N and 2N, the steps of
- * `attempt_started` N), its solves those of Solve() of solvers.ode, its
+ * `attempt_started` N; admissible if neither unstable nor inapplicable and
+ * its card names a method of solvers.ode), its solves those of Solve() of
+ * solvers.ode, its
  * estimate global step doubling per target as in RunOde(), and its
  * refinement the retry rule of RunOde() (the smallest N' of the ladder
  * whose scaled estimates are within every tolerance, or 2N when an
  * estimate is unavailable, among the candidates that are neither unstable
- * nor inapplicable). On a request for which SelectOde() chooses a
- * candidate or some candidate has a prediction, RunFamily() of an OdeFamily
- * gives, through ToOdeRunResult(), the result of RunOde(); on a request for
- * which no candidate has a prediction (SelectExclusion::
- * kOutsideCalibration), where RunOde() reports infeasible, it falls back to
- * bounded refinement.
+ * nor inapplicable). RunOdeFamily() is RunOde() through the adapter: on a
+ * request for which SelectOde() chooses a candidate or some candidate has
+ * a prediction it returns the result of RunOde(). On a request for which
+ * no candidate has a prediction (SelectExclusion::kOutsideCalibration),
+ * where RunOde() reports infeasible, RunFamily() of an OdeFamily falls back
+ * to bounded refinement instead.
  *
- * **Callbacks (R11).** OdeFamily::Create() copies the cards and the
- * request; the family reads only its copies. The sink receives a copy of
- * each event and nothing it does is read back.
+ * **Inputs, callbacks and time (R10, R11).** RunFamily() copies the
+ * request and the descriptor's weights and tolerances after its first clock
+ * reading, before the first event; OdeFamily::Create() copies the cards and
+ * the request, and the family reads only its copies. A caller that prepares
+ * a family for one request reads the clock first and passes that reading
+ * as FamilyControl::start, so the preparation is charged to the request
+ * (to selection, as RunOde() charges its copy), as RunOdeFamily() does. The
+ * sink receives a copy of each event and nothing it does is read back. A
+ * predicted time that is unbounded, or beyond the range of Nanoseconds,
+ * never fits the budget.
  *
  * No function throws. A failed allocation is reported as
  * ErrorCode::kAllocation.
@@ -419,6 +428,9 @@ struct FamilyControl {
   const RunCancellation* cancellation = nullptr;
   /// The event sink.
   RunEventSink sink;
+  /// The request's first clock reading, taken by the caller before it
+  /// prepared the family; when none, RunFamily() reads the clock first.
+  std::optional<Nanoseconds> start;
 };
 
 /**
@@ -502,15 +514,18 @@ struct FamilyRunResult {
  *   wall time is not finite and positive or its memory is zero, the
  *   refinement limit is not in 1..kFamilyRefinementLimit, or the
  *   descriptor has more than kFamilyWorkCounters counters, a weight count
- *   different from its counter count, a weight not finite and
- *   non-negative, no tolerance or a tolerance not finite and positive;
- *   the family's refusal from `Candidates`, after `request_started`;
- *   kInternal if the family breaks its contract (a chosen, refined or
- *   started candidate out of range, inadmissible or without levels, a
- *   level out of range, estimates not one per target, or an estimate that
- *   returns Ok after a failed FamilySolves::Require()), or if the clock
- *   goes back; kOverflow if a work count or a time would overflow; an
- *   error a family operation returns; or kAllocation.
+ *   different from its counter count or a weight not finite and
+ *   non-negative; kInvalidArgument after `request_started` and its safe
+ *   point (where RunOde()'s selection checks its targets) if there is no
+ *   tolerance or a tolerance is not finite and positive; the family's
+ *   refusal from `Candidates`, after `request_started`; kInternal if the
+ *   family breaks its contract (a chosen, refined or started candidate out
+ *   of range, inadmissible or without levels, a level out of range,
+ *   estimates not one per target, estimates returned without every level
+ *   of the attempt solved (R8), or an estimate that returns Ok after a
+ *   failed FamilySolves::Require()), or if the clock goes back; kOverflow if a
+ * work count or a time would overflow; an error a family operation returns; or
+ * kAllocation.
  * @note Not thread-safe for one family or sink; runs on the host only.
  * @ingroup imce_engine
  */
@@ -621,22 +636,32 @@ class OdeFamily final : public SolverFamily {
 };
 
 /**
- * @brief The result of RunFamily() on an OdeFamily as the result of
- *   RunOde().
- * @param[in] family The family that was run.
- * @param[in] result Its result.
- * @return The OdeRunResult with the same selection, attempts (their works
+ * @brief RunOde() through the adapter: RunFamily() of an OdeFamily made
+ *   for the request, its result as the result of RunOde().
+ *
+ * It reads the clock first, makes the family (copying the cards and the
+ * request) and passes that reading as FamilyControl::start, so the copy is
+ * charged as in RunOde(); the step observer of `control` is the family's.
+ * @param[in] cards The method cards.
+ * @param[in] request The request.
+ * @param[in] control The clock, the cancellation flag, the sink and the
+ *   step observer.
+ * @return The OdeRunResult with the selection, the attempts (their works
  *   split back into TimeWork, ObserveWork and EstimateWork; the values of
- *   OdeFamily::attempts()), retry decision of the first attempt, events,
- *   state, evidence, verdicts and charges; kUnsupported if the basis is
- *   FamilyBasis::kNoPrediction or there are more than two attempts (no
- *   result of RunOde() has them); kInvalidArgument if the result does not
- *   belong to the family; kAllocation.
- * @note Thread-safe for distinct arguments; runs on the host only.
+ *   OdeFamily::attempts()), the retry decision of the first attempt, the
+ *   events, state, evidence, verdicts and charges; the refusals of RunOde()
+ *   (kInvalidArgument for the budget, before any reading of the clock, and
+ *   for a `sampled_max` target without observation times; SelectOde()'s
+ *   after `request_started`); kUnsupported if no candidate has a prediction
+ *   and the run fell back to bounded refinement (RunOde() has no such
+ *   result: use RunFamily()); the other errors of RunFamily().
+ * @note Not thread-safe for one sink or step observer; runs on the host
+ *   only.
  * @ingroup imce_engine
  */
-[[nodiscard]] Result<OdeRunResult> ToOdeRunResult(
-    const OdeFamily& family, const FamilyRunResult& result) noexcept;
+[[nodiscard]] Result<OdeRunResult> RunOdeFamily(
+    std::span<const MethodCard> cards, const OdeRunRequest& request,
+    const RunControl& control) noexcept;
 
 }  // namespace imce
 

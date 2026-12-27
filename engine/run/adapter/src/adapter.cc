@@ -53,7 +53,7 @@ double Seconds(Nanoseconds time) {
   return static_cast<double>(time.count()) / 1e9;
 }
 
-Status CheckDescriptor(const FamilyDescriptor& descriptor) {
+Status CheckWork(const FamilyDescriptor& descriptor) {
   if (descriptor.counters.size() > kFamilyWorkCounters ||
       descriptor.weights.size() != descriptor.counters.size()) {
     return Status(ErrorCode::kInvalidArgument,
@@ -66,6 +66,10 @@ Status CheckDescriptor(const FamilyDescriptor& descriptor) {
                     "non-negative");
     }
   }
+  return Status::Ok();
+}
+
+Status CheckTolerances(const FamilyDescriptor& descriptor) {
   if (descriptor.tolerances.empty()) {
     return Status(ErrorCode::kInvalidArgument,
                   "engine.run.adapter: there is no target");
@@ -84,14 +88,13 @@ Status CheckDescriptor(const FamilyDescriptor& descriptor) {
 class Runner final : public FamilySolves {
  public:
   Runner(SolverFamily& family, const FamilyRequest& request,
-         const FamilyControl& control, FamilyDescriptor descriptor,
-         FamilyRunResult& result)
+         const FamilyControl& control, FamilyRunResult& result)
       : family_(family),
         request_(request),
         clock_(control.clock != nullptr ? *control.clock : SteadyClock()),
+        given_start_(control.start),
         cancellation_(control.cancellation),
         sink_(control.sink),
-        descriptor_(descriptor),
         result_(result),
         limit_seconds_(request.budget.wall_time_seconds) {}
   Runner(const Runner&) = delete;
@@ -104,6 +107,8 @@ class Runner final : public FamilySolves {
   Status Require(std::size_t level) noexcept override;
 
  private:
+  // The first reading, then the copy of the descriptor's numbers.
+  Status Start();
   Status Read(RunPhase phase);
   Status Emit(RunEventKind kind, std::uint64_t steps);
   Status Publish(RunEventKind kind, RunPhase phase, std::uint64_t steps = 0);
@@ -128,11 +133,16 @@ class Runner final : public FamilySolves {
   Status RefineOrFinish();
 
   SolverFamily& family_;
-  const FamilyRequest& request_;
+  // A copy: a callback cannot change the request.
+  FamilyRequest request_;
   const Clock& clock_;
+  std::optional<Nanoseconds> given_start_;
   const RunCancellation* cancellation_;
   RunEventSink sink_;
+  // The descriptor, its weights and tolerances pointing to the copies below.
   FamilyDescriptor descriptor_;
+  std::vector<double> weights_;
+  std::vector<double> tolerances_;
   FamilyRunResult& result_;
   double limit_seconds_;
   std::uint32_t limit_ = 1;
@@ -238,7 +248,9 @@ std::optional<Nanoseconds> Runner::PredictRemaining(
 }
 
 bool Runner::Fits(Nanoseconds more) const {
-  if (more > Nanoseconds(kMaxNs) - last_) {
+  // kMaxNs stands for an unbounded prediction (or one beyond the range of
+  // Nanoseconds): it never fits.
+  if (more == Nanoseconds(kMaxNs) || more > Nanoseconds(kMaxNs) - last_) {
     return false;
   }
   return Seconds(last_ + more) <= limit_seconds_;
@@ -460,6 +472,15 @@ Status Runner::Attempt(std::size_t candidate_index) {
   if (estimates.size() != descriptor_.tolerances.size()) {
     return Broken("engine.run.adapter: the estimates are not one per target");
   }
+  // Only estimates of realised solves count (R8): every level of the
+  // attempt, the delivered one included, must have been solved.
+  for (const bool solved : solved_) {
+    if (!solved) {
+      return Broken(
+          "engine.run.adapter: an estimate without every solve of the "
+          "attempt");
+    }
+  }
   attempt.estimates = std::move(estimates);
   if (Status published =
           Publish(RunEventKind::kEstimated, RunPhase::kEstimation);
@@ -621,13 +642,41 @@ Status Runner::RefineOrFinish() {
   }
 }
 
+Status Runner::Start() {
+  if (given_start_.has_value()) {
+    start_ = *given_start_;
+  } else {
+    start_ = clock_.Now();
+  }
+  descriptor_ = family_.Descriptor();
+  if (Status status = CheckWork(descriptor_); !status.ok()) {
+    return status;
+  }
+  try {
+    weights_.assign(descriptor_.weights.begin(), descriptor_.weights.end());
+    tolerances_.assign(descriptor_.tolerances.begin(),
+                       descriptor_.tolerances.end());
+  } catch (const std::bad_alloc&) {
+    return OutOfMemory();
+  }
+  descriptor_.weights = weights_;
+  descriptor_.tolerances = tolerances_;
+  return Status::Ok();
+}
+
 Status Runner::Run() {
-  start_ = clock_.Now();
+  if (Status status = Start(); !status.ok()) {
+    return status;
+  }
   if (Status status = Emit(RunEventKind::kRequestStarted, 0); !status.ok()) {
     return status;
   }
   if (const Stop stop = Check(std::nullopt); stop != Stop::kNone) {
     return StopAndAssess(stop);
+  }
+  // Checked where RunOde()'s selection checks its targets.
+  if (Status status = CheckTolerances(descriptor_); !status.ok()) {
+    return status;
   }
   bool go_on = false;
   if (Status status = Select(go_on); !status.ok() || !go_on) {
@@ -704,15 +753,10 @@ Result<FamilyRunResult> RunFamily(SolverFamily& family,
     return Status(ErrorCode::kInvalidArgument,
                   "engine.run.adapter: the refinement limit is outside 1..64");
   }
-  const FamilyDescriptor descriptor = family.Descriptor();
-  if (Status status = internal_engine_run_adapter::CheckDescriptor(descriptor);
-      !status.ok()) {
-    return status;
-  }
   try {
     FamilyRunResult result;
     internal_engine_run_adapter::Runner runner(family, request, control,
-                                               descriptor, result);
+                                               result);
     if (Status status = runner.Run(); !status.ok()) {
       return status;
     }

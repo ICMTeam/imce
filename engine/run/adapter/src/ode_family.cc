@@ -24,6 +24,7 @@
 #include "imce/foundation/core/result.h"
 #include "imce/foundation/core/status.h"
 #include "imce/foundation/core/types.h"
+#include "imce/foundation/metering/clock.h"
 #include "imce/foundation/runtime/buffer.h"
 #include "imce/foundation/runtime/memory_space.h"
 #include "imce/kernels/algebra/work.h"
@@ -366,6 +367,9 @@ Status OdeFamily::Candidates(FamilySelection& selection) noexcept {
   query.initial_value = s.model.initial_value;
   query.devices = s.devices;
   query.targets = s.targets;
+  // A new run: nothing of an earlier one is kept.
+  s.selection.reset();
+  s.attempts.clear();
   Result<OdeSelection> made = SelectOde(s.cards, query);
   if (!made.ok()) {
     return made.status();
@@ -385,9 +389,12 @@ Status OdeFamily::Candidates(FamilySelection& selection) noexcept {
           {2 * candidate.coarse_steps,
            internal::PredictedWork(card, 2 * candidate.coarse_steps)}};
       family.predicted = !candidate.predicted_estimates.empty();
+      // Admissible: stable, its estimator applicable, and a method this
+      // family can solve with.
       family.admissible =
           candidate.exclusion != SelectExclusion::kUnstable &&
-          candidate.exclusion != SelectExclusion::kNotApplicable;
+          candidate.exclusion != SelectExclusion::kNotApplicable &&
+          internal::MethodOf(candidate.card).has_value();
       family.evidence_class = EvidenceClass::kPosteriorEstimate;
       for (const CardEstimator& estimator : card.estimators) {
         if (SelectionEstimatorOf(estimator.id) == candidate.estimator) {
@@ -619,8 +626,12 @@ std::span<const OdeFamilyAttempt> OdeFamily::attempts() const noexcept {
   return state_->attempts;
 }
 
+namespace internal_engine_run_adapter_ode {
+namespace {
+
+// The result of RunFamily() on `family` as the result of RunOde().
 Result<OdeRunResult> ToOdeRunResult(const OdeFamily& family,
-                                    const FamilyRunResult& result) noexcept {
+                                    const FamilyRunResult& result) {
   namespace internal = internal_engine_run_adapter_ode;
   if (result.basis == FamilyBasis::kNoPrediction ||
       result.attempts.size() > 2) {
@@ -698,6 +709,45 @@ Result<OdeRunResult> ToOdeRunResult(const OdeFamily& family,
   } catch (const std::bad_alloc&) {
     return internal::OutOfMemory();
   }
+}
+
+}  // namespace
+}  // namespace internal_engine_run_adapter_ode
+
+Result<OdeRunResult> RunOdeFamily(std::span<const MethodCard> cards,
+                                  const OdeRunRequest& request,
+                                  const RunControl& control) noexcept {
+  const AssessBudget& budget = request.budget;
+  if (!std::isfinite(budget.wall_time_seconds) ||
+      !(budget.wall_time_seconds > 0.0) || budget.memory_bytes == 0) {
+    return Status(ErrorCode::kInvalidArgument,
+                  "engine.run.adapter: the budget must be finite and positive");
+  }
+  const Clock& clock =
+      control.clock != nullptr ? *control.clock : SteadyClock();
+  // The first reading precedes the copy of the inputs, which is charged to
+  // the request as in RunOde().
+  FamilyControl family_control;
+  family_control.clock = &clock;
+  family_control.start = clock.Now();
+  family_control.cancellation = control.cancellation;
+  family_control.sink = control.sink;
+  OdeFamilyOptions options;
+  options.step_observer = control.step_observer;
+  Result<std::unique_ptr<OdeFamily>> family =
+      OdeFamily::Create(cards, request, options);
+  if (!family.ok()) {
+    return family.status();
+  }
+  FamilyRequest run;
+  run.mode = request.mode;
+  run.budget = budget;
+  const Result<FamilyRunResult> result =
+      RunFamily(**family, run, family_control);
+  if (!result.ok()) {
+    return result.status();
+  }
+  return internal_engine_run_adapter_ode::ToOdeRunResult(**family, *result);
 }
 
 }  // namespace imce

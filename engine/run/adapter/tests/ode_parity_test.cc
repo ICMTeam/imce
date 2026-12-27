@@ -3,16 +3,17 @@
 // RunOde() (acceptance A1, "with unchanged results").
 //
 // Each test runs the same request with RunOde() of engine.run and with
-// RunFamily() of an OdeFamily, each on its own clock of the same kind, and
-// compares ToOdeRunResult() of the second with the first in every field
-// but the measured peak memory: the selection (every candidate field), each
-// attempt (candidate, card, N, works of both solves, every kernels.time,
-// kernels.observe and kernels.estimate counter, the estimates as bits, the
-// solve status, the delivered endpoint and samples as bits, its time), the
-// retry decision, its predicted time and the first verdict, every event
-// field by field, the state, evidence, verdicts and every charge. It also
-// checks that the events the sink received equal the result's, and the
-// generic result's own basis.
+// RunOdeFamily() (RunFamily() of an OdeFamily), each on its own clock of the
+// same kind, and compares the two results in every field but the measured
+// peak memory: the selection (every card decision and candidate field),
+// each attempt (candidate, card, N, works of both solves, every
+// kernels.time, kernels.observe and kernels.estimate counter, the
+// estimates and their differences as bits, the solve status with its
+// code, message, provider and native code, the delivered endpoint and
+// samples as bits, its time), the retry decision, its predicted time and
+// the first verdict, every event field by field, the state, evidence,
+// verdicts and every charge. It also checks that the events each sink
+// received equal its result's.
 //
 // Requests: at the four scales of benchmark A, for an endpoint, a
 // sampled_max and a joint target, one request per candidate of the
@@ -29,6 +30,7 @@
 #include <memory>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 #include "adapter_test_util.h"
@@ -45,6 +47,7 @@
 namespace imce {
 namespace {
 
+using internal_engine_run_adapter_test::ExpectSameAssessment;
 using internal_engine_run_adapter_test::ExpectSameEvents;
 using internal_engine_run_adapter_test::ExpectSameResult;
 using internal_engine_run_adapter_test::kPerStep;
@@ -84,7 +87,6 @@ enum class Clocking : std::uint8_t { kTicking, kWork };
 struct Outcomes {
   Result<OdeRunResult> old_run = Status(ErrorCode::kInternal, "not run");
   Result<OdeRunResult> new_run = Status(ErrorCode::kInternal, "not run");
-  FamilyBasis basis = FamilyBasis::kNone;
   std::vector<RunEvent> old_sink;
   std::vector<RunEvent> new_sink;
 };
@@ -129,33 +131,17 @@ Outcomes RunBoth(const std::vector<MethodCard>& cards, const Case& c,
     } else if (cancel_at == -2) {
       cancellation.Request();
     }
-    OdeFamilyOptions options;
-    if (clocking == Clocking::kWork) {
-      options.step_observer = work.observer();
-    }
-    Result<std::unique_ptr<OdeFamily>> family =
-        OdeFamily::Create(cards, request, options);
-    if (!family.ok()) {
-      out.new_run = family.status();
-      return out;
-    }
-    FamilyRequest run;
-    run.mode = request.mode;
-    run.budget = request.budget;
-    FamilyControl control;
+    RunControl control;
     control.clock = clocking == Clocking::kTicking
                         ? static_cast<const Clock*>(&ticking)
                         : static_cast<const Clock*>(&work.clock);
+    if (clocking == Clocking::kWork) {
+      control.step_observer = work.observer();
+    }
     control.cancellation = &cancellation;
     control.sink = recorder.sink();
-    const Result<FamilyRunResult> result = RunFamily(**family, run, control);
+    out.new_run = RunOdeFamily(cards, request, control);
     out.new_sink = recorder.events;
-    if (!result.ok()) {
-      out.new_run = result.status();
-      return out;
-    }
-    out.basis = result->basis;
-    out.new_run = ToOdeRunResult(**family, *result);
   }
   return out;
 }
@@ -167,13 +153,6 @@ void ExpectParity(const Outcomes& out) {
   ExpectSameResult(*out.old_run, *out.new_run);
   ExpectSameEvents(out.old_sink, out.old_run->events);
   ExpectSameEvents(out.new_sink, out.new_run->events);
-  if (out.old_run->selection.has_value()) {
-    const bool chosen = out.old_run->selection->chosen.has_value();
-    EXPECT_EQ(out.basis,
-              chosen ? FamilyBasis::kPrediction : FamilyBasis::kInfeasible);
-  } else {
-    EXPECT_EQ(out.basis, FamilyBasis::kNone);
-  }
 }
 
 // Every candidate that is stable, applicable and has a prediction.
@@ -266,7 +245,6 @@ TEST(OdeParity, NoCandidatePredictedToMeet) {
     ASSERT_TRUE(out.old_run.ok());
     EXPECT_EQ(out.old_run->state, RunState::kInfeasible);
     EXPECT_TRUE(out.old_run->attempts.empty());
-    EXPECT_EQ(out.basis, FamilyBasis::kInfeasible);
   }
 }
 
@@ -376,6 +354,26 @@ TEST(OdeParity, Refusals) {
     c.devices.clear();
     refusals.push_back({"selection refuses no device", c});
   }
+  {
+    Case c = base;
+    c.targets.clear();
+    refusals.push_back({"selection refuses no target", c});
+  }
+  {
+    Case c = base;
+    c.targets = {{SelectQoi::kEndpoint, 0.0}};
+    refusals.push_back({"selection refuses a zero tolerance", c});
+  }
+  {
+    Case c = base;
+    c.targets = {{SelectQoi::kEndpoint, std::nan("")}};
+    refusals.push_back({"selection refuses a NaN tolerance", c});
+  }
+  {
+    Case c = base;
+    c.targets = {{SelectQoi::kEndpoint, 1e-3}, {SelectQoi::kEndpoint, 1e-3}};
+    refusals.push_back({"selection refuses a repeated QoI", c});
+  }
   for (const Refusal& refusal : refusals) {
     SCOPED_TRACE(refusal.name);
     const Outcomes out = RunBoth(cards, refusal.c, Clocking::kTicking);
@@ -386,16 +384,18 @@ TEST(OdeParity, Refusals) {
   }
 }
 
-// A sink that changes the caller's request at every event: the family's
-// copies are read, so the result is that of the undisturbed RunOde() (R11).
+// A sink that records the events and changes the caller's request at every
+// event: the family's copies are read, so the result is that of the
+// undisturbed RunOde() (R11).
 struct Meddler {
   std::vector<SelectTarget>* targets = nullptr;
   std::vector<double>* times = nullptr;
   std::vector<std::string_view>* devices = nullptr;
+  std::vector<RunEvent> events;
 
   static void Notify(void* data, const RunEvent& event) noexcept {
-    static_cast<void>(event);
     auto* self = static_cast<Meddler*>(data);
+    self->events.push_back(event);
     for (SelectTarget& target : *self->targets) {
       target.tolerance *= 1e-6;
     }
@@ -413,51 +413,86 @@ TEST(OdeParity, CallerChangesNothing) {
   Case c = RetryCase(cards);
   c.targets.push_back({SelectQoi::kSampledMax, 1e-2});
   TickingClock clock(kTick);
+  Recorder recorder;
   RunControl old_control;
   old_control.clock = &clock;
+  old_control.sink = recorder.sink();
   const Result<OdeRunResult> expected = RunOde(cards, c.Request(), old_control);
   ASSERT_TRUE(expected.ok());
 
   Case caller = c;
   const OdeRunRequest request = caller.Request();
-  Result<std::unique_ptr<OdeFamily>> family =
-      OdeFamily::Create(cards, request, OdeFamilyOptions{});
-  ASSERT_TRUE(family.ok());
-  Meddler meddler{&caller.targets, &caller.times, &caller.devices};
+  Meddler meddler;
+  meddler.targets = &caller.targets;
+  meddler.times = &caller.times;
+  meddler.devices = &caller.devices;
   TickingClock new_clock(kTick);
-  FamilyControl control;
+  RunControl control;
   control.clock = &new_clock;
   control.sink = {&Meddler::Notify, &meddler};
-  FamilyRequest run;
-  run.budget = request.budget;
-  const Result<FamilyRunResult> result = RunFamily(**family, run, control);
+  const Result<OdeRunResult> result = RunOdeFamily(cards, request, control);
   ASSERT_TRUE(result.ok());
-  const Result<OdeRunResult> converted = ToOdeRunResult(**family, *result);
-  ASSERT_TRUE(converted.ok());
-  ExpectSameResult(*expected, *converted);
+  ExpectSameResult(*expected, *result);
+  ExpectSameEvents(recorder.events, expected->events);
+  ExpectSameEvents(meddler.events, result->events);
   EXPECT_NE(caller.devices.front(), "cpu") << "the sink did change the caller";
 }
 
-TEST(OdeParity, ConversionRefusals) {
+TEST(OdeParity, NoPredictionHasNoResultOfRunOde) {
+  const std::vector<MethodCard> cards = OdeCards();
+  Case c;
+  c.targets = {{SelectQoi::kEndpoint, 1e-3}};
+  OdeRunRequest request = c.Request();
+  request.model.initial_value = 1.0;  // outside the rule's calibration
+  TickingClock clock(kTick);
+  RunControl control;
+  control.clock = &clock;
+  const Result<OdeRunResult> old_run = RunOde(cards, request, control);
+  ASSERT_TRUE(old_run.ok());
+  EXPECT_EQ(old_run->state, RunState::kInfeasible);
+  TickingClock new_clock(kTick);
+  control.clock = &new_clock;
+  EXPECT_EQ(RunOdeFamily(cards, request, control).status().code(),
+            ErrorCode::kUnsupported);
+}
+
+TEST(OdeParity, FamilyIsReusable) {
+  // Two runs of one OdeFamily give the same result; the second keeps
+  // nothing of the first.
   const std::vector<MethodCard> cards = OdeCards();
   const Case c = RetryCase(cards);
   const OdeRunRequest request = c.Request();
   Result<std::unique_ptr<OdeFamily>> family =
       OdeFamily::Create(cards, request, OdeFamilyOptions{});
   ASSERT_TRUE(family.ok());
-  FamilyRunResult result;
-  result.basis = FamilyBasis::kNoPrediction;
-  EXPECT_EQ(ToOdeRunResult(**family, result).status().code(),
-            ErrorCode::kUnsupported);
-  result.basis = FamilyBasis::kPrediction;
-  result.attempts.resize(3);
-  EXPECT_EQ(ToOdeRunResult(**family, result).status().code(),
-            ErrorCode::kUnsupported);
-  result.attempts.resize(1);
-  // A result with a selection the family never made.
-  result.selection.emplace();
-  EXPECT_EQ(ToOdeRunResult(**family, result).status().code(),
-            ErrorCode::kInvalidArgument);
+  FamilyRequest run;
+  run.budget = request.budget;
+  std::vector<FamilyRunResult> results;
+  std::vector<std::size_t> values;
+  for (int i = 0; i < 2; ++i) {
+    TickingClock clock(kTick);
+    FamilyControl control;
+    control.clock = &clock;
+    Result<FamilyRunResult> result = RunFamily(**family, run, control);
+    ASSERT_TRUE(result.ok()) << result.status().message();
+    values.push_back((*family)->attempts().size());
+    results.push_back(std::move(result).value());
+  }
+  EXPECT_EQ(values[0], 2U);
+  EXPECT_EQ(values[1], 2U);
+  ExpectSameEvents(results[0].events, results[1].events);
+  ASSERT_EQ(results[0].attempts.size(), results[1].attempts.size());
+  for (std::size_t i = 0; i < results[0].attempts.size(); ++i) {
+    const FamilyAttempt& a = results[0].attempts[i];
+    const FamilyAttempt& b = results[1].attempts[i];
+    EXPECT_EQ(a.candidate, b.candidate);
+    EXPECT_EQ(a.solve_work.counts, b.solve_work.counts);
+    EXPECT_EQ(a.estimate_work.counts, b.estimate_work.counts);
+    ASSERT_EQ(a.estimates.size(), b.estimates.size());
+    for (std::size_t t = 0; t < a.estimates.size(); ++t) {
+      ExpectSameAssessment(a.estimates[t], b.estimates[t]);
+    }
+  }
 }
 
 }  // namespace

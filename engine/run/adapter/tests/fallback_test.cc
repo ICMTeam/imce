@@ -157,15 +157,17 @@ double Exact(const RelaxationModel& model, double t) {
 Result<FamilyRunResult> RunNew(const std::vector<MethodCard>& cards,
                                const Case& c, std::uint32_t limit,
                                std::unique_ptr<OdeFamily>& family) {
+  // The first reading precedes the family's preparation, which is charged.
+  TickingClock clock(kTick);
+  FamilyControl control;
+  control.clock = &clock;
+  control.start = clock.Now();
   Result<std::unique_ptr<OdeFamily>> made =
       OdeFamily::Create(cards, c.Request(), OdeFamilyOptions{});
   if (!made.ok()) {
     return made.status();
   }
   family = std::move(made).value();
-  TickingClock clock(kTick);
-  FamilyControl control;
-  control.clock = &clock;
   FamilyRequest run;
   run.budget = c.Request().budget;
   run.refinement_limit = limit;
@@ -224,11 +226,12 @@ bool ExpectEstimates(const FamilyAttempt& attempt,
   EXPECT_EQ(attempt.estimates.size(), c.targets.size());
   bool meets = attempt.estimates.size() == c.targets.size();
   double largest = 0.0;
-  for (std::size_t t = 0; t < c.targets.size() && meets; ++t) {
+  for (std::size_t t = 0; t < c.targets.size() && t < attempt.estimates.size();
+       ++t) {
     const double here = EstimateHere(card, c.targets[t].qoi, coarse, fine);
     EXPECT_NEAR(attempt.estimates[t].estimate().value_or(-1.0), here,
                 kEstimateAgreement * here);
-    meets = here <= c.targets[t].tolerance;
+    meets = meets && here <= c.targets[t].tolerance;
     largest = std::max(largest, here / c.targets[t].tolerance);
   }
   const double error = std::abs(fine.endpoint - Exact(c.model, c.model.end));
@@ -384,7 +387,7 @@ TEST(OdeFallback, NothingAdmissibleIsInfeasible) {
   ASSERT_FALSE(selection.candidates.empty());
   for (const OdeCandidate& candidate : selection.candidates) {
     EXPECT_TRUE(candidate.predicted_estimates.empty());
-    EXPECT_FALSE(Admissible(candidate));
+    EXPECT_EQ(candidate.exclusion, SelectExclusion::kUnstable);
   }
   std::unique_ptr<OdeFamily> family;
   const Result<FamilyRunResult> result = RunNew(cards, c, 4, family);
@@ -394,6 +397,42 @@ TEST(OdeFallback, NothingAdmissibleIsInfeasible) {
   EXPECT_TRUE(result->attempts.empty());
   const std::vector<K> kinds = {K::kRequestStarted, K::kSelected, K::kAssessed};
   EXPECT_EQ(KindsOf(result->events), kinds);
+}
+
+TEST(OdeFallback, UnsupportedMethodsAreNotAdmissible) {
+  // A forward Euler card under another id comes first and ties with the
+  // ordinary one; no method of solvers.ode has that id, so the fallback
+  // starts at the ordinary card. With the unsupported card alone the
+  // request is infeasible.
+  const std::vector<MethodCard> all = OdeCards();
+  MethodCard copy = CardOf(all, "ode.forward_euler");
+  copy.id = "ode.forward_euler_copy";
+  const std::vector<MethodCard> mixed = {copy,
+                                         CardOf(all, "ode.forward_euler")};
+  Case c;
+  c.model.epsilon = 1.0;
+  c.model.initial_value = 1.0;
+  c.targets = {{SelectQoi::kEndpoint, 1e-3}};
+  const OdeSelection selection = SelectionOf(mixed, c);
+  ASSERT_FALSE(selection.candidates.empty());
+  EXPECT_EQ(selection.candidates.front().card, "ode.forward_euler_copy");
+  EXPECT_TRUE(Admissible(selection.candidates.front()));
+  std::unique_ptr<OdeFamily> family;
+  const Result<FamilyRunResult> result = RunNew(mixed, c, 4, family);
+  ASSERT_TRUE(result.ok()) << result.status().message();
+  EXPECT_EQ(result->basis, FamilyBasis::kNoPrediction);
+  ASSERT_FALSE(result->attempts.empty());
+  EXPECT_EQ(selection.candidates[result->attempts.front().candidate].card,
+            "ode.forward_euler");
+  EXPECT_EQ(result->state, RunState::kCompleted);
+
+  const std::vector<MethodCard> unsupported = {copy};
+  std::unique_ptr<OdeFamily> alone;
+  const Result<FamilyRunResult> none = RunNew(unsupported, c, 4, alone);
+  ASSERT_TRUE(none.ok()) << none.status().message();
+  EXPECT_EQ(none->basis, FamilyBasis::kInfeasible);
+  EXPECT_EQ(none->state, RunState::kInfeasible);
+  EXPECT_TRUE(none->attempts.empty());
 }
 
 }  // namespace

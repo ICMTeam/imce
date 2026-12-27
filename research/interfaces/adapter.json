@@ -40,8 +40,8 @@
     {
       "name": "relaxation_ode",
       "class": "imce::OdeFamily",
-      "result_of_run_ode": "imce::ToOdeRunResult"
+      "run_ode_through_adapter": "imce::RunOdeFamily"
     }
   ],
-  "rule": "A solver family is a class implementing SolverFamily's four operations (Candidates, Solve at a refinement level, Estimate from the solves it requires of the engine, Refine) and a descriptor of its FamilyWork counters, their weights and the target tolerances; adding one changes no file of engine.select, engine.run or engine.record. RunFamily() publishes engine.run's events (schema 0.1.0) with its control loop, safe points, budget rule and accounting. The basis is prediction when the family chooses a candidate (at most one refinement), no_prediction when no candidate has a prediction (bounded a posteriori refinement from the admissible candidate of least predicted work, at most refinement_limit refinements), and infeasible otherwise (no solve)."
+  "rule": "A solver family is a class implementing SolverFamily's four operations (Candidates, Solve at a refinement level, Estimate from the solves it requires of the engine, Refine) and a descriptor of its FamilyWork counters, their weights and the target tolerances; adding one changes no file of engine.select, engine.run or engine.record. RunFamily() publishes engine.run's events (schema 0.1.0) with its control loop, safe points, budget rule and accounting, accepts estimates only after every level of the attempt was solved (R8), copies the request and the descriptor's numbers after its first clock reading (or the caller's reading in FamilyControl::start, taken before preparing the family) and treats an unbounded predicted time as never fitting. The basis is prediction when the family chooses a candidate (at most one refinement); no_prediction when no candidate has a prediction and one is admissible (bounded a posteriori refinement from the admissible candidate of least predicted work, at most refinement_limit refinements); and infeasible otherwise, including no prediction with no admissible candidate (no solve)."
 }

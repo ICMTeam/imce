@@ -36,7 +36,10 @@ namespace {
   if (!result.ok()) {
     return result.status();
   }
-  const Result<OdeRunResult> converted = ToOdeRunResult(**family, *result);
+  RunControl ode_control;
+  ode_control.cancellation = &cancellation;
+  const Result<OdeRunResult> converted =
+      RunOdeFamily(std::span<const MethodCard>(), request, ode_control);
   FamilyWork work;
   if (!converted.ok() || !AddFamilyWork(work, work).ok() ||
       WeighFamilyWork(work, std::span<const double>()) != 0.0 ||

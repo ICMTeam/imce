@@ -11,7 +11,8 @@ statement: >-
   assesses each attempt on its realised estimates and refines with Refine
   while the outcome is target_missed or assessment_unavailable, at most
   FamilyRequest::refinement_limit times (1 to 64) and only when the
-  refinement's predicted time fits the budget; it reports the basis
+  refinement's predicted time is bounded and fits the budget; it reports
+  the basis
   no_prediction, apart from infeasible (a candidate has a prediction but
   none is chosen, or none is admissible), which runs no solve and ends with
   RunState::kInfeasible. imce.engine.run.adapter.family_test checks, on the
@@ -22,31 +23,42 @@ statement: >-
   target_missed recorded, the last not_needed), the 27 events and the
   verdict target_met; that the start skips an inadmissible candidate and
   one with an unpredictable level and takes the first of equal work; that
-  an unreachable tolerance gives 1 + limit attempts and the decision limit
+  an attempt whose estimate is unavailable (assessment_unavailable,
+  recorded) is refined and the next one meets its target; that an
+  unreachable tolerance (1e-30) gives 1 + limit attempts and the decision
+  limit
   for a limit of 3, and runs out of candidates (no_candidate) after 12
   attempts for a limit of 64; that on a clock advanced 1 us per cell a
   budget of 100 us stops before a refinement predicted at 96 us
-  (over_budget, wall time 84 us); that a predicted candidate with no choice
+  (over_budget, wall time 84 us), and that on a clock that stands still a
+  refinement whose level has no predicted work is not scheduled under a
+  budget of 1e10 s (over_budget, predicted time the largest Nanoseconds);
+  that a predicted candidate with no choice
   and no admissible candidate are infeasible (state infeasible, verdict
-  infeasible, events request_started, selected, assessed, no solve), while
+  infeasible, no attempt, events request_started, selected, assessed, no
+  call of the family but Candidates), while
   no prediction with an admissible candidate runs; and that a cancellation
   at selected keeps the basis no_prediction. imce.engine.run.adapter.fallback
   checks the relaxation ODE outside the calibration of engine.select's rule
   (u0 = 1 on [0, 1] and u0 = -1 on [1, 3], eps 1, 0.1 and 0.01, endpoint
   tolerances 1e-3 and 1e-5; and a joint endpoint and sampled_max request),
   where SelectOde() gives no candidate a prediction and RunOde() ends
-  infeasible without an attempt: RunFamily() of an OdeFamily reports
+  infeasible without an attempt: RunFamily() of an OdeFamily, given the
+  clock reading taken before the family was made, reports
   no_prediction and completes, starting at the admissible candidate of
   least weighted work decided in the test (work from PredictOdeWork(),
   weights read from ode_rule.json), with each estimate equal within 1e-12
-  relative to step doubling computed in the test from solves of Solve() of
+  relative to step doubling computed in the test for every target from solves of Solve() of
   solvers.ode and the card's safety factor and order, each next N the
   smallest ladder value (read from ode_rule.json) whose scaled estimates
   are within every tolerance, the events and the verdict decided in the
   test (at least 6 of the 12 endpoint requests refine); with one
-  refinement allowed there are at most two attempts; and forward Euler
-  alone at eps = 1e-9, with no prediction and every candidate unstable, is
-  infeasible. The tests run in cpu-debug and cpu-release with g++-15 and
+  refinement allowed there are at most two attempts; forward Euler alone
+  at eps = 1e-9, with no prediction and every candidate unstable, is
+  infeasible; and a forward Euler card under an id no method of
+  solvers.ode has, placed first and tying in work, is not admissible: the
+  fallback starts at the ordinary forward Euler card, and that card alone
+  is infeasible. The tests run in cpu-debug and cpu-release with g++-15 and
   clang++-21. This is what the tests show, not a proof over all inputs.
 inputs:
 - engine/run/adapter

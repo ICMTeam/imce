@@ -337,6 +337,14 @@ inline void ExpectSameAssessment(const ErrorAssessment& a,
   EXPECT_EQ(a.available(), b.available());
   EXPECT_EQ(a.reason(), b.reason());
   EXPECT_TRUE(SameBits(a.estimate(), b.estimate()));
+  EXPECT_TRUE(SameBits(a.difference(), b.difference()));
+}
+
+inline void ExpectSameStatus(const Status& a, const Status& b) {
+  EXPECT_EQ(a.code(), b.code());
+  EXPECT_EQ(a.message(), b.message());
+  EXPECT_EQ(a.provider(), b.provider());
+  EXPECT_EQ(a.native_code(), b.native_code());
 }
 
 inline void ExpectSameVerdict(const Verdict& a, const Verdict& b) {
@@ -345,7 +353,14 @@ inline void ExpectSameVerdict(const Verdict& a, const Verdict& b) {
 }
 
 inline void ExpectSameSelection(const OdeSelection& a, const OdeSelection& b) {
-  EXPECT_EQ(a.filter.size(), b.filter.size());
+  ASSERT_EQ(a.filter.size(), b.filter.size());
+  for (std::size_t i = 0; i < a.filter.size(); ++i) {
+    EXPECT_EQ(a.filter[i].card, b.filter[i].card);
+    EXPECT_EQ(a.filter[i].reason, b.filter[i].reason);
+    EXPECT_EQ(a.filter[i].explanation, b.filter[i].explanation);
+    EXPECT_EQ(a.filter[i].first_applicable_steps,
+              b.filter[i].first_applicable_steps);
+  }
   EXPECT_EQ(a.chosen, b.chosen);
   EXPECT_TRUE(SameBits(a.weights.rhs_evaluations, b.weights.rhs_evaluations));
   EXPECT_TRUE(
@@ -373,7 +388,7 @@ inline void ExpectSameSelection(const OdeSelection& a, const OdeSelection& b) {
 // measured.
 inline void ExpectSameResult(const OdeRunResult& a, const OdeRunResult& b) {
   ASSERT_EQ(a.selection.has_value(), b.selection.has_value());
-  if (a.selection.has_value()) {
+  if (a.selection.has_value() && b.selection.has_value()) {
     ExpectSameSelection(*a.selection, *b.selection);
   }
   ASSERT_EQ(a.attempts.size(), b.attempts.size());
@@ -394,8 +409,7 @@ inline void ExpectSameResult(const OdeRunResult& a, const OdeRunResult& b) {
       ExpectSameAssessment(x.estimates[t].assessment,
                            y.estimates[t].assessment);
     }
-    EXPECT_EQ(x.solve_status.code(), y.solve_status.code());
-    EXPECT_EQ(x.solve_status.message(), y.solve_status.message());
+    ExpectSameStatus(x.solve_status, y.solve_status);
     EXPECT_TRUE(SameBits(x.endpoint, y.endpoint));
     EXPECT_TRUE(SameBits(x.samples, y.samples));
     EXPECT_EQ(x.time, y.time);
@@ -403,7 +417,7 @@ inline void ExpectSameResult(const OdeRunResult& a, const OdeRunResult& b) {
   EXPECT_EQ(a.retry, b.retry);
   EXPECT_EQ(a.retry_predicted_time, b.retry_predicted_time);
   ASSERT_EQ(a.first_verdict.has_value(), b.first_verdict.has_value());
-  if (a.first_verdict.has_value()) {
+  if (a.first_verdict.has_value() && b.first_verdict.has_value()) {
     ExpectSameVerdict(*a.first_verdict, *b.first_verdict);
   }
   ExpectSameEvents(a.events, b.events);

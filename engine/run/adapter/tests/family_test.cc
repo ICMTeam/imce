@@ -100,6 +100,11 @@ class Midpoint final : public SolverFamily {
   bool candidates_refuse_ = false;
   bool no_levels_ = false;
   bool equal_work_ = false;
+  std::optional<std::size_t> empty_levels_at_;
+  // Levels the estimate requires (by default both).
+  std::size_t required_levels_ = 2;
+  // Attempts whose estimate is unavailable.
+  std::size_t unavailable_attempts_ = 0;
   std::optional<std::size_t> refine_to_;
   // A clock the solves advance by one microsecond per cell.
   ManualClock* clock_ = nullptr;
@@ -126,7 +131,9 @@ class Midpoint final : public SolverFamily {
       FamilyCandidate candidate;
       candidate.name = "midpoint";
       candidate.steps = CellsOf(k);
-      if (equal_work_) {
+      if (empty_levels_at_ == k) {
+        // No levels.
+      } else if (equal_work_) {
         candidate.levels = {{CellsOf(k), 1.0}, {2 * CellsOf(k), 1.0}};
       } else if (!no_levels_) {
         candidate.levels = {
@@ -176,15 +183,18 @@ class Midpoint final : public SolverFamily {
     if (estimate_bad_level_) {
       return solves.Require(2);
     }
-    for (std::size_t level = 0; level < 2; ++level) {
+    for (std::size_t level = 0; level < required_levels_; ++level) {
       if (Status status = solves.Require(level);
           !status.ok() && !estimate_ignores_require_) {
         return status;
       }
     }
     const double difference = std::abs(values_[1] - values_[0]);
-    estimates.assign(estimate_wrong_count_ ? 2 : 1,
-                     ErrorAssessment::Available(difference, difference / 3.0));
+    const ErrorAssessment made =
+        attempt < unavailable_attempts_
+            ? ErrorAssessment::Unavailable(UnavailableReason::kNoOrder)
+            : ErrorAssessment::Available(difference, difference / 3.0);
+    estimates.assign(estimate_wrong_count_ ? 2 : 1, made);
     return Status::Ok();
   }
 
@@ -430,7 +440,7 @@ TEST(Family, FallbackStartsAtTheCheapestAdmissibleCandidate) {
 TEST(Family, RefinementIsBounded) {
   {
     // An unreachable tolerance: 1 + limit attempts, then kLimit.
-    Midpoint family(1e-300);
+    Midpoint family(1e-30);
     TickingClock clock(kTick);
     const Result<FamilyRunResult> result =
         RunMidpoint(family, RequestOf(3), clock);
@@ -442,7 +452,7 @@ TEST(Family, RefinementIsBounded) {
   }
   {
     // The largest limit: the family runs out of candidates first.
-    Midpoint family(1e-300);
+    Midpoint family(1e-30);
     TickingClock clock(kTick);
     const Result<FamilyRunResult> result =
         RunMidpoint(family, RequestOf(kFamilyRefinementLimit), clock);
@@ -502,7 +512,10 @@ TEST(Family, NoPredictionIsReportedApartFromInfeasible) {
     ASSERT_TRUE(result.ok());
     EXPECT_EQ(result->basis, FamilyBasis::kInfeasible);
     EXPECT_EQ(result->state, RunState::kInfeasible);
+    EXPECT_EQ(result->verdict.outcome, Outcome::kInfeasible);
+    EXPECT_TRUE(result->attempts.empty());
     EXPECT_EQ(KindsOf(result->events), infeasible_kinds);
+    EXPECT_EQ(family.calls, std::vector<std::string>{"candidates"});
   }
   {
     // No prediction, something admissible: no_prediction, run and judged.
@@ -614,6 +627,15 @@ TEST(Family, ContractBreachesAreInternal) {
       {"estimates not one per target",
        [](Midpoint& f) { f.estimate_wrong_count_ = true; }},
       {"level out of range", [](Midpoint& f) { f.estimate_bad_level_ = true; }},
+      {"estimate without any solve",
+       [](Midpoint& f) { f.required_levels_ = 0; }},
+      {"estimate without the delivered solve",
+       [](Midpoint& f) { f.required_levels_ = 1; }},
+      {"refined without levels",
+       [](Midpoint& f) {
+         f.refine_to_ = 5;
+         f.empty_levels_at_ = 5;
+       }},
       {"Ok after a failed solve",
        [](Midpoint& f) {
          f.fail_at_ = std::array<std::size_t, 2>{0, 0};
@@ -668,13 +690,6 @@ TEST(Family, Refusals) {
       {"negative weight", RequestOf(),
        [](Midpoint& f) { f.weights_ = kNegative; }},
       {"NaN weight", RequestOf(), [](Midpoint& f) { f.weights_ = kNan; }},
-      {"no target", RequestOf(), [](Midpoint& f) { f.tolerances_.clear(); }},
-      {"zero tolerance", RequestOf(),
-       [](Midpoint& f) { f.tolerances_ = {0.0}; }},
-      {"infinite tolerance", RequestOf(),
-       [](Midpoint& f) {
-         f.tolerances_ = {std::numeric_limits<double>::infinity()};
-       }},
   };
   for (const Refusal& refusal : refusals) {
     SCOPED_TRACE(refusal.name);
@@ -687,6 +702,30 @@ TEST(Family, Refusals) {
     ASSERT_FALSE(result.ok());
     EXPECT_EQ(result.status().code(), ErrorCode::kInvalidArgument);
     EXPECT_TRUE(recorder.events.empty());
+    EXPECT_TRUE(family.calls.empty());
+  }
+  // A missing or invalid tolerance is refused where RunOde()'s selection
+  // checks its targets: after request_started, before Candidates.
+  const Refusal late[] = {
+      {"no target", RequestOf(), [](Midpoint& f) { f.tolerances_.clear(); }},
+      {"zero tolerance", RequestOf(),
+       [](Midpoint& f) { f.tolerances_ = {0.0}; }},
+      {"infinite tolerance", RequestOf(),
+       [](Midpoint& f) {
+         f.tolerances_ = {std::numeric_limits<double>::infinity()};
+       }},
+  };
+  for (const Refusal& refusal : late) {
+    SCOPED_TRACE(refusal.name);
+    Midpoint family(ToleranceMetBy(4));
+    refusal.set(family);
+    TickingClock clock(kTick);
+    Recorder recorder;
+    const Result<FamilyRunResult> result =
+        RunMidpoint(family, refusal.request, clock, &recorder);
+    ASSERT_FALSE(result.ok());
+    EXPECT_EQ(result.status().code(), ErrorCode::kInvalidArgument);
+    EXPECT_EQ(KindsOf(recorder.events), std::vector<K>{K::kRequestStarted});
     EXPECT_TRUE(family.calls.empty());
   }
   // The family's own refusal ends the request after request_started.
@@ -715,11 +754,16 @@ TEST(Family, WorkType) {
   const FamilyWork before = sum;
   EXPECT_EQ(AddFamilyWork(sum, one).code(), ErrorCode::kOverflow);
   EXPECT_EQ(sum.counts, before.counts);
+  // A negative count is refused with nothing added, an earlier positive
+  // count included.
   FamilyWork negative;
+  negative.counts[0] = 3;
   negative.counts[5] = -1;
-  FamilyWork zero;
-  EXPECT_EQ(AddFamilyWork(zero, negative).code(), ErrorCode::kOverflow);
-  EXPECT_EQ(zero.counts[5], 0);
+  FamilyWork kept;
+  kept.counts[0] = 4;
+  const FamilyWork saved = kept;
+  EXPECT_EQ(AddFamilyWork(kept, negative).code(), ErrorCode::kOverflow);
+  EXPECT_EQ(kept.counts, saved.counts);
   // The sum runs in counter order from 0.0: (1e16 + 1) + 1 rounds to 1e16
   // at each step, where 1 + 1 + 1e16 would give 1e16 + 2.
   FamilyWork three;
@@ -730,6 +774,140 @@ TEST(Family, WorkType) {
   EXPECT_EQ(WeighFamilyWork(three, weights), 1e16);
   // Counters beyond the weights are not weighted.
   EXPECT_EQ(WeighFamilyWork(three, std::span<const double>(weights, 1)), 1e16);
+}
+
+TEST(Family, UnavailableEstimatesAreRefined) {
+  {
+    // No prediction: attempt 0 has no number, so it is refined; attempt 1
+    // meets the tolerance.
+    Midpoint family(ToleranceMetBy(1));
+    family.unavailable_attempts_ = 1;
+    TickingClock clock(kTick);
+    const Result<FamilyRunResult> result =
+        RunMidpoint(family, RequestOf(4), clock);
+    ASSERT_TRUE(result.ok());
+    ASSERT_EQ(result->attempts.size(), 2U);
+    EXPECT_EQ(result->attempts[0].verdict.value_or(Verdict{}).outcome,
+              Outcome::kAssessmentUnavailable);
+    EXPECT_EQ(result->attempts[0].refinement, FamilyRefinement::kScheduled);
+    EXPECT_EQ(result->verdict.outcome, Outcome::kTargetMet);
+  }
+  {
+    // On the predicted path one refinement follows, and a second
+    // unavailable attempt ends the run at the limit.
+    Midpoint family(ToleranceMetBy(3));
+    family.predicted_.fill(true);
+    family.chosen_ = 2;
+    family.unavailable_attempts_ = 2;
+    TickingClock clock(kTick);
+    const Result<FamilyRunResult> result =
+        RunMidpoint(family, RequestOf(64), clock);
+    ASSERT_TRUE(result.ok());
+    ASSERT_EQ(result->attempts.size(), 2U);
+    EXPECT_EQ(result->attempts[0].verdict.value_or(Verdict{}).outcome,
+              Outcome::kAssessmentUnavailable);
+    EXPECT_EQ(result->attempts[1].refinement, FamilyRefinement::kLimit);
+    EXPECT_EQ(result->verdict.outcome, Outcome::kAssessmentUnavailable);
+  }
+}
+
+TEST(Family, UnboundedPredictionNeverFits) {
+  // A clock that stands still: the measured rate is zero, so a bounded
+  // level is predicted to take no time, while the refinement's first level
+  // has no predicted work. A budget of 1e10 s does not admit it.
+  Midpoint family(ToleranceMetBy(4));
+  family.predictable_[1] = false;
+  family.admissible_[0] = true;
+  ManualClock clock;
+  const Result<FamilyRunResult> result =
+      RunMidpoint(family, RequestOf(4, 1e10), clock);
+  ASSERT_TRUE(result.ok());
+  ASSERT_EQ(result->attempts.size(), 1U);
+  EXPECT_EQ(result->attempts[0].refinement, FamilyRefinement::kOverBudget);
+  EXPECT_EQ(result->attempts[0].refinement_predicted_time,
+            Nanoseconds(std::numeric_limits<std::int64_t>::max()));
+}
+
+// A sink that changes the caller's request and the family's tolerances at
+// every event: RunFamily() reads its copies (R11).
+struct RequestMeddler {
+  FamilyRequest* request = nullptr;
+  Midpoint* family = nullptr;
+
+  static void Notify(void* data, const RunEvent& event) noexcept {
+    static_cast<void>(event);
+    auto* self = static_cast<RequestMeddler*>(data);
+    self->request->refinement_limit = 64;
+    self->request->budget.memory_bytes = 1;
+    self->request->budget.wall_time_seconds = 1e-9;
+    for (double& tolerance : self->family->tolerances_) {
+      tolerance = 1.0;
+    }
+  }
+};
+
+TEST(Family, CallerChangesNothing) {
+  // Undisturbed: a limit of 1 with a tolerance met by candidate 4 gives two
+  // attempts, target_missed.
+  Midpoint plain(ToleranceMetBy(4));
+  TickingClock plain_clock(kTick);
+  const Result<FamilyRunResult> expected =
+      RunMidpoint(plain, RequestOf(1), plain_clock);
+  ASSERT_TRUE(expected.ok());
+  ASSERT_EQ(expected->attempts.size(), 2U);
+  ASSERT_EQ(expected->verdict.outcome, Outcome::kTargetMissed);
+
+  Midpoint family(ToleranceMetBy(4));
+  FamilyRequest request = RequestOf(1);
+  RequestMeddler meddler{&request, &family};
+  TickingClock clock(kTick);
+  FamilyControl control;
+  control.clock = &clock;
+  control.sink = {&RequestMeddler::Notify, &meddler};
+  const Result<FamilyRunResult> result = RunFamily(family, request, control);
+  ASSERT_TRUE(result.ok());
+  EXPECT_EQ(request.refinement_limit, 64U) << "the sink did change it";
+  EXPECT_EQ(KindsOf(result->events), KindsOf(expected->events));
+  EXPECT_EQ(result->attempts.size(), expected->attempts.size());
+  EXPECT_EQ(result->state, expected->state);
+  EXPECT_EQ(result->verdict.outcome, expected->verdict.outcome);
+  ASSERT_EQ(result->evidence.size(), 1U);
+  EXPECT_EQ(result->evidence[0].tolerance, ToleranceMetBy(4));
+}
+
+TEST(Family, PreparationIsCharged) {
+  // The caller reads the clock, prepares for 5 us, and passes the reading:
+  // the 5 us are charged to selection and a budget of 3 us stops the
+  // request at selected. Without the reading the request runs.
+  const std::vector<K> stopped = {K::kRequestStarted, K::kSelected, K::kStopped,
+                                  K::kAssessed};
+  {
+    Midpoint family(ToleranceMetBy(1));
+    ManualClock clock;
+    FamilyControl control;
+    control.clock = &clock;
+    control.start = clock.Now();
+    ASSERT_TRUE(clock.Advance(Nanoseconds(5000)).ok());
+    const Result<FamilyRunResult> result =
+        RunFamily(family, RequestOf(4, 3e-6), control);
+    ASSERT_TRUE(result.ok());
+    EXPECT_EQ(result->state, RunState::kStoppedByBudget);
+    EXPECT_EQ(KindsOf(result->events), stopped);
+    EXPECT_EQ(result->charges
+                  .phase_time[static_cast<std::size_t>(RunPhase::kSelection)],
+              Nanoseconds(5000));
+  }
+  {
+    Midpoint family(ToleranceMetBy(1));
+    ManualClock clock;
+    ASSERT_TRUE(clock.Advance(Nanoseconds(5000)).ok());
+    FamilyControl control;
+    control.clock = &clock;
+    const Result<FamilyRunResult> result =
+        RunFamily(family, RequestOf(4, 3e-6), control);
+    ASSERT_TRUE(result.ok());
+    EXPECT_EQ(result->state, RunState::kCompleted);
+  }
 }
 
 }  // namespace
