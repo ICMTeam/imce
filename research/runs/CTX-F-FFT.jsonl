@@ -25,3 +25,4 @@
 {"commit": "f4cf38f49070275fe879c0962e37e091ff048bdf", "context": "CTX-F-FFT", "event": "evidence:pass", "note": "EVD-FFT-RELEASE-GCC-4 test by claude", "time": "2026-12-27T19:11:10+00:00"}
 {"commit": "cdf3a4de3fac074b6950b29a4b09b4434ac2a034", "context": "CTX-F-FFT", "event": "evidence:pass", "note": "EVD-FFT-RELEASE-CLANG-4 test by claude", "time": "2026-12-27T19:31:13+00:00"}
 {"commit": "e13a7131226f94a6e52a26499f6a542e5d0e9c21", "context": "CTX-F-FFT", "event": "evidence:pass", "note": "EVD-FFT-FMA-4 test by claude", "time": "2026-12-27T19:34:19+00:00"}
+{"commit": "bc3d00261e57e7a57e0154f33a069e4026defe48", "context": "CTX-F-FFT", "event": "evidence:pass", "note": "EVD-FFT-FFTW-4 test by claude", "time": "2026-12-27T19:37:28+00:00"}
