@@ -113,8 +113,11 @@ result binds the file without the provider entries of other nodes (lead
 decision of 2026-12-27): adding or changing a provider entry stales only
 the nodes that declare that provider. Every record that hashed the file
 plainly before that decision (a result, a seal, or a review subject of
-either formula) counts while a version with that hash in the history of
-HEAD (merge resolutions included) shows the node the entries it sees now.
+either formula) counts while a version with that hash shows the node the
+entries it sees now, among the versions that Git's path-limited log of
+HEAD lists with merge diffs (`git log -m`, default history
+simplification). `main` is squash-only, so there that is every committed
+version; a side branch that simplification prunes is outside this rule.
 
 **What evidence is bound to.** When a result is recorded the tool stores,
 next to the source and tested-input hashes, the specification of each

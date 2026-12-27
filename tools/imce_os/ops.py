@@ -229,9 +229,10 @@ def _dependency_matches(state: State, ctx_id: str, rel: str, recorded: Any,
 def _plain_dependency_digests(state: State, ctx_id: str, view: str) -> list[str]:
     """Plain content hashes of ``docs/dependencies.json`` that bind the
     current file for ``ctx_id``: the current hash, and the hash of every
-    committed version (in the history of HEAD, versions that merge commits
-    introduced included) whose view for ``ctx_id`` equals the current view
-    ``view``. One rule for every record that hashed the file plainly: tested
+    version that Git's path-limited log of HEAD lists with merge diffs
+    (``history.versions(..., merges=True)``: default history simplification,
+    so a side branch it prunes is not searched; main is squash-only) whose
+    view for ``ctx_id`` equals the current view ``view``. One rule for every record that hashed the file plainly: tested
     inputs, seals and each review-subject formula."""
     current = owned_hash(state, ctx_id, model.DEPENDENCY_RECORD)
     found = [] if current is None else [current]

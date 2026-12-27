@@ -34,7 +34,8 @@ sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from imce_os import model, ops  # noqa: E402
-from imce_os.model import canonical_hash, content_context, hash_path, validate  # noqa: E402
+from imce_os.model import (StateError, canonical_hash, content_context, hash_path,  # noqa: E402
+                           validate)
 from test_imce_os import Fixture, FixtureCase, context, write  # noqa: E402
 import test_repair  # noqa: E402  (helpers only: no test class is imported by name)
 
@@ -253,6 +254,14 @@ class PerNodeDependencyEntries(FixtureCase):
         self.assertTrue(self.review_blockers())
         self.assertIn("CLM-CORE", ops.stale_claims(self.fx.state()))
         self.assertTrue(self.health()[0])
+        # Sealing compares each cited result's tested digests (F71 of
+        # EVD-OS-REVIEW-130): refused on the node's own edit, naming the
+        # file and the result; accepted again on the unrelated edit.
+        with self.assertRaisesRegex(StateError, f"{DEPS} changed since EVD-CORE-TEST-1"):
+            ops.seal_claim(self.fx.state(), "CLM-CORE")
+        write(self.fx.root, DEPS, record([CORE_LIB, TIME_LIB, dict(TIME_LIB, name="T2")]))
+        ops.seal_claim(self.fx.state(), "CLM-CORE")
+        self.assertNotIn("CLM-CORE", ops.stale_claims(self.fx.state()))
 
     def review_blockers(self) -> list[str]:
         return [b for b in ops.glue_blockers(self.fx.state(), "CTX-CORE")

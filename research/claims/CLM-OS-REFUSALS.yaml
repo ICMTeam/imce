@@ -120,18 +120,22 @@ statement: 'The OS tests pass, and for each of the following they include a case
   content of the file outside the provider entries, stales it; that every record
   that hashed the file plainly before the decision (a result''s tested inputs, a
   seal, and a review subject of the formula used since 2026-12-23 or of the one
-  used before it) counts while a version with that hash in the history of HEAD,
-  a merge resolution included, shows the node the same entries, and stops counting
-  when the node''s own entries change; that every glued node of this repository
-  whose claims declare the file or whose recorded results or reviews name it keeps
-  an accepting review of its subject and no stale claim, with the records it had
-  before; that validate refuses a provider entry naming no context or an unknown
-  one (a whole ID is read, not a known prefix), a file that is not an object with
-  a providers list, and a file that is or lies behind a symbolic link, whatever
-  its target; and that docs/OS.md and the review prompt make a counterexample relying
-  on an intermediate overflow or underflow non-blocking. Indirect or non-normal
-  spellings are refused, not supported. The claim is what these tests show; it is
-  not a proof that no other state escapes the checks.'
+  used before it) counts while a version with that hash shows the node the same
+  entries, among the versions that Git''s path-limited log of HEAD lists with merge
+  diffs (git log -m, default history simplification; a merge resolution present
+  in neither parent included), and stops counting when the node''s own entries change,
+  sealing against such a result succeeding and then being refused in the same way;
+  main is squash-only, so there these are every committed version, and a history
+  whose side branches simplification prunes is outside the claim; that every glued
+  node of this repository whose claims declare the file or whose recorded results
+  or reviews name it keeps an accepting review of its subject and no stale claim,
+  with the records it had before; that validate refuses a provider entry naming
+  no context or an unknown one (a whole ID is read, not a known prefix), a file
+  that is not an object with a providers list, and a file that is or lies behind
+  a symbolic link, whatever its target; and that docs/OS.md and the review prompt
+  make a counterexample relying on an intermediate overflow or underflow non-blocking.
+  Indirect or non-normal spellings are refused, not supported. The claim is what
+  these tests show; it is not a proof that no other state escapes the checks.'
 status: proposed
 inputs:
 - tools/imce_os

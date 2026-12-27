@@ -39,7 +39,7 @@ LEDGER_ABOUT = ("SHA-256 digests (an executable file folded as in hash_path) of 
 _OBJECT_ID = re.compile(r"[0-9a-f]{40}")  # used with fullmatch only
 _DIGEST = re.compile(r"[0-9a-f]{64}")
 
-_CACHE: dict[tuple[str, str, str], list[tuple[str, bytes]]] = {}
+_CACHE: dict[tuple[str, str, str, bool], list[tuple[str, bytes]]] = {}
 _REACHABLE: dict[tuple[str, str, str], bool] = {}
 _COMMIT_OBJECT: dict[tuple[str, str], bool] = {}
 # While ``record`` runs: the digests read from objects outside the history
