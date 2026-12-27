@@ -18,13 +18,13 @@ inputs:
 - tools/imce_os
 - tests/os
 evidence:
-- EVD-OS-VALIDATE-122
-- EVD-OS-TESTS-123
-- EVD-OS-REVIEW-124
+- EVD-OS-VALIDATE-131
+- EVD-OS-TESTS-131
+- EVD-OS-REVIEW-132
 input_hashes:
-  claim: f20cbcc62f6672e09c9ac05822d898879cc7df4086399b6045d0e53575b2fd3a
+  claim: 2918afd28a42d3c33bb8245c5856eac95d45d453c2903cfe6a1d615e736034c9
   .claude/settings.json: 99bd893de721037b07038f6d9072085c0c3ef3bd6cad056b047237840615d422
-  .claude/skills/imce-dev: 29d010f338c497386b3b5318d163b3e64c22927ad363b0e44bb8bfbf806f0d07
+  .claude/skills/imce-dev: d09771fe79496070abb374bc4aa28609b5b0858810d182264d3f7dd6fe0dda19
   .github/workflows/build.yml: a514953e341783d901cdce547279f0417b6f74663b447009f23a3f7097ac5664
   .github/workflows/ci.yml: f0e4195aec2d9f19cd65acbaaa4f6523bba4403b1b8dfb3213dafde77611db48
   .gitignore: 9a415fb23beae363ac205febc8f34d228305f0124bfe67e53392979dd8fc207b
@@ -32,12 +32,13 @@ input_hashes:
   CLAUDE.md: 48070ce4dc18c6fc297a6b586ee11916d0668f848568f9f351590043d7ff9c19
   README.md: 1dcbee28b886fbbafcdd64a64fb99d2fe7c4aaf9c742490b232f1e6cf6367ff5
   docs/CODING_STANDARD.md: 7d76b3fcb4b9d741de777355892f32a5cdfaf43ca9957b3aa573f10d433c1362
-  docs/OS.md: 0319af8807014ebfd72a8c285b5cd24f1970822b96564b928655d328d03d970c
+  docs/OS.md: 8495584f4c9ad168f7240a75040163f12501b7a6d51137613e7053c4b6d9ce3c
   docs/PLAN.md: c3f2ade86ddd8d7848659fb98131ed575b57e0cbaefe2a200cbc6dd2dfe4e7b1
   docs/architecture/README.md: 950945681c88714d92524f231ac6b157538887a336cd505a77ebd819a5030dab
   docs/architecture/applications.md: d79a6c4d59c3e887d4256a64d02c8b440458bd72663af563efc4eb8997415ce5
   docs/architecture/modules.csv: 3856a1c8c380080b5be588aae6de5269dff92ccdd68cd73866d0b0b63507b2f2
   docs/decisions/README.md: 8931075dbbb0ffaaa15555c6bcb4a4c8df6cdcc72fd47dcecc13e8c2d23b635f
+  docs/dependencies.json: 8d3a052d6989a427fc5fff03bff07e0fe9b14db257673f179a8c1df042241c16
   docs/environment/gpu-host.md: 02736224e0a9a0ff240cef53e074ecb38a6e2a9bfff4e37cd749d75c957e368c
   docs/mathematics/benchmarks.md: 3771ea5fe765b004b39d03ff29cb3a83f8c3578d69f8372f8c27e45a509ab388
   docs/mathematics/error-and-cost.md: 7adf63746784ca5745bbc8b55970edfdcbf11bfd10a6ae6f22fa556d2d0e39fe
@@ -45,9 +46,9 @@ input_hashes:
   docs/references.lock: 56b7c79a42cb1d9420a6e3175a2416ac64585058294d60e94834d0febd2a1ae7
   research/evidence/.gitattributes: 60966ee83fcc3fa00c30538f3e33069a7ae2ebc26b25d830b38f423dc84dfa63
   research/history: ac034884cbc137fbe3ab3a6993068d5f0595ce4d04a8c032b62a0454a11453a0
-  tests/os: 9907687abd9afe45614d6bf76ea0168f8ffd92ed68b98851cbf9712a4d3e15c8
+  tests/os: 40cb51382a9292da7488500cb87f470a5ae0972f55ad7a57ad9f64671416e5d2
   tools/autodev.sh: bfddbb2642bb910acf3af07efe1f412779a854ab1761589e726603f8c62d843a
   tools/imce-os: db3ddf9fdca51d8a615611da9d1b0dd3a3366524ebbf758bfd54fb23a7e041df
-  tools/imce_os: cd98c62ee2e233356d27f8e453b70a5e3f2e8194d1a410abaa76c544fa854ad3
-sealed_at: '2026-12-24T17:43:16+00:00'
-sealed_commit: a49d694b73a06a9447a4eff73b2b15a5941f1497
+  tools/imce_os: 1293571b88b58e62af699d3eedc2ce1d5f32db2aa8a4f46b8e2e97489c6b9f9a
+sealed_at: '2026-12-27T06:44:06+00:00'
+sealed_commit: a1178a8803b6541794496a9c80615b0e154b50af
