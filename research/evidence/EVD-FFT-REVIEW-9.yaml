@@ -1,0 +1,23 @@
+kind: Evidence
+id: EVD-FFT-REVIEW-9
+type: review
+by: codex
+verdict: pass
+commit: b751e71f470368070882a83677f22190855fe3dd
+command: tools/imce-os review CTX-F-FFT --since ae55e59 --notes <notes> (codex exec,
+  medium)
+recorded_at: '2026-12-27T17:59:26+00:00'
+sources:
+- path: research/evidence/files/CTX-F-FFT/review-b751e71.md
+  sha256: 73ce5979c2fd253248139f0bf425fbf178ce4256a26dfb6b63831a96ff065161
+tested_inputs:
+  foundation/fft: 1203d81940da31d102ca90d2226d0e4d45075841dd23831d157dbec4fbdc3778
+  research/interfaces/fft.json: edbf2339ab2839a1414ea9e48d11f12037f7c96cfd4388e6360cb78daf0b2f49
+supports:
+- CLM-FFT-TRANSFORMS
+claim_specs:
+  CLM-FFT-TRANSFORMS: 0a7fc2b03269d92e665a4a2f8ec5555dabece352455f4d3211436232df5328a2
+input_exports:
+  CTX-F-SCALARS: 864e48f95cf8384618937eeacbe8454e7667ee721970921ddc7ef1a605470b86
+  CTX-F-EXEC-2: de89db2ba4600fdd34456ed22dfb6fa851bf6359d123b8fbf08343f78915a633
+subject: 7e243b4181dfd0b9f3ca122f8b15dc84982746a60ca14489267826533defc5a1
