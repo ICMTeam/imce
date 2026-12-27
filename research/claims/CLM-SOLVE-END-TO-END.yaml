@@ -1,0 +1,51 @@
+kind: Claim
+id: CLM-SOLVE-END-TO-END
+context: CTX-E-API
+acceptance: A2
+statement: 'imce.engine.solve.end_to_end_test runs family A end to end: for each
+  of the 4 valid specification files of contracts/fixtures/0.1.0, on the steady
+  clock and on a clock that a step observer advances 1 us per accepted step (the
+  test checks that the observer saw a positive number of accepted steps equal to
+  the steps the attempts'' solves counted, and that the clock and the record''s
+  wall time equal that number of microseconds), it reads the file, calls Solve()
+  (engine/solve/include/imce/engine/solve/solve.h), stores the record''s text in
+  a file, reads the file back (the same bytes, ReadRunRecord() an equal document)
+  and replays it with ReplayRunRecord(), which reports every group identical and
+  no difference, with the replayed result equal to Solve()''s in every field of
+  its strategy, steps, verdict and cost but peak memory; and it checks that each
+  stream ends with the terminal assessed. It does the same for a request stopped
+  by its budget, whose stream ends with the terminal assessed in state stopped_by_budget.
+  For the joint specification A-joint-eps0.1 it checks the uncancelled stream (well
+  formed, at least 7 events, ending with assessed, completed) and then cancels before
+  the call and at each event but assessed: each stream ends with the terminal assessed
+  and its events equal the result''s field by field; where engine.run''s safe points
+  (request_started, selected, attempt_started, solved with the attempt''s N steps,
+  retry_scheduled) taken from the uncancelled stream say the request stops (before
+  the call, and at every event up to the last safe point, at least 5 cases), the
+  events are the uncancelled ones, every field, up to the first safe point at or
+  after the cancelled event, then stopped and assessed with state cancelled, and
+  the result and the record say cancelled, failed and cancelled; elsewhere the request
+  completes with the uncancelled events, every field; every record is stored and
+  replays identically. An invalid specification file, a file that is not JSON and
+  a specification with two endpoint QoIs each end the stream with exactly one event,
+  the terminal refused, with the refusal''s code and no record. Every stream has
+  consecutive sequence numbers and exactly one terminal event, its last. The tests
+  run in cpu-debug and cpu-release with g++-15 and clang++-21. This is what the
+  tests show, not a proof over all inputs.'
+inputs:
+- engine/solve
+- research/interfaces/solve.json
+status: verified
+evidence:
+- EVD-API-DEBUG-GCC-5
+- EVD-API-DEBUG-CLANG-5
+- EVD-API-RELEASE-GCC-5
+- EVD-API-RELEASE-CLANG-5
+- EVD-API-REVIEW-5
+input_hashes:
+  claim: f7580cbfbe4a82d2d9f930cc0946bfeff2ca6f973f010dfe7c1e99479412e884
+  engine: 4b7c4a698b044722d13657a6fe887d832dbdc63fdf19ea6cd5fbe05292c80fc7
+  engine/solve: 035c249d35b6f998072582e1f0fe0372aaedb50f790d009414e34a49b32dd4db
+  research/interfaces/solve.json: d86c136848b8b2c9c2d1ad41d31b2785212770dc01ec291a3cb33b3289984f3b
+sealed_at: '2026-12-27T01:39:41+00:00'
+sealed_commit: 7a9efb1869f5475ddc5816ac8cf015d2224a00b4

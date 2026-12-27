@@ -1,0 +1,70 @@
+kind: Evidence
+id: EVD-API-DEBUG-CLANG-5
+type: test
+by: claude
+verdict: pass
+commit: 7a9efb1869f5475ddc5816ac8cf015d2224a00b4
+command: export CXX=clang++-21 && cmake --preset cpu-debug -DIMCE_REQUIRE_DOXYGEN=ON
+  && cmake --build --preset cpu-debug && ctest --preset cpu-debug --timeout 7200
+  && ctest --preset cpu-debug -R '^imce[.]engine[.]solve[.]' -V
+recorded_at: '2026-12-27T01:11:02+00:00'
+sources:
+- path: .imce-evidence/CTX-E-API/debug-clang-21-5.log
+  sha256: 257ccf8ad60e4876a5f58bba0122bf7903225afc00be93c4b060230324585b06
+  size: 88095
+  excerpt: '279: [----------] Global test environment tear-down
+
+    279: [==========] 12 tests from 1 test suite ran. (2639 ms total)
+
+    279: [  PASSED  ] 12 tests.
+
+    2/4 Test #279: imce.engine.solve.solve ...........   Passed    2.64 sec
+
+    test 280
+
+    280: Test command: /usr/bin/cmake "--build" "<repo>/build/cpu-debug-clang++-21"
+    "--target" "imce_engine_solve_no_exceptions"
+
+    280: Test timeout computed to be: 10000000
+
+    3/4 Test #280: imce.engine.solve.no_exceptions ...   Passed    0.04 sec
+
+    test 281
+
+    281: Test command: /usr/bin/cmake "-DDOXYGEN=/usr/bin/doxygen" "-DINPUT=<repo>/engine/solve/include"
+    "-DSTRIP=<repo>" "-DBUILD=<repo>/build/cpu-debug-clang++-21" "-DWORK=<repo>/build/cpu-debug-clang++-21/engine/solve/docs"
+    "-P" "<repo>/engi
+
+    281: Test timeout computed to be: 10000000
+
+    281: doxygen exit: 0
+
+    4/4 Test #281: imce.engine.solve.docs ............   Passed    0.04 sec
+
+    The following tests passed:
+
+    100% tests passed out of 4
+
+    Label Time Summary:
+
+    docs      =   0.04 sec*proc (1 test)
+
+    engine    =   7.71 sec*proc (4 tests)
+
+    Total Test time (real) =   7.72 sec
+
+    exit: 0'
+tested_inputs:
+  engine: 4b7c4a698b044722d13657a6fe887d832dbdc63fdf19ea6cd5fbe05292c80fc7
+  engine/solve: 035c249d35b6f998072582e1f0fe0372aaedb50f790d009414e34a49b32dd4db
+  research/interfaces/solve.json: d86c136848b8b2c9c2d1ad41d31b2785212770dc01ec291a3cb33b3289984f3b
+supports:
+- CLM-SOLVE-ENTRY
+- CLM-SOLVE-END-TO-END
+claim_specs:
+  CLM-SOLVE-ENTRY: 38d07f66f5b9879fc609029ccc6ec8ed3de5807d6bb1ab5783b535155775cd92
+  CLM-SOLVE-END-TO-END: 17d9f80e4129d8f7ec619266d4dad87cde4f672e76727c07cc43c0a21b2755b7
+config: clang-21
+input_exports:
+  CTX-E-RECORD: 0aad5a64784d7dd64a2c8e543e8cde05503d0439d0de157e660ea5b2e0b473ef
+subject: e6e466d300c7128207a48def7e46b63d328c4bd6b842067681d2d494015eee54

@@ -1,0 +1,41 @@
+kind: Evidence
+id: EVD-API-DEBUG-GCC-4
+type: test
+by: claude
+verdict: fail
+commit: 3aa341f941e46ded441e66249e3f8e7d39034b42
+command: export CXX=g++-15 && cmake --preset cpu-debug -DIMCE_REQUIRE_DOXYGEN=ON
+  && cmake --build --preset cpu-debug && ctest --preset cpu-debug --timeout 7200
+  && ctest --preset cpu-debug -R '^imce[.]engine[.]solve[.]' -V
+recorded_at: '2026-12-27T00:30:10+00:00'
+sources:
+- path: .imce-evidence/CTX-E-API/debug-gcc-15-4.log
+  sha256: 954d6778fa800e97e72c7f3c8b0baa6065d948cec4c2e2d02b4c4c5f583167ae
+  size: 92755
+  excerpt: "446/448 Test #446: imce.capabilities.manifest .....................................................\
+    \   Passed    0.37 sec\n447/448 Test #447: imce.capabilities.providers ....................................................\
+    \   Passed    0.25 sec\n448/448 Test #448: imce.capabilities.mutants ......................................................\
+    \   Passed    5.29 sec\n99% tests passed, 1 tests failed out of 448\nLabel Time\
+    \ Summary:\narchitecture    =  74.23 sec*proc (30 tests)\nbuild           =\
+    \ 1669.32 sec*proc (139 tests)\ncapabilities    =   5.91 sec*proc (3 tests)\n\
+    docs            =   1.75 sec*proc (38 tests)\nengine          =  68.55 sec*proc\
+    \ (35 tests)\nfoundation      =  51.46 sec*proc (137 tests)\nkernels       \
+    \  = 393.88 sec*proc (52 tests)\nonce            = 1448.84 sec*proc (57 tests)\n\
+    policy          = 1669.32 sec*proc (139 tests)\nsolvers         =  13.07 sec*proc\
+    \ (16 tests)\nTotal Test time (real) = 1221.86 sec\nThe following tests FAILED:\n\
+    \t283 - imce.build.tidy (Failed)                          build once policy\n\
+    Errors while running CTest\nexit: 8"
+tested_inputs:
+  engine: ba6cb86b7f7de3e231e02436fede7f25daff8d589a5803492b47ff0174433d21
+  engine/solve: 69d2b1a5611f4453fd782e8c5843bece816f761548f0a722583b9b111544351e
+  research/interfaces/solve.json: d86c136848b8b2c9c2d1ad41d31b2785212770dc01ec291a3cb33b3289984f3b
+supports:
+- CLM-SOLVE-ENTRY
+- CLM-SOLVE-END-TO-END
+claim_specs:
+  CLM-SOLVE-ENTRY: 38d07f66f5b9879fc609029ccc6ec8ed3de5807d6bb1ab5783b535155775cd92
+  CLM-SOLVE-END-TO-END: 17d9f80e4129d8f7ec619266d4dad87cde4f672e76727c07cc43c0a21b2755b7
+config: gcc-15
+input_exports:
+  CTX-E-RECORD: 0aad5a64784d7dd64a2c8e543e8cde05503d0439d0de157e660ea5b2e0b473ef
+subject: df0f04d3251bd7d89920644e2bc9d449434cf3ee7dc1c7bf053f19061b9ee86a

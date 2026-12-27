@@ -1,0 +1,111 @@
+{
+  "claims": {
+    "CLM-SOLVE-END-TO-END": {
+      "acceptance": "A2",
+      "input_hashes": {
+        "claim": "f7580cbfbe4a82d2d9f930cc0946bfeff2ca6f973f010dfe7c1e99479412e884",
+        "engine": "4b7c4a698b044722d13657a6fe887d832dbdc63fdf19ea6cd5fbe05292c80fc7",
+        "engine/solve": "035c249d35b6f998072582e1f0fe0372aaedb50f790d009414e34a49b32dd4db",
+        "research/interfaces/solve.json": "d86c136848b8b2c9c2d1ad41d31b2785212770dc01ec291a3cb33b3289984f3b"
+      },
+      "statement": "imce.engine.solve.end_to_end_test runs family A end to end: for each of the 4 valid specification files of contracts/fixtures/0.1.0, on the steady clock and on a clock that a step observer advances 1 us per accepted step (the test checks that the observer saw a positive number of accepted steps equal to the steps the attempts' solves counted, and that the clock and the record's wall time equal that number of microseconds), it reads the file, calls Solve() (engine/solve/include/imce/engine/solve/solve.h), stores the record's text in a file, reads the file back (the same bytes, ReadRunRecord() an equal document) and replays it with ReplayRunRecord(), which reports every group identical and no difference, with the replayed result equal to Solve()'s in every field of its strategy, steps, verdict and cost but peak memory; and it checks that each stream ends with the terminal assessed. It does the same for a request stopped by its budget, whose stream ends with the terminal assessed in state stopped_by_budget. For the joint specification A-joint-eps0.1 it checks the uncancelled stream (well formed, at least 7 events, ending with assessed, completed) and then cancels before the call and at each event but assessed: each stream ends with the terminal assessed and its events equal the result's field by field; where engine.run's safe points (request_started, selected, attempt_started, solved with the attempt's N steps, retry_scheduled) taken from the uncancelled stream say the request stops (before the call, and at every event up to the last safe point, at least 5 cases), the events are the uncancelled ones, every field, up to the first safe point at or after the cancelled event, then stopped and assessed with state cancelled, and the result and the record say cancelled, failed and cancelled; elsewhere the request completes with the uncancelled events, every field; every record is stored and replays identically. An invalid specification file, a file that is not JSON and a specification with two endpoint QoIs each end the stream with exactly one event, the terminal refused, with the refusal's code and no record. Every stream has consecutive sequence numbers and exactly one terminal event, its last. The tests run in cpu-debug and cpu-release with g++-15 and clang++-21. This is what the tests show, not a proof over all inputs.",
+      "status": "verified"
+    },
+    "CLM-SOLVE-ENTRY": {
+      "acceptance": "A1",
+      "input_hashes": {
+        "claim": "8781b4e5907f35faf5ebae091b3d6a327b3887401ddcd9642f44885a8c23bdc2",
+        "engine": "4b7c4a698b044722d13657a6fe887d832dbdc63fdf19ea6cd5fbe05292c80fc7",
+        "engine/solve": "035c249d35b6f998072582e1f0fe0372aaedb50f790d009414e34a49b32dd4db",
+        "research/interfaces/solve.json": "d86c136848b8b2c9c2d1ad41d31b2785212770dc01ec291a3cb33b3289984f3b"
+      },
+      "statement": "Solve() (engine/solve/include/imce/engine/solve/solve.h) takes the text of a problem specification and options (cards, provenance, clock, cancellation, sink, step observer) through ReadProblemRequest(), the mapping onto a request of RunOde() (mode, model, devices, one target per QoI in order, the samples QoI's times, budget), RunOde() and MakeRunRecord() with the specification's id, on copies of the cards and provenance taken before the first event, and returns the record and its canonical text; its first clock reading, taken before the text is read, is the reading of RunOde()'s request_started, so every cost from reading the text to assessed is in the record's times: reading and validation lie in the interval from request_started to the next event, charged to selection when the request goes on to selected and to control when it stops at request_started, and the budget limits them from the first safe point after request_started; the making of the record after assessed is measured in the outcome's total time, outside the record (R10). imce.engine.solve.solve_test checks, on the 4 valid family A specifications of contracts/fixtures/0.1.0 with a clock that stands still, that the record's canonical text equals, but for peak memory, that of RunOde() and MakeRunRecord() run in the test on a request the test writes from the specification's JSON, that the record's request (model, mode, targets, tolerances, budget) and id are the specification's, and that a candidate was chosen, the first attempt ran both solves and estimated every QoI and the stream runs request_started, selected, attempt_started, solved, solved, estimated ... assessed; with a clock whose k-th reading is 1000 k^2 + 7 k + 5000 ns, on an endpoint and a joint specification, that the clock is read exactly events + 2 times, event i >= 1 has elapsed v_{i+1} - v_0, the read time is v_1 - v_0, the selection phase v_2 - v_0, the wall time v_events - v_0 (in the result and the record), the phases add up to it and the total time is v_{events+1} - v_0; with a clock that overwrites the tolerance in the caller's text at its first and at its second reading, that the parsed request and the record hold the value written at the first, so the text is read between the first two readings; with a clock on which 10 s pass only between the first two readings, that a budget of 5 s stops the request at selected with no attempt (budget_exceeded, wall time 10 s), a budget of 20 s lets it complete, and a cancellation requested before the call gives request_started, stopped at 10 s and assessed with the 10 s charged to control and none to selection; on the steady clock, with 4 MiB of blanks in the text, that the read time is positive and within the selection phase; that a clock reading -1 ns and then the largest Nanoseconds fails the call with kOverflow at the end of validation, inside RunOde(), after assessed (which stays the terminal event) and at a refusal, and a clock that goes back with kInternal, each stream well formed; that a sink and a step observer that swap the ids of two of the caller's cards and change the caller's provenance leave the record equal, but for peak memory, to an undisturbed call's, with the original provenance, and replayable with the original cards, while the stream the sink receives is well formed, ends with assessed and equals the undisturbed call's events field by field; that the 15 invalid specifications of the fixtures, text that is not UTF-8, not JSON and empty are refused as an outcome with ReadProblemRequest()'s code, message and violations (pointer, keyword and message; kVersion and kEncoding among them), no request, record or result and one terminal refused event; that two endpoint QoIs and two samples QoIs are refused with kUnsupported and the violation supported at the second; and that no card, an empty engine version, a 39-digit commit and an upper-case commit digit return kInvalidArgument after one terminal failed event. Every stream has consecutive sequence numbers and exactly one terminal event, its last. The tests run in cpu-debug and cpu-release with g++-15 and clang++-21. This is what the tests show, not a proof over all inputs.",
+      "status": "verified"
+    }
+  },
+  "commit": "7a9efb1869f5475ddc5816ac8cf015d2224a00b4",
+  "context": "CTX-E-API",
+  "context_hash": "ab288ee86ca60ed1b81076e7e90ae25e97c7432b3960dea56c09306f824ada1d",
+  "evidence": {
+    "EVD-API-DEBUG-CLANG-5": {
+      "by": "claude",
+      "sources": [
+        "257ccf8ad60e4876a5f58bba0122bf7903225afc00be93c4b060230324585b06"
+      ],
+      "tested_inputs": {
+        "engine": "4b7c4a698b044722d13657a6fe887d832dbdc63fdf19ea6cd5fbe05292c80fc7",
+        "engine/solve": "035c249d35b6f998072582e1f0fe0372aaedb50f790d009414e34a49b32dd4db",
+        "research/interfaces/solve.json": "d86c136848b8b2c9c2d1ad41d31b2785212770dc01ec291a3cb33b3289984f3b"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-API-DEBUG-GCC-5": {
+      "by": "claude",
+      "sources": [
+        "08c865595980a3885f88857657101136dfac4ac1ab8057894b38ba3cd9d47c5a"
+      ],
+      "tested_inputs": {
+        "engine": "4b7c4a698b044722d13657a6fe887d832dbdc63fdf19ea6cd5fbe05292c80fc7",
+        "engine/solve": "035c249d35b6f998072582e1f0fe0372aaedb50f790d009414e34a49b32dd4db",
+        "research/interfaces/solve.json": "d86c136848b8b2c9c2d1ad41d31b2785212770dc01ec291a3cb33b3289984f3b"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-API-RELEASE-CLANG-5": {
+      "by": "claude",
+      "sources": [
+        "50ed1bfff52c3dc7738c18776eda16f4768fab0975f8026bce60b65bdb56cca5"
+      ],
+      "tested_inputs": {
+        "engine": "4b7c4a698b044722d13657a6fe887d832dbdc63fdf19ea6cd5fbe05292c80fc7",
+        "engine/solve": "035c249d35b6f998072582e1f0fe0372aaedb50f790d009414e34a49b32dd4db",
+        "research/interfaces/solve.json": "d86c136848b8b2c9c2d1ad41d31b2785212770dc01ec291a3cb33b3289984f3b"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-API-RELEASE-GCC-5": {
+      "by": "claude",
+      "sources": [
+        "25eb91fd7e432f66e7c3dad1562e4a5e0fb703422970e5550e4b2afc0ba17488"
+      ],
+      "tested_inputs": {
+        "engine": "4b7c4a698b044722d13657a6fe887d832dbdc63fdf19ea6cd5fbe05292c80fc7",
+        "engine/solve": "035c249d35b6f998072582e1f0fe0372aaedb50f790d009414e34a49b32dd4db",
+        "research/interfaces/solve.json": "d86c136848b8b2c9c2d1ad41d31b2785212770dc01ec291a3cb33b3289984f3b"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-API-REVIEW-5": {
+      "by": "codex",
+      "sources": [
+        "348ba9ea373f6ec7fbf32195d359e107c6276abb4633c5bef3a2bb75c38f1e98"
+      ],
+      "tested_inputs": {
+        "engine/solve": "035c249d35b6f998072582e1f0fe0372aaedb50f790d009414e34a49b32dd4db",
+        "research/interfaces/solve.json": "d86c136848b8b2c9c2d1ad41d31b2785212770dc01ec291a3cb33b3289984f3b"
+      },
+      "type": "review",
+      "verdict": "pass"
+    }
+  },
+  "exports": {
+    "engine/solve": "035c249d35b6f998072582e1f0fe0372aaedb50f790d009414e34a49b32dd4db",
+    "research/interfaces/solve.json": "d86c136848b8b2c9c2d1ad41d31b2785212770dc01ec291a3cb33b3289984f3b"
+  },
+  "gate": "M6",
+  "glued_at": "2026-12-27T01:39:46+00:00",
+  "implementer": "claude",
+  "input_exports": {
+    "CTX-E-RECORD": "0aad5a64784d7dd64a2c8e543e8cde05503d0439d0de157e660ea5b2e0b473ef"
+  },
+  "manifest_hash": "2346a063c5ac19c75e0f59303531b60b0cbe330ffb65d1d66459107f5386a2c6",
+  "outputs": {
+    "engine/solve": "035c249d35b6f998072582e1f0fe0372aaedb50f790d009414e34a49b32dd4db",
+    "research/interfaces/solve.json": "d86c136848b8b2c9c2d1ad41d31b2785212770dc01ec291a3cb33b3289984f3b"
+  },
+  "overlaps": {}
+}

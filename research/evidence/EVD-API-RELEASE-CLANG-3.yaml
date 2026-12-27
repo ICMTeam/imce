@@ -1,0 +1,70 @@
+kind: Evidence
+id: EVD-API-RELEASE-CLANG-3
+type: test
+by: claude
+verdict: fail
+commit: 3d881c0b34a4b2a096b8618ba1d710a40ca724e9
+command: export CXX=clang++-21 && cmake --preset cpu-release -DIMCE_REQUIRE_DOXYGEN=ON
+  && cmake --build --preset cpu-release && ctest --preset cpu-release --timeout
+  7200 && ctest --preset cpu-release -R '^imce[.]engine[.]solve[.]' -V
+recorded_at: '2026-12-27T00:02:22+00:00'
+sources:
+- path: .imce-evidence/CTX-E-API/release-clang-21-3.log
+  sha256: 4f39919b3709fc653634e8c49dcae33e800084377e5d583f5007be687ffa0a95
+  size: 7436
+  excerpt: '[13/50] Building CXX object engine/catalog/CMakeFiles/imce.engine.catalog.fixtures_test.dir/tests/fixtures_test.cc.o
+
+    [14/50] Building CXX object engine/request/CMakeFiles/imce.engine.request.semantic_test.dir/tests/semantic_test.cc.o
+
+    [15/50] Building CXX object engine/catalog/CMakeFiles/imce.engine.catalog.card_test.dir/tests/card_test.cc.o
+
+    [17/50] Building CXX object engine/select/CMakeFiles/imce.engine.select.rule_test.dir/tests/rule_test.cc.o
+
+    [18/50] Building CXX object engine/select/CMakeFiles/imce.engine.select.interface_test.dir/tests/interface_test.cc.o
+
+    [19/50] Building CXX object engine/record/CMakeFiles/imce.engine.record.export_test.dir/tests/export_test.cc.o
+
+    [34/50] Building CXX object engine/select/CMakeFiles/imce.engine.select.select_test.dir/tests/select_test.cc.o
+
+    [36/50] Building CXX object engine/solve/CMakeFiles/imce.engine.solve.solve_test.dir/tests/solve_test.cc.o
+
+    FAILED: [code=1] engine/solve/CMakeFiles/imce.engine.solve.solve_test.dir/tests/solve_test.cc.o
+
+    /usr/bin/clang++-21 -DIMCE_SOLVE_REPOSITORY=\"<repo>\" -I<repo>/engine/solve/tests
+    -I<repo>/build/cpu-release-clang++-21/imce_umbrella/engine -I<repo>/engine/include
+    -I<repo>/engine/assess/include -I<repo>/engine/catalog/include -I<repo>/en
+
+    <repo>/engine/solve/tests/solve_test.cc:639:37: error: missing field ''events''
+    initializer [-Werror,-Wmissing-field-initializers]
+
+    1 error generated.
+
+    [37/50] Building CXX object engine/select/CMakeFiles/imce.engine.select.trials_test.dir/tests/trials_test.cc.o
+
+    [38/50] Building CXX object engine/run/CMakeFiles/imce.engine.run.interface_test.dir/tests/interface_test.cc.o
+
+    [39/50] Building CXX object engine/run/CMakeFiles/imce.engine.run.charges_test.dir/tests/charges_test.cc.o
+
+    [40/50] Building CXX object engine/record/CMakeFiles/imce.engine.record.replay_test.dir/tests/replay_test.cc.o
+
+    [41/50] Building CXX object engine/solve/CMakeFiles/imce.engine.solve.end_to_end_test.dir/tests/end_to_end_test.cc.o
+
+    [42/50] Building CXX object engine/run/CMakeFiles/imce.engine.run.retry_test.dir/tests/retry_test.cc.o
+
+    ninja: build stopped: subcommand failed.
+
+    exit: 1'
+tested_inputs:
+  engine: 39fc6cc3efb31fbb2396a1ef7d3ea27dc624e52deccbdc95f71be2427223a05e
+  engine/solve: c2471c0b62d3859d6932e935e93b2b89725c927da940c26ef74cda56aea29f28
+  research/interfaces/solve.json: d86c136848b8b2c9c2d1ad41d31b2785212770dc01ec291a3cb33b3289984f3b
+supports:
+- CLM-SOLVE-ENTRY
+- CLM-SOLVE-END-TO-END
+claim_specs:
+  CLM-SOLVE-ENTRY: 38d07f66f5b9879fc609029ccc6ec8ed3de5807d6bb1ab5783b535155775cd92
+  CLM-SOLVE-END-TO-END: 17d9f80e4129d8f7ec619266d4dad87cde4f672e76727c07cc43c0a21b2755b7
+config: clang-21
+input_exports:
+  CTX-E-RECORD: 0aad5a64784d7dd64a2c8e543e8cde05503d0439d0de157e660ea5b2e0b473ef
+subject: db625fb3ffe20b6fb054eb59a854b7b60acddb12067bbcdd93c20ab807761946

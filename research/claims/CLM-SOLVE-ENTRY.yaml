@@ -1,0 +1,73 @@
+kind: Claim
+id: CLM-SOLVE-ENTRY
+context: CTX-E-API
+acceptance: A1
+statement: 'Solve() (engine/solve/include/imce/engine/solve/solve.h) takes the text
+  of a problem specification and options (cards, provenance, clock, cancellation,
+  sink, step observer) through ReadProblemRequest(), the mapping onto a request
+  of RunOde() (mode, model, devices, one target per QoI in order, the samples QoI''s
+  times, budget), RunOde() and MakeRunRecord() with the specification''s id, on
+  copies of the cards and provenance taken before the first event, and returns the
+  record and its canonical text; its first clock reading, taken before the text
+  is read, is the reading of RunOde()''s request_started, so every cost from reading
+  the text to assessed is in the record''s times: reading and validation lie in
+  the interval from request_started to the next event, charged to selection when
+  the request goes on to selected and to control when it stops at request_started,
+  and the budget limits them from the first safe point after request_started; the
+  making of the record after assessed is measured in the outcome''s total time,
+  outside the record (R10). imce.engine.solve.solve_test checks, on the 4 valid
+  family A specifications of contracts/fixtures/0.1.0 with a clock that stands still,
+  that the record''s canonical text equals, but for peak memory, that of RunOde()
+  and MakeRunRecord() run in the test on a request the test writes from the specification''s
+  JSON, that the record''s request (model, mode, targets, tolerances, budget) and
+  id are the specification''s, and that a candidate was chosen, the first attempt
+  ran both solves and estimated every QoI and the stream runs request_started, selected,
+  attempt_started, solved, solved, estimated ... assessed; with a clock whose k-th
+  reading is 1000 k^2 + 7 k + 5000 ns, on an endpoint and a joint specification,
+  that the clock is read exactly events + 2 times, event i >= 1 has elapsed v_{i+1}
+  - v_0, the read time is v_1 - v_0, the selection phase v_2 - v_0, the wall time
+  v_events - v_0 (in the result and the record), the phases add up to it and the
+  total time is v_{events+1} - v_0; with a clock that overwrites the tolerance in
+  the caller''s text at its first and at its second reading, that the parsed request
+  and the record hold the value written at the first, so the text is read between
+  the first two readings; with a clock on which 10 s pass only between the first
+  two readings, that a budget of 5 s stops the request at selected with no attempt
+  (budget_exceeded, wall time 10 s), a budget of 20 s lets it complete, and a cancellation
+  requested before the call gives request_started, stopped at 10 s and assessed
+  with the 10 s charged to control and none to selection; on the steady clock, with
+  4 MiB of blanks in the text, that the read time is positive and within the selection
+  phase; that a clock reading -1 ns and then the largest Nanoseconds fails the call
+  with kOverflow at the end of validation, inside RunOde(), after assessed (which
+  stays the terminal event) and at a refusal, and a clock that goes back with kInternal,
+  each stream well formed; that a sink and a step observer that swap the ids of
+  two of the caller''s cards and change the caller''s provenance leave the record
+  equal, but for peak memory, to an undisturbed call''s, with the original provenance,
+  and replayable with the original cards, while the stream the sink receives is
+  well formed, ends with assessed and equals the undisturbed call''s events field
+  by field; that the 15 invalid specifications of the fixtures, text that is not
+  UTF-8, not JSON and empty are refused as an outcome with ReadProblemRequest()''s
+  code, message and violations (pointer, keyword and message; kVersion and kEncoding
+  among them), no request, record or result and one terminal refused event; that
+  two endpoint QoIs and two samples QoIs are refused with kUnsupported and the violation
+  supported at the second; and that no card, an empty engine version, a 39-digit
+  commit and an upper-case commit digit return kInvalidArgument after one terminal
+  failed event. Every stream has consecutive sequence numbers and exactly one terminal
+  event, its last. The tests run in cpu-debug and cpu-release with g++-15 and clang++-21.
+  This is what the tests show, not a proof over all inputs.'
+inputs:
+- engine/solve
+- research/interfaces/solve.json
+status: verified
+evidence:
+- EVD-API-DEBUG-GCC-5
+- EVD-API-DEBUG-CLANG-5
+- EVD-API-RELEASE-GCC-5
+- EVD-API-RELEASE-CLANG-5
+- EVD-API-REVIEW-5
+input_hashes:
+  claim: 8781b4e5907f35faf5ebae091b3d6a327b3887401ddcd9642f44885a8c23bdc2
+  engine: 4b7c4a698b044722d13657a6fe887d832dbdc63fdf19ea6cd5fbe05292c80fc7
+  engine/solve: 035c249d35b6f998072582e1f0fe0372aaedb50f790d009414e34a49b32dd4db
+  research/interfaces/solve.json: d86c136848b8b2c9c2d1ad41d31b2785212770dc01ec291a3cb33b3289984f3b
+sealed_at: '2026-12-27T01:39:40+00:00'
+sealed_commit: 7a9efb1869f5475ddc5816ac8cf015d2224a00b4
