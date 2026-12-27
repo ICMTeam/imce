@@ -28,6 +28,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <memory>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -88,18 +89,21 @@ enum class Clocking : std::uint8_t { kTicking, kWork };
 struct Outcomes {
   Result<OdeRunResult> old_run = Status(ErrorCode::kInternal, "not run");
   Result<OdeRunResult> new_run = Status(ErrorCode::kInternal, "not run");
-  FamilyBasis basis = FamilyBasis::kNone;
+  std::optional<FamilyBasis> basis;
   std::vector<RunEvent> old_sink;
   std::vector<RunEvent> new_sink;
 };
 
-// The basis of RunFamily() of an OdeFamily on the same request, clocked and
-// cancelled alike; its events must be those of RunOdeFamily().
-FamilyBasis BasisOf(const std::vector<MethodCard>& cards,
-                    const OdeRunRequest& request, Clocking clocking,
-                    std::int64_t cancel_at,
-                    const Result<OdeRunResult>& new_run) {
-  FamilyBasis basis = FamilyBasis::kNone;
+// RunFamily() of an OdeFamily on the same request, clocked and cancelled
+// alike: it succeeds exactly when RunOdeFamily() did, with the same events
+// in its result and its sink, or fails with the same code and sink events.
+// Returns its basis when it ran.
+std::optional<FamilyBasis> BasisOf(const std::vector<MethodCard>& cards,
+                                   const OdeRunRequest& request,
+                                   Clocking clocking, std::int64_t cancel_at,
+                                   const Result<OdeRunResult>& new_run,
+                                   const std::vector<RunEvent>& new_sink) {
+  std::optional<FamilyBasis> basis;
   {
     // The basis, from RunFamily() of an OdeFamily on the same request.
     TickingClock ticking(kTick);
@@ -128,16 +132,21 @@ FamilyBasis BasisOf(const std::vector<MethodCard>& cards,
     FamilyRequest run;
     run.mode = request.mode;
     run.budget = request.budget;
-    if (family.ok()) {
-      const Result<FamilyRunResult> result = RunFamily(**family, run, control);
-      if (result.ok()) {
-        basis = result->basis;
-        // Its events are those of RunOdeFamily().
-        if (new_run.ok()) {
-          ExpectSameEvents(result->events, new_run->events);
-        }
-      }
+    if (!family.ok()) {
+      EXPECT_FALSE(new_run.ok());
+      EXPECT_EQ(family.status().code(), new_run.status().code());
+      return basis;
     }
+    const Result<FamilyRunResult> result = RunFamily(**family, run, control);
+    EXPECT_EQ(result.ok(), new_run.ok());
+    if (!result.ok() || !new_run.ok()) {
+      EXPECT_EQ(result.status().code(), new_run.status().code());
+      ExpectSameEvents(recorder.events, new_sink);
+      return basis;
+    }
+    basis = result->basis;
+    ExpectSameEvents(result->events, new_run->events);
+    ExpectSameEvents(recorder.events, new_sink);
   }
   return basis;
 }
@@ -194,7 +203,8 @@ Outcomes RunBoth(const std::vector<MethodCard>& cards, const Case& c,
     out.new_run = RunOdeFamily(cards, request, control);
     out.new_sink = recorder.events;
   }
-  out.basis = BasisOf(cards, request, clocking, cancel_at, out.new_run);
+  out.basis =
+      BasisOf(cards, request, clocking, cancel_at, out.new_run, out.new_sink);
   return out;
 }
 
@@ -205,6 +215,7 @@ void ExpectParity(const Outcomes& out) {
   ExpectSameResult(*out.old_run, *out.new_run);
   ExpectSameEvents(out.old_sink, out.old_run->events);
   ExpectSameEvents(out.new_sink, out.new_run->events);
+  ASSERT_TRUE(out.basis.has_value()) << "RunFamily() did not run";
   if (out.old_run->selection.has_value()) {
     const bool chosen = out.old_run->selection->chosen.has_value();
     EXPECT_EQ(out.basis,
@@ -519,7 +530,8 @@ TEST(OdeParity, FamilyIsReusable) {
   // Two runs of one OdeFamily give the same result; the second keeps
   // nothing of the first.
   const std::vector<MethodCard> cards = OdeCards();
-  const Case c = RetryCase(cards);
+  Case c = RetryCase(cards);
+  c.targets.push_back({SelectQoi::kSampledMax, 1e-2});
   const OdeRunRequest request = c.Request();
   Result<std::unique_ptr<OdeFamily>> family =
       OdeFamily::Create(cards, request, OdeFamilyOptions{});
@@ -538,7 +550,11 @@ TEST(OdeParity, FamilyIsReusable) {
                         (*family)->attempts().end());
     results.push_back(std::move(result).value());
   }
-  EXPECT_EQ(values[0].size(), 2U);
+  ASSERT_FALSE(values[0].empty());
+  for (const OdeFamilyAttempt& attempt : values[0]) {
+    EXPECT_EQ(attempt.samples.size(), c.times.size());
+    EXPECT_FALSE(attempt.samples.empty());
+  }
   ExpectSameOdeValues(values[0], values[1]);
   ExpectSameFamilyResult(results[0], results[1]);
 }

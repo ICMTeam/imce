@@ -79,15 +79,20 @@ statement: >-
   event; and that both refuse the same invalid budgets, a sampled_max
   target without times and the selection's refusals (epsilon, no device,
   no target, a zero or NaN tolerance, a repeated QoI) with the same code
-  and events. For each of these requests it also runs RunFamily() of an
-  OdeFamily (given the clock reading taken before the family was made) and
-  checks that its events are RunOdeFamily()'s and its basis is prediction
-  where SelectOde() chose a candidate, infeasible where it chose none and
-  none where the request stopped before the selection. It also checks
-  that RunOdeFamily() returns kUnsupported where no candidate has a
-  prediction (RunOde(): infeasible) and that two runs of one OdeFamily give
+  and events. For each of these requests but the meddling one it also runs
+  RunFamily() of an OdeFamily, clocked and cancelled alike and given the
+  clock reading taken before the family was made, and checks that it
+  succeeds exactly when RunOdeFamily() does, with RunOdeFamily()'s events in
+  its result and its sink, or fails with the same code and sink events (a
+  refusal by OdeFamily::Create() with the same code), and that where it
+  succeeds its basis is prediction where SelectOde() chose a candidate,
+  infeasible where it chose none and none where the request stopped before
+  the selection. It also checks that RunOdeFamily() returns kUnsupported
+  where no candidate has a prediction (RunOde(): infeasible) and that two
+  runs of one OdeFamily on a joint endpoint and sampled_max request give
   results equal in every field but peak memory and the same retained
-  values (works of both solves, delivered endpoints and samples as bits). The
+  values (works of both solves, delivered endpoints, and delivered samples,
+  one per observation time, as bits). The
   branch of the ODE refinement for an unavailable estimate is not reached
   by these requests. The tests run in cpu-debug and cpu-release with
   g++-15 and clang++-21. This is what the tests show, not a proof over all
