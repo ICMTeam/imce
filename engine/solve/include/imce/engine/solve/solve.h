@@ -219,7 +219,9 @@ struct SolveOutcome {
   std::optional<OdeRunResult> result;
   /// The time from Solve()'s first reading to the reading after
   /// validation: reading and validating the text, part of the record's
-  /// `selection` phase when the request ran.
+  /// interval from `request_started` to the next event when the request
+  /// ran (charged to `selection`, or to `control` when it stopped at
+  /// `request_started`).
   Nanoseconds read_time{0};
   /// The time from Solve()'s first reading to its last.
   Nanoseconds total_time{0};

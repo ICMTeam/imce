@@ -32,6 +32,7 @@
 namespace imce {
 namespace {
 
+using internal_engine_solve_test::ExpectSameEvents;
 using internal_engine_solve_test::ExpectSameResult;
 using internal_engine_solve_test::ExpectWellFormedStream;
 using internal_engine_solve_test::FixtureDirectory;
@@ -98,6 +99,16 @@ void ExpectStoredAndReplayable(const std::vector<MethodCard>& cards,
     ADD_FAILURE() << "differs: " << difference;
   }
   ExpectSameResult(Get(replay->result), Get(outcome.result));
+}
+
+// The RunOde() events of a stream of kRun events.
+std::vector<RunEvent> RunEvents(const std::vector<SolveEvent>& events) {
+  std::vector<RunEvent> run;
+  for (const SolveEvent& event : events) {
+    EXPECT_EQ(event.kind, SolveEventKind::kRun);
+    run.push_back(event.run);
+  }
+  return run;
 }
 
 // Whether a cancellation requested at each event of an uncancelled stream
@@ -229,10 +240,11 @@ TEST(EndToEnd, CancellationsEndWithTheTerminalEvent) {
   ASSERT_EQ(reference.events.back().run.kind, RunEventKind::kAssessed);
   EXPECT_EQ(Get(uncancelled->result).state, RunState::kCompleted);
   const std::size_t events = reference.events.size();
+  ASSERT_GE(events, 7U);
+  const std::vector<RunEvent> reference_run = RunEvents(reference.events);
   const std::vector<std::optional<std::size_t>> stops =
       StopsAt(reference.events);
-  ASSERT_TRUE(stops[0].has_value());
-  EXPECT_EQ(*stops[0], 0U);
+  ASSERT_EQ(stops[0], std::optional<std::size_t>(0));
 
   std::size_t stopped_cases = 0;
   // Case `events - 1` (the index of `assessed`) stands for a cancellation
@@ -259,15 +271,20 @@ TEST(EndToEnd, CancellationsEndWithTheTerminalEvent) {
     EXPECT_EQ(last.run.kind, RunEventKind::kAssessed);
     const OdeRunResult& result = Get(outcome->result);
     const Json& run = Member(Get(outcome->record), "run");
+    // The delivered events are those of the result, field by field.
+    const std::vector<RunEvent> delivered = RunEvents(recorder.events);
+    ExpectSameEvents(delivered, result.events);
     if (stop.has_value()) {
       ++stopped_cases;
       ASSERT_EQ(recorder.events.size(), *stop + 3);
-      for (std::size_t i = 0; i <= *stop; ++i) {
-        EXPECT_EQ(recorder.events[i].run.kind, reference.events[i].run.kind)
-            << i;
-        EXPECT_EQ(recorder.events[i].run.steps, reference.events[i].run.steps)
-            << i;
-      }
+      // Up to the safe point, every field of the uncancelled events.
+      ExpectSameEvents(
+          std::vector<RunEvent>(
+              delivered.begin(),
+              delivered.begin() + static_cast<std::ptrdiff_t>(*stop + 1)),
+          std::vector<RunEvent>(
+              reference_run.begin(),
+              reference_run.begin() + static_cast<std::ptrdiff_t>(*stop + 1)));
       EXPECT_EQ(recorder.events[*stop + 1].run.kind, RunEventKind::kStopped);
       EXPECT_EQ(recorder.events[*stop + 1].run.state, RunState::kCancelled);
       EXPECT_EQ(last.run.state, RunState::kCancelled);
@@ -280,11 +297,8 @@ TEST(EndToEnd, CancellationsEndWithTheTerminalEvent) {
       EXPECT_EQ(String(Member(run, "outcome")), "failed");
       EXPECT_EQ(String(Member(run, "reason")), "cancelled");
     } else {
-      ASSERT_EQ(recorder.events.size(), events);
-      for (std::size_t i = 0; i < events; ++i) {
-        EXPECT_EQ(recorder.events[i].run.kind, reference.events[i].run.kind)
-            << i;
-      }
+      // Every field of every uncancelled event.
+      ExpectSameEvents(delivered, reference_run);
       EXPECT_EQ(result.state, RunState::kCompleted);
       EXPECT_EQ(String(Member(run, "state")), "completed");
     }

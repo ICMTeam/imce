@@ -252,12 +252,14 @@ class Solver {
     return Execute(std::move(outcome));
   }
 
-  // Publishes `failed` (unless the terminal event was published) and
-  // returns the failure.
+  // Reads the clock and publishes `failed`, unless the terminal event was
+  // published (then nothing is read), and returns the failure.
   Status Fail(Status status) noexcept {
-    const Result<Nanoseconds> elapsed = Since(first_, clock_.Now());
-    PublishTerminal(SolveEventKind::kFailed, status.code(),
-                    elapsed.ok() ? *elapsed : Nanoseconds(0));
+    if (!publisher_.terminal_published()) {
+      const Result<Nanoseconds> elapsed = Since(first_, clock_.Now());
+      PublishTerminal(SolveEventKind::kFailed, status.code(),
+                      elapsed.ok() ? *elapsed : Nanoseconds(0));
+    }
     return status;
   }
 
@@ -285,22 +287,23 @@ class Solver {
       return RecordRefusal(std::move(outcome), id, mapped.run, run.status());
     }
 
-    // `assessed` was published: a failure from here on is returned only.
+    // `assessed` was published (the last event of a run): a failure from
+    // here on is returned only, with no further reading.
     Result<Json> record =
         MakeRunRecord(request.id, provenance_, cards_, mapped.run, *run);
     if (!record.ok()) {
-      return Fail(record.status());
+      return record.status();
     }
     Result<std::string> text = WriteRunRecord(*record);
     if (!text.ok()) {
-      return Fail(text.status());
+      return text.status();
     }
     outcome.record.emplace(*std::move(record));
     outcome.record_text = *std::move(text);
     outcome.result.emplace(*std::move(run));
     const Result<Nanoseconds> total_time = Since(first_, clock_.Now());
     if (!total_time.ok()) {
-      return Fail(total_time.status());
+      return total_time.status();
     }
     outcome.total_time = *total_time;
     return outcome;

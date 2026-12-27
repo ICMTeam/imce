@@ -41,16 +41,18 @@ statement: 'Solve() (engine/solve/include/imce/engine/solve/solve.h) takes the t
   that a sink and a step observer that swap the ids of two of the caller''s cards and
   change the caller''s provenance leave the record equal, but for peak memory, to an
   undisturbed call''s, with the original provenance, and replayable with the original
-  cards; that the 15 invalid specifications of the fixtures, text that is not UTF-8, not
-  JSON and empty are refused as an outcome with ReadProblemRequest()''s code, message
-  and violations (pointer, keyword and message; kVersion and kEncoding among them), no
-  request, record or result and one terminal refused event; that two endpoint QoIs and
-  two samples QoIs are refused with kUnsupported and the violation supported at the
-  second; and that no card, an empty engine version, a 39-digit commit and an upper-case
-  commit digit return kInvalidArgument after one terminal failed event. Every stream has
-  consecutive sequence numbers and exactly one terminal event, its last. The tests run
-  in cpu-debug and cpu-release with g++-15 and clang++-21. This is what the tests show,
-  not a proof over all inputs.'
+  cards, while the stream the sink receives is well formed, ends with assessed and
+  equals the undisturbed call''s events field by field; that the 15 invalid
+  specifications of the fixtures, text that is not UTF-8, not JSON and empty are refused
+  as an outcome with ReadProblemRequest()''s code, message and violations (pointer,
+  keyword and message; kVersion and kEncoding among them), no request, record or result
+  and one terminal refused event; that two endpoint QoIs and two samples QoIs are
+  refused with kUnsupported and the violation supported at the second; and that no card,
+  an empty engine version, a 39-digit commit and an upper-case commit digit return
+  kInvalidArgument after one terminal failed event. Every stream has consecutive
+  sequence numbers and exactly one terminal event, its last. The tests run in cpu-debug
+  and cpu-release with g++-15 and clang++-21. This is what the tests show, not a proof
+  over all inputs.'
 inputs:
 - engine/solve
 - research/interfaces/solve.json

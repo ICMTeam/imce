@@ -40,6 +40,7 @@ using internal_engine_solve_test::Bits;
 using internal_engine_solve_test::BoundaryClock;
 using internal_engine_solve_test::DirectRequest;
 using internal_engine_solve_test::Element;
+using internal_engine_solve_test::ExpectSameEvents;
 using internal_engine_solve_test::ExpectSameResult;
 using internal_engine_solve_test::ExpectWellFormedStream;
 using internal_engine_solve_test::Fixtures;
@@ -577,11 +578,14 @@ TEST(Solve, FailsOnTimesThatCannotBeMeasured) {
   }
 }
 
-// Callbacks that change the caller's cards and options.
+// Callbacks that change the caller's cards and options; the sink keeps
+// every event and the sequence of the event it first meddled at.
 struct Meddler {
   std::vector<MethodCard>* cards = nullptr;
   SolveOptions* options = nullptr;
   bool done = false;
+  std::vector<SolveEvent> events;
+  std::optional<std::uint64_t> meddled_at;
 
   void Meddle() {
     if (done) {
@@ -593,8 +597,16 @@ struct Meddler {
     options->provenance.engine_version = "changed";
   }
   static void Notify(void* data, const SolveEvent& event) noexcept {
-    static_cast<void>(event);
-    static_cast<Meddler*>(data)->Meddle();
+    auto* self = static_cast<Meddler*>(data);
+    self->events.push_back(event);
+    if (!self->done) {
+      self->meddled_at = event.sequence;
+    }
+    self->Meddle();
+  }
+  // Keeps the event without meddling (the step-observer case).
+  static void Keep(void* data, const SolveEvent& event) noexcept {
+    static_cast<Meddler*>(data)->events.push_back(event);
   }
   static void Observe(void* data, std::int64_t level, double time,
                       std::span<const double> state) noexcept {
@@ -609,7 +621,9 @@ struct Meddler {
 // that swaps the ids of two of the caller's cards and changes the caller's
 // provenance changes nothing: the record equals, but for peak memory, the
 // record of an undisturbed call, names the original cards and provenance,
-// and replays identically with the original cards.
+// and replays identically with the original cards; the stream the sink
+// receives is well formed, ends with `assessed` and equals the undisturbed
+// call's events.
 TEST(Solve, CallbacksThatChangeTheInputsChangeNothing) {
   const std::vector<MethodCard> original = OdeCards();
   ASSERT_GE(original.size(), 2U);
@@ -626,11 +640,26 @@ TEST(Solve, CallbacksThatChangeTheInputsChangeNothing) {
     if (by_sink) {
       options.sink = {&Meddler::Notify, &meddler};
     } else {
+      options.sink = {&Meddler::Keep, &meddler};
       options.step_observer = {&Meddler::Observe, &meddler};
     }
     Result<SolveOutcome> outcome = Solve(text, options);
     ASSERT_TRUE(outcome.ok()) << outcome.status().message();
     EXPECT_TRUE(meddler.done);
+    ExpectWellFormedStream(meddler.events);
+    ASSERT_FALSE(meddler.events.empty());
+    EXPECT_EQ(meddler.events.back().kind, SolveEventKind::kRun);
+    EXPECT_EQ(meddler.events.back().run.kind, RunEventKind::kAssessed);
+    if (by_sink) {
+      EXPECT_EQ(meddler.meddled_at, std::optional<std::uint64_t>(0));
+      EXPECT_EQ(meddler.events.front().run.kind, RunEventKind::kRequestStarted);
+    }
+    std::vector<RunEvent> delivered;
+    delivered.reserve(meddler.events.size());
+    for (const SolveEvent& event : meddler.events) {
+      delivered.push_back(event.run);
+    }
+    ExpectSameEvents(delivered, Get(baseline->result).events);
     EXPECT_NE(cards[0].id, original[0].id);
     EXPECT_EQ(WithoutPeakMemory(outcome->record_text),
               WithoutPeakMemory(baseline->record_text));
