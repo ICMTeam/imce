@@ -52,7 +52,7 @@ Updated 2026-12-27 · target IMCE v1.0 by 2027-07-11 (196 calendar days left)
 | CTX-F-BANDED | M0 | 1.5 | ✅ glued | foundation.linalg: banded, block-tridiagonal and cyclic solves |
 | CTX-K-ALGEBRA | M1 | 2 | ✅ glued | kernels.algebra |
 | CTX-K-MESH-QUAD | M1 | 2 | ✅ glued | kernels.mesh and kernels.quadrature |
-| CTX-K-GEOMETRY | M1 | 2 | ⛔ blocked | kernels.mesh: geometric shapes and intersections |
+| CTX-K-GEOMETRY | M1 | 2 | · planned | kernels.mesh: geometric shapes and intersections |
 | CTX-K-MESH-GRID | M1 | 3.5 | · planned | kernels.mesh: tensor grids in 1D to 3D and the boundary-condition set |
 | CTX-K-MESH-SIMPLEX | M1 | 4 | · planned | kernels.mesh: simplicial and unstructured meshes |
 | CTX-K-MESH-ADAPT | M1 | 4 | · planned | kernels.mesh: adaptive refinement and coarsening |
@@ -179,7 +179,6 @@ Updated 2026-12-27 · target IMCE v1.0 by 2027-07-11 (196 calendar days left)
 ## Blocked
 
 - **CTX-F-FFT**: Lead decision needed (A1 providers): wiring the optional FFTW and cuFFT providers requires their entries in docs/dependencies.json (ADR 0016 rule 5), which stales 10 claims of four glued nodes (CTX-DEPS, CTX-F-LINALG, CTX-F-BLAS23, CTX-F-FACTOR; three dependency levels, estimated 12-18 h of re-verification); FFTW is also not installed on the machine (conda-forge or a source build). Options: (a) approve that cascade; (b) first change CTX-OS so a result naming docs/dependencies.json binds only the entries of its own node; (c) narrow A1 to the IMCE transforms and move the providers to a later node. The IMCE transforms (complex, real, DCT/DST I-IV, 1D-3D, host and device) are on blocked/CTX-F-FFT (47e4c70): Codex reviews 1-4 recorded, review 4 with no finding but the providers; no test round recorded yet.
-- **CTX-K-GEOMETRY**: Review 9 (EVD-GEOMETRY-REVIEW-9, report review-c6c03e6.md) returned findings 8, 32 and 36 a second time after the narrowed-A2 rewrite (reviews 8-9), with new findings 41-43, all rounding at a decision threshold: coincident-facet selection at the edge of the 2^-40 S_P band (8), an end distance that rounds to zero hiding a crossing (32), a parallel test from two rounded distances (41), a barycentric budget (36), the 2^-30 level-rounding bound untested at its precision (42), ToPolytope offset cancellation (43). Needs a lead decision: may each function's shape measure include its decision margins (parallel-facet offset gaps relative to S_P; end distance to the plane relative to S; direction sine from n.(q-p); simplex vertex magnitude over size for ToPolytope offsets), so these inputs are ill-shaped, or another narrowing. Work: blocked/CTX-K-GEOMETRY (3532e94).
 - **CTX-K-LINOP**: Lead decision needed on finding 5 of EVD-LINOP-REVIEW-1 and EVD-LINOP-REVIEW-2 (returned twice): in-domain data can overflow intermediate quantities (float entries 256 x 2^60 and 255 x -2^60, x = 2^60, alpha = 2^-60 give inf in any plain accumulation). Does the numeric domain rule of docs/OS.md allow the node's acceptance to carry a 'barring overflow or underflow of intermediate quantities' clause, or must every apply path be range-safe (scaled)? The work, with findings 1, 9, 10 and 11 fixed, is on blocked/CTX-K-LINOP (e2052c3).
 - **CTX-K-PHASE-SPACE**: Lead decision needed (same question as CTX-K-LINOP finding 5, PR #87): in-domain data can overflow intermediate quantities of Density and MidpointMoment (review 1 findings 1-2, EVD-PHASE-SPACE-REVIEW-1; returned a second time as N1-N2 of EVD-PHASE-SPACE-REVIEW-2: e.g. 2^24 products 2^1000 overflow a plain sum although the moment over length 2^-500 is 2^500; a two-group scaled sum still overflows on cancellation). Does the numeric domain rule of docs/OS.md allow the claim to carry a "barring overflow or underflow of intermediate quantities" clause, or must every sum be range-safe? Review 1 findings 3-7 are fixed and accepted by review 2; the work with plain sums is on blocked/CTX-K-PHASE-SPACE (5ee39c5); no test round recorded yet.
 
@@ -189,6 +188,7 @@ CTX-K-GEOMETRY → CTX-K-MESH-GRID → CTX-K-MESH-SIMPLEX → CTX-K-FEM → CTX-
 
 ## Next
 
+- start CTX-K-GEOMETRY (M1): kernels.mesh: geometric shapes and intersections
 - start CTX-E-ADAPTER (M6): engine: solver family adapter and registry
 - start CTX-S-COMMON (M5): solvers.common: extraction and replay of A-C
 - start CTX-F-DATAIO (M0): foundation.io: array, field, mesh and checkpoint files
@@ -201,6 +201,9 @@ CTX-K-GEOMETRY → CTX-K-MESH-GRID → CTX-K-MESH-SIMPLEX → CTX-K-FEM → CTX-
 
 | Time | Event | Node | Note |
 |---|---|---|---|
+| 2026-12-27T03:32:23+00:00 | lead-decision | CTX-OS | Lead decision 2026-12-27 (approved by the lead in the lead's session). CTX-OS is |
+| 2026-12-27T03:32:21+00:00 | status:planned | CTX-K-GEOMETRY |  |
+| 2026-12-27T03:32:19+00:00 | lead-decision | CTX-K-GEOMETRY | Lead decision 2026-12-27 (approved by the lead in the lead's session, in answer  |
 | 2026-12-27T01:39:46+00:00 | glue | CTX-E-API | 2346a063c5ac19c75e0f59303531b60b0cbe330ffb65d1d66459107f5386a2c6 |
 | 2026-12-27T01:39:41+00:00 | claim:seal | CTX-E-API | CLM-SOLVE-END-TO-END |
 | 2026-12-27T01:39:40+00:00 | claim:seal | CTX-E-API | CLM-SOLVE-ENTRY |
@@ -213,6 +216,3 @@ CTX-K-GEOMETRY → CTX-K-MESH-GRID → CTX-K-MESH-SIMPLEX → CTX-K-FEM → CTX-
 | 2026-12-27T00:15:13+00:00 | evidence:pass | CTX-E-API | EVD-API-REVIEW-4 review by codex |
 | 2026-12-27T00:08:44+00:00 | evidence:fail | CTX-E-API | EVD-API-REVIEW-3 review by codex |
 | 2026-12-27T00:02:23+00:00 | evidence:fail | CTX-E-API | EVD-API-RELEASE-CLANG-3 test by claude |
-| 2026-12-27T00:01:58+00:00 | evidence:fail | CTX-E-API | EVD-API-RELEASE-GCC-3 test by claude |
-| 2026-12-27T00:01:28+00:00 | evidence:fail | CTX-E-API | EVD-API-DEBUG-CLANG-3 test by claude |
-| 2026-12-27T00:01:07+00:00 | evidence:fail | CTX-E-API | EVD-API-DEBUG-GCC-3 test by claude |
