@@ -291,11 +291,13 @@ class Status(RemoteCase):
                 raise FileNotFoundError(2, "No such file or directory", "rsync")
             return real(argv, *a, **kw)
 
+        mark = self.base / "ran"
         with mock.patch.object(remote.subprocess, "run", no_rsync):
-            rc = self.run_remote("true", log=".imce-evidence/CTX-CORE/remote-3.log")
+            rc = self.run_remote(f"touch {mark}", log=".imce-evidence/CTX-CORE/remote-3.log")
         self.assertEqual(rc, 255)
         self.assertIn("copying the dependency archives could not start",
                       self.output(".imce-evidence/CTX-CORE/remote-3.log"))
+        self.assertFalse(mark.exists())
 
     def test_a_failing_copy_exits_255_and_runs_nothing(self) -> None:
         write(self.lcache, "lib-1.0.tar.gz", "archive")
@@ -317,6 +319,28 @@ class Status(RemoteCase):
         self.assertEqual(self.run_remote(f"touch {mark}", log=self.LOG2), 255)
         self.assertIn("installing the dependency archives failed", self.output(self.LOG2))
         self.assertFalse(mark.exists())
+
+    def test_an_unstartable_copy_on_the_host_exits_255_and_runs_nothing(self) -> None:
+        # The host's run sees a PATH holding every tool it needs but rsync.
+        hostbin = self.base / "host-without-rsync"
+        hostbin.mkdir()
+        for tool in ("bash", "sh", "git", "flock", "hostname", "date", "uname", "mkdir", "rm",
+                     "touch", "sed", "head", "tail", "cat", "env", "tr", "sleep", "test"):
+            found = subprocess.run(["sh", "-c", f"command -v {tool}"], capture_output=True,
+                                   text=True).stdout.strip()
+            if found.startswith("/"):
+                (hostbin / tool).symlink_to(found)
+        self.assertFalse((hostbin / "rsync").exists())
+        ssh = self.fake_ssh("norsync", f'case "$*" in *runner-failure*) PATH={hostbin} '
+                                       f'exec sh -c "$*" ;; esac\n' + RUN)
+        write(self.lcache, "lib-1.0.tar.gz", "archive")
+        mark = self.base / "ran"
+        self.assertEqual(self.run_remote(f"touch {mark}",
+                                         env={**self.env, "IMCE_REMOTE_SSH": str(ssh)}), 255)
+        out = self.output()
+        self.assertIn("installing the dependency archives failed", out)
+        self.assertFalse(mark.exists())
+        self.assertFalse((self.rcache / "lib-1.0.tar.gz").exists())
 
     def test_an_undecodable_diagnostic_still_exits_255(self) -> None:
         bad = self.fake_ssh("bad", "printf 'broken \\377\\n' >&2; exit 3")
@@ -369,11 +393,19 @@ class Environment(RemoteCase):
     def test_a_waiting_run_does_not_change_the_cache_of_the_running_one(self) -> None:
         write(self.lcache, "lib-1.0.tar.gz", "archive-A")
         go, started = self.base / "go", self.base / "started"
-        self.addCleanup(go.touch)  # release the first run if an assertion fails
+        workers: list[threading.Thread] = []
+
+        def release() -> None:  # before the directories go, also when an assertion fails
+            go.touch()
+            for worker in workers:
+                worker.join(60)
+
+        self.addCleanup(release)
         results: dict[str, int] = {}
         first = threading.Thread(target=lambda: results.__setitem__("A", self.run_remote(
             f"touch {started}; while [ ! -e {go} ]; do sleep 0.05; done; "
             f"cat {self.rcache}/lib-1.0.tar.gz")))
+        workers.append(first)
         first.start()
         deadline = time.monotonic() + 60
         while not started.exists():
@@ -383,6 +415,7 @@ class Environment(RemoteCase):
         calls = self.ssh_calls().count("\n")
         second = threading.Thread(target=lambda: results.__setitem__("B", self.run_remote(
             f"cat {self.rcache}/lib-1.0.tar.gz", log=self.LOG2)))
+        workers.append(second)
         second.start()
         while self.ssh_calls().count("\n") < calls + 4:  # setup, push, copy, run (waiting)
             self.assertLess(time.monotonic(), deadline)
