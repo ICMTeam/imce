@@ -113,10 +113,19 @@ statement: 'The OS tests pass, and for each of the following they include a case
   before writing; that every brief holds the numeric domain section of docs/OS.md,
   which leaves the exported binding rules unchanged, and that the review prompt
   makes a counterexample outside that domain non-blocking; and that autodev bounds
-  every fetch of origin, so a hung fetch counts as no pass. Indirect or non-normal
+  every fetch of origin, so a hung fetch counts as no pass. For the lead decision
+  of 2026-12-27 they show that a node''s result naming docs/dependencies.json is
+  not staled by adding, changing or removing a provider entry that names only other
+  nodes in its consumer, while a change of an entry naming the node, or of any part
+  of the file outside the provider entries, stales it; that a record made before
+  the decision, holding the plain hash of a committed version of the file, counts
+  while that version shows the node the same entries; that validate refuses a provider
+  entry naming no context or an unknown one and a file that is not an object with
+  a list of providers; and that docs/OS.md and the review prompt make a counterexample
+  relying on an intermediate overflow or underflow non-blocking. Indirect or non-normal
   spellings are refused, not supported. The claim is what these tests show; it is
   not a proof that no other state escapes the checks.'
-status: verified
+status: proposed
 inputs:
 - tools/imce_os
 - tests/os

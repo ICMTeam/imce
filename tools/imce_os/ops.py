@@ -98,8 +98,49 @@ def tested_hash(state: State, ctx_id: str | None, rel: str) -> str:
     owner = _exporting_owner(state, ctx_id, rel)
     if owner is not None:
         return _export_view(state, owner, rel)
+    view = _dependency_view(state, ctx_id, rel)
+    if view is not None:
+        return view
     digest = owned_hash(state, ctx_id, rel)
     return ABSENT if digest is None else digest
+
+
+def _dependency_record_view(state: State, ctx_id: str, blob: bytes,
+                            executable: bool) -> str | None:
+    """The part of ``docs/dependencies.json`` (as ``blob``) that a result of
+    ``ctx_id`` binds: everything but the provider entries that declare other
+    nodes (lead decision of 2026-12-27). None when the bytes are not such a
+    record."""
+    try:
+        data = json.loads(blob.decode("utf-8"))
+    except (UnicodeDecodeError, ValueError):
+        return None
+    entries = model.declared_providers(data)
+    if entries is None:
+        return None
+    own = dict(data)
+    if "providers" in data:
+        own["providers"] = [e for e, ids in entries if ctx_id in ids]
+    return canonical_hash({"dependency_view_of": ctx_id, "path": model.DEPENDENCY_RECORD,
+                           "executable": executable, "record": own})
+
+
+def _dependency_view(state: State, ctx_id: str | None, rel: str) -> str | None:
+    """``_dependency_record_view`` of the current file for a node's result
+    that names ``docs/dependencies.json``, or None (no node, another path,
+    a link, a missing or unreadable file, or not a record): adding or
+    changing a provider entry stales only the nodes the entry names."""
+    if ctx_id is None or ctx_id not in state.contexts or norm_path(rel) != model.DEPENDENCY_RECORD:
+        return None
+    path = state.root / model.DEPENDENCY_RECORD
+    if path.is_symlink() or path.parent.is_symlink() or not path.is_file():
+        return None
+    try:
+        blob = path.read_bytes()
+        executable = bool(path.stat().st_mode & 0o100)
+    except OSError:
+        return None
+    return _dependency_record_view(state, ctx_id, blob, executable)
 
 
 def _exporting_owner(state: State, ctx_id: str | None, rel: str) -> str | None:
@@ -142,6 +183,9 @@ def tested_matches(state: State, ctx_id: str | None, rel: str, recorded: Any) ->
     exports now."""
     if recorded == tested_hash(state, ctx_id, rel):
         return True
+    view = _dependency_view(state, ctx_id, rel)
+    if view is not None:
+        return _dependency_matches(state, ctx_id, rel, recorded, view)
     owner = _exporting_owner(state, ctx_id, rel)
     if owner is None or not isinstance(recorded, str):
         return False
@@ -170,6 +214,27 @@ def tested_matches(state: State, ctx_id: str | None, rel: str, recorded: Any) ->
             then[entry] = None if body is None else sha256_bytes(body.encode("utf-8"))
         if all(then[e] == now.get(e) for e in declared):
             return True
+    return False
+
+
+def _dependency_matches(state: State, ctx_id: str, rel: str, recorded: Any,
+                        view: str) -> bool:
+    """Whether a plain content hash of ``docs/dependencies.json``, recorded
+    before the lead decision of 2026-12-27, binds the current file for
+    ``ctx_id``: it equals the current hash, or it is the hash of a committed
+    version (in the history of HEAD) whose view for ``ctx_id`` equals the
+    current view."""
+    if not isinstance(recorded, str):
+        return False
+    if recorded == owned_hash(state, ctx_id, rel):
+        return True
+    for _, blob in history.versions(state.root, model.DEPENDENCY_RECORD):
+        digest = sha256_bytes(blob)
+        for executable, plain in ((False, digest),
+                                  (True, sha256_bytes(f"{digest}\0executable".encode("utf-8")))):
+            if recorded == plain and \
+                    _dependency_record_view(state, ctx_id, blob, executable) == view:
+                return True
     return False
 
 

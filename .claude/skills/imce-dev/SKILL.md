@@ -251,7 +251,8 @@ Keep each review short and decisive:
   recorded runs; anything else is listed as non-blocking. For a node
   started after the lead decision of 2026-12-24 (third), a counterexample
   outside the numeric domain (`docs/OS.md`, "Numeric domain", compiled
-  into the brief) is non-blocking.
+  into the brief) is non-blocking, and so is one that relies on an
+  intermediate overflow or underflow (lead decision of 2026-12-27).
 - **Document checks** (lead decision, 2026-12-12). A check that reads the
   structure of a Markdown document (sections, tables, list items) is judged
   on the documents as committed. That a CommonMark construct the documents
