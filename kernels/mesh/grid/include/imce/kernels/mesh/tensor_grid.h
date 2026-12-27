@@ -198,8 +198,11 @@ class GridAxis {
   /// @return the number of cells @f$N@f$ (0 for an empty axis).
   [[nodiscard]] extent_t cells() const noexcept { return cells_; }
   /// @return the number of distinct nodes: @f$N + 1@f$ bounded, @f$N@f$
-  /// periodic.
+  /// periodic, 0 for an empty axis.
   [[nodiscard]] extent_t nodes() const noexcept {
+    if (cells_ == 0) {
+      return 0;
+    }
     return periodic() ? cells_ : cells_ + 1;
   }
   /// @return how the axis treats its ends.
@@ -251,9 +254,13 @@ class GridAxis {
    * @brief The cell of index `i`: `i` in a bounded axis, `i` modulo
    *   @f$N@f$ (in @f$[0, N)@f$) in a periodic one.
    * @param[in] i Any index.
-   * @return The cell, or kIndex for @f$i \notin [0, N)@f$ on a bounded axis.
+   * @return The cell, or kIndex for @f$i \notin [0, N)@f$ on a bounded axis
+   *   and for every @f$i@f$ on an empty axis.
    */
   [[nodiscard]] Result<index_t> Cell(index_t i) const noexcept {
+    if (cells_ == 0) {
+      return Status(ErrorCode::kIndex, "the axis is empty");
+    }
     if (periodic()) {
       index_t r = i % cells_;
       return r < 0 ? r + cells_ : r;
@@ -272,12 +279,16 @@ class GridAxis {
    * @param[in] x The coordinate.
    * @return The cell; kInvalidArgument for an @f$x@f$ outside the numeric
    *   domain, kIndex for @f$x \notin [x_0, x_N]@f$ (also on a periodic
-   *   axis: the reduction modulo the period is the caller's).
+   *   axis: the reduction modulo the period is the caller's) or an empty
+   *   axis.
    */
   [[nodiscard]] Result<index_t> Locate(double x) const noexcept {
     if (!std::isfinite(x) || !internal_kernels_tensor_grid::InDomain(x)) {
       return Status(ErrorCode::kInvalidArgument,
                     "the coordinate is outside the numeric domain");
+    }
+    if (cells_ == 0) {
+      return Status(ErrorCode::kIndex, "the axis is empty");
     }
     if (x < lower() || x > upper()) {
       return Status(ErrorCode::kIndex, "the point is outside the axis");
@@ -477,8 +488,10 @@ struct GridAxisAccess {
  * @brief The axis of a UniformMesh: the same cells, boundary and nodes
  *   (`Node(i)` equals `mesh.Node(i)` for every @f$0 \le i \le N@f$).
  * @param[in] mesh The mesh.
- * @return The axis, which reports uniform() true; kShape for more than
- *   kMaxGridAxisCells cells; kInvalidArgument when its nodes do not
+ * @return The axis, which reports uniform() true; kInvalidArgument for an
+ *   end outside the numeric domain; kShape for more than
+ *   kMaxGridAxisCells cells (a UniformMesh may have up to
+ *   @f$2^{54}@f$); kInvalidArgument when its nodes do not
  *   increase strictly (UniformMesh's own check is necessary, not
  *   sufficient); or the failure of the allocation.
  * @ingroup imce_kernels
@@ -486,6 +499,10 @@ struct GridAxisAccess {
 [[nodiscard]] inline Result<GridAxis> MakeAxis(
     const UniformMesh& mesh) noexcept {
   namespace grid = internal_kernels_tensor_grid;
+  if (!grid::InDomain(mesh.lower()) || !grid::InDomain(mesh.upper())) {
+    return Status(ErrorCode::kInvalidArgument,
+                  "an end is outside the numeric domain");
+  }
   if (Status checked = grid::CheckCells(mesh.cells()); !checked.ok()) {
     return checked;
   }
@@ -969,12 +986,12 @@ template <std::size_t Dim>
     if (axes[a].cells() < 1) {
       return Status(ErrorCode::kShape, "an axis has no cells");
     }
-    // Each factor is at most 2^31 + 1, so the product of the earlier ones,
-    // at most 2^40, times it fits.
-    count *= axes[a].cells() + 1;
-    if (count > kMaxGridNodes) {
+    // Compared before multiplying, so the product never overflows.
+    const extent_t factor = axes[a].cells() + 1;
+    if (count > kMaxGridNodes / factor) {
       return Status(ErrorCode::kShape, "the grid has too many nodes");
     }
+    count *= factor;
   }
   return internal_kernels_tensor_grid::TensorGridAccess<Dim>::Make(axes);
 }
@@ -1200,6 +1217,27 @@ template <std::size_t Dim>
   return Status::Ok();
 }
 
+/**
+ * @brief A rule point in a cell: the ends for rule nodes @f$\mp 1@f$, else
+ *   @f$m + \tfrac{h}{2} t@f$ limited to @f$[lo, hi]@f$.
+ * @param[in] lo The lower end of the cell.
+ * @param[in] hi The upper end of the cell.
+ * @param[in] m The centre.
+ * @param[in] h The width.
+ * @param[in] t The rule node on @f$[-1, 1]@f$.
+ * @return The point, in @f$[lo, hi]@f$.
+ */
+[[nodiscard]] inline double RulePoint(double lo, double hi, double m, double h,
+                                      double t) noexcept {
+  if (t <= -1.0) {
+    return lo;
+  }
+  if (t >= 1.0) {
+    return hi;
+  }
+  return std::fmin(std::fmax(m + (0.5 * h * t), lo), hi);
+}
+
 }  // namespace internal_kernels_tensor_grid
 
 /**
@@ -1299,7 +1337,10 @@ template <std::size_t Dim, typename F>
  *   `rule` on @f$[-1, 1]@f$), which is the mean of @f$f@f$ over the cell
  *   whenever the rule integrates @f$f@f$ exactly along each axis (for
  *   example a polynomial of degree at most `rule.degree()` in each
- *   variable).
+ *   variable). The points are evaluated in the cell: rule nodes
+ *   @f$\mp 1@f$ give the cell's stored ends exactly, and every other point
+ *   is limited to @f$[x_{c_a}, x_{c_a + 1}]@f$, so rounding never places a
+ *   point outside its cell.
  * @tparam Dim The dimension, 1 to 3.
  * @tparam F A callable `double(const GeometryPoint<Dim>&) noexcept`.
  * @param[in] grid The grid.
@@ -1329,6 +1370,12 @@ template <std::size_t Dim, typename F>
     const GridIndex<Dim> c = *grid.CellIndex(id);
     const GeometryPoint<Dim> m = *grid.CellCentre(c);
     const GeometryPoint<Dim> h = *grid.CellWidths(c);
+    GeometryPoint<Dim> lo{};
+    GeometryPoint<Dim> hi{};
+    for (std::size_t a = 0; a < Dim; ++a) {
+      lo[a] = grid.axis(a).Node(c[a]);
+      hi[a] = grid.axis(a).Node(c[a] + 1);
+    }
     double sum = 0.0;
     for (index_t s = 0; s < samples; ++s) {
       const GridIndex<Dim> j = *TensorGrid<Dim>::Index(s, points);
@@ -1336,7 +1383,8 @@ template <std::size_t Dim, typename F>
       double weight = 1.0;
       for (std::size_t a = 0; a < Dim; ++a) {
         const int ja = static_cast<int>(j[a]);
-        y[a] = m[a] + (0.5 * h[a] * rule.node(ja));
+        y[a] = internal_kernels_tensor_grid::RulePoint(lo[a], hi[a], m[a], h[a],
+                                                       rule.node(ja));
         weight *= 0.5 * rule.weight(ja);
       }
       sum += weight * f(y);

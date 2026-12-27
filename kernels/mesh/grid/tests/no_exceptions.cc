@@ -78,7 +78,11 @@ bool Use() {
       g, std::span<const BoundaryAssignment<D>>(given));
   ok = ok && set.ok() && set->Condition(lower).ok() &&
        set->Condition(*g.Face(0, z)).ok() && set->Value(lower, p, 0.0).ok() &&
-       PeriodicCondition<D>().kind() == BoundaryKind::kPeriodic;
+       PeriodicCondition<D>().kind() == BoundaryKind::kPeriodic &&
+       RobinCondition<D>(1.0, 1.0, data).ok() &&
+       InflowCondition<D>(data).ok() &&
+       OutflowCondition<D>().kind() == BoundaryKind::kOutflow &&
+       ReflectingCondition<D>().kind() == BoundaryKind::kReflecting;
   return ok;
 }
 

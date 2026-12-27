@@ -14,26 +14,29 @@ statement: 'kernels.mesh.grid (kernels/mesh/grid/include/imce/kernels/mesh/bound
   non-periodic condition, the sides of a periodic axis periodic; the condition of a boundary
   face (GridFace) is its side''s; Flow classifies a velocity at a side as in, out or tangential
   and ReflectVelocity reflects it. imce.kernels.mesh.grid.boundary_conditions (tests/boundary_conditions_test.cc)
-  shows, against values written from the definitions: the kind, coefficients and has_data
-  of every factory and of the default (u = 0); constant data, and function data g(x, t) =
-  1000 t + x0 + 10 x1 + 100 x2 + context returned exactly at three points and times for Dirichlet,
-  Neumann, Robin and inflow; Flow at both ends of an axis in 2D and 3D (in, out and tangential,
-  -0 tangential) and ReflectVelocity equal to v - 2 (v . n) n with n = OutwardNormal at all
-  six sides of a 3D grid, an involution that exchanges in and out; a 2D set with Dirichlet
-  and Robin on the two ends of a bounded axis and a periodic axis, its values, its conditions
-  at every boundary face and its refusal of interior faces; a 3D set with Dirichlet, Neumann,
-  Robin, inflow, outflow and reflecting on its six sides and time-dependent values at two
-  times. Refusals, each tested: a constant data value, a Robin coefficient, a time or a point
-  coordinate that is NaN, infinite, of magnitude 2^501, 2^-501, the smallest subnormal or
-  the largest double (kInvalidArgument; the domain ends +-2^500, +-2^-500, +-0 accepted),
-  Robin coefficients both zero (kInvalidArgument), the value of a kind without data (kInvalidArgument),
-  function data that is not finite (kNumerical), a velocity component outside the domain or
-  an axis outside the grid in Flow and ReflectVelocity (kInvalidArgument); in MakeBoundaryConditionSet
+  shows, against values written from the definitions: for every factory and the default (u
+  = 0), the kind, alpha, beta, has_data and the value of a constant (or the refusal of a kind
+  without data) equal to a written-out table (inflow, periodic, outflow and reflecting have
+  coefficients (0, 0)); function data g(x, t) = 1000 t + x0 + 10 x1 + 100 x2 + context returned
+  exactly at three points and times for Dirichlet, Neumann, Robin and inflow; Flow at both
+  ends of an axis in 2D and 3D (in, out and tangential, -0 tangential); at all six sides of
+  a 3D grid ReflectVelocity equal to v - 2 (v . n) n with n = +-e_a built in the test, an
+  involution, Flow of the velocity being in or out by the sign of v . n and of the reflected
+  velocity the other; a tangential velocity kept tangential; a 2D set with Dirichlet and Robin
+  on the two ends of a bounded axis and a periodic axis, its values, its conditions at every
+  boundary face and its refusal of interior faces; a 3D set with Dirichlet, Neumann, Robin,
+  inflow, outflow and reflecting on its six sides and time-dependent values at two times.
+  Refusals, each tested: a constant data value, a Robin coefficient, a time or a point coordinate
+  that is NaN, infinite, of magnitude 2^501, 2^-501, the smallest subnormal or the largest
+  double (kInvalidArgument; the domain ends +-2^500, +-2^-500, +-0 accepted), Robin coefficients
+  both zero (kInvalidArgument), the value of a kind without data (kInvalidArgument), function
+  data that is not finite (kNumerical), a velocity component outside the domain or an axis
+  outside the grid in Flow and ReflectVelocity (kInvalidArgument); in MakeBoundaryConditionSet
   a bounded side left out, a side assigned twice, the periodic condition on a bounded side
   or another condition on a periodic side (kInvalidArgument) and an axis outside the grid
   (kIndex), while the periodic condition given explicitly once per periodic side is accepted.
-  The header compiles with exceptions disabled (imce.kernels.mesh.grid.no_exceptions), Doxygen
-  reports no warning for it (imce.kernels.mesh.grid.docs), and imce.kernels.mesh.grid.interface
+  The header compiles with exceptions disabled, every factory called in 1D, 2D and 3D (imce.kernels.mesh.grid.no_exceptions),
+  Doxygen reports no warning for it (imce.kernels.mesh.grid.docs), and imce.kernels.mesh.grid.interface
   checks that the boundary_kinds of research/interfaces/mesh.json equal, in order, the enumerators
   of BoundaryKind. The tests pass in cpu-debug and cpu-release with g++-15 and with clang++-21
   (CPU-only builds, on the remote test host; the log of each build records the version of

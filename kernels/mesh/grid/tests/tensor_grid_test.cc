@@ -8,8 +8,10 @@
 #include <gtest/gtest.h>
 
 #include <array>
+#include <bit>
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
 #include <limits>
 #include <span>
 #include <utility>
@@ -44,6 +46,14 @@ const std::vector<double>& OutsideDomain() {
       -0x1p-501, kTiny,    std::numeric_limits<double>::max()};
   return values;
 }
+
+// The bits of a double: equal bits are the same number, sign of zero
+// included.
+std::uint64_t Bits(double x) { return std::bit_cast<std::uint64_t>(x); }
+
+// The limits of the specification, written independently of the header.
+constexpr extent_t kSpecAxisCells = 2147483648;     // 2^31
+constexpr extent_t kSpecGridNodes = 1099511627776;  // 2^40
 
 GridAxis Uniform(double a, double b, extent_t n,
                  MeshBoundary boundary = MeshBoundary::kBounded) {
@@ -130,7 +140,7 @@ TEST(GridAxis, UniformMeshIsTheSameInterface) {
       EXPECT_EQ(axis->nodes(), mesh->nodes());
       EXPECT_EQ(axis->periodic(), mesh->periodic());
       for (index_t i = 0; i <= c.n; ++i) {
-        EXPECT_EQ(axis->Node(i), mesh->Node(i)) << i;
+        EXPECT_EQ(Bits(axis->Node(i)), Bits(mesh->Node(i))) << i;
       }
       for (index_t i = 0; i < c.n; ++i) {
         // Both are the cell's midpoint up to rounding.
@@ -178,7 +188,44 @@ TEST(GridAxis, UniformMeshIsTheSameInterface) {
     ASSERT_TRUE(grid.ok());
     EXPECT_EQ(grid->cell_count(), mesh->cells());
     EXPECT_EQ(grid->node_count(), mesh->nodes());
-    EXPECT_EQ(grid->axis(0).Node(c.n), mesh->Node(c.n));
+    EXPECT_EQ(Bits(grid->axis(0).Node(c.n)), Bits(mesh->Node(c.n)));
+  }
+}
+
+// What the conversion refuses: more cells than an axis holds (UniformMesh
+// allows up to 2^54) and ends outside the numeric domain.
+TEST(GridAxis, UniformMeshConversionRefusals) {
+  const Result<UniformMesh> many =
+      MakeUniformMesh(0.0, 1.0, kSpecAxisCells + 1);
+  ASSERT_TRUE(many.ok());
+  EXPECT_EQ(MakeAxis(*many).status().code(), ErrorCode::kShape);
+  EXPECT_EQ(MakeTensorGrid(*many).status().code(), ErrorCode::kShape);
+  for (const auto& [a, b] : {std::pair{0.0, 0x1p501}, std::pair{-0x1p501, 0.0},
+                             std::pair{0x1p-501, 1.0}}) {
+    const Result<UniformMesh> mesh = MakeUniformMesh(a, b, 2);
+    ASSERT_TRUE(mesh.ok()) << a << " " << b;
+    EXPECT_EQ(MakeAxis(*mesh).status().code(), ErrorCode::kInvalidArgument);
+  }
+  const Result<UniformMesh> ends = MakeUniformMesh(-0x1p500, 0x1p500, 2);
+  ASSERT_TRUE(ends.ok());
+  EXPECT_TRUE(MakeAxis(*ends).ok());
+}
+
+// An empty (default or moved-from) axis answers its queries safely.
+TEST(GridAxis, EmptyAxisQueries) {
+  GridAxis periodic = Uniform(0.0, 1.0, 3, MeshBoundary::kPeriodic);
+  // The moved-from state is what is tested, reached through a pointer taken
+  // before the move.
+  const GridAxis* moved_from = &periodic;
+  const GridAxis moved = std::move(periodic);
+  EXPECT_EQ(moved.cells(), 3);
+  const GridAxis fresh;
+  for (const GridAxis* e : std::array<const GridAxis*, 2>{moved_from, &fresh}) {
+    EXPECT_EQ(e->cells(), 0);
+    EXPECT_EQ(e->nodes(), 0);
+    EXPECT_EQ(e->Cell(0).status().code(), ErrorCode::kIndex);
+    EXPECT_EQ(e->Cell(-5).status().code(), ErrorCode::kIndex);
+    EXPECT_EQ(e->Locate(0.0).status().code(), ErrorCode::kIndex);
   }
 }
 
@@ -196,7 +243,9 @@ TEST(GridAxis, UniformRefusals) {
             ErrorCode::kInvalidArgument);
   EXPECT_EQ(MakeUniformAxis(0.0, 1.0, 0).status().code(), ErrorCode::kShape);
   EXPECT_EQ(MakeUniformAxis(0.0, 1.0, -1).status().code(), ErrorCode::kShape);
-  EXPECT_EQ(MakeUniformAxis(0.0, 1.0, kMaxGridAxisCells + 1).status().code(),
+  static_assert(kMaxGridAxisCells == kSpecAxisCells);
+  static_assert(kMaxGridNodes == kSpecGridNodes);
+  EXPECT_EQ(MakeUniformAxis(0.0, 1.0, kSpecAxisCells + 1).status().code(),
             ErrorCode::kShape);
   // Four cells in [1, 1 + 2^-52] would need nodes between two neighbours.
   EXPECT_EQ(MakeUniformAxis(1.0, 1.0 + 0x1p-52, 4).status().code(),
@@ -242,6 +291,14 @@ TEST(GridAxis, LocateOnANonUniformAxis) {
   for (const double x : OutsideDomain()) {
     EXPECT_EQ(a.Locate(x).status().code(), ErrorCode::kInvalidArgument) << x;
   }
+  // The nonzero domain limits are accepted, as points and as nodes.
+  const GridAxis small = Nodes({-0x1p-499, -0x1p-500, 0.0, 0x1p-500, 0x1p-499});
+  EXPECT_EQ(*small.Locate(-0x1p-500), 1);
+  EXPECT_EQ(*small.Locate(0x1p-500), 3);
+  const GridAxis large = Nodes({-0x1p500, 0.0, 0x1p500});
+  EXPECT_EQ(*large.Locate(-0x1p500), 0);
+  EXPECT_EQ(*large.Locate(0x1p500), 1);
+  EXPECT_EQ(*large.Locate(0x1p499), 1);
 }
 
 // Bisection against a linear scan written from the definition.
@@ -290,8 +347,15 @@ TEST(TensorGrid, CountsAndNumberingIn3D) {
       }
     }
   }
-  for (index_t id = 0; id < g.node_count(); ++id) {
-    EXPECT_EQ(*g.NodeId(*g.NodeIndex(id)), id);
+  // Nodes: n0 + 3 (n1 + 3 n2), node extents (3, 3, 5) written out.
+  for (index_t n2 = 0; n2 < 5; ++n2) {
+    for (index_t n1 = 0; n1 < 3; ++n1) {
+      for (index_t n0 = 0; n0 < 3; ++n0) {
+        const index_t id = n0 + (3 * (n1 + (3 * n2)));
+        EXPECT_EQ(*g.NodeId({n0, n1, n2}), id);
+        EXPECT_EQ(*g.NodeIndex(id), (GridIndex<3>{n0, n1, n2}));
+      }
+    }
   }
   EXPECT_EQ(g.CellIndex(-1).status().code(), ErrorCode::kIndex);
   EXPECT_EQ(g.CellIndex(24).status().code(), ErrorCode::kIndex);
@@ -348,8 +412,23 @@ TEST(TensorGrid, GridRefusals) {
   const Result<TensorGrid<2>> limit = MakeTensorGrid<2>(edge);
   ASSERT_TRUE(limit.ok());
   EXPECT_EQ(limit->node_count(), extent_t{1} << 40);
+  EXPECT_EQ(limit->node_count(), kSpecGridNodes);
   EXPECT_EQ(edge[0].cells(), 0);  // moved into the grid
+  // 2^20 * 2^20 * 2^24 = 2^64 nodes: the product of the counts would
+  // overflow a 64-bit integer, and is refused before it is formed.
+  std::array<GridAxis, 3> huge{Uniform(0.0, 1.0, kEdge),
+                               Uniform(0.0, 1.0, kEdge),
+                               Uniform(0.0, 1.0, (extent_t{1} << 24) - 1)};
+  EXPECT_EQ(MakeTensorGrid<3>(huge).status().code(), ErrorCode::kShape);
+  EXPECT_EQ(huge[0].cells(), kEdge);
+  EXPECT_EQ(huge[2].cells(), (extent_t{1} << 24) - 1);
 }
+
+// The dimension is 1 to 3: other dimensions do not form a grid type.
+template <std::size_t D>
+concept GridType = requires { typename TensorGrid<D>; };
+static_assert(!GridType<0> && GridType<1> && GridType<2> && GridType<3> &&
+              !GridType<4>);
 
 // --- Neighbours, faces and normals -------------------------------------
 
@@ -460,12 +539,41 @@ TEST(TensorGrid, FacesAndNeighboursAgreeIn3D) {
     for (index_t id = 0; id < g.face_count(a); ++id) {
       const GridIndex<3> fi = *TensorGrid<3>::Index(id, g.face_extents(a));
       const GridFace<3> f = *g.Face(a, fi);
+      // Expected from the definition: axis 1 is periodic; on the bounded
+      // axes face 0 and face N lie on the lower and upper boundary.
+      const index_t n = g.cell_extents()[a];
+      const bool at_lower = a != 1 && fi[a] == 0;
+      const bool at_upper = a != 1 && fi[a] == n;
+      EXPECT_EQ(f.boundary, at_lower || at_upper);
+      EXPECT_EQ(f.has_lower, !at_lower);
+      EXPECT_EQ(f.has_upper, !at_upper);
       if (f.boundary) {
         boundary_area[f.part.id()] += f.area;
+        const GridSide side = at_lower ? GridSide::kLower : GridSide::kUpper;
+        EXPECT_EQ(f.part, (GridBoundaryPart{a, side}));
+        // The only cell of a boundary face sees the boundary through it.
+        const GridIndex<3> cell = at_lower ? f.upper : f.lower;
+        GridIndex<3> expected_cell = fi;
+        expected_cell[a] = at_lower ? 0 : n - 1;
+        EXPECT_EQ(cell, expected_cell);
+        EXPECT_EQ(f.lower, cell);
+        EXPECT_EQ(f.upper, cell);
+        const auto nb = *g.Neighbour(cell, a, side);
+        EXPECT_TRUE(nb.boundary);
+        EXPECT_EQ(nb.part, f.part);
+        EXPECT_EQ(nb.cell, cell);
         continue;
       }
+      GridIndex<3> below = fi;
+      below[a] = fi[a] == 0 ? n - 1 : fi[a] - 1;
+      GridIndex<3> above = fi;
+      above[a] = fi[a] % n;
+      EXPECT_EQ(f.lower, below);
+      EXPECT_EQ(f.upper, above);
       const auto up = *g.Neighbour(f.lower, a, GridSide::kUpper);
       const auto down = *g.Neighbour(f.upper, a, GridSide::kLower);
+      EXPECT_FALSE(up.boundary);
+      EXPECT_FALSE(down.boundary);
       EXPECT_EQ(up.cell, f.upper);
       EXPECT_EQ(down.cell, f.lower);
     }
@@ -518,20 +626,29 @@ TEST(TensorGrid, RefinementKeepsCoarseNodes) {
   for (index_t i = 0; i <= 8; ++i) {
     EXPECT_EQ(fine->axis(1).Node(i), y[i]);
   }
-  // Every fine cell lies in its parent and the fine volumes add up.
-  std::vector<double> sum(static_cast<std::size_t>(coarse.cell_count()), 0.0);
-  for (index_t id = 0; id < fine->cell_count(); ++id) {
-    const GridIndex<2> c = *fine->CellIndex(id);
-    const GridIndex<2> p = *ParentCell<2>(c, {2, 4});
-    for (std::size_t a = 0; a < 2; ++a) {
-      EXPECT_GE(fine->axis(a).Node(c[a]), coarse.axis(a).Node(p[a]));
-      EXPECT_LE(fine->axis(a).Node(c[a] + 1), coarse.axis(a).Node(p[a] + 1));
+  // Every fine cell (i, j) lies in its parent (i / 2, j / 4) and the fine
+  // volumes add up to the parent's; the coarse nodes and the expected
+  // parents are written out, not read from the grids.
+  const double cx[] = {0.0, 1.0, 3.0};
+  const double cy[] = {0.0, 0.5, 2.0};
+  double sum[2][2] = {};
+  for (index_t j = 0; j < 8; ++j) {
+    for (index_t i = 0; i < 4; ++i) {
+      const GridIndex<2> p = *ParentCell<2>({i, j}, {2, 4});
+      EXPECT_EQ(p, (GridIndex<2>{i / 2, j / 4}));
+      EXPECT_GE(x[i], cx[i / 2]);
+      EXPECT_LE(x[i + 1], cx[(i / 2) + 1]);
+      EXPECT_GE(y[j], cy[j / 4]);
+      EXPECT_LE(y[j + 1], cy[(j / 4) + 1]);
+      sum[i / 2][j / 4] += *fine->CellVolume({i, j});
+      EXPECT_EQ(*fine->CellVolume({i, j}),
+                (x[i + 1] - x[i]) * (y[j + 1] - y[j]));
     }
-    sum[static_cast<std::size_t>(*coarse.CellId(p))] += *fine->CellVolume(c);
   }
-  for (index_t id = 0; id < coarse.cell_count(); ++id) {
-    EXPECT_EQ(sum[static_cast<std::size_t>(id)],
-              *coarse.CellVolume(*coarse.CellIndex(id)));
+  for (int i = 0; i < 2; ++i) {
+    for (int j = 0; j < 2; ++j) {
+      EXPECT_EQ(sum[i][j], (cx[i + 1] - cx[i]) * (cy[j + 1] - cy[j]));
+    }
   }
 }
 
@@ -618,30 +735,44 @@ TEST(TensorGrid, NodeGraphIn2D) {
 // in a set of dimension D - 1, i.e. they coincide along every axis but one,
 // where their intervals touch (also across the period).
 TEST(TensorGrid, CellGraphMatchesBoxContactIn3D) {
-  const TensorGrid<3> g = Grid<3>(
-      {Uniform(0.0, 3.0, 3, MeshBoundary::kPeriodic), Uniform(0.0, 1.0, 1),
-       Uniform(0.0, 2.0, 2, MeshBoundary::kPeriodic)});
+  // The fixture, written out: cell extents, periodicity and nodes per axis.
+  constexpr std::array<index_t, 3> kN = {3, 1, 2};
+  constexpr std::array<bool, 3> kPeriodic = {true, false, true};
+  const std::vector<double> nodes[3] = {
+      {0.0, 1.0, 2.0, 3.0}, {0.0, 1.0}, {0.0, 1.0, 2.0}};
+  const TensorGrid<3> g =
+      Grid<3>({Nodes(nodes[0], MeshBoundary::kPeriodic), Nodes(nodes[1]),
+               Nodes(nodes[2], MeshBoundary::kPeriodic)});
   const GridGraph graph = std::move(*CellGraph(g));
-  for (index_t u = 0; u < g.cell_count(); ++u) {
+  const auto index = [&](index_t id) {
+    return std::array<index_t, 3>{id % kN[0], (id / kN[0]) % kN[1],
+                                  id / (kN[0] * kN[1])};
+  };
+  const index_t count = kN[0] * kN[1] * kN[2];
+  ASSERT_EQ(graph.offsets.size(), count + 1);
+  for (index_t u = 0; u < count; ++u) {
     std::vector<index_t> expected;
-    const GridIndex<3> cu = *g.CellIndex(u);
-    for (index_t v = 0; v < g.cell_count(); ++v) {
+    const auto cu = index(u);
+    for (index_t v = 0; v < count; ++v) {
       if (v == u) {
         continue;
       }
-      const GridIndex<3> cv = *g.CellIndex(v);
+      const auto cv = index(v);
       int touching = 0;
       int equal = 0;
       for (std::size_t a = 0; a < 3; ++a) {
-        const GridAxis& ax = g.axis(a);
-        const double lu = ax.Node(cu[a]);
-        const double hu = ax.Node(cu[a] + 1);
-        const double lv = ax.Node(cv[a]);
-        const double hv = ax.Node(cv[a] + 1);
-        const double period = ax.upper() - ax.lower();
+        const auto& x = nodes[a];
+        const auto at = [&](index_t i) {
+          return x[static_cast<std::size_t>(i)];
+        };
+        const double lu = at(cu[a]);
+        const double hu = at(cu[a] + 1);
+        const double lv = at(cv[a]);
+        const double hv = at(cv[a] + 1);
+        const double period = x.back() - x.front();
         const bool touch =
             hu == lv || hv == lu ||
-            (ax.periodic() && (hu - period == lv || hv - period == lu));
+            (kPeriodic[a] && (hu - period == lv || hv - period == lu));
         if (cu[a] == cv[a]) {
           ++equal;
         } else if (touch) {
@@ -654,6 +785,9 @@ TEST(TensorGrid, CellGraphMatchesBoxContactIn3D) {
     }
     EXPECT_EQ(Row(graph, u), expected) << u;
   }
+  // Wrap-around edges exist: cell 0 and cell 2 touch across the period of
+  // axis 0, cell 0 and cell 3 across axis 2 (two cells, one edge).
+  EXPECT_EQ(Row(graph, 0), (std::vector<index_t>{1, 2, 3}));
 }
 
 // --- Sampling -----------------------------------------------------------
@@ -700,8 +834,10 @@ double Mean(int p, double a, double b) {
 }
 
 TEST(TensorGrid, CellAveragesAreExactForPolynomials) {
-  const TensorGrid<3> g = Grid<3>(
-      {Nodes({0.0, 0.3, 1.1}), Nodes({-1.0, 0.7}), Nodes({0.5, 0.9, 2.0})});
+  const std::vector<double> nodes[3] = {
+      {0.0, 0.3, 1.1}, {-1.0, 0.7}, {0.5, 0.9, 2.0}};
+  const TensorGrid<3> g =
+      Grid<3>({Nodes(nodes[0]), Nodes(nodes[1]), Nodes(nodes[2])});
   const Result<QuadratureRule> rule = MakeGaussLegendreRule(3);  // degree 5
   ASSERT_TRUE(rule.ok());
   const auto f = [](const GeometryPoint<3>& p) noexcept {
@@ -709,15 +845,17 @@ TEST(TensorGrid, CellAveragesAreExactForPolynomials) {
   };
   Array<double, 1> avg = Vector(g.cell_count());
   ASSERT_TRUE(SampleCellAverages(g, *rule, f, avg.view()).ok());
-  for (index_t id = 0; id < g.cell_count(); ++id) {
-    const GridIndex<3> c = *g.CellIndex(id);
-    double expected = 1.0;
-    const int powers[] = {5, 4, 3};
-    for (std::size_t a = 0; a < 3; ++a) {
-      expected *=
-          Mean(powers[a], g.axis(a).Node(c[a]), g.axis(a).Node(c[a] + 1));
+  // Cell (i, j, k) has identifier i + 2 (j + k) (extents 2, 1, 2) and the
+  // box of the fixture's nodes.
+  ASSERT_EQ(g.cell_count(), 4);
+  for (std::size_t k = 0; k < 2; ++k) {
+    for (std::size_t i = 0; i < 2; ++i) {
+      const double expected = Mean(5, nodes[0][i], nodes[0][i + 1]) *
+                              Mean(4, nodes[1][0], nodes[1][1]) *
+                              Mean(3, nodes[2][k], nodes[2][k + 1]);
+      const auto id = static_cast<index_t>(i + (2 * k));
+      EXPECT_NEAR(avg.view()(id), expected, 1e-13 * std::fabs(expected)) << id;
     }
-    EXPECT_NEAR(avg.view()(id), expected, 1e-13 * std::fabs(expected)) << id;
   }
   // The midpoint rule is exact for a linear function, and its "average" of
   // x^2 misses the exact mean by h^2 / 12 on each cell.
@@ -732,6 +870,41 @@ TEST(TensorGrid, CellAveragesAreExactForPolynomials) {
   EXPECT_EQ(sq.view()(0), 0.0625);
   EXPECT_NEAR(Mean(2, 0.0, 0.5) - sq.view()(0), 0.25 / 12.0, 1e-15);
   EXPECT_NEAR(Mean(2, 0.5, 2.0) - sq.view()(1), 2.25 / 12.0, 1e-15);
+}
+
+// The rule points stay in their cell: on [1, 2^55] the rounded centre is
+// 2^54 and centre - width / 2 would be 0, outside the cell.
+TEST(TensorGrid, CellAveragePointsStayInTheCell) {
+  const TensorGrid<1> g = Grid<1>({Nodes({1.0, 0x1p55})});
+  Array<double, 1> avg = Vector(1);
+  std::vector<double> seen;
+  const auto f = [&seen](const GeometryPoint<1>& p) noexcept {
+    seen.push_back(p[0]);
+    return p[0] < 1.0 ? 3.0 : 1.0;
+  };
+  ASSERT_TRUE(SampleCellAverages(g, TrapezoidalRule(), f, avg.view()).ok());
+  EXPECT_EQ(seen, (std::vector<double>{1.0, 0x1p55}));
+  EXPECT_EQ(avg.view()(0), 1.0);
+  seen.clear();
+  const Result<QuadratureRule> gauss = MakeGaussLegendreRule(5);
+  ASSERT_TRUE(gauss.ok());
+  ASSERT_TRUE(SampleCellAverages(g, *gauss, f, avg.view()).ok());
+  ASSERT_EQ(seen.size(), 5U);
+  for (const double x : seen) {
+    EXPECT_GE(x, 1.0);
+    EXPECT_LE(x, 0x1p55);
+  }
+  EXPECT_NEAR(avg.view()(0), 1.0, 1e-15);
+  // Simpson's end points are the stored ends of each cell exactly.
+  const TensorGrid<1> h = Grid<1>({Nodes({0.1, 0.7, 1.3})});
+  Array<double, 1> two = Vector(2);
+  seen.clear();
+  ASSERT_TRUE(SampleCellAverages(h, SimpsonRule(), f, two.view()).ok());
+  ASSERT_EQ(seen.size(), 6U);
+  EXPECT_EQ(Bits(seen[0]), Bits(0.1));
+  EXPECT_EQ(Bits(seen[2]), Bits(0.7));
+  EXPECT_EQ(Bits(seen[3]), Bits(0.7));
+  EXPECT_EQ(Bits(seen[5]), Bits(1.3));
 }
 
 TEST(TensorGrid, SamplingRefusals) {

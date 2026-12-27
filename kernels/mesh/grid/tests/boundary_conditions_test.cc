@@ -73,35 +73,42 @@ BoundaryData<Dim> Constant(double c) {
 }
 
 TEST(BoundaryCondition, KindsAndCoefficients) {
-  const auto d = *DirichletCondition<2>(Constant<2>(3.0));
-  EXPECT_EQ(d.kind(), BoundaryKind::kDirichlet);
-  EXPECT_EQ(d.alpha(), 1.0);
-  EXPECT_EQ(d.beta(), 0.0);
-  EXPECT_TRUE(d.has_data());
-  const auto n = *NeumannCondition<2>(Constant<2>(-1.0));
-  EXPECT_EQ(n.kind(), BoundaryKind::kNeumann);
-  EXPECT_EQ(n.alpha(), 0.0);
-  EXPECT_EQ(n.beta(), 1.0);
-  const auto r = *RobinCondition<2>(2.0, 0.5, Constant<2>(1.0));
-  EXPECT_EQ(r.kind(), BoundaryKind::kRobin);
-  EXPECT_EQ(r.alpha(), 2.0);
-  EXPECT_EQ(r.beta(), 0.5);
-  const auto i = *InflowCondition<2>(Constant<2>(4.0));
-  EXPECT_EQ(i.kind(), BoundaryKind::kInflow);
-  EXPECT_TRUE(i.has_data());
-  EXPECT_EQ(PeriodicCondition<2>().kind(), BoundaryKind::kPeriodic);
-  EXPECT_EQ(OutflowCondition<2>().kind(), BoundaryKind::kOutflow);
-  EXPECT_EQ(ReflectingCondition<2>().kind(), BoundaryKind::kReflecting);
-  for (const auto& c : {PeriodicCondition<2>(), OutflowCondition<2>(),
-                        ReflectingCondition<2>()}) {
-    EXPECT_FALSE(c.has_data());
-    const Result<double> v = c.Value({0.0, 0.0}, 0.0);
-    EXPECT_EQ(v.status().code(), ErrorCode::kInvalidArgument);
+  // The table of the header: kind, alpha, beta, whether it carries data.
+  struct Row {
+    double alpha, beta;
+    BoundaryCondition<2> c;
+    BoundaryKind kind;
+    bool data;
+  };
+  const Row rows[] = {
+      {1.0, 0.0, *DirichletCondition<2>(Constant<2>(3.0)),
+       BoundaryKind::kDirichlet, true},
+      {0.0, 1.0, *NeumannCondition<2>(Constant<2>(-1.0)),
+       BoundaryKind::kNeumann, true},
+      {2.0, 0.5, *RobinCondition<2>(2.0, 0.5, Constant<2>(1.0)),
+       BoundaryKind::kRobin, true},
+      {0.0, 0.0, *InflowCondition<2>(Constant<2>(4.0)), BoundaryKind::kInflow,
+       true},
+      {0.0, 0.0, PeriodicCondition<2>(), BoundaryKind::kPeriodic, false},
+      {0.0, 0.0, OutflowCondition<2>(), BoundaryKind::kOutflow, false},
+      {0.0, 0.0, ReflectingCondition<2>(), BoundaryKind::kReflecting, false},
+      {1.0, 0.0, BoundaryCondition<2>(), BoundaryKind::kDirichlet, true}};
+  const double data[] = {3.0, -1.0, 1.0, 4.0, 0.0, 0.0, 0.0, 0.0};
+  std::size_t k = 0;
+  for (const Row& r : rows) {
+    EXPECT_EQ(r.c.kind(), r.kind) << k;
+    EXPECT_EQ(r.c.alpha(), r.alpha) << k;
+    EXPECT_EQ(r.c.beta(), r.beta) << k;
+    EXPECT_EQ(r.c.has_data(), r.data) << k;
+    const Result<double> v = r.c.Value({0.0, 0.0}, 0.0);
+    if (r.data) {
+      ASSERT_TRUE(v.ok()) << k;
+      EXPECT_EQ(*v, data[k]) << k;  // the default is u = 0
+    } else {
+      EXPECT_EQ(v.status().code(), ErrorCode::kInvalidArgument) << k;
+    }
+    ++k;
   }
-  // The default is u = 0.
-  const BoundaryCondition<3> def;
-  EXPECT_EQ(def.kind(), BoundaryKind::kDirichlet);
-  EXPECT_EQ(*def.Value({1.0, 2.0, 3.0}, 0.0), 0.0);
 }
 
 TEST(BoundaryCondition, ConstantAndTimeDependentData) {
@@ -200,19 +207,28 @@ TEST(BoundaryCondition, SpecularReflection) {
     for (const GridSide side : {GridSide::kLower, GridSide::kUpper}) {
       const P part{a, side};
       const GeometryPoint<3> r = *ReflectVelocity<3>(part, v);
-      // v - 2 (v . n) n with n = +-e_a, written out.
-      const GeometryPoint<3> n = OutwardNormal<3>(part);
+      // n = +e_a at the upper end, -e_a at the lower end, built here.
+      GeometryPoint<3> n{};
+      n[a] = side == GridSide::kUpper ? 1.0 : -1.0;
       const double vn = (v[0] * n[0]) + (v[1] * n[1]) + (v[2] * n[2]);
       for (std::size_t b = 0; b < 3; ++b) {
         EXPECT_EQ(r[b], v[b] - (2.0 * vn * n[b]));
       }
       EXPECT_EQ(*ReflectVelocity<3>(part, r), v);
-      // An incoming velocity leaves after reflection and vice versa.
-      const FlowDirection before = *Flow<3>(part, v);
-      const FlowDirection after = *Flow<3>(part, r);
-      EXPECT_NE(before, after);
+      // v . n decides in (< 0) and out (> 0); reflection exchanges them.
+      const FlowDirection in_or_out =
+          vn < 0.0 ? FlowDirection::kIn : FlowDirection::kOut;
+      const FlowDirection swapped =
+          vn < 0.0 ? FlowDirection::kOut : FlowDirection::kIn;
+      EXPECT_EQ(*Flow<3>(part, v), in_or_out);
+      EXPECT_EQ(*Flow<3>(part, r), swapped);
     }
   }
+  // A tangential velocity stays tangential and unchanged.
+  const GeometryPoint<3> t{0.0, 4.0, -1.0};
+  EXPECT_EQ(*ReflectVelocity<3>(P{0, GridSide::kLower}, t),
+            (GeometryPoint<3>{-0.0, 4.0, -1.0}));
+  EXPECT_EQ(*Flow<3>(P{0, GridSide::kLower}, t), FlowDirection::kTangential);
   EXPECT_EQ(
       ReflectVelocity<2>(P{2, GridSide::kLower}, {1.0, 0.0}).status().code(),
       ErrorCode::kInvalidArgument);
