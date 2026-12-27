@@ -1,0 +1,86 @@
+kind: Evidence
+id: EVD-FFT-DEVICE-2
+type: test
+by: claude
+verdict: fail
+commit: b55e4dcc4cb8730d3b4a6f153a7dc7e3fc423419
+command: rm -rf build/cuda-gcc-debug && cmake --preset cuda-gcc-debug -DIMCE_REQUIRE_DOXYGEN=ON
+  && cmake --build --preset cuda-gcc-debug -j 8 --target imce.foundation.fft.fft_test
+  imce.foundation.fft.trig_transform_test imce.foundation.fft.fft_provider_test
+  imce_foundation_fft_mixed && ctest --test-dir build/cuda-gcc-debug --timeout 7200
+  -R '^imce[.]foundation[.]fft[.]' -V && rm -rf build/cuda-gcc-release && cmake
+  --preset cuda-gcc-release -DIMCE_REQUIRE_DOXYGEN=ON && cmake --build --preset
+  cuda-gcc-release -j 8 --target imce.foundation.fft.fft_test imce.foundation.fft.trig_transform_test
+  imce.foundation.fft.fft_provider_test imce_foundation_fft_mixed && ctest --test-dir
+  build/cuda-gcc-release --timeout 7200 -R '^imce[.]foundation[.]fft[.]' -V (RTX
+  3060)
+recorded_at: '2026-12-27T17:02:13+00:00'
+sources:
+- path: .imce-evidence/CTX-F-FFT/device-2.log
+  sha256: 6c6f5884ff6834d8b209e67ac882ebf1e439ee0ab108770c3e2b9c76f3105ab9
+  size: 17930
+  excerpt: '<repo>/foundation/records/src/value.cc:1156:1: fatal error: error writing
+    to /tmp/ccUzUQ6S.s: No space left on device
+
+    [25/41] Building CUDA object foundation/fft/CMakeFiles/imce.foundation.fft.fft_provider_test.dir/tests/cuda/fft_provider_test.cu.o
+
+    FAILED: [code=1] foundation/fft/CMakeFiles/imce.foundation.fft.fft_provider_test.dir/tests/cuda/fft_provider_test.cu.o
+
+    /usr/local/cuda-13.3/bin/nvcc -forward-unknown-to-host-compiler -ccbin=/usr/bin/g++-15
+    -DIMCE_FFT_REQUIRE_DEVICE=1 -I<repo>/foundation/fft/tests -I<repo>/build/cuda-gcc-debug/imce_umbrella/foundation
+    -I<repo>/foundation/include -I<repo>/fou
+
+    <built-in>: fatal error: when writing output to /tmp/tmpxft_002ef7f0_00000000-5_fft_provider_test.cpp4.ii:
+    No such file or directory
+
+    [27/41] Building CUDA object foundation/fft/CMakeFiles/imce.foundation.fft.fft_test.dir/tests/cuda/fft_test.cu.o
+
+    FAILED: [code=1] foundation/fft/CMakeFiles/imce.foundation.fft.fft_test.dir/tests/cuda/fft_test.cu.o
+
+    /usr/local/cuda-13.3/bin/nvcc -forward-unknown-to-host-compiler -ccbin=/usr/bin/g++-15
+    -DIMCE_FFT_REQUIRE_DEVICE=1 -I<repo>/foundation/fft/tests -I<repo>/build/cuda-gcc-debug/imce_umbrella/foundation
+    -I<repo>/foundation/include -I<repo>/fou
+
+    <built-in>: fatal error: when writing output to /tmp/tmpxft_002ef7f8_00000000-5_fft_test.cpp4.ii:
+    Invalid argument
+
+    FAILED: [code=1] foundation/CMakeFiles/imce_foundation.dir/sparse/cusparse/src/sparse_cusparse.cc.o
+
+    <repo>/foundation/sparse/cusparse/src/sparse_cusparse.cc:630:1: fatal error:
+    error writing to /tmp/ccgk2euh.s: No space left on device
+
+    FAILED: [code=1] _deps/googletest-build/googletest/CMakeFiles/gtest.dir/src/gtest-all.cc.o
+
+    /usr/bin/g++-15  -I<repo>/build/cuda-gcc-debug/_deps/googletest-src/googletest/include
+    -I<repo>/build/cuda-gcc-debug/_deps/googletest-src/googletest -g -Wall -Wshadow
+    -Wundef -Wno-error=dangling-else -DGTEST_HAS_PTHREAD=1 -fexceptions -Wext
+
+    <repo>/build/cuda-gcc-debug/_deps/googletest-src/googletest/src/gtest.cc:7149:1:
+    fatal error: error writing to /tmp/ccoWca4A.s: No space left on device
+
+    [30/41] Building CUDA object foundation/fft/CMakeFiles/imce_foundation_fft_mixed.dir/tests/cuda/fft_mixed.cu.o
+
+    FAILED: [code=1] foundation/fft/CMakeFiles/imce_foundation_fft_mixed.dir/tests/cuda/fft_mixed.cu.o
+
+    /usr/local/cuda-13.3/bin/nvcc -forward-unknown-to-host-compiler -ccbin=/usr/bin/g++-15  -I<repo>/foundation/fft/tests
+    -I<repo>/build/cuda-gcc-debug/imce_umbrella/foundation -I<repo>/foundation/include
+    -I<repo>/foundation/array/include -I<re
+
+    /tmp/tmpxft_002ef80f_00000000-6_fft_mixed.cudafe1.stub.c:185:27: fatal error:
+    error writing to /tmp/ccePhZ4g.s: No space left on device
+
+    ninja: build stopped: subcommand failed.
+
+    exit: 1'
+tested_inputs:
+  foundation/fft: 1203d81940da31d102ca90d2226d0e4d45075841dd23831d157dbec4fbdc3778
+  research/interfaces/fft.json: edbf2339ab2839a1414ea9e48d11f12037f7c96cfd4388e6360cb78daf0b2f49
+supports:
+- CLM-FFT-TRANSFORMS
+claim_specs:
+  CLM-FFT-TRANSFORMS: 8b2129c6cfb35ce50e03055037e2690eec882e1bf3d707e96ef8ff9dc73b0bf5
+config: cuda-sm86
+input_exports:
+  CTX-F-SCALARS: 864e48f95cf8384618937eeacbe8454e7667ee721970921ddc7ef1a605470b86
+  CTX-F-EXEC-2: de89db2ba4600fdd34456ed22dfb6fa851bf6359d123b8fbf08343f78915a633
+subject: 536bf1e333ebad76c69d3dc8bb31f0fe480e2f9fb5032e1500465ebbdad87ba6
