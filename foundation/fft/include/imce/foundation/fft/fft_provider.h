@@ -107,9 +107,11 @@ Status SelectFftProvider(MemorySpace space, FftProvider provider) noexcept;
 [[nodiscard]] FftProvider SelectedFftProvider(MemorySpace space) noexcept;
 
 /**
- * @brief The number of line transforms (one per dimension of a call, or
- *   per transformed dimension of a trigonometric transform) a provider
- *   has computed in the process since it started.
+ * @brief The number of line transforms a provider has completed without
+ *   error in the process since it started: one per dimension of extent
+ *   above 1 of a Fourier transform, one per dimension of a trigonometric
+ *   transform. A provider call that fails is not counted; the count grows
+ *   after the provider returns.
  * @param[in] provider FftProvider::kFftw or FftProvider::kCufft.
  * @return The count; 0 for FftProvider::kImce and for a value outside
  *   the enumerators.

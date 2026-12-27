@@ -119,47 +119,106 @@ TEST_F(FftProviderTest, SelectsTheImceImplementationForEitherSpace) {
   }
 }
 
+// The selections of both spaces.
+struct Selection {
+  FftProvider host;
+  FftProvider device;
+};
+
+std::string Describe(const Selection& s) {
+  return "from host " + ProviderName(s.host) + ", device " +
+         ProviderName(s.device);
+}
+
+// Checks that both spaces have the selections `s`, right after `what`.
+void ExpectSelection(const Selection& s, const std::string& what) {
+  EXPECT_EQ(SelectedFftProvider(MemorySpace::kHost), s.host) << what;
+  EXPECT_EQ(SelectedFftProvider(MemorySpace::kDevice), s.device) << what;
+}
+
+// The selections the refusals start from: the defaults and, for each space
+// whose provider is built in, the IMCE implementation there (the selection
+// other than the default), in one space and in both.
+std::vector<Selection> Starts() {
+  const FftProvider host = DefaultOf(MemorySpace::kHost);
+  const FftProvider device = DefaultOf(MemorySpace::kDevice);
+  std::vector<Selection> starts{{host, device}};
+  if (kFftwBuild) {
+    starts.push_back({FftProvider::kImce, device});
+  }
+  if (kCufftBuild) {
+    starts.push_back({host, FftProvider::kImce});
+  }
+  if (kFftwBuild && kCufftBuild) {
+    starts.push_back({FftProvider::kImce, FftProvider::kImce});
+  }
+  return starts;
+}
+
+void SelectBoth(const Selection& s) {
+  ASSERT_TRUE(SelectFftProvider(MemorySpace::kHost, s.host).ok());
+  ASSERT_TRUE(SelectFftProvider(MemorySpace::kDevice, s.device).ok());
+  ExpectSelection(s, "start " + Describe(s));
+}
+
 TEST_F(FftProviderTest, SelectsABuiltProviderAndRefusesAnotherWithUnavailable) {
-  for (const MemorySpace space : {MemorySpace::kHost, MemorySpace::kDevice}) {
-    ASSERT_TRUE(SelectFftProvider(space, FftProvider::kImce).ok());
-    const Status status = SelectFftProvider(space, ProviderOf(space));
-    if (Built(space)) {
-      EXPECT_TRUE(status.ok()) << status.message();
-      EXPECT_EQ(SelectedFftProvider(space), ProviderOf(space));
-    } else {
-      EXPECT_EQ(status.code(), ErrorCode::kUnavailable);
-      EXPECT_EQ(SelectedFftProvider(space), FftProvider::kImce);
+  for (const Selection& start : Starts()) {
+    for (const MemorySpace space : {MemorySpace::kHost, MemorySpace::kDevice}) {
+      SelectBoth(start);
+      const Status status = SelectFftProvider(space, ProviderOf(space));
+      const std::string what = ProviderName(ProviderOf(space)) + " for the " +
+                               SpaceName(space) + " " + Describe(start);
+      if (Built(space)) {
+        EXPECT_TRUE(status.ok()) << status.message() << " " << what;
+        Selection after = start;
+        (space == MemorySpace::kHost ? after.host : after.device) =
+            ProviderOf(space);
+        ExpectSelection(after, what);
+      } else {
+        EXPECT_EQ(status.code(), ErrorCode::kUnavailable) << what;
+        ExpectSelection(start, what);
+      }
     }
   }
 }
 
 TEST_F(FftProviderTest, RefusesAProviderOutsideTheEnumerators) {
-  for (const MemorySpace space : {MemorySpace::kHost, MemorySpace::kDevice}) {
-    const FftProvider before = SelectedFftProvider(space);
-    EXPECT_EQ(SelectFftProvider(space, kBadProvider).code(),
-              ErrorCode::kInvalidArgument);
-    EXPECT_EQ(SelectedFftProvider(space), before);
+  for (const Selection& start : Starts()) {
+    for (const MemorySpace space : {MemorySpace::kHost, MemorySpace::kDevice}) {
+      SelectBoth(start);
+      EXPECT_EQ(SelectFftProvider(space, kBadProvider).code(),
+                ErrorCode::kInvalidArgument);
+      ExpectSelection(start, "provider 7 for the " + SpaceName(space) + " " +
+                                 Describe(start));
+    }
   }
 }
 
 TEST_F(FftProviderTest, RefusesASpaceOutsideTheEnumerators) {
-  const FftProvider host = SelectedFftProvider(MemorySpace::kHost);
-  const FftProvider device = SelectedFftProvider(MemorySpace::kDevice);
-  EXPECT_EQ(SelectFftProvider(kBadSpace, FftProvider::kImce).code(),
-            ErrorCode::kInvalidArgument);
-  EXPECT_EQ(SelectedFftProvider(MemorySpace::kHost), host);
-  EXPECT_EQ(SelectedFftProvider(MemorySpace::kDevice), device);
+  for (const Selection& start : Starts()) {
+    for (const FftProvider provider :
+         {FftProvider::kImce, FftProvider::kFftw, FftProvider::kCufft}) {
+      SelectBoth(start);
+      EXPECT_EQ(SelectFftProvider(kBadSpace, provider).code(),
+                ErrorCode::kInvalidArgument);
+      ExpectSelection(
+          start, ProviderName(provider) + " for space 7 " + Describe(start));
+    }
+  }
 }
 
 TEST_F(FftProviderTest, RefusesAProviderThatDoesNotServeTheSpace) {
-  const FftProvider host = SelectedFftProvider(MemorySpace::kHost);
-  const FftProvider device = SelectedFftProvider(MemorySpace::kDevice);
-  EXPECT_EQ(SelectFftProvider(MemorySpace::kHost, FftProvider::kCufft).code(),
-            ErrorCode::kInvalidArgument);
-  EXPECT_EQ(SelectFftProvider(MemorySpace::kDevice, FftProvider::kFftw).code(),
-            ErrorCode::kInvalidArgument);
-  EXPECT_EQ(SelectedFftProvider(MemorySpace::kHost), host);
-  EXPECT_EQ(SelectedFftProvider(MemorySpace::kDevice), device);
+  for (const Selection& start : Starts()) {
+    SelectBoth(start);
+    EXPECT_EQ(SelectFftProvider(MemorySpace::kHost, FftProvider::kCufft).code(),
+              ErrorCode::kInvalidArgument);
+    ExpectSelection(start, "cufft for the host " + Describe(start));
+    SelectBoth(start);
+    EXPECT_EQ(
+        SelectFftProvider(MemorySpace::kDevice, FftProvider::kFftw).code(),
+        ErrorCode::kInvalidArgument);
+    ExpectSelection(start, "fftw for the device " + Describe(start));
+  }
 }
 
 // Pseudo-random complex and real data of a shape.

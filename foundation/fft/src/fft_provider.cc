@@ -34,7 +34,7 @@ std::atomic<FftProvider> host_selected{kFftwBuilt ? FftProvider::kFftw
 std::atomic<FftProvider> device_selected{kCufftBuilt ? FftProvider::kCufft
                                                      : FftProvider::kImce};
 
-// The line transforms each provider has computed.
+// The line transforms each provider has completed without error.
 std::atomic<std::uint64_t> fftw_lines{0};
 std::atomic<std::uint64_t> cufft_lines{0};
 
@@ -49,14 +49,22 @@ Status Dispatch(FftProvider provider, MemorySpace space, Complex<R>* work,
   if (provider == FftProvider::kFftw && space == MemorySpace::kHost &&
       kFftwBuilt) {
     *served = true;
-    fftw_lines.fetch_add(1);
-    return internal_fft_provider::FftwLines(work, n, inner, outer, backward);
+    Status done =
+        internal_fft_provider::FftwLines(work, n, inner, outer, backward);
+    if (done.ok()) {
+      fftw_lines.fetch_add(1);
+    }
+    return done;
   }
   if (provider == FftProvider::kCufft && space == MemorySpace::kDevice &&
       kCufftBuilt) {
     *served = true;
-    cufft_lines.fetch_add(1);
-    return internal_fft_provider::CufftLines(work, n, inner, outer, backward);
+    Status done =
+        internal_fft_provider::CufftLines(work, n, inner, outer, backward);
+    if (done.ok()) {
+      cufft_lines.fetch_add(1);
+    }
+    return done;
   }
   return Status::Ok();
 }

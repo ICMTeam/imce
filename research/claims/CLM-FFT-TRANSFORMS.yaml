@@ -62,27 +62,31 @@ statement: 'foundation/fft provides, for float and double, the unscaled discrete
   FftProviderBuilt reports which are built in; SelectFftProvider selects the provider of each
   space for the process, refusing a provider or a space outside the enumerators and a provider
   that does not serve the space with kInvalidArgument and a provider not built in with kUnavailable,
-  each refusal leaving the selection unchanged; the default of a space is its provider when
-  built in, otherwise the IMCE implementation; and FftProviderLineCount counts the line transforms
-  each provider has computed. In a g++-15 release build with FFTW and a CUDA release build
-  with FFTW and cuFFT (RTX 3060), the tests imce.foundation.fft.fft, .trig_transform and .mixed.cuda
-  above run with the provider of each space selected by default, so their statements hold
-  for the provider paths there; and in those builds imce.foundation.fft.fft_provider shows,
-  for float and double and in every space with a provider, that on the same inputs (Fft of
-  lengths 2, 3, 7, 16, 31, 60, 64, 97, 100, 257, 720, 1009 and 1024 and of shapes 6 x 5, 37
-  x 4, 1 x 9, 4 x 3 x 7 and 5 x 1 x 33 in both directions; RealFft, and InverseRealFft of
-  pseudo-random half-spectra, for lengths 1, 2, 9, 16, 37 and 100 and shapes 6 x 5 and 4 x
-  3 x 6; every TrigTransform kind for lengths 2, 5, 16, 37, 64 and 97 and shapes 6 x 5 and
-  4 x 3 x 7) the IMCE implementation and the provider, each selected in turn, are each within
-  the test tolerance of the defining sum and within twice that tolerance of each other (relative
-  to the norm of the exact transform), and that the provider''s line count grows by one per
-  transformed dimension of each call with the provider selected and not at all with the IMCE
-  implementation selected. In the builds without providers the same test shows that neither
-  provider is built in, that the IMCE implementation is the default of both spaces and that
-  selecting a provider is refused with kUnavailable; in every build it shows the refusals
-  of SelectFftProvider. The public headers compile with exceptions disabled (imce.foundation.fft.no_exceptions)
-  and Doxygen reports no warning for them (imce.foundation.fft.docs). The tests are what these
-  cases show; they are not a proof of the absence of other defects.'
+  each refusal leaving the selections of both spaces unchanged (checked right after each refused
+  call, from the default selections and from every selection of the build other than the default);
+  the default of a space is its provider when built in, otherwise the IMCE implementation;
+  and FftProviderLineCount counts the line transforms each provider has completed without
+  error (incremented after the provider returns OK; that a failing provider call is not counted
+  is how the code is written, not something a test shows, since no test makes a provider fail).
+  In a g++-15 release build with FFTW and a CUDA release build with FFTW and cuFFT (RTX 3060),
+  the tests imce.foundation.fft.fft, .trig_transform and .mixed.cuda above run with the provider
+  of each space selected by default, so their statements hold for the provider paths there;
+  and in those builds imce.foundation.fft.fft_provider shows, for float and double and in
+  every space with a provider, that on the same inputs (Fft of lengths 2, 3, 7, 16, 31, 60,
+  64, 97, 100, 257, 720, 1009 and 1024 and of shapes 6 x 5, 37 x 4, 1 x 9, 4 x 3 x 7 and 5
+  x 1 x 33 in both directions; RealFft, and InverseRealFft of pseudo-random half-spectra,
+  for lengths 1, 2, 9, 16, 37 and 100 and shapes 6 x 5 and 4 x 3 x 6; every TrigTransform
+  kind for lengths 2, 5, 16, 37, 64 and 97 and shapes 6 x 5 and 4 x 3 x 7) the IMCE implementation
+  and the provider, each selected in turn, are each within the test tolerance of the defining
+  sum and within twice that tolerance of each other (relative to the norm of the exact transform),
+  and that the provider''s line count grows by one per transformed dimension of each call
+  with the provider selected and not at all with the IMCE implementation selected. In the
+  builds without providers the same test shows that neither provider is built in, that the
+  IMCE implementation is the default of both spaces and that selecting a provider is refused
+  with kUnavailable; in every build it shows the refusals of SelectFftProvider. The public
+  headers compile with exceptions disabled (imce.foundation.fft.no_exceptions) and Doxygen
+  reports no warning for them (imce.foundation.fft.docs). The tests are what these cases show;
+  they are not a proof of the absence of other defects.'
 status: proposed
 inputs:
 - foundation/fft
