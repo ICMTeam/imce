@@ -1,0 +1,25 @@
+kind: Evidence
+id: EVD-ADAPTER-REVIEW-1
+type: review
+by: codex
+verdict: fail
+commit: 89949e0edc2e80b7f79891b6f99e3745b95b0ab8
+command: tools/imce-os review CTX-E-ADAPTER --notes <notes> (codex exec, high)
+recorded_at: '2026-12-27T02:54:57+00:00'
+sources:
+- path: research/evidence/files/CTX-E-ADAPTER/review-89949e0.md
+  sha256: f4cc7d5c45787fdacfdccfd249270b7072fa5216b1fcc101dd6abac293f2a9b3
+tested_inputs:
+  engine/run/adapter: be2f847ef91bc9efc7e85889b23fb60ee05878326a8c440c201dfc3595d3c918
+  research/interfaces/adapter.json: 8dbc85ab14e732e684118cb589ae64cc9f0e21a5e34955adbee17e58eac3d685
+supports:
+- CLM-ADAPTER-FAMILY
+- CLM-ADAPTER-FALLBACK
+claim_specs:
+  CLM-ADAPTER-FAMILY: 0d2f760095c428cc5c847376ef09a7a62db9cdae9411b7d1d9a2cad463f736c4
+  CLM-ADAPTER-FALLBACK: cbd77414d4bcb60b144622bd55c04bbfaceebc3e4b644264f2b19c2f9053b052
+input_exports:
+  CTX-E-API: 1e19a3d026da1df61610625d6768d82aeed96394bd80c3b51602adb29d6fe8ce
+  CTX-S-ODE: a9cf0fcd0b3c579c0d2335e46855eaec39f43d88df568c3b990d525c0a5446db
+  CTX-E-RUN: 8fe67dac5e361414cb258ff9699a61f57cbae6bfbb973c80dae3f3ab084b7426
+subject: b25edf443c13870d34c80a8777db745d55e4b01f75de8bdaddcedb7be14983f8

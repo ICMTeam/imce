@@ -1,0 +1,73 @@
+kind: Evidence
+id: EVD-ADAPTER-RELEASE-CLANG-5
+type: test
+by: claude
+verdict: pass
+commit: cac7bdf073837bf8f3ddb861df8135390adc59e9
+command: export CXX=clang++-21 && cmake --preset cpu-release -DIMCE_REQUIRE_DOXYGEN=ON
+  && cmake --build --preset cpu-release && ctest --preset cpu-release --timeout
+  7200 && ctest --preset cpu-release -R '^imce[.]engine[.]run[.]adapter[.]' -V
+recorded_at: '2026-12-27T05:35:14+00:00'
+sources:
+- path: .imce-evidence/CTX-E-ADAPTER/release-clang-21-5.log
+  sha256: 0d85774da38be6f7caefb9d66ff6844d3c2680e4cc14e5df6b4e52732c44799e
+  size: 98029
+  excerpt: '273: [----------] Global test environment tear-down
+
+    273: [==========] 8 tests from 1 test suite ran. (4038 ms total)
+
+    273: [  PASSED  ] 8 tests.
+
+    3/5 Test #273: imce.engine.run.adapter.ode_parity ......   Passed    4.04 sec
+
+    test 274
+
+    274: Test command: /usr/bin/cmake "--build" "<repo>/build/cpu-release-clang++-21"
+    "--target" "imce_engine_run_adapter_no_exceptions"
+
+    274: Test timeout computed to be: 10000000
+
+    4/5 Test #274: imce.engine.run.adapter.no_exceptions ...   Passed    0.04 sec
+
+    test 275
+
+    275: Test command: /usr/bin/cmake "-DDOXYGEN=/usr/bin/doxygen" "-DINPUT=<repo>/engine/run/adapter/include"
+    "-DSTRIP=<repo>" "-DBUILD=<repo>/build/cpu-release-clang++-21" "-DWORK=<repo>/build/cpu-release-clang++-21/engine/run/adapter/docs"
+    "
+
+    275: Test timeout computed to be: 10000000
+
+    275: doxygen exit: 0
+
+    5/5 Test #275: imce.engine.run.adapter.docs ............   Passed    0.05 sec
+
+    The following tests passed:
+
+    100% tests passed out of 5
+
+    Label Time Summary:
+
+    docs      =   0.05 sec*proc (1 test)
+
+    engine    =   4.22 sec*proc (5 tests)
+
+    Total Test time (real) =   4.23 sec
+
+    exit: 0'
+tested_inputs:
+  engine: 242b33e97e21f4ef44f404483e09339a40e9e0b290a0cf88f2000aac4b377e80
+  engine/run: e2cd715b935f7f8a5fb5ab1816d34470726db94f88b289b635947669bccafad8
+  engine/run/adapter: 833cab46482ce8d474484a7b1496684d67d696c19a974aae1b519283199b731b
+  research/interfaces/adapter.json: 5c80b7b167892e16932343665357b1271df435c1e0c204696a5a5608e49b0069
+supports:
+- CLM-ADAPTER-FAMILY
+- CLM-ADAPTER-FALLBACK
+claim_specs:
+  CLM-ADAPTER-FAMILY: 352f72cce69462744d02a0b0f1ee711e60d32c3c97231eafc0d2289b49c33f62
+  CLM-ADAPTER-FALLBACK: 33fe56a504c6d0811f6cb3b7a39588abfb969ebeaca03d0f828f91103f4aa79f
+config: clang-21
+input_exports:
+  CTX-E-API: 1e19a3d026da1df61610625d6768d82aeed96394bd80c3b51602adb29d6fe8ce
+  CTX-S-ODE: a9cf0fcd0b3c579c0d2335e46855eaec39f43d88df568c3b990d525c0a5446db
+  CTX-E-RUN: 8fe67dac5e361414cb258ff9699a61f57cbae6bfbb973c80dae3f3ab084b7426
+subject: 220c4aca2d40adff0861cad411ef9dad5e376b0f0ee3642cd49bc220aad386ad
