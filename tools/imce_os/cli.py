@@ -316,6 +316,13 @@ def cmd_queue(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_remote(args: argparse.Namespace) -> int:
+    """Runs one command on the remote test host at HEAD; exits with its status."""
+    from . import remote
+    return remote.run(Path(args.root).resolve(), args.cmd, args.log, args.tested or [],
+                      echo=not args.quiet)
+
+
 def cmd_log(args: argparse.Namespace) -> int:
     """Appends a lifecycle event."""
     state = _state(args)
@@ -418,6 +425,14 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--timeout", type=float, help="wait: give up after this many seconds")
     p.add_argument("--save", help="result: copy the output to this new file under .imce-evidence/")
     p.set_defaults(func=cmd_queue)
+    p = sub.add_parser("remote", help="run a command on the remote test host at HEAD")
+    p.add_argument("action", choices=["run"])
+    p.add_argument("--cmd", required=True, help="the command, as passed to evidence add --cmd")
+    p.add_argument("--log", required=True, help="new output file under .imce-evidence/")
+    p.add_argument("--tested", action="append", help="path that must be clean at HEAD "
+                                                     "(repeat; default: the whole tree)")
+    p.add_argument("--quiet", action="store_true", help="do not echo the output")
+    p.set_defaults(func=cmd_remote)
     p = sub.add_parser("log", help="append a lifecycle event")
     p.add_argument("event")
     p.add_argument("--context")

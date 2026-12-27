@@ -134,9 +134,22 @@ statement: 'The OS tests pass, and for each of the following they include a case
   that is not an object with a providers list, and a file that is or lies behind
   a symbolic link, whatever its target; and that docs/OS.md and the review prompt
   make a counterexample relying on an intermediate overflow or underflow non-blocking.
+  For the remote test runner of the lead decision of 2026-12-27, with a fake ssh
+  that runs the host''s commands locally, they show that it refuses a missing or
+  malformed host, remote root or parallelism (the untracked .imce/remote.env read,
+  the environment winning), a tested path that differs from HEAD (changed or
+  untracked; the whole tree when none is given) and a log that is not a new file
+  under .imce-evidence/, starting nothing; that it runs exactly HEAD in a work tree
+  on the host cleaned except for build/ and .imce/, copies .imce/dependencies,
+  puts the configured directories on PATH and the parallelism in the environment,
+  writes a header with the host, the commit and the versions of the tools it finds,
+  writes the remote root as <remote>, and exits with the command''s own status; that
+  a failure of the runner, or output without the runner''s closing status line,
+  gives 255 and a note instead; and that a record of its log keeps the command and
+  configuration as given.
   Indirect or non-normal spellings are refused, not supported. The claim is what
   these tests show; it is not a proof that no other state escapes the checks.'
-status: verified
+status: proposed
 inputs:
 - tools/imce_os
 - tests/os

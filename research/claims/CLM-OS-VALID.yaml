@@ -11,7 +11,7 @@ statement: 'tools/imce-os validate exits 0 on the repository at the commit of it
   binds the tool, its tests and the module registry, not the plan data: that the
   committed plan data stays valid is the result of validate in CI research-state
   on every change (CLM-OS-CI).'
-status: verified
+status: proposed
 inputs:
 - docs/architecture/modules.csv
 - docs/architecture/README.md
