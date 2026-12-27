@@ -10,7 +10,8 @@ statement: 'kernels.phase_space (kernels/phase_space/include/imce/kernels/phase_
   ParallelReduce), each executed in a given memory space from the same source. The test imce.kernels.phase_space.transport
   (tests/transport_test.cc, parameterised by the space) passes in cpu-debug and cpu-release
   with g++-15 and with clang++-21 (CPU-only builds, on the remote test host in an Ubuntu 26.04 userland with g++-15 15.2.0, clang++-21
-  21.1.8, CMake 4.4.4 and Doxygen 1.15.0, the versions each log header records) and in the CUDA debug and release builds
+  21.1.8, CMake 4.4.4 and Doxygen 1.15.0; the log of each build records the version of the compiler
+  its command selects, of CMake and of Doxygen) and in the CUDA debug and release builds
   (CUDA 13.3, host compiler g++-15, sm_86) on the local RTX 3060, where it is built from tests/cuda/transport_test.cu,
   which includes the same source, compiled by nvcc, and registered as .transport and .transport.cuda.
   It reads the frozen D1 rows and exact moment of benchmarks/references/D/expected.json, the
