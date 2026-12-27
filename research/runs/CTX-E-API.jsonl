@@ -1,3 +1,8 @@
 {"commit": "853bde738d111ade5515cf9c06fb385b35ea60d7", "context": "CTX-E-API", "event": "status:active", "implementer": "claude", "time": "2026-12-26T23:03:21+00:00"}
 {"commit": "496cca1edc565bde02e275ee7339e85b21ca51cc", "context": "CTX-E-API", "event": "evidence:fail", "note": "EVD-API-REVIEW-1 review by codex", "time": "2026-12-26T23:30:56+00:00"}
 {"commit": "e582fd042085b512c19f7ccfaaf8a00726ab1fc5", "context": "CTX-E-API", "event": "evidence:fail", "note": "EVD-API-REVIEW-2 review by codex", "time": "2026-12-26T23:55:29+00:00"}
+{"commit": "3d881c0b34a4b2a096b8618ba1d710a40ca724e9", "context": "CTX-E-API", "event": "evidence:fail", "note": "EVD-API-DEBUG-GCC-3 test by claude", "time": "2026-12-27T00:01:07+00:00"}
+{"commit": "3d881c0b34a4b2a096b8618ba1d710a40ca724e9", "context": "CTX-E-API", "event": "evidence:fail", "note": "EVD-API-DEBUG-CLANG-3 test by claude", "time": "2026-12-27T00:01:28+00:00"}
+{"commit": "3d881c0b34a4b2a096b8618ba1d710a40ca724e9", "context": "CTX-E-API", "event": "evidence:fail", "note": "EVD-API-RELEASE-GCC-3 test by claude", "time": "2026-12-27T00:01:58+00:00"}
+{"commit": "3d881c0b34a4b2a096b8618ba1d710a40ca724e9", "context": "CTX-E-API", "event": "evidence:fail", "note": "EVD-API-RELEASE-CLANG-3 test by claude", "time": "2026-12-27T00:02:23+00:00"}
+{"commit": "3d881c0b34a4b2a096b8618ba1d710a40ca724e9", "context": "CTX-E-API", "event": "evidence:fail", "note": "EVD-API-REVIEW-3 review by codex", "time": "2026-12-27T00:08:44+00:00"}

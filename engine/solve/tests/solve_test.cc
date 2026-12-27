@@ -550,6 +550,8 @@ TEST(Solve, FailsOnTimesThatCannotBeMeasured) {
     ExpectWellFormedStream(recorder.events);
     ASSERT_EQ(recorder.events.size(), events);
     EXPECT_EQ(recorder.events.back().run.kind, RunEventKind::kAssessed);
+    // No reading after the one that overflowed.
+    EXPECT_EQ(clock.readings(), events + 2);
   }
   {
     SCOPED_TRACE("at a refusal");
@@ -584,8 +586,8 @@ struct Meddler {
   std::vector<MethodCard>* cards = nullptr;
   SolveOptions* options = nullptr;
   bool done = false;
-  std::vector<SolveEvent> events;
-  std::optional<std::uint64_t> meddled_at;
+  std::vector<SolveEvent> events{};
+  std::optional<std::uint64_t> meddled_at{};
 
   void Meddle() {
     if (done) {

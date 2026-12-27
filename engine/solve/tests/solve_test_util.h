@@ -506,6 +506,8 @@ class BoundaryClock final : public Clock {
     return readings_.fetch_add(1) < count_ ? low_ : high_;
   }
 
+  [[nodiscard]] std::size_t readings() const { return readings_.load(); }
+
  private:
   Nanoseconds low_;
   Nanoseconds high_;
