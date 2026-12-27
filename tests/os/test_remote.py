@@ -158,6 +158,10 @@ class Refusals(RemoteCase):
                 git(self.fx.root, "checkout", "-q", "--", ".")
                 git(self.fx.root, "clean", "-qfd", "core")
 
+    def test_a_change_outside_the_tested_paths_is_not_refused(self) -> None:
+        write(self.fx.root, "time/scratch.txt", "x")
+        self.assertEqual(self.run_remote("true"), 0)
+
     def test_the_tested_paths_are_required(self) -> None:
         self.refused("--tested", tested=())
 
@@ -180,11 +184,21 @@ class Refusals(RemoteCase):
 class Inputs(RemoteCase):
     """The host runs only on the inputs the local digest binds."""
 
+    def ran(self) -> str:
+        """A command whose execution leaves a mark outside the tested tree."""
+        return f"touch {self.base / 'ran'}"
+
     def assert_runner_failure(self, rc: int, word: str, log: str | None = None) -> None:
         self.assertEqual(rc, RUNNER_FAILURE)
         out = self.output(log)
         self.assertIn(word, out)
         self.assertNotIn("== command output", out)
+        self.assertFalse((self.base / "ran").exists(), "the command ran")
+
+    def assert_runs_once_matching(self, log: str) -> None:
+        self.assertEqual(self.run_remote(self.ran(), log=log), 0)  # positive control
+        self.assertTrue((self.base / "ran").exists())
+        (self.base / "ran").unlink()
 
     def test_runs_exactly_head(self) -> None:
         head = git(self.fx.root, "rev-parse", "HEAD").strip()
@@ -195,34 +209,38 @@ class Inputs(RemoteCase):
         self.assertRegex(out, r"\nhost: \S+\n")
         self.assertEqual(out.count(head + "\n"), 2)  # header and the command's own output
         self.assertIn("inputs digest: " + ops.inputs_digest(self.fx.state(), ["core"]), out)
+        self.assertIn("command: cat core/api.json; git rev-parse HEAD\n", out)
+        self.assertRegex(out, r"\n== imce-os remote [0-9a-f]{32} exit 0\n")
 
     def test_bytes_that_git_reports_clean_but_differ_are_not_run(self) -> None:
         # An assume-unchanged file with changed bytes.
         git(self.fx.root, "update-index", "--assume-unchanged", "core/api.json")
         write(self.fx.root, "core/api.json", '{"precision": "single"}')
         self.assertEqual(git(self.fx.root, "status", "--porcelain", "--", "core"), "")
-        self.assert_runner_failure(self.run_remote("true"), "inputs digest differs")
+        self.assert_runner_failure(self.run_remote(self.ran()), "inputs digest differs")
         git(self.fx.root, "update-index", "--no-assume-unchanged", "core/api.json")
         git(self.fx.root, "checkout", "-q", "--", "core")
+        self.assert_runs_once_matching(".imce-evidence/CTX-CORE/remote-3.log")
         # An ignored file named directly.
         write(self.fx.root, ".gitignore", "/.imce-evidence/\n*.local\n")
         commit_all(self.fx.root, "ignore")
         write(self.fx.root, "core/site.local", "local only")
-        self.assert_runner_failure(self.run_remote("true", log=self.LOG2,
+        self.assert_runner_failure(self.run_remote(self.ran(), log=self.LOG2,
                                                    tested=("core", "core/site.local")),
                                    "inputs digest differs", self.LOG2)
 
     def test_an_uncommitted_claim_or_prerequisite_change_is_not_run(self) -> None:
         claim = self.fx.root / "research/claims/CLM-CORE.yaml"
         claim.write_text(claim.read_text().replace("CTX-CORE works.", "CTX-CORE is fast."))
-        self.assert_runner_failure(self.run_remote("true"), "inputs digest differs")
+        self.assert_runner_failure(self.run_remote(self.ran()), "inputs digest differs")
         git(self.fx.root, "checkout", "-q", "--", "research")
+        self.assert_runs_once_matching(".imce-evidence/CTX-CORE/remote-3.log")
         before = ops.inputs_digest(self.fx.state(), ["core"])
         subprocess.run([sys.executable, str(TOOL), "--root", str(self.fx.root), "context",
                         "blocked", "CTX-CORE", "--reason", "a prerequisite's health changes"],
                        check=True, capture_output=True)
         self.assertNotEqual(ops.inputs_digest(self.fx.state(), ["core"]), before)
-        self.assert_runner_failure(self.run_remote("true", log=self.LOG2),
+        self.assert_runner_failure(self.run_remote(self.ran(), log=self.LOG2),
                                    "inputs digest differs", self.LOG2)
 
     def test_a_command_that_changes_its_own_inputs_gives_no_result(self) -> None:
@@ -239,6 +257,7 @@ class Inputs(RemoteCase):
 class Status(RemoteCase):
     def test_the_command_status_is_returned(self) -> None:
         self.assertEqual(self.run_remote("echo failing; exit 3"), 3)
+        self.assertRegex(self.output(), r"\nfailing\n\n== imce-os remote [0-9a-f]{32} exit 3\n")
         self.assertEqual(self.run_remote("printf OK", log=self.LOG2), 0)  # no final newline
         self.assertIn("OK\n", self.output(self.LOG2))
         self.assertEqual(self.run_remote("printf failed; exit 3",
@@ -277,6 +296,35 @@ class Status(RemoteCase):
         self.assertEqual(rc, 255)
         self.assertIn("copying the dependency archives could not start",
                       self.output(".imce-evidence/CTX-CORE/remote-3.log"))
+
+    def test_a_failing_copy_exits_255_and_runs_nothing(self) -> None:
+        write(self.lcache, "lib-1.0.tar.gz", "archive")
+        mark = self.base / "ran"
+        real = subprocess.run
+
+        def failing_rsync(argv, *a, **kw):
+            if argv[0] == "rsync":
+                return subprocess.CompletedProcess(argv, 23, b"", b"rsync error: some files")
+            return real(argv, *a, **kw)
+
+        with mock.patch.object(remote.subprocess, "run", failing_rsync):
+            rc = self.run_remote(f"touch {mark}")
+        self.assertEqual(rc, 255)
+        self.assertIn("copying the dependency archives failed", self.output())
+        self.assertFalse(mark.exists())
+        # The installation into the host's cache fails (the cache is a file).
+        self.rcache.write_text("not a directory")
+        self.assertEqual(self.run_remote(f"touch {mark}", log=self.LOG2), 255)
+        self.assertIn("installing the dependency archives failed", self.output(self.LOG2))
+        self.assertFalse(mark.exists())
+
+    def test_an_undecodable_diagnostic_still_exits_255(self) -> None:
+        bad = self.fake_ssh("bad", "printf 'broken \\377\\n' >&2; exit 3")
+        self.assertEqual(self.run_remote("true", env={**self.env, "IMCE_REMOTE_SSH": str(bad)}),
+                         255)
+        out = self.output()
+        self.assertIn("setting up the remote root failed", out)
+        self.assertIn("runner failure (exit 255)", out)
 
     def test_the_cli_exits_with_the_command_or_runner_status(self) -> None:
         def cli(log: str, extra: dict) -> subprocess.CompletedProcess:
@@ -321,6 +369,7 @@ class Environment(RemoteCase):
     def test_a_waiting_run_does_not_change_the_cache_of_the_running_one(self) -> None:
         write(self.lcache, "lib-1.0.tar.gz", "archive-A")
         go, started = self.base / "go", self.base / "started"
+        self.addCleanup(go.touch)  # release the first run if an assertion fails
         results: dict[str, int] = {}
         first = threading.Thread(target=lambda: results.__setitem__("A", self.run_remote(
             f"touch {started}; while [ ! -e {go} ]; do sleep 0.05; done; "

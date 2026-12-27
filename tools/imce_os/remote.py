@@ -109,21 +109,21 @@ def settings(root: Path, env: dict[str, str] | None = None) -> dict[str, str]:
         if env.get(key):
             found[key] = env[key]
     host, rroot = found.get("IMCE_REMOTE_HOST", ""), found.get("IMCE_REMOTE_ROOT", "")
-    if not _HOST.match(host):
+    if not _HOST.fullmatch(host):
         raise StateError("IMCE_REMOTE_HOST: set an ssh destination (an alias) in the "
                          f"environment or {CONFIG_FILE}")
-    if not _REMOTE_PATH.match(rroot) or rroot.rstrip("/") == "" or "/../" in rroot + "/":
+    if not _REMOTE_PATH.fullmatch(rroot) or rroot.rstrip("/") == "" or "/../" in rroot + "/":
         raise StateError("IMCE_REMOTE_ROOT: an absolute directory on the host (letters, "
                          "digits, '.', '_', '+', '-', '/')")
     found["IMCE_REMOTE_ROOT"] = rroot.rstrip("/")
     for part in filter(None, found.get("IMCE_REMOTE_PATH", "").split(":")):
-        if not _REMOTE_PATH.match(part):
+        if not _REMOTE_PATH.fullmatch(part):
             raise StateError(f"IMCE_REMOTE_PATH: {part!r} is not an absolute directory")
     jobs = found.get("IMCE_REMOTE_JOBS", "")
-    if jobs and not (jobs.isdigit() and 0 < int(jobs) <= 1024):
+    if jobs and not re.fullmatch(r"[1-9][0-9]{0,3}", jobs):
         raise StateError("IMCE_REMOTE_JOBS: a positive integer")
     cache = found.get("IMCE_REMOTE_CACHE", "")
-    if cache and not _REMOTE_PATH.match(cache):
+    if cache and not _REMOTE_PATH.fullmatch(cache):
         raise StateError("IMCE_REMOTE_CACHE: an absolute directory on the host")
     found.setdefault("IMCE_DEPENDENCY_CACHE",
                      str(Path.home() / ".cache" / "imce" / "dependencies"))
@@ -263,11 +263,13 @@ def run(root: Path, command: str, log: str, tested: list[str], begin: str | None
 
         def call(argv: list[str], what: str, **kw) -> int | None:
             try:
-                res = subprocess.run(argv, capture_output=True, text=True,
-                                     stdin=subprocess.DEVNULL, **kw)
+                res = subprocess.run(argv, capture_output=True, stdin=subprocess.DEVNULL, **kw)
             except OSError as error:
                 return failure(f"{what} could not start", str(error))
-            return failure(f"{what} failed", res.stderr) if res.returncode else None
+            if res.returncode:  # diagnostics are bytes: decode without failing
+                return failure(f"{what} failed",
+                               bytes(res.stderr or b"").decode("utf-8", errors="replace"))
+            return None
 
         write(f"== imce-os remote: commit {commit}, tested {' '.join(sorted(set(tested)))}, "
               f"inputs digest {digest}\n".encode("utf-8"))

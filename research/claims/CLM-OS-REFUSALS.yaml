@@ -139,7 +139,8 @@ statement: 'The OS tests pass, and for each of the following they include a case
   they show that, starting nothing and writing no log, it refuses a missing or
   malformed host or remote root, a malformed parallelism or host cache (parallelism
   is optional; the untracked .imce/remote.env is read and the environment wins),
-  no tested paths, a tested path that differs from HEAD (changed or untracked), a
+  no tested paths, a tested path that differs from HEAD (changed or untracked; a
+  change outside the tested paths is not refused), a
   --begin the tested inputs no longer digest to, and a log that is not a new file
   under .imce-evidence/ (an existing one keeps its bytes); that it runs exactly HEAD
   in a work tree on the host cleaned except for build/ and .imce/, and runs no
@@ -153,8 +154,9 @@ statement: 'The OS tests pass, and for each of the following they include a case
   three parallelism variables, and the header names the host, the commit and the
   tools found; that the remote root is written <remote>, also in failure notes;
   that it exits with the command''s own status (also without a final newline); that
-  a failing or unstartable ssh or copy, or output whose closing line is missing
-  (a marker-shaped line from the command included), exits 255; and that a record of
+  a failing or unstartable ssh or copy (to the host or into its cache, running no
+  command; an undecodable diagnostic included), or output whose closing line is
+  missing (a marker-shaped line from the command included), exits 255; and that a record of
   its log keeps the command and configuration as given. Device runs are outside
   the runner.
   Indirect or non-normal spellings are refused, not supported. The claim is what
