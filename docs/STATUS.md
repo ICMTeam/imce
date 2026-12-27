@@ -53,7 +53,7 @@ Updated 2026-12-27 · target IMCE v1.0 by 2027-07-11 (196 calendar days left)
 | CTX-K-ALGEBRA | M1 | 2 | ✅ glued | kernels.algebra |
 | CTX-K-MESH-QUAD | M1 | 2 | ✅ glued | kernels.mesh and kernels.quadrature |
 | CTX-K-GEOMETRY | M1 | 2 | ✅ glued | kernels.mesh: geometric shapes and intersections |
-| CTX-K-MESH-GRID | M1 | 3.5 | · planned | kernels.mesh: tensor grids in 1D to 3D and the boundary-condition set |
+| CTX-K-MESH-GRID | M1 | 3.5 | ⛔ blocked | kernels.mesh: tensor grids in 1D to 3D and the boundary-condition set |
 | CTX-K-MESH-SIMPLEX | M1 | 4 | · planned | kernels.mesh: simplicial and unstructured meshes |
 | CTX-K-MESH-ADAPT | M1 | 4 | · planned | kernels.mesh: adaptive refinement and coarsening |
 | CTX-K-OBSERVE | M1 | 1.5 | ✅ glued | kernels.observe |
@@ -176,13 +176,16 @@ Updated 2026-12-27 · target IMCE v1.0 by 2027-07-11 (196 calendar days left)
 | CTX-H5-DOCS | M8 | 4 | · planned | Theory manual, reference and example gallery |
 | CTX-H4-RELEASE | M8 | 0.5 | · planned | H4: v1.0 release |
 
+## Blocked
+
+- **CTX-K-MESH-GRID**: Lead decision needed (review finding F3, returned by Codex reviews 1-3): docs/PLAN.md section 3.3 says the node building tensor grids moves the existing 1D code onto them 'with the recorded results unchanged', and the reviewer holds that A1 ('the 1D mesh is the same interface') therefore requires UniformMesh (kernels/mesh/include/imce/kernels/mesh/uniform_mesh.h, owned by the glued CTX-K-MESH-QUAD) to run on the shared TensorGrid implementation; editing that file makes 13 of 112 claims of about nine glued nodes stale. Decide either (a) reopen CTX-K-MESH-QUAD and its consumers to migrate UniformMesh, or (b) accept the exact conversion (MakeAxis/MakeTensorGrid of a UniformMesh, up to 2^31 cells) as A1's 'same interface' and amend A1/PLAN accordingly. Work: blocked/CTX-K-MESH-GRID (cab84c6), all other findings closed.
+
 ## Critical path
 
 CTX-K-MESH-GRID → CTX-K-MESH-SIMPLEX → CTX-K-FEM → CTX-K-DG → CTX-K-ESTIMATE-2 → CTX-K-ADAPT → CTX-S-MULTISCALE → CTX-GATE-M5 → CTX-E-CATALOG-2 → CTX-E-SELECT-2 → CTX-E-RUN-2 → CTX-GATE-M6 → CTX-WEB-ODE → CTX-WEB-ELLIPTIC → CTX-WEB-SPACETIME → CTX-WEB-KINETIC → CTX-WEB-2 → CTX-GATE-M7 → CTX-H1-HELDOUT → CTX-H3-DOCS → CTX-H5-DOCS → CTX-H4-RELEASE
 
 ## Next
 
-- start CTX-K-MESH-GRID (M1): kernels.mesh: tensor grids in 1D to 3D and the boundary-condition set
 - start CTX-K-QUAD-2 (M1): kernels.quadrature: the full rule set
 - start CTX-K-KRYLOV (M1): kernels.algebra: Krylov solvers
 - start CTX-K-DIRECT (M1): kernels.algebra: direct solves with automatic method choice
@@ -190,11 +193,13 @@ CTX-K-MESH-GRID → CTX-K-MESH-SIMPLEX → CTX-K-FEM → CTX-K-DG → CTX-K-ESTI
 - start CTX-E-SELECT-QOI (M6): QoI-driven selection and contracts v0.2
 - start CTX-S-COMMON (M5): solvers.common: extraction and replay of A-C
 - start CTX-F-DATAIO (M0): foundation.io: array, field, mesh and checkpoint files
+- start CTX-F-PERF (M0): Profiling, tracing and performance benchmarks
 
 ## Recent events
 
 | Time | Event | Node | Note |
 |---|---|---|---|
+| 2026-12-27T22:40:20+00:00 | status:blocked | CTX-K-MESH-GRID | Lead decision needed (review finding F3, returned by Codex reviews 1-3): docs/PL |
 | 2026-12-27T21:18:13+00:00 | glue | CTX-K-PHASE-SPACE | 46848946445aaf10e4b2bc90ef1c0e551ba07a57d5572a0ba503eb7e8eaf0ca9 |
 | 2026-12-27T21:18:11+00:00 | claim:seal | CTX-K-PHASE-SPACE | CLM-PHASE-SPACE-TRANSPORT |
 | 2026-12-27T21:17:20+00:00 | evidence:pass | CTX-K-PHASE-SPACE | EVD-PHASE-SPACE-RELEASE-CLANG-1 test by claude |
@@ -209,4 +214,3 @@ CTX-K-MESH-GRID → CTX-K-MESH-SIMPLEX → CTX-K-FEM → CTX-K-DG → CTX-K-ESTI
 | 2026-12-27T19:11:10+00:00 | evidence:pass | CTX-F-FFT | EVD-FFT-RELEASE-GCC-4 test by claude |
 | 2026-12-27T18:51:39+00:00 | evidence:pass | CTX-F-FFT | EVD-FFT-DEBUG-CLANG-4 test by claude |
 | 2026-12-27T18:23:28+00:00 | evidence:pass | CTX-F-FFT | EVD-FFT-DEBUG-GCC-4 test by claude |
-| 2026-12-27T18:01:16+00:00 | evidence:pass | CTX-K-PHASE-SPACE | EVD-PHASE-SPACE-DEVICE-1 device by claude |
