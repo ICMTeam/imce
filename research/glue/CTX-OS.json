@@ -3,24 +3,24 @@
     "CLM-OS-CI": {
       "acceptance": "A3",
       "input_hashes": {
-        ".claude/skills/imce-dev": "d09771fe79496070abb374bc4aa28609b5b0858810d182264d3f7dd6fe0dda19",
+        ".claude/skills/imce-dev": "39437854982ad61a6c92ab05cd84c0c5bab60e8f552428ee6ecdf0f3cee2c85d",
         ".github/workflows/ci.yml": "f0e4195aec2d9f19cd65acbaaa4f6523bba4403b1b8dfb3213dafde77611db48",
         "AGENTS.md": "8c43046d1521c7cfad353da05759ae7374faa4e33995b9b99da4b31c306d4088",
         "CLAUDE.md": "48070ce4dc18c6fc297a6b586ee11916d0668f848568f9f351590043d7ff9c19",
         "README.md": "1dcbee28b886fbbafcdd64a64fb99d2fe7c4aaf9c742490b232f1e6cf6367ff5",
-        "claim": "2fd3f15bd8d2e5e938d3616b7b86827411b32555a54c5ed59b35dfe96dc63e74",
+        "claim": "7f6bdebbb7e13bdf4d33341b0c3b5cb85d9ef17893ff70283f924e02a40c4ca7",
         "docs/CODING_STANDARD.md": "7d76b3fcb4b9d741de777355892f32a5cdfaf43ca9957b3aa573f10d433c1362",
-        "docs/OS.md": "8495584f4c9ad168f7240a75040163f12501b7a6d51137613e7053c4b6d9ce3c",
+        "docs/OS.md": "d800ca3ea76b2bb44d0cfbc3fb7620ca6ffbd68b53fc451dc26d9eb8a5945885",
         "docs/PLAN.md": "c3f2ade86ddd8d7848659fb98131ed575b57e0cbaefe2a200cbc6dd2dfe4e7b1",
         "docs/architecture/README.md": "950945681c88714d92524f231ac6b157538887a336cd505a77ebd819a5030dab",
         "docs/architecture/modules.csv": "3856a1c8c380080b5be588aae6de5269dff92ccdd68cd73866d0b0b63507b2f2",
         "docs/decisions/README.md": "8931075dbbb0ffaaa15555c6bcb4a4c8df6cdcc72fd47dcecc13e8c2d23b635f",
         "research/evidence/.gitattributes": "60966ee83fcc3fa00c30538f3e33069a7ae2ebc26b25d830b38f423dc84dfa63",
         "research/history": "ac034884cbc137fbe3ab3a6993068d5f0595ce4d04a8c032b62a0454a11453a0",
-        "tests/os": "40cb51382a9292da7488500cb87f470a5ae0972f55ad7a57ad9f64671416e5d2",
+        "tests/os": "716e1b82fcee10316763987e07ad0a9def2b874fc93e7811e574df805f98018f",
         "tools/autodev.sh": "bfddbb2642bb910acf3af07efe1f412779a854ab1761589e726603f8c62d843a",
         "tools/imce-os": "db3ddf9fdca51d8a615611da9d1b0dd3a3366524ebbf758bfd54fb23a7e041df",
-        "tools/imce_os": "1293571b88b58e62af699d3eedc2ce1d5f32db2aa8a4f46b8e2e97489c6b9f9a"
+        "tools/imce_os": "54ff3b8fa110b10d32577259f09cba0f44f817d42fcd95a0edfa81f5c24c2ccd"
       },
       "statement": "The CI workflow runs validation, the OS tests, overlap checks and the stale-claim report on pushes to main, on pull requests that are not drafts and when started by hand; a push to a node branch runs nothing.",
       "status": "verified"
@@ -29,16 +29,16 @@
       "acceptance": "A2",
       "input_hashes": {
         ".claude/settings.json": "99bd893de721037b07038f6d9072085c0c3ef3bd6cad056b047237840615d422",
-        ".claude/skills/imce-dev": "d09771fe79496070abb374bc4aa28609b5b0858810d182264d3f7dd6fe0dda19",
+        ".claude/skills/imce-dev": "39437854982ad61a6c92ab05cd84c0c5bab60e8f552428ee6ecdf0f3cee2c85d",
         ".github/workflows/build.yml": "a514953e341783d901cdce547279f0417b6f74663b447009f23a3f7097ac5664",
         ".github/workflows/ci.yml": "f0e4195aec2d9f19cd65acbaaa4f6523bba4403b1b8dfb3213dafde77611db48",
         ".gitignore": "9a415fb23beae363ac205febc8f34d228305f0124bfe67e53392979dd8fc207b",
         "AGENTS.md": "8c43046d1521c7cfad353da05759ae7374faa4e33995b9b99da4b31c306d4088",
         "CLAUDE.md": "48070ce4dc18c6fc297a6b586ee11916d0668f848568f9f351590043d7ff9c19",
         "README.md": "1dcbee28b886fbbafcdd64a64fb99d2fe7c4aaf9c742490b232f1e6cf6367ff5",
-        "claim": "b993e9dfc093610218b9effd851ca46044e1d3bef363fc1752d74f7441e1c528",
+        "claim": "b52e6a9d4cd2de2d3283b3df2c6d0f28505e96710f6e7dd34dd4a5cce95b20ba",
         "docs/CODING_STANDARD.md": "7d76b3fcb4b9d741de777355892f32a5cdfaf43ca9957b3aa573f10d433c1362",
-        "docs/OS.md": "8495584f4c9ad168f7240a75040163f12501b7a6d51137613e7053c4b6d9ce3c",
+        "docs/OS.md": "d800ca3ea76b2bb44d0cfbc3fb7620ca6ffbd68b53fc451dc26d9eb8a5945885",
         "docs/PLAN.md": "c3f2ade86ddd8d7848659fb98131ed575b57e0cbaefe2a200cbc6dd2dfe4e7b1",
         "docs/architecture/README.md": "950945681c88714d92524f231ac6b157538887a336cd505a77ebd819a5030dab",
         "docs/architecture/applications.md": "d79a6c4d59c3e887d4256a64d02c8b440458bd72663af563efc4eb8997415ce5",
@@ -52,28 +52,28 @@
         "docs/references.lock": "56b7c79a42cb1d9420a6e3175a2416ac64585058294d60e94834d0febd2a1ae7",
         "research/evidence/.gitattributes": "60966ee83fcc3fa00c30538f3e33069a7ae2ebc26b25d830b38f423dc84dfa63",
         "research/history": "ac034884cbc137fbe3ab3a6993068d5f0595ce4d04a8c032b62a0454a11453a0",
-        "tests/os": "40cb51382a9292da7488500cb87f470a5ae0972f55ad7a57ad9f64671416e5d2",
+        "tests/os": "716e1b82fcee10316763987e07ad0a9def2b874fc93e7811e574df805f98018f",
         "tools/autodev.sh": "bfddbb2642bb910acf3af07efe1f412779a854ab1761589e726603f8c62d843a",
         "tools/imce-os": "db3ddf9fdca51d8a615611da9d1b0dd3a3366524ebbf758bfd54fb23a7e041df",
-        "tools/imce_os": "1293571b88b58e62af699d3eedc2ce1d5f32db2aa8a4f46b8e2e97489c6b9f9a"
+        "tools/imce_os": "54ff3b8fa110b10d32577259f09cba0f44f817d42fcd95a0edfa81f5c24c2ccd"
       },
-      "statement": "The OS tests pass, and for each of the following they include a case in which the tool refuses it: invalid state, sparse checkouts, non-independent, outdated or unattached reviews, evidence bound to another specification (reference sections included) or to unsound prerequisites or claim dependencies, results without claims, reused review reports or reports naming no single subject, failures not resolved by a current pass in their own configuration (or, for a replaced command, by a successor the claim names in retired_failures) that tests each path the failure tested inside the claim's declared inputs and the node's outputs, retired failures named malformed or with a successor that is not a later, current passing result of the same type about the claim covering those paths (even when an ordinary rerun exists), a retirement judged only by a review under an earlier subject formula, extensions without a fresh cited integration result or one cited by a proposed or stale claim, gates without a whole-tree pass that latched them (a pass recorded for a cover without a current member, while a member was not glued and sound, or before the repair, which recorded no membership, does not; for the last gate, a pass not on the current whole tree and history), whole-tree runs on a tree with untracked files, incompatible, undefined or loosely typed overlaps, stale claims, re-sealing after a change, changes after gluing (executable bits, links and nested build or fixture directories included), unordered or containing outputs, exports outside a node's outputs, same-node claim dependencies, incomplete covers, failing earlier gates, oversized briefs, allow rules naming no tool and decision indexes that differ from the records. They also include cases showing that a result binds a shared path only when it names it (or a path inside it), and, for the repair of 2026-12-23: re-gluing an input with unchanged exports leaves its consumers sound while a changed export reopens them; a declared export binds only its paths or section, for another node's results and reviews too, except that a missing path, a path with no export at or under it, or a path holding another node's output is hashed as named; changing a context's gate, days or title reopens nothing (a result that names the manifest or its directory still binds its bytes) while a content change does; records made before the repair count only when the content they bound is unchanged (found in the history of HEAD); an untracked file, including one behind or on the route of a tracked link (created, changed or removed), leaves the whole-tree digest unchanged, in which a link counts by its target text alone; a rerun on unchanged content appended after an earlier review needs no new review, while one recorded in the same second does, and an earlier review counts only while the declared inputs and the results the claims cite that were recorded up to it reconstruct the material it saw (replacing a cited result that tested other paths needs a new review, even by an equivalent rerun); an earlier review of a page another node exports from counts with the page as committed at the review's commit when its exported sections are unchanged; run-log events go to one file per node or gate; and validate, status and next finish within 60 seconds on this repository. For the history repair of 2026-12-23 they show that a commit outside the history of HEAD (a squash-merged, deleted branch) is read from no object, so a single-branch clone gives the same health, next items and validation as the original, for a glued node whose earlier review needs such a commit and for its consumer; that the ledger of digests at such commits, written by history record from the objects, keeps that node and its consumer sound in every clone, while a wrong entry counts for nothing and history check finds it; that validate refuses a malformed ledger (JSON null, trailing newlines, paths that are not normal repository paths, a commit object that cannot be encoded and an entry whose commit object is not the one its ID names, such as a tag's ID, included), which then explains nothing in any clone, and that recording regenerates it without malformed entries or entries whose key is listed twice (in either order, also when one of them is malformed), recomputing such a key where the objects are, keeping a valid entry whose commit this clone lacks, and refusing an entry the objects here disprove; and that the release history check and the history readers count no name, abbreviation, unreachable commit or tag object. For the serial test queue they show that concurrent submissions get unique IDs and run in submission order, one at a time, under one runner per machine, which serves the requests of every repository and home directory (a second runner, also for another repository or under another home directory, is refused); that each request runs in a clean worktree of its repository at exactly its commit, keeping build directories; that a run cut off is run again from the start, and never while a process of the earlier attempt still runs, also after the runner was killed and for a worker that closed its descriptors and started its own session (a process that replaces its environment or makes it unreadable escapes this, and the tests do not cover it), and that its output holds nothing the earlier attempt printed; that a finished command leaves no process behind; that the commands run as the one shell expression the result records, and the verdict is their own outcome; that a result whose tested content or claim specifications differ in the lane's tree is refused by evidence add, and a run that changed its own inputs gives nothing to record; and that autodev starts the runner and stops it when the lanes end. For the plan data decisions of 2026-12-24 (plan data: research/contexts, research/covers and research/project.yaml) they show (a) that a valid edit of another node's acceptance text, of a cover or of the project file (a gate date, or a shared path outside the node's outputs) leaves a glued node whose results name only its own outputs, and its consumer, sound, with next offering no re-verification of either, while an invalid edit of each is refused by validate, and that a result naming a directory around plan data binds the rest of it; and (b) that validate refuses, whatever the claim's status, a claim input, a context reference, an export (declared, or an output exported by default, whose path is taken as written, a # included) and a seal key that resolves onto plan data, passes through a symbolic link (a direct link or a linked parent) or is not in normal form (absolute and redundant spellings included), as well as references that are not a list; that evidence add and claim seal refuse a claim whose context's references or declared inputs break that rule, and claim seal one citing a result whose tested path breaks it, writing no record and no seal. For the lead decision of 2026-12-24 (third) they show that a run's result is recorded only from raw output under .imce-evidence/ (ignored by Git; a whole-tree run under .imce-evidence/gates/), keeping its SHA-256, its size and an excerpt of at most 20 result lines of at most 240 characters, while review and decision reports stay under research/evidence/files; that validate refuses a record without that form, and a raw output under research/evidence/files that the migration inventory does not list with its record and digest; that validate refuses a whole-tree record naming .imce-evidence/gates itself; that a result cannot test raw output and validate refuses a claim input, a reference, a declared or default export, a context output (exported or not) and an overlap operand in it (the file of file_exists, the path of digest_of, the file of value_is and left.file), and that validate refuses an overlap operand that is not in normal form or is or lies behind a symbolic link (a final link, a linked parent, a link to an interface file), so no link route can reach the raw output; evaluating such a check fails with that reason, with the directory present or absent, while the same check types on interface files pass; that a link whose target or route lies in it counts by its text alone (a retargeted link changes the hash; deleting the directory changes none); that a tracked raw output is refused, and a review or decision is never a whole-tree run; that deleting or changing the raw output changes no answer of validate, glue, status, next, the gates or the seal, while a changed report, or a changed file still present at a pre-decision path, is reported; that the queue saves results only under .imce-evidence/, refusing a linked or unignored destination before writing; that every brief holds the numeric domain section of docs/OS.md, which leaves the exported binding rules unchanged, and that the review prompt makes a counterexample outside that domain non-blocking; and that autodev bounds every fetch of origin, so a hung fetch counts as no pass. For the lead decision of 2026-12-27 they show that a node's result naming docs/dependencies.json is not staled by adding, changing or removing a provider entry that names only other nodes in its consumer, while a change of an entry naming the node, or of any parsed content of the file outside the provider entries, stales it; that every record that hashed the file plainly before the decision (a result's tested inputs, a seal, and a review subject of the formula used since 2026-12-23 or of the one used before it) counts while a version with that hash shows the node the same entries, among the versions that Git's path-limited log of HEAD lists with merge diffs (git log -m, default history simplification; a merge resolution present in neither parent included), and stops counting when the node's own entries change, sealing against such a result succeeding and then being refused in the same way; main is squash-only, so there these are every committed version, and a history whose side branches simplification prunes is outside the claim; that every glued node of this repository whose claims declare the file or whose recorded results or reviews name it keeps an accepting review of its subject and no stale claim, with the records it had before; that validate refuses a provider entry naming no context or an unknown one (a whole ID is read, not a known prefix), a file that is not an object with a providers list, and a file that is or lies behind a symbolic link, whatever its target; and that docs/OS.md and the review prompt make a counterexample relying on an intermediate overflow or underflow non-blocking. Indirect or non-normal spellings are refused, not supported. The claim is what these tests show; it is not a proof that no other state escapes the checks.",
+      "statement": "The OS tests pass, and for each of the following they include a case in which the tool refuses it: invalid state, sparse checkouts, non-independent, outdated or unattached reviews, evidence bound to another specification (reference sections included) or to unsound prerequisites or claim dependencies, results without claims, reused review reports or reports naming no single subject, failures not resolved by a current pass in their own configuration (or, for a replaced command, by a successor the claim names in retired_failures) that tests each path the failure tested inside the claim's declared inputs and the node's outputs, retired failures named malformed or with a successor that is not a later, current passing result of the same type about the claim covering those paths (even when an ordinary rerun exists), a retirement judged only by a review under an earlier subject formula, extensions without a fresh cited integration result or one cited by a proposed or stale claim, gates without a whole-tree pass that latched them (a pass recorded for a cover without a current member, while a member was not glued and sound, or before the repair, which recorded no membership, does not; for the last gate, a pass not on the current whole tree and history), whole-tree runs on a tree with untracked files, incompatible, undefined or loosely typed overlaps, stale claims, re-sealing after a change, changes after gluing (executable bits, links and nested build or fixture directories included), unordered or containing outputs, exports outside a node's outputs, same-node claim dependencies, incomplete covers, failing earlier gates, oversized briefs, allow rules naming no tool and decision indexes that differ from the records. They also include cases showing that a result binds a shared path only when it names it (or a path inside it), and, for the repair of 2026-12-23: re-gluing an input with unchanged exports leaves its consumers sound while a changed export reopens them; a declared export binds only its paths or section, for another node's results and reviews too, except that a missing path, a path with no export at or under it, or a path holding another node's output is hashed as named; changing a context's gate, days or title reopens nothing (a result that names the manifest or its directory still binds its bytes) while a content change does; records made before the repair count only when the content they bound is unchanged (found in the history of HEAD); an untracked file, including one behind or on the route of a tracked link (created, changed or removed), leaves the whole-tree digest unchanged, in which a link counts by its target text alone; a rerun on unchanged content appended after an earlier review needs no new review, while one recorded in the same second does, and an earlier review counts only while the declared inputs and the results the claims cite that were recorded up to it reconstruct the material it saw (replacing a cited result that tested other paths needs a new review, even by an equivalent rerun); an earlier review of a page another node exports from counts with the page as committed at the review's commit when its exported sections are unchanged; run-log events go to one file per node or gate; and validate, status and next finish within 60 seconds on this repository. For the history repair of 2026-12-23 they show that a commit outside the history of HEAD (a squash-merged, deleted branch) is read from no object, so a single-branch clone gives the same health, next items and validation as the original, for a glued node whose earlier review needs such a commit and for its consumer; that the ledger of digests at such commits, written by history record from the objects, keeps that node and its consumer sound in every clone, while a wrong entry counts for nothing and history check finds it; that validate refuses a malformed ledger (JSON null, trailing newlines, paths that are not normal repository paths, a commit object that cannot be encoded and an entry whose commit object is not the one its ID names, such as a tag's ID, included), which then explains nothing in any clone, and that recording regenerates it without malformed entries or entries whose key is listed twice (in either order, also when one of them is malformed), recomputing such a key where the objects are, keeping a valid entry whose commit this clone lacks, and refusing an entry the objects here disprove; and that the release history check and the history readers count no name, abbreviation, unreachable commit or tag object. For the serial test queue they show that concurrent submissions get unique IDs and run in submission order, one at a time, under one runner per machine, which serves the requests of every repository and home directory (a second runner, also for another repository or under another home directory, is refused); that each request runs in a clean worktree of its repository at exactly its commit, keeping build directories; that a run cut off is run again from the start, and never while a process of the earlier attempt still runs, also after the runner was killed and for a worker that closed its descriptors and started its own session (a process that replaces its environment or makes it unreadable escapes this, and the tests do not cover it), and that its output holds nothing the earlier attempt printed; that a finished command leaves no process behind; that the commands run as the one shell expression the result records, and the verdict is their own outcome; that a result whose tested content or claim specifications differ in the lane's tree is refused by evidence add, and a run that changed its own inputs gives nothing to record; and that autodev starts the runner and stops it when the lanes end. For the plan data decisions of 2026-12-24 (plan data: research/contexts, research/covers and research/project.yaml) they show (a) that a valid edit of another node's acceptance text, of a cover or of the project file (a gate date, or a shared path outside the node's outputs) leaves a glued node whose results name only its own outputs, and its consumer, sound, with next offering no re-verification of either, while an invalid edit of each is refused by validate, and that a result naming a directory around plan data binds the rest of it; and (b) that validate refuses, whatever the claim's status, a claim input, a context reference, an export (declared, or an output exported by default, whose path is taken as written, a # included) and a seal key that resolves onto plan data, passes through a symbolic link (a direct link or a linked parent) or is not in normal form (absolute and redundant spellings included), as well as references that are not a list; that evidence add and claim seal refuse a claim whose context's references or declared inputs break that rule, and claim seal one citing a result whose tested path breaks it, writing no record and no seal. For the lead decision of 2026-12-24 (third) they show that a run's result is recorded only from raw output under .imce-evidence/ (ignored by Git; a whole-tree run under .imce-evidence/gates/), keeping its SHA-256, its size and an excerpt of at most 20 result lines of at most 240 characters, while review and decision reports stay under research/evidence/files; that validate refuses a record without that form, and a raw output under research/evidence/files that the migration inventory does not list with its record and digest; that validate refuses a whole-tree record naming .imce-evidence/gates itself; that a result cannot test raw output and validate refuses a claim input, a reference, a declared or default export, a context output (exported or not) and an overlap operand in it (the file of file_exists, the path of digest_of, the file of value_is and left.file), and that validate refuses an overlap operand that is not in normal form or is or lies behind a symbolic link (a final link, a linked parent, a link to an interface file), so no link route can reach the raw output; evaluating such a check fails with that reason, with the directory present or absent, while the same check types on interface files pass; that a link whose target or route lies in it counts by its text alone (a retargeted link changes the hash; deleting the directory changes none); that a tracked raw output is refused, and a review or decision is never a whole-tree run; that deleting or changing the raw output changes no answer of validate, glue, status, next, the gates or the seal, while a changed report, or a changed file still present at a pre-decision path, is reported; that the queue saves results only under .imce-evidence/, refusing a linked or unignored destination before writing; that every brief holds the numeric domain section of docs/OS.md, which leaves the exported binding rules unchanged, and that the review prompt makes a counterexample outside that domain non-blocking; and that autodev bounds every fetch of origin, so a hung fetch counts as no pass. For the lead decision of 2026-12-27 they show that a node's result naming docs/dependencies.json is not staled by adding, changing or removing a provider entry that names only other nodes in its consumer, while a change of an entry naming the node, or of any parsed content of the file outside the provider entries, stales it; that every record that hashed the file plainly before the decision (a result's tested inputs, a seal, and a review subject of the formula used since 2026-12-23 or of the one used before it) counts while a version with that hash shows the node the same entries, among the versions that Git's path-limited log of HEAD lists with merge diffs (git log -m, default history simplification; a merge resolution present in neither parent included), and stops counting when the node's own entries change, sealing against such a result succeeding and then being refused in the same way; main is squash-only, so there these are every committed version, and a history whose side branches simplification prunes is outside the claim; that every glued node of this repository whose claims declare the file or whose recorded results or reviews name it keeps an accepting review of its subject and no stale claim, with the records it had before; that validate refuses a provider entry naming no context or an unknown one (a whole ID is read, not a known prefix), a file that is not an object with a providers list, and a file that is or lies behind a symbolic link, whatever its target; and that docs/OS.md and the review prompt make a counterexample relying on an intermediate overflow or underflow non-blocking. For the remote test runner of the lead decision of 2026-12-27, with a fake ssh that runs the host's commands locally and the tool computing the host's digest, they show that, starting nothing and writing no log, it refuses a missing or malformed host or remote root, a malformed parallelism or host cache (parallelism is optional; the untracked .imce/remote.env is read and the environment wins), no tested paths, a tested path that differs from HEAD (changed or untracked; a change outside the tested paths is not refused), a --begin the tested inputs no longer digest to, and a log that is not a new file under .imce-evidence/ (an existing one keeps its bytes); that it runs exactly HEAD in a work tree on the host cleaned except for build/ and .imce/, and runs no command when the host's run-begin digest differs from the local one (an assume-unchanged or directly named ignored file with other bytes, an uncommitted claim specification or prerequisite health); that a command that changes its tested inputs gives no result while one writing build output does; that it copies the local dependency archives into the host's cache by content (same size and time, other bytes included) under the lock, so a waiting run does not change the archives of a running one; that the command sees the configured PATH and the three parallelism variables, and the header names the host, the commit and the tools found; that the remote root is written <remote>, also in failure notes; that it exits with the command's own status (also without a final newline); that a failing or unstartable ssh or copy (to the host or into its cache, running no command; an undecodable diagnostic included), or output whose closing line is missing (a marker-shaped line from the command included), exits 255; and that a record of its log keeps the command and configuration as given. Device runs are outside the runner. Indirect or non-normal spellings are refused, not supported. The claim is what these tests show; it is not a proof that no other state escapes the checks.",
       "status": "verified"
     },
     "CLM-OS-VALID": {
       "acceptance": "A1",
       "input_hashes": {
         ".claude/settings.json": "99bd893de721037b07038f6d9072085c0c3ef3bd6cad056b047237840615d422",
-        ".claude/skills/imce-dev": "d09771fe79496070abb374bc4aa28609b5b0858810d182264d3f7dd6fe0dda19",
+        ".claude/skills/imce-dev": "39437854982ad61a6c92ab05cd84c0c5bab60e8f552428ee6ecdf0f3cee2c85d",
         ".github/workflows/build.yml": "a514953e341783d901cdce547279f0417b6f74663b447009f23a3f7097ac5664",
         ".github/workflows/ci.yml": "f0e4195aec2d9f19cd65acbaaa4f6523bba4403b1b8dfb3213dafde77611db48",
         ".gitignore": "9a415fb23beae363ac205febc8f34d228305f0124bfe67e53392979dd8fc207b",
         "AGENTS.md": "8c43046d1521c7cfad353da05759ae7374faa4e33995b9b99da4b31c306d4088",
         "CLAUDE.md": "48070ce4dc18c6fc297a6b586ee11916d0668f848568f9f351590043d7ff9c19",
         "README.md": "1dcbee28b886fbbafcdd64a64fb99d2fe7c4aaf9c742490b232f1e6cf6367ff5",
-        "claim": "2918afd28a42d3c33bb8245c5856eac95d45d453c2903cfe6a1d615e736034c9",
+        "claim": "4c2d21d555d242ec827620d07bfae05c1893047a2f73b1f2ce31a9746e8d2a67",
         "docs/CODING_STANDARD.md": "7d76b3fcb4b9d741de777355892f32a5cdfaf43ca9957b3aa573f10d433c1362",
-        "docs/OS.md": "8495584f4c9ad168f7240a75040163f12501b7a6d51137613e7053c4b6d9ce3c",
+        "docs/OS.md": "d800ca3ea76b2bb44d0cfbc3fb7620ca6ffbd68b53fc451dc26d9eb8a5945885",
         "docs/PLAN.md": "c3f2ade86ddd8d7848659fb98131ed575b57e0cbaefe2a200cbc6dd2dfe4e7b1",
         "docs/architecture/README.md": "950945681c88714d92524f231ac6b157538887a336cd505a77ebd819a5030dab",
         "docs/architecture/applications.md": "d79a6c4d59c3e887d4256a64d02c8b440458bd72663af563efc4eb8997415ce5",
@@ -87,16 +87,16 @@
         "docs/references.lock": "56b7c79a42cb1d9420a6e3175a2416ac64585058294d60e94834d0febd2a1ae7",
         "research/evidence/.gitattributes": "60966ee83fcc3fa00c30538f3e33069a7ae2ebc26b25d830b38f423dc84dfa63",
         "research/history": "ac034884cbc137fbe3ab3a6993068d5f0595ce4d04a8c032b62a0454a11453a0",
-        "tests/os": "40cb51382a9292da7488500cb87f470a5ae0972f55ad7a57ad9f64671416e5d2",
+        "tests/os": "716e1b82fcee10316763987e07ad0a9def2b874fc93e7811e574df805f98018f",
         "tools/autodev.sh": "bfddbb2642bb910acf3af07efe1f412779a854ab1761589e726603f8c62d843a",
         "tools/imce-os": "db3ddf9fdca51d8a615611da9d1b0dd3a3366524ebbf758bfd54fb23a7e041df",
-        "tools/imce_os": "1293571b88b58e62af699d3eedc2ce1d5f32db2aa8a4f46b8e2e97489c6b9f9a"
+        "tools/imce_os": "54ff3b8fa110b10d32577259f09cba0f44f817d42fcd95a0edfa81f5c24c2ccd"
       },
       "statement": "tools/imce-os validate exits 0 on the repository at the commit of its recorded run, and the OS tests include cases in which it reports a baseline module in modules.csv that no context builds and, for each of a claim input, a context reference, an export (declared or by default) and a seal key, one that resolves onto plan data (research/contexts, research/covers, research/project.yaml), one that passes through a symbolic link and one that is not in normal form. The claim binds the tool, its tests and the module registry, not the plan data: that the committed plan data stays valid is the result of validate in CI research-state on every change (CLM-OS-CI).",
       "status": "verified"
     }
   },
-  "commit": "a1178a8803b6541794496a9c80615b0e154b50af",
+  "commit": "e2f22a72ac19e60f335bfeac0eac0bd543b676c6",
   "context": "CTX-OS",
   "context_hash": "024ff5bb7295aec38663bf0726597e8b0176ca0aa11493b34ec751c405a0c1f4",
   "evidence": {
@@ -111,41 +111,41 @@
       "type": "test",
       "verdict": "pass"
     },
-    "EVD-OS-REVIEW-132": {
+    "EVD-OS-REVIEW-139": {
       "by": "codex",
       "sources": [
-        "888e3a52e1c6f7e1956378116e49be3abbe2431a26653b31b8dbb691b40f0b80"
+        "090bd16c044c9d096e3cd74ed9cad629ce96f2c42ab9a0f215be6ed0dea606ba"
       ],
       "tested_inputs": {
-        ".claude/skills/imce-dev": "d09771fe79496070abb374bc4aa28609b5b0858810d182264d3f7dd6fe0dda19",
+        ".claude/skills/imce-dev": "39437854982ad61a6c92ab05cd84c0c5bab60e8f552428ee6ecdf0f3cee2c85d",
         ".github/workflows/ci.yml": "f0e4195aec2d9f19cd65acbaaa4f6523bba4403b1b8dfb3213dafde77611db48",
         "AGENTS.md": "8c43046d1521c7cfad353da05759ae7374faa4e33995b9b99da4b31c306d4088",
         "CLAUDE.md": "48070ce4dc18c6fc297a6b586ee11916d0668f848568f9f351590043d7ff9c19",
         "README.md": "1dcbee28b886fbbafcdd64a64fb99d2fe7c4aaf9c742490b232f1e6cf6367ff5",
         "docs/CODING_STANDARD.md": "7d76b3fcb4b9d741de777355892f32a5cdfaf43ca9957b3aa573f10d433c1362",
-        "docs/OS.md": "8495584f4c9ad168f7240a75040163f12501b7a6d51137613e7053c4b6d9ce3c",
+        "docs/OS.md": "d800ca3ea76b2bb44d0cfbc3fb7620ca6ffbd68b53fc451dc26d9eb8a5945885",
         "docs/PLAN.md": "c3f2ade86ddd8d7848659fb98131ed575b57e0cbaefe2a200cbc6dd2dfe4e7b1",
         "docs/architecture/README.md": "950945681c88714d92524f231ac6b157538887a336cd505a77ebd819a5030dab",
         "docs/architecture/modules.csv": "3856a1c8c380080b5be588aae6de5269dff92ccdd68cd73866d0b0b63507b2f2",
         "docs/decisions/README.md": "8931075dbbb0ffaaa15555c6bcb4a4c8df6cdcc72fd47dcecc13e8c2d23b635f",
         "research/evidence/.gitattributes": "60966ee83fcc3fa00c30538f3e33069a7ae2ebc26b25d830b38f423dc84dfa63",
         "research/history": "ac034884cbc137fbe3ab3a6993068d5f0595ce4d04a8c032b62a0454a11453a0",
-        "tests/os": "40cb51382a9292da7488500cb87f470a5ae0972f55ad7a57ad9f64671416e5d2",
+        "tests/os": "716e1b82fcee10316763987e07ad0a9def2b874fc93e7811e574df805f98018f",
         "tools/autodev.sh": "bfddbb2642bb910acf3af07efe1f412779a854ab1761589e726603f8c62d843a",
         "tools/imce-os": "db3ddf9fdca51d8a615611da9d1b0dd3a3366524ebbf758bfd54fb23a7e041df",
-        "tools/imce_os": "1293571b88b58e62af699d3eedc2ce1d5f32db2aa8a4f46b8e2e97489c6b9f9a"
+        "tools/imce_os": "54ff3b8fa110b10d32577259f09cba0f44f817d42fcd95a0edfa81f5c24c2ccd"
       },
       "type": "review",
       "verdict": "pass"
     },
-    "EVD-OS-TESTS-131": {
+    "EVD-OS-TESTS-140": {
       "by": "claude",
       "sources": [
-        "d20bbd5f4cac5e8450913d5ec9da4c161512dea5ce3ed4a363aa67c88244be8c"
+        "8bd83eb530adc8c63fe8d379a73027758a0ee95f89f442daaa915bfe310a8cf4"
       ],
       "tested_inputs": {
         ".claude/settings.json": "99bd893de721037b07038f6d9072085c0c3ef3bd6cad056b047237840615d422",
-        ".claude/skills/imce-dev": "d09771fe79496070abb374bc4aa28609b5b0858810d182264d3f7dd6fe0dda19",
+        ".claude/skills/imce-dev": "39437854982ad61a6c92ab05cd84c0c5bab60e8f552428ee6ecdf0f3cee2c85d",
         ".github/workflows/build.yml": "a514953e341783d901cdce547279f0417b6f74663b447009f23a3f7097ac5664",
         ".github/workflows/ci.yml": "f0e4195aec2d9f19cd65acbaaa4f6523bba4403b1b8dfb3213dafde77611db48",
         ".gitignore": "9a415fb23beae363ac205febc8f34d228305f0124bfe67e53392979dd8fc207b",
@@ -153,7 +153,7 @@
         "CLAUDE.md": "48070ce4dc18c6fc297a6b586ee11916d0668f848568f9f351590043d7ff9c19",
         "README.md": "1dcbee28b886fbbafcdd64a64fb99d2fe7c4aaf9c742490b232f1e6cf6367ff5",
         "docs/CODING_STANDARD.md": "7d76b3fcb4b9d741de777355892f32a5cdfaf43ca9957b3aa573f10d433c1362",
-        "docs/OS.md": "8495584f4c9ad168f7240a75040163f12501b7a6d51137613e7053c4b6d9ce3c",
+        "docs/OS.md": "d800ca3ea76b2bb44d0cfbc3fb7620ca6ffbd68b53fc451dc26d9eb8a5945885",
         "docs/PLAN.md": "c3f2ade86ddd8d7848659fb98131ed575b57e0cbaefe2a200cbc6dd2dfe4e7b1",
         "docs/architecture/README.md": "950945681c88714d92524f231ac6b157538887a336cd505a77ebd819a5030dab",
         "docs/architecture/applications.md": "d79a6c4d59c3e887d4256a64d02c8b440458bd72663af563efc4eb8997415ce5",
@@ -167,27 +167,27 @@
         "docs/references.lock": "56b7c79a42cb1d9420a6e3175a2416ac64585058294d60e94834d0febd2a1ae7",
         "research/evidence/.gitattributes": "60966ee83fcc3fa00c30538f3e33069a7ae2ebc26b25d830b38f423dc84dfa63",
         "research/history": "ac034884cbc137fbe3ab3a6993068d5f0595ce4d04a8c032b62a0454a11453a0",
-        "tests/os": "40cb51382a9292da7488500cb87f470a5ae0972f55ad7a57ad9f64671416e5d2",
+        "tests/os": "716e1b82fcee10316763987e07ad0a9def2b874fc93e7811e574df805f98018f",
         "tools/autodev.sh": "bfddbb2642bb910acf3af07efe1f412779a854ab1761589e726603f8c62d843a",
         "tools/imce-os": "db3ddf9fdca51d8a615611da9d1b0dd3a3366524ebbf758bfd54fb23a7e041df",
-        "tools/imce_os": "1293571b88b58e62af699d3eedc2ce1d5f32db2aa8a4f46b8e2e97489c6b9f9a"
+        "tools/imce_os": "54ff3b8fa110b10d32577259f09cba0f44f817d42fcd95a0edfa81f5c24c2ccd"
       },
       "type": "test",
       "verdict": "pass"
     },
-    "EVD-OS-VALIDATE-131": {
+    "EVD-OS-VALIDATE-140": {
       "by": "claude",
       "sources": [
-        "d9b5bb609cd733e314e489492d37bd8a7243a99d962c5c6e7f09489f0aeee431"
+        "2f63600b5905a59d8c1b17c6dd34355c0937f9502ab5b725c6646fdfd8a7a885"
       ],
       "tested_inputs": {
         ".claude/settings.json": "99bd893de721037b07038f6d9072085c0c3ef3bd6cad056b047237840615d422",
-        ".claude/skills/imce-dev": "d09771fe79496070abb374bc4aa28609b5b0858810d182264d3f7dd6fe0dda19",
+        ".claude/skills/imce-dev": "39437854982ad61a6c92ab05cd84c0c5bab60e8f552428ee6ecdf0f3cee2c85d",
         "AGENTS.md": "8c43046d1521c7cfad353da05759ae7374faa4e33995b9b99da4b31c306d4088",
         "CLAUDE.md": "48070ce4dc18c6fc297a6b586ee11916d0668f848568f9f351590043d7ff9c19",
         "README.md": "1dcbee28b886fbbafcdd64a64fb99d2fe7c4aaf9c742490b232f1e6cf6367ff5",
         "docs/CODING_STANDARD.md": "7d76b3fcb4b9d741de777355892f32a5cdfaf43ca9957b3aa573f10d433c1362",
-        "docs/OS.md": "8495584f4c9ad168f7240a75040163f12501b7a6d51137613e7053c4b6d9ce3c",
+        "docs/OS.md": "d800ca3ea76b2bb44d0cfbc3fb7620ca6ffbd68b53fc451dc26d9eb8a5945885",
         "docs/PLAN.md": "c3f2ade86ddd8d7848659fb98131ed575b57e0cbaefe2a200cbc6dd2dfe4e7b1",
         "docs/architecture/README.md": "950945681c88714d92524f231ac6b157538887a336cd505a77ebd819a5030dab",
         "docs/architecture/applications.md": "d79a6c4d59c3e887d4256a64d02c8b440458bd72663af563efc4eb8997415ce5",
@@ -201,10 +201,10 @@
         "docs/references.lock": "56b7c79a42cb1d9420a6e3175a2416ac64585058294d60e94834d0febd2a1ae7",
         "research/evidence/.gitattributes": "60966ee83fcc3fa00c30538f3e33069a7ae2ebc26b25d830b38f423dc84dfa63",
         "research/history": "ac034884cbc137fbe3ab3a6993068d5f0595ce4d04a8c032b62a0454a11453a0",
-        "tests/os": "40cb51382a9292da7488500cb87f470a5ae0972f55ad7a57ad9f64671416e5d2",
+        "tests/os": "716e1b82fcee10316763987e07ad0a9def2b874fc93e7811e574df805f98018f",
         "tools/autodev.sh": "bfddbb2642bb910acf3af07efe1f412779a854ab1761589e726603f8c62d843a",
         "tools/imce-os": "db3ddf9fdca51d8a615611da9d1b0dd3a3366524ebbf758bfd54fb23a7e041df",
-        "tools/imce_os": "1293571b88b58e62af699d3eedc2ce1d5f32db2aa8a4f46b8e2e97489c6b9f9a"
+        "tools/imce_os": "54ff3b8fa110b10d32577259f09cba0f44f817d42fcd95a0edfa81f5c24c2ccd"
       },
       "type": "test",
       "verdict": "pass"
@@ -215,25 +215,25 @@
     "docs/OS.md#binding-rules": "abd853e24b836c545ebec71069e85281bc09152fc34bcee871df2959297f8407"
   },
   "gate": "M0",
-  "glued_at": "2026-12-27T06:44:13+00:00",
+  "glued_at": "2026-12-27T16:36:48+00:00",
   "implementer": "claude",
   "input_exports": {},
-  "manifest_hash": "6c3568e604699cc773d2955f60ccef1e38696dcbe799ba7fc1431bddab3d4e1c",
+  "manifest_hash": "419704c61499a1f22cbed278984a1e50eb1465debb6d1eb64386d26c5463ce77",
   "outputs": {
-    ".claude/skills/imce-dev": "d09771fe79496070abb374bc4aa28609b5b0858810d182264d3f7dd6fe0dda19",
+    ".claude/skills/imce-dev": "39437854982ad61a6c92ab05cd84c0c5bab60e8f552428ee6ecdf0f3cee2c85d",
     "AGENTS.md": "8c43046d1521c7cfad353da05759ae7374faa4e33995b9b99da4b31c306d4088",
     "CLAUDE.md": "48070ce4dc18c6fc297a6b586ee11916d0668f848568f9f351590043d7ff9c19",
     "README.md": "1dcbee28b886fbbafcdd64a64fb99d2fe7c4aaf9c742490b232f1e6cf6367ff5",
     "docs/CODING_STANDARD.md": "7d76b3fcb4b9d741de777355892f32a5cdfaf43ca9957b3aa573f10d433c1362",
-    "docs/OS.md": "8495584f4c9ad168f7240a75040163f12501b7a6d51137613e7053c4b6d9ce3c",
+    "docs/OS.md": "d800ca3ea76b2bb44d0cfbc3fb7620ca6ffbd68b53fc451dc26d9eb8a5945885",
     "docs/PLAN.md": "c3f2ade86ddd8d7848659fb98131ed575b57e0cbaefe2a200cbc6dd2dfe4e7b1",
     "docs/decisions/README.md": "8931075dbbb0ffaaa15555c6bcb4a4c8df6cdcc72fd47dcecc13e8c2d23b635f",
     "research/evidence/.gitattributes": "60966ee83fcc3fa00c30538f3e33069a7ae2ebc26b25d830b38f423dc84dfa63",
     "research/history": "ac034884cbc137fbe3ab3a6993068d5f0595ce4d04a8c032b62a0454a11453a0",
-    "tests/os": "40cb51382a9292da7488500cb87f470a5ae0972f55ad7a57ad9f64671416e5d2",
+    "tests/os": "716e1b82fcee10316763987e07ad0a9def2b874fc93e7811e574df805f98018f",
     "tools/autodev.sh": "bfddbb2642bb910acf3af07efe1f412779a854ab1761589e726603f8c62d843a",
     "tools/imce-os": "db3ddf9fdca51d8a615611da9d1b0dd3a3366524ebbf758bfd54fb23a7e041df",
-    "tools/imce_os": "1293571b88b58e62af699d3eedc2ce1d5f32db2aa8a4f46b8e2e97489c6b9f9a"
+    "tools/imce_os": "54ff3b8fa110b10d32577259f09cba0f44f817d42fcd95a0edfa81f5c24c2ccd"
   },
   "overlaps": {}
 }
