@@ -286,11 +286,12 @@ TEST(Band, RoundingOfTheLevelAtTheBandEdge) {
 }
 
 // The level of a simplex at the shape threshold, within the documented
-// rounding bound rho S (S = 1 here): the triangle (0, 0), (1, 0),
-// (1/2, h), h = 2^-16, has q = h / 1^2 = theta. With n = sqrt(1/4 + h^2)
-// the side facets have outward normals (-+h, 1/2) / n, so the exact level
-// is -h / (4 n) at (1/2, h/2) (inside; the base gives only -h/2),
-// (1 - h) / (2 n) at (1/2, 1) and h / n at (2, 0) (each from a side).
+// rounding bound rho S (S = 1, and 2 for the query (2, 0); the checks use
+// rho alone): the triangle (0, 0), (1, 0), (1/2, h), h = 2^-16, has
+// q = h / 1^2 = theta. With n = sqrt(1/4 + h^2) the side facets have
+// outward normals (-+h, 1/2) / n, so the exact level is -h / (4 n) at
+// (1/2, h/2) (inside; the base gives only -h/2), (1 - h) / (2 n) at
+// (1/2, 1) and h / n at (2, 0) (each from a side).
 TEST(Simplex, LevelAtTheShapeThreshold) {
   const double h = 0x1p-16;
   const Simplex<2> t =

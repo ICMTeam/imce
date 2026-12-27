@@ -471,9 +471,10 @@ def polytope_q(normals, offsets, vs):
 
 
 def parallel_gap(normals, offsets, sp):
-    """The decision margin of the measure: the smallest nonzero gap
-    |b_i/|n_i| - s b_j/|n_j|| / S_P over pairs of parallel (s = 1) or
-    opposite (s = -1) normals (1 when there is none)."""
+    """The decision margin of the measure: the smaller of 1 and the smallest
+    nonzero gap |b_i/|n_i| - s b_j/|n_j|| / S_P over pairs of parallel
+    (s = 1) or opposite (s = -1) normals (1 when there is none). An opposite
+    gap can reach 2; the cap keeps every factor of the product at most 1."""
     gap = Dec(1)
     for (a, b), (c, d) in itertools.combinations(zip(normals, offsets), 2):
         k = next(i for i in range(len(a)) if a[i] != 0)
@@ -495,7 +496,36 @@ def random_normals(dim, m):
     return ns
 
 
+def check_polytope_measure():
+    """Self-check of the shape measure (review 10, finding 44): the
+    parallelogram |x| <= 1, |x + a y| <= 1, a = 3 * 2^-18, has sigma =
+    a / sqrt(1 + a^2) < theta and opposite gaps 2 and 2 / sqrt(1 + a^2)
+    above 1: capped, q = sigma < theta (ill-shaped); uncapped it would be
+    about 1.5 theta. Control: a 1D case whose gap and diameter factors
+    each exceed theta while their product does not."""
+    a = Fr(3, 2**18)
+    ns = [[Fr(1), Fr(0)], [Fr(-1), Fr(0)], [Fr(1), a], [Fr(-1), -a]]
+    bs = [Fr(1)] * 4
+    vs = vertices(ns, bs)
+    sigma, delta, diam, sp = polytope_q(ns, bs, vs)
+    gamma = parallel_gap(ns, bs, sp)
+    assert gamma == 1 and sigma < D(THETA) and delta == 1 and diam / sp >= 1
+    assert sigma * delta * gamma * min(Dec(1), diam / sp) < D(THETA)
+    assert sigma * delta * min(Dec(2), 2 / (1 + D(a) ** 2).sqrt()) >= D(THETA)
+    # Control: the interval 1 - w <= x <= 1 with a looser copy x <= 1 + g,
+    # w = 2^-7, g = 2^-10: gamma = g / S_P and d / S_P = w / S_P (S_P =
+    # 1 + g) each exceed theta, their product (about 2^-17) does not.
+    ns = [[Fr(1)], [Fr(1)], [Fr(-1)]]
+    bs = [Fr(1), 1 + Fr(1, 2**10), -(1 - Fr(1, 2**7))]
+    vs = vertices(ns, bs)
+    sigma, delta, diam, sp = polytope_q(ns, bs, vs)
+    gamma = parallel_gap(ns, bs, sp)
+    assert sigma == 1 and delta == 1 and gamma >= D(THETA) and diam / sp >= D(THETA)
+    assert sigma * delta * gamma * min(Dec(1), diam / sp) < D(THETA)
+
+
 def polytope_cases():
+    check_polytope_measure()
     rows = []
     maps = []
     for dim in (1, 2, 3):
@@ -556,9 +586,9 @@ def polytope_cases():
             if len(vs) < dim + 1:
                 continue
             sigma, delta, diam, sp = polytope_q(normals, offsets, vs)
-            if sigma * delta * min(Dec(1), diam / sp) < D(THETA):
-                continue
-            if parallel_gap(normals, offsets, sp) < D(THETA):
+            # The documented measure: the whole product, gamma capped at 1.
+            gamma = parallel_gap(normals, offsets, sp)
+            if sigma * delta * gamma * min(Dec(1), diam / sp) < D(THETA):
                 continue
             centre = mul(sum_points(vs), Fr(1, len(vs)))
             if not all(is_dyadic(c) for c in centre):

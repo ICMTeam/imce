@@ -43,17 +43,19 @@
  *   two facet normals (1 when there is none or @f$D = 1@f$), @f$\delta@f$
  *   the smallest nonzero @f$|\det(\hat n_i, \hat n_j, \hat n_k)|@f$ of
  *   three facet normals (@f$D = 3@f$; 1 otherwise), and @f$\gamma@f$ the
- *   decision margin of parallel facets: the smallest nonzero gap
- *   @f$|\hat b_i - \hat b_j| / S_P@f$ of two facets with the same unit
- *   normal or @f$|\hat b_i + \hat b_j| / S_P@f$ of two with opposite ones
- *   (1 when there is none). So @f$q \ge \theta@f$ requires
- *   @f$\sigma, \delta, \gamma \ge \theta@f$. Exactly parallel or opposite
- *   normals (sine 0), exactly coplanar triples (determinant 0) and
- *   coincident facets (gap 0) are allowed: boxes, slabs, prisms and
- *   repeated facets are well-shaped. Of a group of parallel facets of the
- *   same direction only the tightest is counted: selection and feasibility
- *   decide on the same offset difference, so a strictly looser copy never
- *   adds a face. The accuracy scale of the measure is @f$d^D@f$.
+ *   decision margin of parallel facets: the smaller of 1 and the smallest
+ *   nonzero gap @f$|\hat b_i - \hat b_j| / S_P@f$ of two facets with the
+ *   same unit normal or @f$|\hat b_i + \hat b_j| / S_P@f$ of two with
+ *   opposite ones (1 when there is none). Each factor is at most 1 (an
+ *   opposite gap can reach 2, so the cap matters), and @f$q \ge \theta@f$
+ *   therefore requires @f$\sigma, \delta, \gamma \ge \theta@f$.
+ *   Exactly parallel or opposite normals (sine 0), exactly coplanar
+ *   triples (determinant 0) and coincident facets (gap 0) are allowed:
+ *   boxes, slabs, prisms and repeated facets are well-shaped. Of a
+ *   group of parallel facets of the same direction only the tightest is
+ *   counted: selection and feasibility decide on the same offset
+ *   difference, so a strictly looser copy never adds a face. The accuracy
+ *   scale of the measure is @f$d^D@f$.
  * - MakePolytopeMap and PolytopeMap:
  *   @f$q = \sigma \delta\, g / \max(|c|_\infty, S_P, d)@f$ with
  *   @f$g = \min_i (\hat b_i - \hat n_i \cdot c)@f$ the distance of the
