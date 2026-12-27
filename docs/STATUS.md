@@ -201,18 +201,18 @@ CTX-K-GEOMETRY → CTX-K-MESH-GRID → CTX-K-MESH-SIMPLEX → CTX-K-FEM → CTX-
 
 | Time | Event | Node | Note |
 |---|---|---|---|
-| 2026-12-27T05:35:47+00:00 | glue | CTX-E-ADAPTER | 3c420da64584d880944d094a01b57a7b6aed7e0f37a2434671b364ed6c14c85e |
-| 2026-12-27T05:35:42+00:00 | claim:seal | CTX-E-ADAPTER | CLM-ADAPTER-FALLBACK |
-| 2026-12-27T05:35:41+00:00 | claim:seal | CTX-E-ADAPTER | CLM-ADAPTER-FAMILY |
-| 2026-12-27T05:35:36+00:00 | evidence:pass | CTX-E-ADAPTER | EVD-ADAPTER-REVIEW-5 review by codex |
-| 2026-12-27T05:35:15+00:00 | evidence:pass | CTX-E-ADAPTER | EVD-ADAPTER-RELEASE-CLANG-5 test by claude |
-| 2026-12-27T05:20:23+00:00 | evidence:pass | CTX-E-ADAPTER | EVD-ADAPTER-RELEASE-GCC-5 test by claude |
-| 2026-12-27T05:04:41+00:00 | evidence:pass | CTX-E-ADAPTER | EVD-ADAPTER-DEBUG-CLANG-5 test by claude |
-| 2026-12-27T04:50:14+00:00 | evidence:pass | CTX-E-ADAPTER | EVD-ADAPTER-DEBUG-GCC-5 test by claude |
-| 2026-12-27T04:28:29+00:00 | evidence:pass | CTX-E-ADAPTER | EVD-ADAPTER-REVIEW-4 review by codex |
-| 2026-12-27T04:21:29+00:00 | evidence:fail | CTX-E-ADAPTER | EVD-ADAPTER-DEBUG-CLANG-4 test by claude |
-| 2026-12-27T03:59:08+00:00 | evidence:fail | CTX-E-ADAPTER | EVD-ADAPTER-DEBUG-GCC-4 test by claude |
-| 2026-12-27T03:32:23+00:00 | lead-decision | CTX-OS | Lead decision 2026-12-27 (approved by the lead in the lead's session). CTX-OS is |
-| 2026-12-27T03:32:21+00:00 | status:planned | CTX-K-GEOMETRY |  |
-| 2026-12-27T03:32:19+00:00 | lead-decision | CTX-K-GEOMETRY | Lead decision 2026-12-27 (approved by the lead in the lead's session, in answer  |
-| 2026-12-27T03:22:01+00:00 | evidence:fail | CTX-E-ADAPTER | EVD-ADAPTER-REVIEW-3 review by codex |
+| 2026-12-27T06:44:13+00:00 | glue | CTX-OS | 6c3568e604699cc773d2955f60ccef1e38696dcbe799ba7fc1431bddab3d4e1c |
+| 2026-12-27T06:44:07+00:00 | claim:seal | CTX-OS | CLM-OS-CI |
+| 2026-12-27T06:44:06+00:00 | claim:seal | CTX-OS | CLM-OS-REFUSALS |
+| 2026-12-27T06:44:06+00:00 | claim:seal | CTX-OS | CLM-OS-VALID |
+| 2026-12-27T06:43:59+00:00 | evidence:pass | CTX-OS | EVD-OS-REVIEW-132 review by codex |
+| 2026-12-27T06:43:47+00:00 | evidence:pass | CTX-OS | EVD-OS-TESTS-131 test by claude |
+| 2026-12-27T06:40:32+00:00 | evidence:pass | CTX-OS | EVD-OS-VALIDATE-131 test by claude |
+| 2026-12-27T06:39:29+00:00 | narrowed-claim | CTX-OS | Review 3 (EVD-OS-REVIEW-130) returned F70 a second time (history simplification  |
+| 2026-12-27T06:38:34+00:00 | evidence:fail | CTX-OS | EVD-OS-REVIEW-130 review by codex |
+| 2026-12-27T06:37:59+00:00 | evidence:pass | CTX-OS | EVD-OS-TESTS-129 test by claude |
+| 2026-12-27T06:34:46+00:00 | evidence:pass | CTX-OS | EVD-OS-VALIDATE-129 test by claude |
+| 2026-12-27T06:25:59+00:00 | evidence:fail | CTX-OS | EVD-OS-REVIEW-128 review by codex |
+| 2026-12-27T06:24:37+00:00 | evidence:pass | CTX-OS | EVD-OS-TESTS-127 test by claude |
+| 2026-12-27T06:21:42+00:00 | evidence:pass | CTX-OS | EVD-OS-VALIDATE-127 test by claude |
+| 2026-12-27T06:06:14+00:00 | evidence:fail | CTX-OS | EVD-OS-REVIEW-126 review by codex |
