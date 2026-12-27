@@ -1,0 +1,47 @@
+{
+  "module": "engine.run",
+  "context": "CTX-E-ADAPTER",
+  "header": "engine/run/adapter/include/imce/engine/run/adapter.h",
+  "entry": "imce::RunFamily(imce::SolverFamily& family, const imce::FamilyRequest& request, const imce::FamilyControl& control) -> imce::Result<imce::FamilyRunResult>",
+  "operations": [
+    "Candidates",
+    "Solve",
+    "Estimate",
+    "Refine"
+  ],
+  "descriptor": [
+    "name",
+    "counters",
+    "weights",
+    "tolerances"
+  ],
+  "work_type": "imce::FamilyWork",
+  "work_counters": 24,
+  "bases": [
+    "none",
+    "prediction",
+    "no_prediction",
+    "infeasible"
+  ],
+  "refinements": [
+    "not_needed",
+    "scheduled",
+    "no_candidate",
+    "over_budget",
+    "limit"
+  ],
+  "refinement_limit": {
+    "prediction": 1,
+    "no_prediction_default": 4,
+    "no_prediction_max": 64
+  },
+  "run_event_schema_version": "0.1.0",
+  "registered_families": [
+    {
+      "name": "relaxation_ode",
+      "class": "imce::OdeFamily",
+      "result_of_run_ode": "imce::ToOdeRunResult"
+    }
+  ],
+  "rule": "A solver family is a class implementing SolverFamily's four operations (Candidates, Solve at a refinement level, Estimate from the solves it requires of the engine, Refine) and a descriptor of its FamilyWork counters, their weights and the target tolerances; adding one changes no file of engine.select, engine.run or engine.record. RunFamily() publishes engine.run's events (schema 0.1.0) with its control loop, safe points, budget rule and accounting. The basis is prediction when the family chooses a candidate (at most one refinement), no_prediction when no candidate has a prediction (bounded a posteriori refinement from the admissible candidate of least predicted work, at most refinement_limit refinements), and infeasible otherwise (no solve)."
+}
