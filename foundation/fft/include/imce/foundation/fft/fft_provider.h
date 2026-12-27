@@ -146,8 +146,20 @@ Status Lines(FftProvider provider, MemorySpace space, Complex<float>* work,
              bool* served) noexcept;
 
 /**
- * @copydoc Lines(FftProvider, MemorySpace, Complex<float>*, index_t, index_t,
- * index_t, bool, bool*)
+ * @brief Lines() for double precision: transforms, in place, `outer`
+ *   blocks of `inner` lines of length `n` of `work` with `provider`.
+ * @param[in] provider The provider the call read; FftProvider::kImce, or
+ *   a provider that does not serve `space`, computes nothing.
+ * @param[in] space The space of `work`.
+ * @param[in,out] work The data.
+ * @param[in] n The length, at least 2.
+ * @param[in] inner The lines per block, at least 1.
+ * @param[in] outer The blocks, at least 1.
+ * @param[in] backward Whether the transforms are backward.
+ * @param[out] served Whether the provider computed the lines.
+ * @return OK; ErrorCode::kProvider or ErrorCode::kAllocation for a
+ *   failure of the provider (`*served` then true).
+ * @ingroup imce_foundation
  */
 Status Lines(FftProvider provider, MemorySpace space, Complex<double>* work,
              index_t n, index_t inner, index_t outer, bool backward,
