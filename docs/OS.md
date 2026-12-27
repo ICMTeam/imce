@@ -424,29 +424,36 @@ files of the earlier layout are kept and read.
    after the merge; a node branch never commits it.
 
 **Recorded test runs execute on the remote test host through the
-runner** (lead decision of 2026-12-27). `tools/imce-os remote run --log
-.imce-evidence/<CTX>/<name> --tested <path>… --cmd "<command>"` refuses a
-tree that differs from `HEAD` for the tested paths (the whole tree when
-none is given), pushes `HEAD` over ssh to a bare repository on the host
-and copies `.imce/dependencies` there (the host holds no GitHub
-credentials), checks out exactly that commit in a work tree on the host
-(cleaned except for `build/` and `.imce/`, one run at a time per remote
-root), runs the command there with the host's toolchain on `PATH`, streams
-its output into the new, ignored log and exits with the command's own
-status; 255 with a closing note in the log is a failure of the runner, not
-a result. The log begins with a header naming the host, the commit and the
-compiler, CMake and Doxygen versions (`nvidia-smi` and `nvcc` where the
-host has them). The command is recorded unchanged: `evidence add --cmd`
-and `--config` take the same command and configuration as a local run, so
-earlier records and the identical-command rule for resolving a failure
-stay as they are, and nothing is re-taken. Take `run begin` before the
-runner and record with `--begin` as for a local run. Host, remote root,
-toolchain directories and parallelism come from the environment or the
-untracked `.imce/remote.env` (`IMCE_REMOTE_HOST`, `IMCE_REMOTE_ROOT`,
-`IMCE_REMOTE_PATH`, `IMCE_REMOTE_JOBS`); nothing host-specific is
-committed, and the log writes the remote root as `<remote>`. A claim
-taken this way names the environment of its evidence (for example "on the
-remote test host").
+runner** (lead decision of 2026-12-27). Take `B=$(tools/imce-os run begin
+--tested <path>…)`, then run `tools/imce-os remote run --log
+.imce-evidence/<CTX>/<name> --tested <the same paths> --begin "$B" --cmd
+"<command>"`. The runner refuses a tree that differs from `HEAD` for the
+tested paths and a `--begin` the tested inputs no longer digest to. It
+pushes `HEAD` over ssh to a bare repository on the host and stages the
+local dependency archives (the cache the presets read,
+`~/.cache/imce/dependencies`) for the run, since the host holds no GitHub
+credentials. Under a lock on the host (one run at a time per remote root)
+it checks out exactly that commit in a work tree cleaned except for
+`build/` and `.imce/`, installs the archives by content into the host's
+cache, puts the host's toolchain on `PATH`, and writes a header naming the
+host, the commit and the compiler, CMake and Doxygen versions. There it
+computes the `run begin` digest, which must equal `B`, runs the command,
+and computes the digest again, which must still equal `B`: a command that
+changed its own inputs gives nothing to record. The output streams into the
+new, ignored log, and the runner exits with the command's own status. Exit
+255 with a closing note is a failure of the runner (settings, ssh, copy,
+checkout, a differing digest, a missing closing line), not a result.
+Record the result with `evidence add --begin "$B"` and with `--cmd` and
+`--config` the same command and configuration as a local run, so earlier
+records and the identical-command rule for resolving a failure stay as
+they are, and nothing is re-taken. Commit records before the next remote
+run, because the host computes the digest from `HEAD`. Settings come from
+the environment or the untracked `.imce/remote.env` (`IMCE_REMOTE_HOST`,
+`IMCE_REMOTE_ROOT`, `IMCE_REMOTE_PATH`, `IMCE_REMOTE_JOBS`). Nothing
+host-specific is committed, and the log writes the remote root as
+`<remote>`. A claim taken this way names the environment of its evidence
+(for example "on the remote test host"). Device runs are outside the remote
+runner for now and stay on the local GPU, one node's device tests at a time.
 
 **Builds and tests run one at a time** on the machine. Sessions may write
 code in parallel, but with more than one lane a session does not run a
@@ -609,7 +616,7 @@ for it.
 | `tools/imce-os run begin --tested core` | Digest of a node run's inputs, taken before the command; `evidence add` of a node result requires it as `--begin` and refuses it if the inputs changed |
 | `tools/imce-os evidence add EVD-… --type … --by … --verdict … --cmd … --source … --tested … --supports …` | Record a result (`--dry-run` prints the exact record without keeping it, for the secret scan) |
 | `tools/imce-os queue submit\|status\|wait\|run\|result` | The serial build and test queue (section 3) |
-| `tools/imce-os remote run --log … --tested … --cmd …` | Run one recorded test command on the remote test host at `HEAD` (section 3) |
+| `tools/imce-os remote run --log … --tested … --begin … --cmd …` | Run one recorded test command on the remote test host at `HEAD` (section 3) |
 | `tools/imce-os history record\|check` | Write or recompute the ledger of digests at commits outside the history of `HEAD` |
 | `tools/autodev.sh` | Run the autonomous loop and the queue's runner |
 

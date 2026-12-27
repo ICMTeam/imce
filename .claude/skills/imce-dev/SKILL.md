@@ -180,10 +180,11 @@ If a CTX-ID is given in the arguments, take that node instead.
    `evidence add` arguments, the runner's begin digest included; record
    with them as below. With one lane you may run the commands directly,
    on the remote test host through the runner (`docs/OS.md` section 3):
-   before each test take `B=$(tools/imce-os run begin --tested <the same
-   paths you will pass as --tested>)`, run it with `tools/imce-os remote
-   run --log .imce-evidence/<CTX>/<name> --tested <the same paths> --cmd
-   "<command>"`, and record its result, with the same command as `--cmd`,
+   before each test commit, take `B=$(tools/imce-os run begin --tested
+   <the same paths you will pass as --tested>)`, run it with `tools/imce-os
+   remote run --log .imce-evidence/<CTX>/<name> --tested <the same paths>
+   --begin "$B" --cmd "<command>"`, and record its result, with the same
+   command as `--cmd`,
    (step 4, with `--begin "$B"`) before running the next command that can
    change the tree. The verdict is the command's own outcome: record
    `--verdict pass` only when it exited 0 and its output says so, never

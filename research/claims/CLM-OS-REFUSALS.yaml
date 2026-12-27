@@ -135,18 +135,28 @@ statement: 'The OS tests pass, and for each of the following they include a case
   a symbolic link, whatever its target; and that docs/OS.md and the review prompt
   make a counterexample relying on an intermediate overflow or underflow non-blocking.
   For the remote test runner of the lead decision of 2026-12-27, with a fake ssh
-  that runs the host''s commands locally, they show that it refuses a missing or
-  malformed host, remote root or parallelism (the untracked .imce/remote.env read,
-  the environment winning), a tested path that differs from HEAD (changed or
-  untracked; the whole tree when none is given) and a log that is not a new file
-  under .imce-evidence/, starting nothing; that it runs exactly HEAD in a work tree
-  on the host cleaned except for build/ and .imce/, copies .imce/dependencies,
-  puts the configured directories on PATH and the parallelism in the environment,
-  writes a header with the host, the commit and the versions of the tools it finds,
-  writes the remote root as <remote>, and exits with the command''s own status; that
-  a failure of the runner, or output without the runner''s closing status line,
-  gives 255 and a note instead; and that a record of its log keeps the command and
-  configuration as given.
+  that runs the host''s commands locally and the tool computing the host''s digest,
+  they show that, starting nothing and writing no log, it refuses a missing or
+  malformed host or remote root, a malformed parallelism or host cache (parallelism
+  is optional; the untracked .imce/remote.env is read and the environment wins),
+  no tested paths, a tested path that differs from HEAD (changed or untracked), a
+  --begin the tested inputs no longer digest to, and a log that is not a new file
+  under .imce-evidence/ (an existing one keeps its bytes); that it runs exactly HEAD
+  in a work tree on the host cleaned except for build/ and .imce/, and runs no
+  command when the host''s run-begin digest differs from the local one (an
+  assume-unchanged or directly named ignored file with other bytes, an uncommitted
+  claim specification or prerequisite health); that a command that changes its
+  tested inputs gives no result while one writing build output does; that it copies
+  the local dependency archives into the host''s cache by content (same size and
+  time, other bytes included) under the lock, so a waiting run does not change the
+  archives of a running one; that the command sees the configured PATH and the
+  three parallelism variables, and the header names the host, the commit and the
+  tools found; that the remote root is written <remote>, also in failure notes;
+  that it exits with the command''s own status (also without a final newline); that
+  a failing or unstartable ssh or copy, or output whose closing line is missing
+  (a marker-shaped line from the command included), exits 255; and that a record of
+  its log keeps the command and configuration as given. Device runs are outside
+  the runner.
   Indirect or non-normal spellings are refused, not supported. The claim is what
   these tests show; it is not a proof that no other state escapes the checks.'
 status: proposed
