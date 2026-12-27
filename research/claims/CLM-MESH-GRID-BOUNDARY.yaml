@@ -1,0 +1,46 @@
+kind: Claim
+id: CLM-MESH-GRID-BOUNDARY
+context: CTX-K-MESH-GRID
+acceptance: A2
+statement: 'kernels.mesh.grid (kernels/mesh/grid/include/imce/kernels/mesh/boundary_conditions.h,
+  header-only, host only) holds boundary conditions as data for TensorGrid<Dim>, Dim 1 to
+  3: BoundaryCondition of kind Dirichlet (u = g, coefficients (1, 0)), Neumann (du/dn = g,
+  (0, 1)), Robin (alpha u + beta du/dn = g, (alpha, beta) not both zero), periodic, inflow
+  (u = g where a . n < 0), outflow and reflecting (specular, v - 2 (v . n) n), with data g
+  a constant or a function g(x, t) of the boundary point and the time (time dependent) with
+  a caller''s context; BoundaryConditionSet holds one condition per boundary part (each side
+  of each axis, GridBoundaryPart), so different kinds on different parts give mixed conditions,
+  made by MakeBoundaryConditionSet for a grid: every bounded side assigned exactly once a
+  non-periodic condition, the sides of a periodic axis periodic; the condition of a boundary
+  face (GridFace) is its side''s; Flow classifies a velocity at a side as in, out or tangential
+  and ReflectVelocity reflects it. imce.kernels.mesh.grid.boundary_conditions (tests/boundary_conditions_test.cc)
+  shows, against values written from the definitions: the kind, coefficients and has_data
+  of every factory and of the default (u = 0); constant data, and function data g(x, t) =
+  1000 t + x0 + 10 x1 + 100 x2 + context returned exactly at three points and times for Dirichlet,
+  Neumann, Robin and inflow; Flow at both ends of an axis in 2D and 3D (in, out and tangential,
+  -0 tangential) and ReflectVelocity equal to v - 2 (v . n) n with n = OutwardNormal at all
+  six sides of a 3D grid, an involution that exchanges in and out; a 2D set with Dirichlet
+  and Robin on the two ends of a bounded axis and a periodic axis, its values, its conditions
+  at every boundary face and its refusal of interior faces; a 3D set with Dirichlet, Neumann,
+  Robin, inflow, outflow and reflecting on its six sides and time-dependent values at two
+  times. Refusals, each tested: a constant data value, a Robin coefficient, a time or a point
+  coordinate that is NaN, infinite, of magnitude 2^501, 2^-501, the smallest subnormal or
+  the largest double (kInvalidArgument; the domain ends +-2^500, +-2^-500, +-0 accepted),
+  Robin coefficients both zero (kInvalidArgument), the value of a kind without data (kInvalidArgument),
+  function data that is not finite (kNumerical), a velocity component outside the domain or
+  an axis outside the grid in Flow and ReflectVelocity (kInvalidArgument); in MakeBoundaryConditionSet
+  a bounded side left out, a side assigned twice, the periodic condition on a bounded side
+  or another condition on a periodic side (kInvalidArgument) and an axis outside the grid
+  (kIndex), while the periodic condition given explicitly once per periodic side is accepted.
+  The header compiles with exceptions disabled (imce.kernels.mesh.grid.no_exceptions), Doxygen
+  reports no warning for it (imce.kernels.mesh.grid.docs), and imce.kernels.mesh.grid.interface
+  checks that the boundary_kinds of research/interfaces/mesh.json equal, in order, the enumerators
+  of BoundaryKind. The tests pass in cpu-debug and cpu-release with g++-15 and with clang++-21
+  (CPU-only builds, on the remote test host; the log of each build records the version of
+  the compiler its command selects, of CMake and of Doxygen). These are the cases the tests
+  show; they are not a proof for every input.'
+status: proposed
+inputs:
+- kernels/mesh/grid
+- research/interfaces/mesh.json
+evidence: []
