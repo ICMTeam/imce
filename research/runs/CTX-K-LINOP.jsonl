@@ -5,3 +5,4 @@
 {"commit": "5d205b724525272a3f43c32beac9c06838c603fd", "context": "CTX-K-LINOP", "event": "lead-decision", "note": "Lead decision 2026-12-27 (approved by the lead; rules merged with CTX-OS in PR #98, 5d205b7): intermediate overflow (review finding 5) is outside the claims; resume from blocked/CTX-K-LINOP (e2052c3). The node returns to planned.", "time": "2026-12-27T07:07:57+00:00"}
 {"commit": "5d205b724525272a3f43c32beac9c06838c603fd", "context": "CTX-K-LINOP", "event": "status:planned", "time": "2026-12-27T07:07:58+00:00"}
 {"commit": "4251111eb270f4082eebc47bd8432e7725151ca2", "context": "CTX-K-LINOP", "event": "status:active", "implementer": "claude", "time": "2026-12-27T10:20:49+00:00"}
+{"commit": "78151a74ab728c2d558a3646e2678d29afa0f105", "context": "CTX-K-LINOP", "event": "evidence:fail", "note": "EVD-LINOP-REVIEW-3 review by codex", "time": "2026-12-27T10:27:42+00:00"}
