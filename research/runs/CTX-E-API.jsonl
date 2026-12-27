@@ -8,3 +8,11 @@
 {"commit": "3d881c0b34a4b2a096b8618ba1d710a40ca724e9", "context": "CTX-E-API", "event": "evidence:fail", "note": "EVD-API-REVIEW-3 review by codex", "time": "2026-12-27T00:08:44+00:00"}
 {"commit": "3aa341f941e46ded441e66249e3f8e7d39034b42", "context": "CTX-E-API", "event": "evidence:pass", "note": "EVD-API-REVIEW-4 review by codex", "time": "2026-12-27T00:15:13+00:00"}
 {"commit": "3aa341f941e46ded441e66249e3f8e7d39034b42", "context": "CTX-E-API", "event": "evidence:fail", "note": "EVD-API-DEBUG-GCC-4 test by claude", "time": "2026-12-27T00:30:10+00:00"}
+{"commit": "7a9efb1869f5475ddc5816ac8cf015d2224a00b4", "context": "CTX-E-API", "event": "evidence:pass", "note": "EVD-API-REVIEW-5 review by codex", "time": "2026-12-27T00:40:34+00:00"}
+{"commit": "7a9efb1869f5475ddc5816ac8cf015d2224a00b4", "context": "CTX-E-API", "event": "evidence:pass", "note": "EVD-API-DEBUG-GCC-5 test by claude", "time": "2026-12-27T00:51:51+00:00"}
+{"commit": "7a9efb1869f5475ddc5816ac8cf015d2224a00b4", "context": "CTX-E-API", "event": "evidence:pass", "note": "EVD-API-DEBUG-CLANG-5 test by claude", "time": "2026-12-27T01:11:03+00:00"}
+{"commit": "7a9efb1869f5475ddc5816ac8cf015d2224a00b4", "context": "CTX-E-API", "event": "evidence:pass", "note": "EVD-API-RELEASE-GCC-5 test by claude", "time": "2026-12-27T01:25:02+00:00"}
+{"commit": "7a9efb1869f5475ddc5816ac8cf015d2224a00b4", "context": "CTX-E-API", "event": "evidence:pass", "note": "EVD-API-RELEASE-CLANG-5 test by claude", "time": "2026-12-27T01:37:48+00:00"}
+{"commit": "7a9efb1869f5475ddc5816ac8cf015d2224a00b4", "context": "CTX-E-API", "event": "claim:seal", "note": "CLM-SOLVE-ENTRY", "time": "2026-12-27T01:39:40+00:00"}
+{"commit": "7a9efb1869f5475ddc5816ac8cf015d2224a00b4", "context": "CTX-E-API", "event": "claim:seal", "note": "CLM-SOLVE-END-TO-END", "time": "2026-12-27T01:39:41+00:00"}
+{"commit": "7a9efb1869f5475ddc5816ac8cf015d2224a00b4", "context": "CTX-E-API", "event": "glue", "manifest_hash": "2346a063c5ac19c75e0f59303531b60b0cbe330ffb65d1d66459107f5386a2c6", "time": "2026-12-27T01:39:46+00:00"}
