@@ -1,0 +1,44 @@
+kind: Evidence
+id: EVD-ADAPTER-DEBUG-CLANG-4
+type: test
+by: claude
+verdict: fail
+commit: 92847f3f9b1f44c23abdfc55f51d368dce7c9f95
+command: export CXX=clang++-21 && cmake --preset cpu-debug -DIMCE_REQUIRE_DOXYGEN=ON
+  && cmake --build --preset cpu-debug && ctest --preset cpu-debug --timeout 7200
+  && ctest --preset cpu-debug -R '^imce[.]engine[.]run[.]adapter[.]' -V
+recorded_at: '2026-12-27T04:21:28+00:00'
+sources:
+- path: .imce-evidence/CTX-E-ADAPTER/debug-clang-21-4.log
+  sha256: 20a2a418e30e9f309a7a69ebe72e08d6273790391e1a29b8c4843e06cdc672f3
+  size: 97672
+  excerpt: "451/453 Test #451: imce.capabilities.manifest .....................................................\
+    \   Passed    0.39 sec\n452/453 Test #452: imce.capabilities.providers ....................................................\
+    \   Passed    0.25 sec\n453/453 Test #453: imce.capabilities.mutants ......................................................\
+    \   Passed    5.19 sec\n99% tests passed, 1 tests failed out of 453\nLabel Time\
+    \ Summary:\narchitecture    =  66.09 sec*proc (30 tests)\nbuild           =\
+    \ 2002.18 sec*proc (139 tests)\ncapabilities    =   5.83 sec*proc (3 tests)\n\
+    docs            =   2.13 sec*proc (39 tests)\nengine          =  93.82 sec*proc\
+    \ (40 tests)\nfoundation      =  69.90 sec*proc (137 tests)\nkernels       \
+    \  = 409.73 sec*proc (52 tests)\nonce            = 1838.49 sec*proc (57 tests)\n\
+    policy          = 2002.18 sec*proc (139 tests)\nsolvers         =  11.46 sec*proc\
+    \ (16 tests)\nTotal Test time (real) = 1320.38 sec\nThe following tests FAILED:\n\
+    \t288 - imce.build.tidy (Failed)                          build once policy\n\
+    Errors while running CTest\nexit: 8"
+tested_inputs:
+  engine: 3fbb9e1a39e9f507e6138ecab5ee263e0c55160bd9e6f0a7cb3e4b5361cf263b
+  engine/run: c65bdf1873b46756e45d946dd5e7af05e10d7c966ed1a86ff780e6a1e84725bf
+  engine/run/adapter: dd277010902bb9d1f371bee6674aef2abe33e50043db8f06e9fddafdd5d7353d
+  research/interfaces/adapter.json: 5c80b7b167892e16932343665357b1271df435c1e0c204696a5a5608e49b0069
+supports:
+- CLM-ADAPTER-FAMILY
+- CLM-ADAPTER-FALLBACK
+claim_specs:
+  CLM-ADAPTER-FAMILY: 352f72cce69462744d02a0b0f1ee711e60d32c3c97231eafc0d2289b49c33f62
+  CLM-ADAPTER-FALLBACK: 33fe56a504c6d0811f6cb3b7a39588abfb969ebeaca03d0f828f91103f4aa79f
+config: clang-21
+input_exports:
+  CTX-E-API: 1e19a3d026da1df61610625d6768d82aeed96394bd80c3b51602adb29d6fe8ce
+  CTX-S-ODE: a9cf0fcd0b3c579c0d2335e46855eaec39f43d88df568c3b990d525c0a5446db
+  CTX-E-RUN: 8fe67dac5e361414cb258ff9699a61f57cbae6bfbb973c80dae3f3ab084b7426
+subject: e47610a194c496630ecfce6f4bd741680357f0ff28f1fb8bf2c79a39e4ebd299

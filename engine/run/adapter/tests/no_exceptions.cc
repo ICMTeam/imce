@@ -44,7 +44,7 @@ namespace {
   if (!converted.ok() || !AddFamilyWork(work, work).ok() ||
       WeighFamilyWork(work, std::span<const double>()) != 0.0 ||
       FamilyBasisName(FamilyBasis::kNoPrediction).empty() ||
-      (*family)->attempts().size() != 0 || (*family)->selection().has_value()) {
+      !(*family)->attempts().empty() || (*family)->selection().has_value()) {
     return Status(ErrorCode::kInternal, "unexpected");
   }
   return {};
