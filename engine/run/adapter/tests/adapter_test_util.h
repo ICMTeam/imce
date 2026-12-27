@@ -23,6 +23,7 @@
 #include "gtest/gtest.h"
 #include "imce/engine/assess/assess.h"
 #include "imce/engine/catalog/catalog.h"
+#include "imce/engine/run/adapter.h"
 #include "imce/engine/run/run.h"
 #include "imce/engine/select/select.h"
 #include "imce/foundation/array/array_view.h"
@@ -448,6 +449,85 @@ inline void ExpectSameResult(const OdeRunResult& a, const OdeRunResult& b) {
   ExpectSameWork(x.solve_work, y.solve_work);
   ExpectSameEstimateWork(x.estimate_work, y.estimate_work);
   EXPECT_TRUE(SameBits(x.weighted_work, y.weighted_work));
+}
+
+// Every field of two results of RunFamily() but peak memory.
+inline void ExpectSameFamilyResult(const FamilyRunResult& a,
+                                   const FamilyRunResult& b) {
+  EXPECT_EQ(a.basis, b.basis);
+  ASSERT_EQ(a.selection.has_value(), b.selection.has_value());
+  if (a.selection.has_value() && b.selection.has_value()) {
+    EXPECT_EQ(a.selection->chosen, b.selection->chosen);
+    ASSERT_EQ(a.selection->candidates.size(), b.selection->candidates.size());
+    for (std::size_t i = 0; i < a.selection->candidates.size(); ++i) {
+      const FamilyCandidate& x = a.selection->candidates[i];
+      const FamilyCandidate& y = b.selection->candidates[i];
+      EXPECT_EQ(x.name, y.name);
+      EXPECT_EQ(x.steps, y.steps);
+      EXPECT_EQ(x.predicted, y.predicted);
+      EXPECT_EQ(x.admissible, y.admissible);
+      EXPECT_EQ(x.evidence_class, y.evidence_class);
+      ASSERT_EQ(x.levels.size(), y.levels.size());
+      for (std::size_t l = 0; l < x.levels.size(); ++l) {
+        EXPECT_EQ(x.levels[l].steps, y.levels[l].steps);
+        EXPECT_TRUE(
+            SameBits(x.levels[l].predicted_work, y.levels[l].predicted_work));
+      }
+    }
+  }
+  ASSERT_EQ(a.attempts.size(), b.attempts.size());
+  for (std::size_t i = 0; i < a.attempts.size(); ++i) {
+    SCOPED_TRACE("attempt " + std::to_string(i));
+    const FamilyAttempt& x = a.attempts[i];
+    const FamilyAttempt& y = b.attempts[i];
+    EXPECT_EQ(x.candidate, y.candidate);
+    EXPECT_EQ(x.solve_work.counts, y.solve_work.counts);
+    EXPECT_EQ(x.estimate_work.counts, y.estimate_work.counts);
+    ASSERT_EQ(x.estimates.size(), y.estimates.size());
+    for (std::size_t t = 0; t < x.estimates.size(); ++t) {
+      ExpectSameAssessment(x.estimates[t], y.estimates[t]);
+    }
+    ExpectSameStatus(x.solve_status, y.solve_status);
+    EXPECT_EQ(x.time, y.time);
+    EXPECT_EQ(x.refinement, y.refinement);
+    ASSERT_EQ(x.verdict.has_value(), y.verdict.has_value());
+    if (x.verdict.has_value() && y.verdict.has_value()) {
+      ExpectSameVerdict(*x.verdict, *y.verdict);
+    }
+    EXPECT_EQ(x.refinement_predicted_time, y.refinement_predicted_time);
+  }
+  ExpectSameEvents(a.events, b.events);
+  EXPECT_EQ(a.state, b.state);
+  ASSERT_EQ(a.evidence.size(), b.evidence.size());
+  for (std::size_t i = 0; i < a.evidence.size(); ++i) {
+    EXPECT_TRUE(SameBits(a.evidence[i].tolerance, b.evidence[i].tolerance));
+    EXPECT_EQ(a.evidence[i].evidence_class, b.evidence[i].evidence_class);
+    EXPECT_EQ(a.evidence[i].applicable, b.evidence[i].applicable);
+    EXPECT_TRUE(SameBits(a.evidence[i].estimate, b.evidence[i].estimate));
+  }
+  ASSERT_EQ(a.qoi_verdicts.size(), b.qoi_verdicts.size());
+  for (std::size_t i = 0; i < a.qoi_verdicts.size(); ++i) {
+    EXPECT_EQ(a.qoi_verdicts[i].finding, b.qoi_verdicts[i].finding);
+    EXPECT_EQ(a.qoi_verdicts[i].met, b.qoi_verdicts[i].met);
+  }
+  ExpectSameVerdict(a.verdict, b.verdict);
+  EXPECT_EQ(a.charges.phase_time, b.charges.phase_time);
+  EXPECT_EQ(a.charges.wall_time, b.charges.wall_time);
+  EXPECT_EQ(a.charges.solve_work.counts, b.charges.solve_work.counts);
+  EXPECT_EQ(a.charges.estimate_work.counts, b.charges.estimate_work.counts);
+  EXPECT_TRUE(SameBits(a.charges.weighted_work, b.charges.weighted_work));
+}
+
+// Every field of the values of two lists of OdeFamily attempts.
+inline void ExpectSameOdeValues(std::span<const OdeFamilyAttempt> a,
+                                std::span<const OdeFamilyAttempt> b) {
+  ASSERT_EQ(a.size(), b.size());
+  for (std::size_t i = 0; i < a.size(); ++i) {
+    ExpectSameWork(a[i].coarse_work, b[i].coarse_work);
+    ExpectSameWork(a[i].fine_work, b[i].fine_work);
+    EXPECT_TRUE(SameBits(a[i].endpoint, b[i].endpoint));
+    EXPECT_TRUE(SameBits(a[i].samples, b[i].samples));
+  }
 }
 
 inline ArrayView<double, 1> ViewOf(std::vector<double>& values) {

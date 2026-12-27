@@ -723,6 +723,13 @@ Result<OdeRunResult> RunOdeFamily(std::span<const MethodCard> cards,
     return Status(ErrorCode::kInvalidArgument,
                   "engine.run.adapter: the budget must be finite and positive");
   }
+  for (const SelectTarget& target : request.targets) {
+    if (target.qoi == SelectQoi::kSampledMax && request.sample_times.empty()) {
+      return Status(ErrorCode::kInvalidArgument,
+                    "engine.run.adapter: a sampled_max target needs "
+                    "observation times");
+    }
+  }
   const Clock& clock =
       control.clock != nullptr ? *control.clock : SteadyClock();
   // The first reading precedes the copy of the inputs, which is charged to

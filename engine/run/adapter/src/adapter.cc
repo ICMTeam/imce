@@ -53,6 +53,21 @@ double Seconds(Nanoseconds time) {
   return static_cast<double>(time.count()) / 1e9;
 }
 
+Status CheckRequest(const FamilyRequest& request) {
+  const AssessBudget& budget = request.budget;
+  if (!std::isfinite(budget.wall_time_seconds) ||
+      !(budget.wall_time_seconds > 0.0) || budget.memory_bytes == 0) {
+    return Status(ErrorCode::kInvalidArgument,
+                  "engine.run.adapter: the budget must be finite and positive");
+  }
+  if (request.refinement_limit < 1 ||
+      request.refinement_limit > kFamilyRefinementLimit) {
+    return Status(ErrorCode::kInvalidArgument,
+                  "engine.run.adapter: the refinement limit is outside 1..64");
+  }
+  return Status::Ok();
+}
+
 Status CheckWork(const FamilyDescriptor& descriptor) {
   if (descriptor.counters.size() > kFamilyWorkCounters ||
       descriptor.weights.size() != descriptor.counters.size()) {
@@ -90,13 +105,12 @@ class Runner final : public FamilySolves {
   Runner(SolverFamily& family, const FamilyRequest& request,
          const FamilyControl& control, FamilyRunResult& result)
       : family_(family),
-        request_(request),
+        caller_request_(request),
         clock_(control.clock != nullptr ? *control.clock : SteadyClock()),
         given_start_(control.start),
         cancellation_(control.cancellation),
         sink_(control.sink),
-        result_(result),
-        limit_seconds_(request.budget.wall_time_seconds) {}
+        result_(result) {}
   Runner(const Runner&) = delete;
   Runner& operator=(const Runner&) = delete;
   Runner(Runner&&) = delete;
@@ -133,7 +147,9 @@ class Runner final : public FamilySolves {
   Status RefineOrFinish();
 
   SolverFamily& family_;
-  // A copy: a callback cannot change the request.
+  // The caller's request, read once, after the first reading, into a copy
+  // that no callback can change.
+  const FamilyRequest& caller_request_;
   FamilyRequest request_;
   const Clock& clock_;
   std::optional<Nanoseconds> given_start_;
@@ -144,7 +160,7 @@ class Runner final : public FamilySolves {
   std::vector<double> weights_;
   std::vector<double> tolerances_;
   FamilyRunResult& result_;
-  double limit_seconds_;
+  double limit_seconds_ = 0.0;
   std::uint32_t limit_ = 1;
   Nanoseconds start_{0};
   Nanoseconds last_{0};
@@ -648,6 +664,11 @@ Status Runner::Start() {
   } else {
     start_ = clock_.Now();
   }
+  request_ = caller_request_;
+  if (Status status = CheckRequest(request_); !status.ok()) {
+    return status;
+  }
+  limit_seconds_ = request_.budget.wall_time_seconds;
   descriptor_ = family_.Descriptor();
   if (Status status = CheckWork(descriptor_); !status.ok()) {
     return status;
@@ -742,17 +763,6 @@ std::string_view FamilyBasisName(FamilyBasis basis) noexcept {
 Result<FamilyRunResult> RunFamily(SolverFamily& family,
                                   const FamilyRequest& request,
                                   const FamilyControl& control) noexcept {
-  const AssessBudget& budget = request.budget;
-  if (!std::isfinite(budget.wall_time_seconds) ||
-      !(budget.wall_time_seconds > 0.0) || budget.memory_bytes == 0) {
-    return Status(ErrorCode::kInvalidArgument,
-                  "engine.run.adapter: the budget must be finite and positive");
-  }
-  if (request.refinement_limit < 1 ||
-      request.refinement_limit > kFamilyRefinementLimit) {
-    return Status(ErrorCode::kInvalidArgument,
-                  "engine.run.adapter: the refinement limit is outside 1..64");
-  }
   try {
     FamilyRunResult result;
     internal_engine_run_adapter::Runner runner(family, request, control,

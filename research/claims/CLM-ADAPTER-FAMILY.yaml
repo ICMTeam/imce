@@ -40,8 +40,12 @@ statement: >-
   budget of 3 us stops the request at selected, while without it the
   request runs; that a sink changing the caller's request (refinement
   limit, memory and wall-time budget) and the family's tolerances at every
-  event changes neither the events, the attempts, the state, the verdict
-  nor the tolerance judged; that a family breaking its contract (a chosen
+  event leaves the result equal in every field but peak memory (basis,
+  candidates, every attempt field, events field by field, state, evidence,
+  verdicts, charges) to an undisturbed run's, and that a clock changing the
+  caller's refinement limit from 1 to 4 at its first reading makes the run
+  use 4 (5 attempts, target_met), the request being read after that
+  reading; that a family breaking its contract (a chosen
   or refined candidate out of range, inadmissible or without levels,
   estimates not one per target, a level out of range, estimates returned
   after no solve or without the delivered solve, an estimate that returns
@@ -75,9 +79,15 @@ statement: >-
   event; and that both refuse the same invalid budgets, a sampled_max
   target without times and the selection's refusals (epsilon, no device,
   no target, a zero or NaN tolerance, a repeated QoI) with the same code
-  and events. It also checks that RunOdeFamily() returns kUnsupported where
-  no candidate has a prediction (RunOde(): infeasible) and that two runs of
-  one OdeFamily give the same events, attempts, works and estimates. The
+  and events. For each of these requests it also runs RunFamily() of an
+  OdeFamily (given the clock reading taken before the family was made) and
+  checks that its events are RunOdeFamily()'s and its basis is prediction
+  where SelectOde() chose a candidate, infeasible where it chose none and
+  none where the request stopped before the selection. It also checks
+  that RunOdeFamily() returns kUnsupported where no candidate has a
+  prediction (RunOde(): infeasible) and that two runs of one OdeFamily give
+  results equal in every field but peak memory and the same retained
+  values (works of both solves, delivered endpoints and samples as bits). The
   branch of the ODE refinement for an unavailable estimate is not reached
   by these requests. The tests run in cpu-debug and cpu-release with
   g++-15 and clang++-21. This is what the tests show, not a proof over all

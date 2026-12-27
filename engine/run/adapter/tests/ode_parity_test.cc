@@ -47,8 +47,9 @@
 namespace imce {
 namespace {
 
-using internal_engine_run_adapter_test::ExpectSameAssessment;
 using internal_engine_run_adapter_test::ExpectSameEvents;
+using internal_engine_run_adapter_test::ExpectSameFamilyResult;
+using internal_engine_run_adapter_test::ExpectSameOdeValues;
 using internal_engine_run_adapter_test::ExpectSameResult;
 using internal_engine_run_adapter_test::kPerStep;
 using internal_engine_run_adapter_test::kTick;
@@ -87,9 +88,59 @@ enum class Clocking : std::uint8_t { kTicking, kWork };
 struct Outcomes {
   Result<OdeRunResult> old_run = Status(ErrorCode::kInternal, "not run");
   Result<OdeRunResult> new_run = Status(ErrorCode::kInternal, "not run");
+  FamilyBasis basis = FamilyBasis::kNone;
   std::vector<RunEvent> old_sink;
   std::vector<RunEvent> new_sink;
 };
+
+// The basis of RunFamily() of an OdeFamily on the same request, clocked and
+// cancelled alike; its events must be those of RunOdeFamily().
+FamilyBasis BasisOf(const std::vector<MethodCard>& cards,
+                    const OdeRunRequest& request, Clocking clocking,
+                    std::int64_t cancel_at,
+                    const Result<OdeRunResult>& new_run) {
+  FamilyBasis basis = FamilyBasis::kNone;
+  {
+    // The basis, from RunFamily() of an OdeFamily on the same request.
+    TickingClock ticking(kTick);
+    WorkClock work(kPerStep);
+    RunCancellation cancellation;
+    Recorder recorder;
+    recorder.cancellation = &cancellation;
+    if (cancel_at >= 0) {
+      recorder.cancel_at = static_cast<std::uint64_t>(cancel_at);
+    } else if (cancel_at == -2) {
+      cancellation.Request();
+    }
+    FamilyControl control;
+    control.clock = clocking == Clocking::kTicking
+                        ? static_cast<const Clock*>(&ticking)
+                        : static_cast<const Clock*>(&work.clock);
+    control.start = control.clock->Now();
+    control.cancellation = &cancellation;
+    control.sink = recorder.sink();
+    OdeFamilyOptions options;
+    if (clocking == Clocking::kWork) {
+      options.step_observer = work.observer();
+    }
+    Result<std::unique_ptr<OdeFamily>> family =
+        OdeFamily::Create(cards, request, options);
+    FamilyRequest run;
+    run.mode = request.mode;
+    run.budget = request.budget;
+    if (family.ok()) {
+      const Result<FamilyRunResult> result = RunFamily(**family, run, control);
+      if (result.ok()) {
+        basis = result->basis;
+        // Its events are those of RunOdeFamily().
+        if (new_run.ok()) {
+          ExpectSameEvents(result->events, new_run->events);
+        }
+      }
+    }
+  }
+  return basis;
+}
 
 // Runs a case both ways. `cancel_at` cancels at the event of that sequence
 // number (none when negative; before the call when -2).
@@ -143,6 +194,7 @@ Outcomes RunBoth(const std::vector<MethodCard>& cards, const Case& c,
     out.new_run = RunOdeFamily(cards, request, control);
     out.new_sink = recorder.events;
   }
+  out.basis = BasisOf(cards, request, clocking, cancel_at, out.new_run);
   return out;
 }
 
@@ -153,6 +205,13 @@ void ExpectParity(const Outcomes& out) {
   ExpectSameResult(*out.old_run, *out.new_run);
   ExpectSameEvents(out.old_sink, out.old_run->events);
   ExpectSameEvents(out.new_sink, out.new_run->events);
+  if (out.old_run->selection.has_value()) {
+    const bool chosen = out.old_run->selection->chosen.has_value();
+    EXPECT_EQ(out.basis,
+              chosen ? FamilyBasis::kPrediction : FamilyBasis::kInfeasible);
+  } else {
+    EXPECT_EQ(out.basis, FamilyBasis::kNone);
+  }
 }
 
 // Every candidate that is stable, applicable and has a prediction.
@@ -468,31 +527,20 @@ TEST(OdeParity, FamilyIsReusable) {
   FamilyRequest run;
   run.budget = request.budget;
   std::vector<FamilyRunResult> results;
-  std::vector<std::size_t> values;
+  std::vector<std::vector<OdeFamilyAttempt>> values;
   for (int i = 0; i < 2; ++i) {
     TickingClock clock(kTick);
     FamilyControl control;
     control.clock = &clock;
     Result<FamilyRunResult> result = RunFamily(**family, run, control);
     ASSERT_TRUE(result.ok()) << result.status().message();
-    values.push_back((*family)->attempts().size());
+    values.emplace_back((*family)->attempts().begin(),
+                        (*family)->attempts().end());
     results.push_back(std::move(result).value());
   }
-  EXPECT_EQ(values[0], 2U);
-  EXPECT_EQ(values[1], 2U);
-  ExpectSameEvents(results[0].events, results[1].events);
-  ASSERT_EQ(results[0].attempts.size(), results[1].attempts.size());
-  for (std::size_t i = 0; i < results[0].attempts.size(); ++i) {
-    const FamilyAttempt& a = results[0].attempts[i];
-    const FamilyAttempt& b = results[1].attempts[i];
-    EXPECT_EQ(a.candidate, b.candidate);
-    EXPECT_EQ(a.solve_work.counts, b.solve_work.counts);
-    EXPECT_EQ(a.estimate_work.counts, b.estimate_work.counts);
-    ASSERT_EQ(a.estimates.size(), b.estimates.size());
-    for (std::size_t t = 0; t < a.estimates.size(); ++t) {
-      ExpectSameAssessment(a.estimates[t], b.estimates[t]);
-    }
-  }
+  EXPECT_EQ(values[0].size(), 2U);
+  ExpectSameOdeValues(values[0], values[1]);
+  ExpectSameFamilyResult(results[0], results[1]);
 }
 
 }  // namespace

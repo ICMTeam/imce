@@ -37,6 +37,7 @@
 namespace imce {
 namespace {
 
+using internal_engine_run_adapter_test::ExpectSameFamilyResult;
 using internal_engine_run_adapter_test::KindsOf;
 using internal_engine_run_adapter_test::kTick;
 using internal_engine_run_adapter_test::OutOfRange;
@@ -867,10 +868,7 @@ TEST(Family, CallerChangesNothing) {
   const Result<FamilyRunResult> result = RunFamily(family, request, control);
   ASSERT_TRUE(result.ok());
   EXPECT_EQ(request.refinement_limit, 64U) << "the sink did change it";
-  EXPECT_EQ(KindsOf(result->events), KindsOf(expected->events));
-  EXPECT_EQ(result->attempts.size(), expected->attempts.size());
-  EXPECT_EQ(result->state, expected->state);
-  EXPECT_EQ(result->verdict.outcome, expected->verdict.outcome);
+  ExpectSameFamilyResult(*expected, *result);
   ASSERT_EQ(result->evidence.size(), 1U);
   EXPECT_EQ(result->evidence[0].tolerance, ToleranceMetBy(4));
 }
@@ -908,6 +906,42 @@ TEST(Family, PreparationIsCharged) {
     ASSERT_TRUE(result.ok());
     EXPECT_EQ(result->state, RunState::kCompleted);
   }
+}
+
+// A clock that changes the caller's refinement limit at its first reading:
+// RunFamily() reads the request after that reading, so it uses the new
+// limit.
+class MeddlingClock final : public Clock {
+ public:
+  explicit MeddlingClock(FamilyRequest& request) : request_(&request) {}
+  MeddlingClock(const MeddlingClock&) = delete;
+  MeddlingClock& operator=(const MeddlingClock&) = delete;
+  MeddlingClock(MeddlingClock&&) = delete;
+  MeddlingClock& operator=(MeddlingClock&&) = delete;
+  ~MeddlingClock() override = default;
+
+  Nanoseconds Now() const noexcept override {
+    if (readings_++ == 0) {
+      request_->refinement_limit = 4;
+    }
+    return Nanoseconds(0);
+  }
+
+ private:
+  FamilyRequest* request_;
+  mutable int readings_ = 0;
+};
+
+TEST(Family, RequestIsReadAfterTheFirstReading) {
+  Midpoint family(ToleranceMetBy(4));
+  FamilyRequest request = RequestOf(1);
+  MeddlingClock clock(request);
+  FamilyControl control;
+  control.clock = &clock;
+  const Result<FamilyRunResult> result = RunFamily(family, request, control);
+  ASSERT_TRUE(result.ok());
+  EXPECT_EQ(result->attempts.size(), 5U);
+  EXPECT_EQ(result->verdict.outcome, Outcome::kTargetMet);
 }
 
 }  // namespace
