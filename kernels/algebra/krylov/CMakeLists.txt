@@ -19,8 +19,12 @@
 #                         imce.kernels.algebra.krylov.device.cuda; both are
 #                         labelled gpu (CODING_STANDARD 3.11). The other
 #                         tests run on the host in every build.
-#   TIMEOUT 600           for existing_cg (conjugate gradients on meshes of
-#                         up to 4096 cells; about 5 s in an optimised build)
+#   TIMEOUT 1800          for existing_cg (conjugate gradients on meshes of
+#                         up to 4096 cells and the replayed benchmark C
+#                         integrations), which also reads the test helpers
+#                         of kernels/time/semidiscrete (include path and
+#                         IMCE_SEMIDISCRETE_REPOSITORY) and is compiled with
+#                         -ffp-contract=off
 #   imce.kernels.algebra.krylov.breakdown_cases
 #                         tests/references/breakdown_cases.py checks the
 #                         exact breakdown cases of breakdown_test.cc in
@@ -81,7 +85,18 @@ foreach(_target IN LISTS _targets)
 endforeach()
 
 set_tests_properties(imce.kernels.algebra.krylov.existing_cg PROPERTIES
-  TIMEOUT 600)
+  TIMEOUT 1800)
+# existing_cg replays the benchmark C integrations of kernels.time.semidiscrete
+# with its test helpers (tests/c_problem.h, read where they are, not
+# copied), which find benchmarks/ under the repository; its replay is
+# compared bit for bit with IntegrateImex(), so no contraction into fused
+# multiply-adds may differ between the two (CI builds for x86-64-v3).
+target_include_directories(imce.kernels.algebra.krylov.existing_cg_test PRIVATE
+  "${PROJECT_SOURCE_DIR}/kernels/time/semidiscrete/tests")
+target_compile_definitions(imce.kernels.algebra.krylov.existing_cg_test PRIVATE
+  "IMCE_SEMIDISCRETE_REPOSITORY=\"${PROJECT_SOURCE_DIR}\"")
+target_compile_options(imce.kernels.algebra.krylov.existing_cg_test PRIVATE
+  -ffp-contract=off)
 
 find_package(Python3 3.10 REQUIRED COMPONENTS Interpreter)
 add_test(NAME imce.kernels.algebra.krylov.breakdown_cases

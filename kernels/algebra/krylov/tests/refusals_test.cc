@@ -7,6 +7,7 @@
 #include <gtest/gtest.h>
 
 #include <bit>
+#include <concepts>
 #include <cstddef>
 #include <cstdint>
 #include <limits>
@@ -219,7 +220,7 @@ TYPED_TEST(KrylovRefusals, RestartOutsideItsRange) {
   for (KrylovMethod method :
        {KrylovMethod::kGmres, KrylovMethod::kFlexibleGmres}) {
     for (std::int64_t restart :
-         {std::int64_t{0}, std::int64_t{-1}, kMaxKrylovRestart + 1}) {
+         {std::int64_t{0}, std::int64_t{-1}, std::int64_t{4097}}) {
       SCOPED_TRACE(MethodName(method) + " " + std::to_string(restart));
       Fixture<T> f;
       KrylovOptions<T> options;
@@ -232,8 +233,7 @@ TYPED_TEST(KrylovRefusals, RestartOutsideItsRange) {
 
 TYPED_TEST(KrylovRefusals, LOutsideItsRange) {
   using T = TypeParam;
-  for (std::int64_t l :
-       {std::int64_t{0}, std::int64_t{-1}, kMaxBicgstabL + 1}) {
+  for (std::int64_t l : {std::int64_t{0}, std::int64_t{-1}, std::int64_t{17}}) {
     SCOPED_TRACE(l);
     Fixture<T> f;
     KrylovOptions<T> options;
@@ -374,11 +374,43 @@ TYPED_TEST(KrylovRefusals, XSharesMemoryWithAnOperator) {
   }
 }
 
+TYPED_TEST(KrylovRefusals, XOverlapsTheReport) {
+  using T = TypeParam;
+  // A one-element x inside the report, where the report has an element of
+  // the type (the double members): solving would write x and then the
+  // report over it.
+  if constexpr (std::same_as<T, double>) {
+    std::int64_t calls = 0;
+    const IdentityOperator<T> one =
+        MakeIdentity<T>(1, 1, MemorySpace::kHost, calls);
+    Array<T, 1> b = Vector<T>({1.0}, MemorySpace::kHost);
+    KrylovOptions<T> options;
+    options.method = KrylovMethod::kPcg;
+    for (double KrylovReport::* member :
+         {&KrylovReport::threshold, &KrylovReport::initial_residual_norm,
+          &KrylovReport::residual_norm}) {
+      KrylovReport report = Sentinel();
+      double* target = &(report.*member);
+      const ArrayView<T, 1> x = Labelled<T>(target, 1, MemorySpace::kHost);
+      const Status status = SolveKrylov<T>(one, b.view(), x, options, report);
+      EXPECT_EQ(status.code(), ErrorCode::kInvalidArgument) << status.message();
+      ExpectSentinel(report);  // x, inside it, unchanged too
+      EXPECT_EQ(calls, 0);
+    }
+  }
+}
+
+TYPED_TEST(KrylovRefusals, RangeLimitsArePinned) {
+  static_assert(kMaxKrylovRestart == 4096);
+  static_assert(kMaxBicgstabL == 16);
+}
+
 TYPED_TEST(KrylovRefusals, EdgesOfTheRangesAreAccepted) {
   using T = TypeParam;
   // Tolerances 0, -0, 2^-500 and 2^500; an iteration limit of 0; a restart
-  // of 1 and kMaxKrylovRestart; l of 1 and kMaxBicgstabL; a restart or l
-  // that a method does not use is not checked; one preconditioner on either
+  // of 1 and 4096; l of 1 and 16 (the limits written out, not read from
+  // kMaxKrylovRestart and kMaxBicgstabL, which are pinned below); a restart or
+  // l that a method does not use is not checked; one preconditioner on either
   // side of a symmetric method.
   for (double tol : {0.0, -0.0, 0x1p-500, 0x1p500}) {
     Fixture<T> f;
@@ -395,13 +427,13 @@ TYPED_TEST(KrylovRefusals, EdgesOfTheRangesAreAccepted) {
   KrylovOptions<T> o;
   o.max_iterations = 0;
   accepted.push_back(o);
-  for (std::int64_t restart : {std::int64_t{1}, kMaxKrylovRestart}) {
+  for (std::int64_t restart : {std::int64_t{1}, std::int64_t{4096}}) {
     o = KrylovOptions<T>{};
     o.method = KrylovMethod::kFlexibleGmres;
     o.restart = restart;
     accepted.push_back(o);
   }
-  for (std::int64_t l : {std::int64_t{1}, kMaxBicgstabL}) {
+  for (std::int64_t l : {std::int64_t{1}, std::int64_t{16}}) {
     o = KrylovOptions<T>{};
     o.method = KrylovMethod::kBicgstabL;
     o.l = l;

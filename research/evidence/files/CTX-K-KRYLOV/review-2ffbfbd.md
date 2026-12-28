@@ -1,0 +1,36 @@
+SUBJECT: e6d5a6b5692b5d85f94fe0baa99743a6e7b768eae87f19c08eb0fb3646edb485
+
+Reviewer: codex (codex exec --sandbox read-only, reasoning effort high; it wrote none of the node). Local paths are shortened to <repo> and <home>.
+
+## Blocking findings
+
+Paths below are relative to `kernels/algebra/krylov/` unless otherwise indicated. `krylov.h` denotes `include/imce/kernels/algebra/krylov.h`.
+
+1. **A2 — The committed CUDA implementation fails to compile.** `krylov.h:2035` uses an init-capture in an extended host-device lambda. The device failure record `research/evidence/EVD-KRYLOV-DEVICE-1.yaml`, produced during this review against this exact commit and subject, records nvcc 13.3 rejecting it. Bind the view to a named local before the lambda and capture by value. The working-tree edit addressing this is outside the reviewed subject.
+
+2. **A1 — A breakdown can apply the preceding cycle's correction twice.** `krylov.h:1031–1035,1055–1056,1309–1311,1546–1548,1586–1588,1736–1740`. `StartB` can record a breakdown before `Zero(y)`, which then does nothing. `FinishB` re-enables operations and consumes the stale `y`. For BiCGSTAB, CGS and TFQMR, take \(A=I\), \(b=(1,1)\), \(x_0=0\), \(M_L=\operatorname{diag}(1,0)\), and a small tolerance. The first cycle reaches `(1,0)`. The second starts with zero preconditioned residual and returns `(2,0)` instead of retaining `(1,0)`. BiCGSTAB(l) has the same ordering defect. Clear the correction before `StartB`, or return immediately on a failed start. Test a second-cycle breakdown and the exact returned iterate.
+
+3. **A1 — Writing the report can destroy an accepted solution.** `krylov.h:1851–1888,2188`. A legitimate one-element double view can point at `report.residual_norm`. Initialize it to zero and solve \(A=[1], b=[1]\) with PCG. The solver obtains `x=1`, then `report = local` overwrites it with zero while returning convergence and residual zero. Refuse overlap between the writable solution and report before any work, as the existing Newton solver does, and add a refusal test.
+
+4. **A1 — Agreement with existing CG is false on a committed input.** `krylov.h:2034–2041,2067–2069` and `kernels/time/semidiscrete/tests/imex_test.cc:350–365`. The existing test uses the identity stage matrix, `b=(3,3)`, zero start and absolute tolerance `sqrt(18)`. Existing CG recomputes the scaled norm `3*sqrt(2)`, which rounds above the tolerance, and returns `(3,3)`. New PCG computes `sqrt(18)`, accepts the initial zero vector and returns `(0,0)`. Preserve the existing CG's acceptance behavior on this input and add a direct comparison regression.
+
+5. **A1 — The 48 comparisons are not the claimed benchmark C stage inputs.** `tests/existing_cg_test.cc:175–185,193–198,217–223` and `research/claims/CLM-KRYLOV-METHODS.yaml:51–56`. The comparison sets `b=x0` to the initial state. Actual Euler and ARS stages add the source and explicit terms (`kernels/time/semidiscrete/include/imce/kernels/time/imex.h:755,791`), which are nonzero for benchmark C. Its CG test uses 512 cells and budget-derived tolerances (`c_algebra_test.cc:55,92–101`). The asserted 4096-cell failure at `1e-10` is also never exercised here. Compare actual stage right-hand sides, starts and tolerances from the existing tests. Describe additional synthetic cases accurately and test or remove the unsupported failure assertion.
+
+6. **A1/A2 — Residual acceptance bounds depend on the solver's own threshold.** `tests/device_test.cc:162–167`, `tests/methods_test.cc:149–156,227–228,271–272,308–309`, `tests/krylov_test_support.h:355–360`. In particular, a device implementation returning `x=0`, convergence and `threshold=||b||` would pass the device residual, forward-error and host-agreement bounds. The main host check also permits a threshold discrepancy of `1e-6` relative, larger than its claimed double-precision rounding allowance. Compute the threshold independently from the supplied tolerances and reference norm for every bound, check the reported threshold separately, and include mixed tolerances where each term wins.
+
+7. **A1 — The breakdown tests do not establish the last iterate or the claimed convergence override.** `tests/breakdown_test.cc:133–151,300–307,324–353`. For the `t^T s = 0` case, the last iterate is `(1,0)`, yet returning the initial `(0,0)` gives the same residual norm of 2 and passes. The judged-convergence case likewise accepts unchanged `x` with residual 1 if the status and report agree. Check independently derived iterates and residuals, including `R²=1/8` for the judged case, and the threshold inequality for each outcome. The NaN cases at lines 376–404 also need a separate, accurate claim about their nonfinite residuals.
+
+8. **A1 — The exact-rational claim overstates what the script verifies.** `tests/references/breakdown_cases.py:133–171,281–290` and `research/claims/CLM-KRYLOV-METHODS.yaml:36–39`. TFQMR omits the iterate and its quasi-minimization scalars. In the later-pivot case with the all-`-2` matrix and `b=(-2,0)`, the first rotation already uses `1/sqrt(2)` and the second update has coefficient `-1/6`. These are not dyadic, and no TFQMR true residual is checked. Restrict exactness to the quantities actually verified and independently check the omitted iterates and residuals.
+
+9. **A1 — Fixed right preconditioning can be silently ignored by the tests.** `tests/methods_test.cc:176–190,352–365`. Dropping the fixed right preconditioner from ordinary GMRES, BiCGSTAB, BiCGSTAB(l), CGS or TFQMR leaves unpreconditioned or left-only convergence cases already expected to pass. The counting assertion permits zero right applications. Require positive right counts and add a system where right preconditioning changes the independently known first iterate or prevents a breakdown.
+
+10. **A1 — Several stated test conditions are not independently checked.** `tests/methods_test.cc:119–121,293–306,394–398` and `tests/refusals_test.cc:222,236,398–406`. The claimed constant `0.5` start actually repeats `(0.5,1,1.5)`. Two GMRES cycles can result from the default restart without demonstrating premature recursive acceptance. The exact-start case never checks zero cycles. The upper range tests derive their boundaries from production constants, so changing those constants silently changes the expected inputs. Correct the start or claim, distinguish target termination from restart, assert zero cycles, and independently pin `4096/4097` and `16/17`.
+
+## Non-blocking observations
+
+- `krylov.h:1754` advances TFQMR even after its final permitted half-step. With a one-step limit and an unconverged iterate, this performs an unnecessary operator application. Guard the advance with the iteration limit.
+- `krylov.h:559,605,2035` omits read views from the runtime's view lists. Operand checks already enforce matching spaces, but the runtime contract requests every accessed view.
+- The committed changes stay within the declared output and node records. No existing test was weakened. The production header introduces no vendor dependency or reference-data access.
+- Both claims were proposed with empty evidence lists at the reviewed commit. I ran no project build or ctest. The subsequently recorded CUDA failure is the only run result used in this review.
+
+VERDICT: return

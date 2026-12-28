@@ -15,22 +15,38 @@
 //   kNonsymmetric and kSpd with no preconditioner, Jacobi on the left,
 //   Jacobi on the right, and Jacobi on the left with diag(1/(1 + i mod 3))
 //   on the right;
-// - each with the relative criterion (tau_r = 1e-10 double, 1e-4 float,
-//   tau_a = 0) and the absolute one (tau_r = 0, tau_a = 1e-9 double, 1e-3
-//   float).
+// - each from x = 0 and from x_i = 0.5 (1 + i mod 3), with four criteria:
+//   the relative one (tau_r = 1e-10 double, 1e-4 float, tau_a = 0), the
+//   absolute one (tau_r = 0, tau_a = 1e-9 double, 1e-3 float), and both
+//   tolerances with tau_r as above and tau_a = tau_r ||b||_2 / 8 (the
+//   relative term decides) or tau_r ||b||_2 * 8 (the absolute one does).
+// The threshold theta = max(tau_a, tau_r ||b||_2) of every bound is
+// computed by the test from the tolerances and b (CheckSolution), and the
+// reported threshold is checked against it separately (CheckThreshold).
 // Further cases: restarted GMRES(5) needs several cycles; BiCGSTAB(l) for
 // l = 1, 2, 4; flexible GMRES with a preconditioner that changes at every
 // application; a left preconditioner that scales the residual unevenly
 // (diag(2^-8, 1, ...)), where the cycle's recursive target and the true
-// residual differ, still converges on the true residual (GMRES needs a
-// second cycle there); and the counts of
-// the report equal the applications that counting operators observe.
+// residual differ, still converges on the true residual (GMRES(64) needs a
+// second cycle there in fewer than 64 iterations, so its first cycle ended
+// at its target); the counts of the report equal the applications that
+// counting operators observe, every preconditioner given being applied;
+// and a fixed right preconditioner changes the outcome where ignoring it
+// would not converge: with M_R = [[1, 1], [1, 2]] BiCGSTAB, BiCGSTAB(l),
+// CGS and TFQMR solve [[0, 1], [1, 0]] x = (1, 0), on which they break down
+// at their first pivot without it (breakdown_test.cc), and with
+// M_R = A^{-1} = [[0, -1], [1, 0]] GMRES(1) and flexible GMRES(1) solve
+// [[0, 1], [-1, 0]] x = (1, 0) in one iteration, where they stagnate
+// without it; each solution x = (0, 1) to the residual bound of
+// CheckSolution and ||x - x*||_2 <= R (1 + 2^-40) (||A^{-1}||_2 = 1).
 #include <gtest/gtest.h>
 
+#include <cmath>
 #include <concepts>
 #include <cstddef>
 #include <cstdint>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "imce/foundation/array/array.h"
@@ -51,6 +67,7 @@ namespace {
 
 using internal_krylov_test::AllMethods;
 using internal_krylov_test::CheckSolution;
+using internal_krylov_test::CheckThreshold;
 using internal_krylov_test::Fetch;
 using internal_krylov_test::IsSymmetricMethod;
 using internal_krylov_test::Jacobi;
@@ -93,20 +110,65 @@ double RelativeTolerance() {
   return std::same_as<T, float> ? 1e-4 : 1e-10;
 }
 
+// Which criterion a case uses: one tolerance alone, or both with the
+// relative or the absolute term the larger (by a factor of 8).
+enum class Criterion : std::uint8_t {
+  kRelative,
+  kAbsolute,
+  kRelativeWins,
+  kAbsoluteWins
+};
+
+constexpr Criterion kCriteria[] = {Criterion::kRelative, Criterion::kAbsolute,
+                                   Criterion::kRelativeWins,
+                                   Criterion::kAbsoluteWins};
+
+std::string CriterionName(Criterion c) {
+  switch (c) {
+    case Criterion::kRelative:
+      return "relative";
+    case Criterion::kAbsolute:
+      return "absolute";
+    case Criterion::kRelativeWins:
+      return "both, relative larger";
+    case Criterion::kAbsoluteWins:
+      return "both, absolute larger";
+  }
+  return "?";
+}
+
 template <class T>
 double AbsoluteTolerance() {
   return std::same_as<T, float> ? 1e-3 : 1e-9;
 }
 
+// (tau_r, tau_a) of a criterion for the right-hand side b.
+template <class T>
+std::pair<double, double> Tolerances(Criterion c,
+                                     const std::vector<double>& b) {
+  const double relative = RelativeTolerance<T>();
+  switch (c) {
+    case Criterion::kRelative:
+      return {relative, 0.0};
+    case Criterion::kAbsolute:
+      return {0.0, AbsoluteTolerance<T>()};
+    case Criterion::kRelativeWins:
+      return {relative, relative * Norm2(b) / 8.0};
+    case Criterion::kAbsoluteWins:
+      return {relative, relative * Norm2(b) * 8.0};
+  }
+  return {0.0, 0.0};
+}
+
 // One solve and its checks; `start` scales a nonzero initial guess (0 for
 // x = 0).
 template <class T>
-void SolveAndCheck(KrylovMethod method, Kind kind, Side side, bool relative,
-                   double start, std::int64_t restart = 20,
+void SolveAndCheck(KrylovMethod method, Kind kind, Side side,
+                   Criterion criterion, double start, std::int64_t restart = 20,
                    std::int64_t l = 2) {
   SCOPED_TRACE(MethodName(method) + " " + KindName(kind) + " side " +
-               SideName(side) + (relative ? " relative" : " absolute") +
-               " start " + std::to_string(start));
+               SideName(side) + " " + CriterionName(criterion) + " start " +
+               std::to_string(start));
   const Sparse a = Problem(kind, kOrder);
   const std::vector<double> exact = Solution(kOrder);
   const std::vector<double> b = RightHandSide(a, exact);
@@ -122,8 +184,9 @@ void SolveAndCheck(KrylovMethod method, Kind kind, Side side, bool relative,
   Array<T, 1> x = Vector<T>(x0, MemorySpace::kHost);
   KrylovOptions<T> options;
   options.method = method;
-  options.relative_tolerance = relative ? RelativeTolerance<T>() : 0.0;
-  options.absolute_tolerance = relative ? 0.0 : AbsoluteTolerance<T>();
+  const auto [tau_r, tau_a] = Tolerances<T>(criterion, b);
+  options.relative_tolerance = tau_r;
+  options.absolute_tolerance = tau_a;
   options.max_iterations = 5000;
   options.restart = restart;
   options.l = l;
@@ -146,14 +209,12 @@ void SolveAndCheck(KrylovMethod method, Kind kind, Side side, bool relative,
                            << report.iterations;
   EXPECT_EQ(report.outcome, KrylovOutcome::kConverged);
   EXPECT_EQ(report.breakdown, KrylovBreakdown::kNone);
-  const double expected_threshold =
-      relative ? RelativeTolerance<T>() * Norm2(b) : AbsoluteTolerance<T>();
-  EXPECT_NEAR(report.threshold, expected_threshold, 1e-6 * expected_threshold);
+  EXPECT_TRUE(CheckThreshold(report.threshold, b, tau_r, tau_a));
   EXPECT_LE(report.residual_norm, report.threshold);
   EXPECT_GE(report.cycles, 1);
   EXPECT_GE(report.iterations, 1);
   const std::vector<double> got = Fetch(x);
-  EXPECT_TRUE(CheckSolution<T>(a, kind, b, got, exact, report.threshold));
+  EXPECT_TRUE(CheckSolution<T>(a, kind, b, got, exact, tau_r, tau_a));
 }
 
 TYPED_TEST(KrylovMethods, SymmetricMethodsConvergeOnBothSides) {
@@ -161,12 +222,12 @@ TYPED_TEST(KrylovMethods, SymmetricMethodsConvergeOnBothSides) {
   for (KrylovMethod method :
        {KrylovMethod::kPcg, KrylovMethod::kMinres, KrylovMethod::kSymmlq}) {
     for (Side side : {Side::kNone, Side::kLeft, Side::kRight}) {
-      for (bool relative : {true, false}) {
-        SolveAndCheck<T>(method, Kind::kSpd, side, relative, 0.0);
-        SolveAndCheck<T>(method, Kind::kSpd, side, relative, 0.5);
+      for (Criterion criterion : kCriteria) {
+        SolveAndCheck<T>(method, Kind::kSpd, side, criterion, 0.0);
+        SolveAndCheck<T>(method, Kind::kSpd, side, criterion, 0.5);
         if (method != KrylovMethod::kPcg) {
-          SolveAndCheck<T>(method, Kind::kIndefinite, side, relative, 0.0);
-          SolveAndCheck<T>(method, Kind::kIndefinite, side, relative, 0.5);
+          SolveAndCheck<T>(method, Kind::kIndefinite, side, criterion, 0.0);
+          SolveAndCheck<T>(method, Kind::kIndefinite, side, criterion, 0.5);
         }
       }
     }
@@ -180,10 +241,10 @@ TYPED_TEST(KrylovMethods, NonsymmetricMethodsConvergeOnBothSides) {
       continue;
     }
     for (Side side : {Side::kNone, Side::kLeft, Side::kRight, Side::kBoth}) {
-      for (bool relative : {true, false}) {
+      for (Criterion criterion : kCriteria) {
         for (Kind kind : {Kind::kNonsymmetric, Kind::kSpd}) {
-          SolveAndCheck<T>(method, kind, side, relative, 0.0);
-          SolveAndCheck<T>(method, kind, side, relative, 0.5);
+          SolveAndCheck<T>(method, kind, side, criterion, 0.0);
+          SolveAndCheck<T>(method, kind, side, criterion, 0.5);
         }
       }
     }
@@ -196,7 +257,7 @@ TYPED_TEST(KrylovMethods, BicgstabLForSeveralL) {
     SCOPED_TRACE(l);
     for (Side side : {Side::kNone, Side::kLeft, Side::kRight, Side::kBoth}) {
       SolveAndCheck<T>(KrylovMethod::kBicgstabL, Kind::kNonsymmetric, side,
-                       true, 0.0, 20, l);
+                       Criterion::kRelative, 0.0, 20, l);
     }
   }
 }
@@ -225,7 +286,7 @@ TYPED_TEST(KrylovMethods, RestartedGmresTakesSeveralCycles) {
     // A cycle of GMRES(5) takes at most 5 iterations.
     EXPECT_LE(report.iterations, 5 * report.cycles);
     EXPECT_TRUE(CheckSolution<T>(a, Kind::kNonsymmetric, b, Fetch(x), exact,
-                                 report.threshold));
+                                 RelativeTolerance<T>(), 0.0));
   }
 }
 
@@ -269,7 +330,7 @@ TYPED_TEST(KrylovMethods, FlexibleGmresTakesAVaryingPreconditioner) {
   EXPECT_EQ(report.preconditioner_applications, calls);
   EXPECT_GE(calls, 3);  // every factor was used
   EXPECT_TRUE(CheckSolution<T>(a, Kind::kNonsymmetric, b, Fetch(x), exact,
-                               report.threshold));
+                               RelativeTolerance<T>(), 0.0));
 }
 
 TYPED_TEST(KrylovMethods, UnevenLeftPreconditionerConvergesOnTrueResidual) {
@@ -295,6 +356,7 @@ TYPED_TEST(KrylovMethods, UnevenLeftPreconditionerConvergesOnTrueResidual) {
     options.left = &uneven;
     options.relative_tolerance = RelativeTolerance<T>();
     options.max_iterations = 5000;
+    options.restart = kOrder;  // a cycle of GMRES ends at its target first
     KrylovReport report;
     const Status status =
         SolveKrylov<T>(op, bv.view(), x.view(), options, report);
@@ -302,11 +364,14 @@ TYPED_TEST(KrylovMethods, UnevenLeftPreconditionerConvergesOnTrueResidual) {
     EXPECT_EQ(report.outcome, KrylovOutcome::kConverged);
     if (method == KrylovMethod::kGmres) {
       // The cycle's recursive target was met before the true residual was:
-      // a new cycle started from the true residual.
+      // a new cycle started from the true residual. With m = n = 64 a
+      // restart needs 64 iterations in one cycle, so fewer than 64 in all
+      // shows that the first cycle ended at its target, not at a restart.
       EXPECT_GE(report.cycles, 2);
+      EXPECT_LT(report.iterations, kOrder);
     }
     EXPECT_TRUE(CheckSolution<T>(a, Kind::kNonsymmetric, b, Fetch(x), exact,
-                                 report.threshold));
+                                 RelativeTolerance<T>(), 0.0));
   }
 }
 
@@ -360,6 +425,9 @@ TYPED_TEST(KrylovMethods, ReportCountsEveryApplication) {
     EXPECT_EQ(report.operator_applications, a_calls);
     EXPECT_EQ(report.preconditioner_applications, left_calls + right_calls);
     EXPECT_GT(left_calls, 0);
+    if (!IsSymmetricMethod(method)) {
+      EXPECT_GT(right_calls, 0);  // the right preconditioner was used
+    }
     // At least one application per iteration, plus the true residuals of
     // the start and of every cycle.
     EXPECT_GE(a_calls, report.iterations + report.cycles + 1);
@@ -394,8 +462,73 @@ TYPED_TEST(KrylovMethods, EmptySystemAndExactStartConvergeAtOnce) {
     ASSERT_TRUE(SolveKrylov<T>(op, bv.view(), x.view(), options, at_once).ok());
     EXPECT_EQ(at_once.outcome, KrylovOutcome::kConverged);
     EXPECT_EQ(at_once.iterations, 0);
+    EXPECT_EQ(at_once.cycles, 0);
     EXPECT_EQ(at_once.residual_norm, 0.0);
     EXPECT_EQ(Fetch(x), exact);
+  }
+}
+
+// A fixed right preconditioner that the methods must apply (file comment).
+TYPED_TEST(KrylovMethods, RightPreconditionerChangesTheOutcome) {
+  using T = TypeParam;
+  struct RightCase {
+    KrylovMethod method;
+    Sparse a;
+    Sparse m;
+    std::int64_t restart;
+  };
+  const Sparse swap{2, {{{1, 1.0}}, {{0, 1.0}}}};
+  const Sparse spd{2, {{{0, 1.0}, {1, 1.0}}, {{0, 1.0}, {1, 2.0}}}};
+  const Sparse rotation{2, {{{1, 1.0}}, {{0, -1.0}}}};
+  const Sparse inverse{2, {{{1, -1.0}}, {{0, 1.0}}}};
+  std::vector<RightCase> cases;
+  for (KrylovMethod method : {KrylovMethod::kBicgstab, KrylovMethod::kBicgstabL,
+                              KrylovMethod::kCgs, KrylovMethod::kTfqmr}) {
+    cases.push_back({method, swap, spd, 30});
+  }
+  for (KrylovMethod method :
+       {KrylovMethod::kGmres, KrylovMethod::kFlexibleGmres}) {
+    cases.push_back({method, rotation, inverse, 1});
+  }
+  const std::vector<double> b{1.0, 0.0};
+  const std::vector<double> exact{0.0, 1.0};
+  for (const RightCase& c : cases) {
+    SCOPED_TRACE(MethodName(c.method));
+    const SparseOperator<T> op = OperatorOf<T>(c.a, MemorySpace::kHost);
+    const SparseOperator<T> m = OperatorOf<T>(c.m, MemorySpace::kHost);
+    Array<T, 1> bv = Vector<T>(b, MemorySpace::kHost);
+    Array<T, 1> x = Vector<T>({0.0, 0.0}, MemorySpace::kHost);
+    KrylovOptions<T> options;
+    options.method = c.method;
+    options.right = &m;
+    options.restart = c.restart;
+    options.relative_tolerance = RelativeTolerance<T>();
+    options.max_iterations = 100;
+    KrylovReport report;
+    const Status status =
+        SolveKrylov<T>(op, bv.view(), x.view(), options, report);
+    ASSERT_TRUE(status.ok()) << status.message() << " breakdown "
+                             << static_cast<int>(report.breakdown);
+    EXPECT_EQ(report.outcome, KrylovOutcome::kConverged);
+    EXPECT_GT(report.preconditioner_applications, 0);
+    if (c.restart == 1) {
+      EXPECT_EQ(report.iterations, 1);  // B = A M_R = I
+    }
+    // ||A^{-1}||_2 = 1 for both matrices: Kind::kSpd's bound is not used.
+    const internal_krylov_test::Residual res =
+        internal_krylov_test::ResidualOf(c.a, b, Fetch(x));
+    const long double theta =
+        internal_krylov_test::Threshold(b, RelativeTolerance<T>(), 0.0);
+    EXPECT_LE(
+        res.r,
+        (theta * (1.0L + (2.0L * 0x1p-52L))) +
+            (5.0L *
+             static_cast<long double>(internal_krylov_test::UnitRoundoff<T>()) *
+             res.s));
+    const std::vector<double> got = Fetch(x);
+    const long double e0 = static_cast<long double>(got[0]) - exact[0];
+    const long double e1 = static_cast<long double>(got[1]) - exact[1];
+    EXPECT_LE(std::sqrt((e0 * e0) + (e1 * e1)), res.r * (1.0L + 0x1p-40L));
   }
 }
 

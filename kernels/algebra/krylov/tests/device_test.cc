@@ -15,9 +15,11 @@
 //   the right;
 // - BiCGSTAB on kNonsymmetric with no preconditioner and with Jacobi on
 //   the left.
-// The stated bound: both solves converge, each solution passes
-// CheckSolution() (its residual R meets the threshold up to the rounding
-// of its evaluation, and its error is at most ||A^{-1}|| R), and the two
+// The stated bound: both solves converge, each reports the threshold
+// theta = tau_r ||b||_2 the test computes (CheckThreshold), each solution
+// passes CheckSolution() with that theta (its residual R meets it up to
+// the rounding of its evaluation, and its error is at most
+// ||A^{-1}|| R), and the two
 // solutions differ by at most
 //   ||x_device - x_host||_2 <= bound(A^{-1}) (R_device + R_host)(1 + 2^-40),
 // with the closed-form bound of ||A^{-1}||_2 of krylov_test_support.h (the
@@ -54,6 +56,7 @@ namespace imce {
 namespace {
 
 using internal_krylov_test::CheckSolution;
+using internal_krylov_test::CheckThreshold;
 using internal_krylov_test::Fetch;
 using internal_krylov_test::InverseBound;
 using internal_krylov_test::Jacobi;
@@ -161,10 +164,13 @@ TYPED_TEST(KrylovDevice, AgreesWithTheHost) {
         SolveIn<T>(c, MemorySpace::kDevice, device_report);
     EXPECT_EQ(host_report.outcome, KrylovOutcome::kConverged);
     EXPECT_EQ(device_report.outcome, KrylovOutcome::kConverged);
-    EXPECT_TRUE(
-        CheckSolution<T>(a, c.kind, b, host, exact, host_report.threshold));
-    EXPECT_TRUE(
-        CheckSolution<T>(a, c.kind, b, device, exact, device_report.threshold));
+    // theta from the tolerances and b (not from the reports, which are
+    // checked against it separately).
+    const double tau_r = Relative<T>();
+    EXPECT_TRUE(CheckThreshold(host_report.threshold, b, tau_r, 0.0));
+    EXPECT_TRUE(CheckThreshold(device_report.threshold, b, tau_r, 0.0));
+    EXPECT_TRUE(CheckSolution<T>(a, c.kind, b, host, exact, tau_r, 0.0));
+    EXPECT_TRUE(CheckSolution<T>(a, c.kind, b, device, exact, tau_r, 0.0));
     const long double r_host = ResidualOf(a, b, host).r;
     const long double r_device = ResidualOf(a, b, device).r;
     long double dd = 0.0L;

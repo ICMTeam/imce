@@ -21,7 +21,11 @@
 //
 // The checks of a solution (CheckSolution) evaluate in long double
 //   R = || b - A x ||_2   and   S = || |A| |x| + |b| ||_2
-// and require, with the solver's threshold theta, u = 2^-53 (double) or
+// and require, with theta = max(tau_a, tau_r ||b||_2) computed by the test
+// in long double from the tolerances it passed and its own b (never the
+// threshold the solver reports, which CheckThreshold checks separately
+// against the same value to (n + 2) 2^-52 relative, the rounding of a sum
+// of n squares in double and its square root), u = 2^-53 (double) or
 // 2^-24 (float) and k = 3 (the most entries of a row),
 //   R <= theta (1 + n 2^-52) + (k + 2) u S      (the residual rounds as
 //                                                Apply() and the norm do)
@@ -340,13 +344,41 @@ inline Residual ResidualOf(const Sparse& a, const std::vector<double>& b,
   return Residual{std::sqrt(rr), std::sqrt(ss)};
 }
 
-// The checks of the file comment, for a converged solve.
+// theta = max(tau_a, tau_r ||b||_2), in long double.
+inline long double Threshold(const std::vector<double>& b, double tau_r,
+                             double tau_a) {
+  long double bb = 0.0L;
+  for (double e : b) {
+    bb += static_cast<long double>(e) * static_cast<long double>(e);
+  }
+  const long double relative = static_cast<long double>(tau_r) * std::sqrt(bb);
+  const auto absolute = static_cast<long double>(tau_a);
+  return relative > absolute ? relative : absolute;
+}
+
+// The reported threshold against theta (see the file comment).
+inline ::testing::AssertionResult CheckThreshold(double reported,
+                                                 const std::vector<double>& b,
+                                                 double tau_r, double tau_a) {
+  const long double theta = Threshold(b, tau_r, tau_a);
+  const long double slack =
+      theta * static_cast<long double>(b.size() + 2) * 0x1p-52L;
+  if (!(std::fabs(static_cast<long double>(reported) - theta) <= slack)) {
+    return ::testing::AssertionFailure()
+           << "threshold " << reported << " != " << static_cast<double>(theta);
+  }
+  return ::testing::AssertionSuccess();
+}
+
+// The checks of the file comment, for a converged solve with the
+// tolerances tau_r and tau_a.
 template <class T>
 ::testing::AssertionResult CheckSolution(const Sparse& a, Kind kind,
                                          const std::vector<double>& b,
                                          const std::vector<double>& x,
                                          const std::vector<double>& exact,
-                                         double threshold) {
+                                         double tau_r, double tau_a) {
+  const long double threshold = Threshold(b, tau_r, tau_a);
   for (double v : x) {
     if (!std::isfinite(v)) {
       return ::testing::AssertionFailure() << "x is not finite";
@@ -354,13 +386,13 @@ template <class T>
   }
   const Residual res = ResidualOf(a, b, x);
   const long double bound =
-      (static_cast<long double>(threshold) *
-       (1.0L + (static_cast<long double>(a.n) * 0x1p-52L))) +
+      (threshold * (1.0L + (static_cast<long double>(a.n) * 0x1p-52L))) +
       (5.0L * static_cast<long double>(UnitRoundoff<T>()) * res.s);
   if (!(res.r <= bound)) {
     return ::testing::AssertionFailure()
            << "residual " << static_cast<double>(res.r) << " > "
-           << static_cast<double>(bound) << " (threshold " << threshold << ")";
+           << static_cast<double>(bound) << " (threshold "
+           << static_cast<double>(threshold) << ")";
   }
   long double ee = 0.0L;
   for (std::size_t i = 0; i < x.size(); ++i) {

@@ -12,15 +12,16 @@ statement: 'In a CUDA build, SolveKrylov (krylov.h, compiled by nvcc) solves wit
   (float): PCG on the SPD matrix with no preconditioner and with Jacobi on the left, GMRES(20)
   on the non-symmetric one with no preconditioner and with Jacobi on the right, and BiCGSTAB
   on it with no preconditioner and with Jacobi on the left, each solved once on the host and
-  once on the device, both converge, each solution meets the residual bound theta (1 + n 2^-52)
-  + 5 u S and the error bound ||x - x*||_2 <= bound R (1 + 2^-40) of the host claim, and the
-  two agree within the stated bound ||x_device - x_host||_2 <= bound (R_device + R_host)(1
-  + 2^-40), bound the closed-form bound of ||A^-1||_2. In every other build a solve whose
-  operator and vectors are in device memory returns kUnavailable without calling the operator
-  (imce.kernels.algebra.krylov.device). This passes on the RTX 3060 (CUDA 13.3, host compiler
-  g++-15, sm_86) in the cuda-gcc-debug and cuda-gcc-release presets, building and running
-  the node''s device test only. Iteration counts on the device are not claimed to equal the
-  host''s.'
+  once on the device, both converge, each reports the threshold theta = tau_r ||b||_2 that
+  the test computes in long double from tau_r and b (within (n + 2) 2^-52 relative), each
+  solution meets the residual bound theta (1 + n 2^-52) + 5 u S with that theta and the error
+  bound ||x - x*||_2 <= bound R (1 + 2^-40) of the host claim, and the two agree within the
+  stated bound ||x_device - x_host||_2 <= bound (R_device + R_host)(1 + 2^-40), bound the
+  closed-form bound of ||A^-1||_2. In every other build a solve whose operator and vectors
+  are in device memory returns kUnavailable without calling the operator (imce.kernels.algebra.krylov.device).
+  This passes on the RTX 3060 (CUDA 13.3, host compiler g++-15, sm_86) in the cuda-gcc-debug
+  and cuda-gcc-release presets, building and running the node''s device test only. Iteration
+  counts on the device are not claimed to equal the host''s.'
 status: proposed
 inputs:
 - kernels/algebra/krylov

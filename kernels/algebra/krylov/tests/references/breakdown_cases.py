@@ -5,14 +5,26 @@
 
 Runs the recurrences of BiCGSTAB, BiCGSTAB(2), CGS and TFQMR, as
 include/imce/kernels/algebra/krylov.h states them, on M_L A y = M_L b from
-y = 0 in exact rational arithmetic (Python fractions, standard library
-only, no IMCE code), for each case of the test, and checks:
+y = 0 (standard library only, no IMCE code), for each case of the test, and
+checks:
 
   * the method stops at the breakdown the test expects (the quantity it
     divides by is exactly 0), at the step given;
-  * every vector entry and every coefficient formed up to it is a dyadic
+  * every vector entry and every coefficient of BiCGSTAB, BiCGSTAB(2) and
+    CGS formed up to it, and of TFQMR every one that decides its
+    breakdowns (the vectors u, v, w, A u and the scalars rho, sigma,
+    alpha and beta), computed in exact rational arithmetic, is a dyadic
     rational whose numerator and denominator are below 2^20, so float and
-    double compute them exactly whatever the order of the operations;
+    double compute them exactly whatever the order of the operations; the
+    quasi-minimal-residual part of TFQMR (theta, tau, eta, d and its
+    iterate), which needs square roots and does not decide a breakdown,
+    is computed in 50-digit decimal arithmetic and is not exact in float
+    or double;
+  * the iterate y = x there (the solve starts from x = 0 without a right
+    preconditioner) equals the one written in CASES, which
+    breakdown_test.cc expects: exactly for BiCGSTAB, BiCGSTAB(2) and CGS,
+    and within 1e-40 for TFQMR, whose iterates are (2/3, -1/3) and
+    (-1/4, 7/6) to that accuracy;
   * the true residual b - A x of the iterate there is not 0 (so the solve
     reports the breakdown, not convergence), except for the case "judged",
     where its squared norm is 1/8 and every recursive residual norm checked
@@ -23,8 +35,16 @@ only, no IMCE code), for each case of the test, and checks:
 The cases were found by a search over small integer matrices with these
 recurrences. Exit status 0 when every check holds, 1 otherwise.
 """
+from decimal import Decimal as D, getcontext
 from fractions import Fraction as F
 import sys
+
+getcontext().prec = 50
+
+
+def dec(q):
+    """A Fraction as a 50-digit Decimal."""
+    return D(q.numerator) / D(q.denominator)
 
 
 class NotExact(Exception):
@@ -131,8 +151,11 @@ def cgs(b_op, c):
 
 
 def tfqmr(b_op, c):
-    """The u, v, w and rho recurrences, which decide the breakdowns (the
-    iterate's own scalars theta, tau and eta do not enter them)."""
+    """The u, v, w and rho recurrences, which decide the breakdowns, exactly;
+    and the quasi-minimal-residual part (theta, tau, eta, d and the iterate
+    y), which needs square roots and does not enter them, in 50-digit
+    decimal arithmetic. Returns (kind, half step, y as Decimals)."""
+    n = len(c)
     w = c[:]
     rh = c[:]
     u = c[:]
@@ -141,17 +164,29 @@ def tfqmr(b_op, c):
     rho = dot(rh, w)
     al = None
     exact(au, rho)
+    tau = dec(dot(c, c)).sqrt()
+    theta = eta = D(0)
+    d = [D(0)] * n
+    y = [D(0)] * n
     for m in range(12):
         if m % 2 == 0:
             sg = dot(v, rh)
             exact(sg)
             if sg == 0:
-                return "pivot", m
+                return "pivot", m, y
             al = rho / sg
             un = axpy(-al, v, u)
             exact(al, un)
         w = axpy(-al, au, w)
         exact(w)
+        # The common part of half step m (krylov.h, TfqmrState::Common).
+        scale_d = theta * theta / dec(al) * eta
+        d = [dec(ui) + scale_d * di for ui, di in zip(u, d)]
+        theta = dec(dot(w, w)).sqrt() / tau
+        cm = 1 / (1 + theta * theta).sqrt()
+        tau = tau * theta * cm
+        eta = cm * cm * dec(al)
+        y = [yi + eta * di for yi, di in zip(y, d)]
         if m % 2 == 0:
             u = un
             au = mv(b_op, u)
@@ -160,7 +195,7 @@ def tfqmr(b_op, c):
             rn = dot(w, rh)
             exact(rn)
             if rn == 0:
-                return "biorthogonality", m
+                return "biorthogonality", m, y
             beta = rn / rho
             rho = rn
             auo = au
@@ -168,7 +203,7 @@ def tfqmr(b_op, c):
             au = mv(b_op, u)
             v = axpy(1, au, scale(beta, axpy(1, auo, scale(beta, v))))
             exact(beta, u, au, v)
-    return None, 12
+    return None, 12, y
 
 
 def bicgstab_l(b_op, c, l=2):
@@ -237,36 +272,49 @@ def fr(rows):
     return [[F(e) for e in row] for row in rows]
 
 
-# (name, method, A, b, diagonal of M_L or None, expected kind, step)
+# (name, method, A, b, diagonal of M_L or None, expected kind, step, the
+# iterate y = x there, derived here and written into breakdown_test.cc)
 CASES = [
     ("later pivot", "bicgstab", [[-2, -2], [-2, -2]], [-2, 0], None,
-     "pivot", 1),
-    ("later pivot", "cgs", [[-2, -2], [-2, -2]], [-2, 0], None, "pivot", 1),
-    ("later pivot", "tfqmr", [[-2, -2], [-2, -2]], [-2, 0], None, "pivot", 2),
+     "pivot", 1,
+     [1, F(-1, 2)]),
+    ("later pivot", "cgs", [[-2, -2], [-2, -2]], [-2, 0], None, "pivot", 1,
+     [1, -1]),
+    ("later pivot", "tfqmr", [[-2, -2], [-2, -2]], [-2, 0], None, "pivot", 2,
+     [F(2, 3), F(-1, 3)]),
     ("later pivot", "bicgstab_l", [[-2, 0, 2], [2, 0, -2], [-1, -2, -1]],
-     [1, 0, 0], None, "pivot", (1, 0)),
+     [1, 0, 0], None, "pivot", (1, 0),
+     [F(-3, 4), F(5, 8), F(-1, 2)]),
     ("rhat^T r = 0", "bicgstab", [[1, 2, 0], [2, 1, 2], [1, -2, 1]],
-     [0, -1, 0], None, "biorthogonality", 1),
+     [0, -1, 0], None, "biorthogonality", 1,
+     [2, -1, -2]),
     ("rhat^T r = 0", "cgs", [[-2, -2], [0, -1]], [-1, -2], None,
-     "biorthogonality", 1),
+     "biorthogonality", 1,
+     [F(-1, 2), F(3, 2)]),
     ("rhat^T r = 0", "tfqmr", [[-2, -2], [0, -1]], [-1, -2], None,
-     "biorthogonality", 1),
+     "biorthogonality", 1,
+     [F(-1, 4), F(7, 6)]),
     ("rhat^T r = 0", "bicgstab_l", [[-1, -2, 2], [-1, -2, 2], [-1, 2, 2]],
-     [1, 0, 0], None, "biorthogonality", (1, 0)),
+     [1, 0, 0], None, "biorthogonality", (1, 0),
+     [-1, F(-1, 8), F(-3, 8)]),
     ("t^T s = 0", "bicgstab", [[-2, -2], [-2, 0]], [-2, 0], None,
-     "stabilisation", 0),
+     "stabilisation", 0,
+     [1, 0]),
     ("sigma_j = 0", "bicgstab_l", [[0, -1, 1], [0, 1, -1], [1, 2, -2]],
-     [0, 2, -2], None, "stabilisation", (0, 1)),
+     [0, 2, -2], None, "stabilisation", (0, 1),
+     [-4, 6, 6]),
     ("omega = 0", "bicgstab_l", [[1, -1, -2], [2, 0, -2], [2, -1, -1]],
-     [-1, -1, 0], None, "stabilisation-omega", (0, None)),
+     [-1, -1, 0], None, "stabilisation-omega", (0, None),
+     [1, 1, 1]),
     ("judged", "bicgstab", [[-2, 2, 1], [2, 2, 0], [0, -2, 2]], [0, 0, -1],
-     [4, 4, F(1, 2)], "biorthogonality", 1),
+     [4, 4, F(1, 2)], "biorthogonality", 1,
+     [F(-1, 8), 0, F(-1, 2)]),
 ]
 
 
 def main():
     failures = 0
-    for name, method, a, b, ml, kind, step in CASES:
+    for name, method, a, b, ml, kind, step, iterate in CASES:
         a, b = fr(a), [F(e) for e in b]
         d = [F(1)] * len(b) if ml is None else [F(e) for e in ml]
         b_op = [[d[i] * a[i][j] for j in range(len(b))] for i in range(len(b))]
@@ -279,7 +327,7 @@ def main():
             elif method == "cgs":
                 got, at, y = cgs(b_op, c)
             elif method == "tfqmr":
-                got, at = tfqmr(b_op, c)
+                got, at, y = tfqmr(b_op, c)
             else:
                 got, at, y = bicgstab_l(b_op, c)
         except NotExact as e:
@@ -287,7 +335,18 @@ def main():
             failures += 1
             continue
         ok = got == kind and at == step
-        if y is not None:
+        print(f"     iterate {[str(e) for e in y]}")
+        expected = [F(e) for e in iterate]
+        if method == "tfqmr":
+            ok = ok and all(abs(yi - dec(e)) < D("1e-40")
+                            for yi, e in zip(y, expected))
+        else:
+            ok = ok and y == expected
+        if method == "tfqmr":
+            r = [dec(bi) - sum(dec(a[i][j]) * y[j] for j in range(len(y)))
+                 for i, bi in enumerate(b)]
+            ok = ok and sum(e * e for e in r) > 0
+        elif y is not None:
             r = axpy(-1, mv(a, y), b)
             rr = dot(r, r)
             if name == "judged":

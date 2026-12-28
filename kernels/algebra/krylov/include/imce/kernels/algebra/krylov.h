@@ -137,8 +137,9 @@
  *   1 to kMaxKrylovRestart for GMRES and flexible GMRES; an @f$l@f$
  *   outside 1 to kMaxBicgstabL for BiCGSTAB(l); two preconditioners for
  *   PCG, MINRES or SYMMLQ; @f$x@f$ and @f$b@f$ whose memory spans overlap;
- *   and an @f$x@f$ whose span overlaps memory @f$A@f$ or a preconditioner
- *   reads (LinearOperator::SharesMemoryWith());
+ *   an @f$x@f$ whose span overlaps memory @f$A@f$ or a preconditioner
+ *   reads (LinearOperator::SharesMemoryWith()); and an @f$x@f$ whose span
+ *   overlaps the KrylovReport;
  * - with ErrorCode::kShape an @f$A@f$ or a preconditioner that is not
  *   square of order @f$n@f$, and @f$b@f$ or @f$x@f$ of another extent;
  * - with ErrorCode::kMemoryAccess @f$b@f$, @f$x@f$ or a preconditioner in
@@ -180,6 +181,7 @@
 
 #include <cmath>
 #include <cstdint>
+#include <functional>
 #include <limits>
 #include <span>
 #include <utility>
@@ -1306,9 +1308,9 @@ template <OperatorScalar T>
   const ArrayView<T, 1> p = w.s(5);
   const ArrayView<T, 1> v = w.s(6);
   const ArrayView<T, 1> t = w.s(7);
+  o.Zero(y);  // before StartB: a breakdown there must find no stale y
   const double target = eta * StartB<T>(o, c, w, r);
   o.Assign(r, rhat);
-  o.Zero(y);
   o.Zero(p);
   o.Zero(v);
   double rho_prev = 1.0;
@@ -1543,9 +1545,9 @@ template <OperatorScalar T>
                                       double eta) noexcept {
   Ops<T> o(c, w);
   BicgstabLState<T> st{&o, &c, &w, c.parameter};
+  o.Zero(w.s(2));  // before StartB: a breakdown there must find no stale y
   const double target = eta * StartB<T>(o, c, w, st.r(0));
   o.Assign(st.r(0), w.s(1));
-  o.Zero(w.s(2));
   o.Zero(st.u(0));
   while (!o.bad() && c.Iterate()) {
     st.Bicg();
@@ -1583,9 +1585,9 @@ template <OperatorScalar T>
   const ArrayView<T, 1> p = w.s(6);
   const ArrayView<T, 1> q = w.s(7);
   const ArrayView<T, 1> v = w.s(8);
+  o.Zero(y);  // before StartB: a breakdown there must find no stale y
   const double target = eta * StartB<T>(o, c, w, r);
   o.Assign(r, rhat);
-  o.Zero(y);
   o.Zero(p);
   o.Zero(q);
   double rho_prev = 0.0;
@@ -1733,11 +1735,11 @@ template <OperatorScalar T>
                                   double eta) noexcept {
   Ops<T> o(c, w);
   TfqmrState<T> st{&o, &w};
+  o.Zero(w.s(2));  // before StartB: a breakdown there must find no stale y
   st.tau = StartB<T>(o, c, w, w.s(0));
   const double target = eta * st.tau;
   o.Assign(w.s(0), w.s(1));
   o.Assign(w.s(0), w.s(5));
-  o.Zero(w.s(2));
   o.Zero(w.s(9));
   o.B(w.s(5), w.s(8));
   o.Assign(w.s(8), w.s(7));
@@ -1750,6 +1752,9 @@ template <OperatorScalar T>
     const double bound = st.Common(m);
     if (!o.bad() && bound <= target) {
       return FinishB<T>(o, c, w, w.s(2), Ended::kTarget);
+    }
+    if (c.AtLimit()) {
+      break;  // no application of A for a half step that cannot start
     }
     st.Advance(even);
   }
@@ -1807,12 +1812,13 @@ template <OperatorScalar T>
     return Status(ErrorCode::kInvalidArgument,
                   "a KrylovMethod outside its enumerators");
   }
-  Status tolerance = CheckTolerance(options.relative_tolerance);
-  if (tolerance.ok()) {
-    tolerance = CheckTolerance(options.absolute_tolerance);
+  if (Status relative = CheckTolerance(options.relative_tolerance);
+      !relative.ok()) {
+    return relative;
   }
-  if (!tolerance.ok()) {
-    return tolerance;
+  if (Status absolute = CheckTolerance(options.absolute_tolerance);
+      !absolute.ok()) {
+    return absolute;
   }
   if (options.max_iterations < 0) {
     return Status(ErrorCode::kInvalidArgument,
@@ -1886,6 +1892,29 @@ template <OperatorScalar T>
                   "x must not share memory with what an operator reads");
   }
   return Status::Ok();
+}
+
+/**
+ * @brief Whether the memory span of `x` overlaps `report`.
+ * @tparam T An OperatorScalar.
+ * @param[in] x @f$x@f$.
+ * @param[in] report The report.
+ * @return `true` when they share a byte.
+ * @ingroup imce_kernels
+ */
+template <OperatorScalar T>
+[[nodiscard]] bool OverlapsReport(const ArrayView<T, 1>& x,
+                                  const KrylovReport& report) noexcept {
+  const index_t span = x.layout().required_span();
+  if (span == 0) {
+    return false;
+  }
+  const auto* first = static_cast<const void*>(x.data());
+  const auto* end = static_cast<const void*>(x.data() + span);
+  const auto* report_first = static_cast<const void*>(&report);
+  const auto* report_end = static_cast<const void*>(&report + 1);
+  const std::less<> less;
+  return less(first, report_end) && less(report_first, end);
 }
 
 /**
@@ -2031,8 +2060,10 @@ template <OperatorScalar T>
   if (!applied.ok()) {
     return applied;
   }
+  // A named copy: nvcc allows no init-capture in a host-device lambda.
+  const ArrayView<T, 1> r = w.r.view();
   Result<double> sum = ParallelReduce(
-      c.space, c.n, {}, [r = w.r.view()] IMCE_HOST_DEVICE(index_t i) -> double {
+      c.space, c.n, {}, [=] IMCE_HOST_DEVICE(index_t i) -> double {
         return static_cast<double>(r(i)) * static_cast<double>(r(i));
       });
   if (!sum.ok()) {
@@ -2082,10 +2113,10 @@ template <OperatorScalar T>
     ++report.cycles;
     Ops<T> o(c, w);
     o.Zero(w.e.view());
-    Result<Cycle> cycle = o.End(Ended::kTarget);
-    if (cycle.ok()) {
-      cycle = RunCycle<T>(method, c, w, report.threshold / norm);
-    }
+    Result<Cycle> zeroed = o.End(Ended::kTarget);
+    Result<Cycle> cycle =
+        zeroed.ok() ? RunCycle<T>(method, c, w, report.threshold / norm)
+                    : std::move(zeroed);
     if (cycle.ok()) {
       o.Update(1.0, w.e.view(), 1.0, x);
       Result<Cycle> added = o.End(Ended::kTarget);
@@ -2143,12 +2174,17 @@ template <OperatorScalar T>
                                  const ArrayView<T, 1>& x,
                                  const KrylovOptions<T>& options,
                                  KrylovReport& report) noexcept {
-  Status checked = internal_krylov::CheckOptions<T>(options);
-  if (checked.ok()) {
-    checked = internal_krylov::CheckOperands<T>(a, b, x, options);
-  }
-  if (!checked.ok()) {
+  if (Status checked = internal_krylov::CheckOptions<T>(options);
+      !checked.ok()) {
     return checked;
+  }
+  if (Status checked = internal_krylov::CheckOperands<T>(a, b, x, options);
+      !checked.ok()) {
+    return checked;
+  }
+  if (internal_krylov::OverlapsReport<T>(x, report)) {
+    return Status(ErrorCode::kInvalidArgument,
+                  "x must not share memory with the report");
   }
   const index_t n = a.rows();
   const KrylovMethod method = options.method;
@@ -2164,27 +2200,29 @@ template <OperatorScalar T>
       n,  options.max_iterations, parameter,     &local};
   internal_krylov::Work<T> w;
   Result<Array<T, 1>> r = internal_krylov::Vector<T>(c.space, n);
-  Result<double> norm =
-      r.ok() ? Result<double>(0.0) : Result<double>(r.status());
-  if (r.ok()) {
-    w.r = std::move(r).value();
-    internal_krylov::Ops<T> o(c, w);
-    const double bnorm = o.Norm(b);
-    norm =
-        o.End(internal_krylov::Ended::kTarget).ok()
-            ? internal_krylov::TrueResidual<T>(c, w, b, x)
-            : Result<double>(o.End(internal_krylov::Ended::kTarget).status());
-    const double relative = options.relative_tolerance * bnorm;
-    local.threshold = relative > options.absolute_tolerance
-                          ? relative
-                          : options.absolute_tolerance;
+  if (!r.ok()) {
+    report = local;
+    return r.status();
   }
-  Status solved = norm.ok() ? Status::Ok() : norm.status();
-  if (norm.ok()) {
-    local.initial_residual_norm = *norm;
-    local.residual_norm = *norm;
-    solved = internal_krylov::Cycles<T>(method, c, w, b, x, *norm);
+  w.r = std::move(r).value();
+  internal_krylov::Ops<T> o(c, w);
+  const double bnorm = o.Norm(b);
+  const double relative = options.relative_tolerance * bnorm;
+  local.threshold = relative > options.absolute_tolerance
+                        ? relative
+                        : options.absolute_tolerance;
+  Result<internal_krylov::Cycle> measured =
+      o.End(internal_krylov::Ended::kTarget);
+  Result<double> norm = measured.ok()
+                            ? internal_krylov::TrueResidual<T>(c, w, b, x)
+                            : Result<double>(measured.status());
+  if (!norm.ok()) {
+    report = local;
+    return norm.status();
   }
+  local.initial_residual_norm = *norm;
+  local.residual_norm = *norm;
+  const Status solved = internal_krylov::Cycles<T>(method, c, w, b, x, *norm);
   report = local;
   return solved;
 }
