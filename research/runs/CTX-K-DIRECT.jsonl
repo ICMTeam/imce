@@ -6,3 +6,5 @@
 {"commit": "fe2b906ba8c09a69d82fe385d33f8e046d816ae1", "context": "CTX-K-DIRECT", "event": "evidence:pass", "note": "EVD-DIRECT-DEBUG-CLANG-3 test by claude", "time": "2026-12-28T13:52:41+00:00"}
 {"commit": "e079b94269cc2c457d2058ab363ab864480e5e01", "context": "CTX-K-DIRECT", "event": "evidence:pass", "note": "EVD-DIRECT-RELEASE-GCC-3 test by claude", "time": "2026-12-28T14:13:14+00:00"}
 {"commit": "d3e642a9ebc398f6880f1ec95a19bbf5424c891a", "context": "CTX-K-DIRECT", "event": "evidence:pass", "note": "EVD-DIRECT-RELEASE-CLANG-3 test by claude", "time": "2026-12-28T14:34:20+00:00"}
+{"commit": "32dfec650e42ebc8a7f84257eb914327ae681bf5", "context": "CTX-K-DIRECT", "event": "claim:seal", "note": "CLM-DIRECT-SOLVES", "time": "2026-12-28T14:34:44+00:00"}
+{"commit": "32dfec650e42ebc8a7f84257eb914327ae681bf5", "context": "CTX-K-DIRECT", "event": "glue", "manifest_hash": "b4b9a23ff51df47bf2a72978d344347e77c6fc7e3ede6b2903ac17d066e5f7e4", "time": "2026-12-28T14:34:48+00:00"}
