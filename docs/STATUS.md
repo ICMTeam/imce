@@ -6,18 +6,18 @@ Updated 2026-12-28 · target IMCE v1.0 by 2027-07-11 (195 calendar days left)
 
 | Measure | Value |
 |---|---|
-| Work glued | 119.5 of 394 node-days (30 %) |
-| Nodes glued | 55 of 145 |
-| Remaining critical path | 65 node-days |
-| Remaining work over 3 parallel lanes | 91.5 days |
-| Forecast | on track (91.5 of 195 days, node-day estimates) |
+| Work glued | 123 of 394 node-days (31 %) |
+| Nodes glued | 56 of 145 |
+| Remaining critical path | 64.5 node-days |
+| Remaining work over 3 parallel lanes | 90.3 days |
+| Forecast | on track (90.3 of 195 days, node-day estimates) |
 
 ## Gates
 
 | Gate | Date | Cover | Nodes glued | Passed |
 |---|---|---|---|---|
 | M0 Foundation layer, contracts, references and trusted workflow | 2027-01-17 | COV-M0 | 29/33 | no |
-| M1 Kernels I: meshes, quadrature, algebra and optimisation | 2027-02-14 | COV-M1 | 8/18 | no |
+| M1 Kernels I: meshes, quadrature, algebra and optimisation | 2027-02-14 | COV-M1 | 9/18 | no |
 | M2 Kernels II: bases and spatial discretisations in 1D to 3D | 2027-03-14 | COV-M2 | 3/14 | no |
 | M3 Kernels III: time integration and device-resident kernels | 2027-03-28 | COV-M3 | 2/12 | no |
 | M4 Kernels IV: estimation, adaptivity, multiscale, reduction and uncertainty | 2027-04-25 | COV-M4 | 3/13 | no |
@@ -102,7 +102,7 @@ Updated 2026-12-28 · target IMCE v1.0 by 2027-07-11 (195 calendar days left)
 | CTX-K-DIRECT | M1 | 3 | ✅ glued | kernels.algebra: direct solves with automatic method choice |
 | CTX-K-FDM | M2 | 3.5 | · planned | kernels.space: finite differences in 1D to 3D |
 | CTX-K-FVM | M2 | 4 | · planned | kernels.space: finite volumes, reconstruction, limiters and Riemann fluxes |
-| CTX-K-KRYLOV | M1 | 3.5 | · planned | kernels.algebra: Krylov solvers |
+| CTX-K-KRYLOV | M1 | 3.5 | ✅ glued | kernels.algebra: Krylov solvers |
 | CTX-K-EIGEN | M1 | 3 | · planned | kernels.algebra: large eigenproblems |
 | CTX-K-NONLINEAR | M1 | 3.5 | · planned | kernels.algebra: nonlinear solvers |
 | CTX-K-OPTIMIZE | M1 | 3.5 | · planned | kernels.optimize: optimisation |
@@ -178,35 +178,35 @@ Updated 2026-12-28 · target IMCE v1.0 by 2027-07-11 (195 calendar days left)
 
 ## Critical path
 
-CTX-K-KRYLOV → CTX-K-NONLINEAR → CTX-K-TIME-RK → CTX-K-TIME-EXP → CTX-K-TIME-MULTIRATE → CTX-S-ODE-2 → CTX-S-MULTISCALE → CTX-GATE-M5 → CTX-E-CATALOG-2 → CTX-E-SELECT-2 → CTX-E-RUN-2 → CTX-GATE-M6 → CTX-WEB-ODE → CTX-WEB-ELLIPTIC → CTX-WEB-SPACETIME → CTX-WEB-KINETIC → CTX-WEB-2 → CTX-GATE-M7 → CTX-H1-HELDOUT → CTX-H3-DOCS → CTX-H5-DOCS → CTX-H4-RELEASE
+CTX-K-MESH-SIMPLEX → CTX-K-FEM → CTX-K-DG → CTX-K-ESTIMATE-2 → CTX-K-ADAPT → CTX-S-MULTISCALE → CTX-GATE-M5 → CTX-E-CATALOG-2 → CTX-E-SELECT-2 → CTX-E-RUN-2 → CTX-GATE-M6 → CTX-WEB-ODE → CTX-WEB-ELLIPTIC → CTX-WEB-SPACETIME → CTX-WEB-KINETIC → CTX-WEB-2 → CTX-GATE-M7 → CTX-H1-HELDOUT → CTX-H3-DOCS → CTX-H5-DOCS → CTX-H4-RELEASE
 
 ## Next
 
-- start CTX-K-KRYLOV (M1): kernels.algebra: Krylov solvers
 - start CTX-K-MESH-SIMPLEX (M1): kernels.mesh: simplicial and unstructured meshes
 - start CTX-K-BASIS (M2): kernels.space: function bases, projection and filters
+- start CTX-K-NONLINEAR (M1): kernels.algebra: nonlinear solvers
+- start CTX-K-PRECOND (M1): kernels.algebra: preconditioners
 - start CTX-K-FDM (M2): kernels.space: finite differences in 1D to 3D
 - start CTX-K-AP-COMPOSITIONS (M3): Explicit, IMEX and diffusion-AP compositions
+- start CTX-K-EIGEN (M1): kernels.algebra: large eigenproblems
 - start CTX-E-SELECT-QOI (M6): QoI-driven selection and contracts v0.2
-- start CTX-S-COMMON (M5): solvers.common: extraction and replay of A-C
-- start CTX-F-DATAIO (M0): foundation.io: array, field, mesh and checkpoint files
 
 ## Recent events
 
 | Time | Event | Node | Note |
 |---|---|---|---|
-| 2026-12-28T17:49:40+00:00 | glue | CTX-K-MESH-GRID | c35a68c91932e1b36d270def6a2ba3a3fd2ce61bcbaba4339e95ca639c8cad65 |
-| 2026-12-28T17:49:38+00:00 | claim:seal | CTX-K-MESH-GRID | CLM-MESH-GRID-BOUNDARY |
-| 2026-12-28T17:49:38+00:00 | claim:seal | CTX-K-MESH-GRID | CLM-MESH-GRID-TENSOR |
-| 2026-12-28T17:45:42+00:00 | evidence:pass | CTX-K-MESH-GRID | EVD-MESH-GRID-RELEASE-CLANG-5 test by claude |
-| 2026-12-28T17:24:42+00:00 | evidence:pass | CTX-K-MESH-GRID | EVD-MESH-GRID-RELEASE-GCC-5 test by claude |
-| 2026-12-28T17:04:17+00:00 | evidence:pass | CTX-K-MESH-GRID | EVD-MESH-GRID-DEBUG-CLANG-5 test by claude |
-| 2026-12-28T16:34:26+00:00 | evidence:pass | CTX-K-MESH-GRID | EVD-MESH-GRID-DEBUG-GCC-5 test by claude |
-| 2026-12-28T16:12:17+00:00 | evidence:pass | CTX-K-MESH-GRID | EVD-MESH-GRID-REVIEW-5 review by codex |
-| 2026-12-28T16:01:03+00:00 | status:active | CTX-K-MESH-GRID |  |
-| 2026-12-28T15:50:53+00:00 | glue | CTX-SCOPE-2 | 70d6906fd95485b37b531af63839e029904c1990c859320c4725d8aeb82d2dda |
-| 2026-12-28T15:50:52+00:00 | claim:seal | CTX-SCOPE-2 | CLM-SCOPE2-PORTMAP |
-| 2026-12-28T15:50:51+00:00 | claim:seal | CTX-SCOPE-2 | CLM-SCOPE2-MANIFEST |
-| 2026-12-28T15:50:51+00:00 | evidence:pass | CTX-SCOPE-2 | EVD-SCOPE2-REVIEW-47 review by codex |
-| 2026-12-28T15:48:39+00:00 | claim:seal | CTX-SCOPE-2 | CLM-SCOPE2-PORTMAP |
-| 2026-12-28T15:48:38+00:00 | claim:seal | CTX-SCOPE-2 | CLM-SCOPE2-MANIFEST |
+| 2026-12-28T23:03:01+00:00 | glue | CTX-K-KRYLOV | ca9802a2e46abacf16707ec3b0c0798904a3355df379cbb3724251ac813d3f67 |
+| 2026-12-28T23:02:54+00:00 | claim:seal | CTX-K-KRYLOV | CLM-KRYLOV-DEVICE |
+| 2026-12-28T23:02:53+00:00 | claim:seal | CTX-K-KRYLOV | CLM-KRYLOV-METHODS |
+| 2026-12-28T23:02:42+00:00 | evidence:pass | CTX-K-KRYLOV | EVD-KRYLOV-RELEASE-CLANG-2 test by claude |
+| 2026-12-28T22:40:39+00:00 | evidence:pass | CTX-K-KRYLOV | EVD-KRYLOV-RELEASE-GCC-1 test by claude |
+| 2026-12-28T22:36:18+00:00 | evidence:pass | CTX-K-KRYLOV | EVD-KRYLOV-DEBUG-CLANG-1 test by claude |
+| 2026-12-28T21:27:19+00:00 | evidence:pass | CTX-K-KRYLOV | EVD-KRYLOV-DEBUG-GCC-2 test by claude |
+| 2026-12-28T20:37:25+00:00 | evidence:pass | CTX-K-KRYLOV | EVD-KRYLOV-DEVICE-3 device by claude |
+| 2026-12-28T20:36:04+00:00 | evidence:pass | CTX-K-KRYLOV | EVD-KRYLOV-REVIEW-5 review by codex |
+| 2026-12-28T20:32:35+00:00 | evidence:fail | CTX-K-KRYLOV | EVD-KRYLOV-REVIEW-4 review by codex |
+| 2026-12-28T20:25:35+00:00 | evidence:fail | CTX-K-KRYLOV | EVD-KRYLOV-REVIEW-3 review by codex |
+| 2026-12-28T20:23:43+00:00 | evidence:pass | CTX-K-KRYLOV | EVD-KRYLOV-RELEASE-CLANG-1 test by claude |
+| 2026-12-28T20:04:35+00:00 | evidence:fail | CTX-K-KRYLOV | EVD-KRYLOV-REVIEW-2 review by codex |
+| 2026-12-28T20:02:17+00:00 | evidence:pass | CTX-K-KRYLOV | EVD-KRYLOV-DEVICE-2 device by claude |
+| 2026-12-28T20:00:18+00:00 | evidence:pass | CTX-K-KRYLOV | EVD-KRYLOV-DEBUG-GCC-1 test by claude |
