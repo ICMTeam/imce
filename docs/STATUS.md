@@ -6,18 +6,18 @@ Updated 2026-12-28 · target IMCE v1.0 by 2027-07-11 (195 calendar days left)
 
 | Measure | Value |
 |---|---|
-| Work glued | 113 of 394 node-days (29 %) |
-| Nodes glued | 53 of 145 |
+| Work glued | 116 of 394 node-days (29 %) |
+| Nodes glued | 54 of 145 |
 | Remaining critical path | 68 node-days |
-| Remaining work over 3 parallel lanes | 93.7 days |
-| Forecast | on track (93.7 of 195 days, node-day estimates) |
+| Remaining work over 3 parallel lanes | 92.7 days |
+| Forecast | on track (92.7 of 195 days, node-day estimates) |
 
 ## Gates
 
 | Gate | Date | Cover | Nodes glued | Passed |
 |---|---|---|---|---|
 | M0 Foundation layer, contracts, references and trusted workflow | 2027-01-17 | COV-M0 | 29/33 | no |
-| M1 Kernels I: meshes, quadrature, algebra and optimisation | 2027-02-14 | COV-M1 | 6/18 | no |
+| M1 Kernels I: meshes, quadrature, algebra and optimisation | 2027-02-14 | COV-M1 | 7/18 | no |
 | M2 Kernels II: bases and spatial discretisations in 1D to 3D | 2027-03-14 | COV-M2 | 3/14 | no |
 | M3 Kernels III: time integration and device-resident kernels | 2027-03-28 | COV-M3 | 2/12 | no |
 | M4 Kernels IV: estimation, adaptivity, multiscale, reduction and uncertainty | 2027-04-25 | COV-M4 | 3/13 | no |
@@ -99,7 +99,7 @@ Updated 2026-12-28 · target IMCE v1.0 by 2027-07-11 (195 calendar days left)
 | CTX-F-SPARSE | M0 | 5 | ✅ glued | foundation.sparse: formats and Sparse BLAS on host and device |
 | CTX-F-FACTOR | M0 | 4.5 | ✅ glued | foundation.linalg: dense factorisations, least squares, SVD and eigenvalues |
 | CTX-K-LINOP | M1 | 2 | ✅ glued | kernels.algebra: linear operator interface |
-| CTX-K-DIRECT | M1 | 3 | · planned | kernels.algebra: direct solves with automatic method choice |
+| CTX-K-DIRECT | M1 | 3 | ✅ glued | kernels.algebra: direct solves with automatic method choice |
 | CTX-K-FDM | M2 | 3.5 | · planned | kernels.space: finite differences in 1D to 3D |
 | CTX-K-FVM | M2 | 4 | · planned | kernels.space: finite volumes, reconstruction, limiters and Riemann fluxes |
 | CTX-K-KRYLOV | M1 | 3.5 | · planned | kernels.algebra: Krylov solvers |
@@ -187,30 +187,30 @@ CTX-K-MESH-GRID → CTX-K-MESH-SIMPLEX → CTX-K-FEM → CTX-K-DG → CTX-K-ESTI
 ## Next
 
 - start CTX-K-KRYLOV (M1): kernels.algebra: Krylov solvers
-- start CTX-K-DIRECT (M1): kernels.algebra: direct solves with automatic method choice
 - start CTX-K-BASIS (M2): kernels.space: function bases, projection and filters
 - start CTX-K-AP-COMPOSITIONS (M3): Explicit, IMEX and diffusion-AP compositions
 - start CTX-E-SELECT-QOI (M6): QoI-driven selection and contracts v0.2
 - start CTX-S-COMMON (M5): solvers.common: extraction and replay of A-C
 - start CTX-F-DATAIO (M0): foundation.io: array, field, mesh and checkpoint files
 - start CTX-F-PERF (M0): Profiling, tracing and performance benchmarks
+- start CTX-E-LEARNED (M6): engine.select: learned strategy predictors in production
 
 ## Recent events
 
 | Time | Event | Node | Note |
 |---|---|---|---|
+| 2026-12-28T14:34:48+00:00 | glue | CTX-K-DIRECT | b4b9a23ff51df47bf2a72978d344347e77c6fc7e3ede6b2903ac17d066e5f7e4 |
+| 2026-12-28T14:34:44+00:00 | claim:seal | CTX-K-DIRECT | CLM-DIRECT-SOLVES |
+| 2026-12-28T14:34:20+00:00 | evidence:pass | CTX-K-DIRECT | EVD-DIRECT-RELEASE-CLANG-3 test by claude |
+| 2026-12-28T14:13:14+00:00 | evidence:pass | CTX-K-DIRECT | EVD-DIRECT-RELEASE-GCC-3 test by claude |
+| 2026-12-28T13:52:41+00:00 | evidence:pass | CTX-K-DIRECT | EVD-DIRECT-DEBUG-CLANG-3 test by claude |
+| 2026-12-28T13:22:53+00:00 | evidence:pass | CTX-K-DIRECT | EVD-DIRECT-DEBUG-GCC-3 test by claude |
+| 2026-12-28T12:55:10+00:00 | evidence:pass | CTX-K-DIRECT | EVD-DIRECT-REVIEW-3 review by codex |
+| 2026-12-28T12:40:41+00:00 | evidence:fail | CTX-K-DIRECT | EVD-DIRECT-REVIEW-2 review by codex |
+| 2026-12-28T12:16:57+00:00 | evidence:fail | CTX-K-DIRECT | EVD-DIRECT-REVIEW-1 review by codex |
+| 2026-12-28T05:14:32+00:00 | status:active | CTX-K-DIRECT |  |
 | 2026-12-28T03:28:21+00:00 | glue | CTX-K-QUAD-2 | 0991e542037df7404d1002dec5299e4fb4215f264f88c3ce4660edb6232a7650 |
 | 2026-12-28T03:28:15+00:00 | claim:seal | CTX-K-QUAD-2 | CLM-QUAD2-INDEPENDENT |
 | 2026-12-28T03:28:15+00:00 | claim:seal | CTX-K-QUAD-2 | CLM-QUAD2-RULES |
 | 2026-12-28T03:27:53+00:00 | evidence:pass | CTX-K-QUAD-2 | EVD-QUAD2-RELEASE-CLANG-3 test by claude |
 | 2026-12-28T03:07:27+00:00 | evidence:pass | CTX-K-QUAD-2 | EVD-QUAD2-RELEASE-GCC-3 test by claude |
-| 2026-12-28T02:47:25+00:00 | evidence:pass | CTX-K-QUAD-2 | EVD-QUAD2-DEBUG-CLANG-3 test by claude |
-| 2026-12-28T02:18:33+00:00 | evidence:pass | CTX-K-QUAD-2 | EVD-QUAD2-DEBUG-GCC-3 test by claude |
-| 2026-12-28T01:50:30+00:00 | evidence:pass | CTX-K-QUAD-2 | EVD-QUAD2-REVIEW-4 review by codex |
-| 2026-12-28T01:46:03+00:00 | evidence:fail | CTX-K-QUAD-2 | EVD-QUAD2-REVIEW-3 review by codex |
-| 2026-12-28T01:33:42+00:00 | evidence:fail | CTX-K-QUAD-2 | EVD-QUAD2-REVIEW-2 review by codex |
-| 2026-12-28T01:15:16+00:00 | evidence:fail | CTX-K-QUAD-2 | EVD-QUAD2-REVIEW-1 review by codex |
-| 2026-12-27T22:51:23+00:00 | status:active | CTX-K-QUAD-2 |  |
-| 2026-12-27T22:40:20+00:00 | status:blocked | CTX-K-MESH-GRID | Lead decision needed (review finding F3, returned by Codex reviews 1-3): docs/PL |
-| 2026-12-27T21:18:13+00:00 | glue | CTX-K-PHASE-SPACE | 46848946445aaf10e4b2bc90ef1c0e551ba07a57d5572a0ba503eb7e8eaf0ca9 |
-| 2026-12-27T21:18:11+00:00 | claim:seal | CTX-K-PHASE-SPACE | CLM-PHASE-SPACE-TRANSPORT |
