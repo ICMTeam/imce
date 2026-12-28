@@ -199,18 +199,18 @@ CTX-K-MESH-GRID → CTX-K-MESH-SIMPLEX → CTX-K-FEM → CTX-K-DG → CTX-K-ESTI
 
 | Time | Event | Node | Note |
 |---|---|---|---|
-| 2026-12-28T14:34:48+00:00 | glue | CTX-K-DIRECT | b4b9a23ff51df47bf2a72978d344347e77c6fc7e3ede6b2903ac17d066e5f7e4 |
-| 2026-12-28T14:34:44+00:00 | claim:seal | CTX-K-DIRECT | CLM-DIRECT-SOLVES |
-| 2026-12-28T14:34:20+00:00 | evidence:pass | CTX-K-DIRECT | EVD-DIRECT-RELEASE-CLANG-3 test by claude |
-| 2026-12-28T14:13:14+00:00 | evidence:pass | CTX-K-DIRECT | EVD-DIRECT-RELEASE-GCC-3 test by claude |
-| 2026-12-28T13:52:41+00:00 | evidence:pass | CTX-K-DIRECT | EVD-DIRECT-DEBUG-CLANG-3 test by claude |
-| 2026-12-28T13:22:53+00:00 | evidence:pass | CTX-K-DIRECT | EVD-DIRECT-DEBUG-GCC-3 test by claude |
-| 2026-12-28T12:55:10+00:00 | evidence:pass | CTX-K-DIRECT | EVD-DIRECT-REVIEW-3 review by codex |
-| 2026-12-28T12:40:41+00:00 | evidence:fail | CTX-K-DIRECT | EVD-DIRECT-REVIEW-2 review by codex |
-| 2026-12-28T12:16:57+00:00 | evidence:fail | CTX-K-DIRECT | EVD-DIRECT-REVIEW-1 review by codex |
-| 2026-12-28T05:14:32+00:00 | status:active | CTX-K-DIRECT |  |
-| 2026-12-28T03:28:21+00:00 | glue | CTX-K-QUAD-2 | 0991e542037df7404d1002dec5299e4fb4215f264f88c3ce4660edb6232a7650 |
-| 2026-12-28T03:28:15+00:00 | claim:seal | CTX-K-QUAD-2 | CLM-QUAD2-INDEPENDENT |
-| 2026-12-28T03:28:15+00:00 | claim:seal | CTX-K-QUAD-2 | CLM-QUAD2-RULES |
-| 2026-12-28T03:27:53+00:00 | evidence:pass | CTX-K-QUAD-2 | EVD-QUAD2-RELEASE-CLANG-3 test by claude |
-| 2026-12-28T03:07:27+00:00 | evidence:pass | CTX-K-QUAD-2 | EVD-QUAD2-RELEASE-GCC-3 test by claude |
+| 2026-12-28T15:50:53+00:00 | glue | CTX-SCOPE-2 | 70d6906fd95485b37b531af63839e029904c1990c859320c4725d8aeb82d2dda |
+| 2026-12-28T15:50:52+00:00 | claim:seal | CTX-SCOPE-2 | CLM-SCOPE2-PORTMAP |
+| 2026-12-28T15:50:51+00:00 | claim:seal | CTX-SCOPE-2 | CLM-SCOPE2-MANIFEST |
+| 2026-12-28T15:50:51+00:00 | evidence:pass | CTX-SCOPE-2 | EVD-SCOPE2-REVIEW-47 review by codex |
+| 2026-12-28T15:48:39+00:00 | claim:seal | CTX-SCOPE-2 | CLM-SCOPE2-PORTMAP |
+| 2026-12-28T15:48:38+00:00 | claim:seal | CTX-SCOPE-2 | CLM-SCOPE2-MANIFEST |
+| 2026-12-28T15:47:52+00:00 | evidence:pass | CTX-SCOPE-2 | EVD-SCOPE2-REVIEW-46 review by codex |
+| 2026-12-28T15:43:06+00:00 | evidence:pass | CTX-SCOPE-2 | EVD-SCOPE2-PORTMAP-45 test by claude |
+| 2026-12-28T15:42:44+00:00 | evidence:pass | CTX-SCOPE-2 | EVD-SCOPE2-MUTANTS-44 test by claude |
+| 2026-12-28T15:42:16+00:00 | evidence:pass | CTX-SCOPE-2 | EVD-SCOPE2-CTEST-43 test by claude |
+| 2026-12-28T15:41:28+00:00 | glue | CTX-OS | aa6f344e77c0d7b47c8d852de748a9dc7a11888179a623e83e0469cd96197f57 |
+| 2026-12-28T15:41:27+00:00 | claim:seal | CTX-OS | CLM-OS-VALID |
+| 2026-12-28T15:41:27+00:00 | claim:seal | CTX-OS | CLM-OS-REFUSALS |
+| 2026-12-28T15:41:26+00:00 | claim:seal | CTX-OS | CLM-OS-CI |
+| 2026-12-28T15:41:22+00:00 | evidence:pass | CTX-OS | EVD-OS-REVIEW-145 review by codex |
