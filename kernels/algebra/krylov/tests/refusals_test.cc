@@ -325,6 +325,7 @@ TYPED_TEST(KrylovRefusals, VectorsInAnotherSpace) {
   const auto before = BitPatterns(memory.data(), kOrder);
   ExpectRefused<T>(f.a, device, f.x.view(), KrylovOptions<T>{},
                    ErrorCode::kMemoryAccess, {&f.a_calls});
+  EXPECT_EQ(BitPatterns(memory.data(), kOrder), before);  // after b's refusal
   ExpectRefused<T>(f.a, f.b.view(), device, KrylovOptions<T>{},
                    ErrorCode::kMemoryAccess, {&f.a_calls});
   EXPECT_EQ(memory, std::vector<T>(kOrder, T{0}));

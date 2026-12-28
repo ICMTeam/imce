@@ -1,0 +1,25 @@
+kind: Evidence
+id: EVD-KRYLOV-REVIEW-4
+type: review
+by: codex
+verdict: fail
+commit: 87b844275999d34faca178f28070e2530544f233
+command: tools/imce-os review CTX-K-KRYLOV --notes notes-4.md
+recorded_at: '2026-12-28T20:32:34+00:00'
+sources:
+- path: research/evidence/files/CTX-K-KRYLOV/review-87b8442.md
+  sha256: 067513f0ad9a34a684748cf0cb3f1f69ddeef6fd4f250e9280f9bdab4fa7e58b
+tested_inputs:
+  kernels/algebra/krylov: a8756ed48ac7b523366386c7f1ae50c44eb26d3b40b6977027d23ce786655131
+  kernels/time/semidiscrete: 9c0fedb4e1d1191090333e25290ece6d392ced6ac08f4e6bdc4e51e03f3d46c0
+  benchmarks/references/C/expected.json: c382910f42a05ec3b33c6583f71523c3ab12e9735e1bbb0555480160b21c13a7
+supports:
+- CLM-KRYLOV-METHODS
+- CLM-KRYLOV-DEVICE
+claim_specs:
+  CLM-KRYLOV-METHODS: a88bc01f4a35c08d94b1ca63faeba9f2da68e5630c097c13149eecad1098484a
+  CLM-KRYLOV-DEVICE: d558211ab5f844b7fdd035025571165edd07edb035b4e704664feb1962749af8
+input_exports:
+  CTX-K-LINOP: b409b32e0f749bd53d429eefcac79bf31dfa501f703f2e8aaae484e10ed265a2
+  CTX-K-ALGEBRA: 473f683899bbea1aefcea486370f37d7c7a9b5b47846576feb08449c0ccfe2a9
+subject: 7ddee1cd1b10b526ff8a89aa0115cc83daecba8ce264f21eb7aea77e07eaa900
