@@ -19,10 +19,16 @@
 //   since ||(I + cA)^{-1}||_2 <= 1 (I + cA is symmetric with every
 //   eigenvalue at least 1, A being positive semidefinite by its weak
 //   diagonal dominance).
-// They need not return the same iterate (AgreesWhereTheRoundedNormDecides).
-// PCG runs with no preconditioner, tau_a = tau, tau_r = 0, from the start
-// the existing CG had, on the CallbackOperator that evaluates (I + cA) x
-// with the existing code's own Multiply().
+// - the existing stage's own residual evaluation accepts the PCG solution
+//   (KrylovResidualNorm::kScaled evaluates the criterion as that stage
+//   does, so PCG accepts exactly where the stage would).
+// PCG runs with no preconditioner, tau_a = tau, tau_r = 0 and
+// KrylovResidualNorm::kScaled, from the start the existing CG had, on the
+// CallbackOperator that evaluates (I + cA) x with the existing code's own
+// Multiply(); the two return the same solution on the rounding-boundary
+// input of AgreesWhereTheRoundedNormDecides, and solutions within the
+// bound above elsewhere (they round differently: PCG accumulates each
+// cycle's correction before adding it to x).
 //
 // The systems:
 // - AgreesOnEveryStageSolveOfItsBenchmarkCTest: the existing code's own
@@ -261,11 +267,13 @@ TEST(KrylovExistingCg, AgreesOnTheStageSystemsOfBenchmarkC) {
 }
 
 // One comparison on (I + cA) x = b: PCG of SolveKrylov() from x0 (no
-// preconditioner, tau_a = tau, tau_r = 0) on the CallbackOperator of the
-// existing Multiply(), against x_old of the existing CG from the same x0.
-// Checks that PCG converges, that both residuals meet tau to the rounding
-// of their evaluation, and that ||x_new - x_old||_2 <= (R_new + R_old)
-// (1 + 2^-40). Returns x_new.
+// preconditioner, tau_a = tau, tau_r = 0, KrylovResidualNorm::kScaled) on
+// the CallbackOperator of the existing Multiply(), against x_old of the
+// existing CG from the same x0. Checks that PCG converges, that the
+// existing stage's own residual evaluation (Residual() of imex.h, which
+// SolveStage() compares with tau) accepts x_new, that both residuals meet
+// tau to the rounding of their evaluation in long double, and that
+// ||x_new - x_old||_2 <= (R_new + R_old)(1 + 2^-40). Returns x_new.
 std::vector<double> CompareSolve(const SymmetricTridiagonalView& op,
                                  const Stage& st, double c,
                                  const std::vector<double>& b,
@@ -286,10 +294,21 @@ std::vector<double> CompareSolve(const SymmetricTridiagonalView& op,
   options.relative_tolerance = 0.0;
   options.absolute_tolerance = tau;
   options.max_iterations = 100000;
+  options.residual_norm = KrylovResidualNorm::kScaled;
   const Status status =
       SolveKrylov<double>(*a, ViewOf(b_new), ViewOf(x_new), options, report);
   EXPECT_TRUE(status.ok()) << status.message();
   EXPECT_EQ(report.outcome, KrylovOutcome::kConverged);
+  {
+    // The existing stage accepts it: its residual, as it evaluates it.
+    std::vector<double> bb = b;
+    std::vector<double> xx = x_new;
+    std::vector<double> rr(n);
+    const double accepted =
+        existing::Residual(op, c, ViewOf(bb), ViewOf(xx), ViewOf(rr));
+    EXPECT_LE(accepted, tau);
+    EXPECT_EQ(accepted, report.residual_norm);  // the same evaluation
+  }
   const Residuals r_old = ResidualOf(st, c, b, x_old);
   const Residuals r_new = ResidualOf(st, c, b, x_new);
   const long double slack = 1.0L + (static_cast<long double>(n) * 0x1p-52L);
@@ -499,13 +518,13 @@ TEST(KrylovExistingCg, AgreesOnEveryStageSolveOfItsBenchmarkCTest) {
 }
 
 // The existing CG's test IteratesWhenTheRoundedNormDisagrees (imex_test.cc):
-// A = 0, c = 1, b = (3, 3), start 0, tolerance sqrt(18). The existing CG
-// recomputes ||b|| as 3 sqrt(2), which rounds above sqrt(18), iterates and
-// returns (3, 3); PCG computes sqrt(9 + 9) = sqrt(18) <= tau and accepts
-// the start (0, 0), whose residual norm sqrt(18) meets tau. The two
-// solutions differ, as the criterion allows: each meets tau, and
-// ||x_new - x_old|| = sqrt(18) <= (R_new + R_old)(1 + 2^-40) with
-// R_new = sqrt(18), R_old = 0.
+// A = 0, c = 1, b = (3, 3), start 0, tolerance sqrt(18). The existing stage
+// evaluates ||b|| as 3 sqrt(2), which rounds above sqrt(18): the start is
+// not accepted, the CG iterates and returns (3, 3). PCG with the scaled
+// norm evaluates the same 3 sqrt(2), takes one iteration (alpha = 18 / 18
+// = 1) and returns the same (3, 3), with residual 0. (With the Euclidean
+// norm sqrt(9 + 9) = sqrt(18) <= tau it would accept the start, which the
+// existing stage rejects: hence the option.)
 TEST(KrylovExistingCg, AgreesWhereTheRoundedNormDecides) {
   std::vector<double> diagonal{0.0, 0.0};
   std::vector<double> off{0.0};
@@ -533,9 +552,11 @@ TEST(KrylovExistingCg, AgreesWhereTheRoundedNormDecides) {
   KrylovReport report;
   const std::vector<double> x_new =
       CompareSolve(op, st, 1.0, b, {0.0, 0.0}, x_old, tau, report);
-  EXPECT_EQ(x_new, (std::vector<double>{0.0, 0.0}));
-  EXPECT_EQ(report.iterations, 0);
-  EXPECT_EQ(report.residual_norm, tau);
+  EXPECT_EQ(x_new, x_old);
+  EXPECT_EQ(x_new, (std::vector<double>{3.0, 3.0}));
+  EXPECT_EQ(report.iterations, 1);
+  EXPECT_GT(report.initial_residual_norm, tau);  // 3 sqrt(2) rounded up
+  EXPECT_EQ(report.residual_norm, 0.0);
 }
 
 }  // namespace

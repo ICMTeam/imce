@@ -10,16 +10,20 @@ checks:
 
   * the method stops at the breakdown the test expects (the quantity it
     divides by is exactly 0), at the step given;
-  * every vector entry and every coefficient of BiCGSTAB, BiCGSTAB(2) and
-    CGS formed up to it, and of TFQMR every one that decides its
-    breakdowns (the vectors u, v, w, A u and the scalars rho, sigma,
-    alpha and beta), computed in exact rational arithmetic, is a dyadic
-    rational whose numerator and denominator are below 2^20, so float and
-    double compute them exactly whatever the order of the operations; the
+  * the rational recurrence quantities, computed in exact rational
+    arithmetic: the vectors and coefficients of BiCGSTAB, BiCGSTAB(2) and
+    CGS (r, rhat, p, u, q, v, t, s, y, the BiCGSTAB(2) arrays and every
+    rho, sigma, alpha, beta, omega, tau_ij, sigma_j and gamma), and of
+    TFQMR the ones that decide its breakdowns (u, v, w, A u, rho, sigma,
+    alpha, beta), each with every product and every partial sum, in any
+    order, of the inner products, the matrix-vector products M_L (A x)
+    and the vector updates that form it, are dyadic rationals whose
+    numerator and denominator are below 2^20, so float and double compute
+    them exactly. Not covered, and not exact: the Euclidean norms (square
+    roots) of the start and of the recursive residuals and the cycle
+    targets they give, which decide no breakdown in these cases; and the
     quasi-minimal-residual part of TFQMR (theta, tau, eta, d and its
-    iterate), which needs square roots and does not decide a breakdown,
-    is computed in 50-digit decimal arithmetic and is not exact in float
-    or double;
+    iterate), computed in 50-digit decimal arithmetic;
   * the iterate y = x there (the solve starts from x = 0 without a right
     preconditioner) equals the one written in CASES, which
     breakdown_test.cc expects: exactly for BiCGSTAB, BiCGSTAB(2) and CGS,
@@ -61,20 +65,42 @@ def exact(*values):
             raise NotExact(v)
 
 
+CHECK = [False]  # set while a method runs: check every intermediate
+
+
+def summed(terms):
+    """The sum of `terms`; while checking, every partial sum in any order
+    (every sum of a subset; the cases have at most 3 terms) is checked."""
+    if CHECK[0]:
+        exact(*terms)
+        k = len(terms)
+        for mask in range(1, 1 << k):
+            exact(sum((terms[i] for i in range(k) if mask >> i & 1), F(0)))
+    return sum(terms, F(0))
+
+
 def mv(a, x):
-    return [sum(a[i][j] * x[j] for j in range(len(x))) for i in range(len(x))]
+    return [summed([a[i][j] * x[j] for j in range(len(x))])
+            for i in range(len(x))]
+
+
+def bmv(b_op, x):
+    """M_L A x as krylov.h forms it: A x, then the diagonal M_L applied."""
+    a, d = b_op
+    ax = mv(a, x)
+    return [summed([d[i] * ax[i]]) for i in range(len(x))]
 
 
 def dot(a, b):
-    return sum(x * y for x, y in zip(a, b))
+    return summed([x * y for x, y in zip(a, b)])
 
 
 def axpy(a, x, y):
-    return [a * xi + yi for xi, yi in zip(x, y)]
+    return [summed([a * xi, yi]) for xi, yi in zip(x, y)]
 
 
 def scale(a, x):
-    return [a * e for e in x]
+    return [summed([a * e]) for e in x]
 
 
 def bicgstab(b_op, c):
@@ -95,7 +121,7 @@ def bicgstab(b_op, c):
         beta = (rho / rp) * (al / om)
         exact(rho / rp, al / om, beta)
         p = axpy(1, r, scale(beta, axpy(-om, v, p)))
-        v = mv(b_op, p)
+        v = bmv(b_op, p)
         sg = dot(rh, v)
         exact(p, v, sg)
         if sg == 0:
@@ -105,7 +131,7 @@ def bicgstab(b_op, c):
         y = axpy(al, p, y)
         exact(al, r, y)
         norms.append(dot(r, r))
-        t = mv(b_op, r)
+        t = bmv(b_op, r)
         tt, ts = dot(t, t), dot(t, r)
         exact(t, tt, ts)
         if tt == 0 or ts == 0:
@@ -135,7 +161,7 @@ def cgs(b_op, c):
         beta = F(0) if rp is None else rho / rp
         u = axpy(beta, q, r)
         p = axpy(1, u, scale(beta, axpy(1, q, scale(beta, p))))
-        v = mv(b_op, p)
+        v = bmv(b_op, p)
         sg = dot(rh, v)
         exact(beta, u, p, v, sg)
         if sg == 0:
@@ -144,7 +170,7 @@ def cgs(b_op, c):
         q = axpy(-al, v, u)
         u = axpy(1, q, u)
         y = axpy(al, u, y)
-        r = axpy(-al, mv(b_op, u), r)
+        r = axpy(-al, bmv(b_op, u), r)
         exact(al, q, u, y, r)
         rp = rho
     return None, 6, y
@@ -159,7 +185,7 @@ def tfqmr(b_op, c):
     w = c[:]
     rh = c[:]
     u = c[:]
-    au = mv(b_op, u)
+    au = bmv(b_op, u)
     v = au[:]
     rho = dot(rh, w)
     al = None
@@ -189,7 +215,7 @@ def tfqmr(b_op, c):
         y = [yi + eta * di for yi, di in zip(y, d)]
         if m % 2 == 0:
             u = un
-            au = mv(b_op, u)
+            au = bmv(b_op, u)
             exact(au)
         else:
             rn = dot(w, rh)
@@ -200,7 +226,7 @@ def tfqmr(b_op, c):
             rho = rn
             auo = au
             u = axpy(1, w, scale(beta, u))
-            au = mv(b_op, u)
+            au = bmv(b_op, u)
             v = axpy(1, au, scale(beta, axpy(1, auo, scale(beta, v))))
             exact(beta, u, au, v)
     return None, 12, y
@@ -225,7 +251,7 @@ def bicgstab_l(b_op, c, l=2):
             rho0 = rho1
             for i in range(j + 1):
                 uu[i] = axpy(1, rr[i], scale(-beta, uu[i]))
-            uu[j + 1] = mv(b_op, uu[j])
+            uu[j + 1] = bmv(b_op, uu[j])
             g = dot(uu[j + 1], rh)
             exact(uu, g)
             if g == 0:
@@ -233,7 +259,7 @@ def bicgstab_l(b_op, c, l=2):
             al = rho0 / g
             for i in range(j + 1):
                 rr[i] = axpy(-al, uu[i + 1], rr[i])
-            rr[j + 1] = mv(b_op, rr[j])
+            rr[j + 1] = bmv(b_op, rr[j])
             y = axpy(al, uu[0], y)
             exact(al, rr, y)
         tau, sig, gp = {}, {}, {}
@@ -317,10 +343,12 @@ def main():
     for name, method, a, b, ml, kind, step, iterate in CASES:
         a, b = fr(a), [F(e) for e in b]
         d = [F(1)] * len(b) if ml is None else [F(e) for e in ml]
-        b_op = [[d[i] * a[i][j] for j in range(len(b))] for i in range(len(b))]
+        b_op = (a, d)
         c = [d[i] * b[i] for i in range(len(b))]
+        exact(c)
         norms = []
         y = None
+        CHECK[0] = True
         try:
             if method == "bicgstab":
                 got, at, y, norms = bicgstab(b_op, c)
@@ -334,6 +362,8 @@ def main():
             print(f"FAIL {name} {method}: {e} is not exact in float")
             failures += 1
             continue
+        finally:
+            CHECK[0] = False
         ok = got == kind and at == step
         print(f"     iterate {[str(e) for e in y]}")
         expected = [F(e) for e in iterate]

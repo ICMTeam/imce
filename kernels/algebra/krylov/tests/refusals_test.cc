@@ -316,6 +316,35 @@ TYPED_TEST(KrylovRefusals, VectorsInAnotherSpace) {
   EXPECT_EQ(memory, std::vector<T>(kOrder, T{0}));
 }
 
+TYPED_TEST(KrylovRefusals, ResidualNormOutsideItsEnumerators) {
+  using T = TypeParam;
+  for (std::uint8_t value : {std::uint8_t{2}, std::uint8_t{255}}) {
+    Fixture<T> f;
+    KrylovOptions<T> options;
+    options.residual_norm = std::bit_cast<KrylovResidualNorm>(value);
+    ExpectRefused<T>(f, options, ErrorCode::kInvalidArgument);
+  }
+}
+
+// KrylovResidualNorm::kScaled is evaluated on the host: refused for
+// operators and vectors in device memory (labelled; never dereferenced).
+TYPED_TEST(KrylovRefusals, ScaledNormInDeviceMemory) {
+  using T = TypeParam;
+  std::int64_t calls = 0;
+  const IdentityOperator<T> device =
+      MakeIdentity<T>(kOrder, kOrder, MemorySpace::kDevice, calls);
+  Array<T, 1> memory =
+      Vector<T>(std::vector<double>(2 * kOrder, 1.0), MemorySpace::kHost);
+  const ArrayView<T, 1> b =
+      Labelled<T>(memory.view().data(), kOrder, MemorySpace::kDevice);
+  const ArrayView<T, 1> x =
+      Labelled<T>(memory.view().data() + kOrder, kOrder, MemorySpace::kDevice);
+  KrylovOptions<T> options;
+  options.method = KrylovMethod::kPcg;
+  options.residual_norm = KrylovResidualNorm::kScaled;
+  ExpectRefused<T>(device, b, x, options, ErrorCode::kMemoryAccess, {&calls});
+}
+
 TYPED_TEST(KrylovRefusals, PreconditionerInAnotherSpace) {
   using T = TypeParam;
   for (bool on_left : {true, false}) {

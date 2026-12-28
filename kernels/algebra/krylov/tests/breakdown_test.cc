@@ -3,12 +3,18 @@
 // name (CTX-K-KRYLOV A1), for float and double in host memory.
 //
 // The breakdown cases are small integer systems on which the quantity a
-// method divides by is exactly 0. They were found, and their every vector
-// entry and coefficient up to the breakdown shown to be a dyadic rational
-// with numerator and denominator below 2^20 (so float and double compute
-// them exactly in any order), by tests/references/breakdown_cases.py, which
-// runs the recurrences of krylov.h in exact rational arithmetic and uses no
-// IMCE code. The others are built by hand:
+// method divides by is exactly 0. They were found, and checked, by
+// tests/references/breakdown_cases.py, which runs the recurrences of
+// krylov.h in exact rational arithmetic and uses no IMCE code: the
+// rational recurrence quantities that decide the breakdowns (see the
+// script for the list), with every product and partial sum that forms
+// them, are dyadic rationals with numerator and denominator below 2^20, so
+// float and double compute them exactly in any order. Not exact, and not
+// claimed exact: the Euclidean norms and cycle targets (square roots) and
+// TFQMR's quasi-minimal-residual part, which the script computes in
+// 50-digit decimals. Each case's returned x is compared with the script's
+// iterate: exactly, or for TFQMR within 1e-5 relative. The others are
+// built by hand:
 // - PCG on diag(1, -1), b = (1, 1): p^T A p = 0 (kNotPositiveDefinite);
 // - PCG on I with M = diag(1, -1), b = (1, 1): r^T M r = 0; MINRES and
 //   SYMMLQ on I with M = diag(1, -2): r^T M r = -1
@@ -23,7 +29,9 @@
 //   write NaN (kNotFinite inside the cycle), and one whose first does (the
 //   initial true residual, kNotFinite before any cycle);
 // - kIterationLimit after max_iterations = 1 and 0 on the matrices of
-//   krylov_test_support.h, every method;
+//   krylov_test_support.h, every method; and after max_iterations = 1 on
+//   A = diag(1, 3), b = (1, 1), where the first iterates are derived by
+//   hand (below);
 // - kStagnation: GMRES(1) and flexible GMRES(1) on [[0, 1], [-1, 0]],
 //   b = (1, 0), where the one Arnoldi direction A b is orthogonal to b and
 //   the cycle makes no progress;
@@ -104,6 +112,8 @@ struct Case {
   // within 1e-5 relative (2-norm) when `close`.
   std::vector<double> iterate;
   bool close = false;
+  std::int64_t l = 2;
+  std::int64_t cycles = -1;  // the cycles expected; -1: not checked
 };
 
 Case MakeCase(std::string name, KrylovMethod method, Sparse a,
@@ -145,7 +155,7 @@ void Run(const Case& c) {
   options.absolute_tolerance = c.absolute;
   options.max_iterations = c.max_iterations;
   options.restart = c.restart;
-  options.l = 2;
+  options.l = c.l;
   if (!c.left.empty()) {
     options.left = &left;
   }
@@ -156,6 +166,9 @@ void Run(const Case& c) {
   const Status status = SolveKrylov<T>(op, b.view(), x.view(), options, report);
   EXPECT_EQ(report.outcome, c.outcome);
   EXPECT_EQ(report.breakdown, c.breakdown);
+  if (c.cycles >= 0) {
+    EXPECT_EQ(report.cycles, c.cycles);
+  }
   if (c.outcome == KrylovOutcome::kConverged) {
     EXPECT_TRUE(status.ok()) << status.message();
   } else {
@@ -372,6 +385,7 @@ TYPED_TEST(KrylovBreakdowns, LaterCycleBreakdownKeepsTheIterate) {
                       KrylovOutcome::kBreakdown,
                       l ? KrylovBreakdown::kPivot : KrylovBreakdown::kSingular);
     c.iterate = {1, 0};
+    c.cycles = l ? 1 : 2;  // BiCGSTAB(2) fails in its first cycle
     Run<T>(c);
   }
 }
@@ -463,6 +477,52 @@ TYPED_TEST(KrylovBreakdowns, IterationLimit) {
         EXPECT_EQ(Fetch(x), std::vector<double>(kOrder, 0.0));
       }
     }
+  }
+}
+
+// One iteration on A = diag(1, 3), b = (1, 1), from x = 0, derived by hand
+// (exact rationals; no cycle meets theta = 1e-12 ||b||):
+// - PCG: alpha = b.b / b.Ab = 2/4, x = (1/2, 1/2);
+// - MINRES, GMRES and flexible GMRES: the minimal residual over span{b},
+//   x = (b.Ab / Ab.Ab) b = (4/10) b = (2/5, 2/5);
+// - SYMMLQ (the SYMMLQ point at the limit): x = t A b with
+//   b - A x orthogonal to b, t = b.b / b.A^2 b = 2/10, x = (1/5, 3/5);
+// - BiCGSTAB and BiCGSTAB(1): alpha = 1/2, s = (1/2, -1/2), t = A s =
+//   (1/2, -3/2), omega = t.s / t.t = 2/5, x = alpha b + omega s =
+//   (7/10, 3/10);
+// - CGS: alpha = 1/2, q = b - alpha A b = (1/2, -1/2), x = alpha (b + q) =
+//   (3/4, 1/4);
+// - TFQMR (one half step): alpha = 1/2, w = (1/2, -1/2), theta = |w| /
+//   |b| = 1/2, c^2 = 1 / (1 + theta^2) = 4/5, eta = c^2 alpha = 2/5,
+//   x = eta b = (2/5, 2/5).
+// The dyadic ones (PCG, CGS) are compared exactly, the others within
+// 1e-5 relative.
+TYPED_TEST(KrylovBreakdowns, IterationLimitAfterOneIteration) {
+  using T = TypeParam;
+  struct One {
+    KrylovMethod method;
+    std::vector<double> x;
+    bool close;
+  };
+  const std::vector<One> ones{{KrylovMethod::kPcg, {0.5, 0.5}, false},
+                              {KrylovMethod::kMinres, {0.4, 0.4}, true},
+                              {KrylovMethod::kSymmlq, {0.2, 0.6}, true},
+                              {KrylovMethod::kGmres, {0.4, 0.4}, true},
+                              {KrylovMethod::kFlexibleGmres, {0.4, 0.4}, true},
+                              {KrylovMethod::kBicgstab, {0.7, 0.3}, true},
+                              {KrylovMethod::kBicgstabL, {0.7, 0.3}, true},
+                              {KrylovMethod::kCgs, {0.75, 0.25}, false},
+                              {KrylovMethod::kTfqmr, {0.4, 0.4}, true}};
+  for (const One& one : ones) {
+    Case c = MakeCase("one iteration", one.method, Dense({{1, 0}, {0, 3}}),
+                      {1, 1}, {}, {}, KrylovOutcome::kIterationLimit,
+                      KrylovBreakdown::kNone);
+    c.max_iterations = 1;
+    c.l = 1;
+    c.iterate = one.x;
+    c.close = one.close;
+    c.cycles = 1;
+    Run<T>(c);
   }
 }
 

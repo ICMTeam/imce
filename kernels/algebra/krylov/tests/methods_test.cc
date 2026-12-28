@@ -468,6 +468,58 @@ TYPED_TEST(KrylovMethods, EmptySystemAndExactStartConvergeAtOnce) {
   }
 }
 
+// KrylovResidualNorm::kScaled (m sqrt(sum (r_j/m)^2), on the host): PCG on
+// kSpd, GMRES(20), BiCGSTAB and TFQMR on kNonsymmetric converge with
+// tau_r as in the file comment; the reported threshold is theta to
+// (n + 2) 2^-52 relative (the scaled and the plain evaluation of ||b||
+// differ by rounding only), the solution passes CheckSolution(), and the
+// reported residual norm is the residual R of the returned x (long
+// double) to (n + 2) 2^-52 R + 5 u S.
+TYPED_TEST(KrylovMethods, ScaledResidualNorm) {
+  using T = TypeParam;
+  struct ScaledCase {
+    KrylovMethod method;
+    Kind kind;
+  };
+  for (const ScaledCase c :
+       {ScaledCase{KrylovMethod::kPcg, Kind::kSpd},
+        ScaledCase{KrylovMethod::kGmres, Kind::kNonsymmetric},
+        ScaledCase{KrylovMethod::kBicgstab, Kind::kNonsymmetric},
+        ScaledCase{KrylovMethod::kTfqmr, Kind::kNonsymmetric}}) {
+    SCOPED_TRACE(MethodName(c.method));
+    const Sparse a = Problem(c.kind, kOrder);
+    const std::vector<double> exact = Solution(kOrder);
+    const std::vector<double> b = RightHandSide(a, exact);
+    const SparseOperator<T> op = OperatorOf<T>(a, MemorySpace::kHost);
+    Array<T, 1> bv = Vector<T>(b, MemorySpace::kHost);
+    Array<T, 1> x =
+        Vector<T>(std::vector<double>(kOrder, 0.0), MemorySpace::kHost);
+    KrylovOptions<T> options;
+    options.method = c.method;
+    options.relative_tolerance = RelativeTolerance<T>();
+    options.max_iterations = 5000;
+    options.residual_norm = KrylovResidualNorm::kScaled;
+    KrylovReport report;
+    const Status status =
+        SolveKrylov<T>(op, bv.view(), x.view(), options, report);
+    ASSERT_TRUE(status.ok()) << status.message();
+    EXPECT_EQ(report.outcome, KrylovOutcome::kConverged);
+    EXPECT_TRUE(
+        CheckThreshold(report.threshold, b, RelativeTolerance<T>(), 0.0));
+    const std::vector<double> got = Fetch(x);
+    EXPECT_TRUE(CheckSolution<T>(a, c.kind, b, got, exact,
+                                 RelativeTolerance<T>(), 0.0));
+    const internal_krylov_test::Residual res =
+        internal_krylov_test::ResidualOf(a, b, got);
+    EXPECT_LE(
+        std::fabs(static_cast<long double>(report.residual_norm) - res.r),
+        (res.r * static_cast<long double>(kOrder + 2) * 0x1p-52L) +
+            (5.0L *
+             static_cast<long double>(internal_krylov_test::UnitRoundoff<T>()) *
+             res.s));
+  }
+}
+
 // A fixed right preconditioner that the methods must apply (file comment).
 TYPED_TEST(KrylovMethods, RightPreconditionerChangesTheOutcome) {
   using T = TypeParam;

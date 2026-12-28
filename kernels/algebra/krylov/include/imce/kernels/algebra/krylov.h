@@ -13,7 +13,13 @@
  * @f$r = b - A x@f$, recomputed from @f$x@f$ with Apply():
  * @f[ \|r\|_2 \le \theta = \max(\tau_a, \tau_r \|b\|_2) @f]
  * with the absolute tolerance @f$\tau_a@f$ and the relative tolerance
- * @f$\tau_r@f$ of KrylovOptions. Only that test reports
+ * @f$\tau_r@f$ of KrylovOptions. KrylovOptions::residual_norm chooses how
+ * @f$\|b\|_2@f$ and @f$\|r\|_2@f$ are evaluated there: as the square
+ * root of a sum of squares (KrylovResidualNorm::kEuclidean, the default),
+ * or scaled by the largest magnitude as the stage residual of
+ * kernels.time.semidiscrete evaluates it (KrylovResidualNorm::kScaled,
+ * host memory only), so that the criterion decides as that code decides;
+ * the two differ by rounding. Only that test reports
  * KrylovOutcome::kConverged; the recursive residual or the estimate a
  * method carries only decides when to recompute the true one.
  *
@@ -130,11 +136,11 @@
  *
  * **Checks.** Before any work, changing neither @f$x@f$ nor the report and
  * calling no operator, SolveKrylov() refuses:
- * - with ErrorCode::kInvalidArgument a KrylovMethod outside its
- *   enumerators; a tolerance negative or outside the numeric domain
- *   (finite and zero or of magnitude in @f$[2^{-500}, 2^{500}]@f$, in
- *   double); a negative KrylovOptions::max_iterations; a restart outside
- *   1 to kMaxKrylovRestart for GMRES and flexible GMRES; an @f$l@f$
+ * - with ErrorCode::kInvalidArgument a KrylovMethod or a
+ *   KrylovResidualNorm outside its enumerators; a tolerance negative or outside
+ * the numeric domain (finite and zero or of magnitude in @f$[2^{-500},
+ * 2^{500}]@f$, in double); a negative KrylovOptions::max_iterations; a restart
+ * outside 1 to kMaxKrylovRestart for GMRES and flexible GMRES; an @f$l@f$
  *   outside 1 to kMaxBicgstabL for BiCGSTAB(l); two preconditioners for
  *   PCG, MINRES or SYMMLQ; @f$x@f$ and @f$b@f$ whose memory spans overlap;
  *   an @f$x@f$ whose span overlaps memory @f$A@f$ or a preconditioner
@@ -143,7 +149,8 @@
  * - with ErrorCode::kShape an @f$A@f$ or a preconditioner that is not
  *   square of order @f$n@f$, and @f$b@f$ or @f$x@f$ of another extent;
  * - with ErrorCode::kMemoryAccess @f$b@f$, @f$x@f$ or a preconditioner in
- *   another space than @f$A@f$.
+ *   another space than @f$A@f$, and KrylovResidualNorm::kScaled for an
+ *   @f$A@f$ that is not in host memory.
  *
  * **Numeric domain.** The tolerances are scalar parameters and are
  * checked as above. The elements of @f$b@f$, @f$x@f$ and of the operators
@@ -179,6 +186,7 @@
 #ifndef IMCE_KERNELS_ALGEBRA_KRYLOV_H_
 #define IMCE_KERNELS_ALGEBRA_KRYLOV_H_
 
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <functional>
@@ -267,6 +275,23 @@ enum class KrylovBreakdown : std::uint8_t {
   kNotFinite,
 };
 
+/**
+ * @brief The norm in which SolveKrylov() measures @f$b@f$ and the true
+ *   residual for its criterion (see the file).
+ * @ingroup imce_kernels
+ */
+enum class KrylovResidualNorm : std::uint8_t {
+  /// @f$\sqrt{\sum_j r_j^2}@f$, the squares summed in `double`
+  /// (ParallelReduce()).
+  kEuclidean,
+  /// @f$m \sqrt{\sum_j (r_j/m)^2}@f$ with @f$m = \max_j |r_j|@f$ (0 for
+  /// @f$m = 0@f$, NaN when an element is not finite), in `double`, the
+  /// terms added in index order: the evaluation of the stage residual of
+  /// kernels.time.semidiscrete (`Residual()` of imex.h), so that a solve
+  /// accepts exactly where that stage accepts. Host memory only.
+  kScaled,
+};
+
 /// @brief The largest restart length of GMRES and flexible GMRES.
 /// @ingroup imce_kernels
 inline constexpr std::int64_t kMaxKrylovRestart = 4096;
@@ -293,6 +318,8 @@ struct KrylovOptions {
   double relative_tolerance = 1e-8;
   /// @f$\tau_a@f$: the threshold is at least @f$\tau_a@f$.
   double absolute_tolerance = 0.0;
+  /// The norm of @f$b@f$ and of the true residual in the criterion.
+  KrylovResidualNorm residual_norm = KrylovResidualNorm::kEuclidean;
   /// The most iterations, summed over the cycles; 0 only judges the start.
   std::int64_t max_iterations = 1000;
   /// The restart length @f$m@f$ of GMRES and flexible GMRES.
@@ -387,6 +414,8 @@ struct Context {
   index_t parameter = 0;
   /// The report, whose counters grow.
   KrylovReport* report = nullptr;
+  /// The norm of the criterion.
+  KrylovResidualNorm norm = KrylovResidualNorm::kEuclidean;
 
   /**
    * @brief Whether the iteration limit is reached.
@@ -1812,6 +1841,11 @@ template <OperatorScalar T>
     return Status(ErrorCode::kInvalidArgument,
                   "a KrylovMethod outside its enumerators");
   }
+  if (static_cast<int>(options.residual_norm) >
+      static_cast<int>(KrylovResidualNorm::kScaled)) {
+    return Status(ErrorCode::kInvalidArgument,
+                  "a KrylovResidualNorm outside its enumerators");
+  }
   if (Status relative = CheckTolerance(options.relative_tolerance);
       !relative.ok()) {
     return relative;
@@ -1879,6 +1913,11 @@ template <OperatorScalar T>
       return Status(ErrorCode::kMemoryAccess,
                     "a preconditioner must be in the space of A");
     }
+  }
+  if (options.residual_norm == KrylovResidualNorm::kScaled &&
+      a.space() != MemorySpace::kHost) {
+    return Status(ErrorCode::kMemoryAccess,
+                  "the scaled residual norm is evaluated in host memory only");
   }
   if (internal_linear_operator::Overlap(x, b)) {
     return Status(ErrorCode::kInvalidArgument, "x and b must not share memory");
@@ -2035,8 +2074,50 @@ template <OperatorScalar T>
 }
 
 /**
+ * @brief The norm of `v` in the context's KrylovResidualNorm.
+ * @tparam T An OperatorScalar.
+ * @param[in] c The context.
+ * @param[in] v The vector, in the context's space (the host for
+ *   KrylovResidualNorm::kScaled).
+ * @return The norm (not checked), or the failure of the reduction.
+ * @ingroup imce_kernels
+ */
+template <OperatorScalar T>
+[[nodiscard]] Result<double> Measure(const Context<T>& c,
+                                     ReadOnlyArrayView<T, 1> v) noexcept {
+  if (c.norm == KrylovResidualNorm::kScaled) {
+    // On the host (checked), as Residual() of imex.h evaluates it.
+    double largest = 0.0;
+    for (index_t j = 0; j < v.extent(0); ++j) {
+      const auto e = static_cast<double>(v(j));
+      largest = std::max(largest, std::abs(e));
+      if (!std::isfinite(e)) {
+        return std::numeric_limits<double>::quiet_NaN();
+      }
+    }
+    if (largest == 0.0) {
+      return 0.0;
+    }
+    double sum = 0.0;
+    for (index_t j = 0; j < v.extent(0); ++j) {
+      const double scaled = static_cast<double>(v(j)) / largest;
+      sum += scaled * scaled;
+    }
+    return largest * std::sqrt(sum);
+  }
+  Result<double> sum = ParallelReduce(
+      c.space, v.extent(0), {}, [=] IMCE_HOST_DEVICE(index_t i) -> double {
+        return static_cast<double>(v(i)) * static_cast<double>(v(i));
+      });
+  if (!sum.ok()) {
+    return sum.status();
+  }
+  return std::sqrt(*sum);
+}
+
+/**
  * @brief The true residual @f$r = b - A x@f$ (into `w.r`) and its
- *   Euclidean norm, with @f$A@f$ counted.
+ *   norm (Measure()), with @f$A@f$ counted.
  * @tparam T An OperatorScalar.
  * @param[in] c The context.
  * @param[in] w The vectors.
@@ -2060,16 +2141,7 @@ template <OperatorScalar T>
   if (!applied.ok()) {
     return applied;
   }
-  // A named copy: nvcc allows no init-capture in a host-device lambda.
-  const ArrayView<T, 1> r = w.r.view();
-  Result<double> sum = ParallelReduce(
-      c.space, c.n, {}, [=] IMCE_HOST_DEVICE(index_t i) -> double {
-        return static_cast<double>(r(i)) * static_cast<double>(r(i));
-      });
-  if (!sum.ok()) {
-    return sum.status();
-  }
-  return std::sqrt(*sum);
+  return Measure<T>(c, w.r.view());
 }
 
 /**
@@ -2195,9 +2267,15 @@ template <OperatorScalar T>
     parameter = options.l;
   }
   KrylovReport local;
-  const internal_krylov::Context<T> c{
-      &a, options.left,           options.right, a.space(),
-      n,  options.max_iterations, parameter,     &local};
+  const internal_krylov::Context<T> c{&a,
+                                      options.left,
+                                      options.right,
+                                      a.space(),
+                                      n,
+                                      options.max_iterations,
+                                      parameter,
+                                      &local,
+                                      options.residual_norm};
   internal_krylov::Work<T> w;
   Result<Array<T, 1>> r = internal_krylov::Vector<T>(c.space, n);
   if (!r.ok()) {
@@ -2206,7 +2284,12 @@ template <OperatorScalar T>
   }
   w.r = std::move(r).value();
   internal_krylov::Ops<T> o(c, w);
-  const double bnorm = o.Norm(b);
+  Result<double> measured_b = internal_krylov::Measure<T>(c, b);
+  if (!measured_b.ok()) {
+    report = local;
+    return measured_b.status();
+  }
+  const double bnorm = *measured_b;
   const double relative = options.relative_tolerance * bnorm;
   local.threshold = relative > options.absolute_tolerance
                         ? relative
