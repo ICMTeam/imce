@@ -130,6 +130,17 @@ A capability that generalises existing code (for example tensor grids in
 interface, and the existing code is moved onto it by the node that builds
 it, with the recorded results unchanged.
 
+### 3.4 Moving existing code onto a generalisation
+
+Lead decision, 28 December 2026. This section replaces the timing in the
+last paragraph of section 3.3. A node that builds a capability
+generalising existing code builds it in its own directory and shows that
+it agrees with the existing code, by an exact conversion or a comparison
+test on the existing code's inputs. The existing code is moved onto the
+generalisation once per layer, in one change before that layer's gate,
+with the recorded results unchanged. The paragraph in section 3.3 is
+reworded in that change.
+
 ## 4. Gates
 
 A gate passes only when `tools/imce-os cover <gate>` passes. That requires

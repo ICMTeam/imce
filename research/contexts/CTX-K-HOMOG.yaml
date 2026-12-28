@@ -16,8 +16,8 @@ outputs:
 acceptance:
 - id: A1
   text: Periodic cell problems and effective tensors in 2D and 3D, correctors, representative-volume
-    estimates for random media with their statistical error; the 1D effective coefficient
-    is the same interface.
+    estimates for random media with their statistical error; the 1D effective coefficient converts to it exactly.
 references:
 - docs/PLAN.md#33-capability-scope
+- docs/PLAN.md#34-moving-existing-code-onto-a-generalisation
 excluded: []

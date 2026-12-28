@@ -20,8 +20,9 @@ acceptance:
     with matrix-free products and forcing terms, preconditioned; relative and absolute
     criteria.
 - id: A2
-  text: Scalar bracketing root finders; the existing dense Newton is the same code
+  text: Scalar bracketing root finders; it agrees with the existing dense Newton on that code's inputs
     with the relative criterion.
 references:
 - docs/PLAN.md#33-capability-scope
+- docs/PLAN.md#34-moving-existing-code-onto-a-generalisation
 excluded: []

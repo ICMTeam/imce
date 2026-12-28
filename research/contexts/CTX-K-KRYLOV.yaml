@@ -16,10 +16,11 @@ acceptance:
 - id: A1
   text: PCG, MINRES, SYMMLQ, GMRES(m), flexible GMRES, BiCGSTAB, BiCGSTAB(l), CGS
     and TFQMR with left and right preconditioning, relative and absolute criteria
-    and breakdown reporting; the existing CG is the same code.
+    and breakdown reporting; it agrees with the existing CG on that code's inputs.
 - id: A2
   text: Device-resident PCG, GMRES and BiCGSTAB agree with the host within the stated
     bound.
 references:
 - docs/PLAN.md#33-capability-scope
+- docs/PLAN.md#34-moving-existing-code-onto-a-generalisation
 excluded: []

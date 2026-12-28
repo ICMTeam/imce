@@ -17,11 +17,11 @@ outputs:
 acceptance:
 - id: A1
   text: Uniform and non-uniform tensor grids in 1D to 3D with node and cell sampling,
-    neighbours, faces, normals, refinement, graphs and point location; the 1D mesh
-    is the same interface.
+    neighbours, faces, normals, refinement, graphs and point location; the 1D mesh converts to it exactly.
 - id: A2
   text: 'Boundary conditions as data: Dirichlet, Neumann, Robin, mixed, periodic,
     inflow, outflow and reflecting, per boundary part and time dependent.'
 references:
 - docs/PLAN.md#33-capability-scope
+- docs/PLAN.md#34-moving-existing-code-onto-a-generalisation
 excluded: []
