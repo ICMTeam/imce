@@ -337,9 +337,10 @@ TEST(GaussRules, JacobiRulesOverAParameterGrid) {
               0x1p-61, 1e-15 * 0x1p-61);
   EXPECT_NEAR(Get(MakeGaussJacobiRule(1, 0x1p-60, 0.0), "J1").node(0, 0),
               -0x1p-61, 1e-15 * 0x1p-61);
-  // (1/2 + 2^-40 - 1/2) / (3 + 2^-40) = 2^-40 / 3 to relative 2^-40.
+  // (1/2 + 2^-40 - 1/2) / (3 + 2^-40) = 2^-40 / 3 to relative 2^-40 / 3.
+  constexpr double kExpected = 0x1p-40 / 3.0;
   EXPECT_NEAR(Get(MakeGaussJacobiRule(1, 0.5, 0.5 + 0x1p-40), "J1").node(0, 0),
-              0x1p-40 / 3.0, 1e-12 * 0x1p-40);
+              kExpected, 1e-12 * kExpected);
 }
 
 TEST(GaussRules, JacobiRulesFallShortAtDegree2nByTheMonicNorm) {

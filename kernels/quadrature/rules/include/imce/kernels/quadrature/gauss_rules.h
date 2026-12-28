@@ -204,8 +204,9 @@ struct Orthonormal {
   }
   if (symmetric) {
     internal_kernels_quadrature_rules_internal::Symmetrize(nodes, weights);
-    // Halving a difference such as (1 - u) - (-1 + u) rounds to 1: limit
-    // again (the limits of a symmetric weight are symmetric).
+    // The averaged nodes are limited again, so the limits hold whatever
+    // the averaging rounds to (the limits of a symmetric weight are
+    // symmetric).
     for (double& t : nodes) {
       t = std::fmin(std::fmax(t, r.lower), r.upper);
     }
