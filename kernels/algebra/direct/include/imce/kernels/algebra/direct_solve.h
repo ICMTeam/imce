@@ -5,8 +5,8 @@
  *   factorisation: structure analysis, a cost model, and reusable
  *   factorisations, for `double` in host memory.
  *
- * **Structure.** AnalyzeStructure() reads an @f$m \times n@f$ matrix once
- * and reports its lower and upper bandwidths @f$k_l@f$ and @f$k_u@f$ (the
+ * **Structure.** AnalyzeStructure() reads an @f$m \times n@f$ matrix and
+ * reports its lower and upper bandwidths @f$k_l@f$ and @f$k_u@f$ (the
  * largest @f$i - j@f$ and @f$j - i@f$ of an element @f$a_{ij} \ne 0@f$, 0
  * when there is none), whether it is symmetric (square and
  * @f$a_{ij} = a_{ji}@f$ exactly for every pair) and whether every diagonal
@@ -57,7 +57,21 @@
  * magnitude of an element, a diagonal element or pivot @f$|d| \le
  * n\,u\,s@f$ (every element of a non-empty matrix when @f$s = 0@f$) is
  * reported singular with ErrorCode::kNumerical, the threshold
- * dense_factor.h applies. Every solve reports a solution with an element
+ * dense_factor.h applies.
+ *
+ * **Backward error.** For a square matrix every solve checks its result:
+ * with @f$r = b - A x@f$ evaluated in `double` from a copy of A, the
+ * normwise backward error @f$\eta = \|r\|_\infty / (\|A\|_\infty
+ * \|x\|_\infty + \|b\|_\infty)@f$ (0 when @f$r = 0@f$) must be at most
+ * @f$8 (n + 1) u@f$. While it is not, the solve refines the solution, at
+ * most 3 times, by @f$x \leftarrow x + d@f$ with @f$A d = r@f$ solved by the
+ * same factors (iterative refinement in fixed precision, Higham, chapter
+ * 12); a column whose backward error still exceeds the bound is reported
+ * with ErrorCode::kNumerical, so a factorisation whose growth leaves no
+ * accurate solution (LU or band LU with partial pivoting on a matrix of
+ * exponential growth) does not return one as a success. Least squares and
+ * least norm (kQr on a matrix that is not square) are not checked: their
+ * residual is not zero. Every solve reports a solution with an element
  * that is not finite with ErrorCode::kNumerical.
  *
  * **Reuse.** A DirectFactorization owns its factors (it copies the matrix,
@@ -238,8 +252,10 @@ class DirectFactorization {
    *   ErrorCode::kMemoryAccess for an operand not in host memory;
    *   ErrorCode::kInvalidArgument for `x` sharing memory with `b`;
    *   ErrorCode::kNumerical for a solution with an element that is not
-   *   finite (`x` then holds the computed values). A refusal leaves `x`
-   *   unchanged; the factorisation is never changed.
+   *   finite or, for a square matrix, a backward error above the bound of
+   *   the file after refinement (`x` then holds the computed values). A
+   *   refusal leaves `x` unchanged; the factorisation is never changed.
+   *   With no column (@f$r = 0@f$) nothing is computed.
    * @ingroup imce_kernels
    */
   [[nodiscard]] Status Solve(const ReadOnlyArrayView<double, 2>& b,
@@ -258,6 +274,9 @@ class DirectFactorization {
   void SolveSubstitution(std::vector<double>& work) const noexcept;
   void SolveBandedColumn(std::vector<double>& work) const noexcept;
   [[nodiscard]] Status SolveQrColumn(std::vector<double>& work) const noexcept;
+  void KeepMatrix(const ReadOnlyArrayView<double, 2>& a, bool band) noexcept;
+  void Product(const std::vector<double>& x,
+               std::vector<double>& ax) const noexcept;
 
   DirectMethod method_ = DirectMethod::kDiagonal;
   MatrixStructure structure_;
@@ -265,6 +284,8 @@ class DirectFactorization {
   std::vector<double> factors_;  // the factors, column-major
   std::vector<index_t> pivots_;  // pivots (LU, LDLT, band LU)
   std::vector<double> tau_;      // Householder scalars (QR)
+  std::vector<double> matrix_;   // A for the residual: band or n x n
+  double norm_ = 0.0;            // ||A||_inf
 };
 
 /**

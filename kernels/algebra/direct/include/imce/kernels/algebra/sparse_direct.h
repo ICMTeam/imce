@@ -13,8 +13,9 @@
  * **Pattern.** The pattern of a matrix is the set of its stored entries
  * whose value is not zero (an explicit zero, also @f$-0@f$, counts as
  * absent). The graph of the matrix has a vertex per row and an edge
- * @f$\{i, j\}@f$, @f$i \ne j@f$, for each entry of the pattern of
- * @f$A + A^T@f$.
+ * @f$\{i, j\}@f$, @f$i \ne j@f$, when @f$(i, j)@f$ or @f$(j, i)@f$ is in
+ * the pattern of A: the structural union of the patterns of A and
+ * @f$A^T@f$, in which an edge is kept even where @f$a_{ij} + a_{ji} = 0@f$.
  *
  * **Orderings.** FillReducingOrdering() returns a permutation `perm`
  * (`perm[k]` is the row and column of A that becomes row and column `k` of
@@ -25,8 +26,9 @@
  * smallest index among those of least degree); eliminating a vertex joins
  * its remaining neighbours pairwise and removes it. Its time is
  * @f$O(n^2)@f$ for the choices plus the work of forming the elimination
- * graphs, which is at most of the order of the operations of the
- * resulting factorisation; it is meant for the systems of the kernels, not
+ * graphs, which merges neighbour lists and can be quadratic in @f$n@f$
+ * even where the factorisation is linear (the leaves of a star each rescan
+ * the list of the centre); it is meant for the systems of the kernels, not
  * for millions of unknowns.
  *
  * **Factorisations.** FactorSparse() factors @f$B = P A P^T@f$ with the
@@ -63,6 +65,13 @@
  * symmetric matrix with a positive diagonal by sparse Cholesky, which,
  * when it reports the matrix not positive definite, is replaced by sparse
  * LU; any other matrix by sparse LU.
+ *
+ * **Backward error.** Every solve checks its result as direct_solve.h
+ * states it: with @f$r = b - A x@f$ evaluated in `double` from a copy of
+ * the pattern of A, @f$\eta = \|r\|_\infty / (\|A\|_\infty
+ * \|x\|_\infty + \|b\|_\infty)@f$ (0 when @f$r = 0@f$) must be at most
+ * @f$8 (n + 1) u@f$, after at most 3 steps of iterative refinement with the
+ * same factors; otherwise the solve reports ErrorCode::kNumerical.
  *
  * **Reuse.** A SparseFactorization owns its factors and its permutation
  * and solves any number of right-hand sides without factoring again.
@@ -225,7 +234,8 @@ class SparseFactorization {
    *   ErrorCode::kMemoryAccess for a vector not in host memory;
    *   ErrorCode::kInvalidArgument for `x` sharing memory with `b`;
    *   ErrorCode::kNumerical for a solution with an element that is not
-   *   finite (`x` then holds the computed values). A refusal leaves `x`
+   *   finite or a backward error above the bound of the file after
+   *   refinement (`x` then holds the computed values). A refusal leaves `x`
    *   unchanged; the factorisation is never changed.
    * @ingroup imce_kernels
    */
@@ -245,6 +255,10 @@ class SparseFactorization {
   void SolveTriangle(std::vector<double>& x) const noexcept;
   void SolveCholesky(std::vector<double>& c) const noexcept;
   void SolveLu(std::vector<double>& c) const noexcept;
+  void KeepMatrix(const CsrMatrix<double>& a) noexcept;
+  void SolveOnce(std::vector<double>& work) const noexcept;
+  void Product(const std::vector<double>& x,
+               std::vector<double>& ax) const noexcept;
 
   DirectMethod method_ = DirectMethod::kDiagonal;
   index_t n_ = 0;
@@ -261,6 +275,11 @@ class SparseFactorization {
   std::vector<index_t> u_indices_;
   std::vector<double> u_values_;
   std::vector<index_t> pivot_rows_;  // LU: the row of B pivotal at step k
+  // A for the residual: its pattern by rows, and ||A||_inf.
+  std::vector<index_t> a_offsets_;
+  std::vector<index_t> a_indices_;
+  std::vector<double> a_values_;
+  double norm_ = 0.0;
 };
 
 /**

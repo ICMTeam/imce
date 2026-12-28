@@ -30,11 +30,15 @@ namespace {
 
 using direct_test::Alternating;
 using direct_test::ArrowMatrix;
+using direct_test::BackwardError;
+using direct_test::BackwardErrorBound;
 using direct_test::Csr;
 using direct_test::GridMatrix;
+using direct_test::GrowthMatrix;
 using direct_test::Product;
 using direct_test::RelativeError;
 using direct_test::Rows;
+using direct_test::SameBits;
 using direct_test::VectorOf;
 
 // Every matrix these tests solve has an infinity-norm condition number
@@ -61,6 +65,7 @@ SparseFactorization ExpectSolves(const Rows& rows, const std::vector<double>& x,
   std::vector<double> got(x.size(), 0.0);
   EXPECT_TRUE(f->Solve(VectorOf(b), VectorOf(got)).ok());
   EXPECT_LE(RelativeError(got, x), kTolerance);
+  EXPECT_LE(BackwardError(rows, got, b), BackwardErrorBound(x.size()));
   return std::move(f).value();
 }
 
@@ -116,14 +121,23 @@ TEST(SparseOrdering, MinimumDegreeOnAPath) {
 
 TEST(SparseOrdering, ExplicitZerosAndNonsymmetricPatterns) {
   // An explicit zero is not in the pattern; a one-sided entry is (the
-  // graph is that of A + A^T). Entries: a_02 stored as 0, a_31 = 5 only.
+  // graph is the union of the patterns of A and A^T). Entries: a_01
+  // stored as 0, a_31 = 5 only. Ignoring the zero: degrees 0, 1, 0, 1,
+  // order 0, 2, 1, 3. Counting it would give degrees 1, 2, 0, 1 and the
+  // order 2, 0, 1, 3.
   const Rows rows = {{4, 0, 0, 0}, {0, 4, 0, 0}, {0, 0, 4, 0}, {0, 5, 0, 4}};
-  const CsrMatrix<double> a = Csr(rows, {{0, 2}});
+  const CsrMatrix<double> a = Csr(rows, {{0, 1}});
+  ASSERT_EQ(a.entries(), 6);
   Result<std::vector<index_t>> p =
       FillReducingOrdering(a, FillOrdering::kMinimumDegree);
   ASSERT_TRUE(p.ok());
-  // Degrees 0, 1, 0, 1: 0 (degree 0), 2 (degree 0), then 1 and 3.
   EXPECT_EQ(*p, (std::vector<index_t>{0, 2, 1, 3}));
+  // a_01 + a_10 = 1 - 1 = 0, but both are in the pattern: the edge {0, 1}
+  // is kept (degrees 1, 1, 0), so 2 goes first, then 0 and 1.
+  Result<std::vector<index_t>> q = FillReducingOrdering(
+      Csr({{2, 1, 0}, {-1, 2, 0}, {0, 0, 2}}), FillOrdering::kMinimumDegree);
+  ASSERT_TRUE(q.ok());
+  EXPECT_EQ(*q, (std::vector<index_t>{2, 0, 1}));
 }
 
 TEST(SparseFill, ArrowCholeskyAndLu) {
@@ -234,12 +248,24 @@ TEST(SparseLuPivoting, ThresholdPrefersTheDiagonal) {
   SparseFactorization partial =
       ExpectSolves(rows, {3, -5}, DirectMethod::kSparseLu, options);
   EXPECT_EQ(partial.pivot_rows(), (std::vector<index_t>{1, 0}));
-  // The smallest accepted threshold, 2^-500, keeps any nonzero diagonal.
+  // The smallest accepted threshold, 2^-500: the diagonal 1 is kept
+  // although the column holds 1000.
   options.pivot_threshold = 0x1p-500;
   const Rows tiny = {{1, 1, 0}, {1000, 1, 1}, {0, 1, 1000}};
   SparseFactorization smallest =
       ExpectSolves(tiny, Alternating(3), DirectMethod::kSparseLu, options);
   EXPECT_EQ(smallest.pivot_rows(), Identity(3));
+  // The diagonal must also exceed n u s: with s = 1 and n = 2 that is
+  // 2^-52. At t = 2^-500 a diagonal equal to 2^-52 is not pivotal (row 1
+  // is), the next double above it is.
+  for (const auto& [diagonal, first] :
+       {std::pair<double, index_t>{0x1p-52, 1},
+        std::pair<double, index_t>{0x1p-52 + 0x1p-104, 0}}) {
+    Result<SparseFactorization> edge =
+        FactorSparse(Csr({{diagonal, 1}, {1, 1}}), options);
+    ASSERT_TRUE(edge.ok());
+    EXPECT_EQ(edge->pivot_rows().front(), first) << diagonal;
+  }
   // A zero diagonal is never pivotal: row 1 is.
   options.pivot_threshold = 0.1;
   SparseFactorization zero =
@@ -274,13 +300,13 @@ TEST(SparseReuse, ManySolvesOneFactorisation) {
   std::vector<double> b = Product(rows, xs[0]);
   std::vector<double> again(16, 0.0);
   ASSERT_TRUE(f->Solve(VectorOf(b), VectorOf(again)).ok());
-  EXPECT_EQ(again, first);
+  EXPECT_TRUE(SameBits(again, first));
   SparseFactorization moved = std::move(*f);
   EXPECT_EQ(f->rows(), 0);
   EXPECT_EQ(moved.rows(), 16);
   std::vector<double> third(16, 0.0);
   ASSERT_TRUE(moved.Solve(VectorOf(b), VectorOf(third)).ok());
-  EXPECT_EQ(third, first);
+  EXPECT_TRUE(SameBits(third, first));
 }
 
 void ExpectSingular(const Rows& rows, const SparseDirectOptions& options = {}) {
@@ -383,6 +409,36 @@ TEST(SparseRefusals, SolveLeavesTheOutputUnchanged) {
   EXPECT_EQ(f->Solve(VectorOf(x), VectorOf(x)).code(),
             ErrorCode::kInvalidArgument);
   EXPECT_EQ(x, before);
+}
+
+TEST(SparseBackwardError, GrowthIsRefined) {
+  // The review's case: the growth matrix of order 55 by default (minimum
+  // degree gives the natural order, the diagonal is pivotal at every
+  // step, the last column of U grows to 2^54) and b = 54 ones and a zero.
+  // The solve returns only a refined solution within the bound, checked
+  // in long double; and every order from 2 to 60 likewise.
+  for (index_t n = 2; n <= 60; ++n) {
+    const Rows rows = GrowthMatrix(n);
+    std::vector<double> b(static_cast<std::size_t>(n), 1.0);
+    b.back() = 0.0;
+    Result<SparseFactorization> f = FactorSparse(Csr(rows));
+    ASSERT_TRUE(f.ok()) << n;
+    EXPECT_EQ(f->method(), DirectMethod::kSparseLu);
+    std::vector<double> x(static_cast<std::size_t>(n), 0.0);
+    const Status s = f->Solve(VectorOf(b), VectorOf(x));
+    if (n == 55) {
+      EXPECT_EQ(f->permutation(), Identity(55));
+      EXPECT_EQ(f->pivot_rows(), Identity(55));
+      ASSERT_TRUE(s.ok());
+    }
+    if (s.ok()) {
+      EXPECT_LE(BackwardError(rows, x, b),
+                BackwardErrorBound(static_cast<std::size_t>(n)))
+          << n;
+    } else {
+      EXPECT_EQ(s.code(), ErrorCode::kNumerical) << n;
+    }
+  }
 }
 
 }  // namespace

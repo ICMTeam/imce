@@ -232,7 +232,11 @@ SparseFactorization::SparseFactorization(SparseFactorization&& other) noexcept
       u_offsets_(std::exchange(other.u_offsets_, {})),
       u_indices_(std::exchange(other.u_indices_, {})),
       u_values_(std::exchange(other.u_values_, {})),
-      pivot_rows_(std::exchange(other.pivot_rows_, {})) {}
+      pivot_rows_(std::exchange(other.pivot_rows_, {})),
+      a_offsets_(std::exchange(other.a_offsets_, {})),
+      a_indices_(std::exchange(other.a_indices_, {})),
+      a_values_(std::exchange(other.a_values_, {})),
+      norm_(std::exchange(other.norm_, 0.0)) {}
 
 SparseFactorization& SparseFactorization::operator=(
     SparseFactorization&& other) noexcept {
@@ -247,6 +251,10 @@ SparseFactorization& SparseFactorization::operator=(
     u_indices_ = std::exchange(other.u_indices_, {});
     u_values_ = std::exchange(other.u_values_, {});
     pivot_rows_ = std::exchange(other.pivot_rows_, {});
+    a_offsets_ = std::exchange(other.a_offsets_, {});
+    a_indices_ = std::exchange(other.a_indices_, {});
+    a_values_ = std::exchange(other.a_values_, {});
+    norm_ = std::exchange(other.norm_, 0.0);
   }
   return *this;
 }
@@ -526,6 +534,7 @@ Result<SparseFactorization> internal_direct::SparseAccess::Factor(
     if (!factored.ok()) {
       return factored;
     }
+    f.KeepMatrix(a);
     return f;
   }
   Eliminate(GraphOf(rows, cols), options.ordering, f.perm_, nullptr);
@@ -554,6 +563,7 @@ Result<SparseFactorization> internal_direct::SparseAccess::Factor(
   if (!factored.ok()) {
     return factored;
   }
+  f.KeepMatrix(a);
   return f;
 }
 
@@ -642,9 +652,42 @@ Status SparseFactorization::Solve(
     return Status(ErrorCode::kInvalidArgument,
                   "x must not share memory with b");
   }
+  std::vector<double> rhs(At(n_), 0.0);
+  for (index_t i = 0; i < n_; ++i) {
+    rhs[At(i)] = b(i);
+  }
+  std::vector<double> sol(At(n_), 0.0);
+  std::vector<double> work(At(n_), 0.0);
+  const internal_direct::Refined out = internal_direct::SolveRefined(
+      rhs, sol, work, norm_,
+      [this](std::vector<double>& w) {
+        SolveOnce(w);
+        return Status::Ok();
+      },
+      [this](const std::vector<double>& v, std::vector<double>& av) {
+        Product(v, av);
+      });
+  for (index_t i = 0; i < n_; ++i) {
+    x(i) = sol[At(i)];
+  }
+  if (!out.finite) {
+    return Status(ErrorCode::kNumerical,
+                  "the solution has an element that is not finite");
+  }
+  if (!out.accepted) {
+    return Status(ErrorCode::kNumerical,
+                  "the backward error of the solution exceeds 8 (n + 1) u "
+                  "after iterative refinement");
+  }
+  return Status::Ok();
+}
+
+// Solves A x = b in place: b permuted into B's rows, the factors, then x
+// back in A's order.
+void SparseFactorization::SolveOnce(std::vector<double>& work) const noexcept {
   std::vector<double> c(At(n_), 0.0);
   for (index_t i = 0; i < n_; ++i) {
-    c[At(i)] = b(perm_[At(i)]);
+    c[At(i)] = work[At(perm_[At(i)])];
   }
   if (method_ == DirectMethod::kSparseCholesky) {
     SolveCholesky(c);
@@ -653,16 +696,41 @@ Status SparseFactorization::Solve(
   } else {
     SolveTriangle(c);
   }
-  bool finite = true;
   for (index_t j = 0; j < n_; ++j) {
-    x(perm_[At(j)]) = c[At(j)];
-    finite = finite && std::isfinite(c[At(j)]);
+    work[At(perm_[At(j)])] = c[At(j)];
   }
-  if (!finite) {
-    return Status(ErrorCode::kNumerical,
-                  "the solution has an element that is not finite");
+}
+
+// The pattern of A by rows, for the residual, and ||A||_inf.
+void SparseFactorization::KeepMatrix(const CsrMatrix<double>& a) noexcept {
+  Lines rows;
+  Lines cols;
+  PatternLines(a, rows, cols);
+  a_offsets_.assign(1, 0);
+  a_indices_.clear();
+  a_values_.clear();
+  norm_ = 0.0;
+  for (const std::vector<Entry>& row : rows) {
+    double sum = 0.0;
+    for (const Entry& e : row) {
+      a_indices_.push_back(e.index);
+      a_values_.push_back(e.value);
+      sum += std::fabs(e.value);
+    }
+    a_offsets_.push_back(static_cast<index_t>(a_values_.size()));
+    norm_ = std::max(norm_, sum);
   }
-  return Status::Ok();
+}
+
+void SparseFactorization::Product(const std::vector<double>& x,
+                                  std::vector<double>& ax) const noexcept {
+  for (index_t i = 0; i < n_; ++i) {
+    double sum = 0.0;
+    for (index_t p = a_offsets_[At(i)]; p < a_offsets_[At(i) + 1]; ++p) {
+      sum += a_values_[At(p)] * x[At(a_indices_[At(p)])];
+    }
+    ax[At(i)] = sum;
+  }
 }
 
 }  // namespace imce

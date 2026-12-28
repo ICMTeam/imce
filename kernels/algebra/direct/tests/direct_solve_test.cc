@@ -17,6 +17,7 @@
 #include <utility>
 #include <vector>
 
+#include "direct_common.h"
 #include "direct_test_support.h"
 #include "imce/foundation/array/array_view.h"
 #include "imce/foundation/array/extents.h"
@@ -31,10 +32,14 @@ namespace imce {
 namespace {
 
 using direct_test::Alternating;
+using direct_test::BackwardError;
+using direct_test::BackwardErrorBound;
 using direct_test::Dense;
+using direct_test::GrowthMatrix;
 using direct_test::Product;
 using direct_test::RelativeError;
 using direct_test::Rows;
+using direct_test::SameBits;
 using direct_test::TransposeProduct;
 
 // Every matrix these tests solve has an infinity-norm condition number
@@ -115,6 +120,9 @@ void ExpectSolves(const Rows& rows, const std::vector<double>& x,
   Dense xm(static_cast<index_t>(x.size()), 1);
   ASSERT_TRUE(f->Solve(bm.View(), xm.View()).ok());
   EXPECT_LE(RelativeError(xm.data, x), kTolerance);
+  if (a.m == a.n) {
+    EXPECT_LE(BackwardError(rows, xm.data, b), BackwardErrorBound(x.size()));
+  }
 }
 
 TEST(DirectStructure, BandwidthsSymmetryAndDiagonal) {
@@ -248,23 +256,27 @@ TEST(DirectSolve, EveryMethodOnExactSystems) {
 }
 
 TEST(DirectSolve, EveryMethodByChoice) {
-  // A positive diagonal matrix is admissible for every method; the SPD
-  // matrix for the factorisations that need no zero pattern.
+  // Each DirectChoice and the method it names, written out (not derived
+  // from the order of the enumerators). A positive diagonal matrix is
+  // admissible for every method; the SPD matrix for the factorisations
+  // that need no zero pattern.
+  const std::vector<std::pair<DirectChoice, DirectMethod>> named = {
+      {DirectChoice::kDiagonal, DirectMethod::kDiagonal},
+      {DirectChoice::kLowerTriangular, DirectMethod::kLowerTriangular},
+      {DirectChoice::kUpperTriangular, DirectMethod::kUpperTriangular},
+      {DirectChoice::kBanded, DirectMethod::kBanded},
+      {DirectChoice::kCholesky, DirectMethod::kCholesky},
+      {DirectChoice::kLdlt, DirectMethod::kLdlt},
+      {DirectChoice::kLu, DirectMethod::kLu},
+      {DirectChoice::kQr, DirectMethod::kQr},
+  };
   const Rows positive = {
       {2, 0, 0, 0}, {0, 4, 0, 0}, {0, 0, 8, 0}, {0, 0, 0, 16}};
-  for (const DirectChoice c :
-       {DirectChoice::kDiagonal, DirectChoice::kLowerTriangular,
-        DirectChoice::kUpperTriangular, DirectChoice::kBanded,
-        DirectChoice::kCholesky, DirectChoice::kLdlt, DirectChoice::kLu,
-        DirectChoice::kQr}) {
-    const auto method = static_cast<DirectMethod>(static_cast<int>(c) - 1);
-    ExpectSolves(positive, {1, -2, 3, -4}, method, c);
-  }
-  for (const DirectChoice c :
-       {DirectChoice::kBanded, DirectChoice::kCholesky, DirectChoice::kLdlt,
-        DirectChoice::kLu, DirectChoice::kQr}) {
-    const auto method = static_cast<DirectMethod>(static_cast<int>(c) - 1);
-    ExpectSolves(SpdMin(), Alternating(5), method, c);
+  for (const auto& [choice, method] : named) {
+    ExpectSolves(positive, {1, -2, 3, -4}, method, choice);
+    if (method == DirectMethod::kBanded || method >= DirectMethod::kCholesky) {
+      ExpectSolves(SpdMin(), Alternating(5), method, choice);
+    }
   }
 }
 
@@ -338,14 +350,14 @@ TEST(DirectReuse, ManyRightHandSidesOneFactorisation) {
   }
   Dense again(4, 3);
   ASSERT_TRUE(f->Solve(b.View(), again.View()).ok());
-  EXPECT_EQ(again.data, x.data);
+  EXPECT_TRUE(SameBits(again.data, x.data));
   // A moved factorisation solves as before; the moved-from one is empty.
   DirectFactorization moved = std::move(*f);
   EXPECT_EQ(moved.method(), DirectMethod::kLu);
   EXPECT_EQ(f->structure().rows, 0);
   Dense third(4, 3);
   ASSERT_TRUE(moved.Solve(b.View(), third.View()).ok());
-  EXPECT_EQ(third.data, x.data);
+  EXPECT_TRUE(SameBits(third.data, x.data));
 }
 
 TEST(DirectReuse, StridedOperands) {
@@ -513,6 +525,146 @@ TEST(DirectRefusals, SolveLeavesTheOutputUnchanged) {
   // Each refusal left x_rows, x_cols and x as they were.
   EXPECT_EQ(x_rows.data, std::vector<double>(10, 0.0));
   EXPECT_EQ(x_cols.data, std::vector<double>(12, 0.0));
+}
+
+// Solves the growth matrix of order n padded with the identity to order
+// `order` (block diagonal) for b = (1, ..., 1, 0, 1, ...): ones but at row
+// n - 1. Returns the status of the factorisation, or of the solve when the
+// factorisation succeeded, and the method used.
+std::pair<Status, DirectMethod> SolveGrowth(index_t n, index_t order,
+                                            Rows& rows, std::vector<double>& b,
+                                            std::vector<double>& x) {
+  rows = Rows(static_cast<std::size_t>(order),
+              std::vector<double>(static_cast<std::size_t>(order), 0.0));
+  const Rows w = GrowthMatrix(n);
+  for (index_t i = 0; i < order; ++i) {
+    for (index_t j = 0; j < order; ++j) {
+      const auto si = static_cast<std::size_t>(i);
+      const auto sj = static_cast<std::size_t>(j);
+      if (i < n && j < n) {
+        rows[si][sj] = w[si][sj];
+      } else if (i == j) {
+        rows[si][sj] = 1.0;
+      }
+    }
+  }
+  b.assign(static_cast<std::size_t>(order), 1.0);
+  b[static_cast<std::size_t>(n - 1)] = 0.0;
+  Dense a(rows);
+  Result<DirectFactorization> f = FactorDirect(a.View());
+  if (!f.ok()) {
+    return {f.status(), DirectMethod::kLu};
+  }
+  Dense bm(order, 1);
+  bm.data = b;
+  Dense xm(order, 1);
+  const Status s = f->Solve(bm.View(), xm.View());
+  x = xm.data;
+  return {s, f->method()};
+}
+
+TEST(DirectBackwardError, GrowthIsRefinedOrReported) {
+  // The review's case: order 55 padded to 150, kl = ku = 54; the banded
+  // cost 150 (2 54 109 + 4 54 + 2 54 + 1) = 1814550 is below the LU cost
+  // 2 150^3 / 3 + 2 150^2 = 2295000, so band LU is chosen. Its last
+  // column grows to 2^54 and the first solution has a backward error of
+  // about 1/56; the solve returns only a refined solution within the
+  // bound, checked here in long double.
+  Rows rows;
+  std::vector<double> b;
+  std::vector<double> x;
+  const auto [status, method] = SolveGrowth(55, 150, rows, b, x);
+  EXPECT_EQ(method, DirectMethod::kBanded);
+  ASSERT_TRUE(status.ok()) << status.message();
+  EXPECT_LE(BackwardError(rows, x, b), BackwardErrorBound(150));
+  // Unpadded, dense LU is chosen, and dense_factor.h reports the factor:
+  // its reciprocal condition estimate, at most 1, is below n u rho = 55
+  // 2^-53 2^54 = 110.
+  EXPECT_EQ(SolveGrowth(55, 55, rows, b, x).first.code(),
+            ErrorCode::kNumerical);
+}
+
+TEST(DirectBackwardError, RefinementStepsAndRejection) {
+  // SolveRefined (src/direct_common.h) with A = I of order 3 and a solver
+  // that returns half of its right-hand side: x_0 = b / 2 and each step
+  // adds half the residual, x_3 = (15 / 16) b after the three steps, whose
+  // backward error (1 / 16) / (15 / 16 + 1) = 1 / 31 is reported. An exact
+  // solver is accepted at once.
+  const std::vector<double> b = {2, -4, 8};
+  const auto identity = [](const std::vector<double>& v,
+                           std::vector<double>& av) { av = v; };
+  std::vector<double> x(3, 0.0);
+  std::vector<double> work(3, 0.0);
+  int calls = 0;
+  const internal_direct::Refined half = internal_direct::SolveRefined(
+      b, x, work, 1.0,
+      [&](std::vector<double>& w) {
+        ++calls;
+        for (double& v : w) {
+          v /= 2.0;
+        }
+        return Status::Ok();
+      },
+      identity);
+  EXPECT_TRUE(half.status.ok());
+  EXPECT_TRUE(half.finite);
+  EXPECT_FALSE(half.accepted);
+  EXPECT_EQ(calls, 1 + internal_direct::kRefinementSteps);
+  EXPECT_EQ(x, (std::vector<double>{1.875, -3.75, 7.5}));
+  const internal_direct::Refined exact = internal_direct::SolveRefined(
+      b, x, work, 1.0, [](std::vector<double>&) { return Status::Ok(); },
+      identity);
+  EXPECT_TRUE(exact.accepted);
+  EXPECT_EQ(x, b);
+  EXPECT_EQ(internal_direct::BackwardErrorTolerance(3),
+            32.0 * std::numeric_limits<double>::epsilon() / 2.0);
+}
+
+TEST(DirectBackwardError, EveryAcceptedSolutionMeetsTheBound) {
+  // For every order 2 to 60, padded and not: a solve that succeeds has a
+  // backward error, evaluated independently in long double, within the
+  // bound; at order 5 (growth 16) every solve succeeds.
+  for (index_t n = 2; n <= 60; ++n) {
+    for (const index_t order : {n, n + 100}) {
+      Rows rows;
+      std::vector<double> b;
+      std::vector<double> x;
+      const auto [status, method] = SolveGrowth(n, order, rows, b, x);
+      if (status.ok()) {
+        EXPECT_LE(BackwardError(rows, x, b),
+                  BackwardErrorBound(static_cast<std::size_t>(order)))
+            << n << " " << order;
+      } else {
+        EXPECT_EQ(status.code(), ErrorCode::kNumerical) << n << " " << order;
+      }
+      if (n == 5) {
+        EXPECT_TRUE(status.ok()) << order;
+      }
+    }
+  }
+}
+
+TEST(DirectEmpty, NoColumnAndNoRow) {
+  // A max x 0 matrix: QR with no reflector; a solve of no column computes
+  // nothing (no workspace of max elements is made).
+  const index_t big = std::numeric_limits<index_t>::max();
+  const Layout<2> tall = *MakeLayout(*MakeExtents(big, 0), LayoutLeft{});
+  const ArrayView<double, 2> a =
+      *MakeArrayView(View<double>(nullptr, 0, MemorySpace::kHost), tall);
+  Result<DirectFactorization> f = FactorDirect(a);
+  ASSERT_TRUE(f.ok()) << f.status().message();
+  EXPECT_EQ(f->method(), DirectMethod::kQr);
+  const Layout<2> none = *MakeLayout(*MakeExtents(0, 0), LayoutLeft{});
+  const ArrayView<double, 2> x =
+      *MakeArrayView(View<double>(nullptr, 0, MemorySpace::kHost), none);
+  EXPECT_TRUE(f->Solve(a, x).ok());
+  // A square factorisation and a right-hand side of no column.
+  Dense m(Nonsymmetric());
+  Result<DirectFactorization> g = FactorDirect(m.View());
+  ASSERT_TRUE(g.ok());
+  Dense b0(4, 0);
+  Dense x0(4, 0);
+  EXPECT_TRUE(g->Solve(b0.View(), x0.View()).ok());
 }
 
 }  // namespace

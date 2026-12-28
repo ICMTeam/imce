@@ -9,7 +9,9 @@
 # this file adds:
 #
 #   GoogleTest            linked into every test of the module (ADR 0003),
-#                         with tests/ on the include path
+#                         with tests/ and src/ on the include path (the
+#                         tests also check the refinement of
+#                         src/direct_common.h)
 #   imce.kernels.algebra.direct.no_exceptions
 #                         the public headers compile with exceptions
 #                         disabled (CODING_STANDARD 3.8)
@@ -35,7 +37,7 @@ foreach(_target IN LISTS _targets)
   if(_target MATCHES "^imce\\.kernels\\.algebra\\.direct\\.[A-Za-z0-9_+-]+_test$")
     target_link_libraries("${_target}" PRIVATE GTest::gtest_main)
     target_include_directories("${_target}" PRIVATE
-      "${CMAKE_CURRENT_SOURCE_DIR}/tests")
+      "${CMAKE_CURRENT_SOURCE_DIR}/tests" "${CMAKE_CURRENT_SOURCE_DIR}/src")
   endif()
 endforeach()
 

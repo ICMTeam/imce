@@ -11,6 +11,7 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
+#include <bit>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -210,6 +211,72 @@ inline std::vector<double> Alternating(index_t n) {
     x[At(i)] = static_cast<double>(i % 2 == 0 ? i + 1 : -(i + 1));
   }
   return x;
+}
+
+// Whether two vectors hold the same bits, element by element (so +0 and
+// -0 differ, and NaN equals a NaN of the same bits).
+inline bool SameBits(const std::vector<double>& a,
+                     const std::vector<double>& b) {
+  if (a.size() != b.size()) {
+    return false;
+  }
+  for (std::size_t i = 0; i < a.size(); ++i) {
+    if (std::bit_cast<std::uint64_t>(a[i]) !=
+        std::bit_cast<std::uint64_t>(b[i])) {
+      return false;
+    }
+  }
+  return true;
+}
+
+// The normwise backward error ||b - A x||_inf / (||A||_inf ||x||_inf +
+// ||b||_inf) of a square system, evaluated in long double (0 when the
+// residual is 0), independently of the code under test.
+inline long double BackwardError(const Rows& a, const std::vector<double>& x,
+                                 const std::vector<double>& b) {
+  long double rn = 0.0L;
+  long double an = 0.0L;
+  long double xn = 0.0L;
+  long double bn = 0.0L;
+  for (std::size_t i = 0; i < a.size(); ++i) {
+    long double r = b[i];
+    long double row = 0.0L;
+    for (std::size_t j = 0; j < x.size(); ++j) {
+      r -= static_cast<long double>(a[i][j]) * x[j];
+      row += std::fabs(static_cast<long double>(a[i][j]));
+    }
+    rn = std::max(rn, std::fabs(r));
+    an = std::max(an, row);
+    bn = std::max(bn, std::fabs(static_cast<long double>(b[i])));
+  }
+  for (const double v : x) {
+    xn = std::max(xn, std::fabs(static_cast<long double>(v)));
+  }
+  return rn == 0.0L ? 0.0L : rn / ((an * xn) + bn);
+}
+
+// The bound a returned solution of a square system meets in exact
+// arithmetic: the accepted computed backward error 8 (n + 1) u plus the
+// error of evaluating it in double, gamma_(n+1) <= 1.01 (n + 1) u, and a
+// margin for the norms: 10 (n + 1) u.
+inline long double BackwardErrorBound(std::size_t n) {
+  return 10.0L * static_cast<long double>(n + 1) *
+         static_cast<long double>(std::numeric_limits<double>::epsilon() / 2);
+}
+
+// The growth matrix of order n (Wilkinson): unit diagonal, -1 below it,
+// 1 in the last column; with partial pivoting the diagonal is pivotal and
+// the last column of U grows to 2^(n-1).
+inline Rows GrowthMatrix(index_t n) {
+  Rows a(At(n), std::vector<double>(At(n), 0.0));
+  for (index_t i = 0; i < n; ++i) {
+    for (index_t j = 0; j < i; ++j) {
+      a[At(i)][At(j)] = -1.0;
+    }
+    a[At(i)][At(i)] = 1.0;
+    a[At(i)][At(n - 1)] = 1.0;
+  }
+  return a;
 }
 
 }  // namespace imce::direct_test

@@ -189,10 +189,13 @@ DirectFactorization::DirectFactorization(DirectFactorization&& other) noexcept
       ld_(std::exchange(other.ld_, 0)),
       factors_(std::move(other.factors_)),
       pivots_(std::move(other.pivots_)),
-      tau_(std::move(other.tau_)) {
+      tau_(std::move(other.tau_)),
+      matrix_(std::move(other.matrix_)),
+      norm_(std::exchange(other.norm_, 0.0)) {
   other.factors_.clear();
   other.pivots_.clear();
   other.tau_.clear();
+  other.matrix_.clear();
 }
 
 DirectFactorization& DirectFactorization::operator=(
@@ -204,11 +207,63 @@ DirectFactorization& DirectFactorization::operator=(
     factors_ = std::move(other.factors_);
     pivots_ = std::move(other.pivots_);
     tau_ = std::move(other.tau_);
+    matrix_ = std::move(other.matrix_);
+    norm_ = std::exchange(other.norm_, 0.0);
     other.factors_.clear();
     other.pivots_.clear();
     other.tau_.clear();
+    other.matrix_.clear();
   }
   return *this;
+}
+
+// The copy of a square A the residual reads: its band (a_ij at
+// ku + i - j + j (kl + ku + 1)) for the banded method, otherwise all of it
+// by columns; and ||A||_inf.
+void DirectFactorization::KeepMatrix(const ReadOnlyArrayView<double, 2>& a,
+                                     bool band) noexcept {
+  matrix_.clear();
+  norm_ = 0.0;
+  const index_t n = structure_.cols;
+  if (structure_.rows != n) {
+    return;
+  }
+  const index_t kl = structure_.lower_bandwidth;
+  const index_t ku = structure_.upper_bandwidth;
+  const index_t ld = band ? kl + ku + 1 : n;
+  matrix_.assign(static_cast<std::size_t>(ld * n), 0.0);
+  std::vector<double> row_sums(static_cast<std::size_t>(n), 0.0);
+  for (index_t j = 0; j < n; ++j) {
+    for (index_t i = std::max<index_t>(0, j - ku); i <= std::min(n - 1, j + kl);
+         ++i) {
+      const index_t at = band ? ku + i - j + (j * ld) : i + (j * ld);
+      matrix_[static_cast<std::size_t>(at)] = a(i, j);
+      row_sums[static_cast<std::size_t>(i)] += std::fabs(a(i, j));
+    }
+  }
+  for (const double sum : row_sums) {
+    norm_ = std::max(norm_, sum);
+  }
+}
+
+// ax = A x over the band of the copy.
+void DirectFactorization::Product(const std::vector<double>& x,
+                                  std::vector<double>& ax) const noexcept {
+  const index_t n = structure_.cols;
+  const index_t kl = structure_.lower_bandwidth;
+  const index_t ku = structure_.upper_bandwidth;
+  const bool band = method_ == DirectMethod::kBanded;
+  const index_t ld = band ? kl + ku + 1 : n;
+  std::fill(ax.begin(), ax.end(), 0.0);
+  for (index_t j = 0; j < n; ++j) {
+    const double xj = x[static_cast<std::size_t>(j)];
+    for (index_t i = std::max<index_t>(0, j - ku); i <= std::min(n - 1, j + kl);
+         ++i) {
+      const index_t at = band ? ku + i - j + (j * ld) : i + (j * ld);
+      ax[static_cast<std::size_t>(i)] +=
+          matrix_[static_cast<std::size_t>(at)] * xj;
+    }
+  }
 }
 
 // Band LU with partial pivoting in 2 kl + ku + 1 rows per column: a_ij at
@@ -300,6 +355,7 @@ Status DirectFactorization::FactorWith(const ReadOnlyArrayView<double, 2>& a,
   tau_.clear();
   const index_t n = structure_.cols;
   const double largest = LargestMagnitude(a);
+  KeepMatrix(a, method == DirectMethod::kBanded);
   if (method == DirectMethod::kBanded) {
     return FactorBanded(a, SingularThreshold(n, largest));
   }
@@ -527,24 +583,50 @@ Status DirectFactorization::Solve(
     return Status(ErrorCode::kInvalidArgument,
                   "X must not share memory with B");
   }
+  const index_t columns = b.extent(1);
+  if (columns == 0) {
+    return Status::Ok();
+  }
+  std::vector<double> rhs(static_cast<std::size_t>(m), 0.0);
+  std::vector<double> sol(static_cast<std::size_t>(n), 0.0);
   std::vector<double> work(static_cast<std::size_t>(std::max(m, n)), 0.0);
   bool finite = true;
-  for (index_t c = 0; c < b.extent(1); ++c) {
+  bool accepted = true;
+  for (index_t c = 0; c < columns; ++c) {
     for (index_t i = 0; i < m; ++i) {
-      work[static_cast<std::size_t>(i)] = b(i, c);
+      rhs[static_cast<std::size_t>(i)] = b(i, c);
     }
-    const Status solved = SolveColumn(work);
-    if (!solved.ok()) {
-      return solved;
+    internal_direct::Refined out;
+    if (m == n) {
+      out = internal_direct::SolveRefined(
+          rhs, sol, work, norm_,
+          [this](std::vector<double>& w) { return SolveColumn(w); },
+          [this](const std::vector<double>& v, std::vector<double>& av) {
+            Product(v, av);
+          });
+    } else {
+      std::copy(rhs.begin(), rhs.end(), work.begin());
+      out.status = SolveColumn(work);
+      std::copy(work.begin(), work.begin() + n, sol.begin());
+      out.finite = AllFinite(sol, n);
     }
-    finite = finite && AllFinite(work, n);
+    if (!out.status.ok()) {
+      return out.status;
+    }
+    finite = finite && out.finite;
+    accepted = accepted && out.accepted;
     for (index_t i = 0; i < n; ++i) {
-      x(i, c) = work[static_cast<std::size_t>(i)];
+      x(i, c) = sol[static_cast<std::size_t>(i)];
     }
   }
   if (!finite) {
     return Status(ErrorCode::kNumerical,
                   "the solution has an element that is not finite");
+  }
+  if (!accepted) {
+    return Status(ErrorCode::kNumerical,
+                  "the backward error of the solution exceeds 8 (n + 1) u "
+                  "after iterative refinement");
   }
   return Status::Ok();
 }
