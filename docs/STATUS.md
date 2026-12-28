@@ -6,18 +6,18 @@ Updated 2026-12-28 · target IMCE v1.0 by 2027-07-11 (195 calendar days left)
 
 | Measure | Value |
 |---|---|
-| Work glued | 116 of 394 node-days (29 %) |
-| Nodes glued | 54 of 145 |
-| Remaining critical path | 68 node-days |
-| Remaining work over 3 parallel lanes | 92.7 days |
-| Forecast | on track (92.7 of 195 days, node-day estimates) |
+| Work glued | 119.5 of 394 node-days (30 %) |
+| Nodes glued | 55 of 145 |
+| Remaining critical path | 65 node-days |
+| Remaining work over 3 parallel lanes | 91.5 days |
+| Forecast | on track (91.5 of 195 days, node-day estimates) |
 
 ## Gates
 
 | Gate | Date | Cover | Nodes glued | Passed |
 |---|---|---|---|---|
 | M0 Foundation layer, contracts, references and trusted workflow | 2027-01-17 | COV-M0 | 29/33 | no |
-| M1 Kernels I: meshes, quadrature, algebra and optimisation | 2027-02-14 | COV-M1 | 7/18 | no |
+| M1 Kernels I: meshes, quadrature, algebra and optimisation | 2027-02-14 | COV-M1 | 8/18 | no |
 | M2 Kernels II: bases and spatial discretisations in 1D to 3D | 2027-03-14 | COV-M2 | 3/14 | no |
 | M3 Kernels III: time integration and device-resident kernels | 2027-03-28 | COV-M3 | 2/12 | no |
 | M4 Kernels IV: estimation, adaptivity, multiscale, reduction and uncertainty | 2027-04-25 | COV-M4 | 3/13 | no |
@@ -53,7 +53,7 @@ Updated 2026-12-28 · target IMCE v1.0 by 2027-07-11 (195 calendar days left)
 | CTX-K-ALGEBRA | M1 | 2 | ✅ glued | kernels.algebra |
 | CTX-K-MESH-QUAD | M1 | 2 | ✅ glued | kernels.mesh and kernels.quadrature |
 | CTX-K-GEOMETRY | M1 | 2 | ✅ glued | kernels.mesh: geometric shapes and intersections |
-| CTX-K-MESH-GRID | M1 | 3.5 | ⛔ blocked | kernels.mesh: tensor grids in 1D to 3D and the boundary-condition set |
+| CTX-K-MESH-GRID | M1 | 3.5 | ✅ glued | kernels.mesh: tensor grids in 1D to 3D and the boundary-condition set |
 | CTX-K-MESH-SIMPLEX | M1 | 4 | · planned | kernels.mesh: simplicial and unstructured meshes |
 | CTX-K-MESH-ADAPT | M1 | 4 | · planned | kernels.mesh: adaptive refinement and coarsening |
 | CTX-K-OBSERVE | M1 | 1.5 | ✅ glued | kernels.observe |
@@ -176,41 +176,37 @@ Updated 2026-12-28 · target IMCE v1.0 by 2027-07-11 (195 calendar days left)
 | CTX-H5-DOCS | M8 | 4 | · planned | Theory manual, reference and example gallery |
 | CTX-H4-RELEASE | M8 | 0.5 | · planned | H4: v1.0 release |
 
-## Blocked
-
-- **CTX-K-MESH-GRID**: Lead decision needed (review finding F3, returned by Codex reviews 1-3): docs/PLAN.md section 3.3 says the node building tensor grids moves the existing 1D code onto them 'with the recorded results unchanged', and the reviewer holds that A1 ('the 1D mesh is the same interface') therefore requires UniformMesh (kernels/mesh/include/imce/kernels/mesh/uniform_mesh.h, owned by the glued CTX-K-MESH-QUAD) to run on the shared TensorGrid implementation; editing that file makes 13 of 112 claims of about nine glued nodes stale. Decide either (a) reopen CTX-K-MESH-QUAD and its consumers to migrate UniformMesh, or (b) accept the exact conversion (MakeAxis/MakeTensorGrid of a UniformMesh, up to 2^31 cells) as A1's 'same interface' and amend A1/PLAN accordingly. Work: blocked/CTX-K-MESH-GRID (cab84c6), all other findings closed.
-
 ## Critical path
 
-CTX-K-MESH-GRID → CTX-K-MESH-SIMPLEX → CTX-K-FEM → CTX-K-DG → CTX-K-ESTIMATE-2 → CTX-K-ADAPT → CTX-S-MULTISCALE → CTX-GATE-M5 → CTX-E-CATALOG-2 → CTX-E-SELECT-2 → CTX-E-RUN-2 → CTX-GATE-M6 → CTX-WEB-ODE → CTX-WEB-ELLIPTIC → CTX-WEB-SPACETIME → CTX-WEB-KINETIC → CTX-WEB-2 → CTX-GATE-M7 → CTX-H1-HELDOUT → CTX-H3-DOCS → CTX-H5-DOCS → CTX-H4-RELEASE
+CTX-K-KRYLOV → CTX-K-NONLINEAR → CTX-K-TIME-RK → CTX-K-TIME-EXP → CTX-K-TIME-MULTIRATE → CTX-S-ODE-2 → CTX-S-MULTISCALE → CTX-GATE-M5 → CTX-E-CATALOG-2 → CTX-E-SELECT-2 → CTX-E-RUN-2 → CTX-GATE-M6 → CTX-WEB-ODE → CTX-WEB-ELLIPTIC → CTX-WEB-SPACETIME → CTX-WEB-KINETIC → CTX-WEB-2 → CTX-GATE-M7 → CTX-H1-HELDOUT → CTX-H3-DOCS → CTX-H5-DOCS → CTX-H4-RELEASE
 
 ## Next
 
 - start CTX-K-KRYLOV (M1): kernels.algebra: Krylov solvers
+- start CTX-K-MESH-SIMPLEX (M1): kernels.mesh: simplicial and unstructured meshes
 - start CTX-K-BASIS (M2): kernels.space: function bases, projection and filters
+- start CTX-K-FDM (M2): kernels.space: finite differences in 1D to 3D
 - start CTX-K-AP-COMPOSITIONS (M3): Explicit, IMEX and diffusion-AP compositions
 - start CTX-E-SELECT-QOI (M6): QoI-driven selection and contracts v0.2
 - start CTX-S-COMMON (M5): solvers.common: extraction and replay of A-C
 - start CTX-F-DATAIO (M0): foundation.io: array, field, mesh and checkpoint files
-- start CTX-F-PERF (M0): Profiling, tracing and performance benchmarks
-- start CTX-E-LEARNED (M6): engine.select: learned strategy predictors in production
 
 ## Recent events
 
 | Time | Event | Node | Note |
 |---|---|---|---|
+| 2026-12-28T17:49:40+00:00 | glue | CTX-K-MESH-GRID | c35a68c91932e1b36d270def6a2ba3a3fd2ce61bcbaba4339e95ca639c8cad65 |
+| 2026-12-28T17:49:38+00:00 | claim:seal | CTX-K-MESH-GRID | CLM-MESH-GRID-BOUNDARY |
+| 2026-12-28T17:49:38+00:00 | claim:seal | CTX-K-MESH-GRID | CLM-MESH-GRID-TENSOR |
+| 2026-12-28T17:45:42+00:00 | evidence:pass | CTX-K-MESH-GRID | EVD-MESH-GRID-RELEASE-CLANG-5 test by claude |
+| 2026-12-28T17:24:42+00:00 | evidence:pass | CTX-K-MESH-GRID | EVD-MESH-GRID-RELEASE-GCC-5 test by claude |
+| 2026-12-28T17:04:17+00:00 | evidence:pass | CTX-K-MESH-GRID | EVD-MESH-GRID-DEBUG-CLANG-5 test by claude |
+| 2026-12-28T16:34:26+00:00 | evidence:pass | CTX-K-MESH-GRID | EVD-MESH-GRID-DEBUG-GCC-5 test by claude |
+| 2026-12-28T16:12:17+00:00 | evidence:pass | CTX-K-MESH-GRID | EVD-MESH-GRID-REVIEW-5 review by codex |
+| 2026-12-28T16:01:03+00:00 | status:active | CTX-K-MESH-GRID |  |
 | 2026-12-28T15:50:53+00:00 | glue | CTX-SCOPE-2 | 70d6906fd95485b37b531af63839e029904c1990c859320c4725d8aeb82d2dda |
 | 2026-12-28T15:50:52+00:00 | claim:seal | CTX-SCOPE-2 | CLM-SCOPE2-PORTMAP |
 | 2026-12-28T15:50:51+00:00 | claim:seal | CTX-SCOPE-2 | CLM-SCOPE2-MANIFEST |
 | 2026-12-28T15:50:51+00:00 | evidence:pass | CTX-SCOPE-2 | EVD-SCOPE2-REVIEW-47 review by codex |
 | 2026-12-28T15:48:39+00:00 | claim:seal | CTX-SCOPE-2 | CLM-SCOPE2-PORTMAP |
 | 2026-12-28T15:48:38+00:00 | claim:seal | CTX-SCOPE-2 | CLM-SCOPE2-MANIFEST |
-| 2026-12-28T15:47:52+00:00 | evidence:pass | CTX-SCOPE-2 | EVD-SCOPE2-REVIEW-46 review by codex |
-| 2026-12-28T15:43:06+00:00 | evidence:pass | CTX-SCOPE-2 | EVD-SCOPE2-PORTMAP-45 test by claude |
-| 2026-12-28T15:42:44+00:00 | evidence:pass | CTX-SCOPE-2 | EVD-SCOPE2-MUTANTS-44 test by claude |
-| 2026-12-28T15:42:16+00:00 | evidence:pass | CTX-SCOPE-2 | EVD-SCOPE2-CTEST-43 test by claude |
-| 2026-12-28T15:41:28+00:00 | glue | CTX-OS | aa6f344e77c0d7b47c8d852de748a9dc7a11888179a623e83e0469cd96197f57 |
-| 2026-12-28T15:41:27+00:00 | claim:seal | CTX-OS | CLM-OS-VALID |
-| 2026-12-28T15:41:27+00:00 | claim:seal | CTX-OS | CLM-OS-REFUSALS |
-| 2026-12-28T15:41:26+00:00 | claim:seal | CTX-OS | CLM-OS-CI |
-| 2026-12-28T15:41:22+00:00 | evidence:pass | CTX-OS | EVD-OS-REVIEW-145 review by codex |
