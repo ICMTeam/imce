@@ -2,7 +2,7 @@ kind: Claim
 id: CLM-OS-VALID
 context: CTX-OS
 acceptance: A1
-statement: 'tools/imce-os validate exits 0 on the repository at the commit of its
+statement: 'tools/imce-os validate exits 0, on the remote test host, on the repository at the commit of its
   recorded run, and the OS tests include cases in which it reports a baseline module
   in modules.csv that no context builds and, for each of a claim input, a context
   reference, an export (declared or by default) and a seal key, one that resolves
