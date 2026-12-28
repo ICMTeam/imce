@@ -36,8 +36,8 @@ inputs:
 - docs/decisions/0016-numerical-providers.md
 - tests/capabilities
 evidence:
-- EVD-SCOPE2-CTEST-35
-- EVD-SCOPE2-PORTMAP-37
+- EVD-SCOPE2-CTEST-43
+- EVD-SCOPE2-PORTMAP-45
 - EVD-SCOPE2-REVIEW-38
 input_hashes:
   claim: dba8841adfa21ea18606675d343aac229af2754231f77f85bc2547fd9a67ff80

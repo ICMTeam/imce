@@ -41,8 +41,8 @@ inputs:
 - docs/capabilities.yaml
 - tests/capabilities
 evidence:
-- EVD-SCOPE2-CTEST-35
-- EVD-SCOPE2-MUTANTS-36
+- EVD-SCOPE2-CTEST-43
+- EVD-SCOPE2-MUTANTS-44
 - EVD-SCOPE2-REVIEW-38
 input_hashes:
   claim: f9627b9b0fe3766e79508dda93b5d8478a92dc1bae102f607ad643d939759a81
