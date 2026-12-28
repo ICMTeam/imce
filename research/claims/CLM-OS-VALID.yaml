@@ -18,8 +18,8 @@ inputs:
 - tools/imce_os
 - tests/os
 evidence:
-- EVD-OS-VALIDATE-140
-- EVD-OS-TESTS-140
+- EVD-OS-VALIDATE-144
+- EVD-OS-TESTS-144
 - EVD-OS-REVIEW-139
 input_hashes:
   claim: 4c2d21d555d242ec827620d07bfae05c1893047a2f73b1f2ce31a9746e8d2a67
