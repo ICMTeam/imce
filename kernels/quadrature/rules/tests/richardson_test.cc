@@ -13,7 +13,6 @@
 #include <cstdint>
 #include <limits>
 #include <numbers>
-#include <tuple>
 #include <vector>
 
 #include "imce/foundation/core/status.h"
@@ -115,75 +114,63 @@ TEST(Richardson, RombergConvergesAndItsEstimateCoversTheError) {
 
 TEST(Richardson, RefusesAndReportsBadArguments) {
   constexpr double kNan = std::numeric_limits<double>::quiet_NaN();
-  ExtrapolationResult result{3.0, 4.0};
   const std::vector<double> one = {1.0};
   const std::vector<double> two = {1.0, 2.0};
   const std::vector<double> many(32, 1.0);
   const std::vector<double> bad = {1.0, kNan};
-  EXPECT_EQ(RichardsonExtrapolate(one, 2.0, 2.0, 2.0, result).code(),
-            ErrorCode::kShape);
-  EXPECT_EQ(RichardsonExtrapolate(many, 2.0, 2.0, 2.0, result).code(),
-            ErrorCode::kShape);
-  EXPECT_EQ(RichardsonExtrapolate(two, 1.0, 2.0, 2.0, result).code(),
-            ErrorCode::kInvalidArgument);
-  EXPECT_EQ(RichardsonExtrapolate(two, 2049.0, 2.0, 2.0, result).code(),
-            ErrorCode::kInvalidArgument);
-  EXPECT_EQ(RichardsonExtrapolate(two, 2.0, 0.0, 2.0, result).code(),
-            ErrorCode::kInvalidArgument);
-  EXPECT_EQ(RichardsonExtrapolate(two, 2.0, 2.0, 65.0, result).code(),
-            ErrorCode::kInvalidArgument);
-  // Positive orders below the numeric domain (2^-500).
-  EXPECT_EQ(RichardsonExtrapolate(two, 2.0, 0x1p-501, 2.0, result).code(),
-            ErrorCode::kInvalidArgument);
-  EXPECT_EQ(RichardsonExtrapolate(two, 2.0, 2.0, 0x1p-501, result).code(),
-            ErrorCode::kInvalidArgument);
-  EXPECT_EQ(RichardsonExtrapolate(two, kNan, 2.0, 2.0, result).code(),
-            ErrorCode::kInvalidArgument);
-  EXPECT_EQ(RichardsonExtrapolate(bad, 2.0, 2.0, 2.0, result).code(),
-            ErrorCode::kNumerical);
-  EXPECT_EQ(result.value, 3.0);
-  EXPECT_EQ(result.error_estimate, 4.0);
-
-  QuadratureWork work;
-  const auto f = [](double x) { return x; };
-  EXPECT_EQ(IntegrateRomberg(f, 0.0, 1.0, 0, result, work).code(),
-            ErrorCode::kInvalidArgument);
-  EXPECT_EQ(IntegrateRomberg(f, 0.0, 1.0, 31, result, work).code(),
-            ErrorCode::kInvalidArgument);
-  EXPECT_EQ(IntegrateRomberg(f, 1.0, 1.0, 2, result, work).code(),
-            ErrorCode::kInvalidArgument);
-  EXPECT_EQ(IntegrateRomberg(f, kNan, 1.0, 2, result, work).code(),
-            ErrorCode::kInvalidArgument);
-  EXPECT_EQ(IntegrateRomberg(f, 0.0, 0x1p501, 2, result, work).code(),
-            ErrorCode::kInvalidArgument);
-  EXPECT_EQ(IntegrateRomberg(f, 0x1p-501, 1.0, 2, result, work).code(),
-            ErrorCode::kInvalidArgument);
-  EXPECT_EQ(work.integrals + work.integrand_evaluations, 0);
-  EXPECT_EQ(result.value, 3.0);
-  // Every refusal: no call of the integrand, every counter and field as
-  // before.
-  int refused_calls = 0;
-  const auto counted = [&refused_calls](double x) {
-    ++refused_calls;
-    return x;
+  // Each extrapolation refusal from a fresh result, compared at once.
+  const auto extrapolate = [](const std::vector<double>& values, double ratio,
+                              double order, double step) {
+    ExtrapolationResult result{3.0, 4.0};
+    const ErrorCode code =
+        RichardsonExtrapolate(values, ratio, order, step, result).code();
+    EXPECT_EQ(result.value, 3.0);
+    EXPECT_EQ(result.error_estimate, 4.0);
+    return code;
   };
-  for (const auto& [a, b, levels] :
-       std::vector<std::tuple<double, double, int>>{{0.0, 1.0, 0},
-                                                    {0.0, 1.0, 31},
-                                                    {1.0, 1.0, 2},
-                                                    {kNan, 1.0, 2},
-                                                    {0.0, 0x1p501, 2},
-                                                    {0x1p-501, 1.0, 2}}) {
-    EXPECT_EQ(IntegrateRomberg(counted, a, b, levels, result, work).code(),
-              ErrorCode::kInvalidArgument);
-  }
-  EXPECT_EQ(refused_calls, 0);
-  EXPECT_EQ(work.integrand_evaluations, 0);
-  EXPECT_EQ(work.integrals, 0);
-  EXPECT_EQ(work.failed_integrals, 0);
-  EXPECT_EQ(result.value, 3.0);
-  EXPECT_EQ(result.error_estimate, 4.0);
+  EXPECT_EQ(extrapolate(one, 2.0, 2.0, 2.0), ErrorCode::kShape);
+  EXPECT_EQ(extrapolate(many, 2.0, 2.0, 2.0), ErrorCode::kShape);
+  EXPECT_EQ(extrapolate(two, 1.0, 2.0, 2.0), ErrorCode::kInvalidArgument);
+  EXPECT_EQ(extrapolate(two, 2049.0, 2.0, 2.0), ErrorCode::kInvalidArgument);
+  EXPECT_EQ(extrapolate(two, 2.0, 0.0, 2.0), ErrorCode::kInvalidArgument);
+  EXPECT_EQ(extrapolate(two, 2.0, 2.0, 65.0), ErrorCode::kInvalidArgument);
+  // Positive orders below the numeric domain (2^-500).
+  EXPECT_EQ(extrapolate(two, 2.0, 0x1p-501, 2.0), ErrorCode::kInvalidArgument);
+  EXPECT_EQ(extrapolate(two, 2.0, 2.0, 0x1p-501), ErrorCode::kInvalidArgument);
+  EXPECT_EQ(extrapolate(two, kNan, 2.0, 2.0), ErrorCode::kInvalidArgument);
+  EXPECT_EQ(extrapolate(bad, 2.0, 2.0, 2.0), ErrorCode::kNumerical);
 
+  // Each Romberg refusal from a fresh result and fresh counts, compared at
+  // once: no integrand call (counted by the integrand), every counter zero
+  // and both result fields as before.
+  const auto romberg = [](double a, double b, int levels) {
+    ExtrapolationResult result{3.0, 4.0};
+    QuadratureWork work;
+    int calls = 0;
+    const ErrorCode code = IntegrateRomberg(
+                               [&calls](double x) {
+                                 ++calls;
+                                 return x;
+                               },
+                               a, b, levels, result, work)
+                               .code();
+    EXPECT_EQ(calls, 0);
+    EXPECT_EQ(work.integrand_evaluations, 0);
+    EXPECT_EQ(work.integrals, 0);
+    EXPECT_EQ(work.failed_integrals, 0);
+    EXPECT_EQ(result.value, 3.0);
+    EXPECT_EQ(result.error_estimate, 4.0);
+    return code;
+  };
+  EXPECT_EQ(romberg(0.0, 1.0, 0), ErrorCode::kInvalidArgument);
+  EXPECT_EQ(romberg(0.0, 1.0, 31), ErrorCode::kInvalidArgument);
+  EXPECT_EQ(romberg(1.0, 1.0, 2), ErrorCode::kInvalidArgument);
+  EXPECT_EQ(romberg(kNan, 1.0, 2), ErrorCode::kInvalidArgument);
+  EXPECT_EQ(romberg(0.0, 0x1p501, 2), ErrorCode::kInvalidArgument);
+  EXPECT_EQ(romberg(0x1p-501, 1.0, 2), ErrorCode::kInvalidArgument);
+
+  ExtrapolationResult result{3.0, 4.0};
+  QuadratureWork work;
   int calls = 0;
   EXPECT_EQ(IntegrateRomberg(
                 [&calls](double) {
@@ -197,7 +184,9 @@ TEST(Richardson, RefusesAndReportsBadArguments) {
   EXPECT_EQ(calls, 4);
   EXPECT_EQ(work.integrand_evaluations, 4);
   EXPECT_EQ(work.failed_integrals, 1);
+  EXPECT_EQ(work.integrals, 1);
   EXPECT_EQ(result.value, 3.0);
+  EXPECT_EQ(result.error_estimate, 4.0);
 }
 
 TEST(Richardson, SmallOrdersKeepTheirDenominators) {

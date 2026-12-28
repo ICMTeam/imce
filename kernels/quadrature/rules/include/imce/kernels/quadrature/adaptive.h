@@ -21,7 +21,11 @@
  * @f$\max(\tau_a, \tau_r |Q|)@f$ (@f$Q@f$ the sum of the values), bisects
  * the interval of largest estimate. It stops with success when the
  * tolerance is met, and with kNumerical when `max_intervals` intervals are
- * in use or the interval to bisect has no double strictly inside it. An
+ * in use or the interval to bisect has no double strictly inside it (that
+ * interval is left in place). The tolerance test uses the sums formed
+ * afresh from the intervals, and the status returned is decided once from
+ * exactly the value and estimate returned: kNumerical only when that
+ * estimate exceeds the tolerance. An
  * estimate is not a bound: an integrand with features that no rule point
  * sees (a narrow spike between the points) can be misjudged, and so can an
  * interior singularity such as @f$|x - \tfrac13|^{-1/2}@f$ on
@@ -244,6 +248,9 @@ class Pieces {
                      options.relative_tolerance * std::fabs(fresh.value));
   }
 
+  /// @return the piece of largest estimate, left in the heap.
+  [[nodiscard]] const Piece& Worst() const noexcept { return heap_.front(); }
+
   /// @return the piece of largest estimate, removed from the heap.
   [[nodiscard]] Piece PopWorst() noexcept {
     std::pop_heap(heap_.begin(), heap_.end(), ByError{});
@@ -368,13 +375,15 @@ template <Integrand F>
       return Status(ErrorCode::kNumerical,
                     "the tolerance was not reached within the interval limit");
     }
-    const Piece worst = pieces.PopWorst();
-    const double middle = worst.lower + (0.5 * (worst.upper - worst.lower));
-    if (middle <= worst.lower || middle >= worst.upper) {
-      pieces.Account(worst, 0.0, true);
+    // Inspect the worst piece in place: a piece that cannot be bisected
+    // ends the run with the heap, and so its sums, as Met() saw them.
+    const Piece& peek = pieces.Worst();
+    const double middle = peek.lower + (0.5 * (peek.upper - peek.lower));
+    if (middle <= peek.lower || middle >= peek.upper) {
       return Status(ErrorCode::kNumerical,
                     "an interval cannot be bisected further");
     }
+    const Piece worst = pieces.PopWorst();
     Piece left{worst.lower, middle, 0.0, 0.0};
     Piece right{middle, worst.upper, 0.0, 0.0};
     for (Piece* half : {&left, &right}) {
@@ -415,7 +424,7 @@ template <Integrand F>
  *   interval limit outside 1 to kMaxAdaptiveIntervals; kNumerical for an
  *   integrand value or interval value that is not finite (result
  *   unchanged), or for a tolerance not reached; kInternal if the pair could
- *   not be built (a defect).
+ *   not be built or the stopping decision changed (defects).
  * @ingroup imce_kernels
  */
 template <Integrand F>
@@ -439,14 +448,25 @@ template <Integrand F>
   }
   internal::Pieces pieces(first);
   bool failed_value = false;
-  const Status status =
+  Status status =
       internal::Refine(f, *pair, options, pieces, failed_value, work);
+  if (failed_value) {
+    ++work.failed_integrals;
+    return status;
+  }
+  // The outcome is decided once, from exactly the totals returned.
+  const AdaptiveResult totals = pieces.Totals();
+  if (totals.error_estimate <=
+      std::fmax(options.absolute_tolerance,
+                options.relative_tolerance * std::fabs(totals.value))) {
+    status = Status::Ok();
+  } else if (status.ok()) {
+    status = Status(ErrorCode::kInternal, "the stopping decision changed");
+  }
   if (!status.ok()) {
     ++work.failed_integrals;
   }
-  if (!failed_value) {
-    result = pieces.Totals();
-  }
+  result = totals;
   return status;
 }
 

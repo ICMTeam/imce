@@ -235,10 +235,10 @@ TEST(GaussRules, JacobiRulesNearMinusOneKeepTheirMoments) {
   // (c + i), exactly representable ratios of the inputs; for a1, b1 <=
   // 2^-20, B(a1, b1) = (c / (a1 b1)) Gamma(1 + a1) Gamma(1 + b1) /
   // Gamma(1 + c) = (c / (a1 b1)) (1 - (pi^2 / 6) a1 b1) to O(2^-60).
-  // A node within the spacing of doubles of an end rounds to it (the zero
-  // lies at a distance of order a1 or b1), so the nodes are checked in
-  // [-1, 1], and a moment ratio to 1e-11 relative plus 4u absolute (x_j is
-  // then off by up to u where nearly all the weight sits).
+  // A node within the spacing of doubles of an end is the nearest double
+  // inside (the zero lies at a distance of order a1 or b1); the nodes are
+  // checked in (-1, 1), and a moment ratio to 1e-11 relative plus 4u
+  // absolute (x_j is then off by up to u where nearly all the weight sits).
   constexpr double kU = 0x1p-53;
   struct Case {
     int n;
@@ -249,7 +249,8 @@ TEST(GaussRules, JacobiRulesNearMinusOneKeepTheirMoments) {
   for (const Case& c :
        {Case{2, 2 * kU, 3 * kU, true}, Case{5, 2 * kU, 2 * kU, true},
         Case{3, 0x1p-30, 0x1p-20, true}, Case{8, 3 * kU, 0.75, false},
-        Case{10, 0.5, 5 * kU, false}}) {
+        Case{10, 0.5, 5 * kU, false}, Case{2, kU, 1.125, false},
+        Case{2, 1.125, kU, false}}) {
     const double alpha = -1.0 + c.a1;
     const double beta = -1.0 + c.b1;
     ASSERT_EQ(alpha + 1.0, c.a1);  // The inputs are exact.
@@ -260,8 +261,8 @@ TEST(GaussRules, JacobiRulesNearMinusOneKeepTheirMoments) {
     double total = 0.0;
     for (int j = 0; j < c.n; ++j) {
       EXPECT_GT(rule.weight(j), 0.0) << what;
-      EXPECT_GE(rule.node(j, 0), -1.0) << what;
-      EXPECT_LE(rule.node(j, 0), 1.0) << what;
+      EXPECT_GT(rule.node(j, 0), -1.0) << what;
+      EXPECT_LT(rule.node(j, 0), 1.0) << what;
       if (j > 0) {
         EXPECT_LT(rule.node(j - 1, 0), rule.node(j, 0)) << what;
       }
@@ -284,6 +285,61 @@ TEST(GaussRules, JacobiRulesNearMinusOneKeepTheirMoments) {
       ratio *= (c.b1 + k) / (sum + k);
     }
   }
+}
+
+TEST(GaussRules, JacobiRulesOverAParameterGrid) {
+  // A grid of (alpha, beta) with pairs near -1, near each other and widely
+  // separated, every rule size listed: nodes strictly inside (-1, 1) and
+  // increasing, positive weights, and the weighted means of x^k,
+  // x = (1 + t) / 2, k <= 2n - 1, equal to prod_{i<k} (b1 + i) / (c + i),
+  // b1 = 1 + beta, c = 2 + alpha + beta (see the near -1 test), to 1e-11
+  // relative plus 4u (a node within u of an end).
+  constexpr double kU = 0x1p-53;
+  const double grid[] = {-1.0 + kU, -1.0 + 0x1p-30, -0.999, -0.5,          0.0,
+                         0x1p-60,   0.125,          0.5,    0.5 + 0x1p-40, 3.5,
+                         50.0};
+  for (const double alpha : grid) {
+    for (const double beta : grid) {
+      for (const int n : {1, 2, 3, 5, 10, 40, 100}) {
+        const std::string what = Name("Jacobi", n, alpha, beta) + " (grid)";
+        const CubatureRule rule =
+            Get(MakeGaussJacobiRule(n, alpha, beta), what);
+        ASSERT_EQ(rule.points(), n) << what;
+        double total = 0.0;
+        for (int j = 0; j < n; ++j) {
+          EXPECT_GT(rule.weight(j), 0.0) << what;
+          EXPECT_GT(rule.node(j, 0), -1.0) << what;
+          EXPECT_LT(rule.node(j, 0), 1.0) << what;
+          if (j > 0) {
+            EXPECT_LT(rule.node(j - 1, 0), rule.node(j, 0)) << what;
+          }
+          total += rule.weight(j);
+        }
+        const double b1 = 1.0 + beta;
+        const double c = (1.0 + alpha) + b1;
+        double ratio = 1.0;
+        for (int k = 0; k <= (2 * n) - 1; ++k) {
+          const double moment = RuleSum(rule, [k](auto x) {
+                                  return Power(0.5 * (1.0 + x[0]), k);
+                                }).value;
+          EXPECT_NEAR(moment / total, ratio,
+                      (kMomentTolerance * ratio) + (4 * kU))
+              << what << " k=" << k;
+          ratio *= (b1 + k) / (c + k);
+        }
+      }
+    }
+  }
+  // Small parameter differences: the one-point node is the mean
+  // (beta - alpha) / (alpha + beta + 2) of the weight, here +-2^-61 to
+  // relative 2^-61.
+  EXPECT_NEAR(Get(MakeGaussJacobiRule(1, 0.0, 0x1p-60), "J1").node(0, 0),
+              0x1p-61, 1e-15 * 0x1p-61);
+  EXPECT_NEAR(Get(MakeGaussJacobiRule(1, 0x1p-60, 0.0), "J1").node(0, 0),
+              -0x1p-61, 1e-15 * 0x1p-61);
+  // (1/2 + 2^-40 - 1/2) / (3 + 2^-40) = 2^-40 / 3 to relative 2^-40.
+  EXPECT_NEAR(Get(MakeGaussJacobiRule(1, 0.5, 0.5 + 0x1p-40), "J1").node(0, 0),
+              0x1p-40 / 3.0, 1e-12 * 0x1p-40);
 }
 
 TEST(GaussRules, JacobiRulesFallShortAtDegree2nByTheMonicNorm) {

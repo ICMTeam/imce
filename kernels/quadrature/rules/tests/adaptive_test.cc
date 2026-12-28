@@ -129,6 +129,13 @@ TEST(Adaptive, DecidesByFreshSumsAfterCancellation) {
   EXPECT_LE(result.intervals, 3);
   EXPECT_LE(result.error_estimate, 0.75);
   EXPECT_EQ(work.failed_integrals, 0);
+  // The right interval [1/2, 1] sees only f(3/4) = 2 at its middle node:
+  // K = (1/4)(8/9)(2) = 4/9 and G = (1/4)(2)(2) = 1, so the estimate is
+  // 5/9 plus rounding terms and the value 4/9 (the left pieces are zero).
+  EXPECT_EQ(result.intervals, 3);
+  EXPECT_EQ(work.integrand_evaluations, 15);
+  EXPECT_NEAR(result.error_estimate, 5.0 / 9.0, 1e-13);
+  EXPECT_NEAR(result.value, 4.0 / 9.0, 1e-15);
 }
 
 TEST(Adaptive, AcceptsTheEndsOfTheDomain) {
@@ -145,6 +152,58 @@ TEST(Adaptive, AcceptsTheEndsOfTheDomain) {
                                 AdaptiveOptions{}, result, work)
                   .ok());
   EXPECT_NEAR(result.value, 0x1p-499, 1e-15 * 0x1p-499);
+}
+
+TEST(Adaptive, DecidesTheStatusFromTheTotalsItReturns) {
+  // [1, 1 + 4h], h = 2^-52, with one Gauss point: every rule point is one
+  // of the five doubles 1 + i h, where f takes the values below; pieces of
+  // one spacing cannot be bisected, and the values cancel. For every
+  // relative tolerance of a sweep, and for tolerances at the returned ratio
+  // estimate / |value| and one step either side, the status is OK exactly
+  // when the returned estimate meets the tolerance, and kNumerical
+  // otherwise, with one failed integral.
+  const double h = 0x1p-52;
+  const auto f = [h](double x) {
+    const double values[] = {1.0, 0.0, -0x1p-55, -0.5 + 0x1p-12,
+                             -1.0 + 0x1p-11};
+    const double i = std::round((x - 1.0) / h);
+    return i >= 0.0 && i <= 4.0 ? values[static_cast<int>(i)] : 0.0;
+  };
+  const auto check = [&f, h](double relative, int max_intervals) {
+    AdaptiveOptions options;
+    options.absolute_tolerance = 0.0;
+    options.relative_tolerance = relative;
+    options.gauss_points = 1;
+    options.max_intervals = max_intervals;
+    AdaptiveResult result;
+    QuadratureWork work;
+    const Status status =
+        IntegrateAdaptive(f, 1.0, 1.0 + (4.0 * h), options, result, work);
+    const bool met =
+        result.error_estimate <= relative * std::fabs(result.value);
+    EXPECT_EQ(status.ok(), met) << relative << " " << max_intervals;
+    if (!met) {
+      EXPECT_EQ(status.code(), ErrorCode::kNumerical) << relative;
+    }
+    EXPECT_EQ(work.failed_integrals, met ? 0 : 1) << relative;
+    EXPECT_GE(result.intervals, 1);
+    EXPECT_LE(result.intervals, max_intervals);
+    return result;
+  };
+  for (const int max_intervals : {2, 3, 4, 8}) {
+    for (int k = 0; k <= 60; ++k) {
+      const AdaptiveResult r = check(std::ldexp(1.0, -k), max_intervals);
+      if (r.value != 0.0) {
+        const double ratio = r.error_estimate / std::fabs(r.value);
+        if (ratio >= 0x1p-500 && ratio <= 0x1p500) {
+          for (const double t : {std::nextafter(ratio, 0.0), ratio,
+                                 std::nextafter(ratio, 1e300)}) {
+            check(t, max_intervals);
+          }
+        }
+      }
+    }
+  }
 }
 
 TEST(Adaptive, ReportsAToleranceNotReached) {

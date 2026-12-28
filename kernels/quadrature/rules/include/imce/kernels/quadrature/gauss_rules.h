@@ -56,7 +56,12 @@
  * @f$2^{-500}@f$) with kInvalidArgument. The Jacobi coefficients are
  * formed from @f$1 + \alpha@f$ and @f$1 + \beta@f$ (for example
  * @f$\alpha + \beta + 2 = (1 + \alpha) + (1 + \beta)@f$), so parameters
- * near @f$-1@f$ keep their relative accuracy. kInternal
+ * near @f$-1@f$ keep their relative accuracy, and the numerators
+ * @f$\beta - \alpha@f$ and @f$\beta + \alpha@f$ from the parameters. A
+ * polished node is limited to the open interval: to
+ * @f$[-1 + 2^{-53}, 1 - 2^{-53}]@f$ for Jacobi and @f$[2^{-500}, \infty)@f$
+ * for Laguerre (a zero within rounding of an end takes the nearest double
+ * inside). kInternal
  * reports an eigenvalue iteration that did not converge or nodes that are
  * not strictly increasing (not seen for any allowed input; it would be a
  * defect).
@@ -67,6 +72,7 @@
 
 #include <cmath>
 #include <cstddef>
+#include <limits>
 #include <numbers>
 #include <utility>
 #include <vector>
@@ -106,6 +112,8 @@ struct Recurrence {
   std::vector<double> a;  ///< Diagonal coefficients.
   std::vector<double> b;  ///< Off-diagonal coefficients, index 1 to n.
   double mu0 = 0.0;       ///< The integral of the weight.
+  double lower = -std::numeric_limits<double>::infinity();  ///< Left end.
+  double upper = std::numeric_limits<double>::infinity();   ///< Right end.
 };
 
 /// @f$\tilde p_n(t)@f$, @f$\tilde p_n'(t)@f$ and
@@ -188,16 +196,24 @@ struct Orthonormal {
         break;
       }
     }
+    // A zero within rounding of an end can land on or just outside it; the
+    // zeros lie strictly inside, so the nearest double inside is nearer.
+    t = std::fmin(std::fmax(t, r.lower), r.upper);
     nodes[j] = t;
     weights[j] = r.mu0 / Evaluate(r, t).squares;
+  }
+  if (symmetric) {
+    internal_kernels_quadrature_rules_internal::Symmetrize(nodes, weights);
+    // Halving a difference such as (1 - u) - (-1 + u) rounds to 1: limit
+    // again (the limits of a symmetric weight are symmetric).
+    for (double& t : nodes) {
+      t = std::fmin(std::fmax(t, r.lower), r.upper);
+    }
   }
   for (std::size_t j = 0; j + 1 < n; ++j) {
     if (!(nodes[j] < nodes[j + 1])) {
       return false;
     }
-  }
-  if (symmetric) {
-    internal_kernels_quadrature_rules_internal::Symmetrize(nodes, weights);
   }
   for (std::size_t j = 0; j < n; ++j) {
     if (!std::isfinite(weights[j]) || weights[j] <= 0.0) {
@@ -221,14 +237,17 @@ struct Orthonormal {
   r.b.assign(static_cast<std::size_t>(n) + 1, 0.0);
   // Near alpha = beta = -1 the sum alpha + beta + 2 cancels; form every
   // shifted quantity from 1 + alpha and 1 + beta (exact for alpha, beta in
-  // (-1, -1/2]) so each factor keeps its relative accuracy.
+  // (-1, -1/2]) so each factor keeps its relative accuracy. The numerators
+  // beta - alpha and beta + alpha are formed from the parameters, which
+  // keeps a small difference or sum of them.
   const double a1 = 1.0 + alpha;
   const double b1 = 1.0 + beta;
   const double c = a1 + b1;  // alpha + beta + 2
-  r.a[0] = (b1 - a1) / c;
+  r.a[0] = (beta - alpha) / c;
   for (int k = 1; k < n; ++k) {
     const double s = (2.0 * (k - 1)) + c;  // 2k + alpha + beta
-    r.a[static_cast<std::size_t>(k)] = (b1 - a1) * (c - 2.0) / (s * (s + 2.0));
+    r.a[static_cast<std::size_t>(k)] =
+        (beta - alpha) * (beta + alpha) / (s * (s + 2.0));
   }
   r.b[1] = std::sqrt(4.0 * a1 * b1 / (c * c * (c + 1.0)));
   for (int k = 2; k <= n; ++k) {
@@ -240,6 +259,8 @@ struct Orthonormal {
   }
   r.mu0 =
       std::exp2(c - 1.0) * std::tgamma(a1) * std::tgamma(b1) / std::tgamma(c);
+  r.lower = std::nextafter(-1.0, 0.0);  // The open interval (-1, 1).
+  r.upper = std::nextafter(1.0, 0.0);
   return r;
 }
 
@@ -370,6 +391,7 @@ struct Orthonormal {
         std::sqrt(k * ((k - 1.0) + (1.0 + alpha)));
   }
   r.mu0 = std::tgamma(alpha + 1.0);
+  r.lower = 0x1p-500;  // Inside (0, infinity) and the numeric domain.
   std::vector<double> nodes;
   std::vector<double> weights;
   if (!internal::GaussFromRecurrence(r, false, nodes, weights)) {

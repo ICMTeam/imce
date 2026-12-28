@@ -220,6 +220,7 @@ TEST(ProductRules, CompositeRulesEqualTheReference) {
       Get(MakeGaussJacobiRule(5, 0.0, 0.0), "J5"),
       Get(MakeGaussJacobiRule(7, 0.5, 1.5), "J7")};
   const CubatureRule tensor = Get(MakeTensorRule(factors), "J5 x J7");
+  ASSERT_EQ(tensor.dimension(), 2);
   ASSERT_EQ(tensor.points(), 35);
   for (std::size_t i = 0; i < 5; ++i) {
     for (std::size_t j = 0; j < 7; ++j) {
