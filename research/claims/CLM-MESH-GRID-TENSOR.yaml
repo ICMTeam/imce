@@ -1,0 +1,116 @@
+kind: Claim
+id: CLM-MESH-GRID-TENSOR
+context: CTX-K-MESH-GRID
+acceptance: A1
+statement: 'kernels.mesh.grid (kernels/mesh/grid/include/imce/kernels/mesh/tensor_grid.h,
+  header-only, host only) gives one interface for tensor-product grids of dimension
+  1, 2 and 3 (TensorGrid<Dim>, constrained by GeometryDimension): each axis (GridAxis)
+  has N >= 1 cells between strictly increasing nodes, uniform (MakeUniformAxis,
+  with the node formula of UniformMesh) or non-uniform (MakeAxis from a node list),
+  bounded or periodic (MeshBoundary); cells, distinct nodes and faces are numbered
+  with axis 0 fastest; the grid gives node coordinates, cell centres, widths and
+  volumes, node and cell-centre sampling (SampleNodes, SampleCells) and cell averages
+  by a tensor-product quadrature rule whose points stay in their cell (SampleCellAverages),
+  the neighbour of a cell across each face (wrapped on a periodic axis, a boundary
+  part at a bounded end), faces normal to each axis with centre, area, unit normal
+  +e_a and the cells on either side, outward normals +-e_a of each side (OutwardNormal),
+  refinement by integer factors per axis that keeps every coarse node exactly (Refine,
+  ParentCell), the face-adjacency graph of the cells and the edge graph of the nodes
+  in compressed rows (CellGraph, NodeGraph), and point location by bisection (Locate).
+  The 1D mesh converts to it exactly: a UniformMesh converts exactly (MakeAxis(mesh),
+  MakeTensorGrid(mesh)); UniformMesh itself is unchanged. imce.kernels.mesh.grid.tensor_grid
+  (tests/tensor_grid_test.cc) shows, against values written from the definitions
+  in the test (dyadic coordinates compared exactly, nodes of conversions compared
+  by their bits, unless a tolerance is named), UniformMesh, and brute-force searches
+  over fixtures written in the test: uniform nodes of [0, 1] in 4 cells and of a
+  periodic [-1, 2] in 3 cells; widths and centres of the nodes 0, 0.25, 1, 3; for
+  five meshes (bounded and periodic, non-dyadic ends, one cell) that MakeAxis(mesh)
+  and MakeUniformAxis give the bits of every node of UniformMesh, the same Cell
+  for every index in [-3N, 3N], the same Locate at every node, its two neighbouring
+  doubles and every centre inside the numeric domain, and centres within 4 * 2^-52
+  max(|a|, |b|) of UniformMesh''s; Locate on bounded and periodic non-uniform axes
+  at hand-chosen points (the upper end: cell N - 1 bounded, cell 0 periodic), at
+  the domain limits +-2^-500 and +-2^500 (GridAxis::Locate, and TensorGrid::Locate
+  on a 2D grid at the four sign combinations of 2^-500 and 2^500 with written-out
+  cells), and agreeing with a linear scan at 2001 points of a 40-cell axis; an empty
+  (default or moved-from) axis has 0 nodes, gives NaN for Node(0) and refuses Cell
+  and Locate with kIndex; for a 2 x 3 x 4 grid with a periodic axis every cell and
+  node identifier equal to the written-out formula c0 + n0 (c1 + n1 c2) with its
+  inverse, and refusals of indices outside; volumes, centres, widths and node points
+  in 1D, 2D and 3D, the 3D volumes adding up exactly to the box; neighbours inside,
+  at both bounded ends and across a periodic axis of two cells and of one cell (itself);
+  face counts, centres, areas, normals and cells, also at the boundary and across
+  the period; for every face of a 3D grid, enumerated in the test from its written-out
+  face extents (3, 3, 1), (2, 3, 1) and (2, 3, 2), with face counts 9, 6 and 12
+  and cell extents (2, 3, 1) checked, its boundary flag, side flags, cells and boundary
+  part equal to those the definition gives, Neighbour across every interior face
+  reaching the face''s other cell and not the boundary, Neighbour through every
+  boundary face reporting that boundary part and keeping its cell, the boundary
+  areas per side equal to the box''s side areas (0 on the periodic axis) and the
+  outward area vectors of each cell summing to zero; refinement by (2, 4) with the
+  fine nodes from the definition, every fine cell inside the written-out parent
+  cell (i / 2, j / 4) with ParentCell equal to it, fine volumes equal to the products
+  of fine widths and adding up exactly to the parent''s, refinement by 3 of the
+  uniform axis [0.1, 0.7] in 3 cells keeping its nodes, whose bits equal the UniformMesh
+  formula evaluated in the test, with fine widths within 4 * 2^-52 of a third of
+  the parent widths computed from those nodes; the cell graphs of bounded and periodic
+  1D grids (1, 2, 3 and 5 periodic cells: no self-loop, no repetition), the node
+  graph of a 2 x 1 grid with and without a periodic axis, and the cell graph of
+  a 3 x 1 x 2 grid periodic along axes 0 and 2 equal to the cell pairs whose boxes,
+  from the fixture''s nodes and periodicity, touch along one axis (across the period
+  too) and coincide along the others, including the wrap-around edges; node and
+  cell-centre samples of a linear function exactly; Gauss-Legendre 3-point cell
+  averages of x^5 y^4 z^3 within 1e-13 relative of the exact means over the fixture''s
+  boxes, midpoint averages of x^2 missing the exact mean by h^2/12 within 1e-15,
+  and on the cell [1, 2^55] (where centre - width / 2 rounds to 0) trapezoidal points
+  exactly 1 and 2^55, five Gauss-Legendre points inside the cell and averages of
+  a function that is 1 in the cell and 3 below it equal to 1 (within 1e-15 for Gauss-Legendre),
+  and Simpson''s end points equal to the stored cell ends; 3D Locate on 441 lattice
+  points, each located cell equal to the cell a scan of the fixture''s written-out
+  nodes and periodicity gives. Refusals, each tested, with outputs unchanged where
+  stated: an axis end or a point coordinate that is NaN, infinite, of magnitude
+  2^501, 2^-501, the smallest subnormal or the largest double (kInvalidArgument;
+  the domain ends +-2^500, +-2^-500 and 0 are accepted), b <= a and cells too narrow
+  for strictly increasing nodes (kInvalidArgument), 0, -1 or 2^31 + 1 cells and
+  fewer than two nodes (kShape), node lists that are not finite or not strictly
+  increasing (kInvalidArgument), the conversion of a UniformMesh of 2^31 + 1 cells
+  (kShape) or with an end of magnitude 2^501 or 2^-501 (kInvalidArgument; ends +-2^500
+  accepted), a point outside the box (kIndex, after the domain check), an empty
+  axis, a grid of more than 2^40 nodes and a grid of 2^64 nodes whose count would
+  overflow 64-bit integers (kShape, every input axis left unchanged: cells, boundary,
+  uniformity and the bits of every stored node compared before and after; 2^40 nodes
+  accepted), refinement factors below 1 or making an axis longer than 2^31 cells
+  (kShape) or nodes that no longer increase strictly (kInvalidArgument), ParentCell
+  of a negative index or factor below 1 (kInvalidArgument), and samples into a vector
+  of another size (kShape) or labelled as device memory (kMemoryAccess), before
+  any write; the limits 2^31 and 2^40 are the test''s own constants, checked equal
+  to the header''s at compile time, and so is that TensorGrid<0> and TensorGrid<4>
+  are not types while 1 to 3 are. The public headers compile with exceptions disabled
+  (imce.kernels.mesh.grid.no_exceptions), Doxygen reports no warning for them (imce.kernels.mesh.grid.docs),
+  and imce.kernels.mesh.grid.interface checks research/interfaces/mesh.json against
+  the headers: module and context, the set of header files, dimensions [1, 2, 3]
+  with tensor_grid.h naming the GeometryDimension constraint, numbering reading
+  "axis 0 fastest" (the numbering itself is what the tensor_grid test shows), and
+  the sets of public types and functions declared at namespace scope. The tests
+  pass in cpu-debug and cpu-release with g++-15 and with clang++-21 (CPU-only builds,
+  on the remote test host; the log of each build records the version of the compiler
+  its command selects, of CMake and of Doxygen). These are the cases the tests show;
+  they are not a proof for every input.'
+status: verified
+inputs:
+- kernels/mesh/grid
+- research/interfaces/mesh.json
+evidence:
+- EVD-MESH-GRID-DEBUG-GCC-5
+- EVD-MESH-GRID-DEBUG-CLANG-5
+- EVD-MESH-GRID-RELEASE-GCC-5
+- EVD-MESH-GRID-RELEASE-CLANG-5
+- EVD-MESH-GRID-REVIEW-5
+input_hashes:
+  claim: 767fdb13e1d36079f5c2f7e204a6a26a9c9e024f8dac59c767533d852296a98b
+  kernels: 2cd939e1797048359247d6d5853bde8b6b74e1e73fe7f4262feeaefd2be4f773
+  kernels/mesh: 4cf0e730a44f0ae41f4d2e68e228ea72b4139aa9260ad1d9c32d4458f929d3b6
+  kernels/mesh/grid: d613c890a525786cd74ebbb835c5c987ebeb5044316591045329e7c14d3558c9
+  research/interfaces/mesh.json: a6b1676792e35f563d874f593a040c8cc6e786d4a30eaa6120b179ecd3405ece
+sealed_at: '2026-12-28T17:49:38+00:00'
+sealed_commit: 02279bf401242e64cf01127c3719f64bcec0bcb4

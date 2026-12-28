@@ -1,0 +1,77 @@
+kind: Evidence
+id: EVD-MESH-GRID-DEBUG-CLANG-5
+type: test
+by: claude
+verdict: pass
+commit: 20cdd1c7039a3e8e0df0f5b3d43382a4a4805434
+command: rm -rf build/cpu-debug-clang++-21 && export CXX=clang++-21 && cmake --preset
+  cpu-debug -DIMCE_REQUIRE_DOXYGEN=ON && cmake --build --preset cpu-debug && ctest
+  --preset cpu-debug --timeout 7200 && ctest --test-dir build/cpu-debug-clang++-21
+  --timeout 7200 -R '^imce[.]kernels[.]mesh[.]grid[.]' -V
+recorded_at: '2026-12-28T17:04:16+00:00'
+sources:
+- path: .imce-evidence/CTX-K-MESH-GRID/debug-clang-5.log
+  sha256: 357c1b6e88c3e0d5049b6fc6354e6d926a79c0c7494c066372adeac109a31c0f
+  size: 138936
+  excerpt: '233: Test command: /usr/bin/cmake "--build" "<remote>/work/build/cpu-debug-clang++-21"
+    "--target" "imce_kernels_mesh_grid_no_exceptions"
+
+    233: Test timeout computed to be: 7200
+
+    3/5 Test #233: imce.kernels.mesh.grid.no_exceptions .........   Passed    0.10
+    sec
+
+    test 234
+
+    234: Test command: /usr/bin/cmake "-DDOXYGEN=/usr/bin/doxygen" "-DINPUT=<remote>/work/kernels/mesh/grid/include"
+    "-DSTRIP=<remote>/work" "-DBUILD=<remote>/work/build/cpu-debug-clang++-21" "-DWORK=<remote>/work/build/cpu-debug-clang++-21/ker
+
+    234: Test timeout computed to be: 7200
+
+    234: doxygen exit: 0
+
+    4/5 Test #234: imce.kernels.mesh.grid.docs ..................   Passed    0.12
+    sec
+
+    test 235
+
+    235: Test command: /usr/bin/cmake "-DJSON=<remote>/work/research/interfaces/mesh.json"
+    "-DINCLUDE=<remote>/work/kernels/mesh/grid/include" "-P" "<remote>/work/kernels/mesh/grid/cmake/check_interface.cmake"
+
+    235: Test timeout computed to be: 7200
+
+    5/5 Test #235: imce.kernels.mesh.grid.interface .............   Passed    0.05
+    sec
+
+    The following tests passed:
+
+    100% tests passed out of 5
+
+    Label Time Summary:
+
+    docs       =   0.12 sec*proc (1 test)
+
+    kernels    =   7.88 sec*proc (5 tests)
+
+    Total Test time (real) =   7.90 sec
+
+    == imce-os remote 4a3bcb7b153245370a0d269879171095 exit 0
+
+    == imce-os remote: exit status 0, inputs digest 711a7657820ca6adaa74f2020352780f86f4028c68eb333e8f016a05402346d2
+    on the host before and after'
+tested_inputs:
+  kernels: 2cd939e1797048359247d6d5853bde8b6b74e1e73fe7f4262feeaefd2be4f773
+  kernels/mesh: 4cf0e730a44f0ae41f4d2e68e228ea72b4139aa9260ad1d9c32d4458f929d3b6
+  kernels/mesh/grid: d613c890a525786cd74ebbb835c5c987ebeb5044316591045329e7c14d3558c9
+  research/interfaces/mesh.json: a6b1676792e35f563d874f593a040c8cc6e786d4a30eaa6120b179ecd3405ece
+supports:
+- CLM-MESH-GRID-TENSOR
+- CLM-MESH-GRID-BOUNDARY
+claim_specs:
+  CLM-MESH-GRID-TENSOR: 63a14f25a39c48c2a2840525bebd5d330ab9c27f0d3dcd0839a86905199138a0
+  CLM-MESH-GRID-BOUNDARY: 22caa22d3dd4f0a21e2483b61604a26a0e0435fd74cf4a44a07f12074e41168d
+config: clang-21
+input_exports:
+  CTX-K-GEOMETRY: e39f3e3f09a18a52e60e9cd61768c0f4ad5d3a7b76d929e3394154a9ec7bfe28
+  CTX-K-MESH-QUAD: 1d4fb73dd52390e6bec196f75cce92ba2f482950f7e74d6e198403bf0a2b204f
+subject: 6f68c9765a5a995b5abb642d5194c51239f3eacd8059ae8d0cbfc432a063e79e

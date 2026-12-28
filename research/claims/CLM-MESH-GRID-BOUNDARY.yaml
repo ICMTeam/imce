@@ -1,0 +1,67 @@
+kind: Claim
+id: CLM-MESH-GRID-BOUNDARY
+context: CTX-K-MESH-GRID
+acceptance: A2
+statement: 'kernels.mesh.grid (kernels/mesh/grid/include/imce/kernels/mesh/boundary_conditions.h,
+  header-only, host only) holds boundary conditions as data for TensorGrid<Dim>,
+  Dim 1 to 3: BoundaryCondition of kind Dirichlet (u = g, coefficients (1, 0)),
+  Neumann (du/dn = g, (0, 1)), Robin (alpha u + beta du/dn = g, (alpha, beta) not
+  both zero), periodic, inflow (u = g where a . n < 0), outflow and reflecting (specular,
+  v - 2 (v . n) n), with data g a constant or a function g(x, t) of the boundary
+  point and the time (time dependent) with a caller''s context; BoundaryConditionSet
+  holds one condition per boundary part (each side of each axis, GridBoundaryPart),
+  so different kinds on different parts give mixed conditions, made by MakeBoundaryConditionSet
+  for a grid: every bounded side assigned exactly once a non-periodic condition,
+  the sides of a periodic axis periodic; the condition of a boundary face (GridFace)
+  is its side''s; Flow classifies a velocity at a side as in, out or tangential
+  and ReflectVelocity reflects it. imce.kernels.mesh.grid.boundary_conditions (tests/boundary_conditions_test.cc)
+  shows, against values written from the definitions: for every factory and the
+  default (u = 0), the kind, alpha, beta, has_data and the value of a constant (or
+  the refusal of a kind without data) equal to a written-out table (inflow, periodic,
+  outflow and reflecting have coefficients (0, 0)); function data g(x, t) = 1000
+  t + x0 + 10 x1 + 100 x2 + context returned exactly at three points and times for
+  Dirichlet, Neumann, Robin and inflow; Flow at both ends of an axis in 2D and 3D
+  (in, out and tangential, -0 tangential); at all six sides of a 3D grid ReflectVelocity
+  equal to v - 2 (v . n) n with n = +-e_a built in the test, an involution, Flow
+  of the velocity being in or out by the sign of v . n and of the reflected velocity
+  the other; a tangential velocity kept tangential; a 2D set with Dirichlet and
+  Robin on the two ends of a bounded axis and a periodic axis, its values, its conditions
+  at every boundary face and its refusal of interior faces; a 3D set with Dirichlet,
+  Neumann, Robin, inflow, outflow and reflecting on its six sides and time-dependent
+  values at two times. Refusals, each tested: a constant data value, a Robin coefficient,
+  a time or a point coordinate that is NaN, infinite, of magnitude 2^501, 2^-501,
+  the smallest subnormal or the largest double (kInvalidArgument; the domain ends
+  +-2^500, +-2^-500, +-0 accepted), Robin coefficients both zero (kInvalidArgument),
+  the value of a kind without data (kInvalidArgument), function data that is not
+  finite (kNumerical), a velocity component outside the domain or an axis outside
+  the grid in Flow and ReflectVelocity (kInvalidArgument); in MakeBoundaryConditionSet
+  a bounded side left out, a side assigned twice, the periodic condition on a bounded
+  side or another condition on a periodic side (kInvalidArgument) and an axis outside
+  the grid (kIndex), while the periodic condition given explicitly once per periodic
+  side is accepted. The header compiles with exceptions disabled, every factory
+  called in 1D, 2D and 3D (imce.kernels.mesh.grid.no_exceptions), Doxygen reports
+  no warning for it (imce.kernels.mesh.grid.docs), and imce.kernels.mesh.grid.interface
+  checks that the boundary_kinds of research/interfaces/mesh.json equal, in order,
+  the enumerators of BoundaryKind. The tests pass in cpu-debug and cpu-release with
+  g++-15 and with clang++-21 (CPU-only builds, on the remote test host; the log
+  of each build records the version of the compiler its command selects, of CMake
+  and of Doxygen). These are the cases the tests show; they are not a proof for
+  every input.'
+status: verified
+inputs:
+- kernels/mesh/grid
+- research/interfaces/mesh.json
+evidence:
+- EVD-MESH-GRID-DEBUG-GCC-5
+- EVD-MESH-GRID-DEBUG-CLANG-5
+- EVD-MESH-GRID-RELEASE-GCC-5
+- EVD-MESH-GRID-RELEASE-CLANG-5
+- EVD-MESH-GRID-REVIEW-5
+input_hashes:
+  claim: 90073120b15d4944a549fd3a20f4a52f4474fe3c85580782c6cda4b8487c1e6d
+  kernels: 2cd939e1797048359247d6d5853bde8b6b74e1e73fe7f4262feeaefd2be4f773
+  kernels/mesh: 4cf0e730a44f0ae41f4d2e68e228ea72b4139aa9260ad1d9c32d4458f929d3b6
+  kernels/mesh/grid: d613c890a525786cd74ebbb835c5c987ebeb5044316591045329e7c14d3558c9
+  research/interfaces/mesh.json: a6b1676792e35f563d874f593a040c8cc6e786d4a30eaa6120b179ecd3405ece
+sealed_at: '2026-12-28T17:49:38+00:00'
+sealed_commit: 02279bf401242e64cf01127c3719f64bcec0bcb4
