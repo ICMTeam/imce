@@ -1,0 +1,58 @@
+{
+  "module": "kernels.mesh",
+  "context": "CTX-K-MESH-GRID",
+  "headers": [
+    "imce/kernels/mesh/tensor_grid.h",
+    "imce/kernels/mesh/boundary_conditions.h"
+  ],
+  "dimensions": [1, 2, 3],
+  "numbering": "axis 0 fastest",
+  "boundary_kinds": [
+    "Dirichlet",
+    "Neumann",
+    "Robin",
+    "Periodic",
+    "Inflow",
+    "Outflow",
+    "Reflecting"
+  ],
+  "types": [
+    "GridAxis",
+    "TensorGrid",
+    "GridIndex",
+    "GridSide",
+    "GridBoundaryPart",
+    "GridNeighbour",
+    "GridFace",
+    "GridGraph",
+    "BoundaryKind",
+    "BoundaryData",
+    "BoundaryCondition",
+    "BoundaryAssignment",
+    "BoundaryConditionSet",
+    "FlowDirection"
+  ],
+  "functions": [
+    "MakeUniformAxis",
+    "MakeAxis",
+    "MakeTensorGrid",
+    "Refine",
+    "ParentCell",
+    "CellGraph",
+    "NodeGraph",
+    "SampleNodes",
+    "SampleCells",
+    "SampleCellAverages",
+    "OutwardNormal",
+    "DirichletCondition",
+    "NeumannCondition",
+    "RobinCondition",
+    "PeriodicCondition",
+    "InflowCondition",
+    "OutflowCondition",
+    "ReflectingCondition",
+    "Flow",
+    "ReflectVelocity",
+    "MakeBoundaryConditionSet"
+  ]
+}

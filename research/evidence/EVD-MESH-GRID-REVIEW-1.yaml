@@ -1,0 +1,24 @@
+kind: Evidence
+id: EVD-MESH-GRID-REVIEW-1
+type: review
+by: codex
+verdict: fail
+commit: c5590d4681319587971700b87da8b36e460e0008
+command: tools/imce-os review CTX-K-MESH-GRID --notes <notes> (codex exec, high)
+recorded_at: '2026-12-27T22:24:24+00:00'
+sources:
+- path: research/evidence/files/CTX-K-MESH-GRID/review-c5590d4.md
+  sha256: a638bca204e0c219fbf5224b5e7c3a18d58c44efd2ff0e26116a44752591fbf7
+tested_inputs:
+  kernels/mesh/grid: 697be2ec23bec049008af2158cc6e19e64d5714475a8c5c1d1e41317734c0ca7
+  research/interfaces/mesh.json: a6b1676792e35f563d874f593a040c8cc6e786d4a30eaa6120b179ecd3405ece
+supports:
+- CLM-MESH-GRID-TENSOR
+- CLM-MESH-GRID-BOUNDARY
+claim_specs:
+  CLM-MESH-GRID-TENSOR: 65ba31ae14ae60a8155c42bd2ac9e9b74efa87b114b42f903dd50acfb431eea0
+  CLM-MESH-GRID-BOUNDARY: b50c86f03f9e786d305563d34c35ab32320c32903ea9f9afc8e23b807d459762
+input_exports:
+  CTX-K-GEOMETRY: e39f3e3f09a18a52e60e9cd61768c0f4ad5d3a7b76d929e3394154a9ec7bfe28
+  CTX-K-MESH-QUAD: 1d4fb73dd52390e6bec196f75cce92ba2f482950f7e74d6e198403bf0a2b204f
+subject: cf82dc538b087aaeafa81b598a4adfe98c3a88e04e8dd92851606b645d24b926
