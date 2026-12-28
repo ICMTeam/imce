@@ -9,3 +9,11 @@
 {"commit": "76c81a39cbc9c55bded07f3a924d7ab59db3cce9", "context": "CTX-K-KRYLOV", "event": "evidence:fail", "note": "EVD-KRYLOV-REVIEW-3 review by codex", "time": "2026-12-28T20:25:35+00:00"}
 {"commit": "87b844275999d34faca178f28070e2530544f233", "context": "CTX-K-KRYLOV", "event": "evidence:fail", "note": "EVD-KRYLOV-REVIEW-4 review by codex", "time": "2026-12-28T20:32:35+00:00"}
 {"commit": "5933b48c67c0226756f85a8b652786f1c0a2bb5d", "context": "CTX-K-KRYLOV", "event": "evidence:pass", "note": "EVD-KRYLOV-REVIEW-5 review by codex", "time": "2026-12-28T20:36:04+00:00"}
+{"commit": "f9d2bd069be52665e139acc8f88d414410dd3728", "context": "CTX-K-KRYLOV", "event": "evidence:pass", "note": "EVD-KRYLOV-DEVICE-3 device by claude", "time": "2026-12-28T20:37:25+00:00"}
+{"commit": "f9d2bd069be52665e139acc8f88d414410dd3728", "context": "CTX-K-KRYLOV", "event": "evidence:pass", "note": "EVD-KRYLOV-DEBUG-GCC-2 test by claude", "time": "2026-12-28T21:27:19+00:00"}
+{"commit": "f9d2bd069be52665e139acc8f88d414410dd3728", "context": "CTX-K-KRYLOV", "event": "evidence:pass", "note": "EVD-KRYLOV-DEBUG-CLANG-1 test by claude", "time": "2026-12-28T22:36:18+00:00"}
+{"commit": "f9d2bd069be52665e139acc8f88d414410dd3728", "context": "CTX-K-KRYLOV", "event": "evidence:pass", "note": "EVD-KRYLOV-RELEASE-GCC-1 test by claude", "time": "2026-12-28T22:40:39+00:00"}
+{"commit": "f9d2bd069be52665e139acc8f88d414410dd3728", "context": "CTX-K-KRYLOV", "event": "evidence:pass", "note": "EVD-KRYLOV-RELEASE-CLANG-2 test by claude", "time": "2026-12-28T23:02:42+00:00"}
+{"commit": "f9d2bd069be52665e139acc8f88d414410dd3728", "context": "CTX-K-KRYLOV", "event": "claim:seal", "note": "CLM-KRYLOV-METHODS", "time": "2026-12-28T23:02:53+00:00"}
+{"commit": "f9d2bd069be52665e139acc8f88d414410dd3728", "context": "CTX-K-KRYLOV", "event": "claim:seal", "note": "CLM-KRYLOV-DEVICE", "time": "2026-12-28T23:02:54+00:00"}
+{"commit": "f9d2bd069be52665e139acc8f88d414410dd3728", "context": "CTX-K-KRYLOV", "event": "glue", "manifest_hash": "ca9802a2e46abacf16707ec3b0c0798904a3355df379cbb3724251ac813d3f67", "time": "2026-12-28T23:03:01+00:00"}

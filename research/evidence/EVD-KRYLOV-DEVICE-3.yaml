@@ -1,0 +1,71 @@
+kind: Evidence
+id: EVD-KRYLOV-DEVICE-3
+type: device
+by: claude
+verdict: pass
+commit: f9d2bd069be52665e139acc8f88d414410dd3728
+command: cmake --preset cuda-gcc-debug -DIMCE_REQUIRE_DOXYGEN=ON && cmake --build
+  --preset cuda-gcc-debug --target imce.kernels.algebra.krylov.device_test -j 8
+  && ctest --test-dir build/cuda-gcc-debug --timeout 7200 -R '^imce[.]kernels[.]algebra[.]krylov[.]device'
+  -V && cmake --preset cuda-gcc-release -DIMCE_REQUIRE_DOXYGEN=ON && cmake --build
+  --preset cuda-gcc-release --target imce.kernels.algebra.krylov.device_test -j
+  8 && ctest --test-dir build/cuda-gcc-release --timeout 7200 -R '^imce[.]kernels[.]algebra[.]krylov[.]device'
+  -V
+recorded_at: '2026-12-28T20:37:24+00:00'
+sources:
+- path: .imce-evidence/CTX-K-KRYLOV/device-3.log
+  sha256: 6cfc8a891da9d6b41b7ebe81d58dbf76e01d7337859df71dd1e9c2329019e955
+  size: 10934
+  excerpt: '237: Test command: <repo>/build/cuda-gcc-release/kernels/algebra/krylov/imce.kernels.algebra.krylov.device_test
+
+    237: Test timeout computed to be: 7200
+
+    237: [==========] Running 2 tests from 2 test suites.
+
+    237: [----------] Global test environment set-up.
+
+    237: [----------] 1 test from KrylovDevice/0, where TypeParam = float
+
+    237: [       OK ] KrylovDevice/0.AgreesWithTheHost (188 ms)
+
+    237: [----------] 1 test from KrylovDevice/0 (189 ms total)
+
+    237: [----------] 1 test from KrylovDevice/1, where TypeParam = double
+
+    237: [       OK ] KrylovDevice/1.AgreesWithTheHost (91 ms)
+
+    237: [----------] 1 test from KrylovDevice/1 (91 ms total)
+
+    237: [----------] Global test environment tear-down
+
+    237: [==========] 2 tests from 2 test suites ran. (280 ms total)
+
+    237: [  PASSED  ] 2 tests.
+
+    2/2 Test #237: imce.kernels.algebra.krylov.device.cuda ...   Passed    0.31
+    sec
+
+    The following tests passed:
+
+    100% tests passed out of 2
+
+    Label Time Summary:
+
+    gpu        =   1.89 sec*proc (2 tests)
+
+    kernels    =   1.89 sec*proc (2 tests)
+
+    Total Test time (real) =   1.90 sec'
+tested_inputs:
+  kernels: 566a50be785c0fc2563e749ab47a44b42cea34416a1163ac0ac2be13df89a395
+  kernels/algebra: 7ccf62ed3877aa783fe807cab5dbf5d72a09257bc31dfd35dbe939651da9218d
+  kernels/algebra/krylov: 37023509f8d44ee2a8a6bbdc573147ce8b0ab454a358559fdc39fdb3e343ff21
+supports:
+- CLM-KRYLOV-DEVICE
+claim_specs:
+  CLM-KRYLOV-DEVICE: d558211ab5f844b7fdd035025571165edd07edb035b4e704664feb1962749af8
+config: cuda-sm86
+input_exports:
+  CTX-K-LINOP: b409b32e0f749bd53d429eefcac79bf31dfa501f703f2e8aaae484e10ed265a2
+  CTX-K-ALGEBRA: 473f683899bbea1aefcea486370f37d7c7a9b5b47846576feb08449c0ccfe2a9
+subject: fc520e2ba7a3c4e1571ef353cd10edc655c639ed3dbb108d3ce31c88f3e0d39e

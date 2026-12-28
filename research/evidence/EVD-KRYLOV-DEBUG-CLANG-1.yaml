@@ -1,0 +1,77 @@
+kind: Evidence
+id: EVD-KRYLOV-DEBUG-CLANG-1
+type: test
+by: claude
+verdict: pass
+commit: f9d2bd069be52665e139acc8f88d414410dd3728
+command: rm -rf build/cpu-debug-clang++-21 && export CXX=clang++-21 && cmake --preset
+  cpu-debug -DIMCE_REQUIRE_DOXYGEN=ON && cmake --build --preset cpu-debug && ctest
+  --preset cpu-debug --timeout 7200 && ctest --test-dir build/cpu-debug-clang++-21
+  --timeout 7200 -R '^imce[.]kernels[.]algebra[.]krylov[.]' -V
+recorded_at: '2026-12-28T22:36:17+00:00'
+sources:
+- path: .imce-evidence/CTX-K-KRYLOV/debug-clang-2.log
+  sha256: 9b94270a07204776deabec3a286a79ddb6b7ef817585b1cbb6ab8bb8a4e79aaa
+  size: 151179
+  excerpt: '200: ok   omega = 0 bicgstab_l: stabilisation-omega at (0, None)
+
+    200: ok   judged bicgstab: biorthogonality at 1
+
+    6/8 Test #200: imce.kernels.algebra.krylov.breakdown_cases ...   Passed    0.06
+    sec
+
+    test 201
+
+    201: Test command: /usr/bin/cmake "--build" "<remote>/work/build/cpu-debug-clang++-21"
+    "--target" "imce_kernels_algebra_krylov_no_exceptions"
+
+    201: Test timeout computed to be: 7200
+
+    7/8 Test #201: imce.kernels.algebra.krylov.no_exceptions .....   Passed    0.10
+    sec
+
+    test 202
+
+    202: Test command: /usr/bin/cmake "-DDOXYGEN=/usr/bin/doxygen" "-DINPUT=<remote>/work/kernels/algebra/krylov/include"
+    "-DSTRIP=<remote>/work" "-DBUILD=<remote>/work/build/cpu-debug-clang++-21" "-DWORK=<remote>/work/build/cpu-debug-clang++-2
+
+    202: Test timeout computed to be: 7200
+
+    202: doxygen exit: 0
+
+    8/8 Test #202: imce.kernels.algebra.krylov.docs ..............   Passed    0.15
+    sec
+
+    The following tests passed:
+
+    100% tests passed out of 8
+
+    Label Time Summary:
+
+    docs       =   0.15 sec*proc (1 test)
+
+    kernels    = 633.47 sec*proc (8 tests)
+
+    Total Test time (real) = 633.50 sec
+
+    == imce-os remote 85ea06670f3383b3de0400055683c65b exit 0
+
+    == imce-os remote: exit status 0, inputs digest f3e227b20ba9138208ce7dc4ec33965b141ab17cfd5088d5b1b3276369926fe1
+    on the host before and after'
+tested_inputs:
+  kernels: 566a50be785c0fc2563e749ab47a44b42cea34416a1163ac0ac2be13df89a395
+  kernels/algebra: 7ccf62ed3877aa783fe807cab5dbf5d72a09257bc31dfd35dbe939651da9218d
+  kernels/algebra/krylov: 37023509f8d44ee2a8a6bbdc573147ce8b0ab454a358559fdc39fdb3e343ff21
+  kernels/time/semidiscrete: 9c0fedb4e1d1191090333e25290ece6d392ced6ac08f4e6bdc4e51e03f3d46c0
+  benchmarks/references/C/expected.json: c382910f42a05ec3b33c6583f71523c3ab12e9735e1bbb0555480160b21c13a7
+supports:
+- CLM-KRYLOV-METHODS
+- CLM-KRYLOV-DEVICE
+claim_specs:
+  CLM-KRYLOV-METHODS: a88bc01f4a35c08d94b1ca63faeba9f2da68e5630c097c13149eecad1098484a
+  CLM-KRYLOV-DEVICE: d558211ab5f844b7fdd035025571165edd07edb035b4e704664feb1962749af8
+config: cpu-debug-clang++-21
+input_exports:
+  CTX-K-LINOP: b409b32e0f749bd53d429eefcac79bf31dfa501f703f2e8aaae484e10ed265a2
+  CTX-K-ALGEBRA: 473f683899bbea1aefcea486370f37d7c7a9b5b47846576feb08449c0ccfe2a9
+subject: fc520e2ba7a3c4e1571ef353cd10edc655c639ed3dbb108d3ce31c88f3e0d39e
