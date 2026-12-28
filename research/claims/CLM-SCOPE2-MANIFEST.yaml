@@ -44,7 +44,7 @@ inputs:
 evidence:
 - EVD-SCOPE2-CTEST-43
 - EVD-SCOPE2-MUTANTS-44
-- EVD-SCOPE2-REVIEW-46
+- EVD-SCOPE2-REVIEW-47
 retired_failures:
 - failure: EVD-SCOPE2-CTEST-1
   successor: EVD-SCOPE2-CTEST-43
@@ -54,12 +54,12 @@ retired_failures:
     by EVD-SCOPE2-CTEST-35 on 2026-12-25; EVD-SCOPE2-CTEST-43 runs the same configure
     and the same ctest label on the current content.
 input_hashes:
-  claim: 7fdd518e169c7409bc4f078e328fe7a1bc025bc9969b12d6bc4426b4a34de151
+  claim: d40070186f3b76962fe5ca5025cc304d2235c6b6ab73b341b12ea327ced8bccd
   docs/PLAN.md: b3548904b3ce651f13a3e1e2cdfa5d1256464c08304dcf22b6d78c91b103f442
   docs/architecture/modules.csv: 3856a1c8c380080b5be588aae6de5269dff92ccdd68cd73866d0b0b63507b2f2
   docs/capabilities.yaml: 18df42cf0d517269d65a25c89442822b674b4ef0cc412fac5f902e04b00aa304
   docs/decisions/0016-numerical-providers.md: 51e776b494da941081622ad4b32767e6aea24768f23d5705a3207a837f599a44
   docs/port-map-2.md: eadb571d8b12f16012676893ae710a4a424fadac0d0f62d764e1f30aae27a192
   tests/capabilities: b6905fce4b3083fa4277bdfbd336c700c23f27530de5e589f64f4a46990ec329
-sealed_at: '2026-12-28T15:48:38+00:00'
-sealed_commit: 337d7e8b47a00b6d5cc6b202862af3ce96473a86
+sealed_at: '2026-12-28T15:50:51+00:00'
+sealed_commit: 5b2582684b5cef25766b5348b1ae79b26c054ddb
