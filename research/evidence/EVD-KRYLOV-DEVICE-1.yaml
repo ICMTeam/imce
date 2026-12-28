@@ -1,0 +1,49 @@
+kind: Evidence
+id: EVD-KRYLOV-DEVICE-1
+type: device
+by: claude
+verdict: fail
+commit: 2ffbfbd05d92c9ce330548e22a0c4416e66bcf09
+command: cmake --preset cuda-gcc-debug -DIMCE_REQUIRE_DOXYGEN=ON && cmake --build
+  --preset cuda-gcc-debug --target imce.kernels.algebra.krylov.device_test -j 8
+  && ctest --test-dir build/cuda-gcc-debug --timeout 7200 -R '^imce[.]kernels[.]algebra[.]krylov[.]device'
+  -V && cmake --preset cuda-gcc-release -DIMCE_REQUIRE_DOXYGEN=ON && cmake --build
+  --preset cuda-gcc-release --target imce.kernels.algebra.krylov.device_test -j
+  8 && ctest --test-dir build/cuda-gcc-release --timeout 7200 -R '^imce[.]kernels[.]algebra[.]krylov[.]device'
+  -V
+recorded_at: '2026-12-28T19:23:49+00:00'
+sources:
+- path: .imce-evidence/CTX-K-KRYLOV/device-1.log
+  sha256: 732a159ba63bb091bc5c4bfbc2cb641f3cc87a4b5d1dce0530b87da5126a941f
+  size: 8935
+  excerpt: 'command: cmake --preset cuda-gcc-debug -DIMCE_REQUIRE_DOXYGEN=ON &&
+    cmake --build --preset cuda-gcc-debug --target imce.kernels.algebra.krylov.device_test
+    -j 8 && ctest --test-dir build/cuda-gcc-debug --timeout 7200 -R ''^imce[.]kernels[.]al
+
+    [15/17] Building CUDA object kernels/algebra/krylov/CMakeFiles/imce.kernels.algebra.krylov.device_test.dir/tests/cuda/device_test.cu.o
+
+    FAILED: [code=2] kernels/algebra/krylov/CMakeFiles/imce.kernels.algebra.krylov.device_test.dir/tests/cuda/device_test.cu.o
+
+    /usr/local/cuda-13.3/bin/nvcc -forward-unknown-to-host-compiler -ccbin=/usr/bin/g++-15
+    -DIMCE_KRYLOV_REQUIRE_DEVICE=1 -I<repo>/kernels/algebra/krylov/tests -I<repo>/build/cuda-gcc-debug/imce_umbrella/kernels
+    -I<repo>/kernels/include -I<repo
+
+    <repo>/kernels/algebra/krylov/include/imce/kernels/algebra/krylov.h(2035): error:
+    init-captures are not allowed for extended __host__ __device__ lambdas
+
+    1 error detected in the compilation of "<repo>/kernels/algebra/krylov/tests/cuda/device_test.cu".
+
+    ninja: build stopped: subcommand failed.'
+tested_inputs:
+  kernels: 01e68924445809a60a3228c32acb9dbd5030bf4f789e2ae5f91a1abdb6b6fe60
+  kernels/algebra: e6aaf7c3572ecb6ada629f07120498fb145fb9c0ae5b7bbba7ef827f3fdc1866
+  kernels/algebra/krylov: 221f8fd7b4455bafd8d436117cfa8a1fb90effad1cd5955ca05369f01c2f435f
+supports:
+- CLM-KRYLOV-DEVICE
+claim_specs:
+  CLM-KRYLOV-DEVICE: b0b2a4a3a082ea630192d0849eacb099001d750694b7be1f55ef70fe2a6370f3
+config: cuda-sm86
+input_exports:
+  CTX-K-LINOP: b409b32e0f749bd53d429eefcac79bf31dfa501f703f2e8aaae484e10ed265a2
+  CTX-K-ALGEBRA: 473f683899bbea1aefcea486370f37d7c7a9b5b47846576feb08449c0ccfe2a9
+subject: e6d5a6b5692b5d85f94fe0baa99743a6e7b768eae87f19c08eb0fb3646edb485
