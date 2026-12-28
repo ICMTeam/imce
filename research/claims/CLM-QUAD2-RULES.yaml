@@ -1,0 +1,105 @@
+kind: Claim
+id: CLM-QUAD2-RULES
+context: CTX-K-QUAD-2
+acceptance: A1
+statement: 'kernels.quadrature.rules (the headers of kernels/quadrature/rules/include/imce/kernels/quadrature)
+  provides, as CubatureRule values (nodes, weights and degree, 1 to 8 dimensions):
+  Gauss-Jacobi rules of 1 to 100 points with alpha and beta in (-1, 50] (Legendre
+  and Chebyshev as special cases), Gauss-Hermite rules and Gauss-Laguerre rules
+  with alpha in (-1, 50] of 1 to 100 points, Gauss-Lobatto rules of 2 to 100 points
+  and left and right Gauss-Radau rules of 1 to 100 points of the Legendre weight
+  (gauss_rules.h); closed Newton-Cotes rules of 2 to 10 points, Clenshaw-Curtis
+  rules of 1 to 1025 points and Gauss-Kronrod pairs of 1 to 20 Gauss points (interval_rules.h);
+  adaptive integration over an interval with a Gauss-Kronrod pair and global error
+  control (adaptive.h: the interval of largest estimate |K - G| plus a rounding
+  term is bisected until the summed estimate, plus a rounding bound of the sum,
+  formed afresh from the intervals, is at most max(absolute tolerance, relative
+  tolerance |Q|), within an interval limit; the status is decided once from exactly
+  the value and estimate returned, and an interval that cannot be bisected is left
+  in place); tensor products of rules and Smolyak sparse grids of Gauss-Legendre
+  rules on [-1, 1]^d, d = 1 to 8 (product_rules.h); conical-product Gauss rules
+  on the reference simplex in 1 to 3 dimensions (simplex_rules.h); the Gauss-trapezoidal
+  product rule and the Lebedev rules of degree 3, 5, 7, 9 and 11 (6 to 50 points)
+  on the unit sphere (sphere_rules.h); Monte Carlo integration with Philox4x32 and
+  randomised quasi-Monte Carlo integration with Cranley-Patterson-shifted Sobol
+  or Halton points over a box, each with a standard error (sampling.h); and Richardson
+  extrapolation over levels with Romberg integration (richardson.h). The degrees
+  and the nodes and weights are verified as CLM-QUAD2-INDEPENDENT states. Beyond
+  that the tests imce.kernels.quadrature.rules.adaptive, .sampling and .richardson
+  show: adaptive integration with 7, 10 and 15 Gauss points reaches its tolerance
+  with an estimate at least the true error for exp on [0, 1] (relative 1e-12), sqrt
+  x on [0, 1] (relative 1e-10), log x on [0, 1] (absolute 1e-10), 1 / (1 + 25 x^2)
+  on [-1, 1] (relative 1e-12), cos 100x on [0, 1] (absolute 1e-12) and the step
+  at 1/3 on [0, 1] (absolute 1e-9), charging (2n + 1)(2N - 1) integrand calls for
+  N intervals; exp needs one interval with the default options (7 points, relative
+  1e-10) and at relative 1e-12 with 7, 10 and 15 points; an integrand whose running
+  sums cancel (2^54 at 1/4, 2 at 1/2 and 3/4, else 0; one Gauss point, absolute
+  tolerance 0.75, 3 intervals) ends with success after 3 intervals and 15 calls,
+  with the estimate 5/9 to 1e-13 and the value 4/9 to 1e-15 (derived by hand); on
+  [1, 1 + 2^-50] with one Gauss point and an integrand whose five values at the
+  doubles there cancel, for interval limits 2, 3, 4 and 8 and relative tolerances
+  2^-k, k = 0 to 60, and at each returned ratio estimate / |value| and one double
+  either side, the status is OK exactly when the returned estimate is at most the
+  tolerance times the returned |value| and kNumerical otherwise, with one failed
+  integral exactly when not OK; the ends 0 and 2^500 and -2^-500 and 2^-500 are
+  accepted; a tolerance not reached within 3 intervals and an interval of one spacing
+  of doubles that cannot be bisected end with kNumerical, the estimate reported
+  (above the tolerance; for the interval, finite with the value 2^-52 to 1e-15 relative)
+  and one failed integral charged; a value that is not finite stops at once (kNumerical,
+  result unchanged); and ends outside the numeric domain or not finite, b <= a,
+  negative, NaN, both-zero or out-of-domain tolerances, Gauss points 0 and 21 and
+  interval limits 0 and 2^20 + 1 are refused with kInvalidArgument before any call.
+  At fixed seeds the Monte Carlo estimate of the integral of exp(x_1 + ... + x_d)
+  over [0, 1]^d with 10^5 points is within six standard errors of (e - 1)^d for
+  d = 1, 3 and 8, its standard error times sqrt(N) within 6 % of the exact standard
+  deviation for d = 1 and 3, the integral of x^2 + y over [-1, 2] x [1/2, 1] within
+  six standard errors of 21/8 with every point in the box, and a seed reproduces
+  its estimate while another seed changes it; the quasi-Monte Carlo estimate of
+  the same integrand (Sobol and Halton, d = 1, 3 and 8, 4096 points, 16 replicates)
+  is within six standard errors of (e - 1)^d with a positive standard error below
+  a tenth (d = 1 and 3) or half (d = 8) of the Monte Carlo standard deviation at
+  the same number of calls, and for d = 1 with Sobol points the standard error falls
+  by more than 32 from 256 to 16384 points (32 replicates); a value that is not
+  finite stops either integration at once (kNumerical, result unchanged, one failed
+  integral); bounds of different lengths are refused with kShape, and dimensions
+  0 and 65, bounds not finite, outside the numeric domain or not increasing, volumes
+  that overflow or underflow to zero, sample counts 1 and 2^40 + 1, 0 and 2^32 +
+  1 points, 1 and 1025 replicates and 2^41 samples with kInvalidArgument, each refusal
+  with its status asserted (for quasi-Monte Carlo with Sobol and with Halton points),
+  no integrand call (counted by the integrand), every work counter zero and every
+  result field unchanged, each from a fresh state, the box checks through both entry
+  points. Richardson extrapolation removes the first L terms of A(h) = 1 + sum_k
+  (2k + 1) h^(p + (k - 1) q) for ratios 1.5, 2 and 3, p = 0.5, 1 and 2, q = 1 and
+  2 and L = 1 to 5 to 1e-13, and its estimate of two values is |T_11 - A_0|; with
+  ratio 2, orders p = 2^-60, 2^-52, 2^-20 and 2^-500 and step 1, two equal values
+  extrapolate to that value with estimate 0 and {0, 1} to 1 + 1 / (e^x - 1), x =
+  p ln 2 (four Taylor terms), to 1e-14 relative; Romberg integration with L = 1
+  to 6 levels is exact to 1e-13 for x^k on [-1/2, 5/4], k <= 2L + 1, misses x^(2L
+  + 2) by more than 1e-9, charges 2^L + 1 calls, and for exp on [0, 1], sin on [0,
+  pi] and 1 / (1 + x^2) on [0, 1] its error decreases from L = 1 to 5, stays at
+  most its estimate and ends below 1e-8; refused counts, ratios, orders (also positive
+  orders below 2^-500) and ends return kShape or kInvalidArgument and change nothing
+  (each refusal from a fresh result and fresh counts, compared at once: both result
+  fields, and for Romberg integration no integrand call and every work counter),
+  and a value that is not finite returns kNumerical after the call that produced
+  it. imce.kernels.quadrature.rules.no_exceptions compiles a call of every public
+  function with exceptions disabled, and .docs finds no Doxygen warning. These pass
+  in the full build and ctest of cpu-debug and cpu-release with g++-15 and clang++-21
+  on the remote test host. The statistical checks hold at the seeds tested, and
+  the tests show these cases; they are not a proof for every input or integrand.'
+status: verified
+inputs:
+- kernels/quadrature/rules
+evidence:
+- EVD-QUAD2-DEBUG-GCC-3
+- EVD-QUAD2-DEBUG-CLANG-3
+- EVD-QUAD2-RELEASE-GCC-3
+- EVD-QUAD2-RELEASE-CLANG-3
+- EVD-QUAD2-REVIEW-4
+input_hashes:
+  claim: fbbe3e675b7ee05d2c4549f0d39e129a3ac19ff4d584ef39b5f9c7253ef103ea
+  kernels: 0a02611701ff64a11c2f33116d5657d00feb5f0032f8e12c792439601dd787cb
+  kernels/quadrature: 4730cd96bb4af8b1fbae6a902f82fd09b76accff9fba4b57c6f3e483508bd273
+  kernels/quadrature/rules: bc873b15c4564a0f59a48c8fe05ffe977f4b4add200fdecb87d9aea6490b7a41
+sealed_at: '2026-12-28T03:28:15+00:00'
+sealed_commit: a6cc24131406687daf047782a03c4658e839b393

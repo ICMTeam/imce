@@ -1,0 +1,26 @@
+kind: Evidence
+id: EVD-QUAD2-REVIEW-1
+type: review
+by: codex
+verdict: fail
+commit: 4edc15a720bf001b9b1c123a44fdb3c2eda75303
+command: 'imce-os review CTX-K-QUAD-2: first review of 4edc15a (codex exec, high)'
+recorded_at: '2026-12-28T01:15:15+00:00'
+sources:
+- path: research/evidence/files/CTX-K-QUAD-2/review-4edc15a.md
+  sha256: 164104d83ce721cb8ce858a896db6bf0458949097b1158fd0ca7850b96569fe2
+tested_inputs:
+  kernels/quadrature/rules: 7f2df46359c26acae1badee58c54c2f0c2300acdbb104b8a3b17fd7ab016c6ad
+supports:
+- CLM-QUAD2-RULES
+- CLM-QUAD2-INDEPENDENT
+claim_specs:
+  CLM-QUAD2-RULES: 6cf9fcf67fcd2daad356684694fa537955e8f08e8a45e11c212c4338fecbfee2
+  CLM-QUAD2-INDEPENDENT: 9c782ba446a999d06bdd7575551243c747f59328455f87264fe74bfeac3bb1f0
+input_exports:
+  CTX-K-MESH-QUAD: 1d4fb73dd52390e6bec196f75cce92ba2f482950f7e74d6e198403bf0a2b204f
+  CTX-K-GEOMETRY: e39f3e3f09a18a52e60e9cd61768c0f4ad5d3a7b76d929e3394154a9ec7bfe28
+  CTX-F-RANDOM: 4ec84200b8c6c270aab0cd9406e4828984f99070f00b8832ecb16a01292c7c5d
+subject: ba6950f89873159bf276103073a3320cb29ffcd6b752be7faed70c1e36777b30
+note: 'Returned: 8 blocking findings (Jacobi near -1 cancellation, adaptive running-total
+  stop, Richardson small order, claim and test gaps)'

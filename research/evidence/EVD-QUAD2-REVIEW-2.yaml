@@ -1,0 +1,28 @@
+kind: Evidence
+id: EVD-QUAD2-REVIEW-2
+type: review
+by: codex
+verdict: fail
+commit: fb85c9dc49e31487f43b15c0f8cb44e64ab80f22
+command: 'imce-os review CTX-K-QUAD-2: incremental review of fb85c9d since 4edc15a
+  (codex exec, medium)'
+recorded_at: '2026-12-28T01:33:41+00:00'
+sources:
+- path: research/evidence/files/CTX-K-QUAD-2/review-fb85c9d.md
+  sha256: 9f3c197a0dbfc5c4df05d309cf13941742ac4c408bac7fbba91ad5a7c1e6b39d
+tested_inputs:
+  kernels/quadrature/rules: 334b06b45c18479230d4b687e44adc989a56c0dfcd3e9e5aa347d7ec225cda0e
+supports:
+- CLM-QUAD2-RULES
+- CLM-QUAD2-INDEPENDENT
+claim_specs:
+  CLM-QUAD2-RULES: 8d231ce4caa3f2d3b8c017db43e350930c59efb7ffc66bfd7356a02001a6bcb4
+  CLM-QUAD2-INDEPENDENT: 3748d6161b486bf2d96f288a187608075dfe546fb0235335e2af6954e374a299
+input_exports:
+  CTX-K-MESH-QUAD: 1d4fb73dd52390e6bec196f75cce92ba2f482950f7e74d6e198403bf0a2b204f
+  CTX-K-GEOMETRY: e39f3e3f09a18a52e60e9cd61768c0f4ad5d3a7b76d929e3394154a9ec7bfe28
+  CTX-F-RANDOM: 4ec84200b8c6c270aab0cd9406e4828984f99070f00b8832ecb16a01292c7c5d
+subject: f2ab3e411d362806e08dd61bf35db273ec96c82bfc9f89be005115b2ce513037
+note: 'Returned: Jacobi node outside [-1,1] (alpha=-1+u, beta=1/8), Jacobi small
+  parameter difference, adaptive unsplittable heap reorder, Sobol status in refusal
+  helper, per-call Romberg refusal checks'

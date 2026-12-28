@@ -1,0 +1,110 @@
+{
+  "claims": {
+    "CLM-QUAD2-INDEPENDENT": {
+      "acceptance": "A2",
+      "input_hashes": {
+        "claim": "f9dbbe76a8ecab91e787ffc34f8b0a2f171c2ef1b994ecfff00169d5afcb84c2",
+        "kernels": "0a02611701ff64a11c2f33116d5657d00feb5f0032f8e12c792439601dd787cb",
+        "kernels/quadrature": "4730cd96bb4af8b1fbae6a902f82fd09b76accff9fba4b57c6f3e483508bd273",
+        "kernels/quadrature/rules": "bc873b15c4564a0f59a48c8fe05ffe977f4b4add200fdecb87d9aea6490b7a41"
+      },
+      "statement": "The nodes and weights of kernels.quadrature.rules agree with an independent computation and the exactness degrees are tested. tests/reference/make_reference.py computes reference rules in exact rational or 70-digit decimal arithmetic by other routes than the C++ code (zeros of the monic recurrence by bisection with Christoffel weights for Gauss-Jacobi, -Hermite and -Laguerre, where the code takes eigenvalues of the Jacobi matrix polished by Newton's method; zeros of P'_{n-1} and of (P_{n-1} + P_n) / (1 + t) with weights from the moment equations for Lobatto and Radau; exact Lagrange-basis weights for Newton-Cotes; moment equations at cos(j pi / N) for Clenshaw-Curtis; the exact Stieltjes polynomial in the monomial basis with moment-equation weights for Gauss-Kronrod; and Lebedev orbit weights solved from the sphere's exact moment equations, every monomial to the degree checked to 1e-50), and writes tests/reference_rules.h; imce.kernels.quadrature.rules.reference checks that the committed header equals the script's output. imce.kernels.quadrature.rules.gauss_rules, .interval_rules and .product_rules show: every node within 1e-14 max(1, |x|) and every weight within 1e-13 relative of the reference for Gauss-Jacobi (5 points (0, 0), 8 (-1/2, -1/2), 7 (1/2, 3/2), 10 (2, 1), 12 (-1/2, 1/2), 20 (0, 0)), Gauss-Hermite (1, 5, 10, 20), Gauss-Laguerre (1 and 6 with alpha 0, 8 with 1/2, 10 with 3, 15 with -1/2), Gauss-Lobatto (2, 3, 5, 10), Gauss-Radau (2, 4, 9; the right rule the exact mirror within the same tolerances), Newton-Cotes (2 to 10), Clenshaw-Curtis (2, 3, 5, 9, 17) and Gauss-Kronrod (1, 2, 3, 7, 10, 15 Gauss points; both the Kronrod rule and its embedded Gauss rule, whose reference weights the script solves from the Gauss nodes' own moment equations) rules, and every Lebedev point within 1e-14 and weight within 1e-13 relative of 4 pi times the reference orbit weight, orbit after orbit in lexicographic order; the tensor product of the code's Gauss-Jacobi rules of 5 points (0, 0) and 7 points (1/2, 3/2) has every coordinate within 1e-14 max(1, |x|) of the reference factors' nodes and every weight within 2.5e-13 relative of the product of their reference weights, point by point in lexicographic order, and the Smolyak rules (d = 2 at level 3, d = 3 at level 2), simplex rules (D = 2 with 3 points per axis, D = 3 with 2) and the sphere product rule of 3 polar points and 5 azimuths have the number of points of, and every coordinate within 1e-14 max(1, |x|) and weight within 4e-13 relative of, reference rules that the script builds from the definitions (combination formula with merging of points equal to 50 digits; collapsed-coordinate map; azimuths 2 pi k / M) over its own 70-digit one-dimensional rules, point by point in the reference order; the Gauss-Chebyshev rules of 1 to 100 points equal -cos((2j + 1) pi / (2n)) within 1e-14 and pi / n within 5e-12 relative, the Clenshaw-Curtis nodes -cos(j pi / (n - 1)) within 1e-14, the Newton-Cotes nodes are equally spaced within 2^-52, and small rules equal their closed forms (Lobatto 3 and 4, left Radau 2, Hermite 2, Laguerre 1 with alpha 5/2 and 2 with alpha 0). Exactness, with the reported degree() checked: Gauss-Jacobi rules of every n from 1 to 100 for 12 parameter pairs (among them (50, 50), (-0.999, 50) and (0.25, -0.9)) integrate (1 + t)^k, k <= 2n - 1, to 1e-11 relative of the Beta-function value, with increasing interior nodes and positive weights; Gauss-Jacobi rules with parameters near -1 (alpha = -1 + a1, beta = -1 + b1 with (n, a1, b1) = (2, 2u, 3u), (5, 2u, 2u), (3, 2^-30, 2^-20), (8, 3u, 3/4), (10, 1/2, 5u), (2, u, 9/8), (2, 9/8, u), u = 2^-53) have positive weights and increasing nodes in the open interval (-1, 1), weighted means of x^k, x = (1 + t) / 2, k <= 2n - 1, within 1e-11 relative plus 4u of prod_{i<k} (b1 + i) / (a1 + b1 + i), and for the first three a weight sum within 1e-11 relative of 2^(a1 + b1 - 1) ((a1 + b1) / (a1 b1)) (1 - (pi^2 / 6) a1 b1); over the grid of every (alpha, beta) from {-1 + u, -1 + 2^-30, -0.999, -1/2, 0, 2^-60, 1/8, 1/2, 1/2 + 2^-40, 7/2, 50} (121 pairs: near -1, near each other and widely separated) and n = 1, 2, 3, 5, 10, 40 and 100 the rules have nodes strictly inside (-1, 1) and increasing, positive weights, and the same weighted means of x^k, k <= 2n - 1, within 1e-11 relative plus 4u of prod_{i<k} (1 + beta + i) / (2 + alpha + beta + i); the one-point rules (0, 2^-60), (2^-60, 0) and (1/2, 1/2 + 2^-40) have their nodes 2^-61, -2^-61 and 2^-40 / 3 to 1e-15, 1e-15 and 1e-12 relative (the code forms the recurrence from 1 + alpha, 1 + beta, beta - alpha and beta + alpha and limits each node to [-1 + 2^-53, 1 - 2^-53]); and for n up to 10 while the monic norm exceeds 1e-9 of the integral (at least n = 1 to 4 for every pair) fall short on (1 - t)^(2n) when beta > alpha and on (1 + t)^(2n) otherwise by the squared norm of the monic Jacobi polynomial, to within 1e-11 times the integral of that power; Gauss-Hermite (n = 1 to 100, nodes and weights exactly symmetric) and Gauss-Laguerre rules (n = 1 to 100, alpha = 0, -1/2, 1/2, 3, -0.9, 50) integrate scaled monomials (t / s)^k, k <= 2n - 1, to 1e-11 of the Gamma-function value (relative to the sum of absolute terms for Hermite), and fall short at k = 2n by sqrt(pi) n! / 2^n or n! Gamma(n + alpha + 1) (scaled) wherever that exceeds 1e-9 of the integral (at least four sizes each); Lobatto (degree 2n - 3, ends -1 and 1) and left and right Radau rules (degree 2n - 2, the end node exact) of every n up to 100 integrate (1 +- t)^k to the degree to 1e-11 relative with positive weights and increasing nodes, and miss the next power by more than 1e-9 for n <= 8; Newton-Cotes rules (degree n - 1 for even, n for odd n; positive weights up to 8 points, a negative weight at 9), Clenshaw-Curtis rules (n = 1 to 65, 128, 129, 257, 512, 513, 1024, 1025; same degrees, positive weights) and the Kronrod rules of every n from 1 to 20 (degree 3n + 1 for even, 3n + 2 for odd n, positive weights, its Gauss nodes exactly the Kronrod nodes of odd index, the Gauss rule of degree 2n - 1) integrate the Chebyshev polynomials T_k = cos(k arccos t) to the degree to 1e-12 and miss T_(degree + 1) by more than 1e-9 (Clenshaw-Curtis for n <= 65), all exactly symmetric; the tensor product of Gauss rules of 3 and 4 points has the product nodes and weights in lexicographic order, degree 5, and integrates x^a y^b exactly for a <= 5, b <= 7, and a Hermite x Laguerre x (2D Gauss) product integrates every monomial of total degree <= 3 against the product weight; Smolyak rules of d = 1 to 4 (levels 0 to 8 for d <= 2, 0 to 5 otherwise) and d = 8 at level 2 (dimension 8 asserted) integrate every monomial of total degree <= 2 level + 1 over [-1, 1]^d, miss x_1^(2 level + 2) by more than 1e-8 of the scale below, and have nodes inside the open cube, and level 0 is the one point 0 of weight 2^d for d = 1, 2, 3, 4 and 8; simplex rules (D = 1 to 3, n = 1 to 8, n = 20 for D <= 2, n = 64 for D = 1) have n^D interior points with positive weights and integrate every monomial of total degree <= 2n - 1 to a! b! c! / (a + b + c + D)!, missing the next degree for n <= 5; sphere product rules (n = 1, 2, 3, 5, 8, M = 1, 2, 3, 6, 9, 16) have points on the sphere within 4e-16 and degree min(2n - 1, M - 1), and the Lebedev rules degrees 3 to 11, each exact to its degree for every monomial x^a y^b z^c against 2 Gamma((a+1)/2) Gamma((b+1)/2) Gamma((c+1)/2) / Gamma((a+b+c+3)/2) when a, b and c are even and 0 otherwise and missing one of the next degree by more than 1e-8; the composite rules' moments are compared to 1e-12 of sum |w_j| prod max(1, |x_ji|)^(a_i), and the tensor, Smolyak, simplex (n <= 5), sphere product and Lebedev rules each miss some monomial of the next degree by more than 1e-8 of that scale. Points, degrees and parameters outside the stated ranges (and nonzero Jacobi and Laguerre parameters of magnitude below 2^-500) are refused with kInvalidArgument (one check each). These pass in the full build and ctest of cpu-debug and cpu-release with g++-15 and clang++-21 on the remote test host. The tests show these cases; they are not a proof for every rule size or parameter.",
+      "status": "verified"
+    },
+    "CLM-QUAD2-RULES": {
+      "acceptance": "A1",
+      "input_hashes": {
+        "claim": "fbbe3e675b7ee05d2c4549f0d39e129a3ac19ff4d584ef39b5f9c7253ef103ea",
+        "kernels": "0a02611701ff64a11c2f33116d5657d00feb5f0032f8e12c792439601dd787cb",
+        "kernels/quadrature": "4730cd96bb4af8b1fbae6a902f82fd09b76accff9fba4b57c6f3e483508bd273",
+        "kernels/quadrature/rules": "bc873b15c4564a0f59a48c8fe05ffe977f4b4add200fdecb87d9aea6490b7a41"
+      },
+      "statement": "kernels.quadrature.rules (the headers of kernels/quadrature/rules/include/imce/kernels/quadrature) provides, as CubatureRule values (nodes, weights and degree, 1 to 8 dimensions): Gauss-Jacobi rules of 1 to 100 points with alpha and beta in (-1, 50] (Legendre and Chebyshev as special cases), Gauss-Hermite rules and Gauss-Laguerre rules with alpha in (-1, 50] of 1 to 100 points, Gauss-Lobatto rules of 2 to 100 points and left and right Gauss-Radau rules of 1 to 100 points of the Legendre weight (gauss_rules.h); closed Newton-Cotes rules of 2 to 10 points, Clenshaw-Curtis rules of 1 to 1025 points and Gauss-Kronrod pairs of 1 to 20 Gauss points (interval_rules.h); adaptive integration over an interval with a Gauss-Kronrod pair and global error control (adaptive.h: the interval of largest estimate |K - G| plus a rounding term is bisected until the summed estimate, plus a rounding bound of the sum, formed afresh from the intervals, is at most max(absolute tolerance, relative tolerance |Q|), within an interval limit; the status is decided once from exactly the value and estimate returned, and an interval that cannot be bisected is left in place); tensor products of rules and Smolyak sparse grids of Gauss-Legendre rules on [-1, 1]^d, d = 1 to 8 (product_rules.h); conical-product Gauss rules on the reference simplex in 1 to 3 dimensions (simplex_rules.h); the Gauss-trapezoidal product rule and the Lebedev rules of degree 3, 5, 7, 9 and 11 (6 to 50 points) on the unit sphere (sphere_rules.h); Monte Carlo integration with Philox4x32 and randomised quasi-Monte Carlo integration with Cranley-Patterson-shifted Sobol or Halton points over a box, each with a standard error (sampling.h); and Richardson extrapolation over levels with Romberg integration (richardson.h). The degrees and the nodes and weights are verified as CLM-QUAD2-INDEPENDENT states. Beyond that the tests imce.kernels.quadrature.rules.adaptive, .sampling and .richardson show: adaptive integration with 7, 10 and 15 Gauss points reaches its tolerance with an estimate at least the true error for exp on [0, 1] (relative 1e-12), sqrt x on [0, 1] (relative 1e-10), log x on [0, 1] (absolute 1e-10), 1 / (1 + 25 x^2) on [-1, 1] (relative 1e-12), cos 100x on [0, 1] (absolute 1e-12) and the step at 1/3 on [0, 1] (absolute 1e-9), charging (2n + 1)(2N - 1) integrand calls for N intervals; exp needs one interval with the default options (7 points, relative 1e-10) and at relative 1e-12 with 7, 10 and 15 points; an integrand whose running sums cancel (2^54 at 1/4, 2 at 1/2 and 3/4, else 0; one Gauss point, absolute tolerance 0.75, 3 intervals) ends with success after 3 intervals and 15 calls, with the estimate 5/9 to 1e-13 and the value 4/9 to 1e-15 (derived by hand); on [1, 1 + 2^-50] with one Gauss point and an integrand whose five values at the doubles there cancel, for interval limits 2, 3, 4 and 8 and relative tolerances 2^-k, k = 0 to 60, and at each returned ratio estimate / |value| and one double either side, the status is OK exactly when the returned estimate is at most the tolerance times the returned |value| and kNumerical otherwise, with one failed integral exactly when not OK; the ends 0 and 2^500 and -2^-500 and 2^-500 are accepted; a tolerance not reached within 3 intervals and an interval of one spacing of doubles that cannot be bisected end with kNumerical, the estimate reported (above the tolerance; for the interval, finite with the value 2^-52 to 1e-15 relative) and one failed integral charged; a value that is not finite stops at once (kNumerical, result unchanged); and ends outside the numeric domain or not finite, b <= a, negative, NaN, both-zero or out-of-domain tolerances, Gauss points 0 and 21 and interval limits 0 and 2^20 + 1 are refused with kInvalidArgument before any call. At fixed seeds the Monte Carlo estimate of the integral of exp(x_1 + ... + x_d) over [0, 1]^d with 10^5 points is within six standard errors of (e - 1)^d for d = 1, 3 and 8, its standard error times sqrt(N) within 6 % of the exact standard deviation for d = 1 and 3, the integral of x^2 + y over [-1, 2] x [1/2, 1] within six standard errors of 21/8 with every point in the box, and a seed reproduces its estimate while another seed changes it; the quasi-Monte Carlo estimate of the same integrand (Sobol and Halton, d = 1, 3 and 8, 4096 points, 16 replicates) is within six standard errors of (e - 1)^d with a positive standard error below a tenth (d = 1 and 3) or half (d = 8) of the Monte Carlo standard deviation at the same number of calls, and for d = 1 with Sobol points the standard error falls by more than 32 from 256 to 16384 points (32 replicates); a value that is not finite stops either integration at once (kNumerical, result unchanged, one failed integral); bounds of different lengths are refused with kShape, and dimensions 0 and 65, bounds not finite, outside the numeric domain or not increasing, volumes that overflow or underflow to zero, sample counts 1 and 2^40 + 1, 0 and 2^32 + 1 points, 1 and 1025 replicates and 2^41 samples with kInvalidArgument, each refusal with its status asserted (for quasi-Monte Carlo with Sobol and with Halton points), no integrand call (counted by the integrand), every work counter zero and every result field unchanged, each from a fresh state, the box checks through both entry points. Richardson extrapolation removes the first L terms of A(h) = 1 + sum_k (2k + 1) h^(p + (k - 1) q) for ratios 1.5, 2 and 3, p = 0.5, 1 and 2, q = 1 and 2 and L = 1 to 5 to 1e-13, and its estimate of two values is |T_11 - A_0|; with ratio 2, orders p = 2^-60, 2^-52, 2^-20 and 2^-500 and step 1, two equal values extrapolate to that value with estimate 0 and {0, 1} to 1 + 1 / (e^x - 1), x = p ln 2 (four Taylor terms), to 1e-14 relative; Romberg integration with L = 1 to 6 levels is exact to 1e-13 for x^k on [-1/2, 5/4], k <= 2L + 1, misses x^(2L + 2) by more than 1e-9, charges 2^L + 1 calls, and for exp on [0, 1], sin on [0, pi] and 1 / (1 + x^2) on [0, 1] its error decreases from L = 1 to 5, stays at most its estimate and ends below 1e-8; refused counts, ratios, orders (also positive orders below 2^-500) and ends return kShape or kInvalidArgument and change nothing (each refusal from a fresh result and fresh counts, compared at once: both result fields, and for Romberg integration no integrand call and every work counter), and a value that is not finite returns kNumerical after the call that produced it. imce.kernels.quadrature.rules.no_exceptions compiles a call of every public function with exceptions disabled, and .docs finds no Doxygen warning. These pass in the full build and ctest of cpu-debug and cpu-release with g++-15 and clang++-21 on the remote test host. The statistical checks hold at the seeds tested, and the tests show these cases; they are not a proof for every input or integrand.",
+      "status": "verified"
+    }
+  },
+  "commit": "a6cc24131406687daf047782a03c4658e839b393",
+  "context": "CTX-K-QUAD-2",
+  "context_hash": "a8d2d1aee385a2a6b1c1d4c8887c84c0fa3a1e4ee19bffe4c3c1d50f869b9be9",
+  "evidence": {
+    "EVD-QUAD2-DEBUG-CLANG-3": {
+      "by": "claude",
+      "sources": [
+        "69ad211629faafded962710d4351b80485050b82bf71160c4b5dfdeab6aa7eaf"
+      ],
+      "tested_inputs": {
+        "kernels": "0a02611701ff64a11c2f33116d5657d00feb5f0032f8e12c792439601dd787cb",
+        "kernels/quadrature": "4730cd96bb4af8b1fbae6a902f82fd09b76accff9fba4b57c6f3e483508bd273",
+        "kernels/quadrature/rules": "bc873b15c4564a0f59a48c8fe05ffe977f4b4add200fdecb87d9aea6490b7a41"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-QUAD2-DEBUG-GCC-3": {
+      "by": "claude",
+      "sources": [
+        "0508e10c9181b027c0f56077994d9a83fcf7f0aba451f283a847a7ab8ab6e04d"
+      ],
+      "tested_inputs": {
+        "kernels": "0a02611701ff64a11c2f33116d5657d00feb5f0032f8e12c792439601dd787cb",
+        "kernels/quadrature": "4730cd96bb4af8b1fbae6a902f82fd09b76accff9fba4b57c6f3e483508bd273",
+        "kernels/quadrature/rules": "bc873b15c4564a0f59a48c8fe05ffe977f4b4add200fdecb87d9aea6490b7a41"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-QUAD2-RELEASE-CLANG-3": {
+      "by": "claude",
+      "sources": [
+        "ab3612ef01d0e52c63b92a8c25251fa5473ec0d7625d68ab3843cc837a012dd4"
+      ],
+      "tested_inputs": {
+        "kernels": "0a02611701ff64a11c2f33116d5657d00feb5f0032f8e12c792439601dd787cb",
+        "kernels/quadrature": "4730cd96bb4af8b1fbae6a902f82fd09b76accff9fba4b57c6f3e483508bd273",
+        "kernels/quadrature/rules": "bc873b15c4564a0f59a48c8fe05ffe977f4b4add200fdecb87d9aea6490b7a41"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-QUAD2-RELEASE-GCC-3": {
+      "by": "claude",
+      "sources": [
+        "a7582b7b218a962fb9c620802d3689c2ba72954dce8737164c9106bca89c644e"
+      ],
+      "tested_inputs": {
+        "kernels": "0a02611701ff64a11c2f33116d5657d00feb5f0032f8e12c792439601dd787cb",
+        "kernels/quadrature": "4730cd96bb4af8b1fbae6a902f82fd09b76accff9fba4b57c6f3e483508bd273",
+        "kernels/quadrature/rules": "bc873b15c4564a0f59a48c8fe05ffe977f4b4add200fdecb87d9aea6490b7a41"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-QUAD2-REVIEW-4": {
+      "by": "codex",
+      "sources": [
+        "39949a429c95809de22f3d9cd44fee44fe0b6a9be6d575866f5a17c4bdb88b6a"
+      ],
+      "tested_inputs": {
+        "kernels/quadrature/rules": "bc873b15c4564a0f59a48c8fe05ffe977f4b4add200fdecb87d9aea6490b7a41"
+      },
+      "type": "review",
+      "verdict": "pass"
+    }
+  },
+  "exports": {
+    "kernels/quadrature/rules": "bc873b15c4564a0f59a48c8fe05ffe977f4b4add200fdecb87d9aea6490b7a41"
+  },
+  "gate": "M1",
+  "glued_at": "2026-12-28T03:28:21+00:00",
+  "implementer": "claude",
+  "input_exports": {
+    "CTX-F-RANDOM": "4ec84200b8c6c270aab0cd9406e4828984f99070f00b8832ecb16a01292c7c5d",
+    "CTX-K-GEOMETRY": "e39f3e3f09a18a52e60e9cd61768c0f4ad5d3a7b76d929e3394154a9ec7bfe28",
+    "CTX-K-MESH-QUAD": "1d4fb73dd52390e6bec196f75cce92ba2f482950f7e74d6e198403bf0a2b204f"
+  },
+  "manifest_hash": "0991e542037df7404d1002dec5299e4fb4215f264f88c3ce4660edb6232a7650",
+  "outputs": {
+    "kernels/quadrature/rules": "bc873b15c4564a0f59a48c8fe05ffe977f4b4add200fdecb87d9aea6490b7a41"
+  },
+  "overlaps": {}
+}
