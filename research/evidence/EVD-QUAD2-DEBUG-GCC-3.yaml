@@ -1,0 +1,76 @@
+kind: Evidence
+id: EVD-QUAD2-DEBUG-GCC-3
+type: test
+by: claude
+verdict: pass
+commit: ba51e106193b6f6c4b58054f8a50a3aa2b935898
+command: rm -rf build/cpu-debug-g++-15 && export CXX=g++-15 && cmake --preset cpu-debug
+  -DIMCE_REQUIRE_DOXYGEN=ON && cmake --build --preset cpu-debug && ctest --preset
+  cpu-debug --timeout 7200 && ctest --test-dir build/cpu-debug-g++-15 --timeout
+  7200 -R '^imce[.]kernels[.]quadrature[.]rules[.]' -V
+recorded_at: '2026-12-28T02:18:32+00:00'
+sources:
+- path: .imce-evidence/CTX-K-QUAD-2/debug-gcc-3.log
+  sha256: 0508e10c9181b027c0f56077994d9a83fcf7f0aba451f283a847a7ab8ab6e04d
+  size: 141475
+  excerpt: '248: Test timeout computed to be: 7200
+
+    248: reference_rules.h: ok
+
+    7/9 Test #248: imce.kernels.quadrature.rules.reference ........   Passed    4.42
+    sec
+
+    test 249
+
+    249: Test command: /usr/bin/cmake "--build" "<remote>/work/build/cpu-debug-g++-15"
+    "--target" "imce_kernels_quadrature_rules_no_exceptions"
+
+    249: Test timeout computed to be: 7200
+
+    8/9 Test #249: imce.kernels.quadrature.rules.no_exceptions ....   Passed    0.08
+    sec
+
+    test 250
+
+    250: Test command: /usr/bin/cmake "-DDOXYGEN=/usr/bin/doxygen" "-DINPUT=<remote>/work/kernels/quadrature/rules/include"
+    "-DSTRIP=<remote>/work" "-DBUILD=<remote>/work/build/cpu-debug-g++-15" "-DWORK=<remote>/work/build/cpu-debug-g++-15/kern
+
+    250: Test timeout computed to be: 7200
+
+    250: doxygen exit: 0
+
+    9/9 Test #250: imce.kernels.quadrature.rules.docs .............   Passed    0.16
+    sec
+
+    The following tests passed:
+
+    100% tests passed out of 9
+
+    Label Time Summary:
+
+    docs       =   0.16 sec*proc (1 test)
+
+    kernels    =  12.91 sec*proc (9 tests)
+
+    Total Test time (real) =  12.94 sec
+
+    == imce-os remote 44ae530ce570ce91373a4afb8ec384b4 exit 0
+
+    == imce-os remote: exit status 0, inputs digest 1cc85b199080ddb622ff26f5441a8d88c9fb041cc08f95bfd767e567b05a11c4
+    on the host before and after'
+tested_inputs:
+  kernels: 0a02611701ff64a11c2f33116d5657d00feb5f0032f8e12c792439601dd787cb
+  kernels/quadrature: 4730cd96bb4af8b1fbae6a902f82fd09b76accff9fba4b57c6f3e483508bd273
+  kernels/quadrature/rules: bc873b15c4564a0f59a48c8fe05ffe977f4b4add200fdecb87d9aea6490b7a41
+supports:
+- CLM-QUAD2-RULES
+- CLM-QUAD2-INDEPENDENT
+claim_specs:
+  CLM-QUAD2-RULES: 669ff16f97318c7cba136b2d7cc3ad951af43ea9f08f16e318be32fc83c32833
+  CLM-QUAD2-INDEPENDENT: 4848815ee4fd9e0909adcf757e331951733d232c787896b96b77332226042211
+config: gcc-15
+input_exports:
+  CTX-K-MESH-QUAD: 1d4fb73dd52390e6bec196f75cce92ba2f482950f7e74d6e198403bf0a2b204f
+  CTX-K-GEOMETRY: e39f3e3f09a18a52e60e9cd61768c0f4ad5d3a7b76d929e3394154a9ec7bfe28
+  CTX-F-RANDOM: 4ec84200b8c6c270aab0cd9406e4828984f99070f00b8832ecb16a01292c7c5d
+subject: 42407a50f02904be7ecae184d0b4587e69236d2669faf6da3221e96e4d09a533
