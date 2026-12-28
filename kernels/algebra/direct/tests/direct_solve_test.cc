@@ -342,6 +342,10 @@ TEST(DirectReuse, ManyRightHandSidesOneFactorisation) {
     std::vector<double> got(x.data.begin() + (c * 4),
                             x.data.begin() + ((c + 1) * 4));
     EXPECT_LE(RelativeError(got, xs[static_cast<std::size_t>(c)]), kTolerance);
+    EXPECT_LE(
+        BackwardError(Nonsymmetric(), got,
+                      Product(Nonsymmetric(), xs[static_cast<std::size_t>(c)])),
+        BackwardErrorBound(4));
   }
   // The matrix changed after factoring does not reach the factors, and a
   // second solve gives the same bits (Solve does not change the factors).
@@ -395,6 +399,10 @@ TEST(DirectReuse, StridedOperands) {
   }
   EXPECT_LE(RelativeError(got0, x0), kTolerance);
   EXPECT_LE(RelativeError(got1, x1), kTolerance);
+  EXPECT_LE(BackwardError(TridiagonalNeedingPivots(), got0, b0),
+            BackwardErrorBound(6));
+  EXPECT_LE(BackwardError(TridiagonalNeedingPivots(), got1, b1),
+            BackwardErrorBound(6));
   std::size_t untouched = 0;
   for (const double v : big_x.data) {
     untouched += std::isnan(v) ? 1 : 0;
@@ -527,13 +535,10 @@ TEST(DirectRefusals, SolveLeavesTheOutputUnchanged) {
   EXPECT_EQ(x_cols.data, std::vector<double>(12, 0.0));
 }
 
-// Solves the growth matrix of order n padded with the identity to order
-// `order` (block diagonal) for b = (1, ..., 1, 0, 1, ...): ones but at row
-// n - 1. Returns the status of the factorisation, or of the solve when the
-// factorisation succeeded, and the method used.
-std::pair<Status, DirectMethod> SolveGrowth(index_t n, index_t order,
-                                            Rows& rows, std::vector<double>& b,
-                                            std::vector<double>& x) {
+// The growth matrix of order n padded with the identity to order `order`
+// (block diagonal), and b = (1, ..., 1, 0, 1, ...): ones but at row n - 1.
+void GrowthSystem(index_t n, index_t order, Rows& rows,
+                  std::vector<double>& b) {
   rows = Rows(static_cast<std::size_t>(order),
               std::vector<double>(static_cast<std::size_t>(order), 0.0));
   const Rows w = GrowthMatrix(n);
@@ -550,17 +555,41 @@ std::pair<Status, DirectMethod> SolveGrowth(index_t n, index_t order,
   }
   b.assign(static_cast<std::size_t>(order), 1.0);
   b[static_cast<std::size_t>(n - 1)] = 0.0;
+}
+
+// The outcome of the automatic factorisation and solve of a growth system:
+// the status of the factorisation, and when it succeeded the method it
+// used and the status of the solve.
+struct Growth {
+  Status factor;
+  DirectMethod method = DirectMethod::kDiagonal;
+  Status solve;
+};
+
+Growth SolveGrowth(index_t n, index_t order, Rows& rows, std::vector<double>& b,
+                   std::vector<double>& x) {
+  GrowthSystem(n, order, rows, b);
   Dense a(rows);
   Result<DirectFactorization> f = FactorDirect(a.View());
+  Growth out{f.status(), DirectMethod::kDiagonal, Status::Ok()};
   if (!f.ok()) {
-    return {f.status(), DirectMethod::kLu};
+    return out;
   }
+  out.method = f->method();
   Dense bm(order, 1);
   bm.data = b;
   Dense xm(order, 1);
-  const Status s = f->Solve(bm.View(), xm.View());
+  out.solve = f->Solve(bm.View(), xm.View());
   x = xm.data;
-  return {s, f->method()};
+  return out;
+}
+
+// The method ChooseDirectMethod gives for `rows`.
+DirectMethod Chosen(const Rows& rows) {
+  Dense a(rows);
+  const Result<MatrixStructure> s = AnalyzeStructure(a.View());
+  EXPECT_TRUE(s.ok());
+  return ChooseDirectMethod(*s);
 }
 
 TEST(DirectBackwardError, GrowthIsRefinedOrReported) {
@@ -573,15 +602,44 @@ TEST(DirectBackwardError, GrowthIsRefinedOrReported) {
   Rows rows;
   std::vector<double> b;
   std::vector<double> x;
-  const auto [status, method] = SolveGrowth(55, 150, rows, b, x);
-  EXPECT_EQ(method, DirectMethod::kBanded);
-  ASSERT_TRUE(status.ok()) << status.message();
+  const Growth padded = SolveGrowth(55, 150, rows, b, x);
+  EXPECT_EQ(Chosen(rows), DirectMethod::kBanded);
+  ASSERT_TRUE(padded.factor.ok()) << padded.factor.message();
+  EXPECT_EQ(padded.method, DirectMethod::kBanded);
+  ASSERT_TRUE(padded.solve.ok()) << padded.solve.message();
   EXPECT_LE(BackwardError(rows, x, b), BackwardErrorBound(150));
-  // Unpadded, dense LU is chosen, and dense_factor.h reports the factor:
-  // its reciprocal condition estimate, at most 1, is below n u rho = 55
-  // 2^-53 2^54 = 110.
-  EXPECT_EQ(SolveGrowth(55, 55, rows, b, x).first.code(),
+  // Unpadded, dense LU is chosen (2 55^3 / 3 + 2 55^2 = 116966.7 against the
+  // banded 55 (2 54 109 + 4 54 + 2 54 + 1) = 665335), and dense_factor.h
+  // reports the factor: its reciprocal condition estimate, at most 1, is
+  // below n u rho = 55 2^-53 2^54 = 110. The automatic factorisation fails
+  // with kNumerical, and so does dense LU named.
+  const Growth alone = SolveGrowth(55, 55, rows, b, x);
+  EXPECT_EQ(Chosen(rows), DirectMethod::kLu);
+  EXPECT_EQ(alone.factor.code(), ErrorCode::kNumerical);
+  Dense a(rows);
+  EXPECT_EQ(FactorDirect(a.View(), DirectChoice::kLu).status().code(),
             ErrorCode::kNumerical);
+}
+
+TEST(DirectBackwardError, OracleRejectsNotFinite) {
+  // The independent oracle of direct_test_support.h: on the identity of
+  // order 3 with b = (1, 2, 3), the exact solution gives 0, a solution with
+  // a quiet NaN or an infinity gives +infinity, and x = b / 2 gives
+  // 1.5 / (1.5 + 3) = 1 / 3.
+  const Rows identity = {{1, 0, 0}, {0, 1, 0}, {0, 0, 1}};
+  const std::vector<double> b = {1, 2, 3};
+  const long double inf = std::numeric_limits<long double>::infinity();
+  EXPECT_EQ(BackwardError(identity, b, b), 0.0L);
+  EXPECT_EQ(BackwardError(identity,
+                          {1, std::numeric_limits<double>::quiet_NaN(), 3}, b),
+            inf);
+  EXPECT_EQ(BackwardError(identity,
+                          {std::numeric_limits<double>::infinity(), 2, 3}, b),
+            inf);
+  EXPECT_EQ(BackwardError(identity, {0.5, 1, 1.5}, b), 1.0L / 3.0L);
+  EXPECT_GT(BackwardError(identity,
+                          {1, std::numeric_limits<double>::quiet_NaN(), 3}, b),
+            BackwardErrorBound(3));
 }
 
 TEST(DirectBackwardError, RefinementStepsAndRejection) {
@@ -609,12 +667,19 @@ TEST(DirectBackwardError, RefinementStepsAndRejection) {
   EXPECT_TRUE(half.status.ok());
   EXPECT_TRUE(half.finite);
   EXPECT_FALSE(half.accepted);
-  EXPECT_EQ(calls, 1 + internal_direct::kRefinementSteps);
+  EXPECT_EQ(calls, 4);
+  EXPECT_EQ(internal_direct::kRefinementSteps, 3);
   EXPECT_EQ(x, (std::vector<double>{1.875, -3.75, 7.5}));
+  calls = 0;
   const internal_direct::Refined exact = internal_direct::SolveRefined(
-      b, x, work, 1.0, [](std::vector<double>&) { return Status::Ok(); },
+      b, x, work, 1.0,
+      [&](std::vector<double>&) {
+        ++calls;
+        return Status::Ok();
+      },
       identity);
   EXPECT_TRUE(exact.accepted);
+  EXPECT_EQ(calls, 1);
   EXPECT_EQ(x, b);
   EXPECT_EQ(internal_direct::BackwardErrorTolerance(3),
             32.0 * std::numeric_limits<double>::epsilon() / 2.0);
@@ -629,7 +694,8 @@ TEST(DirectBackwardError, EveryAcceptedSolutionMeetsTheBound) {
       Rows rows;
       std::vector<double> b;
       std::vector<double> x;
-      const auto [status, method] = SolveGrowth(n, order, rows, b, x);
+      const Growth g = SolveGrowth(n, order, rows, b, x);
+      const Status status = g.factor.ok() ? g.solve : g.factor;
       if (status.ok()) {
         EXPECT_LE(BackwardError(rows, x, b),
                   BackwardErrorBound(static_cast<std::size_t>(order)))

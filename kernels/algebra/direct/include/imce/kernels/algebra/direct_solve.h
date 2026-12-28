@@ -70,9 +70,10 @@
  * with ErrorCode::kNumerical, so a factorisation whose growth leaves no
  * accurate solution (LU or band LU with partial pivoting on a matrix of
  * exponential growth) does not return one as a success. Least squares and
- * least norm (kQr on a matrix that is not square) are not checked: their
- * residual is not zero. Every solve reports a solution with an element
- * that is not finite with ErrorCode::kNumerical.
+ * least norm (kQr on a matrix that is not square) are not checked: the
+ * residual of an inconsistent least-squares problem is not zero, and this
+ * measure does not apply to it. Every solve reports a solution with an
+ * element that is not finite with ErrorCode::kNumerical.
  *
  * **Reuse.** A DirectFactorization owns its factors (it copies the matrix,
  * so later changes to the matrix do not reach it) and solves any number of

@@ -56,16 +56,29 @@ statement: 'kernels/algebra/direct provides, for double in host memory (direct_s
   pivot rows of the threshold rule (t = 0.1 and t = 1 on a 2 x 2 matrix, t = 2^-500 keeping
   a diagonal of 1 against 1000, a diagonal equal to n u s = 2^-52 not pivotal and the next
   double above it pivotal, a zero diagonal); a sparse factorisation reused for three right-hand
-  sides, after its matrix values changed and after a move; every solution returned as a success,
-  dense and sparse, with a backward error evaluated in long double of at most 10 (n + 1) u
-  (the accepted 8 (n + 1) u and the error of its evaluation in double); the growth matrix
-  of order 55 (unit diagonal, -1 below it, 1 in the last column, whose band LU and sparse
-  LU factors grow to 2^54) solved within that bound after refinement, padded to order 150
-  by the identity where the banded method is chosen and alone by sparse LU, and reported by
-  dense LU unpadded; orders 2 to 60 of it, padded and not, each solved within that bound or
-  reported with kNumerical; the refinement of src/direct_common.h taking exactly 3 steps (x
-  = 15/16 b) and reporting a solver that halves its right-hand side, and accepting an exact
-  one; singular reports (kNumerical) for every dense method and for the sparse solves, and
+  sides, after its matrix values changed and after a move; for these square solves that
+  succeed, and only these: the dense exact systems of the diagonal, lower and upper triangular,
+  banded, Cholesky, LDLT and LU methods chosen automatically, of every DirectChoice named
+  (square QR included), the three right-hand sides solved in one call, the two strided
+  columns, the sparse exact systems of the sparse Cholesky and LU solves and the three sparse
+  right-hand sides (the repeated solves equal to these bit for bit), and the growth solves
+  below: the normwise backward error ||b - A x||_inf / (||A||_inf ||x||_inf + ||b||_inf),
+  evaluated in long double from the matrix of the test by an oracle that gives +infinity when
+  an element of x or of the residual is not finite (its regression: the identity of order
+  3 with a quiet NaN or an infinity in x), is at most 10 (n + 1) u (the accepted 8 (n + 1)
+  u and the error of its evaluation in double); the criterion of the solver itself, stated in the
+  headers, is that a square solve succeeds only when the backward error it computes in
+  double is at most 8 (n + 1) u after at most 3 refinement steps, and least squares and
+  least norm (QR of a matrix that is not square) are claimed only by their solutions within
+  1e-11 relative; the growth matrix of order 55 (unit diagonal, -1 below it, 1 in the last
+  column, whose band LU and sparse LU factors grow to 2^54) solved within that bound after
+  refinement, padded to order 150 by the identity where ChooseDirectMethod gives the banded
+  method and factoring with it succeeds, and alone by sparse LU; unpadded, ChooseDirectMethod
+  gives dense LU, and both the automatic factorisation and dense LU named are reported with
+  kNumerical; orders 2 to 60 of it, padded and not, each solved within that bound or reported
+  with kNumerical; the refinement of src/direct_common.h making exactly 4 calls of the solver
+  (3 steps, x = 15/16 b) and reporting a solver that halves its right-hand side, and accepting
+  an exact one after 1 call; singular reports (kNumerical) for every dense method and for the sparse solves, and
   a solution that overflows from in-domain data reported with kNumerical in both; and the
   refusals, each with its code and the output unchanged: a dense matrix or a dense or sparse
   right-hand side or solution not in host memory, elements that are not finite, choices and

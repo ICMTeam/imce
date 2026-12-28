@@ -288,6 +288,7 @@ TEST(SparseReuse, ManySolvesOneFactorisation) {
     std::vector<double> got(16, 0.0);
     ASSERT_TRUE(f->Solve(VectorOf(b), VectorOf(got)).ok());
     EXPECT_LE(RelativeError(got, x), kTolerance);
+    EXPECT_LE(BackwardError(rows, got, b), BackwardErrorBound(16));
     if (first.empty()) {
       first = got;
     }

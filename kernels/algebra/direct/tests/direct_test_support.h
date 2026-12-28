@@ -231,9 +231,18 @@ inline bool SameBits(const std::vector<double>& a,
 
 // The normwise backward error ||b - A x||_inf / (||A||_inf ||x||_inf +
 // ||b||_inf) of a square system, evaluated in long double (0 when the
-// residual is 0), independently of the code under test.
+// residual is 0), independently of the code under test. A solution or a
+// residual with an element that is not finite gives +infinity, checked
+// before any comparison (a maximum by comparison skips NaN).
 inline long double BackwardError(const Rows& a, const std::vector<double>& x,
                                  const std::vector<double>& b) {
+  constexpr long double kInfinity =
+      std::numeric_limits<long double>::infinity();
+  for (const double v : x) {
+    if (!std::isfinite(v)) {
+      return kInfinity;
+    }
+  }
   long double rn = 0.0L;
   long double an = 0.0L;
   long double xn = 0.0L;
@@ -244,6 +253,9 @@ inline long double BackwardError(const Rows& a, const std::vector<double>& x,
     for (std::size_t j = 0; j < x.size(); ++j) {
       r -= static_cast<long double>(a[i][j]) * x[j];
       row += std::fabs(static_cast<long double>(a[i][j]));
+    }
+    if (!std::isfinite(r)) {
+      return kInfinity;
     }
     rn = std::max(rn, std::fabs(r));
     an = std::max(an, row);
