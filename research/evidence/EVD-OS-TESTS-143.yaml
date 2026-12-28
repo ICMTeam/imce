@@ -1,0 +1,73 @@
+kind: Evidence
+id: EVD-OS-TESTS-143
+type: test
+by: claude
+verdict: fail
+commit: 5faaf3c84b08c43a3a9ecf57326662b751802f25
+command: python3 -m unittest discover -s tests/os -v
+recorded_at: '2026-12-28T15:24:24+00:00'
+sources:
+- path: .imce-evidence/CTX-OS/tests-143.txt
+  sha256: 4be3bec4f0e463e778b25dd52e7103be4fd5c8ae6b6fdd600c475c961b6613f3
+  size: 67411
+  excerpt: "test_each_deadline_stops_an_attempt_that_is_retried (test_review.ReviewTests.test_each_deadline_stops_an_attempt_that_is_retried)\
+    \ ... ok\ntest_every_attempt_stalling_fails (test_review.ReviewTests.test_every_attempt_stalling_fails)\
+    \ ... ok\ntest_report_is_finished_for_recording (test_review.ReviewTests.test_report_is_finished_for_recording)\
+    \ ... ok\ntest_reports_the_recorder_refuses_are_refused (test_review.ReviewTests.test_reports_the_recorder_refuses_are_refused)\
+    \ ... ok\nFAIL: test_a_waiting_run_does_not_change_the_cache_of_the_running_one\
+    \ (test_remote.Environment.test_a_waiting_run_does_not_change_the_cache_of_the_running_one)\n\
+    \  File \"<remote>/work/tests/os/test_remote.py\", line 412, in test_a_waiting_run_does_not_change_the_cache_of_the_running_one\n\
+    FAIL: test_dependency_archives_reach_the_host_cache_by_content (test_remote.Environment.test_dependency_archives_reach_the_host_cache_by_content)\n\
+    \  File \"<remote>/work/tests/os/test_remote.py\", line 382, in test_dependency_archives_reach_the_host_cache_by_content\n\
+    FAIL: test_a_failing_copy_exits_255_and_runs_nothing (test_remote.Status.test_a_failing_copy_exits_255_and_runs_nothing)\n\
+    \  File \"<remote>/work/tests/os/test_remote.py\", line 320, in test_a_failing_copy_exits_255_and_runs_nothing\n\
+    \    self.assertIn(\"installing the dependency archives failed\", self.output(self.LOG2))\n\
+    AssertionError: 'installing the dependency archives failed' not found in \"\
+    == imce-os remote: commit c610f1042c5f1049ccc6638081a560be5f053b44, tested core,\
+    \ inputs digest df555dce7d1c12ab61c3c28cd61bd7a1ed5ec8c6bc283ecf8c5cedaaccf04037\\\
+    nimce-\nFAIL: test_an_unstartable_copy_on_the_host_exits_255_and_runs_nothing\
+    \ (test_remote.Status.test_an_unstartable_copy_on_the_host_exits_255_and_runs_nothing)\n\
+    \  File \"<remote>/work/tests/os/test_remote.py\", line 341, in test_an_unstartable_copy_on_the_host_exits_255_and_runs_nothing\n\
+    \    self.assertIn(\"installing the dependency archives failed\", out)\nAssertionError:\
+    \ 'installing the dependency archives failed' not found in \"== imce-os remote:\
+    \ commit dbed8004ec9f3fe5d2f76fb23ecb53f990d4113b, tested core, inputs digest\
+    \ df555dce7d1c12ab61c3c28cd61bd7a1ed5ec8c6bc283ecf8c5cedaaccf04037\\nimce-\n\
+    Ran 433 tests in 444.867s\nFAILED (failures=4)\n== imce-os remote 322c2f5dd23b348ea34680bea05f9bbc\
+    \ exit 1\n== imce-os remote: exit status 1, inputs digest 6c291741faebb5502d46c46d203603d8f83a2ea5e9bb033c2d24ffbe4604d1fb\
+    \ on the host before and after"
+tested_inputs:
+  .claude/settings.json: 99bd893de721037b07038f6d9072085c0c3ef3bd6cad056b047237840615d422
+  .claude/skills/imce-dev: 39437854982ad61a6c92ab05cd84c0c5bab60e8f552428ee6ecdf0f3cee2c85d
+  .github/workflows/build.yml: a514953e341783d901cdce547279f0417b6f74663b447009f23a3f7097ac5664
+  .github/workflows/ci.yml: f0e4195aec2d9f19cd65acbaaa4f6523bba4403b1b8dfb3213dafde77611db48
+  .gitignore: 9a415fb23beae363ac205febc8f34d228305f0124bfe67e53392979dd8fc207b
+  AGENTS.md: 8c43046d1521c7cfad353da05759ae7374faa4e33995b9b99da4b31c306d4088
+  CLAUDE.md: 48070ce4dc18c6fc297a6b586ee11916d0668f848568f9f351590043d7ff9c19
+  README.md: 1dcbee28b886fbbafcdd64a64fb99d2fe7c4aaf9c742490b232f1e6cf6367ff5
+  docs/CODING_STANDARD.md: 7d76b3fcb4b9d741de777355892f32a5cdfaf43ca9957b3aa573f10d433c1362
+  docs/OS.md: d800ca3ea76b2bb44d0cfbc3fb7620ca6ffbd68b53fc451dc26d9eb8a5945885
+  docs/PLAN.md: b3548904b3ce651f13a3e1e2cdfa5d1256464c08304dcf22b6d78c91b103f442
+  docs/architecture/README.md: 950945681c88714d92524f231ac6b157538887a336cd505a77ebd819a5030dab
+  docs/architecture/applications.md: d79a6c4d59c3e887d4256a64d02c8b440458bd72663af563efc4eb8997415ce5
+  docs/architecture/modules.csv: 3856a1c8c380080b5be588aae6de5269dff92ccdd68cd73866d0b0b63507b2f2
+  docs/decisions/README.md: 8931075dbbb0ffaaa15555c6bcb4a4c8df6cdcc72fd47dcecc13e8c2d23b635f
+  docs/dependencies.json: 8d3a052d6989a427fc5fff03bff07e0fe9b14db257673f179a8c1df042241c16
+  docs/environment/gpu-host.md: 02736224e0a9a0ff240cef53e074ecb38a6e2a9bfff4e37cd749d75c957e368c
+  docs/mathematics/benchmarks.md: 3771ea5fe765b004b39d03ff29cb3a83f8c3578d69f8372f8c27e45a509ab388
+  docs/mathematics/error-and-cost.md: 7adf63746784ca5745bbc8b55970edfdcbf11bfd10a6ae6f22fa556d2d0e39fe
+  docs/mathematics/learning-experiment.md: 454fb0780cd032029aa1a2704e79b890baacdd40a90a3a9973fac00b08829b4d
+  docs/references.lock: 56b7c79a42cb1d9420a6e3175a2416ac64585058294d60e94834d0febd2a1ae7
+  research/evidence/.gitattributes: 60966ee83fcc3fa00c30538f3e33069a7ae2ebc26b25d830b38f423dc84dfa63
+  research/history: ac034884cbc137fbe3ab3a6993068d5f0595ce4d04a8c032b62a0454a11453a0
+  tests/os: 716e1b82fcee10316763987e07ad0a9def2b874fc93e7811e574df805f98018f
+  tools/autodev.sh: bfddbb2642bb910acf3af07efe1f412779a854ab1761589e726603f8c62d843a
+  tools/imce-os: db3ddf9fdca51d8a615611da9d1b0dd3a3366524ebbf758bfd54fb23a7e041df
+  tools/imce_os: 54ff3b8fa110b10d32577259f09cba0f44f817d42fcd95a0edfa81f5c24c2ccd
+supports:
+- CLM-OS-REFUSALS
+- CLM-OS-VALID
+claim_specs:
+  CLM-OS-REFUSALS: 4ca57589d01c37f82b2405bb874801e147350646f4a592f88858c3bcf7dbcff3
+  CLM-OS-VALID: 231633f0313fc6db5f926bd6699373fcf9b41423a92d637c3d8409cc9af4bfc7
+input_exports: {}
+subject: c7f39c2de1e911ffc725a2fcdf17fa8c269fc85a31829688a79893b48c8ffc27

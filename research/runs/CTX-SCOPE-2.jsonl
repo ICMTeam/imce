@@ -48,3 +48,14 @@
 {"commit": "bacc5711f0bb7362b52caef80af7af4d1dc9740c", "context": "CTX-SCOPE-2", "event": "claim:seal", "note": "CLM-SCOPE2-MANIFEST", "time": "2026-12-25T04:12:44+00:00"}
 {"commit": "bacc5711f0bb7362b52caef80af7af4d1dc9740c", "context": "CTX-SCOPE-2", "event": "claim:seal", "note": "CLM-SCOPE2-PORTMAP", "time": "2026-12-25T04:12:44+00:00"}
 {"commit": "bacc5711f0bb7362b52caef80af7af4d1dc9740c", "context": "CTX-SCOPE-2", "event": "glue", "manifest_hash": "e53cea4719c85bbb0606345781f63a75c32a5c62d054ad1866b2e9537623c986", "time": "2026-12-25T04:12:45+00:00"}
+{"commit": "312a1630459cd05fc7247ae015609a4619201c7b", "context": "CTX-SCOPE-2", "event": "status:active", "implementer": "claude", "time": "2026-12-28T15:05:29+00:00"}
+{"commit": "515ab4bba8f21474808c0653afd3db5e4a46d55b", "context": "CTX-SCOPE-2", "event": "evidence:pass", "note": "EVD-SCOPE2-CTEST-43 test by claude", "time": "2026-12-28T15:42:16+00:00"}
+{"commit": "515ab4bba8f21474808c0653afd3db5e4a46d55b", "context": "CTX-SCOPE-2", "event": "evidence:pass", "note": "EVD-SCOPE2-MUTANTS-44 test by claude", "time": "2026-12-28T15:42:44+00:00"}
+{"commit": "515ab4bba8f21474808c0653afd3db5e4a46d55b", "context": "CTX-SCOPE-2", "event": "evidence:pass", "note": "EVD-SCOPE2-PORTMAP-45 test by claude", "time": "2026-12-28T15:43:06+00:00"}
+{"commit": "337d7e8b47a00b6d5cc6b202862af3ce96473a86", "context": "CTX-SCOPE-2", "event": "evidence:pass", "note": "EVD-SCOPE2-REVIEW-46 review by codex", "time": "2026-12-28T15:47:52+00:00"}
+{"commit": "337d7e8b47a00b6d5cc6b202862af3ce96473a86", "context": "CTX-SCOPE-2", "event": "claim:seal", "note": "CLM-SCOPE2-MANIFEST", "time": "2026-12-28T15:48:38+00:00"}
+{"commit": "337d7e8b47a00b6d5cc6b202862af3ce96473a86", "context": "CTX-SCOPE-2", "event": "claim:seal", "note": "CLM-SCOPE2-PORTMAP", "time": "2026-12-28T15:48:39+00:00"}
+{"commit": "5b2582684b5cef25766b5348b1ae79b26c054ddb", "context": "CTX-SCOPE-2", "event": "evidence:pass", "note": "EVD-SCOPE2-REVIEW-47 review by codex", "time": "2026-12-28T15:50:51+00:00"}
+{"commit": "5b2582684b5cef25766b5348b1ae79b26c054ddb", "context": "CTX-SCOPE-2", "event": "claim:seal", "note": "CLM-SCOPE2-MANIFEST", "time": "2026-12-28T15:50:51+00:00"}
+{"commit": "5b2582684b5cef25766b5348b1ae79b26c054ddb", "context": "CTX-SCOPE-2", "event": "claim:seal", "note": "CLM-SCOPE2-PORTMAP", "time": "2026-12-28T15:50:52+00:00"}
+{"commit": "5b2582684b5cef25766b5348b1ae79b26c054ddb", "context": "CTX-SCOPE-2", "event": "glue", "manifest_hash": "70d6906fd95485b37b531af63839e029904c1990c859320c4725d8aeb82d2dda", "time": "2026-12-28T15:50:53+00:00"}

@@ -1,0 +1,48 @@
+kind: Evidence
+id: EVD-SCOPE2-PORTMAP-45
+type: test
+by: claude
+verdict: pass
+commit: 515ab4bba8f21474808c0653afd3db5e4a46d55b
+command: python3 -I tests/capabilities/check_port_map_2.py . /dev/shm/caiyi-imce/refs
+  && python3 -I tests/capabilities/check_providers.py --root .
+recorded_at: '2026-12-28T15:43:05+00:00'
+sources:
+- path: .imce-evidence/CTX-SCOPE-2/portmap-45.log
+  sha256: 560f778f9694f52aff4b89bf02c2d1295b0913269aca880310e0f1c795317694
+  size: 2090
+  excerpt: '== imce-os remote: commit 515ab4bba8f21474808c0653afd3db5e4a46d55b,
+    tested docs/architecture/modules.csv docs/capabilities.yaml docs/decisions/0016-numerical-providers.md
+    docs/port-map-2.md docs/port-map.md docs/references.lock tests/capabi
+
+    command: python3 -I tests/capabilities/check_port_map_2.py . /dev/shm/caiyi-imce/refs
+    && python3 -I tests/capabilities/check_providers.py --root .
+
+    OK: every file of asc-cpp, MdeCpp, MdeMat lies in a path decided by docs/port-map.md
+    or docs/port-map-2.md, and no path of the second page overlaps another path
+    of either page (asc-cpp: 104 paths in 23 rows, MdeCpp: 61 paths in 19 rows,
+    Mde
+
+    OK: ADR 0016 decides 8 optional providers, OFF by default, each behind a foundation
+    implementation; the manifest agrees
+
+    == imce-os remote c49d5ebd9556067b99448258001f8538 exit 0
+
+    == imce-os remote: exit status 0, inputs digest 43ccef564a0f5a0fdfc2f572753cd612aebe80ed0f19294e6d88ca1010be6cf1
+    on the host before and after'
+tested_inputs:
+  docs/port-map-2.md: eadb571d8b12f16012676893ae710a4a424fadac0d0f62d764e1f30aae27a192
+  tests/capabilities: b6905fce4b3083fa4277bdfbd336c700c23f27530de5e589f64f4a46990ec329
+  docs/port-map.md: e38985b409707e8aa7a346e47548cc777535268b5f4ae3bad3d2e43971527697
+  docs/references.lock: 56b7c79a42cb1d9420a6e3175a2416ac64585058294d60e94834d0febd2a1ae7
+  docs/decisions/0016-numerical-providers.md: 51e776b494da941081622ad4b32767e6aea24768f23d5705a3207a837f599a44
+  docs/capabilities.yaml: 18df42cf0d517269d65a25c89442822b674b4ef0cc412fac5f902e04b00aa304
+  docs/architecture/modules.csv: 3856a1c8c380080b5be588aae6de5269dff92ccdd68cd73866d0b0b63507b2f2
+supports:
+- CLM-SCOPE2-PORTMAP
+claim_specs:
+  CLM-SCOPE2-PORTMAP: b5635762bc9d7001aeeede1e5aae54e366bfc7a4737c4152c8392226ae72f196
+input_exports:
+  CTX-PORTMAP: b00100e1a9d6d88e9c38931f984d3517f882df52d0a750bf10e8ef2ea7eea4fd
+  CTX-DEPS: 6752d4b84c8c5789fa38daa944b123f878306dd23c81d3d7a166d500d53c1b8d
+subject: ea35214c60b7ca49e88cb8d818c7b8b6ba3efc0b06398372416048cfe2f60d8a

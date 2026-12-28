@@ -24,25 +24,33 @@ statement: docs/port-map-2.md decides rewrite or drop, naming the reading contex
   strictly inside an output of a transitive input that builds the module, as CTX-F-FACTOR
   extends foundation.sparse of CTX-F-SPARSE with cuSPARSE) and has an output under
   foundation/ (its other outputs being interface files), and states that IMCE's
-  release artifacts are built with FFTW OFF. ctest imce.capabilities.providers checks
-  this and that docs/capabilities.yaml names exactly these providers other than
-  OpenMP, each only on capabilities of its owning context; ctest imce.capabilities.mutants
-  shows that both checks refuse each of their altered fixtures and accept the unaltered
-  ones. Whether each decision and finding is right is reviewed, not checked; that
-  each provider builds and agrees with its IMCE implementation is for its owning
-  context to show.
+  release artifacts are built with FFTW OFF. ctest imce.capabilities.providers,
+  run on the remote test host, checks this and that docs/capabilities.yaml names
+  exactly these providers other than OpenMP, each only on capabilities of its owning
+  context; ctest imce.capabilities.mutants shows that both checks refuse each of
+  their altered fixtures and accept the unaltered ones. Whether each decision and
+  finding is right is reviewed, not checked; that each provider builds and agrees
+  with its IMCE implementation is for its owning context to show.
 status: verified
 inputs:
 - docs/port-map-2.md
 - docs/decisions/0016-numerical-providers.md
 - tests/capabilities
 evidence:
-- EVD-SCOPE2-CTEST-35
-- EVD-SCOPE2-PORTMAP-37
-- EVD-SCOPE2-REVIEW-38
+- EVD-SCOPE2-CTEST-43
+- EVD-SCOPE2-PORTMAP-45
+- EVD-SCOPE2-REVIEW-47
+retired_failures:
+- failure: EVD-SCOPE2-CTEST-1
+  successor: EVD-SCOPE2-CTEST-43
+  reason: EVD-SCOPE2-CTEST-1 ran the ctest command with --output-junit <out.xml>,
+    whose junit file was a local path; through the remote runner the command is
+    recorded exactly as run, without --output-junit. Its failure was fixed and passed
+    by EVD-SCOPE2-CTEST-35 on 2026-12-25; EVD-SCOPE2-CTEST-43 runs the same configure
+    and the same ctest label on the current content.
 input_hashes:
-  claim: dba8841adfa21ea18606675d343aac229af2754231f77f85bc2547fd9a67ff80
-  docs/PLAN.md: c3f2ade86ddd8d7848659fb98131ed575b57e0cbaefe2a200cbc6dd2dfe4e7b1
+  claim: 8c6c44be4194b0b4613bfb92413d9c12936a40bc12c3b3bee51be3e464e5da1e
+  docs/PLAN.md: b3548904b3ce651f13a3e1e2cdfa5d1256464c08304dcf22b6d78c91b103f442
   docs/architecture/modules.csv: 3856a1c8c380080b5be588aae6de5269dff92ccdd68cd73866d0b0b63507b2f2
   docs/capabilities.yaml: 18df42cf0d517269d65a25c89442822b674b4ef0cc412fac5f902e04b00aa304
   docs/decisions/0016-numerical-providers.md: 51e776b494da941081622ad4b32767e6aea24768f23d5705a3207a837f599a44
@@ -50,5 +58,5 @@ input_hashes:
   docs/port-map.md: e38985b409707e8aa7a346e47548cc777535268b5f4ae3bad3d2e43971527697
   docs/references.lock: 56b7c79a42cb1d9420a6e3175a2416ac64585058294d60e94834d0febd2a1ae7
   tests/capabilities: b6905fce4b3083fa4277bdfbd336c700c23f27530de5e589f64f4a46990ec329
-sealed_at: '2026-12-25T04:12:44+00:00'
-sealed_commit: bacc5711f0bb7362b52caef80af7af4d1dc9740c
+sealed_at: '2026-12-28T15:50:52+00:00'
+sealed_commit: 5b2582684b5cef25766b5348b1ae79b26c054ddb

@@ -9,49 +9,57 @@ statement: 'docs/capabilities.yaml lists capabilities, each with a gate, an item
   context and tests paths (files or directories in that owner''s own outputs, disjoint
   between the capabilities of one owner). The manifest is the inventory of capabilities
   and of which test paths belong to each; ctest imce.capabilities.manifest runs
-  tests/capabilities/check_capabilities.py on the repository and passes, holding
-  the plan and the tree to it: every word of the table''s rows other than "and"
-  and "then" lies inside one occurrence of a single entry''s item; every context
-  that builds a module owns an entry; backends include cpu, list cuda exactly when
-  the owner''s acceptance names a device, CUDA, a GPU, a memory space or a CUDA
-  library, and openmp exactly when it names OpenMP (the manifest''s own entry exempt);
-  every test source lies in a tests path of a capability its owner owns, so an implemented
-  capability cannot be unlisted; and for each capability of a glued owner every
-  tests path exists, a listed file is itself a test source, and the paths hold a
-  test source of that owner, so a listed implemented capability cannot lack its
-  test, and removing a listed test file fails. tests may be empty only when the
-  owner''s outputs are files alone (release.audit and release.v1, established by
-  their owners'' evidence). A test source is a file named as a test (test_*.py,
-  *_test.py|cc|cpp|cu, *.test.js|ts|mjs) or a CMakeLists.txt in a tests directory
-  that invokes add_test at its top level, read by a tokenizer exact on a subset
-  of cmake-language(7) (line comments, quoted arguments, escape sequences and nested
-  arguments are not invocations); a tests CMakeLists.txt outside that subset (bracket
-  comments or arguments, make-style references, characters other than tab, line
-  feed and printable ASCII, a lone carriage return, unterminated arguments) fails
-  the check, outside fixtures, and belongs to the context with the longest output
-  path containing it. ctest imce.capabilities.mutants shows that the check refuses
-  each altered fixture of test_check_capabilities.py, including the review cases
-  (a capability without its own test, a removed listed test file, a header or a
-  commented-out, quoted or nested add_test taken for a test, a word split across
-  two items, a device requirement without cuda), and accepts the unaltered one.
-  Whether each test path is assigned to the right capability, and whether its assertions
-  exercise it, is reviewed, not checked; dimensions and scalars are targets that
-  each owner''s own results must establish.'
+  tests/capabilities/check_capabilities.py on the repository and passes on the remote
+  test host, holding the plan and the tree to it: every word of the table''s rows
+  other than "and" and "then" lies inside one occurrence of a single entry''s item;
+  every context that builds a module owns an entry; backends include cpu, list cuda
+  exactly when the owner''s acceptance names a device, CUDA, a GPU, a memory space
+  or a CUDA library, and openmp exactly when it names OpenMP (the manifest''s own
+  entry exempt); every test source lies in a tests path of a capability its owner
+  owns, so an implemented capability cannot be unlisted; and for each capability
+  of a glued owner every tests path exists, a listed file is itself a test source,
+  and the paths hold a test source of that owner, so a listed implemented capability
+  cannot lack its test, and removing a listed test file fails. tests may be empty
+  only when the owner''s outputs are files alone (release.audit and release.v1,
+  established by their owners'' evidence). A test source is a file named as a test
+  (test_*.py, *_test.py|cc|cpp|cu, *.test.js|ts|mjs) or a CMakeLists.txt in a tests
+  directory that invokes add_test at its top level, read by a tokenizer exact on
+  a subset of cmake-language(7) (line comments, quoted arguments, escape sequences
+  and nested arguments are not invocations); a tests CMakeLists.txt outside that
+  subset (bracket comments or arguments, make-style references, characters other
+  than tab, line feed and printable ASCII, a lone carriage return, unterminated
+  arguments) fails the check, outside fixtures, and belongs to the context with
+  the longest output path containing it. ctest imce.capabilities.mutants shows that
+  the check refuses each altered fixture of test_check_capabilities.py, including
+  the review cases (a capability without its own test, a removed listed test file,
+  a header or a commented-out, quoted or nested add_test taken for a test, a word
+  split across two items, a device requirement without cuda), and accepts the unaltered
+  one. Whether each test path is assigned to the right capability, and whether its
+  assertions exercise it, is reviewed, not checked; dimensions and scalars are targets
+  that each owner''s own results must establish.'
 status: verified
 inputs:
 - docs/capabilities.yaml
 - tests/capabilities
 evidence:
-- EVD-SCOPE2-CTEST-35
-- EVD-SCOPE2-MUTANTS-36
-- EVD-SCOPE2-REVIEW-38
+- EVD-SCOPE2-CTEST-43
+- EVD-SCOPE2-MUTANTS-44
+- EVD-SCOPE2-REVIEW-47
+retired_failures:
+- failure: EVD-SCOPE2-CTEST-1
+  successor: EVD-SCOPE2-CTEST-43
+  reason: EVD-SCOPE2-CTEST-1 ran the ctest command with --output-junit <out.xml>,
+    whose junit file was a local path; through the remote runner the command is
+    recorded exactly as run, without --output-junit. Its failure was fixed and passed
+    by EVD-SCOPE2-CTEST-35 on 2026-12-25; EVD-SCOPE2-CTEST-43 runs the same configure
+    and the same ctest label on the current content.
 input_hashes:
-  claim: f9627b9b0fe3766e79508dda93b5d8478a92dc1bae102f607ad643d939759a81
-  docs/PLAN.md: c3f2ade86ddd8d7848659fb98131ed575b57e0cbaefe2a200cbc6dd2dfe4e7b1
+  claim: d40070186f3b76962fe5ca5025cc304d2235c6b6ab73b341b12ea327ced8bccd
+  docs/PLAN.md: b3548904b3ce651f13a3e1e2cdfa5d1256464c08304dcf22b6d78c91b103f442
   docs/architecture/modules.csv: 3856a1c8c380080b5be588aae6de5269dff92ccdd68cd73866d0b0b63507b2f2
   docs/capabilities.yaml: 18df42cf0d517269d65a25c89442822b674b4ef0cc412fac5f902e04b00aa304
   docs/decisions/0016-numerical-providers.md: 51e776b494da941081622ad4b32767e6aea24768f23d5705a3207a837f599a44
   docs/port-map-2.md: eadb571d8b12f16012676893ae710a4a424fadac0d0f62d764e1f30aae27a192
   tests/capabilities: b6905fce4b3083fa4277bdfbd336c700c23f27530de5e589f64f4a46990ec329
-sealed_at: '2026-12-25T04:12:44+00:00'
-sealed_commit: bacc5711f0bb7362b52caef80af7af4d1dc9740c
+sealed_at: '2026-12-28T15:50:51+00:00'
+sealed_commit: 5b2582684b5cef25766b5348b1ae79b26c054ddb
