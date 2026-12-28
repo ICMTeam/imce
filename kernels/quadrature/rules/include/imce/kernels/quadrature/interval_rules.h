@@ -9,7 +9,8 @@
  *   polynomial, degree @f$n - 1@f$ for even @f$n@f$ and @f$n@f$ for odd
  *   @f$n@f$. The weights solve @f$\sum_j w_j P_k(t_j) = 2\delta_{k0}@f$,
  *   @f$k < n@f$, in the Legendre basis (Gaussian elimination with partial
- *   pivoting); from 9 points on some weights are negative.
+ *   pivoting); the rule of 9 points has negative weights (that of 10 has
+ *   none, those of 11 and more would).
  * - Clenshaw–Curtis of @f$n@f$ points (1 to 1025): for @f$n = 1@f$ the
  *   midpoint rule; otherwise, with @f$N = n - 1@f$,
  *   @f$t_j = -\cos(j\pi / N)@f$ (computed as

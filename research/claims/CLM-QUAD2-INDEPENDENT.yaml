@@ -2,76 +2,88 @@ kind: Claim
 id: CLM-QUAD2-INDEPENDENT
 context: CTX-K-QUAD-2
 acceptance: A2
-statement: 'The nodes and weights of kernels.quadrature.rules agree with an independent
-  computation and the exactness degrees are tested. tests/reference/make_reference.py
-  computes reference rules in exact rational or 70-digit decimal arithmetic by other
-  routes than the C++ code (zeros of the monic recurrence by bisection with Christoffel
-  weights for Gauss-Jacobi, -Hermite and -Laguerre, where the code takes eigenvalues
-  of the Jacobi matrix polished by Newton''s method; zeros of P''_{n-1} and of (P_{n-1}
-  + P_n) / (1 + t) with weights from the moment equations for Lobatto and Radau;
-  exact Lagrange-basis weights for Newton-Cotes; moment equations at cos(j pi / N)
-  for Clenshaw-Curtis; the exact Stieltjes polynomial in the monomial basis with
-  moment-equation weights for Gauss-Kronrod; and Lebedev orbit weights solved from
-  the sphere''s exact moment equations, every monomial to the degree checked to 1e-50),
-  and writes tests/reference_rules.h; imce.kernels.quadrature.rules.reference checks
-  that the committed header equals the script''s output. imce.kernels.quadrature.rules.gauss_rules,
-  .interval_rules and .product_rules show: every node within 1e-14 max(1, |x|) and
-  every weight within 1e-13 relative of the reference for Gauss-Jacobi (5 points
-  (0, 0), 8 (-1/2, -1/2), 7 (1/2, 3/2), 10 (2, 1), 12 (-1/2, 1/2), 20 (0, 0)), Gauss-Hermite
-  (1, 5, 10, 20), Gauss-Laguerre (1 and 6 with alpha 0, 8 with 1/2, 10 with 3, 15
-  with -1/2), Gauss-Lobatto (2, 3, 5, 10), Gauss-Radau (2, 4, 9; the right rule
-  the exact mirror within the same tolerances), Newton-Cotes (2 to 10), Clenshaw-Curtis
-  (2, 3, 5, 9, 17) and Gauss-Kronrod (1, 2, 3, 7, 10, 15 Gauss points) rules, and
-  every Lebedev point within 1e-14 and weight within 1e-13 relative of 4 pi times
-  the reference orbit weight, orbit after orbit in lexicographic order; the Gauss-Chebyshev
-  rules of 1 to 100 points equal -cos((2j + 1) pi / (2n)) within 1e-14 and pi / n
-  within 5e-12 relative, the Clenshaw-Curtis nodes -cos(j pi / (n - 1)) within 1e-14,
-  the Newton-Cotes nodes are equally spaced within 2^-52, and small rules equal their
-  closed forms (Lobatto 3 and 4, left Radau 2, Hermite 2, Laguerre 1 with alpha
-  5/2 and 2 with alpha 0). Exactness, with the reported degree() checked: Gauss-Jacobi
-  rules of every n from 1 to 100 for 12 parameter pairs (among them (50, 50), (-0.999,
-  50) and (0.25, -0.9)) integrate (1 + t)^k, k <= 2n - 1, to 1e-11 relative of the
-  Beta-function value, with increasing interior nodes and positive weights, and for
-  n up to 10 while the monic norm exceeds 1e-9 of the integral (at least n = 1 to
-  4 for every pair) fall short on (1 -+ t)^(2n) by the squared norm of the monic
-  Jacobi polynomial to 1e-11 relative; Gauss-Hermite (n = 1 to 100, exactly symmetric)
-  and Gauss-Laguerre rules (n = 1 to 100, alpha = 0, -1/2, 1/2, 3, -0.9, 50) integrate
-  scaled monomials (t / s)^k, k <= 2n - 1, to 1e-11 of the Gamma-function value (relative
-  to the sum of absolute terms for Hermite), and fall short at k = 2n by sqrt(pi)
-  n! / 2^n or n! Gamma(n + alpha + 1) (scaled) wherever that exceeds 1e-9 of the
-  integral (at least four sizes each); Lobatto (degree 2n - 3, ends -1 and 1) and
-  left and right Radau rules (degree 2n - 2, the end node exact) of every n up to
-  100 integrate (1 +- t)^k to the degree to 1e-11 relative with positive weights and
-  increasing nodes, and miss the next power by more than 1e-9 for n <= 8; Newton-Cotes
-  rules (degree n - 1 for even, n for odd n; positive weights up to 8 points, a negative
-  weight at 9), Clenshaw-Curtis rules (n = 1 to 65, 128, 129, 257, 512, 513, 1024,
-  1025; same degrees, positive weights) and the Kronrod rules of every n from 1 to
-  20 (degree 3n + 1 for even, 3n + 2 for odd n, positive weights, its Gauss nodes
-  exactly the Kronrod nodes of odd index, the Gauss rule of degree 2n - 1) integrate
-  the Chebyshev polynomials T_k = cos(k arccos t) to the degree to 1e-12 and miss
-  T_(degree + 1) by more than 1e-9 (Clenshaw-Curtis for n <= 65), all exactly symmetric;
-  the tensor product of Gauss rules of 3 and 4 points has the product nodes and weights
-  in lexicographic order, degree 5, and integrates x^a y^b exactly for a <= 5, b
-  <= 7, and a Hermite x Laguerre x (2D Gauss) product integrates every monomial of
-  total degree <= 3 against the product weight; Smolyak rules of d = 1 to 4 (levels
-  0 to 8 for d <= 2, 0 to 5 otherwise) and d = 8 at level 2 integrate every monomial
-  of total degree <= 2 level + 1 over [-1, 1]^d, miss one of the next degree (x_1^(2
-  level + 2)), have nodes inside the cube, and level 0 is one point of weight 2^d;
-  simplex rules (D = 1 to 3, n = 1 to 8, n = 20 for D <= 2, n = 64 for D = 1) have
-  n^D interior points with positive weights and integrate every monomial of total
-  degree <= 2n - 1 to a! b! c! / (a + b + c + D)!, missing the next degree for n
-  <= 5; sphere product rules (n = 1, 2, 3, 5, 8, M = 1, 2, 3, 6, 9, 16) have points
-  on the sphere within 4e-16 and degree min(2n - 1, M - 1), and the Lebedev rules
-  degrees 3 to 11, each exact to its degree for every monomial against 2 Gamma((a+1)/2)
-  Gamma((b+1)/2) Gamma((c+1)/2) / Gamma((a+b+c+3)/2) and missing one of the next degree
-  by more than 1e-8; the composite rules'' moments are compared to 1e-12 of sum |w_j|
-  prod max(1, |x_ji|)^(a_i), and the tensor, Smolyak, simplex (n <= 5), sphere product
-  and Lebedev rules each miss some monomial of the next degree by more than 1e-8
-  of that scale. Points, degrees and parameters outside the stated ranges
-  are refused with kInvalidArgument (one check each). These pass in the full build
-  and ctest of cpu-debug and cpu-release with g++-15 and clang++-21 on the remote
-  test host. The tests show these cases; they are not a proof for every rule size
-  or parameter.'
+statement: 'The nodes and weights of kernels.quadrature.rules agree with an independent computation
+  and the exactness degrees are tested. tests/reference/make_reference.py computes reference
+  rules in exact rational or 70-digit decimal arithmetic by other routes than the C++ code
+  (zeros of the monic recurrence by bisection with Christoffel weights for Gauss-Jacobi, -Hermite
+  and -Laguerre, where the code takes eigenvalues of the Jacobi matrix polished by Newton''s
+  method; zeros of P''_{n-1} and of (P_{n-1} + P_n) / (1 + t) with weights from the moment
+  equations for Lobatto and Radau; exact Lagrange-basis weights for Newton-Cotes; moment equations
+  at cos(j pi / N) for Clenshaw-Curtis; the exact Stieltjes polynomial in the monomial basis
+  with moment-equation weights for Gauss-Kronrod; and Lebedev orbit weights solved from the
+  sphere''s exact moment equations, every monomial to the degree checked to 1e-50), and writes
+  tests/reference_rules.h; imce.kernels.quadrature.rules.reference checks that the committed
+  header equals the script''s output. imce.kernels.quadrature.rules.gauss_rules, .interval_rules
+  and .product_rules show: every node within 1e-14 max(1, |x|) and every weight within 1e-13
+  relative of the reference for Gauss-Jacobi (5 points (0, 0), 8 (-1/2, -1/2), 7 (1/2, 3/2),
+  10 (2, 1), 12 (-1/2, 1/2), 20 (0, 0)), Gauss-Hermite (1, 5, 10, 20), Gauss-Laguerre (1 and
+  6 with alpha 0, 8 with 1/2, 10 with 3, 15 with -1/2), Gauss-Lobatto (2, 3, 5, 10), Gauss-Radau
+  (2, 4, 9; the right rule the exact mirror within the same tolerances), Newton-Cotes (2 to
+  10), Clenshaw-Curtis (2, 3, 5, 9, 17) and Gauss-Kronrod (1, 2, 3, 7, 10, 15 Gauss points;
+  both the Kronrod rule and its embedded Gauss rule, whose reference weights the script solves
+  from the Gauss nodes'' own moment equations) rules, and every Lebedev point within 1e-14
+  and weight within 1e-13 relative of 4 pi times the reference orbit weight, orbit after orbit
+  in lexicographic order; the tensor product of the code''s Gauss-Jacobi rules of 5 points
+  (0, 0) and 7 points (1/2, 3/2) has every coordinate within 1e-14 max(1, |x|) of the reference
+  factors'' nodes and every weight within 2.5e-13 relative of the product of their reference
+  weights, point by point in lexicographic order, and the Smolyak rules (d = 2 at level 3,
+  d = 3 at level 2), simplex rules (D = 2 with 3 points per axis, D = 3 with 2) and the sphere
+  product rule of 3 polar points and 5 azimuths have the number of points of, and every coordinate
+  within 1e-14 max(1, |x|) and weight within 4e-13 relative of, reference rules that the script
+  builds from the definitions (combination formula with merging of points equal to 50 digits;
+  collapsed-coordinate map; azimuths 2 pi k / M) over its own 70-digit one-dimensional rules,
+  point by point in the reference order; the Gauss-Chebyshev rules of 1 to 100 points equal
+  -cos((2j + 1) pi / (2n)) within 1e-14 and pi / n within 5e-12 relative, the Clenshaw-Curtis
+  nodes -cos(j pi / (n - 1)) within 1e-14, the Newton-Cotes nodes are equally spaced within
+  2^-52, and small rules equal their closed forms (Lobatto 3 and 4, left Radau 2, Hermite
+  2, Laguerre 1 with alpha 5/2 and 2 with alpha 0). Exactness, with the reported degree()
+  checked: Gauss-Jacobi rules of every n from 1 to 100 for 12 parameter pairs (among them
+  (50, 50), (-0.999, 50) and (0.25, -0.9)) integrate (1 + t)^k, k <= 2n - 1, to 1e-11 relative
+  of the Beta-function value, with increasing interior nodes and positive weights; Gauss-Jacobi
+  rules with parameters near -1 (alpha = -1 + a1, beta = -1 + b1 with (n, a1, b1) = (2, 2u,
+  3u), (5, 2u, 2u), (3, 2^-30, 2^-20), (8, 3u, 3/4), (10, 1/2, 5u), u = 2^-53) have positive
+  weights and increasing nodes in [-1, 1], weighted means of x^k, x = (1 + t) / 2, k <= 2n
+  - 1, within 1e-11 relative plus 4u of prod_{i<k} (b1 + i) / (a1 + b1 + i), and for the first
+  three a weight sum within 1e-11 relative of 2^(a1 + b1 - 1) ((a1 + b1) / (a1 b1)) (1 - (pi^2
+  / 6) a1 b1); and for n up to 10 while the monic norm exceeds 1e-9 of the integral (at least
+  n = 1 to 4 for every pair) fall short on (1 - t)^(2n) when beta > alpha and on (1 + t)^(2n)
+  otherwise by the squared norm of the monic Jacobi polynomial, to within 1e-11 times the
+  integral of that power; Gauss-Hermite (n = 1 to 100, nodes and weights exactly symmetric)
+  and Gauss-Laguerre rules (n = 1 to 100, alpha = 0, -1/2, 1/2, 3, -0.9, 50) integrate scaled
+  monomials (t / s)^k, k <= 2n - 1, to 1e-11 of the Gamma-function value (relative to the
+  sum of absolute terms for Hermite), and fall short at k = 2n by sqrt(pi) n! / 2^n or n!
+  Gamma(n + alpha + 1) (scaled) wherever that exceeds 1e-9 of the integral (at least four
+  sizes each); Lobatto (degree 2n - 3, ends -1 and 1) and left and right Radau rules (degree
+  2n - 2, the end node exact) of every n up to 100 integrate (1 +- t)^k to the degree to 1e-11
+  relative with positive weights and increasing nodes, and miss the next power by more than
+  1e-9 for n <= 8; Newton-Cotes rules (degree n - 1 for even, n for odd n; positive weights
+  up to 8 points, a negative weight at 9), Clenshaw-Curtis rules (n = 1 to 65, 128, 129, 257,
+  512, 513, 1024, 1025; same degrees, positive weights) and the Kronrod rules of every n from
+  1 to 20 (degree 3n + 1 for even, 3n + 2 for odd n, positive weights, its Gauss nodes exactly
+  the Kronrod nodes of odd index, the Gauss rule of degree 2n - 1) integrate the Chebyshev
+  polynomials T_k = cos(k arccos t) to the degree to 1e-12 and miss T_(degree + 1) by more
+  than 1e-9 (Clenshaw-Curtis for n <= 65), all exactly symmetric; the tensor product of Gauss
+  rules of 3 and 4 points has the product nodes and weights in lexicographic order, degree
+  5, and integrates x^a y^b exactly for a <= 5, b <= 7, and a Hermite x Laguerre x (2D Gauss)
+  product integrates every monomial of total degree <= 3 against the product weight; Smolyak
+  rules of d = 1 to 4 (levels 0 to 8 for d <= 2, 0 to 5 otherwise) and d = 8 at level 2 (dimension
+  8 asserted) integrate every monomial of total degree <= 2 level + 1 over [-1, 1]^d, miss
+  x_1^(2 level + 2) by more than 1e-8 of the scale below, and have nodes inside the open cube,
+  and level 0 is the one point 0 of weight 2^d for d = 1, 2, 3, 4 and 8; simplex rules (D
+  = 1 to 3, n = 1 to 8, n = 20 for D <= 2, n = 64 for D = 1) have n^D interior points with
+  positive weights and integrate every monomial of total degree <= 2n - 1 to a! b! c! / (a
+  + b + c + D)!, missing the next degree for n <= 5; sphere product rules (n = 1, 2, 3, 5,
+  8, M = 1, 2, 3, 6, 9, 16) have points on the sphere within 4e-16 and degree min(2n - 1,
+  M - 1), and the Lebedev rules degrees 3 to 11, each exact to its degree for every monomial
+  x^a y^b z^c against 2 Gamma((a+1)/2) Gamma((b+1)/2) Gamma((c+1)/2) / Gamma((a+b+c+3)/2)
+  when a, b and c are even and 0 otherwise and missing one of the next degree by more than
+  1e-8; the composite rules'' moments are compared to 1e-12 of sum |w_j| prod max(1, |x_ji|)^(a_i),
+  and the tensor, Smolyak, simplex (n <= 5), sphere product and Lebedev rules each miss some
+  monomial of the next degree by more than 1e-8 of that scale. Points, degrees and parameters
+  outside the stated ranges (and nonzero Jacobi and Laguerre parameters of magnitude below
+  2^-500) are refused with kInvalidArgument (one check each). These pass in the full build
+  and ctest of cpu-debug and cpu-release with g++-15 and clang++-21 on the remote test host.
+  The tests show these cases; they are not a proof for every rule size or parameter.'
 status: proposed
 inputs:
 - kernels/quadrature/rules

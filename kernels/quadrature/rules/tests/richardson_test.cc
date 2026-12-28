@@ -13,6 +13,7 @@
 #include <cstdint>
 #include <limits>
 #include <numbers>
+#include <tuple>
 #include <vector>
 
 #include "imce/foundation/core/status.h"
@@ -131,6 +132,11 @@ TEST(Richardson, RefusesAndReportsBadArguments) {
             ErrorCode::kInvalidArgument);
   EXPECT_EQ(RichardsonExtrapolate(two, 2.0, 2.0, 65.0, result).code(),
             ErrorCode::kInvalidArgument);
+  // Positive orders below the numeric domain (2^-500).
+  EXPECT_EQ(RichardsonExtrapolate(two, 2.0, 0x1p-501, 2.0, result).code(),
+            ErrorCode::kInvalidArgument);
+  EXPECT_EQ(RichardsonExtrapolate(two, 2.0, 2.0, 0x1p-501, result).code(),
+            ErrorCode::kInvalidArgument);
   EXPECT_EQ(RichardsonExtrapolate(two, kNan, 2.0, 2.0, result).code(),
             ErrorCode::kInvalidArgument);
   EXPECT_EQ(RichardsonExtrapolate(bad, 2.0, 2.0, 2.0, result).code(),
@@ -154,6 +160,29 @@ TEST(Richardson, RefusesAndReportsBadArguments) {
             ErrorCode::kInvalidArgument);
   EXPECT_EQ(work.integrals + work.integrand_evaluations, 0);
   EXPECT_EQ(result.value, 3.0);
+  // Every refusal: no call of the integrand, every counter and field as
+  // before.
+  int refused_calls = 0;
+  const auto counted = [&refused_calls](double x) {
+    ++refused_calls;
+    return x;
+  };
+  for (const auto& [a, b, levels] :
+       std::vector<std::tuple<double, double, int>>{{0.0, 1.0, 0},
+                                                    {0.0, 1.0, 31},
+                                                    {1.0, 1.0, 2},
+                                                    {kNan, 1.0, 2},
+                                                    {0.0, 0x1p501, 2},
+                                                    {0x1p-501, 1.0, 2}}) {
+    EXPECT_EQ(IntegrateRomberg(counted, a, b, levels, result, work).code(),
+              ErrorCode::kInvalidArgument);
+  }
+  EXPECT_EQ(refused_calls, 0);
+  EXPECT_EQ(work.integrand_evaluations, 0);
+  EXPECT_EQ(work.integrals, 0);
+  EXPECT_EQ(work.failed_integrals, 0);
+  EXPECT_EQ(result.value, 3.0);
+  EXPECT_EQ(result.error_estimate, 4.0);
 
   int calls = 0;
   EXPECT_EQ(IntegrateRomberg(
@@ -169,6 +198,26 @@ TEST(Richardson, RefusesAndReportsBadArguments) {
   EXPECT_EQ(work.integrand_evaluations, 4);
   EXPECT_EQ(work.failed_integrals, 1);
   EXPECT_EQ(result.value, 3.0);
+}
+
+TEST(Richardson, SmallOrdersKeepTheirDenominators) {
+  // r^p - 1 = e^x - 1 with x = p ln 2 (ln 2 from std::numbers), which is
+  // x (1 + x/2 + x^2/6 + x^3/24) to relative x^4 / 120: the extrapolate of
+  // two equal values is that value, and of {0, 1} it is 1 + 1 / (e^x - 1). The
+  // smallest order of the domain, 2^-500, likewise.
+  const std::vector<double> equal = {1.0, 1.0};
+  const std::vector<double> rising = {0.0, 1.0};
+  for (const double p : {0x1p-60, 0x1p-52, 0x1p-20, 0x1p-500}) {
+    ExtrapolationResult result;
+    ASSERT_TRUE(RichardsonExtrapolate(equal, 2.0, p, 1.0, result).ok()) << p;
+    EXPECT_EQ(result.value, 1.0) << p;
+    EXPECT_EQ(result.error_estimate, 0.0) << p;
+    ASSERT_TRUE(RichardsonExtrapolate(rising, 2.0, p, 1.0, result).ok()) << p;
+    const double x = p * std::numbers::ln2;
+    const double series = 1.0 + (x * (0.5 + (x * ((1.0 / 6.0) + (x / 24.0)))));
+    const double exact = 1.0 + (1.0 / (x * series));
+    EXPECT_NEAR(result.value, exact, 1e-14 * exact) << p;
+  }
 }
 
 }  // namespace

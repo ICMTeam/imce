@@ -85,6 +85,50 @@ TEST(Adaptive, ASmoothIntegrandNeedsOneInterval) {
                   .ok());
   EXPECT_EQ(result.intervals, 1);
   EXPECT_EQ(work.integrand_evaluations, 15);
+  // Also at relative tolerance 1e-12 with 7, 10 and 15 Gauss points.
+  for (const int n : {7, 10, 15}) {
+    AdaptiveOptions options;
+    options.relative_tolerance = 1e-12;
+    options.gauss_points = n;
+    AdaptiveResult r;
+    QuadratureWork w;
+    ASSERT_TRUE(IntegrateAdaptive([](double x) { return std::exp(x); }, 0.0,
+                                  1.0, options, r, w)
+                    .ok())
+        << n;
+    EXPECT_EQ(r.intervals, 1) << n;
+    EXPECT_EQ(w.integrand_evaluations, (2 * n) + 1) << n;
+  }
+}
+
+TEST(Adaptive, DecidesByFreshSumsAfterCancellation) {
+  // One Gauss point (Kronrod nodes 1/2 and 1/2 +- sqrt(3/5) / 2 on [0, 1]);
+  // f is 2^54 at 1/4, 2 at 1/2 and 3/4, zero elsewhere. The first split
+  // makes the left interval's estimate about 5e15 (spacing 1); bisecting it
+  // removes that estimate and adds two zero ones, so a running sum keeps a
+  // rounding error of about 1 while the estimates formed afresh total about
+  // 5/9 (that of the right interval [1/2, 1], where only f(3/4) = 2 is
+  // seen, plus rounding terms), below the absolute tolerance 0.75. Three
+  // intervals are allowed, so the integration must stop with success there.
+  AdaptiveOptions options;
+  options.absolute_tolerance = 0.75;
+  options.relative_tolerance = 0.0;
+  options.gauss_points = 1;
+  options.max_intervals = 3;
+  AdaptiveResult result;
+  QuadratureWork work;
+  const Status status = IntegrateAdaptive(
+      [](double x) {
+        if (x == 0.25) {
+          return 0x1p54;
+        }
+        return x == 0.5 || x == 0.75 ? 2.0 : 0.0;
+      },
+      0.0, 1.0, options, result, work);
+  ASSERT_TRUE(status.ok()) << status.message();
+  EXPECT_LE(result.intervals, 3);
+  EXPECT_LE(result.error_estimate, 0.75);
+  EXPECT_EQ(work.failed_integrals, 0);
 }
 
 TEST(Adaptive, AcceptsTheEndsOfTheDomain) {
@@ -134,6 +178,11 @@ TEST(Adaptive, ReportsAnIntervalThatCannotBeBisected) {
   EXPECT_EQ(status.code(), ErrorCode::kNumerical);
   EXPECT_EQ(result.intervals, 1);
   EXPECT_EQ(work.failed_integrals, 1);
+  // The estimate at the stop is reported: finite and above the tolerance,
+  // with the value 2^-52 (the integral of 1 over the interval).
+  EXPECT_TRUE(std::isfinite(result.error_estimate));
+  EXPECT_GT(result.error_estimate, 1e-150);
+  EXPECT_NEAR(result.value, 0x1p-52, 1e-15 * 0x1p-52);
 }
 
 TEST(Adaptive, StopsAtAValueThatIsNotFinite) {

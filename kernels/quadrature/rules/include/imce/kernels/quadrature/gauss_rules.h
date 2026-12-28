@@ -52,7 +52,11 @@
  *
  * Every factory takes @f$1 \le n \le@f$ kMaxGaussPoints (Lobatto
  * @f$n \ge 2@f$) and refuses another number of points or a parameter
- * outside its range (or not finite) with kInvalidArgument. kInternal
+ * outside its range (or not finite, or nonzero of magnitude below
+ * @f$2^{-500}@f$) with kInvalidArgument. The Jacobi coefficients are
+ * formed from @f$1 + \alpha@f$ and @f$1 + \beta@f$ (for example
+ * @f$\alpha + \beta + 2 = (1 + \alpha) + (1 + \beta)@f$), so parameters
+ * near @f$-1@f$ keep their relative accuracy. kInternal
  * reports an eigenvalue iteration that did not converge or nodes that are
  * not strictly increasing (not seen for any allowed input; it would be a
  * defect).
@@ -215,24 +219,27 @@ struct Orthonormal {
   Recurrence r;
   r.a.assign(static_cast<std::size_t>(n), 0.0);
   r.b.assign(static_cast<std::size_t>(n) + 1, 0.0);
-  const double ab = alpha + beta;
-  r.a[0] = (beta - alpha) / (ab + 2.0);
+  // Near alpha = beta = -1 the sum alpha + beta + 2 cancels; form every
+  // shifted quantity from 1 + alpha and 1 + beta (exact for alpha, beta in
+  // (-1, -1/2]) so each factor keeps its relative accuracy.
+  const double a1 = 1.0 + alpha;
+  const double b1 = 1.0 + beta;
+  const double c = a1 + b1;  // alpha + beta + 2
+  r.a[0] = (b1 - a1) / c;
   for (int k = 1; k < n; ++k) {
-    const double s = (2.0 * k) + ab;
-    r.a[static_cast<std::size_t>(k)] =
-        (beta - alpha) * (beta + alpha) / (s * (s + 2.0));
+    const double s = (2.0 * (k - 1)) + c;  // 2k + alpha + beta
+    r.a[static_cast<std::size_t>(k)] = (b1 - a1) * (c - 2.0) / (s * (s + 2.0));
   }
-  r.b[1] = std::sqrt(4.0 * (1.0 + alpha) * (1.0 + beta) /
-                     ((2.0 + ab) * (2.0 + ab) * (3.0 + ab)));
+  r.b[1] = std::sqrt(4.0 * a1 * b1 / (c * c * (c + 1.0)));
   for (int k = 2; k <= n; ++k) {
     const double kk = k;
-    const double s = (2.0 * kk) + ab;
+    const double s = (2.0 * (kk - 1.0)) + c;
     r.b[static_cast<std::size_t>(k)] =
-        std::sqrt(4.0 * kk * (kk + alpha) * (kk + beta) * (kk + ab) /
-                  (s * s * (s + 1.0) * (s - 1.0)));
+        std::sqrt(4.0 * kk * ((kk - 1.0) + a1) * ((kk - 1.0) + b1) *
+                  ((kk - 2.0) + c) / (s * s * (s + 1.0) * (s - 1.0)));
   }
-  r.mu0 = std::exp2(ab + 1.0) * std::tgamma(alpha + 1.0) *
-          std::tgamma(beta + 1.0) / std::tgamma(ab + 2.0);
+  r.mu0 =
+      std::exp2(c - 1.0) * std::tgamma(a1) * std::tgamma(b1) / std::tgamma(c);
   return r;
 }
 
@@ -245,8 +252,10 @@ struct Orthonormal {
  */
 [[nodiscard]] inline bool InRange(int points, int least,
                                   double parameter) noexcept {
+  // The numeric domain: a nonzero parameter has magnitude at least 2^-500.
   return points >= least && points <= kMaxGaussPoints && parameter > -1.0 &&
-         parameter <= kMaxGaussParameter;
+         parameter <= kMaxGaussParameter &&
+         (parameter == 0.0 || std::fabs(parameter) >= 0x1p-500);
 }
 
 /**
@@ -354,10 +363,11 @@ struct Orthonormal {
   r.a.assign(static_cast<std::size_t>(points), 0.0);
   r.b.assign(static_cast<std::size_t>(points) + 1, 0.0);
   for (int k = 0; k < points; ++k) {
-    r.a[static_cast<std::size_t>(k)] = (2.0 * k) + alpha + 1.0;
+    r.a[static_cast<std::size_t>(k)] = (2.0 * k) + (1.0 + alpha);
   }
   for (int k = 1; k <= points; ++k) {
-    r.b[static_cast<std::size_t>(k)] = std::sqrt(k * (k + alpha));
+    r.b[static_cast<std::size_t>(k)] =
+        std::sqrt(k * ((k - 1.0) + (1.0 + alpha)));
   }
   r.mu0 = std::tgamma(alpha + 1.0);
   std::vector<double> nodes;

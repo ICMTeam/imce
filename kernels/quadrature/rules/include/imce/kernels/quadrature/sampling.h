@@ -206,7 +206,8 @@ template <PointIntegrand F>
                            UniformUnit<double>(engine));
     }
     ++work.integrand_evaluations;
-    const double value = f(std::span<const double>(x));
+    std::span<const double> coordinates(x);  // An lvalue (the concept).
+    const double value = f(coordinates);
     if (!std::isfinite(value)) {
       ++work.failed_integrals;
       return Status(ErrorCode::kNumerical, "the integrand is not finite");
@@ -287,7 +288,8 @@ template <PointIntegrand F>
         x[i] = internal::Map(lower[i], widths[i], upper[i], y);
       }
       ++work.integrand_evaluations;
-      const double value = f(std::span<const double>(x));
+      std::span<const double> coordinates(x);  // An lvalue (the concept).
+      const double value = f(coordinates);
       if (!std::isfinite(value)) {
         ++work.failed_integrals;
         return Status(ErrorCode::kNumerical, "the integrand is not finite");

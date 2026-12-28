@@ -6,9 +6,10 @@
 // Gamma((k + 1) / 2) for e^{-x^2}; Gamma(k + 1) for e^{-x}; a! b! c! /
 // (a + b + c + D)! on the reference simplex; 2 Gamma((a+1)/2) Gamma((b+1)/2)
 // Gamma((c+1)/2) / Gamma((a+b+c+3)/2) on the unit sphere for even a, b, c),
-// and the Lebedev orbits and weights of tests/reference_rules.h (weights
-// solved from the sphere's moment equations in 70-digit arithmetic, see
-// tests/reference/make_reference.py).
+// and the reference rules of tests/reference_rules.h (Gauss-Jacobi factors,
+// Smolyak, simplex and sphere-product rules built there from 70-digit 1D
+// rules found by bisection, and the Lebedev orbits and weights solved from
+// the sphere's moment equations; see tests/reference/make_reference.py).
 #include "imce/kernels/quadrature/product_rules.h"
 
 #include <gtest/gtest.h>
@@ -174,6 +175,91 @@ TEST(ProductRules, TensorRulesMultiplyTheirFactors) {
   }
 }
 
+// A composite rule equals its reference: the same number of points, every
+// coordinate within 1e-14 max(1, |x|) and every weight within
+// `weight_tolerance` relative, point by point in the reference order.
+void ExpectEqualsComposite(const CubatureRule& rule,
+                           const reference_rules::Composite& expected,
+                           double weight_tolerance, const std::string& what) {
+  const auto d = static_cast<std::size_t>(expected.dimension);
+  ASSERT_EQ(rule.dimension(), expected.dimension) << what;
+  ASSERT_EQ(rule.points(), static_cast<index_t>(expected.weights.size()))
+      << what;
+  ASSERT_EQ(expected.coordinates.size(), d * expected.weights.size()) << what;
+  for (std::size_t j = 0; j < expected.weights.size(); ++j) {
+    const auto i = static_cast<index_t>(j);
+    for (std::size_t a = 0; a < d; ++a) {
+      const double x = expected.coordinates[(j * d) + a];
+      EXPECT_NEAR(rule.node(i, static_cast<int>(a)), x,
+                  rules_test::kNodeTolerance * std::fmax(1.0, std::fabs(x)))
+          << what << " point " << j << " axis " << a;
+    }
+    const double w = expected.weights[j];
+    EXPECT_NEAR(rule.weight(i), w, weight_tolerance * std::fabs(w))
+        << what << " weight " << j;
+  }
+}
+
+// The product of two reference factors' weights is known to 2e-13
+// relative (each within 1e-13, see rules_test_support.h); 2.5e-13 adds
+// the rounding of the product.
+constexpr double kProductWeightTolerance = 2.5e-13;
+
+TEST(ProductRules, CompositeRulesEqualTheReference) {
+  // Tensor product of the Gauss-Jacobi rules of 5 points (0, 0) and 7
+  // points (1/2, 3/2) against the products of their reference rules.
+  const reference_rules::Rule& f1 = reference_rules::kJacobi[0];
+  const reference_rules::Rule& f2 = reference_rules::kJacobi[2];
+  ASSERT_EQ(f1.points, 5);
+  ASSERT_EQ(f1.alpha, 0.0);
+  ASSERT_EQ(f1.beta, 0.0);
+  ASSERT_EQ(f2.points, 7);
+  ASSERT_EQ(f2.alpha, 0.5);
+  ASSERT_EQ(f2.beta, 1.5);
+  const std::vector<CubatureRule> factors = {
+      Get(MakeGaussJacobiRule(5, 0.0, 0.0), "J5"),
+      Get(MakeGaussJacobiRule(7, 0.5, 1.5), "J7")};
+  const CubatureRule tensor = Get(MakeTensorRule(factors), "J5 x J7");
+  ASSERT_EQ(tensor.points(), 35);
+  for (std::size_t i = 0; i < 5; ++i) {
+    for (std::size_t j = 0; j < 7; ++j) {
+      const auto p = static_cast<index_t>((7 * i) + j);
+      const double x = f1.nodes[i];
+      const double y = f2.nodes[j];
+      const double w = f1.weights[i] * f2.weights[j];
+      EXPECT_NEAR(tensor.node(p, 0), x,
+                  rules_test::kNodeTolerance * std::fmax(1.0, std::fabs(x)));
+      EXPECT_NEAR(tensor.node(p, 1), y,
+                  rules_test::kNodeTolerance * std::fmax(1.0, std::fabs(y)));
+      EXPECT_NEAR(tensor.weight(p), w, kProductWeightTolerance * w);
+    }
+  }
+  // Smolyak (d = 2, level 3; d = 3, level 2), simplex (D = 2, 3 points per
+  // axis; D = 3, 2) and sphere-product (3 polar points, 5 azimuths) rules.
+  // Their weights are products of up to three 1D weights (sums of such
+  // products for merged Smolyak points): 4e-13 relative.
+  constexpr double kCompositeWeightTolerance = 4e-13;
+  for (const reference_rules::Composite& c : reference_rules::kSmolyak) {
+    ExpectEqualsComposite(Get(MakeSmolyakRule(c.first, c.second), "Smolyak"), c,
+                          kCompositeWeightTolerance,
+                          "Smolyak d=" + std::to_string(c.first) +
+                              " level=" + std::to_string(c.second));
+  }
+  for (const reference_rules::Composite& c : reference_rules::kSimplex) {
+    ExpectEqualsComposite(Get(MakeSimplexRule(c.first, c.second), "simplex"), c,
+                          kCompositeWeightTolerance,
+                          "simplex D=" + std::to_string(c.first) +
+                              " n=" + std::to_string(c.second));
+  }
+  for (const reference_rules::Composite& c : reference_rules::kSphereProduct) {
+    ExpectEqualsComposite(
+        Get(MakeSphereProductRule(c.first, c.second), "sphere"), c,
+        kCompositeWeightTolerance,
+        "sphere n=" + std::to_string(c.first) +
+            " M=" + std::to_string(c.second));
+  }
+}
+
 TEST(ProductRules, TensorRulesOfMixedWeights) {
   // Hermite (e^{-x^2}) x Laguerre (e^{-y}) x the 2D tensor of Gauss rules:
   // dimension 4; moments are products.
@@ -242,6 +328,31 @@ TEST(ProductRules, SmolyakRulesHaveDegree2LevelPlus1) {
   ASSERT_EQ(midpoint.points(), 1);
   EXPECT_EQ(midpoint.weight(0), 8.0);
   ExpectDegree(Get(MakeSmolyakRule(8, 2), "d=8"), 5, true, CubeMoment, "d=8");
+  // For every dimension tested, level 0 is the one point 0 of weight 2^d.
+  for (const int d : {1, 2, 3, 4, 8}) {
+    const std::string what = "level 0 d=" + std::to_string(d);
+    const CubatureRule rule = Get(MakeSmolyakRule(d, 0), what);
+    ASSERT_EQ(rule.dimension(), d) << what;
+    ASSERT_EQ(rule.points(), 1) << what;
+    EXPECT_EQ(rule.weight(0), std::ldexp(1.0, d)) << what;
+    for (int a = 0; a < d; ++a) {
+      EXPECT_EQ(rule.node(0, a), 0.0) << what;
+    }
+  }
+  // Dimension 8 at level 2: the dimension, nodes inside the cube, and the
+  // miss of x_1^6.
+  const CubatureRule d8 = Get(MakeSmolyakRule(8, 2), "d=8");
+  ASSERT_EQ(d8.dimension(), 8);
+  for (index_t j = 0; j < d8.points(); ++j) {
+    for (int a = 0; a < 8; ++a) {
+      EXPECT_GT(d8.node(j, a), -1.0);
+      EXPECT_LT(d8.node(j, a), 1.0);
+    }
+  }
+  const std::vector<int> x1_6 = {6, 0, 0, 0, 0, 0, 0, 0};
+  const rules_test::Sum miss = MonomialSum(d8, x1_6);
+  EXPECT_GT(std::fabs(miss.value - CubeMoment(x1_6)),
+            kMissThreshold * miss.scale);
 }
 
 TEST(ProductRules, SmolyakRulesRefuseOutsideTheirRanges) {

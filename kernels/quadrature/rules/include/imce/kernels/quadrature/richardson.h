@@ -11,7 +11,9 @@
  * @f$T_{l,0} = A_l@f$,
  * @f$T_{l,k} = T_{l,k-1} + (T_{l,k-1} - T_{l-1,k-1}) / (r^{p_k} - 1)@f$;
  * @f$T_{L,L}@f$ removes the first @f$L@f$ error terms exactly (in exact
- * arithmetic). The error estimate is @f$|T_{L,L} - T_{L-1,L-1}|@f$.
+ * arithmetic). The denominators are formed as
+ * @f$\operatorname{expm1}(p_k \log r)@f$, accurate also for small
+ * @f$p_k@f$. The error estimate is @f$|T_{L,L} - T_{L-1,L-1}|@f$.
  *
  * Romberg integration over @f$[a, b]@f$ with @f$L@f$ levels: the
  * trapezoidal sums @f$A_l@f$ of @f$2^l@f$ cells, @f$l = 0, \dots, L@f$,
@@ -72,8 +74,12 @@ namespace internal_kernels_quadrature_richardson {
   double diagonal = values[0];
   // Column k overwrites row[l] for l >= k from the bottom up.
   for (std::size_t k = 1; k < n; ++k) {
+    // r^p - 1 as expm1(p log r): no cancellation for a small p or an r
+    // near 1 (r - 1 is exact for r in (1, 2]); it overflows to infinity
+    // only where the correction is negligible.
     const double factor =
-        std::pow(ratio, order + (static_cast<double>(k - 1) * step)) - 1.0;
+        std::expm1((order + (static_cast<double>(k - 1) * step)) *
+                   std::log1p(ratio - 1.0));
     for (std::size_t l = n - 1; l >= k; --l) {
       row[l] += (row[l] - row[l - 1]) / factor;
     }
@@ -90,8 +96,8 @@ namespace internal_kernels_quadrature_richardson {
  * @param[in] values @f$A_0, \dots, A_L@f$, @f$2 \le L + 1 \le@f$
  *   kMaxRichardsonLevels + 1, finite, coarse to fine.
  * @param[in] ratio @f$r@f$, in @f$(1, 2^{10}]@f$.
- * @param[in] order @f$p@f$, in @f$(0, 64]@f$.
- * @param[in] step @f$q@f$, in @f$(0, 64]@f$.
+ * @param[in] order @f$p@f$, in @f$[2^{-500}, 64]@f$.
+ * @param[in] step @f$q@f$, in @f$[2^{-500}, 64]@f$.
  * @param[out] result @f$T_{L,L}@f$ and the estimate; changed only on
  *   success.
  * @return OK; kShape for fewer than two or more than
@@ -111,11 +117,12 @@ namespace internal_kernels_quadrature_richardson {
   const auto within = [](double x, double lo, double hi) {
     return x > lo && x <= hi;
   };
-  if (!within(ratio, 1.0, 0x1p10) || !within(order, 0.0, 64.0) ||
-      !within(step, 0.0, 64.0)) {
+  // The orders are positive numbers of the numeric domain.
+  const auto order_in = [](double x) { return x >= 0x1p-500 && x <= 64.0; };
+  if (!within(ratio, 1.0, 0x1p10) || !order_in(order) || !order_in(step)) {
     return Status(ErrorCode::kInvalidArgument,
                   "an extrapolation has a ratio in (1, 1024] and orders in "
-                  "(0, 64]");
+                  "[2^-500, 64]");
   }
   for (const double v : values) {
     if (!std::isfinite(v)) {

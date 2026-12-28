@@ -32,7 +32,7 @@ using rules_test::Get;
 using rules_test::RuleSum;
 
 // Moments of T_k: |T_k| <= 1 and the weights sum to 2 (absolute sum at most
-// about 3 for the Newton-Cotes rules of 9 and 10 points, which have negative
+// about 3 for the Newton-Cotes rule of 9 points, which has negative
 // weights), so rounding contributes a few units of 2^-52 times the number of
 // points; arccos near +-1 amplifies a node error by up to k / sqrt(1 - t^2),
 // about k n for the outer nodes. 1e-12 absolute covers n = 41 Kronrod points
@@ -157,6 +157,13 @@ TEST(IntervalRules, GaussKronrodPairsEqualTheReference) {
     Result<GaussKronrodPair> pair = MakeGaussKronrodPair(expected.points);
     ASSERT_TRUE(pair.ok()) << what;
     ExpectEqualsReference(pair->kronrod, expected, what);
+  }
+  // The embedded Gauss rule of each pair against its own reference.
+  for (const reference_rules::Rule& expected : reference_rules::kKronrodGauss) {
+    const std::string what = "Kronrod Gauss " + std::to_string(expected.points);
+    Result<GaussKronrodPair> pair = MakeGaussKronrodPair(expected.points);
+    ASSERT_TRUE(pair.ok()) << what;
+    ExpectEqualsReference(pair->gauss, expected, what);
   }
 }
 

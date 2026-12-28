@@ -227,6 +227,65 @@ TEST(GaussRules, JacobiRulesAreExactToDegree2nMinus1) {
   }
 }
 
+TEST(GaussRules, JacobiRulesNearMinusOneKeepTheirMoments) {
+  // alpha = -1 + a1, beta = -1 + b1 with a1, b1 exact (alpha + beta + 2
+  // would cancel). With x = (1 + t) / 2 the moments are
+  // int (1 - t)^alpha (1 + t)^beta x^k dt = 2^(c - 1) B(a1, b1 + k),
+  // c = a1 + b1, so sum_j w_j x_j^k / sum_j w_j = prod_{i<k} (b1 + i) /
+  // (c + i), exactly representable ratios of the inputs; for a1, b1 <=
+  // 2^-20, B(a1, b1) = (c / (a1 b1)) Gamma(1 + a1) Gamma(1 + b1) /
+  // Gamma(1 + c) = (c / (a1 b1)) (1 - (pi^2 / 6) a1 b1) to O(2^-60).
+  // A node within the spacing of doubles of an end rounds to it (the zero
+  // lies at a distance of order a1 or b1), so the nodes are checked in
+  // [-1, 1], and a moment ratio to 1e-11 relative plus 4u absolute (x_j is
+  // then off by up to u where nearly all the weight sits).
+  constexpr double kU = 0x1p-53;
+  struct Case {
+    int n;
+    double a1;
+    double b1;
+    bool small;  // a1, b1 <= 2^-20: the zeroth moment is checked too.
+  };
+  for (const Case& c :
+       {Case{2, 2 * kU, 3 * kU, true}, Case{5, 2 * kU, 2 * kU, true},
+        Case{3, 0x1p-30, 0x1p-20, true}, Case{8, 3 * kU, 0.75, false},
+        Case{10, 0.5, 5 * kU, false}}) {
+    const double alpha = -1.0 + c.a1;
+    const double beta = -1.0 + c.b1;
+    ASSERT_EQ(alpha + 1.0, c.a1);  // The inputs are exact.
+    ASSERT_EQ(beta + 1.0, c.b1);
+    const std::string what = Name("Jacobi", c.n, c.a1, c.b1);
+    const CubatureRule rule = Get(MakeGaussJacobiRule(c.n, alpha, beta), what);
+    ASSERT_EQ(rule.points(), c.n) << what;
+    double total = 0.0;
+    for (int j = 0; j < c.n; ++j) {
+      EXPECT_GT(rule.weight(j), 0.0) << what;
+      EXPECT_GE(rule.node(j, 0), -1.0) << what;
+      EXPECT_LE(rule.node(j, 0), 1.0) << what;
+      if (j > 0) {
+        EXPECT_LT(rule.node(j - 1, 0), rule.node(j, 0)) << what;
+      }
+      total += rule.weight(j);
+    }
+    const double sum = c.a1 + c.b1;
+    if (c.small) {
+      const double exact =
+          std::exp2(sum - 1.0) * (sum / (c.a1 * c.b1)) *
+          (1.0 - (std::numbers::pi * std::numbers::pi / 6.0 * c.a1 * c.b1));
+      EXPECT_NEAR(total, exact, kMomentTolerance * exact) << what;
+    }
+    double ratio = 1.0;
+    for (int k = 0; k <= (2 * c.n) - 1; ++k) {
+      const double moment = RuleSum(rule, [k](auto x) {
+                              return Power(0.5 * (1.0 + x[0]), k);
+                            }).value;
+      EXPECT_NEAR(moment / total, ratio, (kMomentTolerance * ratio) + (4 * kU))
+          << what << " k=" << k;
+      ratio *= (c.b1 + k) / (sum + k);
+    }
+  }
+}
+
 TEST(GaussRules, JacobiRulesFallShortAtDegree2nByTheMonicNorm) {
   // (1 +- t)^(2n) = t^(2n) + lower terms: the Gauss error is the squared
   // norm of the monic orthogonal polynomial, positive.
@@ -265,6 +324,7 @@ TEST(GaussRules, HermiteRulesAreExactToDegree2nMinus1AndNoFurther) {
     for (int j = 0; j < n; ++j) {
       EXPECT_GT(rule.weight(j), 0.0) << what;
       EXPECT_EQ(rule.node(j, 0), -rule.node(n - 1 - j, 0)) << what;
+      EXPECT_EQ(rule.weight(j), rule.weight(n - 1 - j)) << what;
     }
     // Scaled monomials (t / s)^k: int = Gamma((k + 1) / 2) / s^k, k even.
     const double s = std::sqrt(2.0 * n) + 1.0;
@@ -398,6 +458,9 @@ TEST(GaussRules, RefusesPointsAndParametersOutsideTheirRanges) {
   EXPECT_TRUE(refused(MakeGaussJacobiRule(4, 0.0, kNan)));
   EXPECT_TRUE(refused(MakeGaussJacobiRule(4, kInf, 0.0)));
   EXPECT_TRUE(refused(MakeGaussJacobiRule(4, 0.0, -kInf)));
+  // Nonzero parameters below the numeric domain (magnitude < 2^-500).
+  EXPECT_TRUE(refused(MakeGaussJacobiRule(4, 0x1p-501, 0.0)));
+  EXPECT_TRUE(refused(MakeGaussJacobiRule(4, 0.0, -0x1p-600)));
   EXPECT_TRUE(refused(MakeGaussHermiteRule(0)));
   EXPECT_TRUE(refused(MakeGaussHermiteRule(101)));
   EXPECT_TRUE(refused(MakeGaussLaguerreRule(0, 0.0)));
@@ -406,6 +469,7 @@ TEST(GaussRules, RefusesPointsAndParametersOutsideTheirRanges) {
   EXPECT_TRUE(refused(MakeGaussLaguerreRule(4, 50.5)));
   EXPECT_TRUE(refused(MakeGaussLaguerreRule(4, kNan)));
   EXPECT_TRUE(refused(MakeGaussLaguerreRule(4, kInf)));
+  EXPECT_TRUE(refused(MakeGaussLaguerreRule(4, 0x1p-501)));
   EXPECT_TRUE(refused(MakeGaussLobattoRule(1)));
   EXPECT_TRUE(refused(MakeGaussLobattoRule(101)));
   EXPECT_TRUE(refused(MakeGaussRadauRule(0, RadauEnd::kLeft)));
@@ -413,6 +477,8 @@ TEST(GaussRules, RefusesPointsAndParametersOutsideTheirRanges) {
   // The limits themselves are accepted.
   EXPECT_TRUE(MakeGaussJacobiRule(100, 50.0, 50.0).ok());
   EXPECT_TRUE(MakeGaussLaguerreRule(100, 50.0).ok());
+  EXPECT_TRUE(MakeGaussJacobiRule(4, 0x1p-500, -0x1p-500).ok());
+  EXPECT_TRUE(MakeGaussLaguerreRule(4, -0x1p-500).ok());
 }
 
 TEST(GaussRules, ConvertsAQuadratureRule) {

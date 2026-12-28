@@ -139,7 +139,8 @@ template <Integrand F>
   double gauss = 0.0;
   double magnitude = 0.0;
   for (index_t j = 0; j < pair.kronrod.points(); ++j) {
-    const double x = std::fmin(
+    // A non-const lvalue, as the Integrand concept requires.
+    double x = std::fmin(
         std::fmax(middle + (half * pair.kronrod.node(j, 0)), piece.lower),
         piece.upper);
     ++work.integrand_evaluations;
@@ -202,6 +203,12 @@ template <Integrand F>
 }
 
 /// The intervals of a running integration, a max-heap by error estimate.
+///
+/// The running sums of the values, estimates and magnitudes are updated
+/// per bisection together with a bound on their rounding drift. Met()
+/// decides by the sums formed afresh (Totals()); it skips forming them
+/// only when the running sums, widened by their drift and by the rounding
+/// of a fresh sum, show that the fresh estimate would exceed the tolerance.
 class Pieces {
  public:
   /**
@@ -209,7 +216,10 @@ class Pieces {
    * @param[in] first The piece.
    */
   explicit Pieces(const Piece& first) noexcept
-      : heap_{first}, value_(first.value), error_(first.error) {}
+      : heap_{first},
+        value_(first.value),
+        error_(first.error),
+        magnitude_(std::fabs(first.value)) {}
 
   /// @return the number of pieces.
   [[nodiscard]] index_t size() const noexcept {
@@ -217,19 +227,21 @@ class Pieces {
   }
 
   /**
-   * @brief Whether the tolerance is met: by the running sums and then by
-   *   the sums formed afresh (which replace the running ones).
+   * @brief Whether the tolerance is met by the sums formed afresh
+   *   (Totals()); the running sums only rule out a fresh sum that would
+   *   certainly fail, and are replaced by a fresh sum when one is formed.
    * @param[in] options The tolerances.
    * @return The answer.
    */
   [[nodiscard]] bool Met(const AdaptiveOptions& options) noexcept {
-    if (!Meets(options, value_, error_)) {
+    if (CertainlyNotMet(options)) {
       return false;
     }
     const AdaptiveResult fresh = Totals();
-    value_ = fresh.value;
-    error_ = fresh.error_estimate;
-    return Meets(options, value_, error_);
+    Reset();
+    return fresh.error_estimate <=
+           std::fmax(options.absolute_tolerance,
+                     options.relative_tolerance * std::fabs(fresh.value));
   }
 
   /// @return the piece of largest estimate, removed from the heap.
@@ -254,6 +266,11 @@ class Pieces {
     }
     value_ += sign * piece.value;
     error_ += sign * piece.error;
+    magnitude_ += sign * std::fabs(piece.value);
+    // Each addition rounds by at most u |result| <= 2u |rounded result|.
+    value_drift_ += 2.0 * kUnit * std::fabs(value_);
+    error_drift_ += 2.0 * kUnit * std::fabs(error_);
+    magnitude_drift_ += 2.0 * kUnit * std::fabs(magnitude_);
   }
 
   /**
@@ -270,20 +287,63 @@ class Pieces {
       error += p.error;
       magnitude += std::fabs(p.value);
     }
-    error += static_cast<double>(heap_.size()) * 0x1p-53 * magnitude;
+    error += static_cast<double>(heap_.size()) * kUnit * magnitude;
     return {value, error, size()};
   }
 
  private:
-  [[nodiscard]] static bool Meets(const AdaptiveOptions& options, double v,
-                                  double e) noexcept {
-    return e <= std::fmax(options.absolute_tolerance,
-                          options.relative_tolerance * std::fabs(v));
+  static constexpr double kUnit = 0x1p-53;
+
+  /**
+   * @brief Whether the running sums prove that the fresh estimate exceeds
+   *   the tolerance. A fresh sum of @f$N@f$ terms differs from the exact
+   *   sum by at most @f$2 N u@f$ times the sum of their magnitudes, and the
+   *   running sums from the exact ones by their drift bounds; the test
+   *   compares a lower bound of the fresh estimate with an upper bound of
+   *   the fresh tolerance, each widened by a further @f$4 N u@f$.
+   * @param[in] options The tolerances.
+   * @return The answer; false when in doubt.
+   */
+  [[nodiscard]] bool CertainlyNotMet(
+      const AdaptiveOptions& options) const noexcept {
+    const double n = static_cast<double>(heap_.size());
+    const double slack = 8.0 * (n + 2.0) * kUnit;
+    const double magnitude_low = std::fmax(0.0, magnitude_ - magnitude_drift_);
+    const double magnitude_high = magnitude_ + magnitude_drift_;
+    const double error_low =
+        (1.0 - slack) *
+        (std::fmax(0.0, error_ - error_drift_) + (n * kUnit * magnitude_low));
+    const double value_high =
+        std::fabs(value_) + value_drift_ + (slack * magnitude_high);
+    const double tolerance_high =
+        (1.0 + slack) * std::fmax(options.absolute_tolerance,
+                                  options.relative_tolerance * value_high);
+    return error_low > tolerance_high;
+  }
+
+  /// Replaces the running sums by sums formed afresh.
+  void Reset() noexcept {
+    value_ = 0.0;
+    error_ = 0.0;
+    magnitude_ = 0.0;
+    for (const Piece& p : heap_) {
+      value_ += p.value;
+      error_ += p.error;
+      magnitude_ += std::fabs(p.value);
+    }
+    const double n = static_cast<double>(heap_.size());
+    value_drift_ = 2.0 * n * kUnit * magnitude_;
+    error_drift_ = 2.0 * n * kUnit * error_;
+    magnitude_drift_ = 2.0 * n * kUnit * magnitude_;
   }
 
   std::vector<Piece> heap_;
   double value_;
   double error_;
+  double magnitude_;
+  double value_drift_ = 0.0;
+  double error_drift_ = 0.0;
+  double magnitude_drift_ = 0.0;
 };
 
 /**

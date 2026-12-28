@@ -32,6 +32,19 @@ code under test and by other routes than it takes:
   nodes, and the weights from the moment equations of all 2n + 1 nodes in
   70-digit arithmetic. The C++ code works in the Legendre basis in double
   precision.
+  The embedded Gauss rule of each pair: the same Gauss nodes (zeros of P_n
+  by bisection) with weights from their own moment equations.
+- Composite rules, built here from the definitions in product_rules.h,
+  simplex_rules.h and sphere_rules.h with this script's own 70-digit
+  one-dimensional rules: Smolyak rules (d = 2, level 3; d = 3, level 2) by
+  the combination formula over Gauss-Legendre rules (the jacobi() route
+  above), coinciding points merged by comparing coordinates to 50 digits
+  and merged weights below 1e-50 in magnitude dropped, points in
+  lexicographic order; conical-product simplex rules (D = 2 with 3 points
+  per axis, D = 3 with 2) from the Gauss-Jacobi rules alpha = D - 1 - k,
+  beta = 0 of jacobi() and the collapsed-coordinate map; and the
+  Gauss-trapezoidal sphere rule of 3 polar points and 5 azimuths with the
+  cosine and sine by their series.
 - Lebedev (6, 14, 26, 38 and 50 points): the orbit points from the closed
   forms (p^2 = (3 - sqrt 3) / 6, q^2 = (3 + sqrt 3) / 6, l = 1 / sqrt 11,
   m = 3 / sqrt 11), the weights by solving the moment equations of the
@@ -83,6 +96,14 @@ def dcos(x):
         s += term
         n += 1
     return s
+
+
+def dsin(x):
+    return dcos(PI / 2 - Dec(x))
+
+
+def dsqrt(x):
+    return Dec(x).sqrt() if x > 0 else Dec(0)
 
 
 def dpow(x, k):
@@ -453,6 +474,84 @@ def lebedev(degree):
 # ---- output ------------------------------------------------------------------
 
 
+# ---- Composite rules ---------------------------------------------------------
+
+
+def snap(v):
+    """A bisection zero within 1e-50 of 0 (the middle node) is 0."""
+    return Dec(0) if abs(v) < Dec(10) ** -50 else v
+
+
+def smolyak(d, level):
+    q = d + level
+    gauss = {i: jacobi(i, Fr(0), Fr(0)) for i in range(1, level + 2)}
+    merged = {}
+    for idx in itertools.product(range(1, level + 2), repeat=d):
+        total = sum(idx)
+        if not q - d + 1 <= total <= q:
+            continue
+        c = q - total
+        coef = (-1) ** c * binom(d - 1, c)
+        for js in itertools.product(*[range(i) for i in idx]):
+            point = tuple(snap(gauss[i][0][j]) for i, j in zip(idx, js))
+            w = Dec(coef)
+            for i, j in zip(idx, js):
+                w *= gauss[i][1][j]
+            key = tuple(round(x, 50) for x in point)
+            if key in merged:
+                merged[key] = (merged[key][0], merged[key][1] + w)
+            else:
+                merged[key] = (point, w)
+    out = [(k, v) for k, v in merged.items() if abs(v[1]) >= Dec(10) ** -50]
+    out.sort(key=lambda kv: kv[0])
+    return [v[0] for _, v in out], [v[1] for _, v in out]
+
+
+def binom(n, k):
+    v = 1
+    for i in range(k):
+        v = v * (n - i) // (i + 1)
+    return v
+
+
+def simplex(d, n):
+    axes = []
+    for k in range(d):
+        a = d - 1 - k
+        x, w = jacobi(n, Fr(a), Fr(0))
+        axes.append(([(1 + t) / 2 for t in x],
+                     [v / dpow(Dec(2), a + 1) for v in w]))
+    points, weights = [], []
+    for js in itertools.product(range(n), repeat=d):
+        remaining, weight, point = Dec(1), Dec(1), []
+        for k, j in enumerate(js):
+            t = axes[k][0][j]
+            point.append(t * remaining)
+            remaining *= 1 - t
+            weight *= axes[k][1][j]
+        points.append(tuple(point))
+        weights.append(weight)
+    return points, weights
+
+
+def sphere_product(n, m):
+    z, w = jacobi(n, Fr(0), Fr(0))
+    points, weights = [], []
+    for zj, wj in zip(z, w):
+        zj = snap(zj)
+        r = dsqrt((1 - zj) * (1 + zj))
+        for k in range(m):
+            phi = 2 * PI * k / m
+            points.append((r * dcos(phi), r * dsin(phi), zj))
+            weights.append(2 * PI * wj / m)
+    return points, weights
+
+
+SMOLYAK_CASES = [(2, 3), (3, 2)]
+SIMPLEX_CASES = [(2, 3), (3, 2)]
+SPHERE_PRODUCT_CASES = [(3, 5)]
+
+
 def hexd(v):
     if isinstance(v, Fr):
         v = to_dec(v)
@@ -547,9 +646,42 @@ def generate():
     for i, n in enumerate(KRONROD_CASES):
         x, w, _ = kronrod(n)
         add("Kronrod", i, n, 0, 0, x, w)
+    for i, n in enumerate(KRONROD_CASES):
+        _, _, g = kronrod(n)
+        add("KronrodGauss", i, n, 0, 0, g, interpolatory_weights(g))
 
     for family, entries in tables.items():
         lines.append(f"inline constexpr Rule k{family}[] = {{")
+        lines.extend(entries)
+        lines.append("};")
+        lines.append("")
+
+    lines.append("// A composite reference rule: its dimension, a parameter pair")
+    lines.append("// (Smolyak: d, level; simplex: D, points per axis; sphere: n, M),")
+    lines.append("// the coordinates of each point in turn and the weights.")
+    lines.append("struct Composite {")
+    lines.append("  int dimension;")
+    lines.append("  int first;")
+    lines.append("  int second;")
+    lines.append("  std::span<const double> coordinates;")
+    lines.append("  std::span<const double> weights;")
+    lines.append("};")
+    lines.append("")
+    for family, cases, make in (("Smolyak", SMOLYAK_CASES, smolyak),
+                                ("Simplex", SIMPLEX_CASES, simplex),
+                                ("SphereProduct", SPHERE_PRODUCT_CASES,
+                                 sphere_product)):
+        entries = []
+        for i, (a, b) in enumerate(cases):
+            points, weights = make(a, b)
+            dim = len(points[0])
+            name = f"k{family}{i}"
+            emit_array(lines, name + "Coordinates",
+                       [x for p in points for x in p])
+            emit_array(lines, name + "Weights", weights)
+            entries.append(f"    Composite{{{dim}, {a}, {b}, "
+                           f"{name}Coordinates, {name}Weights}},")
+        lines.append(f"inline constexpr Composite k{family}[] = {{")
         lines.extend(entries)
         lines.append("};")
         lines.append("")

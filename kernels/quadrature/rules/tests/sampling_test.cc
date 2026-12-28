@@ -195,51 +195,82 @@ TEST(Sampling, StopsAtAValueThatIsNotFinite) {
 
 TEST(Sampling, RefusesArgumentsOutsideTheirRanges) {
   constexpr double kNan = std::numeric_limits<double>::quiet_NaN();
-  const auto mc = [](std::vector<double> lower, std::vector<double> upper,
-                     std::int64_t samples) {
+  // Each refusal: no integrand call (counted by the integrand itself), every
+  // work counter zero and every result field as before.
+  const auto unchanged = [](const SamplingResult& result,
+                            const QuadratureWork& work, int calls) {
+    EXPECT_EQ(calls, 0);
+    EXPECT_EQ(work.integrand_evaluations, 0);
+    EXPECT_EQ(work.integrals, 0);
+    EXPECT_EQ(work.failed_integrals, 0);
+    EXPECT_EQ(result.estimate, 1.0);
+    EXPECT_EQ(result.standard_error, 2.0);
+    EXPECT_EQ(result.samples, 3);
+  };
+  const auto mc = [&unchanged](std::vector<double> lower,
+                               std::vector<double> upper,
+                               std::int64_t samples) {
     SamplingResult result{1.0, 2.0, 3};
     QuadratureWork work;
-    const Status status =
-        IntegrateMonteCarlo([](std::span<const double>) { return 1.0; }, lower,
-                            upper, samples, 1, result, work);
-    EXPECT_EQ(work.integrals + work.integrand_evaluations, 0);
-    EXPECT_EQ(result.estimate, 1.0);
+    int calls = 0;
+    const Status status = IntegrateMonteCarlo(
+        [&calls](std::span<const double>) {
+          ++calls;
+          return 1.0;
+        },
+        lower, upper, samples, 1, result, work);
+    unchanged(result, work, calls);
     return status.code();
   };
-  const auto qmc = [](std::int64_t points, int replicates) {
-    SamplingResult result{1.0, 2.0, 3};
-    QuadratureWork work;
-    const std::vector<double> lower = {0.0};
-    const std::vector<double> upper = {1.0};
-    const Status status = IntegrateQuasiMonteCarlo(
-        [](std::span<const double>) { return 1.0; }, lower, upper, points,
-        replicates, LowDiscrepancySequence::kSobol, 1, result, work);
-    EXPECT_EQ(work.integrals + work.integrand_evaluations, 0);
-    EXPECT_EQ(result.estimate, 1.0);
-    return status.code();
+  const auto qmc = [&unchanged](std::vector<double> lower,
+                                std::vector<double> upper, std::int64_t points,
+                                int replicates) {
+    ErrorCode code = ErrorCode::kOk;
+    for (const LowDiscrepancySequence sequence :
+         {LowDiscrepancySequence::kSobol, LowDiscrepancySequence::kHalton}) {
+      SamplingResult result{1.0, 2.0, 3};
+      QuadratureWork work;
+      int calls = 0;
+      const Status status = IntegrateQuasiMonteCarlo(
+          [&calls](std::span<const double>) {
+            ++calls;
+            return 1.0;
+          },
+          lower, upper, points, replicates, sequence, 1, result, work);
+      unchanged(result, work, calls);
+      code = status.code();
+    }
+    return code;
+  };
+  // The box checks, through both entry points.
+  const auto both = [&mc, &qmc](const std::vector<double>& lower,
+                                const std::vector<double>& upper) {
+    const ErrorCode by_mc = mc(lower, upper, 10);
+    EXPECT_EQ(qmc(lower, upper, 8, 2), by_mc);
+    return by_mc;
   };
   constexpr ErrorCode kArg = ErrorCode::kInvalidArgument;
-  EXPECT_EQ(mc({0.0}, {1.0, 1.0}, 10), ErrorCode::kShape);
-  EXPECT_EQ(mc({}, {}, 10), kArg);
-  EXPECT_EQ(mc(std::vector<double>(65, 0.0), std::vector<double>(65, 1.0), 10),
+  EXPECT_EQ(both({0.0}, {1.0, 1.0}), ErrorCode::kShape);
+  EXPECT_EQ(both({}, {}), kArg);
+  EXPECT_EQ(both(std::vector<double>(65, 0.0), std::vector<double>(65, 1.0)),
             kArg);
-  EXPECT_EQ(mc({kNan}, {1.0}, 10), kArg);
-  EXPECT_EQ(mc({0.0}, {std::numeric_limits<double>::infinity()}, 10), kArg);
-  EXPECT_EQ(mc({0.0}, {0x1p501}, 10), kArg);
-  EXPECT_EQ(mc({0x1p-501}, {1.0}, 10), kArg);
-  EXPECT_EQ(mc({1.0}, {1.0}, 10), kArg);
-  EXPECT_EQ(mc({2.0}, {1.0}, 10), kArg);
+  EXPECT_EQ(both({kNan}, {1.0}), kArg);
+  EXPECT_EQ(both({0.0}, {std::numeric_limits<double>::infinity()}), kArg);
+  EXPECT_EQ(both({0.0}, {0x1p501}), kArg);
+  EXPECT_EQ(both({0x1p-501}, {1.0}), kArg);
+  EXPECT_EQ(both({1.0}, {1.0}), kArg);
+  EXPECT_EQ(both({2.0}, {1.0}), kArg);
   // A volume that overflows: (2^500)^3.
-  EXPECT_EQ(mc({0.0, 0.0, 0.0}, {0x1p500, 0x1p500, 0x1p500}, 10), kArg);
+  EXPECT_EQ(both({0.0, 0.0, 0.0}, {0x1p500, 0x1p500, 0x1p500}), kArg);
   // A volume that underflows to zero: (2^-500)^3.
-  EXPECT_EQ(mc({0.0, 0.0, 0.0}, {0x1p-500, 0x1p-500, 0x1p-500}, 10), kArg);
+  EXPECT_EQ(both({0.0, 0.0, 0.0}, {0x1p-500, 0x1p-500, 0x1p-500}), kArg);
   EXPECT_EQ(mc({0.0}, {1.0}, 1), kArg);
   EXPECT_EQ(mc({0.0}, {1.0}, kMaxSamples + 1), kArg);
-  EXPECT_EQ(qmc(0, 2), kArg);
-  EXPECT_EQ(qmc((std::int64_t{1} << 32) + 1, 2), kArg);
-  EXPECT_EQ(qmc(8, 1), kArg);
-  EXPECT_EQ(qmc(8, kMaxReplicates + 1), kArg);
-  EXPECT_EQ(qmc(std::int64_t{1} << 32, 512), kArg);  // 2^41 samples.
+  EXPECT_EQ(qmc({0.0}, {1.0}, 0, 2), kArg);
+  EXPECT_EQ(qmc({0.0}, {1.0}, (std::int64_t{1} << 32) + 1, 2), kArg);
+  EXPECT_EQ(qmc({0.0}, {1.0}, 8, 1), kArg);
+  EXPECT_EQ(qmc({0.0}, {1.0}, 8, kMaxReplicates + 1), kArg);
+  EXPECT_EQ(qmc({0.0}, {1.0}, std::int64_t{1} << 32, 512), kArg);  // 2^41.
 }
 
 }  // namespace
