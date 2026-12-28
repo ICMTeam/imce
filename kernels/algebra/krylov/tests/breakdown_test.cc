@@ -1,0 +1,460 @@
+// SPDX-License-Identifier: Apache-2.0
+// Every outcome and every breakdown that SolveKrylov() reports, each by
+// name (CTX-K-KRYLOV A1), for float and double in host memory.
+//
+// The breakdown cases are small integer systems on which the quantity a
+// method divides by is exactly 0. They were found, and their every vector
+// entry and coefficient up to the breakdown shown to be a dyadic rational
+// with numerator and denominator below 2^20 (so float and double compute
+// them exactly in any order), by tests/references/breakdown_cases.py, which
+// runs the recurrences of krylov.h in exact rational arithmetic and uses no
+// IMCE code. The others are built by hand:
+// - PCG on diag(1, -1), b = (1, 1): p^T A p = 0 (kNotPositiveDefinite);
+// - PCG on I with M = diag(1, -1), b = (1, 1): r^T M r = 0; MINRES and
+//   SYMMLQ on I with M = diag(1, -2): r^T M r = -1
+//   (kPreconditionerNotPositiveDefinite), on either side;
+// - MINRES, SYMMLQ, GMRES and flexible GMRES on the zero matrix, b = (1, 0):
+//   alpha_1 = beta_2 = 0, a zero gamma_1, a singular T_1 and a zero h_11
+//   (kSingular); the non-symmetric methods with the zero matrix as left
+//   preconditioner: M_L r_0 = 0 (kSingular);
+// - BiCGSTAB, BiCGSTAB(l), CGS and TFQMR on [[0, 1], [1, 0]], b = (1, 0):
+//   rhat^T A rhat = 0 at the first step (kPivot);
+// - every method with an operator whose second and later applications
+//   write NaN (kNotFinite inside the cycle), and one whose first does (the
+//   initial true residual, kNotFinite before any cycle);
+// - kIterationLimit after max_iterations = 1 and 0 on the matrices of
+//   krylov_test_support.h, every method;
+// - kStagnation: GMRES(1) and flexible GMRES(1) on [[0, 1], [-1, 0]],
+//   b = (1, 0), where the one Arnoldi direction A b is orthogonal to b and
+//   the cycle makes no progress;
+// - a BiCGSTAB breakdown (kBiorthogonality) after which the true residual
+//   meets the threshold, reported as convergence (the case of the script).
+// Each failure returns kNumerical, and x then holds the last iterate: its
+// residual recomputed by the test equals KrylovReport::residual_norm (to
+// 1e-5 relative, or exactly 0 against 0).
+#include <gtest/gtest.h>
+
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <limits>
+#include <string>
+#include <utility>
+#include <vector>
+
+#include "imce/foundation/array/array.h"
+#include "imce/foundation/array/array_view.h"
+#include "imce/foundation/array/scalars/read_only_view.h"
+#include "imce/foundation/core/status.h"
+#include "imce/foundation/core/types.h"
+#include "imce/foundation/linalg/blas_options.h"
+#include "imce/foundation/runtime/memory_space.h"
+#include "imce/kernels/algebra/krylov.h"
+#include "imce/kernels/algebra/linear_operator.h"
+#include "imce/kernels/algebra/matrix_operators.h"
+#include "krylov_test_support.h"
+
+namespace imce {
+namespace {
+
+using internal_krylov_test::AllMethods;
+using internal_krylov_test::Fetch;
+using internal_krylov_test::IsSymmetricMethod;
+using internal_krylov_test::Kind;
+using internal_krylov_test::MethodName;
+using internal_krylov_test::OperatorOf;
+using internal_krylov_test::Problem;
+using internal_krylov_test::ResidualOf;
+using internal_krylov_test::RightHandSide;
+using internal_krylov_test::Solution;
+using internal_krylov_test::Sparse;
+using internal_krylov_test::Vector;
+
+template <class T>
+class KrylovBreakdowns : public ::testing::Test {};
+TYPED_TEST_SUITE(KrylovBreakdowns, internal_krylov_test::ScalarTypes);
+
+// A dense matrix as a Sparse one (every entry stored, zeros included).
+Sparse Dense(const std::vector<std::vector<double>>& rows) {
+  Sparse a{static_cast<index_t>(rows.size()),
+           std::vector<std::vector<std::pair<index_t, double>>>(rows.size())};
+  for (std::size_t i = 0; i < rows.size(); ++i) {
+    for (std::size_t j = 0; j < rows[i].size(); ++j) {
+      a.rows[i].emplace_back(static_cast<index_t>(j), rows[i][j]);
+    }
+  }
+  return a;
+}
+
+struct Case {
+  std::string name;
+  KrylovMethod method;
+  Sparse a;
+  std::vector<double> b;
+  std::vector<double> left;   // the diagonal of M_L; empty for none
+  std::vector<double> right;  // the diagonal of M_R; empty for none
+  KrylovOutcome outcome;
+  KrylovBreakdown breakdown;
+  double absolute = 0.0;
+  std::int64_t max_iterations = 100;
+  std::int64_t restart = 30;
+};
+
+// Solves the case and checks the outcome, the status and that x is the
+// last iterate the report describes.
+template <class T>
+void Run(const Case& c) {
+  SCOPED_TRACE(c.name + " " + MethodName(c.method));
+  const SparseOperator<T> op = OperatorOf<T>(c.a, MemorySpace::kHost);
+  const auto n = static_cast<std::size_t>(c.a.n);
+  const SparseOperator<T> left =
+      OperatorOf<T>(internal_krylov_test::Diagonal(
+                        c.left.empty() ? std::vector<double>(n, 1.0) : c.left),
+                    MemorySpace::kHost);
+  const SparseOperator<T> right = OperatorOf<T>(
+      internal_krylov_test::Diagonal(
+          c.right.empty() ? std::vector<double>(n, 1.0) : c.right),
+      MemorySpace::kHost);
+  Array<T, 1> b = Vector<T>(c.b, MemorySpace::kHost);
+  Array<T, 1> x = Vector<T>(std::vector<double>(n, 0.0), MemorySpace::kHost);
+  KrylovOptions<T> options;
+  options.method = c.method;
+  options.relative_tolerance = c.absolute > 0.0 ? 0.0 : 1e-12;
+  options.absolute_tolerance = c.absolute;
+  options.max_iterations = c.max_iterations;
+  options.restart = c.restart;
+  options.l = 2;
+  if (!c.left.empty()) {
+    options.left = &left;
+  }
+  if (!c.right.empty()) {
+    options.right = &right;
+  }
+  KrylovReport report;
+  const Status status = SolveKrylov<T>(op, b.view(), x.view(), options, report);
+  EXPECT_EQ(report.outcome, c.outcome);
+  EXPECT_EQ(report.breakdown, c.breakdown);
+  if (c.outcome == KrylovOutcome::kConverged) {
+    EXPECT_TRUE(status.ok()) << status.message();
+  } else {
+    EXPECT_EQ(status.code(), ErrorCode::kNumerical) << status.message();
+  }
+  const std::vector<double> got = Fetch(x);
+  for (double v : got) {
+    ASSERT_TRUE(std::isfinite(v));
+  }
+  const auto r = static_cast<double>(ResidualOf(c.a, c.b, got).r);
+  if (r == 0.0) {
+    EXPECT_EQ(report.residual_norm, 0.0);
+  } else {
+    EXPECT_NEAR(report.residual_norm, r, 1e-5 * r);
+  }
+}
+
+TYPED_TEST(KrylovBreakdowns, SymmetricMethods) {
+  using T = TypeParam;
+  const Sparse identity = Dense({{1, 0}, {0, 1}});
+  const Sparse zero = Dense({{0, 0}, {0, 0}});
+  std::vector<Case> cases;
+  cases.push_back({"p^T A p = 0",
+                   KrylovMethod::kPcg,
+                   Dense({{1, 0}, {0, -1}}),
+                   {1, 1},
+                   {},
+                   {},
+                   KrylovOutcome::kBreakdown,
+                   KrylovBreakdown::kNotPositiveDefinite});
+  for (bool on_left : {true, false}) {
+    const std::vector<double> m1{1, -1};
+    const std::vector<double> m2{1, -2};
+    cases.push_back({"r^T M r = 0",
+                     KrylovMethod::kPcg,
+                     identity,
+                     {1, 1},
+                     on_left ? m1 : std::vector<double>{},
+                     on_left ? std::vector<double>{} : m1,
+                     KrylovOutcome::kBreakdown,
+                     KrylovBreakdown::kPreconditionerNotPositiveDefinite});
+    for (KrylovMethod m : {KrylovMethod::kMinres, KrylovMethod::kSymmlq}) {
+      cases.push_back({"r^T M r < 0",
+                       m,
+                       identity,
+                       {1, 1},
+                       on_left ? m2 : std::vector<double>{},
+                       on_left ? std::vector<double>{} : m2,
+                       KrylovOutcome::kBreakdown,
+                       KrylovBreakdown::kPreconditionerNotPositiveDefinite});
+    }
+  }
+  for (KrylovMethod m : {KrylovMethod::kMinres, KrylovMethod::kSymmlq,
+                         KrylovMethod::kGmres, KrylovMethod::kFlexibleGmres}) {
+    cases.push_back({"zero matrix",
+                     m,
+                     zero,
+                     {1, 0},
+                     {},
+                     {},
+                     KrylovOutcome::kBreakdown,
+                     KrylovBreakdown::kSingular});
+  }
+  for (const Case& c : cases) {
+    Run<T>(c);
+  }
+}
+
+TYPED_TEST(KrylovBreakdowns, NonsymmetricMethods) {
+  using T = TypeParam;
+  const Sparse identity = Dense({{1, 0}, {0, 1}});
+  const Sparse swap = Dense({{0, 1}, {1, 0}});
+  std::vector<Case> cases;
+  for (KrylovMethod m : AllMethods()) {
+    if (IsSymmetricMethod(m)) {
+      continue;
+    }
+    cases.push_back({"M_L r0 = 0",
+                     m,
+                     identity,
+                     {1, 1},
+                     {0, 0},
+                     {},
+                     KrylovOutcome::kBreakdown,
+                     KrylovBreakdown::kSingular});
+    if (m != KrylovMethod::kGmres && m != KrylovMethod::kFlexibleGmres) {
+      cases.push_back({"first pivot",
+                       m,
+                       swap,
+                       {1, 0},
+                       {},
+                       {},
+                       KrylovOutcome::kBreakdown,
+                       KrylovBreakdown::kPivot});
+    }
+  }
+  // The cases of tests/references/breakdown_cases.py.
+  const Sparse two = Dense({{-2, -2}, {-2, -2}});
+  cases.push_back({"later pivot",
+                   KrylovMethod::kBicgstab,
+                   two,
+                   {-2, 0},
+                   {},
+                   {},
+                   KrylovOutcome::kBreakdown,
+                   KrylovBreakdown::kPivot});
+  cases.push_back({"later pivot",
+                   KrylovMethod::kCgs,
+                   two,
+                   {-2, 0},
+                   {},
+                   {},
+                   KrylovOutcome::kBreakdown,
+                   KrylovBreakdown::kPivot});
+  cases.push_back({"later pivot",
+                   KrylovMethod::kTfqmr,
+                   two,
+                   {-2, 0},
+                   {},
+                   {},
+                   KrylovOutcome::kBreakdown,
+                   KrylovBreakdown::kPivot});
+  cases.push_back({"later pivot",
+                   KrylovMethod::kBicgstabL,
+                   Dense({{-2, 0, 2}, {2, 0, -2}, {-1, -2, -1}}),
+                   {1, 0, 0},
+                   {},
+                   {},
+                   KrylovOutcome::kBreakdown,
+                   KrylovBreakdown::kPivot});
+  cases.push_back({"rhat^T r = 0",
+                   KrylovMethod::kBicgstab,
+                   Dense({{1, 2, 0}, {2, 1, 2}, {1, -2, 1}}),
+                   {0, -1, 0},
+                   {},
+                   {},
+                   KrylovOutcome::kBreakdown,
+                   KrylovBreakdown::kBiorthogonality});
+  const Sparse upper = Dense({{-2, -2}, {0, -1}});
+  cases.push_back({"rhat^T r = 0",
+                   KrylovMethod::kCgs,
+                   upper,
+                   {-1, -2},
+                   {},
+                   {},
+                   KrylovOutcome::kBreakdown,
+                   KrylovBreakdown::kBiorthogonality});
+  cases.push_back({"rhat^T r = 0",
+                   KrylovMethod::kTfqmr,
+                   upper,
+                   {-1, -2},
+                   {},
+                   {},
+                   KrylovOutcome::kBreakdown,
+                   KrylovBreakdown::kBiorthogonality});
+  cases.push_back({"rhat^T r = 0",
+                   KrylovMethod::kBicgstabL,
+                   Dense({{-1, -2, 2}, {-1, -2, 2}, {-1, 2, 2}}),
+                   {1, 0, 0},
+                   {},
+                   {},
+                   KrylovOutcome::kBreakdown,
+                   KrylovBreakdown::kBiorthogonality});
+  cases.push_back({"t^T s = 0",
+                   KrylovMethod::kBicgstab,
+                   Dense({{-2, -2}, {-2, 0}}),
+                   {-2, 0},
+                   {},
+                   {},
+                   KrylovOutcome::kBreakdown,
+                   KrylovBreakdown::kStabilisation});
+  cases.push_back({"sigma_j = 0",
+                   KrylovMethod::kBicgstabL,
+                   Dense({{0, -1, 1}, {0, 1, -1}, {1, 2, -2}}),
+                   {0, 2, -2},
+                   {},
+                   {},
+                   KrylovOutcome::kBreakdown,
+                   KrylovBreakdown::kStabilisation});
+  cases.push_back({"omega = 0",
+                   KrylovMethod::kBicgstabL,
+                   Dense({{1, -1, -2}, {2, 0, -2}, {2, -1, -1}}),
+                   {-1, -1, 0},
+                   {},
+                   {},
+                   KrylovOutcome::kBreakdown,
+                   KrylovBreakdown::kStabilisation});
+  // A breakdown after which the true residual sqrt(1/8) meets the
+  // threshold 3/8: convergence.
+  Case judged{"breakdown, then converged",
+              KrylovMethod::kBicgstab,
+              Dense({{-2, 2, 1}, {2, 2, 0}, {0, -2, 2}}),
+              {0, 0, -1},
+              {4, 4, 0.5},
+              {},
+              KrylovOutcome::kConverged,
+              KrylovBreakdown::kNone};
+  judged.absolute = 0.375;
+  cases.push_back(judged);
+  for (const Case& c : cases) {
+    Run<T>(c);
+  }
+}
+
+TYPED_TEST(KrylovBreakdowns, BreakdownIsJudgedOnTheTrueResidual) {
+  using T = TypeParam;
+  // The same case with a threshold below sqrt(1/8): a breakdown.
+  Case c{"breakdown, not converged",
+         KrylovMethod::kBicgstab,
+         Dense({{-2, 2, 1}, {2, 2, 0}, {0, -2, 2}}),
+         {0, 0, -1},
+         {4, 4, 0.5},
+         {},
+         KrylovOutcome::kBreakdown,
+         KrylovBreakdown::kBiorthogonality};
+  c.absolute = 0.25;
+  Run<T>(c);
+}
+
+// An operator that applies `inner` for its first `good` calls and writes
+// NaN afterwards.
+template <class T>
+struct Poisoned {
+  const LinearOperator<T>* inner;
+  std::int64_t good;
+  std::int64_t* calls;
+  Status operator()(Transpose trans, const ReadOnlyArrayView<T, 1>& x,
+                    const ArrayView<T, 1>& y) const noexcept {
+    const std::int64_t k = (*calls)++;
+    if (k < good) {
+      return inner->Apply(trans, T{1}, x, T{0}, y);
+    }
+    for (index_t i = 0; i < y.extent(0); ++i) {
+      y(i) = std::numeric_limits<T>::quiet_NaN();
+    }
+    return Status::Ok();
+  }
+};
+
+TYPED_TEST(KrylovBreakdowns, NotFinite) {
+  using T = TypeParam;
+  constexpr index_t kOrder = 16;
+  const Sparse spd = Problem(Kind::kSpd, kOrder);
+  const SparseOperator<T> inner = OperatorOf<T>(spd, MemorySpace::kHost);
+  const std::vector<double> b = RightHandSide(spd, Solution(kOrder));
+  for (std::int64_t good : {1, 0}) {
+    for (KrylovMethod method : AllMethods()) {
+      SCOPED_TRACE(MethodName(method) + " good " + std::to_string(good));
+      std::int64_t calls = 0;
+      auto poisoned =
+          MakeCallbackOperator<T>(kOrder, kOrder, MemorySpace::kHost,
+                                  Poisoned<T>{&inner, good, &calls});
+      ASSERT_TRUE(poisoned.ok());
+      Array<T, 1> bv = Vector<T>(b, MemorySpace::kHost);
+      Array<T, 1> x =
+          Vector<T>(std::vector<double>(kOrder, 0.0), MemorySpace::kHost);
+      KrylovOptions<T> options;
+      options.method = method;
+      KrylovReport report;
+      const Status status =
+          SolveKrylov<T>(*poisoned, bv.view(), x.view(), options, report);
+      EXPECT_EQ(status.code(), ErrorCode::kNumerical);
+      EXPECT_EQ(report.outcome, KrylovOutcome::kBreakdown);
+      EXPECT_EQ(report.breakdown, KrylovBreakdown::kNotFinite);
+      // good = 0: the initial true residual is not finite and no cycle
+      // starts; good = 1: the first application inside the cycle.
+      EXPECT_EQ(report.cycles, good);
+    }
+  }
+}
+
+TYPED_TEST(KrylovBreakdowns, IterationLimit) {
+  using T = TypeParam;
+  constexpr index_t kOrder = 64;
+  for (KrylovMethod method : AllMethods()) {
+    const Kind kind =
+        IsSymmetricMethod(method) ? Kind::kSpd : Kind::kNonsymmetric;
+    const Sparse a = Problem(kind, kOrder);
+    const std::vector<double> b = RightHandSide(a, Solution(kOrder));
+    for (std::int64_t limit : {1, 0}) {
+      SCOPED_TRACE(MethodName(method) + " limit " + std::to_string(limit));
+      Case c{"limit",
+             method,
+             a,
+             b,
+             {},
+             {},
+             KrylovOutcome::kIterationLimit,
+             KrylovBreakdown::kNone};
+      c.max_iterations = limit;
+      Run<T>(c);
+      const SparseOperator<T> op = OperatorOf<T>(a, MemorySpace::kHost);
+      Array<T, 1> bv = Vector<T>(b, MemorySpace::kHost);
+      Array<T, 1> x =
+          Vector<T>(std::vector<double>(kOrder, 0.0), MemorySpace::kHost);
+      KrylovOptions<T> options;
+      options.method = method;
+      options.max_iterations = limit;
+      KrylovReport report;
+      ASSERT_FALSE(
+          SolveKrylov<T>(op, bv.view(), x.view(), options, report).ok());
+      EXPECT_EQ(report.iterations, limit);
+      EXPECT_EQ(report.cycles, limit);
+      if (limit == 0) {
+        EXPECT_EQ(Fetch(x), std::vector<double>(kOrder, 0.0));
+      }
+    }
+  }
+}
+
+TYPED_TEST(KrylovBreakdowns, Stagnation) {
+  using T = TypeParam;
+  for (KrylovMethod method :
+       {KrylovMethod::kGmres, KrylovMethod::kFlexibleGmres}) {
+    Case c{
+        "rotation", method, Dense({{0, 1}, {-1, 0}}),   {1, 0},
+        {},         {},     KrylovOutcome::kStagnation, KrylovBreakdown::kNone};
+    c.restart = 1;
+    Run<T>(c);
+  }
+}
+
+}  // namespace
+}  // namespace imce

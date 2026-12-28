@@ -1,0 +1,27 @@
+kind: Claim
+id: CLM-KRYLOV-DEVICE
+context: CTX-K-KRYLOV
+acceptance: A2
+statement: 'In a CUDA build, SolveKrylov (krylov.h, compiled by nvcc) solves with A, the preconditioner,
+  b and x in device memory, every vector operation and inner product running on the device
+  through ParallelFor and ParallelReduce of foundation.runtime (inner products summed in double,
+  in an unspecified order) and the small dense problems on the host. The test imce.kernels.algebra.krylov.device.cuda
+  (labelled gpu) shows, for float and double on the n = 64 SPD matrix tridiag(-1, 2, -1) +
+  diag(i mod 7) and non-symmetric matrix tridiag(-1.5, 2, -0.5) + diag(i mod 7) as SparseOperator
+  objects in device memory, b = A x* exact, from x = 0 with tau_r = 1e-10 (double) or 1e-4
+  (float): PCG on the SPD matrix with no preconditioner and with Jacobi on the left, GMRES(20)
+  on the non-symmetric one with no preconditioner and with Jacobi on the right, and BiCGSTAB
+  on it with no preconditioner and with Jacobi on the left, each solved once on the host and
+  once on the device, both converge, each solution meets the residual bound theta (1 + n 2^-52)
+  + 5 u S and the error bound ||x - x*||_2 <= bound R (1 + 2^-40) of the host claim, and the
+  two agree within the stated bound ||x_device - x_host||_2 <= bound (R_device + R_host)(1
+  + 2^-40), bound the closed-form bound of ||A^-1||_2. In every other build a solve whose
+  operator and vectors are in device memory returns kUnavailable without calling the operator
+  (imce.kernels.algebra.krylov.device). This passes on the RTX 3060 (CUDA 13.3, host compiler
+  g++-15, sm_86) in the cuda-gcc-debug and cuda-gcc-release presets, building and running
+  the node''s device test only. Iteration counts on the device are not claimed to equal the
+  host''s.'
+status: proposed
+inputs:
+- kernels/algebra/krylov
+evidence: []
