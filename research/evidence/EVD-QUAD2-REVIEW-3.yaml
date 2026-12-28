@@ -1,0 +1,27 @@
+kind: Evidence
+id: EVD-QUAD2-REVIEW-3
+type: review
+by: codex
+verdict: fail
+commit: fb7d68bba0346416bc07be33660af0af7e41ca2d
+command: 'imce-os review CTX-K-QUAD-2: incremental review of fb7d68b since fb85c9d
+  (codex exec, medium)'
+recorded_at: '2026-12-28T01:46:03+00:00'
+sources:
+- path: research/evidence/files/CTX-K-QUAD-2/review-fb7d68b.md
+  sha256: 2eeb54cc053006ec9435f3270e784e6a70002a3c0065f90d81004601747c61bb
+tested_inputs:
+  kernels/quadrature/rules: 7870e30172c45cc5a946738d69372cba86de7e580b58b8737933b9fb33b3f80d
+supports:
+- CLM-QUAD2-RULES
+- CLM-QUAD2-INDEPENDENT
+claim_specs:
+  CLM-QUAD2-RULES: 669ff16f97318c7cba136b2d7cc3ad951af43ea9f08f16e318be32fc83c32833
+  CLM-QUAD2-INDEPENDENT: 4848815ee4fd9e0909adcf757e331951733d232c787896b96b77332226042211
+input_exports:
+  CTX-K-MESH-QUAD: 1d4fb73dd52390e6bec196f75cce92ba2f482950f7e74d6e198403bf0a2b204f
+  CTX-K-GEOMETRY: e39f3e3f09a18a52e60e9cd61768c0f4ad5d3a7b76d929e3394154a9ec7bfe28
+  CTX-F-RANDOM: 4ec84200b8c6c270aab0cd9406e4828984f99070f00b8832ecb16a01292c7c5d
+subject: 9d38bdf8564c3493d97683b17674ae41384607f05c684d625ab6a47b9ebef49a
+note: 'Returned: findings 1-9 fixed; new finding 10, a one-point Jacobi node tolerance
+  three times looser than claimed'
