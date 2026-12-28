@@ -225,6 +225,7 @@ TEST(GridAxis, EmptyAxisQueries) {
   for (const GridAxis* e : std::array<const GridAxis*, 2>{moved_from, &fresh}) {
     EXPECT_EQ(e->cells(), 0);
     EXPECT_EQ(e->nodes(), 0);
+    EXPECT_TRUE(std::isnan(e->Node(0)));
     EXPECT_EQ(e->Cell(0).status().code(), ErrorCode::kIndex);
     EXPECT_EQ(e->Cell(-5).status().code(), ErrorCode::kIndex);
     EXPECT_EQ(e->Locate(0.0).status().code(), ErrorCode::kIndex);

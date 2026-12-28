@@ -15,7 +15,7 @@ statement: 'kernels.mesh.grid (kernels/mesh/grid/include/imce/kernels/mesh/tenso
   on either side, outward normals +-e_a of each side (OutwardNormal), refinement by integer
   factors per axis that keeps every coarse node exactly (Refine, ParentCell), the face-adjacency
   graph of the cells and the edge graph of the nodes in compressed rows (CellGraph, NodeGraph),
-  and point location by bisection (Locate). The one-dimensional grid is the same interface:
+  and point location by bisection (Locate). The 1D mesh converts to it exactly:
   a UniformMesh converts exactly (MakeAxis(mesh), MakeTensorGrid(mesh)); UniformMesh itself
   is unchanged. imce.kernels.mesh.grid.tensor_grid (tests/tensor_grid_test.cc) shows, against
   values written from the definitions in the test (dyadic coordinates compared exactly, nodes
@@ -30,7 +30,7 @@ statement: 'kernels.mesh.grid (kernels/mesh/grid/include/imce/kernels/mesh/tenso
   cell 0 periodic), at the domain limits +-2^-500 and +-2^500 (GridAxis::Locate, and TensorGrid::Locate
   on a 2D grid at the four sign combinations of 2^-500 and 2^500 with written-out cells),
   and agreeing with a linear scan at 2001 points of a 40-cell axis; an empty (default or moved-from)
-  axis has 0 nodes and refuses Cell and Locate with kIndex; for a 2 x 3 x 4 grid with a periodic
+  axis has 0 nodes, gives NaN for Node(0) and refuses Cell and Locate with kIndex; for a 2 x 3 x 4 grid with a periodic
   axis every cell and node identifier equal to the written-out formula c0 + n0 (c1 + n1 c2)
   with its inverse, and refusals of indices outside; volumes, centres, widths and node points
   in 1D, 2D and 3D, the 3D volumes adding up exactly to the box; neighbours inside, at both
