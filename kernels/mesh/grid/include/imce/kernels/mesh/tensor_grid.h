@@ -38,6 +38,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <limits>
 #include <span>
 #include <type_traits>
 #include <utility>
@@ -223,12 +224,17 @@ class GridAxis {
    * @brief The node @f$x_i@f$ as stored.
    * @param[in] i The node, @f$0 \le i \le N@f$ (checked in debug builds),
    *   also for a periodic axis, whose @f$x_N@f$ is the image of @f$x_0@f$.
-   * @return The coordinate.
+   * @return The coordinate; NaN for an axis without nodes (made by the
+   *   default constructor or moved from).
    */
   [[nodiscard]] double Node(index_t i) const noexcept {
     IMCE_DEBUG_ASSERT_MESSAGE(i >= 0 && i <= cells_,
                               "a node index is outside the axis");
-    return nodes_.view()(i);
+    // Read through the contiguous storage; an axis without storage (empty
+    // or moved from) gives NaN rather than reading through a null pointer.
+    const double* nodes = nodes_.view().data();
+    return nodes != nullptr ? nodes[i]
+                            : std::numeric_limits<double>::quiet_NaN();
   }
 
   /**

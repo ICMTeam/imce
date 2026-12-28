@@ -760,12 +760,23 @@ TEST(TensorGrid, RefinementRefusals) {
 
 // --- Graphs -------------------------------------------------------------
 
+// The neighbours of vertex v. The rank-1 arrays are contiguous, so element
+// i is data()[i]; the pointers and indices are checked before any read,
+// which also lets the static analyzer see that no null pointer is read.
 std::vector<index_t> Row(const GridGraph& g, index_t v) {
-  const auto off = g.offsets.view();
-  const auto adj = g.adjacent.view();
   std::vector<index_t> row;
-  for (index_t k = off(v); k < off(v + 1); ++k) {
-    row.push_back(adj(k));
+  const index_t* off = g.offsets.view().data();
+  const index_t* adj = g.adjacent.view().data();
+  if (off == nullptr || v < 0 || v + 1 >= g.offsets.size()) {
+    ADD_FAILURE() << "vertex " << v << " has no row";
+    return row;
+  }
+  for (index_t k = off[v]; k < off[v + 1]; ++k) {
+    if (adj == nullptr || k < 0 || k >= g.adjacent.size()) {
+      ADD_FAILURE() << "offset " << k << " is outside the adjacency";
+      return row;
+    }
+    row.push_back(adj[k]);
   }
   return row;
 }
