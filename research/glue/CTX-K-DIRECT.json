@@ -1,0 +1,100 @@
+{
+  "claims": {
+    "CLM-DIRECT-SOLVES": {
+      "acceptance": "A1",
+      "input_hashes": {
+        "claim": "48c0a1c8c7d8c13eba4333947a552776c526e57eb28a991115c9e9fd753722b8",
+        "kernels": "71e3977422319203aa7bb44f8c89d3a362db40bb1fbc639687ad1c2009993be0",
+        "kernels/algebra": "d46878a7ed7e104158b776c0c6132e614bc9f3d5dd0d0059f6039c672824a2b3",
+        "kernels/algebra/direct": "1ec2db95f53450bbc4a140a6a40c777bc8839b49b06c996aeec6e5bcc9a7afc3"
+      },
+      "statement": "kernels/algebra/direct provides, for double in host memory (direct_solve.h): AnalyzeStructure, which reports the lower and upper bandwidths (an element equal to zero, also -0, counting as absent), exact symmetry and a positive diagonal of an m x n matrix of any strides; DirectMethodAdmissible and DirectMethodCost, the admissibility rules and the flop cost model stated in that header; ChooseDirectMethod, the admissible method of least cost, ties going to the first of diagonal, lower triangular, upper triangular, banded, Cholesky, LDLT, LU and QR (QR alone for a matrix that is not square); and FactorDirect, which factors a copy of the matrix by the chosen method, or by one named with DirectChoice (refused with kInvalidArgument when not admissible), replacing an automatically chosen Cholesky factorisation that reports the matrix not positive definite by LDLT, into a DirectFactorization that solves A X = B (least squares for m > n, least norm for m < n) for any number of columns (none included, computing nothing) and of calls without factoring again and without changing its factors. For a square matrix every solve evaluates in double, from a copy of A, the normwise backward error eta = ||b - A x||_inf / (||A||_inf ||x||_inf + ||b||_inf) of each column, refines the solution with the same factors at most 3 times while eta exceeds 8 (n + 1) u, and reports kNumerical for a column whose eta still exceeds it, so a solution returned as a success has computed eta at most 8 (n + 1) u. Cholesky, LDLT, LU and QR use dense_factor.h of foundation.linalg; the diagonal and triangular solves divide and substitute over the band; the banded solve keeps band LU factors with partial pivoting. It also provides (sparse_direct.h) FillReducingOrdering, the identity or minimum degree (ties to the smallest index) on the graph with an edge {i, j} where a_ij or a_ji is a stored nonzero (the structural union of the patterns of A and A^T), and FactorSparse, which for a square CSR matrix solves a diagonal or triangular pattern by division or substitution, factors a symmetric matrix with a positive diagonal by left-looking sparse Cholesky on the symbolic pattern of the elimination graphs (replaced by sparse LU when it reports the matrix not positive definite) and any other matrix by left-looking sparse LU with threshold partial pivoting (the diagonal kept when its magnitude exceeds n u s, s the largest magnitude of an entry, and is at least t times the largest candidate, t in [2^-500, 1], default 0.1; otherwise the row of largest magnitude), each of P A P^T with the chosen ordering, into a reusable SparseFactorization whose solves check and refine the backward error as the dense ones do. The tests imce.kernels.algebra.direct.direct_solve and imce.kernels.algebra.direct.sparse_direct show: the structure of 11 hand-written matrices, -0 counted as absent; the cost table at n = 8, kl = ku = 1 and at 6 x 3, with values worked out by hand; the admissibility rules; the choice of each of the eight dense methods from costs worked out by hand, an upper bidiagonal matrix choosing the upper triangular solve on its tie with the banded one; every dense method, chosen automatically and by name, solving systems whose right-hand sides are exact integer products within 1e-11 relative (max norm) of the exact solution, a bound derived from the condition numbers of tests/references/condition_numbers.py (exact rational arithmetic, kappa n at most 1.7e4), among them a banded system that needs row interchanges, a least-squares problem whose residual is orthogonal to the range and a least-norm problem; the fallback to LDLT on a symmetric indefinite matrix with a positive diagonal, and its refusal (kNumerical) when Cholesky is named; three right-hand sides in one call, solved again after the matrix was overwritten and after a move with bit-for-bit the same result (compared as 64-bit patterns); a solve of no column, also for a factorisation of a matrix of 2^63 - 1 rows and no column; strided B and X, the elements around X unchanged; minimum degree giving the orders derived by hand for an arrow, a path, a star, a matrix with an explicit zero and a one-sided entry, and a matrix with a_01 + a_10 = 0 whose edge is kept; the fill of the 10 x 10 arrow (Cholesky 55 entries in the natural order and 19 with minimum degree, LU 100 and 28) and of the 6 x 6 grid (Cholesky 221 in the natural order, its envelope, and fewer with minimum degree; LU fewer with minimum degree than in the natural order); sparse Cholesky and LU solutions within 1e-11 relative; the sparse choice of the diagonal, lower, upper, Cholesky and LU solves, the fallback and the named choices; the pivot rows of the threshold rule (t = 0.1 and t = 1 on a 2 x 2 matrix, t = 2^-500 keeping a diagonal of 1 against 1000, a diagonal equal to n u s = 2^-52 not pivotal and the next double above it pivotal, a zero diagonal); a sparse factorisation reused for three right-hand sides, after its matrix values changed and after a move; for these square solves that succeed, and only these: the dense exact systems of the diagonal, lower and upper triangular, banded, Cholesky, LDLT and LU methods chosen automatically, of every DirectChoice named (square QR included), the three right-hand sides solved in one call, the two strided columns, the sparse exact systems of the sparse Cholesky and LU solves and the three sparse right-hand sides (the repeated solves equal to these bit for bit), and the growth solves below: the normwise backward error ||b - A x||_inf / (||A||_inf ||x||_inf + ||b||_inf), evaluated in long double from the matrix of the test by an oracle that gives +infinity when an element of x or of the residual is not finite (its regression: the identity of order 3 with a quiet NaN or an infinity in x), is at most 10 (n + 1) u (the accepted 8 (n + 1) u and the error of its evaluation in double); the criterion of the solver itself, stated in the headers, is that a square solve succeeds only when the backward error it computes in double is at most 8 (n + 1) u after at most 3 refinement steps, and least squares and least norm (QR of a matrix that is not square) are claimed only by their solutions within 1e-11 relative; the growth matrix of order 55 (unit diagonal, -1 below it, 1 in the last column, whose band LU and sparse LU factors grow to 2^54) solved within that bound after refinement, padded to order 150 by the identity where ChooseDirectMethod gives the banded method and factoring with it succeeds, and alone by sparse LU; unpadded, ChooseDirectMethod gives dense LU, and both the automatic factorisation and dense LU named are reported with kNumerical; orders 2 to 60 of it, padded and not, each solved within that bound or reported with kNumerical; the refinement of src/direct_common.h making exactly 4 calls of the solver (3 steps, x = 15/16 b) and reporting a solver that halves its right-hand side, and accepting an exact one after 1 call; singular reports (kNumerical) for every dense method and for the sparse solves, and a solution that overflows from in-domain data reported with kNumerical in both; and the refusals, each with its code and the output unchanged: a dense matrix or a dense or sparse right-hand side or solution not in host memory, elements that are not finite, choices and orderings outside their enumerators, pivot thresholds 0, -0.5, 2^-501, 1 + 2^-52, 2, NaN and infinity, methods not admissible (sparse Cholesky of a matrix that is not symmetric included), sparse matrices that are not square, and solves with operands of wrong extents or sharing memory. The public headers compile with exceptions disabled (imce.kernels.algebra.direct.no_exceptions), Doxygen reports no warning for them (imce.kernels.algebra.direct.docs) and the module passes the repository's clang-format, clang-tidy and SPDX checks. These pass in the full build and ctest of cpu-debug and cpu-release with g++-15 and clang++-21 on the remote test host. The solves are backward stable as the headers state, which these cases show and do not prove; nothing is claimed where an intermediate quantity overflows or underflows (docs/OS.md, Numeric domain), and the tests are not a proof that no other input is mishandled.",
+      "status": "verified"
+    }
+  },
+  "commit": "32dfec650e42ebc8a7f84257eb914327ae681bf5",
+  "context": "CTX-K-DIRECT",
+  "context_hash": "b3bd717e67cb92dca010d5d6732883b36701f4d169ab0bf68b6256d20d611578",
+  "evidence": {
+    "EVD-DIRECT-DEBUG-CLANG-3": {
+      "by": "claude",
+      "sources": [
+        "d2a41caeaae2f443af60ef342cd333e32f24b981ff5d78fa6ee678bd1b5555cb"
+      ],
+      "tested_inputs": {
+        "kernels": "71e3977422319203aa7bb44f8c89d3a362db40bb1fbc639687ad1c2009993be0",
+        "kernels/algebra": "d46878a7ed7e104158b776c0c6132e614bc9f3d5dd0d0059f6039c672824a2b3",
+        "kernels/algebra/direct": "1ec2db95f53450bbc4a140a6a40c777bc8839b49b06c996aeec6e5bcc9a7afc3"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-DIRECT-DEBUG-GCC-3": {
+      "by": "claude",
+      "sources": [
+        "dc578984955a8f73570d18a500bda3bb1aa944333d135e343e49b620a1a14cbd"
+      ],
+      "tested_inputs": {
+        "kernels": "71e3977422319203aa7bb44f8c89d3a362db40bb1fbc639687ad1c2009993be0",
+        "kernels/algebra": "d46878a7ed7e104158b776c0c6132e614bc9f3d5dd0d0059f6039c672824a2b3",
+        "kernels/algebra/direct": "1ec2db95f53450bbc4a140a6a40c777bc8839b49b06c996aeec6e5bcc9a7afc3"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-DIRECT-RELEASE-CLANG-3": {
+      "by": "claude",
+      "sources": [
+        "cde77057879beeffdb1c59d8a2a559dccd7e65f6eba254bdabcb6b937a53e0cd"
+      ],
+      "tested_inputs": {
+        "kernels": "71e3977422319203aa7bb44f8c89d3a362db40bb1fbc639687ad1c2009993be0",
+        "kernels/algebra": "d46878a7ed7e104158b776c0c6132e614bc9f3d5dd0d0059f6039c672824a2b3",
+        "kernels/algebra/direct": "1ec2db95f53450bbc4a140a6a40c777bc8839b49b06c996aeec6e5bcc9a7afc3"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-DIRECT-RELEASE-GCC-3": {
+      "by": "claude",
+      "sources": [
+        "f8c12277745e241be4f68f1a2bf90a0c268e0b126c8b7026e1c95f667f07e61d"
+      ],
+      "tested_inputs": {
+        "kernels": "71e3977422319203aa7bb44f8c89d3a362db40bb1fbc639687ad1c2009993be0",
+        "kernels/algebra": "d46878a7ed7e104158b776c0c6132e614bc9f3d5dd0d0059f6039c672824a2b3",
+        "kernels/algebra/direct": "1ec2db95f53450bbc4a140a6a40c777bc8839b49b06c996aeec6e5bcc9a7afc3"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-DIRECT-REVIEW-3": {
+      "by": "codex",
+      "sources": [
+        "53c0b6693b42725389a0223e18b112e94b9bd022351c946cb604ff5a2b143350"
+      ],
+      "tested_inputs": {
+        "kernels/algebra/direct": "1ec2db95f53450bbc4a140a6a40c777bc8839b49b06c996aeec6e5bcc9a7afc3"
+      },
+      "type": "review",
+      "verdict": "pass"
+    }
+  },
+  "exports": {
+    "kernels/algebra/direct": "1ec2db95f53450bbc4a140a6a40c777bc8839b49b06c996aeec6e5bcc9a7afc3"
+  },
+  "gate": "M1",
+  "glued_at": "2026-12-28T14:34:48+00:00",
+  "implementer": "claude",
+  "input_exports": {
+    "CTX-F-BANDED": "33f8448e6c4afca0a2527f691133951e8bb5cbdfe7736faf84d6fc2210aa8be2",
+    "CTX-F-FACTOR": "e5b5b3240abddba43a63208e1ea667bb9d033ea3ccf97d061d4b29abe9ca9a7c",
+    "CTX-K-ALGEBRA": "473f683899bbea1aefcea486370f37d7c7a9b5b47846576feb08449c0ccfe2a9",
+    "CTX-K-LINOP": "b409b32e0f749bd53d429eefcac79bf31dfa501f703f2e8aaae484e10ed265a2"
+  },
+  "manifest_hash": "b4b9a23ff51df47bf2a72978d344347e77c6fc7e3ede6b2903ac17d066e5f7e4",
+  "outputs": {
+    "kernels/algebra/direct": "1ec2db95f53450bbc4a140a6a40c777bc8839b49b06c996aeec6e5bcc9a7afc3"
+  },
+  "overlaps": {}
+}

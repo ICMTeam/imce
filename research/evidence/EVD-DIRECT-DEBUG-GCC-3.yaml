@@ -1,0 +1,75 @@
+kind: Evidence
+id: EVD-DIRECT-DEBUG-GCC-3
+type: test
+by: claude
+verdict: pass
+commit: c7ca0ef936a9ad5de9a349c99a7e99a2be10e9b4
+command: rm -rf build/cpu-debug-g++-15 && export CXX=g++-15 && cmake --preset cpu-debug
+  -DIMCE_REQUIRE_DOXYGEN=ON && cmake --build --preset cpu-debug && ctest --preset
+  cpu-debug --timeout 7200 && ctest --test-dir build/cpu-debug-g++-15 --timeout
+  7200 -R '^imce[.]kernels[.]algebra[.]direct[.]' -V
+recorded_at: '2026-12-28T13:22:53+00:00'
+sources:
+- path: .imce-evidence/CTX-K-DIRECT/debug-gcc-3.log
+  sha256: dc578984955a8f73570d18a500bda3bb1aa944333d135e343e49b620a1a14cbd
+  size: 137182
+  excerpt: '192: [==========] 13 tests from 8 test suites ran. (181 ms total)
+
+    192: [  PASSED  ] 13 tests.
+
+    2/4 Test #192: imce.kernels.algebra.direct.sparse_direct ...   Passed    0.19
+    sec
+
+    test 193
+
+    193: Test command: /usr/bin/cmake "--build" "<remote>/work/build/cpu-debug-g++-15"
+    "--target" "imce_kernels_algebra_direct_no_exceptions"
+
+    193: Test timeout computed to be: 7200
+
+    3/4 Test #193: imce.kernels.algebra.direct.no_exceptions ...   Passed    0.10
+    sec
+
+    test 194
+
+    194: Test command: /usr/bin/cmake "-DDOXYGEN=/usr/bin/doxygen" "-DINPUT=<remote>/work/kernels/algebra/direct/include"
+    "-DSTRIP=<remote>/work" "-DBUILD=<remote>/work/build/cpu-debug-g++-15" "-DWORK=<remote>/work/build/cpu-debug-g++-15/kernel
+
+    194: Test timeout computed to be: 7200
+
+    194: doxygen exit: 0
+
+    4/4 Test #194: imce.kernels.algebra.direct.docs ............   Passed    0.09
+    sec
+
+    The following tests passed:
+
+    100% tests passed out of 4
+
+    Label Time Summary:
+
+    docs       =   0.09 sec*proc (1 test)
+
+    kernels    =   0.96 sec*proc (4 tests)
+
+    Total Test time (real) =   0.99 sec
+
+    == imce-os remote c0068dd1e1349914d84e5b57b963232b exit 0
+
+    == imce-os remote: exit status 0, inputs digest 9ec13c63f25daca40ff6c2cb95d0b764451d82010868ee1f78e362f6bcbac2ab
+    on the host before and after'
+tested_inputs:
+  kernels: 71e3977422319203aa7bb44f8c89d3a362db40bb1fbc639687ad1c2009993be0
+  kernels/algebra: d46878a7ed7e104158b776c0c6132e614bc9f3d5dd0d0059f6039c672824a2b3
+  kernels/algebra/direct: 1ec2db95f53450bbc4a140a6a40c777bc8839b49b06c996aeec6e5bcc9a7afc3
+supports:
+- CLM-DIRECT-SOLVES
+claim_specs:
+  CLM-DIRECT-SOLVES: 09322e87a6e8046faece24653a4b3e23796612be2dff85bba5c193ee7d793668
+config: gcc-15
+input_exports:
+  CTX-K-LINOP: b409b32e0f749bd53d429eefcac79bf31dfa501f703f2e8aaae484e10ed265a2
+  CTX-F-FACTOR: e5b5b3240abddba43a63208e1ea667bb9d033ea3ccf97d061d4b29abe9ca9a7c
+  CTX-F-BANDED: 33f8448e6c4afca0a2527f691133951e8bb5cbdfe7736faf84d6fc2210aa8be2
+  CTX-K-ALGEBRA: 473f683899bbea1aefcea486370f37d7c7a9b5b47846576feb08449c0ccfe2a9
+subject: 0b31a855fedfcceb2e49b53ee5c29d84ae044ba3cf19528c0ddbf299e0e7b6e9

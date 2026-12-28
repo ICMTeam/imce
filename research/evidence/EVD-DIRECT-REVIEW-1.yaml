@@ -1,0 +1,23 @@
+kind: Evidence
+id: EVD-DIRECT-REVIEW-1
+type: review
+by: codex
+verdict: fail
+commit: 04c004d5b6a4f06f52a08a7630563cd58aa86744
+command: tools/imce-os review CTX-K-DIRECT --notes <notes>
+recorded_at: '2026-12-28T12:16:57+00:00'
+sources:
+- path: research/evidence/files/CTX-K-DIRECT/review-04c004d.md
+  sha256: 24579c46fbedaf4a74fc4a6a0c7cb9b0e165152b2127b5a4788b52fab89a924e
+tested_inputs:
+  kernels/algebra/direct: a3456673b0f52aab944aecb080c9b1510ef36ad5e96a0a08e043753d22762215
+supports:
+- CLM-DIRECT-SOLVES
+claim_specs:
+  CLM-DIRECT-SOLVES: e3f8b8cc531c4ca5d4a80d9d3584e651c7b70525b3b8c0bb0a392c58b7cc4aff
+input_exports:
+  CTX-K-LINOP: b409b32e0f749bd53d429eefcac79bf31dfa501f703f2e8aaae484e10ed265a2
+  CTX-F-FACTOR: e5b5b3240abddba43a63208e1ea667bb9d033ea3ccf97d061d4b29abe9ca9a7c
+  CTX-F-BANDED: 33f8448e6c4afca0a2527f691133951e8bb5cbdfe7736faf84d6fc2210aa8be2
+  CTX-K-ALGEBRA: 473f683899bbea1aefcea486370f37d7c7a9b5b47846576feb08449c0ccfe2a9
+subject: 5517a9f8ba852f70652a431ea7450633acc5f003848eeb62cabe74b5cedf7ab4
