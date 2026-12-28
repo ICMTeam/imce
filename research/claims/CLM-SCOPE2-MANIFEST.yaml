@@ -8,8 +8,7 @@ statement: 'docs/capabilities.yaml lists capabilities, each with a gate, an item
   the capability has none), scalar types, backends, optional providers, an owning
   context and tests paths (files or directories in that owner''s own outputs, disjoint
   between the capabilities of one owner). The manifest is the inventory of capabilities
-  and of which test paths belong to each; ctest imce.capabilities.manifest runs
-  tests/capabilities/check_capabilities.py on the repository and passes, holding
+  and of which test paths belong to each; ctest imce.capabilities.manifest runs tests/capabilities/check_capabilities.py on the repository and passes on the remote test host, holding
   the plan and the tree to it: every word of the table''s rows other than "and"
   and "then" lies inside one occurrence of a single entry''s item; every context
   that builds a module owns an entry; backends include cpu, list cuda exactly when

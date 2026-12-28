@@ -24,8 +24,7 @@ statement: docs/port-map-2.md decides rewrite or drop, naming the reading contex
   strictly inside an output of a transitive input that builds the module, as CTX-F-FACTOR
   extends foundation.sparse of CTX-F-SPARSE with cuSPARSE) and has an output under
   foundation/ (its other outputs being interface files), and states that IMCE's
-  release artifacts are built with FFTW OFF. ctest imce.capabilities.providers checks
-  this and that docs/capabilities.yaml names exactly these providers other than
+  release artifacts are built with FFTW OFF. ctest imce.capabilities.providers, run on the remote test host, checks this and that docs/capabilities.yaml names exactly these providers other than
   OpenMP, each only on capabilities of its owning context; ctest imce.capabilities.mutants
   shows that both checks refuse each of their altered fixtures and accept the unaltered
   ones. Whether each decision and finding is right is reviewed, not checked; that
