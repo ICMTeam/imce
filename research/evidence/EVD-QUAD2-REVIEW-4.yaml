@@ -1,0 +1,26 @@
+kind: Evidence
+id: EVD-QUAD2-REVIEW-4
+type: review
+by: codex
+verdict: pass
+commit: d6f0784330db26548a78d1c25d65da1225f67499
+command: 'imce-os review CTX-K-QUAD-2: incremental review of d6f0784 since fb7d68b
+  (codex exec, medium)'
+recorded_at: '2026-12-28T01:50:29+00:00'
+sources:
+- path: research/evidence/files/CTX-K-QUAD-2/review-d6f0784.md
+  sha256: 39949a429c95809de22f3d9cd44fee44fe0b6a9be6d575866f5a17c4bdb88b6a
+tested_inputs:
+  kernels/quadrature/rules: bc873b15c4564a0f59a48c8fe05ffe977f4b4add200fdecb87d9aea6490b7a41
+supports:
+- CLM-QUAD2-RULES
+- CLM-QUAD2-INDEPENDENT
+claim_specs:
+  CLM-QUAD2-RULES: 669ff16f97318c7cba136b2d7cc3ad951af43ea9f08f16e318be32fc83c32833
+  CLM-QUAD2-INDEPENDENT: 4848815ee4fd9e0909adcf757e331951733d232c787896b96b77332226042211
+input_exports:
+  CTX-K-MESH-QUAD: 1d4fb73dd52390e6bec196f75cce92ba2f482950f7e74d6e198403bf0a2b204f
+  CTX-K-GEOMETRY: e39f3e3f09a18a52e60e9cd61768c0f4ad5d3a7b76d929e3394154a9ec7bfe28
+  CTX-F-RANDOM: 4ec84200b8c6c270aab0cd9406e4828984f99070f00b8832ecb16a01292c7c5d
+subject: 42407a50f02904be7ecae184d0b4587e69236d2669faf6da3221e96e4d09a533
+note: 'Accepted: all findings of reviews 1-3 fixed; no blocking finding'
