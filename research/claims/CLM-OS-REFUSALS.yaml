@@ -2,22 +2,22 @@ kind: Claim
 id: CLM-OS-REFUSALS
 context: CTX-OS
 acceptance: A2
-statement: 'The OS tests pass on the remote test host, and for each of the following they include a case
-  in which the tool refuses it: invalid state, sparse checkouts, non-independent,
-  outdated or unattached reviews, evidence bound to another specification (reference
-  sections included) or to unsound prerequisites or claim dependencies, results
-  without claims, reused review reports or reports naming no single subject, failures
-  not resolved by a current pass in their own configuration (or, for a replaced
-  command, by a successor the claim names in retired_failures) that tests each path
-  the failure tested inside the claim''s declared inputs and the node''s outputs,
-  retired failures named malformed or with a successor that is not a later, current
-  passing result of the same type about the claim covering those paths (even when
-  an ordinary rerun exists), a retirement judged only by a review under an earlier
-  subject formula, extensions without a fresh cited integration result or one cited
-  by a proposed or stale claim, gates without a whole-tree pass that latched them
-  (a pass recorded for a cover without a current member, while a member was not
-  glued and sound, or before the repair, which recorded no membership, does not;
-  for the last gate, a pass not on the current whole tree and history), whole-tree
+statement: 'The OS tests pass on the remote test host, and for each of the following
+  they include a case in which the tool refuses it: invalid state, sparse checkouts,
+  non-independent, outdated or unattached reviews, evidence bound to another specification
+  (reference sections included) or to unsound prerequisites or claim dependencies,
+  results without claims, reused review reports or reports naming no single subject,
+  failures not resolved by a current pass in their own configuration (or, for a
+  replaced command, by a successor the claim names in retired_failures) that tests
+  each path the failure tested inside the claim''s declared inputs and the node''s
+  outputs, retired failures named malformed or with a successor that is not a later,
+  current passing result of the same type about the claim covering those paths (even
+  when an ordinary rerun exists), a retirement judged only by a review under an
+  earlier subject formula, extensions without a fresh cited integration result or
+  one cited by a proposed or stale claim, gates without a whole-tree pass that latched
+  them (a pass recorded for a cover without a current member, while a member was
+  not glued and sound, or before the repair, which recorded no membership, does
+  not; for the last gate, a pass not on the current whole tree and history), whole-tree
   runs on a tree with untracked files, incompatible, undefined or loosely typed
   overlaps, stale claims, re-sealing after a change, changes after gluing (executable
   bits, links and nested build or fixture directories included), unordered or containing
@@ -166,9 +166,9 @@ inputs:
 - tests/os
 evidence:
 - EVD-OS-TESTS-144
-- EVD-OS-REVIEW-139
+- EVD-OS-REVIEW-145
 input_hashes:
-  claim: b52e6a9d4cd2de2d3283b3df2c6d0f28505e96710f6e7dd34dd4a5cce95b20ba
+  claim: 489172d7a548f7aa095e791a1ef33e646ecc8f5543c10a996bbbc07f97a26880
   .claude/settings.json: 99bd893de721037b07038f6d9072085c0c3ef3bd6cad056b047237840615d422
   .claude/skills/imce-dev: 39437854982ad61a6c92ab05cd84c0c5bab60e8f552428ee6ecdf0f3cee2c85d
   .github/workflows/build.yml: a514953e341783d901cdce547279f0417b6f74663b447009f23a3f7097ac5664
@@ -179,7 +179,7 @@ input_hashes:
   README.md: 1dcbee28b886fbbafcdd64a64fb99d2fe7c4aaf9c742490b232f1e6cf6367ff5
   docs/CODING_STANDARD.md: 7d76b3fcb4b9d741de777355892f32a5cdfaf43ca9957b3aa573f10d433c1362
   docs/OS.md: d800ca3ea76b2bb44d0cfbc3fb7620ca6ffbd68b53fc451dc26d9eb8a5945885
-  docs/PLAN.md: c3f2ade86ddd8d7848659fb98131ed575b57e0cbaefe2a200cbc6dd2dfe4e7b1
+  docs/PLAN.md: b3548904b3ce651f13a3e1e2cdfa5d1256464c08304dcf22b6d78c91b103f442
   docs/architecture/README.md: 950945681c88714d92524f231ac6b157538887a336cd505a77ebd819a5030dab
   docs/architecture/applications.md: d79a6c4d59c3e887d4256a64d02c8b440458bd72663af563efc4eb8997415ce5
   docs/architecture/modules.csv: 3856a1c8c380080b5be588aae6de5269dff92ccdd68cd73866d0b0b63507b2f2
@@ -196,5 +196,5 @@ input_hashes:
   tools/autodev.sh: bfddbb2642bb910acf3af07efe1f412779a854ab1761589e726603f8c62d843a
   tools/imce-os: db3ddf9fdca51d8a615611da9d1b0dd3a3366524ebbf758bfd54fb23a7e041df
   tools/imce_os: 54ff3b8fa110b10d32577259f09cba0f44f817d42fcd95a0edfa81f5c24c2ccd
-sealed_at: '2026-12-27T16:36:42+00:00'
-sealed_commit: e2f22a72ac19e60f335bfeac0eac0bd543b676c6
+sealed_at: '2026-12-28T15:41:27+00:00'
+sealed_commit: 672988a38f07c267fb95f4e7c03020bd0ad6373d
