@@ -6,3 +6,4 @@
 {"commit": "9660f7ea63c6a1bca019baafae9168319667c40d", "context": "CTX-K-KRYLOV", "event": "evidence:pass", "note": "EVD-KRYLOV-DEVICE-2 device by claude", "time": "2026-12-28T20:02:17+00:00"}
 {"commit": "9660f7ea63c6a1bca019baafae9168319667c40d", "context": "CTX-K-KRYLOV", "event": "evidence:fail", "note": "EVD-KRYLOV-REVIEW-2 review by codex", "time": "2026-12-28T20:04:35+00:00"}
 {"commit": "9660f7ea63c6a1bca019baafae9168319667c40d", "context": "CTX-K-KRYLOV", "event": "evidence:pass", "note": "EVD-KRYLOV-RELEASE-CLANG-1 test by claude", "time": "2026-12-28T20:23:43+00:00"}
+{"commit": "76c81a39cbc9c55bded07f3a924d7ab59db3cce9", "context": "CTX-K-KRYLOV", "event": "evidence:fail", "note": "EVD-KRYLOV-REVIEW-3 review by codex", "time": "2026-12-28T20:25:35+00:00"}

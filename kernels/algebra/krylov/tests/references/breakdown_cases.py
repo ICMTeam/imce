@@ -241,6 +241,7 @@ def bicgstab_l(b_op, c, l=2):
     rho0, al, om = F(1), F(0), F(1)
     for k in range(4):
         rho0 = -om * rho0
+        exact(rho0)
         for j in range(l):
             rho1 = dot(rh, rr[j])
             exact(rho1)
@@ -278,8 +279,10 @@ def bicgstab_l(b_op, c, l=2):
         g = {l: gp[l]}
         om = g[l]
         for j in range(l - 1, 0, -1):
-            g[j] = gp[j] - sum(tau[j, i] * g[i] for i in range(j + 1, l + 1))
-        gpp = {j: g[j + 1] + sum(tau[j, i] * g[i + 1] for i in range(j + 1, l))
+            g[j] = summed([gp[j]] + [-(tau[j, i] * g[i])
+                                     for i in range(j + 1, l + 1)])
+        gpp = {j: summed([g[j + 1]] + [tau[j, i] * g[i + 1]
+                                       for i in range(j + 1, l)])
                for j in range(1, l)}
         y = axpy(g[1], rr[0], y)
         rr[0] = axpy(-gp[l], rr[l], rr[0])

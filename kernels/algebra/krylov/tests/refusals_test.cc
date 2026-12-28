@@ -80,6 +80,19 @@ ArrayView<T, 1> Labelled(T* data, index_t n, MemorySpace space) {
   return *view;
 }
 
+// The bit patterns of `n` elements at `data` (read through host memory),
+// so that a NaN or a signed zero also counts.
+template <class T>
+auto BitPatterns(const T* data, index_t n) {
+  using Bits = std::conditional_t<sizeof(T) == 4, std::uint32_t, std::uint64_t>;
+  std::vector<Bits> bits;
+  bits.reserve(static_cast<std::size_t>(n));
+  for (index_t i = 0; i < n; ++i) {
+    bits.push_back(std::bit_cast<Bits>(data[i]));
+  }
+  return bits;
+}
+
 KrylovReport Sentinel() {
   KrylovReport r;
   r.outcome = KrylovOutcome::kStagnation;
@@ -309,11 +322,13 @@ TYPED_TEST(KrylovRefusals, VectorsInAnotherSpace) {
   std::vector<T> memory(kOrder, T{0});
   const ArrayView<T, 1> device =
       Labelled<T>(memory.data(), kOrder, MemorySpace::kDevice);
+  const auto before = BitPatterns(memory.data(), kOrder);
   ExpectRefused<T>(f.a, device, f.x.view(), KrylovOptions<T>{},
                    ErrorCode::kMemoryAccess, {&f.a_calls});
   ExpectRefused<T>(f.a, f.b.view(), device, KrylovOptions<T>{},
                    ErrorCode::kMemoryAccess, {&f.a_calls});
   EXPECT_EQ(memory, std::vector<T>(kOrder, T{0}));
+  EXPECT_EQ(BitPatterns(memory.data(), kOrder), before);  // and no -0
 }
 
 TYPED_TEST(KrylovRefusals, ResidualNormOutsideItsEnumerators) {
@@ -333,8 +348,10 @@ TYPED_TEST(KrylovRefusals, ScaledNormInDeviceMemory) {
   std::int64_t calls = 0;
   const IdentityOperator<T> device =
       MakeIdentity<T>(kOrder, kOrder, MemorySpace::kDevice, calls);
-  Array<T, 1> memory =
-      Vector<T>(std::vector<double>(2 * kOrder, 1.0), MemorySpace::kHost);
+  // b = (1, 2, 3, 4) and x = (0.25, 0.5, 0.75, -0), distinct, so that a
+  // copy between them or a cleared x also shows.
+  Array<T, 1> memory = Vector<T>({1.0, 2.0, 3.0, 4.0, 0.25, 0.5, 0.75, -0.0},
+                                 MemorySpace::kHost);
   const ArrayView<T, 1> b =
       Labelled<T>(memory.view().data(), kOrder, MemorySpace::kDevice);
   const ArrayView<T, 1> x =
@@ -342,7 +359,11 @@ TYPED_TEST(KrylovRefusals, ScaledNormInDeviceMemory) {
   KrylovOptions<T> options;
   options.method = KrylovMethod::kPcg;
   options.residual_norm = KrylovResidualNorm::kScaled;
+  const auto before = BitPatterns(memory.view().data(), 2 * kOrder);
   ExpectRefused<T>(device, b, x, options, ErrorCode::kMemoryAccess, {&calls});
+  // ExpectRefused() cannot read x through its device label: compare b and x
+  // through the host storage behind them.
+  EXPECT_EQ(BitPatterns(memory.view().data(), 2 * kOrder), before);
 }
 
 TYPED_TEST(KrylovRefusals, PreconditionerInAnotherSpace) {

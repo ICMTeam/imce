@@ -67,16 +67,17 @@ statement: 'kernels/algebra/krylov provides SolveKrylov (krylov.h) for a square 
   at 0 and residual_norm not finite; max_iterations 1 and 0 (kIterationLimit, x = 0 for 0); and GMRES(1)
   and flexible GMRES(1) on a rotation (kStagnation, x = 0). Each failure returns kNumerical and its residual_norm
   equals the recomputed residual of x to 1e-5 relative where finite. (imce.kernels.algebra.krylov.refusals)
-  each refusal, with the report, x (bit patterns) and every operator untouched: a method or residual norm
-  outside its enumerators, tolerances negative or outside the numeric domain (NaN, infinities, 2^501,
-  2^-501, the smallest subnormal, -2^-500, -1), a negative max_iterations, restart 0, -1, 4097, l 0, -1,
-  17, two preconditioners for a symmetric method (kInvalidArgument), operators not square and vectors
-  or preconditioners of other extents (kShape), vectors or preconditioners in another space and kScaled
-  with an operator outside host memory (kMemoryAccess), x overlapping b or memory a dense operator or
-  preconditioner reads, and (for double) an x inside the report (kInvalidArgument); the edges 0, -0, 2^-500,
-  2^500, max_iterations 0, restart 1 and 4096, l 1 and 16 accepted, the limits written as numbers and
-  the constants kMaxKrylovRestart = 4096 and kMaxBicgstabL = 16 checked. (imce.kernels.algebra.krylov.existing_cg)
-  agreement, for the option kScaled only, with the existing CG of kernels/time/semidiscrete (internal_kernels_time_imex::SolveIterative
+  each refusal, with the report, x (bit patterns; for vectors labelled as device memory, b and x through
+  the host storage behind them) and every operator untouched: a method or residual norm outside its enumerators,
+  tolerances negative or outside the numeric domain (NaN, infinities, 2^501, 2^-501, the smallest subnormal,
+  -2^-500, -1), a negative max_iterations, restart 0, -1, 4097, l 0, -1, 17, two preconditioners for a
+  symmetric method (kInvalidArgument), operators not square and vectors or preconditioners of other extents
+  (kShape), vectors or preconditioners in another space and kScaled with an operator outside host memory
+  (kMemoryAccess), x overlapping b or memory a dense operator or preconditioner reads, and (for double)
+  an x inside the report (kInvalidArgument); the edges 0, -0, 2^-500, 2^500, max_iterations 0, restart
+  1 and 4096, l 1 and 16 accepted, the limits written as numbers and the constants kMaxKrylovRestart =
+  4096 and kMaxBicgstabL = 16 checked. (imce.kernels.algebra.krylov.existing_cg) agreement, for the option
+  kScaled only, with the existing CG of kernels/time/semidiscrete (internal_kernels_time_imex::SolveIterative
   in imex.h, called and not changed) on that code''s inputs. PCG runs with residual_norm = kScaled, tau_a
   = tau, tau_r = 0 and no preconditioner on a CallbackOperator using the existing code''s own Multiply,
   from the same start. Agreement on a system (I + c A) x = b means: both succeed; the existing code''s
