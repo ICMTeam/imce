@@ -1,0 +1,110 @@
+{
+  "claims": {
+    "CLM-NONLINEAR-BRACKET-AGREE": {
+      "acceptance": "A2",
+      "input_hashes": {
+        "claim": "04fa0883bbb04b5b11d7c59bf38b021255bad0b7dfdf952d366b45c554456531",
+        "kernels": "b6a20b558de2b3dcc62304b78c4e6e18ae3ff1211d4819d112f9cbac525497ac",
+        "kernels/algebra": "34a5a41688139d2a90acf0c057f9179dbd03c2f1bc459876fff7061a98bbbf20",
+        "kernels/algebra/nonlinear": "63d9d041a3fb28503d9a84ccbcd7b0951f736e0b52aac7c32c36a3a2595bdd87"
+      },
+      "statement": "kernels/algebra/nonlinear provides SolveBracketed (bracketing.h) for a scalar f on [a, b] with f(a) f(b) <= 0: bisection, the Illinois variant of regula falsi and Brent's zeroin, each keeping a bracket [u, w] with a sign change and ending with BracketOutcome::kConvergedResidual (|f(x)| <= tau_f at the best point x, an exact zero at an end included) or kConvergedInterval (w - u <= max(tau_a, tau_r |x|, 2^-51 |x|), or no double strictly inside), otherwise kNotBracketed, kNotFinite, kIterationLimit (ErrorCode::kNumerical) or kCallbackFailure (the Status of f unchanged), root written only on success. The test imce.kernels.algebra.nonlinear.bracketing shows every method with zero tolerances reaching the closed-form root within 2^-50 |root|, the root returned being the end of the final (ordered) bracket with the smaller |f| as the test evaluates it, the bracket holding a sign change and the closed-form root (within 2^-51 |root|, the rounding of f), and the termination condition of the reported outcome literally met; Illinois and Brent with fewer evaluations than bisection, the width tolerance bounding the final bracket, the residual tolerance stopping at |f| <= 1e-3, an exact zero at an end or inside, every failure by name, and, with f, a and b scaled by 2^k (k = +-400), the root divided by 2^k equal bit for bit to the unscaled root with the same number of evaluations; imce.kernels.algebra.nonlinear.refusals shows each refusal (a, b or a tolerance outside the numeric domain, a >= b, a negative iteration limit, an unknown method, root inside the report) before any evaluation. SolveNonlinearNewton with NewtonGlobalization::kNone and the maximum norm agrees with the existing dense SolveNewton (kernels/algebra newton.h, not changed) on the inputs of that code's own tests (kernels/algebra/tests/newton_test.cc, each called again by imce.kernels.algebra.nonlinear.existing_newton with its callbacks, initial guess and options; both solvers compiled in that test with -ffp-contract=off), with those options and again with the relative criterion alone (tau_a = 0, tau_r = 1e-6 and 1e-12): the same Status code, the same sequence of evaluated points and residual values bit for bit, the same AlgebraWork and iteration count, and on success the same root, residual norm and initial residual norm bit for bit; the same refusals (negative or non-finite tolerances, a negative iteration limit, x outside host memory) with no callback. They differ by design on failure only: the existing code restores x_0, the new code leaves the last accepted iterate (the last evaluated point with a finite residual), which the test checks.",
+      "status": "verified"
+    },
+    "CLM-NONLINEAR-SOLVERS": {
+      "acceptance": "A1",
+      "input_hashes": {
+        "claim": "1da3a32a9dab1fab7070b1d13fa92c7495e89b7866057d341795cb69555d1368",
+        "kernels": "b6a20b558de2b3dcc62304b78c4e6e18ae3ff1211d4819d112f9cbac525497ac",
+        "kernels/algebra": "34a5a41688139d2a90acf0c057f9179dbd03c2f1bc459876fff7061a98bbbf20",
+        "kernels/algebra/nonlinear": "63d9d041a3fb28503d9a84ccbcd7b0951f736e0b52aac7c32c36a3a2595bdd87"
+      },
+      "statement": "kernels/algebra/nonlinear provides, for F(x) = 0 with x in R^n (double, host memory), SolveFixedPoint (fixed_point.h: x = G(x) with relaxation omega in [2^-500, 2] and Anderson acceleration of depth 0 to 64, least squares by modified Gram-Schmidt QR dropping the oldest column while |r_jj| <= 2^-26 times its column norm), SolveNonlinearNewton (nonlinear_newton.h: Newton's method with full steps, a backtracking line search on ||F||_2 with Armijo's condition, or Powell's dogleg trust region whose radius becomes min(2 Delta, 2^500) after a good step on the boundary, a Newton step of length exactly Delta included, with an analytic Jacobian or the forward-difference Jacobian h_j = 2^-26 max(|x_j|, t), the linear solves by SolveDense) and SolveNewtonKrylov (newton_krylov.h: inexact Newton with steps from SolveKrylov through its public interface, GMRES, flexible GMRES, BiCGSTAB, BiCGSTAB(2) (the l of KrylovOptions), CGS or TFQMR, on a matrix-free operator applying an analytic Jacobian product or the forward difference (F(x + h v) - F(x)) / h with h = 2^-26 max(||x||_2, t) / ||v||_2, with left and right preconditioners, constant or Eisenstat-Walker choice 2 forcing terms (gamma 0.9, alpha 2, safeguard above 0.1, limited to [2^-52, eta_max], eta_0 and eta_max refused outside [2^-52, 1)) and full steps or the inexact-Newton line search), with the shared criteria of nonlinear.h: the residual criterion ||F(x_k)|| <= max(tau_a, tau_r ||F(x_0)||) (absolute and relative tolerances, x_0 included) and the step criterion ||x_k - x_{k-1}|| <= max(sigma_a, sigma_r ||x_k||) for a step that changed the iterate, in the maximum or the scaled Euclidean norm. The options are copied on entry, so x lying over them does not change the criteria. Each solve ends with one NonlinearOutcome, each stated in the headers and each shown by name by the tests: kConvergedResidual and kConvergedStep (Status ok), kIterationLimit, kStagnation (a step that left every element unchanged), kLineSearchFailure, kTrustRegionFailure, kLinearSolveFailure, kNotFinite (ErrorCode::kNumerical) and kCallbackFailure (the failed Status of the caller's residual, Jacobian, product or preconditioner, unchanged, whatever its code); on every outcome x holds the last accepted iterate (x_0 when none was accepted, a rejected or non-finite trial point never) and NonlinearReport::residual_norm its residual norm (NaN for a non-finite x_0). NonlinearReport counts the iterations, residual evaluations, Jacobians, rejected steps and, for Newton-Krylov, the Krylov solves started, their iterations, Jacobian products and preconditioner applications (the iterations as SolveKrylov reports them; AlgebraWork, owned by kernels/algebra, has no Krylov count); the Jacobian products and preconditioner applications are counted at every call, a failed one included. The tests (CTest imce.kernels.algebra.nonlinear.nonlinear_newton, .newton_krylov, .fixed_point and .refusals) show: on F = atan(x) from 2, where full steps fail (kLinearSolveFailure once the Jacobian underflows), the line search and the trust region converge to |x| <= 1e-12 (1 + 1e-15), and so does Newton-Krylov with its line search, with at least one rejected step; a trust-region case whose first Newton step has length exactly Delta and ratio 55/64, reaching the root 2.5 exactly in two iterations only because the radius doubles; the difference Jacobian within 1e-6 of the analytic Jacobian per entry at (2, 0.5) on the circle-hyperbola system, and the root it reaches within 1e-15 relative of the closed-form root; the backtracking factors and dogleg steps of hand-derived cases; each residual and step criterion, absolute and relative, stopping at the first iterate that meets it and the two norms stopping at different iterates as derived; every failure outcome by name with x equal to the iterate the test derives; work and report counts equal to the hand-derived counts; for Newton-Krylov on F(u) = A u + u^3 - b, A = tridiag(-1, 4, -1), n = 64, with the exact root u*, the analytic and the difference products both converged to ||u - u*||_2 <= 4e-12 (the norm evaluated by the test in long double, a non-finite element failing), one Krylov solve per step and the reported Jacobian products equal to those a counting product observed, the difference product within 1e-6 of J v per element, J 0 = 0 without an evaluation and the transposed product kUnavailable, left and right Jacobi preconditioners applied exactly as often as reported and saving Krylov iterations on rows weighted by up to 65536, a preconditioner failing at its first application on either side with ErrorCode::kNumerical or kConfiguration returned unchanged as kCallbackFailure with x = x_0 and the failed application and every product counted, a failing product returned likewise with x = x_1 and every product counted, the linear residual ||F_k + J_k s_k||_2 of every step, evaluated in long double, at most eta_k ||F_k||_2 (1 + 1e-6) + 1e-12 for the Eisenstat-Walker eta_k, the Eisenstat-Walker terms of hand-derived cases and fewer Krylov iterations than a constant 1e-10, eta_0 = eta_max = 2^-52 (constant and Eisenstat-Walker) on F = x^2 from 1 evaluating the residual exactly at x_k = 2^-k, k = 0 to 20, and converging at 2^-20, and a step from a Krylov solve that ended at its iteration limit; for the fixed point, relaxation 1/2 solving G(x) = 2 - x in one step where omega = 1 oscillates, the fixed point of cos within 1.02e-14 and Anderson taking fewer than half the plain steps, Anderson of depth 5 solving one 5 by 5 linear map in at most 6 iterations to within 2.1e-11 per element where the plain iteration takes more than 100 (no such bound is claimed in general), and Anderson stagnating on G(x, y) = (x - y, y - x) from (0, 1) as derived; for each solver, with the problem and x_0 scaled by 2^k (k = +-400, +-100 for Newton-Krylov), the returned x divided by 2^k equal bit for bit to the unscaled result, with the same outcome and iteration counts; and x placed over options.criteria.step_absolute_tolerance leaving each solver's criteria unchanged. Every tolerance and scalar parameter outside the numeric domain or its stated range, an unknown enumerator, x outside host memory or overlapping the report or work, and a preconditioner of another shape or memory space are refused with kInvalidArgument, kMemoryAccess or kShape before any callback or preconditioner application, with the report, work and x unchanged (one case per refusal). Limits: double and host memory only; no claim on convergence from an arbitrary start or on iteration counts beyond the stated tests.",
+      "status": "verified"
+    }
+  },
+  "commit": "e0216cebb66f0497938ac5411f9f515511598241",
+  "context": "CTX-K-NONLINEAR",
+  "context_hash": "6ea70d94bfaa8cb0cd4e6f3d168be6a37fe594eee71e3238246f9a87c716801c",
+  "evidence": {
+    "EVD-NONLINEAR-DEBUG-CLANG-4": {
+      "by": "claude",
+      "sources": [
+        "15eae88b982e970087cfdb0b24525421a99ebe6a239f62ba03d5af8c3cfedced"
+      ],
+      "tested_inputs": {
+        "kernels": "b6a20b558de2b3dcc62304b78c4e6e18ae3ff1211d4819d112f9cbac525497ac",
+        "kernels/algebra": "34a5a41688139d2a90acf0c057f9179dbd03c2f1bc459876fff7061a98bbbf20",
+        "kernels/algebra/nonlinear": "63d9d041a3fb28503d9a84ccbcd7b0951f736e0b52aac7c32c36a3a2595bdd87"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-NONLINEAR-DEBUG-GCC-4": {
+      "by": "claude",
+      "sources": [
+        "fdb37cd146f932bd716f71d8bde56e3f6d1fd888b8a52a5eaeefe741931f4989"
+      ],
+      "tested_inputs": {
+        "kernels": "b6a20b558de2b3dcc62304b78c4e6e18ae3ff1211d4819d112f9cbac525497ac",
+        "kernels/algebra": "34a5a41688139d2a90acf0c057f9179dbd03c2f1bc459876fff7061a98bbbf20",
+        "kernels/algebra/nonlinear": "63d9d041a3fb28503d9a84ccbcd7b0951f736e0b52aac7c32c36a3a2595bdd87"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-NONLINEAR-RELEASE-CLANG-4": {
+      "by": "claude",
+      "sources": [
+        "32f5400efd4a95219ad78107179930627f94e6b331f85985cfc945cc0eee88d7"
+      ],
+      "tested_inputs": {
+        "kernels": "b6a20b558de2b3dcc62304b78c4e6e18ae3ff1211d4819d112f9cbac525497ac",
+        "kernels/algebra": "34a5a41688139d2a90acf0c057f9179dbd03c2f1bc459876fff7061a98bbbf20",
+        "kernels/algebra/nonlinear": "63d9d041a3fb28503d9a84ccbcd7b0951f736e0b52aac7c32c36a3a2595bdd87"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-NONLINEAR-RELEASE-GCC-4": {
+      "by": "claude",
+      "sources": [
+        "729660b539e9e542d1475b1016b0e0a6cef6c920846fd24d99346e1962368703"
+      ],
+      "tested_inputs": {
+        "kernels": "b6a20b558de2b3dcc62304b78c4e6e18ae3ff1211d4819d112f9cbac525497ac",
+        "kernels/algebra": "34a5a41688139d2a90acf0c057f9179dbd03c2f1bc459876fff7061a98bbbf20",
+        "kernels/algebra/nonlinear": "63d9d041a3fb28503d9a84ccbcd7b0951f736e0b52aac7c32c36a3a2595bdd87"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-NONLINEAR-REVIEW-5": {
+      "by": "codex",
+      "sources": [
+        "487d4b75d9dbb1313b2f14aaac5ef81756f118f7f74569f200647cc3fe44b22e"
+      ],
+      "tested_inputs": {
+        "kernels/algebra/nonlinear": "63d9d041a3fb28503d9a84ccbcd7b0951f736e0b52aac7c32c36a3a2595bdd87"
+      },
+      "type": "review",
+      "verdict": "pass"
+    }
+  },
+  "exports": {
+    "kernels/algebra/nonlinear": "63d9d041a3fb28503d9a84ccbcd7b0951f736e0b52aac7c32c36a3a2595bdd87"
+  },
+  "gate": "M1",
+  "glued_at": "2026-12-29T13:54:02+00:00",
+  "implementer": "claude",
+  "input_exports": {
+    "CTX-K-ALGEBRA": "473f683899bbea1aefcea486370f37d7c7a9b5b47846576feb08449c0ccfe2a9",
+    "CTX-K-DIRECT": "ca1a102071392044d806c40aedcc9c8a1c5396a37f9dea16b28ff793bb8598ba",
+    "CTX-K-KRYLOV": "ba8843f4a44ac2591df8f5461c2eac5779e27ab975a1e098ed724323d6eef37f"
+  },
+  "manifest_hash": "e3bbd862f74643ab6c93d603312376124d94d7810bdef963bcac1bfabeb337d1",
+  "outputs": {
+    "kernels/algebra/nonlinear": "63d9d041a3fb28503d9a84ccbcd7b0951f736e0b52aac7c32c36a3a2595bdd87"
+  },
+  "overlaps": {}
+}
