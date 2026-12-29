@@ -1,0 +1,27 @@
+{
+  "module": "kernels.mesh",
+  "context": "CTX-K-MESH-ADAPT",
+  "headers": [
+    "imce/kernels/mesh/adapt_transfer.h",
+    "imce/kernels/mesh/tree_mesh.h",
+    "imce/kernels/mesh/bisection_mesh.h",
+    "imce/kernels/mesh/red_green_mesh.h"
+  ],
+  "types": [
+    "AdaptLimits",
+    "AdaptTransfer",
+    "HangingConstraint",
+    "TreeBoundaryFace",
+    "TreeMesh",
+    "BisectionMesh",
+    "RedGreenMesh"
+  ],
+  "functions": [
+    "ValidAdaptLimits",
+    "TransferVertexValues",
+    "TransferCellValues",
+    "MakeTreeMesh",
+    "MakeBisectionMesh",
+    "MakeRedGreenMesh"
+  ]
+}

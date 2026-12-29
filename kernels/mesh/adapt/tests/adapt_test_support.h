@@ -1,0 +1,308 @@
+// SPDX-License-Identifier: Apache-2.0
+// Helpers of the kernels.mesh.adapt tests, written independently of the
+// code under test: a pseudo-random generator, exact geometric predicates on
+// dyadic coordinates (scaled to integers, 128-bit products) and a
+// brute-force evaluator of continuous piecewise linear functions.
+#ifndef IMCE_KERNELS_MESH_ADAPT_TESTS_ADAPT_TEST_SUPPORT_H_
+#define IMCE_KERNELS_MESH_ADAPT_TESTS_ADAPT_TEST_SUPPORT_H_
+
+#include <array>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <optional>
+#include <span>
+#include <vector>
+
+#include "imce/foundation/core/types.h"
+#include "imce/kernels/mesh/shapes.h"
+#include "imce/kernels/mesh/unstructured_mesh.h"
+
+namespace imce::adapt_test {
+
+// A 64-bit linear congruential generator (Knuth's MMIX constants).
+class Lcg {
+ public:
+  explicit Lcg(std::uint64_t seed) : state_(seed) {}
+  std::uint64_t Next() {
+    state_ = state_ * 6364136223846793005ULL + 1442695040888963407ULL;
+    return state_ >> 11;
+  }
+  // Uniform in [0, 1).
+  double Uniform() { return static_cast<double>(Next()) * 0x1p-53; }
+  // True with probability 1 / n.
+  bool OneIn(std::uint64_t n) { return Next() % n == 0; }
+
+ private:
+  std::uint64_t state_;
+};
+
+// Marks, each with probability 1 / n.
+inline std::vector<std::uint8_t> RandomMarks(Lcg& rng, extent_t count,
+                                             std::uint64_t n) {
+  std::vector<std::uint8_t> marks(static_cast<std::size_t>(count), 0);
+  for (std::uint8_t& m : marks) {
+    m = rng.OneIn(n) ? 1 : 0;
+  }
+  return marks;
+}
+
+// 128-bit integers (a GCC and Clang extension) for exact predicates.
+__extension__ typedef __int128 Int;  // NOLINT(modernize-use-using)
+
+// The coordinate x times 2^32 as an integer; nullopt when that is not an
+// integer (the tests use dyadic coordinates of at most 32 fraction bits).
+inline std::optional<std::int64_t> Scaled(double x) {
+  const double s = std::ldexp(x, 32);
+  if (std::fabs(s) > 0x1p62 || s != std::floor(s)) {
+    return std::nullopt;
+  }
+  return static_cast<std::int64_t>(s);
+}
+
+template <std::size_t D>
+using IntPoint = std::array<Int, D>;
+
+template <std::size_t D>
+std::optional<IntPoint<D>> ScaledPoint(const GeometryPoint<D>& x) {
+  IntPoint<D> p{};
+  for (std::size_t a = 0; a < D; ++a) {
+    const std::optional<std::int64_t> s = Scaled(x[a]);
+    if (!s) {
+      return std::nullopt;
+    }
+    p[a] = *s;
+  }
+  return p;
+}
+
+// Whether p lies strictly inside the segment (a, b): collinear and strictly
+// between, exactly.
+template <std::size_t D>
+bool StrictlyInsideSegment(const IntPoint<D>& p, const IntPoint<D>& a,
+                           const IntPoint<D>& b) {
+  // p = a + t (b - a) with 0 < t < 1: every cross term vanishes and the
+  // projection is strictly between.
+  for (std::size_t i = 0; i < D; ++i) {
+    for (std::size_t j = i + 1; j < D; ++j) {
+      if ((p[i] - a[i]) * (b[j] - a[j]) != (p[j] - a[j]) * (b[i] - a[i])) {
+        return false;
+      }
+    }
+  }
+  Int dot = 0;
+  Int len = 0;
+  for (std::size_t i = 0; i < D; ++i) {
+    dot += (p[i] - a[i]) * (b[i] - a[i]);
+    len += (b[i] - a[i]) * (b[i] - a[i]);
+  }
+  return dot > 0 && dot < len;
+}
+
+inline Int Det3(const IntPoint<3>& u, const IntPoint<3>& v,
+                const IntPoint<3>& w) {
+  return u[0] * (v[1] * w[2] - v[2] * w[1]) -
+         u[1] * (v[0] * w[2] - v[2] * w[0]) +
+         u[2] * (v[0] * w[1] - v[1] * w[0]);
+}
+
+inline IntPoint<3> Minus(const IntPoint<3>& a, const IntPoint<3>& b) {
+  return {a[0] - b[0], a[1] - b[1], a[2] - b[2]};
+}
+
+inline IntPoint<3> Cross(const IntPoint<3>& u, const IntPoint<3>& v) {
+  return {u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2],
+          u[0] * v[1] - u[1] * v[0]};
+}
+
+inline Int Dot(const IntPoint<3>& u, const IntPoint<3>& v) {
+  return u[0] * v[0] + u[1] * v[1] + u[2] * v[2];
+}
+
+// Whether p lies strictly inside the triangle (a, b, c) in 3D (coplanar,
+// on the inner side of every edge). The scaled coordinates are below 2^36,
+// so the triple products stay below 2^111.
+inline bool StrictlyInsideTriangle(const IntPoint<3>& p, const IntPoint<3>& a,
+                                   const IntPoint<3>& b,
+                                   const IntPoint<3>& c) {
+  if (Det3(Minus(b, a), Minus(c, a), Minus(p, a)) != 0) {
+    return false;
+  }
+  const IntPoint<3> n = Cross(Minus(b, a), Minus(c, a));
+  return Dot(Cross(Minus(b, a), Minus(p, a)), n) > 0 &&
+         Dot(Cross(Minus(c, b), Minus(p, b)), n) > 0 &&
+         Dot(Cross(Minus(a, c), Minus(p, c)), n) > 0;
+}
+
+// The number of (vertex, cell) pairs in which the vertex lies strictly
+// inside an edge of the cell (or, in 3D, strictly inside a face): zero for
+// a conforming simplicial mesh. -1 when a coordinate is not dyadic enough.
+template <std::size_t D>
+extent_t NonConformities(const UnstructuredMesh<D>& m) {
+  std::vector<IntPoint<D>> x;
+  for (index_t v = 0; v < m.vertex_count(); ++v) {
+    const std::optional<IntPoint<D>> p = ScaledPoint<D>(m.Vertex(v));
+    if (!p) {
+      return -1;
+    }
+    x.push_back(*p);
+  }
+  const int n = CellVertexCount(m.cell_type());
+  extent_t bad = 0;
+  for (index_t c = 0; c < m.cell_count(); ++c) {
+    std::array<index_t, 4> cv{};
+    IntPoint<D> lo = x[static_cast<std::size_t>(m.CellVertex(c, 0))];
+    IntPoint<D> hi = lo;
+    for (int j = 0; j < n; ++j) {
+      cv[static_cast<std::size_t>(j)] = m.CellVertex(c, j);
+      for (std::size_t a = 0; a < D; ++a) {
+        const Int y = x[static_cast<std::size_t>(cv[static_cast<std::size_t>(j)])][a];
+        lo[a] = y < lo[a] ? y : lo[a];
+        hi[a] = y > hi[a] ? y : hi[a];
+      }
+    }
+    for (index_t v = 0; v < m.vertex_count(); ++v) {
+      const IntPoint<D>& p = x[static_cast<std::size_t>(v)];
+      bool in_box = true;
+      for (std::size_t a = 0; a < D; ++a) {
+        in_box = in_box && p[a] >= lo[a] && p[a] <= hi[a];
+      }
+      if (!in_box) {
+        continue;
+      }
+      for (int i = 0; i < n; ++i) {
+        for (int j = i + 1; j < n; ++j) {
+          if (StrictlyInsideSegment<D>(
+                  p, x[static_cast<std::size_t>(cv[static_cast<std::size_t>(i)])],
+                  x[static_cast<std::size_t>(cv[static_cast<std::size_t>(j)])])) {
+            ++bad;
+          }
+        }
+      }
+      if constexpr (D == 3) {
+        for (int k = 0; k < 4; ++k) {
+          std::array<IntPoint<3>, 3> f{};
+          int w = 0;
+          for (int j = 0; j < 4; ++j) {
+            if (j != k) {
+              f[static_cast<std::size_t>(w++)] =
+                  x[static_cast<std::size_t>(cv[static_cast<std::size_t>(j)])];
+            }
+          }
+          if (StrictlyInsideTriangle(p, f[0], f[1], f[2])) {
+            ++bad;
+          }
+        }
+      }
+    }
+  }
+  return bad;
+}
+
+// The barycentric coordinates of x in simplex c of m (solved by Cramer's
+// rule in the test).
+template <std::size_t D>
+std::array<double, D + 1> Barycentric(const UnstructuredMesh<D>& m, index_t c,
+                                      const GeometryPoint<D>& x) {
+  std::array<GeometryPoint<D>, D + 1> p{};
+  for (std::size_t j = 0; j <= D; ++j) {
+    p[j] = m.Vertex(m.CellVertex(c, static_cast<int>(j)));
+  }
+  std::array<double, D + 1> l{};
+  if constexpr (D == 1) {
+    l[1] = (x[0] - p[0][0]) / (p[1][0] - p[0][0]);
+  } else if constexpr (D == 2) {
+    const double det = (p[1][0] - p[0][0]) * (p[2][1] - p[0][1]) -
+                       (p[2][0] - p[0][0]) * (p[1][1] - p[0][1]);
+    l[1] = ((x[0] - p[0][0]) * (p[2][1] - p[0][1]) -
+            (p[2][0] - p[0][0]) * (x[1] - p[0][1])) /
+           det;
+    l[2] = ((p[1][0] - p[0][0]) * (x[1] - p[0][1]) -
+            (x[0] - p[0][0]) * (p[1][1] - p[0][1])) /
+           det;
+  } else {
+    const auto det3 = [](const GeometryPoint<3>& a, const GeometryPoint<3>& b,
+                         const GeometryPoint<3>& c3) {
+      return a[0] * (b[1] * c3[2] - b[2] * c3[1]) -
+             a[1] * (b[0] * c3[2] - b[2] * c3[0]) +
+             a[2] * (b[0] * c3[1] - b[1] * c3[0]);
+    };
+    const auto sub = [](const GeometryPoint<3>& a, const GeometryPoint<3>& b) {
+      return GeometryPoint<3>{a[0] - b[0], a[1] - b[1], a[2] - b[2]};
+    };
+    const GeometryPoint<3> e1 = sub(p[1], p[0]);
+    const GeometryPoint<3> e2 = sub(p[2], p[0]);
+    const GeometryPoint<3> e3 = sub(p[3], p[0]);
+    const GeometryPoint<3> r = sub(x, p[0]);
+    const double det = det3(e1, e2, e3);
+    l[1] = det3(r, e2, e3) / det;
+    l[2] = det3(e1, r, e3) / det;
+    l[3] = det3(e1, e2, r) / det;
+  }
+  double s = 0.0;
+  for (std::size_t j = 1; j <= D; ++j) {
+    s += l[j];
+  }
+  l[0] = 1.0 - s;
+  return l;
+}
+
+// The value at x of the continuous piecewise linear function with nodal
+// values u on m: interpolated in the first cell whose barycentric
+// coordinates are all at least -1e-12. NaN when no cell holds x.
+template <std::size_t D>
+double EvaluateP1(const UnstructuredMesh<D>& m, std::span<const double> u,
+                  const GeometryPoint<D>& x) {
+  for (index_t c = 0; c < m.cell_count(); ++c) {
+    const std::array<double, D + 1> l = Barycentric<D>(m, c, x);
+    bool inside = true;
+    for (const double t : l) {
+      inside = inside && t >= -1e-12;
+    }
+    if (inside) {
+      double s = 0.0;
+      for (std::size_t j = 0; j <= D; ++j) {
+        s += l[j] * u[static_cast<std::size_t>(
+                        m.CellVertex(c, static_cast<int>(j)))];
+      }
+      return s;
+    }
+  }
+  return std::nan("");
+}
+
+// The index of the first cell of m whose barycentric coordinates at x are
+// all at least -1e-12, or -1.
+template <std::size_t D>
+index_t CellHolding(const UnstructuredMesh<D>& m, const GeometryPoint<D>& x) {
+  for (index_t c = 0; c < m.cell_count(); ++c) {
+    const std::array<double, D + 1> l = Barycentric<D>(m, c, x);
+    bool inside = true;
+    for (const double t : l) {
+      inside = inside && t >= -1e-12;
+    }
+    if (inside) {
+      return c;
+    }
+  }
+  return -1;
+}
+
+// The total measure of the boundary facets of m.
+template <std::size_t D>
+double BoundaryMeasure(const UnstructuredMesh<D>& m) {
+  double s = 0.0;
+  for (const index_t f : m.BoundaryFacets()) {
+    const GeometryPoint<D> a = m.FacetAreaVector(f);
+    double n = 0.0;
+    for (const double y : a) {
+      n += y * y;
+    }
+    s += std::sqrt(n);
+  }
+  return s;
+}
+
+}  // namespace imce::adapt_test
+
+#endif  // IMCE_KERNELS_MESH_ADAPT_TESTS_ADAPT_TEST_SUPPORT_H_
