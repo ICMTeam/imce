@@ -2,116 +2,129 @@ kind: Claim
 id: CLM-PRECOND-METHODS
 context: CTX-K-PRECOND
 acceptance: A1
-statement: 'kernels/algebra/precondition provides, for float and double in host memory, eight
-  preconditioners, each a LinearOperator applying a matrix M ~ A^-1 for the Krylov
-  solvers (Apply with Transpose::kNo forms M x in a temporary and sets y = alpha M x +
-  beta y, y not read for beta = 0; with Transpose::kTranspose or kConjugateTranspose and
-  alpha != 0 on a non-empty problem it returns kInvalidArgument with y unchanged;
-  Diagonal writes M_ii). From a square CsrMatrix, of which it keeps its own copy or
-  factors: MakeJacobi (M = D^-1), MakeBlockJacobi (M = blockdiag(A_kk)^-1 over the
-  diagonal blocks of order s, 1 <= s <= 4096, the last one smaller, by dense LU with
-  partial pivoting), MakeSsor (M = omega (2 - omega) (D + omega U)^-1 D (D + omega
-  L)^-1, 0 < omega < 2), MakeIlu0 (ILU(0) by IKJ elimination on the pattern of A, M =
-  U^-1 L^-1), MakeIlut (Saad''s ILUT(tau, p), Algorithm 10.6, with the threshold tau
-  ||a_i||_2 and, of the strict lower and of the strict upper part of each row, the p
-  largest entries kept, ties to the smaller column), MakeIc0 (IC(0) of the symmetric
-  matrix the lower triangle of A defines, on its pattern, M = L^-T L^-1) and
-  MakeSparseApproximateInverse (each column of M on the pattern of the same column of A
-  minimises ||A m_j - e_j||_2, by Householder QR); and from any square host
-  LinearOperator, MakeChebyshev (M = p(A), 1 - lambda p(lambda) = T_k((theta - lambda) /
-  delta) / T_k(theta / delta) for the interval 0 < lambda_min < lambda_max, degree k
-  from 1 to 1024, applied by k steps of the Chebyshev iteration; for k >= 2 it reports
-  the memory its operator reads as its own and includes the operator''s check of the
-  scalar -1 it applies it with in its CheckScale). An empty matrix (order 0, a
-  default-constructed CsrMatrix included) gives an empty preconditioner with 0 entries.
-  Each is defined for the matrix class its header states, and otherwise the factory
-  returns kNumerical with PreconditionerReport naming the failure and the first row
-  (column for the approximate inverse): kZeroDiagonal (Jacobi, SSOR: a diagonal entry
-  zero or not stored), kZeroPivot (block Jacobi, ILU(0), ILUT: a pivot exactly zero or
-  not stored), kNonPositivePivot (IC(0)) and kRankDeficient (approximate inverse: a
-  Householder column norm exactly zero). The tests show, for float and double:
-  (imce.kernels.algebra.precondition.fixtures) on the 38 cases of
-  tests/precondition_cases.h (the eight preconditioners on nine fixtures of order 3 to
-  5), the matrix applied (its columns M e_j through Apply) is finite and within 2^-40
-  (double) or 2^-16 (float) times its largest entry of the exact M that
-  tests/references/precondition_cases.py computes from the definitions in rational
-  arithmetic (standard library only, no IMCE code;
-  imce.kernels.algebra.precondition.cases recomputes them and requires the committed
-  header to be its output), the cases including ILU(0), ILUT and IC(0) that drop fill
-  and ILU(0) and IC(0) of a tridiagonal matrix, ILUT(0, 4), one-block block Jacobi and
-  the approximate inverse of a matrix whose inverse has its pattern, which the script
-  shows equal to A^-1, a block Jacobi case whose first block has a zero leading pivot
-  (so it needs the row exchange) and IC(0) of a matrix whose upper triangle differs from
-  its lower one (equal, as the script shows, to IC(0) of the symmetric matrix); the
-  report says kNone, row -1 and the stored entries the script counts; where the script
-  marks M symmetric (Jacobi, block Jacobi, SSOR and Chebyshev on symmetric fixtures,
-  IC(0)) the applied matrix is symmetric within the same bound (2^-40 or 2^-16 times the
-  largest entry of the exact M); Diagonal matches the diagonal of the exact M within
-  that bound; Apply(kNo, 2, x, -1, y) is 2 M x - y and beta = 0 ignores a y of NaN; two
-  preconditioners of the same matrix apply bit for bit alike, block order 1 bit for bit
-  as Jacobi; overwriting the matrix values after the factory leaves the applied matrix
-  bit for bit unchanged; and an empty matrix, made with one offset or
-  default-constructed, gives every preconditioner of order 0 (the report kNone, row -1,
-  0 entries) whose empty Apply and Diagonal succeed. In the ILUT cases every magnitude
-  compared with the drop threshold differs from it by a factor of at least 1.02, every
-  kept magnitude at the cut of the p largest exceeds the first dropped one by that
-  factor, and no entry cancels to zero (the script checks it exactly), except exactly
-  two ties at the cut between unchanged entries of A (F1 row 0 with tau = 0, p = 1; F4
-  row 1 with tau = 1/8, p = 1), which the script enumerates and where the smaller column
-  is kept. (imce.kernels.algebra.precondition.failures) each failure by name with its
-  row on small integer matrices: a stored zero and a missing diagonal for Jacobi and
-  SSOR, the first of two such rows reported; a singular block and a block with a zero
-  first column for block Jacobi; [[1, 1], [1, 1]] and a missing or zero first diagonal
-  for ILU(0); [[1, 1], [1, 1]] and a missing diagonal no fill reaches for ILUT; a
-  negative, a zero and a missing pivot and a_00 = -1 for IC(0); a zero column and a
-  rank-1 column problem for the approximate inverse; each with entries 0, and each call
-  repeated with no report returning the same status (code and message).
-  (imce.kernels.algebra.precondition.refusals) each refusal by its own call, with (for
-  the CSR factories) the complete report and the matrix values (bit patterns) unchanged:
-  a matrix that is not square for every CSR factory (kShape); block orders 0, -1 and
-  4097; omega 0, -0, 2, 5/2, -1, NaN, +-infinity, the smallest subnormal, 2^-501 and
-  2^501 (float 2^-61, 2^61); drop tolerances -1, minus the lower domain edge, NaN,
-  +-infinity, the smallest subnormal and outside the domain, and a fill of -1; for
-  Chebyshev an operator in device memory (kMemoryAccess) or not square (kShape),
-  lambda_min 0, -0, -1, NaN, +-infinity or outside the domain, lambda_max equal to or
-  below lambda_min, NaN, infinite or outside the domain, and degrees 0, -1 and 1025
-  (kInvalidArgument); the edges accepted (block orders 1 and 4096; omega at the lower
-  domain edge, 1 and the largest value below 2; tolerances 0, -0 and the domain edges;
-  fills 0 and the largest int64; Chebyshev bounds at the domain edges, degrees 1 and
-  1024); the constants kMaxBlockJacobiSize = 4096 and kMaxChebyshevDegree = 1024; a
-  failure of Chebyshev''s operator returned unchanged by Apply with y unchanged;
-  (imce.kernels.algebra.precondition.chebyshev_operator) with degree 2 over a dense
-  operator viewing diag(1, 2), Apply with y and Diagonal with d on the matrix''s memory
-  and a Krylov solve with x there and the preconditioner on the left refused
-  (kInvalidArgument) with that memory bit for bit unchanged, and over A = 2 (2^e B + 0
-  B) + 0 B, B = 2^-e I (e = 500 double, 60 float), CheckScale, Apply and the composite I
-  + M refused (kInvalidArgument) with y unchanged, all three succeeding with degree 1;
-  and the refused transpose for every preconditioner, with alpha = 0 still giving y =
-  beta y. A matrix outside host memory, which the CSR factories refuse with
-  kMemoryAccess, cannot be made in the recorded builds and is not tested.
-  (imce.kernels.algebra.precondition.iterations) the iteration counts on two reference
-  problems of order 256 (the 16 x 16 five-point Laplacian plus diag(4 (i mod 5)),
-  symmetric positive definite, P1; the same with a centred convection difference, west
-  -3/2 and east -1/2, P2), in double from x = 0 with b = A x* exact, x*_i = 1 + (i mod
-  3), to tau_r = 1e-10: PCG with a left preconditioner on P1, none 25, Jacobi 17, block
-  Jacobi (s = 16) 13, SSOR omega = 1 7, omega = 3/2 11, IC(0) 7, Chebyshev of degree 4
-  on [4 - 4 cos(pi / 17), 24] 23; GMRES(30) with a right preconditioner on P2, none 26,
-  Jacobi 18, block Jacobi (s = 16) 13, SSOR omega = 1 8, ILU(0) 8, ILUT(1e-2, 5) 8,
-  approximate inverse 10; each solve converged with a true residual, evaluated by the
-  test in long double, of at most theta (1 + 2^-20) + 7 u S (theta = 1e-10 ||b||_2, u =
-  2^-53, S = || |A| |x| + |b| ||_2), and every preconditioner taking fewer iterations
-  than none. The counts are those the test observed when it was written and checks
-  unchanged: a recorded measurement, not an independent reference. The public headers
-  compile with exceptions disabled (imce.kernels.algebra.precondition.no_exceptions) and
-  Doxygen reports no warning for them (imce.kernels.algebra.precondition.docs). These
-  pass in the full build and ctest of cpu-debug and cpu-release with g++-15 and
-  clang++-21 on the remote test host, which include the repository''s clang-format,
-  clang-tidy and SPDX checks. Nothing is claimed about device memory, transposed
-  application, iteration counts of other problems or precisions, the cost of a
-  preconditioner, or where an intermediate overflows or underflows (docs/OS.md, Numeric
-  domain); the zero tests are exact, so a tiny pivot is not refused; the tests are what
-  these cases show, not a proof that no other input is mishandled.'
-status: proposed
+statement: 'kernels/algebra/precondition provides, for float and double in host
+  memory, eight preconditioners, each a LinearOperator applying a matrix M ~ A^-1
+  for the Krylov solvers (Apply with Transpose::kNo forms M x in a temporary and
+  sets y = alpha M x + beta y, y not read for beta = 0; with Transpose::kTranspose
+  or kConjugateTranspose and alpha != 0 on a non-empty problem it returns kInvalidArgument
+  with y unchanged; Diagonal writes M_ii). From a square CsrMatrix, of which it
+  keeps its own copy or factors: MakeJacobi (M = D^-1), MakeBlockJacobi (M = blockdiag(A_kk)^-1
+  over the diagonal blocks of order s, 1 <= s <= 4096, the last one smaller, by
+  dense LU with partial pivoting), MakeSsor (M = omega (2 - omega) (D + omega U)^-1
+  D (D + omega L)^-1, 0 < omega < 2), MakeIlu0 (ILU(0) by IKJ elimination on the
+  pattern of A, M = U^-1 L^-1), MakeIlut (Saad''s ILUT(tau, p), Algorithm 10.6,
+  with the threshold tau ||a_i||_2 and, of the strict lower and of the strict upper
+  part of each row, the p largest entries kept, ties to the smaller column), MakeIc0
+  (IC(0) of the symmetric matrix the lower triangle of A defines, on its pattern,
+  M = L^-T L^-1) and MakeSparseApproximateInverse (each column of M on the pattern
+  of the same column of A minimises ||A m_j - e_j||_2, by Householder QR); and from
+  any square host LinearOperator, MakeChebyshev (M = p(A), 1 - lambda p(lambda)
+  = T_k((theta - lambda) / delta) / T_k(theta / delta) for the interval 0 < lambda_min
+  < lambda_max, degree k from 1 to 1024, applied by k steps of the Chebyshev iteration;
+  for k >= 2 it reports the memory its operator reads as its own and includes the
+  operator''s check of the scalar -1 it applies it with in its CheckScale). An empty
+  matrix (order 0, a default-constructed CsrMatrix included) gives an empty preconditioner
+  with 0 entries. Each is defined for the matrix class its header states, and otherwise
+  the factory returns kNumerical with PreconditionerReport naming the failure and
+  the first row (column for the approximate inverse): kZeroDiagonal (Jacobi, SSOR:
+  a diagonal entry zero or not stored), kZeroPivot (block Jacobi, ILU(0), ILUT:
+  a pivot exactly zero or not stored), kNonPositivePivot (IC(0)) and kRankDeficient
+  (approximate inverse: a Householder column norm exactly zero). The tests show,
+  for float and double: (imce.kernels.algebra.precondition.fixtures) on the 38 cases
+  of tests/precondition_cases.h (the eight preconditioners on nine fixtures of order
+  3 to 5), the matrix applied (its columns M e_j through Apply) is finite and within
+  2^-40 (double) or 2^-16 (float) times its largest entry of the exact M that tests/references/precondition_cases.py
+  computes from the definitions in rational arithmetic (standard library only, no
+  IMCE code; imce.kernels.algebra.precondition.cases recomputes them and requires
+  the committed header to be its output), the cases including ILU(0), ILUT and IC(0)
+  that drop fill and ILU(0) and IC(0) of a tridiagonal matrix, ILUT(0, 4), one-block
+  block Jacobi and the approximate inverse of a matrix whose inverse has its pattern,
+  which the script shows equal to A^-1, a block Jacobi case whose first block has
+  a zero leading pivot (so it needs the row exchange) and IC(0) of a matrix whose
+  upper triangle differs from its lower one (equal, as the script shows, to IC(0)
+  of the symmetric matrix); the report says kNone, row -1 and the stored entries
+  the script counts; where the script marks M symmetric (Jacobi, block Jacobi, SSOR
+  and Chebyshev on symmetric fixtures, IC(0)) the applied matrix is symmetric within
+  the same bound (2^-40 or 2^-16 times the largest entry of the exact M); Diagonal
+  matches the diagonal of the exact M within that bound; Apply(kNo, 2, x, -1, y)
+  is 2 M x - y and beta = 0 ignores a y of NaN; two preconditioners of the same
+  matrix apply bit for bit alike, block order 1 bit for bit as Jacobi; overwriting
+  the matrix values after the factory leaves the applied matrix bit for bit unchanged;
+  and an empty matrix, made with one offset or default-constructed, gives every
+  preconditioner of order 0 (the report kNone, row -1, 0 entries) whose empty Apply
+  and Diagonal succeed. In the ILUT cases every magnitude compared with the drop
+  threshold differs from it by a factor of at least 1.02, every kept magnitude at
+  the cut of the p largest exceeds the first dropped one by that factor, and no
+  entry cancels to zero (the script checks it exactly), except exactly two ties
+  at the cut between unchanged entries of A (F1 row 0 with tau = 0, p = 1; F4 row
+  1 with tau = 1/8, p = 1), which the script enumerates and where the smaller column
+  is kept. (imce.kernels.algebra.precondition.failures) each failure by name with
+  its row on small integer matrices: a stored zero and a missing diagonal for Jacobi
+  and SSOR, the first of two such rows reported; a singular block and a block with
+  a zero first column for block Jacobi; [[1, 1], [1, 1]] and a missing or zero first
+  diagonal for ILU(0); [[1, 1], [1, 1]] and a missing diagonal no fill reaches for
+  ILUT; a negative, a zero and a missing pivot and a_00 = -1 for IC(0); a zero column
+  and a rank-1 column problem for the approximate inverse; each with entries 0,
+  and each call repeated with no report returning the same status (code and message).
+  (imce.kernels.algebra.precondition.refusals) each refusal by its own call, with
+  (for the CSR factories) the complete report and the matrix values (bit patterns)
+  unchanged: a matrix that is not square for every CSR factory (kShape); block orders
+  0, -1 and 4097; omega 0, -0, 2, 5/2, -1, NaN, +-infinity, the smallest subnormal,
+  2^-501 and 2^501 (float 2^-61, 2^61); drop tolerances -1, minus the lower domain
+  edge, NaN, +-infinity, the smallest subnormal and outside the domain, and a fill
+  of -1; for Chebyshev an operator in device memory (kMemoryAccess) or not square
+  (kShape), lambda_min 0, -0, -1, NaN, +-infinity or outside the domain, lambda_max
+  equal to or below lambda_min, NaN, infinite or outside the domain, and degrees
+  0, -1 and 1025 (kInvalidArgument); the edges accepted (block orders 1 and 4096;
+  omega at the lower domain edge, 1 and the largest value below 2; tolerances 0,
+  -0 and the domain edges; fills 0 and the largest int64; Chebyshev bounds at the
+  domain edges, degrees 1 and 1024); the constants kMaxBlockJacobiSize = 4096 and
+  kMaxChebyshevDegree = 1024; a failure of Chebyshev''s operator returned unchanged
+  by Apply with y unchanged; (imce.kernels.algebra.precondition.chebyshev_operator)
+  with degree 2 over a dense operator viewing diag(1, 2), Apply with y and Diagonal
+  with d on the matrix''s memory and a Krylov solve with x there and the preconditioner
+  on the left refused (kInvalidArgument) with that memory bit for bit unchanged,
+  and over A = 2 (2^e B + 0 B) + 0 B, B = 2^-e I (e = 500 double, 60 float), CheckScale,
+  Apply and the composite I + M refused (kInvalidArgument) with y unchanged, all
+  three succeeding with degree 1; and the refused transpose for every preconditioner,
+  with alpha = 0 still giving y = beta y. A matrix outside host memory, which the
+  CSR factories refuse with kMemoryAccess, cannot be made in the recorded builds
+  and is not tested. (imce.kernels.algebra.precondition.iterations) the iteration
+  counts on two reference problems of order 256 (the 16 x 16 five-point Laplacian
+  plus diag(4 (i mod 5)), symmetric positive definite, P1; the same with a centred
+  convection difference, west -3/2 and east -1/2, P2), in double from x = 0 with
+  b = A x* exact, x*_i = 1 + (i mod 3), to tau_r = 1e-10: PCG with a left preconditioner
+  on P1, none 25, Jacobi 17, block Jacobi (s = 16) 13, SSOR omega = 1 7, omega =
+  3/2 11, IC(0) 7, Chebyshev of degree 4 on [4 - 4 cos(pi / 17), 24] 23; GMRES(30)
+  with a right preconditioner on P2, none 26, Jacobi 18, block Jacobi (s = 16) 13,
+  SSOR omega = 1 8, ILU(0) 8, ILUT(1e-2, 5) 8, approximate inverse 10; each solve
+  converged with a true residual, evaluated by the test in long double, of at most
+  theta (1 + 2^-20) + 7 u S (theta = 1e-10 ||b||_2, u = 2^-53, S = || |A| |x| +
+  |b| ||_2), and every preconditioner taking fewer iterations than none. The counts
+  are those the test observed when it was written and checks unchanged: a recorded
+  measurement, not an independent reference. The public headers compile with exceptions
+  disabled (imce.kernels.algebra.precondition.no_exceptions) and Doxygen reports
+  no warning for them (imce.kernels.algebra.precondition.docs). These pass in the
+  full build and ctest of cpu-debug and cpu-release with g++-15 and clang++-21 on
+  the remote test host, which include the repository''s clang-format, clang-tidy
+  and SPDX checks. Nothing is claimed about device memory, transposed application,
+  iteration counts of other problems or precisions, the cost of a preconditioner,
+  or where an intermediate overflows or underflows (docs/OS.md, Numeric domain);
+  the zero tests are exact, so a tiny pivot is not refused; the tests are what these
+  cases show, not a proof that no other input is mishandled.'
+status: verified
 inputs:
 - kernels/algebra/precondition
-evidence: []
+evidence:
+- EVD-PRECOND-DEBUG-GCC-1
+- EVD-PRECOND-DEBUG-CLANG-1
+- EVD-PRECOND-RELEASE-GCC-1
+- EVD-PRECOND-RELEASE-CLANG-1
+- EVD-PRECOND-REVIEW-2
+input_hashes:
+  claim: 61009397786848efa38a3930dfa1f0ac1939d0c0dea25250f731116854dd44ae
+  kernels: 58065280656d9a9ee0e1cbe3f03dc55eebd9031ad63f195a875a225aece78a7a
+  kernels/algebra: eccce94f92723491c9c49eb148e649794ae1a65f9f291c472f267498dc26c4e9
+  kernels/algebra/precondition: 2d659c91308f5f1435a24987301b9e50865d42cbed7af74b9fa5c0682ff35286
+sealed_at: '2026-12-29T18:13:46+00:00'
+sealed_commit: e6263612f24d858f6f672d0bfe0937258a53c98a

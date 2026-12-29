@@ -5,3 +5,4 @@
 {"commit": "4dd9635837a35258a72c0649f77a1aa2a34b31b3", "context": "CTX-K-PRECOND", "event": "evidence:pass", "note": "EVD-PRECOND-DEBUG-CLANG-1 test by claude", "time": "2026-12-29T17:22:28+00:00"}
 {"commit": "b1bcad6106c94b2d77152c7a1f79f9d375b2be73", "context": "CTX-K-PRECOND", "event": "evidence:pass", "note": "EVD-PRECOND-RELEASE-GCC-1 test by claude", "time": "2026-12-29T17:44:49+00:00"}
 {"commit": "ecd09e3b96be7cbd8dd15df41a35afa3222972b4", "context": "CTX-K-PRECOND", "event": "evidence:pass", "note": "EVD-PRECOND-RELEASE-CLANG-1 test by claude", "time": "2026-12-29T18:12:16+00:00"}
+{"commit": "e6263612f24d858f6f672d0bfe0937258a53c98a", "context": "CTX-K-PRECOND", "event": "claim:seal", "note": "CLM-PRECOND-METHODS", "time": "2026-12-29T18:13:46+00:00"}
