@@ -5,3 +5,4 @@
 {"commit": "9c264ac24a5e76941b78acc1727927fc3ccc00c4", "context": "CTX-K-NONLINEAR", "event": "evidence:pass", "note": "EVD-NONLINEAR-REVIEW-3 review by codex", "time": "2026-12-29T10:41:03+00:00"}
 {"commit": "fd6dc698a8d41e92e80ac7e9f8cad0de3e884e4d", "context": "CTX-K-NONLINEAR", "event": "evidence:fail", "note": "EVD-NONLINEAR-DEBUG-GCC-1 test by claude", "time": "2026-12-29T10:41:44+00:00"}
 {"commit": "b22939b6d2fd449da0dbe9d6ffc8dcee1ec89f3a", "context": "CTX-K-NONLINEAR", "event": "evidence:fail", "note": "EVD-NONLINEAR-DEBUG-CLANG-1 test by claude", "time": "2026-12-29T10:42:20+00:00"}
+{"commit": "2f883f6de51b6d41f5cfe498cb149c5d6aed63f4", "context": "CTX-K-NONLINEAR", "event": "evidence:fail", "note": "EVD-NONLINEAR-DEBUG-GCC-2 test by claude", "time": "2026-12-29T11:34:03+00:00"}
