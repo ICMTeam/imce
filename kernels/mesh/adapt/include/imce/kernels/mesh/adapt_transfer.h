@@ -23,6 +23,8 @@
  * A mesh that does not provide cell rows leaves them empty and
  * TransferCellValues() refuses it with ErrorCode::kInvalidState.
  *
+ * The old and the new values may share storage (overlapping spans): the
+ * new values are computed into a temporary vector and copied at the end.
  * Every function here lives on the host. The storage is std::vector;
  * a failure to allocate it terminates the program.
  * @ingroup imce_kernels
@@ -30,12 +32,14 @@
 #ifndef IMCE_KERNELS_MESH_ADAPT_TRANSFER_H_
 #define IMCE_KERNELS_MESH_ADAPT_TRANSFER_H_
 
+#include <cmath>
 #include <cstddef>
 #include <span>
 #include <vector>
 
 #include "imce/foundation/core/status.h"
 #include "imce/foundation/core/types.h"
+#include "imce/kernels/mesh/shapes.h"
 
 namespace imce {
 
@@ -124,7 +128,8 @@ namespace internal_kernels_adapt_transfer {
  * @param[in] in Old values.
  * @param[out] out New values.
  * @return kShape when the sizes do not agree, kIndex for a source outside
- *   `in`; `out` is written only when the call succeeds.
+ *   `in`; `out` is written only when the call succeeds, after every row
+ *   is computed (so `in` and `out` may overlap).
  */
 [[nodiscard]] inline Status ApplyRows(std::span<const extent_t> offsets,
                                       std::span<const index_t> sources,
@@ -148,15 +153,42 @@ namespace internal_kernels_adapt_transfer {
                     "old values");
     }
   }
+  std::vector<double> values(out.size());
   for (std::size_t i = 0; i < out.size(); ++i) {
     double v = 0.0;
     for (auto k = static_cast<std::size_t>(offsets[i]);
          k < static_cast<std::size_t>(offsets[i + 1]); ++k) {
       v += weights[k] * in[static_cast<std::size_t>(sources[k])];
     }
-    out[i] = v;
+    values[i] = v;
+  }
+  for (std::size_t i = 0; i < out.size(); ++i) {
+    out[i] = values[i];
   }
   return Status{};
+}
+
+/**
+ * @brief The position of a point z of the edge from a to b: the fraction
+ *   @f$(z_k - a_k) / (b_k - a_k)@f$ on the first axis k of largest
+ *   @f$|b_k - a_k|@f$ (exactly 1/2 when z is the exact midpoint).
+ * @tparam D The dimension.
+ * @param[in] a The first end.
+ * @param[in] b The other end, distinct from a.
+ * @param[in] z The point.
+ * @return The fraction.
+ */
+template <std::size_t D>
+[[nodiscard]] inline double EdgeFraction(const GeometryPoint<D>& a,
+                                         const GeometryPoint<D>& b,
+                                         const GeometryPoint<D>& z) noexcept {
+  std::size_t k = 0;
+  for (std::size_t i = 1; i < D; ++i) {
+    if (std::fabs(b[i] - a[i]) > std::fabs(b[k] - a[k])) {
+      k = i;
+    }
+  }
+  return (z[k] - a[k]) / (b[k] - a[k]);
 }
 
 }  // namespace internal_kernels_adapt_transfer

@@ -27,7 +27,11 @@
  * both with the tag @f$k - 1@f$, or @f$D@f$ when @f$k = 1@f$. In 2D this is
  * newest-vertex bisection: the refinement edge of a child is the edge
  * opposite its newest vertex. The initial simplices list the vertices of
- * their cell in increasing vertex index with the tag @f$D@f$; for the box
+ * their cell in increasing vertex index with the tag @f$D@f$. The cells of
+ * the initial mesh must form a conforming simplicial complex (two cells
+ * meet in a common vertex, edge or face, or not at all); this
+ * precondition is not checked (MakeUnstructuredMesh() does not require
+ * it), and the conformity statements below assume it. For the box
  * meshes of MakeBoxMesh() (vertex numbers increasing along each Kuhn path)
  * the refinement edge of every initial tetrahedron is its cube's main
  * diagonal and of every triangle its square's diagonal.
@@ -49,24 +53,41 @@
  * the midpoint of its refinement edge and every leaf around that edge is
  * among them). One call removes the vertices that qualify when it starts.
  *
+ * **Position of a midpoint.** The rounded midpoint z of the edge from
+ * @f$a@f$ to @f$b@f$ (its ends in increasing vertex index) has the
+ * fraction @f$t = (z_k - a_k)/(b_k - a_k)@f$ on the first axis k of largest
+ * @f$|b_k - a_k|@f$; @f$t = 1/2@f$ exactly when z is the exact midpoint
+ * (for instance for dyadic coordinates of bounded precision), and Refine()
+ * refuses a bisection whose @f$t@f$ is not strictly between 0 and 1 (an
+ * edge too short for its rounded midpoint to lie strictly inside).
+ *
  * **Transfer.** On refinement an old vertex keeps its value and a new
- * vertex receives the mean of the values at the ends of the edge it
- * bisects, expressed in old vertices: on each old leaf the old continuous
- * piecewise linear function is linear, so the new function equals it. A
- * new leaf receives the value of the old leaf that contains it. On
- * coarsening a kept vertex keeps its value; a restored parent receives
- * the mean of its two children's values (weights @f$1/2@f$, the children's
- * measures over the parent's: bisection at the midpoint halves the
- * measure), which conserves the integral.
+ * vertex z receives @f$(1 - t) u_a + t u_b@f$ of the values at the ends
+ * of the edge it bisects, expressed in old vertices: the value of the old
+ * continuous piecewise linear function (linear on each old leaf) at the
+ * point @f$(1 - t) a + t b@f$ of the edge. That point is z when z lies on
+ * the edge (always in 1D, and when z is the exact midpoint); otherwise
+ * rounding on the other axes puts z off the edge by about an ulp of its
+ * coordinates.
+ * A new leaf receives the value of the old leaf that contains it. On
+ * coarsening a kept vertex keeps its value; a restored parent with
+ * refinement edge @f$x_0 x_k@f$ receives @f$t\,q_0 + (1 - t)\,q_1@f$ of
+ * the values of its children 0 and 1, with @f$t@f$ the fraction of its
+ * midpoint from @f$x_0@f$ to @f$x_k@f$: the children's measures over the
+ * parent's when z lies on the edge (@f$1/2@f$ for an exact midpoint), so
+ * the integral is conserved up to the rounding of t.
  *
  * **Refusals.** MakeBisectionMesh() refuses a mesh of quadrilaterals or
  * hexahedra with ErrorCode::kUnsupported, an empty one with
  * ErrorCode::kShape and limits outside their ranges with
  * ErrorCode::kInvalidArgument; Refine() refuses a bisection beyond
  * AdaptLimits::max_level and more cells or vertices than
- * AdaptLimits::max_entities with ErrorCode::kOverflow, leaving the mesh
- * unchanged. Storage is std::vector and std::map (a failure to allocate
- * terminates). Everything lives on the host.
+ * AdaptLimits::max_entities with ErrorCode::kOverflow, and a bisection
+ * whose midpoint fraction is not strictly between 0 and 1, or a result
+ * that MakeUnstructuredMesh() refuses (a degenerate cell), with
+ * ErrorCode::kNumerical, leaving the mesh unchanged; so Mesh() succeeds
+ * after every successful Refine(). Storage is std::vector and std::map (a
+ * failure to allocate terminates). Everything lives on the host.
  * @ingroup imce_kernels
  */
 #ifndef IMCE_KERNELS_MESH_BISECTION_MESH_H_
@@ -118,20 +139,21 @@ using Edge = std::pair<index_t, index_t>;
 /// A sparse row: (source, weight) sorted by source.
 using Row = std::vector<std::pair<index_t, double>>;
 
-/// @return 0.5 x + 0.5 y for sorted rows x and y.
-[[nodiscard]] inline Row HalfSum(const Row& x, const Row& y) noexcept {
+/// @return wx x + wy y for sorted rows x and y.
+[[nodiscard]] inline Row WeightedSum(const Row& x, double wx, const Row& y,
+                                     double wy) noexcept {
   Row out;
   std::size_t i = 0;
   std::size_t j = 0;
   while (i < x.size() || j < y.size()) {
     if (j == y.size() || (i < x.size() && x[i].first < y[j].first)) {
-      out.emplace_back(x[i].first, 0.5 * x[i].second);
+      out.emplace_back(x[i].first, wx * x[i].second);
       ++i;
     } else if (i == x.size() || y[j].first < x[i].first) {
-      out.emplace_back(y[j].first, 0.5 * y[j].second);
+      out.emplace_back(y[j].first, wy * y[j].second);
       ++j;
     } else {
-      out.emplace_back(x[i].first, (0.5 * x[i].second) + (0.5 * y[j].second));
+      out.emplace_back(x[i].first, (wx * x[i].second) + (wy * y[j].second));
       ++i;
       ++j;
     }
@@ -246,7 +268,9 @@ class BisectionMesh {
    *   entries, ErrorCode::kOverflow ("maximum level") when a marked leaf or
    *   a leaf the closure must bisect is at limits().max_level,
    *   ErrorCode::kOverflow when the cells or vertices would exceed
-   *   limits().max_entities; a refused call changes nothing.
+   *   limits().max_entities, ErrorCode::kNumerical when a bisection's
+   *   midpoint fraction is not strictly between 0 and 1 or a refined cell
+   *   is degenerate; a refused call changes nothing.
    */
   [[nodiscard]] Status Refine(std::span<const std::uint8_t> marks,
                               AdaptTransfer* transfer = nullptr) noexcept;
@@ -330,12 +354,12 @@ struct BisectionAccess {
     return out;
   }
 
-  /// Bisects simplex e of m (working state); returns false at the level
-  /// limit.
-  [[nodiscard]] static bool Bisect(Mesh& m, index_t e) noexcept {
+  /// Bisects simplex e of m (working state); refuses as Refine().
+  [[nodiscard]] static Status Bisect(Mesh& m, index_t e) noexcept {
     Simplex p = m.simplices_[static_cast<std::size_t>(e)];
     if (p.level >= m.limits_.max_level) {
-      return false;
+      return Status(ErrorCode::kOverflow,
+                    "a leaf to bisect is at the maximum level");
     }
     const auto k = static_cast<std::size_t>(p.tag);
     const Edge edge = MakeEdge(p.v[0], p.v[k]);
@@ -348,6 +372,14 @@ struct BisectionAccess {
           m.coordinates_[static_cast<std::size_t>(p.v[k])];
       for (std::size_t i = 0; i < Dim; ++i) {
         z[i] = (a[i] + b[i]) * 0.5;
+      }
+      const double t =
+          internal_kernels_adapt_transfer::EdgeFraction<Dim>(a, b, z);
+      const bool inside = t > 0.0 && t < 1.0;  // false for NaN
+      if (!inside) {
+        return Status(ErrorCode::kNumerical,
+                      "an edge is too short for its rounded midpoint to lie "
+                      "inside it");
       }
       m.coordinates_.push_back(z);
       m.vertex_edge_.push_back(edge);
@@ -377,7 +409,7 @@ struct BisectionAccess {
     m.simplices_[static_cast<std::size_t>(e)].mid = z;
     m.simplices_.push_back(c0);
     m.simplices_.push_back(c1);
-    return true;
+    return Status{};
   }
 
   /// Whether leaf e has an edge whose midpoint is a vertex.
@@ -396,11 +428,12 @@ struct BisectionAccess {
   /// Bisects the marked leaves and closes; refuses as Refine().
   [[nodiscard]] static Status Close(
       Mesh& m, std::span<const std::uint8_t> marks) noexcept {
-    Status level(ErrorCode::kOverflow,
-                 "a leaf to bisect is at the maximum level");
     for (std::size_t c = 0; c < marks.size(); ++c) {
-      if (marks[c] != 0 && !Bisect(m, m.leaves_[c])) {
-        return level;
+      if (marks[c] != 0) {
+        Status s = Bisect(m, m.leaves_[c]);
+        if (!s.ok()) {
+          return s;
+        }
       }
     }
     bool changed = true;
@@ -415,8 +448,9 @@ struct BisectionAccess {
       }
       for (const index_t e : m.leaves_) {
         if (Hanging(m, e)) {
-          if (!Bisect(m, e)) {
-            return level;
+          Status s = Bisect(m, e);
+          if (!s.ok()) {
+            return s;
           }
           changed = true;
         }
@@ -438,8 +472,12 @@ struct BisectionAccess {
         rows[v] = Row{{static_cast<index_t>(v), 1.0}};
       } else {
         const Edge& e = m.vertex_edge_[v];
-        rows[v] = HalfSum(rows[static_cast<std::size_t>(e.first)],
-                          rows[static_cast<std::size_t>(e.second)]);
+        const double t = internal_kernels_adapt_transfer::EdgeFraction<Dim>(
+            m.coordinates_[static_cast<std::size_t>(e.first)],
+            m.coordinates_[static_cast<std::size_t>(e.second)],
+            m.coordinates_[v]);
+        rows[v] = WeightedSum(rows[static_cast<std::size_t>(e.first)], 1.0 - t,
+                              rows[static_cast<std::size_t>(e.second)], t);
       }
       for (const auto& [s, w] : rows[v]) {
         t.vertex_sources.push_back(s);
@@ -611,10 +649,18 @@ struct BisectionAccess {
           gone[static_cast<std::size_t>(
               old.simplices_[static_cast<std::size_t>(s.parent)].mid)] != 0;
       t.cell_sources.push_back(c);
-      t.cell_weights.push_back(merged ? 0.5 : 1.0);
       if (merged) {
+        // Child 0 holds x0: its share is the fraction of z from x0 to xk.
+        const Simplex& p = old.simplices_[static_cast<std::size_t>(s.parent)];
+        const double f = internal_kernels_adapt_transfer::EdgeFraction<Dim>(
+            old.Vertex(p.v[0]),
+            old.Vertex(p.v[static_cast<std::size_t>(p.tag)]),
+            old.Vertex(p.mid));
+        t.cell_weights.push_back(f);
         t.cell_sources.push_back(c + 1);
-        t.cell_weights.push_back(0.5);
+        t.cell_weights.push_back(1.0 - f);
+      } else {
+        t.cell_weights.push_back(1.0);
       }
       c += merged ? 2 : 1;
       t.cell_offsets.push_back(static_cast<extent_t>(t.cell_sources.size()));
@@ -638,6 +684,9 @@ Status BisectionMesh<Dim>::Refine(std::span<const std::uint8_t> marks,
   Status s = Access::Close(next, marks);
   if (!s.ok()) {
     return s;
+  }
+  if (!next.Mesh().ok()) {
+    return Status(ErrorCode::kNumerical, "a refined cell is degenerate");
   }
   if (transfer != nullptr) {
     Access::RefineTransfer(*this, next, *transfer);

@@ -76,10 +76,12 @@ inline std::vector<std::uint8_t> RandomMarks(Lcg& rng, extent_t count,
 __extension__ typedef __int128 Int;  // NOLINT(modernize-use-using)
 
 // The coordinate x times 2^32 as an integer; nullopt when that is not an
-// integer (the tests use dyadic coordinates of at most 32 fraction bits).
+// integer below 2^36 in magnitude (the tests use dyadic coordinates of at
+// most 32 fraction bits and magnitude below 16), the bound the exact
+// predicates below rely on.
 inline std::optional<std::int64_t> Scaled(double x) {
   const double s = std::ldexp(x, 32);
-  if (std::fabs(s) > 0x1p62 || s != std::floor(s)) {
+  if (!(std::fabs(s) < 0x1p36) || s != std::floor(s)) {
     return std::nullopt;
   }
   return static_cast<std::int64_t>(s);
@@ -140,22 +142,51 @@ inline IntPoint<3> Cross(const IntPoint<3>& u, const IntPoint<3>& v) {
           (u[0] * v[1]) - (u[1] * v[0])};
 }
 
-inline Int Dot(const IntPoint<3>& u, const IntPoint<3>& v) {
-  return (u[0] * v[0]) + (u[1] * v[1]) + (u[2] * v[2]);
+// The 2D orientation of (u, v) on the axes i and j: u_i v_j - u_j v_i.
+inline Int Orient(const IntPoint<3>& u, const IntPoint<3>& v, std::size_t i,
+                  std::size_t j) {
+  return (u[i] * v[j]) - (u[j] * v[i]);
 }
 
-// Whether p lies strictly inside the triangle (a, b, c) in 3D (coplanar,
-// on the inner side of every edge). The scaled coordinates are below 2^36,
-// so the triple products stay below 2^111.
+inline int Sign(Int x) {
+  if (x > 0) {
+    return 1;
+  }
+  return x < 0 ? -1 : 0;
+}
+
+inline Int Abs(Int x) { return x < 0 ? -x : x; }
+
+// Whether p lies strictly inside the triangle (a, b, c) in 3D: coplanar
+// (a triple product), and, projected onto the two axes other than one on
+// which the normal is nonzero, strictly on the inner side of every edge
+// (2D orientations with the sign of the triangle's). The scaled
+// coordinates are below 2^36 in magnitude, so differences are below 2^37,
+// the normal and the orientations below 2^75 and the triple product
+// below 2^113: every product fits in 128 bits.
 inline bool StrictlyInsideTriangle(const IntPoint<3>& p, const IntPoint<3>& a,
                                    const IntPoint<3>& b, const IntPoint<3>& c) {
-  if (Det3(Minus(b, a), Minus(c, a), Minus(p, a)) != 0) {
+  const IntPoint<3> ab = Minus(b, a);
+  const IntPoint<3> ac = Minus(c, a);
+  if (Det3(ab, ac, Minus(p, a)) != 0) {
     return false;
   }
-  const IntPoint<3> n = Cross(Minus(b, a), Minus(c, a));
-  return Dot(Cross(Minus(b, a), Minus(p, a)), n) > 0 &&
-         Dot(Cross(Minus(c, b), Minus(p, b)), n) > 0 &&
-         Dot(Cross(Minus(a, c), Minus(p, c)), n) > 0;
+  const IntPoint<3> n = Cross(ab, ac);
+  std::size_t drop = 0;
+  for (std::size_t k = 1; k < 3; ++k) {
+    if (Abs(n[k]) > Abs(n[drop])) {
+      drop = k;
+    }
+  }
+  if (n[drop] == 0) {
+    return false;  // a degenerate triangle
+  }
+  const std::size_t i = (drop + 1) % 3;
+  const std::size_t j = (drop + 2) % 3;
+  const int s = Sign(Orient(ab, ac, i, j));
+  return Sign(Orient(ab, Minus(p, a), i, j)) == s &&
+         Sign(Orient(Minus(c, b), Minus(p, b), i, j)) == s &&
+         Sign(Orient(Minus(a, c), Minus(p, c), i, j)) == s;
 }
 
 // The number of (vertex, cell) pairs in which the vertex lies strictly

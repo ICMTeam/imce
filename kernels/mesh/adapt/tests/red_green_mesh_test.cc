@@ -63,6 +63,9 @@ std::vector<std::uint8_t> Only(const RedGreenMesh& m,
 void ExpectSame(const RedGreenMesh& a, const RedGreenMesh& b) {
   ASSERT_EQ(a.cell_count(), b.cell_count());
   ASSERT_EQ(a.vertex_count(), b.vertex_count());
+  EXPECT_EQ(a.root_count(), b.root_count());
+  EXPECT_EQ(a.limits().max_level, b.limits().max_level);
+  EXPECT_EQ(a.limits().max_entities, b.limits().max_entities);
   EXPECT_EQ(a.red_leaf_count(), b.red_leaf_count());
   for (index_t v = 0; v < a.vertex_count(); ++v) {
     EXPECT_EQ(a.Vertex(v), b.Vertex(v));
@@ -342,6 +345,68 @@ TEST(RedGreenMesh, VertexTransfer) {
     }
     u = nu;
     p = np;
+  }
+}
+
+// A midpoint off the exact one: on the edge from (1, 0) to (1 + 3d, 0),
+// d = 2^-52, the rounded midpoint is (1 + 2d, 0) (2 + 3d rounds to even
+// 2 + 4d), at the fraction 2/3 from (1, 0); the new vertex gets the old
+// linear function there. The triangle below, sharing that edge, becomes a
+// green pair at that vertex.
+TEST(RedGreenMesh, UnequalFraction) {
+  const double d = 0x1p-52;
+  const std::array<double, 8> x{1.0, 0.0, 1.0 + (3 * d), 0.0,
+                                1.0, 1.0, 1.0,           -1.0};
+  const std::array<index_t, 6> c{0, 1, 2, 0, 3, 1};
+  Result<UnstructuredMesh<2>> mesh =
+      MakeUnstructuredMesh<2>(CellType::kTriangle, x, c);
+  ASSERT_TRUE(mesh.ok());
+  RedGreenMesh m = Make(*mesh);
+  AdaptTransfer t;
+  ASSERT_TRUE(m.Refine(Only(m, {0}), &t).ok());
+  index_t z = -1;
+  for (index_t v = 4; v < m.vertex_count(); ++v) {
+    if (m.Vertex(v) == GeometryPoint<2>{1.0 + (2 * d), 0.0}) {
+      z = v;
+    }
+  }
+  ASSERT_GE(z, 0);
+  // u = 1 at (1 + 3d, 0), 0 at the other corners: (2d) / (3d) at z.
+  const std::vector<double> u{0.0, 1.0, 0.0, 0.0};
+  std::vector<double> nu(static_cast<std::size_t>(m.vertex_count()));
+  ASSERT_TRUE(TransferVertexValues(t, u, nu).ok());
+  EXPECT_NEAR(nu[static_cast<std::size_t>(z)], 2.0 / 3.0, 0x1p-52);
+  EXPECT_EQ(m.cell_count(), 6);
+  EXPECT_TRUE(m.CellGreen(4));
+  EXPECT_TRUE(m.CellGreen(5));
+  Result<UnstructuredMesh<2>> now = m.Mesh();
+  ASSERT_TRUE(now.ok());
+}
+
+// A red refinement whose rounded midpoint is an end of its edge, and one
+// that gives a degenerate cell, are refused and change nothing.
+TEST(RedGreenMesh, NumericalRefusals) {
+  const double d = 0x1p-52;
+  const AdaptTransfer sentinel = adapt_test::SentinelTransfer();
+  // The edge (1, 0)-(1 + d, 0): (2 + d) * 0.5 rounds to 1.
+  const std::array<double, 6> short_edge{1.0, 0.0, 1.0, 1.0, 1.0 + d, 0.0};
+  // (1, 1 + d), (0, -d), (2, 2 + 2d), of determinant d: the rounded
+  // midpoints (1/2, 1/2) of the first edge and (3/2, 3/2 + 2d) of the
+  // third lie exactly on one line with (1, 1 + d), so the red child at
+  // that corner is degenerate (its determinant is formed from exact
+  // products).
+  const std::array<double, 6> flat{1.0, 1.0 + d, 0.0, -d, 2.0, 2.0 + (2 * d)};
+  for (const std::array<double, 6>& x : {short_edge, flat}) {
+    const std::array<index_t, 3> c{0, 1, 2};
+    Result<UnstructuredMesh<2>> mesh =
+        MakeUnstructuredMesh<2>(CellType::kTriangle, x, c);
+    ASSERT_TRUE(mesh.ok());
+    RedGreenMesh m = Make(*mesh);
+    const RedGreenMesh before = m;
+    AdaptTransfer t = sentinel;
+    EXPECT_EQ(m.Refine(Only(m, {0}), &t).code(), ErrorCode::kNumerical);
+    ExpectSame(m, before);
+    EXPECT_TRUE(adapt_test::SameTransfer(t, sentinel));
   }
 }
 

@@ -65,6 +65,9 @@ template <std::size_t D>
 void ExpectSame(const BisectionMesh<D>& a, const BisectionMesh<D>& b) {
   ASSERT_EQ(a.cell_count(), b.cell_count());
   ASSERT_EQ(a.vertex_count(), b.vertex_count());
+  EXPECT_EQ(a.root_count(), b.root_count());
+  EXPECT_EQ(a.limits().max_level, b.limits().max_level);
+  EXPECT_EQ(a.limits().max_entities, b.limits().max_entities);
   for (index_t v = 0; v < a.vertex_count(); ++v) {
     EXPECT_EQ(a.Vertex(v), b.Vertex(v));
   }
@@ -149,6 +152,88 @@ TEST(BisectionMesh, HandCase) {
   EXPECT_EQ(adapt_test::NonConformities<2>(*u), 0);
 }
 
+// Derived by hand from the bisection rule of the header. The intervals
+// (0, 1) and (1, 2) of the points 0, 1, 3 (tag 1). Bisecting cell 0 at
+// z3 = 1/2 gives (0, 3) and (1, 3), tag 1; bisecting (1, 3) at z4 = 3/4
+// gives (1, 4) and (3, 4).
+TEST(BisectionMesh, HandCase1D) {
+  const std::array<double, 3> x{0.0, 1.0, 3.0};
+  const std::array<index_t, 4> c{0, 1, 1, 2};
+  Result<UnstructuredMesh<1>> mesh =
+      MakeUnstructuredMesh<1>(CellType::kInterval, x, c);
+  ASSERT_TRUE(mesh.ok());
+  BisectionMesh<1> m = Make<1>(*mesh);
+  ASSERT_TRUE(m.Refine(Only(m, {0})).ok());
+  ASSERT_EQ(m.cell_count(), 3);
+  ASSERT_EQ(m.vertex_count(), 4);
+  EXPECT_EQ(m.Vertex(3)[0], 0.5);
+  ASSERT_TRUE(m.Refine(Only(m, {1})).ok());
+  const std::array<std::array<index_t, 2>, 4> cells{
+      {{0, 3}, {1, 4}, {3, 4}, {1, 2}}};
+  const std::array<int, 4> levels{1, 2, 2, 0};
+  ASSERT_EQ(m.cell_count(), 4);
+  ASSERT_EQ(m.vertex_count(), 5);
+  EXPECT_EQ(m.Vertex(4)[0], 0.75);
+  for (index_t k = 0; k < 4; ++k) {
+    const auto i = static_cast<std::size_t>(k);
+    EXPECT_EQ(m.CellVertex(k, 0), cells[i][0]);
+    EXPECT_EQ(m.CellVertex(k, 1), cells[i][1]);
+    EXPECT_EQ(m.CellTag(k), 1);
+    EXPECT_EQ(m.CellLevel(k), levels[i]);
+    EXPECT_EQ(m.CellRoot(k), k < 3 ? 0 : 1);
+  }
+}
+
+// Derived by hand from the bisection rule of the header. The Kuhn
+// tetrahedron (0, 1, 2, 3) of (0,0,0), (1,0,0), (1,1,0), (1,1,1), tag 3.
+// Step 1 bisects it at z4 = (1/2, 1/2, 1/2) on (0, 3): (0, 1, 2, 4) and
+// (1, 2, 3, 4), tag 2. Step 2 bisects (0, 1, 2, 4) at z5 = (1/2, 1/2, 0)
+// on (0, 2): (0, 1, 5, 4) and (1, 2, 5, 4), tag 1. Step 3 bisects
+// (1, 2, 5, 4) at z6 = (1, 1/2, 0) on (1, 2): (1, 6, 5, 4) and
+// (2, 6, 5, 4), tag 3; the closure bisects (1, 2, 3, 4), which has the
+// edge (1, 2), at z7 = (1, 1/2, 1/2) on (1, 3): (1, 2, 7, 4) and
+// (2, 3, 7, 4), tag 1; then (1, 2, 7, 4) at z6: (1, 6, 7, 4) and
+// (2, 6, 7, 4), tag 3.
+TEST(BisectionMesh, HandCase3D) {
+  const std::array<double, 12> x{0, 0, 0, 1, 0, 0, 1, 1, 0, 1, 1, 1};
+  const std::array<index_t, 4> c{0, 1, 2, 3};
+  Result<UnstructuredMesh<3>> mesh =
+      MakeUnstructuredMesh<3>(CellType::kTetrahedron, x, c);
+  ASSERT_TRUE(mesh.ok());
+  BisectionMesh<3> m = Make<3>(*mesh);
+  ASSERT_TRUE(m.Refine(Only(m, {0})).ok());
+  ASSERT_EQ(m.cell_count(), 2);
+  ASSERT_TRUE(m.Refine(Only(m, {0})).ok());
+  ASSERT_EQ(m.cell_count(), 3);
+  ASSERT_TRUE(m.Refine(Only(m, {1})).ok());
+  const std::array<std::array<index_t, 4>, 6> cells{{{0, 1, 5, 4},
+                                                     {1, 6, 5, 4},
+                                                     {2, 6, 5, 4},
+                                                     {1, 6, 7, 4},
+                                                     {2, 6, 7, 4},
+                                                     {2, 3, 7, 4}}};
+  const std::array<int, 6> tags{1, 3, 3, 3, 3, 1};
+  const std::array<int, 6> levels{2, 3, 3, 3, 3, 2};
+  const std::array<GeometryPoint<3>, 4> points{
+      {{0.5, 0.5, 0.5}, {0.5, 0.5, 0.0}, {1.0, 0.5, 0.0}, {1.0, 0.5, 0.5}}};
+  ASSERT_EQ(m.cell_count(), 6);
+  ASSERT_EQ(m.vertex_count(), 8);
+  for (index_t v = 4; v < 8; ++v) {
+    EXPECT_EQ(m.Vertex(v), points[static_cast<std::size_t>(v - 4)]);
+  }
+  for (index_t k = 0; k < 6; ++k) {
+    const auto i = static_cast<std::size_t>(k);
+    for (int j = 0; j < 4; ++j) {
+      EXPECT_EQ(m.CellVertex(k, j), cells[i][static_cast<std::size_t>(j)]);
+    }
+    EXPECT_EQ(m.CellTag(k), tags[i]);
+    EXPECT_EQ(m.CellLevel(k), levels[i]);
+  }
+  Result<UnstructuredMesh<3>> u = m.Mesh();
+  ASSERT_TRUE(u.ok());
+  EXPECT_EQ(adapt_test::NonConformities<3>(*u), 0);
+}
+
 // Random bisections keep the mesh conforming; each leaf has the measure of
 // its root over 2^level; measures and boundary measure add up.
 template <std::size_t D>
@@ -171,9 +256,20 @@ void RandomRounds(const std::array<extent_t, D>& cells,
   Lcg rng(seed);
   for (int r = 0; r < rounds; ++r) {
     const std::vector<std::uint8_t> marks = RandomMarks(rng, m.cell_count(), 3);
+    const BisectionMesh<D> before = m;
+    Result<UnstructuredMesh<D>> old = before.Mesh();
+    ASSERT_TRUE(old.ok());
     ASSERT_TRUE(m.Refine(marks).ok());
     Result<UnstructuredMesh<D>> u = m.Mesh();
     ASSERT_TRUE(u.ok());
+    // Every marked cell was bisected: the new cells in it are deeper.
+    for (index_t c = 0; c < m.cell_count(); ++c) {
+      const index_t h = adapt_test::CellHolding<D>(*old, u->CellCentroid(c));
+      ASSERT_GE(h, 0);
+      if (marks[static_cast<std::size_t>(h)] != 0) {
+        EXPECT_GT(m.CellLevel(c), before.CellLevel(h));
+      }
+    }
     ASSERT_EQ(u->cell_count(), m.cell_count());
     EXPECT_EQ(adapt_test::NonConformities<D>(*u), 0);
     double sum = 0.0;
@@ -346,7 +442,8 @@ void CheckVertexTransfer(const UnstructuredMesh<D>& old,
 template <std::size_t D>
 void CheckCellTransfer(const UnstructuredMesh<D>& old,
                        const UnstructuredMesh<D>& now, bool refine,
-                       std::span<const double> q, std::span<const double> nq) {
+                       std::span<const double> q, std::span<const double> nq,
+                       extent_t& unequal_merges) {
   double before = 0.0;
   double scale = 0.0;
   for (index_t c = 0; c < old.cell_count(); ++c) {
@@ -371,10 +468,11 @@ void CheckCellTransfer(const UnstructuredMesh<D>& old,
     if (inside.size() == 1) {
       EXPECT_EQ(nq[i], q[static_cast<std::size_t>(inside[0])]);
     } else {
-      const double mean = (q[static_cast<std::size_t>(inside[0])] +
-                           q[static_cast<std::size_t>(inside[1])]) /
-                          2.0;
+      const double q0 = q[static_cast<std::size_t>(inside[0])];
+      const double q1 = q[static_cast<std::size_t>(inside[1])];
+      const double mean = (q0 + q1) / 2.0;
       EXPECT_NEAR(nq[i], mean, 2 * 0x1p-52 * (std::fabs(mean) + 1.0));
+      unequal_merges += q0 != q1 ? 1 : 0;
     }
   }
   EXPECT_NEAR(after, before, 64 * 0x1p-52 * scale);
@@ -396,11 +494,13 @@ void Transfer(const std::array<extent_t, D>& cells, const GeometryPoint<D>& hi,
     u[static_cast<std::size_t>(v)] = s;
     p[static_cast<std::size_t>(v)] = Linear<D>(x);
   }
-  std::vector<double> q(static_cast<std::size_t>(m.cell_count()));
-  for (double& x : q) {
-    x = rng.Uniform() - 0.5;
-  }
+  extent_t unequal_merges = 0;
   for (int r = 0; r < 6; ++r) {
+    // Independent cell values each round, so siblings differ.
+    std::vector<double> q(static_cast<std::size_t>(m.cell_count()));
+    for (double& x : q) {
+      x = rng.Uniform() - 0.5;
+    }
     Result<UnstructuredMesh<D>> old = m.Mesh();
     ASSERT_TRUE(old.ok());
     AdaptTransfer t;
@@ -419,11 +519,12 @@ void Transfer(const std::array<extent_t, D>& cells, const GeometryPoint<D>& hi,
     ASSERT_TRUE(TransferVertexValues(t, p, np).ok());
     ASSERT_TRUE(TransferCellValues(t, q, nq).ok());
     CheckVertexTransfer<D>(*old, *now, refine, u, nu, np, hi, rng);
-    CheckCellTransfer<D>(*old, *now, refine, q, nq);
+    CheckCellTransfer<D>(*old, *now, refine, q, nq, unequal_merges);
     u = nu;
     p = np;
-    q = nq;
   }
+  // Pairs with unequal values were merged.
+  EXPECT_GT(unequal_merges, 0);
 }
 
 TEST(BisectionMesh, Transfer1D) { Transfer<1>({4}, {2.0}, 71); }
@@ -431,6 +532,97 @@ TEST(BisectionMesh, Transfer1D) { Transfer<1>({4}, {2.0}, 71); }
 TEST(BisectionMesh, Transfer2D) { Transfer<2>({2, 2}, {1.0, 2.0}, 72); }
 
 TEST(BisectionMesh, Transfer3D) { Transfer<3>({1, 1, 1}, {1.0, 1.0, 1.0}, 73); }
+
+// A midpoint off the exact one: [1, 1 + 3d] with d = 2^-52 is bisected
+// at the rounded 1 + 2d (2 + 3d rounds to even 2 + 4d), at the fraction
+// t = 2/3. The new vertex gets (1 - t) u_0 + t u_1, the old linear
+// function there; a restored parent gets t q_0 + (1 - t) q_1, the
+// measure-weighted mean, so the integral is conserved.
+TEST(BisectionMesh, UnequalChildren) {
+  const double d = 0x1p-52;
+  const std::array<double, 2> x{1.0, 1.0 + (3 * d)};
+  const std::array<index_t, 2> c{0, 1};
+  Result<UnstructuredMesh<1>> mesh =
+      MakeUnstructuredMesh<1>(CellType::kInterval, x, c);
+  ASSERT_TRUE(mesh.ok());
+  BisectionMesh<1> m = Make<1>(*mesh);
+  AdaptTransfer t;
+  ASSERT_TRUE(m.Refine(Only(m, {0}), &t).ok());
+  ASSERT_EQ(m.vertex_count(), 3);
+  EXPECT_EQ(m.Vertex(2)[0], 1.0 + (2 * d));
+  const std::vector<double> u{0.0, 1.0};
+  std::vector<double> nu(3);
+  ASSERT_TRUE(TransferVertexValues(t, u, nu).ok());
+  EXPECT_EQ(nu[2], 2.0 / 3.0);
+  // Children [1, 1 + 2d] and [1 + 3d, 1 + 2d] of lengths 2d and d.
+  Result<UnstructuredMesh<1>> fine = m.Mesh();
+  ASSERT_TRUE(fine.ok());
+  EXPECT_EQ(fine->CellMeasure(0), 2 * d);
+  EXPECT_EQ(fine->CellMeasure(1), d);
+  AdaptTransfer back;
+  ASSERT_TRUE(m.Coarsen(Only(m, {0, 1}), &back).ok());
+  ASSERT_EQ(m.cell_count(), 1);
+  const std::vector<double> q{0.0, 1.0};
+  std::vector<double> nq(1);
+  ASSERT_TRUE(TransferCellValues(back, q, nq).ok());
+  // Integral before: 2d * 0 + d * 1 = d; after: 3d * nq[0].
+  EXPECT_NEAR(3 * d * nq[0], d, 4 * 0x1p-52 * d);
+}
+
+// A bisection whose rounded midpoint is an end of its edge, and one that
+// gives a degenerate cell, are refused and change nothing.
+TEST(BisectionMesh, NumericalRefusals) {
+  const double d = 0x1p-52;
+  const AdaptTransfer sentinel = adapt_test::SentinelTransfer();
+  // [1, 1 + d]: (2 + d) * 0.5 rounds to 1.
+  {
+    const std::array<double, 2> x{1.0, 1.0 + d};
+    const std::array<index_t, 2> c{0, 1};
+    Result<UnstructuredMesh<1>> mesh =
+        MakeUnstructuredMesh<1>(CellType::kInterval, x, c);
+    ASSERT_TRUE(mesh.ok());
+    BisectionMesh<1> m = Make<1>(*mesh);
+    const BisectionMesh<1> before = m;
+    AdaptTransfer t = sentinel;
+    EXPECT_EQ(m.Refine(Only(m, {0}), &t).code(), ErrorCode::kNumerical);
+    ExpectSame<1>(m, before);
+    EXPECT_TRUE(adapt_test::SameTransfer(t, sentinel));
+  }
+  // The refinement edge (1, 0)-(1 + d, 0) of the triangle with (1, 1).
+  {
+    const std::array<double, 6> x{1.0, 0.0, 1.0, 1.0, 1.0 + d, 0.0};
+    const std::array<index_t, 3> c{0, 1, 2};
+    Result<UnstructuredMesh<2>> mesh =
+        MakeUnstructuredMesh<2>(CellType::kTriangle, x, c);
+    ASSERT_TRUE(mesh.ok());
+    BisectionMesh<2> m = Make<2>(*mesh);
+    const BisectionMesh<2> before = m;
+    AdaptTransfer t = sentinel;
+    EXPECT_EQ(m.Refine(Only(m, {0}), &t).code(), ErrorCode::kNumerical);
+    ExpectSame<2>(m, before);
+    EXPECT_TRUE(adapt_test::SameTransfer(t, sentinel));
+  }
+  // x0 = (1, 1 + d), x1 = (0, -d), x2 = (2, 2 + 2d), of determinant d: the
+  // rounded midpoint z = (3/2, 3/2 + 2d) of x0 x2 (3 + 3d rounds to even
+  // 3 + 4d) lies exactly on the line x0 x1 (z - x0 = (1/2, 1/2 + d),
+  // x1 - x0 = -2 (z - x0)), so child (x0, x1, z) is degenerate (its
+  // determinant is formed from exact products).
+  {
+    const std::array<double, 6> x{1.0, 1.0 + d, 0.0, -d, 2.0, 2.0 + (2 * d)};
+    const std::array<index_t, 3> c{0, 1, 2};
+    Result<UnstructuredMesh<2>> mesh =
+        MakeUnstructuredMesh<2>(CellType::kTriangle, x, c);
+    ASSERT_TRUE(mesh.ok());
+    BisectionMesh<2> m = Make<2>(*mesh);
+    const BisectionMesh<2> before = m;
+    AdaptTransfer t = sentinel;
+    const Status s = m.Refine(Only(m, {0}), &t);
+    EXPECT_EQ(s.code(), ErrorCode::kNumerical);
+    EXPECT_NE(s.message().find("degenerate"), std::string_view::npos);
+    ExpectSame<2>(m, before);
+    EXPECT_TRUE(adapt_test::SameTransfer(t, sentinel));
+  }
+}
 
 TEST(BisectionMesh, Refusals) {
   const GeometryPoint<2> lo{0.0, 0.0};
@@ -446,6 +638,8 @@ TEST(BisectionMesh, Refusals) {
   EXPECT_EQ(MakeBisectionMesh<3>(*hexes).status().code(),
             ErrorCode::kUnsupported);
   EXPECT_EQ(MakeBisectionMesh<2>(UnstructuredMesh<2>{}).status().code(),
+            ErrorCode::kUnsupported);
+  EXPECT_EQ(MakeBisectionMesh<3>(UnstructuredMesh<3>{}).status().code(),
             ErrorCode::kUnsupported);
   EXPECT_EQ(MakeBisectionMesh<1>(UnstructuredMesh<1>{}).status().code(),
             ErrorCode::kShape);

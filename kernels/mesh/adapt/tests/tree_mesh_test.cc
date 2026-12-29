@@ -8,7 +8,9 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <array>
+#include <bit>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -113,6 +115,11 @@ bool Before(const Lattice<D>& a, const Lattice<D>& b) {
   return false;
 }
 
+// Whether a and b have the same bits (so -0.0 differs from 0.0).
+bool SameBits(double a, double b) {
+  return std::bit_cast<std::uint64_t>(a) == std::bit_cast<std::uint64_t>(b);
+}
+
 // An expected constraint: the hanging point and the lattice points of its
 // masters.
 template <std::size_t D>
@@ -175,9 +182,15 @@ std::vector<Box<D>> CheckLeaves(const TreeMesh<D>& m,
                                 const std::array<extent_t, D>& roots) {
   std::vector<Box<D>> boxes;
   adapt_test::Int volume = 0;
+  extent_t outside = 0;
   for (index_t c = 0; c < m.leaf_count(); ++c) {
     const Box<D> b = LeafBox(m, c);
     boxes.push_back(b);
+    for (std::size_t a = 0; a < D; ++a) {
+      if (b.lo[a] < 0 || b.hi[a] > roots[a] * (extent_t{1} << kL)) {
+        ++outside;
+      }
+    }
     adapt_test::Int v = 1;
     for (std::size_t a = 0; a < D; ++a) {
       v *= b.hi[a] - b.lo[a];
@@ -188,6 +201,8 @@ std::vector<Box<D>> CheckLeaves(const TreeMesh<D>& m,
   for (std::size_t a = 0; a < D; ++a) {
     full *= roots[a] * (extent_t{1} << kL);
   }
+  // Inside the box, of the box's volume and without overlap: a cover.
+  EXPECT_EQ(outside, 0);
   EXPECT_TRUE(volume == full) << "the leaves do not cover the box";
   extent_t overlaps = 0;
   extent_t unbalanced = 0;
@@ -230,7 +245,7 @@ void CheckVertices(const TreeMesh<D>& m, const GeometryPoint<D>& lo,
     }
     const GeometryPoint<D> x = Coordinates<D>(lo, hi, roots, g);
     for (std::size_t a = 0; a < D; ++a) {
-      EXPECT_EQ(m.Vertex(v)[a], x[a]);
+      EXPECT_TRUE(SameBits(m.Vertex(v)[a], x[a]));
     }
   }
 }
@@ -418,7 +433,8 @@ TEST(TreeMesh, RootsCoordinatesAndOrder) {
     const index_t row = v / 4;
     const GeometryPoint<2> x{-1.0 + (3.0 * (static_cast<double>(column) / 3.0)),
                              0.5 + (1.0 * (static_cast<double>(row) / 2.0))};
-    EXPECT_EQ(m.Vertex(v), x);
+    EXPECT_TRUE(SameBits(m.Vertex(v)[0], x[0]));
+    EXPECT_TRUE(SameBits(m.Vertex(v)[1], x[1]));
   }
   // Leaf 4 (anchor (1, 1)) has the corners 5, 6, 9, 10 in Morton order.
   EXPECT_EQ(m.LeafVertex(4, 0), 5);
@@ -571,9 +587,21 @@ void RandomRounds(const GeometryPoint<D>& lo, const GeometryPoint<D>& hi,
       }
     }
     ASSERT_TRUE(m.Refine(marks).ok());
-    // Every marked leaf was split.
+    // Every marked leaf was split: it is gone and its 2^D children are
+    // leaves.
+    std::set<std::pair<int, Lattice<D>>> leaves;
     for (index_t c = 0; c < m.leaf_count(); ++c) {
-      EXPECT_EQ(marked.count({m.LeafLevel(c), m.LeafAnchor(c)}), 0U);
+      leaves.emplace(m.LeafLevel(c), m.LeafAnchor(c));
+    }
+    for (const auto& [level, anchor] : marked) {
+      EXPECT_EQ(leaves.count({level, anchor}), 0U);
+      for (int k = 0; k < (1 << D); ++k) {
+        Lattice<D> child{};
+        for (std::size_t a = 0; a < D; ++a) {
+          child[a] = (2 * anchor[a]) + ((k >> a) & 1);
+        }
+        EXPECT_EQ(leaves.count({level + 1, child}), 1U);
+      }
     }
     CheckMesh<D>(m, lo, hi, roots);
   }
@@ -737,6 +765,112 @@ std::vector<double> Apply(const AdaptTransfer& t, std::span<const double> u,
   return out;
 }
 
+// The value each hanging vertex of m must have by the oracle's
+// constraints (the mean of its masters' values in u), by vertex.
+template <std::size_t D>
+std::map<index_t, double> OracleConstrained(const TreeMesh<D>& m,
+                                            std::span<const double> u) {
+  std::map<Lattice<D>, index_t> index;
+  for (index_t v = 0; v < m.vertex_count(); ++v) {
+    index.emplace(m.VertexLattice(v), v);
+  }
+  std::map<index_t, double> out;
+  for (const auto& [g, masters] : HangingOracle(m)) {
+    double sum = 0.0;
+    for (const Lattice<D>& q : masters) {
+      sum += u[static_cast<std::size_t>(index.at(q))];
+    }
+    out.emplace(index.at(g), sum / static_cast<double>(masters.size()));
+  }
+  return out;
+}
+
+// Random values at the vertices of m, the hanging ones set to the
+// oracle's constraint (masters never hang).
+template <std::size_t D>
+std::vector<double> RandomConforming(const TreeMesh<D>& m, Lcg& rng) {
+  std::vector<double> u(static_cast<std::size_t>(m.vertex_count()));
+  for (double& x : u) {
+    x = rng.Uniform() - 0.5;
+  }
+  for (const auto& [v, x] : OracleConstrained<D>(m, u)) {
+    u[static_cast<std::size_t>(v)] = x;
+  }
+  return u;
+}
+
+// ApplyConstraints on inconsistent values: each hanging vertex gets the
+// oracle's mean of its masters, every other vertex keeps its value.
+template <std::size_t D>
+void CheckApplyConstraints(const TreeMesh<D>& m, Lcg& rng) {
+  std::vector<double> w(static_cast<std::size_t>(m.vertex_count()));
+  for (double& x : w) {
+    x = rng.Uniform() - 0.5;
+  }
+  const std::vector<double> before = w;
+  ASSERT_TRUE(m.ApplyConstraints(w).ok());
+  const std::map<index_t, double> expected = OracleConstrained<D>(m, before);
+  for (index_t v = 0; v < m.vertex_count(); ++v) {
+    const auto i = static_cast<std::size_t>(v);
+    const auto it = expected.find(v);
+    if (it == expected.end()) {
+      EXPECT_EQ(w[i], before[i]);
+    } else {
+      EXPECT_NEAR(w[i], it->second, 1e-14);
+    }
+  }
+}
+
+// One round of VertexTransfer: the values at every vertex and, after a
+// refinement, at random points; counts the vertices that started to hang
+// and changed value.
+template <std::size_t D>
+void CheckVertexRound(const TreeMesh<D>& old, const TreeMesh<D>& m, bool refine,
+                      std::span<const double> u, std::span<const double> nu,
+                      std::span<const double> np, const GeometryPoint<D>& lo,
+                      const GeometryPoint<D>& hi, Lcg& rng, extent_t& changed) {
+  std::map<GeometryPoint<D>, index_t> old_index;
+  for (index_t o = 0; o < old.vertex_count(); ++o) {
+    old_index.emplace(old.Vertex(o), o);
+  }
+  for (index_t v = 0; v < m.vertex_count(); ++v) {
+    const auto i = static_cast<std::size_t>(v);
+    // A multilinear function stays exact at every vertex.
+    EXPECT_NEAR(np[i], Multilinear<D>(m.Vertex(v)), 1e-14);
+    // A vertex that existed keeps its value (on coarsening unless it
+    // hangs now: then its constraint gives it, checked above).
+    const GeometryPoint<D> x = m.Vertex(v);
+    const auto o = old_index.find(x);
+    if (!refine) {
+      ASSERT_TRUE(o != old_index.end()) << "coarsening added a vertex";
+    }
+    if (o != old_index.end() && (refine || !m.VertexHanging(v))) {
+      EXPECT_EQ(nu[i], u[static_cast<std::size_t>(o->second)]);
+    }
+    if (!refine && m.VertexHanging(v) &&
+        std::fabs(nu[i] - u[static_cast<std::size_t>(o->second)]) > 1e-12) {
+      ++changed;
+    }
+    if (refine) {
+      // The new function is the old one: at each new vertex.
+      EXPECT_NEAR(nu[i], Evaluate<D>(old, u, x), 1e-14);
+    }
+  }
+  if (refine) {
+    // ... and at points inside the leaves.
+    for (int k = 0; k < 100; ++k) {
+      GeometryPoint<D> x{};
+      for (std::size_t a = 0; a < D; ++a) {
+        x[a] = lo[a] + ((hi[a] - lo[a]) * rng.Uniform());
+      }
+      const double a = Evaluate<D>(old, u, x);
+      const double b = Evaluate<D>(m, nu, x);
+      ASSERT_TRUE(std::isfinite(a) && std::isfinite(b));
+      EXPECT_NEAR(a, b, 1e-13);
+    }
+  }
+}
+
 template <std::size_t D>
 void VertexTransfer(const std::array<extent_t, D>& roots, std::uint64_t seed) {
   GeometryPoint<D> lo{};
@@ -747,7 +881,7 @@ void VertexTransfer(const std::array<extent_t, D>& roots, std::uint64_t seed) {
   }
   TreeMesh<D> m = Make<D>(lo, hi, roots);
   Lcg rng(seed);
-  // A smooth function at the vertices, made to satisfy the constraints.
+  // A smooth function at the vertices (no vertex hangs yet).
   std::vector<double> u(static_cast<std::size_t>(m.vertex_count()));
   std::vector<double> p(u.size());
   const auto smooth = [](const GeometryPoint<D>& x) {
@@ -761,10 +895,15 @@ void VertexTransfer(const std::array<extent_t, D>& roots, std::uint64_t seed) {
     u[static_cast<std::size_t>(v)] = smooth(m.Vertex(v));
     p[static_cast<std::size_t>(v)] = Multilinear<D>(m.Vertex(v));
   }
+  extent_t changed = 0;
   for (int r = 0; r < 6; ++r) {
+    const bool refine = r < 4;
+    if (!refine) {
+      // A field the coarsening must change where a vertex starts to hang.
+      u = RandomConforming<D>(m, rng);
+    }
     const TreeMesh<D> old = m;
     AdaptTransfer t;
-    const bool refine = r < 4;
     ASSERT_TRUE((refine ? m.Refine(RandomMarks(rng, m.leaf_count(), 3), &t)
                         : m.Coarsen(RandomMarks(rng, m.leaf_count(), 1), &t))
                     .ok());
@@ -772,49 +911,19 @@ void VertexTransfer(const std::array<extent_t, D>& roots, std::uint64_t seed) {
     EXPECT_EQ(t.old_cells, old.leaf_count());
     const std::vector<double> nu = Apply<D>(t, u, m.vertex_count());
     const std::vector<double> np = Apply<D>(t, p, m.vertex_count());
-    std::map<GeometryPoint<D>, index_t> old_index;
-    for (index_t o = 0; o < old.vertex_count(); ++o) {
-      old_index.emplace(old.Vertex(o), o);
+    // The new values satisfy the constraints found by the oracle.
+    const std::map<index_t, double> constrained = OracleConstrained<D>(m, nu);
+    ASSERT_EQ(static_cast<extent_t>(constrained.size()), m.hanging_count());
+    for (const auto& [v, x] : constrained) {
+      EXPECT_NEAR(nu[static_cast<std::size_t>(v)], x, 1e-14);
     }
-    std::vector<double> constrained = nu;
-    ASSERT_TRUE(m.ApplyConstraints(constrained).ok());
-    for (index_t v = 0; v < m.vertex_count(); ++v) {
-      const auto i = static_cast<std::size_t>(v);
-      // The new values satisfy the constraints.
-      EXPECT_NEAR(constrained[i], nu[i], 1e-15);
-      // A multilinear function stays exact at every vertex.
-      EXPECT_NEAR(np[i], Multilinear<D>(m.Vertex(v)), 1e-14);
-      // A vertex that existed keeps its value (on coarsening unless it
-      // hangs now: then its constraint gives it, checked above).
-      const GeometryPoint<D> x = m.Vertex(v);
-      const auto o = old_index.find(x);
-      if (!refine) {
-        ASSERT_TRUE(o != old_index.end()) << "coarsening added a vertex";
-      }
-      if (o != old_index.end() && (refine || !m.VertexHanging(v))) {
-        EXPECT_EQ(nu[i], u[static_cast<std::size_t>(o->second)]);
-      }
-      if (refine) {
-        // The new function is the old one: at each new vertex.
-        EXPECT_NEAR(nu[i], Evaluate<D>(old, u, x), 1e-14);
-      }
-    }
-    if (refine) {
-      // ... and at points inside the leaves.
-      for (int k = 0; k < 100; ++k) {
-        GeometryPoint<D> x{};
-        for (std::size_t a = 0; a < D; ++a) {
-          x[a] = lo[a] + ((hi[a] - lo[a]) * rng.Uniform());
-        }
-        const double a = Evaluate<D>(old, u, x);
-        const double b = Evaluate<D>(m, nu, x);
-        ASSERT_TRUE(std::isfinite(a) && std::isfinite(b));
-        EXPECT_NEAR(a, b, 1e-13);
-      }
-    }
+    CheckVertexRound<D>(old, m, refine, u, nu, np, lo, hi, rng, changed);
+    CheckApplyConstraints<D>(m, rng);
     u = nu;
     p = np;
   }
+  // Some vertex started to hang and its value changed to its constraint.
+  EXPECT_GT(changed, 0);
 }
 
 TEST(TreeMesh, VertexTransfer2D) { VertexTransfer<2>({2, 2}, 31); }
@@ -832,11 +941,13 @@ void CellTransfer(std::uint64_t seed) {
   }
   TreeMesh<D> m = Make<D>(lo, hi, roots);
   Lcg rng(seed);
-  std::vector<double> u(static_cast<std::size_t>(m.leaf_count()));
-  for (double& x : u) {
-    x = rng.Uniform() - 0.25;
-  }
+  extent_t unequal_merges = 0;
   for (int r = 0; r < 7; ++r) {
+    // Independent values on the current leaves, so siblings differ.
+    std::vector<double> u(static_cast<std::size_t>(m.leaf_count()));
+    for (double& x : u) {
+      x = rng.Uniform() - 0.25;
+    }
     const TreeMesh<D> old = m;
     AdaptTransfer t;
     const bool refine = r % 2 == 0 || r < 3;
@@ -858,6 +969,7 @@ void CellTransfer(std::uint64_t seed) {
       const Box<D> b = LeafBox(m, c);
       double sum = 0.0;
       int inside = 0;
+      std::set<double> values;
       for (index_t o = 0; o < old.leaf_count(); ++o) {
         const Box<D> q = LeafBox(old, o);
         bool around = true;
@@ -872,6 +984,7 @@ void CellTransfer(std::uint64_t seed) {
                     u[static_cast<std::size_t>(o)]);
         } else if (within) {
           sum += u[static_cast<std::size_t>(o)];
+          values.insert(u[static_cast<std::size_t>(o)]);
           ++inside;
         }
       }
@@ -880,12 +993,14 @@ void CellTransfer(std::uint64_t seed) {
         EXPECT_EQ(inside, 1 << D);
         EXPECT_NEAR(nu[static_cast<std::size_t>(c)], sum / (1 << D),
                     4 * 0x1p-52 * (std::fabs(sum) + 1.0));
+        unequal_merges += values.size() > 1 ? 1 : 0;
       }
     }
     // The integral is conserved.
     EXPECT_NEAR(after, before, 64 * 0x1p-52 * scale);
-    u = nu;
   }
+  // Families with unequal values were merged.
+  EXPECT_GT(unequal_merges, 0);
 }
 
 TEST(TreeMesh, CellTransferCopiesAndConserves2D) { CellTransfer<2>(41); }
@@ -981,12 +1096,13 @@ TEST(TreeMesh, AdaptRefusalsChangeNothing) {
   ExpectSame<3>(m, before);
   EXPECT_TRUE(adapt_test::SameTransfer(t, sentinel));
   // Values of the wrong size.
-  std::vector<double> values(static_cast<std::size_t>(m.vertex_count()) + 1,
-                             2.0);
-  EXPECT_EQ(m.ApplyConstraints(values).code(), ErrorCode::kShape);
-  for (const double v : values) {
-    EXPECT_EQ(v, 2.0);
+  std::vector<double> values(static_cast<std::size_t>(m.vertex_count()) + 1);
+  for (std::size_t i = 0; i < values.size(); ++i) {
+    values[i] = static_cast<double>(i * i);
   }
+  const std::vector<double> sentinel_values = values;
+  EXPECT_EQ(m.ApplyConstraints(values).code(), ErrorCode::kShape);
+  EXPECT_EQ(values, sentinel_values);
 }
 
 TEST(AdaptTransfer, Refusals) {
@@ -1013,15 +1129,24 @@ TEST(AdaptTransfer, Refusals) {
   untouched(nine, -1.0);
   ASSERT_TRUE(TransferVertexValues(t, four, nine).ok());
   ASSERT_TRUE(TransferCellValues(t, one, out4).ok());
-  // A source outside the old values.
-  AdaptTransfer bad = t;
-  bad.vertex_sources[0] = 4;
+  out4.assign(4, -1.0);
+  // A source outside the old values, first or last.
   std::vector<double> keep(9, -3.0);
-  EXPECT_EQ(TransferVertexValues(bad, four, keep).code(), ErrorCode::kIndex);
-  untouched(keep, -3.0);
-  bad.vertex_sources[0] = -1;
-  EXPECT_EQ(TransferVertexValues(bad, four, keep).code(), ErrorCode::kIndex);
-  untouched(keep, -3.0);
+  for (const bool last : {false, true}) {
+    for (const index_t source : {index_t{4}, index_t{-1}}) {
+      AdaptTransfer bad = t;
+      bad.vertex_sources[last ? bad.vertex_sources.size() - 1 : 0] = source;
+      EXPECT_EQ(TransferVertexValues(bad, four, keep).code(),
+                ErrorCode::kIndex);
+      untouched(keep, -3.0);
+      AdaptTransfer bad_cells = t;
+      bad_cells.cell_sources[last ? bad_cells.cell_sources.size() - 1 : 0] =
+          source < 0 ? source : 1;
+      EXPECT_EQ(TransferCellValues(bad_cells, one, out4).code(),
+                ErrorCode::kIndex);
+      untouched(out4, -1.0);
+    }
+  }
   // No cell rows.
   AdaptTransfer vertices_only = t;
   vertices_only.cell_offsets.clear();
@@ -1029,6 +1154,38 @@ TEST(AdaptTransfer, Refusals) {
   EXPECT_EQ(TransferCellValues(vertices_only, one, cells).code(),
             ErrorCode::kInvalidState);
   untouched(cells, -5.0);
+}
+
+// The old and new values may share storage: the result is that of
+// separate arrays.
+TEST(AdaptTransfer, OverlappingValues) {
+  TreeMesh<2> m = Make<2>({0.0, 0.0}, {1.0, 1.0}, {1, 1});
+  AdaptTransfer t;
+  ASSERT_TRUE(m.Refine(Only(m, {0}), &t).ok());
+  const std::vector<double> old{0.0, 2.0, 4.0, 6.0};
+  std::vector<double> expected(9);
+  ASSERT_TRUE(TransferVertexValues(t, old, expected).ok());
+  // By hand: the centre is the mean 3, the edge midpoints the means of
+  // their ends, the corners keep their values.
+  EXPECT_EQ(expected, (std::vector<double>{0, 1, 2, 2, 3, 4, 4, 5, 6}));
+  std::vector<double> buffer(9, -1.0);
+  std::copy(old.begin(), old.end(), buffer.begin());
+  const std::span<double> all(buffer);
+  ASSERT_TRUE(TransferVertexValues(t, all.first(4), all).ok());
+  EXPECT_EQ(buffer, expected);
+
+  // Cells: two roots, the second refined, then coarsened back; the new
+  // values are written over the old ones shifted by one.
+  TreeMesh<2> w = Make<2>({0.0, 0.0}, {2.0, 1.0}, {2, 1});
+  ASSERT_TRUE(w.Refine(Only(w, {1})).ok());
+  AdaptTransfer c;
+  ASSERT_TRUE(w.Coarsen(Only(w, {1, 2, 3, 4}), &c).ok());
+  ASSERT_EQ(w.leaf_count(), 2);
+  std::vector<double> cells{1.0, 2.0, 3.0, 4.0, 5.0};
+  const std::span<double> span(cells);
+  ASSERT_TRUE(TransferCellValues(c, span, span.subspan(1, 2)).ok());
+  EXPECT_EQ(cells[1], 1.0);
+  EXPECT_EQ(cells[2], 3.5);
 }
 
 TEST(TreeMesh, DefaultMeshIsEmpty) {

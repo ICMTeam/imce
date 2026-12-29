@@ -24,7 +24,10 @@
  * **lattice point** @f$g@f$, its coordinates in units of the extent of a
  * cell of level kMaxAdaptLevel (@f$g_a \le n_a 2^{20}@f$); its coordinates
  * are @f$x_a = \ell_a + (u_a - \ell_a) \cdot (g_a / (n_a 2^{20}))@f$, the
- * quotient rounded once. Vertices are numbered in the lexicographic order
+ * quotient rounded once, then the product and the sum (so distinct lattice
+ * points of a box narrower than the floating-point resolution can have
+ * equal coordinates; the topology, the constraints and the transfer use
+ * the lattice). Vertices are numbered in the lexicographic order
  * of @f$(g_{D-1}, \dots, g_0)@f$ (axis 0 fastest), so the numbering
  * depends only on the set of leaves. Corner @f$k@f$ of a leaf is at the
  * offset @f$k_a@f$ along axis @f$a@f$, as for children.

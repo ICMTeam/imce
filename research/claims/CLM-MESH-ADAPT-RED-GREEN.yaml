@@ -4,30 +4,35 @@ context: CTX-K-MESH-ADAPT
 acceptance: A1
 statement: 'kernels.mesh.adapt (red_green_mesh.h, adapt_transfer.h) gives red-green refinement
   of triangle meshes (RedGreenMesh: red refinement into four with a 1-irregular red forest,
-  green closure of one hanging edge, red refinement of a cell with two or more) with coarsening
-  and vertex value transfer. imce.kernels.mesh.adapt.red_green_mesh (tests/red_green_mesh_test.cc)
-  shows: hand cases on the unit square of a red refinement (6 cells and 7 vertices written
-  out, the green pair flagged), of a green cell marked (its red leaf refined red: 8 red cells,
-  vertices 7 and 8) and of a closure (19 cells, 16 vertices, the 4 green cells by coordinates),
-  each conforming; coarsening does not restore a red family with an unmarked child (each of
-  the four tried), restores one whose four children are marked (the green pair need not be),
-  and does not restore the closure-case family whose restored cell would have two refined
-  neighbours (its four children alone marked: nothing changes), while with that neighbour''s
-  family marked too both are restored (13 cells with the green flags written in the test),
-  and roots are never coarsened; after each of 6 random rounds on a 4 x 2 box of [0, 3] x
-  [0, 1] the mesh is conforming (exact integer predicates) with no repaired orientation, every
-  red cell has 4^-level and every green cell half of that of its root''s area within 1e-13
-  of the root''s, the areas add up to 3 and the boundary to 8 within 1e-13, and the initial
-  vertices keep their coordinates; coarsening everything, call after call, returns the initial
-  mesh; refining at random and then coarsening, call after call, the cells of a level above
-  that of the old cell holding their centroid restores the mesh over 3 rounds; vertex transfer
-  over 5 refinements and 2 coarsenings: a linear function exact within 1e-14, an old vertex
-  keeping its value exactly, a new vertex equal to the old piecewise linear function within
-  1e-14, and cell transfer refused with kInvalidState writing nothing; refusals: quadrilaterals
-  and the default mesh (kUnsupported), invalid limits (kInvalidArgument) and more vertices
-  than max_entities (kOverflow) at construction; marks of the wrong size (kShape), a marked
-  cell at the maximum level (kOverflow naming it) and a result above max_entities (kOverflow),
-  each leaving the mesh and the transfer unchanged.'
+  green closure of one hanging edge, red refinement of a cell with two or more) on an initial
+  mesh that is a conforming triangulation (a documented precondition that is not checked),
+  with coarsening and vertex value transfer computed from the rounded midpoints. imce.kernels.mesh.adapt.red_green_mesh
+  (tests/red_green_mesh_test.cc) shows: hand cases on the unit square of a red refinement
+  (6 cells and 7 vertices written out, the green pair flagged), of a green cell marked (its
+  red leaf refined red: 8 red cells, vertices 7 and 8) and of a closure (19 cells, 16 vertices,
+  the 4 green cells by coordinates), each conforming; coarsening does not restore a red family
+  with an unmarked child (each of the four tried), restores one whose four children are marked
+  (the green pair need not be), and does not restore the closure-case family whose restored
+  cell would have two refined neighbours (its four children alone marked: nothing changes),
+  while with that neighbour''s family marked too both are restored (13 cells with the green
+  flags written in the test), and roots are never coarsened; after each of 6 random rounds
+  on a 4 x 2 box of [0, 3] x [0, 1] the mesh is conforming (exact 128-bit integer predicates)
+  with no repaired orientation, every red cell has 4^-level and every green cell half of that
+  of its root''s area within 1e-13 of the root''s, the areas add up to 3 and the boundary
+  to 8 within 1e-13, and the initial vertices keep their coordinates; coarsening everything,
+  call after call, returns the initial mesh; refining at random and then coarsening, call
+  after call, the cells of a level above that of the old cell holding their centroid restores
+  the mesh over 3 rounds; vertex transfer over 5 refinements and 2 coarsenings: a linear function
+  exact within 1e-14, an old vertex keeping its value exactly, a new vertex equal to the old
+  piecewise linear function within 1e-14, and cell transfer refused with kInvalidState writing
+  nothing; on the edge from (1, 0) to (1 + 3d, 0) (d = 2^-52) the rounded midpoint (1 + 2d,
+  0) gets 2/3 of the end values within 2^-52 and the triangle across the edge becomes a green
+  pair; refusals: quadrilaterals and the default mesh (kUnsupported), invalid limits (kInvalidArgument)
+  and more vertices than max_entities (kOverflow) at construction; marks of the wrong size
+  (kShape), a marked cell at the maximum level (kOverflow naming it), a result above max_entities
+  (kOverflow), and with kNumerical a midpoint that rounds to an end of its edge and a red
+  refinement with a degenerate child, each leaving the mesh (cells, vertices, green flags,
+  levels, roots, root count and limits) and every field of the transfer unchanged.'
 status: proposed
 inputs:
 - kernels/mesh/adapt

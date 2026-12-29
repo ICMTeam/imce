@@ -9,11 +9,12 @@ statement: 'kernels.mesh.adapt (tree_mesh.h, adapt_transfer.h) gives quadtree an
   TransferCellValues). imce.kernels.mesh.adapt.tree_mesh (tests/tree_mesh_test.cc) shows,
   with brute-force oracles written in the test: after every refinement and every coarsening
   of 6 (2D, roots 2 x 3) and 4 (3D, roots 1 x 2 x 1) random rounds and in every hand case,
-  the leaf boxes cover the box exactly (128-bit lattice volume) without overlap, every pair
-  of leaves that touch (by a face, an edge or a corner) differs by at most one level, every
-  marked leaf was split, the vertices are exactly the set of leaf corners in increasing lattice
-  order (axis D-1 most significant) with each leaf''s corners in Morton order and coordinates
-  equal to lo + (hi - lo) g / (n 2^20) bit for bit, the hanging vertices and their masters
+  the leaf boxes lie inside the box and cover it exactly (128-bit lattice volume) without
+  overlap, every pair of leaves that touch (by a face, an edge or a corner) differs by at
+  most one level, every marked leaf is gone and its 2^D children are leaves, the vertices
+  are exactly the set of leaf corners in increasing lattice order (axis D-1 most significant)
+  with each leaf''s corners in Morton order and coordinates equal to lo + (hi - lo) (g / (n
+  2^20)) bit for bit (compared as 64-bit patterns), the hanging vertices and their masters
   equal to those found by scanning every leaf (an edge midpoint with 2 masters of weight exactly
   1/2, a face centre with 4 of weight exactly 1/4, masters sorted and not hanging, constraints
   sorted by vertex), the boundary faces exactly the leaf faces on the box boundary, each once,
@@ -28,20 +29,28 @@ statement: 'kernels.mesh.adapt (tree_mesh.h, adapt_transfer.h) gives quadtree an
   the leaf order is merged in the same call, and a family with an unmarked child and a root
   are never merged; vertex transfer over 4 refinements and 2 coarsenings in 2D and 3D: a multilinear
   function exact at every vertex within 1e-14, values after transfer satisfying the constraints
-  within 1e-15, a kept vertex keeping its value exactly (on coarsening unless it now hangs),
-  a new vertex equal to the old function within 1e-14 and the new function equal to the old
-  one at 100 random points within 1e-13; cell transfer over 7 adaptations: a refined or kept
-  cell takes the old value exactly, a merged one the mean of its 2^D children within 4 * 2^-52
-  (|sum| + 1), and the integral conserved within 64 * 2^-52 times the integral of |u|; 20
-  refinements towards a corner reach level 20 with coordinates 2^-20, and the next is refused
-  with kOverflow naming the maximum level; refusals, each leaving the mesh and the transfer
-  unchanged: marks of the wrong size (kShape), a marked leaf at the maximum level and a result
-  above max_entities leaves or vertices (kOverflow), values of the wrong size (kShape); MakeTreeMesh
-  refuses bounds that are NaN, infinite or outside [2^-500, 2^500] in magnitude (nonzero),
-  lower >= upper and invalid limits (kInvalidArgument), root counts outside [1, 2^20] (kShape)
-  and more cells or corners than max_entities (kOverflow); the transfer functions refuse inputs
-  or outputs of the wrong size (kShape), a source outside the old values (kIndex) and missing
-  cell rows (kInvalidState), writing nothing.'
+  found by the oracle (each hanging vertex the mean of its masters) within 1e-14, a kept vertex
+  keeping its value exactly (on coarsening unless it now hangs), a new vertex equal to the
+  old function within 1e-14 and the new function equal to the old one at 100 random points
+  within 1e-13, coarsening a random field that satisfies the constraints changing the value
+  of some vertex that starts to hang, and ApplyConstraints on random values giving each hanging
+  vertex the oracle''s mean of its masters within 1e-14 and leaving every other vertex unchanged;
+  cell transfer over 7 adaptations with independent random values on the leaves before each:
+  a refined or kept cell takes the old value exactly, a merged one the mean of its 2^D children
+  within 4 * 2^-52 (|sum| + 1), and the integral conserved within 64 * 2^-52 times the integral
+  of |u|, with families of unequal values merged; the old and the new values may share storage
+  (a refined root''s 9 vertex values {0, 1, 2, 2, 3, 4, 4, 5, 6} from {0, 2, 4, 6} written
+  over them, and a merged family''s mean 3.5 written over the old values shifted by one);
+  20 refinements towards a corner reach level 20 with coordinates 2^-20, and the next is refused
+  with kOverflow naming the maximum level; refusals, each leaving the mesh and every field
+  of the transfer unchanged: marks of the wrong size (kShape), a marked leaf at the maximum
+  level and a result above max_entities leaves or vertices (kOverflow), values of the wrong
+  size (kShape, the values unchanged); MakeTreeMesh refuses bounds that are NaN, infinite
+  or outside [2^-500, 2^500] in magnitude (nonzero), lower >= upper and invalid limits (kInvalidArgument),
+  root counts outside [1, 2^20] (kShape) and more cells or corners than max_entities (kOverflow);
+  the transfer functions refuse inputs or outputs of the wrong size (kShape), a source outside
+  the old values, first or last, in vertex and in cell rows (kIndex) and missing cell rows
+  (kInvalidState), writing nothing.'
 status: proposed
 inputs:
 - kernels/mesh/adapt
