@@ -8,19 +8,22 @@
  * "MSH file format", versions 2.2 and 4.1; VTK "File Formats", legacy
  * format). Only the subset below is read; anything else is refused, never
  * guessed. The text is split into tokens at blanks (space, tab, CR, LF);
- * integers and reals are read with std::from_chars.
+ * integers and reals are read with std::from_chars (a real may start
+ * with one `+`, not followed by another sign).
  *
  * **Gmsh** (ReadGmshMesh()). `$MeshFormat` must come first, with version
  * `2.2` or `4.1` (else kVersion) and file type 0 (ASCII; else
  * kUnsupported). Sections `$Nodes` and `$Elements` are read, once each;
- * every other section is skipped up to its `$End` line. Version 4.1 nodes
+ * every other section is skipped up to its end line (a line that is
+ * `$End` and the section's name). Version 4.1 nodes
  * must not be parametric (kUnsupported). Elements of types 1 (2-node
  * line), 2 (3-node triangle), 3 (4-node quadrangle), 4 (4-node
  * tetrahedron), 5 (8-node hexahedron) and 15 (point) are known; another
  * type is refused with kUnsupported. Elements of the mesh's dimension
  * become its cells, in file order, and must all be of one type
  * (kUnsupported for a mix); elements of lower dimension (boundary
- * entities) are skipped; an element of higher dimension is refused with
+ * entities) are skipped, after their nodes are checked to be listed
+ * (kEncoding); an element of higher dimension is refused with
  * kInvalidArgument. Nodes are identified by their tags.
  *
  * **VTK** (ReadVtkMesh()). Line 1 is `# vtk DataFile Version 2.0`, `3.0`,
@@ -105,6 +108,8 @@ class Tokens {
     }
     return line;
   }
+  /// @return Whether the whole text has been read.
+  [[nodiscard]] bool AtEnd() const noexcept { return pos_ >= text_.size(); }
   /// @return An upper bound of the tokens left: half the bytes left,
   /// rounded up (a token and a blank take two bytes).
   [[nodiscard]] std::size_t MaxLeft() const noexcept {
@@ -141,7 +146,9 @@ template <typename T>
   const char* first = s.data();
   const char* last = s.data() + s.size();
   if constexpr (std::is_floating_point_v<T>) {
-    if (*first == '+') {
+    // from_chars() takes no '+'; one is allowed before the digits (not
+    // before another sign).
+    if (*first == '+' && s.size() > 1 && s[1] != '-' && s[1] != '+') {
       ++first;
     }
   }
@@ -251,19 +258,23 @@ struct Known {
 /// What a reader collects: nodes (identifier, three coordinates) and the
 /// kept cells (node identifiers).
 struct Collected {
-  HostVector<index_t> ids;   ///< Node identifiers in file order.
-  HostVector<double> xyz;    ///< Three coordinates per node.
-  extent_t nodes = 0;        ///< Nodes read.
-  HostVector<index_t> conn;  ///< Kept cells' node identifiers.
-  extent_t cells = 0;        ///< Kept cells.
-  int type = -1;             ///< The kept cells' CellType, or -1.
-  int dimension = 0;         ///< The mesh's dimension.
+  HostVector<index_t> ids;    ///< Node identifiers in file order.
+  HostVector<double> xyz;     ///< Three coordinates per node.
+  extent_t nodes = 0;         ///< Nodes read.
+  HostVector<index_t> conn;   ///< Kept cells' node identifiers.
+  extent_t cells = 0;         ///< Kept cells.
+  HostVector<index_t> other;  ///< Skipped elements' node identifiers.
+  extent_t others = 0;        ///< Identifiers in `other`.
+  int type = -1;              ///< The kept cells' CellType, or -1.
+  int dimension = 0;          ///< The mesh's dimension.
 };
 
 /**
- * @brief Records one element: skipped below the dimension, refused above
- *   it or when its type differs from the earlier cells'.
- * @param[in,out] c The collection; `conn` has room for the cells.
+ * @brief Records one element: skipped below the dimension (its node
+ *   identifiers kept in `other`, to be checked), refused above it or when
+ *   its type differs from the earlier cells'.
+ * @param[in,out] c The collection; `conn` and `other` have room for the
+ *   elements.
  * @param[in] k The element's type.
  * @param[in] nodes Its node identifiers.
  * @return OK, kInvalidArgument or kUnsupported.
@@ -271,6 +282,9 @@ struct Collected {
 [[nodiscard]] inline Status Keep(Collected& c, const Known& k,
                                  const std::array<index_t, 8>& nodes) noexcept {
   if (k.dimension < c.dimension) {
+    for (int j = 0; j < k.vertices; ++j) {
+      c.other[c.others++] = nodes.at(static_cast<std::size_t>(j));
+    }
     return Status::Ok();
   }
   if (k.dimension > c.dimension) {
@@ -352,6 +366,14 @@ template <std::size_t Dim>
     (*conn)[i] = r->file;
     (*slot)[r->file] = 0;
   }
+  for (index_t i = 0; i < c.others; ++i) {
+    const NodeRef* r = std::lower_bound(refs->begin(), refs->end(),
+                                        NodeRef{c.other[i], 0}, NodeLess);
+    if (r == refs->end() || r->id != c.other[i]) {
+      return Status(ErrorCode::kEncoding,
+                    "a skipped element names a node not listed");
+    }
+  }
   extent_t used = 0;
   for (index_t i = 0; i < c.nodes; ++i) {
     (*slot)[i] = (*slot)[i] == 0 ? used++ : -1;
@@ -410,7 +432,13 @@ template <std::size_t Dim>
     if (!conn.ok()) {
       return conn.status();
     }
+    Result<HostVector<index_t>> other =
+        MakeHostVector<index_t>(8 * elements, index_t{});
+    if (!other.ok()) {
+      return other.status();
+    }
     c.conn = std::move(*conn);
+    c.other = std::move(*other);
   }
   return Status::Ok();
 }
@@ -623,16 +651,23 @@ template <std::size_t Dim>
 }
 
 /**
- * @brief Skips a section up to its end line.
- * @param[in,out] t The tokens.
+ * @brief Skips a section up to its end line: the first later line that,
+ *   without leading and trailing blanks, is `$End` followed by the
+ *   section's name (so the word inside a quoted name does not end it).
+ * @param[in,out] t The tokens, just after the section's name.
  * @param[in] name The section's name, with its `$`.
  * @return OK or kEndOfFile.
  */
 [[nodiscard]] inline Status SkipSection(Tokens& t,
                                         std::string_view name) noexcept {
-  for (std::string_view s = t.Next(); !s.empty(); s = t.Next()) {
-    if (s.size() == name.size() + 3 && s.starts_with("$End") &&
-        s.substr(4) == name.substr(1)) {
+  (void)t.Line();  // the rest of the line that names the section
+  while (!t.AtEnd()) {
+    std::string_view line = t.Line();
+    while (!line.empty() && (line.front() == ' ' || line.front() == '\t')) {
+      line.remove_prefix(1);
+    }
+    if (line.size() == name.size() + 3 && line.starts_with("$End") &&
+        line.substr(4) == name.substr(1)) {
       return Status::Ok();
     }
   }
@@ -755,9 +790,12 @@ template <std::size_t Dim>
   if (s.ok() && size < 2 * n) {
     s = Status(ErrorCode::kEncoding, "a count disagrees with the data");
   }
+  if (!s.ok()) {
+    return s;  // before allocating for a count the text cannot hold
+  }
   Result<HostVector<index_t>> raw = MakeHostVector<index_t>(size, 0);
-  if (!s.ok() || !raw.ok()) {
-    return s.ok() ? raw.status() : s;
+  if (!raw.ok()) {
+    return raw.status();
   }
   for (index_t i = 0; s.ok() && i < size; ++i) {
     s = Read(t, (*raw)[i]);

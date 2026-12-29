@@ -8,6 +8,7 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstddef>
@@ -93,6 +94,108 @@ std::vector<std::vector<P<D>>> ExpectedChildren(CellType type,
   return out;
 }
 
+// A facet as the sorted list of its vertices' coordinates, each rounded
+// to a multiple of 2^-30 for ordering (the fixtures' distinct points
+// differ by far more), with the exact points kept for comparison.
+template <std::size_t D>
+using FacetPoints = std::vector<P<D>>;
+
+template <std::size_t D>
+bool PointLess(const P<D>& a, const P<D>& b) {
+  for (std::size_t k = 0; k < D; ++k) {
+    const double x = std::round(a[k] * 0x1p30);
+    const double y = std::round(b[k] * 0x1p30);
+    if (x != y) {
+      return x < y;
+    }
+  }
+  return false;
+}
+
+template <std::size_t D>
+void SortFacet(FacetPoints<D>& f) {
+  std::sort(f.begin(), f.end(), PointLess<D>);
+}
+
+template <std::size_t D>
+bool FacetLess(const FacetPoints<D>& a, const FacetPoints<D>& b) {
+  return std::lexicographical_compare(a.begin(), a.end(), b.begin(), b.end(),
+                                      PointLess<D>);
+}
+
+// The children of a coarse boundary facet, from the definitions: a vertex
+// stays; an edge (a, b) splits at its midpoint; a triangle into four by
+// its edge midpoints; a quadrilateral (a, b, c, d) into four by its edge
+// midpoints and its vertex average.
+template <std::size_t D>
+std::vector<FacetPoints<D>> FacetChildren(const FacetPoints<D>& v) {
+  if (v.size() == 1) {
+    return {v};
+  }
+  if (v.size() == 2) {
+    const P<D> m = Mid(v[0], v[1]);
+    return {{v[0], m}, {m, v[1]}};
+  }
+  if (v.size() == 3) {
+    const P<D> m01 = Mid(v[0], v[1]);
+    const P<D> m02 = Mid(v[0], v[2]);
+    const P<D> m12 = Mid(v[1], v[2]);
+    return {
+        {v[0], m01, m02}, {m01, v[1], m12}, {m02, m12, v[2]}, {m01, m12, m02}};
+  }
+  P<D> c{};
+  for (std::size_t k = 0; k < D; ++k) {
+    c[k] = (v[0][k] + v[1][k] + v[2][k] + v[3][k]) / 4;
+  }
+  std::vector<FacetPoints<D>> out;
+  out.reserve(4);
+  for (std::size_t i = 0; i < 4; ++i) {
+    out.push_back(
+        {v[i], Mid(v[i], v[(i + 1) % 4]), c, Mid(v[i], v[(i + 3) % 4])});
+  }
+  return out;
+}
+
+// The fine boundary facets equal the children of the coarse ones: the
+// same number, and, sorted, each equal to its expected one within `tol`.
+template <std::size_t D>
+void CheckBoundary(const UnstructuredMesh<D>& coarse,
+                   const UnstructuredMesh<D>& fine, double tol) {
+  const int n = FacetVertexCount(coarse.cell_type());
+  std::vector<FacetPoints<D>> expected;
+  for (const index_t f : coarse.BoundaryFacets()) {
+    FacetPoints<D> v;
+    for (int j = 0; j < n; ++j) {
+      v.push_back(At(coarse, coarse.FacetVertex(f, j)));
+    }
+    for (FacetPoints<D>& child : FacetChildren(v)) {
+      SortFacet(child);
+      expected.push_back(child);
+    }
+  }
+  std::vector<FacetPoints<D>> got;
+  for (const index_t f : fine.BoundaryFacets()) {
+    FacetPoints<D> v;
+    for (int j = 0; j < n; ++j) {
+      v.push_back(At(fine, fine.FacetVertex(f, j)));
+    }
+    SortFacet(v);
+    got.push_back(v);
+  }
+  std::sort(expected.begin(), expected.end(), FacetLess<D>);
+  std::sort(got.begin(), got.end(), FacetLess<D>);
+  ASSERT_EQ(got.size(), expected.size());
+  for (std::size_t i = 0; i < got.size(); ++i) {
+    for (std::size_t j = 0; j < got[i].size(); ++j) {
+      for (std::size_t k = 0; k < D; ++k) {
+        EXPECT_NEAR(got[i][j][k], expected[i][j][k], tol) << i << " " << j;
+      }
+    }
+    // No fine boundary facet twice.
+    EXPECT_TRUE(i == 0 || FacetLess<D>(got[i - 1], got[i])) << i;
+  }
+}
+
 // Refines `coarse` and checks counts, kept vertices, edge midpoints,
 // every child against ExpectedChildren(), measures and conformity.
 template <std::size_t D>
@@ -158,6 +261,8 @@ void CheckRefinement(const UnstructuredMesh<D>& coarse) {
   EXPECT_EQ(
       fine.BoundaryFacets().size(),
       coarse.BoundaryFacets().size() * static_cast<std::size_t>(kids / 2));
+  // And into exactly its children, each once.
+  CheckBoundary(coarse, fine, tensor ? kAverageTolerance : 0.0);
 }
 
 TEST(MeshRefinement, ChildrenEqualTheDefinitions) {
@@ -198,11 +303,18 @@ TEST(MeshRefinement, GeneralCellsRefineByTheirMaps) {
       std::vector<double>{0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0,
                           0, 0, 1, 1, 0, 2, 1, 1, 3, 0, 1, 2},
       std::vector<index_t>{0, 1, 2, 3, 4, 5, 6, 7});
-  ASSERT_TRUE(t.ok() && te.ok() && q.ok() && h.ok());
+  // Corner heights 1, 2, 4, 2: a non-planar top.
+  Result<UnstructuredMesh<3>> hb = MakeUnstructuredMesh<3>(
+      CellType::kHexahedron,
+      std::vector<double>{0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0,
+                          0, 0, 1, 1, 0, 2, 1, 1, 4, 0, 1, 2},
+      std::vector<index_t>{0, 1, 2, 3, 4, 5, 6, 7});
+  ASSERT_TRUE(t.ok() && te.ok() && q.ok() && h.ok() && hb.ok());
   CheckRefinement(*t);
   CheckRefinement(*te);
   CheckRefinement(*q);
   CheckRefinement(*h);
+  CheckRefinement(*hb);
 }
 
 TEST(MeshRefinement, TwoLevelsKeepTheTotalMeasure) {

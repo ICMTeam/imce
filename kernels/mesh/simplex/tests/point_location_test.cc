@@ -208,6 +208,101 @@ TEST(PointLocation, NonAffineCellsInvertTheirMaps) {
   EXPECT_EQ(mh->Locate({0.5, 0.5, 2.9}).status().code(), ErrorCode::kIndex);
 }
 
+// A hexahedron map from the definition F(u, v, w) = (u + f, v + f, w),
+// f = uv - (31/4)(u - v)(2w - 1): trilinear, injective, with Jacobian
+// determinant 1 + u + v > 0. Newton's method from the centre meets a
+// singular Jacobian for the point F(3/4, 1/4, 3/4) = (-1, -1.5, 3/4).
+P<3> Twisted(const P<3>& z) {
+  const double f = (z[0] * z[1]) - (7.75 * (z[0] - z[1]) * ((2 * z[2]) - 1));
+  return {z[0] + f, z[1] + f, z[2]};
+}
+
+TEST(PointLocation, TwistedHexahedronIsInverted) {
+  std::vector<P<3>> corners;
+  std::vector<double> x;
+  for (const P<3>& c : std::vector<P<3>>{{0, 0, 0},
+                                         {1, 0, 0},
+                                         {1, 1, 0},
+                                         {0, 1, 0},
+                                         {0, 0, 1},
+                                         {1, 0, 1},
+                                         {1, 1, 1},
+                                         {0, 1, 1}}) {
+    corners.push_back(Twisted(c));
+    x.insert(x.end(), corners.back().begin(), corners.back().end());
+  }
+  Result<UnstructuredMesh<3>> m = MakeUnstructuredMesh<3>(
+      CellType::kHexahedron, x, std::vector<index_t>{0, 1, 2, 3, 4, 5, 6, 7});
+  ASSERT_TRUE(m.ok()) << m.status().message();
+  std::vector<P<3>> zetas{{0.75, 0.25, 0.75}};
+  Lcg rng(5);
+  for (int i = 0; i < 300; ++i) {
+    zetas.push_back({rng.Next(), rng.Next(), rng.Next()});
+  }
+  for (const P<3>& zeta : zetas) {
+    // The test's own map agrees with the multilinear interpolation.
+    const P<3> y = Twisted(zeta);
+    const P<3> w = Multilinear(corners, zeta);
+    for (std::size_t k = 0; k < 3; ++k) {
+      ASSERT_NEAR(y[k], w[k], 1e-13);
+    }
+    const Result<MeshLocation<3>> r = m->Locate({y[0], y[1], y[2]});
+    ASSERT_TRUE(r.ok()) << zeta[0] << " " << zeta[1] << " " << zeta[2];
+    EXPECT_EQ(r->cell, 0);
+    for (std::size_t k = 0; k < 3; ++k) {
+      EXPECT_NEAR(r->reference[k], zeta[k], kRefTolerance);
+    }
+  }
+}
+
+// A non-planar bilinear top (corner heights 1, 2, 4, 2).
+TEST(PointLocation, NonPlanarTopIsInverted) {
+  const std::vector<P<3>> hex{{0, 0, 0}, {1, 0, 0}, {1, 1, 0}, {0, 1, 0},
+                              {0, 0, 1}, {1, 0, 2}, {1, 1, 4}, {0, 1, 2}};
+  std::vector<double> hx;
+  for (const P<3>& p : hex) {
+    hx.insert(hx.end(), p.begin(), p.end());
+  }
+  Result<UnstructuredMesh<3>> mh = MakeUnstructuredMesh<3>(
+      CellType::kHexahedron, hx, std::vector<index_t>{0, 1, 2, 3, 4, 5, 6, 7});
+  ASSERT_TRUE(mh.ok());
+  for (int a = 0; a <= 4; ++a) {
+    for (int b = 0; b <= 4; ++b) {
+      for (int c = 0; c <= 4; ++c) {
+        const P<3> zeta{0.1 + (0.2 * a), 0.1 + (0.2 * b), 0.1 + (0.2 * c)};
+        const P<3> y = Multilinear(hex, zeta);
+        const Result<MeshLocation<3>> s = mh->Locate({y[0], y[1], y[2]});
+        ASSERT_TRUE(s.ok());
+        EXPECT_EQ(s->cell, 0);
+        for (std::size_t k = 0; k < 3; ++k) {
+          EXPECT_NEAR(s->reference[k], zeta[k], kRefTolerance);
+        }
+      }
+    }
+  }
+  // Above the top at the centre (height 9/4 there).
+  EXPECT_EQ(mh->Locate({0.5, 0.5, 2.3}).status().code(), ErrorCode::kIndex);
+}
+
+// The triangle (0,0), (1,0), (1,1): the reference point (-7.5e-13,
+// -7.5e-13), inside the reference cell within 1e-12, maps to (-1.5e-12,
+// -7.5e-13), outside the cell's bounding box widened by 1e-12.
+TEST(PointLocation, PointsWithinTheReferenceToleranceAreLocated) {
+  Result<UnstructuredMesh<2>> m = MakeUnstructuredMesh<2>(
+      CellType::kTriangle, std::vector<double>{0, 0, 1, 0, 1, 1},
+      std::vector<index_t>{0, 1, 2});
+  ASSERT_TRUE(m.ok());
+  const Result<MeshLocation<2>> r = m->Locate({-1.5e-12, -7.5e-13});
+  ASSERT_TRUE(r.ok()) << r.status().message();
+  EXPECT_EQ(r->cell, 0);
+  EXPECT_NEAR(r->reference[0], -7.5e-13, 1e-24);
+  EXPECT_NEAR(r->reference[1], -7.5e-13, 1e-24);
+  // Beyond the tolerance: (-2.5e-12, -1.25e-12) has reference point
+  // (-1.25e-12, -1.25e-12).
+  EXPECT_EQ(m->Locate({-2.5e-12, -1.25e-12}).status().code(),
+            ErrorCode::kIndex);
+}
+
 TEST(PointLocation, SharedFacetsGoToTheLowerCell) {
   Result<UnstructuredMesh<2>> m = MakeUnstructuredMesh<2>(
       CellType::kTriangle, std::vector<double>{0, 0, 1, 0, 1, 1, 0, 1},

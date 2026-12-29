@@ -65,12 +65,14 @@ TEST(BoxMesh, TrianglesAndQuadrilateralsOfANonUniformGrid) {
       MakeBoxMesh<2>(grid, CellType::kQuadrilateral);
   ASSERT_TRUE(t.ok() && q.ok());
   ASSERT_EQ(t->vertex_count(), 12);
+  ASSERT_EQ(q->vertex_count(), 12);
   for (index_t j = 0; j < 3; ++j) {
     for (index_t i = 0; i < 4; ++i) {
       // Node (i, j) is vertex i + 4 j, at the bits of the grid's nodes.
       EXPECT_EQ(Bits(t->Vertex(i + (4 * j))[0]), Bits(x.at(i)));
       EXPECT_EQ(Bits(t->Vertex(i + (4 * j))[1]), Bits(y.at(j)));
       EXPECT_EQ(Bits(q->Vertex(i + (4 * j))[0]), Bits(x.at(i)));
+      EXPECT_EQ(Bits(q->Vertex(i + (4 * j))[1]), Bits(y.at(j)));
     }
   }
   ASSERT_EQ(t->cell_count(), 12);
@@ -122,10 +124,14 @@ TEST(BoxMesh, KuhnTetrahedraAndHexahedraOfTheUnitCube) {
   Result<UnstructuredMesh<1>> i =
       MakeBoxMesh<1>({-1.0}, {2.0}, {3}, CellType::kInterval);
   ASSERT_TRUE(i.ok());
+  ASSERT_EQ(i->vertex_count(), 4);
+  ASSERT_EQ(i->cell_count(), 3);
   for (index_t c = 0; c < 3; ++c) {
     EXPECT_EQ(i->CellVertex(c, 0), c);
     EXPECT_EQ(i->CellVertex(c, 1), c + 1);
-    EXPECT_EQ(i->Vertex(c)[0], -1.0 + static_cast<double>(c));
+  }
+  for (index_t v = 0; v < 4; ++v) {
+    EXPECT_EQ(i->Vertex(v)[0], -1.0 + static_cast<double>(v));
   }
 }
 
@@ -274,12 +280,31 @@ TEST(DistanceMesh, DiskAreaErrorIsWithinTwoHSquared) {
     previous = err;
   }
   // At 160 cells per axis at least 95 % of the boundary vertices are
-  // projected onto the circle.
+  // projected onto the circle: counted here from the mesh, the vertices
+  // of boundary facets with |d| <= 1e-12 h.
   Result<DistanceMesh<2>> r =
       MakeDistanceMesh<2>(Disk, {-1.25, -1.25}, {1.25, 1.25}, {160, 160});
   ASSERT_TRUE(r.ok());
-  EXPECT_GE(static_cast<double>(r->projected_vertices),
-            0.95 * static_cast<double>(r->boundary_vertices));
+  const UnstructuredMesh<2>& m = r->mesh;
+  const double h = 2.5 / 160.0;
+  std::vector<bool> on(static_cast<std::size_t>(m.vertex_count()), false);
+  for (const index_t f : m.BoundaryFacets()) {
+    for (int j = 0; j < 2; ++j) {
+      on[static_cast<std::size_t>(m.FacetVertex(f, j))] = true;
+    }
+  }
+  extent_t boundary = 0;
+  extent_t projected = 0;
+  for (index_t v = 0; v < m.vertex_count(); ++v) {
+    if (on[static_cast<std::size_t>(v)]) {
+      ++boundary;
+      projected += std::fabs(Disk(m.Vertex(v))) <= 1e-12 * h ? 1 : 0;
+    }
+  }
+  EXPECT_GE(static_cast<double>(projected),
+            0.95 * static_cast<double>(boundary));
+  // The generator's own count is not above what the mesh shows.
+  EXPECT_LE(r->projected_vertices, projected);
 }
 
 TEST(DistanceMesh, AnnulusHasItsTopologyAndArea) {

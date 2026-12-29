@@ -129,10 +129,13 @@ TEST(CellTypes, FacetAndEdgeTablesEqualTheWrittenTables) {
     EXPECT_EQ(CellFacetVertices(CellType::kTriangle, j)[0], tri_f[j][0]);
     EXPECT_EQ(CellFacetVertices(CellType::kTriangle, j)[1], tri_f[j][1]);
     EXPECT_EQ(CellEdgeVertices(CellType::kTriangle, j)[0], tri_f[j][0]);
+    EXPECT_EQ(CellEdgeVertices(CellType::kTriangle, j)[1], tri_f[j][1]);
   }
   for (int j = 0; j < 4; ++j) {
     EXPECT_EQ(CellFacetVertices(CellType::kQuadrilateral, j)[0], quad_f[j][0]);
     EXPECT_EQ(CellFacetVertices(CellType::kQuadrilateral, j)[1], quad_f[j][1]);
+    EXPECT_EQ(CellEdgeVertices(CellType::kQuadrilateral, j)[0], quad_f[j][0]);
+    EXPECT_EQ(CellEdgeVertices(CellType::kQuadrilateral, j)[1], quad_f[j][1]);
   }
   EXPECT_EQ(CellFacetVertices(CellType::kInterval, 0)[0], 0);
   EXPECT_EQ(CellFacetVertices(CellType::kInterval, 1)[0], 1);
@@ -236,6 +239,27 @@ TEST(UnstructuredMesh, TwoTrianglesHaveTheWrittenTopology) {
   EXPECT_EQ(d.first_local, 1);
   EXPECT_EQ(d.second, 1);
   EXPECT_EQ(d.second_local, 2);
+  // Every facet: (first, first_local, second, second_local).
+  const std::array<std::array<index_t, 4>, 5> fc{{{0, 2, -1, -1},
+                                                  {0, 1, 1, 2},
+                                                  {1, 1, -1, -1},
+                                                  {0, 0, -1, -1},
+                                                  {1, 0, -1, -1}}};
+  for (index_t f = 0; f < 5; ++f) {
+    const FacetCells e = m->Facet(f);
+    EXPECT_EQ(e.first, fc.at(f)[0]) << f;
+    EXPECT_EQ(e.first_local, fc.at(f)[1]) << f;
+    EXPECT_EQ(e.second, fc.at(f)[2]) << f;
+    EXPECT_EQ(e.second_local, fc.at(f)[3]) << f;
+  }
+  // Every neighbour entry: cell 0 has only cell 1 across local facet 1,
+  // cell 1 only cell 0 across local facet 2.
+  const std::array<std::array<index_t, 3>, 2> nb{{{-1, 1, -1}, {-1, -1, 0}}};
+  for (index_t c = 0; c < 2; ++c) {
+    for (int j = 0; j < 3; ++j) {
+      EXPECT_EQ(m->Neighbour(c, j), nb.at(c).at(j)) << c << " " << j;
+    }
+  }
   EXPECT_EQ(m->FacetVertex(1, 0), 2);  // (2, 0) as cell 0 lists it
   EXPECT_EQ(m->FacetVertex(1, 1), 0);
   EXPECT_FALSE(m->BoundaryFacet(1));
@@ -479,6 +503,14 @@ TEST(UnstructuredMesh, MeasuresOfGeneralCellsEqualExactValues) {
       Iota(8));
   ASSERT_TRUE(mh.ok());
   EXPECT_NEAR(mh->CellMeasure(0), 2.0, 2.0 * kHexVolumeTolerance);
+  // Corner heights 1, 2, 4, 2: a non-planar bilinear top z = 1 + x + y +
+  // xy, volume its mean over the square, 9/4.
+  Result<UnstructuredMesh<3>> mb = Make<3>(
+      CellType::kHexahedron,
+      {0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0, 0, 0, 1, 1, 0, 2, 1, 1, 4, 0, 1, 2},
+      Iota(8));
+  ASSERT_TRUE(mb.ok());
+  EXPECT_NEAR(mb->CellMeasure(0), 2.25, 2.25 * kHexVolumeTolerance);
   // A tetrahedron with edges 2, 3, 4 along the axes: 4.
   Result<UnstructuredMesh<3>> mt = Make<3>(
       CellType::kTetrahedron, {0, 0, 0, 2, 0, 0, 0, 3, 0, 0, 0, 4}, Iota(4));
@@ -552,6 +584,16 @@ TEST(UnstructuredMesh, RefusesFoldedHexahedronAndBadTopology) {
               Iota(8))
           .status(),
       ErrorCode::kInvalidArgument);
+  // F(u, v, w) = ((1 - 12 w) u, (1 - 5 w / 4) v, w) at the corners: every
+  // corner determinant is positive (1 or 11/4) but the Jacobian
+  // determinant (1 - 12 w)(1 - 5 w / 4) is negative at all eight Gauss
+  // points, and the volume, its integral, is -5/8.
+  ExpectRefused(Make<3>(CellType::kHexahedron,
+                        {0, 0, 0, 1,   0, 0, 1,   1,     0, 0, 1,     0,
+                         0, 0, 1, -11, 0, 1, -11, -0.25, 1, 0, -0.25, 1},
+                        Iota(8))
+                    .status(),
+                ErrorCode::kInvalidArgument);
   // Three triangles on one edge (0, 1): a facet in three cells.
   ExpectRefused(Make<2>(CellType::kTriangle, {0, 0, 1, 0, 0, 1, 0, -1, 2, 2},
                         {0, 1, 2, 1, 0, 3, 0, 1, 4})
@@ -577,15 +619,18 @@ TEST(UnstructuredMesh, RefusesFoldedHexahedronAndBadTopology) {
 // 2^31 + 1 vertices (or cells) are refused before the coordinates are
 // read: the arrays are a reservation of untouched, zero-filled pages.
 TEST(UnstructuredMesh, RefusesMoreThanTwoToTheThirtyOneEntities) {
+  // PROT_NONE: any read of the arrays would end the test with a signal,
+  // so a refusal shows the counts were checked before any element was read.
   const std::size_t n = static_cast<std::size_t>(kSpecMaxEntities) + 1;
   const std::size_t bytes = 2 * n * sizeof(index_t);
-  void* p = mmap(nullptr, bytes, PROT_READ,
+  void* p = mmap(nullptr, bytes, PROT_NONE,
                  MAP_PRIVATE | MAP_ANONYMOUS | MAP_NORESERVE, -1, 0);
   ASSERT_NE(p, MAP_FAILED);
   const std::span<const double> many_x(static_cast<const double*>(p), n);
   const std::span<const index_t> many_c(static_cast<const index_t*>(p), 2 * n);
-  const std::array<double, 2> x{0, 1};
-  const std::array<index_t, 2> c{0, 1};
+  // Two vertices and one interval, unreadable as well.
+  const std::span<const double> x(static_cast<const double*>(p), 2);
+  const std::span<const index_t> c(static_cast<const index_t*>(p), 2);
   ExpectRefused(
       MakeUnstructuredMesh<1>(CellType::kInterval, many_x, c).status(),
       ErrorCode::kShape);

@@ -23,9 +23,14 @@
  * and simplices, bilinear for quadrilaterals and trilinear for hexahedra.
  * A cell is **positive** when its map keeps orientation: for an interval
  * @f$x_1 > x_0@f$; for a simplex @f$\det(v_1 - v_0, \dots, v_D - v_0) >
- * 0@f$; for a quadrilateral or hexahedron the Jacobian determinant is
- * positive at every corner (the corner determinants of the edges leaving
- * the corner, in the reference order). MakeUnstructuredMesh() accepts only
+ * 0@f$; for a quadrilateral the Jacobian determinant is positive at every
+ * corner (the corner determinants of the edges leaving the corner, in the
+ * reference order; it is then positive in the whole cell, as it is linear
+ * in each reference coordinate); for a hexahedron the Jacobian determinant
+ * is positive at the eight corners and at the eight points
+ * @f$(1/2 \pm 1/(2\sqrt3))^3@f$ of the two-point Gauss rule (so the
+ * measure, their weighted sum, is positive; the determinant may still
+ * vanish elsewhere inside). MakeUnstructuredMesh() accepts only
  * meshes whose cells are positive after **orientation repair**: a cell
  * whose determinants are all negative is reordered (intervals @f$(1, 0)@f$,
  * triangles @f$(0, 2, 1)@f$, tetrahedra @f$(0, 1, 3, 2)@f$, quadrilaterals
@@ -344,6 +349,18 @@ class UnstructuredMesh;
 
 namespace internal_kernels_unstructured_mesh {
 
+/**
+ * The widening of a cell's bounding box in Locate(), relative to its
+ * extent: 16 kMeshLocateTolerance. A point whose reference point lies in
+ * the reference cell widened by kMeshLocateTolerance is an affine
+ * (simplices) or multilinear (tensor cells) combination of the vertices
+ * whose negative weights sum to at most @f$(D + 1)\tau@f$ or
+ * @f$2^D \tau (1 + \tau)^{D - 1}@f$, both below 9 kMeshLocateTolerance,
+ * so it lies in the box widened by that times the extent; the rest covers
+ * rounding.
+ */
+inline constexpr double kLocateSlack = 16 * kMeshLocateTolerance;
+
 /// The smallest and largest nonzero magnitudes of the numeric domain.
 inline constexpr double kDomainMin = 0x1p-500;
 /// See kDomainMin.
@@ -565,6 +582,30 @@ using CellPoints = std::array<GeometryPoint<Dim>, 8>;
   return Det2(a[0], b[0], a[1], b[1]);
 }
 
+template <std::size_t Dim>
+[[nodiscard]] GeometryPoint<Dim> CellMap(
+    CellType type, const CellPoints<Dim>& p, const GeometryPoint<Dim>& xi,
+    std::array<GeometryPoint<Dim>, Dim>& jacobian) noexcept;
+
+/**
+ * @brief The Jacobian determinant of a hexahedron at Gauss point `i` of
+ *   the two-point rule per axis.
+ * @param[in] p The eight vertices.
+ * @param[in] i The point, 0 to 7 (bit k selects the upper point on axis k).
+ * @return The determinant.
+ */
+[[nodiscard]] inline double HexGaussDet(const CellPoints<3>& p,
+                                        int i) noexcept {
+  const double g = 0.5 / std::numbers::sqrt3;
+  GeometryPoint<3> xi{};
+  for (std::size_t k = 0; k < 3; ++k) {
+    xi.at(k) = ((i >> k) & 1) != 0 ? 0.5 + g : 0.5 - g;
+  }
+  std::array<GeometryPoint<3>, 3> jac{};
+  (void)CellMap<3>(CellType::kHexahedron, p, xi, jac);
+  return Det3(jac[0], jac[1], jac[2]);
+}
+
 /**
  * @brief The sign of a cell: +1 positive, -1 negative (every determinant
  *   negative), 0 degenerate or of mixed signs.
@@ -598,9 +639,10 @@ template <std::size_t Dim>
     if (type == CellType::kTetrahedron) {
       count(Det3(Sub(p[1], p[0]), Sub(p[2], p[0]), Sub(p[3], p[0])));
     } else {
-      needed = 8;
+      needed = 16;
       for (int i = 0; i < 8; ++i) {
         count(HexCornerDet(p, i));
+        count(HexGaussDet(p, i));
       }
     }
   }
@@ -764,30 +806,24 @@ template <std::size_t Dim>
 }
 
 /**
- * @brief The reference point of `x` in a cell: the affine inverse for
- *   intervals and simplices, Newton's method from the centre for tensor
- *   cells (at most 50 steps, converged when a step is below
+ * @brief Newton's method for the reference point of `x` in a tensor cell
+ *   from `start` (at most 50 steps, converged when a step is below
  *   @f$10^{-14}@f$ in every reference coordinate).
- * @param[in] type The cell type.
+ * @param[in] type kQuadrilateral or kHexahedron.
  * @param[in] p The vertices.
  * @param[in] x The point.
+ * @param[in] start The first iterate.
  * @param[out] xi The reference point.
- * @return False when Newton's method does not converge or a Jacobian is
+ * @return False when the iteration does not converge or a Jacobian is
  *   singular.
  */
 template <std::size_t Dim>
-[[nodiscard]] bool ReferencePoint(CellType type, const CellPoints<Dim>& p,
-                                  const GeometryPoint<Dim>& x,
-                                  GeometryPoint<Dim>& xi) noexcept {
+[[nodiscard]] bool Newton(CellType type, const CellPoints<Dim>& p,
+                          const GeometryPoint<Dim>& x,
+                          const GeometryPoint<Dim>& start,
+                          GeometryPoint<Dim>& xi) noexcept {
   std::array<GeometryPoint<Dim>, Dim> jac{};
-  const bool tensor =
-      type == CellType::kQuadrilateral || type == CellType::kHexahedron;
-  if (!tensor) {
-    xi = GeometryPoint<Dim>{};
-    (void)CellMap(type, p, xi, jac);
-    return SolveSmall(jac, Sub(x, p[0]), xi);
-  }
-  xi.fill(0.5);
+  xi = start;
   constexpr int kSteps = 50;
   constexpr double kStep = 1e-14;
   for (int s = 0; s < kSteps; ++s) {
@@ -805,6 +841,107 @@ template <std::size_t Dim>
       return false;
     }
     if (largest <= kStep) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/// The subcells per axis whose centres start Newton's method again.
+inline constexpr int kNewtonSubcells = 4;
+
+/**
+ * @brief Whether the bounding box of the corner images of a subcell of a
+ *   tensor cell, widened by `slack`, holds `x`. The image of a subcell
+ *   lies in the convex hull of its corner images (the map is multilinear
+ *   on it), so a point of the cell passes for the subcell holding its
+ *   reference point.
+ * @param[in] type kQuadrilateral or kHexahedron.
+ * @param[in] p The vertices.
+ * @param[in] x The point.
+ * @param[in] lower The subcell's lower reference corner.
+ * @param[in] slack The widening.
+ * @return Whether the box holds the point.
+ */
+template <std::size_t Dim>
+[[nodiscard]] bool SubcellHolds(CellType type, const CellPoints<Dim>& p,
+                                const GeometryPoint<Dim>& x,
+                                const GeometryPoint<Dim>& lower,
+                                double slack) noexcept {
+  constexpr double kWidth = 1.0 / kNewtonSubcells;
+  std::array<GeometryPoint<Dim>, Dim> jac{};
+  GeometryPoint<Dim> lo{};
+  GeometryPoint<Dim> hi{};
+  for (int c = 0; c < (1 << Dim); ++c) {
+    GeometryPoint<Dim> xi = lower;
+    for (std::size_t k = 0; k < Dim; ++k) {
+      xi[k] += ((c >> k) & 1) != 0 ? kWidth : 0.0;
+    }
+    const GeometryPoint<Dim> y = CellMap(type, p, xi, jac);
+    for (std::size_t k = 0; k < Dim; ++k) {
+      lo[k] = c == 0 ? y[k] : std::fmin(lo[k], y[k]);
+      hi[k] = c == 0 ? y[k] : std::fmax(hi[k], y[k]);
+    }
+  }
+  for (std::size_t k = 0; k < Dim; ++k) {
+    if (!(x[k] >= lo[k] - slack && x[k] <= hi[k] + slack)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+/**
+ * @brief The reference point of `x` in a cell: the affine inverse for
+ *   intervals and simplices; for tensor cells Newton() from the centre,
+ *   then, until a start converges into the reference cell (within
+ *   kMeshLocateTolerance), from the centre of each of the
+ *   kNewtonSubcells^D subcells (axis 0 fastest) for which SubcellHolds()
+ *   with `slack`.
+ * @param[in] type The cell type.
+ * @param[in] p The vertices.
+ * @param[in] x The point.
+ * @param[in] slack The widening of the subcell boxes.
+ * @param[out] xi The reference point.
+ * @return False when no start gives a reference point in the reference
+ *   cell (tensor cells) or the affine map is singular.
+ */
+template <std::size_t Dim>
+[[nodiscard]] bool ReferencePoint(CellType type, const CellPoints<Dim>& p,
+                                  const GeometryPoint<Dim>& x, double slack,
+                                  GeometryPoint<Dim>& xi) noexcept {
+  const bool tensor =
+      type == CellType::kQuadrilateral || type == CellType::kHexahedron;
+  if (!tensor) {
+    std::array<GeometryPoint<Dim>, Dim> jac{};
+    xi = GeometryPoint<Dim>{};
+    (void)CellMap(type, p, xi, jac);
+    return SolveSmall(jac, Sub(x, p[0]), xi) && InReference(type, xi);
+  }
+  GeometryPoint<Dim> start{};
+  start.fill(0.5);
+  if (Newton(type, p, x, start, xi) && InReference(type, xi)) {
+    return true;
+  }
+  constexpr int kN = kNewtonSubcells;
+  int total = 1;
+  for (std::size_t k = 0; k < Dim; ++k) {
+    total *= kN;
+  }
+  for (int s = 0; s < total; ++s) {
+    GeometryPoint<Dim> lower{};
+    int rest = s;
+    for (std::size_t k = 0; k < Dim; ++k) {
+      lower[k] = static_cast<double>(rest % kN) / kN;
+      rest /= kN;
+    }
+    if (!SubcellHolds(type, p, x, lower, slack)) {
+      continue;
+    }
+    for (std::size_t k = 0; k < Dim; ++k) {
+      start[k] = lower[k] + (0.5 / kN);
+    }
+    if (Newton(type, p, x, start, xi) && InReference(type, xi)) {
       return true;
     }
   }
@@ -1047,7 +1184,8 @@ class UnstructuredMesh {
    *   hexahedron the integral of its Jacobian determinant by the
    *   two-point Gauss rule per axis, exact for the trilinear map).
    * @param[in] c The cell.
-   * @return The measure, positive.
+   * @return The measure, positive (for a hexahedron a sum of the positive
+   *   determinants at the Gauss points).
    */
   [[nodiscard]] double CellMeasure(index_t c) const noexcept;
   /**
@@ -1076,18 +1214,25 @@ class UnstructuredMesh {
    *   for a triangle and @f$(c - a) \times (d - b) / 2@f$ for a
    *   quadrilateral @f$(a, b, c, d)@f$.
    * @param[in] f The facet.
-   * @return The vector; its length is the facet's measure (1 in 1D).
+   * @return The vector; its length is the facet's measure for a planar
+   *   facet (1 in 1D; for a warped quadrilateral face it is the length of
+   *   the integral of its normal, not its area).
    */
   [[nodiscard]] GeometryPoint<Dim> FacetAreaVector(index_t f) const noexcept;
 
   /**
    * @brief The cell containing a point and the point's reference
    *   coordinates in it: the cell of lowest index whose bounding box,
-   *   widened by kMeshLocateTolerance times its extent, holds the point and
-   *   whose inverse map takes it into the reference cell within
-   *   kMeshLocateTolerance (intervals and simplices exactly by the affine
-   *   inverse, quadrilaterals and hexahedra by Newton's method from the
-   *   centre). A search over the cells.
+   *   widened by 16 kMeshLocateTolerance times its extent per axis (which
+   *   holds every point whose reference point is in the reference cell
+   *   within kMeshLocateTolerance), holds the point and for which the
+   *   inverse map takes it into the reference cell within
+   *   kMeshLocateTolerance: the affine inverse for intervals and
+   *   simplices; for quadrilaterals and hexahedra Newton's method from the
+   *   centre and then from subcell centres (see ReferencePoint() in the
+   *   internal namespace). For tensor cells Newton's method is not proven
+   *   to converge, so a point of a strongly distorted cell can be missed;
+   *   the tests show the cases they name. A search over the cells.
    * @param[in] x The point.
    * @return The location; kInvalidArgument for a coordinate outside the
    *   numeric domain, kIndex for a point in no cell.
@@ -1145,17 +1290,11 @@ double UnstructuredMesh<Dim>::CellMeasure(index_t c) const noexcept {
                           detail::Sub(p[3], p[0])) /
              6.0;
     }
-    const double g = 0.5 / std::numbers::sqrt3;
-    const std::array<double, 2> t{0.5 - g, 0.5 + g};
+    // The same determinants MakeUnstructuredMesh() checked positive (point i
+    // has bit k set for the upper point on axis k).
     double v = 0.0;
-    std::array<GeometryPoint<3>, 3> jac{};
-    for (const double z : t) {
-      for (const double y : t) {
-        for (const double x : t) {
-          (void)detail::CellMap<3>(type_, p, {x, y, z}, jac);
-          v += detail::Det3(jac[0], jac[1], jac[2]);
-        }
-      }
+    for (int i = 0; i < 8; ++i) {
+      v += detail::HexGaussDet(p, i);
     }
     return v / 8.0;
   }
@@ -1204,6 +1343,7 @@ Result<MeshLocation<Dim>> UnstructuredMesh<Dim>::Locate(
   for (index_t c = 0; c < cells_; ++c) {
     const detail::CellPoints<Dim> p = Points(c);
     bool inside = true;
+    double extent = 0.0;
     for (std::size_t k = 0; k < Dim && inside; ++k) {
       double lo = p[0][k];
       double hi = p[0][k];
@@ -1211,15 +1351,16 @@ Result<MeshLocation<Dim>> UnstructuredMesh<Dim>::Locate(
         lo = std::fmin(lo, p.at(static_cast<std::size_t>(j))[k]);
         hi = std::fmax(hi, p.at(static_cast<std::size_t>(j))[k]);
       }
-      const double slack = kMeshLocateTolerance * (hi - lo);
+      extent = std::fmax(extent, hi - lo);
+      const double slack = detail::kLocateSlack * (hi - lo);
       inside = x[k] >= lo - slack && x[k] <= hi + slack;
     }
     if (!inside) {
       continue;
     }
     MeshLocation<Dim> location;
-    if (detail::ReferencePoint(type_, p, x, location.reference) &&
-        detail::InReference(type_, location.reference)) {
+    if (detail::ReferencePoint(type_, p, x, detail::kLocateSlack * extent,
+                               location.reference)) {
       location.cell = c;
       return location;
     }

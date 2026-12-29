@@ -12,7 +12,13 @@
  * double precision as written. MatchPeriodicFacets() lists every such pair
  * (source @f$f@f$, target @f$g@f$) and the vertex pairs @f$(u, w)@f$ they
  * induce. Candidates are found by sorting the boundary facets by the first
- * coordinate of their vertex average, so a call costs
+ * coordinate @f$k@f$ of their vertex average: a matching pair has
+ * @f$|k_g - (k_f + t_0)| \le \tau + 5 \epsilon (M + |t_0|)@f$ up to terms
+ * of order @f$\epsilon^2@f$ (@f$\epsilon = 2^{-52}@f$, @f$M@f$ the largest
+ * @f$|x_0|@f$ of a boundary vertex; the rounding of the averages, of
+ * @f$k_f + t_0@f$ and of @f$x_u + t@f$), and every facet whose key is within
+ * @f$2\tau + 16 \epsilon (M + |t_0|)@f$ of @f$k_f + t_0@f$ is checked, so
+ * no pair is missed. A call costs
  * @f$O(B \log B)@f$ for @f$B@f$ boundary facets plus the candidates
  * checked. The mesh is not changed: identifying the matched vertices is
  * the caller's.
@@ -118,39 +124,53 @@ namespace internal_kernels_periodic_matching {
  * @param[in] t The translation.
  * @param[in] tol The tolerance.
  * @param[out] map For each vertex of `f`, its vertex of `g`.
- * @return 1 for a one-to-one match, 0 for none, -1 when a vertex of `f`
- *   is within the tolerance of two vertices of `g` (ambiguous).
+ * @return 0 when no one-to-one correspondence of the vertices of `f` and
+ *   `g` within the tolerance exists; otherwise 1 when each vertex of `f`
+ *   is within the tolerance of exactly one vertex of `g` (the
+ *   correspondence is unique and `map` holds it), else -1 (ambiguous).
  */
 template <std::size_t Dim>
 [[nodiscard]] int MatchFacet(const UnstructuredMesh<Dim>& mesh, index_t f,
                              index_t g, const GeometryPoint<Dim>& t, double tol,
                              std::array<index_t, 4>& map) noexcept {
   const int n = FacetVertexCount(mesh.cell_type());
-  std::array<bool, 4> used{};
+  // near[i][j]: vertex i of f, translated, is within tol of vertex j of g.
+  std::array<std::array<bool, 4>, 4> near{};
+  std::array<int, 4> hits{};
   for (int i = 0; i < n; ++i) {
     const GeometryPoint<Dim> x = mesh.Vertex(mesh.FacetVertex(f, i));
-    int hits = 0;
     for (int j = 0; j < n; ++j) {
-      const index_t w = mesh.FacetVertex(g, j);
-      const GeometryPoint<Dim> y = mesh.Vertex(w);
-      bool near = true;
+      const GeometryPoint<Dim> y = mesh.Vertex(mesh.FacetVertex(g, j));
+      bool close = true;
       for (std::size_t k = 0; k < Dim; ++k) {
-        near = near && std::fabs(y[k] - (x[k] + t[k])) <= tol;
+        close = close && std::fabs(y[k] - (x[k] + t[k])) <= tol;
       }
-      if (near) {
-        ++hits;
-        map.at(static_cast<std::size_t>(i)) = w;
-        if (used.at(static_cast<std::size_t>(j))) {
-          return -1;
-        }
-        used.at(static_cast<std::size_t>(j)) = true;
+      near.at(static_cast<std::size_t>(i)).at(static_cast<std::size_t>(j)) =
+          close;
+      if (close) {
+        ++hits.at(static_cast<std::size_t>(i));
+        map.at(static_cast<std::size_t>(i)) = mesh.FacetVertex(g, j);
       }
     }
-    if (hits > 1) {
+  }
+  // Whether some one-to-one correspondence exists (n <= 4: try them all).
+  std::array<int, 4> perm{0, 1, 2, 3};
+  bool any = false;
+  do {
+    bool all = true;
+    for (int i = 0; i < n && all; ++i) {
+      all = near.at(static_cast<std::size_t>(i))
+                .at(static_cast<std::size_t>(
+                    perm.at(static_cast<std::size_t>(i))));
+    }
+    any = any || all;
+  } while (!any && std::next_permutation(perm.begin(), perm.begin() + n));
+  if (!any) {
+    return 0;
+  }
+  for (int i = 0; i < n; ++i) {
+    if (hits.at(static_cast<std::size_t>(i)) != 1) {
       return -1;
-    }
-    if (hits == 0) {
-      return 0;
     }
   }
   return 1;
@@ -259,6 +279,7 @@ template <std::size_t Dim>
  * @param[in] keyed The boundary facets sorted by key.
  * @param[in] t The translation.
  * @param[in] tol The tolerance.
+ * @param[in] largest The largest @f$|x_0|@f$ of a boundary vertex.
  * @param[out] map The image of each facet vertex.
  * @return The target facet, -1 for none, or kInvalidArgument for an
  *   ambiguous image.
@@ -267,11 +288,12 @@ template <std::size_t Dim>
 [[nodiscard]] Result<index_t> FindImage(const UnstructuredMesh<Dim>& mesh,
                                         index_t f, std::span<const Keyed> keyed,
                                         const GeometryPoint<Dim>& t, double tol,
+                                        double largest,
                                         std::array<index_t, 4>& map) noexcept {
   const double c = FacetKey(mesh, f) + t[0];
   // The window only selects candidates; MatchFacet() decides. Its width
   // covers the tolerance and the rounding of the averages.
-  const double w = (2.0 * tol) + (0x1p-40 * std::fmax(1.0, std::fabs(c)));
+  const double w = (2.0 * tol) + (16 * 0x1p-52 * (largest + std::fabs(t[0])));
   const auto* lo = std::lower_bound(keyed.data(), keyed.data() + keyed.size(),
                                     Keyed{c - w, -1}, KeyedLess);
   index_t found = -1;
@@ -330,9 +352,11 @@ template <std::size_t Dim>
  * @param[in] tolerance The tolerance @f$\tau \ge 0@f$.
  * @return The matching. kInvalidArgument: a component of @f$t@f$ or
  *   @f$\tau@f$ outside the numeric domain, @f$t = 0@f$, @f$\tau < 0@f$, a
- *   source facet with two targets, a source vertex within the tolerance of
- *   two vertices of a target, or a source vertex with two different
- *   images. kShape: an empty mesh. Or the failure of an allocation.
+ *   source facet with two targets, a pair of facets with a one-to-one
+ *   correspondence within the tolerance in which a source vertex is within
+ *   the tolerance of two vertices of the target (ambiguous), or a source
+ *   vertex with two different images. kShape: an empty mesh. Or the failure of
+ * an allocation.
  * @ingroup imce_kernels
  */
 template <std::size_t Dim>
@@ -367,9 +391,14 @@ template <std::size_t Dim>
   if (!vp.ok()) {
     return vp.status();
   }
+  double largest = 0.0;
   for (index_t i = 0; i < nb; ++i) {
     const index_t f = boundary[static_cast<std::size_t>(i)];
     (*keyed)[i] = {detail::FacetKey(mesh, f), f};
+    for (int j = 0; j < n; ++j) {
+      largest =
+          std::fmax(largest, std::fabs(mesh.Vertex(mesh.FacetVertex(f, j))[0]));
+    }
   }
   std::sort(keyed->begin(), keyed->end(), detail::KeyedLess);
   const std::span<const detail::Keyed> sorted(keyed->begin(),
@@ -379,8 +408,8 @@ template <std::size_t Dim>
   for (index_t i = 0; i < nb; ++i) {
     const index_t f = boundary[static_cast<std::size_t>(i)];
     std::array<index_t, 4> map{};
-    Result<index_t> found =
-        detail::FindImage(mesh, f, sorted, translation, tolerance, map);
+    Result<index_t> found = detail::FindImage(mesh, f, sorted, translation,
+                                              tolerance, largest, map);
     if (!found.ok()) {
       return found.status();
     }

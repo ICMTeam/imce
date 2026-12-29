@@ -116,6 +116,15 @@ LOOKUP_TABLE default
 0 1 2 3 4
 )";
 
+// The 2.2 square with one piece replaced (each refusal changes one thing).
+std::string Square22With(std::string_view from, std::string_view to) {
+  std::string s(kSquare22);
+  const std::size_t at = s.find(from);
+  EXPECT_NE(at, std::string::npos) << from;
+  s.replace(at, from.size(), to);
+  return s;
+}
+
 void ExpectSquare(const Result<UnstructuredMesh<2>>& r) {
   ASSERT_TRUE(r.ok()) << r.status().message();
   const UnstructuredMesh<2>& m = *r;
@@ -147,6 +156,14 @@ TEST(MeshImport, GmshAndVtkSquaresGiveTheSameMesh) {
                 .status()
                 .code(),
             ErrorCode::kInvalidArgument);
+  EXPECT_EQ(ReadGmshMesh<2>(kSquare41, MeshOrientation::kRequirePositive)
+                .status()
+                .code(),
+            ErrorCode::kInvalidArgument);
+  EXPECT_EQ(ReadVtkMesh<2>(kSquareVtk, MeshOrientation::kRequirePositive)
+                .status()
+                .code(),
+            ErrorCode::kInvalidArgument);
   // CR LF line ends read the same.
   std::string crlf;
   for (const char ch : kSquareVtk) {
@@ -156,6 +173,15 @@ TEST(MeshImport, GmshAndVtkSquaresGiveTheSameMesh) {
     crlf += ch;
   }
   ExpectSquare(ReadVtkMesh<2>(crlf));
+  EXPECT_EQ(
+      ReadVtkMesh<2>(crlf, MeshOrientation::kRequirePositive).status().code(),
+      ErrorCode::kInvalidArgument);
+  // A physical name holding the end word of its section as a word, and a
+  // section end line with blanks around it, are read as such.
+  ExpectSquare(ReadGmshMesh<2>(Square22With(
+      "2 1 \"the domain\"", "2 1 \"region $EndPhysicalNames west\"")));
+  ExpectSquare(ReadGmshMesh<2>(
+      Square22With("$EndPhysicalNames\n", "  $EndPhysicalNames \n")));
 }
 
 TEST(MeshImport, TetrahedraHexahedraAndIntervals) {
@@ -243,15 +269,6 @@ void ExpectGmsh(std::string_view text, ErrorCode code, int dim = 2) {
   EXPECT_EQ(s.code(), code) << s.message() << "\n" << text;
 }
 
-// The 2.2 square with one line replaced (each refusal changes one thing).
-std::string Square22With(std::string_view from, std::string_view to) {
-  std::string s(kSquare22);
-  const std::size_t at = s.find(from);
-  EXPECT_NE(at, std::string::npos) << from;
-  s.replace(at, from.size(), to);
-  return s;
-}
-
 TEST(MeshImport, GmshRefusals) {
   ExpectGmsh(Square22With("2.2 0 8", "4.0 0 8"), ErrorCode::kVersion);
   ExpectGmsh(Square22With("2.2 0 8", "2.1 0 8"), ErrorCode::kVersion);
@@ -266,6 +283,15 @@ TEST(MeshImport, GmshRefusals) {
              ErrorCode::kInvalidArgument);
   // Not a number, a count that disagrees, a missing and a repeated node.
   ExpectGmsh(Square22With("20 1 0 0", "20 1.0x 0 0"), ErrorCode::kEncoding);
+  // Two signs; one '+' is a number.
+  ExpectGmsh(Square22With("20 1 0 0", "20 +-1 0 0"), ErrorCode::kEncoding);
+  ExpectGmsh(Square22With("20 1 0 0", "20 ++1 0 0"), ErrorCode::kEncoding);
+  ExpectSquare(ReadGmshMesh<2>(Square22With("20 1 0 0", "20 +1 0 0")));
+  // A skipped boundary line or point naming a node not listed.
+  ExpectGmsh(Square22With("2 1 2 0 1 10 20", "2 1 2 0 1 10 999"),
+             ErrorCode::kEncoding);
+  ExpectGmsh(Square22With("1 15 2 0 1 10", "1 15 2 0 1 11"),
+             ErrorCode::kEncoding);
   ExpectGmsh(Square22With("$Nodes\n5\n", "$Nodes\n6\n"), ErrorCode::kEncoding);
   ExpectGmsh(Square22With("$Elements\n5\n", "$Elements\n4\n"),
              ErrorCode::kEncoding);
@@ -358,6 +384,17 @@ TEST(MeshImport, VtkRefusals) {
             ErrorCode::kEndOfFile);
   ExpectVtk(VtkWith("POINTS 5 double", "POINTS 900000000 double"),
             ErrorCode::kEndOfFile);
+  // A connectivity size the text cannot hold: refused before allocating
+  // 8 * 10^9 bytes.
+  ExpectVtk(VtkWith("CELLS 4 13", "CELLS 4 1000000000"), ErrorCode::kEndOfFile);
+  ExpectVtk(std::string(kSquareVtk.substr(0, kSquareVtk.find("CELLS"))) +
+                "CELLS 1 1000000000\n",
+            ErrorCode::kEndOfFile);
+  // Two signs in a coordinate; a skipped vertex cell naming a point not
+  // listed.
+  ExpectVtk(VtkWith("1 0 0\n1 1 0", "+-1 0 0\n1 1 0"), ErrorCode::kEncoding);
+  ExpectVtk(VtkWith("\n1 4\nCELL_TYPES", "\n1 7\nCELL_TYPES"),
+            ErrorCode::kEncoding);
   ExpectVtk("", ErrorCode::kEncoding);
   ExpectVtk(VtkWith("0 1 0\n5 5 0", "0 1 2\n5 5 0"),
             ErrorCode::kInvalidArgument);

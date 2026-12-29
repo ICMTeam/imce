@@ -155,6 +155,45 @@ TEST(PeriodicMatching, ToleranceDecidesPerturbedMatches) {
   }
 }
 
+// A = 2^15, d = 2^-37: the right edge (A, 0)-(A + d, 1) of the
+// quadrilateral (0,0), (A,0), (A + d, 1), (d, 1), translated by (-A, 0),
+// is exactly the left edge, while the first coordinates of the two edges'
+// vertex averages, A + d/2 rounded to A and d/2, differ by d/2 = 2^-38
+// after the translation.
+TEST(PeriodicMatching, ExactMatchesSurviveRoundedAverages) {
+  constexpr double kA = 0x1p15;
+  constexpr double kD = 0x1p-37;
+  Result<UnstructuredMesh<2>> m = MakeUnstructuredMesh<2>(
+      CellType::kQuadrilateral,
+      std::vector<double>{0, 0, kA, 0, kA + kD, 1, kD, 1},
+      std::vector<index_t>{0, 1, 2, 3});
+  ASSERT_TRUE(m.ok());
+  const Result<PeriodicMatching> r =
+      MatchPeriodicFacets<2>(*m, {-kA, 0.0}, 0.0);
+  ASSERT_TRUE(r.ok()) << r.status().message();
+  const Pairs brute = BruteFacets<2>(*m, {-kA, 0.0}, 0.0);
+  ASSERT_EQ(brute.size(), 1U);
+  EXPECT_EQ(Facets<2>(*r), brute);
+}
+
+// The quadrilateral (0,0), (1,0), (1,1), (0,1/16), translated by (1, 0)
+// with tolerance 1/8: both vertices of the short left edge land near the
+// vertex (1, 0) of the right edge and none near (1, 1), so no one-to-one
+// correspondence exists: no match, not an ambiguity.
+TEST(PeriodicMatching, CollisionsWithoutACorrespondenceAreNoMatch) {
+  Result<UnstructuredMesh<2>> m =
+      MakeUnstructuredMesh<2>(CellType::kQuadrilateral,
+                              std::vector<double>{0, 0, 1, 0, 1, 1, 0, 0.0625},
+                              std::vector<index_t>{0, 1, 2, 3});
+  ASSERT_TRUE(m.ok());
+  const Result<PeriodicMatching> r =
+      MatchPeriodicFacets<2>(*m, {1.0, 0.0}, 0.125);
+  ASSERT_TRUE(r.ok()) << r.status().message();
+  EXPECT_TRUE(r->facets().empty());
+  EXPECT_TRUE(r->vertices().empty());
+  EXPECT_EQ(Facets<2>(*r), BruteFacets<2>(*m, {1.0, 0.0}, 0.125));
+}
+
 void ExpectInvalid(const Result<PeriodicMatching>& r) {
   ASSERT_FALSE(r.ok());
   EXPECT_EQ(r.status().code(), ErrorCode::kInvalidArgument)
