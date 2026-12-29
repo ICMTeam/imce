@@ -1041,26 +1041,31 @@ TEST(TreeMesh, DeepestLevel) {
 }
 
 // A non-dyadic root box is refined (vertices sit on an integer lattice and
-// are mapped to the box, no midpoint is ever rounded): [0, 0.3]^2 refined
-// at its corner (0, 0) down to level 20 (with the 2:1 balance) has, for
-// every level l = 0..20, the leaf of level l at that corner with far corner
-// exactly (0.3 * 2^-l, 0.3 * 2^-l), and its leaves' measures (long double,
-// from the corners) sum to 0.09 within 2^-46 of it; [0, 0.3] x [0.1, 0.7]
-// refined uniformly three times has 64 leaves whose corner coordinates are
-// within 2^-52 of lo + (hi - lo) k / 8, k the leaf's lattice cell (from
-// its anchor, all 64 cells once) plus the corner's offset, and whose
-// measures sum to 0.3 * 0.6 within 2^-46 of it.
+// are mapped to the box, no midpoint is ever rounded): [0, s]^2, s the
+// double 0.3, refined at its corner (0, 0) twenty times (with the 2:1
+// balance) has, before each refinement and after the last (levels l =
+// 0..20), the leaf at that corner of level l with far corner exactly
+// (s 2^-l, s 2^-l), and leaf measures (long double, from the corners)
+// adding up to s^2 within 2^-46 of it; [0, 0.3] x [0.1, 0.7] refined
+// uniformly three times has 64 leaves of level 3 with distinct anchors in
+// [0, 8)^2, each corner within 2^-52 on each axis of
+// lo + (hi - lo) (i + bit) / 8 (i the anchor, bit the corner's offset;
+// long double from the double endpoints), and leaf measures adding up to
+// (hi_0 - lo_0)(hi_1 - lo_1) within 2^-46 of it.
 TEST(TreeMesh, NonDyadicRootBox) {
   const auto area_of = [](const TreeMesh<2>& m) {
     long double total = 0;
     for (index_t c = 0; c < m.leaf_count(); ++c) {
       const GeometryPoint<2> a = m.Vertex(m.LeafVertex(c, 0));
       const GeometryPoint<2> b = m.Vertex(m.LeafVertex(c, 3));
-      total += (static_cast<long double>(b[0]) - a[0]) *
-               (static_cast<long double>(b[1]) - a[1]);
+      total +=
+          (static_cast<long double>(b[0]) - static_cast<long double>(a[0])) *
+          (static_cast<long double>(b[1]) - static_cast<long double>(a[1]));
     }
     return total;
   };
+  const long double side = 0.3;  // the double 0.3, promoted
+  const long double square = side * side;
   TreeMesh<2> corner = Make<2>({0.0, 0.0}, {0.3, 0.3}, {1, 1});
   for (int l = 0; l < kMaxAdaptLevel; ++l) {
     std::vector<std::uint8_t> marks(
@@ -1076,6 +1081,9 @@ TEST(TreeMesh, NonDyadicRootBox) {
     const double far = std::ldexp(0.3, -l);
     EXPECT_EQ(corner.Vertex(corner.LeafVertex(at, 3)),
               (GeometryPoint<2>{far, far}));
+    EXPECT_LE(std::fabs(static_cast<double>(area_of(corner) - square)),
+              0x1p-46 * static_cast<double>(square))
+        << "level " << l;
     marks[static_cast<std::size_t>(at)] = 1;
     ASSERT_TRUE(corner.Refine(marks).ok()) << "level " << l;
   }
@@ -1091,7 +1099,6 @@ TEST(TreeMesh, NonDyadicRootBox) {
   const double finest = std::ldexp(0.3, -kMaxAdaptLevel);
   EXPECT_EQ(corner.Vertex(corner.LeafVertex(deepest, 3)),
             (GeometryPoint<2>{finest, finest}));
-  const long double square = 0.3L * 0.3L;
   EXPECT_LE(std::fabs(static_cast<double>(area_of(corner) - square)),
             0x1p-46 * static_cast<double>(square));
   const GeometryPoint<2> lo{0.0, 0.1};
@@ -1103,13 +1110,16 @@ TEST(TreeMesh, NonDyadicRootBox) {
                     .ok());
   }
   ASSERT_EQ(box.leaf_count(), 64);
-  const long double area = static_cast<long double>(hi[0] - lo[0]) *
-                           static_cast<long double>(hi[1] - lo[1]);
+  // The endpoints are promoted before every subtraction.
+  const long double area =
+      (static_cast<long double>(hi[0]) - static_cast<long double>(lo[0])) *
+      (static_cast<long double>(hi[1]) - static_cast<long double>(lo[1]));
   EXPECT_LE(std::fabs(static_cast<double>(area_of(box) - area)),
             0x1p-46 * static_cast<double>(area));
   // Each leaf is the box cell (i, j) of its anchor (i, j) at level 3, all 64
   // distinct, and its corner k (bit a set: upper on axis a) is within
-  // 2^-52 of lo + (hi - lo) (i_a + bit) / 8 on each axis.
+  // 2^-52 of lo + (hi - lo) (i_a + bit) / 8 on each axis, evaluated in long
+  // double from the double endpoints in that order.
   std::set<std::array<std::int64_t, 2>> cells;
   for (index_t c = 0; c < box.leaf_count(); ++c) {
     const std::array<std::int64_t, 2> g = box.LeafAnchor(c);
@@ -1123,10 +1133,12 @@ TEST(TreeMesh, NonDyadicRootBox) {
     for (int k = 0; k < 4; ++k) {
       const GeometryPoint<2> x = box.Vertex(box.LeafVertex(c, k));
       for (std::size_t a = 0; a < 2; ++a) {
+        const long double lower = lo[a];
+        const long double upper = hi[a];
         const long double want =
-            lo[a] + (static_cast<long double>(hi[a] - lo[a]) *
+            lower + ((upper - lower) *
                      static_cast<long double>(ij[a] + ((k >> a) & 1)) / 8);
-        EXPECT_LE(std::fabs(static_cast<double>(x[a] - want)), 0x1p-52)
+        EXPECT_LE(std::fabs(static_cast<long double>(x[a]) - want), 0x1p-52L)
             << c << " " << k << " " << a;
       }
     }

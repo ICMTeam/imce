@@ -46,16 +46,18 @@ statement: 'kernels.mesh.adapt (bisection_mesh.h, adapt_transfer.h) gives newest
   M the largest coordinate of the initial mesh, |a|_1 the sum of the absolute slopes, F = 0.25
   + M |a|_1), and the integral of independent random cell values changed by at most (l + 1)
   2^-48 M / rho_min (a refinement) or 2^-46 sigma + 2^-50 (a coarsening) times the integral
-  of |q| (rho_min the smallest |det| / L^(D-1) and sigma the largest L / rho of the cells of both meshes, long double; bound 6 of adapt_transfer.h, whose values at the resolution limit are the fixed numbers stated there); restriction uses the computed measures, not 1/2: [1, 1 + (2^20 + 1) 2^-52]
+  of |q| (rho_min the smallest |det| / L^(D-1) and sigma the largest L / rho of the cells of both meshes, long double; bound 6 of adapt_transfer.h); restriction uses the computed measures, not 1/2: [1, 1 + (2^20 + 1) 2^-52]
   is bisected at the rounded 1 + 2^-33 and its restored parent of child values 0 and 1 is exactly
   (2^19 + 1) / (2^20 + 1) rounded once, and a small shape-regular triangle near (1.1, 1.3) (s
   = 7e-6, written in hexadecimal) restored from child values 1 and 0 conserves the long double
   integral within the coarsening tolerance while the weight 1/2 would miss it by more than 8
   times that; just inside and just outside
-  the bound (t = 2^-32, 2^-31 in 3D, times 1 +- 2^-10, M = 1, the computed value exact): [1
+  the bound (t = 2^-32, 2^-31 in 3D, times 1 +- 2^-10, M = 1, fixtures chosen so that the computed value is exact): [1
   - t, 1], the triangle (0, 0), (1, 0), (1/2, t) and the tetrahedron (0, 0, 0), (1, 0, 0), (0,
   1, 0), (0, 0, t) are bisected inside, the children''s long double measures adding up to the
-  parent''s within 2^-18 of it, and refused outside; at the resolution (d = 2^-52), an interval
+  parent''s within 2^-18 of it, and refused outside; at the bound exactly, [1 - 2^-32, 1] (computed rho = 2^-32 = 2^-32 M) is
+  bisected into two children of long double length exactly 2^-33 (above the children''s bound
+  2^-34 (1 - 2^-15) M), and [1 - 2^-32 + 2^-52, 1] is refused; with edges 2d long (d = 2^-52) at the origin, an interval
   [0, 2d], a triangle (0, 0), (2d, 0), (0, 2d) and a tetrahedron (0, 0, 0), (2d, 0, 0), (0,
   2d, 0), (0, 0, 2d) with corner values 0, 1, 2 (, 3) of a linear field: the midpoint
   written in the test, its value exactly D / 2, the two children of equal measure adding up
@@ -69,7 +71,7 @@ statement: 'kernels.mesh.adapt (bisection_mesh.h, adapt_transfer.h) gives newest
   below the resolution bound ([1, 1 + d], a triangle''s refinement edge (1, 0)-(1 + d, 0), the
   reviewer''s triangle (1, 0), (1 + 3d, 0), (1 + 3d, 2d), two disjoint triangles where a rounded
   midpoint would put the other''s vertex inside a new edge, (13, -14), (2^56, -12), (15, -14)
-  whose child''s floating-point determinant would vanish, the three resolution simplices at
+  (chosen so that a child''s floating-point determinant would vanish), the three resolution simplices at
   the corner 1 instead of 0, and the three just outside the bound) and a new cell holding a
   vertex it does not have (overlapping [0, 2] and [1, 3], a triangle and a tetrahedron with
   another cell''s vertex on an edge or a face), and a coarsening refused by the vertex-in-cell

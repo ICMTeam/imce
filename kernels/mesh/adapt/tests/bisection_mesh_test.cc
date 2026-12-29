@@ -731,6 +731,31 @@ TEST(BisectionMesh, ResolutionBound2D) { ResolutionBound<2>(); }
 
 TEST(BisectionMesh, ResolutionBound3D) { ResolutionBound<3>(); }
 
+// At the bound exactly (the reviewer's interval): [1 - 2^-32, 1] has
+// M = 1 and computed rho = 2^-32 exactly, so it is bisected (the bound
+// admits equality), into two children of length exactly 2^-33 each, whose
+// rho = 2^-33 sits above the children's bound 2^-34 (1 - 2^-15) M of
+// adapt_transfer.h; [1 - 2^-32 + 2^-52, 1], rho one ulp below, is refused.
+TEST(BisectionMesh, AtTheBoundExactly) {
+  Result<UnstructuredMesh<1>> mesh = MakeUnstructuredMesh<1>(
+      CellType::kInterval, std::vector<double>{1.0 - 0x1p-32, 1.0},
+      std::vector<index_t>{0, 1});
+  ASSERT_TRUE(mesh.ok());
+  BisectionMesh<1> m = Make<1>(*mesh);
+  ASSERT_TRUE(m.Refine(Only(m, {0})).ok());
+  Result<UnstructuredMesh<1>> fine = m.Mesh();
+  ASSERT_TRUE(fine.ok());
+  ASSERT_EQ(fine->cell_count(), 2);
+  for (index_t c = 0; c < 2; ++c) {
+    const adapt_test::Real length =
+        adapt_test::SimplexMeasureL<1>(adapt_test::Corners<1>(*fine, c));
+    EXPECT_EQ(length, 0x1p-33L);
+    EXPECT_GT(length, 0x1p-34L * (1 - 0x1p-15L));
+  }
+  ExpectNumericalRefusal<1>({1.0 - 0x1p-32 + 0x1p-52, 1.0}, {0, 1}, {1},
+                            "resolution bound");
+}
+
 // The vertex-in-cell check refuses a bisection whose new cell holds a
 // vertex it does not have (initial meshes that are not a simplicial
 // complex): the overlapping [0, 2] and [1, 3]; the triangle (0, 0),

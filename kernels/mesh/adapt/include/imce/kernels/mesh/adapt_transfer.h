@@ -74,38 +74,45 @@
  *    @f$1.02 \cdot 8 u \cdot D!\, L / \rho + u < 2^{-10.5}@f$ relative of
  *    the exact one (by 2, with @f$L \le 2\sqrt{3} M@f$); so are the
  *    parents and children of a coarsening.
- * 6. **As functions of the resolution** (the fixed numbers above and in
- *    the meshes are their values at the resolution limit). With the
- *    shape factor @f$\sigma_c = L_c / \rho_c \ge 1@f$ of a cell (exact
- *    @f$\rho_c@f$ and longest edge @f$L_c@f$ of its stored corners):
+ * 6. **Bounds that depend on the mesh.** The fixed numbers of 3 to 5
+ *    are worst-case estimates for the cells a call subdivides or merges;
+ *    the bounds below are separate, evaluated on the mesh at hand (and
+ *    used by the tests). With the shape factor
+ *    @f$\sigma_c = L_c / \rho_c \ge 1@f$ of a cell (exact @f$\rho_c@f$
+ *    and longest edge @f$L_c@f$ of its stored corners):
  *    - its computed measure is within @f$2^{-47} \sigma_c + 2^{-53}@f$
  *      relative of the exact one (by 2: the error is at most
  *      @f$49 u L^D = 49 u \sigma_c |\det|@f$, plus the division);
  *    - a BisectionMesh coarsening changes the integral of cell values by
  *      at most @f$(2^{-46} \sigma + 2^{-50}) \sum_i |q_i| |c_i|@f$ (exact
  *      measures of the old cells), @f$\sigma@f$ the largest
- *      @f$\sigma_c@f$ among the cells of the old and the new mesh (two
- *      measures per weight, the division and the two-term sum); with
- *      @f$\sigma < 2^{37}@f$ at the limit this is below @f$2^{-9}@f$;
+ *      @f$\sigma_c@f$ among the merged children and restored parents (two
+ *      measures per weight, the division and the two-term sum); any
+ *      larger value, such as the largest over all cells of both meshes
+ *      (which may include untouched slivers), gives a weaker bound that
+ *      also holds;
  *    - a refinement or a coarsening changes the total measure, and a
- *      refinement the integral of cell values, by at most @f$(l + 1)\,
- * 2^{-48}\, \tau \sum_i |q_i| |c_i|@f$ (exact measures of the old cells; @f$q =
- * 1@f$ for the measure), with
- *      @f$\tau = M / \rho_{\min}@f$,
- *      @f$M@f$ the largest coordinate magnitude of the initial mesh,
- *      @f$\rho_{\min}@f$ the smallest @f$\rho_c@f$ among the cells of the
- *      old and the new mesh and @f$l@f$ the largest level of the new
- *      mesh: every vertex is within @f$(l + 1)\, 2^{-52} M@f$ of its
- *      recursive position (BisectionMesh, RedGreenMesh), the cells at
- *      recursive positions partition each old cell exactly, and moving
- *      the @f$D + 1@f$ corners of a cell by that much changes its measure
- *      by at most @f$(D + 1)(l + 1)\, 2^{-52} M / \rho_c@f$ relative (by
- *      1), once for the new cells and once for the old ones, doubled for
- *      the second-order terms.
+ *      refinement the integral of cell values, by at most
+ *      @f$(l + 1)\, 2^{-48}\, \tau \sum_i |q_i| |c_i|@f$ (exact measures of
+ *      the old cells; @f$q = 1@f$ for the measure), with
+ *      @f$\tau = M / \rho_{\min}@f$, @f$M@f$ the largest coordinate
+ *      magnitude of the initial mesh, @f$\rho_{\min}@f$ the smallest
+ *      @f$\rho_c@f$ among the cells of the old and the new mesh and
+ *      @f$l@f$ the largest level of the new mesh: every vertex is within
+ *      @f$(l + 1)\, 2^{-52} M@f$ of its recursive position
+ *      (BisectionMesh, RedGreenMesh); at recursive positions the old
+ *      cells and the new cells that replace them tile the same region
+ *      exactly (each refined old cell, each restored parent, or for
+ *      RedGreenMesh the common red region of the old and the new green
+ *      cells); and moving the @f$D + 1@f$ corners of a cell by that much
+ *      changes its measure by at most
+ *      @f$(D + 1)(l + 1)\, 2^{-52} M / \rho_c@f$ relative (by 1), once for
+ *      the new cells and once for the old ones, doubled for the
+ *      second-order terms.
  *    Weights of @f$1/2@f$ instead of the computed measures would err by
  *    the displacement, up to @f$2^{-51} M / \rho@f$ relative, which for a
- *    small shape-regular cell far from the origin is far above the first
- *    bound (a test shows it).
+ *    small shape-regular cell far from the origin is far above the
+ *    coarsening bound (a test shows it).
  *
  * What a user might not expect: a sliver (@f$\hat\rho < 2^{-32} M@f$,
  * also a cell far from the origin relative to its size, since @f$M@f$ is

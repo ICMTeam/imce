@@ -81,9 +81,8 @@
  * children's to rounding of the computed measures: within
  * @f$(2^{-46} \sigma + 2^{-50}) \sum_i |q_i| |c_i|@f$ with the exact
  * measures, @f$\sigma@f$ the largest shape factor @f$L_c / \rho_c@f$ of
- * the cells involved (bound 6 of adapt_transfer.h; at most @f$2^{-9}@f$
- * at the resolution limit), and a constant is kept to the same relative
- * bound plus @f$2^{-51} M / \rho@f$ (@f$2^{-18}@f$ at the limit).
+ * the merged children and restored parents (bound 6 of
+ * adapt_transfer.h).
  *
  * **Refusals.** MakeBisectionMesh() refuses a mesh of quadrilaterals or
  * hexahedra with ErrorCode::kUnsupported, an empty one with

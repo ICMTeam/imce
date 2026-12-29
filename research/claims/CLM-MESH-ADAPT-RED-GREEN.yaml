@@ -42,10 +42,10 @@ statement: 'kernels.mesh.adapt (red_green_mesh.h, adapt_transfer.h) gives red-gr
   M the largest coordinate of the initial mesh, |a|_1 = 3.5, F = 0.25 + M |a|_1), and the total
   measure changed by at most (l + 1) 2^-48 M / rho_min of it in a call (rho_min the smallest
   |det| / L of the cells of both meshes, long double; bound 6 of adapt_transfer.h); just inside and just outside the
-  bound (t = 2^-32 (1 +- 2^-10), M = 1, the computed value exact): the triangle (0, 0), (1,
+  bound (t = 2^-32 (1 +- 2^-10), M = 1, fixtures chosen so that the computed value is exact): the triangle (0, 0), (1,
   0), (1/2, t) is refined red inside, its four children''s long double measures adding up to
   the parent''s within 2^-16 of it, and refused outside, refined red and split green (next
-  to the triangle (0, 0), (1/2, -1), (1, 0) refined alone); at the resolution (d = 2^-52) the
+  to the triangle (0, 0), (1/2, -1), (1, 0) refined alone); with edges 2d long (d = 2^-52) at the origin, the
   triangle (0, 0), (2d, 0), (0, 2d) with corner values 0, 1, 2 of a linear
   field refined red: the three midpoints written in the test with values exactly 3/2, 1 and
   1/2, and four children of area exactly d^2 / 2; refusals: quadrilaterals and the default
