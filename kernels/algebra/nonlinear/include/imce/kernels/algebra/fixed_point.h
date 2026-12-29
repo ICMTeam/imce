@@ -21,10 +21,15 @@
  *   @f$2^{-26}@f$ times the Euclidean norm of its column (or that norm is
  *   0), the oldest column is dropped and the factorisation repeated. On a
  *   linear map Anderson acceleration with @f$m \ge n@f$ and
- *   @f$\omega = 1@f$ is equivalent to GMRES in exact arithmetic as long as
- *   GMRES does not stagnate (Walker and Ni), and then reaches the fixed
- *   point in at most @f$n + 1@f$ iterations. No such bound is claimed in
- *   general: where GMRES stagnates Anderson acceleration can repeat an
+ *   @f$\omega = 1@f$ and its full, untruncated history of full rank is
+ *   equivalent to GMRES in exact arithmetic as long as GMRES does not
+ *   stagnate (Walker and Ni). The implementation does not keep that
+ *   history in general: its rank test drops a column whose @f$|r_{jj}|@f$
+ *   falls below @f$2^{-26}@f$ of its norm even when the columns are
+ *   linearly independent, and then the equivalence is lost. No bound on
+ *   the iterations is therefore claimed in general (the tests show one
+ *   linear map solved in at most @f$n + 1@f$ iterations); where GMRES
+ *   stagnates Anderson acceleration can repeat an
  *   iterate, which ends the solve with NonlinearOutcome::kStagnation (for
  *   @f$G(x, y) = (x - y, y - x)@f$ from @f$(0, 1)@f$ with @f$m = 2@f$ the
  *   second step returns to @f$x_1 = (-1, 1)@f$).

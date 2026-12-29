@@ -11,7 +11,8 @@ statement: 'kernels/algebra/nonlinear provides SolveBracketed (bracketing.h) for
   kNotFinite, kIterationLimit (ErrorCode::kNumerical) or kCallbackFailure (the Status
   of f unchanged), root written only on success. The test imce.kernels.algebra.nonlinear.bracketing
   shows every method with zero tolerances reaching the closed-form root within 2^-50
-  |root|, the root returned being an end of the final bracket, which holds a sign
+  |root|, the root returned being the end of the final (ordered) bracket with the
+  smaller |f| as the test evaluates it, the bracket holding a sign
   change and the closed-form root (within 2^-51 |root|, the rounding of f), and the
   termination condition of the reported outcome literally met; Illinois and
   Brent with fewer evaluations than bisection, the width tolerance bounding the final

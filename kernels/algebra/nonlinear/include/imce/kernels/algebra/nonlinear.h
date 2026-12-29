@@ -173,12 +173,11 @@ struct NonlinearReport {
   std::int64_t linear_solves = 0;
   /// Krylov iterations, summed over the linear solves.
   std::int64_t linear_iterations = 0;
-  /// Applications of the Jacobian operator @f$J_k@f$ by the Krylov solves,
-  /// as SolveKrylov() reports them (KrylovReport::operator_applications),
-  /// summed.
+  /// Applications of the Jacobian operator @f$J_k@f$ in the Krylov solves
+  /// (newton_krylov.h), failed ones included.
   std::int64_t jacobian_products = 0;
-  /// Applications of the preconditioners by the Krylov solves
-  /// (KrylovReport::preconditioner_applications), summed.
+  /// Applications of the preconditioners in the Krylov solves, failed
+  /// ones included.
   std::int64_t preconditioner_applications = 0;
   /// Krylov solves that ended without meeting their tolerance but gave a
   /// step that was used (newton_krylov.h).

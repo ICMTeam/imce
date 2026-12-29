@@ -112,9 +112,10 @@ TEST(SolveFixedPoint, ConvergesToTheFixedPointOfCosine) {
 // G(x) = M x + c, n = 5, M upper bidiagonal with diagonal (7/8, 3/4, -5/8,
 // 1/2, 15/16) and superdiagonal 1/4 (spectral radius 15/16), c = x* - M x*
 // for x* = (1, 2, 3, 4, 5): all exact in double, so x* is the fixed point.
-// Anderson with m >= n and omega = 1 is GMRES on (I - M) x = c in exact
-// arithmetic while GMRES does not stagnate (Walker and Ni, 2011), so
-// x_{n+1} = x* there; the test shows it for this map only.
+// Anderson with m >= n, omega = 1 and its full history is GMRES on
+// (I - M) x = c in exact arithmetic while GMRES does not stagnate (Walker
+// and Ni, 2011), so x_{n+1} = x* there; the solver's rank test may drop
+// history, so the test shows the bound for this map only.
 TEST(SolveFixedPoint, AndersonSolvesALinearMapInAtMostNPlusOneSteps) {
   const double diagonal[5] = {0.875, 0.75, -0.625, 0.5, 0.9375};
   const double exact[5] = {1.0, 2.0, 3.0, 4.0, 5.0};

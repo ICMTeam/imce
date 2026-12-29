@@ -61,10 +61,11 @@
  *
  * **Iterations and work.** NonlinearReport::iterations counts the steps
  * taken as in nonlinear_newton.h; NonlinearReport::linear_solves the
- * Krylov solves started (failed ones included), and linear_iterations,
- * jacobian_products and preconditioner_applications the sums of the
- * iterations, operator applications and preconditioner applications that
- * SolveKrylov() reports for them; NonlinearReport::residual_evaluations
+ * Krylov solves started (failed ones included) and linear_iterations the
+ * sum of the iterations SolveKrylov() reports for them;
+ * NonlinearReport::jacobian_products and preconditioner_applications count
+ * every call of the Jacobian operator's function and of a preconditioner
+ * wrapper, a failed one included; NonlinearReport::residual_evaluations
  * every evaluation of @f$F@f$ (those of the products included). The
  * AlgebraWork gains one nonlinear solve (and one failed solve on failure),
  * every residual evaluation and every iteration (as a Newton iteration); a
@@ -345,6 +346,7 @@ struct ProductFunction {
       return Status(ErrorCode::kUnavailable,
                     "the Jacobian product has no transpose");
     }
+    ++report->jacobian_products;
     const VectorView v = scratch->v.view();
     for (index_t i = 0; i < v.size(); ++i) {
       v(i) = in(i);
@@ -392,7 +394,8 @@ struct ProductFunction {
  */
 struct PreconditionerFunction {
   const LinearOperator<double>* preconditioner;  ///< The caller's operator.
-  Status* failure;  ///< Receives its failed Status.
+  Status* failure;          ///< Receives its failed Status.
+  NonlinearReport* report;  ///< Counts the applications.
 
   /**
    * @brief Writes @f$z = M r@f$ (or @f$M^T r@f$).
@@ -403,6 +406,7 @@ struct PreconditionerFunction {
    */
   Status operator()(Transpose op, const ReadOnlyArrayView<double, 1>& in,
                     const ArrayView<double, 1>& out) const noexcept {
+    ++report->preconditioner_applications;
     Status status = preconditioner->Apply(op, 1.0, in, 0.0, out);
     if (!status.ok()) {
       *failure = status;
@@ -426,8 +430,8 @@ using PreconditionerOperator =
  *   @f$d_k@f$.
  * @param[in] failure The failed Status of the product's function or of a
  *   preconditioner, if any.
- * @param[in,out] report Gains one Krylov solve, its iterations, Jacobian
- *   products and preconditioner applications (and an inexact solve);
+ * @param[in,out] report Gains one Krylov solve and its iterations (and an
+ *   inexact solve);
  *   receives the outcome on failure.
  * @param[out] achieved @f$\hat\eta_k@f$.
  * @return OK when the step is usable; otherwise the failed Status of the
@@ -450,8 +454,6 @@ using PreconditionerOperator =
   ++report.linear_solves;
   Status status = SolveKrylov<double>(jacobian, rhs, step, krylov, linear);
   report.linear_iterations += linear.iterations;
-  report.jacobian_products += linear.operator_applications;
-  report.preconditioner_applications += linear.preconditioner_applications;
   if (!failure.ok()) {
     report.outcome = NonlinearOutcome::kCallbackFailure;
     return failure;
@@ -499,6 +501,7 @@ using PreconditionerOperator =
  * @param[in] m The caller's preconditioner, or null.
  * @param[in] n The order.
  * @param[in] failure Receives the preconditioner's failed Status.
+ * @param[in] report Counts the preconditioner's applications.
  * @param[out] wrapped Receives the wrapper (unchanged for a null `m`).
  * @param[out] used Points to the wrapper (unchanged for a null `m`).
  * @return OK, or the failed Status of the wrapper's allocation.
@@ -506,13 +509,13 @@ using PreconditionerOperator =
  */
 [[nodiscard]] inline Status WrapPreconditioner(
     const LinearOperator<double>* m, index_t n, Status* failure,
-    Result<PreconditionerOperator>& wrapped,
+    NonlinearReport* report, Result<PreconditionerOperator>& wrapped,
     const LinearOperator<double>*& used) noexcept {
   if (m == nullptr) {
     return Status::Ok();
   }
-  wrapped = MakeCallbackOperator<double>(n, n, MemorySpace::kHost,
-                                         PreconditionerFunction{m, failure});
+  wrapped = MakeCallbackOperator<double>(
+      n, n, MemorySpace::kHost, PreconditionerFunction{m, failure, report});
   if (!wrapped.ok()) {
     return wrapped.status();
   }
@@ -616,11 +619,11 @@ template <typename Residual, typename Product>
       Status(ErrorCode::kUnavailable, "no left preconditioner");
   Result<PreconditionerOperator> right =
       Status(ErrorCode::kUnavailable, "no right preconditioner");
-  status =
-      WrapPreconditioner(options.left, x.size(), &failure, left, krylov.left);
+  status = WrapPreconditioner(options.left, x.size(), &failure, &report, left,
+                              krylov.left);
   if (status.ok()) {
-    status = WrapPreconditioner(options.right, x.size(), &failure, right,
-                                krylov.right);
+    status = WrapPreconditioner(options.right, x.size(), &failure, &report,
+                                right, krylov.right);
   }
   if (!status.ok()) {
     report.outcome = NonlinearOutcome::kCallbackFailure;

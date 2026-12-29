@@ -11,6 +11,7 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <limits>
@@ -88,8 +89,14 @@ TEST(SolveBracketed, EveryMethodReachesFullPrecisionWithZeroTolerances) {
       // The final bracket holds a sign change, and the root returned is
       // one of its ends.
       EXPECT_LE(c.f(s.report.lower) * c.f(s.report.upper), 0.0);
+      EXPECT_LE(s.report.lower, s.report.upper);
       EXPECT_TRUE(s.root == s.report.lower || s.root == s.report.upper);
       EXPECT_EQ(s.report.best, s.root);
+      // The best end: the smaller |f| of the two, evaluated here (either
+      // end on a tie).
+      EXPECT_LE(std::fabs(c.f(s.root)),
+                std::min(std::fabs(c.f(s.report.lower)),
+                         std::fabs(c.f(s.report.upper))));
       // It holds the reference root, up to the rounding of f near the root
       // (the computed sign of f is right outside 2^-51 |root| of it for
       // these functions).

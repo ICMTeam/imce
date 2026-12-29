@@ -440,8 +440,10 @@ TEST(SolveNewtonKrylov, TheForcingTermsMayBeAtTheirLowerBound) {
     options.forcing = forcing;
     options.initial_forcing = 0x1p-52;
     options.max_forcing = 0x1p-52;
+    std::vector<double> points;
     const Status status = SolveNewtonKrylov(
-        [](const VectorView& v, const VectorView& f) {
+        [&points](const VectorView& v, const VectorView& f) {
+          points.push_back(v(0));
           f(0) = v(0) * v(0);
           return Status::Ok();
         },
@@ -455,6 +457,12 @@ TEST(SolveNewtonKrylov, TheForcingTermsMayBeAtTheirLowerBound) {
     EXPECT_EQ(report.iterations, 20);
     EXPECT_EQ(x.view()(0), 0x1p-20);
     EXPECT_EQ(report.linear_solves, 20);
+    // The residual is evaluated at x_0, ..., x_20 only (each full step
+    // accepted): x_k = 2^-k exactly.
+    ASSERT_EQ(points.size(), 21U);
+    for (std::size_t k = 0; k < points.size(); ++k) {
+      EXPECT_EQ(points[k], std::ldexp(1.0, -static_cast<int>(k))) << k;
+    }
   }
 }
 
@@ -662,8 +670,10 @@ TEST(SolveNewtonKrylov, EveryFailureByName) {
   }
   {
     // A failing product, at the first iterate after x_0 = 0: its Status,
-    // and x the last accepted iterate x_1.
+    // and x the last accepted iterate x_1; every product counted, the
+    // failed one included, and two Krylov solves started.
     std::vector<std::vector<double>> xs;
+    std::int64_t products = 0;
     nonlinear_test::HostVector x = MakeVector(std::vector<double>(kN, 0.0));
     NonlinearReport report;
     AlgebraWork work;
@@ -673,6 +683,7 @@ TEST(SolveNewtonKrylov, EveryFailureByName) {
           return problem(v, f);
         },
         [&](const VectorView& v, const VectorView& in, const VectorView& jv) {
+          ++products;
           if (!SameBits(Values(v), std::vector<double>(kN, 0.0))) {
             return Status(ErrorCode::kProvider, "product failed");
           }
@@ -683,6 +694,9 @@ TEST(SolveNewtonKrylov, EveryFailureByName) {
     EXPECT_EQ(status.message(), "product failed");
     EXPECT_EQ(report.outcome, NonlinearOutcome::kCallbackFailure);
     EXPECT_EQ(report.iterations, 1);
+    EXPECT_EQ(report.jacobian_products, products);
+    EXPECT_GE(products, 2);
+    EXPECT_EQ(report.linear_solves, 2);
     ASSERT_GE(xs.size(), 2U);
     EXPECT_TRUE(SameBits(Values(x.view()), xs.back()));
     EXPECT_FALSE(SameBits(xs.back(), std::vector<double>(kN, 0.0)));
@@ -713,6 +727,7 @@ TEST(SolveNewtonKrylov, EveryFailureByName) {
        {ErrorCode::kNumerical, ErrorCode::kConfiguration}) {
     for (const bool left : {true, false}) {
       std::int64_t applications = 0;
+      std::int64_t products = 0;
       const auto failing = [code, &applications](
                                Transpose /*op*/,
                                const ReadOnlyArrayView<double, 1>& /*r*/,
@@ -728,12 +743,16 @@ TEST(SolveNewtonKrylov, EveryFailureByName) {
       AlgebraWork work;
       NewtonKrylovOptions options = Defaults();
       (left ? options.left : options.right) = &*m;
-      const Status status = SolveNewtonKrylov(problem, Product{&problem},
-                                              x.view(), options, report, work);
+      const Status status = SolveNewtonKrylov(
+          problem, CountingProduct{Product{&problem}, &products}, x.view(),
+          options, report, work);
       EXPECT_EQ(status.code(), code);
       EXPECT_EQ(status.message(), "preconditioner failed");
       EXPECT_EQ(report.outcome, NonlinearOutcome::kCallbackFailure);
       EXPECT_EQ(applications, 1);
+      // The failed application is counted, and so is every product.
+      EXPECT_EQ(report.preconditioner_applications, applications);
+      EXPECT_EQ(report.jacobian_products, products);
       EXPECT_EQ(report.linear_solves, 1);
       EXPECT_EQ(report.iterations, 0);
       EXPECT_TRUE(SameBits(Values(x.view()), std::vector<double>(kN, 0.0)));

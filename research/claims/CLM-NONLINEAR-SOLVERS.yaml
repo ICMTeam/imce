@@ -8,8 +8,8 @@ statement: 'kernels/algebra/nonlinear provides, for F(x) = 0 with x in R^n (doub
   Gram-Schmidt QR dropping the oldest column while |r_jj| <= 2^-26 times its column
   norm), SolveNonlinearNewton (nonlinear_newton.h: Newton''s method with full steps,
   a backtracking line search on ||F||_2 with Armijo''s condition, or Powell''s dogleg
-  trust region whose radius doubles after a good step on the boundary, a Newton step
-  of length exactly Delta included, with an analytic Jacobian or the forward-difference
+  trust region whose radius becomes min(2 Delta, 2^500) after a good step on the
+  boundary, a Newton step of length exactly Delta included, with an analytic Jacobian or the forward-difference
   Jacobian h_j = 2^-26 max(|x_j|, t), the linear solves by SolveDense) and SolveNewtonKrylov
   (newton_krylov.h: inexact Newton with steps from SolveKrylov through its public
   interface, GMRES, flexible GMRES, BiCGSTAB, BiCGSTAB(2) (the l of KrylovOptions), CGS or TFQMR, on a matrix-free
@@ -33,8 +33,9 @@ statement: 'kernels/algebra/nonlinear provides, for F(x) = 0 with x in R^n (doub
   its residual norm (NaN for a non-finite x_0). NonlinearReport counts the iterations,
   residual evaluations, Jacobians, rejected steps and, for Newton-Krylov, the Krylov
   solves started, their iterations, Jacobian products and preconditioner applications
-  (as SolveKrylov reports them; AlgebraWork, owned by kernels/algebra, has no Krylov
-  count). The tests (CTest imce.kernels.algebra.nonlinear.nonlinear_newton, .newton_krylov,
+  (the iterations as SolveKrylov reports them; AlgebraWork, owned by kernels/algebra, has no Krylov
+  count); the Jacobian products and preconditioner applications are counted at
+  every call, a failed one included. The tests (CTest imce.kernels.algebra.nonlinear.nonlinear_newton, .newton_krylov,
   .fixed_point and .refusals) show: on F = atan(x) from 2, where full steps fail
   (kLinearSolveFailure once the Jacobian underflows), the line search and the trust
   region converge to |x| <= 1e-12 (1 + 1e-15), and so does Newton-Krylov with its
@@ -56,12 +57,14 @@ statement: 'kernels/algebra/nonlinear provides, for F(x) = 0 with x in R^n (doub
   product kUnavailable, left and right Jacobi preconditioners applied exactly as
   often as reported and saving Krylov iterations on rows weighted by up to 65536,
   a preconditioner failing at its first application on either side with ErrorCode::kNumerical
-  or kConfiguration returned unchanged as kCallbackFailure with x = x_0, the linear
+  or kConfiguration returned unchanged as kCallbackFailure with x = x_0 and the failed
+  application and every product counted, a failing product returned likewise with
+  x = x_1 and every product counted, the linear
   residual ||F_k + J_k s_k||_2 of every step, evaluated in long double, at most eta_k
   ||F_k||_2 (1 + 1e-6) + 1e-12 for the Eisenstat-Walker eta_k, the Eisenstat-Walker
   terms of hand-derived cases and fewer Krylov iterations than a constant 1e-10,
-  eta_0 = eta_max = 2^-52 (constant and Eisenstat-Walker) on F = x^2 from 1 taking
-  the 20 exact steps to 2^-20, and a step from a Krylov solve that ended at its iteration
+  eta_0 = eta_max = 2^-52 (constant and Eisenstat-Walker) on F = x^2 from 1 evaluating
+  the residual exactly at x_k = 2^-k, k = 0 to 20, and converging at 2^-20, and a step from a Krylov solve that ended at its iteration
   limit; for the fixed point, relaxation 1/2 solving G(x) = 2 - x in one step where
   omega = 1 oscillates, the fixed point of cos within 1.02e-14 and Anderson taking
   fewer than half the plain steps, Anderson of depth 5 solving one 5 by 5 linear
