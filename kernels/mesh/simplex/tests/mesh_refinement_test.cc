@@ -188,7 +188,12 @@ void CheckBoundary(const UnstructuredMesh<D>& coarse,
   for (std::size_t i = 0; i < got.size(); ++i) {
     for (std::size_t j = 0; j < got[i].size(); ++j) {
       for (std::size_t k = 0; k < D; ++k) {
-        EXPECT_NEAR(got[i][j][k], expected[i][j][k], tol) << i << " " << j;
+        if (tol == 0.0) {
+          EXPECT_EQ(Bits(got[i][j][k]), Bits(expected[i][j][k]))
+              << i << " " << j;
+        } else {
+          EXPECT_NEAR(got[i][j][k], expected[i][j][k], tol) << i << " " << j;
+        }
       }
     }
     // No fine boundary facet twice.

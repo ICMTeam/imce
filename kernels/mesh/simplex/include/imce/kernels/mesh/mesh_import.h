@@ -110,10 +110,14 @@ class Tokens {
   }
   /// @return Whether the whole text has been read.
   [[nodiscard]] bool AtEnd() const noexcept { return pos_ >= text_.size(); }
-  /// @return An upper bound of the tokens left: half the bytes left,
-  /// rounded up (a token and a blank take two bytes).
+  /// @return An upper bound of the tokens left: each takes at least one
+  /// byte and a blank before it, except a first token at the start of the
+  /// text or right after a blank (half the bytes left, rounded down, or
+  /// rounded up there).
   [[nodiscard]] std::size_t MaxLeft() const noexcept {
-    return (text_.size() - pos_ + 1) / 2;
+    const std::size_t left = text_.size() - pos_;
+    const bool fresh = pos_ == 0 || Blank(text_[pos_ - 1]);
+    return fresh ? (left + 1) / 2 : left / 2;
   }
 
  private:

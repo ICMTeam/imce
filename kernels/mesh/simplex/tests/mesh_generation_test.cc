@@ -301,6 +301,9 @@ TEST(DistanceMesh, DiskAreaErrorIsWithinTwoHSquared) {
       projected += std::fabs(Disk(m.Vertex(v))) <= 1e-12 * h ? 1 : 0;
     }
   }
+  EXPECT_GE(static_cast<double>(r->projected_vertices),
+            0.95 * static_cast<double>(r->boundary_vertices));
+  EXPECT_EQ(r->boundary_vertices, boundary);
   EXPECT_GE(static_cast<double>(projected),
             0.95 * static_cast<double>(boundary));
   // The generator's own count is not above what the mesh shows.

@@ -390,6 +390,11 @@ TEST(MeshImport, VtkRefusals) {
   ExpectVtk(std::string(kSquareVtk.substr(0, kSquareVtk.find("CELLS"))) +
                 "CELLS 1 1000000000\n",
             ErrorCode::kEndOfFile);
+  // Four entries announced, seven bytes left after the size: three tokens
+  // at most, as each needs a blank before it.
+  ExpectVtk(std::string(kSquareVtk.substr(0, kSquareVtk.find("CELLS"))) +
+                "CELLS 1 4 3 0 1 ",
+            ErrorCode::kEndOfFile);
   // Two signs in a coordinate; a skipped vertex cell naming a point not
   // listed.
   ExpectVtk(VtkWith("1 0 0\n1 1 0", "+-1 0 0\n1 1 0"), ErrorCode::kEncoding);
