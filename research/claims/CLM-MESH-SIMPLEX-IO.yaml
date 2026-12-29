@@ -1,0 +1,90 @@
+kind: Claim
+id: CLM-MESH-SIMPLEX-IO
+context: CTX-K-MESH-SIMPLEX
+acceptance: A1
+statement: 'kernels.mesh.simplex (mesh_generation.h and mesh_import.h) generates
+  box meshes (MakeBoxMesh: from a bounded TensorGrid of CTX-K-MESH-GRID, or from
+  bounds and cell counts, with the grid''s nodes as vertices in its numbering, axis
+  0 fastest, and per grid cell one interval, quadrilateral or hexahedron, two triangles
+  or six Kuhn tetrahedra), meshes of {d <= 0} for a signed distance function d on
+  a simplicial background box mesh (MakeDistanceMesh: cells with every vertex at
+  d <= 0 kept, boundary vertices moved towards {d = 0} by a Newton projection as
+  far as every incident cell keeps a quarter of its background measure), and reads
+  ASCII Gmsh MSH 2.2 and 4.1 and legacy VTK (2.0 to 4.2) unstructured grids of linear
+  cells (ReadGmshMesh, ReadVtkMesh, and from files ReadGmshMeshFile, ReadVtkMeshFile),
+  keeping the cells of the mesh''s dimension and dropping lower-dimensional ones
+  and unused nodes. imce.kernels.mesh.simplex.mesh_generation (tests/mesh_generation_test.cc)
+  shows: on a non-uniform 2D grid both coordinates of every vertex of the triangle
+  and the quadrilateral mesh with the bits of the grid node, every triangle and
+  quadrilateral equal to the vertex lists written in the test, and quadrilateral
+  areas and the sum of each pair of triangles equal to the grid cell areas; the
+  six Kuhn tetrahedra of the unit cube equal to the list written in the test, each
+  of measure exactly 1/6 by the test''s determinant, the hexahedron''s vertex order
+  and the interval mesh (every cell and all four vertices) written out; on a non-uniform
+  3D grid every vertex with the bits of TensorGrid::NodePoint, every hexahedron''s
+  measure within 8 * 2^-52 relative of TensorGrid::CellVolume, and at 200 pseudo-random
+  interior points the located hexahedron equal to the cell TensorGrid::Locate gives;
+  refusals: a periodic axis and a cell type of another dimension (kInvalidArgument),
+  65537^2 nodes and 6 * 1024 * 1024 * 400 tetrahedra above 2^31 (kShape), and the
+  axis refusals of the bounds form (0 cells: kShape; equal bounds: kInvalidArgument);
+  for the generated meshes of the unit disk at 20, 40, 80 and 160 cells per axis
+  on [-1.25, 1.25]^2 and of the unit ball at 8, 16 and 32 on [-1.25, 1.25]^3, every
+  cell of measure at least a quarter of h^D / D! (up to a relative 1e-12), every
+  vertex with d <= 1e-12 h, every boundary vertex with |d| <= sqrt(D) h, and the
+  boundary and projected vertex counts consistent; the disk''s area error at most
+  2 h^2 and decreasing, with, at 160, at least 95 % of the vertices of boundary
+  facets satisfying |d| <= 1e-12 h as counted in the test from the mesh, the generator''s
+  boundary count equal to the test''s, its projected count at least 95 % of its
+  boundary count and not above the test''s count; the area of an annulus 1/2 <=
+  |x| <= 1 within 2 h^2 of 3 pi / 4 with Euler characteristic 0 at the same four
+  resolutions; the ball''s volume error decreasing and below 2 % at 32; an interval
+  domain with both ends projected to within 1e-12 h of -0.7 and 1.3 and length 2
+  within 4e-12 h at 7, 14 and 28 cells; refusals: d NaN at a background vertex or
+  infinite off the background lattice (kNumerical), a domain that reaches the box
+  and one that contains no background cell (kInvalidArgument), and 0 cells (kShape).
+  imce.kernels.mesh.simplex.mesh_import (tests/mesh_import_test.cc) shows, on fixtures
+  written in the test: the unit square as two triangles in MSH 2.2 (sparse node
+  tags, an unused node, a point element, boundary lines, a negatively oriented triangle,
+  physical names and node data), in MSH 4.1 and in VTK 2.0 (also with CR LF line
+  ends) read to the same four vertices in file order and the same two cells, one
+  repaired, and each of the four (MSH 2.2, MSH 4.1, VTK, VTK with CR LF) refused
+  with kInvalidArgument under kRequirePositive; a physical name containing the word
+  $EndPhysicalNames and a section end line with blanks around it read as such; a
+  tetrahedron (MSH 2.2) of measure 1/6, a VTK 4.2 unit-cube hexahedron of float
+  points with volume within 4 * 2^-52 of 1, and two intervals in MSH 4.1 read as
+  a 1D mesh of length 3; refusals: MSH versions 4.0 and 2.1 and VTK versions 5.1
+  and 1.0 (kVersion), binary files, second-order or polygon cells, mixed cell types
+  and datasets other than unstructured grids (kUnsupported), cells of higher dimension
+  than the mesh and nonzero coordinates beyond it (kInvalidArgument), non-numbers
+  (also +-1 and ++1, while +1 is read), counts that disagree, a node or point not
+  listed (also by a skipped lower-dimensional element: a boundary line, a point
+  element, a VTK vertex cell), a repeated node tag, a section without the mesh''s
+  cells, text between sections, a repeated section, a missing $MeshFormat or header
+  and negative counts (kEncoding), and truncated text, a section without its end,
+  empty Gmsh input and counts larger than the tokens the rest of the text can hold,
+  each token after another needing a blank before it, including a VTK connectivity
+  size of 10^9 and a VTK cell list announcing four entries with seven bytes left
+  (kEndOfFile; the tests show the status, not when memory is allocated); the file
+  readers giving the same mesh, kOverflow above the byte limit and kIo for a missing
+  file. The tests pass in cpu-debug and cpu-release with g++-15 and with clang++-21
+  (CPU-only builds, on the remote test host; the log of each build records the version
+  of the compiler its command selects, of CMake and of Doxygen). These are the cases
+  the tests show; they are not a proof for every input.'
+status: verified
+inputs:
+- kernels/mesh/simplex
+- research/interfaces/mesh_simplex.json
+evidence:
+- EVD-MESH-SIMPLEX-DEBUG-GCC-3
+- EVD-MESH-SIMPLEX-DEBUG-CLANG-3
+- EVD-MESH-SIMPLEX-RELEASE-GCC-3
+- EVD-MESH-SIMPLEX-RELEASE-CLANG-3
+- EVD-MESH-SIMPLEX-REVIEW-3
+input_hashes:
+  claim: c12ad298febb076a5e32bed3c8a85a8dffb9ab175c574f1bdaefbbe47ab960dd
+  kernels: e97657f7e6954ee44782cc05f726ade4087ae0432b0884909ea67829bf23fb1c
+  kernels/mesh: ee53e8eb440e40d4173441079bf5dcceaddef11ca3ba68221535905f1b0eff45
+  kernels/mesh/simplex: d47672adac85708d03119faff687226ddd866cc53440500604e87cc242d7118d
+  research/interfaces/mesh_simplex.json: 031fbda80aac74b56d4108575ac621e9e20808e084c5fb014d7c99164de844dd
+sealed_at: '2026-12-29T03:24:04+00:00'
+sealed_commit: 11b46ea0c80c4e9fc58cfc069c9d3bfb498d001c

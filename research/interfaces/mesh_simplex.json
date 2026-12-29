@@ -1,0 +1,48 @@
+{
+  "module": "kernels.mesh",
+  "context": "CTX-K-MESH-SIMPLEX",
+  "headers": [
+    "imce/kernels/mesh/unstructured_mesh.h",
+    "imce/kernels/mesh/mesh_refinement.h",
+    "imce/kernels/mesh/periodic_matching.h",
+    "imce/kernels/mesh/mesh_generation.h",
+    "imce/kernels/mesh/mesh_import.h"
+  ],
+  "dimensions": [1, 2, 3],
+  "cell_types": [
+    "Interval",
+    "Triangle",
+    "Quadrilateral",
+    "Tetrahedron",
+    "Hexahedron"
+  ],
+  "types": [
+    "CellType",
+    "MeshOrientation",
+    "FacetCells",
+    "MeshLocation",
+    "UnstructuredMesh",
+    "PeriodicPair",
+    "PeriodicMatching",
+    "DistanceMesh"
+  ],
+  "functions": [
+    "CellTypeDimension",
+    "CellVertexCount",
+    "CellFacetCount",
+    "FacetVertexCount",
+    "CellEdgeCount",
+    "CellFacetVertices",
+    "CellEdgeVertices",
+    "MakeUnstructuredMesh",
+    "RefinementChildren",
+    "RefineUniformly",
+    "MatchPeriodicFacets",
+    "MakeBoxMesh",
+    "MakeDistanceMesh",
+    "ReadGmshMesh",
+    "ReadVtkMesh",
+    "ReadGmshMeshFile",
+    "ReadVtkMeshFile"
+  ]
+}

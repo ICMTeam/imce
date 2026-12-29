@@ -1,0 +1,83 @@
+kind: Claim
+id: CLM-MESH-SIMPLEX-REFINE
+context: CTX-K-MESH-SIMPLEX
+acceptance: A1
+statement: 'kernels.mesh.simplex (mesh_refinement.h and periodic_matching.h) refines
+  an UnstructuredMesh uniformly (RefineUniformly: each interval into 2, triangle
+  into 4 and tetrahedron into 8 by edge midpoints (Bey''s rule for tetrahedra),
+  quadrilateral and hexahedron into 2^D by edge midpoints, face and cell vertex
+  averages; the coarse vertices kept first, then one vertex per edge, per hexahedron
+  face and per tensor cell; children of cell c numbered c 2^D + k) and matches periodic
+  boundary facets (MatchPeriodicFacets: the boundary facets g that are images of
+  boundary facets f under a translation t, their vertices in a one-to-one correspondence
+  within a tolerance in the max norm, with the vertex pairs listed once per source;
+  the candidates are the facets whose first-coordinate vertex average lies within
+  a window covering the tolerance and a rounding bound, so that no image is missed;
+  a pair whose correspondence is not unique is refused as ambiguous). imce.kernels.mesh.simplex.mesh_refinement
+  (tests/mesh_refinement_test.cc) shows, for box meshes of all five types and for
+  a general triangle, tetrahedron, convex quadrilateral and hexahedra with a slanted
+  planar top (corner heights 1, 2, 3, 2) and a non-planar top (1, 2, 4, 2): the
+  fine vertex count equal to vertices + edges (+ hexahedron faces) (+ tensor cells),
+  2^D children per cell, no repaired cell, every coarse vertex kept with its bits,
+  every edge vertex with the bits of the edge midpoint computed in the test, the
+  corners of every simplex child equal in their bits to the children written in
+  the test from the midpoints, and of every tensor child within 4 * 4 * 2^-52 of
+  the test''s multilinear images of the half-size reference boxes, every child of
+  positive measure, the children''s measures summing to the parent''s within 16
+  * 2^-52 relative, and each boundary facet split into 2^(D-1), the fine boundary
+  facets equal, each once, to the children of the coarse boundary facets written
+  in the test (a vertex kept, an edge split at its midpoint, a triangle into four
+  by its edge midpoints, a quadrilateral into four by its edge midpoints and vertex
+  average), compared as sets of vertex points in their bits for simplicial meshes
+  and within 4 * 4 * 2^-52 for tensor meshes; two refinements of a 2 x 2 x 2 tetrahedral
+  box mesh of [0, 1] x [0, 2] x [0, 3] giving 48 * 64 cells of total measure 6 within
+  1e-13 and Euler characteristic 1; refusals: an empty mesh (kShape), a hexahedron
+  (written in eighths) whose corner determinants are positive while the test''s
+  trilinear Jacobian is negative at a lattice point of its children (accepted as
+  a cell, its refinement refused with kInvalidArgument), and vertex or cell counts
+  above 2^31 (kShape, shown on the count check RefinedVertices in the internal namespace
+  called directly, at and just above the limit, with 64-bit sums). imce.kernels.mesh.simplex.periodic_matching
+  (tests/periodic_matching_test.cc) shows: on box meshes of [0, 1]^D of all five
+  types with t = e_a (intervals 4; triangles 3 x 4 along both axes; quadrilaterals
+  3 x 4; tetrahedra 2 x 3 x 2 along axes 0 and 2; hexahedra 2 x 3 x 2) and tolerance
+  0, the facet pairs equal to a brute-force search over all pairs of boundary facets
+  written in the test, their number equal to the facets of one face, and one vertex
+  pair, in increasing source order, for each node of the face x_a = 0, its target
+  the source plus t exactly; on a 4 x 4 triangle mesh with vertices moved by up
+  to 2^-31, the pairs equal to the brute force within 2^-28 (4 facets) and 2^-40
+  (none); for the quadrilateral (0, 0), (2^15, 0), (2^15 + 2^-37, 1), (2^-37, 1)
+  and t = (-2^15, 0) with tolerance 0, the exact image of the right edge on the
+  left edge found (equal to the brute force), although the translated averages differ
+  by 2^-38; for the quadrilateral (0, 0), (1, 0), (1, 1), (0, 1/16), t = (1, 0)
+  and tolerance 1/8, where both vertices of the left edge land near one vertex of
+  the right edge, no pair and no refusal; refusals with kInvalidArgument: t = 0
+  and t = -0, a component of t or a tolerance that is NaN, infinite, of magnitude
+  2^501, 2^-501, the smallest subnormal or the largest double, a negative tolerance,
+  the tolerance 2^500 and 0.6 on a mesh of spacing 0.5 (a correspondence exists
+  but a translated vertex is near two vertices), and a crack mesh whose shared source
+  vertex has two different images (refused at 2^-28, one facet pair at 2^-40), while
+  the tolerance 2^-500 and translations 2^500 and 2^-500 are accepted; an empty
+  mesh refused with kShape; and default and moved-from matchings empty. The limit
+  2^31 is the test''s own constant. The tests pass in cpu-debug and cpu-release
+  with g++-15 and with clang++-21 (CPU-only builds, on the remote test host; the
+  log of each build records the version of the compiler its command selects, of
+  CMake and of Doxygen). These are the cases the tests show; they are not a proof
+  for every input.'
+status: verified
+inputs:
+- kernels/mesh/simplex
+- research/interfaces/mesh_simplex.json
+evidence:
+- EVD-MESH-SIMPLEX-DEBUG-GCC-3
+- EVD-MESH-SIMPLEX-DEBUG-CLANG-3
+- EVD-MESH-SIMPLEX-RELEASE-GCC-3
+- EVD-MESH-SIMPLEX-RELEASE-CLANG-3
+- EVD-MESH-SIMPLEX-REVIEW-3
+input_hashes:
+  claim: 24e9d0895eff857d8e1212ba22898d0aa557de7f31e18fd7f26de3fbb848f8c1
+  kernels: e97657f7e6954ee44782cc05f726ade4087ae0432b0884909ea67829bf23fb1c
+  kernels/mesh: ee53e8eb440e40d4173441079bf5dcceaddef11ca3ba68221535905f1b0eff45
+  kernels/mesh/simplex: d47672adac85708d03119faff687226ddd866cc53440500604e87cc242d7118d
+  research/interfaces/mesh_simplex.json: 031fbda80aac74b56d4108575ac621e9e20808e084c5fb014d7c99164de844dd
+sealed_at: '2026-12-29T03:24:04+00:00'
+sealed_commit: 11b46ea0c80c4e9fc58cfc069c9d3bfb498d001c

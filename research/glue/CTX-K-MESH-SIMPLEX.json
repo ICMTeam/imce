@@ -1,0 +1,128 @@
+{
+  "claims": {
+    "CLM-MESH-SIMPLEX-IO": {
+      "acceptance": "A1",
+      "input_hashes": {
+        "claim": "c12ad298febb076a5e32bed3c8a85a8dffb9ab175c574f1bdaefbbe47ab960dd",
+        "kernels": "e97657f7e6954ee44782cc05f726ade4087ae0432b0884909ea67829bf23fb1c",
+        "kernels/mesh": "ee53e8eb440e40d4173441079bf5dcceaddef11ca3ba68221535905f1b0eff45",
+        "kernels/mesh/simplex": "d47672adac85708d03119faff687226ddd866cc53440500604e87cc242d7118d",
+        "research/interfaces/mesh_simplex.json": "031fbda80aac74b56d4108575ac621e9e20808e084c5fb014d7c99164de844dd"
+      },
+      "statement": "kernels.mesh.simplex (mesh_generation.h and mesh_import.h) generates box meshes (MakeBoxMesh: from a bounded TensorGrid of CTX-K-MESH-GRID, or from bounds and cell counts, with the grid's nodes as vertices in its numbering, axis 0 fastest, and per grid cell one interval, quadrilateral or hexahedron, two triangles or six Kuhn tetrahedra), meshes of {d <= 0} for a signed distance function d on a simplicial background box mesh (MakeDistanceMesh: cells with every vertex at d <= 0 kept, boundary vertices moved towards {d = 0} by a Newton projection as far as every incident cell keeps a quarter of its background measure), and reads ASCII Gmsh MSH 2.2 and 4.1 and legacy VTK (2.0 to 4.2) unstructured grids of linear cells (ReadGmshMesh, ReadVtkMesh, and from files ReadGmshMeshFile, ReadVtkMeshFile), keeping the cells of the mesh's dimension and dropping lower-dimensional ones and unused nodes. imce.kernels.mesh.simplex.mesh_generation (tests/mesh_generation_test.cc) shows: on a non-uniform 2D grid both coordinates of every vertex of the triangle and the quadrilateral mesh with the bits of the grid node, every triangle and quadrilateral equal to the vertex lists written in the test, and quadrilateral areas and the sum of each pair of triangles equal to the grid cell areas; the six Kuhn tetrahedra of the unit cube equal to the list written in the test, each of measure exactly 1/6 by the test's determinant, the hexahedron's vertex order and the interval mesh (every cell and all four vertices) written out; on a non-uniform 3D grid every vertex with the bits of TensorGrid::NodePoint, every hexahedron's measure within 8 * 2^-52 relative of TensorGrid::CellVolume, and at 200 pseudo-random interior points the located hexahedron equal to the cell TensorGrid::Locate gives; refusals: a periodic axis and a cell type of another dimension (kInvalidArgument), 65537^2 nodes and 6 * 1024 * 1024 * 400 tetrahedra above 2^31 (kShape), and the axis refusals of the bounds form (0 cells: kShape; equal bounds: kInvalidArgument); for the generated meshes of the unit disk at 20, 40, 80 and 160 cells per axis on [-1.25, 1.25]^2 and of the unit ball at 8, 16 and 32 on [-1.25, 1.25]^3, every cell of measure at least a quarter of h^D / D! (up to a relative 1e-12), every vertex with d <= 1e-12 h, every boundary vertex with |d| <= sqrt(D) h, and the boundary and projected vertex counts consistent; the disk's area error at most 2 h^2 and decreasing, with, at 160, at least 95 % of the vertices of boundary facets satisfying |d| <= 1e-12 h as counted in the test from the mesh, the generator's boundary count equal to the test's, its projected count at least 95 % of its boundary count and not above the test's count; the area of an annulus 1/2 <= |x| <= 1 within 2 h^2 of 3 pi / 4 with Euler characteristic 0 at the same four resolutions; the ball's volume error decreasing and below 2 % at 32; an interval domain with both ends projected to within 1e-12 h of -0.7 and 1.3 and length 2 within 4e-12 h at 7, 14 and 28 cells; refusals: d NaN at a background vertex or infinite off the background lattice (kNumerical), a domain that reaches the box and one that contains no background cell (kInvalidArgument), and 0 cells (kShape). imce.kernels.mesh.simplex.mesh_import (tests/mesh_import_test.cc) shows, on fixtures written in the test: the unit square as two triangles in MSH 2.2 (sparse node tags, an unused node, a point element, boundary lines, a negatively oriented triangle, physical names and node data), in MSH 4.1 and in VTK 2.0 (also with CR LF line ends) read to the same four vertices in file order and the same two cells, one repaired, and each of the four (MSH 2.2, MSH 4.1, VTK, VTK with CR LF) refused with kInvalidArgument under kRequirePositive; a physical name containing the word $EndPhysicalNames and a section end line with blanks around it read as such; a tetrahedron (MSH 2.2) of measure 1/6, a VTK 4.2 unit-cube hexahedron of float points with volume within 4 * 2^-52 of 1, and two intervals in MSH 4.1 read as a 1D mesh of length 3; refusals: MSH versions 4.0 and 2.1 and VTK versions 5.1 and 1.0 (kVersion), binary files, second-order or polygon cells, mixed cell types and datasets other than unstructured grids (kUnsupported), cells of higher dimension than the mesh and nonzero coordinates beyond it (kInvalidArgument), non-numbers (also +-1 and ++1, while +1 is read), counts that disagree, a node or point not listed (also by a skipped lower-dimensional element: a boundary line, a point element, a VTK vertex cell), a repeated node tag, a section without the mesh's cells, text between sections, a repeated section, a missing $MeshFormat or header and negative counts (kEncoding), and truncated text, a section without its end, empty Gmsh input and counts larger than the tokens the rest of the text can hold, each token after another needing a blank before it, including a VTK connectivity size of 10^9 and a VTK cell list announcing four entries with seven bytes left (kEndOfFile; the tests show the status, not when memory is allocated); the file readers giving the same mesh, kOverflow above the byte limit and kIo for a missing file. The tests pass in cpu-debug and cpu-release with g++-15 and with clang++-21 (CPU-only builds, on the remote test host; the log of each build records the version of the compiler its command selects, of CMake and of Doxygen). These are the cases the tests show; they are not a proof for every input.",
+      "status": "verified"
+    },
+    "CLM-MESH-SIMPLEX-REFINE": {
+      "acceptance": "A1",
+      "input_hashes": {
+        "claim": "24e9d0895eff857d8e1212ba22898d0aa557de7f31e18fd7f26de3fbb848f8c1",
+        "kernels": "e97657f7e6954ee44782cc05f726ade4087ae0432b0884909ea67829bf23fb1c",
+        "kernels/mesh": "ee53e8eb440e40d4173441079bf5dcceaddef11ca3ba68221535905f1b0eff45",
+        "kernels/mesh/simplex": "d47672adac85708d03119faff687226ddd866cc53440500604e87cc242d7118d",
+        "research/interfaces/mesh_simplex.json": "031fbda80aac74b56d4108575ac621e9e20808e084c5fb014d7c99164de844dd"
+      },
+      "statement": "kernels.mesh.simplex (mesh_refinement.h and periodic_matching.h) refines an UnstructuredMesh uniformly (RefineUniformly: each interval into 2, triangle into 4 and tetrahedron into 8 by edge midpoints (Bey's rule for tetrahedra), quadrilateral and hexahedron into 2^D by edge midpoints, face and cell vertex averages; the coarse vertices kept first, then one vertex per edge, per hexahedron face and per tensor cell; children of cell c numbered c 2^D + k) and matches periodic boundary facets (MatchPeriodicFacets: the boundary facets g that are images of boundary facets f under a translation t, their vertices in a one-to-one correspondence within a tolerance in the max norm, with the vertex pairs listed once per source; the candidates are the facets whose first-coordinate vertex average lies within a window covering the tolerance and a rounding bound, so that no image is missed; a pair whose correspondence is not unique is refused as ambiguous). imce.kernels.mesh.simplex.mesh_refinement (tests/mesh_refinement_test.cc) shows, for box meshes of all five types and for a general triangle, tetrahedron, convex quadrilateral and hexahedra with a slanted planar top (corner heights 1, 2, 3, 2) and a non-planar top (1, 2, 4, 2): the fine vertex count equal to vertices + edges (+ hexahedron faces) (+ tensor cells), 2^D children per cell, no repaired cell, every coarse vertex kept with its bits, every edge vertex with the bits of the edge midpoint computed in the test, the corners of every simplex child equal in their bits to the children written in the test from the midpoints, and of every tensor child within 4 * 4 * 2^-52 of the test's multilinear images of the half-size reference boxes, every child of positive measure, the children's measures summing to the parent's within 16 * 2^-52 relative, and each boundary facet split into 2^(D-1), the fine boundary facets equal, each once, to the children of the coarse boundary facets written in the test (a vertex kept, an edge split at its midpoint, a triangle into four by its edge midpoints, a quadrilateral into four by its edge midpoints and vertex average), compared as sets of vertex points in their bits for simplicial meshes and within 4 * 4 * 2^-52 for tensor meshes; two refinements of a 2 x 2 x 2 tetrahedral box mesh of [0, 1] x [0, 2] x [0, 3] giving 48 * 64 cells of total measure 6 within 1e-13 and Euler characteristic 1; refusals: an empty mesh (kShape), a hexahedron (written in eighths) whose corner determinants are positive while the test's trilinear Jacobian is negative at a lattice point of its children (accepted as a cell, its refinement refused with kInvalidArgument), and vertex or cell counts above 2^31 (kShape, shown on the count check RefinedVertices in the internal namespace called directly, at and just above the limit, with 64-bit sums). imce.kernels.mesh.simplex.periodic_matching (tests/periodic_matching_test.cc) shows: on box meshes of [0, 1]^D of all five types with t = e_a (intervals 4; triangles 3 x 4 along both axes; quadrilaterals 3 x 4; tetrahedra 2 x 3 x 2 along axes 0 and 2; hexahedra 2 x 3 x 2) and tolerance 0, the facet pairs equal to a brute-force search over all pairs of boundary facets written in the test, their number equal to the facets of one face, and one vertex pair, in increasing source order, for each node of the face x_a = 0, its target the source plus t exactly; on a 4 x 4 triangle mesh with vertices moved by up to 2^-31, the pairs equal to the brute force within 2^-28 (4 facets) and 2^-40 (none); for the quadrilateral (0, 0), (2^15, 0), (2^15 + 2^-37, 1), (2^-37, 1) and t = (-2^15, 0) with tolerance 0, the exact image of the right edge on the left edge found (equal to the brute force), although the translated averages differ by 2^-38; for the quadrilateral (0, 0), (1, 0), (1, 1), (0, 1/16), t = (1, 0) and tolerance 1/8, where both vertices of the left edge land near one vertex of the right edge, no pair and no refusal; refusals with kInvalidArgument: t = 0 and t = -0, a component of t or a tolerance that is NaN, infinite, of magnitude 2^501, 2^-501, the smallest subnormal or the largest double, a negative tolerance, the tolerance 2^500 and 0.6 on a mesh of spacing 0.5 (a correspondence exists but a translated vertex is near two vertices), and a crack mesh whose shared source vertex has two different images (refused at 2^-28, one facet pair at 2^-40), while the tolerance 2^-500 and translations 2^500 and 2^-500 are accepted; an empty mesh refused with kShape; and default and moved-from matchings empty. The limit 2^31 is the test's own constant. The tests pass in cpu-debug and cpu-release with g++-15 and with clang++-21 (CPU-only builds, on the remote test host; the log of each build records the version of the compiler its command selects, of CMake and of Doxygen). These are the cases the tests show; they are not a proof for every input.",
+      "status": "verified"
+    },
+    "CLM-MESH-SIMPLEX-TOPOLOGY": {
+      "acceptance": "A1",
+      "input_hashes": {
+        "claim": "ca7bdcaeb79b7777cb22ba507c11220abb1ca0337f8bf9b3ab14ba5166059b5e",
+        "kernels": "e97657f7e6954ee44782cc05f726ade4087ae0432b0884909ea67829bf23fb1c",
+        "kernels/mesh": "ee53e8eb440e40d4173441079bf5dcceaddef11ca3ba68221535905f1b0eff45",
+        "kernels/mesh/simplex": "d47672adac85708d03119faff687226ddd866cc53440500604e87cc242d7118d",
+        "research/interfaces/mesh_simplex.json": "031fbda80aac74b56d4108575ac621e9e20808e084c5fb014d7c99164de844dd"
+      },
+      "statement": "kernels.mesh.simplex (kernels/mesh/simplex/include/imce/kernels/mesh/unstructured_mesh.h, header-only, host only) gives one mesh type UnstructuredMesh<Dim> for dimensions 1, 2 and 3 (constrained by GeometryDimension) with five cell types (CellType: interval, triangle, quadrilateral, tetrahedron, hexahedron) built from coordinate and connectivity arrays (MakeUnstructuredMesh) with its full topology: facets numbered by their sorted vertex lists, the cells on each side of a facet with their local numbers, neighbours across facets, edges (2D and 3D), the boundary facets and the cells of every vertex; positivity (a simplex or interval of positive determinant, a quadrilateral with positive corner determinants, a hexahedron with positive Jacobian determinants at its eight corners and its eight two-point Gauss points) and orientation repair (kRepair reorders each negatively oriented cell by the documented reorder and counts it, kRequirePositive refuses it); cell measures, centroids and facet area vectors; and point location (Locate: the lowest-index cell whose bounding box, widened by 16e-12 times its extent, holds the point and whose inverse map takes it into the reference cell within 1e-12, with that reference point; the affine inverse for intervals and simplices, Newton's method from the centre and then from the centres of the 4^D subcells whose corner images' widened bounding box holds the point for quadrilaterals and hexahedra, for which convergence is not proven). imce.kernels.mesh.simplex.unstructured_mesh (tests/unstructured_mesh_test.cc) shows, against tables and values written in the test and brute-force scans written in tests/mesh_test_support.h: the dimension, vertex, facet, facet-vertex and edge counts of the five types and their facet and edge tables, equal to tables written out again; for each reference cell its measure (exactly; the hexahedron within 4 * 2^-52 of 1), every facet on the boundary, each area vector pointing away from the cell's vertex average with length equal to the facet measure computed from its coordinates within 1e-15, the area vectors of the cell summing exactly to zero, and no repaired cell; for the unit square as two triangles every vertex count, edge, cell facet and edge, facet record (both cells and local numbers), all six neighbour entries, the boundary list and the cells of every vertex written out; for box meshes of all five types (7; 4 x 3 triangles and quadrilaterals; 3 x 2 x 2 tetrahedra and hexahedra, on the boxes with axis k from -(k + 1)/2 to k + 1) that the facets are in strictly increasing order of their sorted vertex lists, that the cells a scan finds containing each facet's vertices are exactly its recorded cells, that the boundary list, neighbours and cells' local facets agree with that, that each cell's signed facet area vectors sum to zero within 1e-15, that the edges are sorted and equal the set of the cells' local edges, that the cells of every vertex equal a scan, that the Euler characteristic is 1 and that the measures are positive and add up to the box's within 1e-14 relative; that flipping every other cell of a box mesh of each type by the documented reorder is repaired back to the original vertex lists with the original measures and half the cells counted, and refused with kInvalidArgument under kRequirePositive; measures 3.5 (a convex quadrilateral, equal to the shoelace formula in the test), 2 within 8 * 2^-52 (a hexahedron with a slanted planar top, corner heights 1, 2, 3, 2), 9/4 within 9 * 2^-52 (a non-planar bilinear top, heights 1, 2, 4, 2), 4 (a tetrahedron) and 1.75 (an interval), and the quadrilateral's vertex average (1.25, 0.75); refusals: a cell type of another dimension (kInvalidArgument), arrays that are not whole vertices or cells, no vertex or no cell (kShape), NaN or infinite coordinates (kInvalidArgument), vertex indices outside the coordinates (kIndex), a cell naming a vertex twice, a vertex in no cell, a collinear triangle, a zero-length interval, a flat tetrahedron, a non-convex and a self-intersecting quadrilateral, a hexahedron with corner determinants of both signs, a hexahedron (the map ((1 - 12 w) u, (1 - 5 w / 4) v, w) at the corners) whose corner determinants are positive but whose Jacobian determinant is negative at the Gauss points, a facet in three cells, and two cells that see a shared facet with the same orientation (triangles and intervals) (kInvalidArgument), and 2^31 + 1 vertices or cells (kShape, with every input array in an unreadable PROT_NONE reservation, so refused before any element is read); moved-from and default meshes are empty. imce.kernels.mesh.simplex.point_location (tests/point_location_test.cc) shows: at 400 pseudo-random points of [-1.25, 2.25]^D, for interval, triangle and tetrahedron box meshes of [-1, 2]^D (6; 5 x 4; 3 x 3 x 2 cells), the located cell equal to the lowest-index cell whose barycentric coordinates, solved in the test by Cramer's rule, are inside within 1e-12, with the reference point within 1e-12 of them, and kIndex when there is no such cell; at 300 points of the quarter lattice of [0, 3]^D for quadrilateral and hexahedron box meshes of unit cells, the lowest grid cell whose closed box holds the point, with the offset in that box as reference point within 1e-12; for a non-affine quadrilateral, a hexahedron with a slanted planar top and one with a non-planar top (corner heights 1, 2, 4, 2), the images under the test's own bilinear and trilinear maps of 25, 125 and 125 reference points located in cell 0 with those reference points within 1e-12, and points outside them refused with kIndex; for the hexahedron whose corners are the images of the cube's under the injective trilinear map (u + f, v + f, w), f = uv - (31/4)(u - v)(2w - 1) (Jacobian determinant 1 + u + v), where Newton's method from the centre meets a singular Jacobian at the image of (3/4, 1/4, 3/4), that point and 300 pseudo-random points located in cell 0 with their reference points within 1e-12; for the triangle (0, 0), (1, 0), (1, 1) the point (-1.5e-12, -7.5e-13), whose reference point (-7.5e-13, -7.5e-13) is inside within 1e-12 but which is outside the bounding box widened by 1e-12, located with that reference point within 1e-24, and (-2.5e-12, -1.25e-12) refused with kIndex; points on the shared diagonal of two triangles located in the lower cell, points inside each triangle with the barycentric coordinates written in the test, and points 1e-9 and far outside refused with kIndex; and a point coordinate that is NaN, infinite, of magnitude 2^501, 2^-501, the smallest subnormal or the largest double refused with kInvalidArgument while the domain ends +-2^500, +-2^-500 and +-0 are accepted. The limit 2^31 and the tolerance 1e-12 are the tests' own constants, checked equal to the header's at compile time. The public headers compile with exceptions disabled (imce.kernels.mesh.simplex.no_exceptions), Doxygen reports no warning for them (imce.kernels.mesh.simplex.docs), and imce.kernels.mesh.simplex.interface checks research/interfaces/mesh_simplex.json against the headers: module and context, the set of header files, dimensions [1, 2, 3] with unstructured_mesh.h naming the GeometryDimension constraint, the cell types equal to the CellType enumerators in order, and the sets of public types and functions declared at namespace scope. The tests pass in cpu-debug and cpu-release with g++-15 and with clang++-21 (CPU-only builds, on the remote test host; the log of each build records the version of the compiler its command selects, of CMake and of Doxygen). These are the cases the tests show; they are not a proof for every input.",
+      "status": "verified"
+    }
+  },
+  "commit": "11b46ea0c80c4e9fc58cfc069c9d3bfb498d001c",
+  "context": "CTX-K-MESH-SIMPLEX",
+  "context_hash": "e42cf1b741216d6a3388a1ac96a119f18636718fd178b3ce6d38673bb24d97dc",
+  "evidence": {
+    "EVD-MESH-SIMPLEX-DEBUG-CLANG-3": {
+      "by": "claude",
+      "sources": [
+        "56a5b5d70489dd95df45e0337a4f0ac5007919a4222f393608061bc63e180709"
+      ],
+      "tested_inputs": {
+        "kernels": "e97657f7e6954ee44782cc05f726ade4087ae0432b0884909ea67829bf23fb1c",
+        "kernels/mesh": "ee53e8eb440e40d4173441079bf5dcceaddef11ca3ba68221535905f1b0eff45",
+        "kernels/mesh/simplex": "d47672adac85708d03119faff687226ddd866cc53440500604e87cc242d7118d",
+        "research/interfaces/mesh_simplex.json": "031fbda80aac74b56d4108575ac621e9e20808e084c5fb014d7c99164de844dd"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-MESH-SIMPLEX-DEBUG-GCC-3": {
+      "by": "claude",
+      "sources": [
+        "8373a1ed98a46350bd44b923f63428241f78c4686d918a5b84f253261a3bdb22"
+      ],
+      "tested_inputs": {
+        "kernels": "e97657f7e6954ee44782cc05f726ade4087ae0432b0884909ea67829bf23fb1c",
+        "kernels/mesh": "ee53e8eb440e40d4173441079bf5dcceaddef11ca3ba68221535905f1b0eff45",
+        "kernels/mesh/simplex": "d47672adac85708d03119faff687226ddd866cc53440500604e87cc242d7118d",
+        "research/interfaces/mesh_simplex.json": "031fbda80aac74b56d4108575ac621e9e20808e084c5fb014d7c99164de844dd"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-MESH-SIMPLEX-RELEASE-CLANG-3": {
+      "by": "claude",
+      "sources": [
+        "ceaadb95aba62eb00d9e5249389e6792aeff1d444da0e290322ca0aab299bf05"
+      ],
+      "tested_inputs": {
+        "kernels": "e97657f7e6954ee44782cc05f726ade4087ae0432b0884909ea67829bf23fb1c",
+        "kernels/mesh": "ee53e8eb440e40d4173441079bf5dcceaddef11ca3ba68221535905f1b0eff45",
+        "kernels/mesh/simplex": "d47672adac85708d03119faff687226ddd866cc53440500604e87cc242d7118d",
+        "research/interfaces/mesh_simplex.json": "031fbda80aac74b56d4108575ac621e9e20808e084c5fb014d7c99164de844dd"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-MESH-SIMPLEX-RELEASE-GCC-3": {
+      "by": "claude",
+      "sources": [
+        "21bb35f3bd619047aaa5c4651036090de0ee02221f9465ac225d51b5e14254df"
+      ],
+      "tested_inputs": {
+        "kernels": "e97657f7e6954ee44782cc05f726ade4087ae0432b0884909ea67829bf23fb1c",
+        "kernels/mesh": "ee53e8eb440e40d4173441079bf5dcceaddef11ca3ba68221535905f1b0eff45",
+        "kernels/mesh/simplex": "d47672adac85708d03119faff687226ddd866cc53440500604e87cc242d7118d",
+        "research/interfaces/mesh_simplex.json": "031fbda80aac74b56d4108575ac621e9e20808e084c5fb014d7c99164de844dd"
+      },
+      "type": "test",
+      "verdict": "pass"
+    },
+    "EVD-MESH-SIMPLEX-REVIEW-3": {
+      "by": "codex",
+      "sources": [
+        "93c90f96b70775a0200df36197e0a9c58c111972b924ad357668ae60ee7a0c23"
+      ],
+      "tested_inputs": {
+        "kernels/mesh/simplex": "d47672adac85708d03119faff687226ddd866cc53440500604e87cc242d7118d",
+        "research/interfaces/mesh_simplex.json": "031fbda80aac74b56d4108575ac621e9e20808e084c5fb014d7c99164de844dd"
+      },
+      "type": "review",
+      "verdict": "pass"
+    }
+  },
+  "exports": {
+    "kernels/mesh/simplex": "d47672adac85708d03119faff687226ddd866cc53440500604e87cc242d7118d"
+  },
+  "gate": "M1",
+  "glued_at": "2026-12-29T03:24:10+00:00",
+  "implementer": "claude",
+  "input_exports": {
+    "CTX-K-MESH-GRID": "c0b18d3a2eef1078f3e2000e8105e1ce89030ebdb739a01d3bf63cfcfcd99116",
+    "CTX-K-MESH-QUAD": "1d4fb73dd52390e6bec196f75cce92ba2f482950f7e74d6e198403bf0a2b204f"
+  },
+  "manifest_hash": "8aa8fa6becec7e239ec87047a564695b6e794d19ff740b5ee094ee423ffd9f5d",
+  "outputs": {
+    "kernels/mesh/simplex": "d47672adac85708d03119faff687226ddd866cc53440500604e87cc242d7118d"
+  },
+  "overlaps": {}
+}

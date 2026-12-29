@@ -1,0 +1,12 @@
+{"commit": "27f3d1db0e85f3eb83962bd5505aaab982df2aa1", "context": "CTX-K-MESH-SIMPLEX", "event": "status:active", "implementer": "claude", "time": "2026-12-28T23:48:19+00:00"}
+{"commit": "421cf2ec584676d84d50e906de8b3877771a8c9f", "context": "CTX-K-MESH-SIMPLEX", "event": "evidence:fail", "note": "EVD-MESH-SIMPLEX-REVIEW-1 review by codex", "time": "2026-12-29T00:43:04+00:00"}
+{"commit": "851795aa72ca5a05aeaee29be8d98f72aef12f78", "context": "CTX-K-MESH-SIMPLEX", "event": "evidence:fail", "note": "EVD-MESH-SIMPLEX-REVIEW-2 review by codex", "time": "2026-12-29T01:08:34+00:00"}
+{"commit": "5c39185e051ad2d2bed9879f9488d8ef91373f10", "context": "CTX-K-MESH-SIMPLEX", "event": "evidence:pass", "note": "EVD-MESH-SIMPLEX-REVIEW-3 review by codex", "time": "2026-12-29T01:15:18+00:00"}
+{"commit": "93477041e79216a12fdf69e9b57ba384ab37690a", "context": "CTX-K-MESH-SIMPLEX", "event": "evidence:pass", "note": "EVD-MESH-SIMPLEX-DEBUG-GCC-3 test by claude", "time": "2026-12-29T01:57:21+00:00"}
+{"commit": "a036ee9a5ef693d691d7225b20e06162d68e077a", "context": "CTX-K-MESH-SIMPLEX", "event": "evidence:pass", "note": "EVD-MESH-SIMPLEX-DEBUG-CLANG-3 test by claude", "time": "2026-12-29T02:39:15+00:00"}
+{"commit": "4001ea29851d13437c33a3bb4754b5157c07ad4f", "context": "CTX-K-MESH-SIMPLEX", "event": "evidence:pass", "note": "EVD-MESH-SIMPLEX-RELEASE-GCC-3 test by claude", "time": "2026-12-29T03:01:07+00:00"}
+{"commit": "1f0b33235c41b59684b5de7200614e6fee12dea9", "context": "CTX-K-MESH-SIMPLEX", "event": "evidence:pass", "note": "EVD-MESH-SIMPLEX-RELEASE-CLANG-3 test by claude", "time": "2026-12-29T03:23:45+00:00"}
+{"commit": "11b46ea0c80c4e9fc58cfc069c9d3bfb498d001c", "context": "CTX-K-MESH-SIMPLEX", "event": "claim:seal", "note": "CLM-MESH-SIMPLEX-TOPOLOGY", "time": "2026-12-29T03:24:03+00:00"}
+{"commit": "11b46ea0c80c4e9fc58cfc069c9d3bfb498d001c", "context": "CTX-K-MESH-SIMPLEX", "event": "claim:seal", "note": "CLM-MESH-SIMPLEX-REFINE", "time": "2026-12-29T03:24:04+00:00"}
+{"commit": "11b46ea0c80c4e9fc58cfc069c9d3bfb498d001c", "context": "CTX-K-MESH-SIMPLEX", "event": "claim:seal", "note": "CLM-MESH-SIMPLEX-IO", "time": "2026-12-29T03:24:04+00:00"}
+{"commit": "11b46ea0c80c4e9fc58cfc069c9d3bfb498d001c", "context": "CTX-K-MESH-SIMPLEX", "event": "glue", "manifest_hash": "8aa8fa6becec7e239ec87047a564695b6e794d19ff740b5ee094ee423ffd9f5d", "time": "2026-12-29T03:24:10+00:00"}

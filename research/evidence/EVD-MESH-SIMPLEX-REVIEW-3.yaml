@@ -1,0 +1,26 @@
+kind: Evidence
+id: EVD-MESH-SIMPLEX-REVIEW-3
+type: review
+by: codex
+verdict: pass
+commit: 5c39185e051ad2d2bed9879f9488d8ef91373f10
+command: tools/imce-os review CTX-K-MESH-SIMPLEX --notes <notes> (codex exec, medium)
+recorded_at: '2026-12-29T01:15:17+00:00'
+sources:
+- path: research/evidence/files/CTX-K-MESH-SIMPLEX/review-5c39185.md
+  sha256: 93c90f96b70775a0200df36197e0a9c58c111972b924ad357668ae60ee7a0c23
+tested_inputs:
+  kernels/mesh/simplex: d47672adac85708d03119faff687226ddd866cc53440500604e87cc242d7118d
+  research/interfaces/mesh_simplex.json: 031fbda80aac74b56d4108575ac621e9e20808e084c5fb014d7c99164de844dd
+supports:
+- CLM-MESH-SIMPLEX-TOPOLOGY
+- CLM-MESH-SIMPLEX-REFINE
+- CLM-MESH-SIMPLEX-IO
+claim_specs:
+  CLM-MESH-SIMPLEX-TOPOLOGY: 24e4e6395441f1fc66f245a69b27fe50f3cbb78d6112c57cbbfef342183f5f7c
+  CLM-MESH-SIMPLEX-REFINE: 27c2054d578d4caab2ed255de774a559dbc5ada34599d084ab998b07792c5692
+  CLM-MESH-SIMPLEX-IO: adf67a50164a2fb1bd68efd96d3679b2c4a9c42b81ba480723549dc2883dde6b
+input_exports:
+  CTX-K-MESH-GRID: c0b18d3a2eef1078f3e2000e8105e1ce89030ebdb739a01d3bf63cfcfcd99116
+  CTX-K-MESH-QUAD: 1d4fb73dd52390e6bec196f75cce92ba2f482950f7e74d6e198403bf0a2b204f
+subject: a5887f4cb2b47d15dd1ebb72e325ce8b22bd9c20f52b0d1accf6f316a1e4e094
