@@ -113,8 +113,7 @@ bool UseRedGreen() {
 }
 
 [[maybe_unused]] bool AdaptNoExceptions() {
-  return UseTree<2>() && UseTree<3>() &&
-         UseBisection<1>(CellType::kInterval) &&
+  return UseTree<2>() && UseTree<3>() && UseBisection<1>(CellType::kInterval) &&
          UseBisection<2>(CellType::kTriangle) &&
          UseBisection<3>(CellType::kTetrahedron) && UseRedGreen();
 }

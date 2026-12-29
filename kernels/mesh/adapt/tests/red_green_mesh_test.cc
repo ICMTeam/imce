@@ -15,6 +15,7 @@
 #include <initializer_list>
 #include <set>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 #include "adapt_test_support.h"
@@ -54,7 +55,7 @@ std::vector<std::uint8_t> Only(const RedGreenMesh& m,
                                std::initializer_list<index_t> cells) {
   std::vector<std::uint8_t> marks(static_cast<std::size_t>(m.cell_count()), 0);
   for (const index_t c : cells) {
-    marks[static_cast<std::size_t>(c)] = 1;
+    marks.at(static_cast<std::size_t>(c)) = 1;
   }
   return marks;
 }
@@ -103,9 +104,9 @@ TEST(RedGreenMesh, HandCases) {
   EXPECT_EQ(m.Vertex(4), (GeometryPoint<2>{1.0, 0.5}));
   EXPECT_EQ(m.Vertex(5), (GeometryPoint<2>{0.5, 0.5}));
   EXPECT_EQ(m.Vertex(6), (GeometryPoint<2>{0.5, 0.0}));
-  ExpectCells(m, {{0, 6, 5}, {6, 1, 4}, {5, 4, 3}, {4, 5, 6}, {2, 0, 5},
-                  {2, 5, 3}},
-              {false, false, false, false, true, true});
+  ExpectCells(
+      m, {{0, 6, 5}, {6, 1, 4}, {5, 4, 3}, {4, 5, 6}, {2, 0, 5}, {2, 5, 3}},
+      {false, false, false, false, true, true});
   EXPECT_EQ(m.red_leaf_count(), 5);
   const RedGreenMesh one = m;
 
@@ -115,8 +116,15 @@ TEST(RedGreenMesh, HandCases) {
   ASSERT_EQ(m.vertex_count(), 9);
   EXPECT_EQ(m.Vertex(7), (GeometryPoint<2>{0.5, 1.0}));
   EXPECT_EQ(m.Vertex(8), (GeometryPoint<2>{0.0, 0.5}));
-  ExpectCells(m, {{0, 6, 5}, {6, 1, 4}, {5, 4, 3}, {4, 5, 6}, {0, 5, 8},
-                  {5, 3, 7}, {8, 7, 2}, {7, 8, 5}},
+  ExpectCells(m,
+              {{0, 6, 5},
+               {6, 1, 4},
+               {5, 4, 3},
+               {4, 5, 6},
+               {0, 5, 8},
+               {5, 3, 7},
+               {8, 7, 2},
+               {7, 8, 5}},
               std::vector<bool>(8, false));
 
   // Closure: refining (6, 1, 4) and (5, 4, 3) leaves (4, 5, 6) with two
@@ -195,9 +203,9 @@ TEST(RedGreenMesh, CoarseningNeedsTheWholeFamily) {
 // levels; the area and boundary length add up.
 TEST(RedGreenMesh, RandomRefinementConforms) {
   const GeometryPoint<2> lo{0.0, 0.0};
-  const GeometryPoint<2> hi{2.0, 1.0};
+  const GeometryPoint<2> hi{3.0, 1.0};
   Result<UnstructuredMesh<2>> box =
-      MakeBoxMesh<2>(lo, hi, {3, 2}, CellType::kTriangle);
+      MakeBoxMesh<2>(lo, hi, {4, 2}, CellType::kTriangle);
   ASSERT_TRUE(box.ok());
   RedGreenMesh m = Make(*box);
   Lcg rng(81);
@@ -211,12 +219,12 @@ TEST(RedGreenMesh, RandomRefinementConforms) {
     for (index_t c = 0; c < m.cell_count(); ++c) {
       const double root = box->CellMeasure(m.CellRoot(c));
       const double expected =
-          std::ldexp(root, -2 * m.CellLevel(c) - (m.CellGreen(c) ? 1 : 0));
+          std::ldexp(root, (-2 * m.CellLevel(c)) - (m.CellGreen(c) ? 1 : 0));
       EXPECT_NEAR(u->CellMeasure(c), expected, 1e-13 * root);
       area += u->CellMeasure(c);
     }
-    EXPECT_NEAR(area, 2.0, 1e-13);
-    EXPECT_NEAR(adapt_test::BoundaryMeasure<2>(*u), 6.0, 1e-13);
+    EXPECT_NEAR(area, 3.0, 1e-13);
+    EXPECT_NEAR(adapt_test::BoundaryMeasure<2>(*u), 8.0, 1e-13);
     for (index_t v = 0; v < box->vertex_count(); ++v) {
       EXPECT_EQ(m.Vertex(v), box->Vertex(v));
     }
@@ -285,7 +293,7 @@ TEST(RedGreenMesh, VertexTransfer) {
   std::vector<double> u(static_cast<std::size_t>(m.vertex_count()));
   std::vector<double> p(u.size());
   const auto linear = [](const GeometryPoint<2>& x) {
-    return 0.25 - x[0] + 3.0 * x[1];
+    return 0.25 - x[0] + (3.0 * x[1]);
   };
   for (index_t v = 0; v < m.vertex_count(); ++v) {
     const GeometryPoint<2> x = m.Vertex(v);
@@ -338,19 +346,16 @@ TEST(RedGreenMesh, VertexTransfer) {
 }
 
 TEST(RedGreenMesh, Refusals) {
-  Result<UnstructuredMesh<3>> tets = MakeBoxMesh<3>(
-      {0.0, 0.0, 0.0}, {1.0, 1.0, 1.0}, {1, 1, 1}, CellType::kTetrahedron);
-  ASSERT_TRUE(tets.ok());
-  Result<UnstructuredMesh<2>> quads = MakeBoxMesh<2>(
-      {0.0, 0.0}, {1.0, 1.0}, {1, 1}, CellType::kQuadrilateral);
+  Result<UnstructuredMesh<2>> quads =
+      MakeBoxMesh<2>({0.0, 0.0}, {1.0, 1.0}, {1, 1}, CellType::kQuadrilateral);
   ASSERT_TRUE(quads.ok());
   EXPECT_EQ(MakeRedGreenMesh(*quads).status().code(), ErrorCode::kUnsupported);
   EXPECT_EQ(MakeRedGreenMesh(UnstructuredMesh<2>{}).status().code(),
             ErrorCode::kUnsupported);
   const UnstructuredMesh<2> square = Square();
-  for (const AdaptLimits bad : {AdaptLimits{-1, 100}, AdaptLimits{21, 100},
-                                AdaptLimits{5, 0},
-                                AdaptLimits{5, kMaxAdaptEntities + 1}}) {
+  for (const AdaptLimits bad :
+       {AdaptLimits{-1, 100}, AdaptLimits{21, 100}, AdaptLimits{5, 0},
+        AdaptLimits{5, kMaxAdaptEntities + 1}}) {
     EXPECT_EQ(MakeRedGreenMesh(square, bad).status().code(),
               ErrorCode::kInvalidArgument);
   }
@@ -362,25 +367,28 @@ TEST(RedGreenMesh, Refusals) {
   ASSERT_EQ(m.cell_count(), 6);
   ASSERT_EQ(m.vertex_count(), 7);
   const RedGreenMesh before = m;
-  AdaptTransfer t;
-  t.old_vertices = 9;
+  const AdaptTransfer sentinel = adapt_test::SentinelTransfer();
+  AdaptTransfer t = sentinel;
   for (const std::size_t n : {std::size_t{5}, std::size_t{7}}) {
     const std::vector<std::uint8_t> marks(n, 1);
     EXPECT_EQ(m.Refine(marks, &t).code(), ErrorCode::kShape);
     ExpectSame(m, before);
+    EXPECT_TRUE(adapt_test::SameTransfer(t, sentinel));
     EXPECT_EQ(m.Coarsen(marks, &t).code(), ErrorCode::kShape);
     ExpectSame(m, before);
+    EXPECT_TRUE(adapt_test::SameTransfer(t, sentinel));
   }
   // Cell 0 is of level 1, the limit.
   const Status level = m.Refine(Only(m, {0}), &t);
   EXPECT_EQ(level.code(), ErrorCode::kOverflow);
   EXPECT_NE(level.message().find("maximum level"), std::string_view::npos);
   ExpectSame(m, before);
+  EXPECT_TRUE(adapt_test::SameTransfer(t, sentinel));
   // Refining the green pair's root red gives 8 cells and 9 vertices.
   const Status many = m.Refine(Only(m, {4}), &t);
   EXPECT_EQ(many.code(), ErrorCode::kOverflow);
   ExpectSame(m, before);
-  EXPECT_EQ(t.old_vertices, 9);
+  EXPECT_TRUE(adapt_test::SameTransfer(t, sentinel));
 }
 
 TEST(RedGreenMesh, DefaultMeshIsEmpty) {

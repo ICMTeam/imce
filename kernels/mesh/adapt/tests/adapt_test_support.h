@@ -15,6 +15,7 @@
 #include <vector>
 
 #include "imce/foundation/core/types.h"
+#include "imce/kernels/mesh/adapt_transfer.h"
 #include "imce/kernels/mesh/shapes.h"
 #include "imce/kernels/mesh/unstructured_mesh.h"
 
@@ -25,7 +26,7 @@ class Lcg {
  public:
   explicit Lcg(std::uint64_t seed) : state_(seed) {}
   std::uint64_t Next() {
-    state_ = state_ * 6364136223846793005ULL + 1442695040888963407ULL;
+    state_ = (state_ * 6364136223846793005ULL) + 1442695040888963407ULL;
     return state_ >> 11;
   }
   // Uniform in [0, 1).
@@ -36,6 +37,30 @@ class Lcg {
  private:
   std::uint64_t state_;
 };
+
+// A transfer with every field set, to detect a write by a refused call.
+inline AdaptTransfer SentinelTransfer() {
+  AdaptTransfer t;
+  t.old_vertices = 9;
+  t.old_cells = 5;
+  t.vertex_offsets = {0, 1};
+  t.vertex_sources = {3};
+  t.vertex_weights = {0.25};
+  t.cell_offsets = {0, 2};
+  t.cell_sources = {1, 4};
+  t.cell_weights = {0.5, 0.75};
+  return t;
+}
+
+// Every field of a and b is equal.
+inline bool SameTransfer(const AdaptTransfer& a, const AdaptTransfer& b) {
+  return a.old_vertices == b.old_vertices && a.old_cells == b.old_cells &&
+         a.vertex_offsets == b.vertex_offsets &&
+         a.vertex_sources == b.vertex_sources &&
+         a.vertex_weights == b.vertex_weights &&
+         a.cell_offsets == b.cell_offsets && a.cell_sources == b.cell_sources &&
+         a.cell_weights == b.cell_weights;
+}
 
 // Marks, each with probability 1 / n.
 inline std::vector<std::uint8_t> RandomMarks(Lcg& rng, extent_t count,
@@ -101,9 +126,9 @@ bool StrictlyInsideSegment(const IntPoint<D>& p, const IntPoint<D>& a,
 
 inline Int Det3(const IntPoint<3>& u, const IntPoint<3>& v,
                 const IntPoint<3>& w) {
-  return u[0] * (v[1] * w[2] - v[2] * w[1]) -
-         u[1] * (v[0] * w[2] - v[2] * w[0]) +
-         u[2] * (v[0] * w[1] - v[1] * w[0]);
+  return (u[0] * (v[1] * w[2] - v[2] * w[1])) -
+         (u[1] * (v[0] * w[2] - v[2] * w[0])) +
+         (u[2] * (v[0] * w[1] - v[1] * w[0]));
 }
 
 inline IntPoint<3> Minus(const IntPoint<3>& a, const IntPoint<3>& b) {
@@ -111,20 +136,19 @@ inline IntPoint<3> Minus(const IntPoint<3>& a, const IntPoint<3>& b) {
 }
 
 inline IntPoint<3> Cross(const IntPoint<3>& u, const IntPoint<3>& v) {
-  return {u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2],
-          u[0] * v[1] - u[1] * v[0]};
+  return {(u[1] * v[2]) - (u[2] * v[1]), (u[2] * v[0]) - (u[0] * v[2]),
+          (u[0] * v[1]) - (u[1] * v[0])};
 }
 
 inline Int Dot(const IntPoint<3>& u, const IntPoint<3>& v) {
-  return u[0] * v[0] + u[1] * v[1] + u[2] * v[2];
+  return (u[0] * v[0]) + (u[1] * v[1]) + (u[2] * v[2]);
 }
 
 // Whether p lies strictly inside the triangle (a, b, c) in 3D (coplanar,
 // on the inner side of every edge). The scaled coordinates are below 2^36,
 // so the triple products stay below 2^111.
 inline bool StrictlyInsideTriangle(const IntPoint<3>& p, const IntPoint<3>& a,
-                                   const IntPoint<3>& b,
-                                   const IntPoint<3>& c) {
+                                   const IntPoint<3>& b, const IntPoint<3>& c) {
   if (Det3(Minus(b, a), Minus(c, a), Minus(p, a)) != 0) {
     return false;
   }
@@ -156,7 +180,8 @@ extent_t NonConformities(const UnstructuredMesh<D>& m) {
     for (int j = 0; j < n; ++j) {
       cv[static_cast<std::size_t>(j)] = m.CellVertex(c, j);
       for (std::size_t a = 0; a < D; ++a) {
-        const Int y = x[static_cast<std::size_t>(cv[static_cast<std::size_t>(j)])][a];
+        const Int y =
+            x[static_cast<std::size_t>(cv[static_cast<std::size_t>(j)])][a];
         lo[a] = y < lo[a] ? y : lo[a];
         hi[a] = y > hi[a] ? y : hi[a];
       }
@@ -173,8 +198,10 @@ extent_t NonConformities(const UnstructuredMesh<D>& m) {
       for (int i = 0; i < n; ++i) {
         for (int j = i + 1; j < n; ++j) {
           if (StrictlyInsideSegment<D>(
-                  p, x[static_cast<std::size_t>(cv[static_cast<std::size_t>(i)])],
-                  x[static_cast<std::size_t>(cv[static_cast<std::size_t>(j)])])) {
+                  p,
+                  x[static_cast<std::size_t>(cv[static_cast<std::size_t>(i)])],
+                  x[static_cast<std::size_t>(
+                      cv[static_cast<std::size_t>(j)])])) {
             ++bad;
           }
         }
@@ -212,8 +239,8 @@ std::array<double, D + 1> Barycentric(const UnstructuredMesh<D>& m, index_t c,
   if constexpr (D == 1) {
     l[1] = (x[0] - p[0][0]) / (p[1][0] - p[0][0]);
   } else if constexpr (D == 2) {
-    const double det = (p[1][0] - p[0][0]) * (p[2][1] - p[0][1]) -
-                       (p[2][0] - p[0][0]) * (p[1][1] - p[0][1]);
+    const double det = ((p[1][0] - p[0][0]) * (p[2][1] - p[0][1])) -
+                       ((p[2][0] - p[0][0]) * (p[1][1] - p[0][1]));
     l[1] = ((x[0] - p[0][0]) * (p[2][1] - p[0][1]) -
             (p[2][0] - p[0][0]) * (x[1] - p[0][1])) /
            det;
@@ -223,9 +250,9 @@ std::array<double, D + 1> Barycentric(const UnstructuredMesh<D>& m, index_t c,
   } else {
     const auto det3 = [](const GeometryPoint<3>& a, const GeometryPoint<3>& b,
                          const GeometryPoint<3>& c3) {
-      return a[0] * (b[1] * c3[2] - b[2] * c3[1]) -
-             a[1] * (b[0] * c3[2] - b[2] * c3[0]) +
-             a[2] * (b[0] * c3[1] - b[1] * c3[0]);
+      return (a[0] * (b[1] * c3[2] - b[2] * c3[1])) -
+             (a[1] * (b[0] * c3[2] - b[2] * c3[0])) +
+             (a[2] * (b[0] * c3[1] - b[1] * c3[0]));
     };
     const auto sub = [](const GeometryPoint<3>& a, const GeometryPoint<3>& b) {
       return GeometryPoint<3>{a[0] - b[0], a[1] - b[1], a[2] - b[2]};
@@ -262,8 +289,8 @@ double EvaluateP1(const UnstructuredMesh<D>& m, std::span<const double> u,
     if (inside) {
       double s = 0.0;
       for (std::size_t j = 0; j <= D; ++j) {
-        s += l[j] * u[static_cast<std::size_t>(
-                        m.CellVertex(c, static_cast<int>(j)))];
+        s += l[j] *
+             u[static_cast<std::size_t>(m.CellVertex(c, static_cast<int>(j)))];
       }
       return s;
     }

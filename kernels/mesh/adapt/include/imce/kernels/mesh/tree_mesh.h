@@ -97,10 +97,10 @@ namespace imce {
  * @ingroup imce_kernels
  */
 struct HangingConstraint {
-  index_t vertex = -1;                ///< The hanging vertex.
-  int count = 0;                      ///< The number of masters, 2 or 4.
-  std::array<index_t, 4> masters{};   ///< The masters, in increasing order.
-  std::array<double, 4> weights{};    ///< Their weights, @f$1/\mathrm{count}@f$.
+  index_t vertex = -1;               ///< The hanging vertex.
+  int count = 0;                     ///< The number of masters, 2 or 4.
+  std::array<index_t, 4> masters{};  ///< The masters, in increasing order.
+  std::array<double, 4> weights{};   ///< Their weights, @f$1/\mathrm{count}@f$.
 };
 
 /**
@@ -109,13 +109,14 @@ struct HangingConstraint {
  */
 struct TreeBoundaryFace {
   index_t leaf = -1;  ///< The leaf.
-  int face = 0;       ///< @f$2a + s@f$: axis @f$a@f$, side @f$s@f$ (0 low, 1 high).
+  int face = 0;  ///< @f$2a + s@f$: axis @f$a@f$, side @f$s@f$ (0 low, 1 high).
 };
 
 template <std::size_t Dim>
   requires(Dim == 2 || Dim == 3)
 class TreeMesh;
 
+/// @cond INTERNAL
 namespace internal_kernels_tree_mesh {
 
 /// The level of the lattice of vertex coordinates.
@@ -127,8 +128,8 @@ inline constexpr extent_t kMaxRoots = extent_t{1} << 20;
 template <std::size_t Dim>
 struct Node {
   std::array<std::int64_t, Dim> anchor{};  ///< Anchor at its level.
-  int level = 0;                            ///< Level.
-  index_t first_child = -1;                 ///< First of the children; -1 leaf.
+  int level = 0;                           ///< Level.
+  index_t first_child = -1;                ///< First of the children; -1 leaf.
 };
 
 /// The key of a cell: level, then anchor.
@@ -155,6 +156,7 @@ template <std::size_t Dim>
 struct TreeAccess;
 
 }  // namespace internal_kernels_tree_mesh
+/// @endcond
 
 /**
  * @brief A quadtree (2D) or octree (3D) mesh of a box with 2:1 balance.
@@ -171,6 +173,7 @@ class TreeMesh {
 
  public:
   /// The number of children of a cell and of corners of a leaf.
+  /// The number of children of a split node, 2^Dim.
   static constexpr int kChildren = 1 << Dim;
 
   /// An empty mesh (no leaves).
@@ -214,7 +217,7 @@ class TreeMesh {
   /// @param[in] k A corner, 0 to kChildren - 1.
   /// @return The vertex at that corner.
   [[nodiscard]] index_t LeafVertex(index_t c, int k) const noexcept {
-    return leaf_vertices_[static_cast<std::size_t>(c * kChildren + k)];
+    return leaf_vertices_[static_cast<std::size_t>((c * kChildren) + k)];
   }
   /// @param[in] c A leaf.
   /// @return Its measure, the product of its extents.
@@ -240,8 +243,9 @@ class TreeMesh {
     const std::array<std::int64_t, Dim>& g = VertexLattice(v);
     for (std::size_t a = 0; a < Dim; ++a) {
       const double t = static_cast<double>(g[a]) /
-                       static_cast<double>(roots_[a] << internal_kernels_tree_mesh::kLattice);
-      x[a] = lower_[a] + (upper_[a] - lower_[a]) * t;
+                       static_cast<double>(
+                           roots_[a] << internal_kernels_tree_mesh::kLattice);
+      x[a] = lower_[a] + ((upper_[a] - lower_[a]) * t);
     }
     return x;
   }
@@ -335,6 +339,7 @@ class TreeMesh {
   std::vector<TreeBoundaryFace> boundary_;
 };
 
+/// @cond INTERNAL
 namespace internal_kernels_tree_mesh {
 
 template <std::size_t Dim>
@@ -353,7 +358,8 @@ struct TreeAccess {
   /// The key of vertex v of m.
   [[nodiscard]] static VertexKey<Dim> KeyOf(const Mesh& m, index_t v) noexcept {
     VertexKey<Dim> k{};
-    const std::array<std::int64_t, Dim>& g = m.lattice_[static_cast<std::size_t>(v)];
+    const std::array<std::int64_t, Dim>& g =
+        m.lattice_[static_cast<std::size_t>(v)];
     for (std::size_t a = 0; a < Dim; ++a) {
       k[Dim - 1 - a] = g[a];
     }
@@ -394,13 +400,12 @@ struct TreeAccess {
   }
 
   /// The node holding the cell (level, anchor), or the leaf above it.
-  [[nodiscard]] static index_t Find(const std::vector<N>& nodes,
-                                    const Mesh& m, int level,
-                                    const std::array<std::int64_t, Dim>& a)
-      noexcept {
+  [[nodiscard]] static index_t Find(
+      const std::vector<N>& nodes, const Mesh& m, int level,
+      const std::array<std::int64_t, Dim>& a) noexcept {
     index_t root = 0;
     for (std::size_t k = Dim; k-- > 0;) {
-      root = root * m.roots_[k] + (a[k] >> level);
+      root = (root * m.roots_[k]) + (a[k] >> level);
     }
     index_t n = root;
     while (nodes[static_cast<std::size_t>(n)].first_child >= 0 &&
@@ -416,9 +421,9 @@ struct TreeAccess {
   }
 
   /// Whether the cell (level, anchor + d) lies in the box.
-  [[nodiscard]] static bool Inside(const Mesh& m, int level,
-                                   const std::array<std::int64_t, Dim>& a)
-      noexcept {
+  [[nodiscard]] static bool Inside(
+      const Mesh& m, int level,
+      const std::array<std::int64_t, Dim>& a) noexcept {
     for (std::size_t k = 0; k < Dim; ++k) {
       if (a[k] < 0 || a[k] >= (m.roots_[k] << level)) {
         return false;
@@ -429,6 +434,9 @@ struct TreeAccess {
 
   /// The offset of neighbour j (0 to 3^D - 1, the centre excluded by the
   /// caller) along axis k: -1, 0 or 1.
+  /// @param j The neighbour direction.
+  /// @param k The axis.
+  /// @return The offset.
   [[nodiscard]] static std::int64_t Offset(int j, std::size_t k) noexcept {
     for (std::size_t i = 0; i < k; ++i) {
       j /= 3;
@@ -447,7 +455,7 @@ struct TreeAccess {
       N c;
       c.level = parent.level + 1;
       for (std::size_t a = 0; a < Dim; ++a) {
-        c.anchor[a] = 2 * parent.anchor[a] + ((k >> a) & 1);
+        c.anchor[a] = (2 * parent.anchor[a]) + ((k >> a) & 1);
       }
       nodes.push_back(c);
     }
@@ -505,8 +513,12 @@ struct TreeAccess {
 
   /// Whether the cell f, the neighbour of a cell in direction j, has a
   /// split child on the side facing that cell.
-  [[nodiscard]] static bool SplitTowards(const std::vector<N>& nodes,
-                                         index_t f, int j) noexcept {
+  /// @param nodes The tree.
+  /// @param f The neighbour cell.
+  /// @param j The direction from the cell to f.
+  /// @return Whether f has such a child.
+  [[nodiscard]] static bool SplitTowards(const std::vector<N>& nodes, index_t f,
+                                         int j) noexcept {
     const index_t first = nodes[static_cast<std::size_t>(f)].first_child;
     if (first < 0) {
       return false;
@@ -531,8 +543,11 @@ struct TreeAccess {
 
   /// Rebuilds `nodes` depth first from the roots, dropping unreachable
   /// nodes.
-  static std::vector<N> Compact(const std::vector<N>& nodes, extent_t roots)
-      noexcept {
+  /// @param nodes The tree.
+  /// @param roots The number of roots.
+  /// @return The compacted tree.
+  static std::vector<N> Compact(const std::vector<N>& nodes,
+                                extent_t roots) noexcept {
     std::vector<N> out(nodes.begin(), nodes.begin() + roots);
     std::vector<std::pair<index_t, index_t>> stack;  // (old, new)
     for (index_t r = roots; r-- > 0;) {
@@ -596,9 +611,8 @@ struct TreeAccess {
     m.vertex_index_.clear();
     for (const index_t n : m.leaves_) {
       for (int k = 0; k < kChildren; ++k) {
-        m.vertex_index_.emplace(CornerKey(m.nodes_[static_cast<std::size_t>(n)],
-                                          k),
-                                0);
+        m.vertex_index_.emplace(
+            CornerKey(m.nodes_[static_cast<std::size_t>(n)], k), 0);
       }
     }
     m.lattice_.clear();
@@ -614,9 +628,9 @@ struct TreeAccess {
     m.leaf_vertices_.clear();
     for (const index_t n : m.leaves_) {
       for (int k = 0; k < kChildren; ++k) {
-        m.leaf_vertices_.push_back(Get(
-            m.vertex_index_,
-            CornerKey(m.nodes_[static_cast<std::size_t>(n)], k)));
+        m.leaf_vertices_.push_back(
+            Get(m.vertex_index_,
+                CornerKey(m.nodes_[static_cast<std::size_t>(n)], k)));
       }
     }
     Hanging(m);
@@ -625,6 +639,10 @@ struct TreeAccess {
 
   /// Adds the constraint of the point `mid` (a key) to m when it is a
   /// vertex; the masters are corners `corners` of leaf c.
+  /// @param m The mesh.
+  /// @param mid The point.
+  /// @param c The leaf.
+  /// @param corners The master corners.
   static void Constrain(Mesh& m, const VertexKey<Dim>& mid, index_t c,
                         std::span<const int> corners) noexcept {
     const auto it = m.vertex_index_.find(mid);
@@ -646,11 +664,15 @@ struct TreeAccess {
 
   /// The constraints: the midpoints of leaf edges and the centres of leaf
   /// faces (3D) that are vertices.
+  /// @param m The mesh, whose constraints are rebuilt.
   static void Hanging(Mesh& m) noexcept {
     m.hanging_.assign(m.lattice_.size(), 0);
     m.constraints_.clear();
     for (index_t c = 0; c < m.leaf_count(); ++c) {
       const N& n = m.nodes_[m.Leaf(c)];
+      if (n.level >= kLattice) {
+        continue;  // no lattice point lies inside its edges or faces
+      }
       // Edges: corners k and k + 2^a with bit a of k clear.
       for (int k = 0; k < kChildren; ++k) {
         for (std::size_t a = 0; a < Dim; ++a) {
@@ -684,6 +706,10 @@ struct TreeAccess {
 
   /// The mean lattice point of corners `corners` of node n.
   template <std::size_t K>
+  /// @tparam K The number of corners.
+  /// @param n The node.
+  /// @param corners The corners.
+  /// @return The mean point.
   [[nodiscard]] static VertexKey<Dim> Mid(
       const N& n, const std::array<int, K>& corners) noexcept {
     VertexKey<Dim> s{};
@@ -700,6 +726,7 @@ struct TreeAccess {
   }
 
   /// The boundary faces.
+  /// @param m The mesh, whose boundary faces are rebuilt.
   static void Boundary(Mesh& m) noexcept {
     m.boundary_.clear();
     for (index_t c = 0; c < m.leaf_count(); ++c) {
@@ -709,13 +736,16 @@ struct TreeAccess {
           m.boundary_.push_back({c, static_cast<int>(2 * a)});
         }
         if (n.anchor[a] + 1 == (m.roots_[a] << n.level)) {
-          m.boundary_.push_back({c, static_cast<int>(2 * a + 1)});
+          m.boundary_.push_back({c, static_cast<int>((2 * a) + 1)});
         }
       }
     }
   }
 
   /// The number of distinct corners of the leaves of `nodes`.
+  /// @param nodes The tree.
+  /// @param m The mesh that gives the roots.
+  /// @return The number of corners.
   [[nodiscard]] static extent_t CountVertices(const std::vector<N>& nodes,
                                               const Mesh& m) noexcept {
     std::map<VertexKey<Dim>, int> seen;
@@ -728,6 +758,10 @@ struct TreeAccess {
   }
 
   /// Splits the marked leaves and balances; refuses as Refine().
+  /// @param m The mesh.
+  /// @param marks One flag per leaf.
+  /// @param nodes The tree, split and balanced in place.
+  /// @return The status.
   static Status SplitAndBalance(const Mesh& m,
                                 std::span<const std::uint8_t> marks,
                                 std::vector<N>& nodes) noexcept {
@@ -774,6 +808,10 @@ struct TreeAccess {
 
   /// The multilinear weights of the corners of node p at the lattice point
   /// g (a corner of one of its children); appends the row.
+  /// @param old The old mesh.
+  /// @param leaf The old leaf p.
+  /// @param g The point.
+  /// @param t The transfer to append to.
   static void InterpolationRow(const Mesh& old, index_t leaf,
                                const VertexKey<Dim>& g,
                                AdaptTransfer& t) noexcept {
@@ -788,7 +826,11 @@ struct TreeAccess {
       double w = 1.0;
       for (std::size_t a = 0; a < Dim; ++a) {
         const int bit = (k >> a) & 1;
-        w *= pos[a] == 1 ? 0.5 : (pos[a] == 2 * bit ? 1.0 : 0.0);
+        if (pos[a] == 1) {
+          w *= 0.5;
+        } else if (pos[a] != 2 * bit) {
+          w = 0.0;
+        }
       }
       if (w != 0.0) {
         t.vertex_sources.push_back(old.LeafVertex(leaf, k));
@@ -798,6 +840,8 @@ struct TreeAccess {
   }
 
   /// The old leaf, by key, of each old leaf.
+  /// @param m The mesh.
+  /// @return The map from key to leaf.
   [[nodiscard]] static std::map<CellKey<Dim>, index_t> LeafKeys(
       const Mesh& m) noexcept {
     std::map<CellKey<Dim>, index_t> keys;
@@ -809,6 +853,9 @@ struct TreeAccess {
   }
 
   /// The transfer of a refinement from `old` to `m`.
+  /// @param old The old mesh.
+  /// @param m The refined mesh.
+  /// @param t The transfer, overwritten.
   static void RefineTransfer(const Mesh& old, const Mesh& m,
                              AdaptTransfer& t) noexcept {
     t = AdaptTransfer{};
@@ -821,7 +868,7 @@ struct TreeAccess {
     t.cell_offsets.push_back(0);
     for (index_t c = 0; c < m.leaf_count(); ++c) {
       N n = m.nodes_[m.Leaf(c)];
-      while (keys.find(CellKey<Dim>{n.level, n.anchor}) == keys.end()) {
+      while (!keys.contains(CellKey<Dim>{n.level, n.anchor})) {
         n.level -= 1;
         for (std::size_t a = 0; a < Dim; ++a) {
           n.anchor[a] >>= 1;
@@ -852,6 +899,9 @@ struct TreeAccess {
   }
 
   /// The transfer of a coarsening from `old` to `m`.
+  /// @param old The old mesh.
+  /// @param m The coarsened mesh.
+  /// @param t The transfer, overwritten.
   static void CoarsenTransfer(const Mesh& old, const Mesh& m,
                               AdaptTransfer& t) noexcept {
     t = AdaptTransfer{};
@@ -869,7 +919,7 @@ struct TreeAccess {
         for (int k = 0; k < kChildren; ++k) {
           std::array<std::int64_t, Dim> a{};
           for (std::size_t i = 0; i < Dim; ++i) {
-            a[i] = 2 * n.anchor[i] + ((k >> i) & 1);
+            a[i] = (2 * n.anchor[i]) + ((k >> i) & 1);
           }
           t.cell_sources.push_back(Get(keys, CellKey<Dim>{n.level + 1, a}));
           t.cell_weights.push_back(1.0 / kChildren);
@@ -899,6 +949,7 @@ struct TreeAccess {
 };
 
 }  // namespace internal_kernels_tree_mesh
+/// @endcond
 
 template <std::size_t Dim>
   requires(Dim == 2 || Dim == 3)
@@ -916,7 +967,7 @@ Status TreeMesh<Dim>::Refine(std::span<const std::uint8_t> marks,
     }
   }
   std::vector<Node> nodes = nodes_;
-  const Status s = Access::SplitAndBalance(*this, marks, nodes);
+  Status s = Access::SplitAndBalance(*this, marks, nodes);
   if (!s.ok()) {
     return s;
   }
@@ -973,8 +1024,7 @@ Status TreeMesh<Dim>::Coarsen(std::span<const std::uint8_t> marks,
       }
       const index_t first = leaves_[static_cast<std::size_t>(candidates[i])];
       const index_t parent = Access::Find(
-          nodes, *this, nodes[static_cast<std::size_t>(first)].level - 1,
-          [&] {
+          nodes, *this, nodes[static_cast<std::size_t>(first)].level - 1, [&] {
             std::array<std::int64_t, Dim> a =
                 nodes[static_cast<std::size_t>(first)].anchor;
             for (std::size_t k = 0; k < Dim; ++k) {
@@ -1037,8 +1087,7 @@ template <std::size_t Dim>
                     "lower < upper");
     }
     if (roots[a] < 1 || roots[a] > internal_kernels_tree_mesh::kMaxRoots) {
-      return Status(ErrorCode::kShape,
-                    "the root counts must be in [1, 2^20]");
+      return Status(ErrorCode::kShape, "the root counts must be in [1, 2^20]");
     }
   }
   for (std::size_t a = 0; a < Dim; ++a) {

@@ -8,11 +8,12 @@
 
 #include <gtest/gtest.h>
 
-#include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <cstdlib>
+#include <initializer_list>
 #include <map>
 #include <set>
 #include <span>
@@ -96,7 +97,7 @@ GeometryPoint<D> Coordinates(const GeometryPoint<D>& lo,
   for (std::size_t a = 0; a < D; ++a) {
     const double t = static_cast<double>(g[a]) /
                      static_cast<double>(roots[a] * (extent_t{1} << kL));
-    x[a] = lo[a] + (hi[a] - lo[a]) * t;
+    x[a] = lo[a] + ((hi[a] - lo[a]) * t);
   }
   return x;
 }
@@ -126,6 +127,7 @@ template <std::size_t D>
 Expected<D> HangingOracle(const TreeMesh<D>& m) {
   Expected<D> out;
   std::vector<Box<D>> boxes;
+  boxes.reserve(static_cast<std::size_t>(m.leaf_count()));
   for (index_t c = 0; c < m.leaf_count(); ++c) {
     boxes.push_back(LeafBox(m, c));
   }
@@ -166,13 +168,11 @@ Expected<D> HangingOracle(const TreeMesh<D>& m) {
   return out;
 }
 
-// Checks everything the header states about the leaves, vertices, balance,
-// constraints and boundary faces of m against the oracles.
+// The leaves of m cover the box without overlap and are balanced; returns
+// their boxes.
 template <std::size_t D>
-void CheckMesh(const TreeMesh<D>& m, const GeometryPoint<D>& lo,
-               const GeometryPoint<D>& hi,
-               const std::array<extent_t, D>& roots) {
-  constexpr int kC = 1 << D;
+std::vector<Box<D>> CheckLeaves(const TreeMesh<D>& m,
+                                const std::array<extent_t, D>& roots) {
   std::vector<Box<D>> boxes;
   adapt_test::Int volume = 0;
   for (index_t c = 0; c < m.leaf_count(); ++c) {
@@ -202,8 +202,17 @@ void CheckMesh(const TreeMesh<D>& m, const GeometryPoint<D>& lo,
   }
   EXPECT_EQ(overlaps, 0);
   EXPECT_EQ(unbalanced, 0);
-  // Vertices: the set of leaf corners, in increasing order, with the
-  // documented coordinates; each leaf's corners in Morton order.
+  return boxes;
+}
+
+// Vertices: the set of leaf corners, in increasing order, with the
+// documented coordinates; each leaf's corners in Morton order.
+template <std::size_t D>
+void CheckVertices(const TreeMesh<D>& m, const GeometryPoint<D>& lo,
+                   const GeometryPoint<D>& hi,
+                   const std::array<extent_t, D>& roots,
+                   const std::vector<Box<D>>& boxes) {
+  constexpr int kC = 1 << D;
   std::set<Lattice<D>> corners;
   for (index_t c = 0; c < m.leaf_count(); ++c) {
     for (int k = 0; k < kC; ++k) {
@@ -224,7 +233,11 @@ void CheckMesh(const TreeMesh<D>& m, const GeometryPoint<D>& lo,
       EXPECT_EQ(m.Vertex(v)[a], x[a]);
     }
   }
-  // Hanging vertices and their constraints.
+}
+
+// Hanging vertices and their constraints against the oracle.
+template <std::size_t D>
+void CheckConstraints(const TreeMesh<D>& m) {
   const Expected<D> hanging = HangingOracle(m);
   ASSERT_EQ(m.hanging_count(), static_cast<extent_t>(hanging.size()));
   index_t previous = -1;
@@ -252,8 +265,13 @@ void CheckMesh(const TreeMesh<D>& m, const GeometryPoint<D>& lo,
     flagged += m.VertexHanging(v) ? 1 : 0;
   }
   EXPECT_EQ(flagged, m.hanging_count());
-  // Boundary faces: exactly the faces on the box boundary, each once, in
-  // order of leaf then face; their measures add up to the box's surface.
+}
+
+// Boundary faces: exactly the faces on the box boundary, each once, in
+// order of leaf then face; their measures add up to the box's surface.
+template <std::size_t D>
+void CheckBoundary(const TreeMesh<D>& m, const std::array<extent_t, D>& roots,
+                   const std::vector<Box<D>>& boxes) {
   std::vector<std::pair<index_t, int>> expected;
   for (index_t c = 0; c < m.leaf_count(); ++c) {
     const Box<D>& b = boxes[static_cast<std::size_t>(c)];
@@ -262,7 +280,7 @@ void CheckMesh(const TreeMesh<D>& m, const GeometryPoint<D>& lo,
         expected.emplace_back(c, static_cast<int>(2 * a));
       }
       if (b.hi[a] == roots[a] * (extent_t{1} << kL)) {
-        expected.emplace_back(c, static_cast<int>(2 * a + 1));
+        expected.emplace_back(c, static_cast<int>((2 * a) + 1));
       }
     }
   }
@@ -291,12 +309,24 @@ void CheckMesh(const TreeMesh<D>& m, const GeometryPoint<D>& lo,
     box_surface += area;
   }
   EXPECT_TRUE(surface == box_surface);
+}
+
+// Checks everything the header states about the leaves, vertices, balance,
+// constraints, boundary faces and measures of m against the oracles.
+template <std::size_t D>
+void CheckMesh(const TreeMesh<D>& m, const GeometryPoint<D>& lo,
+               const GeometryPoint<D>& hi,
+               const std::array<extent_t, D>& roots) {
+  const std::vector<Box<D>> boxes = CheckLeaves<D>(m, roots);
+  CheckVertices<D>(m, lo, hi, roots, boxes);
+  CheckConstraints<D>(m);
+  CheckBoundary<D>(m, roots, boxes);
   // Measures: the product of the extents.
   for (index_t c = 0; c < m.leaf_count(); ++c) {
     double expected_measure = 1.0;
     for (std::size_t a = 0; a < D; ++a) {
-      expected_measure *= (hi[a] - lo[a]) /
-                          static_cast<double>(roots[a] << m.LeafLevel(c));
+      expected_measure *=
+          (hi[a] - lo[a]) / static_cast<double>(roots[a] << m.LeafLevel(c));
     }
     EXPECT_DOUBLE_EQ(m.LeafMeasure(c), expected_measure);
   }
@@ -359,10 +389,9 @@ index_t FindLeaf(const TreeMesh<D>& m, int level, const Lattice<D>& anchor) {
 template <std::size_t D>
 std::vector<std::uint8_t> Only(const TreeMesh<D>& m,
                                std::initializer_list<index_t> leaves) {
-  std::vector<std::uint8_t> marks(static_cast<std::size_t>(m.leaf_count()),
-                                  0);
+  std::vector<std::uint8_t> marks(static_cast<std::size_t>(m.leaf_count()), 0);
   for (const index_t c : leaves) {
-    marks[static_cast<std::size_t>(c)] = 1;
+    marks.at(static_cast<std::size_t>(c)) = 1;
   }
   return marks;
 }
@@ -385,8 +414,10 @@ TEST(TreeMesh, RootsCoordinatesAndOrder) {
   for (index_t v = 0; v < 12; ++v) {
     const Lattice<2> g{(v % 4) << kL, (v / 4) << kL};
     EXPECT_EQ(m.VertexLattice(v), g);
-    const GeometryPoint<2> x{-1.0 + 3.0 * (static_cast<double>(v % 4) / 3.0),
-                             0.5 + 1.0 * (static_cast<double>(v / 4) / 2.0)};
+    const index_t column = v % 4;
+    const index_t row = v / 4;
+    const GeometryPoint<2> x{-1.0 + (3.0 * (static_cast<double>(column) / 3.0)),
+                             0.5 + (1.0 * (static_cast<double>(row) / 2.0))};
     EXPECT_EQ(m.Vertex(v), x);
   }
   // Leaf 4 (anchor (1, 1)) has the corners 5, 6, 9, 10 in Morton order.
@@ -435,10 +466,10 @@ TEST(TreeMesh, QuadtreeHandCase) {
   EXPECT_EQ(m.vertex_count(), 23);
   // The hanging vertices in eighths and their masters, by hand.
   const std::vector<std::pair<Lattice<2>, std::set<Lattice<2>>>> hanging{
-      {{2, 1}, {{2, 0}, {2, 2}}},  // on x = 1/4 of leaf (0, 0) of level 2
-      {{4, 1}, {{4, 0}, {4, 2}}},  // on x = 1/2 of leaf (2, 0) of level 2
-      {{3, 2}, {{2, 2}, {4, 2}}},  // on y = 1/4 of leaf (1, 1) of level 2
-      {{2, 4}, {{0, 4}, {4, 4}}},  // on y = 1/2 of leaf (0, 1) of level 1
+      {{2, 1}, {{2, 0}, {2, 2}}},   // on x = 1/4 of leaf (0, 0) of level 2
+      {{4, 1}, {{4, 0}, {4, 2}}},   // on x = 1/2 of leaf (2, 0) of level 2
+      {{3, 2}, {{2, 2}, {4, 2}}},   // on y = 1/4 of leaf (1, 1) of level 2
+      {{2, 4}, {{0, 4}, {4, 4}}},   // on y = 1/2 of leaf (0, 1) of level 1
       {{6, 4}, {{4, 4}, {8, 4}}}};  // on y = 1/2 of leaf (1, 1) of level 1
   ASSERT_EQ(m.hanging_count(), 5);
   std::map<Lattice<2>, std::set<Lattice<2>>> found;
@@ -630,7 +661,7 @@ TEST(TreeMesh, CoarseningKeepsTheBalance) {
   // With the level-3 family (leaves 1 to 4) marked too, both merge.
   ASSERT_TRUE(m.Coarsen(Only(m, {1, 2, 3, 4, 7, 8, 9, 10})).ok());
   EXPECT_EQ(m.leaf_count(), 7);
-  EXPECT_EQ(FindLeaf<2>(m, 1, {1, 0}), 5);
+  EXPECT_EQ(FindLeaf<2>(m, 1, {1, 0}), 4);
   CheckMesh<2>(m, lo, hi, {1, 1});
 
   // Mirror image along x: the level-3 family comes after the level-2 family
@@ -691,10 +722,10 @@ double Evaluate(const TreeMesh<D>& m, std::span<const double> u,
 template <std::size_t D>
 double Multilinear(const GeometryPoint<D>& x) {
   if constexpr (D == 2) {
-    return 1.0 + x[0] - 2.0 * x[1] + 3.0 * x[0] * x[1];
+    return 1.0 + x[0] - (2.0 * x[1]) + (3.0 * x[0] * x[1]);
   } else {
-    return 1.0 + x[0] - 2.0 * x[1] + 0.5 * x[2] + 3.0 * x[0] * x[1] -
-           x[0] * x[2] + x[1] * x[2] + 2.0 * x[0] * x[1] * x[2];
+    return 1.0 + x[0] - (2.0 * x[1]) + (0.5 * x[2]) + (3.0 * x[0] * x[1]) -
+           (x[0] * x[2]) + (x[1] * x[2]) + (2.0 * x[0] * x[1] * x[2]);
   }
 }
 
@@ -722,7 +753,7 @@ void VertexTransfer(const std::array<extent_t, D>& roots, std::uint64_t seed) {
   const auto smooth = [](const GeometryPoint<D>& x) {
     double s = 0.0;
     for (std::size_t a = 0; a < D; ++a) {
-      s += std::sin(3.0 * x[a] + static_cast<double>(a));
+      s += std::sin((3.0 * x[a]) + static_cast<double>(a));
     }
     return s;
   };
@@ -773,7 +804,7 @@ void VertexTransfer(const std::array<extent_t, D>& roots, std::uint64_t seed) {
       for (int k = 0; k < 100; ++k) {
         GeometryPoint<D> x{};
         for (std::size_t a = 0; a < D; ++a) {
-          x[a] = lo[a] + (hi[a] - lo[a]) * rng.Uniform();
+          x[a] = lo[a] + ((hi[a] - lo[a]) * rng.Uniform());
         }
         const double a = Evaluate<D>(old, u, x);
         const double b = Evaluate<D>(m, nu, x);
@@ -796,7 +827,7 @@ void CellTransfer(std::uint64_t seed) {
   GeometryPoint<D> hi{};
   std::array<extent_t, D> roots{};
   for (std::size_t a = 0; a < D; ++a) {
-    hi[a] = 2.0 - 0.5 * static_cast<double>(a);
+    hi[a] = 2.0 - (0.5 * static_cast<double>(a));
     roots[a] = 2;
   }
   TreeMesh<D> m = Make<D>(lo, hi, roots);
@@ -876,13 +907,11 @@ TEST(TreeMesh, DeepestLevel) {
   EXPECT_EQ(m.Vertex(m.LeafVertex(0, 3))[1], 0x1p-20);
   CheckMesh<2>(m, lo, hi, {1, 1});
   const TreeMesh<2> before = m;
-  AdaptTransfer t;
-  t.old_vertices = 7;
+  AdaptTransfer t = adapt_test::SentinelTransfer();
   const Status s = m.Refine(Only(m, {0}), &t);
   EXPECT_EQ(s.code(), ErrorCode::kOverflow);
   EXPECT_NE(s.message().find("maximum level"), std::string_view::npos);
-  EXPECT_EQ(t.old_vertices, 7);
-  EXPECT_TRUE(t.vertex_offsets.empty());
+  EXPECT_TRUE(adapt_test::SameTransfer(t, adapt_test::SentinelTransfer()));
   ExpectSame<2>(m, before);
 }
 
@@ -890,13 +919,12 @@ TEST(TreeMesh, MakeRefusals) {
   const GeometryPoint<2> lo{0.0, 0.0};
   const GeometryPoint<2> hi{1.0, 1.0};
   const auto code = [](const GeometryPoint<2>& a, const GeometryPoint<2>& b,
-                       const std::array<extent_t, 2>& n,
-                       const AdaptLimits& l) {
+                       const std::array<extent_t, 2>& n, const AdaptLimits& l) {
     return MakeTreeMesh<2>(a, b, n, l).status().code();
   };
   const AdaptLimits ok{};
-  for (const double bad : {std::nan(""), HUGE_VAL, -HUGE_VAL, 0x1p501,
-                           -0x1p501, 0x1p-501, 0x1p-1074, 0x1.fffffffffffffp1023}) {
+  for (const double bad : {std::nan(""), HUGE_VAL, -HUGE_VAL, 0x1p501, -0x1p501,
+                           0x1p-501, 0x1p-1074, 0x1.fffffffffffffp1023}) {
     EXPECT_EQ(code({bad, 0.0}, hi, {1, 1}, ok), ErrorCode::kInvalidArgument);
     EXPECT_EQ(code(lo, {1.0, bad}, {1, 1}, ok), ErrorCode::kInvalidArgument);
   }
@@ -907,9 +935,9 @@ TEST(TreeMesh, MakeRefusals) {
   }
   EXPECT_EQ(code(lo, hi, {0, 1}, ok), ErrorCode::kShape);
   EXPECT_EQ(code(lo, hi, {1, (extent_t{1} << 20) + 1}, ok), ErrorCode::kShape);
-  for (const AdaptLimits bad : {AdaptLimits{-1, 100}, AdaptLimits{21, 100},
-                                AdaptLimits{5, 0},
-                                AdaptLimits{5, kMaxAdaptEntities + 1}}) {
+  for (const AdaptLimits bad :
+       {AdaptLimits{-1, 100}, AdaptLimits{21, 100}, AdaptLimits{5, 0},
+        AdaptLimits{5, kMaxAdaptEntities + 1}}) {
     EXPECT_EQ(code(lo, hi, {1, 1}, bad), ErrorCode::kInvalidArgument);
   }
   // 4 roots but 9 corners: above a limit of 8.
@@ -929,27 +957,29 @@ TEST(TreeMesh, AdaptRefusalsChangeNothing) {
   ASSERT_TRUE(m.Refine(Only(m, {0})).ok());
   ASSERT_EQ(m.leaf_count(), 9);
   const TreeMesh<3> before = m;
-  AdaptTransfer t;
-  t.old_cells = 3;
+  const AdaptTransfer sentinel = adapt_test::SentinelTransfer();
+  AdaptTransfer t = sentinel;
   // Marks of the wrong size.
   for (const std::size_t n : {std::size_t{8}, std::size_t{10}}) {
     const std::vector<std::uint8_t> marks(n, 1);
     EXPECT_EQ(m.Refine(marks, &t).code(), ErrorCode::kShape);
     ExpectSame<3>(m, before);
+    EXPECT_TRUE(adapt_test::SameTransfer(t, sentinel));
     EXPECT_EQ(m.Coarsen(marks, &t).code(), ErrorCode::kShape);
     ExpectSame<3>(m, before);
-    EXPECT_EQ(t.old_cells, 3);
+    EXPECT_TRUE(adapt_test::SameTransfer(t, sentinel));
   }
   // A leaf at the maximum level 1.
   const Status level = m.Refine(Only(m, {0}), &t);
   EXPECT_EQ(level.code(), ErrorCode::kOverflow);
   EXPECT_NE(level.message().find("maximum level"), std::string_view::npos);
   ExpectSame<3>(m, before);
+  EXPECT_TRUE(adapt_test::SameTransfer(t, sentinel));
   // Splitting the other root gives 16 leaves and 45 vertices: above 40.
   const Status many = m.Refine(Only(m, {8}), &t);
   EXPECT_EQ(many.code(), ErrorCode::kOverflow);
   ExpectSame<3>(m, before);
-  EXPECT_EQ(t.old_cells, 3);
+  EXPECT_TRUE(adapt_test::SameTransfer(t, sentinel));
   // Values of the wrong size.
   std::vector<double> values(static_cast<std::size_t>(m.vertex_count()) + 1,
                              2.0);
@@ -968,13 +998,19 @@ TEST(AdaptTransfer, Refusals) {
   std::vector<double> nine(9, -1.0);
   std::vector<double> eight(8, -1.0);
   std::vector<double> out4(4, -1.0);
+  const auto untouched = [](const std::vector<double>& out, double value) {
+    for (const double x : out) {
+      EXPECT_EQ(x, value);
+    }
+  };
   EXPECT_EQ(TransferVertexValues(t, one, nine).code(), ErrorCode::kShape);
+  untouched(nine, -1.0);
   EXPECT_EQ(TransferVertexValues(t, four, eight).code(), ErrorCode::kShape);
+  untouched(eight, -1.0);
   EXPECT_EQ(TransferCellValues(t, four, out4).code(), ErrorCode::kShape);
+  untouched(out4, -1.0);
   EXPECT_EQ(TransferCellValues(t, one, nine).code(), ErrorCode::kShape);
-  for (const double x : nine) {
-    EXPECT_EQ(x, -1.0);
-  }
+  untouched(nine, -1.0);
   ASSERT_TRUE(TransferVertexValues(t, four, nine).ok());
   ASSERT_TRUE(TransferCellValues(t, one, out4).ok());
   // A source outside the old values.
@@ -982,16 +1018,17 @@ TEST(AdaptTransfer, Refusals) {
   bad.vertex_sources[0] = 4;
   std::vector<double> keep(9, -3.0);
   EXPECT_EQ(TransferVertexValues(bad, four, keep).code(), ErrorCode::kIndex);
+  untouched(keep, -3.0);
   bad.vertex_sources[0] = -1;
   EXPECT_EQ(TransferVertexValues(bad, four, keep).code(), ErrorCode::kIndex);
-  for (const double x : keep) {
-    EXPECT_EQ(x, -3.0);
-  }
+  untouched(keep, -3.0);
   // No cell rows.
   AdaptTransfer vertices_only = t;
   vertices_only.cell_offsets.clear();
-  EXPECT_EQ(TransferCellValues(vertices_only, one, out4).code(),
+  std::vector<double> cells(4, -5.0);
+  EXPECT_EQ(TransferCellValues(vertices_only, one, cells).code(),
             ErrorCode::kInvalidState);
+  untouched(cells, -5.0);
 }
 
 TEST(TreeMesh, DefaultMeshIsEmpty) {

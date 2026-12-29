@@ -13,7 +13,9 @@
 #include <cstddef>
 #include <cstdint>
 #include <initializer_list>
+#include <span>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 #include "adapt_test_support.h"
@@ -35,9 +37,7 @@ template <std::size_t D>
 UnstructuredMesh<D> Box(const std::array<extent_t, D>& cells,
                         const GeometryPoint<D>& hi) {
   const GeometryPoint<D> lo{};
-  const CellType type = D == 1   ? CellType::kInterval
-                        : D == 2 ? CellType::kTriangle
-                                 : CellType::kTetrahedron;
+  const CellType type = BisectionMesh<D>::cell_type();
   Result<UnstructuredMesh<D>> m = MakeBoxMesh<D>(lo, hi, cells, type);
   EXPECT_TRUE(m.ok());
   return m.ok() ? std::move(*m) : UnstructuredMesh<D>{};
@@ -56,7 +56,7 @@ std::vector<std::uint8_t> Only(const BisectionMesh<D>& m,
                                std::initializer_list<index_t> cells) {
   std::vector<std::uint8_t> marks(static_cast<std::size_t>(m.cell_count()), 0);
   for (const index_t c : cells) {
-    marks[static_cast<std::size_t>(c)] = 1;
+    marks.at(static_cast<std::size_t>(c)) = 1;
   }
   return marks;
 }
@@ -193,10 +193,9 @@ void RandomRounds(const std::array<extent_t, D>& cells,
   // Coarsening everything, call after call, returns the initial mesh.
   for (int r = 0; r < 64; ++r) {
     const extent_t before = m.cell_count();
-    ASSERT_TRUE(
-        m.Coarsen(std::vector<std::uint8_t>(
-                      static_cast<std::size_t>(m.cell_count()), 1))
-            .ok());
+    ASSERT_TRUE(m.Coarsen(std::vector<std::uint8_t>(
+                              static_cast<std::size_t>(m.cell_count()), 1))
+                    .ok());
     Result<UnstructuredMesh<D>> u = m.Mesh();
     ASSERT_TRUE(u.ok());
     EXPECT_EQ(adapt_test::NonConformities<D>(*u), 0);
@@ -209,11 +208,11 @@ void RandomRounds(const std::array<extent_t, D>& cells,
 }
 
 TEST(BisectionMesh, RandomBisectionConforms1D) {
-  RandomRounds<1>({5}, {3.0}, 51, 8);
+  RandomRounds<1>({4}, {3.0}, 51, 8);
 }
 
 TEST(BisectionMesh, RandomBisectionConforms2D) {
-  RandomRounds<2>({3, 2}, {2.0, 1.0}, 52, 7);
+  RandomRounds<2>({4, 2}, {3.0, 1.0}, 52, 7);
 }
 
 TEST(BisectionMesh, RandomBisectionConforms3D) {
@@ -299,6 +298,88 @@ double Linear(const GeometryPoint<D>& x) {
   return s;
 }
 
+// Vertex values: an old vertex keeps its value; on refinement a new vertex
+// takes the old function's value there and the new function equals the
+// old one at random points; a linear function stays exact.
+template <std::size_t D>
+void CheckVertexTransfer(const UnstructuredMesh<D>& old,
+                         const UnstructuredMesh<D>& now, bool refine,
+                         std::span<const double> u, std::span<const double> nu,
+                         std::span<const double> np, const GeometryPoint<D>& hi,
+                         Lcg& rng) {
+  for (index_t v = 0; v < now.vertex_count(); ++v) {
+    const auto i = static_cast<std::size_t>(v);
+    const GeometryPoint<D> x = now.Vertex(v);
+    EXPECT_NEAR(np[i], Linear<D>(x), 1e-14);
+    if (refine) {
+      if (v < old.vertex_count()) {
+        EXPECT_EQ(nu[i], u[i]);
+      }
+      EXPECT_NEAR(nu[i], adapt_test::EvaluateP1<D>(old, u, x), 1e-14);
+    } else {
+      // Kept vertices keep their values.
+      index_t o = -1;
+      for (index_t k = 0; k < old.vertex_count(); ++k) {
+        o = old.Vertex(k) == x ? k : o;
+      }
+      ASSERT_GE(o, 0);
+      EXPECT_EQ(nu[i], u[static_cast<std::size_t>(o)]);
+    }
+  }
+  if (refine) {
+    for (int k = 0; k < 100; ++k) {
+      GeometryPoint<D> x{};
+      for (std::size_t a = 0; a < D; ++a) {
+        x[a] = hi[a] * rng.Uniform();
+      }
+      const double a = adapt_test::EvaluateP1<D>(old, u, x);
+      const double b = adapt_test::EvaluateP1<D>(now, nu, x);
+      ASSERT_TRUE(std::isfinite(a) && std::isfinite(b));
+      EXPECT_NEAR(a, b, 1e-13);
+    }
+  }
+}
+
+// Cell values: a refined or kept cell takes the value of the old cell
+// holding its centroid; a restored parent the mean of the two old cells
+// whose centroids it holds. The integral is conserved.
+template <std::size_t D>
+void CheckCellTransfer(const UnstructuredMesh<D>& old,
+                       const UnstructuredMesh<D>& now, bool refine,
+                       std::span<const double> q, std::span<const double> nq) {
+  double before = 0.0;
+  double scale = 0.0;
+  for (index_t c = 0; c < old.cell_count(); ++c) {
+    before += old.CellMeasure(c) * q[static_cast<std::size_t>(c)];
+    scale += old.CellMeasure(c) * std::fabs(q[static_cast<std::size_t>(c)]);
+  }
+  double after = 0.0;
+  for (index_t c = 0; c < now.cell_count(); ++c) {
+    const auto i = static_cast<std::size_t>(c);
+    after += now.CellMeasure(c) * nq[i];
+    if (refine) {
+      EXPECT_EQ(nq[i], q[static_cast<std::size_t>(Holder<D>(old, now, c))]);
+      continue;
+    }
+    std::vector<index_t> inside;
+    for (index_t o = 0; o < old.cell_count(); ++o) {
+      if (adapt_test::CellHolding<D>(now, old.CellCentroid(o)) == c) {
+        inside.push_back(o);
+      }
+    }
+    ASSERT_TRUE(inside.size() == 1 || inside.size() == 2);
+    if (inside.size() == 1) {
+      EXPECT_EQ(nq[i], q[static_cast<std::size_t>(inside[0])]);
+    } else {
+      const double mean = (q[static_cast<std::size_t>(inside[0])] +
+                           q[static_cast<std::size_t>(inside[1])]) /
+                          2.0;
+      EXPECT_NEAR(nq[i], mean, 2 * 0x1p-52 * (std::fabs(mean) + 1.0));
+    }
+  }
+  EXPECT_NEAR(after, before, 64 * 0x1p-52 * scale);
+}
+
 template <std::size_t D>
 void Transfer(const std::array<extent_t, D>& cells, const GeometryPoint<D>& hi,
               std::uint64_t seed) {
@@ -310,7 +391,7 @@ void Transfer(const std::array<extent_t, D>& cells, const GeometryPoint<D>& hi,
     const GeometryPoint<D> x = m.Vertex(v);
     double s = 0.0;
     for (std::size_t a = 0; a < D; ++a) {
-      s += std::cos(2.0 * x[a] + static_cast<double>(a));
+      s += std::cos((2.0 * x[a]) + static_cast<double>(a));
     }
     u[static_cast<std::size_t>(v)] = s;
     p[static_cast<std::size_t>(v)] = Linear<D>(x);
@@ -322,12 +403,13 @@ void Transfer(const std::array<extent_t, D>& cells, const GeometryPoint<D>& hi,
   for (int r = 0; r < 6; ++r) {
     Result<UnstructuredMesh<D>> old = m.Mesh();
     ASSERT_TRUE(old.ok());
-    const extent_t old_vertices = m.vertex_count();
     AdaptTransfer t;
     const bool refine = r < 4;
     ASSERT_TRUE((refine ? m.Refine(RandomMarks(rng, m.cell_count(), 3), &t)
                         : m.Coarsen(RandomMarks(rng, m.cell_count(), 1), &t))
                     .ok());
+    EXPECT_EQ(t.old_vertices, old->vertex_count());
+    EXPECT_EQ(t.old_cells, old->cell_count());
     Result<UnstructuredMesh<D>> now = m.Mesh();
     ASSERT_TRUE(now.ok());
     std::vector<double> nu(static_cast<std::size_t>(m.vertex_count()));
@@ -336,70 +418,8 @@ void Transfer(const std::array<extent_t, D>& cells, const GeometryPoint<D>& hi,
     ASSERT_TRUE(TransferVertexValues(t, u, nu).ok());
     ASSERT_TRUE(TransferVertexValues(t, p, np).ok());
     ASSERT_TRUE(TransferCellValues(t, q, nq).ok());
-    for (index_t v = 0; v < m.vertex_count(); ++v) {
-      const auto i = static_cast<std::size_t>(v);
-      const GeometryPoint<D> x = m.Vertex(v);
-      EXPECT_NEAR(np[i], Linear<D>(x), 1e-14);
-      if (refine) {
-        if (v < old_vertices) {
-          EXPECT_EQ(nu[i], u[i]);
-        }
-        EXPECT_NEAR(nu[i], adapt_test::EvaluateP1<D>(*old, u, x), 1e-14);
-      } else {
-        // Kept vertices keep their values (and their order).
-        index_t o = -1;
-        for (index_t k = 0; k < old->vertex_count(); ++k) {
-          o = old->Vertex(k) == x ? k : o;
-        }
-        ASSERT_GE(o, 0);
-        EXPECT_EQ(nu[i], u[static_cast<std::size_t>(o)]);
-      }
-    }
-    if (refine) {
-      // The new function is the old one.
-      for (int k = 0; k < 100; ++k) {
-        GeometryPoint<D> x{};
-        for (std::size_t a = 0; a < D; ++a) {
-          x[a] = hi[a] * rng.Uniform();
-        }
-        const double a = adapt_test::EvaluateP1<D>(*old, u, x);
-        const double b = adapt_test::EvaluateP1<D>(*now, nu, x);
-        ASSERT_TRUE(std::isfinite(a) && std::isfinite(b));
-        EXPECT_NEAR(a, b, 1e-13);
-      }
-    }
-    // Cell values: a refined or kept cell takes the value of the old cell
-    // holding its centroid; a restored parent the mean of the two old
-    // cells whose centroids it holds. The integral is conserved.
-    double before = 0.0;
-    double scale = 0.0;
-    for (index_t c = 0; c < old->cell_count(); ++c) {
-      before += old->CellMeasure(c) * q[static_cast<std::size_t>(c)];
-      scale += old->CellMeasure(c) * std::fabs(q[static_cast<std::size_t>(c)]);
-    }
-    double after = 0.0;
-    for (index_t c = 0; c < now->cell_count(); ++c) {
-      const auto i = static_cast<std::size_t>(c);
-      after += now->CellMeasure(c) * nq[i];
-      if (refine) {
-        EXPECT_EQ(nq[i], q[static_cast<std::size_t>(Holder<D>(*old, *now, c))]);
-        continue;
-      }
-      std::vector<index_t> inside;
-      for (index_t o = 0; o < old->cell_count(); ++o) {
-        if (adapt_test::CellHolding<D>(*now, old->CellCentroid(o)) == c) {
-          inside.push_back(o);
-        }
-      }
-      ASSERT_TRUE(inside.size() == 1 || inside.size() == 2);
-      double mean = 0.0;
-      for (const index_t o : inside) {
-        mean += q[static_cast<std::size_t>(o)];
-      }
-      mean /= static_cast<double>(inside.size());
-      EXPECT_NEAR(nq[i], mean, 2 * 0x1p-52 * (std::fabs(mean) + 1.0));
-    }
-    EXPECT_NEAR(after, before, 64 * 0x1p-52 * scale);
+    CheckVertexTransfer<D>(*old, *now, refine, u, nu, np, hi, rng);
+    CheckCellTransfer<D>(*old, *now, refine, q, nq);
     u = nu;
     p = np;
     q = nq;
@@ -430,9 +450,9 @@ TEST(BisectionMesh, Refusals) {
   EXPECT_EQ(MakeBisectionMesh<1>(UnstructuredMesh<1>{}).status().code(),
             ErrorCode::kShape);
   const UnstructuredMesh<2> square = Square();
-  for (const AdaptLimits bad : {AdaptLimits{-1, 100}, AdaptLimits{21, 100},
-                                AdaptLimits{5, 0},
-                                AdaptLimits{5, kMaxAdaptEntities + 1}}) {
+  for (const AdaptLimits bad :
+       {AdaptLimits{-1, 100}, AdaptLimits{21, 100}, AdaptLimits{5, 0},
+        AdaptLimits{5, kMaxAdaptEntities + 1}}) {
     EXPECT_EQ(MakeBisectionMesh<2>(square, bad).status().code(),
               ErrorCode::kInvalidArgument);
   }
@@ -444,20 +464,22 @@ TEST(BisectionMesh, Refusals) {
   ASSERT_TRUE(m.Refine(Only(m, {1})).ok());
   ASSERT_EQ(m.cell_count(), 4);
   const BisectionMesh<2> before = m;
-  AdaptTransfer t;
-  t.old_cells = 5;
+  const AdaptTransfer sentinel = adapt_test::SentinelTransfer();
+  AdaptTransfer t = sentinel;
   for (const std::size_t n : {std::size_t{3}, std::size_t{5}}) {
     const std::vector<std::uint8_t> marks(n, 1);
     EXPECT_EQ(m.Refine(marks, &t).code(), ErrorCode::kShape);
     ExpectSame<2>(m, before);
+    EXPECT_TRUE(adapt_test::SameTransfer(t, sentinel));
     EXPECT_EQ(m.Coarsen(marks, &t).code(), ErrorCode::kShape);
     ExpectSame<2>(m, before);
+    EXPECT_TRUE(adapt_test::SameTransfer(t, sentinel));
   }
   const Status level = m.Refine(Only(m, {2}), &t);
   EXPECT_EQ(level.code(), ErrorCode::kOverflow);
   EXPECT_NE(level.message().find("maximum level"), std::string_view::npos);
   ExpectSame<2>(m, before);
-  EXPECT_EQ(t.old_cells, 5);
+  EXPECT_TRUE(adapt_test::SameTransfer(t, sentinel));
   // Within the level limit but above 7 cells or vertices: 8 cells.
   BisectionMesh<2> w = Make<2>(square, AdaptLimits{20, 7});
   ASSERT_TRUE(w.Refine(Only(w, {0})).ok());
@@ -465,7 +487,7 @@ TEST(BisectionMesh, Refusals) {
   EXPECT_EQ(w.Refine(std::vector<std::uint8_t>(4, 1), &t).code(),
             ErrorCode::kOverflow);
   ExpectSame<2>(w, w_before);
-  EXPECT_EQ(t.old_cells, 5);
+  EXPECT_TRUE(adapt_test::SameTransfer(t, sentinel));
 }
 
 TEST(BisectionMesh, DefaultMeshIsEmpty) {

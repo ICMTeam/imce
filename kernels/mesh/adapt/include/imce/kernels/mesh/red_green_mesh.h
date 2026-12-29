@@ -55,9 +55,10 @@
  * green cell that holds the vertex. On coarsening a kept vertex keeps its
  * value.
  *
- * **Refusals.** MakeRedGreenMesh() refuses a mesh that is not of triangles
- * with ErrorCode::kUnsupported (tetrahedra are refined by BisectionMesh;
- * a default mesh is of intervals) and limits outside their ranges with
+ * **Refusals.** MakeRedGreenMesh() takes a two-dimensional mesh
+ * (tetrahedra are refined by BisectionMesh) and refuses one of
+ * quadrilaterals, and a default mesh (of intervals), with
+ * ErrorCode::kUnsupported, and limits outside their ranges with
  * ErrorCode::kInvalidArgument; Refine() refuses with ErrorCode::kOverflow a
  * red refinement beyond AdaptLimits::max_level and more cells or vertices
  * than AdaptLimits::max_entities, leaving the mesh unchanged. Storage is
@@ -87,6 +88,7 @@ namespace imce {
 
 class RedGreenMesh;
 
+/// @cond INTERNAL
 namespace internal_kernels_red_green_mesh {
 
 /// A triangle of a red forest.
@@ -115,6 +117,7 @@ struct Midpoint {
 struct RedGreenAccess;
 
 }  // namespace internal_kernels_red_green_mesh
+/// @endcond
 
 /**
  * @brief A triangle mesh refined red with green closure.
@@ -153,7 +156,7 @@ class RedGreenMesh {
   /// @param[in] j 0, 1 or 2.
   /// @return Its vertex `j`.
   [[nodiscard]] index_t CellVertex(index_t c, int j) const noexcept {
-    return cells_[static_cast<std::size_t>(3 * c + j)];
+    return cells_[static_cast<std::size_t>((3 * c) + j)];
   }
   /// @param[in] c An output cell.
   /// @return Whether it is one of a green pair.
@@ -225,6 +228,7 @@ class RedGreenMesh {
   std::vector<std::uint8_t> green_;
 };
 
+/// @cond INTERNAL
 namespace internal_kernels_red_green_mesh {
 
 /// Barycentric coordinates in an old red leaf, exact dyadic numbers.
@@ -339,7 +343,7 @@ struct RedGreenAccess {
         m.coordinates_.push_back(x);
         Bary b{};
         for (std::size_t a = 0; a < 3; ++a) {
-          b[a] = 0.5 * cb[p][a] + 0.5 * cb[q][a];
+          b[a] = (0.5 * cb[p][a]) + (0.5 * cb[q][a]);
         }
         created.emplace(z.vertex, std::pair<index_t, Bary>{track.origin, b});
       }
@@ -375,9 +379,9 @@ struct RedGreenAccess {
     Bary mbc{};
     Bary mca{};
     for (std::size_t a = 0; a < 3; ++a) {
-      mab[a] = 0.5 * cb[0][a] + 0.5 * cb[1][a];
-      mbc[a] = 0.5 * cb[1][a] + 0.5 * cb[2][a];
-      mca[a] = 0.5 * cb[2][a] + 0.5 * cb[0][a];
+      mab[a] = (0.5 * cb[0][a]) + (0.5 * cb[1][a]);
+      mbc[a] = (0.5 * cb[1][a]) + (0.5 * cb[2][a]);
+      mca[a] = (0.5 * cb[2][a]) + (0.5 * cb[0][a]);
     }
     tracks[first] = Track{parent.origin, {cb[0], mab, mca}};
     tracks[first + 1] = Track{parent.origin, {mab, cb[1], mbc}};
@@ -422,11 +426,11 @@ struct RedGreenAccess {
   [[nodiscard]] static Status Close(Mesh& m,
                                     std::span<const std::uint8_t> marks,
                                     Tracks& tracks, Created& created) noexcept {
-    const Status level(ErrorCode::kOverflow,
-                       "a red leaf to refine is at the maximum level");
-    const Status many(ErrorCode::kOverflow,
-                      "the refined mesh has more cells or vertices than its "
-                      "limit");
+    Status level(ErrorCode::kOverflow,
+                 "a red leaf to refine is at the maximum level");
+    Status many(ErrorCode::kOverflow,
+                "the refined mesh has more cells or vertices than its "
+                "limit");
     std::vector<index_t> marked;
     for (std::size_t c = 0; c < marks.size(); ++c) {
       if (marks[c] != 0 &&
@@ -663,6 +667,7 @@ struct RedGreenAccess {
 };
 
 }  // namespace internal_kernels_red_green_mesh
+/// @endcond
 
 inline Status RedGreenMesh::Refine(std::span<const std::uint8_t> marks,
                                    AdaptTransfer* transfer) noexcept {
@@ -677,11 +682,11 @@ inline Status RedGreenMesh::Refine(std::span<const std::uint8_t> marks,
   // Every old red leaf is its own origin, its corners the unit vectors.
   Tracks tracks;
   for (const index_t e : leaves_) {
-    tracks[e] = {e, {Bary{1.0, 0.0, 0.0}, Bary{0.0, 1.0, 0.0},
-                     Bary{0.0, 0.0, 1.0}}};
+    tracks[e] = {
+        e, {Bary{1.0, 0.0, 0.0}, Bary{0.0, 1.0, 0.0}, Bary{0.0, 0.0, 1.0}}};
   }
   Created created;
-  const Status s = Access::Close(next, marks, tracks, created);
+  Status s = Access::Close(next, marks, tracks, created);
   if (!s.ok()) {
     return s;
   }

@@ -113,6 +113,7 @@ struct AdaptTransfer {
   std::vector<double> cell_weights;
 };
 
+/// @cond INTERNAL
 namespace internal_kernels_adapt_transfer {
 
 /**
@@ -142,8 +143,9 @@ namespace internal_kernels_adapt_transfer {
   }
   for (const index_t s : sources) {
     if (s < 0 || static_cast<std::size_t>(s) >= in.size()) {
-      return Status(ErrorCode::kIndex, "a transfer source is outside the "
-                                       "old values");
+      return Status(ErrorCode::kIndex,
+                    "a transfer source is outside the "
+                    "old values");
     }
   }
   for (std::size_t i = 0; i < out.size(); ++i) {
@@ -158,6 +160,7 @@ namespace internal_kernels_adapt_transfer {
 }
 
 }  // namespace internal_kernels_adapt_transfer
+/// @endcond
 
 /**
  * @brief Transfers nodal values from the old mesh to the new one.
@@ -179,8 +182,8 @@ namespace internal_kernels_adapt_transfer {
     return Status(ErrorCode::kShape, "the values do not fit the transfer");
   }
   return internal_kernels_adapt_transfer::ApplyRows(
-      transfer.vertex_offsets, transfer.vertex_sources,
-      transfer.vertex_weights, old_values, new_values);
+      transfer.vertex_offsets, transfer.vertex_sources, transfer.vertex_weights,
+      old_values, new_values);
 }
 
 /**

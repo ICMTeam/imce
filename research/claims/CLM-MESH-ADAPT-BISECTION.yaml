@@ -1,0 +1,34 @@
+kind: Claim
+id: CLM-MESH-ADAPT-BISECTION
+context: CTX-K-MESH-ADAPT
+acceptance: A1
+statement: 'kernels.mesh.adapt (bisection_mesh.h, adapt_transfer.h) gives newest-vertex bisection
+  (BisectionMesh<1>, <2>, <3>: Maubach''s tagged bisection of intervals, triangles and tetrahedra
+  with conforming closure) with coarsening and value transfer. imce.kernels.mesh.adapt.bisection_mesh
+  (tests/bisection_mesh_test.cc) shows: a 2D hand case of three refinements of the unit square
+  giving the 8 cells, vertices, tags {1,1,2,1,1,1,2,1}, levels {3,3,2,1,3,3,2,1} and roots
+  written in the test; after each of 8 (1D), 7 (2D) and 5 (3D) random refinement rounds of
+  box meshes no vertex lies strictly inside an edge or face of a cell (exact integer predicates),
+  every cell has the measure of its root over 2^level within 1e-13 of the root''s, the measures
+  add up to the box volume and the boundary facets to its surface within 1e-13 relative, and
+  the initial vertices keep their numbers and coordinates; coarsening everything, call after
+  call, keeps the mesh conforming and returns the initial mesh (every vertex, cell vertex,
+  tag, level and root equal); refining at random and then coarsening, call after call, the
+  cells deeper than the old cell holding them restores the mesh in 2D and 3D over 3 rounds;
+  a vertex is removed only when every cell around it is marked, and roots are never coarsened;
+  transfer over 4 refinements and 2 coarsenings in 1D, 2D and 3D: a linear function exact
+  at every vertex within 1e-14, an old vertex keeping its value exactly, a new vertex equal
+  to the old piecewise linear function within 1e-14 and the new function equal to the old
+  one at 100 random points within 1e-13, a refined or kept cell taking the value of the old
+  cell holding its centroid exactly, a restored parent the mean of its two children within
+  2 * 2^-52 (|mean| + 1), and the integral conserved within 64 * 2^-52 times the integral
+  of |q|; refusals: a non-simplex mesh and the default 2D and 3D mesh (kUnsupported), the
+  default 1D mesh (kShape), invalid limits (kInvalidArgument) and more vertices than max_entities
+  (kOverflow) at construction; marks of the wrong size (kShape), a marked cell at the maximum
+  level (kOverflow naming it) and a result above max_entities (kOverflow), each leaving the
+  mesh and the transfer unchanged.'
+status: proposed
+inputs:
+- kernels/mesh/adapt
+- research/interfaces/mesh_adapt.json
+evidence: []

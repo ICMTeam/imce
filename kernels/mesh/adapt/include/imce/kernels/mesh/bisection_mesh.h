@@ -94,6 +94,7 @@ template <std::size_t Dim>
   requires GeometryDimension<Dim>
 class BisectionMesh;
 
+/// @cond INTERNAL
 namespace internal_kernels_bisection_mesh {
 
 /// A simplex of a bisection forest.
@@ -130,7 +131,7 @@ using Row = std::vector<std::pair<index_t, double>>;
       out.emplace_back(y[j].first, 0.5 * y[j].second);
       ++j;
     } else {
-      out.emplace_back(x[i].first, 0.5 * x[i].second + 0.5 * y[j].second);
+      out.emplace_back(x[i].first, (0.5 * x[i].second) + (0.5 * y[j].second));
       ++i;
       ++j;
     }
@@ -143,6 +144,7 @@ template <std::size_t Dim>
 struct BisectionAccess;
 
 }  // namespace internal_kernels_bisection_mesh
+/// @endcond
 
 /**
  * @brief A simplicial mesh refined by newest-vertex bisection.
@@ -276,6 +278,7 @@ class BisectionMesh {
   std::vector<Edge> vertex_edge_;      // the edge each vertex bisects
 };
 
+/// @cond INTERNAL
 namespace internal_kernels_bisection_mesh {
 
 template <std::size_t Dim>
@@ -339,10 +342,10 @@ struct BisectionAccess {
     auto it = m.midpoints_.find(edge);
     if (it == m.midpoints_.end()) {
       GeometryPoint<Dim> z{};
-      const GeometryPoint<Dim>& a = m.coordinates_[static_cast<std::size_t>(
-          p.v[0])];
-      const GeometryPoint<Dim>& b = m.coordinates_[static_cast<std::size_t>(
-          p.v[k])];
+      const GeometryPoint<Dim>& a =
+          m.coordinates_[static_cast<std::size_t>(p.v[0])];
+      const GeometryPoint<Dim>& b =
+          m.coordinates_[static_cast<std::size_t>(p.v[k])];
       for (std::size_t i = 0; i < Dim; ++i) {
         z[i] = (a[i] + b[i]) * 0.5;
       }
@@ -355,10 +358,14 @@ struct BisectionAccess {
     const index_t z = it->second;
     Simplex c0;
     Simplex c1;
-    for (std::size_t j = 0; j <= Dim; ++j) {
-      c0.v[j] = j < k ? p.v[j] : (j == k ? z : p.v[j]);
-      c1.v[j] = j < k ? p.v[j + 1] : (j == k ? z : p.v[j]);
+    // c0 = (x0, ..., x_{k-1}, z, x_{k+1}, ...), c1 = (x1, ..., xk, z, ...).
+    c0.v = p.v;
+    c1.v = p.v;
+    for (std::size_t j = 0; j < k; ++j) {
+      c1.v[j] = p.v[j + 1];
     }
+    c0.v[k] = z;
+    c1.v[k] = z;
     const int tag = p.tag > 1 ? p.tag - 1 : static_cast<int>(Dim);
     for (Simplex* c : {&c0, &c1}) {
       c->tag = tag;
@@ -378,8 +385,7 @@ struct BisectionAccess {
     const Simplex& s = m.simplices_[static_cast<std::size_t>(e)];
     for (std::size_t i = 0; i <= Dim; ++i) {
       for (std::size_t j = i + 1; j <= Dim; ++j) {
-        if (m.midpoints_.find(MakeEdge(s.v[i], s.v[j])) !=
-            m.midpoints_.end()) {
+        if (m.midpoints_.contains(MakeEdge(s.v[i], s.v[j]))) {
           return true;
         }
       }
@@ -388,11 +394,10 @@ struct BisectionAccess {
   }
 
   /// Bisects the marked leaves and closes; refuses as Refine().
-  [[nodiscard]] static Status Close(Mesh& m,
-                                    std::span<const std::uint8_t> marks)
-      noexcept {
-    const Status level(ErrorCode::kOverflow,
-                       "a leaf to bisect is at the maximum level");
+  [[nodiscard]] static Status Close(
+      Mesh& m, std::span<const std::uint8_t> marks) noexcept {
+    Status level(ErrorCode::kOverflow,
+                 "a leaf to bisect is at the maximum level");
     for (std::size_t c = 0; c < marks.size(); ++c) {
       if (marks[c] != 0 && !Bisect(m, m.leaves_[c])) {
         return level;
@@ -451,7 +456,7 @@ struct BisectionAccess {
     t.cell_offsets.push_back(0);
     for (const index_t leaf : m.leaves_) {
       index_t e = leaf;
-      while (old_leaf.find(e) == old_leaf.end()) {
+      while (!old_leaf.contains(e)) {
         e = m.simplices_[static_cast<std::size_t>(e)].parent;
       }
       t.cell_sources.push_back(old_leaf.find(e)->second);
@@ -498,15 +503,13 @@ struct BisectionAccess {
   /// Removes the vertices `gone`: their parents become leaves, the other
   /// vertices are renumbered in order. Returns the new number of each old
   /// vertex (-1 when removed).
-  static std::vector<index_t> Remove(Mesh& m,
-                                     const std::vector<std::uint8_t>& gone)
-      noexcept {
+  static std::vector<index_t> Remove(
+      Mesh& m, const std::vector<std::uint8_t>& gone) noexcept {
     std::vector<index_t> parents;
     for (const index_t e : m.leaves_) {
       const index_t p = m.simplices_[static_cast<std::size_t>(e)].parent;
-      if (p >= 0 &&
-          gone[static_cast<std::size_t>(
-              m.simplices_[static_cast<std::size_t>(p)].mid)] != 0) {
+      if (p >= 0 && gone[static_cast<std::size_t>(
+                        m.simplices_[static_cast<std::size_t>(p)].mid)] != 0) {
         parents.push_back(p);
       }
     }
@@ -621,6 +624,7 @@ struct BisectionAccess {
 };
 
 }  // namespace internal_kernels_bisection_mesh
+/// @endcond
 
 template <std::size_t Dim>
   requires GeometryDimension<Dim>
@@ -631,7 +635,7 @@ Status BisectionMesh<Dim>::Refine(std::span<const std::uint8_t> marks,
     return Status(ErrorCode::kShape, "one mark per cell is needed");
   }
   BisectionMesh next = *this;
-  const Status s = Access::Close(next, marks);
+  Status s = Access::Close(next, marks);
   if (!s.ok()) {
     return s;
   }
