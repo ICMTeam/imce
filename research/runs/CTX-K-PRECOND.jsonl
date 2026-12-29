@@ -6,3 +6,4 @@
 {"commit": "b1bcad6106c94b2d77152c7a1f79f9d375b2be73", "context": "CTX-K-PRECOND", "event": "evidence:pass", "note": "EVD-PRECOND-RELEASE-GCC-1 test by claude", "time": "2026-12-29T17:44:49+00:00"}
 {"commit": "ecd09e3b96be7cbd8dd15df41a35afa3222972b4", "context": "CTX-K-PRECOND", "event": "evidence:pass", "note": "EVD-PRECOND-RELEASE-CLANG-1 test by claude", "time": "2026-12-29T18:12:16+00:00"}
 {"commit": "e6263612f24d858f6f672d0bfe0937258a53c98a", "context": "CTX-K-PRECOND", "event": "claim:seal", "note": "CLM-PRECOND-METHODS", "time": "2026-12-29T18:13:46+00:00"}
+{"commit": "25aec0cd2398a7469b5a56b7f380216c470a09e5", "context": "CTX-K-PRECOND", "event": "glue", "manifest_hash": "0b465005f1be8e757707be63bbd337a1920838eb425cfdb65b62ccb29809f4f2", "time": "2026-12-29T18:13:54+00:00"}
