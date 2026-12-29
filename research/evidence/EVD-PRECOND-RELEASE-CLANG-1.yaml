@@ -1,0 +1,44 @@
+kind: Evidence
+id: EVD-PRECOND-RELEASE-CLANG-1
+type: test
+by: claude
+verdict: pass
+commit: ecd09e3b96be7cbd8dd15df41a35afa3222972b4
+command: rm -rf build/cpu-release-clang++-21 && export CXX=clang++-21 && cmake --preset
+  cpu-release -DIMCE_REQUIRE_DOXYGEN=ON && cmake --build --preset cpu-release &&
+  ctest --preset cpu-release --timeout 7200 && ctest --test-dir build/cpu-release-clang++-21
+  --timeout 7200 -R '^imce[.]kernels[.]algebra[.]precondition[.]' -V
+recorded_at: '2026-12-29T18:12:16+00:00'
+sources:
+- path: .imce-evidence/CTX-K-PRECOND/release-clang-1.log
+  sha256: f1226705cfd1bb429432940da7897afb1e7f01767d775f6c1267be9525c582fc
+  size: 154453
+  excerpt: "230: Test timeout computed to be: 7200\n6/8 Test #230: imce.kernels.algebra.precondition.cases\
+    \ ................   Passed    0.09 sec\ntest 231\n231: Test command: /usr/bin/cmake\
+    \ \"--build\" \"<remote>/work/build/cpu-release-clang++-21\" \"--target\" \"\
+    imce_kernels_algebra_precondition_no_exceptions\"\n231: Test timeout computed\
+    \ to be: 7200\n7/8 Test #231: imce.kernels.algebra.precondition.no_exceptions\
+    \ ........   Passed    0.07 sec\ntest 232\n232: Test command: /usr/bin/cmake\
+    \ \"-DDOXYGEN=/usr/bin/doxygen\" \"-DINPUT=<remote>/work/kernels/algebra/precondition/include\"\
+    \ \"-DSTRIP=<remote>/work\" \"-DBUILD=<remote>/work/build/cpu-release-clang++-21\"\
+    \ \"-DWORK=<remote>/work/build/cpu-release\n232: Test timeout computed to be:\
+    \ 7200\n232: doxygen exit: 0\n8/8 Test #232: imce.kernels.algebra.precondition.docs\
+    \ .................   Passed    0.15 sec\nThe following tests passed:\n\timce.kernels.algebra.precondition.failures\n\
+    100% tests passed out of 8\nLabel Time Summary:\ndocs       =   0.15 sec*proc\
+    \ (1 test)\nkernels    =   0.33 sec*proc (8 tests)\nTotal Test time (real) =\
+    \   0.35 sec\n== imce-os remote b65e3f3fc547801a23dd0eb00a02a7bc exit 0\n==\
+    \ imce-os remote: exit status 0, inputs digest 4ec74c7c3aa78a006e0daff51588f5d2d787bc1bd1219254d3397268292ae950\
+    \ on the host before and after"
+tested_inputs:
+  kernels: 58065280656d9a9ee0e1cbe3f03dc55eebd9031ad63f195a875a225aece78a7a
+  kernels/algebra: eccce94f92723491c9c49eb148e649794ae1a65f9f291c472f267498dc26c4e9
+  kernels/algebra/precondition: 2d659c91308f5f1435a24987301b9e50865d42cbed7af74b9fa5c0682ff35286
+supports:
+- CLM-PRECOND-METHODS
+claim_specs:
+  CLM-PRECOND-METHODS: 98f149c2bf0ac5ef3d978496c90ac2242f440fa250de026b3b5d8f958e679229
+config: clang-21
+input_exports:
+  CTX-K-KRYLOV: ba8843f4a44ac2591df8f5461c2eac5779e27ab975a1e098ed724323d6eef37f
+  CTX-K-ALGEBRA: 473f683899bbea1aefcea486370f37d7c7a9b5b47846576feb08449c0ccfe2a9
+subject: d5208cb318c774bdd62cc1fafb7b149adae54676d70f5188fe9d7c2188469c51
